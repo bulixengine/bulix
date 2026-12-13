@@ -546,7 +546,7 @@ public class PaintModelTest {
                 .findFirst().orElseThrow();
         TestItem css = r.elements.stream().filter(e -> e.type() == ElementType.TEXT && e.text().contains("css"))
                 .findFirst().orElseThrow();
-        // 名前付き色は CSS の値、Minecraft の色は ua.css の --mc-* 変数
+        // 名前付き色は CSS の値、Minecraft の色はホストの既定のスタイル（利用者の層。試験は McTestHostElements）の --mc-* 変数
         assertEquals(0xFFFF5555, mc.color());
         assertEquals(RED, css.color());
     }

@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -53,7 +54,7 @@ class ArchitectureHealthTest {
     static final Map<String, String> OVER_1000_ASSIGNED = Map.of(); // M6c ⑤: VkDevice を役割で分けて 1,239 → 545 行。全モジュールで 0
     /** 表の上限より、これを超えて減ったら表を下げる。 */
     static final int LINE_SLACK = 50;
-    static final int MAX_VOLATILE_STATIC = 31; // M6e: 34 → 33。M6c ①: 33 → 32。M7-0: 不変の表（IMMUTABLE_TABLE）を数えなくして 32 → 31
+    static final int MAX_VOLATILE_STATIC = 20; // M6e: 34 → 33。M6c ①: 33 → 32。M7-0: 不変の表（IMMUTABLE_TABLE）を数えなくして 32 → 31。M6a-3: 設定（EnderFrameBuiltInConfig）の 11 欄を MOD へ移して 31 → 20
     static final int MAX_THREAD_LOCAL_STATIC = 3;
     static final int MAX_ATOMIC_STATIC = 3; // M6e: yt-dlp の取得と動画の中継の番号を MOD へ移して 5 → 3
     static final int MAX_EPOCH_STATIC = 0;
@@ -190,7 +191,7 @@ class ArchitectureHealthTest {
         }
         StaticCounts c = countGlobalMutableStatics(coreMain, immutable);
         System.out.println("STATICS " + c);
-        assertTrue(c.volatileFields() >= 20 && c.atomics() >= 2, "検出器が壊れている: " + c);
+        assertTrue(c.volatileFields() >= 15 && c.atomics() >= 2, "検出器が壊れている: " + c);
         assertTrue(c.volatileFields() <= MAX_VOLATILE_STATIC,
                 "static volatile が増加: " + c.volatileFields() + " > " + MAX_VOLATILE_STATIC);
         assertTrue(c.threadLocals() <= MAX_THREAD_LOCAL_STATIC,
@@ -259,6 +260,66 @@ class ArchitectureHealthTest {
     void coreModuleBoundaryPurity() throws IOException {
         List<String> violations = checkCorePurity(repoRoot());
         assertEquals(List.of(), violations, ":core 境界純度違反（Minecraft・上位層非依存）");
+    }
+
+    /**
+     * エンジンのモジュールの本体（コードの識別子と文字列・資源の CSS と HTML。注釈は数えない）が持つホスト（Minecraft）の名前
+     * （計画書 M6a-3・決定 DL）。Minecraft の要素の既定のスタイルは MOD の {@code ElementProvider#styleSheet}（利用者の層）、書体の名前・
+     * テーマ・資源の名前空間・設定は MOD が持つ。段組みの局所変数 {@code mc} は名前に数えない。
+     */
+    static final Pattern HOST_NAME = Pattern.compile(
+            "(?i)minecraft|mojang|neoforge|(?<![\\w-])-{0,2}mc-[a-z]|\\bmc_[a-z]|enderframe_ui|enderframelib:");
+
+    static List<String> hostNames(Path root) throws IOException {
+        List<String> hits = new ArrayList<>();
+        for (String moduleRoot : PURE_JAVA_MAIN_ROOTS) {
+            Path dir = root.resolve(moduleRoot);
+            if (!Files.isDirectory(dir)) continue;
+            for (Path f : RatchetSupport.javaFiles(dir)) {
+                hostNameLines(RatchetSupport.rel(root, f), RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), true), hits);
+            }
+        }
+        for (String module : List.of("core", "core-gl", "core-vulkan", "core-lwjgl")) {
+            Path res = root.resolve(module + "/src/main/resources");
+            if (!Files.isDirectory(res)) continue;
+            List<Path> files;
+            try (var walk = Files.walk(res)) {
+                files = walk.filter(Files::isRegularFile).filter(f -> f.toString().matches(".*\\.(css|html|js|json|txt|properties)$")).sorted().toList();
+            }
+            for (Path f : files) {
+                String text = blankComments(blankComments(Files.readString(f, StandardCharsets.UTF_8), "(?s)/\\*.*?\\*/"), "(?s)<!--.*?-->");
+                hostNameLines(RatchetSupport.rel(root, f), text, hits);
+            }
+        }
+        return hits;
+    }
+
+    /** 注釈を消す。改行は残し、報告の行番号を元のファイルと合わせる。 */
+    private static String blankComments(String text, String regex) {
+        return Pattern.compile(regex).matcher(text).replaceAll(m -> m.group().replaceAll("[^\n]", " "));
+    }
+
+    private static void hostNameLines(String rel, String text, List<String> hits) {
+        String[] lines = text.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            Matcher m = HOST_NAME.matcher(lines[i]);
+            if (m.find()) hits.add(rel + ":" + (i + 1) + ": " + m.group());
+        }
+    }
+
+    @Test
+    void coreHoldsNoHostNames() throws IOException {
+        assertEquals(List.of(), hostNames(repoRoot()), ":core 系がホスト（Minecraft）の名前を持つ（MOD の ElementProvider#styleSheet・書体の判定・資源の読み口へ。計画書 M6a-3）");
+    }
+
+    @Test
+    void hostNamePatternCatchesEachForm() {
+        for (String s : List.of("\"minecraft:air\"", ".mc-slot { }", "var(--mc-red)", "<mc-scene>", "MC_ASCENT", "/data/x/enderframe_ui/", "\"enderframelib:dark.css\"", "NeoForge")) {
+            assertTrue(HOST_NAME.matcher(s).find(), "拾う: " + s);
+        }
+        for (String s : List.of("Multicol.Columns mc = null;", "boolean[] mc = map();", "/assets/enderframelib/css/ua.css", "emc-x", "promc-x")) {
+            assertFalse(HOST_NAME.matcher(s).find(), "拾わない: " + s);
+        }
     }
 
     /**
@@ -509,8 +570,6 @@ class ArchitectureHealthTest {
      * 切り替えを読まなくなったファイルは一覧から外す（{@link #newPathDoesNotReadProcessSwitches} が古い行を落とす）。
      */
     static final List<String> PROCESS_SWITCH_HOLDERS = List.of(
-            "core/src/main/java/com/nishiyu/enderframelib/api/config/EnderConfigManager.java",
-            "core/src/main/java/com/nishiyu/enderframelib/common/EnderFrameBuiltInConfig.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/EngineContext.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/css/CssParser.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/css/GlyphUnits.java",

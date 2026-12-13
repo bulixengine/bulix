@@ -40,4 +40,13 @@ public interface HostElementProvider {
     default Set<String> voidElements() {
         return Set.of();
     }
+
+    /**
+     * ホストの要素の既定のスタイルと、ホストが文書へ渡す変数（CSS の本文）。エンジンはカスケードの利用者の層（user origin。
+     * CSS Cascade 5 §6.2）に置く: UA の層より強く、作者の層（文書の CSS）より弱く、{@code !important} では順が逆になる。
+     * エンジンの UA の層（{@code ua.css}）にはホストの名前を置かない（計画書 M6a-3・決定 DL）。
+     */
+    default String styleSheet() {
+        return "";
+    }
 }

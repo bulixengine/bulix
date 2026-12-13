@@ -55,7 +55,7 @@ class StyleSheetTemplateCacheTest {
     @Test
     void cachedSheetsHaveTheSameContentAsFreshlyParsedOnes() {
         for (int[] vp : new int[][]{{320, 200}, {800, 600}, {200, 200}}) {
-            String fresh = dump(DocumentLoader.parseStyleSheet(null, CSS, vp[0], vp[1]));
+            String fresh = dump(DocumentLoader.parseStyleSheet(DocumentLoader.userCss(null), CSS, vp[0], vp[1]));
             DocumentLoader.clearSheetTemplates();
             String first = dump(DocumentLoader.buildStyleSheet(CSS, vp[0], vp[1])); // 雛形を作る
             String second = dump(DocumentLoader.buildStyleSheet(CSS, vp[0], vp[1])); // 雛形の写し

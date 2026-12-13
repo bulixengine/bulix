@@ -12,11 +12,11 @@
 
 **次は [M9-2C](#m9-2c)** の描画順と位置・クリップ・効果・スクロールの分離。[M9-2B](#m9-2b) で流れの外の層の振り分けと差し込みを子の数に比例させた: 子へ渡す項を次の子の箱で分けた表 `OofRouteTable` と、番号の順に並べて子の並びを 1 度だけ歩く差し込みの作業域 `OofOrder`（どちらも 1 つの層の子を組む間だけ）。兄弟 4,000 個のシーンの組み立ては交互 3 回の中央値で、経路の無い場合 267 → 22 ms、各兄弟が不透明度 .5 の場合 71 → 29 ms・確保 98 → 37 MB / フレーム（2026-12-13）。
 
-**並行して MOD の分離を進める（[決定 DL](#decisions)）。** [M6a-2](#m6a-2) で core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を台帳にした（2026-12-13）。次は [M6a-3](#m6a-3) で Minecraft 固有のものを MOD へ移し（CSS は利用者のスタイルシート）、M9 を待たずに Bulix へ改名する（M6a-4）。リポジトリの切り出し（M6a-5）は GA を待たず、§3.6 の条件がそろったときに行う。
+**並行して MOD の分離を進める（[決定 DL](#decisions)）。** [M6a-2](#m6a-2) で core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を台帳にした（2026-12-13）。[M6a-3](#m6a-3) で Minecraft 固有のもの（要素の既定のスタイル・書体の名前・テーマと名前空間・設定）を MOD へ移し、`:core` の Minecraft の名前を 0 にした（2026-12-13）。次は M9 を待たずに Bulix へ改名する（[M6a-4](#m6a-4)）。リポジトリの切り出し（M6a-5）は GA を待たず、§3.6 の条件がそろったときに行う。
 
 | 項目 | 2026-12-13 時点 |
 | --- | --- |
-| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜12、M9-1、M9-2 ①・A・B・H、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
+| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜12、M9-1、M9-2 ①・A・B・H、M6a-2・3、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
 | 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）、Grid の dense・空の auto-fit（M8-11）、兄弟の `:has()`（M7-7）、前回断片の照合（M8-12）、大量の OOF の振り分け（M9-2B）を解消 |
 | 直近の WPT | 段 1 は **9,526 / 21,018**、段 2 は **1,039 / 3,414**（M8-11 で css-grid +2・後退 0）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4 |
 | 性能の現在地 | 背景フィルタ（M9-2I）に大きな費用を確認（GPU 作業層は M9-2H、Grid の dense は M8-11、兄弟セレクタは M7-7、前回断片の照合は M8-12、大量の OOF の振り分けは M9-2B で解消）。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
@@ -163,7 +163,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 経路 | 現行の実装と注意点 |
 | --- | --- |
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21。`:mod` は Java 21・NeoForge 1.21.1。`:core-desktop` と `:core-vulkan` は Java 25 |
-| MOD との境界 | ビルドは `:mod` → `:core` 系の一方向。互いのファイルを道で読まない（M6a-2。`ModIsolationTest`・`ModHealthRatchetTest`）。試験の実文書は `TestDocuments`（testFixtures）、MOD の番人は MOD の試験。MOD は core の内部の型・パッケージ 97 個を 65 ファイルから使う（台帳 `mod-internal-imports.txt`。`core.paint`・`core.dom` は 40 個）。MOD だけが呼ぶ core の口 67 個は `test-only-code.txt` の `HOST`。MOD の JAR は core 系のクラスを展開して入れる（M6a-5 で jarJar）。Minecraft 固有のものは `ua.css`・`FontFaceRules`・`DocumentLoader`・`api.config` に残る（M6a-3） |
+| MOD との境界 | ビルドは `:mod` → `:core` 系の一方向。互いのファイルを道で読まない（M6a-2。`ModIsolationTest`・`ModHealthRatchetTest`）。試験の実文書は `TestDocuments`（testFixtures）、MOD の番人は MOD の試験。MOD は core の内部の型・パッケージ 96 個を 67 ファイルから使う（台帳 `mod-internal-imports.txt`。`core.paint`・`core.dom` は 40 個）。MOD だけが呼ぶ core の口 66 個は `test-only-code.txt` の `HOST`。MOD の JAR は core 系のクラスを展開して入れる（M6a-5 で jarJar）。`:core` 系に Minecraft の名前は無い（M6a-3。`coreHoldsNoHostNames`）: 要素の既定のスタイルとチャットの色は MOD の `ElementProvider#styleSheet`（利用者の層）、書体の名前は MOD の判定（`FontFaceRules.prefersHostFont` へ渡す）、テーマと同梱 UI の名前空間は MOD の資源の読み口（`McResources`）、設定（`api.config`・`EnderFrameBuiltInConfig`）と開発キットは MOD |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`。描画側は `RenderFrame.at` で補間を継続。リモート画像は取得側で復号する |
 | スタイル | `PropertySpecs` → 生成された型・文法 → `CompiledDeclarations` → 不変のスタイル群。`CssMath` と `CssUnits` が数式と単位を扱う。`<integer>` の 5 プロパティは `long`（`auto` は `Style.NO_INTEGER`。`Style.integer`・`hasInteger` で読む） |
 | 箱 | `InvalidationSets` と `InvalidationScope` で変更範囲を決める（`:has()` の先行する兄弟は `+` の段の数 `precedingSpan`。M7-7）。兄弟を対象にする `:has()` の照合は相対セレクタの形で候補を絞り、単純な `~` は 1 回の組み立ての作業域 `SiblingHasScan` を使う。希少な入力は `BoxExtras` に閉じ、置換要素には `ReplacedInput.Kind` を渡す |
@@ -222,8 +222,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 独立 | [M6a-0](#views) | ビューごとの資源と寿命を分離。M9 と独立して先行可能。M6a の前提 | 未着手 |
 | 独立 | [M6a-1](#m6a-1) | 静止時の起床、タイマー、入力滞留を改善。M6a-0 と独立して先行可能。M6a の前提 | 未着手 |
 | 独立 | [M6a-2](#m6a-2) | core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を減らすだけの台帳にする | 完了（2026-12-13） |
-| 独立 | [M6a-3](#m6a-3) | Minecraft 固有の要素・CSS・書体・名前空間・設定を MOD へ移す。CSS は MOD が渡す利用者のスタイルシート。前提は M6a-2 | 次に着手（並行） |
-| 独立 | [M6a-4](#m6a-4) | Bulix への改名と成果物の構成。M9 を待たず、短く並行作業を止めて 1 組のコミットで行う。前提は M6a-3 | 未着手 |
+| 独立 | [M6a-3](#m6a-3) | Minecraft 固有の要素・CSS・書体・名前空間・設定を MOD へ移す。CSS は MOD が渡す利用者のスタイルシート。前提は M6a-2 | 完了（2026-12-13） |
+| 独立 | [M6a-4](#m6a-4) | Bulix への改名と成果物の構成。M9 を待たず、短く並行作業を止めて 1 組のコミットで行う。前提は M6a-3 | 次に着手（並行） |
 | 独立 | [M6a-5](#m6a-5) | エンジンを `bulixengine/bulix` へ切り出す。§3.6 の条件がそろったとき（M9・GA を待たない） | 未着手 |
 
 ### 3.2 凍結した例外
@@ -556,6 +556,12 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 **完了条件**　`:core` の Minecraft 固有の名前 0 を `ArchitectureHealthTest` が固定する。MOD のデータパックと既存の HTML の `enderframelib:` がそのまま読め、MOD の画面の画素が移動の前と一致する（`:mod:test`・`runGameTestServer`・MOD のゴールデン）。利用者の層と作者の層の順（`!important` の逆転を含む）がカスケードの規則どおりになる試験を足す。
 
+**到達点（2026-12-13 完了）**
+- **CSS**　`ua.css` の `mc-fluid`・`mc-entity`・`mc-scene`・`.mc-*`・`--mc-*` を MOD の `minecraft.css` へ移した。渡し方は面ごとの `HostServices` ではなく、要素を持ち込む SPI の宣言 `ElementProvider#styleSheet`（`HostElementProvider#styleSheet`）にした: 既定のスタイルは要素の宣言と同じ持ち主で、MOD の全面に同じだから。エンジンは `DocumentLoader` で利用者の層に置く。面ごとに利用者の CSS を変える口が要れば M6a-0 で `HostServices` に足す。`:core` の試験の写し（`McTestHostElements`）も同じ CSS を返し、実文書と画素のゴールデンは移動の前と一致した（`hud_test.html` は MOD のテーマを試験の資源の写しで読む）。順の試験は `UserOriginCascadeTest`。
+- **書体・名前空間・設定**　`FontFaceRules.prefersHostFont` はホストの判定だけを使い、Minecraft の書体の名前の表と `ns:path` の形の判定は MOD の `WebFontManager` へ。`BitmapFontFace` の `MC_*` は `DEFAULT_*` へ改名。テーマ・`enderframelib:<name>.css`・`/data/<ns>/enderframe_ui/` の解決は MOD の `McResources` が代替の読み口（データパック・クライアント）を包んで行い、以前の順（テーマ → データパック → クライアント → 同梱の UI）を保つ（同梱の UI はクライアントの読み口の後、専用サーバーではデータパックの後）。`api.config`・`EnderFrameBuiltInConfig`・開発キット（書き出し・テーマ・プレビュー）は MOD へ移し、比較のページ `FidelityDumpPage` は :core に残した。スクロールの感度はビューの `ScrollInput#wheelStep` で、MOD がホイールのたびに設定から渡す。`SafeHttpClient` は以前からホストが方針を渡す形で、変えていない。塗りの `minecraft:air` の判定は外した（MOD の品物の描画が空気を描かない）。
+- **番人と表**　`ArchitectureHealthTest#coreHoldsNoHostNames`（コードの識別子と文字列・資源の CSS と HTML。変異 2 つで落ちることを確かめた）。static の欄の上限は :core 59 → 45、MOD 109 → 123（設定の 14 欄が移っただけ）。MOD の台帳は 97 → 96 型。`DocumentLoader` を使う MOD のファイルは 6 → 8 に増えた（:core から移したテーマの解決と開発キットが使う）。`costGate` の割り当ては `large-list hover`（cpu を含む）と `varied-list-500 fontsize` が 10〜13% 減り（`-XX:-DoEscapeAnalysis` で親 441b54f8 と交互に比べ、28,159 → 24,560 B・6,970,067 → 6,270,458 B）、この 3 行だけ締めた（ホストの無い計測で、全文書の `:root` から全要素へ継がれていた `--mc-*` の 16 個の変数が消えた）。`hud_test.html text` の +5% は親でも出る基準値のずれ（同じ比べ方で M6a-3 は 3% 減）で、基準は変えていない。
+- **残り**　`data-ghost-item` の描画（`BoxDecorationPainter`）と `item:` の画像の名前は、名前は中立だがホストの機能がエンジンの塗りにある（決定 CH。M6f で公開 API の口にする）。ゲームの中の画面の目視は行っていない（`runGameTestServer` と画素のゴールデンで代えた）。
+
 <a id="m6a-4"></a>
 
 #### M6a-4　Bulix への改名と成果物の構成（前倒し）
@@ -676,8 +682,8 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | **メモリ** | GC 停止（p99 / 最長・JFR） | `:core` 単体 **4.65 / 4.65 ms**（M3f-10・`LogicWorkerProbeMain`。MOD は MC 側起因で最長 21.8 ms） | `:core` 単体 **p99 `≤ 10.5 ms`・最長 `≤ 16.7 ms`**（M3f-10 達成。以後非退行） |
 | **構造** | 描画時だけの双方向の並べ替え | **`0`**（2026-12-09・M8-6 ①。並べ替えは `InlineBidi`・`BidiLine` の 2 か所。描画は片を描く順にするだけ。入力欄・placeholder の 1 つの文字列は除く） | `0` を維持 |
 | **構造** | 経路数 / 中間表現段数 / 1,000 行超クラス / `UNGUARDED` 状態 | **`1` / `3 段` / `0` / `0`** | 全項目現状維持（`1` / `3` / `0` / `0`） |
-| **構造** | 可変 static / `ThreadLocal` / 旧名ファイル | `31`（不変表を除く。分類のうち不変表を除く行は M8-8 ③ でセレクタの記憶を文書へ移して 63 → 59。上限も 59 に締めた）/ `3` / `1,478` | 可変 static `≤ 31`・分類 `≤ 59`（M7-0 で不変表除外・`<=`。M8-8 ③ で 63 → 59）・旧名 `0`（M6a-4） |
-| **境界** | core が `mod/` を読むファイル / MOD が `core/` を読むファイル / MOD が使う core の内部の型 | **0 / 0 / 97 個**（65 ファイル。`core.paint`・`core.dom` 40 個。2026-12-13・M6a-2。前は 31 / 6） | 0 / 0 を維持（番人）。内部の型は台帳で減らすだけ。M6a-5 の前に `core.paint`・`core.dom` 0 |
+| **構造** | 可変 static / `ThreadLocal` / 旧名ファイル | `20`（不変表を除く。M6a-3 で設定の 11 欄を MOD へ移して 31 → 20。分類のうち不変表を除く行は M8-8 ③ で 63 → 59、M6a-3 で設定の 14 行を移して 45。上限も締めた）/ `3` / `1,478` | 可変 static `≤ 20`・分類 `≤ 45`（M7-0 で不変表除外・`<=`。M8-8 ③ で 63 → 59、M6a-3 で 31 → 20・59 → 45）・旧名 `0`（M6a-4） |
+| **境界** | core が `mod/` を読むファイル / MOD が `core/` を読むファイル / MOD が使う core の内部の型 / `:core` 系の Minecraft の名前 | **0 / 0 / 96 個 / 0**（67 ファイル。`core.paint`・`core.dom` 40 個。2026-12-13・M6a-3。M6a-2 の前は 31 / 6 / 92） | 0 / 0 / 0 を維持（番人）。内部の型は台帳で減らすだけ。M6a-5 の前に `core.paint`・`core.dom` 0 |
 | **依存** | `:core`系 `org.lwjgl` / `com.sun.jna` / 同梱ネイティブ | `:core-lwjgl` 4 のみ / `0` / `0`（MOD も `0`） | 現状維持（GA 条件達成済み） |
 
 <a id="measurements"></a>

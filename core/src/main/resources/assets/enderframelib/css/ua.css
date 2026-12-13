@@ -134,7 +134,7 @@ fieldset { display: block; margin-left: 2px; margin-right: 2px; border: groove 2
 legend { padding-left: 2px; padding-right: 2px; }
 
 /* §15.3.13 埋め込みコンテンツ（置換要素は不可分なインラインとして組む） */
-img, video, canvas, svg, mc-fluid, mc-entity, mc-scene, scene-3d { display: inline-block; }
+img, video, canvas, svg, scene-3d { display: inline-block; }
 /* 3D シーンの記述要素は 2D の箱を作らない（scene-3d の内側でシーンとして読まれる） */
 camera-3d, light-3d, mesh-3d, group-3d, ui-panel-3d { display: none; }
 iframe { border: 2px inset; }
@@ -189,16 +189,3 @@ progress { width: 160px; height: 16px; background-color: #efefef; color: #0075ff
 meter { width: 80px; height: 16px; background-color: #efefef; color: #107c10; border: none; padding: 0; border-radius: 8px; }
 button[disabled], input[disabled], select[disabled], textarea[disabled] { opacity: 0.5; }
 
-/* EnderFrameLib のカスタムタグ（CustomTagExpander が展開するクラス） */
-.mc-slot { width: 18px; height: 18px; background-color: #8b8b8b; border: 1px solid #373737; box-sizing: border-box; display: inline-block; }
-.mc-inventory { display: flex; flex-direction: column; gap: 4px; width: 162px; }
-.mc-inventory-row { display: flex; flex-direction: row; gap: 0px; }
-.mc-bar { position: relative; display: inline-block; width: 140px; height: 14px; overflow: hidden; }
-
-/* Minecraft のチャットの色（§ の書式コード 0〜f）。以前は CSS の名前付き色（red / gray など）がこの値になっていた */
-:root {
-  --mc-black: #000000; --mc-dark-blue: #0000aa; --mc-dark-green: #00aa00; --mc-dark-aqua: #00aaaa;
-  --mc-dark-red: #aa0000; --mc-dark-purple: #aa00aa; --mc-gold: #ffaa00; --mc-gray: #aaaaaa;
-  --mc-dark-gray: #555555; --mc-blue: #5555ff; --mc-green: #55ff55; --mc-aqua: #55ffff;
-  --mc-red: #ff5555; --mc-light-purple: #ff55ff; --mc-yellow: #ffff55; --mc-white: #ffffff;
-}

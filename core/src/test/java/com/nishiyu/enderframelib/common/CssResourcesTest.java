@@ -27,7 +27,8 @@ import com.nishiyu.enderframelib.core.css.model.TextAlign;
 import com.nishiyu.enderframelib.core.css.model.BorderStyle;
 
 /**
- * UA スタイルシートと組み込みテーマが Java の文字列リテラルから resources に移ったことの番人。
+ * UA スタイルシートが Java の文字列リテラルから resources に移ったことの番人（組み込みテーマと開発キットのプレビューは MOD の資源。
+ * MOD の {@code DevKitResourcesTest} が見る。M6a-3）。
  * リソースが欠けると UI が無スタイルで描画されてしまい、しかも例外も出ないため、ここで止める。
  *
  * 加えて「UA の既定値の出所が ua.css だけであること」を固定する。
@@ -52,53 +53,6 @@ public class CssResourcesTest {
         for (var rule : sheet.rules()) {
             assertEquals(CascadeOrigin.USER_AGENT, rule.specificity.origin(), rule.selector);
         }
-    }
-
-    @Test
-    public void testBuiltInThemesResolveFromResources() {
-        for (String name : new String[]{"dark", "vanilla", "brass"}) {
-            String css = CssResources.load(CssResources.themePath(name));
-            assertFalse(css.isEmpty(), name + ".css が見つからない");
-            assertTrue(css.contains(".mc-panel"), name + " にテーマの中核クラスが無い");
-        }
-    }
-
-    @Test
-    public void testDevKitPreviewStyleSheetLoads() {
-        String css = CssResources.load(CssResources.DEV_KIT);
-        assertFalse(css.isEmpty(), "enderframe-devkit.css が見つからない");
-    }
-
-    /**
-     * プレビュー CSS に要素セレクタが無いこと。
-     * 要素の既定値は ua.css が唯一の出所で、プレビュー側はクラス / id / 属性セレクタだけを持つ。
-     */
-    @Test
-    public void testDevKitPreviewStyleSheetHasNoUserAgentDeclarations() {
-        List<String> typeSelectors = new ArrayList<>();
-        for (var rule : CssParser.parse(CssResources.load(CssResources.DEV_KIT), 1920, CascadeOrigin.AUTHOR).rules()) {
-            for (String simple : rule.selector.split("[\\s,>+~]+")) {
-                if (simple.isEmpty()) continue;
-                char head = simple.charAt(0);
-                if (head != '.' && head != '#' && head != '[' && head != '*' && head != ':') {
-                    typeSelectors.add(rule.selector);
-                }
-            }
-        }
-        assertTrue(typeSelectors.isEmpty(),
-                "プレビュー CSS が要素の既定値を上書きしている（ua.css に寄せる）: " + typeSelectors);
-    }
-
-    /** プレビューページがゲーム内と同じ順序で UA シートとテーマを読むこと。 */
-    @Test
-    public void testPlaygroundLinksTheUserAgentSheetFirst() {
-        String html = readResource(PREVIEW + "preview-playground.html");
-        int ua = html.indexOf("enderframe-ua.css");
-        int theme = html.indexOf("theme-dark.css");
-        int devkit = html.indexOf("enderframe-devkit.css");
-        assertTrue(ua >= 0, "UA シートを読んでいない");
-        assertTrue(ua < theme, "UA シートはテーマより先に読む");
-        assertTrue(theme < devkit, "テーマはプレビュー CSS より先に読む");
     }
 
     /**

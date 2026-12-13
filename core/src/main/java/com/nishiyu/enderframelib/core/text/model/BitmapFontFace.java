@@ -9,13 +9,13 @@ import java.util.Arrays;
 public abstract class BitmapFontFace implements FontFace {
 
     /** 1em に相当する素のサイズ（px）。 */
-    public static final float MC_UNITS_PER_EM = 9.0f;
+    public static final float DEFAULT_UNITS_PER_EM = 9.0f;
     /** 素のサイズでのベースライン上の高さ（px）。 */
-    public static final float MC_ASCENT = 7.0f;
+    public static final float DEFAULT_ASCENT = 7.0f;
     /** 素のサイズでのベースライン下の高さ（px）。 */
-    public static final float MC_DESCENT = 2.0f;
+    public static final float DEFAULT_DESCENT = 2.0f;
     /** 行間（em 比）。 */
-    public static final float MC_LINE_GAP_RATIO = 0.15f;
+    public static final float DEFAULT_LINE_GAP_RATIO = 0.15f;
 
     private static final int ADVANCE_MAX_CACHE_LEN = 512;
 
@@ -28,7 +28,7 @@ public abstract class BitmapFontFace implements FontFace {
     private final TextMemo<Boolean, Float> advanceMemo = new TextMemo<>(4096);
 
     protected BitmapFontFace() {
-        this(MC_UNITS_PER_EM, MC_ASCENT, MC_DESCENT, MC_LINE_GAP_RATIO);
+        this(DEFAULT_UNITS_PER_EM, DEFAULT_ASCENT, DEFAULT_DESCENT, DEFAULT_LINE_GAP_RATIO);
     }
 
     protected BitmapFontFace(float unitsPerEm, float naturalAscent, float naturalDescent, float lineGapRatio) {

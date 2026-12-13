@@ -1,3 +1,4 @@
+/* MOD の組み込みテーマ dark.css の写し（試験の実文書 hud_test.html が読む。テーマは M6a-3 で MOD の資源になった） */
 /* EnderFrameLib 組み込みテーマ: dark */
 :root { --bg-base: #1e1e2e; --bg-surface: #313244; --bg-elevated: #45475a; --text-main: #cdd6f4; --text-sub: #a6adc8; --accent: #89b4fa; --success: #a6e3a1; --danger: #f38ba8; --warning: #f9e2af; }
 body, html { background-color: #181825; color: #cdd6f4; }

@@ -38,12 +38,13 @@ public class DocumentLoader {
         return root;
     };
 
+    /**
+     * 既定の資源の解決: ホストの代替の読み口（データパック → クライアント）の後に、{@code ns:path} をクラスパスの
+     * {@code /assets/<ns>/<path>} から引く。テーマとホストの名前空間の解決はホストが代替の読み口で持つ（計画書 M6a-3）。
+     */
     public static final Function<String, String> DEFAULT_RESOURCE_TEXT_RESOLVER = path -> {
         if (path == null) return "";
         String clean = path.trim();
-        String builtIn = resolveBuiltInTheme(clean);
-        if (builtIn != null) return builtIn;
-
         Function<String, String> dpFallback = com.nishiyu.enderframelib.core.EngineContext.current().host().datapackResourceFallback();
         if (dpFallback != null) {
             String fromDatapack = dpFallback.apply(clean);
@@ -65,8 +66,6 @@ public class DocumentLoader {
                 return "";
             }
             String fromClasspath = readClasspath("/assets/" + namespace + "/" + resourcePath);
-            if (fromClasspath != null) return fromClasspath;
-            fromClasspath = readClasspath("/data/" + namespace + "/enderframe_ui/" + resourcePath);
             if (fromClasspath != null) return fromClasspath;
         }
         return "";
@@ -107,24 +106,30 @@ public class DocumentLoader {
         return null;
     }
 
-    private static final String[] BUILT_IN_THEMES = {"dark", "vanilla", "brass"};
-
-    public static String resolveBuiltInTheme(String href) {
-        if (href == null) return null;
-        String lower = href.toLowerCase().trim();
-        for (String name : BUILT_IN_THEMES) {
-            if (lower.endsWith("theme/" + name + ".css")
-                    || lower.endsWith("themes/" + name + ".css")
-                    || lower.equals("enderframelib:" + name + ".css")) {
-                String css = CssResources.load(CssResources.themePath(name));
-                return css.isEmpty() ? null : css;
-            }
-        }
-        return null;
-    }
-
     public static String userAgentCss() {
         return CssResources.load(CssResources.USER_AGENT);
+    }
+
+    /**
+     * SPI（{@link com.nishiyu.enderframelib.core.dom.node.HostElementProvider#styleSheet}）が宣言したホストの要素の既定のスタイル。
+     * 起動後は変わらない。カスケードの利用者の層に置く（計画書 M6a-3）。
+     */
+    private static final String HOST_CSS = loadHostCss();
+
+    private static String loadHostCss() {
+        StringBuilder css = new StringBuilder();
+        for (var p : java.util.ServiceLoader.load(com.nishiyu.enderframelib.core.dom.node.HostElementProvider.class,
+                com.nishiyu.enderframelib.core.dom.node.HostElementProvider.class.getClassLoader())) {
+            String sheet = p.styleSheet();
+            if (sheet != null && !sheet.isBlank()) css.append(sheet).append('\n');
+        }
+        return css.toString();
+    }
+
+    /** 利用者の層の CSS: ホストの要素の既定のスタイル（SPI）の後ろに、呼び手が渡した利用者の CSS を重ねる。 */
+    static String userCss(String extra) {
+        if (extra == null || extra.isEmpty()) return HOST_CSS;
+        return HOST_CSS.isEmpty() ? extra : HOST_CSS + extra;
     }
 
     public static StyleSheet buildStyleSheet(String authorCss, int rootW) {
@@ -160,7 +165,9 @@ public class DocumentLoader {
         return false;
     }
 
+    /** {@code userCss} はホストの要素の既定のスタイル（SPI）の後ろに重ねる利用者の層の CSS（無ければ null）。 */
     public static StyleSheet buildStyleSheet(String userCss, String authorCss, int rootW, int rootH) {
+        userCss = userCss(userCss);
         String ua = userAgentCss();
         if (uncacheableCss(ua) || uncacheableCss(userCss) || uncacheableCss(authorCss)) {
             return parseStyleSheet(userCss, authorCss, rootW, rootH);
@@ -189,7 +196,7 @@ public class DocumentLoader {
         }
     }
 
-    /** 雛形を使わずに解析する（{@link #buildStyleSheet} の比較の基準）。 */
+    /** 雛形を使わずに解析する（{@link #buildStyleSheet} の比較の基準。{@code userCss} はホストの既定を重ねた後の利用者の層）。 */
     static StyleSheet parseStyleSheet(String userCss, String authorCss, int rootW, int rootH) {
         CssParser.MediaEnvironment media =
                 CssParser.MediaEnvironment.of(rootW, rootH)
