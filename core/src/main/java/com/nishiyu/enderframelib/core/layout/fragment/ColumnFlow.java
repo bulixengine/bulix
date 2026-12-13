@@ -130,6 +130,7 @@ final class ColumnFlow {
         // スパナーの余白（M8-7 ④）: 列の中身の余白とは相殺せず、隣り合うスパナーの余白どうしだけを相殺する（正の最大と負の最小の組。前のスパナーの
         // 下の余白は、次に列の並びがあればその前に、隣のスパナーならその上の余白と相殺して足す。WPT multicol-span-all-margin-*）
         float sp = 0, sn = 0;
+        PriorChildren spans = null; // 前回の容器の断片から全幅に組んだスパナーを引く（最初のスパナーで作る。切り出した断片は照合で外れる）
         for (int g = 0; g < MAX_COLUMNS * 4; g++) {
             if (oofs != null) oofs.clearCandidates();
             fx.candidates = oofs;
@@ -159,7 +160,8 @@ final class ColumnFlow {
             // Fragmentation 3 §5.2）、スパナー自身の上の余白を置いた中身の下から足す（負の余白は上へ戻す。WPT multicol-span-all-children-height-009）
             float ny = rowStart + spanTop;
             ConstraintSpace wide = s.childSpace(span.box, cw, Float.NaN, Float.NaN, pct, flags | ConstraintSpace.FORMATTING_ROOT); // % の高さは段組の容器が基準
-            LayoutFragment full = s.cache().layout(span.box, wide, priorOf(prior, span.box), s);
+            if (spans == null) spans = PriorChildren.flow(prior, s);
+            LayoutFragment full = s.cache().layout(span.box, wide, PriorChildren.take(spans, span.box), s);
             sp = Math.max(sp, full.topPos);
             sn = Math.min(sn, full.topNeg);
             float y = spanner(sp + sn, full, full.marginLeft);
@@ -188,15 +190,6 @@ final class ColumnFlow {
         scratch.n = 0;
         scratchLines.clear();
         return fx.build(root, st, token, Float.POSITIVE_INFINITY, 0, scratch, scratchLines, 0, 0, -1);
-    }
-
-    /** 前回の容器の断片から、全幅に組んだ子の断片を引く（無ければ null。切り出した断片は照合で外れる）。 */
-    private static LayoutFragment priorOf(LayoutFragment prior, BoxNode child) {
-        if (prior == null || prior.flow == null) return null;
-        for (FlowChunk fc : prior.flow.chunks) {
-            for (LayoutFragment f : fc.frags) if (f.box != null && f.box.node == child.node && f.box.pseudo == child.pseudo) return f;
-        }
-        return null;
     }
 
     // ==========================================

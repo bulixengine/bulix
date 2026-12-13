@@ -34,7 +34,7 @@ final class FieldsetLegend {
     static Placed place(BoxNode legend, BoxGeometry fg, float cw, LayoutFragment prior, LayoutSession s) {
         BoxGeometry lg = new BoxGeometry(legend.style, cw, s);
         float lw = BoxSizing.fitContentWidth(legend, lg, cw, Math.max(0, cw - lg.mL - lg.mR), MinMaxContext.NONE, s);
-        LayoutFragment f = s.cache().layout(legend, s.space(cw, lw, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), priorOf(prior, legend), s);
+        LayoutFragment f = s.cache().layout(legend, s.space(cw, lw, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), PriorChildren.oofOnce(prior, legend), s);
         boolean autoL = lg.autoML, autoR = lg.autoMR;
         float free = cw - f.width - (autoL ? 0 : lg.mL) - (autoR ? 0 : lg.mR);
         float ml = autoL && autoR ? Math.max(0, free / 2) : autoL ? Math.max(0, free) : lg.mL;
@@ -51,9 +51,4 @@ final class FieldsetLegend {
         return new MinMaxSizes(Math.max(content.min, m.min + fg.hdec()), Math.max(content.max, m.max + fg.hdec()));
     }
 
-    private static LayoutFragment priorOf(LayoutFragment prior, BoxNode legend) {
-        if (prior == null || prior.oof == null) return null;
-        for (PlacedFragment p : prior.oof) if (p.frag().box != null && p.frag().box.node == legend.node && p.frag().box.pseudo == legend.pseudo) return p.frag();
-        return null;
-    }
 }

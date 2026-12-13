@@ -47,13 +47,14 @@ final class GridOutOfFlow {
      */
     OutOfFlow.Pending[] place(List<BoxNode> children, List<OutOfFlow.Pending> pend, float insetL, float insetT, float cw, float innerH,
                               LayoutFragment prior, Anchors anchors, List<PlacedFragment> placed, LayoutSession s) {
+        PriorChildren priors = PriorChildren.oof(prior, s); // 箱ごとに 1 つずつ置くが、前回の候補は 1 つの表から引く（M8-12）
         boolean containing = OutOfFlow.containsOutOfFlow(st);
         for (BoxNode b : children) {
             float fx = selfFactor(b.style, true), fy = selfFactor(b.style, false);
             if (containing && (b.style.box.position != Position.FIXED || st.facts.containsFixed)) { // 静的位置は領域の中で揃える
                 float[] a = area(b.style);
                 OutOfFlow.Pending p = new OutOfFlow.Pending(b, g.bL + a[0], g.bT + a[1], a[2], a[3], fx, fy);
-                placed.addAll(List.of(OutOfFlow.layout(List.of(p), g.bL + a[0], g.bT + a[1], a[2], a[3], prior, anchors, s)));
+                placed.addAll(List.of(OutOfFlow.layout(List.of(p), g.bL + a[0], g.bT + a[1], a[2], a[3], priors, anchors, s)));
             } else {
                 pend.add(new OutOfFlow.Pending(b, insetL, insetT, cw, innerH, fx, fy));
             }
@@ -62,7 +63,7 @@ final class GridOutOfFlow {
         OutOfFlow.Split sp = OutOfFlow.route(pend, st); // ここが包含ブロックの箱だけを置き、他は上へ渡す
         for (OutOfFlow.Pending p : sp.here()) { // 子孫も領域が包含ブロック（静的位置は持ち上がったまま）
             float[] a = area(p.box().style);
-            placed.addAll(List.of(OutOfFlow.layout(List.of(p), g.bL + a[0], g.bT + a[1], a[2], a[3], prior, anchors, s)));
+            placed.addAll(List.of(OutOfFlow.layout(List.of(p), g.bL + a[0], g.bT + a[1], a[2], a[3], priors, anchors, s)));
         }
         return sp.up();
     }

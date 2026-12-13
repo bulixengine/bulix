@@ -47,7 +47,7 @@ public final class LayoutCache {
 
     /** 1 フレームの観測値（テスト・計測用）。 */
     public static final class Stats {
-        int layoutHits, layoutComputes, chunkHits, chunkComputes, minMaxHits, minMaxComputes, slotEvictions;
+        int layoutHits, layoutComputes, chunkHits, chunkComputes, minMaxHits, minMaxComputes, slotEvictions, priorVisits;
 
         public int layoutHits() { return layoutHits; }
         public int layoutComputes() { return layoutComputes; }
@@ -57,15 +57,17 @@ public final class LayoutCache {
         public int minMaxComputes() { return minMaxComputes; }
         /** 1 回の整形の間に使ったスロットを追い出した回数（pass 1 と pass 2 の相互駆逐）。 */
         public int slotEvictions() { return slotEvictions; }
+        /** 前回の子の断片を探して比べた回数（{@link PriorChildren}。子の数に比例する。M8-12）。 */
+        public int priorVisits() { return priorVisits; }
 
         void reset() {
-            layoutHits = layoutComputes = chunkHits = chunkComputes = minMaxHits = minMaxComputes = slotEvictions = 0;
+            layoutHits = layoutComputes = chunkHits = chunkComputes = minMaxHits = minMaxComputes = slotEvictions = priorVisits = 0;
         }
 
         @Override
         public String toString() {
             return "layout " + layoutHits + "/" + layoutComputes + " chunk " + chunkHits + "/" + chunkComputes
-                    + " minmax " + minMaxHits + "/" + minMaxComputes + " evict " + slotEvictions;
+                    + " minmax " + minMaxHits + "/" + minMaxComputes + " evict " + slotEvictions + " prior " + priorVisits;
         }
     }
 
@@ -93,7 +95,7 @@ public final class LayoutCache {
             stats.layoutHits++;
             return prior;
         }
-        return compute(box, space, prior != null && prior.box != null && prior.box.node == box.node && prior.box.pseudo == box.pseudo ? prior : null, s);
+        return compute(box, space, PriorChildren.same(prior, box) ? prior : null, s);
     }
 
     /** 候補の集まり（flex の項目）で引く。使った・作った断片は {@code slots} に入る。 */
@@ -165,7 +167,7 @@ public final class LayoutCache {
         /** 子の候補を引くための前回の断片（同じ節で一番最近のもの）。 */
         LayoutFragment prior(BoxNode box) {
             for (int i = n - 1; i >= 0; i--) {
-                if (items[i].box != null && items[i].box.node == box.node && items[i].box.pseudo == box.pseudo) return items[i];
+                if (PriorChildren.same(items[i], box)) return items[i];
             }
             return null;
         }

@@ -87,7 +87,7 @@ final class FlexFlow implements FormattingEngine {
         if (!pend.isEmpty()) {
             OutOfFlow.Split sp = OutOfFlow.route(pend, st); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
             if (!sp.here().isEmpty()) {
-                oof = OutOfFlow.layout(sp.here(), g.bL, g.bT, Math.max(0, w - g.bL - g.bR), Math.max(0, h - g.bT - g.bB), prior,
+                oof = OutOfFlow.layout(sp.here(), g.bL, g.bT, Math.max(0, w - g.bL - g.bR), Math.max(0, h - g.bT - g.bB), PriorChildren.oof(prior, s),
                         Anchors.of(cf, null, insetL, insetT, st.facts.rtl), s);
             }
             up = OutOfFlow.withEscaped(sp.up(), oof); // 置いた箱の中の fixed も上へ渡す
@@ -110,7 +110,6 @@ final class FlexFlow implements FormattingEngine {
      */
     private static List<FlexItem> items(BoxNode node, BoxNode legend, float cw, LayoutFragment prior, List<BoxNode> outOfFlow,
                                         boolean row, LayoutSession s) {
-        FlowChunk pc = prior != null && prior.flow != null && prior.flow.chunks.length == 1 ? prior.flow.chunks[0] : null;
         List<BoxNode> kids = new ArrayList<>();
         boolean ordered = false;
         for (BoxNode k : node.flow.toList()) {
@@ -125,21 +124,9 @@ final class FlexFlow implements FormattingEngine {
         }
         if (ordered) kids.sort((a, b) -> Integer.compare(Style.integer(a.style.flexGrid.order, 0), Style.integer(b.style.flexGrid.order, 0)));
         List<FlexItem> out = new ArrayList<>(kids.size());
-        for (int i = 0; i < kids.size(); i++) {
-            BoxNode k = kids.get(i);
-            int j = pc == null ? -1 : indexOf(pc, k, i);
-            LayoutCache.Slots slots = j < 0 ? new LayoutCache.Slots(null, null)
-                    : new LayoutCache.Slots(pc.frags[j], pc.slots != null ? pc.slots[j] : null);
-            out.add(new FlexItem(k, new BoxGeometry(k.style, cw, s), slots, node.style, row));
-        }
+        PriorChildren priors = PriorChildren.items(prior, s);
+        for (BoxNode k : kids) out.add(new FlexItem(k, new BoxGeometry(k.style, cw, s), PriorChildren.slots(priors, k), node.style, row));
         return out;
-    }
-
-    private static int indexOf(FlowChunk pc, BoxNode k, int hint) {
-        LayoutFragment[] fs = pc.frags;
-        if (hint < fs.length && fs[hint].box != null && fs[hint].box.node == k.node && fs[hint].box.pseudo == k.pseudo) return hint;
-        for (int i = 0; i < fs.length; i++) if (fs[i].box != null && fs[i].box.node == k.node && fs[i].box.pseudo == k.pseudo) return i;
-        return -1;
     }
 
     /**

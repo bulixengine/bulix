@@ -177,7 +177,6 @@ final class GridFlow implements FormattingEngine {
         GridSubgrid.Axis subC = sub != null ? sub.cols() : null, subR = sub != null ? sub.rows() : null;
         float colGap = subC != null && GridSubgrid.normalGap(fg.columnGap) ? subC.parentGap() : FlexLines.gap(st, fg.columnGap, cw, s);
         float rowGap = subR != null && GridSubgrid.normalGap(fg.rowGap) ? subR.parentGap() : FlexLines.gap(st, fg.rowGap, ch, s);
-        FlowChunk pc = prior != null && prior.flow != null && prior.flow.chunks.length == 1 ? prior.flow.chunks[0] : null;
         List<BoxNode> kids = new ArrayList<>();
         BoxNode legend = FieldsetLegend.of(node);
         for (BoxNode k : node.flow.toList()) {
@@ -191,11 +190,9 @@ final class GridFlow implements FormattingEngine {
         }
         kids.sort((a, b) -> Integer.compare(Style.integer(a.style.flexGrid.order, 0), Style.integer(b.style.flexGrid.order, 0)));
         List<GridItem> items = new ArrayList<>(kids.size());
+        PriorChildren priors = PriorChildren.items(prior, s);
         for (BoxNode k : kids) {
-            int j = pc == null ? -1 : indexOf(pc, k);
-            LayoutCache.Slots slots = j < 0 ? new LayoutCache.Slots(null, null)
-                    : new LayoutCache.Slots(pc.frags[j], pc.slots != null ? pc.slots[j] : null);
-            GridItem it = new GridItem(k, new BoxGeometry(k.style, Float.NaN, s), slots);
+            GridItem it = new GridItem(k, new BoxGeometry(k.style, Float.NaN, s), PriorChildren.slots(priors, k));
             it.colSub = GridSubgrid.subgridded(k, true, s.writingMode());
             it.rowSub = GridSubgrid.subgridded(k, false, s.writingMode());
             items.add(it);
@@ -247,11 +244,6 @@ final class GridFlow implements FormattingEngine {
             else out.add(auto.get(k < 0 ? Math.floorMod(k, n) : (k - explicit.size()) % n));
         }
         return out;
-    }
-
-    private static int indexOf(FlowChunk pc, BoxNode k) {
-        for (int i = 0; i < pc.frags.length; i++) if (pc.frags[i].box != null && pc.frags[i].box.node == k.node && pc.frags[i].box.pseudo == k.pseudo) return i;
-        return -1;
     }
 
     /**
