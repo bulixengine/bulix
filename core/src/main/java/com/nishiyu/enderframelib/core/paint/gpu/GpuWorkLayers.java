@@ -73,6 +73,9 @@ final class GpuWorkLayers {
 
     void budget(long bytes) { budget = Math.max(0, bytes); }
 
+    /** 予算の空きのバイト（予算 − 生きている層 − 完了待ち。負なら 0。保つ層の置き場が資源の復旧を見る。M9-2E）。 */
+    long headroom() { return Math.max(0L, budget - liveBytes - retiringBytes); }
+
     void grain(int px) { grain = Math.max(1, px); }
 
     /**

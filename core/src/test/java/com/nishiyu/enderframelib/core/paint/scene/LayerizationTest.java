@@ -144,7 +144,7 @@ class LayerizationTest {
         try (StandaloneHost v = host(DOC + readers, clock)) {
             Layerization l = layersAt(v, clock, 1_100L);
             List<String> kept = ids(v, l);
-            assertTrue(l.readsBackdrop());
+            assertTrue(v.ui().scene().root.backdropBelow(), "シーンに backdrop-filter が無い");
             assertTrue(kept.containsAll(List.of("spin", "grow", "fade")), "保つ層: " + kept);
             assertTrue(!kept.contains("glassy") && !kept.contains("holds"), "背景を読む節を保った: " + kept);
         }

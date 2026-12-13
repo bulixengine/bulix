@@ -102,7 +102,79 @@ class TranslucentBackdropRefusalTest {
         }
     }
 
+    /**
+     * 計画書 §1.1 の P1（M9-2E）: 透明な背景のページで 8 フレーム描いて層を保たなくなった後、ページの背景を不透明（{@code #102}）にすれば、
+     * 同じ形の層割りでも試し直して層を保ち、その後は試し直さない（以前は形の鍵と塗りの色だけを覚え、保てる数は 0 のままだった）。
+     */
+    @Test
+    void aPageBackgroundTurningOpaqueRetainsLayersAgain() {
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f).promoteByCost(false);
+             StandaloneHost v = new StandaloneHost("<body id=page>" + CLEAR, W, H, FontResolver.FALLBACK)) {
+            Clock.Manual clock = clock(v);
+            long t = run(v, be, clock, 1000, 8);
+            assertEquals(0, retained(v, be), "透明な背景を読んだのに層を保つ");
+            style(v, "page", "background:#102");
+            t = run(v, be, clock, t, 8);
+            assertEquals(1, retained(v, be), "ページの背景を不透明にしても層を保たない（形の鍵だけで拒み続けた）");
+            long refused = be.retainer().refusal.count;
+            t = run(v, be, clock, t, 8);
+            assertEquals(refused, be.retainer().refusal.count, "保てる層割りを拒んだ");
+            assertSameAsFresh(v, be, clock, t, 0);
+        }
+    }
+
+    /** 逆向き（M9-2E）: 不透明な背景を透明にすれば層を保つのをやめ、また不透明にすれば保つ。どの段階も一から描いた絵と一致する。 */
+    @Test
+    void aPageBackgroundTurningTransparentStopsAndThenResumes() {
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f).promoteByCost(false);
+             StandaloneHost v = new StandaloneHost("<body id=page>" + OPAQUE, W, H, FontResolver.FALLBACK)) {
+            Clock.Manual clock = clock(v);
+            long t = run(v, be, clock, 1000, 8);
+            assertEquals(1, retained(v, be));
+            style(v, "page", "background:transparent");
+            t = run(v, be, clock, t, 8);
+            assertEquals(0, retained(v, be), "透明な背景を読んだのに層を保つ");
+            assertSameAsFresh(v, be, clock, t, 0);
+            t += 16;
+            style(v, "page", "background:#102");
+            t = run(v, be, clock, t, 8);
+            assertEquals(1, retained(v, be), "背景をまた不透明にしても層を保たない");
+            assertSameAsFresh(v, be, clock, t, 0);
+        }
+    }
+
+    /**
+     * 背景を読んだ範囲の外でシーンが変わっても試し直さない（M9-2E。毎フレーム 2 度走査しない）。読んだ範囲の中で変われば 1 度だけ試し直す。
+     */
+    @Test
+    void onlyAChangeInTheReadAreaIsTriedAgain() {
+        String far = "<div id=far style='position:absolute;left:340px;top:250px;width:40px;height:30px;background:#f00'></div>"
+                + "<div id=near style='position:absolute;left:150px;top:70px;width:40px;height:30px;background:#0f0'></div>";
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f).promoteByCost(false);
+             StandaloneHost v = new StandaloneHost(CLEAR + far, W, H, FontResolver.FALLBACK)) {
+            Clock.Manual clock = clock(v);
+            long t = run(v, be, clock, 1000, 8);
+            long refused = be.retainer().refusal.count;
+            assertTrue(refused >= 1, "透明な背景を読んだのに拒んでいない");
+            for (int i = 0; i < 8; i++) {
+                style(v, "far", "position:absolute;left:340px;top:250px;width:40px;height:30px;background:" + (i % 2 == 0 ? "#00f" : "#f00"));
+                t = run(v, be, clock, t, 1);
+            }
+            assertEquals(refused, be.retainer().refusal.count, "背景を読んだ範囲の外の変化で試し直した");
+            style(v, "near", "position:absolute;left:150px;top:70px;width:40px;height:30px;background:#00f");
+            t = run(v, be, clock, t, 4);
+            assertEquals(refused + 1, be.retainer().refusal.count, "背景を読んだ範囲の中の変化で 1 度だけ試し直していない");
+            assertEquals(0, retained(v, be));
+            assertSameAsFresh(v, be, clock, t, 0);
+        }
+    }
+
     // ---- 補助 ----
+
+    /** {@code id} の要素の {@code style} 属性を {@code css} にする。 */
+    private static void style(StandaloneHost v, String id, String css) {
+        v.document().getElementById(id).setAttribute("style", css);
+    }
 
     private static Clock.Manual clock(StandaloneHost v) {
         Clock.Manual clock = new Clock.Manual(1_000_000_000L);

@@ -66,6 +66,8 @@ final class RetainedLayers {
     private final ScissorSet scissors = new ScissorSet();
     private final ScissorSet region = new ScissorSet();
     final LayerScratch scratch = new LayerScratch();
+    /** 置き場が層割りを拒んだ理由と再び試す入力（M9-2E。CPU と GPU で共有）。 */
+    final RetainRefusal refusal = new RetainRefusal();
     Surface[] layers = new Surface[0];
     private Layerization.Shape shape;
     int[] order = new int[8];
@@ -106,9 +108,22 @@ final class RetainedLayers {
     /** CPU の置き場（CPU の描画器の切り替えと試験）。 */
     CpuLayerStore cpu() { return (CpuLayerStore) store; }
 
-    /** 層割り {@code wanted} のうち保つ層（走査の始め）: 保つ値打ちのある層を、採る順に、置き場のバイトの上限に収まる所まで（値で決まる）。 */
+    /** 層割り {@code wanted} のうち、シーンが変わらなければ保つ層（試験の問い合わせ。拒否の記録を変えない）。 */
     Layerization afford(Layerization wanted) {
+        return afford(wanted, null, false);
+    }
+
+    /**
+     * 層割り {@code wanted} のうち保つ層（走査の始め）: 保つ値打ちのある層を、採る順に、置き場のバイトの上限に収まる所まで（値で決まる）。前に
+     * 置き場が拒んだ事情が同じなら保たない（{@link RetainRefusal}。{@code damage} はこのフレームのシーンの違い。null は同じフレームの描き直し）。
+     */
+    Layerization afford(Layerization wanted, SceneDamage.Rects damage) {
+        return afford(wanted, damage, true);
+    }
+
+    private Layerization afford(Layerization wanted, SceneDamage.Rects damage, boolean evaluate) {
         if (wanted.isEmpty() || !enabled || !store.accepts(wanted)) return Layerization.NONE;
+        if (refusal.holds(wanted, damage, store, r.dpr, evaluate)) return Layerization.NONE;
         if (store.pastes()) wanted = wanted.pasted(); // 段を持たない置き場: 全ての層を描く順の所で写す（M3g-10）
         if (byCost) wanted = wanted.promoted(); // 保つ値打ちのある重い層だけ（M3g-5 ④）
         if (wanted.isEmpty()) return Layerization.NONE;
@@ -351,7 +366,8 @@ final class RetainedLayers {
         if (!active) return true;
         r.queue.flush();
         int packed = store.pack();
-        if (packed == LayerStore.GIVE_UP) { // 層を保たずに描き直す（置き場が以後この形を保たない）
+        if (packed == LayerStore.GIVE_UP) { // 層を保たずに描き直す（理由と入力を覚え、変わるまで同じ層割りを保たない。M9-2E）
+            refusal.record(store);
             end(false);
             drop();
             return false;

@@ -167,7 +167,7 @@ class BackdropLayersTest {
             long t = 1000;
             for (int i = 0; i < 4; i++) v.frame(t += 16, be, true);
             Layerization wanted = v.ui().propertyTrees().transform.layers();
-            assertTrue(wanted.readsBackdrop(), "showcase に backdrop-filter が無い");
+            assertTrue(v.ui().scene().root.backdropBelow(), "showcase に backdrop-filter が無い");
             assertTrue(be.retainer().afford(wanted).size() >= 10, "showcase の層を保っていない: " + be.retainer().afford(wanted).size());
         }
     }

@@ -25,7 +25,7 @@ import java.util.List;
  * （量の変化は根の座標の範囲にしか入らない）・包含矩形が {@link #MAX_SIDE} を越える・保つ層が {@link #MAX_LAYERS} を越える（浅い層・鍵の小さい層から
  * 採る）。描画器は画素のバイトの上限で採る順の初めの層だけに絞る（{@link #first}）。根の重ねの文脈で混ぜる要素（{@code mix-blend-mode}）に保たない
  * 要素があれば、どの層も保たない（段の中では下の層と前の段の絵と混ざらない）。{@code backdrop-filter} のあるシーンも保つ（M3g-9。以前は保たな
- * かった。根へ直に重ねる背景のフィルターは、描画器が下の段と層を重ねた絵を読む。{@link #readsBackdrop}）。</p>
+ * かった。根へ直に重ねる背景のフィルターは、描画器が下の段と層を重ねた絵を読む）。</p>
  *
  * <p><b>グループの効果の内側の層</b>（M3g-8。{@link #nested}）: 祖先がグループの効果（不透明度・フィルター・混合・マスク・{@code clip-path}・
  * 混ぜる子孫を囲う文脈）を持つ層も保つ。描画器は層の画素を段の区切りにせず、祖先のグループの層へ描く順の所で写す（Chrome の render surface:
@@ -529,14 +529,6 @@ public final class Layerization {
     /** 層 {@code i} の祖先がグループの効果を持つか（{@link #nested} と違い {@link #pasted} でも変わらない。祖先の不透明度をグループの層が掛ける）。 */
     public boolean inGroup(int i) {
         return nested[i];
-    }
-
-    /**
-     * シーンに {@code backdrop-filter} があるか（M3g-9）: 描画器は根へ直に重ねる背景のフィルターの背景を、下の段と層を重ねた絵から作る。背景が
-     * 不透明でない所を読んだ描画器は、このようなシーンで層を保つのをやめる（段へ貼った背景の絵が、下の段と層の上へ重ねても同じ絵にならない）。
-     */
-    public boolean readsBackdrop() {
-        return scene != null && scene.hasBackdropFilter();
     }
 
     /** {@code i} 番目の保つ層を画素にする拡大率（祖先の倍率と画素の比は描画器が掛ける）。 */

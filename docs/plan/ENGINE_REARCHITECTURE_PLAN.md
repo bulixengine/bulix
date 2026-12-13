@@ -10,14 +10,14 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M9-2E](#m9-2e)** の保持を拒否した理由と再評価の入力を揃える段。[M9-2I](#m9-2i) を完了した（2026-12-13）: `backdrop-filter` がシーンのどこかにあればシーンの変わるフレームを全面に描いていた（`SceneDamage` の `"backdrop-filter"`）のをやめ、変わった効果の新旧の読む範囲と、それに掛かる変わらない効果の読む範囲だけを描き直す。§4.5 の交差しない 2 例の全面描画は 160 / 160 回 → 0 回。CPU・GL・Vulkan で 17 場面の差分描画が毎フレーム全面描画と画素一致する（`BackdropDamageTest`・`GlBackdropDamageTest`・`VkBackdropDamageTest`）。M9-2D・M9-3A・M9-2C ①② は同日に完了。
+**次は [M9-2F](#m9-2f)** のスクロール保持を共通プロトコルへ移す段。[M9-2E](#m9-2e) を完了した（2026-12-13）: 保つ層の置き場が層割りを拒むと、CPU は形の鍵と塗りの色、GPU は形の鍵だけを覚えて拒み続けていたのをやめ、拒否を簿記の 1 件 `RetainRefusal`（理由・形・範囲に依らない入力・拒んだ範囲）にした。§1.1 の P1（透明 → `#102`）は保てる数 0 → 1。GPU は不透明度 0 の層を拒まない。[M9-2I](#m9-2i)（背景効果のある差分描画の全面 160 / 160 → 0 回）・M9-2D・M9-3A・M9-2C ①② は同日に完了。
 
 **並行して MOD の分離を進める（[決定 DL](#decisions)）。** [M6a-2](#m6a-2) で core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を台帳にした（2026-12-13）。[M6a-3](#m6a-3) で Minecraft 固有のもの（要素の既定のスタイル・書体の名前・テーマと名前空間・設定）を MOD へ移し、`:core` の Minecraft の名前を 0 にした（2026-12-13）。次は M9 を待たずに Bulix へ改名する（[M6a-4](#m6a-4)）。リポジトリの切り出し（M6a-5）は GA を待たず、§3.6 の条件がそろったときに行う。
 
 | 項目 | 2026-12-13 時点 |
 | --- | --- |
-| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜12、M9-1、M9-2 ①・A・B・H・C・D・I、M9-3A、M6a-2・3、M6g-0。M6 の完了分は §3.0。M9-3B のうち文字指定の型付き化は完了 |
-| 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）、Grid の dense・空の auto-fit（M8-11）、兄弟の `:has()`（M7-7）、前回断片の照合（M8-12）、大量の OOF の振り分け（M9-2B）、インライン・原子・sticky の祖先の効果と深い OOF の描画順（M9-2C）、描画・当たり判定・ホイールの順と切り抜きの共有（M9-2D）、背景効果のある差分描画の全面化（M9-2I）を解消 |
+| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜12、M9-1、M9-2 ①・A・B・H・C・D・I・E、M9-3A、M6a-2・3、M6g-0。M6 の完了分は §3.0。M9-3B のうち文字指定の型付き化は完了 |
+| 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）、Grid の dense・空の auto-fit（M8-11）、兄弟の `:has()`（M7-7）、前回断片の照合（M8-12）、大量の OOF の振り分け（M9-2B）、インライン・原子・sticky の祖先の効果と深い OOF の描画順（M9-2C）、描画・当たり判定・ホイールの順と切り抜きの共有（M9-2D）、背景効果のある差分描画の全面化（M9-2I）、§1.1 の P1 のうち保持の拒否の持ち越し（M9-2E）を解消 |
 | 直近の WPT | 段 1 は **9,607 / 21,018**、段 2 は **1,052 / 3,414**（M9-2C ② で段 1 +80・段 2 +12・後退 0。M9-3A・M9-2D は増減 0。M9-2I は差分のフレームだけを変え、WPT の 1 フレームの全面描画は変えないので段の全件は回していない〈スモークは緑〉）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4 |
 | 性能の現在地 | §1.6 の実測した P0 は全て解消（GPU 作業層は M9-2H、Grid の dense は M8-11、兄弟セレクタは M7-7、前回断片の照合は M8-12、大量の OOF の振り分けは M9-2B、背景効果のある差分描画の全面化は M9-2I）。残る P1 は資源予算（M9-2J）・文字サイズ変更の確保（M8-13）・静止時の起床（M6a-1）ほか。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4、別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
@@ -41,7 +41,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 | ~~P1~~ [M9-2A](#m9-2a)（解消 2026-12-13） | 先に青い `absolute` を z-index = N+1、後に赤を N で配置 | N = 10 では青。16,777,216 と 2,147,483,000 では赤 | 3 通りとも青（M9-2A で達成。`CssIntegerPrecisionTest`） |
 | ~~P0~~ [M9-2C](#m9-2c)（① で解消 2026-12-13） | 青い `fixed` の祖先に `opacity:.5` を指定 | 以前は `block` だけが半透明で、`inline` と `sticky` は青のまま | `block`・`inline`・`sticky`・原子的インラインとも半透明、`routeMisses() == 0`、スクロール後も同じ所（`OofStackingRoutePaintTest`・`OofInAtomicInlinePaintTest`） |
 | P1 未割り当て | 行の中の直接の流れの外の箱（inset が auto）。`text-align:center` の空の行、左の float の横、文字の後ろ | 静的位置の x が行の揃え・float を避けた左端を含まず 0。文字の後ろの箱はブロック化して次の行の位置になる（M8-10 の調査で確認。原子の中の箱は正しい） | 行の揃え・float の後の位置。元の `display` がインラインなら文字の直後（CSS 2.2 §10.3.7 の仮の箱） |
-| P1 [M9-2E](#m9-2e) | 移動する箱と `backdrop-filter:blur(8px)` のある画面。8 フレーム後に body の背景を透明から `#102` に変え、さらに 8 フレーム描く | `Shape[6][1.0]` のまま保持可能数は 0。最初から同じ不透明背景なら 1 | 条件が揃えば両方で 1。今回確認した差は保持の採否のみ |
+| ~~P1~~ [M9-2E](#m9-2e)（解消 2026-12-13） | 移動する箱と `backdrop-filter:blur(8px)` のある画面。8 フレーム後に body の背景を透明から `#102` に変え、さらに 8 フレーム描く | `Shape[6][1.0]` のまま保持可能数は 0。最初から同じ不透明背景なら 1 | 条件が揃えば両方で 1（M9-2E で達成。`TranslucentBackdropRefusalTest#aPageBackgroundTurningOpaqueRetainsLayersAgain`） |
 
 **確認の範囲。** 既存の `OofStackingRoutePaintTest` 14 件、`OofRouteHitTest` 5 件、`TopLayerTest` 10 件、`TranslucentBackdropRefusalTest` 4 件、`FrameOracleTest` 8 件が成功した。追加検証は一時プログラムで行った。追加の GL 検証は §4.5 の作業層に限る。WPT 全件、Vulkan、性能ゲート全体は再実行していない。
 
@@ -54,7 +54,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 - ~~**整数の精度**~~（M9-2A で解消）　生成器が `INTEGER` を `NUMBER` にまとめ `float` で持っていた。今は `long` で正確に持ち、`auto` は int の範囲の外の印 `Style.NO_INTEGER`。
 - **位置と描画順**　~~`OofRouter` がインラインや sticky で経路探索を止める~~（M9-2C ① で解消: 位置は置いた層の子の原点からの基準 `OofBase`）。~~深い OOF の順序は途中の流れの子の単位に丸められる~~（M9-2C ② で解消）。残り: 重ねの文脈でないスクロールコンテナの中の、包含ブロックが外にある OOF は、順のためだけにはスクロールコンテナへ入らないので、その箱の後に描く（窓の外の行を組まず、スクロールを 1 つの節にまとめるため。M9-2F）。~~スクロールバーを逃げる子の前に描くのは描画だけ・`SceneHitTest` と `SceneHitGeometry` が別々に `routesOnly` を処理する~~（M9-2D で解消: 切り抜きの出どころ `ClipScope` とスクロールバーの位置 `ScrollbarOrder` を描画と共有し、ホイールの的は当たり判定と同じ走査）。
 - ~~**計算量**~~（M9-2B で解消）　`OofRouter.receive` は子ごとに全経路を検索し、1 件の一致にも `new ArrayList<>(rs.length)` を確保した。経路の無い場合も `SceneEmitter.insertOof` が流れの外の層ごとに子の並びを先頭から探した。今は経路を次の子の箱で分けた表 `OofRouteTable` と差し込みの作業域 `OofOrder`（§3.5）。実測は §4.2。
-- **拒否の持ち越し**　[CpuLayerStore](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/software/CpuLayerStore.java#L77) はキー列とクリア色だけで拒否を継続し得る。[GpuRetainedLayers](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRetainedLayers.java#L62) もキー列のみを比較する。GPU での変換・クリップ変更後の挙動は要検証。
+- ~~**拒否の持ち越し**~~（M9-2E で解消）　`CpuLayerStore` はキー列とクリア色だけで、`GpuRetainedLayers` はキー列だけで拒否を続けた。GPU は不透明度 0 の層も受け取れない形として拒んだ。今は置き場が理由と範囲と入力を答え、簿記の `RetainRefusal` が 1 件だけ覚える（§3.5）。
 - **ビュー間の干渉**　[EngineSurface](../../core/src/main/java/com/nishiyu/enderframelib/common/EngineSurface.java#L225) は翻訳・リソースを JVM 全体へ書き込み、`LogicLoop:53` は生成時の文脈を保持する。共有文脈での混入はコード上のリスク。M6a-0 で二つの面を同時に使って検証する。
 
 <a id="decisions"></a>
@@ -110,7 +110,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 | P1 [M6a-1](#m6a-1) | 実測 | [StandaloneHost.needsFrame](../../core/src/main/java/com/nishiyu/enderframelib/common/StandaloneHost.java#L336) が [LogicLoop.answer](../../core/src/main/java/com/nishiyu/enderframelib/common/LogicLoop.java#L112) で照会を投入し、その仕事で `busy()` が真になり得る。将来のタイマーも存在だけで要求になる |
 | P2 [M6a-1](#m6a-1) | コード | `LogicLoop:36,87` のキューに件数上限がなく、`StandaloneHost:485` はマウス移動ごとに投入する。負荷時の待ち時間と滞留量は未測定 |
 | P1 [M9-2G](#m9-2g) | CPU 実測 | CPU の縮小ぼかし（σ ≥ 12。`Blur` の `lod`）は画面の縁の行で薄れる。上端から 4px の箱に `blur(30px)` で y=0 の画素は白（式の値は覆い率約 44%、GPU は端の画素の繰り返しで約 45%）。`blur(10px)` は一致。`will-change` の保つ層では起きない。M9-2H の CPU への切替の比べ（`WorkLayerExtentCheck`）は大きなぼかしを縁から離して避けている |
-| P1 [M9-2E](#m9-2e) | CPU 実測 | `SoftwareRenderBackend` で、`will-change` の保つ層を複数並べた後に保たないフィルターのグループ（`filter:sepia(1) blur(1px) opacity(.8)`）を置くと、`isolation:isolate` の保つ層の中の `mix-blend-mode:multiply` の子が描かれない（`WorkLayerExtentCheck.EFFECTS`。後のグループを外す、保つ層を切る〈`retainLayers(false)`〉、2 要素だけにする、のいずれでも描かれる）。GPU は正しい |
+| ~~P1~~ [M9-2E](#m9-2e)（再現せず 2026-12-13） | CPU 実測 | `SoftwareRenderBackend` で、`will-change` の保つ層を複数並べた後に保たないフィルターのグループ（`filter:sepia(1) blur(1px) opacity(.8)`）を置くと、`isolation:isolate` の保つ層の中の `mix-blend-mode:multiply` の子が描かれない（`WorkLayerExtentCheck.EFFECTS`。後のグループを外す、保つ層を切る〈`retainLayers(false)`〉、2 要素だけにする、のいずれでも描かれる）。GPU は正しい。M9-2E で、記録したコミット `9a263b6d` と今の両方で 1・3 フレーム・画素の比 1〜2 を調べ、保つ層の有無で画素が一致し子も描かれた（`RetainedEffectsParityTest` が番人） |
 
 <a id="contracts"></a>
 
@@ -149,7 +149,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | **L2** | —（`StyleSource#sharing`） | 1 回の箱の木組立の間だけ `(親 Style ==, MatchedRules, hidden, 寸法容器 ==)` | 組立終了時に破棄（持ち越しなし） |
 | **L3** | `LayoutFragment` / `ChunkedFlow` | `(BoxNode ==, ConstraintSpace 値等価, BreakToken 値等価)`・`FlowChunk.slots`(4)・`MinMaxSizes` は `(BoxNode ==, MinMaxContext 値等価)`（1 箱 2 文脈まで。文脈は箱自身の書字方向と宣言だけで鍵の欄に絞る〈直交フローの根は全欄・ブロックの寸法に % を持つ箱は使えるブロック寸法・他は捨てる〉。部分木の中身から親へ伝える印は読まない。M8-8 ③）。前回の候補は親の前回の断片の子の並びから `(節 ==, 疑似要素)` で引く（1 回の親の整形の作業域 `PriorChildren`。M8-12） | M8-1 で `MinMaxContext` を鍵にした。M8-2a/2b で書字方向・`edgeBasis`・置換要素文脈を追加。M8-5 で `prior` 照合に `box.pseudo` 追加・直交根と `@position-try` のリサイズ無効化・`ConstraintSpace` のブロックの寸法を `percentHeightBase`/`availableBlockSize` の 2 欄に分けて読む子にだけ載せた。M8-7 で `BreakToken` 追加（切り出した断片の印。M8-7 ⑧ で再開の入力 `BlockBreakToken`〈`BreakTokens` の表〉から上へ組む形にした。再開の入力は段組の容器の 1 回の組みの中だけの値で、記憶ではない）。1 回の段組の組みの中だけの一時の記憶: `Fragmenter#nestMemo`（入れ子の段組を器で行に分けた形。`cross-frame-state.txt` は `NONE`）と `ColumnFlow` の試した手の列の出力（区切りを決めた最後の手と空きの 2 つ。最後の手の区切りで置くならその出力を使う。M8-7 ⑨） |
 | **L4a** | `DisplayScene` / `PropertyTrees` | 断片と最新の箱の同一性、`FlowChunk` の同一性、窓・更新範囲、受け取った経路の `OofRoute.same` | 到達範囲 `SceneLayer.reach` も共有。M9-2A/C では Top Layer の順序と継承する空間参照が変われば該当出力を更新する。フレーム内 ID だけで前回と照合しない。経路を次の子の箱で分けた表 `OofRouteTable` と差し込みの作業域 `OofOrder` は 1 つの層の子を組む間だけ（M9-2B。記憶ではない） |
-| **L4b** | `RetainedLayers` / `LayerStore` | `Layerization.Shape`（キー列・スケール列）、dpr、差分範囲 `LayerDamage`。背景の記録は要素 ID ごと | 現行の拒否判定は §1.2。M9-2E では同じ置き場に直近の拒否理由と必要な入力だけを持つ。別のキャッシュ層を増やさない |
+| **L4b** | `RetainedLayers` / `LayerStore` | `Layerization.Shape`（キー列・スケール列）、dpr、差分範囲 `LayerDamage`。背景の記録は要素 ID ごと | 拒否は簿記の `RetainRefusal` が直近の 1 件だけ持つ（M9-2E）: 理由・形（`Shape` の値等価）・範囲に依らない入力（塗りの色と根の分離・作業層の予算の空き）・拒んだ範囲。このフレームのシーンの違いが全面でなく範囲に掛からず、形と入力が同じ間だけ拒む。置き場は拒否を覚えない |
 | **L4a** | 背景効果の依存範囲（M9-2I） | 変わった効果: 新旧のシーンの層と当該フレームの空間参照（`SceneDamage` が対にした層・下りない部分木は子孫の印 `backdropBelow` の道）。変わらない効果: 走査器の記録 `BackdropRecord`（M3g-9。要素 ID ごとの読む範囲） | 新しい記憶は足さない。記録は描き直した範囲に掛かるものを持ち越さない（消えた・動いた要素の古い記録を残さない）。読む幅の式は `LayerEffects.backdropReachOf` の 1 か所 |
 | **L4b** | 作業テクスチャ（`GpuWorkLayers`。M9-2H。予算の統合は M9-2J） | 物理寸法（使う範囲を 64px 刻みで切り上げ。主の描画先と同じ寸法はそのまま）。形式は RGBA8 の描画先だけ | 使用中・空き・GPU の完了待ちを分けて持つ。使う範囲を毎回 `GpuTexture.use` で設定し、前の画素を前提にしない（グループを開くたびに消す）。空きは 8 フレーム使わなければ閉じ、閉じた層は `framesInFlight` のフレームの後まで会計に残す |
 | **L5** | 起床条件（M6a-1） | ビューごとの未処理入力、確定フレーム、補間、次の期限 | 論理側が状態を公開する。照会は読み取り専用 |
@@ -171,7 +171,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 行と書体 | `InlineItemsBuilder`、`InlineBidi`、`InlineLineBuilder` が行を作り、`OtShaper` が成形する。描画側で再度並べ替えない |
 | OOF | 子の断片の未解決の位置指定は、親が子を置いた位置で `Pending.lift` して一度だけ上へ渡す（行の原子は `InlineSpans.liftAtoms`。決定 DD）。描画先が異なれば `OofPath` → `OofRouter` → `OofRoute` で渡す（5 項以上は表 `OofRouteTable`、差し込みは `OofOrder`。M9-2B）。道はインラインの箱・原子・sticky を通り `display: contents` を飛ばす（置くのは `OofHosting`）。間の層が動く項は位置の基準 `OofBase` を持ち、たどる側が置いた層の子の原点を `OofBases` で渡して `ScrollTree.place` が置く（M9-2C ①）。置く層は道の上の重ねの文脈か、後に位置指定の中身を描くかもしれない兄弟がある最も内側の段（`OofRouter.laterMayPaint`。フレックス・グリッドの項目は常に）。道の途中の OOF は、その箱が置かれた層を通る道に組み替える（M9-2C ②）。現行の制限は §1.1 |
 | Top Layer | 所属と順序は対話状態 `InteractionChains` だけが決める（積むたびに通し番号。文書から外すと出る）。箱の `BoxExtras.topLayer` に写し、`SceneLayer` は所属の印と順の数（Top Layer の層では表示順の番号）を持つ。描画と当たり判定は `SceneLayer.compareStackOrder` で同じ順に並べる。`ua.css` の最大 z-index は無い（決定 DE） |
-| 描画 | `SceneLayer.corners` と `clip` を共有。`paintsMany` は部分描画でも同じ層判定に使う。GPU は重ならない不透明度のみの兄弟を `GpuLayerBatch` でまとめる。効果の作業層は `GpuWorkLayers` が物理寸法（64px 刻み）で使い回し、使う範囲は API の原点の側（GL は下、Vulkan は上）に置く。シェーダーは物理寸法との比と使う範囲の最後の画素で引く。保つ層が走査をやり直すときは捨てた走査の図形と CPU の画素を捨てる（`GpuRenderBackend.openMain`）。背景を読む効果のある差分のフレームは全面にせず、`SceneDamage` が変わった効果の新旧の読む範囲（貼る形を祖先の両方向を切る箱の窓で切り、`LayerEffects.backdropReachOf` だけ広げて変形の鎖 `DamageChain` で写す）を足し、走査器の `BackdropRecord` がそれに掛かる変わらない効果へ描く順を問わず広げる（M9-2I）。スクロール専用の保持処理が残る |
+| 描画 | `SceneLayer.corners` と `clip` を共有。`paintsMany` は部分描画でも同じ層判定に使う。GPU は重ならない不透明度のみの兄弟を `GpuLayerBatch` でまとめる。効果の作業層は `GpuWorkLayers` が物理寸法（64px 刻み）で使い回し、使う範囲は API の原点の側（GL は下、Vulkan は上）に置く。シェーダーは物理寸法との比と使う範囲の最後の画素で引く。保つ層が走査をやり直すときは捨てた走査の図形と CPU の画素を捨てる（`GpuRenderBackend.openMain`）。保つ層の置き場は前のフレームの拒否を覚えず、`GIVE_UP` の理由（背景・写す形・描く順・資源）と範囲と入力を答え、簿記の `RetainRefusal` が 1 件だけ覚える（M9-2E）。背景を読む効果のある差分のフレームは全面にせず、`SceneDamage` が変わった効果の新旧の読む範囲（貼る形を祖先の両方向を切る箱の窓で切り、`LayerEffects.backdropReachOf` だけ広げて変形の鎖 `DamageChain` で写す）を足し、走査器の `BackdropRecord` がそれに掛かる変わらない効果へ描く順を問わず広げる（M9-2I）。スクロール専用の保持処理が残る |
 | 当たり判定・ホイール | `SceneHitTest` は描画（`SceneTraversal`）の段の順を後ろから読む 1 つの走査で、当たり判定とホイールの的の列挙（`HitScratch.scrollMode`。自分の当たりの代わりにスクロールできる箱を集めて止まらない）を兼ねる。子が受ける切り抜きは `ClipScope`（流れの子は親の子の切り抜き、絶対・固定配置の子は包含ブロックの層の子の切り抜き、Top Layer は受けない。包含ブロックかは `ClipScope.containsOof` の 1 か所で、描画の `WalkSupport.clipForChild` も読む）: 当たり判定は点が切り抜きの中かの真偽を、包含ブロックになれる層で外側と値が違うときだけ繋ぐ不変の列で持ち、外の層は自分に当たらず、通す列を受けた層（`passesOof`）だけが子孫へ下りる。重ねの文脈のスクロールコンテナのスクロールバーは `ScrollbarOrder.firstEscaper`（描く順で最初の外へ逃げる子）の前に描き、当たり判定はその子の直後に調べる。入力に固有の判定（`pointer-events`・`visibility`・`inert`・スクロールできるか）は候補を選ぶ所（`SceneHitGeometry.hitSelf`・`ScrollInput.firstMovable`）だけ（M9-2D） |
 
 <a id="phases"></a>
@@ -212,8 +212,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 10 | [M9-3A](#m9-3a) | 合成と費用判定に必要な視覚値を型付きにする | 完了（2026-12-13） |
 | 11 | [M9-2D](#m9-2d) | 描画・ヒット・ホイールで順序とクリップの決定元を共有 | 完了（2026-12-13） |
 | 12 | [M9-2I](#m9-2i) | 背景効果の依存範囲を伝播し、無関係な全面再描画を解消 | 完了（2026-12-13） |
-| 13 | [M9-2E](#m9-2e) | CPU/GPU の保持拒否と再評価を共通化。入力の履歴による誤った拒否を解消 | 次に着手 |
-| 14 | [M9-2F](#m9-2f) | スクロールを共通の保持層に移し、旧 2 型を削除 | 未着手 |
+| 13 | [M9-2E](#m9-2e) | CPU/GPU の保持拒否と再評価を共通化。入力の履歴による誤った拒否を解消 | 完了（2026-12-13） |
+| 14 | [M9-2F](#m9-2f) | スクロールを共通の保持層に移し、旧 2 型を削除 | 次に着手 |
 | 15 | [M9-2J](#m9-2j) | CPU・GPU と複数ビューの資源予算、低メモリ時の回収を統合 | 未着手 |
 | 16 | [M9-2G](#m9-2g) | 重複走査を削減。CPU/GPU 別の費用モデルと座標境界を確定 | 未着手 |
 | 17 | [M8-13](#m8-13) | 文字サイズ変更などの一時確保を測定し、支配的な箇所を削減 | 未着手 |
@@ -426,7 +426,7 @@ LayoutFragment + 最新の BoxNode + Top Layer の表示順
 
 **到達点（2026-12-13 完了）**　当たり判定とホイールの的の列挙を 1 つの逆順の走査にした（`SceneHitTest`。ホイールは各層の自分の当たりの代わりにスクロールできる箱を集めて止まらない）。以前のホイールの列挙（`SceneHitGeometry.collectScroll*`、削除）は描く段を無視して子を逆順にたどる別の走査で、文書の前の相対配置のスクロールコンテナ（上に描く）より後ろのブロックのスクロールコンテナを先に動かした。子が受ける切り抜きの出どころは描画と同じ部品 `ClipScope`（流れの子は親の子の切り抜き、絶対・固定配置の子は包含ブロックの層の子の切り抜き、Top Layer は祖先の切り抜きを受けない。包含ブロックかは `ClipScope.containsOof` の 1 か所で、描画の `WalkSupport.containingBlock`・`clipForChild` も読む）。当たり判定は点が切り抜きの中かの真偽を、包含ブロックになれる層で外側の列から引く値と違うときだけ繋ぐ不変の列で持ち（点がどの切り抜きの中にもある、ふつうの問いは確保しない。全ての包含ブロックで繋いだ途中の版は `costGate` の `voidwave.html scroll` が +33.8% の赤）、外の層は自分に当たらず、通す列を受けた層（`passesOof`）だけが外でも子孫へ下りる。これで走査ごとの経路の例外 `routesOnly`・`OofRoute.hosts`（主の切り抜きの外で子 × 項を比べた）を削除した。重ねの文脈のスクロールコンテナのスクロールバーの位置は `ScrollbarOrder.firstEscaper`（描く順で最初の外へ逃げる子。チャンクの段の印で位置指定の無いチャンクを飛ばす）を描画と当たり判定が読む: 描画はその子の直前に描き、当たり判定はスクロールバーに当たる点でだけその子を調べた直後に調べる（調べる間はカリングしない）。以前の当たり判定は常に最初に調べ、描画では逃げる子の下にあるスクロールバーに当てた。描画の変化は Top Layer の層が変形した祖先の切り抜きを受けなくなったこと（当たり判定は以前から受けなかった）。入力に固有の判定は候補を選ぶ所（`SceneHitGeometry.hitSelf`・`ScrollInput.firstMovable`）だけ。`SceneHitGeometry` は 380 → 273 行。検証は `SharedHitOrderTest` 8 件（切り抜きの縁と角丸・包含ブロックの鎖だけが切る流れの外の箱〈間の箱 6 種 × 画素と当たり〉と変形した包含ブロックの中の固定配置・手前の `pointer-events:none` とその中の `auto`・透明な箱〈Chrome と同じく箱で当たる〉・モーダルの間のホイール〈背面は動かず中は動く・閉じれば背面〉・描く順のホイールの的・スクロールバーと逃げる子とその前後の子〈画素と当たり〉・色の違う不透明な箱を重ねた 4 文書の全点で画素の色と当たった箱の一致）。変更前の HEAD では的の順とスクロールバーの 2 件が落ちる。包含ブロックの代わりに流れの切り抜きを使う変異で 7 件（既存の `OofRouteHitTest` 4 件を含む）、スクロールバーを先に調べる変異・描画で最後に描く変異でそれぞれ落ちる。WPT は段 1 9,607・段 2 1,052 のまま（落ちた 0・新しい合格 0）。`costGate` 57 行・`memoryAndLatencyGate` とも上限内。
 
-**残り**　保持層の選択が同じ空間参照と範囲を使うことは M9-2E で扱う（Damage は M9-2I で効果の読む範囲を同じ変形の鎖で写す）。ホイールは点の下の全てのスクロールコンテナを手前から試す（Chrome は当たった要素から包含ブロックの鎖をたどる。手前の重なる箱が後ろのスクロールコンテナへのホイールを止めない）。
+**残り**　保持層の選択が同じ空間参照と範囲を使うことは M9-2G で扱う（Damage は M9-2I で効果の読む範囲を同じ変形の鎖で写し、M9-2E で保持の拒否の再評価を同じシーンの違いの範囲で決める）。ホイールは点の下の全てのスクロールコンテナを手前から試す（Chrome は当たった要素から包含ブロックの鎖をたどる。手前の重なる箱が後ろのスクロールコンテナへのホイールを止めない）。
 
 <a id="m9-2i"></a>
 
@@ -458,6 +458,10 @@ M9-2C/D の空間参照と順序を使い、背景を読む効果ごとに読み
 入力は既存の不変値と差分情報から導く。特定できない場合は安全に再評価する。毎フレームの全件照合やプロセス全体の版番号を導入しない。
 
 **完了条件**　§1.1 の透明 → 不透明、逆方向、別文書への切替、同じキーで異なるクリップ・スケール・変換を検査する。条件が同じなら毎フレーム二度描かず、変化すれば採否を再評価する。実際に保持・合成した回数と全面描画との画素一致も確認する。
+
+**到達点（2026-12-13 完了）**　置き場（`CpuLayerStore`・`GpuRetainedLayers`）から拒否の記憶（`refusedKeys` ほか）を消し、`LayerStore` に理由 `BACKDROP`・`PLACEMENT`・`ORDER`・`RESOURCE` と `refusal(area)`・`inputs(reason)` を足した。`REDRAW` は同じ層割りのまま今のフレームだけ描き直し、`GIVE_UP` は層を保たずに描き直して簿記が理由を覚える。簿記の `RetainRefusal`（CPU と GPU で共有）は、形が同じ・範囲に依らない入力（CPU の背景は塗りの色と根の分離、資源は作業層の予算の空きが増えたか）が同じ・このフレームのシーンの違い（`Painter.retain` に渡す `SceneDamage`）が全面でなく拒んだ範囲（背景を読んだ範囲の和・受け取れなかった層の範囲）に掛からない、の全てが成り立つ間だけ拒む。補間だけのフレームはシーンが変わらないので試さない。GPU は不透明度 0 の層を写さないだけにし、拒まない（以前は 0 の時刻を描いた後その形を保たなかった）。クリップの変化は祖先の箱のシーンの違いとして拒んだ範囲に掛かり、倍率の変化は形の違いになる。
+
+試験は CPU の `TranslucentBackdropRefusalTest`（透明 → 不透明・逆向き・読んだ範囲の外の変化では試さず中の変化で 1 度だけ試す、既存の別文書・塗りの色・毎フレーム試さない）と、GL・Vulkan の `GlRetainRefusalTest`・`VkRetainRefusalTest`（testFixtures の `RetainRefusalCheck`: 祖先の斜めの変形を外す・倍率だけ変えて 1 度だけ試す・同じ鍵の別文書・不透明度 0）。どれも毎フレーム新しい描画器の全面描画と画素一致する。変異（鍵だけで比べる・シーンの違いを全て数える・毎フレーム試す・不透明度 0 で拒む）はそれぞれ落ちる。§1.6 の CPU の掛け合わせの子が描かれない件は再現しなかった（`RetainedEffectsParityTest`）。本番から呼ばれなくなった `Layerization#readsBackdrop`・`DisplayScene#hasBackdropFilter` を消した。`:core:test` 全件・`costGate`・`memoryAndLatencyGate` とも上限内（1 度だけ出た `ab-inc-vs-full:multicol-400:text` の 0.358 は、交互 A/B の中央値で変更前 0.177・今 0.165）。
 
 <a id="m9-2f"></a>
 
@@ -684,7 +688,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | 境界 | `css-parse` / `dom-tag` | レイアウトはいずれも 0。描画は 25 ファイル 237 件 / 11 ファイル 31 件（2026-12-13・M9-3A。前は 28 ファイル 333 件。`css-helper` は 10 ファイル 36 件、前 12 ファイル 46 件） | M9-3B で各 0。補助関数の再解析も確認 |
 | 構造 | 保持プロトコル / 補間の所有者 | 各 2 | M9-2F / M9-4 で各 1 |
 | 構造 | 縦書きの旧経路 / 後処理の段組切り出し / レイアウトの DOM 直接参照 | M8 完了時に各 0 | 0 を維持。寸法と基準線の式は `BoxSizing` と `Baselines` に集約 |
-| 操作 | 順序・精度・保持の履歴依存・ビュー混入 | Top Layer の順序と整数の精度は M9-2A で不一致 0（`TopLayerOrderTest`・`CssIntegerPrecisionTest`）。描画・当たり判定・ホイールの順と切り抜きは M9-2D で不一致 0（`SharedHitOrderTest`。4 文書の全点で画素の色と当たった箱が一致）。残りは §1.1 の再現例、§1.2 の未検証項目 | M9-2E と M6a-0 の対応する試験で不一致 0 |
+| 操作 | 順序・精度・保持の履歴依存・ビュー混入 | Top Layer の順序と整数の精度は M9-2A で不一致 0（`TopLayerOrderTest`・`CssIntegerPrecisionTest`）。描画・当たり判定・ホイールの順と切り抜きは M9-2D で不一致 0（`SharedHitOrderTest`。4 文書の全点で画素の色と当たった箱が一致）。保持の拒否の履歴依存は M9-2E で 0（透明 → 不透明・逆向き・別文書・同じ鍵で変形・倍率・不透明度 0 の 11 例。CPU・GL・Vulkan で保持の採否が入力どおり、毎フレーム全面描画と画素一致）。残りはビュー混入（§1.2） | M6a-0 の対応する試験で不一致 0 |
 | 購読 | 子の切替で購読が増加 | M6f の監査で確認 | M6a-0 で 100 回後と 1 回後が同数 |
 | **性能** | M3g CPU 描画器（`showcase` 900×600・`backdrop-filter` 込） | 実時間 **`13.7 ms`**（約 73 fps）・1 スレッド CPU `55.6 ms`・確保 `0.35 MB`・保持ヒープ差 `+2.9 MB` | 実時間 `≤ 15 ms`・確保 `< 1 MB`・ヒープ差 `≤ 6 MB` 維持（非退行） |
 | **性能** | M3g GPU 重い動く層（GL 実時間 / GPU 時間） | **`0.109 ms`** / `0.106 ms` | M9 以降も非退行維持 |

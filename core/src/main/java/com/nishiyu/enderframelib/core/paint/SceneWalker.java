@@ -130,7 +130,7 @@ public final class SceneWalker {
             motionDamage.at(nowMs);
             this.painter = painter;
             this.exclude = f.excluded();
-            Layerization layers = scene ? painter.retain(source.properties().transform, nowMs) : Layerization.NONE;
+            Layerization layers = scene ? painter.retain(source.properties().transform, nowMs, damage) : Layerization.NONE;
             layerDamage.reset(layers, prevLayers);
             prevLayers = layers.isEmpty() ? null : layers;
             if (announced.length < layers.size()) announced = new boolean[layers.size()];

@@ -255,19 +255,19 @@ class SceneEmitterIncrementalTest {
         SpikeView v = new SpikeView(unwindowed(SpikeView.largeList(300)), 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session());
         DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
-        assertTrue(!s0.hasBackdropFilter());
+        assertTrue(!s0.root.backdropBelow());
         HtmlElement row = (HtmlElement) v.byId("item-200");
         row.setAttribute("style", "backdrop-filter: blur(2px)");
         DisplayScene with = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertTrue(emitter.reusedChunks() > 0, "他のチャンクは使い回す");
         assertSame(find(s0.root, v.byId("item-201")), find(with.root, v.byId("item-201")),
                 "作り直すチャンクの隣の行は前回の層（前回の子の表は作り直すチャンクの分だけ引く）");
-        assertTrue(with.hasBackdropFilter(), "奥の行の backdrop-filter");
+        assertTrue(with.root.backdropBelow(), "奥の行の backdrop-filter");
         ((HtmlElement) v.byId("item-1")).setAttribute("style", "color: red");
         DisplayScene stillWith = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
-        assertTrue(stillWith.hasBackdropFilter(), "使い回したチャンクの奥の印も親へ伝わる");
+        assertTrue(stillWith.root.backdropBelow(), "使い回したチャンクの奥の印も親へ伝わる");
         row.setAttribute("style", "");
-        assertTrue(!emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null).hasBackdropFilter(), "外したら消える");
+        assertTrue(!emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null).root.backdropBelow(), "外したら消える");
     }
 
     /** 増分シーンから出した表示リスト = ゼロから組んだシーンの表示リスト。描画だけ・寸法・属性だけの変化を混ぜる。 */

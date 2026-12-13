@@ -16,7 +16,8 @@ import java.util.Arrays;
  * 層自身のフィルターをかけてからタイルへ詰める。段は画面の描き直すタイルへ直に描いて詰め、下の保つ層の動く範囲が掛からないタイルを下の段へ併合する
  * （{@link RetainedSegments}）。重ねは画面の 64×64 のタイルごとに L1 に収まる作業用の画素の上で段と層を全部重ねてから画面へ写し、並列のバリアは
  * 1 フレームに 1 つ（{@link TileCompositor}。M3g-6）。根へ直に重ねる {@code backdrop-filter} は、描く順で前の段と層を重ねた絵を読む（{@link #below}。
- * M3g-9）。背景が不透明でなければ層を保たずに描き直させ、その層割りの形と塗りの色の組の間は保たない（{@link #accepts}。M9-1 ⑤）。
+ * M3g-9）。背景が不透明でなければ層を保たずに描き直させ、読んだ範囲と塗りの色を答える（簿記の {@link RetainRefusal} が覚え、シーンがその範囲で
+ * 変わるか塗りの色が変われば試し直す。M9-2E）。
  * スレッドセーフではない。
  */
 final class CpuLayerStore implements LayerStore {
@@ -47,16 +48,9 @@ final class CpuLayerStore implements LayerStore {
     /** 背景の口（走査の間だけ画面の描画先に付ける）と、読む範囲が根の段の描き直す範囲に収まらなかったフレームの印（M3g-9）。 */
     private final CpuRaster.BackdropSource backdrops = this::below;
     private boolean missed;
-    /** このフレームの背景のフィルターが不透明でない背景を読んだ（層を保たずに描き直させる。M3g-9）。 */
+    /** このフレームの背景のフィルターが不透明でない背景を読んだ（層を保たずに描き直させる。M3g-9）と、読んだ範囲の和（デバイス画素）。 */
     private boolean translucent;
-    /**
-     * 不透明でない背景を読んだ層割りの形の鍵と塗りの色（M9-1 ⑤。以前は 1 度読めば描画器が生きている間ずっと保たない印だった）: 置き場の鍵と同じ
-     * 形の鍵（{@link Layerization#shape}）の 1 層のメモで、同じ組の間は試し直さない（毎フレーム 2 度走査しない）。形か塗りの色が変われば試す。
-     */
-    private int[] refusedKeys;
-    private int refusedClear;
-    /** 走査の始めに聞かれた層割りの形の鍵（{@link #accepts}）。 */
-    private int[] askedKeys;
+    private final int[] translucentArea = new int[4];
     private final int[] belowIn = new int[4], belowOut = new int[4];
 
     CpuLayerStore(RetainedLayers book) {
@@ -69,14 +63,10 @@ final class CpuLayerStore implements LayerStore {
         this.compositor = new TileCompositor(w, h);
     }
 
-    /**
-     * 背景を読むシーンは、前に不透明でない背景を読んだ形と塗りの色の組でなければ保つ（背景は塗りの色の上で読むので、塗りの色が不透明なら背景も
-     * 不透明。形が変われば中身も変わったとしてまた試す）。
-     */
+    /** どの層割りも保てる（背景を読むシーンも。不透明でない背景を読んだフレームは {@link #pack} が答える）。 */
     @Override
     public boolean accepts(Layerization wanted) {
-        askedKeys = wanted.shape().keys();
-        return !wanted.readsBackdrop() || r.screen.clearColor() != refusedClear || !Arrays.equals(askedKeys, refusedKeys);
+        return true;
     }
 
     /**
@@ -132,6 +122,7 @@ final class CpuLayerStore implements LayerStore {
         segments.begin(full, book.rootDamage);
         missed = false;
         translucent = false;
+        Arrays.fill(translucentArea, 0);
         r.screen.backdropSource = backdrops;
     }
 
@@ -182,12 +173,22 @@ final class CpuLayerStore implements LayerStore {
     @Override
     public int pack() {
         for (int i = 0; i < book.layers.length; i++) pack(i);
-        if (translucent) {
-            refusedKeys = askedKeys;
-            refusedClear = r.screen.clearColor();
-            return GIVE_UP;
-        }
+        if (translucent) return GIVE_UP;
         return missed ? REDRAW : PACKED;
+    }
+
+    /** 不透明でない背景を読んだ（{@link #BACKDROP}）: 範囲は読んだ範囲の和。 */
+    @Override
+    public int refusal(int[] area) {
+        if (!translucent) return 0;
+        System.arraycopy(translucentArea, 0, area, 0, 4);
+        return BACKDROP;
+    }
+
+    /** 背景は塗りの色の上で読む（{@link #below}）: 塗りの色と、根が閉じた群のときに下へ敷く色。 */
+    @Override
+    public long inputs(int reason) {
+        return reason == BACKDROP ? ((long) r.screen.clearColor() << 32) | (r.screen.canvasUnder() & 0xFFFFFFFFL) : 0L;
     }
 
     /**
@@ -313,7 +314,15 @@ final class CpuLayerStore implements LayerStore {
                 if ((b >>> 24) != 0xFF) opaque = false;
             }
         }
-        if (!opaque) translucent = true;
+        if (!opaque) {
+            int[] a = translucentArea;
+            boolean first = !translucent;
+            a[0] = first ? in[0] : Math.min(a[0], in[0]);
+            a[1] = first ? in[1] : Math.min(a[1], in[1]);
+            a[2] = first ? in[2] : Math.max(a[2], in[2]);
+            a[3] = first ? in[3] : Math.max(a[3], in[3]);
+            translucent = true;
+        }
         return out;
     }
 
