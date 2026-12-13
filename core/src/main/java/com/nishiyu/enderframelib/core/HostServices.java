@@ -32,6 +32,9 @@ import java.util.function.Function;
  * @param syntaxExtras           属性の別名・Markdown ブロックのタグの追加（SPI の宣言に足す。{@code HostSyntax}）。null なら追加なし
  * @param tagMacros              タグマクロの追加（キーは小文字。SPI の宣言に足す。{@code CustomTagExpander}）。null なら無し
  * @param imageDecoder           圧縮画像（PNG / JPEG / GIF など）の復号器。null なら標準（JDK の ImageIO 版）
+ * @param webFonts               {@code @font-face} の登録簿（ビューが持つ。M6a-0）。null ならプロセスで共有する登録簿
+ * @param fontFaceRules          CSS の解析が見つけた {@code @font-face} の規則の受け手（M6a-0。以前は {@code CssParser.fontFaceCallback}）。
+ *                               null なら登録しない
  */
 public record HostServices(
         Function<String, String> i18nResolver,
@@ -54,7 +57,9 @@ public record HostServices(
         Map<String, java.util.function.Supplier<String>> localEnvVariables,
         com.nishiyu.enderframelib.core.dom.node.HostSyntax.Extras syntaxExtras,
         Map<String, com.nishiyu.enderframelib.core.dom.node.TagMacro> tagMacros,
-        com.nishiyu.enderframelib.core.raster.ImageDecoder imageDecoder)
+        com.nishiyu.enderframelib.core.raster.ImageDecoder imageDecoder,
+        com.nishiyu.enderframelib.core.text.font.WebFonts webFonts,
+        java.util.function.Consumer<String> fontFaceRules)
         implements com.nishiyu.enderframelib.core.paint.PaintServices.Source,
                 com.nishiyu.enderframelib.core.raster.svg.SvgSources.Source,
                 com.nishiyu.enderframelib.core.text.font.FontFaceRules.Source,
@@ -70,78 +75,78 @@ public record HostServices(
      * を値として持つ（M6g ①。以前はビューを作るたびに文脈へ書き戻し、同じ JVM の別のホストの解決を消していた）。
      */
     public static final HostServices DEFAULTS = new HostServices(key -> key, (key, args) -> key, null, null, null, null, null, null, null,
-            com.nishiyu.enderframelib.core.paint.software.ImageSizes.STANDARD, null, null, null, null, null, null, null, null, null, null, null);
+            com.nishiyu.enderframelib.core.paint.software.ImageSizes.STANDARD, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
     public HostServices withI18nResolver(Function<String, String> v) {
-        return new HostServices(v, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(v, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withI18nFormatter(BiFunction<String, Object[], String> v) {
-        return new HostServices(i18nResolver, v, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, v, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withJsonListParser(Function<String, List<Map<String, String>>> v) {
-        return new HostServices(i18nResolver, i18nFormatter, v, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, v, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withIntrinsicSizeResolver(IntrinsicSizeResolver v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, v, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, v, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withResourceTextResolver(Function<String, String> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, v, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, v, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withClientResourceFallback(Function<String, String> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, v, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, v, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withDatapackResourceFallback(Function<String, String> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, v, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, v, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withSvgSource(Function<String, com.nishiyu.enderframelib.core.raster.svg.SvgImage> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, v, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, v, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withFontResolver(com.nishiyu.enderframelib.core.text.model.FontResolver v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, v, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, v, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withPixelSizeFallback(IntrinsicSizeResolver v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, v, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, v, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withSvgResourceReader(com.nishiyu.enderframelib.core.raster.svg.SvgSources.ResourceReader v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, v, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, v, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withSvgHttpSource(Function<String, com.nishiyu.enderframelib.core.raster.svg.SvgImage> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, v, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, v, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withFontReader(com.nishiyu.enderframelib.core.text.font.FontFaceRules.FontReader v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, v, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, v, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withParseLimits(com.nishiyu.enderframelib.core.dom.parser.ParseLimits v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, v, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, v, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withGlyphFontResolver(com.nishiyu.enderframelib.core.text.model.FontResolver v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, v, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, v, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withReplacedElements(Map<String, com.nishiyu.enderframelib.core.dom.node.CustomElementPainter> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, v, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, v, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withLocalEnvBase(java.util.function.Supplier<Map<String, String>> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, v, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, v, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withLocalEnvVariables(Map<String, java.util.function.Supplier<String>> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, v, syntaxExtras, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, v, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     /** ホスト置換要素を 1 つ足す（同名は上書き。他の面の登録は変えない）。 */
@@ -163,11 +168,11 @@ public record HostServices(
     }
 
     public HostServices withSyntaxExtras(com.nishiyu.enderframelib.core.dom.node.HostSyntax.Extras v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, v, tagMacros, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, v, tagMacros, imageDecoder, webFonts, fontFaceRules);
     }
 
     public HostServices withTagMacros(Map<String, com.nishiyu.enderframelib.core.dom.node.TagMacro> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, v, imageDecoder);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, v, imageDecoder, webFonts, fontFaceRules);
     }
 
     /** タグマクロを 1 つ足す（同名は上書き。タグ名は小文字へ寄せる。他の面の登録は変えない）。 */
@@ -189,6 +194,14 @@ public record HostServices(
     }
 
     public HostServices withImageDecoder(com.nishiyu.enderframelib.core.raster.ImageDecoder v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, v);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, v, webFonts, fontFaceRules);
+    }
+
+    public HostServices withWebFonts(com.nishiyu.enderframelib.core.text.font.WebFonts v) {
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, v, fontFaceRules);
+    }
+
+    public HostServices withFontFaceRules(java.util.function.Consumer<String> v) {
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, v);
     }
 }

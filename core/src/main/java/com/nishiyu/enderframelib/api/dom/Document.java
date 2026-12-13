@@ -137,4 +137,12 @@ public interface Document extends Node {
      */
     @ApiStatus.Internal
     void adoptStyleRules(String owner, java.util.List<StyleRule> rules);
+
+    /**
+     * この文書の寿命の信号（計画書 M6a-0）。ビューを閉じるか、ビューが別の文書を読み込むと中断する。範囲を渡さずに作った
+     * 購読（{@link com.nishiyu.enderframelib.api.ui.VNode#mount(Document)}・{@link com.nishiyu.enderframelib.api.ui.UI#render}・
+     * {@code UI.bindText} など）はこの信号に結ばれ、文書と一緒に外れる。利用者の購読も
+     * {@code state.onChange(listener, document.getLifetimeSignal())} で文書に結べる。
+     */
+    com.nishiyu.enderframelib.api.event.AbortSignal getLifetimeSignal();
 }

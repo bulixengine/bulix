@@ -114,14 +114,21 @@ public final class SystemFonts implements FontResolver {
     private final boolean japanese;
     /** 成形の既定の言語の札（言語環境から。{@code FontFeatures#languageTagOf}。M8-6 ③）。無ければ null。 */
     private final String otLanguage;
+    /**
+     * {@code @font-face} の登録簿（M6a-0。ビューが持つ。既定はプロセスで共有する {@link WebFonts#shared()}）。
+     * 目録の面（{@code byFamily}）は不変で、登録簿を替えた目録どうしで共有する。解決の結果（{@code cache}）は目録ごと。
+     */
+    private final WebFonts web;
     private final Map<String, FontFace> cache = new ConcurrentHashMap<>();
-    private volatile int cachedWebVersion = WebFonts.version();
+    private volatile int cachedWebVersion;
 
     public SystemFonts(List<Face> faces, Locale locale) {
-        this(index(faces), locale);
+        this(index(faces), locale, WebFonts.shared());
     }
 
-    private SystemFonts(Map<String, List<Face>> byFamily, Locale locale) {
+    private SystemFonts(Map<String, List<Face>> byFamily, Locale locale, WebFonts web) {
+        this.web = java.util.Objects.requireNonNull(web, "web");
+        this.cachedWebVersion = web.version();
         this.byFamily = byFamily;
         this.japanese = locale != null && "ja".equals(locale.getLanguage());
         this.otLanguage = com.nishiyu.enderframelib.core.text.model.FontFeatures.languageTagOf(locale);
@@ -162,7 +169,20 @@ public final class SystemFonts implements FontResolver {
             if (!shadowed) merged.add(f);
         }
         merged.addAll(extra);
-        return new SystemFonts(merged, locale);
+        return new SystemFonts(index(merged), locale, web);
+    }
+
+    /**
+     * 同じ面の目録で、{@code @font-face} の登録簿だけを {@code registry} にしたもの（この目録は変えない）。面の目録は共有し、
+     * 解決の結果は新しい目録が自分で持つ（M6a-0。ビューごとの登録簿）。
+     */
+    public SystemFonts withWebFonts(WebFonts registry) {
+        return registry == web ? this : new SystemFonts(byFamily, locale, registry);
+    }
+
+    /** この目録が照合に載せる {@code @font-face} の登録簿。 */
+    public WebFonts webFonts() {
+        return web;
     }
 
     /** OS の書体と OS の言語の既定（Chrome の既定の書体設定と同じ言語の値）。 */
@@ -213,14 +233,14 @@ public final class SystemFonts implements FontResolver {
 
     /** 同じ書体の一覧で、総称ファミリの割り当てだけ別の言語にしたもの。 */
     public SystemFonts withLocale(Locale locale) {
-        return new SystemFonts(byFamily, locale);
+        return new SystemFonts(byFamily, locale, web);
     }
 
     // ---- 解決
 
     @Override
     public FontFace resolve(String fontFamily) {
-        int webVersion = WebFonts.version();
+        int webVersion = web.version();
         if (webVersion != cachedWebVersion) {
             cache.clear();
             cachedWebVersion = webVersion;
@@ -238,7 +258,7 @@ public final class SystemFonts implements FontResolver {
     }
 
     private FontFace create(String fontFamily) {
-        if (byFamily.isEmpty() && !WebFonts.any()) return FontFace.FALLBACK;
+        if (byFamily.isEmpty() && !web.any()) return FontFace.FALLBACK;
         List<String> families = new ArrayList<>();
         for (FamilyEntry e : parseFamilyList(fontFamily)) {
             if (e.generic()) {
@@ -271,8 +291,8 @@ public final class SystemFonts implements FontResolver {
     public List<Face> family(String name) {
         if (name == null) return List.of();
         String key = name.trim().toLowerCase(Locale.ROOT);
-        List<Face> web = WebFonts.family(key);
-        if (!web.isEmpty()) return web;
+        List<Face> registered = web.family(key);
+        if (!registered.isEmpty()) return registered;
         return byFamily.getOrDefault(key, List.of());
     }
 
@@ -281,7 +301,7 @@ public final class SystemFonts implements FontResolver {
     }
 
     public boolean isEmpty() {
-        return byFamily.isEmpty() && !WebFonts.any();
+        return byFamily.isEmpty() && !web.any();
     }
 
     private static Map<String, List<Face>> index(List<Face> faces) {

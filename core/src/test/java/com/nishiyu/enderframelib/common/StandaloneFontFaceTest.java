@@ -21,9 +21,9 @@ class StandaloneFontFaceTest {
 
     @AfterEach
     void tearDown() {
-        CssParser.fontFaceCallback = null;
+        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withFontFaceRules(null));
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withFontReader(null));
-        WebFonts.clear();
+        WebFonts.shared().clear();
     }
 
     @Test
@@ -42,9 +42,9 @@ class StandaloneFontFaceTest {
 
         FontSources fonts = ViewerPage.installFonts(page.toString());
         try {
-            assertFalse(WebFonts.has("win font"));
+            assertFalse(WebFonts.shared().has("win font"));
             StandaloneHost view = new StandaloneHost(html, 400, 200);
-            assertTrue(WebFonts.has("win font"), "文書を読んだ時点で登録される");
+            assertTrue(WebFonts.shared().has("win font"), "文書を読んだ時点で登録される");
             view.close();
         } finally {
             fonts.close();

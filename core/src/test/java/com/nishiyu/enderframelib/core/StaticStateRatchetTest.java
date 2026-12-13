@@ -43,10 +43,10 @@ class StaticStateRatchetTest {
 
     /**
      * 不変の表（{@code IMMUTABLE_TABLE}）を除いた行の数の上限（M7-0 の実測 63。以前は不変の表を含む全 105 行を厳密に一致させていた。
-     * M8-8 ③ でセレクタの記憶を文書へ移した後の実測 59 に締めた。M6a-3 で設定の 14 欄〔EnderConfigManager・EnderFrameBuiltInConfig〕を MOD へ移し 45 に締めた）。
+     * M8-8 ③ でセレクタの記憶を文書へ移した後の実測 59 に締めた。M6a-3 で設定の 14 欄〔EnderConfigManager・EnderFrameBuiltInConfig〕を MOD へ移し 45 に締めた。M6a-0 で @font-face の登録簿〔WebFonts の 2 欄・FontFaceRules#OUTLINE_SOURCES〕をビューへ、受け手〔CssParser#fontFaceCallback〕を文脈へ移し 41 に締めた）。
      * 増やすなら、本当にプロセス共有の状態が要るか（ビュー〔EngineView〕・描画器・文脈〔EngineContext〕の欄にできないか）を先に考える。
      */
-    static final int MAX_MUTABLE_CLASSIFIED = 45;
+    static final int MAX_MUTABLE_CLASSIFIED = 41;
 
     static final List<String> CATEGORIES = List.of("IMMUTABLE_TABLE", "PURE_MEMO", "PROCESS_RESOURCE", "HOST_CONFIG",
             "CONTEXT_SEAM", "THREAD_SCOPE", "LOCKED", "DIAGNOSTIC", "PENDING");

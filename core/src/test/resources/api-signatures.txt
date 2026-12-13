@@ -316,6 +316,7 @@ public abstract interface api.dom.Document extends api.dom.Node
     public abstract api.dom.MediaQueryList api.dom.Document.matchMedia(java.lang.String)
     public abstract api.dom.Range api.dom.Document.createRange()
     public abstract api.dom.Selection api.dom.Document.getSelection()
+    public abstract api.event.AbortSignal api.dom.Document.getLifetimeSignal()
     public abstract int api.dom.Document.getInnerHeight()
     public abstract int api.dom.Document.getInnerWidth()
     public abstract java.lang.String api.dom.Document.getTitle()
@@ -946,6 +947,8 @@ public static final record api.testing.UiSweep$Range
     public long api.testing.UiSweep$Range.toMs()
 public abstract interface api.ui.Prop
     public abstract void api.ui.Prop.apply(api.dom.Element)
+    public default void api.ui.Prop.apply(api.dom.Element,api.event.AbortSignal)
+    public static api.ui.Prop api.ui.Prop.bound(java.util.function.BiConsumer<api.dom.Element, api.event.AbortSignal>)
 public final class api.ui.RecordState<R extends java.lang.Record>
     public <V> api.ui.State<V> api.ui.RecordState.field(java.lang.String,java.lang.Class<V>)
     public R api.ui.RecordState.get()
@@ -973,6 +976,7 @@ public final class api.ui.State<T>
     public api.ui.State(T)
     public java.lang.String api.ui.State.toString()
     public java.util.function.Consumer<T> api.ui.State.onChange(java.util.function.Consumer<T>)
+    public java.util.function.Consumer<T> api.ui.State.onChange(java.util.function.Consumer<T>,api.event.AbortSignal)
     public static <A,B,R> api.ui.State<R> api.ui.State.combine(api.ui.State<A>,api.ui.State<B>,java.util.function.BiFunction<? super A, ? super B, ? extends R>)
     public static <T> api.ui.State<T> api.ui.State.derive(java.util.function.Supplier<? extends T>,api.ui.State<?>...)
     public static <T> api.ui.State<T> api.ui.State.of(T)
@@ -1102,7 +1106,7 @@ public final class api.ui.UI
     public static void api.ui.UI.render(api.dom.Node,java.lang.Object...)
     public static void api.ui.UI.setStyle(api.dom.Element,java.util.Map<java.lang.String, ?>)
 public class api.ui.VElement implements api.ui.VNode
-    public api.dom.Element api.ui.VElement.mount(api.dom.Document)
+    public api.dom.Element api.ui.VElement.mount(api.dom.Document,api.event.AbortSignal)
     public api.ui.VElement api.ui.VElement.addChild(api.ui.VNode)
     public api.ui.VElement api.ui.VElement.addProp(api.ui.Prop)
     public api.ui.VElement api.ui.VElement.setRef(java.util.function.Consumer<api.dom.Element>)
@@ -1111,16 +1115,18 @@ public class api.ui.VElement implements api.ui.VNode
     public java.util.List<api.ui.Prop> api.ui.VElement.props()
     public java.util.List<api.ui.VNode> api.ui.VElement.children()
 public class api.ui.VFragment implements api.ui.VNode
-    public api.dom.Node api.ui.VFragment.mount(api.dom.Document)
+    public api.dom.Node api.ui.VFragment.mount(api.dom.Document,api.event.AbortSignal)
     public api.ui.VFragment api.ui.VFragment.addChild(api.ui.VNode)
     public api.ui.VFragment()
     public api.ui.VFragment(java.util.List<api.ui.VNode>)
     public java.util.List<api.ui.VNode> api.ui.VFragment.children()
 public abstract interface api.ui.VNode
-    public abstract api.dom.Node api.ui.VNode.mount(api.dom.Document)
+    public abstract api.dom.Node api.ui.VNode.mount(api.dom.Document,api.event.AbortSignal)
+    public default api.dom.Node api.ui.VNode.mount(api.dom.Document)
     public default api.dom.Node api.ui.VNode.mountInto(api.dom.Node)
+    public default api.dom.Node api.ui.VNode.mountInto(api.dom.Node,api.event.AbortSignal)
 public class api.ui.VText implements api.ui.VNode
-    public api.dom.DOMNodes$Text api.ui.VText.mount(api.dom.Document)
+    public api.dom.DOMNodes$Text api.ui.VText.mount(api.dom.Document,api.event.AbortSignal)
     public api.ui.VText(java.lang.Object)
 public abstract class api.ui.style.BorderProperties extends api.ui.style.BoxProperties
     public static api.ui.style.Declaration api.ui.style.BorderProperties.border(api.ui.style.Keyword$None)

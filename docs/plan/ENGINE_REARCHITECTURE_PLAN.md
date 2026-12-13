@@ -12,11 +12,13 @@
 
 **次は [M9-2J](#m9-2j)** の資源予算と低メモリ時の回収。[M9-2F](#m9-2f) を完了した（2026-12-14）: スクロールの中身を補間の層と同じ層割り・置き場・簿記（`Layerization`・`RetainedLayers`・`LayerStore`）の 1 層にし、GPU だけが持っていたスクロール専用の保持（`ScrollRetain`・`GpuScrollLayers`・`RetainPlan` と描画器・作業層の口）を消した。保持プロトコルは 2 → 1。CPU もスクロールの中身を保つ。中身の層は窓の分の画素を持ち、窓が動けば置き場が画素をずらして出た帯だけを描く。層の出入りも全面にせず、動く範囲だけを描き直す。`card-grid-3000:scrolllive` は 9.7 → 13.1 ms に遅くなった（上限内。中身の変わるカードが層になったため。§1.6 の未割り当ての P1）。[M9-2E](#m9-2e)（保持の拒否を簿記の 1 件に）・[M9-2I](#m9-2i)・M9-2D・M9-3A・M9-2C ①② は 2026-12-13 に完了。
 
+**[M6a-0](#views) を完了した（2026-12-13）。** 面（`EngineSurface`）は global を書き換えず自分の文脈（翻訳・資源・`@font-face` の登録簿）を持ち、UI の購読は mount の範囲（`AbortSignal`）が持つ。翻訳・資源・同じ名前に別の書体の 2 面が、両方の順・交互・2 スレッドで 1 面だけのときと毎フレーム画素一致し（`SurfaceContextIsolationTest`）、タブを 100 回切り替えた後の購読の数は 1 回目と同じで閉じると 0（`SubscriptionLifetimeTest`）。公開 API の `VNode#mount`・`Prop#apply` に範囲の引数が付いた（破壊的）。
+
 **並行して MOD の分離を進める（[決定 DL](#decisions)）。** [M6a-2](#m6a-2) で core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を台帳にした（2026-12-13）。[M6a-3](#m6a-3) で Minecraft 固有のもの（要素の既定のスタイル・書体の名前・テーマと名前空間・設定）を MOD へ移し、`:core` の Minecraft の名前を 0 にした（2026-12-13）。次は M9 を待たずに Bulix へ改名する（[M6a-4](#m6a-4)）。リポジトリの切り出し（M6a-5）は GA を待たず、§3.6 の条件がそろったときに行う。
 
 | 項目 | 2026-12-14 時点 |
 | --- | --- |
-| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜12、M9-1、M9-2 ①・A・B・H・C・D・I・E・F、M9-3A、M6a-2・3、M6g-0。M6 の完了分は §3.0。M9-3B のうち文字指定の型付き化は完了 |
+| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜12、M9-1、M9-2 ①・A・B・H・C・D・I・E・F、M9-3A、M6a-0・2・3、M6g-0。M6 の完了分は §3.0。M9-3B のうち文字指定の型付き化は完了 |
 | 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）、Grid の dense・空の auto-fit（M8-11）、兄弟の `:has()`（M7-7）、前回断片の照合（M8-12）、大量の OOF の振り分け（M9-2B）、インライン・原子・sticky の祖先の効果と深い OOF の描画順（M9-2C）、描画・当たり判定・ホイールの順と切り抜きの共有（M9-2D）、背景効果のある差分描画の全面化（M9-2I）、§1.1 の P1 のうち保持の拒否の持ち越し（M9-2E）、スクロール専用の保持の経路（M9-2F）を解消 |
 | 直近の WPT | 段 1 は **9,607 / 21,018**、段 2 は **1,052 / 3,414**（M9-2C ② で段 1 +80・段 2 +12・後退 0。M9-3A・M9-2D は増減 0。M9-2I は差分のフレームだけを変え、WPT の 1 フレームの全面描画は変えないので段の全件は回していない〈スモークは緑〉）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4 |
 | 性能の現在地 | §1.6 の実測した P0 は全て解消（GPU 作業層は M9-2H、Grid の dense は M8-11、兄弟セレクタは M7-7、前回断片の照合は M8-12、大量の OOF の振り分けは M9-2B、背景効果のある差分描画の全面化は M9-2I）。残る P1 は資源予算（M9-2J）・文字サイズ変更の確保（M8-13）・静止時の起床（M6a-1）ほか。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
@@ -55,7 +57,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 - **位置と描画順**　~~`OofRouter` がインラインや sticky で経路探索を止める~~（M9-2C ① で解消: 位置は置いた層の子の原点からの基準 `OofBase`）。~~深い OOF の順序は途中の流れの子の単位に丸められる~~（M9-2C ② で解消）。残り: 重ねの文脈でないスクロールコンテナの中の、包含ブロックが外にある OOF は、順のためだけにはスクロールコンテナへ入らないので、その箱の後に描く（窓の外の行を組まず、スクロールを 1 つの節にまとめるため。M9-2F でもそのコンテナの中身は層にしない）。~~スクロールバーを逃げる子の前に描くのは描画だけ・`SceneHitTest` と `SceneHitGeometry` が別々に `routesOnly` を処理する~~（M9-2D で解消: 切り抜きの出どころ `ClipScope` とスクロールバーの位置 `ScrollbarOrder` を描画と共有し、ホイールの的は当たり判定と同じ走査）。
 - ~~**計算量**~~（M9-2B で解消）　`OofRouter.receive` は子ごとに全経路を検索し、1 件の一致にも `new ArrayList<>(rs.length)` を確保した。経路の無い場合も `SceneEmitter.insertOof` が流れの外の層ごとに子の並びを先頭から探した。今は経路を次の子の箱で分けた表 `OofRouteTable` と差し込みの作業域 `OofOrder`（§3.5）。実測は §4.2。
 - ~~**拒否の持ち越し**~~（M9-2E で解消）　`CpuLayerStore` はキー列とクリア色だけで、`GpuRetainedLayers` はキー列だけで拒否を続けた。GPU は不透明度 0 の層も受け取れない形として拒んだ。今は置き場が理由と範囲と入力を答え、簿記の `RetainRefusal` が 1 件だけ覚える（§3.5）。
-- **ビュー間の干渉**　[EngineSurface](../../core/src/main/java/com/nishiyu/enderframelib/common/EngineSurface.java#L225) は翻訳・リソースを JVM 全体へ書き込み、`LogicLoop:53` は生成時の文脈を保持する。共有文脈での混入はコード上のリスク。M6a-0 で二つの面を同時に使って検証する。
+- ~~**ビュー間の干渉**~~（M6a-0 で解消）　`EngineSurface` が翻訳・リソースを JVM 全体へ書き込み、`@font-face` はプロセスに 1 つの登録簿へ入っていた（面では受け手が無く効かなかった）。今は面ごとの文脈と登録簿（§2.4 の「ビューの文脈と寿命」）。
 
 <a id="decisions"></a>
 
@@ -164,7 +166,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 経路 | 現行の実装と注意点 |
 | --- | --- |
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21。`:mod` は Java 21・NeoForge 1.21.1。`:core-desktop` と `:core-vulkan` は Java 25 |
-| MOD との境界 | ビルドは `:mod` → `:core` 系の一方向。互いのファイルを道で読まない（M6a-2。`ModIsolationTest`・`ModHealthRatchetTest`）。試験の実文書は `TestDocuments`（testFixtures）、MOD の番人は MOD の試験。MOD は core の内部の型・パッケージ 96 個を 67 ファイルから使う（台帳 `mod-internal-imports.txt`。`core.paint`・`core.dom` は 40 個）。MOD だけが呼ぶ core の口 66 個は `test-only-code.txt` の `HOST`。MOD の JAR は core 系のクラスを展開して入れる（M6a-5 で jarJar）。`:core` 系に Minecraft の名前は無い（M6a-3。`coreHoldsNoHostNames`）: 要素の既定のスタイルとチャットの色は MOD の `ElementProvider#styleSheet`（利用者の層）、書体の名前は MOD の判定（`FontFaceRules.prefersHostFont` へ渡す）、テーマと同梱 UI の名前空間は MOD の資源の読み口（`McResources`）、設定（`api.config`・`EnderFrameBuiltInConfig`）と開発キットは MOD |
+| MOD との境界 | ビルドは `:mod` → `:core` 系の一方向。互いのファイルを道で読まない（M6a-2。`ModIsolationTest`・`ModHealthRatchetTest`）。試験の実文書は `TestDocuments`（testFixtures）、MOD の番人は MOD の試験。MOD は core の内部の型・パッケージ 95 個を 67 ファイルから使う（台帳 `mod-internal-imports.txt`。`core.paint`・`core.dom` は 40 個）。MOD だけが呼ぶ core の口 66 個は `test-only-code.txt` の `HOST`。MOD の JAR は core 系のクラスを展開して入れる（M6a-5 で jarJar）。`:core` 系に Minecraft の名前は無い（M6a-3。`coreHoldsNoHostNames`）: 要素の既定のスタイルとチャットの色は MOD の `ElementProvider#styleSheet`（利用者の層）、書体の名前は MOD の判定（`FontFaceRules.prefersHostFont` へ渡す）、テーマと同梱 UI の名前空間は MOD の資源の読み口（`McResources`）、設定（`api.config`・`EnderFrameBuiltInConfig`）と開発キットは MOD |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`。描画側は `RenderFrame.at` で補間を継続。リモート画像は取得側で復号する |
 | スタイル | `PropertySpecs` → 生成された型・文法 → `CompiledDeclarations` → 不変のスタイル群。`CssMath` と `CssUnits` が数式と単位を扱う。`<integer>` の 5 プロパティは `long`（`auto` は `Style.NO_INTEGER`。`Style.integer`・`hasInteger` で読む）。合成が読む視覚値は `Storage.VALUE` の不変の型（`TransformList`・`FilterList`・`ClipPath`・`ImageLayers`。宣言は `.typed("css.型::解く口")`。M9-3A）: `Storage.VALUE` の値は全て、宣言の値 `SpecifiedValue` を作るときに生成した `TypedValues` で 1 度だけ型にし、照合した全要素が共有する（群を組むたびに解き直さない）。関数・単位・種類はそこで解き、寸法に依る長さは `LengthResolver.CompiledLength` の式のまま持って描く側が箱の寸法で解く。等しさと算出値の書き方は宣言の文字のまま |
 | 箱 | `InvalidationSets` と `InvalidationScope` で変更範囲を決める（`:has()` の先行する兄弟は `+` の段の数 `precedingSpan`。M7-7）。兄弟を対象にする `:has()` の照合は相対セレクタの形で候補を絞り、単純な `~` は 1 回の組み立ての作業域 `SiblingHasScan` を使う。希少な入力は `BoxExtras` に閉じ、置換要素には `ReplacedInput.Kind` を渡す |
@@ -173,6 +175,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | OOF | 子の断片の未解決の位置指定は、親が子を置いた位置で `Pending.lift` して一度だけ上へ渡す（行の原子は `InlineSpans.liftAtoms`。決定 DD）。描画先が異なれば `OofPath` → `OofRouter` → `OofRoute` で渡す（5 項以上は表 `OofRouteTable`、差し込みは `OofOrder`。M9-2B）。道はインラインの箱・原子・sticky を通り `display: contents` を飛ばす（置くのは `OofHosting`）。間の層が動く項は位置の基準 `OofBase` を持ち、たどる側が置いた層の子の原点を `OofBases` で渡して `ScrollTree.place` が置く（M9-2C ①）。置く層は道の上の重ねの文脈か、後に位置指定の中身を描くかもしれない兄弟がある最も内側の段（`OofRouter.laterMayPaint`。フレックス・グリッドの項目は常に）。道の途中の OOF は、その箱が置かれた層を通る道に組み替える（M9-2C ②）。現行の制限は §1.1 |
 | Top Layer | 所属と順序は対話状態 `InteractionChains` だけが決める（積むたびに通し番号。文書から外すと出る）。箱の `BoxExtras.topLayer` に写し、`SceneLayer` は所属の印と順の数（Top Layer の層では表示順の番号）を持つ。描画と当たり判定は `SceneLayer.compareStackOrder` で同じ順に並べる。`ua.css` の最大 z-index は無い（決定 DE） |
 | 描画 | `SceneLayer.corners` と `clip` を共有。`paintsMany` は部分描画でも同じ層判定に使う。GPU は重ならない不透明度のみの兄弟を `GpuLayerBatch` でまとめる。効果の作業層は `GpuWorkLayers` が物理寸法（64px 刻み）で使い回し、使う範囲は API の原点の側（GL は下、Vulkan は上）に置く。シェーダーは物理寸法との比と使う範囲の最後の画素で引く。保つ層が走査をやり直すときは捨てた走査の図形と CPU の画素を捨てる（`GpuRenderBackend.openMain`）。保つ層の置き場は前のフレームの拒否を覚えず、`GIVE_UP` の理由（背景・写す形・描く順・資源）と範囲と入力を答え、簿記の `RetainRefusal` が 1 件だけ覚える（M9-2E）。背景を読む効果のある差分のフレームは全面にせず、`SceneDamage` が変わった効果の新旧の読む範囲（貼る形を祖先の両方向を切る箱の窓で切り、`LayerEffects.backdropReachOf` だけ広げて変形の鎖 `DamageChain` で写す）を足し、走査器の `BackdropRecord` がそれに掛かる変わらない効果へ描く順を問わず広げる（M9-2I）。スクロールの中身は量が 0 でない・中身が続けて描かれる・中身と一緒に動かない子孫と背景を読む子孫を持たないコンテナ（`ScrollLayering.eligible`）だけ層にし、補間の層と同じ置き場で持つ（M9-2F）: 走査は中身の節の錨で窓（`WalkAnchor.view`）を描く範囲にし、コンテナの切り取りは層を重ねるときに掛ける。シーンの違いは量の変わったコンテナとその祖先の層を覚え（`ScrolledLayers`）、それを含む補間の層・入れ子の中身の層を全面にする |
+| ビューの文脈と寿命 | 面（`EngineSurface`）は作るときに global の差し込み口を写した自分の文脈 `EngineContext(HostServices)` を持ち、翻訳・資源・`@font-face` の登録簿（`WebFonts` のインスタンス）・規則の受け手（`HostServices#fontFaceRules`）・読み手（ホストのものが無ければ `data:` だけ）を足す。描画・入力・読み込みは面の文脈で動き、論理のスレッド・並列のワーカー・資源の非同期の取得も同じ文脈。global を書き換えるのはエンジンの外のホストだけ（`engineModulesDoNotRewriteTheGlobalContext`）。書体の目録（OS の書体の走査結果・開いた書体のファイル）はプロセスで共有する不変の資源で、ビューが持つのは登録簿と解決の結果（`SystemFonts#withWebFonts`）。UI の購読は mount の範囲（`AbortSignal`。`VNode#mount`・`Prop#apply`・`State#onChange(listener, signal)`）が持ち、`watch` は描き直す前に前の範囲を中断する。範囲を渡さない口は文書の寿命（`Document#getLifetimeSignal`。`EngineView` が文書を替える・閉じるときに中断）。導出した状態は購読者がいる間だけ元を購読する（M6a-0） |
 | 当たり判定・ホイール | `SceneHitTest` は描画（`SceneTraversal`）の段の順を後ろから読む 1 つの走査で、当たり判定とホイールの的の列挙（`HitScratch.scrollMode`。自分の当たりの代わりにスクロールできる箱を集めて止まらない）を兼ねる。子が受ける切り抜きは `ClipScope`（流れの子は親の子の切り抜き、絶対・固定配置の子は包含ブロックの層の子の切り抜き、Top Layer は受けない。包含ブロックかは `ClipScope.containsOof` の 1 か所で、描画の `WalkSupport.clipForChild` も読む）: 当たり判定は点が切り抜きの中かの真偽を、包含ブロックになれる層で外側と値が違うときだけ繋ぐ不変の列で持ち、外の層は自分に当たらず、通す列を受けた層（`passesOof`）だけが子孫へ下りる。重ねの文脈のスクロールコンテナのスクロールバーは `ScrollbarOrder.firstEscaper`（描く順で最初の外へ逃げる子）の前に描き、当たり判定はその子の直後に調べる。入力に固有の判定（`pointer-events`・`visibility`・`inert`・スクロールできるか）は候補を選ぶ所（`SceneHitGeometry.hitSelf`・`ScrollInput.firstMovable`）だけ（M9-2D） |
 
 <a id="phases"></a>
@@ -221,7 +224,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 18 | [M9-3B](#m9-3b) | 残る視覚値・描画命令を型付き化。描画での CSS 再解析と DOM 参照を 0 にする | 文字指定のみ完了 |
 | 19 | [M9-4](#m9-4) | 補間の所有者を 1 つにして M9 の完了判定を通す | 未着手 |
 | 20 | [M6a・f・j・g・h](#ga) | alpha の公開・公開 API・Wayland・WPT・安全検証・GA。段ごとの前提は §3.6 | 一部完了 |
-| 独立 | [M6a-0](#views) | ビューごとの資源と寿命を分離。M9 と独立して先行可能。M6a の前提 | 未着手 |
+| 独立 | [M6a-0](#views) | ビューごとの資源と寿命を分離。M9 と独立して先行可能。M6a の前提 | 完了（2026-12-13） |
 | 独立 | [M6a-1](#m6a-1) | 静止時の起床、タイマー、入力滞留を改善。M6a-0 と独立して先行可能。M6a の前提 | 未着手 |
 | 独立 | [M6a-2](#m6a-2) | core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を減らすだけの台帳にする | 完了（2026-12-13） |
 | 独立 | [M6a-3](#m6a-3) | Minecraft 固有の要素・CSS・書体・名前空間・設定を MOD へ移す。CSS は MOD が渡す利用者のスタイルシート。前提は M6a-2 | 完了（2026-12-13） |
@@ -550,6 +553,13 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 **完了条件**　翻訳・リソース・書体が異なる 2 面を逆順でも生成し、交互に更新する。一方の終了が他方に影響せず、再生成後も設定が混入しない。子を 100 回切り替えた後の購読数が 1 回目と等しく、終了後に解除される。
 
+**到達点（2026-12-13 完了）**
+- **面ごとの文脈**　`EngineSurface` は作るときに global の差し込み口を写した文脈（`EngineContext(HostServices)`）を持ち、Builder の翻訳・資源と、`@font-face` の登録簿・規則の受け手・読み手（ホストのものが無ければ `data:` だけ。ファイルと HTTP は読まない）を足す。資源の差し込みが null を返した名前はホストの既定の解決へ回す。描画・入力・読み込み・リサイズ・閉じるを面の文脈で動かす（論理のスレッドは作ったときの文脈、並列のワーカーと資源の非同期の取得は頼んだスレッドの文脈を以前から持つ）。global を書き換える `applyHostServices` は消し、`ArchitectureHealthTest#engineModulesDoNotRewriteTheGlobalContext` がエンジンのモジュールの書き換えを落とす（変異で確かめた）。
+- **書体の登録簿**　`WebFonts` をインスタンスにした（登録した面と、資源の再読み込みで読み直す出所の並び。旧 `FontFaceRules#OUTLINE_SOURCES`）。面が 1 つ持ち、閉じるときに捨てる。`SystemFonts#withWebFonts` は面の目録（不変）を共有し、解決の結果だけを目録ごとに持つ。開いた書体のファイル（`LoadedFace`）はプロセスで共有する資源のまま。`@font-face` の受け手はプロセスに 1 つの `CssParser.fontFaceCallback` をやめて文脈の `HostServices#fontFaceRules` にした（MOD は global、窓のビューアは今の文脈に置く）。登録簿を渡さない文脈は `WebFonts.shared()`。可変の static は 45 → 41、MOD の内部の型の台帳は 96 → 95 型（`CssParser` が要らなくなった）。
+- **購読の範囲**　`VNode#mount(Document, AbortSignal)` と `Prop#apply(Element, AbortSignal)`（購読するプロパティは `Prop.bound`）で mount の範囲を渡し、`State#onChange(listener, signal)`（`addEventListener` の `signal` と同じ）で購読を範囲に結ぶ。`watch` は描くたびに子の範囲を作り、描き直す前と自分の範囲の中断で前の範囲を中断する。範囲を渡さない口（`UI.render`・`mount`・`bindText`・`bindValue`・`VNode#mount(Document)`・`Prop#apply(Element)`）は文書の寿命 `Document#getLifetimeSignal`（`EngineView` が文書を替える・閉じるときに中断）。導出（`map`・`derive`・`combine`・`lens`）は購読者がいる間だけ元を購読し、いない間は読むときに元の版を見て計算し直す（返す値は以前と同じ。`StateDerivationTest`）。「今の範囲」はグローバル・`ThreadLocal` に持たない。
+- **試験**　`SurfaceContextIsolationTest`（翻訳・資源・同じ名前に別の書体の `@font-face` の 2 面を両方の順で作って交互に更新・2 スレッドで同時・一方を閉じて作り直す。毎フレームの全画素・翻訳・文字の幅が 1 面だけのときと一致し、global と共有の登録簿は変わらない）、`SubscriptionLifetimeTest`（`NoHtmlSiteApp` の形で 100 回切り替えた後の購読の数が 1 回目と同じ・閉じると 0・読み替えで前の文書の購読が 0）。修正前の `469d6bee` では 4 件と 2 件が落ちた（翻訳を後の面が上書き、面の `@font-face` が効かない、100 回切り替えた後は 1 回の変更で 36 回計算し直し外したページも書き換えた）。
+- **残り**　範囲を渡さずに同じ親へ `UI.render` を繰り返すと、前の描画の購読は文書の寿命まで残る（`watch` を使う）。利用者が `State#onChange(listener)` で直に結んだ購読は利用者が外す。名前の整理は M6f。
+
 <a id="m6a-1"></a>
 
 #### M6a-1　静止時の起床と入力の滞留（前倒し）
@@ -695,8 +705,8 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | 境界 | `css-parse` / `dom-tag` | レイアウトはいずれも 0。描画は 25 ファイル 237 件 / 11 ファイル 31 件（2026-12-13・M9-3A。前は 28 ファイル 333 件。`css-helper` は 10 ファイル 36 件、前 12 ファイル 46 件） | M9-3B で各 0。補助関数の再解析も確認 |
 | 構造 | 保持プロトコル / 補間の所有者 | **1**（2026-12-14・M9-2F。前は 2）/ 2 | 補間の所有者は M9-4 で 1 |
 | 構造 | 縦書きの旧経路 / 後処理の段組切り出し / レイアウトの DOM 直接参照 | M8 完了時に各 0 | 0 を維持。寸法と基準線の式は `BoxSizing` と `Baselines` に集約 |
-| 操作 | 順序・精度・保持の履歴依存・ビュー混入 | Top Layer の順序と整数の精度は M9-2A で不一致 0（`TopLayerOrderTest`・`CssIntegerPrecisionTest`）。描画・当たり判定・ホイールの順と切り抜きは M9-2D で不一致 0（`SharedHitOrderTest`。4 文書の全点で画素の色と当たった箱が一致）。保持の拒否の履歴依存は M9-2E で 0（透明 → 不透明・逆向き・別文書・同じ鍵で変形・倍率・不透明度 0 の 11 例。CPU・GL・Vulkan で保持の採否が入力どおり、毎フレーム全面描画と画素一致）。残りはビュー混入（§1.2） | M6a-0 の対応する試験で不一致 0 |
-| 購読 | 子の切替で購読が増加 | M6f の監査で確認 | M6a-0 で 100 回後と 1 回後が同数 |
+| 操作 | 順序・精度・保持の履歴依存・ビュー混入 | Top Layer の順序と整数の精度は M9-2A で不一致 0（`TopLayerOrderTest`・`CssIntegerPrecisionTest`）。描画・当たり判定・ホイールの順と切り抜きは M9-2D で不一致 0（`SharedHitOrderTest`。4 文書の全点で画素の色と当たった箱が一致）。保持の拒否の履歴依存は M9-2E で 0（透明 → 不透明・逆向き・別文書・同じ鍵で変形・倍率・不透明度 0 の 11 例。CPU・GL・Vulkan で保持の採否が入力どおり、毎フレーム全面描画と画素一致）。ビュー混入は M6a-0 で不一致 0（`SurfaceContextIsolationTest`。2 面 × 6 フレーム × 4 通りの全画素・翻訳・文字の幅） | 不一致 0 を維持 |
+| 購読 | 子の切替で購読が増加 | M6a-0 で 100 回後と 1 回後が同数・閉じると 0（`SubscriptionLifetimeTest`）。1 回の変更で画面に無いページの導出を計算し直す回数 0（前は 100 回切り替えた後に 35） | 同数を維持 |
 | **性能** | M3g CPU 描画器（`showcase` 900×600・`backdrop-filter` 込） | 実時間 **`13.7 ms`**（約 73 fps）・1 スレッド CPU `55.6 ms`・確保 `0.35 MB`・保持ヒープ差 `+2.9 MB` | 実時間 `≤ 15 ms`・確保 `< 1 MB`・ヒープ差 `≤ 6 MB` 維持（非退行） |
 | **性能** | M3g GPU 重い動く層（GL 実時間 / GPU 時間） | **`0.109 ms`** / `0.106 ms` | M9 以降も非退行維持 |
 | **計算量** | Grid の dense 2,000 件の幅の往復（§4.5。交互 3 回の中央値） | レイアウト p50 **5.10 ms**・確保 **16.57 MB / フレーム**（2026-12-13・M8-11。前は 129.31 ms・196.80 MB）。dense の訪問は件数に比例（`GridOccupancyTest`） | 訪問の二次増加 0 を維持。row との差を増やさない |

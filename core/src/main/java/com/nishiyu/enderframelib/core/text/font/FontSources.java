@@ -66,6 +66,15 @@ public final class FontSources implements FontFaceRules.FontReader {
         pool = null;
     }
 
+    /** {@code data:} の URL だけを読む読み手（ファイル・HTTP を読まない。読み手を持たないホストの面の既定。M6a-0）。 */
+    public static FontFaceRules.FontReader dataUrls() {
+        return source -> {
+            if (source == null) return null;
+            String src = source.trim();
+            return DataUri.is(src) ? DataUri.decode(src, MAX_BYTES) : null;
+        };
+    }
+
     @Override
     public byte[] read(String source) throws IOException {
         if (source == null || source.isBlank()) return null;

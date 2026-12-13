@@ -18,7 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -28,9 +27,6 @@ import java.util.function.Function;
  * {@link SelectorParser}（セレクタ）に分かれていて、このクラスはその組み立てだけを行う。
  */
 public final class CssParser {
-
-    /** {@code @font-face} を含む CSS を受け取ってフォントを登録するフック（クライアント側から注入）。 */
-    public static volatile Consumer<String> fontFaceCallback = null;
 
     private CssParser() {}
 
@@ -56,8 +52,8 @@ public final class CssParser {
         // @font-face はフック側が解釈する（src の URL 解決などが要る）。渡すのは今の環境で @media・@supports の条件が真の規則だけ
         // （CSS Conditional 3 §2。以前は CSS 全体を渡し、@media not all の中の規則まで登録した。M8-6 ③）
         List<String> fontFaces = CssRuleParser.parseInto(css, sheet, env, origin);
-        Consumer<String> faces = fontFaceCallback;
-        if (faces != null && !fontFaces.isEmpty()) faces.accept(String.join("\n", fontFaces));
+        // 受け手は文脈（ビュー）の HostServices#fontFaceRules（M6a-0。以前はプロセスに 1 つの fontFaceCallback）
+        com.nishiyu.enderframelib.core.text.font.FontFaceRules.acceptRules(fontFaces);
         sheet.updateMediaEnvironment(env);
 
         // 安定ソートなので、詳細度が同じルールは記述順（後勝ち）が保たれる
@@ -410,7 +406,7 @@ public final class CssParser {
                 case "counter-style" -> collectCounterStyle(rule, ctx.sheet());
                 case "position-try" -> collectPositionTry(rule, ctx.sheet());
                 case "font-face" -> {
-                    // 登録は CssParser.fontFaceCallback が受け取る（今の環境で @media の条件が真のものだけ。@supports は偽なら中を読まない）
+                    // 登録は文脈の HostServices#fontFaceRules が受け取る（今の環境で @media の条件が真のものだけ。@supports は偽なら中を読まない）
                     if (rule.hasBlock() && mediaHolds(scope, ctx.env())) {
                         ctx.fontFaces().add("@font-face{" + CssSyntax.serialize(rule.block()) + "}");
                     }

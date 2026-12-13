@@ -19,7 +19,6 @@ common/Document.java | 3 | 0 | 0 | 0
 api/dom/MutationObserver.java | 0 | 0 | 0 | 1
 common/UiPubSub.java | 1 | 0 | 0 | 0
 common/UiTimers.java | 1 | 0 | 0 | 0
-core/css/CssParser.java | 0 | 0 | 0 | 1
 core/dom/node/DomUtils.java | 0 | 0 | 1 | 1
 core/dom/node/HtmlDocument.java | 1 | 0 | 0 | 0
 core/paint/gpu/ImageTextureCache.java | 1 | 0 | 0 | 0

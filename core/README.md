@@ -187,6 +187,7 @@ mount(rootElement, app);
 - **Reactive bindings**: `State.of(initial)`, `State.derive(...)`, `state.onChange(...)`, `bindText`, `bindValue`, and the reactive slots `watch(state, renderer)` / `each(listState, itemRenderer)`. `Ref` with `ref(...)` gives typed element references.
 - **DOM helpers**: `$(selector, root)`, `$$(selector, root)`, `byId(id, root)`, and `classList(el)`.
 - **Batched insertion**: `mount` builds into a `DocumentFragment` and inserts once.
+- **Subscription lifetime**: every subtree is mounted within a scope, an `AbortSignal` (`VNode#mount(Document, AbortSignal)`, `Prop#apply(Element, AbortSignal)`). Bindings made for it are removed when the scope aborts: `watch` aborts the previous render's scope before rendering again, and the view aborts the document's lifetime (`Document#getLifetimeSignal()`, the scope of `mount`/`render`/`bindText` without one) when it closes or loads another document. Derived states (`map`, `derive`, `combine`, `lens`) listen to their sources only while they have listeners. A custom prop that subscribes should use `Prop.bound((el, signal) -> state.onChange(listener, signal))`.
 
 ---
 

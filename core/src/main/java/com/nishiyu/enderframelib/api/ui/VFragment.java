@@ -39,10 +39,10 @@ public class VFragment implements VNode {
 
     @Override
     @NotNull
-    public Node mount(Document doc) {
+    public Node mount(Document doc, com.nishiyu.enderframelib.api.event.AbortSignal signal) {
         DocumentFragment fragment = doc.createDocumentFragment();
         for (VNode child : children) {
-            Node childNode = child.mount(doc);
+            Node childNode = child.mount(doc, signal);
             if (childNode != null) {
                 fragment.appendChild(childNode);
             }

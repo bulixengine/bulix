@@ -333,6 +333,8 @@ public class EventDispatcher {
                     } catch (Exception ignored) {
                     }
                 }
+                abortListeners.clear(); // 中断は 1 度だけ: 受け手（購読を外す口など）を持ち続けない
+
             }
         }
     }

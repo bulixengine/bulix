@@ -407,7 +407,7 @@ public final class OutlineFontFace implements FontFace {
                 SystemFonts.Match m = SystemFonts.match(members, weight, italic, stretch);
                 if (m == null) continue;
                 // @font-face の面は、記述子が同じで unicode-range だけが違う面を後の規則から順に試す（CSS Fonts 4 §4.5）
-                List<SystemFonts.Face> group = WebFonts.has(family) ? SystemFonts.siblings(members, m.face()) : List.of(m.face());
+                List<SystemFonts.Face> group = catalog.webFonts().has(family) ? SystemFonts.siblings(members, m.face()) : List.of(m.face());
                 for (SystemFonts.Face f : group) {
                     if (!seen.add(f)) continue;
                     LoadedFace loaded = LoadedFace.open(f);

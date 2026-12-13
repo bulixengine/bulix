@@ -60,20 +60,17 @@ class FontMatchingTest {
     @DisplayName("@media の条件が偽の @font-face は登録しない（@supports も同じ）")
     void fontFaceUnderFalseConditionIsIgnored() {
         List<String> seen = new ArrayList<>();
-        Consumer<String> saved = CssParser.fontFaceCallback;
-        CssParser.fontFaceCallback = seen::add;
-        try {
-            CssParser.parse("@media not all { @font-face { font-family: hidden; src: url(a.woff) } }"
+        // 受け手は文脈の差し込み口（M6a-0）
+        var ctx = new com.nishiyu.enderframelib.core.EngineContext(
+                com.nishiyu.enderframelib.core.EngineContext.global().host().withFontFaceRules(seen::add));
+        com.nishiyu.enderframelib.core.EngineContext.runWith(ctx, () -> CssParser.parse("@media not all { @font-face { font-family: hidden; src: url(a.woff) } }"
                             + "@supports (display: nonsense) { @font-face { font-family: unsupported; src: url(b.woff) } }"
                             + "@media all { @font-face { font-family: shown; src: url(c.woff) } }",
-                    CssParser.MediaEnvironment.of(320, 200), CascadeOrigin.AUTHOR);
-            assertEquals(1, seen.size());
-            assertTrue(seen.get(0).contains("shown"));
-            assertFalse(seen.get(0).contains("hidden"));
-            assertFalse(seen.get(0).contains("unsupported"));
-        } finally {
-            CssParser.fontFaceCallback = saved;
-        }
+                    CssParser.MediaEnvironment.of(320, 200), CascadeOrigin.AUTHOR));
+        assertEquals(1, seen.size());
+        assertTrue(seen.get(0).contains("shown"));
+        assertFalse(seen.get(0).contains("hidden"));
+        assertFalse(seen.get(0).contains("unsupported"));
     }
 
     private static SystemFonts.Face face(int widthClass) {

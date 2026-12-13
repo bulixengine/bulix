@@ -39,7 +39,7 @@ public class FontLifecycleTest {
 
     @AfterEach
     void cleanUp() {
-        WebFonts.clear();
+        WebFonts.shared().clear();
     }
 
     private static final FontStyle STYLE = new FontStyle(16, false, false, 0);
@@ -83,8 +83,8 @@ public class FontLifecycleTest {
         // TTC の場合は先頭の書体が使われる。比較は同じファイルの同じ書体どうしで行う
         Assumptions.assumeTrue(face.faceIndex() == 0, "コレクションの 2 番目以降の書体は対象外");
 
-        assertTrue(WebFonts.register("MyWebFont", bytes, 400, false));
-        assertTrue(WebFonts.has("mywebfont"));
+        assertTrue(WebFonts.shared().register("MyWebFont", bytes, 400, false));
+        assertTrue(WebFonts.shared().has("mywebfont"));
 
         FontFace web = system.resolve("'MyWebFont', serif");
         FontFace local = system.resolve("'" + face.familyNames().iterator().next() + "'");
@@ -115,20 +115,20 @@ public class FontLifecycleTest {
         FontFace original = system.resolve("'" + shadowed + "'");
         float originalWidth = original.advance("iiiiWWWW", STYLE);
 
-        assertTrue(WebFonts.register(shadowed, bytes, 400, false));
+        assertTrue(WebFonts.shared().register(shadowed, bytes, 400, false));
         FontFace overridden = system.resolve("'" + shadowed + "'");
         assertNotEquals(originalWidth, overridden.advance("iiiiWWWW", STYLE), "登録した書体が OS の同名の書体より優先される");
 
-        WebFonts.clear();
+        WebFonts.shared().clear();
         assertEquals(originalWidth, system.resolve("'" + shadowed + "'").advance("iiiiWWWW", STYLE), 0f);
     }
 
     @Test
     void unreadableFontDataIsRejected() {
-        assertFalse(WebFonts.register("Broken", new byte[]{1, 2, 3, 4, 5, 6, 7, 8}, 400, false));
-        assertFalse(WebFonts.has("broken"));
-        assertFalse(WebFonts.register("Empty", new byte[0], 400, false));
-        assertFalse(WebFonts.register("", new byte[]{1}, 400, false));
+        assertFalse(WebFonts.shared().register("Broken", new byte[]{1, 2, 3, 4, 5, 6, 7, 8}, 400, false));
+        assertFalse(WebFonts.shared().has("broken"));
+        assertFalse(WebFonts.shared().register("Empty", new byte[0], 400, false));
+        assertFalse(WebFonts.shared().register("", new byte[]{1}, 400, false));
     }
 
     @Test

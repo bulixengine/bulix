@@ -21,11 +21,11 @@ public class VText implements VNode {
 
     @Override
     @NotNull
-    public Text mount(Document doc) {
+    public Text mount(Document doc, com.nishiyu.enderframelib.api.event.AbortSignal signal) {
         String initial = format(source);
         Text textNode = doc.createTextNode(initial);
         if (source instanceof State<?> state) {
-            state.onChange(val -> textNode.setData(val != null ? String.valueOf(val) : ""));
+            state.onChange(val -> textNode.setData(val != null ? String.valueOf(val) : ""), signal);
         }
         return textNode;
     }
