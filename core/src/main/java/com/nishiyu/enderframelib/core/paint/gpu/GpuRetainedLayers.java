@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.LayerStore;
+import com.nishiyu.enderframelib.core.paint.scene.LayerCost;
 import com.nishiyu.enderframelib.core.paint.budget.ResourceAccount;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
@@ -105,6 +106,8 @@ final class GpuRetainedLayers implements LayerStore {
     @Override public boolean drawsCpuPixels() { return false; }
 
     @Override public boolean pastes() { return true; }
+
+    @Override public LayerCost.Weights costWeights() { return LayerCost.Weights.GPU; }
 
     @Override
     public void remap(int[] from) {

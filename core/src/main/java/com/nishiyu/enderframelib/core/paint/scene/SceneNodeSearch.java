@@ -21,6 +21,15 @@ public final class SceneNodeSearch {
         void visit(SceneLayer layer, SceneChunk in);
     }
 
+    /**
+     * 節の層に着いた道を、根から層までの並びで受け取る（M9-2G。{@link MovingLayers} が道を 1 度だけ求めて持つ）。{@code layers[0..depth]} が
+     * 根から節の層まで、{@code in[k]} は {@code layers[k]} を含む親のチャンク（根は null）。配列は作業領域で、呼び出しの外へ持ち出さない。
+     */
+    @FunctionalInterface
+    public interface MatchVisitor {
+        void match(SceneLayer[] layers, SceneChunk[] in, int depth);
+    }
+
     private SceneNodeSearch() {}
 
     private static boolean covers(int id, int lo, int hi) {
@@ -84,6 +93,7 @@ public final class SceneNodeSearch {
         private final boolean scrollOnly;
         private final Set<SceneLayer> seen;
         private final PathVisitor v;
+        private final MatchVisitor match;
         private SceneLayer[] layers = new SceneLayer[32];
         private SceneChunk[] in = new SceneChunk[32];
 
@@ -91,6 +101,15 @@ public final class SceneNodeSearch {
             this.scrollOnly = scrollOnly;
             this.seen = seen;
             this.v = v;
+            this.match = null;
+        }
+
+        /** 節の層ごとに根からの道の全部を {@code match} へ渡す道（印の表を持たない）。 */
+        Path(MatchVisitor match) {
+            this.scrollOnly = false;
+            this.seen = null;
+            this.v = null;
+            this.match = match;
         }
 
         /** 根 {@code root} の下の節 {@code id} の層から根までを渡す（{@link SceneNodeSearch#forEachToRoot} と同じ）。 */
@@ -109,7 +128,10 @@ public final class SceneNodeSearch {
             }
             layers[depth] = l;
             in[depth] = chunk;
-            if (l.nodeId == id && (!scrollOnly || l.isScrollContainer())) up(depth);
+            if (l.nodeId == id && (!scrollOnly || l.isScrollContainer())) {
+                if (match != null) match.match(layers, in, depth);
+                else up(depth);
+            }
             for (SceneChunk c : l.children.chunks) {
                 if (!covers(id, c.nodeLo, c.nodeHi)) continue;
                 for (SceneLayer k : c.layers) {

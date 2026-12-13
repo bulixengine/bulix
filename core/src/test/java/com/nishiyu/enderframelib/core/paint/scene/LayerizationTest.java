@@ -209,4 +209,58 @@ class LayerizationTest {
             assertTrue(l.first(0).isEmpty());
         }
     }
+
+    /**
+     * 曲線の節の層と根からの道は変形の木が 1 度だけ求め（{@link MovingLayers}。M9-2G）、層割りはそれを読む: 道は根から節の層までの親子の鎖で、
+     * 疑似要素の層（同じ節の番号・違う鍵）は持ち主の候補に混ざらない。シーンを引き直した答え（{@link SceneNodeSearch#all}）と同じ層を指す。
+     */
+    @Test
+    void layeringReadsTheCurvePathsOfTheTransformTree() {
+        String html = KEYFRAMES + "<style>#pp::before{content:'b';display:block;width:10px;height:10px;animation:spin 4s linear infinite}</style>"
+                + "<div style='position:absolute;top:10px;left:10px;transform:translateX(1px)'><div style='position:relative;z-index:1'>"
+                + "<div id=deep class=b style='animation:spin 4s linear infinite'></div></div></div>"
+                + "<div id=pp class=b style='left:200px;animation:grow 2s infinite alternate'></div>";
+        Clock.Manual clock = new Clock.Manual(1_000_000_000L);
+        try (StandaloneHost v = host(html, clock)) {
+            Layerization l = layersAt(v, clock, 1_100L);
+            TransformTree tree = v.ui().propertyTrees().transform;
+            MovingLayers moving = tree.unculled();
+            DisplayScene scene = v.ui().scene();
+            MotionFrame motion = tree.motion();
+            assertTrue(motion.size() >= 3, "前提: 曲線が 3 つ（深い箱・持ち主・疑似要素）: " + motion.size());
+            for (int i = 0; i < motion.size(); i++) {
+                List<SceneLayer> searched = new ArrayList<>();
+                SceneNodeSearch.all(scene.root, MotionFrame.handleOf(motion.keyAt(i)), searched);
+                assertEquals(searched.size(), moving.matchesTo(i) - moving.matchesFrom(i), "節の層の数 #" + i);
+                for (int m = moving.matchesFrom(i), k = 0; m < moving.matchesTo(i); m++, k++) {
+                    assertSame(searched.get(k), moving.matchLayer(m), "描く順の節の層 #" + i);
+                    SceneLayer[] path = moving.pathOf(m);
+                    assertSame(scene.root, path[0], "道は根から");
+                    assertSame(moving.matchLayer(m), path[path.length - 1], "道は節の層まで");
+                    for (int d = 1; d < path.length; d++) assertTrue(childOf(path[d - 1], path[d]), "道は親子の鎖 #" + d);
+                }
+            }
+            assertTrue(indexOf(v, l, "deep") >= 0, "深い箱を保っていない: " + ids(v, l));
+            assertTrue(indexOf(v, l, "pp") >= 0, "疑似要素を持つ箱を保っていない（持ち主と疑似要素の層を分けていない）: " + ids(v, l));
+        }
+    }
+
+    /** 層割りは同じシーンと曲線から作った道だけを読む（別の入力の値を渡したら例外。道の取り違えで別の層を保たない）。 */
+    @Test
+    void layeringRefusesPathsOfAnotherInput() {
+        Clock.Manual clock = new Clock.Manual(1_000_000_000L);
+        try (StandaloneHost a = host(DOC, clock); StandaloneHost b = host(DOC, new Clock.Manual(1_000_000_000L))) {
+            layersAt(a, clock, 1_100L);
+            b.frame(1_100L, new SoftwareRenderBackend(W, H), true);
+            TransformTree ta = a.ui().propertyTrees().transform, tb = b.ui().propertyTrees().transform;
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                    () -> Layerization.of(a.ui().scene(), ta.motion(), tb.unculled(), 1_100L));
+            assertEquals(ta.layers().shape(), Layerization.of(a.ui().scene(), ta.motion(), ta.unculled(), 1_100L).shape());
+        }
+    }
+
+    private static boolean childOf(SceneLayer parent, SceneLayer child) {
+        for (SceneChunk c : parent.children.chunks) for (SceneLayer k : c.layers) if (k == child) return true;
+        return false;
+    }
 }

@@ -325,9 +325,10 @@ public final class RealDocumentScript {
     public static void gpuVsSoftware(String api, BackendFactory factory, List<String> bad, Map<String, Integer> worst) throws Exception {
         for (String doc : DOCS) {
             List<Frame> cpu = new ArrayList<>(), flat = new ArrayList<>(), gpu = new ArrayList<>();
-            // 描き方（ラスタ）の一致を見る: GPU も CPU も層割りの層を保って描く（M3g-10。同じ簿記で同じ層を保つ）。ただし GPU は背景のフィルターを
-            // 読む層割りを保たない（CPU は保つ）ので、層を保たない CPU の絵とも比べ、近い方を差とする（保つ層の絵は層の倍率で写すぶん違いうる）
-            try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f)) {
+            // 描き方（ラスタ）の一致を見る: GPU も CPU も層割りの層を保って描く（M3g-10。同じ簿記で、GPU の重みで同じ層を保つ。M9-2G）。ただし GPU は
+            // 背景のフィルターを読む層割りを保たない（CPU は保つ）ので、層を保たない CPU の絵とも比べ、近い方を差とする（保つ層の絵は層の倍率と小数の
+            // 位置で写すぶん違いうる）
+            try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f).costWeights(com.nishiyu.enderframelib.core.paint.scene.LayerCost.Weights.GPU)) {
                 script(doc, sw, false, true, cpu::add);
             }
             try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f).retainLayers(false)) {
