@@ -6,12 +6,12 @@ import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.scene.LayerEffects;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.PlacedLayer;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
-import com.nishiyu.enderframelib.core.paint.scene.Transform2D;
 
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -27,8 +27,14 @@ import java.util.Objects;
  * 描く順の入れ替わった子も部分木の範囲を足す。スクロール量の変わったコンテナは枠の範囲を丸ごと足して下りない（中身は枠で切られる）。</p>
  *
  * <p>範囲は描画命令の矩形に、影のぼかし・文字の大きさの余白を足し、祖先の変形（回転は外接円）とフィルターの広がりで写した保守的な
- * 見積もり。全面になるのは: 初回・ビューポートの変化・文書のスクロール・アンカーの追従・{@code backdrop-filter}・キャンバスの背景の変化・
+ * 見積もり。全面になるのは: 初回・ビューポートの変化・文書のスクロール・アンカーの追従・{@code ::backdrop}・キャンバスの背景の変化・
  * せん断・入れ子の深すぎる部分木。補間（アニメーション）と外の事情で変わる項目は走査器が前の走査の記録から足す（{@code OutsideSceneRecord}。M3b-4.24a）。</p>
+ *
+ * <p><b>背景を読む効果</b>（{@code backdrop-filter}。M9-2I。以前はシーンのどこかにあれば全面）: 効果は貼る形の外もぼかしの届く幅だけ読み、範囲の外の
+ * 画素は効果より上の中身も含む前のフレームの絵なので、効果を描き直すなら読む範囲をまるごと描き直す。足すのは、違いのある効果の新旧の読む範囲
+ * （自分の描画を足すとき。祖先の両方向を切る箱の窓で切ってから広げる）と、動いた部分木・スクロールしたコンテナの中の、両方向を切る箱の下に
+ * あって下りない効果の読む範囲（{@link #reads}。子孫に効果を持つ印 {@link SceneLayer#backdropBelow} の道だけを下りる）。変わらない効果の読む範囲に
+ * 掛かる違いの広げは、走査器が前の走査の記録から足す（{@code BackdropRecord}）。</p>
  *
  * <p>覚えるのは前のフレームのシーンとスクロール量だけ（記憶の鍵ではなく、比べる相手）。スレッドセーフではない。</p>
  */
@@ -102,31 +108,6 @@ public final class SceneDamage {
         }
     }
 
-    /** 変形とフィルターの広がりの鎖（外側が先）。範囲は内側から外へ写す。 */
-    private static final class Chain {
-        float[] e = new float[8 * 9];
-        int n;
-
-        void pushTransform(PlacedLayer box, Transform2D t) {
-            ensure();
-            int b = n++ * 9;
-            e[b] = 0f;
-            e[b + 1] = box.x + box.layer.w * t.originX();
-            e[b + 2] = box.y + box.layer.h * t.originY();
-            e[b + 3] = t.tx(); e[b + 4] = t.ty(); e[b + 5] = t.sx(); e[b + 6] = t.sy();
-            e[b + 7] = t.rotate(); e[b + 8] = t.skew();
-        }
-
-        void pushOutset(float outset) {
-            ensure();
-            int b = n++ * 9;
-            e[b] = 1f;
-            e[b + 1] = outset;
-        }
-
-        private void ensure() { if ((n + 1) * 9 > e.length) e = Arrays.copyOf(e, e.length * 2); }
-    }
-
     private DisplayScene prevScene;
     private PropertyTrees prevDyn;
     private ScrollOffsets prevScroll = ScrollOffsets.EMPTY;
@@ -135,7 +116,7 @@ public final class SceneDamage {
     /** スクロール量の変わったコンテナと、その祖先の層（前後のシーンの両方。使い回した層でも下りる道）。 */
     private final IdentityHashMap<SceneLayer, Boolean> onPath = new IdentityHashMap<>();
     private final java.util.Set<SceneLayer> onPathSet = java.util.Collections.newSetFromMap(onPath);
-    private final Chain chain = new Chain();
+    private final DamageChain chain = new DamageChain();
     /** 層の命令を読むカーソル（使い回す）。 */
     private final DrawOps.Cursor cursor = new DrawOps.Cursor();
     /** たどっている間の前（{@code a} の側）と今（{@code b} の側）の動的な値。 */
@@ -183,7 +164,6 @@ public final class SceneDamage {
         if (prevScene == null || prevDyn.viewportW() != cur.viewportW() || prevDyn.viewportH() != cur.viewportH()) { out.setFull("first-or-viewport"); return; }
         if (!collectScrolled(scene, curScroll)) { out.setFull("document-scroll-or-anchor"); return; }
         if (prevScene == scene && scrolled.isEmpty()) return;
-        if (scene.hasBackdropFilter() || prevScene.hasBackdropFilter()) { out.setFull("backdrop-filter"); return; }
         if (!scrolled.isEmpty()) {
             markPaths(prevScene);
             markPaths(scene);
@@ -267,14 +247,17 @@ public final class SceneDamage {
                     subtree(b, dynB, window);
                     return;
                 }
-                own(a);
-                own(b);
+                own(a, window);
+                own(b, window);
                 box(b); // 中身は枠で切られる: 枠を丸ごと描き直す
+                float[] inner = LayerFrames.windowFor(b, window);
+                reads(a, dynA, inner); // 中の効果が動いた: 枠の外まで読む範囲（M9-2I）
+                reads(b, dynB, inner);
                 return;
             }
             if (la != lb && ownDiffers(la, lb)) {
-                own(a);
-                own(b);
+                own(a, window);
+                own(b, window);
             } else if (la != lb && (la.scrollWidth != lb.scrollWidth || la.scrollHeight != lb.scrollHeight)) {
                 scrollbars(a); // スクロールできる範囲だけが変わった: つまみの大きさと位置が変わる（溝の帯）
                 scrollbars(b);
@@ -449,13 +432,14 @@ public final class SceneDamage {
 
     /**
      * 箱の自分の描画の範囲: 描画命令と文字の断片の矩形。毎フレーム作る描画（命令を持たない層・スクロールバー・マスク・{@code ::backdrop}）は
-     * 枠（border-box）。
+     * 枠（border-box）。背景のフィルターは読む範囲（{@link #read}。{@code window} は箱の位置に掛かる祖先の窓。null 可）。
      */
-    private void own(PlacedLayer box) {
+    private void own(PlacedLayer box, float[] window) {
         if (out.full) return;
         SceneLayer l = box.layer;
         if (l.displayNone()) return;
         if (l.isTopLayer() && l.backdrop() != null) { out.setFull("backdrop-pseudo"); return; } // ::backdrop はビューポート全体を覆う
+        if (l.effects != null && l.effects.hasBackdrop()) read(box, window);
         DrawOps ops = l.ops();
         if ((ops.isEmpty() && l.hasSelf()) || l.backdrop() != null || hasMask(l)) box(box);
         else if (l.wantsScrollbars()) scrollbars(box); // スクロールバーは毎フレーム作るが、描くのは溝の帯の中だけ（M3b-4.29）
@@ -505,9 +489,13 @@ public final class SceneDamage {
         int mark = chain.n;
         try {
             push(box);
-            own(box);
+            own(box, window);
             SceneLayer l = box.layer;
-            if (l.clipsDescendants() || l.children.size == 0) return; // 両方向を切る箱の子孫は枠の中
+            if (l.clipsDescendants()) { // 両方向を切る箱の子孫は枠の中（背景を読む効果の読む範囲だけは枠の外へ出る。M9-2I）
+                reads(box, dyn, LayerFrames.windowFor(box, window));
+                return;
+            }
+            if (l.children.size == 0) return;
             SceneChildren sc = l.children;
             for (int k = 0; k < sc.chunks.length; k++) {
                 if (window != null && outside(box, sc, k, dyn, window)) continue; // 見えない子は足さない（M3b-4.29）
@@ -522,42 +510,69 @@ public final class SceneDamage {
         }
     }
 
+    /**
+     * 箱 {@code p} の子孫の背景を読む効果の読む範囲を足す（M9-2I）: 子孫に効果を持つチャンク・層（{@link SceneLayer#backdropBelow}）だけを下りる
+     * （費用は効果までの道の子の数）。{@code window} は {@code p} の子に掛かる窓（{@link LayerFrames#windowFor}。null 可）で、窓の外のチャンクは
+     * 下りない（効果の貼る形は祖先の切り抜きの中だけで、窓の外の効果は何も読まない）。
+     */
+    private void reads(PlacedLayer p, PropertyTrees dyn, float[] window) {
+        SceneChildren sc = p.layer.children;
+        if (out.full || !sc.backdropBelow) return;
+        if (++depth > 256) { out.setFull("depth"); return; }
+        try {
+            for (int k = 0; k < sc.chunks.length; k++) {
+                SceneChunk c = sc.chunks[k];
+                if (!c.backdropBelow || (window != null && outside(p, sc, k, dyn, window))) continue;
+                for (SceneLayer l : c.layers) {
+                    if (!l.backdropBelow() || l.displayNone()) continue;
+                    PlacedLayer child = p.child(l, sc.chunkX[k], sc.chunkY[k], dyn);
+                    float[] w = LayerFrames.windowOfChild(l, window);
+                    int mark = chain.n;
+                    try {
+                        push(child);
+                        if (l.effects != null && l.effects.hasBackdrop()) read(child, w);
+                        reads(child, dyn, LayerFrames.windowFor(child, w));
+                    } finally {
+                        chain.n = mark;
+                    }
+                    if (out.full) return;
+                }
+            }
+        } finally {
+            depth--;
+        }
+    }
+
+    /**
+     * 背景のフィルターを持つ箱 {@code box} が読む範囲（M9-2I）: 枠（貼る形の外接矩形）を祖先の窓 {@code window}（null 可）で切り、読む幅
+     * （{@link LayerEffects#backdropReachOf}）だけ広げて鎖で写し、写した後に丸めの余白を足す。窓の外なら何も読まない。
+     */
+    private void read(PlacedLayer box, float[] window) {
+        SceneLayer l = box.layer;
+        float x0 = box.x, y0 = box.y, x1 = box.x + l.w, y1 = box.y + l.h;
+        if (window != null) {
+            x0 = Math.max(x0, window[0]);
+            y0 = Math.max(y0, window[1]);
+            x1 = Math.min(x1, window[2]);
+            y1 = Math.min(y1, window[3]);
+            if (x1 <= x0 || y1 <= y0) return;
+        }
+        float r = LayerEffects.backdropReachOf(l.effects.backdropFilters());
+        add(x0 - r, y0 - r, x1 + r, y1 + r, LayerEffects.BACKDROP_READ_PAD);
+    }
+
     /** 箱の変形とフィルターの広がりを鎖に積む（自分の描画と子孫に掛かる）。 */
     private void push(PlacedLayer box) {
-        SceneLayer l = box.layer;
-        if (l.transform != null) chain.pushTransform(box, l.transform);
-        if (l.effects != null && !l.effects.filters().isEmpty()) {
-            float outset = l.effects.filterReach();
-            if (outset > 0f) chain.pushOutset(outset);
-        }
+        chain.push(box);
     }
 
     /** 箱の座標の矩形を、鎖（内側から外へ）で写してから足す。 */
     private void add(float x0, float y0, float x1, float y1) {
-        float[] e = chain.e;
-        for (int k = chain.n - 1; k >= 0; k--) {
-            int b = k * 9;
-            if (e[b] == 1f) {
-                float o = e[b + 1];
-                x0 -= o; y0 -= o; x1 += o; y1 += o;
-                continue;
-            }
-            float ox = e[b + 1], oy = e[b + 2], tx = e[b + 3], ty = e[b + 4], sx = e[b + 5], sy = e[b + 6], rot = e[b + 7], skew = e[b + 8];
-            if (rot == 0f && skew == 0f) {
-                float ax = ox + tx + sx * (x0 - ox), bx = ox + tx + sx * (x1 - ox);
-                float ay = oy + ty + sy * (y0 - oy), by = oy + ty + sy * (y1 - oy);
-                x0 = Math.min(ax, bx); x1 = Math.max(ax, bx); y0 = Math.min(ay, by); y1 = Math.max(ay, by);
-            } else {
-                // 回転・せん断: 原点のまわりの外接円（向きの取り違えに依らない保守的な範囲）
-                float r = 0f;
-                for (int c = 0; c < 4; c++) {
-                    float dx = sx * ((c & 1) == 0 ? x0 - ox : x1 - ox), dy = sy * ((c & 2) == 0 ? y0 - oy : y1 - oy);
-                    r = Math.max(r, (float) Math.hypot(dx, dy));
-                }
-                r *= 1f + (float) Math.abs(Math.tan(Math.toRadians(skew)));
-                x0 = ox + tx - r; x1 = ox + tx + r; y0 = oy + ty - r; y1 = oy + ty + r;
-            }
-        }
-        out.add(x0, y0, x1, y1);
+        chain.add(out, x0, y0, x1, y1, 0f);
+    }
+
+    /** 箱の座標の矩形を、鎖で写し、{@code pad} だけ広げて足す。 */
+    private void add(float x0, float y0, float x1, float y1, float pad) {
+        chain.add(out, x0, y0, x1, y1, pad);
     }
 }
