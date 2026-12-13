@@ -147,10 +147,11 @@ final class BlockFlow implements FormattingEngine {
                 float boxH = space.cellContent() && !bs.auto() ? Math.max(h, bs.fixed()) : h; // セルは表が伸ばした箱（指定・行の高さ）で置く
                 float cbH = docRoot && Float.isFinite(space.availableBlockSize) ? space.availableBlockSize : Math.max(0, boxH - g.bT - g.bB);
                 Anchors anchors = Anchors.of(flow, lines, insetL, insetT, st.facts.rtl);
-                oof = OutOfFlow.layout(sp.here(), docRoot ? 0 : g.bL, docRoot ? 0 : g.bT, cbW, cbH, prior, anchors, s);
+                PriorChildren priors = PriorChildren.oof(prior, s);
+                oof = OutOfFlow.layout(sp.here(), docRoot ? 0 : g.bL, docRoot ? 0 : g.bT, cbW, cbH, priors, anchors, s);
                 // 置いた箱の中の fixed: 文書の根はその場で置き切り、それ以外は上へ渡す
                 for (OutOfFlow.Pending[] esc = docRoot ? OutOfFlow.withEscaped(null, oof) : null; esc != null; ) {
-                    PlacedFragment[] more = OutOfFlow.layout(List.of(esc), 0, 0, cbW, cbH, prior, anchors, s);
+                    PlacedFragment[] more = OutOfFlow.layout(List.of(esc), 0, 0, cbW, cbH, priors, anchors, s);
                     PlacedFragment[] all = java.util.Arrays.copyOf(oof, oof.length + more.length);
                     System.arraycopy(more, 0, all, oof.length, more.length);
                     oof = all;
@@ -483,7 +484,7 @@ final class BlockFlow implements FormattingEngine {
                 LayoutFragment[] fs = flow.chunks[c].frags;
                 if (i >= fs.length) { c++; i = 0; step--; continue; }
                 LayoutFragment f = fs[i];
-                if (f.box != null && f.box.node == child.node && f.box.pseudo == child.pseudo) {
+                if (PriorChildren.same(f, child)) {
                     chunk = c;
                     idx = i + 1;
                     return f;

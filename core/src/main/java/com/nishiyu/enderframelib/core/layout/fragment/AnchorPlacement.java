@@ -52,7 +52,8 @@ final class AnchorPlacement {
 
     /**
      * 流れの外の箱 {@code p} を、包含ブロック（border-box 基準の {@code (cbX, cbY)} から {@code cbW} × {@code cbH}）に置く。座標と寸法は
-     * 包含ブロックの書字方向の論理の枠（M8-2b。物理の名前の入力は {@link AnchorLogical} が写す）。
+     * 包含ブロックの書字方向の論理の枠（M8-2b。物理の名前の入力は {@link AnchorLogical} が写す）。{@code prior} はこの箱の前回の断片
+     * （包含ブロックが {@link PriorChildren} で引いたもの。無ければ null）。
      */
     static PlacedFragment place(OutOfFlow.Pending p, float cbX, float cbY, float cbW, float cbH, LayoutFragment prior, Anchors anchors,
                                 LayoutSession s) {
@@ -93,7 +94,7 @@ final class AnchorPlacement {
             }
         }
         float w = LayoutUnit.snap(Math.max(0, win.w)), h = LayoutUnit.snap(Math.max(0, win.h));
-        LayoutFragment frag = s.cache().layout(box, s.childSpace(box, cbW, w, h, cbH, ConstraintSpace.FORMATTING_ROOT), OutOfFlow.priorOf(prior, box), s);
+        LayoutFragment frag = s.cache().layout(box, s.childSpace(box, cbW, w, h, cbH, ConstraintSpace.FORMATTING_ROOT), prior, s);
         AnchorSpec sp = win.spec;
         float[] m = sp.margins();
         boolean flipped = m[TOP] != g.mT || m[RIGHT] != g.mR || m[BOTTOM] != g.mB || m[LEFT] != g.mL;
@@ -140,7 +141,7 @@ final class AnchorPlacement {
         float h = BoxSizing.absoluteHeight(c.st, c.g, c.cbH, numericInset(c, TOP), numericInset(c, BOTTOM), specified, c.s);
         if (!Float.isNaN(h)) return h;
         h = c.s.cache().layout(c.box, c.s.childSpace(c.box, c.cbW, w, Float.NaN, c.cbH, ConstraintSpace.FORMATTING_ROOT),
-                OutOfFlow.priorOf(prior, c.box), c.s).height;
+                prior, c.s).height;
         return LayoutUnit.snap(c.g.clampHeight(c.st, Math.max(0, h), c.cbH, c.s));
     }
 
@@ -262,7 +263,7 @@ final class AnchorPlacement {
                 return BoxSizing.shrinkToFit(c.s.cache().minMax(c.box, MinMaxContext.of(c.cbH), c.s), c.cbW - m[LEFT] - m[RIGHT]);
             }
             return c.s.cache().layout(c.box, c.s.childSpace(c.box, c.cbW, naturalWidth(c), Float.NaN, c.cbH, ConstraintSpace.FORMATTING_ROOT),
-                    OutOfFlow.priorOf(prior, c.box), c.s).height;
+                    prior, c.s).height;
         }
         return toBorderBox(px(c, decl, horizontal ? c.cbW : c.cbH), deco, borderBox);
     }

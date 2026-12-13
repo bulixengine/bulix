@@ -19,7 +19,7 @@ final class OutsideMarker {
         if (m == null || m.kind == BoxKind.NONE) return null;
         BoxGeometry mg = new BoxGeometry(m.style, cw, s);
         float w = LayoutUnit.snap(mg.clampWidth(m.style, s.cache().minMax(m, MinMaxContext.NONE, s).max, cw, s));
-        LayoutFragment f = s.cache().layout(m, s.space(cw, w, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), priorOf(prior, m), s);
+        LayoutFragment f = s.cache().layout(m, s.space(cw, w, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), PriorChildren.oofOnce(prior, m), s);
         float base = laidOut.firstBaseline, own = f.firstBaseline;
         float y = !Float.isNaN(base) && !Float.isNaN(own) ? base - own : laidOut.insetTop;
         return new PlacedFragment(f, LayoutUnit.snap(-(f.width + mg.mR)), LayoutUnit.snap(y));
@@ -31,14 +31,5 @@ final class OutsideMarker {
         all[0] = extra;
         if (oof != null) System.arraycopy(oof, 0, all, 1, oof.length);
         return all;
-    }
-
-    private static LayoutFragment priorOf(LayoutFragment prior, BoxNode marker) {
-        if (prior == null || prior.oof == null) return null;
-        for (PlacedFragment p : prior.oof) {
-            BoxNode b = p.frag().box;
-            if (b != null && b.pseudo == BoxNode.Pseudo.MARKER && b.node == marker.node) return p.frag();
-        }
-        return null;
     }
 }

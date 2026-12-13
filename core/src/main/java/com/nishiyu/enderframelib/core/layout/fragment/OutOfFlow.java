@@ -178,10 +178,10 @@ final class OutOfFlow {
 
     /**
      * 包含ブロックのパディングの箱（border-box 基準の左上 {@code cbX, cbY}・大きさ {@code cbW, cbH}）で、流れの外の箱を整形して置く。
-     * {@code prior} は包含ブロックの前回の断片（置いた断片を子の候補に使う）。{@code anchors} は包含ブロックの中のアンカー（M2b-5。
+     * {@code priors} は包含ブロックの前回の置いた断片（{@link PriorChildren#oof}。1 回の包含ブロックの整形で共有し、箱ごとに先頭から探し直さない。M8-12）。{@code anchors} は包含ブロックの中のアンカー（M2b-5。
      * {@code anchor()} などを使う箱は {@link AnchorPlacement} が置き、置いた断片は後ろの箱のアンカーになる）。
      */
-    static PlacedFragment[] layout(List<Pending> list, float cbX, float cbY, float cbW, float cbH, LayoutFragment prior, Anchors anchors,
+    static PlacedFragment[] layout(List<Pending> list, float cbX, float cbY, float cbW, float cbH, PriorChildren priors, Anchors anchors,
                                    LayoutSession s) {
         PlacedFragment[] out = new PlacedFragment[list.size()];
         for (int i = 0; i < out.length; i++) {
@@ -189,7 +189,7 @@ final class OutOfFlow {
             BoxNode box = p.box();
             Style st = box.style;
             if (AnchorPlacement.applies(st)) {
-                out[i] = AnchorPlacement.place(p, cbX, cbY, cbW, cbH, prior, anchors, s);
+                out[i] = AnchorPlacement.place(p, cbX, cbY, cbW, cbH, PriorChildren.take(priors, box), anchors, s);
                 if (anchors != null) anchors.placed(out[i]);
                 continue;
             }
@@ -205,7 +205,7 @@ final class OutOfFlow {
             boolean widthFromInsets = BoxSizing.widthFromInsets(box, g, cbW, l, r, ctx, s);
             float w = BoxSizing.absoluteWidth(box, g, cbW, l, r, true, ctx, s);
             ConstraintSpace space = s.childSpace(box, cbW, w, fixedH, cbH, ConstraintSpace.FORMATTING_ROOT);
-            LayoutFragment f = s.cache().layout(box, space, priorOf(prior, box), s);
+            LayoutFragment f = s.cache().layout(box, space, PriorChildren.take(priors, box), s);
             float ml = g.mL, mt = g.mT;
             // 左右（上下）のオフセットと幅（高さ）が決まっていて余白が auto なら、余りを auto の余白へ配る（CSS 2.2 §10.3.7・§10.6.4）
             if (!Float.isNaN(l) && !Float.isNaN(r) && !widthFromInsets) {
@@ -233,9 +233,4 @@ final class OutOfFlow {
         return out;
     }
 
-    static LayoutFragment priorOf(LayoutFragment prior, BoxNode box) {
-        if (prior == null || prior.oof == null) return null;
-        for (PlacedFragment p : prior.oof) if (p.frag().box != null && p.frag().box.node == box.node && p.frag().box.pseudo == box.pseudo) return p.frag();
-        return null;
-    }
 }
