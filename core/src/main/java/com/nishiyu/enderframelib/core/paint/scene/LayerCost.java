@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.css.ImageLayers;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
@@ -135,20 +136,22 @@ public final class LayerCost {
         return c;
     }
 
-    /** 背景の 1 画素の重み（勾配と画像は種類ごとに足す。無ければ単色か透明）。 */
-    static float background(String image, int color) {
+    /**
+     * 背景の 1 画素の重み（層の画像の種類ごとに足す。無ければ単色か透明）。種類は算出値を組むときに字句の木から分けてある（M9-3A。以前は
+     * 書き方の部分文字列を大文字・小文字を区別して数え、{@code LINEAR-GRADIENT(}・{@code image-set()} を単色と見積もった）。
+     */
+    static float background(ImageLayers image, int color) {
         float c = 0f;
-        if (image != null && !SceneLayerProps.isNone(image)) {
-            c += count(image, "conic-gradient(") * CONIC + count(image, "radial-gradient(") * RADIAL
-                    + count(image, "linear-gradient(") * LINEAR + count(image, "url(") * IMAGE;
+        for (int i = 0, n = image != null ? image.size() : 0; i < n; i++) {
+            c += switch (image.kind(i)) {
+                case NONE -> 0f;
+                case CONIC_GRADIENT -> CONIC;
+                case RADIAL_GRADIENT -> RADIAL;
+                case LINEAR_GRADIENT -> LINEAR;
+                case URL, IMAGE_SET, OTHER -> IMAGE;
+            };
         }
         if (c == 0f && (color >>> 24) != 0) c = SOLID;
         return c;
-    }
-
-    private static int count(String s, String part) {
-        int n = 0;
-        for (int i = s.indexOf(part); i >= 0; i = s.indexOf(part, i + part.length())) n++;
-        return n;
     }
 }

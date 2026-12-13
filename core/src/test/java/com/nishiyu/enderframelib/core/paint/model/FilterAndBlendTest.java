@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.model;
 
+import com.nishiyu.enderframelib.core.css.FilterList;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,7 +20,7 @@ public class FilterAndBlendTest {
 
     @Test
     public void parsesEveryFunction() {
-        List<FilterOp> ops = FilterOp.parse("blur(4px) opacity(50%) drop-shadow(2px 3px 4px red)", CTX);
+        List<FilterOp> ops = FilterOp.resolve(FilterList.parse("blur(4px) opacity(50%) drop-shadow(2px 3px 4px red)"), CTX);
         assertEquals(3, ops.size());
         assertEquals(FilterOp.Kind.BLUR, ops.get(0).kind());
         assertEquals(4f, ops.get(0).amount(), 0.001f);
@@ -35,38 +36,38 @@ public class FilterAndBlendTest {
 
     @Test
     public void dropShadowColorMayComeFirstAndDefaultsToCurrentColor() {
-        FilterOp first = FilterOp.parse("drop-shadow(red 1px 2px)", CTX).getFirst();
+        FilterOp first = FilterOp.resolve(FilterList.parse("drop-shadow(red 1px 2px)"), CTX).getFirst();
         assertEquals(0xFFFF0000, first.color());
         assertEquals(1f, first.dx(), 0.001f);
-        FilterOp none = FilterOp.parse("drop-shadow(1px 2px)", CTX).getFirst();
+        FilterOp none = FilterOp.resolve(FilterList.parse("drop-shadow(1px 2px)"), CTX).getFirst();
         assertEquals(0xFF112233, none.color());
         assertEquals(0f, none.amount(), 0.001f);
     }
 
     @Test
     public void noneAndInvalidValuesGiveNoFilters() {
-        assertTrue(FilterOp.parse("none", CTX).isEmpty());
-        assertTrue(FilterOp.parse("", CTX).isEmpty());
-        assertTrue(FilterOp.parse(null, CTX).isEmpty());
-        assertTrue(FilterOp.parse("blur(2px) wibble(1)", CTX).isEmpty(), "1 つでも読めない関数があれば値全体が無効");
-        assertTrue(FilterOp.parse("blur(-1px)", CTX).isEmpty());
-        assertTrue(FilterOp.parse("brightness(-1)", CTX).isEmpty());
-        assertTrue(FilterOp.parse("hue-rotate(10)", CTX).isEmpty(), "角度の単位は必須（0 だけ省ける）");
-        assertTrue(FilterOp.parse("url(#f)", CTX).isEmpty());
+        assertTrue(FilterOp.resolve(FilterList.parse("none"), CTX).isEmpty());
+        assertTrue(FilterOp.resolve(FilterList.parse(""), CTX).isEmpty());
+        assertTrue(FilterOp.resolve(FilterList.parse(null), CTX).isEmpty());
+        assertTrue(FilterOp.resolve(FilterList.parse("blur(2px) wibble(1)"), CTX).isEmpty(), "1 つでも読めない関数があれば値全体が無効");
+        assertTrue(FilterOp.resolve(FilterList.parse("blur(-1px)"), CTX).isEmpty());
+        assertTrue(FilterOp.resolve(FilterList.parse("brightness(-1)"), CTX).isEmpty());
+        assertTrue(FilterOp.resolve(FilterList.parse("hue-rotate(10)"), CTX).isEmpty(), "角度の単位は必須（0 だけ省ける）");
+        assertTrue(FilterOp.resolve(FilterList.parse("url(#f)"), CTX).isEmpty());
     }
 
     @Test
     public void adjacentColorFunctionsFoldIntoOneMatrixInOrder() {
         // 先に brightness(0.5)、次に invert(1): C' = 1 - 0.5 C
-        List<FilterOp> ops = FilterOp.parse("brightness(0.5) invert(1)", CTX);
+        List<FilterOp> ops = FilterOp.resolve(FilterList.parse("brightness(0.5) invert(1)"), CTX);
         assertEquals(1, ops.size());
         float[] out = applyColor(ops.getFirst().matrix(), new float[]{1f, 0.5f, 0f});
         assertArrayEquals(new float[]{0.5f, 0.75f, 1f}, out, 0.001f);
         // 逆順は C' = 0.5 (1 - C)
-        float[] reversed = applyColor(FilterOp.parse("invert(1) brightness(0.5)", CTX).getFirst().matrix(), new float[]{1f, 0.5f, 0f});
+        float[] reversed = applyColor(FilterOp.resolve(FilterList.parse("invert(1) brightness(0.5)"), CTX).getFirst().matrix(), new float[]{1f, 0.5f, 0f});
         assertArrayEquals(new float[]{0f, 0.25f, 0.5f}, reversed, 0.001f);
         // 間に blur があれば畳まない
-        assertEquals(3, FilterOp.parse("brightness(2) blur(1px) invert(1)", CTX).size());
+        assertEquals(3, FilterOp.resolve(FilterList.parse("brightness(2) blur(1px) invert(1)"), CTX).size());
     }
 
     @Test
@@ -96,7 +97,7 @@ public class FilterAndBlendTest {
     }
 
     private static float[] m(String filter) {
-        return FilterOp.parse(filter, CTX).getFirst().matrix();
+        return FilterOp.resolve(FilterList.parse(filter), CTX).getFirst().matrix();
     }
 
     // ---- 混合 ----

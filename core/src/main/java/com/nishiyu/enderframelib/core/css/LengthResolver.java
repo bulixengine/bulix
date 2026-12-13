@@ -267,6 +267,18 @@ public class LengthResolver {
                 case NONE -> 0;
             };
         }
+
+        /**
+         * 描画だけが使う長さの px（変形・フィルター・切り抜き。M9-3A）: 字の単位をレイアウトの単位へ丸めない（以前の描画の読み直し
+         * {@code parseDim} と同じ値）。
+         */
+        public float paintPx(float maxPixels, float rootW, float rootH, float elementFontSize, float rootFontSize) {
+            return switch (unit) {
+                case EM -> elementFontSize * value;
+                case REM -> rootFontSize * value;
+                default -> resolve(maxPixels, rootW, rootH, elementFontSize, rootFontSize);
+            };
+        }
     }
 
     /** 長さの文字列を単位と数値に分解する。失敗や auto は {@link CompiledLength#ZERO}。 */
@@ -498,18 +510,25 @@ public class LengthResolver {
     }
 
     /**
-     * {@code border-radius} のショートハンドの読んだ値（{@code 10px 20px / 5px} など）を箱の寸法で解く。
-     * {@code clip-path: inset(... round ...)} が使う。読めない値は全部 0。
+     * {@code border-radius} のショートハンドの形（{@code 10px 20px / 5px} など）を 1 回だけ角ごとに読んだ半径。{@code clip-path:
+     * inset(... round ...)} の算出値が持ち（{@code ClipPath}。M9-3A）、箱の寸法が分かったときに {@link #resolve} で解く。読めない値は全部 0。
      */
-    public static float[] cornerRadiiXY(List<ComponentValue> borderRadius, float w, float h, float rootW, float rootH,
-                                        float fontSize, float rootFontSize) {
-        Map<String, ParsedValue> expanded = ShorthandExpanders.borderRadius(ParsedValue.of(borderRadius));
-        CornerRadius[] corners = new CornerRadius[4];
-        for (int i = 0; i < 4; i++) {
-            ParsedValue v = expanded.get(CORNER_PROPERTIES[i]);
-            if (v != null) corners[i] = CornerRadius.of(CssSyntax.splitOnWhitespace(v.values()));
+    static final class Radii {
+        private final CornerRadius[] corners;
+
+        Radii(List<ComponentValue> borderRadius) {
+            Map<String, ParsedValue> expanded = ShorthandExpanders.borderRadius(ParsedValue.of(borderRadius));
+            corners = new CornerRadius[4];
+            for (int i = 0; i < 4; i++) {
+                ParsedValue v = expanded.get(CORNER_PROPERTIES[i]);
+                if (v != null) corners[i] = CornerRadius.of(CssSyntax.splitOnWhitespace(v.values()));
+            }
         }
-        return cornerRadiiXY(corners, w, h, rootW, rootH, fontSize, rootFontSize);
+
+        /** 箱 {@code w × h} の四隅の楕円の半径 {@code {rx0..rx3, ry0..ry3}}（辺に収まるよう縮める）。 */
+        float[] resolve(float w, float h, float rootW, float rootH, float fontSize, float rootFontSize) {
+            return cornerRadiiXY(corners, w, h, rootW, rootH, fontSize, rootFontSize);
+        }
     }
 
     private static float[] cornerRadiiXY(CornerRadius[] corners, float w, float h, float rootW, float rootH,

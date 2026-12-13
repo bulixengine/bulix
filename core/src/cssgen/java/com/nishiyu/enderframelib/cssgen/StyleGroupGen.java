@@ -27,7 +27,7 @@ final class StyleGroupGen {
      * （{@link PropertySpec#colorKeyword}）。
      */
     private record Field(String prop, String name, Kind kind, String enumType, String index, boolean paintOnly, boolean inherited,
-                         boolean initialCurrentColor, String colorKeyword) {}
+                         boolean initialCurrentColor, String colorKeyword, String parser) {}
 
     private static final Set<String> RESERVED = Set.of("float", "default", "static", "final", "int", "long", "short", "double",
             "char", "byte", "boolean", "class", "new", "return", "switch", "case", "import", "package", "this", "super", "void",
@@ -69,7 +69,7 @@ final class StyleGroupGen {
         String et = p.engineEnum != null ? MODEL + p.engineEnum : p.valueType != null ? valueClass(p.valueType) : null;
         if (p.colorKeyword != null && k != Kind.COLOR) throw new IllegalStateException(p.name + ": 色の語は色の値だけが持つ");
         return new Field(p.name, k == Kind.LINE_HEIGHT ? "lineHeightValue" : camel(p.name), k, et, RegistryGen.constant(p.name),
-                p.paintOnly(), p.inherited, k == Kind.COLOR && "currentcolor".equalsIgnoreCase(p.initial), p.colorKeyword);
+                p.paintOnly(), p.inherited, k == Kind.COLOR && "currentcolor".equalsIgnoreCase(p.initial), p.colorKeyword, p.valueParser);
     }
 
     /**
@@ -95,6 +95,25 @@ final class StyleGroupGen {
         for (var e : groups.entrySet()) out.put(e.getKey().cls, render(e.getKey(), e.getValue()));
         out.put("StyleProperties", renderProperties(groups));
         out.put("StyleDiff", renderDiffClass(groups));
+        out.put("TypedValues", renderTypedValues(groups));
+    }
+
+    // ---- TypedValues（型で持つ値を宣言の解析のときに 1 回だけ解く口。M9-3A）
+
+    private static String renderTypedValues(Map<Group, List<Field>> groups) {
+        StringBuilder s = new StringBuilder(header("型で持つ値（{@code Storage.VALUE}）を、宣言の値（{@link SpecifiedValue}）を作るときに\n"
+                + " * 1 回だけ解く口。規則の宣言は照合した全ての要素が同じ型の値を共有し、群を組むたびに字句を解き直さない。\n */\n"));
+        s.append("final class TypedValues {\n    private TypedValues() {}\n\n");
+        s.append("    /** 添字 {@code id} の値 {@code text} を群が持つ型にする。型で持たない値は null。 */\n");
+        s.append("    static Object parse(int id, String text) {\n        return switch (id) {\n");
+        for (List<Field> fs : groups.values()) {
+            for (Field f : fs) {
+                if (f.kind != Kind.VALUE) continue;
+                s.append("            case ").append(id(f)).append(" -> ").append(f.enumType).append('.').append(f.parser).append("(text);\n");
+            }
+        }
+        s.append("            default -> null;\n        };\n    }\n}\n");
+        return s.toString();
     }
 
     private static String header(String what) {
@@ -347,7 +366,7 @@ final class StyleGroupGen {
             case COLOR -> "StyleReader.color(cs, " + id + ")";
             case ENUM -> "StyleReader.keyword(cs, " + id + ", " + f.enumType + ".class)";
             case TEXT -> "StyleReader.text(cs, " + id + ")";
-            case VALUE -> "StyleReader.typed(cs, " + id + ", " + f.enumType + "::parse)";
+            case VALUE -> "StyleReader.typed(cs, " + id + ", " + f.enumType + "::" + f.parser + ")";
             case FONT_SIZE -> "cs != null ? cs.fontSizePx() : ComputedStyle.DEFAULT_FONT_SIZE";
             case FONT_WEIGHT -> "StyleReader.fontWeight(cs, " + id + ")";
             case LINE_HEIGHT -> "StyleReader.lineHeightValue(cs, " + id + ")";

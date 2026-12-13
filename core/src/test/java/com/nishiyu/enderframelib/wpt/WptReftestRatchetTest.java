@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.wpt;
 
 import com.nishiyu.enderframelib.common.TestItems;
+import com.nishiyu.enderframelib.core.css.TransformList;
 import com.nishiyu.enderframelib.common.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -227,7 +228,8 @@ class WptReftestRatchetTest {
     private static TestBoxes.Box firstUnpainted(TestBoxes.Box b, Pixmap p, int depth) {
         var st = b.style() == null ? null : b.style().typed();
         if (st == null || st.visual.opacity < 1f || st.inherited.visibility != com.nishiyu.enderframelib.core.css.model.Visibility.VISIBLE
-                || isSet(st.visual.transform) || isSet(st.visual.translate) || isSet(st.visual.rotate) || isSet(st.visual.scale)) {
+                || !TransformList.isNone(st.visual.transform) || !TransformList.isNone(st.visual.translate)
+                || !TransformList.isNone(st.visual.rotate) || !TransformList.isNone(st.visual.scale)) {
             return null; // 隠す・動かす・透かす部分木の画素は箱の矩形から読めない
         }
         int bg = st.backgroundColor();
@@ -253,10 +255,6 @@ class WptReftestRatchetTest {
             if (st != null && (st.backgroundColor() >>> 24) >= 0xC0 || hasOpaqueDescendant(c)) return true;
         }
         return false;
-    }
-
-    private static boolean isSet(String v) {
-        return v != null && !v.isBlank() && !v.equals("none");
     }
 
     private static boolean inked(Pixmap p, int x0, int y0, int x1, int y1) {

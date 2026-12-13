@@ -207,13 +207,14 @@ public final class StyleFacts {
         // 〔filter〕・2 §3〔backdrop-filter〕・Containment 2 §3.2〔layout / paint〕。M8-4 ④で個別の変形・backdrop-filter・perspective を
         // 足した。container-type は layout containment を伴わない〔Containment 3 §4.1。WPT no-layout-containment-fixedpos〕）
         VisualStyle v = s.visual;
-        boolean transformed = isSet(v.transform) || isSet(v.translate) || isSet(v.rotate) || isSet(v.scale) || isSet(r.perspective);
-        boolean containsFixedUnlessTransformed = isSet(v.filter) || isSet(v.backdropFilter)
+        boolean transformed = !TransformList.isNone(v.transform) || !TransformList.isNone(v.translate) || !TransformList.isNone(v.rotate)
+                || !TransformList.isNone(v.scale) || isSet(r.perspective);
+        boolean containsFixedUnlessTransformed = !FilterList.isNone(v.filter) || !FilterList.isNone(v.backdropFilter)
                 || (bits & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0 || (willChange & WillChange.CONTAINS_FIXED) != 0;
         containsFixed = transformed || containsFixedUnlessTransformed;
         containsAbsolute = (willChange & WillChange.CONTAINS_ABSOLUTE) != 0;
         float opacity = Style.num(v.opacity, 1f);
-        stackingUnlessTransformed = containsFixedUnlessTransformed || isSet(v.clipPath) || anyLayer(v.maskImage)
+        stackingUnlessTransformed = containsFixedUnlessTransformed || !ClipPath.isNone(v.clipPath) || !ImageLayers.isNone(v.maskImage)
                 || v.isolation == CssKeywords.Isolation.ISOLATE
                 || (v.mixBlendMode != null && v.mixBlendMode != PropertyKeywords.MixBlendMode.NORMAL)
                 || opacity < 1f || (willChange & WillChange.STACKING) != 0;
@@ -392,14 +393,6 @@ public final class StyleFacts {
     }
 
     /** 層の並び（{@code mask-image} など）に none でない層があるか。 */
-    private static boolean anyLayer(String layers) {
-        if (!isSet(layers)) return false;
-        for (String layer : layers.split(",")) {
-            if (isSet(layer)) return true;
-        }
-        return false;
-    }
-
     private static boolean isSet(String value) {
         return value != null && !value.isBlank() && !"none".equalsIgnoreCase(value.trim());
     }

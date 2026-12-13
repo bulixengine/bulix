@@ -1,15 +1,9 @@
 package com.nishiyu.enderframelib.core.paint.model;
 
-import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
-import com.nishiyu.enderframelib.core.css.ColorParser;
-import com.nishiyu.enderframelib.core.css.CssSyntax;
-import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
-import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
-import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
+import com.nishiyu.enderframelib.core.css.FilterList;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * CSS の {@code filter}（Filter Effects 1）を、レイヤーの合成が順に適用できる操作の列に解く。
@@ -18,6 +12,7 @@ import java.util.Locale;
  * {@code saturate} / {@code sepia}）はどれも sRGB の色（アルファで割った値）への 3x4 の線形変換なので、
  * 隣り合うものは 1 つの行列に畳める（{@link #optimize}）。{@code opacity} はアルファへの倍率、{@code blur} と
  * {@code drop-shadow} は周りの画素を使うので別の操作として残る。{@code url()} は読めない（その値は無効で、フィルターなし）。
+ * 字句は算出値を組むときに {@link FilterList} が 1 回だけ読み、ここは長さを解いて行列を作るだけ（M9-3A。以前は層を組むたびに読み直した）。
  *
  * <p>シェーダーは {@link #matrix} をそのまま uniform に渡す。ここの {@link #applyColor} は同じ変換の CPU 版で、
  * テストと参照描画（AWT）が使う。
@@ -67,105 +62,49 @@ public record FilterOp(Kind kind, float[] matrix, float amount, float dx, float 
     /** 長さを px にする文脈（{@code blur()} と {@code drop-shadow()} の長さ）。 */
     public record Context(float rootW, float rootH, float fontSize, float rootFontSize, int currentColor) {}
 
-    /** 値を操作の列にする。{@code none}・空・読めない値は空（フィルターなし）。 */
-    public static List<FilterOp> parse(String value, Context ctx) {
-        List<FilterOp> out = new ArrayList<>();
-        if (value == null) return out;
-        String v = value.trim();
-        if (v.isEmpty() || v.equalsIgnoreCase("none")) return out;
-        for (ComponentValue cv : CssSyntax.parseComponentValues(v)) {
-            if (CssSyntax.isWhitespace(cv)) continue;
-            if (!(cv instanceof CssSyntax.Function fn)) return List.of();
-            FilterOp op = function(fn, ctx);
+    /**
+     * 型付きの値（{@link FilterList}。M9-3A）を操作の列にする。{@code none}・読めない値・負のぼかしは空（フィルターなし）。長さは
+     * ビューポートと字の大きさで解く（字句は算出値を組むときに 1 回だけ読んである）。
+     */
+    public static List<FilterOp> resolve(FilterList list, Context ctx) {
+        if (list == null || list.size() == 0) return List.of();
+        List<FilterOp> out = new ArrayList<>(list.size());
+        for (int i = 0; i < list.size(); i++) {
+            float a = (float) list.amount(i);
+            FilterOp op = switch (list.kind(i)) {
+                case BLUR -> {
+                    float sigma = length(list, i, 0, ctx);
+                    yield sigma < 0 ? null : FilterOp.blur(sigma);
+                }
+                case BRIGHTNESS -> FilterOp.color(new float[]{a, 0, 0, 0, 0, a, 0, 0, 0, 0, a, 0});
+                case CONTRAST -> {
+                    float o = 0.5f - 0.5f * a;
+                    yield FilterOp.color(new float[]{a, 0, 0, o, 0, a, 0, o, 0, 0, a, o});
+                }
+                case GRAYSCALE -> FilterOp.color(grayscale(a));
+                case SEPIA -> FilterOp.color(sepia(a));
+                case SATURATE -> FilterOp.color(saturate(a));
+                case INVERT -> {
+                    float k = 1f - 2f * a;
+                    yield FilterOp.color(new float[]{k, 0, 0, a, 0, k, 0, a, 0, 0, k, a});
+                }
+                case OPACITY -> FilterOp.opacity(a);
+                case HUE_ROTATE -> FilterOp.color(hueRotate(list.amount(i)));
+                case DROP_SHADOW -> {
+                    // drop-shadow() のぼかしは box-shadow と違い標準偏差そのもの
+                    float blur = list.lengthCount(i) > 2 ? length(list, i, 2, ctx) : 0f;
+                    int color = list.currentColor(i) ? ctx.currentColor() : list.color(i);
+                    yield blur < 0 ? null : FilterOp.dropShadow(length(list, i, 0, ctx), length(list, i, 1, ctx), blur, color);
+                }
+            };
             if (op == null) return List.of();
             out.add(op);
         }
         return optimize(out);
     }
 
-    private static FilterOp function(CssSyntax.Function fn, Context ctx) {
-        String name = fn.name().toLowerCase(Locale.ROOT);
-        List<ComponentValue> args = new ArrayList<>();
-        for (ComponentValue a : fn.args()) if (!CssSyntax.isWhitespace(a)) args.add(a);
-        switch (name) {
-            case "blur" -> {
-                float sigma = args.isEmpty() ? 0f : length(args.get(0), ctx);
-                return Float.isNaN(sigma) || sigma < 0 ? null : FilterOp.blur(sigma);
-            }
-            case "brightness" -> {
-                float b = amount(args, 1f, false);
-                return Float.isNaN(b) ? null : FilterOp.color(new float[]{b, 0, 0, 0, 0, b, 0, 0, 0, 0, b, 0});
-            }
-            case "contrast" -> {
-                float c = amount(args, 1f, false);
-                if (Float.isNaN(c)) return null;
-                float o = 0.5f - 0.5f * c;
-                return FilterOp.color(new float[]{c, 0, 0, o, 0, c, 0, o, 0, 0, c, o});
-            }
-            case "grayscale" -> {
-                float a = amount(args, 1f, true);
-                return Float.isNaN(a) ? null : FilterOp.color(grayscale(a));
-            }
-            case "sepia" -> {
-                float a = amount(args, 1f, true);
-                return Float.isNaN(a) ? null : FilterOp.color(sepia(a));
-            }
-            case "saturate" -> {
-                float s = amount(args, 1f, false);
-                return Float.isNaN(s) ? null : FilterOp.color(saturate(s));
-            }
-            case "invert" -> {
-                float a = amount(args, 1f, true);
-                if (Float.isNaN(a)) return null;
-                float k = 1f - 2f * a;
-                return FilterOp.color(new float[]{k, 0, 0, a, 0, k, 0, a, 0, 0, k, a});
-            }
-            case "opacity" -> {
-                float a = amount(args, 1f, true);
-                return Float.isNaN(a) ? null : FilterOp.opacity(a);
-            }
-            case "hue-rotate" -> {
-                double rad = args.isEmpty() ? 0 : angle(args.get(0));
-                return Double.isNaN(rad) ? null : FilterOp.color(hueRotate(rad));
-            }
-            case "drop-shadow" -> {
-                return dropShadow(args, ctx);
-            }
-            default -> {
-                return null;
-            }
-        }
-    }
-
-    /** {@code drop-shadow(<offset-x> <offset-y> [<blur>] [<color>])}。色は前後どちらにも書ける。 */
-    private static FilterOp dropShadow(List<ComponentValue> args, Context ctx) {
-        List<Float> lengths = new ArrayList<>();
-        int color = ctx.currentColor();
-        for (ComponentValue a : args) {
-            Token t = CssSyntax.tokenOf(a);
-            boolean isLength = t != null && (t.type() == Type.NUMBER || t.type() == Type.DIMENSION)
-                    || a instanceof CssSyntax.Function f && isMath(f);
-            if (isLength) {
-                float len = length(a, ctx);
-                if (Float.isNaN(len)) return null;
-                lengths.add(len);
-            } else {
-                String text = CssSyntax.serialize(a).trim();
-                if (!ColorParser.isColor(text)) return null;
-                // 素の currentcolor は算出値でも語のまま（M7-6）。要素の色で描く
-                color = text.equalsIgnoreCase("currentcolor") ? ctx.currentColor() : ColorParser.parseColor(text);
-            }
-        }
-        if (lengths.size() < 2 || lengths.size() > 3) return null;
-        float blur = lengths.size() > 2 ? lengths.get(2) : 0f;
-        if (blur < 0) return null;
-        // drop-shadow() のぼかしは box-shadow と違い標準偏差そのもの
-        return FilterOp.dropShadow(lengths.get(0), lengths.get(1), blur, color);
-    }
-
-    private static boolean isMath(CssSyntax.Function f) {
-        String n = f.name().toLowerCase(Locale.ROOT);
-        return n.equals("calc") || n.equals("min") || n.equals("max") || n.equals("clamp");
+    private static float length(FilterList list, int i, int k, Context ctx) {
+        return list.length(i, k, ctx.rootW(), ctx.rootH(), ctx.fontSize(), ctx.rootFontSize());
     }
 
     // ---- 行列 ----
@@ -224,37 +163,5 @@ public record FilterOp(Kind kind, float[] matrix, float amount, float dx, float 
             }
         }
         return out;
-    }
-
-    // ---- 引数 ----
-
-    /** 数か割合（% は 100 で割る）。省略は {@code def}、読めない・負（{@code clamp01} なら 1 を越える値は 1）は NaN。 */
-    private static float amount(List<ComponentValue> args, float def, boolean clamp01) {
-        if (args.isEmpty()) return def;
-        Token t = CssSyntax.tokenOf(args.get(0));
-        if (t == null) return Float.NaN;
-        float v;
-        if (t.type() == Type.NUMBER) v = (float) t.number();
-        else if (t.type() == Type.PERCENTAGE) v = (float) (t.number() / 100.0);
-        else return Float.NaN;
-        if (v < 0) return Float.NaN;
-        return clamp01 ? Math.min(v, 1f) : v;
-    }
-
-    private static float length(ComponentValue cv, Context ctx) {
-        Token t = CssSyntax.tokenOf(cv);
-        if (t != null && t.type() == Type.NUMBER && t.number() != 0) return Float.NaN; // 単位のない数は 0 だけ（長さ）
-        if (t != null && t.type() != Type.NUMBER && t.type() != Type.DIMENSION) return Float.NaN;
-        String text = CssSyntax.serialize(cv).trim();
-        return com.nishiyu.enderframelib.core.css.LengthResolver.parseDim(text, 0f, ctx.rootW(), ctx.rootH(), ctx.fontSize(), ctx.rootFontSize());
-    }
-
-    /** 角度（ラジアン）。単位なしの 0 は 0。読めなければ NaN。 */
-    private static double angle(ComponentValue cv) {
-        Token t = CssSyntax.tokenOf(cv);
-        if (t == null) return Double.NaN;
-        if (t.type() == Type.NUMBER) return t.number() == 0 ? 0 : Double.NaN;
-        if (t.type() != Type.DIMENSION) return Double.NaN;
-        return CssUnits.radians(t.number(), t.unit());
     }
 }

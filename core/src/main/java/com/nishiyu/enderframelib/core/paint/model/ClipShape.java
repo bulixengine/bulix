@@ -1,17 +1,13 @@
 package com.nishiyu.enderframelib.core.paint.model;
 
-import com.nishiyu.enderframelib.core.css.CssSyntax;
-import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
-import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
-import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
-import com.nishiyu.enderframelib.core.css.LengthResolver;
+import com.nishiyu.enderframelib.core.css.ClipPath;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * {@code clip-path} の基本図形（CSS Shapes 1 / Masking 1）を、箱の座標（レイアウトの座標。{@code box.x} などと同じ）で解いたもの。
+ * 字句は算出値を組むときに {@link ClipPath} が 1 回だけ読み、ここは基準の箱の寸法で解く（M9-3A。以前は層を組むたびに読み直した）。
  * レイヤーの合成シェーダーが、箱の座標に戻した画素の位置でこの図形の符号付き距離を計算して切る。
  *
  * <p>対応: {@code inset()}（角丸の {@code round}・楕円の半径を含む）・{@code circle()}・{@code ellipse()}・{@code polygon()}
@@ -47,34 +43,13 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
                     content[0], content[1], content[2], content[3]);
         }
 
-        Context withBox(String box) {
+        Context withBox(ClipPath.Box box) {
             return switch (box) {
-                case "padding-box" -> new Context(paddingX, paddingY, paddingW, paddingH, rootW, rootH, fontSize, rootFontSize,
+                case PADDING -> new Context(paddingX, paddingY, paddingW, paddingH, rootW, rootH, fontSize, rootFontSize,
                         borderX, borderY, borderW, borderH, paddingX, paddingY, paddingW, paddingH, contentX, contentY, contentW, contentH);
-                case "content-box" -> new Context(contentX, contentY, contentW, contentH, rootW, rootH, fontSize, rootFontSize,
+                case CONTENT -> new Context(contentX, contentY, contentW, contentH, rootW, rootH, fontSize, rootFontSize,
                         borderX, borderY, borderW, borderH, paddingX, paddingY, paddingW, paddingH, contentX, contentY, contentW, contentH);
-                default -> this;
-            };
-        }
-
-        /** 長さ・割合・数式を px にする。長さでない値（{@code banana}・単位のない 0 以外の数）は図形全体を無効にする。 */
-        float length(ComponentValue v, float percentBase) {
-            if (!isLength(v)) throw new IllegalArgumentException("長さでない: " + CssSyntax.serialize(v));
-            return LengthResolver.parseDim(CssSyntax.serialize(v).trim(), percentBase, rootW, rootH, fontSize, rootFontSize);
-        }
-
-        private static boolean isLength(ComponentValue v) {
-            if (v instanceof CssSyntax.Function f) {
-                String n = f.name().toLowerCase(Locale.ROOT);
-                return n.equals("calc") || n.equals("min") || n.equals("max") || n.equals("clamp");
-            }
-            Token t = CssSyntax.tokenOf(v);
-            if (t == null) return false;
-            return switch (t.type()) {
-                case PERCENTAGE -> true;
-                case NUMBER -> t.number() == 0;
-                case DIMENSION -> LengthResolver.isLengthUnit(t.unit());
-                default -> false;
+                case BORDER -> this;
             };
         }
     }
@@ -83,289 +58,47 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
     // 解析
     // ==========================================
 
-    /** {@code clip-path} の値を図形にする。{@code none}・空・読めない値・対応しない図形は null。 */
-    public static ClipShape parse(String value, Context ctx) {
-        try {
-            return parseUnchecked(value, ctx);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
-
-    private static ClipShape parseUnchecked(String value, Context ctx) {
-        if (value == null) return null;
-        String v = value.trim();
-        if (v.isEmpty() || v.equalsIgnoreCase("none")) return null;
-        ClipShape shape = null;
-        String box = "border-box";
-        for (ComponentValue cv : CssSyntax.parseComponentValues(v)) {
-            if (CssSyntax.isWhitespace(cv)) continue;
-            if (cv instanceof CssSyntax.Function fn) {
-                if (shape != null) return null;
-                shape = function(fn, ctx);
-                if (shape == null) return null;
-            } else {
-                Token t = CssSyntax.tokenOf(cv);
-                if (t == null || t.type() != Type.IDENT) return null;
-                String k = t.value().toLowerCase(Locale.ROOT);
-                switch (k) {
-                    case "border-box", "padding-box", "content-box" -> box = k;
-                    case "margin-box", "fill-box", "stroke-box", "view-box" -> box = "border-box";
-                    default -> {
-                        return null;
-                    }
-                }
-            }
-        }
-        if (shape == null) return null;
-        // 基準の箱が border-box 以外なら、図形を作り直す（座標はその箱の左上が原点）
-        return box.equals("border-box") ? shape : parseWithBox(v, ctx.withBox(box));
-    }
-
-    private static ClipShape parseWithBox(String value, Context boxed) {
-        for (ComponentValue cv : CssSyntax.parseComponentValues(value)) {
-            if (cv instanceof CssSyntax.Function fn) return function(fn, boxed);
-        }
-        return null;
-    }
-
-    private static ClipShape function(CssSyntax.Function fn, Context ctx) {
-        String name = fn.name().toLowerCase(Locale.ROOT);
-        List<ComponentValue> args = new ArrayList<>();
-        for (ComponentValue a : fn.args()) if (!CssSyntax.isWhitespace(a)) args.add(a);
-        return switch (name) {
-            case "inset" -> inset(args, ctx);
-            case "circle" -> circle(args, ctx);
-            case "ellipse" -> ellipse(args, ctx);
-            case "polygon" -> polygon(fn.args(), ctx);
-            case "path" -> path(fn.args(), ctx);
-            default -> null;
-        };
-    }
-
-    private static boolean isIdent(ComponentValue v, String word) {
-        Token t = CssSyntax.tokenOf(v);
-        return t != null && t.type() == Type.IDENT && t.value().equalsIgnoreCase(word);
-    }
-
-    /** {@code inset(<top> [<right> [<bottom> [<left>]]] [round <border-radius>])}。 */
-    private static ClipShape inset(List<ComponentValue> args, Context ctx) {
-        int round = -1;
-        for (int i = 0; i < args.size(); i++) {
-            if (isIdent(args.get(i), "round")) {
-                round = i;
-                break;
-            }
-        }
-        List<ComponentValue> offsets = round < 0 ? args : args.subList(0, round);
-        if (offsets.isEmpty() || offsets.size() > 4) return null;
-        float[] o = new float[4]; // 上・右・下・左
-        float[] base = {ctx.h(), ctx.w(), ctx.h(), ctx.w()};
-        int[] pick = switch (offsets.size()) {
-            case 1 -> new int[]{0, 0, 0, 0};
-            case 2 -> new int[]{0, 1, 0, 1};
-            case 3 -> new int[]{0, 1, 2, 1};
-            default -> new int[]{0, 1, 2, 3};
-        };
-        for (int i = 0; i < 4; i++) o[i] = ctx.length(offsets.get(pick[i]), base[i]);
-        float x0 = ctx.x() + o[3], y0 = ctx.y() + o[0], x1 = ctx.x() + ctx.w() - o[1], y1 = ctx.y() + ctx.h() - o[2];
-        if (x1 < x0) x0 = x1 = (x0 + x1) / 2f;
-        if (y1 < y0) y0 = y1 = (y0 + y1) / 2f;
-        float[] r = new float[8];
-        if (round >= 0) {
-            r = LengthResolver.cornerRadiiXY(args.subList(round + 1, args.size()), x1 - x0, y1 - y0, ctx.rootW(), ctx.rootH(),
-                    ctx.fontSize(), ctx.rootFontSize());
-        }
-        float[] d = new float[12];
-        d[0] = x0;
-        d[1] = y0;
-        d[2] = x1;
-        d[3] = y1;
-        System.arraycopy(r, 0, d, 4, 8);
-        return new ClipShape(Kind.INSET, d, false);
-    }
-
-    /** {@code circle([<radius>] [at <position>])}。半径は長さ・%（基準の箱の対角の √((w²+h²)/2) に対して）・closest-side / farthest-side。 */
-    private static ClipShape circle(List<ComponentValue> args, Context ctx) {
-        int at = indexOfAt(args);
-        List<ComponentValue> head = at < 0 ? args : args.subList(0, at);
-        if (head.size() > 1) return null;
-        float[] c = position(at < 0 ? List.of() : args.subList(at + 1, args.size()), ctx);
-        if (c == null) return null;
-        float r;
-        if (head.isEmpty() || isIdent(head.get(0), "closest-side")) {
-            r = Math.min(Math.min(c[0], ctx.w() - c[0]), Math.min(c[1], ctx.h() - c[1]));
-        } else if (isIdent(head.get(0), "farthest-side")) {
-            r = Math.max(Math.max(c[0], ctx.w() - c[0]), Math.max(c[1], ctx.h() - c[1]));
-        } else {
-            float base = (float) Math.sqrt((ctx.w() * ctx.w() + ctx.h() * ctx.h()) / 2.0);
-            r = ctx.length(head.get(0), base);
-            if (r < 0) return null;
-        }
-        return new ClipShape(Kind.CIRCLE, new float[]{ctx.x() + c[0], ctx.y() + c[1], Math.max(0f, r)}, false);
-    }
-
-    /** {@code ellipse([<rx> <ry>] [at <position>])}。 */
-    private static ClipShape ellipse(List<ComponentValue> args, Context ctx) {
-        int at = indexOfAt(args);
-        List<ComponentValue> head = at < 0 ? args : args.subList(0, at);
-        if (head.size() != 0 && head.size() != 2) return null;
-        float[] c = position(at < 0 ? List.of() : args.subList(at + 1, args.size()), ctx);
-        if (c == null) return null;
-        float rx, ry;
-        if (head.isEmpty()) {
-            rx = Math.min(c[0], ctx.w() - c[0]);
-            ry = Math.min(c[1], ctx.h() - c[1]);
-        } else {
-            rx = radius(head.get(0), c[0], ctx.w(), ctx);
-            ry = radius(head.get(1), c[1], ctx.h(), ctx);
-            if (rx < 0 || ry < 0) return null;
-        }
-        return new ClipShape(Kind.ELLIPSE, new float[]{ctx.x() + c[0], ctx.y() + c[1], Math.max(0f, rx), Math.max(0f, ry)}, false);
-    }
-
-    private static float radius(ComponentValue v, float center, float extent, Context ctx) {
-        if (isIdent(v, "closest-side")) return Math.min(center, extent - center);
-        if (isIdent(v, "farthest-side")) return Math.max(center, extent - center);
-        return ctx.length(v, extent);
-    }
-
-    private static int indexOfAt(List<ComponentValue> args) {
-        for (int i = 0; i < args.size(); i++) if (isIdent(args.get(i), "at")) return i;
-        return -1;
-    }
-
     /**
-     * {@code <position>}（1〜4 値）を、基準の箱の左上からの px にする。省略は中央。
-     * 値が 1 つなら横（縦は中央）、2 つなら横・縦（キーワードは順不同）、4 つは {@code <キーワード> <オフセット>} の対。
+     * {@code clip-path} の算出値（{@link ClipPath}。字句はスタイルを組むときに 1 回だけ読んである。M9-3A）を、基準の箱の寸法で図形に解く。
+     * {@code none}・読めない値・対応しない図形・負の半径は null（切らない）。
      */
-    private static float[] position(List<ComponentValue> tokens, Context ctx) {
-        if (tokens.isEmpty()) return new float[]{ctx.w() / 2f, ctx.h() / 2f};
-        if (tokens.size() > 4) return null;
-        Float x = null, y = null;
-        List<ComponentValue> rest = new ArrayList<>(tokens);
-        if (tokens.size() == 4) {
-            for (int i = 0; i < 4; i += 2) {
-                Token k = CssSyntax.tokenOf(tokens.get(i));
-                if (k == null || k.type() != Type.IDENT) return null;
-                String word = k.value().toLowerCase(Locale.ROOT);
-                float off;
-                switch (word) {
-                    case "left" -> {
-                        off = ctx.length(tokens.get(i + 1), ctx.w());
-                        x = off;
-                    }
-                    case "right" -> {
-                        off = ctx.length(tokens.get(i + 1), ctx.w());
-                        x = ctx.w() - off;
-                    }
-                    case "top" -> {
-                        off = ctx.length(tokens.get(i + 1), ctx.h());
-                        y = off;
-                    }
-                    case "bottom" -> {
-                        off = ctx.length(tokens.get(i + 1), ctx.h());
-                        y = ctx.h() - off;
-                    }
-                    default -> {
-                        return null;
-                    }
-                }
+    public static ClipShape of(ClipPath value, Context ctx) {
+        if (value == null || value.shape() == null) return null;
+        Context c = ctx.withBox(value.box());
+        float x = c.x(), y = c.y(), w = c.w(), h = c.h(), vw = c.rootW(), vh = c.rootH(), f = c.fontSize(), rf = c.rootFontSize();
+        return switch (value.shape()) {
+            case INSET -> new ClipShape(Kind.INSET, value.inset(x, y, w, h, vw, vh, f, rf), false);
+            case CIRCLE -> {
+                float[] d = value.circle(x, y, w, h, vw, vh, f, rf);
+                yield d == null ? null : new ClipShape(Kind.CIRCLE, d, false);
             }
-            return x == null || y == null ? null : new float[]{x, y};
-        }
-        float[] axis = new float[2];
-        boolean[] set = new boolean[2];
-        List<ComponentValue> unplaced = new ArrayList<>();
-        for (ComponentValue t : rest) {
-            Token tok = CssSyntax.tokenOf(t);
-            if (tok != null && tok.type() == Type.IDENT) {
-                switch (tok.value().toLowerCase(Locale.ROOT)) {
-                    case "left" -> put(axis, set, 0, 0f);
-                    case "right" -> put(axis, set, 0, ctx.w());
-                    case "top" -> put(axis, set, 1, 0f);
-                    case "bottom" -> put(axis, set, 1, ctx.h());
-                    case "center" -> unplaced.add(t);
-                    default -> {
-                        return null;
-                    }
-                }
-            } else {
-                unplaced.add(t);
+            case ELLIPSE -> {
+                float[] d = value.ellipse(x, y, w, h, vw, vh, f, rf);
+                yield d == null ? null : new ClipShape(Kind.ELLIPSE, d, false);
             }
-        }
-        // 長さと center は、まだ決まっていない軸へ順に入れる（1 つなら横）
-        for (ComponentValue t : unplaced) {
-            int a = !set[0] ? 0 : !set[1] ? 1 : -1;
-            if (a < 0) return null;
-            boolean center = isIdent(t, "center");
-            put(axis, set, a, center ? (a == 0 ? ctx.w() : ctx.h()) / 2f : ctx.length(t, a == 0 ? ctx.w() : ctx.h()));
-        }
-        if (!set[0]) axis[0] = ctx.w() / 2f;
-        if (!set[1]) axis[1] = ctx.h() / 2f;
-        return axis;
+            case POLYGON -> {
+                float[] p = value.polygon(x, y, w, h, vw, vh, f, rf);
+                List<float[]> points = new ArrayList<>(p.length / 2);
+                for (int i = 0; i + 1 < p.length; i += 2) points.add(new float[]{p[i], p[i + 1]});
+                yield new ClipShape(Kind.POLYGON, edges(List.of(points)), value.evenOdd());
+            }
+            case PATH -> path(value.pathData(), value.evenOdd(), x, y);
+        };
     }
 
-    private static void put(float[] axis, boolean[] set, int i, float v) {
-        axis[i] = v;
-        set[i] = true;
-    }
-
-    /** {@code polygon([nonzero | evenodd,] <x> <y>, ...)}。 */
-    private static ClipShape polygon(List<ComponentValue> raw, Context ctx) {
-        List<List<ComponentValue>> parts = CssSyntax.split(raw, Type.COMMA);
-        boolean evenOdd = false;
-        int from = 0;
-        if (!parts.isEmpty()) {
-            List<ComponentValue> first = CssSyntax.trim(parts.get(0));
-            if (first.size() == 1 && (isIdent(first.get(0), "nonzero") || isIdent(first.get(0), "evenodd"))) {
-                evenOdd = isIdent(first.get(0), "evenodd");
-                from = 1;
-            }
-        }
-        List<float[]> points = new ArrayList<>();
-        for (int i = from; i < parts.size(); i++) {
-            List<ComponentValue> pair = new ArrayList<>();
-            for (ComponentValue v : parts.get(i)) if (!CssSyntax.isWhitespace(v)) pair.add(v);
-            if (pair.size() != 2) return null;
-            points.add(new float[]{ctx.x() + ctx.length(pair.get(0), ctx.w()), ctx.y() + ctx.length(pair.get(1), ctx.h())});
-        }
-        if (points.size() < 3) return null;
-        List<List<float[]>> loops = List.of(points);
-        return new ClipShape(Kind.POLYGON, edges(loops), evenOdd);
-    }
-
-    /** {@code path([nonzero | evenodd,] "<SVG path data>")}。パスの座標は基準の箱の左上が原点。 */
-    private static ClipShape path(List<ComponentValue> raw, Context ctx) {
-        List<List<ComponentValue>> parts = CssSyntax.split(raw, Type.COMMA);
-        boolean evenOdd = false;
-        int from = 0;
-        if (parts.size() == 2) {
-            List<ComponentValue> first = CssSyntax.trim(parts.get(0));
-            if (first.size() == 1 && (isIdent(first.get(0), "nonzero") || isIdent(first.get(0), "evenodd"))) {
-                evenOdd = isIdent(first.get(0), "evenodd");
-                from = 1;
-            } else {
-                return null;
-            }
-        } else if (parts.size() != 1) {
-            return null;
-        }
-        List<ComponentValue> d = CssSyntax.trim(parts.get(from));
-        if (d.size() != 1) return null;
-        Token t = CssSyntax.tokenOf(d.get(0));
-        if (t == null || t.type() != Type.STRING) return null;
+    /** SVG のパスデータを辺にする。パスの座標は基準の箱の左上 {@code (x, y)} が原点。 */
+    private static ClipShape path(String data, boolean evenOdd, float x, float y) {
         // 許容誤差 0.25px から始め、辺が多すぎれば倍々にして収める
         for (float tolerance = 0.25f; tolerance < 64f; tolerance *= 2f) {
-            List<List<float[]>> loops = SvgPath.flatten(t.value(), tolerance);
+            List<List<float[]>> loops = SvgPath.flatten(data, tolerance);
             if (loops == null) return null;
             int count = 0;
             for (List<float[]> loop : loops) count += loop.size() >= 2 ? loop.size() : 0;
             if (count == 0) return null;
             if (count <= MAX_EDGES) {
                 for (List<float[]> loop : loops) for (float[] p : loop) {
-                    p[0] += ctx.x();
-                    p[1] += ctx.y();
+                    p[0] += x;
+                    p[1] += y;
                 }
                 return new ClipShape(Kind.POLYGON, edges(loops), evenOdd);
             }

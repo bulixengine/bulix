@@ -68,7 +68,7 @@ final class PaintSupport {
 
     private static boolean hasBackground(SceneLayer box) {
         com.nishiyu.enderframelib.core.css.VisualStyle v = box.style.typed().visual;
-        return box.style.typed().declaresBackgroundColor() || (v.backgroundImage != null && !"none".equals(v.backgroundImage));
+        return box.style.typed().declaresBackgroundColor() || !com.nishiyu.enderframelib.core.css.ImageLayers.isNone(v.backgroundImage);
     }
 
     /**

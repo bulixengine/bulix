@@ -177,9 +177,12 @@ final class StyleReader {
     }
 
     /** 型付きの値（{@code parse} で字句を 1 回だけ解く）。宣言が無い・解けないなら null。 */
+    @SuppressWarnings("unchecked")
     static <T> T typed(Source cs, int id, java.util.function.Function<String, T> parse) {
-        String t = cs != null ? cs.get(id) : null;
-        return t != null ? parse.apply(t) : null;
+        SpecifiedValue v = cs != null ? cs.value(id) : null;
+        if (v == null) return null;
+        // 宣言の値を作ったときに解いた型（TypedValues が同じ口で解く）。全域キーワード・var() の値だけ字句から解く
+        return v.typed != null ? (T) v.typed : parse.apply(v.text);
     }
 
     /** 文字列のまま持つ値。宣言が無ければ null（旧 {@code ComputedStyle#get} と同じ。呼び出し側が既定値を決める）。 */

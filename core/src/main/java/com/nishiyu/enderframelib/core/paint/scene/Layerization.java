@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.css.ClipPath;
+import com.nishiyu.enderframelib.core.css.FilterList;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
@@ -418,7 +420,7 @@ public final class Layerization {
         if (l.clip != null || l.backdropBelow() || (e != null && (e.hasBackdrop() || e.masked()))) return false;
         if (l.style != null) {
             VisualStyle v = l.style.typed().visual;
-            if (!SceneLayerProps.isNone(v.backdropFilter) || !SceneLayerProps.isNone(v.clipPath) || SceneLayerProps.styleHasMask(l.style)) {
+            if (!FilterList.isNone(v.backdropFilter) || !ClipPath.isNone(v.clipPath) || SceneLayerProps.styleHasMask(l.style)) {
                 return false;
             }
         }
@@ -442,8 +444,8 @@ public final class Layerization {
                 || e.masked() || e.hasBackdrop() || (isolates && e.isolate()))) return true;
         if (l.style == null) return false;
         VisualStyle v = l.style.typed().visual;
-        return Style.num(v.opacity, 1f) < 1f || !SceneLayerProps.isNone(v.filter) || !SceneLayerProps.isNone(v.clipPath)
-                || !SceneLayerProps.isNone(v.backdropFilter) || BlendMode.of(v.mixBlendMode) != BlendMode.NORMAL
+        return Style.num(v.opacity, 1f) < 1f || !FilterList.isNone(v.filter) || !ClipPath.isNone(v.clipPath)
+                || !FilterList.isNone(v.backdropFilter) || BlendMode.of(v.mixBlendMode) != BlendMode.NORMAL
                 || SceneLayerProps.styleHasMask(l.style);
     }
 

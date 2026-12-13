@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.core.css.PropertyRegistry;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.StyleMotionLog;
+import com.nishiyu.enderframelib.core.css.TransformList;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.css.model.KeyframeBlock;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
@@ -192,7 +193,7 @@ public final class StyleMotion {
         return cur.animationSource() == source && a.equals(timing);
     }
 
-    /** 補間するプロパティの算出値が同じか（変形は宣言の文字列で比べる）。 */
+    /** 補間するプロパティの算出値が同じか（変形は算出値の書き方で比べる）。 */
     private static boolean sameChannels(Style a, Style b) {
         VisualStyle x = a.visual, y = b.visual;
         return a.inheritedPaint.color == b.inheritedPaint.color
@@ -205,11 +206,8 @@ public final class StyleMotion {
     }
 
     private static boolean hasTransform(VisualStyle v) {
-        return !(empty(v.translate) && empty(v.rotate) && empty(v.scale) && empty(v.transform));
-    }
-
-    private static boolean empty(String s) {
-        return s == null || s.isEmpty();
+        return !(TransformList.isNone(v.translate) && TransformList.isNone(v.rotate) && TransformList.isNone(v.scale)
+                && TransformList.isNone(v.transform));
     }
 
     private static final float[] ZERO3 = {0f, 0f, 0f};

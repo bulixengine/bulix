@@ -23,16 +23,13 @@ css-parse/core/paint/PaintSupport.java | 2
 css-parse/core/paint/RasterPainting.java | 2
 css-parse/core/paint/TextRunPainter.java | 4
 css-parse/core/paint/model/BlendMode.java | 3
-css-parse/core/paint/model/ClipShape.java | 40
+css-parse/core/paint/model/ClipShape.java | 1
 css-parse/core/paint/model/ElementType.java | 2
-css-parse/core/paint/model/FilterOp.java | 27
 css-parse/core/paint/model/TextureRef.java | 8
-css-parse/core/paint/model/Transforms.java | 22
 css-parse/core/paint/resource/ImageProvider.java | 12
 css-parse/core/paint/scene/SceneHitGeometry.java | 2
-css-parse/core/paint/scene/SceneLayerProps.java | 15
+css-parse/core/paint/scene/SceneLayerProps.java | 9
 css-parse/core/paint/scene/SceneNodes.java | 3
-css-parse/core/paint/scene/SceneWindows.java | 2
 css-parse/core/paint/scene/Transform2D.java | 2
 css-parse/core/paint/software/CpuLayerStore.java | 2
 css-parse/core/paint/software/ItemRaster.java | 3
@@ -56,7 +53,6 @@ unit-table/core/paint/BorderImage.java | 5
 unit-table/core/paint/BoxAnimation.java | 1
 unit-table/core/paint/Gradients.java | 1
 unit-table/core/paint/ObjectFit.java | 3
-unit-table/core/paint/model/Transforms.java | 1
 unit-table/core/raster/canvas/CanvasText.java | 5
 unit-table/core/raster/svg/SvgRenderer.java | 1
 unit-table/core/raster/svg/SvgSize.java | 12
@@ -80,8 +76,6 @@ css-helper/core/paint/ControlPainter.java | 2
 css-helper/core/paint/Gradients.java | 9
 css-helper/core/paint/OpList.java | 1
 css-helper/core/paint/TextRunPainter.java | 1
-css-helper/core/paint/model/ClipShape.java | 3
-css-helper/core/paint/model/FilterOp.java | 4
-css-helper/core/paint/model/Transforms.java | 2
+css-helper/core/paint/model/Transforms.java | 1
 css-helper/core/paint/scene/MotionCurve.java | 2
-css-helper/core/paint/scene/SceneLayerProps.java | 3
+css-helper/core/paint/scene/SceneLayerProps.java | 1
