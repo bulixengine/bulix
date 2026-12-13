@@ -19,6 +19,7 @@ large-list fontsize | allocBytes=1494403 drawn=600 elements=506 items=2512 alloc
 varied-list-500 inherited | allocBytes=618917 drawn=600 elements=868 items=5771
 varied-list-500 child | allocBytes=37419 drawn=600 elements=868 items=5771 allocTol=12
 varied-list-500 fontsize | allocBytes=6367313 drawn=600 elements=868 items=5718
+oof-siblings-1000 resizeexact | allocBytes=9305252 drawn=600 elements=2004 items=3000
 showcase hover cpu | allocBytes=194976 drawn=600 elements=164 items=634
 showcase text cpu | allocBytes=82111 drawn=600 elements=164 items=639
 showcase style cpu | allocBytes=64854 drawn=600 elements=164 items=634

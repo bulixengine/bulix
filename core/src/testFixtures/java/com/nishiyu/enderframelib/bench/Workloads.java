@@ -26,6 +26,11 @@ public final class Workloads {
      * 要素は 1 回の組み立ての間、算出スタイルを共有する）。
      */
     public static final String UNIFORM_LIST = "uniform-list";
+    /**
+     * 共通の {@code position:relative} の下に兄弟 N 個、各兄弟に 2×2 の absolute を 1 個置いた {@code oof-siblings-N}（計画書 §4.2。M9-2B）。偶数番目の
+     * 兄弟は不透明度 .5（流れの外の箱を兄弟の層へ通す項を 1 つずつ受ける）、奇数番目は 1（包含ブロックが置いて子の並びへ差し込む）。
+     */
+    public static final String OOF_SIBLINGS = "oof-siblings";
 
     private Workloads() { }
 
@@ -39,6 +44,7 @@ public final class Workloads {
                     if (name.endsWith(".html")) yield read(name); // 同梱の実文書（voidwave.html など）をそのまま使う
                     if (name.startsWith(UNIFORM_LIST + "-")) yield uniformList(Integer.parseInt(name.substring(UNIFORM_LIST.length() + 1)));
                     if (name.startsWith(VARIED_LIST + "-")) yield variedList(Integer.parseInt(name.substring(VARIED_LIST.length() + 1)));
+                    if (name.startsWith(OOF_SIBLINGS + "-")) yield oofSiblings(Integer.parseInt(name.substring(OOF_SIBLINGS.length() + 1)));
                     if (isList(name)) yield largeList(name.equals(LARGE_LIST) ? 500 : Integer.parseInt(name.substring(LARGE_LIST.length() + 1)));
                     throw new IllegalArgumentException("未知の文書: " + name);
                 }
@@ -90,6 +96,16 @@ public final class Workloads {
                     .append(" with description text <b>b</b></li>");
         }
         return sb.append("</ul></div></body></html>").toString();
+    }
+
+    /** {@link #OOF_SIBLINGS} の文書。 */
+    public static String oofSiblings(int count) {
+        StringBuilder sb = new StringBuilder(count * 110 + 128).append("<html><body style=\"margin:0\"><div style=\"position:relative\">");
+        for (int i = 0; i < count; i++) {
+            sb.append("<div style=\"opacity:").append(i % 2 == 0 ? ".5" : "1")
+              .append("\"><div style=\"position:absolute;width:2px;height:2px;background:blue\"></div></div>");
+        }
+        return sb.append("</div></body></html>").toString();
     }
 
     private static final String[] PALETTE = {"#fff", "#eef", "#fee", "#efe", "#ffe", "#eff", "#fef", "#dde", "#edd", "#ded", "#eed"};
