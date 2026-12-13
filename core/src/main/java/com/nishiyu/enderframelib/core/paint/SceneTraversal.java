@@ -224,7 +224,7 @@ public final class SceneTraversal {
             } else if (isVisible(top)) {
                 boolean valueControl = ElementTraits.isValueControl(top.tag);
                 Ctx cc = valueControl ? null : enterChildren(top, null, null, null);
-                if (top.layer.hasSelf()) drawOwn(top, null, null, null, null);
+                if (top.layer.hasNode()) drawOwn(top, null, null, null, null);
                 if (!valueControl) {
                     kids(top, cc, KIDS_ROOT);
                     if (top.layer.wantsScrollbars()) drawScrollbars(top, null);
@@ -280,11 +280,11 @@ public final class SceneTraversal {
     }
 
     private void emitStacking(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref) {
-        boolean hasSelf = box.layer.hasSelf();
-        LayerSpec spec = hasSelf ? layerOf(box) : null;
+        boolean hasNode = box.layer.hasNode(); // 効果は自分を描くかに依らず、節を出す箱が掛ける（M9-2G）
+        LayerSpec spec = hasNode ? layerOf(box) : null;
         boolean valueControl = ElementTraits.isValueControl(box.tag);
         Ctx cc = valueControl ? null : enterChildren(box, clip, parentId, pref);
-        if (hasSelf) drawOwn(box, clip, parentId, pref, spec);
+        if (hasNode) drawOwn(box, clip, parentId, pref, spec);
         if (!valueControl) {
             WalkBox outerBars = barsOf;
             ClipRect outerClip = barsClip;
@@ -332,7 +332,7 @@ public final class SceneTraversal {
     private void emitPlain(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref) {
         boolean valueControl = ElementTraits.isValueControl(box.tag);
         Ctx cc = valueControl ? null : enterChildren(box, clip, parentId, pref);
-        if (box.layer.hasSelf()) drawOwn(box, clip, parentId, pref, null);
+        if (box.layer.hasNode()) drawOwn(box, clip, parentId, pref, null);
         if (!valueControl) {
             kids(box, cc, KIDS_PLAIN);
             if (box.layer.wantsScrollbars()) drawScrollbars(box, clip);
@@ -357,7 +357,7 @@ public final class SceneTraversal {
      */
     private void drawBackdrop(ZEntry e) {
         WalkBox box = e.box;
-        if (box.anchor() == null && box.layer.hasSelf() && !box.layer.ops().isEmpty()) {
+        if (box.anchor() == null && box.layer.hasNode() && !box.layer.ops().isEmpty()) {
             composer.composeAnchor(box.layer.ops(), box, WalkSupport.originNodeBox(e.parentRef), e.clip, e.parentId,
                     e.parentRef, layerOf(box), painter.anim);
         }
@@ -398,7 +398,7 @@ public final class SceneTraversal {
             if (k == StackingKind.BLOCK) {
                 boolean valueControl = ElementTraits.isValueControl(child.tag);
                 Ctx cc = valueControl ? null : enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
-                if (child.layer.hasSelf()) drawOwn(child, cClip, ctx.parentId(), ctx.parentRef(), null);
+                if (child.layer.hasNode()) drawOwn(child, cClip, ctx.parentId(), ctx.parentRef(), null);
                 if (!valueControl) kids(child, cc, KIDS_BLOCKS);
             } else if (k == StackingKind.INLINE && !ElementTraits.isValueControl(child.tag)
                     && (child.layer.children.propagatedLayers & SceneLayer.LAYER_BLOCK) != 0) {
@@ -431,7 +431,7 @@ public final class SceneTraversal {
             } else if (k == StackingKind.INLINE) {
                 boolean valueControl = ElementTraits.isValueControl(child.tag);
                 Ctx cc = valueControl ? null : enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
-                if (child.layer.hasSelf()) drawOwn(child, cClip, ctx.parentId(), ctx.parentRef(), null);
+                if (child.layer.hasNode()) drawOwn(child, cClip, ctx.parentId(), ctx.parentRef(), null);
                 if (!valueControl && (child.layer.children.propagatedLayers & SceneLayer.LAYER_INLINE) != 0) emitInlinesPass(child, cc);
             } else if (k == StackingKind.BLOCK && !ElementTraits.isValueControl(child.tag)) {
                 emitInlinesPass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));

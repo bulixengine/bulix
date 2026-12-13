@@ -41,11 +41,11 @@ final class PaintSupport {
     }
 
     /**
-     * 自分の錨（節）を出す箱か: 自分を描く箱（{@link SceneLayer#hasSelf}。大きさ 0 でも子孫へ効果・変形を渡す箱を含む）のうち、根・文字の節でないもの。子の座標の原点と親の錨はこの箱になる
+     * 自分の錨（節）を出す箱か: 節を出す箱（{@link SceneLayer#hasNode}。自分を描く箱と、大きさ 0 でも子孫へ効果・変形を渡す箱）のうち、根・文字の節でないもの。子の座標の原点と親の錨はこの箱になる
      * （錨を出さない箱は、親の錨と座標の原点を素通しにする）。
      */
     static boolean hasOwnNode(SceneLayer b) {
-        return b != null && b.hasSelf() && !b.tag.isEmpty()
+        return b != null && b.hasNode() && !b.tag.isEmpty()
                 && !"root".equals(b.tag) && !"#text".equals(b.tag);
     }
 
