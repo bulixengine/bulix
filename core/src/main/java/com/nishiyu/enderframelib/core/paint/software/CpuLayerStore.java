@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.port.LayerStore;
+import com.nishiyu.enderframelib.core.paint.budget.ResourceAccount;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
@@ -34,6 +35,9 @@ final class CpuLayerStore implements LayerStore {
     static final int WINDOW_GRID = 256, WINDOW_MARGIN = 64;
 
     private final RetainedLayers book;
+    /** 面の予算の勘定（M9-2J。描画器が替える。保つ層の上限を予算の空きまでにする）と、タイルの面を作った回数。 */
+    ResourceAccount account = ResourceAccount.detached();
+    long created;
     private final SceneRasterizer r;
     private final int w, h;
     /** このフレームの層の動く範囲が掛かるタイル（{@link #composite}。印だけを使い、外接矩形は使わない）。 */
@@ -70,12 +74,13 @@ final class CpuLayerStore implements LayerStore {
     }
 
     /**
-     * 採る順に、層の上の段と層の画素のバイトの見積もり（{@link #MAX_BYTES}）を足して上限に収まる所まで。値だけで決まる（同じ層割り・画面・画素の比
-     * なら同じ数）。
+     * 採る順に、層の上の段と層の画素のバイトの見積もり（{@link #MAX_BYTES}）を足して上限と面の予算の空きに収まる所まで。値と予算で決まる（同じ
+     * 層割り・画面・画素の比・予算の空きなら同じ数）。予算にだけ削られたら勘定へ知らせる（M9-2J）。
      */
     @Override
     public int affordable(Layerization wanted) {
         long screen = 4L * w * h, used = screen, work = 0L; // 初めの段と、層を描く作業用の画素（層の間で 1 枚を使い回す）
+        long room = account.headroom(ResourceAccount.CPU_RETAINED); // 予算の空き（画面は勘定の cpu.screen に数えてあるので、見積もりの初めの段を除いて比べる）
         float dpr = r.dpr;
         double diag = Math.hypot(w, h);
         int n = 0;
@@ -93,6 +98,10 @@ final class CpuLayerStore implements LayerStore {
             long seg = Math.min(screen, 4L * (long) Math.ceil(bw * kd + 2 * TileSurface.SIZE) * (long) Math.ceil(bh * kd + 2 * TileSurface.SIZE));
             long px = 4L * lw * lh, cost = seg + px + Math.max(0L, px - work);
             if (used + cost > MAX_BYTES) break;
+            if (used - screen + cost > room) {
+                account.starve(ResourceAccount.CPU_RETAINED);
+                break;
+            }
             used += cost;
             work = Math.max(work, px);
         }
@@ -133,6 +142,7 @@ final class CpuLayerStore implements LayerStore {
         if (t != null && t.width == Math.max(1, lw) && t.height == Math.max(1, lh)) return false;
         if (t != null) t.clearAll();
         tiles[i] = new TileSurface(lw, lh, tilePool);
+        created++;
         return true;
     }
 
@@ -362,6 +372,9 @@ final class CpuLayerStore implements LayerStore {
         for (TileSurface t : tiles) if (t != null) n += t.bytes();
         return n;
     }
+
+    /** {@link #heldBytes} のうち捨てても残る合成の作業用のタイルのバイト（資源の勘定では再生成できる分に数えない。M9-2J）。 */
+    long fixedBytes() { return compositor.bytes(); }
 
     /** 段のタイルを下の段へ併合するか（既定は真。比較の基準を作る切り替え {@code SoftwareRenderBackend#squashSegments}）。 */
     void squash(boolean on) { segments.squash = on; }

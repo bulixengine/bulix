@@ -531,6 +531,21 @@ tasks.register('memoryAndLatencyGate', JavaExec) {
     if (project.hasProperty('gate.base')) systemProperty 'gate.base', project.property('gate.base').toString()
 }
 
+// M9-2J: 資源の予算の長時間試験（ResourceSoak）。CPU の面 2 つと GPU の描画器 1 つが 1 つの予算を分け、注入した時計の 60 Hz で
+// 面の生成・破棄・大きさの変更・予算の縮小と復旧・低メモリの知らせを 1 分ごとに繰り返し、分ごとの最大・回収後の残り・確保の回数・p99 を
+// core/build/reports/resource-soak.txt へ書く。短い版は ResourceSoakTest が常に回す。
+//   ./gradlew :core:resourceSoak [-Psoak.minutes=30]
+tasks.register('resourceSoak', JavaExec) {
+    group = 'verification'
+    description = '資源の予算の長時間試験（M9-2J。既定は注入した時計で 30 分）'
+    classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
+    mainClass = 'com.nishiyu.enderframelib.core.paint.budget.ResourceSoak'
+    workingDir = rootProject.projectDir
+    maxHeapSize = '1g'
+    if (project.hasProperty('soak.minutes')) systemProperty 'soak.minutes', project.property('soak.minutes').toString()
+    if (project.hasProperty('soak.verbose')) systemProperty 'soak.verbose', 'true'
+}
+
 // M6g ①: WPT の段 1・段 2 の分母（core/src/test/resources/wpt/tiers/denominator.tsv。scripts/SelectWptTiers.java の生成物）を
 // WPT の木（その版のチェックアウト）からかけ、合格の一覧（tiers/passing.txt ほか。M8-3 で真の合格・crashtest・<script> の印・疑いに分けた。WptTierLists）と要約（tiers/summary.tsv）を判定・更新する（WptTierRun）。
 //   ./gradlew :core:wptTiers -Pwpt.root=<WPT の木> [-Pwpt.jobs=6] [-Pwpt.only=css-flexbox] [-Pwpt.update] [-Pwpt.diag=<テスト>,...]

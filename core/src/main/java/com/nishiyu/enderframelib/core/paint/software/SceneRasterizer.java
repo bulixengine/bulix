@@ -81,7 +81,7 @@ public final class SceneRasterizer {
 
     /** 描いているフレームの、ワールドの番号 {@code worldId} の写し（無ければ null）。 */
     Scene3DSnapshot scene3d(long worldId) { return scene3d.get(worldId); }
-    final GlyphCache glyphCache = new GlyphCache();
+    final GlyphCache glyphCache;
     final ItemClips clips;
     final SceneWalker walker;
     private final boolean cullOffscreen;
@@ -130,7 +130,16 @@ public final class SceneRasterizer {
      * 範囲の簿記は置き場に依らず同じ（{@link RetainedLayers}）。
      */
     public SceneRasterizer(int cssW, int cssH, float dpr, PaintResources resources, Switches switches, LayerStore layers) {
+        this(cssW, cssH, dpr, resources, switches, layers, null);
+    }
+
+    /**
+     * 同上。描画器が大きさを変えて作り直すときは前の部品 {@code prior} の字形の記憶を引き継ぐ（字形を作り直さず、字形の画像の同一性で引く
+     * GPU の字形のアトラスに同じ字形を積み増さない。M9-2J の長時間試験で見つけた。{@code GpuAtlasResizeTest}）。
+     */
+    public SceneRasterizer(int cssW, int cssH, float dpr, PaintResources resources, Switches switches, LayerStore layers, SceneRasterizer prior) {
         if (!(dpr > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
+        this.glyphCache = prior != null ? prior.glyphCache : new GlyphCache();
         this.resources = java.util.Objects.requireNonNull(resources, "resources");
         this.walker = new SceneWalker();
         this.dpr = dpr;
@@ -305,6 +314,15 @@ public final class SceneRasterizer {
 
     /** 根の画素を確保済みか（図形が全部 GPU の画布に受け取られている間は false）。 */
     public boolean isRootAllocated() { return screen.isRootAllocated(); }
+
+    /**
+     * 保つ層の画素と作業用の画素を全て捨てる（予算の求め。M9-2J。フレームの外で呼ぶ）。画面の絵は前のフレームのまま正しく、次に保つフレームは全面で
+     * 描き直す。
+     */
+    public void dropRetained() { if (!retained.active()) retained.drop(); }
+
+    /** 保つ層を描くためにフレームをまたいで持つ CPU の作業用の画素のバイト（資源の勘定。M9-2J）。 */
+    public long retainedScratchBytes() { return retained.scratchBytes(); }
 
     /** CPU が描いた範囲 {@code {x0, y0, x1, y1}}（x1・y1 は含まない）。何も描いていなければ {@code null}。 */
     public int[] dirtyBounds() {

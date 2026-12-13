@@ -52,6 +52,12 @@ public final class ProfilingRenderBackend implements RenderBackend {
         return delegate.devicePixelRatio();
     }
 
+    @Override public com.nishiyu.enderframelib.core.paint.budget.ResourceAccount account() { return delegate.account(); }
+
+    @Override public void account(com.nishiyu.enderframelib.core.paint.budget.ResourceAccount account) { delegate.account(account); }
+
+    @Override public void reclaim() { delegate.reclaim(); }
+
     @Override
     public void close() {
         delegate.close();

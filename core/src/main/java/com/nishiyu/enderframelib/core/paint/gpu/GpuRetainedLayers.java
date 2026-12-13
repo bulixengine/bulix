@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.LayerStore;
+import com.nishiyu.enderframelib.core.paint.budget.ResourceAccount;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
@@ -25,7 +26,7 @@ import java.util.Arrays;
  * スレッドセーフではない。</p>
  */
 final class GpuRetainedLayers implements LayerStore {
-    /** 層のテクスチャのバイトの上限（値の見積もり。窓で切った層の画素）。 */
+    /** 層のテクスチャのバイトの上限（値の見積もり。窓で切った層の画素）。面の予算が狭ければその空きまで（{@code GpuResources}。M9-2J）。 */
     static final long MAX_BYTES = 256L << 20;
 
     private final GpuRenderBackend gpu;
@@ -70,10 +71,13 @@ final class GpuRetainedLayers implements LayerStore {
         return enabled && gpu.rects != null;
     }
 
-    /** 採る順に、層の画素（窓で切った包含矩形 × 倍率 × 画素の比）のバイトを足して {@link #MAX_BYTES} に収まる所まで（値で決まる）。 */
+    /**
+     * 採る順に、層の画素（窓で切った包含矩形 × 倍率 × 画素の比）のバイトを足して {@link #MAX_BYTES} と面の予算の空きに収まる所まで（値と予算で
+     * 決まる。予算にだけ削られたら勘定へ知らせる。M9-2J）。
+     */
     @Override
     public int affordable(Layerization wanted) {
-        long used = 0;
+        long used = 0, cap = Math.min(MAX_BYTES, gpu.res.account.headroom(ResourceAccount.GPU_RETAINED));
         float dpr = gpu.devicePixelRatio();
         double diag = Math.hypot(gpu.width, gpu.height);
         int n = 0;
@@ -87,7 +91,10 @@ final class GpuRetainedLayers implements LayerStore {
             long lw = Math.min(Math.min(8192, (long) Math.ceil((bb[2] - bb[0]) * k) + 4), side);
             long lh = Math.min(Math.min(8192, (long) Math.ceil((bb[3] - bb[1]) * k) + 4), side);
             long cost = 4L * lw * lh;
-            if (used + cost > MAX_BYTES) break;
+            if (used + cost > cap) {
+                if (used + cost <= MAX_BYTES) gpu.res.account.starve(ResourceAccount.GPU_RETAINED);
+                break;
+            }
             used += cost;
         }
         return n;
@@ -135,6 +142,7 @@ final class GpuRetainedLayers implements LayerStore {
         closeOpenLayer();
         if (t != null) t.close();
         layers[i] = gpu.createLayer(Math.max(1, w), Math.max(1, h));
+        created++;
         return true;
     }
 
@@ -160,12 +168,13 @@ final class GpuRetainedLayers implements LayerStore {
         old.close();
         layers[i] = moved;
         shifts++;
+        created++;
         return true;
     }
 
     private static final GpuClip[] NO_CLIPS = {};
-    /** ずらした回数と、層の全部を描き直した回数（M9-2F。試験と計測）。 */
-    long shifts, fullRedraws;
+    /** ずらした回数と、層の全部を描き直した回数（M9-2F。試験と計測）と、テクスチャを作った回数（資源の勘定。M9-2J）。 */
+    long shifts, fullRedraws, created;
 
     @Override
     public void redraw(int i, int[] scissor, LayerSpec spec, Matrix2D local) {

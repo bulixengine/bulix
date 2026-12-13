@@ -140,6 +140,22 @@ try (WebViewSurface surface = EnderEngine.html(html).size(800, 600)
 }
 ```
 
+### Sharing a Memory Budget Between Surfaces
+
+Each surface keeps retained layer pixels and effect work layers so that scrolling and animation only redraw what changed. A host that runs several surfaces can cap their total and react to memory pressure:
+
+```java
+ResourceBudget budget = EnderEngine.resourceBudget(64L << 20, 256L << 20); // CPU heap pixels, GPU bytes
+WebViewSurface a = EnderEngine.html(html).resourceBudget(budget).build();
+WebViewSurface b = EnderEngine.html(html).resourceBudget(budget).build();
+
+budget.limits(16L << 20, 64L << 20); // shrink: surfaces give back work layers, then retained layers
+budget.trim();                       // low-memory signal: drop everything that can be regenerated
+budget.usage();                      // totals, peaks, allocations and reclaimed bytes; a.resourceUsage() per surface
+```
+
+Reclaiming happens on each surface's own render thread at its next `frame(...)`; a surface that has nothing to draw reports `needsFrame() == true` until it has given its share back. The picture does not depend on the budget: a surface short of memory redraws without retaining layers or draws effects on the CPU.
+
 ### 4. Standalone Desktop Window (requires a window system: `:core-desktop` on Windows, `:core-lwjgl` elsewhere)
 
 ```java
