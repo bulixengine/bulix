@@ -38,15 +38,9 @@ class ElementTypeClassificationTest {
         for (ElementType t : ElementType.values()) {
             assertEquals(external.contains(t), t.isExternallyDriven(), "isExternallyDriven " + t);
         }
-        Set<ElementType> press = EnumSet.of(ElementType.SCENE, ElementType.TEXTAREA, ElementType.INPUT, ElementType.SELECT, ElementType.RANGE);
-        for (ElementType t : ElementType.values()) {
-            assertEquals(press.contains(t), t.capturesPress(), "capturesPress " + t);
-        }
         assertEquals(RasterRoute.TOGGLE, ElementType.CHECKBOX.rasterRoute());
         assertEquals(RasterRoute.TEXT_ALWAYS, ElementType.INPUT.rasterRoute());
         assertEquals(RasterRoute.IMAGE, ElementType.VIDEO.rasterRoute());
-        assertTrue(ElementType.BUTTON.isInput());
-        assertFalse(ElementType.PROGRESS.isInput());
     }
 
     /** HTML から作れる全種類の部品を 1 枚に置き、ソフトウェアが例外なく描き、描いた部品が画素に出る。 */

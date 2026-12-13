@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -107,11 +106,11 @@ public final class SelectPopup {
 
     private static void collect(HtmlNode select, List<Option> out) {
         for (HtmlNode child : select.children()) {
-            if (ElementTraits.isOption(child.tag)) {
+            if (child.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.OPTION)) {
                 addOption(child, out, false);
             } else if ("optgroup".equalsIgnoreCase(child.tag)) {
                 boolean groupOff = child.hasAttribute("disabled");
-                for (HtmlNode o : child.children()) if (ElementTraits.isOption(o.tag)) addOption(o, out, groupOff);
+                for (HtmlNode o : child.children()) if (o.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.OPTION)) addOption(o, out, groupOff);
             }
         }
     }

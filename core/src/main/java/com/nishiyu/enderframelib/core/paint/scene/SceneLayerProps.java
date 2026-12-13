@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
+import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
 import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
@@ -13,11 +15,9 @@ import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.css.model.Position;
 import com.nishiyu.enderframelib.core.css.model.Visibility;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
-import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
 
 import java.util.List;
 
@@ -40,7 +40,7 @@ final class SceneLayerProps {
             StickyConstraint sticky
     ) { }
 
-    static Computed compute(BoxNode lb, String tag, ComputedStyle style, Display display,
+    static Computed compute(BoxNode lb, ElementDefinition def, ComputedStyle style, Display display,
                             float w, float h, float bT, float bR, float bB, float bL, float pT, float pR, float pB, float pL,
                             float mT, float mR, float mB, float mL,
                             boolean anonymous, boolean interactive,
@@ -48,10 +48,10 @@ final class SceneLayerProps {
                             boolean isRoot, int vw, int vh) {
         Style st = style.typed();
         VisualStyle v = st.visual;
-        boolean isText = "#text".equals(tag) || (lb != null && lb.kind == BoxKind.TEXT);
-        boolean isRootTag = "root".equals(tag);
+        boolean isText = def.role() == ElementRole.TEXT || (lb != null && lb.kind == BoxKind.TEXT);
+        boolean isRootTag = def.role() == ElementRole.DOCUMENT;
         boolean displayNone = st.facts.displayNone || (display != null && display.isNone());
-        boolean hidden = displayNone || ElementTraits.isOption(tag);
+        boolean hidden = displayNone || def.role() == ElementRole.OPTION;
 
         Position pos = st.box.position;
         boolean absolute = pos == Position.ABSOLUTE || pos == Position.FIXED;
@@ -95,7 +95,7 @@ final class SceneLayerProps {
         boolean wantsScrollbars = !isRootTag && w > 0f && h > 0f && overflowScrollbars && !invisible;
 
         boolean isOrigin = (display == null || !display.isInlineLevel() || display.inner() != Display.Inner.FLOW)
-                || parentInFlexOrGrid || ReplacedElements.isReplacedTag(tag);
+                || parentInFlexOrGrid || def.atomic();
 
         boolean hasBlendDesc = children.propagatesBlend;
         boolean propagatesBlend = !hidden && (blend != BlendMode.NORMAL || (kind != StackingKind.STACKING && hasBlendDesc));
@@ -164,7 +164,7 @@ final class SceneLayerProps {
         if (hasNode) flags |= SceneLayer.FLAG_HAS_NODE;
 
         int propagated = computePropagatedLayers(kind, zIndex, hidden, hasNode, topLayer,
-                ElementTraits.isValueControl(tag), wantsScrollbars, children.propagatedLayers);
+                def.valueControl(), wantsScrollbars, children.propagatedLayers);
 
         return new Computed(kind, zIndex, flags, propagated, transform, clip, corners, effects, sticky);
     }

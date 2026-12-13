@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.box.BoxChildren;
 import com.nishiyu.enderframelib.core.box.BoxChunk;
 import com.nishiyu.enderframelib.core.box.BoxKind;
@@ -177,7 +178,7 @@ final class BlockFlow implements FormattingEngine {
      * スクロールコンテナなので使わず（下の余白の端）、flex・グリッドの揃えと描画が読む。縦書きの流れと他の箱は NaN（行と子の流れから求める）。
      */
     private static float textareaBaseline(BoxNode node, int wm, float insetT, LayoutSession s) {
-        if (node.role != BoxRole.TEXTAREA || com.nishiyu.enderframelib.core.css.WritingModes.isVertical(wm)) return Float.NaN;
+        if (node.def.role() != ElementRole.TEXTAREA || com.nishiyu.enderframelib.core.css.WritingModes.isVertical(wm)) return Float.NaN;
         com.nishiyu.enderframelib.core.text.model.FontFace face = s.face(node.style);
         return Baselines.controlText(face, node.style.facts.fontStyle, insetT, InlineFlow.lineHeight(node.style, face));
     }

@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.dom.node;
 
+import com.nishiyu.enderframelib.core.dom.element.CustomElementPainter;
 import com.nishiyu.enderframelib.core.dom.node.TagMacro;
 import java.util.Map;
 import java.util.Set;

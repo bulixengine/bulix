@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.box;
 
+import com.nishiyu.enderframelib.core.dom.element.StandardElements;
+import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
@@ -49,10 +51,16 @@ public final class BoxNode {
     public static final int WRITING_ROOT = 0x10;
     public final BoxKind kind;
     /**
-     * DOM の上の役割（文書の根・ルート要素・{@code fieldset}・{@code legend}・{@code br}・{@code wbr}。M8-1）。箱を作るときに 1 回だけ DOM から
-     * 写した不変の値で、レイアウトは生きた DOM の木を読まずにこれを読む。疑似要素・匿名の箱・文字の節は {@link BoxRole#NONE}。
+     * 木の上の位置の役割（文書の根・ルート要素。M8-1）。箱を作るときに 1 回だけ DOM から写した不変の値で、レイアウトは生きた DOM の木を
+     * 読まずにこれを読む。疑似要素・匿名の箱・文字の節は {@link BoxRole#NONE}。要素の名前で決まる役割は {@link #def}。
      */
     public final BoxRole role;
+    /**
+     * 要素の定義（M9-3C・決定 DM。{@code ElementRegistry} から箱を作るときに 1 回だけ引いた不変の参照）。レイアウト・シーンの組み立て・描画・
+     * 当たり判定は要素の名前を読まず、これの欄（役割・置換の種類・部品ほか）を読む。疑似要素・匿名の箱は {@code StandardElements#GENERIC}、
+     * 文字の節は {@code StandardElements#TEXT}。
+     */
+    public final ElementDefinition def;
     /** 文字の節だけ非 null。親の {@code white-space} で正規化し {@code text-transform} を掛けた中身（{@link TextContent}）。 */
     public final String text;
     /**
@@ -138,6 +146,8 @@ public final class BoxNode {
         BoxChildren raw = before == null && after == null && lead == null ? children : BoxChildren.withPseudos(lead, before, children, after);
         this.flow = TableBoxes.fixup(node, style, kind, raw, prevFlow);
         this.role = BoxRole.of(node, pseudo, kind);
+        this.def = pseudo != Pseudo.NONE || node == null ? (kind == BoxKind.TEXT ? StandardElements.TEXT : StandardElements.GENERIC)
+                : node.definition();
         this.layout = layoutOf(prevLayout, before, after);
     }
 
@@ -160,7 +170,7 @@ public final class BoxNode {
     private boolean sameLayoutInput(BoxNode b, BoxChildren kidsL, BoxNode bL, BoxNode aL, BoxNode mL) {
         BoxExtras e = extras, be = b.extras;
         Style fl = e.firstLine(), bfl = be.firstLine();
-        if (node != b.node || kind != b.kind || pseudo != b.pseudo || role != b.role || children != kidsL || e.marker() != mL || e.ordinal() != be.ordinal()
+        if (node != b.node || kind != b.kind || pseudo != b.pseudo || role != b.role || def != b.def || children != kidsL || e.marker() != mL || e.ordinal() != be.ordinal()
                 || context != b.context || orthogonal != b.orthogonal || e.span() != be.span() || !java.util.Objects.equals(text, b.text)
                 || !java.util.Objects.equals(e.replaced(), be.replaced()) || !java.util.Objects.equals(e.popover(), be.popover())
                 || !java.util.Objects.equals(e.anchorScroll(), be.anchorScroll())

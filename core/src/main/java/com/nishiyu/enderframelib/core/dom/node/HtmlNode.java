@@ -98,6 +98,25 @@ public class HtmlNode implements Node {
     /** 親（子の並びに載らない仮想の節の親も含む）。無ければ null。 */
     public final HtmlNode parent() { return parent; }
 
+    /**
+     * 節の要素の定義（M9-3C・決定 DM。要素の名前と {@code input} の {@code type} で {@link ElementRegistry} から引く）。文字の節は
+     * {@code StandardElements#TEXT}、文書の根は {@code StandardElements#DOCUMENT}、他の節は {@code StandardElements#GENERIC}。
+     * 論理の側（既定の操作・フォーム・フォーカス・セレクタ）が読む。箱は作るときに 1 度だけ引いて写す（{@code BoxNode#def}）。
+     */
+    public final com.nishiyu.enderframelib.core.dom.element.ElementDefinition definition() {
+        return switch (nodeType) {
+            case ELEMENT -> ElementRegistry.of(tag, attrs.get("type"));
+            case TEXT -> com.nishiyu.enderframelib.core.dom.element.StandardElements.TEXT;
+            case ROOT -> com.nishiyu.enderframelib.core.dom.element.StandardElements.DOCUMENT;
+            case COMMENT, DOCUMENT_FRAGMENT -> com.nishiyu.enderframelib.core.dom.element.StandardElements.GENERIC;
+        };
+    }
+
+    /** 節の要素の役割（{@link #definition} の {@code role}）が {@code role} か。 */
+    public final boolean is(com.nishiyu.enderframelib.core.dom.element.ElementRole role) {
+        return definition().role() == role;
+    }
+
     /** 子の並び（読み取り専用。変える操作は {@link UnsupportedOperationException}）。 */
     public final List<HtmlNode> children() { return children; }
 

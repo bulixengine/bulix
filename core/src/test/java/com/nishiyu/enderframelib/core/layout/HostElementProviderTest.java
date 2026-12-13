@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.layout;
 
-import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
+import com.nishiyu.enderframelib.core.dom.node.ElementRegistry;
+import com.nishiyu.enderframelib.core.dom.element.ReplacedContent;
 import com.nishiyu.enderframelib.core.dom.node.HostElementProvider;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,7 +31,7 @@ class HostElementProviderTest {
     @Test
     void providerDeclarationsAreDiscoveredByServiceLoader() {
         // core のテストは McTestHostElements を META-INF/services で差し込んでいる
-        for (String t : List.of("mc-fluid", "mc-entity", "mc-scene")) assertTrue(ReplacedElements.isHost(t), t);
+        for (String t : List.of("mc-fluid", "mc-entity", "mc-scene")) assertTrue(ElementRegistry.of(t, null).replaced().host(), t);
         for (String t : List.of("mc-fluid", "mc-entity", "mc-scene", "mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar")) {
             assertTrue(VoidElements.isVoid(t), t);
         }
@@ -68,7 +69,7 @@ class HostElementProviderTest {
 
     @Test
     void coreHoldsNoMinecraftTagLiteralsInRegistries() throws IOException {
-        for (String f : List.of("replaced/ReplacedElements.java", "dom/parser/HtmlParser.java", "paint/SceneTraversal.java", "paint/WalkSupport.java",
+        for (String f : List.of("dom/element/StandardElements.java", "dom/node/ElementRegistry.java", "dom/parser/HtmlParser.java", "paint/SceneTraversal.java", "paint/WalkSupport.java",
                 "paint/scene/SceneEmitter.java", "paint/ControlPainter.java", "layout/fragment/ReplacedFlow.java")) {
             String s = Files.readString(CORE.resolve(f));
             for (String t : List.of("\"mc-fluid\"", "\"mc-entity\"", "\"mc-scene\"", "\"mc-slot\"", "\"mc-slot-grid\"",

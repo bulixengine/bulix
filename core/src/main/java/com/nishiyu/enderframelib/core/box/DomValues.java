@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.box;
 
 import com.nishiyu.enderframelib.core.css.StyleResolver;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 import com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot;
@@ -72,8 +71,8 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
     static DomValues of(HtmlNode n, StyleSheet sheet, boolean matched, DomValues prev) {
         if (n.nodeType != NodeType.ELEMENT) return NONE;
         boolean interactive = matched || prev == null ? sheet != null && StyleResolver.hasInteractiveRules(n, sheet) : prev.interactive;
-        String text = ElementTraits.isTextarea(n.tag) ? n.getTextContent() : ElementTraits.isSelect(n.tag) ? selectLabel(n) : null;
-        SvgSnapshot svg = ElementTraits.isSvg(n.tag) ? SvgSnapshot.copyOf(n, authorSheet(n), prev != null ? prev.svg : null) : null;
+        String text = n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA) ? n.getTextContent() : n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.SELECT) ? selectLabel(n) : null;
+        SvgSnapshot svg = n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.SVG) ? SvgSnapshot.copyOf(n, authorSheet(n), prev != null ? prev.svg : null) : null;
         if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && prev.svg == svg && sameAttrs(prev.attrs, n)) {
             return prev;
         }
@@ -100,7 +99,7 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
         String val = select.getAttributeOr("value", "");
         String firstLabel = null;
         for (HtmlNode child : select.children()) {
-            if (child.nodeType != NodeType.ELEMENT || !ElementTraits.isOption(child.tag)) continue;
+            if (child.nodeType != NodeType.ELEMENT || !child.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.OPTION)) continue;
             String text = child.getTextContent().trim();
             String optVal = child.getAttributeOr("value", text);
             String optLabel = text.isEmpty() ? optVal : text;

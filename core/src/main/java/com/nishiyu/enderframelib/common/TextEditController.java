@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.dom.node.CoreEvent;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.OverlayOps;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
@@ -50,7 +49,7 @@ public final class TextEditController {
 
     /** この欄が文字の編集の対象か（{@code <input>} の文字の種類・{@code <textarea>}）。 */
     public static boolean isTextField(HtmlNode node) {
-        return node != null && ElementTraits.isTextControl(node);
+        return node != null && (node != null && node.definition().textEntry());
     }
 
     /** 欄の値（{@code value} 属性。無ければ空）。 */
@@ -110,7 +109,7 @@ public final class TextEditController {
      */
     public boolean key(HtmlNode field, int key, int mods) {
         if (!isTextField(field)) return false;
-        return apply(field, TextEditing.key(state(field), valueOf(field), key, mods, ElementTraits.isTextarea(field.tag), clipboard));
+        return apply(field, TextEditing.key(state(field), valueOf(field), key, mods, field.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA), clipboard));
     }
 
     /** キャレットを {@code index} へ置く（{@code extend} なら選択を広げる）。 */
@@ -201,7 +200,7 @@ public final class TextEditController {
             st.anchor = w[0];
             st.caret = w[1];
         } else if (count >= 3) {
-            int[] l = ElementTraits.isTextarea(field.tag) ? TextEditing.lineRange(text, at) : new int[]{0, text.length()};
+            int[] l = field.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA) ? TextEditing.lineRange(text, at) : new int[]{0, text.length()};
             st.anchor = l[0];
             st.caret = l[1];
         } else {
@@ -244,7 +243,7 @@ public final class TextEditController {
         SceneLocation loc = view.locate(field);
         OutlineFontFace face = loc != null ? TextFieldOverlay.face(fonts(), loc) : null;
         if (face == null) return -1;
-        return TextFieldOverlay.caretAt(loc, face, valueOf(field), ElementTraits.isTextarea(field.tag), x, y);
+        return TextFieldOverlay.caretAt(loc, face, valueOf(field), field.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA), x, y);
     }
 
     // ------------------------------------------------------------------
@@ -257,7 +256,7 @@ public final class TextEditController {
         SceneLocation loc = view.locate(field);
         OutlineFontFace face = loc != null ? TextFieldOverlay.face(fonts(), loc) : null;
         if (face == null) return;
-        TextFieldOverlay.build(out, field.key(), loc, face, valueOf(field), ElementTraits.isTextarea(field.tag), state(field));
+        TextFieldOverlay.build(out, field.key(), loc, face, valueOf(field), field.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA), state(field));
     }
 
     /** 欄のキャレットの矩形 {x, y, w, h}（文書の座標。IME の候補窓の位置）。欄がシーンに無ければ null。 */

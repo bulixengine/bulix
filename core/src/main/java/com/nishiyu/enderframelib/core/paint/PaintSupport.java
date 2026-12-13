@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
@@ -45,22 +46,22 @@ final class PaintSupport {
      * （錨を出さない箱は、親の錨と座標の原点を素通しにする）。
      */
     static boolean hasOwnNode(SceneLayer b) {
-        return b != null && b.hasNode() && !b.tag.isEmpty()
-                && !"root".equals(b.tag) && !"#text".equals(b.tag);
+        return b != null && b.hasNode() && (b.box != null || b.node != null)
+                && b.def.role() != ElementRole.DOCUMENT && b.def.role() != ElementRole.TEXT;
     }
 
     /** 背景をキャンバスに譲る要素（背景を持つ html、無ければ背景を持つ body）。根 {@code root} の層から探す。無ければ null。 */
     static SceneLayer canvasBackgroundSource(SceneLayer root) {
-        SceneLayer html = childWithTag(root, "html");
+        SceneLayer html = childWithRole(root, ElementRole.HTML);
         if (html != null && hasBackground(html)) return html;
-        SceneLayer body = childWithTag(html != null ? html : root, "body");
+        SceneLayer body = childWithRole(html != null ? html : root, ElementRole.BODY);
         return body != null && hasBackground(body) ? body : null;
     }
 
-    private static SceneLayer childWithTag(SceneLayer parent, String tag) {
+    private static SceneLayer childWithRole(SceneLayer parent, ElementRole role) {
         for (SceneChunk c : parent.children.chunks) {
             for (SceneLayer child : c.layers) {
-                if (tag.equals(child.tag)) return child;
+                if (child.def.role() == role) return child;
             }
         }
         return null;

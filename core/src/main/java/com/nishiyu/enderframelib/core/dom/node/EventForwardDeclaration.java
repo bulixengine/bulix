@@ -152,7 +152,7 @@ public record EventForwardDeclaration(String eventType, Payload payload, String 
 
     private static boolean isValueControl(HtmlNode node) {
         if (node.nodeType != NodeType.ELEMENT) return false;
-        return ElementTraits.isValueControl(node.tag);
+        return node.definition().valueControl();
     }
 
     private static void addActionHead(Set<String> names, @Nullable String action) {

@@ -1,10 +1,10 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.StyleFacts;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
@@ -101,8 +101,8 @@ final class WalkSupport {
     /** 中身を 1 つの節にまとめる候補か（子孫を見ない前提の条件だけ。実際にスクロールするコンテナだけ。{@link #scrollsNow}）。 */
     static boolean mayScrollAsOneNode(WalkBox box, Set<HtmlNode> followedScrollers) {
         if (box.layer.anonymous() || box.w() <= 0 || box.h() <= 0 || !box.isScrollContainer()) return false;
-        String tag = box.tag;
-        if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag)) return false;
+        ElementRole role = box.def.role();
+        if (role == ElementRole.DOCUMENT || role == ElementRole.HTML || role == ElementRole.BODY) return false;
         return scrollsNow(box) && !followedScrollers.contains(box.node) && !box.layer.passesOof();
     }
 
@@ -146,7 +146,7 @@ final class WalkSupport {
             if (child.displayNone()) continue;
             // 配置された子孫・sticky・content-visibility: auto（どちらも包含矩形が動く層の印）を持たない部分木には、まとめられない子孫が無い
             if ((child.layer.propagatedLayers & UNSCROLLABLE_HINT) == 0 && !child.layer.hasDynamicBounds()
-                    && !ElementTraits.isValueControl(child.tag)) continue;
+                    && !child.def.valueControl()) continue;
             if (child.layer.isFixed() || child.layer.contentVisibilityAuto()) return true;
             if (child.layer.sticky != null) {
                 if (underSticky || stickyScrollParams(child, container, rootW, rootH) == null) return true;
@@ -169,8 +169,8 @@ final class WalkSupport {
     }
 
     static ClipRect computeChildClipRect(WalkBox box, ClipRect parentClip) {
-        String tag = box.tag;
-        if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag) || "#text".equals(tag)) return parentClip;
+        ElementRole role = box.def.role();
+        if (role == ElementRole.DOCUMENT || role == ElementRole.HTML || role == ElementRole.BODY || role == ElementRole.TEXT) return parentClip;
         boolean clipX = box.layer.clipsX(), clipY = box.layer.clipsY();
         if (!clipX && !clipY) return parentClip;
         float minX = clipX ? box.x() + box.bL() : -UNCLIPPED;
@@ -404,7 +404,7 @@ final class WalkSupport {
     static List<BoxItemPainter.MaskText> maskTexts(WalkBox box, List<BoxItemPainter.MaskText> out) {
         for (WalkBox child : box.paintChildren()) {
             if (child.displayNone()) continue;
-            if ("#text".equals(child.tag)) {
+            if (child.def.role() == ElementRole.TEXT) {
                 WalkBox op = child.layer.runsFromSelf() ? child : child.originParent(); // 断片の座標の基準（M3b-5b）
                 out.add(new BoxItemPainter.MaskText(child.layer, op != null ? op.x() : 0f, op != null ? op.y() : 0f));
             } else {

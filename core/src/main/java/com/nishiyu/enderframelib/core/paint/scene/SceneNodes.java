@@ -1,12 +1,14 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
+import com.nishiyu.enderframelib.core.dom.element.StandardElements;
+import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
 import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.css.model.Position;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.fragment.FlowChunk;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
@@ -34,11 +36,9 @@ final class SceneNodes {
         return b.node.key() + "_" + b.pseudo.name().toLowerCase(Locale.ROOT) + (b.kind == BoxKind.TEXT ? "_txt" : "");
     }
 
-    /** 層の要素の名前（節 {@code node} の {@code tag}。生成した箱は文字なら {@code #text}、表の匿名の箱は {@code div}、ほかは {@code span}）。 */
-    static String tagOf(BoxNode b, HtmlNode node) {
-        if (node != null) return node.tag;
-        if (b == null) return "";
-        return b.kind == BoxKind.TEXT ? "#text" : b.anonymousTableBox() ? "div" : "span";
+    /** 層の要素の定義（箱が作るときに引いた {@code BoxNode#def}。箱の無い層は性質を持たない定義）。 */
+    static ElementDefinition defOf(BoxNode b) {
+        return b != null ? b.def : StandardElements.GENERIC;
     }
 
     /** 箱 {@code b}（節 {@code node}。生成した箱は null）の表示型。生成した箱は文字ならインライン、値が無ければ表の匿名の箱はブロック・ほかはインライン。 */
@@ -91,7 +91,7 @@ final class SceneNodes {
     static boolean renderedLegend(BoxNode owner, PlacedFragment p) {
         BoxNode cb = p.frag().box;
         return cb != null && cb.style.box.position != Position.ABSOLUTE && cb.style.box.position != Position.FIXED
-                && ElementTraits.isFieldset(owner.node.tag) && ElementTraits.isLegend(cb.node.tag);
+                && owner.def.role() == ElementRole.FIELDSET && cb.def.role() == ElementRole.LEGEND;
     }
 
     /**
@@ -144,7 +144,7 @@ final class SceneNodes {
      * 組んで始めると遅れる）。部分木の事実は箱の木のチャンクが持つ（{@code BoxChunk#declaresMotion}。M3d-2。部分木をたどらない）。
      */
     static boolean buildsOffWindow(BoxNode lb) {
-        return lb.style.box.position == Position.STICKY || (lb.node != null && "legend".equals(lb.node.tag))
+        return lb.style.box.position == Position.STICKY || lb.def.role() == ElementRole.LEGEND
                 || lb.style.facts.declaresMotion || lb.flow.declaresMotion();
     }
 }

@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
@@ -27,8 +28,8 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     final SceneLayer layer;
     /** 層の DOM の節（生成した箱の層は null。{@link SceneLayer#node}）。 */
     final HtmlNode node;
-    /** 層の要素の名前（{@link SceneLayer#tag}）。 */
-    final String tag;
+    /** 層の要素の定義（{@link SceneLayer#def}。M9-3C）。 */
+    final ElementDefinition def;
     private final WalkBox parent;
     private final float x, y;
     private final PropertyTrees dynamic;
@@ -84,7 +85,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                     WalkMotion motion, float[] out3) {
         this.layer = layer;
         this.node = layer.node;
-        this.tag = layer.tag;
+        this.def = layer.def;
         this.parent = parent;
         this.x = x;
         this.y = y;

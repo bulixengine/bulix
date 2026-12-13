@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.dom.node;
 
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 
 import com.nishiyu.enderframelib.core.dom.node.VoidElements;
 
@@ -46,7 +45,7 @@ public class DomUtils {
 
     private static void clearRadioGroupRecursive(HtmlNode current, String groupName, HtmlNode keepNode) {
         if (current != keepNode
-                && ElementTraits.isInputTag(current.tag)
+                && current.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT)
                 && "radio".equalsIgnoreCase(current.attrs.getOrDefault("type", ""))
                 && groupName.equals(current.attrs.get("name"))) {
             if (current.attrs.containsKey("checked")) {

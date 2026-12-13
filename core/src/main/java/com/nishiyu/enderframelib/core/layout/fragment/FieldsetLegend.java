@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.BoxRole;
@@ -19,9 +20,9 @@ final class FieldsetLegend {
     /** fieldset の描画される legend（無ければ null）。中身の表示型（ブロック・flex・グリッド）に依らない（中身は匿名の箱が持つ）。 */
     static BoxNode of(BoxNode fieldset) {
         if (fieldset.kind == BoxKind.TEXT || fieldset.kind == BoxKind.NONE || fieldset.kind == BoxKind.CONTENTS
-                || fieldset.replaced() != null || fieldset.role != BoxRole.FIELDSET) return null;
+                || fieldset.replaced() != null || fieldset.def.role() != ElementRole.FIELDSET) return null;
         for (BoxNode c : fieldset.children.toList()) {
-            if (c.kind == BoxKind.NONE || c.role != BoxRole.LEGEND) continue;
+            if (c.kind == BoxKind.NONE || c.def.role() != ElementRole.LEGEND) continue;
             return OutOfFlow.is(c) || c.style.facts.floating ? null : c;
         }
         return null;

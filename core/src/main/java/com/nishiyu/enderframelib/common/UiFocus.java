@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
+import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
 import com.nishiyu.enderframelib.core.css.CssProperty;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
@@ -61,7 +63,7 @@ public final class UiFocus {
     }
 
     private static boolean isNaturallyFocusable(HtmlNode node) {
-        return com.nishiyu.enderframelib.core.dom.node.ElementTraits.isNaturallyFocusable(node);
+        return node.definition().naturallyFocusable(node.hasAttribute("href"));
     }
 
     /** {@code Tab} で巡る順の候補。箱の無い（{@code display:none}）要素・無効・{@code hidden}・負の {@code tabindex} は含めない。 */
@@ -94,9 +96,9 @@ public final class UiFocus {
         if (loc != null && focusable && (tab == null || tab >= 0) && !node.key().isEmpty()) {
             out.add(new Candidate(node, loc, tab != null ? tab : 0, order[0]++));
         }
-        boolean open = node.hasAttribute("open");
+        boolean closedDetails = node.is(ElementRole.DETAILS) && !node.hasAttribute("open");
         for (HtmlNode child : node.children()) {
-            if (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isHiddenByClosedDetails(node, open, child)) continue;
+            if (closedDetails && !child.is(ElementRole.SUMMARY)) continue; // 閉じた details の summary 以外
             collect(ui, boxes, child, out, order);
         }
     }

@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.dom.node;
 
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 
 import com.nishiyu.enderframelib.api.dom.DOMException;
 import com.nishiyu.enderframelib.api.dom.FormData;
@@ -29,26 +28,26 @@ public final class FormController {
             com.nishiyu.enderframelib.api.dom.Document ownerDoc = control.getOwnerDocument();
             if (ownerDoc instanceof HtmlDocument doc) {
                 HtmlElement form = (HtmlElement) doc.getElementById(formId);
-                if (form != null && ElementTraits.isForm(form.getTagName())) {
+                if (form != null && form.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.FORM)) {
                     return form;
                 }
             } else {
                 HtmlNode root = getRoot(control);
                 if (root instanceof HtmlDocument doc) {
                     HtmlElement form = (HtmlElement) doc.getElementById(formId);
-                    if (form != null && ElementTraits.isForm(form.getTagName())) {
+                    if (form != null && form.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.FORM)) {
                         return form;
                     }
                 } else {
                     HtmlNode found = root.getElementById(formId);
-                    if (found instanceof HtmlElement form && ElementTraits.isForm(form.getTagName())) {
+                    if (found instanceof HtmlElement form && form.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.FORM)) {
                         return form;
                     }
                 }
             }
         }
         for (HtmlNode cur = control.parent; cur != null; cur = cur.parent) {
-            if (cur instanceof HtmlElement el && ElementTraits.isForm(el.getTagName())) {
+            if (cur instanceof HtmlElement el && el.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.FORM)) {
                 return el;
             }
         }
@@ -56,7 +55,7 @@ public final class FormController {
     }
 
     public static List<HtmlElement> getFormControls(HtmlElement form) {
-        if (form == null || !ElementTraits.isForm(form.getTagName())) {
+        if (form == null || !form.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.FORM)) {
             return Collections.emptyList();
         }
         List<HtmlElement> controls = new ArrayList<>();
@@ -100,7 +99,7 @@ public final class FormController {
     }
 
     public static void requestSubmit(HtmlElement form, @Nullable HtmlElement submitter) {
-        if (form == null || !ElementTraits.isForm(form.getTagName())) return;
+        if (form == null || !form.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.FORM)) return;
 
         if (submitter != null) {
             HtmlElement owner = getFormOwner(submitter);
@@ -133,7 +132,7 @@ public final class FormController {
     }
 
     public static void resetForm(HtmlElement form) {
-        if (form == null || !ElementTraits.isForm(form.getTagName())) return;
+        if (form == null || !form.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.FORM)) return;
 
         CoreEvent resetEvent = new CoreEvent("reset", true, true);
         form.dispatchEvent(resetEvent);
@@ -145,7 +144,7 @@ public final class FormController {
         List<HtmlElement> controls = getFormControls(form);
         for (HtmlElement control : controls) {
             String tag = control.getTagName().toLowerCase(Locale.ROOT);
-            if (ElementTraits.isInputTag(tag)) {
+            if (ElementRegistry.of(tag, null).role() == com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT) {
                 String type = control.getAttribute("type");
                 String lowerType = type != null ? type.toLowerCase(Locale.ROOT) : "text";
                 if ("checkbox".equals(lowerType) || "radio".equals(lowerType)) {
@@ -162,7 +161,7 @@ public final class FormController {
                         control.removeAttribute("value");
                     }
                 }
-            } else if (ElementTraits.isTextarea(tag)) {
+            } else if (ElementRegistry.of(tag, null).role() == com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA) {
                 String initialVal = control.getDefaultValue();
                 if (!initialVal.isEmpty()) {
                     control.setAttribute("value", initialVal);
@@ -184,7 +183,7 @@ public final class FormController {
             if (name == null || name.isEmpty()) continue;
 
             String tag = control.getTagName().toLowerCase(Locale.ROOT);
-            if (ElementTraits.isInputTag(tag)) {
+            if (ElementRegistry.of(tag, null).role() == com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT) {
                 String type = control.getAttribute("type");
                 String lowerType = type != null ? type.toLowerCase(Locale.ROOT) : "text";
                 if ("checkbox".equals(lowerType) || "radio".equals(lowerType)) {
@@ -202,12 +201,12 @@ public final class FormController {
                     String val = control.getAttribute("value");
                     data.append(name, val != null ? val : "");
                 }
-            } else if (ElementTraits.isButton(tag)) {
+            } else if (ElementRegistry.of(tag, null).role() == com.nishiyu.enderframelib.core.dom.element.ElementRole.BUTTON) {
                 if (control == submitter) {
                     String val = control.getAttribute("value");
                     data.append(name, val != null ? val : "");
                 }
-            } else if (ElementTraits.isTextarea(tag)) {
+            } else if (ElementRegistry.of(tag, null).role() == com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA) {
                 String val = control.getAttribute("value");
                 if (val == null) val = control.getTextContent();
                 data.append(name, val != null ? val : "");
@@ -217,7 +216,7 @@ public final class FormController {
     }
 
     private static boolean isFormControl(HtmlElement node) {
-        return ElementTraits.isFormControl(node.getTagName());
+        return node.definition().formControl();
     }
 
     private static HtmlNode getRoot(HtmlNode node) {

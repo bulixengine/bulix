@@ -214,7 +214,7 @@ public class StyleResolver {
 
         // revert の巻き戻し先は、revert / revert-layer を書いた掛かる宣言か、UA の枠線色を読む部品（input）があるときだけ写す
         boolean trackOrigins = pseudo == null && node != null
-                && (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isInputTag(node.tag) || com.nishiyu.enderframelib.core.dom.node.ElementTraits.isSelect(node.tag)) || trackRevert;
+                && (node.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT) || node.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.SELECT)) || trackRevert;
         StyleRule[] matched = null;
         int count = 0;
         boolean scoped = false;
@@ -290,7 +290,7 @@ public class StyleResolver {
     }
 
     private static boolean isNativeControl(HtmlNode node, com.nishiyu.enderframelib.core.css.model.PropertyKeywords.Appearance appearance, boolean range) {
-        if (!com.nishiyu.enderframelib.core.dom.node.ElementTraits.isInputTag(node.tag)) return false;
+        if (!node.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT)) return false;
         String type = node.getAttributeOr("type", "").trim().toLowerCase(java.util.Locale.ROOT);
         boolean match = range ? type.equals("range") : (type.equals("checkbox") || type.equals("radio"));
         return match && appearance != null && appearance != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.Appearance.NONE;

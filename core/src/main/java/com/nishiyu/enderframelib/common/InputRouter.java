@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.common;
 import com.nishiyu.enderframelib.api.event.UIEvents;
 import com.nishiyu.enderframelib.core.dom.node.CoreEvent;
 import com.nishiyu.enderframelib.core.dom.node.DefaultActionContext;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.StandardDefaultActions;
 import com.nishiyu.enderframelib.core.paint.OverlayOps;
@@ -182,10 +181,10 @@ public final class InputRouter {
         UiInput.PressResult pressed = input.press(pointerX, pointerY, 0, UiInput.Host.NONE);
         HtmlNode focusable = focus.press(pressed != null ? pressed.pressedNode() : null);
         edit.release();
-        if (focusable != null && ElementTraits.isTextControl(focusable)) {
+        if (focusable != null && (focusable != null && focusable.definition().textEntry())) {
             edit.press(focusable, pointerX, pointerY); // キャレット・単語・行の選択
             redraw = true;
-        } else if (focusable != null && ElementTraits.isSelect(focusable.tag) && select.open(focusable)) {
+        } else if (focusable != null && focusable.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.SELECT) && select.open(focusable)) {
             redraw = true;
         }
     }
@@ -271,15 +270,15 @@ public final class InputRouter {
         }
         if (focused == null) return;
         boolean enter = key == Keys.ENTER || key == Keys.KP_ENTER;
-        if (ElementTraits.isTextControl(focused)) {
+        if ((focused != null && focused.definition().textEntry())) {
             editKey(focused, key, mods, enter, ev);
-        } else if (ElementTraits.isSelect(focused.tag)) {
+        } else if (focused.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.SELECT)) {
             if ((enter || key == Keys.SPACE || key == Keys.UP || key == Keys.DOWN) && select.open(focused)) redraw = true;
         } else if (key == Keys.UP || key == Keys.DOWN || key == Keys.LEFT || key == Keys.RIGHT) {
             focus.spatial(key);
         } else {
-            boolean activates = ElementTraits.isAnchor(focused.tag) ? enter
-                    : (ElementTraits.isButton(focused.tag) || ElementTraits.isCheckable(focused)) && (enter || key == Keys.SPACE);
+            boolean activates = focused.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.LINK) ? enter
+                    : (focused.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.BUTTON) || (focused != null && focused.definition().checkable())) && (enter || key == Keys.SPACE);
             if (activates && !focused.hasAttribute("disabled")) input.dispatchClick(focused, 0, 0, 0, null, linkSink);
         }
     }
@@ -297,7 +296,7 @@ public final class InputRouter {
 
     /** テキスト欄のキー: 1 行の欄の {@code Enter} は {@code change} と暗黙のフォーム送信、ほかは編集（{@link TextEditController#key}）。 */
     private void editKey(HtmlNode field, int key, int mods, boolean enter, UIEvents.Keyboard ev) {
-        if (enter && !ElementTraits.isTextarea(field.tag)) {
+        if (enter && !field.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA)) {
             input.submitInput(field.key(), TextEditController.valueOf(field)); // change を送る
             StandardDefaultActions.execute(ev, new DefaultActionContext() { // 暗黙のフォーム送信
                 @Override
@@ -357,7 +356,7 @@ public final class InputRouter {
 
     private HtmlNode focusedTextControl() {
         HtmlNode f = focus.focused();
-        return f != null && ElementTraits.isTextControl(f) ? f : null;
+        return f != null && (f != null && f.definition().textEntry()) ? f : null;
     }
 
     // ------------------------------------------------------------------

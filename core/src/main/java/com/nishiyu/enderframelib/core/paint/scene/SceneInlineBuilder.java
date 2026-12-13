@@ -275,7 +275,7 @@ final class SceneInlineBuilder {
         boolean blocksFloat = inner == Display.Inner.FLEX || inner == Display.Inner.GRID || inner == Display.Inner.TABLE
                 || inner == Display.Inner.TABLE_ROW_GROUP || inner == Display.Inner.TABLE_ROW;
         SceneLayerProps.Computed p = SceneLayerProps.compute(
-                d.box, SceneNodes.tagOf(d.box, d.node), d.style, d.display, d.w, d.h,
+                d.box, SceneNodes.defOf(d.box), d.style, d.display, d.w, d.h,
                 d.bT, d.bR, d.bB, d.bL, d.pT, d.pR, d.pB, d.pL, d.mT, d.mR, d.mB, d.mL,
                 d.anonymous, d.interactive,
                 parentInFlexOrGrid, parentBlocksFloat, kids, false, vw, vh);

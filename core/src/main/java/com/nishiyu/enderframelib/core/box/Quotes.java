@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.box;
 
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
 import java.util.ArrayList;
@@ -31,8 +30,8 @@ final class Quotes {
     static int[] depth(HtmlNode owner, boolean after, Counters counters) {
         if (counters != null) return new int[]{counters.quoteDepth, 1};
         int d = 0;
-        for (HtmlNode a = owner.parent(); a != null; a = a.parent()) if (ElementTraits.isQuote(a.tag)) d++;
-        if (after && ElementTraits.isQuote(owner.tag)) d++;
+        for (HtmlNode a = owner.parent(); a != null; a = a.parent()) if (a.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.QUOTE)) d++;
+        if (after && owner.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.QUOTE)) d++;
         return new int[]{d, 0};
     }
 

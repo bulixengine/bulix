@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.common;
 import com.nishiyu.enderframelib.api.event.Event;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.DomUtils;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.EventForwardDeclaration;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
@@ -148,7 +147,7 @@ public final class DomEdits {
      * 変化として拾う）。{@code progress} / {@code meter} の {@code value} {@code min} {@code max}: 高さは固定で、描画は属性だけで決まる。
      */
     private static boolean isPaintOnlyAttribute(HtmlNode node, String name) {
-        if (node.nodeType != NodeType.ELEMENT || node.tag == null || !ElementTraits.isGauge(node.tag)) return false;
+        if (node.nodeType != NodeType.ELEMENT || node.tag == null || node.definition().part() != com.nishiyu.enderframelib.core.dom.element.ElementPart.GAUGE) return false;
         String n = name.toLowerCase(Locale.ROOT);
         return n.equals("value") || n.equals("min") || n.equals("max");
     }

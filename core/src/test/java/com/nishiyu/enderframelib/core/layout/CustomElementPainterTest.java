@@ -1,9 +1,10 @@
 package com.nishiyu.enderframelib.core.layout;
 
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
-import com.nishiyu.enderframelib.core.dom.node.ReplacedKind;
-import com.nishiyu.enderframelib.core.dom.node.CustomElementPainter;
+import com.nishiyu.enderframelib.core.dom.node.ElementRegistry;
+import com.nishiyu.enderframelib.core.dom.element.ReplacedContent;
+import com.nishiyu.enderframelib.core.dom.element.ReplacedKind;
+import com.nishiyu.enderframelib.core.dom.element.CustomElementPainter;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneHost;
@@ -17,14 +18,14 @@ import org.junit.jupiter.api.Test;
 
 /** ホスト置換要素の差し込み（CustomElementPainter）: 参照先の解決・シーン寸法・描画経路。 */
 class CustomElementPainterTest {
-    private static void reg(String tag, com.nishiyu.enderframelib.core.dom.node.CustomElementPainter p) {
+    private static void reg(String tag, com.nishiyu.enderframelib.core.dom.element.CustomElementPainter p) {
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withReplacedElement(tag, p));
     }
 
-    private static void reg(String tag, com.nishiyu.enderframelib.core.dom.node.ReplacedKind kind) {
+    private static void reg(String tag, com.nishiyu.enderframelib.core.dom.element.ReplacedKind kind) {
         if (kind == null) throw new IllegalArgumentException("tag/kind");
-        reg(tag, new com.nishiyu.enderframelib.core.dom.node.CustomElementPainter() {
-            @Override public com.nishiyu.enderframelib.core.dom.node.ReplacedKind kind() { return kind; }
+        reg(tag, new com.nishiyu.enderframelib.core.dom.element.CustomElementPainter() {
+            @Override public com.nishiyu.enderframelib.core.dom.element.ReplacedKind kind() { return kind; }
         });
     }
 
@@ -46,14 +47,14 @@ class CustomElementPainterTest {
 
     @Test
     void defaultPaintersKeepTheMinecraftSrcRules() {
-        CustomElementPainter fluid = ReplacedElements.painterOf("mc-fluid");
+        CustomElementPainter fluid = ElementRegistry.of("mc-fluid", null).host();
         assertEquals("fluid:minecraft:water", fluid.resolveSrc(Map.of("fluid", "minecraft:water"), ""));
         assertEquals("fluid:already", fluid.resolveSrc(Map.of("fluid", "x"), "fluid:already"));
         assertEquals("fluid:", fluid.resolveSrc(Map.of(), ""), "属性も src も無いとき（従来どおり接頭辞のみ）");
-        CustomElementPainter entity = ReplacedElements.painterOf("mc-entity");
+        CustomElementPainter entity = ElementRegistry.of("mc-entity", null).host();
         assertEquals("entity:@self", entity.resolveSrc(Map.of(), ""));
         assertEquals("entity:@target", entity.resolveSrc(Map.of("entity", "@target"), ""));
-        assertNull(ReplacedElements.painterOf("img"));
+        assertNull(ElementRegistry.of("img", null).host());
     }
 
     @Test

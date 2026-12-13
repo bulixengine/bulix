@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.box.BoxNode;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 
 import java.util.ArrayList;
@@ -31,9 +31,8 @@ public final class SceneMedia {
     }
 
     private static void read(SceneLayer layer, DrawOps.Cursor c, List<SceneVideo> out) {
-        String tag = layer.node != null ? layer.tag : null;
         DrawOps ops = layer.ops();
-        if (tag == null || ops == null || ops.count() == 0 || !(ElementTraits.isMediaPlayer(tag) || ElementTraits.isImage(tag))) return;
+        if (layer.node == null || ops == null || ops.count() == 0 || !(layer.def.mediaPlayer() || layer.def.role() == ElementRole.IMG)) return;
         c.reset(ops);
         while (c.next()) {
             if (c.type() != ElementType.VIDEO || c.text() == null) continue;
@@ -49,7 +48,7 @@ public final class SceneMedia {
     }
 
     private static boolean holdsPlayer(BoxNode b) {
-        if (!b.generated() && b.node != null && ElementTraits.isMediaPlayer(b.node.tag)) return true;
+        if (b.def.mediaPlayer()) return true;
         for (int i = 0, n = b.children.size(); i < n; i++) if (holdsPlayer(b.children.get(i))) return true;
         return false;
     }

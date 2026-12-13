@@ -43,9 +43,9 @@ import java.util.regex.Pattern;
  * 補助を通しても持ち主の型で数える。§1.5 ⑤⑦）。数はファイルごとの参照する別々のメンバーの数。</p>
  * <ul>
  *   <li>{@link Guard#DOM_READ}: 描画（{@code core/paint}）とレイアウト（{@code core/layout}）が DOM（{@code core.dom}・{@code org.w3c.dom}）の型のメンバーを読む・呼ぶ・作る。
- *       節の同一性の札（{@link #DOM_IDENTITY}）・ホストの差し込み口（{@link #DOM_HOST_SPI}）と、{@link Guard#DOM_TAG} が数える要素の名前の
+ *       節の同一性の札（{@link #DOM_IDENTITY}）・要素の定義（{@link #ELEMENT_DEFINITIONS}）と、{@link Guard#DOM_TAG} が数える要素の名前の
  *       読みは除く。M8-8 ② で 0</li>
- *   <li>{@link Guard#DOM_TAG}: 要素の名前（{@code HtmlNode#tag}）と名前で決まる性質（{@code ElementTraits}）の読み。M9-3 で 0（描画は箱の木が
+ *   <li>{@link Guard#DOM_TAG}: 要素の名前（{@code HtmlNode#tag}）と節から引く要素の定義（{@code HtmlNode#definition}・{@code #is}・{@code ElementRegistry}）の読み。M9-3C で 0（描画は箱の木が
  *       写した値を読む）</li>
  *   <li>{@link Guard#CSS_HELPER}: 描画とレイアウトが、文字列を受け取る {@code core.css}・{@code core.media} のメソッドを呼ぶ（CSS の値を補助を
  *       通して読み直す。名前の綴りで見る {@link Guard#CSS_STRING_PARSE} は補助の中を数えない）。値の読みでない口（{@link #NOT_VALUE_READS}）は除く</li>
@@ -65,7 +65,7 @@ final class BoundaryGuards {
             + "#   physical-out: レイアウトが出力を物理の枠へ写す WritingModeConverter の口（M8-8 ⑤。許した境界は AnchorPlacement の余白の 1 か所）\n"
             + "#   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）\n"
             + "#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（節の同一性の札と dom-tag を除く。M8-8 ② で 0）\n"
-            + "#   dom-tag: 要素の名前と ElementTraits の読み（M9-3 で 0）\n"
+            + "#   dom-tag: 要素の名前と節から引く要素の定義の読み（M9-3C で 0。箱の def を読む）\n"
             + "#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。残りは M8-9・M9-3・M9-4 で 0）";
 
     private static final String PHYS = "(?:(?:margin|padding|border)(?:Top|Right|Bottom|Left)(?:Width|Style|Color)?|width|height|minWidth|maxWidth"
@@ -104,12 +104,10 @@ final class BoundaryGuards {
             "HtmlNode#isPseudoNode");
 
     /**
-     * {@code core.dom.node} に置いたホストの差し込み口（置換要素の採寸と画像の参照の解決。要素の名前で引く登録で、DOM の値を持たない）。
-     * {@link Guard#DOM_READ} の外。{@code core.replaced} へ移すと {@code HostElementProvider} を挟んで {@code core.dom.node} と循環するので、
-     * SPI を組み直す M6a で置き場を決める。
+     * 要素の定義（{@code core.dom.element}。M9-3C・決定 DM）。箱を作るときに引いて箱へ写した不変の値（役割・置換の種類・部品・ホストの差し込み）で、
+     * 生きた DOM の値を持たない。{@link Guard#DOM_READ}・{@link Guard#DOM_TAG} の外（描画・レイアウトは要素の名前の代わりにこれを読む）。
      */
-    static final Set<String> DOM_HOST_SPI = Set.of("com/nishiyu/enderframelib/core/dom/node/CustomElementPainter",
-            "com/nishiyu/enderframelib/core/dom/node/ReplacedKind");
+    static final String ELEMENT_DEFINITIONS = "com/nishiyu/enderframelib/core/dom/element/";
 
     /** 文字列を受け取るが CSS の値を読まない口（{@link Guard#CSS_HELPER} の外）: null の代わりの値・プロパティの名前の引き・媒体の URL と要素の id。 */
     static final Set<String> NOT_VALUE_READS = Set.of("Style#or", "PropertyRegistry#motionChannel", "VideoPlayer#<init>", "MediaControls#sync");
@@ -163,7 +161,7 @@ final class BoundaryGuards {
                 String b = m.brief();
                 boolean hit = switch (this) {
                     case DOM_READ -> (m.owner().startsWith(DOM_PKG) || m.owner().startsWith("org/w3c/dom/")) && !DOM_IDENTITY.contains(b)
-                            && !DOM_HOST_SPI.contains(m.owner()) && !tagRead(m);
+                            && !m.owner().startsWith(ELEMENT_DEFINITIONS) && !tagRead(m);
                     case DOM_TAG -> m.owner().startsWith(DOM_PKG) && tagRead(m);
                     case CSS_HELPER -> !m.field() && (m.owner().startsWith("com/nishiyu/enderframelib/core/css/")
                             || m.owner().startsWith("com/nishiyu/enderframelib/core/media/"))
@@ -177,7 +175,8 @@ final class BoundaryGuards {
         }
 
         private static boolean tagRead(ClassRefs.Member m) {
-            return m.brief().equals("HtmlNode#tag") || m.owner().endsWith("/ElementTraits");
+            return m.brief().equals("HtmlNode#tag") || m.brief().equals("HtmlNode#definition") || m.brief().equals("HtmlNode#is")
+                    || m.owner().endsWith("/ElementRegistry");
         }
 
         /** 1 つのファイルの本文（注釈と文字列の中身を除いた）の中の数。 */

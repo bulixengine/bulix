@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.CounterStyles;
 import com.nishiyu.enderframelib.core.css.GeneratedContentStyles;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 
@@ -79,7 +78,7 @@ final class MarkerBoxes {
      * contents の要素ではなくこの親が数える）。{@code rebuilt[0]} に作り直した箱の数を足す。
      */
     static BoxChildren renumber(HtmlNode parent, BoxChildren kids, StyleSource styles, CounterStyles cs, int[] rebuilt) {
-        boolean ol = ElementTraits.isOrderedList(parent.tag);
+        boolean ol = parent.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.ORDERED_LIST);
         boolean reversed = ol && parent.hasAttribute("reversed");
         Integer start = ol && parent.hasAttribute("start") ? parseInt(parent.getAttribute("start")) : null;
         int[] v = {start != null ? start : reversed ? items(kids) : 1};

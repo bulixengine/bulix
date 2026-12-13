@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.BoxRole;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
@@ -150,12 +151,12 @@ public final class InlineFlow {
     }
 
     static boolean isBreak(BoxNode n) {
-        return n.role == BoxRole.BR;
+        return n.def.role() == ElementRole.BR;
     }
 
     /** {@code <wbr>}（折り返しの機会だけを作る要素）か。 */
     static boolean isWordBreakOpportunity(BoxNode n) {
-        return n.role == BoxRole.WBR;
+        return n.def.role() == ElementRole.WBR;
     }
 
     /** インライン要素の左右の縁（{@code [始端, 終端]}）。 */

@@ -4,7 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
+import com.nishiyu.enderframelib.core.dom.node.ElementRegistry;
+import com.nishiyu.enderframelib.core.dom.element.ReplacedContent;
 import com.nishiyu.enderframelib.sample.SampleElements;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -58,8 +59,8 @@ class ApiSampleTest {
 
     @Test
     void sampleReplacedElementIsRegisteredFromTheServiceFile() {
-        assertTrue(ReplacedElements.isHostImageLike("x-avatar"));
-        assertEquals("avatar:bob", ReplacedElements.painterOf("x-avatar").resolveSrc(java.util.Map.of("user", "bob"), ""));
-        assertFalse(ReplacedElements.isHostScene("x-avatar"));
+        assertTrue((ElementRegistry.of("x-avatar", null).replaced() == ReplacedContent.HOST_IMAGE));
+        assertEquals("avatar:bob", ElementRegistry.of("x-avatar", null).host().resolveSrc(java.util.Map.of("user", "bob"), ""));
+        assertFalse((ElementRegistry.of("x-avatar", null).replaced() == ReplacedContent.HOST_SCENE));
     }
 }

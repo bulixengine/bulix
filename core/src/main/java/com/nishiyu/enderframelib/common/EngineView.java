@@ -308,7 +308,7 @@ public final class EngineView implements AutoCloseable {
         while (!stack.isEmpty()) {
             HtmlNode n = stack.pop();
             if (n.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.ELEMENT
-                    && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isImage(n.tag)) {
+                    && n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.IMG)) {
                 ledger.append(n, ChangeKind.REPLACED);
             }
             for (HtmlNode c : n.children()) stack.push(c);

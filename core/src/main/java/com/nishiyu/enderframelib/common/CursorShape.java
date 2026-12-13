@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.box.DomValues;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 
@@ -98,6 +97,6 @@ public enum CursorShape {
         DomValues v = layer.values();
         String ce = v.attr("contenteditable");
         if (ce != null && !"false".equalsIgnoreCase(ce.trim())) return true;
-        return layer.node != null && ElementTraits.isTextControl(layer.node.tag, v.attr("type"));
+        return layer.node != null && layer.def.textEntry();
     }
 }

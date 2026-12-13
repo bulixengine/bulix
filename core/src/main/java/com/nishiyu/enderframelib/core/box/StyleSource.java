@@ -123,7 +123,7 @@ public final class StyleSource {
     public Resolved resolve(HtmlNode node, Style parent, Style before) {
         if (before == null && history != null) before = history.get(node);
         Style p = parent != null ? parent : Style.DEFAULT;
-        boolean isRoot = node.parent() != null && node.parent().parent() == null && "html".equalsIgnoreCase(node.tag);
+        boolean isRoot = node.parent() != null && node.parent().parent() == null && node.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.HTML);
         float rootFont = isRoot ? ComputedStyle.DEFAULT_FONT_SIZE : rootFontSize;
         float rootLh = isRoot ? Float.NaN : rootLineHeight;
         MatchedRules matched = StyleResolver.matchElement(node, sheet, scope);

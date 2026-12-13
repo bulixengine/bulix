@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.box;
 
 import com.nishiyu.enderframelib.core.css.CounterStyles;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
 import java.util.ArrayList;
@@ -23,8 +22,7 @@ final class PseudoBoxes {
 
     /** 疑似要素を作る要素か（置換要素・値を持つフォーム部品・空要素には作らない。CSS 2.2 §12.1）。 */
     static boolean capable(HtmlNode owner) {
-        String t = owner.tag == null ? "" : owner.tag.toLowerCase(Locale.ROOT);
-        return !(ElementTraits.isValueControl(t) || ElementTraits.isBuiltinReplacedMedia(t) || t.equals("br") || t.equals("wbr"));
+        return owner.definition().pseudoElements();
     }
 
     /**

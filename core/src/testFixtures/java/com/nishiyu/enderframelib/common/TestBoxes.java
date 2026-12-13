@@ -46,11 +46,18 @@ public final class TestBoxes {
         private final OofBases bases;
         private List<Box> kids;
 
+        /** 試験が読む層の要素の名前（節の名前。生成した箱は文字なら {@code #text}、表の匿名の箱は {@code div}、ほかは {@code span}。M9-3C で層から名前を外した）。 */
+        private static String tagOf(SceneLayer layer) {
+            if (layer.node != null) return layer.node.tag;
+            if (layer.box == null) return "";
+            return layer.box.kind == com.nishiyu.enderframelib.core.box.BoxKind.TEXT ? "#text" : layer.box.anonymousTableBox() ? "div" : "span";
+        }
+
         private Box(SceneLayer layer, Box parent, float x, float y, PropertyTrees dynamic, float stickyDy, OofBases bases) {
             this.layer = layer;
             this.node = layer.node;
             this.key = layer.key();
-            this.tag = layer.tag;
+            this.tag = tagOf(layer);
             this.generated = layer.node == null ? layer.box != null && layer.box.generated() : layer.node.isPseudoNode();
             this.isAnonymous = layer.anonymous();
             this.parent = parent;

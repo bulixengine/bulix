@@ -16,7 +16,9 @@ core/css/model/CssKeywords.java#CSS_NAMES | IMMUTABLE_TABLE | 静的初期化で
 core/css/CssNumbers.java#HEX | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/LengthResolver.java#ZERO_RADII_XY | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/LogicalProperties.java#TARGET | IMMUTABLE_TABLE | 論理プロパティから写りうる物理のプロパティの通し番号（M7-3a）。初期化で作った後は読むだけ
-core/replaced/ReplacedElements.java#SPI | IMMUTABLE_TABLE | SPI が宣言した置換要素。静的初期化で作った後は読むだけ（ホストの登録は文脈の HostServices）
+core/dom/element/StandardElements.java#BY_NAME | IMMUTABLE_TABLE | 標準の要素の定義（M9-3C・決定 DM）。静的初期化で作った不変の表
+core/dom/element/StandardElements.java#INPUT_BY_TYPE | IMMUTABLE_TABLE | input の type ごとの定義の変種（M9-3C）。静的初期化で作った不変の表
+core/dom/node/ElementRegistry.java#SPI | IMMUTABLE_TABLE | SPI が宣言したホストの要素の定義。静的初期化で作った後は読むだけ（ホストの登録は文脈の HostServices）
 core/css/PropertyRegistry.java#PROPERTIES | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
 core/css/PropertyRegistry.java#SUBPROPERTIES | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
 core/css/Shorthands.java#ORDER_IDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
@@ -80,7 +82,7 @@ core/paint/port/GpuCoverage.java#enabled | DIAGNOSTIC | 図形の種類の計測
 core/raster/ImageDecoder.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/raster/svg/SvgSources.java#CACHES | PURE_MEMO | SVG の読み手ごとの解析結果（弱参照の鍵・読み手ごとに removeEldestEntry で上限つき）
 core/raster/svg/SvgSources.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
-core/replaced/ReplacedElements.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
+core/dom/node/ElementRegistry.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/text/font/FontFaceRules.java#CLEAN_FAMILY_CACHE | PURE_MEMO | 書体の名前の正規化。1,024 件を超えたら空にする
 core/text/font/FontFaceRules.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/text/font/LoadedFace.java#OPEN | PROCESS_RESOURCE | 開いた書体のファイル（書体ごとに 1 つ。ディスクの資源の写し）

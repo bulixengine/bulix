@@ -1,11 +1,11 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
+import com.nishiyu.enderframelib.core.dom.element.CustomElementPainter;
+import com.nishiyu.enderframelib.core.dom.element.ReplacedContent;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.ReplacedInput;
 import com.nishiyu.enderframelib.core.css.CssLength;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.dom.node.CustomElementPainter;
-import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
@@ -13,7 +13,7 @@ import com.nishiyu.enderframelib.core.text.model.FontStyle;
 
 /**
  * 置換要素とフォーム部品（Engine v3 M2b-1）。中身を整形せず、内在の大きさ（と比）から箱の大きさを決める。供給元は旧経路と同じ
- * （{@link ReplacedElements}・{@code canvas} / {@code svg} の属性・{@code img} の候補と SVG の data URI）で、入力側が
+ * （要素の定義の置換の種類・{@code canvas} / {@code svg} の属性・{@code img} の候補と SVG の data URI）で、入力側が
  * {@link ReplacedInput} に写したものだけを読む。計算は旧 {@code BoxMeasurer} / {@code ElementSizing} の移植（箱へ書かず断片で返す）。
  *
  * <ul>
@@ -39,12 +39,12 @@ final class ReplacedFlow implements FormattingEngine {
 
     /** 幅が auto なら包含ブロックの幅いっぱいに広がる置換要素（ホストの 3D の場面）か。インラインの中でも縮小して合わせない（旧経路と同じ）。 */
     static boolean fillsWidth(BoxNode n) {
-        return is(n) && ReplacedElements.isHostScene(n.replaced().tag()) && ReplacedElements.painterOf(n.replaced().tag()).sceneFillsWidth();
+        return is(n) && n.replaced().kind() == ReplacedContent.HOST_SCENE && n.replaced().def().host().sceneFillsWidth();
     }
 
     /** {@link #fillsWidth} の箱の幅（使える幅 {@code avail}。最小の幅より狭くしない）。 */
     static float fill(BoxNode n, float avail) {
-        return Math.max(ReplacedElements.painterOf(n.replaced().tag()).sceneMinWidth(), avail);
+        return Math.max(n.replaced().def().host().sceneMinWidth(), avail);
     }
 
     /** 内容ボックスの内在の {幅, 高さ}、内在の比（画像類だけ。持たなければ NaN）、包含ブロックの幅いっぱいか（3D の場面）。 */
@@ -62,13 +62,12 @@ final class ReplacedFlow implements FormattingEngine {
 
     private static Intrinsic physicalIntrinsic(BoxNode n, LayoutSession s) {
         ReplacedInput r = n.replaced();
-        String tag = r.tag();
-        if (ReplacedElements.isHostScene(tag)) {
-            CustomElementPainter p = ReplacedElements.painterOf(tag);
+        if (r.kind() == ReplacedContent.HOST_SCENE) {
+            CustomElementPainter p = r.def().host();
             return new Intrinsic(p.sceneMinWidth(), p.sceneHeight(), Float.NaN, p.sceneFillsWidth());
         }
-        if (r.kind() == ReplacedInput.Kind.MEDIA) return new Intrinsic(r.width(), r.height(), Float.NaN, false); // 読み込み前の既定の大きさ
-        if (r.kind() == ReplacedInput.Kind.IMAGE || ReplacedElements.isHostImageLike(tag)) {
+        if (r.kind() == ReplacedContent.EMBED) return new Intrinsic(r.width(), r.height(), Float.NaN, false); // 読み込み前の既定の大きさ
+        if (r.kind().image() || r.kind() == ReplacedContent.HOST_IMAGE) {
             if (r.width() > 0 && r.height() > 0) return new Intrinsic(r.width(), r.height(), r.ratio(), false);
             float fb = r.pending() ? LayoutMetrics.PENDING_IMAGE_SIZE : LayoutMetrics.FALLBACK_REPLACED_SIZE;
             return new Intrinsic(fb, fb, Float.NaN, false);
@@ -79,14 +78,14 @@ final class ReplacedFlow implements FormattingEngine {
     /** 部品の内容の幅: input / progress は 90（{@code size} 属性なら 8 px 倍・チェック類は固定）、select は選択肢の最長の文字。 */
     private static float controlWidth(BoxNode n, LayoutSession s) {
         ReplacedInput r = n.replaced();
-        if (r.kind() == ReplacedInput.Kind.SELECT) {
+        if (r.kind() == ReplacedContent.SELECT) {
             FontFace face = s.face(n.style);
             FontStyle fs = n.style.facts.fontStyle;
             float max = face.advance(" ▾", fs);
             for (String label : r.labels()) max = Math.max(max, face.advance(label + " ▾", fs));
             return max;
         }
-        if (r.kind() == ReplacedInput.Kind.CHECK) return LayoutMetrics.FALLBACK_REPLACED_SIZE;
+        if (r.kind() == ReplacedContent.CHECK) return LayoutMetrics.FALLBACK_REPLACED_SIZE;
         return r.size() >= 0 ? r.size() * 8 : 90;
     }
 
@@ -101,7 +100,7 @@ final class ReplacedFlow implements FormattingEngine {
             case CHECK, RANGE -> { return LayoutMetrics.FALLBACK_REPLACED_SIZE; }
             default -> { }
         }
-        boolean select = r.kind() == ReplacedInput.Kind.SELECT;
+        boolean select = r.kind() == ReplacedContent.SELECT;
         FontFace face = s.face(n.style);
         FontStyle fs = n.style.facts.fontStyle;
         if (select) return face.ascent(fs) + face.descent(fs) + 2;
@@ -169,9 +168,9 @@ final class ReplacedFlow implements FormattingEngine {
     private static boolean borderBoxBaseline(BoxNode n) {
         ReplacedInput r = n.replaced();
         if (r == null) return false;
-        if (r.kind() == ReplacedInput.Kind.RANGE) return true;
+        if (r.kind() == ReplacedContent.RANGE) return true;
         var appearance = n.style.rare.appearance;
-        return r.kind() == ReplacedInput.Kind.CHECK && appearance != null && appearance != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.Appearance.NONE;
+        return r.kind() == ReplacedContent.CHECK && appearance != null && appearance != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.Appearance.NONE;
     }
 
     /** 内在サイズ: 指定の幅が無ければ内在の幅（高さだけ指定された画像は比から）。min と max は同じ。 */
@@ -205,7 +204,6 @@ final class ReplacedFlow implements FormattingEngine {
     /** 画像・映像・ホストの場面（内在の大きさを持つ置換要素）か。部品（input・select ほか）でない。 */
     private static boolean image(BoxNode n) {
         ReplacedInput r = n.replaced();
-        return r.kind() == ReplacedInput.Kind.MEDIA || r.kind() == ReplacedInput.Kind.IMAGE
-                || ReplacedElements.isHostScene(r.tag()) || ReplacedElements.isHostImageLike(r.tag());
+        return r.kind() == ReplacedContent.EMBED || r.kind().image() || r.kind().host();
     }
 }

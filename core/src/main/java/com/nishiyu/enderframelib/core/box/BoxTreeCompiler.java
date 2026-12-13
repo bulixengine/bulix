@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.box;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.css.InvalidationSets;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.WritingModes;
@@ -408,8 +409,7 @@ public final class BoxTreeCompiler {
         }
         // 閉じた details の summary 以外の子は箱を作らない（HTML §15.5.? 。旧 RenderTreeBuilder と同じ。open の付け外しは details の
         // 解き直しとして届き、下の kidsRestyle で子を解き直す）
-        if (kind != BoxKind.NONE && n.parent() != null && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isDetails(n.parent().tag)
-                && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isHiddenByClosedDetails(n.parent(), n.parent().hasAttribute("open"), n)) {
+        if (kind != BoxKind.NONE && n.parent() != null && n.parent().is(ElementRole.DETAILS) && !n.parent().hasAttribute("open") && !n.is(ElementRole.SUMMARY)) {
             kind = BoxKind.NONE;
         }
         // 継承し直しただけで部分木が台帳に載っていない要素は、属性と子孫の DOM も前回のまま（属性の変化は自身の STYLE として届く）なので、
@@ -427,12 +427,12 @@ public final class BoxTreeCompiler {
             boolean usable = prev != null && prev.kind != BoxKind.NONE && prev.kind != BoxKind.TEXT;
             boolean kidsRestyle = !usable || style.inherited != prev.style.inherited || style.inheritedPaint != prev.style.inheritedPaint
                     || style.custom != prev.style.custom
-                    || (resolve && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isDetails(n.tag));
+                    || (resolve && n.is(ElementRole.DETAILS));
             // 子の解き直しの理由が継承する値の変化だけなら、子は継承し直してよい（--*・details・縦書きの文脈・容器の変化は全部を解く）
             // inherit キーワードは要素にしか効かない（文字の節のスタイルは親の継承群だけで決まる）
             boolean elemRestyle = usable && usesInherit && style != prev.style;
             int childReinherit = (kidsRestyle || elemRestyle) && usable && style.custom == prev.style.custom
-                    && !(resolve && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isDetails(n.tag))
+                    && !(resolve && n.is(ElementRole.DETAILS))
                     ? Style.inheritedChange(prev.style, style) : Style.NO_REINHERIT;
             boolean element = n.nodeType == NodeType.ELEMENT;
             // コンテナ問い合わせの相手（擬似要素と子孫の祖先の列。M2b-5）。容器の種類・名前が変わったら子孫を全て解き直す
@@ -522,8 +522,7 @@ public final class BoxTreeCompiler {
      */
     private static int writingRoot(HtmlNode n, Style style, BoxKind kind, int context) {
         if (n.nodeType != NodeType.ELEMENT || n.isPseudoNode() || !rootCandidate(kind)) return 0;
-        if (com.nishiyu.enderframelib.core.replaced.ReplacedElements.isReplacedTag(n.tag)
-                || com.nishiyu.enderframelib.core.dom.node.ElementTraits.isEmbeddedMedia(n.tag)) return 0;
+        if (n.definition().atomic()) return 0; // 置換要素・部品は根にならない
         int own = WritingModes.flowOf(style.inherited.writingMode), flow = context & 0x0F;
         if (WritingModes.coordinates(own) != WritingModes.coordinates(flow)) return BoxNode.WRITING_ROOT | own;
         var pos = style.box.position;

@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.WritingModes;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.fragment.BoxGeometry;
 import com.nishiyu.enderframelib.core.layout.fragment.FlowChunk;
@@ -297,7 +296,7 @@ public final class SceneEmitter {
             boxes.put(b, d);
             SceneInlineBuilder.lines(d, f.lines, f.insetLeft, f.insetTop, frame, boxes, kidsIdx, null, // 断片は層自身から（SceneLayer#runsFromSelf）
                     this, session, childFlexGrid, childBlocksFloat);
-            SceneLayerProps.Computed p = SceneLayerProps.compute(lb, SceneNodes.tagOf(b, node), style, display, pw, ph,
+            SceneLayerProps.Computed p = SceneLayerProps.compute(lb, SceneNodes.defOf(b), style, display, pw, ph,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL,
                     anonymous, interactive, parentInFlexOrGrid, parentBlocksFloat,
                     SceneChildren.EMPTY, isRoot, vw, vh);
@@ -393,7 +392,7 @@ public final class SceneEmitter {
             scrollHeight = WritingModeConverter.height(wm, ov[0], ov[1]);
         }
         if (sceneChildren.unbuiltBelow) sceneChildren = sceneChildren.withWindow(new SceneWindow(cTop, cBot, own, scroller));
-        SceneLayerProps.Computed p = SceneLayerProps.compute(lb, SceneNodes.tagOf(b, node), style, display, pw, ph,
+        SceneLayerProps.Computed p = SceneLayerProps.compute(lb, SceneNodes.defOf(b), style, display, pw, ph,
                 bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL,
                 anonymous, interactive, parentInFlexOrGrid, parentBlocksFloat,
                 sceneChildren, isRoot, vw, vh);

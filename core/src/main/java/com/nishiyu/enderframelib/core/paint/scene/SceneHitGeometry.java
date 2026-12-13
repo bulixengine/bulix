@@ -1,17 +1,16 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.box.DomValues;
 import com.nishiyu.enderframelib.core.css.CustomProperties;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.Visibility;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.media.ImageChoice;
 import com.nishiyu.enderframelib.core.css.SourceSizes;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
-import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
-import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
 
 import java.util.Map;
 
@@ -68,9 +67,9 @@ final class SceneHitGeometry {
             addScrollTarget(l, lx, ly, px, py, s);
             return null;
         }
-        if (l.anonymous() || l.tag.isEmpty()) return null;
-        String tag = l.tag;
-        if ("root".equals(tag)) return null;
+        if (l.anonymous() || (l.box == null && l.node == null)) return null;
+        ElementDefinition def = l.def;
+        if (def.role() == ElementRole.DOCUMENT) return null;
         Style st = l.style != null ? l.style.typed() : null;
         if (st != null && (st.inheritedPaint.pointerEvents == CssKeywords.PointerEvents.NONE
                 || st.inherited.visibility != Visibility.VISIBLE)) {
@@ -95,8 +94,7 @@ final class SceneHitGeometry {
             }
             return null;
         }
-        if (l.ops().runCount() > 0 && !ElementTraits.isNonFragmented(tag) && !ReplacedElements.isHost(tag)
-                && l.stackingKind != StackingKind.ATOMIC && !ReplacedElements.isReplacedTag(tag)) {
+        if (l.ops().runCount() > 0 && def.fragmented() && l.stackingKind != StackingKind.ATOMIC) {
             if (!isInteractiveOrOpaque(l, st)) return null;
             DrawOps runs = l.ops();
             for (int i = runs.runCount() - 1; i >= 0; i--) {
@@ -112,7 +110,7 @@ final class SceneHitGeometry {
         }
         if (l.w <= 0f || l.h <= 0f) return null;
         float hitY = ly, hitH = l.h;
-        if (ElementTraits.isFieldset(tag)) {
+        if (def.role() == ElementRole.FIELDSET) {
             SceneLayer legend = renderedLegend(l);
             if (legend != null) {
                 float shift = Math.max(0f, (legend.h - l.bT) / 2f);
@@ -125,7 +123,7 @@ final class SceneHitGeometry {
         // 角丸の角の外は当たらない（CSS Backgrounds 3 §5.3。描く形と同じ。M9-1 ⑥）
         if (l.corners != null && l.corners.signedDistance((float) (px - lx), (float) (py - ly)) > 0f) return null;
         if (!isInteractiveOrOpaque(l, st)) return null;
-        if (ElementTraits.isImage(tag) && l.values().has("data-hit-alpha") && s.ctx.alphaHitTest() != null && st != null) {
+        if (def.role() == ElementRole.IMG && l.values().has("data-hit-alpha") && s.ctx.alphaHitTest() != null && st != null) {
             float iw = Math.max(0f, l.w - l.bL - l.bR), ih = Math.max(0f, l.h - l.bT - l.bB);
             double ix = px - (lx + l.bL), iy = py - (ly + l.bT);
             if (ix < 0 || ix > iw || iy < 0 || iy > ih) return null;
@@ -143,9 +141,9 @@ final class SceneHitGeometry {
 
     /** 利用者がスクロールできる箱（シーンの印 {@link SceneLayer#wantsScrollbars}。{@code html}・{@code body} は常に）で点を含むなら的に足す。 */
     private static void addScrollTarget(SceneLayer l, float lx, float ly, double px, double py, HitScratch s) {
-        String tag = l.tag;
-        boolean scrollable = "html".equals(tag) || "body".equals(tag) || l.wantsScrollbars();
-        if (!scrollable || l.anonymous() || "root".equals(tag)) return;
+        ElementRole role = l.def.role();
+        boolean scrollable = role == ElementRole.HTML || role == ElementRole.BODY || l.wantsScrollbars();
+        if (!scrollable || l.anonymous() || role == ElementRole.DOCUMENT) return;
         Style st = l.style != null ? l.style.typed() : null;
         if (st != null && (st.inheritedPaint.pointerEvents == CssKeywords.PointerEvents.NONE || st.inherited.visibility != Visibility.VISIBLE)) return;
         double localX = px - lx, localY = py - ly;
@@ -174,15 +172,9 @@ final class SceneHitGeometry {
     }
 
     private static boolean isInteractiveOrOpaque(SceneLayer l, Style st) {
-        String tag = l.tag;
-        if (ElementTraits.isFormControl(tag) || ElementTraits.isAnchor(tag)) return true;
-        if (ElementTraits.isBuiltinReplacedMedia(tag) || ElementTraits.isMediaPlayer(tag)
-                || ReplacedElements.isHost(tag) || Scene3DTags.isScene(tag)) {
-            return true;
-        }
-        if (ElementTraits.isClickActivated(tag)) return true;
+        if (l.def.hitTarget()) return true;
         DomValues values = l.values();
-        if (ElementTraits.isLabel(tag) && values.has("for")) return true;
+        if (l.def.forwardsClick() && values.has("for")) return true;
         if (values.has("title") || values.has("data-tooltip") || values.has("draggable") || values.hasEventHandlers()) return true;
         if (l.interactive()) return true;
         if (st != null) {
@@ -199,17 +191,17 @@ final class SceneHitGeometry {
     }
 
     static boolean isVisible(SceneLayer l, float lx, float ly, PropertyTrees dyn) {
-        if (l.displayNone() || ElementTraits.isOption(l.tag)) return false;
+        if (l.displayNone() || l.def.role() == ElementRole.OPTION) return false;
         return !l.contentVisibilityAuto() || dyn.scroll.nearViewport(lx, ly, l.w, l.h);
     }
 
     static boolean isValueControl(SceneLayer l) {
-        return ElementTraits.isValueControl(l.tag);
+        return l.def.valueControl();
     }
 
     static boolean withinChildClip(SceneLayer l, float lx, float ly, double px, double py) {
-        String tag = l.tag;
-        if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag) || "#text".equals(tag)) return true;
+        ElementRole role = l.def.role();
+        if (role == ElementRole.DOCUMENT || role == ElementRole.HTML || role == ElementRole.BODY || role == ElementRole.TEXT) return true;
         if (l.clipsX() && (px < lx + l.bL || px > lx + l.w - l.bR)) return false;
         if (l.clipsY() && (py < ly + l.bT || py > ly + l.h - l.bB)) return false;
         // 両方向を切る箱は内側の角丸の外の子を描かない（描画と同じ式。M9-1 ⑥）

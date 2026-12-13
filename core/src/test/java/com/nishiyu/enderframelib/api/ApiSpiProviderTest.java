@@ -6,10 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.core.dom.node.HostSyntax;
-import com.nishiyu.enderframelib.core.dom.node.ReplacedKind;
+import com.nishiyu.enderframelib.core.dom.element.ReplacedKind;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.parser.HtmlParser;
-import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
+import com.nishiyu.enderframelib.core.dom.node.ElementRegistry;
+import com.nishiyu.enderframelib.core.dom.element.ReplacedContent;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -30,11 +31,11 @@ class ApiSpiProviderTest {
 
     @Test
     void replacedElementsAreRegisteredWithTheirKindAndHooks() {
-        assertTrue(ReplacedElements.isHostImageLike("x-spi-img"));
-        assertEquals(ReplacedKind.IMAGE_LIKE, ReplacedElements.painterOf("x-spi-img").kind());
-        assertEquals("spi:abc", ReplacedElements.painterOf("x-spi-img").resolveSrc(Map.of("name", "abc"), "dflt"));
-        assertTrue(ReplacedElements.isHostScene("x-spi-scene"));
-        var scene = ReplacedElements.painterOf("x-spi-scene");
+        assertTrue((ElementRegistry.of("x-spi-img", null).replaced() == ReplacedContent.HOST_IMAGE));
+        assertEquals(ReplacedKind.IMAGE_LIKE, ElementRegistry.of("x-spi-img", null).host().kind());
+        assertEquals("spi:abc", ElementRegistry.of("x-spi-img", null).host().resolveSrc(Map.of("name", "abc"), "dflt"));
+        assertTrue((ElementRegistry.of("x-spi-scene", null).replaced() == ReplacedContent.HOST_SCENE));
+        var scene = ElementRegistry.of("x-spi-scene", null).host();
         assertEquals(77, scene.sceneHeight());
         assertEquals(55, scene.sceneMinWidth());
         assertEquals(false, scene.sceneFillsWidth());
