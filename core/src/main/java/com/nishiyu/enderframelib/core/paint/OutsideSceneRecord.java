@@ -76,15 +76,6 @@ final class OutsideSceneRecord {
     /** 今の走査の記録を始める（前の走査の記録は {@link #commit} まで読める）。 */
     void begin() { cur.clear(); }
 
-    /** 今の走査の記録の長さ（{@link #truncate} で戻す位置）。 */
-    int mark() { return cur.n; }
-
-    /** 今の走査の記録を {@code mark} まで戻す（保持層へ描いた範囲を、ふつうに描き直すとき）。 */
-    void truncate(int mark) {
-        if (mark >= cur.n) return;
-        cur.n = mark;
-    }
-
     /**
      * 描いた項目を記録する。{@code until} は項目の補間が止まる時刻（補間の無い項目は {@link #NONE}）。{@code cause} は動く項目を動かしている
      * 補間が止まる時刻（自分か祖先の錨の補間。{@link MotionDamage#cause}。動かない項目は {@link #NONE}）。{@code surface} は項目の属する保つ層
@@ -123,18 +114,16 @@ final class OutsideSceneRecord {
      * 描く項目の、前に描いた範囲を {@code damage} へ足す。変形・不透明度の補間でも全面にしない（M3e-7。今の姿勢の範囲は描く前に
      * {@link MotionDamage} が足す。以前は子孫の位置と層が変わるので全面にしていた）。動く項目を動かしていた補間が今は止まっていれば（前のフレームの
      * 後に終わった）、終わった後の位置を求めずに全面にする（補間 1 つの終わりに 1 度）。保つ層の中の項目は、その層の範囲（{@code layers}）へ足す
-     * （M3g-2。層割りの形が前の走査と違えば描画側が全てを描き直すので、層の位置が無い記録は根の全面にする）。
+     * （M3g-2）。層割りの形が前の走査と違えば、層の中の項目の記録は振り分けない（残る層は全面で、抜けた層の範囲は描画側が根の段で描き直す。
+     * M9-2F。以前は層の位置が無い記録で根を全面にした）。
      */
     void addDamage(SceneDamage.Rects damage, LayerDamage layers, long now, long prevNow) {
         Rec r = prev;
         boolean rootOnly = layers.size() == 0; // 保つ層があれば、根が全面でも層の範囲は振り分け続ける
         for (int k = 0; k < r.n && !(rootOnly && damage.full()); k++) {
             int s = r.surfaces[k];
-            SceneDamage.Rects to = s < 0 ? damage : s < layers.size() ? layers.of(s) : null;
-            if (to == null) {
-                damage.setFull("layers-changed");
-                return;
-            }
+            if (s >= 0 && layers.renewed()) continue; // 鍵の列が同じなら層の位置も同じ
+            SceneDamage.Rects to = s < 0 ? damage : layers.of(s);
             if (to.full()) continue;
             long cause = r.causes[k];
             if (cause != NONE && !(now < cause)) {

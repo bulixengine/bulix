@@ -71,9 +71,6 @@ public final class SceneWalker {
     /** 保つ層の画素を受けるので、項目の数に依らず層にするグループ（錨の通し番号ごと。{@link #announce}）。 */
     private boolean[] forced = new boolean[64];
     private final List<Group> layeredScratch = new ArrayList<>();
-    /** 記録中の保持層の、記録を始めたときの動く項目の記録の長さ（入れ子の順）。 */
-    private int[] openMark = new int[4];
-    private int openN;
 
     /** 保つ層ごとの描き直す範囲（走査ごとに空にする）・この走査で錨を知らせた層・描画側の今の描く先の層（根の段は -1）。 */
     private final LayerDamage layerDamage = new LayerDamage();
@@ -130,8 +127,8 @@ public final class SceneWalker {
             motionDamage.at(nowMs);
             this.painter = painter;
             this.exclude = f.excluded();
-            Layerization layers = scene ? painter.retain(source.properties().transform, nowMs, damage) : Layerization.NONE;
-            layerDamage.reset(layers, prevLayers);
+            Layerization layers = scene ? painter.retain(source.scene(), source.properties(), nowMs, damage) : Layerization.NONE;
+            layerDamage.reset(layers, prevLayers, damage);
             prevLayers = layers.isEmpty() ? null : layers;
             if (announced.length < layers.size()) announced = new boolean[layers.size()];
             else Arrays.fill(announced, false);
@@ -142,7 +139,7 @@ public final class SceneWalker {
             poses.begin(frame, nowMs, f.offsets(), scene ? source.properties().transform.motion() : MotionFrame.NONE, layers,
                     view != null ? view[0] : 0, view != null ? view[1] : 0);
             // 補間でカリングから外す範囲: 変形の木が持つ不変の値を、描く前の走査と描く走査で読む（M3d-7。走査器は求めない）
-            WalkMotion motion = scene ? new WalkMotion(source.properties().transform.unculled(), nowMs) : null;
+            WalkMotion motion = scene ? new WalkMotion(source.properties().transform.unculled()) : null;
             float[] repaint = null;
             if (damage == null || damage.everything()) layerDamage.setAllFull(damage == null ? "full" : damage.fullReason());
             if (damage != null) {
@@ -171,7 +168,6 @@ public final class SceneWalker {
             Arrays.fill(forced, 0, Math.min(forced.length, poses.seqCount()), false);
             layeredScratch.clear();
             nestedOpen = -1;
-            openN = 0;
             layerDamage.release();
             this.painter = null;
             this.exclude = null;
@@ -319,32 +315,12 @@ public final class SceneWalker {
             drawChained(el, r, av, parent, chain);
         }
 
+        /** スクロールの中身の保つ層（M9-2F）の中身を描くフレームは、中身の子を層の窓の全部でたどる（描き直す範囲の外の層の画素も描く）。 */
         @Override
-        public RetainPlan beginContent(SceneTraversal.Content c) {
-            Resolved r = poses.anchor(c.anchor);
-            if (!r.groups().isEmpty() || r.opacity() < 0.999f) return RetainPlan.NONE; // 祖先にグループがある中身は保持しない
-            RetainPlan d = painter.planRetained(contentAt(c));
-            if (d == null || d == RetainPlan.NONE) return RetainPlan.NONE;
-            leaveNested();
-            painter.syncLayers(List.of(), null);
-            if (d == RetainPlan.SKIP) { // 保持済みの層を重ねる: 中身はたどらない
-                painter.drawRetained(contentAt(c));
-                return RetainPlan.SKIP;
-            }
-            painter.beginRetained(contentAt(c));
-            if (openN == openMark.length) openMark = Arrays.copyOf(openMark, openN * 2);
-            openMark[openN++] = outside.mark();
-            return RetainPlan.RECORD;
-        }
-
-        @Override
-        public boolean endContent(SceneTraversal.Content c) {
-            leaveNested();
-            painter.syncLayers(List.of(), null);
-            int mark = openMark[--openN];
-            if (painter.endRetained(contentAt(c))) return true;
-            outside.truncate(mark); // 保持できなかった: 同じ中身をふつうに描き直すので、記録した分を捨てる
-            return false;
+        public float[] contentCull(SceneTraversal.Content c) {
+            WalkAnchor a = c.anchor;
+            int i = poses.retainedIndex(a);
+            return i < 0 || i >= still.length || still[i] || !announced[i] ? null : a.view;
         }
     }
 
@@ -494,31 +470,7 @@ public final class SceneWalker {
         }
     }
 
-    /** 保持層の中身の文脈（使い回す。保持の呼び出しの間だけ有効）。 */
-    private final class ContentView implements LayerContext.Content {
-        SceneTraversal.Content c;
-
-        @Override public String id() { return c.id; }
-
-        @Override
-        public String ownerId() { // 中身の節の ID はコンテナの ID に接尾辞を足したもの（HtmlNode#scrollContentKey）
-            String id = id();
-            return id.endsWith(SCROLL_CONTENT_SUFFIX) ? id.substring(0, id.length() - SCROLL_CONTENT_SUFFIX.length()) : id;
-        }
-
-        @Override public Object token() { return c.token(); }
-
-        @Override public Resolved resolved() { return poses.anchor(c.anchor); }
-
-        @Override public Resolved owner(String id) { return poses.ancestor(c.anchor, id); }
-
-        @Override public ClipRect clip() { return c.clip; }
-
-        @Override public boolean retainable() { return traversal.contentRetainable(c); }
-    }
-
     private final ItemView itemView = new ItemView();
-    private final ContentView contentView = new ContentView();
 
     private LayerContext.Item itemAt(PaintItem el, Resolved r, AnimatedValues av, WalkAnchor parent) {
         itemView.el = el;
@@ -528,9 +480,5 @@ public final class SceneWalker {
         return itemView;
     }
 
-    private LayerContext.Content contentAt(SceneTraversal.Content c) {
-        contentView.c = c;
-        return contentView;
-    }
 
 }

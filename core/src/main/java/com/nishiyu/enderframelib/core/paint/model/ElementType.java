@@ -68,15 +68,6 @@ public enum ElementType {
         };
     }
 
-    /** 入力欄のカーソル・ゲージの値など、部品の状態で絵が変わるか（{@link #isExternallyDriven} とは別）。 */
-    public boolean hasLiveWidgetState() {
-        return switch (this) {
-            case INPUT, TEXTAREA, SELECT, PROGRESS -> true;
-            case NODE, RECT, TEXT, IMAGE, VIDEO, CANVAS, SCENE, RANGE, TOGGLE, CHECKBOX, RADIO,
-                 CIRCLE_BORDER, ROUNDED_BORDER, BUTTON, A -> false;
-        };
-    }
-
     /** 押下を自分で受け取る種類（アクションの有無に依らず、押下を消費する）。 */
     public boolean capturesPress() {
         return switch (this) {

@@ -86,7 +86,7 @@
 085: [~67] NODE rect=[12,110,190,478] color=#FFF8FAFC bg=#FF1E293B radii=[8,8,8,8]
 086: [~67_bg] RECT rect=[12,110,190,478] color=#FFF8FAFC bg=#FF1E293B r=8 radii=[8,8,8,8]
 087: [~67_b_round] ROUNDED_BORDER rect=[12,110,190,478] radii=[8,8,8,8] roundedBorder=[w=1.0,1.0,1.0,1.0,c=#FF334155,#FF334155,#FF334155,#FF334155]
-088: [~67_scrollc] NODE rect=[12,110,190,478] pointer-events=none
+088: [~67_scrollc] NODE rect=[12,110,190,478] clip=[13.0,111.2,201.0,587.0] pointer-events=none
 089: [~68] NODE rect=[25,123,164,25] color=#FF38BDF8 clip=[13.0,111.2,201.0,587.0]
 090: [~68_bg] RECT rect=[25,123,164,25] color=#FF38BDF8 clip=[13.0,111.2,201.0,587.0]
 091: [~68_b_bottom] RECT rect=[25,147,164,1] bg=#FF334155 clip=[13.0,111.2,201.0,587.0]
@@ -222,7 +222,7 @@
 221: [~157] NODE rect=[214,110,342,478] color=#FFF8FAFC bg=#FF1E293B radii=[8,8,8,8]
 222: [~157_bg] RECT rect=[214,110,342,478] color=#FFF8FAFC bg=#FF1E293B r=8 radii=[8,8,8,8]
 223: [~157_b_round] ROUNDED_BORDER rect=[214,110,342,478] radii=[8,8,8,8] roundedBorder=[w=1.0,1.0,1.0,1.0,c=#FF334155,#FF334155,#FF334155,#FF334155]
-224: [~157_scrollc] NODE rect=[214,110,342,478] pointer-events=none
+224: [~157_scrollc] NODE rect=[214,110,342,478] clip=[215.0,111.2,555.0,587.0] pointer-events=none
 225: [~158] NODE rect=[227,123,316,42] color=#FFF8FAFC clip=[215.0,111.2,555.0,587.0]
 226: [~158_bg] RECT rect=[227,123,316,42] color=#FFF8FAFC clip=[215.0,111.2,555.0,587.0]
 227: [~158_b_bottom] RECT rect=[227,164,316,1] bg=#FF334155 clip=[215.0,111.2,555.0,587.0]
@@ -480,7 +480,7 @@
 479: [~311] NODE rect=[568,110,220,478] color=#FFF8FAFC bg=#FF1E293B radii=[8,8,8,8]
 480: [~311_bg] RECT rect=[568,110,220,478] color=#FFF8FAFC bg=#FF1E293B r=8 radii=[8,8,8,8]
 481: [~311_b_round] ROUNDED_BORDER rect=[568,110,220,478] radii=[8,8,8,8] roundedBorder=[w=1.0,1.0,1.0,1.0,c=#FF334155,#FF334155,#FF334155,#FF334155]
-482: [~311_scrollc] NODE rect=[568,110,220,478] pointer-events=none
+482: [~311_scrollc] NODE rect=[568,110,220,478] clip=[569.0,111.2,787.0,587.0] pointer-events=none
 483: [~312] NODE rect=[581,123,194,42] color=#FF38BDF8 clip=[569.0,111.2,787.0,587.0]
 484: [~312_bg] RECT rect=[581,123,194,42] color=#FF38BDF8 clip=[569.0,111.2,787.0,587.0]
 485: [~312_b_bottom] RECT rect=[581,164,194,1] bg=#FF334155 clip=[569.0,111.2,787.0,587.0]

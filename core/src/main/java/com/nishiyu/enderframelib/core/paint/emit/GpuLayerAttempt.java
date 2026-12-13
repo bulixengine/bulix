@@ -2,8 +2,6 @@ package com.nishiyu.enderframelib.core.paint.emit;
 
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
-import com.nishiyu.enderframelib.core.paint.RetainPlan;
-import com.nishiyu.enderframelib.core.paint.port.GpuScrollLayer;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 
@@ -43,31 +41,4 @@ public final class GpuLayerAttempt {
         else sink.endGroup();
     }
 
-    /** スクロール保持層の方針。{@code sink} がなければ NONE。 */
-    public static RetainPlan planScroll(GpuSink sink, GpuScrollLayer info) {
-        return sink == null ? RetainPlan.NONE : sink.planScrollLayer(info);
-    }
-
-    /** 境界矩形だけでスクロール保持層の方針を問い合わせる（対応していなければ null）。 */
-    public static RetainPlan planScrollBounds(GpuSink sink, String key, Object token, com.nishiyu.enderframelib.core.raster.Matrix2D pose,
-                                       int x0, int y0, int x1, int y1) {
-        return sink == null ? RetainPlan.NONE : sink.planScrollLayerBounds(key, token, pose, x0, y0, x1, y1);
-    }
-
-    /** 保持済みのスクロール層を重ねる。 */
-    public static void drawScroll(GpuSink sink, GpuScrollLayer l) {
-        if (l != null && sink != null) sink.drawScrollLayer(l);
-    }
-
-    /** 保持層への記録を始める。始めたら true。 */
-    public static boolean beginScroll(GpuSink sink, GpuScrollLayer l) {
-        if (l == null || sink == null) return false;
-        sink.beginScrollLayer(l);
-        return true;
-    }
-
-    /** 保持層への記録を終える。保持できなければ false（層は捨てられる）。{@code l} か {@code sink} がなければ true。 */
-    public static boolean endScroll(GpuSink sink, GpuScrollLayer l) {
-        return l == null || sink == null || sink.endScrollLayer(l);
-    }
 }

@@ -4,8 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
-import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -45,34 +43,6 @@ class TileSurfaceTest {
         assertTrue(s.isClear(2, 0));
         assertEquals(1, s.filledTiles());
         assertEquals(1, pool.idle());
-    }
-
-    @Test
-    void overMergesSourceOverAndCollapsesBackToOneColor() {
-        int w = 64, h = 64;
-        TileSurface.Pool pool = new TileSurface.Pool(64);
-        TileSurface s = new TileSurface(w, h, pool);
-        int[] base = new int[w * h];
-        fill(base, w, 0, 0, w, h, HALF);
-        s.put(0, 0, base, w);
-        int[] top = new int[w * h];
-        Random rnd = new Random(7);
-        for (int i = 0; i < top.length; i += 3) top[i] = premul(rnd.nextInt());
-        s.over(0, 0, top, w);
-        int[] want = new int[w * h];
-        for (int i = 0; i < want.length; i++) want[i] = top[i] == 0 ? HALF : (top[i] >>> 24) == 0xFF ? top[i] : SoftShapes.over(top[i], HALF);
-        assertArrayEquals(want, copy(s));
-        assertEquals(1, s.filledTiles());
-        // 不透明な単色で全部を覆うと、配列を返して色の 1 語に戻る
-        int[] cover = new int[w * h];
-        fill(cover, w, 0, 0, w, h, OPAQUE);
-        s.over(0, 0, cover, w);
-        assertEquals(0, s.filledTiles());
-        assertEquals(1, s.solidTiles());
-        assertEquals(OPAQUE, s.get(10, 10));
-        // 何も重ねないなら何も変わらない
-        s.over(0, 0, new int[w * h], w);
-        assertEquals(OPAQUE, s.get(63, 63));
     }
 
     @Test
@@ -118,12 +88,5 @@ class TileSurfaceTest {
 
     private static void fill(int[] px, int w, int x0, int y0, int x1, int y1, int c) {
         for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) px[y * w + x] = c;
-    }
-
-    /** 乱数の色を事前乗算にする。 */
-    private static int premul(int c) {
-        int a = c >>> 24;
-        int r = ((c >>> 16) & 0xFF) * a / 255, g = ((c >>> 8) & 0xFF) * a / 255, b = (c & 0xFF) * a / 255;
-        return a << 24 | r << 16 | g << 8 | b;
     }
 }

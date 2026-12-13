@@ -52,6 +52,13 @@ public final class WalkAnchor {
     int[] window;
     /** 保つ層の動く範囲（画面の画素 {@code {x0, y0, x1, y1}}。見積もれなければ null。{@code WalkPoses#envelope}。入れ物は走査をまたいで使い回す）。 */
     int[] envelope;
+    /**
+     * スクロールの中身の層の錨なら、層の窓のビューポートの座標の矩形（CSS px の {@code {x0, y0, x1, y1}}。中身の子をたどる範囲。M9-2F）。それ以外は
+     * null。
+     */
+    float[] view;
+    /** 保つ層の錨なら、根の基準を層の画素の座標へ写した姿勢（錨の無い持ち主のクリップ。{@link WalkPoses#ancestor}。まだ作っていなければ null）。 */
+    SceneWalker.Resolved rootIn;
 
     /** まだ求めていない印。 */
     static final int UNKNOWN = -2;
@@ -80,6 +87,8 @@ public final class WalkAnchor {
         retained = UNKNOWN;
         surface = UNKNOWN;
         inner = null;
+        view = null;
+        rootIn = null;
     }
 
     /** 走査の終わりに、前のシーンの値を持ち続けないよう参照を放す。 */
@@ -90,6 +99,7 @@ public final class WalkAnchor {
         curveLooked = false;
         causeUntil = Long.MIN_VALUE;
         inner = null;
+        rootIn = null;
         own.release();
     }
 

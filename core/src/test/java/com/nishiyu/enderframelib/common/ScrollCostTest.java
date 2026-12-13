@@ -93,7 +93,7 @@ class ScrollCostTest {
         assertTrue(cpuMs[1] < cpuMs[0] * 3 + 2.0, "新経路の CPU が従来経路に比べて大きく悪化している: 従来 " + cpuMs[0] + " ms / 新 " + cpuMs[1] + " ms");
     }
 
-    /** 診断: 画面の中に収まるスクロールコンテナで、スクロール層の保持あり / なしの CPU 時間とヒープ（フレームの描画まで）。 */
+    /** 診断: 画面の中に収まるスクロールコンテナで、中身の層（M9-2F）を保つ / 保たないの CPU 時間とヒープ（フレームの描画まで）。 */
     @Test
     @Tag("timing")
     void measureScrollWithRetainedLayers() {
@@ -111,10 +111,12 @@ class ScrollCostTest {
         for (int mode = 0; mode < 2; mode++) {
             boolean retain = mode == 1;
             StandaloneHost view = new StandaloneHost(html, 520, 520, FontResolver.FALLBACK);
-            try (var backend = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(520, 520).retainScrollLayers(retain)) {
+            try (var backend = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(520, 520).retainLayers(retain)) {
                 long now = 1000;
                 view.frame(now, backend, true);
                 view.mouseMove(200, 250);
+                view.scroll(0, -3); // 中身の層は量が 0 でないコンテナだけ（0 との往復は毎回層を組み直す）。途中の位置から往復する
+                view.frame(now += 16, backend, true);
                 var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
                 long tid = Thread.currentThread().getId();
                 int warm = 300, n = 600;
@@ -126,12 +128,13 @@ class ScrollCostTest {
                     view.frame(now, backend, true);
                 }
                 cpuMs[mode] = (mx.getThreadCpuTime(tid) - cpu0) / 1e6 / n;
+                var gpu = backend.gpuBackend();
                 if (retain) {
-                    assertTrue(backend.scrollLayersSkipped() > backend.scrollLayersRecorded() * 10, "保持した層が使われていない（毎フレーム記録し直している）: skipped "
-                            + backend.scrollLayersSkipped() + " recorded " + backend.scrollLayersRecorded());
+                    assertTrue(gpu.retainedComposites() > 0 && gpu.retainedLayerRedraws() * 10 < warm + n,
+                            "中身の層が使われていない（毎フレーム描き直している）: redraws " + gpu.retainedLayerRedraws());
                 }
-                out.append(String.format(" | retain=%b: cpu %.3f ms, alloc %.1f KB per scroll+frame (skipped %d, recorded %d)", retain, cpuMs[mode],
-                        (mx.getThreadAllocatedBytes(tid) - alloc0) / 1024.0 / n, backend.scrollLayersSkipped(), backend.scrollLayersRecorded()));
+                out.append(String.format(" | retain=%b: cpu %.3f ms, alloc %.1f KB per scroll+frame (redraws %d, shifts %d)", retain, cpuMs[mode],
+                        (mx.getThreadAllocatedBytes(tid) - alloc0) / 1024.0 / n, gpu.retainedLayerRedraws(), gpu.retainedLayerShifts()));
             } finally {
                 view.close();
             }
@@ -161,6 +164,8 @@ class ScrollCostTest {
             long now = 1000;
             view.frame(now, backend, true);
             view.mouseMove(200, 250);
+            view.scroll(0, -3); // 途中の位置から往復する（量が 0 との往復は毎回層を組み直す）
+            view.frame(now += 16, backend, true);
             var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
             long tid = Thread.currentThread().getId();
             int warm = 200, n = 600;
@@ -195,7 +200,7 @@ class ScrollCostTest {
             double scrollMedianMs = scrollNs[n / 2] / 1e6;
             double medianMs = frameNs[n / 2] / 1e6, p90Ms = frameNs[n * 9 / 10] / 1e6;
             double kb = (mx.getThreadAllocatedBytes(tid) - alloc0) / 1024.0 / n;
-            assertTrue(backend.scrollLayersSkipped() > backend.scrollLayersRecorded() * 10, "保持した層が使われていない");
+            assertTrue(backend.gpuBackend().retainedLayerRedraws() * 10 < warm + n, "中身の層が使われていない");
             System.out.println(String.format("SCROLL-PACED idle-frame median %.3f ms; (scroll %.3f ms + frame) median %.3f ms, p90 %.3f ms, alloc %.1f KB per scroll+frame (GPU が追いついた状態・壁時計)", idleMs, scrollMedianMs, medianMs, p90Ms, kb));
             assertTrue(medianMs < 3.0, "休みを入れたスクロール 1 回の中央値が大きすぎる: " + medianMs);
         } finally {

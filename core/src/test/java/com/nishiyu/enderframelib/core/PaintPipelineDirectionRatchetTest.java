@@ -43,7 +43,7 @@ class PaintPipelineDirectionRatchetTest {
 
     /** CPU の側の型の参照（GPU の側が読んでよいのは {@code SceneRasterizer} とその切り替え {@code SceneRasterizer.Switches} だけ）。 */
     private static final java.util.regex.Pattern SOFTWARE_TYPE_REF = java.util.regex.Pattern.compile(
-            "paint\\.software\\.(\\w+)|\\b(SoftwareRenderBackend|CpuRaster|ItemRaster|TextRaster|ItemClips|ScrollRetain|LayerFx|PixelOps|TileQueue|GlyphCache)\\b");
+            "paint\\.software\\.(\\w+)|\\b(SoftwareRenderBackend|CpuRaster|ItemRaster|TextRaster|ItemClips|LayerFx|PixelOps|TileQueue|GlyphCache)\\b");
 
     @Test
     void softwareDoesNotKnowTheGpuSide() throws IOException {

@@ -379,4 +379,79 @@ class RetainedLayersTest {
         int with = opsPerFrame(withLayer, hover), without = opsPerFrame(root + "<div id=k><i></i></div>", hover);
         assertTrue(with <= without + 2, "ホバーの往復で保つ層の止まった中身を描いた: 層あり " + with + " / 止まった中身なし " + without);
     }
+
+    /**
+     * ホバーが格子のカードを次々に移る（カードの変形の遷移が始まり終わるので、保つ層が毎フレームのように出入りする。costGate・memgate の
+     * card-grid と同じ形。カードは overflow:hidden の切り取りを持つ）: 層の出入りは前と今の動く範囲・抜けた層の範囲だけを描き直し、根を全面に
+     * しない（M9-2F。以前は層が出入りするたびに全面）。動く範囲の外のタイルは段の併合の形に依らず同じ画素（段を続けて描く）なので、絵は毎フレーム
+     * 新しい描画器で一から描いた絵と一致する。
+     */
+    @Test
+    void layersEnteringAndLeavingRepaintOnlyTheirRanges() {
+        StringBuilder cards = new StringBuilder();
+        for (int i = 0; i < 12; i++) {
+            cards.append("<div class=card id=c").append(i).append("><b>card ").append(i).append("</b><p>a few words of text</p></div>");
+        }
+        String html = "<style>html{background:#eef}body{margin:0;font:12px sans-serif}"
+                + "#g{display:flex;flex-wrap:wrap;gap:8px;padding:10px}"
+                + ".card{width:80px;height:70px;background:rgba(255,255,255,.85);border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.3);"
+                + "transition:transform .1s}.card:hover{transform:translateY(-3px)}"
+                + ".t{position:absolute;left:0;top:250px;width:400px;height:40px;background:rgba(40,60,120,.5)}</style>"
+                + "<div id=g>" + cards + "</div><div class=t>static band</div>";
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
+             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            long t = 1000;
+            v.frame(t, twin, true);
+            long full = twin.partial.fullFrames();
+            for (int i = 0; i < 48; i++) {
+                if (i % 3 == 0) v.ui().edits().hover(v.root().getNodeById("c" + (i / 3) % 12).key());
+                v.frame(t += 16, twin, true);
+            }
+            if (!twin.report.isEmpty()) fail(twin.report.toString());
+            assertTrue(twin.partial.retainer().fullRedraws > 0, "前提: カードを層にした");
+            assertTrue(twin.partial.fullFrames() - full <= 2, "層の出入りで根を全面で描き直した: " + (twin.partial.fullFrames() - full) + " / 48");
+        }
+    }
+
+    /**
+     * バイトの上限で層が抜ける（シーンの違いを伴わない）: 隅で跳び続ける（1 フレームに 125px 動く）深い層を保っている所へ、浅い大きな層が 30 枚動き始めて上限を越え、深い層は
+     * 採る順の最後なので保たれなくなる。抜けた層を前のフレームに重ねた所は、層の錨の記録（根の段の座標）と、層の出入りのフレームに足す前の
+     * 動く範囲（RetainedLayers#begin）で根の段を描き直す（抜けた層の中の記録は層の座標なので使わない。M9-2F）。絵は毎フレーム新しい描画器で
+     * 一から描いた絵と一致する。
+     */
+    @Test
+    void aLayerDroppedByTheByteBudgetLeavesNoTrace() {
+        StringBuilder sb = new StringBuilder("<style>body{margin:0;background:#fff}@keyframes spin{to{transform:rotate(360deg)}}"
+                + ".b{position:absolute;width:900px;height:700px;background:rgba(51,102,204,.2)}.go .b{animation:spin 2s linear infinite}"
+                + "@keyframes jump{from{transform:translateY(0)}to{transform:translateY(-500px)}}"
+                + "#a{position:absolute;left:1450px;top:1040px;width:140px;height:140px}#a i{display:block;width:100px;height:40px;margin:50px 20px;"
+                + "background:#c33;animation:jump 64ms linear infinite}</style><div id=a><div><i></i></div></div><div id=s>");
+        for (int i = 0; i < 30; i++) sb.append("<div class=b style='left:").append(i % 6 * 64).append("px;top:").append(i / 6 * 64).append("px'></div>");
+        sb.append("</div>");
+        int bw = 1600, bh = 1200;
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(bw, bh, 1f).promoteByCost(false);
+             StandaloneHost v = new StandaloneHost(sb.toString(), bw, bh, FontResolver.FALLBACK)) {
+            long t = 1000;
+            StringBuilder report = new StringBuilder();
+            int keptBefore = 0, keptAfter = 0;
+            for (int i = 0; i < 8; i++) {
+                if (i == 4) v.root().getNodeById("s").setAttribute("class", "go");
+                v.frame(t += 16, be, true);
+                if (i == 3) keptBefore = be.retainer().heldKeys().length;
+                if (i == 7) keptAfter = be.retainer().heldKeys().length;
+                int[] got = be.pixmap().pixels();
+                try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(bw, bh, 1f).promoteByCost(false)) {
+                    v.frame(t, fresh, true);
+                    int[] want = fresh.pixmap().pixels();
+                    int diff = 0, first = -1;
+                    for (int k = 0; k < want.length; k++) if (want[k] != got[k] && diff++ == 0) first = k;
+                    if (diff > 0) report.append("\n  frame ").append(i).append(": ").append(diff).append(" 画素（最初は ").append(first % bw).append(',').append(first / bw).append('）');
+                }
+            }
+            assertEquals(1, keptBefore, "前提: 隅の層だけを保つ");
+            assertTrue(keptAfter > 1 && keptAfter < 31, "前提: 上限で絞った: " + keptAfter);
+            if (!report.isEmpty()) fail("全面描画と違う:" + report);
+        }
+    }
 }
+

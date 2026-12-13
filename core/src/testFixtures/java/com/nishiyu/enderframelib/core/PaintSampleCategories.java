@@ -75,7 +75,7 @@ public final class PaintSampleCategories {
         if (c.contains(".core.paint.gpu.") || c.contains(".core.paint.port.") || c.contains(".core.kernel.gpu.")) return "paint.gpu-record";
         if (c.contains(".core.paint.emit.")) return "paint.shapes";
         if (c.contains(".core.paint.software.") || c.contains(".core.raster.") || c.contains(".core.text.")) return "paint.raster";
-        if (simple.contains("Damage") || simple.equals("RetainPlan") || simple.equals("OutsideSceneRecord")) return "paint.damage";
+        if (simple.contains("Damage") || simple.equals("OutsideSceneRecord")) return "paint.damage";
         if (c.contains(".core.paint.")) return "paint.traverse";
         return "paint.other";
     }

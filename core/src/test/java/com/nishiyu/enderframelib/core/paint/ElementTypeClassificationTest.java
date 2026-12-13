@@ -35,10 +35,8 @@ class ElementTypeClassificationTest {
     @Test
     void classificationsMatchTheKnownSets() {
         Set<ElementType> external = EnumSet.of(ElementType.IMAGE, ElementType.VIDEO, ElementType.CANVAS, ElementType.SCENE);
-        Set<ElementType> live = EnumSet.of(ElementType.INPUT, ElementType.TEXTAREA, ElementType.SELECT, ElementType.PROGRESS);
         for (ElementType t : ElementType.values()) {
             assertEquals(external.contains(t), t.isExternallyDriven(), "isExternallyDriven " + t);
-            assertEquals(live.contains(t), t.hasLiveWidgetState(), "hasLiveWidgetState " + t);
         }
         Set<ElementType> press = EnumSet.of(ElementType.SCENE, ElementType.TEXTAREA, ElementType.INPUT, ElementType.SELECT, ElementType.RANGE);
         for (ElementType t : ElementType.values()) {

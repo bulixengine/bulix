@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import com.nishiyu.enderframelib.core.paint.scene.ScrollLayering;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
 import java.util.ArrayList;
@@ -98,11 +99,19 @@ final class WalkPoses {
     /** 走査の層割り（{@link #begin} で渡したもの。層を保たない走査では空）。 */
     Layerization layers() { return layers; }
 
-    /** 錨 {@code a} が保つ層の錨なら層割りの位置、そうでなければ -1（節の錨だけ。錨ごとに 1 度だけ引く）。 */
+    /**
+     * 錨 {@code a} が保つ層の錨なら層割りの位置、そうでなければ -1（節の錨と、スクロールの中身の節の錨〈コンテナの鍵の中身の層。M9-2F〉だけ。
+     * 錨ごとに 1 度だけ引く）。
+     */
     int retainedIndex(WalkAnchor a) {
         if (a == null || layers.isEmpty()) return -1;
         if (a.retained == WalkAnchor.UNKNOWN) {
-            a.retained = a.item instanceof OpItem it && it.isNodeAnchor() ? layers.indexOfKey(it.motionKey()) : -1;
+            int r = -1;
+            if (a.item instanceof OpItem it && it.motionKey() != 0) {
+                if (it.isNodeAnchor()) r = layers.indexOfKey(it.motionKey());
+                else if (it.type() == ElementType.NODE && isScrollContent(it)) r = layers.indexOfKey(ScrollLayering.contentKey(it.motionKey()));
+            }
+            a.retained = r;
         }
         return a.retained;
     }
@@ -258,6 +267,7 @@ final class WalkPoses {
      * （{@link #window}）の左上を引いたもの。不透明度とグループは断つ。窓の大きさを錨に書く。
      */
     private Resolved local(WalkAnchor a, int li, Resolved device, Resolved parent) {
+        if (layers.isScroll(li)) return scrollLocal(a, device, parent);
         PaintItem el = a.item;
         SceneLayer l = layers.layer(li);
         boolean rel = el.relativeOrigin();
@@ -281,6 +291,93 @@ final class WalkPoses {
         a.innerH = win[3] - win[1];
         Matrix2D pose = new Matrix2D(k, 0.0, 0.0, k, PAD - fx - win[0], PAD - fy - win[1]);
         return new Resolved(pose, 1f, 1f, List.of(), device.anim());
+    }
+
+    /**
+     * スクロールの中身の層の錨 {@code a}（姿勢 {@code device}・親〈コンテナ〉の基準 {@code parent}）の、子孫が基準にする姿勢（M9-2F）: 中身の局所の
+     * 座標を親の基準の倍率で写した層の画素（中身の座標。スクロール量に依らない）から窓の左上を引いたもの。窓はコンテナの枠の画面に見える所を
+     * 含むタイル（{@link #SCROLL_TILE}）の格子の矩形で、大きさは枠（画面で抑える）よりタイル 1 つ大きい一定の値（スクロールで窓が動いても大きさが
+     * 変わらず、描画器は前の画素をタイルの単位でずらして使う）。軸に沿う姿勢では錨の位置の小数の部分を層の画素に持たせ（層を整数のずれで重ねる。
+     * 一から描いた絵と同じ画素）、動く範囲はコンテナの枠（中身は枠の切り取りの中だけに見える）。窓のビューポートの座標を錨に書く（中身の子を
+     * たどる範囲）。
+     */
+    private Resolved scrollLocal(WalkAnchor a, Resolved device, Resolved parent) {
+        PaintItem el = a.item;
+        Matrix2D b = parent != null ? parent.pose() : frame, d = device.pose();
+        double k = b.meanScale();
+        if (!(k > 0.0) || !Double.isFinite(k)) k = 1.0;
+        double[] box = boxScratch; // コンテナの枠（中身の節の矩形は動かす前の枠）の画面の範囲
+        corners(b, el.x(), el.y(), el.x() + el.width(), el.y() + el.height(), box);
+        double vx0 = box[0], vy0 = box[1], vx1 = box[2], vy1 = box[3];
+        if (viewW > 0 && viewH > 0) {
+            vx0 = Math.max(vx0, 0.0);
+            vy0 = Math.max(vy0, 0.0);
+            vx1 = Math.min(vx1, viewW);
+            vy1 = Math.min(vy1, viewH);
+        }
+        boolean axis = d.b() == 0.0 && d.c() == 0.0 && d.a() == k && d.d() == k;
+        double fx = 0.0, fy = 0.0, sx = 0.0, sy = 0.0; // 位置の小数の部分と、画面 → 層の画素（中身の座標）のずれ
+        if (axis) { // 位置は 1/256 画素に丸めてから整数と端数に分ける（float の補間の誤差で端数が揺れて層を描き直さない）
+            double ex = Math.rint(d.e() * PHASE) / PHASE, ey = Math.rint(d.f() * PHASE) / PHASE;
+            sx = Math.floor(ex);
+            sy = Math.floor(ey);
+            fx = ex - sx;
+            fy = ey - sy;
+        } else {
+            Matrix2D inv = d.invert();
+            if (inv != null && inv.isFinite()) {
+                double[] lb = boxScratch2;
+                corners(Matrix2D.scale(k, k).multiply(inv), vx0, vy0, vx1, vy1, lb);
+                vx0 = lb[0];
+                vy0 = lb[1];
+                vx1 = lb[2];
+                vy1 = lb[3];
+            }
+        }
+        int t = SCROLL_TILE;
+        double side = viewW > 0 ? Math.min(box[2] - box[0], viewW) : box[2] - box[0];
+        double sideY = viewH > 0 ? Math.min(box[3] - box[1], viewH) : box[3] - box[1];
+        int lw = ((int) Math.ceil(Math.max(1.0, side) / t) + 1) * t, lh = ((int) Math.ceil(Math.max(1.0, sideY) / t) + 1) * t;
+        double ax0 = vx1 > vx0 ? vx0 - sx : 0.0, ay0 = vy1 > vy0 ? vy0 - sy : 0.0;
+        int ox = (int) Math.floor(ax0 / t) * t, oy = (int) Math.floor(ay0 / t) * t;
+        int[] win = a.window != null ? a.window : new int[4];
+        win[0] = ox;
+        win[1] = oy;
+        win[2] = ox + lw;
+        win[3] = oy + lh;
+        a.window = win;
+        a.innerW = lw;
+        a.innerH = lh;
+        int[] env = a.envelope != null ? a.envelope : new int[4];
+        env[0] = (int) Math.floor(box[0]) - 2;
+        env[1] = (int) Math.floor(box[1]) - 2;
+        env[2] = (int) Math.ceil(box[2]) + 2;
+        env[3] = (int) Math.ceil(box[3]) + 2;
+        a.envelope = env;
+        Matrix2D pose = new Matrix2D(k, 0.0, 0.0, k, fx - ox, fy - oy);
+        Matrix2D inv = pose.invert(), fi = frame.invert(); // 窓（層の画素）→ 画面 → ビューポートの座標
+        if (inv != null && fi != null) {
+            double[] v = boxScratch2;
+            corners(fi.multiply(d.multiply(inv)), 0.0, 0.0, lw, lh, v);
+            a.view = new float[]{(float) v[0], (float) v[1], (float) v[2], (float) v[3]};
+        }
+        return new Resolved(pose, 1f, 1f, List.of(), device.anim());
+    }
+
+    /** スクロールの中身の層の窓の格子と大きさの単位（層の画素。CPU の置き場のタイルと同じ。M9-2F）。 */
+    static final int SCROLL_TILE = 64;
+    /** スクロールの中身の層の位置の端数を丸める細かさ（1 画素の分割数。2 の冪なので丸めた値は double で正確）。 */
+    private static final double PHASE = 256.0;
+    private final double[] boxScratch = new double[4], boxScratch2 = new double[4];
+
+    /** 矩形 {@code [x0, x1) × [y0, y1)} を {@code m} で写した外接矩形を {@code out} に書く。 */
+    private static void corners(Matrix2D m, double x0, double y0, double x1, double y1, double[] out) {
+        double ax = m.applyX(x0, y0), ay = m.applyY(x0, y0), bx = m.applyX(x1, y0), by = m.applyY(x1, y0);
+        double cx = m.applyX(x1, y1), cy = m.applyY(x1, y1), dx = m.applyX(x0, y1), dy = m.applyY(x0, y1);
+        out[0] = Math.min(Math.min(ax, bx), Math.min(cx, dx));
+        out[1] = Math.min(Math.min(ay, by), Math.min(cy, dy));
+        out[2] = Math.max(Math.max(ax, bx), Math.max(cx, dx));
+        out[3] = Math.max(Math.max(ay, by), Math.max(cy, dy));
     }
 
     private final float[] reach = new float[12];
@@ -392,12 +489,25 @@ final class WalkPoses {
      */
     Resolved ancestor(WalkAnchor from, String id) {
         if (id == null) return null;
-        WalkAnchor a = from;
+        WalkAnchor a = from, layer = null;
         for (int guard = 0; a != null && guard < 1024; guard++, a = a.parent) {
-            if (a.item.idIs(id)) return base(a);
-            if (retainedIndex(a) >= 0) return LayerContext.OUTSIDE;
+            if (a.item.idIs(id)) return layer != null ? LayerContext.OUTSIDE : base(a);
+            if (layer == null && retainedIndex(a) >= 0) layer = a;
         }
-        return null;
+        // 錨の無い持ち主（中身の大きさ 0 の箱ほか）の矩形は根の座標: 根の段は描く先の基準（null）、保つ層の中では根の基準を層の画素へ写した姿勢
+        // （M9-2F。以前は層の外の持ち主として落とし、層の中の切り取りが効かなかった）
+        return layer != null ? rootIn(layer) : null;
+    }
+
+    /** 保つ層の錨 {@code layer} の、根の基準（描く先の基準 {@link #frame}）を層の画素の座標へ写した姿勢（錨ごとに 1 度だけ作る）。 */
+    private Resolved rootIn(WalkAnchor layer) {
+        if (layer.rootIn == null) {
+            Resolved dev = anchor(layer);
+            Matrix2D inv = dev != null ? dev.pose().invert() : null;
+            Matrix2D pose = inv == null || layer.inner == null ? frame : layer.inner.pose().multiply(inv).multiply(frame);
+            layer.rootIn = new Resolved(pose, 1f, 1f, List.of(), null);
+        }
+        return layer.rootIn;
     }
 
     private static boolean isIdentityGeometry(AnimatedValues a) {

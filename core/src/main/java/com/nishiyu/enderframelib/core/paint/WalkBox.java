@@ -107,11 +107,6 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
         return b;
     }
 
-    /** この層の下で補間が動いているか（中身を保持層にしない。{@link WalkSupport#contentRetainable}）。 */
-    boolean motionBelow() {
-        return motion.below(layer);
-    }
-
     @Override
     public WalkAnchor anchor() { return anchor; }
 
@@ -143,14 +138,13 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     }
 
     /**
-     * 子を描く範囲をビューポートへ戻す（保持層へ記録する中身は、後のフレームが重ねる画素を全部含む。描き直す範囲に絞った走査でも狭めない。M3e-7）。
-     * 範囲が変われば作った子を捨てる（範囲は作るときに子へ渡す）。範囲の無い箱（カリングしない）はそのまま。
+     * 子を描く範囲を {@code r}（ビューポートの座標の矩形の列）にする（保つ層の中身は、描き直す範囲に絞った走査でも層の窓の全部を描く。M9-2F。
+     * 以前は GPU の保持層のために範囲をビューポートへ戻した）。範囲が変われば作った子を捨てる（範囲は作るときに子へ渡す）。範囲の無い箱
+     * （カリングしない）はそのまま。
      */
-    void cullToViewport() {
-        if (cullBase == null) return;
-        float w = Math.round(dynamic.viewportW()), h = Math.round(dynamic.viewportH());
-        if (cullBase.length == 4 && cullBase[0] <= 0f && cullBase[1] <= 0f && cullBase[2] >= w && cullBase[3] >= h) return;
-        cullBase = new float[]{0f, 0f, w, h};
+    void cullTo(float[] r) {
+        if (cullBase == null || java.util.Arrays.equals(cullBase, r)) return;
+        cullBase = r;
         kids = null;
         allKids = null;
         culledAny = false;
@@ -168,7 +162,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
 
     /**
      * 子を描く範囲（子の組む座標）: 親から受けた範囲。中身をスクロール 0 で組むなら、描くときに今のスクロール量だけ戻すので、見える中身は組む座標で
-     * （範囲 + 今のスクロール量）。範囲はポートで狭めずビューポートの大きさのまま（GPU の保持層が後のフレームで使う画素を全部含む）。
+     * （範囲 + 今のスクロール量）。範囲はポートで狭めない（スクロールの中身の保つ層は窓の全部を描く。{@link #cullTo}）。
      */
     private float[] kidCull() {
         float[] r = cullBase;

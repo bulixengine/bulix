@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
-import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 
 import java.util.Arrays;
 
@@ -108,6 +107,40 @@ final class TileSurface {
         for (int t = 0; t < px.length; t++) clear(t);
     }
 
+    /**
+     * 画素を {@code (dtx, dty)} タイルだけずらす（M9-2F。保つ層の窓がタイルの格子の上で動いた: 新しいタイル {@code (tx, ty)} は前の
+     * {@code (tx - dtx, ty - dty)}）。面の外へ出たタイルは空きへ返し、外から入ったタイルは透明（描き直す範囲）。幅と高さがタイルの倍数でない面は
+     * ずらせない（縁のタイルが欠ける）: 偽を返して何もしない。
+     */
+    boolean shift(int dtx, int dty) {
+        if ((width & (SIZE - 1)) != 0 || (height & (SIZE - 1)) != 0) return false;
+        if (dtx == 0 && dty == 0) return true;
+        int[][] oldPx = px.clone();
+        int[] oldSolid = solid.clone();
+        boolean[] moved = new boolean[px.length];
+        for (int ty = 0; ty < rows; ty++) {
+            for (int tx = 0; tx < cols; tx++) {
+                int sx = tx - dtx, sy = ty - dty, t = ty * cols + tx;
+                if (sx < 0 || sy < 0 || sx >= cols || sy >= rows) {
+                    px[t] = null;
+                    solid[t] = 0;
+                    continue;
+                }
+                int s = sy * cols + sx;
+                px[t] = oldPx[s];
+                solid[t] = oldSolid[s];
+                moved[s] = true;
+            }
+        }
+        for (int s = 0; s < oldPx.length; s++) {
+            if (!moved[s] && oldPx[s] != null) {
+                pool.give(oldPx[s]);
+                filled--;
+            }
+        }
+        return true;
+    }
+
     /** 描き直す範囲 {@code damage}（同じ格子）の汚れたタイルを透明にする。 */
     void clearTiles(DamageRegion damage) {
         if (damage.isEmpty()) return;
@@ -151,41 +184,6 @@ final class TileSurface {
             filled++;
         }
         for (int y = 0; y < bh; y++) System.arraycopy(src, (y0 + y) * sw + x0, a, y << SHIFT, bw);
-    }
-
-    /**
-     * タイル {@code (tx, ty)} の上へ、作業用の画素 {@code src}（{@link #put} と同じ形）の同じ位置の画素を src-over で重ねる（段の併合。M3g-5 ②）。
-     * 重ねた後も全部が同じ色なら色だけを持つ。
-     */
-    void over(int tx, int ty, int[] src, int sw) {
-        int t = ty * cols + tx;
-        if (px[t] == null && solid[t] == 0) {
-            put(tx, ty, src, sw);
-            return;
-        }
-        int x0 = tx << SHIFT, y0 = ty << SHIFT, bw = Math.min(SIZE, width - x0), bh = Math.min(SIZE, height - y0);
-        if (uniform(src, sw, x0, y0, bw, bh, 0)) return; // 重ねるものが無い
-        int[] a = px[t];
-        if (a == null) { // 単色のタイルを画素にしてから重ねる
-            a = pool.take();
-            Arrays.fill(a, solid[t]);
-            px[t] = a;
-            solid[t] = 0;
-            filled++;
-        }
-        for (int y = 0; y < bh; y++) {
-            int so = (y0 + y) * sw + x0, o = y << SHIFT;
-            for (int x = 0; x < bw; x++, o++) {
-                int c = src[so + x];
-                if (c == 0) continue;
-                a[o] = (c >>> 24) == 0xFF ? c : SoftShapes.over(c, a[o]);
-            }
-        }
-        int c0 = a[0];
-        if (uniform(a, SIZE, 0, 0, bw, bh, c0)) {
-            clear(t);
-            solid[t] = c0;
-        }
     }
 
     private static boolean uniform(int[] src, int sw, int x0, int y0, int bw, int bh, int c0) {

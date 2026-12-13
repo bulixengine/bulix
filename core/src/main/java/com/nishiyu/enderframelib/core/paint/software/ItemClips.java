@@ -256,20 +256,6 @@ final class ItemClips {
         return finish(parts);
     }
 
-    /** 連鎖 {@code cr} のうち持ち主が {@code owner} の部品だけで切るクリップ（スクロールの保持層の切り取り）。部品が無ければ null。 */
-    Clip ownedBy(ClipRect cr, String owner) {
-        List<ClipPart> parts = new ArrayList<>(1);
-        if (cr != null && !cr.chain().isEmpty()) {
-            for (ClipChainPart p : cr.chain()) {
-                if (owner.equals(p.ownerId())) { ownerCount = 0; addPart(parts, p.rectView(), p.ownerId()); }
-            }
-        } else if (cr != null && owner.equals(cr.ownerId())) {
-            ownerCount = 0; // 持ち主の記録は使わない
-            addPart(parts, cr.toArray(), cr.ownerId());
-        }
-        return parts.isEmpty() ? null : finish(parts);
-    }
-
     /**
      * 同じ空間（同じ逆行列・同じ倍率）で、別の部品の領域をすっかり含む直角のクリップは、重ねても何も変わらないので除く。
      * 入れ子の箱が同じ範囲で切るとき（親が直角・子が丸角など）に、GPU が受け取れる部品数（{@link com.nishiyu.enderframelib.core.paint.port.GpuSink#MAX_CLIPS}）を超えて、

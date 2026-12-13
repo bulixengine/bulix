@@ -103,8 +103,8 @@ class TransformTreeTest {
         assertEquals(TestMotion.ACTIVE_MS + 500, t1.timeMs());
         assertSame(u, t1.unculled(), "時刻だけを替えた木は外す層の列を共有する（求め直さない）");
         assertSame(t0, t0.at(0L, null), "同じ時刻・平行移動なら同じ木");
-        assertTrue(u.movingBelow(outer, 10L) && u.activeAt(10L), "曲線が動いている時刻");
-        assertFalse(u.movingBelow(outer, TestMotion.ACTIVE_MS + 500) || u.activeAt(TestMotion.ACTIVE_MS + 500), "終わった時刻");
+        assertTrue(u.contains(outer) && u.activeAt(10L), "曲線が動いている時刻");
+        assertFalse(u.activeAt(TestMotion.ACTIVE_MS + 500), "終わった時刻");
         assertTrue(u.contains(inner), "終わっても曲線がある間はカリングから外す（forwards で止まる）");
         assertTrue(TransformTree.of(null, t0.motion(), null, 0L).unculled().isEmpty(), "シーン無しの木は層を指さない");
     }

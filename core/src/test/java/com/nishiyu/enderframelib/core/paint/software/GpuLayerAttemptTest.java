@@ -8,26 +8,22 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
-import com.nishiyu.enderframelib.core.paint.RetainPlan;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
-import com.nishiyu.enderframelib.core.paint.port.GpuScrollLayer;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Phase A-2 最終: 層（グループ・マスク・スクロール保持層）の GPU 問い合わせを {@link GpuLayerAttempt} へ集約した後の挙動。 */
+/** Phase A-2 最終: 層（グループ・マスク）の GPU 問い合わせを {@link GpuLayerAttempt} へ集約した後の挙動。 */
 class GpuLayerAttemptTest {
 
     private static final class LayerSink implements GpuSink {
         final boolean accept;
-        int begins, ends, masks, endMasks, plans, draws, beginScrolls, endScrolls;
+        int begins, ends, masks, endMasks;
         float opacity = -1;
         BlendMode blend;
         boolean sawExtras;
-        RetainPlan plan = RetainPlan.NONE;
-        boolean endScrollResult = true;
 
         LayerSink(boolean accept) { this.accept = accept; }
 
@@ -50,10 +46,6 @@ class GpuLayerAttemptTest {
         @Override public void endGroup() { ends++; }
         @Override public boolean beginMask() { masks++; return accept; }
         @Override public void endMask() { endMasks++; }
-        @Override public RetainPlan planScrollLayer(GpuScrollLayer l) { plans++; return plan; }
-        @Override public void drawScrollLayer(GpuScrollLayer l) { draws++; }
-        @Override public void beginScrollLayer(GpuScrollLayer l) { beginScrolls++; }
-        @Override public boolean endScrollLayer(GpuScrollLayer l) { endScrolls++; return endScrollResult; }
     }
 
     private static Group group(float opacity, LayerSpec spec) {
@@ -65,10 +57,6 @@ class GpuLayerAttemptTest {
         Group g = group(0.5f, null);
         assertFalse(GpuLayerAttempt.beginGroup(null, g, null));
         assertFalse(GpuLayerAttempt.beginMask(null));
-        assertEquals(RetainPlan.NONE, GpuLayerAttempt.planScroll(null, null));
-        assertFalse(GpuLayerAttempt.beginScroll(null, new GpuScrollLayer("k", null, Matrix2D.IDENTITY, null, null)));
-        assertTrue(GpuLayerAttempt.endScroll(null, null));
-        GpuLayerAttempt.drawScroll(null, null); // 例外なし
     }
 
     @Test
@@ -92,26 +80,6 @@ class GpuLayerAttemptTest {
         GpuLayerAttempt.end(s, true);
         assertEquals(1, s.ends);
         assertEquals(2, s.endMasks);
-    }
-
-    @Test
-    void scrollLayerProtocolIsForwarded() {
-        LayerSink s = new LayerSink(true);
-        GpuScrollLayer l = new GpuScrollLayer("k", null, Matrix2D.IDENTITY, null, null);
-        s.plan = RetainPlan.RECORD;
-        assertEquals(RetainPlan.RECORD, GpuLayerAttempt.planScroll(s, l));
-        assertFalse(GpuLayerAttempt.beginScroll(s, null), "層の情報がなければ記録しない");
-        assertTrue(GpuLayerAttempt.beginScroll(s, l));
-        GpuLayerAttempt.drawScroll(s, l);
-        GpuLayerAttempt.drawScroll(s, null);
-        assertTrue(GpuLayerAttempt.endScroll(s, l));
-        s.endScrollResult = false;
-        assertFalse(GpuLayerAttempt.endScroll(s, l), "保持できなかった答えが返る");
-        assertTrue(GpuLayerAttempt.endScroll(s, null), "情報がなければ true");
-        assertEquals(1, s.plans);
-        assertEquals(1, s.beginScrolls);
-        assertEquals(1, s.draws);
-        assertEquals(2, s.endScrolls);
     }
 
     private static final String BLUR = "<html><body style=\"margin:0\"><div style=\"width:40px;height:20px;background:#f00;"

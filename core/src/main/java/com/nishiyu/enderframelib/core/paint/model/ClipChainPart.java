@@ -69,14 +69,6 @@ public final class ClipChainPart {
         radiiX = rx;
     }
 
-    public int rectLength() {
-        return rect.length;
-    }
-
-    public float rectAt(int index) {
-        return rect[index];
-    }
-
     public String ownerId() {
         return ownerId;
     }

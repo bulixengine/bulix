@@ -83,33 +83,4 @@ public interface GpuLayerSink {
 
     /** 一番内側の層を閉じて親へ重ねる。 */
     default void endGroup() {}
-
-    /**
-     * スクロールコンテナの中身を保持した層として扱うかを決める（の受け皿（描画側の保持するスクロール層））。
-     * 既定は NONE。{@code SKIP} は保持済みの層を {@link #drawScrollLayer} で重ねる、{@code RECORD} は {@link #beginScrollLayer} 〜
-     * {@link #endScrollLayer} の間に描いた内容を層に保持する。
-     */
-    default com.nishiyu.enderframelib.core.paint.RetainPlan planScrollLayer(GpuScrollLayer layer) {
-        return com.nishiyu.enderframelib.core.paint.RetainPlan.NONE;
-    }
-
-    /**
-     * 境界矩形だけでスクロール保持層の方針を決める軽量版。{@code null} を返すと従来通り {@link GpuScrollLayer} を組んで
-     * {@link #planScrollLayer(GpuScrollLayer)} へ渡す。境界のみで {@code NONE} 等を返せる実装では {@code GpuClip} 構築を省ける。
-     */
-    default com.nishiyu.enderframelib.core.paint.RetainPlan planScrollLayerBounds(
-            String key, Object token, Matrix2D pose, int x0, int y0, int x1, int y1) {
-        return null;
-    }
-
-    /** 保持済みの層を、今の節の位置に合わせて（整数画素にずらして）重ねる。 */
-    default void drawScrollLayer(GpuScrollLayer layer) {}
-
-    /** 以降の描画を、保持する層へ入れる。 */
-    default void beginScrollLayer(GpuScrollLayer layer) {}
-
-    /** 保持する層への描画を終え、層を保存して重ねる。保持できなければ層を捨てて false。 */
-    default boolean endScrollLayer(GpuScrollLayer layer) {
-        return true;
-    }
 }

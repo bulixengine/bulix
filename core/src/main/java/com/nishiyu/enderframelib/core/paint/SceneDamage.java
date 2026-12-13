@@ -48,8 +48,10 @@ public final class SceneDamage {
         private int n;
         private boolean full, everything;
         private String why;
+        /** 今のシーンの、スクロール量の変わったコンテナとその祖先の層（M9-2F。保つ層の中でスクロールしたかを走査器が引く）。 */
+        public final ScrolledLayers scrolled = new ScrolledLayers();
 
-        public void clear() { n = 0; full = false; everything = false; why = null; }
+        public void clear() { n = 0; full = false; everything = false; why = null; scrolled.clear(); }
         /** 全面にする（{@code why} は診断用の理由）。保つ層の中身は層ごとの範囲で決める（M3g）。 */
         public void setFull(String why) { if (!full) this.why = why; full = true; n = 0; }
         /**
@@ -161,8 +163,10 @@ public final class SceneDamage {
     }
 
     private void compute(DisplayScene scene, PropertyTrees cur, ScrollOffsets curScroll) {
+        boolean local = prevScene == null || collectScrolled(scene, curScroll);
+        if (!scrolled.isEmpty()) markScrolledLayers(scene); // 根が全面でも、保つ層の中のスクロールは層の範囲に要る（M9-2F）
         if (prevScene == null || prevDyn.viewportW() != cur.viewportW() || prevDyn.viewportH() != cur.viewportH()) { out.setFull("first-or-viewport"); return; }
-        if (!collectScrolled(scene, curScroll)) { out.setFull("document-scroll-or-anchor"); return; }
+        if (!local) { out.setFull("document-scroll-or-anchor"); return; }
         if (prevScene == scene && scrolled.isEmpty()) return;
         if (!scrolled.isEmpty()) {
             markPaths(prevScene);
@@ -190,11 +194,13 @@ public final class SceneDamage {
     }
 
     /**
-     * スクロール量の変わった節を集める。文書のスクロール（根・html・body）と、アンカーが追従する文書のスクロールは全面（false）。
+     * スクロール量の変わった節を集める。文書のスクロール（根・html・body）と、アンカーが追従する文書のスクロールは全面（false。ほかの節も
+     * 集め終える）。
      * スクロールコンテナでない節の値は描画に効かないので数えない。
      */
     private boolean collectScrolled(DisplayScene scene, ScrollOffsets curScroll) {
         if (curScroll == prevScroll) return true; // 同じ写し: 量の変わった節は無い（スクロールしないフレームは表を見ない）
+        boolean document = false;
         for (int pass = 0; pass < 2; pass++) {
             ScrollOffsets from = pass == 0 ? curScroll : prevScroll, other = pass == 0 ? prevScroll : curScroll;
             for (int i = 0, n = from.size(); i < n; i++) {
@@ -204,11 +210,25 @@ public final class SceneDamage {
                 boolean container = (now != null && now.isScrollContainer()) || (was != null && was.isScrollContainer());
                 if (!container) continue;
                 String tag = node.tag;
-                if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag)) return false;
-                scrolled.put(node, Boolean.TRUE);
+                if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag)) document = true;
+                else scrolled.put(node, Boolean.TRUE);
             }
         }
-        return scrolled.isEmpty() || !(scene.hasAnchoredDescendants() || prevScene.hasAnchoredDescendants());
+        return !document && (scrolled.isEmpty() || !(scene.hasAnchoredDescendants() || prevScene.hasAnchoredDescendants()));
+    }
+
+    /**
+     * 今のシーン {@code s} の、スクロール量の変わったコンテナの層とその祖先の層を範囲に覚える（{@link ScrolledLayers}。M9-2F）。費用は
+     * コンテナの数 × 道の長さ。
+     */
+    private void markScrolledLayers(DisplayScene s) {
+        for (HtmlNode node : scrolled.keySet()) {
+            boolean[] first = {true};
+            s.forEachToRoot(node.nodeId(), true, null, (l, in) -> {
+                out.scrolled.mark(l, !first[0]);
+                first[0] = false;
+            });
+        }
     }
 
     /**

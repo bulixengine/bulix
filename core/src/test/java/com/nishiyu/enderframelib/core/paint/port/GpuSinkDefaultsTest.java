@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.core.paint.RetainPlan;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +23,5 @@ class GpuSinkDefaultsTest {
         };
         assertFalse(s.beginGroup(0.5f));
         assertNull(s.snapshotTarget());
-        assertEquals(RetainPlan.NONE, s.planScrollLayer(null));
-        assertTrue(s.endScrollLayer(null));
     }
 }

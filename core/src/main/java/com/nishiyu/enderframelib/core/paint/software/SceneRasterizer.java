@@ -4,14 +4,14 @@ import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 import com.nishiyu.enderframelib.core.paint.FrameDamage;
 import com.nishiyu.enderframelib.core.paint.LayerContext;
 import com.nishiyu.enderframelib.core.paint.LayerDamage;
+import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
-import com.nishiyu.enderframelib.core.paint.scene.TransformTree;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.Painter;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshots;
-import com.nishiyu.enderframelib.core.paint.RetainPlan;
 import com.nishiyu.enderframelib.core.paint.SceneDamage;
 import com.nishiyu.enderframelib.core.paint.SceneWalker;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
@@ -83,7 +83,6 @@ public final class SceneRasterizer {
     Scene3DSnapshot scene3d(long worldId) { return scene3d.get(worldId); }
     final GlyphCache glyphCache = new GlyphCache();
     final ItemClips clips;
-    private final ScrollRetain retain;
     final SceneWalker walker;
     private final boolean cullOffscreen;
     final boolean fastSolid;
@@ -141,7 +140,6 @@ public final class SceneRasterizer {
         this.fastSolid = switches.fastSolid();
         this.clips = new ItemClips(raster, frame, switches.shareClips());
         this.queue = new TileQueue(pool::release, switches.tiled(), raster.probe);
-        this.retain = new ScrollRetain(route, raster, clips, frame);
         this.retained = new RetainedLayers(this, layers);
     }
 
@@ -168,16 +166,15 @@ public final class SceneRasterizer {
             frameDamage.reset();
             return;
         }
-        run(q, q.damage(), null, 0f);
+        run(q, q.damage(), null);
     }
 
     /**
      * 準備したフレームを、描画先 {@code target} に重ねて描く。図形・層はまず {@code gpu} へ渡し、受け取られなかった図形だけを CPU の画素へ描く。
      * 描き直す範囲が決まったら {@code target} を範囲（前の画素を残せないときと全面の範囲では全面）で開き（M3e-7。以前は GPU がいつも全面を描いた）、
      * 走査も CPU の塗りも範囲に収める。範囲が空なら何も開かず描かない。描くものが無いフレームは全面で開く（塗りの色だけ）。
-     * {@code snapScrollOffsets} ならスクロールの中身の移動量をデバイス画素の整数倍へ丸める（保持したスクロール層をずらして使う画布）。
      */
-    public void paintOver(PreparedFrame p, GpuSink gpu, boolean snapScrollOffsets, OverTarget target) {
+    public void paintOver(PreparedFrame p, GpuSink gpu, OverTarget target) {
         PreparedFrame q = frameDamage.take(p, clearColor, hostFilter());
         if (q.frame().isEmpty()) {
             frameDamage.reset();
@@ -186,28 +183,27 @@ public final class SceneRasterizer {
         }
         over = target;
         try {
-            run(q, q.damage(), gpu, snapScrollOffsets ? dpr : 0f);
+            run(q, q.damage(), gpu);
         } finally {
             over = null;
         }
     }
 
-    private void run(PreparedFrame q, SceneDamage.Rects rects, GpuSink gpu, float snapDpr) {
+    private void run(PreparedFrame q, SceneDamage.Rects rects, GpuSink gpu) {
         scene3d = q.frame().scene() != null ? q.frame().scene().scene3d() : Scene3DSnapshots.EMPTY;
         route.begin(gpu);
-        walker.setScrollSnapDpr(snapDpr);
+        walker.setScrollSnapDpr(dpr); // スクロールの中身はデバイス画素の整数倍だけ動かす（中身の層を整数のずれで重ねる。M9-2F で CPU も）
         raster.beginFrame(clearColor, q.frame().isolatesRoot());
         partialActive = false;
-        retain.beginFrame();
         clips.beginFrame();
         boolean done = false;
         try {
             // 走査（アニメーション補間・親子の変形・グループの鎖）は走査器が受け持ち、ここは図形にして塗るだけ
             walker.run(q, frame, painter, rects);
             queue.flush(); // 開いたままの層の中身も、層を捨てる前に書き切る
-            // 保つ層の並びが前のフレームと違う（段の区切りが変わった）か、置き場が層を保てなかった: 全面で描き直す（保てなければ層を保たずに）
+            // 保つ層の並びが前のフレームと違う（段の区切りが変わった）: 前と今の動く範囲を描き直す。置き場が層を保てなかった: 全面で（層を保たずに）
             for (int k = 0; !retained.finish() && k < 2; k++) {
-                walker.run(q, frame, painter, null);
+                walker.run(q, frame, painter, retained.rewalk(rects));
                 queue.flush();
             }
             done = true;
@@ -327,7 +323,7 @@ public final class SceneRasterizer {
     private final Painter painter = new Painter() {
         @Override public boolean beginWalk(SceneDamage.Rects damage, LayerDamage layers) { return SceneRasterizer.this.beginWalk(damage, layers); }
         @Override public float[] repaintBounds() { return retained.active() ? retained.repaintBounds() : SceneRasterizer.this.repaintBounds(); }
-        @Override public Layerization retain(TransformTree t, long now, SceneDamage.Rects d) { return retained.afford(t.layers().at(now), d); }
+        @Override public Layerization retain(DisplayScene s, PropertyTrees p, long now, SceneDamage.Rects d) { return retained.afford(retained.wanted(s, p, now), d); }
         @Override public int[] compositeSize() { return retained.compositeSize(); }
         @Override public boolean retained(int i, PaintItem a, LayerContext.Item d, Matrix2D local, int w, int h, int[] env) { return retained.layer(i, a, d, local, w, h, env); }
         @Override public void target(int layer) { retained.target(layer); }
@@ -336,10 +332,6 @@ public final class SceneRasterizer {
         @Override public float damageTile() { return over == null ? TileSurface.SIZE / dpr : 0f; }
         @Override public void syncLayers(List<Group> want, LayerContext at) { SceneRasterizer.this.syncLayers(want, at); }
         @Override public void drawItem(PaintItem el, LayerContext.Item item, float flat) { SceneRasterizer.this.drawItem(el, item, flat); }
-        @Override public RetainPlan planRetained(LayerContext.Content content) { return retain.plan(content); }
-        @Override public void drawRetained(LayerContext.Content content) { retain.draw(content); }
-        @Override public void beginRetained(LayerContext.Content content) { retain.begin(content); }
-        @Override public boolean endRetained(LayerContext.Content content) { return retain.end(content); }
     };
 
     // ------------------------------------------------------------------ グループの層

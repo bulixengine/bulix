@@ -97,11 +97,8 @@ public final class VkRenderBackend implements RenderBackend {
     public long drawCallCount() { return gpu.drawCallCount(); }
     public long cpuOverlayFlushCount() { return gpu.cpuOverlayFlushCount(); }
     public long readbackCount() { return gpu.readbackCount(); }
-    public VkRenderBackend retainScrollLayers(boolean on) { gpu.retainScrollLayers(on); return this; }
     /** {@link GpuRenderBackend#retainLayers}（M3g-10。比較の基準）。 */
     public VkRenderBackend retainLayers(boolean on) { gpu.retainLayers(on); return this; }
-    public long scrollLayersSkipped() { return gpu.scrollLayersSkipped(); }
-    public long scrollLayersRecorded() { return gpu.scrollLayersRecorded(); }
     public GpuRenderBackend gpuBackend() { return gpu; }
 
     @Override public float devicePixelRatio() { return gpu.devicePixelRatio(); }

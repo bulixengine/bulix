@@ -138,12 +138,42 @@ final class GpuRetainedLayers implements LayerStore {
         return true;
     }
 
+    /**
+     * 層のテクスチャを {@code (dx, dy)} だけずらす（M9-2F）: 同じ大きさの新しいテクスチャへ前の画素を整数のずれで写して入れ替える（同じ
+     * テクスチャの中で重なる範囲は写せない）。新しいテクスチャを作れなければ偽。
+     */
+    @Override
+    public boolean shift(int i, int dx, int dy) {
+        GpuTexture old = i < layers.length ? layers[i] : null;
+        if (old == null) return false;
+        if (dx == 0 && dy == 0) return true;
+        closeOpenLayer();
+        int w = old.width(), h = old.height();
+        GpuTexture moved = Math.abs(dx) < w && Math.abs(dy) < h ? gpu.createLayer(w, h) : null;
+        if (moved == null) return false;
+        Object key = layerKey(i);
+        gpu.pushSurface(moved, w, h, null, key, true);
+        boolean flip = gpu.device.caps().bottomUpFramebuffer(); // 層の行の向きは API に依る（GL は下から上）
+        gpu.canvas().pushRectImage(Matrix2D.translate(dx, dy), old, w, h, 0, 0, w, h, 0, flip ? h : 0, 1f, flip ? -1f : 1f,
+                0, 0, w, h, zero, zero, 1, 0f, 0f, NO_CLIPS, 1f);
+        if (gpu.topSurfaceIs(key)) gpu.popSurface(true);
+        old.close();
+        layers[i] = moved;
+        shifts++;
+        return true;
+    }
+
+    private static final GpuClip[] NO_CLIPS = {};
+    /** ずらした回数と、層の全部を描き直した回数（M9-2F。試験と計測）。 */
+    long shifts, fullRedraws;
+
     @Override
     public void redraw(int i, int[] scissor, LayerSpec spec, Matrix2D local) {
         Placed p = placed[i];
         p.w = layers[i].width();
         p.h = layers[i].height();
         p.scissor = scissor;
+        if (scissor == null) fullRedraws++;
         p.filtered = scissor == null && spec != null && !spec.filters().isEmpty();
         p.map = p.filtered ? new double[]{local.a(), local.b(), local.c(), local.d()} : null;
     }
