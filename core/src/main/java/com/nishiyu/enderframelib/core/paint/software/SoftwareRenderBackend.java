@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.SceneWalker;
+import com.nishiyu.enderframelib.core.paint.scene.LayerCost;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import com.nishiyu.enderframelib.core.paint.resource.PaintResources;
 import com.nishiyu.enderframelib.core.paint.budget.ResourceAccount;
@@ -120,6 +121,12 @@ public final class SoftwareRenderBackend implements RenderBackend {
      * 試験が使う）。
      */
     SoftwareRenderBackend promoteByCost(boolean on) { raster.retained.byCost = on; return this; }
+
+    /**
+     * 比較の基準を作る切り替え（M9-2G）: 保つ層を別の描画器の重み {@code w} で選ぶ（GPU と同じ層を保って画素を比べる。保つ層は小数の位置へ写す
+     * ので、保つ層が違うと字の縁が違う）。
+     */
+    public SoftwareRenderBackend costWeights(LayerCost.Weights w) { raster.retained.weights = w; return this; }
 
     /** 比較の基準を作る切り替え（M3g-5 ②）: 偽なら段のタイルを下の段へ併合しない。絵は丸めの差を除いて同じでなければならない。 */
     SoftwareRenderBackend squashSegments(boolean on) { raster.retained.cpu().squash(on); return this; }

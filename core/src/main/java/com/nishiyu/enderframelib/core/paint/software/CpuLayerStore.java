@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.port.LayerStore;
+import com.nishiyu.enderframelib.core.paint.scene.LayerCost;
 import com.nishiyu.enderframelib.core.paint.budget.ResourceAccount;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
@@ -163,6 +164,9 @@ final class CpuLayerStore implements LayerStore {
 
     @Override
     public boolean pastes() { return false; }
+
+    @Override
+    public LayerCost.Weights costWeights() { return LayerCost.Weights.CPU; }
 
     @Override
     public boolean place(int i, Matrix2D toScreen, float opacity, LayerSpec spec, GpuClip[] clips, int[] bounds, boolean nested) { return true; }

@@ -49,8 +49,8 @@ public final class Layerization {
     public static final float MAX_SIDE = 4096f;
 
     /** 保つ層の無い層割り。 */
-    public static final Layerization NONE = new Layerization(null, null, Long.MIN_VALUE, new int[0], new SceneLayer[0], new float[0],
-            new int[0], new MotionCurve[0], new boolean[0], new boolean[0], new boolean[0]);
+    public static final Layerization NONE = new Layerization(null, null, MovingLayers.NONE, Long.MIN_VALUE, new int[0], new SceneLayer[0], new float[0],
+            new int[0], new MotionCurve[0], LayerWorth.NONE, new boolean[0], new boolean[0]);
 
     /** 形（画素の置き場の鍵）: 保つ層の節の鍵（鍵の昇順）と倍率。値で比べる（シーンの実体を含まない）。 */
     public record Shape(int[] keys, float[] scales) {
@@ -72,6 +72,8 @@ public final class Layerization {
 
     private final DisplayScene scene;
     private final MotionFrame motion;
+    /** 曲線の節の層と根からの道（変形の木が 1 度だけ求めた値。{@link MovingLayers}。M9-2G）。 */
+    private final MovingLayers moving;
     /** 作った時刻（{@link #at} が、どの曲線が動いていたかを引き直す）。 */
     private final long timeMs;
     private final int[] keys;
@@ -81,14 +83,15 @@ public final class Layerization {
     private final int[] priority;
     /** 合成の理由を持ちうる曲線の全部（今は動いていないものも。{@link #at} が動いている組の変化を見る）。 */
     private final MotionCurve[] candidates;
-    /** 保つ値打ちのある層か（{@link LayerCost#worth}。{@link #promoted}）。 */
-    private final boolean[] worth;
+    /** 保つ層ごとの費用の入力（{@link #promoted} が描画器の重みで値打ちを決める。M9-2G）。 */
+    private final LayerWorth costs;
     /** 祖先がグループの効果を持つ層か（{@link #nested}。M3g-8）。 */
     private final boolean[] nested;
     /** スクロールの中身の層か（{@link #isScroll}。M9-2F）。 */
     private final boolean[] scroll;
-    /** 値打ちのある層だけの層割り（{@link #promoted}。作るときに 1 度だけ決める）。 */
+    /** 値打ちのある層だけの層割りと、それを決めた重み（{@link #promoted}。初めて聞かれた重みで 1 度だけ決める）。 */
     private Layerization promoted;
+    private LayerCost.Weights promotedFor;
     /** 全ての層を描く順の所で写す層割り（{@link #pasted}。初めて聞かれたときに 1 度だけ作る）。 */
     private Layerization pasted;
     /** 全ての層を描く順の所で写すか（{@link #pasted}。{@link #nested} は全て真）。 */
@@ -98,17 +101,18 @@ public final class Layerization {
     private final float[][] bounds;
     private final IdentityHashMap<SceneLayer, Integer> index = new IdentityHashMap<>();
 
-    private Layerization(DisplayScene scene, MotionFrame motion, long timeMs, int[] keys, SceneLayer[] layers, float[] scales,
-                         int[] priority, MotionCurve[] candidates, boolean[] worth, boolean[] nested, boolean[] scroll) {
+    private Layerization(DisplayScene scene, MotionFrame motion, MovingLayers moving, long timeMs, int[] keys, SceneLayer[] layers, float[] scales,
+                         int[] priority, MotionCurve[] candidates, LayerWorth costs, boolean[] nested, boolean[] scroll) {
         this.scene = scene;
         this.motion = motion;
+        this.moving = moving;
         this.timeMs = timeMs;
         this.keys = keys;
         this.layers = layers;
         this.scales = scales;
         this.priority = priority;
         this.candidates = candidates;
-        this.worth = worth;
+        this.costs = costs;
         this.nested = nested;
         this.scroll = scroll;
         this.shape = new Shape(keys, scales);
@@ -123,14 +127,18 @@ public final class Layerization {
         }
     }
 
-    /** シーン {@code scene} と動いている値 {@code motion} の、時刻 {@code timeMs} の層割り。保つ層が無ければ {@link #NONE}。 */
-    public static Layerization of(DisplayScene scene, MotionFrame motion, long timeMs) {
+    /**
+     * シーン {@code scene} と動いている値 {@code motion} の、時刻 {@code timeMs} の層割り。保つ層が無ければ {@link #NONE}。曲線の節の層と
+     * 道は同じシーンと曲線から作った {@code moving}（{@link TransformTree#unculled}）を読み、節を引き直さない（M9-2G）。
+     */
+    public static Layerization of(DisplayScene scene, MotionFrame motion, MovingLayers moving, long timeMs) {
         if (scene == null || scene.root == null) return NONE;
         MotionFrame m = motion != null ? motion : MotionFrame.NONE;
         if (m.isEmpty() && !scene.root.children.hintsLayer) return NONE;
-        List<Candidate> all = candidates(scene, m);
+        moving.requireBuiltFor(scene.root, m);
+        List<Candidate> all = candidates(scene, m, moving);
         if (all.isEmpty()) return NONE;
-        return build(scene, m, timeMs, all);
+        return build(scene, m, moving, timeMs, all);
     }
 
     /**
@@ -146,34 +154,31 @@ public final class Layerization {
             }
         }
         if (same) return this;
-        List<Candidate> all = candidates(scene, motion);
-        return all.isEmpty() ? NONE : build(scene, motion, now, all);
+        List<Candidate> all = candidates(scene, motion, moving);
+        return all.isEmpty() ? NONE : build(scene, motion, moving, now, all);
     }
 
     /**
      * 合成の理由を持ちうる節（{@code transform}・{@code opacity} を動かす曲線を持つか、{@code will-change} でそれらを挙げ〔M3g-11〕、層が 1 つ）。
      * 時刻に依らない。
      */
-    private static List<Candidate> candidates(DisplayScene scene, MotionFrame motion) {
+    private static List<Candidate> candidates(DisplayScene scene, MotionFrame motion, MovingLayers moving) {
         List<Candidate> out = new ArrayList<>();
         if (scene.root.children.hintsLayer) hinted(scene.root.children, motion, out);
-        List<SceneLayer> found = new ArrayList<>();
         for (int i = 0, n = motion.size(); i < n; i++) {
             int key = motion.keyAt(i);
             MotionCurve curve = motion.curveAt(i);
-            found.clear();
-            SceneNodeSearch.all(scene.root, MotionFrame.handleOf(key), found);
-            SceneLayer layer = null;
-            int count = 0;
-            for (SceneLayer l : found) {
-                if (MotionFrame.keyOf(l) != key) continue; // 持ち主の節の層と疑似要素の層を分ける
-                layer = l;
+            int match = -1, count = 0;
+            for (int m = moving.matchesFrom(i), to = moving.matchesTo(i); m < to; m++) { // 節の層（描く順）
+                if (MotionFrame.keyOf(moving.matchLayer(m)) != key) continue; // 持ち主の節の層と疑似要素の層を分ける
+                match = m;
                 count++;
             }
             if (count != 1) continue; // 節の層が 1 つでない（断片に分かれた）なら保たない
+            SceneLayer layer = moving.matchLayer(match);
             AnimationSpec spec = layer.anchorAnimation();
             if ((curve.channels(spec) & (AnimationSpec.CH_TRANSFORM | AnimationSpec.CH_OPACITY)) == 0) continue;
-            out.add(new Candidate(key, layer, curve, spec));
+            out.add(new Candidate(key, layer, curve, spec, false, match));
         }
         return out;
     }
@@ -203,7 +208,7 @@ public final class Layerization {
         for (var e : once.entrySet()) {
             int key = e.getKey();
             if (split.contains(key) || (!motion.isEmpty() && motion.curve(key) != null)) continue;
-            out.add(new Candidate(key, e.getValue(), null, null));
+            out.add(new Candidate(key, e.getValue(), null, null, false, -1));
         }
     }
 
@@ -211,11 +216,7 @@ public final class Layerization {
      * 候補。{@code curve} が null なら {@code will-change} の印だけの候補（M3g-11。いつも動いている扱い・静的な変形の倍率）か、スクロールの
      * 中身の候補（{@code scroll}。{@code layer} はコンテナ。M9-2F）。
      */
-    private record Candidate(int key, SceneLayer layer, MotionCurve curve, AnimationSpec spec, boolean scroll) {
-        Candidate(int key, SceneLayer layer, MotionCurve curve, AnimationSpec spec) {
-            this(key, layer, curve, spec, false);
-        }
-
+    private record Candidate(int key, SceneLayer layer, MotionCurve curve, AnimationSpec spec, boolean scroll, int match) {
         boolean activeAt(long now) {
             return curve == null || curve.activeAt(now);
         }
@@ -225,26 +226,35 @@ public final class Layerization {
      * 層割り {@code base}（シーン {@code scene}・動いている値 {@code motion} の時刻 {@code now} のもの）に、スクロールの中身の層の候補
      * {@code containers}（{@link ScrollLayering#scrolled}）を足した層割り（M9-2F）。候補が無ければ {@code base}。値だけで決まる（同じ
      * {@code base} と同じコンテナの列なら形は値で等しい）。費用は候補の数とシーンの深さに比例し、描画器は入力が変わったときだけ求める。
+     * 曲線の節の層と道は {@code moving}（同じシーンと曲線の {@link TransformTree#unculled}）を読む。
      */
-    public static Layerization withScrollers(Layerization base, DisplayScene scene, MotionFrame motion, long now, List<SceneLayer> containers) {
+    public static Layerization withScrollers(Layerization base, DisplayScene scene, MotionFrame motion, MovingLayers moving, long now,
+                                             List<SceneLayer> containers) {
         if (containers.isEmpty() || scene == null || scene.root == null) return base;
         MotionFrame m = motion != null ? motion : MotionFrame.NONE;
-        List<Candidate> all = m.isEmpty() && !scene.root.children.hintsLayer ? new ArrayList<>() : candidates(scene, m);
-        for (SceneLayer c : containers) all.add(new Candidate(ScrollLayering.contentKey(MotionFrame.keyOf(c)), c, null, null, true));
-        return build(scene, m, now, all);
+        moving.requireBuiltFor(scene.root, m);
+        List<Candidate> all = m.isEmpty() && !scene.root.children.hintsLayer ? new ArrayList<>() : candidates(scene, m, moving);
+        for (SceneLayer c : containers) all.add(new Candidate(ScrollLayering.contentKey(MotionFrame.keyOf(c)), c, null, null, true, -1));
+        return build(scene, m, moving, now, all);
     }
 
     /** 動いている候補から、浅い層・鍵の小さい層の順に保つ層を決める。 */
-    private static Layerization build(DisplayScene scene, MotionFrame motion, long now, List<Candidate> all) {
+    private static Layerization build(DisplayScene scene, MotionFrame motion, MovingLayers moving, long now, List<Candidate> all) {
         int curves = 0;
         for (Candidate c : all) if (c.curve != null) curves++;
         MotionCurve[] cand = new MotionCurve[curves];
         for (int i = 0, j = 0; i < all.size(); i++) if (all.get(i).curve != null) cand[j++] = all.get(i).curve;
-        // 候補ごとの根からの道（根 → 層）。道の受け手は内から外へ渡すので逆にして持つ
+        // 候補ごとの根からの道（根 → 層）。曲線の候補は変形の木が求めた道を読み（M9-2G）、印・スクロールの中身の候補（曲線の無い節）は
+        // ここで引く。道の受け手は内から外へ渡すので逆にして持つ
         IdentityHashMap<Candidate, SceneLayer[]> paths = new IdentityHashMap<>();
         List<Candidate> active = new ArrayList<>();
         for (Candidate c : all) {
             if (!c.activeAt(now) || !(c.scroll ? ScrollLayering.eligible(c.layer) : retainable(c.layer))) continue;
+            if (c.match >= 0) {
+                paths.put(c, moving.pathOf(c.match));
+                active.add(c);
+                continue;
+            }
             List<SceneLayer> up = new ArrayList<>();
             SceneNodeSearch.forEachToRoot(scene.root, c.layer.nodeId, false, null, (l, in) -> up.add(l));
             int at = 0, end; // 同じ番号の層が他にもあれば道が続くので、根で切る（層は実体で探す。値の比較は欄の列を辿る）
@@ -295,7 +305,7 @@ public final class Layerization {
         // 前の段と層の絵が下に無いので見た目が変わる。その場合は保たない（値で決める）
         if (!taken.isEmpty() && !rootBlendsAreKept(scene.root.children, blendKept)) taken.clear();
         if (taken.isEmpty()) {
-            return new Layerization(scene, motion, now, new int[0], new SceneLayer[0], new float[0], new int[0], cand, new boolean[0], new boolean[0],
+            return new Layerization(scene, motion, moving, now, new int[0], new SceneLayer[0], new float[0], new int[0], cand, LayerWorth.NONE, new boolean[0],
                     new boolean[0]);
         }
         List<Candidate> order = new ArrayList<>(taken);
@@ -315,32 +325,44 @@ public final class Layerization {
         }
         int[] priority = new int[n];
         for (int k = 0; k < n; k++) priority[k] = order.indexOf(taken.get(k));
-        boolean[] worth = new boolean[n];
-        boolean heavy = true;
-        java.util.Set<SceneLayer> moving = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        for (Candidate c : all) if (!c.scroll) moving.add(c.layer);
-        LayerCost.Meter meter = new LayerCost.Meter();
-        float under = moving.isEmpty() ? 0f : LayerCost.density(meter, scene, moving);
-        for (int i = 0; i < n; i++) { // スクロールの中身の層はいつも値打ちがある（スクロールのたびに中身を描かない）
-            worth[i] = scroll[i] || LayerCost.worth(LayerCost.raster(meter, layers[i], scales[i], under), LayerCost.composite(layers[i], scales[i]));
-            heavy &= worth[i];
-        }
-        Layerization out = new Layerization(scene, motion, now, keys, layers, scales, priority, cand, worth, nested, scroll);
-        out.promoted = heavy ? out : out.subset(worth);
-        return out;
+        // 費用の入力は描画器に依らず 1 度だけ読む。値打ちは描画器の重みで決める（M9-2G）
+        return new Layerization(scene, motion, moving, now, keys, layers, scales, priority, cand,
+                LayerWorth.of(scene, layers, scales, scroll, movers.keySet()), nested, scroll);
     }
 
     /**
-     * 保つ値打ちのある層だけの層割り（M3g-5 ④。決定 CN）: 層を保たずに描く費用が重ねる費用の {@link LayerCost#PROMOTE} 倍を越える層だけ
-     * （{@link LayerCost}）。安価な層は保たず、親の段に描く（動いたフレームは段の範囲を描き直す）。値だけで決まる（作るときに 1 度だけ決める）。
+     * 重み {@code w}（描画器ごと。{@link LayerCost.Weights}）で保つ値打ちのある層だけの層割り（M3g-5 ④。決定 CN）: 層を保たずに描く費用が重ねる
+     * 費用の {@link LayerCost#PROMOTE} 倍を越える層だけ（スクロールの中身の層はいつも値打ちがある）。安価な層は保たず、親の段に描く（動いたフレームは
+     * 段の範囲を描き直す）。値だけで決まる（初めて聞かれた重みで 1 度だけ決め、同じ重みなら同じ実体。全部が値打ちを持てばこの実体）。
      */
-    public Layerization promoted() {
-        return promoted != null ? promoted : this;
+    public Layerization promoted(LayerCost.Weights w) {
+        if (keys.length == 0) return this;
+        if (w == promotedFor) return promoted;
+        boolean[] keep = costs.worth(w, !pastesAll);
+        boolean all = true;
+        for (boolean b : keep) all &= b;
+        promoted = all ? this : subset(keep);
+        promotedFor = w;
+        return promoted;
     }
 
-    /** {@code i} 番目の保つ層が保つ値打ちのある層か（{@link #promoted}）。 */
-    public boolean worth(int i) {
-        return worth[i];
+    /**
+     * この層割りのうち、同じ層割りから選んだ {@code chosen}（{@link #pasted} の {@link #promoted} など）が保つ層だけ（鍵で照らす。比較の基準: 別の
+     * 置き場と同じ層を保つ。M9-2G）。
+     */
+    public Layerization keeping(Layerization chosen) {
+        boolean[] keep = new boolean[keys.length];
+        boolean all = true;
+        for (int i = 0; i < keys.length; i++) {
+            for (int k : chosen.keys) if (k == keys[i]) { keep[i] = true; break; }
+            all &= keep[i];
+        }
+        return all ? this : subset(keep);
+    }
+
+    /** {@code i} 番目の保つ層が重み {@code w} で保つ値打ちのある層か（{@link #promoted}）。 */
+    boolean worth(LayerCost.Weights w, int i) {
+        return costs.worth(w, !pastesAll)[i];
     }
 
     /**
@@ -363,23 +385,19 @@ public final class Layerization {
         int[] k2 = new int[n], p2 = new int[n], remap = new int[keys.length];
         SceneLayer[] l2 = new SceneLayer[n];
         float[] s2 = new float[n];
-        boolean[] w2 = new boolean[n], n2 = new boolean[n], c2 = new boolean[n];
+        boolean[] n2 = new boolean[n], c2 = new boolean[n];
         for (int i = 0, j = 0; i < keys.length; i++) {
             if (!keep[i]) continue;
             remap[i] = j;
             k2[j] = keys[i];
             l2[j] = layers[i];
-            w2[j] = worth[i];
             n2[j] = nested[i];
             c2[j] = scroll[i];
             s2[j++] = scales[i];
         }
         for (int k = 0, j = 0; k < priority.length; k++) if (keep[priority[k]]) p2[j++] = remap[priority[k]];
-        Layerization out = new Layerization(scene, motion, timeMs, k2, l2, s2, p2, candidates, w2, n2, c2);
+        Layerization out = new Layerization(scene, motion, moving, timeMs, k2, l2, s2, p2, candidates, costs.subset(keep), n2, c2);
         out.pastesAll = pastesAll;
-        boolean all = true;
-        for (boolean b : w2) all &= b;
-        out.promoted = all ? out : out.subset(w2);
         return out;
     }
 
@@ -394,17 +412,10 @@ public final class Layerization {
         if (p != null) return p;
         if (pastesAll || keys.length == 0) return pasted = this;
         // 値打ちは下の描き直しを数えない（層が動けば下は根の段の範囲として描き直すので、保っても保たなくても同じ）: 中身を描く費用と写す費用だけ
-        boolean[] w2 = new boolean[keys.length];
-        boolean heavy = true;
-        LayerCost.Meter meter = new LayerCost.Meter();
-        for (int i = 0; i < keys.length; i++) {
-            w2[i] = scroll[i] || LayerCost.worth(LayerCost.raster(meter, layers[i], scales[i], 0f), LayerCost.composite(layers[i], scales[i]));
-            heavy &= w2[i];
-        }
-        p = new Layerization(scene, motion, timeMs, keys, layers, scales, priority, candidates, w2, nested, scroll);
+        // （{@link #promoted} が pastesAll を見る）
+        p = new Layerization(scene, motion, moving, timeMs, keys, layers, scales, priority, candidates, costs, nested, scroll);
         p.pastesAll = true;
         p.pasted = p;
-        p.promoted = heavy ? p : p.subset(w2);
         return pasted = p;
     }
 

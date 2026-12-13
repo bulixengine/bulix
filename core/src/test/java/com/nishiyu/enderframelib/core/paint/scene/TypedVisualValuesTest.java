@@ -81,15 +81,15 @@ class TypedVisualValuesTest {
 
     @Test
     void backgroundCostCountsEveryLayerByKind() {
-        assertEquals(LayerCost.LINEAR, LayerCost.background(ImageLayers.parse("LINEAR-GRADIENT(red, blue)"), 0), "大文字の勾配も線形の重み");
-        assertEquals(LayerCost.background(ImageLayers.parse("linear-gradient(red, blue)"), 0),
-                LayerCost.background(ImageLayers.parse("Linear-Gradient(RED, BLUE)"), 0));
-        assertEquals(LayerCost.IMAGE, LayerCost.background(ImageLayers.parse("image-set(\"a.png\" 1x)"), 0), "image-set() は画像の重み");
-        assertEquals(LayerCost.background(ImageLayers.parse("url(a.png)"), 0), LayerCost.background(ImageLayers.parse("URL( 'a.png' )"), 0));
-        assertEquals(2 * LayerCost.RADIAL + LayerCost.IMAGE,
-                LayerCost.background(ImageLayers.parse("radial-gradient(red, blue), url(a.png), repeating-radial-gradient(red, blue 5px)"), 0),
+        assertEquals(LayerCost.Weights.CPU.of(LayerCost.LINEAR), LayerCost.background(ImageLayers.parse("LINEAR-GRADIENT(red, blue)"), 0, LayerCost.Weights.CPU), "大文字の勾配も線形の重み");
+        assertEquals(LayerCost.background(ImageLayers.parse("linear-gradient(red, blue)"), 0, LayerCost.Weights.CPU),
+                LayerCost.background(ImageLayers.parse("Linear-Gradient(RED, BLUE)"), 0, LayerCost.Weights.CPU));
+        assertEquals(LayerCost.Weights.CPU.of(LayerCost.IMAGE), LayerCost.background(ImageLayers.parse("image-set(\"a.png\" 1x)"), 0, LayerCost.Weights.CPU), "image-set() は画像の重み");
+        assertEquals(LayerCost.background(ImageLayers.parse("url(a.png)"), 0, LayerCost.Weights.CPU), LayerCost.background(ImageLayers.parse("URL( 'a.png' )"), 0, LayerCost.Weights.CPU));
+        assertEquals(2 * LayerCost.Weights.CPU.of(LayerCost.RADIAL) + LayerCost.Weights.CPU.of(LayerCost.IMAGE),
+                LayerCost.background(ImageLayers.parse("radial-gradient(red, blue), url(a.png), repeating-radial-gradient(red, blue 5px)"), 0, LayerCost.Weights.CPU),
                 1e-6f, "複数の層は種類ごとに足す");
-        assertEquals(LayerCost.SOLID, LayerCost.background(ImageLayers.parse("none"), 0xFF000000), "画像の無い不透明な背景は単色");
+        assertEquals(LayerCost.Weights.CPU.of(LayerCost.SOLID), LayerCost.background(ImageLayers.parse("none"), 0xFF000000, LayerCost.Weights.CPU), "画像の無い不透明な背景は単色");
     }
 
     @Test

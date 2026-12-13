@@ -97,7 +97,7 @@ public final class TransformTree {
     public Layerization layers() {
         Layerization l = layers;
         if (l == null) {
-            l = origin == this ? Layerization.of(scene, motion, timeMs) : origin.layers().at(timeMs);
+            l = origin == this ? Layerization.of(scene, motion, unculled, timeMs) : origin.layers().at(timeMs);
             layers = l;
         }
         return l;

@@ -23,7 +23,7 @@ final class ScrollLayerization {
         List<SceneLayer> c = ScrollLayering.scrolled(scene, p.scroll.offsets());
         if (c.isEmpty()) return b;
         if (b != base || !same(c, containers)) {
-            wanted = Layerization.withScrollers(b, scene, p.transform.motion(), now, c);
+            wanted = Layerization.withScrollers(b, scene, p.transform.motion(), p.transform.unculled(), now, c);
             base = b;
             containers = c;
         }

@@ -30,9 +30,15 @@ class GpuWorkLayersTest {
     private static final int LIVE = 0, BYTES = 1, IN_USE = 2, RETIRING = 3, RETIRING_BYTES = 4, CREATED = 5, REFUSED = 7, RECLAIMED = 9, FAILED = 10;
 
     /** §4.5 の負荷: 高さ 110px の {@code filter:blur(3px)} を {@code will-change:transform} の層に置き、幅を変える。 */
+    /**
+     * 保つ層の中身（小さな箱 60 個）。GPU の描画器は画素の塗りの安い層を保たず項目の多い層を保つので（M9-2G）、保つ層の作業用の層を見る試験は
+     * 中身に項目を持たせる。
+     */
+    private static final String ITEMS = "<i style='display:inline-block;width:6px;height:6px;margin:1px;background:#fff'></i>".repeat(60);
+
     private static String sweepPage(int width) {
         return "<html><body style='margin:0;background:#fff'><div id=b style='margin:20px;height:110px;width:" + width + "px;background:#36c;"
-                + "filter:blur(3px);will-change:transform'></div></body></html>";
+                + "filter:blur(3px);will-change:transform;overflow:hidden'>" + ITEMS + "</div></body></html>";
     }
 
     /** 幅の列 {@code widths} を 1 フレームずつ描き、各フレームの後の会計を返す。 */
@@ -187,7 +193,8 @@ class GpuWorkLayersTest {
         long[] t = {1000};
         String html = "<html><body style='margin:0;background:#fff'>"
                 + "<div style='margin:10px;width:150px;height:90px;background:#36c;filter:blur(2px)'></div>"
-                + "<div id=b style='margin:10px;width:133px;height:71px;background:#c63;filter:blur(2px);will-change:transform'></div></body></html>";
+                + "<div id=b style='margin:10px;width:133px;height:71px;background:#c63;filter:blur(2px);will-change:transform;overflow:hidden'>" + ITEMS
+                + "</div></body></html>";
         try (GpuRenderBackend be = new GpuRenderBackend(() -> rec, 400, 300, 1f);
              StandaloneHost h = new StandaloneHost(html, 400, 300, FontResolver.FALLBACK)) {
             h.frame(t[0] += 16, be, true);

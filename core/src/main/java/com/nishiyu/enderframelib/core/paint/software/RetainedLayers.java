@@ -11,6 +11,7 @@ import com.nishiyu.enderframelib.core.paint.model.ScissorSet;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.LayerStore;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
+import com.nishiyu.enderframelib.core.paint.scene.LayerCost;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
@@ -98,6 +99,8 @@ final class RetainedLayers {
     boolean windows = true;
     /** 保つ値打ちのある層だけを保つか（既定は真）。 */
     boolean byCost = true;
+    /** 保つ値打ちを決める重み（null なら置き場の重み。別の描画器〈層を写す GPU〉と同じ層を保って画素を比べる基準。M9-2G）。 */
+    LayerCost.Weights weights;
     /** 重ねる範囲が動く範囲を越えた数（診断と試験。0 であるべき）。 */
     long escapes;
     /** 窓が動いて置き場の画素をずらした数（M9-2F。診断と試験）。 */
@@ -145,7 +148,8 @@ final class RetainedLayers {
         if (wanted.isEmpty() || !enabled || !store.accepts(wanted)) return Layerization.NONE;
         if (refusal.holds(wanted, damage, store, r.dpr, evaluate)) return Layerization.NONE;
         if (store.pastes()) wanted = wanted.pasted(); // 段を持たない置き場: 全ての層を描く順の所で写す（M3g-10）
-        if (byCost) wanted = wanted.promoted(); // 保つ値打ちのある重い層だけ（M3g-5 ④）
+        if (byCost && weights != null) wanted = wanted.keeping(wanted.pasted().promoted(weights)); // 比較の基準: 層を写す GPU と同じ層
+        else if (byCost) wanted = wanted.promoted(store.costWeights()); // 保つ値打ちのある重い層だけ（M3g-5 ④。重みは描画器ごと。M9-2G）
         if (wanted.isEmpty()) return Layerization.NONE;
         return wanted.first(store.affordable(wanted));
     }

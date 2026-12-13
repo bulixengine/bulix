@@ -11,8 +11,15 @@ public final class RetainedLayerScenes {
     static final String ROWS = "<p>retained layer row of text</p>".repeat(8);
     static final String HEAVY = "p{margin:2px 0;border-radius:6px;background:linear-gradient(90deg,#fde,#def);box-shadow:0 1px 3px #0004;color:#123}";
 
-    /** 変形・不透明度・ぼかし・混合の層（CPU の {@code RetainedLayersTest} の舞台と同じ形）。 */
+    /** 動く箱の中身（字の行。GPU の描画器が保つ値打ちのある項目の多い中身。M9-2G）。 */
+    static final String FEW_ROWS = "<p>kept row of text</p>".repeat(16);
+
+    /**
+     * 変形・不透明度・ぼかし・混合の層（CPU の {@code RetainedLayersTest} の舞台と同じ形）。動く箱は字の行を持つ（GPU の描画器は画素の塗りの
+     * 安い箱を保たず項目の多い箱を保つので〈M9-2G〉、CPU と GPU が同じ層を保つ中身にする）。
+     */
     public static final String STAGE = "<style>body{margin:0;background:#102;font:16px sans-serif}"
+            + "p{margin:1px 0;font:9px sans-serif;color:#fff;border-radius:3px;background:linear-gradient(90deg,#536,#365);box-shadow:0 1px 2px #0006}"
             + "@keyframes spin{to{transform:rotate(360deg)}}"
             + "@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(120px,40px) scale(1.35)}}"
             + "@keyframes fade{from{opacity:.2}to{opacity:1}}"
@@ -25,7 +32,8 @@ public final class RetainedLayerScenes {
             + ".f{position:absolute;left:300px;top:150px;width:50px;height:30px;background:#3c9;animation:fade 700ms infinite alternate}"
             + ".c{position:absolute;left:330px;top:140px;width:80px;height:80px;background:#9cf;animation:spin 2s linear infinite}"
             + ".t{position:absolute;left:20px;top:230px;color:#fff}</style>"
-            + "<div id=stage><div class=a></div><div class=s>spin</div><div class=f></div><div class=c></div></div><div class=t>static text over the page</div>";
+            + "<div id=stage><div class=a>" + FEW_ROWS + "</div><div class=s>spin" + FEW_ROWS + "</div><div class=f>" + FEW_ROWS + "</div><div class=c>"
+            + FEW_ROWS + "</div></div><div class=t>static text over the page</div>";
 
     /** 重い箱が回り・拡大し・薄れ、掛け合わせの混合で重なる場面。 */
     public static final String SPIN_BLEND = "<style>body{margin:0;background:#eef;font:11px sans-serif}" + HEAVY

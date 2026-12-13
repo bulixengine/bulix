@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.port;
 
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
+import com.nishiyu.enderframelib.core.paint.scene.LayerCost;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
@@ -51,6 +52,9 @@ public interface LayerStore {
      * なる（描く先が前のフレームの絵を持つ）。偽なら祖先にグループの効果のある層だけを写し、ほかは段の間に重ねる。
      */
     boolean pastes();
+
+    /** 保つ値打ちを決める費用の重み（描画器ごとに測った値。{@link Layerization#promoted}。M9-2G）。 */
+    LayerCost.Weights costWeights();
 
     /** 層割りの形が変わった: 新しい位置 {@code j} へ前の位置 {@code from[j]}（-1 は無い）の置き場を移し、移さない置き場は捨てる。 */
     void remap(int[] from);
