@@ -24,9 +24,10 @@ public final class GpuLayerAttempt {
     public static boolean beginGroup(GpuSink sink, Group g, Clip ancestors) {
         if (sink == null) return false;
         LayerSpec spec = g.spec();
-        // 祖先の切り抜き（M9-1 ①）: GPU へ渡せない部品の数なら CPU が層を持つ。混合の層は GPU で切らない（CPU が持つ）
+        // 祖先の切り抜き（M9-1 ①）: GPU へ渡せない部品の数なら CPU が層を持つ。混合の層も GPU で切ってから混ぜる（M9-2G。以前は CPU が層を
+        // 持ったが、CPU の画素には GPU が描いた下の絵が無く、透明と混ぜて黒い枠になった）
         com.nishiyu.enderframelib.core.paint.port.GpuClip[] anc = ancestors == null ? null : ancestors.gpuClips();
-        if (ancestors != null && (anc == null || (spec != null && spec.blend() != BlendMode.NORMAL))) return false;
+        if (ancestors != null && anc == null) return false;
         GpuSink.GroupExtras extras = spec != null && (spec.clip() != null || spec.hasBackdrop() || anc != null)
                 ? new GpuSink.GroupExtras(g.pose(), spec.clip(), spec.hasBackdrop() ? spec.backdrop() : List.of(),
                 spec.hasBackdrop() ? spec.backdropShape() : null, anc) : null;
