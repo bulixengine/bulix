@@ -118,6 +118,12 @@ public final class SceneEmitter {
     /** 直近の組み立てで、道の上の重ねの文脈に届かず包含ブロックに置いた流れの外の層の数（{@link OofRouter#misses}。0 が正しい）。 */
     public int routeMisses() { return router.misses(); }
 
+    /** 直近の組み立てで、流れの外の層を振り分け・差し込むために比べた回数（M9-2B。子と項の数に比例する）。 */
+    public long routeVisits() { return router.visits(); }
+
+    /** 直近の組み立てで、流れの外の層の項の列と表に確保した要素の枠の数（M9-2B。項の数に比例する）。 */
+    public long routeSlots() { return router.slots(); }
+
     void countBuilt() {
         builtLayers++;
     }
@@ -369,21 +375,21 @@ public final class SceneEmitter {
             BoxNode legend = null;
             OofRoute[] hosted = router.hosted();
             if (f.oof != null || hosted != null) {
-                Map<Object, Integer> order = SceneNodes.flowOrder(b, lb);
-                for (PlacedFragment p : f.oof != null ? f.oof : NO_PLACED) {
-                    if (router.routedAway(p)) continue; // 道の上の重ねの文脈の層が置いた
+                OofOrder oofs = new OofOrder(SceneNodes.flowOrder(b, lb),
+                        (f.oof != null ? f.oof.length : 0) + (hosted != null ? hosted.length : 0), true);
+                for (int i = 0, n = f.oof != null ? f.oof.length : 0; i < n; i++) {
+                    if (router.routedAway(i)) continue; // 道の上の重ねの文脈の層が置いた
+                    PlacedFragment p = f.oof[i];
                     float[] r = frame.rect(p.x(), p.y(), p.frag().width, p.frag().height);
                     SceneLayer placed = buildOof(p, r[0], r[1], kidsIdx, childFlexGrid, childBlocksFloat, null);
                     if (SceneNodes.renderedLegend(b, p)) legend = placed.box;
-                    int at = SceneNodes.orderOf(p.via(), placed, order);
-                    d.children.add(SceneNodes.orderIndex(d.children, at, order), new SceneInlineBuilder.Child(placed, r[0], r[1]));
+                    oofs.add(p.via(), placed, r[0], r[1]);
                 }
                 for (OofRoute r : hosted != null ? hosted : OofRoute.NONE) { // 包含ブロックが通した流れの外の層（M9-2 ①）
                     if (r.isPlaced()) continue; // 分割された主の先の断片が置いた
-                    SceneLayer placed = hostOof(r, kidsIdx, childFlexGrid, childBlocksFloat);
-                    int at = SceneNodes.orderOf(r.next.box, placed, order);
-                    d.children.add(SceneNodes.orderIndex(d.children, at, order), new SceneInlineBuilder.Child(placed, r.x, r.y));
+                    oofs.add(r.next.box, hostOof(r, kidsIdx, childFlexGrid, childBlocksFloat), r.x, r.y);
                 }
+                oofs.into(d.children, router);
             }
             firstLine = d.firstLine;
             firstLineBgRect = d.firstLineBgRect;
@@ -410,9 +416,8 @@ public final class SceneEmitter {
                 firstLine, firstLineBgRect, SceneLayer.NO_RUNS, null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), routes, this);
     }
 
-    private static final PlacedFragment[] NO_PLACED = new PlacedFragment[0];
-
-    private record ChunkEntry(SceneChunk chunk, float cx, float cy) { }
+    /** 子の並びのチャンクと、その位置（{@link OofOrder} が流れの外の層を差し込む）。 */
+    record ChunkEntry(SceneChunk chunk, float cx, float cy) { }
 
     /** 流れの子の並びと、流れのチャンクごとの子の到達範囲（{@link ScrollableOverflow#chunk}。使い回したチャンクは持っていた値）。 */
     private record Flow(SceneChildren children, float[][] overflow) { }
@@ -427,7 +432,7 @@ public final class SceneEmitter {
     private Flow buildChunkedFlow(LayoutFragment f, SceneLayer before, boolean childFlexGrid, boolean childBlocksFloat,
                                   boolean needOverflow, float wTop, float wBot) {
         int fcCount = f.flow != null ? f.flow.chunks.length : 0;
-        List<ChunkEntry> entries = new ArrayList<>(fcCount + (f.oof != null ? f.oof.length : 0));
+        ArrayList<ChunkEntry> entries = new ArrayList<>(fcCount + (f.oof != null ? f.oof.length : 0));
         float ox = f.insetLeft, oy = f.insetTop;
         Map<FlowChunk, SceneChunk> prevChunks = SceneNodes.chunkIndex(before);
         SceneChunk[] kept = fcCount > 0 ? new SceneChunk[fcCount] : null; // 使い回すチャンクと組まないチャンク
@@ -507,18 +512,21 @@ public final class SceneEmitter {
         OofRoute[] hosted = router.hosted();
         if (f.oof != null || hosted != null) {
             latestBoxes.expandSubtree(f.box); // 流れの外の断片は部分木のどこの箱でも指し得る（窓の外の行の子孫も）
-            Map<Object, Integer> order = SceneNodes.flowOrder(f.box, latestBoxes.of(f.box));
-            for (PlacedFragment p : f.oof != null ? f.oof : NO_PLACED) {
-                if (router.routedAway(p)) continue; // 道の上の重ねの文脈の層が置いた
+            OofOrder oofs = new OofOrder(SceneNodes.flowOrder(f.box, latestBoxes.of(f.box)),
+                    (f.oof != null ? f.oof.length : 0) + (hosted != null ? hosted.length : 0), false);
+            for (int i = 0, n = f.oof != null ? f.oof.length : 0; i < n; i++) {
+                if (router.routedAway(i)) continue; // 道の上の重ねの文脈の層が置いた
+                PlacedFragment p = f.oof[i];
                 SceneLayer placed = buildOof(p, p.x(), p.y(), kidsIdx, childFlexGrid, childBlocksFloat, null);
                 if (SceneNodes.renderedLegend(f.box, p)) legend = placed.box;
-                insertOof(entries, placed, SceneNodes.orderOf(p.via(), placed, order), order);
+                oofs.add(p.via(), placed, placed.x, placed.y);
             }
             for (OofRoute r : hosted != null ? hosted : OofRoute.NONE) { // 包含ブロックが通した流れの外の層（M9-2 ①）
                 if (r.isPlaced()) continue; // 分割された主の先の断片が置いた
                 SceneLayer placed = hostOof(r, kidsIdx, childFlexGrid, childBlocksFloat);
-                insertOof(entries, placed, SceneNodes.orderOf(r.next.box, placed, order), order);
+                oofs.add(r.next.box, placed, placed.x, placed.y);
             }
+            oofs.intoChunks(entries, router);
         }
         if (entries.isEmpty()) return new Flow(SceneChildren.EMPTY, chunkOverflow);
         int n = entries.size();
@@ -583,38 +591,6 @@ public final class SceneEmitter {
                 nmT, nmR, nmB, nmL, placed.collapsedBorders, placed.tableBorders, placed.scrollWidth, placed.scrollHeight, placed.lineHeight, placed.reach,
                 placed.firstLine, placed.firstLineBgRect, null, follow, placed.stackingKind, placed.zIndex,
                 placed.flags, placed.propagatedLayers, placed.routes, null);
-    }
-
-    /** 文書の順の番号 {@code at}（{@link SceneNodes#orderOf}。-1 なら末尾）の流れの外の層 {@code oof} を、チャンクの並びへ差し込む。 */
-    private static void insertOof(List<ChunkEntry> entries, SceneLayer oof, int at, Map<Object, Integer> order) {
-        if (at < 0) {
-            entries.add(new ChunkEntry(SceneChunk.of(null, new SceneLayer[]{oof}), 0f, 0f));
-            return;
-        }
-        for (int k = 0; k < entries.size(); k++) {
-            ChunkEntry e = entries.get(k);
-            SceneLayer[] ls = e.chunk.layers;
-            int hit = -1;
-            for (int i = 0; i < ls.length; i++) {
-                if (SceneNodes.rankOf(ls[i], order) > at) {
-                    hit = i;
-                    break;
-                }
-            }
-            if (hit == 0) {
-                entries.add(k, new ChunkEntry(SceneChunk.of(null, new SceneLayer[]{oof}), 0f, 0f));
-                return;
-            }
-            if (hit > 0) {
-                SceneLayer[] merged = new SceneLayer[ls.length + 1];
-                System.arraycopy(ls, 0, merged, 0, hit);
-                merged[hit] = oof.withPosition(oof.x - e.cx, oof.y - e.cy);
-                System.arraycopy(ls, hit, merged, hit + 1, ls.length - hit);
-                entries.set(k, new ChunkEntry(SceneChunk.of(null, merged), e.cx, e.cy));
-                return;
-            }
-        }
-        entries.add(new ChunkEntry(SceneChunk.of(null, new SceneLayer[]{oof}), 0f, 0f));
     }
 
     private static boolean inlineFlow(Display d) {

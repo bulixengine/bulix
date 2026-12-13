@@ -25,74 +25,112 @@ import java.util.List;
  * だけを通る（行の中のインラインの箱と sticky の箱で止める。そこより内側の重ねの文脈は主にしない: 残す穴）。top layer の箱は包含ブロックに置く。</p>
  *
  * <p>主に届かなかった項（道の層が組まれなかった）は包含ブロックが置き、数を {@link #misses} に数える（テストで 0 に固定する）。</p>
+ *
+ * <p>計算量（M9-2B）: 子へ渡す項が多い層は、項を次の子の箱で分けた表（{@link OofRouteTable}。その層の子を組む間だけ）を 1 度作って子ごとに引き、
+ * 受ける項の数だけの列を作る（以前は子ごとに全ての項を比べ、当たると全ての項の数の枠を確保した。兄弟 N 個に各 1 項で二次）。包含ブロックが置いた
+ * 項は {@code f.oof} と同じ添字に並べ（{@link #originate}）、置いたかを添字で引く。比べた回数と確保した枠の数は {@link #visits}・
+ * {@link #slots}（試験が子の数に比例することを見る）。</p>
  */
 final class OofRouter {
-    /** 層ごとの、子へ渡す項・包含ブロックとして通した項・自分が置く項と、子の位置に足す基準。 */
+    /** 子へ渡す項がこれより多い層は、次の子の箱で引く表を作る（少なければ並びを順に比べる）。 */
+    private static final int TABLE_OVER = 4;
+    /** 層ごとの、子へ渡す項・包含ブロックとして通した項（{@code f.oof} と同じ添字。通さない断片は null）・自分が置く項・子へ渡す項の表と、子の位置に足す基準。 */
     private OofRoute[][] pass = new OofRoute[8][], own = new OofRoute[8][], hosted = new OofRoute[8][];
+    private OofRouteTable[] groups = new OofRouteTable[8];
     private float[] baseX = new float[8], baseY = new float[8];
     private int depth, misses;
+    private long visits, slots;
 
     /** 直近の組み立てで、主に届かず包含ブロックに置いた項の数。 */
     int misses() { return misses; }
+
+    /** 直近の組み立てで、項を振り分け・層を差し込むために比べた回数（M9-2B）。 */
+    long visits() { return visits; }
+
+    /** 直近の組み立てで、項の列と表に確保した要素の枠の数（M9-2B）。 */
+    long slots() { return slots; }
+
+    void visited(int n) { visits += n; }
 
     /** 組み立ての初め。 */
     void begin() {
         reset();
         misses = 0;
+        visits = slots = 0;
     }
 
     /** 組み立ての終わり（例外で抜けたときも積んだ層を捨てる）。 */
     void reset() {
-        for (int i = 0; i < depth; i++) pass[i] = own[i] = hosted[i] = null;
+        for (int i = 0; i < depth; i++) {
+            pass[i] = own[i] = hosted[i] = null;
+            groups[i] = null;
+        }
         depth = 0;
     }
 
     /**
      * 箱 {@code b} の層（親の子の位置 {@code (x, y)}。親が {@link #base} を決めたならそれを足した所が親の border-box からの位置）が受ける項
-     * （無ければ null）。
+     * （無ければ null）。同じ箱の断片が複数の列に現れれば、それぞれが同じ項を受ける（置いた印は共有。先の断片が置けば後の断片は置かない）。
      */
     OofRoute[] receive(BoxNode b, float x, float y) {
-        OofRoute[] rs = depth > 0 ? pass[depth - 1] : null;
+        int d = depth - 1;
+        OofRoute[] rs = d >= 0 ? pass[d] : null;
         if (rs == null) return null;
-        float bx = baseX[depth - 1], by = baseY[depth - 1];
-        List<OofRoute> out = null;
-        for (OofRoute r : rs) {
-            if (r.next == null || r.next.box != b) continue;
-            if (out == null) out = new ArrayList<>(rs.length);
-            out.add(r.enter(x + bx, y + by));
+        float cx = x + baseX[d], cy = y + baseY[d];
+        OofRoute[] out;
+        if (rs.length > TABLE_OVER) {
+            OofRouteTable g = groups(d);
+            int at = g.find(b);
+            visits += g.takeProbes();
+            if (at < 0) return null;
+            int from = g.from(at), n = g.count(at);
+            out = new OofRoute[n];
+            for (int i = 0; i < n; i++) out[i] = g.route(from + i).enter(cx, cy);
+        } else {
+            int n = 0;
+            for (OofRoute r : rs) if (r.next != null && r.next.box == b) n++;
+            visits += rs.length;
+            if (n == 0) return null;
+            out = new OofRoute[n];
+            n = 0;
+            for (OofRoute r : rs) if (r.next != null && r.next.box == b) out[n++] = r.enter(cx, cy);
         }
-        return out == null ? null : out.toArray(OofRoute.NONE);
+        slots += out.length;
+        return out;
     }
 
-    /** 箱 {@code b} の層の子を組み始める: 受けた項 {@code in} のうち {@code b} が主のものは置く項、ほかと {@code originated} は子へ渡す項。 */
+    /**
+     * 箱 {@code b} の層の子を組み始める: 受けた項 {@code in} のうち {@code b} が主のものは置く項、ほかと {@code originated}（{@link #originate}。
+     * 通さない断片は null）は子へ渡す項。
+     */
     void enter(OofRoute[] in, OofRoute[] originated, BoxNode b) {
         if (depth == pass.length) {
             int n = depth * 2;
             pass = Arrays.copyOf(pass, n);
             own = Arrays.copyOf(own, n);
             hosted = Arrays.copyOf(hosted, n);
+            groups = Arrays.copyOf(groups, n);
             baseX = Arrays.copyOf(baseX, n);
             baseY = Arrays.copyOf(baseY, n);
         }
-        List<OofRoute> down = null, here = null;
+        int here = 0, down = 0;
+        if (in != null) for (OofRoute r : in) if (r.host == b) here++;
+        if (in != null) down = in.length - here;
+        if (originated != null) for (OofRoute r : originated) if (r != null) down++;
+        OofRoute[] h = here == 0 ? null : new OofRoute[here], p = down == 0 ? null : new OofRoute[down];
+        here = down = 0;
         if (in != null) {
             for (OofRoute r : in) {
-                if (r.host == b) {
-                    if (here == null) here = new ArrayList<>(in.length);
-                    here.add(r);
-                } else {
-                    if (down == null) down = new ArrayList<>(in.length);
-                    down.add(r);
-                }
+                if (r.host == b) h[here++] = r;
+                else p[down++] = r;
             }
         }
-        if (originated != null) {
-            if (down == null) down = new ArrayList<>(originated.length);
-            down.addAll(Arrays.asList(originated));
-        }
-        pass[depth] = down == null ? null : down.toArray(OofRoute.NONE);
+        if (originated != null) for (OofRoute r : originated) if (r != null) p[down++] = r;
+        slots += here + down;
+        pass[depth] = p;
         own[depth] = originated;
-        hosted[depth] = here == null ? null : here.toArray(OofRoute.NONE);
+        hosted[depth] = h;
+        groups[depth] = null;
         baseX[depth] = baseY[depth] = 0f;
         depth++;
     }
@@ -100,6 +138,7 @@ final class OofRouter {
     void exit() {
         depth--;
         pass[depth] = own[depth] = hosted[depth] = null;
+        groups[depth] = null;
     }
 
     /** 今の層の子の位置に足す基準（一様なチャンクの子はチャンクの位置から）。 */
@@ -113,37 +152,62 @@ final class OofRouter {
         return depth > 0 ? hosted[depth - 1] : null;
     }
 
-    /** 今の層（包含ブロック）が置いた断片 {@code p} を主に置いたか（置いたなら包含ブロックは置かない。置けなかった項は数える）。 */
-    boolean routedAway(PlacedFragment p) {
+    /**
+     * 今の層（包含ブロック）が置いた {@code i} 番目の断片（{@code f.oof[i]}）を主に置いたか（置いたなら包含ブロックは置かない。置けなかった項は数える）。
+     * 断片ごとの印なので、同じ箱が複数の列に現れても取り違えない。
+     */
+    boolean routedAway(int i) {
         OofRoute[] rs = depth > 0 ? own[depth - 1] : null;
-        if (rs == null) return false;
-        for (OofRoute r : rs) {
-            if (r.placed != p) continue;
-            if (r.isPlaced()) return true;
-            misses++;
-            return false;
-        }
+        OofRoute r = rs != null ? rs[i] : null;
+        if (r == null) return false;
+        if (r.isPlaced()) return true;
+        misses++;
         return false;
     }
 
     /** 今の層が子へ渡す項のうち、流れのチャンク {@code fc} の子が受けるものがあるか（あればチャンクを使い回さず、窓の外でも組む）。 */
     boolean wants(FlowChunk fc) {
-        OofRoute[] rs = depth > 0 ? pass[depth - 1] : null;
+        int d = depth - 1;
+        OofRoute[] rs = d >= 0 ? pass[d] : null;
         if (rs == null) return false;
+        if (rs.length > TABLE_OVER) {
+            OofRouteTable g = groups(d);
+            boolean hit = false;
+            for (LayoutFragment c : fc.frags) {
+                hit = g.find(c.box) >= 0;
+                visits += g.takeProbes();
+                if (hit) break;
+            }
+            return hit;
+        }
         for (OofRoute r : rs) {
             if (r.next == null) continue;
-            for (LayoutFragment c : fc.frags) if (c.box == r.next.box) return true;
+            for (LayoutFragment c : fc.frags) {
+                visits++;
+                if (c.box == r.next.box) return true;
+            }
         }
         return false;
     }
 
+    private OofRouteTable groups(int d) {
+        OofRouteTable g = groups[d];
+        if (g == null) {
+            groups[d] = g = new OofRouteTable(pass[d]);
+            slots += g.slots();
+            visits += g.takeProbes();
+        }
+        return g;
+    }
+
     /**
      * 包含ブロック {@code f}（最新の箱の表 {@code latest}・{@code display}・物理の枠 {@code frame}）が置いた流れの外の断片のうち、道の上に重ねの文脈が
-     * あるものの項（無ければ null）。部分木の最新の箱はたどってあること。
+     * あるものの項（{@code f.oof} と同じ添字。通さない断片は null。どれも通さなければ null）。部分木の最新の箱はたどってあること。
      */
     static OofRoute[] originate(LayoutFragment f, Display display, SceneInlineBuilder.Frame frame, LatestBoxes latest) {
-        List<OofRoute> out = null;
-        for (PlacedFragment p : f.oof) {
+        OofRoute[] out = null;
+        for (int i = 0; i < f.oof.length; i++) {
+            PlacedFragment p = f.oof[i];
             OofPath path = p.path();
             BoxNode box = p.frag().box;
             // 直下の子・Top Layer の箱は包含ブロックに置く（Top Layer の所属は最新の箱が写した対話状態。M9-2A）
@@ -173,10 +237,10 @@ final class OofRouter {
             if (host == null) continue;
             float[] r = frame.rect(p.x(), p.y(), p.frag().width, p.frag().height);
             HtmlNode[] u = undo == 0 ? null : scrollers.subList(0, undo).toArray(new HtmlNode[0]);
-            if (out == null) out = new ArrayList<>(f.oof.length);
-            out.add(new OofRoute(p, path, host, r[0], r[1], u));
+            if (out == null) out = new OofRoute[f.oof.length];
+            out[i] = new OofRoute(p, path, host, r[0], r[1], u);
         }
-        return out == null ? null : out.toArray(OofRoute.NONE);
+        return out;
     }
 
     private static boolean flexOrGrid(Display d) {

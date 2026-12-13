@@ -13,7 +13,6 @@ import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.PlacedFragment;
 
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -97,7 +96,7 @@ final class SceneNodes {
 
     /**
      * 箱 {@code b}（レイアウトの箱）と同じ箱の最新の箱 {@code lb} の流れの子（{@code display: contents} を開いた並び）の文書の順の通し番号
-     * （レイアウトの箱と最新の箱の両方を鍵にする。流れの外の層を差し込む {@link #orderIndex} の表。M8-8 ②: 以前は節の
+     * （レイアウトの箱と最新の箱の両方を鍵にする。流れの外の層を差し込む {@link OofOrder} の表。M8-8 ②: 以前は節の
      * {@code compareDocumentPosition} で DOM の順を引いた）。
      */
     static Map<Object, Integer> flowOrder(BoxNode b, BoxNode lb) {
@@ -121,34 +120,21 @@ final class SceneNodes {
 
     /**
      * 流れの外の層 {@code placed} の、子の並びの文書の順の番号（流れの子のうち箱を含むもの {@code via} の番号。包含ブロックでは
-     * {@link PlacedFragment#via}、通した主では道の段 {@link OofRoute#next}。生成した箱の層・番号の無い子は -1）。番号のある層は {@code order} に足し、
-     * 後の層との順に使う。
+     * {@link PlacedFragment#via}、通した主では道の段 {@link OofRoute#next}。生成した箱の層・番号の無い子は -1）。差し込みは {@link OofOrder}。
      */
     static int orderOf(BoxNode via, SceneLayer placed, Map<Object, Integer> order) {
         if (placed.box == null || placed.box.generated()) return -1;
         Integer at = order.get(via);
-        if (at == null) return -1;
-        order.put(placed, at);
-        return at;
+        return at == null ? -1 : at;
     }
 
     /** 子の並びの項目 {@code item}（下書き・層）の文書の順の番号（生成した箱・番号の無い項目は -1）。 */
     static int rankOf(Object item, Map<Object, Integer> order) {
-        if (order.get(item) instanceof Integer at) return at; // 先に差し込んだ流れの外の層
         BoxNode box = item instanceof SceneInlineBuilder.Draft d ? d.box : item instanceof SceneLayer l ? l.box : null;
         if (box == null || box.generated()) return -1;
         Integer at = order.get(box);
         if (at == null && item instanceof SceneLayer l && l.frag != null) at = order.get(l.frag.box);
         return at == null ? -1 : at;
-    }
-
-    /** 番号 {@code at} の流れの外の層を、子の並び {@code children} の文書の順の位置へ差し込む添字（番号の大きい最初の子の前。-1 なら末尾）。 */
-    static int orderIndex(List<SceneInlineBuilder.Child> children, int at, Map<Object, Integer> order) {
-        if (at < 0) return children.size();
-        for (int i = 0, n = children.size(); i < n; i++) {
-            if (rankOf(children.get(i).item(), order) > at) return i;
-        }
-        return children.size();
     }
 
     /**

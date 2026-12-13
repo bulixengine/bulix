@@ -47,6 +47,8 @@ public final class CostGateMain {
             {"large-list", "child"}, {"large-list", "fontsize"},
             // T1: 行ごとに見た目が違う 500 行（B8a で 2,000 行を調べた問題の再現。同じ仕組みなので子 JVM が速い 500 行で回る）
             {"varied-list-500", "inherited"}, {"varied-list-500", "child"}, {"varied-list-500", "fontsize"},
+            // 大量の流れの外の箱（計画書 §4.2。M9-2B）: 幅を変えるたびに 1,000 個を兄弟の層へ通し・子の並びへ差し込み直す（以前は兄弟の数の二乗）
+            {"oof-siblings-1000", "resizeexact"},
             // ソフトウェア描画（cpu バックエンド。損傷範囲・タイルのラスタ）。確保量は実行ごとに ±0.1% 以内で安定する
             {"showcase", "hover", "cpu"}, {"showcase", "text", "cpu"}, {"showcase", "style", "cpu"},
             {"showcase", "scroll", "cpu"}, {"large-list", "hover", "cpu"},

@@ -91,6 +91,8 @@ core/paint/scene/DrawOps.java#metaCount | PROBE | テストが観測する診断
 core/paint/scene/DrawOps.java#refCount | PROBE | テストが観測する診断・数・中身
 core/paint/scene/DrawOps.java#runList | PROBE | テストが観測する診断・数・中身
 core/paint/scene/SceneEmitter.java#routeMisses | PROBE | テストが道の上の重ねの文脈に届かなかった流れの外の層の数を 0 に固定する（M9-2 ①）
+core/paint/scene/SceneEmitter.java#routeSlots | PROBE | テストが流れの外の層の項の列と表に確保した枠の数が子の数に比例することを見る（M9-2B）
+core/paint/scene/SceneEmitter.java#routeVisits | PROBE | テストが流れの外の層の振り分けと差し込みで比べた回数が子の数に比例することを見る（M9-2B）
 core/paint/scene/SceneHitTest.java#hitTestLinear | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 core/paint/software/DamageRegion.java#dirtyTileCount | PROBE | テストが観測する診断・数・中身
 core/paint/software/GlyphCache.java#sdfGlyphCount | PROBE | テストが観測する診断・数・中身
