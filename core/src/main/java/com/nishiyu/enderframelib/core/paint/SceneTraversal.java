@@ -148,6 +148,9 @@ public final class SceneTraversal {
     private Visitor out;
     /** 保持層を記録している（か保持できずに描き直している）中身の深さ（入れ子の中身は聞かない）。 */
     private int retainDepth;
+    /** スクロールバーをまだ描いていない、重ねの文脈のスクロールコンテナの箱と、そのクリップ（{@link #barsBeforeEscaper}。無ければ null）。 */
+    private WalkBox barsOf;
+    private ClipRect barsClip;
 
     public SceneTraversal(int rootW, int rootH, Map<String, Keyframes> keyframes) {
         this.rootW = rootW;
@@ -307,8 +310,14 @@ public final class SceneTraversal {
         Ctx cc = valueControl ? null : enterChildren(box, clip, parentId, pref);
         if (hasSelf) drawOwn(box, clip, parentId, pref, spec);
         if (!valueControl) {
+            WalkBox outerBars = barsOf;
+            ClipRect outerClip = barsClip;
+            barsOf = box.layer.wantsScrollbars() ? box : null;
+            barsClip = clip;
             kids(box, cc, KIDS_STACKING);
-            if (box.layer.wantsScrollbars()) drawScrollbars(box, clip);
+            if (barsOf == box) drawScrollbars(box, clip);
+            barsOf = outerBars;
+            barsClip = outerClip;
         }
         if (spec != null && box.maskOps != null) { // マスクの項目は箱の錨の子で、層の中身ではなくマスク用の描画先に描く
             composer.mask = true;
@@ -332,27 +341,13 @@ public final class SceneTraversal {
             OpList m = new OpList();
             m.beginLocal(box.x(), box.y());
             fragIds.set(com.nishiyu.enderframelib.core.paint.model.PaintParts.MASK_TEXT_BASE);
-            List<BoxItemPainter.MaskText> texts = BoxDecorations.clipsText(box.style()) ? maskTexts(box, new ArrayList<>()) : List.of();
+            List<BoxItemPainter.MaskText> texts = BoxDecorations.clipsText(box.style()) ? WalkSupport.maskTexts(box, new ArrayList<>()) : List.of();
             painter.drawMask(m, box.layer, box.x(), box.y(), WalkSupport.boxHasOwnNode(box), texts);
             spec = spec.withMask(!m.isEmpty());
             box.maskOps = m.isEmpty() ? null : m;
         }
         box.spec = spec;
         return spec;
-    }
-
-    /** マスクの文字にする子孫の文字の層（描く順。表示しない子は飛ばす）と、その原点の節の左上。 */
-    private static List<BoxItemPainter.MaskText> maskTexts(WalkBox box, List<BoxItemPainter.MaskText> out) {
-        for (WalkBox child : box.paintChildren()) {
-            if (child.displayNone()) continue;
-            if ("#text".equals(child.tag)) {
-                WalkBox op = child.layer.runsFromSelf() ? child : child.originParent(); // 断片の座標の基準（M3b-5b）
-                out.add(new BoxItemPainter.MaskText(child.layer, op != null ? op.x() : 0f, op != null ? op.y() : 0f));
-            } else {
-                maskTexts(child, out);
-            }
-        }
-        return out;
     }
 
     private void emitPlain(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref) {
@@ -371,6 +366,7 @@ public final class SceneTraversal {
         if (entries.isEmpty()) return;
         entries.sort((a, b) -> SceneLayer.compareStackOrder(a.box.layer, b.box.layer)); // 当たり判定と同じ順（M9-2A）
         for (ZEntry e : entries) {
+            barsBeforeEscaper(rootBox, e.box);
             if (e.hoist && e.box.layer.backdrop() != null) drawBackdrop(e);
             emitStacking(e.box, e.clip, e.parentId, e.parentRef);
         }
@@ -395,7 +391,7 @@ public final class SceneTraversal {
         for (WalkBox child : container.paintChildren()) {
             int prop = child.layer.propagatedLayers;
             if ((prop & mask) == 0 || !isVisible(child)) continue;
-            ClipRect cClip = clipForChild(child, clip);
+            ClipRect cClip = WalkSupport.clipForChild(child, clip);
             if (child.layer.stackingKind == StackingKind.STACKING) {
                 boolean topLayer = child.layer.isTopLayer();
                 int z = child.layer.zIndex;
@@ -418,7 +414,7 @@ public final class SceneTraversal {
     private void emitBlocksPass(WalkBox container, Ctx ctx) {
         for (WalkBox child : container.paintChildren()) {
             if ((child.layer.propagatedLayers & SceneLayer.LAYER_BLOCK) == 0 || !isVisible(child)) continue;
-            ClipRect cClip = clipForChild(child, ctx.clip());
+            ClipRect cClip = WalkSupport.clipForChild(child, ctx.clip());
             StackingKind k = child.layer.stackingKind;
             if (k == StackingKind.BLOCK) {
                 boolean valueControl = ElementTraits.isValueControl(child.tag);
@@ -436,7 +432,7 @@ public final class SceneTraversal {
     private void emitFloatsPass(WalkBox container, Ctx ctx) {
         for (WalkBox child : container.paintChildren()) {
             if ((child.layer.propagatedLayers & SceneLayer.LAYER_FLOAT) == 0 || !isVisible(child)) continue;
-            ClipRect cClip = clipForChild(child, ctx.clip());
+            ClipRect cClip = WalkSupport.clipForChild(child, ctx.clip());
             StackingKind k = child.layer.stackingKind;
             if (k == StackingKind.FLOAT) {
                 emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
@@ -449,7 +445,7 @@ public final class SceneTraversal {
     private void emitInlinesPass(WalkBox container, Ctx ctx) {
         for (WalkBox child : container.paintChildren()) {
             if ((child.layer.propagatedLayers & SceneLayer.LAYER_INLINE) == 0 || !isVisible(child)) continue;
-            ClipRect cClip = clipForChild(child, ctx.clip());
+            ClipRect cClip = WalkSupport.clipForChild(child, ctx.clip());
             StackingKind k = child.layer.stackingKind;
             if (k == StackingKind.ATOMIC) {
                 emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
@@ -467,8 +463,9 @@ public final class SceneTraversal {
     private void emitPos0Pass(WalkBox container, Ctx ctx) {
         for (WalkBox child : container.paintChildren()) {
             if ((child.layer.propagatedLayers & SceneLayer.LAYER_POS0) == 0 || !isVisible(child)) continue;
-            ClipRect cClip = clipForChild(child, ctx.clip());
+            ClipRect cClip = WalkSupport.clipForChild(child, ctx.clip());
             StackingKind k = child.layer.stackingKind;
+            barsBeforeEscaper(container, child);
             if (k == StackingKind.STACKING) {
                 if (!child.layer.isTopLayer() && child.layer.zIndex == 0) emitStacking(child, cClip, ctx.parentId(), ctx.parentRef());
             } else if (k == StackingKind.POSITIONED) {
@@ -485,7 +482,7 @@ public final class SceneTraversal {
     private void emitAfterPass(WalkBox container, Ctx ctx) {
         for (WalkBox child : container.paintChildren()) {
             if ((child.layer.propagatedLayers & SceneLayer.LAYER_AFTER) == 0 || !isVisible(child)) continue;
-            ClipRect cClip = clipForChild(child, ctx.clip());
+            ClipRect cClip = WalkSupport.clipForChild(child, ctx.clip());
             StackingKind k = child.layer.stackingKind;
             if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !ElementTraits.isValueControl(child.tag)) {
                 Ctx cc = enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
@@ -576,11 +573,14 @@ public final class SceneTraversal {
                 ? new Ctx(own.clip(), parentId, pref) : own;
     }
 
-    private static ClipRect clipForChild(WalkBox child, ClipRect flowClip) {
-        if (!child.isAbsolute()) return flowClip;
-        WalkBox cb = WalkSupport.containingBlock(child);
-        if (cb == null) return null;
-        return cb.childCtx != null ? cb.childCtx.clip() : flowClip;
+    /**
+     * 重ねの文脈のスクロールコンテナ {@code container} のスクロールバーを、包含ブロックが外にある直下の流れの外の子（位置の基準を持つ。M9-2C）
+     * より先に描く（M9-2C ②。Chrome と同じく、含む子孫の後・外へ逃げる子の前。逃げる子はスクロールバーの上）。保持して描く中身の中では描かない。
+     */
+    private void barsBeforeEscaper(WalkBox container, WalkBox child) {
+        if (barsOf != container || retainDepth != 0 || child.layer.follow == null || child.layer.follow.basePlacer() == null) return;
+        barsOf = null;
+        drawScrollbars(container, barsClip);
     }
 
     private void drawScrollbars(WalkBox box, ClipRect clip) {

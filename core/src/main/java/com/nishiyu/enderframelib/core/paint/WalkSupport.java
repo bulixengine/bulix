@@ -446,4 +446,26 @@ final class WalkSupport {
         out[3] = SCROLLBAR_BAR;
         return true;
     }
+
+    /** マスクの文字にする子孫の文字の層（描く順。表示しない子は飛ばす）と、その原点の節の左上。 */
+    static List<BoxItemPainter.MaskText> maskTexts(WalkBox box, List<BoxItemPainter.MaskText> out) {
+        for (WalkBox child : box.paintChildren()) {
+            if (child.displayNone()) continue;
+            if ("#text".equals(child.tag)) {
+                WalkBox op = child.layer.runsFromSelf() ? child : child.originParent(); // 断片の座標の基準（M3b-5b）
+                out.add(new BoxItemPainter.MaskText(child.layer, op != null ? op.x() : 0f, op != null ? op.y() : 0f));
+            } else {
+                maskTexts(child, out);
+            }
+        }
+        return out;
+    }
+
+    /** 子 {@code child} のクリップ: 流れの子は流れのクリップ、絶対配置の子は包含ブロックの子のクリップ（包含ブロックが無ければ null）。 */
+    static ClipRect clipForChild(WalkBox child, ClipRect flowClip) {
+        if (!child.isAbsolute()) return flowClip;
+        WalkBox cb = containingBlock(child);
+        if (cb == null) return null;
+        return cb.childCtx != null ? cb.childCtx.clip() : flowClip;
+    }
 }
