@@ -42,7 +42,7 @@ final class LayerShaderSources {
                     vec2 uTexel;
                     vec2 uUvScale;
                     vec2 uUvMax;
-                    vec2 uShadowOffset;
+                    vec2 uOffset;
                     vec2 uInvT;
                     int uMode;
                     float uOpacity;
@@ -94,7 +94,7 @@ final class LayerShaderSources {
                 vec2 uTexel;
                 vec2 uUvScale;
                 vec2 uUvMax;
-                vec2 uShadowOffset;
+                vec2 uOffset;
                 vec2 uInvT;
                 int uMode;
                 float uOpacity;
@@ -250,26 +250,28 @@ final class LayerShaderSources {
                     return;
                 }
                 if (uMode == 7) {
-                    // 縮小: 描画先の 1 画素 = 元の uK x uK 画素の平均（2 x 2 の中心を双一次で引くので、標本は (uK/2)^2 個）
-                    vec2 base = floor(gl_FragCoord.xy) * float(uK) * uTexel;
+                    // 縮小: 描画先の 1 画素 = 元の uK x uK 画素の平均（2 x 2 の中心を双一次で引くので、標本は (uK/2)^2 個）。縮めた格子は
+                    // 両側に uOffset 升の縁を持ち（M9-2G）、縁の升は元の端の画素を引く（格子の外は端の画素の規則を縮めた格子でも守る）
+                    vec2 base = (floor(gl_FragCoord.xy) - uOffset) * float(uK) * uTexel;
                     int n = uK / 2;
                     vec4 acc = vec4(0.0);
                     for (int j = 0; j < n; j++) {
                         for (int i = 0; i < n; i++) {
-                            acc += texture(uSrc, min(base + (vec2(float(i), float(j)) * 2.0 + 1.0) * uTexel, uUvMax));
+                            acc += texture(uSrc, clamp(base + (vec2(float(i), float(j)) * 2.0 + 1.0) * uTexel, 0.5 * uTexel, uUvMax));
                         }
                     }
                     fragColor = acc / float(n * n);
                     return;
                 }
                 if (uMode == 8) {
-                    // 拡大: 縮小した絵（左下の一部）を双一次で引き伸ばす
-                    fragColor = texture(uSrc, st);
+                    // 拡大: 縮小した絵（原点の側の一部）を双一次で引き伸ばす。画面の画素の中心は縮めた格子の (x + ½)/uK − ½ + 縁（uOffset は
+                    // 縁を引く層の割合にしたもの）
+                    fragColor = texture(uSrc, min(uv * uUvScale + uOffset, uUvMax));
                     return;
                 }
                 if (uMode == 3) {
                     vec4 base = texture(uSrc, st);
-                    float sa = texture(uAux, clamp(st - uShadowOffset, vec2(0.0), uUvMax)).a * uShadowColor.a;
+                    float sa = texture(uAux, clamp(st - uOffset, vec2(0.0), uUvMax)).a * uShadowColor.a;
                     vec4 shadow = vec4(uShadowColor.rgb * sa, sa);
                     fragColor = base + shadow * (1.0 - base.a);
                     return;

@@ -64,7 +64,7 @@ final class GpuEffects {
 
     private int fxMaskMode, fxBlend;
 
-    private float fxShadowOffX, fxShadowOffY, fxShadowR, fxShadowG, fxShadowB, fxShadowA;
+    private float fxOffX, fxOffY, fxShadowR, fxShadowG, fxShadowB, fxShadowA;
 
     private float fxUvScaleX, fxUvScaleY, fxUvMaxX, fxUvMaxY;
 
@@ -415,8 +415,8 @@ final class GpuEffects {
                 float ox = (float) (m[0] * st.dx + m[2] * st.dy);
                 float oy = (float) (m[1] * st.dx + m[3] * st.dy);
                 resetFx(3);
-                fxShadowOffX = ox / blurred.width(); // 引く層の物理寸法の割合（M9-2H）
-                fxShadowOffY = gpu.device.caps().bottomUpFramebuffer() ? -oy / blurred.height() : oy / blurred.height();
+                fxOffX = ox / blurred.width(); // 引く層の物理寸法の割合（M9-2H）
+                fxOffY = gpu.device.caps().bottomUpFramebuffer() ? -oy / blurred.height() : oy / blurred.height();
                 fxShadowR = ((st.color >>> 16) & 0xFF) / 255f;
                 fxShadowG = ((st.color >>> 8) & 0xFF) / 255f;
                 fxShadowB = (st.color & 0xFF) / 255f;
@@ -488,7 +488,9 @@ final class GpuEffects {
     }
 
     private GpuTexture blurDownsampled(float sx, float sy, int k, GpuTexture in, List<GpuTexture> temps, int[] region, boolean expand) {
-        int sw = (gpu.viewW + k - 1) / k, sh = (gpu.viewH + k - 1) / k;
+        // 縮めた格子は両側に 1 升の縁（元の端の画素だけを縮めた升）を持つ: 升 i は元の (i − 1)·k から（M9-2G。以前は端の升〈中身と透明の
+        // 混ざった平均〉を格子の外へ繰り返し、縁の近くの中身を濃くした。CPU の Blur と同じ規則）
+        int sw = (gpu.viewW + k - 1) / k + 2, sh = (gpu.viewH + k - 1) / k + 2;
         float[] sg = {sx / k, sy / k};
         int[] reach = new int[2];
         float[] step = new float[2];
@@ -503,7 +505,9 @@ final class GpuEffects {
         int[] g = flipY
                 ? new int[]{region[0], gpu.viewH - region[3], region[2], gpu.viewH - region[1]}
                 : new int[]{region[0], region[1], region[2], region[3]};
-        int[] content = {g[0] / k, g[1] / k, (g[2] + k - 1) / k, (g[3] + k - 1) / k};
+        // 矩形が画面の端に触れていれば、その側の縁の升も中身を持つ
+        int[] content = {g[0] <= 0 ? 0 : g[0] / k + 1, g[1] <= 0 ? 0 : g[1] / k + 1,
+                g[2] >= gpu.viewW ? sw : (g[2] + k - 1) / k + 1, g[3] >= gpu.viewH ? sh : (g[3] + k - 1) / k + 1};
         int ex = expand ? reach[0] : 1, ey = expand ? reach[1] : 1;
         int[] r2 = clampTo(new int[]{content[0] - ex, content[1] - ey, content[2] + ex, content[3] + ey}, sw, sh);
         if (r2 == null) return in;
@@ -526,6 +530,7 @@ final class GpuEffects {
         fxDevX0 = 0; fxDevY0 = dsY0; fxDevX1 = sw; fxDevY1 = dsY1;
         fxViewW = gpu.viewW; fxViewH = gpu.viewH;
         fxK = k;
+        fxOffX = 1f; fxOffY = 1f; // 縁の升の数
         layerUv(in, gpu.viewW, gpu.viewH, gpu.viewW, gpu.viewH); // 元の絵の 1 画素と、引いてよい範囲（使う範囲の全部）
         drawFx(a, false, in, null, null, flipY ? glRectToPassScissor(dsr) : toPassScissor(dsr));
 
@@ -547,11 +552,15 @@ final class GpuEffects {
             cur = dst;
         }
 
-        int[] up = clampTo(new int[]{(r2[0] > 0 ? r2[0] + 1 : 0) * k, (r2[1] > 0 ? r2[1] + 1 : 0) * k,
-                (r2[2] < sw ? r2[2] - 1 : sw) * k, (r2[3] < sh ? r2[3] - 1 : sh) * k}, gpu.viewW, gpu.viewH);
+        // 戻す範囲は縮めた範囲の内側 1 升（双一次が範囲の外を引かない。画面の端に触れる側はそのまま）。縮めた升 i は元の (i − 1)·k から
+        int[] up = clampTo(new int[]{r2[0] > 0 ? r2[0] * k : 0, r2[1] > 0 ? r2[1] * k : 0,
+                r2[2] < sw ? (r2[2] - 2) * k : gpu.viewW, r2[3] < sh ? (r2[3] - 2) * k : gpu.viewH}, gpu.viewW, gpu.viewH);
         if (up == null) return in;
         resetFx(8);
-        layerUv(cur, sw, sh, sw, sh); // 描く先の割合を縮小した絵（原点の側の sw×sh）の割合へ
+        // 描く先の割合を縮小した絵（原点の側の sw×sh）の割合へ: 画面の画素 x の中心は縮めた格子の (x + ½)/k + 縁 − ½（以前は
+        // sw / 画面の幅で写し、幅が k で割り切れないと右の縁で最大 1/2 升ずれた）
+        layerUv(cur, (float) gpu.viewW / k, (float) gpu.viewH / k, sw, sh);
+        fxOffX = 1f / cur.width(); fxOffY = 1f / cur.height();
         drawFx(out, false, cur, null, null, flipY ? glRectToPassScissor(up) : toPassScissor(up));
         if (expand) {
             region[0] = up[0];
@@ -576,7 +585,7 @@ final class GpuEffects {
         fxTexelX = 1f / gpu.viewW; fxTexelY = 1f / gpu.viewH;
         fxUvScaleX = 1f; fxUvScaleY = 1f; fxUvMaxX = 1f; fxUvMaxY = 1f;
         fxK = 1;
-        fxShadowOffX = 0f; fxShadowOffY = 0f;
+        fxOffX = 0f; fxOffY = 0f;
         fxShadowR = 0f; fxShadowG = 0f; fxShadowB = 0f; fxShadowA = 0f;
         fxMaskMode = 0; fxBlend = 0;
         fxInvA = 1f; fxInvB = 0f; fxInvC = 0f; fxInvD = 1f; fxInvE = 0f; fxInvF = 0f; fxShapeScale = 1f;
@@ -681,7 +690,7 @@ final class GpuEffects {
         fxUniforms.putFloat(fxTexelX).putFloat(fxTexelY);
         fxUniforms.putFloat(fxUvScaleX).putFloat(fxUvScaleY);
         fxUniforms.putFloat(fxUvMaxX).putFloat(fxUvMaxY);
-        fxUniforms.putFloat(fxShadowOffX).putFloat(fxShadowOffY);
+        fxUniforms.putFloat(fxOffX).putFloat(fxOffY);
         fxUniforms.putFloat(fxInvE).putFloat(fxInvF);
         fxUniforms.putInt(fxMode).putFloat(fxOpacity);
         fxUniforms.putInt(fxHasMatrix).putFloat(fxSigma).putInt(fxTaps).putFloat(fxStep);
