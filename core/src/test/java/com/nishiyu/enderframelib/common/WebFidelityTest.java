@@ -200,7 +200,7 @@ public class WebFidelityTest {
         org.junit.jupiter.api.Assumptions.assumeTrue(Boolean.getBoolean("fidelity.export"), "道具: -Dfidelity.export=true のときだけ書き出す");
         Path out = Path.of("build/fidelity-dump.html");
         Files.createDirectories(out.getParent());
-        Files.writeString(out, WebDevKitExporter.buildFidelityDumpHtml(), StandardCharsets.UTF_8);
+        Files.writeString(out, FidelityDumpPage.html(), StandardCharsets.UTF_8);
         System.out.println("Exported fidelity-dump.html to: " + out.toAbsolutePath());
     }
 

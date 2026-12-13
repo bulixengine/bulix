@@ -48,10 +48,6 @@ public final class FontFaceRules {
     /** 要素ごと・フレームごとに引かれるので、結果を覚える（書体名の種類は少ない）。 */
     private static final Map<String, String> CLEAN_FAMILY_CACHE = new ConcurrentHashMap<>();
 
-    /** Minecraft の書体を表す {@code font-family} の名前（小文字）。これらはビットマップの書体で描く。 */
-    private static final Set<String> MINECRAFT_FAMILIES = Set.of(
-            "minecraft:default", "minecraft:uniform", "minecraft:alt", "pixel", "uniform", "alt", "enchant", "minecraft");
-
     /** {@code @font-face} の TTF・OTF・WOFF・WOFF2 の出所の並び。資源の再読み込みで読み直すために覚える。 */
     private record OutlineSource(String family, List<String> sources, int weight, boolean italic, float stretch, UnicodeRange range,
                                  String features) {}
@@ -269,18 +265,20 @@ public final class FontFaceRules {
     }
 
     /**
-     * {@code font-family} の並びで最初に使える書体が Minecraft の書体なら true。それ以外はシステムの書体で描く。
+     * {@code font-family} の並びで最初に使える書体がホストの書体なら true。それ以外はシステムの書体で描く。
+     * {@code @font-face} で TTF・OTF を読めた名前はホストの書体より先にシステムの書体と同じ経路で描く。
      *
-     * @param registeredByMinecraft Minecraft 側で {@code @font-face} 登録した名前か
+     * @param hostFamily ホストの書体の名前（小文字）か。ホストが持つ書体の名前と、ホストが {@code @font-face} で登録した名前
+     *                   （計画書 M6a-3。以前はここに Minecraft の書体の名前の表を持っていた）
      */
-    public static boolean prefersMinecraftFont(String fontFamily, Predicate<String> registeredByMinecraft) {
+    public static boolean prefersHostFont(String fontFamily, Predicate<String> hostFamily) {
         SystemFonts system = SystemFonts.system();
         for (var e : SystemFonts.parseFamilyList(fontFamily)) {
             if (!e.generic()) {
                 String lower = e.name().toLowerCase(Locale.ROOT);
-                // @font-face で TTF / OTF を読めたものはシステムの書体と同じ経路で描くので、Minecraft の書体ではない
+                // @font-face で TTF / OTF を読めたものはシステムの書体と同じ経路で描くので、ホストの書体ではない
                 if (WebFonts.has(lower)) return false;
-                if (MINECRAFT_FAMILIES.contains(lower) || registeredByMinecraft.test(lower) || lower.contains(":")) return true;
+                if (hostFamily.test(lower)) return true;
             }
             if (system.isAvailable(e)) return false;
         }

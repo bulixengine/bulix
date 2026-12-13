@@ -427,7 +427,8 @@ public final class BoxDecorationPainter {
 
         if (box.values().attrs().containsKey("data-ghost-item")) {
             String ghostItem = box.values().attrs().get("data-ghost-item").trim();
-            if (!ghostItem.isEmpty() && !"minecraft:air".equals(ghostItem)) {
+            // 空の品物（Minecraft の minecraft:air など）を描かないのはホストの画像の読み手が決める（MinecraftHostTextures。M6a-3）
+            if (!ghostItem.isEmpty()) {
                 float iconX = bounds.x(box) + (bounds.w(box) - 16) / 2;
                 float iconY = bounds.y(box) + (bounds.h(box) - 16) / 2;
                 long ghostKey = PaintSupport.partKey(box, PaintKeys.PART_GHOST_IMAGE);

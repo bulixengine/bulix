@@ -26,10 +26,6 @@ public class UiDocumentCompiler {
 
     public UiDocumentCompiler() {}
 
-    public static String resolveBuiltInTheme(String href) {
-        return DocumentLoader.resolveBuiltInTheme(href);
-    }
-
     public static String userAgentCss() {
         return DocumentLoader.userAgentCss();
     }

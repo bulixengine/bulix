@@ -1352,14 +1352,14 @@ TTF / OTF 以外の `@font-face` で登録した書体）だけの話。シス�
 
 - **`font-size` の意味。** Minecraft のフォントは素のサイズで ascent 7px /
   descent 2px（行高 9px）。これを **1em = 9px** と見なしている
-  （`BitmapFontFace.MC_UNITS_PER_EM`）。`font-size: 16px` でキャップハイト 12.4px /
+  （`BitmapFontFace.DEFAULT_UNITS_PER_EM`）。`font-size: 16px` でキャップハイト 12.4px /
   x ハイト 8.9px になり、ブラウザの一般的な UI フォント（16px でそれぞれ約
   11.5px / 8.3px）とほぼ重なる。F2 以前は 1em = 12px 相当（測定の `16/12` と
   描画の `/12`）で、同じ `font-size` でもブラウザより 3 割小さく出ていた。
   グリフの形が違うので文字幅そのものは一致しない。
 - **`line-height: normal`。** ブラウザは書体の指標から決める（UI フォントで 1.15 前後）。
   Minecraft のフォントは行間を持たないため、UA 水準の行間 0.15em を
-  `BitmapFontFace.MC_LINE_GAP_RATIO` として与え、`normal` = 1.15 にしている。
+  `BitmapFontFace.DEFAULT_LINE_GAP_RATIO` として与え、`normal` = 1.15 にしている。
   F2 以前は 1.375 の固定値だった。
 
 ### 既知の差異（19 件）

@@ -36,4 +36,12 @@ public interface ElementProvider {
     default Set<String> voidElements() {
         return Set.of();
     }
+
+    /**
+     * 独自タグの既定のスタイルと、ホストが文書へ渡す CSS の変数（CSS の本文）。エンジンはカスケードの利用者の層（user origin）に
+     * 置く: エンジンの既定（UA の層）より強く、文書の CSS（作者の層）より弱い。{@code !important} では順が逆になる（CSS Cascade 5 §6.2）。
+     */
+    default String styleSheet() {
+        return "";
+    }
 }

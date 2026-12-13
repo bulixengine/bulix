@@ -1,0 +1,22 @@
+/*
+ * Minecraft のホストの要素の既定のスタイルと変数（試験用の写し。McTestHostElements#styleSheet が返す。MOD の mod/src/main/resources/assets/enderframelib/css/minecraft.css と同じ内容）。
+ * エンジンはこれをカスケードの利用者の層（user origin）に置く。UA の層（ua.css）より強く、作者の層（文書の CSS）より弱い。
+ * 以前は ua.css にあった（エンジンの UA の層に Minecraft の名前を持っていた）。
+ */
+
+/* 置換要素（流体・実体・3D の場面）は不可分なインラインとして組む */
+mc-fluid, mc-entity, mc-scene { display: inline-block; }
+
+/* タグマクロ（mc-slot・mc-inventory・mc-bar）が展開するクラス */
+.mc-slot { width: 18px; height: 18px; background-color: #8b8b8b; border: 1px solid #373737; box-sizing: border-box; display: inline-block; }
+.mc-inventory { display: flex; flex-direction: column; gap: 4px; width: 162px; }
+.mc-inventory-row { display: flex; flex-direction: row; gap: 0px; }
+.mc-bar { position: relative; display: inline-block; width: 140px; height: 14px; overflow: hidden; }
+
+/* Minecraft のチャットの色（§ の書式コード 0〜f）。以前は CSS の名前付き色（red / gray など）がこの値になっていた */
+:root {
+  --mc-black: #000000; --mc-dark-blue: #0000aa; --mc-dark-green: #00aa00; --mc-dark-aqua: #00aaaa;
+  --mc-dark-red: #aa0000; --mc-dark-purple: #aa00aa; --mc-gold: #ffaa00; --mc-gray: #aaaaaa;
+  --mc-dark-gray: #555555; --mc-blue: #5555ff; --mc-green: #55ff55; --mc-aqua: #55ffff;
+  --mc-red: #ff5555; --mc-light-purple: #ff55ff; --mc-yellow: #ffff55; --mc-white: #ffffff;
+}

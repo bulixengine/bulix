@@ -50,4 +50,15 @@ public final class McTestHostElements implements HostElementProvider {
     public Set<String> voidElements() {
         return Set.of("mc-fluid", "mc-entity", "mc-scene", "mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar");
     }
+
+    /** MOD の minecraft.css の写し（{@code core/src/test/resources/host/mc-test-host.css}。利用者の層）。 */
+    @Override
+    public String styleSheet() {
+        try (java.io.InputStream is = McTestHostElements.class.getResourceAsStream("/host/mc-test-host.css")) {
+            if (is == null) throw new IllegalStateException("/host/mc-test-host.css が無い");
+            return new String(is.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
 }

@@ -11,10 +11,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * jar に同梱した CSS リソースの読み込み。
  *
- * UA スタイルシート・組み込みテーマ・開発キットのプレビュー CSS は、以前
- * Java の文字列リテラルとして UiDocumentCompiler と WebDevKitExporter に重複して埋め込まれていた
- * （focus-visible の宣言は 4 箇所にコピーがあった）。現在はリソースが単一の出所で、
- * ここが唯一の読み込み口。
+ * UA スタイルシートは、以前 Java の文字列リテラルとして UiDocumentCompiler と WebDevKitExporter に重複して埋め込まれていた
+ * （focus-visible の宣言は 4 箇所にコピーがあった）。現在はリソースが単一の出所で、ここが唯一の読み込み口。
+ * 組み込みテーマと開発キットのプレビュー CSS は MOD の資源（M6a-3）。
  */
 public final class CssResources {
 
@@ -22,17 +21,10 @@ public final class CssResources {
 
     /** UA スタイルシート。 */
     public static final String USER_AGENT = "/assets/enderframelib/css/ua.css";
-    /** 開発キットのプレビュー用スタイルシート（ブラウザで開く HTML が参照する）。 */
-    public static final String DEV_KIT = "/assets/enderframelib/preview/enderframe-devkit.css";
 
     private static final Map<String, String> CACHE = new ConcurrentHashMap<>();
 
     private CssResources() {}
-
-    /** 組み込みテーマのリソースパス。 */
-    public static String themePath(String name) {
-        return "/assets/enderframelib/css/theme/" + name + ".css";
-    }
 
     /**
      * リソースを読み込む（結果はキャッシュされる）。

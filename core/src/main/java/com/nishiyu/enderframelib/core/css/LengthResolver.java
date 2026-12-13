@@ -32,13 +32,13 @@ public class LengthResolver {
     static final float GLYPH_FALLBACK_EM = 0.5f;
 
     /** ビットマップフォントの大文字の高さ（em 比）。{@code cap} の値。 */
-    static final float CAP_HEIGHT_EM = com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_ASCENT
-            / com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_UNITS_PER_EM;
+    static final float CAP_HEIGHT_EM = com.nishiyu.enderframelib.core.text.model.BitmapFontFace.DEFAULT_ASCENT
+            / com.nishiyu.enderframelib.core.text.model.BitmapFontFace.DEFAULT_UNITS_PER_EM;
 
     /** {@code line-height: normal} の行の高さ（em 比）。{@code lh} の既定値。 */
-    static final float NORMAL_LINE_HEIGHT_EM = (com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_ASCENT
-            + com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_DESCENT) / com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_UNITS_PER_EM
-            + com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_LINE_GAP_RATIO;
+    static final float NORMAL_LINE_HEIGHT_EM = (com.nishiyu.enderframelib.core.text.model.BitmapFontFace.DEFAULT_ASCENT
+            + com.nishiyu.enderframelib.core.text.model.BitmapFontFace.DEFAULT_DESCENT) / com.nishiyu.enderframelib.core.text.model.BitmapFontFace.DEFAULT_UNITS_PER_EM
+            + com.nishiyu.enderframelib.core.text.model.BitmapFontFace.DEFAULT_LINE_GAP_RATIO;
 
     /**
      * 単位を px に直すときの文脈。

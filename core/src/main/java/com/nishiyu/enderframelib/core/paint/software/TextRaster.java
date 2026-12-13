@@ -152,7 +152,7 @@ final class TextRaster {
         if (face == null) return;
         float fontH = el.hasMeta() ? el.fontHeight() : RenderMeta.EMPTY.fontHeight();
         FontStyle style = styleFor(el, fontH > 0f ? fontH : 16f);
-        float lineHeight = el.lineHeight() > 0f ? el.lineHeight() : fontH * (1.0f + com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_LINE_GAP_RATIO); // RenderMeta#resolvedLineHeight
+        float lineHeight = el.lineHeight() > 0f ? el.lineHeight() : fontH * (1.0f + com.nishiyu.enderframelib.core.text.model.BitmapFontFace.DEFAULT_LINE_GAP_RATIO); // RenderMeta#resolvedLineHeight
         int alpha = (anim.color() >>> 24) & 0xFF;
         if (alpha < 4) return;
         // 箱の外へは出さない。箱は項目の座標（親相対のことがある）なので、項目自身の姿勢で解く

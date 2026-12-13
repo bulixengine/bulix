@@ -212,65 +212,6 @@ public abstract interface api.WebViewSurface extends java.lang.AutoCloseable
     public default void api.WebViewSurface.compositionStart()
     public default void api.WebViewSurface.compositionUpdate(java.lang.String,int)
     public default void api.WebViewSurface.mouseButton(boolean)
-public abstract @interface api.config.ConfigEntry extends java.lang.annotation.Annotation
-    public abstract boolean api.config.ConfigEntry.colorPicker()
-    public abstract boolean api.config.ConfigEntry.requiresRestart()
-    public abstract boolean api.config.ConfigEntry.slider()
-    public abstract double api.config.ConfigEntry.max()
-    public abstract double api.config.ConfigEntry.min()
-    public abstract double api.config.ConfigEntry.step()
-    public abstract java.lang.String api.config.ConfigEntry.category()
-    public abstract java.lang.String api.config.ConfigEntry.description()
-    public abstract java.lang.String api.config.ConfigEntry.label()
-    public abstract java.lang.String api.config.ConfigEntry.pattern()
-    public abstract java.lang.String api.config.ConfigEntry.placeholder()
-    public abstract java.lang.String[] api.config.ConfigEntry.options()
-public abstract @interface api.config.EnderConfig extends java.lang.annotation.Annotation
-    public abstract java.lang.String api.config.EnderConfig.customTemplate()
-    public abstract java.lang.String api.config.EnderConfig.fileName()
-    public abstract java.lang.String api.config.EnderConfig.theme()
-    public abstract java.lang.String api.config.EnderConfig.title()
-public class api.config.EnderConfigManager
-    public api.config.EnderConfigManager()
-    public static api.config.EnderConfigManager$RegisteredConfig api.config.EnderConfigManager.getConfig(java.lang.String)
-    public static api.config.EnderConfigManager$RegisteredConfig api.config.EnderConfigManager.register(java.lang.String,java.lang.Class<?>)
-    public static api.config.EnderConfigManager$RegisteredConfig api.config.EnderConfigManager.register(java.lang.String,java.lang.Class<?>,java.lang.Object)
-    public static java.lang.String api.config.EnderConfigManager.generateStandardHtml5Config(api.config.EnderConfigManager$RegisteredConfig,java.lang.String)
-    public static java.lang.String api.config.EnderConfigManager.humanizeFieldName(java.lang.String)
-    public static java.util.Collection<api.config.EnderConfigManager$RegisteredConfig> api.config.EnderConfigManager.getAllConfigs()
-    public static java.util.function.Function<java.lang.String, java.lang.String> api.config.EnderConfigManager.resourceResolver
-    public static void api.config.EnderConfigManager.load(java.lang.String)
-    public static void api.config.EnderConfigManager.save(java.lang.String)
-    public static volatile java.util.function.Supplier<java.nio.file.Path> api.config.EnderConfigManager.configDirProvider
-public static final record api.config.EnderConfigManager$FieldSpec
-    public boolean api.config.EnderConfigManager$FieldSpec.setFromString(java.lang.String)
-    public api.config.ConfigEntry api.config.EnderConfigManager$FieldSpec.annotation()
-    public api.config.EnderConfigManager$FieldSpec(java.lang.String,java.lang.reflect.Field,java.lang.Object,api.config.ConfigEntry,java.lang.Object,java.lang.String,java.lang.String,java.lang.String)
-    public final boolean api.config.EnderConfigManager$FieldSpec.equals(java.lang.Object)
-    public final int api.config.EnderConfigManager$FieldSpec.hashCode()
-    public final java.lang.String api.config.EnderConfigManager$FieldSpec.toString()
-    public java.lang.Object api.config.EnderConfigManager$FieldSpec.defaultValue()
-    public java.lang.Object api.config.EnderConfigManager$FieldSpec.getCurrentValue()
-    public java.lang.Object api.config.EnderConfigManager$FieldSpec.targetInstance()
-    public java.lang.String api.config.EnderConfigManager$FieldSpec.category()
-    public java.lang.String api.config.EnderConfigManager$FieldSpec.description()
-    public java.lang.String api.config.EnderConfigManager$FieldSpec.getCurrentValueAsString()
-    public java.lang.String api.config.EnderConfigManager$FieldSpec.key()
-    public java.lang.String api.config.EnderConfigManager$FieldSpec.label()
-    public java.lang.reflect.Field api.config.EnderConfigManager$FieldSpec.field()
-    public void api.config.EnderConfigManager$FieldSpec.resetToDefault()
-public static class api.config.EnderConfigManager$RegisteredConfig
-    public api.config.EnderConfigManager$RegisteredConfig(java.lang.String,java.lang.Class<?>,java.lang.Object,api.config.EnderConfig,java.nio.file.Path)
-    public final api.config.EnderConfig api.config.EnderConfigManager$RegisteredConfig.configMeta
-    public final java.lang.Class<?> api.config.EnderConfigManager$RegisteredConfig.configClass
-    public final java.lang.Object api.config.EnderConfigManager$RegisteredConfig.instance
-    public final java.lang.String api.config.EnderConfigManager$RegisteredConfig.modId
-    public final java.nio.file.Path api.config.EnderConfigManager$RegisteredConfig.filePath
-    public final java.util.List<api.config.EnderConfigManager$FieldSpec> api.config.EnderConfigManager$RegisteredConfig.fields
-    public final java.util.List<java.util.function.Consumer<api.config.EnderConfigManager$RegisteredConfig>> api.config.EnderConfigManager$RegisteredConfig.changeListeners
-    public java.util.Map<java.lang.String, java.util.List<api.config.EnderConfigManager$FieldSpec>> api.config.EnderConfigManager$RegisteredConfig.getFieldsByCategory()
-    public void api.config.EnderConfigManager$RegisteredConfig.addChangeListener(java.util.function.Consumer<api.config.EnderConfigManager$RegisteredConfig>)
-    public void api.config.EnderConfigManager$RegisteredConfig.notifyListeners()
 public abstract interface api.dom.CSSStyleDeclaration
     public abstract int api.dom.CSSStyleDeclaration.getLength()
     public abstract java.lang.String api.dom.CSSStyleDeclaration.getCssText()
@@ -862,6 +803,7 @@ public abstract interface api.spi.ElementPainter
     public default int api.spi.ElementPainter.sceneMinWidth()
     public default java.lang.String api.spi.ElementPainter.resolveSrc(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
 public abstract interface api.spi.ElementProvider
+    public default java.lang.String api.spi.ElementProvider.styleSheet()
     public default java.util.Map<java.lang.String, api.spi.ElementPainter> api.spi.ElementProvider.replacedElements()
     public default java.util.Map<java.lang.String, api.spi.TagTemplate> api.spi.ElementProvider.tagTemplates()
     public default java.util.Map<java.lang.String, java.lang.String> api.spi.ElementProvider.attributeAliases()

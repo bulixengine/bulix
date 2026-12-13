@@ -50,7 +50,7 @@ dependencies {
     api 'org.slf4j:slf4j-api:2.0.9'
     api 'it.unimi.dsi:fastutil:8.5.12'
     api 'org.joml:joml:1.10.5'
-    api 'com.google.code.gson:gson:2.10.1' // Minecraft 1.21.1 が持つ版と同じ（EnderConfigManager）
+    api 'com.google.code.gson:gson:2.10.1' // Minecraft 1.21.1 が持つ版と同じ（glTF の読み込み。設定の EnderConfigManager は M6a-3 で MOD へ移した）
 
     // LWJGL を持たない（M6b: 書体は純 Java の sfnt の読み取りと塗り。決定 CF の依存 0）。OpenGL・GLFW・Vulkan も持たない（G4）。
     // GPU 実装は :core-gl / :core-vulkan、窓は :core-lwjgl・:core-desktop が提供する

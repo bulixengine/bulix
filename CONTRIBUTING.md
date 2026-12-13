@@ -310,7 +310,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   `font.width` / `plainSubstrByWidth` でレイアウトの決定をやり直すと、
   予約した行数と見える行数が食い違う（F2 以前がその状態だった）。
   システムの書体の字の位置は `OutlineFontFace.positions`（測定と同じ値）を使う。
-  Minecraft の書体の倍率は `fontSizePx / BitmapFontFace.MC_UNITS_PER_EM` で、
+  Minecraft の書体の倍率は `fontSizePx / BitmapFontFace.DEFAULT_UNITS_PER_EM` で、
   描画時に丸めてはいけない（送り幅が変わって測定と合わなくなる）。
 - **Chrome の実測と比べるテスト**（`ChromeTextMetricsParityTest`・`ShowcaseChromeParityTest`・`ToggleBaselineTest`・
   `FieldsetLegendChromeParityTest`）はシステムの書体で組むので Windows でだけ走る。期待値は Chrome（Windows）で採った値で、

@@ -52,6 +52,6 @@ public record RenderMeta(
      * 素のサイズからのフォントの倍率。
      */
     public float textScale() {
-        return fontHeight / BitmapFontFace.MC_UNITS_PER_EM;
+        return fontHeight / BitmapFontFace.DEFAULT_UNITS_PER_EM;
     }
 }

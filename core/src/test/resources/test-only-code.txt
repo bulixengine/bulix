@@ -143,7 +143,6 @@ desktop/wayland/Xkb.java#fromLayout | SETUP | テストがキーボードの配�
 core/text/font/sfnt/BrotliDictionary.java#serializedTransforms | PROBE | 変形の表を RFC 7932 付録 B の直列化と照らす（表の写し間違いの番人。M8-6 ③）
 common/CanvasSurface.java#adoptSize | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/CanvasSurface.java#context2d | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/EnderFrameBuiltInConfig.java#applyToRuntime | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/EngineView.java#activePressedId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/EngineView.java#clearPaintOffset | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/EngineView.java#loadTemplateDocument | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
@@ -167,7 +166,6 @@ common/UiPubSub.java#requestSubscribe | HOST | MOD が呼ぶ口（M6a-2 で :cor
 common/UiStateStore.java#clearBindings | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/UiStateStore.java#getBoolean | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/UiStateStore.java#notifyElementModelChanged | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/WebDevKitExporter.java#exportDevKit | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/WindowControls.java#maximize | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/HostServices.java#withClientResourceFallback | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/HostServices.java#withDatapackResourceFallback | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
@@ -203,7 +201,7 @@ core/paint/model/RenderMeta.java#textScale | HOST | MOD が呼ぶ口（M6a-2 で
 core/paint/port/GpuCoverage.java#enable | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/paint/scene/SceneQuery.java#forEachElement | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/text/font/FontFaceRules.java#isWebSansSerifFamily | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/text/font/FontFaceRules.java#prefersMinecraftFont | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/text/font/FontFaceRules.java#prefersHostFont | HOST | MOD が呼ぶ口（M6a-3 で Minecraft の書体の名前の表を MOD へ移し、判定をホストから受け取る形にした）
 core/text/font/LoadedFace.java#releaseIdle | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/text/font/SystemFonts.java#warmUpAsync | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/text/model/TextSelection.java#startSelection | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）

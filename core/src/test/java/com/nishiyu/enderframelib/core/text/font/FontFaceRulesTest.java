@@ -78,9 +78,10 @@ class FontFaceRulesTest {
         assertEquals(700, d.weight());
     }
 
-    @Test @DisplayName("minecraft の書体名と Minecraft 側の登録名は Minecraft の書体を優先する")
-    void prefersMinecraft() {
-        assertTrue(FontFaceRules.prefersMinecraftFont("minecraft:default", n -> false));
-        assertTrue(FontFaceRules.prefersMinecraftFont("Zork Font", n -> n.equals("zork font")));
+    @Test @DisplayName("ホストが自分の書体と答えた名前はホストの書体で描き、答えない名前はホストの書体にしない")
+    void prefersHostFont() {
+        assertTrue(FontFaceRules.prefersHostFont("Zork Font", n -> n.equals("zork font")), "ホストの名前（小文字で問う）");
+        assertTrue(FontFaceRules.prefersHostFont("'Zork Font', serif", n -> n.equals("zork font")), "並びの先頭がホストの書体");
+        assertFalse(FontFaceRules.prefersHostFont("host:default", n -> false), "名前の形（ns:path）をエンジンは判定しない（ホストの判定。M6a-3）");
     }
 }

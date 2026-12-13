@@ -76,6 +76,16 @@ public final class ApiSpiBridge implements HostElementProvider {
         return s;
     }
 
+    @Override
+    public String styleSheet() {
+        StringBuilder css = new StringBuilder();
+        for (ElementProvider p : providers) {
+            String sheet = p.styleSheet();
+            if (sheet != null && !sheet.isBlank()) css.append(sheet).append('\n');
+        }
+        return css.toString();
+    }
+
     static CustomElementPainter adapt(ElementPainter p) {
         if (p == null || p.kind() == null) return null;
         ReplacedKind kind = switch (p.kind()) {
