@@ -57,7 +57,7 @@ public final class PartialRepaintCheck {
     }
 
     /** 範囲で描く GPU の描画器と、同じフレームを新しい GPU の描画器で全面に描いた画素を比べる受け手。 */
-    private static final class Twin implements RenderBackend {
+    static final class Twin implements RenderBackend {
         final RenderBackend partial;
         final Maker maker;
         final int w, h;

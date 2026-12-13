@@ -111,7 +111,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
     // 層の管理（作業用の層の作成・再利用・予算・回収は置き場だけが決める。M9-2H）
     final ArrayList<Entry> layerStack = new ArrayList<>();
-    private final GpuWorkLayers work;
+    final GpuWorkLayers work;
 
     private static final double[] IDENTITY_MAP = {1, 0, 0, 1};
 

@@ -18,10 +18,23 @@ public interface LayerStore {
     /** 描く範囲が空の鋏（{@link #redraw}）。 */
     int[] NOTHING = new int[0];
 
-    /** {@link #pack} の答え: 重ねてよい・同じフレームを全面で描き直す・層を保たずに描き直す（以後この形では保たない）。 */
+    /**
+     * {@link #pack} の答え（M9-2E で CPU と GPU の意味を揃えた）: 重ねてよい・同じ層割りのまま同じフレームを全面で描き直す（今のフレームだけの事情。
+     * 次のフレームはまた保つ）・このフレームを層を保たずに描き直す（理由は {@link #refusal}。簿記が理由と再び試す入力を覚え、入力が変わるまで
+     * 同じ層割りを保たない）。
+     */
     int PACKED = 0, REDRAW = 1, GIVE_UP = 2;
 
-    /** 層割り {@code wanted} を保てるか（値で決める。保てなければ層割りを空にする）。 */
+    /**
+     * {@link #GIVE_UP} の理由（M9-2E）: 背景のフィルターが不透明でない背景を読んだ・写す形（変形・切り抜き）を描画器が受け取れない・層の中身が描く順で
+     * 割れた・資源（作業用の層の予算）が足りない。
+     */
+    int BACKDROP = 1, PLACEMENT = 2, ORDER = 3, RESOURCE = 4;
+
+    /**
+     * 層割り {@code wanted} を保てる描画器か（値で決める。前のフレームの拒否を覚えない: 拒否は簿記が理由と入力で覚える。M9-2E）。保てなければ
+     * 層割りを空にする。
+     */
     boolean accepts(Layerization wanted);
 
     /** {@code wanted} の採る順（{@link Layerization#byPriority}）の初めの何層までを、画素のバイトの上限に収められるか（値で決める）。 */
@@ -75,6 +88,18 @@ public interface LayerStore {
 
     /** 走査の後: 開いている描く先を閉じ、描いた層を仕上げる（フィルター）。答えは {@link #PACKED}・{@link #REDRAW}・{@link #GIVE_UP}。 */
     int pack();
+
+    /**
+     * 直前の {@link #pack} が {@link #GIVE_UP} を返した理由（{@link #BACKDROP} など）。{@code area} へ理由に掛かる画面の範囲
+     * {@code {x0, y0, x1, y1}}（デバイス画素。背景を読んだ範囲・受け取れなかった層の範囲）を書く。範囲に依らない理由なら空（{@code x1 <= x0}）。
+     */
+    int refusal(int[] area);
+
+    /**
+     * 理由 {@code reason} の、範囲に依らない今の入力の値（M9-2E）: {@link #BACKDROP} は塗りの色と根の分離、{@link #RESOURCE} は作業用の層の
+     * 予算の空き。簿記は、値が変われば（資源は増えれば）同じ層割りをまた試す。ほかの理由は 0。
+     */
+    long inputs(int reason);
 
     /**
      * 段と層を描く順に描画先へ重ねる（{@code region} は重ねる範囲の鋏。null は全面）。{@code order} の初めの {@code orderN} 個が段を区切る層の

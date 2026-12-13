@@ -327,7 +327,7 @@ public final class SceneRasterizer {
     private final Painter painter = new Painter() {
         @Override public boolean beginWalk(SceneDamage.Rects damage, LayerDamage layers) { return SceneRasterizer.this.beginWalk(damage, layers); }
         @Override public float[] repaintBounds() { return retained.active() ? retained.repaintBounds() : SceneRasterizer.this.repaintBounds(); }
-        @Override public Layerization retain(TransformTree t, long now) { return retained.afford(t.layers().at(now)); }
+        @Override public Layerization retain(TransformTree t, long now, SceneDamage.Rects d) { return retained.afford(t.layers().at(now), d); }
         @Override public int[] compositeSize() { return retained.compositeSize(); }
         @Override public boolean retained(int i, PaintItem a, LayerContext.Item d, Matrix2D local, int w, int h, int[] env) { return retained.layer(i, a, d, local, w, h, env); }
         @Override public void target(int layer) { retained.target(layer); }
