@@ -31,21 +31,14 @@ public final class RectRenderer implements AutoCloseable {
         return pipeline;
     }
 
-    /** 先頭 {@code count} 個のプリミティブを描く。 */
-    public void draw(GpuPass pass, GpuRecordStore store, GpuTexture atlasTex, GpuTexture imgTex,
-                     int count, int viewW, int viewH) {
-        draw(pass, store, atlasTex, imgTex, 0, count, viewW, viewH, false);
-    }
-
     /**
-     * 描画順の {@code [first, first + count)} を現在開いている {@link GpuPass} に描く。
-     * {@code flipY} が {@code true} なら上が {@code y = 0}、{@code false} なら下が {@code y = 0}。
+     * 描画順の {@code [first, first + count)} を現在開いている {@link GpuPass} に描く（上が {@code y = 0}。どの API も同じ向き。M9-2G）。
      */
     public void draw(GpuPass pass, GpuRecordStore store, GpuTexture atlasTex, GpuTexture imgTex,
-                     int first, int count, int viewW, int viewH, boolean flipY) {
+                     int first, int count, int viewW, int viewH) {
         if (count <= 0) return;
         uniforms.clear();
-        uniforms.putFloat(viewW).putFloat(viewH).putInt(first).putFloat(flipY ? -1f : 1f);
+        uniforms.putFloat(viewW).putFloat(viewH).putInt(first);
         uniforms.flip();
         textures[0] = atlasTex;
         textures[1] = imgTex;

@@ -164,8 +164,7 @@ final class GpuRetainedLayers implements LayerStore {
         if (moved == null) return false;
         Object key = layerKey(i);
         gpu.pushSurface(moved, w, h, null, key, true);
-        boolean flip = gpu.device.caps().bottomUpFramebuffer(); // 層の行の向きは API に依る（GL は下から上）
-        gpu.canvas().pushRectImage(Matrix2D.translate(dx, dy), old, w, h, 0, 0, w, h, 0, flip ? h : 0, 1f, flip ? -1f : 1f,
+        gpu.canvas().pushRectImage(Matrix2D.translate(dx, dy), old, w, h, 0, 0, w, h, 0, 0, 1f, 1f,
                 0, 0, w, h, zero, zero, 1, 0f, 0f, NO_CLIPS, 1f);
         if (gpu.topSurfaceIs(key)) gpu.popSurface(true);
         old.close();
@@ -246,9 +245,8 @@ final class GpuRetainedLayers implements LayerStore {
         if (p == null || layers[i] == null || p.toScreen == null || p.clips == null || broken || !(p.opacity > 0f)) return;
         BlendMode blend = p.spec != null ? p.spec.blend() : BlendMode.NORMAL;
         boolean group = blend != BlendMode.NORMAL && gpu.beginGroup(1f, null, null, false, false, blend, null);
-        boolean flip = gpu.device.caps().bottomUpFramebuffer(); // 層の行の向きは API に依る（GL は下から上）
         gpu.flushOverlay();
-        gpu.canvas().pushRectImage(p.toScreen, layers[i], p.w, p.h, 0, 0, p.w, p.h, 0, flip ? p.h : 0, 1f, flip ? -1f : 1f,
+        gpu.canvas().pushRectImage(p.toScreen, layers[i], p.w, p.h, 0, 0, p.w, p.h, 0, 0, 1f, 1f,
                 0, 0, p.w, p.h, zero, zero, 1, 0f, 0f, p.clips, p.opacity);
         if (group) gpu.endGroup();
         pasted = true;

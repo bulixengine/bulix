@@ -69,9 +69,9 @@ class GlDeviceDrawTest {
         return new GlDevice(LwjglGlApi.current());
     }
 
-    private static ByteBuffer uniforms(float x0, float y0, float x1, float y1, float vw, float vh, float opacity, int flip) {
+    private static ByteBuffer uniforms(float x0, float y0, float x1, float y1, float vw, float vh, float opacity) {
         ByteBuffer u = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder());
-        u.putFloat(x0).putFloat(y0).putFloat(x1).putFloat(y1).putFloat(vw).putFloat(vh).putFloat(opacity).putInt(flip);
+        u.putFloat(x0).putFloat(y0).putFloat(x1).putFloat(y1).putFloat(vw).putFloat(vh).putFloat(opacity);
         u.flip();
         return u;
     }
@@ -113,7 +113,7 @@ class GlDeviceDrawTest {
         GpuPipeline p = d.createPipeline(new PipelineDesc("tex", true, false));
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(dst, LoadOp.CLEAR, 0x00000000, null);
-        pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(1, 1, 7, 7, 8, 8, 1f, 0)));
+        pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(1, 1, 7, 7, 8, 8, 1f)));
         pass.drawInstanced(4, 1, 0);
         pass.end();
         f.end();
@@ -133,7 +133,7 @@ class GlDeviceDrawTest {
         GpuPipeline p = d.createPipeline(new PipelineDesc("tex", true, false));
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(dst, LoadOp.CLEAR, 0x00000000, null);
-        pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 0.5f, 0)));
+        pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 0.5f)));
         pass.drawInstanced(4, 1, 0);
         pass.end();
         f.end();
@@ -151,7 +151,7 @@ class GlDeviceDrawTest {
         GpuPipeline replace = d.createPipeline(new PipelineDesc("tex", false, false));
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(dst, LoadOp.CLEAR, 0xFF0000FF, null); // 不透明な青
-        pass.bind(over, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 0.5f, 0)));
+        pass.bind(over, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 0.5f)));
         pass.drawInstanced(4, 1, 0);
         pass.end();
         f.end();
@@ -163,27 +163,38 @@ class GlDeviceDrawTest {
         // 合成なし（置き換え）
         f = d.beginFrame();
         pass = f.beginPass(dst, LoadOp.CLEAR, 0xFF0000FF, null);
-        pass.bind(replace, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f, 0)));
+        pass.bind(replace, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f)));
         pass.drawInstanced(4, 1, 0);
         pass.end();
         f.end();
         assertEquals(0x00FF00FF, px(read(d, dst, 8, 8), 8, 3, 3));
     }
 
+    /**
+     * 行の向き（M9-2G）: GL の装置もテクスチャと描画先の行を上から持つ（Vulkan と同じ。上下を返すのはウィンドウへ出す所だけ）。上げた画素の
+     * 先頭の行も、描いた絵の上の行も、GL のテクスチャの行 0（{@code glGetTexImage} の先頭）にある。以前は GL だけ下から持ち、上げる・読む・
+     * 鋏・写す・シェーダーの各所で上下を返していた。
+     */
     @Test
-    void flipReadsTheSourceUpsideDown() {
+    void rowsAreStoredTopDownLikeVulkan() {
         GlDevice d = open();
         GpuTexture src = source(d), dst = d.createTexture(TextureDesc.rgba8(8, 8, true));
         GpuPipeline p = d.createPipeline(new PipelineDesc("tex", true, false));
         GpuFrame f = d.beginFrame();
-        GpuPass pass = f.beginPass(dst, LoadOp.CLEAR, 0x00000000, null);
-        pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f, 1)));
+        GpuPass pass = f.beginPass(dst, LoadOp.CLEAR, 0x00000000, new int[]{0, 0, 8, 4}); // 上の半分だけ
+        pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f)));
         pass.drawInstanced(4, 1, 0);
         pass.end();
         f.end();
         ByteBuffer out = read(d, dst, 8, 8);
-        assertEquals(0xFF0000FF, px(out, 8, 1, 6), "赤は (1,1) から (1,6) へ（8 行の上下反転）");
-        assertEquals(0x0000FFFF, px(out, 8, 6, 1));
+        assertEquals(0xFF0000FF, px(out, 8, 1, 1));
+        assertEquals(0x00000000, px(out, 8, 6, 6), "鋏は上の半分（下の半分の青は描かない）");
+        for (GpuTexture t : new GpuTexture[]{src, dst}) {
+            ByteBuffer raw = ByteBuffer.allocateDirect(8 * 8 * 4);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, (int) d.nativeHandle(t));
+            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, raw);
+            assertEquals(0xFF0000FF, px(raw, 8, 1, 1), "赤は GL の行 1（上から 2 行目）");
+        }
     }
 
     @Test
@@ -214,7 +225,7 @@ class GlDeviceDrawTest {
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(dst, LoadOp.CLEAR, 0, null);
-        pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f, 0)));
+        pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f)));
         pass.drawInstanced(4, 1, 0);
         pass.end();
         f.end();
@@ -238,7 +249,7 @@ class GlDeviceDrawTest {
         GpuPipeline p = d.createPipeline(new PipelineDesc("tex", true, false));
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(dst, LoadOp.LOAD, 0, null);
-        pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f, 0)));
+        pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f)));
         assertThrows(UnsupportedOperationException.class, () -> pass.drawInstanced(4, 1, 5));
         pass.end();
         f.end();
@@ -256,7 +267,7 @@ class GlDeviceDrawTest {
         GpuPipeline p = d.createPipeline(new PipelineDesc("tex", true, false));
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(msaa, LoadOp.CLEAR, 0x00000000, null);
-        pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f, 0)));
+        pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f)));
         pass.drawInstanced(4, 1, 0);
         pass.end();
         f.copy(msaa, resolved, new int[]{0, 0, 8, 8});

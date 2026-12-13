@@ -370,7 +370,7 @@ public final class RectStream implements AutoCloseable {
         int n = count - runStart;
         if (n <= 0) return;
         store.flush();
-        renderer.draw(pass, store, atlasTex, imgTex, runStart, n, viewW, viewH, true);
+        renderer.draw(pass, store, atlasTex, imgTex, runStart, n, viewW, viewH);
         runStart = count;
         drawCalls++;
     }

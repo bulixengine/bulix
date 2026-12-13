@@ -516,7 +516,6 @@ public final class GpuRenderBackend implements RenderBackend {
         texUniforms.putFloat(b[0]).putFloat(b[1]).putFloat(b[2]).putFloat(b[3]);
         texUniforms.putFloat(viewW).putFloat(viewH);
         texUniforms.putFloat(1f);
-        texUniforms.putInt(0); // RHI upload 済みテクスチャ・同じ向きの描画先は同じ向き
         texUniforms.flip();
         texSampler[0] = tex;
         pass.bind(overwrite ? texCopyPipeline : texBlendPipeline,

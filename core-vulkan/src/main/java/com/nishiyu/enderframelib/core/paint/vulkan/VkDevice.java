@@ -32,7 +32,7 @@ import java.util.List;
  *
  * <ul>
  *   <li><b>座標規約</b>: RHI の左上原点・事前乗算アルファを Vulkan の左上原点（{@code y=0, height=+H},
- *       {@link GpuCaps#bottomUpFramebuffer()} = {@code false}, {@link GpuCaps#zeroToOneDepth()} = {@code true}）へそのまま対応。</li>
+ *       {@link GpuCaps#zeroToOneDepth()} = {@code true}）へそのまま対応。</li>
  *   <li><b>永続 3 面リング</b>: 記録列・頂点・インデックスとフレーム単位の動的 UBO アリーナは 3 面リング＋{@code VkFence} で同期し、
  *       フレーム内のキュー待ちを排除する。</li>
  * </ul>
@@ -126,7 +126,7 @@ public final class VkDevice implements GpuDevice {
             }
         }
         boolean tsSupported = ctx.timestampComputeAndGraphics && ctx.timestampPeriod > 0f;
-        this.caps = new GpuCaps(true, true, true, tsSupported, ctx.maxImageDimension2D, maxSamples > 1, maxSamples, false, true);
+        this.caps = new GpuCaps(true, true, true, tsSupported, ctx.maxImageDimension2D, maxSamples > 1, maxSamples, true);
         this.timestampPeriodNs = ctx.timestampPeriod;
 
         this.samplerNearest = createSampler(VK_FILTER_NEAREST);

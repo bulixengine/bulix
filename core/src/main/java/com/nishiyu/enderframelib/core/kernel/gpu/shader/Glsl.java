@@ -1,8 +1,10 @@
 package com.nishiyu.enderframelib.core.kernel.gpu.shader;
 
 /**
- * GLSL の前置き（プリアンブル）。API ごとの違い（版・組み込み変数の名前・座標原点・レコード列の引き方・束縛の layout 修飾）は
- * ここで吸収し、{@link ShaderSources} の本体は GL 3.2（GLSL 150）と Vulkan（GLSL 450 → SPIR-V）で単一ソースにする。
+ * GLSL の前置き（プリアンブル）。API ごとの違い（版・組み込み変数の名前・レコード列の引き方・束縛の layout 修飾）は
+ * ここで吸収し、{@link ShaderSources} の本体は GL 3.2（GLSL 150）と Vulkan（GLSL 450 → SPIR-V）で単一ソースにする。座標の向きは
+ * どの API も同じ（M9-2G）: クリップ空間の y = −1 が描画先とテクスチャの先頭の行で、{@code gl_FragCoord.y} は先頭の行から数える
+ * （GL も描画先の行を上から持ち、上下を返すのはウィンドウへ出す所だけ。{@code GlSurface#present}）。
  */
 public final class Glsl {
     private Glsl() {}
@@ -11,11 +13,6 @@ public final class Glsl {
             #version 150
             #define EF_VERTEX_ID gl_VertexID
             #define EF_INSTANCE_ID gl_InstanceID
-            #define EF_FRAG_Y(efViewH) ((efViewH) - gl_FragCoord.y)
-            #define EF_CLIP_Y(efClipVal) (efClipVal)
-            // RHI の GL は行を上下反転して持つ（上げた先頭の行が画面の上になる向き）。画像の v = 0（先頭の行）を引くには反転が要る
-            #define EF_IMG_V(efV) (1.0 - (efV))
-            #define EF_ATLAS_Y(efAtlasTex, efRow) (textureSize(efAtlasTex, 0).y - 1 - (efRow))
             #define EF_UBO(efBind, efName) layout(std140) uniform efName
             #define EF_TEX2D(efBind, efName) uniform sampler2D efName
             #define EF_TBO_F(efBind, efName) uniform samplerBuffer efName
@@ -31,10 +28,6 @@ public final class Glsl {
             #version 450
             #define EF_VERTEX_ID gl_VertexIndex
             #define EF_INSTANCE_ID gl_InstanceIndex
-            #define EF_FRAG_Y(efViewH) (gl_FragCoord.y)
-            #define EF_CLIP_Y(efClipVal) (-(efClipVal))
-            #define EF_IMG_V(efV) (efV)
-            #define EF_ATLAS_Y(efAtlasTex, efRow) (efRow)
             #define EF_UBO(efBind, efName) layout(set = 0, binding = efBind, std140) uniform efName
             #define EF_TEX2D(efBind, efName) layout(set = 0, binding = efBind) uniform sampler2D efName
             #define EF_TBO_F(efBind, efName) layout(set = 0, binding = efBind) uniform samplerBuffer efName

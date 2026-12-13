@@ -44,7 +44,6 @@ class VkDeviceContractTest extends GpuDeviceContract {
         VkDevice vk = (VkDevice) open();
         try {
             GpuCaps caps = vk.caps();
-            assertFalse(caps.bottomUpFramebuffer(), "Vulkan フレームバッファは左上原点");
             assertTrue(caps.zeroToOneDepth(), "Vulkan 深度は [0, 1]");
             assertTrue(caps.persistentMap(), "Vulkan は 3 フレーム永続マップリングに対応");
             assertTrue(caps.maxTextureSize() >= 4096);

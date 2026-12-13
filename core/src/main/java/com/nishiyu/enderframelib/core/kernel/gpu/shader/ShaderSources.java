@@ -17,7 +17,6 @@ public final class ShaderSources {
             EF_UBO(0, PassParams) {
                 vec2 uView;
                 int uOrderBase;
-                float uYSign;
             };
             EF_TBO_F(20, uTrF);
             EF_TBO_F(21, uEfF);
@@ -57,7 +56,7 @@ public final class ShaderSources {
                 vec2 p = (m * vec3(vLocal, 1.0)).xy;
                 vScale = sqrt(abs(m[0].x * m[1].y - m[0].y * m[1].x)); // 局所の 1 単位が何画素か（縁の幅を画素で保つ）
                 vec2 ndc = p / uView * 2.0 - 1.0;
-                gl_Position = opcode == 0 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(ndc.x, EF_CLIP_Y(ndc.y * uYSign), 0.0, 1.0);
+                gl_Position = opcode == 0 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(ndc.x, ndc.y, 0.0, 1.0);
             }
             """;
 
@@ -66,7 +65,6 @@ public final class ShaderSources {
             EF_UBO(0, PassParams) {
                 vec2 uView;
                 int uOrderBase;
-                float uYSign;
             };
             EF_TBO_F(16, uPrF);
             EF_TBO_I(17, uPrI);
@@ -184,7 +182,7 @@ public final class ShaderSources {
             float clipCoverage() {
                 int n = EF_REC_I(uPrI, vSlot * 32 + 2);
                 if (n <= 0) return 1.0;
-                vec2 dev = vec2(gl_FragCoord.x, uYSign < 0.0 ? EF_FRAG_Y(uView.y) : gl_FragCoord.y);
+                vec2 dev = gl_FragCoord.xy;
                 float cov = 1.0;
                 for (int i = 0; i < 4 && i < n; i++) {
                     int w = EF_REC_I(uPrI, vSlot * 32 + 30 + (i >> 1));
@@ -241,7 +239,7 @@ public final class ShaderSources {
                 return sL + (b.y - ry[3] - py);
             }
             float atlasFetch(ivec2 p) {
-                return texelFetch(uAtlas, ivec2(p.x, EF_ATLAS_Y(uAtlas, p.y)), 0).r;
+                return texelFetch(uAtlas, p, 0).r;
             }
             float glyphCov(ivec2 c, vec4 gl) {
                 if (c.x < 0 || c.y < 0 || c.x >= int(gl.z) || c.y >= int(gl.w)) return 0.0;

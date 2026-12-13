@@ -14,13 +14,12 @@ final class LayerShaderSources {
                 vec4 uDev;
                 vec2 uView;
                 float uOpacity;
-                int uFlip;
             };
             #endif
             void main() {
                 vec2 c = vec2(float(EF_VERTEX_ID & 1), float(EF_VERTEX_ID >> 1));
                 vec2 d = mix(uDev.xy, uDev.zw, c);
-                gl_Position = vec4(d.x / uView.x * 2.0 - 1.0, EF_CLIP_Y(1.0 - d.y / uView.y * 2.0), 0.0, 1.0);
+                gl_Position = vec4(d.x / uView.x * 2.0 - 1.0, d.y / uView.y * 2.0 - 1.0, 0.0, 1.0);
             }
             """;
 
@@ -68,13 +67,11 @@ final class LayerShaderSources {
                 vec4 uDev;
                 vec2 uView;
                 float uOpacity;
-                int uFlip;
             };
             EF_TEX2D(1, uTex);
             EF_LOC(0) out vec4 fragColor;
             void main() {
-                int py = uFlip != 0 ? int(uView.y) - 1 - int(floor(gl_FragCoord.y)) : int(floor(gl_FragCoord.y));
-                fragColor = texelFetch(uTex, ivec2(int(floor(gl_FragCoord.x)), py), 0) * uOpacity;
+                fragColor = texelFetch(uTex, ivec2(floor(gl_FragCoord.xy)), 0) * uOpacity;
             }
             """;
 
@@ -167,7 +164,7 @@ final class LayerShaderSources {
                 return inside ? -mn : mn;
             }
             vec2 boxPos() {
-                vec2 dev = vec2(gl_FragCoord.x, EF_FRAG_Y(uView.y));
+                vec2 dev = gl_FragCoord.xy;
                 return vec2(uInvM.x * dev.x + uInvM.z * dev.y + uInvT.x, uInvM.y * dev.x + uInvM.w * dev.y + uInvT.y);
             }
             float clipCoverage() {

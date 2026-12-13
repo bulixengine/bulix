@@ -129,7 +129,7 @@ final class Scene3DShaderSources {
                 if ((flags & 4) != 0) {
                     // ベースカラー画像（非事前乗算）を基本色に掛ける。Texture3D.sample と同じ式
                     vec2 uv = ((flags & 8) != 0) ? fract(vUv) : vUv;
-                    baseC *= texture(uBaseTex, vec2(uv.x, EF_IMG_V(uv.y)));
+                    baseC *= texture(uBaseTex, uv);
                 }
                 float alpha = baseC.a;
                 int blendCode = int(vPbrFlags.z + 0.5);
