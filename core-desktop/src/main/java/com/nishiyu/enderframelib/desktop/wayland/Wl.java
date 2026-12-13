@@ -65,6 +65,11 @@ final class Wl {
     static final MethodHandle munmap = fn(LIBC, "munmap", i(JAVA_LONG, JAVA_LONG));
     static final MethodHandle close = fn(LIBC, "close", i(JAVA_INT));
     static final MethodHandle poll = fn(LIBC, "poll", i(JAVA_LONG, JAVA_LONG, JAVA_INT));
+    static final MethodHandle eventfd = fn(LIBC, "eventfd", i(JAVA_INT, JAVA_INT));
+    static final MethodHandle read = fn(LIBC, "read", j(JAVA_INT, JAVA_LONG, JAVA_LONG));
+    static final MethodHandle write = fn(LIBC, "write", j(JAVA_INT, JAVA_LONG, JAVA_LONG));
+    /** {@code eventfd} の旗: {@code EFD_CLOEXEC | EFD_NONBLOCK}。 */
+    static final int EFD_FLAGS = 0x80000 | 0x800;
 
     static final int MFD_CLOEXEC = 1, MFD_ALLOW_SEALING = 2;
     static final int PROT_READ = 1, PROT_WRITE = 2, MAP_SHARED = 1, MAP_PRIVATE = 2;

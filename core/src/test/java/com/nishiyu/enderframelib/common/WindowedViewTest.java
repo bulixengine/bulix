@@ -208,9 +208,65 @@ class WindowedViewTest {
             };
             app.run(); // 最後の窓が閉じたら戻る
             assertTrue(w.closed);
-            assertEquals(List.of(WindowApp.IDLE_WAIT_MS, WindowApp.IDLE_WAIT_MS, WindowApp.IDLE_WAIT_MS), system.waits,
-                    "描くものが無いときは回し続けず、次のフレームの頃まで窓の系で眠る");
-            assertEquals(3 * WindowApp.IDLE_WAIT_MS, clock.millis(), "時刻は注入した時計から（実時間を待たない）");
+            assertEquals(List.of(WindowApp.IDLE_CAP_MS, WindowApp.IDLE_CAP_MS, WindowApp.IDLE_CAP_MS), system.waits,
+                    "描くものもタイマーも無いときは回し続けず、出来事か知らせが来るまで窓の系で眠る（M6a-1。上限は保険）");
+            assertEquals(3 * WindowApp.IDLE_CAP_MS, clock.millis(), "時刻は注入した時計から（実時間を待たない）");
+        }
+    }
+
+    /** 落ち着くまで回す（描かなくなるまで。最大 10 回）。 */
+    private static void calm(WindowApp app) {
+        for (int i = 0; i < 10 && app.step(); i++) { }
+        for (int i = 0; i < 3; i++) app.step();
+        assertFalse(app.step(), "落ち着いた");
+    }
+
+    @Test
+    void aPageTimerSleepsExactlyUntilItsDeadlineAndFiresThenNotBefore() {
+        try (WindowApp app = app()) {
+            WindowedView v = app.open(spec(160, 100), new StandaloneHost(PAGE, 160, 100), null);
+            calm(app);
+            List<Long> fired = new ArrayList<>();
+            v.view().post(() -> v.view().timers().setTimeout(() -> fired.add(clock.millis()), 250));
+            long start = clock.millis();
+            assertFalse(app.step(), "期限の前は描かない");
+            assertEquals(250, app.idleWaitMs(), "タイマーの期限まで眠る（M6a-1。次のフレームの頃ごとに起きない）");
+            clock.advanceMillis(249);
+            app.step();
+            assertEquals(List.of(), fired, "期限の前に動かない");
+            assertEquals(1, app.idleWaitMs());
+            system.waitEvents(app.idleWaitMs());
+            app.step();
+            assertEquals(List.of(start + 250), fired, "期限に起きて 1 回だけ動く");
+            calm(app);
+            assertEquals(WindowApp.IDLE_CAP_MS, app.idleWaitMs(), "動いた後は知らせが来るまで眠る");
+        }
+    }
+
+    @Test
+    void aWorkerPageWakesTheWindowOnlyWhenItHasWork() throws Exception {
+        LogicLoop loop = LogicLoop.worker("windowed-wake-test");
+        try (WindowApp app = app()) {
+            WindowedView v = app.open(spec(160, 100), new StandaloneHost(PAGE, 160, 100, SystemFonts.system(), loop), null);
+            for (int i = 0; i < 200 && (system.wakes.get() == 0 || app.step() || v.view().needsFrame()); i++) {
+                java.util.concurrent.CompletableFuture<Void> done = new java.util.concurrent.CompletableFuture<>();
+                v.view().post(() -> done.complete(null));
+                done.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            }
+            assertFalse(v.view().needsFrame(), "落ち着いた");
+            int before = system.wakes.get();
+            long processed = loop.stats().processed();
+            for (int i = 0; i < 100; i++) assertFalse(app.step(), "静止した窓は描かない");
+            assertEquals(processed, loop.stats().processed(), "静止した窓は論理のスレッドに仕事を入れない（フレームの頼みも照会も）");
+            assertEquals(before, system.wakes.get(), "静止した窓は起こされない");
+            Thread other = new Thread(() -> v.view().post(() -> v.view().root().getNodeById("red").setAttribute("style",
+                    "position:absolute;left:0;top:0;width:40px;height:40px;background:#00f")));
+            other.start();
+            other.join();
+            long deadline = System.nanoTime() + 10_000_000_000L; // 知らせは仕事を片付けた後に来る（実時間を眠らず、来るまで回して待つ）
+            while (system.wakes.get() == before && System.nanoTime() < deadline) Thread.onSpinWait();
+            assertTrue(system.wakes.get() > before, "ほかのスレッドの仕事は片付けたときに窓の系を起こす");
+            assertTrue(v.view().needsFrame(), "起きた窓には変更が見える");
         }
     }
 

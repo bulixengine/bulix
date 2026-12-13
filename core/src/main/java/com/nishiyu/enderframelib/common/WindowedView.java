@@ -37,6 +37,8 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     private float[] shownCaret;
     /** 窓の系が最後に知らせた状態（{@link WindowControls} へ渡す）。 */
     private WindowState state = WindowState.INITIAL;
+    /** 窓を開いたスレッド（窓の系を回すスレッド。ここから来た知らせでは窓の系を起こさない）。 */
+    private final Thread windowThread = Thread.currentThread();
 
     /**
      * {@code system} に窓 {@code spec} を開き、{@code view}（大きさは {@code spec} の CSS px で作ってあること）を出す。{@code fonts}
@@ -64,6 +66,11 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         view.input().keyNames(w.keyNames());
         view.setClipboard(w.clipboard());
         view.windowControls().attach(true);
+        Runnable wake = () -> { // 論理のスレッド・画像と書体の取得のスレッドから: 眠っている窓の系を起こす（M6a-1）
+            if (Thread.currentThread() != windowThread) system.wakeUp();
+        };
+        view.onWake(wake);
+        if (fonts != null) fonts.onLoaded(wake);
         sync(w.pixelWidth(), w.pixelHeight(), w.contentScale()); // OS が画面に合わせて縮めた窓・倍率の掛かった窓はその大きさで描く
     }
 
@@ -111,8 +118,9 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     }
 
     /**
-     * 1 フレーム進める: 取れた書体があれば測り直しを頼み、ビューのフレームを描いて窓へ出す（取れた画像はビューが見る）。描いたか。
-     * 最初のフレームは描けるまで必ず描く。窓が次の拍を待っている間（{@link PlatformWindow#frameReady()} が偽）は描かない。
+     * 1 フレーム進める: 取れた書体があれば測り直しを頼み、フレームが要れば（{@link StandaloneHost#needsFrame}）ビューのフレームを描いて窓へ
+     * 出す（取れた画像はビューが見る）。描いたか。最初のフレームは描けるまで必ず描く。窓が次の拍を待っている間
+     * （{@link PlatformWindow#frameReady()} が偽）は描かない。要らなければ論理のスレッドに頼まない（静止した画面を起こさない。M6a-1）。
      */
     public boolean tick(long nowMs) {
         view.windowControls().drain(window::perform); // 頁の求めは窓のスレッドで行う（論理のスレッドは窓の系を呼ばない）
@@ -120,10 +128,20 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
             view.post(FontFaceRules::reloadOutlineFonts); // 書体の登録はレイアウトが読むので論理のスレッドで替える
             view.fontsChanged();
         }
-        if ((!drawn || window.frameReady()) && frame(nowMs, !drawn)) return true; // 前の絵が画面に出るまで次を描かない
+        boolean due = !drawn || view.needsFrame();
+        if (due && (!drawn || window.frameReady()) && frame(nowMs, !drawn)) return true; // 前の絵が画面に出るまで次を描かない
         updateCursor(); // 見た目の変わらない変化（何も描かない欄からのフォーカスの移り・形だけの :hover）も窓へ出す
         updateTextInput();
         return false;
+    }
+
+    /**
+     * 次にこの窓を回すまでのミリ秒（読むだけ。M6a-1）: 0 は今（まだ描いていない・取れた書体・ビューのフレームが要る）、ビューのタイマーの
+     * 期限まで、何も無ければ {@link Long#MAX_VALUE}（出来事か知らせ〈{@link WindowSystem#wakeUp}〉が来るまで）。
+     */
+    public long untilWakeMs() {
+        if (!drawn || (fonts != null && fonts.hasLoaded())) return 0;
+        return view.untilWakeMs();
     }
 
     /** ビューのフレームを描いて窓へ出す。描いたか。 */
@@ -264,6 +282,8 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
 
     private void closeResources() {
         view.windowControls().attach(false);
+        view.onWake(null);
+        if (fonts != null) fonts.onLoaded(null);
         try {
             view.close(); // 文書を閉じ、論理のワーカーを止める
         } finally {

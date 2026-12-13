@@ -20,6 +20,12 @@ import java.util.List;
 public final class Win32WindowSystem implements WindowSystem {
     private Arena arena;
     private MemorySegment msg;
+    /**
+     * 起こす合図（自動で戻るイベントのハンドル。M6a-1）と、{@code MsgWaitForMultipleObjects} に渡すその配列。最初の窓を開くときに作る
+     * （{@link #wakeUp} はどのスレッドからも呼ばれる）。
+     */
+    private volatile long wakeEvent;
+    private MemorySegment wakeHandles;
     private final List<Win32Window> windows = new ArrayList<>();
     private final Win32Window.GpuTargets gpu;
 
@@ -55,6 +61,7 @@ public final class Win32WindowSystem implements WindowSystem {
 
     @Override
     public Win32Window open(WindowSpec spec, WindowEvents events) {
+        ensureBuffers();
         Win32Window w = new Win32Window(this, spec, events);
         windows.add(w);
         return w;
@@ -65,12 +72,26 @@ public final class Win32WindowSystem implements WindowSystem {
         windows.remove(w);
     }
 
+    /** メッセージの受け皿と起こす合図を作る（窓を開いたスレッドで 1 回）。 */
+    private void ensureBuffers() {
+        if (msg != null) return;
+        arena = Arena.ofConfined();
+        msg = arena.allocate(Win32.MSG_SIZE, 8);
+        try {
+            long ev = (long) Win32.CreateEventW.invokeExact(0L, 0, 0, 0L); // 自動で戻る・初めは立っていない
+            if (ev != 0L) {
+                wakeHandles = arena.allocate(8, 8);
+                wakeHandles.set(java.lang.foreign.ValueLayout.JAVA_LONG, 0, ev);
+                wakeEvent = ev;
+            }
+        } catch (Throwable t) {
+            throw Win32.rethrow(t);
+        }
+    }
+
     @Override
     public void pollEvents() {
-        if (msg == null) {
-            arena = Arena.ofConfined();
-            msg = arena.allocate(Win32.MSG_SIZE, 8);
-        }
+        ensureBuffers();
         try {
             while ((int) Win32.PeekMessageW.invokeExact(msg.address(), 0L, 0, 0, Win32.PM_REMOVE) != 0) {
                 int t = (int) Win32.TranslateMessage.invokeExact(msg.address());
@@ -92,9 +113,24 @@ public final class Win32WindowSystem implements WindowSystem {
 
     @Override
     public void waitEvents(long timeoutMs) {
+        ensureBuffers();
+        int ms = (int) Math.max(0, Math.min(Integer.MAX_VALUE, timeoutMs));
         try {
-            int r = (int) Win32.MsgWaitForMultipleObjects.invokeExact(0, 0L, 0, (int) Math.max(0, Math.min(Integer.MAX_VALUE, timeoutMs)),
-                    Win32.QS_ALLINPUT);
+            // 起こす合図（wakeUp）かメッセージが来るまで待つ。合図は自動で戻る（待つ前に立てた合図も残っていて、すぐ戻る）
+            int r = wakeHandles != null
+                    ? (int) Win32.MsgWaitForMultipleObjects.invokeExact(1, wakeHandles.address(), 0, ms, Win32.QS_ALLINPUT)
+                    : (int) Win32.MsgWaitForMultipleObjects.invokeExact(0, 0L, 0, ms, Win32.QS_ALLINPUT);
+        } catch (Throwable t) {
+            throw Win32.rethrow(t);
+        }
+    }
+
+    @Override
+    public void wakeUp() {
+        long ev = wakeEvent;
+        if (ev == 0L) return; // まだ窓を開いていない（待っている者もいない）
+        try {
+            int ok = (int) Win32.SetEvent.invokeExact(ev);
         } catch (Throwable t) {
             throw Win32.rethrow(t);
         }
@@ -108,6 +144,16 @@ public final class Win32WindowSystem implements WindowSystem {
     @Override
     public void close() {
         for (Win32Window w : List.copyOf(windows)) w.close();
+        long ev = wakeEvent;
+        wakeEvent = 0L;
+        if (ev != 0L) {
+            try {
+                int ok = (int) Win32.CloseHandle.invokeExact(ev);
+            } catch (Throwable t) {
+                throw Win32.rethrow(t);
+            }
+        }
+        wakeHandles = null;
         if (arena != null) {
             arena.close();
             arena = null;

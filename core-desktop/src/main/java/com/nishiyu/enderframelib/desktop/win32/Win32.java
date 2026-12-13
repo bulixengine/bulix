@@ -41,6 +41,9 @@ final class Win32 {
     static final MethodHandle GlobalLock = fn(KERNEL32, "GlobalLock", j(JAVA_LONG));
     static final MethodHandle GlobalUnlock = fn(KERNEL32, "GlobalUnlock", i(JAVA_LONG));
     static final MethodHandle GlobalFree = fn(KERNEL32, "GlobalFree", j(JAVA_LONG));
+    static final MethodHandle CreateEventW = fn(KERNEL32, "CreateEventW", j(JAVA_LONG, JAVA_INT, JAVA_INT, JAVA_LONG));
+    static final MethodHandle SetEvent = fn(KERNEL32, "SetEvent", i(JAVA_LONG));
+    static final MethodHandle CloseHandle = fn(KERNEL32, "CloseHandle", i(JAVA_LONG));
 
     // ---- user32: 窓
     static final MethodHandle RegisterClassExW = fn(USER32, "RegisterClassExW", FunctionDescriptor.of(JAVA_SHORT, JAVA_LONG));

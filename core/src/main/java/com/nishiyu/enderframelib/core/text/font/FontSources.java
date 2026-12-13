@@ -34,6 +34,8 @@ public final class FontSources implements FontFaceRules.FontReader {
     private final SafeHttpClient http;
     private final Map<String, byte[]> remote = new ConcurrentHashMap<>();
     private final AtomicBoolean loaded = new AtomicBoolean();
+    /** 書体が届くたびに（取得のスレッドで）呼ぶ口（眠っている窓を起こす。M6a-1）。 */
+    private volatile Runnable onLoaded = () -> { };
     private final java.util.concurrent.atomic.AtomicInteger inFlight = new java.util.concurrent.atomic.AtomicInteger();
     private volatile String base = "";
     private ExecutorService pool;
@@ -54,6 +56,16 @@ public final class FontSources implements FontFaceRules.FontReader {
     /** 背景の取得が 1 件でも終わっていたら true（呼ぶと戻る）。 */
     public boolean consumeLoaded() {
         return loaded.getAndSet(false);
+    }
+
+    /** 取れた書体があって、まだ {@link #consumeLoaded} で受けていないか（読むだけ）。 */
+    public boolean hasLoaded() {
+        return loaded.get();
+    }
+
+    /** 書体が届くたびに（取得のスレッドで）{@code listener} を呼ぶ（M6a-1。null で外す）。 */
+    public void onLoaded(Runnable listener) {
+        onLoaded = listener != null ? listener : () -> { };
     }
 
     /** 取得中の件数。 */
@@ -152,6 +164,7 @@ public final class FontSources implements FontFaceRules.FontReader {
                         remote.put(url, result);
                         loaded.set(true);
                         inFlight.decrementAndGet();
+                        onLoaded.run();
                     }
                 });
             }

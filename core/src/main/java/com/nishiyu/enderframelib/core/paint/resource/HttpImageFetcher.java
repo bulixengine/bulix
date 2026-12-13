@@ -11,6 +11,7 @@ import com.nishiyu.enderframelib.core.raster.Pixmap;
 import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -48,6 +49,8 @@ public final class HttpImageFetcher {
     private final Map<String, Object> entries = new ConcurrentHashMap<>();
     private final AtomicInteger inFlight = new AtomicInteger();
     private final AtomicInteger completed = new AtomicInteger();
+    /** 取得が終わるたびに（取得のスレッドで）呼ぶ口（眠っている窓を起こす。M6a-1）。 */
+    private final CopyOnWriteArrayList<Runnable> arrivals = new CopyOnWriteArrayList<>();
 
     public HttpImageFetcher() {
         this(HttpPolicy.publicOnly());
@@ -120,6 +123,7 @@ public final class HttpImageFetcher {
                 entries.put(url, result);
                 completed.incrementAndGet();
                 inFlight.decrementAndGet();
+                for (Runnable r : arrivals) r.run();
             }
         });
     }
@@ -155,7 +159,17 @@ public final class HttpImageFetcher {
         return completed.get();
     }
 
+    /**
+     * 取得が終わるたびに（取得のスレッドで）{@code listener} を呼ぶ（M6a-1。眠っている窓を起こす）。返した口を呼ぶと外す。
+     */
+    public Runnable onArrival(Runnable listener) {
+        Runnable r = java.util.Objects.requireNonNull(listener, "listener");
+        arrivals.add(r);
+        return () -> arrivals.remove(r);
+    }
+
     public void close() {
+        arrivals.clear();
         if (ownPool != null) ownPool.shutdownNow();
     }
 }
