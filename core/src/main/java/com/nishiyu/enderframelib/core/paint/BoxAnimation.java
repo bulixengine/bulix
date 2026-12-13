@@ -4,8 +4,8 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.css.model.*;
 import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
-import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.TransformList;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.css.model.KeyframeBlock;
@@ -49,7 +49,7 @@ final class BoxAnimation {
     /** {@code transform} の値を {@code {tx, ty, sx, sy, rot}} にする（既定値は無指定のチャネル用）。 */
     static float[] parseTransformProps(String t, float boxW, float boxH, float defTx, float defTy, float defSx, float defSy, float defRot) {
         if (t == null || t.isEmpty()) return new float[]{defTx, defTy, defSx, defSy, defRot, 0f};
-        return Transforms.toTrs(Transforms.parse(t, new Transforms.Context(boxW, boxH, 0f, 0f, 16f, 16f)));
+        return Transforms.toTrs(Transforms.compose(null, null, null, t, new Transforms.Context(boxW, boxH, 0f, 0f, 16f, 16f)));
     }
 
     /** キーフレームの宣言（{@code transform} と個別の {@code translate} / {@code rotate} / {@code scale}）を {@code {tx, ty, sx, sy, rot, skew}} にする。 */
@@ -65,11 +65,8 @@ final class BoxAnimation {
     float[] transformOf(SceneLayer box) {
         Style st = box.style.typed();
         VisualStyle v = st.visual;
-        String tr = v.translate, rot = v.rotate, sc = v.scale, tf = v.transform;
-        if ((tr == null || tr.isEmpty()) && (rot == null || rot.isEmpty())
-                && (sc == null || sc.isEmpty()) && (tf == null || tf.isEmpty())) {
-            return IDENTITY_TRS;
-        }
+        TransformList tr = v.translate, rot = v.rotate, sc = v.scale, tf = v.transform;
+        if (TransformList.isNone(tr) && TransformList.isNone(rot) && TransformList.isNone(sc) && TransformList.isNone(tf)) return IDENTITY_TRS;
         Transforms.Context ctx = new Transforms.Context(box.w, box.h, rootW, rootH, st.inherited.fontSize, st.inherited.rootFontSizePx);
         return Transforms.toTrs(Transforms.compose(tr, rot, sc, tf, ctx));
     }

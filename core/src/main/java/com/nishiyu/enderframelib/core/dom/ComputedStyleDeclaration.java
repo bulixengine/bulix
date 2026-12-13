@@ -9,6 +9,7 @@ import com.nishiyu.enderframelib.core.css.CssNumbers;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.PropertyRegistry;
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.TransformList;
 import com.nishiyu.enderframelib.core.dom.node.LayoutQuery;
 import org.jetbrains.annotations.Nullable;
 
@@ -175,17 +176,14 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
             }
             case "transform" -> {
                 // 姿勢は transform と個別の変形（translate・rotate・scale）を合わせた値: 個別の変形があるときは分けられないので止まった値のまま
-                if ((ch & AnimationSpec.CH_TRANSFORM) == 0 || has(style.visual.translate) || has(style.visual.rotate) || has(style.visual.scale)) return null;
+                if ((ch & AnimationSpec.CH_TRANSFORM) == 0 || !TransformList.isNone(style.visual.translate)
+                        || !TransformList.isNone(style.visual.rotate) || !TransformList.isNone(style.visual.scale)) return null;
                 return matrix();
             }
             default -> {
                 return null;
             }
         }
-    }
-
-    private static boolean has(@Nullable String v) {
-        return v != null && !v.isEmpty() && !"none".equalsIgnoreCase(v);
     }
 
     /** 姿勢（拡大 → 傾斜 → 回転 → 平行移動。{@code TransformTree#forward} と同じ順）の {@code matrix(a, b, c, d, e, f)}。 */

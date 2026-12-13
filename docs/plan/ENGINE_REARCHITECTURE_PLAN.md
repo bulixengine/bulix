@@ -10,13 +10,13 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M9-3A](#m9-3a)** の合成が消費する視覚値（`transform`・`filter`・`clip-path` ほか）の型付け。[M9-2C](#m9-2c) を完了した（2026-12-13）: 流れの外の箱の位置は置いた層の子の原点からの基準 `OofBase` で決め（①）、置く層は道の上の重ねの文脈か、後に位置指定の中身を描くかもしれない兄弟がある最も内側の段にした（②）。深い絶対配置・固定配置の箱が後の兄弟の `position: relative` の下に描かれ、`mix-blend-mode-root-element-group` は試験と参照を別々に期待する色で調べて合格した。
+**次は [M9-2D](#m9-2d)** の描画・当たり判定・ホイールの順序の共有。[M9-3A](#m9-3a) を完了した（2026-12-13）: `transform`・個別の変形（`translate`・`rotate`・`scale`）・`filter`・`backdrop-filter`・`clip-path`・`background-image`・`mask-image` を、算出値の時点で 1 度だけ解いた不変の型（`TransformList`・`FilterList`・`ClipPath`・`ImageLayers`）で持ち、合成・費用の判定・描画は型を読む。寸法に依る長さは式と基準のまま持ち、箱の寸法が分かった所で解く。`LayerCost` の大文字・小文字に依る `indexOf` は無くなり、大文字・小文字・空白・引用符の違う等価な表記は同じ入力と同じ画素になる。M9-2C ①② は同日に完了。
 
 **並行して MOD の分離を進める（[決定 DL](#decisions)）。** [M6a-2](#m6a-2) で core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を台帳にした（2026-12-13）。[M6a-3](#m6a-3) で Minecraft 固有のもの（要素の既定のスタイル・書体の名前・テーマと名前空間・設定）を MOD へ移し、`:core` の Minecraft の名前を 0 にした（2026-12-13）。次は M9 を待たずに Bulix へ改名する（[M6a-4](#m6a-4)）。リポジトリの切り出し（M6a-5）は GA を待たず、§3.6 の条件がそろったときに行う。
 
 | 項目 | 2026-12-13 時点 |
 | --- | --- |
-| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜12、M9-1、M9-2 ①・A・B・H・C ①、M6a-2・3、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
+| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜12、M9-1、M9-2 ①・A・B・H・C、M9-3A、M6a-2・3、M6g-0。M6 の完了分は §3.0。M9-3B のうち文字指定の型付き化は完了 |
 | 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）、Grid の dense・空の auto-fit（M8-11）、兄弟の `:has()`（M7-7）、前回断片の照合（M8-12）、大量の OOF の振り分け（M9-2B）、インライン・原子・sticky の祖先の効果と深い OOF の描画順（M9-2C）を解消 |
 | 直近の WPT | 段 1 は **9,607 / 21,018**、段 2 は **1,052 / 3,414**（M9-2C ② で段 1 +80・段 2 +12・後退 0。負の z-index の原点の修正と深い OOF の描画順）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4 |
 | 性能の現在地 | 背景フィルタ（M9-2I）に大きな費用を確認（GPU 作業層は M9-2H、Grid の dense は M8-11、兄弟セレクタは M7-7、前回断片の照合は M8-12、大量の OOF の振り分けは M9-2B で解消）。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
@@ -165,7 +165,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21。`:mod` は Java 21・NeoForge 1.21.1。`:core-desktop` と `:core-vulkan` は Java 25 |
 | MOD との境界 | ビルドは `:mod` → `:core` 系の一方向。互いのファイルを道で読まない（M6a-2。`ModIsolationTest`・`ModHealthRatchetTest`）。試験の実文書は `TestDocuments`（testFixtures）、MOD の番人は MOD の試験。MOD は core の内部の型・パッケージ 96 個を 67 ファイルから使う（台帳 `mod-internal-imports.txt`。`core.paint`・`core.dom` は 40 個）。MOD だけが呼ぶ core の口 66 個は `test-only-code.txt` の `HOST`。MOD の JAR は core 系のクラスを展開して入れる（M6a-5 で jarJar）。`:core` 系に Minecraft の名前は無い（M6a-3。`coreHoldsNoHostNames`）: 要素の既定のスタイルとチャットの色は MOD の `ElementProvider#styleSheet`（利用者の層）、書体の名前は MOD の判定（`FontFaceRules.prefersHostFont` へ渡す）、テーマと同梱 UI の名前空間は MOD の資源の読み口（`McResources`）、設定（`api.config`・`EnderFrameBuiltInConfig`）と開発キットは MOD |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`。描画側は `RenderFrame.at` で補間を継続。リモート画像は取得側で復号する |
-| スタイル | `PropertySpecs` → 生成された型・文法 → `CompiledDeclarations` → 不変のスタイル群。`CssMath` と `CssUnits` が数式と単位を扱う。`<integer>` の 5 プロパティは `long`（`auto` は `Style.NO_INTEGER`。`Style.integer`・`hasInteger` で読む） |
+| スタイル | `PropertySpecs` → 生成された型・文法 → `CompiledDeclarations` → 不変のスタイル群。`CssMath` と `CssUnits` が数式と単位を扱う。`<integer>` の 5 プロパティは `long`（`auto` は `Style.NO_INTEGER`。`Style.integer`・`hasInteger` で読む）。合成が読む視覚値は `Storage.VALUE` の不変の型（`TransformList`・`FilterList`・`ClipPath`・`ImageLayers`。宣言は `.typed("css.型::解く口")`。M9-3A）: `Storage.VALUE` の値は全て、宣言の値 `SpecifiedValue` を作るときに生成した `TypedValues` で 1 度だけ型にし、照合した全要素が共有する（群を組むたびに解き直さない）。関数・単位・種類はそこで解き、寸法に依る長さは `LengthResolver.CompiledLength` の式のまま持って描く側が箱の寸法で解く。等しさと算出値の書き方は宣言の文字のまま |
 | 箱 | `InvalidationSets` と `InvalidationScope` で変更範囲を決める（`:has()` の先行する兄弟は `+` の段の数 `precedingSpan`。M7-7）。兄弟を対象にする `:has()` の照合は相対セレクタの形で候補を絞り、単純な `~` は 1 回の組み立ての作業域 `SiblingHasScan` を使う。希少な入力は `BoxExtras` に閉じ、置換要素には `ReplacedInput.Kind` を渡す |
 | レイアウト | `LogicalBox`、`BoxSizing`、`Baselines` が軸・寸法・基準線を決める。段組は `ColumnFlow` と `Fragmenter`。アンカーの位置指定と物理座標の変換境界を維持する。Grid の自動配置は `GridOccupancy`（lane ごとの 64 位置のビット列。dense は幅・位置ごとに入らない lane の次を覚える）。空の `auto-fit` は全て空でも潰し、線は潰す前の番号で解いて写す（M8-11）。前回の子の断片は `PriorChildren` で引く（グリッド・flex の項目・流れの外の箱・段組のスパナー。順に当たれば 1 回、外れたら鍵の表を 1 度。ブロックの流れは `BlockFlow.Cursor`、表は `TablePriors`。M8-12） |
 | 行と書体 | `InlineItemsBuilder`、`InlineBidi`、`InlineLineBuilder` が行を作り、`OtShaper` が成形する。描画側で再度並べ替えない |
@@ -208,8 +208,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 7 | [M8-12](#m8-12) | 前回断片との照合を共通化。順序変更時も先頭からの再探索を解消 | 完了（2026-12-13） |
 | 8 | [M9-2B](#m9-2b) | 経路の振り分けと計測。兄弟数に対する二次探索・二次確保を解消 | 完了（2026-12-13） |
 | 9 | [M9-2C](#m9-2c) | 位置・効果と描画順を分離。深い OOF、インライン、sticky の欠落を修正 | 完了（2026-12-13） |
-| 10 | [M9-3A](#m9-3a) | 合成と費用判定に必要な視覚値を型付きにする | 次に着手 |
-| 11 | [M9-2D](#m9-2d) | 描画・ヒット・ホイールで順序とクリップの決定元を共有 | 未着手 |
+| 10 | [M9-3A](#m9-3a) | 合成と費用判定に必要な視覚値を型付きにする | 完了（2026-12-13） |
+| 11 | [M9-2D](#m9-2d) | 描画・ヒット・ホイールで順序とクリップの決定元を共有 | 次に着手 |
 | 12 | [M9-2I](#m9-2i) | 背景効果の依存範囲を伝播し、無関係な全面再描画を解消 | 未着手 |
 | 13 | [M9-2E](#m9-2e) | CPU/GPU の保持拒否と再評価を共通化。入力の履歴による誤った拒否を解消 | 未着手 |
 | 14 | [M9-2F](#m9-2f) | スクロールを共通の保持層に移し、旧 2 型を削除 | 未着手 |
@@ -410,6 +410,10 @@ LayoutFragment + 最新の BoxNode + Top Layer の表示順
 `transform`、`filter`、`backdrop-filter`、`clip-path`、マスクと背景画像の種類を不変の型から読めるようにする。既存の不透明度と M9-2A の整数をそのまま利用する。寸法依存の値は式と基準を保ち、該当する箱の寸法が分かった時点で解決する。
 
 **完了条件**　`LayerCost` の大文字・小文字に依存する `indexOf` と、対象値を合成時に読み直す処理を除去。勾配、URL、複数背景、複合フィルタの等価な表記で同じ入力を得る。CPU/GPU の重み付けは M9-2G で別々に決める。
+
+**到達点（2026-12-13 完了）**　宣言の表 `PropertySpecs` で 8 プロパティを `Storage.VALUE` の型にした（`transform`・`translate`・`rotate`・`scale` → `TransformList`、`filter`・`backdrop-filter` → `FilterList`、`clip-path` → `ClipPath`、`background-image`・`mask-image` → `ImageLayers`。生成器は `型::解く口` で個別の変形の口を選ぶ）。型は宣言の値（`SpecifiedValue`）を作るときに生成した `TypedValues` から 1 度だけ作り（`Storage.VALUE` の既存の型〈`CssDisplay`・`GridTrackList` ほか〉も同じ。以前は群を組むたびに要素ごとに解いていた）、関数の種類・数・角度（ラジアン）・色を解き、`%`・`em`・`vw` を含む長さは `CompiledLength` の式で持つ（描く側は `paintPx` で箱の寸法・ビューポート・書体の大きさから解く。LayoutUnit へは丸めない、以前の描画と同じ）。`ImageLayers` は層ごとの種類（URL・`image-set`・線形・放射・円錐の勾配。`-webkit-`・`repeating-` を外し大文字・小文字を問わない）を持ち、`LayerCost.background` は種類で数える（旧 `indexOf` は削除）。`FilterOp.parse`・`Transforms.parse`・`ClipShape` の構文解析と、`LengthResolver.cornerRadiiXY(List<ComponentValue>)`（`clip-path: inset(… round …)` の角丸。`ClipPath` の中で 1 度だけ展開する `Radii` へ）を削除した。`clip-path` の参照箱は `ClipShape.Context.withBox` で選ぶ。算出値の書き方と `getComputedStyle` は変わらない（等しさは宣言の文字。`TransformOrigin` と同じ）。描画の `css-parse` は 28 ファイル 333 件 → 25 ファイル 237 件、`css-helper` は 12 ファイル 46 件 → 10 ファイル 36 件。検証は `TypedVisualValuesTest` 8 件（複合フィルタ・関数の大文字・空白の違う表記で同じ `FilterOp` の列、読めないフィルタは何も掛けない、画像の種類と費用、`%` の変形と参照箱の切り抜き、`StyleFacts` とシーンの層が型を読む、大文字・小文字と引用符の違う 4 つの箱の文書が全画素一致）。種類の判定から大文字・小文字の無視を外す変異で 2 件落ちる。WPT は段 1 9,607・段 2 1,052 のまま（落ちた 0・新しい合格 0）。`costGate` は EA を切った HEAD との比較で増えた行 0（`oof-siblings-1000 resizeexact` −9.2%・`varied-list-500 inherited` −3.6%・`showcase hover` −3.8% ほか全行減少。群を組むたびの解き直しを残した途中の版は `surface_test.html scroll` +8.4%・`varied-list-500 fontsize` +5.2% だった）。減った 3 行の基準を締めた。途中の段の全件で `clip-path-ellipse-001` ほか 4 本が落ち、楕円の半径の長さを省略時の `closest-side` のまま読む新しい型の誤りを見つけて直した（試験に足し、直しを外すと落ちる）。
+
+**残り（M9-3B）**　`SceneLayerProps` の `background-clip: text` と `mask-mode` の文字の読み（`css-parse` 9 件）、`BoxDecorations` の背景の層の文字列の分割（`ImageLayers.texts` から読む）、`Gradients` の文字列の構文解析。単位のない数を角度（度）として読む古い寛容さは `TransformList` が引き継いだ（文法の厳しさは M9-3B で文法の側と合わせる）。
 
 <a id="m9-2d"></a>
 
@@ -670,7 +674,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | --- | --- | --- | --- |
 | 拡張性 | CSS 追加 / 視覚機能追加の手編集 | 宣言 1 ファイル（新列挙なら 2）と Gradle 自動生成 / 視覚機能 8〜12 ファイル | 宣言元を維持 / 視覚機能 4 ファイル以内 |
 | CSS | スタイル 7 群の文字列欄 / 数式 / 単位表 | M8-9 ① で 72/208、`CssMath` と `CssUnits` が各 1 | 複合値を型付き化し、数式・単位の決定元を維持 |
-| 境界 | `css-parse` / `dom-tag` | レイアウトはいずれも 0。描画は 30 ファイル 336 件 / 11 ファイル 31 件（M8 完了時の記録） | M9-3B で各 0。補助関数の再解析も確認 |
+| 境界 | `css-parse` / `dom-tag` | レイアウトはいずれも 0。描画は 25 ファイル 237 件 / 11 ファイル 31 件（2026-12-13・M9-3A。前は 28 ファイル 333 件。`css-helper` は 10 ファイル 36 件、前 12 ファイル 46 件） | M9-3B で各 0。補助関数の再解析も確認 |
 | 構造 | 保持プロトコル / 補間の所有者 | 各 2 | M9-2F / M9-4 で各 1 |
 | 構造 | 縦書きの旧経路 / 後処理の段組切り出し / レイアウトの DOM 直接参照 | M8 完了時に各 0 | 0 を維持。寸法と基準線の式は `BoxSizing` と `Baselines` に集約 |
 | 操作 | 順序・精度・保持の履歴依存・ビュー混入 | Top Layer の順序と整数の精度は M9-2A で不一致 0（`TopLayerOrderTest`・`CssIntegerPrecisionTest`）。残りは §1.1 の再現例、§1.2 の未検証項目 | M9-2D/E と M6a-0 の対応する試験で不一致 0 |

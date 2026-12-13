@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.CssSyntax;
+import com.nishiyu.enderframelib.core.css.ImageLayers;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.media.ImageChoice;
@@ -221,7 +222,7 @@ public final class BoxDecorations {
 
     private static List<BackgroundLayer> computeLayers(ComputedStyle style, double dppx) {
         VisualStyle v = style.typed().visual;
-        List<String> images = list(v.backgroundImage, "none");
+        List<String> images = ImageLayers.texts(v.backgroundImage);
         List<String> positions = list(v.backgroundPosition, "0% 0%");
         List<String> sizes = list(v.backgroundSize, "auto");
         List<String> repeats = list(v.backgroundRepeat, "repeat");
@@ -264,7 +265,7 @@ public final class BoxDecorations {
                 && v.maskRepeat == null && v.maskOrigin == null && v.maskClip == null) {
             return NONE_MASK_LAYERS_1X;
         }
-        List<String> images = list(v.maskImage, "none");
+        List<String> images = ImageLayers.texts(v.maskImage);
         List<String> positions = list(v.maskPosition, "0% 0%");
         List<String> sizes = list(v.maskSize, "auto");
         List<String> repeats = list(v.maskRepeat, "repeat");
@@ -304,8 +305,7 @@ public final class BoxDecorations {
     private static String computeColorClip(ComputedStyle style) {
         VisualStyle v = style.typed().visual;
         List<String> clips = list(v.backgroundClip, "border-box");
-        int layerCount = list(v.backgroundImage, "none").size();
-        return clips.get((layerCount - 1) % clips.size());
+        return clips.get((ImageLayers.texts(v.backgroundImage).size() - 1) % clips.size());
     }
 
     private static List<String> list(String value, String fallback) {

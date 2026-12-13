@@ -14,14 +14,12 @@ import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.css.model.Position;
 import com.nishiyu.enderframelib.core.css.model.Visibility;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
-import com.nishiyu.enderframelib.core.media.ImageSources;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
  * {@link SceneLayer} 1 つのスタイル派生値（重なりの種類・フラグ・クリップ・変形・合成効果・伝播層ビット）を
@@ -137,14 +135,14 @@ final class SceneLayerProps {
         if (kind == StackingKind.STACKING && !anonymous) {
             float fontPx = st.inherited.fontSize, rootFontPx = st.inherited.rootFontSizePx;
             int fgColor = st.inheritedPaint.color;
-            List<FilterOp> filters = FilterOp.parse(v.filter, new FilterOp.Context(vw, vh, fontPx, rootFontPx, fgColor));
+            List<FilterOp> filters = FilterOp.resolve(v.filter, new FilterOp.Context(vw, vh, fontPx, rootFontPx, fgColor));
             boolean isolate = hasBlendDesc;
             float[] border = {0f, 0f, w, h};
             float[] padding = {bL, bT, Math.max(0f, w - bL - bR), Math.max(0f, h - bT - bB)};
             float[] content = {padding[0] + pL, padding[1] + pT, Math.max(0f, padding[2] - pL - pR), Math.max(0f, padding[3] - pT - pB)};
-            clip = ClipShape.parse(v.clipPath, ClipShape.Context.of(border, padding, content, vw, vh, fontPx, rootFontPx));
+            clip = ClipShape.of(v.clipPath, ClipShape.Context.of(border, padding, content, vw, vh, fontPx, rootFontPx));
             boolean luminance = masked && maskIsLuminance(v.maskMode);
-            List<FilterOp> backdropFilters = FilterOp.parse(v.backdropFilter, new FilterOp.Context(vw, vh, fontPx, rootFontPx, fgColor));
+            List<FilterOp> backdropFilters = FilterOp.resolve(v.backdropFilter, new FilterOp.Context(vw, vh, fontPx, rootFontPx, fgColor));
             ClipShape backdropShape = null;
             if (!backdropFilters.isEmpty()) { // 背景のフィルターを貼る形は枠の箱と角丸
                 backdropShape = corners != null ? corners
@@ -220,16 +218,8 @@ final class SceneLayerProps {
                 if ("text".equalsIgnoreCase(c.trim())) return true;
             }
         }
-        if (v.maskImage == null || v.maskImage.isBlank()) return false;
-        for (String img : CssSyntax.parseCommaList(v.maskImage)) {
-            String t = img.trim();
-            String low = t.toLowerCase(Locale.ROOT);
-            if (low.contains("gradient(") || (low.startsWith("url(") && t.endsWith(")"))
-                    || (ImageSources.isImageSet(t) && ImageSources.selectImageSet(t, 1.0) != null)) {
-                return true;
-            }
-        }
-        return false;
+        // 描いて使える層（URL・勾配・1 倍の密度で選べる image-set()）は算出値を組むときに分けてある（M9-3A）
+        return v.maskImage != null && v.maskImage.paints();
     }
 
     private static boolean maskIsLuminance(String maskMode) {

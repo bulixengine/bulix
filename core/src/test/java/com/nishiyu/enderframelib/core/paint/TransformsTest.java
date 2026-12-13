@@ -14,7 +14,7 @@ public class TransformsTest {
     private static final float EPS = 0.001f;
 
     private static float[] trs(String transform) {
-        return Transforms.toTrs(Transforms.parse(transform, CTX));
+        return Transforms.toTrs(Transforms.compose(null, null, null, transform, CTX));
     }
 
     private static void assertTrs(float[] actual, float tx, float ty, float sx, float sy, float rot) {
@@ -28,9 +28,9 @@ public class TransformsTest {
     @Test
     @DisplayName("none・空・null は恒等")
     void identity() {
-        assertEquals(Affine.IDENTITY, Transforms.parse("none", CTX));
-        assertEquals(Affine.IDENTITY, Transforms.parse("", CTX));
-        assertEquals(Affine.IDENTITY, Transforms.parse(null, CTX));
+        assertEquals(Affine.IDENTITY, Transforms.compose(null, null, null, "none", CTX));
+        assertEquals(Affine.IDENTITY, Transforms.compose(null, null, null, "", CTX));
+        assertEquals(Affine.IDENTITY, Transforms.compose(null, null, null, (String) null, CTX));
     }
 
     @Test

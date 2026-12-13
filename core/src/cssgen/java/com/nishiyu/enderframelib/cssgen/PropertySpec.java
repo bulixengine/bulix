@@ -78,6 +78,8 @@ final class PropertySpec {
      * {@code static parse(String)}・{@code cssText()} を持つ）。
      */
     String valueType;
+    /** {@link #valueType} の字句を読む static メソッドの名前（既定 {@code parse}。同じ型を文法の違うプロパティが持つとき。M9-3A）。 */
+    String valueParser = "parse";
     /** 算出で長さとして解かない（文字列・名前・URL を持つ）。 */
     boolean opaque;
     /** 描画だけのプロパティだが、レイアウトが読む（レイアウトに効く群に置く）。 */
@@ -184,10 +186,15 @@ final class PropertySpec {
         return this;
     }
 
-    /** 算出値を型 {@code type}（{@code core.css.model}）の不変の値で持つ。宣言が無い・解けないなら null。 */
+    /**
+     * 算出値を型 {@code type}（{@code core.css.model}）の不変の値で持つ。宣言が無い・解けないなら null。{@code Type::method} は読む
+     * メソッドを選ぶ（{@code translate}・{@code rotate}・{@code scale} は変形の列の型を別の文法で読む。M9-3A）。
+     */
     PropertySpec typed(String type) {
         storage = Storage.VALUE;
-        valueType = type;
+        int at = type.indexOf("::");
+        valueType = at < 0 ? type : type.substring(0, at);
+        valueParser = at < 0 ? "parse" : type.substring(at + 2);
         return this;
     }
 

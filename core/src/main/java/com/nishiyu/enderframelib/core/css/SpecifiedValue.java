@@ -12,7 +12,8 @@ import com.nishiyu.enderframelib.core.css.model.CssKeywords;
  *
  * <p>型付きの形はプロパティの種類（{@link #kindOf}）で決まる: 長さは {@link CssLength} の詰めた値（式を持つ値は持たない）、
  * キーワードの値は {@link CssKeywords} の enum、色は ARGB。字句から分かる事実（全域キーワード・{@code var()}・ビューポートの単位・
- * 算出で書き換わる単位・{@code currentcolor}）も、ここで 1 回だけ求める。</p>
+ * 算出で書き換わる単位・{@code currentcolor}）も、ここで 1 回だけ求める。群が型で持つ値（{@code Storage.VALUE}。変形・フィルタ・
+ * {@code clip-path}・画像の層ほか）も、ここで 1 回だけ型にする（{@link TypedValues}。M9-3A）。</p>
  */
 final class SpecifiedValue {
     static final byte K_NONE = 0, K_LENGTH = 1, K_KEYWORD = 2, K_COLOR = 3;
@@ -39,6 +40,8 @@ final class SpecifiedValue {
     /** 色の ARGB（{@link #hasColor} のときだけ意味を持つ）。 */
     final int color;
     final boolean hasColor;
+    /** 群が型で持つ値（{@link TypedValues#parse}）。型で持たないプロパティ・全域キーワード・{@code var()} を含む値は null。 */
+    final Object typed;
 
     private static final byte[] KIND = new byte[ComputedStyle.CssPropertyId.count()];
     @SuppressWarnings("rawtypes")
@@ -103,6 +106,7 @@ final class SpecifiedValue {
         this.keyword = kw;
         this.color = argb;
         this.hasColor = hasCol;
+        this.typed = typed && id >= 0 ? TypedValues.parse(id, text) : null;
     }
 
     /** 添字 {@code id} のプロパティ（未登録の名前は {@code ComputedStyle.CssPropertyId.NONE}）の値 {@code text}。null は null。 */

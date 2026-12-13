@@ -386,7 +386,7 @@ final class PropertySpecs {
 
         section("描画", Api.VISUAL, Group.VISUAL);
         paint("background-color", "transparent", COLOR).animatable().channel("CH_BG_COLOR").syntax("<color>");
-        paint("background-image", "none", LIST).opaque().syntax("[ <image> | none ]#");
+        paint("background-image", "none", LIST).opaque().typed("css.ImageLayers").syntax("[ <image> | none ]#");
         paint("background-position", "0% 0%", LIST).animatable().syntax("<bg-position>#");
         paint("background-size", "auto", LIST).animatable().syntax("<bg-size>#");
         paint("background-repeat", "repeat", LIST).syntax("<repeat-style>#");
@@ -400,23 +400,23 @@ final class PropertySpecs {
                 .syntax("[ <bg-layer> , ]* <final-bg-layer>");
         paint("box-shadow", "none", LIST).animatable().syntax("none | <shadow>#");
         paint("opacity", "1", NUMBER).animatable().channel("CH_OPACITY").syntax("<number> | <percentage> | auto"); // auto は草案（WPT opacity-auto-valid.tentative）
-        paint("transform", "none", LIST).animatable().channel("CH_TRANSFORM").syntax("none | <transform-function>+");
+        paint("transform", "none", LIST).animatable().channel("CH_TRANSFORM").typed("css.TransformList").syntax("none | <transform-function>+");
         paint("transform-origin", "50% 50%", LIST).animatable().typed("css.TransformOrigin").syntax("left | center | right | top | bottom | <length-percentage> | [ left | center | right | <length-percentage> ] [ top | center | bottom | <length-percentage> ] <length>? | [ [ center | left | right ] && [ center | top | bottom ] ] <length>?");
         // 個別変形プロパティ・書字方向・段区切り
-        layout("rotate", "none", OTHER).animatable().channel("CH_TRANSFORM").syntax("none | <angle> | [ x | y | z | <number>{3} ] && <angle>");
-        layout("translate", "none", OTHER).animatable().channel("CH_TRANSFORM").syntax("none | <length-percentage> [ <length-percentage> <length>? ]?");
-        layout("scale", "none", OTHER).animatable().channel("CH_TRANSFORM").syntax("none | [ <number> | <percentage> ]{1,3}");
+        layout("rotate", "none", OTHER).animatable().channel("CH_TRANSFORM").typed("css.TransformList::rotate").syntax("none | <angle> | [ x | y | z | <number>{3} ] && <angle>");
+        layout("translate", "none", OTHER).animatable().channel("CH_TRANSFORM").typed("css.TransformList::translate").syntax("none | <length-percentage> [ <length-percentage> <length>? ]?");
+        layout("scale", "none", OTHER).animatable().channel("CH_TRANSFORM").typed("css.TransformList::scale").syntax("none | [ <number> | <percentage> ]{1,3}");
         keyword("writing-mode", "PropertyKeywords.WritingMode", "HORIZONTAL_TB").inherited().api(Api.TEXT).syntax("horizontal-tb | vertical-rl | vertical-lr | sideways-rl | sideways-lr | lr | lr-tb | rl | rl-tb | tb | tb-rl");
         keyword("text-orientation", "PropertyKeywords.TextOrientation", "MIXED").inherited().api(Api.TEXT).syntax("mixed | upright | sideways | sideways-right");
         keyword("break-inside", "PropertyKeywords.BreakInside", "AUTO").api(Api.OTHER).group(Group.RARE).syntax("auto | avoid | avoid-page | avoid-column | avoid-region");
         layout("perspective", "none", OTHER).group(Group.RARE).syntax("none | <length [0,∞]>");
-        paint("filter", "none", LIST).animatable().syntax("none | <filter-value-list>");
+        paint("filter", "none", LIST).animatable().typed("css.FilterList").syntax("none | <filter-value-list>");
         paintKeyword("mix-blend-mode", "PropertyKeywords.MixBlendMode", "NORMAL").syntax("normal | multiply | screen | overlay | darken | lighten | color-dodge | color-burn | hard-light | soft-light | difference | exclusion | hue | saturation | color | luminosity | plus-darker | plus-lighter");
         paintKeyword("isolation", "CssKeywords.Isolation", "AUTO");
         // クリップ・マスク・背景のフィルター。どれも重ねの文脈を作り、層に描いて合成する
-        paint("clip-path", "none", OTHER).animatable().syntax("<url> | [ <basic-shape> || [ <geometry-box> | half-border-box ] ] | none");
-        paint("backdrop-filter", "none", LIST).animatable().syntax("none | <filter-value-list>");
-        paint("mask-image", "none", LIST).syntax("[ <image> | none ]#");
+        paint("clip-path", "none", OTHER).animatable().typed("css.ClipPath").syntax("<url> | [ <basic-shape> || [ <geometry-box> | half-border-box ] ] | none");
+        paint("backdrop-filter", "none", LIST).animatable().typed("css.FilterList").syntax("none | <filter-value-list>");
+        paint("mask-image", "none", LIST).typed("css.ImageLayers").syntax("[ <image> | none ]#");
         paint("mask-position", "0% 0%", LIST).syntax("<position>#");
         paint("mask-size", "auto", LIST).syntax("<bg-size>#");
         paint("mask-repeat", "repeat", LIST).syntax("<repeat-style>#");
@@ -563,6 +563,7 @@ final class PropertySpecs {
         s.apiFns.addAll(phys.apiFns);
         s.storage = phys.storage;
         s.valueType = phys.valueType;
+        s.valueParser = phys.valueParser;
         s.opaque = phys.opaque;
         s.syntax = phys.syntax;
         s.logical = mapping;

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.common.StandaloneHost;
+import com.nishiyu.enderframelib.core.css.ImageLayers;
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -78,8 +79,8 @@ class LayerCostTest {
         assertEquals(a.size(), b.size());
         for (int i = 0; i < a.size(); i++) assertEquals(a.layer(i).node.getAttribute("id"), b.layer(i).node.getAttribute("id"));
         assertEquals(LayerCost.SOLID, LayerCost.background(null, 0xFF000000));
-        assertEquals(0f, LayerCost.background("none", 0));
-        assertEquals(LayerCost.LINEAR + LayerCost.CONIC, LayerCost.background("linear-gradient(red,blue), conic-gradient(red,blue)", 0xFF000000));
+        assertEquals(0f, LayerCost.background(ImageLayers.parse("none"), 0));
+        assertEquals(LayerCost.LINEAR + LayerCost.CONIC, LayerCost.background(ImageLayers.parse("linear-gradient(red,blue), conic-gradient(red,blue)"), 0xFF000000));
     }
 
     /** ぼかした層を縮めて持つ比: σ（倍率を掛けた後）が 12 以上なら、縮めた後の σ が 6 を下回らない最大の 2 の冪（8 まで）。 */

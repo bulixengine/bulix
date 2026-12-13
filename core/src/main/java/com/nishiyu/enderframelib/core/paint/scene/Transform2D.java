@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.box.DomValues;
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.TransformList;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.paint.model.Transforms;
 
@@ -26,9 +27,8 @@ public record Transform2D(
      */
     public static Transform2D parse(Style st, DomValues values, float w, float h, int vw, int vh) {
         VisualStyle v = st.visual;
-        String tr = v.translate, rot = v.rotate, sc = v.scale, tf = v.transform;
-        boolean hasCssTransform = (tr != null && !tr.isEmpty()) || (rot != null && !rot.isEmpty())
-                || (sc != null && !sc.isEmpty()) || (tf != null && !tf.isEmpty());
+        TransformList tr = v.translate, rot = v.rotate, sc = v.scale, tf = v.transform;
+        boolean hasCssTransform = !TransformList.isNone(tr) || !TransformList.isNone(rot) || !TransformList.isNone(sc) || !TransformList.isNone(tf);
         Map<String, String> attrs = values != null ? values.attrs() : Map.of();
         float panX = parseFloatAttr(attrs, "data-pan-x", 0f);
         float panY = parseFloatAttr(attrs, "data-pan-y", 0f);
