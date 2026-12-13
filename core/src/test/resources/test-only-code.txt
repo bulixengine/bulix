@@ -107,9 +107,12 @@ core/paint/software/SoftwareRenderBackend.java#promoteByCost | BASELINE | テス
 core/paint/software/SoftwareRenderBackend.java#squashSegments | BASELINE | テストが比較の基準を作る（段のタイルを下の段へ併合しない: 併合の丸めと順を切り分ける。M3g-5）
 core/paint/software/SoftwareRenderBackend.java#retainer | PROBE | テストが観測する診断・数・中身（保つ層の部品の上限の判定）
 core/paint/software/RetainedLayers.java#envelopeAt | PROBE | テストが観測する診断・数・中身（保つ層の動く範囲が画面の全部へ逃げていないか。M3g-5）
+core/paint/software/RetainedLayers.java#heldKeys | PROBE | テストが観測する診断・数・中身（今保っている層の鍵の列。スクロールの中身の層〈負の鍵〉と補間の層を保ったかを見る。M9-2F）
 core/paint/software/CpuLayerStore.java#layerTiles | PROBE | テストが観測する診断・数・中身（保つ層のタイルの面。M3g-5。M3g-10 で CPU の置き場へ移した）
 core/paint/gpu/GpuRenderBackend.java#retainedComposites | PROBE | テストが観測する診断・数・中身（GPU が保つ層の段と層を主の描画先へ重ねた回数。M3g-10）
 core/paint/gpu/GpuRenderBackend.java#retainedLayerBytes | PROBE | テストが観測する診断・数・中身（GPU の保つ層と段のテクスチャのバイト。上限の判定は層割りの見積もりで行う。M3g-10）
+core/paint/gpu/GpuRenderBackend.java#retainedLayerRedraws | PROBE | テストが観測する診断・数・中身（GPU が保つ層の全部を描き直した回数。スクロールの中身の層をスクロールのたびに描き直さないかを見る。M9-2F）
+core/paint/gpu/GpuRenderBackend.java#retainedLayerShifts | PROBE | テストが観測する診断・数・中身（GPU が保つ層のテクスチャをずらして使った回数。M9-2F）
 core/paint/gpu/GpuRenderBackend.java#workLayers | PROBE | テストと監査の負荷が観測する診断・数・中身（作業用の層の置き場が持つテクスチャの数と物理寸法のバイト。M6g-0 の AuditLoads。会計の全部は workLayerStats。M9-2H）
 core/paint/software/RetainedLayers.java#scratchBytes | PROBE | テストが観測する診断・数・中身（持ち越す作業用の画素が Humongous にならない。M3g-5）
 core/paint/software/TileSurface.java#copyTo | PROBE | テストが観測する診断・数・中身（タイルの面を 1 枚の画素へ写して素直な計算と比べる。M3g-5）

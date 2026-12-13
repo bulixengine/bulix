@@ -17,13 +17,17 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 public final class LayerDamage {
     private Layerization layers = Layerization.NONE;
     private SceneDamage.Rects[] rects = new SceneDamage.Rects[0];
+    /** 前の走査と保つ層の鍵の列が違う（{@link #renewed}）。 */
+    private boolean renewed;
 
     /**
      * 層割り {@code now} の範囲を空にして始める。前の走査の層割り {@code prev}（無ければ null）と保つ層の鍵の列が同じなら、同じ位置の層の
      * 実体が違う層（部分木がシーンの違いで変わった）と画素にする倍率が違う層（補間が途中から始まり直した）を全面にする。鍵の列が違えば
-     * 全部を全面にする（層を出入りした中身が根の段と層の間を移る。描画側も全てを描き直す）。
+     * 全部を全面にする（層を出入りした中身が根の段と層の間を移る。描画側も全てを描き直す）。シーンの違い {@code scene}（null は同じフレームの
+     * 描き直し）で層の部分木の中のコンテナがスクロールした層も全面にする（M9-2F。中身の画素が動く。スクロールの中身の層は自分のスクロールを
+     * 重ねる位置で表すので数えない）。
      */
-    void reset(Layerization now, Layerization prev) {
+    void reset(Layerization now, Layerization prev, SceneDamage.Rects scene) {
         layers = now;
         int n = now.size();
         if (rects.length < n) {
@@ -32,11 +36,13 @@ public final class LayerDamage {
             rects = grown;
         }
         boolean same = prev != null && java.util.Arrays.equals(prev.shape().keys(), now.shape().keys());
+        renewed = !same;
         for (int i = 0; i < n; i++) {
             rects[i].clear();
             if (!same) rects[i].setFull("layers-changed");
             else if (!sameContent(prev.layer(i), now.layer(i))) rects[i].setFull("layer-changed");
             else if (prev.scale(i) != now.scale(i)) rects[i].setFull("layer-scaled");
+            else if (scene != null && scene.scrolled.within(now.layer(i), !now.isScroll(i))) rects[i].setFull("scrolled-inside");
         }
     }
 
@@ -79,6 +85,12 @@ public final class LayerDamage {
 
     /** 走査の層割り。 */
     public Layerization layers() { return layers; }
+
+    /**
+     * 前の走査と保つ層の鍵の列が違うか: 前の走査の層の位置は今の層割りの位置ではない。残る層は全面で、抜けた層の範囲は描画側が根の段で描き直す
+     * （{@code RetainedLayers}。M9-2F）ので、前の走査の層の中の項目の範囲は振り分けない。
+     */
+    public boolean renewed() { return renewed; }
 
     /** 保つ層の数（{@link #layers} の大きさ）。 */
     public int size() { return layers.size(); }

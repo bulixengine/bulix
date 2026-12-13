@@ -115,7 +115,7 @@ class MotionCullingTest {
             assertTrue(Arrays.equals(reference(v, b, t), b.pixmap().pixels()), "画素 = カリングしない全面");
             SceneLayer after = v.ui().renderFrame(null, null, t).scene().scene().root;
             assertTrue(before != after && before.children.chunks[0] != after.children.chunks[0], "前提: シーンを組み直した");
-            int changed = composed(v, new WalkMotion(v.ui().renderFrame(null, null, t).scene().properties().transform.unculled(), t));
+            int changed = composed(v, new WalkMotion(v.ui().renderFrame(null, null, t).scene().properties().transform.unculled()));
             int quiet = composed(v, WalkMotion.NONE);
             assertTrue(changed <= quiet + 160, "動いていないカードは、チャンクが新しい実体でも組まない: " + changed + " / 見える分 " + quiet);
         }

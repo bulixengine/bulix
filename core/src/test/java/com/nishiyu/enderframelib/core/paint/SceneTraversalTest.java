@@ -31,17 +31,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SceneTraversalTest {
     private static final int W = 400, H = 300;
 
-    /** たどった順の項目・錨と、保持層の候補の範囲（{@code plan} が RECORD のとき）。 */
+    /** たどった順の項目・錨と、中身の子をたどる範囲を聞かれた中身（{@code contentCull}）。 */
     private static final class Rec implements SceneTraversal.Visitor {
         final List<TestItem> items = new ArrayList<>();
         final List<WalkAnchor> parents = new ArrayList<>();
         final List<WalkAnchor> anchors = new ArrayList<>();
-        final List<int[]> ranges = new ArrayList<>();
         final List<SceneTraversal.Content> began = new ArrayList<>();
-        final RetainPlan plan;
         List<SceneTraversal.Content> contents = List.of();
-
-        Rec(RetainPlan plan) { this.plan = plan; }
+        com.nishiyu.enderframelib.core.paint.scene.DisplayScene scene;
 
         @Override
         public void anchor(WalkAnchor a) {
@@ -58,16 +55,9 @@ class SceneTraversalTest {
         }
 
         @Override
-        public RetainPlan beginContent(SceneTraversal.Content c) {
+        public float[] contentCull(SceneTraversal.Content c) {
             began.add(c);
-            if (plan == RetainPlan.RECORD) ranges.add(new int[]{items.size(), -1});
-            return plan;
-        }
-
-        @Override
-        public boolean endContent(SceneTraversal.Content c) {
-            ranges.get(ranges.size() - 1)[1] = items.size();
-            return true;
+            return null;
         }
 
         int parent(int i) {
@@ -93,11 +83,12 @@ class SceneTraversalTest {
         return v;
     }
 
-    private static Rec walk(EngineView ui, RetainPlan plan) {
+    private static Rec walk(EngineView ui) {
         SceneSource s = ui.renderFrame(null, null, 1000L).scene();
         assertNotNull(s, "前提: シーンがある");
         SceneTraversal t = new SceneTraversal(ui.rootW(), ui.rootH(), s.keyframes());
-        Rec r = new Rec(plan);
+        Rec r = new Rec();
+        r.scene = s.scene();
         t.walk(s.scene(), s.properties(), null, r);
         r.contents = t.contents();
         return r;
@@ -107,7 +98,7 @@ class SceneTraversalTest {
     void partsAndChildAnchorsHangUnderTheirBoxAnchor() {
         try (StandaloneHost v = view("<div id=a style='transform:rotate(5deg);background:#eee;padding:4px'>"
                 + "<div id=b style='background:#f00;width:20px;height:20px'></div></div>")) {
-            Rec r = walk(v.ui(), RetainPlan.NONE);
+            Rec r = walk(v.ui());
             int a = r.indexOf("a"), aBg = r.indexOf("a_bg"), b = r.indexOf("b"), bBg = r.indexOf("b_bg");
             assertTrue(a >= 0 && aBg >= 0 && b >= 0 && bBg >= 0, "錨と背景の項目がある");
             assertEquals(ElementType.NODE, r.items.get(a).type());
@@ -122,7 +113,7 @@ class SceneTraversalTest {
         try (StandaloneHost v = view("<style>dialog::backdrop{background:rgba(255,0,0,0.5)}</style><dialog id=d>x</dialog>")) {
             ((HtmlElement) v.root().getNodeById("d")).showModal();
             v.frame(1016L, new SoftwareRenderBackend(W, H, 1f), true);
-            Rec r = walk(v.ui(), RetainPlan.NONE);
+            Rec r = walk(v.ui());
             int backdrop = r.indexOf("d_backdrop"), dialog = r.indexOf("d");
             assertTrue(backdrop >= 0 && dialog > backdrop, "::backdrop は dialog の錨より先に描く");
             assertEquals(dialog, r.parent(backdrop), "先に組んだ dialog の錨を親にし、描く位置では同じ錨を渡す");
@@ -130,32 +121,44 @@ class SceneTraversalTest {
     }
 
     @Test
-    void retainRangeIsExactlyTheContentDescendants() {
+    void contentDescendantsAreContiguousAfterTheContentNode() {
         try (StandaloneHost v = view("<div id=s style='overflow:auto;height:60px;width:150px;opacity:.9'>"
                 + "<p>one</p><p>two</p><p>three</p><p>four</p><p>five</p></div><div id=after style='height:10px;background:#00f'></div>")) {
-            Rec r = walk(v.ui(), RetainPlan.RECORD);
-            assertEquals(1, r.ranges.size(), "中身を 1 つの節にまとめた重なりの文脈のコンテナ");
+            Rec r = walk(v.ui());
+            assertEquals(1, r.began.size(), "中身を 1 つの節にまとめた重なりの文脈のコンテナ: 中身の子をたどる範囲を聞く");
             int node = r.indexOf("s" + SceneWalker.SCROLL_CONTENT_SUFFIX);
             assertEquals(r.indexOf("s"), r.parent(node), "中身の節の親はコンテナの錨");
-            int[] range = r.ranges.get(0);
+            assertTrue(r.began.get(0).anchor == r.anchors.get(node), "聞くのは中身の節の錨を渡した後");
+            int first = -1, last = -1;
             for (int i = 0; i < r.items.size(); i++) {
-                boolean inside = i >= range[0] && i < range[1];
-                assertEquals(inside, r.hasAncestor(i, node), "範囲は中身の節の子孫だけ: " + r.items.get(i).id());
+                if (!r.hasAncestor(i, node)) continue;
+                if (first < 0) first = i;
+                last = i;
             }
-            assertTrue(range[1] - range[0] > 5, "子孫の項目がある");
+            for (int i = first; i <= last; i++) assertTrue(r.hasAncestor(i, node), "中身の子孫は描く順で続く: " + r.items.get(i).id());
+            assertTrue(last - first > 5, "子孫の項目がある");
+            assertTrue(com.nishiyu.enderframelib.core.paint.scene.ScrollLayering.together(layerOf(r, v, "s")), "中身の層の候補になる");
         }
     }
 
     @Test
-    void contentPaintedOutOfOrderIsNotRetained() {
+    void contentPaintedOutOfOrderIsNotACandidate() {
         // 重なりの文脈を作らないコンテナの中身の文字は祖先のインラインの段で描かれ、後ろの兄弟の背景が間に入る（重ねると順が変わる）
         try (StandaloneHost v = view("<div id=s style='overflow:auto;height:40px;width:150px'>"
                 + "<p style='background:#eee'>one</p><p style='background:#ddd'>two</p><p>three</p><p>four</p></div>"
                 + "<div style='height:10px;background:#00f'></div>")) {
-            Rec r = walk(v.ui(), RetainPlan.RECORD);
+            Rec r = walk(v.ui());
             assertEquals(1, r.contents.size(), "前提: 中身を 1 つの節にまとめた");
-            assertEquals(0, r.began.size(), "子孫が描画順で連続しないので保持層の候補にしない");
+            var l = layerOf(r, v, "s");
+            assertTrue(!com.nishiyu.enderframelib.core.paint.scene.ScrollLayering.together(l)
+                    && !com.nishiyu.enderframelib.core.paint.scene.ScrollLayering.eligible(l), "子孫が描画順で連続しないので中身の層の候補にしない");
         }
+    }
+
+    private static com.nishiyu.enderframelib.core.paint.scene.SceneLayer layerOf(Rec r, StandaloneHost v, String id) {
+        var l = r.scene.layerByNodeId(v.root().getNodeById(id).nodeId());
+        assertNotNull(l, "前提: 層がある");
+        return l;
     }
 
     private static String scrollDoc() {
@@ -171,14 +174,14 @@ class SceneTraversalTest {
     void scrollingAOneNodeContainerMovesOnlyItsContentNode() {
         try (StandaloneHost v = new StandaloneHost(scrollDoc(), 200, 160, FontResolver.FALLBACK)) {
             EngineView ui = v.ui();
-            Rec a = walk(ui, RetainPlan.NONE);
+            Rec a = walk(ui);
             assertEquals(1, a.contents.size(), "中身を 1 つの節にまとめたスクロールコンテナ");
             String id = a.contents.get(0).id();
             assertTrue(a.anchors.get(a.indexOf(id)).dy == 0f, "スクロール 0 なら動かない");
 
             v.input().scrolling().wheel(40, 40, 0, -3); // コンテナの上でスクロールする
             ui.flushInvalidation();
-            Rec b = walk(ui, RetainPlan.NONE);
+            Rec b = walk(ui);
             WalkAnchor node = b.anchors.get(b.indexOf(id));
             assertTrue(node.moved && node.dy < 0f, "中身の節をスクロール量だけ上へ動かす: " + node.dy);
             assertEquals(a.items, b.items, "中身はスクロール 0 の位置で組む（項目は変わらない）");
@@ -224,7 +227,7 @@ class SceneTraversalTest {
         // M3b-4.25b（決定 Y）: 切り抜くだけの overflow: hidden・範囲の無いコンテナは、中身を 1 つの節にまとめず、保持層の候補にもしない
         try (StandaloneHost v = new StandaloneHost(clipDoc(), W, H, FontResolver.FALLBACK)) {
             v.frame(1000L, new SoftwareRenderBackend(W, H, 1f), true);
-            Rec r = walk(v.ui(), RetainPlan.NONE);
+            Rec r = walk(v.ui());
             assertEquals(List.of("auto"), mergedIds(r), "まとめるのは利用者がスクロールでき、範囲のあるコンテナだけ");
             assertEquals(1, r.began.size(), "保持層の候補も同じ 1 つ");
             assertEquals(-1, r.indexOf("hid" + SceneWalker.SCROLL_CONTENT_SUFFIX), "切り抜くだけのコンテナは中身の節を出さない");
@@ -232,14 +235,14 @@ class SceneTraversalTest {
             // スクリプトで動かした overflow: hidden は実際にスクロールしている: まとめ、中身はスクロール 0 で組んで中身の節を動かす
             ((HtmlElement) v.root().getElementById("hid")).setScrollTop(30f);
             v.ui().flushInvalidation();
-            Rec s = walk(v.ui(), RetainPlan.NONE);
+            Rec s = walk(v.ui());
             assertEquals(List.of("hid", "auto"), mergedIds(s), "動かした hidden はまとめる");
             WalkAnchor node = s.anchors.get(s.indexOf("hid" + SceneWalker.SCROLL_CONTENT_SUFFIX));
             assertTrue(node.moved && node.dy == -30f, "中身の節をスクロール量だけ動かす: " + node.dy);
 
             ((HtmlElement) v.root().getElementById("hid")).setScrollTop(0f);
             v.ui().flushInvalidation();
-            assertEquals(List.of("auto"), mergedIds(walk(v.ui(), RetainPlan.NONE)), "0 へ戻したら切り抜くだけに戻る");
+            assertEquals(List.of("auto"), mergedIds(walk(v.ui())), "0 へ戻したら切り抜くだけに戻る");
         }
     }
 
@@ -276,7 +279,7 @@ class SceneTraversalTest {
                 + ".desc{font-size:12px;line-height:1.4;height:30px;overflow:hidden}</style><div id=scroller><div id=list>" + cards + "</div></div>";
         try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             v.frame(1000L, new SoftwareRenderBackend(W, H, 1f), true);
-            Rec r = walk(v.ui(), RetainPlan.NONE);
+            Rec r = walk(v.ui());
             assertEquals(List.of("scroller"), mergedIds(r), "カードと説明文の切り抜きはまとめない");
             assertEquals(1, r.began.size(), "保持層の候補はスクロールするコンテナだけ");
         }

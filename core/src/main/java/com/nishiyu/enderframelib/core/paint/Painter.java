@@ -2,7 +2,9 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
+import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.TransformTree;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import java.util.List;
@@ -19,13 +21,14 @@ public interface Painter {
     default boolean beginWalk(SceneDamage.Rects damage, LayerDamage layers) { return true; }
 
     /**
-     * 層を保つ描画側が、変形の木 {@code transforms} の時刻 {@code nowMs} の層割り（{@link TransformTree#layers}）のうち保つ層を返す（M3g。
-     * 計画書 §1.20 決定 CI〜CL）。描画器は画素のバイトの上限まで {@link Layerization#first} で絞る（値で決める。決定 CK ④）。走査器は返した
+     * 層を保つ描画側が、シーン {@code scene} と動的な値 {@code properties} の時刻 {@code nowMs} の層割り（変形の木の層割り
+     * {@link TransformTree#layers} に、スクロール量の写しが決めるスクロールの中身の層を足したもの。{@link Layerization#withScrollers}。M9-2F）
+     * のうち保つ層を返す（M3g。計画書 §1.20 決定 CI〜CL）。描画器は画素のバイトの上限まで {@link Layerization#first} で絞る（値で決める。決定 CK ④）。走査器は返した
      * 層割りの層の中身を層の画素の座標で渡し、錨を {@link #retained} で、項目の属する層を {@link #target} で知らせる。既定は層を保たない
      * （{@link Layerization#NONE}。層割りを作らず、層の中身も根の座標で渡す）。シーンのあるフレームの走査の始めに 1 度だけ聞く。
      * {@code sceneDamage} はシーンの違い（{@link SceneDamage}。null は同じフレームの描き直し）: 前に保てなかった事情が変わったかを描画側が見る（M9-2E）。
      */
-    default Layerization retain(TransformTree transforms, long nowMs, SceneDamage.Rects sceneDamage) { return Layerization.NONE; }
+    default Layerization retain(DisplayScene scene, PropertyTrees properties, long nowMs, SceneDamage.Rects sceneDamage) { return Layerization.NONE; }
 
     /**
      * 保つ層を重ねる先（画面）の大きさ（デバイス画素の {@code {幅, 高さ}}。M3g-4 ②）: 走査器は保つ層ごとに、この範囲に見える所と余白だけの窓を
@@ -81,30 +84,5 @@ public interface Painter {
      * 呼び出しの間だけ有効）、{@code flat} は層にしなかったグループの不透明度の積。
      */
     void drawItem(PaintItem el, LayerContext.Item item, float flat);
-
-    /**
-     * スクロールコンテナの中身 {@code content}（描画順で連続する節の子孫の項目）を、保持した層として扱うかを決める。
-     * 既定は {@link RetainPlan#NONE}（ふつうに 1 項目ずつ描く）。層を保持できる描画側（GPU）だけが上書きする。
-     *
-     * <p>呼ぶのは、節の祖先にグループ（不透明度・フィルター）が無いときだけ。{@link RetainPlan#SKIP} を返したら、描画側は
-     * 保持済みの層を {@link #drawRetained} で重ねるので、走査器は中身の項目を走査しない。{@link RetainPlan#RECORD} なら、
-     * 中身の先頭の前で {@link #beginRetained}、末尾の後で {@link #endRetained} を呼ぶ（その間の項目は層へ描く）。</p>
-     *
-     * <p>中身の同一性の印は {@link LayerContext.Content#token}（M3b-4b-3b）: 同じ印なら、節の移動量以外は前に描いたときと同じ中身。
-     * {@code content} は呼び出しの間だけ有効（覚えるなら {@link LayerContext.Content#id} で）。</p>
-     */
-    default RetainPlan planRetained(LayerContext.Content content) { return RetainPlan.NONE; }
-
-    /** {@link RetainPlan#SKIP}: 保持済みの層を今の位置で重ねる。 */
-    default void drawRetained(LayerContext.Content content) {}
-
-    /** {@link RetainPlan#RECORD}: 中身の項目を、保持する層へ描き始める。 */
-    default void beginRetained(LayerContext.Content content) {}
-
-    /**
-     * {@link RetainPlan#RECORD}: 中身を描き終えた。層を保存して重ねたら true。保持できなかった（描き方が層に向かない）なら、層を捨てて false を返す。
-     * false のとき、走査器は同じ中身をふつうに描き直す。
-     */
-    default boolean endRetained(LayerContext.Content content) { return true; }
 
 }

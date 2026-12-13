@@ -136,6 +136,14 @@ final class CpuLayerStore implements LayerStore {
         return true;
     }
 
+    /** タイルの格子の上のずれだけ、参照を動かしてずらす（画素を写さない。M9-2F）。 */
+    @Override
+    public boolean shift(int i, int dx, int dy) {
+        TileSurface t = i < tiles.length ? tiles[i] : null;
+        if (t == null || (dx & (TileSurface.SIZE - 1)) != 0 || (dy & (TileSurface.SIZE - 1)) != 0) return false;
+        return t.shift(dx >> TileSurface.SHIFT, dy >> TileSurface.SHIFT);
+    }
+
     /** 全部なら層のタイルを全部消す。範囲なら層の描き直す範囲（簿記の {@code Surface#damage}）のタイルを消す。 */
     @Override
     public void redraw(int i, int[] scissor, LayerSpec spec, Matrix2D local) {

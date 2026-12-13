@@ -48,13 +48,10 @@ public final class SceneTraversal {
         void item(OpItem item, WalkAnchor parent, boolean mask);
 
         /**
-         * 中身を 1 つの節にまとめたスクロールコンテナの中身を描く前（保持層の候補。中身が描く順に続けて描かれるものだけ。外側の候補を記録している間の
-         * 入れ子は聞かない）。{@link RetainPlan#SKIP} なら中身をたどらない。{@link RetainPlan#RECORD} なら中身をたどってから {@link #endContent}。
+         * 中身を 1 つの節にまとめたスクロールコンテナの中身の子をたどる前（中身の節の錨を渡した後）: 中身の子をたどる範囲（ビューポートの座標の
+         * 矩形の列。{@link WalkBox#cullTo}）を返す。null なら受けた範囲のまま（既定）。中身が保つ層で中身を描くフレームは層の窓（M9-2F）。
          */
-        default RetainPlan beginContent(Content content) { return RetainPlan.NONE; }
-
-        /** {@link RetainPlan#RECORD} の中身を描き終えた。偽なら同じ中身をもう一度ふつうにたどる。 */
-        default boolean endContent(Content content) { return true; }
+        default float[] contentCull(Content content) { return null; }
     }
 
     /** 錨を後から組むかもしれない場所（箱の錨・中身の節）。 */
@@ -67,7 +64,7 @@ public final class SceneTraversal {
 
     private record ZEntry(WalkBox box, ClipRect clip, String parentId, AnchorSlot parentRef, boolean hoist) { }
 
-    /** 中身を 1 つの節にまとめたスクロールコンテナの中身（保持層の候補）。 */
+    /** 中身を 1 つの節にまとめたスクロールコンテナの中身（スクロールの中身の保つ層の錨。M9-2F）。 */
     public static final class Content implements AnchorSlot {
         final WalkBox box;
         final HtmlNode node;
@@ -76,29 +73,23 @@ public final class SceneTraversal {
         /** 中の sticky の箱の節の ID（描く順）と、貼り付きの式の値（{@link WalkSupport#STICKY_WORDS} 語ずつ。{@link WalkSupport#stickyDyAt}）。 */
         final String[] stickyIds;
         final float[] sticky;
-        /** 中身がコンテナの子を描く段の中で続けて描かれるか（保持層の候補。{@link WalkSupport#paintsContentTogether}）。 */
-        final boolean together;
         WalkAnchor anchor;
         String thumbVId, thumbHId;
         float kx, ky, fx0, fy0;
 
-        Content(WalkBox box, String id, ClipRect clip, String[] stickyIds, float[] sticky, boolean together) {
+        Content(WalkBox box, String id, ClipRect clip, String[] stickyIds, float[] sticky) {
             this.box = box;
             this.node = box.node;
             this.id = id;
             this.clip = clip;
             this.stickyIds = stickyIds;
             this.sticky = sticky;
-            this.together = together;
         }
 
         @Override public WalkAnchor anchor() { return anchor; }
 
         /** 中身の節の ID（保持した層の名前）。 */
         public String id() { return id; }
-
-        /** 中身の同一性の印（コンテナの層の子の並び。中身の層が使い回される限り同じ参照で、スクロール量に依らない）。 */
-        public Object token() { return box.layer.children; }
 
         /** スクロールするコンテナの節。 */
         public HtmlNode node() { return node; }
@@ -134,7 +125,6 @@ public final class SceneTraversal {
     private final BoxItemPainter painter;
     private final OpList scratch = new OpList();
     private final ItemComposer composer = new ItemComposer();
-    private final DrawOps.Cursor scanCursor = new DrawOps.Cursor();
     private int rootW, rootH;
     private float devicePixelRatio = 1f;
 
@@ -147,8 +137,6 @@ public final class SceneTraversal {
     /** 錨の ID → 組むときに足す移動量（中身の節・つまみ・中身の中の sticky。最初の錨にだけ）。 */
     private final Map<String, float[]> moves = new HashMap<>();
     private Visitor out;
-    /** 保持層を記録している（か保持できずに描き直している）中身の深さ（入れ子の中身は聞かない）。 */
-    private int retainDepth;
     /**
      * スクロールバーをまだ描いていない、重ねの文脈のスクロールコンテナの箱と、そのクリップ、スクロールバーより上に描く最初の子（{@link #barsBeforeEscaper}。
      * 無ければ null）。
@@ -208,7 +196,6 @@ public final class SceneTraversal {
         this.moves.clear();
         this.followedScrollers = SceneAnchorFollow.followedScrollers(scene);
         this.canvasSource = null;
-        this.retainDepth = 0;
         this.out = v;
         this.composer.beginWalk();
         this.composer.out = v;
@@ -253,32 +240,16 @@ public final class SceneTraversal {
         }
     }
 
-    /** 中身 {@code c} が保持した層に向くか（{@code LayerContext.Content#retainable}。中身の見える層の命令から。{@link WalkSupport#contentRetainable}）。 */
-    boolean contentRetainable(Content c) { return WalkSupport.contentRetainable(c.box, scanCursor); }
-
     // ---- 段 ----
 
-    /** 箱 {@code box} の子を描く段（{@code mode}）。中身をまとめた保持層の候補なら、受け手に扱いを聞く。 */
+    /** 箱 {@code box} の子を描く段（{@code mode}）。中身をまとめたコンテナなら、中身の子をたどる範囲を受け手に聞く（M9-2F）。 */
     private void kids(WalkBox box, Ctx cc, int mode) {
         Content c = box.content;
-        if (c == null || !c.together || retainDepth > 0 || c.anchor == null || box.paintChildren().isEmpty()) {
-            runKids(box, cc, mode);
-            return;
+        if (c != null && c.anchor != null) {
+            float[] cull = out.contentCull(c);
+            if (cull != null) box.cullTo(cull); // 中身の層の窓（後のフレームがずらして使う画素を全部描く）
         }
-        RetainPlan d = out.beginContent(c);
-        if (d == RetainPlan.SKIP) return;
-        if (d != RetainPlan.RECORD) {
-            runKids(box, cc, mode);
-            return;
-        }
-        retainDepth++;
-        box.cullToViewport(); // 保持層は後のフレームが重ねる画素を全部持つ
-        try {
-            runKids(box, cc, mode);
-            if (!out.endContent(c)) runKids(box, cc, mode); // 保持できなかった: 同じ中身をふつうに描き直す（入れ子は聞かない）
-        } finally {
-            retainDepth--;
-        }
+        runKids(box, cc, mode);
     }
 
     private void runKids(WalkBox box, Ctx cc, int mode) {
@@ -526,7 +497,7 @@ public final class SceneTraversal {
         }
         Content content = box.content;
         if (content != null) { // 中身の節: 中身はスクロール 0 で組んだので、今のスクロール量だけ戻す
-            WalkSupport.contentNodeOps(scratch, box);
+            WalkSupport.contentNodeOps(scratch, box, content.clip);
             moves.put(content.id, new float[]{-box.actualScrollX(), -box.actualScrollY()});
             try {
                 composer.composeFinal(scratch, box);
@@ -557,8 +528,7 @@ public final class SceneTraversal {
             } else {
                 String[] stickyIds = new String[stickyBoxes.size()];
                 for (int i = 0; i < stickyIds.length; i++) stickyIds[i] = stickyBoxes.get(i).key();
-                Content content = new Content(box, box.scrollContentKey(), childClip, stickyIds, sticky,
-                        WalkSupport.paintsContentTogether(box));
+                Content content = new Content(box, box.scrollContentKey(), childClip, stickyIds, sticky);
                 box.content = content;
                 contents.add(content);
                 float dy = box.actualScrollY();
@@ -583,11 +553,10 @@ public final class SceneTraversal {
 
     /**
      * 重ねの文脈のスクロールコンテナ {@code container} のスクロールバーを、包含ブロックが外にある最初の流れの外の子（{@link ScrollbarOrder#firstEscaper}。
-     * 当たり判定と同じ値。M9-2D）より先に描く（M9-2C ②。Chrome と同じく、含む子孫の後・外へ逃げる子の前。逃げる子はスクロールバーの上）。保持して描く
-     * 中身の中では描かない。
+     * 当たり判定と同じ値。M9-2D）より先に描く（M9-2C ②。Chrome と同じく、含む子孫の後・外へ逃げる子の前。逃げる子はスクロールバーの上）。
      */
     private void barsBeforeEscaper(WalkBox container, WalkBox child) {
-        if (barsOf != container || retainDepth != 0 || child.layer != barsBefore) return;
+        if (barsOf != container || child.layer != barsBefore) return;
         barsOf = null;
         drawScrollbars(container, barsClip);
     }

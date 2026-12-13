@@ -62,6 +62,13 @@ public interface LayerStore {
     boolean prepare(int i, int w, int h);
 
     /**
+     * 保つ層 {@code i} の画素を {@code (dx, dy)} 層の画素だけずらす（M9-2F。層の窓が動いた: 新しい画素 {@code p} は前の {@code p - (dx, dy)}。
+     * 窓の外から入った画素は透明で、簿記が描き直す範囲にする）。ずらせなければ（CPU のタイルの格子に乗らない）偽を返して何もしない
+     * （簿記は層の全部を描き直す）。{@link #prepare} の後・{@link #redraw} の前に呼ぶ。
+     */
+    boolean shift(int i, int dx, int dy);
+
+    /**
      * 保つ層 {@code i} のこのフレームの描き直す範囲（層の画素の鋏。null は全部〈置き場を透明にして全部を描く〉、{@link #NOTHING} は描かない）。
      * 全部を描き直す層は、{@link #pack} で自分のフィルター（{@code spec}。局所の姿勢 {@code local} の倍率で）をかける。
      */

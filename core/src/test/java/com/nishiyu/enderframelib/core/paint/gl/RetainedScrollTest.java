@@ -1,20 +1,19 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
 import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+import com.nishiyu.enderframelib.core.paint.gpu.GpuRenderBackend;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * スクロールコンテナの中身を GPU の層に保持し、スクロールでは層を重ねるだけにした描画（{@link GlRenderBackend#retainedScroll}）が、
- * 毎回描き直した描画と同じ画素になること。整数画素のスクロールでは、層をずらすことと描き直すことは同じ結果になる。
+ * スクロールしたコンテナの中身を保つ層（M9-2F。補間の層と同じ置き場・簿記）にし、スクロールでは層を重ねる位置を変える（窓がタイルを越えたら
+ * 画素をずらして入った帯だけ描く）描画が、同じ状態を一から描いた描画器と同じ画素になること（GL）。
  */
 class RetainedScrollTest {
     private static final int W = 420, H = 420;
@@ -30,8 +29,6 @@ class RetainedScrollTest {
                 + "<div id=\"outer\">" + rows + "</div><div style=\"position:absolute;left:300px;top:20px;width:80px;height:60px;background:#c33\">side</div>";
     }
 
-    private record Run(List<int[]> frames, long skipped, long recorded) {}
-
     private static void requireGl() {
         try (GlRenderBackend g = LwjglGl.backend(8, 8)) {
             // 作れれば良い
@@ -40,22 +37,34 @@ class RetainedScrollTest {
         }
     }
 
-    private static Run run(String html, boolean retained, long seed, int steps) {
-        // 整数画素への丸めは両方で有効。違うのは層を保持するか（ドライバへの問い合わせ）だけ
+    /** {@code steps} 回ランダムに上下へスクロールし、{@code every} フレームごとに一から描いた描画器と比べた最大差を返す（層を使った数も確かめる）。 */
+    private static int run(String html, long seed, int steps, int every) {
         StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
-        try (GlRenderBackend g = LwjglGl.backend(W, H).retainScrollLayers(retained)) {
+        try (GlRenderBackend g = LwjglGl.backend(W, H)) {
             Random rnd = new Random(seed);
-            List<int[]> out = new ArrayList<>();
             long now = 1000;
             view.frame(now, g, true);
             view.mouseMove(150, 180);
+            int worst = 0;
             for (int step = 0; step < steps; step++) {
                 view.scroll(0, rnd.nextInt(5) - 2); // 上下に 0〜2 目盛り
                 now += 16;
                 view.frame(now, g, true);
-                out.add(g.pixmap().pixels().clone());
+                if (step % every != every - 1) continue;
+                int[] kept = g.pixmap().pixels().clone();
+                try (GlRenderBackend fresh = LwjglGl.backend(W, H)) {
+                    view.frame(now, fresh, true);
+                    int[] f = fresh.pixmap().pixels();
+                    int d = maxDiff(kept, f);
+                    if (d > 0) System.out.println("RETAIN-DIFF seed " + seed + " step " + step + " " + bbox(kept, f));
+                    worst = Math.max(worst, d);
+                }
             }
-            return new Run(out, g.scrollLayersSkipped(), g.scrollLayersRecorded());
+            GpuRenderBackend gpu = g.gpuBackend();
+            assertTrue(gpu.retainedComposites() > 0, "中身の層を重ねた");
+            assertTrue(gpu.retainedLayerRedraws() * 4 < steps, "スクロールのたびに中身を描き直していない: redraws " + gpu.retainedLayerRedraws()
+                    + " shifts " + gpu.retainedLayerShifts());
+            return worst;
         } finally {
             view.close();
         }
@@ -87,41 +96,15 @@ class RetainedScrollTest {
     }
 
     @Test
-    void retainedScrollMatchesRedrawingForASquareContainer() {
+    void retainedScrollMatchesAFreshRendererForASquareContainer() {
         requireGl();
-        String html = html("");
-        for (long seed : new long[]{1, 2, 3}) {
-            Run on = run(html, true, seed, 60), off = run(html, false, seed, 60);
-            assertTrue(on.skipped() > 10, "保持した層が使われている seed " + seed + ": skipped " + on.skipped() + " recorded " + on.recorded());
-            assertTrue(on.recorded() >= 1);
-            assertEquals(0, off.skipped());
-            for (int f = 0; f < on.frames().size(); f++) {
-                if (maxDiff(on.frames().get(f), off.frames().get(f)) > 1) System.out.println("RETAIN-DIFF seed " + seed + " frame " + f + " " + bbox(on.frames().get(f), off.frames().get(f)));
-                assertTrue(maxDiff(on.frames().get(f), off.frames().get(f)) <= 1, "seed " + seed + " frame " + f + " 差 " + maxDiff(on.frames().get(f), off.frames().get(f)));
-            }
-        }
+        for (long seed : new long[]{1, 2, 3}) assertEquals(0, run(html(""), seed, 60, 6), "seed " + seed);
     }
 
     @Test
-    void retainedScrollMatchesRedrawingForARoundedContainerWithinSmallTolerance() {
+    void retainedScrollMatchesAFreshRendererForARoundedContainer() {
         requireGl();
-        String html = html("border-radius:18px;border:3px solid #446;");
-        Run on = run(html, true, 4, 60), off = run(html, false, 4, 60);
-        assertTrue(on.skipped() > 10, "skipped " + on.skipped());
-        int worst = 0, worstCount = 0;
-        for (int f = 0; f < on.frames().size(); f++) {
-            int[] x = on.frames().get(f), y = off.frames().get(f);
-            int d = maxDiff(x, y), over = 0;
-            for (int i = 0; i < x.length; i++) {
-                int di = 0;
-                for (int sh = 0; sh < 32; sh += 8) di = Math.max(di, Math.abs(((x[i] >>> sh) & 0xFF) - ((y[i] >>> sh) & 0xFF)));
-                if (di > 4) over++;
-            }
-            worst = Math.max(worst, d);
-            worstCount = Math.max(worstCount, over);
-        }
-        // 丸い切り取りの角だけ、層に溜めてから切る場合と項目ごとに切る場合で、半透明の重なりの丸めが違う（数十画素まで）
-        assertTrue(worst <= 40, "最大差 " + worst);
-        assertTrue(worstCount <= 40, "差が 4 を超える画素が多い: " + worstCount);
+        // 以前は丸い切り取りの角で、層に溜めてから切る場合と項目ごとに切る場合の差（数十）を許した。今は一から描いた描画器も同じ層割り
+        assertEquals(0, run(html("border-radius:18px;border:3px solid #446;"), 4, 60, 6));
     }
 }

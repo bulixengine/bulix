@@ -168,54 +168,6 @@ final class WalkSupport {
         return false;
     }
 
-    /**
-     * 中身を 1 つの節にまとめたコンテナ {@code box}（重なりの種類 {@code kind}）の中身が、コンテナの子を描く段の中で描画順に続けて描かれるか
-     * （保持層の候補。M3b-4.24b。以前は組んだ列で中身の子孫が連続するかを後から数えていた）: 子孫が祖先の段へ出る印（子の並びの伝える段）が無いこと。
-     * スタッキングコンテキストは Top Layer だけ、配置・浮動・原子インラインは配置の段とスタッキングの段、ふつうのブロックはブロックの段の外の全部が外へ出る。
-     */
-    static boolean paintsContentTogether(WalkBox box) {
-        int kids = box.layer.children.propagatedLayers;
-        final int scMask = SceneLayer.LAYER_NEG | SceneLayer.LAYER_POS0 | SceneLayer.LAYER_POSZ | SceneLayer.LAYER_HOIST;
-        return switch (box.layer.stackingKind) {
-            case STACKING -> (kids & SceneLayer.LAYER_HOIST) == 0;
-            case POSITIONED, FLOAT, ATOMIC -> (kids & scMask) == 0;
-            case BLOCK -> (kids & ~SceneLayer.LAYER_BLOCK) == 0;
-            default -> false;
-        };
-    }
-
-    /**
-     * 中身が保持した層に向くか（{@code LayerContext.Content#retainable}）: 中身の見える層の命令に、時間・外の事情で見た目が変わるもの
-     * （外の事情で描く・部品の状態）と動いている補間（{@link WalkBox#motionBelow}）が無く、文字の色を継ぐ祖先（コンテナとその祖先）に色のアニメーションが無い（M3b-4.24b。以前は
-     * 組んだ列の範囲の項目を読んでいた）。
-     */
-    static boolean contentRetainable(WalkBox container, DrawOps.Cursor cursor) {
-        // 補間が動いている・このフレームに始まりうる中身は層にしない（M3b-4.26。以前は中身の命令に補間の宣言があれば層にしなかった。
-        // 宣言だけの中身は保持し、補間が始まるフレームはシーンが変わって中身の印〔コンテナの子の並び〕も変わる）
-        if (container.motionBelow()) return false;
-        for (WalkBox a = container; a != null; a = a.paintParent()) {
-            ComputedStyle s = a.style();
-            if (s != null && (s.typed().visual.animation != null || s.typed().visual.animationName != null)) return false;
-        }
-        return kidsRetainable(container, cursor);
-    }
-
-    private static boolean kidsRetainable(WalkBox box, DrawOps.Cursor cursor) {
-        for (WalkBox child : box.paintChildren()) {
-            if (child.displayNone()) continue;
-            DrawOps ops = child.layer.ops();
-            if (!ops.isEmpty()) {
-                DrawOps.Cursor c = cursor.reset(ops);
-                while (c.next()) {
-                    ElementType t = c.type();
-                    if (t.isExternallyDriven() || t.hasLiveWidgetState()) return false;
-                }
-            }
-            if (!ElementTraits.isValueControl(child.tag) && !kidsRetainable(child, cursor)) return false;
-        }
-        return true;
-    }
-
     static ClipRect computeChildClipRect(WalkBox box, ClipRect parentClip) {
         String tag = box.tag;
         if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag) || "#text".equals(tag)) return parentClip;
@@ -283,12 +235,15 @@ final class WalkSupport {
 
     /** 動く節（スクロールの中身・つまみ）の錨の命令。{@code part} は節の部品（{@code PART_SCROLL_CONTENT}・{@code PART_SCROLLBAR_NODE_V}/{@code _H}）。 */
     static void addMovingNode(OpList elements, int part, WalkBox box, RenderMeta meta, RenderMeta movingNodeMeta) {
+        addMovingNode(elements, part, box, meta == null ? RenderMeta.EMPTY : movingNodeMeta);
+    }
+
+    private static void addMovingNode(OpList elements, int part, WalkBox box, RenderMeta baseMeta) {
         ItemProps events = new ItemProps();
         int nodeHandle = box.paintHandle();
         String owner = box.key().isEmpty() ? null : box.key();
         events.parentId(owner, nodeHandle > 0 ? PaintKeys.nodeKeyOf(nodeHandle) : 0L);
         events.pointerEventsNone();
-        RenderMeta baseMeta = meta == null ? RenderMeta.EMPTY : movingNodeMeta;
         addElement(elements, ElementType.NODE, box.x(), box.y(), box.w(), box.h(), "", 0, 0, events,
                 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, baseMeta, PaintParts.keyOf(nodeHandle, owner, part));
     }
@@ -297,11 +252,14 @@ final class WalkSupport {
     private static final com.nishiyu.enderframelib.core.paint.model.Corners SCROLLBAR_CORNERS =
             new com.nishiyu.enderframelib.core.paint.model.Corners(2, 2, 2, 2);
 
-    /** 中身の節の命令（{@code scratch} は原点からの座標で集める）。 */
-    static void contentNodeOps(OpList scratch, WalkBox box) {
+    /**
+     * 中身の節の命令（{@code scratch} は原点からの座標で集める）。節のクリップはコンテナの子のクリップ {@code clip}（中身の保つ層を重ねるときに
+     * 掛ける切り取り。M9-2F。節は描かないので、ほかには効かない）。
+     */
+    static void contentNodeOps(OpList scratch, WalkBox box, ClipRect clip) {
         scratch.beginFinal();
         if (boxHasOwnNode(box)) scratch.setOrigin(Math.round(box.x()), Math.round(box.y()));
-        addMovingNode(scratch, PaintKeys.PART_SCROLL_CONTENT, box, null, MOVING_NODE_META);
+        addMovingNode(scratch, PaintKeys.PART_SCROLL_CONTENT, box, clip == null ? MOVING_NODE_META : new RenderMeta(clip, null, null, 12.0f, 0.5f, 0.5f, 1, false));
     }
 
     /**

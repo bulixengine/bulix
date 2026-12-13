@@ -10,7 +10,7 @@ import java.util.Map;
  *
  * <p>変形の木（{@link TransformTree}）を作るときに、組み合わせるシーンと曲線から 1 度だけ作る不変の値で、読み手（走査器・当たり判定・描き直す範囲）は
  * 同じ値を読む（以前は走査器が毎フレーム、当たり判定がシーンの実体を鍵にした表の外の記憶で、それぞれ求めた）。時刻に依らない: 層・チャンクごとに
- * 下にある曲線の終わる時刻の最大を持ち、「今動いているか」は読み手が自分の時刻で問う（{@link #movingBelow}・{@link #activeAt}）。
+ * 下にある曲線の終わる時刻の最大を持ち、「今動いているか」は読み手が自分の時刻で問う（{@link #activeAt}）。
  * 費用は曲線の数 × 道の長さに比例し、文書の大きさに比例しない（シーンは索引を持たないので、節の番号から根から番号を含む部分木へ下りて引く。
  * {@link SceneNodeSearch}）。</p>
  */
@@ -77,13 +77,6 @@ public final class MovingLayers {
     /** チャンク {@code c} が曲線を持つ節の層か、その祖先を含むか（カリングで飛ばさない）。 */
     public boolean contains(SceneChunk c) {
         return !chunks.isEmpty() && chunks.containsKey(c);
-    }
-
-    /** 層 {@code l} の下（自分を含む）で、時刻 {@code now} に動いている曲線があるか。 */
-    public boolean movingBelow(SceneLayer l, long now) {
-        if (layers.isEmpty()) return false;
-        MotionCurve c = layers.get(l);
-        return c != null && c.activeAt(now);
     }
 
     /** シーンにある節の曲線のどれかが、時刻 {@code now} に動いているか。 */

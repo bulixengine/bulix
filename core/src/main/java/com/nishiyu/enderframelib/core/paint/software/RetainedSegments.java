@@ -10,8 +10,9 @@ import java.util.Arrays;
  * 持った）。重ねるのは {@link TileCompositor}（段の面を {@link #surface} で渡す）。
  *
  * <p><b>タイルで併合する</b>（Layer Squashing。決定 CM ②）: 段 {@code e} のタイルは、その下の保つ層の動く範囲（{@link #envelope}。補間の全部の
- * 時刻の画面の範囲を覆う値）がどれもタイルに掛からなければ、掛かる層の直上の段（無ければ最初の段）のタイルへ src-over で重ねて持つ。重ねる順は
- * 描く順のままで、間の層はそのタイルに画素を置かないので、重ねた絵は分けて持った絵と同じ（丸めの差を除く）。止まった中身はほとんど 1 つの段に
+ * 時刻の画面の範囲を覆う値）がどれもタイルに掛からなければ、掛かる層の直上の段（無ければ最初の段）のタイルとして持つ: 段を閉じても画面に残し、
+ * 次の段も同じ画素の上へ続けて描く（{@link #close(int)}）。間の層はそのタイルに画素を置かないので、併合した絵は段を分けずに描いた絵と画素まで
+ * 同じ（M9-2F。以前は段ごとに透明の上へ描いてから src-over で重ね、丸めが併合の形〈層の出入り〉で変わった）。止まった中身はほとんど 1 つの段に
  * 集まり、同じタイルを段ごとに持たない。動く範囲が前のフレームと違えば、保つ層の描画器が全面で描き直す。</p>
  *
  * <p>差分のフレームは、描き直す範囲のタイルを全ての段から消し（{@link #begin}）、作業用の画素の同じタイルだけを詰める（範囲はタイルの境界まで
@@ -73,7 +74,7 @@ final class RetainedSegments {
     /** 段 {@code e} へ描き始める（前に描いていた段があれば閉じる）。描く先は画面。 */
     CpuRaster open(int e) {
         if (open == e) return screen;
-        close();
+        close(e);
         while (count <= e) {
             if (count == segs.length) segs = Arrays.copyOf(segs, count * 2);
             if (segs[count] == null) segs[count] = new TileSurface(w, h, pool);
@@ -83,26 +84,55 @@ final class RetainedSegments {
         return screen;
     }
 
-    /** 描いている段を閉じる: 作業用の画素に描いたタイルを段の面へ詰め（動く範囲の掛からないタイルは下の段へ重ね）、作業用の画素を透明へ戻す。 */
+    /** 描いている段を閉じる（全てのタイルを詰める。{@link #close(int)}）。 */
     void close() {
+        close(-1);
+    }
+
+    /**
+     * 描いている段を閉じて段 {@code next}（無ければ負）へ移る: 作業用の画素に描いたタイルを、動く範囲の掛からない間は下の段のものとして
+     * 画面に残し（次の段もその上へ続けて描く）、間の層の動く範囲が掛かるタイルだけをそのタイルを持つ段の面へ詰めて透明へ戻す。併合した段は描く順に
+     * 続けて描いた 1 つの絵なので、段を分けずに描いた絵と画素まで同じ（層の出入りで併合の形が変わっても、動く範囲の外のタイルの絵は変わらない。
+     * 以前は段ごとに透明の上へ描いてから下の段へ重ね、丸めが併合の形で変わった）。
+     */
+    private void close(int next) {
         int e = open;
         open = -1;
         if (e < 0 || !screen.isRootAllocated()) return;
         int[] d = screen.dirtyBounds();
         if (d == null) return;
         int x0 = Math.max(0, d[0]), y0 = Math.max(0, d[1]), x1 = Math.min(w, d[2]), y1 = Math.min(h, d[3]);
+        int kx0 = Integer.MAX_VALUE, ky0 = Integer.MAX_VALUE, kx1 = Integer.MIN_VALUE, ky1 = Integer.MIN_VALUE;
         if (x1 > x0 && y1 > y0) {
             int[] src = screen.root().pixels();
             for (int ty = y0 >> TileSurface.SHIFT, tye = (y1 - 1) >> TileSurface.SHIFT; ty <= tye; ty++) {
                 for (int tx = x0 >> TileSurface.SHIFT, txe = (x1 - 1) >> TileSurface.SHIFT; tx <= txe; tx++) {
                     if (!full && !damage.isTileDirty(tx, ty)) continue; // 範囲の外は描いていない（前のまま）
-                    int j = squash ? lowest(e, tx, ty) : e;
-                    if (j == e) segs[e].put(tx, ty, src, w);
-                    else segs[j].over(tx, ty, src, w);
+                    int ax0 = tx << TileSurface.SHIFT, ay0 = ty << TileSurface.SHIFT;
+                    int ax1 = Math.min(w, ax0 + TileSurface.SIZE), ay1 = Math.min(h, ay0 + TileSurface.SIZE);
+                    if (squash && next > e && !covered(e, next, ax0, ay0, ax1, ay1)) { // 次の段も同じ段のタイルへ続けて描く
+                        kx0 = Math.min(kx0, ax0);
+                        ky0 = Math.min(ky0, ay0);
+                        kx1 = Math.max(kx1, ax1);
+                        ky1 = Math.max(ky1, ay1);
+                        continue;
+                    }
+                    segs[squash ? lowest(e, tx, ty) : e].put(tx, ty, src, w);
+                    for (int y = ay0; y < ay1; y++) Arrays.fill(src, y * w + ax0, y * w + ax1, 0);
                 }
             }
         }
-        screen.clearDirty();
+        screen.dirty().reset();
+        if (kx1 > kx0) screen.dirty().add(kx0, ky0, kx1, ky1);
+    }
+
+    /** 段 {@code e} と段 {@code next} の間の層の動く範囲のどれかが {@code [x0, x1) × [y0, y1)} に掛かるか。 */
+    private boolean covered(int e, int next, int x0, int y0, int x1, int y1) {
+        for (int m = e; m < next && m < envelopes.length; m++) {
+            int[] b = envelopes[m];
+            if (b != null && b[2] > x0 && b[0] < x1 && b[3] > y0 && b[1] < y1) return true;
+        }
+        return false;
     }
 
     /** 段 {@code e} のタイル {@code (tx, ty)} を持つ段: 下の保つ層の動く範囲がタイルに掛からない間、下の段へ下りる。 */

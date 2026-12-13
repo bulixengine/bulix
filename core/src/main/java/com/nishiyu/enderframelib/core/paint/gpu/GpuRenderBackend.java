@@ -12,7 +12,6 @@ import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuPipeline;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuTexture;
 import com.nishiyu.enderframelib.core.kernel.gpu.shader.ShaderPrograms;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
-import com.nishiyu.enderframelib.core.paint.RetainPlan;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.resource.PaintResources;
@@ -58,7 +57,6 @@ public final class GpuRenderBackend implements RenderBackend {
     /** 描き直す範囲の鋏（M3e-7。走査が範囲を決めた時点で主の描画先を開く）。 */
     final GpuDamagePass damage = new GpuDamagePass(this);
     /** スクロールの保持層（M3b-4b）と、層割りの保つ層のテクスチャ（M3g-10。走査と範囲の簿記は {@link SceneRasterizer} が持つ）。 */
-    final GpuScrollLayers scrolls = new GpuScrollLayers(this);
     final GpuRetainedLayers retained = new GpuRetainedLayers(this);
 
     /** 主の描画先（画面）の大きさ。 */
@@ -106,7 +104,6 @@ public final class GpuRenderBackend implements RenderBackend {
     boolean activeMainCleared; // 主の描画先をこのフレームで開いた（消した）か
 
     private long overlayFlushes, readbacks;
-    private long seenOverflows;
     boolean boundedLayers = true, downsampledBlur = true; // 層の効果を描いた範囲に限る・大きなぼかしを縮小する（比較の基準用。描画器ごと。M3b-4.31）
 
     // 層の管理（作業用の層の作成・再利用・予算・回収は置き場だけが決める。M9-2H）
@@ -228,7 +225,7 @@ public final class GpuRenderBackend implements RenderBackend {
     public int textureHeight() { return height; }
 
     public GpuRenderBackend fonts(FontResolver resolver) {
-        if (!scrolls.isEmpty() || retained.heldBytes() > 0) {
+        if (retained.heldBytes() > 0) {
             host.enter();
             try {
                 releaseRetained();
@@ -277,15 +274,15 @@ public final class GpuRenderBackend implements RenderBackend {
     public long drawCallCount() { return rects != null ? rects.drawCalls() : 0; }
     public long cpuOverlayFlushCount() { return overlayFlushes; }
     public long readbackCount() { return readbacks; }
-    public void retainScrollLayers(boolean on) { scrolls.enabled = on; } // 切り分け・比較の基準用（既定は保持する）
-    public long scrollLayersSkipped() { return scrolls.skipped(); }
-    public long scrollLayersRecorded() { return scrolls.recorded(); }
     /** 層割りの保つ層をテクスチャで保つか（M3g-10。既定は保つ。切ると毎フレーム描き直す範囲を描く。比較の基準）。 */
     public GpuRenderBackend retainLayers(boolean on) { retained.enabled = on; return this; }
     /** 保つ層のテクスチャのバイト（M3g-10。計測と試験）。 */
     public long retainedLayerBytes() { return retained.heldBytes(); }
     /** 保つ層を描く先へ写したフレームの数（M3g-10。試験）。 */
     public long retainedComposites() { return retained.composites(); }
+    /** 保つ層の全部を描き直した回数と、層の画素をずらして使った回数（M9-2F。試験と計測）。 */
+    public long retainedLayerRedraws() { return retained.fullRedraws; }
+    public long retainedLayerShifts() { return retained.shifts; }
     /** 作業用の層の数と、物理寸法の RGBA8 換算のバイト（使用中と空き。M6g-0 の監査・M9-2H）。 */
     public long[] workLayers() { long[] st = work.stats(); return new long[]{st[0], st[1]}; }
     /** 作業用の層の会計と数（{@link GpuWorkLayers#stats} の並び。M9-2H の試験）。 */
@@ -312,7 +309,6 @@ public final class GpuRenderBackend implements RenderBackend {
             this.width = this.viewW = nextW;
             this.height = this.viewH = nextH;
             releaseRetained();
-            scrolls.resized();
             this.cpu = newRasterizer(cssW, cssH);
             this.paintedClear = -1L;
             this.readback = new Pixmap(width, height);
@@ -356,7 +352,7 @@ public final class GpuRenderBackend implements RenderBackend {
                 boolean ended = false;
                 try {
                     // 走査と図形への分解は自分の部品が回し、図形は画布へ、画布が断った図形だけを CPU の画素へ（一方向）。主の描画先は範囲が決まったら開く
-                    cpu.paintOver(c, canvas, true, damage); // スクロール量は整数画素へ丸める（保持層の有無で絵を変えない）
+                    cpu.paintOver(c, canvas, damage);
                     while (!layerStack.isEmpty()) endGroup();
                     flushAll(); batch.settle(); fx.underlay(clearPremul);
                     endPass();
@@ -368,10 +364,6 @@ public final class GpuRenderBackend implements RenderBackend {
                     activeFrame = null;
                 }
 
-                if (rects != null && rects.overflows != seenOverflows) {
-                    seenOverflows = rects.overflows;
-                    scrolls.overflowed();
-                }
                 host.publishFrame();
                 paintedClear = Integer.toUnsignedLong(clearPremul);
             } finally {
@@ -667,11 +659,10 @@ public final class GpuRenderBackend implements RenderBackend {
         return scratchRgbaBuf;
     }
 
-    // ------------------------------------------------------------------ 描画器が開く描く先（スクロールの保持層・保つ層の段と層）
+    // ------------------------------------------------------------------ 描画器が開く描く先（保つ層の段と層）
 
     /** 保持したテクスチャを全て捨てる（大きさ・書体・矩形の木が変わった・閉じる）。 */
     private void releaseRetained() {
-        scrolls.release();
         retained.release();
     }
 
@@ -721,16 +712,6 @@ public final class GpuRenderBackend implements RenderBackend {
         viewW = top != null && top.vw > 0 ? top.vw : width;
         viewH = top != null && top.vh > 0 ? top.vh : height;
     }
-
-    RetainPlan planScrollLayerBounds(String key, Object token, Matrix2D pose, int x0, int y0, int x1, int y1) {
-        return closed ? RetainPlan.NONE : scrolls.plan(key, token, pose, x0, y0, x1, y1);
-    }
-
-    void beginScrollLayer(GpuScrollLayer l) { scrolls.begin(l); }
-
-    boolean endScrollLayer(GpuScrollLayer l) { return scrolls.end(l); }
-
-    void drawScrollLayer(GpuScrollLayer l) { scrolls.draw(l); }
 
     // ------------------------------------------------------------------ 結果・表示・終了
 

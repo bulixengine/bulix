@@ -348,7 +348,7 @@ class ArchitectureHealthTest {
 
     /**
      * M3b-4.31 で消したプロセス共有の切り替えの表。切り替えは読む所の設定にした: CPU の描画器の比較の基準は {@code SceneRasterizer.Switches}、
-     * GPU の描画器は描画器ごとの {@code rectTrees}・{@code boundedLayers}・{@code downsampledBlur}・{@code retainScrollLayers}、ワーカー数は
+     * GPU の描画器は描画器ごとの {@code rectTrees}・{@code boundedLayers}・{@code downsampledBlur}（M9-2F で {@code retainScrollLayers} は保つ層の {@code retainLayers} へ一本化）、ワーカー数は
      * {@code LayoutTaskPool#setWorkerThreads}（起動引数はホストと計測の入口が読む）、段別計測は {@code StageProfiler#enable}。誰も既定値から
      * 変えていなかった切り替え（レイアウトの並列・分割数・行の直列化・矩形の容量・改行の空白・確保量の計測・GPU のスクロール量の丸め・シートの雛形）は
      * 切り替えごと消した。
@@ -1177,7 +1177,7 @@ class ArchitectureHealthTest {
         Pattern metaObjects = Pattern.compile("\\.(meta|hints)\\(\\)");
         for (String f : List.of("SceneWalker", "WalkPoses", "ItemComposer", "SceneTraversal",
                 "OutsideSceneRecord", "SceneDamage", "HostContentCollector", "AlphaMask", "software/SceneRasterizer", "software/ItemRaster",
-                "software/TextRaster", "software/ItemClips", "software/ScrollRetain", "emit/ShapeGeometry", "emit/GpuAttempt", "gpu/GpuCanvas")) {
+                "software/TextRaster", "software/ItemClips", "emit/ShapeGeometry", "emit/GpuAttempt", "gpu/GpuCanvas")) {
             bad.addAll(checkCodeLines(repoRoot().resolve(paint + f + ".java"), metaObjects));
         }
         bad.addAll(checkCodeLines(repoRoot().resolve(paint + "ItemComposer.java"),

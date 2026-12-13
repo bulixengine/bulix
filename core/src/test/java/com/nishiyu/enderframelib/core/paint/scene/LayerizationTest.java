@@ -74,8 +74,8 @@ class LayerizationTest {
     }
 
     /**
-     * 変形・不透明度を動かす節だけを保ち、色だけの補間・入れ子の内側・自分の切り抜き・スクロールコンテナを含む部分木は保たない。自分の効果は層が
-     * 包む。グループの効果（不透明度・フィルター・混ぜる子孫を囲う文脈）の内側の層は、グループの層へ写す層として保つ（M3g-8。
+     * 変形・不透明度を動かす節だけを保ち、色だけの補間・入れ子の内側・自分の切り抜きは保たない。スクロールコンテナを含む部分木も保つ（M9-2F。
+     * 中でスクロールしたフレームは描画器が層の全部を描き直す。以前は保たなかった）。自分の効果は層が包む。グループの効果（不透明度・フィルター・混ぜる子孫を囲う文脈）の内側の層は、グループの層へ写す層として保つ（M3g-8。
      * {@link Layerization#nested}。以前は保たなかった）。
      */
     @Test
@@ -84,8 +84,8 @@ class LayerizationTest {
         try (StandaloneHost v = host(DOC, clock)) {
             Layerization l = layersAt(v, clock, 1_100L);
             List<String> kept = ids(v, l);
-            assertTrue(kept.containsAll(List.of("spin", "grow", "fade", "once", "outer", "inDim", "inBlur", "inIso")), "保つ層: " + kept);
-            for (String no : List.of("hue", "still", "inner", "clipped", "dim", "blur", "scroller")) {
+            assertTrue(kept.containsAll(List.of("spin", "grow", "fade", "once", "outer", "inDim", "inBlur", "inIso", "scroller")), "保つ層: " + kept);
+            for (String no : List.of("hue", "still", "inner", "clipped", "dim", "blur")) {
                 assertTrue(!kept.contains(no), no + " は保たない: " + kept);
             }
             for (String id : kept) {

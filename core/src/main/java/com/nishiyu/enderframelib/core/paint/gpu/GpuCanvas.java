@@ -3,12 +3,10 @@ package com.nishiyu.enderframelib.core.paint.gpu;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuPass;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuTexture;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.TextureDesc;
-import com.nishiyu.enderframelib.core.paint.RetainPlan;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
-import com.nishiyu.enderframelib.core.paint.port.GpuScrollLayer;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
@@ -108,16 +106,6 @@ final class GpuCanvas implements GpuSink {
     @Override public Pixmap snapshotTarget() { return gpu.snapshotTarget(new int[]{0, 0, gpu.viewW, gpu.viewH}); }
     @Override public Pixmap snapshotTarget(int[] region) { return gpu.snapshotTarget(region); }
     @Override public void overwriteTarget(Pixmap pixmap, int[] region) { gpu.overwriteTarget(pixmap, region); }
-    @Override public RetainPlan planScrollLayer(GpuScrollLayer l) {
-        int[] bb = l.bounds();
-        return gpu.planScrollLayerBounds(l.key(), l.token(), l.pose(), bb[0], bb[1], bb[2], bb[3]);
-    }
-    @Override public RetainPlan planScrollLayerBounds(String key, Object token, Matrix2D pose, int x0, int y0, int x1, int y1) {
-        return gpu.planScrollLayerBounds(key, token, pose, x0, y0, x1, y1);
-    }
-    @Override public void drawScrollLayer(GpuScrollLayer l) { gpu.drawScrollLayer(l); }
-    @Override public void beginScrollLayer(GpuScrollLayer l) { gpu.beginScrollLayer(l); }
-    @Override public boolean endScrollLayer(GpuScrollLayer l) { return gpu.endScrollLayer(l); }
 
     // ------------------------------------------------------------------ 図形
 
