@@ -15,6 +15,7 @@ import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneAnchorFollow;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import com.nishiyu.enderframelib.core.paint.scene.ScrollbarOrder;
 import com.nishiyu.enderframelib.core.paint.scene.StackingKind;
 
 import java.util.ArrayList;
@@ -148,9 +149,13 @@ public final class SceneTraversal {
     private Visitor out;
     /** 保持層を記録している（か保持できずに描き直している）中身の深さ（入れ子の中身は聞かない）。 */
     private int retainDepth;
-    /** スクロールバーをまだ描いていない、重ねの文脈のスクロールコンテナの箱と、そのクリップ（{@link #barsBeforeEscaper}。無ければ null）。 */
+    /**
+     * スクロールバーをまだ描いていない、重ねの文脈のスクロールコンテナの箱と、そのクリップ、スクロールバーより上に描く最初の子（{@link #barsBeforeEscaper}。
+     * 無ければ null）。
+     */
     private WalkBox barsOf;
     private ClipRect barsClip;
+    private SceneLayer barsBefore;
 
     public SceneTraversal(int rootW, int rootH, Map<String, Keyframes> keyframes) {
         this.rootW = rootW;
@@ -312,12 +317,15 @@ public final class SceneTraversal {
         if (!valueControl) {
             WalkBox outerBars = barsOf;
             ClipRect outerClip = barsClip;
+            SceneLayer outerBefore = barsBefore;
             barsOf = box.layer.wantsScrollbars() ? box : null;
             barsClip = clip;
+            barsBefore = barsOf != null ? ScrollbarOrder.firstEscaper(box.layer) : null;
             kids(box, cc, KIDS_STACKING);
             if (barsOf == box) drawScrollbars(box, clip);
             barsOf = outerBars;
             barsClip = outerClip;
+            barsBefore = outerBefore;
         }
         if (spec != null && box.maskOps != null) { // マスクの項目は箱の錨の子で、層の中身ではなくマスク用の描画先に描く
             composer.mask = true;
@@ -574,11 +582,12 @@ public final class SceneTraversal {
     }
 
     /**
-     * 重ねの文脈のスクロールコンテナ {@code container} のスクロールバーを、包含ブロックが外にある直下の流れの外の子（位置の基準を持つ。M9-2C）
-     * より先に描く（M9-2C ②。Chrome と同じく、含む子孫の後・外へ逃げる子の前。逃げる子はスクロールバーの上）。保持して描く中身の中では描かない。
+     * 重ねの文脈のスクロールコンテナ {@code container} のスクロールバーを、包含ブロックが外にある最初の流れの外の子（{@link ScrollbarOrder#firstEscaper}。
+     * 当たり判定と同じ値。M9-2D）より先に描く（M9-2C ②。Chrome と同じく、含む子孫の後・外へ逃げる子の前。逃げる子はスクロールバーの上）。保持して描く
+     * 中身の中では描かない。
      */
     private void barsBeforeEscaper(WalkBox container, WalkBox child) {
-        if (barsOf != container || retainDepth != 0 || child.layer.follow == null || child.layer.follow.basePlacer() == null) return;
+        if (barsOf != container || retainDepth != 0 || child.layer != barsBefore) return;
         barsOf = null;
         drawScrollbars(container, barsClip);
     }

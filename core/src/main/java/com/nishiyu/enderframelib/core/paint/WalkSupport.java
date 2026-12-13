@@ -14,6 +14,7 @@ import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
+import com.nishiyu.enderframelib.core.paint.scene.ClipScope;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.InnerCorners;
 import com.nishiyu.enderframelib.core.paint.scene.LayerEffects;
@@ -40,17 +41,11 @@ final class WalkSupport {
     /** 切らない軸のクリップの端（描画とヒットテストの座標に十分遠い値）。 */
     static final float UNCLIPPED = 1.0e6f;
 
-    static boolean isPositioned(WalkBox box) {
-        return box.layer.stackingKind == StackingKind.POSITIONED
-                || box.style().typed().box.position != com.nishiyu.enderframelib.core.css.model.Position.STATIC;
-    }
-
     static WalkBox containingBlock(WalkBox box) {
         boolean fixed = box.layer.isFixed();
         for (WalkBox cur = box.paintParent(); cur != null; cur = cur.paintParent()) {
-            // 包含ブロックを作る値はスタイルの事実（StyleFacts#containsFixed。M8-4 ④。以前はここに transform・filter・containment だけの写し）
-            com.nishiyu.enderframelib.core.css.StyleFacts f = cur.style().typed().facts;
-            if (f.containsFixed || (!fixed && (f.containsAbsolute || isPositioned(cur)))) return cur;
+            // 包含ブロックを作るかは当たり判定と同じ規則（ClipScope#containsOof。M9-2D。値はスタイルの事実 StyleFacts#containsFixed。M8-4 ④）
+            if (ClipScope.containsOof(cur.layer, fixed)) return cur;
         }
         return null;
     }
@@ -461,9 +456,14 @@ final class WalkSupport {
         return out;
     }
 
-    /** 子 {@code child} のクリップ: 流れの子は流れのクリップ、絶対配置の子は包含ブロックの子のクリップ（包含ブロックが無ければ null）。 */
+    /**
+     * 子 {@code child} のクリップ（{@link ClipScope#of}）: 流れの子は流れのクリップ、絶対配置の子は包含ブロックの子のクリップ（包含ブロックが無ければ
+     * null）、Top Layer の子は null（祖先の切り抜きを受けない）。
+     */
     static ClipRect clipForChild(WalkBox child, ClipRect flowClip) {
-        if (!child.isAbsolute()) return flowClip;
+        ClipScope.Source from = ClipScope.of(child.layer); // 出どころは当たり判定と同じ規則（M9-2D）
+        if (from == ClipScope.Source.FLOW) return flowClip;
+        if (from == ClipScope.Source.VIEWPORT) return null;
         WalkBox cb = containingBlock(child);
         if (cb == null) return null;
         return cb.childCtx != null ? cb.childCtx.clip() : flowClip;

@@ -20,10 +20,22 @@ final class HitScratch {
     final double[] pt2 = new double[2];
     int[] visited;
     /**
-     * 祖先の切り抜きの外を下りているか（M9-2 ①）: 通す列を受けた層（{@link SceneLayer#routes}）の切り抜きの外では、その層が通した流れの外の層だけを
-     * 探しに下りる（道の層と主の自分・ほかの子孫は切り抜きの外なので当たらない）。通された層に入ったら偽に戻す。
+     * 今たどっている文脈の点が、受ける切り抜きの中か（M9-2D。{@link ClipScope}）: 子の並びを調べる間は親の子の切り抜き、子を調べる間はその子が
+     * 受ける切り抜き（流れの子は親の子の切り抜き、流れの外の子は包含ブロックの層の子の切り抜き）。外の層は自分に当たらず、通す列を受けた層
+     * （{@link SceneLayer#passesOof}）だけが外でも子孫へ下りる。以前は「通した層だけを探す」走査の例外 {@code routesOnly} だった。
      */
-    boolean routesOnly;
+    boolean inside = true;
+    /** 包含ブロックになれる祖先の層の子の切り抜きの中か（{@link ClipScope}。子の枠を作る所で {@link #enter} が足し、子をたどり終えたら戻す）。 */
+    ClipScope scope;
+    /** ホイールの的を集める問いか（自分の当たりの代わりにスクロールできる箱を集め、止まらない。M9-2D）。 */
+    boolean scrollMode;
+    /**
+     * スクロールバーに当たった重ねの文脈のスクロールコンテナの、スクロールバーより上に描く最初の子（{@link ScrollbarOrder#firstEscaper}）と、
+     * その子を調べ終えたら返すスクロールバーの当たり（M9-2D。無ければ null）。調べる間はカリングしない（{@link #noCull}。その子を必ず通る）。
+     */
+    SceneLayer barsSlot;
+    SceneHit barsHit;
+    boolean noCull;
     /**
      * 今たどっている層が受けた、祖先の基準の層の子の原点（{@link OofBases}。M9-2C）。子の枠を作る所で {@link #enterBases} が子へ渡す列に替え、
      * 子をたどり終えたら戻す。
@@ -43,8 +55,9 @@ final class HitScratch {
         SceneLayer layer;
         float lx, ly, originX, originY, portX, portY, portW, portH;
         double px, py;
-        /** 集めたときの {@link #routesOnly} と {@link #bases}。 */
-        boolean routesOnly;
+        /** 集めたときの子の {@link #inside} と、{@link #scope}・{@link #bases}。 */
+        boolean inside;
+        ClipScope scope;
         OofBases bases;
     }
 
@@ -58,19 +71,25 @@ final class HitScratch {
     void reset() {
         visited = null;
         moving = MovingLayers.NONE;
-        routesOnly = false;
+        inside = true;
+        scope = null;
+        scrollMode = false;
+        barsSlot = null;
+        barsHit = null;
+        noCull = false;
         bases = null;
         firstScroll = null;
         moreScrolls = null;
         for (int i = 0; i < zHigh; i++) {
             z[i].layer = null;
             z[i].bases = null;
+            z[i].scope = null;
         }
         zSize = 0;
         zHigh = 0;
     }
 
-    void pushZ(SceneLayer layer, float lx, float ly, float originX, float originY,
+    void pushZ(SceneLayer layer, boolean layerInside, float lx, float ly, float originX, float originY,
                float portX, float portY, float portW, float portH, double px, double py) {
         if (zSize == z.length) z = java.util.Arrays.copyOf(z, z.length * 2);
         ZNode e = z[zSize];
@@ -79,7 +98,8 @@ final class HitScratch {
         e.lx = lx; e.ly = ly; e.originX = originX; e.originY = originY;
         e.portX = portX; e.portY = portY; e.portW = portW; e.portH = portH;
         e.px = px; e.py = py;
-        e.routesOnly = routesOnly;
+        e.inside = layerInside;
+        e.scope = scope;
         e.bases = bases;
         if (++zSize > zHigh) zHigh = zSize;
     }
@@ -89,6 +109,35 @@ final class HitScratch {
         OofBases before = bases;
         bases = OofBases.enter(l, ox, oy, before);
         return before;
+    }
+
+    /**
+     * 層 {@code l}（子の原点 {@code (ox, oy)}）の子をたどる文脈に入る: 基準の列と包含ブロックの列を子へ渡す値に替え、子の並びの {@link #inside} を
+     * {@code childrenInside} にする。前の値は呼び手が {@link #leave} で戻す。
+     */
+    void enter(SceneLayer l, float ox, float oy, boolean childrenInside) {
+        bases = OofBases.enter(l, ox, oy, bases);
+        scope = ClipScope.enter(l, childrenInside, scope);
+        inside = childrenInside;
+    }
+
+    void leave(OofBases outerBases, ClipScope outerScope, boolean outerInside) {
+        bases = outerBases;
+        scope = outerScope;
+        inside = outerInside;
+    }
+
+    /** 子 {@code c} の点が受ける切り抜きの中か（今の文脈は {@code c} の親の子の並び）。 */
+    boolean insideOf(SceneLayer c) {
+        return ClipScope.insideFor(c, inside, scope);
+    }
+
+    /** {@code c} がスクロールバーの位置の子なら、待っていたスクロールバーの当たりを返す（1 度だけ）。 */
+    SceneHit barsAfter(SceneLayer c) {
+        if (c != barsSlot || barsHit == null) return null;
+        SceneHit h = barsHit;
+        barsHit = null;
+        return h;
     }
 
     ZNode z(int i) {

@@ -16,12 +16,13 @@ import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
 import java.util.Map;
 
 /**
- * {@link SceneHitTest} の幾何・要素別当たり判定・スクロールコンテナ列挙・局所座標変換（M3b-3）。
+ * {@link SceneHitTest} の幾何・要素別当たり判定（ホイールの的の選び方を含む）・局所座標変換（M3b-3）。
  */
 final class SceneHitGeometry {
     private SceneHitGeometry() { }
 
     static SceneHit hitScrollbars(SceneLayer l, float lx, float ly, double px, double py, HitScratch s) {
+        if (s.scrollMode) return null; // ホイールの的は箱自身（スクロールバーは箱の中）
         Style st = l.style != null ? l.style.typed() : null;
         if (st == null || st.box.scrollbarWidth == CssKeywords.ScrollbarWidth.NONE) return null;
         if (st.inheritedPaint.pointerEvents == CssKeywords.PointerEvents.NONE) return null;
@@ -57,8 +58,16 @@ final class SceneHitGeometry {
         return null;
     }
 
+    /**
+     * 層 {@code l} 自身の当たり（候補を選ぶ所: 入力に固有の {@code pointer-events}・{@code visibility}・不透明か・{@code inert} はここだけで見る。M9-2D）。
+     * ホイールの的を集める問いでは、スクロールできる箱を集めて null を返す（走査を止めない）。
+     */
     static SceneHit hitSelf(SceneLayer l, float lx, float ly, float originX, float originY,
                             double px, double py, HitScratch s) {
+        if (s.scrollMode) {
+            addScrollTarget(l, lx, ly, px, py, s);
+            return null;
+        }
         if (l.anonymous() || l.tag.isEmpty()) return null;
         String tag = l.tag;
         if ("root".equals(tag)) return null;
@@ -130,6 +139,17 @@ final class SceneHitGeometry {
         }
         if (s.ctx.accept() != null && !s.ctx.accept().test(l)) return null;
         return new SceneHit(l, localX, localY, null, lx, hitY, null);
+    }
+
+    /** 利用者がスクロールできる箱（シーンの印 {@link SceneLayer#wantsScrollbars}。{@code html}・{@code body} は常に）で点を含むなら的に足す。 */
+    private static void addScrollTarget(SceneLayer l, float lx, float ly, double px, double py, HitScratch s) {
+        String tag = l.tag;
+        boolean scrollable = "html".equals(tag) || "body".equals(tag) || l.wantsScrollbars();
+        if (!scrollable || l.anonymous() || "root".equals(tag)) return;
+        Style st = l.style != null ? l.style.typed() : null;
+        if (st != null && (st.inheritedPaint.pointerEvents == CssKeywords.PointerEvents.NONE || st.inherited.visibility != Visibility.VISIBLE)) return;
+        double localX = px - lx, localY = py - ly;
+        if (localX >= 0 && localX <= l.w && localY >= 0 && localY <= l.h) s.addScrollHit(new SceneHit(l, localX, localY, null, lx, ly, null));
     }
 
     private static SceneLayer renderedLegend(SceneLayer fieldset) {
@@ -215,135 +235,8 @@ final class SceneHitGeometry {
     }
 
     // ------------------------------------------------------------------
-    // スクロールコンテナ列挙と localCoords
+    // localCoords
     // ------------------------------------------------------------------
-
-    static void collectScrollRoot(SceneLayer root, double px, double py, HitScratch s) {
-        toLayerSpace(root, 0f, 0f, px, py, s);
-        double cpx = s.ptX, cpy = s.ptY;
-        float cox = s.scroll.childOriginX(root, 0f, 0f);
-        float coy = s.scroll.childOriginY(root, 0f, 0f);
-        float pw = s.dyn.viewportW(), ph = s.dyn.viewportH();
-        OofBases outerBases = s.enterBases(root, cox, coy);
-        collectScrollZ(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_POSZ | SceneLayer.LAYER_HOIST, s);
-        collectScrollChildren(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, s);
-        collectScrollZ(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_NEG, s);
-        s.bases = outerBases;
-    }
-
-    private static void collectScrollLayer(SceneLayer l, float lx, float ly, float originX, float originY,
-                                           float portX, float portY, float portW, float portH,
-                                           double px, double py, HitScratch s) {
-        if (!isVisible(l, lx, ly, s.dyn)) return;
-        toLayerSpace(l, lx, ly, px, py, s);
-        double cpx = s.ptX, cpy = s.ptY;
-        if (clippedOut(l, lx, ly, cpx, cpy)) return;
-        boolean only = s.routesOnly;
-        boolean inside = !isValueControl(l) && withinChildClip(l, lx, ly, cpx, cpy);
-        if (inside || (!isValueControl(l) && l.routes != null)) { // 切り抜きの外は通した流れの外の層だけ（M9-2 ①）
-            s.routesOnly = only || !inside;
-            OofBases outerBases = s.bases;
-            try {
-                float cox = s.scroll.childOriginX(l, lx, originX);
-                float coy = s.scroll.childOriginY(l, ly, originY);
-                s.enterBases(l, cox, coy);
-                float npx = ScrollTree.childPortX(l, lx, portX);
-                float npy = ScrollTree.childPortY(l, ly, portY);
-                float npw = ScrollTree.childPortW(l, portW);
-                float nph = ScrollTree.childPortH(l, portH);
-                if (l.stackingKind == StackingKind.STACKING) {
-                    collectScrollZ(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, SceneLayer.LAYER_POSZ, s);
-                    collectScrollChildren(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s);
-                    collectScrollZ(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, SceneLayer.LAYER_NEG, s);
-                } else {
-                    collectScrollChildren(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s);
-                }
-            } finally {
-                s.routesOnly = only;
-                s.bases = outerBases;
-            }
-        }
-        if (only) return; // 祖先の切り抜きの外: 自分はスクロールの的にならない
-        String tag = l.tag;
-        // 利用者がスクロールできる箱はシーンの印（スクロールバーを描く箱。overflow の軸の組の読み替えは StyleFacts の 1 か所。M9-1 ⑥）
-        boolean scrollable = "html".equals(tag) || "body".equals(tag) || l.wantsScrollbars();
-        if (scrollable && !l.anonymous() && !"root".equals(tag)) {
-            Style st = l.style != null ? l.style.typed() : null;
-            if (st == null || (st.inheritedPaint.pointerEvents != CssKeywords.PointerEvents.NONE
-                    && st.inherited.visibility == Visibility.VISIBLE)) {
-                double localX = cpx - lx, localY = cpy - ly;
-                if (localX >= 0 && localX <= l.w && localY >= 0 && localY <= l.h) {
-                    s.addScrollHit(new SceneHit(l, localX, localY, null, lx, ly, null));
-                }
-            }
-        }
-    }
-
-    private static void collectScrollZ(SceneLayer root, float rx, float ry, float cox, float coy,
-                                       float px, float py, float pw, float ph,
-                                       double cpx, double cpy, int mask, HitScratch s) {
-        if ((root.children.propagatedLayers & mask) == 0) return;
-        int base = s.zSize;
-        SceneHitTest.collectZPass(root, rx, ry, cox, coy, px, py, pw, ph, cpx, cpy, mask, s);
-        int end = s.zSize;
-        if (end == base) return;
-        try {
-            s.sortZ(base, end);
-            for (int i = end - 1; i >= base; i--) {
-                HitScratch.ZNode e = s.z(i);
-                boolean only = s.routesOnly;
-                OofBases outerBases = s.bases;
-                s.routesOnly = e.routesOnly;
-                s.bases = e.bases;
-                try {
-                    collectScrollLayer(e.layer, e.lx, e.ly, e.originX, e.originY,
-                            e.portX, e.portY, e.portW, e.portH, e.px, e.py, s);
-                } finally {
-                    s.routesOnly = only;
-                    s.bases = outerBases;
-                }
-            }
-        } finally {
-            s.zSize = base;
-        }
-    }
-
-    private static void collectScrollChildren(SceneLayer container, float cx, float cy, float cox, float coy,
-                                              float portX, float portY, float portW, float portH,
-                                              double cpx, double cpy, HitScratch s) {
-        SceneChildren sc = container.children;
-        if (sc.size == 0) return;
-        boolean cull = s.ctx.allowCull() && container.isOrigin();
-        double relX = cpx - cox, relY = cpy - coy;
-        for (int k = sc.chunks.length - 1; k >= 0; k--) {
-            SceneChunk chunk = sc.chunks[k];
-            if (chunk.layers.length == 0) continue;
-            float chx = sc.chunkX[k], chy = sc.chunkY[k];
-            if (cull && !chunk.hasDynamicBounds && !s.moving.contains(chunk) && (relX < chx + chunk.minX || relX > chx + chunk.maxX
-                    || relY < chy + chunk.minY || relY > chy + chunk.maxY)) continue;
-            for (int i = chunk.layers.length - 1; i >= 0; i--) {
-                SceneLayer child = chunk.layers[i];
-                if (child.stackingKind == StackingKind.STACKING) {
-                    if (child.isTopLayer() || child.zIndex != 0) continue;
-                }
-                boolean only = s.routesOnly, hosted = only && OofRoute.hosts(container, child);
-                if (only && !hosted && child.routes == null) continue; // 祖先の切り抜きの外: 通す列の道と通された層だけ（M9-2 ①）
-                if (cull && !child.hasDynamicBounds() && !s.moving.contains(child) && child.isOrigin()
-                        && (!child.isScrollContainer() || (child.clipsX() && child.clipsY()))) {
-                    double lxRel = relX - chx - child.x, lyRel = relY - chy - child.y;
-                    if (lxRel < child.boundsMinX || lxRel > child.boundsMaxX
-                            || lyRel < child.boundsMinY || lyRel > child.boundsMaxY) continue;
-                }
-                s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.bases, s.res3);
-                if (hosted) s.routesOnly = false;
-                try {
-                    collectScrollLayer(child, s.res3[0], s.res3[1], cox, coy, portX, portY, portW, portH, cpx, cpy, s);
-                } finally {
-                    s.routesOnly = only;
-                }
-            }
-        }
-    }
 
     static SceneHit findLocalCoords(SceneLayer layer, float lx, float ly, float originX, float originY,
                                     float portX, float portY, float portW, float portH,
