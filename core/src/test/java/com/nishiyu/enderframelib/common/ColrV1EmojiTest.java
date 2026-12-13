@@ -155,7 +155,7 @@ public class ColrV1EmojiTest {
     @Test
     public void foregroundColor0xFFFFFollowsCssColorAndCachesPerColor() throws IOException {
         byte[] sfnt = buildColrV1ForegroundFont(SMILE);
-        assertTrue(WebFonts.register("test-colrv1-fg", sfnt, 400, false));
+        assertTrue(WebFonts.shared().register("test-colrv1-fg", sfnt, 400, false));
         try {
             LoadedFace lf = LoadedFace.open(new SystemFonts.Face(
                     null, 0, Set.of("test-colrv1-fg"), "TestColrFg", 400, false, 5, new SystemFonts.MemoryFont(sfnt)));
@@ -183,7 +183,7 @@ public class ColrV1EmojiTest {
             assertHasDominantPixel(redPage, true, "ページ描画で赤前景色が反映される");
             assertHasDominantPixel(bluePage, false, "ページ描画で青前景色が反映される");
         } finally {
-            WebFonts.clear();
+            WebFonts.shared().clear();
         }
     }
 

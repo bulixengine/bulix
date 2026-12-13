@@ -54,7 +54,6 @@ common/CustomTagExpander.java#SPI | IMMUTABLE_TABLE | SPI（ServiceLoader）が�
 common/DocumentLoader.java#SHEET_TEMPLATES | PURE_MEMO | 同じ本文・同じ環境のスタイルシートの雛形。synchronized の中でだけ触り、removeEldestEntry で上限つき
 common/EnginePrewarm.java#started | PROCESS_RESOURCE | プロセスに 1 回だけの下準備（クラスの読み込みと JIT）の進み。synchronized の中でだけ触る
 core/EngineContext.java#SCOPED | THREAD_SCOPE | このスレッドで走っている面の文脈（runWith の間だけ置く）
-core/css/CssParser.java#fontFaceCallback | HOST_CONFIG | @font-face を見つけたときに書体を登録する口。MOD の初期化が 1 回だけ書く
 core/css/CssSyntax.java#VALUE_CACHE | PURE_MEMO | 値の文字列 → 字句の木（不変）。上限 VALUE_CACHE_LIMIT（256 件・512 字まで。M8-4 ①で 1,024 から下げた）で空にする。宣言の解析の経路は読んだ値（ParsedValue）を通して使わない（M8-4 ①）。残る読み手は描画・補間が算出値の字句を読み直す所（M9-3 で型付きの値にして消す）
 core/css/GlyphUnits.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/diag/StageProfiler.java#ALLOC_START | THREAD_SCOPE | 段ごとの確保の計測の起点（スレッドごと。計測を入れたときだけ書く）
@@ -83,13 +82,10 @@ core/raster/svg/SvgSources.java#CACHES | PURE_MEMO | SVG の読み手ごとの�
 core/raster/svg/SvgSources.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/replaced/ReplacedElements.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/text/font/FontFaceRules.java#CLEAN_FAMILY_CACHE | PURE_MEMO | 書体の名前の正規化。1,024 件を超えたら空にする
-core/text/font/FontFaceRules.java#OUTLINE_SOURCES | PROCESS_RESOURCE | アウトライン書体の出所の登録（書体の目録はプロセスに 1 つ）
 core/text/font/FontFaceRules.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/text/font/LoadedFace.java#OPEN | PROCESS_RESOURCE | 開いた書体のファイル（書体ごとに 1 つ。ディスクの資源の写し）
 core/text/font/SystemFonts.java#system | PROCESS_RESOURCE | システムの書体の目録（プロセスに 1 つ。初めて使うときに 1 回だけ作る）
 core/text/font/SystemFonts.java#warmUp | PROCESS_RESOURCE | 書体の目録を先に読むスレッド（プロセスに 1 つ）
-core/text/font/WebFonts.java#BY_FAMILY | PROCESS_RESOURCE | @font-face で読み込んだ書体の目録（書体はプロセスで共有する資源）
-core/text/font/WebFonts.java#version | PROCESS_RESOURCE | 書体の目録の版（登録が変わると増え、文字の測り直しを知らせる）
 core/css/ValueTypes.java#PRODUCTIONS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/kernel/style/CssUnits.java#BY_NAME | IMMUTABLE_TABLE | 単位の名前の表（M8-4 ①）。静的初期化で埋めた後は読むだけ
 core/css/StyleReader.java#MIN | IMMUTABLE_TABLE | 数の型のプロパティの文法の範囲（M8-4 ③）。静的初期化で宣言の表から埋めた後は読むだけ

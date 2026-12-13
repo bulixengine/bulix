@@ -303,7 +303,7 @@ public final class WptTierRun {
 
         Resources(Path root) {
             this(root, withAhem(root.toAbsolutePath().normalize(), SystemFonts.system()), com.nishiyu.enderframelib.core.EngineContext.current(), true);
-            CssParser.fontFaceCallback = css -> FontFaceRules.extractAndRegister(css, null);
+            com.nishiyu.enderframelib.core.EngineContext.current().updateHost(h -> h.withFontFaceRules(css -> FontFaceRules.extractAndRegister(css, null)));
         }
 
         private Resources(Path root, FontResolver fonts, com.nishiyu.enderframelib.core.EngineContext ctx, boolean webFonts) {
@@ -344,7 +344,7 @@ public final class WptTierRun {
         }
 
         WptReftestRatchetTest.Drawn drawn(String rel) throws IOException {
-            if (webFonts) WebFonts.clear();
+            if (webFonts) WebFonts.shared().clear();
             return WptReftestRatchetTest.drawn(WptTreeDocument.load(root, rel), fonts, images);
         }
     }

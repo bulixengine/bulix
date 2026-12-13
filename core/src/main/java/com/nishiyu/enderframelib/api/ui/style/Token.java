@@ -49,10 +49,10 @@ public final class Token<T extends CssValue> implements Value<T> {
     /** 要素のインラインスタイルでこのトークンの値を状態に結ぶ（子孫へ継承される）。 */
     public Prop bind(State<? extends T> value) {
         Objects.requireNonNull(value, "value");
-        return (Element el) -> {
+        return Prop.bound((el, signal) -> {
             el.getStyle().setProperty(property(), value.get().css());
-            value.onChange(v -> el.getStyle().setProperty(property(), v.css()));
-        };
+            value.onChange(v -> el.getStyle().setProperty(property(), v.css()), signal);
+        });
     }
 
     @Override

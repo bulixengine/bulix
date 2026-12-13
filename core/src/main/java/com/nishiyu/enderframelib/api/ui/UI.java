@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.api.dom.Document;
 import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.api.dom.EventTarget;
 import com.nishiyu.enderframelib.api.dom.Node;
+import com.nishiyu.enderframelib.api.event.AbortSignal;
 import com.nishiyu.enderframelib.api.event.Event;
 import com.nishiyu.enderframelib.api.event.EventListener;
 import org.jetbrains.annotations.ApiStatus;
@@ -148,27 +149,31 @@ public final class UI {
      * whenever {@code condition} changes.
      */
     public static Prop when(String className, State<Boolean> condition) {
-        return el -> {
+        return Prop.bound((el, signal) -> {
             if (condition == null || className == null || className.isBlank()) return;
             if (Boolean.TRUE.equals(condition.get())) {
                 addClassTokens(el.getClassList(), className);
             }
-            condition.onChange(active -> toggleClassTokens(el.getClassList(), className, Boolean.TRUE.equals(active)));
-        };
+            condition.onChange(active -> toggleClassTokens(el.getClassList(), className, Boolean.TRUE.equals(active)), signal);
+        });
     }
 
     /**
      * Reactive subtree slot: renders {@code renderer.apply(state.get())} inside a layout-transparent
      * ({@code display: contents}) container and automatically re-renders when {@code state} changes.
+     *
+     * <p>Each render is mounted within its own scope: before rendering again (and when the slot's own scope aborts) the previous
+     * render's signal aborts, so the subscriptions made by the replaced subtree go with it.</p>
      */
     public static <T> VNode watch(State<T> state, Function<? super T, ?> renderer) {
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(renderer, "renderer");
-        return doc -> {
+        return (doc, signal) -> {
             Element slot = doc.createElement("div");
             slot.getStyle().setProperty("display", "contents");
-            render(slot, renderer.apply(state.get()));
-            state.onChange(next -> render(slot, renderer.apply(next)));
+            Mounts.RenderScope scope = new Mounts.RenderScope(slot, signal);
+            scope.render(renderer.apply(state.get()));
+            state.onChange(next -> scope.render(renderer.apply(next)), signal);
             return slot;
         };
     }
@@ -237,12 +242,12 @@ public final class UI {
      * and class maps (including {@code State<Boolean>} values).
      */
     public static Prop cls(Object... parts) {
-        return el -> {
+        return Prop.bound((el, signal) -> {
             if (parts == null) return;
             for (Object part : parts) {
-                applyClassPart(el, part);
+                applyClassPart(el, part, signal);
             }
-        };
+        });
     }
 
     public static Prop className(Object... parts) {
@@ -254,14 +259,14 @@ public final class UI {
         return cls(parts);
     }
 
-    private static void applyClassPart(Element el, Object part) {
+    private static void applyClassPart(Element el, Object part, AbortSignal signal) {
         if (part == null || part instanceof Boolean) return;
         if (part instanceof String s) {
             if (!s.isBlank()) {
                 addClassTokens(el.getClassList(), s);
             }
         } else if (part instanceof Prop prop) {
-            prop.apply(el);
+            prop.apply(el, signal);
         } else if (part instanceof State<?> state) {
             final String[] prev = {null};
             Runnable sync = () -> {
@@ -277,7 +282,7 @@ public final class UI {
                 prev[0] = next;
             };
             sync.run();
-            state.onChange(v -> sync.run());
+            state.onChange(v -> sync.run(), signal);
         } else if (part instanceof Map<?, ?> map) {
             for (Map.Entry<?, ?> entry : map.entrySet()) {
                 if (entry.getKey() == null) continue;
@@ -287,15 +292,15 @@ public final class UI {
                     if (Boolean.TRUE.equals(state.get())) {
                         addClassTokens(el.getClassList(), token);
                     }
-                    state.onChange(next -> toggleClassTokens(el.getClassList(), token, Boolean.TRUE.equals(next)));
+                    state.onChange(next -> toggleClassTokens(el.getClassList(), token, Boolean.TRUE.equals(next)), signal);
                 } else if (Boolean.TRUE.equals(v)) {
                     addClassTokens(el.getClassList(), token);
                 }
             }
         } else if (part instanceof Iterable<?> iter) {
-            for (Object item : iter) applyClassPart(el, item);
+            for (Object item : iter) applyClassPart(el, item, signal);
         } else if (part instanceof Object[] arr) {
-            for (Object item : arr) applyClassPart(el, item);
+            for (Object item : arr) applyClassPart(el, item, signal);
         }
     }
 
@@ -334,7 +339,7 @@ public final class UI {
 
     /** Reactively binds the full {@code style} attribute string. */
     public static Prop style(State<String> inlineCss) {
-        return el -> {
+        return Prop.bound((el, signal) -> {
             if (inlineCss == null) return;
             String init = inlineCss.get();
             if (init != null && !init.isEmpty()) {
@@ -346,8 +351,8 @@ public final class UI {
                 } else {
                     el.setAttribute("style", val);
                 }
-            });
-        };
+            }, signal);
+        });
     }
 
     /**
@@ -366,12 +371,12 @@ public final class UI {
      * Reactively binds a CSS property to a {@link State} (camelCase or kebab-case).
      */
     public static Prop style(String property, State<?> value) {
-        return el -> {
+        return Prop.bound((el, signal) -> {
             if (property == null || value == null) return;
             String cssProp = toCssProperty(property);
             applyStyleValue(el, cssProp, value.get());
-            value.onChange(v -> applyStyleValue(el, cssProp, v));
-        };
+            value.onChange(v -> applyStyleValue(el, cssProp, v), signal);
+        });
     }
 
     /** Sets a CSS property from a supplier (camelCase or kebab-case). */
@@ -387,7 +392,7 @@ public final class UI {
      * Applies a React-style property map (supports camelCase keys and {@link State} values).
      */
     public static Prop style(Map<String, ?> properties) {
-        return el -> {
+        return Prop.bound((el, signal) -> {
             if (properties == null) return;
             for (Map.Entry<String, ?> entry : properties.entrySet()) {
                 String key = entry.getKey();
@@ -396,14 +401,14 @@ public final class UI {
                 Object v = entry.getValue();
                 if (v instanceof State<?> state) {
                     applyStyleValue(el, cssProp, state.get());
-                    state.onChange(next -> applyStyleValue(el, cssProp, next));
+                    state.onChange(next -> applyStyleValue(el, cssProp, next), signal);
                 } else if (v instanceof Supplier<?> sup) {
                     applyStyleValue(el, cssProp, sup.get());
                 } else {
                     applyStyleValue(el, cssProp, v);
                 }
             }
-        };
+        });
     }
 
     /**
@@ -470,7 +475,7 @@ public final class UI {
 
     /** Reactively shows/hides an element by toggling {@code display: none}. */
     public static Prop show(State<Boolean> visible) {
-        return el -> {
+        return Prop.bound((el, signal) -> {
             if (visible == null) return;
             if (!Boolean.TRUE.equals(visible.get())) {
                 el.getStyle().setProperty("display", "none");
@@ -481,13 +486,13 @@ public final class UI {
                 } else {
                     el.getStyle().setProperty("display", "none");
                 }
-            });
-        };
+            }, signal);
+        });
     }
 
     /** Reactively hides/shows an element by toggling {@code display: none}. */
     public static Prop hidden(State<Boolean> hidden) {
-        return el -> {
+        return Prop.bound((el, signal) -> {
             if (hidden == null) return;
             if (Boolean.TRUE.equals(hidden.get())) {
                 el.getStyle().setProperty("display", "none");
@@ -498,8 +503,8 @@ public final class UI {
                 } else {
                     el.getStyle().removeProperty("display");
                 }
-            });
-        };
+            }, signal);
+        });
     }
 
     public static Prop attr(String name, Object value) {
@@ -508,11 +513,11 @@ public final class UI {
 
     /** Reactively binds an attribute to a {@link State}. */
     public static Prop attr(String name, State<?> value) {
-        return el -> {
+        return Prop.bound((el, signal) -> {
             if (value == null) return;
             applyAttrValue(el, name, value.get());
-            value.onChange(v -> applyAttrValue(el, name, v));
-        };
+            value.onChange(v -> applyAttrValue(el, name, v), signal);
+        });
     }
 
     private static void applyAttrValue(Element el, String name, @Nullable Object value) {
@@ -765,7 +770,7 @@ public final class UI {
         if (node == null) throw new IllegalArgumentException("Cannot bind text: target node is null");
         if (state == null) return;
         node.updateTextContent(String.valueOf(state.get()));
-        state.onChange(val -> node.updateTextContent(val != null ? String.valueOf(val) : ""));
+        state.onChange(val -> node.updateTextContent(val != null ? String.valueOf(val) : ""), Mounts.lifetimeOf(node));
     }
 
     /**
@@ -774,7 +779,7 @@ public final class UI {
     public static void bindValue(Element input, State<String> state) {
         if (input == null || state == null) return;
         input.setAttribute("value", state.get() != null ? state.get() : "");
-        state.onChange(val -> input.setAttribute("value", val != null ? val : ""));
+        state.onChange(val -> input.setAttribute("value", val != null ? val : ""), Mounts.lifetimeOf(input));
         input.addEventListener("input", e -> {
             String v = input.getAttribute("value");
             state.set(v != null ? v : "");
@@ -790,13 +795,7 @@ public final class UI {
      */
     public static void mount(Node parent, Object... items) {
         if (parent == null || items == null) return;
-        Document doc = parent instanceof Document d ? d : parent.getOwnerDocument();
-        if (doc == null) {
-            throw new IllegalArgumentException("Parent node has no ownerDocument");
-        }
-        var frag = doc.createDocumentFragment();
-        mountIntoContainer(doc, frag, items);
-        parent.appendChild(frag);
+        Mounts.mountIn(parent, Mounts.lifetimeOf(parent), items);
     }
 
     /**
@@ -804,33 +803,9 @@ public final class UI {
      */
     public static void render(Node parent, Object... items) {
         if (parent == null) return;
-        if (parent instanceof Element el) {
-            el.replaceChildren();
-        } else {
-            while (parent.hasChildNodes()) {
-                parent.removeChild(parent.getFirstChild());
-            }
-        }
-        mount(parent, items);
+        Mounts.renderIn(parent, Mounts.lifetimeOf(parent), items);
     }
 
-    private static void mountIntoContainer(Document doc, Node container, Object item) {
-        if (item == null || item instanceof Boolean) return;
-        if (item instanceof VNode vnode) {
-            Node child = vnode.mount(doc);
-            if (child != null) container.appendChild(child);
-        } else if (item instanceof Node node) {
-            container.appendChild(node);
-        } else if (item instanceof Iterable<?> iter) {
-            for (Object child : iter) mountIntoContainer(doc, container, child);
-        } else if (item instanceof Object[] arr) {
-            for (Object child : arr) mountIntoContainer(doc, container, child);
-        } else if (item instanceof Stream<?> stream) {
-            stream.forEach(child -> mountIntoContainer(doc, container, child));
-        } else {
-            container.appendChild(doc.createTextNode(String.valueOf(item)));
-        }
-    }
 
     @SuppressWarnings("unchecked")
     private static void unpack(Object item, VElement element) {
@@ -842,7 +817,7 @@ public final class UI {
         } else if (item instanceof Ref<?> ref) {
             element.setRef(el -> ((Ref<Element>) ref).set(el));
         } else if (item instanceof Node node) {
-            element.addChild(doc -> node);
+            element.addChild((doc, signal) -> node);
         } else if (item instanceof Iterable<?> iterable) {
             for (Object child : iterable) {
                 unpack(child, element);
@@ -863,7 +838,7 @@ public final class UI {
         if (item instanceof VNode vnode) {
             frag.addChild(vnode);
         } else if (item instanceof Node node) {
-            frag.addChild(doc -> node);
+            frag.addChild((doc, signal) -> node);
         } else if (item instanceof Iterable<?> iter) {
             for (Object child : iter) unpackFragment(child, frag);
         } else if (item instanceof Object[] arr) {

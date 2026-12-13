@@ -77,7 +77,7 @@ final class WptLayoutCheck {
         String raw = Files.readString(res.root.resolve(rel), StandardCharsets.UTF_8);
         List<String> selectors = selectors(raw);
         if (selectors == null) return Verdict.UNJUDGED;
-        com.nishiyu.enderframelib.core.text.font.WebFonts.clear();
+        com.nishiyu.enderframelib.core.text.font.WebFonts.shared().clear();
         EnderEngine.Builder b = EnderEngine.html(WptTreeDocument.load(res.root, rel)).size(WptReftestRatchetTest.W, WptReftestRatchetTest.H)
                 .manualTime().localImages(res.root);
         java.nio.file.Path ahem = res.root.resolve("fonts/Ahem.ttf");

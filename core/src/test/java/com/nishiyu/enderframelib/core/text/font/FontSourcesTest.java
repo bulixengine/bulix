@@ -32,13 +32,13 @@ class FontSourcesTest {
         Assumptions.assumeTrue(face.path() != null && face.faceIndex() == 0
                 && face.path().toString().toLowerCase(Locale.ROOT).endsWith(".ttf"), "単体の TTF が無い環境");
         ttf = Files.readAllBytes(face.path());
-        WebFonts.clear();
+        WebFonts.shared().clear();
     }
 
     @AfterEach
     void tearDown() {
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withFontReader(null));
-        WebFonts.clear();
+        WebFonts.shared().clear();
     }
 
     @Test
@@ -51,7 +51,7 @@ class FontSourcesTest {
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withFontReader(src));
 
         FontFaceRules.extractAndRegister("@font-face{font-family:'Local One';src:url(fonts/a.ttf)}", null);
-        assertTrue(WebFonts.has("local one"));
+        assertTrue(WebFonts.shared().has("local one"));
         assertNull(src.read("fonts/missing.ttf"));
     }
 
@@ -66,12 +66,12 @@ class FontSourcesTest {
 
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withFontReader(src));
         FontFaceRules.extractAndRegister("@font-face{font-family:ByPath;src:url(a.ttf)}", null);
-        SystemFonts.Face face = WebFonts.family("bypath").get(0);
+        SystemFonts.Face face = WebFonts.shared().family("bypath").get(0);
         assertNotNull(face.path(), "パスで登録される");
         assertNull(face.data(), "バイト列の写しは持たない");
 
         // 同じバイト列から作った登録と、寸法が完全に一致する
-        assertTrue(WebFonts.register("ByBytes", ttf, 400, false));
+        assertTrue(WebFonts.shared().register("ByBytes", ttf, 400, false));
         SystemFonts system = SystemFonts.system();
         FontStyle style = new FontStyle(16f, false, false, 0f, 400, true);
         String text = "Hamburgefonstiv 0123 Wi";
@@ -81,9 +81,9 @@ class FontSourcesTest {
     @Test
     void unreadableFileIsNotRegisteredByPath(@TempDir Path dir) throws Exception {
         Files.write(dir.resolve("bad.ttf"), new byte[]{1, 2, 3, 4, 5, 6, 7, 8});
-        assertFalse(WebFonts.registerFile("Bad", dir.resolve("bad.ttf"), 400, false));
-        assertFalse(WebFonts.has("bad"));
-        assertFalse(WebFonts.registerFile("Gone", dir.resolve("none.ttf"), 400, false));
+        assertFalse(WebFonts.shared().registerFile("Bad", dir.resolve("bad.ttf"), 400, false));
+        assertFalse(WebFonts.shared().has("bad"));
+        assertFalse(WebFonts.shared().registerFile("Gone", dir.resolve("none.ttf"), 400, false));
     }
 
     @Test
@@ -112,13 +112,13 @@ class FontSourcesTest {
             com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withFontReader(src));
             String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/f/web.ttf?v=1";
             FontFaceRules.extractAndRegister("@font-face{font-family:Remote;src:url(" + url + ")}", null);
-            assertFalse(WebFonts.has("remote"), "取得中はまだ使えない（描画を止めない）");
+            assertFalse(WebFonts.shared().has("remote"), "取得中はまだ使えない（描画を止めない）");
 
             long end = System.currentTimeMillis() + 5000;
             while (!src.consumeLoaded() && System.currentTimeMillis() < end) Thread.sleep(20);
             assertEquals(0, src.pending());
             FontFaceRules.reloadOutlineFonts();
-            assertTrue(WebFonts.has("remote"), "取れたら登録し直して使える");
+            assertTrue(WebFonts.shared().has("remote"), "取れたら登録し直して使える");
             assertFalse(src.consumeLoaded(), "合図は 1 回だけ");
         } finally {
             src.close();

@@ -289,7 +289,7 @@ public class CanvasTextOutlineTest {
     @Test
     public void fillTextRendersColrV0PaletteAndForegroundLayers() throws IOException {
         byte[] sfnt = buildColrV0TestFont(0x1F600);
-        assertTrue(WebFonts.register("test-canvas-colrv0", sfnt, 400, false));
+        assertTrue(WebFonts.shared().register("test-canvas-colrv0", sfnt, 400, false));
         try {
             CanvasRenderingContext2D c = new CanvasRenderingContext2D(120, 100);
             c.fonts(SystemFonts.system());
@@ -310,7 +310,7 @@ public class CanvasTextOutlineTest {
             assertTrue(greenHits > 50, "COLR v0 の固定パレット色（緑）が描かれる: " + greenHits);
             assertTrue(redHits > 50, "COLR v0 の 0xFFFF が fillStyle（赤）で描かれる: " + redHits);
         } finally {
-            WebFonts.clear();
+            WebFonts.shared().clear();
         }
     }
 

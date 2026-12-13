@@ -571,7 +571,6 @@ class ArchitectureHealthTest {
      */
     static final List<String> PROCESS_SWITCH_HOLDERS = List.of(
             "core/src/main/java/com/nishiyu/enderframelib/core/EngineContext.java",
-            "core/src/main/java/com/nishiyu/enderframelib/core/css/CssParser.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/css/GlyphUnits.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/diag/StageProfiler.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/dom/BindingHooks.java",
@@ -588,8 +587,7 @@ class ArchitectureHealthTest {
             "core/src/main/java/com/nishiyu/enderframelib/core/raster/svg/SvgSources.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/replaced/ReplacedElements.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/text/font/FontFaceRules.java",
-            "core/src/main/java/com/nishiyu/enderframelib/core/text/font/SystemFonts.java",
-            "core/src/main/java/com/nishiyu/enderframelib/core/text/font/WebFonts.java");
+            "core/src/main/java/com/nishiyu/enderframelib/core/text/font/SystemFonts.java");
 
     /**
      * 近道・切り分けの切り替え（{@code Shortcut}・{@code EngineFlags}・文脈の {@code ContextFlags} とその読み口 {@code ctx.flags()}・{@code EngineContext.current().flags()}）・
@@ -616,6 +614,28 @@ class ArchitectureHealthTest {
         for (String h : PROCESS_SWITCH_HOLDERS) if (!holders.contains(h)) bad.add("一覧の行が古い（もう切り替えを読まない・無い。一覧から外す）: " + h);
         assertEquals(List.of(), bad, "プロセス共有の切り替え・可変状態を読んでいる（計画書 §5-4。状態は 1 ビューに閉じる。プロセスに 1 つの状態なら"
                 + " static の表に分類して PROCESS_SWITCH_HOLDERS へ）");
+    }
+
+    /** プロセスの文脈（global）の差し込み口を書き換える呼び出し。 */
+    private static final Pattern GLOBAL_CONTEXT_WRITE = Pattern.compile("\\bglobal\\(\\)\\s*\\.\\s*updateHost\\b");
+
+    /**
+     * エンジンのモジュールはプロセスの文脈（{@code EngineContext.global()}）を書き換えない（計画書 M6a-0）: 面の翻訳・資源・{@code @font-face} の
+     * 登録簿は面ごとの文脈が持つ（以前は面を作るたびに JVM 全体の翻訳・資源を書き換え、後の面が前の面を上書きした）。global を書き換えるのは
+     * プロセスのホスト（MOD の初期化など、エンジンの外）だけ。
+     */
+    @Test
+    void engineModulesDoNotRewriteTheGlobalContext() throws IOException {
+        assertTrue(GLOBAL_CONTEXT_WRITE.matcher("EngineContext.global().updateHost(h -> h)").find(), "検査器が書き換えを見つける");
+        List<String> bad = new ArrayList<>();
+        for (String root : ALL_MODULE_MAIN_ROOTS) {
+            Path dir = repoRoot().resolve(root);
+            if (!Files.isDirectory(dir)) continue;
+            for (Path f : RatchetSupport.javaFiles(dir)) {
+                for (String h : checkCodeLines(f, GLOBAL_CONTEXT_WRITE)) bad.add(RatchetSupport.rel(repoRoot(), f) + " " + h);
+            }
+        }
+        assertEquals(List.of(), bad, "エンジンがプロセスの文脈を書き換えている（面ごとの文脈 EngineContext(HostServices) へ渡す。M6a-0）");
     }
 
     // ---- 検査器自身の検証 ----

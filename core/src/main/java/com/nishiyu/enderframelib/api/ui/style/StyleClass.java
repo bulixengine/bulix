@@ -92,10 +92,10 @@ public final class StyleClass implements Prop {
     public Prop is(Modifier modifier, State<Boolean> on) {
         Objects.requireNonNull(on, "on");
         String token = modifierClass(name, Objects.requireNonNull(modifier, "modifier"));
-        return el -> {
+        return Prop.bound((el, signal) -> {
             el.getClassList().toggle(token, Boolean.TRUE.equals(on.get()));
-            on.onChange(v -> el.getClassList().toggle(token, Boolean.TRUE.equals(v)));
-        };
+            on.onChange(v -> el.getClassList().toggle(token, Boolean.TRUE.equals(v)), signal);
+        });
     }
 
     /** 状態 {@code modifier} を固定で付ける・付けない。 */

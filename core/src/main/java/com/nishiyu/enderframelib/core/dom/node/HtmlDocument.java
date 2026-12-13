@@ -77,6 +77,19 @@ public class HtmlDocument extends HtmlNode implements Document {
         this.ownerDocument = this;
     }
 
+    /** 文書の寿命（M6a-0）。ビューが閉じるか別の文書へ替えるときに {@link #endLifetime} で中断し、範囲を渡さずに作った購読を外す。 */
+    private final EventDispatcher.DomAbortController lifetime = new EventDispatcher.DomAbortController();
+
+    @Override
+    public com.nishiyu.enderframelib.api.event.AbortSignal getLifetimeSignal() {
+        return lifetime.getSignal();
+    }
+
+    /** 文書の寿命を終える（ビューを閉じた・別の文書を読み込んだ）。2 度目からは何もしない。 */
+    public void endLifetime() {
+        lifetime.abort("The document was closed.");
+    }
+
     // ---- Range / Selection
 
     /** 生きた範囲（弱参照。使われなくなった範囲は集められる）。節の増減と文字の変更で境界点を直す。 */

@@ -71,12 +71,12 @@ public final class Css extends OtherProperties {
      * 繰り返し使う見た目は {@link StyleClass} に、本当に要素ごとに違う値だけをここに書く。
      */
     public static Prop inline(Declaration... declarations) {
-        return el -> {
+        return Prop.bound((el, signal) -> {
             for (Declaration d : declarations) {
                 el.getStyle().setProperty(d.property(), d.currentCss());
                 State<? extends CssValue> s = d.dynamicValue();
-                if (s != null) s.onChange(v -> el.getStyle().setProperty(d.property(), v.css()));
+                if (s != null) s.onChange(v -> el.getStyle().setProperty(d.property(), v.css()), signal);
             }
-        };
+        });
     }
 }

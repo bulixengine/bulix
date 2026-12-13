@@ -7,7 +7,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
@@ -48,28 +47,55 @@ public final class FontFaceRules {
     /** 要素ごと・フレームごとに引かれるので、結果を覚える（書体名の種類は少ない）。 */
     private static final Map<String, String> CLEAN_FAMILY_CACHE = new ConcurrentHashMap<>();
 
-    /** {@code @font-face} の TTF・OTF・WOFF・WOFF2 の出所の並び。資源の再読み込みで読み直すために覚える。 */
-    private record OutlineSource(String family, List<String> sources, int weight, boolean italic, float stretch, UnicodeRange range,
-                                 String features) {}
+    /** {@code @font-face} の TTF・OTF・WOFF・WOFF2 の出所の並び。資源の再読み込みで読み直すために登録簿（{@link WebFonts}）が覚える。 */
+    record OutlineSource(String family, List<String> sources, int weight, boolean italic, float stretch, UnicodeRange range,
+                         String features) {}
 
-    private static final List<OutlineSource> OUTLINE_SOURCES = new CopyOnWriteArrayList<>();
-
-    /** 文脈が差し込む読み手（A13。以前は static の差し込み口）。null なら読まない。 */
+    /**
+     * 文脈が差し込む口（A13。以前は static の差し込み口。M6a-0 で登録簿と規則の受け手も文脈の値にした）。
+     * {@code fontReader} が null なら読まない。{@code webFonts} が null ならプロセスで共有する登録簿。{@code fontFaceRules} が null なら
+     * {@code @font-face} を登録しない。
+     */
     public interface Source {
         FontReader fontReader();
+
+        default WebFonts webFonts() {
+            return null;
+        }
+
+        default Consumer<String> fontFaceRules() {
+            return null;
+        }
     }
 
     private static final FontReader NO_READER = s -> null;
-    private static volatile java.util.function.Supplier<Source> source = () -> () -> null;
+    private static final Source NONE = () -> null;
+    private static volatile java.util.function.Supplier<Source> source = () -> NONE;
 
     /** 「このスレッドの文脈の値」を引く口を結ぶ（{@code EngineContext} が 1 回だけ呼ぶ）。 */
     public static void bindSource(java.util.function.Supplier<Source> contextSource) {
-        source = contextSource == null ? () -> () -> null : contextSource;
+        source = contextSource == null ? () -> NONE : contextSource;
     }
 
     private static FontReader reader() {
         FontReader r = source.get().fontReader();
         return r != null ? r : NO_READER;
+    }
+
+    /** このスレッドの文脈（ビュー）の {@code @font-face} の登録簿。 */
+    public static WebFonts registry() {
+        WebFonts w = source.get().webFonts();
+        return w != null ? w : WebFonts.shared();
+    }
+
+    /**
+     * CSS の解析が見つけた {@code @font-face} の規則（今の環境で条件が真のもの）を、このスレッドの文脈の受け手へ渡す
+     * （以前はプロセスに 1 つの {@code CssParser.fontFaceCallback}）。受け手が無ければ何もしない。
+     */
+    public static void acceptRules(List<String> rules) {
+        if (rules.isEmpty()) return;
+        Consumer<String> sink = source.get().fontFaceRules();
+        if (sink != null) sink.accept(String.join("\n", rules));
     }
 
     private FontFaceRules() {}
@@ -208,9 +234,10 @@ public final class FontFaceRules {
             if (d != null) {
                 OutlineSource outline = new OutlineSource(d.family(), d.sources(), d.weight(), d.italic(), d.stretch(), d.unicodeRange(), d.features());
                 if (!d.sources().isEmpty()) {
-                    registerOutline(outline);
+                    WebFonts registry = registry();
+                    registerOutline(registry, outline);
                     // まだ読めない出所（HTTP の取得中など）も覚え、reloadOutlineFonts で読み直せるようにする
-                    if (!OUTLINE_SOURCES.contains(outline)) OUTLINE_SOURCES.add(outline);
+                    if (!registry.sources().contains(outline)) registry.sources().add(outline);
                 }
                 if (sink != null) sink.accept(d);
             }
@@ -233,12 +260,12 @@ public final class FontFaceRules {
     }
 
     /** 並びの最初に読めた書体を {@link WebFonts} に登録する。どれも読めなければ false。 */
-    private static boolean registerOutline(OutlineSource source) {
-        for (String src : source.sources()) if (registerOutline(source, src)) return true;
+    private static boolean registerOutline(WebFonts registry, OutlineSource source) {
+        for (String src : source.sources()) if (registerOutline(registry, source, src)) return true;
         return false;
     }
 
-    private static boolean registerOutline(OutlineSource source, String src) {
+    private static boolean registerOutline(WebFonts registry, OutlineSource source, String src) {
         int colon = src.indexOf(':');
         // ns:path は font/ を挟んだ置き場も試す（リソースパックの慣習）
         String alt = (colon > 0 && !src.startsWith("http") && !src.startsWith("file"))
@@ -247,10 +274,10 @@ public final class FontFaceRules {
             try {
                 java.nio.file.Path file = reader().locate(candidate);
                 WebFonts.Descriptors d = new WebFonts.Descriptors(source.weight(), source.italic(), source.stretch(), source.range(), source.features());
-                if (file != null && WebFonts.registerFile(source.family(), file, d)) return true;
+                if (file != null && registry.registerFile(source.family(), file, d)) return true;
                 byte[] bytes = reader().read(candidate);
                 if (bytes == null) continue;
-                return WebFonts.register(source.family(), bytes, d);
+                return registry.register(source.family(), bytes, d);
             } catch (Exception ignored) {
                 // 次の候補へ
             }
@@ -258,10 +285,11 @@ public final class FontFaceRules {
         return false;
     }
 
-    /** 資源の再読み込みのあとに、登録済みの TTF / OTF を読み直す。 */
+    /** 資源の再読み込みのあとに、このスレッドの文脈（ビュー）の登録簿の TTF / OTF を読み直す。 */
     public static void reloadOutlineFonts() {
-        WebFonts.clear();
-        for (OutlineSource source : OUTLINE_SOURCES) registerOutline(source);
+        WebFonts registry = registry();
+        registry.clear();
+        for (OutlineSource source : registry.sources()) registerOutline(registry, source);
     }
 
     /**
@@ -273,11 +301,12 @@ public final class FontFaceRules {
      */
     public static boolean prefersHostFont(String fontFamily, Predicate<String> hostFamily) {
         SystemFonts system = SystemFonts.system();
+        WebFonts registry = registry();
         for (var e : SystemFonts.parseFamilyList(fontFamily)) {
             if (!e.generic()) {
                 String lower = e.name().toLowerCase(Locale.ROOT);
                 // @font-face で TTF / OTF を読めたものはシステムの書体と同じ経路で描くので、ホストの書体ではない
-                if (WebFonts.has(lower)) return false;
+                if (registry.has(lower)) return false;
                 if (hostFamily.test(lower)) return true;
             }
             if (system.isAvailable(e)) return false;

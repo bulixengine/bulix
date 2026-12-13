@@ -83,6 +83,14 @@ public final class EngineSurface implements WebViewSurface {
     }
 
     private final StandaloneHost view;
+    /**
+     * この面の文脈（M6a-0）: 作ったときの global の差し込み口に、この面の翻訳・資源・{@code @font-face} の登録簿を足したもの。
+     * 論理のスレッド（{@link LogicLoop} が作ったときの文脈を持つ）・描画・入力・資源の非同期の取得（頼んだスレッドの文脈を持つ）が同じ文脈を使い、
+     * global は書き換えない（以前は Builder の翻訳・資源で JVM 全体を書き換え、後の面が前の面の設定を上書きした）。
+     */
+    private final com.nishiyu.enderframelib.core.EngineContext context;
+    /** この面の {@code @font-face} の登録簿（閉じるときに捨てる。開いた書体のファイルはプロセスで共有する資源）。 */
+    private final WebFonts webFonts;
     private final BackendFactory factory;
     /** GPU 描画のときだけ。最初に作れた実装（リサイズで作り直すときも同じものを使う）。 */
     private final GpuBackendProvider[] gpuProvider;
@@ -101,8 +109,10 @@ public final class EngineSurface implements WebViewSurface {
     /** {@code manualTime()} の面の時計（{@link #frame} の時刻へ進める）。実時計の面は null。 */
     private com.nishiyu.enderframelib.core.kernel.Clock.Manual frameClock;
 
-    private EngineSurface(StandaloneHost view, BackendFactory factory, GpuBackendProvider[] gpuProvider, PixelSink sink, RenderBackend backend,
-                          int w, int h, float dpr, ImageProvider images) {
+    private EngineSurface(com.nishiyu.enderframelib.core.EngineContext context, WebFonts webFonts, StandaloneHost view, BackendFactory factory,
+                          GpuBackendProvider[] gpuProvider, PixelSink sink, RenderBackend backend, int w, int h, float dpr, ImageProvider images) {
+        this.context = context;
+        this.webFonts = webFonts;
         this.images = images;
         this.gpuProvider = gpuProvider;
         this.view = view;
@@ -126,8 +136,15 @@ public final class EngineSurface implements WebViewSurface {
         @Override public void forceSync() { store.forceSync(); }
     }
 
-    /** 面ごとの書体の目録。持ち込みが無く OS の書体を使うなら共有の目録のまま。読めない書体は例外。 */
-    static FontResolver fontsFor(EnginePlatform.Spec s) {
+    /**
+     * 面ごとの書体の目録。持ち込みが無く OS の書体を使うなら共有の目録の面のまま（{@code @font-face} の登録簿だけ面のものにする）。
+     * 読めない書体は例外。
+     */
+    static SystemFonts fontsFor(EnginePlatform.Spec s, WebFonts registry) {
+        return fontsFor(s).withWebFonts(registry);
+    }
+
+    private static SystemFonts fontsFor(EnginePlatform.Spec s) {
         SystemFonts base = s.systemFonts() ? SystemFonts.system() : new SystemFonts(List.of(), java.util.Locale.getDefault());
         if (s.fonts().isEmpty()) return base;
         List<SystemFonts.Face> extra = new ArrayList<>();
@@ -160,9 +177,19 @@ public final class EngineSurface implements WebViewSurface {
     }
 
     static WebViewSurface create(EnginePlatform.Spec s) {
-        applyHostServices(s);
+        WebFonts registry = new WebFonts();
+        var context = new com.nishiyu.enderframelib.core.EngineContext(servicesFor(s, com.nishiyu.enderframelib.core.EngineContext.global().host(), registry));
+        try {
+            return in(context, () -> create(s, context, registry));
+        } catch (RuntimeException e) {
+            registry.close();
+            throw e;
+        }
+    }
+
+    private static WebViewSurface create(EnginePlatform.Spec s, com.nishiyu.enderframelib.core.EngineContext context, WebFonts registry) {
         int clear = s.clearColor();
-        FontResolver fonts = fontsFor(s);
+        FontResolver fonts = fontsFor(s, registry);
         ImageProvider images = imagesFor(s);
         GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
         BackendFactory f = switch (s.target()) {
@@ -191,7 +218,7 @@ public final class EngineSurface implements WebViewSurface {
         try {
             StandaloneHost view = new StandaloneHost(s.html(), s.width(), s.height(), fonts).images(images);
             if (s.i18n() != null) applyI18n(view);
-            EngineSurface surface = new EngineSurface(view, f, gpuProvider, s.sink(), backend, s.width(), s.height(), s.devicePixelRatio(), images);
+            EngineSurface surface = new EngineSurface(context, registry, view, f, gpuProvider, s.sink(), backend, s.width(), s.height(), s.devicePixelRatio(), images);
             ImageProvider.Web web = images instanceof ImageProvider.Web x ? x : images instanceof OverrideImages o ? o.web() : null;
             if (web != null) web.mediaControls(view.ui().interactionState().media()); // 要素の再生の操作（M6i ⑤）
             surface.translate = s.i18n() != null;
@@ -221,22 +248,43 @@ public final class EngineSurface implements WebViewSurface {
         return changed;
     }
 
-    /** Builder の翻訳・リソースの差し込みを文脈へ反映する（現状は JVM 全体の文脈。面ごとにするのは A13）。 */
-    private static void applyHostServices(EnginePlatform.Spec s) {
-        if (s.i18n() == null && s.resources() == null) return;
-        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> {
-            if (s.i18n() != null) h = h.withI18nResolver(s.i18n());
-            if (s.resources() != null) {
-                var fromHost = s.resources();
-                // 差し込みが null を返した名前は既定の解決（組み込みテーマ → データパック → クラスパス）へ回す。
-                // 以前の差し込みは積まず置き換える（面を作るたびに包みが増えないように）
-                h = h.withResourceTextResolver(name -> {
-                    String text = fromHost.apply(name);
-                    return text != null ? text : DocumentLoader.DEFAULT_RESOURCE_TEXT_RESOLVER.apply(name);
-                });
-            }
-            return h;
-        });
+    /**
+     * この面の差し込み口（M6a-0）: ホストの既定 {@code base}（global）に、Builder の翻訳・資源と、この面の {@code @font-face} の登録簿・
+     * 規則の受け手・読み手を足す。global は書き換えない。読み手はホストのものが無ければ {@code data:} の URL だけ（ファイルと HTTP は読まない）。
+     */
+    static com.nishiyu.enderframelib.core.HostServices servicesFor(EnginePlatform.Spec s, com.nishiyu.enderframelib.core.HostServices base, WebFonts registry) {
+        var h = base.withWebFonts(registry);
+        if (h.fontFaceRules() == null) h = h.withFontFaceRules(css -> com.nishiyu.enderframelib.core.text.font.FontFaceRules.extractAndRegister(css, null));
+        if (h.fontReader() == null) h = h.withFontReader(com.nishiyu.enderframelib.core.text.font.FontSources.dataUrls());
+        if (s.i18n() != null) h = h.withI18nResolver(s.i18n());
+        if (s.resources() != null) {
+            var fromHost = s.resources();
+            var fallback = base.resourceTextResolver() != null ? base.resourceTextResolver() : DocumentLoader.DEFAULT_RESOURCE_TEXT_RESOLVER;
+            // 差し込みが null を返した名前はホストの既定の解決（無ければ組み込みテーマ → データパック → クラスパス）へ回す
+            h = h.withResourceTextResolver(name -> {
+                String text = fromHost.apply(name);
+                return text != null ? text : fallback.apply(name);
+            });
+        }
+        return h;
+    }
+
+    /** {@code body} をこの面の文脈の中で動かす（描画・入力・読み込みは呼び手のスレッドで動く部分があるので、入口ごとに包む）。 */
+    private static <T> T in(com.nishiyu.enderframelib.core.EngineContext context, Supplier<T> body) {
+        if (com.nishiyu.enderframelib.core.EngineContext.current() == context) return body.get();
+        Object[] out = new Object[1];
+        com.nishiyu.enderframelib.core.EngineContext.runWith(context, () -> out[0] = body.get());
+        @SuppressWarnings("unchecked") T t = (T) out[0];
+        return t;
+    }
+
+    private <T> T in(Supplier<T> body) {
+        return in(context, body);
+    }
+
+    private void run(Runnable body) {
+        if (com.nishiyu.enderframelib.core.EngineContext.current() == context) body.run();
+        else com.nishiyu.enderframelib.core.EngineContext.runWith(context, body);
     }
 
     /** 公開 API の {@link HostGpu} を、core の中立な {@link HostDevice} へ。 */
@@ -302,12 +350,12 @@ public final class EngineSurface implements WebViewSurface {
     public void resize(int width, int height) {
         if (width <= 0 || height <= 0) throw new IllegalArgumentException("size must be positive");
         if (width == w && height == h) return;
-        RenderBackend next = factory.create(width, height, dpr);
+        RenderBackend next = in(() -> factory.create(width, height, dpr));
         RenderBackend old = backend;
         backend = next;
         w = width;
         h = height;
-        view.resize(width, height);
+        run(() -> view.resize(width, height));
         old.close();
         for (SurfaceLifecycleListener l : listeners) l.onResized(width, height);
     }
@@ -315,7 +363,7 @@ public final class EngineSurface implements WebViewSurface {
     @Override
     public boolean frame(long nowMs, boolean force) {
         if (frameClock != null && nowMs > frameClock.millis()) frameClock.advanceMillis(nowMs - frameClock.millis()); // 時計は戻さない
-        boolean drew = view.frame(nowMs, backend, force);
+        boolean drew = in(() -> view.frame(nowMs, backend, force));
         if (drew && sink != null) {
             var pm = backend.pixmap();
             sink.accept(pm.pixels(), pm.width(), pm.height());
@@ -327,16 +375,18 @@ public final class EngineSurface implements WebViewSurface {
     @Override
     public void load(String html) {
         if (html == null) throw new NullPointerException("html");
-        view.load(html);
-        if (translate) applyI18n(view);
-        store.markAllDirty();
-        store.syncToDom();
+        run(() -> {
+            view.load(html);
+            if (translate) applyI18n(view);
+            store.markAllDirty();
+            store.syncToDom();
+        });
         for (SurfaceLifecycleListener l : listeners) l.onLoaded();
     }
 
-    @Override public void invalidate() { view.invalidate(); }
-    @Override public boolean needsFrame() { return view.needsFrame(); }
-    @Override public boolean scrollToAnchor(String id) { return view.scrollToAnchor(id); }
+    @Override public void invalidate() { run(view::invalidate); }
+    @Override public boolean needsFrame() { return in(view::needsFrame); }
+    @Override public boolean scrollToAnchor(String id) { return in(() -> view.scrollToAnchor(id)); }
     @Override public SurfaceState state() { return state; }
     @Override public void addLifecycleListener(SurfaceLifecycleListener l) { if (l != null) listeners.add(l); }
     @Override public void removeLifecycleListener(SurfaceLifecycleListener l) { listeners.remove(l); }
@@ -349,12 +399,12 @@ public final class EngineSurface implements WebViewSurface {
     @Override public int requestAnimationFrame(DoubleConsumer cb) { return cb == null ? -1 : view.timers().requestAnimationFrame(cb::accept); }
     @Override public boolean cancelAnimationFrame(int id) { return view.timers().cancelAnimationFrame(id); }
 
-    @Override public void mouseMove(double x, double y) { view.mouseMove(x, y); }
-    @Override public void mouseLeave() { view.mouseLeave(); }
+    @Override public void mouseMove(double x, double y) { run(() -> view.mouseMove(x, y)); }
+    @Override public void mouseLeave() { run(view::mouseLeave); }
     @Override
     public void mouseButton(MouseButton button, boolean down) {
         if (button == null) throw new NullPointerException("button");
-        view.mouseButton(down, button.glfwButton());
+        run(() -> view.mouseButton(down, button.glfwButton()));
     }
 
     @Override
@@ -364,17 +414,17 @@ public final class EngineSurface implements WebViewSurface {
             @Override public void set(String text) { clipboard.set(text); }
         });
     }
-    @Override public boolean scroll(double nx, double ny) { return view.scroll(nx, ny); }
-    @Override public void keyDown(int key, int mods) { view.keyDown(key, mods); }
-    @Override public void keyUp(int key, int mods) { view.keyUp(key, mods); }
-    @Override public boolean charTyped(int codePoint) { return view.charTyped(codePoint); }
-    @Override public void compositionStart() { view.compositionStart(); }
-    @Override public void compositionUpdate(String data, int cursor) { view.compositionUpdate(data, cursor); }
-    @Override public void compositionEnd(String data) { view.compositionEnd(data); }
-    @Override public float[] imeCursorRect() { return view.imeCursorRect(); }
-    @Override public boolean isPointerOverUi(double x, double y) { return view.isPointerOverUi(x, y); }
-    @Override public String focusedId() { String id = view.focusedId(); return id == null || id.isEmpty() ? null : id; }
-    @Override public void onNavigate(Consumer<String> handler) { view.onNavigate(handler); }
+    @Override public boolean scroll(double nx, double ny) { return in(() -> view.scroll(nx, ny)); }
+    @Override public void keyDown(int key, int mods) { run(() -> view.keyDown(key, mods)); }
+    @Override public void keyUp(int key, int mods) { run(() -> view.keyUp(key, mods)); }
+    @Override public boolean charTyped(int codePoint) { return in(() -> view.charTyped(codePoint)); }
+    @Override public void compositionStart() { run(view::compositionStart); }
+    @Override public void compositionUpdate(String data, int cursor) { run(() -> view.compositionUpdate(data, cursor)); }
+    @Override public void compositionEnd(String data) { run(() -> view.compositionEnd(data)); }
+    @Override public float[] imeCursorRect() { return in(view::imeCursorRect); }
+    @Override public boolean isPointerOverUi(double x, double y) { return in(() -> view.isPointerOverUi(x, y)); }
+    @Override public String focusedId() { String id = in(view::focusedId); return id == null || id.isEmpty() ? null : id; }
+    @Override public void onNavigate(Consumer<String> handler) { run(() -> view.onNavigate(handler)); }
 
     @Override public WebDocument document() { return view.ui().document(); }
 
@@ -395,12 +445,16 @@ public final class EngineSurface implements WebViewSurface {
             }
         }
         try {
-            view.close();
+            run(view::close);
         } finally {
             try {
                 backend.close();
             } finally {
-                closeImages(images);
+                try {
+                    closeImages(images);
+                } finally {
+                    webFonts.close(); // この面の @font-face（他の面とプロセスの登録簿は変えない）
+                }
             }
         }
     }

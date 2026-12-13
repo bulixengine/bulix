@@ -93,16 +93,15 @@ class StyleSheetTemplateCacheTest {
     @Test
     void fontFaceAndImportAreNeverCached() {
         List<String> seen = new ArrayList<>();
-        java.util.function.Consumer<String> saved = CssParser.fontFaceCallback;
-        CssParser.fontFaceCallback = seen::add;
-        try {
+        // 受け手は文脈の差し込み口（M6a-0）。このスレッドの間だけ受け手を持つ文脈にする
+        var ctx = new com.nishiyu.enderframelib.core.EngineContext(
+                com.nishiyu.enderframelib.core.EngineContext.global().host().withFontFaceRules(seen::add));
+        com.nishiyu.enderframelib.core.EngineContext.runWith(ctx, () -> {
             String css = "@font-face { font-family: X; src: url(x.ttf) } p { color: red }";
             DocumentLoader.buildStyleSheet(css, 320, 200);
             DocumentLoader.buildStyleSheet(css, 320, 200);
-            assertEquals(2, seen.size(), "@font-face は解析のたびに登録フックが呼ばれる（キャッシュで飛ばさない）");
-        } finally {
-            CssParser.fontFaceCallback = saved;
-        }
+        });
+        assertEquals(2, seen.size(), "@font-face は解析のたびに登録フックが呼ばれる（キャッシュで飛ばさない）");
     }
 
     private static List<TestItem> render(String html, int w, int h, boolean cache) {

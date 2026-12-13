@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.api.ui;
 import com.nishiyu.enderframelib.api.dom.Document;
 import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.api.dom.Node;
+import com.nishiyu.enderframelib.api.event.AbortSignal;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
@@ -59,13 +60,13 @@ public class VElement implements VNode {
 
     @Override
     @NotNull
-    public Element mount(Document doc) {
+    public Element mount(Document doc, AbortSignal signal) {
         Element el = doc.createElement(tag);
         for (Prop prop : props) {
-            prop.apply(el);
+            prop.apply(el, signal);
         }
         for (VNode child : children) {
-            Node childNode = child.mount(doc);
+            Node childNode = child.mount(doc, signal);
             if (childNode != null) {
                 el.appendChild(childNode);
             }

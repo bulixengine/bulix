@@ -67,7 +67,7 @@ public final class Theme implements Prop {
     /** 状態が指すテーマを要素に付ける（変わったら前のテーマのクラスを外して付け替える）。 */
     public static Prop select(State<Theme> theme) {
         Objects.requireNonNull(theme, "theme");
-        return el -> {
+        return Prop.bound((el, signal) -> {
             Theme[] current = {null};
             Runnable sync = () -> {
                 Theme next = Objects.requireNonNull(theme.get(), "theme");
@@ -78,8 +78,8 @@ public final class Theme implements Prop {
                 current[0] = next;
             };
             sync.run();
-            theme.onChange(v -> sync.run());
-        };
+            theme.onChange(v -> sync.run(), signal);
+        });
     }
 
     @Override

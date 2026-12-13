@@ -407,6 +407,7 @@ public final class EngineView implements AutoCloseable {
 
     /** 文書を結ぶ（文書の外へ出ていくイベントの送り先・変更の知らせ・CSSOM View の読み口）。続けてホストへ知らせる。 */
     public void setDocument(Document document) {
+        endLifetimeIfReplaced(this.document, document);
         this.document = document;
         if (document != null && document.root instanceof HtmlDocument live) {
             live.setInteractionState(interactionState);
@@ -640,6 +641,16 @@ public final class EngineView implements AutoCloseable {
     /** 診断: 何も無効化されていなかったために早期に返したフレームの数（このビュー）。 */
     public long idleFrames() { return idleFrames; }
 
+    /**
+     * 文書の DOM が替わる（別の文書を読み込んだ・ビューを閉じた）なら、前の DOM の寿命を終える: 範囲を渡さずに作った購読
+     * （{@code Document#getLifetimeSignal}）を外す（M6a-0）。同じ DOM を包み直すだけなら何もしない。
+     */
+    private static void endLifetimeIfReplaced(Document previous, Document next) {
+        if (previous == null || !(previous.root instanceof HtmlDocument old)) return;
+        if (next != null && next.root == old) return;
+        old.endLifetime();
+    }
+
     /** 文書と、文書に属する状態（シーン・対話状態・補間・タイマー・3D・バインディング・入力の途中経過）を全て捨て、ホストへ知らせる。 */
     @Override
     public void close() {
@@ -648,6 +659,7 @@ public final class EngineView implements AutoCloseable {
         hits.forget();
         paintVersion++;
         if (document != null && document.root instanceof HtmlDocument live) live.setDomChangeListener(null);
+        endLifetimeIfReplaced(document, null);
         document = null;
         v3.reset();
         env.clear();

@@ -63,6 +63,11 @@ public final class EngineContext implements BindingHooks {
     /** 既定値で始まる新しい文脈（global とは独立）。 */
     public EngineContext() {}
 
+    /** {@code initial} を差し込み口にして始まる新しい文脈（M6a-0: 面ごとの文脈。global とは独立で、後から global を変えても変わらない）。 */
+    public EngineContext(HostServices initial) {
+        this.host = java.util.Objects.requireNonNull(initial, "initial");
+    }
+
     /** プロセス既定の文脈。 */
     public static EngineContext global() {
         return GLOBAL;

@@ -31,7 +31,7 @@ public class BitmapEmojiTest {
 
     @AfterEach
     public void cleanup() {
-        WebFonts.clear();
+        WebFonts.shared().clear();
     }
 
     @Test
@@ -40,7 +40,7 @@ public class BitmapEmojiTest {
         byte[] sfnt = buildCbdtFont(32, png);
 
         assertTrue(WebFonts.isUsable(sfnt), "CBDT の非スケーラブルなカラービットマップ書体を受け入れる");
-        assertTrue(WebFonts.register("test-cbdt-emoji", sfnt, 400, false));
+        assertTrue(WebFonts.shared().register("test-cbdt-emoji", sfnt, 400, false));
 
         LoadedFace face = LoadedFace.open(new SystemFonts.Face(
                 null, 0, Set.of("test-cbdt-emoji"), "TestCBDT", 400, false, 5, new SystemFonts.MemoryFont(sfnt)));
@@ -71,11 +71,11 @@ public class BitmapEmojiTest {
     public void cbdtAndSbixRenderColouredPixelsOnPage() throws IOException {
         byte[] cbdtPng = solidPng(32, 32, 0x10, 0x70, 0xEE, 0xFF); // 青系
         byte[] cbdtSfnt = buildCbdtFont(32, cbdtPng);
-        assertTrue(WebFonts.register("test-cbdt-page", cbdtSfnt, 400, false));
+        assertTrue(WebFonts.shared().register("test-cbdt-page", cbdtSfnt, 400, false));
 
         byte[] sbixPng = solidPng(32, 32, 0xEE, 0x40, 0x20, 0xFF); // 赤系
         byte[] sbixSfnt = buildSbixFont(32, sbixPng);
-        assertTrue(WebFonts.register("test-sbix-page", sbixSfnt, 400, false));
+        assertTrue(WebFonts.shared().register("test-sbix-page", sbixSfnt, 400, false));
 
         int[] cbdtPx = renderEmoji("test-cbdt-page", "");
         assertHasColour(cbdtPx, 0x10, 0x70, 0xEE, "CBDT 絵文字の青系画素");

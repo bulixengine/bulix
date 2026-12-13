@@ -32,8 +32,8 @@ class WptTierListTest {
     @org.junit.jupiter.api.AfterEach
     void restoreTheContext() {
         com.nishiyu.enderframelib.core.EngineContext.current().updateHost(h -> saved);
-        com.nishiyu.enderframelib.core.css.CssParser.fontFaceCallback = null;
-        com.nishiyu.enderframelib.core.text.font.WebFonts.clear();
+        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withFontFaceRules(null));
+        com.nishiyu.enderframelib.core.text.font.WebFonts.shared().clear();
     }
 
     @Test

@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.core.css.CssParser;
 import com.nishiyu.enderframelib.core.net.HttpPolicy;
 import com.nishiyu.enderframelib.core.net.SafeHttpClient;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
@@ -45,8 +44,9 @@ public final class ViewerPage {
      */
     public static FontSources installFonts(String source) {
         FontSources fonts = new FontSources(new SafeHttpClient(HttpPolicy.publicOnly())).setBase(source);
-        com.nishiyu.enderframelib.core.EngineContext.current().updateHost(h -> h.withFontReader(fonts));
-        CssParser.fontFaceCallback = css -> FontFaceRules.extractAndRegister(css, null);
+        // 書体の読み手と @font-face の受け手は今の文脈へ（窓のビューアはプロセスの文脈。面は面ごとの文脈を持つ。M6a-0）
+        com.nishiyu.enderframelib.core.EngineContext.current().updateHost(h -> h.withFontReader(fonts)
+                .withFontFaceRules(css -> FontFaceRules.extractAndRegister(css, null)));
         return fonts;
     }
 
