@@ -38,6 +38,9 @@ final class OofRouter {
     /** 層ごとの、子へ渡す項・包含ブロックとして通した項（{@code f.oof} と同じ添字。通さない断片は null）・自分が置く項・子へ渡す項の表と、子の位置に足す基準。 */
     private OofRoute[][] pass = new OofRoute[8][], own = new OofRoute[8][], hosted = new OofRoute[8][];
     private OofRouteTable[] groups = new OofRouteTable[8];
+    /** 層ごとの、子へ渡す全ての項が同じ子へ入るならその箱（道の上の 1 本道。表を作らない）。{@link #ONE_UNKNOWN} はまだ調べていない。 */
+    private Object[] one = new Object[8];
+    private static final Object ONE_UNKNOWN = new Object(), ONE_MIXED = new Object();
     private float[] baseX = new float[8], baseY = new float[8];
     private int depth, misses;
     private long visits, slots;
@@ -65,6 +68,7 @@ final class OofRouter {
         for (int i = 0; i < depth; i++) {
             pass[i] = own[i] = hosted[i] = null;
             groups[i] = null;
+            one[i] = null;
         }
         depth = 0;
     }
@@ -79,7 +83,11 @@ final class OofRouter {
         if (rs == null) return null;
         float cx = x + baseX[d], cy = y + baseY[d];
         OofRoute[] out;
-        if (rs.length > TABLE_OVER) {
+        if (rs.length > TABLE_OVER && one(d) != ONE_MIXED) { // 全ての項が同じ子へ入る（道の上の 1 本道）
+            if (one[d] != b) return null;
+            out = new OofRoute[rs.length];
+            for (int i = 0; i < rs.length; i++) out[i] = rs[i].enter(cx, cy);
+        } else if (rs.length > TABLE_OVER) {
             OofRouteTable g = groups(d);
             int at = g.find(b);
             visits += g.takeProbes();
@@ -111,28 +119,43 @@ final class OofRouter {
             own = Arrays.copyOf(own, n);
             hosted = Arrays.copyOf(hosted, n);
             groups = Arrays.copyOf(groups, n);
+            one = Arrays.copyOf(one, n);
             baseX = Arrays.copyOf(baseX, n);
             baseY = Arrays.copyOf(baseY, n);
         }
-        int here = 0, down = 0;
+        int here = 0, down = 0, made = 0;
         if (in != null) for (OofRoute r : in) if (r.host == b) here++;
         if (in != null) down = in.length - here;
-        if (originated != null) for (OofRoute r : originated) if (r != null) down++;
-        OofRoute[] h = here == 0 ? null : new OofRoute[here], p = down == 0 ? null : new OofRoute[down];
-        here = down = 0;
-        if (in != null) {
-            for (OofRoute r : in) {
-                if (r.host == b) h[here++] = r;
-                else p[down++] = r;
+        if (originated != null) for (OofRoute r : originated) if (r != null) made++;
+        OofRoute[] h = here == 0 ? null : new OofRoute[here], p;
+        if (made == 0 && here == 0) {
+            p = in; // 全て子へ渡す: 受けた列をそのまま使う（書き換えるときは写す）
+        } else {
+            p = down + made == 0 ? null : new OofRoute[down + made];
+            here = down = 0;
+            if (in != null) {
+                for (OofRoute r : in) {
+                    if (r.host == b) h[here++] = r;
+                    else p[down++] = r;
+                }
             }
+            if (originated != null) for (OofRoute r : originated) if (r != null) p[down++] = r;
+            slots += here + down;
         }
-        if (originated != null) for (OofRoute r : originated) if (r != null) p[down++] = r;
-        for (int i = 0; i < down; i++) p[i] = pastContents(p[i]);
-        slots += here + down;
+        for (int i = 0; p != null && i < p.length; i++) {
+            OofRoute r = pastContents(p[i]);
+            if (r == p[i]) continue;
+            if (p == in) {
+                p = in.clone();
+                slots += p.length;
+            }
+            p[i] = r;
+        }
         pass[depth] = p;
         own[depth] = originated;
         hosted[depth] = h;
         groups[depth] = null;
+        one[depth] = ONE_UNKNOWN;
         baseX[depth] = baseY[depth] = 0f;
         depth++;
     }
@@ -153,20 +176,28 @@ final class OofRouter {
         OofRoute[] rs = d >= 0 ? pass[d] : null;
         if (rs == null) return null;
         List<OofRoute> hosted = null;
+        OofRoute[] out = rs; // 書き換えるときだけ写す（受けた列は層の通す列でもある）
         int keep = 0;
-        for (OofRoute r : rs) {
+        for (int i = 0; i < rs.length; i++) {
+            OofRoute r = rs[i];
             visits++;
             while (r.next != null && r.next.inner != null && r.host != r.next.box
                     && (r.next.box.kind == BoxKind.INLINE || r.next.box.kind == BoxKind.CONTENTS)) r = r.enter(0f, 0f);
-            if (r.next != null && r.host == r.next.box && r.next.box.kind == BoxKind.INLINE) {
+            boolean hostedHere = r.next != null && r.host == r.next.box && r.next.box.kind == BoxKind.INLINE;
+            if ((hostedHere || r != rs[i]) && out == rs) {
+                out = Arrays.copyOf(rs, rs.length);
+                slots += out.length;
+            }
+            if (hostedHere) {
                 if (hosted == null) hosted = new ArrayList<>(2);
                 hosted.add(r.enter(0f, 0f)); // 次の段は主の子（並びの文書の順に使う）
                 continue;
             }
-            rs[keep++] = r;
+            out[keep++] = r;
         }
-        if (keep != rs.length) pass[d] = keep == 0 ? null : Arrays.copyOf(rs, keep);
+        if (out != rs) pass[d] = keep == 0 ? null : keep == out.length ? out : Arrays.copyOf(out, keep);
         groups[d] = null;
+        one[d] = ONE_UNKNOWN;
         return hosted;
     }
 
@@ -174,6 +205,7 @@ final class OofRouter {
         depth--;
         pass[depth] = own[depth] = hosted[depth] = null;
         groups[depth] = null;
+        one[depth] = null;
     }
 
     /** 今の層の子の位置に足す基準（一様なチャンクの子はチャンクの位置から）。 */
@@ -205,6 +237,13 @@ final class OofRouter {
         int d = depth - 1;
         OofRoute[] rs = d >= 0 ? pass[d] : null;
         if (rs == null) return false;
+        if (rs.length > TABLE_OVER && one(d) != ONE_MIXED) {
+            for (LayoutFragment c : fc.frags) {
+                visits++;
+                if (c.box == one[d]) return true;
+            }
+            return false;
+        }
         if (rs.length > TABLE_OVER) {
             OofRouteTable g = groups(d);
             boolean hit = false;
@@ -225,6 +264,23 @@ final class OofRouter {
         return false;
     }
 
+    /** 層 {@code d} の子へ渡す全ての項が入る同じ子の箱（項が 1 本道でなければ {@link #ONE_MIXED}。調べるのは層ごとに 1 度）。 */
+    private Object one(int d) {
+        if (one[d] != ONE_UNKNOWN) return one[d];
+        OofRoute[] rs = pass[d];
+        Object box = null;
+        for (OofRoute r : rs) {
+            visits++;
+            Object b = r.next != null ? r.next.box : null;
+            if (b == null || (box != null && b != box)) {
+                box = ONE_MIXED;
+                break;
+            }
+            box = b;
+        }
+        return one[d] = box != null ? box : ONE_MIXED;
+    }
+
     private OofRouteTable groups(int d) {
         OofRouteTable g = groups[d];
         if (g == null) {
@@ -236,8 +292,13 @@ final class OofRouter {
     }
 
     /**
-     * 包含ブロック {@code f}（最新の箱の表 {@code latest}・{@code display}・物理の枠 {@code frame}）が置いた流れの外の断片のうち、道の上に重ねの文脈が
-     * あるものの項（{@code f.oof} と同じ添字。通さない断片は null。どれも通さなければ null）。部分木の最新の箱はたどってあること。
+     * 包含ブロック {@code f}（最新の箱の表 {@code latest}・{@code display}・物理の枠 {@code frame}）が置いた流れの外の断片のうち、包含ブロックより内側の層に
+     * 置くものの項（{@code f.oof} と同じ添字。通さない断片は null。どれも通さなければ null）。部分木の最新の箱はたどってあること。
+     *
+     * <p>置く層（主）は道の段のうち、重ねの文脈か、後に位置指定の中身を描くかもしれない兄弟がある最も内側の段（M9-2C ②。{@link #laterMayPaint}。
+     * 無い段は浅い層で文書の順に差し込んでも同じ順）。スクロールコンテナの中へは、より内側に重ねの文脈があるときだけ入る（順のためだけには
+     * 入らない: 窓の外の行を組まず、スクロールを 1 つの節にまとめられる）。道の途中に流れの外の箱があれば、その箱が同じ規則で置かれた層を
+     * 通る道に組み替える（{@link #through}）。</p>
      */
     static OofRoute[] originate(LayoutFragment f, Display display, SceneInlineBuilder.Frame frame, LatestBoxes latest) {
         OofRoute[] out = null;
@@ -247,30 +308,141 @@ final class OofRouter {
             BoxNode box = p.frag().box;
             // 直下の子・Top Layer の箱は包含ブロックに置く（Top Layer の所属は最新の箱が写した対話状態。M9-2A）
             if (path == null || path.inner == null || box == null || latest.of(box).topLayer() != 0) continue;
+            OofPath route = path;
             BoxNode host = null;
-            boolean moves = false, hostMoves = false;
-            boolean parentFlexGrid = flexOrGrid(display);
-            for (OofPath e = path; e.inner != null; e = e.inner) {
-                if (e.box.kind == BoxKind.CONTENTS) continue; // 層を作らない（子は親の層の子）
-                BoxNode lb = latest.of(e.box);
-                ComputedStyle st = new ComputedStyle(lb.style);
-                Display d = SceneNodes.displayOf(e.box, SceneNodes.nodeOf(e.box), st);
-                d = d != null ? d.blockified(st) : null;
-                if (d == null) break;
-                // 間の層が動く（スクロールコンテナの子・sticky の箱とその子孫）なら、位置は包含ブロックの子の原点から（M9-2C）
-                moves |= (lb.style.facts.scrollContainer && SceneNodes.nodeOf(e.box) != null) || lb.style.box.position == Position.STICKY;
-                if (!e.box.anonymousTableBox() && SceneLayerProps.createsStacking(lb, st, parentFlexGrid)) {
-                    host = e.box;
-                    hostMoves = moves;
+            boolean hostMoves = false;
+            if (!nestsOof(path, latest)) {
+                boolean moves = false, inScroller = false, parentFlexGrid = flexOrGrid(display);
+                for (OofPath e = path; e.inner != null; e = e.inner) {
+                    if (e.box.kind == BoxKind.CONTENTS) continue; // 層を作らない（子は親の層の子）
+                    int fl = flags(e, parentFlexGrid, latest);
+                    if ((fl & DEAD) != 0) break;
+                    // 間の層が動く（スクロールコンテナの子・sticky の箱とその子孫）なら、位置は包含ブロックの子の原点から（M9-2C）
+                    moves |= (fl & MOVES) != 0;
+                    if (hosts(fl, inScroller)) {
+                        host = e.box;
+                        hostMoves = moves;
+                    }
+                    inScroller = (inScroller && (fl & STACKS) == 0) || (fl & SCROLLS) != 0;
+                    parentFlexGrid = (fl & FLEX_GRID) != 0;
                 }
-                parentFlexGrid = flexOrGrid(d);
+            } else {
+                Through t = through(path, box, display, latest);
+                if (t != null) {
+                    route = t.route();
+                    host = t.host();
+                    hostMoves = t.moves();
+                }
             }
             if (host == null) continue;
             float[] r = frame.rect(p.x(), p.y(), p.frag().width, p.frag().height);
             if (out == null) out = new OofRoute[f.oof.length];
-            out[i] = new OofRoute(p, path, host, r[0], r[1], hostMoves ? new OofBase(f.box, r[0], r[1]) : null);
+            out[i] = new OofRoute(p, route, host, r[0], r[1], hostMoves ? new OofBase(f.box, r[0], r[1]) : null);
         }
         return out;
+    }
+
+    private static final int STACKS = 1, SCROLLS = 2, MOVES = 4, LATER = 8, OOF_ABS = 16, OOF_FIXED = 32, CB_ABS = 64, CB_FIXED = 128, DEAD = 256,
+            FLEX_GRID = 512;
+
+    /** 段の箱が主になるか（{@code inScroller}: 外側のスクロールコンテナの中で、その後に重ねの文脈が無い）。 */
+    private static boolean hosts(int fl, boolean inScroller) {
+        return (fl & STACKS) != 0 || (!inScroller && (fl & SCROLLS) == 0 && (fl & LATER) != 0);
+    }
+
+    /** 道の段 {@code e} の箱の性質（{@code parentFlexGrid}: 箱の木の親がフレックス・グリッドの容器）。 */
+    private static int flags(OofPath e, boolean parentFlexGrid, LatestBoxes latest) {
+        BoxNode lb = latest.of(e.box);
+        ComputedStyle st = new ComputedStyle(lb.style);
+        Display d = SceneNodes.displayOf(e.box, SceneNodes.nodeOf(e.box), st);
+        d = d != null ? d.blockified(st) : null;
+        if (d == null) return DEAD;
+        Position pos = lb.style.box.position;
+        boolean scroller = lb.style.facts.scrollContainer && SceneNodes.nodeOf(e.box) != null;
+        int fl = 0;
+        if (!e.box.anonymousTableBox() && SceneLayerProps.createsStacking(lb, st, parentFlexGrid)) fl |= STACKS;
+        if (scroller) fl |= SCROLLS;
+        if (scroller || pos == Position.STICKY) fl |= MOVES;
+        // フレックス・グリッドの項目は order の順に描く（文書の順で親に差し込めない）ので、項目の層に置く
+        if (parentFlexGrid || laterMayPaint(e, lb, latest)) fl |= LATER;
+        if (pos == Position.ABSOLUTE) fl |= OOF_ABS;
+        if (pos == Position.FIXED) fl |= OOF_FIXED;
+        if (holdsAbsolute(lb)) fl |= CB_ABS;
+        if (lb.style.facts.containsFixed) fl |= CB_FIXED;
+        if (flexOrGrid(d)) fl |= FLEX_GRID;
+        return fl;
+    }
+
+    /** 道の途中（先頭の段より内側）に流れの外の箱があるか。 */
+    private static boolean nestsOof(OofPath path, LatestBoxes latest) {
+        for (OofPath e = path.inner; e != null && e.inner != null; e = e.inner) {
+            Position pos = latest.of(e.box).style.box.position;
+            if (pos == Position.ABSOLUTE || pos == Position.FIXED) return true;
+        }
+        return false;
+    }
+
+    /** 組み替えた道 {@code route}（層の木の上の段と箱自身）・主・主までの段が動くか。 */
+    private record Through(OofPath route, BoxNode host, boolean moves) { }
+
+    /**
+     * 途中に流れの外の箱 B がある、箱 {@code box} の道を層の木の上の段（{@code display: contents} を除く）に組み替える（主が無ければ null）: B の層は
+     * B の包含ブロックの段から同じ規則で選んだ層の子なので、その間の段は B の層の祖先でない。間の段を除いて B を続け、主はその列で選ぶ。
+     * 主より内側は元の段のまま（主に置くときの文書の順の鍵）。
+     */
+    private static Through through(OofPath path, BoxNode box, Display display, LatestBoxes latest) {
+        int n = 0;
+        for (OofPath e = path; e.inner != null; e = e.inner) if (e.box.kind != BoxKind.CONTENTS) n++;
+        OofPath[] lv = new OofPath[n];
+        int[] fl = new int[n], eff = new int[n];
+        boolean parentFlexGrid = flexOrGrid(display), dead = false;
+        n = 0;
+        for (OofPath e = path; e.inner != null; e = e.inner) {
+            if (e.box.kind == BoxKind.CONTENTS) continue;
+            lv[n] = e;
+            fl[n] = dead ? DEAD : flags(e, parentFlexGrid, latest);
+            dead |= (fl[n] & DEAD) != 0;
+            parentFlexGrid = (fl[n] & FLEX_GRID) != 0;
+            n++;
+        }
+        int m = 0;
+        for (int i = 0; i < n; i++) {
+            eff[m++] = i;
+            if (i == 0 || (fl[i] & (OOF_ABS | OOF_FIXED)) == 0) continue;
+            int cb = (fl[i] & OOF_FIXED) != 0 ? CB_FIXED : CB_ABS, k = m - 2;
+            while (k >= 0 && (fl[eff[k]] & cb) == 0) k--;
+            int h = hostIn(eff, fl, k + 1, m - 2), keep = h >= 0 ? h : k;
+            eff[keep + 1] = i;
+            m = keep + 2;
+        }
+        int h = hostIn(eff, fl, 0, m - 1);
+        if (h < 0) return null;
+        boolean moves = false;
+        for (int t = 0; t <= h; t++) moves |= (fl[eff[t]] & MOVES) != 0;
+        // 主までは層の木の段、主より内側は箱の木の段（主の子の並びに文書の順で差し込む鍵は、主の箱の木の子）
+        OofPath route = OofPath.of(box);
+        for (int i = n - 1; i > eff[h]; i--) route = route.lift(lv[i].box);
+        for (int t = h; t >= 0; t--) route = route.lift(lv[eff[t]].box);
+        return new Through(route, lv[eff[h]].box, moves);
+    }
+
+    /** 段の列 {@code eff}（{@code fl} の添字）の {@code from}..{@code to} のうち主になる最も内側の位置（無ければ -1。外側のスクロールの状態は持ち込まない）。 */
+    private static int hostIn(int[] eff, int[] fl, int from, int to) {
+        int host = -1;
+        boolean inScroller = false;
+        for (int t = from; t <= to; t++) {
+            int f = fl[eff[t]];
+            if ((f & DEAD) != 0) break;
+            if (hosts(f, inScroller)) host = t;
+            inScroller = (inScroller && (f & STACKS) == 0) || (f & SCROLLS) != 0;
+        }
+        return host;
+    }
+
+    /** 箱が絶対配置の子孫の包含ブロックになるか（{@code position} が static でない、{@code transform} など、{@code will-change}）。 */
+    private static boolean holdsAbsolute(BoxNode lb) {
+        Position pos = lb.style.box.position;
+        return (pos != null && pos != Position.STATIC) || lb.style.facts.containsFixed || lb.style.facts.containsAbsolute;
     }
 
     /** 箱 {@code b} の層が子へ渡す項（受けた {@code in} と通す {@code originated}）のどれかが、行の中のインラインの箱の段へ進むか。 */
@@ -288,6 +460,32 @@ final class OofRouter {
     /** 通した項 {@code originated}（{@link #originate}）のどれかが位置の基準を持つか（包含ブロックの層の印 {@link SceneLayer#FLAG_PLACES_OOF_AWAY}）。 */
     static boolean withBase(OofRoute[] originated) {
         if (originated != null) for (OofRoute r : originated) if (r != null && r.base != null) return true;
+        return false;
+    }
+
+    /** 子を調べる数の上限（越える子を持つ箱の段は描くかもしれないとみなす。1 段の費用を兄弟の数に比例させず、同じ親の兄弟は同じ答え）。 */
+    private static final int LATER_SCAN = 8;
+
+    /**
+     * 道の段 {@code e}（箱 {@code lb} は最新の箱）で、道の次の子より後の兄弟（{@code display: contents} の中の兄弟を含む）が位置指定の中身を描くかもしれないか
+     * （M9-2C ②）。描かないのは文字と、包含ブロックがこの段より外の流れの外の箱（同じ規則で同じか浅い層に、文書の順で後に置かれる）だけ。
+     * 子が {@link #LATER_SCAN} を越える箱は調べずに描くかもしれないとみなす。
+     */
+    private static boolean laterMayPaint(OofPath e, BoxNode lb, LatestBoxes latest) {
+        boolean staticBox = !holdsAbsolute(lb); // 絶対配置の兄弟の包含ブロックがこの段の箱でない
+        for (OofPath f = e; f.inner != null; f = f.inner) {
+            if (f != e && f.box.kind != BoxKind.CONTENTS) break;
+            var kids = f.box.flow;
+            if (kids.size() > LATER_SCAN) return true;
+            for (int i = kids.size() - 1; i >= 0; i--) {
+                BoxNode s = kids.get(i);
+                if (s == f.inner.box) break;
+                if (s.kind == BoxKind.TEXT) continue;
+                Position sp = latest.of(s).style.box.position;
+                if (sp == Position.FIXED || (sp == Position.ABSOLUTE && staticBox)) continue;
+                return true;
+            }
+        }
         return false;
     }
 

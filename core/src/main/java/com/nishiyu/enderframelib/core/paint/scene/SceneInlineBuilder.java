@@ -101,12 +101,36 @@ final class SceneInlineBuilder {
             Draft d = boxes.get(n);
             if (d == null) {
                 d = inlineDraft(n, cur, cbw, session);
-                parent.add(d, 0f, 0f);
+                if (parent == ownerDraft) inFlowOrder(ownerDraft, d, n, owner, latestOwner);
+                else parent.add(d, 0f, 0f);
                 boxes.put(n, d);
             }
             parent = d;
         }
         return parent;
+    }
+
+    /**
+     * 行を持たない（空の）インラインの箱の下書き {@code d} を、箱 {@code owner} の下書きの子の並びに文書の順で差し込む（M9-2C ②。末尾に足すと
+     * 後の兄弟のブロックの層より後になり、置いた流れの外の層が後の兄弟の上に出る）。番号の無い子（行の無名の箱）は飛ばす。
+     */
+    private static void inFlowOrder(Draft ownerDraft, Draft d, BoxNode n, BoxNode owner, BoxNode latestOwner) {
+        Map<Object, Integer> order = SceneNodes.flowOrder(owner, latestOwner);
+        Integer mine = order.get(n);
+        List<Child> kids = ownerDraft.children;
+        int at = kids.size();
+        if (mine != null) {
+            for (int i = 0; i < kids.size(); i++) {
+                Object it = kids.get(i).item();
+                Object box = it instanceof Draft k ? k.box : it instanceof SceneLayer l ? l.box : null;
+                Integer o = box != null ? order.get(box) : null;
+                if (o != null && o > mine) {
+                    at = i;
+                    break;
+                }
+            }
+        }
+        kids.add(at, new Child(d, 0f, 0f));
     }
 
     private static boolean pathTo(BoxNode from, BoxNode target, int index, List<BoxNode> path, List<Integer> at) {

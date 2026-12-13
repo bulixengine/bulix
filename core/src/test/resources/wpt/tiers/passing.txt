@@ -2988,6 +2988,7 @@ css/CSS2/positioning/position-relative-009.xht
 css/CSS2/positioning/position-relative-013.xht
 css/CSS2/positioning/position-relative-014.xht
 css/CSS2/positioning/position-relative-015.xht
+css/CSS2/positioning/position-relative-016.xht
 css/CSS2/positioning/position-relative-017.xht
 css/CSS2/positioning/position-relative-018.xht
 css/CSS2/positioning/position-relative-019.xht
@@ -4032,6 +4033,7 @@ css/compositing/mix-blend-mode/mix-blend-mode-parent-element-overflow-scroll-ble
 css/compositing/mix-blend-mode/mix-blend-mode-parent-element-overflow-scroll.html
 css/compositing/mix-blend-mode/mix-blend-mode-parent-with-border-radius.html
 css/compositing/mix-blend-mode/mix-blend-mode-plus-lighter-basic.html
+css/compositing/mix-blend-mode/mix-blend-mode-root-element-group.html
 css/compositing/mix-blend-mode/mix-blend-mode-sibling-with-3D-transform.html
 css/compositing/mix-blend-mode/mix-blend-mode-simple.html
 css/compositing/mix-blend-mode/mix-blend-mode-stacking-context-001.html
@@ -4525,6 +4527,7 @@ css/css-break/grid/grid-item-oof-003.html
 css/css-break/grid/grid-item-oof-006.html
 css/css-break/grid/grid-item-oof-011.html
 css/css-break/grid/grid-item-oof-012.html
+css/css-break/grid/grid-item-oof-014.html
 css/css-break/grid/monolithic-overflow-001.tentative.html
 css/css-break/grid/monolithic-overflow-002.tentative.html
 css/css-break/grid/monolithic-overflow-003.tentative.html
@@ -5413,6 +5416,7 @@ css/css-flexbox/flex-item-min-height-min-content.html
 css/css-flexbox/flex-item-min-width-min-content.html
 css/css-flexbox/flex-item-percentage-in-nested-flex-bsize-001.html
 css/css-flexbox/flex-item-percentage-in-nested-flex-bsize-002.html
+css/css-flexbox/flex-item-position-relative-001.html
 css/css-flexbox/flex-item-transferred-sizes-padding-border-sizing.html
 css/css-flexbox/flex-item-transferred-sizes-padding-content-sizing.html
 css/css-flexbox/flex-item-vertical-align.html
@@ -5914,6 +5918,7 @@ css/css-flexbox/multiline-min-preferred-width.html
 css/css-flexbox/negative-margins-001.html
 css/css-flexbox/order-painting.html
 css/css-flexbox/order/order-abs-children-painting-order-different-container.html
+css/css-flexbox/order/order-abs-children-painting-order.html
 css/css-flexbox/order/order-with-column-reverse.html
 css/css-flexbox/order/order-with-row-reverse.html
 css/css-flexbox/ortho-table-item-001.html
@@ -6717,6 +6722,7 @@ css/css-grid/grid-items/grid-items-relative-offsets-001.html
 css/css-grid/grid-items/grid-items-relative-offsets-002.html
 css/css-grid/grid-items/grid-items-relative-positioned-containing-block-001.html
 css/css-grid/grid-items/grid-items-relative-positioned-containing-block-002.html
+css/css-grid/grid-items/grid-items-relative-positioned-containing-block-003.html
 css/css-grid/grid-items/grid-items-relative-positioned-containing-block-004.html
 css/css-grid/grid-items/grid-items-relative-positioned-containing-block-005.html
 css/css-grid/grid-items/grid-items-relative-positioned-containing-block-006.html
@@ -7781,6 +7787,7 @@ css/css-position/sticky/position-sticky-bottom-006.html
 css/css-position/sticky/position-sticky-in-fixed-container.html
 css/css-position/sticky/position-sticky-margins-002.html
 css/css-position/sticky/position-sticky-rtl.html
+css/css-position/sticky/position-sticky-stacking-context-002.html
 css/css-position/sticky/position-sticky-table-td-subpixel-zoom.html
 css/css-pseudo/before-as-flex-container.html
 css/css-pseudo/file-selector-button-float.html
