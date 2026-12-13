@@ -28,7 +28,7 @@ import java.util.function.Consumer;
  * <p>描画スレッドだけが触る。フレームを跨いで持つのはテクスチャ（資源）と会計だけで、層の中身は持ち越さない（借りた側が消すか全部を書く）。</p>
  */
 final class GpuWorkLayers {
-    /** 既定の予算（作業用の層の物理寸法の RGBA8 のバイト）。ホスト・デバイスの予算への接続は M9-2J。 */
+    /** 既定の予算（作業用の層の物理寸法の RGBA8 のバイト）。面の予算が狭ければ毎フレームそれに合わせて縮める（{@code GpuResources}。M9-2J）。 */
     static final long DEFAULT_BUDGET = 512L << 20;
     /**
      * 物理寸法の刻み（画素）。幅 120〜151px・高さ 110px のぼかしを保つ層に置いて 1px ずつ広げる系列（§4.5。{@code GpuWorkLayersTest}）で
@@ -175,12 +175,36 @@ final class GpuWorkLayers {
             Slot s = slots.get(i);
             if (frame - s.lastUse >= IDLE_FRAMES) evict(i);
         }
+        fit();
+    }
+
+    /** 予算を超えた分の空きの古い層を閉じる（使用中の層は閉じない）。閉じたバイトを返す。 */
+    long fit() {
+        long freed = 0;
         while (liveBytes > budget) {
             int oldest = oldestFree(0, 0);
             if (oldest < 0) break;
+            freed += slots.get(oldest).bytes;
             evict(oldest);
         }
+        return freed;
     }
+
+    /** 空きの層を全て閉じる（低メモリの知らせ。M9-2J。使用中の層は閉じない）。閉じたバイトを返す。 */
+    long evictFree() {
+        long freed = 0;
+        for (int i = slots.size() - 1; i >= 0; i--) {
+            if (slots.get(i).inUse) continue;
+            freed += slots.get(i).bytes;
+            evict(i);
+        }
+        return freed;
+    }
+
+    /** 生きている層（使用中と空き）のバイトと、作った層の数（資源の勘定。M9-2J）。 */
+    long liveBytes() { return liveBytes; }
+
+    long created() { return created; }
 
     /** 空きの古い層から、{@code bytes} 分まで閉じる（物理寸法 {@code keepW}×{@code keepH} の層は今使うので残す）。 */
     private void reclaim(long bytes, int keepW, int keepH) {

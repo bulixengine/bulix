@@ -47,6 +47,24 @@ public interface RenderBackend extends AutoCloseable {
         PngEncoder.write(file, pixmap());
     }
 
+    /**
+     * この描画器の資源の勘定（M9-2J。{@code ResourcePool} に開いたもの。作ったときは上限の無い自分だけの予算）。数えない描画器は null。
+     */
+    default com.nishiyu.enderframelib.core.paint.budget.ResourceAccount account() {
+        return null;
+    }
+
+    /** 勘定を替える（ホストの予算に入れる。前の勘定は閉じる。数えない描画器は何もしない）。描くスレッドで、フレームの外で呼ぶ。 */
+    default void account(com.nishiyu.enderframelib.core.paint.budget.ResourceAccount account) {
+    }
+
+    /**
+     * 予算が返すよう求めていれば（{@code account().pending()}）、描かずに空きの作業用の層・保つ層を返す。描くスレッドで、フレームの外で呼ぶ
+     * （描くフレームは {@link #render} の初めにも行う）。求めが無ければ何もしない。
+     */
+    default void reclaim() {
+    }
+
     /** 保持している資源を解放する。既定は何もしない。 */
     @Override
     default void close() {

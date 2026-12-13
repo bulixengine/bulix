@@ -73,6 +73,15 @@ public final class EnderEngine {
         return platform().createEvent(Objects.requireNonNull(type, "type"), bubbles, cancelable);
     }
 
+    /**
+     * 画素の資源の予算を作る（計画書 M9-2J）: CPU のヒープの画素と GPU の論理容量のバイトの上限（{@link ResourceBudget#UNLIMITED} は上限なし）。
+     * {@link Builder#resourceBudget} で複数の面に渡すと、それらの面の合計を抑え、使用量を {@link ResourceBudget#usage} で見られる。
+     * 低メモリの知らせは {@link ResourceBudget#trim}、上限の縮小・復旧は {@link ResourceBudget#limits}。
+     */
+    public static ResourceBudget resourceBudget(long cpuBytes, long gpuBytes) {
+        return platform().createResourceBudget(cpuBytes, gpuBytes);
+    }
+
     /** {@code new AbortController()} に当たるものを作る（{@link com.nishiyu.enderframelib.api.event.AddEventListenerOptions} の {@code signal} などへ渡す）。 */
     public static com.nishiyu.enderframelib.api.event.AbortSignal.Controller createAbortController() {
         return platform().createAbortController();
@@ -111,6 +120,7 @@ public final class EnderEngine {
         private java.util.function.Function<String, String> i18n;
         private java.util.function.Function<String, String> resources;
         private boolean manualTime;
+        private ResourceBudget resourceBudget;
 
         private Builder(String html) {
             this.html = html;
@@ -270,11 +280,20 @@ public final class EnderEngine {
             return this;
         }
 
+        /**
+         * 画素の資源の予算（{@link EnderEngine#resourceBudget} で作ったもの）。同じ予算を渡した面の合計を抑える。渡さなければ上限の無い
+         * この面だけの予算（使用量は {@link WebViewSurface#resourceUsage}）。大きさを変えて描画器を作り直しても同じ予算で数える。
+         */
+        public Builder resourceBudget(ResourceBudget budget) {
+            this.resourceBudget = Objects.requireNonNull(budget, "budget");
+            return this;
+        }
+
         /** 面を作ってマウントする。 */
         public WebViewSurface build() {
             return platform().create(new EnginePlatform.Spec(html, width, height, dpr, clearColor, target, sink,
                     java.util.List.copyOf(fonts), systemFonts, images, webImages, localImages,
-                    videoDecoder != null ? videoDecoder : installedVideoDecoder(), gpuApi, hostGpu, i18n, resources, manualTime));
+                    videoDecoder != null ? videoDecoder : installedVideoDecoder(), gpuApi, hostGpu, i18n, resources, manualTime, resourceBudget));
         }
 
         /**

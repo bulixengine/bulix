@@ -20,6 +20,7 @@ import com.nishiyu.enderframelib.api.SurfaceFont;
 import com.nishiyu.enderframelib.api.SurfaceImage;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
+import com.nishiyu.enderframelib.core.paint.budget.ResourcePool;
 import com.nishiyu.enderframelib.core.paint.software.OverrideImages;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.font.WebFonts;
@@ -72,6 +73,11 @@ public final class EngineSurface implements WebViewSurface {
         }
 
         @Override
+        public com.nishiyu.enderframelib.api.ResourceBudget createResourceBudget(long cpuBytes, long gpuBytes) {
+            return new EngineBudget(new ResourcePool(cpuBytes, gpuBytes));
+        }
+
+        @Override
         public void workerThreads(int threads) {
             com.nishiyu.enderframelib.core.layout.LayoutTaskPool.setWorkerThreads(threads);
         }
@@ -97,6 +103,8 @@ public final class EngineSurface implements WebViewSurface {
     private final PixelSink sink;
     private final float dpr;
     private final ImageProvider images;
+    /** 描画器の資源を数える予算（M9-2J。Builder の予算か、この面だけの上限の無い予算）。大きさを変えて作り直した描画器も同じ予算で数える。 */
+    private final ResourcePool budget;
     private final UiStateStore store;
     private final SurfaceState state;
     private final List<SurfaceLifecycleListener> listeners = new CopyOnWriteArrayList<>();
@@ -110,8 +118,10 @@ public final class EngineSurface implements WebViewSurface {
     private com.nishiyu.enderframelib.core.kernel.Clock.Manual frameClock;
 
     private EngineSurface(com.nishiyu.enderframelib.core.EngineContext context, WebFonts webFonts, StandaloneHost view, BackendFactory factory,
-                          GpuBackendProvider[] gpuProvider, PixelSink sink, RenderBackend backend, int w, int h, float dpr, ImageProvider images) {
+                          GpuBackendProvider[] gpuProvider, PixelSink sink, RenderBackend backend, int w, int h, float dpr, ImageProvider images,
+                          ResourcePool budget) {
         this.context = context;
+        this.budget = budget;
         this.webFonts = webFonts;
         this.images = images;
         this.gpuProvider = gpuProvider;
@@ -214,11 +224,13 @@ public final class EngineSurface implements WebViewSurface {
                 };
             }
         };
+        ResourcePool budget = budgetFor(s);
         RenderBackend backend = f.create(s.width(), s.height(), s.devicePixelRatio());
         try {
+            backend.account(budget.open("surface"));
             StandaloneHost view = new StandaloneHost(s.html(), s.width(), s.height(), fonts).images(images);
             if (s.i18n() != null) applyI18n(view);
-            EngineSurface surface = new EngineSurface(context, registry, view, f, gpuProvider, s.sink(), backend, s.width(), s.height(), s.devicePixelRatio(), images);
+            EngineSurface surface = new EngineSurface(context, registry, view, f, gpuProvider, s.sink(), backend, s.width(), s.height(), s.devicePixelRatio(), images, budget);
             ImageProvider.Web web = images instanceof ImageProvider.Web x ? x : images instanceof OverrideImages o ? o.web() : null;
             if (web != null) web.mediaControls(view.ui().interactionState().media()); // 要素の再生の操作（M6i ⑤）
             surface.translate = s.i18n() != null;
@@ -287,6 +299,13 @@ public final class EngineSurface implements WebViewSurface {
         else com.nishiyu.enderframelib.core.EngineContext.runWith(context, body);
     }
 
+    /** Builder の予算（エンジンの作った {@link ResourcePool} だけを受け取る）か、この面だけの上限の無い予算。 */
+    private static ResourcePool budgetFor(EnginePlatform.Spec s) {
+        if (s.resourceBudget() == null) return ResourcePool.unlimited();
+        if (s.resourceBudget() instanceof EngineBudget b) return b.pool();
+        throw new IllegalArgumentException("resourceBudget は EnderEngine.resourceBudget で作ったものを渡す");
+    }
+
     /** 公開 API の {@link HostGpu} を、core の中立な {@link HostDevice} へ。 */
     private static HostDevice hostDevice(HostGpu h) {
         if (h == null) return null;
@@ -351,6 +370,7 @@ public final class EngineSurface implements WebViewSurface {
         if (width <= 0 || height <= 0) throw new IllegalArgumentException("size must be positive");
         if (width == w && height == h) return;
         RenderBackend next = in(() -> factory.create(width, height, dpr));
+        next.account(budget.open("surface"));
         RenderBackend old = backend;
         backend = next;
         w = width;
@@ -363,7 +383,10 @@ public final class EngineSurface implements WebViewSurface {
     @Override
     public boolean frame(long nowMs, boolean force) {
         if (frameClock != null && nowMs > frameClock.millis()) frameClock.advanceMillis(nowMs - frameClock.millis()); // 時計は戻さない
-        boolean drew = in(() -> view.frame(nowMs, backend, force));
+        boolean drew = in(() -> {
+            backend.reclaim(); // 予算の求めがあれば、描く前に返す（描かないフレームでも。M9-2J）
+            return view.frame(nowMs, backend, force);
+        });
         if (drew && sink != null) {
             var pm = backend.pixmap();
             sink.accept(pm.pixels(), pm.width(), pm.height());
@@ -385,7 +408,19 @@ public final class EngineSurface implements WebViewSurface {
     }
 
     @Override public void invalidate() { run(view::invalidate); }
-    @Override public boolean needsFrame() { return in(view::needsFrame); }
+    @Override public boolean needsFrame() { return in(view::needsFrame) || reclaimPending(); }
+
+    /** 予算が返すよう求めている（次の {@link #frame} で返す。M9-2J）。 */
+    private boolean reclaimPending() {
+        var a = backend.account();
+        return a != null && a.pending();
+    }
+
+    @Override
+    public com.nishiyu.enderframelib.api.ResourceUsage resourceUsage() {
+        var a = backend.account();
+        return a != null ? EngineBudget.api(a.usage()) : new com.nishiyu.enderframelib.api.ResourceUsage(0, 0, 0, 0, 0, 0, 0, Map.of());
+    }
     @Override public boolean scrollToAnchor(String id) { return in(() -> view.scrollToAnchor(id)); }
     @Override public SurfaceState state() { return state; }
     @Override public void addLifecycleListener(SurfaceLifecycleListener l) { if (l != null) listeners.add(l); }

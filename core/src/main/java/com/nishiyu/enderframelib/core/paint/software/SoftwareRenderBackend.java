@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.SceneWalker;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import com.nishiyu.enderframelib.core.paint.resource.PaintResources;
+import com.nishiyu.enderframelib.core.paint.budget.ResourceAccount;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.List;
@@ -19,10 +20,15 @@ import java.util.List;
  *
  * <p>同じインスタンスで {@link #render} を繰り返すと、補間の状態を保ったまま次のフレームを描く（トランジションが進む）。
  * 前のフレームとのシーンの違いと走査器が決めた範囲だけを 64×64 タイルで塗り直す（{@link #partialRepaint}）。スレッドセーフではない。
+ *
+ * <p>画面の画素と保つ層の画素を面の予算の勘定（{@link #account}。M9-2J）へ知らせ、保つ層は予算の空きまでにする。予算が返すよう求めれば
+ * 描く前（描かないフレームは {@link #reclaim}）に保つ層を捨てる（画面の絵はそのままで、次に保つフレームは全面）。
  */
 public final class SoftwareRenderBackend implements RenderBackend {
     private final SceneRasterizer raster;
     final SceneWalker walker;
+    private ResourceAccount account;
+    private long seenCreated;
 
     /** CSS px の大きさ {@code cssW × cssH}・等倍の描画先を作る。 */
     public SoftwareRenderBackend(int cssW, int cssH) { this(cssW, cssH, 1f); }
@@ -48,6 +54,50 @@ public final class SoftwareRenderBackend implements RenderBackend {
     private SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, PaintResources resources, SceneRasterizer.Switches switches) {
         this.raster = new SceneRasterizer(cssW, cssH, devicePixelRatio, resources, java.util.Objects.requireNonNull(switches, "switches"));
         this.walker = raster.walker;
+        this.account = raster.retained.cpu().account;
+    }
+
+    @Override public ResourceAccount account() { return account; }
+
+    /** 勘定を替える（前の勘定は閉じる。M9-2J）。 */
+    @Override
+    public void account(ResourceAccount next) {
+        if (next == account) return;
+        account.close();
+        account = raster.retained.cpu().account = next;
+        report();
+    }
+
+    /** 予算の求めがあれば、描かずに保つ層を捨てる（M9-2J。CPU の再生成できる資源は保つ層だけ）。 */
+    @Override
+    public void reclaim() {
+        if (account.takeReclaim() == ResourceAccount.NONE) return;
+        long before = raster.retained.heldBytes();
+        raster.dropRetained();
+        measure();
+        account.count(0, Math.max(0L, before - raster.retained.heldBytes()));
+    }
+
+    /** 描いた後: 今のバイトを書き、このフレームに予算に削られた印を予算へ出す。 */
+    private void report() {
+        measure();
+        account.publish();
+    }
+
+    /** 今のバイトと新しく確保した回数を勘定へ書く（返した後にも。削られた印はフレームの終わりにだけ出す）。 */
+    private void measure() {
+        long fixed = raster.retained.cpu().fixedBytes(); // 合成の作業用のタイルは捨てても残る
+        account.hold(ResourceAccount.CPU_SCREEN, (raster.isRootAllocated() ? 4L * raster.screen.width() * raster.screen.height() : 0L) + fixed);
+        account.hold(ResourceAccount.CPU_RETAINED, raster.retained.heldBytes() - fixed);
+        long created = raster.retained.cpu().created;
+        account.count(created - seenCreated, 0);
+        seenCreated = created;
+    }
+
+    /** 勘定を閉じる（画素はヒープなので捨てるだけ）。 */
+    @Override
+    public void close() {
+        account.close();
     }
 
     /** 根の画素を確保済みか（診断・テスト用）。 */
@@ -85,7 +135,12 @@ public final class SoftwareRenderBackend implements RenderBackend {
     @Override public PreparedFrame prepare(RenderFrame f) { return raster.prepare(f); }
 
     /** 描画先を塗り直し、準備したフレームを描く（{@link SceneRasterizer#paint}）。 */
-    @Override public void render(PreparedFrame p) { raster.paint(p); }
+    @Override
+    public void render(PreparedFrame p) {
+        reclaim();
+        raster.paint(p);
+        report();
+    }
 
     /** 診断用: 差分描画したフレーム数。 */
     public long partialFrames() { return raster.partialFrames; }

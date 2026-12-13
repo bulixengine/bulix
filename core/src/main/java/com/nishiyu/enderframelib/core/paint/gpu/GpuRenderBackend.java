@@ -58,6 +58,8 @@ public final class GpuRenderBackend implements RenderBackend {
     final GpuDamagePass damage = new GpuDamagePass(this);
     /** スクロールの保持層（M3b-4b）と、層割りの保つ層のテクスチャ（M3g-10。走査と範囲の簿記は {@link SceneRasterizer} が持つ）。 */
     final GpuRetainedLayers retained = new GpuRetainedLayers(this);
+    /** 作業用の層と保つ層を面の予算へつなぐ勘定（M9-2J）。 */
+    final GpuResources res = new GpuResources(this);
 
     /** 主の描画先（画面）の大きさ。 */
     int width;
@@ -70,7 +72,7 @@ public final class GpuRenderBackend implements RenderBackend {
     private int maxLayerDepth = DEFAULT_MAX_LAYER_DEPTH;
     int rectOps = RectStream.ALL_OPS;
     /** 走査と図形への分解・画布が受け取らなかった図形の CPU の画素（M3b-4.28。CPU の描画器ではなく、この描画器が回す部品）。 */
-    private SceneRasterizer cpu;
+    SceneRasterizer cpu;
     RectStream rects;
 
     private GpuPipeline texBlendPipeline;
@@ -80,7 +82,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
     private GpuTexture mainTarget;
     /** CPU が描いた画素を重ねるテクスチャ（描く先の大きさごとに 1 枚。保つ層の中身は層の大きさ）。 */
-    private final HashMap<Long, GpuTexture> overlayTex = new HashMap<>();
+    final HashMap<Long, GpuTexture> overlayTex = new HashMap<>();
     /** 大きさごとの CPU の画素のテクスチャの数の上限（越えたら全て捨てて作り直す）。 */
     private static final int MAX_OVERLAYS = 4;
     GpuTexture dummyTex;
@@ -186,7 +188,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
     /** 走査と図形への分解の部品（補間の状態はフレームのシーンが持つビューの表。文字・画像の供給元は自分のものを共有する）。 */
     private SceneRasterizer newRasterizer(int cssW, int cssH) {
-        return new SceneRasterizer(cssW, cssH, dpr, resources, SceneRasterizer.Switches.DEFAULT, retained);
+        return new SceneRasterizer(cssW, cssH, dpr, resources, SceneRasterizer.Switches.DEFAULT, retained, cpu); // 字形の記憶は引き継ぐ
     }
 
     private void initResources() {
@@ -287,8 +289,8 @@ public final class GpuRenderBackend implements RenderBackend {
     public long[] workLayers() { long[] st = work.stats(); return new long[]{st[0], st[1]}; }
     /** 作業用の層の会計と数（{@link GpuWorkLayers#stats} の並び。M9-2H の試験）。 */
     public long[] workLayerStats() { return work.stats(); }
-    /** 作業用の層の予算のバイト（既定 {@link GpuWorkLayers#DEFAULT_BUDGET}。ホスト・デバイスの予算への接続は M9-2J）。 */
-    public GpuRenderBackend workLayerBudget(long bytes) { work.budget(bytes); return this; }
+    /** 作業用の層の予算のバイトの上限（既定 {@link GpuWorkLayers#DEFAULT_BUDGET}。面の予算が狭ければ毎フレームその空きまで。M9-2J）。 */
+    public GpuRenderBackend workLayerBudget(long bytes) { res.workCeiling(bytes); return this; }
     /** 作業用の層の物理寸法の刻み（既定 {@link GpuWorkLayers#DEFAULT_GRAIN}。1 は使う範囲どおりに確保する。比較の基準・刻みの実測用）。 */
     public GpuRenderBackend workLayerGrain(int px) { work.grain(px); return this; }
     public int atlasSize() { return canvas.atlasSize(); }
@@ -318,10 +320,18 @@ public final class GpuRenderBackend implements RenderBackend {
             mainTarget = device.createTexture(TextureDesc.rgba8(width, height, true));
             for (GpuTexture t : overlayTex.values()) t.close();
             overlayTex.clear();
+            res.report();
         } finally {
             host.exit();
         }
     }
+
+    @Override public com.nishiyu.enderframelib.core.paint.budget.ResourceAccount account() { return res.account; }
+    @Override public void account(com.nishiyu.enderframelib.core.paint.budget.ResourceAccount a) { res.account(a); }
+    /** 予算の求めがあれば描かずに返す（M9-2J。描くスレッドで、フレームの外）。 */
+    @Override public void reclaim() { if (!closed && res.account.pending()) { host.enter(); try { res.reclaim(); } finally { host.exit(); } } }
+    void dropRetained() { cpu.dropRetained(); }
+    long retainedScratchBytes() { return cpu.retainedScratchBytes(); }
 
     // ------------------------------------------------------------------ フレーム実行
 
@@ -342,7 +352,9 @@ public final class GpuRenderBackend implements RenderBackend {
                 cpu.clearDirty();
                 for (Entry left : layerStack) releaseEntry(left);
                 layerStack.clear();
+                res.reclaim();
                 syncView();
+                res.beginFrame();
                 work.beginFrame();
                 canvas.beginFrame(); fx.beginFrame(c.frame().isolatesRoot()); batch.reset(); // 根が閉じた群のフレームか（M9-1 ②）
                 if (rects != null) rects.begin();
@@ -366,6 +378,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
                 host.publishFrame();
                 paintedClear = Integer.toUnsignedLong(clearPremul);
+                res.report();
             } finally {
                 host.endTiming();
             }
@@ -761,6 +774,7 @@ public final class GpuRenderBackend implements RenderBackend {
             if (fxBlendPipeline != null) { fxBlendPipeline.close(); fxBlendPipeline = null; }
             if (fxCopyPipeline != null) { fxCopyPipeline.close(); fxCopyPipeline = null; }
             work.close();
+            res.close();
             if (mainTarget != null) { mainTarget.close(); mainTarget = null; }
             for (GpuTexture t : overlayTex.values()) t.close();
             overlayTex.clear();

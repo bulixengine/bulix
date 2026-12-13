@@ -105,5 +105,8 @@ public final class GlRenderBackend implements RenderBackend {
     public void invalidate() { gpu.invalidate(); }
 
     @Override public Pixmap pixmap() { return gpu.pixmap(); }
+    @Override public com.nishiyu.enderframelib.core.paint.budget.ResourceAccount account() { return gpu.account(); }
+    @Override public void account(com.nishiyu.enderframelib.core.paint.budget.ResourceAccount account) { gpu.account(account); }
+    @Override public void reclaim() { gpu.reclaim(); }
     @Override public void close() { gpu.close(); }
 }

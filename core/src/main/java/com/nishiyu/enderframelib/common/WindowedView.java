@@ -37,6 +37,9 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     private float[] shownCaret;
     /** 窓の系が最後に知らせた状態（{@link WindowControls} へ渡す）。 */
     private WindowState state = WindowState.INITIAL;
+    /** 眠っている窓の系を起こす口（資源の予算の求めにも渡す。M9-2J）。 */
+    private final Runnable wake;
+
     /** 窓を開いたスレッド（窓の系を回すスレッド。ここから来た知らせでは窓の系を起こさない）。 */
     private final Thread windowThread = Thread.currentThread();
 
@@ -66,9 +69,10 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         view.input().keyNames(w.keyNames());
         view.setClipboard(w.clipboard());
         view.windowControls().attach(true);
-        Runnable wake = () -> { // 論理のスレッド・画像と書体の取得のスレッドから: 眠っている窓の系を起こす（M6a-1）
+        Runnable wake = () -> { // 論理のスレッド・画像と書体の取得のスレッド・資源の予算から: 眠っている窓の系を起こす（M6a-1・M9-2J）
             if (Thread.currentThread() != windowThread) system.wakeUp();
         };
+        this.wake = wake;
         view.onWake(wake);
         if (fonts != null) fonts.onLoaded(wake);
         sync(w.pixelWidth(), w.pixelHeight(), w.contentScale()); // OS が画面に合わせて縮めた窓・倍率の掛かった窓はその大きさで描く
@@ -128,6 +132,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
             view.post(FontFaceRules::reloadOutlineFonts); // 書体の登録はレイアウトが読むので論理のスレッドで替える
             view.fontsChanged();
         }
+        reclaim();
         boolean due = !drawn || view.needsFrame();
         if (due && (!drawn || window.frameReady()) && frame(nowMs, !drawn)) return true; // 前の絵が画面に出るまで次を描かない
         updateCursor(); // 見た目の変わらない変化（何も描かない欄からのフォーカスの移り・形だけの :hover）も窓へ出す
@@ -141,7 +146,20 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
      */
     public long untilWakeMs() {
         if (!drawn || (fonts != null && fonts.hasLoaded())) return 0;
+        var a = window.target().backend().account();
+        if (a != null && a.pending()) return 0;
         return view.untilWakeMs();
+    }
+
+    /**
+     * 資源の予算が返すよう求めていれば、描かずに返す（M9-2J。描画器は大きさを変えると作り直すので、起こす口も毎回今の描画器の勘定へ渡す）。
+     */
+    private void reclaim() {
+        com.nishiyu.enderframelib.core.paint.RenderBackend b = window.target().backend();
+        var a = b.account();
+        if (a == null) return;
+        a.onPending(wake);
+        b.reclaim();
     }
 
     /** ビューのフレームを描いて窓へ出す。描いたか。 */

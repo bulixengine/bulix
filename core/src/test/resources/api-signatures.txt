@@ -4,6 +4,7 @@
 public final class api.EnderEngine
     public static api.EnderEngine$Builder api.EnderEngine.empty()
     public static api.EnderEngine$Builder api.EnderEngine.html(java.lang.String)
+    public static api.ResourceBudget api.EnderEngine.resourceBudget(long,long)
     public static api.event.AbortSignal$Controller api.EnderEngine.createAbortController()
     public static api.event.Event api.EnderEngine.createEvent(java.lang.String,boolean,boolean)
     public static void api.EnderEngine.workerThreads(int)
@@ -20,6 +21,7 @@ public static final class api.EnderEngine$Builder
     public api.EnderEngine$Builder api.EnderEngine$Builder.images(api.ImageSource)
     public api.EnderEngine$Builder api.EnderEngine$Builder.localImages(java.nio.file.Path)
     public api.EnderEngine$Builder api.EnderEngine$Builder.manualTime()
+    public api.EnderEngine$Builder api.EnderEngine$Builder.resourceBudget(api.ResourceBudget)
     public api.EnderEngine$Builder api.EnderEngine$Builder.resources(java.util.function.Function<java.lang.String, java.lang.String>)
     public api.EnderEngine$Builder api.EnderEngine$Builder.sink(api.PixelSink)
     public api.EnderEngine$Builder api.EnderEngine$Builder.size(int,int)
@@ -37,6 +39,7 @@ public static final enum api.EnderEngine$Target
     public static final api.EnderEngine$Target api.EnderEngine$Target.SOFTWARE
 public abstract interface api.EnginePlatform
     public abstract api.WebViewSurface api.EnginePlatform.create(api.EnginePlatform$Spec)
+    public default api.ResourceBudget api.EnginePlatform.createResourceBudget(long,long)
     public default api.event.AbortSignal$Controller api.EnginePlatform.createAbortController()
     public default api.event.Event api.EnginePlatform.createEvent(java.lang.String,boolean,boolean)
     public default void api.EnginePlatform.openWindow(java.lang.String,int,int)
@@ -46,11 +49,12 @@ public static final record api.EnginePlatform$Spec
     public boolean api.EnginePlatform$Spec.systemFonts()
     public boolean api.EnginePlatform$Spec.webImages()
     public api.EnderEngine$Target api.EnginePlatform$Spec.target()
-    public api.EnginePlatform$Spec(java.lang.String,int,int,float,int,api.EnderEngine$Target,api.PixelSink,java.util.List<api.SurfaceFont>,boolean,api.ImageSource,boolean,java.nio.file.Path,api.spi.VideoDecoder,api.GpuApi,api.HostGpu,java.util.function.Function<java.lang.String, java.lang.String>,java.util.function.Function<java.lang.String, java.lang.String>,boolean)
+    public api.EnginePlatform$Spec(java.lang.String,int,int,float,int,api.EnderEngine$Target,api.PixelSink,java.util.List<api.SurfaceFont>,boolean,api.ImageSource,boolean,java.nio.file.Path,api.spi.VideoDecoder,api.GpuApi,api.HostGpu,java.util.function.Function<java.lang.String, java.lang.String>,java.util.function.Function<java.lang.String, java.lang.String>,boolean,api.ResourceBudget)
     public api.GpuApi api.EnginePlatform$Spec.gpuApi()
     public api.HostGpu api.EnginePlatform$Spec.hostGpu()
     public api.ImageSource api.EnginePlatform$Spec.images()
     public api.PixelSink api.EnginePlatform$Spec.sink()
+    public api.ResourceBudget api.EnginePlatform$Spec.resourceBudget()
     public api.spi.VideoDecoder api.EnginePlatform$Spec.videoDecoder()
     public final boolean api.EnginePlatform$Spec.equals(java.lang.Object)
     public final int api.EnginePlatform$Spec.hashCode()
@@ -109,6 +113,26 @@ public final enum api.MouseButton
     public static final api.MouseButton api.MouseButton.RIGHT
 public abstract interface api.PixelSink
     public abstract void api.PixelSink.accept(int[],int,int)
+public abstract interface api.ResourceBudget
+    public abstract api.ResourceUsage api.ResourceBudget.usage()
+    public abstract long api.ResourceBudget.cpuLimit()
+    public abstract long api.ResourceBudget.gpuLimit()
+    public abstract void api.ResourceBudget.limits(long,long)
+    public abstract void api.ResourceBudget.trim()
+    public static final long api.ResourceBudget.UNLIMITED
+public final record api.ResourceUsage
+    public api.ResourceUsage(long,long,long,long,long,long,int,java.util.Map<java.lang.String, java.lang.Long>)
+    public final boolean api.ResourceUsage.equals(java.lang.Object)
+    public final int api.ResourceUsage.hashCode()
+    public final java.lang.String api.ResourceUsage.toString()
+    public int api.ResourceUsage.views()
+    public java.util.Map<java.lang.String, java.lang.Long> api.ResourceUsage.categories()
+    public long api.ResourceUsage.allocations()
+    public long api.ResourceUsage.cpuBytes()
+    public long api.ResourceUsage.cpuPeak()
+    public long api.ResourceUsage.gpuBytes()
+    public long api.ResourceUsage.gpuPeak()
+    public long api.ResourceUsage.reclaimedBytes()
 public abstract interface api.SurfaceClipboard
     public abstract java.lang.String api.SurfaceClipboard.get()
     public abstract void api.SurfaceClipboard.set(java.lang.String)
@@ -179,6 +203,7 @@ public abstract interface api.WebViewSurface extends java.lang.AutoCloseable
     public abstract boolean api.WebViewSurface.needsFrame()
     public abstract boolean api.WebViewSurface.scroll(double,double)
     public abstract boolean api.WebViewSurface.scrollToAnchor(java.lang.String)
+    public abstract api.ResourceUsage api.WebViewSurface.resourceUsage()
     public abstract api.SurfaceState api.WebViewSurface.state()
     public abstract api.WebDocument api.WebViewSurface.document()
     public abstract int api.WebViewSurface.height()

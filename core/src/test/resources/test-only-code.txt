@@ -114,7 +114,6 @@ core/paint/gpu/GpuRenderBackend.java#retainedLayerBytes | PROBE | テストが�
 core/paint/gpu/GpuRenderBackend.java#retainedLayerRedraws | PROBE | テストが観測する診断・数・中身（GPU が保つ層の全部を描き直した回数。スクロールの中身の層をスクロールのたびに描き直さないかを見る。M9-2F）
 core/paint/gpu/GpuRenderBackend.java#retainedLayerShifts | PROBE | テストが観測する診断・数・中身（GPU が保つ層のテクスチャをずらして使った回数。M9-2F）
 core/paint/gpu/GpuRenderBackend.java#workLayers | PROBE | テストと監査の負荷が観測する診断・数・中身（作業用の層の置き場が持つテクスチャの数と物理寸法のバイト。M6g-0 の AuditLoads。会計の全部は workLayerStats。M9-2H）
-core/paint/software/RetainedLayers.java#scratchBytes | PROBE | テストが観測する診断・数・中身（持ち越す作業用の画素が Humongous にならない。M3g-5）
 core/paint/software/TileSurface.java#copyTo | PROBE | テストが観測する診断・数・中身（タイルの面を 1 枚の画素へ写して素直な計算と比べる。M3g-5）
 core/paint/software/TileSurface.java#filledTiles | PROBE | テストが観測する診断・数・中身（配列を持つタイルの数。M3g-5）
 core/paint/software/TileSurface.java#isClear | PROBE | テストが観測する診断・数・中身（透明なタイルが何も持たない。M3g-5）

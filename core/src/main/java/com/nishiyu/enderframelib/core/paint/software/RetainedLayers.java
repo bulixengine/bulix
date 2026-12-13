@@ -593,8 +593,8 @@ final class RetainedLayers {
         return reordered && !rewalkAll && !fresh ? rects : null;
     }
 
-    /** 画素を全て捨てる（層を保たなくなった・描き終えなかった）。次に保つフレームは全面。 */
-    private void drop() {
+    /** 画素を全て捨てる（層を保たなくなった・描き終えなかった・予算が返すよう求めた〈M9-2J〉）。次に保つフレームは全面。 */
+    void drop() {
         store.drop();
         layers = new Surface[0];
         scratch.drop();

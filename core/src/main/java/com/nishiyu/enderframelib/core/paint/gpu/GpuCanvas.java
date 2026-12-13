@@ -42,6 +42,8 @@ final class GpuCanvas implements GpuSink {
     private Scene3DRenderer scene3dRenderer;
     private ByteBuffer scratchGlyphBuf;
     long gpuGlyphs, gpuImages;
+    /** 画像のテクスチャのバイト（RGBA8。資源の勘定。M9-2J）。 */
+    private long imageBytes;
 
     GpuCanvas(GpuRenderBackend gpu) {
         this.gpu = gpu;
@@ -59,6 +61,11 @@ final class GpuCanvas implements GpuSink {
     }
 
     int atlasSize() { return atlas.size(); }
+
+    /** 字形のアトラス（R8）と画像のテクスチャのバイト（資源の勘定。M9-2J）。 */
+    long atlasBytes() { return atlasTex == null ? 0L : (long) atlasTex.width() * atlasTex.height(); }
+
+    long imageBytes() { return imageBytes; }
 
     Scene3DRenderer scene3dRenderer() { return scene3dRenderer; }
 
@@ -83,6 +90,7 @@ final class GpuCanvas implements GpuSink {
         if (scene3dRenderer != null) { scene3dRenderer.close(); scene3dRenderer = null; }
         if (atlasTex != null) { atlasTex.close(); atlasTex = null; }
         for (Object h : imageTex.clearHandles()) ((GpuTexture) h).close();
+        imageBytes = 0;
         for (GpuTexture t : externalTexCache.values()) t.close();
         externalTexCache.clear();
     }
@@ -418,12 +426,14 @@ final class GpuCanvas implements GpuSink {
             ImageTextureCache.Entry old = imageTex.evictOldest();
             GpuTexture oldTex = (GpuTexture) old.handle;
             if (oldTex == rectRunImg) gpu.flushAll();
+            imageBytes -= 4L * oldTex.width() * oldTex.height();
             oldTex.close();
         }
         gpu.endPass();
         GpuTexture tex = gpu.device.createTexture(TextureDesc.rgba8Linear(image.width(), image.height(), false));
         uploadArgbFull(tex, image);
         imageTex.putHandle(image, tex, image.version());
+        imageBytes += 4L * tex.width() * tex.height();
         return tex;
     }
 

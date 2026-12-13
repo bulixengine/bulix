@@ -19,7 +19,7 @@ public interface EnginePlatform {
                 GpuApi gpuApi, @Nullable HostGpu hostGpu,
                 @Nullable java.util.function.Function<String, String> i18n,
                 @Nullable java.util.function.Function<String, String> resources,
-                boolean manualTime) {}
+                boolean manualTime, @Nullable ResourceBudget resourceBudget) {}
 
     WebViewSurface create(Spec spec);
 
@@ -36,6 +36,11 @@ public interface EnginePlatform {
     /** {@link EnderEngine.Builder#openWindow} の実体（窓を閉じるまで戻らない）。 */
     default void openWindow(String html, int width, int height) {
         throw new UnsupportedOperationException("openWindow");
+    }
+
+    /** {@link EnderEngine#resourceBudget} の実体。 */
+    default ResourceBudget createResourceBudget(long cpuBytes, long gpuBytes) {
+        throw new UnsupportedOperationException("resourceBudget");
     }
 
     /** {@link EnderEngine#workerThreads} の実体。 */

@@ -130,6 +130,12 @@ public interface WebViewSurface extends AutoCloseable {
     /** 次のフレームで進めるべきこと（入力の反映待ち・アニメーション・タイマー）があるか。false なら描き直さなくてよい。 */
     boolean needsFrame();
 
+    /**
+     * この面の画素の資源の使用量（計画書 M9-2J。描画先・保つ層・作業用の層・アトラスなど。予算を共有していてもこの面の分だけ）。
+     * 予算は {@link EnderEngine.Builder#resourceBudget}。
+     */
+    ResourceUsage resourceUsage();
+
     /** {@code #id} の要素が見えるよう、囲むスクロール箱を動かす。要素が無ければ false。 */
     boolean scrollToAnchor(String id);
 
