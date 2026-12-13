@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.core.paint.scene;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.layout.fragment.OofPath;
 import com.nishiyu.enderframelib.core.layout.fragment.PlacedFragment;
-import com.nishiyu.enderframelib.core.layout.fragment.WritingModeConverter;
 
 import java.util.Arrays;
 
@@ -84,15 +83,5 @@ final class OofRoute {
     /** 受けた項を全て主に置いた印をつける（通す列の同じ前の層を使い回した）。 */
     static void markAll(OofRoute[] in) {
         if (in != null) for (OofRoute r : in) r.markPlaced();
-    }
-
-    /** 層 {@code c} が層 {@code container} の置いた流れの外の層か（{@code container} が主の項の断片の層）。 */
-    static boolean hosts(SceneLayer container, SceneLayer c) {
-        OofRoute[] rs = container.routes;
-        if (rs == null || container.frag == null) return false;
-        for (OofRoute r : rs) {
-            if (r.host == container.frag.box && WritingModeConverter.content(r.placed.frag()) == c.frag) return true;
-        }
-        return false;
     }
 }

@@ -10,7 +10,11 @@ import java.util.function.Predicate;
 import static com.nishiyu.enderframelib.core.paint.scene.SceneHitGeometry.*;
 
 /**
- * 不変の {@link DisplayScene} と {@link PropertyTrees} に対する直接の当たり判定（M3b-3。計画書 §3.4）。
+ * 不変の {@link DisplayScene} と {@link PropertyTrees} に対する直接の当たり判定とホイールの的の列挙（M3b-3。計画書 §3.4）。
+ *
+ * <p>描画 {@code SceneTraversal} と同じ決定元を後ろから読む（M9-2D）: z の段の順は {@link SceneLayer#compareStackOrder}、子が受ける切り抜きは
+ * {@link ClipScope}（流れの外の子は包含ブロックの子の切り抜き）、スクロールバーの位置は {@link ScrollbarOrder}、位置は {@link ScrollTree#place}。
+ * 入力に固有の判定（{@code pointer-events}・{@code inert}・不透明か・スクロールできるか）は候補を選ぶ所（{@link SceneHitGeometry#hitSelf}）だけで行う。</p>
  *
  * <p>CSS 2.2 付録 E の描画順の完全な逆順（手前から奥）で木を走査し、{@link SceneChildren#monotonicY} の二分探索による
  * {@code O(log(N/32))} チャンクカリングと {@link SceneChildren#unculledChunks} による動的境界（sticky・変形・
@@ -117,14 +121,18 @@ public final class SceneHitTest {
         return hitTest(scene, ctx, pixelX, pixelY) != null;
     }
 
-    /** 点の下にあるスクロール可能なコンテナを手前から順に返す（ホイール配送用）。 */
+    /**
+     * 点の下にあるスクロール可能なコンテナを手前から順に返す（ホイール配送用）。当たり判定と同じ走査（順・座標の逆変換・切り抜き）で、各層の自分の
+     * 当たりの代わりにスクロールできる箱を集め、止まらない（M9-2D。以前は描く段を無視した子の逆順の別の走査だった）。
+     */
     public static List<SceneHit> scrollContainersAt(DisplayScene scene, Context ctx, double pixelX, double pixelY) {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return List.of();
         Context effective = effective(scene, ctx);
         HitScratch s = effective.acquire(null);
         try {
             s.moving = effective.properties.transform.unculled();
-            collectScrollRoot(scene.root, pixelX, pixelY, s);
+            s.scrollMode = true;
+            hitRoot(scene.root, pixelX, pixelY, s);
             return s.scrollResult();
         } finally {
             effective.release(s);
@@ -145,6 +153,7 @@ public final class SceneHitTest {
         }
     }
 
+
     // ------------------------------------------------------------------
     // 逆スタッキング順走査（描く順のたどり SceneTraversal の完全な双対）
     // ------------------------------------------------------------------
@@ -157,7 +166,7 @@ public final class SceneHitTest {
         float pw = s.dyn.viewportW(), ph = s.dyn.viewportH();
         int kl = root.children.propagatedLayers;
         SceneHit h;
-        s.enterBases(root, cox, coy); // 根の子の列（問いの終わりに reset が外す）
+        s.enter(root, cox, coy, true); // 根の子の列（問いの終わりに reset が外す）
         if ((kl & SceneLayer.LAYER_AFTER) != 0 && (h = hitAfterPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, s)) != null) return h;
         if ((kl & SceneLayer.LAYER_HOIST) != 0 && (h = hitZPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_HOIST, s)) != null) return h;
         if ((kl & SceneLayer.LAYER_POSZ) != 0 && (h = hitZPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_POSZ, s)) != null) return h;
@@ -169,50 +178,67 @@ public final class SceneHitTest {
         return null;
     }
 
+    /**
+     * 重ねの文脈 {@code l}。自分が受ける切り抜きの外（{@link HitScratch#inside} が偽）なら、中を通る流れの外の層（{@link SceneLayer#passesOof}）だけを
+     * 探す。スクロールバーは描く位置（{@link ScrollbarOrder}）で調べる: 上に描く子が無ければ最初、あればその子を調べた直後。
+     */
     private static SceneHit hitStacking(SceneLayer l, float lx, float ly, float originX, float originY,
                                         float portX, float portY, float portW, float portH,
                                         double px, double py, HitScratch s) {
+        boolean self = s.inside;
+        if (!self && !l.passesOof()) return null;
         toLayerSpace(l, lx, ly, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
         if (clippedOut(l, lx, ly, cpx, cpy)) return null; // clip-path の外は自分にも子孫にも当たらない（M9-1 ⑥）
-        SceneHit h;
-        boolean only = s.routesOnly;
         if (!isValueControl(l)) {
-            if (!only && l.wantsScrollbars() && (h = hitScrollbars(l, lx, ly, cpx, cpy, s)) != null) return h;
-            boolean inside = withinChildClip(l, lx, ly, cpx, cpy);
-            if (inside || l.routes != null) { // 切り抜きの外でも、通した流れの外の層は探す（M9-2 ①）
-                s.routesOnly = only || !inside;
+            SceneHit h, bars = self && l.wantsScrollbars() ? hitScrollbars(l, lx, ly, cpx, cpy, s) : null;
+            SceneLayer slot = bars != null ? ScrollbarOrder.firstEscaper(l) : null;
+            if (bars != null && slot == null) return bars;
+            boolean inner = self && withinChildClip(l, lx, ly, cpx, cpy);
+            if (inner || l.passesOof()) {
                 OofBases outerBases = s.bases;
+                ClipScope outerScope = s.scope;
+                SceneLayer outerSlot = s.barsSlot;
+                SceneHit outerBars = s.barsHit;
+                boolean outerNoCull = s.noCull;
                 try {
                     int kl = l.children.propagatedLayers;
-                    boolean all = !s.routesOnly; // 通された層は配置の段と z の段にだけいる
                     float cox = s.scroll.childOriginX(l, lx, originX);
                     float coy = s.scroll.childOriginY(l, ly, originY);
-                    s.enterBases(l, cox, coy);
+                    s.enter(l, cox, coy, inner);
+                    if (slot != null) {
+                        s.barsSlot = slot;
+                        s.barsHit = bars;
+                        s.noCull = true; // スクロールバーの位置の子を必ず通る
+                    }
                     float npx = ScrollTree.childPortX(l, lx, portX);
                     float npy = ScrollTree.childPortY(l, ly, portY);
                     float npw = ScrollTree.childPortW(l, portW);
                     float nph = ScrollTree.childPortH(l, portH);
-                    if (all && (kl & SceneLayer.LAYER_AFTER) != 0 && (h = hitAfterPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
+                    // 子の切り抜きの外では流れの段の子は当たらない（流れの外の層は配置の段と z の段にだけいる）
+                    if (inner && (kl & SceneLayer.LAYER_AFTER) != 0 && (h = hitAfterPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
                     if ((kl & SceneLayer.LAYER_POSZ) != 0 && (h = hitZPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, SceneLayer.LAYER_POSZ, s)) != null) return h;
                     if ((kl & SceneLayer.LAYER_POS0) != 0 && (h = hitPos0Pass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
-                    if (all && (kl & SceneLayer.LAYER_INLINE) != 0 && (h = hitInlinesPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
-                    if (all && (kl & SceneLayer.LAYER_FLOAT) != 0 && (h = hitFloatsPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
-                    if (all && (kl & SceneLayer.LAYER_BLOCK) != 0 && (h = hitBlocksPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
+                    if (inner && (kl & SceneLayer.LAYER_INLINE) != 0 && (h = hitInlinesPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
+                    if (inner && (kl & SceneLayer.LAYER_FLOAT) != 0 && (h = hitFloatsPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
+                    if (inner && (kl & SceneLayer.LAYER_BLOCK) != 0 && (h = hitBlocksPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
                     if ((kl & SceneLayer.LAYER_NEG) != 0 && (h = hitZPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, SceneLayer.LAYER_NEG, s)) != null) return h;
+                    if (slot != null && s.barsHit == bars) return bars; // 位置の子を通らなかった（描く側も最後に描く）
                 } finally {
-                    s.routesOnly = only;
-                    s.bases = outerBases;
+                    s.leave(outerBases, outerScope, self);
+                    s.barsSlot = outerSlot;
+                    s.barsHit = outerBars;
+                    s.noCull = outerNoCull;
                 }
             }
         }
-        return only ? null : hitSelf(l, lx, ly, originX, originY, cpx, cpy, s);
+        return self ? hitSelf(l, lx, ly, originX, originY, cpx, cpy, s) : null;
     }
 
     private static SceneHit hitPlain(SceneLayer l, float lx, float ly, float originX, float originY,
                                      float portX, float portY, float portW, float portH,
                                      double px, double py, HitScratch s) {
-        if (s.routesOnly) return null; // 祖先の切り抜きの外: 自分の中身と流れの子孫は当たらない（配置の段の子孫は呼び手が探した）
+        if (!s.inside) return null; // 受ける切り抜きの外: 自分の中身と流れの子孫は当たらない（配置の段の子孫は呼び手が探した）
         toLayerSpace(l, lx, ly, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
         SceneHit h;
@@ -252,17 +278,19 @@ public final class SceneHitTest {
             s.sortZ(base, end); // Top Layer の段も表示順に（M9-2A。以前は文書の順のまま）
             for (int i = end - 1; i >= base; i--) {
                 HitScratch.ZNode e = s.z(i);
-                boolean only = s.routesOnly;
                 OofBases outerBases = s.bases;
-                s.routesOnly = e.routesOnly;
+                ClipScope outerScope = s.scope;
+                boolean outerInside = s.inside;
                 s.bases = e.bases;
+                s.scope = e.scope;
+                s.inside = e.inside;
                 SceneHit h;
                 try {
                     h = hitStacking(e.layer, e.lx, e.ly, e.originX, e.originY, e.portX, e.portY, e.portW, e.portH, e.px, e.py, s);
                 } finally {
-                    s.routesOnly = only;
-                    s.bases = outerBases;
+                    s.leave(outerBases, outerScope, outerInside);
                 }
+                if (h == null) h = s.barsAfter(e.layer);
                 if (h != null) return h;
             }
             return null;
@@ -271,33 +299,30 @@ public final class SceneHitTest {
         }
     }
 
-    static void collectZPass(SceneLayer container, float cx, float cy, float cox, float coy,
-                             float portX, float portY, float portW, float portH,
-                             double cpx, double cpy, int mask, HitScratch s) {
+    /** 容器 {@code container} の子孫の z の段 {@code mask} の重ねの文脈を集める（重ねの文脈でない子は下りる）。 */
+    private static void collectZPass(SceneLayer container, float cx, float cy, float cox, float coy,
+                                     float portX, float portY, float portW, float portH,
+                                     double cpx, double cpy, int mask, HitScratch s) {
         SceneChildren sc = container.children;
+        boolean hoistOnly = mask == SceneLayer.LAYER_HOIST; // Top Layer は祖先の切り抜きを受けない
         for (int k = 0; k < sc.chunks.length; k++) {
             SceneChunk chunk = sc.chunks[k];
             if ((chunk.propagatedLayers & mask) == 0) continue;
             float chx = sc.chunkX[k], chy = sc.chunkY[k];
             for (SceneLayer child : chunk.layers) {
                 if ((child.propagatedLayers & mask) == 0) continue;
-                boolean only = s.routesOnly, hosted = only && OofRoute.hosts(container, child);
-                if (only && !hosted && child.routes == null) continue; // 祖先の切り抜きの外: 通す列の道と通された層だけ（M9-2 ①）
+                boolean ci = s.insideOf(child);
+                if (!hoistOnly && !ci && !child.passesOof() && child != s.barsSlot) continue; // 受ける切り抜きの外（中を通る層も無い）
                 s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.bases, s.res3);
                 float lx = s.res3[0], ly = s.res3[1];
                 if (!isVisible(child, lx, ly, s.dyn)) continue;
-                if (hosted) s.routesOnly = false;
-                try {
-                    collectZChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, mask, s);
-                } finally {
-                    s.routesOnly = only;
-                }
+                collectZChild(child, ci, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, mask, s);
             }
         }
     }
 
-    /** 子 {@code child} を z の段に集めるか、重ねの文脈でなければ子孫の z の段を集めに下りる（切り抜きの外は通した層だけ。M9-2 ①）。 */
-    private static void collectZChild(SceneLayer child, float lx, float ly, float cox, float coy,
+    /** 子 {@code child}（点が受ける切り抜きの中なら {@code ci}）を z の段に集めるか、重ねの文脈でなければ子孫の z の段を集めに下りる。 */
+    private static void collectZChild(SceneLayer child, boolean ci, float lx, float ly, float cox, float coy,
                                       float portX, float portY, float portW, float portH,
                                       double cpx, double cpy, int mask, HitScratch s) {
         boolean hoistOnly = mask == SceneLayer.LAYER_HOIST;
@@ -307,36 +332,36 @@ public final class SceneHitTest {
             boolean matches = topLayer ? (mask & SceneLayer.LAYER_HOIST) != 0
                     : z < 0 ? (mask & SceneLayer.LAYER_NEG) != 0
                     : z > 0 && (mask & SceneLayer.LAYER_POSZ) != 0;
-            if (matches) s.pushZ(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy);
-            if ((mask & SceneLayer.LAYER_HOIST) != 0 && !isValueControl(child)
-                    && (child.children.propagatedLayers & SceneLayer.LAYER_HOIST) != 0) {
-                toLayerSpace(child, lx, ly, cpx, cpy, s);
-                double lpx = s.ptX, lpy = s.ptY;
-                float ncox = s.scroll.childOriginX(child, lx, cox);
-                float ncoy = s.scroll.childOriginY(child, ly, coy);
-                float npx = ScrollTree.childPortX(child, lx, portX);
-                float npy = ScrollTree.childPortY(child, ly, portY);
-                float npw = ScrollTree.childPortW(child, portW);
-                float nph = ScrollTree.childPortH(child, portH);
-                OofBases outerBases = s.enterBases(child, ncox, ncoy);
-                collectZPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, SceneLayer.LAYER_HOIST, s);
-                s.bases = outerBases;
+            if (matches) s.pushZ(child, ci, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy);
+            if (hoistOnly && !isValueControl(child) && (child.children.propagatedLayers & SceneLayer.LAYER_HOIST) != 0) {
+                descendForZ(child, true, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, mask, s);
             }
         } else if (!isValueControl(child)) {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
-            double lpx = s.ptX, lpy = s.ptY;
-            boolean inside = hoistOnly || withinChildClip(child, lx, ly, lpx, lpy);
-            if (!inside && child.routes == null) return;
-            if (!inside) s.routesOnly = true; // 切り抜きの外: 通した流れの外の層だけを集める（呼び手が戻す）
-            float ncox = s.scroll.childOriginX(child, lx, cox);
-            float ncoy = s.scroll.childOriginY(child, ly, coy);
-            float npx = ScrollTree.childPortX(child, lx, portX);
-            float npy = ScrollTree.childPortY(child, ly, portY);
-            float npw = ScrollTree.childPortW(child, portW);
-            float nph = ScrollTree.childPortH(child, portH);
-            OofBases outerBases = s.enterBases(child, ncox, ncoy);
+            boolean inner = hoistOnly || (ci && withinChildClip(child, lx, ly, s.ptX, s.ptY));
+            if (inner || child.passesOof()) descendForZ(child, inner, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, mask, s);
+        }
+    }
+
+    private static void descendForZ(SceneLayer child, boolean inner, float lx, float ly, float cox, float coy,
+                                    float portX, float portY, float portW, float portH,
+                                    double cpx, double cpy, int mask, HitScratch s) {
+        toLayerSpace(child, lx, ly, cpx, cpy, s);
+        double lpx = s.ptX, lpy = s.ptY;
+        float ncox = s.scroll.childOriginX(child, lx, cox);
+        float ncoy = s.scroll.childOriginY(child, ly, coy);
+        float npx = ScrollTree.childPortX(child, lx, portX);
+        float npy = ScrollTree.childPortY(child, ly, portY);
+        float npw = ScrollTree.childPortW(child, portW);
+        float nph = ScrollTree.childPortH(child, portH);
+        OofBases outerBases = s.bases;
+        ClipScope outerScope = s.scope;
+        boolean outerInside = s.inside;
+        s.enter(child, ncox, ncoy, inner);
+        try {
             collectZPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, mask, s);
-            s.bases = outerBases;
+        } finally {
+            s.leave(outerBases, outerScope, outerInside);
         }
     }
 
@@ -359,7 +384,7 @@ public final class SceneHitTest {
         int n = sc.chunks.length;
         int mask = maskForPass(passKind);
         if (n == 0 || (sc.propagatedLayers & mask) == 0) return null;
-        boolean cull = s.ctx.allowCull && container.isOrigin();
+        boolean cull = s.ctx.allowCull && container.isOrigin() && !s.noCull;
         double relX = cpx - cox, relY = cpy - coy;
         if (!cull || !sc.monotonicY || s.moving.contains(container)) { // 曲線を持つ節を含む並びは全部のチャンクを見る（M3b-4.26・M3d-7）
             for (int k = n - 1; k >= 0; k--) {
@@ -409,33 +434,39 @@ public final class SceneHitTest {
         for (int i = ls.length - 1; i >= 0; i--) {
             SceneLayer child = ls[i];
             if ((child.propagatedLayers & mask) == 0) continue;
-            boolean only = s.routesOnly, hosted = only && OofRoute.hosts(container, child);
-            if (only && !hosted && child.routes == null) continue; // 祖先の切り抜きの外: 通す列の道と通された層だけ（M9-2 ①）
-            if (cull && !child.hasDynamicBounds() && !s.moving.contains(child) && child.isOrigin()
-                    && (!child.isScrollContainer() || (child.clipsX() && child.clipsY()))) {
-                double lxRel = relX - chx - child.x, lyRel = relY - chy - child.y;
-                if (lxRel < child.boundsMinX || lxRel > child.boundsMaxX
-                        || lyRel < child.boundsMinY || lyRel > child.boundsMaxY) continue;
+            SceneHit h = null;
+            boolean ci = s.insideOf(child);
+            if ((ci || child.passesOof()) && !(cull && culledOut(child, chx, chy, relX, relY, s))) { // 受ける切り抜きの外は中を通る層だけ
+                s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.bases, s.res3);
+                float lx = s.res3[0], ly = s.res3[1];
+                if (isVisible(child, lx, ly, s.dyn)) {
+                    boolean outer = s.inside;
+                    s.inside = ci;
+                    try {
+                        h = switch (passKind) {
+                            case PASS_BLOCK -> hitBlockChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
+                            case PASS_FLOAT -> hitFloatChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
+                            case PASS_INLINE -> hitInlineChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
+                            case PASS_POS0 -> hitPos0Child(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
+                            default -> hitAfterChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
+                        };
+                    } finally {
+                        s.inside = outer;
+                    }
+                }
             }
-            s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.bases, s.res3);
-            float lx = s.res3[0], ly = s.res3[1];
-            if (!isVisible(child, lx, ly, s.dyn)) continue;
-            if (hosted) s.routesOnly = false;
-            SceneHit h;
-            try {
-                h = switch (passKind) {
-                    case PASS_BLOCK -> hitBlockChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
-                    case PASS_FLOAT -> hitFloatChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
-                    case PASS_INLINE -> hitInlineChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
-                    case PASS_POS0 -> hitPos0Child(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
-                    default -> hitAfterChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
-                };
-            } finally {
-                s.routesOnly = only;
-            }
+            if (h == null && passKind == PASS_POS0) h = s.barsAfter(child); // スクロールバーより上に描く最初の子の後（ScrollbarOrder）
             if (h != null) return h;
         }
         return null;
+    }
+
+    /** 動かない原点の層 {@code child} の包含矩形が点 {@code (relX, relY)}（並びの座標）を含まないか（カリング）。 */
+    private static boolean culledOut(SceneLayer child, float chx, float chy, double relX, double relY, HitScratch s) {
+        if (child.hasDynamicBounds() || s.moving.contains(child) || !child.isOrigin()
+                || (child.isScrollContainer() && !(child.clipsX() && child.clipsY()))) return false;
+        double lxRel = relX - chx - child.x, lyRel = relY - chy - child.y;
+        return lxRel < child.boundsMinX || lxRel > child.boundsMaxX || lyRel < child.boundsMinY || lyRel > child.boundsMaxY;
     }
 
     private static boolean chunkContains(SceneChunk c, float cx, float cy, double relX, double relY) {
@@ -582,18 +613,19 @@ public final class SceneHitTest {
     }
 
     /**
-     * 層 {@code child} の子孫の配置の段（z-index の無い位置指定の箱）。切り抜きの外でも、通す列を受けた層なら通した流れの外の層だけを探す
-     * （M9-2 ①。{@link HitScratch#routesOnly}）。
+     * 層 {@code child} の子孫の配置の段（z-index の無い位置指定の箱）。子の切り抜きの外でも、中を通る流れの外の層があれば下りる（その層は包含ブロックの
+     * 切り抜きを受ける。{@link ClipScope}）。
      */
     private static SceneHit pos0Below(SceneLayer child, float lx, float ly, float cox, float coy,
                                       float portX, float portY, float portW, float portH,
                                       double cpx, double cpy, HitScratch s) {
         toLayerSpace(child, lx, ly, cpx, cpy, s);
         double lpx = s.ptX, lpy = s.ptY;
-        boolean inside = withinChildClip(child, lx, ly, lpx, lpy);
-        if (!inside && child.routes == null) return null;
-        boolean only = s.routesOnly;
-        s.routesOnly = only || !inside;
+        boolean inner = s.inside && withinChildClip(child, lx, ly, lpx, lpy);
+        if (!inner && !child.passesOof()) return null;
+        OofBases outerBases = s.bases;
+        ClipScope outerScope = s.scope;
+        boolean outerInside = s.inside;
         try {
             float ncox = s.scroll.childOriginX(child, lx, cox);
             float ncoy = s.scroll.childOriginY(child, ly, coy);
@@ -601,12 +633,10 @@ public final class SceneHitTest {
             float npy = ScrollTree.childPortY(child, ly, portY);
             float npw = ScrollTree.childPortW(child, portW);
             float nph = ScrollTree.childPortH(child, portH);
-            OofBases outerBases = s.enterBases(child, ncox, ncoy);
-            SceneHit found = hitPos0Pass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
-            s.bases = outerBases;
-            return found;
+            s.enter(child, ncox, ncoy, inner);
+            return hitPos0Pass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
         } finally {
-            s.routesOnly = only;
+            s.leave(outerBases, outerScope, outerInside);
         }
     }
 
