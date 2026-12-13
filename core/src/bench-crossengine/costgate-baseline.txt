@@ -21,18 +21,18 @@ varied-list-500 child | allocBytes=37419 drawn=600 elements=868 items=5771 alloc
 varied-list-500 fontsize | allocBytes=5733562 drawn=600 elements=868 items=5718
 oof-siblings-1000 resizeexact | allocBytes=8565780 drawn=600 elements=2004 items=3000
 showcase hover cpu | allocBytes=194976 drawn=600 elements=164 items=634
-showcase text cpu | allocBytes=82111 drawn=600 elements=164 items=639
-showcase style cpu | allocBytes=64854 drawn=600 elements=164 items=634
+showcase text cpu | allocBytes=79356 drawn=600 elements=164 items=639
+showcase style cpu | allocBytes=62221 drawn=600 elements=164 items=634
 showcase scroll cpu | allocBytes=776 drawn=0 elements=164 items=634
 large-list hover cpu | allocBytes=25120 drawn=600 elements=506 items=2512 allocTol=8
-voidwave.html hover | allocBytes=174116 drawn=600 elements=503 items=1707
+voidwave.html hover | allocBytes=163284 drawn=600 elements=503 items=1707
 voidwave.html scroll | allocBytes=1773 drawn=600 elements=503 items=1707
 voidwave.html text | allocBytes=59725 drawn=600 elements=503 items=1707
 surface_test.html hover | allocBytes=256643 drawn=600 elements=123 items=465 allocTol=8
 surface_test.html scroll | allocBytes=10788 drawn=600 elements=123 items=463
 surface_test.html text | allocBytes=46708 drawn=600 elements=123 items=463
 animation_test.html hover | allocBytes=118069 drawn=600 elements=229 items=914 allocTol=7
-animation_test.html text | allocBytes=64512 drawn=600 elements=229 items=919
+animation_test.html text | allocBytes=62113 drawn=600 elements=229 items=919
 media_test.html text | allocBytes=59785 drawn=600 elements=331 items=1261 allocTol=25
 hud_test.html text | allocBytes=31476 drawn=600 elements=22 items=60
 item_block_test.html text | allocBytes=59418 drawn=600 elements=506 items=1776
