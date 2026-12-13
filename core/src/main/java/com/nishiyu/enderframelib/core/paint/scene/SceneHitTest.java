@@ -157,6 +157,7 @@ public final class SceneHitTest {
         float pw = s.dyn.viewportW(), ph = s.dyn.viewportH();
         int kl = root.children.propagatedLayers;
         SceneHit h;
+        s.enterBases(root, cox, coy); // 根の子の列（問いの終わりに reset が外す）
         if ((kl & SceneLayer.LAYER_AFTER) != 0 && (h = hitAfterPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, s)) != null) return h;
         if ((kl & SceneLayer.LAYER_HOIST) != 0 && (h = hitZPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_HOIST, s)) != null) return h;
         if ((kl & SceneLayer.LAYER_POSZ) != 0 && (h = hitZPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_POSZ, s)) != null) return h;
@@ -181,11 +182,13 @@ public final class SceneHitTest {
             boolean inside = withinChildClip(l, lx, ly, cpx, cpy);
             if (inside || l.routes != null) { // 切り抜きの外でも、通した流れの外の層は探す（M9-2 ①）
                 s.routesOnly = only || !inside;
+                OofBases outerBases = s.bases;
                 try {
                     int kl = l.children.propagatedLayers;
                     boolean all = !s.routesOnly; // 通された層は配置の段と z の段にだけいる
                     float cox = s.scroll.childOriginX(l, lx, originX);
                     float coy = s.scroll.childOriginY(l, ly, originY);
+                    s.enterBases(l, cox, coy);
                     float npx = ScrollTree.childPortX(l, lx, portX);
                     float npy = ScrollTree.childPortY(l, ly, portY);
                     float npw = ScrollTree.childPortW(l, portW);
@@ -199,6 +202,7 @@ public final class SceneHitTest {
                     if ((kl & SceneLayer.LAYER_NEG) != 0 && (h = hitZPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, SceneLayer.LAYER_NEG, s)) != null) return h;
                 } finally {
                     s.routesOnly = only;
+                    s.bases = outerBases;
                 }
             }
         }
@@ -222,10 +226,15 @@ public final class SceneHitTest {
                 float npy = ScrollTree.childPortY(l, ly, portY);
                 float npw = ScrollTree.childPortW(l, portW);
                 float nph = ScrollTree.childPortH(l, portH);
-                if ((kl & SceneLayer.LAYER_AFTER) != 0 && (h = hitAfterPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
-                if ((kl & SceneLayer.LAYER_INLINE) != 0 && (h = hitInlinesPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
-                if ((kl & SceneLayer.LAYER_FLOAT) != 0 && (h = hitFloatsPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
-                if ((kl & SceneLayer.LAYER_BLOCK) != 0 && (h = hitBlocksPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
+                OofBases outerBases = s.enterBases(l, cox, coy);
+                try {
+                    if ((kl & SceneLayer.LAYER_AFTER) != 0 && (h = hitAfterPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
+                    if ((kl & SceneLayer.LAYER_INLINE) != 0 && (h = hitInlinesPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
+                    if ((kl & SceneLayer.LAYER_FLOAT) != 0 && (h = hitFloatsPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
+                    if ((kl & SceneLayer.LAYER_BLOCK) != 0 && (h = hitBlocksPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
+                } finally {
+                    s.bases = outerBases;
+                }
             }
         }
         return hitSelf(l, lx, ly, originX, originY, cpx, cpy, s);
@@ -244,12 +253,15 @@ public final class SceneHitTest {
             for (int i = end - 1; i >= base; i--) {
                 HitScratch.ZNode e = s.z(i);
                 boolean only = s.routesOnly;
+                OofBases outerBases = s.bases;
                 s.routesOnly = e.routesOnly;
+                s.bases = e.bases;
                 SceneHit h;
                 try {
                     h = hitStacking(e.layer, e.lx, e.ly, e.originX, e.originY, e.portX, e.portY, e.portW, e.portH, e.px, e.py, s);
                 } finally {
                     s.routesOnly = only;
+                    s.bases = outerBases;
                 }
                 if (h != null) return h;
             }
@@ -271,7 +283,7 @@ public final class SceneHitTest {
                 if ((child.propagatedLayers & mask) == 0) continue;
                 boolean only = s.routesOnly, hosted = only && OofRoute.hosts(container, child);
                 if (only && !hosted && child.routes == null) continue; // 祖先の切り抜きの外: 通す列の道と通された層だけ（M9-2 ①）
-                s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.res3);
+                s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.bases, s.res3);
                 float lx = s.res3[0], ly = s.res3[1];
                 if (!isVisible(child, lx, ly, s.dyn)) continue;
                 if (hosted) s.routesOnly = false;
@@ -306,7 +318,9 @@ public final class SceneHitTest {
                 float npy = ScrollTree.childPortY(child, ly, portY);
                 float npw = ScrollTree.childPortW(child, portW);
                 float nph = ScrollTree.childPortH(child, portH);
+                OofBases outerBases = s.enterBases(child, ncox, ncoy);
                 collectZPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, SceneLayer.LAYER_HOIST, s);
+                s.bases = outerBases;
             }
         } else if (!isValueControl(child)) {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
@@ -320,7 +334,9 @@ public final class SceneHitTest {
             float npy = ScrollTree.childPortY(child, ly, portY);
             float npw = ScrollTree.childPortW(child, portW);
             float nph = ScrollTree.childPortH(child, portH);
+            OofBases outerBases = s.enterBases(child, ncox, ncoy);
             collectZPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, mask, s);
+            s.bases = outerBases;
         }
     }
 
@@ -401,7 +417,7 @@ public final class SceneHitTest {
                 if (lxRel < child.boundsMinX || lxRel > child.boundsMaxX
                         || lyRel < child.boundsMinY || lyRel > child.boundsMaxY) continue;
             }
-            s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.res3);
+            s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.bases, s.res3);
             float lx = s.res3[0], ly = s.res3[1];
             if (!isVisible(child, lx, ly, s.dyn)) continue;
             if (hosted) s.routesOnly = false;
@@ -447,7 +463,9 @@ public final class SceneHitTest {
                 float npy = ScrollTree.childPortY(child, ly, portY);
                 float npw = ScrollTree.childPortW(child, portW);
                 float nph = ScrollTree.childPortH(child, portH);
+                OofBases outerBases = s.enterBases(child, ncox, ncoy);
                 SceneHit h = hitBlocksPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
+                s.bases = outerBases;
                 if (h != null) return h;
             }
             return hitSelf(child, lx, ly, cox, coy, lpx, lpy, s);
@@ -486,7 +504,10 @@ public final class SceneHitTest {
                 float npy = ScrollTree.childPortY(child, ly, portY);
                 float npw = ScrollTree.childPortW(child, portW);
                 float nph = ScrollTree.childPortH(child, portH);
-                return hitFloatsPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
+                OofBases outerBases = s.enterBases(child, ncox, ncoy);
+                SceneHit found = hitFloatsPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
+                s.bases = outerBases;
+                return found;
             }
         }
         return null;
@@ -525,7 +546,10 @@ public final class SceneHitTest {
                 float npy = ScrollTree.childPortY(child, ly, portY);
                 float npw = ScrollTree.childPortW(child, portW);
                 float nph = ScrollTree.childPortH(child, portH);
-                return hitInlinesPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
+                OofBases outerBases = s.enterBases(child, ncox, ncoy);
+                SceneHit found = hitInlinesPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
+                s.bases = outerBases;
+                return found;
             }
         }
         return null;
@@ -577,7 +601,10 @@ public final class SceneHitTest {
             float npy = ScrollTree.childPortY(child, ly, portY);
             float npw = ScrollTree.childPortW(child, portW);
             float nph = ScrollTree.childPortH(child, portH);
-            return hitPos0Pass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
+            OofBases outerBases = s.enterBases(child, ncox, ncoy);
+            SceneHit found = hitPos0Pass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
+            s.bases = outerBases;
+            return found;
         } finally {
             s.routesOnly = only;
         }
@@ -605,7 +632,10 @@ public final class SceneHitTest {
                 float npy = ScrollTree.childPortY(child, ly, portY);
                 float npw = ScrollTree.childPortW(child, portW);
                 float nph = ScrollTree.childPortH(child, portH);
-                return hitAfterPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
+                OofBases outerBases = s.enterBases(child, ncox, ncoy);
+                SceneHit found = hitAfterPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
+                s.bases = outerBases;
+                return found;
             }
         }
         return null;

@@ -224,9 +224,11 @@ final class SceneHitGeometry {
         float cox = s.scroll.childOriginX(root, 0f, 0f);
         float coy = s.scroll.childOriginY(root, 0f, 0f);
         float pw = s.dyn.viewportW(), ph = s.dyn.viewportH();
+        OofBases outerBases = s.enterBases(root, cox, coy);
         collectScrollZ(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_POSZ | SceneLayer.LAYER_HOIST, s);
         collectScrollChildren(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, s);
         collectScrollZ(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_NEG, s);
+        s.bases = outerBases;
     }
 
     private static void collectScrollLayer(SceneLayer l, float lx, float ly, float originX, float originY,
@@ -240,9 +242,11 @@ final class SceneHitGeometry {
         boolean inside = !isValueControl(l) && withinChildClip(l, lx, ly, cpx, cpy);
         if (inside || (!isValueControl(l) && l.routes != null)) { // 切り抜きの外は通した流れの外の層だけ（M9-2 ①）
             s.routesOnly = only || !inside;
+            OofBases outerBases = s.bases;
             try {
                 float cox = s.scroll.childOriginX(l, lx, originX);
                 float coy = s.scroll.childOriginY(l, ly, originY);
+                s.enterBases(l, cox, coy);
                 float npx = ScrollTree.childPortX(l, lx, portX);
                 float npy = ScrollTree.childPortY(l, ly, portY);
                 float npw = ScrollTree.childPortW(l, portW);
@@ -256,6 +260,7 @@ final class SceneHitGeometry {
                 }
             } finally {
                 s.routesOnly = only;
+                s.bases = outerBases;
             }
         }
         if (only) return; // 祖先の切り抜きの外: 自分はスクロールの的にならない
@@ -287,12 +292,15 @@ final class SceneHitGeometry {
             for (int i = end - 1; i >= base; i--) {
                 HitScratch.ZNode e = s.z(i);
                 boolean only = s.routesOnly;
+                OofBases outerBases = s.bases;
                 s.routesOnly = e.routesOnly;
+                s.bases = e.bases;
                 try {
                     collectScrollLayer(e.layer, e.lx, e.ly, e.originX, e.originY,
                             e.portX, e.portY, e.portW, e.portH, e.px, e.py, s);
                 } finally {
                     s.routesOnly = only;
+                    s.bases = outerBases;
                 }
             }
         } finally {
@@ -326,7 +334,7 @@ final class SceneHitGeometry {
                     if (lxRel < child.boundsMinX || lxRel > child.boundsMaxX
                             || lyRel < child.boundsMinY || lyRel > child.boundsMaxY) continue;
                 }
-                s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.res3);
+                s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.bases, s.res3);
                 if (hosted) s.routesOnly = false;
                 try {
                     collectScrollLayer(child, s.res3[0], s.res3[1], cox, coy, portX, portY, portW, portH, cpx, cpy, s);
@@ -353,15 +361,20 @@ final class SceneHitGeometry {
         float npy = ScrollTree.childPortY(layer, ly, portY);
         float npw = ScrollTree.childPortW(layer, portW);
         float nph = ScrollTree.childPortH(layer, portH);
-        for (int k = 0; k < sc.chunks.length; k++) {
-            SceneChunk c = sc.chunks[k];
-            float chx = sc.chunkX[k], chy = sc.chunkY[k];
-            for (SceneLayer child : c.layers) {
-                s.scroll.place(layer, lx, ly, cox, coy, npx, npy, npw, nph, chx, chy, child, s.res3);
-                SceneHit hit = findLocalCoords(child, s.res3[0], s.res3[1], cox, coy, npx, npy, npw, nph, cpx, cpy, target, s);
-                if (hit != null) return hit;
+        OofBases outerBases = s.enterBases(layer, cox, coy);
+        try {
+            for (int k = 0; k < sc.chunks.length; k++) {
+                SceneChunk c = sc.chunks[k];
+                float chx = sc.chunkX[k], chy = sc.chunkY[k];
+                for (SceneLayer child : c.layers) {
+                    s.scroll.place(layer, lx, ly, cox, coy, npx, npy, npw, nph, chx, chy, child, s.bases, s.res3);
+                    SceneHit hit = findLocalCoords(child, s.res3[0], s.res3[1], cox, coy, npx, npy, npw, nph, cpx, cpy, target, s);
+                    if (hit != null) return hit;
+                }
             }
+            return null;
+        } finally {
+            s.bases = outerBases;
         }
-        return null;
     }
 }

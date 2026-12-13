@@ -24,6 +24,11 @@ final class HitScratch {
      * 探しに下りる（道の層と主の自分・ほかの子孫は切り抜きの外なので当たらない）。通された層に入ったら偽に戻す。
      */
     boolean routesOnly;
+    /**
+     * 今たどっている層が受けた、祖先の基準の層の子の原点（{@link OofBases}。M9-2C）。子の枠を作る所で {@link #enterBases} が子へ渡す列に替え、
+     * 子をたどり終えたら戻す。
+     */
+    OofBases bases;
     /** 補間が動いている節から根までの層（カリングで飛ばさない。M3b-4.26。{@link SceneHitTest.Context#movingNodes} から問いごとに引く）。 */
     MovingLayers moving = MovingLayers.NONE;
     /** z-index の回で集めた子。{@code [base, zSize)} を 1 回ぶんとして積み、終わったら {@code zSize = base} に戻す。 */
@@ -38,8 +43,9 @@ final class HitScratch {
         SceneLayer layer;
         float lx, ly, originX, originY, portX, portY, portW, portH;
         double px, py;
-        /** 集めたときの {@link #routesOnly}。 */
+        /** 集めたときの {@link #routesOnly} と {@link #bases}。 */
         boolean routesOnly;
+        OofBases bases;
     }
 
     HitScratch(SceneHitTest.Context ctx) {
@@ -53,9 +59,13 @@ final class HitScratch {
         visited = null;
         moving = MovingLayers.NONE;
         routesOnly = false;
+        bases = null;
         firstScroll = null;
         moreScrolls = null;
-        for (int i = 0; i < zHigh; i++) z[i].layer = null;
+        for (int i = 0; i < zHigh; i++) {
+            z[i].layer = null;
+            z[i].bases = null;
+        }
         zSize = 0;
         zHigh = 0;
     }
@@ -70,7 +80,15 @@ final class HitScratch {
         e.portX = portX; e.portY = portY; e.portW = portW; e.portH = portH;
         e.px = px; e.py = py;
         e.routesOnly = routesOnly;
+        e.bases = bases;
         if (++zSize > zHigh) zHigh = zSize;
+    }
+
+    /** 層 {@code l}（子の原点 {@code (ox, oy)}）の子へ渡す列に替え、前の列を返す（呼び手が子をたどり終えたら戻す）。 */
+    OofBases enterBases(SceneLayer l, float ox, float oy) {
+        OofBases before = bases;
+        bases = OofBases.enter(l, ox, oy, before);
+        return before;
     }
 
     ZNode z(int i) {

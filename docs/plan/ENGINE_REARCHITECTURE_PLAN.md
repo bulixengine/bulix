@@ -10,15 +10,15 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M9-2C](#m9-2c)** の描画順と位置・クリップ・効果・スクロールの分離。[M9-2B](#m9-2b) で流れの外の層の振り分けと差し込みを子の数に比例させた: 子へ渡す項を次の子の箱で分けた表 `OofRouteTable` と、番号の順に並べて子の並びを 1 度だけ歩く差し込みの作業域 `OofOrder`（どちらも 1 つの層の子を組む間だけ）。兄弟 4,000 個のシーンの組み立ては交互 3 回の中央値で、経路の無い場合 267 → 22 ms、各兄弟が不透明度 .5 の場合 71 → 29 ms・確保 98 → 37 MB / フレーム（2026-12-13）。
+**次は [M9-2C](#m9-2c) ②** の深い OOF の描画順と `mix-blend-mode-root-element-group` の判定。M9-2C ① で流れの外の箱の位置を、置いた層からの引き戻しではなく位置の基準 `OofBase`（置いた層の子の原点からの位置）で決めるようにし、道を行の中のインラインの箱・原子的インライン・sticky・`display: contents` まで通した: 祖先が不透明度 .5 の `<span>`・`inline-block`/`inline-flex`/`inline-grid`・sticky の箱でも、流れの外の箱は半透明（`#8080FF`）で、スクロールしても描画・当たり判定・矩形が同じ所にある（以前は青のまま）。旧 `AnchorScroll.undone` は削除した（2026-12-13）。
 
 **並行して MOD の分離を進める（[決定 DL](#decisions)）。** [M6a-2](#m6a-2) で core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を台帳にした（2026-12-13）。[M6a-3](#m6a-3) で Minecraft 固有のもの（要素の既定のスタイル・書体の名前・テーマと名前空間・設定）を MOD へ移し、`:core` の Minecraft の名前を 0 にした（2026-12-13）。次は M9 を待たずに Bulix へ改名する（[M6a-4](#m6a-4)）。リポジトリの切り出し（M6a-5）は GA を待たず、§3.6 の条件がそろったときに行う。
 
 | 項目 | 2026-12-13 時点 |
 | --- | --- |
-| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜12、M9-1、M9-2 ①・A・B・H、M6a-2・3、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
-| 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）、Grid の dense・空の auto-fit（M8-11）、兄弟の `:has()`（M7-7）、前回断片の照合（M8-12）、大量の OOF の振り分け（M9-2B）を解消 |
-| 直近の WPT | 段 1 は **9,526 / 21,018**、段 2 は **1,039 / 3,414**（M8-11 で css-grid +2・後退 0）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4 |
+| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜12、M9-1、M9-2 ①・A・B・H・C ①、M6a-2・3、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
+| 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）、Grid の dense・空の auto-fit（M8-11）、兄弟の `:has()`（M7-7）、前回断片の照合（M8-12）、大量の OOF の振り分け（M9-2B）、インライン・原子・sticky の祖先の効果（M9-2C ①）を解消 |
+| 直近の WPT | 段 1 は **9,527 / 21,018**、段 2 は **1,040 / 3,414**（M9-2C ① で filter-effects +1・css-will-change +1・後退 0）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4 |
 | 性能の現在地 | 背景フィルタ（M9-2I）に大きな費用を確認（GPU 作業層は M9-2H、Grid の dense は M8-11、兄弟セレクタは M7-7、前回断片の照合は M8-12、大量の OOF の振り分けは M9-2B で解消）。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4、別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
 | 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
@@ -39,7 +39,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 | ~~P0~~ [M9-2A](#m9-2a)（解消 2026-12-13） | DOM 順に赤い dialog A、青い B を重ね、B → A の順に `showModal()` | A は操作可能、B は `inert`。中央は青。A → B でも青 | 最後に開いた側の色・ヒット・フォーカス・操作可否が一致（M9-2A で達成。`TopLayerOrderTest`） |
 | ~~P0~~ [M9-2A](#m9-2a)（解消 2026-12-13） | `opacity:.5` の祖先の下の通常の青い `fixed` に z-index を指定 | 1 と 2,147,483,000 では `#8080FF`。2,147,483,646 と 2,147,483,647 では `#0000FF` | いずれも半透明。通常要素が Top Layer に入らない（M9-2A で達成） |
 | ~~P1~~ [M9-2A](#m9-2a)（解消 2026-12-13） | 先に青い `absolute` を z-index = N+1、後に赤を N で配置 | N = 10 では青。16,777,216 と 2,147,483,000 では赤 | 3 通りとも青（M9-2A で達成。`CssIntegerPrecisionTest`） |
-| P0 [M9-2C](#m9-2c) | 青い `fixed` の祖先に `opacity:.5` を指定 | `block` は半透明。`inline` と `sticky` は青のまま。いずれも `routeMisses() == 0` | 位置の基準を維持したまま効果を受ける |
+| ~~P0~~ [M9-2C](#m9-2c)（① で解消 2026-12-13） | 青い `fixed` の祖先に `opacity:.5` を指定 | 以前は `block` だけが半透明で、`inline` と `sticky` は青のまま | `block`・`inline`・`sticky`・原子的インラインとも半透明、`routeMisses() == 0`、スクロール後も同じ所（`OofStackingRoutePaintTest`・`OofInAtomicInlinePaintTest`） |
 | P1 未割り当て | 行の中の直接の流れの外の箱（inset が auto）。`text-align:center` の空の行、左の float の横、文字の後ろ | 静的位置の x が行の揃え・float を避けた左端を含まず 0。文字の後ろの箱はブロック化して次の行の位置になる（M8-10 の調査で確認。原子の中の箱は正しい） | 行の揃え・float の後の位置。元の `display` がインラインなら文字の直後（CSS 2.2 §10.3.7 の仮の箱） |
 | P1 [M9-2E](#m9-2e) | 移動する箱と `backdrop-filter:blur(8px)` のある画面。8 フレーム後に body の背景を透明から `#102` に変え、さらに 8 フレーム描く | `Shape[6][1.0]` のまま保持可能数は 0。最初から同じ不透明背景なら 1 | 条件が揃えば両方で 1。今回確認した差は保持の採否のみ |
 
@@ -52,7 +52,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 - ~~**配置の消失**~~（M8-10 で解消）　`InlineLineBuilder` は直接の OOF（通常の流れの外にある箱）だけを `oofPending` に入れ、行内の原子に残った `frag.pending` を上へ渡していなかった。経路生成前の消失は `routeMisses` に表れない。今は行を閉じた後に `InlineSpans.liftAtoms` が渡す（§3.4）。
 - ~~**積み順の二重管理**~~（M9-2A で解消）　描画が `fixed` と最大 z-index から所属を推定し、文書の順で重ねていた。今は対話状態（`InteractionChains`）が積むたびに減らない通し番号を振り、`BoxExtras.topLayer` に写した値を描画・当たり判定・`OofRouter` が読む（§3.5）。
 - ~~**整数の精度**~~（M9-2A で解消）　生成器が `INTEGER` を `NUMBER` にまとめ `float` で持っていた。今は `long` で正確に持ち、`auto` は int の範囲の外の印 `Style.NO_INTEGER`。
-- **位置と描画順**　[OofRouter](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/scene/OofRouter.java#L160) はインラインや sticky で経路探索を止める。深い OOF の順序も途中の流れの子の単位に丸められる。`SceneHitTest:272,396` と `SceneHitGeometry:321` は別々に `routesOnly` を処理する。描画と入力の共通化が残る。
+- **位置と描画順**　~~`OofRouter` がインラインや sticky で経路探索を止める~~（M9-2C ① で解消: 位置は置いた層の子の原点からの基準 `OofBase`）。深い OOF の順序は途中の流れの子の単位に丸められる（重ねの文脈が無くても、深い絶対配置の箱が後の兄弟の `position: relative` の上に描かれる。M9-2C ②）。`SceneHitTest` と `SceneHitGeometry` は別々に `routesOnly` を処理する。描画と入力の共通化が残る（M9-2D）。
 - ~~**計算量**~~（M9-2B で解消）　`OofRouter.receive` は子ごとに全経路を検索し、1 件の一致にも `new ArrayList<>(rs.length)` を確保した。経路の無い場合も `SceneEmitter.insertOof` が流れの外の層ごとに子の並びを先頭から探した。今は経路を次の子の箱で分けた表 `OofRouteTable` と差し込みの作業域 `OofOrder`（§3.5）。実測は §4.2。
 - **拒否の持ち越し**　[CpuLayerStore](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/software/CpuLayerStore.java#L77) はキー列とクリア色だけで拒否を継続し得る。[GpuRetainedLayers](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRetainedLayers.java#L62) もキー列のみを比較する。GPU での変換・クリップ変更後の挙動は要検証。
 - **ビュー間の干渉**　[EngineSurface](../../core/src/main/java/com/nishiyu/enderframelib/common/EngineSurface.java#L225) は翻訳・リソースを JVM 全体へ書き込み、`LogicLoop:53` は生成時の文脈を保持する。共有文脈での混入はコード上のリスク。M6a-0 で二つの面を同時に使って検証する。
@@ -169,7 +169,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 箱 | `InvalidationSets` と `InvalidationScope` で変更範囲を決める（`:has()` の先行する兄弟は `+` の段の数 `precedingSpan`。M7-7）。兄弟を対象にする `:has()` の照合は相対セレクタの形で候補を絞り、単純な `~` は 1 回の組み立ての作業域 `SiblingHasScan` を使う。希少な入力は `BoxExtras` に閉じ、置換要素には `ReplacedInput.Kind` を渡す |
 | レイアウト | `LogicalBox`、`BoxSizing`、`Baselines` が軸・寸法・基準線を決める。段組は `ColumnFlow` と `Fragmenter`。アンカーの位置指定と物理座標の変換境界を維持する。Grid の自動配置は `GridOccupancy`（lane ごとの 64 位置のビット列。dense は幅・位置ごとに入らない lane の次を覚える）。空の `auto-fit` は全て空でも潰し、線は潰す前の番号で解いて写す（M8-11）。前回の子の断片は `PriorChildren` で引く（グリッド・flex の項目・流れの外の箱・段組のスパナー。順に当たれば 1 回、外れたら鍵の表を 1 度。ブロックの流れは `BlockFlow.Cursor`、表は `TablePriors`。M8-12） |
 | 行と書体 | `InlineItemsBuilder`、`InlineBidi`、`InlineLineBuilder` が行を作り、`OtShaper` が成形する。描画側で再度並べ替えない |
-| OOF | 子の断片の未解決の位置指定は、親が子を置いた位置で `Pending.lift` して一度だけ上へ渡す（ブロック・flex・グリッド・表・段組。行の原子は行を閉じた後に `InlineSpans.liftAtoms`。決定 DD）。包含ブロックと描画先が異なる場合に `OofPath` → `OofRouter` → `OofRoute` で渡す。子へ渡す項が 5 個以上の層は次の子の箱で分けた表 `OofRouteTable` で引き、包含ブロックが通した項は `f.oof` と同じ添字で持つ。流れの外の層は `OofOrder` が文書の順の位置へ差し込む（番号の順に並べて子の並びを 1 度だけ歩く。M9-2B）。途中のスクロールは `AnchorScroll` で戻す。現行の制限は §1.1 |
+| OOF | 子の断片の未解決の位置指定は、親が子を置いた位置で `Pending.lift` して一度だけ上へ渡す（行の原子は `InlineSpans.liftAtoms`。決定 DD）。描画先が異なれば `OofPath` → `OofRouter` → `OofRoute` で渡す（5 項以上は表 `OofRouteTable`、差し込みは `OofOrder`。M9-2B）。道はインラインの箱・原子・sticky を通り `display: contents` を飛ばす（置くのは `OofHosting`）。間の層が動く項は位置の基準 `OofBase` を持ち、たどる側が置いた層の子の原点を `OofBases` で渡して `ScrollTree.place` が置く（M9-2C ①）。現行の制限は §1.1 |
 | Top Layer | 所属と順序は対話状態 `InteractionChains` だけが決める（積むたびに通し番号。文書から外すと出る）。箱の `BoxExtras.topLayer` に写し、`SceneLayer` は所属の印と順の数（Top Layer の層では表示順の番号）を持つ。描画と当たり判定は `SceneLayer.compareStackOrder` で同じ順に並べる。`ua.css` の最大 z-index は無い（決定 DE） |
 | 描画 | `SceneLayer.corners` と `clip` を共有。`paintsMany` は部分描画でも同じ層判定に使う。GPU は重ならない不透明度のみの兄弟を `GpuLayerBatch` でまとめる。効果の作業層は `GpuWorkLayers` が物理寸法（64px 刻み）で使い回し、使う範囲は API の原点の側（GL は下、Vulkan は上）に置く。シェーダーは物理寸法との比と使う範囲の最後の画素で引く。保つ層が走査をやり直すときは捨てた走査の図形と CPU の画素を捨てる（`GpuRenderBackend.openMain`）。スクロール専用の保持処理が残る |
 
@@ -207,7 +207,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 6 | [M7-7](#m7-7) | 兄弟を対象にする `:has()` の無効化と候補探索を改善 | 完了（2026-12-13） |
 | 7 | [M8-12](#m8-12) | 前回断片との照合を共通化。順序変更時も先頭からの再探索を解消 | 完了（2026-12-13） |
 | 8 | [M9-2B](#m9-2b) | 経路の振り分けと計測。兄弟数に対する二次探索・二次確保を解消 | 完了（2026-12-13） |
-| 9 | [M9-2C](#m9-2c) | 位置・効果と描画順を分離。深い OOF、インライン、sticky の欠落を修正 | 次に着手 |
+| 9 | [M9-2C](#m9-2c) | 位置・効果と描画順を分離。深い OOF、インライン、sticky の欠落を修正 | ① 完了（2026-12-13）。② 次に着手 |
 | 10 | [M9-3A](#m9-3a) | 合成と費用判定に必要な視覚値を型付きにする | 未着手 |
 | 11 | [M9-2D](#m9-2d) | 描画・ヒット・ホイールで順序とクリップの決定元を共有 | 未着手 |
 | 12 | [M9-2I](#m9-2i) | 背景効果の依存範囲を伝播し、無関係な全面再描画を解消 | 未着手 |
@@ -281,7 +281,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 - **受け渡し**　`InlineLineBuilder.atom` は置いた原子のうち `frag.pending` を持つものを、その時の直接の OOF の数（文書の順の差し込み位置）と外側で開いている箱とともに記録するだけにする。測定と折り返しの試行は登録しない。`newLine` で `InlineSpans.atoms` が並べ替え・揃え・ベースライン・相対位置の後の位置を決めた後、`InlineSpans.liftAtoms` が行の左端と上端に原子の位置を足して `Pending.lift` し、開いている箱を `through` で道に足す。原子の内容ボックスの inset は原子の断片の静的位置が含むので足さない。原子が包含ブロックなら、置いた分は `pending` に無い。
 - **他の整形**　ブロック・flex・グリッド・表・段組は以前から子を置いた位置で `lift` していた。同じ契約を `OofThroughAtomTest#everyFormattingContextDeliversTheBoxOnce` で検査する。`text-wrap: balance` は原子の中の OOF があっても組み直す（各回の結果が渡し直す。直接の OOF は従来どおり組み直さない）。
 - **試験**　`OofThroughAtomTest`（包含ブロックへの到達回数と位置: 原子 3 種 × absolute / fixed、静的位置、文書の順、2 行目、RTL、縦書き、相対配置の原子、入れ子、balance、増分と全組みの一致）と `OofInAtomicInlinePaintTest`（§1.1 の 6 通りの 1,600 画素・角の位置・当たり判定、不透明度 .5 の配置の保存）。修正前は 14 件中 13 件、4 件中 4 件が失敗した。WPT は段 1 +3（`static-inside-inline-block`・`baseline-of-scrollable-1a`・`positioned-grid-items-019`）、段 2 +1（`contain-paint-ignored-cases-ruby-containing-block-001`）、後退 0。
-- **残り**　不透明度 .5 の原子の中の箱は今も不透明の青（経路がインラインで止まる。M9-2C の判定に同じ文書を使う）。調査で見つけた直接の OOF の静的位置のずれは §1.1 に未割り当ての P1 として載せた。
+- **残り**　~~不透明度 .5 の原子の中の箱は今も不透明の青~~（M9-2C ① で解消。同じ文書で `#8080FF` ±3 を検査）。調査で見つけた直接の OOF の静的位置のずれは §1.1 に未割り当ての P1 として載せた。
 
 <a id="m8-11"></a>
 
@@ -394,6 +394,10 @@ LayoutFragment + 最新の BoxNode + Top Layer の表示順
 - **切替**　まず深い OOF、固定配置を含むスクロール、大量の窓外の行で試作する。以前の「最も内側のブロックへ置く」案は窓外の再構築、スクロール集約の阻害、WPT スモーク 5 件の後退で取り下げた。同条件で比較し、移行した範囲の座標の引き戻しや経路補正は同じ段で削除する。
 
 **完了条件**　§1.1 のインライン・sticky と M8-10 の半透明ケース（白地に 1,600 画素、内側は丸めを考慮して `#8080FF` 相当）、深い OOF の前後、クリップ外へ出る子、段組、入れ子のスクロールが正しい。`mix-blend-mode-root-element-group` は試験と参照を個別に検査してから合否を判定する。窓外の全行を組まず、部分描画・ヒット・再利用・保持ヒープに退行がない。
+
+**到達点（① 2026-12-13）**　流れの外の箱の位置を、受けた層からの引き戻しと途中のスクロールを戻す補正（旧 `AnchorScroll.undone`）で決めるのをやめ、置いた層（包含ブロック）の子の原点を基準にした。基準が要るのは間の層が動く（スクロールコンテナ・sticky の箱がある）項だけで、項は `OofBase`（置いた層の箱と、その子の座標の位置）を持ち、置いた層に `FLAG_PLACES_OOF_AWAY` が立つ。描画・当たり判定・CSSOM の問い（`WalkBox`・`PlacedLayer`・`SceneHitTest`・`SceneHitGeometry`・`SceneQuery`）は、その層の子の原点を不変の列 `OofBases` で子へ渡し（描画の走査は欄を持たず、基準を持つ層を置くときだけ祖先をたどる）、式は `ScrollTree.place` の 1 か所。位置が原点に依らなくなったので、道を行の中のインラインの箱（行を持つ箱の層が先へ進める。インラインの箱が主なら、行を組んだ後にその箱の下書きへ文書の順で置く `OofHosting.intoInlines`）・原子的インライン・sticky の箱まで通し、`display: contents` の段は飛ばす（以前はインラインと sticky で止めた）。流れの外の層を置くコードは `SceneEmitter` から部品 `OofHosting` へ移した（600 → 539 行）。道がインラインへ入ったことで見えた欠陥も直した: 原子でないインラインの箱は `transform`・`perspective` などで重ねの文脈を作らない（`StyleFacts#createsStackingContext(item, transformable)`。WPT `perspective-untransformable-no-stacking-context` の後退を防いだ）。検証は `OofStackingRoutePaintTest` +6 件（インラインの不透明度・`display: contents`・不透明度の sticky の中の `fixed` をスクロールしても描画・当たり判定・矩形が同じ所・間のスクロールコンテナの絶対配置の箱の当たり判定と矩形・インラインの主の部分の描き直し）と `OofInAtomicInlinePaintTest`（原子 3 種と `block` × absolute / fixed の `#8080FF` ±3）。基準を引かない・当たり判定だけ基準を渡さない・道をインラインで止める変異でそれぞれ落ちる（既存の文書のスクロールの試験は本文がスクロールしない文書で空振りしていたので、スクロールしたことを前提として検査するようにした）。WPT は段 1 +1・段 2 +1・後退 0。`costGate` は `-XX:-DoEscapeAnalysis` の HEAD との比較で +0.1〜0.4%（`hud_test.html text` の 2 行は HEAD でも +5〜6% で揺れる）、`memoryAndLatencyGate` 緑。
+
+**残り（②）**　深い OOF の前後: シーンの走査（`SceneTraversal` の配置の段）が子の部分木を深さ優先にたどり、流れの外の層は経由する子（via）の部分木の後に置かれるので、重ねの文脈が無くても、深い絶対配置の箱が後の兄弟の `position: relative` の上に描かれる。`mix-blend-mode-root-element-group` は試験と参照を個別に検査してから判定する。最も内側のブロックへ置く案は、チャンクの使い回しと窓の費用の問題で取り下げたまま。
 
 <a id="m9-3a"></a>
 
@@ -641,18 +645,18 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 | 区分 | 合格 / 分母 | 判定 |
 | --- | --- | --- |
-| 段 1 | **9,526 / 21,018（45.3%）** | M8-11 で css-grid +2（全て空の auto-fit と、トラックの無い空の Grid が 0 列になったことによる絶対配置の各 1 件）、後退 0。GA 目標は M6g ② で確定。GA 後の目標は 90% 以上 |
-| 段 2 | **1,039 / 3,414** | M8-10 で css-contain +1、後退 0 |
+| 段 1 | **9,527 / 21,018（45.3%）** | M9-2C ① で filter-effects +1（`backdrop-filter-backdrop-root-clip-path-2`）、後退 0。GA 目標は M6g ② で確定。GA 後の目標は 90% 以上 |
+| 段 2 | **1,040 / 3,414** | M9-2C ① で css-will-change +1（`will-change-stacking-context-opacity-2`）、後退 0 |
 | 構文・算出値 | 6,477 / 10,637 | `WptParsingRatchetTest` の記録。M9-2A で `order-computed` +2（2^24 を超える整数）。文法 313 / 313 を維持 |
 | スモーク | 756 件・42 仕様 | M8-7 ⑥ 時点の選定規模。Linux を含む CI で継続 |
 
-M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改善した。`mix-blend-mode-root-element-group` は参照側の修正で従来の偶然の一致が外れた。試験側の深い OOF の順序は M9-2C で扱う。
+M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改善した。`mix-blend-mode-root-element-group` は参照側の修正で従来の偶然の一致が外れた。試験側の深い OOF の順序は M9-2C ② で扱う。
 
 | 主な対象 | 集計 |
 | --- | --- |
 | 段 1・配置とテキスト | CSS2 4,000/6,133、css-position 52/329、css-writing-modes 431/1,210、css-text 572/1,476、css-grid 833/1,468、css-flexbox 812/1,315、css-tables 127/297、css-sizing 283/634、selectors 155/770 |
-| 段 1・描画 | compositing 34/67、css-backgrounds 135/490、css-masking 118/505、css-transforms 356/915、filter-effects 163/372 |
-| 段 2 | css-break 331/667、css-multicol 311/608、css-anchor-position 29/441、css-will-change 39/53、css-logical 44/89 |
+| 段 1・描画 | compositing 34/67、css-backgrounds 135/490、css-masking 118/505、css-transforms 356/915、filter-effects 164/372 |
+| 段 2 | css-break 331/667、css-multicol 311/608、css-anchor-position 29/441、css-will-change 40/53、css-logical 44/89 |
 
 ### 4.4 構造・性能の基準
 

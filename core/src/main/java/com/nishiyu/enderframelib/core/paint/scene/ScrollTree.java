@@ -87,13 +87,21 @@ public final class ScrollTree {
      * 子 {@code child}（親 {@code parent} の位置 {@code (px, py)} の子のチャンクの 1 つ、チャンクの位置 {@code (chunkX, chunkY)}）の今のフレームの
      * 絶対位置を {@code out3 = {x, y, stickyDy}} へ書く。{@code (originX, originY)} は親から受けた原点（{@link #childOriginX}）、
      * {@code port*} は最も近いポート（{@link #childPortX} ほか）。アンカーの追従のずれと sticky の貼り付きのずれ（包含ブロックは親の内容の箱）を足す。
+     * 位置の基準を持つ通した流れの外の層（{@link OofBase}。M9-2C）は、{@code bases}（親から受けた祖先の基準の層の子の原点）の置いた層の原点から置く
+     * （間の層のスクロールと sticky は掛からない）。
      */
     public void place(SceneLayer parent, float px, float py, float originX, float originY,
                       float portX, float portY, float portW, float portH,
-                      float chunkX, float chunkY, SceneLayer child, float[] out3) {
+                      float chunkX, float chunkY, SceneLayer child, OofBases bases, float[] out3) {
         float cx = originX + chunkX + child.x;
         float cy = originY + chunkY + child.y;
         float sdy = 0f;
+        OofBase base = child.follow != null ? child.follow.base() : null;
+        OofBases at = base != null ? OofBases.find(bases, base) : null;
+        if (at != null) {
+            cx = at.ox() + base.x();
+            cy = at.oy() + base.y();
+        }
         if (child.follow != null) {
             float[] d = SceneAnchorFollow.shift(child.follow, offsets);
             cx += d[0];

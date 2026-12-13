@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
+import com.nishiyu.enderframelib.core.paint.scene.OofBases;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
@@ -210,9 +211,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
      * そのときだけ祖先をたどって求める）。
      */
     private WalkBox placeChild(SceneLayer c, float chunkOx, float chunkOy, float[] mine) {
-        WalkBox o = layer.isOrigin() ? this : originParent();
-        float ox = o != null ? ScrollTree.childOrigin(o.layer, o.x, 0f, o.scrollUsedX()) : 0f;
-        float oy = o != null ? ScrollTree.childOrigin(o.layer, o.y, 0f, o.scrollUsedY()) : 0f;
+        float ox = childOriginX(), oy = childOriginY();
         float portX = 0f, portY = 0f, portW = dynamic.viewportW(), portH = dynamic.viewportH();
         if (c.sticky != null) {
             WalkBox port = this;
@@ -224,8 +223,33 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                 portH = ScrollTree.childPortH(port.layer, portH);
             }
         }
-        dynamic.scroll.place(layer, x, y, ox, oy, portX, portY, portW, portH, chunkOx, chunkOy, c, out3);
+        OofBases kb = c.follow != null && c.follow.basePlacer() != null ? baseFor(c.follow.basePlacer()) : null;
+        dynamic.scroll.place(layer, x, y, ox, oy, portX, portY, portW, portH, chunkOx, chunkOy, c, kb, out3);
         return new WalkBox(c, this, out3[0], out3[1], dynamic, out3[2], cullFor(c, mine), motion, out3);
+    }
+
+    /** 自分の子を置く原点（スクロール 0 で組むコンテナならスクロール量を引かない）。 */
+    private float childOriginX() {
+        WalkBox o = layer.isOrigin() ? this : originParent();
+        return o != null ? ScrollTree.childOrigin(o.layer, o.x, 0f, o.scrollUsedX()) : 0f;
+    }
+
+    private float childOriginY() {
+        WalkBox o = layer.isOrigin() ? this : originParent();
+        return o != null ? ScrollTree.childOrigin(o.layer, o.y, 0f, o.scrollUsedY()) : 0f;
+    }
+
+    /**
+     * 位置の基準を置いた層 {@code placer} の子の原点（{@link OofBases}。M9-2C）: 祖先をたどって探す。基準を持つ層を置くときだけ呼ぶので、走査の箱は
+     * 列を持たない（無ければ null）。
+     */
+    private OofBases baseFor(com.nishiyu.enderframelib.core.box.BoxNode placer) {
+        for (WalkBox a = this; a != null; a = a.parent) {
+            if (a.layer.placesOofAway() && a.layer.frag != null && a.layer.frag.box == placer) {
+                return OofBases.enter(a.layer, a.childOriginX(), a.childOriginY(), null);
+            }
+        }
+        return null;
     }
 
     /**

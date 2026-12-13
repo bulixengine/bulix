@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.fragment.OofPath;
 import com.nishiyu.enderframelib.core.layout.fragment.PlacedFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.WritingModeConverter;
@@ -13,8 +12,8 @@ import java.util.Arrays;
  * 層の子に置くまで、道の上の層が順に受け渡す値。受けた層の座標で持つので、層の記憶の鍵の一部になる（§2.3。{@link #same}）。
  *
  * <p>シーンの木は描く順の木: 流れの外の層は主の子に置き（主の効果・z-index の局所性を受ける）、位置・スクロール・切り抜きは包含ブロックに従う
- * （位置は包含ブロックの子の座標から道の層の位置を引いた値、間のスクロールは置いた層が戻す {@link AnchorScroll#undone}、切り抜きは包含ブロックの
- * 子の切り抜き。道の層と主の {@code overflow} は掛からない: {@link SceneLayer#clipsDescendants}）。</p>
+ * （位置は包含ブロックの子の座標から道の層の位置を引いた値。間の層がスクロール・sticky で動くなら、置いた層の子の原点からの位置の基準
+ * {@link #base}。切り抜きは包含ブロックの子の切り抜き。道の層と主の {@code overflow} は掛からない: {@link SceneLayer#clipsDescendants}）。</p>
  */
 final class OofRoute {
     static final OofRoute[] NONE = new OofRoute[0];
@@ -27,28 +26,28 @@ final class OofRoute {
     final BoxNode host;
     /** 受けた層の border-box の左上からの、置く箱の border-box の左上（物理）。 */
     final float x, y;
-    /** 包含ブロックとの間（主を含む）のスクロールコンテナ（置いた層はこれらのスクロールを戻す。無ければ null）。 */
-    final HtmlNode[] undo;
+    /** 包含ブロックとの間（主を含む）にスクロールコンテナか sticky の箱があれば、位置の基準（M9-2C。無ければ null）。 */
+    final OofBase base;
     /** 主に置いたか（同じ項から写した項が共有する、1 回の組み立ての間の印）。 */
     private final boolean[] mark;
 
-    OofRoute(PlacedFragment placed, OofPath next, BoxNode host, float x, float y, HtmlNode[] undo) {
-        this(placed, next, host, x, y, undo, new boolean[1]);
+    OofRoute(PlacedFragment placed, OofPath next, BoxNode host, float x, float y, OofBase base) {
+        this(placed, next, host, x, y, base, new boolean[1]);
     }
 
-    private OofRoute(PlacedFragment placed, OofPath next, BoxNode host, float x, float y, HtmlNode[] undo, boolean[] mark) {
+    private OofRoute(PlacedFragment placed, OofPath next, BoxNode host, float x, float y, OofBase base, boolean[] mark) {
         this.placed = placed;
         this.next = next;
         this.host = host;
         this.x = x;
         this.y = y;
-        this.undo = undo;
+        this.base = base;
         this.mark = mark;
     }
 
     /** 道の次の子が位置 {@code (cx, cy)}（受けた層の border-box の座標）で受けた項。 */
     OofRoute enter(float cx, float cy) {
-        return new OofRoute(placed, next.inner, host, x - cx, y - cy, undo, mark);
+        return new OofRoute(placed, next.inner, host, x - cx, y - cy, base, mark);
     }
 
     void markPlaced() { mark[0] = true; }
@@ -76,7 +75,7 @@ final class OofRoute {
             OofRoute p = a[i], q = b[i];
             if (p.placed.frag() != q.placed.frag() || p.host != q.host || p.next.box != q.next.box
                     || Float.floatToRawIntBits(p.x) != Float.floatToRawIntBits(q.x) || Float.floatToRawIntBits(p.y) != Float.floatToRawIntBits(q.y)
-                    || !Arrays.equals(p.undo, q.undo) || !Arrays.equals(p.placed.margins(), q.placed.margins())
+                    || (p.base == null ? q.base != null : !p.base.same(q.base)) || !Arrays.equals(p.placed.margins(), q.placed.margins())
                     || p.placed.follow() != q.placed.follow()) return false;
         }
         return true;

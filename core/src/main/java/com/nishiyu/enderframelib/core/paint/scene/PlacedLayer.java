@@ -15,9 +15,11 @@ public final class PlacedLayer {
     private final float originX, originY, portX, portY, portW, portH;
     /** 置く式の出力（1 回のたどりで根から共有する。たどりは 1 つのスレッドで、出力は読んですぐ写す）。 */
     private final float[] out3;
+    /** この層を置いた枠の、祖先の基準の層の子の原点（{@link OofBases}。M9-2C）。 */
+    private final OofBases bases;
 
     private PlacedLayer(SceneLayer layer, PlacedLayer parent, float x, float y,
-                        float originX, float originY, float portX, float portY, float portW, float portH, float[] out3) {
+                        float originX, float originY, float portX, float portY, float portW, float portH, float[] out3, OofBases bases) {
         this.layer = layer;
         this.parent = parent;
         this.x = x;
@@ -29,11 +31,12 @@ public final class PlacedLayer {
         this.portW = portW;
         this.portH = portH;
         this.out3 = out3;
+        this.bases = bases;
     }
 
     /** 根の層（位置 0。根の枠のポートは {@code props} のビューポート）。 */
     public static PlacedLayer root(SceneLayer root, PropertyTrees props) {
-        return new PlacedLayer(root, null, 0f, 0f, 0f, 0f, 0f, 0f, props.viewportW(), props.viewportH(), new float[3]);
+        return new PlacedLayer(root, null, 0f, 0f, 0f, 0f, 0f, 0f, props.viewportW(), props.viewportH(), new float[3], null);
     }
 
     public PlacedLayer parent() {
@@ -53,8 +56,9 @@ public final class PlacedLayer {
         float cox = tree.childOriginX(layer, x, originX), coy = tree.childOriginY(layer, y, originY);
         float px = ScrollTree.childPortX(layer, x, portX), py = ScrollTree.childPortY(layer, y, portY);
         float pw = ScrollTree.childPortW(layer, portW), ph = ScrollTree.childPortH(layer, portH);
-        tree.place(layer, x, y, cox, coy, px, py, pw, ph, chunkX, chunkY, c, out3);
-        return new PlacedLayer(c, this, out3[0], out3[1], cox, coy, px, py, pw, ph, out3);
+        OofBases kb = OofBases.enter(layer, cox, coy, bases);
+        tree.place(layer, x, y, cox, coy, px, py, pw, ph, chunkX, chunkY, c, kb, out3);
+        return new PlacedLayer(c, this, out3[0], out3[1], cox, coy, px, py, pw, ph, out3, kb);
     }
 
     @Override

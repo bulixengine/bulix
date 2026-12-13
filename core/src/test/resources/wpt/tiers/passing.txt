@@ -9474,6 +9474,7 @@ css/css-will-change/will-change-stacking-context-mask-image-1.html
 css/css-will-change/will-change-stacking-context-mix-blend-mode-1.html
 css/css-will-change/will-change-stacking-context-offset-path-1.html
 css/css-will-change/will-change-stacking-context-opacity-1.html
+css/css-will-change/will-change-stacking-context-opacity-2.html
 css/css-will-change/will-change-stacking-context-perspective-1.html
 css/css-will-change/will-change-stacking-context-position-1.html
 css/css-will-change/will-change-stacking-context-transform-1.html
@@ -9928,6 +9929,7 @@ css/filter-effects/animation/css-filters-animation-saturate.html
 css/filter-effects/animation/css-filters-animation-sepia.html
 css/filter-effects/azimuth-and-elevation.html
 css/filter-effects/backdrop-filter-3d-transform-perspective.html
+css/filter-effects/backdrop-filter-backdrop-root-clip-path-2.html
 css/filter-effects/backdrop-filter-basic-opacity-2.html
 css/filter-effects/backdrop-filter-basic-opacity.html
 css/filter-effects/backdrop-filter-basic.html

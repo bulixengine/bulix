@@ -23,21 +23,21 @@ public final class SceneQuery {
     public static SceneLocation locate(DisplayScene scene, PropertyTrees properties, HtmlNode[] path) {
         if (scene == null || path == null || path.length == 0 || path[0] == null) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
-        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, dyn, path, null, 0, new float[3], null);
+        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, path, null, 0, new float[3], null);
     }
 
     /** 節の鍵（{@link HtmlNode#key()}。{@code id} 属性があればその値）が {@code id} の最初の非匿名要素を返す。 */
     public static SceneLocation locateById(DisplayScene scene, PropertyTrees properties, String id) {
         if (scene == null || id == null || id.isEmpty()) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
-        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, dyn, null, id, 0, new float[3], null);
+        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, null, id, 0, new float[3], null);
     }
 
     /** 文書内の一意な数値 {@code nodeId} で要素を引く（無ければ null）。 */
     public static SceneLocation locateByNodeId(DisplayScene scene, PropertyTrees properties, int nodeId) {
         if (scene == null || nodeId <= 0) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
-        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, dyn, null, null, nodeId, new float[3], null);
+        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, null, null, nodeId, new float[3], null);
     }
 
     /** 組んでいないチャンク {@code c} の子の部分木に、問いの要素がありうるか（あれば組んで下りる。箱の木と問いの祖先の並びだけを読む）。 */
@@ -64,21 +64,21 @@ public final class SceneQuery {
     }
 
     private static SceneLocation findFirst(SceneLayer layer, float lx, float ly, float parentOriginX, float parentOriginY,
-                                     float portX, float portY, float portW, float portH, float stickyDy,
+                                     float portX, float portY, float portW, float portH, float stickyDy, OofBases bases,
                                      PropertyTrees properties, HtmlNode[] path, String targetId, int targetNodeId, float[] tmp3,
                                      List<SceneLocation> every) {
         HtmlNode targetNode = path != null ? path[0] : null;
         if (!layer.anonymous()) {
             if (targetNode != null && layer.node == targetNode && !targetNode.isPseudoNode()) {
-                SceneLocation hit = new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy);
+                SceneLocation hit = new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy, bases);
                 if (every == null) return hit;
                 every.add(hit); // 1 対多（段組の列ごとの断片。M3c）: 全部を集める
             }
             if (targetNodeId > 0 && layer.nodeId == targetNodeId) {
-                return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy);
+                return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy, bases);
             }
             if (targetId != null && layer.node != null && !layer.node.isPseudoNode() && targetId.equals(layer.node.key())) {
-                return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy);
+                return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy, bases);
             }
         }
         SceneChildren sc = layer.children;
@@ -87,13 +87,14 @@ public final class SceneQuery {
         float cox = tree.childOriginX(layer, lx, parentOriginX), coy = tree.childOriginY(layer, ly, parentOriginY);
         float px = ScrollTree.childPortX(layer, lx, portX), py = ScrollTree.childPortY(layer, ly, portY);
         float pw = ScrollTree.childPortW(layer, portW), ph = ScrollTree.childPortH(layer, portH);
+        OofBases kb = OofBases.enter(layer, cox, coy, bases);
         for (int k = 0; k < sc.chunks.length; k++) {
             SceneChunk c = sc.chunks[k];
             float cx = sc.chunkX[k], cy = sc.chunkY[k];
             if (c.isUnbuilt() && !mayHold(c, path, targetId, targetNodeId)) continue;
             for (SceneLayer child : c.readLayers(false)) {
-                tree.place(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, tmp3);
-                SceneLocation hit = findFirst(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2],
+                tree.place(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, kb, tmp3);
+                SceneLocation hit = findFirst(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2], kb,
                         properties, path, targetId, targetNodeId, tmp3, every);
                 if (hit != null) return hit;
             }
@@ -121,7 +122,7 @@ public final class SceneQuery {
         Map<HtmlNode, SceneLocation> out = new IdentityHashMap<>();
         if (scene == null) return out;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
-        walk(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, dyn, loc -> {
+        walk(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, loc -> {
             if (loc.layer().node != null && !loc.layer().node.isPseudoNode()) {
                 out.putIfAbsent(loc.layer().node, loc);
             }
@@ -138,7 +139,7 @@ public final class SceneQuery {
         List<SceneLocation> out = new ArrayList<>(2);
         if (scene == null || path == null || path.length == 0 || path[0] == null || path[0].isPseudoNode()) return out;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
-        findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, dyn, path, null, 0, new float[3], out);
+        findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, path, null, 0, new float[3], out);
         return out;
     }
 
@@ -146,25 +147,26 @@ public final class SceneQuery {
     public static void forEachElement(DisplayScene scene, PropertyTrees properties, Consumer<SceneLocation> visitor) {
         if (scene == null || visitor == null) return;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
-        walk(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, dyn, visitor, new float[3], false);
+        walk(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, visitor, new float[3], false);
     }
 
     private static void walk(SceneLayer layer, float lx, float ly, float parentOriginX, float parentOriginY,
-                             float portX, float portY, float portW, float portH, float stickyDy,
+                             float portX, float portY, float portW, float portH, float stickyDy, OofBases bases,
                              PropertyTrees properties, Consumer<SceneLocation> visitor, float[] tmp3, boolean all) {
-        visitor.accept(new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy));
+        visitor.accept(new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy, bases));
         SceneChildren sc = layer.children;
         if (sc.chunks.length == 0) return;
         ScrollTree tree = properties.scroll;
         float cox = tree.childOriginX(layer, lx, parentOriginX), coy = tree.childOriginY(layer, ly, parentOriginY);
         float px = ScrollTree.childPortX(layer, lx, portX), py = ScrollTree.childPortY(layer, ly, portY);
         float pw = ScrollTree.childPortW(layer, portW), ph = ScrollTree.childPortH(layer, portH);
+        OofBases kb = OofBases.enter(layer, cox, coy, bases);
         for (int k = 0; k < sc.chunks.length; k++) {
             SceneChunk c = sc.chunks[k];
             float cx = sc.chunkX[k], cy = sc.chunkY[k];
             for (SceneLayer child : all ? c.readLayers(false) : c.layers) {
-                tree.place(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, tmp3);
-                walk(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2], properties, visitor, tmp3, all);
+                tree.place(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, kb, tmp3);
+                walk(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2], kb, properties, visitor, tmp3, all);
             }
         }
     }
@@ -184,12 +186,13 @@ public final class SceneQuery {
         SceneChildren sc = layer.children;
         List<SceneLocation> out = new ArrayList<>(sc.size);
         float[] tmp3 = new float[3];
+        OofBases kb = OofBases.enter(layer, cox, coy, parent.bases());
         for (int k = 0; k < sc.chunks.length; k++) {
             SceneChunk c = sc.chunks[k];
             float cx = sc.chunkX[k], cy = sc.chunkY[k];
             for (SceneLayer child : c.readLayers(false)) {
-                tree.place(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, tmp3);
-                out.add(new SceneLocation(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2]));
+                tree.place(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, kb, tmp3);
+                out.add(new SceneLocation(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2], kb));
             }
         }
         return out;
