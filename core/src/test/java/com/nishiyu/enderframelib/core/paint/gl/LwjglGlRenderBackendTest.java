@@ -384,6 +384,17 @@ class LwjglGlRenderBackendTest {
                 + "<div style='width:60px;height:60px;background:#003366;filter:blur(4px)'></div></div>", 80, 80, 1f, 8, 24);
     }
 
+    /**
+     * 祖先の切り抜き（角丸の overflow: hidden）の中の、ぼかした混合（{@code mix-blend-mode}）の層（M9-2G）: GPU が切り抜きの中で下の絵と混ぜる。
+     * 以前は CPU の層で描き、CPU の画素に無い下の絵の代わりに透明と混ぜて、層の範囲が黒い枠になった（ぼかしも箱の外へ広がらなかった）。
+     */
+    @Test
+    void blendedBlurInsideRoundedOverflowClipMatchesCpu() {
+        assertMatchesCpu("<div style='position:absolute;left:10px;top:10px;width:100px;height:60px;border-radius:20px;overflow:hidden;background:#214'>"
+                + "<div style='position:absolute;left:20px;top:-4px;width:50px;height:50px;border-radius:50%;"
+                + "background:radial-gradient(circle,#f39,rgba(255,51,153,0) 70%);filter:blur(6px);mix-blend-mode:screen'></div></div>", 120, 80, 1f, 8, 24);
+    }
+
     @Test
     void canWritePng() throws Exception {
         requireGl();

@@ -42,6 +42,15 @@ class VkAncestorClipEffectsTest {
                 + "<div style='width:60px;height:60px;background:#003366;filter:blur(4px)'></div></div>");
     }
 
+    /** 切り抜きの中のぼかした混合の層を GPU で混ぜる（M9-2G。以前は CPU の層が透明と混ぜて黒い枠になった）。 */
+    @Test
+    void blendedBlurInsideRoundedOverflowClipMatchesCpu() {
+        requireVk();
+        assertMatches("<div style='position:absolute;left:10px;top:10px;width:100px;height:60px;border-radius:20px;overflow:hidden;background:#214'>"
+                + "<div style='position:absolute;left:20px;top:-4px;width:50px;height:50px;border-radius:50%;"
+                + "background:radial-gradient(circle,#f39,rgba(255,51,153,0) 70%);filter:blur(6px);mix-blend-mode:screen'></div></div>");
+    }
+
     /** 透明なページの上で、縁の丸めを除いて CPU と一致する（差が 8 を超える画素は 24 まで）。 */
     private static void assertMatches(String body) {
         String html = "<html><body style='margin:0'>" + body + "</body></html>";
