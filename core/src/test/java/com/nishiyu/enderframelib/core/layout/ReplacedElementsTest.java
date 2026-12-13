@@ -2,10 +2,11 @@ package com.nishiyu.enderframelib.core.layout;
 
 import com.nishiyu.enderframelib.core.box.Display;
 
-import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
+import com.nishiyu.enderframelib.core.dom.node.ElementRegistry;
+import com.nishiyu.enderframelib.core.dom.element.ReplacedContent;
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.core.dom.node.ReplacedKind;
+import com.nishiyu.enderframelib.core.dom.element.ReplacedKind;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,14 +16,14 @@ import org.junit.jupiter.api.Test;
 
 /** 置換要素の台帳（Minecraft 固有タグの SPI 化）。 */
 class ReplacedElementsTest {
-    private static void reg(String tag, com.nishiyu.enderframelib.core.dom.node.CustomElementPainter p) {
+    private static void reg(String tag, com.nishiyu.enderframelib.core.dom.element.CustomElementPainter p) {
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withReplacedElement(tag, p));
     }
 
-    private static void reg(String tag, com.nishiyu.enderframelib.core.dom.node.ReplacedKind kind) {
+    private static void reg(String tag, com.nishiyu.enderframelib.core.dom.element.ReplacedKind kind) {
         if (kind == null) throw new IllegalArgumentException("tag/kind");
-        reg(tag, new com.nishiyu.enderframelib.core.dom.node.CustomElementPainter() {
-            @Override public com.nishiyu.enderframelib.core.dom.node.ReplacedKind kind() { return kind; }
+        reg(tag, new com.nishiyu.enderframelib.core.dom.element.CustomElementPainter() {
+            @Override public com.nishiyu.enderframelib.core.dom.element.ReplacedKind kind() { return kind; }
         });
     }
 
@@ -37,25 +38,25 @@ class ReplacedElementsTest {
     @Test
     void defaultsKeepTheExistingBehaviour() {
         for (String t : List.of("img", "canvas", "svg", "input", "select", "button", "progress", "mc-fluid", "mc-entity", "mc-scene")) {
-            assertTrue(ReplacedElements.isReplacedTag(t), t);
+            assertTrue(ElementRegistry.of(t, null).atomic(), t);
         }
-        assertFalse(ReplacedElements.isReplacedTag("div"));
-        assertFalse(ReplacedElements.isReplacedTag("mc-slot"));
-        assertTrue(ReplacedElements.isHostImageLike("mc-fluid"));
-        assertTrue(ReplacedElements.isHostImageLike("mc-entity"));
-        assertFalse(ReplacedElements.isHostImageLike("mc-scene"));
-        assertTrue(ReplacedElements.isHostScene("mc-scene"));
-        assertFalse(ReplacedElements.isHost("img"), "HTML 標準タグはホスト登録ではない");
+        assertFalse(ElementRegistry.of("div", null).atomic());
+        assertFalse(ElementRegistry.of("mc-slot", null).atomic());
+        assertTrue((ElementRegistry.of("mc-fluid", null).replaced() == ReplacedContent.HOST_IMAGE));
+        assertTrue((ElementRegistry.of("mc-entity", null).replaced() == ReplacedContent.HOST_IMAGE));
+        assertFalse((ElementRegistry.of("mc-scene", null).replaced() == ReplacedContent.HOST_IMAGE));
+        assertTrue((ElementRegistry.of("mc-scene", null).replaced() == ReplacedContent.HOST_SCENE));
+        assertFalse(ElementRegistry.of("img", null).replaced().host(), "HTML 標準タグはホスト登録ではない");
     }
 
     @Test
     void hostCanRegisterItsOwnReplacedElement() {
-        assertFalse(ReplacedElements.isReplacedTag("x-gauge"));
+        assertFalse(ElementRegistry.of("x-gauge", null).atomic());
         reg("x-gauge", ReplacedKind.IMAGE_LIKE);
-        assertTrue(ReplacedElements.isReplacedTag("x-gauge"));
-        assertTrue(ReplacedElements.isHostImageLike("x-gauge"));
+        assertTrue(ElementRegistry.of("x-gauge", null).atomic());
+        assertTrue((ElementRegistry.of("x-gauge", null).replaced() == ReplacedContent.HOST_IMAGE));
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
-        assertFalse(ReplacedElements.isReplacedTag("x-gauge"));
+        assertFalse(ElementRegistry.of("x-gauge", null).atomic());
     }
 
     @Test
@@ -71,8 +72,12 @@ class ReplacedElementsTest {
         var node = new com.nishiyu.enderframelib.core.dom.node.HtmlNode("x-gauge");
         var style = new com.nishiyu.enderframelib.core.css.ComputedStyle(java.util.Map.of());
         assertEquals(Display.INLINE, Display.of(node, style));
+        assertEquals(com.nishiyu.enderframelib.core.box.BoxKind.INLINE_BLOCK, com.nishiyu.enderframelib.core.box.BoxKind.of(node, style.typed(), false),
+                "登録したホストの要素はインライン水準の原子");
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
-        assertEquals(Display.BLOCK, Display.of(node, style));
+        // 登録の無い要素も display の初期値の inline（M9-3C: 以前は描画の Display が名前の表に無い要素をブロックにし、レイアウトの BoxKind と食い違っていた）
+        assertEquals(Display.INLINE, Display.of(node, style));
+        assertEquals(com.nishiyu.enderframelib.core.box.BoxKind.INLINE, com.nishiyu.enderframelib.core.box.BoxKind.of(node, style.typed(), false));
     }
 
     @Test

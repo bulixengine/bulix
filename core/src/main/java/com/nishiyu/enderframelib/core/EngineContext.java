@@ -31,7 +31,7 @@ public final class EngineContext implements BindingHooks {
         com.nishiyu.enderframelib.core.text.font.FontFaceRules.bindSource(() -> current().host);
         com.nishiyu.enderframelib.core.dom.parser.HtmlParser.bindSource(() -> current().host);
         com.nishiyu.enderframelib.core.css.GlyphUnits.bindSource(() -> current().host);
-        com.nishiyu.enderframelib.core.replaced.ReplacedElements.bindSource(() -> current().host);
+        com.nishiyu.enderframelib.core.dom.node.ElementRegistry.bindSource(() -> current().host);
         com.nishiyu.enderframelib.core.dom.node.HostSyntax.bindSource(() -> current().host);
         com.nishiyu.enderframelib.core.raster.ImageDecoder.bindSource(() -> current().host);
         // 並列のワーカーが、呼び出したスレッドの面の文脈の中で仕事をするようにする（global の呼び出しは包まない）

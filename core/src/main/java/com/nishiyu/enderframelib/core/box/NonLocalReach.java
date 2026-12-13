@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.core.box;
 import com.nishiyu.enderframelib.core.css.InvalidationSets;
 import com.nishiyu.enderframelib.core.css.RuleSet;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 
@@ -116,7 +115,7 @@ final class NonLocalReach {
             if (s.text() != null && !s.text().isBlank()) text.accept(s);
             return;
         }
-        if (s.nodeType != NodeType.ELEMENT || !ElementTraits.isWordInlineFormatting(s.tag)) return;
+        if (s.nodeType != NodeType.ELEMENT || !s.definition().inlineFormatting()) return;
         for (HtmlNode c : s.children()) {
             leading(c, text);
             if (TextContent.lastChar(c) >= 0) return;

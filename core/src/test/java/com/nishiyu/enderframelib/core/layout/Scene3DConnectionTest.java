@@ -1,7 +1,8 @@
 package com.nishiyu.enderframelib.core.layout;
 
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
+import com.nishiyu.enderframelib.core.dom.node.ElementRegistry;
+import com.nishiyu.enderframelib.core.dom.element.ReplacedContent;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneHost;
@@ -36,14 +37,14 @@ class Scene3DConnectionTest {
 
     @Test
     void sceneTagIsBuiltInReplacedElement() {
-        assertTrue(ReplacedElements.isReplacedTag("scene-3d"));
-        assertTrue(ReplacedElements.isHostScene("scene-3d"));
-        assertFalse(ReplacedElements.isHostImageLike("scene-3d"));
+        assertTrue(ElementRegistry.of("scene-3d", null).atomic());
+        assertTrue((ElementRegistry.of("scene-3d", null).replaced() == ReplacedContent.HOST_SCENE));
+        assertFalse((ElementRegistry.of("scene-3d", null).replaced() == ReplacedContent.HOST_IMAGE));
         // SPI の宣言が無くても（resetToDefaults 後も）ビルトインとして残る
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
-        assertTrue(ReplacedElements.isHostScene("scene-3d"));
+        assertTrue((ElementRegistry.of("scene-3d", null).replaced() == ReplacedContent.HOST_SCENE));
         // 記述要素は置換要素ではない
-        for (String t : Scene3DTags.CHILDREN) assertFalse(ReplacedElements.isReplacedTag(t), t);
+        for (String t : Scene3DTags.CHILDREN) assertFalse(ElementRegistry.of(t, null).atomic(), t);
     }
 
     @Test

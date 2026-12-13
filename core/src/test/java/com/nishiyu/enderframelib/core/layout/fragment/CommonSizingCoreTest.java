@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -141,15 +142,19 @@ class CommonSizingCoreTest {
         for (BoxNode b : all) if ("html".equals(b.node.tag) && !b.generated()) html = b;
         assertNotNull(html);
         assertEquals(BoxRole.ROOT, html.role);
-        assertEquals(BoxRole.FIELDSET, find(v.boxRoot, "fs").role);
+        assertEquals(ElementRole.FIELDSET, find(v.boxRoot, "fs").def.role());
         BoxNode lg = find(v.boxRoot, "lg");
-        assertEquals(BoxRole.LEGEND, lg.role);
+        assertEquals(ElementRole.LEGEND, lg.def.role());
         assertEquals(BoxRole.NONE, lg.pseudoChild(BoxNode.Pseudo.BEFORE).role, "疑似要素の箱は持ち主の役割を継がない");
+        assertEquals(ElementRole.NONE, lg.pseudoChild(BoxNode.Pseudo.BEFORE).def.role(), "疑似要素の箱は持ち主の定義を継がない");
         int br = 0, wbr = 0;
         for (BoxNode b : all) {
-            if (b.role == BoxRole.BR) br++;
-            if (b.role == BoxRole.WBR) wbr++;
-            if (b.kind == com.nishiyu.enderframelib.core.box.BoxKind.TEXT) assertEquals(BoxRole.NONE, b.role);
+            if (b.def.role() == ElementRole.BR) br++;
+            if (b.def.role() == ElementRole.WBR) wbr++;
+            if (b.kind == com.nishiyu.enderframelib.core.box.BoxKind.TEXT) {
+                assertEquals(BoxRole.NONE, b.role);
+                assertEquals(ElementRole.TEXT, b.def.role());
+            }
         }
         assertEquals(1, br);
         assertEquals(1, wbr);

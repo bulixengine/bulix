@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.raster.svg;
 
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -201,7 +200,7 @@ public final class SvgRenderer {
         String tag = el.tag;
         if (NON_RENDERED.contains(tag)) return;
         boolean isShape = SHAPES.contains(tag);
-        boolean isContainer = tag.equals("g") || ElementTraits.isAnchor(tag) || ElementTraits.isSvg(tag) || tag.equals("switch");
+        boolean isContainer = switch (tag) { case "g", "a", "svg", "switch" -> true; default -> false; }; // SVG の容器（HTML の要素の定義ではない）
         if (!isShape && !isContainer && !tag.equals("use") && !tag.equals("text")) return;
         Style st = styleFor(el, parent);
         if ("none".equals(st.local("display"))) return;

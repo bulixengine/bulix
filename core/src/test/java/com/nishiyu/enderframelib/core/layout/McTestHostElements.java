@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.core.layout;
 
-import com.nishiyu.enderframelib.core.dom.node.CustomElementPainter;
+import com.nishiyu.enderframelib.core.dom.element.CustomElementPainter;
 import com.nishiyu.enderframelib.core.dom.node.HostElementProvider;
-import com.nishiyu.enderframelib.core.dom.node.ReplacedKind;
+import com.nishiyu.enderframelib.core.dom.element.ReplacedKind;
 import java.util.Map;
 import java.util.Set;
 

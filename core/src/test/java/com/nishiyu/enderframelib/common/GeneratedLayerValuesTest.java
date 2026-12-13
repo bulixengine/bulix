@@ -31,7 +31,7 @@ class GeneratedLayerValuesTest {
             assertSame(byId(v, "a"), hit.node(), "疑似要素に当たれば持ち主の要素");
             assertEquals("a_before", hit.baseId());
             assertNull(hit.layer().node, "生成した箱の層は DOM の節を持たない");
-            assertEquals("span", hit.layer().tag);
+            assertSame(com.nishiyu.enderframelib.core.dom.element.StandardElements.GENERIC, hit.layer().def, "生成した箱の層は汎用の定義");
             assertSame(byId(v, "a"), v.ui().findInteractiveNode(hit.baseId()), "対話状態の持ち主は ID から引ける");
         }
     }

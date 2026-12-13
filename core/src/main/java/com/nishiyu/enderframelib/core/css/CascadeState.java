@@ -321,7 +321,7 @@ final class CascadeState {
      * Chrome と違って見えた。
      */
     static void adjustForAppearance(HtmlNode node, StyleTable result, StyleTable uaValues, boolean authorDecoration) {
-        if (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isSelect(node.tag)) {
+        if (node.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.SELECT)) {
             adjustSelect(node, result, authorDecoration);
             return;
         }

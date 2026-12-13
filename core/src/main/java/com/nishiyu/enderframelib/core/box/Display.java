@@ -26,13 +26,18 @@ public record Display(Outer outer, Inner inner, boolean listItem) {
     public static final Display HIDDEN = new Display(Outer.NONE, Inner.NONE, false);
     public static final Display CONTENTS = new Display(Outer.CONTENTS, Inner.NONE, false);
 
-    /** 箱の display。テキストは常にインライン、宣言が無い・解釈できない値はタグから推測する。 */
+    /**
+     * 箱の display。テキストは常にインライン。宣言が無ければ初期値の inline（要素ごとの既定は {@code ua.css} とホストの {@code styleSheet}。
+     * M9-3C: 以前は名前の表から推測し、表に無い要素をブロックにしていた〔レイアウトの {@link BoxKind} は inline〕）。内側を持たない値
+     * （ruby・math ほか）は外側の表示型だけを見る（{@link BoxKind} と同じ）。
+     */
     public static Display of(HtmlNode node, ComputedStyle style) {
         if (node.nodeType == NodeType.TEXT) return INLINE;
-        Display parsed = from(style.typed().box.display);
+        if (node.nodeType == NodeType.ROOT || node.nodeType == NodeType.DOCUMENT_FRAGMENT) return BLOCK; // 文書の根（BoxKind と同じ）
+        CssDisplay d = style.typed().box.display;
+        Display parsed = from(d);
         if (parsed != null) return parsed;
-        return com.nishiyu.enderframelib.core.dom.node.ElementTraits.isDefaultInline(node.tag)
-                || com.nishiyu.enderframelib.core.replaced.ReplacedElements.isHost(node.tag) ? INLINE : BLOCK;
+        return d == null || d.outer() == com.nishiyu.enderframelib.core.css.model.DisplayOutside.INLINE ? INLINE : BLOCK;
     }
 
     /**

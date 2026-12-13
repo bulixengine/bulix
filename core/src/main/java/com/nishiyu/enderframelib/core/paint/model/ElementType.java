@@ -68,21 +68,6 @@ public enum ElementType {
         };
     }
 
-    /** 押下を自分で受け取る種類（アクションの有無に依らず、押下を消費する）。 */
-    public boolean capturesPress() {
-        return switch (this) {
-            case SCENE, TEXTAREA, INPUT, SELECT, RANGE -> true;
-            case NODE, RECT, TEXT, IMAGE, VIDEO, CANVAS, PROGRESS, TOGGLE, CHECKBOX, RADIO, CIRCLE_BORDER, ROUNDED_BORDER, BUTTON, A -> false;
-        };
-    }
-
-    public boolean isInput() {
-        return switch (this) {
-            case INPUT, TEXTAREA, SELECT, RANGE, TOGGLE, CHECKBOX, RADIO, BUTTON, A, SCENE -> true;
-            case NODE, RECT, TEXT, IMAGE, VIDEO, CANVAS, PROGRESS, CIRCLE_BORDER, ROUNDED_BORDER -> false;
-        };
-    }
-
     public static ElementType fromString(String str) {
         if (str == null) return NODE;
         if (str.startsWith("img")) return IMAGE;

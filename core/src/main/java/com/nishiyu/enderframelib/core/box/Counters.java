@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.box;
 
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 
@@ -76,7 +75,7 @@ final class Counters {
             return;
         }
         Map<String, Integer> resets = parseList(rs, 0);
-        boolean ol = ElementTraits.isOrderedList(node.tag);
+        boolean ol = node.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.ORDERED_LIST);
         if (resets.containsKey(LIST_ITEM) && ol && node.hasAttribute("start")) {
             Integer start = parseInt(node.getAttribute("start"));
             if (start != null) resets.put(LIST_ITEM, start - 1);

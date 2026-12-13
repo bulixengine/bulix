@@ -368,11 +368,10 @@ final class ItemProps {
         String[] styleHandlers = (String[]) box.style.paintMemo(STYLE_HANDLERS, k -> styleHandlersOf(box));
         for (int i = 0; i < styleHandlers.length; i += 2) partsEvents.put(styleHandlers[i], styleHandlers[i + 1]);
 
-        String tag = box.tag;
-        if (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isClickActivated(tag) && !partsEvents.containsKey("onclick")) {
+        if (box.def.clickActivated() && !partsEvents.containsKey("onclick")) {
             partsEvents.put("onclick", id);
         }
-        if (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isLabel(tag) && box.values().attrs().containsKey("for") && !partsEvents.containsKey("onclick")) {
+        if (box.def.forwardsClick() && box.values().attrs().containsKey("for") && !partsEvents.containsKey("onclick")) {
             partsEvents.put("onclick", "label_for:" + box.values().attrs().get("for"));
         }
         return partsEvents;

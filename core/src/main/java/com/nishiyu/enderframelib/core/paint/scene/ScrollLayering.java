@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 
@@ -51,8 +52,8 @@ public final class ScrollLayering {
      */
     public static boolean eligible(SceneLayer c) {
         if (c == null || !c.isScrollContainer() || c.anonymous() || c.w <= 0f || c.h <= 0f || c.follow != null) return false;
-        String tag = c.tag;
-        if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag)) return false;
+        ElementRole role = c.def.role();
+        if (role == ElementRole.DOCUMENT || role == ElementRole.HTML || role == ElementRole.BODY) return false;
         if (!c.clipsDescendants() || c.passesOof() || MotionFrame.keyOf(c) == 0) return false;
         SceneChildren k = c.children;
         if ((k.propagatedLayers & SceneLayer.LAYER_HOIST) != 0 || k.hasDynamicBounds || k.backdropBelow || k.propagatesBlend) return false;

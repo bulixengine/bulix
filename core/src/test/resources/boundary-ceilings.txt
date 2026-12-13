@@ -7,7 +7,7 @@
 #   physical-out: レイアウトが出力を物理の枠へ写す WritingModeConverter の口（M8-8 ⑤。許した境界は AnchorPlacement の余白の 1 か所）
 #   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）
 #   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（節の同一性の札と dom-tag を除く。M8-8 ② で 0）
-#   dom-tag: 要素の名前と ElementTraits の読み（M9-3 で 0）
+#   dom-tag: 要素の名前と節から引く要素の定義の読み（M9-3C で 0。箱の def を読む）
 #   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。残りは M8-9・M9-3・M9-4 で 0）
 css-parse/core/paint/AnimatedValues.java | 3
 css-parse/core/paint/BorderImage.java | 19
@@ -58,17 +58,6 @@ unit-table/core/raster/svg/SvgRenderer.java | 1
 unit-table/core/raster/svg/SvgSize.java | 12
 unit-table/core/text/model/FontStyle.java | 1
 physical-out/core/layout/fragment/AnchorPlacement.java | 1
-dom-tag/core/paint/BoxDecorationPainter.java | 3
-dom-tag/core/paint/BoxItemPainter.java | 1
-dom-tag/core/paint/ControlPainter.java | 2
-dom-tag/core/paint/ItemProps.java | 2
-dom-tag/core/paint/SceneDamage.java | 1
-dom-tag/core/paint/SceneTraversal.java | 2
-dom-tag/core/paint/WalkSupport.java | 1
-dom-tag/core/paint/scene/SceneHitGeometry.java | 11
-dom-tag/core/paint/scene/SceneLayerProps.java | 2
-dom-tag/core/paint/scene/SceneMedia.java | 3
-dom-tag/core/paint/scene/SceneNodes.java | 3
 css-helper/core/paint/BoxAnimation.java | 9
 css-helper/core/paint/BoxDecorationPainter.java | 1
 css-helper/core/paint/BoxDecorations.java | 9

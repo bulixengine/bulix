@@ -403,10 +403,10 @@ class ArchitectureHealthTest {
         assertBoundary(BoundaryGuards.Guard.DOM_READ, "描画・レイアウトが DOM の型のメンバーを読んでいる（箱の木が写した値を読む。決定 F・M8-8 ②）");
     }
 
-    /** 要素の名前（{@code HtmlNode#tag}）と名前で決まる性質（{@code ElementTraits}）の読みは上限で止める（M9-3 で 0。箱の木が写す）。 */
+    /** 要素の名前（{@code HtmlNode#tag}）と節から引く要素の定義の読みは上限で止める（M9-3C で 0。箱が写した {@code def} を読む）。 */
     @Test
     void elementNamesAreReadOnlyUnderTheCeilings() throws IOException {
-        assertBoundary(BoundaryGuards.Guard.DOM_TAG, "描画・レイアウトが要素の名前・ElementTraits を新しく読んでいる（M9-3 で 0）");
+        assertBoundary(BoundaryGuards.Guard.DOM_TAG, "描画・レイアウトが要素の名前・節の要素の定義を新しく読んでいる（箱の def を読む。M9-3C で 0）");
     }
 
     // ---- 6b. レイアウトと描画の境界（M8-3。決定 DA・DC。式と表は BoundaryGuards） ----
@@ -511,7 +511,7 @@ class ArchitectureHealthTest {
         }
         assertEquals(List.of("HtmlNode#parent", "Element#getAttribute"), BoundaryGuards.Guard.DOM_READ.members(refs).stream().sorted(
                 java.util.Comparator.reverseOrder()).toList());
-        assertEquals(Set.of("HtmlNode#tag", "ElementTraits#isButton"), Set.copyOf(BoundaryGuards.Guard.DOM_TAG.members(refs)));
+        assertEquals(Set.of("HtmlNode#tag", "HtmlNode#is", "HtmlNode#definition"), Set.copyOf(BoundaryGuards.Guard.DOM_TAG.members(refs)));
         assertEquals(List.of("LengthResolver#parseDim"), BoundaryGuards.Guard.CSS_HELPER.members(refs));
     }
 
@@ -578,6 +578,7 @@ class ArchitectureHealthTest {
             "core/src/main/java/com/nishiyu/enderframelib/core/dom/node/HostSyntax.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/dom/node/VoidElements.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/dom/parser/CharacterReferences.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/dom/node/ElementRegistry.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/dom/parser/HtmlParser.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/layout/LayoutTaskPool.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/paint/PaintServices.java",
@@ -585,8 +586,7 @@ class ArchitectureHealthTest {
             "core/src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareScene3DRasterizer.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/raster/ImageDecoder.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/raster/svg/SvgSources.java",
-            "core/src/main/java/com/nishiyu/enderframelib/core/replaced/ReplacedElements.java",
-            "core/src/main/java/com/nishiyu/enderframelib/core/text/font/FontFaceRules.java",
+                        "core/src/main/java/com/nishiyu/enderframelib/core/text/font/FontFaceRules.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/text/font/SystemFonts.java");
 
     /**
@@ -1449,6 +1449,9 @@ class ArchitectureHealthTest {
     static final List<String> M8_7_DELETED_WINDOW_TYPES = List.of("ColumnAtoms", "ColumnPacking", "ColumnSlicer", "ColumnRows", "ColumnNest",
             "ColumnOof", "withRest", "priorOfParts");
 
+    /** M9-3C で消した要素の名前の判定（性質は要素の定義 {@code ElementDefinition} の欄、引くのは {@code ElementRegistry} だけ）。 */
+    static final List<String> M9_3C_DELETED_ELEMENT_TYPES = List.of("ElementTraits", "ReplacedElements");
+
     /**
      * 消した型の表（M7-0: 段ごとに同じ形で散っていた 9 本の番人〔{@code legacy*StaysGone}・{@code domArenaCopyStaysGone}・
      * {@code unwiredAndRemovedTypesStayGone}〕を 1 つにした）。鍵は消した段と行き先、値は識別子として戻ってはならない型の名前。
@@ -1465,7 +1468,8 @@ class ArchitectureHealthTest {
             Map.entry("TextShaper の記憶の型（M5-5）", M5_5_DELETED_TEXT_TYPES),
             Map.entry("使い手の無い部品・消した型（2026-11-30 の棚卸しほか）", UNWIRED_OR_REMOVED_TYPES),
             Map.entry("ConstraintSpace.Extra の排他スロットと Multicol.Slice（M8-7。BreakToken と合成できる Extras へ）", M8_7_DELETED_FRAGMENTATION_TYPES),
-            Map.entry("窓の方式の段組（M8-7 ⑧。上から組む断片化へ）", M8_7_DELETED_WINDOW_TYPES));
+            Map.entry("窓の方式の段組（M8-7 ⑧。上から組む断片化へ）", M8_7_DELETED_WINDOW_TYPES),
+            Map.entry("要素の名前の判定（M9-3C・決定 DM。要素定義の登録表 ElementRegistry と StandardElements へ）", M9_3C_DELETED_ELEMENT_TYPES));
 
     /** 全モジュールの本体とテスト・ベンチ・見本のソースの根。 */
     static List<String> allSourceRoots() {

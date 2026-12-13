@@ -12,7 +12,7 @@ final class MediaElementOps {
 
     /** 要素の操作の欄。{@code create} が false なら、まだ無ければ null。 */
     private static MediaControls.Entry entry(HtmlElement el, boolean create) {
-        if (!ElementTraits.isMediaPlayer(el.tag)) return null;
+        if (!el.definition().mediaPlayer()) return null;
         String src = el.getAttribute("src");
         if (src == null || src.isEmpty()) return null;
         DocumentState state = el.getOwnerDocument() instanceof HtmlDocument doc ? doc.interactionState() : null;
@@ -34,7 +34,7 @@ final class MediaElementOps {
     }
 
     static boolean isPaused(HtmlElement el) {
-        if (!ElementTraits.isMediaPlayer(el.tag)) return true;
+        if (!el.definition().mediaPlayer()) return true;
         MediaControls.Entry e = entry(el, false);
         return e != null && e.paused();
     }

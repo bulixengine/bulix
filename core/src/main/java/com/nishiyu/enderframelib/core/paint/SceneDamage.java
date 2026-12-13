@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
@@ -190,7 +191,7 @@ public final class SceneDamage {
     }
 
     private static boolean isRoot(SceneLayer l) {
-        return "root".equals(l.tag);
+        return l.def.role() == ElementRole.DOCUMENT;
     }
 
     /**
@@ -209,8 +210,8 @@ public final class SceneDamage {
                 SceneLayer now = scene.layerByNodeId(node.nodeId()), was = prevScene.layerByNodeId(node.nodeId());
                 boolean container = (now != null && now.isScrollContainer()) || (was != null && was.isScrollContainer());
                 if (!container) continue;
-                String tag = node.tag;
-                if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag)) document = true;
+                ElementRole role = (now != null ? now : was).def.role();
+                if (role == ElementRole.DOCUMENT || role == ElementRole.HTML || role == ElementRole.BODY) document = true;
                 else scrolled.put(node, Boolean.TRUE);
             }
         }

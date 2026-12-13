@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
 import com.nishiyu.enderframelib.core.box.DomValues;
@@ -112,8 +114,11 @@ public final class SceneLayer {
      * {@link #key()}。M8-8 ②: 以前はシーンが持ち主の下に仮の節を作って繋いだ）。
      */
     public final HtmlNode node;
-    /** 層の要素の名前（節の {@code tag}。生成した箱は文字なら {@code #text}、表の匿名の箱は {@code div}、ほかは {@code span}）。 */
-    public final String tag;
+    /**
+     * 層の要素の定義（箱が作るときに引いた {@code BoxNode#def}。M9-3C・決定 DM）。描画・当たり判定は要素の名前を読まず、これの欄を読む。
+     * 生成した箱は文字なら {@code StandardElements#TEXT}、ほかは {@code StandardElements#GENERIC}。箱も節も無い層は {@code GENERIC}。
+     */
+    public final ElementDefinition def;
     /** 生成した箱の層の鍵（{@link SceneNodes#keyOf}。節のある層は null で、{@link #key()} が節から読む）。 */
     private final String generatedKey;
     public final ComputedStyle style;
@@ -190,7 +195,7 @@ public final class SceneLayer {
         this.box = box;
         this.frag = frag;
         this.node = node;
-        this.tag = SceneNodes.tagOf(box, node);
+        this.def = SceneNodes.defOf(box);
         this.generatedKey = node == null && box != null && box.generated() ? SceneNodes.keyOf(box) : null;
         this.style = style;
         this.display = display;
@@ -264,7 +269,7 @@ public final class SceneLayer {
     private static byte itemsOf(SceneLayer l) {
         int n = 0;
         // 自分を描く箱だけが自分の項目を数える（節を出すだけの箱は錨の命令しか持たない。M9-2G）
-        if (l.hasSelf()) n += l.ops.isEmpty() || "html".equals(l.tag) || "body".equals(l.tag) ? 2 : l.ops.count();
+        if (l.hasSelf()) n += l.ops.isEmpty() || l.def.role() == ElementRole.HTML || l.def.role() == ElementRole.BODY ? 2 : l.ops.count();
         if (l.wantsScrollbars() || l.tableBorders != null || (l.effects != null && l.effects.masked()) || l.backdrop() != null) n += 2;
         for (int k = 0; k < l.children.chunks.length && n < 2; k++) n += l.children.chunks[k].items;
         return (byte) Math.min(2, n);
@@ -363,7 +368,7 @@ public final class SceneLayer {
         this.box = src.box;
         this.frag = src.frag;
         this.node = src.node;
-        this.tag = src.tag;
+        this.def = src.def;
         this.generatedKey = src.generatedKey;
         this.style = src.style;
         this.display = src.display;

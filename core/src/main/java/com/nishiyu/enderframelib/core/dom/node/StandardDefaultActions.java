@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.dom.node;
 
 import com.nishiyu.enderframelib.api.event.UIEvents;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.api.event.Event;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
@@ -53,7 +52,7 @@ public class StandardDefaultActions {
 
         // 1. summary / details
         HtmlNode summaryNode = findSelfOrAncestor(target, "summary");
-        if (summaryNode != null && summaryNode.parent != null && ElementTraits.isDetails(summaryNode.parent.tag)) {
+        if (summaryNode != null && summaryNode.parent != null && summaryNode.parent.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.DETAILS)) {
             HtmlNode details = summaryNode.parent;
             boolean wasOpen = details.attrs.containsKey("open");
             if (wasOpen) {
@@ -91,7 +90,7 @@ public class StandardDefaultActions {
         }
 
         // 3. input[type=checkbox] / input[type=radio]
-        if (ElementTraits.isInputTag(target.tag)) {
+        if (target.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT)) {
             String inputType = target.attrs.getOrDefault("type", "text").toLowerCase(Locale.ROOT);
             if ("checkbox".equals(inputType)) {
                 boolean wasChecked = target.attrs.containsKey("checked");
@@ -131,8 +130,8 @@ public class StandardDefaultActions {
         }
 
         // 4. button[type=submit] / button[type=reset] / input[type=submit] / input[type=reset]
-        boolean isButton = ElementTraits.isButton(target.tag);
-        boolean isInputBtn = ElementTraits.isInputTag(target.tag)
+        boolean isButton = target.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.BUTTON);
+        boolean isInputBtn = target.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT)
                 && ("submit".equalsIgnoreCase(target.attrs.get("type")) || "reset".equalsIgnoreCase(target.attrs.get("type")));
 
         if (isButton || isInputBtn) {
@@ -189,7 +188,7 @@ public class StandardDefaultActions {
             }
             if ("Enter".equals(key)) {
                 // 入力欄での Enter キーによる暗黙の送信 (Implicit submission)
-                if (ElementTraits.isInputTag(target.tag)) {
+                if (target.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT)) {
                     String inputType = target.attrs.getOrDefault("type", "text").toLowerCase(Locale.ROOT);
                     if ("text".equals(inputType) || "search".equals(inputType) || "url".equals(inputType)
                             || "email".equals(inputType) || "password".equals(inputType)) {
@@ -207,7 +206,7 @@ public class StandardDefaultActions {
     private static HtmlNode popoverInvoker(HtmlNode target) {
         for (HtmlNode cur = target; cur != null; cur = cur.parent) {
             if (cur.attrs != null && cur.attrs.containsKey("popovertarget")
-                    && (ElementTraits.isButton(cur.tag) || ElementTraits.isInputTag(cur.tag))) return cur;
+                    && (cur.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.BUTTON) || cur.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT))) return cur;
         }
         return null;
     }
@@ -261,12 +260,12 @@ public class StandardDefaultActions {
 
     private static boolean isNaturallyFocusable(HtmlNode node) {
         if (node == null) return false;
-        if (ElementTraits.isAnchor(node.tag) && node.attrs.containsKey("href")) return true;
+        if (node.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.LINK) && node.attrs.containsKey("href")) return true;
         return isFormControl(node);
     }
 
     private static boolean isFormControl(HtmlNode node) {
-        return ElementTraits.isFormControl(node);
+        return (node != null && node.definition().formControl());
     }
 
     private static HtmlNode findSelfOrAncestor(HtmlNode node, String tag) {
@@ -295,7 +294,7 @@ public class StandardDefaultActions {
 
     private static void findRadiosByName(HtmlNode root, String name, List<HtmlNode> out) {
         if (root == null) return;
-        if (ElementTraits.isRadio(root)
+        if ((root != null && root.definition().control() == com.nishiyu.enderframelib.core.dom.element.ControlKind.RADIO)
                 && name.equals(root.attrs.get("name"))) {
             out.add(root);
         }

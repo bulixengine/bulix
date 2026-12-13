@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core;
 
+import com.nishiyu.enderframelib.core.dom.node.ElementRegistry;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.dom.parser.HtmlParser;
@@ -125,18 +126,18 @@ class EngineContextHostSeamsTest {
 
     @Test
     void replacedElementsAreRegisteredPerContext() {
-        com.nishiyu.enderframelib.core.dom.node.CustomElementPainter p = new com.nishiyu.enderframelib.core.dom.node.CustomElementPainter() {
-            @Override public com.nishiyu.enderframelib.core.dom.node.ReplacedKind kind() { return com.nishiyu.enderframelib.core.dom.node.ReplacedKind.IMAGE_LIKE; }
+        com.nishiyu.enderframelib.core.dom.element.CustomElementPainter p = new com.nishiyu.enderframelib.core.dom.element.CustomElementPainter() {
+            @Override public com.nishiyu.enderframelib.core.dom.element.ReplacedKind kind() { return com.nishiyu.enderframelib.core.dom.element.ReplacedKind.IMAGE_LIKE; }
         };
         EngineContext a = new EngineContext(), b = new EngineContext();
         a.updateHost(h -> h.withReplacedElement("x-iso", p));
         EngineContext.runWith(a, () -> {
-            assertTrue(com.nishiyu.enderframelib.core.replaced.ReplacedElements.isHost("x-iso"));
-            assertSame(p, com.nishiyu.enderframelib.core.replaced.ReplacedElements.painterOf("x-iso"));
+            assertTrue(ElementRegistry.of("x-iso", null).replaced().host());
+            assertSame(p, ElementRegistry.of("x-iso", null).host());
         });
-        EngineContext.runWith(b, () -> assertFalse(com.nishiyu.enderframelib.core.replaced.ReplacedElements.isHost("x-iso")));
-        assertFalse(com.nishiyu.enderframelib.core.replaced.ReplacedElements.isHost("x-iso"));
-        assertTrue(com.nishiyu.enderframelib.core.replaced.ReplacedElements.isHost("scene-3d"), "ビルトインはどの面でも見える");
+        EngineContext.runWith(b, () -> assertFalse(ElementRegistry.of("x-iso", null).replaced().host()));
+        assertFalse(ElementRegistry.of("x-iso", null).replaced().host());
+        assertTrue(ElementRegistry.of("scene-3d", null).replaced().host(), "ビルトインはどの面でも見える");
         assertThrows(IllegalArgumentException.class, () -> a.updateHost(h -> h.withReplacedElement("", p)));
     }
 
@@ -198,7 +199,7 @@ class EngineContextHostSeamsTest {
     @Test
     void seamsStayStateless() throws Exception {
         Path main = Path.of("core/src/main/java/com/nishiyu/enderframelib/core");
-        for (String f : new String[] {"raster/svg/SvgSources.java", "text/font/FontFaceRules.java", "dom/parser/HtmlParser.java", "css/GlyphUnits.java", "replaced/ReplacedElements.java"}) {
+        for (String f : new String[] {"raster/svg/SvgSources.java", "text/font/FontFaceRules.java", "dom/parser/HtmlParser.java", "css/GlyphUnits.java", "dom/node/ElementRegistry.java"}) {
             String src = Files.readString(main.resolve(f));
             assertFalse(src.contains("public static void set"), f + " に static setter が戻った");
             assertEquals(1, src.split("static volatile java.util.function.Supplier<Source>", -1).length - 1, f + ": 文脈の引き口は 1 つだけ");

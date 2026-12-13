@@ -59,12 +59,12 @@ public final class ConstraintValidator {
     public static boolean willValidate(HtmlElement element) {
         if (element == null) return false;
         String tag = element.getTagName().toLowerCase(Locale.ROOT);
-        if (!ElementTraits.isFormControl(tag)) {
+        if (!ElementRegistry.of(tag, null).formControl()) {
             return false;
         }
         if (element.hasAttribute("disabled")) return false;
 
-        if (ElementTraits.isInputTag(tag)) {
+        if (ElementRegistry.of(tag, null).role() == com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT) {
             String type = element.getAttribute("type");
             String lowerType = type != null ? type.toLowerCase(Locale.ROOT) : "text";
             if (lowerType.equals("hidden") || lowerType.equals("reset") || lowerType.equals("button")) {
@@ -72,9 +72,9 @@ public final class ConstraintValidator {
             }
             // readonly が効く種類（値を打ち込む入力欄）は、readonly だと制約検証の対象から外れる
             if (element.hasAttribute("readonly") && supportsReadonly(lowerType)) return false;
-        } else if (ElementTraits.isTextarea(tag)) {
+        } else if (ElementRegistry.of(tag, null).role() == com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA) {
             if (element.hasAttribute("readonly")) return false;
-        } else if (ElementTraits.isButton(tag)) {
+        } else if (ElementRegistry.of(tag, null).role() == com.nishiyu.enderframelib.core.dom.element.ElementRole.BUTTON) {
             String type = element.getAttribute("type");
             String lowerType = type != null ? type.toLowerCase(Locale.ROOT) : "submit";
             if (lowerType.equals("reset") || lowerType.equals("button")) {
@@ -110,7 +110,7 @@ public final class ConstraintValidator {
 
         String tag = element.getTagName().toLowerCase(Locale.ROOT);
         String type = element.getAttribute("type");
-        String lowerType = type != null ? type.toLowerCase(Locale.ROOT) : (ElementTraits.isInputTag(tag) ? "text" : tag);
+        String lowerType = type != null ? type.toLowerCase(Locale.ROOT) : (ElementRegistry.of(tag, null).role() == com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT ? "text" : tag);
         String val = getControlValue(element);
         boolean empty = val.isEmpty();
 
@@ -120,7 +120,7 @@ public final class ConstraintValidator {
                 valueMissing = !element.hasAttribute("checked");
             } else if ("radio".equals(lowerType)) {
                 valueMissing = !radioGroupHasChecked(element);
-            } else if (ElementTraits.isSelect(tag)) {
+            } else if (ElementRegistry.of(tag, null).role() == com.nishiyu.enderframelib.core.dom.element.ElementRole.SELECT) {
                 valueMissing = empty;
             } else {
                 valueMissing = empty;
@@ -250,7 +250,7 @@ public final class ConstraintValidator {
     }
 
     private static void collectRadiosByName(HtmlNode node, String name, List<HtmlElement> out) {
-        if (node instanceof HtmlElement el && ElementTraits.isInputTag(el.getTagName())) {
+        if (node instanceof HtmlElement el && el.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT)) {
             if ("radio".equalsIgnoreCase(el.getAttribute("type")) && name.equals(el.getAttribute("name"))) {
                 out.add(el);
             }
@@ -262,7 +262,7 @@ public final class ConstraintValidator {
 
     public static String getControlValue(HtmlElement element) {
         String tag = element.getTagName().toLowerCase(Locale.ROOT);
-        if (ElementTraits.isTextarea(tag)) {
+        if (ElementRegistry.of(tag, null).role() == com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA) {
             String val = element.getAttribute("value");
             return val != null ? val : (element.getTextContent() != null ? element.getTextContent() : "");
         }
@@ -275,8 +275,8 @@ public final class ConstraintValidator {
     }
 
     private static boolean supportsPattern(String tag, String type) {
-        if (ElementTraits.isTextarea(tag)) return true;
-        if (!ElementTraits.isInputTag(tag)) return false;
+        if (ElementRegistry.of(tag, null).role() == com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA) return true;
+        if (ElementRegistry.of(tag, null).role() != com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT) return false;
         return switch (type) {
             case "text", "search", "url", "tel", "email", "password" -> true;
             default -> false;

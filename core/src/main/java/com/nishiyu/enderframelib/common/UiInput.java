@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.api.event.Event;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.api.event.UIEvents;
 import com.nishiyu.enderframelib.core.dom.node.EventForwardDeclaration;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -520,7 +519,7 @@ public class UiInput {
     }
 
     public static boolean isCheckable(HtmlNode node) {
-        return ElementTraits.isCheckable(node);
+        return (node != null && node.definition().checkable());
     }
 
     public static String formatPoint(double x, double y) {
@@ -651,9 +650,9 @@ public class UiInput {
     }
 
     private static boolean isRangeNode(HtmlNode node, SceneLayer layer) {
-        if (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isRangeInput(node)) return true;
+        if ((node != null && node.definition().control() == com.nishiyu.enderframelib.core.dom.element.ControlKind.RANGE)) return true;
         return layer != null && layer.node != null
-                && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isInputTag(layer.node.tag)
+                && layer.node.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.INPUT)
                 && "range".equalsIgnoreCase(layer.values().attr("type", "").trim());
     }
 

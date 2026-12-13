@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
@@ -7,7 +8,6 @@ import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.paint.BoxAnimation.TransitionSpec;
 import com.nishiyu.enderframelib.core.paint.BoxDecorationPainter.BorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
@@ -16,7 +16,6 @@ import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
-import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
 
 import java.util.List;
 import java.util.Map;
@@ -276,7 +275,7 @@ final class BoxItemPainter {
 
             ItemProps partsEvents = ItemProps.populateForParts(scratchPartsProps, box, id, transSpec, null);
             if (pointerEventsNone) partsEvents.pointerEventsNone();
-            if ("#text".equals(box.tag)) {
+            if (box.def.role() == ElementRole.TEXT) {
                 // 祖先の文字色のアニメーションは祖先を読むので、組み立てで解く（M3b-4a。4c-1a から毎フレーム作る箱も同じ）
                 AnimationSpec own = animDef.withChannels(AnimationSpec.CH_COLOR);
                 AnimationSpec textAnim = own.isEmpty() ? OpList.TEXT_COLOR_ANIM_FROM_ANCESTORS : own;
@@ -291,8 +290,7 @@ final class BoxItemPainter {
                 passiveBorderEvents.pointerEventsNone();
             }
 
-            if (elements.runsOf(box).runCount() > 0 && !ElementTraits.isNonFragmented(box.tag) && !ReplacedElements.isHost(box.tag)
-                && !PaintSupport.atomicInline(box) && !ReplacedElements.isReplacedTag(box.tag)) {
+            if (elements.runsOf(box).runCount() > 0 && box.def.fragmented() && !PaintSupport.atomicInline(box)) {
                 decor.drawInlineFragments(elements, box, id, color, bgColor, rawRadii, normalizedClip, fontHVal, ox, oy, itemCount, interactive,
                         partsEvents, passiveBorderEvents, transDur, colorBgAnim);
                 return;
@@ -311,9 +309,9 @@ final class BoxItemPainter {
                     : meta(normalizedClip, border.innerRadii(), fontHVal, box.lineHeight, ox, oy,
                             itemCount, interactive);
 
-            switch (box.tag) {
-                case "img", "video", "audio" -> controls.drawMediaElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
-                case "progress", "meter" -> {
+            switch (box.def.part()) { // 見た目の部品は要素の定義が決める（M9-3C。要素の名前を読まない）
+                case MEDIA -> controls.drawMediaElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
+                case GAUGE -> {
                     String val = box.values().attrs().getOrDefault("value", "0");
                     String min = box.values().attrs().getOrDefault("min", "0");
                     String max = box.values().attrs().getOrDefault("max", "100");
@@ -323,11 +321,11 @@ final class BoxItemPainter {
                     long progressKey = PaintSupport.partKey(box, PaintKeys.PART_PROGRESS);
                     addElement(elements, ElementType.PROGRESS, decor.bounds.px(), decor.bounds.py(), box.w, box.h, val + ":" + min + ":" + max, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, progressKey);
                 }
-                case "svg" -> controls.drawSvgElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
-                case "canvas" -> controls.drawCanvasElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
-                case "textarea" -> controls.drawTextareaElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
-                case "select" -> controls.drawSelectElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
-                case "input" -> {
+                case SVG -> controls.drawSvgElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
+                case com.nishiyu.enderframelib.core.dom.element.ElementPart.CANVAS -> controls.drawCanvasElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
+                case TEXTAREA -> controls.drawTextareaElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
+                case SELECT -> controls.drawSelectElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
+                case INPUT -> {
                     if (isPlainRange(box)) {
                         // appearance: none のレンジは作者の CSS で描いた箱に、つまみ（::-webkit-slider-thumb は部品のまま）だけを重ねる
                         decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);
@@ -340,13 +338,10 @@ final class BoxItemPainter {
                         controls.drawInputElement(elements, box, id, color, bgColor, fallbackRadius, fontHVal, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                     }
                 }
-                case "fieldset" -> controls.drawFieldsetElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);
-                default -> {
-                    if (ReplacedElements.isHostScene(box.tag)) {
-                        controls.drawSceneElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
-                    } else if (ReplacedElements.isHostImageLike(box.tag)) {
-                        controls.drawMediaElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
-                    } else if (TablePartBackground.cells(box) instanceof float[] cells) { // 行・行グループの背景はセルの中だけ（M8-9 ④）
+                case FIELDSET -> controls.drawFieldsetElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);
+                case SCENE -> controls.drawSceneElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
+                case NONE -> {
+                    if (TablePartBackground.cells(box) instanceof float[] cells) { // 行・行グループの背景はセルの中だけ（M8-9 ④）
                         TablePartBackground.draw(decor, elements, box, id, color, bgColor, normalizedClip, radii, border, fontHVal, ox, oy, partsEvents,
                                 passiveBorderEvents, baseMeta, transDur, colorBgAnim, cells);
                     } else {

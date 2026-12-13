@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core;
 
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import java.util.List;
 import java.util.function.Function;
@@ -18,12 +17,13 @@ final class BoundaryFixture {
         HtmlNode alias = n;
         HtmlNode p = alias.parent();                                   // dom-read（局所の名前を通しても数える）
         String t = alias.tag;                                          // dom-tag
-        boolean b = ElementTraits.isButton(t);                         // dom-tag
+        boolean b = n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.BUTTON); // dom-tag（節から引く定義）
+        Object d = n.definition().role();                              // dom-tag（同じ型の別のメンバー）。定義の欄の読みは数えない
         String k = alias.key();                                        // 節の同一性の札（数えない）
         String a = e.getAttribute("title");                            // dom-read（org.w3c.dom の口）
         float o = LengthResolver.parseDim("1em", 0, 1, 1);             // css-helper
         String or = Style.or(null, "x");                               // 値の読みでない口（数えない）
         Function<HtmlNode, HtmlNode> f = HtmlNode::parent;             // 同じメンバー（1 つに数える）
-        return List.of(p, b, k, a, o, or, f);
+        return List.of(p, b, d, k, a, o, or, f, t);
     }
 }

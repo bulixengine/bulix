@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.core.dom.node;
+package com.nishiyu.enderframelib.core.dom.element;
 
 /** ホスト置換要素の性質（採寸・描画の経路を決める）。SPI（{@link CustomElementPainter}）が参照するので L3 に置く。 */
 public enum ReplacedKind {

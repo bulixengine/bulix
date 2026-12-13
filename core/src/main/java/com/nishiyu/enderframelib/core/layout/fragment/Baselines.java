@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.BoxRole;
 import com.nishiyu.enderframelib.core.css.Style;
@@ -170,6 +171,6 @@ final class Baselines {
 
     /** fieldset の legend は枠線の上に描く見出しで、fieldset のベースラインにならない（HTML §15.3.13）。 */
     private static boolean renderedLegend(BoxNode parent, LayoutFragment child) {
-        return parent != null && child.box != null && parent.role == BoxRole.FIELDSET && child.box.role == BoxRole.LEGEND;
+        return parent != null && child.box != null && parent.def.role() == ElementRole.FIELDSET && child.box.def.role() == ElementRole.LEGEND;
     }
 }

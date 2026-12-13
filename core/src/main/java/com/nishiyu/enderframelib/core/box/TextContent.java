@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.box;
 
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 
@@ -97,7 +96,7 @@ public final class TextContent {
                 int c = lastChar(sib.get(i));
                 if (c >= 0) return Character.isLetterOrDigit(c);
             }
-            if (cur.parent().nodeType == NodeType.ELEMENT && !ElementTraits.isWordInlineFormatting(cur.parent().tag)) return false;
+            if (cur.parent().nodeType == NodeType.ELEMENT && !cur.parent().definition().inlineFormatting()) return false;
         }
         return false;
     }
