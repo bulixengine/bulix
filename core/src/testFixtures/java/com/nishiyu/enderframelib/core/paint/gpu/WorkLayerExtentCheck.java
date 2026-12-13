@@ -57,13 +57,6 @@ public final class WorkLayerExtentCheck {
             + "<div style='position:absolute;left:220px;top:283px;width:70px;height:60px;background:#08f;filter:blur(30px);will-change:transform'></div>"
             + "</body></html>";
 
-    /**
-     * CPU へ切り替える比べの文書: 大きなぼかしを画面の上の縁から離す（CPU の縮めたぼかしは画面の縁の行で薄れる。M9-2H とは別の既知の穴で、
-     * CPU だけの描画器でも同じ）。
-     */
-    public static final String AWAY_FROM_EDGES = EFFECTS.replace("left:140px;top:4px;width:101px;height:67px",
-            "left:150px;top:64px;width:101px;height:47px");
-
     /** 幅を 120〜151px へ 1px ずつ広げ、3px ずつ戻すぼかしの保つ層（計画書 §4.5 の負荷）。 */
     public static final String SWEEP = "<html><body style='margin:0;background:#fff'><div id=b style='margin:20px;height:110px;width:120px;"
             + "background:#36c;filter:blur(3px);will-change:transform'></div></body></html>";
@@ -88,16 +81,62 @@ public final class WorkLayerExtentCheck {
 
     /**
      * 予算が足りないとグループを開く前に断り、CPU の層で描く。絵は GPU の層で描いたものとぼかしの近似の差の内で同じ（効果を落とさない）。
-     * 保つ層が層割りを諦めて走査をやり直しても、捨てた走査の図形と CPU の画素を重ねない。
+     * 保つ層が層割りを諦めて走査をやり直しても、捨てた走査の図形と CPU の画素を重ねない。大きなぼかしは画面の上の縁から 4px（M9-2G まで CPU の
+     * 縮めたぼかしは縁の行で薄れたので、縁から離した文書で比べていた）。
      */
     public static void aRefusedGroupFallsBackToTheCpu(Maker maker) {
-        Pixmap gpu = frames(maker, GpuWorkLayers.DEFAULT_GRAIN, GpuWorkLayers.DEFAULT_BUDGET, AWAY_FROM_EDGES, once(), null).get(0);
+        Pixmap gpu = frames(maker, GpuWorkLayers.DEFAULT_GRAIN, GpuWorkLayers.DEFAULT_BUDGET, EFFECTS, once(), null).get(0);
         long[] stats = new long[1];
-        Pixmap cpu = frames(maker, GpuWorkLayers.DEFAULT_GRAIN, 4L * W * H, AWAY_FROM_EDGES, once(), s -> stats[0] = s[7]).get(0);
+        Pixmap cpu = frames(maker, GpuWorkLayers.DEFAULT_GRAIN, 4L * W * H, EFFECTS, once(), s -> stats[0] = s[7]).get(0);
         assertTrue(stats[0] > 0, "予算で断った");
         // CPU と GPU のぼかしの近似の差（最大 8）の内。捨てた走査の図形・CPU の画素を 2 度重ねると 50 を超える（M9-2H で直した）
         int[] d = diff(cpu, gpu, 10);
         assertEquals(0, d[0], "CPU の層へ切り替えた絵の差（最大 " + d[1] + "）");
+    }
+
+    /** 画面の縁の近くの黒い箱（左・上・幅・高さ。左の縁から 2px・上の縁から 4px・右の縁から 3px）。 */
+    private static final int[][] EDGE_BOXES = {{2, 110, 50, 60}, {150, 4, 100, 60}, {W - 63, 150, 60, 70}};
+
+    /**
+     * 画面の縁の近くの箱の大きなぼかし（縮めた格子で描く）が、縁の行・列まで箱のガウスの覆い率に従う（M9-2G。CPU の {@code Blur} と同じ規則:
+     * 格子の外は端の画素。以前は縮めた格子の端の升〈中身と透明の混ざった平均〉を外へ繰り返し、左の縁から 2px の箱の σ=30 で縁が約 45 濃かった）。
+     * 白地に黒い箱を別々のグループで重ねるので、期待の濃さは {@code 255 × (1 − Π(1 − 覆い率))}。
+     */
+    public static void aBlurNearTheScreenEdgesFollowsTheGaussian(Maker maker) {
+        for (int sigma : new int[]{16, 30, 60}) {
+            StringBuilder html = new StringBuilder("<html><body style='margin:0;background:#fff'>");
+            for (int[] b : EDGE_BOXES) {
+                html.append("<div style='position:absolute;left:").append(b[0]).append("px;top:").append(b[1]).append("px;width:").append(b[2])
+                        .append("px;height:").append(b[3]).append("px;background:#000;filter:blur(").append(sigma).append("px)'></div>");
+            }
+            Pixmap got = frames(maker, GpuWorkLayers.DEFAULT_GRAIN, GpuWorkLayers.DEFAULT_BUDGET, html.append("</body></html>").toString(), once(), null).get(0);
+            double worst = 0;
+            int wx = 0, wy = 0;
+            for (int y = 0; y < H; y++) {
+                for (int x = 0; x < W; x++) {
+                    double clear = 1;
+                    for (int[] b : EDGE_BOXES) {
+                        clear *= 1 - (phi((b[0] + b[2] - x - .5) / sigma) - phi((b[0] - x - .5) / sigma))
+                                * (phi((b[1] + b[3] - y - .5) / sigma) - phi((b[1] - y - .5) / sigma));
+                    }
+                    double d = Math.abs(255 - (got.pixels()[y * W + x] & 0xFF) - 255 * (1 - clear));
+                    if (d > worst) {
+                        worst = d;
+                        wx = x;
+                        wy = y;
+                    }
+                }
+            }
+            System.out.println("blur の縁 σ=" + sigma + ": ガウスとの最大の差 " + String.format("%.1f", worst) + " (" + wx + "," + wy + ")");
+            assertTrue(worst <= 10, "σ=" + sigma + " のガウスとの差 " + worst + " (" + wx + "," + wy + ")");
+        }
+    }
+
+    /** 標準正規分布の累積分布（Abramowitz–Stegun 7.1.26。誤差 1.5e-7）。 */
+    private static double phi(double z) {
+        double x = Math.abs(z) / Math.sqrt(2), t = 1 / (1 + 0.3275911 * x);
+        double erf = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+        return 0.5 * (1 + (z >= 0 ? erf : -erf));
     }
 
     private static List<Consumer<StandaloneHost>> once() {

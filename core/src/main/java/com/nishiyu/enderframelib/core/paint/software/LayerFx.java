@@ -177,15 +177,18 @@ final class LayerFx {
         p.rect(x0, y0, x1, y1);
     }
 
-    /** 面 {@code b} の行 {@code y}（描画先の外は端の行）の x = 0 の位置。面の矩形の外なら -1。 */
+    /**
+     * 面 {@code b} の行 {@code y}（描画先の外は端の行）の x = 0 の位置。面の矩形の外なら {@link Blur#NO_ROW}（位置は原点が矩形の左上なので負にも
+     * なる。以前は -1 で表し、影の形の上の行を透明として読んだ）。
+     */
     private static int rowOf(Plane b, int y, int h) {
         int q = y < 0 ? 0 : y >= h ? h - 1 : y;
-        return q >= b.y0 && q < b.y1 ? b.row(q) : -1;
+        return q >= b.y0 && q < b.y1 ? b.row(q) : Blur.NO_ROW;
     }
 
     /** 面 {@code b} の行 {@code row}（{@link #rowOf}）の列 {@code x}（描画先の外は端の列）のアルファ。面の矩形の外は 0。 */
     private static float alphaAt(Plane b, int[] bp, int row, int x, int w) {
-        if (row < 0) return 0f;
+        if (row == Blur.NO_ROW) return 0f;
         int q = x < 0 ? 0 : x >= w ? w - 1 : x;
         return q >= b.x0 && q < b.x1 ? bp[row + q] >>> 24 : 0f;
     }

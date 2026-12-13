@@ -114,6 +114,88 @@ class BlurTest {
         assertEquals(8, Blur.lod(400f), "縮めるのは 1/8 まで");
     }
 
+    /** 4 辺の縁の近く（上 4px・左 2px・右 3px・下 5px）と、左の縁に触れる箱を描いた絵（事前乗算）。描いた範囲は全面。 */
+    static Pixmap edgeScene() {
+        Pixmap pm = new Pixmap(W, H);
+        int[] px = pm.pixels();
+        for (int y = 4; y < 60; y++) for (int x = 120; x < 220; x++) px[y * W + x] = 0xFF000000;
+        for (int y = 70; y < 130; y++) for (int x = 2; x < 60; x++) px[y * W + x] = 0xFFCC3366;
+        for (int y = 60; y < 140; y++) for (int x = W - 60; x < W - 3; x++) px[y * W + x] = Pixmap.premultiply(0x8033AAFF);
+        for (int y = H - 40; y < H - 5; y++) for (int x = 100; x < 200; x++) px[y * W + x] = 0xFF22AA44;
+        for (int y = 150; y < 180; y++) for (int x = 0; x < 40; x++) px[y * W + x] = 0xFF000000;
+        return pm;
+    }
+
+    /**
+     * 縮めた格子でも、格子の外は端の画素（M9-2G）: 縁の近くの中身が縁の行で薄れず（以前は面の上の数行を透明として読み、上の縁から 4px の箱の
+     * σ=30 で y=0 が白）、縁の升の平均を外へ繰り返して濃くならない（以前は左の縁から 2px の箱の σ=30 で x=0 が約 45 濃い）。
+     */
+    @Test
+    void largeSigmaNearTheGridEdgesStaysCloseToTheGaussian() {
+        for (float sigma : new float[]{5f, 12f, 16f, 30f, 60f}) {
+            Pixmap pm = edgeScene();
+            double[][] ref = reference(pm, sigma);
+            LayerFx.filter(pm, new int[]{0, 0, W, H}, List.of(FilterOp.blur(sigma)), IDENTITY, new FilterScratch());
+            double[] d = diff(pm, ref);
+            System.out.println("blur 縁 σ=" + sigma + ": 最大の差 " + String.format("%.2f", d[0]) + " 平均 " + String.format("%.3f", d[1]));
+            assertTrue(d[0] <= 0.03 * 255, "σ=" + sigma + " の最大の差 " + d[0]);
+            assertTrue(d[1] < 0.6, "σ=" + sigma + " の平均の差 " + d[1]);
+        }
+    }
+
+    /** 影の形の上の行も読む（M9-2G。以前は影の形の面の行の位置が負だと透明として読み、縁の近くの影の上が欠けた）。 */
+    @Test
+    void aDropShadowNearTheTopEdgeKeepsItsUpperRows() {
+        for (float sigma : new float[]{6f, 20f}) {
+            Pixmap pm = new Pixmap(W, H);
+            for (int y = 3; y < 30; y++) for (int x = 150; x < 190; x++) pm.pixels()[y * W + x] = 0xFF000000;
+            double[][] ref = reference(pm, sigma); // 影は黒の形のアルファをぼかしたもの（形の上は元の黒）
+            FilterOp shadow = FilterOp.resolve(FilterList.parse("drop-shadow(0 0 " + sigma + "px #000)"), new FilterOp.Context(W, H, 16, 16, 0xFF000000)).getFirst();
+            LayerFx.filter(pm, new int[]{150, 3, 190, 30}, List.of(shadow), IDENTITY, new FilterScratch());
+            for (int y = 0; y < 3; y++) {
+                for (int x = 140; x < 200; x++) {
+                    double want = ref[0][y * W + x];
+                    int got = pm.pixels()[y * W + x] >>> 24;
+                    assertTrue(Math.abs(got - want) <= 0.03 * 255, "σ=" + sigma + " (" + x + "," + y + ") 影のアルファ " + got + "・ぼかした形 " + want);
+                }
+            }
+        }
+    }
+
+    /**
+     * 画面の上の縁から 4px の箱の {@code blur(30px)}（計画書 §1.6 の再現条件）を CPU の描画器で描くと、層を保たないグループでも
+     * {@code will-change} の保つ層でも、縁の行まで箱のガウスの覆い率に従う（以前は層を保たないと y=0 が白）。
+     */
+    @Test
+    void aBlurredBoxAtTheTopOfTheScreenFollowsTheGaussianToTheEdge() {
+        int w = 400, h = 300;
+        for (float sigma : new float[]{18f, 30f}) {
+            for (String retain : new String[]{"", "will-change:transform;"}) {
+                String html = "<style>html,body{margin:0}html{background:#fff}</style><div style='" + retain
+                        + "position:absolute;left:140px;top:4px;width:101px;height:67px;background:#000;filter:blur(" + sigma + "px)'></div>";
+                try (com.nishiyu.enderframelib.common.StandaloneHost view = new com.nishiyu.enderframelib.common.StandaloneHost(html, w, h,
+                        com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK); SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f)) {
+                    view.frame(1000, cpu, true);
+                    int[] px = cpu.pixmap().pixels();
+                    for (int y = 0; y < h; y += 3) {
+                        for (int x = 0; x < w; x += 3) {
+                            double cover = (phi((241 - x - .5) / sigma) - phi((140 - x - .5) / sigma)) * (phi((71 - y - .5) / sigma) - phi((4 - y - .5) / sigma));
+                            int got = 255 - (px[y * w + x] & 0xFF);
+                            assertTrue(Math.abs(got - 255 * cover) <= 4, "σ=" + sigma + " " + retain + "(" + x + "," + y + ") 濃さ " + got + "・覆い率 " + 255 * cover);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** 標準正規分布の累積分布（Abramowitz–Stegun 7.1.26。誤差 1.5e-7）。 */
+    private static double phi(double z) {
+        double x = Math.abs(z) / Math.sqrt(2), t = 1 / (1 + 0.3275911 * x);
+        double erf = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+        return 0.5 * (1 + (z >= 0 ? erf : -erf));
+    }
+
     /** 結果は描いた範囲の取り方に依らない（升は画面の原点から切る。差分で描き直した層に継ぎ目が出ない）。 */
     @Test
     void resultDoesNotDependOnTheRegion() {

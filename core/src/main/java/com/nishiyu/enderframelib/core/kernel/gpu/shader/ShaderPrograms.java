@@ -43,7 +43,7 @@ public final class ShaderPrograms {
                     new Uniform("uBD", UniformType.VEC4_ARRAY, 3),
                     new Uniform("uClipD", UniformType.VEC4_ARRAY, 96),
                     new Uniform("uTexel", UniformType.VEC2), new Uniform("uUvScale", UniformType.VEC2),
-                    new Uniform("uUvMax", UniformType.VEC2), new Uniform("uShadowOffset", UniformType.VEC2),
+                    new Uniform("uUvMax", UniformType.VEC2), new Uniform("uOffset", UniformType.VEC2),
                     new Uniform("uInvT", UniformType.VEC2),
                     new Uniform("uMode", UniformType.INT), new Uniform("uOpacity", UniformType.FLOAT),
                     new Uniform("uHasMatrix", UniformType.INT), new Uniform("uSigma", UniformType.FLOAT),

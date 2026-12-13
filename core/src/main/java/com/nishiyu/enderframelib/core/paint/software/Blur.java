@@ -14,7 +14,9 @@ import com.nishiyu.enderframelib.core.paint.software.FilterScratch.Plane;
  *       （Filter Effects 1 が認める近似。幅は {@code floor(σ·3√(2π)/4 + ½)}。縮めた格子の小さな幅では丸めで σ が 1 割近く小さくなるので、
  *       12 未満では使わない）。</li>
  * </ul>
- * 縁の規則は以前と同じ: 格子の外は端の画素、面の矩形の外は透明。結果はスレッドの数に依らない。状態を持たない。
+ * 縁の規則: 格子の外は端の画素、面の矩形の外は透明。縮めた格子は縮める軸の両側に 1 升の縁（画面の端の画素だけを縮めた升。M9-2G）を持ち、
+ * 格子の外はその升を繰り返す。以前は縮めた格子の端の升（中身と透明の混ざった平均）を外へ繰り返し、縁の近くの中身を濃くした。
+ * 結果はスレッドの数に依らない。状態を持たない。
  */
 final class Blur {
     private Blur() {}
@@ -25,6 +27,8 @@ final class Blur {
     static final float MIN_LOD_SIGMA = 6f;
     /** 縮める倍率の上限。 */
     static final int MAX_LOD = 8;
+    /** 矩形の外の行（{@link Plane#row} は負にもなるので、取りえない値）。 */
+    static final int NO_ROW = Integer.MIN_VALUE;
     /** ガウスの重みの和（整数の固定小数点）。 */
     private static final int ONE = 1 << 16;
 
@@ -46,11 +50,14 @@ final class Blur {
         boolean lowRes = fx > 1 || fy > 1;
         int passes = (bx ? (sx / fx >= BOX_SIGMA ? 3 : 1) : 0) + (by ? (sy / fy >= BOX_SIGMA ? 3 : 1) : 0); // 最後の通りを数える（縮めない時だけ使う）
         Plane cur = in;
+        // 縮めた軸の縁の升の数（縮めた格子の升 i は画面の (i − 縁) × 倍率 から）
+        int px = fx > 1 ? 1 : 0, py = fy > 1 ? 1 : 0;
         if (lowRes) {
-            int gw = ceilDiv(in.gw, fx), gh = ceilDiv(in.gh, fy);
-            Plane low = fs.plane(fs.free(in, dst), Math.floorDiv(in.x0, fx), Math.floorDiv(in.y0, fy),
-                    Math.min(gw, ceilDiv(in.x1, fx)), Math.min(gh, ceilDiv(in.y1, fy)), gw, gh);
-            downscale(in, low, fx, fy);
+            int gw = ceilDiv(in.gw, fx) + 2 * px, gh = ceilDiv(in.gh, fy) + 2 * py;
+            // 矩形が画面の端に触れていれば、その側の縁の升も中身を持つ
+            Plane low = fs.plane(fs.free(in, dst), in.x0 <= 0 ? 0 : Math.floorDiv(in.x0, fx) + px, in.y0 <= 0 ? 0 : Math.floorDiv(in.y0, fy) + py,
+                    in.x1 >= in.gw ? gw : ceilDiv(in.x1, fx) + px, in.y1 >= in.gh ? gh : ceilDiv(in.y1, fy) + py, gw, gh);
+            downscale(in, low, fx, fy, px, py);
             cur = low;
         }
         int done = 0;
@@ -84,10 +91,10 @@ final class Blur {
         }
         if (lowRes) {
             int gw = in.gw, gh = in.gh;
-            int x0 = Math.max(0, cur.x0 * fx - fx), y0 = Math.max(0, cur.y0 * fy - fy);
-            int x1 = Math.min(gw, cur.x1 * fx + fx), y1 = Math.min(gh, cur.y1 * fy + fy);
+            int x0 = Math.max(0, (cur.x0 - px) * fx - fx), y0 = Math.max(0, (cur.y0 - py) * fy - fy);
+            int x1 = Math.min(gw, (cur.x1 - px) * fx + fx), y1 = Math.min(gh, (cur.y1 - py) * fy + fy);
             Plane out = dst != null ? dst.rect(x0, y0, x1, y1) : fs.plane(fs.free(cur, null), x0, y0, x1, y1, gw, gh);
-            upsample(cur, out, fx, fy);
+            upsample(cur, out, fx, fy, px, py);
             return out;
         }
         if (dst != null) return cur == dst ? dst : copy(cur, dst.rect(cur.x0, cur.y0, cur.x1, cur.y1));
@@ -288,28 +295,45 @@ final class Blur {
         }
     }
 
-    /** 画面の格子の {@code in} を {@code fx × fy} の升の平均で縮めて {@code out}（縮めた格子。矩形は用意済み）へ書く。升の画面の外は数えない。 */
-    private static void downscale(Plane in, Plane out, int fx, int fy) {
-        final int gw = in.gw, gh = in.gh;
+    /**
+     * 画面の格子の {@code in} を {@code fx × fy} の升の平均で縮めて {@code out}（縮めた格子。矩形は用意済み）へ書く。縮めた升 {@code (i, j)} は
+     * 画面の {@code ((i − px)·fx, (j − py)·fy)} からの升で、画面の外へ出る升（縁の升と、画面の幅が倍率で割り切れない最後の升）は端の画素で
+     * 埋めて数える（格子の外は端の画素の規則を縮めた格子でも守る）。
+     */
+    private static void downscale(Plane in, Plane out, int fx, int fy, int px, int py) {
+        final int gw = in.gw, gh = in.gh, count = fx * fy, h2 = count >> 1;
         final int[] src = in.px, dstPx = out.px;
         Rows.forEach(out.y0, out.y1, (long) in.w() * in.h(), (ja, jb) -> {
             for (int j = ja; j < jb; j++) {
-                int ys = j * fy, ye = Math.min(gh, ys + fy);
-                int ry0 = Math.max(ys, in.y0), ry1 = Math.min(ye, in.y1);
+                int ys = (j - py) * fy;
+                boolean inY = ys >= 0 && ys + fy <= gh;
                 int ob = out.row(j);
                 for (int i = out.x0; i < out.x1; i++) {
-                    int xs = i * fx, xe = Math.min(gw, xs + fx);
-                    int count = (ye - ys) * (xe - xs);
-                    int rx0 = Math.max(xs, in.x0), rx1 = Math.min(xe, in.x1);
+                    int xs = (i - px) * fx;
                     int sa = 0, sr = 0, sg = 0, sb = 0;
-                    for (int y = ry0; y < ry1; y++) {
-                        int rb = in.row(y);
-                        for (int x = rx0; x < rx1; x++) {
-                            int c = src[rb + x];
-                            sa += c >>> 24; sr += (c >> 16) & 0xFF; sg += (c >> 8) & 0xFF; sb += c & 0xFF;
+                    if (inY && xs >= 0 && xs + fx <= gw) {
+                        int ry0 = Math.max(ys, in.y0), ry1 = Math.min(ys + fy, in.y1);
+                        int rx0 = Math.max(xs, in.x0), rx1 = Math.min(xs + fx, in.x1);
+                        for (int y = ry0; y < ry1; y++) {
+                            int rb = in.row(y);
+                            for (int x = rx0; x < rx1; x++) {
+                                int c = src[rb + x];
+                                sa += c >>> 24; sr += (c >> 16) & 0xFF; sg += (c >> 8) & 0xFF; sb += c & 0xFF;
+                            }
+                        }
+                    } else {
+                        for (int y = ys; y < ys + fy; y++) {
+                            int qy = edge(y, gh);
+                            if (qy < in.y0 || qy >= in.y1) continue;
+                            int rb = in.row(qy);
+                            for (int x = xs; x < xs + fx; x++) {
+                                int qx = edge(x, gw);
+                                if (qx < in.x0 || qx >= in.x1) continue;
+                                int c = src[rb + qx];
+                                sa += c >>> 24; sr += (c >> 16) & 0xFF; sg += (c >> 8) & 0xFF; sb += c & 0xFF;
+                            }
                         }
                     }
-                    int h2 = count >> 1;
                     dstPx[ob + i] = ((sa + h2) / count << 24) | ((sr + h2) / count << 16) | ((sg + h2) / count << 8) | (sb + h2) / count;
                 }
             }
@@ -318,23 +342,25 @@ final class Blur {
 
     /**
      * 縮めた格子の {@code low} を双一次で画面の格子の {@code out}（矩形は用意済み）へ戻す。画面の画素 {@code x} の中心は縮めた格子の
-     * {@code (x + ½)/f − ½}（重みは 1/256。倍率が 2 の冪なので割り切れる）。縮めた格子の外は端、矩形の外は透明。
+     * {@code (x + ½)/f − ½ + 縁}（重みは 1/256。倍率が 2 の冪なので割り切れる）。縮めた格子の外は端、矩形の外は透明。行の位置
+     * （{@link Plane#row}）は原点が矩形の左上なので負にもなる: 矩形の外の行は {@link #NO_ROW} で表す（以前は -1 で表し、負の位置の行
+     * 〈面の上の数行〉を透明として読んだ。画面の上の縁で中身が消えた）。
      */
-    private static void upsample(Plane low, Plane out, int fx, int fy) {
+    private static void upsample(Plane low, Plane out, int fx, int fy, int px, int py) {
         final int lw = low.gw, lh = low.gh;
         final int[] src = low.px, dstPx = out.px;
         Rows.forEach(out.y0, out.y1, (long) out.w() * out.h(), (ya, yb) -> {
             for (int y = ya; y < yb; y++) {
                 int ny = 2 * y + 1 - fy, j0 = Math.floorDiv(ny, 2 * fy), wy = (ny - j0 * 2 * fy) * 128 / fy;
-                int ja = edge(j0, lh), jb = edge(j0 + 1, lh);
-                int ra = ja >= low.y0 && ja < low.y1 ? low.row(ja) : -1, rb = jb >= low.y0 && jb < low.y1 ? low.row(jb) : -1;
+                int ja = edge(j0 + py, lh), jb = edge(j0 + 1 + py, lh);
+                int ra = ja >= low.y0 && ja < low.y1 ? low.row(ja) : NO_ROW, rb = jb >= low.y0 && jb < low.y1 ? low.row(jb) : NO_ROW;
                 int ob = out.row(y);
                 for (int x = out.x0; x < out.x1; x++) {
                     int nx = 2 * x + 1 - fx, i0 = Math.floorDiv(nx, 2 * fx), wx = (nx - i0 * 2 * fx) * 128 / fx;
-                    int ia = edge(i0, lw), ib = edge(i0 + 1, lw);
+                    int ia = edge(i0 + px, lw), ib = edge(i0 + 1 + px, lw);
                     boolean va = ia >= low.x0 && ia < low.x1, vb = ib >= low.x0 && ib < low.x1;
-                    int c00 = ra >= 0 && va ? src[ra + ia] : 0, c10 = ra >= 0 && vb ? src[ra + ib] : 0;
-                    int c01 = rb >= 0 && va ? src[rb + ia] : 0, c11 = rb >= 0 && vb ? src[rb + ib] : 0;
+                    int c00 = ra != NO_ROW && va ? src[ra + ia] : 0, c10 = ra != NO_ROW && vb ? src[ra + ib] : 0;
+                    int c01 = rb != NO_ROW && va ? src[rb + ia] : 0, c11 = rb != NO_ROW && vb ? src[rb + ib] : 0;
                     dstPx[ob + x] = (c00 | c10 | c01 | c11) == 0 ? 0 : bilinear(c00, c10, c01, c11, wx, wy);
                 }
             }
