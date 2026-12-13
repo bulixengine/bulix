@@ -26,10 +26,6 @@ final class GpuEffects {
         this.gpu = gpu;
     }
 
-    private int[] glRectToPassScissor(int[] r) {
-        return new int[]{r[0], gpu.viewH - r[3], r[2] - r[0], r[3] - r[1]};
-    }
-
     private static int[] toPassScissor(int[] r) {
         return r == null ? null : new int[]{r[0], r[1], r[2] - r[0], r[3] - r[1]};
     }
@@ -416,7 +412,7 @@ final class GpuEffects {
                 float oy = (float) (m[1] * st.dx + m[3] * st.dy);
                 resetFx(3);
                 fxOffX = ox / blurred.width(); // 引く層の物理寸法の割合（M9-2H）
-                fxOffY = gpu.device.caps().bottomUpFramebuffer() ? -oy / blurred.height() : oy / blurred.height();
+                fxOffY = oy / blurred.height();
                 fxShadowR = ((st.color >>> 16) & 0xFF) / 255f;
                 fxShadowG = ((st.color >>> 8) & 0xFF) / 255f;
                 fxShadowB = (st.color & 0xFF) / 255f;
@@ -501,10 +497,7 @@ final class GpuEffects {
             taps[axis] = (int) Math.min(40, Math.ceil(3f * sg[axis] / step[axis]));
             reach[axis] = (int) Math.ceil(taps[axis] * step[axis]) + 2;
         }
-        boolean flipY = gpu.device.caps().bottomUpFramebuffer();
-        int[] g = flipY
-                ? new int[]{region[0], gpu.viewH - region[3], region[2], gpu.viewH - region[1]}
-                : new int[]{region[0], region[1], region[2], region[3]};
+        int[] g = region;
         // 矩形が画面の端に触れていれば、その側の縁の升も中身を持つ
         int[] content = {g[0] <= 0 ? 0 : g[0] / k + 1, g[1] <= 0 ? 0 : g[1] / k + 1,
                 g[2] >= gpu.viewW ? sw : (g[2] + k - 1) / k + 1, g[3] >= gpu.viewH ? sh : (g[3] + k - 1) / k + 1};
@@ -523,16 +516,15 @@ final class GpuEffects {
         }
         temps.add(a); temps.add(b); temps.add(c); temps.add(out);
 
-        // API 固有のテクスチャ原点側の [0..sw, 0..sh] 領域へ縮小して描く
-        float dsY0 = flipY ? gpu.viewH - sh : 0;
-        float dsY1 = flipY ? gpu.viewH : sh;
+        // テクスチャの原点の側の [0..sw, 0..sh] 領域へ縮小して描く
+        float dsY0 = 0, dsY1 = sh;
         resetFx(7);
         fxDevX0 = 0; fxDevY0 = dsY0; fxDevX1 = sw; fxDevY1 = dsY1;
         fxViewW = gpu.viewW; fxViewH = gpu.viewH;
         fxK = k;
         fxOffX = 1f; fxOffY = 1f; // 縁の升の数
         layerUv(in, gpu.viewW, gpu.viewH, gpu.viewW, gpu.viewH); // 元の絵の 1 画素と、引いてよい範囲（使う範囲の全部）
-        drawFx(a, false, in, null, null, flipY ? glRectToPassScissor(dsr) : toPassScissor(dsr));
+        drawFx(a, false, in, null, null, toPassScissor(dsr));
 
         GpuTexture cur = a;
         for (int axis = 0; axis < 2; axis++) {
@@ -548,7 +540,7 @@ final class GpuEffects {
             fxTaps = taps[axis];
             fxStep = step[axis];
             int[] stepRect = axis == 0 && sg[1] >= 0.05f ? r1 : r2;
-            drawFx(dst, false, cur, null, null, flipY ? glRectToPassScissor(stepRect) : toPassScissor(stepRect));
+            drawFx(dst, false, cur, null, null, toPassScissor(stepRect));
             cur = dst;
         }
 
@@ -561,12 +553,12 @@ final class GpuEffects {
         // sw / 画面の幅で写し、幅が k で割り切れないと右の縁で最大 1/2 升ずれた）
         layerUv(cur, (float) gpu.viewW / k, (float) gpu.viewH / k, sw, sh);
         fxOffX = 1f / cur.width(); fxOffY = 1f / cur.height();
-        drawFx(out, false, cur, null, null, flipY ? glRectToPassScissor(up) : toPassScissor(up));
+        drawFx(out, false, cur, null, null, toPassScissor(up));
         if (expand) {
             region[0] = up[0];
-            region[1] = flipY ? gpu.viewH - up[3] : up[1];
+            region[1] = up[1];
             region[2] = up[2];
-            region[3] = flipY ? gpu.viewH - up[1] : up[3];
+            region[3] = up[3];
         }
         return out;
     }

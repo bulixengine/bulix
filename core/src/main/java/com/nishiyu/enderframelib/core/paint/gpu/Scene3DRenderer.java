@@ -296,12 +296,11 @@ public final class Scene3DRenderer implements AutoCloseable {
                 if (mesh == null || batch.instanceCount() <= 0) continue;
 
                 uniforms.clear();
-                boolean flipY = !device.caps().bottomUpFramebuffer();
                 boolean z01 = device.caps().zeroToOneDepth();
                 for (int col = 0; col < 4; col++) {
                     int c4 = col * 4;
                     float cx = vp[c4];
-                    float cy = flipY ? -vp[c4 + 1] : vp[c4 + 1];
+                    float cy = -vp[c4 + 1]; // 上を先頭の行へ（どの API も描画先の行を上から持つ。M9-2G）
                     float cz = z01 ? (0.5f * vp[c4 + 2] + 0.5f * vp[c4 + 3]) : vp[c4 + 2];
                     float cw = vp[c4 + 3];
                     uniforms.putFloat(cx).putFloat(cy).putFloat(cz).putFloat(cw);

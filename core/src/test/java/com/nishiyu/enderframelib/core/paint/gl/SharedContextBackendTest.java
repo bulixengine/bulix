@@ -80,8 +80,8 @@ class SharedContextBackendTest {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, shared.colorTexture());
             GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, raw);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-            assertEquals(0xFF0000FF, raw[0 * 8 + 4], "下の行（GL の先頭）は青");
-            assertEquals(0xFFFF0000, raw[15 * 8 + 4], "上の行は赤");
+            assertEquals(0xFFFF0000, raw[0 * 8 + 4], "上の行（GL のテクスチャの先頭の行。M9-2G で行を上からにした）は赤");
+            assertEquals(0xFF0000FF, raw[15 * 8 + 4], "下の行は青");
 
             // CPU への読み戻しも、向きを直した結果が同じ
             Pixmap p = shared.pixmap();
@@ -149,8 +149,8 @@ class SharedContextBackendTest {
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, b.colorTexture());
                 GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, raw);
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-                assertEquals(0xFFFF0000, raw[15 * 8 + 4], "frame " + i);
-                assertEquals(0xFF0000FF, raw[4], "frame " + i);
+                assertEquals(0xFFFF0000, raw[4], "frame " + i);
+                assertEquals(0xFF0000FF, raw[15 * 8 + 4], "frame " + i);
             }
         } finally {
             b.close();

@@ -24,7 +24,7 @@ public interface GpuBackendProvider {
     /** 描画先を作る。作れなければ例外（{@code AUTO} は次の実装へ進む）。 */
     RenderBackend create(Request request);
 
-    /** 結果の色テクスチャのネイティブハンドル（{@link #create} で作ったバックエンドのもの）。 */
+    /** 結果の色テクスチャのネイティブハンドル（{@link #create} で作ったバックエンドのもの。行は上から: v = 0 が面の上の辺）。 */
     long colorTexture(RenderBackend backend);
 
     /**

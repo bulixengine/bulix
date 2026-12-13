@@ -89,7 +89,7 @@ class GlRectRendererTest {
         e.st.flush();
         GpuFrame f = e.dev.beginFrame();
         GpuPass p = f.beginPass(e.target, LoadOp.CLEAR, 0, null);
-        e.rr.draw(p, e.st, e.dummy, e.dummy, 0, count, W, H, true);
+        e.rr.draw(p, e.st, e.dummy, e.dummy, 0, count, W, H);
         p.end();
         ByteBuffer rgba = ByteBuffer.allocateDirect(W * H * 4);
         f.readback(e.target, new int[]{0, 0, W, H}, rgba);

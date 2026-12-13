@@ -10,12 +10,11 @@ public final class ShaderPrograms {
 
     /**
      * 画面と同じ位置の画素を、{@code uDev}（四隅 x0, y0, x1, y1。左上原点の画素）の範囲だけ {@code uTex} から写す。事前乗算の画素を 1 対 1 で、
-     * {@code uOpacity} を掛けて重ねる。{@code uFlip} は 0 でテクスチャの行を描画先と同じ向きで読み（RHI のテクスチャ同士）、
-     * 1 で上下反転して読む（左上原点の CPU の画素を、そのまま上げたとき）。
+     * {@code uOpacity} を掛けて重ねる（テクスチャと描画先の行の向きはどの API も同じ。M9-2G）。
      */
     public static final ShaderProgram TEX = new ShaderProgram("tex", LayerShaderSources.TEX_VERT, LayerShaderSources.TEX_FRAG,
             List.of(new Uniform("uDev", UniformType.VEC4), new Uniform("uView", UniformType.VEC2),
-                    new Uniform("uOpacity", UniformType.FLOAT), new Uniform("uFlip", UniformType.INT)),
+                    new Uniform("uOpacity", UniformType.FLOAT)),
             List.of("uTex"), 1, List.of()); // サンプラーは GLSL と同じ binding 1 から（0 は定数ブロック）
 
     /**
@@ -25,8 +24,7 @@ public final class ShaderPrograms {
      */
     public static final ShaderProgram RECTS = new ShaderProgram("rects",
             ShaderSources.RECORDS + ShaderSources.RECT_VERTEX, ShaderSources.RECT_FRAGMENT,
-            List.of(new Uniform("uView", UniformType.VEC2), new Uniform("uOrderBase", UniformType.INT),
-                    new Uniform("uYSign", UniformType.FLOAT)),
+            List.of(new Uniform("uView", UniformType.VEC2), new Uniform("uOrderBase", UniformType.INT)),
             List.of("uAtlas", "uImgTex"), 1,
             List.of(new RecordView("uPrF", 0, ViewFormat.FLOAT32, 16), new RecordView("uPrI", 0, ViewFormat.INT32, 17),
                     new RecordView("uPrH", 0, ViewFormat.HALF16, 18), new RecordView("uOrder", 1, ViewFormat.INT32, 19),

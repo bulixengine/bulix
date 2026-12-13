@@ -177,7 +177,8 @@ final class GlSurface implements GpuSurfaceHost {
             gl.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
             gl.glDisable(GL_SCISSOR_TEST);
             gl.glDisable(GL_BLEND);
-            gl.glBlitFramebuffer(0, 0, width, height, 0, 0, framebufferSize[0], framebufferSize[1], GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            // RHI の描画先は行を上から持ち、ウィンドウ（既定の描画先）は下から: 上下を返すのはここだけ（M9-2G）
+            gl.glBlitFramebuffer(0, 0, width, height, 0, framebufferSize[1], framebufferSize[0], 0, GL_COLOR_BUFFER_BIT, GL_NEAREST);
             if (blend) gl.glEnable(GL_BLEND);
             if (scissor) gl.glEnable(GL_SCISSOR_TEST);
             gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, prevRead);

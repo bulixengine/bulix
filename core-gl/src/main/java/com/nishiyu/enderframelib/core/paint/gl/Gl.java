@@ -17,6 +17,7 @@ public final class Gl {
     public static final int GL_BLEND_SRC_ALPHA = 0x80CB;
     public static final int GL_BLEND_SRC_RGB = 0x80C9;
     public static final int GL_CCW = 0x901;
+    public static final int GL_CW = 0x900;
     public static final int GL_CLAMP_TO_EDGE = 0x812F;
     public static final int GL_COLOR_ATTACHMENT0 = 0x8CE0;
     public static final int GL_COLOR_BUFFER_BIT = 0x4000;

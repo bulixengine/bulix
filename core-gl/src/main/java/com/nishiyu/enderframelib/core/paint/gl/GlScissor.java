@@ -13,7 +13,7 @@ import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuFrame;
 final class GlScissor {
     private final GlApi gl;
     private final int[] rects = new int[4 * GpuFrame.MAX_SCISSOR_RECTS];
-    private int count, targetH;
+    private int count;
 
     GlScissor(GlApi gl) {
         this.gl = gl;
@@ -31,7 +31,6 @@ final class GlScissor {
             count = GpuFrame.scissorRects(scissor, w, h);
             System.arraycopy(scissor, 0, rects, 0, 4 * count);
         }
-        targetH = h;
     }
 
     /** 鋏の矩形ごとに色（{@code depth} なら深度も）を消す。{@code clearArgb} は事前乗算の ARGB。 */
@@ -66,6 +65,6 @@ final class GlScissor {
 
     private void scissor(int k) {
         int o = 4 * k;
-        gl.glScissor(rects[o], targetH - (rects[o + 1] + rects[o + 3]), rects[o + 2], rects[o + 3]);
+        gl.glScissor(rects[o], rects[o + 1], rects[o + 2], rects[o + 3]); // 描画先の行は上から（M9-2G）
     }
 }

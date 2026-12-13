@@ -317,10 +317,7 @@ final class GpuCanvas implements GpuSink {
         if (!acceptsRectImage(pose, bx0, by0, bx1, by1, rx, ry, clips, opacity, 64)) return false;
         gpu.flushOverlay();
         GpuTexture tex = imageTexture(image);
-        boolean flip = gpu.device.caps().bottomUpFramebuffer();
-        float adjPy0 = flip ? py0 + image.height() / sy : py0;
-        float adjSy = flip ? -sy : sy;
-        pushRectImage(pose, tex, image.width(), image.height(), bx0, by0, bx1, by1, px0, adjPy0, sx, adjSy,
+        pushRectImage(pose, tex, image.width(), image.height(), bx0, by0, bx1, by1, px0, py0, sx, sy,
                 x0, y0, x1, y1, rx, ry, taps, stepX, stepY, clips, opacity);
         return true;
     }
@@ -357,11 +354,8 @@ final class GpuCanvas implements GpuSink {
         if (scene3dRenderer == null) scene3dRenderer = new Scene3DRenderer(gpu.device);
         GpuTexture tex = scene3dRenderer.render(gpu.activeFrame, world, fboW, fboH);
         float w = x1 - x0, h = y1 - y0;
-        boolean flip = gpu.device.caps().bottomUpFramebuffer();
-        float sx = (float) fboW / w;
-        float py0 = flip ? y1 : y0;
-        float sy = flip ? -(float) fboH / h : (float) fboH / h;
-        pushRectImage(pose, tex, fboW, fboH, x0, y0, x1, y1, x0, py0, sx, sy, x0, y0, x1, y1, rx, ry, 1, 0f, 0f, clips, opacity);
+        float sx = (float) fboW / w, sy = (float) fboH / h;
+        pushRectImage(pose, tex, fboW, fboH, x0, y0, x1, y1, x0, y0, sx, sy, x0, y0, x1, y1, rx, ry, 1, 0f, 0f, clips, opacity);
         return true;
     }
 
