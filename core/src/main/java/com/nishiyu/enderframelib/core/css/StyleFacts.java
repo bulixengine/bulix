@@ -91,6 +91,12 @@ public final class StyleFacts {
      * どちらも個別の変形・{@code perspective}・containment を落としていた）。
      */
     public final boolean stackingByStyle;
+    /**
+     * {@link #stackingByStyle} から変形の値（{@code transform}・{@code translate}・{@code rotate}・{@code scale}・{@code perspective}）を除いたもの:
+     * 変形できない箱（原子でないインラインの箱。Transforms 1 §3 transformable element）では変形の値は効かない（M9-2C。WPT
+     * perspective-untransformable-no-stacking-context）。
+     */
+    private final boolean stackingUnlessTransformed;
     /** {@code z-index} が auto でない。 */
     public final boolean zIndexSet;
     /** {@code position} が static でない・absolute か fixed。 */
@@ -201,15 +207,17 @@ public final class StyleFacts {
         // 〔filter〕・2 §3〔backdrop-filter〕・Containment 2 §3.2〔layout / paint〕。M8-4 ④で個別の変形・backdrop-filter・perspective を
         // 足した。container-type は layout containment を伴わない〔Containment 3 §4.1。WPT no-layout-containment-fixedpos〕）
         VisualStyle v = s.visual;
-        containsFixed = isSet(v.transform) || isSet(v.translate) || isSet(v.rotate) || isSet(v.scale) || isSet(r.perspective)
-                || isSet(v.filter) || isSet(v.backdropFilter) || (bits & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0
-                || (willChange & WillChange.CONTAINS_FIXED) != 0;
+        boolean transformed = isSet(v.transform) || isSet(v.translate) || isSet(v.rotate) || isSet(v.scale) || isSet(r.perspective);
+        boolean containsFixedUnlessTransformed = isSet(v.filter) || isSet(v.backdropFilter)
+                || (bits & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0 || (willChange & WillChange.CONTAINS_FIXED) != 0;
+        containsFixed = transformed || containsFixedUnlessTransformed;
         containsAbsolute = (willChange & WillChange.CONTAINS_ABSOLUTE) != 0;
         float opacity = Style.num(v.opacity, 1f);
-        stackingByStyle = containsFixed || isSet(v.clipPath) || anyLayer(v.maskImage)
+        stackingUnlessTransformed = containsFixedUnlessTransformed || isSet(v.clipPath) || anyLayer(v.maskImage)
                 || v.isolation == CssKeywords.Isolation.ISOLATE
                 || (v.mixBlendMode != null && v.mixBlendMode != PropertyKeywords.MixBlendMode.NORMAL)
                 || opacity < 1f || (willChange & WillChange.STACKING) != 0;
+        stackingByStyle = transformed || stackingUnlessTransformed;
         zIndexSet = Style.hasInteger(v.zIndex);
         com.nishiyu.enderframelib.core.css.model.Position pos = b.position;
         positioned = pos != null && pos != com.nishiyu.enderframelib.core.css.model.Position.STATIC;
@@ -359,8 +367,13 @@ public final class StyleFacts {
      * 重ねの文脈（{@code BoxNode#motionStacking}）は箱の側。
      */
     public boolean createsStackingContext(boolean flexOrGridItem) {
+        return createsStackingContext(flexOrGridItem, true);
+    }
+
+    /** {@link #createsStackingContext(boolean)} の、変形できるか（{@code transformable}。偽なら変形の値を除く）を指定する形。 */
+    public boolean createsStackingContext(boolean flexOrGridItem, boolean transformable) {
         boolean item = flexOrGridItem && !outOfFlowPositioned;
-        return stackingByStyle || stickyOrFixed || (zIndexSet && (positioned || item))
+        return (transformable ? stackingByStyle : stackingUnlessTransformed) || stickyOrFixed || (zIndexSet && (positioned || item))
                 || ((willChange & WillChange.Z_INDEX) != 0 && (positioned || item));
     }
 

@@ -108,7 +108,7 @@ final class WalkSupport {
         if (box.layer.anonymous() || box.w() <= 0 || box.h() <= 0 || !box.isScrollContainer()) return false;
         String tag = box.tag;
         if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag)) return false;
-        return scrollsNow(box) && !followedScrollers.contains(box.node);
+        return scrollsNow(box) && !followedScrollers.contains(box.node) && !box.layer.passesOof();
     }
 
     /**

@@ -16,18 +16,14 @@ import java.util.Set;
 public final class SceneAnchorFollow {
     private SceneAnchorFollow() { }
 
-    /** 今のスクロール量 {@code scroll} で、箱をずらす量 {dx, dy}（アンカーへの追従と、戻すスクロール {@link AnchorScroll#undone}）。 */
+    /** 今のスクロール量 {@code scroll} で、アンカーへ追従する箱をずらす量 {dx, dy}。 */
     public static float[] shift(AnchorScroll a, ScrollPositions scroll) {
-        float sx = 0, sy = 0, ux = 0, uy = 0;
+        float sx = 0, sy = 0;
         for (HtmlNode n : a.followed()) {
             sx += scroll.getScrollX(n);
             sy += scroll.getScrollY(n);
         }
-        for (HtmlNode n : a.undone()) {
-            ux += scroll.getScrollX(n);
-            uy += scroll.getScrollY(n);
-        }
-        return new float[]{(a.x() ? -(sx - a.usedX()) : 0f) + ux, (a.y() ? -(sy - a.usedY()) : 0f) + uy};
+        return new float[]{a.x() ? -(sx - a.usedX()) : 0f, a.y() ? -(sy - a.usedY()) : 0f};
     }
 
     /** ずらした箱が包含ブロックからはみ出し、選び直せる候補があるか。 */
@@ -52,7 +48,7 @@ public final class SceneAnchorFollow {
         return scene != null && scene.root.anchoredBelow();
     }
 
-    /** アンカーに合わせて置いた箱の層（再計算点を判定する。スクロールを戻すだけの層は除く）。 */
+    /** アンカーに合わせて置いた箱の層（再計算点を判定する。位置の基準だけの層は除く）。 */
     public static void collect(DisplayScene scene, List<SceneLayer> out) {
         if (scene == null || !scene.root.anchoredBelow()) return;
         collectLayer(scene.root, out, true);
@@ -68,8 +64,8 @@ public final class SceneAnchorFollow {
     }
 
     /**
-     * シーン内の箱のスクロールが動かすコンテナ（追従するコンテナと戻すコンテナ。無ければ空）。中身を 1 つの節にまとめない（中の箱が中身と一緒に
-     * 動かない）。
+     * シーン内の箱のスクロールが動かすコンテナ（アンカーの追従するコンテナ。無ければ空）。中身を 1 つの節にまとめない（中の箱が中身と一緒に
+     * 動かない）。通した流れの外の層を中に持つコンテナは層の印で見る（{@link SceneLayer#passesOof}）。
      */
     public static Set<HtmlNode> followedScrollers(DisplayScene scene) {
         if (scene == null || !scene.root.anchoredBelow()) return Set.of();
@@ -78,7 +74,6 @@ public final class SceneAnchorFollow {
         Set<HtmlNode> out = Collections.newSetFromMap(new IdentityHashMap<>());
         for (SceneLayer n : nodes) {
             if (n.follow.x() || n.follow.y()) Collections.addAll(out, n.follow.followed());
-            Collections.addAll(out, n.follow.undone());
         }
         return out;
     }

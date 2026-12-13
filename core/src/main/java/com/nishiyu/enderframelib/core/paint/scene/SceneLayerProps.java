@@ -208,7 +208,8 @@ final class SceneLayerProps {
      * よらず作る（CSS Position 4 §6。M9-2A で {@code ua.css} の最大の z-index をやめた）。
      */
     static boolean createsStacking(BoxNode lb, ComputedStyle style, boolean parentInFlexOrGrid) {
-        return style.typed().facts.createsStackingContext(parentInFlexOrGrid) || (lb != null && (lb.motionStacking || lb.topLayer() != 0))
+        boolean transformable = lb == null || lb.kind != com.nishiyu.enderframelib.core.box.BoxKind.INLINE; // 原子でないインラインの箱は変形が効かない
+        return style.typed().facts.createsStackingContext(parentInFlexOrGrid, transformable) || (lb != null && (lb.motionStacking || lb.topLayer() != 0))
                 || styleHasMask(style);
     }
 

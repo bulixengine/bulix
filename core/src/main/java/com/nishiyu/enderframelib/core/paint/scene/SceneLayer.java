@@ -65,6 +65,10 @@ public final class SceneLayer {
     public static final int FLAG_HINTS_LAYER = 1 << 24;
     /** 自身が {@code will-change} で層にする印を持つ（M3g-11。補間が無くても層割りの候補）。 */
     public static final int FLAG_OWN_LAYER_HINT = 1 << 25;
+    /**
+     * 自分の置いた流れの外の断片を、位置の基準（{@link OofBase}）つきで道の上の層へ通した（M9-2C）: たどる側はこの層の子の原点を {@link OofBases} に足す。
+     */
+    public static final int FLAG_PLACES_OOF_AWAY = 1 << 26;
 
     // ---- 計画書 §3.4 データモデル ----
     /** 文書内の DOM 要素の数値 ID（生成節・疑似要素は 0）。 */
@@ -234,6 +238,15 @@ public final class SceneLayer {
     public boolean clipsDescendants() {
         return (flags & FLAG_CLIPS_X) != 0 && (flags & FLAG_CLIPS_Y) != 0 && (propagatedLayers & LAYER_HOIST) == 0 && routes == null;
     }
+
+    /** 自分の置いた流れの外の断片を位置の基準つきで通したか（{@link #FLAG_PLACES_OOF_AWAY}。M9-2C）。 */
+    public boolean placesOofAway() { return (flags & FLAG_PLACES_OOF_AWAY) != 0; }
+
+    /**
+     * 包含ブロックから通した流れの外の層が、この層の中（子孫）にあるか（{@link #routes}。M9-2C）: その層は包含ブロックに従って動くので、この層が
+     * スクロールコンテナでも中身を 1 つの節にまとめない。
+     */
+    public boolean passesOof() { return routes != null; }
 
     /** 部分木が 2 つ以上の項目を描きうるか（{@link #items}）。 */
     public boolean paintsMany() { return items >= 2; }

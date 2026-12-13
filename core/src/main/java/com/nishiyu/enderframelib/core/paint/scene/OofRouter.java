@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.model.Position;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.fragment.FlowChunk;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.OofPath;
@@ -21,8 +20,10 @@ import java.util.List;
  *
  * <p>包含ブロック C が流れの外の断片を置くとき、道（{@link OofPath}）の上に C を作らない重ねの文脈（不透明度・{@code clip-path}・マスク・混合・
  * {@code isolation}・z-index のある flex と grid の項目）があれば、最も内側のもの（主）の層の子に置く（{@link #originate}）。項は道に沿って子へ渡り
- * （{@link #receive}）、子を組む間だけ層ごとに積む（{@link #enter}・{@link #exit}）。主はその子の並びの文書の順の位置に置く。道はブロック水準の箱
- * だけを通る（行の中のインラインの箱と sticky の箱で止める。そこより内側の重ねの文脈は主にしない: 残す穴）。top layer の箱は包含ブロックに置く。</p>
+ * （{@link #receive}）、子を組む間だけ層ごとに積む（{@link #enter}・{@link #exit}）。主はその子の並びの文書の順の位置に置く。道はブロック水準の箱・
+ * 行の中のインラインの箱（行を持つ箱の層が通す。{@link #throughInlines}）・原子・sticky の箱を通り（M9-2C。以前はインラインと sticky で止めた）、
+ * 間の層がスクロール・sticky で動くなら層は位置の基準（{@link OofBase}）から置く。{@code display: contents} の箱は層を作らないので飛ばす。
+ * top layer の箱は包含ブロックに置く。</p>
  *
  * <p>主に届かなかった項（道の層が組まれなかった）は包含ブロックが置き、数を {@link #misses} に数える（テストで 0 に固定する）。</p>
  *
@@ -126,6 +127,7 @@ final class OofRouter {
             }
         }
         if (originated != null) for (OofRoute r : originated) if (r != null) p[down++] = r;
+        for (int i = 0; i < down; i++) p[i] = pastContents(p[i]);
         slots += here + down;
         pass[depth] = p;
         own[depth] = originated;
@@ -133,6 +135,39 @@ final class OofRouter {
         groups[depth] = null;
         baseX[depth] = baseY[depth] = 0f;
         depth++;
+    }
+
+    /** 層を作らない {@code display: contents} の段を飛ばした項（子は親の層の子）。 */
+    private static OofRoute pastContents(OofRoute r) {
+        while (r.next != null && r.next.box.kind == BoxKind.CONTENTS && r.next.inner != null) r = r.enter(0f, 0f);
+        return r;
+    }
+
+    /**
+     * 行を持つ今の層の子へ渡す項を、行の中のインラインの箱（原子でない。{@code display: contents} を含む）の段の先へ進める（M9-2C）: インラインの
+     * 箱は座標の原点でないので位置はそのまま。インラインの箱が主の項は子へ渡さず返す（行を組んだ後に、その箱の下書きの子に置く。
+     * {@link OofHosting#intoInlines}）。無ければ null。
+     */
+    List<OofRoute> throughInlines() {
+        int d = depth - 1;
+        OofRoute[] rs = d >= 0 ? pass[d] : null;
+        if (rs == null) return null;
+        List<OofRoute> hosted = null;
+        int keep = 0;
+        for (OofRoute r : rs) {
+            visits++;
+            while (r.next != null && r.next.inner != null && r.host != r.next.box
+                    && (r.next.box.kind == BoxKind.INLINE || r.next.box.kind == BoxKind.CONTENTS)) r = r.enter(0f, 0f);
+            if (r.next != null && r.host == r.next.box && r.next.box.kind == BoxKind.INLINE) {
+                if (hosted == null) hosted = new ArrayList<>(2);
+                hosted.add(r.enter(0f, 0f)); // 次の段は主の子（並びの文書の順に使う）
+                continue;
+            }
+            rs[keep++] = r;
+        }
+        if (keep != rs.length) pass[d] = keep == 0 ? null : Arrays.copyOf(rs, keep);
+        groups[d] = null;
+        return hosted;
     }
 
     void exit() {
@@ -213,8 +248,7 @@ final class OofRouter {
             // 直下の子・Top Layer の箱は包含ブロックに置く（Top Layer の所属は最新の箱が写した対話状態。M9-2A）
             if (path == null || path.inner == null || box == null || latest.of(box).topLayer() != 0) continue;
             BoxNode host = null;
-            List<HtmlNode> scrollers = null;
-            int undo = 0;
+            boolean moves = false, hostMoves = false;
             boolean parentFlexGrid = flexOrGrid(display);
             for (OofPath e = path; e.inner != null; e = e.inner) {
                 if (e.box.kind == BoxKind.CONTENTS) continue; // 層を作らない（子は親の層の子）
@@ -222,25 +256,39 @@ final class OofRouter {
                 ComputedStyle st = new ComputedStyle(lb.style);
                 Display d = SceneNodes.displayOf(e.box, SceneNodes.nodeOf(e.box), st);
                 d = d != null ? d.blockified(st) : null;
-                if (d == null || (d.isInlineLevel() && !parentFlexGrid) || lb.style.box.position == Position.STICKY) break;
-                HtmlNode node = SceneNodes.nodeOf(e.box);
-                if (lb.style.facts.scrollContainer && node != null) {
-                    if (scrollers == null) scrollers = new ArrayList<>(2);
-                    scrollers.add(node);
-                }
+                if (d == null) break;
+                // 間の層が動く（スクロールコンテナの子・sticky の箱とその子孫）なら、位置は包含ブロックの子の原点から（M9-2C）
+                moves |= (lb.style.facts.scrollContainer && SceneNodes.nodeOf(e.box) != null) || lb.style.box.position == Position.STICKY;
                 if (!e.box.anonymousTableBox() && SceneLayerProps.createsStacking(lb, st, parentFlexGrid)) {
                     host = e.box;
-                    undo = scrollers == null ? 0 : scrollers.size();
+                    hostMoves = moves;
                 }
                 parentFlexGrid = flexOrGrid(d);
             }
             if (host == null) continue;
             float[] r = frame.rect(p.x(), p.y(), p.frag().width, p.frag().height);
-            HtmlNode[] u = undo == 0 ? null : scrollers.subList(0, undo).toArray(new HtmlNode[0]);
             if (out == null) out = new OofRoute[f.oof.length];
-            out[i] = new OofRoute(p, path, host, r[0], r[1], u);
+            out[i] = new OofRoute(p, path, host, r[0], r[1], hostMoves ? new OofBase(f.box, r[0], r[1]) : null);
         }
         return out;
+    }
+
+    /** 箱 {@code b} の層が子へ渡す項（受けた {@code in} と通す {@code originated}）のどれかが、行の中のインラインの箱の段へ進むか。 */
+    static boolean throughInline(OofRoute[] in, OofRoute[] originated, BoxNode b) {
+        if (in != null) for (OofRoute r : in) if (r.host != b && nextInline(r)) return true;
+        if (originated != null) for (OofRoute r : originated) if (r != null && nextInline(r)) return true;
+        return false;
+    }
+
+    private static boolean nextInline(OofRoute r) {
+        r = pastContents(r);
+        return r.next != null && r.next.box.kind == BoxKind.INLINE;
+    }
+
+    /** 通した項 {@code originated}（{@link #originate}）のどれかが位置の基準を持つか（包含ブロックの層の印 {@link SceneLayer#FLAG_PLACES_OOF_AWAY}）。 */
+    static boolean withBase(OofRoute[] originated) {
+        if (originated != null) for (OofRoute r : originated) if (r != null && r.base != null) return true;
+        return false;
     }
 
     private static boolean flexOrGrid(Display d) {

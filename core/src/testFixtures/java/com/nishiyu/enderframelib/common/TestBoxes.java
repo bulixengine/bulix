@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.core.dom.node.NodeType;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
+import com.nishiyu.enderframelib.core.paint.scene.OofBases;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
@@ -41,9 +42,11 @@ public final class TestBoxes {
         private final float x, y;
         private final PropertyTrees dynamic;
         private final float stickyDy;
+        /** 祖先の基準の層の子の原点（{@code OofBases}。M9-2C）。 */
+        private final OofBases bases;
         private List<Box> kids;
 
-        private Box(SceneLayer layer, Box parent, float x, float y, PropertyTrees dynamic, float stickyDy) {
+        private Box(SceneLayer layer, Box parent, float x, float y, PropertyTrees dynamic, float stickyDy, OofBases bases) {
             this.layer = layer;
             this.node = layer.node;
             this.key = layer.key();
@@ -55,6 +58,7 @@ public final class TestBoxes {
             this.y = y;
             this.dynamic = dynamic;
             this.stickyDy = stickyDy;
+            this.bases = bases;
         }
 
         /** 子を置く（式は描画・当たり判定・CSSOM の問いと同じ {@link ScrollTree#place}。M3d-3）。 */
@@ -73,8 +77,9 @@ public final class TestBoxes {
                 portH = ScrollTree.childPortH(port.layer, portH);
             }
             float[] out = new float[3];
-            tree.place(layer, x, y, ox, oy, portX, portY, portW, portH, chunkOx, chunkOy, c, out);
-            return new Box(c, this, out[0], out[1], dynamic, out[2]);
+            OofBases kb = OofBases.enter(layer, ox, oy, bases);
+            tree.place(layer, x, y, ox, oy, portX, portY, portW, portH, chunkOx, chunkOy, c, kb, out);
+            return new Box(c, this, out[0], out[1], dynamic, out[2], kb);
         }
 
         public HtmlNode node() { return node; }
@@ -167,7 +172,7 @@ public final class TestBoxes {
     public static Box root(SceneLayer rootLayer, PropertyTrees dynamic) {
         if (rootLayer == null) return null;
         PropertyTrees dyn = dynamic != null ? dynamic : PropertyTrees.of(null, rootLayer.w, rootLayer.h);
-        return new Box(rootLayer, null, 0f, 0f, dyn, 0f);
+        return new Box(rootLayer, null, 0f, 0f, dyn, 0f, null);
     }
 
     public static Box root(FrameRender.Frame frame) {

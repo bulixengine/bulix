@@ -18,10 +18,10 @@ import org.junit.jupiter.api.Test;
  * 計画書 §1.1 の P0（M8-10）: 白い 160×120 の画面で、静的な 80×80 の親の中に青い 40×40 の流れの外の子（左・上 10px）を置く。親が
  * {@code block} なら描けて、原子的インライン（{@code inline-block}・{@code inline-flex}・{@code inline-grid}）だと子が消えていた（非白色 0 画素）。
  * 行に置いた原子の断片の未解決の位置指定を行の持ち主へ渡していなかったため（{@code OofThroughAtomTest}）。6 通りとも、白地の非白色 1,600 画素・
- * 位置・当たり判定の先が {@code block} の親と同じになる。親の不透明度 .5 を流れの外の箱が受けるかは M9-2C の判定（インラインで経路が止まる）。
+ * 位置・当たり判定の先が {@code block} の親と同じになる。親の不透明度 .5 は流れの外の箱も受ける（M9-2C。道が原子を通る）。
  */
 class OofInAtomicInlinePaintTest {
-    private static final int W = 160, H = 120, BLUE = 0xFF0000FF, WHITE = 0xFFFFFFFF;
+    private static final int W = 160, H = 120, BLUE = 0xFF0000FF, HALF_BLUE = 0xFF8080FF, WHITE = 0xFFFFFFFF;
     private static final String CSS = "<style>html,body{margin:0}html{background:#fff}</style>";
     private static final String[] KINDS = {"block", "inline-block", "inline-flex", "inline-grid"};
     private static final String[] POSITIONS = {"absolute", "fixed"};
@@ -72,8 +72,8 @@ class OofInAtomicInlinePaintTest {
     }
 
     /**
-     * 親の不透明度 .5 でも子は消えず、同じ 40×40 に描く（配置の保存。M8-10）。原子的インラインの親の不透明度を子が受けるか（{@code #8080FF}）は
-     * 経路がインラインで止まる問題で、M9-2C の完了の判定がこの文書を使う（今は {@code block} の親だけが半透明）。
+     * 親の不透明度 .5 でも子は消えず、同じ 40×40 に描き（配置の保存。M8-10）、親の不透明度を受けて {@code #8080FF} になる（M9-2C。以前は
+     * 道が原子で止まり、原子的インラインの親では青のままだった）。
      */
     @Test
     void theBlueChildUnderATranslucentParentKeepsItsPlace() {
@@ -91,6 +91,12 @@ class OofInAtomicInlinePaintTest {
                 }
                 assertEquals(1600, inside, what + ": 子の範囲の非白色の画素");
                 assertEquals(0, outside, what + ": 子の範囲の外の非白色の画素");
+                for (int[] at : new int[][]{{10, 10}, {30, 30}, {49, 49}}) {
+                    int v = px[at[1] * W + at[0]];
+                    for (int sh = 0; sh < 32; sh += 8) {
+                        assertEquals((HALF_BLUE >>> sh) & 0xFF, (v >>> sh) & 0xFF, 3, what + ": 半透明の青 " + Integer.toHexString(v));
+                    }
+                }
             }
         }
     }
