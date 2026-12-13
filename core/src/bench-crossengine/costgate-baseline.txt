@@ -14,7 +14,7 @@ large-list hover | allocBytes=23991 drawn=600 elements=506 items=2512
 large-list text | allocBytes=27086 drawn=600 elements=506 items=2512 allocTol=12
 large-list style | allocBytes=23558 drawn=600 elements=506 items=2512 allocTol=8
 large-list scroll | allocBytes=1552 drawn=600 elements=506 items=2512
-large-list child | allocBytes=35957 drawn=600 elements=506 items=2512
+large-list child | allocBytes=34285 drawn=600 elements=506 items=2512
 large-list fontsize | allocBytes=1494403 drawn=600 elements=506 items=2512 allocTol=8
 varied-list-500 inherited | allocBytes=618917 drawn=600 elements=868 items=5771
 varied-list-500 child | allocBytes=37419 drawn=600 elements=868 items=5771 allocTol=12
@@ -31,7 +31,7 @@ voidwave.html text | allocBytes=59725 drawn=600 elements=503 items=1707
 surface_test.html hover | allocBytes=256643 drawn=600 elements=123 items=465 allocTol=8
 surface_test.html scroll | allocBytes=10788 drawn=600 elements=123 items=463
 surface_test.html text | allocBytes=46708 drawn=600 elements=123 items=463
-animation_test.html hover | allocBytes=123991 drawn=600 elements=229 items=914 allocTol=7
+animation_test.html hover | allocBytes=118069 drawn=600 elements=229 items=914 allocTol=7
 animation_test.html text | allocBytes=64512 drawn=600 elements=229 items=919
 media_test.html text | allocBytes=59785 drawn=600 elements=331 items=1261 allocTol=25
 hud_test.html text | allocBytes=31476 drawn=600 elements=22 items=60
@@ -45,7 +45,7 @@ animation_test.html open | allocBytes=4770499 drawn=600 elements=229 items=914
 media_test.html open | allocBytes=6022230 drawn=600 elements=331 items=1256
 hud_test.html open | allocBytes=659874 drawn=600 elements=22 items=60 allocTol=8
 item_block_test.html open | allocBytes=8094976 drawn=600 elements=506 items=1771
-machine_ui.html open | allocBytes=681646 drawn=600 elements=22 items=64 allocTol=8
+machine_ui.html open | allocBytes=625797 drawn=600 elements=22 items=64 allocTol=8
 guidebook open | allocBytes=1631627 drawn=600 elements=119 items=524 allocTol=8
 voidwave.html hover cpu | allocBytes=707810 drawn=600 elements=503 items=1707
 surface_test.html hover cpu | allocBytes=376087 drawn=600 elements=123 items=465
