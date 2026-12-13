@@ -409,7 +409,7 @@ public final class SceneTraversal {
                     collectZPass(child, cc.clip(), cc.parentId(), cc.parentRef(), SceneLayer.LAYER_HOIST, outEntries);
                 }
             } else if (!ElementTraits.isValueControl(child.tag)) {
-                Ctx cc = (mask & SceneLayer.LAYER_NEG) != 0 ? inlineAware(child, cClip, parentId, pref) : enterChildren(child, cClip, parentId, pref);
+                Ctx cc = (mask & SceneLayer.LAYER_NEG) != 0 ? inlineAware(child, cClip, parentId, pref, true) : enterChildren(child, cClip, parentId, pref);
                 collectZPass(child, cc.clip(), cc.parentId(), cc.parentRef(), mask, outEntries);
             }
         }
@@ -427,7 +427,7 @@ public final class SceneTraversal {
                 if (!valueControl) kids(child, cc, KIDS_BLOCKS);
             } else if (k == StackingKind.INLINE && !ElementTraits.isValueControl(child.tag)
                     && (child.layer.children.propagatedLayers & SceneLayer.LAYER_BLOCK) != 0) {
-                emitBlocksPass(child, inlineAware(child, cClip, ctx.parentId(), ctx.parentRef()));
+                emitBlocksPass(child, inlineAware(child, cClip, ctx.parentId(), ctx.parentRef(), false));
             }
         }
         if (WalkSupport.tableBorderOps(scratch, container, ctx.clip(), dynamic.scroll)) composer.composeFinal(scratch, container); // 重ねた枠線はセルの背景の後（M8-9 ④）
@@ -441,7 +441,7 @@ public final class SceneTraversal {
             if (k == StackingKind.FLOAT) {
                 emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
             } else if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !ElementTraits.isValueControl(child.tag)) {
-                emitFloatsPass(child, inlineAware(child, cClip, ctx.parentId(), ctx.parentRef()));
+                emitFloatsPass(child, inlineAware(child, cClip, ctx.parentId(), ctx.parentRef(), false));
             }
         }
     }
@@ -567,12 +567,13 @@ public final class SceneTraversal {
     }
 
     /**
-     * インラインの箱 {@code box} を描く前の段（中のブロック・float・負の z-index の子孫。CSS 2.1 付録 E）の子の文脈: クリップは箱の子のまま、親の錨は外側を素通し
-     * （インラインの錨は後の段で出るので親にすると位置を引けない。M8-7 ⑥。WPT spanner-in-child-after-parallel-flow-003・multicol-span-float-003）。
+     * 箱 {@code box} を描く前の段の子の文脈: クリップは箱の子のまま、親の錨は外側を素通し（箱の錨は後の段で出る）。インラインの箱の中のブロック・float
+     * （CSS 2.1 付録 E。M8-7 ⑥）と、負の z-index の段の全ての箱（{@code blocksToo}。M9-2C ②）。スクロールをまとめた中身の錨はそのまま。
      */
-    private Ctx inlineAware(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref) {
-        Ctx own = enterChildren(box, clip, parentId, pref); // インラインでない箱はそのまま
-        return box.layer.stackingKind != StackingKind.INLINE || own.parentRef() == pref ? own : new Ctx(own.clip(), parentId, pref);
+    private Ctx inlineAware(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref, boolean blocksToo) {
+        Ctx own = enterChildren(box, clip, parentId, pref);
+        return (box.layer.stackingKind == StackingKind.INLINE ? own.parentRef() != pref : blocksToo && own.parentRef() == box)
+                ? new Ctx(own.clip(), parentId, pref) : own;
     }
 
     private static ClipRect clipForChild(WalkBox child, ClipRect flowClip) {

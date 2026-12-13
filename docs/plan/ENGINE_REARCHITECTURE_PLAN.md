@@ -18,7 +18,7 @@
 | --- | --- |
 | 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜12、M9-1、M9-2 ①・A・B・H・C ①、M6a-2・3、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
 | 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）、Grid の dense・空の auto-fit（M8-11）、兄弟の `:has()`（M7-7）、前回断片の照合（M8-12）、大量の OOF の振り分け（M9-2B）、インライン・原子・sticky の祖先の効果（M9-2C ①）を解消 |
-| 直近の WPT | 段 1 は **9,527 / 21,018**、段 2 は **1,040 / 3,414**（M9-2C ① で filter-effects +1・css-will-change +1・後退 0）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4 |
+| 直近の WPT | 段 1 は **9,601 / 21,018**、段 2 は **1,051 / 3,414**（M9-2C ② の負の z-index の原点の修正で段 1 +74・段 2 +11・後退 0）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4 |
 | 性能の現在地 | 背景フィルタ（M9-2I）に大きな費用を確認（GPU 作業層は M9-2H、Grid の dense は M8-11、兄弟セレクタは M7-7、前回断片の照合は M8-12、大量の OOF の振り分けは M9-2B で解消）。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4、別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
 | 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
@@ -397,6 +397,8 @@ LayoutFragment + 最新の BoxNode + Top Layer の表示順
 
 **到達点（① 2026-12-13）**　流れの外の箱の位置を、受けた層からの引き戻しと途中のスクロールを戻す補正（旧 `AnchorScroll.undone`）で決めるのをやめ、置いた層（包含ブロック）の子の原点を基準にした。基準が要るのは間の層が動く（スクロールコンテナ・sticky の箱がある）項だけで、項は `OofBase`（置いた層の箱と、その子の座標の位置）を持ち、置いた層に `FLAG_PLACES_OOF_AWAY` が立つ。描画・当たり判定・CSSOM の問い（`WalkBox`・`PlacedLayer`・`SceneHitTest`・`SceneHitGeometry`・`SceneQuery`）は、その層の子の原点を不変の列 `OofBases` で子へ渡し（描画の走査は欄を持たず、基準を持つ層を置くときだけ祖先をたどる）、式は `ScrollTree.place` の 1 か所。位置が原点に依らなくなったので、道を行の中のインラインの箱（行を持つ箱の層が先へ進める。インラインの箱が主なら、行を組んだ後にその箱の下書きへ文書の順で置く `OofHosting.intoInlines`）・原子的インライン・sticky の箱まで通し、`display: contents` の段は飛ばす（以前はインラインと sticky で止めた）。流れの外の層を置くコードは `SceneEmitter` から部品 `OofHosting` へ移した（600 → 539 行）。道がインラインへ入ったことで見えた欠陥も直した: 原子でないインラインの箱は `transform`・`perspective` などで重ねの文脈を作らない（`StyleFacts#createsStackingContext(item, transformable)`。WPT `perspective-untransformable-no-stacking-context` の後退を防いだ）。検証は `OofStackingRoutePaintTest` +6 件（インラインの不透明度・`display: contents`・不透明度の sticky の中の `fixed` をスクロールしても描画・当たり判定・矩形が同じ所・間のスクロールコンテナの絶対配置の箱の当たり判定と矩形・インラインの主の部分の描き直し）と `OofInAtomicInlinePaintTest`（原子 3 種と `block` × absolute / fixed の `#8080FF` ±3）。基準を引かない・当たり判定だけ基準を渡さない・道をインラインで止める変異でそれぞれ落ちる（既存の文書のスクロールの試験は本文がスクロールしない文書で空振りしていたので、スクロールしたことを前提として検査するようにした）。WPT は段 1 +1・段 2 +1・後退 0。`costGate` は `-XX:-DoEscapeAnalysis` の HEAD との比較で +0.1〜0.4%（`hud_test.html text` の 2 行は HEAD でも +5〜6% で揺れる）、`memoryAndLatencyGate` 緑。
 
+**② の前段（2026-12-13）**　流れの外の層を箱の親の層へ置く試作で、既存の欠陥が見えた: 負の z-index の段（重ねの文脈の中の全ての流れの箱より先に描く）で、間のブロックの箱の錨を子の親にしていた。ブロックの錨は後の段で出るので位置を引けず、本文や段落の後の負の z-index の箱を文書の左上から描いた（以前の絶対配置の箱は根の子だったので出なかった）。インラインの箱と同じく外側の錨を素通しする（`SceneTraversal#inlineAware`）。WPT 段 1 +74・段 2 +11・後退 0、`BlockInInlinePaintTest` +3 件（修正を外すと 2 件が落ちる）。
+
 **残り（②）**　深い OOF の前後: シーンの走査（`SceneTraversal` の配置の段）が子の部分木を深さ優先にたどり、流れの外の層は経由する子（via）の部分木の後に置かれるので、重ねの文脈が無くても、深い絶対配置の箱が後の兄弟の `position: relative` の上に描かれる。`mix-blend-mode-root-element-group` は試験と参照を個別に検査してから判定する。最も内側のブロックへ置く案は、チャンクの使い回しと窓の費用の問題で取り下げたまま。
 
 <a id="m9-3a"></a>
@@ -645,8 +647,8 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 | 区分 | 合格 / 分母 | 判定 |
 | --- | --- | --- |
-| 段 1 | **9,527 / 21,018（45.3%）** | M9-2C ① で filter-effects +1（`backdrop-filter-backdrop-root-clip-path-2`）、後退 0。GA 目標は M6g ② で確定。GA 後の目標は 90% 以上 |
-| 段 2 | **1,040 / 3,414** | M9-2C ① で css-will-change +1（`will-change-stacking-context-opacity-2`）、後退 0 |
+| 段 1 | **9,601 / 21,018（45.7%）** | M9-2C ② の負の z-index の段の原点の修正で +74（css-writing-modes +25・css-grid +16・CSS2 +13・css-values +8 ほか）、後退 0。GA 目標は M6g ② で確定。GA 後の目標は 90% 以上 |
+| 段 2 | **1,051 / 3,414** | M9-2C ② の負の z-index の段の原点の修正で +11（css-contain +4・css-multicol +3 ほか）、後退 0 |
 | 構文・算出値 | 6,477 / 10,637 | `WptParsingRatchetTest` の記録。M9-2A で `order-computed` +2（2^24 を超える整数）。文法 313 / 313 を維持 |
 | スモーク | 756 件・42 仕様 | M8-7 ⑥ 時点の選定規模。Linux を含む CI で継続 |
 
@@ -654,9 +656,9 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 
 | 主な対象 | 集計 |
 | --- | --- |
-| 段 1・配置とテキスト | CSS2 4,000/6,133、css-position 52/329、css-writing-modes 431/1,210、css-text 572/1,476、css-grid 833/1,468、css-flexbox 812/1,315、css-tables 127/297、css-sizing 283/634、selectors 155/770 |
-| 段 1・描画 | compositing 34/67、css-backgrounds 135/490、css-masking 118/505、css-transforms 356/915、filter-effects 164/372 |
-| 段 2 | css-break 331/667、css-multicol 311/608、css-anchor-position 29/441、css-will-change 40/53、css-logical 44/89 |
+| 段 1・配置とテキスト | CSS2 4,013/6,133、css-position 52/329、css-writing-modes 456/1,210、css-text 575/1,476、css-grid 849/1,468、css-flexbox 815/1,315、css-tables 127/297、css-sizing 284/634、selectors 155/770 |
+| 段 1・描画 | compositing 34/67、css-backgrounds 135/490、css-masking 118/505、css-transforms 357/915、filter-effects 164/372 |
+| 段 2 | css-break 333/667、css-multicol 314/608、css-anchor-position 29/441、css-will-change 41/53、css-logical 44/89 |
 
 ### 4.4 構造・性能の基準
 

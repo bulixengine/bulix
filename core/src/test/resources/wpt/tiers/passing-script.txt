@@ -187,6 +187,7 @@ css/css-flexbox/remove-wrapped-002.html
 css/css-flexbox/scrollbars-auto.html
 css/css-flexbox/scrollbars-no-margin.html
 css/css-flexbox/scrollbars.html
+css/css-flexbox/table-as-item-change-cell.html
 css/css-fonts/downloadable-font-scoped-to-document.html
 css/css-fonts/font-face-unicode-range-stretch-isolation.html
 css/css-fonts/font-palette-add-2.html
