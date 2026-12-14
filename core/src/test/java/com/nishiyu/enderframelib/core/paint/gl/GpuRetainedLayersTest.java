@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -68,6 +69,23 @@ class GpuRetainedLayersTest {
                 }
             }
         }
+    }
+
+    /**
+     * 補間の間だけ保つ層ができる頁（M9-2K）: 保つ層が 0 から入るフレームと 0 へ抜けるフレームも全面で描かず（以前は入るフレームが根の段の全部、
+     * 抜けるフレームが根の全面）、毎フレームの画素が全面に描いた画素と一致する。
+     */
+    @Test
+    void layersEnteringAndLeavingWithAnAnimationRepaintOnlyTheirArea() {
+        requireGl();
+        GlRenderBackend[] first = new GlRenderBackend[1];
+        PartialRepaintCheck.script(ENTER_LEAVE, W, H, 1f, enterLeaveSteps(), (w, h, d) -> {
+            GlRenderBackend b = LwjglGl.backend(w, h, d);
+            if (first[0] == null) first[0] = b;
+            return b;
+        });
+        assertTrue(first[0].gpuBackend().retainedComposites() >= 20, "補間の間に層を保っていない: " + first[0].gpuBackend().retainedComposites());
+        assertEquals(1, first[0].gpuBackend().fullFrames(), "保つ層の出入りのフレームを全面で描いた（最初のフレームだけが全面のはず）");
     }
 
     /** {@code frames} フレームを範囲で描いた画素が全面に描いた画素と一致し、GPU が層を保って重ねたこと。 */

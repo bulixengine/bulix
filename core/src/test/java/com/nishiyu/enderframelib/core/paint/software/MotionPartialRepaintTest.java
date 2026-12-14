@@ -78,8 +78,8 @@ class MotionPartialRepaintTest {
      * 補間が終わったフレームも全面にしない（M9-2K。以前は動かした補間が前のフレームの後に終わると、終わった後の位置を求めずに全面にした）:
      * 描く前の走査が、前に描いたフレームの時刻に動いていた曲線の節もたどり、終わった後の姿勢の範囲を足す。論理の側が終わった曲線を捨てた後の
      * フレーム（曲線が property tree に無い）・祖先の錨の補間で動いた子孫・1 回だけのキーフレーム・フレームの間隔が補間より長い場合を含む。
-     * 層は保たない（補間の間だけ保つ層が 0 から入る・0 へ抜けるフレームは全面で、別の理由。保つ層の中で終わる補間は
-     * {@code ScrollLayerParityTest#hoverTransitionsEndingInsideTheLayerRedrawOnlyTheirArea}）。
+     * 層は保たない（補間の間だけ保つ層が 0 から入る・0 へ抜けるフレームは {@link #layersEnteringAndLeavingWithAnAnimationRepaintOnlyTheirArea}、
+     * 保つ層の中で終わる補間は {@code ScrollLayerParityTest#hoverTransitionsEndingInsideTheLayerRedrawOnlyTheirArea}）。
      */
     @Test
     void framesAfterAnAnimationEndsStayPartial() {
@@ -131,6 +131,43 @@ class MotionPartialRepaintTest {
                 v.frame(t += 16, twin, true);
             }
             check(twin, 12);
+        }
+    }
+
+    /**
+     * 補間の間だけ保つ層ができる頁（M9-2K）: 保つ層が 0 から入るフレームと 0 へ抜けるフレームも全面にしない（以前は入るフレームが根の段を
+     * 全部〈{@code fresh}〉、抜けるフレームが根を全面〈{@code layers-left}〉で描き直した）。入るフレームは層の動く範囲だけを、抜けるフレームは前の
+     * 動く範囲と層の範囲だけを描き直す。範囲の外の画面の絵は、段に分けずに描いた絵と画素まで同じ。グループの効果の内側の層（段を区切らない）と、
+     * 補間の途中で層が出入りを繰り返す場合も見る。
+     */
+    @Test
+    void layersEnteringAndLeavingWithAnAnimationRepaintOnlyTheirArea() {
+        String html = "<style>body{margin:0;background:#fff;font:13px sans-serif}#m{position:absolute;left:20px;top:20px;width:80px;height:50px;"
+                + "background:#c33;color:#fff;transition:transform 100ms linear}#m.go{transform:translate(140px,50px) rotate(15deg)}"
+                + "#g{position:absolute;left:20px;top:150px;width:250px;height:90px;opacity:.7;background:#ddf}"
+                + "#k{margin:8px;width:60px;height:40px;background:#393;transition:transform 100ms linear}#k.go{transform:translateX(120px)}"
+                + "#o{position:absolute;left:300px;top:250px;width:80px;height:40px;background:#36c}</style>"
+                + "<div id=m>move</div><div id=g>group<div id=k></div></div><div id=o>still</div>";
+        try (Twin twin = Twin.everyLayer(); StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            long t = 1000;
+            for (int i = 0; i < 3; i++) v.frame(t += 16, twin, true);
+            assertEquals(0, twin.partial.retainer().heldKeys().length, "補間の前に保つ層がある");
+            int entered = 0;
+            for (String[] step : new String[][]{{"m", "go"}, {"k", "go"}, {"m", ""}, {"k", ""}}) {
+                v.root().getNodeById(step[0]).setAttribute("class", step[1]);
+                for (int i = 0; i < 10; i++) {
+                    v.frame(t += 16, twin, true);
+                    if (twin.partial.retainer().heldKeys().length > 0) entered++;
+                }
+                v.frame(t += 200, twin, true); // 補間より長い間隔の後: 層が抜ける
+                assertEquals(0, twin.partial.retainer().heldKeys().length, "補間の後に保つ層が残った");
+            }
+            v.root().getNodeById("m").setAttribute("class", "go"); // 層が入ったすぐ後に抜ける
+            v.frame(t += 16, twin, true);
+            v.frame(t += 200, twin, true);
+            check(twin, 49);
+            assertTrue(entered >= 20, "補間の間に層を保っていない: " + entered);
+            assertEquals(1, twin.partial.fullFrames(), "保つ層の出入りのフレームを全面で描いた（最初のフレームだけが全面のはず）");
         }
     }
 

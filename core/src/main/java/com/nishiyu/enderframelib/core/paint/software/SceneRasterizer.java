@@ -323,6 +323,9 @@ public final class SceneRasterizer {
      */
     public void dropRetained() { if (!retained.active()) retained.drop(); }
 
+    /** 全面を描き直したフレームの数（診断と試験。GPU の描画器の読み口）。 */
+    public long fullFrames() { return fullFrames; }
+
     /** 保つ層を描くためにフレームをまたいで持つ CPU の作業用の画素のバイト（資源の勘定。M9-2J）。 */
     public long retainedScratchBytes() { return retained.scratchBytes(); }
 
