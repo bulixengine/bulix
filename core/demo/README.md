@@ -1,0 +1,39 @@
+# デモ（`:core` の `demo` ソースセット）
+
+エンジンの使い方の見本と、計測・検証に使う頁。1 つのデモが 1 つのパッケージ（`demo/<デモ>/`）を持ち、頁は
+`resources/<デモ>/` に置く。`*App.java` で `main` を持つクラスは `:core-desktop` が見つけて `run<名前>` のタスクと
+IntelliJ の実行構成（`.run/demo - *.run.xml`）を作る（App を足せば登録は要らない）。
+
+```
+./gradlew :core-desktop:runShowcase                       窓で開く
+./gradlew :core-desktop:runShowcase --args="1280 800 --png out.png --after 3000"   窓を出さずに PNG へ
+```
+
+起動の引数は全デモ共通（`DemoLaunch`）: 先頭に任意で `幅 高さ`、続けて任意で `true|false`（大きさを変えられるか）、
+残りは `StandaloneViewer` へ渡る（`--png`・`--after`・`--gpu` など。[standalone-viewer](../../docs/standalone-viewer.md)）。
+
+| タスク | パッケージ | 頁 | 何を見せるか |
+|---|---|---|---|
+| `runShowcase` | `showcase` | `showcase/showcase.html` | VOIDWAVE 調のギミックサイト。仕掛けは全部 Java から DOM の API で付ける（下の表） |
+| `runCatalog` | `catalog` | `catalog/catalog.html` | 長いスクロール・多数のカード・文字の多い箱。レイアウトと文字の計測向け |
+| `runNoHtmlSite` | `nohtml` | （なし） | HTML も CSS の文字列も使わず、`UI` の DOM ビルダーと型付きスタイルだけで組むサイト |
+| `runScene3D` | `scene3d` | `scene3d/scene3d.html` | `<scene-3d>` の PBR と glTF。`scene3d/three` は three.js 風の薄い包み |
+| `runEyePause` | `eyepause` | `eyepause/eyepause.html` | イージングと `animation-play-state` で動きを止めるボタン（WCAG 2.2.2） |
+| `runVideo` | `video` | `video/video.html` | `<video>` の再生の API。動画は `resources/video/media/`（git の外）に置く |
+| `runWindowChrome` | `window` | `window/window-chrome.html` | 枠なしの窓で、頁が自前の題の棒とボタンを描く |
+| `:core:runUiWatch` | `uiwatch` | `uiwatch/` | 保存ごとに前後を比べる開発用の監視モード（デモの頁ではなく道具） |
+
+## Showcase の中身
+
+| クラス | 受け持ち |
+|---|---|
+| `ShowcaseApp` | 入口と頁全体の仕掛け: ポインタを追う光・hero の視差・吸い付くボタン・打ち込まれる見出し・色のテーマ・ナビのスクロールと今の節・画面に入ると現れる要素と数え上げ・FPS・キーキャップと隠しコマンド（`ender` と打つ） |
+| `ShowcaseLab` | 傾くカード（ポインタの位置から `perspective` と `rotateX/Y`）と CSS Lab（つまみで見本のスタイルと CSS の文面を書き換える） |
+| `ShowcasePixels` | 1 000 個の升: なぞると光る・クリックで波紋・ライフゲーム（盤が見えている間だけ進む） |
+| `ShowcaseMemory` | 神経衰弱（めくる・判定・手数と時間・最良・紙吹雪） |
+| `ShowcaseLog` | 右下のイベントの記録と、届いたイベントの数 |
+| `ShowcaseBench` | 計測の口（`--bench`・`--hoverbench`・`--scroll`・`--render`・`--gpupng`・`--dump`）。窓を開く前に `ShowcaseApp.main` が振り分ける |
+
+`ShowcaseAppTest` が窓なしで、時計を進めながら入力を入れて仕掛けを確かめる。計測の番人（`MemoryAndLatencyGate` ほか）が
+読む旧 Showcase の頁は `core/src/testFixtures/resources/documents/demo-showcase.html` に固定してあり、このデモを
+変えても計測の基準は動かない。

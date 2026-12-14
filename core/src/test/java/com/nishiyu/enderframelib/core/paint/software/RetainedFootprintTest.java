@@ -76,7 +76,7 @@ class RetainedFootprintTest {
     @Test
     void realPagesHoldFewSparsePixels() throws IOException {
         String anim = Files.readString(TestDocuments.path("animation_test.html"));
-        String show = Files.readString(Path.of("core/demo/resources/showcase.html"), StandardCharsets.UTF_8)
+        String show = Files.readString(Path.of("core/src/testFixtures/resources/documents/demo-showcase.html"), StandardCharsets.UTF_8)
                 .replace("</head>", "<style>*{backdrop-filter:none !important}</style></head>");
         check("animation_test", anim, 3L << 20);
         check("showcase", show, 7L << 20);

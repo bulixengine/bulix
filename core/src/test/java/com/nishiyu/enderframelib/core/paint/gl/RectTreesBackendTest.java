@@ -29,7 +29,7 @@ class RectTreesBackendTest {
             + "</body></html>";
 
     private static String showcase() throws Exception {
-        return Files.readString(Path.of("core/demo/resources/showcase.html"));
+        return Files.readString(Path.of("core/src/testFixtures/resources/documents/demo-showcase.html"));
     }
 
     private static int[] render(String html, int w, int h, float dpr, boolean trees, long[] stats) {

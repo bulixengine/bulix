@@ -184,7 +184,7 @@ public final class MemoryAndLatencyGate {
             case "showcase" -> readFixture("showcase.html");
             case "voidwave.html" -> readFixture("voidwave.html");
             case "animation_test.html" -> readFixture("animation_test.html");
-            case "demo-showcase-nobackdrop" -> Files.readString(Path.of("core/demo/resources/showcase.html"), StandardCharsets.UTF_8).replace("\r\n", "\n")
+            case "demo-showcase-nobackdrop" -> Files.readString(Path.of("core/src/testFixtures/resources/documents/demo-showcase.html"), StandardCharsets.UTF_8).replace("\r\n", "\n")
                     .replace("</head>", "<style>*{backdrop-filter:none !important}</style></head>");
             case "glyph-text" -> glyphText();
             default -> {

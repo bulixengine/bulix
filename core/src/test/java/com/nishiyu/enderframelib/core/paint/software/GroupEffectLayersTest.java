@@ -82,7 +82,7 @@ class GroupEffectLayersTest {
      */
     @Test
     void showcaseWithoutBackdropRepaintsOnlyWhatMoves() throws Exception {
-        String html = java.nio.file.Files.readString(java.nio.file.Path.of("core/demo/resources/showcase.html"), java.nio.charset.StandardCharsets.UTF_8)
+        String html = java.nio.file.Files.readString(java.nio.file.Path.of("core/src/testFixtures/resources/documents/demo-showcase.html"), java.nio.charset.StandardCharsets.UTF_8)
                 .replace("</head>", "<style>*{backdrop-filter:none !important}</style></head>");
         try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin()) {
             assertPartialAndExact(twin, html, 16);
