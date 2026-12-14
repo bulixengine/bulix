@@ -53,7 +53,7 @@ surface_test.html scroll cpu | allocBytes=104363 drawn=600 elements=123 items=46
 surface_test.html text cpu | allocBytes=169385 drawn=600 elements=123 items=463
 animation_test.html hover cpu | allocBytes=264958 drawn=600 elements=229 items=914
 animation_test.html text cpu | allocBytes=225507 drawn=600 elements=229 items=919
-media_test.html text cpu | allocBytes=146020 drawn=600 elements=331 items=1261
+media_test.html text cpu | allocBytes=137429 drawn=600 elements=331 items=1261
 hud_test.html text cpu | allocBytes=40399 drawn=600 elements=22 items=60
 item_block_test.html text cpu | allocBytes=155223 drawn=600 elements=506 items=1776
 machine_ui.html scroll cpu | allocBytes=1328 drawn=0 elements=22 items=64 allocTol=12
