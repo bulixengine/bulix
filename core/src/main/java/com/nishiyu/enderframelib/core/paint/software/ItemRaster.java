@@ -353,32 +353,30 @@ final class ItemRaster {
         float px0 = gi.px0(), py0 = gi.py0(), sx = gi.sx(), sy = gi.sy();
         int taps = gi.taps();
         if (GpuAttempt.image(backend.route.current(), res.pose(), pm, x0, y0, w, h, px0, py0, gi.plW(), gi.plH(), sx, sy, rx, ry, taps, scale, clip, opacity)) return;
-        final float[] crx = backend.freezeRadii(rx), cry = backend.freezeRadii(ry);
-        backend.paint(res.pose(), gi.bx0(), gi.by0(), gi.bx1(), gi.by1(),
-                clip, opacity, (lx, ly) -> {
-                    float box = SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, x0, y0, x0 + w, y0 + h, crx, cry), scale);
-                    if (box <= 0f) return 0;
-                    float u = (lx - px0) * sx, v = (ly - py0) * sy;
-                    if (u < -0.5f || v < -0.5f || u > pm.width() + 0.5f || v > pm.height() + 0.5f) return 0;
-                    int c = taps == 1 ? LayerComposite.bilinear(pm, u - 0.5f, v - 0.5f) : boxSample(pm, u, v, taps, sx / scale, sy / scale);
-                    return c == 0 ? 0 : SoftShapes.scalePremul(c, box);
-                });
-    }
-
-    private static int boxSample(Pixmap pm, float u, float v, int taps, float stepX, float stepY) {
-        float a = 0, r = 0, g = 0, b = 0;
-        for (int j = 0; j < taps; j++) {
-            for (int i = 0; i < taps; i++) {
-                float su = u + ((i + 0.5f) / taps - 0.5f) * stepX, sv = v + ((j + 0.5f) / taps - 0.5f) * stepY;
-                int c = LayerComposite.bilinear(pm, su - 0.5f, sv - 0.5f);
-                a += c >>> 24;
-                r += (c >> 16) & 0xFF;
-                g += (c >> 8) & 0xFF;
-                b += c & 0xFF;
-            }
-        }
-        float n = taps * taps;
-        return (Math.round(a / n) << 24) | (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n);
+        Matrix2D pose = res.pose();
+        float bx0 = gi.bx0(), by0 = gi.by0(), bx1 = gi.bx1(), by1 = gi.by1();
+        if (opacity <= 0f || !(bx1 > bx0) || !(by1 > by0)) return;
+        Matrix2D inv = pose.invert();
+        if (inv == null || !inv.isFinite()) return;
+        int[] r = backend.paintRange(pose, bx0, by0, bx1, by1, clip);
+        if (r == null) return;
+        ImageOp op = backend.pool.acquireImage();
+        op.px = backend.raster.target().pixels();
+        op.w = backend.raster.targetWidth();
+        op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
+        op.src = pm.pixels(); op.sw = pm.width(); op.sh = pm.height();
+        op.px0 = px0; op.py0 = py0; op.sx = sx; op.sy = sy;
+        op.taps = taps; op.stepX = sx / scale; op.stepY = sy / scale;
+        op.ex0 = x0; op.ey0 = y0; op.ex1 = x0 + w; op.ey1 = y0 + h; op.scale = scale;
+        op.rx = backend.freezeRadii(rx); op.ry = backend.freezeRadii(ry);
+        float[] core = Ring.fill(x0, y0, x0 + w, y0 + h, rx, ry, scale, 0).coreBox();
+        op.cx0 = core[0]; op.cy0 = core[1]; op.cx1 = core[2]; op.cy1 = core[3];
+        op.inv = inv; op.clip = clip; op.clipped = !clip.parts().isEmpty(); op.opacity = opacity;
+        op.fast = backend.fastSolid;
+        op.axis = pose.b() == 0.0 && pose.c() == 0.0;
+        op.bounded = !op.axis; // 描く範囲（M3e-2。PixelOps.PaintOp#bounded と同じ）
+        if (op.bounded) PixelOps.boundQuad(pose, bx0, by0, bx1, by1, op.bound);
+        backend.queue.submit(op, true); // 画素は互いに独立で、元の画像は読むだけ。タイルごとに並列で貼る
     }
 
     /**

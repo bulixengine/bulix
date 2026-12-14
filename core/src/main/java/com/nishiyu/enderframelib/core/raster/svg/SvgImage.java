@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 
 /**
  * 画像としての SVG（{@code <img src="*.svg">}・{@code background-image: url(*.svg)}）。
@@ -112,16 +111,19 @@ public final class SvgImage {
         return src != null && src.regionMatches(true, 0, "data:image/svg+xml", 0, 18);
     }
 
-    /** URL かパスが SVG らしいか（拡張子か data URI）。 */
+    /**
+     * URL かパスが SVG らしいか（拡張子か data URI）。{@code data:} は種類だけで決まる（本文は拡張子を持たない）。描くたびに画像を引くときに
+     * 呼ばれるので、URL を写さず調べる（以前は {@code data:} の本文ごと小文字に写し、70 KB の画像で 1 回 0.2 ms。M9-2K P2）。
+     */
     public static boolean looksLikeSvg(String src) {
         if (src == null) return false;
         if (isSvgDataUri(src)) return true;
-        String s = src;
-        int cut = s.indexOf('?');
-        if (cut >= 0) s = s.substring(0, cut);
-        cut = s.indexOf('#');
-        if (cut >= 0) s = s.substring(0, cut);
-        return s.toLowerCase(Locale.ROOT).endsWith(".svg");
+        if (DataUri.is(src)) return false;
+        int end = src.indexOf('?');
+        if (end < 0) end = src.length();
+        int first = src.indexOf('#');
+        if (first >= 0 && first < end) end = first;
+        return end >= 4 && src.regionMatches(true, end - 4, ".svg", 0, 4);
     }
 
     static String decodeDataUri(String uri) {

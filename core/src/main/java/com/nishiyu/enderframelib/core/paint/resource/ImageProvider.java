@@ -351,6 +351,11 @@ public interface ImageProvider {
                         // パスとして読めない名前（Windows の Path.of は "item:minecraft:beacon" の ':' で投げる）は何度引いても同じ。
                         // 覚えないと、ホストの描き手が無い面で毎フレーム例外を作って読み直していた（B12）
                         cached = null;
+                    } catch (IOException e) {
+                        // data: の中身は URI そのものなので、読めない画像は何度引いても同じ。覚えないと毎フレーム復号し直す
+                        // （壊れた 4 KB の PNG で 1 回 1.2 ms。M9-2K P2）。ファイルは後から置かれうるので覚えない
+                        if (!DataUri.is(src)) throw e;
+                        cached = null;
                     }
                     if (decoded.size() >= MAX_CACHE) decoded.clear();
                     decoded.put(src, cached == null ? MISSING : cached);
