@@ -10,6 +10,7 @@ final class OpPool {
     private final ArrayDeque<PixelOps.PaintOp> freePaint = new ArrayDeque<>();
     private final ArrayDeque<PixelOps.GradientOp> freeGradient = new ArrayDeque<>();
     private final ArrayDeque<PixelOps.GlyphOp> freeGlyph = new ArrayDeque<>();
+    private final ArrayDeque<ImageOp> freeImage = new ArrayDeque<>();
 
     PixelOps.PaintOp acquirePaint() {
         PixelOps.PaintOp o = freePaint.pollLast();
@@ -26,6 +27,11 @@ final class OpPool {
         return o != null ? o : new PixelOps.GlyphOp();
     }
 
+    ImageOp acquireImage() {
+        ImageOp o = freeImage.pollLast();
+        return o != null ? o : new ImageOp();
+    }
+
     /** 実行し終えた命令を、掴んでいる参照を手放して置き場へ戻す。 */
     void release(Op op) {
         op.px = null;
@@ -40,11 +46,14 @@ final class OpPool {
         } else if (op instanceof PixelOps.GlyphOp g) {
             g.g = null; g.lut = null; g.clip = null;
             freeGlyph.addLast(g);
+        } else if (op instanceof ImageOp i) {
+            i.src = null; i.clip = null; i.inv = null; i.rx = null; i.ry = null;
+            freeImage.addLast(i);
         }
     }
 
     /** 置き場にある命令の数（テスト用）。 */
     int free() {
-        return freePaint.size() + freeGradient.size() + freeGlyph.size();
+        return freePaint.size() + freeGradient.size() + freeGlyph.size() + freeImage.size();
     }
 }

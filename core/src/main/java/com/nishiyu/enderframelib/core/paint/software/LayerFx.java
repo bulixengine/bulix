@@ -94,35 +94,73 @@ final class LayerFx {
         return new int[]{cur.x0, cur.y0, cur.x1, cur.y1};
     }
 
-    private static int clamp255(float v) {
-        return v <= 0f ? 0 : v >= 1f ? 255 : Math.round(v * 255f);
+    /**
+     * 0〜1 の値の 8 ビット（{@code Math.round(v × 255)}）。{@code x = v × 255} は 0 より大きく 255 未満で、{@code x + 0.5} を切り捨てる
+     * 速い式は {@code Math.round} とビットで一致する（和が 2 の冪をまたいで丸まるのは 0.5 のすぐ下の 1 つだけで、それは 0 と決まっている）。
+     */
+    static int clamp255(float v) {
+        if (v <= 0f) return 0;
+        if (v >= 1f) return 255;
+        float x = v * 255f;
+        return x < 0.5f ? 0 : (int) (x + 0.5f);
     }
 
-    /** 色の行列と不透明度を、面の矩形の画素にその場でかける。 */
+    /** 8 ビットの値 {@code i} の {@code i / 255}（画素ごとに割らない。値は割った値そのもの）。 */
+    private static final float[] UNIT = new float[256];
+
+    static {
+        for (int i = 0; i < 256; i++) UNIT[i] = i / 255f;
+    }
+
+    /**
+     * 色の行列と不透明度を、面の矩形の画素にその場でかける。画素の色は画素だけで決まるので、前の画素と同じ色は前の結果を写す（単色の塗り・
+     * 文字の地は同じ色が続く。M9-2K P2）。不透明な画素はアルファで割る・掛けるのを省く（1 で割る・掛けるのと同じ値）。
+     */
     private static void color(Plane p, Stage st) {
         final float[] m = st.matrix;
         final float k = st.opacity;
         final int[] px = p.px;
         Rows.forEach(p.y0, p.y1, (long) p.w() * p.h(), (ya, yb) -> {
+            int last = 0, lastOut = 0;
             for (int y = ya; y < yb; y++) {
                 int rb = p.row(y);
                 for (int x = p.x0; x < p.x1; x++) {
                     int c = px[rb + x];
-                    int ia = c >>> 24;
-                    if (ia == 0) continue;
-                    float a = ia / 255f;
-                    float r = ((c >> 16) & 0xFF) / 255f, g = ((c >> 8) & 0xFF) / 255f, b = (c & 0xFF) / 255f;
-                    if (m != null) {
-                        float sr = r / a, sg = g / a, sb = b / a;
-                        r = clamp01(m[0] * sr + m[1] * sg + m[2] * sb + m[3]) * a;
-                        g = clamp01(m[4] * sr + m[5] * sg + m[6] * sb + m[7]) * a;
-                        b = clamp01(m[8] * sr + m[9] * sg + m[10] * sb + m[11]) * a;
+                    if ((c >>> 24) == 0) continue;
+                    if (c != last) {
+                        last = c;
+                        lastOut = colored(c, m, k);
                     }
-                    int oa = clamp255(a * k);
-                    px[rb + x] = (oa << 24) | (Math.min(oa, clamp255(r * k)) << 16) | (Math.min(oa, clamp255(g * k)) << 8) | Math.min(oa, clamp255(b * k));
+                    px[rb + x] = lastOut;
                 }
             }
         });
+    }
+
+    /** 事前乗算の画素 {@code c}（アルファは 0 でない）に色の行列 {@code m}（null なら無し）と不透明度 {@code k} をかけた色。 */
+    private static int colored(int c, float[] m, float k) {
+        int ia = c >>> 24;
+        float r = UNIT[(c >> 16) & 0xFF], g = UNIT[(c >> 8) & 0xFF], b = UNIT[c & 0xFF];
+        if (ia == 255) {
+            if (m != null) {
+                float sr = r, sg = g, sb = b;
+                r = clamp01(m[0] * sr + m[1] * sg + m[2] * sb + m[3]);
+                g = clamp01(m[4] * sr + m[5] * sg + m[6] * sb + m[7]);
+                b = clamp01(m[8] * sr + m[9] * sg + m[10] * sb + m[11]);
+            }
+            if (k == 1f) return 0xFF000000 | (clamp255(r) << 16) | (clamp255(g) << 8) | clamp255(b);
+            int oa = clamp255(k);
+            return (oa << 24) | (Math.min(oa, clamp255(r * k)) << 16) | (Math.min(oa, clamp255(g * k)) << 8) | Math.min(oa, clamp255(b * k));
+        }
+        float a = UNIT[ia];
+        if (m != null) {
+            float sr = r / a, sg = g / a, sb = b / a;
+            r = clamp01(m[0] * sr + m[1] * sg + m[2] * sb + m[3]) * a;
+            g = clamp01(m[4] * sr + m[5] * sg + m[6] * sb + m[7]) * a;
+            b = clamp01(m[8] * sr + m[9] * sg + m[10] * sb + m[11]) * a;
+        }
+        int oa = clamp255(a * k);
+        return (oa << 24) | (Math.min(oa, clamp255(r * k)) << 16) | (Math.min(oa, clamp255(g * k)) << 8) | Math.min(oa, clamp255(b * k));
     }
 
     private static float clamp01(float v) {

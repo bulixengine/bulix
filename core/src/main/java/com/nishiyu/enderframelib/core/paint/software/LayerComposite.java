@@ -330,13 +330,29 @@ final class LayerComposite {
         return span[0] < span[1] + 2;
     }
 
-    /** 事前乗算の画素の双一次補間（範囲の外は端の画素）。項目の画像と文字の拡大縮小が使う。 */
+    /**
+     * 事前乗算の画素の双一次補間（範囲の外は端の画素）。項目の画像と文字の拡大縮小が使う。重みは端数を 1/256 に丸めた整数（{@link #weight}）で、
+     * 混ぜるのはタイルの面（{@link #sample}）・縮めたぼかしと同じ {@link Blur#bilinear}（M9-2K P2。以前は色ごとに浮動小数で混ぜて丸め、
+     * CPU の画像の 1 画素の時間の 3/4 を占めた）。
+     */
     static int bilinear(Pixmap pm, float u, float v) {
         int w = pm.width(), h = pm.height();
         int x0 = (int) Math.floor(u), y0 = (int) Math.floor(v);
         int xa = Math.clamp(x0, 0, w - 1), xb = Math.clamp(x0 + 1, 0, w - 1);
         int ya = Math.clamp(y0, 0, h - 1), yb = Math.clamp(y0 + 1, 0, h - 1);
-        return mix(pm.get(xa, ya), pm.get(xb, ya), pm.get(xa, yb), pm.get(xb, yb), u - x0, v - y0);
+        int[] p = pm.pixels();
+        return mix(p[ya * w + xa], p[ya * w + xb], p[yb * w + xa], p[yb * w + xb], weight(u - x0), weight(v - y0));
+    }
+
+    /** 端数 {@code f}（0 以上 1 未満）の 1/256 の重み（0〜256。四捨五入）。 */
+    static int weight(float f) {
+        return (int) (f * 256f + 0.5f);
+    }
+
+    /** 4 色を重み {@code wx, wy}（0〜256）で混ぜる。4 色が同じなら混ぜない（混ぜても同じ色）。 */
+    static int mix(int c00, int c10, int c01, int c11, int wx, int wy) {
+        if (c00 == c10 && c00 == c01 && c00 == c11) return c00;
+        return Blur.bilinear(c00, c10, c01, c11, wx, wy);
     }
 
     /**
@@ -369,14 +385,4 @@ final class LayerComposite {
         return Blur.bilinear(c00, c10, c01, c11, fx, fy);
     }
 
-    private static int mix(int c00, int c10, int c01, int c11, float fx, float fy) {
-        if ((c00 | c10 | c01 | c11) == 0) return 0;
-        int out = 0;
-        for (int shift = 24; shift >= 0; shift -= 8) {
-            float top = ((c00 >>> shift) & 0xFF) * (1 - fx) + ((c10 >>> shift) & 0xFF) * fx;
-            float bot = ((c01 >>> shift) & 0xFF) * (1 - fx) + ((c11 >>> shift) & 0xFF) * fx;
-            out |= Math.clamp(Math.round(top * (1 - fy) + bot * fy), 0, 255) << shift;
-        }
-        return out;
-    }
 }
