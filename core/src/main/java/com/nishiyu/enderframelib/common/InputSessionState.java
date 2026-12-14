@@ -17,6 +17,7 @@ public final class InputSessionState {
     public String draggingScrollbarPart = "";
     public float lastRatio = -1.0f;
     public String lastRangeText = "";
+    /** ドラッグの間に最後に送ったポインタの位置（ビューポートの座標。{@code dragend} の {@code clientX} / {@code clientY}）。 */
     public double lastSentX = -1, lastSentY = -1;
     public long lastEventTime = 0;
     public double hoverX = -1, hoverY = -1;

@@ -121,23 +121,24 @@ public final class VideoApp {
         List<Element> rateButtons = new ArrayList<>();
         for (Node n : doc.querySelectorAll("button[data-skip]")) {
             Element b = (Element) n;
-            double d = Double.parseDouble(b.getAttribute("data-skip"));
+            double d = Double.parseDouble(b.getDataset().get("skip"));
             b.addEventListener("click", e -> skip.accept(d));
         }
         for (Node n : doc.querySelectorAll("button[data-rate]")) {
             Element b = (Element) n;
-            double r = Double.parseDouble(b.getAttribute("data-rate"));
+            double r = Double.parseDouble(b.getDataset().get("rate"));
             b.addEventListener("click", e -> rate.accept(r));
             rateButtons.add(b);
         }
 
-        // 進み具合の帯: クリックの位置の割合へ移る（イベントの clientX は要素基準なので、ビューのポインタ位置と帯の矩形から求める）
+        // 進み具合の帯: クリックの位置（clientX）の帯の中の割合へ移る
         Element bar = doc.getElementById("bar");
         bar.addEventListener("click", e -> {
             double d = video.getDuration();
             DOMRect r = bar.getBoundingClientRect();
             if (Double.isNaN(d) || r.width() <= 0) return;
-            double f = Math.max(0, Math.min(1, (view.router().pointerX() - r.left()) / r.width()));
+            if (!(e instanceof UIEvents.Mouse m)) return;
+            double f = Math.max(0, Math.min(1, (m.getClientX() - r.left()) / r.width()));
             seekTo.accept(f * d);
         });
 
@@ -175,7 +176,7 @@ public final class VideoApp {
             state.getClassList().toggle("ended", ended);
             double r = video.getPlaybackRate();
             rateLabel.setTextContent(seconds(r) + "×");
-            for (Element b : rateButtons) b.getClassList().toggle("on", Math.abs(Double.parseDouble(b.getAttribute("data-rate")) - r) < 1e-9);
+            for (Element b : rateButtons) b.getClassList().toggle("on", Math.abs(Double.parseDouble(b.getDataset().get("rate")) - r) < 1e-9);
             toggleButton.setTextContent(paused || ended ? "再生" : "一時停止");
             double f = Double.isNaN(dur) || dur <= 0 ? 0 : Math.max(0, Math.min(1, pos / dur));
             fill.getStyle().setProperty("width", String.format(Locale.ROOT, "%.2f%%", f * 100));

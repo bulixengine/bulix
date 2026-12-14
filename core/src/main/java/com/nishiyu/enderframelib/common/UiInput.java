@@ -152,8 +152,6 @@ public class UiInput {
         state.hoverY = pixelY;
 
         String currentHitId = baseIdOf(hit);
-        double localX = hit != null ? hit.localX() : 0;
-        double localY = hit != null ? hit.localY() : 0;
 
         HtmlNode previous = session.interactionState().hoveredNode();
         HtmlNode next = !currentHitId.isEmpty() ? session.findInteractiveNode(currentHitId) : null;
@@ -163,7 +161,7 @@ public class UiInput {
         }
         boolean enteredNewTarget = previous != next;
         if (enteredNewTarget) {
-            dispatchHoverTransition(previous, next, localX, localY);
+            dispatchHoverTransition(previous, next, pixelX, pixelY);
             if (mutateDomOnHover()) {
                 if (previous != null && !previous.key().isEmpty()) {
                     session.edits().attribute(previous.key(), "hover", null, true);
@@ -177,8 +175,8 @@ public class UiInput {
 
         long now = session.clock().millis();
         if (next != null && (enteredNewTarget || now - state.lastEventTime > MOVE_EVENT_INTERVAL_MS)) {
-            next.dispatchEvent(CoreEvent.pointer("pointermove", localX, localY, 0, 0, false, false, false, false, null));
-            next.dispatchEvent(CoreEvent.mouse("mousemove", localX, localY, 0, 0, false, false, false, false, null));
+            next.dispatchEvent(CoreEvent.pointer("pointermove", pixelX, pixelY, 0, 0, false, false, false, false, null));
+            next.dispatchEvent(CoreEvent.mouse("mousemove", pixelX, pixelY, 0, 0, false, false, false, false, null));
             state.lastEventTime = now;
         }
         return currentHitId;
@@ -208,8 +206,8 @@ public class UiInput {
             }
             state.draggingId = hit.baseId();
             state.draggingScrollbarPart = sbPart;
-            state.lastSentX = hit.localX();
-            state.lastSentY = hit.localY();
+            state.lastSentX = pixelX;
+            state.lastSentY = pixelY;
             PressResult result = new PressResult(hit, null, hostButton, true);
             if (host != null) host.pressed(result);
             return result;
@@ -226,10 +224,10 @@ public class UiInput {
         playElementSound(hit);
 
         if (pressed != null) {
-            dispatchPress(pressed, hit.localX(), hit.localY(), hostButton);
+            dispatchPress(pressed, pixelX, pixelY, hostButton);
         }
 
-        startDragInteraction(session, hit, pressed);
+        startDragInteraction(session, hit, pressed, pixelX, pixelY);
         PressResult result = new PressResult(hit, pressed, hostButton, false);
         if (host != null) host.pressed(result);
         return result;
@@ -245,8 +243,8 @@ public class UiInput {
         long now = session.clock().millis();
 
         if (dragHit != null) {
-            state.lastSentX = dragHit.localX();
-            state.lastSentY = dragHit.localY();
+            state.lastSentX = pixelX;
+            state.lastSentY = pixelY;
 
             if (isRangeNode(dragHit.node(), dragHit.layer())) {
                 float ratio = rangeRatio(dragHit.localX(), dragHit.width());
@@ -262,7 +260,7 @@ public class UiInput {
             } else if (now - state.lastEventTime > DRAG_EVENT_INTERVAL_MS) {
                 HtmlNode dragged = session.findInteractiveNode(state.draggingId);
                 if (dragged != null) {
-                    dragged.dispatchEvent(CoreEvent.mouse("drag", dragHit.localX(), dragHit.localY(), 0, 1, false, false, false, false, null));
+                    dragged.dispatchEvent(CoreEvent.mouse("drag", pixelX, pixelY, 0, 1, false, false, false, false, null));
                 }
                 state.lastEventTime = now;
             }
@@ -288,8 +286,8 @@ public class UiInput {
         if (released != null && session.interactionState().isInert(released)) released = null;
         int button = domButton(hostButton);
         if (released != null) {
-            released.dispatchEvent(CoreEvent.pointer("pointerup", hit.localX(), hit.localY(), button, 0, false, false, false, false, null));
-            released.dispatchEvent(CoreEvent.mouse("mouseup", hit.localX(), hit.localY(), button, 0, false, false, false, false, null));
+            released.dispatchEvent(CoreEvent.pointer("pointerup", pixelX, pixelY, button, 0, false, false, false, false, null));
+            released.dispatchEvent(CoreEvent.mouse("mouseup", pixelX, pixelY, button, 0, false, false, false, false, null));
         }
 
         finishDrag(session, state);
@@ -297,7 +295,7 @@ public class UiInput {
         if (synthesizeClick && pressed != null && released != null) {
             HtmlNode target = nearestCommonAncestor(pressed, released);
             if (target != null) {
-                dispatchClick(target, hit.localX(), hit.localY(), hostButton, pressedHit, clickSink);
+                dispatchClick(target, pixelX, pixelY, hostButton, pressedHit, clickSink);
             }
         }
         state.pressedHit = null;
@@ -353,7 +351,7 @@ public class UiInput {
             String baseId = baseIdOf(hit);
             HtmlNode domNode = session.findInteractiveNode(baseId);
             if (domNode != null && !session.interactionState().isInert(domNode)) {
-                var wheelEv = CoreEvent.wheel(hit.localX(), hit.localY(), deltaX, deltaY, ctrl, shift, alt, false);
+                var wheelEv = CoreEvent.wheel(pixelX, pixelY, deltaX, deltaY, ctrl, shift, alt, false);
                 domNode.dispatchEvent(wheelEv);
                 if (wheelEv.isDefaultPrevented()) {
                     return true;
@@ -452,7 +450,7 @@ public class UiInput {
         SceneHit hit = session.hitTest(pixelX, pixelY);
         if (hit == null) return;
         HtmlNode pressed = session.findInteractiveNode(baseIdOf(hit));
-        startDragInteraction(session, hit, pressed);
+        startDragInteraction(session, hit, pressed, pixelX, pixelY);
     }
 
     /** ヒットした描画層の基底ノード ID。テキスト片やパーツでも持ち主の節へ戻れる。 */
@@ -629,15 +627,15 @@ public class UiInput {
     // レンジ・ドラッグ
     // ------------------------------------------------------------------
 
-    private void startDragInteraction(EngineView session, SceneHit hit, HtmlNode pressed) {
+    private void startDragInteraction(EngineView session, SceneHit hit, HtmlNode pressed, double pixelX, double pixelY) {
         boolean isRange = isRangeNode(hit.node(), hit.layer());
         if (!isRange && !hasDragHandler(hit.layer(), pressed)) return;
 
         InputSessionState state = state();
         state.draggingId = hit.baseId();
         state.draggingScrollbarPart = "";
-        state.lastSentX = hit.localX();
-        state.lastSentY = hit.localY();
+        state.lastSentX = pixelX;
+        state.lastSentY = pixelY;
 
         if (isRange) {
             state.lastRatio = rangeRatio(hit.localX(), hit.width());
@@ -645,7 +643,7 @@ public class UiInput {
             updateInputLocally(state.draggingId, state.lastRangeText);
             dispatchRangeInput(session, state.draggingId, rangeValue(state.lastRangeText));
         } else if (pressed != null) {
-            pressed.dispatchEvent(CoreEvent.mouse("dragstart", hit.localX(), hit.localY(), 0, 1, false, false, false, false, null));
+            pressed.dispatchEvent(CoreEvent.mouse("dragstart", pixelX, pixelY, 0, 1, false, false, false, false, null));
         }
     }
 

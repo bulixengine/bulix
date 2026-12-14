@@ -223,7 +223,7 @@ public final class InputRouter {
         if (top != null) {
             HtmlNode node = view.findInteractiveNode(top.baseId());
             if (node != null && !view.interactionState().isInert(node)) {
-                var wheel = CoreEvent.wheel(top.localX(), top.localY(), notchesX, notchesY, false, false, false, false);
+                var wheel = CoreEvent.wheel(pointerX, pointerY, notchesX, notchesY, false, false, false, false);
                 node.dispatchEvent(wheel);
                 if (wheel.isDefaultPrevented()) return true;
             }

@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.demo.showcase;
 import com.nishiyu.enderframelib.api.dom.DOMRect;
 import com.nishiyu.enderframelib.api.dom.Document;
 import com.nishiyu.enderframelib.api.dom.Element;
-import com.nishiyu.enderframelib.common.StandaloneHost;
+import com.nishiyu.enderframelib.api.event.UIEvents;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,18 +25,18 @@ import static com.nishiyu.enderframelib.demo.showcase.ShowcaseApp.px;
 final class ShowcaseLab {
     private ShowcaseLab() {}
 
-    static void wire(StandaloneHost view, ShowcaseLog log, Random rnd) {
-        Document doc = view.document();
-        for (Element card : $$(".tilt", doc)) tilt(view, card);
+    static void wire(Document doc, ShowcaseLog log, Random rnd) {
+        for (Element card : $$(".tilt", doc)) tilt(card);
         new Lab(doc, log, rnd).wire();
     }
 
     /** カードをポインタの側へ傾け、カードの中の光をポインタへ置く。離れると戻る（戻りは CSS の transition）。 */
-    private static void tilt(StandaloneHost view, Element card) {
+    private static void tilt(Element card) {
         Element spot = card.querySelector(".spot");
         card.addEventListener("mousemove", e -> {
+            if (!(e instanceof UIEvents.Mouse m)) return;
             DOMRect r = card.getBoundingClientRect();
-            double x = view.router().pointerX() - r.left(), y = view.router().pointerY() - r.top();
+            double x = m.getClientX() - r.left(), y = m.getClientY() - r.top();
             double rx = (0.5 - y / Math.max(1, r.height())) * 12, ry = (x / Math.max(1, r.width()) - 0.5) * 14;
             card.getStyle().setProperty("transform", "perspective(900px) rotateX(" + fmt(rx) + "deg) rotateY(" + fmt(ry) + "deg) translateY(-6px)");
             if (spot != null) spot.getStyle().setProperty("transform", "translate(" + px(x) + ", " + px(y) + ")");
@@ -80,7 +80,7 @@ final class ShowcaseLab {
             List<Element> modes = $$("[data-anim]", doc);
             for (Element b : modes) {
                 b.addEventListener("click", e -> {
-                    animation = b.getAttribute("data-anim");
+                    animation = b.getDataset().get("anim");
                     for (Element other : modes) other.getClassList().toggle("on", other == b);
                     apply();
                 });

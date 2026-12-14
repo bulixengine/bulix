@@ -48,7 +48,10 @@ public interface Element extends Node {
     DOMTokenList getClassList();
 
     /**
-     * Returns a map of custom data attributes ({@code data-*}) on this element.
+     * Returns the custom data attributes ({@code data-*}) of this element as a live {@code DOMStringMap}
+     * (HTML §3.2.6.6): keys drop the {@code data-} prefix and camel-case the rest ({@code data-max-value} is
+     * {@code maxValue}); {@code put} and {@code remove} write through to the attributes. {@code put} throws
+     * {@link IllegalArgumentException} (the {@code SyntaxError}) for a name with a hyphen before an ASCII lowercase letter.
      */
     Map<String, String> getDataset();
 
