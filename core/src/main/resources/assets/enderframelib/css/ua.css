@@ -186,6 +186,6 @@ input[type="range"]:hover { border-color: #005cc8; }
 input[type="range"]:active { border-color: #3793ff; }
 input[type="color"] { width: 50px; height: 27px; padding: 1px 2px; background-color: #efefef; }
 progress { width: 160px; height: 16px; background-color: #efefef; color: #0075ff; border: none; padding: 0; border-radius: 8px; }
-meter { width: 80px; height: 16px; background-color: #efefef; color: #107c10; border: none; padding: 0; border-radius: 8px; }
+meter { display: inline-block; width: 80px; height: 16px; background-color: #efefef; color: #107c10; border: none; padding: 0; border-radius: 8px; }
 button[disabled], input[disabled], select[disabled], textarea[disabled] { opacity: 0.5; }
 

@@ -36,6 +36,7 @@ final class ItemProps {
         private boolean relativeOrigin;
         private String fontFamily;
         private TextProps text;
+        private ItemFigure figure;
         /**
          * 前に出した項目の属性（無ければ null）。{@link #put} が前と同じ値を入れる限り、表を作らず「前と同じ」とだけ覚え
          * （{@link #pendingKeys}）、全部一致したら {@link #attrs()} が前の表をそのまま返す（hover のたびに属性の表を作り直さない。B9）。
@@ -64,6 +65,7 @@ final class ItemProps {
             this.relativeOrigin = src.relativeOrigin;
             this.fontFamily = src.fontFamily;
             this.text = src.text;
+            this.figure = src.figure;
         }
 
         ItemProps reset() {
@@ -83,6 +85,7 @@ final class ItemProps {
             this.relativeOrigin = false;
             this.fontFamily = null;
             this.text = null;
+            this.figure = null;
             this.candidateAttrs = null;
             this.pendingCount = 0;
             return this;
@@ -118,6 +121,7 @@ final class ItemProps {
             this.relativeOrigin = src.relativeOrigin;
             this.fontFamily = src.fontFamily;
             this.text = src.text;
+            this.figure = src.figure;
         }
 
         // --- DOM 由来の属性 ---
@@ -192,7 +196,7 @@ final class ItemProps {
             long key = parentKey == 0L && parentId != null && !parentId.isEmpty() ? PaintKeys.keyOf(parentId) : parentKey;
             h.clear().parent(parentId, key).title(title).shadow(shadowBlur, shadowShape).shaderGradient(shaderGradient)
                     .pointerEventsNone(pointerEventsNone).transition(transitionDelayMs, transitionEasing, transitionProperty)
-                    .skew(skew).relativeOrigin(relativeOrigin).fontFamily(fontFamily).text(text);
+                    .skew(skew).relativeOrigin(relativeOrigin).fontFamily(fontFamily).text(text).figure(figure);
         }
 
         /** 変形・不透明度を引き継ぐ親の錨の ID（無ければ null）。 */
@@ -214,6 +218,12 @@ final class ItemProps {
 
         ItemProps text(TextProps props) {
             this.text = props;
+            return this;
+        }
+
+        /** 部品の図形（項目の箱に相対。M9-3C ②）。 */
+        ItemProps figure(ItemFigure f) {
+            this.figure = f;
             return this;
         }
 

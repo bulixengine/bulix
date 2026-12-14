@@ -197,12 +197,10 @@ DRAW_VOCAB = [
     ('NODE', 'D1 D2 D3 D5', False), ('RECT', 'D1', False), ('TEXT', 'D6', False), ('IMAGE', 'D7', False),
     ('VIDEO', 'D7', False), ('CANVAS', 'D7', False), ('SCENE', 'D7', False), ('CIRCLE_BORDER', 'D3 D4', False),
     ('ROUNDED_BORDER', 'D3 D4', False),
-    ('TEXTAREA', 'D1 D3 D6 Y6 I3', True), ('SELECT', 'D1 D3 D4 D6', True), ('INPUT', 'D1 D3 D6 I3', True),
-    ('RANGE', 'D1 D4', True), ('PROGRESS', 'D1 D4', True), ('TOGGLE', 'D1 D4', True), ('CHECKBOX', 'D1 D3 D4', True),
-    ('RADIO', 'D3 D4', True), ('BUTTON', 'D1 D3 D6', True), ('A', 'D6 I1', True),
 ]
-DRAW_VERIFIED = {'RECT': 'D1<D2', 'IMAGE': 'D7=D2', 'CIRCLE_BORDER': 'CIRCLE=ROUNDED', 'ROUNDED_BORDER': 'D4ring=D4-D4',
-                 'PROGRESS': 'PROGRESS=D1*D4', 'BUTTON': 'BUTTON=NODE'}
+# フォーム部品は M9-3C ② で RECT（箱に相対の図形 ItemFigure）と TEXT（欄の並べ方 TextBlock）になった。部品の画素の組はその下に置く
+DRAW_VERIFIED = {'RECT': 'D1<D2 PROGRESS=D1*D4 BUTTON=NODE', 'IMAGE': 'D7=D2', 'CIRCLE_BORDER': 'CIRCLE=ROUNDED',
+                 'ROUNDED_BORDER': 'D4ring=D4-D4'}
 
 # ---- 相互作用の種類（前版の 11 種）
 

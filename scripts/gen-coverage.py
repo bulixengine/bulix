@@ -367,7 +367,7 @@ def elements():
     head = ('### 4.1 要素（{} 件）\n\n'
             '**分子**は UA スタイル（`ua.css`）の宣言だけで CSS の機能へ割れ、エンジンのコードに要素の名前が出てこない（段は合成）。'
             '**非表示**は箱を作らない。**箱の特例**は箱の木を組む段かレイアウトが要素の名前を見る（余り）。**原子**は自前の中身と内在の'
-            '寸法を持つ置換要素で、画像・動画・canvas・SVG は外から来る画素を色の源（S2）として塗るだけで割り切れるが、フォーム部品はエンジンが名前で選んで専用の手順で描く（余り。§2.11）。'
+            '寸法を持つ置換要素で、画像・動画・canvas・SVG は外から来る画素を色の源（S2）として塗るだけで割り切れる。フォーム部品は要素定義の部品の関数が原始的な命令（矩形と箱に相対の図形・文字）を出す（§2.11）。'
             '**未分類**は `ua.css` に無く、`display` の宣言が無いとエンジンが名前からブロックと推測する（`Display.of`。ブラウザの既定はインライン）。'
             '部品は UA スタイルが割った先の部品。\n').format(len(names))
     return head + '\n' + table('| 分け方 | 要素 | 状態 | 部品 | 段 | 名前を見る場所・足りないもの |', rows)
@@ -534,10 +534,10 @@ def parts_section():
            'C は相互作用の種類そのものを増やし、`ConstraintSpace` の欄・`SceneLayer` の層・記憶の鍵（計画書 §2.3）に手が入る。\n']
     comp = [v for v in C.DRAW_VOCAB if v[2]]
     out.append(f'### 2.11 描画の語彙の点検（`ElementType`、{len(C.DRAW_VOCAB)} 種）\n')
-    out.append(f'描画の命令の種類は全て §2.1 の画素の単位（塗り・字形）に割れる。うち {len(comp)} 種（{len(comp) * 100 // len(C.DRAW_VOCAB)}%）は'
-               'フォーム部品とリンクの命令で、エンジンが名前で選んで専用の手順で描く（余り。§4 の余りの正体）。その手順の中身も角丸の塗り'
-               '（`fillRoundRect`・`fillRect`）を並べるだけで（`ItemRaster.drawProgress`・`drawRange`・`drawToggle`）、`<progress>` と `<button>` は'
-               'UA スタイルの箱で画素まで一致した。余りは画素の上では割れていて、残っているのはコードの上の分け方だけ。\n')
+    out.append(f'描画の命令の種類は全て §2.1 の画素の単位（塗り・字形）に割れる。部品の種類の命令は {len(comp)} 種。'
+               'フォーム部品とリンクは要素定義の部品の関数（`NativeControls`・`ControlPainter`）が `RECT` と箱に相対の図形（`ItemFigure`。'
+               '角丸の塗りと線）・欄の並べ方を持つ `TEXT`（`TextBlock`）を出し、描画器は部品を知らない（M9-3C ②）。`<progress>` と `<button>` は'
+               'UA スタイルの箱で画素まで一致する（検証の組は `RECT` の行）。\n')
     out.append(table('| 種類 | 部品 | 描くときの単位 | 余りか | 検証の組 |',
                      [f"| `{n}` | {fac(p)} | {C.draw_units(p)} | {'余り' if c else '—'} | {ids(C.DRAW_VERIFIED.get(n, ''))} |"
                       for n, p, c in C.DRAW_VOCAB]))

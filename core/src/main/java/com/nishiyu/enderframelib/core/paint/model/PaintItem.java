@@ -173,6 +173,9 @@ public interface PaintItem {
     /** 文字の型付きの指定（太さ・斜体・字間・飾り・影・縁取り。全て既定値なら null。読む側は {@link TextProps#DEFAULT} として扱う）。 */
     TextProps textProps();
 
+    /** 項目の箱に相対の部品の図形（背景の後・文字の前に描く。無ければ null。M9-3C ②）。 */
+    ItemFigure figure();
+
     /** 錨の箱を層に描いて合成する指定（無ければ null）。 */
     LayerSpec layer();
 

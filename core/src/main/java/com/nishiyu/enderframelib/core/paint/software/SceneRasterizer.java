@@ -28,6 +28,8 @@ import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.HostContent;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import com.nishiyu.enderframelib.core.paint.model.TextBlock;
+import com.nishiyu.enderframelib.core.paint.model.TextProps;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
 import com.nishiyu.enderframelib.core.paint.port.LayerStore;
 import com.nishiyu.enderframelib.core.paint.resource.HostTextures;
@@ -452,8 +454,7 @@ public final class SceneRasterizer {
         if (!pose.isFinite()) return false;
         double[] b = ItemClips.deviceBounds(pose, el.x(), el.y(), el.x() + el.width(), el.y() + el.height(), boundsScratch);
         double pad = CULL_PAD + el.height();
-        boolean overflowsSideways = (el.text() != null && !el.text().isEmpty()) || type == ElementType.INPUT
-                || type == ElementType.SELECT || type == ElementType.TEXTAREA;
+        boolean overflowsSideways = el.text() != null && !el.text().isEmpty();
         return outsideBoxFor(b[1], b[3], b[0], b[2], pad, overflowsSideways, cx0, cy0, cx1, cy1);
     }
 
@@ -501,25 +502,23 @@ public final class SceneRasterizer {
             if (spec != null) itemRaster.drawRoundedBorder(el, spec, rx, ry, res, clip, opacity);
             return;
         }
-        if (type != ElementType.RANGE) itemRaster.drawBackground(el, anim, rx, ry, res, clip, opacity);
+        itemRaster.drawBackground(el, anim, rx, ry, res, clip, opacity);
         if (itemRaster.drawHostTexture(el, rx, ry, res, clip, opacity)) return; // ホストが描いた中身（HostTextures）
+        // 部品の図形（項目の箱に相対の矩形・線分。描画器は部品の種類を知らない。M9-3C ②）
+        if (el.figure() != null) itemRaster.drawFigure(el, anim, rx, ry, res, clip, opacity);
 
-        // 網羅形の switch 式（default なし）。経路を足したらここがコンパイルで直し漏れを知らせる
-        boolean handled = switch (type.rasterRoute()) {
-            case SCENE -> { itemRaster.drawScene3d(el, rx, ry, res, clip, opacity); yield true; }
-            case TEXTAREA -> { textRaster.drawTextarea(el, anim, res, clip, opacity); yield true; }
-            case RANGE -> { itemRaster.drawRange(el, anim, res, clip, opacity); yield true; }
-            case PROGRESS -> { itemRaster.drawProgress(el, anim, rx, ry, res, clip, opacity); yield true; }
-            case TOGGLE -> { itemRaster.drawToggle(el, anim, res, clip, opacity); yield true; }
-            case IMAGE -> { itemRaster.drawImage(el, rx, ry, res, clip, opacity); yield true; }
-            case TEXT_ALWAYS -> { textRaster.drawText(el, anim, res, clip, opacity); yield true; }
+        // 網羅形の switch（default なし）。経路を足したらここがコンパイルで直し漏れを知らせる
+        switch (type.rasterRoute()) {
+            case SCENE -> itemRaster.drawScene3d(el, rx, ry, res, clip, opacity);
+            case IMAGE -> itemRaster.drawImage(el, rx, ry, res, clip, opacity);
             case TEXT_IF_ANY -> {
-                boolean any = el.text() != null && !el.text().isEmpty();
-                if (any) textRaster.drawText(el, anim, res, clip, opacity);
-                yield any;
+                if (el.text() != null && !el.text().isEmpty()) {
+                    if (TextProps.blockOf(el.textProps()) == TextBlock.LINES) textRaster.drawLines(el, anim, res, clip, opacity);
+                    else textRaster.drawText(el, anim, res, clip, opacity);
+                }
             }
-            case BORDER_ONLY -> false;
-        };
+            case BORDER_ONLY -> { }
+        }
     }
 
     /** 角ごとの横・縦の半径（左上・右上・右下・左下の順）。要素の箱に収まるよう切り詰める。 */
@@ -649,31 +648,12 @@ public final class SceneRasterizer {
         itemRaster.recordGradient(g, gdx, gdy, x0, y0, x1, y1, rx, ry, res, clip, opacity);
     }
 
-    // ------------------------------------------------------------------ 操作部品の作業表と定数
+    // ------------------------------------------------------------------ 部品の図形の作業表
 
-    final float[] scratchRange = new float[3];
     final float[] scratchRadA = new float[4], scratchRadB = new float[4];
 
     static float[] fill4(float[] dst, float v) {
         dst[0] = dst[1] = dst[2] = dst[3] = v;
         return dst;
-    }
-
-    static float[] fillLeft2(float[] dst, float r) {
-        dst[0] = r; dst[1] = 0f; dst[2] = 0f; dst[3] = r;
-        return dst;
-    }
-
-    static final float RANGE_TRACK_HEIGHT = 8f, RANGE_THUMB_SIZE = 16f;
-
-    /** 半透明の {@code top} を不透明な {@code bottom} に重ねた色（sRGB のまま合成）。 */
-    static int over(int top, int bottom) {
-        float a = ((top >>> 24) & 0xFF) / 255f;
-        int out = bottom & 0xFF000000;
-        for (int shift = 0; shift <= 16; shift += 8) {
-            float t = (top >>> shift) & 0xFF, b = (bottom >>> shift) & 0xFF;
-            out |= Math.round(t * a + b * (1 - a)) << shift;
-        }
-        return out;
     }
 }

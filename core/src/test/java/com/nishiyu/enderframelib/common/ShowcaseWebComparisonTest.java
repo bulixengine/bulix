@@ -6,6 +6,8 @@ import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.model.TextProps;
+import com.nishiyu.enderframelib.core.paint.model.TextBlock;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
 import org.junit.jupiter.api.BeforeAll;
@@ -286,20 +288,24 @@ public class ShowcaseWebComparisonTest {
     class FormControlsTest {
 
         @Test
-        @DisplayName("select / input / range / checkbox / radio / button が専用の部品として生成される")
+        @DisplayName("select / input / range / checkbox / radio / button が部品（原始的な矩形・欄の文字・図形）として生成される")
         void formControlsGeneration() {
             RenderResult r = inGame();
-            for (ElementType type : List.of(ElementType.SELECT, ElementType.INPUT, ElementType.RANGE,
-                    ElementType.CHECKBOX, ElementType.RADIO, ElementType.BUTTON)) {
-                assertTrue(r.items().stream().anyMatch(i -> i.type() == type), type + " が生成されること");
+            for (String part : List.of("_select", "_input")) {
+                assertTrue(r.items().stream().anyMatch(i -> i.isPart(part)), part + " の部品が生成されること");
             }
+            assertTrue(r.items().stream().anyMatch(i -> i.isPart("_select") && TextProps.blockOf(i.textProps()) == TextBlock.FIELD), "select の欄の文字");
+            assertTrue(r.items().stream().anyMatch(i -> i.isPart("_input") && i.figure() != null), "range の溝とつまみ・チェックの印の図形");
+            assertTrue(r.items().stream().noneMatch(i -> i.type() != ElementType.NODE && i.type() != ElementType.RECT && i.type() != ElementType.TEXT
+                    && i.type() != ElementType.ROUNDED_BORDER && i.type() != ElementType.CIRCLE_BORDER && i.type() != ElementType.IMAGE
+                    && i.type() != ElementType.VIDEO && i.type() != ElementType.CANVAS && i.type() != ElementType.SCENE), "原始的な命令だけ");
         }
 
         @Test
         @DisplayName("select の表示ラベル（選択肢 ▾）が箱の内側に収まり、ブラウザのように欠けない")
         void selectLabelFits() {
             RenderResult r = inGame();
-            TestItem select = r.items().stream().filter(i -> i.type() == ElementType.SELECT).findFirst().orElseThrow();
+            TestItem select = r.items().stream().filter(i -> i.isPart("_select")).findFirst().orElseThrow();
             assertEquals("All Departments ▾", select.text());
             TestBoxes.Box box = r.byId("mode_select");
             FontStyle font = new FontStyle(box.style().fontSizePx(), LayoutMetrics.isBold(box.style()), false, 0);

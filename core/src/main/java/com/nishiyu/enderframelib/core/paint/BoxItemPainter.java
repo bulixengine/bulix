@@ -23,13 +23,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.nishiyu.enderframelib.core.paint.BoxAnimation.applyTransitionEvents;
 import static com.nishiyu.enderframelib.core.paint.BoxAnimation.parseTransitionSpec;
-import static com.nishiyu.enderframelib.core.paint.ControlPainter.isPlainRange;
-import static com.nishiyu.enderframelib.core.paint.ControlPainter.isPlainToggle;
-import static com.nishiyu.enderframelib.core.paint.ControlPainter.rangeData;
+import static com.nishiyu.enderframelib.core.paint.NativeControls.isPlainRange;
+import static com.nishiyu.enderframelib.core.paint.NativeControls.isPlainToggle;
 import static com.nishiyu.enderframelib.core.paint.PaintSupport.addElement;
 import static com.nishiyu.enderframelib.core.paint.PaintSupport.isInvisible;
 import static com.nishiyu.enderframelib.core.paint.PaintSupport.parseFloatAttr;
-import static com.nishiyu.enderframelib.core.paint.PaintSupport.resolveLiveInputValue;
 
 /**
  * 箱 1 つ自身の描画項目（節の錨・背景・枠線・影・部品・文字の行）を作る（M2c ②。旧 {@code DisplayListBuilder} の箱ごとの描画を
@@ -311,16 +309,7 @@ final class BoxItemPainter {
 
             switch (box.def.part()) { // 見た目の部品は要素の定義が決める（M9-3C。要素の名前を読まない）
                 case MEDIA -> controls.drawMediaElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
-                case GAUGE -> {
-                    String val = box.values().attrs().getOrDefault("value", "0");
-                    String min = box.values().attrs().getOrDefault("min", "0");
-                    String max = box.values().attrs().getOrDefault("max", "100");
-                    // 何が壊れていたか: ここが RANGE を出していたため、progress / meter が
-                    // つまみ付きのスライダーとして描かれていた。進捗バーの描画実装
-                    // (ControlElementRenderer.renderProgressElement) は呼ばれない死にコードだった。
-                    long progressKey = PaintSupport.partKey(box, PaintKeys.PART_PROGRESS);
-                    addElement(elements, ElementType.PROGRESS, decor.bounds.px(), decor.bounds.py(), box.w, box.h, val + ":" + min + ":" + max, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, progressKey);
-                }
+                case GAUGE -> NativeControls.drawGauge(elements, decor.bounds, box, color, bgColor, fallbackRadius, partsEvents, baseMeta, transDur, colorBgAnim);
                 case SVG -> controls.drawSvgElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                 case com.nishiyu.enderframelib.core.dom.element.ElementPart.CANVAS -> controls.drawCanvasElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                 case TEXTAREA -> controls.drawTextareaElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
@@ -329,8 +318,7 @@ final class BoxItemPainter {
                     if (isPlainRange(box)) {
                         // appearance: none のレンジは作者の CSS で描いた箱に、つまみ（::-webkit-slider-thumb は部品のまま）だけを重ねる
                         decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);
-                        controls.drawNativeRange(elements, box, id, rangeData(box, resolveLiveInputValue(id, box.values().attrs().getOrDefault("value", ""))),
-                                color, false, partsEvents, border, baseMeta, transDur, colorBgAnim);
+                        NativeControls.drawRange(elements, decor.bounds, box, color, false, partsEvents, border, baseMeta, transDur, colorBgAnim);
                     } else if (isPlainToggle(box)) {
                         // appearance: none のチェックボックス・ラジオボタンは普通の箱（作者の枠線・背景だけで描き、印は無い）
                         decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);

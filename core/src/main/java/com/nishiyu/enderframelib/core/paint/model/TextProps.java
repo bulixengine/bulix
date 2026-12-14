@@ -19,31 +19,47 @@ import com.nishiyu.enderframelib.core.text.model.FontStyle;
  * @param shadow        {@code text-shadow} が指定されているのに影の描画命令にならなかった文字か（ビットマップ書体の簡易の影）
  * @param strokeWidth   {@code -webkit-text-stroke} の幅（px。縁取りが無ければ 0）
  * @param strokeArgb    縁取りの色（非乗算 ARGB）
+ * @param block         並べ方（{@link TextBlock}。文書の文字は {@link TextBlock#FLOW}、部品の欄は {@link TextBlock#FIELD}・{@link TextBlock#LINES}）
  */
 public record TextProps(int weight, boolean italic, float letterSpacing, String features, float stretch,
-                        int decoration, boolean shadow, float strokeWidth, int strokeArgb) {
+                        int decoration, boolean shadow, float strokeWidth, int strokeArgb, TextBlock block) {
+
+    public TextProps {
+        java.util.Objects.requireNonNull(block, "block");
+    }
 
     public static final int UNDERLINE = 1;
     public static final int LINE_THROUGH = 2;
 
     /** 全ての欄が既定値の指定。 */
-    public static final TextProps DEFAULT = new TextProps(400, false, 0f, null, FontStyle.NORMAL_STRETCH, 0, false, 0f, 0);
+    public static final TextProps DEFAULT = new TextProps(400, false, 0f, null, FontStyle.NORMAL_STRETCH, 0, false, 0f, 0, TextBlock.FLOW);
 
     /** 書体の照合と字の送りに効く欄だけを持つ指定（飾り・影・縁取りは無し）。 */
     public static TextProps font(int weight, boolean italic, float letterSpacing, String features, float stretch) {
-        return new TextProps(weight, italic, letterSpacing, features, stretch, 0, false, 0f, 0);
+        return new TextProps(weight, italic, letterSpacing, features, stretch, 0, false, 0f, 0, TextBlock.FLOW);
     }
 
     /** 飾りの線・影・縁取りを足した写し（書体の欄はそのまま）。 */
     public TextProps withRun(int decoration, boolean shadow, float strokeWidth, int strokeArgb) {
         if (decoration == this.decoration && shadow == this.shadow && strokeWidth == this.strokeWidth && strokeArgb == this.strokeArgb) return this;
-        return new TextProps(weight, italic, letterSpacing, features, stretch, decoration, shadow, strokeWidth, strokeArgb);
+        return new TextProps(weight, italic, letterSpacing, features, stretch, decoration, shadow, strokeWidth, strokeArgb, block);
     }
 
     /** 成形の機能の指定だけ違う写し（縦書きの正立の字を {@code vert} で描くとき）。 */
     public TextProps withFeatures(String newFeatures) {
         if (java.util.Objects.equals(features, newFeatures)) return this;
-        return new TextProps(weight, italic, letterSpacing, newFeatures, stretch, decoration, shadow, strokeWidth, strokeArgb);
+        return new TextProps(weight, italic, letterSpacing, newFeatures, stretch, decoration, shadow, strokeWidth, strokeArgb, block);
+    }
+
+    /** 並べ方だけ違う写し（部品の欄の文字）。 */
+    public TextProps withBlock(TextBlock newBlock) {
+        if (newBlock == block) return this;
+        return new TextProps(weight, italic, letterSpacing, features, stretch, decoration, shadow, strokeWidth, strokeArgb, newBlock);
+    }
+
+    /** {@code p}（null は {@link #DEFAULT}）の並べ方。 */
+    public static TextBlock blockOf(TextProps p) {
+        return p == null ? TextBlock.FLOW : p.block;
     }
 
     public boolean isDefault() {

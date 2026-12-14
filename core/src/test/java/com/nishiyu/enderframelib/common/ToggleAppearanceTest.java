@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.model.ItemFigure;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -40,8 +42,8 @@ public class ToggleAppearanceTest {
     void uncheckedIsAWhiteCircleWithAGreyRing() {
         List<TestItem> items = render("<input id=\"r\" type=\"radio\">");
         TestItem mark = part(items, "r_input");
-        assertEquals(ElementType.RADIO, mark.type());
-        assertEquals("false", mark.text());
+        assertEquals(ElementType.RECT, mark.type(), "部品は原始的な矩形（M9-3C ②）");
+        assertNull(mark.figure(), "未選択は点を描かない");
         assertEquals(13, mark.width(), "印は箱いっぱい（点の大きさは箱の直径から決まる）");
         assertEquals(13, mark.height());
         assertEquals(0xFFFFFFFF, mark.bgColor(), "白い円");
@@ -54,7 +56,11 @@ public class ToggleAppearanceTest {
     void checkedUsesTheAccentColourForRingAndDot() {
         List<TestItem> items = render("<input id=\"r\" type=\"radio\" checked>");
         TestItem mark = part(items, "r_input");
-        assertEquals("true", mark.text());
+        assertEquals(1, mark.figure().size(), "点は 1 つ");
+        assertEquals(ItemFigure.RECT, mark.figure().kind(0));
+        assertEquals(ItemFigure.PILL, mark.figure().rounding(0), "円（短い辺の半分の丸み）");
+        assertEquals(0.6f * 13, mark.figure().len(0, 2, 13, 13) - mark.figure().len(0, 0, 13, 13), 1e-4f, "直径の 60%");
+        assertEquals(0xFF0075FF, mark.figure().color(0, mark.color()), "点は Chrome の強調色");
         assertEquals(0xFF0075FF, mark.color(), "点は Chrome の強調色");
         assertEquals(0xFF0075FF, part(items, "r_b_round").roundedBorder().colorTop(), "選択時の輪も強調色");
     }
@@ -72,8 +78,8 @@ public class ToggleAppearanceTest {
     void uncheckedCheckboxIsAWhiteBoxWithAGreyBorder() {
         List<TestItem> items = render("<input id=\"c\" type=\"checkbox\">");
         TestItem box = part(items, "c_input");
-        assertEquals(ElementType.CHECKBOX, box.type());
-        assertEquals("false", box.text());
+        assertEquals(ElementType.RECT, box.type(), "部品は原始的な矩形（M9-3C ②）");
+        assertNull(box.figure(), "未選択は印を描かない");
         assertEquals(13, box.width());
         assertEquals(0xFFFFFFFF, box.bgColor());
         assertEquals(2, box.borderRadii().topLeft(), "角丸 2px");
@@ -84,7 +90,10 @@ public class ToggleAppearanceTest {
     void checkedCheckboxIsFilledWithTheAccentColourAndHasNoBorder() {
         List<TestItem> items = render("<input id=\"c\" type=\"checkbox\" checked>");
         TestItem box = part(items, "c_input");
-        assertEquals("true", box.text());
+        assertEquals(2, box.figure().size(), "チェックの折れ線は 2 本の線分");
+        assertEquals(ItemFigure.LINE, box.figure().kind(0));
+        assertEquals(ItemFigure.LINE, box.figure().kind(1));
+        assertEquals(0.16f * 13, box.figure().len(0, 4, 13, 13), 1e-4f, "太さは高さの 16%");
         assertEquals(0xFF0075FF, box.bgColor(), "箱全体を強調色で塗る");
         assertEquals(0xFFFFFFFF, box.color(), "印は白");
         assertTrue(items.stream().noneMatch(i -> i.id().startsWith("c_b")), "選択中は枠を描かない");
@@ -95,7 +104,9 @@ public class ToggleAppearanceTest {
         List<TestItem> items = render("<input id=\"c\" type=\"checkbox\" indeterminate>"
                 + "<input id=\"d\" type=\"checkbox\" checked style=\"accent-color: #ff0000\">");
         TestItem box = part(items, "c_input");
-        assertEquals("mixed", box.text(), "未確定は横棒");
+        assertEquals(1, box.figure().size(), "未確定は横棒");
+        assertEquals(ItemFigure.RECT, box.figure().kind(0));
+        assertEquals(2f, box.figure().len(0, 4, 13, 13), 0f, "横棒の丸みの上限は 2px");
         assertEquals(0xFF0075FF, box.bgColor());
         assertEquals(0xFFFF0000, part(items, "d_input").bgColor());
     }

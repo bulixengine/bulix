@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.dom.element.ControlKind;
 import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.media.ImageChoice;
@@ -9,13 +10,14 @@ import com.nishiyu.enderframelib.core.dom.element.CustomElementPainter;
 import com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot;
 import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.css.StyleResolver;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
+import com.nishiyu.enderframelib.core.paint.model.TextBlock;
+import com.nishiyu.enderframelib.core.paint.model.TextProps;
 
 import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
 import java.util.List;
@@ -26,7 +28,10 @@ import static com.nishiyu.enderframelib.core.paint.PaintSupport.addElement;
 import static com.nishiyu.enderframelib.core.paint.PaintSupport.resolveLiveInputValue;
 import com.nishiyu.enderframelib.core.paint.BoxDecorationPainter.BorderSpec;
 
-/** フォームの部品・メディア・シーン・フィールドセットを描画項目にする。枠や背景は {@link BoxDecorationPainter} に任せる。 */
+/**
+ * フォームの部品・メディア・シーン・フィールドセットを描画項目にする。枠や背景は {@link BoxDecorationPainter} に任せる。部品は原始的な命令だけを出す
+ * （欄の文字は矩形の項目の文字と並べ方 {@link TextBlock}、UA の部品の印・溝・値は {@link NativeControls} の図形。M9-3C ②）。
+ */
 final class ControlPainter {
     private final BoxDecorationPainter decor;
 
@@ -187,16 +192,16 @@ final class ControlPainter {
         baseMeta = baseMeta.withBaseline(tb);
         innerMeta = innerMeta.withBaseline(tb - border.bwTop());
 
-        ItemProps taEvents = partsEvents.copy();
+        ItemProps taEvents = field(partsEvents, TextBlock.LINES);
         if (box.values().attrs().containsKey("data-syntax")) taEvents.put("data-syntax", box.values().attrs().get("data-syntax"));
         if (box.values().attrs().containsKey("data-line-numbers")) taEvents.put("data-line-numbers", box.values().attrs().get("data-line-numbers"));
 
         long taKey = PaintSupport.partKey(box, PaintKeys.PART_TEXTAREA);
         if (border.useRoundedBorder()) {
             decor.drawRoundedBorder(elements, id, box, passiveBorderEvents, border, baseMeta, transDur);
-            addElement(elements, ElementType.TEXTAREA, innerX, innerY, innerW, innerH, val, color, bgColor, taEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, taKey);
+            addElement(elements, ElementType.RECT, innerX, innerY, innerW, innerH, val, color, bgColor, taEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, taKey);
         } else {
-            addElement(elements, ElementType.TEXTAREA, decor.bounds.px(), decor.bounds.py(), box.w, box.h, val, color, bgColor, taEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, taKey);
+            addElement(elements, ElementType.RECT, decor.bounds.px(), decor.bounds.py(), box.w, box.h, val, color, bgColor, taEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, taKey);
             if (border.hasBorder()) decor.drawStraightBorders(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
         }
     }
@@ -214,11 +219,12 @@ final class ControlPainter {
         innerMeta = innerMeta.withBaseline(tb - border.bwTop());
 
         long selKey = PaintSupport.partKey(box, PaintKeys.PART_SELECT);
+        ItemProps selEvents = field(partsEvents, TextBlock.FIELD);
         if (border.useRoundedBorder()) {
             decor.drawRoundedBorder(elements, id, box, passiveBorderEvents, border, baseMeta, transDur);
-            addElement(elements, ElementType.SELECT, innerX, innerY, innerW, innerH, displayLabel, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, selKey);
+            addElement(elements, ElementType.RECT, innerX, innerY, innerW, innerH, displayLabel, color, bgColor, selEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, selKey);
         } else {
-            addElement(elements, ElementType.SELECT, decor.bounds.px(), decor.bounds.py(), box.w, box.h, displayLabel, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, selKey);
+            addElement(elements, ElementType.RECT, decor.bounds.px(), decor.bounds.py(), box.w, box.h, displayLabel, color, bgColor, selEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, selKey);
             if (border.hasBorder()) decor.drawStraightBorders(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
         }
     }
@@ -230,7 +236,6 @@ final class ControlPainter {
                                   ItemProps partsEvents, ItemProps passiveBorderEvents,
                                   BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
                                   int transDur, AnimationSpec colorBgAnim) {
-        String inputType = box.values().attrs().getOrDefault("type", "text");
         String val = resolveLiveInputValue(id, box.values().attrs().getOrDefault("value", ""));
 
         float innerX = decor.bounds.px() + border.bwLeft();
@@ -242,18 +247,17 @@ final class ControlPainter {
         baseMeta = baseMeta.withBaseline(tb);
         innerMeta = innerMeta.withBaseline(tb - border.bwTop());
 
-        ItemProps innerEvents = partsEvents.copy();
-
-        switch (inputType) {
-            case "radio", "checkbox" -> drawNativeToggle(elements, box, id, "radio".equals(inputType), color,
+        ControlKind kind = box.def.control(); // 部品の種類は要素の定義（input の型の変種。M9-3C）
+        switch (kind) {
+            case RADIO, CHECKBOX -> NativeControls.drawToggle(elements, decor.bounds, box, kind == ControlKind.RADIO, color,
                     partsEvents, passiveBorderEvents, border, baseMeta, transDur, colorBgAnim);
-            case "range" -> drawNativeRange(elements, box, id, rangeData(box, val), color, true, partsEvents, border, baseMeta, transDur, colorBgAnim);
-            case "color" -> {
+            case RANGE -> NativeControls.drawRange(elements, decor.bounds, box, color, true, partsEvents, border, baseMeta, transDur, colorBgAnim);
+            case COLOR -> {
                 int swatchColor = ColorParser.parseColor(val.isEmpty() ? "#89b4fa" : val);
-                drawBorderedControl(elements, id, "_input", ElementType.INPUT, box, innerX, innerY, innerW, innerH, val, color, swatchColor, fallbackRadius, partsEvents, innerEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
+                drawBorderedControl(elements, id, box, innerX, innerY, innerW, innerH, val, color, swatchColor, fallbackRadius, field(partsEvents, TextBlock.FIELD), passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
             }
             default -> {
-                drawBorderedControl(elements, id, "_input", ElementType.INPUT, box, innerX, innerY, innerW, innerH, val, color, bgColor, fallbackRadius, partsEvents, innerEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
+                drawBorderedControl(elements, id, box, innerX, innerY, innerW, innerH, val, color, bgColor, fallbackRadius, field(partsEvents, TextBlock.FIELD), passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                 if (box.values().attrs().containsKey("placeholder")) {
                     String placeholderText = val.isEmpty() ? box.values().attrs().get("placeholder") : "";
                     // 入力欄の内容領域をそのまま渡す。縦の位置は値と同じく記録したベースライン（innerMeta）
@@ -270,185 +274,23 @@ final class ControlPainter {
         }
     }
 
-    /**
-     * UA の部品で描くラジオボタン・チェックボックス（appearance: auto）。Chromium の描き方
-     * （NativeThemeBase::PaintRadio / PaintCheckbox）に合わせ、箱に収まる最大の正方形を中央に置いて描く:
-     * <ul>
-     *   <li>ラジオボタン: 白い円と 1px の輪。選択時は輪と点（直径の 60%）を強調色で</li>
-     *   <li>チェックボックス: 未選択は白い角丸（2px）の四角と 1px の枠。選択・未確定（indeterminate 属性）は
-     *       四角全体を強調色で塗って枠を描かず、白い印（チェックの折れ線・横棒）を重ねる</li>
-     * </ul>
-     * 作者の枠線・背景・padding は使わない（{@code StyleResolver#adjustForAppearance} が枠線と padding を 0 にし、
-     * 枠の色を UA の状態ごとの色（ua.css の :hover / :active / :checked）に置き換えてある）。
-     * {@code accent-color} があれば選択時の強調色はその色。その色が白と見分けにくい（コントラスト比 3 未満）なら、
-     * Chrome と同じく選択時だけ暗い配色にする（チェックの印・ラジオの輪と点の間が #3b3b3b）。
-     *
-     * 何が壊れていたか: 以前は選択の印を文字色（黒）の四角で描き、作者の枠線・背景がそのまま部品に効いていた。
-     */
-    void drawNativeToggle(OpList elements, SceneLayer box, String id, boolean radio, int color,
-                                  ItemProps partsEvents, ItemProps passiveBorderEvents,
-                                  BorderSpec border, RenderMeta baseMeta, int transDur, AnimationSpec colorBgAnim) {
-        boolean mixed = !radio && box.values().attrs().containsKey("indeterminate");
-        boolean checked = box.values().attrs().containsKey("checked");
-        int stateColor = border.bcTop();
-        Integer accent = accentColor(box, color);
-        // accent-color が白と見分けにくければ暗い配色（Chrome の実測。濃淡の向きもこれで決まる）
-        boolean darkAccent = accent != null && contrastRatio(accent, NATIVE_WHITE) < 3f;
-        int strong = (checked || mixed) && accent != null ? shadeAccent(accent, stateColor, darkAccent) : stateColor;
-
-        float size = Math.min(box.w, box.h);
-        float x = decor.bounds.px() + (box.w - size) / 2, y = decor.bounds.py() + (box.h - size) / 2;
-        int radius = radio ? Math.round(size / 2) : Math.min(NATIVE_CHECKBOX_RADIUS, Math.round(size / 2));
-        Corners corners = Corners.all(radius);
-        RenderMeta meta = new RenderMeta(baseMeta.clipRect(), corners, null,
-                baseMeta.fontHeight(), 0.0f, 0.0f, baseMeta.originX(), baseMeta.originY(), 1, false, null);
-
-        String state = mixed ? "mixed" : Boolean.toString(checked);
-        boolean filled = !radio && (checked || mixed);
-        // 暗い配色ではチェックの印と、ラジオの輪と点の間が #3b3b3b になる（未確定の横棒は白のまま、未選択の部品は変わらない）
-        boolean dark = checked && darkAccent;
-        int mark = radio ? strong : dark && !mixed ? NATIVE_DARK : NATIVE_WHITE;
-        int fill = filled ? strong : radio && dark ? NATIVE_DARK : NATIVE_WHITE;
-        // 印の部品が背景を塗り、印（点・チェック）を中身として描く。輪はその上に重ねる
-        long toggleKey = PaintSupport.partKey(box, radio ? PaintKeys.PART_RADIO : PaintKeys.PART_CHECKBOX);
-        addElement(elements, radio ? ElementType.RADIO : ElementType.CHECKBOX, x, y, size, size, state,
-                mark, fill, partsEvents, radius,
-                1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, meta, toggleKey);
-        if (filled) return;
-        int ring = radio ? strong : stateColor;
-        RoundedBorderSpec spec = new RoundedBorderSpec(1f, 1f, 1f, 1f, ring, ring, ring, ring);
-        RenderMeta ringMeta = new RenderMeta(baseMeta.clipRect(), corners, null,
-                baseMeta.fontHeight(), 0f, 0f, baseMeta.originX(), baseMeta.originY(), 1, false, spec);
-        long roundKey = PaintSupport.partKey(box, PaintKeys.PART_BORDER);
-        addElement(elements, ElementType.ROUNDED_BORDER, x, y, size, size, "", 0, 0x00000000,
-                passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ringMeta, roundKey);
-    }
-
-    /**
-     * {@code accent-color} の状態ごとの濃淡（Chrome の実測。12 色・24 個の値がすべて一致）。HSL の明度を 0.11 ずらし、
-     * 明るい配色ではマウスを乗せると暗く・押すと明るく、暗い配色では逆にする。配色は部品の背景との
-     * コントラストで決まるので、同じ色でもチェックボックスとレンジで向きが違うことがある（マゼンタなど）。
-     * 状態は ua.css が状態ごとに置いた部品の色（StyleResolver が枠の色に置いたもの。作者の CSS では変わらない）から読む。
-     *
-     * 何が壊れていたか: 以前は accent-color を指定するとマウスを乗せても押しても色が変わらなかった。
-     */
-    static int shadeAccent(int accent, int stateColor, boolean dark) {
-        int direction = stateColor == NATIVE_ACCENT_HOVER ? -1 : stateColor == NATIVE_ACCENT_ACTIVE ? 1 : 0;
-        if (direction == 0) return accent;
-        return shiftLightness(accent, (dark ? -direction : direction) * ACCENT_LIGHTNESS_STEP);
-    }
-
-    /** ua.css の状態ごとの部品の色（マウスを乗せたとき・押したとき）。 */
-    static final int NATIVE_ACCENT_HOVER = 0xFF005CC8, NATIVE_ACCENT_ACTIVE = 0xFF3793FF;
-
-    static final float ACCENT_LIGHTNESS_STEP = 0.11f;
-
-    /** HSL の明度を {@code delta} だけずらす（0〜1 に収める）。色相・彩度と不透明度はそのまま。 */
-    static int shiftLightness(int argb, float delta) {
-        float r = ((argb >>> 16) & 0xFF) / 255f, g = ((argb >>> 8) & 0xFF) / 255f, b = (argb & 0xFF) / 255f;
-        float max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b));
-        float l = (max + min) / 2f, chroma = max - min;
-        float s = chroma == 0f ? 0f : chroma / (1f - Math.abs(2f * l - 1f));
-        float h;
-        if (chroma == 0f) h = 0f;
-        else if (max == r) h = ((g - b) / chroma + 6f) % 6f;
-        else if (max == g) h = (b - r) / chroma + 2f;
-        else h = (r - g) / chroma + 4f;
-
-        l = Math.clamp(l + delta, 0f, 1f);
-        float c = (1f - Math.abs(2f * l - 1f)) * s;
-        float x = c * (1f - Math.abs(h % 2f - 1f));
-        float m = l - c / 2f;
-        float[] rgb = switch ((int) h) {
-            case 0 -> new float[]{c, x, 0};
-            case 1 -> new float[]{x, c, 0};
-            case 2 -> new float[]{0, c, x};
-            case 3 -> new float[]{0, x, c};
-            case 4 -> new float[]{x, 0, c};
-            default -> new float[]{c, 0, x};
-        };
-        return (argb & 0xFF000000) | Math.round((rgb[0] + m) * 255f) << 16 | Math.round((rgb[1] + m) * 255f) << 8 | Math.round((rgb[2] + m) * 255f);
-    }
-
-    /** 部品の背景と印の色（Chromium のライトテーマ）。 */
-    static final int NATIVE_WHITE = 0xFFFFFFFF;
-
-    /** 暗い配色の部品の色（Chromium のダークテーマ）。 */
-    static final int NATIVE_DARK = 0xFF3B3B3B;
-
-    /** チェックボックスの角の半径（Chromium の既定、CSS px）。 */
-    static final int NATIVE_CHECKBOX_RADIUS = 2;
-
-    /**
-     * レンジ（Chromium の NativeThemeBase::PaintSliderTrack / PaintSliderThumb と同じ形）。border box いっぱいを使い、
-     * 縦の中央に高さ 8px・角丸の溝（#efefef）を置き、値までを強調色で塗り、溝全体に 1px の半透明の枠（#767676 の 50%）を重ね、
-     * 直径 16px の強調色の円をつまみにする。つまみの中心は両端から 8px の間を動く。
-     * 強調色は ua.css の状態ごとの色（StyleResolver が枠の色に置いたもの）か {@code accent-color}。
-     * {@code accent-color} が溝の色と見分けにくい（コントラスト比 3 未満）なら、Chrome と同じく溝を暗い配色（#3b3b3b、枠 #cfcfcf の 50%）にする。
-     * {@code track} が偽ならつまみだけ（appearance: none）。
-     *
-     * 何が壊れていたか: 以前は溝の太さを箱の高さの 30%、つまみの直径を 80% にしていて、溝が細く、つまみの位置も
-     * 端から半径の分だけ内側を動く Chrome とずれていた。作者の背景と枠線もそのまま描いていた。
-     */
-    void drawNativeRange(OpList elements, SceneLayer box, String id, String rangeData, int color, boolean track,
-                                 ItemProps partsEvents, BorderSpec border, RenderMeta baseMeta,
-                                 int transDur, AnimationSpec colorBgAnim) {
-        Integer accent = accentColor(box, color);
-        boolean dark = accent != null && contrastRatio(accent, RANGE_TRACK_LIGHT) < 3f;
-        int strong = accent != null ? shadeAccent(accent, border.bcTop(), dark) : border.bcTop();
-        int fill = !track ? 0x00000000 : dark ? RANGE_TRACK_DARK : RANGE_TRACK_LIGHT;
-        int edge = dark ? RANGE_TRACK_BORDER_DARK : RANGE_TRACK_BORDER_LIGHT;
-        RoundedBorderSpec trackBorder = track ? new RoundedBorderSpec(1f, 1f, 1f, 1f, edge, edge, edge, edge) : null;
-        RenderMeta meta = new RenderMeta(baseMeta.clipRect(), null, null, baseMeta.fontHeight(), 0f, 0f,
-                baseMeta.originX(), baseMeta.originY(), 1, false, trackBorder);
-        long rangeKey = PaintSupport.partKey(box, PaintKeys.PART_INPUT);
-        addElement(elements, ElementType.RANGE, decor.bounds.px(), decor.bounds.py(), box.w, box.h, rangeData, strong, fill,
-                partsEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, meta, rangeKey);
-    }
-
-    /** 溝の色と枠の色（Chrome の実測: 枠は溝の上で #b2b2b2・値の上で #3b75ba になる 50% の #767676。暗い配色は溝の上で #858585）。 */
-    static final int RANGE_TRACK_LIGHT = 0xFFEFEFEF, RANGE_TRACK_BORDER_LIGHT = 0x80767676;
-
-    static final int RANGE_TRACK_DARK = 0xFF3B3B3B, RANGE_TRACK_BORDER_DARK = 0x80CFCFCF;
-
-    /** レンジの値の文字列（{@code 値:最小:最大}）。 */
-    static String rangeData(SceneLayer box, String val) {
-        String min = box.values().attrs().getOrDefault("min", "0");
-        String max = box.values().attrs().getOrDefault("max", "100");
-        if (val.isEmpty()) val = "50";
-        int colonIdx = val.indexOf(':');
-        if (colonIdx > 0) val = val.substring(0, colonIdx);
-        return val + ":" + min + ":" + max;
-    }
-
-    /** WCAG 2 のコントラスト比（1〜21）。 */
-    static float contrastRatio(int a, int b) {
-        double la = relativeLuminance(a), lb = relativeLuminance(b);
-        return (float) ((Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05));
-    }
-
-    static double relativeLuminance(int argb) {
-        double[] c = new double[3];
-        for (int i = 0; i < 3; i++) {
-            double v = ((argb >>> (16 - 8 * i)) & 0xFF) / 255.0;
-            c[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    /** 1 行の入力欄: 背景の矩形と欄の文字（{@link TextBlock#FIELD}）の 1 項目と、枠。 */
+    void drawBorderedControl(OpList elements, String id, SceneLayer box,
+                                     float innerX, float innerY, float innerW, float innerH, String text, int color, int bgColor, int fallbackRadius,
+                                     ItemProps fieldEvents, ItemProps passiveBorderEvents,
+                                     BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
+                                     int transDur, AnimationSpec colorBgAnim) {
+        long ctrlKey = PaintSupport.partKey(box, PaintKeys.PART_INPUT);
+        if (border.useRoundedBorder()) {
+            decor.drawRoundedBorder(elements, id, box, passiveBorderEvents, border, baseMeta, transDur);
+            addElement(elements, ElementType.RECT, innerX, innerY, innerW, innerH, text, color, bgColor, fieldEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, ctrlKey);
+        } else {
+            addElement(elements, ElementType.RECT, decor.bounds.px(), decor.bounds.py(), box.w, box.h, text, color, bgColor, fieldEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, ctrlKey);
+            if (border.hasBorder()) decor.drawStraightBorders(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
         }
-        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     }
 
-    /** {@code appearance: none} のレンジ。 */
-    static boolean isPlainRange(SceneLayer box) {
-        return "range".equalsIgnoreCase(box.values().attrs().getOrDefault("type", "").trim())
-                && !StyleResolver.isNativeRange(box.node, box.style.typed());
-    }
-
-    /** {@code appearance: none} のチェックボックス・ラジオボタン。 */
-    static boolean isPlainToggle(SceneLayer box) {
-        String type = box.values().attrs().getOrDefault("type", "").trim().toLowerCase(Locale.ROOT);
-        return (type.equals("checkbox") || type.equals("radio")) && !StyleResolver.isNativeToggle(box.node, box.style.typed());
-    }
-
-    /** {@code accent-color}。auto（UA の既定）なら null。 */
+    /** {@code accent-color}（部品の強調色。{@link NativeControls} が読む）。auto（UA の既定）なら null。 */
     static Integer accentColor(SceneLayer box, int textColor) {
         String v = box.style.typed().inheritedPaint.accentColor;
         if (v == null) return null;
@@ -458,22 +300,35 @@ final class ControlPainter {
         return ColorParser.isColor(v) ? ColorParser.parseColor(v) : null;
     }
 
-    void drawBorderedControl(OpList elements, String id, String suffix, ElementType type, SceneLayer box,
-                                     float innerX, float innerY, float innerW, float innerH, String text, int color, int bgColor, int fallbackRadius,
-                                     ItemProps partsEvents, ItemProps innerEvents, ItemProps passiveBorderEvents,
-                                     BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
-                                     int transDur, AnimationSpec colorBgAnim) {
-        int partOrd = "_input".equals(suffix) ? PaintKeys.PART_INPUT :
-                      "_textarea".equals(suffix) ? PaintKeys.PART_TEXTAREA :
-                      "_select".equals(suffix) ? PaintKeys.PART_SELECT : PaintKeys.PART_INPUT;
-        long ctrlKey = PaintSupport.partKey(box, partOrd);
-        if (border.useRoundedBorder()) {
-            decor.drawRoundedBorder(elements, id, box, passiveBorderEvents, border, baseMeta, transDur);
-            addElement(elements, type, innerX, innerY, innerW, innerH, text, color, bgColor, innerEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, ctrlKey);
-        } else {
-            addElement(elements, type, decor.bounds.px(), decor.bounds.py(), box.w, box.h, text, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, ctrlKey);
-            if (border.hasBorder()) decor.drawStraightBorders(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
+    /** 値の属性 {@code val} の {@code min}〜{@code max} の中の割合（0〜1。読めない値は 50・0・100。範囲が空なら 0。{@link NativeControls} が読む）。 */
+    static float valueRatio(String val, String min, String max) {
+        float v = parseOr(val, 50f), lo = parseOr(min, 0f), hi = parseOr(max, 100f);
+        return hi > lo ? Math.clamp((v - lo) / (hi - lo), 0f, 1f) : 0f;
+    }
+
+    /** {@code range} の値の割合（値が空なら中央。「値:最小:最大」の形なら値だけを読む）。 */
+    static float rangeRatio(java.util.Map<String, String> attrs) {
+        String val = attrs.getOrDefault("value", "");
+        if (val.isEmpty()) val = "50";
+        int colon = val.indexOf(':');
+        if (colon > 0) val = val.substring(0, colon);
+        return valueRatio(val, attrs.getOrDefault("min", "0"), attrs.getOrDefault("max", "100"));
+    }
+
+    private static float parseOr(String s, float fallback) {
+        if (s == null || s.isEmpty()) return fallback;
+        try {
+            return Float.parseFloat(s.trim());
+        } catch (NumberFormatException e) {
+            return fallback;
         }
+    }
+
+    /** 部品の欄の文字の並べ方 {@code block} を載せた写し（{@code events} は変えない）。 */
+    private static ItemProps field(ItemProps events, TextBlock block) {
+        ItemProps p = events.copy();
+        TextProps t = p.text();
+        return p.text((t != null ? t : TextProps.DEFAULT).withBlock(block));
     }
 
     /**
