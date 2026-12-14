@@ -24,16 +24,13 @@ import java.util.IdentityHashMap;
  * <p>DOM Standard §4.3 に準拠し、DOM変異（childList, attributes, characterData）を
  * 監視中の各 {@link MutationObserver} へ振り分ける。</p>
  *
- * <p>LIMITATION(制約): JavaScript のマイクロタスクを持たないため、
- * 変異通知はクライアント tick（再スタイルの直前）または手動 flush() でまとめて配信する。
- * README の "Not supported" に対応。</p>
+ * <p>JavaScript のマイクロタスクを持たないので、記録はビューのフレームの始め（{@code EngineView#flushInvalidation}。再スタイルの前）に
+ * {@link #flush} でまとめて渡す: 変更の中では呼ばず、描く前には必ず届く。知らせの中の変更も同じフレームで次の回として渡す。
+ * API の {@link MutationObserver#create} の口は {@code EngineContext} の静的初期化が結ぶ。</p>
  */
 public final class MutationObserverManager {
-
-    static {
-        // API 側のファクトリプロバイダを初期化
-        MutationObserver.Factory.provider = HtmlMutationObserver::new;
-    }
+    /** 1 フレームで続けて渡す回数の上限（知らせが互いに変更し合う輪で止まらないように。残りは次のフレームで渡す）。 */
+    private static final int MAX_ROUNDS = 32;
 
     /** 節が属する文書。文書に繋がっていない節は null。 */
     @Nullable
@@ -116,9 +113,19 @@ public final class MutationObserverManager {
      * 保留中の変異レコードを各 observer のコールバックに配信する。
      */
     public static void flush(HtmlDocument doc) {
-        for (HtmlMutationObserver obs : doc.mutationObservers()) {
-            obs.deliver();
+        for (int round = 0; round < MAX_ROUNDS && hasPending(doc); round++) {
+            for (HtmlMutationObserver obs : doc.mutationObservers()) {
+                obs.deliver();
+            }
         }
+    }
+
+    /** まだ渡していない記録があるか。 */
+    public static boolean hasPending(HtmlDocument doc) {
+        for (HtmlMutationObserver obs : doc.mutationObservers()) {
+            if (!obs.disconnected && !obs.queue.isEmpty()) return true;
+        }
+        return false;
     }
 
     /**

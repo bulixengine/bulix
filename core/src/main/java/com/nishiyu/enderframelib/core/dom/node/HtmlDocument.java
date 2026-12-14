@@ -244,9 +244,19 @@ public class HtmlDocument extends HtmlNode implements Document {
         return new MediaQueryList(text, layoutQuery != null && layoutQuery.matchMedia(text));
     }
 
+    /**
+     * 監視を始めた（観測者を足した、または観測者が新しい対象を足した）: 次のフレームで、レイアウトが変わらなくても観測者へ知らせる
+     * （監視の最初の 1 回。Intersection Observer §3.2.5・Resize Observer §3.4）。
+     */
     @Override
     public void addLayoutObserver(Document.LayoutObserver observer) {
         if (!layoutObservers.contains(observer)) layoutObservers.add(observer);
+        layoutObserversAdded = true;
+    }
+
+    /** 最初の知らせを待つ観測者がいるか（{@link #addLayoutObserver} の後、まだ {@link #notifyLayoutObservers} していない）。 */
+    public boolean layoutObserversAdded() {
+        return layoutObserversAdded;
     }
 
     @Override
@@ -255,6 +265,7 @@ public class HtmlDocument extends HtmlNode implements Document {
     }
 
     private boolean deliveringLayoutObservers;
+    private boolean layoutObserversAdded;
 
     private final List<com.nishiyu.enderframelib.core.dom.node.MutationObserverManager.HtmlMutationObserver> mutationObservers =
             new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -265,7 +276,9 @@ public class HtmlDocument extends HtmlNode implements Document {
     }
 
     public void notifyLayoutObservers() {
-        if (deliveringLayoutObservers || layoutObservers.isEmpty()) return;
+        if (deliveringLayoutObservers) return;
+        layoutObserversAdded = false;
+        if (layoutObservers.isEmpty()) return;
         deliveringLayoutObservers = true;
         try {
             for (Document.LayoutObserver observer : layoutObservers) {

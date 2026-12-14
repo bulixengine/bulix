@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.ChangeKind;
 import com.nishiyu.enderframelib.core.dom.node.ChangeLedger;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
+import com.nishiyu.enderframelib.core.dom.node.MutationObserverManager;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
@@ -536,6 +537,9 @@ public final class EngineView implements AutoCloseable {
     /** 描画キューから呼ばれる、このビュー 1 回分の無効化処理。 */
     public void flushInvalidation() {
         if (document == null || document.root == null) return;
+        HtmlDocument live = document.root instanceof HtmlDocument d ? d : null;
+        // 変更の記録を MutationObserver へ渡す（マイクロタスクの代わり。知らせの中の変更もこのフレームの台帳へ入る）
+        if (live != null) MutationObserverManager.flush(live);
         smoothScrolls.advanceTo(nowMs()); // 減速して近づけるスクロールを、補間と同じビューの時刻で進める
         if (document.adoptedRulesChanged()) { // Java から規則が採用された（HtmlDocument#adoptStyleRules）: シートを作り直して全体を解き直す
             document.rebuildSheet(rootW, rootH, devicePixelRatio);
@@ -555,6 +559,14 @@ public final class EngineView implements AutoCloseable {
         } finally {
             framing = false;
         }
+        // 監視を始めた観測者へ最初の 1 回を知らせる（シーンを組み直したフレームは publishLayoutToDom が知らせ済み）
+        if (live != null && live.layoutObserversAdded() && v3.hasScene()) live.notifyLayoutObservers();
+    }
+
+    /** 次のフレームで観測者へ渡すものがあるか（MutationObserver の記録・最初の知らせを待つ交差と大きさの観測者）。 */
+    public boolean observersPending() {
+        if (document == null || !(document.root instanceof HtmlDocument live)) return false;
+        return live.layoutObserversAdded() || MutationObserverManager.hasPending(live);
     }
 
     /** {@link #flushInvalidation} の、台帳を凍結した後。 */
@@ -630,6 +642,8 @@ public final class EngineView implements AutoCloseable {
         if (!v3.takeScrollChange(scrollState)) return; // スクロールコンテナが動いていない
         paintVersion++;
         if (boxLayoutQuery != null) boxLayoutQuery.invalidateDynamic();
+        // 見えている範囲が変わった: 交差の観測者へ知らせる（大きさの観測者は変わらないので知らせない）
+        if (document != null && document.root instanceof HtmlDocument live) live.notifyLayoutObservers();
     }
 
     /** 診断: スクロールだけの更新をシーンを組み直さずに済ませた回数（このビュー）。 */
