@@ -25,6 +25,9 @@ public final class EngineContext implements BindingHooks {
     static {
         // L3（DOM）の Bindings が上位層を参照せずに、このスレッドの文脈の翻訳・JSON 解析を引けるようにする（層の逆転）。
         BindingHooks.install(EngineContext::current);
+        // API の MutationObserver.create が DOM の実装を作れるようにする（読み込みの順に依らず、文脈を作る前に 1 回だけ結ぶ）
+        com.nishiyu.enderframelib.api.dom.MutationObserver.Factory.provider =
+                com.nishiyu.enderframelib.core.dom.node.MutationObserverManager.HtmlMutationObserver::new;
         // L5 の PaintServices が、このスレッドの文脈（HostServices）の SVG・書体・固有サイズを引けるようにする。
         com.nishiyu.enderframelib.core.paint.PaintServices.bindSource(() -> current().host);
         com.nishiyu.enderframelib.core.raster.svg.SvgSources.bindSource(() -> current().host);

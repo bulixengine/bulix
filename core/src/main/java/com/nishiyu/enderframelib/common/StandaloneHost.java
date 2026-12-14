@@ -414,7 +414,7 @@ public final class StandaloneHost implements AutoCloseable {
     private Wake currentWake() {
         boolean now = redraw || router.redrawPending() || animating || lastNow < compositorUntil || !ui.smoothScrolls().isEmpty()
                 || ui.invalidationLevel() != EngineView.InvalidationLevel.NONE || ui.interactionState().changeLedger().hasPending()
-                || ui.timers().hasAnimationFrames() || ui.scene3d().changeSignature() != sceneSignature;
+                || ui.timers().hasAnimationFrames() || ui.scene3d().changeSignature() != sceneSignature || ui.observersPending();
         Wake was = wake;
         long due = ui.timers().nextDueMs();
         Clock c = ui.clock();
