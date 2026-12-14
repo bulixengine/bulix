@@ -208,7 +208,8 @@ final class RetainedLayers {
                 scissors.add(x0, y0, x1, y1);
             }
             extra.addTo(rootDamage, scissors);
-            rootDamage.seal();
+            if (r.cpuOnly()) rootDamage.sealBlocks(); // 散った範囲は重ならない塊に分けて描く（M9-2K）
+            else rootDamage.seal();
         }
         extra.clear();
         store.begin(full, full ? null : scissors.toScissor());
@@ -276,6 +277,7 @@ final class RetainedLayers {
             }
             return out;
         }
+        if (rootDamage.blockCount() > 1) return SceneRasterizer.blockRects(rootDamage, dpr); // 塊に分けた根の段（M9-2K）
         boolean none = rootDamage.isEmpty();
         repaint[0] = none ? -1e9f : rootDamage.x0() / dpr;
         repaint[1] = none ? -1e9f : rootDamage.y0() / dpr;
@@ -470,6 +472,13 @@ final class RetainedLayers {
             DamageRegion d = r.damage;
             if (d.isEmpty()) return;
             int e = r.filterReach();
+            if (e == 0 && d.blockCount() > 1) { // 範囲を塊に分けた: 塊ごとに写す（塊の間の画面は前のフレームの絵。M9-2K）
+                for (int k = 0; k < d.blockCount(); k++) {
+                    int bx0 = Math.max(x0, d.blockX0(k)), by0 = Math.max(y0, d.blockY0(k)), bx1 = Math.min(x1, d.blockX1(k)), by1 = Math.min(y1, d.blockY1(k));
+                    if (bx1 > bx0 && by1 > by0) store.paste(i, bx0, by0, bx1, by1);
+                }
+                return;
+            }
             x0 = Math.max(x0, d.x0() - e);
             y0 = Math.max(y0, d.y0() - e);
             x1 = Math.min(x1, d.x1() + e);
@@ -519,7 +528,10 @@ final class RetainedLayers {
         int[] scissor = null;
         if (!full) {
             region.reset(w, h);
-            if (!rootDamage.isEmpty()) region.add(rootDamage.x0(), rootDamage.y0(), rootDamage.x1(), rootDamage.y1());
+            for (int k = 0, n = rootDamage.blockCount(); k < n && !rootDamage.isEmpty(); k++) {
+                if (n == 1) region.add(rootDamage.x0(), rootDamage.y0(), rootDamage.x1(), rootDamage.y1());
+                else region.add(rootDamage.blockX0(k), rootDamage.blockY0(k), rootDamage.blockX1(k), rootDamage.blockY1(k));
+            }
             for (Surface l : layers) {
                 if (l == null || l.nested) continue; // グループの内側の層の範囲は、走査器が根の段の範囲に入れた
                 boolean moved = l.present != l.prevPresent || l.dirty || (l.present && (!Objects.equals(l.toScreen, l.prevToScreen)

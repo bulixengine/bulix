@@ -53,8 +53,8 @@ final class RetainedSegments {
     void begin(boolean full, DamageRegion damage) {
         this.full = full;
         this.damage = damage;
-        // 前の走査が並びの変化で段を閉じずに終わった（同じフレームを全面で描き直す）: 描いた分を捨てる
-        if (open >= 0) screen.clearDirty();
+        // 前の走査が並びの変化で段を閉じずに終わった（同じフレームを描き直す）: 描いた分は前の範囲のタイルの中で、今の範囲（前の範囲に足した
+        // もの）のタイルが覆うので下で消える。描いた範囲の外接矩形で消すと、範囲を塊に分けたフレームでは塊の間の前のフレームの絵まで消す（M9-2K）
         open = -1;
         screen.dirty().reset();
         if (full) screen.clearAll(0);
