@@ -4,7 +4,7 @@
 # allocTol=N の行は allocBytes を ±N% で比べる（JIT で確保量が揺れる行。経路の回数は同じ。C2 がどの呼び出しをインライン化して脱出解析で消すかがコンパイルの時期と OS・JDK で変わる。-XX:-DoEscapeAnalysis で回すと揺れが消えるので、原因の切り分けに使う。計画書の M3d-9）。更新しても保つ。
 showcase idle | allocBytes=88 drawn=0 elements=164 items=634
 showcase hover | allocBytes=66424 drawn=600 elements=164 items=634
-showcase text | allocBytes=60052 drawn=600 elements=164 items=639
+showcase text | allocBytes=58000 drawn=600 elements=164 items=639
 showcase style | allocBytes=43404 drawn=600 elements=164 items=634 allocTol=8
 showcase scroll | allocBytes=776 drawn=0 elements=164 items=634
 showcase inherited | allocBytes=242458 drawn=600 elements=164 items=634
