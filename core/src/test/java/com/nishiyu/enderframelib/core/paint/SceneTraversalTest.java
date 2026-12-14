@@ -32,12 +32,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SceneTraversalTest {
     private static final int W = 400, H = 300;
 
-    /** たどった順の項目・錨と、中身の子をたどる範囲を聞かれた中身（{@code contentCull}）。 */
+    /** たどった順の項目・錨と、子をたどる範囲を聞かれた錨のうち中身の節の錨の中身（{@code childCull}。{@link #walk} が絞る）。 */
     private static final class Rec implements SceneTraversal.Visitor {
         final List<TestItem> items = new ArrayList<>();
         final List<WalkAnchor> parents = new ArrayList<>();
         final List<WalkAnchor> anchors = new ArrayList<>();
-        final List<SceneTraversal.Content> began = new ArrayList<>();
+        List<SceneTraversal.Content> began = new ArrayList<>();
+        final List<WalkAnchor> asked = new ArrayList<>();
         List<SceneTraversal.Content> contents = List.of();
         com.nishiyu.enderframelib.core.paint.scene.DisplayScene scene;
 
@@ -56,8 +57,8 @@ class SceneTraversalTest {
         }
 
         @Override
-        public float[] contentCull(SceneTraversal.Content c) {
-            began.add(c);
+        public float[] childCull(WalkAnchor a) {
+            if (!asked.contains(a)) asked.add(a);
             return null;
         }
 
@@ -92,6 +93,9 @@ class SceneTraversalTest {
         r.scene = s.scene();
         t.walk(s.scene(), s.properties(), null, r);
         r.contents = t.contents();
+        List<SceneTraversal.Content> began = new ArrayList<>(); // 箱の錨にも聞く（M9-2K）: 中身の節の錨に聞いたものだけ
+        for (WalkAnchor a : r.asked) for (SceneTraversal.Content c : r.contents) if (c.anchor == a) began.add(c);
+        r.began = began;
         return r;
     }
 

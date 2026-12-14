@@ -112,8 +112,9 @@ final class OutsideSceneRecord {
     /**
      * 前の走査で描いた項目のうち、動く項目（自分か祖先の錨の補間が動いていた）・時刻 {@code prevNow} か {@code now} に補間が動いている項目・外の事情で
      * 描く項目の、前に描いた範囲を {@code damage} へ足す。変形・不透明度の補間でも全面にしない（M3e-7。今の姿勢の範囲は描く前に
-     * {@link MotionDamage} が足す。以前は子孫の位置と層が変わるので全面にしていた）。動く項目を動かしていた補間が今は止まっていれば（前のフレームの
-     * 後に終わった）、終わった後の位置を求めずに全面にする（補間 1 つの終わりに 1 度）。保つ層の中の項目は、その層の範囲（{@code layers}）へ足す
+     * {@link MotionDamage} が足す。以前は子孫の位置と層が変わるので全面にしていた）。動く項目を動かしていた補間が今は止まっていても（前のフレームの
+     * 後に終わった）全面にしない: 止まった後の姿勢の範囲は、描く前の走査が記録を書いた走査の時刻に動いていた節をたどって足す（M9-2K。以前は
+     * 終わった後の位置を求めずに全面にし、スクロールの中身の層の中のホバーの補間が終わるたびに層の全部を描き直した）。保つ層の中の項目は、その層の範囲（{@code layers}）へ足す
      * （M3g-2）。層割りの形が前の走査と違えば、層の中の項目の記録は振り分けない（残る層は全面で、抜けた層の範囲は描画側が根の段で描き直す。
      * M9-2F。以前は層の位置が無い記録で根を全面にした）。
      */
@@ -126,10 +127,6 @@ final class OutsideSceneRecord {
             SceneDamage.Rects to = s < 0 ? damage : layers.of(s);
             if (to.full()) continue;
             long cause = r.causes[k];
-            if (cause != NONE && !(now < cause)) {
-                to.setFull("animation-ended");
-                continue;
-            }
             if (!r.hasBox[k]) continue;
             boolean active = activeAt(r.until[k], now, prevNow);
             if (cause != NONE || r.external[k] || active) to.add(r.box[k * 4], r.box[k * 4 + 1], r.box[k * 4 + 2], r.box[k * 4 + 3]);

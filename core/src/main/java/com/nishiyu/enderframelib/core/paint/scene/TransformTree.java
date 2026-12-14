@@ -77,6 +77,14 @@ public final class TransformTree {
         return timeMs == this.timeMs && o == this.offsets ? this : new TransformTree(null, motion, unculled, origin, o, timeMs);
     }
 
+    /**
+     * シーン {@code scene} の、前に描いたフレームの後に止まった曲線 {@code ended}（{@link MotionFrame#endedBetween}）の節から根まで（M9-2K）。描く前の
+     * 走査が止まった後の姿勢の範囲を求めるときだけ作る（論理の側が捨てた曲線の節は、今のフレームの木の {@link #unculled} に無い）。記憶しない。
+     */
+    public static MovingLayers unculledFor(DisplayScene scene, MotionFrame ended) {
+        return ended == null || ended.isEmpty() ? MovingLayers.NONE : MovingLayers.of(scene, ended);
+    }
+
     /** 動いている錨の曲線（走査器は自分のフレームの時刻で引く）。 */
     public MotionFrame motion() {
         return motion;

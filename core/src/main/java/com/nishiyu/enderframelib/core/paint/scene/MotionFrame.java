@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.box.StackingMotion;
 import com.nishiyu.enderframelib.core.box.BoxNode;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 
 import java.util.Arrays;
 
@@ -94,10 +95,53 @@ public final class MotionFrame {
         return i >= 0 ? curves[i] : null;
     }
 
+    /**
+     * 錨の項目 {@code anchor} が引く曲線（無ければ null）: 節の錨だけが節の曲線を引く（スクロールの中身・つまみの錨は同じ節でも変形と不透明度を
+     * 持たない）。
+     */
+    public MotionCurve anchorCurve(PaintItem anchor) {
+        return keys.length == 0 || !(anchor instanceof OpItem it) || !it.isNodeAnchor() ? null : curve(it.motionKey());
+    }
+
+    /**
+     * 部品 {@code el} が引く曲線（無ければ null）: 祖先から継いだ文字色のキーフレームは祖先の曲線（開始時刻は祖先の曲線が持つ）、補間を宣言した
+     * 部品は自分の節の曲線。
+     */
+    public MotionCurve itemCurve(PaintItem el) {
+        if (keys.length == 0 || !(el instanceof OpItem it)) return null;
+        if (inheritsKeyframes(el)) return curve(it.animKey());
+        boolean animated = el.animDef() != null && !el.animDef().isEmpty();
+        return animated || el.transitionDuration() > 0 ? curve(it.motionKey()) : null;
+    }
+
+    /** 部品 {@code el} が祖先から継いだキーフレームの曲線を引くか（{@link #itemCurve}）。 */
+    public static boolean inheritsKeyframes(PaintItem el) {
+        return el instanceof OpItem it && it.animKey() != 0 && el.animDef() != null && !el.animDef().isEmpty();
+    }
+
     /** 時刻 {@code now} に動いている曲線があるか。 */
     public boolean activeAt(long now) {
         for (MotionCurve c : curves) if (c.activeAt(now)) return true;
         return false;
+    }
+
+    /**
+     * 時刻 {@code since} に動いていて、{@code now} には止まった曲線だけの値（無ければ {@link #NONE}。M9-2K）。走査器は前に描いたフレームの値から
+     * これを作り、論理の側が終わった曲線を捨てた後のフレームでも、終わった後の姿勢の範囲を求める節を引く。
+     */
+    public MotionFrame endedBetween(long since, long now) {
+        int n = 0;
+        for (MotionCurve c : curves) if (c.activeAt(since) && !c.activeAt(now)) n++;
+        if (n == 0) return NONE;
+        int[] k = new int[n];
+        MotionCurve[] cs = new MotionCurve[n];
+        for (int i = 0, j = 0; i < curves.length; i++) {
+            if (curves[i].activeAt(since) && !curves[i].activeAt(now)) {
+                k[j] = keys[i];
+                cs[j++] = curves[i];
+            }
+        }
+        return new MotionFrame(k, cs);
     }
 
 }
