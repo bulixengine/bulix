@@ -58,6 +58,7 @@ class DrawOpsTest {
         assertEquals(h.parentKey(), item.parentKey(), what + "parentKey");
         assertEquals(h.fontFamily(), item.fontFamily(), what + "fontFamily");
         assertEquals(h.text(), item.textProps(), what + "textProps");
+        assertEquals(h.figure(), item.figure(), what + "figure");
         assertEquals(h.relativeOrigin(), item.relativeOrigin(), what + "relativeOrigin");
         assertEquals(Float.floatToRawIntBits(h.skew()), Float.floatToRawIntBits(item.skew()), what + "skew");
         assertEquals(Float.floatToRawIntBits(h.shadowBlur()), Float.floatToRawIntBits(item.shadowBlur()), what + "shadowBlur");
@@ -332,12 +333,17 @@ class DrawOpsTest {
                         0xFF000000, 0xFFFFFFFF))
                 .pointerEventsNone(true).transition(40 + seed, "ease-in", "opacity").skew(-7f).relativeOrigin(true).fontFamily("Mono")
                 .text(new com.nishiyu.enderframelib.core.paint.model.TextProps(300 + seed, true, 1.5f + seed, "kern=0", 87.5f,
-                        3, true, 2f, 0xFF112233));
+                        3, true, 2f, 0xFF112233, com.nishiyu.enderframelib.core.paint.model.TextBlock.FIELD))
+                .figure(com.nishiyu.enderframelib.core.paint.model.ItemFigure.builder()
+                        .pill(com.nishiyu.enderframelib.core.paint.model.ItemFigure.Len.px(seed), com.nishiyu.enderframelib.core.paint.model.ItemFigure.Len.ZERO,
+                                com.nishiyu.enderframelib.core.paint.model.ItemFigure.Len.ofW(0.5f), com.nishiyu.enderframelib.core.paint.model.ItemFigure.Len.ofH(1f),
+                                com.nishiyu.enderframelib.core.paint.model.ItemFigure.Ink.ITEM_COLOR).build());
     }
 
     @Test
     void typedTextPropsRoundTripThroughTheMetaWordsAndDefaultsCarryNoWord() {
-        var tp = new com.nishiyu.enderframelib.core.paint.model.TextProps(700, false, 0f, null, 100f, 1, false, 0f, 0);
+        var tp = new com.nishiyu.enderframelib.core.paint.model.TextProps(700, false, 0f, null, 100f, 1, false, 0f, 0,
+                com.nishiyu.enderframelib.core.paint.model.TextBlock.LINES);
         DrawOpsBuilder b = new DrawOpsBuilder();
         DrawOpsBuilder.Hints with = new DrawOpsBuilder.Hints().parent("p", 0x5L).text(tp);
         b.add(ElementType.TEXT, 0, ImageFitMode.FILL, PaintKeys.keyOf(5, PaintParts.text(0)), 1f, 2f, 3f, 4f, "a", 5, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,

@@ -382,20 +382,13 @@ public final class BoxDecorationPainter {
                                          ItemProps partsEvents, ItemProps passiveBorderEvents,
                                          BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
                                          int transDur, AnimationSpec colorBgAnim, List<BoxDecorations.Shadow> shadows) {
-        ElementType bgType = ElementType.RECT;
-        if (box.def.role() == ElementRole.BUTTON) {
-            bgType = ElementType.BUTTON;
-        } else if (box.def.role() == ElementRole.LINK) {
-            bgType = ElementType.A;
-        }
-        boolean isInteractiveBox = bgType != ElementType.RECT;
         long bgKey = PaintSupport.partKey(box, PaintKeys.PART_BG);
 
         if (border.isCircle() && border.hasBorder()) {
             int thickness = border.maxThickness();
             String bData = thickness + ":" + border.bcTop() + "," + border.bcRight() + "," + border.bcBottom() + "," + border.bcLeft();
             CircleBorderSpec cbSpec = new CircleBorderSpec(thickness, border.bcTop(), border.bcRight(), border.bcBottom(), border.bcLeft());
-            addElement(elements, bgType, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), "", color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, bgKey);
+            addElement(elements, ElementType.RECT, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), "", color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, bgKey);
             drawBackgroundImages(elements, box, id, normalizedClip, radii, border, passiveBorderEvents, fontHVal, ox, oy);
             drawInsetShadows(elements, box, id, shadows, border, normalizedClip, fontHVal, ox, oy);
             long cbKey = PaintSupport.partKey(box, PaintKeys.PART_CIRCLE_BORDER);
@@ -417,7 +410,7 @@ public final class BoxDecorationPainter {
                         new RenderMeta(normalizedClip, areaRadii, null, fontHVal, ox, oy, 1, false), bglKey);
             }
             // 角丸の箱でも背景は枠線ボックスいっぱい（枠線の下まで）に塗り、枠線をその上に重ねる（付録 E）
-            addElement(elements, bgType, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), "", color, bgFill, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, bgKey);
+            addElement(elements, ElementType.RECT, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), "", color, bgFill, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, bgKey);
             drawBackgroundImages(elements, box, id, normalizedClip, radii, border, passiveBorderEvents, fontHVal, ox, oy);
             drawInsetShadows(elements, box, id, shadows, border, normalizedClip, fontHVal, ox, oy);
             // border-image（9-slice）が描ければ、枠線の通常の描画に代わる（枠線の太さは配置にそのまま効く）

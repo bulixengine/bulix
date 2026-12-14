@@ -56,13 +56,17 @@ class LocalInputValueTest {
     @Test
     void rangeSelectAndTextareaValuesAreRenderedFromTheDomValue() {
         try (EngineView v = view()) {
-            String rangeBefore = item(v, "r_input").text();
+            var rangeBefore = item(v, "r_input").figure();
             v.edits().value("r", "7:0:10"); // MOD のドラッグは「値:最小:最大」で入れる
             v.flushInvalidation();
             assertEquals("7", v.findNode("r").getAttribute("value"), "DOM には値だけを書く");
-            String rangeAfter = item(v, "r_input").text();
-            assertNotEquals(rangeBefore, rangeAfter);
-            assertTrue(rangeAfter.startsWith("7"), "range の描画の値は新しい値: " + rangeAfter);
+            TestItem range = item(v, "r_input");
+            var rangeAfter = range.figure();
+            assertNotEquals(rangeBefore, rangeAfter, "つまみの位置が変わる");
+            // range の描画の値は新しい値: つまみ（最後の図形）の中心は 8px + 0.7 × (幅 − 16px)
+            float w = range.width(), h = range.height();
+            int thumb = rangeAfter.size() - 1;
+            assertEquals(8f + 0.7f * (w - 16f), (rangeAfter.len(thumb, 0, w, h) + rangeAfter.len(thumb, 2, w, h)) / 2f, 1e-3f);
 
             v.edits().value("s", "b");
             v.flushInvalidation();

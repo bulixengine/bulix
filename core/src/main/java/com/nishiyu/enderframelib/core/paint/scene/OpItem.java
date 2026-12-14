@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
+import com.nishiyu.enderframelib.core.paint.model.ItemFigure;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.PaintParts;
@@ -64,6 +65,7 @@ public final class OpItem implements PaintItem {
     ShaderGradient gradient;
     String font, easing, property;
     TextProps textProps;
+    ItemFigure figure;
     LayerSpec layerSpec;
     int delayMs;
 
@@ -88,7 +90,7 @@ public final class OpItem implements PaintItem {
         text = null; events = null; anim = null; owner = null;
         clearMeta();
         metaClip = null; radii = null; circle = null; rounded = null; parentId = null; shape = null; gradient = null;
-        font = null; textProps = null; easing = null; property = null; layerSpec = null;
+        font = null; textProps = null; figure = null; easing = null; property = null; layerSpec = null;
         clip = null; ownClip = null; parentOverride = null; layerOverride = null;
     }
 
@@ -232,6 +234,8 @@ public final class OpItem implements PaintItem {
     @Override public String fontFamily() { return (mf & MetaWords.FONT) != 0 ? font : null; }
 
     @Override public TextProps textProps() { return (mf & MetaWords.TEXT) != 0 ? textProps : null; }
+
+    @Override public ItemFigure figure() { return (mf & MetaWords.FIGURE) != 0 ? figure : null; }
 
     @Override
     public LayerSpec layer() {

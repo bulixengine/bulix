@@ -385,6 +385,7 @@ public final class DrawOpsBuilder {
         private boolean relativeOrigin;
         private String fontFamily;
         private com.nishiyu.enderframelib.core.paint.model.TextProps text;
+        private com.nishiyu.enderframelib.core.paint.model.ItemFigure figure;
 
         /** 全ての欄を既定値にする。 */
         public Hints clear() {
@@ -402,6 +403,7 @@ public final class DrawOpsBuilder {
             relativeOrigin = false;
             fontFamily = null;
             text = null;
+            figure = null;
             return this;
         }
 
@@ -430,6 +432,8 @@ public final class DrawOpsBuilder {
         public Hints fontFamily(String v) { fontFamily = v; return this; }
         /** 文字の型付きの指定（太さ・斜体・字間・飾り・影・縁取り。既定値なら null にする）。 */
         public Hints text(com.nishiyu.enderframelib.core.paint.model.TextProps v) { text = v == null || v.isDefault() ? null : v; return this; }
+        /** 項目の箱に相対の部品の図形（無ければ null。M9-3C ②）。 */
+        public Hints figure(com.nishiyu.enderframelib.core.paint.model.ItemFigure v) { figure = v; return this; }
 
         /** 影の形と（{@code gradientToo} なら）グラデーションを {@code (dx, dy)} だけずらす（命令の座標を原点からにするとき）。 */
         public Hints shift(float dx, float dy, boolean gradientToo) {
@@ -452,6 +456,7 @@ public final class DrawOpsBuilder {
         boolean relativeOrigin() { return relativeOrigin; }
         String fontFamily() { return fontFamily; }
         com.nishiyu.enderframelib.core.paint.model.TextProps text() { return text; }
+        com.nishiyu.enderframelib.core.paint.model.ItemFigure figure() { return figure; }
 
         /** {@code o}（null なら空）の欄を写す。 */
         void copyFrom(Hints o) {
@@ -473,6 +478,7 @@ public final class DrawOpsBuilder {
             relativeOrigin = o.relativeOrigin;
             fontFamily = o.fontFamily;
             text = o.text;
+            figure = o.figure;
         }
 
         /**
@@ -488,14 +494,14 @@ public final class DrawOpsBuilder {
                     && transitionDelayMs == o.transitionDelayMs && java.util.Objects.equals(transitionEasing, o.transitionEasing)
                     && java.util.Objects.equals(transitionProperty, o.transitionProperty)
                     && Float.floatToRawIntBits(skew) == Float.floatToRawIntBits(o.skew) && relativeOrigin == o.relativeOrigin
-                    && java.util.Objects.equals(fontFamily, o.fontFamily) && java.util.Objects.equals(text, o.text);
+                    && java.util.Objects.equals(fontFamily, o.fontFamily) && java.util.Objects.equals(text, o.text) && figure == o.figure;
         }
 
         /** 全ての欄が既定値か（float は値で比べ、-0 も既定値とみなす。空の付帯情報は語を持たない）。 */
         public boolean isEmpty() {
             return parentId == null && parentKey == 0L && title == null && shadowBlur == 0f && shadowShape == null && shaderGradient == null
                     && !pointerEventsNone && transitionDelayMs == 0 && transitionEasing == null && transitionProperty == null && skew == 0f
-                    && !relativeOrigin && fontFamily == null && text == null;
+                    && !relativeOrigin && fontFamily == null && text == null && figure == null;
         }
     }
 }

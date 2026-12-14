@@ -2,6 +2,8 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.paint.OverlayOps;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.model.TextProps;
+import com.nishiyu.enderframelib.core.paint.model.TextBlock;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
@@ -35,8 +37,12 @@ class ControlTextBaselineTest {
         return new StandaloneHost(HTML, 500, 300, SystemFonts.system());
     }
 
-    private static TestItem item(List<TestItem> items, ElementType type) {
-        return items.stream().filter(i -> i.type() == type).findFirst().orElseThrow(() -> new AssertionError(type + " の項目が無い"));
+    /** 部品の欄の項目（描画 ID {@code id}）。欄の文字は矩形の項目で、並べ方 {@code block} を持つ（M9-3C ②）。 */
+    private static TestItem item(List<TestItem> items, String id, TextBlock block) {
+        TestItem it = items.stream().filter(i -> i.id().equals(id)).findFirst().orElseThrow(() -> new AssertionError(id + " の項目が無い"));
+        assertEquals(ElementType.RECT, it.type(), id);
+        assertEquals(block, TextProps.blockOf(it.textProps()), id + " の文字の並べ方");
+        return it;
     }
 
     @Test
@@ -53,7 +59,7 @@ class ControlTextBaselineTest {
                 // 行に揃える位置: 部品の文字のベースラインが行のベースラインに乗る（以前は部品の下の余白の端）
                 assertEquals(lineBaseline, loc.y() + tb, 0.51f, id + " の文字のベースラインが行と揃わない");
                 // 描く位置: 部品の項目（層の border-box の座標）は記録した値を自分の上端からのベースラインとして持つ
-                TestItem it = item(items, id.equals("fld") ? ElementType.INPUT : ElementType.SELECT);
+                TestItem it = item(items, id.equals("fld") ? "fld_input" : "sel_select", TextBlock.FIELD);
                 assertEquals(tb, it.y() + it.baseline(), 0.01f, id + " の項目のベースラインが記録と違う");
             }
         }
@@ -84,7 +90,7 @@ class ControlTextBaselineTest {
             // 内容ボックスの上端（枠線 1 + パディング 2）から、20px の行の並びのベースライン
             float contentTop = loc.bT() + loc.pT();
             assertTrue(tb > contentTop && tb < contentTop + 20f, "最初の行のベースライン " + tb + " が最初の行の中に無い");
-            TestItem ta = item(TestItems.of(v), ElementType.TEXTAREA);
+            TestItem ta = item(TestItems.of(v), "ta_textarea", TextBlock.LINES);
             assertEquals(tb, ta.y() + ta.baseline(), 0.01f, "textarea の項目（層の border-box の座標）のベースラインが記録と違う");
         }
     }

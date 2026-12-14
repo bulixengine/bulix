@@ -1,25 +1,51 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.common.SoftwareRendering;
+import com.nishiyu.enderframelib.common.TestItem;
+import com.nishiyu.enderframelib.common.TestItems;
+import com.nishiyu.enderframelib.common.FrameRender;
+import com.nishiyu.enderframelib.common.UiDocumentCompiler;
+import com.nishiyu.enderframelib.common.Document;
+import com.nishiyu.enderframelib.core.dom.InteractionState;
+import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ElementType.RasterRoute;
+import com.nishiyu.enderframelib.core.paint.model.TextBlock;
+import com.nishiyu.enderframelib.core.paint.model.TextProps;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
+import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** S3: 表示項目の種類（{@link ElementType}）の分類が網羅され、全種類をソフトウェアが描けること。 */
+/**
+ * S3・M9-3C ②: 描く項目の種類（{@link ElementType}）は原始的な命令だけで、分類が網羅され、全ての部品が原始的な命令で描ける。
+ * フォームの部品の種類（以前の {@code INPUT}〜{@code A} の 10 種）と部品の経路（以前の {@code TEXTAREA}・{@code RANGE}・{@code PROGRESS}・
+ * {@code TOGGLE}・{@code TEXT_ALWAYS}）は持たない。
+ */
 class ElementTypeClassificationTest {
+
+    /** 原始的な命令の語彙（決定 DM）。部品の種類を足すとここで落ちる（部品は矩形・文字・図形 {@code ItemFigure} を出す）。 */
+    private static final Set<String> PRIMITIVES = Set.of("NODE", "RECT", "TEXT", "IMAGE", "VIDEO", "CANVAS", "SCENE", "CIRCLE_BORDER", "ROUNDED_BORDER");
+
+    @Test
+    void theItemTypesAreThePrimitiveVocabulary() {
+        Set<String> names = Stream.of(ElementType.values()).map(Enum::name).collect(Collectors.toSet());
+        assertEquals(PRIMITIVES, names, "描く項目の種類は原始的な命令だけ（部品の種類を戻さない）");
+        assertEquals(EnumSet.of(RasterRoute.SCENE, RasterRoute.IMAGE, RasterRoute.TEXT_IF_ANY, RasterRoute.BORDER_ONLY), EnumSet.allOf(RasterRoute.class),
+                "部品の経路を持たない");
+    }
 
     @Test
     void everyTypeHasARouteAndEveryRouteIsUsed() {
@@ -38,24 +64,49 @@ class ElementTypeClassificationTest {
         for (ElementType t : ElementType.values()) {
             assertEquals(external.contains(t), t.isExternallyDriven(), "isExternallyDriven " + t);
         }
-        assertEquals(RasterRoute.TOGGLE, ElementType.CHECKBOX.rasterRoute());
-        assertEquals(RasterRoute.TEXT_ALWAYS, ElementType.INPUT.rasterRoute());
         assertEquals(RasterRoute.IMAGE, ElementType.VIDEO.rasterRoute());
+        assertEquals(RasterRoute.TEXT_IF_ANY, ElementType.RECT.rasterRoute());
+    }
+
+    private static final String ALL_PARTS = "<div style='margin:4px'><input value='abc' style='width:80px'></div>"
+            + "<div style='margin:4px'><textarea style='width:80px;height:30px'>xyz</textarea></div>"
+            + "<div style='margin:4px'><select style='width:80px'><option>one</option></select></div>"
+            + "<div style='margin:4px'><input type=range style='width:80px'></div>"
+            + "<div style='margin:4px'><progress value=3 max=10 style='width:80px'></progress><meter value=0.5 max=1 style='width:80px'></meter></div>"
+            + "<div style='margin:4px'><input type=checkbox checked><input type=radio checked><input type=checkbox indeterminate></div>"
+            + "<div style='margin:4px'><input type=color value='#ff0000'></div>"
+            + "<div style='margin:4px'><button style='width:80px'>go</button> <a href='#'>link</a></div>"
+            + "<div style='margin:4px'><canvas width=40 height=20 style='background:#f00'></canvas></div>"
+            + "<div style='margin:4px;width:40px;height:20px;background:#00f;border-radius:6px'></div>";
+
+    /**
+     * HTML から作れる全ての部品が、原始的な命令（矩形・文字・枠・画像）と図形だけで出る: 欄の文字は矩形の項目の文字と並べ方
+     * （{@link TextBlock#FIELD}・{@link TextBlock#LINES}）、印・溝・つまみ・値は矩形に載る図形。
+     */
+    @Test
+    void everyPartIsBuiltFromPrimitiveItems() {
+        UiDocumentCompiler compiler = new UiDocumentCompiler();
+        Document doc = compiler.parseDocument("<html><body style='margin:0'>" + ALL_PARTS + "</body></html>", "", 240, 400);
+        List<TestItem> items = TestItems.of(FrameRender.document(doc, 240, 400, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState()));
+        Set<TextBlock> blocks = EnumSet.noneOf(TextBlock.class);
+        List<String> figures = new ArrayList<>();
+        for (TestItem i : items) {
+            assertTrue(PRIMITIVES.contains(i.type().name()), i.id() + " " + i.type());
+            if (i.text() != null && !i.text().isEmpty()) blocks.add(TextProps.blockOf(i.textProps()));
+            if (i.figure() != null) {
+                figures.add(i.id());
+                assertEquals(ElementType.RECT, i.type(), "図形は矩形の項目に載る: " + i.id());
+            }
+        }
+        assertEquals(EnumSet.allOf(TextBlock.class), blocks, "文書の文字・1 行の欄・複数行の欄");
+        // range・progress・meter・チェック・ラジオの点・未確定の横棒
+        assertEquals(6, figures.size(), "部品の図形の数: " + figures);
     }
 
     /** HTML から作れる全種類の部品を 1 枚に置き、ソフトウェアが例外なく描き、描いた部品が画素に出る。 */
     @Test
     void softwareBackendDrawsEveryHtmlProducibleType() {
-        String body = "<div style='margin:4px'><input value='abc' style='width:80px'></div>"
-                + "<div style='margin:4px'><textarea style='width:80px;height:30px'>xyz</textarea></div>"
-                + "<div style='margin:4px'><select style='width:80px'><option>one</option></select></div>"
-                + "<div style='margin:4px'><input type=range style='width:80px'></div>"
-                + "<div style='margin:4px'><progress value=3 max=10 style='width:80px'></progress></div>"
-                + "<div style='margin:4px'><input type=checkbox checked><input type=radio checked></div>"
-                + "<div style='margin:4px'><button style='width:80px'>go</button> <a href='#'>link</a></div>"
-                + "<div style='margin:4px'><canvas width=40 height=20 style='background:#f00'></canvas></div>"
-                + "<div style='margin:4px;width:40px;height:20px;background:#00f;border-radius:6px'></div>";
-        SoftwareRenderBackend b = SoftwareRendering.renderHtml("<html><body style='margin:0'>" + body + "</body></html>", 240, 360, 10_000L);
+        SoftwareRenderBackend b = SoftwareRendering.renderHtml("<html><body style='margin:0'>" + ALL_PARTS + "</body></html>", 240, 360, 10_000L);
         long ink = 0;
         for (int y = 0; y < 360; y++) for (int x = 0; x < 240; x++) ink += b.pixmap().get(x, y) >>> 24;
         assertTrue(ink > 0, "何も描かれていない");
@@ -69,6 +120,33 @@ class ElementTypeClassificationTest {
         assertTrue(blue, "背景の箱が描かれていない");
     }
 
+    /** 部品を知ってよいのは部品の関数（{@code core.paint} の組み立て）まで。描画器・描画命令の型・GPU の描画器は要素の定義の型を読まない。 */
+    static final List<String> RENDERER_ROOTS = List.of("core/src/main/java/com/nishiyu/enderframelib/core/paint/software",
+            "core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu", "core/src/main/java/com/nishiyu/enderframelib/core/paint/emit",
+            "core/src/main/java/com/nishiyu/enderframelib/core/paint/port", "core/src/main/java/com/nishiyu/enderframelib/core/paint/model",
+            "core-gl/src/main/java", "core-vulkan/src/main/java");
+
+    /** 要素の定義・部品の種類の型（{@code core.dom.element}）の名前。 */
+    static final java.util.regex.Pattern PART_KNOWLEDGE = java.util.regex.Pattern.compile(
+            "core\\.dom\\.element|\\b(?:ElementPart|ControlKind|ElementRole|ElementDefinition|ReplacedContent)\\b");
+
+    /** M9-3C ②: 描画器（CPU・GL・Vulkan）と描画命令の型は部品の種類も要素の定義も読まない（部品は原始的な命令と図形で届く）。 */
+    @Test
+    void renderersDoNotKnowParts() throws IOException {
+        List<String> offenders = new ArrayList<>();
+        for (String r : RENDERER_ROOTS) {
+            Path root = Path.of(r);
+            assertTrue(Files.isDirectory(root), r);
+            try (Stream<Path> s = Files.walk(root)) {
+                for (Path p : (Iterable<Path>) s.filter(f -> f.toString().endsWith(".java"))::iterator) {
+                    List<String> lines = Files.readAllLines(p);
+                    for (int i = 0; i < lines.size(); i++) if (PART_KNOWLEDGE.matcher(lines.get(i)).find()) offenders.add(p + ":" + (i + 1));
+                }
+            }
+        }
+        assertEquals(List.of(), offenders, "描画器が部品・要素の定義を読んでいる（部品の関数が矩形・文字・図形 ItemFigure を出す）");
+    }
+
     /**
      * 種類ごとの分岐を {@code ElementType} の網羅形の分類へ寄せたので、{@code core} の他の場所が種類の定数で
      * {@code case} を書き直さない（書くと種類の追加で直し漏れが出る）。
@@ -79,8 +157,7 @@ class ElementTypeClassificationTest {
         if (!Files.isDirectory(root)) root = Path.of("src/main/java");
         List<Path> roots = new ArrayList<>(List.of(root)); // MOD の側は MOD の ModHealthRatchetTest が同じ種類の名前で見る（M6a-2）
         List<String> offenders = new ArrayList<>();
-        List<String> labels = List.of("CANVAS", "VIDEO", "CHECKBOX", "CIRCLE_BORDER", "ROUNDED_BORDER");
-        // 経路（RasterRoute）と名前が重なるもの（TEXTAREA・PROGRESS・TOGGLE）は対象外;
+        List<String> labels = List.of("CANVAS", "VIDEO", "CIRCLE_BORDER", "ROUNDED_BORDER");
         for (Path r : roots) try (Stream<Path> s = Files.walk(r)) {
             for (Path p : (Iterable<Path>) s.filter(f -> f.toString().endsWith(".java"))::iterator) {
                 if (p.getFileName().toString().equals("ElementType.java")) continue;

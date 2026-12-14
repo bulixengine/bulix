@@ -1,10 +1,8 @@
 package com.nishiyu.enderframelib.core.paint.model;
 
-
-import java.util.Locale;
-
 /**
- * 描く項目の型分類。
+ * 描く項目の種類。原始的な命令だけを持つ（M9-3C ②・決定 DM）: 節の錨・矩形（背景・角丸・部品の図形 {@link ItemFigure}）・文字・画像と外の中身
+ * （画像・動画・キャンバス・3D の場面）・円の枠・角丸の枠。フォームの部品の種類は持たない（部品の関数が矩形・文字・図形を出し、描画器は部品を知らない）。
  */
 public enum ElementType {
     NODE,
@@ -14,19 +12,9 @@ public enum ElementType {
     VIDEO,
     CANVAS,
     SCENE,
-    TEXTAREA,
-    SELECT,
-    INPUT,
-    RANGE,
-    PROGRESS,
-    TOGGLE,
-    CHECKBOX,
-    RADIO,
     CIRCLE_BORDER,
     /** 角丸の枠線（枠の領域だけを塗る。{@link RenderMeta#roundedBorder()}）。 */
-    ROUNDED_BORDER,
-    BUTTON,
-    A;
+    ROUNDED_BORDER;
 
     /**
      * ソフトウェア描画の振り分け先（{@link #rasterRoute}）。種類ごとの描き方はここへ 1 回だけ書き、描画側は経路で分ける。
@@ -34,13 +22,8 @@ public enum ElementType {
      */
     public enum RasterRoute {
         /** 3D シーン。 */ SCENE,
-        /** 複数行の入力欄。 */ TEXTAREA,
-        /** スライダー。背景も描かない。 */ RANGE,
-        /** ゲージ。 */ PROGRESS,
-        /** チェックボックス・ラジオ・トグル。 */ TOGGLE,
         /** 画像・動画・キャンバス。 */ IMAGE,
-        /** 文字を常に描く（入力欄・select。値が空でも枠内に入れる）。 */ TEXT_ALWAYS,
-        /** 文字があれば描く。 */ TEXT_IF_ANY,
+        /** 文字があれば描く（並べ方は文字の指定 {@link TextProps#block()}）。 */ TEXT_IF_ANY,
         /** 背景・枠だけ（角丸の枠。専用の経路が先に描いて戻る）。 */ BORDER_ONLY
     }
 
@@ -48,13 +31,8 @@ public enum ElementType {
     public RasterRoute rasterRoute() {
         return switch (this) {
             case SCENE -> RasterRoute.SCENE;
-            case TEXTAREA -> RasterRoute.TEXTAREA;
-            case RANGE -> RasterRoute.RANGE;
-            case PROGRESS -> RasterRoute.PROGRESS;
-            case TOGGLE, CHECKBOX, RADIO -> RasterRoute.TOGGLE;
             case IMAGE, VIDEO, CANVAS -> RasterRoute.IMAGE;
-            case INPUT, SELECT -> RasterRoute.TEXT_ALWAYS;
-            case NODE, RECT, TEXT, BUTTON, A, CIRCLE_BORDER -> RasterRoute.TEXT_IF_ANY; // 円の枠は描けなかったときだけ文字へ落ちる
+            case NODE, RECT, TEXT, CIRCLE_BORDER -> RasterRoute.TEXT_IF_ANY; // 円の枠は描けなかったときだけ文字へ落ちる
             case ROUNDED_BORDER -> RasterRoute.BORDER_ONLY;
         };
     }
@@ -63,35 +41,7 @@ public enum ElementType {
     public boolean isExternallyDriven() {
         return switch (this) {
             case IMAGE, VIDEO, CANVAS, SCENE -> true;
-            case NODE, RECT, TEXT, TEXTAREA, SELECT, INPUT, RANGE, PROGRESS, TOGGLE, CHECKBOX, RADIO,
-                 CIRCLE_BORDER, ROUNDED_BORDER, BUTTON, A -> false;
-        };
-    }
-
-    public static ElementType fromString(String str) {
-        if (str == null) return NODE;
-        if (str.startsWith("img")) return IMAGE;
-        return switch (str.toLowerCase(Locale.ROOT)) {
-            case "node" -> NODE;
-            case "rect" -> RECT;
-            case "text" -> TEXT;
-            case "image", "img" -> IMAGE;
-            case "video" -> VIDEO;
-            case "canvas" -> CANVAS;
-            case "scene" -> SCENE;
-            case "textarea" -> TEXTAREA;
-            case "select" -> SELECT;
-            case "input" -> INPUT;
-            case "range" -> RANGE;
-            case "progress", "meter" -> PROGRESS;
-            case "toggle" -> TOGGLE;
-            case "checkbox" -> CHECKBOX;
-            case "radio" -> RADIO;
-            case "circle_border" -> CIRCLE_BORDER;
-            case "rounded_border" -> ROUNDED_BORDER;
-            case "button" -> BUTTON;
-            case "a" -> A;
-            default -> NODE;
+            case NODE, RECT, TEXT, CIRCLE_BORDER, ROUNDED_BORDER -> false;
         };
     }
 }

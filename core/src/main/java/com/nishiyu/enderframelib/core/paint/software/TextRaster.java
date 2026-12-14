@@ -14,8 +14,8 @@ import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
-import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
+import com.nishiyu.enderframelib.core.paint.model.TextBlock;
 import com.nishiyu.enderframelib.core.paint.model.TextProps;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
@@ -105,7 +105,7 @@ final class TextRaster {
     }
 
     void drawText(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
-        boolean field = el.type() == ElementType.INPUT || el.type() == ElementType.SELECT;
+        boolean field = TextProps.blockOf(el.textProps()) == TextBlock.FIELD; // 1 行の欄（M9-3C ②。以前は項目の種類で分けた）
         OutlineFontFace face = faceFor(el);
         if (face == null) return;
         TextSetup s = buildTextSetup(el, face, field);
@@ -145,7 +145,8 @@ final class TextRaster {
         }
     }
 
-    void drawTextarea(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
+    /** 改行で分けた複数の行（{@link TextBlock#LINES}。箱の左から 4px の内側に置き、箱の外は描かない）。 */
+    void drawLines(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
         String full = el.text() == null ? "" : el.text();
         if (full.isEmpty()) return;
         OutlineFontFace face = faceFor(el);

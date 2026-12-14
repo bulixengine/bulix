@@ -87,7 +87,7 @@ class PaintReadsBoxValuesTest {
             v.frame(1000, sw, true);
             change.accept(v);
             v.frame(1016, sw, true);
-            return TestItems.of(v).stream().filter(i -> i.type() == ElementType.SELECT).findFirst().orElseThrow().text();
+            return TestItems.of(v).stream().filter(i -> i.isPart("_select")).findFirst().orElseThrow().text();
         }
     }
 

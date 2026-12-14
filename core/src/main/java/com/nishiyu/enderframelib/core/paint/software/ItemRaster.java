@@ -18,13 +18,14 @@ import com.nishiyu.enderframelib.core.paint.model.TextureRef;
 import com.nishiyu.enderframelib.core.paint.BorderPath;
 import com.nishiyu.enderframelib.core.paint.BoxDecorationPainter;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
-import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.model.HostContent;
+import com.nishiyu.enderframelib.core.paint.model.ItemFigure;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 
-/** ソフトウェア描画の、項目の種類ごとの塗り（背景・グラデーション・影・角丸と円の枠線・画像・3D の場面・range / progress / トグルの入力部品）。座標の変換・クリップ・塗りの記録は {@link SceneRasterizer} が持つ。A8 で {@code SceneRasterizer} から切り出した（文字は {@link TextRaster}）。 */
+/** ソフトウェア描画の、項目の種類ごとの塗り（背景・グラデーション・影・角丸と円の枠線・画像・3D の場面・部品の図形）。座標の変換・クリップ・塗りの記録は {@link SceneRasterizer} が持つ。A8 で {@code SceneRasterizer} から切り出した（文字は {@link TextRaster}）。 */
 final class ItemRaster {
 
     private final SceneRasterizer backend;
@@ -41,13 +42,7 @@ final class ItemRaster {
     boolean drawHostTexture(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
         var sink = backend.route.current();
         if (sink == null) return false;
-        switch (el.type().rasterRoute()) {
-            case IMAGE, SCENE, TEXT_ALWAYS -> { }
-            case TEXT_IF_ANY -> {
-                if (el.text() == null || el.text().isEmpty()) return false;
-            }
-            default -> { return false; }
-        }
+        if (!HostContent.asksHost(el)) return false;
         HostTextures host = backend.resources.hostTextures();
         if (host == HostTextures.NONE) return false;
         float scale = (float) res.pose().meanScale();
@@ -386,105 +381,42 @@ final class ItemRaster {
         return (Math.round(a / n) << 24) | (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n);
     }
 
-    void drawProgress(PaintItem el, AnimatedValues anim, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
-        float min = anim.rangeMin, max = anim.rangeMax, val = anim.rangeVal;
-        if (parseRangeInto(el.text(), backend.scratchRange)) {
-            val = backend.scratchRange[0];
-            min = backend.scratchRange[1];
-            max = backend.scratchRange[2];
-        }
-        float ratio = max > min ? Math.clamp((val - min) / (max - min), 0f, 1f) : 0f;
-        float fillW = el.width() * ratio;
-        if (fillW <= 0.5f) return;
-        int color = anim.color() != 0 ? anim.color() : 0xFF28A745;
-        boolean rightRound = ratio > 0.98f;
-        backend.scratchRadA[0] = rx[0]; backend.scratchRadA[1] = rightRound ? rx[1] : 0f; backend.scratchRadA[2] = rightRound ? rx[2] : 0f; backend.scratchRadA[3] = rx[3];
-        backend.scratchRadB[0] = ry[0]; backend.scratchRadB[1] = rightRound ? ry[1] : 0f; backend.scratchRadB[2] = rightRound ? ry[2] : 0f; backend.scratchRadB[3] = ry[3];
-        backend.fillRoundRect(res.pose(), el.x(), el.y(), el.x() + fillW, el.y() + el.height(), backend.scratchRadA, backend.scratchRadB, color, clip, opacity);
-    }
-
-    private static boolean parseRangeInto(String text, float[] out3) {
-        if (text == null) return false;
-        int c1 = text.indexOf(':');
-        if (c1 < 0) return false;
-        int c2 = text.indexOf(':', c1 + 1);
-        if (c2 < 0) return false;
-        int c3 = text.indexOf(':', c2 + 1);
-        try {
-            out3[0] = Float.parseFloat(text.substring(0, c1));
-            out3[1] = Float.parseFloat(text.substring(c1 + 1, c2));
-            out3[2] = Float.parseFloat(c3 < 0 ? text.substring(c2 + 1) : text.substring(c2 + 1, c3));
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
-        }
-    }
-
-    /** Chromium のスライダーと同じ形: 溝は高さ 8px、つまみは直径 16px で中心が両端から 8px の間を動く。 */
-    void drawRange(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
-        float val = anim.rangeVal, min = anim.rangeMin, max = anim.rangeMax;
-        if (parseRangeInto(el.text(), backend.scratchRange)) {
-            val = backend.scratchRange[0];
-            min = backend.scratchRange[1];
-            max = backend.scratchRange[2];
-        }
-        float ratio = max > min ? Math.clamp((val - min) / (max - min), 0f, 1f) : 0f;
-        float cy = el.y() + el.height() / 2f;
-        float trackTop = cy - SceneRasterizer.RANGE_TRACK_HEIGHT / 2, trackBottom = cy + SceneRasterizer.RANGE_TRACK_HEIGHT / 2;
-        float trackRad = SceneRasterizer.RANGE_TRACK_HEIGHT / 2, thumbRad = SceneRasterizer.RANGE_THUMB_SIZE / 2;
-        float left = el.x(), right = el.x() + el.width();
-        float tcx = left + thumbRad + ratio * Math.max(0f, el.width() - SceneRasterizer.RANGE_THUMB_SIZE);
-        Matrix2D pose = res.pose();
-        int fill = anim.bgColor();
-        if ((fill >>> 24) != 0) {
-            int edge = el.roundedBorder() != null ? el.roundedBorder().colorTop() : 0;
-            int accent = anim.color() | 0xFF000000;
-            float[] rad = backend.fill4(backend.scratchRadA, trackRad);
-            backend.fillRoundRect(pose, left, trackTop, right, trackBottom, rad, rad, backend.over(edge, fill), clip, opacity);
-            rad = backend.fill4(backend.scratchRadA, trackRad - 1);
-            backend.fillRoundRect(pose, left + 1, trackTop + 1, right - 1, trackBottom - 1, rad, rad, fill, clip, opacity);
-            if (tcx > left) {
-                float r = Math.min(trackRad, (tcx - left) / 2);
-                rad = backend.fillLeft2(backend.scratchRadA, r);
-                backend.fillRoundRect(pose, left, trackTop, tcx, trackBottom, rad, rad, backend.over(edge, accent), clip, opacity);
-                if (tcx > left + 1) {
-                    float ri = Math.max(0f, Math.min(trackRad - 1, (tcx - left - 1) / 2));
-                    rad = backend.fillLeft2(backend.scratchRadB, ri);
-                    backend.fillRoundRect(pose, left + 1, trackTop + 1, tcx, trackBottom - 1, rad, rad, accent, clip, opacity);
-                }
-            }
-        }
-        float[] tr = backend.fill4(backend.scratchRadA, thumbRad);
-        backend.fillRoundRect(pose, tcx - thumbRad, cy - thumbRad, tcx + thumbRad, cy + thumbRad, tr, tr, anim.color(), clip, opacity);
-    }
-
-    void drawToggle(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
-        boolean mixed = el.type() == ElementType.CHECKBOX && "mixed".equals(el.text());
-        if (!"true".equals(el.text()) && !mixed) return;
-        int color = anim.color();
-        if ((color >>> 24) == 0) return;
+    /**
+     * 部品の図形（{@link ItemFigure}。項目の箱に相対の角丸の矩形と線分）を、丸めた項目の箱に対して解いて塗る（M9-3C ②）。部品の種類は読まない。
+     * 色は図形ごとの出所（固定の色か項目の今の色）で、角の丸み {@link ItemFigure#ITEM} は項目の箱に収めた角の丸み {@code rx}・{@code ry}。
+     */
+    void drawFigure(PaintItem el, AnimatedValues anim, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
+        ItemFigure f = el.figure();
         float x = el.x(), y = el.y(), w = el.width(), h = el.height();
         Matrix2D pose = res.pose();
-        if (el.type() == ElementType.RADIO) {
-            float pad = w * 0.2f;
-            float dot = (w - 2 * pad) / 2f;
-            float[] rad = backend.fill4(backend.scratchRadA, dot);
-            backend.fillRoundRect(pose, x + pad, y + h / 2f - dot, x + w - pad, y + h / 2f + dot, rad, rad, color, clip, opacity);
-        } else if (el.type() == ElementType.CHECKBOX) {
-            if (mixed) {
-                float radius = Math.min(2f, h * 0.1f);
-                float[] rad = backend.fill4(backend.scratchRadA, radius);
-                backend.fillRoundRect(pose, x + w * 0.2f, y + h * 0.4f, x + w * 0.8f, y + h * 0.6f, rad, rad, color, clip, opacity);
-            } else {
-                // Chromium の NativeThemeBase::PaintCheckbox: (0.2w, 0.5h) → 右下へ (0.2w, 0.2h) → (0.8w, 0.2h)、太さ 0.16h
-                float stroke = h * 0.16f;
-                float x0 = x + w * 0.2f, y0 = y + h * 0.5f, x1 = x0 + w * 0.2f, y1 = y0 + h * 0.2f, x2 = x + w * 0.8f, y2 = y + h * 0.2f;
-                drawSegment(pose, x0, y0, x1, y1, stroke, color, clip, opacity);
-                drawSegment(pose, x1, y1, x2, y2, stroke, color, clip, opacity);
+        int itemColor = anim.color();
+        for (int i = 0; i < f.size(); i++) {
+            int argb = f.color(i, itemColor);
+            float x0 = x + f.len(i, 0, w, h), y0 = y + f.len(i, 1, w, h), x1 = x + f.len(i, 2, w, h), y1 = y + f.len(i, 3, w, h);
+            if (f.kind(i) == ItemFigure.LINE) {
+                drawSegment(pose, x0, y0, x1, y1, f.len(i, 4, w, h), argb, clip, opacity);
+                continue;
             }
-        } else {
-            float pad = w * 0.25f;
-            backend.fillRect(pose, x + pad, y + pad, x + w - pad, y + h - pad, color, clip, opacity);
+            float[] ax = backend.scratchRadA, ay = backend.scratchRadB;
+            int corners = f.corners(i);
+            switch (f.rounding(i)) {
+                case ItemFigure.PILL -> {
+                    float r = Math.min(f.len(i, 4, w, h), Math.min(x1 - x0, y1 - y0) / 2f);
+                    for (int c = 0; c < 4; c++) ax[c] = ay[c] = (corners & (1 << c)) != 0 ? Math.max(0f, r) : 0f;
+                }
+                case ItemFigure.ITEM -> {
+                    for (int c = 0; c < 4; c++) {
+                        boolean on = (corners & (1 << c)) != 0;
+                        ax[c] = on ? rx[c] : 0f;
+                        ay[c] = on ? ry[c] : 0f;
+                    }
+                }
+                default -> {
+                    ax = SceneRasterizer.ZERO4;
+                    ay = SceneRasterizer.ZERO4;
+                }
+            }
+            backend.fillRoundRect(pose, x0, y0, x1, y1, ax, ay, argb, clip, opacity);
         }
     }
 

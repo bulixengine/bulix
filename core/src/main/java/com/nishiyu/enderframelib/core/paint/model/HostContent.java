@@ -60,12 +60,15 @@ public record HostContent(long key, String baseId, ElementType type, String text
         return family;
     }
 
-    /** ホストに聞く種類の項目か（画像・場面・文字。空の文字は聞かない）。描画器がホストのテクスチャを引く項目と同じ。 */
+    /**
+     * ホストに聞く種類の項目か（画像・場面・文書の文字。空の文字と、部品の欄の文字〈{@link TextBlock#FIELD}・{@link TextBlock#LINES}。
+     * 欄の内側の余白とキャレットはコアの輪郭の書体で決まる〉は聞かない）。描画器がホストのテクスチャを引く項目と同じ。
+     */
     public static boolean asksHost(PaintItem it) {
         return switch (it.type().rasterRoute()) {
-            case IMAGE, SCENE, TEXT_ALWAYS -> true;
-            case TEXT_IF_ANY -> it.text() != null && !it.text().isEmpty();
-            default -> false;
+            case IMAGE, SCENE -> true;
+            case TEXT_IF_ANY -> it.text() != null && !it.text().isEmpty() && TextProps.blockOf(it.textProps()) == TextBlock.FLOW;
+            case BORDER_ONLY -> false;
         };
     }
 

@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.paint.scene;
 import com.nishiyu.enderframelib.core.paint.model.CircleBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
+import com.nishiyu.enderframelib.core.paint.model.ItemFigure;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
@@ -43,8 +44,10 @@ final class MetaWords {
     static final int FONT = 1 << 13;
     /** 文字の型付きの指定 {@code TextProps} の参照。 */
     static final int TEXT = 1 << 14;
+    /** 項目の箱に相対の部品の図形 {@code ItemFigure} の参照（M9-3C ②）。 */
+    static final int FIGURE = 1 << 15;
     /** 層の指定（いちばん後ろの語。{@link #withLayer}）。 */
-    static final int LAYER = 1 << 15;
+    static final int LAYER = 1 << 16;
     private static final int WORD_FIELDS = (LAYER << 1) - 1;
 
     // ---- 語を持たない真偽の欄 ----
@@ -55,8 +58,8 @@ final class MetaWords {
 
     /** 印の語と固定の 6 語。 */
     static final int FIXED = 7;
-    /** メタ 1 つの語の数の上限（固定 7 語＋参照 4＋親の錨 3＋付帯情報 11）。 */
-    static final int MAX_WORDS = FIXED + 4 + 3 + 11;
+    /** メタ 1 つの語の数の上限（固定 7 語＋参照 4＋親の錨 3＋付帯情報 12）。 */
+    static final int MAX_WORDS = FIXED + 4 + 3 + 12;
 
     /**
      * メタ {@code m}（null なら {@link RenderMeta#EMPTY}）と付帯情報 {@code h}（null か空なら無し）を {@code a[p..]} に書き、書いた語の数を返す。
@@ -95,6 +98,7 @@ final class MetaWords {
             if ((bits = Float.floatToRawIntBits(h.skew())) != 0) { fl |= SKEW; a[p++] = bits; }
             if (h.fontFamily() != null) { fl |= FONT; a[p++] = b.ref(h.fontFamily()); }
             if (h.text() != null) { fl |= TEXT; a[p++] = b.ref(h.text()); }
+            if (h.figure() != null) { fl |= FIGURE; a[p++] = b.ref(h.figure()); }
             if (h.pointerEventsNone()) fl |= POINTER_NONE;
             if (h.relativeOrigin()) fl |= RELATIVE_ORIGIN;
         }
@@ -166,6 +170,7 @@ final class MetaWords {
         if ((fl & SKEW) != 0) o.skew = Float.intBitsToFloat(a[p++]);
         if ((fl & FONT) != 0) o.font = (String) r[a[p++]];
         if ((fl & TEXT) != 0) o.textProps = (TextProps) r[a[p++]];
+        if ((fl & FIGURE) != 0) o.figure = (ItemFigure) r[a[p++]];
         if ((fl & LAYER) != 0) o.layerSpec = (LayerSpec) r[a[p]];
     }
 

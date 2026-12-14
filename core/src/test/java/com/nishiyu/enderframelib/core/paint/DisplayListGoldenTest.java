@@ -163,6 +163,20 @@ public class DisplayListGoldenTest {
                             rb.colorTop(), rb.colorRight(), rb.colorBottom(), rb.colorLeft()));
                     if (rb.dashKind() != 0) sb.append(" dash=").append(rb.dashKind() == 1 ? "dashed" : "dotted");
                 }
+                var block = com.nishiyu.enderframelib.core.paint.model.TextProps.blockOf(e.textProps());
+                if (block != com.nishiyu.enderframelib.core.paint.model.TextBlock.FLOW) sb.append(" block=").append(block);
+                var f = e.figure();
+                if (f != null) { // 部品の図形を項目の箱で解いた値（M9-3C ②）
+                    sb.append(" figure=[");
+                    for (int k = 0; k < f.size(); k++) {
+                        if (k > 0) sb.append(';');
+                        float w = e.width(), h = e.height();
+                        sb.append(f.kind(k) == com.nishiyu.enderframelib.core.paint.model.ItemFigure.LINE ? "line" : "rect")
+                                .append(String.format(Locale.ROOT, " %.1f,%.1f,%.1f,%.1f #%08X", f.len(k, 0, w, h), f.len(k, 1, w, h),
+                                        f.len(k, 2, w, h), f.len(k, 3, w, h), f.color(k, e.color())));
+                    }
+                    sb.append(']');
+                }
             }
             if (e.pointerEventsNone()) {
                 sb.append(" pointer-events=none");
