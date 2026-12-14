@@ -36,6 +36,11 @@ final class GpuRetainedLayers implements LayerStore {
     /** 層を保つか（既定は真。比較の基準）。 */
     boolean enabled = true;
     private GpuTexture[] layers = new GpuTexture[0];
+    /**
+     * 前にずらした層の元のテクスチャ（次にずらすときの写し先。1 つだけ。M9-2K）: テクスチャを作って消すのは装置の資源の確保を伴い、窓がタイルを
+     * 越えるフレームだけ 1.5 ms ほど重かった。同じ大きさの層をずらすときに使い、捨てるとき・大きさが違うときは閉じる。
+     */
+    private GpuTexture spare;
     private Placed[] placed = new Placed[0];
     private boolean lost = true, broken;
     /** このフレームの拒否の理由（{@link LayerStore#PLACEMENT} など。初めの 1 件）と、掛かる層の画面の範囲（M9-2E）。 */
@@ -160,17 +165,21 @@ final class GpuRetainedLayers implements LayerStore {
         if (dx == 0 && dy == 0) return true;
         closeOpenLayer();
         int w = old.width(), h = old.height();
-        GpuTexture moved = Math.abs(dx) < w && Math.abs(dy) < h ? gpu.createLayer(w, h) : null;
-        if (moved == null) return false;
+        if (Math.abs(dx) >= w || Math.abs(dy) >= h) return false;
+        GpuTexture moved = spare != null && spare.width() == w && spare.height() == h ? spare : null;
+        spare = null;
+        if (moved == null) {
+            moved = gpu.createLayer(w, h);
+            created++;
+        }
         Object key = layerKey(i);
-        gpu.pushSurface(moved, w, h, null, key, true);
+        gpu.pushSurface(moved, w, h, null, key, true); // 全面を消してから写す（前に使ったテクスチャの画素を残さない）
         gpu.canvas().pushRectImage(Matrix2D.translate(dx, dy), old, w, h, 0, 0, w, h, 0, 0, 1f, 1f,
                 0, 0, w, h, zero, zero, 1, 0f, 0f, NO_CLIPS, 1f);
         if (gpu.topSurfaceIs(key)) gpu.popSurface(true);
-        old.close();
+        spare = old; // 次にずらすときの写し先（テクスチャを毎回作らない。M9-2K）
         layers[i] = moved;
         shifts++;
-        created++;
         return true;
     }
 
@@ -288,6 +297,8 @@ final class GpuRetainedLayers implements LayerStore {
     public void drop() {
         closeOpenLayer();
         for (GpuTexture t : layers) if (t != null) t.close();
+        if (spare != null) spare.close();
+        spare = null;
         layers = new GpuTexture[0];
         placed = new Placed[0];
         lost = true;
@@ -302,6 +313,7 @@ final class GpuRetainedLayers implements LayerStore {
     public long heldBytes() {
         long n = 0;
         for (GpuTexture t : layers) if (t != null) n += 4L * t.width() * t.height();
+        if (spare != null) n += 4L * spare.width() * spare.height();
         return n;
     }
 

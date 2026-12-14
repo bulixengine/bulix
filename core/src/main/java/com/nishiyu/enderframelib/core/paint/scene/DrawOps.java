@@ -220,6 +220,14 @@ public final class DrawOps {
      * メタのオブジェクトを戻さず語から読む。{@code cursor} は使い回す読み手（null なら作る。層を作るエミッタが 1 つ持つ）。
      */
     void inkInto(Cursor cursor, float[] b, float dx, float dy) {
+        inkInto(cursor, b, dx, dy, INK_PAD);
+    }
+
+    /**
+     * {@link #inkInto} のうち、文字も影のぼかしも持たない命令の余白を {@code plainPad} にしたもの（0 なら矩形そのもの。項目は整数の位置に
+     * 置くので、文字・影の無い命令は矩形の外へ塗らない。重なりを比べる問い。{@code ScrollLayering}）。文字と影の余白はそのまま。
+     */
+    void inkInto(Cursor cursor, float[] b, float dx, float dy, float plainPad) {
         for (int i = 0; i < runs; i++) {
             float pad = runPad(runH(i));
             grow(b, runX(i) + dx - pad, runY(i) + dy - pad, runX(i) + runW(i) + dx + pad, runY(i) + runH(i) + dy + pad);
@@ -230,6 +238,7 @@ public final class DrawOps {
             boolean fromOrigin = (c.flags() & BASE_ORIGIN_PARENT) != 0;
             float ox = fromOrigin ? dx : 0f, oy = fromOrigin ? dy : 0f;
             float pad = c.inkPad();
+            if (pad == INK_PAD) pad = plainPad;
             grow(b, c.x() + ox - pad, c.y() + oy - pad, c.x() + c.w() + ox + pad, c.y() + c.h() + oy + pad);
         }
     }

@@ -62,8 +62,10 @@ public final class PersistentVramBuffer {
     private final int[] freeStack;
     private int freeTop;
     private int highWater;
-    /** 面ごとの未反映の範囲（1 面・フォールバックでは長さ 1）。 */
+    /** 面ごとの未反映の範囲（1 面・フォールバックでは長さ 1）。書き込みは {@link #pendLo} へ溜め、読む前に畳む（{@link #fold}）。 */
     private final int[] segLo, segHi;
+    /** 前に畳んでからの書き込みの範囲（M9-2K。書き込みごとに全ての面の範囲を広げない。字形 1 つで 10 回書く）。 */
+    private int pendLo = Integer.MAX_VALUE, pendHi = -1;
     private long uploadedBytes;
     private long ringCopiedBytes;
     /** 値が実際に変わった書き込みの累計（同じ値の書き込みは数えない）。退行検出・計測用。 */
@@ -192,7 +194,10 @@ public final class PersistentVramBuffer {
     public int getShort(int slot, int byteOffset) { return (short) SHORTS.get(data, at(slot, byteOffset, 2)) & 0xFFFF; }
 
     /** 汚れたスロットがあるか。 */
-    public boolean isDirty() { return segHi[ring == null ? 0 : device.currentSegment()] >= 0; }
+    public boolean isDirty() {
+        fold();
+        return segHi[ring == null ? 0 : device.currentSegment()] >= 0;
+    }
 
     /**
      * 汚れた範囲を GPU へ送る。永続マップなら転送は無く（コヒーレントなので）範囲を捨てるだけ。
@@ -200,6 +205,7 @@ public final class PersistentVramBuffer {
      * @return 今回転送したバイト数
      */
     public int flush() {
+        fold();
         if (backing != null) {
             if (segHi[0] < 0) return 0;
             int off = segLo[0] * stride;
@@ -239,10 +245,19 @@ public final class PersistentVramBuffer {
     }
 
     private void touch(int slot) {
+        if (slot < pendLo) pendLo = slot;
+        if (slot > pendHi) pendHi = slot;
+    }
+
+    /** 溜めた書き込みの範囲を全ての面の未反映の範囲へ足す（範囲は和なので、書き込みごとに足すのと同じ）。 */
+    private void fold() {
+        if (pendHi < 0) return;
         for (int i = 0; i < segLo.length; i++) {
-            if (slot < segLo[i]) segLo[i] = slot;
-            if (slot > segHi[i]) segHi[i] = slot;
+            if (pendLo < segLo[i]) segLo[i] = pendLo;
+            if (pendHi > segHi[i]) segHi[i] = pendHi;
         }
+        pendLo = Integer.MAX_VALUE;
+        pendHi = -1;
     }
 
     private void check(int slot) {

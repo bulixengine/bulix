@@ -102,6 +102,17 @@ class RetainedScrollTest {
     }
 
     @Test
+    void contentChangesWhileTheWindowShiftsMatchAFreshRenderer() {
+        requireGl();
+        // ホバーで中身の行が変わるフレームに窓もずれる: 画素をずらしてから、中身の違いと出た帯を描く（M9-2K。以前は中身が変われば層の全部）
+        assertEquals(0, run(html("").replace("</style>", ".row:hover{background:#f80}</style>"), 5, 60, 3));
+        // 流れのブロックのコンテナで、ホバーの行が変形して重ねの文脈になる（位置指定の段へ出る子孫を中身と続けて描く）
+        String block = html("").replace("#outer{position:absolute;left:60px;top:90px;", "#outer{margin:90px 0 0 60px;")
+                .replace("</style>", ".row:hover{background:#8cf;transform:translateX(4px)}</style>");
+        assertEquals(0, run(block, 6, 60, 3));
+    }
+
+    @Test
     void retainedScrollMatchesAFreshRendererForARoundedContainer() {
         requireGl();
         // 以前は丸い切り取りの角で、層に溜めてから切る場合と項目ごとに切る場合の差（数十）を許した。今は一から描いた描画器も同じ層割り

@@ -130,15 +130,20 @@ final class LayerComposite {
         else mapped(p, s, px0, py0, cx0, cy0, cx1, cy1, lane);
     }
 
-    /** 整数の平行移動: 層の画素をそのまま読む（読むタイルが変わる所でだけ引き直す）。 */
+    /**
+     * 整数の平行移動: 層の画素をそのまま読む（読むタイルが変わる所でだけ引き直す）。クリップの内側の矩形の中で不透明度と混合の無い区間は、不透明な
+     * 画素を写すだけにする（不透明な単色のタイルは埋める。M9-2K。スクロールの中身の層を毎フレーム重ねる費用）。
+     */
     private static void shifted(Plane p, int[] s, int px0, int py0, int cx0, int cy0, int cx1, int cy1) {
         TileSurface src = p.src;
         int sw = src.width, sh = src.height;
+        boolean plain = p.alpha256 >= 256 && p.normal;
         for (int y = cy0; y < cy1; y++) {
             int v = y + p.ty;
             if (v < 0 || v >= sh) continue;
             int rowT = (v >> SHIFT) * src.cols, ly = (v & MASK) << SHIFT, so = (y - py0) << SHIFT;
             int x = Math.max(cx0, -p.tx), xe = Math.min(cx1, sw - p.tx);
+            boolean rowInside = plain && (!p.clipped || (y >= p.cy0 && y < p.cy1));
             while (x < xe) {
                 int u = x + p.tx, t = rowT + (u >> SHIFT);
                 int run = Math.min(xe, x + (SIZE - (u & MASK)));
@@ -148,11 +153,32 @@ final class LayerComposite {
                     x = run;
                     continue;
                 }
+                if (rowInside && (!p.clipped || (x >= p.cx0 && run <= p.cx1))) {
+                    int o = so + x - px0, len = run - x;
+                    if (a == null) {
+                        if ((solid >>> 24) == 255) java.util.Arrays.fill(s, o, o + len, solid);
+                        else for (int k = o, e = o + len; k < e; k++) s[k] = SoftShapes.over(solid, s[k]);
+                    } else {
+                        copyOver(a, ly | (u & MASK), s, o, len);
+                    }
+                    x = run;
+                    continue;
+                }
                 for (; x < run; x++, u++) {
                     int c = a == null ? solid : a[ly | (u & MASK)];
                     if (c != 0) put(p, s, so + x - px0, c, x, y);
                 }
             }
+        }
+    }
+
+    /** タイルの行 {@code a[from .. from+len)} を {@code s[o ..]} へ重ねる（不透明な画素は写し、透明な画素は飛ばす）。 */
+    private static void copyOver(int[] a, int from, int[] s, int o, int len) {
+        for (int k = 0; k < len; k++) {
+            int c = a[from + k];
+            if (c == 0) continue;
+            if ((c >>> 24) == 255) s[o + k] = c;
+            else s[o + k] = SoftShapes.over(c, s[o + k]);
         }
     }
 

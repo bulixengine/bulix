@@ -320,7 +320,10 @@ public final class SceneWalker {
         public float[] contentCull(SceneTraversal.Content c) {
             WalkAnchor a = c.anchor;
             int i = poses.retainedIndex(a);
-            return i < 0 || i >= still.length || still[i] || !announced[i] ? null : a.view;
+            if (i < 0 || i >= still.length || still[i] || !announced[i]) return null;
+            if (a.viewMap == null) return a.view; // スクロールの中身の層でない
+            int[] redraw = painter.layerRedraw(i); // 描き直す範囲だけをたどる（窓がずれたフレームは出た帯だけ。M9-2K）
+            return redraw == null ? a.view : poses.viewOf(a, redraw);
         }
     }
 
@@ -375,6 +378,7 @@ public final class SceneWalker {
         leaveNested();
         painter.syncLayers(outer, device == null ? null : itemAt(a.item, device, a.values, a.parent));
         if (device == null || a.inner == null) return;
+        layerDamage.place(i, a.viewMap, a.innerW, a.innerH); // スクロールの中身の違いを層の画素へ（M9-2K）
         still[i] = !painter.retained(i, a.item, itemAt(a.item, device, a.values, a.parent), a.inner.pose(), a.innerW, a.innerH, a.envelope);
         curTarget = -1;
         nestedOpen = nested ? i : -1;

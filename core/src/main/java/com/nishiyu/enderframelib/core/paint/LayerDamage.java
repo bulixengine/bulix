@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.core.paint.scene.LayerEffects;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
 /**
  * 保つ層ごとの描き直す範囲（M3g-2。計画書 §1.20 決定 CJ ③）: 走査器が、補間・外の事情で変わる項目の範囲を、項目の属する保つ層の画素の座標
@@ -17,6 +18,11 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 public final class LayerDamage {
     private Layerization layers = Layerization.NONE;
     private SceneDamage.Rects[] rects = new SceneDamage.Rects[0];
+    /**
+     * スクロールの中身の層ごとの、まだ層の画素へ写していない中身の違い（CSS px のビューポートの座標。シーンの違いの {@link ScrolledContent} の
+     * 入れ物。{@link #place} で写す。走査の間だけ）。
+     */
+    private SceneDamage.Rects[] pending = new SceneDamage.Rects[0];
     /** 前の走査と保つ層の鍵の列が違う（{@link #renewed}）。 */
     private boolean renewed;
 
@@ -34,15 +40,56 @@ public final class LayerDamage {
             SceneDamage.Rects[] grown = java.util.Arrays.copyOf(rects, n);
             for (int i = rects.length; i < n; i++) grown[i] = new SceneDamage.Rects();
             rects = grown;
+            pending = java.util.Arrays.copyOf(pending, n);
         }
         boolean same = prev != null && java.util.Arrays.equals(prev.shape().keys(), now.shape().keys());
         renewed = !same;
         for (int i = 0; i < n; i++) {
             rects[i].clear();
+            pending[i] = null;
             if (!same) rects[i].setFull("layers-changed");
-            else if (!sameContent(prev.layer(i), now.layer(i))) rects[i].setFull("layer-changed");
+            else if (!sameContent(prev.layer(i), now.layer(i)) && (pending[i] = changedContent(prev.layer(i), now, i, scene)) == null) {
+                rects[i].setFull("layer-changed");
+            }
             else if (prev.scale(i) != now.scale(i)) rects[i].setFull("layer-scaled");
             else if (scene != null && scene.scrolled.within(now.layer(i), !now.isScroll(i))) rects[i].setFull("scrolled-inside");
+        }
+    }
+
+    /**
+     * スクロールの中身の層 {@code i}（今の層割り {@code now}。前の層は {@code a}）の中身の違いを、シーンの違い {@code scene} がコンテナごとに
+     * 比べたもの（{@link SceneDamage.Rects#content}。M9-2K）: コンテナの位置と大きさが同じで、中身を比べられたときだけ。それ以外は null（層の全部）。
+     * 中身の層はコンテナの子だけを持ち、コンテナ自身の描画と効果と切り取りは層の外で掛かる。
+     */
+    private static SceneDamage.Rects changedContent(SceneLayer a, Layerization now, int i, SceneDamage.Rects scene) {
+        SceneLayer b = now.layer(i);
+        if (!now.isScroll(i) || scene == null || a.x != b.x || a.y != b.y || a.w != b.w || a.h != b.h) return null;
+        return scene.content.of(b);
+    }
+
+    /**
+     * 保つ層 {@code i} の錨に来た（層の画素の大きさ {@code w × h}。描画側へ知らせる前）: スクロールの中身の違いを、層の画素からビューポートの
+     * 座標への写し {@code view}（{@code WalkAnchor#viewMap}）の逆で層の画素へ写して足す（写せなければ層の全部）。
+     */
+    void place(int i, Matrix2D view, int w, int h) {
+        SceneDamage.Rects p = i < pending.length ? pending[i] : null;
+        if (p == null) return;
+        pending[i] = null;
+        Matrix2D inv = view != null ? view.invert() : null;
+        if (inv == null || !inv.isFinite()) {
+            rects[i].setFull("layer-changed");
+            return;
+        }
+        for (int k = 0, n = p.size(); k < n && !rects[i].full(); k++) {
+            float x0 = p.x0(k), y0 = p.y0(k), x1 = p.x1(k), y1 = p.y1(k);
+            float ax = (float) (inv.a() * x0 + inv.c() * y0), bx = (float) (inv.a() * x1 + inv.c() * y0);
+            float cx = (float) (inv.a() * x0 + inv.c() * y1), dx = (float) (inv.a() * x1 + inv.c() * y1);
+            float ay = (float) (inv.b() * x0 + inv.d() * y0), by = (float) (inv.b() * x1 + inv.d() * y0);
+            float cy = (float) (inv.b() * x0 + inv.d() * y1), dy = (float) (inv.b() * x1 + inv.d() * y1);
+            float ex = (float) inv.e(), fy = (float) inv.f();
+            float lx0 = Math.max(0f, Math.min(Math.min(ax, bx), Math.min(cx, dx)) + ex), lx1 = Math.min(w, Math.max(Math.max(ax, bx), Math.max(cx, dx)) + ex);
+            float ly0 = Math.max(0f, Math.min(Math.min(ay, by), Math.min(cy, dy)) + fy), ly1 = Math.min(h, Math.max(Math.max(ay, by), Math.max(cy, dy)) + fy);
+            rects[i].add(lx0, ly0, lx1, ly1);
         }
     }
 
