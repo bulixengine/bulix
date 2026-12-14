@@ -122,4 +122,19 @@ class ScissorSetTest {
         for (int o = 0; o < sc.length; o += 4) a += (long) sc[o + 2] * sc[o + 3];
         return a;
     }
+
+    /** 辺を丸ごと共有して接する塊は {@link ScissorSet#joinAligned} で合わせる（面積は変わらない）。辺の一部だけ接する塊・離れた塊は合わせない。 */
+    @Test
+    void joinAlignedMergesOnlyBlocksSharingAWholeEdge() {
+        ScissorSet s = of(new int[]{0, 0, 16, 16}, new int[]{16, 0, 32, 16}, new int[]{32, 0, 48, 16}, new int[]{0, 16, 48, 32},
+                new int[]{64, 0, 80, 8}, new int[]{80, 0, 96, 16});
+        long area = s.area();
+        s.joinAligned();
+        assertEquals(area, s.area(), "合わせても面積は同じ");
+        assertEquals(3, s.size(), "横の 3 つ → 1 つ、それと下の帯 → 1 つ。高さの違う 2 つは合わせない");
+        java.util.Set<String> got = new java.util.TreeSet<>();
+        int[] sc = s.toScissor();
+        for (int o = 0; o < sc.length; o += 4) got.add(sc[o] + "," + sc[o + 1] + "," + sc[o + 2] + "," + sc[o + 3]);
+        assertEquals(java.util.Set.of("0,0,48,32", "64,0,16,8", "80,0,16,16"), got);
+    }
 }

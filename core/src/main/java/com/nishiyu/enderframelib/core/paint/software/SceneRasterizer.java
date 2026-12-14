@@ -240,10 +240,9 @@ public final class SceneRasterizer {
         }
         damage.reset(raster.targetWidth(), raster.targetHeight());
         addDamage(rects);
-        damage.seal();
+        damage.sealBlocks(); // 散った範囲は重ならない塊に分け、項目を塊ごとに描く（M9-2K）
         partialFrames++;
-        untouchedPixels += (long) raster.targetWidth() * raster.targetHeight()
-                - (damage.isEmpty() ? 0L : (long) (damage.x1() - damage.x0()) * (damage.y1() - damage.y0()));
+        untouchedPixels += (long) raster.targetWidth() * raster.targetHeight() - damage.paintedArea();
         partialActive = true;
         if (damage.isEmpty()) return false;
         raster.openCanvasTiles(damage);
@@ -292,6 +291,7 @@ public final class SceneRasterizer {
      */
     private float[] repaintBounds() {
         if (!partialActive || damage.isEmpty()) return null;
+        if (over == null && damage.blockCount() > 1) return blockRects(damage, dpr);
         if (over == null) return new float[]{damage.x0() / dpr, damage.y0() / dpr, damage.x1() / dpr, damage.y1() / dpr};
         float[] out = new float[4 * overRegion.size()];
         for (int k = 0, o = 0; k < overRegion.size(); k++) {
@@ -302,6 +302,21 @@ public final class SceneRasterizer {
         }
         return out;
     }
+
+    /** {@code d} が分けた塊の列（CSS px の矩形を 4 語ずつ。{@link DamageRegion#sealBlocks}。走査器はどれかと交わる所だけをたどる）。 */
+    static float[] blockRects(DamageRegion d, float dpr) {
+        float[] out = new float[4 * d.blockCount()];
+        for (int k = 0, o = 0; k < d.blockCount(); k++) {
+            out[o++] = d.blockX0(k) / dpr;
+            out[o++] = d.blockY0(k) / dpr;
+            out[o++] = d.blockX1(k) / dpr;
+            out[o++] = d.blockY1(k) / dpr;
+        }
+        return out;
+    }
+
+    /** CPU だけで描くフレームか（GPU の画布へ重ねない。差分を塊に分けて描くのはこのときだけ。M9-2K）。 */
+    boolean cpuOnly() { return over == null; }
 
     // ------------------------------------------------------------------ CPU の画素（GPU の描画器が重ねる）
 
@@ -404,8 +419,20 @@ public final class SceneRasterizer {
         boolean cpuLayer = raster.hasCpuLayer();
         route.leaveCpuLayer(cpuLayer);
         // フィルターの層の中は描き直す範囲をフィルターの届く幅だけ広げて描いたので、親へ重ねるのは親の描く範囲の中だけ（M3g-8）
+        // 範囲を塊に分けたフレームで親へ直に重ねるなら、塊ごとに切る（塊の間の画素は前のフレームの絵。M9-2K）
         int e = partialActive ? filterReach() : 0;
-        int[] clamp = partialActive ? new int[]{damage.x0() - e, damage.y0() - e, damage.x1() + e, damage.y1() + e} : null;
+        int[] clamp = null;
+        if (partialActive && e == 0 && over == null && damage.blockCount() > 1) {
+            clamp = new int[4 * damage.blockCount()];
+            for (int k = 0, o = 0; k < damage.blockCount(); k++) {
+                clamp[o++] = damage.blockX0(k);
+                clamp[o++] = damage.blockY0(k);
+                clamp[o++] = damage.blockX1(k);
+                clamp[o++] = damage.blockY1(k);
+            }
+        } else if (partialActive) {
+            clamp = new int[]{damage.x0() - e, damage.y0() - e, damage.x1() + e, damage.y1() + e};
+        }
         raster.closeCpuLayer(l, route.root(), cpuLayer, clamp);
     }
 
@@ -490,10 +517,43 @@ public final class SceneRasterizer {
             culledItems++;
             return;
         }
-        drawItemBody(el, anim, res, clip, opacity);
+        if (!partialActive || over != null || damage.blockCount() < 2 || filterReach() > 0) {
+            drawItemBody(el, anim, res, clip, opacity);
+            return;
+        }
+        // 範囲を塊に分けたフレーム（M9-2K）: 掛かる塊ごとに、塗りをその塊へ収めて描く（塊は重ならないので 2 度は塗らない。フィルターの層の中は
+        // 塊を届く幅だけ広げると重なるので、外接矩形で描いて層を重ねるときに塊で切る）。掛かるかは描き直す範囲と同じ規則の余白（影・文字のはみ出し。
+        // DrawOps#inkPad）で見る（描く支度は塊ごとに繰り返すので、クリップの足切りの広い余白では掛からない塊でも支度をした）
+        double[] ink = inkBounds(el, res.pose());
+        for (int k = 0, n = damage.blockCount(); k < n; k++) {
+            if (ink != null && (ink[2] <= damage.blockX0(k) || ink[0] >= damage.blockX1(k) || ink[3] <= damage.blockY0(k) || ink[1] >= damage.blockY1(k))) {
+                continue;
+            }
+            damage.bound(k);
+            try {
+                drawItemBody(el, anim, res, clip, opacity);
+            } finally {
+                damage.unbound();
+            }
+        }
     }
 
     private final float[] scratchRx = new float[4], scratchRy = new float[4];
+    private final double[] inkScratch = new double[4];
+
+    /** 項目の描く範囲（デバイス画素。描き直す範囲と同じ余白と縁の 2 画素つき）。範囲の決まらない項目（3D・節・有限でない姿勢）は null。 */
+    private double[] inkBounds(PaintItem el, Matrix2D pose) {
+        ElementType type = el.type();
+        if (type == ElementType.SCENE || type == ElementType.NODE || !pose.isFinite()) return null;
+        String text = el.text();
+        float pad = com.nishiyu.enderframelib.core.paint.scene.DrawOps.inkPad(el.fontHeight(), el.shadowBlur(), text != null && !text.isEmpty(), el.height());
+        double[] b = ItemClips.deviceBounds(pose, el.x() - pad, el.y() - pad, el.x() + el.width() + pad, el.y() + el.height() + pad, inkScratch);
+        b[0] -= 2;
+        b[1] -= 2;
+        b[2] += 2;
+        b[3] += 2;
+        return b;
+    }
 
     private void drawItemBody(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
         radii(el, anim, scratchRx, scratchRy);

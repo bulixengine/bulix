@@ -58,6 +58,30 @@ public final class ScissorSet {
         }
     }
 
+    /**
+     * 辺を丸ごと共有して接する 2 つの塊（和がちょうど矩形になる）を合わせ、なくなるまで繰り返す（面積は変わらない。塊ごとに描く支度を繰り返す
+     * 描画側が、横に並んだ塊にまたがる項目を塊の数だけ支度しないため。M9-2K）。
+     */
+    public void joinAligned() {
+        for (boolean joined = true; joined; ) {
+            joined = false;
+            for (int i = 0; i < n && !joined; i++) {
+                for (int j = i + 1; j < n && !joined; j++) {
+                    int a = 4 * i, b = 4 * j;
+                    boolean rows = e[a + 1] == e[b + 1] && e[a + 3] == e[b + 3] && (e[a + 2] == e[b] || e[b + 2] == e[a]);
+                    boolean cols = e[a] == e[b] && e[a + 2] == e[b + 2] && (e[a + 3] == e[b + 1] || e[b + 3] == e[a + 1]);
+                    if (!rows && !cols) continue;
+                    e[a] = Math.min(e[a], e[b]);
+                    e[a + 1] = Math.min(e[a + 1], e[b + 1]);
+                    e[a + 2] = Math.max(e[a + 2], e[b + 2]);
+                    e[a + 3] = Math.max(e[a + 3], e[b + 3]);
+                    remove(j);
+                    joined = true;
+                }
+            }
+        }
+    }
+
     /** 合わせて増える面積（外接矩形 − 塊 − 足す矩形）が最も小さい塊。 */
     private int cheapest(int x0, int y0, int x1, int y1) {
         int best = 0;

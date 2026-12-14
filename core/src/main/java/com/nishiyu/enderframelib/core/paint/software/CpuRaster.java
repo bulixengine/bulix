@@ -344,8 +344,9 @@ final class CpuRaster {
      * @param rootSink 根の GPU 描画先（なければ null）。GPU の層が足りず CPU の層に落ちたとき、背景（混合・
      *                 backdrop-filter が読む絵）は GPU 側にあるので、これを読み戻して CPU で混ぜ、結果を書き戻す
      * @param cpuLayer 外した後にも CPU の層が残っているか（{@link #hasCpuLayer}）
-     * @param clamp    親へ重ねる範囲 {@code {x0, y0, x1, y1}}（差分描画の描き直す範囲。null なら層の描いた範囲の全部。M3g-8: フィルターの層は
-     *                 範囲の外の中身も描いてぼかすので、範囲の外へは重ねない。M3g-9: {@code backdrop-filter} も範囲の中だけ貼る）
+     * @param clamp    親へ重ねる範囲 {@code {x0, y0, x1, y1}} を 4 語ずつ 1 つ以上（差分描画の描き直す範囲。互いに重ならない。範囲を塊に分けた
+     *                 フレームは塊ごと。M9-2K。null なら層の描いた範囲の全部。M3g-8: フィルターの層は範囲の外の中身も描いてぼかすので、範囲の外へは
+     *                 重ねない。M3g-9: {@code backdrop-filter} も範囲の中だけ貼る）
      */
     void closeCpuLayer(Layer l, GpuSink rootSink, boolean cpuLayer, int[] clamp) {
         Layer owner = l.isMask() ? layers.get(layers.size() - 1) : null;
@@ -392,15 +393,15 @@ final class CpuRaster {
             probe.layer(RasterProbe.Layer.CLIP, region);
             LayerFx.clip(l.pixmap, region, spec.clip(), l.group.pose());
         }
-        if (spec != null && spec.hasBackdrop()) {
+        for (int c = 0, cn = clamp == null ? 1 : clamp.length / 4; spec != null && spec.hasBackdrop() && c < cn; c++) {
             int[] areas = LayerFx.backdropArea(parent.width(), parent.height(), spec.backdrop(), l.group.map(), l.group.pose(), spec.backdropShape(),
                     spec.clip(), l.ancestors, l.group.opacity());
             boolean outside = false;
             if (areas != null && clamp != null) { // 差分のフレームは描き直す範囲の中だけ貼る（範囲の外の親の画素は前のフレームの絵。M3g-9）
-                areas[0] = Math.max(areas[0], clamp[0]);
-                areas[1] = Math.max(areas[1], clamp[1]);
-                areas[2] = Math.min(areas[2], clamp[2]);
-                areas[3] = Math.min(areas[3], clamp[3]);
+                areas[0] = Math.max(areas[0], clamp[4 * c]);
+                areas[1] = Math.max(areas[1], clamp[4 * c + 1]);
+                areas[2] = Math.min(areas[2], clamp[4 * c + 2]);
+                areas[3] = Math.min(areas[3], clamp[4 * c + 3]);
                 outside = areas[2] <= areas[0] || areas[3] <= areas[1];
             }
             if (outside) {
@@ -439,30 +440,32 @@ final class CpuRaster {
         int[] src = l.pixmap.pixels(), dst = parent.pixels();
         BlendMode blend = spec != null ? spec.blend() : BlendMode.NORMAL;
         int[] drawn = region;
-        if (any && clamp != null) {
-            region = new int[]{Math.max(region[0], clamp[0]), Math.max(region[1], clamp[1]), Math.min(region[2], clamp[2]), Math.min(region[3], clamp[3])};
-            if (region[2] <= region[0] || region[3] <= region[1]) any = false;
-        }
-        if (any) {
-            probe.layer(RasterProbe.Layer.COMPOSITE, region);
+        for (int c = 0, cn = clamp == null ? 1 : clamp.length / 4; any && c < cn; c++) {
+            int[] part = drawn;
+            if (clamp != null) {
+                part = new int[]{Math.max(drawn[0], clamp[4 * c]), Math.max(drawn[1], clamp[4 * c + 1]), Math.min(drawn[2], clamp[4 * c + 2]),
+                        Math.min(drawn[3], clamp[4 * c + 3])};
+                if (part[2] <= part[0] || part[3] <= part[1]) continue;
+            }
+            probe.layer(RasterProbe.Layer.COMPOSITE, part);
             final float groupOpacity = l.group.opacity();
-            final int cx0 = region[0], cx1 = region[2];
+            final int cx0 = part[0], cx1 = part[2];
             final int width = w;
-            Rows.forEach(region[1], region[3], (long) (cx1 - cx0) * (region[3] - region[1]), (ya, yb) -> {
+            Rows.forEach(part[1], part[3], (long) (cx1 - cx0) * (part[3] - part[1]), (ya, yb) -> {
                 for (int y = ya; y < yb; y++) {
                     for (int x = cx0; x < cx1; x++) {
-                        int c = src[y * width + x];
-                        if (c == 0) continue;
-                        if (groupOpacity < 1f) c = SoftShapes.scalePremul(c, groupOpacity);
-                        dst[y * width + x] = blend == BlendMode.NORMAL ? SoftShapes.over(c, dst[y * width + x])
-                                : PixelBlend.blend(blend, c, dst[y * width + x]);
+                        int px = src[y * width + x];
+                        if (px == 0) continue;
+                        if (groupOpacity < 1f) px = SoftShapes.scalePremul(px, groupOpacity);
+                        dst[y * width + x] = blend == BlendMode.NORMAL ? SoftShapes.over(px, dst[y * width + x])
+                                : PixelBlend.blend(blend, px, dst[y * width + x]);
                         src[y * width + x] = 0;
                     }
                 }
             });
-            grow(viaGpu ? gpuArea : null, region);
+            grow(viaGpu ? gpuArea : null, part);
         }
-        if (drawn != region) { // 範囲の外の描いた画素も消して返す（作業用の画素は透明で借りる）
+        if (any && clamp != null) { // 範囲で切った: 範囲の外の描いた画素も消して返す（作業用の画素は透明で借りる）
             for (int y = Math.max(0, drawn[1]), ye = Math.min(h, drawn[3]); y < ye; y++) {
                 java.util.Arrays.fill(src, y * w + Math.max(0, drawn[0]), y * w + Math.min(w, drawn[2]), 0);
             }

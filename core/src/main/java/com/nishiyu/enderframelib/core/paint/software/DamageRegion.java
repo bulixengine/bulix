@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
+import com.nishiyu.enderframelib.core.paint.model.ScissorSet;
+
 import java.util.Arrays;
 
 /**
@@ -19,6 +21,10 @@ final class DamageRegion {
     /** タイルごとの汚れ（bit = ty * tilesX + tx）。 */
     private long[] tiles = new long[0];
     private int x0, y0, x1, y1;
+    /** 足した範囲をタイルへ広げた塊（{@link #sealBlocks}。M9-2K）・塊に分けたか・塊を描く回の間に退けた外接矩形。 */
+    private final ScissorSet blocks = new ScissorSet();
+    private boolean split, bounded;
+    private int sx0, sy0, sx1, sy1;
 
     DamageRegion() {
         reset(0, 0);
@@ -35,6 +41,8 @@ final class DamageRegion {
         else Arrays.fill(tiles, 0L);
         x0 = y0 = Integer.MAX_VALUE;
         x1 = y1 = Integer.MIN_VALUE;
+        blocks.reset(this.width, this.height);
+        split = bounded = false;
     }
 
     /** 描画先の外へは広げずに範囲を足す（空の範囲は無視する）。 */
@@ -50,6 +58,7 @@ final class DamageRegion {
         if (ay1 > y1) y1 = ay1;
         int tx0 = ax0 / TILE, tx1 = (ax1 - 1) / TILE;
         int ty0 = ay0 / TILE, ty1 = (ay1 - 1) / TILE;
+        blocks.add(tx0 * TILE, ty0 * TILE, (tx1 + 1) * TILE, (ty1 + 1) * TILE);
         for (int ty = ty0; ty <= ty1; ty++) {
             int row = ty * tilesX;
             for (int tx = tx0; tx <= tx1; tx++) {
@@ -81,6 +90,76 @@ final class DamageRegion {
         }
     }
 
+    /**
+     * {@link #seal} の代わりに、範囲を汚れたタイルの塊（{@link ScissorSet}: タイルの境界にそろい、互いに重ならない {@link ScissorSet#MAX} 個まで）に
+     * 分けて描くなら塊のタイルだけを印付けて真を返す（M9-2K。外接矩形はタイルの境界まで広げる）。塊が 1 つか、塊の面積が外接矩形の半分を超える
+     * （分けても描く画素がさほど減らず、走査の回が増える）なら {@link #seal} して偽を返す。散った小さな範囲を外接矩形 1 つで描くと、間の止まった
+     * 画素まで描き直していた（showcase のホバーの 2 つのボタンで 12 万画素）。
+     */
+    boolean sealBlocks() {
+        if (isEmpty()) return false;
+        seal(); // 外接矩形をタイルの境界へ広げる（印は塊のときに付け直す）
+        long box = (long) (x1 - x0) * (y1 - y0);
+        blocks.joinAligned();
+        if (blocks.size() < 2 || blocks.area() * 2 > box) return false;
+        Arrays.fill(tiles, 0L);
+        for (int k = 0; k < blocks.size(); k++) {
+            for (int ty = blocks.y0(k) / TILE, ty1 = (blocks.y1(k) - 1) / TILE; ty <= ty1; ty++) {
+                for (int tx = blocks.x0(k) / TILE, tx1 = (blocks.x1(k) - 1) / TILE; tx <= tx1; tx++) {
+                    int bit = ty * tilesX + tx;
+                    tiles[bit >>> 6] |= 1L << (bit & 63);
+                }
+            }
+        }
+        split = true;
+        return true;
+    }
+
+    /** {@link #sealBlocks} が分けた塊の数（分けていなければ 1）。 */
+    int blockCount() { return split ? blocks.size() : 1; }
+
+    /** 塗り直す画素の数（分けたなら塊の和、そうでなければ外接矩形）。 */
+    long paintedArea() {
+        if (isEmpty()) return 0L;
+        return split ? blocks.area() : (long) (x1 - x0) * (y1 - y0);
+    }
+
+    /** {@link #sealBlocks} が分けた {@code k} 番目の塊の辺（デバイス画素）。 */
+    int blockX0(int k) { return blocks.x0(k); }
+
+    int blockY0(int k) { return blocks.y0(k); }
+
+    int blockX1(int k) { return blocks.x1(k); }
+
+    int blockY1(int k) { return blocks.y1(k); }
+
+    /**
+     * 塗りを収める矩形（{@link #x0} ほか）を、分けた {@code k} 番目の塊にする（項目をその塊へ描く間）。{@link #unbound} で外接矩形に戻す。
+     */
+    void bound(int k) {
+        if (!bounded) {
+            sx0 = x0;
+            sy0 = y0;
+            sx1 = x1;
+            sy1 = y1;
+            bounded = true;
+        }
+        x0 = blocks.x0(k);
+        y0 = blocks.y0(k);
+        x1 = blocks.x1(k);
+        y1 = blocks.y1(k);
+    }
+
+    /** {@link #bound} の前の外接矩形に戻す（範囲を分けて描き終えた）。 */
+    void unbound() {
+        if (!bounded) return;
+        x0 = sx0;
+        y0 = sy0;
+        x1 = sx1;
+        y1 = sy1;
+        bounded = false;
+    }
+
     boolean isEmpty() {
         return x1 <= x0 || y1 <= y0;
     }
@@ -99,9 +178,14 @@ final class DamageRegion {
         return !isEmpty() && ax1 > x0 && ax0 < x1 && ay1 > y0 && ay0 < y1;
     }
 
-    /** {@code [ax0,ax1) × [ay0,ay1)} が外接矩形に完全に入るか（差分描画を続けてよいかの判定）。 */
+    /** {@code [ax0,ax1) × [ay0,ay1)} が塗り直す範囲（塊に分けたなら塊のタイル）に完全に入るか（差分描画を続けてよいかの判定）。 */
     boolean covers(int ax0, int ay0, int ax1, int ay1) {
-        return !isEmpty() && ax0 >= x0 && ay0 >= y0 && ax1 <= x1 && ay1 <= y1;
+        if (isEmpty() || ax0 < x0 || ay0 < y0 || ax1 > x1 || ay1 > y1) return false;
+        if (!split || ax1 <= ax0 || ay1 <= ay0) return true;
+        for (int ty = ay0 / TILE, ty1 = (ay1 - 1) / TILE; ty <= ty1; ty++) {
+            for (int tx = ax0 / TILE, tx1 = (ax1 - 1) / TILE; tx <= tx1; tx++) if (!isTileDirty(tx, ty)) return false;
+        }
+        return true;
     }
 
     boolean isTileDirty(int tx, int ty) {
