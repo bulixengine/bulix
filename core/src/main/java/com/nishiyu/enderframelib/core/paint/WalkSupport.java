@@ -19,6 +19,7 @@ import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.InnerCorners;
 import com.nishiyu.enderframelib.core.paint.scene.LayerEffects;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import com.nishiyu.enderframelib.core.paint.scene.ScrollLayering;
 import com.nishiyu.enderframelib.core.paint.scene.StackingKind;
 import com.nishiyu.enderframelib.core.paint.scene.StickyConstraint;
 
@@ -98,6 +99,32 @@ final class WalkSupport {
         return StickyConstraint.topDy(p[o + 2] - delta, p[o], cbBottom, p[o + 3], p[o + 4]);
     }
 
+    /**
+     * 中身を 1 つの節にまとめたブロックのコンテナ {@code box} の、流れの段（ブロック・float・インライン）に分かれる中身を、ブロックの段でまとめて
+     * 描くか（M9-2K。値は層割りの中身の層の候補と同じ {@link ScrollLayering#flowsAsOne}。間に描かれる流れの箱がコンテナの切り取りに重ならない
+     * ので、まとめても絵は同じ）。1 度の走査で 1 度だけ求める。
+     */
+    static boolean flowsAsOne(WalkBox box) {
+        if (box.flowsAsOne == 0) {
+            boolean yes = false;
+            if (box.content != null && ScrollLayering.flowKids(box.layer)) {
+                int n = 0;
+                for (WalkBox b = box; b != null; b = b.paintParent()) n++;
+                SceneLayer[] path = new SceneLayer[n];
+                float[] cx = new float[n], cy = new float[n];
+                int k = n;
+                for (WalkBox b = box; b != null; b = b.paintParent()) {
+                    path[--k] = b.layer;
+                    cx[k] = b.chunkX();
+                    cy[k] = b.chunkY();
+                }
+                yes = ScrollLayering.flowsAsOne(path, cx, cy, n);
+            }
+            box.flowsAsOne = (byte) (yes ? 1 : 2);
+        }
+        return box.flowsAsOne == 1;
+    }
+
     /** 中身を 1 つの節にまとめる候補か（子孫を見ない前提の条件だけ。実際にスクロールするコンテナだけ。{@link #scrollsNow}）。 */
     static boolean mayScrollAsOneNode(WalkBox box, Set<HtmlNode> followedScrollers) {
         if (box.layer.anonymous() || box.w() <= 0 || box.h() <= 0 || !box.isScrollContainer()) return false;
@@ -142,7 +169,7 @@ final class WalkSupport {
     private static final int UNSCROLLABLE_HINT = SceneLayer.LAYER_NEG | SceneLayer.LAYER_POS0 | SceneLayer.LAYER_POSZ | SceneLayer.LAYER_HOIST;
 
     static boolean hasUnscrollableDescendant(WalkBox container, WalkBox box, boolean underSticky, List<WalkBox> stickies, int rootW, int rootH) {
-        for (WalkBox child : box.allChildren()) {
+        for (WalkBox child : box.childrenMarked(UNSCROLLABLE_HINT)) {
             if (child.displayNone()) continue;
             // 配置された子孫・sticky・content-visibility: auto（どちらも包含矩形が動く層の印）を持たない部分木には、まとめられない子孫が無い
             if ((child.layer.propagatedLayers & UNSCROLLABLE_HINT) == 0 && !child.layer.hasDynamicBounds()

@@ -1,0 +1,94 @@
+package com.nishiyu.enderframelib.core.paint;
+
+import com.nishiyu.enderframelib.core.dom.element.ElementRole;
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
+import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
+import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
+import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+
+import java.util.IdentityHashMap;
+import java.util.Set;
+
+/**
+ * 描き直す範囲（{@link SceneDamage}）の、1 回の比較の間のスクロールの変化の表（M9-2K で {@code SceneDamage} から分けた部品）: スクロール量の
+ * 変わったコンテナの節と、前後のシーンでそこから根までの道の層。比較の終わりに空にする（{@link #clear}）。スレッドセーフではない。
+ */
+final class ScrollChanges {
+    private final IdentityHashMap<HtmlNode, Boolean> scrolled = new IdentityHashMap<>();
+    /** スクロール量の変わったコンテナと、その祖先の層（前後のシーンの両方。使い回した層でも下りる道）。 */
+    private final IdentityHashMap<SceneLayer, Boolean> onPath = new IdentityHashMap<>();
+    private final Set<SceneLayer> onPathSet = java.util.Collections.newSetFromMap(onPath);
+
+    void clear() {
+        scrolled.clear();
+        onPath.clear();
+    }
+
+    boolean isEmpty() {
+        return scrolled.isEmpty();
+    }
+
+    /** 節 {@code node} のスクロール量が変わったか。 */
+    boolean scrolled(HtmlNode node) {
+        return node != null && scrolled.containsKey(node);
+    }
+
+    /** 層 {@code l} がスクロール量の変わったコンテナへの道にあるか。 */
+    boolean onPath(SceneLayer l) {
+        return !onPath.isEmpty() && onPath.containsKey(l);
+    }
+
+    /** チャンク {@code c} が道の層を含むか。 */
+    boolean onPathIn(SceneChunk c) {
+        if (onPath.isEmpty()) return false;
+        for (SceneLayer l : c.layers) if (onPath.containsKey(l)) return true;
+        return false;
+    }
+
+    /**
+     * スクロール量の変わった節を集める（前のシーン {@code prevScene}・量 {@code prevScroll} から今の {@code scene}・{@code curScroll} まで）。
+     * 文書のスクロール（根・html・body）と、アンカーが追従する文書のスクロールは全面（false。ほかの節も集め終える）。スクロールコンテナでない
+     * 節の値は描画に効かないので数えない。
+     */
+    boolean collect(DisplayScene scene, DisplayScene prevScene, ScrollOffsets curScroll, ScrollOffsets prevScroll) {
+        if (curScroll == prevScroll) return true; // 同じ写し: 量の変わった節は無い（スクロールしないフレームは表を見ない）
+        boolean document = false;
+        for (int pass = 0; pass < 2; pass++) {
+            ScrollOffsets from = pass == 0 ? curScroll : prevScroll, other = pass == 0 ? prevScroll : curScroll;
+            for (int i = 0, n = from.size(); i < n; i++) {
+                HtmlNode node = from.node(i); // 写しは 0 でない量だけを持つので、相手に無い節は変わった節
+                if (scrolled.containsKey(node) || (from.getScrollX(node) == other.getScrollX(node) && from.getScrollY(node) == other.getScrollY(node))) continue;
+                SceneLayer now = scene.layerByNodeId(node.nodeId()), was = prevScene.layerByNodeId(node.nodeId());
+                boolean container = (now != null && now.isScrollContainer()) || (was != null && was.isScrollContainer());
+                if (!container) continue;
+                ElementRole role = (now != null ? now : was).def.role();
+                if (role == ElementRole.DOCUMENT || role == ElementRole.HTML || role == ElementRole.BODY) document = true;
+                else scrolled.put(node, Boolean.TRUE);
+            }
+        }
+        return !document && (scrolled.isEmpty() || !(scene.hasAnchoredDescendants() || prevScene.hasAnchoredDescendants()));
+    }
+
+    /**
+     * 今のシーン {@code s} の、スクロール量の変わったコンテナの層とその祖先の層を {@code out} へ覚える（{@link ScrolledLayers}。M9-2F）。費用は
+     * コンテナの数 × 道の長さ。
+     */
+    void markLayers(DisplayScene s, ScrolledLayers out) {
+        for (HtmlNode node : scrolled.keySet()) {
+            boolean[] first = {true};
+            s.forEachToRoot(node.nodeId(), true, null, (l, in) -> {
+                out.mark(l, !first[0]);
+                first[0] = false;
+            });
+        }
+    }
+
+    /**
+     * シーン {@code s} の、スクロール量の変わったコンテナの層から根までの層に印を付ける（M3b-4.26。根から番号を含む部分木へ下りて引き
+     * 〔M3b-4.27b〕、費用はコンテナの数 × 道の長さ。以前はスクロールのフレームのたびに前後のシーンを全部たどっていた）。
+     */
+    void markPaths(DisplayScene s) {
+        for (HtmlNode node : scrolled.keySet()) s.forEachToRoot(node.nodeId(), true, onPathSet, (l, in) -> { });
+    }
+}

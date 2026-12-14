@@ -23,7 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <ul>
  *   <li>部品と子の箱の錨は自分の箱の錨の下に付く。{@code ::backdrop} は dialog の錨より先に描き、その錨の下に付く。</li>
- *   <li>保持層の候補の中身は、範囲の始まりと終わりの間に中身の節の子孫だけをたどる。描画順で続かない中身は候補にしない。</li>
+ *   <li>保持層の候補の中身は、範囲の始まりと終わりの間に中身の節の子孫だけをたどる。描画順で続かない中身は候補にしない。重ねの文脈を
+ *   作らないコンテナの流れの段に分かれる中身は、間に描く流れの箱が切り取りに重ならなければ続けて描く（M9-2K）。</li>
  *   <li>中身を 1 つの節にまとめたコンテナはスクロール 0 で組み、今のスクロール量を中身の節の錨の移動で渡す。</li>
  *   <li>列だけのフレームの親は項目の鍵から引く。描いた画素は、同じ状態を新しい描画器で全面に描いた画素と同じ。</li>
  * </ul>
@@ -142,17 +143,61 @@ class SceneTraversalTest {
     }
 
     @Test
-    void contentPaintedOutOfOrderIsNotACandidate() {
-        // 重なりの文脈を作らないコンテナの中身の文字は祖先のインラインの段で描かれ、後ろの兄弟の背景が間に入る（重ねると順が変わる）
+    void flowContentOfABlockScrollerIsPaintedTogetherWhenNothingInBetweenOverlapsIt() {
+        // 重なりの文脈を作らないコンテナの中身の文字は祖先のインラインの段で描かれ、後ろの兄弟の背景がその前に描かれる。兄弟が切り取りに
+        // 重ならなければ、中身をブロックの段で続けて描いても絵は同じなので、続けて描いて中身の層の候補にする（M9-2K。Chrome が重ならない間の
+        // 塊をまたいでスクロールの中身を 1 つの層にまとめるのと同じ）
         try (StandaloneHost v = view("<div id=s style='overflow:auto;height:40px;width:150px'>"
                 + "<p style='background:#eee'>one</p><p style='background:#ddd'>two</p><p>three</p><p>four</p></div>"
-                + "<div style='height:10px;background:#00f'></div>")) {
+                + "<div id=after style='height:10px;background:#00f'></div>")) {
             Rec r = walk(v.ui());
             assertEquals(1, r.contents.size(), "前提: 中身を 1 つの節にまとめた");
             var l = layerOf(r, v, "s");
             assertTrue(!com.nishiyu.enderframelib.core.paint.scene.ScrollLayering.together(l)
-                    && !com.nishiyu.enderframelib.core.paint.scene.ScrollLayering.eligible(l), "子孫が描画順で連続しないので中身の層の候補にしない");
+                    && com.nishiyu.enderframelib.core.paint.scene.ScrollLayering.eligible(l), "前提: 中身は流れの段に分かれる");
+            assertEquals(List.of(l), com.nishiyu.enderframelib.core.paint.scene.ScrollLayering.together(r.scene.root, List.of(l)),
+                    "間に描く兄弟が切り取りに重ならないので候補にする");
+            int node = r.indexOf("s" + SceneWalker.SCROLL_CONTENT_SUFFIX);
+            int[] span = contentSpan(r, node);
+            for (int i = span[0]; i <= span[1]; i++) assertTrue(r.hasAncestor(i, node), "中身の子孫は描く順で続く: " + r.items.get(i).id());
+            assertTrue(r.items.get(span[1]).id().contains("_text") || span[1] - span[0] > 8, "文字（インラインの段）も中身に続けて描く");
+            assertTrue(r.indexOf("after") > span[1], "後ろの兄弟は中身の後");
         }
+    }
+
+    @Test
+    void flowContentOverlappedByAnotherFlowBoxIsNotPaintedTogether() {
+        // 後ろの兄弟が負の余白でコンテナの切り取りに入る（その背景は中身の箱の背景の後・中身の文字の前に描く）。続けて描くと順が変わるので、
+        // 描く順のまま描き、候補にしない。float が切り取りに入る場合も同じ（float の段は中身のブロックの段とインラインの段の間）
+        String[] intruders = {
+                "<div id=after style='margin-top:-20px;height:30px;background:rgba(0,0,255,.5)'></div>",
+                "<div style='height:0'><div id=after style='float:left;width:60px;height:30px;margin-top:-30px;background:rgba(0,0,255,.5)'></div></div>",
+        };
+        for (String intruder : intruders) {
+            try (StandaloneHost v = view("<div id=s style='overflow:auto;height:40px;width:150px'>"
+                    + "<p style='background:#eee'>one</p><p style='background:#ddd'>two</p><p>three</p><p>four</p></div>" + intruder)) {
+                Rec r = walk(v.ui());
+                assertEquals(1, r.contents.size(), "前提: 中身を 1 つの節にまとめた");
+                var l = layerOf(r, v, "s");
+                assertTrue(com.nishiyu.enderframelib.core.paint.scene.ScrollLayering.together(r.scene.root, List.of(l)).isEmpty(),
+                        "切り取りに重なる流れの箱が間に描かれるので候補にしない: " + intruder);
+                int node = r.indexOf("s" + SceneWalker.SCROLL_CONTENT_SUFFIX), after = r.indexOf("after");
+                int[] span = contentSpan(r, node);
+                assertTrue(after > span[0] && after < span[1], "割り込む箱は中身の段の間に描く（描く順のまま）: " + intruder);
+            }
+        }
+    }
+
+    /** 中身の節 {@code node} の子孫の項目の最初と最後の位置。 */
+    private static int[] contentSpan(Rec r, int node) {
+        int first = -1, last = -1;
+        for (int i = 0; i < r.items.size(); i++) {
+            if (!r.hasAncestor(i, node)) continue;
+            if (first < 0) first = i;
+            last = i;
+        }
+        assertTrue(first >= 0 && last > first, "中身の項目がある");
+        return new int[]{first, last};
     }
 
     private static com.nishiyu.enderframelib.core.paint.scene.SceneLayer layerOf(Rec r, StandaloneHost v, String id) {

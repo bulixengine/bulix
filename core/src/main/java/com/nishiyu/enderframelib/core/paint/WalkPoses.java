@@ -358,10 +358,35 @@ final class WalkPoses {
         Matrix2D inv = pose.invert(), fi = frame.invert(); // 窓（層の画素）→ 画面 → ビューポートの座標
         if (inv != null && fi != null) {
             double[] v = boxScratch2;
-            corners(fi.multiply(d.multiply(inv)), 0.0, 0.0, lw, lh, v);
+            a.viewMap = fi.multiply(d.multiply(inv));
+            corners(a.viewMap, 0.0, 0.0, lw, lh, v);
             a.view = new float[]{(float) v[0], (float) v[1], (float) v[2], (float) v[3]};
         }
         return new Resolved(pose, 1f, 1f, List.of(), device.anim());
+    }
+
+    /**
+     * スクロールの中身の層の錨 {@code a} の、層の画素の鋏 {@code scissor}（{@code {x, y, 幅, 高さ}} の列）をビューポートの座標の矩形
+     * （{@code {x0, y0, x1, y1}} の列）へ写す（中身の子をたどる範囲。M9-2K）。写しが無ければ窓の全部（{@link WalkAnchor#view}）。返す配列は錨が
+     * 使い回す（次の呼び出しまで有効。持つ側は写す: {@link WalkBox#cullTo}）。大きさ 0 の鋏は 0 の矩形にする。
+     */
+    float[] viewOf(WalkAnchor a, int[] scissor) {
+        if (a.viewMap == null) return a.view;
+        float[] out = a.redrawView;
+        if (out == null || out.length != scissor.length) out = a.redrawView = new float[scissor.length];
+        double[] v = boxScratch2;
+        for (int o = 0; o + 3 < scissor.length; o += 4) {
+            if (scissor[o + 2] <= 0 || scissor[o + 3] <= 0) {
+                out[o] = out[o + 1] = out[o + 2] = out[o + 3] = 0f;
+                continue;
+            }
+            corners(a.viewMap, scissor[o], scissor[o + 1], scissor[o] + scissor[o + 2], scissor[o + 1] + scissor[o + 3], v);
+            out[o] = (float) v[0];
+            out[o + 1] = (float) v[1];
+            out[o + 2] = (float) v[2];
+            out[o + 3] = (float) v[3];
+        }
+        return out;
     }
 
     /** スクロールの中身の層の窓の格子と大きさの単位（層の画素。CPU の置き場のタイルと同じ。M9-2F）。 */

@@ -346,6 +346,7 @@ public final class SceneRasterizer {
         @Override public Layerization retain(DisplayScene s, PropertyTrees p, long now, SceneDamage.Rects d) { return retained.afford(retained.wanted(s, p, now), d); }
         @Override public int[] compositeSize() { return retained.compositeSize(); }
         @Override public boolean retained(int i, PaintItem a, LayerContext.Item d, Matrix2D local, int w, int h, int[] env) { return retained.layer(i, a, d, local, w, h, env); }
+        @Override public int[] layerRedraw(int layer) { return retained.redrawOf(layer); }
         @Override public void target(int layer) { retained.target(layer); }
         @Override public void paste(int layer) { retained.paste(layer); }
         @Override public float[] movingBounds() { return retained.movingBounds(); }

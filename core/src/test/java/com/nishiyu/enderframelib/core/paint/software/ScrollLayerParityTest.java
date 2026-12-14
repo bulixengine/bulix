@@ -119,14 +119,153 @@ class ScrollLayerParityTest {
         String[][] stays = {
                 {"", "<div style='position:sticky;top:0;height:22px;background:#a63;color:#fff'>sticky head</div>", "refused"},
                 {"", "<div style='position:fixed;left:300px;top:200px;width:40px;height:40px;background:#3a6'>fixed</div>", "either"},
-                // 位置指定でないコンテナの中の絶対配置: 包含ブロックは初期包含ブロック
-                {"position:static;margin:50px 0 0 40px;", "<div style='position:absolute;left:290px;top:120px;width:50px;height:30px;background:#36a'>escapes</div>", "refused"},
+                // 位置指定でないコンテナの中の絶対配置: 包含ブロックは初期包含ブロックで、シーンを組むときに根の重ねの文脈へ出る（中身に残らない）
+                // ので、中身は層にしてよい（M9-2K から流れの段に分かれる中身も層にする）。層にしない描画器と絵が合うこと
+                {"position:static;margin:50px 0 0 40px;", "<div style='position:absolute;left:290px;top:120px;width:50px;height:30px;background:#36a'>escapes</div>", "either"},
         };
         for (String[] stay : stays) {
             Result r = scroll(box(stay[0], rows(10, "") + stay[1] + rows(50, "")), 1f, 170, 120, 15, 30, 2.0);
             r.assertSame();
             r.assertNearPlain();
             if (stay[2].equals("refused")) assertTrue(!r.scrollLayerSeen, "中身と一緒に動かない子孫を持つ中身を層にした: " + stay[1]);
+        }
+    }
+
+    /** 位置指定でない（重ねの文脈を作らない）スクロールコンテナ: 中身の文字は祖先のインラインの段で描かれる（M9-2K）。 */
+    private static String flowBox(String boxCss, String inner, String after) {
+        return STYLE + "#box{width:220px;height:180px;margin:50px 0 0 40px;overflow-y:auto;background:#ccd;" + boxCss + "}</style>"
+                + "<div id=box>" + inner + "</div>" + after;
+    }
+
+    @Test
+    void aBlockContainerWithFlowContentIsLayeredAndMatchesFreshRenders() {
+        // 中身の文字・float・インラインブロックが祖先の段に分かれて描かれても、間に描く流れの箱が切り取りに重ならなければ中身を続けて描いて層にする
+        String inner = rows(8, "") + "<div style='float:right;width:60px;height:50px;margin:4px;background:rgba(200,80,80,.6)'>float</div>"
+                + "<p>text beside <span style='display:inline-block;width:40px;height:16px;background:#8a8'></span> the float</p>" + rows(50, "");
+        String after = "<div style='height:30px;margin:6px 0 0 40px;width:220px;background:#a9c'>after</div><p>more text</p>";
+        Result r = scroll(flowBox("", inner, after), 1f, 150, 140, 12, 40, 2.0);
+        r.assertSame();
+        r.assertNearPlain();
+        assertTrue(r.scrollLayerSeen, "流れの段に分かれる中身を層にしていない");
+        assertTrue(r.shifts > 0 && r.fullRedraws * 3 < r.frames, "中身の層をずらして使っていない: shifts=" + r.shifts + " full=" + r.fullRedraws);
+    }
+
+    @Test
+    void aFlowBoxReachingIntoTheContainerKeepsItUnlayeredAndMatchesFreshRenders() {
+        // 後ろの兄弟（負の余白）・float・前の文字の影が切り取りに入る: 中身の段の間に描かれるので、描く順のまま描いて層にしない
+        String[] intruders = {
+                "<div style='margin:-40px 0 0 60px;width:120px;height:60px;background:rgba(0,0,255,.4)'>over</div>",
+                "<div style='height:0'><div style='float:left;margin:-60px 0 0 90px;width:80px;height:50px;background:rgba(0,160,0,.5)'>fl</div></div>",
+        };
+        for (String in : intruders) {
+            Result r = scroll(flowBox("", rows(60, ""), in), 1f, 150, 140, 13, 30, 2.0);
+            r.assertSame();
+            r.assertNearPlain();
+            assertTrue(!r.scrollLayerSeen, "切り取りに入る流れの箱があるのに中身を層にした: " + in);
+        }
+        String before = "<p style='height:0;margin:0;text-shadow:0 70px 0 #c33;font:20px sans-serif'>shadow over the box</p>";
+        Result r = scroll(before + flowBox("", rows(60, ""), ""), 1f, 150, 140, 14, 30, 2.0);
+        r.assertSame();
+        r.assertNearPlain();
+        assertTrue(!r.scrollLayerSeen, "前の文字の影が切り取りに入るのに中身を層にした");
+    }
+
+    @Test
+    void aBlockContainerInsideAScrolledBlockContainerMatchesFreshRenders() {
+        // 外もブロックのスクロールコンテナ: 外の中身の流れの箱は外のスクロールで動くので、外の切り取りと比べる
+        String inner = "<div id=inner style='height:100px;margin:6px;overflow-y:auto;background:#eec'>" + rows(20, "") + "</div>";
+        String html = flowBox("", rows(4, "") + inner + rows(40, ""), "<p>below</p>");
+        try (Twin t = new Twin(html, 1f)) {
+            t.v.mouseMove(150, 80);
+            t.wheel(new Random(15), 10, 1.0);
+            t.v.mouseMove(150, 150);
+            t.wheel(new Random(16), 20, 1.0);
+            Result r = t.result();
+            r.assertSame();
+            r.assertNearPlain();
+            assertTrue(r.scrollLayerSeen, "入れ子のブロックのコンテナの中身を層にしていない");
+        }
+    }
+
+    @Test
+    void aLayeredContainerInsideAScrolledContainerDrawsTheStripsItsWindowExposes() {
+        // 外のコンテナ（中身はスクロール 0 で組む）をスクロールした後で、中の層の窓がタイルを越えてずれる: 出た帯を描く範囲は中の箱の組む座標
+        // （ビューポート + 外のスクロール量）で引く。以前はビューポートの座標のまま引き、帯を飛ばした（窓の半分が中の背景のままになった）
+        String inner = "<div id=inner style='position:relative;height:100px;margin:6px;overflow-y:auto;background:#eec'>" + rows(20, "") + "</div>";
+        String html = flowBox("", rows(4, "") + inner + rows(40, ""), "<p>below</p>");
+        try (Twin t = new Twin(html, 1f)) {
+            t.v.mouseMove(150, 80);
+            t.wheel(new Random(15), 10, 1.0);
+            t.v.mouseMove(150, 150);
+            t.wheel(new Random(16), 20, 1.0);
+            Result r = t.result();
+            r.assertSame();
+            r.assertNearPlain();
+            assertTrue(r.scrollLayerSeen && r.shifts > 0, "前提: 中の層の窓をずらした");
+        }
+    }
+
+    /** ホバーで持ち上がるカードの格子（z-index の無い位置指定の段へ出る子孫を持つ流れの中身。M9-2K）。 */
+    private static final String CARDS = ".card{display:inline-block;width:92px;height:58px;margin:4px;background:#fff;border-radius:6px;"
+            + "box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .1s,box-shadow .1s}"
+            + ".card:hover{transform:translateY(-3px);box-shadow:0 6px 10px rgba(0,0,0,.4)}.tag{position:relative;left:4px;top:2px;color:#a33}";
+
+    private static String cards(int n) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < n; i++) b.append("<div class=card>card ").append(i).append(i % 3 == 0 ? " <span class=tag>new</span>" : "").append("</div>");
+        return b.toString();
+    }
+
+    @Test
+    void positionedDescendantsPaintedWithTheContentKeepTheLayerAndMatchFreshRenders() {
+        // 変形したカード（重ねの文脈）と相対配置の札は文書の位置指定の段で描くが、中身との間に切り取りへ塗る箱が無いので中身と続けて描いて層に
+        // する（以前はコンテナを層にせず、スクロールのたびに枠の全部を描き直した。M9-2K の scrolllive）
+        // 後の文字は文字の余白（行の高さ）の外に置く（後の文字は中身の位置指定の段より前に描く）。後の位置指定の箱は中身の後に描くので重なってよい
+        String html = flowBox("", cards(60), "<p style='margin-top:40px'>after</p><div style='position:relative;margin:-90px 0 0 120px;width:60px;"
+                + "height:40px;background:rgba(0,0,200,.4)'>later</div>").replace("</style>", CARDS + "</style>");
+        try (Twin t = new Twin(html, 1f)) {
+            // 先にスクロールして中身の層を持つ（スクロール 0 のときは持ち上がるカードが補間の層になり、端数の位置で重ねて層を保たない絵と少し違う）
+            t.v.ui().scrollState().setScroll(t.v.root().getElementById("box"), 0f, 200f);
+            t.frame();
+            t.v.mouseMove(150, 120);
+            t.wheel(new Random(21), 30, 1.0);
+            for (int i = 0; i < 6; i++) t.frame(); // 補間を終える
+            Result r = t.result();
+            r.assertSame();
+            r.assertNearPlain();
+            assertTrue(r.scrollLayerSeen && r.shifts > 0, "位置指定の段へ出る子孫のあるコンテナを層にしていない");
+            assertTrue(r.fullRedraws * 3 < r.frames, "中身の層を毎回描き直した: full=" + r.fullRedraws + " frames=" + r.frames);
+        }
+    }
+
+    @Test
+    void aPositionedBoxPaintedBetweenTheContentAndItsPositionedDescendantsKeepsItUnlayered() {
+        // 木の順でコンテナより前の位置指定の箱は、中身の流れの段より上・中身の位置指定の段より下に描く: 切り取りに重なれば中身を続けて描けない
+        String before = "<div style='position:relative;height:0'><div style='position:absolute;left:60px;top:70px;width:90px;height:60px;"
+                + "background:rgba(0,0,255,.45)'>between</div></div>";
+        String html = (before + flowBox("", cards(60), "")).replace("</style>", CARDS + "</style>");
+        Result r = scroll(html, 1f, 150, 120, 22, 30, 1.0);
+        r.assertSame();
+        r.assertNearPlain();
+        assertTrue(!r.scrollLayerSeen, "中身の段の間に描く位置指定の箱があるのに中身を層にした");
+    }
+
+    @Test
+    void contentChangesInsideTheLayerRedrawOnlyTheirArea() {
+        // スクロールしないフレームの中身の違い（ホバー）は、中身の層のその所だけを描き直す（以前は層の全部。M9-2K）
+        String html = box("", rows(60, "")).replace("</style>", ".row:hover{background:#f80}</style>");
+        try (Twin t = new Twin(html, 1f)) {
+            t.v.mouseMove(170, 120);
+            t.wheel(new Random(14), 6, 1.0);
+            long redraws = t.be.retainer().fullRedraws;
+            for (int i = 0; i < 8; i++) {
+                t.v.mouseMove(170, 70 + i * 15);
+                t.frame();
+            }
+            Result r = t.result();
+            r.assertSame();
+            assertTrue(r.scrollLayerSeen);
+            assertEquals(redraws, t.be.retainer().fullRedraws, "中身の一部の変化で中身の層の全部を描き直した");
         }
     }
 

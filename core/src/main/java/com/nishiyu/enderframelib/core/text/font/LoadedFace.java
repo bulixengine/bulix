@@ -48,6 +48,12 @@ public final class LoadedFace implements ColrV1Renderer.Face {
     private volatile long lastUseNanos = Clock.SYSTEM.nanos();
     private final int unitsPerEm;
     private final boolean scalable;
+    /**
+     * カラー字形の表（{@code COLR}・{@code CPAL}）とカラーのビットマップ（{@code CBDT}・{@code sbix}）を持つか（開いたときの書体の値。書体の
+     * ファイルは変わらない）。持たない面は字形ごとのカラーの問い（{@link #colorBitmap}・{@link #colorLayers}）を引かずに null を返す（M9-2K。
+     * 以前は字形ごとに字形の番号・記憶の表・時刻を引いた）。
+     */
+    private final boolean hasColorTables, hasColorBitmaps;
     private final float ascentEm;
     private final float descentEm;
     private final float lineGapEm;
@@ -79,6 +85,8 @@ public final class LoadedFace implements ColrV1Renderer.Face {
         this.font = font;
         FaceMetrics m = font.metrics;
         this.scalable = font.scalable();
+        this.hasColorTables = font.color() != null;
+        this.hasColorBitmaps = font.strikes() != null;
         this.unitsPerEm = Math.max(1, m.unitsPerEm);
         float upem = unitsPerEm;
         float asc, desc, gap;
@@ -526,6 +534,7 @@ public final class LoadedFace implements ColrV1Renderer.Face {
      * {@code foregroundArgb}（非乗算 ARGB）は COLR v1 がパレット番号 {@code 0xFFFF} を参照したときに使う。
      */
     public ColorBitmap colorBitmap(int codePoint, float pixelSize, int foregroundArgb) {
+        if (!hasColorTables && !hasColorBitmaps) return null;
         int gid = glyphId(codePoint);
         if (gid == 0) return null;
         return colors.colorBitmap(this, font(), gid, pixelSize, foregroundArgb);
@@ -533,6 +542,7 @@ public final class LoadedFace implements ColrV1Renderer.Face {
 
     /** {@code codePoint} がカラー字形（COLR v0 のレイヤーを持つ）ならそのレイヤー、そうでなければ null。 */
     public ColorLayers colorLayers(int codePoint) {
+        if (!hasColorTables) return null;
         int gid = glyphId(codePoint);
         if (gid == 0) return null;
         return colors.layers(font(), gid);

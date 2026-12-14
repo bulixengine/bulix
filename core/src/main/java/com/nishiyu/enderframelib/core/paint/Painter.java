@@ -45,6 +45,13 @@ public interface Painter {
      */
     default boolean retained(int layer, PaintItem anchor, LayerContext.Item device, Matrix2D local, int w, int h, int[] envelope) { return true; }
 
+    /**
+     * {@link #retained} で中身を描くと答えた保つ層 {@code layer} の、描き直す範囲（層の画素の {@code {x, y, 幅, 高さ}} を 4 語ずつ。大きさ 0 の
+     * 矩形は数えない〈使い回す配列の余り〉。null なら層の全部。次の呼び出しまで有効）。走査器はスクロールの中身の層の子をこの範囲だけたどる
+     * （M9-2K。窓がずれたフレームに窓の全部の項目を作らない）。既定は null。
+     */
+    default int[] layerRedraw(int layer) { return null; }
+
     /** 次に描く項目の属する保つ層（根の段は -1）。変わるときだけ呼ぶ（走査の始めは根の段）。 */
     default void target(int layer) {}
 

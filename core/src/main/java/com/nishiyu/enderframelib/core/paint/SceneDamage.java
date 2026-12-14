@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.dom.element.ElementRole;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -13,6 +12,7 @@ import com.nishiyu.enderframelib.core.paint.scene.PlacedLayer;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import com.nishiyu.enderframelib.core.paint.scene.ScrollLayering;
 
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -25,7 +25,8 @@ import java.util.Objects;
  * <p><b>求め方</b>: 2 つのシーンを根から対にしてたどり、{@link com.nishiyu.enderframelib.core.paint.scene.SceneEmitter} が使い回した層
  * （{@code ==}）で同じ位置のものは下りない。作り直した層は、位置・大きさ・変形・効果・切り抜きが同じなら自分の描画命令だけを比べて
  * 子へ下り（子は同一性・レイアウトの箱・節の順で対にする）、そうでなければ前後の部分木の範囲を丸ごと足す。消えた子・増えた子・
- * 描く順の入れ替わった子も部分木の範囲を足す。スクロール量の変わったコンテナは枠の範囲を丸ごと足して下りない（中身は枠で切られる）。</p>
+ * 描く順の入れ替わった子も部分木の範囲を足す。スクロール量の変わったコンテナは枠の範囲を丸ごと足す（中身は枠で切られる）。スクロールの中身の層に
+ * なりうるコンテナは、中身の違いを今のスクロール量で並べてコンテナごとに別に持つ（{@link Rects#content}。M9-2K。走査器が層の範囲へ写す）。</p>
  *
  * <p>範囲は描画命令の矩形に、影のぼかし・文字の大きさの余白を足し、祖先の変形（回転は外接円）とフィルターの広がりで写した保守的な
  * 見積もり。全面になるのは: 初回・ビューポートの変化・文書のスクロール・アンカーの追従・{@code ::backdrop}・キャンバスの背景の変化・
@@ -51,8 +52,10 @@ public final class SceneDamage {
         private String why;
         /** 今のシーンの、スクロール量の変わったコンテナとその祖先の層（M9-2F。保つ層の中でスクロールしたかを走査器が引く）。 */
         public final ScrolledLayers scrolled = new ScrolledLayers();
+        /** スクロールの中身の層になりうるコンテナごとの、中身の違いの範囲（M9-2K。{@link ScrolledContent}）。 */
+        public final ScrolledContent content = new ScrolledContent();
 
-        public void clear() { n = 0; full = false; everything = false; why = null; scrolled.clear(); }
+        public void clear() { n = 0; full = false; everything = false; why = null; scrolled.clear(); content.clear(); }
         /** 全面にする（{@code why} は診断用の理由）。保つ層の中身は層ごとの範囲で決める（M3g）。 */
         public void setFull(String why) { if (!full) this.why = why; full = true; n = 0; }
         /**
@@ -114,11 +117,10 @@ public final class SceneDamage {
     private DisplayScene prevScene;
     private PropertyTrees prevDyn;
     private ScrollOffsets prevScroll = ScrollOffsets.EMPTY;
-    private final Rects out = new Rects();
-    private final IdentityHashMap<HtmlNode, Boolean> scrolled = new IdentityHashMap<>();
-    /** スクロール量の変わったコンテナと、その祖先の層（前後のシーンの両方。使い回した層でも下りる道）。 */
-    private final IdentityHashMap<SceneLayer, Boolean> onPath = new IdentityHashMap<>();
-    private final java.util.Set<SceneLayer> onPathSet = java.util.Collections.newSetFromMap(onPath);
+    private final Rects result = new Rects();
+    /** 範囲を足す先（ふだんは {@link #result}。スクロールの中身を比べる間はコンテナの入れ物。{@link #content}）。 */
+    private Rects out = result;
+    private final ScrollChanges scrolled = new ScrollChanges();
     private final DamageChain chain = new DamageChain();
     /** 層の命令を読むカーソル（使い回す）。 */
     private final DrawOps.Cursor cursor = new DrawOps.Cursor();
@@ -148,30 +150,31 @@ public final class SceneDamage {
         Objects.requireNonNull(scene, "scene");
         PropertyTrees cur = PropertyTrees.orStatic(scene, dyn);
         ScrollOffsets curScroll = cur.scroll.offsets(); // フレームの値の不変の写し（M4-5a。以前はフレームごとにライブの表を写していた）
-        out.clear();
+        result.clear();
+        out = result;
         try {
             compute(scene, cur, curScroll);
         } finally {
+            out = result;
             scrolled.clear();
-            onPath.clear();
             chain.n = 0;
             depth = 0;
             prevScene = scene;
             prevScroll = curScroll;
             prevDyn = cur; // 不変の値なので、そのまま覚える
         }
-        return out;
+        return result;
     }
 
     private void compute(DisplayScene scene, PropertyTrees cur, ScrollOffsets curScroll) {
-        boolean local = prevScene == null || collectScrolled(scene, curScroll);
-        if (!scrolled.isEmpty()) markScrolledLayers(scene); // 根が全面でも、保つ層の中のスクロールは層の範囲に要る（M9-2F）
+        boolean local = prevScene == null || scrolled.collect(scene, prevScene, curScroll, prevScroll);
+        if (!scrolled.isEmpty()) scrolled.markLayers(scene, out.scrolled); // 根が全面でも、保つ層の中のスクロールは層の範囲に要る（M9-2F）
         if (prevScene == null || prevDyn.viewportW() != cur.viewportW() || prevDyn.viewportH() != cur.viewportH()) { out.setFull("first-or-viewport"); return; }
         if (!local) { out.setFull("document-scroll-or-anchor"); return; }
         if (prevScene == scene && scrolled.isEmpty()) return;
         if (!scrolled.isEmpty()) {
-            markPaths(prevScene);
-            markPaths(scene);
+            scrolled.markPaths(prevScene);
+            scrolled.markPaths(scene);
         }
         SceneLayer prevCanvas = isRoot(prevScene.root) ? PaintSupport.canvasBackgroundSource(prevScene.root) : null;
         SceneLayer curCanvas = isRoot(scene.root) ? PaintSupport.canvasBackgroundSource(scene.root) : null;
@@ -194,52 +197,6 @@ public final class SceneDamage {
         return l.def.role() == ElementRole.DOCUMENT;
     }
 
-    /**
-     * スクロール量の変わった節を集める。文書のスクロール（根・html・body）と、アンカーが追従する文書のスクロールは全面（false。ほかの節も
-     * 集め終える）。
-     * スクロールコンテナでない節の値は描画に効かないので数えない。
-     */
-    private boolean collectScrolled(DisplayScene scene, ScrollOffsets curScroll) {
-        if (curScroll == prevScroll) return true; // 同じ写し: 量の変わった節は無い（スクロールしないフレームは表を見ない）
-        boolean document = false;
-        for (int pass = 0; pass < 2; pass++) {
-            ScrollOffsets from = pass == 0 ? curScroll : prevScroll, other = pass == 0 ? prevScroll : curScroll;
-            for (int i = 0, n = from.size(); i < n; i++) {
-                HtmlNode node = from.node(i); // 写しは 0 でない量だけを持つので、相手に無い節は変わった節
-                if (scrolled.containsKey(node) || (from.getScrollX(node) == other.getScrollX(node) && from.getScrollY(node) == other.getScrollY(node))) continue;
-                SceneLayer now = scene.layerByNodeId(node.nodeId()), was = prevScene.layerByNodeId(node.nodeId());
-                boolean container = (now != null && now.isScrollContainer()) || (was != null && was.isScrollContainer());
-                if (!container) continue;
-                ElementRole role = (now != null ? now : was).def.role();
-                if (role == ElementRole.DOCUMENT || role == ElementRole.HTML || role == ElementRole.BODY) document = true;
-                else scrolled.put(node, Boolean.TRUE);
-            }
-        }
-        return !document && (scrolled.isEmpty() || !(scene.hasAnchoredDescendants() || prevScene.hasAnchoredDescendants()));
-    }
-
-    /**
-     * 今のシーン {@code s} の、スクロール量の変わったコンテナの層とその祖先の層を範囲に覚える（{@link ScrolledLayers}。M9-2F）。費用は
-     * コンテナの数 × 道の長さ。
-     */
-    private void markScrolledLayers(DisplayScene s) {
-        for (HtmlNode node : scrolled.keySet()) {
-            boolean[] first = {true};
-            s.forEachToRoot(node.nodeId(), true, null, (l, in) -> {
-                out.scrolled.mark(l, !first[0]);
-                first[0] = false;
-            });
-        }
-    }
-
-    /**
-     * シーン {@code s} の、スクロール量の変わったコンテナの層から根までの層に印を付ける（M3b-4.26。根から番号を含む部分木へ下りて引き
-     * 〔M3b-4.27b〕、費用はコンテナの数 × 道の長さ。以前はスクロールのフレームのたびに前後のシーンを全部たどっていた）。
-     */
-    private void markPaths(DisplayScene s) {
-        for (HtmlNode node : scrolled.keySet()) s.forEachToRoot(node.nodeId(), true, onPathSet, (l, in) -> { });
-    }
-
     // ---- 対にしてたどる ----
 
     /**
@@ -251,7 +208,7 @@ public final class SceneDamage {
         visitedPairs++;
         SceneLayer la = a.layer, lb = b.layer;
         // 使い回した層が同じ位置: 部分木ごと同じ（スクロール量の変わったコンテナを含む部分木だけは、そこまで下りる）
-        if (la == lb && a.x == b.x && a.y == b.y && !onPath.containsKey(lb)) return;
+        if (la == lb && a.x == b.x && a.y == b.y && !scrolled.onPath(lb)) return;
         if (!LayerFrames.sameFrame(a, b)) {
             subtree(a, dynA, window);
             subtree(b, dynB, window);
@@ -260,7 +217,7 @@ public final class SceneDamage {
         int mark = chain.n;
         try {
             push(b);
-            boolean scrolledHere = lb.isScrollContainer() && lb.node != null && scrolled.containsKey(lb.node);
+            boolean scrolledHere = lb.isScrollContainer() && scrolled.scrolled(lb.node);
             if (scrolledHere) {
                 if ((lb.propagatedLayers & SceneLayer.LAYER_HOIST) != 0) { out.setFull("hoisted-in-scroller"); return; }
                 if (!la.clipsDescendants() || !lb.clipsDescendants()) { // 片方の軸だけ切る・通した流れの外の層: 中身が枠の外へはみ出す
@@ -274,6 +231,7 @@ public final class SceneDamage {
                 float[] inner = LayerFrames.windowFor(b, window);
                 reads(a, dynA, inner); // 中の効果が動いた: 枠の外まで読む範囲（M9-2I）
                 reads(b, dynB, inner);
+                if (a.x == b.x && a.y == b.y) content(a, b, true); // 中身の層の範囲（今のスクロール量で比べる。M9-2K）
                 return;
             }
             if (la != lb && ownDiffers(la, lb)) {
@@ -283,7 +241,13 @@ public final class SceneDamage {
                 scrollbars(a); // スクロールできる範囲だけが変わった: つまみの大きさと位置が変わる（溝の帯）
                 scrollbars(b);
             }
-            if (la.children != lb.children || onPath.containsKey(lb)) children(a, b, LayerFrames.windowFor(b, window));
+            if (la.children != lb.children || scrolled.onPath(lb)) {
+                float[] inner = LayerFrames.windowFor(b, window);
+                Rects c = (dynB.scroll.scrollX(lb) != 0f || dynB.scroll.scrollY(lb) != 0f) && ScrollLayering.eligible(lb)
+                        ? content(a, b, false) : null; // 中身の層になりうる: 中身の違いを層の範囲にも残す（M9-2K）
+                if (c != null) copyInto(c, chain.n == 0 ? inner : null);
+                else children(a, b, inner);
+            }
         } finally {
             chain.n = mark;
         }
@@ -315,7 +279,7 @@ public final class SceneDamage {
         for (int k = 0; k < bc.chunks.length && !out.full; k++) {
             SceneChunk ck = bc.chunks[k];
             if (k < ac.chunks.length && ac.chunks[k] == ck && ac.chunkX[k] == bc.chunkX[k] && ac.chunkY[k] == bc.chunkY[k]
-                    && aBase[k] > lastMatched && unusedRange(used, aBase[k], aBase[k + 1]) && !onPathIn(ck)) {
+                    && aBase[k] > lastMatched && unusedRange(used, aBase[k], aBase[k + 1]) && !scrolled.onPathIn(ck)) {
                 for (int i = aBase[k]; i < aBase[k + 1]; i++) used[i] = true;
                 if (aBase[k + 1] > aBase[k]) lastMatched = aBase[k + 1] - 1;
                 skippedChunks++;
@@ -361,7 +325,7 @@ public final class SceneDamage {
     private boolean outside(PlacedLayer p, SceneChildren sc, int k, PropertyTrees dyn, float[] window) {
         if (!p.layer.isOrigin()) return false;
         SceneChunk c = sc.chunks[k];
-        if (c.layers.length == 0 || c.hasDynamicBounds || c.anchoredBelow || (c.stickyDescendants != null && c.stickyDescendants.length > 0) || onPathIn(c)) return false;
+        if (c.layers.length == 0 || c.hasDynamicBounds || c.anchoredBelow || (c.stickyDescendants != null && c.stickyDescendants.length > 0) || scrolled.onPathIn(c)) return false;
         float bx = p.x, by = p.y;
         if (p.layer.isScrollContainer()) {
             bx -= dyn.scroll.scrollX(p.layer);
@@ -377,10 +341,46 @@ public final class SceneDamage {
         return true;
     }
 
-    private boolean onPathIn(SceneChunk c) {
-        if (onPath.isEmpty()) return false;
-        for (SceneLayer l : c.layers) if (onPath.containsKey(l)) return true;
-        return false;
+    /**
+     * スクロールの中身の層になりうるコンテナ {@code b}（前は {@code a}。同じ位置）の中身の違いを、コンテナの入れ物（{@link ScrolledContent}）へ
+     * 書く（M9-2K）。窓はコンテナの枠とビューポートを広げた所まで（中身の層の窓を含む。祖先が変形すれば窓を外す）。{@code atNow} なら前の中身も
+     * 今のスクロール量で並べる（コンテナがスクロールしたフレーム。中のスクロールが変われば層は全部を描き直す）。全面になれば覚えず null。
+     */
+    private Rects content(PlacedLayer a, PlacedLayer b, boolean atNow) {
+        SceneLayer c = b.layer;
+        Rects bucket = result.content.begin(c);
+        float[] box = LayerFrames.windowFor(b, null);
+        float[] window = chain.n > 0 ? null : ScrolledContent.grown(new float[]{box[0], box[1],
+                Math.max(box[2], dynB.viewportW()), Math.max(box[3], dynB.viewportH())});
+        Rects outer = out;
+        PropertyTrees was = dynA;
+        out = bucket;
+        if (atNow) dynA = dynB;
+        try {
+            children(a, b, window);
+        } finally {
+            out = outer;
+            dynA = was;
+        }
+        if (bucket.full()) {
+            result.content.drop(c);
+            return null;
+        }
+        return bucket;
+    }
+
+    /** 中身の違い {@code c} を今の範囲へ足す（{@code clip}〈コンテナの子の窓〉があれば切る。中身はコンテナの枠の外に見えない）。 */
+    private void copyInto(Rects c, float[] clip) {
+        for (int i = 0, n = c.size(); i < n; i++) {
+            float x0 = c.x0(i), y0 = c.y0(i), x1 = c.x1(i), y1 = c.y1(i);
+            if (clip != null) {
+                x0 = Math.max(x0, clip[0]);
+                y0 = Math.max(y0, clip[1]);
+                x1 = Math.min(x1, clip[2]);
+                y1 = Math.min(y1, clip[3]);
+            }
+            out.add(x0, y0, x1, y1);
+        }
     }
 
     /** 前の側の {@code i} 番目の子の置き場所。 */

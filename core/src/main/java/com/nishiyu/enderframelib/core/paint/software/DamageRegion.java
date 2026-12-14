@@ -110,6 +110,29 @@ final class DamageRegion {
         return (tiles[bit >>> 6] & (1L << (bit & 63))) != 0L;
     }
 
+    /**
+     * 汚れたタイル（行ごとに続くタイルをまとめた {@code {x, y, 幅, 高さ}} の列。M9-2K）を {@code out} へ入るだけ書き、列の長さを返す（
+     * {@code out} より長ければ、その長さの配列で呼び直す）。
+     */
+    int dirtyTileRects(int[] out) {
+        int n = 0;
+        for (int ty = 0; ty < tilesY; ty++) {
+            for (int tx = 0; tx < tilesX; tx++) {
+                if (!isTileDirty(tx, ty)) continue;
+                int run = tx;
+                while (tx + 1 < tilesX && isTileDirty(tx + 1, ty)) tx++;
+                if (n + 4 <= out.length) {
+                    out[n] = run * TILE;
+                    out[n + 1] = ty * TILE;
+                    out[n + 2] = (tx + 1 - run) * TILE;
+                    out[n + 3] = TILE;
+                }
+                n += 4;
+            }
+        }
+        return n;
+    }
+
     /** 汚れているタイルの数（診断・テスト用）。 */
     int dirtyTileCount() {
         int n = 0;

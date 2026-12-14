@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
+import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
 /**
  * 走査の節の錨（M3b-4.24b。計画書 §3.4）: 変形・不透明度・グループを子孫へ渡す箱の錨・スクロールの中身の節・つまみの節・文字の影の層の錨。
@@ -57,6 +58,10 @@ public final class WalkAnchor {
      * null。
      */
     float[] view;
+    /** スクロールの中身の層の錨なら、層の画素からビューポートの座標への写し（{@link #view} はその窓の矩形の写し。M9-2K）。それ以外は null。 */
+    Matrix2D viewMap;
+    /** 描き直す範囲をビューポートの座標へ写した矩形の列（使い回す。{@link WalkPoses#viewOf}）。 */
+    float[] redrawView;
     /** 保つ層の錨なら、根の基準を層の画素の座標へ写した姿勢（錨の無い持ち主のクリップ。{@link WalkPoses#ancestor}。まだ作っていなければ null）。 */
     SceneWalker.Resolved rootIn;
 
@@ -88,6 +93,7 @@ public final class WalkAnchor {
         surface = UNKNOWN;
         inner = null;
         view = null;
+        viewMap = null;
         rootIn = null;
     }
 

@@ -49,7 +49,8 @@ public final class SceneTraversal {
 
         /**
          * 中身を 1 つの節にまとめたスクロールコンテナの中身の子をたどる前（中身の節の錨を渡した後）: 中身の子をたどる範囲（ビューポートの座標の
-         * 矩形の列。{@link WalkBox#cullTo}）を返す。null なら受けた範囲のまま（既定）。中身が保つ層で中身を描くフレームは層の窓（M9-2F）。
+         * 矩形の列。{@link WalkBox#cullTo}）を返す。null なら受けた範囲のまま（既定）。中身が保つ層で中身を描くフレームは層の描き直す範囲（窓の全部か、
+         * 窓がずれて出た帯と中身の違い。M9-2F・M9-2K）。
          */
         default float[] contentCull(Content content) { return null; }
     }
@@ -120,6 +121,11 @@ public final class SceneTraversal {
     private static final int DEFAULT_CANVAS_COLOR = 0x00000000;
     private static final ItemProps EMPTY_PROPS = new ItemProps();
     private static final int KIDS_ROOT = 0, KIDS_STACKING = 1, KIDS_PLAIN = 2, KIDS_BLOCKS = 3;
+    /**
+     * 中身を続けて描くスクロールコンテナ（{@link WalkSupport#flowsAsOne}）の子: 流れの段に続けて、重ねの文脈の位置指定の段へ出る子孫
+     * （z-index が auto・0）もここで描く（重ねの文脈の位置指定の段では飛ばす。間に塗る箱が無いので絵は同じ。M9-2K）。
+     */
+    private static final int KIDS_FLOW = 4;
 
     private final AtomicInteger fragIds = new AtomicInteger();
     private final BoxItemPainter painter;
@@ -272,7 +278,7 @@ public final class SceneTraversal {
         if ((k & SceneLayer.LAYER_BLOCK) != 0 || box.layer.tableBorders != null) emitBlocksPass(box, cc); // 重ねた枠線は表が描く
         if ((k & SceneLayer.LAYER_FLOAT) != 0) emitFloatsPass(box, cc);
         if ((k & SceneLayer.LAYER_INLINE) != 0) emitInlinesPass(box, cc);
-        if (mode == KIDS_STACKING) {
+        if (mode == KIDS_STACKING || mode == KIDS_FLOW) {
             if ((k & SceneLayer.LAYER_POS0) != 0) emitPos0Pass(box, cc);
             if ((k & SceneLayer.LAYER_POSZ) != 0) emitZPass(box, cc, SceneLayer.LAYER_POSZ);
         }
@@ -399,7 +405,7 @@ public final class SceneTraversal {
                 boolean valueControl = child.def.valueControl();
                 Ctx cc = valueControl ? null : enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
                 if (child.layer.hasNode()) drawOwn(child, cClip, ctx.parentId(), ctx.parentRef(), null);
-                if (!valueControl) kids(child, cc, KIDS_BLOCKS);
+                if (!valueControl) kids(child, cc, WalkSupport.flowsAsOne(child) ? KIDS_FLOW : KIDS_BLOCKS); // 中身を続けて描く（M9-2K）
             } else if (k == StackingKind.INLINE && !child.def.valueControl()
                     && (child.layer.children.propagatedLayers & SceneLayer.LAYER_BLOCK) != 0) {
                 emitBlocksPass(child, inlineAware(child, cClip, ctx.parentId(), ctx.parentRef(), false));
@@ -415,7 +421,7 @@ public final class SceneTraversal {
             StackingKind k = child.layer.stackingKind;
             if (k == StackingKind.FLOAT) {
                 emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
-            } else if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !child.def.valueControl()) {
+            } else if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !child.def.valueControl() && !WalkSupport.flowsAsOne(child)) {
                 emitFloatsPass(child, inlineAware(child, cClip, ctx.parentId(), ctx.parentRef(), false));
             }
         }
@@ -433,7 +439,7 @@ public final class SceneTraversal {
                 Ctx cc = valueControl ? null : enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
                 if (child.layer.hasNode()) drawOwn(child, cClip, ctx.parentId(), ctx.parentRef(), null);
                 if (!valueControl && (child.layer.children.propagatedLayers & SceneLayer.LAYER_INLINE) != 0) emitInlinesPass(child, cc);
-            } else if (k == StackingKind.BLOCK && !child.def.valueControl()) {
+            } else if (k == StackingKind.BLOCK && !child.def.valueControl() && !WalkSupport.flowsAsOne(child)) {
                 emitInlinesPass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));
             }
         }
@@ -452,7 +458,7 @@ public final class SceneTraversal {
                 if (!child.def.valueControl() && (child.layer.children.propagatedLayers & SceneLayer.LAYER_POS0) != 0) {
                     emitPos0Pass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));
                 }
-            } else if (!child.def.valueControl()) {
+            } else if (!child.def.valueControl() && !WalkSupport.flowsAsOne(child)) { // 中身を続けて描くコンテナは中身と一緒に描いた
                 emitPos0Pass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));
             }
         }

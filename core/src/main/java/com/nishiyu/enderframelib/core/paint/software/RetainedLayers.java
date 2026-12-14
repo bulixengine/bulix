@@ -56,6 +56,12 @@ final class RetainedLayers {
         boolean escaped;
         /** グループの効果の内側の層（段を区切らず、祖先のグループの層へ描く順の所で写す。{@link #paste}。M3g-8）。 */
         boolean nested;
+        /** このフレームに描き直す範囲（層の画素の鋏。null なら全部。{@link #redrawOf}）。{@link #tiles} なら汚れたタイルから引く。 */
+        int[] redraw;
+        /** 描き直す範囲を汚れたタイルの矩形で答える（CPU の置き場はタイルの全部を描く。{@link #use}）。 */
+        boolean tiles;
+        /** 汚れたタイルの矩形を書く配列（使い回す。{@link #redrawOf}）。 */
+        int[] tileRects = new int[16];
     }
 
     private static final GpuClip[] NO_CLIPS = {};
@@ -105,6 +111,8 @@ final class RetainedLayers {
     long escapes;
     /** 窓が動いて置き場の画素をずらした数（M9-2F。診断と試験）。 */
     long shifts;
+    /** 直前の {@link #shift} でずらした画素の数（層の画素）。 */
+    private int shiftX, shiftY;
     /** 保つ層の全部を描き直した数（M9-2F。診断と試験）。 */
     long fullRedraws;
     private final ScrollLayerization scrollLayers = new ScrollLayerization();
@@ -251,6 +259,17 @@ final class RetainedLayers {
         return repaint; // 走査器は写して使う（次の呼び出しまで有効）
     }
 
+    /** 保つ層 {@code i} のこのフレームに描き直す範囲（層の画素の鋏 {@code {x, y, 幅, 高さ}} の列。全部なら null。{@link Painter#layerRedraw}）。 */
+    int[] redrawOf(int i) {
+        Surface l = active && i >= 0 && i < layers.length ? layers[i] : null;
+        if (l == null || !l.partial) return null;
+        if (!l.tiles) return l.redraw;
+        int n = l.damage.dirtyTileRects(l.tileRects);
+        if (n > l.tileRects.length) n = l.damage.dirtyTileRects(l.tileRects = new int[n]);
+        java.util.Arrays.fill(l.tileRects, n, l.tileRects.length, 0); // 余りは大きさ 0 の矩形（Painter#layerRedraw）
+        return l.tileRects;
+    }
+
     /** 次に描く項目の属する保つ層（根の段は -1）。 */
     void target(int layer) {
         if (!active) return;
@@ -279,7 +298,8 @@ final class RetainedLayers {
         // 層自身のフィルターは画素にかけてから持つ（かける前の画素を持たない）ので、中身が少しでも変われば全部を描き直す
         LayerSpec spec = anchor.layer();
         boolean filters = spec != null && !spec.filters().isEmpty(), draws = true;
-        int[] exposed = made || layersFull || keepLayers || filters || d.full() || d.size() > 0 ? null : shift(i, l, local, lw, lh);
+        // 窓がずれたら画素をずらす（中身の違いがあっても。範囲は前のフレームの層の座標のものもあるので、ずらした先も描き直す。M9-2K）
+        int[] exposed = made || layersFull || keepLayers || filters || d.full() ? null : shift(i, l, local, lw, lh);
         boolean rebuild = exposed == null && (made || l.draw == null || l.w != lw || l.h != lh || !local.equals(l.local));
         if (rebuild) {
             if (l.draw == null || l.w != lw || l.h != lh) l.draw = new CpuRaster(lw, lh, r.screen.filterScratch());
@@ -291,11 +311,15 @@ final class RetainedLayers {
             l.damage.reset(lw, lh);
             l.damage.seal();
             l.partial = true;
+            l.redraw = LayerStore.NOTHING;
+            l.tiles = false;
             draws = false;
             store.redraw(i, LayerStore.NOTHING, spec, local);
         } else if (layersFull || rebuild || d.full() || (filters && d.size() > 0)) {
             l.partial = false;
             l.dirty = true;
+            l.redraw = null;
+            l.tiles = false;
             borrow(l);
             fullRedraws++;
             store.redraw(i, null, spec, local);
@@ -306,6 +330,10 @@ final class RetainedLayers {
                 int x0 = (int) Math.floor(d.x0(k)) - 1, y0 = (int) Math.floor(d.y0(k)) - 1, x1 = (int) Math.ceil(d.x1(k)) + 1, y1 = (int) Math.ceil(d.y1(k)) + 1;
                 l.damage.add(x0, y0, x1, y1);
                 scissors.add(x0, y0, x1, y1);
+                if (exposed != null) { // 前の走査の記録（前の窓の座標）が足した範囲は、画素と一緒にずれた所
+                    l.damage.add(x0 + shiftX, y0 + shiftY, x1 + shiftX, y1 + shiftY);
+                    scissors.add(x0 + shiftX, y0 + shiftY, x1 + shiftX, y1 + shiftY);
+                }
             }
             for (int o = 0; exposed != null && o + 3 < exposed.length; o += 4) { // 窓が動いて外から入った範囲（M9-2F）
                 l.damage.add(exposed[o], exposed[o + 1], exposed[o + 2], exposed[o + 3]);
@@ -316,8 +344,13 @@ final class RetainedLayers {
             if (!l.damage.isEmpty()) {
                 l.dirty = true;
                 borrow(l);
-                store.redraw(i, scissors.toScissor(), spec, local);
+                int[] sc = scissors.toScissor();
+                l.redraw = sc;
+                l.tiles = store.drawsCpuPixels(); // CPU は振り分けた範囲のタイルの全部を描く（{@link #use}）
+                store.redraw(i, sc, spec, local);
             } else {
+                l.redraw = LayerStore.NOTHING;
+                l.tiles = false;
                 draws = false;
                 store.redraw(i, LayerStore.NOTHING, spec, local);
             }
@@ -377,6 +410,8 @@ final class RetainedLayers {
         if (dx != ex || dy != ey || Math.abs(dx) >= lw || Math.abs(dy) >= lh || !store.shift(i, dx, dy)) return null;
         l.local = local;
         shifts++;
+        shiftX = dx;
+        shiftY = dy;
         int[] out = new int[8];
         int n = 0;
         if (dx != 0) {

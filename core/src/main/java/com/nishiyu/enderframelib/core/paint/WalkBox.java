@@ -45,10 +45,12 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     /** 中身をスクロール 0 で組むか（中身を 1 つの節にまとめたスクロールコンテナ）。 */
     private boolean unscrolled;
     private List<WalkBox> kids;
-    private List<WalkBox> allKids;
-    private boolean culledAny;
+    /** 自分を含む親のチャンクのずれ（{@link SceneChildren#chunkX}。根は 0。中身を続けて描くかの道。{@link WalkSupport#flowsAsOne}）。 */
+    private float chunkX, chunkY;
 
     // ---- 走査が書く（1 回の走査の間だけ） ----
+    /** 流れの段に分かれる中身を続けて描くか（0 はまだ求めていない、1 は描く、2 は描かない。{@link WalkSupport#flowsAsOne}。M9-2K）。 */
+    byte flowsAsOne;
     /** 子の文脈（子のクリップ・子の親の錨の ID と錨。{@link SceneTraversal#enterChildren} で 1 度だけ作る）。 */
     SceneTraversal.Ctx childCtx;
     /** 中身を 1 つの節にまとめたときの中身（無ければ null）。 */
@@ -134,21 +136,35 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
         if (on == unscrolled) return;
         unscrolled = on;
         kids = null;
-        allKids = null;
-        culledAny = false;
     }
 
     /**
      * 子を描く範囲を {@code r}（ビューポートの座標の矩形の列）にする（保つ層の中身は、描き直す範囲に絞った走査でも層の窓の全部を描く。M9-2F。
      * 以前は GPU の保持層のために範囲をビューポートへ戻した）。範囲が変われば作った子を捨てる（範囲は作るときに子へ渡す）。範囲の無い箱
-     * （カリングしない）はそのまま。
+     * （カリングしない）はそのまま。範囲は箱の組む座標へ写す: 中身をスクロール 0 で組む祖先のコンテナの中では、組む座標はビューポートの座標より
+     * その祖先の今のスクロール量だけずれている（M9-2K。以前はずらさず、スクロールした外のコンテナの中の中身の層が窓をずらした帯を飛ばした）。
      */
     void cullTo(float[] r) {
-        if (cullBase == null || java.util.Arrays.equals(cullBase, r)) return;
-        cullBase = r;
+        if (cullBase == null) return;
+        float dx = 0f, dy = 0f;
+        for (WalkBox p = parent; p != null; p = p.parent) {
+            if (!p.unscrolled) continue;
+            dx += p.actualScrollX();
+            dy += p.actualScrollY();
+        }
+        float[] s = r;
+        if (dx != 0f || dy != 0f) {
+            s = r.clone();
+            for (int o = 0; o + 3 < s.length; o += 4) {
+                s[o] += dx;
+                s[o + 1] += dy;
+                s[o + 2] += dx;
+                s[o + 3] += dy;
+            }
+        }
+        if (java.util.Arrays.equals(cullBase, s)) return;
+        cullBase = s == r ? r.clone() : s; // 渡された配列は呼び手が使い回す（WalkPoses#viewOf）
         kids = null;
-        allKids = null;
-        culledAny = false;
     }
 
     /** 子を組むときに引くスクロール量（スクロール 0 で組むなら 0）。 */
@@ -198,6 +214,8 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     private WalkBox createChild(SceneLayer c, float chunkOx, float chunkOy, float[] mine) {
         WalkBox k = placeChild(c, chunkOx, chunkOy, mine);
         k.readUnbuilt = readUnbuilt;
+        k.chunkX = chunkOx;
+        k.chunkY = chunkOy;
         return k;
     }
 
@@ -271,7 +289,6 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                 boolean read = readUnbuilt && c.isUnbuilt(); // 窓の外のチャンク: 描く範囲にかかるときだけ組む（M3d-1）
                 if (r != null && !c.hasDynamicBounds && (ls.length > 0 || read) && !motion.moving(c)
                         && outside(r, bx + cx + c.minX, by + cy + c.minY, bx + cx + c.maxX, by + cy + c.maxY)) {
-                    culledAny = true;
                     continue;
                 }
                 if (read) ls = c.readLayers(true);
@@ -280,7 +297,6 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                     if (r != null && !l.hasDynamicBounds() && l.follow == null && !motion.moving(l)
                             && outside(r, bx + cx + l.x + l.boundsMinX, by + cy + l.y + l.boundsMinY,
                             bx + cx + l.x + l.boundsMaxX, by + cy + l.y + l.boundsMaxY)) {
-                        culledAny = true;
                         continue;
                     }
                     out.add(createChild(l, cx, cy, mine));
@@ -292,32 +308,47 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     }
 
     /**
-     * 飛ばさずに並べた子（中身を 1 つの節にまとめられるかの判定。描く子を飛ばしていなければ {@link #paintChildren} と同じ列）。描く子は同じ実体を
-     * 使い、飛ばした層の子だけを作る（M9-1 ④。層の単位で飛ばすと飛ばす子が増え、全部を作り直すと割り当てが増えた）。
+     * 中身を 1 つの節にまとめられるかの判定が見る子（{@link WalkSupport#hasUnscrollableDescendant}）: 飛ばした子も含め、段の印 {@code mask} を
+     * 持つ子・包含矩形が描く位置を表さない子・値の部品だけ（描く子は同じ実体を使い、飛ばした層の子のうちそれだけを作る。M9-1 ④。M9-2K で印の無い子を
+     * 作らない: 以前は飛ばした子を全部作り、カードの格子のように子の多い箱では 1 フレームの費用が文書の大きさに比例した）。
      */
-    List<WalkBox> allChildren() {
+    List<WalkBox> childrenMarked(int mask) {
         List<WalkBox> p = paintChildren();
-        if (!culledAny) return p;
-        if (allKids == null) {
-            float[] mine = kidCull();
-            SceneChildren sc = layer.children;
-            List<WalkBox> out = new ArrayList<>(sc.size);
-            int j = 0;
-            for (int k = 0; k < sc.chunks.length; k++) {
-                float cx = sc.chunkX[k], cy = sc.chunkY[k];
-                SceneChunk c = sc.chunks[k];
-                SceneLayer[] ls = readUnbuilt ? c.readLayers(true) : c.layers;
-                for (int i = 0; i < ls.length; i++) {
-                    if (j < p.size() && p.get(j).layer == ls[i]) out.add(p.get(j++));
-                    else out.add(createChild(ls[i], cx, cy, mine));
+        float[] mine = null;
+        boolean placed = false;
+        SceneChildren sc = layer.children;
+        List<WalkBox> out = new ArrayList<>();
+        int j = 0;
+        for (int k = 0; k < sc.chunks.length; k++) {
+            float cx = sc.chunkX[k], cy = sc.chunkY[k];
+            SceneChunk c = sc.chunks[k];
+            SceneLayer[] ls = readUnbuilt ? c.readLayers(true) : c.layers;
+            for (int i = 0; i < ls.length; i++) {
+                SceneLayer l = ls[i];
+                boolean painted = j < p.size() && p.get(j).layer == l;
+                if ((l.propagatedLayers & mask) == 0 && !l.hasDynamicBounds() && !l.def.valueControl()) {
+                    if (painted) j++;
+                    continue;
                 }
+                if (painted) {
+                    out.add(p.get(j++));
+                    continue;
+                }
+                if (!placed) {
+                    mine = kidCull();
+                    placed = true;
+                }
+                out.add(createChild(l, cx, cy, mine));
             }
-            allKids = out;
         }
-        return allKids;
+        return out;
     }
 
     WalkBox paintParent() { return parent; }
+
+    float chunkX() { return chunkX; }
+
+    float chunkY() { return chunkY; }
 
     WalkBox originParent() {
         WalkBox p = parent;
