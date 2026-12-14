@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.vulkan;
 
 import static com.nishiyu.enderframelib.core.paint.gpu.RetainedLayerScenes.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.common.StandaloneHost;
@@ -31,6 +32,20 @@ class VkRetainedLayersTest {
         check(NESTED, 1f, 20, 43);
         check(TINT, 1f, 20, 31);
         PartialRepaintCheck.check(SKEWED, W, H, 1f, 12, 41, VkRenderBackend::new);
+    }
+
+    /** 補間の間だけ保つ層が 0 から入り 0 へ抜けるフレームも全面で描かない（M9-2K。GL の {@code GpuRetainedLayersTest} と同じ）。 */
+    @Test
+    void layersEnteringAndLeavingWithAnAnimationRepaintOnlyTheirArea() {
+        requireVk();
+        VkRenderBackend[] first = new VkRenderBackend[1];
+        PartialRepaintCheck.script(ENTER_LEAVE, W, H, 1f, enterLeaveSteps(), (w, h, d) -> {
+            VkRenderBackend b = new VkRenderBackend(w, h, d);
+            if (first[0] == null) first[0] = b;
+            return b;
+        });
+        assertTrue(first[0].gpuBackend().retainedComposites() >= 20, "補間の間に層を保っていない: " + first[0].gpuBackend().retainedComposites());
+        assertEquals(1, first[0].gpuBackend().fullFrames(), "保つ層の出入りのフレームを全面で描いた（最初のフレームだけが全面のはず）");
     }
 
     private static void check(String html, float dpr, int frames, long step) {

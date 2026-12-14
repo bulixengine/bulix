@@ -64,6 +64,31 @@ public final class RetainedLayerScenes {
     /** 重ねる形を受け取れない（斜めの変形の）層割り。 */
     public static final String SKEWED = SPIN_BLEND.replace("rotate(200deg) scale(1.2)", "skewX(30deg)");
 
+    /**
+     * 補間の間だけ保つ層ができる頁（M9-2K）: 重い箱の変形のトランジションと、グループの効果（不透明度）の内側の重い箱の変形のトランジション。
+     * 補間が始まると保つ層が 0 から入り、止まると 0 へ抜ける（{@link #enterLeaveSteps}）。{@code #q} の補間はフレームの間隔より短く、層が入った
+     * 次のフレームに抜ける（抜けるフレームの走査の記録は層の中の座標で、層を重ねた範囲を足さないと前の位置の絵が残る）。
+     */
+    public static final String ENTER_LEAVE = "<style>body{margin:0;background:#eef;font:11px sans-serif}" + HEAVY
+            + "#m{position:absolute;left:20px;top:20px;width:160px;padding:4px;background:#fff;transition:transform 100ms linear}"
+            + "#m.go{transform:translate(150px,30px) rotate(10deg)}"
+            + "#g{position:absolute;left:10px;top:170px;width:380px;height:120px;opacity:.7;background:#246;overflow:hidden}"
+            + "#k{width:150px;padding:4px;background:#fc6;transition:transform 100ms linear}#k.go{transform:translateX(200px)}"
+            + "#q{position:absolute;left:250px;top:60px;width:120px;padding:4px;background:#cfc;transition:transform 10ms linear}"
+            + "#q.go{transform:translate(-40px,50px)}"
+            + ".o{position:absolute;left:330px;top:20px;width:50px;height:40px;background:#36c}</style>"
+            + "<div id=m>" + ROWS + "</div><div id=g><div id=k>" + ROWS + "</div></div><div id=q>" + ROWS + "</div><div class=o></div>";
+
+    /** {@link #ENTER_LEAVE} の手順（1 つが 1 フレーム）: 箱ごとに補間を始め、止まるまで描く（層が入って抜ける）を、行きと帰りで 6 回。 */
+    public static java.util.List<java.util.function.Consumer<com.nishiyu.enderframelib.common.StandaloneHost>> enterLeaveSteps() {
+        var steps = new java.util.ArrayList<java.util.function.Consumer<com.nishiyu.enderframelib.common.StandaloneHost>>();
+        for (String[] s : new String[][]{{"m", "go"}, {"k", "go"}, {"m", ""}, {"k", ""}, {"q", "go"}, {"q", ""}}) {
+            steps.add(v -> v.root().getNodeById(s[0]).setAttribute("class", s[1]));
+            for (int i = 0; i < (s[0].equals("q") ? 2 : 9); i++) steps.add(v -> { });
+        }
+        return steps;
+    }
+
     private RetainedLayerScenes() {
     }
 }

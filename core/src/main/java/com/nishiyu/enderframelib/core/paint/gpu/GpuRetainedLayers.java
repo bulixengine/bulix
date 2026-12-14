@@ -42,7 +42,7 @@ final class GpuRetainedLayers implements LayerStore {
      */
     private GpuTexture spare;
     private Placed[] placed = new Placed[0];
-    private boolean lost = true, broken;
+    private boolean broken;
     /** このフレームの拒否の理由（{@link LayerStore#PLACEMENT} など。初めの 1 件）と、掛かる層の画面の範囲（M9-2E）。 */
     private int brokenWhy;
     private final int[] brokenArea = new int[4];
@@ -106,7 +106,12 @@ final class GpuRetainedLayers implements LayerStore {
         return n;
     }
 
-    @Override public boolean keepsPixels() { return !lost && gpu.damage.keepsPixels(); }
+    /**
+     * 主の描画先が前に描き終えたフレームの絵を持つか（{@link GpuDamagePass}。描き終えなかったフレーム・大きさや塗りの色の変化の後は偽）。層の
+     * テクスチャを捨てた後も主の描画先の絵は正しいので、保つ層が 0 から入るフレームも根の段を全部は描かない（M9-2K。層を重ねた範囲の分からない
+     * 絵は簿記が全面にする）。
+     */
+    @Override public boolean keepsPixels() { return gpu.damage.keepsPixels(); }
 
     @Override public boolean drawsCpuPixels() { return false; }
 
@@ -131,7 +136,6 @@ final class GpuRetainedLayers implements LayerStore {
     /** 主の描画先を根の段の描き直す範囲で開く（範囲の中は塗りの色で消す。範囲が空なら開かない: 根へは何も描かない）。 */
     @Override
     public void begin(boolean full, int[] rootScissor) {
-        lost = false;
         broken = false;
         brokenWhy = 0;
         pasted = false;
@@ -290,7 +294,6 @@ final class GpuRetainedLayers implements LayerStore {
     @Override
     public void end(boolean done) {
         closeOpenLayer();
-        if (!done) lost = true;
     }
 
     @Override
@@ -301,7 +304,6 @@ final class GpuRetainedLayers implements LayerStore {
         spare = null;
         layers = new GpuTexture[0];
         placed = new Placed[0];
-        lost = true;
     }
 
     /** テクスチャを全て捨てる（大きさ・書体・矩形の木が変わった・閉じる）。次に保つフレームは全面。 */

@@ -285,6 +285,8 @@ public final class GpuRenderBackend implements RenderBackend {
     /** 保つ層の全部を描き直した回数と、層の画素をずらして使った回数（M9-2F。試験と計測）。 */
     public long retainedLayerRedraws() { return retained.fullRedraws; }
     public long retainedLayerShifts() { return retained.shifts; }
+    /** 根の段を全面で描き直したフレームの数（M9-2K。保つ層の出入りのフレームも範囲で描くかの試験）。 */
+    public long fullFrames() { return cpu.fullFrames(); }
     /** 作業用の層の数と、物理寸法の RGBA8 換算のバイト（使用中と空き。M6g-0 の監査・M9-2H）。 */
     public long[] workLayers() { long[] st = work.stats(); return new long[]{st[0], st[1]}; }
     /** 作業用の層の会計と数（{@link GpuWorkLayers#stats} の並び。M9-2H の試験）。 */

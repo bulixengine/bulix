@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
+import com.nishiyu.enderframelib.core.paint.SceneDamage;
 import com.nishiyu.enderframelib.core.paint.model.ScissorSet;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 
@@ -9,6 +10,7 @@ import java.util.Arrays;
  * 保つ層の簿記（{@link RetainedLayers}）が次の走査の根の段へ足す範囲（デバイス画素の矩形の列。M9-2F）: 段の区切りとタイルの併合が変わった所
  * （層が出入りした・並びか動く範囲が変わったフレームの、前と今の動く範囲と抜けた層の範囲）。動く範囲の外のタイルはどの段も持たず画面が絵を
  * 持つ（{@link RetainedSegments#dropStill}）ので、層の出入りと並びの変化はこの範囲だけを描き直す（以前は全面）。1 フレームの間だけ使う。
+ * 保つ層が 0 へ抜けたフレームは、前の動く範囲と層の範囲を層を保たずに描く範囲へ渡す（{@link #addTo(SceneDamage.Rects, float)}。M9-2K）。
  * 多すぎれば全面の印（{@link #overflowed}）。スレッドセーフではない。
  */
 final class StageRanges {
@@ -43,6 +45,18 @@ final class StageRanges {
             damage.add(r[o], r[o + 1], r[o + 2], r[o + 3]);
             scissors.add(r[o], r[o + 1], r[o + 2], r[o + 3]);
         }
+    }
+
+    /**
+     * 足した範囲を、層を保たずに描くフレームの描き直す範囲 {@code rects}（CSS px。画素の比 {@code dpr}）へ入れる（保つ層が 0 へ抜けたフレーム。
+     * M9-2K）。足しきれなかったなら全面にする。
+     */
+    void addTo(SceneDamage.Rects rects, float dpr) {
+        if (overflow) {
+            rects.setFull("layers-left");
+            return;
+        }
+        for (int o = 0; o < n; o += 4) rects.add(r[o] / dpr, r[o + 1] / dpr, r[o + 2] / dpr, r[o + 3] / dpr);
     }
 
     /** 足した範囲が全て、封じた範囲 {@code damage}（タイルの境界の外接矩形）に入るか。 */

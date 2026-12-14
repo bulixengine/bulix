@@ -86,9 +86,12 @@ final class RetainedLayers {
     private int[] prevEnvs = new int[32];
     int orderN, seg;
     private int prevOrderN;
-    /** このフレームは層を保つ・根の段を全部描き直す・層の画素も全部描き直す・形が変わった後か描き終えなかった後で前の画素が無い。 */
+    /**
+     * このフレームは層を保つ・根の段を全部描き直す・層の画素も全部描き直す・画面に層を重ねた範囲の分からない絵がある（描き終えなかった・
+     * 予算や拒否で画素を捨てた後。初めは層を重ねていないので偽: 画面の絵の有無は走査器の範囲〈初めと描き終えなかった後は全面〉と置き場が決める）。
+     */
     boolean active, full;
-    private boolean layersFull, fresh = true;
+    private boolean layersFull, fresh;
     /**
      * 走査の後に層の並びか動く範囲が前と違った。同じフレームの描き直しは前と今の動く範囲（{@link #extra}）の段だけを描き、層は 1 度目の走査の
      * 中身のまま使う（{@code rewalkAll} なら段の全面）。
@@ -169,22 +172,19 @@ final class RetainedLayers {
     boolean active() { return active; }
 
     /**
-     * 走査器が範囲を決めた（{@code rects} は根の段の範囲。null なら全面）。層割りが空なら保たない（前に保っていたら画素を捨て、根の段の範囲を
-     * 全面にする）で偽を返す。そうでなければ根の段の範囲を置き場へ知らせ、描く先を最初の段にして真を返す。
+     * 走査器が範囲を決めた（{@code rects} は根の段の範囲。null なら全面）。層割りが空なら保たない（前に保っていたら画素を捨て、前の動く範囲と
+     * 層の範囲を根の段の範囲へ足す）で偽を返す。そうでなければ根の段の範囲を置き場へ知らせ、描く先を最初の段にして真を返す。保つ層が 0 から
+     * 入るフレームも、前の画面の絵がある限り全面にしない（層は全部を描き、根の段は走査の後に今の動く範囲を足して同じフレームで描き直す。M9-2K）。
      */
     boolean begin(SceneDamage.Rects rects, LayerDamage ld) {
         Layerization lz = ld.layers();
         if (lz.isEmpty()) {
-            if (shape != null) {
-                drop();
-                if (rects != null) rects.setFull("layers-left"); // 画面は層を重ねた絵なので、根だけの絵へ描き直す
-            }
+            if (shape != null) leave(rects);
             return false;
         }
         boolean renewed = shape == null || !Arrays.equals(lz.shape().keys(), shape.keys());
         if (renewed) { // 層が出入りした: 同じ鍵の置き場は使い回し、層は全部を、根の段は前の動く範囲と層の範囲を描き直す（今の範囲は走査の後に足す）
-            extra.add(envs, orderN);
-            for (Surface l : layers) if (l != null && l.prevPresent && l.prevBounds != null) extra.add(l.prevBounds, 1); // グループの内側の層は段を区切らない
+            held(extra);
             remap(lz.shape());
         } // 倍率だけが違えば、その層だけが局所の姿勢の違いで作り直す（走査器の範囲も全面。LayerDamage）
         shape = lz.shape();
@@ -224,6 +224,31 @@ final class RetainedLayers {
         for (Surface l : layers) if (l != null) l.present = false;
         useRoot();
         return true;
+    }
+
+    /** 前のフレームに層を重ねた範囲（段を区切る層の動く範囲と、層の範囲。グループの内側の層は段を区切らない）を {@code into} へ足す。 */
+    private void held(StageRanges into) {
+        into.add(envs, orderN);
+        for (Surface l : layers) if (l != null && l.prevPresent && l.prevBounds != null) into.add(l.prevBounds, 1);
+    }
+
+    /**
+     * 保つ層が 0 へ抜けた（M9-2K。以前は根を全面にした）: 画面は段と層を重ねた絵で、層を重ねた範囲（前の動く範囲と層の範囲）の外は段に分けずに
+     * 描いた絵と画素まで同じ（{@link RetainedSegments}）なので、その範囲だけを層を保たずに描く範囲 {@code rects} へ足し、画素を捨てる。
+     */
+    private void leave(SceneDamage.Rects rects) {
+        boolean known = !fresh;
+        if (rects != null && !rects.full()) {
+            if (known) {
+                held(extra);
+                extra.addTo(rects, r.dpr);
+                extra.clear();
+            } else {
+                rects.setFull("layers-left");
+            }
+        }
+        drop();
+        fresh = false; // 層を重ねた範囲はこのフレームで描き直す（描き終えなければ次は全面。SceneRasterizer）
     }
 
     /** 持っている画素のバイト（置き場と、持ち越す作業用の画素。計測と上限）。 */
@@ -632,7 +657,10 @@ final class RetainedLayers {
         return reordered && !rewalkAll && !fresh ? rects : null;
     }
 
-    /** 画素を全て捨てる（層を保たなくなった・描き終えなかった・予算が返すよう求めた〈M9-2J〉）。次に保つフレームは全面。 */
+    /**
+     * 画素を全て捨てる（層を保たなくなった・描き終えなかった・予算が返すよう求めた〈M9-2J〉）。層を重ねた範囲を忘れるので、次に保つフレームは
+     * 全面（層が 0 へ抜けたフレームは範囲を描き直してから印を下ろす。{@link #leave}）。
+     */
     void drop() {
         store.drop();
         layers = new Surface[0];
