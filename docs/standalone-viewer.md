@@ -84,7 +84,7 @@ StandaloneViewer.launch(new String[] {"page.html", "640", "420", "true", "--fram
 - `close()`・`minimize()`・`maximize()`・`restore()` の名前は Web の `window.close()` と Additional Windowing Controls にそろえています。ボタンの処理（論理のスレッド）から呼んでよく、窓のスレッドが次の回りで行います。閉じるは OS の閉じるボタンと同じ道を通ります。大きさを変えられない窓は最大化しません。
 - 状態の受け手は、表示の状態（通常・最小化・最大化）か窓が前面かが変わるたびに論理のスレッドで呼ばれます（OS のボタンや題の棒のダブルクリックで変わったときも）。
 - 窓が無いとき（`--png`・MOD の面）は何もしません。GLFW の窓（`:core-lwjgl`）では最大化のボタンを OS へ示せないので、スナップの配置は出ません。
-- 見本: `./gradlew :core-desktop:runWindowChrome`（`core/demo/java/.../WindowChromeApp.java` と `core/demo/resources/window-chrome.html`）
+- 見本: `./gradlew :core-desktop:runWindowChrome`（`core/demo/java/.../WindowChromeApp.java` と `core/demo/resources/window/window-chrome.html`）
 
 ### デモ（`core/demo`）
 
@@ -96,7 +96,7 @@ StandaloneViewer.launch(new String[] {"page.html", "640", "420", "true", "--fram
 # 窓なしで PNG（先頭に 幅 高さ を付けると縦長に全体を撮れる）
 ./gradlew :core-desktop:runShowcase --args="1280 7600 --png showcase.png --after 3000"
 
-# 動画の再生の操作（VideoApp）。動画はリポジトリに入れないので core/demo/resources/video/sample.mp4 に置いてから開く
+# 動画の再生の操作（VideoApp）。動画はリポジトリに入れないので core/demo/resources/video/media/sample.mp4 に置いてから開く
 # （このディレクトリは .gitignore が除く。頁のディレクトリの下のファイルしか読まない）
 ./gradlew :core-desktop:runVideo
 ./gradlew :core-desktop:runVideo -Dvideo.src=video/other.webm   # 別の動画（頁からの相対パス。mp4・webm・ogg・mp3）

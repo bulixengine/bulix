@@ -157,7 +157,7 @@ class BackdropLayersTest {
     /** showcase そのもの（{@code backdrop-filter} 込み）: 層を保ち、動くフレームで根を全面で描かず、毎フレーム一から描いた絵と画素で一致する。 */
     @Test
     void showcaseWithBackdropKeepsLayers() throws Exception {
-        String html = java.nio.file.Files.readString(java.nio.file.Path.of("core/demo/resources/showcase.html"),
+        String html = java.nio.file.Files.readString(java.nio.file.Path.of("core/src/testFixtures/resources/documents/demo-showcase.html"),
                 java.nio.charset.StandardCharsets.UTF_8);
         try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin()) {
             assertPartialAndExact(twin, html, 16);

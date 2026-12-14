@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.api.dom.DOMRect;
 import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.kernel.Clock;
-import com.nishiyu.enderframelib.demo.WindowChromeApp;
+import com.nishiyu.enderframelib.demo.window.WindowChromeApp;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;

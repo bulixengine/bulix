@@ -103,7 +103,8 @@ tasks.register('runViewer', JavaExec) {
 // デモ（:core の core/demo。公開物には入れない）を純 Java の窓で開く: Windows は Win32 の窓（FFM）に WGL と FFM 版の GlApi で描く
 // （窓の系は WindowSystem の順で選ぶ。--render software で CPU）。他の OS は :core-lwjgl の GLFW の窓。ShowcaseApp の GL の計測の
 // モード（--bench ほか）は MOD と同じ LWJGL 版の GL を測るので、:core の viewerRuntime（LWJGL）もクラスパスに載せる。
-// デモは core/demo/java から自動で拾う（名前が *App で main を持ち、StandaloneViewer で窓を開くクラス。FooApp は run + Foo）。
+// デモは core/demo/java から自動で拾う（名前が *App で main を持ち、DemoLaunch か StandaloneViewer で窓を開くクラス。FooApp は run + Foo。
+// パッケージはデモごと〈demo.showcase ほか〉、頁は core/demo/resources/<デモ>/）。
 // デモを足しても、この表と IDE の実行の設定を書き足さない。
 //   ./gradlew :core-desktop:runShowcase                                   窓で表示
 //   ./gradlew :core-desktop:runShowcase --args="--png out.png --after 3000"   窓なしで PNG
@@ -124,7 +125,7 @@ def demoSourceDir = rootProject.file('core/demo/java')
 def demoSources = fileTree(demoSourceDir) { include '**/*App.java' }.files.sort { it.name }
 def demoApps = demoSources.findAll { f ->
     def text = f.getText('UTF-8')
-    text.contains('static void main') && text.contains('StandaloneViewer')
+    text.contains('static void main') && (text.contains('DemoLaunch.open') || text.contains('StandaloneViewer'))
 }.collect { f ->
     def text = f.getText('UTF-8')
     def className = demoSourceDir.toPath().relativize(f.toPath()).toString().replace(File.separatorChar, (char) '.') - ~/\.java$/
