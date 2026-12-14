@@ -87,7 +87,7 @@ function driverSource() {
         : S.input === 'TEXT' ? 'text=' + target.firstChild.textContent : '';
       resolve(r);
     };
-    const settle = () => { // ホイールの減速が止まるまで待つ（計測しない）
+    const settle = () => { // ホイールで動き終えるまで待つ（計測しない。CDP のホイールは減速しないが、入力が届くのが遅れる）
       let last = scroller.scrollTop, still = 0, n = 0;
       const tick = () => {
         const y = scroller.scrollTop;
