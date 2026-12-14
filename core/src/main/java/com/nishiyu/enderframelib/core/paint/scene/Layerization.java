@@ -50,7 +50,7 @@ public final class Layerization {
 
     /** 保つ層の無い層割り。 */
     public static final Layerization NONE = new Layerization(null, null, MovingLayers.NONE, Long.MIN_VALUE, new int[0], new SceneLayer[0], new float[0],
-            new int[0], new MotionCurve[0], LayerWorth.NONE, new boolean[0], new boolean[0]);
+            new int[0], new MotionCurve[0], LayerWorth.NONE, new boolean[0], new boolean[0], LayerPaths.NONE);
 
     /** 形（画素の置き場の鍵）: 保つ層の節の鍵（鍵の昇順）と倍率。値で比べる（シーンの実体を含まない）。 */
     public record Shape(int[] keys, float[] scales) {
@@ -89,6 +89,8 @@ public final class Layerization {
     private final boolean[] nested;
     /** スクロールの中身の層か（{@link #isScroll}。M9-2F）。 */
     private final boolean[] scroll;
+    /** 曲線を持たない保つ層の錨への道（{@link #paths}。M9-2K）。 */
+    private final LayerPaths paths;
     /** 値打ちのある層だけの層割りと、それを決めた重み（{@link #promoted}。初めて聞かれた重みで 1 度だけ決める）。 */
     private Layerization promoted;
     private LayerCost.Weights promotedFor;
@@ -102,7 +104,8 @@ public final class Layerization {
     private final IdentityHashMap<SceneLayer, Integer> index = new IdentityHashMap<>();
 
     private Layerization(DisplayScene scene, MotionFrame motion, MovingLayers moving, long timeMs, int[] keys, SceneLayer[] layers, float[] scales,
-                         int[] priority, MotionCurve[] candidates, LayerWorth costs, boolean[] nested, boolean[] scroll) {
+                         int[] priority, MotionCurve[] candidates, LayerWorth costs, boolean[] nested, boolean[] scroll, LayerPaths paths) {
+        this.paths = paths;
         this.scene = scene;
         this.motion = motion;
         this.moving = moving;
@@ -247,6 +250,7 @@ public final class Layerization {
         // 候補ごとの根からの道（根 → 層）。曲線の候補は変形の木が求めた道を読み（M9-2G）、印・スクロールの中身の候補（曲線の無い節）は
         // ここで引く。道の受け手は内から外へ渡すので逆にして持つ
         IdentityHashMap<Candidate, SceneLayer[]> paths = new IdentityHashMap<>();
+        IdentityHashMap<Candidate, LayerPaths.Path> reach = new IdentityHashMap<>();
         List<Candidate> active = new ArrayList<>();
         for (Candidate c : all) {
             if (!c.activeAt(now) || !(c.scroll ? ScrollLayering.eligible(c.layer) : retainable(c.layer))) continue;
@@ -255,17 +259,10 @@ public final class Layerization {
                 active.add(c);
                 continue;
             }
-            List<SceneLayer> up = new ArrayList<>();
-            SceneNodeSearch.forEachToRoot(scene.root, c.layer.nodeId, false, null, (l, in) -> up.add(l));
-            int at = 0, end; // 同じ番号の層が他にもあれば道が続くので、根で切る（層は実体で探す。値の比較は欄の列を辿る）
-            while (at < up.size() && up.get(at) != c.layer) at++;
-            if (at == up.size()) continue;
-            end = at;
-            while (end < up.size() && up.get(end) != scene.root) end++;
-            if (end == up.size()) continue;
-            SceneLayer[] path = new SceneLayer[end - at + 1];
-            for (int k = 0; k < path.length; k++) path[k] = up.get(end - k); // 根から自分まで
-            paths.put(c, path);
+            LayerPaths.Path p = LayerPaths.pathTo(scene.root, c.layer); // 走査が錨へ届く道としても持つ（LayerPaths。M9-2K）
+            if (p == null) continue;
+            paths.put(c, p.layers());
+            reach.put(c, p);
             active.add(c);
         }
         // 浅い層から（スクロールの中身はコンテナの子の深さ。同じ深さなら鍵の小さい順で、中身の層〈負の鍵〉が先）
@@ -306,7 +303,7 @@ public final class Layerization {
         if (!taken.isEmpty() && !rootBlendsAreKept(scene.root.children, blendKept)) taken.clear();
         if (taken.isEmpty()) {
             return new Layerization(scene, motion, moving, now, new int[0], new SceneLayer[0], new float[0], new int[0], cand, LayerWorth.NONE, new boolean[0],
-                    new boolean[0]);
+                    new boolean[0], LayerPaths.NONE);
         }
         List<Candidate> order = new ArrayList<>(taken);
         order.sort((a, b) -> Integer.compare(a.key, b.key));
@@ -315,8 +312,10 @@ public final class Layerization {
         SceneLayer[] layers = new SceneLayer[n];
         float[] scales = new float[n];
         boolean[] nested = new boolean[n], scroll = new boolean[n];
+        LayerPaths.Path[] reachOf = new LayerPaths.Path[n];
         for (int i = 0; i < n; i++) {
             Candidate c = order.get(i);
+            reachOf[i] = reach.get(c);
             keys[i] = c.key;
             layers[i] = c.layer;
             scales[i] = scaleOf(c);
@@ -327,7 +326,7 @@ public final class Layerization {
         for (int k = 0; k < n; k++) priority[k] = order.indexOf(taken.get(k));
         // 費用の入力は描画器に依らず 1 度だけ読む。値打ちは描画器の重みで決める（M9-2G）
         return new Layerization(scene, motion, moving, now, keys, layers, scales, priority, cand,
-                LayerWorth.of(scene, layers, scales, scroll, movers.keySet()), nested, scroll);
+                LayerWorth.of(scene, layers, scales, scroll, movers.keySet()), nested, scroll, new LayerPaths(reachOf));
     }
 
     /**
@@ -396,7 +395,7 @@ public final class Layerization {
             s2[j++] = scales[i];
         }
         for (int k = 0, j = 0; k < priority.length; k++) if (keep[priority[k]]) p2[j++] = remap[priority[k]];
-        Layerization out = new Layerization(scene, motion, moving, timeMs, k2, l2, s2, p2, candidates, costs.subset(keep), n2, c2);
+        Layerization out = new Layerization(scene, motion, moving, timeMs, k2, l2, s2, p2, candidates, costs.subset(keep), n2, c2, paths.subset(keep));
         out.pastesAll = pastesAll;
         return out;
     }
@@ -413,7 +412,7 @@ public final class Layerization {
         if (pastesAll || keys.length == 0) return pasted = this;
         // 値打ちは下の描き直しを数えない（層が動けば下は根の段の範囲として描き直すので、保っても保たなくても同じ）: 中身を描く費用と写す費用だけ
         // （{@link #promoted} が pastesAll を見る）
-        p = new Layerization(scene, motion, moving, timeMs, keys, layers, scales, priority, candidates, costs, nested, scroll);
+        p = new Layerization(scene, motion, moving, timeMs, keys, layers, scales, priority, candidates, costs, nested, scroll, paths);
         p.pastesAll = true;
         p.pasted = p;
         return pasted = p;
@@ -551,6 +550,9 @@ public final class Layerization {
     public SceneLayer layer(int i) {
         return layers[i];
     }
+
+    /** 曲線を持たない保つ層の錨への根からの道（走査は描く範囲の外でも飛ばさない。曲線の節の層の道は変形の木が持つ。M9-2K）。 */
+    public LayerPaths paths() { return paths; }
 
     /**
      * {@code i} 番目の保つ層の祖先がグループの効果（不透明度・フィルター・混合・マスク・{@code clip-path}・混ぜる子孫を囲う文脈）を持つか（M3g-8。

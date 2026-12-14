@@ -54,11 +54,11 @@ public final class WalkAnchor {
     /** 保つ層の動く範囲（画面の画素 {@code {x0, y0, x1, y1}}。見積もれなければ null。{@code WalkPoses#envelope}。入れ物は走査をまたいで使い回す）。 */
     int[] envelope;
     /**
-     * スクロールの中身の層の錨なら、層の窓のビューポートの座標の矩形（CSS px の {@code {x0, y0, x1, y1}}。中身の子をたどる範囲。M9-2F）。それ以外は
-     * null。
+     * 保つ層の錨なら、層の窓のビューポートの座標の矩形（CSS px の {@code {x0, y0, x1, y1}}。中身の子をたどる範囲。M9-2F。M9-2K で全ての保つ層）。
+     * それ以外は null。
      */
     float[] view;
-    /** スクロールの中身の層の錨なら、層の画素からビューポートの座標への写し（{@link #view} はその窓の矩形の写し。M9-2K）。それ以外は null。 */
+    /** 保つ層の錨なら、層の画素からビューポートの座標への写し（{@link #view} はその窓の矩形の写し。M9-2K）。それ以外は null。 */
     Matrix2D viewMap;
     /** 描き直す範囲をビューポートの座標へ写した矩形の列（使い回す。{@link WalkPoses#viewOf}）。 */
     float[] redrawView;

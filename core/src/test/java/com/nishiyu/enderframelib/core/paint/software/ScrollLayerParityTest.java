@@ -270,6 +270,35 @@ class ScrollLayerParityTest {
     }
 
     @Test
+    void hoverTransitionsEndingInsideTheLayerRedrawOnlyTheirArea() {
+        // card-grid-3000:scrolllive の形: ホバーで変形する行（重ねの文脈）の補間が中身の層の中で終わるフレームも、層の全部を描き直さない
+        // （以前は動かした補間が終わると、終わった後の位置を求めずに層の全部を描き直した。M9-2K）
+        String html = STYLE + "#box{margin:50px 0 0 40px;width:220px;height:180px;overflow-y:auto;background:#ccd}"
+                + ".row{transition:transform 60ms linear}.row:hover{transform:translateY(90px)}</style>"
+                + "<div id=box><div>" + rows(60, "") + "</div></div>";
+        try (Twin t = new Twin(html, 1f)) {
+            t.v.mouseMove(170, 120);
+            t.wheel(new Random(14), 6, 1.0);
+            for (int i = 0; i < 6; i++) t.frame(); // 最初のホバーの補間が終わるまで
+            long redraws = t.be.retainer().fullRedraws;
+            for (int i = 0; i < 24; i++) {
+                if (i % 6 == 0) t.v.mouseMove(170, 70 + i * 5);
+                t.frame();
+            }
+            // 補間より長い間隔の後のフレームで終える: 止まった後の位置が前に描いた位置から遠い（範囲を足さないと古い画素が残る）
+            for (int y : new int[]{200, 90, 150}) {
+                t.v.mouseMove(170, y);
+                t.frame();
+                t.frame(200);
+            }
+            Result r = t.result();
+            r.assertSame(); // 層を保たない絵とは比べない（補間の途中の端数の位置の角丸の縁は、層に描いてから切るので丸めが違う）
+            assertTrue(r.scrollLayerSeen);
+            assertEquals(redraws, t.be.retainer().fullRedraws, "ホバーの補間の終わりで中身の層の全部を描き直した");
+        }
+    }
+
+    @Test
     void aRefusedLayerizationStillMatchesFreshRenders() {
         // 透明な塗りの上で背景を読む板（CPU の置き場は不透明でない背景を読んだ層割りを保たない。M9-1 ⑤）: 中身の層も保てず、ふつうに描く
         String glass = "<div style='position:absolute;left:100px;top:80px;width:150px;height:80px;background:rgba(255,255,255,.08);"
@@ -388,8 +417,13 @@ class ScrollLayerParityTest {
         }
 
         void frame() {
-            clock.advanceMillis(16);
-            v.frame(t += 16, this, true);
+            frame(16);
+        }
+
+        /** 時刻を {@code ms} 進めて描く。 */
+        void frame(long ms) {
+            clock.advanceMillis(ms);
+            v.frame(t += ms, this, true);
         }
 
         Result result() {

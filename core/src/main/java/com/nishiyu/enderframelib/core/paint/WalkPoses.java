@@ -179,8 +179,7 @@ final class WalkPoses {
     MotionCurve curve(WalkAnchor a) {
         if (!a.curveLooked) {
             a.curveLooked = true;
-            // 節の曲線を読むのは節の錨だけ（スクロールの中身・つまみの錨は同じ節でも変形と不透明度を持たない）
-            a.curve = motion.isEmpty() || !(a.item instanceof OpItem it) || !it.isNodeAnchor() ? null : motion.curve(it.motionKey());
+            a.curve = motion.anchorCurve(a.item);
         }
         return a.curve;
     }
@@ -207,17 +206,8 @@ final class WalkPoses {
         AnimatedValues v = pool[poolN];
         if (v == null) v = pool[poolN] = new AnimatedValues();
         poolN++;
-        MotionCurve c = null;
-        boolean keyframesOnly = false;
-        if (!motion.isEmpty() && el instanceof OpItem it) {
-            boolean animated = el.animDef() != null && !el.animDef().isEmpty();
-            if (animated && it.animKey() != 0) { // 祖先から継いだ文字色のキーフレーム: 開始時刻は祖先の曲線が持つ
-                c = motion.curve(it.animKey());
-                keyframesOnly = true;
-            } else if (animated || el.transitionDuration() > 0) {
-                c = motion.curve(it.motionKey());
-            }
-        }
+        MotionCurve c = motion.itemCurve(el);
+        boolean keyframesOnly = c != null && MotionFrame.inheritsKeyframes(el);
         itemCurve = c;
         if (c != null) {
             c.sampleItem(now, el, keyframesOnly, v);
@@ -290,7 +280,22 @@ final class WalkPoses {
         a.innerW = win[2] - win[0];
         a.innerH = win[3] - win[1];
         Matrix2D pose = new Matrix2D(k, 0.0, 0.0, k, PAD - fx - win[0], PAD - fy - win[1]);
+        view(a, device.pose(), pose);
         return new Resolved(pose, 1f, 1f, List.of(), device.anim());
+    }
+
+    /**
+     * 保つ層の錨 {@code a}（錨の姿勢 {@code d}・子孫の層の画素の姿勢 {@code pose}）の、層の画素からビューポートの座標への写しと窓の矩形を錨に書く
+     * （中身の子をたどる範囲。{@link #viewOf}。M9-2F でスクロールの中身の層、M9-2K で全ての保つ層: 以前はほかの層の中身を根の段の範囲で飛ばし、
+     * 層の中だけが変わるフレームに層の範囲を描かなかった）。変形の下の子は組む座標が描く位置を表さず、もともとカリングしない（{@code WalkBox}）。
+     */
+    private void view(WalkAnchor a, Matrix2D d, Matrix2D pose) {
+        Matrix2D inv = pose.invert(), fi = frame.invert(); // 窓（層の画素）→ 画面 → ビューポートの座標
+        if (inv == null || fi == null) return;
+        double[] v = boxScratch2;
+        a.viewMap = fi.multiply(d.multiply(inv));
+        corners(a.viewMap, 0.0, 0.0, a.innerW, a.innerH, v);
+        a.view = new float[]{(float) v[0], (float) v[1], (float) v[2], (float) v[3]};
     }
 
     /**
@@ -355,18 +360,12 @@ final class WalkPoses {
         env[3] = (int) Math.ceil(box[3]) + 2;
         a.envelope = env;
         Matrix2D pose = new Matrix2D(k, 0.0, 0.0, k, fx - ox, fy - oy);
-        Matrix2D inv = pose.invert(), fi = frame.invert(); // 窓（層の画素）→ 画面 → ビューポートの座標
-        if (inv != null && fi != null) {
-            double[] v = boxScratch2;
-            a.viewMap = fi.multiply(d.multiply(inv));
-            corners(a.viewMap, 0.0, 0.0, lw, lh, v);
-            a.view = new float[]{(float) v[0], (float) v[1], (float) v[2], (float) v[3]};
-        }
+        view(a, d, pose);
         return new Resolved(pose, 1f, 1f, List.of(), device.anim());
     }
 
     /**
-     * スクロールの中身の層の錨 {@code a} の、層の画素の鋏 {@code scissor}（{@code {x, y, 幅, 高さ}} の列）をビューポートの座標の矩形
+     * 保つ層の錨 {@code a} の、層の画素の鋏 {@code scissor}（{@code {x, y, 幅, 高さ}} の列）をビューポートの座標の矩形
      * （{@code {x0, y0, x1, y1}} の列）へ写す（中身の子をたどる範囲。M9-2K）。写しが無ければ窓の全部（{@link WalkAnchor#view}）。返す配列は錨が
      * 使い回す（次の呼び出しまで有効。持つ側は写す: {@link WalkBox#cullTo}）。大きさ 0 の鋏は 0 の矩形にする。
      */

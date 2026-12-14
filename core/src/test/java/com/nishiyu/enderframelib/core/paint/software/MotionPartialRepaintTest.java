@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -70,6 +71,66 @@ class MotionPartialRepaintTest {
             for (int i = 0; i < 20; i++) v.frame(t += 16, twin, true);
             check(twin, 40);
             assertTrue(twin.partial.partialFrames() >= 30, "トランジションが全面で描かれている: " + twin.partial.partialFrames());
+        }
+    }
+
+    /**
+     * 補間が終わったフレームも全面にしない（M9-2K。以前は動かした補間が前のフレームの後に終わると、終わった後の位置を求めずに全面にした）:
+     * 描く前の走査が、前に描いたフレームの時刻に動いていた曲線の節もたどり、終わった後の姿勢の範囲を足す。論理の側が終わった曲線を捨てた後の
+     * フレーム（曲線が property tree に無い）・祖先の錨の補間で動いた子孫・1 回だけのキーフレーム・フレームの間隔が補間より長い場合を含む。
+     * 層は保たない（補間の間だけ保つ層が 0 から入る・0 へ抜けるフレームは全面で、別の理由。保つ層の中で終わる補間は
+     * {@code ScrollLayerParityTest#hoverTransitionsEndingInsideTheLayerRedrawOnlyTheirArea}）。
+     */
+    @Test
+    void framesAfterAnAnimationEndsStayPartial() {
+        String html = "<style>body{margin:0;background:#fff;font:13px sans-serif}#m{position:absolute;left:20px;top:20px;width:60px;height:40px;"
+                + "background:#c33;transition:transform 120ms linear,opacity 120ms linear}#m.go{transform:translate(150px,60px) rotate(20deg);opacity:.5}"
+                + "@keyframes hop{from{transform:translateX(0)}to{transform:translateX(160px)}}"
+                + "#p{position:absolute;left:10px;top:150px;width:120px;height:50px;background:#ddf;animation:hop 90ms linear 2}"
+                + "#p i{display:block;margin:8px;width:30px;height:20px;background:#393}"
+                + "#q{position:absolute;left:200px;top:140px;width:100px;height:60px;background:#fdd;transition:transform 120ms linear}"
+                + "#q.go{transform:translate(-120px,40px)}#q b{display:block;margin:10px;width:40px;height:20px;background:#c3c}"
+                + "#o{position:absolute;left:250px;top:240px;width:80px;height:40px;background:#36c}</style>"
+                + "<div id=m></div><div id=p>kid<i></i></div><div id=q><b></b></div><div id=o></div>";
+        try (Twin twin = Twin.flat(); StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            long t = 1000;
+            for (int i = 0; i < 14; i++) v.frame(t += 16, twin, true); // キーフレームが 2 回走って終わる
+            v.root().getNodeById("m").setAttribute("class", "go");
+            for (int i = 0; i < 10; i++) v.frame(t += 16, twin, true);
+            v.root().getNodeById("m").setAttribute("class", "");
+            v.frame(t += 16, twin, true);
+            v.frame(t += 300, twin, true); // 補間より長い間隔の後のフレーム
+            for (int i = 0; i < 4; i++) v.frame(t += 16, twin, true);
+            // 変形を持ったまま止まる補間（重ねの文脈は変わらず、シーンの違いは止まった後の位置を出さない）を、補間より長い間隔の後のフレームで
+            // 終える: 前に描いた位置から遠い止まった後の位置（#q は子孫ごと）を描き直す。範囲を足さないとタイルに収まらず古い画素が残る
+            v.root().getNodeById("q").setAttribute("class", "go");
+            v.frame(t += 16, twin, true);
+            v.frame(t += 300, twin, true);
+            for (int i = 0; i < 2; i++) v.frame(t += 16, twin, true);
+            check(twin, 34);
+            assertEquals(1, twin.partial.fullFrames(), "補間の終わったフレームを全面で描いた（最初のフレームだけが全面のはず）");
+        }
+    }
+
+    /**
+     * {@code will-change} で保つ層の中の子の補間が終わるフレーム（根の段の範囲は無く、層の中だけが変わる）: 走査が層の錨へ届き、止まった後の位置を
+     * 層に描く（M9-2K。以前は論理の側が曲線を捨てた後のフレームで層の錨を飛ばし、並びが変わった扱いの描き直しが層の中身を描かずに重ねた）。
+     */
+    @Test
+    void anAnimationEndingInsideAHintedLayerRedrawsItsRestingPlace() {
+        String html = "<style>body{margin:0;background:#fff}#l{position:absolute;left:20px;top:20px;width:300px;height:220px;background:#eef;"
+                + "will-change:transform}#k{margin:10px;width:60px;height:40px;background:#c33;transition:transform 100ms linear}"
+                + "#k.go{transform:translate(150px,120px)}</style><div id=l><div id=k></div></div>";
+        try (Twin twin = Twin.everyLayer(); StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            long t = 1000;
+            for (int i = 0; i < 3; i++) v.frame(t += 16, twin, true);
+            for (String cls : new String[]{"go", "", "go"}) {
+                v.root().getNodeById("k").setAttribute("class", cls);
+                v.frame(t += 16, twin, true);
+                v.frame(t += 250, twin, true); // 補間より長い間隔: 止まった後の位置は前に描いた位置から遠い
+                v.frame(t += 16, twin, true);
+            }
+            check(twin, 12);
         }
     }
 
@@ -192,6 +253,8 @@ class MotionPartialRepaintTest {
         final SoftwareRenderBackend partial = new SoftwareRenderBackend(W, H, 1f);
         final ImageProvider images;
         final boolean everyLayer;
+        /** 層を保たない（根の段だけで描く。描き直す範囲の取りこぼしを、層の出入りの全面に紛れさせずに数える）。 */
+        boolean flat;
         final StringBuilder report = new StringBuilder();
         int frames;
 
@@ -201,6 +264,14 @@ class MotionPartialRepaintTest {
 
         /** 費用に依らず全ての層を保つ受け手（{@code everyLayer}）。 */
         static Twin everyLayer() { return new Twin(null, true); }
+
+        /** 層を保たない受け手（{@link #flat}）。 */
+        static Twin flat() {
+            Twin t = new Twin(null, false);
+            t.flat = true;
+            t.partial.retainLayers(false);
+            return t;
+        }
 
         private Twin(ImageProvider images, boolean everyLayer) {
             this.images = images;
@@ -217,7 +288,7 @@ class MotionPartialRepaintTest {
             RenderFrame f = p.frame();
             partial.render(p);
             int[] got = partial.pixmap().pixels();
-            try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f).promoteByCost(!everyLayer)) {
+            try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f).promoteByCost(!everyLayer).retainLayers(!flat)) {
                 if (images != null) fresh.images(images);
                 fresh.render(fresh.prepare(f)); // 新しい描画器の最初のフレームは全面（同じ時刻なので補間の状態は進まない）
                 int[] want = fresh.pixmap().pixels();

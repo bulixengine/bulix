@@ -7,10 +7,13 @@ import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.scene.LayerPaths;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
+import com.nishiyu.enderframelib.core.paint.scene.MovingLayers;
+import com.nishiyu.enderframelib.core.paint.scene.TransformTree;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
@@ -88,6 +91,12 @@ public final class SceneWalker {
     private long generation;
     private final SceneDamage.Rects prevOverlay = new SceneDamage.Rects();
     private final OutsideSceneRecord outside = new OutsideSceneRecord();
+    /**
+     * 記録（{@link #outside}）を書いた走査の動いている値と時刻（無ければ {@link MotionFrame#NONE} と {@link MotionDamage#NO_CAUSE}）: 記録の項目を
+     * 動かしていた補間が今は止まっていれば、描く前の走査がその節をたどって止まった後の範囲を足す（M9-2K。論理の側は終わった曲線を捨てる）。
+     */
+    private MotionFrame recordedMotion = MotionFrame.NONE;
+    private long recordedNow = MotionDamage.NO_CAUSE;
     private SceneTraversal traversal;
     private Map<String, Keyframes> keyframes;
     private float dpr = Float.NaN;
@@ -119,6 +128,8 @@ public final class SceneWalker {
         boolean scene = source != null && source.scene() != null;
         if (f.isEmpty()) {
             outside.clear();
+            recordedMotion = MotionFrame.NONE;
+            recordedNow = MotionDamage.NO_CAUSE;
             backdrops.clear();
             return;
         }
@@ -139,14 +150,15 @@ public final class SceneWalker {
             poses.begin(frame, nowMs, f.offsets(), scene ? source.properties().transform.motion() : MotionFrame.NONE, layers,
                     view != null ? view[0] : 0, view != null ? view[1] : 0);
             // 補間でカリングから外す範囲: 変形の木が持つ不変の値を、描く前の走査と描く走査で読む（M3d-7。走査器は求めない）
-            WalkMotion motion = scene ? new WalkMotion(source.properties().transform.unculled()) : null;
+            // 保つ層の錨への道も飛ばさない（根の段の範囲の外でも層の中の範囲を描く。M9-2K）
+            WalkMotion motion = scene ? new WalkMotion(source.properties().transform.unculled(), MovingLayers.NONE, layers.paths()) : null;
             float[] repaint = null;
             if (damage == null || damage.everything()) layerDamage.setAllFull(damage == null ? "full" : damage.fullReason());
             if (damage != null) {
                 // 根が全面でも、保つ層の範囲は補間と外の事情から振り分ける（保つ層が無ければ根の全面で足りる）
                 boolean collect = !damage.full() || !layers.isEmpty();
                 if (collect) outside.addDamage(damage, layerDamage, nowMs, prevNow);
-                if (collect && scene) addMotionDamage(f, source, damage, motion);
+                if (collect && scene) addMotionDamage(f, source, damage);
                 addOverlayDamage(damage, f.overlays());
                 backdrops.expand(damage, painter.movingBounds(), painter.damageTile()); // 背景を読む範囲に掛かる要素は読む範囲ごと描き直す（M3g-9）
             }
@@ -162,6 +174,8 @@ public final class SceneWalker {
             leaveNested();
             painter.syncLayers(List.of(), null);
             outside.commit();
+            recordedMotion = scene ? source.properties().transform.motion() : MotionFrame.NONE;
+            recordedNow = nowMs;
             backdrops.commit(repaint);
         } finally {
             poses.end();
@@ -196,15 +210,18 @@ public final class SceneWalker {
 
     /**
      * 動く項目（自分か祖先の錨の補間が今動いている）の今の姿勢の範囲を、描く前に {@code damage} へ足す（M3e-7。計画書 §1.14 決定 BQ）: 曲線を持つ節から
-     * 根までだけを、描く範囲の外としてたどる（{@link MotionDamage}。費用は曲線の量に比例する）。シーンの曲線のどれも今動いていなければたどらない。
-     * 前の範囲は前の走査の記録が足す。姿勢（錨の番号・利用者の平行移動）は描く走査のために作り直す。
+     * 根までだけを、描く範囲の外としてたどる（{@link MotionDamage}。費用は曲線の量に比例する）。記録を書いた走査の時刻に動いていて今は止まった曲線の
+     * 節もたどり、止まった後の姿勢の範囲を足す（M9-2K）。どの曲線も今動いておらず、止まった曲線も無ければたどらない。前の範囲は前の走査の記録が足す。姿勢（錨の番号・利用者の平行移動）は描く走査のために作り直す。
      */
-    private void addMotionDamage(RenderFrame f, SceneSource source, SceneDamage.Rects damage, WalkMotion motion) {
+    private void addMotionDamage(RenderFrame f, SceneSource source, SceneDamage.Rects damage) {
         DisplayScene sc = source.scene();
-        if (!source.properties().transform.unculled().activeAt(now)) return;
-        motionDamage.begin(damage, layerDamage, exclude);
+        // 記録を書いた走査の後に止まった曲線（論理の側が捨てた曲線を含む）: その節もたどり、止まった後の姿勢の範囲を足す（M9-2K）
+        MotionFrame settled = recordedNow == MotionDamage.NO_CAUSE ? MotionFrame.NONE : recordedMotion.endedBetween(recordedNow, now);
+        if (!source.properties().transform.unculled().activeAt(now) && settled.isEmpty()) return;
+        WalkMotion reach = new WalkMotion(source.properties().transform.unculled(), TransformTree.unculledFor(sc, settled), LayerPaths.NONE); // 層の錨への道は要らない
+        motionDamage.begin(damage, layerDamage, exclude, settled.isEmpty() ? MotionDamage.NO_CAUSE : recordedNow, settled);
         try {
-            traversalFor(source).walk(sc, source.properties(), NOWHERE, motionDamage, motion);
+            traversalFor(source).walk(sc, source.properties(), NOWHERE, motionDamage, reach);
         } finally {
             motionDamage.end();
             MotionFrame m = poses.motion();
@@ -315,13 +332,15 @@ public final class SceneWalker {
             drawChained(el, r, av, parent, chain);
         }
 
-        /** スクロールの中身の保つ層（M9-2F）の中身を描くフレームは、中身の子を層の窓の全部でたどる（描き直す範囲の外の層の画素も描く）。 */
+        /**
+         * 保つ層（スクロールの中身の層は M9-2F、ほかの層は M9-2K）の中身を描くフレームは、中身の子を層の描き直す範囲でたどる（根の段の範囲の外でも
+         * 層の範囲を描く。以前はスクロールの中身でない層の中身を根の段の範囲で飛ばした）。
+         */
         @Override
-        public float[] contentCull(SceneTraversal.Content c) {
-            WalkAnchor a = c.anchor;
+        public float[] childCull(WalkAnchor a) {
             int i = poses.retainedIndex(a);
             if (i < 0 || i >= still.length || still[i] || !announced[i]) return null;
-            if (a.viewMap == null) return a.view; // スクロールの中身の層でない
+            if (a.viewMap == null) return a.view; // 写しを作れなかった
             int[] redraw = painter.layerRedraw(i); // 描き直す範囲だけをたどる（窓がずれたフレームは出た帯だけ。M9-2K）
             return redraw == null ? a.view : poses.viewOf(a, redraw);
         }

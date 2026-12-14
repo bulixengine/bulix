@@ -48,11 +48,11 @@ public final class SceneTraversal {
         void item(OpItem item, WalkAnchor parent, boolean mask);
 
         /**
-         * 中身を 1 つの節にまとめたスクロールコンテナの中身の子をたどる前（中身の節の錨を渡した後）: 中身の子をたどる範囲（ビューポートの座標の
-         * 矩形の列。{@link WalkBox#cullTo}）を返す。null なら受けた範囲のまま（既定）。中身が保つ層で中身を描くフレームは層の描き直す範囲（窓の全部か、
-         * 窓がずれて出た帯と中身の違い。M9-2F・M9-2K）。
+         * 箱の子をたどる前（子の親の錨 {@code anchor} を渡した後。中身を 1 つの節にまとめたスクロールコンテナなら中身の節の錨、ほかは箱の錨）:
+         * 子をたどる範囲（ビューポートの座標の矩形の列。{@link WalkBox#cullTo}）を返す。null なら受けた範囲のまま（既定）。錨が保つ層で中身を描く
+         * フレームは層の描き直す範囲（窓の全部か、窓がずれて出た帯と中身の違い。M9-2F・M9-2K。M9-2K でスクロールの中身でない保つ層も）。
          */
-        default float[] contentCull(Content content) { return null; }
+        default float[] childCull(WalkAnchor anchor) { return null; }
     }
 
     /** 錨を後から組むかもしれない場所（箱の錨・中身の節）。 */
@@ -248,12 +248,16 @@ public final class SceneTraversal {
 
     // ---- 段 ----
 
-    /** 箱 {@code box} の子を描く段（{@code mode}）。中身をまとめたコンテナなら、中身の子をたどる範囲を受け手に聞く（M9-2F）。 */
+    /**
+     * 箱 {@code box} の子を描く段（{@code mode}）。子の親の錨（中身をまとめたコンテナは中身の節の錨、ほかは箱の錨）があれば、子をたどる範囲を
+     * 受け手に聞く（M9-2F。M9-2K で箱の錨も: 保つ層の中身は層の描き直す範囲でたどる）。
+     */
     private void kids(WalkBox box, Ctx cc, int mode) {
         Content c = box.content;
-        if (c != null && c.anchor != null) {
-            float[] cull = out.contentCull(c);
-            if (cull != null) box.cullTo(cull); // 中身の層の窓（後のフレームがずらして使う画素を全部描く）
+        WalkAnchor a = c != null ? c.anchor : box.anchor();
+        if (a != null) {
+            float[] cull = out.childCull(a);
+            if (cull != null) box.cullTo(cull); // 保つ層の窓（後のフレームがずらして使う画素を全部描く）か描き直す範囲
         }
         runKids(box, cc, mode);
     }
