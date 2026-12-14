@@ -121,6 +121,8 @@ M7-2b | CssDisplayTest#computedStyleWritesTheShortestFormAndLayoutReadsBothKeywo
 
 M6b | GlyphRasterTest#overlapFlaggedGlyphsDoNotDarkenSharedEdges | 純 Java の塗り（面積の累積・非零）は、輪郭どうしが重なる可変書体の字（Cascadia Code。OVERLAP_SIMPLE・OVERLAP_COMPOUND の印）で、同じ画素の同じ所にある 2 つの縁を二重に数えて縁が濃くなった（FreeType との画素の比べで最大差 147 段）。印の付いた字形は縦横 4 倍の格子で塗って平均する。格子で塗らない変異で落ちる
 M6b | MalformedFontFuzzTest#mutatedFontsNeitherThrowNorAllocateUnboundedly, SfntFontTest#unitsPerEmOutsideTheSpecifiedRangeIsRejected | 壊れた書体のファズで、head の unitsPerEm が 3 のような書体を開き、16 px の字が 2,600×3,700 画素になって 1 字ごとに 40 MiB を確保した。単位が 16〜16384（OpenType の仕様・FreeType と同じ）の外の書体は開かない
+P8 | MouseEventCoordinatesTest#everyPointerEventCarriesTheViewportPosition | マウスとポインタのイベント（move・over・enter・down・up・click・dblclick・wheel・drag）の clientX / clientY に当たった要素の中の位置（SceneHit.localX）を入れていて、ビューポートの座標にならなかった（Java の利用者がポインタの位置を読めず、デモは窓のポインタ位置を直に読んで避けていた）。入力の振り分けが受けたビューの座標をそのまま入れる
+P8 | DatasetTest#keysDropThePrefixAndCamelCaseTheRest,DatasetTest#writesAndRemovesGoThroughTheAttributes | element.getDataset() が data- を付けたままのキーの写しを返し、dataset.get("go") が null・書いても属性へ届かなかった。HTML の DOMStringMap と同じく、キャメルケースのキーで属性へ読み書きする見え方（DatasetMap）にした
 
 # --- テストと CI の不安定さ（エンジンではなくテストの不具合） ---
 §6-105, A1 | TimingTagPolicyTest#wallClockAssertionsAreTaggedTiming, TimingTagPolicyTest#ciWorkflowsExcludeTimingTests | 実時間で合否を決めるテストが共有ランナーの CI で揺れた

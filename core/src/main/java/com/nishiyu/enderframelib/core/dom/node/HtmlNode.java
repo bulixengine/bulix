@@ -372,7 +372,7 @@ public class HtmlNode implements Node {
 
     public List<String> getAttributeNames() { return new ArrayList<>(attrs.keySet()); }
 
-    public Map<String, String> getDataset() { return NodeAttributes.dataset(this); }
+    public Map<String, String> getDataset() { return new DatasetMap(this); }
 
     public void setStyleProperty(String property, String value) { NodeAttributes.setStyleProperty(this, property, value); }
 

@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.api.dom.DOMRect;
 import com.nishiyu.enderframelib.api.dom.Document;
 import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.api.dom.IntersectionObserver;
-import com.nishiyu.enderframelib.common.StandaloneHost;
+import com.nishiyu.enderframelib.api.event.UIEvents;
 import com.nishiyu.enderframelib.common.UiTimers;
 
 import java.util.ArrayList;
@@ -28,7 +28,6 @@ final class ShowcasePixels {
     private static final int PITCH = 21;
     private static final long LIFE_MS = 120, RING_MS = 38;
 
-    private final StandaloneHost view;
     private final Document doc;
     private final UiTimers timers;
     private final ShowcaseLog log;
@@ -41,9 +40,8 @@ final class ShowcasePixels {
     private boolean wanted = true;
     private boolean visible;
 
-    private ShowcasePixels(StandaloneHost view, UiTimers timers, ShowcaseLog log, Random rnd) {
-        this.view = view;
-        this.doc = view.document();
+    private ShowcasePixels(Document doc, UiTimers timers, ShowcaseLog log, Random rnd) {
+        this.doc = doc;
         this.timers = timers;
         this.log = log;
         this.rnd = rnd;
@@ -52,14 +50,17 @@ final class ShowcasePixels {
         this.cells = $$(".px", grid);
     }
 
-    static void wire(StandaloneHost view, UiTimers timers, ShowcaseLog log, Random rnd) {
-        new ShowcasePixels(view, timers, log, rnd).wire();
+    static void wire(Document doc, UiTimers timers, ShowcaseLog log, Random rnd) {
+        new ShowcasePixels(doc, timers, log, rnd).wire();
     }
 
     private void wire() {
-        grid.addEventListener("mousemove", e -> paint(cellAt()));
+        grid.addEventListener("mousemove", e -> {
+            if (e instanceof UIEvents.Mouse m) paint(cellAt(m.getClientX(), m.getClientY()));
+        });
         grid.addEventListener("click", e -> {
-            int i = cellAt();
+            if (!(e instanceof UIEvents.Mouse m)) return;
+            int i = cellAt(m.getClientX(), m.getClientY());
             if (i < 0) return;
             set(i, !alive[i]);
             ripple(i);
@@ -179,9 +180,8 @@ final class ShowcasePixels {
         log.add("ripple", "from cell " + cc + "," + cr);
     }
 
-    /** ポインタの下の升の番号（盤の外は -1。位置は画面の座標をビューから読む）。 */
-    private int cellAt() {
-        double x = view.router().pointerX(), y = view.router().pointerY();
+    /** ビューポートの座標の下の升の番号（盤の外は -1）。 */
+    private int cellAt(double x, double y) {
         DOMRect r = grid.getBoundingClientRect();
         int c = (int) Math.floor((x - r.left()) / PITCH), row = (int) Math.floor((y - r.top()) / PITCH);
         return c < 0 || c >= COLS || row < 0 || row >= ROWS ? -1 : row * COLS + c;

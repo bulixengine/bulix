@@ -48,7 +48,6 @@ public final class ShowcaseApp {
     private static final String[] SECTIONS = {"features", "lab", "pixels", "play", "console"};
     private static final int KEY_CAPS = 10;
 
-    private final StandaloneHost view;
     private final Document doc;
     private final UiTimers timers;
     private final ShowcaseLog log;
@@ -65,9 +64,8 @@ public final class ShowcaseApp {
     private int fpsFrames;
     private final StringBuilder typed = new StringBuilder();
 
-    private ShowcaseApp(StandaloneHost view, UiTimers timers) {
-        this.view = view;
-        this.doc = view.document();
+    private ShowcaseApp(Document doc, UiTimers timers) {
+        this.doc = doc;
         this.timers = timers;
         this.log = new ShowcaseLog(doc);
         this.scroller = doc.getElementById("scroller");
@@ -84,21 +82,21 @@ public final class ShowcaseApp {
     /** 文書を読み込んだ直後に呼ばれる（窓でも {@code --png} でも）。{@code -Dshowcase.notimers=true} でタイマーを止める（計測用）。 */
     static void wire(StandaloneHost view) {
         UiTimers timers = Boolean.getBoolean("showcase.notimers") ? new UiTimers("x", () -> 0L) : view.timers();
-        ShowcaseApp app = new ShowcaseApp(view, timers);
+        ShowcaseApp app = new ShowcaseApp(view.document(), timers);
         Random rnd = new Random(42);
         app.wirePage();
-        ShowcaseLab.wire(view, app.log, rnd);
-        ShowcasePixels.wire(view, timers, app.log, rnd);
+        ShowcaseLab.wire(app.doc, app.log, rnd);
+        ShowcasePixels.wire(app.doc, timers, app.log, rnd);
         ShowcaseMemory.wire(app.doc, timers, app.log, rnd);
         timers.requestAnimationFrame(app::frame);
     }
 
     private void wirePage() {
-        // 文書に届いたイベント: ポインタは値を置くだけ（光と視差はフレームごとに書く）、クリックとキーは記録する。
-        // ポインタの位置は画面の座標をビューから読む（このエンジンのイベントの clientX / clientY は当たった要素の基準）
+        // 文書に届いたイベント: ポインタは値を置くだけ（光と視差はフレームごとに書く）、クリックとキーは記録する
         doc.addEventListener("mousemove", e -> {
-            px = view.router().pointerX();
-            py = view.router().pointerY();
+            if (!(e instanceof UIEvents.Mouse m)) return;
+            px = m.getClientX();
+            py = m.getClientY();
             pointerMoved = true;
             log.count();
         });
@@ -112,11 +110,11 @@ public final class ShowcaseApp {
         // data-go を持つリンクとボタンはその節へスクロールする（.scroller の scroll-behavior: smooth）
         for (Element el : $$("[data-go]", doc)) {
             el.addEventListener("click", e -> {
-                Element target = doc.getElementById(el.getAttribute("data-go"));
+                Element target = doc.getElementById(el.getDataset().get("go"));
                 if (target != null) target.scrollIntoView();
             });
         }
-        for (Element b : $$(".magnetic", doc)) magnetic(view, b);
+        for (Element b : $$(".magnetic", doc)) magnetic(b);
         for (Element sw : $$(".sw", doc)) sw.addEventListener("click", e -> theme(sw));
 
         // 時計と、打ち込まれる見出し
@@ -193,7 +191,7 @@ public final class ShowcaseApp {
         }
         if (current.equals(activeSection)) return;
         activeSection = current;
-        for (Element link : $$(".link", doc)) link.getClassList().toggle("active", current.equals(link.getAttribute("data-go")));
+        for (Element link : $$(".link", doc)) link.getClassList().toggle("active", current.equals(link.getDataset().get("go")));
     }
 
     /** hero の図の層を、ポインタと反対へ層ごとの深さだけずらす（ポインタが hero の上にいる間。外れると戻る）。 */
@@ -203,7 +201,7 @@ public final class ShowcaseApp {
         double nx = over ? (px - (h.left() + h.width() * 0.5)) / Math.max(1, h.width() * 0.5) : 0;
         double ny = over ? (py - (h.top() + h.height() * 0.5)) / Math.max(1, h.height() * 0.5) : 0;
         for (Element layer : parallax) {
-            double depth = Double.parseDouble(layer.getAttribute("data-depth")) * 0.45;
+            double depth = Double.parseDouble(layer.getDataset().get("depth")) * 0.45;
             layer.getStyle().setProperty("transform", "translate(" + px(-nx * depth) + ", " + px(-ny * depth) + ")");
         }
     }
@@ -211,11 +209,12 @@ public final class ShowcaseApp {
     // ---- 仕掛け ----
 
     /** ボタンがポインタへ吸い付き、離れると戻る（戻りは CSS の transition）。 */
-    private static void magnetic(StandaloneHost view, Element b) {
+    private static void magnetic(Element b) {
         b.addEventListener("mousemove", e -> {
+            if (!(e instanceof UIEvents.Mouse m)) return;
             DOMRect r = b.getBoundingClientRect();
-            double dx = (view.router().pointerX() - (r.left() + r.width() / 2)) * 0.3;
-            double dy = (view.router().pointerY() - (r.top() + r.height() / 2)) * 0.45;
+            double dx = (m.getClientX() - (r.left() + r.width() / 2)) * 0.3;
+            double dy = (m.getClientY() - (r.top() + r.height() / 2)) * 0.45;
             b.getStyle().setProperty("transform", "translate(" + px(dx) + ", " + px(dy) + ")");
         });
         b.addEventListener("mouseleave", e -> b.getStyle().removeProperty("transform"));
@@ -223,7 +222,7 @@ public final class ShowcaseApp {
 
     /** 色のテーマを文書の根のカスタムプロパティで差し替える（頁の全体が var() で追う）。 */
     private void theme(Element sw) {
-        String name = sw.getAttribute("data-accent");
+        String name = sw.getDataset().get("accent");
         String[] values = THEMES.get(name);
         var root = doc.getDocumentElement().getStyle();
         for (int i = 0; i < THEME_PROPS.length; i++) root.setProperty(THEME_PROPS[i], values[i]);
@@ -243,7 +242,7 @@ public final class ShowcaseApp {
     /** 数字の欄を 0 から目標まで数え上げ（ease-out）、帯を伸ばす（{@code instant} なら一度に目標へ）。 */
     private void countUp(boolean instant) {
         List<Element> counts = $$(".count", doc);
-        int[] to = counts.stream().mapToInt(c -> Integer.parseInt(c.getAttribute("data-to"))).toArray();
+        int[] to = counts.stream().mapToInt(c -> Integer.parseInt(c.getDataset().get("to"))).toArray();
         int steps = instant ? 1 : 40;
         int[] step = {0}, id = {0};
         id[0] = timers.setInterval(() -> {
@@ -254,7 +253,7 @@ public final class ShowcaseApp {
             }
             if (step[0] >= steps) timers.clearInterval(id[0]);
         }, 35);
-        for (Element f : $$(".stat-fill[data-fill]", doc)) f.getStyle().setProperty("transform", "scaleX(" + f.getAttribute("data-fill") + ")");
+        for (Element f : $$(".stat-fill[data-fill]", doc)) f.getStyle().setProperty("transform", "scaleX(" + f.getDataset().get("fill") + ")");
         log.add("observe", "#stats entered the viewport");
     }
 
