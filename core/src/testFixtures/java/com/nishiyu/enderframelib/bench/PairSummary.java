@@ -231,6 +231,16 @@ public final class PairSummary {
               .append(cell(r, Names.OPEN)).append(" | ").append(ms(medianOf(r.core(), Names.COLD_OPEN))).append(" | ")
               .append(ms(medianOf(r.chrome(), Names.COLD_OPEN))).append(" |\n");
         }
+        sb.append("\n## 入力 1 つあたりの和（両側の描いたフレームの数が違う場面。組ごとの「平均 × 回数 ÷ 入力の数」の比の中央値）\n\n")
+          .append("1 フレームの比は、片側だけが動かないフレームを多く描く（Chrome のホイールは届いた 2 フレーム後に 1 度だけ動かし、残りのフレームは動かさない）と、")
+          .append("違う仕事のフレームを比べる。同じ入力の列に掛かった時間の和で比べる（M9-2K ①）。\n\n")
+          .append("| 場面 | 描いたフレーム core / chrome | cpu | draw |\n| :-- | --: | --: | --: |\n");
+        for (Row r : res.rows()) {
+            if (!r.comparable() || intMedian(r.core(), t -> t.work.updated).equals(intMedian(r.chrome(), t -> t.work.updated))) continue;
+            sb.append("| ").append(r.scenario()).append(" | ").append(intMedian(r.core(), t -> t.work.updated)).append(" / ")
+              .append(intMedian(r.chrome(), t -> t.work.updated)).append(" | ").append(perInput(r, Names.CPU)).append(" | ")
+              .append(perInput(r, Names.DRAW)).append(" |\n");
+        }
         sb.append("\n## 各試行の分布（反復の中央値。toSubmit の ms。Chrome は描く期限までの待ちを含む。入力から提示は Chrome だけ）\n\n")
           .append("| 場面 | 側 | p50 | p95 | p99 | 最大 | 入力→提示 p50・p99 | 送出 / 省略 | 落ち | GC 回数・最長 ms | 確保 KB/フレーム（呼び出し・全） |\n")
           .append("| :-- | :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: |\n");
@@ -262,6 +272,25 @@ public final class PairSummary {
         sb.append("\n## 未実行\n\n");
         for (var e : res.unexecuted().entrySet()) sb.append("- ").append(e.getKey()).append(": ").append(e.getValue()).append('\n');
         return sb.toString();
+    }
+
+    /** 区間 {@code name} の入力 1 つあたりの和（平均 × 回数 ÷ 入力の数）の、同じ反復の組ごとの比の中央値と最小〜最大。 */
+    private static String perInput(Row r, String name) {
+        double[] v = new double[r.core().size()];
+        int n = 0;
+        for (TrialRecord c : r.core()) {
+            for (TrialRecord h : r.chrome()) {
+                if (h.rep != c.rep) continue;
+                Segment a = c.segments.get(name), b = h.segments.get(name);
+                if (a == null || b == null || c.work.inputs <= 0 || h.work.inputs <= 0) continue;
+                double x = a.mean * a.n / c.work.inputs, y = b.mean * b.n / h.work.inputs;
+                if (y > 0 && !Double.isNaN(x / y)) v[n++] = x / y;
+            }
+        }
+        if (n == 0) return "—";
+        double[] sorted = Arrays.copyOf(v, n);
+        Arrays.sort(sorted);
+        return String.format(Locale.ROOT, "%.2f（%.2f〜%.2f）", median(v, n), sorted[0], sorted[n - 1]);
     }
 
     private static String cell(Row r, String name) {

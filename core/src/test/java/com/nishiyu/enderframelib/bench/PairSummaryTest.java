@@ -141,4 +141,26 @@ class PairSummaryTest {
         assertTrue(Double.isNaN(js.segments.get(Names.CPU).p50));
         assertEquals(1.5, PairSummary.central(js.segments.get(Names.CPU)), 1e-9);
     }
+
+    /**
+     * 両側の描いたフレームの数が違う場面は、入力 1 つあたりの和（平均 × 回数 ÷ 入力の数）の比も出す（M9-2K ①。Chrome のホイールは 3 フレームに
+     * 1 度だけ動かすので、1 フレームの比は違う仕事のフレームを比べる）。数が同じ場面には出さない。
+     */
+    @Test
+    void scenariosDrawingDifferentFrameCountsAlsoCompareTheSumPerInput() {
+        List<TrialRecord> l = threePairs();
+        for (TrialRecord r : l) {
+            boolean core = r.side.equals("core");
+            r.work.updated = core ? 50 : 150;
+            // core は 50 回 × 0.9 ms、Chrome は 150 回 × 0.1 ms（1 フレームの比は 9、入力あたりの和の比は 45 / 15 = 3）
+            double[] ms = new double[core ? 50 : 150];
+            java.util.Arrays.fill(ms, core ? 0.9 : 0.1);
+            r.segments.put(Names.DRAW, Segment.of(Kinds.DRAW, ms, ms.length));
+        }
+        String md = PairSummary.markdown(PairSummary.summarize(l, null));
+        assertTrue(md.contains("| " + SC + " | 50 / 150 | 1.00（0.50〜4.00） | 3.00（3.00〜3.00） |"), md);
+        for (TrialRecord r : l) r.work.updated = 300;
+        String same = PairSummary.markdown(PairSummary.summarize(l, null));
+        assertFalse(same.contains("| " + SC + " | 300 / 300"), same);
+    }
 }

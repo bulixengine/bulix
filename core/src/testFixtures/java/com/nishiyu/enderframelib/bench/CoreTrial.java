@@ -115,7 +115,7 @@ public final class CoreTrial {
                 r.segments.put(Names.GPU, g);
             }
         }
-        if (s.input() == Input.WHEEL) { // 減速が止まるまで進める（計測しない）。終わりの位置を読む
+        if (s.input() == Input.WHEEL) { // 描き終えるまで進める（計測しない）。終わりの位置を読む
             for (int i = 0; i < BenchScenario.WHEEL_SETTLE_FRAMES && host.needsFrame(); i++) host.frame(now[0] += 16, backend, false);
         }
         r.segments.put(Names.TO_SUBMIT, Segment.of(Kinds.TO_SUBMIT, toSubmit, updated));
@@ -173,6 +173,7 @@ public final class CoreTrial {
         private Element anchor;
         private Element inserted;
         private final double[][] centers = new double[2][];
+        private double[] wheelAt;
         private float lastScroll;
         private float travel;
         private int width;
@@ -198,6 +199,8 @@ public final class CoreTrial {
             if (s.input() == Input.WHEEL) {
                 double[] c = center(target);
                 host.mouseMove(c[0], c[1]);
+                wheelAt = c;
+                host.input().scrolling().wheelStep(BenchScenario.WHEEL_NOTCH_PX);
             }
             width = s.width();
         }
@@ -219,7 +222,8 @@ public final class CoreTrial {
                 case WHEEL -> {
                     int notches = s.notchesAt(k);
                     if (notches == 0) return false;
-                    host.scroll(0, -notches); // ホストは上へ回すと正
+                    // Chrome（CDP のホイール）と同じく減速せずに動かす（{@link BenchScenario#WHEEL_NOTCH_PX}）。上へ回すと正
+                    host.input().scrolling().wheel(wheelAt[0], wheelAt[1], 0, -notches);
                 }
                 case TEXT -> target.getFirstChild().setTextContent(s.valueAt(k));
                 case STYLE -> target.setAttribute("style", s.valueAt(k));

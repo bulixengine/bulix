@@ -31,11 +31,15 @@ public record BenchScenario(String id, String doc, Input input, Backend backend,
                             int frames, int coreWarmup, int chromeWarmup, List<String> targets, String probe,
                             List<String> values, String extraCss) {
 
-    /** ホイールの 1 目盛りで動く量（CSS px）。本エンジンの減速スクロールの 1 目盛りと同じ値を Chrome の {@code deltaY} に渡す。 */
+    /**
+     * ホイールの 1 目盛りで動く量（CSS px）。Chrome の {@code deltaY} に渡し、本エンジンは 1 目盛りでこの量をすぐに動かす（M9-2K ①。headless の
+     * Chrome は CDP のホイールを減速せず、届いてから 2 フレーム後に 1 度で動かす。本エンジンの窓のホイールの減速〈{@code ScrollInput#glide}〉で
+     * 比べると、本エンジンだけが減速の途中のフレームを描き、窓の中の移動量も減速が向きを変える所で 1,796px と Chrome の 2,000px に違った）。
+     */
     public static final int WHEEL_NOTCH_PX = 40;
     /** ホイールを回す間隔（フレーム）。 */
     public static final int WHEEL_EVERY = 6;
-    /** ホイールの窓の後、減速が止まるのを待つ最大のフレーム数（計測しない）。 */
+    /** ホイールの窓の後、スクロールが止まるのを待つ最大のフレーム数（計測しない。Chrome は入力が届くまで、本エンジンは描き終えるまで）。 */
     public static final int WHEEL_SETTLE_FRAMES = 120;
 
     /** 入力の種類。両側で同じ規則で値を当てる。 */
@@ -46,7 +50,7 @@ public record BenchScenario(String id, String doc, Input input, Backend backend,
         HOVER,
         /** {@code targets[0]} の {@code scrollTop} を {@code values[k]} にする（毎フレームの直接のスクロール）。 */
         SCROLL,
-        /** {@code k mod WHEEL_EVERY == 0} のフレームで、{@code targets[0]} の中心でホイールを {@code values[k / WHEEL_EVERY]} 目盛り回す（正は下へ。減速する）。 */
+        /** {@code k mod WHEEL_EVERY == 0} のフレームで、{@code targets[0]} の中心でホイールを {@code values[k / WHEEL_EVERY]} 目盛り回す（正は下へ。両側とも減速せずに 1 目盛り {@link #WHEEL_NOTCH_PX} ずつ動かす）。 */
         WHEEL,
         /** {@code targets[0]} の最初の文字の節を {@code values[k]} にする。 */
         TEXT,
