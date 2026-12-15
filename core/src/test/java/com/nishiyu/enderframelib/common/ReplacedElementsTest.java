@@ -102,13 +102,20 @@ public class ReplacedElementsTest {
         assertEquals(1, r.elements.stream().filter(e -> e.id().startsWith("s_")).count());
     }
 
+    /**
+     * 寸法も {@code viewBox} も無い svg は既定の物の大きさ 300 x 150。{@code viewBox} だけなら比だけを持ち、行の幅いっぱいに広がって高さは比で
+     * 決まる（CSS 2 §10.3.2・CSS Images 3 §5.2。M9-3B ②。以前は {@code viewBox} の数 80 x 20 を固有の大きさにした）。
+     */
     @Test
-    public void svgWithoutSizeIs300By150AndViewBoxSetsTheRatio() {
+    public void svgWithoutSizeIs300By150AndAViewBoxOnlySvgFillsTheLine() {
         assertEquals(300, find(render("<svg id=\"s\"></svg>").root, "s").w(), 0.01);
         assertEquals(150, find(render("<svg id=\"s\"></svg>").root, "s").h(), 0.01);
         TestBoxes.Box vb = find(render("<svg id=\"s\" viewBox=\"0 0 80 20\"></svg>").root, "s");
-        assertEquals(80, vb.w(), 0.01);
-        assertEquals(20, vb.h(), 0.01);
+        assertEquals(W, vb.w(), 0.01);
+        assertEquals(W / 4f, vb.h(), 0.01);
+        TestBoxes.Box sized = find(render("<svg id=\"s\" width=\"80\" viewBox=\"0 0 80 20\"></svg>").root, "s");
+        assertEquals(80, sized.w(), 0.01, "幅があれば比で高さ");
+        assertEquals(20, sized.h(), 0.01);
     }
 
     @Test
@@ -147,15 +154,57 @@ public class ReplacedElementsTest {
 
     // ------------------------------------------------------------------ img の SVG
 
+    /**
+     * {@code viewBox} だけの SVG（固有の比 3:1 だけを持ち、固有の幅も高さも持たない）の {@code img} は、包含ブロックの幅いっぱいに広がり、
+     * 高さは比で決まる（CSS 2 §10.3.2・CSS Images 3 §5.2。M9-3B ②）。以前は {@code viewBox} の数（30 x 10）を固有の大きさにした。
+     */
     @Test
-    public void imgWithSvgDataUriUsesViewBoxSizeAndRasterizes() {
+    public void imgWithViewBoxOnlySvgFillsTheContainingBlockWidth() {
         String svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 30 10\"><rect width=\"15\" height=\"10\" fill=\"red\"/></svg>";
         Rendered r = render("<img id=\"i\" src=\"" + dataUri(svg) + "\">");
         TestBoxes.Box box = find(r.root, "i");
-        assertEquals(30, box.w(), 0.01);
-        assertEquals(10, box.h(), 0.01);
+        assertEquals(W, box.w(), 0.01);
+        assertEquals(W / 3f, box.h(), 0.1);
         TestItem img = item(r, "i_img");
         assertEquals(0xFFFF0000, pixel(img, 5, 5));
+    }
+
+    /** 寸法を持つ SVG はその大きさ。幅だけなら比で高さ、比も無ければ高さは既定の 150（CSS Images 3 §5.2）。 */
+    @Test
+    public void imgWithSizedSvgUsesItsNaturalDimensions() {
+        String both = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\" viewBox=\"0 0 30 10\"/>";
+        TestBoxes.Box a = find(render("<img id=\"i\" src=\"" + dataUri(both) + "\">").root, "i");
+        assertEquals(40, a.w(), 0.01);
+        assertEquals(20, a.h(), 0.01);
+        String widthAndViewBox = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" viewBox=\"0 0 30 10\"/>";
+        TestBoxes.Box b = find(render("<img id=\"i\" src=\"" + dataUri(widthAndViewBox) + "\">").root, "i");
+        assertEquals(60, b.w(), 0.01);
+        assertEquals(20, b.h(), 0.01);
+        String widthOnly = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\"/>";
+        TestBoxes.Box c = find(render("<img id=\"i\" src=\"" + dataUri(widthOnly) + "\">").root, "i");
+        assertEquals(60, c.w(), 0.01);
+        assertEquals(150, c.h(), 0.01);
+        String none = "<svg xmlns=\"http://www.w3.org/2000/svg\"/>";
+        TestBoxes.Box d = find(render("<img id=\"i\" src=\"" + dataUri(none) + "\">").root, "i");
+        assertEquals(300, d.w(), 0.01);
+        assertEquals(150, d.h(), 0.01);
+    }
+
+    /**
+     * 比だけの SVG は縮小して合わせる箱（縦の flex の中央揃え）の中では使える幅に収まる: min-content は 0、max-content は既定の幅 300
+     * （WPT {@code align-items-007}。以前は 300 x 150 のまま幅 100 の容器からはみ出した）。
+     */
+    @Test
+    public void aRatioOnlySvgShrinksToTheAvailableWidthInAFitContentBox() {
+        String svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 100\"/>";
+        Rendered r = render("<div style=\"display:flex;flex-direction:column;width:100px;height:100px;align-items:center\"><img id=\"i\" src=\""
+                + dataUri(svg) + "\"></div><div style=\"float:left\"><img id=\"f\" src=\"" + dataUri(svg) + "\"></div>");
+        TestBoxes.Box box = find(r.root, "i");
+        assertEquals(100, box.w(), 0.01);
+        assertEquals(50, box.h(), 0.01);
+        TestBoxes.Box inFloat = find(r.root, "f");
+        assertEquals(300, inFloat.w(), 0.01, "浮動の中では max-content の既定の幅");
+        assertEquals(150, inFloat.h(), 0.01);
     }
 
     @Test

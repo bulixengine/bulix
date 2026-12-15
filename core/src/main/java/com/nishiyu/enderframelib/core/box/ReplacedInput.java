@@ -26,11 +26,13 @@ import java.util.List;
  *
  * @param def      要素の定義（置換の種類 {@link ElementDefinition#replaced} とホストの差し込み。箱を作るときに引いたもの。M9-3C）
  * @param size     {@code input}・{@code select} の {@code size} 属性（無ければ -1。{@code multiple} の select は既定の表示の行数 4。HTML §4.10.7）
- * @param width    {@code canvas} / {@code svg} / {@code img} の固有の幅（CSS px。分からなければ NaN）
- * @param height   固有の高さ（分からなければ NaN）
- * @param ratio    固有の縦横比（幅 / 高さ。持たなければ NaN: 大きさも {@code viewBox} も無い {@code svg} は既定の 300 x 150 でも比を持たない。
- *                 CSS Images 3 §4.1）
- * @param pending  大きさを外部の解決に待つ画像（リモート・SVG のファイル）か
+ * @param width    {@code canvas} / {@code svg} / {@code img} の固有の幅（CSS px。持たない・分からなければ NaN。SVG は {@code width} の絶対の長さが
+ *                 無ければ持たない。M9-3B ②）
+ * @param height   固有の高さ（持たない・分からなければ NaN）
+ * @param ratio    固有の縦横比（幅 / 高さ。持たなければ NaN: 大きさも {@code viewBox} も無い {@code svg} は比も持たない。SVG は幅と高さが揃えば
+ *                 その比、でなければ {@code viewBox} の比。CSS Images 3 §4.1）。固有の大きさの欠けた分はレイアウトが既定の大きさの決め方
+ *                 （CSS Images 3 §5.2。比だけなら包含ブロックの幅）で補う
+ * @param pending  大きさを外部の解決に待つ画像（リモート・SVG のファイルで、まだ読めていないもの）か
  * @param labels   {@code select} の選択肢の文字（他は空）
  * @param source   描く中身の出どころ（M9-3B ②）: {@code img} は {@code srcset}・{@code sizes} から実際の DPR とビューポートで選んだ候補
  *                 （無ければ {@code src}）、ホストの要素はホストが解いた参照先、{@code video} は {@code src}。
@@ -101,10 +103,12 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             w = attr(n, "width", 300);
             h = attr(n, "height", 150);
         } else if (kind == ReplacedContent.SVG) {
-            double[] d = SvgSize.intrinsic(n);
-            w = (float) Math.max(1, Math.round(Double.isNaN(d[0]) ? 300 : d[0]));
-            h = (float) Math.max(1, Math.round(Double.isNaN(d[1]) ? 150 : d[1]));
-            ratio = (float) SvgSize.aspectRatio(n);
+            // 文書の中の svg: 画像としての SVG と同じ固有の寸法と比。欠けた分は持たない（以前は viewBox の数か 300 x 150 で埋め、viewBox だけの
+            // svg が包含ブロックの幅に広がらなかった）
+            SvgSize.Size d = SvgSize.of(n);
+            w = Double.isNaN(d.width()) ? Float.NaN : (float) Math.max(1, Math.round(d.width()));
+            h = Double.isNaN(d.height()) ? Float.NaN : (float) Math.max(1, Math.round(d.height()));
+            ratio = (float) SvgSize.naturalRatio(n);
         } else if (kind == ReplacedContent.IMAGE) {
             // 画像の候補を選ぶ唯一の所（寸法・描画・透過の当たり判定がこの値を読む。M9-3B ②）
             ImageChoice sel = SourceSizes.forImg(n.getAttribute("src"), n.getAttribute("srcset"), n.getAttribute("sizes"), viewportW, viewportH, dppx);
@@ -115,7 +119,8 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             svg = nat.svg();
             w = nat.w();
             h = nat.h();
-            pending = Float.isNaN(w) && (ResourceUrls.isHttp(src) || SvgImage.looksLikeSvg(src));
+            ratio = nat.ratio();
+            pending = !nat.known() && (ResourceUrls.isHttp(src) || SvgImage.looksLikeSvg(src));
         }
         boolean poster = false;
         if (kind == ReplacedContent.EMBED || kind == ReplacedContent.HOST_IMAGE) {
@@ -128,7 +133,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
                 source = posterUrl.strip();
                 Natural nat = natural(source, 1, images);
                 svg = nat.svg();
-                if (!Float.isNaN(nat.w()) && !n.hasAttribute("width") && !n.hasAttribute("height")) {
+                if (!Float.isNaN(nat.w()) && !Float.isNaN(nat.h()) && !n.hasAttribute("width") && !n.hasAttribute("height")) {
                     w = nat.w();
                     h = nat.h();
                 }
@@ -147,23 +152,33 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             }
             labels = List.copyOf(out);
         }
-        if (kind != ReplacedContent.SVG && w > 0 && h > 0) ratio = w / h; // canvas・画像は大きさの比
+        if (kind != ReplacedContent.SVG && svg == null && w > 0 && h > 0) ratio = w / h; // canvas・ラスタの画像は大きさの比
         return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, svg, poster);
     }
 
-    /** 画像 {@code src} の SVG の文書と固有の大きさ（CSS px。密度 {@code density} で割る。分からなければ NaN）。 */
-    private record Natural(SvgImage svg, float w, float h) {}
+    /**
+     * 画像 {@code src} の SVG の文書と固有の大きさ（CSS px。密度 {@code density} で割る。持たない値は NaN）と比。{@code known} は画像が読めたか
+     * （SVG は固有の大きさを持たなくても読めた画像。読めていない画像は寸法を外部の解決に待つ）。
+     */
+    private record Natural(SvgImage svg, float w, float h, float ratio, boolean known) {
+        static final Natural UNKNOWN = new Natural(null, Float.NaN, Float.NaN, Float.NaN, false);
+    }
 
     private static Natural natural(String src, double density, ViewImages images) {
-        if (SvgImage.looksLikeSvg(src)) { // 画像としての SVG: 文書の固有の大きさ（描画も同じ文書を読む）
+        if (SvgImage.looksLikeSvg(src)) { // 画像としての SVG: 文書の固有の大きさ（描画も同じ文書を読む。CSS Images 3 §4.1 の欠けた値は NaN のまま）
             SvgImage svg = ViewImages.svgOf(images, src);
-            if (svg == null) return new Natural(null, Float.NaN, Float.NaN);
-            return new Natural(svg, (float) Math.max(1, Math.round(Math.round(svg.width()) / density)),
-                    (float) Math.max(1, Math.round(Math.round(svg.height()) / density)));
+            if (svg == null) return Natural.UNKNOWN;
+            return new Natural(svg, naturalLength(svg.naturalWidth(), density), naturalLength(svg.naturalHeight(), density),
+                    (float) svg.naturalRatio(), true);
         }
         int[] px = images != null && !src.isBlank() ? images.pixelSize(src) : null; // ラスタの画像: 頭から読んだ・取得して復号した画素数（M3f-8）
-        if (px == null || px[0] <= 0 || px[1] <= 0) return new Natural(null, Float.NaN, Float.NaN);
-        return new Natural(null, (float) Math.max(1, Math.round(px[0] / density)), (float) Math.max(1, Math.round(px[1] / density)));
+        if (px == null || px[0] <= 0 || px[1] <= 0) return Natural.UNKNOWN;
+        return new Natural(null, (float) Math.max(1, Math.round(px[0] / density)), (float) Math.max(1, Math.round(px[1] / density)), Float.NaN, true);
+    }
+
+    /** SVG の固有の長さ {@code v}（無ければ NaN）を密度で割り、1 以上の整数の CSS px にする。 */
+    private static float naturalLength(double v, double density) {
+        return Double.isNaN(v) ? Float.NaN : (float) Math.max(1, Math.round(Math.round(v) / density));
     }
 
     /** 動画の復号器で再生する GIF（パスが .gif の http(s) の URL。問い合わせ・断片は見ない）。それ以外は静止画。 */

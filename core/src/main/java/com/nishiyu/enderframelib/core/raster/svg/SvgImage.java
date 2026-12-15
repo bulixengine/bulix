@@ -53,12 +53,9 @@ public final class SvgImage {
         }
         SvgImage image = new SvgImage(svg, w, h);
         SvgSize.Size declared = SvgSize.of(svg);
-        double[] vb = SvgSize.viewBox(svg);
         image.naturalWidth = declared.width();
         image.naturalHeight = declared.height();
-        // 比は幅と高さが揃えばその比、でなければ viewBox の比（SVG 2 §8.2 の固有の比）
-        image.naturalRatio = declared.width() > 0 && declared.height() > 0 ? declared.width() / declared.height()
-                : vb != null ? vb[2] / vb[3] : Double.NaN;
+        image.naturalRatio = SvgSize.naturalRatio(svg); // 幅と高さが揃えばその比、でなければ viewBox の比（SVG 2 §8.2 の固有の比）
         StringBuilder css = new StringBuilder();
         collectStyles(svg, css, 0);
         if (css.length() > 0) image.sheet = com.nishiyu.enderframelib.core.css.CssParser.parse(css.toString(), 800);

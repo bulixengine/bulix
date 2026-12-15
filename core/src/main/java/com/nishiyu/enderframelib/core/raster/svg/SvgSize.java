@@ -60,6 +60,17 @@ public final class SvgSize {
         return new double[]{w, h};
     }
 
+    /**
+     * 置換要素としての固有の比（SVG 2 §8.2・CSS Images 3 §4.1）: 絶対の長さの {@code width} と {@code height} が揃えばその比、でなければ
+     * {@code viewBox} の比。どちらも無ければ NaN。固有の幅・高さは {@link #of}（無い値は NaN）。
+     */
+    public static double naturalRatio(HtmlNode svg) {
+        Size d = of(svg);
+        if (d.width() > 0 && d.height() > 0) return d.width() / d.height();
+        double[] vb = viewBox(svg);
+        return vb != null ? vb[2] / vb[3] : Double.NaN;
+    }
+
     /** 縦横比（無ければ NaN）。 */
     public static double aspectRatio(HtmlNode svg) {
         double[] d = intrinsic(svg);
