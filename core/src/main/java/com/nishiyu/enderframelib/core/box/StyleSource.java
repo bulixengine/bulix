@@ -28,6 +28,7 @@ public final class StyleSource {
     private final ContainerScope scope;
     private final Map<String, String> env;
     private final int viewportW, viewportH;
+    private final float devicePixelRatio;
     private final com.nishiyu.enderframelib.core.text.model.FontResolver glyphFonts;
     /** 構築した時に掛かっていた規則（{@code @media} の有効・無効。規則の並びの位置の集合で、値で比べる）。 */
     private final java.util.BitSet activeRules;
@@ -89,6 +90,8 @@ public final class StyleSource {
         this.env = env != null ? env : Map.of();
         this.viewportW = viewportW;
         this.viewportH = viewportH;
+        // 置換要素の画像の候補（srcset）を選ぶ DPR。@media (resolution) と同じシートの環境の値（DPR が変わればビューが組み直す）
+        this.devicePixelRatio = sheet != null && sheet.mediaEnvironment().resolution() > 0f ? sheet.mediaEnvironment().resolution() : 1f;
         this.activeRules = new java.util.BitSet();
         if (sheet != null) {
             var rules = sheet.rules();
@@ -99,6 +102,8 @@ public final class StyleSource {
     public StyleSheet sheet() { return sheet; }
     public int viewportW() { return viewportW; }
     public int viewportH() { return viewportH; }
+    /** 画像の候補を選ぶ DPR（1 CSS px の画素数。M9-3B ②）。 */
+    public float devicePixelRatio() { return devicePixelRatio; }
 
     /**
      * {@code other} と同じ規則の集合を掛けるか（同じシートで、構築した時の {@code @media} の有効・無効が同じ）。ビューポートの大きさだけが

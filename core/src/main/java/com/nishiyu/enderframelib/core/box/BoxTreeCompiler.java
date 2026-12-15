@@ -484,7 +484,7 @@ public final class BoxTreeCompiler {
         }
         // 置換要素の大きさの入力（属性・選択肢の文字）の写し。値が前回と同じなら前回の参照（属性だけの変化も箱の変化として下流へ届く）
         ReplacedInput replaced = kind == BoxKind.NONE || kind == BoxKind.TEXT ? null
-                : domSame ? prev.replaced() : ReplacedInput.of(n, styles.viewportW(), styles.viewportH(), imageSizes);
+                : domSame ? prev.replaced() : ReplacedInput.of(n, styles.viewportW(), styles.viewportH(), styles.devicePixelRatio(), imageSizes);
         if (replaced != null && prev != null && replaced.equals(prev.replaced())) replaced = prev.replaced();
         // 覚えたスクロール量（G8。全て 0 なら載せない。値が前回と同じなら前回の参照）
         RememberedScroll anchorScroll = kind == BoxKind.NONE || n.nodeType != NodeType.ELEMENT ? null : remembered.get(n);

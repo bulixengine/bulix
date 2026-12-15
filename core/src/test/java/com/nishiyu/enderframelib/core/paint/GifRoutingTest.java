@@ -12,18 +12,18 @@ public class GifRoutingTest {
     @Test
     @DisplayName("http(s) の .gif はクエリや大文字小文字が付いていても GIF として扱う")
     void remoteGifIsDetected() {
-        assertTrue(ControlPainter.isRemoteGif("https://example.com/a.gif"));
-        assertTrue(ControlPainter.isRemoteGif("http://example.com/dir/A.GIF?v=2#x"));
+        assertTrue(com.nishiyu.enderframelib.core.box.ReplacedInput.isRemoteGif("https://example.com/a.gif"));
+        assertTrue(com.nishiyu.enderframelib.core.box.ReplacedInput.isRemoteGif("http://example.com/dir/A.GIF?v=2#x"));
     }
 
     @Test
     @DisplayName("GIF 以外・ローカルスキーム・クエリ内の .gif は対象にしない")
     void nonGifIsIgnored() {
-        assertFalse(ControlPainter.isRemoteGif("https://example.com/a.png"));
-        assertFalse(ControlPainter.isRemoteGif("https://example.com/a.png?name=b.gif"));
-        assertFalse(ControlPainter.isRemoteGif("mod:enderframelib/a.gif"));
-        assertFalse(ControlPainter.isRemoteGif("file:///a.gif"));
-        assertFalse(ControlPainter.isRemoteGif(""));
-        assertFalse(ControlPainter.isRemoteGif(null));
+        assertFalse(com.nishiyu.enderframelib.core.box.ReplacedInput.isRemoteGif("https://example.com/a.png"));
+        assertFalse(com.nishiyu.enderframelib.core.box.ReplacedInput.isRemoteGif("https://example.com/a.png?name=b.gif"));
+        assertFalse(com.nishiyu.enderframelib.core.box.ReplacedInput.isRemoteGif("mod:enderframelib/a.gif"));
+        assertFalse(com.nishiyu.enderframelib.core.box.ReplacedInput.isRemoteGif("file:///a.gif"));
+        assertFalse(com.nishiyu.enderframelib.core.box.ReplacedInput.isRemoteGif(""));
+        assertFalse(com.nishiyu.enderframelib.core.box.ReplacedInput.isRemoteGif(null));
     }
 }

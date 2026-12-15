@@ -29,8 +29,15 @@ import java.util.List;
  *                 CSS Images 3 §4.1）
  * @param pending  大きさを外部の解決に待つ画像（リモート・SVG のファイル）か
  * @param labels   {@code select} の選択肢の文字（他は空）
+ * @param source   描く中身の出どころ（M9-3B ②）: {@code img} は {@code srcset}・{@code sizes} から実際の DPR とビューポートで選んだ候補
+ *                 （無ければ {@code src}）、ホストの要素はホストが解いた参照先、{@code video} は {@code src}。
+ *                 他は空。寸法（{@link #width}）・描画・透過の当たり判定がこの 1 つを読む
+ * @param density  {@link #source} の候補の密度（画像の画素数をこれで割って CSS px の固有の大きさにする。既定 1）
+ * @param gif      動画の復号器で動かす遠くの GIF の {@code img} か（パスが {@code .gif} の http(s) の URL）
+ * @param hitAlpha {@code img} の {@code data-hit-alpha} の不透明度の閾値（0〜255。値が無い・読めなければ 128）。属性が無ければ -1
  */
-public record ReplacedInput(ElementDefinition def, int size, float width, float height, float ratio, boolean pending, List<String> labels) {
+public record ReplacedInput(ElementDefinition def, int size, float width, float height, float ratio, boolean pending, List<String> labels,
+                            String source, double density, boolean gif, int hitAlpha) {
 
     /** 置換の種類（{@link ElementDefinition#replaced}）。 */
     public ReplacedContent kind() {
@@ -49,7 +56,10 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         };
     }
 
-    /** {@link #of} の写しがビューポートの大きさに依るか（{@code img} の {@code srcset} は {@code sizes} と候補をビューポートで選ぶ）。 */
+    /**
+     * {@link #of} の写しがビューポートの大きさに依るか（{@code img} の {@code srcset} は {@code sizes} と候補をビューポートで選ぶ）。DPR の変化は
+     * ビューが解き方ごと組み直す（{@code V3Frame}）ので、ここでは数えない。
+     */
     static boolean dependsOnViewport(HtmlNode n) {
         if (n == null || n.nodeType != NodeType.ELEMENT || n.definition().replaced() != ReplacedContent.IMAGE) return false;
         String srcset = n.getAttribute("srcset");
@@ -57,10 +67,11 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
     }
 
     /**
-     * 置換要素なら写しを作る（{@code button} は中身を持つので作らない）。そうでなければ null。{@code imageSizes} は画像の固有の画素数
-     * {@code [w, h]} を答える口（ビューの画像の読み方とホストの解決。M3f-8。null なら引かない）で、{@code img} の大きさに候補の密度で割って使う。
+     * 置換要素なら写しを作る（{@code button} は中身を持つので作らない）。そうでなければ null。{@code dppx} は候補を選ぶ DPR。{@code imageSizes} は画像の固有の画素数 {@code [w, h]} を答える口（ビューの画像の
+     * 読み方とホストの解決。M3f-8。null なら引かない）で、{@code img} の大きさに候補の密度で割って使う。
      */
-    static ReplacedInput of(HtmlNode n, float viewportW, float viewportH, java.util.function.Function<String, int[]> imageSizes) {
+    static ReplacedInput of(HtmlNode n, float viewportW, float viewportH, float dppx,
+                            java.util.function.Function<String, int[]> imageSizes) {
         if (n.nodeType != NodeType.ELEMENT) return null;
         ElementDefinition def = n.definition();
         ReplacedContent kind = def.replaced();
@@ -77,6 +88,8 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         if (size < 0 && kind == ReplacedContent.SELECT && n.hasAttribute("multiple")) size = 4;
         float w = Float.NaN, h = Float.NaN, ratio = Float.NaN;
         boolean pending = false;
+        String source = "";
+        double density = 1;
         if (kind == ReplacedContent.CANVAS || kind == ReplacedContent.EMBED) { // 既定の物体の大きさ 300 x 150（CSS Images 3 §4.1）
             w = attr(n, "width", 300);
             h = attr(n, "height", 150);
@@ -86,9 +99,11 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             h = (float) Math.max(1, Math.round(Double.isNaN(d[1]) ? 150 : d[1]));
             ratio = (float) SvgSize.aspectRatio(n);
         } else if (kind == ReplacedContent.IMAGE) {
-            ImageChoice sel = SourceSizes.forImg(n.getAttribute("src"), n.getAttribute("srcset"), n.getAttribute("sizes"), viewportW, viewportH, 1f);
+            // 画像の候補を選ぶ唯一の所（寸法・描画・透過の当たり判定がこの値を読む。M9-3B ②）
+            ImageChoice sel = SourceSizes.forImg(n.getAttribute("src"), n.getAttribute("srcset"), n.getAttribute("sizes"), viewportW, viewportH, dppx);
             String src = sel != null ? sel.url() : n.getAttributeOr("src", "");
-            double density = sel != null ? sel.density() : 1;
+            density = sel != null && sel.density() > 0 ? sel.density() : 1;
+            source = src;
             if (com.nishiyu.enderframelib.core.raster.svg.SvgImage.isSvgDataUri(src)) {
                 var svg = com.nishiyu.enderframelib.core.raster.svg.SvgImage.cachedFromDataUri(src);
                 if (svg != null) {
@@ -105,6 +120,12 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             pending = Float.isNaN(w) && (src.startsWith("http://") || src.startsWith("https://")
                     || com.nishiyu.enderframelib.core.raster.svg.SvgImage.looksLikeSvg(src));
         }
+        if (kind == ReplacedContent.EMBED || kind == ReplacedContent.HOST_IMAGE) {
+            source = n.getAttributeOr("src", "");
+            if (def.host() != null) source = def.host().resolveSrc(n.attributesCopy(), source);
+        }
+        boolean gif = kind == ReplacedContent.IMAGE && isRemoteGif(source);
+        int hitAlpha = kind == ReplacedContent.IMAGE && n.hasAttribute("data-hit-alpha") ? alphaThreshold(n.getAttribute("data-hit-alpha")) : -1;
         List<String> labels = List.of();
         if (kind == ReplacedContent.SELECT) {
             List<String> out = new ArrayList<>();
@@ -118,7 +139,28 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             labels = List.copyOf(out);
         }
         if (kind != ReplacedContent.SVG && w > 0 && h > 0) ratio = w / h; // canvas・画像は大きさの比
-        return new ReplacedInput(def, size, w, h, ratio, pending, labels);
+        return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, hitAlpha);
+    }
+
+    /** 動画の復号器で再生する GIF（パスが .gif の http(s) の URL。問い合わせ・断片は見ない）。それ以外は静止画。 */
+    public static boolean isRemoteGif(String src) {
+        if (src == null || !(src.startsWith("https://") || src.startsWith("http://"))) return false;
+        int end = src.length();
+        int cut = src.indexOf('?');
+        if (cut >= 0) end = cut;
+        cut = src.indexOf('#');
+        if (cut >= 0 && cut < end) end = cut;
+        return src.substring(0, end).toLowerCase(java.util.Locale.ROOT).endsWith(".gif");
+    }
+
+    /** 透明な部分のクリックを下へ通す閾値（既定は半透明 = 128。値で 0〜255）。 */
+    private static int alphaThreshold(String v) {
+        if (v == null || v.isBlank()) return 128;
+        try {
+            return Math.max(0, Math.min(255, Integer.parseInt(v.trim())));
+        } catch (NumberFormatException e) {
+            return 128;
+        }
     }
 
     private static String label(HtmlNode o) {

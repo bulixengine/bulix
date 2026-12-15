@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.core.css.SourceSizes;
 import com.nishiyu.enderframelib.core.media.ImageSources;
 import org.junit.jupiter.api.Test;
 
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -79,9 +78,9 @@ class ImageSourcesTest {
     }
 
     @Test
-    void forImgReadsAttributes() {
-        assertEquals("p.png", SourceSizes.forImg(Map.of("src", "p.png"), 100, 100, 1).url());
-        assertNull(SourceSizes.forImg(Map.of(), 100, 100, 1));
+    void forImgFallsBackToSrc() {
+        assertEquals("p.png", SourceSizes.forImg("p.png", null, null, 100, 100, 1).url());
+        assertNull(SourceSizes.forImg(null, null, null, 100, 100, 1));
     }
 
     @Test

@@ -8,8 +8,6 @@ import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.Visibility;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.media.ImageChoice;
-import com.nishiyu.enderframelib.core.css.SourceSizes;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 
 import java.util.Map;
@@ -123,15 +121,14 @@ final class SceneHitGeometry {
         // 角丸の角の外は当たらない（CSS Backgrounds 3 §5.3。描く形と同じ。M9-1 ⑥）
         if (l.corners != null && l.corners.signedDistance((float) (px - lx), (float) (py - ly)) > 0f) return null;
         if (!isInteractiveOrOpaque(l, st)) return null;
-        if (def.role() == ElementRole.IMG && l.values().has("data-hit-alpha") && s.ctx.alphaHitTest() != null && st != null) {
+        com.nishiyu.enderframelib.core.box.ReplacedInput replaced = l.replaced();
+        if (def.role() == ElementRole.IMG && replaced != null && replaced.hitAlpha() >= 0 && s.ctx.alphaHitTest() != null && st != null) {
             float iw = Math.max(0f, l.w - l.bL - l.bR), ih = Math.max(0f, l.h - l.bT - l.bB);
             double ix = px - (lx + l.bL), iy = py - (ly + l.bT);
             if (ix < 0 || ix > iw || iy < 0 || iy > ih) return null;
-            ImageChoice chosen = SourceSizes.forImg(l.values().attrs(), (int) s.dyn.viewportW(), (int) s.dyn.viewportH(), 1.0f);
-            String src = Style.or(st.rare.src, chosen != null ? chosen.url() : l.values().attr("src", ""));
+            // 描く画像と同じ候補（箱の組み立てが実際の DPR で選んだ値。M9-3B ②）
             ImageFitMode fit = ImageFitMode.of(st.rare.objectFit);
-            int threshold = parseAlphaThreshold(l.values().attr("data-hit-alpha"));
-            if (!s.ctx.alphaHitTest().isOpaque(l, src, threshold, ix, iy, iw, ih, fit,
+            if (!s.ctx.alphaHitTest().isOpaque(l, replaced.source(), replaced.hitAlpha(), ix, iy, iw, ih, fit,
                     com.nishiyu.enderframelib.core.paint.model.ObjectPosition.of(st.visual.objectPosition, s.dyn.viewportW(), s.dyn.viewportH(),
                             l.style.fontSizePx(), l.style.rootFontSizePx()))) {
                 return null;
@@ -162,15 +159,6 @@ final class SceneHitGeometry {
             }
         }
         return null;
-    }
-
-    private static int parseAlphaThreshold(String v) {
-        if (v == null || v.isBlank()) return 128;
-        try {
-            return Math.max(0, Math.min(255, Integer.parseInt(v.trim())));
-        } catch (NumberFormatException e) {
-            return 128;
-        }
     }
 
     private static boolean isInteractiveOrOpaque(SceneLayer l, Style st) {
