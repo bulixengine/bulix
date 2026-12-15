@@ -31,7 +31,7 @@ voidwave.html text | allocBytes=53083 drawn=600 elements=503 items=1723
 surface_test.html hover | allocBytes=214534 drawn=600 elements=123 items=459 allocTol=8
 surface_test.html scroll | allocBytes=10788 drawn=600 elements=123 items=457
 surface_test.html text | allocBytes=38035 drawn=600 elements=123 items=457
-animation_test.html hover | allocBytes=105945 drawn=600 elements=229 items=914 allocTol=7
+animation_test.html hover | allocBytes=101900 drawn=600 elements=229 items=914 allocTol=7
 animation_test.html text | allocBytes=48985 drawn=600 elements=229 items=919
 media_test.html text | allocBytes=45107 drawn=600 elements=331 items=1288 allocTol=25
 hud_test.html text | allocBytes=29672 drawn=600 elements=22 items=60
