@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.paint.emit.Clip;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
+import com.nishiyu.enderframelib.core.paint.model.CompositeOp;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
@@ -229,6 +230,58 @@ final class LayerFx {
         if (row == Blur.NO_ROW) return 0f;
         int q = x < 0 ? 0 : x >= w ? w - 1 : x;
         return q >= b.x0 && q < b.x1 ? bp[row + q] >>> 24 : 0f;
+    }
+
+    /**
+     * マスクの層 {@code layer}（描いた範囲 {@code region}。描いていなければ null）を、演算 {@code op} で下の層の結果 {@code below}（描いた範囲
+     * {@code belowDrawn}）へ重ね、{@code layer} の画素を透明に戻す（{@code mask-composite}。M9-3B ②）。source-out・source-in は {@code layer}
+     * の外の下の層を消すので、下の層の描いた範囲の全部を読む。{@code below} の変わりうる範囲（無ければ null）を返す。
+     */
+    static int[] composite(Pixmap layer, int[] region, Pixmap below, int[] belowDrawn, CompositeOp op) {
+        int w = layer.width(), h = layer.height();
+        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE;
+        if (region != null) {
+            x0 = region[0]; y0 = region[1]; x1 = region[2]; y1 = region[3];
+        }
+        if (op.clearsOutside() && belowDrawn != null && belowDrawn[2] > belowDrawn[0] && belowDrawn[3] > belowDrawn[1]) {
+            x0 = Math.min(x0, belowDrawn[0]); y0 = Math.min(y0, belowDrawn[1]);
+            x1 = Math.max(x1, belowDrawn[2]); y1 = Math.max(y1, belowDrawn[3]);
+        }
+        x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(w, x1); y1 = Math.min(h, y1);
+        if (x1 <= x0 || y1 <= y0) return null;
+        int[] src = layer.pixels(), dst = below.pixels();
+        for (int y = y0; y < y1; y++) {
+            for (int i = y * w + x0, end = y * w + x1; i < end; i++) {
+                int s = src[i], d = dst[i];
+                int sa = s >>> 24, da = d >>> 24;
+                dst[i] = switch (op) {
+                    case ADD -> s == 0 ? d : SoftShapes.over(s, d);
+                    case SUBTRACT -> scale(s, 255 - da);
+                    case INTERSECT -> scale(s, da);
+                    case EXCLUDE -> addPremul(scale(s, 255 - da), scale(d, 255 - sa));
+                };
+                src[i] = 0;
+            }
+        }
+        return new int[]{x0, y0, x1, y1};
+    }
+
+    /** 事前乗算の画素 {@code px} の全ての成分に {@code a / 255} を掛ける。 */
+    private static int scale(int px, int a) {
+        if (a >= 255 || px == 0) return a <= 0 ? 0 : px;
+        if (a <= 0) return 0;
+        int r = 0;
+        for (int shift = 0; shift < 32; shift += 8) r |= (((px >>> shift) & 0xFF) * a + 127) / 255 << shift;
+        return r;
+    }
+
+    /** 事前乗算の画素の成分ごとの和（255 で止める）。 */
+    private static int addPremul(int a, int b) {
+        if (a == 0) return b;
+        if (b == 0) return a;
+        int r = 0;
+        for (int shift = 0; shift < 32; shift += 8) r |= Math.min(255, ((a >>> shift) & 0xFF) + ((b >>> shift) & 0xFF)) << shift;
+        return r;
     }
 
     /**

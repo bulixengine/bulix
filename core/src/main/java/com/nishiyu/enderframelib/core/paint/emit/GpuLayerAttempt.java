@@ -24,6 +24,8 @@ public final class GpuLayerAttempt {
     public static boolean beginGroup(GpuSink sink, Group g, Clip ancestors) {
         if (sink == null) return false;
         LayerSpec spec = g.spec();
+        // mask-composite は層ごとに重ねる演算を CPU だけが持つ（中身・マスク・マスクの層を CPU の層で描く。M9-3B ②）
+        if (spec != null && (!spec.maskComposites().isEmpty() || spec.composite() != null)) return false;
         // 祖先の切り抜き（M9-1 ①）: GPU へ渡せない部品の数なら CPU が層を持つ。混合の層も GPU で切ってから混ぜる（M9-2G。以前は CPU が層を
         // 持ったが、CPU の画素には GPU が描いた下の絵が無く、透明と混ぜて黒い枠になった）
         com.nishiyu.enderframelib.core.paint.port.GpuClip[] anc = ancestors == null ? null : ancestors.gpuClips();

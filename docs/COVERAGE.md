@@ -408,7 +408,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `backdrop-filter` | — | S4 S5 S6（Y3 Y2） | LAYER・FILTER・LAYER（子があるとき） | 積 | PAINT | ✅ | — |
 | `clip-path` | — | S1（Y4 D4） | CLIP・FILL_SHADED（角） | 素 | PAINT | ✅ | — |
 | `mask-image` `mask-position` `mask-size` `mask-repeat` `mask-origin` `mask-clip` `mask-mode` | — | S1 S2（Y5 D2） | LAYER・MASK・GRADIENT・FILL | 積 | PAINT | ✅ | — |
-| `mask-composite` | — | S1 S2（Y5 D2） | LAYER・MASK・GRADIENT・FILL | 積 | PAINT | ✖ | — |
+| `mask-composite` | — | S1 S2（Y5 D2） | LAYER・MASK・GRADIENT・FILL | 積 | PAINT | ✅ | `add` でない層はマスクの中の層にまとめて CPU が重ねる（GPU の描画器はその箱を CPU の層で描く） |
 | `transform` `transform-origin` | 飛 | S3 L6（Y1 L6） | FILL_SHADED（回転）・px の矩形 | 積 | PAINT | ✅ | absolute・fixed の包含ブロックにもなる |
 | `rotate` `translate` `scale` `perspective` | 飛 | S3 L6（Y1 L6） | FILL_SHADED（回転）・px の矩形 | 積 | LAYOUT | ✅ | absolute・fixed の包含ブロックにもなる |
 | `will-change` | — | S5 S6 G1（Y2 Y7） | LAYER（子があるとき）・順序だけ | 積 | LAYOUT | ✅ | 保つ層の手がかり（重ねの文脈を作る値は作る） |
@@ -738,7 +738,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `mask-origin` | 6/6 | 文字列（推定） | — |
 | `mask-clip` | 6/7 | 文字列（推定） | `no-clip` |
 | `mask-mode` | 2/3 | 文字列（推定） | `match-source` |
-| `mask-composite` | 1/4 | 文字列（推定） | `add` `intersect` `subtract` |
+| `mask-composite` | 4/4 | 文字列（推定） | — |
 | `cursor` | 6/36 | 文字列（推定） | `alias` `all-scroll` `cell` `col-resize` `context-menu` `copy` `crosshair` `e-resize` `ew-resize` `grab` `grabbing` `help` `move` `n-resize` ほか 16 件 |
 | `pointer-events` | 2/7 | 列挙型 | `all` `fill` `painted` `stroke` `visible` |
 | `user-select` | 4/4 | 文字列（推定） | — |

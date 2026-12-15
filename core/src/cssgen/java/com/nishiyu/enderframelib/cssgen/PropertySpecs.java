@@ -423,7 +423,7 @@ final class PropertySpecs {
         paint("mask-origin", "border-box", LIST).typed("css.LayerBoxes").syntax("[ <visual-box> | fill-box | stroke-box | view-box ]#");
         paint("mask-clip", "border-box", LIST).typed("css.LayerBoxes").syntax("[ <visual-box> | fill-box | stroke-box | view-box | no-clip ]#");
         paint("mask-mode", "match-source", LIST).typed("css.MaskModes").syntax("[ alpha | luminance | match-source ]#");
-        paint("mask-composite", "add", LIST).syntax("[ add | subtract | intersect | exclude ]#");
+        paint("mask-composite", "add", LIST).typed("css.MaskComposites").syntax("[ add | subtract | intersect | exclude ]#");
         String[] maskLonghands = {"mask-image", "mask-position", "mask-size", "mask-repeat", "mask-origin", "mask-clip", "mask-composite", "mask-mode"};
         paintShorthand("mask", "ShorthandExpanders::mask", maskLonghands).syntax("<mask-layer>#");
         // -webkit- 付きは別名（広く使われている）

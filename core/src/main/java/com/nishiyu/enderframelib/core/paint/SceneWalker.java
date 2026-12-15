@@ -4,7 +4,9 @@ import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
+import com.nishiyu.enderframelib.core.paint.model.CompositeOp;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
+import com.nishiyu.enderframelib.core.paint.model.PaintParts;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.LayerPaths;
@@ -328,7 +330,7 @@ public final class SceneWalker {
             if (r.opacity() <= 0.005f) return;
             int s = poses.surfaceOf(parent);
             if (s >= 0 && s < still.length && still[s]) return; // 中身を描かない保つ層（記録は前の範囲のために残す。M3g-10）
-            List<Group> chain = r.groups().isEmpty() ? List.of() : mask ? maskChain(parent, r.groups()) : r.groups();
+            List<Group> chain = r.groups().isEmpty() ? List.of() : mask ? maskChain(parent, r.groups(), el.key()) : r.groups();
             drawChained(el, r, av, parent, chain);
         }
 
@@ -455,9 +457,10 @@ public final class SceneWalker {
 
     /**
      * マスク画像を描く項目の鎖: 祖先のグループの鎖の、マスクを持つ箱（項目の親の錨 {@code owner}）のグループの後ろにマスクの層を挟む（M3b-4.19）。
-     * 層の中身は錨の子孫なので、ほかの項目の鎖は親子の鎖のまま。
+     * 層の中身は錨の子孫なので、ほかの項目の鎖は親子の鎖のまま。{@code mask-composite} が {@code add} でないマスクの層（鍵 {@code key} の
+     * 項目の層）は、マスクの層の中の層にまとめ、閉じるときに層の全体を演算で下の層の結果へ重ねる（M9-3B ②。層は下から順に描く）。
      */
-    private List<Group> maskChain(WalkAnchor owner, List<Group> base) {
+    private List<Group> maskChain(WalkAnchor owner, List<Group> base, long key) {
         if (owner == null) return base;
         int seq = poses.seqOf(owner);
         for (int gi = 0, gn = base.size(); gi < gn; gi++) {
@@ -466,6 +469,12 @@ public final class SceneWalker {
             List<Group> out = new ArrayList<>(gn + 1);
             out.addAll(base.subList(0, gi + 1));
             out.add(new Group(g.id() + "#mask", 1f, g.anchor(), null, g.map(), g.id(), g.pose(), null, true));
+            List<CompositeOp> ops = g.spec().maskComposites();
+            int layer = ops.isEmpty() ? -1 : PaintParts.maskLayerOf(key);
+            CompositeOp op = layer >= 0 && layer < ops.size() ? ops.get(layer) : CompositeOp.ADD;
+            if (op != CompositeOp.ADD) {
+                out.add(new Group(g.id() + "#mask#" + layer, 1f, g.anchor(), LayerSpec.maskLayer(op), g.map(), null, g.pose(), null, true));
+            }
             out.addAll(base.subList(gi + 1, gn));
             return out;
         }
