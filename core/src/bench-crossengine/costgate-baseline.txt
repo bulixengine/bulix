@@ -21,7 +21,7 @@ varied-list-500 child | allocBytes=32338 drawn=600 elements=868 items=5771 alloc
 varied-list-500 fontsize | allocBytes=4687700 drawn=600 elements=868 items=5718
 oof-siblings-1000 resizeexact | allocBytes=5345869 drawn=600 elements=2004 items=3000
 showcase hover cpu | allocBytes=106689 drawn=600 elements=164 items=634
-showcase text cpu | allocBytes=69376 drawn=600 elements=164 items=639
+showcase text cpu | allocBytes=67016 drawn=600 elements=164 items=639
 showcase style cpu | allocBytes=55660 drawn=600 elements=164 items=634
 showcase scroll cpu | allocBytes=776 drawn=0 elements=164 items=634
 large-list hover cpu | allocBytes=21385 drawn=600 elements=506 items=2512 allocTol=8
