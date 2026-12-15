@@ -29,7 +29,12 @@ public final class BoxNode {
      * 疑似要素の種類（M2b-1）。疑似要素の箱とその中の文字の節は持ち主の要素の節を {@link #node} に持つ。{@link #ANONYMOUS} は表の匿名の箱
      * （M2b-4。{@link TableBoxes}）で、包んだ子の親の節を {@link #node} に持ち、{@link #children} は包んだ子の並び。
      */
-    public enum Pseudo { NONE, BEFORE, AFTER, MARKER, ANONYMOUS }
+    public enum Pseudo {
+        NONE, BEFORE, AFTER, MARKER, ANONYMOUS;
+
+        /** 生成した箱の層の鍵に入れる名前（小文字。鍵を作るたびに名前を変換しない）。 */
+        public final String keyName = name().toLowerCase(java.util.Locale.ROOT);
+    }
 
     /** 元の DOM の節（文書の根も含む）。疑似要素の箱では持ち主の要素。 */
     public final HtmlNode node;

@@ -498,14 +498,16 @@ public final class EngineView implements AutoCloseable {
 
     public float devicePixelRatio() { return devicePixelRatio; }
 
-    /** デバイスピクセル比を変える（{@code @media (resolution)}・srcset・SVG の画素数が変わるので全体を解き直す。作り直しは描画キューで 1 回に）。 */
+    /**
+     * デバイスピクセル比を変える（{@code @media (resolution)}・srcset・SVG の画素数が変わる）。{@code @media} の条件を評価し直し、次のフレームが
+     * 掛かる規則が替わったなら全ての要素を、そうでなければ候補を DPR で選ぶ画像だけを解き直す（{@code V3Frame}。M9-3B ②。以前は全体を作り直した）。
+     */
     public void setDevicePixelRatio(float dppx) {
         if (dppx <= 0 || Math.abs(dppx - devicePixelRatio) < 0.001f) return;
         this.devicePixelRatio = dppx;
         Document doc = document;
         if (doc == null || doc.root == null) return;
         if (doc.sheet != null) doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withResolution(dppx));
-        interactionState.invalidateAll();
         requestRender();
     }
 

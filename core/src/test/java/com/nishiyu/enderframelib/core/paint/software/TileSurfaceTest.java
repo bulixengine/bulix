@@ -53,12 +53,12 @@ class TileSurfaceTest {
         for (int i = 0; i < src.length; i++) src[i] = 0xFF000000 | i;
         for (int tx = 0; tx < 5; tx++) s.put(tx, 0, src, 320);
         s.clearAll();
-        pool.trim(); // このフレームに 5 枚借りた: 次のフレームも同じだけ借りる見込みで持ち越す
+        pool.endFrame(); // このフレームに 5 枚借りた: 次のフレームも同じだけ借りる見込みで持ち越す
         assertEquals(5, pool.idle());
         for (int tx = 0; tx < 2; tx++) s.put(tx, 0, src, 320);
-        pool.trim(); // 2 枚だけ借りた: 余った空きは放す
+        pool.endFrame(); // 2 枚だけ借りた: 余った空きは放す
         assertEquals(2, pool.idle());
-        pool.trim(); // 何も借りないフレーム
+        pool.endFrame(); // 何も借りないフレーム
         assertEquals(0, pool.idle());
         assertEquals(0L, pool.bytes());
         // 上限（画面 1 枚分のタイル）を越えて借りたフレームの後は上限まで
@@ -66,7 +66,7 @@ class TileSurfaceTest {
         TileSurface t = new TileSurface(320, 64, small);
         for (int tx = 0; tx < 5; tx++) t.put(tx, 0, src, 320);
         t.clearAll();
-        small.trim();
+        small.endFrame();
         assertEquals(3, small.idle());
         // 全面で描き直すフレームが続くと画面 1 枚分のタイルを借りるので、それだけ持ち越す（毎フレーム確保し直さない）
         int wide = 100 * TileSurface.SIZE;
@@ -76,7 +76,7 @@ class TileSurfaceTest {
         for (int i = 0; i < row.length; i++) row[i] = 0xFF000000 | i;
         for (int tx = 0; tx < 100; tx++) u.put(tx, 0, row, wide);
         u.clearAll();
-        screen.trim();
+        screen.endFrame();
         assertEquals(100, screen.idle());
     }
 

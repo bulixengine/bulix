@@ -15,7 +15,6 @@ import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.PlacedFragment;
 
 import java.util.IdentityHashMap;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -33,7 +32,7 @@ final class SceneNodes {
     /** 生成した箱 {@code b} の層の鍵（持ち主の鍵と種類。表の匿名の箱は {@link #anonymousKey}）。 */
     static String keyOf(BoxNode b) {
         if (b.anonymousTableBox()) return anonymousKey(b);
-        return b.key() + "_" + b.pseudo.name().toLowerCase(Locale.ROOT) + (b.kind == BoxKind.TEXT ? "_txt" : "");
+        return b.key() + "_" + b.pseudo.keyName + (b.kind == BoxKind.TEXT ? "_txt" : "");
     }
 
     /** 層の要素の定義（箱が作るときに引いた {@code BoxNode#def}。箱の無い層は性質を持たない定義）。 */
@@ -58,8 +57,8 @@ final class SceneNodes {
         BoxNode first = b;
         while (first.anonymousTableBox() && first.children.size() > 0) first = first.children.get(0);
         String child = first.anonymousTableBox() ? "" : first.generated()
-                ? first.key() + "_" + first.pseudo.name().toLowerCase(Locale.ROOT) : first.key();
-        return b.key() + "_anon_" + b.kind.name().toLowerCase(Locale.ROOT) + "_" + child;
+                ? first.key() + "_" + first.pseudo.keyName : first.key();
+        return b.key() + "_anon_" + b.kind.keyName + "_" + child;
     }
 
     /** 前回の層 {@code l} の子のチャンクを、使い回しの鍵 {@link SceneChunk#source} で引く表（鍵のあるチャンクが無ければ null）。 */

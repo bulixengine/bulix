@@ -170,7 +170,7 @@ public final class BoxDecorationPainter {
      * 角丸が描かれなかった。断片も語ごとにあり、背景が語の数だけ重なっていた。
      */
     void drawInlineFragments(OpList elements, SceneLayer box, String id, int color, int bgColor, int[] rawRadii,
-                                     ClipRect clip, float fontHVal, float ox, float oy, int itemCount, boolean interactive,
+                                     ClipRect clip, float fontHVal, float ox, float oy, boolean interactive,
                                      ItemProps partsEvents, ItemProps passiveBorderEvents,
                                      int transDur, AnimationSpec colorBgAnim) {
         BorderSpec border = parseBorderSpec(box, rawRadii, Corners.fromArray(rawRadii), color);
@@ -193,7 +193,7 @@ public final class BoxDecorationPainter {
             int[] r = vertical ? new int[]{top ? rawRadii[0] : 0, top ? rawRadii[1] : 0, bottom ? rawRadii[2] : 0, bottom ? rawRadii[3] : 0}
                     : new int[]{startEdge ? rawRadii[0] : 0, endEdge ? rawRadii[1] : 0, endEdge ? rawRadii[2] : 0, startEdge ? rawRadii[3] : 0};
             Corners radii = Corners.fromArray(r);
-            RenderMeta meta = new RenderMeta(clip, radii, null, fontHVal, 0f, box.lineHeight, ox, oy, itemCount, interactive);
+            RenderMeta meta = new RenderMeta(clip, radii, null, fontHVal, 0f, box.lineHeight, ox, oy, interactive);
             int fragPart = fragIds.getAndIncrement();
             addElement(elements, ElementType.RECT, fx, fy, fw, fh,
                     "", color, bgColor, partsEvents, r[0], 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, meta, PaintSupport.partKey(box, PaintParts.fragment(fragPart)));
@@ -204,7 +204,7 @@ public final class BoxDecorationPainter {
             if (widths[0] <= 0 && widths[1] <= 0 && widths[2] <= 0 && widths[3] <= 0) continue;
             if (r[0] > 0 || r[1] > 0 || r[2] > 0 || r[3] > 0) {
                 RoundedBorderSpec spec = new RoundedBorderSpec(widths[0], widths[1], widths[2], widths[3], colors[0], colors[1], colors[2], colors[3]);
-                RenderMeta ringMeta = new RenderMeta(clip, radii, null, fontHVal, 0f, 0f, ox, oy, 1, false, spec);
+                RenderMeta ringMeta = new RenderMeta(clip, radii, null, fontHVal, 0f, 0f, ox, oy, false, spec);
                 int ringPart = fragIds.getAndIncrement();
                 addElement(elements, ElementType.ROUNDED_BORDER, fx, fy, fw, fh,
                         "", 0, 0x00000000, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ringMeta,
@@ -316,7 +316,7 @@ public final class BoxDecorationPainter {
             addElement(elements, ElementType.RECT,
                     bounds.px() + s.offsetX() - grow, bounds.py() + s.offsetY() - grow, w, h, "", 0, s.color(), shadowEvents,
                     r.topLeft(), 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE,
-                    new RenderMeta(clip, r, null, fontHVal, ox, oy, 1, false), PaintSupport.partKey(box, PaintParts.shadow(n)));
+                    new RenderMeta(clip, r, null, fontHVal, ox, oy, false), PaintSupport.partKey(box, PaintParts.shadow(n)));
             n++;
         }
     }
@@ -372,7 +372,7 @@ public final class BoxDecorationPainter {
             }
             addElement(elements, ElementType.RECT, px0, py0, px1 - px0, py1 - py0, "", 0,
                     s.color(), shadowEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE,
-                    new RenderMeta(padClip, null, null, fontHVal, ox, oy, 1, false), PaintSupport.partKey(box, PaintParts.insetShadow(n)));
+                    new RenderMeta(padClip, null, null, fontHVal, ox, oy, false), PaintSupport.partKey(box, PaintParts.insetShadow(n)));
             n++;
         }
     }
@@ -393,7 +393,7 @@ public final class BoxDecorationPainter {
             drawInsetShadows(elements, box, id, shadows, border, normalizedClip, fontHVal, ox, oy);
             long cbKey = PaintSupport.partKey(box, PaintKeys.PART_CIRCLE_BORDER);
             addElement(elements, ElementType.CIRCLE_BORDER, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), bData, 0, 0, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE,
-                    new RenderMeta(normalizedClip, radii, cbSpec, fontHVal, ox, oy, 1, false), cbKey);
+                    new RenderMeta(normalizedClip, radii, cbSpec, fontHVal, ox, oy, false), cbKey);
         } else {
             // background-clip が border-box でなければ、色は箱の内側だけに塗る。_bg はヒットテストと
             // 状態の受け口なので箱いっぱいのまま残し、色だけを切った矩形に移す
@@ -407,7 +407,7 @@ public final class BoxDecorationPainter {
                 long bglKey = PaintSupport.partKey(box, PaintParts.backgroundTile(bglCount, 0));
                 addElement(elements, ElementType.RECT,
                         area.x(), area.y(), area.w(), area.h(), "", 0, bgColor, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE,
-                        new RenderMeta(normalizedClip, areaRadii, null, fontHVal, ox, oy, 1, false), bglKey);
+                        new RenderMeta(normalizedClip, areaRadii, null, fontHVal, ox, oy, false), bglKey);
             }
             // 角丸の箱でも背景は枠線ボックスいっぱい（枠線の下まで）に塗り、枠線をその上に重ねる（付録 E）
             addElement(elements, ElementType.RECT, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), "", color, bgFill, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, bgKey);
@@ -500,13 +500,13 @@ public final class BoxDecorationPainter {
                 RoundedBorderSpec spec = new RoundedBorderSpec(widths[0], widths[1], widths[2], widths[3],
                         colors[0], colors[1], colors[2], colors[3], b.dashKind());
                 RenderMeta ringMeta = new RenderMeta(clip, meta.borderRadii(), null,
-                        meta.fontHeight(), 0f, 0f, meta.originX(), meta.originY(), 1, false, spec);
+                        meta.fontHeight(), 0f, 0f, meta.originX(), meta.originY(), false, spec);
                 long ringKey = PaintSupport.partKey(box, PaintParts.legendRing(i));
                 addElement(elements, ElementType.ROUNDED_BORDER, bx, by, bw, bh, "", 0, 0x00000000,
                         events, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ringMeta, ringKey);
             } else {
                 RenderMeta clipped = new RenderMeta(clip, meta.borderRadii(), null,
-                        meta.fontHeight(), meta.originX(), meta.originY(), 1, false);
+                        meta.fontHeight(), meta.originX(), meta.originY(), false);
                 drawLines(elements, id, "_b_", bx, by, bw, bh, widths, b.styles(), colors, rOff,
                         events, clipped, transDur, true, box);
             }
@@ -527,7 +527,7 @@ public final class BoxDecorationPainter {
         RoundedBorderSpec spec = new RoundedBorderSpec(b.bwTop(), b.bwRight(), b.bwBottom(), b.bwLeft(),
                 b.bcTop(), b.bcRight(), b.bcBottom(), b.bcLeft(), b.dashKind());
         RenderMeta ringMeta = new RenderMeta(meta.clipRect(), meta.borderRadii(), null,
-                meta.fontHeight(), 0f, 0f, meta.originX(), meta.originY(), 1, false, spec);
+                meta.fontHeight(), 0f, 0f, meta.originX(), meta.originY(), false, spec);
         addElement(elements, ElementType.ROUNDED_BORDER, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), "", 0, 0x00000000,
                 events, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ringMeta, borderKey);
     }
@@ -568,7 +568,7 @@ public final class BoxDecorationPainter {
                 int radius = seg.round() ? Math.round(Math.min(seg.w(), seg.h()) / 2f) : 0;
                 Corners corners = radius > 0 ? new Corners(radius, radius, radius, radius) : null;
                 RenderMeta segMeta = new RenderMeta(meta.clipRect(), corners, null,
-                        meta.fontHeight(), meta.originX(), meta.originY(), 1, false);
+                        meta.fontHeight(), meta.originX(), meta.originY(), false);
                 long lineKey;
                 if (numbered) {
                     int fid = fragIds.getAndIncrement();

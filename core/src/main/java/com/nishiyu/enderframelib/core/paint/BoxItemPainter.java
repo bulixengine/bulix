@@ -27,7 +27,6 @@ import static com.nishiyu.enderframelib.core.paint.NativeControls.isPlainRange;
 import static com.nishiyu.enderframelib.core.paint.NativeControls.isPlainToggle;
 import static com.nishiyu.enderframelib.core.paint.PaintSupport.addElement;
 import static com.nishiyu.enderframelib.core.paint.PaintSupport.isInvisible;
-import static com.nishiyu.enderframelib.core.paint.PaintSupport.parseFloatAttr;
 
 /**
  * 箱 1 つ自身の描画項目（節の錨・背景・枠線・影・部品・文字の行）を作る（M2c ②。旧 {@code DisplayListBuilder} の箱ごとの描画を
@@ -164,9 +163,8 @@ final class BoxItemPainter {
     boolean suppressTextShadow() { return suppressTextShadow; }
 
     private static RenderMeta meta(ClipRect clipRect, Corners borderRadii, float fontHeight, float lineHeight,
-                                   float originX, float originY, int itemCount, boolean interactiveState) {
-        return new RenderMeta(clipRect, borderRadii, null, fontHeight, 0f, lineHeight, originX, originY,
-                itemCount, interactiveState, null);
+                                   float originX, float originY, boolean interactiveState) {
+        return new RenderMeta(clipRect, borderRadii, null, fontHeight, 0f, lineHeight, originX, originY, interactiveState, null);
     }
 
     /**
@@ -221,11 +219,7 @@ final class BoxItemPainter {
 
         float opacity = Style.num(st.visual.opacity, 1.0f);
         float[] tr = anim.transformOf(box);
-        float tx = tr[0] + parseFloatAttr(box.values().attrs(), "data-pan-x", 0f);
-        float ty = tr[1] + parseFloatAttr(box.values().attrs(), "data-pan-y", 0f);
-        float zoom = parseFloatAttr(box.values().attrs(), "data-zoom", 1.0f);
-        float sx = tr[2] * zoom;
-        float sy = tr[3] * zoom;
+        float tx = tr[0], ty = tr[1], sx = tr[2], sy = tr[3];
         float rot = tr[4];
 
         TransitionSpec transSpec = parseTransitionSpec(box.style);
@@ -248,7 +242,6 @@ final class BoxItemPainter {
         // 算出済みの font-size をそのまま運ぶ。描画側は書体の em からの倍率に直す。
         // 以前は 16 倍した「倍率」を渡し、描画側が 12 で割るという二重の換算だった。
         float fontHVal = Math.max(1.0f, st.inherited.fontSize);
-        int itemCount = (int) parseFloatAttr(box.values().attrs(), "data-count", 1f);
 
         boolean pointerEventsNone = st.inheritedPaint.pointerEvents == CssKeywords.PointerEvents.NONE;
         if (pointerEventsNone) anchorEvents.pointerEventsNone();
@@ -256,8 +249,7 @@ final class BoxItemPainter {
         boolean useRel = ownNode;
         if (useRel) anchorEvents.relativeOrigin();
         ClipRect normalizedClip = clipRect;
-        RenderMeta anchorMeta = meta(normalizedClip, radii, fontHVal, box.lineHeight, ox, oy,
-                itemCount, interactive);
+        RenderMeta anchorMeta = meta(normalizedClip, radii, fontHVal, box.lineHeight, ox, oy, interactive);
         long nodeKey = PaintSupport.partKey(box, PaintKeys.PART_NODE);
         long savedOrigin = elements.saveOrigin();
         elements.originNode(hasOriginNode);
@@ -289,13 +281,12 @@ final class BoxItemPainter {
             }
 
             if (elements.runsOf(box).runCount() > 0 && box.def.fragmented() && !PaintSupport.atomicInline(box)) {
-                decor.drawInlineFragments(elements, box, id, color, bgColor, rawRadii, normalizedClip, fontHVal, ox, oy, itemCount, interactive,
+                decor.drawInlineFragments(elements, box, id, color, bgColor, rawRadii, normalizedClip, fontHVal, ox, oy, interactive,
                         partsEvents, passiveBorderEvents, transDur, colorBgAnim);
                 return;
             }
 
-            RenderMeta baseMeta = meta(normalizedClip, radii, fontHVal, box.lineHeight, ox, oy,
-                    itemCount, interactive);
+            RenderMeta baseMeta = meta(normalizedClip, radii, fontHVal, box.lineHeight, ox, oy, interactive);
 
             List<BoxDecorations.Shadow> shadows = BoxDecorations.shadows(st.visual.boxShadow, color,
                     rootW, rootH, st.inherited.fontSize, st.inherited.rootFontSizePx);
@@ -304,8 +295,7 @@ final class BoxItemPainter {
             BorderSpec border = decor.parseBorderSpec(box, rawRadii, radii, color);
             RenderMeta innerMeta = border.innerRadii().equals(radii)
                     ? baseMeta
-                    : meta(normalizedClip, border.innerRadii(), fontHVal, box.lineHeight, ox, oy,
-                            itemCount, interactive);
+                    : meta(normalizedClip, border.innerRadii(), fontHVal, box.lineHeight, ox, oy, interactive);
 
             switch (box.def.part()) { // 見た目の部品は要素の定義が決める（M9-3C。要素の名前を読まない）
                 case MEDIA -> controls.drawMediaElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);

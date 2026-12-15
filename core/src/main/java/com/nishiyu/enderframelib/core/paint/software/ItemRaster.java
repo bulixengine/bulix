@@ -15,6 +15,9 @@ import com.nishiyu.enderframelib.core.paint.BorderDashPattern;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ShadowShape;
 import com.nishiyu.enderframelib.core.paint.model.TextureRef;
+import com.nishiyu.enderframelib.core.paint.model.RasterImage;
+import com.nishiyu.enderframelib.core.paint.model.ImageCrop;
+import com.nishiyu.enderframelib.core.paint.resource.CropImages;
 import com.nishiyu.enderframelib.core.paint.BorderPath;
 import com.nishiyu.enderframelib.core.paint.BoxDecorationPainter;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
@@ -320,14 +323,28 @@ final class ItemRaster {
         return true;
     }
 
+    /**
+     * 画像の項目の画素（M9-3B ②）。エンジンが描いた画素（{@link RasterImage}）はそのまま、切り出し（{@link ImageCrop}）は URL の画像を読み手から
+     * 引いて切り出し、ほかは読み手（ホストの差し替えを含む）に項目ごと渡す。項目の文字を形として区切り直さない。
+     */
+    private ImageProvider.Image image(PaintItem el, int boxW, int boxH) {
+        return switch (el.content()) {
+            case RasterImage r -> new ImageProvider.Image(r.entry().pixmap(), r.cssWidth(), r.cssHeight());
+            case ImageCrop c -> {
+                String src = el.text();
+                yield src == null || src.isEmpty() ? null : CropImages.crop(c, backend.resources.images().load(src, boxW, boxH));
+            }
+            case null, default -> {
+                String src = el.text();
+                yield src == null || src.isEmpty() ? null : backend.resources.images().load(el, boxW, boxH);
+            }
+        };
+    }
+
     void drawImage(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
-        String src = el.text();
-        if (src == null || src.isEmpty()) return;
         float x0 = el.x(), y0 = el.y(), w = el.width(), h = el.height();
         float scale = (float) res.pose().meanScale();
-        TextureRef texture = backend.route.current() != null ? TextureRef.parse(src) : null;
-        if (texture != null && GpuAttempt.externalTexture(backend.route.current(), el, texture, rx, ry, res.pose(), clip, opacity, scale)) return;
-        ImageProvider.Image img = backend.resources.images().load(el, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale));
+        ImageProvider.Image img = image(el, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale));
         if (img == null || img.pixmap().width() <= 0 || img.pixmap().height() <= 0) return;
         ImageRepeat rep = el.imageRepeat();
         if (rep != null) {

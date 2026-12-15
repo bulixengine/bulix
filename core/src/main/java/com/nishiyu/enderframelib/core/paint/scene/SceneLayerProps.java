@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
 import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
-import com.nishiyu.enderframelib.core.box.DomValues;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.LayerBoxes;
 import com.nishiyu.enderframelib.core.css.MaskModes;
@@ -86,11 +85,9 @@ final class SceneLayerProps {
                 : StackingKind.BLOCK;
 
         boolean scrollContainer = st.facts.scrollContainer;
-        DomValues values = lb != null ? lb.values : DomValues.NONE;
-        boolean panZoom = !values.attrs().isEmpty() && "true".equalsIgnoreCase(values.attrs().get("data-pan-zoom"));
         Overflow ox = st.facts.overflowX, oy = st.facts.overflowY; // 軸の組の読み替えは StyleFacts（M8-4 ④）
-        boolean clipsX = panZoom || ox != Overflow.VISIBLE;
-        boolean clipsY = panZoom || oy != Overflow.VISIBLE;
+        boolean clipsX = ox != Overflow.VISIBLE;
+        boolean clipsY = oy != Overflow.VISIBLE;
         boolean overflowScrollbars = ox == Overflow.SCROLL || ox == Overflow.AUTO || oy == Overflow.SCROLL || oy == Overflow.AUTO;
         boolean invisible = st.inherited.visibility != Visibility.VISIBLE;
         boolean wantsScrollbars = !isRootTag && w > 0f && h > 0f && overflowScrollbars && !invisible;
@@ -118,7 +115,7 @@ final class SceneLayerProps {
         if (fixed) flags |= SceneLayer.FLAG_FIXED;
         if (zAuto) flags |= SceneLayer.FLAG_Z_AUTO;
         if (displayNone) flags |= SceneLayer.FLAG_DISPLAY_NONE;
-        Transform2D transform = isText ? null : Transform2D.parse(st, values, w, h, vw, vh);
+        Transform2D transform = isText ? null : Transform2D.parse(st, w, h, vw, vh);
         StickyConstraint sticky = isText ? null : StickyConstraint.of(st, mT, mR, mB, mL);
         // 包含矩形が描く位置・塗る範囲を表さない層（M3b-4c-2b-2c で content-visibility: auto〔描くかがビューポートで決まる〕を足した）。当たり判定と描くフレームのカリングはこの層を含むチャンクを飛ばさない。
         // 静的な変形は包含矩形に入れ、補間の宣言は別の印にした（M3b-4.26。動いている間だけ外す。計画書 §1.4 決定 Y）

@@ -194,7 +194,7 @@ final class TextRunPainter {
     }
 
     private static RenderMeta textMeta(ClipRect clipRect, float fontHeight, float baseline, float lineHeight, float originX, float originY) {
-        return new RenderMeta(clipRect, null, null, fontHeight, baseline, lineHeight, originX, originY, 1, false, null);
+        return new RenderMeta(clipRect, null, null, fontHeight, baseline, lineHeight, originX, originY, false, null);
     }
 
     /**

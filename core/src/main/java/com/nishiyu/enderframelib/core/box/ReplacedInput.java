@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.box;
 
+import com.nishiyu.enderframelib.core.net.ResourceUrls;
+
 import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.dom.element.ReplacedContent;
 import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
@@ -57,8 +59,8 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
     }
 
     /**
-     * {@link #of} の写しがビューポートの大きさに依るか（{@code img} の {@code srcset} は {@code sizes} と候補をビューポートで選ぶ）。DPR の変化は
-     * ビューが解き方ごと組み直す（{@code V3Frame}）ので、ここでは数えない。
+     * {@link #of} の写しがビューポートの大きさか DPR に依るか（{@code img} の {@code srcset} は {@code sizes} と候補をビューポートと DPR で選ぶ）。
+     * DPR の変化でも、ビューは文書を組み直さずにこの要素だけを解き直す（M9-3B ②。以前は解き方ごと全体を組み直した）。
      */
     static boolean dependsOnViewport(HtmlNode n) {
         if (n == null || n.nodeType != NodeType.ELEMENT || n.definition().replaced() != ReplacedContent.IMAGE) return false;
@@ -117,7 +119,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
                     h = (float) Math.max(1, Math.round(px[1] / density));
                 }
             }
-            pending = Float.isNaN(w) && (src.startsWith("http://") || src.startsWith("https://")
+            pending = Float.isNaN(w) && (ResourceUrls.isHttp(src)
                     || com.nishiyu.enderframelib.core.raster.svg.SvgImage.looksLikeSvg(src));
         }
         if (kind == ReplacedContent.EMBED || kind == ReplacedContent.HOST_IMAGE) {
@@ -144,7 +146,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
 
     /** 動画の復号器で再生する GIF（パスが .gif の http(s) の URL。問い合わせ・断片は見ない）。それ以外は静止画。 */
     public static boolean isRemoteGif(String src) {
-        if (src == null || !(src.startsWith("https://") || src.startsWith("http://"))) return false;
+        if (!ResourceUrls.isHttp(src)) return false;
         int end = src.length();
         int cut = src.indexOf('?');
         if (cut >= 0) end = cut;

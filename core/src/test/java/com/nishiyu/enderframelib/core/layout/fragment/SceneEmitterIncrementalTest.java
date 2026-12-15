@@ -299,7 +299,7 @@ class SceneEmitterIncrementalTest {
                     v.state.setHoveredNode(target);
                 } else if (r == 3) {
                     op = "attr";
-                    target.setAttribute(rnd.nextBoolean() ? "title" : "data-pan-x", Integer.toString(rnd.nextInt(30)));
+                    target.setAttribute(rnd.nextBoolean() ? "title" : "value", Integer.toString(rnd.nextInt(30)));
                 } else {
                     op = IncrementalOracleTest.mutate(v, rnd, step);
                 }

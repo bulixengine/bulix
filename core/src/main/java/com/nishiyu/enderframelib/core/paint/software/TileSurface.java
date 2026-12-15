@@ -19,12 +19,12 @@ final class TileSurface {
 
     /**
      * 空きのタイルの配列（描画器ごとに 1 つ。保つ層と段の全ての面で分け合う）。返すときは中身を消さない（{@link #put} が全部を書くか、
-     * 塗りつぶしてから重ねる）。フレームの終わりに {@link #trim} で、そのフレームに借りた数（次のフレームも同じだけ借りる見込み）まで絞る。
+     * 塗りつぶしてから重ねる）。フレームの終わりに {@link #endFrame} で、そのフレームに借りた数（次のフレームも同じだけ借りる見込み）まで絞る。
      * 上限は画面 1 枚分のタイル: 全面で描き直すフレームは画面の全部のタイルを段へ詰めてから動く範囲の外を放すので、全面のフレームが続く間
      * （層の並びが毎フレーム変わる :hover の往復など）はそれだけ持ち越さないと毎フレーム確保し直す（差分のフレームに戻れば絞る）。
      */
     static final class Pool {
-        /** フレームをまたいで持ち越す空きの数の上限（{@link #trim}）。 */
+        /** フレームをまたいで持ち越す空きの数の上限（{@link #endFrame}）。 */
         private final int keep;
         private int[][] free = new int[16][];
         private int count, taken;
@@ -52,7 +52,7 @@ final class TileSurface {
         }
 
         /** フレームの終わり: 空きを、このフレームに借りた数（上限まで）に減らす（それより多い分は放す）。 */
-        void trim() {
+        void endFrame() {
             int n = Math.min(keep, taken);
             while (count > n) free[--count] = null;
             taken = 0;

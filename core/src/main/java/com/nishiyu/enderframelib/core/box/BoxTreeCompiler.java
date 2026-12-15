@@ -162,7 +162,7 @@ public final class BoxTreeCompiler {
     }
 
     /**
-     * スタイルの解き方を差し替える（ビューポートの大きさの変化: {@code vw} などの単位・メディアクエリ・置換要素の候補が変わる）。次の
+     * スタイルの解き方を差し替える（ビューポートの大きさ・DPR の変化: {@code vw} などの単位・メディアクエリ・置換要素の候補が変わる）。次の
      * {@link #compile} は、掛かる規則が替わった（{@link StyleSource#sameRules} でない）なら全ての要素を、そうでなければビューポートに依る
      * 要素（{@link #markViewportDependent}）だけを解き直す。どちらも前回の木と並走して、値が同じ群は前回のインスタンスへ寄せ、何も変わらない
      * 箱は前回の参照のまま返す（下流のレイアウトのキャッシュが {@code ==} で当たる）。
@@ -254,8 +254,8 @@ public final class BoxTreeCompiler {
     }
 
     /**
-     * 掛かる規則が同じままビューポートの大きさだけが変わった: 前回の算出値がビューポートの単位を使った要素（派生の事実
-     * {@code StyleFacts.usesViewportUnits}）・ビューポートで候補を選ぶ置換要素（{@link ReplacedInput#dependsOnViewport}）と、ルート要素
+     * 掛かる規則が同じままビューポートの大きさか DPR だけが変わった: 大きさが変わったなら前回の算出値がビューポートの単位を使った要素（派生の事実
+     * {@code StyleFacts.usesViewportUnits}）と、ビューポート・DPR で候補を選ぶ置換要素（{@link ReplacedInput#dependsOnViewport}）・ルート要素
      * （{@code rem} の基準を解き方に覚えさせる）を、台帳の {@code STYLE} と同じく「自身が変わった節」にする。継承値が変われば子孫は
      * 継承の打ち切りの規則で解き直される。
      */
@@ -266,7 +266,7 @@ public final class BoxTreeCompiler {
         while (!stack.isEmpty()) {
             BoxNode b = stack.pop();
             if (b.kind != BoxKind.TEXT && b.node != null && b.style != null
-                    && (b.style.facts.usesViewportUnits || ReplacedInput.dependsOnViewport(b.node) || pseudoUsesViewport(b))) {
+                    && (viewportMoved && (b.style.facts.usesViewportUnits || pseudoUsesViewport(b)) || ReplacedInput.dependsOnViewport(b.node))) {
                 markSelf(b.node.isPseudoNode() && b.node.parent() != null ? b.node.parent() : b.node, SELF_STYLE);
             }
             BoxChildren kids = b.children;

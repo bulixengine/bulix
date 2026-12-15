@@ -57,7 +57,6 @@ public final class OpItem implements PaintItem {
     CircleBorderSpec circle;
     RoundedBorderSpec rounded;
     float fontHeight, baseline, lineHeight, originX = 0.5f, originY = 0.5f;
-    int itemCount;
     String parentId;
     long parentKey;
     float shadowBlur, skew;
@@ -100,7 +99,7 @@ public final class OpItem implements PaintItem {
     void clearMeta() {
         hasMeta = false;
         mf = 0;
-        fontHeight = 0f; baseline = 0f; lineHeight = 0f; originX = 0.5f; originY = 0.5f; itemCount = 0;
+        fontHeight = 0f; baseline = 0f; lineHeight = 0f; originX = 0.5f; originY = 0.5f;
     }
 
     /**

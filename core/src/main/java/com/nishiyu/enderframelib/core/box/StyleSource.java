@@ -90,7 +90,7 @@ public final class StyleSource {
         this.env = env != null ? env : Map.of();
         this.viewportW = viewportW;
         this.viewportH = viewportH;
-        // 置換要素の画像の候補（srcset）を選ぶ DPR。@media (resolution) と同じシートの環境の値（DPR が変わればビューが組み直す）
+        // 置換要素の画像の候補（srcset）を選ぶ DPR。@media (resolution) と同じシートの環境の値（DPR が変わればビューが解き方を差し替える）
         this.devicePixelRatio = sheet != null && sheet.mediaEnvironment().resolution() > 0f ? sheet.mediaEnvironment().resolution() : 1f;
         this.activeRules = new java.util.BitSet();
         if (sheet != null) {

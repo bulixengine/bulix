@@ -16,35 +16,34 @@ public record RenderMeta(
         float lineHeight,
         float originX,
         float originY,
-        int itemCount,
         boolean interactiveState,
         RoundedBorderSpec roundedBorder
 ) {
 
     public RenderMeta(ClipRect clipRect, Corners borderRadii, CircleBorderSpec circleBorder,
                       float fontHeight, float baseline, float lineHeight,
-                      float originX, float originY, int itemCount, boolean interactiveState) {
+                      float originX, float originY, boolean interactiveState) {
         this(clipRect, borderRadii, circleBorder, fontHeight, baseline, lineHeight,
-                originX, originY, itemCount, interactiveState, null);
+                originX, originY, interactiveState, null);
     }
 
     /**
      * 行の情報を持たない要素（テキスト以外）のための短縮形。
      */
     public RenderMeta(ClipRect clipRect, Corners borderRadii, CircleBorderSpec circleBorder,
-                      float fontHeight, float originX, float originY, int itemCount, boolean interactiveState) {
+                      float fontHeight, float originX, float originY, boolean interactiveState) {
         this(clipRect, borderRadii, circleBorder, fontHeight, 0.0f, 0.0f,
-                originX, originY, itemCount, interactiveState);
+                originX, originY, interactiveState);
     }
 
-    public static final RenderMeta EMPTY = new RenderMeta(null, null, null, 16.0f, 0.5f, 0.5f, 1, false);
+    public static final RenderMeta EMPTY = new RenderMeta(null, null, null, 16.0f, 0.5f, 0.5f, false);
 
     /**
      * ベースライン（項目の上端から）を {@code b} にした写し。{@code b} が NaN なら自分（記録が無い。描画は字の上端を項目の上端に置く）。
      */
     public RenderMeta withBaseline(float b) {
         if (Float.isNaN(b) || b == baseline) return this;
-        return new RenderMeta(clipRect, borderRadii, circleBorder, fontHeight, b, lineHeight, originX, originY, itemCount, interactiveState,
+        return new RenderMeta(clipRect, borderRadii, circleBorder, fontHeight, b, lineHeight, originX, originY, interactiveState,
                 roundedBorder);
     }
 

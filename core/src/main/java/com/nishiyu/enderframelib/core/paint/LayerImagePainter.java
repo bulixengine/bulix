@@ -36,7 +36,7 @@ final class LayerImagePainter {
     }
 
     private static RenderMeta layerMeta(ClipRect clip, Corners radii, float fontHVal, float ox, float oy) {
-        return new RenderMeta(clip, radii, null, fontHVal, 0f, 0f, ox, oy, 1, false, null);
+        return new RenderMeta(clip, radii, null, fontHVal, 0f, 0f, ox, oy, false, null);
     }
 
     /**
@@ -105,21 +105,25 @@ final class LayerImagePainter {
                         BoxDecorations.Rect t = new BoxDecorations.Rect(first.x(), first.y(), tw, th);
                         if (!(t.x() < paint.maxX() && t.maxX() > paint.x() && t.y() < paint.maxY() && t.maxY() > paint.y())) continue;
                         String tileSrc = url;
+                        RasterImage raster = null;
                         if (svg) {
-                            // SVG はタイルの大きさで描く（拡大しても滲まない）。届くまでは描かない
-                            tileSrc = svgLayer == null ? "" : RasterPainting.svgSrc(svgLayer.snapshot(), t.w(), t.h(), ImageFitMode.FILL, t.w(), t.h(), currentColor(box), devicePixelRatio);
+                            // SVG はタイルの大きさで描いた画素を項目が持つ（拡大しても滲まない）。届くまでは描かない
+                            tileSrc = "";
+                            raster = svgLayer == null ? null : RasterPainting.svgImage(svgLayer.snapshot(), t.w(), t.h(), ImageFitMode.FILL, t.w(), t.h(),
+                                    currentColor(box), devicePixelRatio);
                         }
                         if (imageMeta == null) {
                             ClipRect layerClip = intersectClip(elements, clip, paint, paintRadii, id);
-                            imageMeta = new RenderMeta(layerClip, null, null, fontHVal, 0f, 0f, ox, oy, 1, false, null);
+                            imageMeta = new RenderMeta(layerClip, null, null, fontHVal, 0f, 0f, ox, oy, false, null);
                         }
                         long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, part)
                                 : maskLayers ? PaintParts.maskTile(i, part) : PaintParts.backgroundTile(i, part));
                         part++;
                         ItemProps tileEvents = events;
-                        if (cx > 1 || cy > 1) {
+                        if (cx > 1 || cy > 1 || raster != null) {
                             scratchImageEvents.copyFrom(events);
-                            tileEvents = scratchImageEvents.imageRepeat(new ImageRepeat(cx, cy));
+                            tileEvents = scratchImageEvents.content(raster);
+                            if (cx > 1 || cy > 1) tileEvents.imageRepeat(new ImageRepeat(cx, cy));
                         }
                         addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, t.x(), t.y(), t.w(), t.h(), tileSrc,
                                 0, 0, tileEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, imageMeta, bglPartKey);
@@ -179,19 +183,17 @@ final class LayerImagePainter {
         List<BorderImage.Cell> cells = BorderImage.cells(box.style, size[0], size[1], bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box),
                 new float[]{bounds.bT(box), bounds.bR(box), bounds.bB(box), bounds.bL(box)}, owner.rootW(), owner.rootH());
         if (cells.isEmpty()) return false;
-        RenderMeta meta = new RenderMeta(clip, null, null, fontHVal, ox, oy, 1, false);
+        RenderMeta meta = new RenderMeta(clip, null, null, fontHVal, ox, oy, false);
         int part = 0;
         for (BorderImage.Cell c : cells) {
             long biKey = PaintSupport.partKey(box, PaintParts.borderImage(part++));
-            ItemProps cellEvents = events;
-            if (c.nx() > 1 || c.ny() > 1) {
-                scratchImageEvents.copyFrom(events);
-                cellEvents = scratchImageEvents.imageRepeat(new ImageRepeat(c.nx(), c.ny()));
-            }
+            scratchImageEvents.copyFrom(events);
+            ItemProps cellEvents = scratchImageEvents.content(new ImageCrop(c.sx(), c.sy(), c.sw(), c.sh()));
+            if (c.nx() > 1 || c.ny() > 1) cellEvents.imageRepeat(new ImageRepeat(c.nx(), c.ny()));
             RenderMeta cellMeta = c.clip() == null ? meta
-                    : new RenderMeta(intersectClip(elements, clip, c.clip(), null, id), null, null, fontHVal, ox, oy, 1, false);
+                    : new RenderMeta(intersectClip(elements, clip, c.clip(), null, id), null, null, fontHVal, ox, oy, false);
             addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, c.dx(), c.dy(), c.dw(), c.dh(),
-                    com.nishiyu.enderframelib.core.paint.CropSrc.of(c.sx(), c.sy(), c.sw(), c.sh(), url),
+                    url,
                     0, 0, cellEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, cellMeta, biKey);
         }
         return true;

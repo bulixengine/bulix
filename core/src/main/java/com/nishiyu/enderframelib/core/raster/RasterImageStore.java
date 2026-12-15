@@ -4,16 +4,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * ラスタライズした画像（インライン SVG・画像としての SVG）の置き場。表示項目の {@code raster:<key>} が指す先。
- *
- * 描画の項目は文字列しか持てないので、中身（{@link Pixmap}）はここに置き、キーで引く。
+ * ラスタライズした画像（インライン SVG・画像としての SVG）の覚え。同じ内容・大きさ・色の描き直しを省く。描く項目は画素を直に持つ
+ * （{@code paint.model.RasterImage}。M9-3B ② で、項目の文字 {@code raster:<key>} から描くたびにここを引き直す形を消した）。
  * キーには内容と大きさが入り、置き場の 1 つは描いた持ち主（字を引いた書体の解決。M8-3）も覚えるので、同じキーで同じ持ち主なら
  * 同じ画素（版は変わらない）。持ち主が違えば描き直して版を上げる（書体の違う面が同じ SVG の字を前の面の書体で描いた画素を
  * 使い回さない）。古いものから捨てる。
  */
 public final class RasterImageStore {
 
-    public static final String PREFIX = "raster:";
     private static final int MAX_ENTRIES = 96;
 
     /** 置き場の 1 つ: 画素と、それを描いた持ち主（参照で比べる）。 */
@@ -39,29 +37,11 @@ public final class RasterImageStore {
         return e;
     }
 
-    public static synchronized RasterImageEntry get(String key) {
-        Slot s = ENTRIES.get(key);
-        return s == null ? null : s.entry();
-    }
-
     public static synchronized int size() {
         return ENTRIES.size();
     }
 
     public static synchronized void clear() {
         ENTRIES.clear();
-    }
-
-    /** 表示項目の {@code text} に入れる値。 */
-    public static String src(String key) {
-        return PREFIX + key;
-    }
-
-    public static boolean isRasterSrc(String src) {
-        return src != null && src.startsWith(PREFIX);
-    }
-
-    public static String keyOf(String src) {
-        return src.substring(PREFIX.length());
     }
 }

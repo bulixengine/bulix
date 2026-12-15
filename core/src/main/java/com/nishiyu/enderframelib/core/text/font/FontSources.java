@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.text.font;
 
+import com.nishiyu.enderframelib.core.net.ResourceUrls;
+
 import com.nishiyu.enderframelib.core.net.DataUri;
 import com.nishiyu.enderframelib.core.net.SafeHttpClient;
 
@@ -92,10 +94,10 @@ public final class FontSources implements FontFaceRules.FontReader {
         if (source == null || source.isBlank()) return null;
         String src = source.trim();
         if (DataUri.is(src)) return DataUri.decode(src, MAX_BYTES); // 復号の前に長さで断る（M6g ⑤）
-        if (src.startsWith("classpath:")) return readClasspath(src.substring(10));
+        if (ResourceUrls.isClasspath(src)) return readClasspath(src.substring("classpath:".length()));
         String resolved = resolve(src);
         if (resolved == null) return null;
-        if (resolved.startsWith("http://") || resolved.startsWith("https://")) return readHttp(resolved);
+        if (ResourceUrls.isHttp(resolved)) return readHttp(resolved);
         Path path = resolved.startsWith("file:") ? Path.of(URI.create(resolved)) : Path.of(resolved);
         if (!Files.isRegularFile(path) || Files.size(path) > MAX_BYTES) return null;
         return Files.readAllBytes(path);
@@ -106,16 +108,16 @@ public final class FontSources implements FontFaceRules.FontReader {
     public Path locate(String source) throws IOException {
         if (source == null || source.isBlank()) return null;
         String src = source.trim();
-        if (DataUri.is(src) || src.startsWith("classpath:")) return null;
+        if (DataUri.is(src) || ResourceUrls.isClasspath(src)) return null;
         String resolved = resolve(src);
-        if (resolved == null || resolved.startsWith("http://") || resolved.startsWith("https://")) return null;
+        if (resolved == null || ResourceUrls.isHttp(resolved)) return null;
         Path path = resolved.startsWith("file:") ? Path.of(URI.create(resolved)) : Path.of(resolved);
         return Files.isRegularFile(path) && Files.size(path) <= MAX_BYTES ? path : null;
     }
 
     /** {@code src} を絶対の場所にする。絶対でなければ基準からの相対。 */
     String resolve(String src) {
-        if (src.startsWith("http://") || src.startsWith("https://") || src.startsWith("file:")) return src;
+        if (ResourceUrls.isHttp(src) || src.startsWith("file:")) return src;
         // C:\fonts\a.ttf のようなドライブ付きの絶対パスは、スキームではない
         boolean drive = src.length() > 2 && Character.isLetter(src.charAt(0)) && src.charAt(1) == ':'
                 && (src.charAt(2) == '\\' || src.charAt(2) == '/');
@@ -123,7 +125,7 @@ public final class FontSources implements FontFaceRules.FontReader {
         if (drive || src.startsWith("/") || base.isEmpty()) {
             return src;
         }
-        if (base.startsWith("http://") || base.startsWith("https://")) {
+        if (ResourceUrls.isHttp(base)) {
             return URI.create(base).resolve(src.replace(" ", "%20")).toString();
         }
         Path b = base.startsWith("file:") ? Path.of(URI.create(base)) : Path.of(base);

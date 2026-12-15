@@ -54,7 +54,6 @@ class DrawOpsTest {
         assertEquals(m.originX(), item.originX(), what + "originX");
         assertEquals(m.originY(), item.originY(), what + "originY");
         assertEquals(m.interactiveState(), item.interactiveState(), what + "interactive");
-        assertEquals(m.itemCount(), item.itemCount, what + "itemCount");
         assertEquals(h.parentId(), item.parentId(), what + "parentId");
         assertEquals(h.parentKey(), item.parentKey(), what + "parentKey");
         assertEquals(h.fontFamily(), item.fontFamily(), what + "fontFamily");
@@ -84,9 +83,9 @@ class DrawOpsTest {
         return item;
     }
 
-    private static final RenderMeta META = new RenderMeta(null, null, null, 13f, 0f, 0f, 2f, 3f, 1, false, null);
-    /** 付帯情報も参照も持たないメタ 1 つの表: 個数 1・位置 1・固定の 7 語。 */
-    private static final int META_TABLE = 1 + 1 + 7;
+    private static final RenderMeta META = new RenderMeta(null, null, null, 13f, 0f, 0f, 2f, 3f, false, null);
+    /** 付帯情報も参照も持たないメタ 1 つの表: 個数 1・位置 1・固定の 6 語。 */
+    private static final int META_TABLE = 1 + 1 + 6;
 
     private static void add(DrawOpsBuilder b, ElementType type, long key, float x, String text, int color,
                             RenderMeta meta, boolean line, float baseline, float lineH, int run) {
@@ -377,10 +376,10 @@ class DrawOpsTest {
         DrawOpsBuilder.Hints negZero = new DrawOpsBuilder.Hints().parent(base, 0L).shadow(-0.0f, null);
         DrawOpsBuilder.Hints keyOnly = new DrawOpsBuilder.Hints().parent(null, 0x99L); // ID の無い親の錨の鍵だけ
         RenderMeta[] metas = {
-                new RenderMeta(clip, radii, null, 14f, 11f, 18f, 0.25f, 0.75f, 3, true, null),
-                new RenderMeta(null, null, null, 12f, 0f, 0f, 0.5f, 0.5f, 1, false, null),
+                new RenderMeta(clip, radii, null, 14f, 11f, 18f, 0.25f, 0.75f, true, null),
+                new RenderMeta(null, null, null, 12f, 0f, 0f, 0.5f, 0.5f, false, null),
                 null,
-                new RenderMeta(null, null, null, -0.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null),
+                new RenderMeta(null, null, null, -0.0f, 0f, 0f, 0.5f, 0.5f, false, null),
                 RenderMeta.EMPTY,
                 null
         };
@@ -423,7 +422,7 @@ class DrawOpsTest {
             DrawOpsBuilder.Hints copy = new DrawOpsBuilder.Hints().parent(new String("x"), 3L);
             add(b, ElementType.RECT, 0L, i, "", 0, null, false, 0f, 0f, -1);
             b.add(ElementType.RECT, 0, ImageFitMode.FILL, 0L, i, 0f, 1f, 1f, "", 0, 0, null, 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
-                    AnimationSpec.NONE, new RenderMeta(null, null, null, 13f, 0f, 0f, 2f, 3f, 1, false, null), i % 2 == 0 ? h : copy,
+                    AnimationSpec.NONE, new RenderMeta(null, null, null, 13f, 0f, 0f, 2f, 3f, false, null), i % 2 == 0 ? h : copy,
                     false, 0f, 0f, -1);
         }
         // 空の付帯情報（-0 だけを含む）とメタ無しの命令はメタを持たない

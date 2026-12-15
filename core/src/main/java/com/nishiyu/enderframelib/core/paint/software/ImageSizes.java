@@ -12,8 +12,6 @@ public final class ImageSizes {
     private ImageSizes() {}
 
     public static final IntrinsicSizeResolver STANDARD = src -> {
-        com.nishiyu.enderframelib.core.paint.model.TextureRef t = com.nishiyu.enderframelib.core.paint.model.TextureRef.parse(src);
-        if (t != null) return new int[]{Math.round(t.regionWidth()), Math.round(t.regionHeight())};
         ImageProvider.Image img = ImageProvider.standard().load(src, 0, 0);
         if (img == null || img.pixmap().width() <= 0 || img.pixmap().height() <= 0) return null;
         return new int[]{img.pixmap().width(), img.pixmap().height()};

@@ -19,7 +19,6 @@ import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.PaintParts;
 
-import java.util.Map;
 import com.nishiyu.enderframelib.core.paint.model.*;
 import com.nishiyu.enderframelib.core.css.model.TextAlign;
 import com.nishiyu.enderframelib.core.css.model.Visibility;
@@ -228,15 +227,5 @@ final class PaintSupport {
         return BoxDecorations.intersectClipRect(
                 parent, x0, y0, x1, y1, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3,
                 ell, ownerId, ClipRect.appendChain(parent, chainOwn, ownerId, ox, oy));
-    }
-
-    static float parseFloatAttr(Map<String, String> map, String key, float fallback) {
-        String val = map.get(key);
-        if (val == null || val.isEmpty()) return fallback;
-        try {
-            return Float.parseFloat(val.trim());
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
     }
 }
