@@ -10,13 +10,13 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M9-3B](#m9-3b) ②**（残る視覚値と描画命令の型付き化: グラデーション〈`Gradients#PARSE_CACHE`〉・`border-image` の残り・`object-position`・影・角丸と、描画で値の字句を読み直す所〈`CssSyntax#VALUE_CACHE`〉）。MOD の側は [M6a-4](#m6a-4)（Bulix への改名）。前の段の未記録の後退（段 1 の ruby 3 本。M9-3B ① の到達点）は ② の前に原因の段を探して直す。直近に完了した段の内訳・結果・試験は各節の到達点にある: [M9-3B ①](#m9-3b)（背景・マスクの層と枠画像の並べ方の型、画像の大きさ、敷き詰めの項目）、[M8-14](#m8-14)（局所操作の解き直し。リサイズが全ての要素を解き直していた）、[M8-13](#m8-13)（全体の font-size の成形の費用）、[M9-2K](#m9-2k)（描く費用。①〜③・P2）、[M9-3C](#m9-3c)（要素定義の登録表。決定 DM）、[M9-2G](#m9-2g)、[M9-2J](#m9-2j)、[M9-2F](#m9-2f)、[M6a-0](#views)・[M6a-1](#m6a-1)（独立）、[M6a-2](#m6a-2)・[M6a-3](#m6a-3)（MOD の分離。決定 DL）。2026-12-14 に足した段（M9-2K・M8-14・M8-15〜20・M7-8・M9-3C）の理由は §3.1 の冒頭。担当の段の無い既知の欠陥は §1.6 の「未割り当て」（M8-14 で見つけた要素あたりの解き方の費用と行の前処理のやり直しは、記憶を足すかの判断が要る）。
+**次は [M9-3B](#m9-3b) ② の残り**（描画で値の字句を読み直す残りの 19 ファイル 79 件〈`BoxAnimation`・`ControlPainter`・`ImageProvider`・`TextureRef` ほか〉と `CssSyntax#VALUE_CACHE`、`DrawOps`・`MetaWords`・`OpItem` の不要な欄、多段勾配の命令）。グラデーション・`border-image` の `slice`・`width`・`outset`・`object-position`・影は型にした（M9-3B ② の到達点）。MOD の側は [M6a-4](#m6a-4)（Bulix への改名）。M9-3B ① で記録した ruby の後退 3 本は、`793eda80`（M9-3C ①）が `display: ruby` を block から inline に替えて ruby の中身を描くようになり、試験と参照の両方が描かない偶然の一致が外れたもの（戻さない。注記の配置は [M8-20](#m8-20)）。直近に完了した段の内訳・結果・試験は各節の到達点にある: [M9-3B ①・②](#m9-3b)（背景・マスクの層と枠画像の並べ方の型、画像の大きさ、敷き詰めの項目。グラデーション・枠画像の辺・`object-position`・影の型）、[M8-14](#m8-14)（局所操作の解き直し。リサイズが全ての要素を解き直していた）、[M8-13](#m8-13)（全体の font-size の成形の費用）、[M9-2K](#m9-2k)（描く費用。①〜③・P2）、[M9-3C](#m9-3c)（要素定義の登録表。決定 DM）、[M9-2G](#m9-2g)、[M9-2J](#m9-2j)、[M9-2F](#m9-2f)、[M6a-0](#views)・[M6a-1](#m6a-1)（独立）、[M6a-2](#m6a-2)・[M6a-3](#m6a-3)（MOD の分離。決定 DL）。2026-12-14 に足した段（M9-2K・M8-14・M8-15〜20・M7-8・M9-3C）の理由は §3.1 の冒頭。担当の段の無い既知の欠陥は §1.6 の「未割り当て」（M8-14 で見つけた要素あたりの解き方の費用と行の前処理のやり直しは、記憶を足すかの判断が要る）。
 
 | 項目 | 2026-12-15 時点 |
 | --- | --- |
-| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜14、M9-1、M9-2 ①・A・B・H・C・D・I・E・F・J・G、M9-2K、M9-3A・C、M6a-0〜3、M6g-0。M6 の完了分は §3.0。M9-3B のうち文字指定の型付き化と ①（背景・マスクの層・枠画像の並べ方）は完了 |
+| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜14、M9-1、M9-2 ①・A・B・H・C・D・I・E・F・J・G、M9-2K、M9-3A・C、M6a-0〜3、M6g-0。M6 の完了分は §3.0。M9-3B のうち文字指定の型付き化と ①（背景・マスクの層・枠画像の並べ方）は完了、② はグラデーション・枠画像の辺・`object-position`・影まで |
 | 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）、Grid の dense・空の auto-fit（M8-11）、兄弟の `:has()`（M7-7）、前回断片の照合（M8-12）、大量の OOF の振り分け（M9-2B）、インライン・原子・sticky の祖先の効果と深い OOF の描画順（M9-2C）、描画・当たり判定・ホイールの順と切り抜きの共有（M9-2D）、背景効果のある差分描画の全面化（M9-2I）、§1.1 の P1 のうち保持の拒否の持ち越し（M9-2E）、スクロール専用の保持の経路（M9-2F）、§1.6 の P1 のうち資源の予算（M9-2J）を解消 |
-| 直近の WPT | 段 1 は **10,238 / 21,018**、段 2 は **1,059 / 3,414**（M9-3B ① の一覧の更新で段 1 +631・段 2 +7。この段の変更の分は段 1 +625・段 2 +1・後退 0〈同じ WPT の木で HEAD を走らせた結果との比〉。残りは前の段の未記録の増減〈段 1 +9・ruby の −3、段 2 +6〉）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4。段 1 の数える不合格の 79% は実装済みの機能の不整合で、系統を M8-15〜20・M7-8・M9-3B に割り当てた（§1.7） |
+| 直近の WPT | 段 1 は **10,243 / 21,018**、段 2 は **1,059 / 3,414**（M9-3B ② で段 1 +5〈`border-image` の `width`・`outset`・略記。css-borders 120 → 125〉・後退 0。M9-3B ① の一覧の更新で段 1 +631・段 2 +7。ruby の −3 は M9-3C ① で偶然の一致が外れたもの〈§0 の次の段〉）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4。段 1 の数える不合格の 79% は実装済みの機能の不整合で、系統を M8-15〜20・M7-8・M9-3B に割り当てた（§1.7） |
 | 性能の現在地 | §1.6 の実測した P0 は全て解消（GPU 作業層は M9-2H、Grid の dense は M8-11、兄弟セレクタは M7-7、前回断片の照合は M8-12、大量の OOF の振り分けは M9-2B、背景効果のある差分描画の全面化は M9-2I）。全体の文字サイズ変更は M8-13 で Chrome 比の cpu 0.37〜0.77・styleLayout 0.45〜1.07。残る P1 は Chrome 比の draw（M9-2K で内訳を削った。残る静止のアニメーションの GL と font-size の GL は毎フレームの項目の走査という同じ根で、スパイクで決める）（静止時の起床は M6a-1、資源の予算は M9-2J で解消）。局所操作の styleLayout は M8-14 で解き直す要素の数が全ての場面で Chrome と同じになり、幅の変更は 0.48〜0.83（varied-list を除く）。残る hover の 19〜21 倍（2 要素あたりの解き方の費用）と varied-list の幅の変更の 2.12 倍（行の前処理のやり直し）は §1.6 の未割り当て。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4、別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
 | 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
@@ -202,7 +202,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21。`:mod` は Java 21・NeoForge 1.21.1。`:core-desktop` と `:core-vulkan` は Java 25 |
 | MOD との境界 | ビルドは `:mod` → `:core` 系の一方向。互いのファイルを道で読まない（M6a-2。`ModIsolationTest`・`ModHealthRatchetTest`）。試験の実文書は `TestDocuments`（testFixtures）、MOD の番人は MOD の試験。MOD は core の内部の型・パッケージ 95 個を 67 ファイルから使う（台帳 `mod-internal-imports.txt`。`core.paint`・`core.dom` は 40 個）。MOD だけが呼ぶ core の口 66 個は `test-only-code.txt` の `HOST`。MOD の JAR は core 系のクラスを展開して入れる（M6a-5 で jarJar）。`:core` 系に Minecraft の名前は無い（M6a-3。`coreHoldsNoHostNames`）: 要素の既定のスタイルとチャットの色は MOD の `ElementProvider#styleSheet`（利用者の層）、書体の名前は MOD の判定（`FontFaceRules.prefersHostFont` へ渡す）、テーマと同梱 UI の名前空間は MOD の資源の読み口（`McResources`）、設定（`api.config`・`EnderFrameBuiltInConfig`）と開発キットは MOD |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`。描画側は `RenderFrame.at` で補間を継続。リモート画像は取得側で復号する（固有の大きさは `<img>` も背景・マスクの層も箱の組み立てで箱へ写し〈`BoxExtras`・`LayerImageSizes`〉、取得が済むと台帳がその要素を作り直す。M9-3B ①）。ビューポートの大きさの変化は台帳に積まず、解き方の差し替え（`FragmentPipeline#restyleWith`）が視口に依る要素とルート要素だけを解き直す（`@media` が替われば全て）。予約が残る間は `FrameRequests#resizePending` がホストを起こす（M8-14） |
-| スタイル | `PropertySpecs` → 生成された型・文法 → `CompiledDeclarations` → 不変のスタイル群。`CssMath` と `CssUnits` が数式と単位を扱う。`<integer>` の 5 プロパティは `long`（`auto` は `Style.NO_INTEGER`。`Style.integer`・`hasInteger` で読む）。合成が読む視覚値は `Storage.VALUE` の不変の型（`TransformList`・`FilterList`・`ClipPath`・`ImageLayers`。宣言は `.typed("css.型::解く口")`。M9-3A）: `Storage.VALUE` の値は全て、宣言の値 `SpecifiedValue` を作るときに生成した `TypedValues` で 1 度だけ型にし、照合した全要素が共有する（群を組むたびに解き直さない）。関数・単位・種類はそこで解き、寸法に依る長さは `LengthResolver.CompiledLength` の式のまま持って描く側が箱の寸法で解く。等しさと算出値の書き方は宣言の文字のまま |
+| スタイル | `PropertySpecs` → 生成された型・文法 → `CompiledDeclarations` → 不変のスタイル群。`CssMath` と `CssUnits` が数式と単位を扱う。`<integer>` の 5 プロパティは `long`（`auto` は `Style.NO_INTEGER`。`Style.integer`・`hasInteger` で読む）。合成が読む視覚値は `Storage.VALUE` の不変の型（`TransformList`・`FilterList`・`ClipPath`・`ImageLayers`。宣言は `.typed("css.型::解く口")`。M9-3A）: `Storage.VALUE` の値は全て、宣言の値 `SpecifiedValue` を作るときに生成した `TypedValues` で 1 度だけ型にし、照合した全要素が共有する（群を組むたびに解き直さない）。関数・単位・種類はそこで解き、寸法に依る長さは `LengthResolver.CompiledLength` の式のまま持って描く側が箱の寸法で解く。描画は `CompiledLength` を直に読まず、型の口（`CssGradient`・`BorderImageEdges`・`ShadowList`・`LayerPositions.Axis`）が px に解く（入れ子の型を 2 つ以上のパッケージから引かない）。`object-position` はシーンを組むときに項目の欄 `ObjectPosition` へ解く（M9-3B ②）。等しさと算出値の書き方は宣言の文字のまま |
 | 箱 | `InvalidationSets` と `InvalidationScope` で変更範囲を決める（`:has()` の先行する兄弟は `+` の段の数 `precedingSpan`。M7-7）。兄弟を対象にする `:has()` の照合は相対セレクタの形で候補を絞り、単純な `~` は 1 回の組み立ての作業域 `SiblingHasScan` を使う。希少な入力は `BoxExtras` に閉じ、置換要素には `ReplacedInput.Kind` を渡す |
 | レイアウト | `LogicalBox`、`BoxSizing`、`Baselines` が軸・寸法・基準線を決める。段組は `ColumnFlow` と `Fragmenter`。アンカーの位置指定と物理座標の変換境界を維持する。Grid の自動配置は `GridOccupancy`（lane ごとの 64 位置のビット列。dense は幅・位置ごとに入らない lane の次を覚える）。空の `auto-fit` は全て空でも潰し、線は潰す前の番号で解いて写す（M8-11）。前回の子の断片は `PriorChildren` で引く（グリッド・flex の項目・流れの外の箱・段組のスパナー。順に当たれば 1 回、外れたら鍵の表を 1 度。ブロックの流れは `BlockFlow.Cursor`、表は `TablePriors`。M8-12） |
 | 行と書体 | `InlineItemsBuilder`、`InlineBidi`、`InlineLineBuilder` が行を作り、`OtShaper` が成形する。描画側で再度並べ替えない。成形は要求ごとの `OtShaper.Plan`（lookup の並びと、当たるために並びに要る字形: 1 字で当たる lookup の最初の字と GDEF のマークの和＋2 字以上を照らす lookup ごとの 2 つの集合）で、どの lookup も当たらない並びを成形せず字ごとの経路で測る（大きさに依らない）。掛ける側は lookup ごとの要約 `GlyphDigest` に無い字で副表を引かない（M8-13）。書体の記憶 `positionMemo` の値は成形した並び `ShapedText` か成形しない並び `Plain`（幅と、描く側が求めた送り位置）で、行を組む側は語の範囲のまま引く（`FontFace#advance(text, start, end, style)`） |
@@ -262,7 +262,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 18 | [M9-2K](#m9-2k) | スクロール・補間・字形の描く費用（Chrome 比の draw）を内訳から削り、`scrolllive` の退行を戻す | **完了**（2026-12-14）。①・②・③・補間の終わりの全面・層の出入りの全面・P2。残る静止のアニメーションの GL と画像の縮小はスパイクで決める |
 | 19 | [M8-13](#m8-13) | 文字サイズ変更の一時確保と計算を測定し、支配的な箇所を削減 | 完了（2026-12-15）。成形を要約と要る字形の集合で飛ばし、語の幅を範囲で引く。Chrome 比の cpu 0.37〜0.77 |
 | 20 | [M8-14](#m8-14) | hover・幅・文字の変更で解き直す要素と組み直す箱を減らす（Chrome 比の styleLayout） | 完了（2026-12-15）。解き直す要素の数は全ての場面で Chrome と同じ。リサイズが全ての要素を解き直していたのを直した。要素あたりの費用と行の前処理は §1.6 の未割り当て |
-| 21 | [M9-3B](#m9-3b) | 残る視覚値・描画命令を型付き化。描画での CSS 再解析を 0 にする（命令の語彙は M9-3C のもの）。背景・枠・画像の WPT の系統（§1.7） | 文字指定・① 完了。② は未着手 |
+| 21 | [M9-3B](#m9-3b) | 残る視覚値・描画命令を型付き化。描画での CSS 再解析を 0 にする（命令の語彙は M9-3C のもの）。背景・枠・画像の WPT の系統（§1.7） | 文字指定・① 完了。② はグラデーション・枠画像の辺・`object-position`・影まで（2026-12-15） |
 | 22 | [M9-4](#m9-4) | 補間の所有者を 1 つにして M9 の完了判定を通す | 未着手 |
 | 23 | [M8-15](#m8-15) | 流れの外の箱の静的位置と縦書きの絶対配置（§1.1 の P1・WPT 548 件） | 未着手 |
 | 24 | [M8-16](#m8-16) | 行と文字の整形の不整合（`::first-letter`・改行・空白・行の高さ。WPT 1,105 件） | 未着手 |
@@ -287,7 +287,6 @@ M3f と M7-0 の移行は完了した。下表は `static-state-classification.t
 | :--- | :--- | :---: |
 | `CssSyntax#VALUE_CACHE` | 値の文字列 → 字句の木（256 件・512 字まで）。残る読み手は描画と補間が算出値の字句を読み直す所 | M9-3B |
 | `BoxAnimation#SHORTHAND_TRANSITION_CACHE` | `transition` の値 → 解析結果 | M9-4 |
-| `Gradients#PARSE_CACHE` | グラデーションの値 → 解析結果 | M9-3B |
 
 <a id="fixes"></a>
 
@@ -476,6 +475,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 #### M8-20　段 2 の断片化・包含・錨の不整合
 
 - **系統（452 件）**　css-break 137（overflow-clip 13・transform 13・flexbox 23）、css-contain 123（contain-layout-ink-overflow ほか）、css-anchor-position 119（段組の中の錨 12 ほか）、css-multicol 34、css-ruby 17。
+- ruby の注記（`<rt>`）の配置は未実装。`793eda80`（M9-3C ①）で `display: ruby` が block から inline になり中身を描くようになって、試験と参照の両方が描かなかった偶然の一致で合っていた `ruby-base-different-size`・`ruby-bidi-004`（段 2）・`letter-spacing-212`（段 1）が落ちた（2026-12-15 に二分探索で特定。描いた絵で確かめた）。注記の配置を入れてこの 3 本を戻す。
 - css-shapes（`shape-outside` 202）と css-text-decor の未実装のプロパティは機能の追加なので、ここに入れない（[機能計画](ENGINE_FEATURE_PLAN.md)）。
 
 ### 3.5 M9　描画・シーン・合成・補間
@@ -776,7 +776,9 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 **到達点（① 2026-12-15）**　背景・マスクの層の `position`・`size`・`repeat`・`origin`/`clip`・`mask-mode` と `border-image-source`・`border-image-repeat` を宣言の表で `Storage.VALUE` の型にした（`LayerPositions`・`LayerSizes`・`LayerRepeats`・`LayerBoxes`・`MaskModes`・`ImageLayers`・`BorderImageRepeat`）。長さは `CompiledLength`（`calc()` も 1 つの値）、語は大文字・小文字を問わない。`ImageLayers` は層ごとの URL と `image-set()` の候補を 1 度だけ読む。凍結した例外 `BoxDecorations#POSITION_CACHE`・`REPEAT_CACHE` を消し、描画の `css-parse` は 22 ファイル 225 件 → 196 件（`BoxDecorations` 39 → 16・`SceneLayerProps` 9 → 3）、`css-helper` は 10 ファイル 36 件 → 9 ファイル 33 件。直した欠陥は 3 つ。(1) 背景の `url()` の画像の固有の大きさを描画がホストの解決だけから引き、単体のビューと WPT の道具では画像が配置領域いっぱいに伸びた。箱の組み立てでビューの画像の読み方の大きさを箱へ写し（`LayerImageSizes`。`BoxExtras` の欄）、取得が済んだら台帳が背景の画像を持つ要素を作り直す。WPT の道具も `<img>` と背景に画像の大きさを渡す（以前は渡さず、両側とも画像を描かない偶然の一致があった）。(2) 敷き詰めを 1 枚 1 項目にして 1 層 400 項目で打ち切り、小さな画像は箱の一部しか描かなかった。隙間なく並ぶ軸を格子に並べた 1 項目（`ImageRepeat`。命令の語の欄）にし、並べた画素は描画器が元の画素ごとに作って使い回す（`RepeatedImages`。描画器 1 つが持つ）。タイルを伸ばすときは描画器が 1 枚ずつ自分の縁で止めて貼る（並べた 1 枚を伸ばすと継ぎ目に隣の色が 1/4 混ざった。変異で再現）。(3) `border-image-repeat` を読まずに全ての区画を伸ばした。WPT は一覧の更新で段 1 +631・段 2 +7（CSS2 +421・css-backgrounds +61・css-sizing +39・css-flexbox +38・css-borders +26 ほか）。この段の変更の分は段 1 +625・段 2 +1・後退 0（同じ木で HEAD を走らせた結果との比）。途中の版で敷き詰めの上限が外れて 8 本、並べた 1 枚を伸ばして 2 本が落ち、上の (2) で全て戻した。前の段（`feec3c16` 以降、一覧を更新していなかった間）の未記録の増加（段 1 +9・段 2 +6）と後退 3 本（`ruby-base-different-size`・`ruby-bidi-004`・`letter-spacing-212`。ruby の注記の位置）と JS 未実行の印の 2 本を、HEAD の実行で確かめて一覧から外した（原因の段は未特定）。試験は `TypedBackgroundLayersTest` 9 件・`BorderImageRepeatTest` 4 件・`AsyncImageDecodeTest#backgroundImagesTakeTheirSizeWhenTheRemoteImageArrives`。`costGate` は 35 行の確保が減った（描くたびの背景の値の区切り直しが消えた。`oof-siblings-1000 resizeexact` −37.6%・`showcase style` −22.7%・各文書の `open` −8〜10% ほか。HEAD の worktree では全行が基準の内）ので、その 35 行の基準を締めた。Linux だけで基準の下へずれた 4 行（`animation_test.html hover`・`hover cpu`・`hud_test.html text`・`text cpu`。Linux の親との交互 A/B で −5〜8% を確かめた）は Windows と Linux の実測の中間に締めた。`memoryAndLatencyGate` は緑。画像の層と枠の画像の描き方は `LayerImagePainter` に切り出した（`BoxDecorationPainter` が 600 行を超えたため）。
 
-**残り（②）**　グラデーション（`Gradients#PARSE_CACHE`）、`border-image` の `slice`・`width`・`outset`（文字列の分割。`rem` 固定）、`object-position`（`ObjectFit` の書体の寸法の無視）、影・角丸の型、描画で値の字句を読み直す所（`CssSyntax#VALUE_CACHE`）、`DrawOps`・`MetaWords`・`OpItem` の不要な欄、多段勾配の命令。グラデーションの敷き詰めは 1 層 400 タイルの上限が残る。
+**到達点（② 2026-12-15 の途中）**　グラデーションを `CssGradient`（線形・放射・円錐。色の止まり〈色と素の `currentcolor` の印・位置の `CompiledLength`・中間の印〉、補間の色空間、放射の大きさの語と中心の `LayerPositions.Position`。円錐の角度は宣言の解析で割合へ）にし、`ImageLayers` が層ごとに 1 度だけ読む。凍結した例外 `Gradients#PARSE_CACHE` を消した。`border-image-slice`・`width`・`outset` は `BorderImageEdges`（1〜4 値の展開と `fill`。長さは `CompiledLength`）にし、描画はビューポートと字の大きさで解く（以前は `rem` を 16px、`vw`・`vh` を 0 で読んだ）。`border-image-outset` は読んでいなかったので実装した（枠画像の領域を外へ広げる）。`object-position` は `LayerPositions` にし、シーンを組むときに要素の字の大きさ・ビューポートで余白の一次式 `ObjectPosition` に解いて項目の型付きの欄（`MetaWords#POSITION`）で描画器と当たり判定へ渡す（以前は項目の属性の文字列を置くたびに区切り直し、`em` は 16px、`calc()`・`vw` は読めずに中央だった）。`box-shadow`・`text-shadow` は `ShadowList`（影ごとの長さ・色・`inset`）にし、描くたびの区切り直しを消した。描画の `css-parse` は 22 ファイル 196 件 → 19 ファイル 79 件（`Gradients` 55・`ObjectFit` 25・`BorderImage` 19・`BoxDecorations` 16 → 2 ほか）、`css-helper` は 9 ファイル 33 件 → 6 ファイル 16 件、描画の単位の表は 10 → 1 件。WPT は段 1 +5（`border-image-011`・`border-image-shorthand-003`・`border-image-width-005`・`006`・`009`）・後退 0（同じ木で HEAD との比）。試験は `TypedGradientsTest` 5 件・`BorderImageEdgesTest` 3 件・`ShadowListTest` 2 件・`ImageSourcesTest#objectPositionResolvesFontViewportAndCalcLengths` と、既存の試験を型の口へ移したもの。角丸は既に `Corners` で解いた値を共有しており、描画の読み直しは無い。
+
+**残り（②）**　描画で値の字句を読み直す残りの 19 ファイル 79 件（`BoxAnimation` 14〈補間の値。M9-4 と重なる〉・`ControlPainter` 12・`ImageProvider` 12・`TextureRef` 8・`CropSrc` 5 ほか）と `CssSyntax#VALUE_CACHE`、`DrawOps`・`MetaWords`・`OpItem` の不要な欄、多段勾配の命令。グラデーションの敷き詰めは 1 層 400 タイルの上限が残る。
 
 <a id="m9-4"></a>
 
@@ -957,7 +959,7 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 | 区分 | 合格 / 分母 | 判定 |
 | --- | --- | --- |
-| 段 1 | **10,238 / 21,018（48.7%）** | M9-3B ① の一覧の更新で +631（この段の分は +625・後退 0。背景の画像の大きさ・敷き詰め・`border-image-repeat`。CSS2 +421・css-backgrounds +61・css-sizing +39・css-flexbox +38・css-borders +26 ほか）。前の段の未記録の増加 +9 と後退 3 本（ruby の注記の位置。原因の段は未特定）を合わせて記録した。GA 目標は M6g ② で確定。GA 後の目標は 90% 以上 |
+| 段 1 | **10,243 / 21,018（48.7%）** | M9-3B ② で +5（`border-image` の `width`・`outset`・略記。css-borders 120 → 125）・後退 0。M9-3B ① の一覧の更新で +631（この段の分は +625・後退 0。背景の画像の大きさ・敷き詰め・`border-image-repeat`。CSS2 +421・css-backgrounds +61・css-sizing +39・css-flexbox +38・css-borders +26 ほか）。前の段の未記録の増加 +9 と後退 3 本（ruby。`793eda80` で偶然の一致が外れた。M8-20）を合わせて記録した。GA 目標は M6g ② で確定。GA 後の目標は 90% 以上 |
 | 段 2 | **1,059 / 3,414** | M9-3B ① の一覧の更新で +7（この段の分は +1。前の段の未記録の増加 +6〈css-ruby +4 ほか〉）、後退 0 |
 | 構文・算出値 | 6,477 / 10,637 | `WptParsingRatchetTest` の記録。M9-2A で `order-computed` +2（2^24 を超える整数）。文法 313 / 313 を維持 |
 | スモーク | 756 件・42 仕様 | M8-7 ⑥ 時点の選定規模。Linux を含む CI で継続 |
@@ -967,7 +969,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | 主な対象 | 集計 |
 | --- | --- |
 | 段 1・配置とテキスト | CSS2 4,435/6,133、css-position 53/329、css-writing-modes 481/1,210、css-text 577/1,476、css-grid 860/1,468、css-flexbox 855/1,315、css-tables 127/297、css-sizing 323/634、selectors 158/770 |
-| 段 1・描画 | compositing 35/67、css-backgrounds 196/490、css-borders 120/274、css-masking 118/505、css-transforms 357/915、filter-effects 165/372 |
+| 段 1・描画 | compositing 35/67、css-backgrounds 196/490、css-borders 125/274、css-images 170/384、css-masking 118/505、css-transforms 357/915、filter-effects 165/372 |
 | 段 2 | css-break 334/667、css-multicol 316/608、css-anchor-position 29/441、css-will-change 41/53、css-logical 44/89 |
 
 ### 4.4 構造・性能の基準
@@ -979,7 +981,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | 拡張性 | CSS 追加 / 視覚機能追加 / 標準の要素の追加・修正の手編集 | 宣言 1 ファイル（新列挙なら 2）と Gradle 自動生成 / 視覚機能 8〜12 ファイル / 要素: 既存の部品を使う要素は定義 1 ファイル（`StandardElements`）と `ua.css`（`meter` で確かめた。2026-12-14・M9-3C ②。前は `progress` 9・`select` 14 ファイル）。部品の見た目の修正は部品の関数 1 ファイル、新しい部品は部品の列挙・関数・`BoxItemPainter` の分けの 3 か所を足す | 宣言元を維持 / 視覚機能 4 ファイル以内 / 要素は定義 1 ファイルと `ua.css`（M9-3C） |
 | 構造 | 描画命令の部品の種類 / 要素の性質の判定元 | **0**（2026-12-14・M9-3C ②。前は `ElementType` の 10 種 `INPUT`〜`A`）/ **1**（要素定義の登録表 `ElementRegistry`。2026-12-14・M9-3C ①。前は `ElementTraits`・`BoxRole`・`ReplacedElements`・`ReplacedInput` の 4 か所） | 0 / 1（要素定義の登録表。M9-3C） |
 | CSS | スタイル 7 群の文字列欄 / 数式 / 単位表 | M8-9 ① で 72/208、`CssMath` と `CssUnits` が各 1 | 複合値を型付き化し、数式・単位の決定元を維持 |
-| 境界 | `css-parse` / `dom-tag` | レイアウトはいずれも 0。描画は 22 ファイル 196 件（2026-12-15・M9-3B ①。M9-3C ② で 225 件、M9-3A で 25 ファイル 237 件、その前は 28 ファイル 333 件。`css-helper` は 9 ファイル 33 件、前 10 ファイル 36 件）/ **0**（2026-12-14・M9-3C ①。前は 11 ファイル 31 件） | `css-parse` は M9-3B、`dom-tag` は M9-3C で 0。補助関数の再解析も確認 |
+| 境界 | `css-parse` / `dom-tag` | レイアウトはいずれも 0。描画は 19 ファイル 79 件（2026-12-15・M9-3B ② の途中。`css-helper` は 6 ファイル 16 件。① で 22 ファイル 196 件、M9-3C ② で 225 件、M9-3A で 25 ファイル 237 件、その前は 28 ファイル 333 件。`css-helper` は 9 ファイル 33 件、前 10 ファイル 36 件）/ **0**（2026-12-14・M9-3C ①。前は 11 ファイル 31 件） | `css-parse` は M9-3B、`dom-tag` は M9-3C で 0。補助関数の再解析も確認 |
 | 構造 | 保持プロトコル / 補間の所有者 | **1**（2026-12-14・M9-2F。前は 2）/ 2 | 補間の所有者は M9-4 で 1 |
 | 構造 | 縦書きの旧経路 / 後処理の段組切り出し / レイアウトの DOM 直接参照 | M8 完了時に各 0 | 0 を維持。寸法と基準線の式は `BoxSizing` と `Baselines` に集約 |
 | 操作 | 順序・精度・保持の履歴依存・ビュー混入 | Top Layer の順序と整数の精度は M9-2A で不一致 0（`TopLayerOrderTest`・`CssIntegerPrecisionTest`）。描画・当たり判定・ホイールの順と切り抜きは M9-2D で不一致 0（`SharedHitOrderTest`。4 文書の全点で画素の色と当たった箱が一致）。保持の拒否の履歴依存は M9-2E で 0（透明 → 不透明・逆向き・別文書・同じ鍵で変形・倍率・不透明度 0 の 11 例。CPU・GL・Vulkan で保持の採否が入力どおり、毎フレーム全面描画と画素一致）。ビュー混入は M6a-0 で不一致 0（`SurfaceContextIsolationTest`。2 面 × 6 フレーム × 4 通りの全画素・翻訳・文字の幅） | 不一致 0 を維持 |
