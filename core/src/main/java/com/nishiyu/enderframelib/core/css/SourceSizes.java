@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.core.css;
 import com.nishiyu.enderframelib.core.media.ImageChoice;
 import com.nishiyu.enderframelib.core.media.ImageSources;
 import java.util.List;
-import java.util.Map;
 
 /**
  * {@code <img sizes>} の描画幅（HTML §4.8.4.3.? の source size list）と、{@code srcset}・{@code sizes}・{@code src} の属性からの候補の選択。
@@ -52,12 +51,10 @@ public final class SourceSizes {
         };
     }
 
-    /** {@code <img>} の属性（{@code srcset} / {@code sizes} / {@code src}）から選ぶ。何も無ければ null。 */
-    public static ImageChoice forImg(Map<String, String> attrs, double vw, double vh, double dppx) {
-        return forImg(attrs.get("src"), attrs.get("srcset"), attrs.get("sizes"), vw, vh, dppx);
-    }
-
-    /** {@code src} / {@code srcset} / {@code sizes} の値（無ければ null）から選ぶ。何も無ければ null。 */
+    /**
+     * {@code <img>} の {@code src} / {@code srcset} / {@code sizes} の値（無ければ null）から選ぶ。何も無ければ null。選ぶのは箱の組み立て
+     * （{@code ReplacedInput}）の 1 か所だけで、寸法・描画・透過の当たり判定はその値を読む（M9-3B ②）。
+     */
     public static ImageChoice forImg(String src, String srcset, String sizes, double vw, double vh, double dppx) {
         if (srcset == null || srcset.isBlank()) {
             return src == null || src.isBlank() ? null : new ImageChoice(src.trim(), 1);

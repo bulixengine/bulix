@@ -3,8 +3,6 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.core.dom.element.ControlKind;
 import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
-import com.nishiyu.enderframelib.core.media.ImageChoice;
-import com.nishiyu.enderframelib.core.css.SourceSizes;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.dom.element.CustomElementPainter;
 import com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot;
@@ -62,14 +60,11 @@ final class ControlPainter {
                                   BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
                                   int transDur, AnimationSpec colorBgAnim) {
         Style st = box.style.typed();
-        // img は srcset / sizes から密度に合う候補を選ぶ（無ければ src）
-        ImageChoice chosen = box.def.role() == ElementRole.IMG
-                ? SourceSizes.forImg(box.values().attrs(), decor.rootW(), decor.rootH(), decor.devicePixelRatio()) : null;
-        String src = Style.or(st.rare.src, chosen != null ? chosen.url() : box.values().attrs().getOrDefault("src", ""));
-        com.nishiyu.enderframelib.core.dom.element.CustomElementPainter hostPainter = box.def.host();
-        if (hostPainter != null) src = hostPainter.resolveSrc(box.values().attrs(), src);
-
-        boolean gif = box.def.role() == ElementRole.IMG && isRemoteGif(src);
+        // 中身の出どころは箱の組み立てが 1 度だけ選んだ値（img の srcset の候補・ホストの解決。寸法と透過の当たり判定も同じ値。M9-3B ②）。
+        // 置換要素でない audio は src 属性
+        com.nishiyu.enderframelib.core.box.ReplacedInput r = box.replaced();
+        String src = r != null ? r.source() : box.values().attr("src", "");
+        boolean gif = r != null && r.gif();
         ElementType type = box.def.mediaPlayer() || gif ? ElementType.VIDEO : ElementType.IMAGE;
         ItemProps mediaEvents = partsEvents;
         if (type == ElementType.VIDEO) { // GIF は音の無い繰り返しの動画として扱う。video / audio は属性で決める
@@ -103,17 +98,6 @@ final class ControlPainter {
         if (position != ObjectPosition.CENTER) imageEvents = mediaEvents.copy().objectPosition(position);
         long mediaKey = PaintSupport.partKey(box, PaintKeys.PART_MEDIA);
         addElement(elements, type, fitMode, innerX, innerY, innerW, innerH, src, color, bgColor, imageEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, mediaKey);
-    }
-
-    /** 動画デコーダで再生する GIF（パスが .gif の http(s) URL）。それ以外は従来どおり静止画。 */
-    static boolean isRemoteGif(String src) {
-        if (src == null || !(src.startsWith("https://") || src.startsWith("http://"))) return false;
-        int end = src.length();
-        int cut = src.indexOf('?');
-        if (cut >= 0) end = cut;
-        cut = src.indexOf('#');
-        if (cut >= 0 && cut < end) end = cut;
-        return src.substring(0, end).toLowerCase(java.util.Locale.ROOT).endsWith(".gif");
     }
 
     /** インライン {@code <svg>}。内容は SVG の木から描く画素にして、画像と同じ経路で置く。 */
