@@ -13,6 +13,7 @@ import java.util.Map;
 
 import com.nishiyu.enderframelib.core.paint.ShaderGradientEmulator;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -433,27 +434,22 @@ public class PaintModelTest {
         assertNotNull(g);
         assertEquals(90, g.angle(), 0.001);
         assertEquals(3, g.stops().size());
-        List<ShaderGradient> segments = Gradients.shaderGradients(g, new BoxDecorations.Rect(0, 0, 100, 10), 320, 200, 16, 16);
-        assertEquals(2, segments.size(), "停止点 3 つは区間 2 つ");
-        assertEquals(RED, segments.get(0).color0());
-        assertEquals(GREEN, segments.get(0).color1());
-        assertEquals(GREEN, segments.get(1).color0());
-        assertEquals(0xFF0000FF, segments.get(1).color1());
+        ShaderGradient multi = Gradients.shaderGradient(g, new BoxDecorations.Rect(0, 0, 100, 10), 320, 200, 16, 16);
+        assertArrayEquals(new int[]{RED, GREEN, 0xFF0000FF}, multi.colors(), "停止点 3 つの 1 命令");
         // 区間の境目は 25%（線の長さ 100px の 25px）
-        assertEquals(0.25f, 1f / segments.get(0).gradB()[2], 0.001f, "最初の区間の幅は 25%");
+        assertArrayEquals(new float[]{0f, 0.25f, 1f}, multi.positions(), 0.001f, "停止点の位置");
 
         // to top は下から上へ: 上が終点
         CssGradient.LinearGradient up = (CssGradient.LinearGradient) CssGradient.parse("linear-gradient(0.5turn, rgb(255, 0, 0), rgb(0, 255, 0))");
         assertEquals(180, up.angle(), 0.001);
         CssGradient.LinearGradient top = (CssGradient.LinearGradient) CssGradient.parse("linear-gradient(to top, rgb(255, 0, 0), rgb(0, 255, 0))");
-        List<ShaderGradient> t = Gradients.shaderGradients(top, new BoxDecorations.Rect(0, 0, 10, 10), 320, 200, 16, 16);
+        ShaderGradient t = Gradients.shaderGradient(top, new BoxDecorations.Rect(0, 0, 10, 10), 320, 200, 16, 16);
         assertEquals(GREEN, ShaderGradientEmulator.colorOf(t, 5, 0.01f), "上は終点の緑");
         assertEquals(RED, ShaderGradientEmulator.colorOf(t, 5, 9.99f), "下は始点の赤");
 
         // 45deg の正方形は左下が始点、右上が終点で、左上と右下は同じ位置（中間の色）
         CssGradient.LinearGradient diag = (CssGradient.LinearGradient) CssGradient.parse("linear-gradient(45deg, rgb(255, 0, 0), rgb(0, 0, 255))");
-        List<ShaderGradient> d = Gradients.shaderGradients(diag, new BoxDecorations.Rect(0, 0, 10, 10), 320, 200, 16, 16);
-        assertEquals(1, d.size());
+        ShaderGradient d = Gradients.shaderGradient(diag, new BoxDecorations.Rect(0, 0, 10, 10), 320, 200, 16, 16);
         assertEquals(RED, ShaderGradientEmulator.colorOf(d, 0, 10) & 0xFFFFFFFF, "左下は始点");
         assertEquals(0xFF0000FF, ShaderGradientEmulator.colorOf(d, 10, 0), "右上は終点");
         assertEquals(ShaderGradientEmulator.colorOf(d, 0, 0), ShaderGradientEmulator.colorOf(d, 10, 10), "45deg の左上と右下は同じ位置");
@@ -466,10 +462,10 @@ public class PaintModelTest {
     }
 
     @Test
-    public void testMultiStopGradientIsDrawnBySegmentsOfTheShader() {
+    public void testMultiStopGradientIsDrawnByOneShaderOp() {
         Rendered r = render("<div id=\"a\" style=\"width: 60px; height: 20px; border-radius: 8px; background-image: linear-gradient(to right, rgb(255, 0, 0), rgb(0, 255, 0), rgb(0, 0, 255));\"></div>");
         List<TestItem> segments = parts(r, "a_bgl0");
-        assertEquals(2, segments.size(), "停止点 3 つは区間 2 つ（帯に刻まず、同じ矩形を重ねる）");
+        assertEquals(1, segments.size(), "停止点 3 つも 1 命令（帯に刻まず、区間ごとの矩形も重ねない。M9-3B ②）");
         for (TestItem s : segments) {
             assertNotNull(s.shaderGradient(), "シェーダーのグラデーション");
             // 角丸の形は塗る範囲（箱）そのものの半径で、祖先のクリップ（ここでは無し）とは別に持つ。
@@ -479,8 +475,7 @@ public class PaintModelTest {
             assertEquals(segments.getFirst().x(), s.x());
             assertEquals(segments.getFirst().width(), s.width());
         }
-        assertEquals(GREEN, segments.getFirst().shaderGradient().color1());
-        assertEquals(GREEN, segments.get(1).shaderGradient().color0());
+        assertArrayEquals(new int[]{RED, GREEN, 0xFF0000FF}, segments.getFirst().shaderGradient().colors());
     }
 
     @Test
@@ -488,7 +483,7 @@ public class PaintModelTest {
         Rendered r = render("<div id=\"a\" style=\"width: 60px; height: 20px; background-image: repeating-linear-gradient(to right, rgb(255, 0, 0), rgb(0, 255, 0) 20px);\"></div>"
                 + "<div id=\"b\" style=\"width: 40px; height: 40px; background-image: conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255));\"></div>");
         List<TestItem> repeating = parts(r, "a_bgl0");
-        assertEquals(1, repeating.size(), "繰り返しも区間 1 つ（周期への畳みはシェーダーが行う）");
+        assertEquals(1, repeating.size(), "繰り返しも 1 命令（周期への畳みはシェーダーが行う）");
         assertTrue(repeating.getFirst().shaderGradient().repeatPeriod() > 0);
         List<TestItem> conic = parts(r, "b_bgl0");
         assertEquals(1, conic.size());

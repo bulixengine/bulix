@@ -473,6 +473,25 @@ class LwjglGlRenderBackendTest {
         assertMatchesCpu("<div style='width:80px;height:40px;background:repeating-linear-gradient(45deg,#ff0000 0,#ff0000 10px,#ffffff 10px,#ffffff 20px)'></div>", 100, 60, 1f, 8);
     }
 
+    /**
+     * 多段の勾配は 1 つの命令で、停止点を続きの複数のスロットに書く（M9-3B ②）: 色の切り替わり（同じ位置の停止点）・ヒント・透明と、
+     * 補間空間の刻み（停止点 65 = 続きのスロット 13）を、シェーダーの停止点の二分探索で描いて CPU と一致する。
+     */
+    @Test
+    void multiStopGradientSpanningSlotsMatchesCpu() {
+        requireGl();
+        String hard = "<div style='width:100px;height:60px;background:linear-gradient(80deg,#ff0000 10%,#ffff00 30%,#00ff00 30%,40%,"
+                + "rgba(0,0,255,0.4) 60%,#ff00ff 60% 75%,#000000)'></div>";
+        String oklab = "<div style='width:100px;height:60px;background:linear-gradient(to right in oklab,#ff0000,#00ff00,#0000ff)'></div>";
+        String conic = "<div style='width:80px;height:80px;background:conic-gradient(from 10deg,#f00,#f80,#ff0,#0f0,#0ff,#00f,#80f,#f0f,#f00)'></div>";
+        assertMatchesCpu(hard, 120, 80, 1f, 5, 24);
+        assertMatchesCpu(oklab, 120, 80, 1f, 5);
+        assertMatchesCpu(conic, 100, 100, 1f, 6);
+        try (GlRenderBackend g = gpu(oklab, 120, 80, 1f)) {
+            assertEquals(1, g.gpuShapeCount(), "補間空間の刻みも 1 つの図形（以前は 64 の区間の図形）");
+        }
+    }
+
     @Test
     void gradientUnderRotationMatchesCpu() {
         assertMatchesCpu("<div style='margin:20px;width:60px;height:30px;background:linear-gradient(#ff0000,#0000ff);transform:rotate(20deg)'></div>", 100, 100, 1f, 8);

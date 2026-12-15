@@ -25,12 +25,12 @@ showcase text cpu | allocBytes=69376 drawn=600 elements=164 items=639
 showcase style cpu | allocBytes=55660 drawn=600 elements=164 items=634
 showcase scroll cpu | allocBytes=776 drawn=0 elements=164 items=634
 large-list hover cpu | allocBytes=21385 drawn=600 elements=506 items=2512 allocTol=8
-voidwave.html hover | allocBytes=144827 drawn=600 elements=503 items=1707
-voidwave.html scroll | allocBytes=1773 drawn=600 elements=503 items=1707
-voidwave.html text | allocBytes=53083 drawn=600 elements=503 items=1707
-surface_test.html hover | allocBytes=221907 drawn=600 elements=123 items=465 allocTol=8
-surface_test.html scroll | allocBytes=10788 drawn=600 elements=123 items=463
-surface_test.html text | allocBytes=39631 drawn=600 elements=123 items=463
+voidwave.html hover | allocBytes=144827 drawn=600 elements=503 items=1698
+voidwave.html scroll | allocBytes=1773 drawn=600 elements=503 items=1698
+voidwave.html text | allocBytes=53083 drawn=600 elements=503 items=1698
+surface_test.html hover | allocBytes=221907 drawn=600 elements=123 items=456 allocTol=8
+surface_test.html scroll | allocBytes=10788 drawn=600 elements=123 items=454
+surface_test.html text | allocBytes=39631 drawn=600 elements=123 items=454
 animation_test.html hover | allocBytes=105945 drawn=600 elements=229 items=914 allocTol=7
 animation_test.html text | allocBytes=51546 drawn=600 elements=229 items=919
 media_test.html text | allocBytes=59785 drawn=600 elements=331 items=1261 allocTol=25
@@ -39,18 +39,18 @@ item_block_test.html text | allocBytes=47178 drawn=600 elements=506 items=1776
 machine_ui.html scroll | allocBytes=1328 drawn=0 elements=22 items=64
 machine_ui.html text | allocBytes=27820 drawn=600 elements=22 items=64 allocTol=8
 guidebook text | allocBytes=20740 drawn=600 elements=119 items=523 allocTol=20
-voidwave.html open | allocBytes=8540886 drawn=600 elements=503 items=1707 allocTol=8
-surface_test.html open | allocBytes=3153217 drawn=600 elements=123 items=463
+voidwave.html open | allocBytes=8540886 drawn=600 elements=503 items=1698 allocTol=8
+surface_test.html open | allocBytes=3153217 drawn=600 elements=123 items=454
 animation_test.html open | allocBytes=4412221 drawn=600 elements=229 items=914
 media_test.html open | allocBytes=5167755 drawn=600 elements=331 items=1256
 hud_test.html open | allocBytes=659874 drawn=600 elements=22 items=60 allocTol=8
 item_block_test.html open | allocBytes=7039916 drawn=600 elements=506 items=1771
 machine_ui.html open | allocBytes=625797 drawn=600 elements=22 items=64 allocTol=8
 guidebook open | allocBytes=1518088 drawn=600 elements=119 items=524 allocTol=8
-voidwave.html hover cpu | allocBytes=640173 drawn=600 elements=503 items=1707
-surface_test.html hover cpu | allocBytes=305535 drawn=600 elements=123 items=465
-surface_test.html scroll cpu | allocBytes=56666 drawn=600 elements=123 items=463
-surface_test.html text cpu | allocBytes=102320 drawn=600 elements=123 items=463
+voidwave.html hover cpu | allocBytes=640173 drawn=600 elements=503 items=1698
+surface_test.html hover cpu | allocBytes=305535 drawn=600 elements=123 items=456
+surface_test.html scroll cpu | allocBytes=56666 drawn=600 elements=123 items=454
+surface_test.html text cpu | allocBytes=102320 drawn=600 elements=123 items=454
 animation_test.html hover cpu | allocBytes=249999 drawn=600 elements=229 items=914
 animation_test.html text cpu | allocBytes=183937 drawn=600 elements=229 items=919
 media_test.html text cpu | allocBytes=127659 drawn=600 elements=331 items=1261

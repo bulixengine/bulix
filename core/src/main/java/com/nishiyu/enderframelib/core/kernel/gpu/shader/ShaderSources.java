@@ -328,16 +328,17 @@ public final class ShaderSources {
                 }
                 if (a <= 0.0) discard;
                 if (op == 5) {
-                    vec4 gA = extF4(0), gB = extF4(4), gc0 = extF4(8), gc1 = extF4(12);
-                    vec2 rep = vec2(extF(16), extF(17));
-                    int g = int(floor(gA.w + 0.5));
-                    int kind = g % 10;
-                    int bounds = g / 10;
+                    // 多段のグラデーション（M9-3B ②）: 頭 8 つ（形の値・種類・g3・繰り返し・停止点の数）と、停止点ごとに 6 つ（位置・ヒント・RGBA）
+                    vec4 gA = extF4(0);
+                    float g3 = extF(4);
+                    vec2 rep = vec2(extF(5), extF(6));
+                    int n = int(extF(7) + 0.5);
+                    int kind = int(floor(gA.w + 0.5));
                     float u;
                     if (kind == 1) {
                         u = vLocal.x * gA.x + vLocal.y * gA.y + gA.z;
                     } else if (kind == 2) {
-                        u = length(vec2((vLocal.x - gA.x) * gA.z, (vLocal.y - gA.y) * gB.x));
+                        u = length(vec2((vLocal.x - gA.x) * gA.z, (vLocal.y - gA.y) * g3));
                     } else {
                         float v = atan(vLocal.x - gA.x, -(vLocal.y - gA.y)) * 0.15915494 - gA.z;
                         u = v - floor(v);
@@ -346,10 +347,17 @@ public final class ShaderSources {
                         float d = u - rep.x;
                         u = rep.x + (d - rep.y * floor(d / rep.y));
                     }
-                    float t = (u - gB.y) * gB.z;
-                    if (((bounds & 1) != 0 && t < -0.001) || ((bounds & 2) != 0 && t > 1.001)) discard;
-                    t = clamp(t, 0.0, 1.0);
-                    if (gB.w != 1.0) t = pow(t, gB.w);
+                    // 塗る区間は位置が u 以下の最後の停止点（0〜n−2）から始まる区間（同じ位置の停止点は後ろ。ShaderGradient#segmentAt）
+                    int lo = 0, hi = n - 2;
+                    while (lo < hi) {
+                        int mid = (lo + hi + 1) / 2;
+                        if (extF(8 + 6 * mid) <= u) lo = mid; else hi = mid - 1;
+                    }
+                    float p0 = extF(8 + 6 * lo), p1 = extF(14 + 6 * lo);
+                    float t = p1 > p0 ? clamp((u - p0) / (p1 - p0), 0.0, 1.0) : (u >= p1 ? 1.0 : 0.0);
+                    float e = extF(9 + 6 * lo);
+                    if (e != 1.0) t = pow(t, e);
+                    vec4 gc0 = extF4(10 + 6 * lo), gc1 = extF4(16 + 6 * lo);
                     float ga = mix(gc0.a, gc1.a, t);
                     if (ga <= 0.0) discard;
                     col = vec4(mix(gc0.rgb * gc0.a, gc1.rgb * gc1.a, t) / ga, ga);

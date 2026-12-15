@@ -148,17 +148,12 @@ final class ItemRaster {
         final int rx0 = r[0], rx1 = r[2], ry0 = r[1];
         // 軸平行の姿勢では局所の x は列だけ、y は行だけで決まる（逆変換を画素ごとにしない）。被覆率 1 の内側の列の範囲 [spLo, spHi) と、
         // 内側の行（行ごとに判定）を作り、その中は被覆率・クリップの計算を省く。範囲の外と姿勢が斜めのときは従来の画素ごとの経路。
-        if (backend.queue.last() instanceof PixelOps.GradientOp prev && prev.px == px
-                && prev.accepts(g, gdx, gdy, r, inv, x0, y0, x1, y1, rx, ry, clip, opacity)) {
-            prev.add(g); // 同じ形の区間が続いた（多段の勾配）: 1 つの命令の表に束ねる（M3g-4 ③）
-            return;
-        }
         PixelOps.GradientOp op = backend.pool.acquireGradient();
         op.hasCol = false;
         op.spLo = op.spHi = 0;
         op.px = px; op.w = w;
         op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
-        op.inv = inv; op.clip = clip; op.clipped = clipped; op.opacity = opacity; op.segCount = 0; op.add(g); op.gdx = gdx; op.gdy = gdy;
+        op.inv = inv; op.clip = clip; op.clipped = clipped; op.opacity = opacity; op.gradient = g; op.gdx = gdx; op.gdy = gdy;
         op.sx0 = x0; op.sy0 = y0; op.sx1 = x1; op.sy1 = y1; op.rx = backend.freezeRadii(rx); op.ry = backend.freezeRadii(ry); op.scale = scale;
         op.fIx0 = ix0; op.fIx1 = ix1; op.fIy0 = iy0; op.fIy1 = iy1;
         op.axis = backend.fastSolid && pose.b() == 0.0 && pose.c() == 0.0;

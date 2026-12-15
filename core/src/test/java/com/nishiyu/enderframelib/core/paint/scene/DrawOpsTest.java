@@ -329,8 +329,8 @@ class DrawOpsTest {
     private static DrawOpsBuilder.Hints fullHints(int seed) {
         return new DrawOpsBuilder.Hints().parent("owner-" + seed, 0x1234_0000_0000L + seed).title("tip " + seed)
                 .shadow(2.5f + seed, new ShadowShape(false, 1f, 2f, 3f, 4f, 0f, 0f, 0f, 0f))
-                .shaderGradient(new ShaderGradient(ShaderGradient.LINEAR, new float[]{1f, 0f, 0f, 1f}, new float[]{0f, 0f, 0f, 0f}, 0f, 0f,
-                        0xFF000000, 0xFFFFFFFF))
+                .shaderGradient(new ShaderGradient(ShaderGradient.LINEAR, 1f, 0f, 0f, 0f, 0f, 0f,
+                        new float[]{0f, 1f}, new float[]{1f}, new int[]{0xFF000000, 0xFFFFFFFF}))
                 .pointerEventsNone(true).transition(40 + seed, "ease-in", "opacity").skew(-7f).relativeOrigin(true).fontFamily("Mono")
                 .text(new com.nishiyu.enderframelib.core.paint.model.TextProps(300 + seed, true, 1.5f + seed, "kern=0", 87.5f,
                         3, true, 2f, 0xFF112233, com.nishiyu.enderframelib.core.paint.model.TextBlock.FIELD))

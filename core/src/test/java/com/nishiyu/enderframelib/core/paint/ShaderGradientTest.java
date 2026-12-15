@@ -18,7 +18,7 @@ import java.util.function.BiFunction;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * グラデーションをシェーダーの区間にする {@link Gradients#shaderGradients}。
+ * グラデーションをシェーダーの多段の 1 命令にする {@link Gradients#shaderGradient}（M9-3B ②）。
  * フラグメントシェーダーの計算を CPU で再現（{@link ShaderGradientEmulator}）して、
  * 停止点を直接引く基準の実装（{@code colorAt}）と画素ごとに比べる。
  */
@@ -36,15 +36,15 @@ public class ShaderGradientTest {
     /** 基準の位置 u（停止点の尺度）を返す関数と、同じ停止点・混合器で、全画素を比べる。 */
     private static void compare(String css, Gradient g, BiFunction<Float, Float, Double> position, ResolvedStops stops,
                                 boolean repeating, ColorParser.ColorMixer mixer, int tolerance) {
-        List<ShaderGradient> segments = Gradients.shaderGradients(g, TILE, W, H, FONT, FONT);
-        assertFalse(segments.isEmpty(), css + " はシェーダーで描ける");
+        ShaderGradient shader = Gradients.shaderGradient(g, TILE, W, H, FONT, FONT);
+        assertNotNull(shader, css + " はシェーダーで描ける");
         int checked = 0;
         for (float y = TILE.y() + 0.37f; y < TILE.y() + TILE.h(); y += 3.1f) {
             for (float x = TILE.x() + 0.41f; x < TILE.x() + TILE.w(); x += 2.9f) {
                 float u = position.apply(x, y).floatValue();
                 if (nearBoundary(stops, u, repeating)) continue;
                 int expected = Gradients.colorAt(stops, u, repeating, mixer);
-                int actual = ShaderGradientEmulator.colorOf(segments, x, y);
+                int actual = ShaderGradientEmulator.colorOf(shader, x, y);
                 assertColorClose(expected, actual, tolerance, css + " (" + x + ", " + y + ") u=" + u);
                 checked++;
             }
@@ -166,19 +166,38 @@ public class ShaderGradientTest {
     }
 
     @Test
-    @DisplayName("2 色は区間 1 つで、両側とも端の色が伸びる")
-    void twoStopsAreASingleOpenSegment() {
-        List<ShaderGradient> segments = Gradients.shaderGradients(
+    @DisplayName("2 色は停止点 2 つの 1 命令で、繰り返さない")
+    void twoStopsAreOneOp() {
+        ShaderGradient g = Gradients.shaderGradient(
                 (LinearGradient) CssGradient.parse("linear-gradient(to right, red 25%, blue 75%)"), TILE, W, H, FONT, FONT);
-        assertEquals(1, segments.size());
-        assertEquals(0, segments.getFirst().bounds(), "範囲の印なし");
-        assertEquals(0f, segments.getFirst().repeatPeriod());
+        assertArrayEquals(new float[]{0.25f, 0.75f}, g.positions(), 1e-6f);
+        assertArrayEquals(new int[]{0xFFFF0000, 0xFF0000FF}, g.colors());
+        assertArrayEquals(new float[]{1f}, g.hints());
+        assertEquals(0f, g.repeatPeriod());
+    }
+
+    @Test
+    @DisplayName("多段の色・同じ位置の停止点・補間空間の刻みは、区間の数によらず 1 命令（停止点の並びに持つ）")
+    void manyStopsStayOneOp() {
+        ShaderGradient hard = Gradients.shaderGradient((LinearGradient) CssGradient.parse(
+                "linear-gradient(to right, red 30%, lime 30%, blue 60%, yellow)"), TILE, W, H, FONT, FONT);
+        assertEquals(4, hard.stopCount(), "停止点の数そのまま（幅 0 の区間も残す）");
+        assertEquals(1, hard.segmentAt(0.3f), "同じ位置の停止点は後ろの区間（色の切り替わり）");
+        assertEquals(0, hard.segmentAt(0.29f));
+        assertEquals(2, hard.segmentAt(5f), "最後の停止点の先は最後の区間（端の色が伸びる）");
+        assertEquals(0, hard.segmentAt(-5f), "最初の停止点の手前は最初の区間");
+        ShaderGradient oklab = Gradients.shaderGradient((LinearGradient) CssGradient.parse(
+                "linear-gradient(to right in oklab, red, lime, blue)"), TILE, W, H, FONT, FONT);
+        assertEquals(1 + 2 * 32, oklab.stopCount(), "幅のある区間を 32 に刻む");
+        ShaderGradient zero = Gradients.shaderGradient((LinearGradient) CssGradient.parse(
+                "repeating-linear-gradient(red 10px, blue 10px)"), TILE, W, H, FONT, FONT);
+        assertArrayEquals(new int[]{0xFF0000FF, 0xFF0000FF}, zero.colors(), "周期が 0 の繰り返しは最後の色の単色");
     }
 
     @Test
     @DisplayName("大きさ 0 のタイルは何も描かない")
     void emptyTile() {
-        assertTrue(Gradients.shaderGradients((LinearGradient) CssGradient.parse("linear-gradient(red, blue)"),
-                new Rect(0, 0, 0, 10), W, H, FONT, FONT).isEmpty());
+        assertNull(Gradients.shaderGradient((LinearGradient) CssGradient.parse("linear-gradient(red, blue)"),
+                new Rect(0, 0, 0, 10), W, H, FONT, FONT));
     }
 }

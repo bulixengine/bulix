@@ -133,10 +133,10 @@ final class LayerImagePainter {
                 BoxDecorations.Rect t = grid.tile(tx, ty);
                 if (!(t.x() < paint.maxX() && t.maxX() > paint.x() && t.y() < paint.maxY() && t.maxY() > paint.y())) continue;
                 gradientTiles++;
-                // グラデーションはシェーダーが画素ごとに計算して描く（帯・格子の継ぎ目や段が出ない）。
-                // 停止点の多いものは区間ごとに同じ矩形へ重ねる（各区間は自分の範囲の外を捨てる）
-                List<ShaderGradient> shaderGradients = Gradients.shaderGradients(gradient, t, currentColor(box), offX, offY, rootW, rootH,
+                // グラデーションはシェーダーが画素ごとに計算して描く 1 つの多段の命令（帯・格子の継ぎ目や段が出ない。M9-3B ②）
+                ShaderGradient shader = Gradients.shaderGradient(gradient, t, currentColor(box), offX, offY, rootW, rootH,
                         box.style.fontSizePx(), box.style.rootFontSizePx());
+                if (shader == null) continue;
                 float gx0 = Math.max(t.x(), paint.x()), gy0 = Math.max(t.y(), paint.y());
                 float gx1 = Math.min(t.x() + t.w(), paint.x() + paint.w()), gy1 = Math.min(t.y() + t.h(), paint.y() + paint.h());
                 if (gx1 <= gx0 || gy1 <= gy0) continue;
@@ -146,22 +146,19 @@ final class LayerImagePainter {
                 // 合成した 1 つの角丸矩形（layerClip）は、祖先の縁が円や角丸の箱を切ると、切り口の角に半径を当てて形を歪め、
                 // 祖先が動くと矩形ごと動いてしまう。形（角丸）と切り取り（祖先）を分ければどちらも正確に描ける
                 scratchGradientEvents.copyFrom(events);
-                for (int si = 0, sn = shaderGradients.size(); si < sn; si++) {
-                    ShaderGradient segment = shaderGradients.get(si);
-                    scratchGradientEvents.shaderGradient(segment, localGradient);
-                    long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, part)
-                            : maskLayers ? PaintParts.maskTile(i, part) : PaintParts.backgroundTile(i, part));
-                    part++;
-                    RenderMeta gradientMeta;
-                    if (coversPaint) {
-                        gradientMeta = layerMeta(clip, paintRadii, fontHVal, ox, oy);
-                    } else {
-                        if (imageMeta == null) imageMeta = layerMeta(intersectClip(elements, clip, paint, paintRadii, id), null, fontHVal, ox, oy);
-                        gradientMeta = imageMeta;
-                    }
-                    addElement(elements, ElementType.RECT, gx0, gy0, gx1 - gx0, gy1 - gy0, "",
-                            0, 0, scratchGradientEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, gradientMeta, bglPartKey);
+                scratchGradientEvents.shaderGradient(shader, localGradient);
+                long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, part)
+                        : maskLayers ? PaintParts.maskTile(i, part) : PaintParts.backgroundTile(i, part));
+                part++;
+                RenderMeta gradientMeta;
+                if (coversPaint) {
+                    gradientMeta = layerMeta(clip, paintRadii, fontHVal, ox, oy);
+                } else {
+                    if (imageMeta == null) imageMeta = layerMeta(intersectClip(elements, clip, paint, paintRadii, id), null, fontHVal, ox, oy);
+                    gradientMeta = imageMeta;
                 }
+                addElement(elements, ElementType.RECT, gx0, gy0, gx1 - gx0, gy1 - gy0, "",
+                        0, 0, scratchGradientEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, gradientMeta, bglPartKey);
               }
             }
         }

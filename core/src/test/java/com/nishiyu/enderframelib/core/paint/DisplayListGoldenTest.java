@@ -153,8 +153,9 @@ public class DisplayListGoldenTest {
                 }
                 if (e.shaderGradient() != null) {
                     var g = e.shaderGradient();
-                    sb.append(String.format(Locale.ROOT, " shader=[kind=%d,#%08X,#%08X,bounds=%d]",
-                            g.kind(), g.color0(), g.color1(), g.bounds()));
+                    sb.append(String.format(Locale.ROOT, " shader=[kind=%d", g.kind()));
+                    for (int c : g.colors()) sb.append(String.format(Locale.ROOT, ",#%08X", c));
+                    sb.append(']');
                 }
                 if (e.roundedBorder() != null) {
                     RoundedBorderSpec rb = e.roundedBorder();

@@ -240,23 +240,48 @@ public final class GpuRecords {
         }
     }
 
-    /** 続きスロット {@code ext} にグラデーションのデータを書く（opcode 5）。色は非乗算の ARGB。 */
-    public void setPrimitiveGradient(int ext, float[] gradA, float[] gradB, float repeatOrigin, float repeatPeriod, int argb0, int argb1) {
-        for (int i = 0; i < 4; i++) {
-            primitives.putFloat(ext, 4 * i, gradA[i]);
-            primitives.putFloat(ext, 16 + 4 * i, gradB[i]);
-        }
-        putColor(ext, 32, argb0);
-        putColor(ext, 48, argb1);
-        primitives.putFloat(ext, 64, repeatOrigin);
-        primitives.putFloat(ext, 68, repeatPeriod);
+    /** 多段のグラデーションの続きスロットの float の数の頭（形の値・繰り返し・停止点の数）。停止点 1 つは {@link #GRADIENT_STOP_FLOATS}。 */
+    public static final int GRADIENT_HEAD_FLOATS = 8;
+    /** 停止点 1 つの float の数（位置・その停止点から始まる区間のヒントの指数・非乗算の RGBA）。 */
+    public static final int GRADIENT_STOP_FLOATS = 6;
+
+    /** 停止点 {@code stops} 個の多段のグラデーションが使う続きスロットの数。 */
+    public static int gradientSlots(int stops) {
+        int floats = GRADIENT_HEAD_FLOATS + GRADIENT_STOP_FLOATS * stops;
+        return (floats + PRIMITIVE_STRIDE / 4 - 1) / (PRIMITIVE_STRIDE / 4);
     }
 
-    private void putColor(int slot, int byteOffset, int argb) {
-        primitives.putFloat(slot, byteOffset, ((argb >> 16) & 0xFF) / 255f);
-        primitives.putFloat(slot, byteOffset + 4, ((argb >> 8) & 0xFF) / 255f);
-        primitives.putFloat(slot, byteOffset + 8, (argb & 0xFF) / 255f);
-        primitives.putFloat(slot, byteOffset + 12, ((argb >>> 24) & 0xFF) / 255f);
+    /**
+     * 続く {@link #gradientSlots} 個のスロット（{@code ext} から連続）に多段のグラデーションを書く（opcode 5。M9-3B ②）。頭は形の値
+     * {@code g0..g2}・種類・{@code g3}・繰り返しの始まりと周期・停止点の数、停止点ごとに位置・区間のヒントの指数・非乗算の RGBA。
+     * シェーダーは続きの float を通しの番号で読む（{@code extF(i)}）。
+     */
+    public void setPrimitiveGradient(int ext, int kind, float g0, float g1, float g2, float g3, float repeatOrigin, float repeatPeriod,
+                                     float[] positions, float[] hints, int[] colors) {
+        int n = positions.length;
+        putExt(ext, 0, g0);
+        putExt(ext, 1, g1);
+        putExt(ext, 2, g2);
+        putExt(ext, 3, kind);
+        putExt(ext, 4, g3);
+        putExt(ext, 5, repeatOrigin);
+        putExt(ext, 6, repeatPeriod);
+        putExt(ext, 7, n);
+        for (int j = 0; j < n; j++) {
+            int at = GRADIENT_HEAD_FLOATS + GRADIENT_STOP_FLOATS * j, argb = colors[j];
+            putExt(ext, at, positions[j]);
+            putExt(ext, at + 1, j + 1 < n ? hints[j] : 1f);
+            putExt(ext, at + 2, ((argb >> 16) & 0xFF) / 255f);
+            putExt(ext, at + 3, ((argb >> 8) & 0xFF) / 255f);
+            putExt(ext, at + 4, (argb & 0xFF) / 255f);
+            putExt(ext, at + 5, ((argb >>> 24) & 0xFF) / 255f);
+        }
+    }
+
+    /** 続きスロット {@code ext} から通しの float の番号 {@code index} へ書く（スロットを跨ぐ）。 */
+    private void putExt(int ext, int index, float v) {
+        int perSlot = PRIMITIVE_STRIDE / 4;
+        primitives.putFloat(ext + index / perSlot, 4 * (index % perSlot), v);
     }
 
     /** 続きスロット {@code ext} の float 欄 {@code index}（0 起点）へ書く。字形・画像・円の枠の追加データ用。 */
