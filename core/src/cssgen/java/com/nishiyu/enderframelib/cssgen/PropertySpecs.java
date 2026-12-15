@@ -150,7 +150,7 @@ final class PropertySpecs {
                 .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v").syntax(BORDER_LINE);
         for (String corner : List.of("top-left", "top-right", "bottom-right", "bottom-left")) {
             // 縦横 2 値を取れる（長さ 1 個では持てない）
-            paint("border-" + corner + "-radius", "0", LENGTH_PERCENTAGE).animatable().stored(Storage.TEXT).syntax("<length-percentage [0,∞]>{1,2}");
+            paint("border-" + corner + "-radius", "0", LENGTH_PERCENTAGE).animatable().typed("css.CornerRadius").syntax("<length-percentage [0,∞]>{1,2}");
         }
         paintShorthand("border-radius", "ShorthandExpanders::borderRadius", "border-top-left-radius", "border-top-right-radius",
                 "border-bottom-right-radius", "border-bottom-left-radius").apiSides("Value<Length>").syntax("<border-radius-value>");

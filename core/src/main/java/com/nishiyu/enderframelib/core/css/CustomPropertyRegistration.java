@@ -492,7 +492,7 @@ public final class CustomPropertyRegistration {
             case COLOR: {
                 String from = CssSyntax.serialize(a);
                 String to = CssSyntax.serialize(b);
-                return ColorParser.format(ColorParser.interpolate(ColorParser.parseColor(from), ColorParser.parseColor(to), t, "oklab"));
+                return ColorParser.format(ColorParser.OKLAB.mix(ColorParser.parseColor(from), ColorParser.parseColor(to), t));
             }
             case TRANSFORM_LIST:
                 return interpolateTransformList(a, b, t);

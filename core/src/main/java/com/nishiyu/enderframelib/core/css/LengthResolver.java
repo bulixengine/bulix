@@ -339,44 +339,13 @@ public class LengthResolver {
             CssProperty.BORDER_TOP_LEFT_RADIUS, CssProperty.BORDER_TOP_RIGHT_RADIUS,
             CssProperty.BORDER_BOTTOM_RIGHT_RADIUS, CssProperty.BORDER_BOTTOM_LEFT_RADIUS};
 
-    private static String cornerRadiusField(VisualStyle v, int i) {
+    private static CornerRadius cornerRadiusField(VisualStyle v, int i) {
         return switch (i) {
             case 0 -> v.borderTopLeftRadius;
             case 1 -> v.borderTopRightRadius;
             case 2 -> v.borderBottomRightRadius;
             default -> v.borderBottomLeftRadius;
         };
-    }
-
-    /**
-     * 四隅の半径（左上・右上・右下・左下の順）を角ごとのロングハンドから解く。
-     * 横の半径の % は箱の幅、縦の半径の % は箱の高さが基準。
-     *
-     * 何が壊れていたか: 以前は描画が {@code border-radius} の文字列だけを読んでいたので、
-     * {@code border-top-left-radius} が無視され、{@code border-radius} の後に 1 角だけ上書きすることもできなかった。
-     *
-     * この版は楕円の角を横と縦の半径の小さい方の円で近似する（オーバーフローのクリップなど円しか持たない所用）。
-     * 楕円のまま使うなら {@link #cornerRadiiXY}。
-     */
-/** 1 つの角の横と縦の半径（読んだ値。1 値の角は同じ列）。 */
-    private record CornerRadius(List<ComponentValue> x, List<ComponentValue> y) {
-        /** 角のロングハンドの値の語 {@code words}（1〜2 語）。空なら null。 */
-        static CornerRadius of(List<List<ComponentValue>> words) {
-            if (words.isEmpty()) return null;
-            return new CornerRadius(words.getFirst(), words.size() > 1 ? words.get(1) : words.getFirst());
-        }
-    }
-
-    /**
-     * 角ごとのロングハンドの字句 {@code values}（左上・右上・右下・左下）を読んだ半径。スタイルごとに 1 度（{@link CornerShape}）だけ読む
-     * （M8-4 ①: 以前は字句 → 展開・字句 → 語の 2 つのプロセスで共有する表を掛け、描くたびに引いていた）。
-     */
-    private static CornerRadius[] readCorners(String[] values) {
-        CornerRadius[] out = new CornerRadius[4];
-        for (int i = 0; i < 4; i++) {
-            out[i] = CornerRadius.of(CssSyntax.splitOnWhitespace(CssSyntax.trim(CssSyntax.parseComponentValues(values[i]))));
-        }
-        return out;
     }
 
     /**
@@ -402,54 +371,17 @@ public class LengthResolver {
      */
     private record CornerShape(CornerRadius[] corners, float[] unscaled, float needW, float needH) {
         static CornerShape of(ComputedStyle style) {
-            String[] values = cornerRadiusValues(style);
-            if (!isFixedRadiusValues(values)) return new CornerShape(readCorners(values), null, 0f, 0f);
-            float[] r = scanFixedRadii(values, style.fontSizePx(), style.rootFontSizePx());
-            if (r == null) {
-                r = cornerRadiiXY(readCorners(values), Float.MAX_VALUE, Float.MAX_VALUE, 0f, 0f, style.fontSizePx(), style.rootFontSizePx());
+            CornerRadius[] corners = new CornerRadius[4];
+            boolean fixed = true;
+            for (int i = 0; i < 4; i++) {
+                corners[i] = cornerRadiusField(style.typed().visual, i);
+                if (corners[i] != null && !corners[i].fixed()) fixed = false;
             }
-            // 絶対の長さの半径は縮めない値だけを持つ（読んだ字句の列はスタイルごとに持たない。保持ヒープ。M8-4 ①）
+            if (!fixed) return new CornerShape(corners, null, 0f, 0f);
+            float[] r = cornerRadiiXY(corners, Float.MAX_VALUE, Float.MAX_VALUE, 0f, 0f, style.fontSizePx(), style.rootFontSizePx());
+            // 絶対の長さの半径は縮めない値だけを持つ（読んだ角はスタイルごとに持たない。保持ヒープ。M8-4 ①）
             return new CornerShape(null, r, Math.max(r[0] + r[1], r[3] + r[2]), Math.max(r[4] + r[7], r[5] + r[6]));
         }
-    }
-
-    /**
-     * 絶対の長さの角の値（{@code 8px}・{@code 1em 4px}。数と英字の単位の 1〜2 語）を、字句の木も部分の文字列も作らずに縮めない半径
-     * {@code {rx0..rx3, ry0..ry3}} へ（スタイルが変わるたびに読むので割り当てない。M8-4 ①: 以前はプロセスで共有する表に語を覚えていた）。
-     * 数式・逃がし文字などを含めば null（呼び手が字句解析で読む）。
-     */
-    private static float[] scanFixedRadii(String[] values, float fontSize, float rootFontSize) {
-        float[] out = new float[8];
-        Metrics m = null;
-        for (int i = 0; i < 4; i++) {
-            String v = values[i];
-            int n = v.length(), s = 0, e = n;
-            while (s < e && v.charAt(s) == ' ') s++;
-            while (e > s && v.charAt(e - 1) == ' ') e--;
-            int space = v.indexOf(' ', s);
-            int xEnd = space >= 0 && space < e ? space : e, yStart = xEnd;
-            while (yStart < e && v.charAt(yStart) == ' ') yStart++;
-            if (yStart == e) yStart = s; // 1 語の角は横と縦が同じ
-            int yEnd = yStart == s ? xEnd : e;
-            if (m == null) m = Metrics.of(Float.MAX_VALUE, 0f, 0f, fontSize, rootFontSize);
-            float rx = scanLength(v, s, xEnd, m), ry = scanLength(v, yStart, yEnd, m);
-            if (Float.isNaN(rx) || Float.isNaN(ry)) return null;
-            if (rx <= 0 || ry <= 0) rx = ry = 0;
-            out[i] = rx;
-            out[4 + i] = ry;
-        }
-        return out;
-    }
-
-    /** {@code v} の {@code [from, to)} の長さ（px）。単位の無い数は 0（{@link #parseDim} と同じ）、読めない字句は NaN。 */
-    private static float scanLength(String v, int from, int to, Metrics m) {
-        if (from >= to) return Float.NaN;
-        int unitAt = NumberScan.unitStart(v, from, to);
-        if (unitAt < 0) return Float.NaN;
-        if (unitAt == to) return 0f;
-        CssUnits.Unit u = CssUnits.of(v, unitAt, to);
-        if (u == null || u.category != CssUnits.Category.LENGTH) return Float.NaN;
-        return (float) NumberScan.value(v, from, unitAt) * lengthUnitInPixels(u, m);
     }
 
     private static CornerShape cornerShape(ComputedStyle style) {
@@ -490,25 +422,6 @@ public class LengthResolver {
         return cornerRadiiXYShared(style, w, h, rootW, rootH).clone();
     }
 
-    private static String[] cornerRadiusValues(ComputedStyle style) {
-        VisualStyle v = style.typed().visual;
-        String[] values = new String[4];
-        for (int i = 0; i < 4; i++) {
-            String value = cornerRadiusField(v, i);
-            values[i] = value != null ? value : "0";
-        }
-        return values;
-    }
-
-    private static boolean isFixedRadiusValues(String[] values) {
-        for (int i = 0; i < values.length; i++) {
-            String v = values[i];
-            // 単位は CssUnits の表で引く（M8-4 ①。以前は vw・vh・vmin・vmax の部分文字列で、svh・cqw などを固定と読んだ）
-            if (v != null && UnitText.hasPercentOrViewportUnit(v)) return false;
-        }
-        return true;
-    }
-
     /**
      * {@code border-radius} のショートハンドの形（{@code 10px 20px / 5px} など）を 1 回だけ角ごとに読んだ半径。{@code clip-path:
      * inset(... round ...)} の算出値が持ち（{@code ClipPath}。M9-3A）、箱の寸法が分かったときに {@link #resolve} で解く。読めない値は全部 0。
@@ -521,7 +434,7 @@ public class LengthResolver {
             corners = new CornerRadius[4];
             for (int i = 0; i < 4; i++) {
                 ParsedValue v = expanded.get(CORNER_PROPERTIES[i]);
-                if (v != null) corners[i] = CornerRadius.of(CssSyntax.splitOnWhitespace(v.values()));
+                if (v != null) corners[i] = CornerRadius.of(v.text(), CssSyntax.trim(v.values()));
             }
         }
 
@@ -537,8 +450,8 @@ public class LengthResolver {
         for (int i = 0; i < 4; i++) {
             CornerRadius c = corners[i];
             if (c == null) continue;
-            float rx = parseDim(c.x, Metrics.of(w, rootW, rootH, fontSize, rootFontSize));
-            float ry = parseDim(c.y, Metrics.of(h, rootW, rootH, fontSize, rootFontSize));
+            float rx = c.x(w, rootW, rootH, fontSize, rootFontSize);
+            float ry = c.y(h, rootW, rootH, fontSize, rootFontSize);
             if (rx <= 0 || ry <= 0) rx = ry = 0;
             out[i] = rx;
             out[4 + i] = ry;
