@@ -17,8 +17,8 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
   - Text update (showcase page): `0.665 ms`
   - One scroll step on a 2,000-row list: `0.214 ms`
   - Opening the showcase page in a warm JVM: `3.63 ms`
-  - Document-wide `font-size` change across 2,000 rows that each have a different design: `38.67 ms`
-  - Compared with headless Chrome 158 on the same documents and inputs (CPU time per frame across all threads, Phase M6g-0, 2026-12-13), `:core` uses less CPU for inherited style changes and list resizing, about the same for list hover, scrolling and row insertion, and more for document-wide `font-size` changes, wheel scrolling and hover on the showcase page. See [BENCHMARK.md](../docs/BENCHMARK.md)
+  - Document-wide `font-size` change across 2,000 rows that each have a different design: `28.92 ms` (measured 2026-12-15)
+  - Compared with headless Chrome 158 on the same documents and inputs (CPU time per frame across all threads, Phase M6g-0, 2026-12-13), `:core` uses less CPU for inherited style changes, list resizing and document-wide `font-size` changes (re-measured 2026-12-15), about the same for list hover, scrolling and row insertion, and more for wheel scrolling and hover on the showcase page. See [BENCHMARK.md](../docs/BENCHMARK.md)
 - **Three interchangeable backends with pixel parity**:
   - **CPU** (in `:core`): 64×64 multithreaded tile rasterizer. No GPU and no window needed; works in headless, CI, and server environments.
   - **OpenGL 3.2+ Core** (`:core-gl`) and **Vulkan 1.1** (`:core-vulkan`): an SDF shader batches rounded rectangles, borders, shadows, gradients, and glyphs into instanced draws. Shapes the GPU path refuses fall back to a CPU layer.
@@ -38,7 +38,7 @@ All numbers come from [BENCHMARK.md](../docs/BENCHMARK.md) (section "公開し�
 
 Where `:core` is behind:
 
-- **Restyling is single-threaded.** A document-wide font-size change on a 2,000-row document whose rows each have a different design takes `38.67 ms` (1.8–4.3× Chrome's CPU time per frame in the M6g-0 comparison), and `EnderEngine.workerThreads(n)` does not change it (parallel restyling is planned after GA). Changing the inherited `color` on `body` of the same document takes `1.93 ms` since Phase M3d (measured 2026-12-03; about half of Chrome's CPU time per frame in the M6g-0 comparison).
+- **Restyling is single-threaded.** A document-wide font-size change on a 2,000-row document whose rows each have a different design takes `28.92 ms` (0.74× Chrome's CPU time per frame, re-measured 2026-12-15 after Phase M8-13), and `EnderEngine.workerThreads(n)` does not change it (parallel restyling is planned after GA). Changing the inherited `color` on `body` of the same document takes `1.93 ms` since Phase M3d (measured 2026-12-03; about half of Chrome's CPU time per frame in the M6g-0 comparison).
 - **Cold start** (process start → first frame, JDK 21, measured 2026-11-30): `438 ms` without system fonts and `543 ms` with them, against `290 ms` for Chrome (see the AOT cache section below).
 - **Retained heap**: about 19.7 MB and 6.8 MB for the 2,000-row benchmark documents. The comparison with Chrome's heap has not been re-measured on the current path.
 

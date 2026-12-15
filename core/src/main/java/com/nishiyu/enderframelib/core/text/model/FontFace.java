@@ -14,6 +14,14 @@ public interface FontFace {
     float advance(String text, FontStyle style);
 
     /**
+     * {@code text} の {@code [start, end)} の送り幅（{@code advance(text.substring(start, end), style)} と同じ値）。行を組む側が語を
+     * 測る口で、実装は部分文字列を作らずに覚えた値を引いてよい（M8-13）。
+     */
+    default float advance(String text, int start, int end, FontStyle style) {
+        return advance(start == 0 && end == text.length() ? text : text.substring(start, end), style);
+    }
+
+    /**
      * 縦書きで正立させる字を縦に並べた送り（px。M8-2。字送りを含む）。既定は字ごとに ascent + descent（縦の計量を持たない書体の
      * 代わりの値。Blink と同じ）。
      */

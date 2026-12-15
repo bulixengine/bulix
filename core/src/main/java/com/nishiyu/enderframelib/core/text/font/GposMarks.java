@@ -31,7 +31,7 @@ final class GposMarks {
                 int type = l.lookupType(li);
                 int flag = l.lookupFlag(li), filter = l.markFilteringSet(li);
                 for (int i = 0; i < b.length; i++) {
-                    if (l.skips(b.glyphs[i], flag, filter)) continue;
+                    if (!l.canMatch(li, b.glyphs[i]) || l.skips(b.glyphs[i], flag, filter)) continue; // 要約に無い字は付けない
                     for (int k = 0; k < l.subtableCount(li); k++) {
                         int st = l.subtable(li, k), ty = type;
                         if (type == 9) {
