@@ -93,6 +93,51 @@ class SvgImageDocumentTest {
         assertEquals(0, count(px, BLUE, 0, 0, W, H));
     }
 
+    /**
+     * 寸法も {@code viewBox} も無い SVG は固有の大きさも比も無いので、{@code background-size: auto} の背景は配置領域の大きさで描く（CSS Images 3
+     * §5.3 の既定の大きさ）。以前は 300×150 で描き、下半分の矩形（{@code y=50%}）が 25px しか見えなかった（WPT の mask-composite-1 の参照）。
+     */
+    @Test
+    void aSvgWithoutDimensionsFillsThePositioningArea() throws Exception {
+        write("h.svg", "<svg xmlns='http://www.w3.org/2000/svg'><rect y='50%' width='100%' height='50%' fill='blue'/></svg>");
+        int[] px = render("<div style='width:100px;height:100px;background:url(h.svg) no-repeat'></div>");
+        assertEquals(100 * 50, count(px, BLUE, 0, 0, W, H), "下半分");
+        assertEquals(BLUE, px[50 * W + 99]);
+        int[] sized = render("<div style='width:100px;height:100px;background:url(h.svg) no-repeat;background-size:40px auto'></div>");
+        assertEquals(40 * 50, count(sized, BLUE, 0, 0, W, H), "比が無いので auto の高さは配置領域の高さ");
+    }
+
+    /** {@code viewBox} だけの SVG は比だけを持つ: {@code auto} は配置領域に収まる最大の大きさ（{@code contain}）。以前は {@code viewBox} の数（20×10）で描いた。 */
+    @Test
+    void aViewBoxOnlySvgIsContainedInThePositioningArea() throws Exception {
+        write("r.svg", "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'><rect width='20' height='10' fill='blue'/></svg>");
+        int[] px = render("<div style='width:100px;height:100px;background:url(r.svg) no-repeat'></div>");
+        assertEquals(100 * 50, count(px, BLUE, 0, 0, W, H), "100×50");
+        int[] sized = render("<div style='width:100px;height:100px;background:url(r.svg) no-repeat;background-size:auto 20px'></div>");
+        assertEquals(40 * 20, count(sized, BLUE, 0, 0, W, H), "高さから比で幅");
+    }
+
+    /** 幅と高さが揃う SVG の比はその比（{@code viewBox} の比ではない。SVG 2 §8.2。WPT の background-size-vector-001）。 */
+    @Test
+    void theRatioOfASvgWithBothDimensionsIsTheirRatio() throws Exception {
+        write("t.svg", "<svg xmlns='http://www.w3.org/2000/svg' width='8px' height='32px' viewBox='0 0 4 64' preserveAspectRatio='none'>"
+                + "<rect width='4' height='64' fill='blue'/></svg>");
+        int[] px = render("<div style='width:100px;height:100px;background:url(t.svg) no-repeat;background-size:16px auto'></div>");
+        assertEquals(16 * 64, count(px, BLUE, 0, 0, W, H), "16×64（viewBox の比なら 16×256 で箱いっぱい）");
+    }
+
+    /**
+     * {@code <img>} の {@code object-fit: none} は、固有の大きさの無い SVG を既定の物の大きさ（内容の箱）で補って置く: 比だけなら箱に収める
+     * （CSS Images 3 §5.5）。以前は {@code viewBox} の数（20×10）で置いた（背景の側が正しくなって WPT の object-fit-none-svg-003 の偶然の一致が外れた）。
+     */
+    @Test
+    void anImageOfAViewBoxOnlySvgIsContainedInItsBox() throws Exception {
+        write("r.svg", "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'><rect width='20' height='10' fill='blue'/></svg>");
+        int[] px = render("<img src='r.svg' style='display:block;width:100px;height:100px;object-fit:none'>");
+        assertEquals(100 * 50, count(px, BLUE, 0, 0, W, H), "100×50");
+        assertEquals(BLUE, px[25 * W + 50]);
+    }
+
     private void write(String name, String svg) throws Exception {
         Files.writeString(dir.resolve(name), svg, StandardCharsets.UTF_8);
     }

@@ -85,14 +85,17 @@ public final class SvgRenderer {
 
     /** @param sheet 要素に当てるスタイルシート（null なら提示属性と {@code style} 属性だけ） */
     public static Pixmap render(HtmlNode svg, int pxW, int pxH, int currentColor, FontResolver fonts, StyleSheet sheet) {
-        return renderDeclared(svg, pxW, pxH, currentColor, fonts, SvgCascade.of(svg, sheet));
+        return renderDeclared(svg, pxW, pxH, Double.NaN, Double.NaN, currentColor, fonts, SvgCascade.of(svg, sheet));
     }
 
     /**
      * @param declared 要素ごとの規則の提示属性の宣言（{@link SvgCascade#of} が木の節について求めた表。写した木なら写しの節を鍵にした表。
      *                 描くときに規則を照らさないので、写した木は生きた文書の祖先を読まない。M8-8 ②）
      */
-    static Pixmap renderDeclared(HtmlNode svg, int pxW, int pxH, int currentColor, FontResolver fonts,
+    /**
+     * {@code viewportW × viewportH} は文書が寸法を持たないときのビューポート（画像の具体的な大きさ。CSS px。CSS Images 3 §5.3）。NaN なら 300×150。
+     */
+    static Pixmap renderDeclared(HtmlNode svg, int pxW, int pxH, double viewportW, double viewportH, int currentColor, FontResolver fonts,
                                  Map<HtmlNode, Map<String, String>> declared) {
         int w = Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxW));
         int h = Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxH));
@@ -107,8 +110,8 @@ public final class SvgRenderer {
         root.set("fill", "black");
         root.set("stroke", "none");
         SvgSize.Size size = SvgSize.of(svg);
-        double docW = Double.isNaN(size.width()) ? 300 : size.width();
-        double docH = Double.isNaN(size.height()) ? 150 : size.height();
+        double docW = !Double.isNaN(size.width()) ? size.width() : viewportW > 0 ? viewportW : 300;
+        double docH = !Double.isNaN(size.height()) ? size.height() : viewportH > 0 ? viewportH : 150;
         double[] vb = SvgSize.viewBox(svg);
         double vbW = vb != null ? vb[2] : docW;
         double vbH = vb != null ? vb[3] : docH;

@@ -64,7 +64,12 @@ public final class SvgSnapshot {
 
     /** {@code pxW × pxH} に描く（{@code SvgRenderer#renderDeclared}）。 */
     public Pixmap render(int pxW, int pxH, int currentColor, FontResolver fonts) {
-        return SvgRenderer.renderDeclared(root, pxW, pxH, currentColor, fonts, declared);
+        return render(pxW, pxH, Double.NaN, Double.NaN, currentColor, fonts);
+    }
+
+    /** 具体的な大きさ {@code cssW × cssH}（CSS px。文書が寸法を持たないときのビューポート）の画像を {@code pxW × pxH} に描く（M9-3B ②）。 */
+    public Pixmap render(int pxW, int pxH, double cssW, double cssH, int currentColor, FontResolver fonts) {
+        return SvgRenderer.renderDeclared(root, pxW, pxH, cssW, cssH, currentColor, fonts, declared);
     }
 
     @Override

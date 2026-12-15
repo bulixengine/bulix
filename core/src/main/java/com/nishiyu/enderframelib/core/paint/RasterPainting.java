@@ -35,10 +35,11 @@ public final class RasterPainting {
         double k = Math.min(1.0, MAX_SIDE / Math.max(1.0, Math.max(sw, sh)));
         int pw = (int) Math.max(1, Math.round(sw * k));
         int ph = (int) Math.max(1, Math.round(sh * k));
-        String key = "svg:" + Long.toHexString(svg.signature()) + ":" + pw + "x" + ph + ":" + Integer.toHexString(color);
+        // 寸法の無い文書は具体的な大きさ（CSS px）をビューポートにする（同じ画素数でも DPR が違えば別の絵）
+        String key = "svg:" + Long.toHexString(svg.signature()) + ":" + pw + "x" + ph + "@" + obj[0] + "x" + obj[1] + ":" + Integer.toHexString(color);
         // 字は文脈の書体の解決で引くので、描いた書体の解決を持ち主にする（別の書体の面の画素を使い回さない。M8-3）
         com.nishiyu.enderframelib.core.text.model.FontResolver fonts = PaintServices.fontResolver();
-        RasterImageEntry entry = RasterImageStore.getOrCreate(key, fonts, () -> svg.render(pw, ph, color, fonts));
+        RasterImageEntry entry = RasterImageStore.getOrCreate(key, fonts, () -> svg.render(pw, ph, obj[0], obj[1], color, fonts));
         if (entry == null) return null;
         return new RasterImage(entry, Math.max(1, Math.round(obj[0])), Math.max(1, Math.round(obj[1])));
     }
