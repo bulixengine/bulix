@@ -143,7 +143,7 @@ public final class WptTierRun {
         Map<String, String> kinds = new java.util.HashMap<>();
         rows.forEach(r -> kinds.put(r.test, r.kind.equals("layout") ? "layout:" + r.subtests : r.kind));
         WptTierLists.ratchet(rows, passed, suspect, summary, Boolean.getBoolean("wpt.update"),
-                test -> isolated(Path.of(root), kinds.get(test), test));
+                test -> isolated(Path.of(root), kinds.get(test), test), System.getProperty("wpt.platform", ""));
     }
 
     /** 1 本だけを新しい子の JVM で判定する（前に描いた文書と負荷の影響を除いた手がかり。回帰の判定は変えない）。 */
