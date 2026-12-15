@@ -17,7 +17,7 @@ import com.nishiyu.enderframelib.core.paint.model.TextProps;
  *
  * <p>メタは箱ごとに作られ、層の中の命令が共有する。層の列の末尾に、層の中で別のメタを 1 つずつ並べる: 印の語・固定の 6 語（書体の高さ・
  * ベースライン・行の高さ・変形の原点 2 つ・項目の数）と、有る欄だけの語（クリップ・角丸・円・角丸の枠の参照、親の錨の ID の参照と鍵の 2 語、
- * {@code title}・影のぼかし・影の形・グラデーション・遷移の遅れ・緩急・プロパティ・せん断・書体・層の指定）。真偽の欄は印の語のビットだけ。
+ * 影のぼかし・影の形・グラデーション・遷移の遅れ・緩急・プロパティ・せん断・書体・層の指定）。真偽の欄は印の語のビットだけ。
  * 欄の語は印のビットの順に並び、層の指定がいちばん後ろ（{@link #withLayer} が足す）。</p>
  *
  * <p>鍵は ID から求め直さない（文字列の鍵はプロセス共有の {@code AtomTable} の番号で、求めると表に文字列を足して以後の番号がずれる）。
@@ -33,7 +33,7 @@ final class MetaWords {
     static final int ROUNDED = 1 << 3;
     /** 親の錨の ID の参照と鍵（上位・下位）の 3 語。 */
     static final int PARENT = 1 << 4;
-    static final int TITLE = 1 << 5;
+    // 1 << 5 は空き（以前の title。ツールチップはホストが要素の写し {@code SceneLayer#values} から読む。M9-3B ②）
     static final int BLUR = 1 << 6;
     static final int SHAPE = 1 << 7;
     static final int GRADIENT = 1 << 8;
@@ -62,8 +62,8 @@ final class MetaWords {
 
     /** 印の語と固定の 6 語。 */
     static final int FIXED = 7;
-    /** メタ 1 つの語の数の上限（固定 7 語＋参照 4＋親の錨 3＋付帯情報 13〈TITLE〜POSITION〉＋層 1）。 */
-    static final int MAX_WORDS = FIXED + 4 + 3 + 13 + 1;
+    /** メタ 1 つの語の数の上限（固定 7 語＋参照 4＋親の錨 3＋付帯情報 12〈BLUR〜POSITION〉＋層 1）。 */
+    static final int MAX_WORDS = FIXED + 4 + 3 + 12 + 1;
 
     /**
      * メタ {@code m}（null なら {@link RenderMeta#EMPTY}）と付帯情報 {@code h}（null か空なら無し）を {@code a[p..]} に書き、書いた語の数を返す。
@@ -91,7 +91,6 @@ final class MetaWords {
                 a[p++] = (int) (h.parentKey() >>> 32);
                 a[p++] = (int) h.parentKey();
             }
-            if (h.title() != null) { fl |= TITLE; a[p++] = b.ref(h.title()); }
             int bits;
             if ((bits = Float.floatToRawIntBits(h.shadowBlur())) != 0) { fl |= BLUR; a[p++] = bits; }
             if (h.shadowShape() != null) { fl |= SHAPE; a[p++] = b.ref(h.shadowShape()); }
@@ -166,7 +165,6 @@ final class MetaWords {
             o.parentKey = ((long) a[p + 1] << 32) | (a[p + 2] & 0xFFFFFFFFL);
             p += 3;
         }
-        if ((fl & TITLE) != 0) p++; // 描く項目は title を読まない（ツールチップはカーソルの {@link #title}）
         if ((fl & BLUR) != 0) o.shadowBlur = Float.intBitsToFloat(a[p++]);
         if ((fl & SHAPE) != 0) o.shape = (ShadowShape) r[a[p++]];
         if ((fl & GRADIENT) != 0) o.gradient = (ShaderGradient) r[a[p++]];
@@ -191,11 +189,5 @@ final class MetaWords {
     static float shadowBlur(int[] a, int p) {
         int fl = a[p];
         return (fl & BLUR) != 0 ? Float.intBitsToFloat(a[at(fl, p, BLUR)]) : 0f;
-    }
-
-    /** {@code a[p..]} に書いた付帯情報の {@code title}（ツールチップ。無ければ null）。 */
-    static String title(int[] a, int p, Object[] r) {
-        int fl = a[p];
-        return (fl & TITLE) != 0 ? (String) r[a[at(fl, p, TITLE)]] : null;
     }
 }

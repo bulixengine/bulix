@@ -327,7 +327,7 @@ class DrawOpsTest {
 
     /** 全ての付帯情報の欄を既定値でない値にしたもの（{@code seed} で値を変える）。 */
     private static DrawOpsBuilder.Hints fullHints(int seed) {
-        return new DrawOpsBuilder.Hints().parent("owner-" + seed, 0x1234_0000_0000L + seed).title("tip " + seed)
+        return new DrawOpsBuilder.Hints().parent("owner-" + seed, 0x1234_0000_0000L + seed)
                 .shadow(2.5f + seed, new ShadowShape(false, 1f, 2f, 3f, 4f, 0f, 0f, 0f, 0f))
                 .shaderGradient(new ShaderGradient(ShaderGradient.LINEAR, 1f, 0f, 0f, 0f, 0f, 0f,
                         new float[]{0f, 1f}, new float[]{1f}, new int[]{0xFF000000, 0xFFFFFFFF}))
@@ -398,7 +398,6 @@ class DrawOpsTest {
                 assertTrue(c.next());
                 assertTrue(c.hasMeta(), "メタか付帯情報があればメタを持つ #" + i);
                 assertLoadedLike(metas[i], hints[i], loaded(c));
-                assertEquals(hints[i] != null ? hints[i].title() : null, c.title(), "title #" + i);
                 float blur = hints[i] != null ? hints[i].shadowBlur() : 0f;
                 assertEquals(DrawOps.inkPad(metas[i] != null ? metas[i].fontHeight() : RenderMeta.EMPTY.fontHeight(), blur, false, 12f),
                         c.inkPad(), "余白は語から求める #" + i);
