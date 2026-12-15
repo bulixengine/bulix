@@ -76,6 +76,17 @@ public final class TrialRecord {
         public String endState = "";
         /** 終わりに読んだ見本の要素の矩形 {x, y, w, h}（CSS px）。 */
         public float[] probe = new float[0];
+        /**
+         * 描いたフレームあたりの解き直した数の中央値（M8-14。照合には使わず、両側の仕事の量を照らす）。本エンジンは解き直した節（要素と
+         * 文字の節）、Chrome は {@code UpdateLayoutTree} の {@code elementCount} の和。取れなければ NaN。
+         */
+        public double styleNodes = Double.NaN;
+        /**
+         * 描いたフレームあたりの組み直した数の中央値（M8-14）。本エンジンは整形の記憶が外れて組んだ箱、Chrome は {@code Layout} の
+         * {@code dirtyObjects}（組み直しの印が付いた LayoutObject。印の無い子を制約の変化で組み直した分は数えないので、本エンジンの数より狭い）の和。
+         * 取れなければ NaN。
+         */
+        public double layoutBoxes = Double.NaN;
     }
 
     /** 1 つの区間の統計（ミリ秒）。{@code cpu} のように平均だけを持つ区間は百分位を NaN にする。 */

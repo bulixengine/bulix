@@ -174,7 +174,7 @@ class BoxTreeCompilerTest {
     void nodelessChangeRebuildsWholeTree() {
         SpikeView v = new SpikeView(SpikeView.largeList(50), 800, 600);
         v.frame();
-        v.ledger().append(null, ChangeKind.ENV);
+        v.ledger().append(null, ChangeKind.STYLE);
         v.frame();
         assertTrue(v.compiler.stats().full());
         v.ledger().append(null, ChangeKind.SCROLL);

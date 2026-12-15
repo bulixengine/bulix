@@ -9,4 +9,4 @@ package com.nishiyu.enderframelib.core.dom.node;
  * 始まった・終わった節。スタイルは解き直さず、箱だけを作り直す。{@code StackingMotion}）。{@link #REPLACED} は置換要素の外の入力
  * （画像の取得と復号が済んで固有の大きさが分かった。M3f-8・決定 BZ）が変わった節で、スタイルは解き直さず箱だけを作り直す。
  */
-public enum ChangeKind { TEXT, CHILDREN, ATTR, STYLE, ENV, SCROLL, STYLE_SUBTREE, ANCHOR, MOTION, REPLACED }
+public enum ChangeKind { TEXT, CHILDREN, ATTR, STYLE, SCROLL, STYLE_SUBTREE, ANCHOR, MOTION, REPLACED }

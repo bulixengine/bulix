@@ -57,14 +57,20 @@ final class FrameRequests {
         request(InvalidationLevel.REPOSITION);
     }
 
-    /** リサイズを予約する（今の大きさ {@code rootW}×{@code rootH} と同じで予約も無ければ何もしない）。 */
+    /**
+     * リサイズを予約する（今の大きさ {@code rootW}×{@code rootH} と同じで予約も無ければ何もしない）。台帳には積まない: 大きさの変化は解き方の
+     * 差し替え（{@code V3Frame} の {@code restyleWith}）が視口に依る要素だけを解き直す（M8-14。以前は節の無い変更を台帳へ積み、箱の木が全ての
+     * 要素を解き直した）。予約が残る間は {@link #resizePending} がホストを起こす。
+     */
     void resize(int width, int height, int rootW, int rootH) {
         if (width <= 0 || height <= 0 || (width == rootW && height == rootH && pendingW < 0)) return;
         pendingW = width;
         pendingH = height;
-        ledger.append(null, ChangeKind.ENV);
         host.invalidated();
     }
+
+    /** まだ反映していないリサイズがあるか（間引いている間も、反映するまでフレームが要る）。 */
+    boolean resizePending() { return pendingW >= 0; }
 
     int pendingW() { return pendingW; }
 

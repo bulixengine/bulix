@@ -65,7 +65,7 @@ public class ChangeLedgerTest {
         HtmlElement[] n = new HtmlElement[3];
         tree(n);
         ChangeLedger l = new ChangeLedger();
-        l.append(null, ChangeKind.ENV);
+        l.append(null, ChangeKind.STYLE);
         l.append(n[0], ChangeKind.TEXT);
         l.freeze();
         assertTrue(l.touches(n[1]), "節を絞れない変更は全体に効く");
@@ -199,7 +199,8 @@ public class ChangeLedgerTest {
             assertTrue(l.pendingCount() > 0, "ホバーで台帳に載る（対話状態の入口）");
             v.frame(1016, be, true);
             v.resize(300, 240);
-            assertTrue(l.pendingHas(null, ChangeKind.ENV), "リサイズは全体に効く（ENV）");
+            assertEquals(0, l.pendingCount(), "リサイズは台帳に積まない（解き方の差し替えが視口に依る要素だけを解き直す。M8-14）");
+            assertTrue(v.needsFrame(), "リサイズの予約でフレームが要る");
         }
     }
 }

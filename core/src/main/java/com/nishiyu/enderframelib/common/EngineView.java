@@ -530,6 +530,9 @@ public final class EngineView implements AutoCloseable {
      */
     public void requestResize(int width, int height) { requests.resize(width, height, rootW, rootH); }
 
+    /** まだ反映していないリサイズの予約があるか（ホストの起床の条件。間引いている間も true）。 */
+    boolean resizePending() { return requests.resizePending(); }
+
     // ------------------------------------------------------------------
     // フレーム
     // ------------------------------------------------------------------
@@ -648,6 +651,12 @@ public final class EngineView implements AutoCloseable {
 
     /** 診断: スクロールだけの更新をシーンを組み直さずに済ませた回数（このビュー）。 */
     public long scrollTranslatedFrames() { return scrollTranslatedFrames; }
+
+    /** 診断: 解き直した節（要素と文字の節）の累計（このビュー。計測が 1 フレームの差を取り、Chrome の解き直した要素の数と照らす。M8-14）。 */
+    public long restyledNodes() { return v3.restyledNodes(); }
+
+    /** 診断: 整形し直した箱の累計（このビュー。整形の記憶が外れて組んだ箱。Chrome の組み直した数と照らす。M8-14）。 */
+    public long laidOutBoxes() { return v3.laidOutBoxes(); }
 
     /** 診断: スクロールだけの更新なのに、アンカーの追従のためにシーンを組み直した回数（このビュー）。 */
     public long scrollFallbackFrames() { return scrollFallbackFrames; }

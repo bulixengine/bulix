@@ -64,6 +64,8 @@ final class V3Frame {
     private StackingMotion stacking = StackingMotion.NONE;
     /** 次の全体の作り直しに渡す、作り直す前の要素の算出スタイル（{@link #rebuildKeepingHistory}。そのフレームだけ持つ）。 */
     private Map<HtmlNode, com.nishiyu.enderframelib.core.css.Style> history;
+    /** 診断: 捨てた組み立て器が解き直した節・整形し直した箱の数（{@link #restyledNodes}）。 */
+    private long retiredRestyled, retiredLaidOut;
 
     /**
      * 1 フレームを作る。{@code ledger} はこのフレームの凍結済みの台帳（null なら全体を作り直す）。環境変数・規則・書体・装置の画素比・
@@ -107,6 +109,7 @@ final class V3Frame {
             fresh = new StyleSource(doc.sheet, state, env, w, h, fontResolver);
             fresh.history(history);
             history = null;
+            retire();
             pipeline = new FragmentPipeline(fresh, session);
             pipeline.compiler().remembered(remembered);
             pipeline.compiler().stackingMotion(stacking);
@@ -199,6 +202,7 @@ final class V3Frame {
         scroll = scrollState;
         fonts = fontResolver;
         LayoutSession session = new LayoutSession(fontResolver);
+        retire();
         pipeline = new FragmentPipeline(new StyleSource(sheet, new InteractionState(), Map.of(), w, h, fontResolver), session);
         pipeline.compiler().imageSizes(imageSizes);
         remembered.clear();
@@ -303,8 +307,6 @@ final class V3Frame {
         return emitter;
     }
 
-
-
     /** 要素 {@code node} の算出スタイル（CSSOM の {@code getComputedStyle}）。 */
     com.nishiyu.enderframelib.core.css.ComputedStyle styleOf(HtmlNode node) {
         com.nishiyu.enderframelib.core.box.BoxNode b = pipeline != null ? pipeline.boxRoot() : null;
@@ -338,7 +340,25 @@ final class V3Frame {
         history = null;
         remembered.clear();
         stacking = StackingMotion.NONE;
+        retire();
         pipeline = null;
         scene = null;
+    }
+
+    /** 組み立て器を捨てる前に、診断の累計（{@link #restyledNodes}・{@link #laidOutBoxes}）へ足す。 */
+    private void retire() {
+        if (pipeline == null) return;
+        retiredRestyled += pipeline.restyledNodes();
+        retiredLaidOut += pipeline.laidOutBoxes();
+    }
+
+    /** 診断: このビューが解き直した節の累計（捨てた組み立て器の分を含む。計測が 1 フレームの差を取る）。 */
+    long restyledNodes() {
+        return retiredRestyled + (pipeline != null ? pipeline.restyledNodes() : 0);
+    }
+
+    /** 診断: このビューが整形し直した箱の累計（捨てた組み立て器の分を含む）。 */
+    long laidOutBoxes() {
+        return retiredLaidOut + (pipeline != null ? pipeline.laidOutBoxes() : 0);
     }
 }

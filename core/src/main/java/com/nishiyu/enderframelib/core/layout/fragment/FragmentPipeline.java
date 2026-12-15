@@ -30,6 +30,8 @@ public final class FragmentPipeline {
     private final BoxTreeCompiler compiler;
     private final FragmentLayout layout;
     private BoxNode boxRoot;
+    /** 診断: 解き直した節（要素と文字の節）と、整形し直した箱の数の累計（計測が 1 フレームの差を取る。M8-14）。 */
+    private long restyledNodes, laidOutBoxes;
 
     public FragmentPipeline(StyleSource styles, LayoutSession session) {
         this.styles = styles;
@@ -51,32 +53,49 @@ public final class FragmentPipeline {
     /** 直前のフレームの箱の木。 */
     public BoxNode boxRoot() { return boxRoot; }
 
+    /** 診断: この組み立て器が解き直した節（要素と文字の節。継承し直しただけの要素を含む）の累計。 */
+    public long restyledNodes() { return restyledNodes; }
+
+    /** 診断: この組み立て器が整形し直した箱（整形の記憶が外れて組んだ箱）の累計。 */
+    public long laidOutBoxes() { return laidOutBoxes; }
+
+    private BoxNode compiled(BoxNode b) {
+        BoxTreeCompiler.Stats st = compiler.stats();
+        restyledNodes += st.restyled() + st.reinherited();
+        return b;
+    }
+
+    private LayoutFragment laidOut(LayoutFragment f) {
+        laidOutBoxes += layout.session().cache().stats().layoutComputes();
+        return f;
+    }
+
     /**
      * 要素 {@code root} の部分木だけを、一から組む（HUD の追跡表示など文書の一部を別の面に描く用）。根の幅は根自身の指定に従う
      * （文書の根と違ってビューポートの幅に固定しない）。
      */
     public LayoutFragment frameSubtree(HtmlNode root, int viewportW, int viewportH) {
         if (styles.sheet() != null) layout.session().positionTryRules(styles.sheet().positionTryRules);
-        boxRoot = compiler.compile(root, null);
-        return layout.layout(boxRoot, viewportW, viewportH, false);
+        boxRoot = compiled(compiler.compile(root, null));
+        return laidOut(layout.layout(boxRoot, viewportW, viewportH, false));
     }
 
     /** 1 フレーム。{@code ledger} は凍結済みの台帳（null なら全体を作り直す）。 */
     public LayoutFragment frame(HtmlNode domRoot, ChangeLedger ledger, int viewportW, int viewportH) {
         if (styles.sheet() != null) layout.session().positionTryRules(styles.sheet().positionTryRules);
         long t0 = StageProfiler.begin(PipelineStage.BOX_TREE);
-        boxRoot = compiler.compile(domRoot, ledger);
+        boxRoot = compiled(compiler.compile(domRoot, ledger));
         StageProfiler.end(PipelineStage.BOX_TREE, t0);
         long t1 = StageProfiler.begin(PipelineStage.LAYOUT);
-        LayoutFragment f = layout.layout(boxRoot, viewportW, viewportH);
+        LayoutFragment f = laidOut(layout.layout(boxRoot, viewportW, viewportH));
         StageProfiler.end(PipelineStage.LAYOUT, t1);
         if (!styles.usesContainers()) return f;
         for (int pass = 0; pass < MAX_CONTAINER_PASSES; pass++) {
             List<HtmlNode> changed = new ArrayList<>();
             measure(f, changed);
             if (changed.isEmpty()) break;
-            boxRoot = compiler.restyleContainers(domRoot, changed);
-            f = layout.layout(boxRoot, viewportW, viewportH);
+            boxRoot = compiled(compiler.restyleContainers(domRoot, changed));
+            f = laidOut(layout.layout(boxRoot, viewportW, viewportH));
         }
         return f;
     }
