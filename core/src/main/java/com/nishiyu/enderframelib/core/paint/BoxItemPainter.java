@@ -297,7 +297,7 @@ final class BoxItemPainter {
             RenderMeta baseMeta = meta(normalizedClip, radii, fontHVal, box.lineHeight, ox, oy,
                     itemCount, interactive);
 
-            List<BoxDecorations.Shadow> shadows = BoxDecorations.parseBoxShadows(st.visual.boxShadow, color,
+            List<BoxDecorations.Shadow> shadows = BoxDecorations.shadows(st.visual.boxShadow, color,
                     rootW, rootH, st.inherited.fontSize, st.inherited.rootFontSizePx);
             decor.drawOuterShadows(elements, box, id, shadows, radii, normalizedClip, fontHVal, ox, oy);
 

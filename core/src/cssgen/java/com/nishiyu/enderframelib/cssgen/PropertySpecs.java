@@ -333,7 +333,7 @@ final class PropertySpecs {
         // CSS では text-decoration は継承しないが、装飾は子孫のテキストに伝播して描かれる。
         // 伝播の仕組みが無いので、ここでは継承で代用している（描画が子のテキストノードで読む）。
         paint("text-decoration", "none", OTHER).inherited().syntax("[ none | [ underline || overline || line-through || blink ] | spelling-error | grammar-error ] || [ solid | double | dotted | dashed | wavy ] || <color> || [ auto | from-font | <length-percentage> ]");
-        paint("text-shadow", "none", LIST).inherited().animatable().syntax("none | <text-shadow>#");
+        paint("text-shadow", "none", LIST).inherited().animatable().typed("css.ShadowList").syntax("none | <text-shadow>#");
         // 文字の縁取り（輪郭の上に中心を置いた帯）。描画側が SDF（符号付き距離場）の字形から描く
         paint("-webkit-text-stroke-width", "0", OTHER).inherited().typed("css.LineWidth").syntax("<line-width>");
         paint("-webkit-text-stroke-color", "currentcolor", OTHER).inherited().syntax("<color>");
@@ -398,7 +398,7 @@ final class PropertySpecs {
                 "background-repeat", "background-clip", "background-origin", "background-attachment")
                 .apiFn("Value<Color> v", "v").apiFn("State<? extends Value<Color>> v", "v").apiFn("Raw v", "v")
                 .syntax("[ <bg-layer> , ]* <final-bg-layer>");
-        paint("box-shadow", "none", LIST).animatable().syntax("none | <shadow>#");
+        paint("box-shadow", "none", LIST).animatable().typed("css.ShadowList").syntax("none | <shadow>#");
         paint("opacity", "1", NUMBER).animatable().channel("CH_OPACITY").syntax("<number> | <percentage> | auto"); // auto は草案（WPT opacity-auto-valid.tentative）
         paint("transform", "none", LIST).animatable().channel("CH_TRANSFORM").typed("css.TransformList").syntax("none | <transform-function>+");
         paint("transform-origin", "50% 50%", LIST).animatable().typed("css.TransformOrigin").syntax("left | center | right | top | bottom | <length-percentage> | [ left | center | right | <length-percentage> ] [ top | center | bottom | <length-percentage> ] <length>? | [ [ center | left | right ] && [ center | top | bottom ] ] <length>?");

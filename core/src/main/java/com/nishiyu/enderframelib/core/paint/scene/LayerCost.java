@@ -159,7 +159,7 @@ public final class LayerCost {
         if (l.style != null) {
             VisualStyle v = l.style.typed().visual;
             background(v.backgroundImage, l.style.typed().backgroundColor(), area, out, off);
-            if (!SceneLayerProps.isNone(v.boxShadow)) { // 影はぼかしの余白（包含矩形）の全部に描く
+            if (!com.nishiyu.enderframelib.core.css.ShadowList.isNone(v.boxShadow)) { // 影はぼかしの余白（包含矩形）の全部に描く
                 out[off + SHADOW] += Math.max(area, l.children.size == 0 ? compositeArea(l) : area * 2f);
             }
         }

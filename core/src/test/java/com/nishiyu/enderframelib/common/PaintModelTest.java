@@ -336,8 +336,8 @@ public class PaintModelTest {
 
     @Test
     public void testBoxShadowReadsOffsetSpreadBlurAndInset() {
-        List<BoxDecorations.Shadow> shadows = BoxDecorations.parseBoxShadows(
-                "2px 3px 4px 1px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgb(255, 0, 0), 1px 1px", 0xFF00FF00, 320, 200, 16, 16);
+        List<BoxDecorations.Shadow> shadows = BoxDecorations.shadows(com.nishiyu.enderframelib.core.css.ShadowList.parse(
+                "2px 3px 4px 1px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgb(255, 0, 0), 1px 1px"), 0xFF00FF00, 320, 200, 16, 16);
         assertEquals(3, shadows.size());
         BoxDecorations.Shadow s = shadows.getFirst();
         assertEquals(2, s.offsetX(), 0.01f);
@@ -348,7 +348,8 @@ public class PaintModelTest {
         assertTrue(shadows.get(1).inset());
         assertEquals(RED, shadows.get(1).color());
         assertEquals(GREEN, shadows.get(2).color(), "色の無い影は currentcolor");
-        assertTrue(BoxDecorations.parseBoxShadows("2px rgb(0, 0, 0)", 0, 320, 200, 16, 16).isEmpty(), "長さが 1 つの影は無効");
+        assertTrue(BoxDecorations.shadows(com.nishiyu.enderframelib.core.css.ShadowList.parse("2px rgb(0, 0, 0)"), 0, 320, 200, 16, 16).isEmpty(),
+                "長さが 1 つの影は無効");
 
         Rendered r = render("<div id=\"a\" style=\"margin: 20px; width: 40px; height: 20px; background-color: rgb(255, 255, 255); box-shadow: 5px 6px 0 2px rgb(0, 0, 0);\"></div>");
         TestBoxes.Box a = find(r.root, "a");

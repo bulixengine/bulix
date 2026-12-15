@@ -157,7 +157,7 @@ final class SceneLayerProps {
 
         // 自分を描くか: 大きさのある箱と、大きさ 0 でも外側の影（広がり・ぼかし・ずれ）を描く箱（M9-2G。以前は効果を持つ大きさ 0 の箱だけが
         // 影を描き、不透明度の有無で絵が変わった）
-        boolean paintsSelf = !anonymous && ((w > 0f && h > 0f) || !isNone(v.boxShadow));
+        boolean paintsSelf = !anonymous && ((w > 0f && h > 0f) || !com.nishiyu.enderframelib.core.css.ShadowList.isNone(v.boxShadow));
         // 自分の節（錨）を出すか: 自分を描く箱と、大きさ 0 でも子孫へ効果・変形・補間を渡す箱（中身が流れの外か、はみ出すだけの箱。以前は
         // 大きさ 0 の箱が錨を出さず、子孫に不透明度も変形も掛からなかった）。効果の判定は自分を描くかと別（M9-2G）
         boolean hasNode = paintsSelf || (!anonymous && (effects != null || transform != null || motionStacking));
@@ -221,10 +221,6 @@ final class SceneLayerProps {
         if (LayerBoxes.anyText(v.backgroundClip)) return true;
         // 描いて使える層（URL・勾配・1 倍の密度で選べる image-set()）は算出値を組むときに分けてある（M9-3A）
         return v.maskImage != null && v.maskImage.paints();
-    }
-
-    static boolean isNone(String value) {
-        return value == null || "none".equals(value) || value.isBlank() || "none".equalsIgnoreCase(value.trim());
     }
 
     /** アニメーションか遷移を持つか（描く位置・形を補間が動かし得る）。 */
