@@ -167,7 +167,7 @@ public class ReplacedElementsTest {
         Rendered cover = render("<img id=\"i\" src=\"" + dataUri(svg) + "\" style=\"width: 100px; height: 100px; object-fit: cover; object-position: left top\">");
         TestItem v = item(cover, "i_img");
         assertArrayEquals(new int[]{200, 100}, sizeOf(v.text()));
-        assertEquals("left top", v.events().get("object-position"));
+        assertEquals(new com.nishiyu.enderframelib.core.paint.model.ObjectPosition(0, 0, 0, 0), v.objectPosition(), "left top は左上");
     }
 
     @Test

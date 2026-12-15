@@ -242,8 +242,8 @@ class SceneHitTestTest {
                 "<img id='im' src='mem://shape.png' data-hit-alpha='128' "
                         + "style='position:absolute;left:0;top:0;width:200px;height:100px;object-fit:contain'>",
                 W, H);
-        SceneHitTest.AlphaHitTest alpha = (layer, src, threshold, lx, ly, bw, bh, fit, objPos, fontPx) ->
-                AlphaMask.of(pm, threshold).hitsRect(lx, ly, bw, bh, 100f, 100f, fit, objPos, fontPx);
+        SceneHitTest.AlphaHitTest alpha = (layer, src, threshold, lx, ly, bw, bh, fit, objPos) ->
+                AlphaMask.of(pm, threshold).hitsRect(lx, ly, bw, bh, 100f, 100f, fit, objPos);
         SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H), alpha, null, true);
 
         // object-fit:contain により 100x100 が (50,0)-(150,100) に中央配置される

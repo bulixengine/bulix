@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.css.LayerPositions;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
+import com.nishiyu.enderframelib.core.paint.model.ObjectPosition;
 import com.nishiyu.enderframelib.core.media.ImageChoice;
 import com.nishiyu.enderframelib.core.css.SourceSizes;
 import com.nishiyu.enderframelib.core.media.ImageSources;
@@ -109,25 +111,43 @@ class ImageSourcesTest {
 
     @Test
     void objectPositionDefaultsToCenterAndSupportsKeywordsLengthsAndPercents() {
-        ImagePlacement c = ObjectFit.place(ImageFitMode.NONE, null, 20, 10, 100, 100, 16);
+        ImagePlacement c = ObjectFit.place(ImageFitMode.NONE, null, 20, 10, 100, 100);
         assertEquals(40, c.x(), 1e-4);
         assertEquals(45, c.y(), 1e-4);
-        ImagePlacement lt = ObjectFit.place(ImageFitMode.NONE, "left top", 20, 10, 100, 100, 16);
+        ImagePlacement lt = ObjectFit.place(ImageFitMode.NONE, pos("left top"), 20, 10, 100, 100);
         assertEquals(0, lt.x(), 1e-4);
         assertEquals(0, lt.y(), 1e-4);
-        ImagePlacement rb = ObjectFit.place(ImageFitMode.NONE, "bottom right", 20, 10, 100, 100, 16);
+        ImagePlacement rb = ObjectFit.place(ImageFitMode.NONE, pos("bottom right"), 20, 10, 100, 100);
         assertEquals(80, rb.x(), 1e-4);
         assertEquals(90, rb.y(), 1e-4);
-        ImagePlacement mixed = ObjectFit.place(ImageFitMode.NONE, "25% 10px", 20, 10, 100, 100, 16);
+        ImagePlacement mixed = ObjectFit.place(ImageFitMode.NONE, pos("25% 10px"), 20, 10, 100, 100);
         assertEquals(20, mixed.x(), 1e-4);
         assertEquals(10, mixed.y(), 1e-4);
-        ImagePlacement offset = ObjectFit.place(ImageFitMode.NONE, "right 5px bottom 3px", 20, 10, 100, 100, 16);
+        ImagePlacement offset = ObjectFit.place(ImageFitMode.NONE, pos("right 5px bottom 3px"), 20, 10, 100, 100);
         assertEquals(75, offset.x(), 1e-4);
         assertEquals(87, offset.y(), 1e-4);
-        ImagePlacement cover = ObjectFit.place(ImageFitMode.COVER, "left top", 20, 10, 100, 100, 16);
+        ImagePlacement cover = ObjectFit.place(ImageFitMode.COVER, pos("left top"), 20, 10, 100, 100);
         assertEquals(0, cover.x(), 1e-4);
         assertEquals(200, cover.w(), 1e-4);
-        ImagePlacement bogus = ObjectFit.place(ImageFitMode.NONE, "wat", 20, 10, 100, 100, 16);
-        assertEquals(40, bogus.x(), 1e-4);
+    }
+
+    /**
+     * M9-3B ②: {@code object-position} の長さは要素の字の大きさ・ビューポートで解き、{@code calc()} は 1 つの値。以前は項目の属性の文字列を置くたびに
+     * 空白で区切って読み直し、{@code em} は 16px 固定、{@code calc()}・{@code vw} は読めずに中央へ戻った。
+     */
+    @Test
+    void objectPositionResolvesFontViewportAndCalcLengths() {
+        ObjectPosition em = ObjectPosition.of(LayerPositions.parse("left 2em top 1rem"), 800, 600, 10, 20);
+        assertEquals(new ObjectPosition(0, 20, 0, 20), em, "2em は要素の字の大きさ 10px の 2 倍");
+        ImagePlacement calc = ObjectFit.place(ImageFitMode.NONE, ObjectPosition.of(LayerPositions.parse("calc(50% + 5px) 10vh"), 800, 600, 16, 16),
+                20, 10, 100, 100);
+        assertEquals(45, calc.x(), 1e-4, "(100 − 20) × 50% + 5");
+        assertEquals(60, calc.y(), 1e-4, "10vh = 60px");
+        assertSame(ObjectPosition.CENTER, ObjectPosition.of(LayerPositions.parse("CENTER"), 800, 600, 16, 16), "中央は初期値と同じ値");
+        assertSame(ObjectPosition.CENTER, ObjectPosition.of(null, 800, 600, 16, 16));
+    }
+
+    private static ObjectPosition pos(String value) {
+        return ObjectPosition.of(LayerPositions.parse(value), 800, 600, 16, 16);
     }
 }

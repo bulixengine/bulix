@@ -11,6 +11,7 @@ import com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot;
 import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
+import com.nishiyu.enderframelib.core.paint.model.ObjectPosition;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -114,11 +115,8 @@ final class ControlPainter {
             src = svg == null ? "" : RasterPainting.svgSrc(svg.snapshot(), svg.width(), svg.height(), fitMode, innerW, innerH, color, decor.devicePixelRatio());
         }
         ItemProps imageEvents = mediaEvents;
-        String position = st.visual.objectPosition;
-        if (position != null && !position.isBlank()) {
-            imageEvents = mediaEvents.copy();
-            imageEvents.put("object-position", position);
-        }
+        ObjectPosition position = objectPosition(box);
+        if (position != ObjectPosition.CENTER) imageEvents = mediaEvents.copy().objectPosition(position);
         String hitAlpha = box.values().attrs().get("data-hit-alpha");
         if (hitAlpha != null && (box.def.role() == ElementRole.IMG)) {
             // 透明な部分のクリックを下へ通す（既定の閾値は半透明 = 128。値で 0〜255 を指定できる）
@@ -171,8 +169,7 @@ final class ControlPainter {
         canvasEvents.put("canvas-width", box.values().attrs().getOrDefault("width", ""));
         canvasEvents.put("canvas-height", box.values().attrs().getOrDefault("height", ""));
         Style st = box.style.typed();
-        String position = st.visual.objectPosition;
-        if (position != null && !position.isBlank()) canvasEvents.put("object-position", position);
+        canvasEvents.objectPosition(objectPosition(box));
         ImageFitMode fitMode = ImageFitMode.of(st.rare.objectFit);
         long canvasKey = PaintSupport.partKey(box, PaintKeys.PART_CANVAS);
         addElement(elements, ElementType.CANVAS, fitMode, innerX, innerY, innerW, innerH, id, color, bgColor, canvasEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, canvasKey);
@@ -348,5 +345,11 @@ final class ControlPainter {
         decor.withBounds(box, decor.bounds.px(), decor.bounds.py() + shift, box.w, Math.max(0, box.h - shift), false,
                 () -> decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy,
                         partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows));
+    }
+
+    /** 箱の {@code object-position} を要素の字の大きさとビューポートで解いた置き場所（M9-3B ②）。 */
+    private ObjectPosition objectPosition(SceneLayer box) {
+        return ObjectPosition.of(box.style.typed().visual.objectPosition, decor.rootW(), decor.rootH(),
+                box.style.fontSizePx(), box.style.rootFontSizePx());
     }
 }

@@ -38,6 +38,7 @@ final class ItemProps {
         private TextProps text;
         private ItemFigure figure;
         private com.nishiyu.enderframelib.core.paint.model.ImageRepeat imageRepeat;
+        private com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition;
         /**
          * 前に出した項目の属性（無ければ null）。{@link #put} が前と同じ値を入れる限り、表を作らず「前と同じ」とだけ覚え
          * （{@link #pendingKeys}）、全部一致したら {@link #attrs()} が前の表をそのまま返す（hover のたびに属性の表を作り直さない。B9）。
@@ -68,6 +69,7 @@ final class ItemProps {
             this.text = src.text;
             this.figure = src.figure;
             this.imageRepeat = src.imageRepeat;
+            this.objectPosition = src.objectPosition;
         }
 
         ItemProps reset() {
@@ -89,6 +91,7 @@ final class ItemProps {
             this.text = null;
             this.figure = null;
             this.imageRepeat = null;
+            this.objectPosition = null;
             this.candidateAttrs = null;
             this.pendingCount = 0;
             return this;
@@ -126,6 +129,7 @@ final class ItemProps {
             this.text = src.text;
             this.figure = src.figure;
             this.imageRepeat = src.imageRepeat;
+            this.objectPosition = src.objectPosition;
         }
 
         // --- DOM 由来の属性 ---
@@ -200,7 +204,8 @@ final class ItemProps {
             long key = parentKey == 0L && parentId != null && !parentId.isEmpty() ? PaintKeys.keyOf(parentId) : parentKey;
             h.clear().parent(parentId, key).title(title).shadow(shadowBlur, shadowShape).shaderGradient(shaderGradient)
                     .pointerEventsNone(pointerEventsNone).transition(transitionDelayMs, transitionEasing, transitionProperty)
-                    .skew(skew).relativeOrigin(relativeOrigin).fontFamily(fontFamily).text(text).figure(figure).imageRepeat(imageRepeat);
+                    .skew(skew).relativeOrigin(relativeOrigin).fontFamily(fontFamily).text(text).figure(figure).imageRepeat(imageRepeat)
+                    .objectPosition(objectPosition);
         }
 
         /** 変形・不透明度を引き継ぐ親の錨の ID（無ければ null）。 */
@@ -234,6 +239,12 @@ final class ItemProps {
         /** 画像を格子に並べた 1 枚として描く（敷き詰めの背景。無ければ null。M9-3B）。 */
         ItemProps imageRepeat(com.nishiyu.enderframelib.core.paint.model.ImageRepeat r) {
             this.imageRepeat = r;
+            return this;
+        }
+
+        /** 画像・キャンバス・動画の中身の置き場所（{@code object-position}。初期値なら null。M9-3B ②）。 */
+        ItemProps objectPosition(com.nishiyu.enderframelib.core.paint.model.ObjectPosition p) {
+            this.objectPosition = p == com.nishiyu.enderframelib.core.paint.model.ObjectPosition.CENTER ? null : p;
             return this;
         }
 

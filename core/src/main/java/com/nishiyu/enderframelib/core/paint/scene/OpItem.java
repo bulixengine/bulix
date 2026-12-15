@@ -67,6 +67,7 @@ public final class OpItem implements PaintItem {
     TextProps textProps;
     ItemFigure figure;
     com.nishiyu.enderframelib.core.paint.model.ImageRepeat imageRepeat;
+    com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition;
     LayerSpec layerSpec;
     int delayMs;
 
@@ -91,7 +92,7 @@ public final class OpItem implements PaintItem {
         text = null; events = null; anim = null; owner = null;
         clearMeta();
         metaClip = null; radii = null; circle = null; rounded = null; parentId = null; shape = null; gradient = null;
-        font = null; textProps = null; figure = null; imageRepeat = null; easing = null; property = null; layerSpec = null;
+        font = null; textProps = null; figure = null; imageRepeat = null; objectPosition = null; easing = null; property = null; layerSpec = null;
         clip = null; ownClip = null; parentOverride = null; layerOverride = null;
     }
 
@@ -241,6 +242,11 @@ public final class OpItem implements PaintItem {
     @Override
     public com.nishiyu.enderframelib.core.paint.model.ImageRepeat imageRepeat() {
         return (mf & MetaWords.REPEAT) != 0 ? imageRepeat : null;
+    }
+
+    @Override
+    public com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition() {
+        return (mf & MetaWords.POSITION) != 0 ? objectPosition : null;
     }
 
     @Override
