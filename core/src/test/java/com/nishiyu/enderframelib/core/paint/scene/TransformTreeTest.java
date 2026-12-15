@@ -139,7 +139,7 @@ class TransformTreeTest {
             tree[0] = TransformTree.of(c.scene, TestMotion.poses(byLayer), null, 0L); // 論理の側が渡す錨の曲線（M3d-5）
             PropertyTrees props = PropertyTrees.of(scroll.offsets(), W, H, tree[0]);
             // カリングしたまま: 動いている姿勢が包含矩形の外へ出ても、曲線を持つ節から根までは木の外す層の列が飛ばさない（M3d-7）
-            SceneHitTest.Context ctx = SceneHitTest.Context.of(props, null, null, true);
+            SceneHitTest.Context ctx = SceneHitTest.Context.of(props, null, true);
             cssom.invalidateDynamic();
             for (String id : new String[]{"inner", "mid"}) {
                 float[] rect = cssom.boundingRect(c.el(id));

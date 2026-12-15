@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.core.dom.node.MutationObserverManager;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
-import com.nishiyu.enderframelib.core.paint.AlphaMaskProvider;
 import com.nishiyu.enderframelib.core.paint.StyleMotion;
 import com.nishiyu.enderframelib.core.paint.ExcludedNodes;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
@@ -283,8 +282,6 @@ public final class EngineView implements AutoCloseable {
     // 問い合わせ
     // ------------------------------------------------------------------
 
-    /** 画像の透過ヒットテスト（{@code <img data-hit-alpha>}）が不透明度を引く先。ホストが画像の読み方を差し込む。 */
-    public void alphaMaskProvider(AlphaMaskProvider provider) { hits.alphaMasks(provider); }
 
     /**
      * レイアウトが {@code <img>} の固有の大きさを引く画像の読み方（M3f-8。既定は {@link ImageProvider#standard()}: {@code data:} とクラスパスの
