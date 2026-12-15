@@ -23,8 +23,10 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * M1: 型付き 7 群（M8-3 で描画だけの継承する群 {@code InheritedPaintStyle} を足した。以前は突き合わせから漏れていた）の全フィールドが、旧 {@code ComputedStyle} の型付き読み口（{@code keywordOf} / {@code length} / {@code color} /
- * {@code number} / {@code get} / {@code StyleFacts}）と同じ値になること。入力は合成した宣言の表と、同梱の実文書の全要素の算出スタイル。
+ * 型付き 7 群（生成物。{@code InheritedPaintStyle} を含む）の全フィールドが、自分のプロパティの宣言を値の種類ごとの読み手
+ * （長さは {@link LengthResolver}、色は {@link ColorParser}、キーワードは {@code CssKeywords}、型付きの値は各型の {@code parse}、
+ * 行の高さと太さは {@link StyleFacts}）で直接読んだ値と同じになること。フィールドと添字と読み手の結び付き（宣言の表からの生成）を見る。
+ * 入力は合成した宣言の表と、同梱の実文書の全要素の算出スタイル。
  */
 class StyleTypedParityTest {
     private static final float PCT = 321f, VW = 800f, VH = 600f;
@@ -42,8 +44,8 @@ class StyleTypedParityTest {
                 TableStyle.of(src), RareStyle.of(src), InheritedPaintStyle.of(src));
     }
 
-    /** 1 つの算出スタイルについて、全群・全フィールドを旧読み口と突き合わせる。 */
-    static int checkAgainstOld(ComputedStyle cs) throws ReflectiveOperationException {
+    /** 1 つの算出スタイルについて、全群・全フィールドを宣言の読み手と突き合わせる。 */
+    static int checkAgainstParsers(ComputedStyle cs) throws ReflectiveOperationException {
         int checked = 0;
         for (Object g : groupsOf(cs)) {
             Class<?> type = g.getClass();
@@ -129,7 +131,7 @@ class StyleTypedParityTest {
     }
 
     @Test
-    void syntheticDeclarationsMatchTheOldReaders() throws ReflectiveOperationException {
+    void syntheticDeclarationsMatchTheirParsers() throws ReflectiveOperationException {
         List<ComputedStyle> samples = List.of(
                 of(),
                 of("display", "flex", "position", "absolute", "width", "calc(100% - 20px)", "height", "auto", "min-width", "min-content",
@@ -150,7 +152,7 @@ class StyleTypedParityTest {
                         "transition", "all 1s", "animation-name", "spin", "column-count", "3", "perspective", "100px",
                         "anchor-name", "--a", "--custom", "7", "x-unknown", "1"));
         int checked = 0;
-        for (ComputedStyle cs : samples) checked += checkAgainstOld(cs);
+        for (ComputedStyle cs : samples) checked += checkAgainstParsers(cs);
         assertTrue(checked > 7 * 150, "突き合わせたフィールド数: " + checked);
     }
 
@@ -161,7 +163,7 @@ class StyleTypedParityTest {
     }
 
     @Test
-    void realDocumentsMatchTheOldReadersForEveryElement() throws Exception {
+    void realDocumentsMatchTheirParsersForEveryElement() throws Exception {
         Path dir = TestDocuments.DIR;
         int docs = 0, styles = 0;
         for (String name : List.of("showcase.html", "voidwave.html", "surface_test.html", "animation_test.html", "media_test.html",
@@ -177,7 +179,7 @@ class StyleTypedParityTest {
             List<ComputedStyle> all = new ArrayList<>();
             collect(doc.root, state, all);
             for (ComputedStyle cs : all) {
-                checkAgainstOld(cs);
+                checkAgainstParsers(cs);
                 styles++;
             }
             docs++;
