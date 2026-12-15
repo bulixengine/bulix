@@ -455,8 +455,10 @@ public final class BoxDecorationPainter {
      * {@code <id>_mask<番号>_<タイル>}。レイヤーの終わりに足し、描画側がマスク用の描画先に描く（{@link LayerSpec#maskFrom}）。
      * マスクの部品はヒットテストを素通りさせる（子孫のクリックを覆わない）。
      *
-     * LIMITATION(制約): {@code mask-composite} は {@code add} だけ（複数のレイヤーは重ねる）。{@code mask-border} と
-     * {@code mask-type} は読まない。README の "Not supported" に対応。
+     * {@code mask-composite} が {@code add} でない層は、走査がマスクの層の中の層にまとめ、描画器が層の全体を演算で下の層の結果へ重ねる
+     * （{@code LayerSpec#maskComposites}。M9-3B ②）。
+     *
+     * LIMITATION(制約): {@code mask-border} と {@code mask-type} は読まない。README の "Not supported" に対応。
      */
     void drawMaskLayers(OpList elements, SceneLayer box, String id, ClipRect clip, Corners radii,
                                 BorderSpec border, float fontHVal, float ox, float oy) {

@@ -44,7 +44,7 @@ final class LayerFrames {
         if (x == y) return true;
         if (x == null || y == null) return false;
         return x.opacity() == y.opacity() && x.blendMode() == y.blendMode()
-                && x.isolate() == y.isolate() && x.masked() == y.masked() && x.luminanceMask() == y.luminanceMask()
+                && x.isolate() == y.isolate() && x.masked() == y.masked() && x.luminanceMask() == y.luminanceMask() && x.maskComposites().equals(y.maskComposites())
                 && x.filters().equals(y.filters()) && x.backdropFilters().equals(y.backdropFilters())
                 && sameClip(x.backdropShape(), y.backdropShape()); // フィルターは値で比べる記録（FilterOp。M9-1 ⑥）
     }

@@ -241,7 +241,7 @@ final class WalkSupport {
         List<FilterOp> backdrop = fx.backdropFilters();
         ClipShape backdropShape = !backdrop.isEmpty() && fx.backdropShape() != null ? translated(fx.backdropShape(), lx, ly) : null;
         return new LayerSpec(fx.opacity(), fx.filters(), fx.blendMode(), fx.isolate(), clip,
-                fx.masked() ? LayerSpec.MASK_WANTED : LayerSpec.MASK_NONE, fx.luminanceMask(), backdrop, backdropShape);
+                fx.masked() ? LayerSpec.MASK_WANTED : LayerSpec.MASK_NONE, fx.luminanceMask(), fx.maskComposites(), null, backdrop, backdropShape);
     }
 
     /** 図形 {@code c} を {@code (dx, dy)} だけずらす（矩形は角の 2 点・円と楕円は中心・多角形は辺の端点。ずれが 0 なら同じ実体）。 */

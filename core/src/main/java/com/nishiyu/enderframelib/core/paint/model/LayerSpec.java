@@ -24,31 +24,40 @@ import java.util.List;
  * @param mask          マスク画像（{@code mask-image} のレイヤー）: {@link #MASK_NONE}・{@link #MASK_WANTED}（作った時点。マスクの項目を出し終えて
  *                      決まる）・{@link #MASK_DRAWN}（マスクの項目がある。描画側はそれらを箱の中身ではなくマスク用の描画先に描く）
  * @param maskLuminance {@code mask-mode: luminance}（マスクの輝度で透かす。既定はアルファ）
+ * @param maskComposites マスクの層ごとの {@code mask-composite} の演算（先頭が一番上の層。全て {@code add} なら空）。空でなければ、走査は
+ *                      {@code add} でない層の項目をマスクの層の中の別の層（{@link #composite} を持つ）にまとめる（M9-3B ②）
+ * @param composite     マスクの層の中の 1 つのマスクの層をまとめた層なら、下の層の結果へ重ねる演算（層の全体に掛ける。CPU が描く）。でなければ null
  * @param backdrop      {@code backdrop-filter} の操作の列
  * @param backdropShape {@code backdrop-filter} を貼る形（箱の角丸の矩形）。{@code backdrop} が空なら null
  */
 public record LayerSpec(float opacity, List<FilterOp> filters, BlendMode blend, boolean isolate,
-                        ClipShape clip, int mask, boolean maskLuminance,
+                        ClipShape clip, int mask, boolean maskLuminance, List<CompositeOp> maskComposites, CompositeOp composite,
                         List<FilterOp> backdrop, ClipShape backdropShape) {
     public LayerSpec {
         filters = filters == null ? List.of() : List.copyOf(filters);
         backdrop = backdrop == null ? List.of() : List.copyOf(backdrop);
         if (blend == null) blend = BlendMode.NORMAL;
+        maskComposites = maskComposites == null || maskComposites.isEmpty() ? List.of() : List.copyOf(maskComposites);
     }
 
     /** 不透明度・フィルター・混合だけ（クリップ・マスク・背景のフィルターなし）。 */
     public LayerSpec(float opacity, List<FilterOp> filters, BlendMode blend, boolean isolate) {
-        this(opacity, filters, blend, isolate, null, MASK_NONE, false, List.of(), null);
+        this(opacity, filters, blend, isolate, null, MASK_NONE, false, List.of(), null, List.of(), null);
+    }
+
+    /** マスクの層の中の 1 つのマスクの層をまとめ、演算 {@code op} で下の層の結果へ重ねる層の指定（M9-3B ②）。 */
+    public static LayerSpec maskLayer(CompositeOp op) {
+        return new LayerSpec(1f, List.of(), BlendMode.NORMAL, false, null, MASK_NONE, false, List.of(), op, List.of(), null);
     }
 
     /** マスクの項目を出し終えた後の指定（{@code drawn} ならマスクの項目がある）。 */
     public LayerSpec withMask(boolean drawn) {
-        return new LayerSpec(opacity, filters, blend, isolate, clip, drawn ? MASK_DRAWN : MASK_NONE, maskLuminance, backdrop, backdropShape);
+        return new LayerSpec(opacity, filters, blend, isolate, clip, drawn ? MASK_DRAWN : MASK_NONE, maskLuminance, maskComposites, composite, backdrop, backdropShape);
     }
 
     /** 層を要する効果（フィルター・マスク・混合・分離・{@code clip-path}・{@code backdrop-filter}）が 1 つでもあるか。不透明度は数えない。 */
     public boolean hasEffects() {
-        return !filters.isEmpty() || masked() || blend != BlendMode.NORMAL || isolate || clip != null || hasBackdrop();
+        return !filters.isEmpty() || masked() || blend != BlendMode.NORMAL || isolate || clip != null || hasBackdrop() || composite != null;
     }
 
     /** マスク画像の項目を持つか（{@link #withMask} で決まったあと）。 */

@@ -1,5 +1,5 @@
 # 生成物（WptTierRun。手で直さない）。段	仕様	真合格	分母	種類ごとの 合格/分母（真合格は <script> を持たない reftest・layout〈JS なしで判定できるもの〉・parsing〈parsing-passing.txt から〉。reftest-script〈JS を走らせずに合った印〉と crashtest は真合格に数えない。script は走らせない）
-1	(計)	10519	21018	crashtest 290/589	layout 411/902	parsing 292/628	reftest 9816/14224	reftest-script 1180/2553	script 0/2122
+1	(計)	10523	21018	crashtest 290/589	layout 411/902	parsing 292/628	reftest 9820/14224	reftest-script 1180/2553	script 0/2122
 2	(計)	1070	3414	crashtest 255/436	layout 12/73	parsing 64/168	reftest 994/1760	reftest-script 103/389	script 0/588
 1	CSS2	4576	6133	crashtest 15/34	layout 6/16	reftest 4570/5731	reftest-script 56/302	script 0/50
 1	compositing	36	67	crashtest 3/6	parsing 6/8	reftest 30/43	reftest-script 0/7	script 0/3
@@ -17,7 +17,7 @@
 1	css-images	191	384	crashtest 5/8	parsing 4/18	reftest 187/320	reftest-script 5/27	script 0/11
 1	css-inline	26	253	crashtest 3/9	layout 0/8	parsing 3/10	reftest 23/82	reftest-script 74/133	script 0/11
 1	css-lists	50	166	crashtest 8/17	parsing 9/19	reftest 41/75	reftest-script 9/43	script 0/12
-1	css-masking	157	505	crashtest 4/6	parsing 9/27	reftest 148/365	reftest-script 21/83	script 0/24
+1	css-masking	161	505	crashtest 4/6	parsing 9/27	reftest 152/365	reftest-script 21/83	script 0/24
 1	css-overflow	112	447	crashtest 27/51	layout 5/21	parsing 2/20	reftest 105/205	reftest-script 31/79	script 0/71
 1	css-position	53	329	crashtest 1/43	layout 0/3	parsing 19/22	reftest 34/97	reftest-script 18/104	script 0/60
 1	css-pseudo	41	230	crashtest 8/26	parsing 1/1	reftest 40/83	reftest-script 38/102	script 0/18

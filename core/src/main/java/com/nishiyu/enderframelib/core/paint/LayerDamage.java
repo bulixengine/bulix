@@ -119,11 +119,11 @@ public final class LayerDamage {
         if (a == b) return true;
         LayerEffects x = a != null ? a : PLAIN, y = b != null ? b : PLAIN;
         return x.filters().equals(y.filters()) && x.blendMode() == y.blendMode() && x.isolate() == y.isolate() && x.masked() == y.masked()
-                && x.luminanceMask() == y.luminanceMask() && x.backdropFilters().equals(y.backdropFilters())
+                && x.luminanceMask() == y.luminanceMask() && x.maskComposites().equals(y.maskComposites()) && x.backdropFilters().equals(y.backdropFilters())
                 && LayerFrames.sameClip(x.backdropShape(), y.backdropShape()); // フィルターは値で比べる記録・図形は値で（M9-1 ⑥）
     }
 
-    private static final LayerEffects PLAIN = new LayerEffects(1f, null, null, false, false, false, null, null);
+    private static final LayerEffects PLAIN = new LayerEffects(1f, null, null, false, false, false, null, null, null);
 
     /** 全ての保つ層を全面にする（根の段の範囲が無い・フレームの単位の全面。{@link SceneDamage.Rects#everything}）。 */
     void setAllFull(String why) {

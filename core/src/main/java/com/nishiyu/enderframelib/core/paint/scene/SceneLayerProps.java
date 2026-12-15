@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.LayerBoxes;
+import com.nishiyu.enderframelib.core.css.MaskComposites;
 import com.nishiyu.enderframelib.core.css.MaskModes;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.css.Style;
@@ -17,6 +18,7 @@ import com.nishiyu.enderframelib.core.css.model.Position;
 import com.nishiyu.enderframelib.core.css.model.Visibility;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
+import com.nishiyu.enderframelib.core.paint.model.CompositeOp;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 
 import java.util.List;
@@ -140,6 +142,7 @@ final class SceneLayerProps {
             float[] content = {padding[0] + pL, padding[1] + pT, Math.max(0f, padding[2] - pL - pR), Math.max(0f, padding[3] - pT - pB)};
             clip = ClipShape.of(v.clipPath, ClipShape.Context.of(border, padding, content, vw, vh, fontPx, rootFontPx));
             boolean luminance = masked && MaskModes.luminance(v.maskMode);
+            List<CompositeOp> composites = masked ? maskComposites(v) : List.of();
             List<FilterOp> backdropFilters = FilterOp.resolve(v.backdropFilter, new FilterOp.Context(vw, vh, fontPx, rootFontPx, fgColor));
             ClipShape backdropShape = null;
             if (!backdropFilters.isEmpty()) { // 背景のフィルターを貼る形は枠の箱と角丸
@@ -148,7 +151,7 @@ final class SceneLayerProps {
             }
             if (opacity < 1f || !filters.isEmpty() || blend != BlendMode.NORMAL || isolate
                     || clip != null || masked || !backdropFilters.isEmpty()) {
-                effects = new LayerEffects(opacity, filters, blend, isolate, masked, luminance, backdropFilters, backdropShape);
+                effects = new LayerEffects(opacity, filters, blend, isolate, masked, luminance, composites, backdropFilters, backdropShape);
             }
         }
 
@@ -211,6 +214,15 @@ final class SceneLayerProps {
         boolean transformable = lb == null || lb.kind != com.nishiyu.enderframelib.core.box.BoxKind.INLINE; // 原子でないインラインの箱は変形が効かない
         return style.typed().facts.createsStackingContext(parentInFlexOrGrid, transformable) || (lb != null && (lb.motionStacking || lb.topLayer() != 0))
                 || styleHasMask(style);
+    }
+
+    /** マスクの層ごとの {@code mask-composite} の演算（先頭が一番上の層）。全て {@code add} なら空（M9-3B ②）。 */
+    private static List<CompositeOp> maskComposites(VisualStyle v) {
+        int layers = v.maskImage == null ? 0 : v.maskImage.size();
+        if (!MaskComposites.composites(v.maskComposite, layers)) return List.of();
+        CompositeOp[] ops = new CompositeOp[layers];
+        for (int i = 0; i < layers; i++) ops[i] = CompositeOp.values()[MaskComposites.op(v.maskComposite, i, layers)];
+        return List.of(ops);
     }
 
     static boolean styleHasMask(ComputedStyle style) {

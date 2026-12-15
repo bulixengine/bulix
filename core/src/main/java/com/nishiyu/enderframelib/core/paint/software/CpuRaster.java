@@ -437,6 +437,12 @@ final class CpuRaster {
             for (int y = mr[1]; y < mr[3]; y++) java.util.Arrays.fill(mp, y * w + mr[0], y * w + mr[2], 0);
             pool.give(l.maskPixmap);
         }
+        if (spec != null && spec.composite() != null) { // mask-composite のマスクの層: 層の全体を演算で下の層の結果へ重ねる（M9-3B ②）
+            int[] area = LayerFx.composite(l.pixmap, any ? region : null, parent, l.parentDirty, spec.composite());
+            if (area != null) grow(null, area);
+            pool.give(l.pixmap);
+            return;
+        }
         int[] src = l.pixmap.pixels(), dst = parent.pixels();
         BlendMode blend = spec != null ? spec.blend() : BlendMode.NORMAL;
         int[] drawn = region;

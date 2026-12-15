@@ -8084,11 +8084,15 @@ css/css-masking/clip/clip-rect-comma-004.html
 css/css-masking/mask-image/backdrop-filter-good-and-bad-mask-image.html
 css/css-masking/mask-image/bad-mask-image-svg-2.html
 css/css-masking/mask-image/bad-mask-image-svg-3.html
+css/css-masking/mask-image/mask-composite-1a.html
+css/css-masking/mask-image/mask-composite-1d.html
+css/css-masking/mask-image/mask-composite-2a.html
 css/css-masking/mask-image/mask-image-1a.html
 css/css-masking/mask-image/mask-image-1d.html
 css/css-masking/mask-image/mask-image-2.html
 css/css-masking/mask-image/mask-image-5.html
 css/css-masking/mask-image/mask-image-backdrop-filter-with-border-radius.html
+css/css-masking/mask-image/mask-image-clip-exclude.html
 css/css-masking/mask-image/mask-image-data-url-image.html
 css/css-masking/mask-image/mask-image-svg-child-will-change.html
 css/css-masking/mask-image/mask-image-svg-loading-error.html

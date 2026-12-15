@@ -97,6 +97,17 @@ public final class PaintParts {
     public static int legendRing(int n) { return LEGEND_RING + (n & 15); }
     /** マスクの層 {@code i} のタイル {@code t}（{@code _maskI_T}）。 */
     public static int maskTile(int i, int t) { return MASK + ((i & 3) << 8) + (t & 0xFF); }
+    /**
+     * 鍵 {@code key} の項目がマスクの層のタイル（{@link #maskTile}）なら層の番号（4 で折り返す）、でなければ -1。
+     *
+     * <p>LIMITATION(制約): 文字列の鍵（文書の外の節・疑似要素）は部品の番号を持たないので -1（{@code mask-composite} は {@code add} で重ねる）。</p>
+     */
+    public static int maskLayerOf(long key) {
+        if (isStringKey(key)) return -1;
+        int p = PaintKeys.partOrdinalOf(key);
+        return p >= MASK && p < FRAG_IMAGE ? (p - MASK) >> 8 : -1;
+    }
+
     /** border-image の区画 {@code _biN}。 */
     public static int borderImage(int n) { return BORDER_IMAGE + (n & 63); }
     /** 枠線の辺 {@code dir}（0 上・1 右・2 下・3 左）の片 {@code k}（{@code _b_DIR}・{@code _b_DIR_K}）。 */
