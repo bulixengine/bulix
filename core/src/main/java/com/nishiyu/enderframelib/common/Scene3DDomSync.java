@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.net.ResourceUrls;
+
 import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.dom.node.ChangeKind;
 import com.nishiyu.enderframelib.core.dom.node.ChangeLedger;
@@ -462,9 +464,9 @@ public final class Scene3DDomSync {
     static byte[] bytes(String src) {
         try {
             if (DataUri.is(src)) return DataUri.isBase64(src) ? DataUri.decode(src) : null; // 復号の前に長さで断る（M6g ⑤）
-            if (src.startsWith("classpath:") || src.startsWith("/")) {
-                String path = src.startsWith("classpath:") ? src.substring(10) : src;
-                try (InputStream in = Scene3DDomSync.class.getResourceAsStream(path.startsWith("/") ? path : "/" + path)) {
+            String resource = ResourceUrls.classpathResource(src);
+            if (resource != null) {
+                try (InputStream in = Scene3DDomSync.class.getResourceAsStream(resource)) {
                     return in == null ? null : in.readAllBytes();
                 }
             }

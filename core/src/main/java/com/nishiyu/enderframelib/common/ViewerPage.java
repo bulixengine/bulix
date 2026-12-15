@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.net.ResourceUrls;
+
 import com.nishiyu.enderframelib.core.net.HttpPolicy;
 import com.nishiyu.enderframelib.core.net.SafeHttpClient;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
@@ -27,7 +29,7 @@ public final class ViewerPage {
         if ("about:blank".equalsIgnoreCase(source) || source.isEmpty()) {
             return "";
         }
-        if (source.startsWith("http://") || source.startsWith("https://")) {
+        if (ResourceUrls.isHttp(source)) {
             HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
                     .connectTimeout(Duration.ofSeconds(10)).build();
             HttpResponse<String> res = client.send(HttpRequest.newBuilder(URI.create(source))
@@ -55,7 +57,7 @@ public final class ViewerPage {
      * それ以外はローカルのファイルを読まない（M6g ⑥・決定 BO）。
      */
     public static ImageProvider.Web imagesFor(String source) {
-        if (source.isEmpty() || "about:blank".equalsIgnoreCase(source) || source.startsWith("http://") || source.startsWith("https://")) {
+        if (source.isEmpty() || "about:blank".equalsIgnoreCase(source) || ResourceUrls.isHttp(source)) {
             return ImageProvider.web();
         }
         Path dir = Path.of(source).toAbsolutePath().getParent();

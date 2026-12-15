@@ -43,6 +43,8 @@ final class V3Frame {
     private FontResolver fonts;
     private int width = -1, height = -1;
     private float dpr = 1f;
+    /** 組み立て器とシーンを組む道具が共有する整形の文脈（全体の作り直しで作り直す）。 */
+    private LayoutSession session;
     /** シーンを組んだ文書のキーフレーム（{@link SceneEmitter} と描画器の列の組み立てが同じ実体を引く）。 */
     private Map<String, com.nishiyu.enderframelib.core.css.model.Keyframes> keyframes = Map.of();
     private ScrollState scroll;
@@ -67,8 +69,9 @@ final class V3Frame {
     private long retiredRestyled, retiredLaidOut;
 
     /**
-     * 1 フレームを作る。{@code ledger} はこのフレームの凍結済みの台帳（null なら全体を作り直す）。環境変数・規則・書体・装置の画素比・
-     * スクロールの状態の入れ物が前回と違えば、全体を作り直す。ビューポートの大きさだけの変化は増分で組む。
+     * 1 フレームを作る。{@code ledger} はこのフレームの凍結済みの台帳（null なら全体を作り直す）。環境変数・規則・書体・
+     * スクロールの状態の入れ物が前回と違えば、全体を作り直す。ビューポートの大きさと装置の画素比の変化は増分で組む（画素比は解き方の差し替えで
+     * 候補を DPR で選ぶ画像だけを解き直し、描く項目は新しい画素比で組み直す。M9-3B ②）。
      *
      * <p>シーンが前回から変わったかを返す（根が前回と同じ実体で、台帳が再スタイルとスクロールだけなら false）。表示項目の列は組まない
      * （描画器が準備でシーンから組む。M3b-4c-2b-2b）。</p>
@@ -88,12 +91,17 @@ final class V3Frame {
                   InteractionState state, ScrollState scrollState, FontResolver fontResolver,
                   java.util.function.Supplier<StackingMotion> motion) {
         boolean rebuild = pipeline == null || doc.sheet != sheet || !Objects.equals(envNow == null ? Map.of() : envNow, env)
-                || fontResolver != fonts || scrollState != scroll || Float.compare(devicePixelRatio, dpr) != 0;
-        boolean resized = !rebuild && (w != width || h != height);
+                || fontResolver != fonts || scrollState != scroll;
+        boolean rescaled = !rebuild && Float.compare(devicePixelRatio, dpr) != 0;
+        boolean resized = !rebuild && (w != width || h != height || rescaled);
         if (resized) {
             width = w;
             height = h;
             pipeline.restyleWith(new StyleSource(doc.sheet, state, env, w, h, fonts));
+        }
+        if (rescaled) { // 描く項目が画素比を読む（SVG の画素数・image-set() の候補）: 層の描く項目を新しい画素比で組み直す。箱と断片は使い回す
+            dpr = devicePixelRatio;
+            newEmitter(w, h);
         }
         StyleSource fresh = null;
         if (rebuild) {
@@ -104,7 +112,7 @@ final class V3Frame {
             fonts = fontResolver;
             scroll = scrollState;
             dpr = devicePixelRatio;
-            LayoutSession session = new LayoutSession(fontResolver);
+            session = new LayoutSession(fontResolver);
             fresh = new StyleSource(doc.sheet, state, env, w, h, fontResolver);
             fresh.history(history);
             history = null;
@@ -113,12 +121,8 @@ final class V3Frame {
             pipeline.compiler().remembered(remembered);
             pipeline.compiler().stackingMotion(stacking);
             pipeline.compiler().imageSizes(imageSizes);
-            Map<String, com.nishiyu.enderframelib.core.css.model.Keyframes> kf = doc.sheet != null ? doc.sheet.keyframes : Map.of();
-            keyframes = kf;
-            emitter = new SceneEmitter(session);
-            com.nishiyu.enderframelib.core.paint.LayerOps layerOps = new com.nishiyu.enderframelib.core.paint.LayerOps(w, h, kf);
-            layerOps.setDevicePixelRatio(devicePixelRatio);
-            emitter.opsSource(layerOps);
+            keyframes = doc.sheet != null ? doc.sheet.keyframes : Map.of();
+            newEmitter(w, h);
             ledger = null;
         }
         LayoutFragment frag = pipeline.frame(doc.root, ledger, w, h);
@@ -138,6 +142,14 @@ final class V3Frame {
         StageProfiler.end(PipelineStage.PAINT_TREE, t0);
         settleAnchors(doc, w, h);
         return ledger == null || resized || scene.root != prevRoot || !onlyRestyleOrScroll(ledger);
+    }
+
+    /** シーンを組む道具を、今のキーフレームと画素比で作り直す（前のシーンの層を使い回さない）。 */
+    private void newEmitter(int w, int h) {
+        emitter = new SceneEmitter(session);
+        com.nishiyu.enderframelib.core.paint.LayerOps layerOps = new com.nishiyu.enderframelib.core.paint.LayerOps(w, h, keyframes);
+        layerOps.setDevicePixelRatio(dpr);
+        emitter.opsSource(layerOps);
     }
 
     /**
@@ -200,16 +212,14 @@ final class V3Frame {
         this.sheet = sheet;
         scroll = scrollState;
         fonts = fontResolver;
-        LayoutSession session = new LayoutSession(fontResolver);
+        session = new LayoutSession(fontResolver);
         retire();
         pipeline = new FragmentPipeline(new StyleSource(sheet, new InteractionState(), Map.of(), w, h, fontResolver), session);
         pipeline.compiler().imageSizes(imageSizes);
         remembered.clear();
-        Map<String, com.nishiyu.enderframelib.core.css.model.Keyframes> kf = sheet != null ? sheet.keyframes : Map.of();
-        keyframes = kf;
+        keyframes = sheet != null ? sheet.keyframes : Map.of();
         dpr = 1f; // 部分木の組み立ては装置の画素比を指定しない（一時アダプタの既定）
-        emitter = new SceneEmitter(session);
-        emitter.opsSource(new com.nishiyu.enderframelib.core.paint.LayerOps(w, h, kf));
+        newEmitter(w, h);
         LayoutFragment frag = pipeline.frameSubtree(root, w, h);
         this.scene = emitter.emit(frag, pipeline.boxRoot(), w, h, scroll != null ? scroll.offsets() : null);
     }

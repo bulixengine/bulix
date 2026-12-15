@@ -138,12 +138,17 @@ class ImageAttemptTest {
         assertArrayEquals(cpu(html(uri), null), with);
     }
 
+    /** ホストのテクスチャの口が {@code t} を返す描画器（M9-3B ② で文書の {@code src} に GPU の番号を書く {@code texture:} の形を消した）。 */
+    private static OverPainter hosted(TextureRef t) {
+        return new OverPainter(60, 40, 1f, new com.nishiyu.enderframelib.core.paint.resource.PaintResources().hostTextures((item, w, h) -> t));
+    }
+
     @Test
     void externalTextureMapsRegionAndFlipIntoTheDrawTextureCall() {
         ImageSink s = new ImageSink(true);
         TextureRef plain = new TextureRef(7, 16, 16, 0.5f, 0f, 1f, 1f, false);
-        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html(plain.src()), 60, 40);
-        try (OverPainter b = new OverPainter(60, 40, 1f)) {
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html("host.png"), 60, 40);
+        try (OverPainter b = hosted(plain)) {
             b.paintOver(items.at(0), s);
             assertNull(b.dirtyBounds());
         }
@@ -156,8 +161,8 @@ class ImageAttemptTest {
         assertEquals(-8f / s.tSx, s.tPx0, 1e-4f, "範囲の左上（u0 × 幅 = 8 画素）を貼る位置の左上に合わせる");
         ImageSink f = new ImageSink(true);
         TextureRef flipped = new TextureRef(7, 16, 16, 0f, 0f, 1f, 1f, true);
-        try (OverPainter b = new OverPainter(60, 40, 1f)) {
-            b.paintOver(TestItems.sceneFrame(html(flipped.src()), 60, 40).at(0), f);
+        try (OverPainter b = hosted(flipped)) {
+            b.paintOver(TestItems.sceneFrame(html("host.png"), 60, 40).at(0), f);
         }
         assertTrue(f.tSy < 0f, "上下反転は sy が負");
         assertEquals(16f / f.tSy * -1f, f.tPy0 - 0f, 1e-3f, "反転では上端を行 height から数える");
@@ -166,8 +171,8 @@ class ImageAttemptTest {
     @Test
     void refusedTextureFallsBackToTheImageResolution() {
         ImageSink s = new ImageSink(false);
-        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html(new TextureRef(9, 8, 8).src()), 60, 40);
-        try (OverPainter b = new OverPainter(60, 40, 1f)) {
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html("host.png"), 60, 40);
+        try (OverPainter b = hosted(new TextureRef(9, 8, 8))) {
             b.paintOver(items.at(0), s);
         }
         assertEquals(1, s.textures, "まずテクスチャとして聞く");

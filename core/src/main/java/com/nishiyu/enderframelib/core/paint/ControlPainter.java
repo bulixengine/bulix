@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.dom.element.CustomElementPainter;
 import com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot;
-import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.ObjectPosition;
@@ -78,7 +77,7 @@ final class ControlPainter {
             CircleBorderSpec cbSpec = new CircleBorderSpec(thickness, border.bcTop(), border.bcRight(), border.bcBottom(), border.bcLeft());
             long cbKey = PaintSupport.partKey(box, PaintKeys.PART_CIRCLE_BORDER);
             addElement(elements, ElementType.CIRCLE_BORDER, decor.bounds.px(), decor.bounds.py(), box.w, box.h, bData, 0, 0, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE,
-                    new RenderMeta(normalizedClip, radii, cbSpec, fontHVal, ox, oy, 1, false), cbKey);
+                    new RenderMeta(normalizedClip, radii, cbSpec, fontHVal, ox, oy, false), cbKey);
         } else {
             decor.drawBorder(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
         }
@@ -89,13 +88,16 @@ final class ControlPainter {
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
 
         // SVG は固有サイズ（viewBox）の縦横比で、描く大きさのビットマップにしてから置く。届くまでは何も描かない
+        ItemProps imageEvents = mediaEvents;
         if (box.def.role() == ElementRole.IMG && SvgImage.looksLikeSvg(src)) {
             SvgImage svg = PaintServices.svg(src);
-            src = svg == null ? "" : RasterPainting.svgSrc(svg.snapshot(), svg.width(), svg.height(), fitMode, innerW, innerH, color, decor.devicePixelRatio());
+            RasterImage raster = svg == null ? null
+                    : RasterPainting.svgImage(svg.snapshot(), svg.width(), svg.height(), fitMode, innerW, innerH, color, decor.devicePixelRatio());
+            src = "";
+            imageEvents = mediaEvents.copy().content(raster);
         }
-        ItemProps imageEvents = mediaEvents;
         ObjectPosition position = objectPosition(box);
-        if (position != ObjectPosition.CENTER) imageEvents = mediaEvents.copy().objectPosition(position);
+        if (position != ObjectPosition.CENTER) imageEvents = (imageEvents == mediaEvents ? mediaEvents.copy() : imageEvents).objectPosition(position);
         long mediaKey = PaintSupport.partKey(box, PaintKeys.PART_MEDIA);
         addElement(elements, type, fitMode, innerX, innerY, innerW, innerH, src, color, bgColor, imageEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, mediaKey);
     }
@@ -111,10 +113,10 @@ final class ControlPainter {
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight());
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
         SvgSnapshot svg = box.values().svg(); // 箱の木が写した部分木と規則の宣言（M8-8 ②）
-        String src = svg == null ? "" : RasterPainting.svgSrc(svg, innerW, innerH, ImageFitMode.FILL, innerW, innerH, color, decor.devicePixelRatio());
+        RasterImage raster = RasterPainting.svgImage(svg, innerW, innerH, ImageFitMode.FILL, innerW, innerH, color, decor.devicePixelRatio());
         long svgKey = PaintSupport.partKey(box, com.nishiyu.enderframelib.core.paint.model.PaintParts.SVG);
-        addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, innerX, innerY, innerW, innerH, src, color, bgColor,
-                partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, svgKey);
+        addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, innerX, innerY, innerW, innerH, "", color, bgColor,
+                raster == null ? partsEvents : partsEvents.copy().content(raster), fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, svgKey);
     }
 
     void drawCanvasElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
@@ -210,7 +212,7 @@ final class ControlPainter {
                     partsEvents, passiveBorderEvents, border, baseMeta, transDur, colorBgAnim);
             case RANGE -> NativeControls.drawRange(elements, decor.bounds, box, color, true, partsEvents, border, baseMeta, transDur, colorBgAnim);
             case COLOR -> {
-                int swatchColor = ColorParser.parseColor(val.isEmpty() ? "#89b4fa" : val);
+                int swatchColor = box.values().color(); // 値の色は要素の写しが HTML の規則で解いた（M9-3B ②）
                 drawBorderedControl(elements, id, box, innerX, innerY, innerW, innerH, val, color, swatchColor, fallbackRadius, field(partsEvents, TextBlock.FIELD), passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
             }
             default -> {
@@ -251,30 +253,6 @@ final class ControlPainter {
     static Integer accentColor(SceneLayer box, int textColor) {
         Style st = box.style.typed();
         return st.hasAccentColor() ? st.accentColor(textColor) : null;
-    }
-
-    /** 値の属性 {@code val} の {@code min}〜{@code max} の中の割合（0〜1。読めない値は 50・0・100。範囲が空なら 0。{@link NativeControls} が読む）。 */
-    static float valueRatio(String val, String min, String max) {
-        float v = parseOr(val, 50f), lo = parseOr(min, 0f), hi = parseOr(max, 100f);
-        return hi > lo ? Math.clamp((v - lo) / (hi - lo), 0f, 1f) : 0f;
-    }
-
-    /** {@code range} の値の割合（値が空なら中央。「値:最小:最大」の形なら値だけを読む）。 */
-    static float rangeRatio(java.util.Map<String, String> attrs) {
-        String val = attrs.getOrDefault("value", "");
-        if (val.isEmpty()) val = "50";
-        int colon = val.indexOf(':');
-        if (colon > 0) val = val.substring(0, colon);
-        return valueRatio(val, attrs.getOrDefault("min", "0"), attrs.getOrDefault("max", "100"));
-    }
-
-    private static float parseOr(String s, float fallback) {
-        if (s == null || s.isEmpty()) return fallback;
-        try {
-            return Float.parseFloat(s.trim());
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
     }
 
     /** 部品の欄の文字の並べ方 {@code block} を載せた写し（ほかの付帯情報は変えない）。 */

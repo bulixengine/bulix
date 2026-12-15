@@ -157,14 +157,18 @@ final class TextRaster {
         if (alpha < 4) return;
         // 箱の外へは出さない。箱は項目の座標（親相対のことがある）なので、項目自身の姿勢で解く
         Clip boxed = backend.clips.plusBox(clip, new float[]{el.x(), el.y(), el.x() + el.width(), el.y() + el.height(), 0, 0, 0, 0}, el.id());
-        String[] lines = full.replace("\r\n", "\n").split("\n", -1);
-        // 最初の行のベースラインはレイアウトが記録した値（M8-8 ⑤）。後ろの行は行の高さずつ下
+        // 最初の行のベースラインはレイアウトが記録した値（M8-8 ⑤）。後ろの行は行の高さずつ下。改行は CR LF・CR・LF のどれも 1 つ
+        // （HTML の改行の正規化）。行ごとに文字を走査して分け、全体の置き換えと行の配列を作らない
         float first = el.y() + recordedBaseline(el, face, style), ascent = face.ascent(style);
-        for (int i = 0; i < lines.length; i++) {
+        int start = 0, len = full.length();
+        for (int i = 0; start <= len; i++) {
+            int end = start;
+            while (end < len && full.charAt(end) != '\n' && full.charAt(end) != '\r') end++;
             float baseline = first + i * lineHeight;
             if (baseline - ascent > el.y() + el.height()) break;
-            if (lines[i].isEmpty()) continue;
-            drawRun(lines[i], face, style, el.x() + 4f, baseline, anim.color(), false, res, boxed, opacity);
+            if (end > start) drawRun(full.substring(start, end), face, style, el.x() + 4f, baseline, anim.color(), false, res, boxed, opacity);
+            if (end == len) break;
+            start = end + (full.charAt(end) == '\r' && end + 1 < len && full.charAt(end + 1) == '\n' ? 2 : 1);
         }
     }
 

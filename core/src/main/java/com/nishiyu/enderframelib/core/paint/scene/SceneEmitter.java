@@ -310,7 +310,7 @@ public final class SceneEmitter {
 
         // 子へ渡す窓（M3d-1）: スクロールコンテナは自分のスクロール量で決め、子を動かして描く層と流れでない並びは窓を外す
         boolean scroller = windows && pureFlow && SceneWindows.scrolls(lb.style, b);
-        boolean own = scroller || !pureFlow || SceneWindows.movesChildren(lb.style, lb);
+        boolean own = scroller || !pureFlow || SceneWindows.movesChildren(lb.style);
         float cTop = Float.NEGATIVE_INFINITY, cBot = Float.POSITIVE_INFINITY;
         if (scroller) {
             float portH = Math.max(0f, f.height - bT - bB), band = SceneWindows.band(portH);

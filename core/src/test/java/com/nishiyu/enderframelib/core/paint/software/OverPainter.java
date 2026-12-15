@@ -15,7 +15,11 @@ final class OverPainter implements AutoCloseable {
     final SceneRasterizer raster;
 
     OverPainter(int cssW, int cssH, float dpr) {
-        this.raster = new SceneRasterizer(cssW, cssH, dpr, new PaintResources(), SceneRasterizer.Switches.DEFAULT);
+        this(cssW, cssH, dpr, new PaintResources());
+    }
+
+    OverPainter(int cssW, int cssH, float dpr, PaintResources resources) {
+        this.raster = new SceneRasterizer(cssW, cssH, dpr, resources, SceneRasterizer.Switches.DEFAULT);
     }
 
     /** CPU の画素だけで描く（CPU の描画器と同じ）。 */

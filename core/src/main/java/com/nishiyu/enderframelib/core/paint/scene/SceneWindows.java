@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.css.model.Position;
 import com.nishiyu.enderframelib.core.layout.model.ScrollPositions;
 
-import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -41,17 +40,14 @@ public final class SceneWindows {
                 && (st.inherited.writingMode == null || WritingModes.flowOf(st.inherited.writingMode) == WritingModes.HORIZONTAL);
     }
 
-    /** 子を描くときに動かす層か（変形・補間・sticky・固定・パンとズーム）。子へ窓を渡さない。 */
-    static boolean movesChildren(Style st, BoxNode lb) {
+    /** 子を描くときに動かす層か（変形・補間・sticky・固定）。子へ窓を渡さない。 */
+    static boolean movesChildren(Style st) {
         VisualStyle v = st.visual;
         if (!TransformList.isNone(v.translate) || !TransformList.isNone(v.rotate) || !TransformList.isNone(v.scale)
                 || !TransformList.isNone(v.transform)) return true;
         if (SceneLayerProps.hasAnimationOrTransition(v)) return true;
         Position p = st.box.position;
-        if (p == Position.STICKY || p == Position.FIXED) return true;
-        Map<String, String> attrs = lb.values.attrs();
-        return !attrs.isEmpty() && (attrs.containsKey("data-pan-zoom") || attrs.containsKey("data-pan-x")
-                || attrs.containsKey("data-pan-y") || attrs.containsKey("data-zoom"));
+        return p == Position.STICKY || p == Position.FIXED;
     }
 
     /** 縦の範囲 {@code [top, bottom]} が窓 {@code [wTop, wBot]} と交わるか。 */

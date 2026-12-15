@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.software;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 
-import com.nishiyu.enderframelib.core.paint.CropSrc;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
@@ -9,7 +8,7 @@ import java.util.function.Function;
 
 /**
  * 呼び出し側の画像の出所（{@code src} → 画素）を先に引き、無ければ基底の {@link ImageProvider} へ回す。
- * 9-slice の切り出しは基底の規則に任せ、元の画像の取得にもこの差し替えが効く。
+ * 9-slice の切り出し（{@code ImageCrop}）は描画器が元の画像を引いてから行うので、元の画像の取得にもこの差し替えが効く。
  */
 public final class OverrideImages implements ImageProvider {
 
@@ -43,10 +42,8 @@ public final class OverrideImages implements ImageProvider {
     @Override
     public Image load(PaintItem item, int boxW, int boxH) {
         if (item.type() == ElementType.CANVAS) return base.load(item, boxW, boxH);
-        String src = item.text();
-        if (src != null && CropSrc.isCrop(src)) return ImageProvider.super.load(item, boxW, boxH);
         if (item.type() == ElementType.IMAGE) {
-            Image c = custom(src);
+            Image c = custom(item.text());
             if (c != null) return c;
         }
         return base.load(item, boxW, boxH);

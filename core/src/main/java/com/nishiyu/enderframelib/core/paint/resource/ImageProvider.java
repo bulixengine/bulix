@@ -1,11 +1,10 @@
 package com.nishiyu.enderframelib.core.paint.resource;
 
+import com.nishiyu.enderframelib.core.net.ResourceUrls;
+
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
-import com.nishiyu.enderframelib.core.paint.CropSrc;
-import com.nishiyu.enderframelib.core.raster.RasterImageEntry;
 
 import com.nishiyu.enderframelib.core.paint.PaintServices;
-import com.nishiyu.enderframelib.core.paint.RasterPainting;
 import com.nishiyu.enderframelib.core.media.AudioSink;
 import com.nishiyu.enderframelib.core.media.VideoAudio;
 import com.nishiyu.enderframelib.core.media.VideoSource;
@@ -17,7 +16,6 @@ import com.nishiyu.enderframelib.core.raster.DecodedBitmap;
 import com.nishiyu.enderframelib.core.raster.ImageDecoder;
 import com.nishiyu.enderframelib.core.raster.ImageHeader;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
-import com.nishiyu.enderframelib.core.raster.RasterImageStore;
 import com.nishiyu.enderframelib.core.raster.svg.SvgImage;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 
@@ -41,7 +39,7 @@ public interface ImageProvider {
      * 画像の画素と CSS px の固有サイズ。
      *
      * @param pixmap 事前乗算の画素
-     * @param cssW   固有の幅（CSS px。{@code raster:} の画像などは画素の数と違う）
+     * @param cssW   固有の幅（CSS px。{@code srcset} の密度の画像などは画素の数と違う）
      */
     record Image(Pixmap pixmap, float cssW, float cssH) {}
 
@@ -60,12 +58,7 @@ public interface ImageProvider {
     default Image load(com.nishiyu.enderframelib.core.paint.model.PaintItem item, int boxW, int boxH) {
         // <canvas> の text は要素の id で画像の出所ではない。画素を持つ側（ホスト）が上書きして渡す
         if (item.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.CANVAS) return null;
-        String src = item.text();
-        if (CropSrc.isCrop(src)) { // 9-slice の区画: 元の画像を引いて一部を切り出す（元の画素ごとに使い回す）
-            String inner = CropSrc.inner(src);
-            return inner == null ? null : CropImages.crop(src, load(inner, boxW, boxH));
-        }
-        return load(src, boxW, boxH);
+        return load(item.text(), boxW, boxH);
     }
 
     /**
@@ -77,7 +70,7 @@ public interface ImageProvider {
     }
 
     /**
-     * 既定の解決。次を引く: {@code raster:}（{@link RasterImageStore}）・{@code data:} の SVG と PNG/JPEG/GIF・
+     * 既定の解決。次を引く: {@code data:} の SVG と PNG/JPEG/GIF・
      * クラスパス（{@code classpath:} か先頭 {@code /}）。ローカルのファイル（{@code file:}・絶対パス・相対パス）は読まない
      * （{@link #standard(Path)} で基準のディレクトリを渡したときだけ。M6g ⑥・決定 BO）。HTTP は引かない（{@link #web()} を使う）。
      */
@@ -286,7 +279,7 @@ public interface ImageProvider {
             String src = item.text();
             if (remote == null) return null;
             boolean external = MediaUrls.isSupportedExternalVideoUrl(src);
-            if (!external && (localRoot == null || isHttp(src) || DataUri.is(src))) return null;
+            if (!external && (localRoot == null || ResourceUrls.isHttp(src) || DataUri.is(src))) return null;
             VideoSource decoder = videoSource;
             if (!decoder.supported()) return unsupportedVideo.at(boxW, boxH);
             java.util.function.Supplier<AudioSink> sinks = audio;
@@ -350,7 +343,7 @@ public interface ImageProvider {
             if (p == null) {
                 try {
                     GifAnimation anim;
-                    if (isHttp(src)) { // 取得のスレッドが復号を済ませた（M3f-8）。取得中は覚えず、取れた次のフレームで引き直す
+                    if (ResourceUrls.isHttp(src)) { // 取得のスレッドが復号を済ませた（M3f-8）。取得中は覚えず、取れた次のフレームで引き直す
                         HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
                         if (f == null) return null;
                         anim = f.gif();
@@ -369,17 +362,12 @@ public interface ImageProvider {
             return p == NOT_GIF ? null : p;
         }
 
-        private static boolean isHttp(String src) {
-            return src.startsWith("http://") || src.startsWith("https://");
-        }
-
         @Override
         public Image load(String src, int boxW, int boxH) {
             if (src == null || src.isBlank()) return null;
             try {
-                if (RasterImageStore.isRasterSrc(src)) return fromRaster(src);
                 if (SvgImage.looksLikeSvg(src)) return fromSvg(src, boxW, boxH);
-                if (isHttp(src)) { // 取得のスレッドが復号まで済ませた画素だけを使う（描画のスレッドで復号しない。M3f-8）
+                if (ResourceUrls.isHttp(src)) { // 取得のスレッドが復号まで済ませた画素だけを使う（描画のスレッドで復号しない。M3f-8）
                     HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
                     return f != null ? f.image() : null;
                 }
@@ -407,18 +395,14 @@ public interface ImageProvider {
         }
 
         /**
-         * 固有の画素数（M3f-8）: {@code raster:} は登録の CSS px、{@code http(s)} は取得のスレッドが復号した寸法（取得を始める。済むまで
+         * 固有の画素数（M3f-8）: {@code http(s)} は取得のスレッドが復号した寸法（取得を始める。済むまで
          * null）、{@code data:}・クラスパス・基準の下のファイルは頭だけを読む（画素は復号しない）。
          */
         @Override
         public int[] intrinsicSize(String src) {
             if (src == null || src.isBlank() || SvgImage.looksLikeSvg(src)) return null;
             try {
-                if (RasterImageStore.isRasterSrc(src)) {
-                    Image r = fromRaster(src);
-                    return r == null ? null : new int[]{Math.round(r.cssW()), Math.round(r.cssH())};
-                }
-                if (isHttp(src)) {
+                if (ResourceUrls.isHttp(src)) {
                     HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
                     return f != null ? f.size() : null;
                 }
@@ -431,12 +415,12 @@ public interface ImageProvider {
         /** {@code src} の頭（{@link ImageHeader#HEAD_BYTES} まで。{@code data:} は全体）。読めなければ null。 */
         private byte[] readHead(String src) throws IOException {
             if (DataUri.is(src)) return DataUri.decode(src, HttpImageFetcher.MAX_BYTES);
-            if (src.startsWith("classpath:") || src.startsWith("/")) {
-                String path = src.startsWith("classpath:") ? src.substring(10) : src;
-                try (InputStream in = ImageProvider.class.getResourceAsStream(path.startsWith("/") ? path : "/" + path)) {
+            String resource = ResourceUrls.classpathResource(src);
+            if (resource != null) {
+                try (InputStream in = ImageProvider.class.getResourceAsStream(resource)) {
                     if (in != null) return in.readNBytes(ImageHeader.HEAD_BYTES);
                 }
-                if (src.startsWith("classpath:")) return null;
+                if (ResourceUrls.isClasspath(src)) return null;
             }
             Path path = LocalFiles.resolve(localRoot, src);
             if (path == null) return null;
@@ -448,14 +432,6 @@ public interface ImageProvider {
         /** テスト用: {@code src} の結果（画像か「無い」）を覚えているか。 */
         boolean remembers(String src) {
             return decoded.containsKey(src);
-        }
-
-        private static Image fromRaster(String src) {
-            RasterImageEntry e = RasterImageStore.get(RasterPainting.keyOf(src));
-            if (e == null) return null;
-            int[] css = RasterPainting.cssSizeOf(src);
-            Pixmap p = e.pixmap();
-            return new Image(p, css != null ? css[0] : p.width(), css != null ? css[1] : p.height());
         }
 
         private Image fromSvg(String src, int boxW, int boxH) throws IOException {
@@ -480,17 +456,17 @@ public interface ImageProvider {
 
         private byte[] readBytes(String src) throws IOException {
             if (DataUri.is(src)) return DataUri.decode(src, HttpImageFetcher.MAX_BYTES); // 復号の前に長さで断る（M6g ⑤）
-            if (isHttp(src)) { // 復号しなかった本文（SVG）だけ。ラスタの画像は取得のスレッドが復号した画素を使う
+            if (ResourceUrls.isHttp(src)) { // 復号しなかった本文（SVG）だけ。ラスタの画像は取得のスレッドが復号した画素を使う
                 HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
                 return f != null ? f.bytes() : null;
             }
-            if (src.startsWith("classpath:") || src.startsWith("/")) {
-                String path = src.startsWith("classpath:") ? src.substring(10) : src;
-                try (InputStream in = ImageProvider.class.getResourceAsStream(path.startsWith("/") ? path : "/" + path)) {
+            String resource = ResourceUrls.classpathResource(src);
+            if (resource != null) {
+                try (InputStream in = ImageProvider.class.getResourceAsStream(resource)) {
                     if (in != null) return in.readAllBytes();
                 }
                 // Linux / macOS の絶対パス（/tmp/a.gif など）も "/" で始まるので、リソースが無ければ実ファイルとして読む（基準の下だけ）
-                if (src.startsWith("classpath:")) return null;
+                if (ResourceUrls.isClasspath(src)) return null;
             }
             Path path = LocalFiles.resolve(localRoot, src);
             return path == null ? null : Files.readAllBytes(path);

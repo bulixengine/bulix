@@ -65,9 +65,10 @@ public final class FrameOracle {
         }
     }
 
-    /** {@code live} の DOM を構造のまま複製した、記憶の無い新しい面。 */
+    /** {@code live} の DOM を構造のまま複製した、記憶の無い新しい面（同じ DPR で組む。{@code srcset} の候補と {@code @media (resolution)}）。 */
     static StandaloneHost freshCopy(StandaloneHost live) {
-        StandaloneHost fresh = new StandaloneHost("", live.width(), live.height(), FontResolver.FALLBACK);
+        StandaloneHost fresh = new StandaloneHost("", live.width(), live.height(), live.devicePixelRatio(), FontResolver.FALLBACK,
+                new LogicLoop(LogicLoop.CALLER));
         fresh.clock(new Clock.Manual());
         if (!(live.root().cloneNode(true) instanceof HtmlDocument copy)) throw new IllegalStateException("root が文書でない");
         adopt(copy, copy);

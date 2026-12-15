@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.raster.svg;
 
+import com.nishiyu.enderframelib.core.net.ResourceUrls;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -59,7 +61,7 @@ public final class SvgSources {
     public static SvgImage get(String src) {
         if (src == null || src.isEmpty()) return null;
         if (SvgImage.isSvgDataUri(src)) return SvgImage.cachedFromDataUri(src);
-        if (src.startsWith("http://") || src.startsWith("https://")) {
+        if (ResourceUrls.isHttp(src)) {
             Function<String, SvgImage> h = source.get().svgHttpSource();
             return h == null ? null : h.apply(src);
         }

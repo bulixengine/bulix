@@ -44,10 +44,11 @@ public final class ClipPath {
     /** 中心の x・y を右・下の辺から測るか（{@code right 10px}）。 */
     private final boolean[] fromEnd;
     private final LengthResolver.Radii round;
-    private final String path;
+    /** {@code path()} の辺の列（基準の箱の左上が原点。{@link PathEdges#ofPathData} が 1 度だけ平らにした値。読めなければ null。共有するので書き換えない）。 */
+    private final float[] pathEdges;
 
     private ClipPath(String text, boolean none, Shape shape, Box box, boolean evenOdd, LengthResolver.CompiledLength[] lengths,
-                     int[] extents, boolean[] fromEnd, LengthResolver.Radii round, String path) {
+                     int[] extents, boolean[] fromEnd, LengthResolver.Radii round, float[] pathEdges) {
         this.text = text;
         this.none = none;
         this.shape = shape;
@@ -57,7 +58,7 @@ public final class ClipPath {
         this.extents = extents;
         this.fromEnd = fromEnd;
         this.round = round;
-        this.path = path;
+        this.pathEdges = pathEdges;
     }
 
     private static ClipPath noShape(String text, boolean none) {
@@ -122,9 +123,9 @@ public final class ClipPath {
         return evenOdd;
     }
 
-    /** {@code path()} の SVG のパスデータ。 */
-    public String pathData() {
-        return path;
+    /** {@code path()} の辺の列（基準の箱の左上が原点。読めないパスデータは null。共有の配列なので書き換えない）。 */
+    public float[] pathEdges() {
+        return pathEdges;
     }
 
     /**
@@ -385,7 +386,7 @@ public final class ClipPath {
         if (d.size() != 1) return null;
         Token t = CssSyntax.tokenOf(d.get(0));
         if (t == null || t.type() != Type.STRING) return null;
-        return new ClipPath(text, false, Shape.PATH, box, evenOdd, null, null, null, null, t.value());
+        return new ClipPath(text, false, Shape.PATH, box, evenOdd, null, null, null, null, PathEdges.ofPathData(t.value()));
     }
 
     /** 先頭の部分が塗りの規則（{@code nonzero}・{@code evenodd}）か。 */

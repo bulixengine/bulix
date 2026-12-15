@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.paint.model.CanvasContent;
+import com.nishiyu.enderframelib.core.paint.model.RasterImage;
 import com.nishiyu.enderframelib.core.raster.RasterImageEntry;
 
 import com.nishiyu.enderframelib.common.TestItem;
@@ -61,17 +62,20 @@ public class ReplacedElementsTest {
         return "data:image/svg+xml;utf8," + URLEncoder.encode(svg, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
-    private static int[] sizeOf(String rasterSrc) {
-        int at = rasterSrc.lastIndexOf('@');
-        String[] wh = rasterSrc.substring(at + 1).split("x");
-        return new int[]{Integer.parseInt(wh[0]), Integer.parseInt(wh[1])};
+    /** エンジンが描いた SVG の画素（項目の置換の中身。M9-3B ② で項目の文字 {@code raster:…} を区切り直す形を消した）。 */
+    private static RasterImage raster(TestItem item) {
+        assertTrue(item.content() instanceof RasterImage, "描いた画素を項目が持つ: " + item);
+        assertEquals("", item.text(), "項目の文字に画素の出どころを書かない");
+        return (RasterImage) item.content();
     }
 
-    private static int pixel(String rasterSrc, int x, int y) {
-        int at = rasterSrc.lastIndexOf('@');
-        RasterImageEntry e = RasterImageStore.get(RasterImageStore.keyOf(rasterSrc.substring(0, at)));
-        assertNotNull(e, "ラスタ画像がストアに無い: " + rasterSrc);
-        return e.pixmap().getStraight(x, y);
+    private static int[] sizeOf(TestItem item) {
+        RasterImage r = raster(item);
+        return new int[]{r.cssWidth(), r.cssHeight()};
+    }
+
+    private static int pixel(TestItem item, int x, int y) {
+        return raster(item).entry().pixmap().getStraight(x, y);
     }
 
     // ------------------------------------------------------------------ インライン SVG
@@ -86,10 +90,9 @@ public class ReplacedElementsTest {
         TestItem svg = item(r, "s_svg");
         assertNotNull(svg);
         assertEquals(ElementType.IMAGE, svg.type());
-        assertTrue(RasterImageStore.isRasterSrc(svg.text()));
-        assertArrayEquals(new int[]{40, 20}, sizeOf(svg.text()));
-        assertEquals(0xFFFF0000, pixel(svg.text(), 5, 10));
-        assertEquals(0xFF0000FF, pixel(svg.text(), 35, 10));
+        assertArrayEquals(new int[]{40, 20}, sizeOf(svg));
+        assertEquals(0xFFFF0000, pixel(svg, 5, 10));
+        assertEquals(0xFF0000FF, pixel(svg, 35, 10));
     }
 
     @Test
@@ -113,25 +116,24 @@ public class ReplacedElementsTest {
         Rendered r = render("<svg id=\"s\" viewBox=\"0 0 10 10\" style=\"width: 100px; height: 100px\">"
                 + "<rect width=\"5\" height=\"10\" fill=\"#00ff00\"/></svg>");
         TestItem svg = item(r, "s_svg");
-        assertArrayEquals(new int[]{100, 100}, sizeOf(svg.text()));
-        assertEquals(0xFF00FF00, pixel(svg.text(), 20, 50));
-        assertEquals(0, pixel(svg.text(), 80, 50));
+        assertArrayEquals(new int[]{100, 100}, sizeOf(svg));
+        assertEquals(0xFF00FF00, pixel(svg, 20, 50));
+        assertEquals(0, pixel(svg, 80, 50));
     }
 
     @Test
     public void svgUsesTheElementColorForCurrentColor() {
         Rendered r = render("<svg id=\"s\" width=\"10\" height=\"10\" style=\"color: #ff00ff\"><rect width=\"10\" height=\"10\" fill=\"currentColor\"/></svg>");
-        assertEquals(0xFFFF00FF, pixel(item(r, "s_svg").text(), 5, 5));
+        assertEquals(0xFFFF00FF, pixel(item(r, "s_svg"), 5, 5));
     }
 
     @Test
     public void devicePixelRatioScalesTheRasterButNotTheCssSize() {
         dppx = 2f;
         Rendered r = render("<svg id=\"s\" width=\"40\" height=\"20\"><rect width=\"40\" height=\"20\" fill=\"red\"/></svg>");
-        String src = item(r, "s_svg").text();
-        assertArrayEquals(new int[]{40, 20}, sizeOf(src));
-        int at = src.lastIndexOf('@');
-        RasterImageEntry e = RasterImageStore.get(RasterImageStore.keyOf(src.substring(0, at)));
+        TestItem svg = item(r, "s_svg");
+        assertArrayEquals(new int[]{40, 20}, sizeOf(svg));
+        RasterImageEntry e = raster(svg).entry();
         assertEquals(80, e.pixmap().width());
         assertEquals(40, e.pixmap().height());
     }
@@ -153,8 +155,7 @@ public class ReplacedElementsTest {
         assertEquals(30, box.w(), 0.01);
         assertEquals(10, box.h(), 0.01);
         TestItem img = item(r, "i_img");
-        assertTrue(RasterImageStore.isRasterSrc(img.text()), img.text());
-        assertEquals(0xFFFF0000, pixel(img.text(), 5, 5));
+        assertEquals(0xFFFF0000, pixel(img, 5, 5));
     }
 
     @Test
@@ -163,10 +164,10 @@ public class ReplacedElementsTest {
         Rendered contain = render("<img id=\"i\" src=\"" + dataUri(svg) + "\" style=\"width: 100px; height: 100px; object-fit: contain\">");
         TestItem c = item(contain, "i_img");
         assertEquals(ImageFitMode.CONTAIN, c.fitMode());
-        assertArrayEquals(new int[]{100, 50}, sizeOf(c.text()));
+        assertArrayEquals(new int[]{100, 50}, sizeOf(c));
         Rendered cover = render("<img id=\"i\" src=\"" + dataUri(svg) + "\" style=\"width: 100px; height: 100px; object-fit: cover; object-position: left top\">");
         TestItem v = item(cover, "i_img");
-        assertArrayEquals(new int[]{200, 100}, sizeOf(v.text()));
+        assertArrayEquals(new int[]{200, 100}, sizeOf(v));
         assertEquals(new com.nishiyu.enderframelib.core.paint.model.ObjectPosition(0, 0, 0, 0), v.objectPosition(), "left top は左上");
     }
 
@@ -176,6 +177,7 @@ public class ReplacedElementsTest {
         TestItem img = item(r, "i_img");
         assertNotNull(img);
         assertEquals("", img.text());
+        assertNull(img.content(), "描く画素が無い");
     }
 
     // ------------------------------------------------------------------ srcset / image-set
@@ -217,15 +219,11 @@ public class ReplacedElementsTest {
                     && e.id().contains("bgl")).findFirst().orElseThrow().text());
             assertEquals("b.png", highItems.stream().filter(e -> e.type() == ElementType.IMAGE && e.text().endsWith(".png")
                     && e.id().contains("bgl")).findFirst().orElseThrow().text());
-            RasterImageEntry lowEntry = rasterOf(item(new Rendered(lowRoot, lowItems), "s_svg").text());
-            RasterImageEntry highEntry = rasterOf(item(new Rendered(highRoot, highItems), "s_svg").text());
+            RasterImageEntry lowEntry = raster(item(new Rendered(lowRoot, lowItems), "s_svg")).entry();
+            RasterImageEntry highEntry = raster(item(new Rendered(highRoot, highItems), "s_svg")).entry();
             assertEquals(40, lowEntry.pixmap().width());
             assertEquals(80, highEntry.pixmap().width());
         }
-    }
-
-    private static RasterImageEntry rasterOf(String src) {
-        return RasterImageStore.get(RasterImageStore.keyOf(src.substring(0, src.lastIndexOf('@'))));
     }
 
     @Test
@@ -253,8 +251,7 @@ public class ReplacedElementsTest {
         String svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\" fill=\"#00ff00\"/></svg>";
         Rendered r = render("<div id=\"d\" style=\"width: 60px; height: 40px; background-image: url('" + dataUri(svg) + "'); background-size: 30px 20px; background-repeat: no-repeat\"></div>");
         TestItem tile = r.elements.stream().filter(e -> e.type() == ElementType.IMAGE).findFirst().orElseThrow();
-        assertTrue(RasterImageStore.isRasterSrc(tile.text()), tile.text());
-        assertArrayEquals(new int[]{30, 20}, sizeOf(tile.text()));
+        assertArrayEquals(new int[]{30, 20}, sizeOf(tile));
     }
 
     // ------------------------------------------------------------------ canvas

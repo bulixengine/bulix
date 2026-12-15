@@ -357,7 +357,7 @@ final class CpuLayerStore implements LayerStore {
     @Override
     public void end(boolean done) {
         if (!done) segments.abandon();
-        tilePool.trim();
+        tilePool.endFrame();
         r.screen.backdropSource = null;
     }
 
@@ -366,7 +366,7 @@ final class CpuLayerStore implements LayerStore {
         segments.drop();
         for (TileSurface t : tiles) if (t != null) t.clearAll();
         tiles = new TileSurface[0];
-        tilePool.trim();
+        tilePool.endFrame();
     }
 
     /** 持っている画素のバイト（段のタイル・層のタイル・空きのタイル・合成の並列の数ごとの 16 KB のタイル。段は画面へ描くので数えない）。 */

@@ -84,16 +84,45 @@ class SurfaceResourcesTest {
         assertTrue(green(p) > 100 && green(p) < 160, "半透明の赤は白の上でピンク: g=" + green(p));
     }
 
+    /** 緑の 4×4 の PNG の data: URL。 */
+    private static String greenPng() {
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(4, 4, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) img.setRGB(x, y, 0xFF00FF00);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try {
+            javax.imageio.ImageIO.write(img, "png", out);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(out.toByteArray());
+    }
+
     @Test
     void nullFromTheSourceFallsBackToTheDefaultResolution() {
-        String svg = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' fill='%2300ff00'/%3E%3C/svg%3E";
-        AtomicInteger asked = new AtomicInteger();
-        int[] px = render(EnderEngine.html(imgPage(svg)).size(40, 40).clearColor(0xFFFFFFFF)
-                .images(src -> { asked.incrementAndGet(); return null; }));
-        assertTrue(asked.get() > 0, "差し込みにも問い合わせる");
+        String png = greenPng();
+        List<String> asked = new ArrayList<>();
+        int[] px = render(EnderEngine.html(imgPage(png)).size(40, 40).clearColor(0xFFFFFFFF)
+                .images(src -> { asked.add(src); return null; }));
+        assertTrue(asked.contains(png), "差し込みに画像の URL で問い合わせる: " + asked);
         int p = px[10 * 40 + 10];
         assertEquals(255, green(p));
-        assertEquals(0, red(p), "既定の解決で data: の SVG が描かれる");
+        assertEquals(0, red(p), "既定の解決で data: の画像が描かれる");
+    }
+
+    /**
+     * エンジンが描く SVG（{@code <img>} の SVG）は描いた画素を項目の中身で渡すので、差し込みに問い合わせない（M9-3B ②）。以前は項目の文字に
+     * 内部の鍵 {@code raster:…} を書き、差し込みがその鍵を URL として受け取った（答えようのない問い合わせ）。
+     */
+    @Test
+    void anEngineDrawnSvgIsNotAskedFromTheSourceUnderAnInternalKey() {
+        String svg = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' fill='%2300ff00'/%3E%3C/svg%3E";
+        List<String> asked = new ArrayList<>();
+        int[] px = render(EnderEngine.html(imgPage(svg)).size(40, 40).clearColor(0xFFFFFFFF)
+                .images(src -> { asked.add(src); return null; }));
+        assertTrue(asked.stream().noneMatch(a -> a.startsWith("raster:")), "内部の鍵を差し込みへ渡さない: " + asked);
+        int p = px[10 * 40 + 10];
+        assertEquals(255, green(p));
+        assertEquals(0, red(p), "エンジンが描いた data: の SVG");
     }
 
     @Test

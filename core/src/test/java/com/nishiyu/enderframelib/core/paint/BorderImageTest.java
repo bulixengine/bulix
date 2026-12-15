@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.model.ImageCrop;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.raster.PngEncoder;
 import org.junit.jupiter.api.Test;
@@ -33,13 +34,19 @@ public class BorderImageTest {
     }
 
     @Test
-    void expandsToNineImageItemsWithCropSources() throws Exception {
+    void expandsToNineImageItemsThatCropTheSameUrl() throws Exception {
         String url = nineColorPngDataUrl();
         List<TestItem> items = TestItems.displayList(
                 "<html><body style='margin:0'>" + html(url, "4 fill / 1 / 0 stretch") + "</body></html>", 60, 60);
         long images = items.stream().filter(i -> i.type() == ElementType.IMAGE && i.id().contains("_bi")).count();
         assertEquals(9, images, "枠 8 + fill の中央 1");
-        assertTrue(items.stream().filter(i -> i.id().contains("_bi")).allMatch(i -> i.text().startsWith("crop:")));
+        // 区画は項目の型付きの切り出し（M9-3B ②。以前は項目の文字に crop:<x>,<y>,<w>,<h>|<URL> を書いて描くたびに区切り直した）
+        List<TestItem> cells = items.stream().filter(i -> i.id().contains("_bi")).toList();
+        assertTrue(cells.stream().allMatch(i -> i.text().equals(url)), "項目の文字は元の URL のまま");
+        assertEquals(java.util.Set.of(new ImageCrop(0, 0, 4, 4), new ImageCrop(4, 0, 4, 4), new ImageCrop(8, 0, 4, 4),
+                        new ImageCrop(0, 4, 4, 4), new ImageCrop(4, 4, 4, 4), new ImageCrop(8, 4, 4, 4),
+                        new ImageCrop(0, 8, 4, 4), new ImageCrop(4, 8, 4, 4), new ImageCrop(8, 8, 4, 4)),
+                cells.stream().map(TestItem::content).collect(java.util.stream.Collectors.toSet()));
         // 通常の枠線（_b_ の帯）は出ない
         assertTrue(items.stream().noneMatch(i -> i.partSuffix().startsWith("_b_")), "border-image があれば通常の枠線は描かない");
     }
@@ -68,6 +75,36 @@ public class BorderImageTest {
             assertEquals(GRAY, b.pixmap().getStraight(20, 36));
             assertEquals(BLACK, b.pixmap().getStraight(36, 36));
         }
+    }
+
+    /**
+     * 項目ごとに読み手を差し替えるホスト（MOD の {@code MinecraftMediaBridge} と同じく {@code load(PaintItem)} を上書きして URL だけを引く）でも
+     * 区画を描く（M9-3B ②）。以前は項目の文字の {@code crop:…} を既定の読み手だけが解き、差し替えた読み手は {@code crop:…} を資源の名前と
+     * して引いて何も描かなかった。
+     */
+    @Test
+    void aHostProviderThatOnlyResolvesUrlsStillPaintsTheSlices() throws Exception {
+        String url = nineColorPngDataUrl();
+        com.nishiyu.enderframelib.core.paint.resource.ImageProvider std = com.nishiyu.enderframelib.core.paint.resource.ImageProvider.standard();
+        java.util.List<String> asked = new java.util.ArrayList<>();
+        com.nishiyu.enderframelib.core.paint.resource.ImageProvider host = new com.nishiyu.enderframelib.core.paint.resource.ImageProvider() {
+            @Override public Image load(String src, int boxW, int boxH) {
+                asked.add(src);
+                return src.equals(url) ? std.load(src, boxW, boxH) : null;
+            }
+            @Override public Image load(com.nishiyu.enderframelib.core.paint.model.PaintItem item, int boxW, int boxH) {
+                return load(item.text(), boxW, boxH);
+            }
+        };
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(
+                "<html><body style='margin:0'>" + html(url, "4 fill / 1 / 0 stretch") + "</body></html>", 60, 60);
+        try (SoftwareRenderBackend b = new SoftwareRenderBackend(60, 60, 1f).images(host)) {
+            b.render(items.at(0));
+            assertEquals(RED, b.pixmap().getStraight(3, 3));
+            assertEquals(WHITE, b.pixmap().getStraight(20, 20));
+            assertEquals(BLACK, b.pixmap().getStraight(36, 36));
+        }
+        assertTrue(asked.stream().allMatch(url::equals), "読み手が引くのは元の URL だけ: " + asked.stream().distinct().toList());
     }
 
     @Test

@@ -82,7 +82,7 @@ final class NativeControls {
         int radius = radio ? Math.round(size / 2) : Math.min(NATIVE_CHECKBOX_RADIUS, Math.round(size / 2));
         Corners corners = Corners.all(radius);
         RenderMeta meta = new RenderMeta(baseMeta.clipRect(), corners, null,
-                baseMeta.fontHeight(), 0.0f, 0.0f, baseMeta.originX(), baseMeta.originY(), 1, false, null);
+                baseMeta.fontHeight(), 0.0f, 0.0f, baseMeta.originX(), baseMeta.originY(), false, null);
 
         boolean filled = !radio && (checked || mixed);
         // 暗い配色ではチェックの印と、ラジオの輪と点の間が #3b3b3b になる（未確定の横棒は白のまま、未選択の部品は変わらない）
@@ -100,7 +100,7 @@ final class NativeControls {
         int ring = radio ? strong : stateColor;
         RoundedBorderSpec spec = new RoundedBorderSpec(1f, 1f, 1f, 1f, ring, ring, ring, ring);
         RenderMeta ringMeta = new RenderMeta(baseMeta.clipRect(), corners, null,
-                baseMeta.fontHeight(), 0f, 0f, baseMeta.originX(), baseMeta.originY(), 1, false, spec);
+                baseMeta.fontHeight(), 0f, 0f, baseMeta.originX(), baseMeta.originY(), false, spec);
         long roundKey = PaintSupport.partKey(box, PaintKeys.PART_BORDER);
         addElement(elements, ElementType.ROUNDED_BORDER, x, y, size, size, "", 0, 0x00000000,
                 passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ringMeta, roundKey);
@@ -133,6 +133,12 @@ final class NativeControls {
      * {@code accent-color} が溝の色と見分けにくい（コントラスト比 3 未満）なら、Chrome と同じく溝を暗い配色（#3b3b3b、枠 #cfcfcf の 50%）にする。
      * {@code track} が偽ならつまみだけ（appearance: none）。背景は描かない（項目の背景は透明）。
      */
+    /** 箱の組み立てが属性を HTML の数の規則で解いた値の位置（0〜1。M9-3B ②）。写していない箱（数の部品でない）は 0。 */
+    private static float fraction(SceneLayer box) {
+        float f = box.values().fraction();
+        return Float.isNaN(f) ? 0f : f;
+    }
+
     static void drawRange(OpList elements, PaintBounds bounds, SceneLayer box, int color, boolean track,
                           ItemProps partsEvents, BorderSpec border, RenderMeta baseMeta,
                           int transDur, AnimationSpec colorBgAnim) {
@@ -141,10 +147,10 @@ final class NativeControls {
         int strong = accent != null ? shadeAccent(accent, border.bcTop(), dark) : border.bcTop();
         int fill = dark ? RANGE_TRACK_DARK : RANGE_TRACK_LIGHT;
         int edge = dark ? RANGE_TRACK_BORDER_DARK : RANGE_TRACK_BORDER_LIGHT;
-        float ratio = ControlPainter.rangeRatio(box.values().attrs());
+        float ratio = fraction(box);
         ItemFigure figure = rangeShapes(ratio, box.w >= RANGE_THUMB_SIZE, track, fill, edge);
         RenderMeta meta = new RenderMeta(baseMeta.clipRect(), null, null, baseMeta.fontHeight(), 0f, 0f,
-                baseMeta.originX(), baseMeta.originY(), 1, false);
+                baseMeta.originX(), baseMeta.originY(), false);
         long rangeKey = PaintSupport.partKey(box, PaintKeys.PART_INPUT);
         // 背景は塗らないので、背景色の補間は載せない（項目の色だけが状態の色へ動く）
         addElement(elements, ElementType.RECT, bounds.px(), bounds.py(), box.w, box.h, "", strong, 0x00000000,
@@ -177,9 +183,7 @@ final class NativeControls {
      */
     static void drawGauge(OpList elements, PaintBounds bounds, SceneLayer box, int color, int bgColor, int fallbackRadius,
                           ItemProps partsEvents, RenderMeta baseMeta, int transDur, AnimationSpec colorBgAnim) {
-        var attrs = box.values().attrs();
-        // max の既定は 1（HTML の progress・meter。range の 100 ではない）
-        float ratio = ControlPainter.valueRatio(attrs.getOrDefault("value", "0"), attrs.getOrDefault("min", "0"), attrs.getOrDefault("max", "1"));
+        float ratio = fraction(box);
         ItemProps events = partsEvents;
         if (ratio * box.w > 0.5f) {
             Ink ink = color != 0 ? Ink.ITEM_COLOR : Ink.literal(GAUGE_DEFAULT_COLOR);

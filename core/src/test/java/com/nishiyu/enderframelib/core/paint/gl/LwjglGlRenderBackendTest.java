@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.model.TextureRef;
 import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
 
 import com.nishiyu.enderframelib.common.TestItems;
@@ -926,17 +927,23 @@ class LwjglGlRenderBackendTest {
         assertEquals(128, ch(c, 0), what + " B @" + px + "," + py);
     }
 
-    /** ホストのテクスチャを複製・読み戻しなしでそのまま貼る。範囲（uv）と上下反転も効く。 */
+    /**
+     * ホストのテクスチャ（{@code HostTextures} の口が返す参照）を複製・読み戻しなしでそのまま貼る。範囲（uv）と上下反転も効く
+     * （M9-3B ② で文書の {@code src} に GPU の番号を書く {@code texture:} の形を消した。参照はホストの口だけが渡す）。
+     */
     @Test
     void externalTextureIsBoundDirectlyWithUvRegionAndFlip() {
         requireGl();
         try (GlRenderBackend g = LwjglGl.backend(40, 40, 1f)) {
             int tex = makeTexture4x4();
             try {
-                String base = "texture:" + tex + "@4x4";
-                String[] srcs = {base, base + "?uv=0.5,0,1,0.5", base + "&flipy", base + "?uv=0,0.5,1,1&flipy"};
+                TextureRef[] refs = {new TextureRef(tex, 4, 4), new TextureRef(tex, 4, 4, 0.5f, 0f, 1f, 0.5f, false),
+                        new TextureRef(tex, 4, 4, 0f, 0f, 1f, 1f, true), new TextureRef(tex, 4, 4, 0f, 0.5f, 1f, 1f, true)};
+                String[] srcs = {"plain", "uv", "flip", "uv+flip"};
                 for (int k = 0; k < srcs.length; k++) {
-                    String body = "<img src=\"" + srcs[k] + "\" style=\"display:block;width:40px;height:40px\">";
+                    TextureRef ref = refs[k];
+                    g.hostTextures((item, w, h) -> ref);
+                    String body = "<img src=\"" + srcs[k] + ".png\" style=\"display:block;width:40px;height:40px\">";
                     SoftwareRendering.renderHtml(page(body), 40, 40, T0, g);
                     Pixmap p = g.pixmap();
                     assertTrue(g.gpuImageCount() > 0, "GPU が外部テクスチャを描いていない: " + srcs[k]);
@@ -959,14 +966,17 @@ class LwjglGlRenderBackendTest {
         }
     }
 
-    /** 不正な参照（ハンドル 0・範囲外）は描かず、他の描画を壊さない。 */
+    /** ホストの口が返す不正な参照（ハンドル 0・範囲外）は描かず、他の描画を壊さない。 */
     @Test
     void invalidTextureReferencesAreIgnored() {
         requireGl();
         String body = "<div style='width:20px;height:20px;background:#f00'></div>"
-                + "<img src=\"texture:0@4x4\" style=\"display:block;width:20px;height:20px\">"
-                + "<img src=\"texture:5@4x4?uv=0,0,3,1\" style=\"display:block;width:20px;height:20px\">";
-        try (GlRenderBackend g = gpu(body, 40, 80, 1f)) {
+                + "<img src=\"zero.png\" style=\"display:block;width:20px;height:20px\">"
+                + "<img src=\"wide.png\" style=\"display:block;width:20px;height:20px\">";
+        try (GlRenderBackend g = LwjglGl.backend(40, 80, 1f)) {
+            g.hostTextures((item, w, h) -> "zero.png".equals(item.text()) ? new TextureRef(0, 4, 4)
+                    : new TextureRef(5, 4, 4, 0f, 0f, 3f, 1f, false));
+            SoftwareRendering.renderHtml(page(body), 40, 80, T0, g);
             assertEquals(0xFFFF0000, g.pixmap().getStraight(5, 5));
             assertEquals(0, g.pixmap().getStraight(5, 30) >>> 24);
             assertEquals(0, g.pixmap().getStraight(5, 50) >>> 24);

@@ -50,6 +50,9 @@ public enum BoxKind {
      */
     CONTENTS;
 
+    /** 表の匿名の箱の層の鍵に入れる名前（小文字。鍵を作るたびに名前を変換しない）。 */
+    public final String keyName = name().toLowerCase(java.util.Locale.ROOT);
+
     /**
      * 節と算出スタイルから種類を決める。{@code item} は箱の親（{@code display: contents} の祖先を飛ばした親）が flex・grid のコンテナか
      * （項目の外側の表示型はブロックになる。M7-4c）。

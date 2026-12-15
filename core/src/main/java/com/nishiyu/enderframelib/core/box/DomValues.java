@@ -31,12 +31,15 @@ import java.util.Objects;
  * @param text        textarea の中身（{@code value} 属性が無いときの既定の値）・select の表示の文字（今の値の選択肢の文字。他の要素は null）
  * @param interactive 状態の擬似クラス（{@code :hover} など）の規則が掛かり得る要素か（項目に印を付け、背景が透明でも当たり判定の項目を出す）
  * @param svg         inline の {@code svg} 要素の描く写し（部分木と規則の宣言。他の要素は null）
+ * @param fraction    数を値に持つ部品（range・progress・meter）の値の位置（0〜1。属性を HTML の数の規則で解いたもの。{@link ControlNumbers}）。
+ *                    他の要素は NaN。描画は属性の文字を数へ読み直さない（M9-3B ②）
+ * @param color       色の入力（{@code input type=color}）の値の色（不透明の ARGB。HTML の規則で解いたもの。{@link ControlNumbers#color}）。他の要素は 0
  */
-public record DomValues(Map<String, String> attrs, String text, boolean interactive, SvgSnapshot svg) {
+public record DomValues(Map<String, String> attrs, String text, boolean interactive, SvgSnapshot svg, float fraction, int color) {
     /** 写すものが無い箱（文字の節・疑似要素・匿名の箱・規則も属性も無い要素）。 */
-    public static final DomValues NONE = new DomValues(Map.of(), null, false, null);
+    public static final DomValues NONE = new DomValues(Map.of(), null, false, null, ControlNumbers.NONE, 0);
     /** 写す属性は無いが、状態の擬似クラスの規則が掛かり得る要素（{@code li:hover} の一覧の行など。要素ごとに作らず共有する）。 */
-    public static final DomValues INTERACTIVE_ONLY = new DomValues(Map.of(), null, true, null);
+    public static final DomValues INTERACTIVE_ONLY = new DomValues(Map.of(), null, true, null, ControlNumbers.NONE, 0);
 
     public DomValues {
         Objects.requireNonNull(attrs, "attrs");
@@ -74,11 +77,13 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
         String text = n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA) ? n.getTextContent() : n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.SELECT) ? selectLabel(n) : null;
         SvgSnapshot svg = n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.SVG) ? SvgSnapshot.copyOf(n, authorSheet(n), prev != null ? prev.svg : null) : null;
         if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && prev.svg == svg && sameAttrs(prev.attrs, n)) {
-            return prev;
+            return prev; // 値の位置は属性だけで決まる（属性が同じなら同じ）
         }
+        float fraction = ControlNumbers.fraction(n, n.definition());
+        int color = n.definition().control() == com.nishiyu.enderframelib.core.dom.element.ControlKind.COLOR ? ControlNumbers.color(n) : 0;
         int count = n.attributeCount(), kept = 0;
         for (int i = 0; i < count; i++) if (!skipped(n.attributeName(i))) kept++;
-        if (kept == 0 && text == null && svg == null) return interactive ? INTERACTIVE_ONLY : NONE;
+        if (kept == 0 && text == null && svg == null && Float.isNaN(fraction) && color == 0) return interactive ? INTERACTIVE_ONLY : NONE;
         Map<String, String> copy = Map.of();
         if (kept > 0) {
             Map<String, String> m = new LinkedHashMap<>(kept * 2);
@@ -88,7 +93,7 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
             }
             copy = Collections.unmodifiableMap(m);
         }
-        return new DomValues(copy, text, interactive, svg);
+        return new DomValues(copy, text, interactive, svg, fraction, color);
     }
 
     /**
