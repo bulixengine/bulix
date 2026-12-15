@@ -184,6 +184,10 @@ public final class SceneWalker {
             Arrays.fill(forced, 0, Math.min(forced.length, poses.seqCount()), false);
             layeredScratch.clear();
             nestedOpen = -1;
+            clipText = null; // 錨は次の走査で使い回すので、文字の形で切る層の親の錨を残さない
+            clipTextParent = null;
+            clipTextChain = clipTextMaskChain = null;
+            clipTextSeq = 0;
             layerDamage.release();
             this.painter = null;
             this.exclude = null;
@@ -330,7 +334,14 @@ public final class SceneWalker {
             if (r.opacity() <= 0.005f) return;
             int s = poses.surfaceOf(parent);
             if (s >= 0 && s < still.length && still[s]) return; // 中身を描かない保つ層（記録は前の範囲のために残す。M3g-10）
-            List<Group> chain = r.groups().isEmpty() ? List.of() : mask ? maskChain(parent, r.groups(), el.key()) : r.groups();
+            List<Group> chain;
+            if ((el.flags() & DrawOps.CLIP_TEXT) != 0) {
+                chain = clipTextChain(r, parent, mask);
+                if (chain == null) return;
+            } else {
+                clipText = null;
+                chain = r.groups().isEmpty() ? List.of() : mask ? maskChain(parent, r.groups(), el.key()) : r.groups();
+            }
             drawChained(el, r, av, parent, chain);
         }
 
@@ -453,6 +464,42 @@ public final class SceneWalker {
         LayerContext.Item at = itemAt(el, r, av, parent);
         painter.syncLayers(layered, at);
         painter.drawItem(el, at, flat);
+    }
+
+    /** 開いている {@code background-clip: text} の層（背景の並び 1 つ分）・その親の錨・層とマスクの鎖・マスクの文字を描き始めたか（M9-3B ②）。 */
+    private Group clipText;
+    private WalkAnchor clipTextParent;
+    private List<Group> clipTextChain, clipTextMaskChain;
+    private boolean clipTextInMask;
+    private int clipTextSeq;
+
+    /**
+     * {@code background-clip: text} の項目（{@link DrawOps#CLIP_TEXT}）の鎖（M9-3B ②）: 背景の項目は祖先のグループの鎖の後ろに文字の形で切る層を
+     * 足し（続けて並ぶ背景は同じ層、マスクの文字の後の背景は次の層）、マスクの文字はその層のマスクの層に描く。組み立てが背景の並びの直後に
+     * 同じ親の錨で文字を差し込む（{@code ItemComposer#composeAll}）。切る層が無い（背景を描かなかった）文字は描かない（null）。
+     */
+    private List<Group> clipTextChain(Resolved r, WalkAnchor parent, boolean mask) {
+        if (mask) {
+            if (clipText == null || parent != clipTextParent) return null;
+            clipTextInMask = true;
+            return clipTextMaskChain;
+        }
+        if (clipText == null || clipTextInMask || parent != clipTextParent) {
+            String id = "#ct" + (++clipTextSeq);
+            Matrix2D pose = r.pose();
+            double[] map = {pose.a(), pose.b(), pose.c(), pose.d()};
+            List<Group> base = r.groups();
+            clipText = new Group(id, 1f, -1, LayerSpec.CLIP_TEXT, map, null, pose, null, true);
+            clipTextParent = parent;
+            clipTextInMask = false;
+            clipTextChain = new ArrayList<>(base.size() + 1);
+            clipTextChain.addAll(base);
+            clipTextChain.add(clipText);
+            clipTextMaskChain = new ArrayList<>(base.size() + 2);
+            clipTextMaskChain.addAll(clipTextChain);
+            clipTextMaskChain.add(new Group(id + "#mask", 1f, -1, null, map, id, pose, null, true));
+        }
+        return clipTextChain;
     }
 
     /**

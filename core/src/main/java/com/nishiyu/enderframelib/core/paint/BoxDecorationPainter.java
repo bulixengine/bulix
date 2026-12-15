@@ -177,6 +177,7 @@ public final class BoxDecorationPainter {
         BorderStyle[] styles = border.styles();
         int[] colors = {border.bcTop(), border.bcRight(), border.bcBottom(), border.bcLeft()};
         float opX = bounds.originX(), opY = bounds.originY();
+        boolean clipText = BoxDecorations.colorClip(box.style) == LayerBoxes.Box.TEXT;
         long savedBase = elements.saveOrigin();
         elements.baseOriginParent(); // 断片は原点の節の座標（M3b-4a）
         try {
@@ -195,8 +196,10 @@ public final class BoxDecorationPainter {
             Corners radii = Corners.fromArray(r);
             RenderMeta meta = new RenderMeta(clip, radii, null, fontHVal, 0f, box.lineHeight, ox, oy, interactive);
             int fragPart = fragIds.getAndIncrement();
+            elements.clipText = clipText; // 文字の形で切る断片の背景色（DrawOps#CLIP_TEXT。M9-3B ②）
             addElement(elements, ElementType.RECT, fx, fy, fw, fh,
                     "", color, bgColor, partsEvents, r[0], 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, meta, PaintSupport.partKey(box, PaintParts.fragment(fragPart)));
+            elements.clipText = false;
             drawFragmentImages(elements, box, id, fx, fy, fw, fh, clip, radii, border, passiveBorderEvents, fontHVal, ox, oy);
 
             float[] widths = vertical ? new float[]{top ? box.bT : 0, box.bR, bottom ? box.bB : 0, box.bL}
@@ -405,9 +408,11 @@ public final class BoxDecorationPainter {
                 Corners areaRadii = colorClip == LayerBoxes.Box.PADDING_BOX ? border.innerRadii() : null;
                 int bglCount = BoxDecorations.layersView(box.style, 1.0).size();
                 long bglKey = PaintSupport.partKey(box, PaintParts.backgroundTile(bglCount, 0));
+                elements.clipText = colorClip == LayerBoxes.Box.TEXT; // 文字の形で切る色（DrawOps#CLIP_TEXT。M9-3B ②）
                 addElement(elements, ElementType.RECT,
                         area.x(), area.y(), area.w(), area.h(), "", 0, bgColor, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE,
                         new RenderMeta(normalizedClip, areaRadii, null, fontHVal, ox, oy, false), bglKey);
+                elements.clipText = false;
             }
             // 角丸の箱でも背景は枠線ボックスいっぱい（枠線の下まで）に塗り、枠線をその上に重ねる（付録 E）
             addElement(elements, ElementType.RECT, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), "", color, bgFill, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, bgKey);

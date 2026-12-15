@@ -53,6 +53,12 @@ public final class DrawOps {
     public static final int ANCHOR = 0x8;
     /** 文字色のアニメーションを祖先から継ぐ（組み立てで祖先から解く）。 */
     public static final int INHERIT_TEXT_COLOR_ANIM = 0x10;
+    /**
+     * {@code background-clip: text} の項目（M9-3B ②）: マスクでない項目は文字の形で切る背景（色・層のタイル）、マスクの項目はその形を作る子孫の
+     * 文字。走査器は続けて並ぶ背景の項目を 1 つの層にまとめ、組み立てが並びの直後に差し込んだ文字をその層のマスクにする（箱は重ねの文脈を作らず、
+     * 子孫の背景・枠や位置指定の子は切らない）。
+     */
+    public static final int CLIP_TEXT = 0x20;
 
     // ---- 欄の有無の語のビット（語の並びもこの順。無い欄は既定値） ----
     static final int HAS_KEY = 1;              // 2 語（上位・下位）

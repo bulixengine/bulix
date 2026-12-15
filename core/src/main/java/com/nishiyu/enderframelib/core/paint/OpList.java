@@ -113,6 +113,7 @@ final class OpList {
         originKind = DrawOps.ORIGIN_ABSOLUTE;
         base = 0;
         deferred = false;
+        clipText = false;
     }
 
     /**
@@ -143,6 +144,7 @@ final class OpList {
         originKind = DrawOps.ORIGIN_ABSOLUTE;
         base = 0;
         deferred = false;
+        clipText = false;
     }
 
     /** 原点からの座標のときの整数の原点。 */
@@ -186,8 +188,12 @@ final class OpList {
         ops.addFlags(lastEntry(), DrawOps.ANCHOR);
     }
 
-    /** いま積む命令の印（原点の種類と座標の基準。原点からの座標のときは絶対）。 */
+    /** いま積む命令の印（原点の種類と座標の基準。原点からの座標のときは絶対）と、文字の形で切る印（{@link #clipText}）。 */
     int flags() {
-        return local ? (originKind | base) : DrawOps.ORIGIN_ABSOLUTE;
+        int f = local ? (originKind | base) : DrawOps.ORIGIN_ABSOLUTE;
+        return clipText ? f | DrawOps.CLIP_TEXT : f;
     }
+
+    /** 以後の命令に {@link DrawOps#CLIP_TEXT} の印を付けるか（生成器が {@code background-clip: text} の背景・マスクの文字を積む間だけ立てる）。 */
+    boolean clipText;
 }
