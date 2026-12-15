@@ -151,7 +151,21 @@ final class WptTierLists {
      */
     static void ratchet(List<WptTierRun.Row> rows, Map<WptTierRun.Pass, TreeSet<String>> passed, Set<String> suspect, List<String> summary,
                         boolean update, Function<String, Verdict> isolated) throws IOException {
+        ratchet(rows, passed, suspect, summary, update, isolated, "");
+    }
+
+    /**
+     * {@code platform} が空でなければ、その環境（夜間の検査の Linux の容器。M6a-6）の書体で走らせた結果として、一覧（Windows で締めたもの）と比べる:
+     * 一覧にあってこの環境の書体では合わないテストは {@code platform-<名>.txt} に書体の指紋つきで明示し（{@code update} はこのファイルだけを
+     * 書き直し、合格の一覧と要約は書かない）、そこに無いテストが落ちたら回帰。記録した指紋と今の書体が違えば、比べずに落とす（取り直す）。
+     */
+    static void ratchet(List<WptTierRun.Row> rows, Map<WptTierRun.Pass, TreeSet<String>> passed, Set<String> suspect, List<String> summary,
+                        boolean update, Function<String, Verdict> isolated, String platform) throws IOException {
         Map<WptTierRun.Pass, TreeSet<String>> locked = locked(rows);
+        if (!platform.isEmpty()) {
+            platformRatchet(locked, passed, update, isolated, platform);
+            return;
+        }
         List<String> regressed = new ArrayList<>();
         int changed = 0;
         for (WptTierRun.Pass p : WptTierRun.Pass.values()) {
@@ -181,14 +195,59 @@ final class WptTierLists {
             System.out.println("WPT-TIERS 一覧と要約を更新: 真合格 " + passed.get(WptTierRun.Pass.STATIC).size());
             return;
         }
-        if (!regressed.isEmpty()) {
-            for (String t : regressed.stream().limit(50).toList()) {
-                boolean alone = regressed.size() <= 200 && isolated.apply(t) == Verdict.PASS;
-                System.out.println("  回帰 " + t + (alone ? "（1 本ずつなら合格: 文書をまたいで残る状態か実時間の疑い。直すか unstable.txt に明示する）" : ""));
-            }
-            throw new AssertionError("WPT の段で合格していたテストが落ちた: " + regressed.size() + " 本");
-        }
+        failOnRegressions(regressed, isolated);
         if (changed != 0) System.out.println("  新しい合格・印の変化は -Pwpt.update で一覧を締める");
+    }
+
+    private static void failOnRegressions(List<String> regressed, Function<String, Verdict> isolated) {
+        if (regressed.isEmpty()) return;
+        for (String t : regressed.stream().limit(50).toList()) {
+            boolean alone = regressed.size() <= 200 && isolated.apply(t) == Verdict.PASS;
+            System.out.println("  回帰 " + t + (alone ? "（1 本ずつなら合格: 文書をまたいで残る状態か実時間の疑い。直すか unstable.txt に明示する）" : ""));
+        }
+        throw new AssertionError("WPT の段で合格していたテストが落ちた: " + regressed.size() + " 本");
+    }
+
+    /** 環境ごとの「一覧にあるがこの環境の書体では合わない」テストの一覧。 */
+    static Path platformList(String platform) {
+        return WptTierRun.TIERS.resolve("platform-" + platform + ".txt");
+    }
+
+    private static void platformRatchet(Map<WptTierRun.Pass, TreeSet<String>> locked, Map<WptTierRun.Pass, TreeSet<String>> passed, boolean update,
+                                        Function<String, Verdict> isolated, String platform) throws IOException {
+        Path file = platformList(platform);
+        String fonts = com.nishiyu.enderframelib.core.paint.FontEnvironment.fingerprint();
+        TreeSet<String> differs = new TreeSet<>(); // 回帰に数える数え方（真合格・crashtest）で、一覧にあるがこの環境で合わないもの
+        for (WptTierRun.Pass p : List.of(WptTierRun.Pass.STATIC, WptTierRun.Pass.CRASH)) {
+            TreeSet<String> lost = new TreeSet<>(locked.get(p));
+            lost.removeAll(passed.get(p));
+            differs.addAll(lost);
+        }
+        if (update) {
+            List<String> out = new ArrayList<>();
+            out.add("# 生成物（WptTierRun。-Pwpt.platform=" + platform + " -Pwpt.update で締める）。合格の一覧（passing.txt・passing-crash.txt）に"
+                    + "あるが、この環境の書体では合わないテスト。夜間の検査（scripts/wpt-nightly.sh）はここに無いテストが落ちたら回帰にする");
+            out.add(com.nishiyu.enderframelib.core.paint.FontEnvironment.HEADER + fonts);
+            out.addAll(differs);
+            Files.write(file, out, StandardCharsets.UTF_8);
+            System.out.println("WPT-TIERS " + platform + " で合わない一覧のテストを " + differs.size() + " 本として書いた（書体 " + fonts + "）");
+            return;
+        }
+        if (!Files.exists(file)) throw new AssertionError(file + " が無い（-Pwpt.platform=" + platform + " -Pwpt.update で作る）");
+        String recorded = com.nishiyu.enderframelib.core.paint.FontEnvironment.recorded(Files.readString(file, StandardCharsets.UTF_8));
+        if (!fonts.equals(recorded)) {
+            throw new AssertionError("書体の環境が記録と違う（記録 " + recorded + "・今 " + fonts + "）ので比べられない。同じ書体の環境で "
+                    + "-Pwpt.platform=" + platform + " -Pwpt.update を走らせて " + file.getFileName() + " を取り直す");
+        }
+        TreeSet<String> known = WptReftestRatchetTest.readList(file);
+        List<String> regressed = new ArrayList<>();
+        for (String t : differs) if (!known.contains(t)) regressed.add(t);
+        TreeSet<String> healed = new TreeSet<>(known);
+        healed.removeAll(differs);
+        System.out.println("WPT-TIERS " + platform + ": 一覧のうちこの環境で合わない " + differs.size() + " 本（明示 " + known.size() + " 本・回帰 "
+                + regressed.size() + " 本・合うようになった " + healed.size() + " 本）");
+        healed.stream().limit(20).forEach(t -> System.out.println("  合うようになった（-Pwpt.update で外す）" + t));
+        failOnRegressions(regressed, isolated);
     }
 
     private static void write(Path file, String header, Set<String> tests) throws IOException {

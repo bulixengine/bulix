@@ -6,6 +6,11 @@ name: full-tests
 # 開発機での全件確認は scripts/ci-linux.ps1（WSL の Linux で同じ手順）と pre-push フックが担う。
 on:
   workflow_dispatch:
+    inputs:
+      wpt_update:
+        description: 'WPT: Linux の書体で合わないテストの一覧（platform-linux.txt）を取り直して成果物に出す（比べない）'
+        type: boolean
+        default: false
   schedule:
     - cron: '0 18 * * *'
 
@@ -50,6 +55,53 @@ jobs:
             core/build/test-results/test
           if-no-files-found: ignore
           retention-days: 14
+
+  # WPT の段の全件（M6a-6）。版を固定した WPT の木で :core:wptTiers を走らせ、合格の一覧（passing.txt・passing-crash.txt）と比べて後退があれば落ちる
+  # （直前の HEAD とは比べない）。段の一覧は Windows の書体で締めるので、Linux の書体で合わないテストは tiers/platform-linux.txt に書体の指紋つきで
+  # 明示する。書体を開発機の WSL（Ubuntu 24.04）と同じ 4 つの包みだけにするため容器で走らせ、指紋が記録と違えば比べずに落ちる。
+  # 一覧の取り直しは Run workflow の wpt_update（成果物の platform-linux.txt を取り込む）か、WSL で bash scripts/wpt-nightly.sh -Pwpt.update。
+  wpt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    container: ubuntu:24.04
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    env:
+      WPT_DIR: ${{ github.workspace }}/.wpt-tree
+
+    steps:
+      - name: Install git and the pinned fonts
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates curl unzip \
+            fonts-dejavu-core fonts-dejavu-mono fonts-freefont-ttf fonts-ubuntu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache the WPT tree
+        uses: actions/cache@v4
+        with:
+          path: .wpt-tree
+          key: wpt-${{ hashFiles('core/src/test/resources/wpt/tiers/denominator.tsv') }}
+
+      - name: WPT tiers against the passing lists
+        run: bash scripts/wpt-nightly.sh ${{ inputs.wpt_update && '-Pwpt.update' || '' }}
+
+      - name: Upload the WPT results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wpt-tiers
+          path: |
+            build/wpt-tiers/results.tsv
+            core/src/test/resources/wpt/tiers/platform-linux.txt
+          if-no-files-found: ignore
+          retention-days: 30
 
   # 時間の推移（A1③）。時間は共有ランナーで ±10〜15% 揺れるので合否には使わない（合否は build.yml の costGate）。
   # JMH の結果（JSON）を毎晩の成果物に残し、後から推移を比べる。
