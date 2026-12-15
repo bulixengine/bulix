@@ -3,13 +3,13 @@
 # allocBytes は ±5%（+256 B の余裕）、ほかの項目は完全一致で比べる。
 # allocTol=N の行は allocBytes を ±N% で比べる（JIT で確保量が揺れる行。経路の回数は同じ。C2 がどの呼び出しをインライン化して脱出解析で消すかがコンパイルの時期と OS・JDK で変わる。-XX:-DoEscapeAnalysis で回すと揺れが消えるので、原因の切り分けに使う。計画書の M3d-9）。更新しても保つ。
 showcase idle | allocBytes=88 drawn=0 elements=164 items=634
-showcase hover | allocBytes=52871 drawn=600 elements=164 items=634
-showcase text | allocBytes=47705 drawn=600 elements=164 items=639
+showcase hover | allocBytes=50207 drawn=600 elements=164 items=634
+showcase text | allocBytes=45134 drawn=600 elements=164 items=639
 showcase style | allocBytes=33503 drawn=600 elements=164 items=634 allocTol=8
 showcase scroll | allocBytes=776 drawn=0 elements=164 items=634
 showcase inherited | allocBytes=204983 drawn=600 elements=164 items=634
 showcase resizeexact | allocBytes=654904 drawn=600 elements=164 items=634
-showcase open | allocBytes=3369134 drawn=600 elements=164 items=634 allocTol=8
+showcase open | allocBytes=3096989 drawn=600 elements=164 items=634 allocTol=8
 large-list hover | allocBytes=20212 drawn=600 elements=506 items=2512
 large-list text | allocBytes=23831 drawn=600 elements=506 items=2512 allocTol=12
 large-list style | allocBytes=18789 drawn=600 elements=506 items=2512 allocTol=8
@@ -25,17 +25,17 @@ showcase text cpu | allocBytes=67016 drawn=600 elements=164 items=639
 showcase style cpu | allocBytes=55660 drawn=600 elements=164 items=634
 showcase scroll cpu | allocBytes=776 drawn=0 elements=164 items=634
 large-list hover cpu | allocBytes=21385 drawn=600 elements=506 items=2512 allocTol=8
-voidwave.html hover | allocBytes=139854 drawn=600 elements=503 items=1698
+voidwave.html hover | allocBytes=134432 drawn=600 elements=503 items=1698
 voidwave.html scroll | allocBytes=1773 drawn=600 elements=503 items=1698
 voidwave.html text | allocBytes=53083 drawn=600 elements=503 items=1698
 surface_test.html hover | allocBytes=214534 drawn=600 elements=123 items=456 allocTol=8
 surface_test.html scroll | allocBytes=10788 drawn=600 elements=123 items=454
 surface_test.html text | allocBytes=39631 drawn=600 elements=123 items=454
 animation_test.html hover | allocBytes=105945 drawn=600 elements=229 items=914 allocTol=7
-animation_test.html text | allocBytes=51546 drawn=600 elements=229 items=919
-media_test.html text | allocBytes=59785 drawn=600 elements=331 items=1261 allocTol=25
+animation_test.html text | allocBytes=48985 drawn=600 elements=229 items=919
+media_test.html text | allocBytes=45107 drawn=600 elements=331 items=1261 allocTol=25
 hud_test.html text | allocBytes=29672 drawn=600 elements=22 items=60
-item_block_test.html text | allocBytes=47178 drawn=600 elements=506 items=1776
+item_block_test.html text | allocBytes=44833 drawn=600 elements=506 items=1776
 machine_ui.html scroll | allocBytes=1328 drawn=0 elements=22 items=64
 machine_ui.html text | allocBytes=27820 drawn=600 elements=22 items=64 allocTol=8
 guidebook text | allocBytes=20740 drawn=600 elements=119 items=523 allocTol=20
