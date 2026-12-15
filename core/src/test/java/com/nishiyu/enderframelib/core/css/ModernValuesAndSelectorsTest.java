@@ -2,10 +2,9 @@ package com.nishiyu.enderframelib.core.css;
 
 import com.nishiyu.enderframelib.core.css.model.*;
 
-import com.nishiyu.enderframelib.core.paint.Gradients;
-import com.nishiyu.enderframelib.core.paint.Gradients.ConicGradient;
-import com.nishiyu.enderframelib.core.paint.Gradients.LinearGradient;
-import com.nishiyu.enderframelib.core.paint.Gradients.RadialGradient;
+import com.nishiyu.enderframelib.core.css.CssGradient.ConicGradient;
+import com.nishiyu.enderframelib.core.css.CssGradient.LinearGradient;
+import com.nishiyu.enderframelib.core.css.CssGradient.RadialGradient;
 import com.nishiyu.enderframelib.core.css.LengthResolver.Dimension;
 import com.nishiyu.enderframelib.core.css.LengthResolver.Metrics;
 import com.nishiyu.enderframelib.core.css.LengthResolver.Quantity;
@@ -263,10 +262,11 @@ public class ModernValuesAndSelectorsTest {
 
     @Test
     public void testConicGradientWithFromAndPosition() {
-        Gradients.Gradient g = Gradients.parse("conic-gradient(from 90deg at 25% 75%, red, blue 50%, lime)");
+        CssGradient.Gradient g = CssGradient.parse("conic-gradient(from 90deg at 25% 75%, red, blue 50%, lime)");
         ConicGradient conic = assertInstanceOf(ConicGradient.class, g);
         assertEquals(90, conic.from(), 1e-9);
-        assertEquals(List.of("25%", "75%"), conic.center());
+        assertEquals(25f, conic.center().x().offset().value(), 1e-6);
+        assertEquals(75f, conic.center().y().offset().value(), 1e-6);
         assertEquals(3, conic.stops().size());
         assertFalse(conic.repeating());
     }
@@ -274,11 +274,11 @@ public class ModernValuesAndSelectorsTest {
     @Test
     public void testRepeatingRadialAndRepeatingLinear() {
         RadialGradient radial = assertInstanceOf(RadialGradient.class,
-                Gradients.parse("repeating-radial-gradient(circle at center, red 0, blue 10px)"));
+                CssGradient.parse("repeating-radial-gradient(circle at center, red 0, blue 10px)"));
         assertTrue(radial.repeating());
         assertTrue(radial.circle());
         LinearGradient linear = assertInstanceOf(LinearGradient.class,
-                Gradients.parse("repeating-linear-gradient(45deg, red, blue 20px)"));
+                CssGradient.parse("repeating-linear-gradient(45deg, red, blue 20px)"));
         assertTrue(linear.repeating());
         assertEquals(45, linear.angle(), 1e-9);
     }
@@ -286,10 +286,10 @@ public class ModernValuesAndSelectorsTest {
     @Test
     public void testColorHintAndInterpolationSpace() {
         LinearGradient g = assertInstanceOf(LinearGradient.class,
-                Gradients.parse("linear-gradient(in oklch, red, 30%, blue)"));
+                CssGradient.parse("linear-gradient(in oklch, red, 30%, blue)"));
         assertEquals(3, g.stops().size());
         assertTrue(g.stops().get(1).hint());
-        assertEquals("30%", g.stops().get(1).position());
+        assertEquals("30%", g.stops().get(1).position().raw());
         assertEquals("oklch", g.colorSpace());
     }
 

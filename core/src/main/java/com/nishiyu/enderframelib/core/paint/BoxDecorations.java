@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.CssSyntax;
+import com.nishiyu.enderframelib.core.css.CssGradient;
 import com.nishiyu.enderframelib.core.css.ImageLayers;
 import com.nishiyu.enderframelib.core.css.LayerBoxes;
 import com.nishiyu.enderframelib.core.css.LayerBoxes.Box;
@@ -159,9 +160,9 @@ public final class BoxDecorations {
             return images.gradient(index);
         }
 
-        /** 層の書き方（勾配の中身を読む）。 */
-        public String image() {
-            return images.texts().get(index);
+        /** 層の勾配（宣言を読んだときに型にした値。勾配でない・読めない層は null。M9-3B ②）。 */
+        public CssGradient.Gradient gradient() {
+            return images.gradientOf(index);
         }
 
         /** {@code url(...)}（または {@code image-set()} が選んだ候補）の URL。画像でなければ null。 */

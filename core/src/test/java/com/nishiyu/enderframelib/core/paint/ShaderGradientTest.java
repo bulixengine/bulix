@@ -2,10 +2,11 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.paint.BoxDecorations.Rect;
-import com.nishiyu.enderframelib.core.paint.Gradients.ConicGradient;
-import com.nishiyu.enderframelib.core.paint.Gradients.Gradient;
-import com.nishiyu.enderframelib.core.paint.Gradients.LinearGradient;
-import com.nishiyu.enderframelib.core.paint.Gradients.RadialGradient;
+import com.nishiyu.enderframelib.core.css.CssGradient;
+import com.nishiyu.enderframelib.core.css.CssGradient.ConicGradient;
+import com.nishiyu.enderframelib.core.css.CssGradient.Gradient;
+import com.nishiyu.enderframelib.core.css.CssGradient.LinearGradient;
+import com.nishiyu.enderframelib.core.css.CssGradient.RadialGradient;
 import com.nishiyu.enderframelib.core.paint.Gradients.ResolvedStops;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import org.junit.jupiter.api.DisplayName;
@@ -68,12 +69,12 @@ public class ShaderGradientTest {
     }
 
     private static void compareLinear(String css) {
-        LinearGradient g = Gradients.parseLinear(css);
+        LinearGradient g = (LinearGradient) CssGradient.parse(css);
         assertNotNull(g, css);
         double rad = Math.toRadians(g.angleFor(TILE.w(), TILE.h()));
         double sin = Math.sin(rad), cos = Math.cos(rad);
         double length = Math.abs(TILE.w() * sin) + Math.abs(TILE.h() * cos);
-        ResolvedStops stops = Gradients.resolveStops(g.stops(), (float) length, false, W, H, FONT, FONT);
+        ResolvedStops stops = Gradients.resolveStops(g.stops(), (float) length, 0xFF000000, W, H, FONT, FONT);
         double cx = TILE.x() + TILE.w() / 2.0, cy = TILE.y() + TILE.h() / 2.0;
         ColorParser.ColorMixer mixer = g.colorSpace() == null ? null : ColorParser.mixer(g.colorSpace());
         compare(css, g, (x, y) -> ((x - cx) * sin - (y - cy) * cos) / length + 0.5, stops, g.repeating(), mixer,
@@ -136,12 +137,12 @@ public class ShaderGradientTest {
                 "radial-gradient(circle at 30% 40%, rgb(255, 0, 0), rgb(0, 255, 0) 50%, rgb(0, 0, 255))",
                 "radial-gradient(ellipse farthest-side, rgb(255, 0, 0), rgb(0, 0, 255))",
                 "repeating-radial-gradient(circle at 50% 50%, rgb(255, 0, 0), rgb(0, 255, 0) 15px)")) {
-            Gradient parsed = Gradients.parse(css);
+            Gradient parsed = CssGradient.parse(css);
             RadialGradient g = (RadialGradient) parsed;
             float[] center = Gradients.resolveCenter(g.center(), TILE, W, H, FONT, FONT);
             float[] radii = Gradients.radialRadii(g, TILE, center[0], center[1], W, H, FONT, FONT);
             float rx = Math.max(radii[0], 1e-3f), ry = Math.max(radii[1], 1e-3f);
-            ResolvedStops stops = Gradients.resolveStops(g.stops(), rx, false, W, H, FONT, FONT);
+            ResolvedStops stops = Gradients.resolveStops(g.stops(), rx, 0xFF000000, W, H, FONT, FONT);
             compare(css, g, (x, y) -> Math.hypot((x - center[0]) / rx, (y - center[1]) / ry), stops, g.repeating(), null, 2);
         }
     }
@@ -153,9 +154,9 @@ public class ShaderGradientTest {
                 "conic-gradient(rgb(255, 0, 0), rgb(0, 255, 0), rgb(0, 0, 255))",
                 "conic-gradient(from 45deg at 30% 60%, rgb(255, 0, 0) 20%, rgb(0, 0, 255) 70%)",
                 "repeating-conic-gradient(rgb(255, 0, 0) 0deg, rgb(0, 255, 0) 30deg)")) {
-            ConicGradient g = (ConicGradient) Gradients.parse(css);
+            ConicGradient g = (ConicGradient) CssGradient.parse(css);
             float[] center = Gradients.resolveCenter(g.center(), TILE, W, H, FONT, FONT);
-            ResolvedStops stops = Gradients.resolveStops(g.stops(), 1, true, W, H, FONT, FONT);
+            ResolvedStops stops = Gradients.resolveStops(g.stops(), 1, 0xFF000000, W, H, FONT, FONT);
             double from = g.from();
             compare(css, g, (x, y) -> {
                 double deg = Math.toDegrees(Math.atan2(x - center[0], -(y - center[1])));
@@ -168,7 +169,7 @@ public class ShaderGradientTest {
     @DisplayName("2 色は区間 1 つで、両側とも端の色が伸びる")
     void twoStopsAreASingleOpenSegment() {
         List<ShaderGradient> segments = Gradients.shaderGradients(
-                Gradients.parseLinear("linear-gradient(to right, red 25%, blue 75%)"), TILE, W, H, FONT, FONT);
+                (LinearGradient) CssGradient.parse("linear-gradient(to right, red 25%, blue 75%)"), TILE, W, H, FONT, FONT);
         assertEquals(1, segments.size());
         assertEquals(0, segments.getFirst().bounds(), "範囲の印なし");
         assertEquals(0f, segments.getFirst().repeatPeriod());
@@ -177,7 +178,7 @@ public class ShaderGradientTest {
     @Test
     @DisplayName("大きさ 0 のタイルは何も描かない")
     void emptyTile() {
-        assertTrue(Gradients.shaderGradients(Gradients.parseLinear("linear-gradient(red, blue)"),
+        assertTrue(Gradients.shaderGradients((LinearGradient) CssGradient.parse("linear-gradient(red, blue)"),
                 new Rect(0, 0, 0, 10), W, H, FONT, FONT).isEmpty());
     }
 }

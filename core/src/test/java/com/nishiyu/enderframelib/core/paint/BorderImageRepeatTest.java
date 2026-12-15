@@ -23,7 +23,7 @@ class BorderImageRepeatTest {
     private static List<BorderImage.Cell> cells(String repeat, float innerW) {
         ComputedStyle s = find(TestBoxes.layout("<div id=b style='border:18px solid;border-image-source:url(d.png);border-image-slice:27;"
                 + "border-image-repeat:" + repeat + "'></div>", 400, 300), "b").style();
-        return BorderImage.cells(s, 81, 81, 0, 0, innerW + 36, 144, BORDER);
+        return BorderImage.cells(s, 81, 81, 0, 0, innerW + 36, 144, BORDER, 400, 300);
     }
 
     /** 上の辺（左上の角の次の区画）。 */
