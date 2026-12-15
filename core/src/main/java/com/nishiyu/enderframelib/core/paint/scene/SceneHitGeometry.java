@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.Visibility;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 
 import java.util.Map;
 
@@ -121,20 +120,6 @@ final class SceneHitGeometry {
         // 角丸の角の外は当たらない（CSS Backgrounds 3 §5.3。描く形と同じ。M9-1 ⑥）
         if (l.corners != null && l.corners.signedDistance((float) (px - lx), (float) (py - ly)) > 0f) return null;
         if (!isInteractiveOrOpaque(l, st)) return null;
-        com.nishiyu.enderframelib.core.box.ReplacedInput replaced = l.replaced();
-        if (def.role() == ElementRole.IMG && replaced != null && replaced.hitAlpha() >= 0 && s.ctx.alphaHitTest() != null && st != null) {
-            // 描く中身と同じ内容の箱（padding の内側）で読む（ControlPainter#drawMediaElement）
-            float iw = Math.max(0f, l.w - l.bL - l.bR - l.pL - l.pR), ih = Math.max(0f, l.h - l.bT - l.bB - l.pT - l.pB);
-            double ix = px - (lx + l.bL + l.pL), iy = py - (ly + l.bT + l.pT);
-            if (ix < 0 || ix > iw || iy < 0 || iy > ih) return null;
-            // 描く画像と同じ候補（箱の組み立てが実際の DPR で選んだ値。M9-3B ②）
-            ImageFitMode fit = ImageFitMode.of(st.rare.objectFit);
-            if (!s.ctx.alphaHitTest().isOpaque(l, replaced.source(), replaced.hitAlpha(), ix, iy, iw, ih, fit,
-                    com.nishiyu.enderframelib.core.paint.model.ObjectPosition.of(st.visual.objectPosition, s.dyn.viewportW(), s.dyn.viewportH(),
-                            l.style.fontSizePx(), l.style.rootFontSizePx()))) {
-                return null;
-            }
-        }
         if (s.ctx.accept() != null && !s.ctx.accept().test(l)) return null;
         return new SceneHit(l, localX, localY, null, lx, hitY, null);
     }

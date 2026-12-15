@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -23,13 +22,6 @@ import static com.nishiyu.enderframelib.core.paint.scene.SceneHitGeometry.*;
 public final class SceneHitTest {
     private SceneHitTest() { }
 
-    /** {@code <img data-hit-alpha>} の画素不透明度を判定する差し込み口。 */
-    @FunctionalInterface
-    public interface AlphaHitTest {
-        boolean isOpaque(SceneLayer layer, String src, int threshold, double localX, double localY,
-                         float boxW, float boxH, ImageFitMode fit, com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition);
-    }
-
     /**
      * 当たり判定の入力コンテキスト（スレッドローカルや静的状態を持たない）。ビューが持ち回す前提で、作業用の値
      * （{@link HitScratch}）の予備を 1 つ持つ。並行に使われたときは予備を取れなかった側が新しく作る。カリングから外す層の列は、フレームの木の
@@ -37,20 +29,17 @@ public final class SceneHitTest {
      */
     public static final class Context {
         public final PropertyTrees properties;
-        public final AlphaHitTest alphaHitTest;
         public final Predicate<SceneLayer> accept;
         public final boolean allowCull;
         private final AtomicReference<HitScratch> spare = new AtomicReference<>();
 
-        private Context(PropertyTrees properties, AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull) {
+        private Context(PropertyTrees properties, Predicate<SceneLayer> accept, boolean allowCull) {
             this.properties = properties;
-            this.alphaHitTest = alphaHitTest;
             this.accept = accept;
             this.allowCull = allowCull;
         }
 
         public PropertyTrees properties() { return properties; }
-        public AlphaHitTest alphaHitTest() { return alphaHitTest; }
         public Predicate<SceneLayer> accept() { return accept; }
         public boolean allowCull() { return allowCull; }
 
@@ -67,12 +56,12 @@ public final class SceneHitTest {
         }
 
         public static Context of(PropertyTrees properties) {
-            return new Context(properties, null, null, true);
+            return new Context(properties, null, true);
         }
 
         /** 文脈。曲線を持つ節から根まで（{@code properties} の {@link TransformTree#unculled}）はカリングで飛ばさない。 */
-        public static Context of(PropertyTrees properties, AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull) {
-            return new Context(properties, alphaHitTest, accept, allowCull);
+        public static Context of(PropertyTrees properties, Predicate<SceneLayer> accept, boolean allowCull) {
+            return new Context(properties, accept, allowCull);
         }
     }
 
@@ -80,7 +69,7 @@ public final class SceneHitTest {
     private static Context effective(DisplayScene scene, Context ctx) {
         PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         if (ctx == null) return Context.of(dyn);
-        return ctx.properties == dyn ? ctx : new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull);
+        return ctx.properties == dyn ? ctx : new Context(dyn, ctx.accept, ctx.allowCull);
     }
 
     /** 最前面の対話・遮蔽要素を探す。無ければ {@code null}。 */
@@ -106,8 +95,8 @@ public final class SceneHitTest {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         Context linear = ctx != null
-                ? (!ctx.allowCull && ctx.properties == dyn ? ctx : new Context(dyn, ctx.alphaHitTest, ctx.accept, false))
-                : new Context(dyn, null, null, false);
+                ? (!ctx.allowCull && ctx.properties == dyn ? ctx : new Context(dyn, ctx.accept, false))
+                : new Context(dyn, null, false);
         HitScratch s = linear.acquire(null);
         try {
             return hitRoot(scene.root, pixelX, pixelY, s);

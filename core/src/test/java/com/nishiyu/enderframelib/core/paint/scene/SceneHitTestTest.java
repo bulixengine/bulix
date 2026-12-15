@@ -9,7 +9,6 @@ import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.common.ScrollState;
-import com.nishiyu.enderframelib.core.paint.AlphaMask;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -232,34 +231,13 @@ class SceneHitTestTest {
     }
 
     @Test
-    void imgDataHitAlphaRespectsObjectFitContain() {
-        // 左半分透明・右半分不透明な 100x100 画像を作成
-        Pixmap pm = new Pixmap(100, 100);
-        for (int y = 0; y < 100; y++) {
-            for (int x = 50; x < 100; x++) pm.set(x, y, 0xFF00FF00);
-        }
-        Compiled c = new Compiled(
-                "<img id='im' src='mem://shape.png' data-hit-alpha='128' "
-                        + "style='position:absolute;left:0;top:0;width:200px;height:100px;object-fit:contain'>",
-                W, H);
-        SceneHitTest.AlphaHitTest alpha = (layer, src, threshold, lx, ly, bw, bh, fit, objPos) ->
-                AlphaMask.of(pm, threshold).hitsRect(lx, ly, bw, bh, 100f, 100f, fit, objPos);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H), alpha, null, true);
-
-        // object-fit:contain により 100x100 が (50,0)-(150,100) に中央配置される
-        assertNull(SceneHitTest.hitTest(c.scene, ctx, 20, 50), "レターボックス余白は透明扱い");
-        assertNull(SceneHitTest.hitTest(c.scene, ctx, 75, 50), "画像左半分は透明画素なので透過");
-        assertEquals("im", hitKey(SceneHitTest.hitTest(c.scene, ctx, 125, 50)), "画像右半分は不透明画素で当たる");
-    }
-
-    @Test
     void acceptFilterBlocksInertOutsideModal() {
         Compiled c = new Compiled(
                 "<button id='under' style='position:absolute;left:10px;top:10px;width:80px;height:40px'></button>"
                         + "<div id='inertOverlay' style='position:absolute;left:10px;top:10px;width:80px;height:40px;background:#fff'></div>",
                 W, H);
         SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H),
-                null, l -> l.node == null || !"inertOverlay".equals(l.node.key()), true);
+                l -> l.node == null || !"inertOverlay".equals(l.node.key()), true);
         assertEquals("under", hitKey(SceneHitTest.hitTest(c.scene, ctx, 40, 25)));
     }
 
@@ -307,14 +285,14 @@ class SceneHitTestTest {
         // 曲線を持つ節から根まではカリングで飛ばさない（M3b-4.26）。外す層の列は木を作るときにシーンから 1 度だけ作る不変の値（M3d-7）
         assertTrue(dyn.transform.unculled().contains(box), "曲線を持つ節の層は外す層の列にある");
         assertTrue(dyn.transform.unculled().contains(c.scene.root), "根まで");
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(dyn, null, null, true);
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(dyn, null, true);
         assertNull(SceneHitTest.hitTest(c.scene, ctx, 35, 25), "静的位置 (10..60, 0..50) には当たらない");
         assertEquals("box", hitKey(SceneHitTest.hitTest(c.scene, ctx, 175, 45)), "上書き後の位置 (150..200, 20..70) に当たる");
         // 外す層の列に無ければ、包含矩形（静的な変形の範囲）の外の上書きの姿勢はカリングで飛ぶ（宣言でも変形でもカリングから外さない）。
         // シーン無しで作った木は層を指さない
         PropertyTrees bare = PropertyTrees.of(null, W, H, TransformTree.of(null, motion, null, 0L));
         assertTrue(bare.transform.unculled().isEmpty(), "前提: シーン無しの木は外す層を持たない");
-        SceneHitTest.Context still = SceneHitTest.Context.of(bare, null, null, true);
+        SceneHitTest.Context still = SceneHitTest.Context.of(bare, null, true);
         assertNull(SceneHitTest.hitTest(c.scene, still, 175, 45), "外す層の列に無い節の包含矩形の外は見ない");
     }
 
@@ -345,7 +323,7 @@ class SceneHitTestTest {
                         + "</div>", W, H);
         SceneLayer badge = SceneQuery.locateById(c.scene, PropertyTrees.of(null, W, H), "badge").layer();
         TransformTree moved = TransformTree.of(c.scene, TestMotion.poses(Map.of(badge, new float[]{500f, 500f, 1f, 1f, 0f, 0f})), null, 0L);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H, moved), null, null, true);
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H, moved), null, true);
         List<SceneHit> containers = SceneHitTest.scrollContainersAt(c.scene, ctx, 60, 60);
         assertFalse(containers.isEmpty(), "Z パスの逆変換で共有座標が壊れず scroller が返る");
         assertEquals("scroller", containers.getFirst().baseId());

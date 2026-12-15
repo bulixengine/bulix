@@ -132,7 +132,7 @@ core/scene3d/Transform3DSystem#lastGeometryVersion | GENERATION | 3D の形（AP
 common/StandaloneHost#lastSceneRoot,lastPaintVersion,lastNow,lastDrawn,lastDrawnAt,drawnSceneRoot,drawnUntil | CARRY | 論理の側: 前に確定したシーンの根・描画の版・時刻。描画の側: 前に描いた確定したフレームと描いた時刻・そのシーンの根と補間を描き続ける終わりの時刻（M3f-6・M3f-7） | 論理の側は版と根が同じで補間も続かなければ確定しない。描画の側は確定したフレームが同じ実体で補間も止まっていれば描かない（補間が動いていれば確定したフレームを今の時刻で描く） | RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame, StandaloneHostWorkerTest#drawThreadKeepsInterpolatingWhileTheWorkerIsBlockedAndMatchesTheCallerHost
 common/StandaloneHost#lastFlushNs | NONE | 診断（直前の書き出しの時間） | - | -
 common/UiHitSupport#keyTrees,keyInert,context | CARRY | 前に作った当たり判定の文脈（作業用の値の予備を持つ。§2.3 の 1 層メモ） | フレームの property tree の実体（==）と問いのたびに読む inert の有無が同じなら使う。画像の読み方を差し込む・文書を閉じると捨てる（M3f-6） | PaintOffsetHitTestCacheTest#memoizedHitContextAnswersLikeAFreshContextOnEveryStep
-common/UiHitSupport | NONE | interactionState inertAccept alphaHit | 部品（対話状態への参照・inert の述語・ホストが差し込んだ画像の透過の判定） | -
+common/UiHitSupport | NONE | interactionState inertAccept | 部品（対話状態への参照・inert の述語） | -
 common/StandaloneHost#seenImages | GENERATION | 読み込みを終えた画像の数（画像の取得の世代） | ビューが描画の側でフレームの前に読み、変わったら描き直す（決定 CA。面と窓のホストが共有。M6c ① で面から移した） | -
 common/WindowedView#lastRefresh | NONE | 入力の間引き（OS の描き直しの求めに描いた時刻。窓の移動の間に描く間隔） | - | -
 common/Scene3DWorlds#lastSnapshots | CARRY | 直近にフレームへ渡した 3D の写しの組 | どのワールドも変わっていなければ同じ実体を返す | Scene3DFrameBoundaryTest#carriedSnapshotSetMatchesTheSetBuiltFromScratch
@@ -145,7 +145,7 @@ common/TextEditController#lastClickAt,lastClickField,lastClickX,lastClickY | NON
 common/UiPubSub#clientCache | NONE | アプリの状態（購読した値） | - | -
 
 # ---- 外の資源の世代（M3f-3。決定 CA）----
-core/raster/Pixmap#version | GENERATION | 画像と canvas の画素の世代（書き換えるたびに進む） | GPU の画布の画像のテクスチャの表（GpuCanvas）と α のマスク（AlphaMask）が、写し直すかを決める所だけ | -
+core/raster/Pixmap#version | GENERATION | 画像と canvas の画素の世代（書き換えるたびに進む） | GPU の画布の画像のテクスチャの表（GpuCanvas）が、写し直すかを決める所だけ | -
 core/scene3d/GeometryPool#version | GENERATION | 3D の形の表（API が足す・書き換えるメッシュ）の世代 | 変形の系（Transform3DSystem）と、写し（Scene3DSnapshot）を描く所がメッシュを写し直すかを決める所だけ | -
 core/scene3d/Scene3DSnapshot#geometryVersion | GENERATION | 写しを取ったときの 3D の形の表の世代（写しの値の一部） | 写しを描く所（CPU・GPU の 3D の描画器）がメッシュを写し直すかを決める所だけ | -
 core/scene3d/CameraSpec#dirty | GENERATION | 3D の世界のモデルの内側の汚れの印（利用者が書き換えるカメラ。行列を解き直すか） | モデルの内側だけ。エンジンへは不変の写し（Scene3DSnapshot）でだけ入る（決定 CA） | -

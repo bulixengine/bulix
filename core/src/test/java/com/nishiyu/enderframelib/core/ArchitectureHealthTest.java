@@ -1197,7 +1197,7 @@ class ArchitectureHealthTest {
         List<String> bad = new ArrayList<>();
         Pattern metaObjects = Pattern.compile("\\.(meta|hints)\\(\\)");
         for (String f : List.of("SceneWalker", "WalkPoses", "ItemComposer", "SceneTraversal",
-                "OutsideSceneRecord", "SceneDamage", "HostContentCollector", "AlphaMask", "software/SceneRasterizer", "software/ItemRaster",
+                "OutsideSceneRecord", "SceneDamage", "HostContentCollector", "software/SceneRasterizer", "software/ItemRaster",
                 "software/TextRaster", "software/ItemClips", "emit/ShapeGeometry", "emit/GpuAttempt", "gpu/GpuCanvas")) {
             bad.addAll(checkCodeLines(repoRoot().resolve(paint + f + ".java"), metaObjects));
         }
@@ -1477,6 +1477,8 @@ class ArchitectureHealthTest {
 
     /** M9-3C で消した要素の名前の判定（性質は要素の定義 {@code ElementDefinition} の欄、引くのは {@code ElementRegistry} だけ）。 */
     static final List<String> M9_3C_DELETED_ELEMENT_TYPES = List.of("ElementTraits", "ReplacedElements");
+    /** M9-3B ②（2026-12-16）: エンジン独自の属性 {@code <img data-hit-alpha>} の透過の当たり判定（決定 CH。要るなら利用者の Java の側で持つ）。 */
+    static final List<String> M9_3B_DELETED_HIT_ALPHA_TYPES = List.of("AlphaMask", "AlphaMaskProvider", "AlphaMasks", "AlphaHitTest");
 
     /**
      * 消した型の表（M7-0: 段ごとに同じ形で散っていた 9 本の番人〔{@code legacy*StaysGone}・{@code domArenaCopyStaysGone}・
@@ -1495,7 +1497,8 @@ class ArchitectureHealthTest {
             Map.entry("使い手の無い部品・消した型（2026-11-30 の棚卸しほか）", UNWIRED_OR_REMOVED_TYPES),
             Map.entry("ConstraintSpace.Extra の排他スロットと Multicol.Slice（M8-7。BreakToken と合成できる Extras へ）", M8_7_DELETED_FRAGMENTATION_TYPES),
             Map.entry("窓の方式の段組（M8-7 ⑧。上から組む断片化へ）", M8_7_DELETED_WINDOW_TYPES),
-            Map.entry("要素の名前の判定（M9-3C・決定 DM。要素定義の登録表 ElementRegistry と StandardElements へ）", M9_3C_DELETED_ELEMENT_TYPES));
+            Map.entry("要素の名前の判定（M9-3C・決定 DM。要素定義の登録表 ElementRegistry と StandardElements へ）", M9_3C_DELETED_ELEMENT_TYPES),
+            Map.entry("画像の透過の当たり判定 data-hit-alpha（M9-3B ②・決定 CH。独自の属性を撤去）", M9_3B_DELETED_HIT_ALPHA_TYPES));
 
     /** 全モジュールの本体とテスト・ベンチ・見本のソースの根。 */
     static List<String> allSourceRoots() {
@@ -1513,6 +1516,14 @@ class ArchitectureHealthTest {
             }
         }
         assertEquals(List.of(), bad, "消した型が戻った（戻すなら本流へ接続してから REMOVED_TYPES を外す。計画書 §5 運用ルール 7）");
+    }
+
+    /** エンジンは独自の属性 {@code data-hit-alpha} を読まない（決定 CH。機能は利用者の Java の API の側で持つ。M9-3B ②）。 */
+    @Test
+    void hitAlphaAttributeStaysGone() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (String root : ALL_MODULE_MAIN_ROOTS) bad.addAll(checkCodeLines(repoRoot().resolve(root), Pattern.compile("data-hit-alpha|hitAlpha")));
+        assertEquals(List.of(), bad, "独自の属性 data-hit-alpha の読み手が戻った（決定 CH）");
     }
 
     /** 照合の正解・GPU の単体テストの道具としてテスト側にだけ置く型。本番から参照しない（本番の書き手・評価は別にある）。 */

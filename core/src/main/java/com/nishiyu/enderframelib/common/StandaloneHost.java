@@ -11,7 +11,6 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneAnimations;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
-import com.nishiyu.enderframelib.core.paint.software.AlphaMasks;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
@@ -166,7 +165,6 @@ public final class StandaloneHost implements AutoCloseable {
         this.fonts = fonts;
         this.loop = loop;
         this.ui = new EngineView("standalone", new Hooks());
-        this.ui.alphaMaskProvider(AlphaMasks.from(ImageProvider.standard()));
         this.input = new UiInput(ui);
         this.router = input.router();
         loop.afterDrain(this::afterDrain);
@@ -270,7 +268,7 @@ public final class StandaloneHost implements AutoCloseable {
         loop.post(() -> input.textEdit().clipboard(clipboard));
     }
 
-    /** 描画側と同じ画像の読み方を、透過ヒットテスト（{@code <img data-hit-alpha>}）にも使う。既定は {@link ImageProvider#standard()}。 */
+    /** 画像の読み方（描画とレイアウトが同じ読み方で引く）。既定は {@link ImageProvider#standard()}。 */
     public StandaloneHost images(ImageProvider provider) {
         webImages = provider instanceof ImageProvider.Web w ? w
                 : provider instanceof com.nishiyu.enderframelib.core.paint.software.OverrideImages o ? o.web() : null;
@@ -278,7 +276,6 @@ public final class StandaloneHost implements AutoCloseable {
         ImageProvider.Web web = webImages;
         unhookImages = web != null ? web.fetcher().onArrival(this::wake) : () -> { };
         loop.post(() -> {
-            ui.alphaMaskProvider(AlphaMasks.from(provider));
             ui.imageProvider(provider); // レイアウトも同じ読み方で <img> の固有の大きさを引く（M3f-8）
         });
         return this;
@@ -363,7 +360,7 @@ public final class StandaloneHost implements AutoCloseable {
     public WindowEvents.Region regionAt(double x, double y) {
         RenderFrame f = ui.committedFrame();
         if (f == null || f.scene() == null) return WindowEvents.Region.CLIENT;
-        SceneHitTest.Context regions = SceneHitTest.Context.of(f.scene().properties(), null,
+        SceneHitTest.Context regions = SceneHitTest.Context.of(f.scene().properties(),
                 l -> windowControls.isMaximizeButton(l.node) || declaresAppRegion(l), f.offsets().isEmpty());
         SceneHit hit = SceneHitTest.hitTest(f.scene().scene(), regions, x, y);
         if (hit == null) return WindowEvents.Region.CLIENT;
@@ -382,7 +379,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 確定したフレームの当たり判定の文脈（描画のスレッドの答え。inert と画像の透過は論理の側でだけ見る）。 */
     private static SceneHitTest.Context frameHitContext(RenderFrame f) {
-        return SceneHitTest.Context.of(f.scene().properties(), null, null, f.offsets().isEmpty());
+        return SceneHitTest.Context.of(f.scene().properties(), null, f.offsets().isEmpty());
     }
 
     // ------------------------------------------------------------------

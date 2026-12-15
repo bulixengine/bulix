@@ -37,13 +37,12 @@ import java.util.List;
  *                 他は空。寸法（{@link #width}）・描画・透過の当たり判定がこの 1 つを読む
  * @param density  {@link #source} の候補の密度（画像の画素数をこれで割って CSS px の固有の大きさにする。既定 1）
  * @param gif      動画の復号器で動かす遠くの GIF の {@code img} か（パスが {@code .gif} の http(s) の URL）
- * @param hitAlpha {@code img} の {@code data-hit-alpha} の不透明度の閾値（0〜255。値が無い・読めなければ 128）。属性が無ければ -1
  * @param svg      {@link #source} が画像としての SVG なら、ビューの画像の読み方から引いた文書（寸法と描画が同じ文書を読む。M9-3B ②）。
  *                 他・読めない・読み込み中は null
  * @param poster   {@link #source} が動画の無い {@code video} のポスターの画像か（描画は動画でなく画像として描く）
  */
 public record ReplacedInput(ElementDefinition def, int size, float width, float height, float ratio, boolean pending, List<String> labels,
-                            String source, double density, boolean gif, int hitAlpha, SvgImage svg, boolean poster) {
+                            String source, double density, boolean gif, SvgImage svg, boolean poster) {
 
     /** 置換の種類（{@link ElementDefinition#replaced}）。 */
     public ReplacedContent kind() {
@@ -136,7 +135,6 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             }
         }
         boolean gif = kind == ReplacedContent.IMAGE && isRemoteGif(source);
-        int hitAlpha = kind == ReplacedContent.IMAGE && n.hasAttribute("data-hit-alpha") ? alphaThreshold(n.getAttribute("data-hit-alpha")) : -1;
         List<String> labels = List.of();
         if (kind == ReplacedContent.SELECT) {
             List<String> out = new ArrayList<>();
@@ -150,7 +148,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             labels = List.copyOf(out);
         }
         if (kind != ReplacedContent.SVG && w > 0 && h > 0) ratio = w / h; // canvas・画像は大きさの比
-        return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, hitAlpha, svg, poster);
+        return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, svg, poster);
     }
 
     /** 画像 {@code src} の SVG の文書と固有の大きさ（CSS px。密度 {@code density} で割る。分からなければ NaN）。 */
@@ -177,16 +175,6 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         cut = src.indexOf('#');
         if (cut >= 0 && cut < end) end = cut;
         return src.substring(0, end).toLowerCase(java.util.Locale.ROOT).endsWith(".gif");
-    }
-
-    /** 透明な部分のクリックを下へ通す閾値（既定は半透明 = 128。値で 0〜255）。 */
-    private static int alphaThreshold(String v) {
-        if (v == null || v.isBlank()) return 128;
-        try {
-            return Math.max(0, Math.min(255, Integer.parseInt(v.trim())));
-        } catch (NumberFormatException e) {
-            return 128;
-        }
     }
 
     private static String label(HtmlNode o) {
