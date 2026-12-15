@@ -39,7 +39,7 @@ public final class ValueInterpolator {
         if (from.equalsIgnoreCase("currentcolor") || to.equalsIgnoreCase("currentcolor")) return null;
         if (t <= 0) return from;
         if (t >= 1) return to;
-        return ColorParser.format(ColorParser.interpolate(ColorParser.parseColor(from), ColorParser.parseColor(to), t, "srgb"));
+        return ColorParser.format(ColorParser.SRGB.mix(ColorParser.parseColor(from), ColorParser.parseColor(to), t));
     }
 
     private static String number(String from, String to, double t, boolean integer) {
