@@ -18,7 +18,9 @@ import com.nishiyu.enderframelib.core.text.model.FontStyle;
  *
  * <ul>
  *   <li>画像類（{@code img} / {@code canvas} / {@code svg} / ホストの画像）: 内在の幅・高さ。分からなければ既定の正方形（読み込み中の
- *       リモート画像は大きめ）。幅だけ指定されたら比で高さ、高さだけなら比で幅（CSS 2 §10.3.2・§10.6.2）。</li>
+ *       リモート画像は大きめ）。幅だけ指定されたら比で高さ、高さだけなら比で幅（CSS 2 §10.3.2・§10.6.2）。SVG の固有の寸法の欠けた分は
+ *       比と既定の物の大きさ 300 x 150 で補い（CSS Images 3 §5.2）、比だけを持つなら包含ブロックの幅いっぱいに広がる（CSS 2 §10.3.2。
+ *       内在サイズは min-content 0・max-content 300。M9-3B ②）。</li>
  *   <li>3D の場面（ホストの {@code SCENE}）: 既定の大きさ、または包含ブロックの幅いっぱい。</li>
  *   <li>部品（{@code input} / {@code select} / {@code progress}）: 既定の幅（{@code size} 属性・選択肢の最長の文字）と、書体から決まる高さ。</li>
  * </ul>
@@ -37,14 +39,34 @@ final class ReplacedFlow implements FormattingEngine {
         return n.replaced() != null && n.pseudo == BoxNode.Pseudo.NONE;
     }
 
-    /** 幅が auto なら包含ブロックの幅いっぱいに広がる置換要素（ホストの 3D の場面）か。インラインの中でも縮小して合わせない（旧経路と同じ）。 */
+    /** 既定の物の大きさ（CSS Images 3 §4.1。固有の寸法も比も無い置換要素の大きさ）。 */
+    private static final float DEFAULT_W = 300, DEFAULT_H = 150;
+
+    /**
+     * 幅が auto なら包含ブロックの幅いっぱいに広がる置換要素（ホストの 3D の場面と、比だけを持つ SVG）か。インラインの中でも縮小して
+     * 合わせない（旧経路と同じ。比だけの置換要素は CSS 2 §10.3.2 の「包含ブロックの幅が置換要素の幅に依らないなら、流れの中のブロックの
+     * 式で決める」）。
+     */
     static boolean fillsWidth(BoxNode n) {
-        return is(n) && n.replaced().kind() == ReplacedContent.HOST_SCENE && n.replaced().def().host().sceneFillsWidth();
+        if (!is(n)) return false;
+        ReplacedInput r = n.replaced();
+        return r.kind() == ReplacedContent.HOST_SCENE ? r.def().host().sceneFillsWidth() : ratioOnly(r);
     }
 
-    /** {@link #fillsWidth} の箱の幅（使える幅 {@code avail}。最小の幅より狭くしない）。 */
-    static float fill(BoxNode n, float avail) {
-        return Math.max(n.replaced().def().host().sceneMinWidth(), avail);
+    /** {@link #fillsWidth} の箱の幅（使える幅 {@code avail}。3D の場面は最小の幅より狭くしない）。 */
+    private static float fill(BoxNode n, float avail) {
+        ReplacedInput r = n.replaced();
+        return r.kind() == ReplacedContent.HOST_SCENE ? Math.max(r.def().host().sceneMinWidth(), avail) : avail;
+    }
+
+    /** 固有の寸法を部分的に持ち得る画像（文書の中の {@code svg} と画像としての SVG。読めた文書）か。 */
+    private static boolean vector(ReplacedInput r) {
+        return r.kind() == ReplacedContent.SVG || r.svg() != null;
+    }
+
+    /** 固有の比だけを持ち、固有の幅も高さも持たない SVG か（{@code viewBox} だけの SVG）。 */
+    private static boolean ratioOnly(ReplacedInput r) {
+        return vector(r) && !(r.width() > 0) && !(r.height() > 0) && r.ratio() > 0;
     }
 
     /** 内容ボックスの内在の {幅, 高さ}、内在の比（画像類だけ。持たなければ NaN）、包含ブロックの幅いっぱいか（3D の場面）。 */
@@ -69,10 +91,26 @@ final class ReplacedFlow implements FormattingEngine {
         if (r.kind() == ReplacedContent.EMBED) return new Intrinsic(r.width(), r.height(), Float.NaN, false); // 読み込み前の既定の大きさ
         if (r.kind().image() || r.kind() == ReplacedContent.HOST_IMAGE) {
             if (r.width() > 0 && r.height() > 0) return new Intrinsic(r.width(), r.height(), r.ratio(), false);
+            if (vector(r)) return defaultSized(r);
             float fb = r.pending() ? LayoutMetrics.PENDING_IMAGE_SIZE : LayoutMetrics.FALLBACK_REPLACED_SIZE;
             return new Intrinsic(fb, fb, Float.NaN, false);
         }
         return new Intrinsic(controlWidth(n, s), controlHeight(n, s), Float.NaN, false);
+    }
+
+    /**
+     * 固有の寸法の欠けた SVG の大きさ（CSS Images 3 §5.2 の既定の大きさの決め方で、指定の寸法が無いとき）: 片方の寸法があれば比で他方を、
+     * 比が無ければ既定の物の大きさ 300 x 150 の側で補う。比だけなら包含ブロックの幅に広がる印を立てる（幅はレイアウトが使える幅で決め、
+     * 内在サイズの問い合わせには既定の幅 300 を答える）。どれも無ければ 300 x 150。以前は文書の中の svg と画像としての SVG の欠けた寸法を
+     * 300 x 150 で埋め、{@code viewBox} だけの svg が包含ブロックの幅に広がらなかった（WPT {@code align-items-007} ほか）。
+     */
+    private static Intrinsic defaultSized(ReplacedInput r) {
+        float w = r.width(), h = r.height(), ratio = r.ratio();
+        boolean hasRatio = ratio > 0;
+        if (w > 0) return new Intrinsic(w, hasRatio ? w / ratio : DEFAULT_H, r.ratio(), false);
+        if (h > 0) return new Intrinsic(hasRatio ? h * ratio : DEFAULT_W, h, r.ratio(), false);
+        if (hasRatio) return new Intrinsic(DEFAULT_W, DEFAULT_W / ratio, ratio, true);
+        return new Intrinsic(DEFAULT_W, DEFAULT_H, Float.NaN, false);
     }
 
     /** 部品の内容の幅: input / progress は 90（{@code size} 属性なら 8 px 倍・チェック類は固定）、select は選択肢の最長の文字。 */
@@ -187,6 +225,11 @@ final class ReplacedFlow implements FormattingEngine {
             w = transferred(g, st, ratio, w, ctx.availableBlockSize, s);
         }
         w = LayoutUnit.snap(w);
+        // 比だけの SVG（幅も高さも指定が無い）: 幅は包含ブロックで決まるので min-content は縁だけ、max-content は既定の幅（CSS 2 §10.3.2 の
+        // 包含ブロックが置換要素の幅に依る場合の 300px）。縮小して合わせる箱の中では使える幅までに収まる（WPT align-items-007）
+        if (ratioOnly(node.replaced()) && Float.isNaN(specH) && Float.isNaN(g.specifiedWidth(st, Float.NaN, s))) {
+            return new MinMaxSizes(LayoutUnit.snap(g.hdec()), w);
+        }
         // 幅・最大の幅が % の置換要素は縮められる: min-content の寄与は 0（CSS Sizing 3 §5.2.2 compressible replaced elements）
         boolean compressible = CssLength.hasPercent(LogicalBox.width(st, s.writingMode()), st.box.exprs) || CssLength.hasPercent(LogicalBox.maxWidth(st, s.writingMode()), st.box.exprs);
         if (compressible) return new MinMaxSizes(LayoutUnit.snap(g.hdec()), w);

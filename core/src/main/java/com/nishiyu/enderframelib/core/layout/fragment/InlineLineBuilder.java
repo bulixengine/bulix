@@ -559,9 +559,10 @@ final class InlineLineBuilder implements TextRun.Sink {
         Style cs = n.style;
         BoxGeometry g = new BoxGeometry(cs, availW, s);
         float avail = availW - g.mL - g.mR;
-        // 幅が auto の 3D の場面は使える幅いっぱい、それ以外は縮小して合わせる
+        // 幅が auto の 3D の場面と比だけの SVG は使える幅いっぱい（幅は置換要素の整形が決める: 指定の高さ・min/max-height を比で幅へ移す分も
+        // 含めて。M9-3B ②）、それ以外は縮小して合わせる
         float w = ReplacedFlow.fillsWidth(n) && Float.isNaN(g.specifiedWidth(n, availW, avail, MinMaxContext.of(pctH), s))
-                ? LayoutUnit.snap(g.clampWidth(cs, Math.max(0, ReplacedFlow.fill(n, avail)), availW, s))
+                ? Float.NaN
                 : BoxSizing.fitContentWidth(n, g, availW, avail, MinMaxContext.of(pctH), s);
         ConstraintSpace space = s.childSpace(n, availW, w, Float.NaN, pctH, ConstraintSpace.FORMATTING_ROOT);
         LayoutFragment f = s.cache().layout(n, space, priorAtoms == null ? null : priorAtoms.of(n), s);

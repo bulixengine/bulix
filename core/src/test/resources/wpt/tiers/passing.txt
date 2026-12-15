@@ -1687,6 +1687,7 @@ css/CSS2/generated-content/quotes-applies-to-012.xht
 css/CSS2/generated-content/quotes-applies-to-013.xht
 css/CSS2/generated-content/quotes-applies-to-014.xht
 css/CSS2/generated-content/quotes-applies-to-015.xht
+css/CSS2/inline-svg-100-percent-in-body.html
 css/CSS2/linebox/anonymous-inline-inherit-001.html
 css/CSS2/linebox/border-padding-bleed-001.xht
 css/CSS2/linebox/border-padding-bleed-002.xht
@@ -6028,6 +6029,7 @@ css/css-flexbox/align-items-003.htm
 css/css-flexbox/align-items-004.htm
 css/css-flexbox/align-items-005.htm
 css/css-flexbox/align-items-006.html
+css/css-flexbox/align-items-007.html
 css/css-flexbox/align-items-009.html
 css/css-flexbox/align-items-baseline-overflow-non-visible.html
 css/css-flexbox/align-items-baseline-row-horz.html
@@ -6050,6 +6052,7 @@ css/css-flexbox/alignment/flex-align-baseline-column-rtl-direction.html
 css/css-flexbox/anonymous-block.html
 css/css-flexbox/anonymous-flex-item-004.html
 css/css-flexbox/aspect-ratio-intrinsic-size-003.html
+css/css-flexbox/aspect-ratio-intrinsic-size-007.html
 css/css-flexbox/aspect-ratio-intrinsic-size-008.html
 css/css-flexbox/aspect-ratio-intrinsic-size-009.html
 css/css-flexbox/aspect-ratio-intrinsic-size-010.html
@@ -6115,6 +6118,7 @@ css/css-flexbox/flex-aspect-ratio-img-column-013.html
 css/css-flexbox/flex-aspect-ratio-img-column-014.html
 css/css-flexbox/flex-aspect-ratio-img-column-015.html
 css/css-flexbox/flex-aspect-ratio-img-column-016.html
+css/css-flexbox/flex-aspect-ratio-img-column-018.html
 css/css-flexbox/flex-aspect-ratio-img-row-001.html
 css/css-flexbox/flex-aspect-ratio-img-row-002.html
 css/css-flexbox/flex-aspect-ratio-img-row-003.html
@@ -6126,6 +6130,7 @@ css/css-flexbox/flex-aspect-ratio-img-row-010.html
 css/css-flexbox/flex-aspect-ratio-img-row-011.html
 css/css-flexbox/flex-aspect-ratio-img-row-012.html
 css/css-flexbox/flex-aspect-ratio-img-row-014.html
+css/css-flexbox/flex-aspect-ratio-img-row-015.html
 css/css-flexbox/flex-aspect-ratio-img-vert-lr.html
 css/css-flexbox/flex-aspect-ratio-intrinsic-padding-001.html
 css/css-flexbox/flex-base-size-ignores-max-width.html
@@ -6245,6 +6250,7 @@ css/css-flexbox/flex-shrink-004.html
 css/css-flexbox/flex-shrink-005.html
 css/css-flexbox/flex-shrink-006.html
 css/css-flexbox/flex-shrink-007.html
+css/css-flexbox/flex-svg-no-intrinsic-column-001.html
 css/css-flexbox/flex-vertical-align-effect.html
 css/css-flexbox/flex-wrap-002.html
 css/css-flexbox/flex-wrap-003.html
@@ -6760,7 +6766,11 @@ css/css-flexbox/stretched-child-in-nested-flexbox-001.html
 css/css-flexbox/stretched-child-in-nested-flexbox-002.html
 css/css-flexbox/stretched-child-in-nested-flexbox-003.html
 css/css-flexbox/stretching-orthogonal-flows.html
+css/css-flexbox/svg-no-natural-size-grandchild.html
 css/css-flexbox/svg-root-as-flex-item-001.html
+css/css-flexbox/svg-root-as-flex-item-002.html
+css/css-flexbox/svg-root-as-flex-item-004.html
+css/css-flexbox/svg-root-as-flex-item-005.html
 css/css-flexbox/svg-root-as-flex-item-006.html
 css/css-flexbox/svg-root-as-flex-item-007.html
 css/css-flexbox/synthesize-vrl-baseline.html
@@ -9017,6 +9027,7 @@ css/css-sizing/intrinsic-percent-replaced-027.html
 css/css-sizing/intrinsic-percent-replaced-031.html
 css/css-sizing/intrinsic-percent-replaced-032.html
 css/css-sizing/intrinsic-percent-replaced-033.html
+css/css-sizing/intrinsic-ratio-replaced-box-sizing.html
 css/css-sizing/intrinsic-size-fallback-replaced.html
 css/css-sizing/intrinsic-size-min-content-box-sizing.html
 css/css-sizing/margin-collapse-with-indefinite-block-size-001.html
@@ -9056,7 +9067,10 @@ css/css-sizing/stretch/indefinite-2.html
 css/css-sizing/stretch/indefinite-3.html
 css/css-sizing/stretch/indefinite-5.html
 css/css-sizing/stretch/indefinite-6.html
+css/css-sizing/svg-intrinsic-size-002.html
 css/css-sizing/svg-intrinsic-size-007.tentative.html
+css/css-sizing/svg-intrinsic-size-008.html
+css/css-sizing/svg-intrinsic-size-010.html
 css/css-sizing/svg-intrinsic-size-011.html
 css/css-sizing/table-child-percentage-height-with-border-box.html
 css/css-sizing/table-percentage-min-width-below-float.html
