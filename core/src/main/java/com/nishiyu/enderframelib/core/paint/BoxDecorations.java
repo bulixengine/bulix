@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.paint;
 
-import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.CssSyntax;
 import com.nishiyu.enderframelib.core.css.CssGradient;
@@ -11,6 +10,7 @@ import com.nishiyu.enderframelib.core.css.LayerPositions;
 import com.nishiyu.enderframelib.core.css.LayerRepeats;
 import com.nishiyu.enderframelib.core.css.LayerSizes;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
+import com.nishiyu.enderframelib.core.css.ShadowList;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.media.ImageChoice;
 import com.nishiyu.enderframelib.core.paint.model.*;
@@ -414,62 +414,22 @@ public final class BoxDecorations {
     public record Shadow(float offsetX, float offsetY, float blur, float spread, int color, boolean inset) {}
 
     /**
-     * {@code box-shadow} を影のリストに解く（先頭が最前面）。{@code <offset-x> <offset-y> [<blur> [<spread>]]}・
-     * 色・{@code inset} を順不同で読み、色が無ければ {@code currentcolor}。長さが 2 つ未満の影は無効で、
-     * 1 つでも無効な影があれば宣言全体が無効（空のリスト）。
+     * 宣言を読んだときに型にした影（{@link ShadowList}。{@code box-shadow}・{@code text-shadow}）を、要素の色 {@code currentColor}・字の大きさ・
+     * ビューポートで px の影のリストに解く（先頭が最前面。M9-3B ②）。影を持たない値は空。
      *
      * 何が壊れていたか: 以前は色だけを取り出し、オフセット・ぼかし・広がり・inset を無視して
-     * 右下に 1〜3px ずらした矩形を 3 枚固定で描いていた。
+     * 右下に 1〜3px ずらした矩形を 3 枚固定で描いていた。その後も描くたびに算出値の文字列を区切り直していた（M9-3B ② で型に）。
      */
-    public static List<Shadow> parseBoxShadows(String value, int currentColor, float rootW, float rootH,
-                                               float fontSize, float rootFontSize) {
-        if (value == null || value.isBlank() || "none".equalsIgnoreCase(value.trim())) return List.of();
-        List<Shadow> out = new ArrayList<>();
-        for (String part : CssSyntax.parseCommaList(value)) {
-            List<Float> lengths = new ArrayList<>(4);
-            Integer color = null;
-            boolean inset = false;
-            for (String token : splitTopLevelWhitespace(part)) {
-                String t = token.toLowerCase(Locale.ROOT);
-                if ("inset".equals(t)) {
-                    inset = true;
-                } else if (isLength(t)) {
-                    lengths.add(LengthResolver.parseDim(t, 0, rootW, rootH, fontSize, rootFontSize));
-                } else if (color != null || !ColorParser.isColor(t)) {
-                    return List.of(); // 色が 2 つ、または色でも長さでもない語（以前は知らない語を白にしていた）
-                } else {
-                    color = "currentcolor".equals(t) ? currentColor : ColorParser.parseColor(t);
-                }
-            }
-            if (lengths.size() < 2 || lengths.size() > 4) return List.of();
-            float blur = lengths.size() > 2 ? Math.max(0, lengths.get(2)) : 0;
-            float spread = lengths.size() > 3 ? lengths.get(3) : 0;
-            out.add(new Shadow(lengths.get(0), lengths.get(1), blur, spread, color != null ? color : currentColor, inset));
+    public static List<Shadow> shadows(ShadowList value, int currentColor, float rootW, float rootH,
+                                       float fontSize, float rootFontSize) {
+        if (ShadowList.isNone(value)) return List.of();
+        List<Shadow> out = new ArrayList<>(value.size());
+        float[] l = new float[4];
+        for (int i = 0; i < value.size(); i++) {
+            value.lengths(i, rootW, rootH, fontSize, rootFontSize, l);
+            out.add(new Shadow(l[0], l[1], l[2], l[3], value.color(i, currentColor), value.inset(i)));
         }
         return out;
-    }
-
-    /** 括弧の外の空白で分ける（{@code rgba(0, 0, 0, .5)} を 1 語に保つ）。 */
-    static List<String> splitTopLevelWhitespace(String s) {
-        List<String> out = new ArrayList<>();
-        for (List<CssSyntax.ComponentValue> part : CssSyntax.splitOnWhitespace(CssSyntax.parseComponentValues(s))) {
-            out.add(CssSyntax.serialize(part));
-        }
-        return out;
-    }
-
-    /** 長さ（寸法・割合・単位の無い 0）か数式の語か。 */
-    private static boolean isLength(String t) {
-        List<CssSyntax.ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(t));
-        if (values.size() != 1) return false;
-        if (values.getFirst() instanceof CssSyntax.Function f) return LengthResolver.isMathFunction(f.name());
-        CssSyntax.Token token = CssSyntax.tokenOf(values.getFirst());
-        if (token == null) return false;
-        return switch (token.type()) {
-            case NUMBER, PERCENTAGE -> true;
-            case DIMENSION -> LengthResolver.isLengthUnit(token.unit());
-            default -> false;
-        };
     }
 
     // ==========================================

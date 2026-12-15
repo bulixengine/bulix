@@ -184,10 +184,11 @@ final class TextRunPainter {
     }
 
     private List<BoxDecorations.Shadow> textShadowsForStyle(com.nishiyu.enderframelib.core.css.ComputedStyle style, int resolvedColor, ItemProps props) {
-        InheritedStyle inh = style.typed().inherited; String shadowValue = style.typed().inheritedPaint.textShadow;
-        if (shadowValue == null || shadowValue.isBlank() || "none".equalsIgnoreCase(shadowValue.trim())) return List.of();
+        InheritedStyle inh = style.typed().inherited;
+        com.nishiyu.enderframelib.core.css.ShadowList shadowValue = style.typed().inheritedPaint.textShadow;
+        if (com.nishiyu.enderframelib.core.css.ShadowList.isNone(shadowValue)) return List.of();
         List<BoxDecorations.Shadow> list = owner.suppressTextShadow() ? List.of()
-                : BoxDecorations.parseBoxShadows(shadowValue, resolvedColor, owner.rootW, owner.rootH, inh.fontSize, inh.rootFontSizePx)
+                : BoxDecorations.shadows(shadowValue, resolvedColor, owner.rootW, owner.rootH, inh.fontSize, inh.rootFontSizePx)
                         .stream().filter(sh -> !sh.inset()).toList();
         if (list.isEmpty() && !owner.suppressTextShadow()) {
             TextProps cur = props.text() != null ? props.text() : TextProps.DEFAULT;
