@@ -23,7 +23,6 @@ final class ItemProps {
         private Map<String, String> ownAttrs;
         private String parentId;
         private long parentKey;
-        private String title;
         private float shadowBlur;
         private ShadowShape shadowShape;
         private ShaderGradient shaderGradient;
@@ -54,7 +53,6 @@ final class ItemProps {
             this.ownAttrs = attrs;
             this.parentId = src.parentId;
             this.parentKey = src.parentKey;
-            this.title = src.title;
             this.shadowBlur = src.shadowBlur;
             this.shadowShape = src.shadowShape;
             this.shaderGradient = src.shaderGradient;
@@ -76,7 +74,6 @@ final class ItemProps {
             this.ownAttrs = null;
             this.parentId = null;
             this.parentKey = 0L;
-            this.title = null;
             this.shadowBlur = 0f;
             this.shadowShape = null;
             this.shaderGradient = null;
@@ -114,7 +111,6 @@ final class ItemProps {
             this.ownAttrs = (src.ownAttrs == null || src.ownAttrs.isEmpty()) ? null : src.ownAttrs;
             this.parentId = src.parentId;
             this.parentKey = src.parentKey;
-            this.title = src.title;
             this.shadowBlur = src.shadowBlur;
             this.shadowShape = src.shadowShape;
             this.shaderGradient = src.shaderGradient;
@@ -202,7 +198,7 @@ final class ItemProps {
          */
         void writeHints(DrawOpsBuilder.Hints h) {
             long key = parentKey == 0L && parentId != null && !parentId.isEmpty() ? PaintKeys.keyOf(parentId) : parentKey;
-            h.clear().parent(parentId, key).title(title).shadow(shadowBlur, shadowShape).shaderGradient(shaderGradient)
+            h.clear().parent(parentId, key).shadow(shadowBlur, shadowShape).shaderGradient(shaderGradient)
                     .pointerEventsNone(pointerEventsNone).transition(transitionDelayMs, transitionEasing, transitionProperty)
                     .skew(skew).relativeOrigin(relativeOrigin).fontFamily(fontFamily).text(text).figure(figure).imageRepeat(imageRepeat)
                     .objectPosition(objectPosition);
@@ -260,13 +256,6 @@ final class ItemProps {
             if (!java.util.Objects.equals(this.parentId, id) || this.parentKey != key) {
                 this.parentId = id;
                 this.parentKey = key;
-            }
-            return this;
-        }
-
-        ItemProps title(String title) {
-            if (!java.util.Objects.equals(this.title, title)) {
-                this.title = title;
             }
             return this;
         }
@@ -375,8 +364,6 @@ final class ItemProps {
         partsEvents.text(PaintSupport.fontProps(box.style));
         Map<String, String> nodeAttrs = box.values().attrs();
         if (!nodeAttrs.isEmpty()) {
-            if (nodeAttrs.containsKey("title")) partsEvents.title(nodeAttrs.get("title"));
-            else if (nodeAttrs.containsKey("data-tooltip")) partsEvents.title(nodeAttrs.get("data-tooltip"));
 
             for (String attr : PASSTHROUGH_DATA_ATTRS) {
                 if (nodeAttrs.containsKey(attr)) {

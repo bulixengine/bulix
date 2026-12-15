@@ -488,11 +488,6 @@ public final class DrawOps {
         public float baseline() { return baseline; }
         public float lineHeight() { return lineHeight; }
 
-        /** 命令のメタの付帯情報の {@code title}（ツールチップ。無ければ null。語から読む）。 */
-        public String title() {
-            return metaWord >= 0 ? MetaWords.title(md, metaWord, r) : null;
-        }
-
         /** 余白（{@link DrawOps#inkPad}。影のぼかし・文字の大きさ）を、メタをオブジェクトに戻さずに語から求める。 */
         public float inkPad() {
             boolean hasText = !text.isEmpty();

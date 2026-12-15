@@ -373,7 +373,6 @@ public final class DrawOpsBuilder {
     public static final class Hints {
         private String parentId;
         private long parentKey;
-        private String title;
         private float shadowBlur;
         private ShadowShape shadowShape;
         private ShaderGradient shaderGradient;
@@ -393,7 +392,6 @@ public final class DrawOpsBuilder {
         public Hints clear() {
             parentId = null;
             parentKey = 0L;
-            title = null;
             shadowBlur = 0f;
             shadowShape = null;
             shaderGradient = null;
@@ -413,8 +411,6 @@ public final class DrawOpsBuilder {
 
         /** 変形・不透明度を引き継ぐ親の錨の ID と鍵（無ければ null と 0。鍵は ID から求め直さないので、求めた値を渡す）。 */
         public Hints parent(String id, long key) { parentId = id; parentKey = key; return this; }
-        /** ツールチップの文（{@code title} / {@code data-tooltip}。無ければ null）。 */
-        public Hints title(String v) { title = v; return this; }
         /** ぼかした外側の影の部品のぼかし半径（0 なら影の部品ではない）と影の形（無ければ null）。 */
         public Hints shadow(float blur, ShadowShape shape) { shadowBlur = blur; shadowShape = shape; return this; }
         /** シェーダーで描く多段のグラデーション（無ければ null）。 */
@@ -452,7 +448,6 @@ public final class DrawOpsBuilder {
 
         String parentId() { return parentId; }
         long parentKey() { return parentKey; }
-        String title() { return title; }
         float shadowBlur() { return shadowBlur; }
         ShadowShape shadowShape() { return shadowShape; }
         ShaderGradient shaderGradient() { return shaderGradient; }
@@ -476,7 +471,6 @@ public final class DrawOpsBuilder {
             }
             parentId = o.parentId;
             parentKey = o.parentKey;
-            title = o.title;
             shadowBlur = o.shadowBlur;
             shadowShape = o.shadowShape;
             shaderGradient = o.shaderGradient;
@@ -500,7 +494,7 @@ public final class DrawOpsBuilder {
         boolean sameAs(Hints o) {
             boolean e = isEmpty();
             if (o == null || o.isEmpty() || e) return e && (o == null || o.isEmpty());
-            return parentKey == o.parentKey && java.util.Objects.equals(parentId, o.parentId) && java.util.Objects.equals(title, o.title)
+            return parentKey == o.parentKey && java.util.Objects.equals(parentId, o.parentId)
                     && Float.floatToRawIntBits(shadowBlur) == Float.floatToRawIntBits(o.shadowBlur) && shadowShape == o.shadowShape
                     && shaderGradient == o.shaderGradient && pointerEventsNone == o.pointerEventsNone
                     && transitionDelayMs == o.transitionDelayMs && java.util.Objects.equals(transitionEasing, o.transitionEasing)
@@ -512,7 +506,7 @@ public final class DrawOpsBuilder {
 
         /** 全ての欄が既定値か（float は値で比べ、-0 も既定値とみなす。空の付帯情報は語を持たない）。 */
         public boolean isEmpty() {
-            return parentId == null && parentKey == 0L && title == null && shadowBlur == 0f && shadowShape == null && shaderGradient == null
+            return parentId == null && parentKey == 0L && shadowBlur == 0f && shadowShape == null && shaderGradient == null
                     && !pointerEventsNone && transitionDelayMs == 0 && transitionEasing == null && transitionProperty == null && skew == 0f
                     && !relativeOrigin && fontFamily == null && text == null && figure == null && imageRepeat == null
                     && objectPosition == null;
