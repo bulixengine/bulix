@@ -9,13 +9,11 @@
 #   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（節の同一性の札と dom-tag を除く。M8-8 ② で 0）
 #   dom-tag: 要素の名前と節から引く要素の定義の読み（M9-3C で 0。箱の def を読む）
 #   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。残りは M8-9・M9-3・M9-4 で 0）
-css-parse/core/paint/BorderImage.java | 19
 css-parse/core/paint/BoxAnimation.java | 14
 css-parse/core/paint/BoxDecorationPainter.java | 1
 css-parse/core/paint/BoxDecorations.java | 16
 css-parse/core/paint/ControlPainter.java | 12
 css-parse/core/paint/CropSrc.java | 5
-css-parse/core/paint/Gradients.java | 55
 css-parse/core/paint/ItemProps.java | 3
 css-parse/core/paint/ObjectFit.java | 25
 css-parse/core/paint/PaintSupport.java | 2
@@ -40,15 +38,14 @@ retokenize/core/css/Shorthands.java | 1
 unit-table/core/css/AnchorFunction.java | 1
 unit-table/core/css/CalcSimplifier.java | 3
 unit-table/core/css/CompoundInterpolator.java | 1
+unit-table/core/css/CssGradient.java | 1
 unit-table/core/css/CssMath.java | 1
 unit-table/core/css/InheritanceRecipe.java | 1
 unit-table/core/css/StyleReader.java | 2
 unit-table/core/css/ValueComputer.java | 2
 unit-table/core/css/ValueInterpolator.java | 1
 unit-table/core/kernel/compiler/BindingPatchTable.java | 5
-unit-table/core/paint/BorderImage.java | 5
 unit-table/core/paint/BoxAnimation.java | 1
-unit-table/core/paint/Gradients.java | 1
 unit-table/core/paint/ObjectFit.java | 3
 unit-table/core/raster/canvas/CanvasText.java | 5
 unit-table/core/raster/svg/SvgRenderer.java | 1
@@ -58,8 +55,6 @@ physical-out/core/layout/fragment/AnchorPlacement.java | 1
 css-helper/core/paint/BoxAnimation.java | 9
 css-helper/core/paint/BoxDecorations.java | 7
 css-helper/core/paint/ControlPainter.java | 2
-css-helper/core/paint/Gradients.java | 9
-css-helper/core/paint/LayerImagePainter.java | 1
 css-helper/core/paint/OpList.java | 1
 css-helper/core/paint/TextRunPainter.java | 1
 css-helper/core/paint/model/Transforms.java | 1

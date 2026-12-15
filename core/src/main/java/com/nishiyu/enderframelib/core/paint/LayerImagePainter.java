@@ -62,7 +62,7 @@ final class LayerImagePainter {
         for (int i = layers.size() - 1; i >= 0; i--) {
             BoxDecorations.BackgroundLayer layer = layers.get(i);
             String url = layer.url();
-            Gradients.Gradient gradient = layer.isGradient() ? Gradients.parse(com.nishiyu.enderframelib.core.css.ColorParser.withCurrentColor(layer.image(), currentColor(box))) : null;
+            com.nishiyu.enderframelib.core.css.CssGradient.Gradient gradient = layer.gradient();
             if (url == null && gradient == null) continue;
 
             int[] intrinsic = imageSize(box, url);
@@ -135,7 +135,7 @@ final class LayerImagePainter {
                 gradientTiles++;
                 // グラデーションはシェーダーが画素ごとに計算して描く（帯・格子の継ぎ目や段が出ない）。
                 // 停止点の多いものは区間ごとに同じ矩形へ重ねる（各区間は自分の範囲の外を捨てる）
-                List<ShaderGradient> shaderGradients = Gradients.shaderGradients(gradient, t, offX, offY, rootW, rootH,
+                List<ShaderGradient> shaderGradients = Gradients.shaderGradients(gradient, t, currentColor(box), offX, offY, rootW, rootH,
                         box.style.fontSizePx(), box.style.rootFontSizePx());
                 float gx0 = Math.max(t.x(), paint.x()), gy0 = Math.max(t.y(), paint.y());
                 float gx1 = Math.min(t.x() + t.w(), paint.x() + paint.w()), gy1 = Math.min(t.y() + t.h(), paint.y() + paint.h());
@@ -180,7 +180,7 @@ final class LayerImagePainter {
         int[] size = PaintServices.imagePixelSize(url);
         if (size == null || size[0] <= 0 || size[1] <= 0) return false;
         List<BorderImage.Cell> cells = BorderImage.cells(box.style, size[0], size[1], bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box),
-                new float[]{bounds.bT(box), bounds.bR(box), bounds.bB(box), bounds.bL(box)});
+                new float[]{bounds.bT(box), bounds.bR(box), bounds.bB(box), bounds.bL(box)}, owner.rootW(), owner.rootH());
         if (cells.isEmpty()) return false;
         RenderMeta meta = new RenderMeta(clip, null, null, fontHVal, ox, oy, 1, false);
         int part = 0;

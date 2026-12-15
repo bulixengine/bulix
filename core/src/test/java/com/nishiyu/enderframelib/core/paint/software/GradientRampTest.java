@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
 import com.nishiyu.enderframelib.core.paint.BoxDecorations.Rect;
+import com.nishiyu.enderframelib.core.css.CssGradient;
 import com.nishiyu.enderframelib.core.paint.Gradients;
 import com.nishiyu.enderframelib.core.paint.ShaderGradientEmulator;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
@@ -82,7 +83,7 @@ class GradientRampTest {
     @Test
     void rampMatchesTheLayeredSegments() {
         for (String css : SAMPLES) {
-            List<ShaderGradient> segs = Gradients.shaderGradients(Gradients.parse(css), TILE, 800, 600, 16, 16);
+            List<ShaderGradient> segs = Gradients.shaderGradients(CssGradient.parse(css), TILE, 800, 600, 16, 16);
             assertTrue(segs.size() >= 2, css + " は多段: " + segs.size());
             GradientRamp ramp = ramp(segs);
             int worst = 0, n = 0, seam = 0;
@@ -121,7 +122,7 @@ class GradientRampTest {
         GradientRamp reused = new GradientRamp();
         for (int round = 0; round < 2; round++) {
             for (String css : SAMPLES) {
-                List<ShaderGradient> segs = Gradients.shaderGradients(Gradients.parse(css), TILE, 800, 600, 16, 16);
+                List<ShaderGradient> segs = Gradients.shaderGradients(CssGradient.parse(css), TILE, 800, 600, 16, 16);
                 reused.build(segs.toArray(new ShaderGradient[0]), segs.size(), 0f, 0f);
                 assertTrue(java.util.Arrays.equals(paintAll(ramp(segs)), paintAll(reused)), css + " を作り直した表の画素");
             }
@@ -156,7 +157,7 @@ class GradientRampTest {
         int[] onlyA = new int[GradientRamp.CELLS], onlyB = new int[GradientRamp.CELLS], events = new int[4 * 16 + 2];
         boolean[] exactA = new boolean[GradientRamp.CELLS], exactB = new boolean[GradientRamp.CELLS];
         java.util.List<ShaderGradient[]> cases = new java.util.ArrayList<>();
-        for (String css : SAMPLES) cases.add(Gradients.shaderGradients(Gradients.parse(css), TILE, 800, 600, 16, 16).toArray(new ShaderGradient[0]));
+        for (String css : SAMPLES) cases.add(Gradients.shaderGradients(CssGradient.parse(css), TILE, 800, 600, 16, 16).toArray(new ShaderGradient[0]));
         for (int i = 0; i < 3_000; i++) {
             int n = 1 + rnd.nextInt(6);
             ShaderGradient[] segs = new ShaderGradient[n];
@@ -227,7 +228,7 @@ class GradientRampTest {
     /** 被覆率と強さは区間ごとに掛ける（2 つの区間が重なる縁の画素も、区間ごとの描画〈GPU と同じ〉と同じ色）。 */
     @Test
     void coverageIsAppliedPerSegment() {
-        List<ShaderGradient> segs = Gradients.shaderGradients(Gradients.parse(SAMPLES.get(0)), TILE, 800, 600, 16, 16);
+        List<ShaderGradient> segs = Gradients.shaderGradients(CssGradient.parse(SAMPLES.get(0)), TILE, 800, 600, 16, 16);
         GradientRamp ramp = ramp(segs);
         Random r = new Random(3);
         int worst = 0;
@@ -265,7 +266,7 @@ class GradientRampTest {
     /** 画素を塗るときに確保しない（表を作った後）。 */
     @Test
     void paintingAllocatesNothing() {
-        List<ShaderGradient> segs = Gradients.shaderGradients(Gradients.parse(SAMPLES.get(6)), TILE, 800, 600, 16, 16);
+        List<ShaderGradient> segs = Gradients.shaderGradients(CssGradient.parse(SAMPLES.get(6)), TILE, 800, 600, 16, 16);
         GradientRamp ramp = ramp(segs);
         com.sun.management.ThreadMXBean mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
         long tid = Thread.currentThread().getId();

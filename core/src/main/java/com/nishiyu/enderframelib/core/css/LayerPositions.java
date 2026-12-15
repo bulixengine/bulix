@@ -36,6 +36,9 @@ public final class LayerPositions {
     /** 初期値 {@code 0% 0%}（宣言の無い箱が読む）。 */
     public static final Position ORIGIN = new Position(START, START);
 
+    /** 中央 {@code center}（グラデーションの {@code at} の既定。M9-3B ②）。 */
+    public static final Position CENTERED = new Position(CENTER, CENTER);
+
     private static LengthResolver.CompiledLength percent(float p) {
         return new LengthResolver.CompiledLength(LengthResolver.Unit.PERCENT, p, p + "%");
     }

@@ -133,9 +133,9 @@ final class PropertySpecs {
                 "border-top-color", "border-right-color", "border-bottom-color", "border-left-color").apiSides("Value<Color>").syntax("<color>{1,4}");
         // 9 分割の枠画像（9-slice）。見た目は描画の前に 9 枚の画像の項目にする
         paint("border-image-source", "none", OTHER).api(Api.BORDER).typed("css.ImageLayers").syntax("none | <image>");
-        paint("border-image-slice", "100%", LIST).api(Api.BORDER).syntax("[ <number [0,∞]> | <percentage [0,∞]> ]{1,4} && fill?");
-        paint("border-image-width", "1", LIST).api(Api.BORDER).syntax("[ <length-percentage [0,∞]> | <number [0,∞]> | auto ]{1,4}");
-        paint("border-image-outset", "0", LIST).api(Api.BORDER).syntax("[ <length [0,∞]> | <number [0,∞]> ]{1,4}");
+        paint("border-image-slice", "100%", LIST).api(Api.BORDER).typed("css.BorderImageEdges").syntax("[ <number [0,∞]> | <percentage [0,∞]> ]{1,4} && fill?");
+        paint("border-image-width", "1", LIST).api(Api.BORDER).typed("css.BorderImageEdges").syntax("[ <length-percentage [0,∞]> | <number [0,∞]> | auto ]{1,4}");
+        paint("border-image-outset", "0", LIST).api(Api.BORDER).typed("css.BorderImageEdges").syntax("[ <length [0,∞]> | <number [0,∞]> ]{1,4}");
         paint("border-image-repeat", "stretch", LIST).api(Api.BORDER).typed("css.BorderImageRepeat").syntax("[ stretch | repeat | round | space ]{1,2}");
         for (String n : List.of("border-image", "-webkit-border-image")) {
             paintShorthand(n, "ShorthandExpanders::borderImage", "border-image-source", "border-image-slice",

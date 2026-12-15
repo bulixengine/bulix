@@ -4716,6 +4716,7 @@ css/css-borders/border-image-002.html
 css/css-borders/border-image-003.html
 css/css-borders/border-image-004.html
 css/css-borders/border-image-007.html
+css/css-borders/border-image-011.html
 css/css-borders/border-image-012.html
 css/css-borders/border-image-013.html
 css/css-borders/border-image-017.xht
@@ -4745,6 +4746,7 @@ css/css-borders/border-image-repeat-space-9.html
 css/css-borders/border-image-round-and-stretch.html
 css/css-borders/border-image-shorthand-001.htm
 css/css-borders/border-image-shorthand-002.htm
+css/css-borders/border-image-shorthand-003.htm
 css/css-borders/border-image-slice-001.xht
 css/css-borders/border-image-slice-002.xht
 css/css-borders/border-image-slice-003.xht
@@ -4757,7 +4759,10 @@ css/css-borders/border-image-slice-fill-003.html
 css/css-borders/border-image-slice-percentage.html
 css/css-borders/border-image-space-001.html
 css/css-borders/border-image-width-001.htm
+css/css-borders/border-image-width-005.xht
+css/css-borders/border-image-width-006.xht
 css/css-borders/border-image-width-008.html
+css/css-borders/border-image-width-009.html
 css/css-borders/border-radius-001.xht
 css/css-borders/border-radius-002.xht
 css/css-borders/border-radius-003.xht

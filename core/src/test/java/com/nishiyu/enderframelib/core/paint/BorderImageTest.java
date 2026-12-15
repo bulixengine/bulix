@@ -75,7 +75,7 @@ public class BorderImageTest {
         // 幅 10 の箱に左右 8 ずつの枠 → 合計 16 > 10 なので 10/16 に縮む
         var style = new com.nishiyu.enderframelib.core.css.ComputedStyle(java.util.Map.of(
                 "border-image-slice", "4", "border-image-width", "1", "font-size", "16px"));
-        List<BorderImage.Cell> cells = BorderImage.cells(style, 12, 12, 0, 0, 10, 40, new float[]{8, 8, 8, 8});
+        List<BorderImage.Cell> cells = BorderImage.cells(style, 12, 12, 0, 0, 10, 40, new float[]{8, 8, 8, 8}, 400, 300);
         BorderImage.Cell tl = cells.get(0);
         assertEquals(5f, tl.dw(), 1e-4);
         // 上の辺は幅 0 になって落ち、右上の角は箱の右端に接する

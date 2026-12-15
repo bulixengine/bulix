@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.css.BorderImageEdges;
 import com.nishiyu.enderframelib.core.css.BorderImageRepeat;
 import com.nishiyu.enderframelib.core.css.BorderImageRepeat.Mode;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
@@ -9,7 +10,6 @@ import com.nishiyu.enderframelib.core.media.ImageChoice;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * {@code border-image}（9-slice）の幾何。スタイルと画像の画素数、枠線ボックスと枠線の太さから、9 つの
@@ -17,8 +17,8 @@ import java.util.Locale;
  * 画像の項目 9 つ以内に落ちるので、どのバックエンド（CPU・GL・Vulkan 等）でも同じ見た目になる。
  *
  * <p>対応: {@code border-image-source}（{@code url()}）・{@code slice}（数値・%・{@code fill}）・{@code width}
- * （数値＝枠線の太さの倍数・長さ・%・{@code auto}）・{@code repeat}（{@code stretch / repeat / round / space}。M9-3B）。
- * {@code outset} は未対応。並べる区画は画像を格子に並べた 1 項目（{@link Cell#nx()}・{@link Cell#ny()}）か、隙間を挟むなら 1 枚ずつの項目で、
+ * （数値＝枠線の太さの倍数・長さ・%・{@code auto}）・{@code outset}（数値＝枠線の太さの倍数・長さ）・{@code repeat}
+ * （{@code stretch / repeat / round / space}）。slice・width・outset は宣言を読むときに型にした値（{@link BorderImageEdges}。M9-3B ②）。並べる区画は画像を格子に並べた 1 項目（{@link Cell#nx()}・{@link Cell#ny()}）か、隙間を挟むなら 1 枚ずつの項目で、
  * 区画からはみ出すタイルは区画で切る（{@link Cell#clip()}）。
  */
 public final class BorderImage {
@@ -46,36 +46,44 @@ public final class BorderImage {
      * @param imgW   画像の幅（画素）
      * @param boxX   枠線ボックスの左上と大きさ（CSS px）
      * @param border 上・右・下・左の枠線の太さ（CSS px）
+     * @param vw     ビューポートの幅・高さ（{@code vw}・{@code vh} の長さ）
      * @return 区画（0〜9 個）。貼る先が空の区画は含めない
      */
     public static List<Cell> cells(ComputedStyle style, int imgW, int imgH, float boxX, float boxY, float boxW, float boxH,
-                                   float[] border) {
+                                   float[] border, float vw, float vh) {
         List<Cell> out = new ArrayList<>(9);
         if (imgW <= 0 || imgH <= 0 || !(boxW > 0) || !(boxH > 0)) return out;
 
         Style st = style.typed();
+        float fontPx = style.fontSizePx(), rootFontPx = style.rootFontSizePx();
+        // outset: 枠の画像の領域を枠線ボックスの外へ広げる（数は枠線の太さの倍数。§6.6）
+        BorderImageEdges outset = BorderImageEdges.or(st.visual.borderImageOutset, BorderImageEdges.OUTSET);
+        float[] o = new float[4];
+        for (int i = 0; i < 4; i++) o[i] = Math.max(0, outset.edge(i).resolve(border[i], 0, 0, vw, vh, fontPx, rootFontPx));
+        boxX -= o[3];
+        boxY -= o[0];
+        boxW += o[1] + o[3];
+        boxH += o[0] + o[2];
+
         // slice: 上・右・下・左（画像の画素。% は縦横それぞれの画像の大きさに対して）
-        boolean fill = false;
-        List<String> sliceTokens = new ArrayList<>();
-        for (String t : split(Style.or(st.visual.borderImageSlice, "100%"))) {
-            if ("fill".equalsIgnoreCase(t)) fill = true;
-            else sliceTokens.add(t);
+        BorderImageEdges slice = BorderImageEdges.or(st.visual.borderImageSlice, BorderImageEdges.SLICE);
+        boolean fill = slice.fill();
+        float[] s = new float[4];
+        for (int i = 0; i < 4; i++) {
+            float size = i % 2 == 0 ? imgH : imgW;
+            s[i] = Math.max(0, Math.min(slice.edge(i).resolve(1f, size, 0, vw, vh, fontPx, rootFontPx), size));
         }
-        float[] s = expand4(sliceTokens, new float[]{imgH, imgW, imgH, imgW}, 1f, 0f, new float[]{imgH, imgW, imgH, imgW});
-        for (int i = 0; i < 4; i++) s[i] = Math.max(0, Math.min(s[i], (i % 2 == 0) ? imgH : imgW));
         int stTop = Math.round(s[0]), sr = Math.round(s[1]), sb = Math.round(s[2]), sl = Math.round(s[3]);
         // 向かい合う辺の合計が画像を超えるときは、両方とも画像いっぱいに収める（仕様どおり、中央が空になる）
         if (sl + sr > imgW) { sl = Math.min(sl, imgW); sr = imgW - sl; }
         if (stTop + sb > imgH) { stTop = Math.min(stTop, imgH); sb = imgH - stTop; }
 
-        // width: 上・右・下・左（CSS px）。数値は枠線の太さの倍数、auto は切り出しの大きさ
+        // width: 上・右・下・左（CSS px）。数は枠線の太さの倍数、% は枠の画像の領域の大きさ、auto は切り出しの大きさ
         float[] sliceCss = {stTop, sr, sb, sl};
-        float fontPx = st.inherited.fontSize;
+        BorderImageEdges widths = BorderImageEdges.or(st.visual.borderImageWidth, BorderImageEdges.WIDTH);
         float[] bw = new float[4];
-        List<String> widthTokens = split(Style.or(st.visual.borderImageWidth, "1"));
         for (int i = 0; i < 4; i++) {
-            String tok = widthTokens.isEmpty() ? "1" : widthTokens.get(sideIndex(widthTokens.size(), i));
-            bw[i] = widthOf(tok, border[i], sliceCss[i], (i % 2 == 0) ? boxH : boxW, fontPx);
+            bw[i] = Math.max(0, widths.edge(i).resolve(border[i], (i % 2 == 0) ? boxH : boxW, sliceCss[i], vw, vh, fontPx, rootFontPx));
         }
         // 向かい合う辺の合計が箱を超えるときは、4 辺を同じ比で縮める（CSS Backgrounds 3 §6.2）
         float f = 1f;
@@ -157,52 +165,5 @@ public final class BorderImage {
                 yield new float[]{first, tile, Math.clamp(n, 1, 1 << 16), tile};
             }
         };
-    }
-
-    /** CSS の 1〜4 値の展開（上・右・下・左）の添字。 */
-    private static int sideIndex(int n, int side) {
-        return switch (n) {
-            case 1 -> 0;
-            case 2 -> side % 2;
-            case 3 -> side == 3 ? 1 : side;
-            default -> side;
-        };
-    }
-
-    /** 数値（{@code unit} 倍）または % を、1〜4 値の展開で 4 辺に割る。{@code pctBase} は辺ごとの % の基準。 */
-    private static float[] expand4(List<String> tokens, float[] numberBase, float numberScale, float fallback, float[] pctBase) {
-        float[] out = new float[4];
-        for (int i = 0; i < 4; i++) {
-            if (tokens.isEmpty()) { out[i] = Float.isNaN(fallback) ? numberBase[i] : fallback; continue; }
-            String t = tokens.get(sideIndex(tokens.size(), i)).toLowerCase(Locale.ROOT);
-            try {
-                if (t.endsWith("%")) out[i] = Float.parseFloat(t.substring(0, t.length() - 1)) / 100f * pctBase[i];
-                else out[i] = Float.parseFloat(t) * numberScale;
-            } catch (NumberFormatException e) {
-                out[i] = Float.isNaN(fallback) ? numberBase[i] : fallback;
-            }
-        }
-        return out;
-    }
-
-    private static float widthOf(String token, float borderPx, float slicePx, float percentBase, float fontPx) {
-        String t = token.trim().toLowerCase(Locale.ROOT);
-        try {
-            if (t.equals("auto")) return slicePx;
-            if (t.endsWith("%")) return Float.parseFloat(t.substring(0, t.length() - 1)) / 100f * percentBase;
-            if (t.endsWith("px")) return Float.parseFloat(t.substring(0, t.length() - 2));
-            if (t.endsWith("rem")) return Float.parseFloat(t.substring(0, t.length() - 3)) * 16f;
-            if (t.endsWith("em")) return Float.parseFloat(t.substring(0, t.length() - 2)) * fontPx;
-            return Float.parseFloat(t) * borderPx; // 無単位の数値は枠線の太さの倍数
-        } catch (NumberFormatException e) {
-            return borderPx;
-        }
-    }
-
-    private static List<String> split(String v) {
-        List<String> out = new ArrayList<>();
-        if (v == null) return out;
-        for (String t : v.trim().split("\s+")) if (!t.isEmpty()) out.add(t);
-        return out;
     }
 }
