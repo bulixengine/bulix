@@ -184,7 +184,7 @@ public class DisplayListGoldenTest {
             if (e.layer() != null) {
                 LayerSpec layer = e.layer();
                 sb.append(String.format(Locale.ROOT, " layer=[opacity=%.2f,filters=%d,blend=%s%s]", layer.opacity(),
-                        layer.filters().size(), layer.blend().cssName(), layer.isolate() ? ",isolate" : ""));
+                        layer.filters().size(), layer.blend().name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'), layer.isolate() ? ",isolate" : ""));
             }
             sb.append('\n');
         }

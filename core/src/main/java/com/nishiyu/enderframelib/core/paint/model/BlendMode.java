@@ -1,7 +1,5 @@
 package com.nishiyu.enderframelib.core.paint.model;
 
-import java.util.Locale;
-
 /**
  * {@code mix-blend-mode} の合成の種類（Compositing and Blending 1 §10）。
  *
@@ -12,10 +10,6 @@ public enum BlendMode {
     // 順序はシェーダーの番号と同じ（変えるときはシェーダーも）
     NORMAL, MULTIPLY, SCREEN, OVERLAY, DARKEN, LIGHTEN, COLOR_DODGE, COLOR_BURN, HARD_LIGHT, SOFT_LIGHT,
     DIFFERENCE, EXCLUSION, HUE, SATURATION, COLOR, LUMINOSITY, PLUS_LIGHTER;
-
-    public String cssName() {
-        return name().toLowerCase(Locale.ROOT).replace('_', '-');
-    }
 
     /** {@code mix-blend-mode} の算出の値から（{@code null} は {@link #NORMAL}）。 */
     public static BlendMode of(com.nishiyu.enderframelib.core.css.model.PropertyKeywords.MixBlendMode mode) {
@@ -28,16 +22,9 @@ public enum BlendMode {
     static {
         var keywords = com.nishiyu.enderframelib.core.css.model.PropertyKeywords.MixBlendMode.values();
         BY_KEYWORD = new BlendMode[keywords.length];
-        for (var k : keywords) BY_KEYWORD[k.ordinal()] = fromCss(k.cssName());
-    }
-
-    /** CSS のキーワードから。知らない値・{@code null} は {@link #NORMAL}。 */
-    public static BlendMode fromCss(String keyword) {
-        if (keyword == null) return NORMAL;
-        String k = keyword.trim().toLowerCase(Locale.ROOT);
-        for (BlendMode m : values()) {
-            if (m.cssName().equals(k)) return m;
+        for (var k : keywords) {
+            BY_KEYWORD[k.ordinal()] = NORMAL;
+            for (BlendMode m : values()) if (m.name().equals(k.name())) BY_KEYWORD[k.ordinal()] = m; // 同じ名前の種類（plus-darker は無い）
         }
-        return NORMAL;
     }
 }

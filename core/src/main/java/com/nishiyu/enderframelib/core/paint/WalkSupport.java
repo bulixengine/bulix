@@ -320,7 +320,7 @@ final class WalkSupport {
             band[1] += oy;
             if (!near.nearViewport(band[0], band[1], band[2], band[3])) continue;
             for (int k = from; k < to; k++) {
-                List<BoxDecorations.Segment> segs = BoxDecorations.sideSegments(tb.style(k).cssName(), sides[tb.side(k)],
+                List<BoxDecorations.Segment> segs = BoxDecorations.sideSegments(tb.style(k), sides[tb.side(k)],
                         ox + tb.rect(k, 0), oy + tb.rect(k, 1), tb.rect(k, 2), tb.rect(k, 3), 0, 0);
                 for (BoxDecorations.Segment seg : segs) {
                     int radius = seg.round() ? Math.round(Math.min(seg.w(), seg.h()) / 2f) : 0;

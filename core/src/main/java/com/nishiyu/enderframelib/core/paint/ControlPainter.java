@@ -289,12 +289,8 @@ final class ControlPainter {
 
     /** {@code accent-color}（部品の強調色。{@link NativeControls} が読む）。auto（UA の既定）なら null。 */
     static Integer accentColor(SceneLayer box, int textColor) {
-        String v = box.style.typed().inheritedPaint.accentColor;
-        if (v == null) return null;
-        v = v.trim();
-        if (v.isEmpty() || "auto".equalsIgnoreCase(v)) return null;
-        if ("currentcolor".equalsIgnoreCase(v)) return textColor;
-        return ColorParser.isColor(v) ? ColorParser.parseColor(v) : null;
+        Style st = box.style.typed();
+        return st.hasAccentColor() ? st.accentColor(textColor) : null;
     }
 
     /** 値の属性 {@code val} の {@code min}〜{@code max} の中の割合（0〜1。読めない値は 50・0・100。範囲が空なら 0。{@link NativeControls} が読む）。 */

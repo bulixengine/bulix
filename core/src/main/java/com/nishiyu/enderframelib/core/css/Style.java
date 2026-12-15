@@ -396,6 +396,24 @@ public final class Style {
         return visual.isCurrentColor(VisualStyle.CS_outlineColor) ? fallbackTextColor : visual.outlineColor;
     }
 
+    /**
+     * {@code accent-color}（部品の強調色）が {@code auto}（UA の既定。宣言が無いときも）でないか。色は {@link #accentColor}（M9-3B ②: 以前は
+     * 描画が算出値の文字列を読み直した）。
+     */
+    public boolean hasAccentColor() {
+        return (inheritedPaint.colorMark(InheritedPaintStyle.CS_accentColor) & 0b101) == 1;
+    }
+
+    /** {@code accent-color} の色（{@code currentcolor} は {@code fallbackTextColor}）。{@link #hasAccentColor} のときだけ意味がある。 */
+    public int accentColor(int fallbackTextColor) {
+        return inheritedPaint.isCurrentColor(InheritedPaintStyle.CS_accentColor) ? fallbackTextColor : inheritedPaint.accentColor;
+    }
+
+    /** {@code -webkit-text-stroke-color}（{@code currentcolor} / 未宣言は {@code fallbackTextColor}）。 */
+    public int textStrokeColor(int fallbackTextColor) {
+        return inheritedPaint.isCurrentColor(InheritedPaintStyle.CS_webkitTextStrokeColor) ? fallbackTextColor : inheritedPaint.webkitTextStrokeColor;
+    }
+
     /** {@code column-rule-color}（{@code currentcolor} / 未宣言は {@code fallbackTextColor}）。 */
     public int columnRuleColor(int fallbackTextColor) {
         return visual.isCurrentColor(VisualStyle.CS_columnRuleColor) ? fallbackTextColor : visual.columnRuleColor;
