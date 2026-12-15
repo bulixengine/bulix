@@ -132,6 +132,7 @@ P8 | ObserverDeliveryTest#observersReportTheirFirstObservationOnAStaticPage,Obse
 25daf63, e34304e, B11 | LayoutTaskPoolCallerParticipationTest#everyIndexRunsOnceAndTheCallerTakesAShare | 2 コアの CI で、ワーカーか呼び出し側が全部を取って相手が 0 件になった
 50bbf92, A1 | FontEnvironmentTest#comparesPixelsOnlyWhenTheRecordedEnvironmentMatches | OS の書体に依る画素のゴールデンが、書体の違う CI で赤くなった
 M8-14 | WindowedViewTest#aWorkerPageWakesTheWindowOnlyWhenItHasWork | 論理のワーカーの知らせ（afterDrain）は仕事を終えた後に来るので、落ち着かせる間に入れた最後の仕事の知らせが「静止した窓」を数え始めた後に届くと、Linux の CI で 1 回多く数えた（知らせを 30 ms 遅らせる変異で再現）。LogicLoop#busy が下りる〈知らせを出し終える〉のを待ってから数える
+M8-14 | InputBacklogTest#workerAndCallerSeeTheSameEventsInTheSameOrderAndNothingIsLeftBehind | 落ち着かせる仕事は中で知らせを完了させ、仕事の数（pendingWork）は仕事が戻った後に減るので、知らせの直後に読んだ統計に動いている最中の自分が 1 つ残り、Linux の CI で落ちた（数を減らす前に 1 ms 遅らせる変異で再現）。IdleWakeTest と同じく LogicLoop#busy が下りるのを待ってから読む
 
 # --- 差分ファズ（夜間 mutationFuzz が見つけた種は mutation-seeds.txt へ。ここは仕組みの行） ---
 T3 | MutationSeedRegressionTest#everyRecordedSeedMatchesTheFullRelayout, MutationSeedRegressionTest#knownSeedsStillMismatchUntilFixed, gradle:mutationFuzz | 夜間のファズで見つかった種を固定の種として毎回の CI で回す（直せていない種は「既知:」で残し、直ると赤）
