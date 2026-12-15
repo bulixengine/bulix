@@ -31,7 +31,7 @@ public final class BoxDecorationPainter {
     private final AtomicInteger fragIds;
     private final BorderSpec scratchBorder = new BorderSpec();
     private final int[] scratchBorderColors = new int[4];
-    private final String[] scratchBorderStyles = new String[4];
+    private final BorderStyle[] scratchBorderStyles = new BorderStyle[4];
     private final float[] scratchLegendAt = new float[2];
     /** 描いている層の置き場所と部分矩形の上書き（生成器で共有する。{@link BoxItemPainter#drawBox} が置く）。 */
     final PaintBounds bounds = new PaintBounds();
@@ -69,16 +69,16 @@ public final class BoxDecorationPainter {
         return c.isElliptical() ? Corners.ofEllipses(h, v) : new Corners(h[0], h[1], h[2], h[3]);
     }
 
-    private static final String[] SOLID_STYLES = {"solid", "solid", "solid", "solid"};
+    private static final BorderStyle[] SOLID_STYLES = {BorderStyle.SOLID, BorderStyle.SOLID, BorderStyle.SOLID, BorderStyle.SOLID};
 
-    private static String borderStyleCssName(BoxGeomStyle b, int side) {
+    private static BorderStyle borderStyle(BoxGeomStyle b, int side) {
         BorderStyle s = switch (side) {
             case 0 -> b.borderTopStyle;
             case 1 -> b.borderRightStyle;
             case 2 -> b.borderBottomStyle;
             default -> b.borderLeftStyle;
         };
-        return s == BorderStyle.NONE ? "solid" : s.cssName();
+        return s == BorderStyle.NONE ? BorderStyle.SOLID : s;
     }
 
     /** 直前の内側の角（円）。値が同じなら同じ {@link Corners} を返し、毎フレームの作り直しを避ける（B9）。 */
@@ -114,10 +114,10 @@ public final class BoxDecorationPainter {
                     SOLID_STYLES, corners, BorderPath.SOLID);
         }
         int[] colors = scratchBorderColors;
-        String[] styles = scratchBorderStyles;
+        BorderStyle[] styles = scratchBorderStyles;
         for (int i = 0; i < 4; i++) {
             colors[i] = ax.borderColor(i, textColor);
-            styles[i] = borderStyleCssName(ax.box, i);
+            styles[i] = borderStyle(ax.box, i);
         }
         int bcTop = colors[0], bcRight = colors[1], bcBottom = colors[2], bcLeft = colors[3];
 
@@ -127,8 +127,8 @@ public final class BoxDecorationPainter {
         int dashKind = BorderPath.SOLID;
         if (anyRadius && bwTop > 0 && bwTop == bwRight && bwRight == bwBottom && bwBottom == bwLeft
                 && bcTop == bcRight && bcRight == bcBottom && bcBottom == bcLeft
-                && styles[0].equals(styles[1]) && styles[1].equals(styles[2]) && styles[2].equals(styles[3])) {
-            dashKind = "dashed".equals(styles[0]) ? BorderPath.DASHED : "dotted".equals(styles[0]) ? BorderPath.DOTTED : BorderPath.SOLID;
+                && styles[0] == styles[1] && styles[1] == styles[2] && styles[2] == styles[3]) {
+            dashKind = styles[0] == BorderStyle.DASHED ? BorderPath.DASHED : styles[0] == BorderStyle.DOTTED ? BorderPath.DOTTED : BorderPath.SOLID;
         }
 
         boolean isCircle = dashKind == BorderPath.SOLID
@@ -174,7 +174,7 @@ public final class BoxDecorationPainter {
                                      ItemProps partsEvents, ItemProps passiveBorderEvents,
                                      int transDur, AnimationSpec colorBgAnim) {
         BorderSpec border = parseBorderSpec(box, rawRadii, Corners.fromArray(rawRadii), color);
-        String[] styles = border.styles();
+        BorderStyle[] styles = border.styles();
         int[] colors = {border.bcTop(), border.bcRight(), border.bcBottom(), border.bcLeft()};
         float opX = bounds.originX(), opY = bounds.originY();
         long savedBase = elements.saveOrigin();
@@ -244,18 +244,18 @@ public final class BoxDecorationPainter {
     void drawOutline(OpList elements, SceneLayer box, String id, int color,
                              ItemProps events, RenderMeta meta, int transDur) {
         Style st = box.style.typed();
-        String lineStyle = st.visual.outlineStyle.cssName();
-        if ("none".equals(lineStyle) || "hidden".equals(lineStyle)) return;
+        BorderStyle lineStyle = st.visual.outlineStyle;
+        if (lineStyle == BorderStyle.NONE || lineStyle == BorderStyle.HIDDEN) return;
         float w = st.visPx(st.visual.outlineWidth, box.w, rootW, rootH);
         if (w <= 0) return;
         float offset = st.visPx(st.visual.outlineOffset, box.w, rootW, rootH);
         int c = st.outlineColor(color);
-        if ("auto".equals(lineStyle)) lineStyle = "solid";
+        if (lineStyle == BorderStyle.AUTO) lineStyle = BorderStyle.SOLID;
 
         float ow = box.w + 2 * (offset + w), oh = box.h + 2 * (offset + w);
         if (ow <= 0 || oh <= 0) return;
         drawLines(elements, id, "_o_", bounds.px() - offset - w, bounds.py() - offset - w, ow, oh,
-                new float[]{w, w, w, w}, new String[]{lineStyle, lineStyle, lineStyle, lineStyle},
+                new float[]{w, w, w, w}, new BorderStyle[]{lineStyle, lineStyle, lineStyle, lineStyle},
                 new int[]{c, c, c, c}, 0, events, meta, transDur, false, box);
     }
 
@@ -264,11 +264,11 @@ public final class BoxDecorationPainter {
         float[] r = box.columnRules();
         if (r == null) return;
         Style st = box.style.typed();
-        String ls = st.rare.columnRuleStyle.cssName();
+        BorderStyle ls = st.rare.columnRuleStyle;
         int c = st.columnRuleColor(color);
         for (int i = 0; i + 3 < r.length; i += 4) {
             drawLines(elements, id, "_cr_", bounds.px() + r[i], bounds.py() + r[i + 1], r[i + 2], r[i + 3], new float[]{0, 0, 0, r[i + 2]},
-                    new String[]{ls, ls, ls, ls}, new int[]{c, c, c, c}, 0, events, meta, transDur, true, box);
+                    new BorderStyle[]{ls, ls, ls, ls}, new int[]{c, c, c, c}, 0, events, meta, transDur, true, box);
         }
     }
 
@@ -547,7 +547,7 @@ public final class BoxDecorationPainter {
      */
     /** {@code numbered} なら片の id をすべて番号付きにする（1 つの箱が複数の矩形に線を描くインラインの断片）。 */
     void drawLines(OpList elements, String id, String prefix, float x, float y, float w, float h,
-                           float[] widths, String[] styles, int[] colors, float rOff,
+                           float[] widths, BorderStyle[] styles, int[] colors, float rOff,
                            ItemProps events, RenderMeta meta, int transDur, boolean numbered, SceneLayer box) {
         float[][] bands = {
                 {x + rOff, y, w - rOff * 2, widths[0]},
@@ -587,14 +587,14 @@ public final class BoxDecorationPainter {
         private boolean hasBorder, isCircle, useRoundedBorder;
         private float bwTop, bwRight, bwBottom, bwLeft;
         private int bcTop, bcRight, bcBottom, bcLeft;
-        private String[] styles;
+        private BorderStyle[] styles;
         private Corners innerRadii;
         private int dashKind;
 
         BorderSpec set(boolean hasBorder, boolean isCircle, boolean useRoundedBorder,
                        float bwTop, float bwRight, float bwBottom, float bwLeft,
                        int bcTop, int bcRight, int bcBottom, int bcLeft,
-                       String[] styles, Corners innerRadii, int dashKind) {
+                       BorderStyle[] styles, Corners innerRadii, int dashKind) {
             this.hasBorder = hasBorder;
             this.isCircle = isCircle;
             this.useRoundedBorder = useRoundedBorder;
@@ -623,7 +623,7 @@ public final class BoxDecorationPainter {
         int bcRight() { return bcRight; }
         int bcBottom() { return bcBottom; }
         int bcLeft() { return bcLeft; }
-        String[] styles() { return styles; }
+        BorderStyle[] styles() { return styles; }
         Corners innerRadii() { return innerRadii; }
         int dashKind() { return dashKind; }
 

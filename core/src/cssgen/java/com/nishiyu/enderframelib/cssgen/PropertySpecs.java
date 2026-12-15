@@ -324,7 +324,7 @@ final class PropertySpecs {
         keyword("text-overflow", "CssKeywords.TextOverflow", "CLIP");
         paint("color", "black", COLOR).inherited().animatable().channel("CH_COLOR").syntax("<color>");
         // フォームコントロールの強調色（CSS UI 4 §6.1）。auto は UA の既定の色
-        paint("accent-color", "auto", OTHER).inherited().api(Api.VISUAL).apiFn("Value<Color> v", "v").syntax("auto | <color>");
+        paint("accent-color", "auto", COLOR).inherited().colorKeyword("auto").api(Api.VISUAL).apiFn("Value<Color> v", "v").syntax("auto | <color>");
         // フォームコントロールの見た目（CSS UI 4 §7.1）。none 以外なら UA の部品の見た目で描く。-webkit- 付きは別名
         keyword("appearance", "PropertyKeywords.Appearance", "NONE").api(Api.OTHER).group(Group.RARE)
                 .syntax("none | auto | base | base-select | searchfield | textarea | checkbox | radio | menulist | listbox | meter"
@@ -336,7 +336,7 @@ final class PropertySpecs {
         paint("text-shadow", "none", LIST).inherited().animatable().typed("css.ShadowList").syntax("none | <text-shadow>#");
         // 文字の縁取り（輪郭の上に中心を置いた帯）。描画側が SDF（符号付き距離場）の字形から描く
         paint("-webkit-text-stroke-width", "0", OTHER).inherited().typed("css.LineWidth").syntax("<line-width>");
-        paint("-webkit-text-stroke-color", "currentcolor", OTHER).inherited().syntax("<color>");
+        paint("-webkit-text-stroke-color", "currentcolor", COLOR).inherited().syntax("<color>");
         paintShorthand("-webkit-text-stroke", "ShorthandExpanders::textStroke",
                 "-webkit-text-stroke-width", "-webkit-text-stroke-color").syntax("<line-width> || <color>");
 

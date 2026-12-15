@@ -10,13 +10,13 @@ import com.nishiyu.enderframelib.core.css.LayerPositions;
 import com.nishiyu.enderframelib.core.css.LayerRepeats;
 import com.nishiyu.enderframelib.core.css.LayerSizes;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
+import com.nishiyu.enderframelib.core.css.model.BorderStyle;
 import com.nishiyu.enderframelib.core.css.ShadowList;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.media.ImageChoice;
 import com.nishiyu.enderframelib.core.paint.model.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * 箱の装飾（枠線・輪郭線の線種と背景のレイヤー）を矩形の並びに分ける純関数群。
@@ -45,18 +45,18 @@ public final class BoxDecorations {
      * 帯の両端に接する辺の太さで、{@code double} の内側の線を角で隣の辺の内側の線に揃えるのに使う。
      * 破線と点線は両端が線で終わるように間隔を伸び縮みさせる（ブラウザと同じ考え方。間隔の正確な値は UA 依存）。
      */
-    public static List<Segment> sideSegments(String lineStyle, Side side, float x, float y, float w, float h,
+    public static List<Segment> sideSegments(BorderStyle lineStyle, Side side, float x, float y, float w, float h,
                                              float startInset, float endInset) {
         boolean horizontal = side == Side.TOP || side == Side.BOTTOM;
         float thickness = horizontal ? h : w;
         float length = horizontal ? w : h;
         List<Segment> out = new ArrayList<>();
         if (thickness <= 0 || length <= 0) return out;
-        String style = lineStyle == null ? "solid" : lineStyle.trim().toLowerCase(Locale.ROOT);
+        BorderStyle style = lineStyle == null ? BorderStyle.SOLID : lineStyle;
 
         switch (style) {
-            case "none", "hidden" -> {}
-            case "double" -> {
+            case NONE, HIDDEN -> {}
+            case DOUBLE -> {
                 if (thickness < 3) {
                     out.add(new Segment(x, y, w, h, 0, false));
                     break;
@@ -84,16 +84,16 @@ public final class BoxDecorations {
                     }
                 }
             }
-            case "dashed" -> dashes(out, horizontal, x, y, w, h, BorderPath.dashLength(BorderPath.DASHED, thickness),
+            case DASHED -> dashes(out, horizontal, x, y, w, h, BorderPath.dashLength(BorderPath.DASHED, thickness),
                     BorderPath.gapLength(BorderPath.DASHED, thickness), false);
-            case "dotted" -> dashes(out, horizontal, x, y, w, h, thickness, thickness, thickness >= 2);
-            case "inset", "outset" -> {
-                boolean darkSide = (side == Side.TOP || side == Side.LEFT) == "inset".equals(style);
+            case DOTTED -> dashes(out, horizontal, x, y, w, h, thickness, thickness, thickness >= 2);
+            case INSET, OUTSET -> {
+                boolean darkSide = (side == Side.TOP || side == Side.LEFT) == (style == BorderStyle.INSET);
                 out.add(new Segment(x, y, w, h, darkSide ? -1 : 0, false));
             }
-            case "groove", "ridge" -> {
+            case GROOVE, RIDGE -> {
                 // 外側の半分と内側の半分で濃淡を入れ替える（groove は彫り込み、ridge は盛り上がり）
-                boolean outerDark = (side == Side.TOP || side == Side.LEFT) == "groove".equals(style);
+                boolean outerDark = (side == Side.TOP || side == Side.LEFT) == (style == BorderStyle.GROOVE);
                 float half = thickness / 2f;
                 switch (side) {
                     case TOP -> {

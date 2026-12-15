@@ -2,9 +2,7 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.SceneRun;
-import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
-import com.nishiyu.enderframelib.core.css.InheritedPaintStyle;
 import com.nishiyu.enderframelib.core.css.InheritedStyle;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.TextOrientation;
@@ -167,14 +165,12 @@ final class TextRunPainter {
 
     private ItemProps textPropsForStyle(com.nishiyu.enderframelib.core.css.ComputedStyle style, ItemProps partsEvents, int resolvedColor) {
         ItemProps props = partsEvents.copy();
-        InheritedStyle inh = style.typed().inherited; InheritedPaintStyle paint = style.typed().inheritedPaint;
+        InheritedStyle inh = style.typed().inherited;
         if (inh.fontFamily != null) props.fontFamily(inh.fontFamily);
         float strokeWidth = com.nishiyu.enderframelib.core.css.LineWidth.textStrokePx(style.typed(), owner.rootW, owner.rootH);
         int strokeColor = 0;
         if (strokeWidth > 0f) {
-            String colorValue = paint.webkitTextStrokeColor;
-            strokeColor = colorValue == null || colorValue.isBlank() || "currentcolor".equalsIgnoreCase(colorValue.trim())
-                    ? resolvedColor : ColorParser.parseColor(colorValue);
+            strokeColor = style.typed().textStrokeColor(resolvedColor);
         } else {
             strokeWidth = 0f;
         }

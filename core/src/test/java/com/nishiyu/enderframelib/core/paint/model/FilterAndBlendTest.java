@@ -173,13 +173,15 @@ public class FilterAndBlendTest {
     }
 
     @Test
-    public void cssNamesRoundTrip() {
+    public void keywordsMapToTheSameNamedBlendMode() {
+        // 算出値の列挙から引く（M9-3B ②: 以前は列挙の名前を小文字の文字列にして読み直していた）
+        var keywords = com.nishiyu.enderframelib.core.css.model.PropertyKeywords.MixBlendMode.values();
         for (BlendMode mode : BlendMode.values()) {
-            assertEquals(mode, BlendMode.fromCss(mode.cssName()));
+            assertEquals(mode, BlendMode.of(com.nishiyu.enderframelib.core.css.model.PropertyKeywords.MixBlendMode.valueOf(mode.name())));
         }
-        assertEquals(BlendMode.COLOR_DODGE, BlendMode.fromCss("Color-Dodge"));
-        assertEquals(BlendMode.NORMAL, BlendMode.fromCss("unknown"));
-        assertEquals(BlendMode.NORMAL, BlendMode.fromCss(null));
+        assertEquals(BlendMode.values().length + 1, keywords.length, "plus-darker だけが合成の種類に無い");
+        assertEquals(BlendMode.NORMAL, BlendMode.of(com.nishiyu.enderframelib.core.css.model.PropertyKeywords.MixBlendMode.PLUS_DARKER));
+        assertEquals(BlendMode.NORMAL, BlendMode.of(null));
         assertFalse(BlendMode.NORMAL.ordinal() != 0, "シェーダーは番号 0 を normal としている");
     }
 
