@@ -48,8 +48,10 @@ final class MetaWords {
     static final int FIGURE = 1 << 15;
     /** 画像を格子に並べた 1 枚として描く {@code ImageRepeat} の参照（M9-3B）。 */
     static final int REPEAT = 1 << 16;
+    /** 中身の置き場所 {@code ObjectPosition} の参照（M9-3B ②）。 */
+    static final int POSITION = 1 << 17;
     /** 層の指定（いちばん後ろの語。{@link #withLayer}）。 */
-    static final int LAYER = 1 << 17;
+    static final int LAYER = 1 << 18;
     private static final int WORD_FIELDS = (LAYER << 1) - 1;
 
     // ---- 語を持たない真偽の欄 ----
@@ -60,8 +62,8 @@ final class MetaWords {
 
     /** 印の語と固定の 6 語。 */
     static final int FIXED = 7;
-    /** メタ 1 つの語の数の上限（固定 7 語＋参照 4＋親の錨 3＋付帯情報 12）。 */
-    static final int MAX_WORDS = FIXED + 4 + 3 + 12;
+    /** メタ 1 つの語の数の上限（固定 7 語＋参照 4＋親の錨 3＋付帯情報 13〈TITLE〜POSITION〉＋層 1）。 */
+    static final int MAX_WORDS = FIXED + 4 + 3 + 13 + 1;
 
     /**
      * メタ {@code m}（null なら {@link RenderMeta#EMPTY}）と付帯情報 {@code h}（null か空なら無し）を {@code a[p..]} に書き、書いた語の数を返す。
@@ -102,6 +104,7 @@ final class MetaWords {
             if (h.text() != null) { fl |= TEXT; a[p++] = b.ref(h.text()); }
             if (h.figure() != null) { fl |= FIGURE; a[p++] = b.ref(h.figure()); }
             if (h.imageRepeat() != null) { fl |= REPEAT; a[p++] = b.ref(h.imageRepeat()); }
+            if (h.objectPosition() != null) { fl |= POSITION; a[p++] = b.ref(h.objectPosition()); }
             if (h.pointerEventsNone()) fl |= POINTER_NONE;
             if (h.relativeOrigin()) fl |= RELATIVE_ORIGIN;
         }
@@ -175,6 +178,7 @@ final class MetaWords {
         if ((fl & TEXT) != 0) o.textProps = (TextProps) r[a[p++]];
         if ((fl & FIGURE) != 0) o.figure = (ItemFigure) r[a[p++]];
         if ((fl & REPEAT) != 0) o.imageRepeat = (com.nishiyu.enderframelib.core.paint.model.ImageRepeat) r[a[p++]];
+        if ((fl & POSITION) != 0) o.objectPosition = (com.nishiyu.enderframelib.core.paint.model.ObjectPosition) r[a[p++]];
         if ((fl & LAYER) != 0) o.layerSpec = (LayerSpec) r[a[p]];
     }
 

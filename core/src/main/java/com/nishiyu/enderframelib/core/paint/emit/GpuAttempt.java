@@ -181,9 +181,7 @@ public final class GpuAttempt {
         if (sink == null) return false;
         float x0 = el.x(), y0 = el.y(), w = el.width(), h = el.height();
         float sw = t.regionWidth(), sh = t.regionHeight();
-        String position = el.events() != null ? el.events().get("object-position") : null;
-        float fontPx = el.fontHeight() > 0 ? el.fontHeight() : 16f;
-        ImagePlacement pl = ObjectFit.place(el.fitMode(), position, sw, sh, w, h, fontPx);
+        ImagePlacement pl = ObjectFit.place(el.fitMode(), el.objectPosition(), sw, sh, w, h);
         if (!(pl.w() > 0) || !(pl.h() > 0)) return true;
         float px0 = x0 + pl.x(), py0 = y0 + pl.y();
         float kx = sw / pl.w(), ky = sh / pl.h();           // 局所の 1 単位あたりのテクスチャの画素数

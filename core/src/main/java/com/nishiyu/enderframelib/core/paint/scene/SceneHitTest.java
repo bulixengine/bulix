@@ -27,7 +27,7 @@ public final class SceneHitTest {
     @FunctionalInterface
     public interface AlphaHitTest {
         boolean isOpaque(SceneLayer layer, String src, int threshold, double localX, double localY,
-                         float boxW, float boxH, ImageFitMode fit, String objectPosition, float fontPx);
+                         float boxW, float boxH, ImageFitMode fit, com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition);
     }
 
     /**

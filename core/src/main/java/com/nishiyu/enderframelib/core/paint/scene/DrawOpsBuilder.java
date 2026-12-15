@@ -387,6 +387,7 @@ public final class DrawOpsBuilder {
         private com.nishiyu.enderframelib.core.paint.model.TextProps text;
         private com.nishiyu.enderframelib.core.paint.model.ItemFigure figure;
         private com.nishiyu.enderframelib.core.paint.model.ImageRepeat imageRepeat;
+        private com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition;
 
         /** 全ての欄を既定値にする。 */
         public Hints clear() {
@@ -406,6 +407,7 @@ public final class DrawOpsBuilder {
             text = null;
             figure = null;
             imageRepeat = null;
+            objectPosition = null;
             return this;
         }
 
@@ -438,6 +440,8 @@ public final class DrawOpsBuilder {
         public Hints figure(com.nishiyu.enderframelib.core.paint.model.ItemFigure v) { figure = v; return this; }
         /** 画像を格子に並べた 1 枚として描く（無ければ null。M9-3B）。 */
         public Hints imageRepeat(com.nishiyu.enderframelib.core.paint.model.ImageRepeat v) { imageRepeat = v; return this; }
+        /** 画像・キャンバス・動画の中身の置き場所（初期値なら null。M9-3B ②）。 */
+        public Hints objectPosition(com.nishiyu.enderframelib.core.paint.model.ObjectPosition v) { objectPosition = v; return this; }
 
         /** 影の形と（{@code gradientToo} なら）グラデーションを {@code (dx, dy)} だけずらす（命令の座標を原点からにするとき）。 */
         public Hints shift(float dx, float dy, boolean gradientToo) {
@@ -462,6 +466,7 @@ public final class DrawOpsBuilder {
         com.nishiyu.enderframelib.core.paint.model.TextProps text() { return text; }
         com.nishiyu.enderframelib.core.paint.model.ItemFigure figure() { return figure; }
         com.nishiyu.enderframelib.core.paint.model.ImageRepeat imageRepeat() { return imageRepeat; }
+        com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition() { return objectPosition; }
 
         /** {@code o}（null なら空）の欄を写す。 */
         void copyFrom(Hints o) {
@@ -485,6 +490,7 @@ public final class DrawOpsBuilder {
             text = o.text;
             figure = o.figure;
             imageRepeat = o.imageRepeat;
+            objectPosition = o.objectPosition;
         }
 
         /**
@@ -501,14 +507,15 @@ public final class DrawOpsBuilder {
                     && java.util.Objects.equals(transitionProperty, o.transitionProperty)
                     && Float.floatToRawIntBits(skew) == Float.floatToRawIntBits(o.skew) && relativeOrigin == o.relativeOrigin
                     && java.util.Objects.equals(fontFamily, o.fontFamily) && java.util.Objects.equals(text, o.text) && figure == o.figure
-                    && java.util.Objects.equals(imageRepeat, o.imageRepeat);
+                    && java.util.Objects.equals(imageRepeat, o.imageRepeat) && java.util.Objects.equals(objectPosition, o.objectPosition);
         }
 
         /** 全ての欄が既定値か（float は値で比べ、-0 も既定値とみなす。空の付帯情報は語を持たない）。 */
         public boolean isEmpty() {
             return parentId == null && parentKey == 0L && title == null && shadowBlur == 0f && shadowShape == null && shaderGradient == null
                     && !pointerEventsNone && transitionDelayMs == 0 && transitionEasing == null && transitionProperty == null && skew == 0f
-                    && !relativeOrigin && fontFamily == null && text == null && figure == null && imageRepeat == null;
+                    && !relativeOrigin && fontFamily == null && text == null && figure == null && imageRepeat == null
+                    && objectPosition == null;
         }
     }
 }

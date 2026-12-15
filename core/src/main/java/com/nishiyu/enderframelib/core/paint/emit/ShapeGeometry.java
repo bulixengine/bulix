@@ -145,9 +145,7 @@ public final class ShapeGeometry {
      */
     public static Image image(PaintItem el, float iw, float ih, int pmW, int pmH, float scale) {
         float x0 = el.x(), y0 = el.y(), w = el.width(), h = el.height();
-        String position = el.events() != null ? el.events().get("object-position") : null;
-        float fontPx = el.fontHeight() > 0 ? el.fontHeight() : 16f;
-        ImagePlacement pl = ObjectFit.place(el.fitMode(), position, iw, ih, w, h, fontPx);
+        ImagePlacement pl = ObjectFit.place(el.fitMode(), el.objectPosition(), iw, ih, w, h);
         if (!(pl.w() > 0) || !(pl.h() > 0)) return null;
         return placed(x0, y0, w, h, x0 + pl.x(), y0 + pl.y(), pl.w(), pl.h(), pmW, pmH, scale);
     }

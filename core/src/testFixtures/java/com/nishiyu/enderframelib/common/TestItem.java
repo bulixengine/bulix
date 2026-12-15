@@ -39,7 +39,7 @@ public record TestItem(
         String parentId, long parentKey, float shadowBlur, ShadowShape shadowShape, ShaderGradient shaderGradient,
         String fontFamily, LayerSpec layer, float skew, boolean relativeOrigin,
         int transitionDelayMs, String transitionEasing, String transitionProperty, boolean pointerEventsNone,
-        TextProps textProps, ItemFigure figure
+        TextProps textProps, ItemFigure figure, com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition
 ) implements PaintItem {
 
     /** テストの項目は画像を格子に並べない（敷き詰めの背景は描画の経路が作る。M9-3B）。 */
@@ -73,7 +73,7 @@ public record TestItem(
                     .fontFamily(p.fontFamily()).layer(p.layer()).skew(p.skew()).relativeOrigin(p.relativeOrigin())
                     .transitionTiming(p.transitionDelayMs(), p.transitionEasing(), p.transitionProperty())
                     .pointerEventsNone(p instanceof OpItem o && o.pointerEventsNone()).textProps(p.textProps())
-                    .figure(p.figure());
+                    .figure(p.figure()).objectPosition(p.objectPosition());
         }
         return b.build();
     }
@@ -190,6 +190,7 @@ public record TestItem(
         private LayerSpec layer;
         private TextProps textProps;
         private ItemFigure figure;
+        private com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition;
 
         private Builder(String id, ElementType type) {
             this.id = id;
@@ -257,12 +258,15 @@ public record TestItem(
         /** 部品の図形（項目の箱に相対。無ければ null）。 */
         public Builder figure(ItemFigure v) { meta(); figure = v; return this; }
 
+        /** 中身の置き場所（{@code object-position}。中央なら null）。 */
+        public Builder objectPosition(com.nishiyu.enderframelib.core.paint.model.ObjectPosition v) { meta(); objectPosition = v; return this; }
+
         public TestItem build() {
             return new TestItem(id, base, type, x, y, w, h, text, color, bg, events, radius, opacity, tx, ty, sx, sy, rot,
                     transition, anim, fit, key,
                     hasMeta, clip, radii, circle, rounded, fontHeight, baseline, lineHeight, originX, originY, interactive,
                     parentId, parentKey, shadowBlur, shadowShape, gradient, fontFamily, layer, skew, relativeOrigin,
-                    delayMs, easing, property, pointerEventsNone, textProps, figure);
+                    delayMs, easing, property, pointerEventsNone, textProps, figure, objectPosition);
         }
     }
 }

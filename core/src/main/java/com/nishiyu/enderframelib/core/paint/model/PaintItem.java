@@ -179,6 +179,9 @@ public interface PaintItem {
     /** 画像を格子に並べた 1 枚として描く（敷き詰めの背景・マスクの層。無ければ null。M9-3B）。 */
     ImageRepeat imageRepeat();
 
+    /** 画像・キャンバス・動画の中身の置き場所（{@code object-position}。初期値の中央なら null。M9-3B ②）。 */
+    ObjectPosition objectPosition();
+
     /** 錨の箱を層に描いて合成する指定（無ければ null）。 */
     LayerSpec layer();
 

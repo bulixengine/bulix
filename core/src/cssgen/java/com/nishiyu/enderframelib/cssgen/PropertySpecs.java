@@ -382,7 +382,7 @@ final class PropertySpecs {
         layout("src", null, STRING).opaque()
                 .syntax("[ <url> [ format( <any>+ ) ]? [ tech( <any>+ ) ]? | local( <any>+ ) ]#");
         keyword("object-fit", "PropertyKeywords.ObjectFit", "FILL").api(Api.VISUAL).syntax("fill | none | [ contain | cover ] || scale-down");
-        paint("object-position", "50% 50%", LIST).animatable().api(Api.VISUAL).syntax("<position>");
+        paint("object-position", "50% 50%", LIST).animatable().api(Api.VISUAL).typed("css.LayerPositions").syntax("<position>");
 
         section("描画", Api.VISUAL, Group.VISUAL);
         paint("background-color", "transparent", COLOR).animatable().channel("CH_BG_COLOR").syntax("<color>");

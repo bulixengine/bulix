@@ -34,9 +34,9 @@ final class UiHitSupport {
     /** 画像の透過ヒットテスト（{@code <img data-hit-alpha>}）が不透明度を引く先を差し込む（null で外す）。 */
     void alphaMasks(AlphaMaskProvider provider) {
         alphaHit = provider == null ? null
-                : (layer, src, threshold, lx, ly, bw, bh, fit, objPos, fontPx) -> {
+                : (layer, src, threshold, lx, ly, bw, bh, fit, objPos) -> {
                     AlphaMask.Source s = provider.maskFor(src, Math.round(bw), Math.round(bh), threshold);
-                    return s == null || s.mask().hitsRect(lx, ly, bw, bh, s.cssW(), s.cssH(), fit, objPos, fontPx);
+                    return s == null || s.mask().hitsRect(lx, ly, bw, bh, s.cssW(), s.cssH(), fit, objPos);
                 };
         context = null;
     }

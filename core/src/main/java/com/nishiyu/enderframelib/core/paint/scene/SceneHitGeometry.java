@@ -131,7 +131,9 @@ final class SceneHitGeometry {
             String src = Style.or(st.rare.src, chosen != null ? chosen.url() : l.values().attr("src", ""));
             ImageFitMode fit = ImageFitMode.of(st.rare.objectFit);
             int threshold = parseAlphaThreshold(l.values().attr("data-hit-alpha"));
-            if (!s.ctx.alphaHitTest().isOpaque(l, src, threshold, ix, iy, iw, ih, fit, st.visual.objectPosition, st.inherited.fontSize)) {
+            if (!s.ctx.alphaHitTest().isOpaque(l, src, threshold, ix, iy, iw, ih, fit,
+                    com.nishiyu.enderframelib.core.paint.model.ObjectPosition.of(st.visual.objectPosition, s.dyn.viewportW(), s.dyn.viewportH(),
+                            l.style.fontSizePx(), l.style.rootFontSizePx()))) {
                 return null;
             }
         }

@@ -15,7 +15,6 @@ css-parse/core/paint/BoxDecorations.java | 16
 css-parse/core/paint/ControlPainter.java | 12
 css-parse/core/paint/CropSrc.java | 5
 css-parse/core/paint/ItemProps.java | 3
-css-parse/core/paint/ObjectFit.java | 25
 css-parse/core/paint/PaintSupport.java | 2
 css-parse/core/paint/RasterPainting.java | 2
 css-parse/core/paint/TextRunPainter.java | 4
@@ -46,7 +45,6 @@ unit-table/core/css/ValueComputer.java | 2
 unit-table/core/css/ValueInterpolator.java | 1
 unit-table/core/kernel/compiler/BindingPatchTable.java | 5
 unit-table/core/paint/BoxAnimation.java | 1
-unit-table/core/paint/ObjectFit.java | 3
 unit-table/core/raster/canvas/CanvasText.java | 5
 unit-table/core/raster/svg/SvgRenderer.java | 1
 unit-table/core/raster/svg/SvgSize.java | 12
