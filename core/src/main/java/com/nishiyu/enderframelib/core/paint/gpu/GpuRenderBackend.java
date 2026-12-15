@@ -44,7 +44,8 @@ public final class GpuRenderBackend implements RenderBackend {
 
     public static final int DEFAULT_MAX_LAYER_DEPTH = 32; // 層の深さの上限の既定（{@link #maxLayerDepth(int)}）
 
-    static final int MAX_CLIP_VEC = 96;
+    /** fx のシェーダーの {@code uClipD} の vec4 の数（多角形の辺 1 本が 1 つ）。{@link ClipShape#MAX_EDGES} と同じ境で CPU もラスタへ切り替える。 */
+    static final int MAX_CLIP_VEC = ClipShape.MAX_EDGES;
 
     final GpuSurfaceHost host;
     final GpuDevice device;
@@ -595,7 +596,7 @@ public final class GpuRenderBackend implements RenderBackend {
     boolean beginGroup(float opacity, List<FilterOp> filters, double[] map, boolean masked, boolean maskLuminance,
                        BlendMode blend, GpuLayerSink.GroupExtras extras) {
         if (extras != null && (extras.pose() == null || extras.pose().invert() == null
-                || (extras.clip() != null && (extras.clip().data().length + 3) / 4 > MAX_CLIP_VEC) || !fx.acceptsAncestors(extras))) {
+                || (extras.clip() != null && extras.clip().rasterized()) || !fx.acceptsAncestors(extras))) {
             return false;
         }
         if (layerStack.size() >= maxLayerDepth - 1) return false;

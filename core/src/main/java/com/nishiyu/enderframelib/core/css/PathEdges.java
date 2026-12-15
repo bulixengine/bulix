@@ -5,58 +5,51 @@ import java.util.List;
 
 /**
  * {@code clip-path} の {@code path()} と {@code polygon()} の辺の列（M9-3B ②）。SVG のパスデータ（M L H V C S Q T A Z とその小文字）を輪ごとの
- * 折れ線に平らにし、シェーダーの uniform に収まる辺の列にする。経路は箱の大きさに依らないので、算出値 {@link ClipPath} を作るときに 1 度だけ
- * 解く（以前は描画の {@code ClipShape} が層を組むたびにパスデータの文字を読み直した）。
+ * 折れ線に平らにし、辺の列にする。経路は箱の大きさに依らないので、算出値 {@link ClipPath} を作るときに 1 度だけ解く（以前は描画の
+ * {@code ClipShape} が層を組むたびにパスデータの文字を読み直した）。
+ *
+ * <p>辺の数は図形のまま持つ（以前はシェーダーの uniform の 96 本に収めるため、許容誤差を 64px まで広げ、それでも越えれば頂点を間引いて形を
+ * 変えた）。96 本を越える図形は描画がラスタの覆い率で切る（{@code ClipShape#rasterized}）。
  */
 public final class PathEdges {
     private PathEdges() {}
 
-    /** シェーダーの uniform 配列の大きさ。これを越える辺は、許容誤差を広げて間引く。 */
-    public static final int MAX_EDGES = 96;
+    /**
+     * 1 つのパスデータから作る辺の上限。許容誤差 0.25px で平らにして越えるデータだけ、許容誤差を倍々にして収める（頂点は間引かない）。
+     * 算出値 1 つの大きさ（1 辺 4 float）を抑えるための上限で、手で書くパスや図案のパスは 0.25px のまま収まる。
+     */
+    public static final int MAX_PATH_EDGES = 8192;
 
     /**
-     * SVG のパスデータ {@code data} を、原点の箱に相対の辺の列（{@code [ax, ay, bx, by, ...]}。最大 {@link #MAX_EDGES} 本）にする。許容誤差 0.25px から
-     * 始め、辺が多すぎれば倍々にして収める。読めない・辺の無いデータは null。経路は箱の大きさに依らないので、算出値を作るときに 1 度だけ解く。
+     * SVG のパスデータ {@code data} を、原点の箱に相対の辺の列（{@code [ax, ay, bx, by, ...]}）にする。許容誤差 0.25px で平らにし、辺が
+     * {@link #MAX_PATH_EDGES} を越えるときだけ許容誤差を倍々にして収める。読めない・辺の無いデータは null。
      */
     public static float[] ofPathData(String data) {
-        for (float tolerance = 0.25f; tolerance < 64f; tolerance *= 2f) {
+        for (float tolerance = 0.25f; ; tolerance *= 2f) {
             List<List<float[]>> loops = SvgPath.flatten(data, tolerance);
             if (loops == null) return null;
             int count = 0;
-            for (List<float[]> loop : loops) count += loop.size() >= 2 ? loop.size() : 0;
+            for (List<float[]> loop : loops) count += loop.size();
             if (count == 0) return null;
-            if (count <= MAX_EDGES) return edges(loops, MAX_EDGES);
+            if (count <= MAX_PATH_EDGES || tolerance >= 1024f) return edges(loops);
         }
-        return null;
     }
 
-    /** 閉じた輪の列を、辺の列にする（点の並びの最後から最初へも辺を張る）。上限を越えたら間引く。 */
-    public static float[] edges(List<List<float[]>> loops, int maxEdges) {
+    /** 閉じた輪の列を、辺の列にする（点の並びの最後から最初へも辺を張る）。点は間引かない。 */
+    public static float[] edges(List<List<float[]>> loops) {
         int count = 0;
         for (List<float[]> loop : loops) count += loop.size();
-        List<List<float[]>> use = loops;
-        if (count > maxEdges) {
-            use = new ArrayList<>();
-            double keep = (double) maxEdges / count;
-            for (List<float[]> loop : loops) {
-                int n = Math.max(3, (int) Math.floor(loop.size() * keep));
-                List<float[]> thinned = new ArrayList<>(n);
-                for (int i = 0; i < n; i++) thinned.add(loop.get(Math.min(loop.size() - 1, (int) ((long) i * loop.size() / n))));
-                use.add(thinned);
-            }
-        }
-        List<Float> out = new ArrayList<>();
-        for (List<float[]> loop : use) {
+        float[] arr = new float[count * 4];
+        int o = 0;
+        for (List<float[]> loop : loops) {
             for (int i = 0; i < loop.size(); i++) {
                 float[] a = loop.get(i), b = loop.get((i + 1) % loop.size());
-                out.add(a[0]);
-                out.add(a[1]);
-                out.add(b[0]);
-                out.add(b[1]);
+                arr[o++] = a[0];
+                arr[o++] = a[1];
+                arr[o++] = b[0];
+                arr[o++] = b[1];
             }
         }
-        float[] arr = new float[out.size()];
-        for (int i = 0; i < arr.length; i++) arr[i] = out.get(i);
         return arr;
     }
 

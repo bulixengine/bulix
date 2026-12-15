@@ -350,20 +350,22 @@ final class LayerFx {
         }
     }
 
-    /** 層 {@code pm}（領域 {@code region}）を {@code clip-path} の図形で切る。図形の外は 0、縁は覆い率で薄める。 */
+    /**
+     * 層 {@code pm}（領域 {@code region}）を {@code clip-path} の図形で切る。図形の外は 0、縁は覆い率で薄める。辺の多い多角形はラスタの覆い率で
+     * 切る（{@link ClipCoverage}。M9-3B ②）。
+     */
     static void clip(Pixmap pm, int[] region, ClipShape shape, Matrix2D pose) {
-        Matrix2D inv = pose.invert();
-        if (inv == null) {
+        ClipCoverage cov = ClipCoverage.of(shape, pose, region);
+        if (cov == null) {
             return;
         }
-        float scale = shapeScale(pose);
         int w = pm.width();
         int[] px = pm.pixels();
         for (int y = region[1]; y < region[3]; y++) {
             for (int x = region[0]; x < region[2]; x++) {
                 int c = px[y * w + x];
                 if (c == 0) continue;
-                px[y * w + x] = SoftShapes.scalePremul(c, shape.coverage(inv, scale, x, y));
+                px[y * w + x] = SoftShapes.scalePremul(c, cov.at(x, y));
             }
         }
     }
@@ -425,11 +427,12 @@ final class LayerFx {
         }
         int[] out = filter(scratch, in, ops, map, fs);
         float scale = shapeScale(pose);
+        ClipCoverage clipCov = clip == null ? null : ClipCoverage.of(clip, pose, area);
         for (int y = area[1]; y < area[3]; y++) {
             for (int x = area[0]; x < area[2]; x++) {
                 float k = shape.coverage(inv, scale, x, y);
                 if (k <= 0f) continue;
-                if (clip != null) k *= clip.coverage(inv, scale, x, y);
+                if (clipCov != null) k *= clipCov.at(x, y);
                 if (ancestors != null) k *= ancestors.coverage(x + 0.5, y + 0.5);
                 k *= opacity;
                 if (k <= 0f) continue;

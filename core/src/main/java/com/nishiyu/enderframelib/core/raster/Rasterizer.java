@@ -34,46 +34,63 @@ public final class Rasterizer {
         int edgeCount = 0;
         for (Path2D.Polyline p : polys) if (p.count() >= 2) edgeCount += p.count();
         if (edgeCount == 0 || clipW <= 0 || clipH <= 0) return null;
-
-        double[] ex0 = new double[edgeCount];
-        double[] ey0 = new double[edgeCount];
-        double[] ey1 = new double[edgeCount];
-        double[] slope = new double[edgeCount];
-        int[] dir = new int[edgeCount];
-        int n = 0;
-        double minX = Double.POSITIVE_INFINITY;
-        double maxX = Double.NEGATIVE_INFINITY;
-        double minY = Double.POSITIVE_INFINITY;
-        double maxY = Double.NEGATIVE_INFINITY;
+        double[] edges = new double[edgeCount * 4];
+        int o = 0;
         for (Path2D.Polyline p : polys) {
             int c = p.count();
             if (c < 2) continue;
             for (int i = 0; i < c; i++) {
                 int j = i + 1 == c ? 0 : i + 1;
-                double x0 = p.x(i);
-                double y0 = p.y(i);
-                double x1 = p.x(j);
-                double y1 = p.y(j);
-                if (!Double.isFinite(x0 + y0 + x1 + y1)) return null;
-                minX = Math.min(minX, Math.min(x0, x1));
-                maxX = Math.max(maxX, Math.max(x0, x1));
-                minY = Math.min(minY, Math.min(y0, y1));
-                maxY = Math.max(maxY, Math.max(y0, y1));
-                if (y0 == y1) continue;
-                if (y0 < y1) {
-                    ex0[n] = x0;
-                    ey0[n] = y0;
-                    ey1[n] = y1;
-                    dir[n] = 1;
-                } else {
-                    ex0[n] = x1;
-                    ey0[n] = y1;
-                    ey1[n] = y0;
-                    dir[n] = -1;
-                }
-                slope[n] = (x1 - x0) / (y1 - y0);
-                n++;
+                edges[o++] = p.x(i);
+                edges[o++] = p.y(i);
+                edges[o++] = p.x(j);
+                edges[o++] = p.y(j);
             }
+        }
+        return fillEdges(edges, edgeCount, evenOdd, clipW, clipH);
+    }
+
+    /**
+     * 辺の列 {@code edges}（{@code [ax, ay, bx, by, ...]} を {@code count} 本。向きを持つ。閉じた輪の辺を全部並べたもの）を塗った被覆率。
+     * {@code [0, clipW) × [0, clipH)} の外は切る。何も塗られなければ {@code null}。輪に分けずに辺だけを持つ図形（{@code clip-path} の
+     * 多角形・パス。M9-3B ②）もこの入口で塗る。
+     */
+    public static Coverage fillEdges(double[] edges, int count, boolean evenOdd, int clipW, int clipH) {
+        if (count <= 0 || clipW <= 0 || clipH <= 0) return null;
+        double[] ex0 = new double[count];
+        double[] ey0 = new double[count];
+        double[] ey1 = new double[count];
+        double[] slope = new double[count];
+        int[] dir = new int[count];
+        int n = 0;
+        double minX = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY;
+        double minY = Double.POSITIVE_INFINITY;
+        double maxY = Double.NEGATIVE_INFINITY;
+        for (int k = 0; k < count; k++) {
+            double x0 = edges[k * 4];
+            double y0 = edges[k * 4 + 1];
+            double x1 = edges[k * 4 + 2];
+            double y1 = edges[k * 4 + 3];
+            if (!Double.isFinite(x0 + y0 + x1 + y1)) return null;
+            minX = Math.min(minX, Math.min(x0, x1));
+            maxX = Math.max(maxX, Math.max(x0, x1));
+            minY = Math.min(minY, Math.min(y0, y1));
+            maxY = Math.max(maxY, Math.max(y0, y1));
+            if (y0 == y1) continue;
+            if (y0 < y1) {
+                ex0[n] = x0;
+                ey0[n] = y0;
+                ey1[n] = y1;
+                dir[n] = 1;
+            } else {
+                ex0[n] = x1;
+                ey0[n] = y1;
+                ey1[n] = y0;
+                dir[n] = -1;
+            }
+            slope[n] = (x1 - x0) / (y1 - y0);
+            n++;
         }
         if (n == 0) return null;
         int bx0 = (int) Math.max(0, Math.floor(minX));
