@@ -307,7 +307,7 @@ side = "BOTH"
 **Minecraft-Only Extensions (Mod Host)**
 - **Custom Elements:** `<mc-slot>`, `<mc-slot-grid>`, `<mc-inventory>`, `<mc-bar>`, `<mc-energy>`, `<mc-tank>`, `<mc-entity>`, `<mc-scene>`, `<mc-fluid>`, `<mc-markdown>`, `<img src="item:...">`, plus `var(--mc-*)` chat palette variables and `minecraft:default` / `minecraft:uniform` / `minecraft:alt` font families. Their default styles and the palette are the mod's user-origin stylesheet, so a document's own CSS overrides them.
 - **Built-in Themes:** `enderframelib:dark.css`, `enderframelib:vanilla.css`, `enderframelib:brass.css`.
-- **Reactive Attributes & i18n:** `data-model`, `data-bind`, `data-if` (`mc-if`), `data-show`, `data-for`, `data-key`, `data-row-key`, `data-class`, `data-channel`, `data-list`, `data-i18n` (`{{i18n:key}}`), `data-item`, `data-tooltip`, `data-sound`, `data-markdown`, `data-syntax`, `data-hud`, `data-tracker`, `data-dropzone`, `data-slot`, `data-zoom`, `data-pan-zoom`, `data-owner`, `data-forward`, `data-forward-action`.
+- **Reactive Attributes & i18n:** `data-model`, `data-bind`, `data-if` (`mc-if`), `data-show`, `data-for`, `data-key`, `data-row-key`, `data-class`, `data-channel`, `data-list`, `data-i18n` (`{{i18n:key}}`), `data-item`, `data-tooltip`, `data-sound`, `data-markdown`, `data-syntax`, `data-hud`, `data-tracker`, `data-dropzone`, `data-slot`, `data-owner`, `data-forward`, `data-forward-action`.
 
 ---
 
