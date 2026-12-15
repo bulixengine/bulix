@@ -254,6 +254,11 @@ class WindowedViewTest {
                 done.get(10, java.util.concurrent.TimeUnit.SECONDS);
             }
             assertFalse(v.view().needsFrame(), "落ち着いた");
+            // 落ち着かせる間に入れた仕事の知らせ（afterDrain）は仕事を終えた後に来る。busy は知らせを出し終えてから下りるので、
+            // それを待ってから数える（待たないと、遅れて届いた前の知らせを静止した窓への知らせと数える）
+            long settle = System.nanoTime() + 10_000_000_000L;
+            while (loop.busy() && System.nanoTime() < settle) Thread.onSpinWait();
+            assertFalse(loop.busy(), "論理のスレッドが片付け終えた");
             int before = system.wakes.get();
             long processed = loop.stats().processed();
             for (int i = 0; i < 100; i++) assertFalse(app.step(), "静止した窓は描かない");
