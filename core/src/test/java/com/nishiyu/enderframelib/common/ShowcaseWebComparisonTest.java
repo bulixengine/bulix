@@ -344,9 +344,9 @@ public class ShowcaseWebComparisonTest {
             var shader = covering.get(0).shaderGradient();
             assertNotNull(shader);
             assertEquals(com.nishiyu.enderframelib.core.paint.model.ShaderGradient.LINEAR, shader.kind());
-            float dx = shader.gradA()[0], dy = shader.gradA()[1], off = shader.gradA()[2];
-            assertEquals(0xFF1E293B, shader.color0(), "始点の色 #1e293b");
-            assertEquals(0xFF0F172A, shader.color1(), "終点の色 #0f172a");
+            float dx = shader.g0(), dy = shader.g1(), off = shader.g2();
+            assertEquals(0xFF1E293B, shader.colors()[0], "始点の色 #1e293b");
+            assertEquals(0xFF0F172A, shader.colors()[shader.stopCount() - 1], "終点の色 #0f172a");
             // 135deg は左上が始点（t = 0）、右下が終点（t = 1）ちょうど
             assertEquals(0f, dx * covering.get(0).x() + dy * covering.get(0).y() + off, 0.02f);
             assertEquals(1f, dx * (covering.get(0).x() + covering.get(0).width())

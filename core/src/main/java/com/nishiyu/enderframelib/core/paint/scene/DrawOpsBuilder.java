@@ -417,7 +417,7 @@ public final class DrawOpsBuilder {
         public Hints title(String v) { title = v; return this; }
         /** ぼかした外側の影の部品のぼかし半径（0 なら影の部品ではない）と影の形（無ければ null）。 */
         public Hints shadow(float blur, ShadowShape shape) { shadowBlur = blur; shadowShape = shape; return this; }
-        /** シェーダーで描くグラデーションの 1 区間（無ければ null）。 */
+        /** シェーダーで描く多段のグラデーション（無ければ null）。 */
         public Hints shaderGradient(ShaderGradient v) { shaderGradient = v; return this; }
         /** 算出値の {@code pointer-events: none}。 */
         public Hints pointerEventsNone(boolean v) { pointerEventsNone = v; return this; }

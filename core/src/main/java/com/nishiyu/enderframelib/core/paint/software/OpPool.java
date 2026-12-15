@@ -40,8 +40,7 @@ final class OpPool {
             freePaint.addLast(p);
         } else if (op instanceof PixelOps.GradientOp g) {
             g.clip = null; g.inv = null; g.rx = null; g.ry = null;
-            java.util.Arrays.fill(g.segs, 0, g.segCount, null);
-            g.segCount = 0;
+            g.gradient = null;
             freeGradient.addLast(g);
         } else if (op instanceof PixelOps.GlyphOp g) {
             g.g = null; g.lut = null; g.clip = null;

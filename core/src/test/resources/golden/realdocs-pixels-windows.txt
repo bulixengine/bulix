@@ -1,5 +1,5 @@
 # RealDocumentFramesTest（T2）: SOFTWARE の画素のハッシュ（書体の描画が OS で違うので OS ごと）。
-# fonts f85716c8-538
+# fonts 5556652e-538
 showcase.html/open	79efb250
 showcase.html/hover0a	2b26008f
 showcase.html/hover0b	baa4cf8e
@@ -28,12 +28,12 @@ voidwave.html/leave	4cd2dfad
 voidwave.html/scrollA	5e6da23f
 voidwave.html/scrollB	78f63370
 voidwave.html/innerScrollA	33c8dbe
-voidwave.html/innerScrollB	8d1111a6
-voidwave.html/scrollBack	2d29e726
-voidwave.html/textLong	3f1cef52
-voidwave.html/textShort	98d04bc2
-voidwave.html/textBack	ade68e81
-voidwave.html/resize700	37c55e33
+voidwave.html/innerScrollB	ac446369
+voidwave.html/scrollBack	a91031eb
+voidwave.html/textLong	a5ebffce
+voidwave.html/textShort	fe200e07
+voidwave.html/textBack	97fb6122
+voidwave.html/resize700	1ef8135d
 surface_test.html/open	d83d5532
 surface_test.html/hover0a	9d3bdc4a
 surface_test.html/hover0b	d6cb48ae

@@ -6,23 +6,22 @@ import com.nishiyu.enderframelib.core.raster.Pixmap;
 import java.util.Arrays;
 
 /**
- * 同じ形（種類・形の値・基準のずれ・繰り返し）の勾配の区間の連なり（多段の勾配。{@link ShaderGradient} の 1 区間が 2 色）を、位置 {@code u}
- * から事前乗算の色を引く 1 本の表に畳んだもの（M3g-4 ③。計画書 §1.20 決定 CO）。以前は区間ごとに命令を作り、6 色の円錐の勾配は画素ごとに
- * {@code atan2} を 5 回解いていた。今は 1 画素に {@code u} を 1 度だけ求め（円錐は 7 次の {@code float} の {@link #atan2}）、表を引く。
+ * 多段の勾配（{@link ShaderGradient}。1 つの命令。M9-3B ②）を、位置 {@code u} から事前乗算の色を引く表にしたもの（M3g-4 ③。計画書 §1.20
+ * 決定 CO）。1 画素に {@code u} を 1 度だけ求め（円錐は 7 次の {@code float} の {@link #atan2}）、表を引く。
  *
- * <p><b>表</b>: 区間ごとに {@code t}（0〜1）を {@link #SEG} の升に分けた色（事前乗算）を持ち、升の中は線形に補う（区間の中の事前乗算の色は
- * {@code t} に線形なので、補っても丸めの差 1 以内）。格子を区間の {@code t} に置くので、ある位置の色はその位置を塗る区間だけで決まり、同じ色の
- * 並びを違う停止点の書き方で書いた勾配は同じ画素になる（以前は連なり全体の範囲を升に分け、最後の区間の有無で升の境目がずれて 1 違った。
- * WPT の {@code gradient-move-stops}）。どの区間が塗るかは、連なりが覆う {@code u} の範囲を {@link #CELLS} の升に分けた索引で引く。区間の端・
- * 捨てる幅・2 つの区間が重なる所・補間のヒントのある区間が掛かる升は「正確」の印を持ち、画素ごとに塗る区間を数え、1 つ（ヒントの曲線の上で
- * ない）ならその区間の表、2 つ以上なら区間の式を順に解いて、区間ごとに被覆率と不透明度を掛けて重ねる（{@link #paint}。以前の区間ごとの命令と
- * GPU の区間ごとの描画と同じ式で、2 つの区間が重なる幅〈{@code t} の ±0.001〉の縁の画素も同じ色。{@code atan2} は解き直さない）。範囲の外は
- * 全ての区間が端の色に切り詰めるか捨てるので一定の色。</p>
+ * <p><b>表</b>: 区間（停止点 {@code k}〜{@code k+1}）ごとに {@code t}（0〜1）を {@link #SEG} の升に分けた色（事前乗算）を持ち、升の中は線形に補う
+ * （区間の中の事前乗算の色は {@code t} に線形なので、補っても丸めの差 1 以内）。格子を区間の {@code t} に置くので、ある位置の色はその位置を塗る
+ * 区間だけで決まり、同じ色の並びを違う停止点の書き方で書いた勾配は同じ画素になる（WPT の {@code gradient-move-stops}）。どの区間が塗るかは、
+ * 停止点が覆う {@code u} の範囲を {@link #CELLS} の升に分けた索引で引く。停止点が掛かる升（と、その両隣の端の近く）と補間のヒントのある区間の
+ * 升は「正確」で、画素ごとに区間を二分探索で求めて区間の式を解く（{@link #exactColor}。シェーダーと同じ {@link ShaderGradient#segmentAt}・
+ * {@link ShaderGradient#t}）。範囲の外は端の色。表は索引が指す区間の分だけ作る（細かく刻んだ区間は正確の升だけで表を使わない）。</p>
+ *
+ * <p>以前は区間（2 色）ごとの命令を束ね直し、区間の重なる縁の幅を区間ごとに重ねて塗っていた（シェーダーの区間ごとの描画と同じ式に合わせる
+ * ため）。命令が 1 つになり、重なる幅も無くなった。</p>
  *
  * <p>命令の置き場（{@link PixelOps.GradientOp}）が 1 つ持ち、記録の後・実行の前に呼び出しスレッドで 1 度作る（{@link #build}）。作った後は
- * 読むだけなので、タイルを並列に描くスレッドで分け合う。表の配列は使い回す。命令ごと・フレームごとに作るので、作る費用を小さく保つ:
- * 不透明の 2 色の区間の表は整数の固定小数で足し（{@link #fillTable}）、索引は区間の状態が変わる升を二分探索で求めて、変わらない範囲を
- * 1 度だけ解いて埋める（{@link #index}）。どちらも升ごとに解いた値とビットで一致する。</p>
+ * 読むだけなので、タイルを並列に描くスレッドで分け合う。表の配列は使い回す。不透明の 2 色の区間の表は整数の固定小数で足す（{@link #fillTable}。
+ * {@link #colorAtT} とビットで一致する）。</p>
  */
 final class GradientRamp {
     /** どの区間が塗るかを引く升の数。 */
@@ -30,88 +29,69 @@ final class GradientRamp {
     /** 区間ごとの色の表の升の数（{@code t} の 0〜1。2 の冪で、{@link #fillTable} の固定小数の桁）。 */
     private static final int SEG_BITS = 9;
     static final int SEG = 1 << SEG_BITS;
-    /** 区間の端で捨てる幅（シェーダーと同じ {@code t < −0.001}・{@code t > 1.001}）。 */
-    private static final float EDGE = 0.001f;
+    /** 升の端の余白（升の幅に対する割合）。{@code u} から升の番号を求める丸めで隣の升に入る画素が、停止点の向こうの区間の表を引かない。 */
+    private static final float MARGIN = 0.01f;
 
+    private ShaderGradient g;
     private int kind;
     private float a0, a1, a2, b0, period, origin;
-    private ShaderGradient[] segs = new ShaderGradient[4];
-    private int n;
     private float lo, inv;
     private int constLo, constHi;
-    /** 範囲の外（手前・先）で 2 つ以上の区間が塗るか（区間ごとに重ねる）。 */
-    private boolean multiLo, multiHi;
-    /** 升 {@code i} を塗るただ 1 つの区間（無ければ −1）。{@code exact[i]} なら画素ごとに塗る区間を数える。 */
+    /** 升 {@code i} を塗るただ 1 つの区間（表を引く）。−1 は正確の升（画素ごとに区間の式を解く）。 */
     private final int[] only = new int[CELLS];
-    private final boolean[] exact = new boolean[CELLS];
-    /** 区間 {@code k} の {@code t = j / SEG} の色（事前乗算）を {@code k * (SEG + 1) + j} に持つ。 */
+    /** 区間 {@code k} の表の始まり（{@code table} の番号）。−1 は表を作っていない。 */
+    private int[] tableAt = new int[4];
+    /** 区間の表（{@code t = j / SEG} の色。事前乗算）を {@code tableAt[k] + j} に持つ。 */
     private int[] table = new int[4 * (SEG + 1)];
-    /** 索引を作るときの、区間の状態が変わる升の番号の作業場（{@link #index}）。 */
-    private int[] events = new int[4 * 4 + 2];
 
-    /** 区間 {@code g}（座標を {@code (dx, dy)} ずらして読む）が、作った表と同じ形か（同じなら {@link #build} の連なりに足してよい）。 */
-    static boolean sameShape(ShaderGradient a, float adx, float ady, ShaderGradient b, float bdx, float bdy) {
-        if (a.kind() != b.kind() || a.repeatPeriod() != b.repeatPeriod() || a.repeatOrigin() != b.repeatOrigin()) return false;
-        if (a.kind() == ShaderGradient.RADIAL && a.gradB()[0] != b.gradB()[0]) return false;
-        for (int i = 0; i < 3; i++) if (a.shiftedA(i, adx, ady) != b.shiftedA(i, bdx, bdy)) return false;
-        return true;
-    }
-
-    /**
-     * {@code next} が同じ勾配の {@code prev} の次の区間か: {@code prev} が先を閉じ、{@code next} が手前を閉じ、{@code next} の始まりが {@code prev} の
-     * 終わり（{@code Gradients#shaderGradients} が続けて出す区間）。
-     */
-    static boolean continues(ShaderGradient prev, ShaderGradient next) {
-        if ((prev.bounds() & ShaderGradient.UPPER_CLOSED) == 0 || (next.bounds() & ShaderGradient.LOWER_CLOSED) == 0) return false;
-        float[] p = prev.gradB(), n = next.gradB();
-        float end = p[1] + 1f / p[2];
-        return Math.abs(n[1] - end) <= 1e-4f * Math.max(1f, Math.abs(end));
-    }
-
-    /** 区間 {@code segs[0..n)}（どれも同じ形。座標を {@code (dx, dy)} ずらして読む）の表を作る。 */
-    void build(ShaderGradient[] segments, int count, float dx, float dy) {
-        if (segs.length < count) segs = new ShaderGradient[Math.max(count, segs.length * 2)];
-        System.arraycopy(segments, 0, segs, 0, count);
-        for (int i = count; i < n; i++) segs[i] = null;
-        n = count;
-        if (table.length < n * (SEG + 1)) table = new int[Math.max(n * (SEG + 1), table.length * 2)];
-        for (int k = 0; k < n; k++) fillTable(segs[k], table, k * (SEG + 1));
-        ShaderGradient g = segs[0];
+    /** 勾配 {@code gradient}（座標を {@code (dx, dy)} ずらして読む）の表を作る。 */
+    void build(ShaderGradient gradient, float dx, float dy) {
+        g = gradient;
         kind = g.kind();
-        a0 = g.shiftedA(0, dx, dy);
-        a1 = g.shiftedA(1, dx, dy);
-        a2 = g.shiftedA(2, dx, dy);
-        b0 = g.gradB()[0];
+        a0 = g.shifted(0, dx, dy);
+        a1 = g.shifted(1, dx, dy);
+        a2 = g.shifted(2, dx, dy);
+        b0 = g.g3();
         period = g.repeatPeriod();
         origin = g.repeatOrigin();
-        float uLo = Float.MAX_VALUE, uHi = -Float.MAX_VALUE;
-        for (int k = 0; k < n; k++) {
-            float[] b = segs[k].gradB();
-            uLo = Math.min(uLo, b[1]);
-            uHi = Math.max(uHi, b[1] + 1f / b[2]);
-        }
-        // 範囲の外は、どの区間も捨てる幅を越えて端の色に切り詰めるか捨てる（一定の色）
+        float[] pos = g.positions();
+        int n = pos.length;
+        float uLo = pos[0], uHi = pos[n - 1];
         float pad = Math.max(1e-6f, 0.004f * (uHi - uLo));
         lo = uLo - pad;
-        float hi = uHi + pad;
+        float hi = uHi + pad, step = (hi - lo) / CELLS;
         inv = CELLS / (hi - lo);
         constLo = exactColor(lo - pad);
         constHi = exactColor(hi + pad);
-        multiLo = painters(lo - pad) > 1;
-        multiHi = painters(hi + pad) > 1;
-        if (events.length < 4 * n + 2) events = new int[4 * n + 2];
-        index(segs, n, lo, (hi - lo) / CELLS, only, exact, events);
+        if (tableAt.length < n - 1) tableAt = new int[Math.max(n - 1, tableAt.length * 2)];
+        Arrays.fill(tableAt, 0, n - 1, -1);
+        int used = 0;
+        float[] hints = g.hints();
+        for (int i = 0; i < CELLS; i++) {
+            float ua = lo + (i - MARGIN) * step, ub = lo + (i + 1 + MARGIN) * step;
+            int k = g.segmentAt(ua);
+            if (k != g.segmentAt(ub) || hints[k] != 1f || !(pos[k + 1] > pos[k])) {
+                only[i] = -1; // 停止点が掛かる・ヒントで曲がる・幅 0（区間の式を解く）
+                continue;
+            }
+            only[i] = k;
+            if (tableAt[k] < 0) {
+                if (table.length < (used + 1) * (SEG + 1)) table = Arrays.copyOf(table, Math.max((used + 1) * (SEG + 1), table.length * 2));
+                tableAt[k] = used * (SEG + 1);
+                fillTable(g.colors()[k], g.colors()[k + 1], table, tableAt[k]);
+                used++;
+            }
+        }
     }
 
     /**
-     * 区間 {@code s} の表（{@code t = j / SEG} の色。{@code SEG + 1} 色）を {@code table[at..]} に書く。不透明の 2 色でヒントの無い区間は、
-     * {@link #colorAtT} の {@code float} の式が途中で丸めない（{@code t = j / 512} と成分の差の積・和は 18 ビットに収まり、アルファは 1 で
+     * 色 {@code c0}〜{@code c1} の区間（ヒント無し）の表（{@code t = j / SEG} の色。{@code SEG + 1} 色）を {@code table[at..]} に書く。不透明の
+     * 2 色は、{@link #colorAtT} の {@code float} の式が途中で丸めない（{@code t = j / 512} と成分の差の積・和は 18 ビットに収まり、アルファは 1 で
      * 割る）ので、{@code round(v0 + (v1 − v0) j / 512) = (v0·512 + (v1 − v0)·j + 256) >> 9} を固定小数で 1 色ずつ足して求める（ビットで一致）。
      */
-    static void fillTable(ShaderGradient s, int[] table, int at) {
-        int c0 = s.color0(), c1 = s.color1();
-        if ((c0 >>> 24) != 255 || (c1 >>> 24) != 255 || s.gradB()[3] != 1f) {
-            for (int j = 0; j <= SEG; j++) table[at + j] = colorAtT(s, j == SEG ? 1f : j / (float) SEG);
+    static void fillTable(int c0, int c1, int[] table, int at) {
+        if ((c0 >>> 24) != 255 || (c1 >>> 24) != 255) {
+            for (int j = 0; j <= SEG; j++) table[at + j] = colorAtT(c0, c1, j == SEG ? 1f : j / (float) SEG);
             return;
         }
         int r0 = (c0 >> 16) & 0xFF, g0 = (c0 >> 8) & 0xFF, b0 = c0 & 0xFF;
@@ -120,81 +100,6 @@ final class GradientRamp {
         for (int j = 0; j <= SEG; j++, r += dr, g += dg, b += db) {
             table[at + j] = 0xFF000000 | (r >> SEG_BITS) << 16 | (g >> SEG_BITS) << 8 | (b >> SEG_BITS);
         }
-    }
-
-    /**
-     * 索引（升 {@code i} の {@code u} の範囲 {@code [lo + i·step, lo + (i+1)·step]} を塗るただ 1 つの区間 {@code only[i]}、または画素ごとに
-     * 数える印 {@code exact[i]}）を作る。区間 {@code k} の状態 {@code S_k(i) = state(segs[k], lo + i·step)} は {@code i} について単調に
-     * 増える（{@code u} が {@code i} に単調・{@code t} が {@code u} に単調〈幅の逆数は 0 以上〉・状態は {@code t} に単調）ので、状態が変わる
-     * 番号を区間ごとに二分探索で求め、全ての区間の状態が変わらない番号の範囲の升は 1 度だけ解いて埋める（境目を跨ぐ升は升ごとに解く。
-     * 升ごとに解いた {@link #indexCell} とビットで一致する）。幅の逆数が負の区間があれば（単調でない）升ごとに解く。
-     */
-    static void index(ShaderGradient[] segs, int n, float lo, float step, int[] only, boolean[] exact, int[] events) {
-        int m = 0;
-        events[m++] = 0;
-        for (int k = 0; k < n; k++) {
-            if (segs[k].gradB()[2] < 0f) {
-                for (int i = 0; i < CELLS; i++) indexCell(segs, n, lo, step, i, only, exact);
-                return;
-            }
-            for (int st = CLAMP_LO; st <= DROP_HI; st++) {
-                int e = firstAtLeast(segs[k], st, lo, step);
-                if (e > 0 && e <= CELLS) events[m++] = e;
-            }
-        }
-        events[m++] = CELLS + 1;
-        Arrays.sort(events, 0, m);
-        for (int a = 0; a + 1 < m; a++) {
-            int p = events[a], q = events[a + 1];
-            if (p == q) continue;
-            // 状態は番号 [p, q) で一定: 升 p〜q−2 は両端がこの範囲（同じ値）、升 q−1 は先の端が次の範囲へ跨ぐ
-            if (p < q - 1) {
-                indexCell(segs, n, lo, step, p, only, exact);
-                Arrays.fill(only, p + 1, q - 1, only[p]);
-                Arrays.fill(exact, p + 1, q - 1, exact[p]);
-            }
-            if (q - 1 < CELLS) indexCell(segs, n, lo, step, q - 1, only, exact);
-        }
-    }
-
-    /** 区間 {@code s} の状態が {@code st} 以上になる最初の番号 {@code i}（0〜{@link #CELLS}。ならなければ {@code CELLS + 1}）。 */
-    private static int firstAtLeast(ShaderGradient s, int st, float lo, float step) {
-        int a = 0, b = CELLS + 1;
-        while (a < b) {
-            int mid = (a + b) >>> 1;
-            if (state(s, lo + mid * step) >= st) b = mid;
-            else a = mid + 1;
-        }
-        return a;
-    }
-
-    /** 升 {@code i} の索引を解く（{@link #index}）。 */
-    static void indexCell(ShaderGradient[] segs, int n, float lo, float step, int i, int[] only, boolean[] exact) {
-        float ua = lo + i * step, ub = lo + (i + 1) * step;
-        int one = -1;
-        boolean ok = true;
-        for (int k = 0; k < n && ok; k++) {
-            int sa = state(segs[k], ua), sb = state(segs[k], ub);
-            if (sa != sb || (sa == LINEAR && segs[k].gradB()[3] != 1f)) ok = false; // 状態が変わる・ヒントで曲がる
-            else if (sa != DROP_LO && sa != DROP_HI) {
-                if (one >= 0) ok = false; // 2 つの区間が重なる（重ねる順の式）
-                one = k;
-            }
-        }
-        exact[i] = !ok;
-        only[i] = ok ? one : -1;
-    }
-
-    private static final int DROP_LO = 0, CLAMP_LO = 1, LINEAR = 2, CLAMP_HI = 3, DROP_HI = 4;
-
-    /** 位置 {@code u} での区間 {@code s} の状態（{@code t} について単調に並ぶ）。 */
-    private static int state(ShaderGradient s, float u) {
-        float[] b = s.gradB();
-        float t = (u - b[1]) * b[2];
-        int bounds = s.bounds();
-        if (t < 0f) return (bounds & ShaderGradient.LOWER_CLOSED) != 0 && t < -EDGE ? DROP_LO : CLAMP_LO;
-        if (t > 1f) return (bounds & ShaderGradient.UPPER_CLOSED) != 0 && t > 1f + EDGE ? DROP_HI : CLAMP_HI;
-        return LINEAR;
     }
 
     /** 局所の座標 {@code (x, y)} の位置 {@code u}（繰り返しを畳んだもの）。 */
@@ -222,65 +127,29 @@ final class GradientRamp {
     /** 線形で、色が y に依らない（行の中で一定）。 */
     boolean constantAlongRows() { return kind == ShaderGradient.LINEAR && a0 == 0f; }
 
-    /** 局所の座標 {@code (x, y)} の色（事前乗算。どの区間も塗らなければ 0）。区間ごとに重ねる位置では区間を重ねた色。 */
-    int color(float x, float y) {
-        return colorAt(position(x, y));
-    }
-
-    /** 位置 {@code u} が、区間ごとに重ねる所（正確の升・範囲の外で 2 つ以上の区間が塗る）か。 */
-    boolean layered(float u) {
-        float f = (u - lo) * inv;
-        if (!(f >= 0f)) return f < 0f ? multiLo : true; // NaN は区間の式へ
-        if (f >= CELLS) return multiHi;
-        return exact[(int) f] && sole(u) < 0;
-    }
-
-    /** 位置 {@code u} の色（事前乗算。どの区間も塗らなければ 0）。 */
+    /** 位置 {@code u} の色（事前乗算）。 */
     int colorAt(float u) {
         float f = (u - lo) * inv;
         if (!(f >= 0f)) return f < 0f ? constLo : exactColor(u);
         if (f >= CELLS) return constHi;
-        int i = (int) f;
-        int k = exact[i] ? sole(u) : only[i];
-        if (k < 0) return exact[i] ? exactColor(u) : 0;
-        return fromTable(k, u);
-    }
-
-    /** 位置 {@code u} を塗る区間がただ 1 つで、ヒントの曲線の上でなければその番号（無い・2 つ以上・曲線の上なら −1。区間の式を解く）。 */
-    private int sole(float u) {
-        int k = -1, st = DROP_LO;
-        for (int s = 0; s < n; s++) {
-            int ss = state(segs[s], u);
-            if (ss == DROP_LO || ss == DROP_HI) continue;
-            if (k >= 0) return -1;
-            k = s;
-            st = ss;
-        }
-        return k >= 0 && st == LINEAR && segs[k].gradB()[3] != 1f ? -1 : k;
+        int k = only[(int) f];
+        return k >= 0 ? fromTable(k, u) : exactColor(u);
     }
 
     /** 区間 {@code k} の表から引いた位置 {@code u} の色（{@code t} は 0〜1 に切り詰める。端の色は区間の式と同じ値）。 */
     private int fromTable(int k, float u) {
-        float[] b = segs[k].gradB();
-        float t = Math.clamp((u - b[1]) * b[2], 0f, 1f) * SEG;
-        int j = (int) t, base = k * (SEG + 1);
+        float[] pos = g.positions();
+        float t = Math.clamp((u - pos[k]) / (pos[k + 1] - pos[k]), 0f, 1f) * SEG;
+        int j = (int) t, base = tableAt[k];
         if (j >= SEG) return table[base + SEG];
         int c0 = table[base + j], c1 = table[base + j + 1];
         if (c0 == c1) return c0;
         return SoftShapes.mix256(c0, c1, (int) ((t - j) * 256f));
     }
 
-    /**
-     * 位置 {@code u} の色に被覆率 {@code cov} と強さ {@code k}（不透明度 × クリップの被覆率）を掛けて {@code dst} に重ねた画素。区間ごとに重ねる
-     * 所（{@link #layered}）は区間ごとに掛けて重ねる（以前の区間ごとの命令と同じ式）。
-     */
+    /** 位置 {@code u} の色に被覆率 {@code cov} と強さ {@code k}（不透明度 × クリップの被覆率）を掛けて {@code dst} に重ねた画素。 */
     int paint(float u, int dst, float cov, float k) {
-        if (!layered(u)) return over(colorAt(u), dst, cov, k);
-        for (int s = 0; s < n; s++) dst = over(segmentColor(segs[s], u), dst, cov, k);
-        return dst;
-    }
-
-    private static int over(int c, int dst, float cov, float k) {
+        int c = colorAt(u);
         if (c == 0) return dst;
         c = SoftShapes.scalePremul(c, cov);
         if (c == 0) return dst;
@@ -288,43 +157,21 @@ final class GradientRamp {
         return SoftShapes.over(c, dst);
     }
 
-    /** 位置 {@code u} で塗る区間の数。 */
-    private int painters(float u) {
-        int m = 0;
-        for (int s = 0; s < n; s++) if (segmentColor(segs[s], u) != 0) m++;
-        return m;
-    }
-
-    /** 区間を順に重ねた位置 {@code u} の色（以前の区間ごとの命令を順に描いたのと同じ式。事前乗算）。 */
+    /** 位置 {@code u} の色をシェーダーと同じ式で解いた値（事前乗算。区間を二分探索で求め、ヒントを掛けて補う）。 */
     private int exactColor(float u) {
-        int out = 0;
-        for (int k = 0; k < n; k++) {
-            int c = segmentColor(segs[k], u);
-            if (c != 0) out = SoftShapes.over(c, out);
-        }
-        return out;
+        int k = g.segmentAt(u);
+        int[] c = g.colors();
+        return colorAtT(c[k], c[k + 1], g.t(k, u));
     }
 
     /**
-     * 区間 {@code s} の位置 {@code u} の色（事前乗算。捨てるなら 0）。シェーダーと同じ順（{@code t} を求める・捨てる・切り詰める・ヒント・
-     * 事前乗算で補間してアルファで割る）で解き、ストレートの色を事前乗算に戻す（以前の画素ごとの経路と同じ丸め）。
+     * 色 {@code c1}〜{@code c2} の {@code t}（0〜1。ヒントを掛けた後）の色（事前乗算）。シェーダーと同じ順（事前乗算で補間してアルファで
+     * 割る）で解き、ストレートの色を事前乗算に戻す（以前の画素ごとの経路と同じ丸め）。{@code t} が NaN なら 0。
      */
-    private static int segmentColor(ShaderGradient s, float u) {
-        float[] b = s.gradB();
-        float t = (u - b[1]) * b[2];
-        int bounds = s.bounds();
-        if (((bounds & ShaderGradient.LOWER_CLOSED) != 0 && t < -EDGE) || ((bounds & ShaderGradient.UPPER_CLOSED) != 0 && t > 1f + EDGE)) return 0;
-        return colorAtT(s, Math.clamp(t, 0f, 1f));
-    }
-
-    /** 区間 {@code s} の {@code t}（0〜1 に切り詰めた値）の色（事前乗算。ヒントを掛けて補う）。 */
-    static int colorAtT(ShaderGradient s, float t) {
-        float[] b = s.gradB();
-        if (b[3] != 1f) t = (float) Math.pow(t, b[3]);
-        int c1 = s.color0(), c2 = s.color1();
+    static int colorAtT(int c1, int c2, float t) {
         float alpha1 = (c1 >>> 24) / 255f, alpha2 = (c2 >>> 24) / 255f;
         float a = alpha1 + (alpha2 - alpha1) * t;
-        if (a <= 0f) return 0;
+        if (!(a > 0f)) return 0;
         int straight = Math.round(a * 255) << 24
                 | channel(c1, c2, 16, alpha1, alpha2, t, a) << 16
                 | channel(c1, c2, 8, alpha1, alpha2, t, a) << 8
@@ -338,7 +185,7 @@ final class GradientRamp {
     }
 
     private static final float INV_TWO_PI = (float) (1.0 / (2.0 * Math.PI));
-    private static final float HALF_PI = (float) (Math.PI / 2), PI = (float) Math.PI;
+    private static final float HALF_PI = (float) (Math.PI / 2), PI = (float) Math.PI, QUARTER_PI = (float) (Math.PI / 4);
     /** {@code atan(z) ≈ z·(C1 + C3·z² + C5·z⁴ + C7·z⁶)}（{@code 0 ≤ z ≤ 1}。最大の誤差 8.2e-5 rad〈周の 1.3e-5〉の 7 次のミニマックス近似）。 */
     private static final float C1 = 0.99921388f, C3 = -0.32117568f, C5 = 0.14626621f, C7 = -0.03898768f;
 
@@ -351,7 +198,9 @@ final class GradientRamp {
         float mx = Math.max(ax, ay);
         if (mx == 0f) return (float) Math.atan2(y, x); // 符号つきゼロの扱いは標準と同じ（中心の画素の色を変えない）
         float z = Math.min(ax, ay) / mx, z2 = z * z;
-        float r = z * (C1 + z2 * (C3 + z2 * (C5 + z2 * C7)));
+        // 斜め 45° ちょうど（正方形の中心からの対角線）は近似の誤差〈8e-5 rad〉の無い値にする。円錐の停止点がそこにあると（from 45deg の 25% 刻み
+        // など）、線の上の画素が停止点の手前の色になった（以前は区間が重なる幅が隠していた。M9-3B ②）
+        float r = ax == ay ? QUARTER_PI : z * (C1 + z2 * (C3 + z2 * (C5 + z2 * C7)));
         if (ay > ax) r = HALF_PI - r;
         if (x < 0f) r = PI - r;
         return Math.copySign(r, y); // −0 の y も標準と同じ（−π）

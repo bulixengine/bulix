@@ -2,20 +2,26 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 
-import java.util.List;
-
 /**
- * フラグメントシェーダー（{@code WebSdfShader}）のグラデーションの計算を CPU で再現する参照（テスト専用）。
- * 式・範囲の外を捨てる・繰り返し・ヒント・色の補間を、シェーダーと同じ順で {@code double} の角度で行う。
- * CPU の描画器は区間を束ねた表 {@code GradientRamp}（M3g-4 ③）で描き、これとの差を {@code GradientRampTest} が確かめる。
+ * フラグメントシェーダー（{@code ShaderSources} の op 5）の多段のグラデーションの計算を CPU で再現する参照（テスト専用）。
+ * 式・繰り返し・停止点の探し方（位置が u 以下の最後の停止点。端の区間は 0〜n−2）・ヒント・色の補間を、シェーダーと同じ順で
+ * {@code double} の角度で行う。製品の {@link ShaderGradient#segmentAt} は使わない（線形に探す）。
+ * CPU の描画器は表 {@code GradientRamp}（M3g-4 ③）で描き、これとの差を {@code GradientRampTest} が確かめる。
  */
 public final class ShaderGradientEmulator {
     private ShaderGradientEmulator() {}
 
-    /** 1 区間が 1 画素に付ける色（ARGB）。範囲の外で捨てられるなら null。 */
-    public static Integer colorOf(ShaderGradient s, float x, float y) {
-        float t = position(s, x, y);
-        return Float.isNaN(t) ? null : Gradients.lerpPremultiplied(s.color0(), s.color1(), t);
+    /** 1 画素に付ける色（ARGB。ストレート）。 */
+    public static int colorOf(ShaderGradient s, float x, float y) {
+        float u = rawU(s, x, y);
+        float[] p = s.positions();
+        int n = p.length, k = 0;
+        for (int i = 1; i <= n - 2; i++) if (p[i] <= u) k = i;
+        float p0 = p[k], p1 = p[k + 1];
+        float t = p1 > p0 ? Math.clamp((u - p0) / (p1 - p0), 0f, 1f) : (u >= p1 ? 1f : 0f);
+        float e = s.hints()[k];
+        if (e != 1f) t = (float) Math.pow(t, e);
+        return Gradients.lerpPremultiplied(s.colors()[k], s.colors()[k + 1], t);
     }
 
     private static final double SQRT3 = Math.sqrt(3.0), TAN_PI_12 = 2.0 - SQRT3;
@@ -46,28 +52,17 @@ public final class ShaderGradientEmulator {
         return z * (1.0 + z2 * (-1.0 / 3 + z2 * (1.0 / 5 + z2 * (-1.0 / 7 + z2 * (1.0 / 9 + z2 * (-1.0 / 11 + z2 * (1.0 / 13)))))));
     }
 
-    /** 色の補間位置 0〜1（ガンマ適用後）。範囲の外で捨てられるなら NaN。 */
-    private static float position(ShaderGradient s, float x, float y) {
-        float[] b = s.gradB();
-        int bounds = Math.round(s.gradA()[3]) / 10;
-        float t = (rawU(s, x, y) - b[1]) * b[2];
-        if (((bounds & 1) != 0 && t < -0.001f) || ((bounds & 2) != 0 && t > 1.001f)) return Float.NaN;
-        t = Math.clamp(t, 0f, 1f);
-        return b[3] != 1f ? (float) Math.pow(t, b[3]) : t;
-    }
-
     private static float rawU(ShaderGradient s, float x, float y) {
-        float[] a = s.gradA(), b = s.gradB();
-        int kind = Math.round(a[3]) % 10;
+        int kind = s.kind();
         float u;
         if (kind == ShaderGradient.LINEAR) {
-            u = x * a[0] + y * a[1] + a[2];
+            u = x * s.g0() + y * s.g1() + s.g2();
         } else if (kind == ShaderGradient.RADIAL) {
-            float dx = (x - a[0]) * a[2], dy = (y - a[1]) * b[0];
+            float dx = (x - s.g0()) * s.g2(), dy = (y - s.g1()) * s.g3();
             u = (float) Math.sqrt((double) dx * dx + (double) dy * dy);
         } else {
-            double angle = atan2(x - a[0], -(y - a[1])) * 0.15915494;
-            double v = angle - a[2];
+            double angle = atan2(x - s.g0(), -(y - s.g1())) * 0.15915494;
+            double v = angle - s.g2();
             u = (float) (v - Math.floor(v));
         }
         if (s.repeatPeriod() > 0) {
@@ -75,14 +70,5 @@ public final class ShaderGradientEmulator {
             u = s.repeatOrigin() + (d - s.repeatPeriod() * (float) Math.floor(d / s.repeatPeriod()));
         }
         return u;
-    }
-
-    /** 区間を重ねたときの 1 画素の色。どの区間も塗らなければ 0（抜け）。重なれば最初のもの。 */
-    public static int colorOf(List<ShaderGradient> segments, float x, float y) {
-        for (ShaderGradient s : segments) {
-            Integer c = colorOf(s, x, y);
-            if (c != null) return c;
-        }
-        return 0;
     }
 }

@@ -36,8 +36,8 @@ public interface GpuSink extends GpuLayerSink {
                               int[] colors, float[] widths, GpuClip[] clips, float opacity);
 
     /**
-     * 角丸矩形をシェーダーのグラデーション（{@link ShaderGradient} の 1 区間）で塗る。グラデーションの座標は {@code (dx, dy)} ずらして読む
-     * （{@link ShaderGradient#shiftedA}。描く項目の基準のずれ。M3b-4.30f）。
+     * 角丸矩形をシェーダーのグラデーション（{@link ShaderGradient}。多段の 1 命令）で塗る。グラデーションの座標は {@code (dx, dy)} ずらして読む
+     * （{@link ShaderGradient#shifted}。描く項目の基準のずれ。M3b-4.30f）。
      */
     default boolean fillGradient(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
                                  ShaderGradient gradient, float dx, float dy, GpuClip[] clips, float opacity) {

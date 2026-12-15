@@ -47,7 +47,7 @@ class TypedGradientsTest {
         CssGradient.Gradient lower = CssGradient.parse("radial-gradient(circle closest-side at right 10px top 20%, red, blue 40%)");
         CssGradient.Gradient upper = CssGradient.parse("RADIAL-GRADIENT(CIRCLE Closest-Side AT RIGHT 10PX TOP 20%, RED, BLUE 40%)");
         Rect tile = new Rect(0, 0, 100, 60);
-        assertEquals(Gradients.shaderGradients(lower, tile, VW, VH, 16, 16), Gradients.shaderGradients(upper, tile, VW, VH, 16, 16));
+        assertEquals(Gradients.shaderGradient(lower, tile, VW, VH, 16, 16), Gradients.shaderGradient(upper, tile, VW, VH, 16, 16));
         assertNull(CssGradient.parse("radial-gradient(at, red, blue)"), "at の後ろに位置が無ければ無効");
     }
 

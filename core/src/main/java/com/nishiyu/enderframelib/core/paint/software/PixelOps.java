@@ -221,62 +221,36 @@ final class PixelOps {
     }
 
     /**
-     * グラデーションで形を塗る命令。同じ形の勾配の区間が続けて記録されたら 1 つの命令に束ね（{@link #add}）、実行の前に 1 本の表
-     * {@link GradientRamp} に畳む（M3g-4 ③）。画素ごとに位置を 1 度だけ求めて表を引く。
+     * グラデーションで形を塗る命令（多段の勾配 1 つ。M9-3B ②）。実行の前に表 {@link GradientRamp} を作り（M3g-4 ③）、画素ごとに位置を
+     * 1 度だけ求めて表を引く。
      */
     static final class GradientOp extends Op {
         Matrix2D inv;
         Clip clip;
         boolean clipped, axis;
         float opacity, sx0, sy0, sx1, sy1, scale, fIx0, fIx1, fIy0, fIy1;
-        /** 束ねた区間（同じ形。{@link GradientRamp#sameShape}）と、座標に足すずれ（描く項目の基準のずれ。M3b-4.30f）。 */
-        ShaderGradient[] segs = new ShaderGradient[4];
-        int segCount;
+        /** 多段の勾配（1 つの命令。M9-3B ②）と、座標に足すずれ（描く項目の基準のずれ。M3b-4.30f）。 */
+        ShaderGradient gradient;
         float gdx, gdy;
         float[] rx, ry, lxs, lys;
         int spLo, spHi;
         int[] colFinal;
-        float[] colU;
         boolean hasCol;
         /** 斜めの姿勢で描く範囲（{@link PaintOp#bounded} と同じ。M3e-2）。外接矩形のうち四角形に触れない画素は評価しない。 */
         boolean bounded;
         final double[] bound = new double[8];
         final GradientRamp ramp = new GradientRamp();
 
-        /** 区間 {@code g} を束ねる（記録の時）。 */
-        void add(ShaderGradient g) {
-            if (segCount == segs.length) segs = java.util.Arrays.copyOf(segs, segCount * 2);
-            segs[segCount++] = g;
-        }
-
-        /**
-         * 区間 {@code g}（ずれ {@code (dx, dy)}）を、この命令に束ねてよいか: 同じ勾配の続きの区間（最後の区間の終わりから始まり、手前を閉じる。
-         * 別の背景の層の勾配は形が同じでも束ねない。層ごとに縁の被覆率を掛けて重ねるので）で、形・範囲・姿勢・角・クリップ・不透明度が同じ。
-         */
-        boolean accepts(ShaderGradient g, float dx, float dy, int[] r, Matrix2D inv, float x0, float y0, float x1, float y1,
-                        float[] rx, float[] ry, Clip clip, float opacity) {
-            return segCount > 0 && GradientRamp.continues(segs[segCount - 1], g) && GradientRamp.sameShape(segs[0], gdx, gdy, g, dx, dy)
-                    && this.x0 == r[0] && this.y0 == r[1]
-                    && this.x1 == r[2] && this.y1 == r[3] && sx0 == x0 && sy0 == y0 && sx1 == x1 && sy1 == y1 && this.opacity == opacity
-                    && inv.equals(this.inv) && java.util.Arrays.equals(this.rx, rx) && java.util.Arrays.equals(this.ry, ry)
-                    && java.util.Objects.equals(this.clip, clip);
-        }
-
         /** 表を作り、列の中で色が一定なら列ごとの位置と色を先に求める（実行の前に呼び出しスレッドで 1 度）。 */
         @Override
         void seal() {
-            ramp.build(segs, segCount, gdx, gdy);
+            ramp.build(gradient, gdx, gdy);
             hasCol = false;
             if (axis && spHi > spLo && ramp.constantAlongColumns()) {
-                if (colFinal == null || colFinal.length < spHi - spLo) {
-                    colFinal = new int[spHi - spLo];
-                    colU = new float[spHi - spLo];
-                }
+                if (colFinal == null || colFinal.length < spHi - spLo) colFinal = new int[spHi - spLo];
                 hasCol = true;
                 for (int x = spLo; x < spHi; x++) {
-                    float u = ramp.position(lxs[x - x0], lys[0]);
-                    colU[x - spLo] = u;
-                    colFinal[x - spLo] = spanColor(ramp.colorAt(u), opacity);
+                    colFinal[x - spLo] = spanColor(ramp.colorAt(ramp.position(lxs[x - x0], lys[0])), opacity);
                 }
             }
         }
@@ -295,24 +269,15 @@ final class PixelOps {
                         paintGradientPixels(px, w, y, dy, ax0, a, inv, clip, clipped, opacity, shader, sx0, sy0, sx1, sy1, rx, ry, scale, fIx0, fIx1, fIy0, fIy1);
                         if (hasCol) {
                             for (int x = a; x < b; x++) {
-                                float u = colU[x - spLo];
-                                if (shader.layered(u)) px[base + x] = shader.paint(u, px[base + x], 1f, opacity);
-                                else {
-                                    int c = colFinal[x - spLo];
-                                    if (c != 0) px[base + x] = SoftShapes.over(c, px[base + x]);
-                                }
+                                int c = colFinal[x - spLo];
+                                if (c != 0) px[base + x] = SoftShapes.over(c, px[base + x]);
                             }
                         } else if (rowConst) {
                             if (b > a) {
-                                float u = shader.position(lxs[a - x0], lyRow);
-                                if (shader.layered(u)) {
-                                    for (int x = a; x < b; x++) px[base + x] = shader.paint(u, px[base + x], 1f, opacity);
-                                } else {
-                                    int c = spanColor(shader.colorAt(u), opacity);
-                                    if (c != 0) {
-                                        if ((c >>> 24) == 255) java.util.Arrays.fill(px, base + a, base + b, c);
-                                        else for (int x = a; x < b; x++) px[base + x] = SoftShapes.over(c, px[base + x]);
-                                    }
+                                int c = spanColor(shader.colorAt(shader.position(lxs[a - x0], lyRow)), opacity);
+                                if (c != 0) {
+                                    if ((c >>> 24) == 255) java.util.Arrays.fill(px, base + a, base + b, c);
+                                    else for (int x = a; x < b; x++) px[base + x] = SoftShapes.over(c, px[base + x]);
                                 }
                             }
                         } else {

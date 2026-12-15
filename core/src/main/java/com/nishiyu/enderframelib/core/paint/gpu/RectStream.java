@@ -107,6 +107,12 @@ public final class RectStream implements AutoCloseable {
         return accepts(pose, x0, y0, x1, y1, rx, ry, clips, opacity, 2);
     }
 
+    /** 多段のグラデーション {@code g}（主のスロット＋停止点の数で決まる続きのスロット。{@link GpuRecords#gradientSlots}）を受け取れるか。 */
+    public boolean acceptsGradient(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry, ShaderGradient g,
+                                   GpuClip[] clips, float opacity) {
+        return accepts(pose, x0, y0, x1, y1, rx, ry, clips, opacity, 1 + GpuRecords.gradientSlots(g.stopCount()));
+    }
+
     public boolean acceptsOuterShadow(Matrix2D pose, float qx0, float qy0, float qx1, float qy1, GpuClip[] clips, float opacity) {
         return accepts(pose, qx0, qy0, qx1, qy1, ZERO4, ZERO4, clips, opacity, 2);
     }
@@ -276,16 +282,14 @@ public final class RectStream implements AutoCloseable {
         trees.setExtDash(nextExtSlot(), bx, by, cxm, cym, pcx, pcy, period, dash, round, thickness);
     }
 
-    /** グラデーションの位置の値をずらして写す作業表（{@code PropertyTrees#setPrimitiveGradient} がその場で写す）。 */
-    private final float[] gradAScratch = new float[4];
-
     public void pushGradient(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
                              ShaderGradient g, float dx, float dy, GpuClip[] clips, float opacity) {
         int k = open(pose, GpuRecords.OP_GRADIENT, x0, y0, x1, y1, 0, clips, opacity, 1f / Math.max((float) pose.meanScale(), 0.01f));
         trees.setPrimitiveRadiiXY(k, rx, ry);
-        float[] a = gradAScratch;
-        for (int i = 0; i < 4; i++) a[i] = g.shiftedA(i, dx, dy);
-        trees.setPrimitiveGradient(nextExtSlot(), a, g.gradB(), g.repeatOrigin(), g.repeatPeriod(), g.color0(), g.color1());
+        int ext = nextExtSlot();
+        for (int s = GpuRecords.gradientSlots(g.stopCount()); s > 1; s--) nextExtSlot(); // 停止点の続きのスロット（連続。acceptsGradient が数えた）
+        trees.setPrimitiveGradient(ext, g.kind(), g.shifted(0, dx, dy), g.shifted(1, dx, dy), g.shifted(2, dx, dy), g.g3(),
+                g.repeatOrigin(), g.repeatPeriod(), g.positions(), g.hints(), g.colors());
     }
 
     public void pushOuterShadow(Matrix2D pose, float qx0, float qy0, float qx1, float qy1,
