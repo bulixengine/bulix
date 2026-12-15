@@ -7,7 +7,6 @@ core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/GlDevice.java | 62
 core/src/main/java/com/nishiyu/enderframelib/api/ui/UI.java | 679
 core/src/main/java/com/nishiyu/enderframelib/common/UiInput.java | 618
 core/src/main/java/com/nishiyu/enderframelib/core/net/SafeHttpClient.java | 698
-core/src/main/java/com/nishiyu/enderframelib/core/paint/BoxDecorations.java | 677
 core/src/main/java/com/nishiyu/enderframelib/core/paint/Gradients.java | 701
 core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRenderBackend.java | 635
 core/src/main/java/com/nishiyu/enderframelib/core/raster/svg/SvgRenderer.java | 643

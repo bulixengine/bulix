@@ -98,7 +98,7 @@ final class TablePartBackground {
                 addElement(elements, ElementType.RECT, r.x(), r.y(), r.w(), r.h(), "", 0, bgColor, passiveEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur,
                         colorBgAnim, meta, PaintSupport.partKey(box, PaintParts.fragment(i)));
             }
-            decor.drawImageLayers(elements, box, id, layers, "_bgl", i, cellClip, radii, border, passiveEvents, fontHVal, ox, oy);
+            decor.layerImages.drawImageLayers(elements, box, id, layers, "_bgl", i, cellClip, radii, border, passiveEvents, fontHVal, ox, oy);
         }
     }
 }

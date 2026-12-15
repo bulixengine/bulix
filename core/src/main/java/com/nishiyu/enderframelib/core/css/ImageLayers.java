@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.css;
 import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
+import com.nishiyu.enderframelib.core.media.ImageChoice;
 import com.nishiyu.enderframelib.core.media.ImageSources;
 
 import java.util.ArrayList;
@@ -11,8 +12,8 @@ import java.util.Locale;
 
 /**
  * {@code background-image}・{@code mask-image} の算出値（{@code <image> | none} のカンマ区切りの層）を、層ごとの書き方と画像の種類に 1 回だけ
- * 分けた値（M9-3A）。種類は字句の木の先頭の関数・字句で決める（大文字・小文字に依らない）。層の画像の中身（勾配の色・URL の取得）は描画が層の
- * 書き方から読む（M9-3B で型へ移す）。
+ * 分けた値（M9-3A）。種類は字句の木の先頭の関数・字句で決める（大文字・小文字に依らない）。{@code url()} の URL と {@code image-set()} の
+ * 候補もここで 1 回だけ読み（M9-3B。描画は密度を選ぶだけ）、勾配の中身は描画が層の書き方から読む。
  *
  * <p>何が壊れていたか: 以前は算出値を文字列のまま持ち、層の費用の見積もり（{@code LayerCost}）が {@code "linear-gradient("} などの部分文字列を
  * 大文字・小文字を区別して数え（{@code LINEAR-GRADIENT(} は単色の重みだった）、マスクの有無は描画が層を組むたびに区切り直していた。</p>
@@ -25,37 +26,87 @@ public final class ImageLayers {
     private final String text;
     private final List<String> texts;
     private final Kind[] kinds;
+    /** 層ごとの {@code url()} の URL（{@code URL} の層だけ。他は null）。 */
+    private final String[] urls;
+    /** 層ごとの {@code image-set()} の候補（{@code IMAGE_SET} の層だけ。他は null）。 */
+    private final List<ImageSources.Candidate>[] sets;
     /** 描いて使える層（URL・勾配・1 倍の密度で選べる {@code image-set()}）がある。マスクの有無（{@code SceneLayerProps}）。 */
     private final boolean paints;
 
-    private ImageLayers(String text, List<String> texts, Kind[] kinds, boolean paints) {
+    private ImageLayers(String text, List<String> texts, Kind[] kinds, String[] urls, List<ImageSources.Candidate>[] sets, boolean paints) {
         this.text = text;
         this.texts = texts;
         this.kinds = kinds;
+        this.urls = urls;
+        this.sets = sets;
         this.paints = paints;
     }
 
     /** 字句がちょうど {@code none} の値（初期値・一括指定が配る値。要素ごとに解いて作らない）。 */
-    private static final ImageLayers NONE = new ImageLayers("none", List.of("none"), new Kind[]{Kind.NONE}, false);
+    @SuppressWarnings("unchecked")
+    private static final ImageLayers NONE = new ImageLayers("none", List.of("none"), new Kind[]{Kind.NONE}, new String[1], new List[1], false);
 
     /** 値を読む。null は null。 */
+    @SuppressWarnings("unchecked")
     public static ImageLayers parse(String value) {
         if (value == null) return null;
         if ("none".equals(value)) return NONE;
         List<String> texts = new ArrayList<>();
         List<Kind> kinds = new ArrayList<>();
+        List<String> urls = new ArrayList<>();
+        List<List<ImageSources.Candidate>> sets = new ArrayList<>();
         boolean paints = false;
         for (List<ComponentValue> part : CssSyntax.split(CssSyntax.parseComponentValues(value), Type.COMMA)) {
             List<ComponentValue> layer = CssSyntax.trim(part);
             String t = CssSyntax.serialize(layer).trim();
             if (t.isEmpty()) continue;
             Kind k = kindOf(layer);
+            List<ImageSources.Candidate> set = k == Kind.IMAGE_SET ? ImageSources.imageSetCandidates(t) : null;
             texts.add(t);
             kinds.add(k);
+            urls.add(k == Kind.URL ? urlOf(layer.getFirst()) : null);
+            sets.add(set);
             paints |= k == Kind.URL || k == Kind.LINEAR_GRADIENT || k == Kind.RADIAL_GRADIENT || k == Kind.CONIC_GRADIENT
-                    || k == Kind.IMAGE_SET && ImageSources.selectImageSet(t, 1.0) != null;
+                    || set != null && !set.isEmpty();
         }
-        return new ImageLayers(value, List.copyOf(texts), kinds.toArray(Kind[]::new), paints);
+        return new ImageLayers(value, List.copyOf(texts), kinds.toArray(Kind[]::new), urls.toArray(String[]::new),
+                sets.toArray(List[]::new), paints);
+    }
+
+    /** {@code url(a.png)}（字句 1 つ）・{@code url("a.png")}・{@code src("a.png")} の URL。 */
+    private static String urlOf(ComponentValue v) {
+        if (v instanceof CssSyntax.Function f) {
+            for (ComponentValue a : f.args()) {
+                Token t = CssSyntax.tokenOf(a);
+                if (t != null && t.type() == Type.STRING) return t.value();
+            }
+            return null;
+        }
+        Token t = CssSyntax.tokenOf(v);
+        return t != null && t.type() == Type.URL ? t.value() : null;
+    }
+
+    /**
+     * 層 {@code i} の画像: {@code url()} の URL（密度 1）か、{@code image-set()} の候補から密度 {@code dppx} で選んだもの。勾配・{@code none}・
+     * 読めない層は null。
+     */
+    public ImageChoice image(int i, double dppx) {
+        if (urls[i] != null) return new ImageChoice(urls[i], 1.0);
+        return sets[i] != null ? ImageSources.pick(sets[i], dppx) : null;
+    }
+
+    /** 層が引く全ての画像の URL（{@code url()} と {@code image-set()} の全ての候補）を {@code out} へ足す（箱が固有の大きさを写す。M9-3B）。 */
+    public void collectUrls(List<String> out) {
+        for (int i = 0; i < kinds.length; i++) {
+            if (urls[i] != null) out.add(urls[i]);
+            if (sets[i] != null) for (ImageSources.Candidate c : sets[i]) out.add(c.url());
+        }
+    }
+
+    /** 層 {@code i} が勾配（線形・放射・円錐。{@code repeating-}・{@code -webkit-} を含む）か。 */
+    public boolean gradient(int i) {
+        Kind k = kinds[i];
+        return k == Kind.LINEAR_GRADIENT || k == Kind.RADIAL_GRADIENT || k == Kind.CONIC_GRADIENT;
     }
 
     private static Kind kindOf(List<ComponentValue> layer) {
@@ -98,6 +149,11 @@ public final class ImageLayers {
     /** 層ごとの書き方。値が null か層が無ければ {@code ["none"]}（背景・マスクの層の表の数を決める）。 */
     public static List<String> texts(ImageLayers l) {
         return l == null || l.texts.isEmpty() ? List.of("none") : l.texts;
+    }
+
+    /** 値が null か層が無ければ {@code none} だけの値（背景・マスクの層の表の数は {@link #texts} と同じ）。 */
+    public static ImageLayers orNone(ImageLayers l) {
+        return l == null || l.texts.isEmpty() ? NONE : l;
     }
 
     /** {@code none} でない層があるか（重ねの文脈を作るマスク・背景を描く箱）。 */

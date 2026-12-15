@@ -46,8 +46,10 @@ final class MetaWords {
     static final int TEXT = 1 << 14;
     /** 項目の箱に相対の部品の図形 {@code ItemFigure} の参照（M9-3C ②）。 */
     static final int FIGURE = 1 << 15;
+    /** 画像を格子に並べた 1 枚として描く {@code ImageRepeat} の参照（M9-3B）。 */
+    static final int REPEAT = 1 << 16;
     /** 層の指定（いちばん後ろの語。{@link #withLayer}）。 */
-    static final int LAYER = 1 << 16;
+    static final int LAYER = 1 << 17;
     private static final int WORD_FIELDS = (LAYER << 1) - 1;
 
     // ---- 語を持たない真偽の欄 ----
@@ -99,6 +101,7 @@ final class MetaWords {
             if (h.fontFamily() != null) { fl |= FONT; a[p++] = b.ref(h.fontFamily()); }
             if (h.text() != null) { fl |= TEXT; a[p++] = b.ref(h.text()); }
             if (h.figure() != null) { fl |= FIGURE; a[p++] = b.ref(h.figure()); }
+            if (h.imageRepeat() != null) { fl |= REPEAT; a[p++] = b.ref(h.imageRepeat()); }
             if (h.pointerEventsNone()) fl |= POINTER_NONE;
             if (h.relativeOrigin()) fl |= RELATIVE_ORIGIN;
         }
@@ -171,6 +174,7 @@ final class MetaWords {
         if ((fl & FONT) != 0) o.font = (String) r[a[p++]];
         if ((fl & TEXT) != 0) o.textProps = (TextProps) r[a[p++]];
         if ((fl & FIGURE) != 0) o.figure = (ItemFigure) r[a[p++]];
+        if ((fl & REPEAT) != 0) o.imageRepeat = (com.nishiyu.enderframelib.core.paint.model.ImageRepeat) r[a[p++]];
         if ((fl & LAYER) != 0) o.layerSpec = (LayerSpec) r[a[p]];
     }
 

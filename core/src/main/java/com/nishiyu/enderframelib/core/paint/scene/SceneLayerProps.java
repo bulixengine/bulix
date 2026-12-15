@@ -7,7 +7,8 @@ import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
 import com.nishiyu.enderframelib.core.box.DomValues;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
-import com.nishiyu.enderframelib.core.css.CssSyntax;
+import com.nishiyu.enderframelib.core.css.LayerBoxes;
+import com.nishiyu.enderframelib.core.css.MaskModes;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.WillChange;
@@ -141,7 +142,7 @@ final class SceneLayerProps {
             float[] padding = {bL, bT, Math.max(0f, w - bL - bR), Math.max(0f, h - bT - bB)};
             float[] content = {padding[0] + pL, padding[1] + pT, Math.max(0f, padding[2] - pL - pR), Math.max(0f, padding[3] - pT - pB)};
             clip = ClipShape.of(v.clipPath, ClipShape.Context.of(border, padding, content, vw, vh, fontPx, rootFontPx));
-            boolean luminance = masked && maskIsLuminance(v.maskMode);
+            boolean luminance = masked && MaskModes.luminance(v.maskMode);
             List<FilterOp> backdropFilters = FilterOp.resolve(v.backdropFilter, new FilterOp.Context(vw, vh, fontPx, rootFontPx, fgColor));
             ClipShape backdropShape = null;
             if (!backdropFilters.isEmpty()) { // 背景のフィルターを貼る形は枠の箱と角丸
@@ -217,19 +218,9 @@ final class SceneLayerProps {
 
     static boolean styleHasMask(ComputedStyle style) {
         VisualStyle v = style.typed().visual;
-        if (v.backgroundClip != null) {
-            for (String c : CssSyntax.parseCommaList(v.backgroundClip)) {
-                if ("text".equalsIgnoreCase(c.trim())) return true;
-            }
-        }
+        if (LayerBoxes.anyText(v.backgroundClip)) return true;
         // 描いて使える層（URL・勾配・1 倍の密度で選べる image-set()）は算出値を組むときに分けてある（M9-3A）
         return v.maskImage != null && v.maskImage.paints();
-    }
-
-    private static boolean maskIsLuminance(String maskMode) {
-        if (maskMode == null || maskMode.isBlank()) return false;
-        List<String> list = CssSyntax.parseCommaList(maskMode);
-        return !list.isEmpty() && "luminance".equalsIgnoreCase(list.getFirst().trim());
     }
 
     static boolean isNone(String value) {

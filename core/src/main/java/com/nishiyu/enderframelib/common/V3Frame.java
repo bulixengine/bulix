@@ -323,6 +323,25 @@ final class V3Frame {
         return b.node == node && b.kind != com.nishiyu.enderframelib.core.box.BoxKind.TEXT ? new com.nishiyu.enderframelib.core.css.ComputedStyle(b.style) : null;
     }
 
+    /**
+     * 背景かマスクが画像の URL を引く要素を {@code out} へ渡す（画像が届いたら箱を作り直して固有の大きさを写し直す。M9-3B。
+     * {@link com.nishiyu.enderframelib.core.box.LayerImageSizes}）。箱の木を 1 度たどる。
+     */
+    void imageLayerElements(java.util.function.Consumer<HtmlNode> out) {
+        com.nishiyu.enderframelib.core.box.BoxNode root = pipeline != null ? pipeline.boxRoot() : null;
+        if (root == null) return;
+        java.util.ArrayDeque<com.nishiyu.enderframelib.core.box.BoxNode> stack = new java.util.ArrayDeque<>();
+        stack.push(root);
+        while (!stack.isEmpty()) {
+            com.nishiyu.enderframelib.core.box.BoxNode b = stack.pop();
+            if (b.node != null && b.node.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.ELEMENT
+                    && com.nishiyu.enderframelib.core.box.LayerImageSizes.referencesImages(b.style)) {
+                out.accept(b.node);
+            }
+            for (int i = 0, n = b.children.size(); i < n; i++) stack.push(b.children.get(i));
+        }
+    }
+
     /** 前回の木と記憶を捨てて次のフレームで全体を作る（トランジションの履歴と覚えたスクロール量は引き継ぐ）。 */
     void rebuildKeepingHistory() {
         Map<HtmlNode, com.nishiyu.enderframelib.core.css.Style> before = pipeline != null && pipeline.boxRoot() != null

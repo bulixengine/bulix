@@ -5,16 +5,15 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.BoxGeomStyle;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
+import com.nishiyu.enderframelib.core.css.LayerBoxes;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
-import com.nishiyu.enderframelib.core.raster.svg.SvgImage;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 
 import java.util.List;
-import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.model.*;
 import com.nishiyu.enderframelib.core.css.model.BorderStyle;
 import static com.nishiyu.enderframelib.core.paint.PaintSupport.addElement;
@@ -30,13 +29,14 @@ public final class BoxDecorationPainter {
     private int rootW;
     private int rootH;
     private final AtomicInteger fragIds;
-    private final ItemProps scratchGradientEvents = new ItemProps();
     private final BorderSpec scratchBorder = new BorderSpec();
     private final int[] scratchBorderColors = new int[4];
     private final String[] scratchBorderStyles = new String[4];
     private final float[] scratchLegendAt = new float[2];
     /** 描いている層の置き場所と部分矩形の上書き（生成器で共有する。{@link BoxItemPainter#drawBox} が置く）。 */
     final PaintBounds bounds = new PaintBounds();
+    /** 背景・マスクの画像の層と枠の画像（{@link LayerImagePainter}）。 */
+    final LayerImagePainter layerImages = new LayerImagePainter(this);
 
     void withBounds(SceneLayer box, float x, float y, float w, float h, boolean zeroEdges, Runnable action) {
         bounds.with(box, x, y, w, h, zeroEdges, action);
@@ -231,7 +231,7 @@ public final class BoxDecorationPainter {
         for (BoxDecorations.BackgroundLayer l : layers) any |= l.url() != null || l.isGradient();
         if (!any) return;
         int frag = fragIds.getAndIncrement();
-        bounds.with(box, fx, fy, fw, fh, true, () -> drawImageLayers(elements, box, id, layers, "_f" + frag + "_bgl", frag, clip, radii, border, events, fontHVal, ox, oy));
+        bounds.with(box, fx, fy, fw, fh, true, () -> layerImages.drawImageLayers(elements, box, id, layers, "_f" + frag + "_bgl", frag, clip, radii, border, events, fontHVal, ox, oy));
     }
 
     /**
@@ -334,7 +334,7 @@ public final class BoxDecorationPainter {
             if (shadows.get(i).inset()) { hasInset = true; break; }
         }
         if (!hasInset) return;
-        BoxDecorations.Rect pad = bounds.area(box, "padding-box");
+        BoxDecorations.Rect pad = bounds.area(box, LayerBoxes.Box.PADDING_BOX);
         if (pad.w() <= 0 || pad.h() <= 0) return;
         ClipRect padClip = intersectClip(elements, clip, pad, border.innerRadii(), id);
         ItemProps events = ItemProps.parent(id);
@@ -397,12 +397,12 @@ public final class BoxDecorationPainter {
         } else {
             // background-clip が border-box でなければ、色は箱の内側だけに塗る。_bg はヒットテストと
             // 状態の受け口なので箱いっぱいのまま残し、色だけを切った矩形に移す
-            String colorClip = BoxDecorations.colorClip(box.style);
+            LayerBoxes.Box colorClip = BoxDecorations.colorClip(box.style);
             int bgFill = bgColor;
-            if (bgColor != 0x00000000 && !"border-box".equals(colorClip)) {
+            if (bgColor != 0x00000000 && colorClip != LayerBoxes.Box.BORDER_BOX) {
                 bgFill = 0x00000000;
                 BoxDecorations.Rect area = bounds.area(box, colorClip);
-                Corners areaRadii = "padding-box".equals(colorClip) ? border.innerRadii() : null;
+                Corners areaRadii = colorClip == LayerBoxes.Box.PADDING_BOX ? border.innerRadii() : null;
                 int bglCount = BoxDecorations.layersView(box.style, 1.0).size();
                 long bglKey = PaintSupport.partKey(box, PaintParts.backgroundTile(bglCount, 0));
                 addElement(elements, ElementType.RECT,
@@ -414,7 +414,7 @@ public final class BoxDecorationPainter {
             drawBackgroundImages(elements, box, id, normalizedClip, radii, border, passiveBorderEvents, fontHVal, ox, oy);
             drawInsetShadows(elements, box, id, shadows, border, normalizedClip, fontHVal, ox, oy);
             // border-image（9-slice）が描ければ、枠線の通常の描画に代わる（枠線の太さは配置にそのまま効く）
-            if (!drawBorderImage(elements, box, id, normalizedClip, passiveBorderEvents, fontHVal, ox, oy)) {
+            if (!layerImages.drawBorderImage(elements, box, id, normalizedClip, passiveBorderEvents, fontHVal, ox, oy)) {
                 drawBorder(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
             }
         }
@@ -447,7 +447,7 @@ public final class BoxDecorationPainter {
      */
     void drawBackgroundImages(OpList elements, SceneLayer box, String id, ClipRect clip, Corners radii,
                                       BorderSpec border, ItemProps events, float fontHVal, float ox, float oy) {
-        drawImageLayers(elements, box, id, BoxDecorations.layersView(box.style, devicePixelRatio), "_bgl", -1, clip, radii, border, events, fontHVal, ox, oy);
+        layerImages.drawImageLayers(elements, box, id, BoxDecorations.layersView(box.style, devicePixelRatio), "_bgl", -1, clip, radii, border, events, fontHVal, ox, oy);
     }
 
     /**
@@ -462,126 +462,7 @@ public final class BoxDecorationPainter {
                                 BorderSpec border, float fontHVal, float ox, float oy) {
         ItemProps events = ItemProps.parent(id);
         events.pointerEventsNone();
-        drawImageLayers(elements, box, id, BoxDecorations.maskLayersView(box.style, devicePixelRatio), "_mask", -1, clip, radii, border, events, fontHVal, ox, oy);
-    }
-
-    private static RenderMeta layerMeta(ClipRect clip, Corners radii, float fontHVal, float ox, float oy) {
-        return new RenderMeta(clip, radii, null, fontHVal, 0f, 0f, ox, oy, 1, false, null);
-    }
-
-    /** {@code currentColor} になる色（要素の {@code color}）。 */
-    private static int currentColor(SceneLayer box) {
-        return box.style.typed().inheritedPaint.color;
-    }
-
-    void drawImageLayers(OpList elements, SceneLayer box, String id, List<BoxDecorations.BackgroundLayer> layers,
-                                 String idInfix, int frag, ClipRect clip, Corners radii, BorderSpec border, ItemProps events,
-                                 float fontHVal, float ox, float oy) {
-        for (int i = layers.size() - 1; i >= 0; i--) {
-            BoxDecorations.BackgroundLayer layer = layers.get(i);
-            String url = layer.url();
-            Gradients.Gradient gradient = layer.isGradient() ? Gradients.parse(com.nishiyu.enderframelib.core.css.ColorParser.withCurrentColor(layer.image(), currentColor(box))) : null;
-            if (url == null && gradient == null) continue;
-
-            int[] intrinsic = PaintServices.intrinsicSize(url);
-            if (intrinsic != null && layer.density() != 1.0) {
-                // image-set() の解像度（2x なら画像の画素数の半分が CSS px の大きさ）
-                intrinsic = new int[]{(int) Math.max(1, Math.round(intrinsic[0] / layer.density())),
-                        (int) Math.max(1, Math.round(intrinsic[1] / layer.density()))};
-            }
-            SvgImage svgLayer = url != null && SvgImage.looksLikeSvg(url) ? PaintServices.svg(url) : null;
-            if (svgLayer != null && intrinsic == null) {
-                intrinsic = new int[]{(int) Math.max(1, Math.round(svgLayer.width() / layer.density())),
-                        (int) Math.max(1, Math.round(svgLayer.height() / layer.density()))};
-            }
-            BoxDecorations.Rect paint = bounds.area(box, layer.clip());
-            Corners paintRadii = "border-box".equals(layer.clip()) ? radii : border.innerRadii();
-            RenderMeta imageMeta = null;
-            RenderMeta exactMeta = null;
-
-            List<BoxDecorations.Rect> tiles = BoxDecorations.tiles(layer, bounds.area(box, layer.origin()), paint,
-                    intrinsic, rootW, rootH, box.style.fontSizePx(), box.style.rootFontSizePx());
-            int part = 0;
-            boolean maskLayers = "_mask".equals(idInfix);
-            float offX = -elements.originX;
-            float offY = -elements.originY;
-            boolean localGradient = offX != 0f || offY != 0f;
-            for (int ti = 0, tn = tiles.size(); ti < tn; ti++) {
-                BoxDecorations.Rect t = tiles.get(ti);
-                if (url != null) {
-                    String tileSrc = url;
-                    if (SvgImage.looksLikeSvg(url)) {
-                        // SVG はタイルの大きさで描く（拡大しても滲まない）。届くまでは描かない
-                        tileSrc = svgLayer == null ? "" : RasterPainting.svgSrc(svgLayer.snapshot(), t.w(), t.h(), ImageFitMode.FILL, t.w(), t.h(), currentColor(box), devicePixelRatio);
-                    }
-                    if (imageMeta == null) {
-                        ClipRect layerClip = intersectClip(elements, clip, paint, paintRadii, id);
-                        imageMeta = new RenderMeta(layerClip, null, null, fontHVal, 0f, 0f, ox, oy, 1, false, null);
-                    }
-                    long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, part)
-                            : maskLayers ? PaintParts.maskTile(i, part) : PaintParts.backgroundTile(i, part));
-                    part++;
-                    addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, t.x(), t.y(), t.w(), t.h(), tileSrc,
-                            0, 0, events, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, imageMeta, bglPartKey);
-                    continue;
-                }
-                // グラデーションはシェーダーが画素ごとに計算して描く（帯・格子の継ぎ目や段が出ない）。
-                // 停止点の多いものは区間ごとに同じ矩形へ重ねる（各区間は自分の範囲の外を捨てる）
-                List<ShaderGradient> shaderGradients = Gradients.shaderGradients(gradient, t, offX, offY, rootW, rootH,
-                        box.style.fontSizePx(), box.style.rootFontSizePx());
-                float gx0 = Math.max(t.x(), paint.x()), gy0 = Math.max(t.y(), paint.y());
-                float gx1 = Math.min(t.x() + t.w(), paint.x() + paint.w()), gy1 = Math.min(t.y() + t.h(), paint.y() + paint.h());
-                if (gx1 <= gx0 || gy1 <= gy0) continue;
-                boolean coversPaint = Math.abs(gx0 - paint.x()) < 0.01f && Math.abs(gy0 - paint.y()) < 0.01f
-                        && Math.abs(gx1 - (paint.x() + paint.w())) < 0.01f && Math.abs(gy1 - (paint.y() + paint.h())) < 0.01f;
-                // 塗る範囲 = 描画領域のとき（ふつうの背景）、角丸の形は描画領域そのもので、祖先のクリップは別に渡す。
-                // 合成した 1 つの角丸矩形（layerClip）は、祖先の縁が円や角丸の箱を切ると、切り口の角に半径を当てて形を歪め、
-                // 祖先が動くと矩形ごと動いてしまう。形（角丸）と切り取り（祖先）を分ければどちらも正確に描ける
-                scratchGradientEvents.copyFrom(events);
-                for (int si = 0, sn = shaderGradients.size(); si < sn; si++) {
-                    ShaderGradient segment = shaderGradients.get(si);
-                    scratchGradientEvents.shaderGradient(segment, localGradient);
-                    long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, part)
-                            : maskLayers ? PaintParts.maskTile(i, part) : PaintParts.backgroundTile(i, part));
-                    part++;
-                    RenderMeta gradientMeta;
-                    if (coversPaint) {
-                        gradientMeta = layerMeta(clip, paintRadii, fontHVal, ox, oy);
-                    } else {
-                        if (imageMeta == null) imageMeta = layerMeta(intersectClip(elements, clip, paint, paintRadii, id), null, fontHVal, ox, oy);
-                        gradientMeta = imageMeta;
-                    }
-                    addElement(elements, ElementType.RECT, gx0, gy0, gx1 - gx0, gy1 - gy0, "",
-                            0, 0, scratchGradientEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, gradientMeta, bglPartKey);
-                }
-            }
-        }
-    }
-
-    /**
-     * {@code border-image-source}（{@code url()}）があれば、9 つ以内の画像の項目（{@link BorderImage} の区画）として出す。
-     * 画像の大きさが分からない（読み込み前・SVG・失敗）ときは何もせず false（通常の枠線を描く）。
-     * 項目は {@code crop:} の src で元の画像の一部を指すので、どのバックエンドも画像の項目としてそのまま描ける。
-     * {@code border-radius} は枠画像を切らない（仕様どおり）。
-     */
-    private boolean drawBorderImage(OpList elements, SceneLayer box, String id, ClipRect clip, ItemProps events,
-                                    float fontHVal, float ox, float oy) {
-        String url = BorderImage.sourceUrl(box.style);
-        if (url == null || url.isEmpty() || SvgImage.looksLikeSvg(url)) return false;
-        int[] size = PaintServices.imagePixelSize(url);
-        if (size == null || size[0] <= 0 || size[1] <= 0) return false;
-        List<BorderImage.Cell> cells = BorderImage.cells(box.style, size[0], size[1], bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box),
-                new float[]{bounds.bT(box), bounds.bR(box), bounds.bB(box), bounds.bL(box)});
-        if (cells.isEmpty()) return false;
-        RenderMeta meta = new RenderMeta(clip, null, null, fontHVal, ox, oy, 1, false);
-        int part = 0;
-        for (BorderImage.Cell c : cells) {
-            long biKey = PaintSupport.partKey(box, PaintParts.borderImage(part));
-            addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, c.dx(), c.dy(), c.dw(), c.dh(),
-                    com.nishiyu.enderframelib.core.paint.CropSrc.of(c.sx(), c.sy(), c.sw(), c.sh(), url),
-                    0, 0, events, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, meta, biKey);
-        }
-        return true;
+        layerImages.drawImageLayers(elements, box, id, BoxDecorations.maskLayersView(box.style, devicePixelRatio), "_mask", -1, clip, radii, border, events, fontHVal, ox, oy);
     }
 
     /** 角丸なら枠の領域だけを塗る 1 部品、そうでなければ辺ごとの帯。 */

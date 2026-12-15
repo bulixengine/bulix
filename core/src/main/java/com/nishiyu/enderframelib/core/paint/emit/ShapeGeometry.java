@@ -149,13 +149,23 @@ public final class ShapeGeometry {
         float fontPx = el.fontHeight() > 0 ? el.fontHeight() : 16f;
         ImagePlacement pl = ObjectFit.place(el.fitMode(), position, iw, ih, w, h, fontPx);
         if (!(pl.w() > 0) || !(pl.h() > 0)) return null;
-        float px0 = x0 + pl.x(), py0 = y0 + pl.y();
-        float sx = pmW / pl.w(), sy = pmH / pl.h();
+        return placed(x0, y0, w, h, x0 + pl.x(), y0 + pl.y(), pl.w(), pl.h(), pmW, pmH, scale);
+    }
+
+    /** 箱 {@code (x0, y0, w, h)} いっぱいに伸ばして貼る画像（{@code fill}。敷き詰めの背景のタイル 1 枚。M9-3B）。 */
+    public static Image fill(float x0, float y0, float w, float h, int pmW, int pmH, float scale) {
+        if (!(w > 0) || !(h > 0)) return null;
+        return placed(x0, y0, w, h, x0, y0, w, h, pmW, pmH, scale);
+    }
+
+    private static Image placed(float x0, float y0, float w, float h, float px0, float py0, float plW, float plH,
+                                int pmW, int pmH, float scale) {
+        float sx = pmW / plW, sy = pmH / plH;
         // 縮小するときは対象の画素の中を複数点で標本化して、折り返しの粗さを抑える
         int taps = (int) Math.min(4, Math.max(1, Math.ceil(Math.max(sx, sy) / Math.max(scale, 0.01f))));
         float m = 1f / Math.max(scale, 0.01f);
-        return new Image(px0, py0, pl.w(), pl.h(), sx, sy, taps,
-                Math.max(x0 - m, px0), Math.max(y0 - m, py0), Math.min(x0 + w + m, px0 + pl.w()), Math.min(y0 + h + m, py0 + pl.h()));
+        return new Image(px0, py0, plW, plH, sx, sy, taps,
+                Math.max(x0 - m, px0), Math.max(y0 - m, py0), Math.min(x0 + w + m, px0 + plW), Math.min(y0 + h + m, py0 + plH));
     }
 
     // ------------------------------------------------------------------ 字形の置き方

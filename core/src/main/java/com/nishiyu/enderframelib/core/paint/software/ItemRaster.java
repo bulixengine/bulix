@@ -22,6 +22,7 @@ import com.nishiyu.enderframelib.core.paint.model.HostContent;
 import com.nishiyu.enderframelib.core.paint.model.ItemFigure;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import com.nishiyu.enderframelib.core.paint.model.ImageRepeat;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 
@@ -29,6 +30,10 @@ import com.nishiyu.enderframelib.core.raster.Pixmap;
 final class ItemRaster {
 
     private final SceneRasterizer backend;
+    /** 敷き詰めの背景の画像を格子に並べた 1 枚（M9-3B）。この描画器だけが使う。 */
+    private final RepeatedImages repeated = new RepeatedImages();
+    /** 伸び縮みさせたタイルを 1 枚ずつ貼る塊の、タイルの数の上限（超えたら並べた 1 枚を貼る。継ぎ目の画素は隣と混ざる）。 */
+    private static final int PER_TILE_LIMIT = 400;
 
     ItemRaster(SceneRasterizer backend) {
         this.backend = backend;
@@ -346,10 +351,35 @@ final class ItemRaster {
         if (texture != null && GpuAttempt.externalTexture(backend.route.current(), el, texture, rx, ry, res.pose(), clip, opacity, scale)) return;
         ImageProvider.Image img = backend.resources.images().load(el, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale));
         if (img == null || img.pixmap().width() <= 0 || img.pixmap().height() <= 0) return;
+        ImageRepeat rep = el.imageRepeat();
+        if (rep != null) {
+            // 画像を格子に並べた塊（敷き詰めの背景。M9-3B）。タイルを伸び縮みさせるなら 1 枚ずつ貼る（タイルの縁は自分の画素で止め、
+            // 隣のタイルと混ぜない）。画素どおりの大きさなら、並べた 1 枚を貼る（継ぎ目の画素も同じ）
+            Pixmap tile = img.pixmap();
+            float tw = w / rep.x(), th = h / rep.y();
+            boolean resampled = Math.abs(tw * scale - tile.width()) > 0.01f || Math.abs(th * scale - tile.height()) > 0.01f;
+            if (resampled && rep.x() * rep.y() <= PER_TILE_LIMIT) {
+                for (int j = 0; j < rep.y(); j++) {
+                    for (int i = 0; i < rep.x(); i++) {
+                        float tx = x0 + i * tw, ty = y0 + j * th;
+                        ShapeGeometry.Image gi = ShapeGeometry.fill(tx, ty, tw, th, tile.width(), tile.height(), scale);
+                        if (gi != null) paintImage(tile, gi, tx, ty, tw, th, rx, ry, res, clip, opacity, scale);
+                    }
+                }
+                return;
+            }
+            if ((img = repeated.of(img, rep)) == null) return;
+        }
         Pixmap pm = img.pixmap();
         float iw = img.cssW() > 0 ? img.cssW() : pm.width(), ih = img.cssH() > 0 ? img.cssH() : pm.height();
         ShapeGeometry.Image gi = ShapeGeometry.image(el, iw, ih, pm.width(), pm.height(), scale);
         if (gi == null) return;
+        paintImage(pm, gi, x0, y0, w, h, rx, ry, res, clip, opacity, scale);
+    }
+
+    /** 画素 {@code pm} を置き方 {@code gi} で、箱 {@code (x0, y0, w, h)}（角の丸み {@code rx}・{@code ry}）の中へ貼る。 */
+    private void paintImage(Pixmap pm, ShapeGeometry.Image gi, float x0, float y0, float w, float h, float[] rx, float[] ry,
+                            Resolved res, Clip clip, float opacity, float scale) {
         float px0 = gi.px0(), py0 = gi.py0(), sx = gi.sx(), sy = gi.sy();
         int taps = gi.taps();
         if (GpuAttempt.image(backend.route.current(), res.pose(), pm, x0, y0, w, h, px0, py0, gi.plW(), gi.plH(), sx, sy, rx, ry, taps, scale, clip, opacity)) return;

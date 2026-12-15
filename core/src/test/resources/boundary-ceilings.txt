@@ -12,7 +12,7 @@
 css-parse/core/paint/BorderImage.java | 19
 css-parse/core/paint/BoxAnimation.java | 14
 css-parse/core/paint/BoxDecorationPainter.java | 1
-css-parse/core/paint/BoxDecorations.java | 39
+css-parse/core/paint/BoxDecorations.java | 16
 css-parse/core/paint/ControlPainter.java | 12
 css-parse/core/paint/CropSrc.java | 5
 css-parse/core/paint/Gradients.java | 55
@@ -26,7 +26,7 @@ css-parse/core/paint/model/ClipShape.java | 1
 css-parse/core/paint/model/TextureRef.java | 8
 css-parse/core/paint/resource/ImageProvider.java | 12
 css-parse/core/paint/scene/SceneHitGeometry.java | 2
-css-parse/core/paint/scene/SceneLayerProps.java | 9
+css-parse/core/paint/scene/SceneLayerProps.java | 3
 css-parse/core/paint/scene/SceneNodes.java | 3
 css-parse/core/paint/scene/Transform2D.java | 2
 css-parse/core/paint/software/CpuLayerStore.java | 2
@@ -56,12 +56,11 @@ unit-table/core/raster/svg/SvgSize.java | 12
 unit-table/core/text/model/FontStyle.java | 1
 physical-out/core/layout/fragment/AnchorPlacement.java | 1
 css-helper/core/paint/BoxAnimation.java | 9
-css-helper/core/paint/BoxDecorationPainter.java | 1
-css-helper/core/paint/BoxDecorations.java | 9
+css-helper/core/paint/BoxDecorations.java | 7
 css-helper/core/paint/ControlPainter.java | 2
 css-helper/core/paint/Gradients.java | 9
+css-helper/core/paint/LayerImagePainter.java | 1
 css-helper/core/paint/OpList.java | 1
 css-helper/core/paint/TextRunPainter.java | 1
 css-helper/core/paint/model/Transforms.java | 1
 css-helper/core/paint/scene/MotionCurve.java | 2
-css-helper/core/paint/scene/SceneLayerProps.java | 1
