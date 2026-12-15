@@ -9,9 +9,6 @@ final class ParserText {
 
     private ParserText() {}
 
-    static final int MAX_TEXT = 16384;
-    static final int MAX_RAW_TEXT = 1 << 20;
-
     static String normalizeText(HtmlTokenizer.Token token, HtmlNode parent) {
         boolean preserveWs = token.isRawText || PRESERVE_WHITESPACE_TAGS.contains(parent.tag);
         if (preserveWs) {

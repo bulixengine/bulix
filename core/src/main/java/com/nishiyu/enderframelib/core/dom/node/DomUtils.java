@@ -64,14 +64,11 @@ public class DomUtils {
         // template の中身は要素の子ではなく content の子
         HtmlNode container = target instanceof HtmlElement el && el.isTemplateElement() ? el.getContent() : target;
         if (container == null) return;
+        HtmlNode parsedRoot = html == null || html.trim().isEmpty() || innerHtmlParser == null ? null : innerHtmlParser.apply(html, target.tag);
+        if (parsedRoot != null) TreeOps.ensureDepth(container, parsedRoot.children); // 断るなら今の子を残す（M6a-6）
         NodeBuild.clearChildren(container);
-        if (html != null && !html.trim().isEmpty()) {
-            if (innerHtmlParser != null) {
-                HtmlNode parsedRoot = innerHtmlParser.apply(html, target.tag);
-                if (parsedRoot != null) {
-                    for (HtmlNode child : parsedRoot.children) NodeBuild.appendChild(container, child);
-                }
-            }
+        if (parsedRoot != null) {
+            for (HtmlNode child : parsedRoot.children) NodeBuild.appendChild(container, child);
         }
     }
 

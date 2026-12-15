@@ -108,7 +108,8 @@ final class BoundaryGuards {
     static final String ELEMENT_DEFINITIONS = "com/nishiyu/enderframelib/core/dom/element/";
 
     /** 文字列を受け取るが CSS の値を読まない口（{@link Guard#CSS_HELPER} の外）: null の代わりの値・プロパティの名前の引き・媒体の URL と要素の id。 */
-    static final Set<String> NOT_VALUE_READS = Set.of("Style#or", "PropertyRegistry#motionChannel", "VideoPlayer#<init>", "MediaControls#sync");
+    static final Set<String> NOT_VALUE_READS = Set.of("Style#or", "PropertyRegistry#motionChannel", "VideoPlayer#<init>", "MediaControls#sync",
+            "MediaControls#pending");
 
     private static final String DOM_PKG = "com/nishiyu/enderframelib/core/dom/";
 

@@ -160,21 +160,18 @@ public class HtmlElement extends HtmlNode implements Element {
     public void setInnerHTML(String html) {
         // template の innerHTML は中身（content）を書き換える。要素の子ではない
         HtmlNode container = isTemplateElement() ? getContent() : this;
+        // 先に解析して深さの上限を確かめる（断るなら今の子を残す。M6a-6）
+        HtmlNode parsedRoot = html == null || html.trim().isEmpty() ? null : DomUtils.innerHtmlParser != null
+                ? DomUtils.innerHtmlParser.apply(html, this.tag)
+                : NodeServices.get().parseFragment(html, this.tag);
+        if (parsedRoot != null) TreeOps.ensureDepth(container, parsedRoot.children);
         // 既存の子をすべて removeChild で切り離す（MutationObserver通知と idMap 解除のため）
         List<HtmlNode> currentChildren = new ArrayList<>(container.children);
         for (HtmlNode child : currentChildren) {
             container.removeChild(child);
         }
-        if (html != null && !html.trim().isEmpty()) {
-            HtmlNode parsedRoot = DomUtils.innerHtmlParser != null
-                    ? DomUtils.innerHtmlParser.apply(html, this.tag)
-                    : NodeServices.get().parseFragment(html, this.tag);
-            if (parsedRoot != null) {
-                List<HtmlNode> newChildren = new ArrayList<>(parsedRoot.children);
-                for (HtmlNode child : newChildren) {
-                    container.appendChild(child);
-                }
-            }
+        if (parsedRoot != null) {
+            for (HtmlNode child : new ArrayList<>(parsedRoot.children)) container.appendChild(child);
         }
     }
 

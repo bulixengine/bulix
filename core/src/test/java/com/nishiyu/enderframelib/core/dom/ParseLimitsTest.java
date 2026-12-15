@@ -50,4 +50,42 @@ public class ParseLimitsTest {
         assertThrows(ParseLimits.HtmlLimitExceededException.class,
                 () -> HtmlParser.parse("<div>".repeat(20), shallow));
     }
+
+    private static HtmlNode first(HtmlNode n, String tag) {
+        if (tag.equals(n.tag)) return n;
+        for (HtmlNode ch : n.children()) {
+            HtmlNode f = first(ch, tag);
+            if (f != null) return f;
+        }
+        return null;
+    }
+
+    /**
+     * M6a-6: 本文・属性・{@code <textarea>}・{@code <style>} の中身を長さで黙って切らない（以前は属性 4,096 字・文字の節 16,384 字・
+     * 生の文字 1 MiB で切っていた。標準にも Chrome にも無い制限）。
+     */
+    @Test
+    void longTextAndAttributesSurviveWhole() {
+        String body = "x".repeat(50_003);
+        String attr = "a".repeat(100 * 1024);
+        String area = "t".repeat(50_000);
+        String css = "/*" + "c".repeat(1 << 21) + "*/";
+        HtmlNode doc = HtmlParser.parseDocument("<style>" + css + "</style><p data-x=\"" + attr + "\">" + body + "</p><textarea>" + area + "</textarea>");
+        HtmlNode p = first(doc, "p");
+        assertEquals(50_003, p.children().getFirst().text().length(), "50,000 字の本文がそのまま残る");
+        assertEquals(attr.length(), p.getAttribute("data-x").length(), "100 KB の属性がそのまま残る");
+        assertEquals(50_000, first(doc, "textarea").getAttribute("value").length(), "<textarea> の値を切らない");
+        assertEquals(css.length(), first(doc, "style").children().getFirst().text().length(), "<style> の中身を切らない");
+    }
+
+    /** M6a-6: 入力の長さの上限は {@code ParseLimits} の 1 か所で、超えたら途中で切らずに解析を断って知らせる（strict でなくても）。 */
+    @Test
+    void inputOverTheCharacterLimitIsRefusedNotCut() {
+        ParseLimits tiny = new ParseLimits(1000, 256, false, 64);
+        assertEquals(1, count(HtmlParser.parse("<p>" + "y".repeat(50) + "</p>", tiny), "p"), "上限の内なら読む");
+        var e = assertThrows(ParseLimits.HtmlLimitExceededException.class,
+                () -> HtmlParser.parseDocument("<p>" + "y".repeat(100) + "</p>", tiny));
+        assertTrue(e.getMessage().contains("64"), e.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> new ParseLimits(10, 10, false, 0), "0 字の上限は作れない");
+    }
 }

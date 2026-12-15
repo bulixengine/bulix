@@ -139,9 +139,25 @@ public interface ImageProvider {
             return this;
         }
 
-        /** 再生中の GIF・動画があるか。true の間は描き直し続ける（ビューアの合図）。 */
+        /**
+         * 描き直し続ける要る GIF・動画があるか（ビューアの起床の合図。M6a-6）: 取得待ちか再生中の動画（一時停止・終わり・失敗は数えない。
+         * ページの操作をまだ写していない動画は数える）と、まだ動く GIF。今の文書で使われているかは {@link #retainMedia} で絞る。
+         */
         public boolean hasAnimation() {
             return delegate.hasAnimation();
+        }
+
+        /** 動画・GIF の再生を 1 つでも持っているか（{@link #retainMedia} を呼ぶ要るか）。 */
+        public boolean holdsMedia() {
+            return delegate.holdsMedia();
+        }
+
+        /**
+         * 今の文書（確定したシーンの動画の命令。{@code SceneMedia#videos}）が使う中身の指定 {@code srcs} に無い動画・GIF の再生を閉じて忘れる
+         * （M6a-6。文書の差し替え・要素の削除で復号器を放す。MOD の {@code WebVideos} と同じ一覧で決める）。描画のスレッドで呼ぶ。
+         */
+        public void retainMedia(java.util.Set<String> srcs) {
+            delegate.retainMedia(srcs);
         }
 
         /**
@@ -229,9 +245,29 @@ public interface ImageProvider {
         }
 
         boolean hasAnimation() {
-            for (GifAnimation.Player p : gifs.values()) if (p != NOT_GIF && p.isAnimated()) return true;
-            for (VideoPlayer v : videos.values()) if (!v.isFailed() && !v.isClosed()) return true; // 「再生できない」は動かない
+            for (GifAnimation.Player p : gifs.values()) if (p != NOT_GIF && p.isRunning()) return true;
+            com.nishiyu.enderframelib.core.media.MediaControls m = media;
+            for (Map.Entry<String, VideoPlayer> e : videos.entrySet()) {
+                VideoPlayer v = e.getValue();
+                if (v.isFailed() || v.isClosed()) continue; // 「再生できない」は動かない
+                if (v.isActive() || (m != null && m.pending(e.getKey(), v))) return true; // 頼まれた再生・位置の移動は描いて写す
+            }
             return false;
+        }
+
+        boolean holdsMedia() {
+            return !videos.isEmpty() || !gifs.isEmpty();
+        }
+
+        void retainMedia(java.util.Set<String> srcs) {
+            videos.entrySet().removeIf(e -> {
+                if (srcs.contains(e.getKey())) return false;
+                e.getValue().close();
+                VideoAudio a = sounds.remove(e.getKey());
+                if (a != null) a.close();
+                return true;
+            });
+            gifs.keySet().removeIf(src -> !srcs.contains(src));
         }
 
         void closeVideos() {
