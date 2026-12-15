@@ -10,14 +10,14 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M9-3D](#m9-3d)**（確定したフレームから DOM への参照をなくす）。2026-12-15 の再監査（[§1.8](#structure-audit)）で、完了とした段に不変の契約の穴と、計画に段の無い構造の欠陥が見つかったので、M9-3B ② の残りより先に直す。続く順は [M6a-6](#m6a-6)（公開の面の欠陥）→ [M9-3B](#m9-3b) ② の残り（`events`・画像の候補・描画で字句を読み直す残り）→ [M9-4](#m9-4) → [M8-21](#m8-21) → [M6g-1](#m6g-1) → [M8-22](#m8-22) → WPT の段。MOD の側の [M6a-4](#m6a-4)（Bulix への改名）は多くのファイルに触れるので、M9-3D の途中に挟まない。完了した段の内訳・結果・試験は各節の到達点にある。ruby の後退 3 本の原因は [M8-20](#m8-20)。
+**次は [M6a-6](#m6a-6)**（公開の面の欠陥: DPR の伝播・動画の寿命と起床・文字の切り捨て・夜間の WPT 全件）。2026-12-15 の再監査（[§1.8](#structure-audit)）の P0 の 2 件は [M9-3D](#m9-3d) で直した（確定したフレームは箱が写した番号と鍵だけを読み、描画とレイアウトから DOM の型のメンバーへの参照が 0）。続く順は [M9-3B](#m9-3b) ② の残り（`events`・画像の候補・描画で字句を読み直す残り）→ [M9-4](#m9-4) → [M8-21](#m8-21) → [M6g-1](#m6g-1) → [M8-22](#m8-22) → WPT の段。MOD の側の [M6a-4](#m6a-4)（Bulix への改名）は多くのファイルに触れるので、段の途中に挟まない。完了した段の内訳・結果・試験は各節の到達点にある。ruby の後退 3 本の原因は [M8-20](#m8-20)。
 
 | 項目 | 2026-12-15 時点 |
 | --- | --- |
-| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜14、M9-1、M9-2 ①・A・B・H・C・D・I・E・F・J・G、M9-2K、M9-3A・C、M6a-0〜3、M6g-0。M6 の完了分は §3.0。M9-3B のうち文字指定の型付き化と ①（背景・マスクの層・枠画像の並べ方）は完了、② はグラデーション・枠画像の辺・`object-position`・影・角丸・線種と色の語・多段勾配の命令・`title` まで |
+| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜7、M8-1〜14、M9-1、M9-2 ①・A・B・H・C・D・I・E・F・J・G、M9-2K、M9-3A・C・D、M6a-0〜3、M6g-0。M6 の完了分は §3.0。M9-3B のうち文字指定の型付き化と ①（背景・マスクの層・枠画像の並べ方）は完了、② はグラデーション・枠画像の辺・`object-position`・影・角丸・線種と色の語・多段勾配の命令・`title` まで |
 | 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）、Grid の dense・空の auto-fit（M8-11）、兄弟の `:has()`（M7-7）、前回断片の照合（M8-12）、大量の OOF の振り分け（M9-2B）、インライン・原子・sticky の祖先の効果と深い OOF の描画順（M9-2C）、描画・当たり判定・ホイールの順と切り抜きの共有（M9-2D）、背景効果のある差分描画の全面化（M9-2I）、§1.1 の P1 のうち保持の拒否の持ち越し（M9-2E）、スクロール専用の保持の経路（M9-2F）、§1.6 の P1 のうち資源の予算（M9-2J）を解消 |
 | 直近の WPT | 段 1 は **10,244 / 21,018**、段 2 は **1,059 / 3,414**（M9-3B ② で段 1 +6〈`border-image` の `width`・`outset`・略記。css-borders 120 → 125。多段勾配の命令で `repeating-conic-gradient`〉・後退 0。M9-3B ① の一覧の更新で段 1 +631・段 2 +7。ruby の −3 は M9-3C ① で偶然の一致が外れたもの〈§0 の次の段〉）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4。段 1 の数える不合格の 79% は実装済みの機能の不整合で、系統を M8-15〜20・M7-8・M9-3B に割り当てた（§1.7） |
-| 再監査（2026-12-15・`0f71a918`） | 確定した `RenderFrame` が DOM の変更で変わる、ID だけの変更で古い ID が残る、`getBoundingClientRect` が変更前の値を返す、flex・grid・表の増分が子の総数に比例する、ほか計 11 件（§1.8）。実測した分は再現の条件と値を表に残した。担当は M9-3D・M6a-6・M9-3B・M9-4・M8-21・M8-22 |
+| 再監査（2026-12-15・`0f71a918`） | 確定した `RenderFrame` が DOM の変更で変わる、ID だけの変更で古い ID が残る、`getBoundingClientRect` が変更前の値を返す、flex・grid・表の増分が子の総数に比例する、ほか計 11 件（§1.8）。実測した分は再現の条件と値を表に残した。担当は M9-3D・M6a-6・M9-3B・M9-4・M8-21・M8-22。P0 の 2 件（M9-3D）は解消 |
 | 性能の現在地 | §1.6 の実測した P0 は全て解消（GPU 作業層は M9-2H、Grid の dense は M8-11、兄弟セレクタは M7-7、前回断片の照合は M8-12、大量の OOF の振り分けは M9-2B、背景効果のある差分描画の全面化は M9-2I）。全体の文字サイズ変更は M8-13 で Chrome 比の cpu 0.37〜0.77・styleLayout 0.45〜1.07。残る P1 は Chrome 比の draw（M9-2K で内訳を削った。残る静止のアニメーションの GL と font-size の GL は毎フレームの項目の走査という同じ根で、スパイクで決める）（静止時の起床は M6a-1、資源の予算は M9-2J で解消）。局所操作の styleLayout は M8-14 で解き直す要素の数が全ての場面で Chrome と同じになり、幅の変更は 0.48〜0.83（varied-list を除く）。残る hover の 19〜21 倍（2 要素あたりの解き方の費用）と varied-list の幅の変更の 2.12 倍（行の前処理のやり直し）は M9-5。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4、別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
 | 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
@@ -160,8 +160,8 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 
 | 優先度・段 | 根拠 | 再現条件と観測 |
 | --- | --- | --- |
-| P0 [M9-3D](#m9-3d) | 実測 | 確定したフレームが変わる: `translateX` で動くボタンを 250 ms で確定し、同じ `RenderFrame` を同じ時刻で描き直す。間に `id` を変えるか DOM から外すと、赤い画素が x=80 から x=20（始めの位置）へ戻る。`SceneLayer#key`・`HtmlNode#paintHandle` が生きた DOM を読む。`key()` は番号と派生鍵を書きもするので、論理のワーカーと競合する |
-| P0 [M9-3D](#m9-3d) | 実測 | 古い ID: `<img id=first>` の `id` だけを `second` に変えるとシーンの根は前と同じ実体で、当たり判定は `second`、使い回した `HostContentCollector` は `first`、新しく作れば `second`。`DomValues` が `id` を写さないため |
+| P0 [M9-3D](#m9-3d)（解消） | 実測 | 確定したフレームが変わる: `translateX` で動くボタンを 250 ms で確定し、同じ `RenderFrame` を同じ時刻で描き直す。間に `id` を変えるか DOM から外すと、赤い画素が x=80 から x=20（始めの位置）へ戻る。`SceneLayer#key`・`HtmlNode#paintHandle` が生きた DOM を読む。`key()` は番号と派生鍵を書きもするので、論理のワーカーと競合する |
+| P0 [M9-3D](#m9-3d)（解消） | 実測 | 古い ID: `<img id=first>` の `id` だけを `second` に変えるとシーンの根は前と同じ実体で、当たり判定は `second`、使い回した `HostContentCollector` は `first`、新しく作れば `second`。`DomValues` が `id` を写さないため |
 | P1 [M9-4](#m9-4) | 実測 | 描く時刻と当たり判定: 論理の側を進めずに `draw` だけを 250 ms 進めると、動くボタンの画素は x=80、当たりとカーソルは x=20 のまま。`RenderFrame#at` が時刻だけを替え、`TransformTree` の時刻を替えない。次の確定で直る |
 | P1 [M9-4](#m9-4) | 実測・Chrome 対照 | `@keyframes` の `transform`: `translateX(10vw)` は動かず、`2em`（40px の文字）は 32px、`rotate(0→360deg) translateX(100px)` の 50% は回らず始点のまま（Chrome は反対側）。`BoxAnimation#parseKeyframeTransform` がビューポートを 0・字の大きさを 16px に固定し、変形を移動・回転・拡大の数へ潰してから補間する |
 | P1 [M8-21](#m8-21) | 実測 | 変更の直後の問い: 仕事やハンドラの中で高さを変えて `getBoundingClientRect` を読むと変更前の値（20 → 70 で 20）、足したばかりの要素は 0。`CssomView` が最後のシーンを読むだけ |
@@ -182,7 +182,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 
 1. **入力と出力の完全分離（不変の `LayoutFragment`）**: レイアウトは `(BoxNode, Style, ConstraintSpace) → 不変の LayoutFragment` の純粋関数とし（切り出した断片は `ConstraintSpace` の印 `BreakToken` を持ち、値等価で鍵に入る。断片化の再開の入力 `BlockBreakToken` は段組の容器の 1 回の組みの中だけで受け渡し、記憶にも次のフレームにも持ち越さない）、可変な途中状態を断片木に残さない。
 2. **群で共有する型付き不変スタイル（M1 基盤＋構造化値）**: 継承性・利用箇所ごとの不変群（`InheritedStyle`・`BoxGeomStyle`・`VisualStyle` 等）を維持しつつ、生文字列の再パースを廃して構造化値・構造化 `CssColor`・簡約済み `calc()` を持つ。
-3. **階層的・数値 ID の `DisplayScene`**: `SceneEmitter` が `(LayoutFragment, 最新の BoxNode)` から親相対の `DisplayScene` を構築し、動的値（スクロール・補間・`will-change`）は `PropertyTrees` に分離する。描画は DOM を読まない（要素の番号と `id` も箱で確定した値を読む。決定 DN。今は守れていない。M9-3D）。
+3. **階層的・数値 ID の `DisplayScene`**: `SceneEmitter` が `(LayoutFragment, 最新の BoxNode)` から親相対の `DisplayScene` を構築し、動的値（スクロール・補間・`will-change`）は `PropertyTrees` に分離する。描画は DOM を読まない（要素の番号と `id` も箱で確定した値を読む。決定 DN。M9-3D）。
 4. **単一のメモ化言語・プロセスグローバル状態ゼロ**: 変更検知の入口はビューに閉じた追記専用の `ChangeLedger` のみ。DOM の汚れ印（`DIRTY_*`）や版番号カウンタを禁止し、状態は全て 1 ビュー（`EngineView`）に閉じる。
 5. **単一レンダラ・論理と描画の完全分離**: `:core` の単一経路（RHI + CPU）に統一し、`LogicLoop` が確定した不変 `RenderFrame` のみを描画スレッドが参照する。
 6. **宣言的単一ソース＋Gradle 統合コード生成（M7 新設）**: CSS プロパティ定義を `PropertySpec` へ一元化し、スタイル群・型付き公開 API・検証・シリアライズの重複手編集をなくす。HTML の要素の扱いも要素定義の登録表 1 つから引く（決定 DM・M9-3C）。
@@ -229,6 +229,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | MOD との境界 | ビルドは `:mod` → `:core` 系の一方向。互いのファイルを道で読まない（M6a-2。`ModIsolationTest`・`ModHealthRatchetTest`）。試験の実文書は `TestDocuments`（testFixtures）、MOD の番人は MOD の試験。MOD は core の内部の型・パッケージ 95 個を 67 ファイルから使う（台帳 `mod-internal-imports.txt`。`core.paint`・`core.dom` は 40 個）。MOD だけが呼ぶ core の口 66 個は `test-only-code.txt` の `HOST`。MOD の JAR は core 系のクラスを展開して入れる（M6a-5 で jarJar）。`:core` 系に Minecraft の名前は無い（M6a-3。`coreHoldsNoHostNames`）: 要素の既定のスタイルとチャットの色は MOD の `ElementProvider#styleSheet`（利用者の層）、書体の名前は MOD の判定（`FontFaceRules.prefersHostFont` へ渡す）、テーマと同梱 UI の名前空間は MOD の資源の読み口（`McResources`）、設定（`api.config`・`EnderFrameBuiltInConfig`）と開発キットは MOD |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`。描画側は `RenderFrame.at` で補間を継続。リモート画像は取得側で復号する（固有の大きさは `<img>` も背景・マスクの層も箱の組み立てで箱へ写し〈`BoxExtras`・`LayerImageSizes`〉、取得が済むと台帳がその要素を作り直す。M9-3B ①）。ビューポートの大きさの変化は台帳に積まず、解き方の差し替え（`FragmentPipeline#restyleWith`）が視口に依る要素とルート要素だけを解き直す（`@media` が替われば全て）。予約が残る間は `FrameRequests#resizePending` がホストを起こす（M8-14） |
 | スタイル | `PropertySpecs` → 生成された型・文法 → `CompiledDeclarations` → 不変のスタイル群。`CssMath` と `CssUnits` が数式と単位を扱う。`<integer>` の 5 プロパティは `long`（`auto` は `Style.NO_INTEGER`。`Style.integer`・`hasInteger` で読む）。合成が読む視覚値は `Storage.VALUE` の不変の型（`TransformList`・`FilterList`・`ClipPath`・`ImageLayers`。宣言は `.typed("css.型::解く口")`。M9-3A）: `Storage.VALUE` の値は全て、宣言の値 `SpecifiedValue` を作るときに生成した `TypedValues` で 1 度だけ型にし、照合した全要素が共有する（群を組むたびに解き直さない）。関数・単位・種類はそこで解き、寸法に依る長さは `LengthResolver.CompiledLength` の式のまま持って描く側が箱の寸法で解く。描画は `CompiledLength` を直に読まず、型の口（`CssGradient`・`BorderImageEdges`・`ShadowList`・`LayerPositions.Axis`）が px に解く（入れ子の型を 2 つ以上のパッケージから引かない）。`object-position` はシーンを組むときに項目の欄 `ObjectPosition` へ解く（M9-3B ②）。等しさと算出値の書き方は宣言の文字のまま |
+| 節の識別 | 箱は作るときに節の番号（`BoxNode#number`・文書の外は `paintHandle` が 0）と鍵（作者の `id` か節が持つ派生鍵 `~番号` の文字列の参照。文字の節は番号から作る）と使い捨ての節の印を写し、箱を使い回す照合（`sameIdentity`。生成した箱も持ち主で照らす）に入れる。レイアウトの入力の照合には入れない（読み手は最新の箱を読む）。`SceneLayer` の `nodeId`・`key()`・`paintHandle()` と補間の鍵 `StackingMotion#keyOf` は箱から読む。層の `node` は論理の側だけが使う不透明な参照（番号の再利用で取り違えない）。スクロール量の写し `ScrollOffsets` は論理の側の `common.ScrollState` が番号を写して作り、描画は番号で層を引いて `node ==` で照らす。補間の記録 `StyleMotionLog` も記録したときの番号を持つ（M9-3D・決定 DN） |
 | 箱 | `InvalidationSets` と `InvalidationScope` で変更範囲を決める（`:has()` の先行する兄弟は `+` の段の数 `precedingSpan`。M7-7）。兄弟を対象にする `:has()` の照合は相対セレクタの形で候補を絞り、単純な `~` は 1 回の組み立ての作業域 `SiblingHasScan` を使う。希少な入力は `BoxExtras` に閉じ、置換要素には `ReplacedInput.Kind` を渡す |
 | レイアウト | `LogicalBox`、`BoxSizing`、`Baselines` が軸・寸法・基準線を決める。段組は `ColumnFlow` と `Fragmenter`。アンカーの位置指定と物理座標の変換境界を維持する。Grid の自動配置は `GridOccupancy`（lane ごとの 64 位置のビット列。dense は幅・位置ごとに入らない lane の次を覚える）。空の `auto-fit` は全て空でも潰し、線は潰す前の番号で解いて写す（M8-11）。前回の子の断片は `PriorChildren` で引く（グリッド・flex の項目・流れの外の箱・段組のスパナー。順に当たれば 1 回、外れたら鍵の表を 1 度。ブロックの流れは `BlockFlow.Cursor`、表は `TablePriors`。M8-12） |
 | 行と書体 | `InlineItemsBuilder`、`InlineBidi`、`InlineLineBuilder` が行を作り、`OtShaper` が成形する。描画側で再度並べ替えない。成形は要求ごとの `OtShaper.Plan`（lookup の並びと、当たるために並びに要る字形: 1 字で当たる lookup の最初の字と GDEF のマークの和＋2 字以上を照らす lookup ごとの 2 つの集合）で、どの lookup も当たらない並びを成形せず字ごとの経路で測る（大きさに依らない）。掛ける側は lookup ごとの要約 `GlyphDigest` に無い字で副表を引かない（M8-13）。書体の記憶 `positionMemo` の値は成形した並び `ShapedText` か成形しない並び `Plain`（幅と、描く側が求めた送り位置）で、行を組む側は語の範囲のまま引く（`FontFace#advance(text, start, end, style)`） |
@@ -288,8 +289,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 18 | [M9-2K](#m9-2k) | スクロール・補間・字形の描く費用（Chrome 比の draw）を内訳から削り、`scrolllive` の退行を戻す | **完了**（2026-12-14）。①・②・③・補間の終わりの全面・層の出入りの全面・P2。残る静止のアニメーションの GL と画像の縮小はスパイクで決める |
 | 19 | [M8-13](#m8-13) | 文字サイズ変更の一時確保と計算を測定し、支配的な箇所を削減 | 完了（2026-12-15）。成形を要約と要る字形の集合で飛ばし、語の幅を範囲で引く。Chrome 比の cpu 0.37〜0.77 |
 | 20 | [M8-14](#m8-14) | hover・幅・文字の変更で解き直す要素と組み直す箱を減らす（Chrome 比の styleLayout） | 完了（2026-12-15）。解き直す要素の数は全ての場面で Chrome と同じ。リサイズが全ての要素を解き直していたのを直した。要素あたりの費用と行の前処理は M9-5 |
-| 21 | [M9-3D](#m9-3d) | 確定したフレームから DOM への参照をなくす。番号と `id` を箱で確定し、`id` だけの変更も伝える（決定 DN） | **次に着手** |
-| 22 | [M6a-6](#m6a-6) | 公開の面の欠陥: DPR の伝播、動画の寿命と起床、文字の切り捨て、夜間の WPT 全件 | 未着手 |
+| 21 | [M9-3D](#m9-3d) | 確定したフレームから DOM への参照をなくす。番号と `id` を箱で確定し、`id` だけの変更も伝える（決定 DN） | 完了（2026-12-15）。箱が番号と鍵を写し、描画・レイアウトの DOM の参照 0 |
+| 22 | [M6a-6](#m6a-6) | 公開の面の欠陥: DPR の伝播、動画の寿命と起床、文字の切り捨て、夜間の WPT 全件 | **次に着手** |
 | 23 | [M9-3B](#m9-3b) | 残る視覚値・描画命令を型付き化。ホストの中身を型にして `events` を消し、画像の候補の選択を 1 か所にする（命令の語彙は M9-3C のもの）。背景・枠・画像の WPT の系統（§1.7） | 文字指定・① 完了。② はグラデーション・枠画像の辺・`object-position`・影・角丸・線種と色の語・多段勾配の命令・`title` まで（2026-12-15） |
 | 24 | [M9-4](#m9-4) | 補間の所有者を 1 つにし、`transform` を関数ごとに補間し、描画と当たり判定の時刻をそろえる。描画での CSS 再解析 0 と M9 の完了判定を通す | 未着手 |
 | 25 | [M8-21](#m8-21) | CSSOM の問いが未反映の変更を確定してから答え、全体の索引を作らない（決定 DP） | 未着手 |
@@ -308,7 +309,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 独立 | [M6a-1](#m6a-1) | 静止時の起床、タイマー、入力滞留を改善。M6a-0 と独立して先行可能。M6a の前提 | 完了（2026-12-14） |
 | 独立 | [M6a-2](#m6a-2) | core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を減らすだけの台帳にする | 完了（2026-12-13） |
 | 独立 | [M6a-3](#m6a-3) | Minecraft 固有の要素・CSS・書体・名前空間・設定を MOD へ移す。CSS は MOD が渡す利用者のスタイルシート。前提は M6a-2 | 完了（2026-12-13） |
-| 独立 | [M6a-4](#m6a-4) | Bulix への改名と成果物の構成。M9 を待たず、短く並行作業を止めて 1 組のコミットで行う。前提は M6a-3 | 未着手（並行。M9-3D の途中に挟まない） |
+| 独立 | [M6a-4](#m6a-4) | Bulix への改名と成果物の構成。M9 を待たず、短く並行作業を止めて 1 組のコミットで行う。前提は M6a-3 | 未着手（並行。段の途中に挟まない） |
 | 独立 | [M6a-5](#m6a-5) | エンジンを `bulixengine/bulix` へ切り出す。§3.6 の条件がそろったとき（M9・GA を待たない） | 未着手 |
 
 ### 3.2 凍結した例外
@@ -833,6 +834,10 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 **完了条件**　上の試験が通り、確定したフレームの画素・当たり・ホストの中身が、後の DOM の変更で変わらない。描画の側から DOM への読み書き 0（番人。変異で落ちる）。`FrameOracle`・`costGate`・`memoryAndLatencyGate` が退行しない。
 
+**到達点（2026-12-15。完了）**　箱（`BoxNode`）が作るときに節の番号（`number`）・鍵（作者の `id` か節が持つ派生鍵 `~番号` の文字列の参照。文字の節は null で `key()` が番号から作る）・印（文書に繋がっているか・使い捨ての節か）を写し、箱を使い回す照合（`sameIdentity`。疑似要素・マーカー・表の匿名の箱は持ち主で照らす）に入れた。`id` だけの変更も箱の変化としてシーンの根とホストの中身の 1 層メモまで届く。レイアウトの入力の照合には入れない。`SceneLayer` の `nodeId`・`key()`・`paintHandle()`・`virtualNode()`、生成した箱の鍵（`SceneNodes`）、補間の鍵（`StackingMotion#keyOf`）、描く項目の整数鍵（`BoxItemPainter`・`ItemProps`・`PaintSupport`・`SceneTraversal`）、3D の世界の番号（`ControlPainter`）、要素の問い（`SceneQuery`）は箱から読む。層の `node` は論理の側だけが使う不透明な参照のまま残した（番号から引き直すと、番号を再利用した新しい要素と取り違える）。描画のパッケージに残っていた論理の側の読みは、論理の側で写すように直した: スクロール量の写し `ScrollOffsets` は写しを作るときに番号を持ち（`ScrollState` を論理の側の `common` へ移した。番人はパッケージで数える）、描画は番号で層を引いて `node ==` で照らす。補間の記録 `StyleMotionLog` は記録したときの番号を持ち、補間の表 `StyleMotion` は「節がまだ文書にあるか」を持ち主（`EngineView`・`FrameRender`）から受け取る。`MotionFrame.keyOf(HtmlNode)`・`HtmlNode#scrollContentKey` とその覚え（`NodeRare` の 2 欄）を消した。`HtmlNode#paintHandle` は根まで辿っていたので、番号の空間に文書の印を持たせて O(1) にした（箱ごとに写すと組み立てが深さに比例するため）。番人 `dom-read` から節の同一性の札の例外（`DOM_IDENTITY`）を外し、描画とレイアウトのクラスが参照する DOM の型のメンバーは 0（`BoundaryFixture` の変異で `HtmlNode#key`・`#paintHandle` を数えることを確かめる）。試験は `FrameIdentityTest` 5 件（確定したフレームを `id` の変更・切り離しの後に描き直す〈論理の 1 歩の有無〉、`id` だけの変更とホストの中身の集め手・当たり判定、番号の再利用、論理のワーカーが描画の最中に DOM を変え続ける）。番号の再利用の 1 件は直す前から通った（層が参照を持つため。番人として残す）。直す前は残り 4 件が落ちた。当たり判定がまだ遷移の変形を追わない（§1.8 の M9-4 の行）ので、動く箱は静的な位置で当てる。
+
+検証: `:core:test` 全件・`:mod:test`・`:mod:runGameTestServer`（5 件）・`costGate`・`memoryAndLatencyGate` が緑。WPT の段は増減 0（段 1 10,244・段 2 1,059）。保持ヒープは HEAD の worktree と交互 3 回の中央値で `varied-list-2000 open` 12.525 → 12.729 MB（+0.20 MB・+1.6%。箱の欄と、id の無い全要素の派生鍵の文字列。以前は描いた要素だけが作った）、`large-list-2000 open` 2.406 → 2.426 MB、`voidwave open` 3.428 → 3.447 MB。派生鍵を写さずに作者の `id` だけを写し、`~番号` を読むたびに作る版も試したが、描くたびに文字列を作るので `costGate` の 15 行の確保が基準を超えた（採らない。描く経路が鍵の文字列を読む所を整数の鍵へ移せば外せる）。
+
 <a id="m9-3b"></a>
 
 #### M9-3B　視覚値の残りと描画命令を整理する
@@ -1099,7 +1104,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | 境界 | `css-parse` / `dom-tag` | レイアウトはいずれも 0。描画は 16 ファイル 69 件（2026-12-15・M9-3B ② の途中。`css-helper` は 5 ファイル 14 件。② の前半で 19 ファイル 79 件・6 ファイル 16 件、① で 22 ファイル 196 件、M9-3C ② で 225 件、M9-3A で 25 ファイル 237 件、その前は 28 ファイル 333 件。`css-helper` は 9 ファイル 33 件、前 10 ファイル 36 件）/ **0**（2026-12-14・M9-3C ①。前は 11 ファイル 31 件） | `css-parse` は M9-3B（補間の分は M9-4）、`dom-tag` は M9-3C で 0。補助関数の再解析も確認 |
 | 構造 | 保持プロトコル / 補間の所有者 | **1**（2026-12-14・M9-2F。前は 2）/ 2 | 補間の所有者は M9-4 で 1 |
 | 構造 | 縦書きの旧経路 / 後処理の段組切り出し / レイアウトの DOM 直接参照 | M8 完了時に各 0 | 0 を維持。寸法と基準線の式は `BoxSizing` と `Baselines` に集約 |
-| 境界 | 描画の側からの生きた DOM の読み書き（番号・鍵を含む） | **0 でない**（`SceneLayer#key`・`HtmlNode#paintHandle` ほか。番人が見逃していた。2026-12-15・§1.8） | M9-3D で 0 |
+| 境界 | 描画の側からの生きた DOM の読み書き（番号・鍵を含む） | **0**（M9-3D。描画とレイアウトのクラスが参照する DOM の型のメンバーは 0。番人 `dom-read` から節の同一性の札の例外を外した。以前は `SceneLayer#key`・`HtmlNode#paintHandle` ほかを番人が見逃していた） | 0 |
 | 操作 | 順序・精度・保持の履歴依存・ビュー混入 | Top Layer の順序と整数の精度は M9-2A で不一致 0（`TopLayerOrderTest`・`CssIntegerPrecisionTest`）。描画・当たり判定・ホイールの順と切り抜きは M9-2D で不一致 0（`SharedHitOrderTest`。4 文書の全点で画素の色と当たった箱が一致）。保持の拒否の履歴依存は M9-2E で 0（透明 → 不透明・逆向き・別文書・同じ鍵で変形・倍率・不透明度 0 の 11 例。CPU・GL・Vulkan で保持の採否が入力どおり、毎フレーム全面描画と画素一致）。ビュー混入は M6a-0 で不一致 0（`SurfaceContextIsolationTest`。2 面 × 6 フレーム × 4 通りの全画素・翻訳・文字の幅） | 不一致 0 を維持 |
 | 起床 | 静止後の照会の真・照会による仕事・知らせ（100 回） | M6a-1 で呼び手・ワーカーとも 0 / 0 / 0（前はワーカーで真 100 回。`IdleWakeTest`・`AuditLoads`）。窓は静止中 1 秒ごとにしか起きず、論理のスレッドに仕事を入れない（前は 8 ms ごと） | 0 を維持 |
 | 購読 | 子の切替で購読が増加 | M6a-0 で 100 回後と 1 回後が同数・閉じると 0（`SubscriptionLifetimeTest`）。1 回の変更で画面に無いページの導出を計算し直す回数 0（前は 100 回切り替えた後に 35） | 同数を維持 |
