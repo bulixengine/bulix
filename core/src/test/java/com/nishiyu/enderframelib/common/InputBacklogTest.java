@@ -122,6 +122,7 @@ class InputBacklogTest {
             });
             String v = value.orTimeout(10, TimeUnit.SECONDS).join();
             settle(h);
+            idle(loop);
             return new Run(List.copyOf(events), loop.stats(), v, requests);
         } finally {
             h.close();
@@ -137,5 +138,15 @@ class InputBacklogTest {
         CompletableFuture<Void> done = new CompletableFuture<>();
         h.post(() -> done.complete(null));
         done.orTimeout(30, TimeUnit.SECONDS).join();
+    }
+
+    /**
+     * 論理のスレッドが片付け終えるのを待つ。{@link #settle} の仕事は中で知らせを完了させ、数（{@code pendingWork}）は仕事が戻った後に
+     * 減るので、知らせの直後に読む数には動いている最中の自分が残りうる（{@link LogicLoop#busy} は数を減らした後に下りる）。
+     */
+    private static void idle(LogicLoop loop) {
+        long deadline = System.nanoTime() + 10_000_000_000L;
+        while (loop.busy() && System.nanoTime() < deadline) Thread.onSpinWait();
+        assertFalse(loop.busy(), "論理のスレッドが片付け終えた");
     }
 }
