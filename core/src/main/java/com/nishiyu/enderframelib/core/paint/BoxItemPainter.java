@@ -271,7 +271,7 @@ final class BoxItemPainter {
 
             if (useRel) elements.originSelf();
 
-            ItemProps partsEvents = ItemProps.populateForParts(scratchPartsProps, box, id, transSpec, null);
+            ItemProps partsEvents = ItemProps.populateForParts(scratchPartsProps, box, id, transSpec);
             if (pointerEventsNone) partsEvents.pointerEventsNone();
             if (box.def.role() == ElementRole.TEXT) {
                 // 祖先の文字色のアニメーションは祖先を読むので、組み立てで解く（M3b-4a。4c-1a から毎フレーム作る箱も同じ）

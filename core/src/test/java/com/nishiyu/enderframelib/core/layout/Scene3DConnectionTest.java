@@ -1,5 +1,8 @@
 package com.nishiyu.enderframelib.core.layout;
 
+import com.nishiyu.enderframelib.core.paint.model.ItemContent;
+import com.nishiyu.enderframelib.core.paint.model.HostSceneContent;
+import com.nishiyu.enderframelib.core.paint.model.WorldContent;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.core.dom.node.ElementRegistry;
 import com.nishiyu.enderframelib.core.dom.element.ReplacedContent;
@@ -97,27 +100,27 @@ class Scene3DConnectionTest {
     void sceneItemCarriesWorldIdentity() {
         TestItem a = scene(render("<div><scene-3d id='a'></scene-3d></div>"));
         assertNotNull(a);
-        assertEquals(Scene3DTags.KIND_3D, a.events().get(Scene3DTags.KIND_ATTR));
-        String world = a.events().get(Scene3DTags.WORLD_ATTR);
-        assertNotNull(world);
-        assertTrue(Long.parseLong(world) >= 0);
+        WorldContent world = assertInstanceOf(WorldContent.class, a.content());
+        assertTrue(world.world() >= 0);
     }
 
     @Test
     void twoScenesGetDistinctWorldIds() {
         List<TestItem> items = render("<div><scene-3d id='a'></scene-3d><scene-3d id='b'></scene-3d></div>");
-        List<String> ids = items.stream().filter(i -> i.type() == ElementType.SCENE)
-                .map(i -> i.events().get(Scene3DTags.WORLD_ATTR)).toList();
+        List<ItemContent> ids = items.stream().filter(i -> i.type() == ElementType.SCENE)
+                .map(TestItem::content).toList();
         assertEquals(2, ids.size());
         assertNotEquals(ids.get(0), ids.get(1));
     }
 
     @Test
     void hostSceneHasNoWorldIdentity() {
-        TestItem s = scene(render("<div><mc-scene></mc-scene></div>"));
+        TestItem s = scene(render("<div><mc-scene data-blocks='0,0,0:stone' slice-y='2'></mc-scene></div>"));
         assertNotNull(s);
-        assertNull(s.events().get(Scene3DTags.WORLD_ATTR));
-        assertNull(s.events().get(Scene3DTags.KIND_ATTR));
+        assertFalse(s.content() instanceof WorldContent, "ホストの場面はコアの世界を持たない");
+        HostSceneContent host = assertInstanceOf(HostSceneContent.class, s.content(), "ホストの場面は属性の写しを持つ（意味はホストが読む）");
+        assertEquals("0,0,0:stone", host.attribute("data-blocks"));
+        assertEquals("2", host.attribute("slice-y"), "属性の名前を写し直さない（data-slice-y への読み替えは MOD）");
     }
 
     @Test

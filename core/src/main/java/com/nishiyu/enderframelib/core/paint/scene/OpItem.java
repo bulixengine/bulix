@@ -16,7 +16,7 @@ import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.model.ShadowShape;
 import com.nishiyu.enderframelib.core.paint.model.TextProps;
 
-import java.util.Map;
+import com.nishiyu.enderframelib.core.paint.model.ItemContent;
 
 /**
  * 層の描画命令 1 つを、詰めた語から直接読む描く項目（M3b-4.29。計画書 §3.4）。組み立て（{@code ItemComposer}）がカーソル
@@ -36,7 +36,7 @@ public final class OpItem implements PaintItem {
     int flags;
     String text;
     int color, bgColor, radius, transitionDuration;
-    Map<String, String> events;
+    ItemContent content;
     float opacity, tx, ty, sx, sy, rot;
     AnimationSpec anim;
     long key;
@@ -89,7 +89,7 @@ public final class OpItem implements PaintItem {
 
     /** 持っている参照を放す（使い回す錨の読み口を。前のシーンの値を持ち続けない。M3b-4.30a）。 */
     public void release() {
-        text = null; events = null; anim = null; owner = null;
+        text = null; content = null; anim = null; owner = null;
         clearMeta();
         metaClip = null; radii = null; circle = null; rounded = null; parentId = null; shape = null; gradient = null;
         font = null; textProps = null; figure = null; imageRepeat = null; objectPosition = null; easing = null; property = null; layerSpec = null;
@@ -157,7 +157,7 @@ public final class OpItem implements PaintItem {
     @Override public String text() { return text; }
     @Override public int color() { return color; }
     @Override public int bgColor() { return bgColor; }
-    @Override public Map<String, String> events() { return events; }
+    @Override public ItemContent content() { return content; }
     @Override public int radius() { return radius; }
     @Override public float opacity() { return opacity; }
     @Override public float translateX() { return tx; }

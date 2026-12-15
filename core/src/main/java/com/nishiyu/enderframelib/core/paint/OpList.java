@@ -10,7 +10,7 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOpsBuilder;
 
 import java.util.List;
-import java.util.Map;
+import com.nishiyu.enderframelib.core.paint.model.ItemContent;
 
 /**
  * 項目の生成器（{@link BoxItemPainter} ほか）が積む描画命令の列（M3b-4a。M3b-4c-1b から詰めた形 {@link DrawOpsBuilder} に書く）。
@@ -90,10 +90,10 @@ final class OpList {
      * 付帯情報は {@link #hints} に書いたもの。
      */
     void add(ElementType type, int flags, ImageFitMode fit, long key,
-             float x, float y, float w, float h, String text, int color, int bgColor, Map<String, String> events,
+             float x, float y, float w, float h, String text, int color, int bgColor, ItemContent content,
              int radius, float opacity, float tx, float ty, float sx, float sy, float rot, int trans,
              AnimationSpec animDef, RenderMeta meta, boolean line, float baseline, float lineHeight, int run) {
-        ops.add(type, flags, fit, key, x, y, w, h, text, color, bgColor, events, radius, opacity,
+        ops.add(type, flags, fit, key, x, y, w, h, text, color, bgColor, content, radius, opacity,
                 tx, ty, sx, sy, rot, trans, animDef, meta, hints, line, baseline, lineHeight, run);
     }
 

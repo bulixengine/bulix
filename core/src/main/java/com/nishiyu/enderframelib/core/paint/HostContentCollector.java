@@ -103,8 +103,7 @@ public final class HostContentCollector {
     }
 
     private static boolean wants(PaintItem it, HostContent.Filter host) {
-        return HostContent.asksHost(it) && host.wants(it.type(), it.text(), HostContent.fontFamilyOf(it),
-                it.events() != null ? it.events() : Map.of());
+        return HostContent.asksHost(it) && host.wants(it.type(), it.text(), HostContent.fontFamilyOf(it), it.content());
     }
 
     /** シーンから集めた回数の累計（使い回しの確かめ用）。 */

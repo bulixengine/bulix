@@ -2,12 +2,12 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.model.ItemContent;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.PaintParts;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 
-import java.util.Map;
 
 /**
  * シーンの外の重ね描き（テキスト欄の選択・キャレット・IME の未確定文字、選択の一覧、インスペクタ、MOD の面の編集）を、層の命令と同じ詰めた列
@@ -44,12 +44,11 @@ public final class OverlayOps {
         return this;
     }
 
-    /** 種類と属性を指定した項目（画像など。{@code events} は項目の属性の写し）。 */
+    /** 種類と置換の中身の指定 {@code content}（無ければ null）を指定した項目（画像など）。 */
     public OverlayOps item(ElementType type, String id, int x, int y, int w, int h, String text, int color, int bgColor,
-                           Map<String, String> events) {
+                           ItemContent content) {
         if (type == ElementType.NODE) throw new IllegalArgumentException("重ね描きは錨を持たない");
-        ItemProps props = new ItemProps();
-        if (events != null) events.forEach(props::put);
+        ItemProps props = new ItemProps().content(content);
         PaintSupport.addElement(ops(), type, x, y, w, h, text, color, bgColor, props, 0, 1f,
                 0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, PaintKeys.keyOf(id));
         return this;

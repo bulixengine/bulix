@@ -174,6 +174,6 @@ class DesktopVideoPlaybackTest {
     }
 
     private static TestItem video(String src) {
-        return TestItem.builder("v", ElementType.VIDEO).bounds(0, 0, 160, 90).text(src).events(Map.of()).anim(null).fit(null).build();
+        return TestItem.builder("v", ElementType.VIDEO).bounds(0, 0, 160, 90).text(src).anim(null).fit(null).build();
     }
 }

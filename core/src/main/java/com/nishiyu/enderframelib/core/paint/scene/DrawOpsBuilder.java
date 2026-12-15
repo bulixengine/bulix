@@ -11,7 +11,7 @@ import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.model.ShadowShape;
 
 import java.util.Arrays;
-import java.util.Map;
+import com.nishiyu.enderframelib.core.paint.model.ItemContent;
 
 /**
  * {@link DrawOps} を詰める組み立て器（M3b-4c-1b。生成器は {@code OpList} を通して書く）。使い回し、{@link #clear} で空にする。{@link #freeze} が不変の列を作る。
@@ -113,7 +113,7 @@ public final class DrawOpsBuilder {
      * 鍵の部品の番号から組む。{@link com.nishiyu.enderframelib.core.paint.model.PaintParts}）。
      */
     public void add(ElementType type, int flags, ImageFitMode fit, long key,
-                    float x, float y, float w, float h, String text, int color, int bgColor, Map<String, String> events,
+                    float x, float y, float w, float h, String text, int color, int bgColor, ItemContent content,
                     int radius, float opacity, float tx, float ty, float sx, float sy, float rot, int trans,
                     AnimationSpec animDef, RenderMeta meta, Hints hints, boolean line, float baseline, float lineHeight, int run) {
         ensure(40);
@@ -154,7 +154,7 @@ public final class DrawOpsBuilder {
         if (!fromRun && !"".equals(text)) { m |= DrawOps.HAS_TEXT; a[p++] = ref(text); }
         if (color != 0) { m |= DrawOps.HAS_COLOR; a[p++] = color; }
         if (bgColor != 0) { m |= DrawOps.HAS_BG; a[p++] = bgColor; }
-        if (events == null || !events.isEmpty()) { m |= DrawOps.HAS_EVENTS; a[p++] = ref(events); }
+        if (content != null) { m |= DrawOps.HAS_CONTENT; a[p++] = ref(content); }
         if (radius != 0) { m |= DrawOps.HAS_RADIUS; a[p++] = radius; }
         int bits;
         if ((bits = Float.floatToRawIntBits(opacity)) != DrawOps.ONE) { m |= DrawOps.HAS_OPACITY; a[p++] = bits; }

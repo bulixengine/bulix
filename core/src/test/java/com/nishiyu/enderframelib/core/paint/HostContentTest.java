@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.paint.model.ItemContent;
 import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.TestItem;
@@ -13,7 +14,6 @@ import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,7 +29,7 @@ public class HostContentTest {
     /** {@code item:} の画像だけを自分で描くホスト。 */
     private static final HostTextures ITEMS = new HostTextures() {
         @Override public TextureRef texture(com.nishiyu.enderframelib.core.paint.model.PaintItem item, int deviceW, int deviceH) { return null; }
-        @Override public boolean wants(ElementType type, String text, String fontFamily, Map<String, String> events) {
+        @Override public boolean wants(ElementType type, String text, String fontFamily, ItemContent content) {
             return type == ElementType.IMAGE && text != null && text.startsWith("item:");
         }
     };
@@ -86,7 +86,7 @@ public class HostContentTest {
             f = v.ui().renderFrame(null, null, 1000L);
 
             var overlay = new com.nishiyu.enderframelib.core.paint.OverlayOps()
-                    .item(ElementType.IMAGE, "ov", 0, 0, 8, 8, "item:minecraft:apple", 0, 0, Map.of()).build();
+                    .item(ElementType.IMAGE, "ov", 0, 0, 8, 8, "item:minecraft:apple", 0, 0, null).build();
             List<HostContent> withOverlay = backend().prepare(f.withOverlays(overlay)).hostContents();
             assertEquals(3, withOverlay.size(), "重ね描きの中身は含む（シーンの 2 つの後ろ）");
             assertTrue(withOverlay.getLast().matches(TestItems.of(overlay).getFirst()));
@@ -101,7 +101,7 @@ public class HostContentTest {
     public void textContentsCarryFontHeightAndBaselineOfTheDrawnItem() {
         HostTextures texts = new HostTextures() {
             @Override public TextureRef texture(com.nishiyu.enderframelib.core.paint.model.PaintItem item, int deviceW, int deviceH) { return null; }
-            @Override public boolean wants(ElementType type, String text, String fontFamily, Map<String, String> events) {
+            @Override public boolean wants(ElementType type, String text, String fontFamily, ItemContent content) {
                 return type == ElementType.TEXT;
             }
         };

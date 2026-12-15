@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.paint.model;
 
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -16,7 +15,7 @@ import java.util.Objects;
  * @param height      項目の高さ
  * @param color       文字の色
  * @param fontFamily  書体の指定（無ければ null）
- * @param events      項目の属性の写し（3D の場面の指定など）
+ * @param content     置換の中身の指定（3D の世界・ホストの場面・動画・キャンバス。無ければ null。M9-3B ②）
  * @param textProps   文字の型付きの指定（太さ・文字の影・飾りの線。既定値なら {@link TextProps#DEFAULT}）
  * @param fontHeight  文字の大きさ（px。分からなければ 0）
  * @param baseline    文字のベースライン（項目の上からの px。レイアウトが記録した値〔文書の文字は行の片、部品と placeholder は断片。M8-8 ⑤〕。記録が無ければ 0 で、ホストは字の上端を項目の上端に置く）
@@ -24,26 +23,26 @@ import java.util.Objects;
  * @param owner       持ち主の節の番号（描かない節〔{@code RenderFrame#exclude}〕の判定。分からなければ 0）
  */
 public record HostContent(long key, String baseId, ElementType type, String text, int width, int height, int color,
-                          String fontFamily, Map<String, String> events, TextProps textProps, float fontHeight, float baseline, boolean placeholder, int owner) {
+                          String fontFamily, ItemContent content, TextProps textProps, float fontHeight, float baseline, boolean placeholder, int owner) {
 
     /** ホストがどの中身を自分で描くか（{@code HostTextures} が実装する。描画器の準備が項目ごとに聞く）。 */
     public interface Filter {
         /** 何も描かない。 */
-        Filter NONE = (type, text, fontFamily, events) -> false;
+        Filter NONE = (type, text, fontFamily, content) -> false;
 
         /**
          * @param type       項目の種類
          * @param text       中身の指定（画像の {@code src}・文字）
          * @param fontFamily 書体の指定（無ければ null）
-         * @param events     項目の属性の写し（場面の種類など。空でもよい）
+         * @param content    置換の中身の指定（ビルトインの 3D の世界かホストの場面かなど。無ければ null）
          */
-        boolean wants(ElementType type, String text, String fontFamily, Map<String, String> events);
+        boolean wants(ElementType type, String text, String fontFamily, ItemContent content);
     }
 
     /** 項目 {@code it} の中身。 */
     public static HostContent of(PaintItem it) {
         return new HostContent(it.key(), it.baseId(), it.type(), it.text(), it.width(), it.height(), it.color(), fontFamilyOf(it),
-                it.events() != null ? it.events() : Map.of(), it.textProps() != null ? it.textProps() : TextProps.DEFAULT, it.hasMeta() ? it.fontHeight() : 0f, it.hasMeta() ? it.baseline() : 0f,
+                it.content(), it.textProps() != null ? it.textProps() : TextProps.DEFAULT, it.hasMeta() ? it.fontHeight() : 0f, it.hasMeta() ? it.baseline() : 0f,
                 it.isPart("_ph"), ownerOf(it));
     }
 
@@ -53,11 +52,9 @@ public record HostContent(long key, String baseId, ElementType type, String text
                 && Objects.equals(it.text(), text);
     }
 
-    /** 項目の書体の指定（付帯情報か属性の写し。無ければ null）。 */
+    /** 項目の書体の指定（付帯情報。無ければ null）。 */
     public static String fontFamilyOf(PaintItem it) {
-        String family = it.fontFamily();
-        if (family == null && it.events() != null) family = it.events().get("font-family");
-        return family;
+        return it.fontFamily();
     }
 
     /**

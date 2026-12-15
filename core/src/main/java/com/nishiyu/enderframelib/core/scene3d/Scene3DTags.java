@@ -19,18 +19,6 @@ public final class Scene3DTags {
     /** 固有の高さ（CSS px）。 */
     public static final int DEFAULT_HEIGHT = 150;
 
-    /** 表示リスト項目へ載せる、シーンの識別キー（要素の nodeId）。 */
-    public static final String WORLD_ATTR = "data-scene-world";
-
-    /** 表示リスト項目へ載せる、シーンの種類（ビルトイン 3D。ホストの {@code <mc-scene>} と区別する）。 */
-    public static final String KIND_ATTR = "data-scene-kind";
-
-    /** 表示リスト項目へ載せる、ドラッグでカメラを回せるか（{@code <scene-3d data-orbit>}）。値は {@code "true"}。 */
-    public static final String ORBIT_ATTR = "data-scene-orbit";
-
-    /** {@link #KIND_ATTR} の値。 */
-    public static final String KIND_3D = "3d";
-
     /** シーン内の記述要素（2D の箱を作らない）。 */
     public static final Set<String> CHILDREN = Set.of("camera-3d", "light-3d", "mesh-3d", "group-3d", "ui-panel-3d");
 

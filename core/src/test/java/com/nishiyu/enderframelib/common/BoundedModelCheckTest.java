@@ -95,7 +95,7 @@ class BoundedModelCheckTest {
         return i.id() + "|" + i.baseId() + "|" + i.type() + "|" + i.x() + "," + i.y() + "," + i.width() + "," + i.height()
                 + "|" + i.text() + "|" + i.color() + "|" + i.bgColor() + "|" + i.radius() + "|" + i.opacity()
                 + "|" + i.translateX() + "," + i.translateY() + "," + i.scaleX() + "," + i.scaleY() + "," + i.rotate()
-                + "|" + i.events() + "|" + i.metaString();
+                + "|" + i.content() + "|" + i.metaString();
     }
 
     private static List<String> sigs(List<TestItem> items) {

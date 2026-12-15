@@ -301,12 +301,17 @@ public interface ImageProvider {
             }
             if (v.isUnsupported()) return unsupportedVideo.at(boxW, boxH);
             if (v.isFailed() || v.isClosed()) return null;
-            v.applyAttributes(item.events() != null && item.events().containsKey("media-loop"));
+            v.applyAttributes(loops(item));
             com.nishiyu.enderframelib.core.media.MediaControls m = media;
             boolean moved = m != null && m.sync(src, v);
             Pixmap frame = v.update();
             if (sinks != null) sounds.computeIfAbsent(src, k -> new VideoAudio(sinks)).pump(v, moved);
             return frame == null ? null : new Image(frame, v.width(), v.height());
+        }
+
+        /** 動画の項目が最後まで進んだら頭から繰り返すか（{@code loop} 属性。GIF は常に。M9-3B ②）。 */
+        private static boolean loops(com.nishiyu.enderframelib.core.paint.model.PaintItem item) {
+            return item.content() instanceof com.nishiyu.enderframelib.core.paint.model.VideoContent v && v.loop();
         }
 
         /** ローカルの動画のパスを、基準のディレクトリの下の実在のファイルの {@code file:} の URI にする。読めなければ null。 */
@@ -328,8 +333,7 @@ public interface ImageProvider {
             if (item.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.VIDEO && item.text() != null) {
                 GifAnimation.Player p = MediaUrls.mayBeGif(item.text()) ? gifPlayer(item.text()) : null;
                 if (p != null) {
-                    boolean loop = item.events() != null && item.events().containsKey("media-loop");
-                    p.update(clock.getAsLong(), loop);
+                    p.update(clock.getAsLong(), loops(item));
                     GifAnimation a = p.animation();
                     return new Image(p.pixmap(), a.width(), a.height());
                 }

@@ -72,7 +72,7 @@ class LayerInversionSeamsTest {
         assertFalse(f.kerning(), "kern=0 は詰めない");
         assertEquals("kern=0,liga=0", f.features(), "成形の機能は描く項目の型付きの指定から読む（M8-6 ③）");
         FontStyle d = ItemFonts.fontStyleFor(TestItem.builder("i2", ElementType.TEXT).base("n").bounds(0, 0, 1, 1).text("t")
-                .events(null).anim(null).fit(null).build(), 10f);
+                .anim(null).fit(null).build(), 10f);
         assertEquals(400, d.weight());
         assertFalse(d.bold());
         assertTrue(d.kerning());

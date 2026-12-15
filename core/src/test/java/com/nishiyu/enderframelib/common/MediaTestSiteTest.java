@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 
+import com.nishiyu.enderframelib.core.paint.model.VideoContent;
 import com.nishiyu.enderframelib.core.TestDocuments;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -58,12 +59,10 @@ public class MediaTestSiteTest {
         }
 
         TestItem mp3 = audio.stream().filter(i -> i.text().endsWith(".mp3")).findFirst().orElseThrow();
-        assertTrue(mp3.events().containsKey("media-loop"), "mp3 は loop 指定");
-        assertTrue(!mp3.events().containsKey("media-muted"));
+        assertEquals(new VideoContent(true, false), mp3.content(), "mp3 は loop 指定・muted なし");
 
         TestItem wav = audio.stream().filter(i -> i.text().endsWith(".wav")).findFirst().orElseThrow();
-        assertTrue(wav.events().containsKey("media-muted"), "wav は muted 指定");
-        assertTrue(!wav.events().containsKey("media-loop"));
+        assertEquals(new VideoContent(false, true), wav.content(), "wav は muted 指定・loop なし");
     }
 
     @Test
@@ -75,8 +74,7 @@ public class MediaTestSiteTest {
                 .filter(i -> i.text() != null && i.text().endsWith(".gif")).toList();
         assertEquals(4, gifs.size(), "GIF の 4 要素（3 カード + 寸法自動）");
         for (TestItem gif : gifs) {
-            assertTrue(gif.events().containsKey("media-loop"), "GIF は繰り返す");
-            assertTrue(gif.events().containsKey("media-muted"), "GIF は音を出さない");
+            assertEquals(new VideoContent(true, true), gif.content(), "GIF は繰り返し、音を出さない");
         }
 
         assertTrue(items.stream().anyMatch(i -> i.type() == ElementType.IMAGE
@@ -92,9 +90,7 @@ public class MediaTestSiteTest {
     void videoAttributesAreReadFromHtml() throws Exception {
         List<TestItem> cdn = videos(render()).stream()
                 .filter(i -> i.text() != null && i.text().endsWith("h264_aac.mp4")).toList();
-        assertTrue(cdn.stream().anyMatch(i -> i.events().containsKey("media-loop")
-                && i.events().containsKey("media-muted")), "loop muted の動画がある");
-        assertTrue(cdn.stream().anyMatch(i -> !i.events().containsKey("media-loop")
-                && !i.events().containsKey("media-muted")), "属性なしの動画がある");
+        assertTrue(cdn.stream().anyMatch(i -> new VideoContent(true, true).equals(i.content())), "loop muted の動画がある");
+        assertTrue(cdn.stream().anyMatch(i -> new VideoContent(false, false).equals(i.content())), "属性なしの動画がある");
     }
 }

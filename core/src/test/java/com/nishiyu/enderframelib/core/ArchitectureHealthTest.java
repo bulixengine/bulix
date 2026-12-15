@@ -1348,6 +1348,31 @@ class ArchitectureHealthTest {
     }
 
     /**
+     * M9-3B ②: 描く項目は属性の写しの文字列の表（{@code events}）を持たない。置換の中身は型の値（{@code ItemContent}: 動画・キャンバス・
+     * 3D の世界・ホストの場面）で渡し、当たり判定・ホストの入力は要素の写し（{@code SceneLayer#values}）を読む。項目の型・命令の列・生成器・
+     * ホストの中身の口に文字列の表と {@code events} の口を戻さない（MOD・テストの道具も読まない）。
+     */
+    @Test
+    void itemAttributeTableStaysGone() throws IOException {
+        List<String> bad = new ArrayList<>();
+        String paint = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
+        Pattern table = Pattern.compile("Map<String,\\s*String>|\\bHAS_EVENTS\\b|\\bevents\\(\\)");
+        for (String f : List.of("model/PaintItem.java", "model/HostContent.java", "scene/OpItem.java", "scene/DrawOps.java",
+                "scene/DrawOpsBuilder.java", "OpList.java", "ItemProps.java", "OverlayOps.java", "resource/HostTextures.java")) {
+            bad.addAll(checkCodeLines(repoRoot().resolve(paint + f), table));
+        }
+        // 生成器は要素の属性の写し（DomValues）を読んでよいが、項目へ写す口は持たない
+        Pattern copy = Pattern.compile("\\bHAS_EVENTS\\b|\\bevents\\(\\)|\\.put\\(\"(media-|canvas-|data-|on)");
+        for (String f : List.of("PaintSupport.java", "ControlPainter.java", "BoxItemPainter.java", "LayerImagePainter.java")) {
+            bad.addAll(checkCodeLines(repoRoot().resolve(paint + f), copy));
+        }
+        Pattern read = Pattern.compile("\\b(it|el|item|c|p|phItem|mp3|wav|gif)\\.events\\(\\)");
+        for (String root : allSourceRoots()) bad.addAll(checkCodeLines(repoRoot().resolve(root), read));
+        bad.addAll(checkCodeLines(repoRoot().resolve("core/src/testFixtures/java/com/nishiyu/enderframelib/common/TestItem.java"), table));
+        assertEquals(List.of(), bad, "描く項目の属性の表が戻った（置換の中身は ItemContent の型で渡す。計画書 §3.5 M9-3B ②）");
+    }
+
+    /**
      * M3b-4.30e: 命令は描画 ID の綴りの語を持たない（同一性は鍵だけ。ID は読む側が持ち主の節の鍵と鍵の部品の番号から組む。{@code PaintParts}）。
      * 持ち主の ID・接尾辞・通し番号の語と層の持ち主の ID の欄、生成器が ID の文字列を渡す口、節ごとの部品の ID の記憶（{@code partKey}）を戻さない。
      */

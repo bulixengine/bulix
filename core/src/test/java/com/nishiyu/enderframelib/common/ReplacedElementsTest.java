@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.paint.model.CanvasContent;
 import com.nishiyu.enderframelib.core.raster.RasterImageEntry;
 
 import com.nishiyu.enderframelib.common.TestItem;
@@ -269,8 +270,10 @@ public class ReplacedElementsTest {
         TestItem item = item(a, "c_canvas");
         assertEquals(ElementType.CANVAS, item.type());
         assertEquals(ImageFitMode.CONTAIN, item.fitMode());
-        assertEquals("64", item.events().get("canvas-width"));
-        assertEquals("32", item.events().get("canvas-height"));
+        assertEquals(new CanvasContent(64, 32), item.content(), "画素の大きさは箱の組み立てが読んだ固有の大きさ（M9-3B ②）");
+        assertEquals(new CanvasContent(300, 150), item(d, "c_canvas").content(), "属性が無ければ既定の 300×150");
+        Rendered bad = render("<canvas id=\"c\" width=\"x\" height=\"9000\"></canvas>");
+        assertEquals(new CanvasContent(300, 150), item(bad, "c_canvas").content(), "読めない値・上限を超える値は既定");
     }
 
     @Test

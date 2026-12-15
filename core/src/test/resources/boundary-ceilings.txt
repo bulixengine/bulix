@@ -11,9 +11,8 @@
 #   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。残りは M8-9・M9-3・M9-4 で 0）
 css-parse/core/paint/BoxAnimation.java | 14
 css-parse/core/paint/BoxDecorationPainter.java | 1
-css-parse/core/paint/ControlPainter.java | 9
+css-parse/core/paint/ControlPainter.java | 6
 css-parse/core/paint/CropSrc.java | 5
-css-parse/core/paint/ItemProps.java | 3
 css-parse/core/paint/PaintSupport.java | 2
 css-parse/core/paint/RasterPainting.java | 2
 css-parse/core/paint/model/ClipShape.java | 1

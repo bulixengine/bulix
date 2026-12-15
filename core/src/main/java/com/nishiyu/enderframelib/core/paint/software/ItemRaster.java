@@ -8,7 +8,7 @@ import com.nishiyu.enderframelib.core.paint.emit.ShapeGeometry;
 import com.nishiyu.enderframelib.core.paint.resource.HostTextures;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 
-import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
+import com.nishiyu.enderframelib.core.paint.model.WorldContent;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot;
 import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 import com.nishiyu.enderframelib.core.paint.BorderDashPattern;
@@ -56,25 +56,8 @@ final class ItemRaster {
     }
 
     void drawScene3d(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
-        var events = el.events();
-        if (events == null) {
-            return;
-        }
-        String kind = events.get(Scene3DTags.KIND_ATTR);
-        if (!Scene3DTags.KIND_3D.equals(kind)) {
-            return;
-        }
-        String worldAttr = events.get(Scene3DTags.WORLD_ATTR);
-        if (worldAttr == null || worldAttr.isEmpty()) {
-            return;
-        }
-        long worldId;
-        try {
-            worldId = Long.parseLong(worldAttr);
-        } catch (NumberFormatException ignored) {
-            return;
-        }
-        Scene3DSnapshot world = backend.scene3d(worldId); // 描いているフレームの写し（M4-5b）
+        if (!(el.content() instanceof WorldContent wc)) return; // ホストの場面はホストが描く
+        Scene3DSnapshot world = backend.scene3d(wc.world()); // 描いているフレームの写し（M4-5b）
         if (world == null) {
             return;
         }

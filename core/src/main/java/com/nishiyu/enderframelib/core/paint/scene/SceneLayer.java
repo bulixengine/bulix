@@ -547,6 +547,9 @@ public final class SceneLayer {
         return box != null ? box.values : DomValues.NONE;
     }
 
+    /** 置換要素の入力の写し（固有の大きさ・画像の候補。置換要素でなければ null。M9-3B ②）。 */
+    public com.nishiyu.enderframelib.core.box.ReplacedInput replaced() { return box != null ? box.replaced() : null; }
+
     /** 要素の属性 {@code name} の写しの値（無ければ null。ホストのツールチップ・音が読む。{@link #values}）。 */
     public String attr(String name) { return values().attr(name); }
 

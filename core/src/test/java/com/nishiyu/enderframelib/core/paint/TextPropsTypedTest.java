@@ -8,18 +8,15 @@ import com.nishiyu.enderframelib.core.text.model.FontStyle;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * M9-3 ② の前倒し: 文字の指定（太さ・斜体・字間・飾り・影・縁取り）は項目の属性の文字列の辞書ではなく、型付きの {@link TextProps} で運ぶ。
- * 辞書にこれらの鍵が戻らないこと（文字列の往復の再登場）と、値が算出スタイルと一致することを見る。
+ * 値が算出スタイルと一致することを見る（項目の属性の文字列の辞書 {@code events} は M9-3B ② で消した。戻らないことは
+ * {@code ArchitectureHealthTest#itemAttributeTableStaysGone} が見る）。
  */
 class TextPropsTypedTest {
-
-    private static final Set<String> RETIRED_KEYS = Set.of("font-weight", "font-style", "letter-spacing", "font-features",
-            "font-stretch", "text-decoration", "text-shadow", "text-stroke");
 
     private static List<TestItem> texts(String style) {
         String html = "<html><body style='margin:0'><p id='p' style='" + style + "'>Hello world</p></body></html>";
@@ -56,19 +53,6 @@ class TextPropsTypedTest {
         for (TestItem t : texts("font:16px sans-serif")) {
             assertTrue(t.textProps() == null || t.textProps().isDefault(), "既定の指定は語を持たない: " + t.textProps());
             assertFalse(t.textProps() != null && t.textProps().hasStroke());
-        }
-    }
-
-    @Test
-    void typedFieldsReplaceTheStringDictionary() {
-        String html = "<html><body style='margin:0'><p style='font:italic bold 18px sans-serif;letter-spacing:1px;"
-                + "text-decoration:underline;text-shadow:1px 1px 2px #000;-webkit-text-stroke:1px #f00'>Hi <b>there</b></p>"
-                + "<input value='x' style='font-weight:700'><textarea style='font-style:italic'>t</textarea></body></html>";
-        for (TestItem t : TestItems.displayList(html, 300, 160)) {
-            if (t.events() == null) continue;
-            for (String key : t.events().keySet()) {
-                assertFalse(RETIRED_KEYS.contains(key), "文字の指定の鍵が属性の辞書へ戻った: " + key + " @ " + t.id());
-            }
         }
     }
 
