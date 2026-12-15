@@ -167,6 +167,7 @@ final class TreeOps {
         if (newChild.nodeType == NodeType.ROOT) {
             throw new DOMException("Cannot insert a Document as a child.", "HierarchyRequestError");
         }
+        ensureDepth(parent, newChild.nodeType == NodeType.DOCUMENT_FRAGMENT ? newChild.children : List.of(newChild));
         if (parent.nodeType != NodeType.ROOT && !(parent instanceof Document)) return;
 
         // Document への挿入規則
@@ -194,6 +195,52 @@ final class TreeOps {
                 }
             }
         }
+    }
+
+    /**
+     * {@code nodes} を {@code parent} の子にすると要素の入れ子が深さの上限（{@link NodeServices#maxDepth}。解析と同じ値）を超えるなら断る
+     * （M6a-6。DOM 標準に上限は無いが、解析の上限が DOM API に掛からず、深さ 1,000 の木でフレームが {@code StackOverflowError} になった）。
+     * 深さは要素だけを数える（解析の開いた要素の積みと同じ）。外した木の中の挿入も、その木の根からの深さで断る。費用は親の深さと入れる木の大きさに比例。
+     */
+    static void ensureDepth(HtmlNode parent, List<HtmlNode> nodes) {
+        int height = 0;
+        for (HtmlNode n : nodes) height = Math.max(height, elementHeight(n));
+        if (height == 0) return;
+        int depth = 0;
+        for (HtmlNode p = parent; p != null; p = p.parent) if (p.nodeType == NodeType.ELEMENT) depth++;
+        int limit = NodeServices.get().maxDepth();
+        if (depth + height > limit) {
+            throw new DOMException("The element nesting depth would exceed the limit (" + limit + ").", "HierarchyRequestError");
+        }
+    }
+
+    /** {@code n} を根とする木の要素の入れ子の高さ（要素でない節は 0。深い木でも積みを使わずに測る）。 */
+    private static int elementHeight(HtmlNode n) {
+        if (n.nodeType != NodeType.ELEMENT) return 0;
+        boolean leaf = true;
+        for (HtmlNode c : n.children) {
+            if (c.nodeType == NodeType.ELEMENT) {
+                leaf = false;
+                break;
+            }
+        }
+        if (leaf) return 1; // 多くの挿入（作ったばかりの要素）は積みを作らない
+        int max = 0;
+        java.util.ArrayDeque<HtmlNode> nodes = new java.util.ArrayDeque<>();
+        java.util.ArrayDeque<Integer> depths = new java.util.ArrayDeque<>();
+        nodes.push(n);
+        depths.push(1);
+        while (!nodes.isEmpty()) {
+            HtmlNode cur = nodes.pop();
+            int d = depths.pop();
+            if (d > max) max = d;
+            for (HtmlNode c : cur.children) {
+                if (c.nodeType != NodeType.ELEMENT) continue;
+                nodes.push(c);
+                depths.push(d + 1);
+            }
+        }
+        return max;
     }
 
     static short compareDocumentPosition(HtmlNode self, Node other) {

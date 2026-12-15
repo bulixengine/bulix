@@ -24,6 +24,9 @@ public interface NodeServices {
     /** HTML の断片を、文脈の要素 {@code contextTag} の下の木として解析する（{@code innerHTML} の既定）。 */
     HtmlNode parseFragment(String html, String contextTag);
 
+    /** 要素の入れ子の深さの上限（解析と同じ {@code ParseLimits#maxDepth}。DOM API の挿入もこの値で断る。M6a-6）。 */
+    int maxDepth();
+
     /** {@code style} 属性の宣言 1 つ。名前は {@code --*} 以外を小文字にしたもの、値は前後の空白を除いた字句。 */
     record StyleDeclaration(String name, String value, boolean important) {}
 

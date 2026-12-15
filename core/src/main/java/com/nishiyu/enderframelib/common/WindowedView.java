@@ -64,7 +64,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
             throw e;
         }
         this.window = w;
-        this.scale = w.contentScale();
+        this.scale = view.devicePixelRatio(); // ビューが知る倍率から始め、下の sync が窓の倍率との違いを描画先とビューへ渡す（M6a-6）
         view.clock(clock);
         view.input().keyNames(w.keyNames());
         view.setClipboard(w.clipboard());
@@ -117,7 +117,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         scale = s;
         window.target().resize(w, h, s); // 描画先は自分の大きさと比べて、同じなら作り直さない
         if (same) return false;
-        view.resize(w, h);
+        view.resize(w, h, s); // 倍率は DPR としてビューへも渡す（@media (resolution)・srcset。M6a-6）
         return true;
     }
 

@@ -149,6 +149,7 @@ public final class GifAnimation {
         private final Pixmap display;
         private long startMs = Long.MIN_VALUE;
         private int shown = -1;
+        private boolean loop;
 
         public Player(GifAnimation anim) {
             this.anim = anim;
@@ -168,8 +169,16 @@ public final class GifAnimation {
             return anim.frameCount() > 1;
         }
 
+        /**
+         * まだ動いて見えるか（M6a-6。描き直しの起床の条件）: 2 枚以上で、まだ描いていないか、繰り返すか、繰り返さないなら最後の 1 枚をまだ出していない。
+         */
+        public boolean isRunning() {
+            return isAnimated() && (shown < 0 || loop || shown != anim.frameCount() - 1);
+        }
+
         /** 最初の呼び出しの時刻を 0 として、{@code nowMs} のフレームにする。 @return 表示を書き換えたか */
         public boolean update(long nowMs, boolean loop) {
+            this.loop = loop;
             if (startMs == Long.MIN_VALUE) startMs = nowMs;
             int idx = anim.frameIndexAt(nowMs - startMs, loop);
             if (idx == shown) return false;

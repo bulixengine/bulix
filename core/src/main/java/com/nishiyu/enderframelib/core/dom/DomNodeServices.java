@@ -19,6 +19,11 @@ import java.util.Locale;
 /** {@link NodeServices} の同梱の実装（セレクタ・HTML の解析・対話状態は、ノードより上の層にある）。{@link java.util.ServiceLoader} で見つかる。 */
 public final class DomNodeServices implements NodeServices {
     @Override
+    public int maxDepth() {
+        return com.nishiyu.enderframelib.core.dom.parser.HtmlParser.defaultLimits().maxDepth();
+    }
+
+    @Override
     public HtmlNode querySelector(HtmlNode root, String selectors) {
         return SelectorEngine.querySelector(root, parse(root, selectors), state(root));
     }

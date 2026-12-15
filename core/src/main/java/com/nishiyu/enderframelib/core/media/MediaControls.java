@@ -51,6 +51,15 @@ public final class MediaControls {
         return moved;
     }
 
+    /**
+     * {@code player} がまだ写していないページの側の操作（一時停止・再生・位置の移動）があるか（M6a-6。ホストは写すために描く。描き直しの起床の条件）。
+     * 操作の欄が無ければ false。
+     */
+    public boolean pending(String src, VideoPlayer player) {
+        Entry e = entries.get(src);
+        return e != null && player.lags(e.paused, e.seekSerial());
+    }
+
     /** 1 つの {@code src} の操作と様子。 */
     public static final class Entry {
         private volatile boolean paused;
@@ -90,6 +99,13 @@ public final class MediaControls {
 
         public long positionMicros() {
             return positionMicros;
+        }
+
+        /** 位置の移動を頼んだ回数（再生がまだ写していない頼みがあるかを見る。M6a-6）。 */
+        long seekSerial() {
+            synchronized (this) {
+                return seekSerial;
+            }
         }
 
         /** 長さ（µs）。分からなければ −1。 */

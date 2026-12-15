@@ -101,7 +101,6 @@ public final class EngineSurface implements WebViewSurface {
     /** GPU 描画のときだけ。最初に作れた実装（リサイズで作り直すときも同じものを使う）。 */
     private final GpuBackendProvider[] gpuProvider;
     private final PixelSink sink;
-    private final float dpr;
     private final ImageProvider images;
     /** 描画器の資源を数える予算（M9-2J。Builder の予算か、この面だけの上限の無い予算）。大きさを変えて作り直した描画器も同じ予算で数える。 */
     private final ResourcePool budget;
@@ -118,7 +117,7 @@ public final class EngineSurface implements WebViewSurface {
     private com.nishiyu.enderframelib.core.kernel.Clock.Manual frameClock;
 
     private EngineSurface(com.nishiyu.enderframelib.core.EngineContext context, WebFonts webFonts, StandaloneHost view, BackendFactory factory,
-                          GpuBackendProvider[] gpuProvider, PixelSink sink, RenderBackend backend, int w, int h, float dpr, ImageProvider images,
+                          GpuBackendProvider[] gpuProvider, PixelSink sink, RenderBackend backend, int w, int h, ImageProvider images,
                           ResourcePool budget) {
         this.context = context;
         this.budget = budget;
@@ -131,7 +130,6 @@ public final class EngineSurface implements WebViewSurface {
         this.backend = backend;
         this.w = w;
         this.h = h;
-        this.dpr = dpr;
         this.store = new UiStateStore("surface", () -> view.ui());
         this.state = new State(store);
     }
@@ -228,9 +226,11 @@ public final class EngineSurface implements WebViewSurface {
         RenderBackend backend = f.create(s.width(), s.height(), s.devicePixelRatio());
         try {
             backend.account(budget.open("surface"));
-            StandaloneHost view = new StandaloneHost(s.html(), s.width(), s.height(), fonts).images(images);
+            // 面の DPR はビューが持ち（M6a-6。@media (resolution)・srcset）、描画器の大きさもビューの値から決める
+            StandaloneHost view = new StandaloneHost(s.html(), s.width(), s.height(), s.devicePixelRatio(), fonts,
+                    new LogicLoop(LogicLoop.CALLER)).images(images);
             if (s.i18n() != null) applyI18n(view);
-            EngineSurface surface = new EngineSurface(context, registry, view, f, gpuProvider, s.sink(), backend, s.width(), s.height(), s.devicePixelRatio(), images, budget);
+            EngineSurface surface = new EngineSurface(context, registry, view, f, gpuProvider, s.sink(), backend, s.width(), s.height(), images, budget);
             ImageProvider.Web web = images instanceof ImageProvider.Web x ? x : images instanceof OverrideImages o ? o.web() : null;
             if (web != null) web.mediaControls(view.ui().interactionState().media()); // 要素の再生の操作（M6i ⑤）
             surface.translate = s.i18n() != null;
@@ -330,7 +330,7 @@ public final class EngineSurface implements WebViewSurface {
         if (p == null || closed) return Optional.empty();
         TextureKind kind = p.api() == GpuApiKind.GL ? TextureKind.OPENGL_TEXTURE : TextureKind.VULKAN_IMAGE;
         return Optional.of(new TextureHandle(kind, p.colorTexture(backend),
-                Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr))));
+                Math.max(1, Math.round(w * view.devicePixelRatio())), Math.max(1, Math.round(h * view.devicePixelRatio()))));
     }
 
     private static void closeImages(ImageProvider p) {
@@ -369,7 +369,7 @@ public final class EngineSurface implements WebViewSurface {
     public void resize(int width, int height) {
         if (width <= 0 || height <= 0) throw new IllegalArgumentException("size must be positive");
         if (width == w && height == h) return;
-        RenderBackend next = in(() -> factory.create(width, height, dpr));
+        RenderBackend next = in(() -> factory.create(width, height, view.devicePixelRatio()));
         next.account(budget.open("surface"));
         RenderBackend old = backend;
         backend = next;

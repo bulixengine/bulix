@@ -84,6 +84,8 @@ public final class StandaloneHost implements AutoCloseable {
 
     private volatile int width;
     private volatile int height;
+    /** 面の DPR（1 CSS px の画素数）。ビュー（{@code @media (resolution)}・{@code srcset}）と描画器の大きさが読む唯一の値（M6a-6）。 */
+    private volatile float devicePixelRatio;
     private final FontResolver fonts;
     private final LogicLoop loop;
     private final EngineView ui;
@@ -152,8 +154,15 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 論理のスレッド {@code loop} で動かす（窓は {@link LogicLoop#worker}。{@link #close} は自分で作ったワーカーを止める）。 */
     public StandaloneHost(String html, int width, int height, FontResolver fonts, LogicLoop loop) {
+        this(html, width, height, 1f, fonts, loop);
+    }
+
+    /** 面の DPR {@code devicePixelRatio} で始める（最初の文書をその DPR で組む。後から変えるのは {@link #resize(int, int, float)}）。 */
+    public StandaloneHost(String html, int width, int height, float devicePixelRatio, FontResolver fonts, LogicLoop loop) {
+        if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         this.width = width;
         this.height = height;
+        this.devicePixelRatio = devicePixelRatio;
         this.fonts = fonts;
         this.loop = loop;
         this.ui = new EngineView("standalone", new Hooks());
@@ -163,6 +172,7 @@ public final class StandaloneHost implements AutoCloseable {
         loop.afterDrain(this::afterDrain);
         loop.post(() -> {
             long t0 = Clock.SYSTEM.nanos();
+            ui.setDevicePixelRatio(devicePixelRatio); // 文書の前に置くので、最初の組み立てがこの DPR の @media で解く
             ui.loadLocalHtml(html, width, height);
             timings = "load=" + (Clock.SYSTEM.nanos() - t0) / 1_000_000 + "ms";
         });
@@ -236,6 +246,11 @@ public final class StandaloneHost implements AutoCloseable {
         return height;
     }
 
+    /** 面の DPR（{@link #resize(int, int, float)} で最後に渡した値）。描画器はこの値で画素の大きさを決める。 */
+    public float devicePixelRatio() {
+        return devicePixelRatio;
+    }
+
     /** 直近の再レイアウトの内訳（調べる用）。 */
     public String lastTimings() {
         return timings;
@@ -294,10 +309,24 @@ public final class StandaloneHost implements AutoCloseable {
      * 描画先のバックエンドは呼び出し側が同じ大きさで作り直す。組み直したフレームが確定するまでは、前のフレームを左上に合わせて描く。
      */
     public void resize(int newWidth, int newHeight) {
-        if (newWidth <= 0 || newHeight <= 0 || (newWidth == width && newHeight == height)) return;
+        resize(newWidth, newHeight, devicePixelRatio);
+    }
+
+    /**
+     * 表示領域の大きさ（CSS px）と面の DPR を変える（M6a-6。ホストが面の DPR をビューへ渡す唯一の口: 公開 API の面・窓・モニターの移動）。
+     * DPR が変われば {@code @media (resolution)}・{@code srcset} を解き直す。描画器は呼び出し側が {@link #devicePixelRatio()} の大きさで作り直す。
+     */
+    public void resize(int newWidth, int newHeight, float newDevicePixelRatio) {
+        if (newWidth <= 0 || newHeight <= 0 || !(newDevicePixelRatio > 0f)) return;
+        boolean sized = newWidth != width || newHeight != height;
+        boolean scaled = newDevicePixelRatio != devicePixelRatio;
+        if (!sized && !scaled) return;
         width = newWidth;
         height = newHeight;
+        devicePixelRatio = newDevicePixelRatio;
         loop.post(() -> {
+            if (scaled) ui.setDevicePixelRatio(newDevicePixelRatio);
+            if (!sized) return;
             router.resized();
             ui.requestResize(newWidth, newHeight);
         });
@@ -545,6 +574,19 @@ public final class StandaloneHost implements AutoCloseable {
         if (root == drawnSceneRoot) return;
         drawnSceneRoot = root;
         drawnUntil = f.scene() != null ? SceneAnimations.until(f.scene().scene(), f.nowMs()) : f.nowMs();
+        retainMedia(f);
+    }
+
+    /**
+     * 組み直したシーンが使わなくなった動画・GIF の再生を閉じる（M6a-6。文書の差し替え・要素の削除で復号器を放し、起こし続けない）。
+     * 再生を持っているときだけ、シーンの動画の命令を読む（費用はシーンが変わったときの層の数で、描くフレームごとではない）。
+     */
+    private void retainMedia(RenderFrame f) {
+        ImageProvider.Web web = webImages;
+        if (web == null || !web.holdsMedia()) return;
+        java.util.Set<String> srcs = new java.util.HashSet<>();
+        if (f.scene() != null) for (var v : com.nishiyu.enderframelib.core.paint.scene.SceneMedia.videos(f.scene().scene())) srcs.add(v.src());
+        web.retainMedia(srcs);
     }
 
     /** 確定したフレーム {@code f} の補間が時刻 {@code t} に動いているか（シーンの補間の窓の中か、property tree の曲線が動いている）。 */

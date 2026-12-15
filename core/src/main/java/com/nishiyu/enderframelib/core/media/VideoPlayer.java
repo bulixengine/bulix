@@ -239,6 +239,24 @@ public final class VideoPlayer implements AutoCloseable {
         }
     }
 
+    /**
+     * 描き続ける要る再生か（M6a-6。描き直しの起床の条件）: 開いている途中（取得待ち）か、開いて一時停止でも終わりでもない。失敗・閉じた・
+     * 一時停止・繰り返さずに終わった再生は起こさない。
+     */
+    public boolean isActive() {
+        if (failed || closed) return false;
+        synchronized (lock) {
+            return stream == null || (!paused && !stream.isEnded());
+        }
+    }
+
+    /** ページの側の操作（一時停止・位置の移動の番号）をまだ写していないか（{@link #control} が次に変えるか）。 */
+    public boolean lags(boolean pause, long serial) {
+        synchronized (lock) {
+            return pause != paused || serial != seekSerial;
+        }
+    }
+
     /** 繰り返さずに終わりまで再生した。 */
     public boolean isEnded() {
         synchronized (lock) {

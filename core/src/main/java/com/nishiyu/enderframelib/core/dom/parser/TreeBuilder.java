@@ -1,8 +1,6 @@
 package com.nishiyu.enderframelib.core.dom.parser;
 
 import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
-import static com.nishiyu.enderframelib.core.dom.parser.ParserText.MAX_RAW_TEXT;
-import static com.nishiyu.enderframelib.core.dom.parser.ParserText.MAX_TEXT;
 import static com.nishiyu.enderframelib.core.dom.parser.ParserText.isEnd;
 import static com.nishiyu.enderframelib.core.dom.parser.ParserText.isStart;
 import static com.nishiyu.enderframelib.core.dom.parser.ParserText.isText;
@@ -61,6 +59,7 @@ final class TreeBuilder {
     }
 
     void run(String html) {
+        limits.checkInput(html); // 長さで切らず、上限を超えた入力は読まずに断る（M6a-6）
         for (HtmlTokenizer.Token token : HtmlTokenizer.tokenize(html)) {
             if (++nodeCount > limits.maxTokens()) {
                 String msg = "HTML Parser: token limit (" + limits.maxTokens() + ") exceeded.";
@@ -261,11 +260,7 @@ final class TreeBuilder {
 
     HtmlNode createElement(String tag, Map<String, String> attrs) {
         HtmlNode node = new HtmlElement(tag);
-        for (var entry : attrs.entrySet()) {
-            String val = entry.getValue();
-            if (val != null && val.length() > 4096) val = val.substring(0, 4096);
-            NodeBuild.putAttribute(node, entry.getKey(), val);
-        }
+        for (var entry : attrs.entrySet()) NodeBuild.putAttribute(node, entry.getKey(), entry.getValue()); // 値は長さで切らない（M6a-6）
         return node;
     }
 
@@ -331,9 +326,6 @@ final class TreeBuilder {
             }
         }
         String text = normalizeText(token, parent);
-        // <style> / <script> の中身はシート全体が意味を持つので、通常テキストより大きい上限にする
-        int maxText = token.isRawText ? MAX_RAW_TEXT : MAX_TEXT;
-        if (text.length() > maxText) text = text.substring(0, maxText);
         if (text.isEmpty()) return;
 
         int at = fostered ? parent.children().indexOf(lastOpen("table")) : parent.children().size();
