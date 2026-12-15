@@ -109,7 +109,7 @@ public final class ImageSources {
     }
 
     /** 最も近い密度を選ぶ: dppx 以上で最小、無ければ最大。同じ密度は先のもの。 */
-    static ImageChoice pick(List<Candidate> cands, double dppx) {
+    public static ImageChoice pick(List<Candidate> cands, double dppx) {
         if (cands.isEmpty()) return null;
         Candidate best = null;
         for (Candidate c : cands) {
@@ -142,10 +142,11 @@ public final class ImageSources {
     // ------------------------------------------------------------------ image-set()
 
     /**
-     * {@code image-set(url(a.png) 1x, url("b.png") 2x, "c.png" 3x, url(d.png) 96dpi)} から選ぶ。
-     * {@code image-set} でなければ null。{@code dpi} / {@code dpcm} は 96dpi = 1x に直す。
+     * {@code image-set(url(a.png) 1x, url("b.png") 2x, "c.png" 3x, url(d.png) 96dpi)} の候補（書いた順。読めない候補は除く）。
+     * {@code image-set} でなければ null。{@code dpi} / {@code dpcm} は 96dpi = 1x に直す。算出値を組むときに 1 回だけ読み
+     * （{@code ImageLayers}）、描画は {@link #pick} で密度を選ぶ。
      */
-    public static ImageChoice selectImageSet(String value, double dppx) {
+    public static List<Candidate> imageSetCandidates(String value) {
         if (value == null) return null;
         String v = value.trim();
         String lower = v.toLowerCase(Locale.ROOT);
@@ -182,13 +183,7 @@ public final class ImageSources {
             if (!(density > 0)) continue;
             cands.add(new Candidate(url, density));
         }
-        return pick(cands, dppx);
-    }
-
-    public static boolean isImageSet(String value) {
-        if (value == null) return false;
-        String l = value.trim().toLowerCase(Locale.ROOT);
-        return l.startsWith("image-set(") || l.startsWith("-webkit-image-set(");
+        return List.copyOf(cands);
     }
 
     private static double resolution(String w, double def) {

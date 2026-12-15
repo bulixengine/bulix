@@ -84,15 +84,15 @@ class ImageSourcesTest {
 
     @Test
     void imageSetPicksByResolution() {
-        String v = "image-set(url(a.png) 1x, url(\"b.png\") 2x, 'c.png' 192dpi)";
-        assertEquals("a.png", ImageSources.selectImageSet(v, 1).url());
-        assertEquals("b.png", ImageSources.selectImageSet(v, 1.5).url());
+        var v = ImageSources.imageSetCandidates("image-set(url(a.png) 1x, url(\"b.png\") 2x, 'c.png' 192dpi)");
+        assertEquals("a.png", ImageSources.pick(v, 1).url());
+        assertEquals("b.png", ImageSources.pick(v, 1.5).url());
         // 192dpi = 2dppx。同じ密度は先のもの
-        assertEquals("b.png", ImageSources.selectImageSet(v, 2).url());
-        assertEquals(2, ImageSources.selectImageSet(v, 2).density());
-        assertEquals("a.png", ImageSources.selectImageSet("-webkit-image-set(url(a.png) 1x)", 3).url());
-        assertNull(ImageSources.selectImageSet("url(a.png)", 1));
-        assertTrue(ImageSources.isImageSet(" IMAGE-SET(url(a.png))"));
+        assertEquals("b.png", ImageSources.pick(v, 2).url());
+        assertEquals(2, ImageSources.pick(v, 2).density());
+        assertEquals("a.png", ImageSources.pick(ImageSources.imageSetCandidates("-webkit-image-set(url(a.png) 1x)"), 3).url());
+        assertNull(ImageSources.imageSetCandidates("url(a.png)"));
+        assertEquals(1, ImageSources.imageSetCandidates(" IMAGE-SET(url(a.png))").size(), "大文字の関数名も読む");
     }
 
     // ------------------------------------------------------------------ ObjectFit

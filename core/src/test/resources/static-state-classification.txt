@@ -73,8 +73,6 @@ core/layout/LayoutTaskPool.java#PARALLEL_DISPATCHES | DIAGNOSTIC | 並列に配�
 core/layout/LayoutTaskPool.java#pool | PROCESS_RESOURCE | レイアウトのワーカーのスレッドの池（プロセスに 1 つ。数は setWorkerThreads）
 core/layout/LayoutTaskPool.java#scopeCapture | CONTEXT_SEAM | EngineContext が 1 回だけ結ぶ、ワーカーへ呼び出し側の文脈を運ぶ口
 core/paint/BoxAnimation.java#SHORTHAND_TRANSITION_CACHE | PURE_MEMO | transition の値 → 解析結果。上限 TRANSITION_CACHE_LIMIT を超えたら足さない
-core/paint/BoxDecorations.java#POSITION_CACHE | PURE_MEMO | background-position の値 → 解析結果。512 件を超えたら足さない
-core/paint/BoxDecorations.java#REPEAT_CACHE | PURE_MEMO | background-repeat の値 → 解析結果。256 件を超えたら足さない
 core/paint/Gradients.java#PARSE_CACHE | PURE_MEMO | グラデーションの値 → 解析結果（synchronizedMap。removeEldestEntry で上限つき）
 core/paint/PaintServices.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/paint/port/GpuCoverage.java#ACCEPTED | DIAGNOSTIC | GPU が受け取った図形の種類の数え（計測を入れたときだけ書く）

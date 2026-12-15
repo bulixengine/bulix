@@ -89,7 +89,7 @@ final class PaintBounds {
     float pR(SceneLayer b) { return b == target && zeroEdges ? 0f : b.pR; }
     float pB(SceneLayer b) { return b == target && zeroEdges ? 0f : b.pB; }
 
-    BoxDecorations.Rect area(SceneLayer b, String which) {
+    BoxDecorations.Rect area(SceneLayer b, com.nishiyu.enderframelib.core.css.LayerBoxes.Box which) {
         return BoxDecorations.boxArea(x(b), y(b), w(b), h(b), bL(b), bT(b), bR(b), bB(b), pL(b), pT(b), pR(b), pB(b), which);
     }
 }

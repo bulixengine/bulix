@@ -42,6 +42,12 @@ public record TestItem(
         TextProps textProps, ItemFigure figure
 ) implements PaintItem {
 
+    /** テストの項目は画像を格子に並べない（敷き詰めの背景は描画の経路が作る。M9-3B）。 */
+    @Override
+    public com.nishiyu.enderframelib.core.paint.model.ImageRepeat imageRepeat() {
+        return null;
+    }
+
     /** 鍵が 0（未割り当て）なら ID から、親の鍵が 0 なら親の ID から作る。 */
     public TestItem {
         if (key == 0L) key = PaintKeys.keyOf(id);

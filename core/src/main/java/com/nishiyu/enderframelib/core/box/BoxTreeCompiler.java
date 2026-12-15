@@ -492,8 +492,11 @@ public final class BoxTreeCompiler {
         if (anchorScroll != null && prev != null && anchorScroll.equals(prev.anchorScroll())) anchorScroll = prev.anchorScroll();
         // Top Layer の表示順（M9-2A。対話状態の写し。開閉・開き直しは対話状態の変化として台帳がこの節を届ける）
         int topLayer = kind == BoxKind.NONE || n.nodeType != NodeType.ELEMENT || !topLayerCapable(n, popover) ? 0 : topLayerOrder(n);
+        // 背景・マスクの画像の大きさ（M9-3B。置換要素と同じビューの読み方から。画像が届いたらビューが REPLACED で知らせる）
+        LayerImageSizes images = kind == BoxKind.NONE || kind == BoxKind.TEXT ? null
+                : domSame ? prev.extras.images() : LayerImageSizes.of(style, imageSizes, prev != null ? prev.extras.images() : null);
         BoxExtras extras = BoxExtras.of(replaced, marker, MarkerBoxes.NO_ORDINAL, TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE), popover,
-                firstLine, backdrop, topLayer, anchorScroll, prev != null ? prev.extras : null);
+                firstLine, backdrop, topLayer, anchorScroll, images, prev != null ? prev.extras : null);
         // 走っている補間の重ねの文脈（M3g-7。集合が変わった節は台帳の MOTION で届く）
         boolean motionStacking = kind != BoxKind.NONE && n.nodeType == NodeType.ELEMENT
                 && stackingMotion.has(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT);

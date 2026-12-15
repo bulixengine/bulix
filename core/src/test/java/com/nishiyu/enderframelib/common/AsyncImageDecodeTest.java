@@ -123,6 +123,46 @@ class AsyncImageDecodeTest {
         assertEquals(List.of("fetch-thread"), decodedOn, "描画のスレッド（呼び手）は復号しない");
     }
 
+    /**
+     * M9-3B: 背景の {@code url()} の画像も、取得が済むと台帳がその要素の箱を作り直して固有の大きさを写し直す（{@code no-repeat} の画像は
+     * 自分の大きさで 1 枚）。以前は描画がホストの解決だけを引き、単体のビューでは配置領域いっぱいに伸びた。
+     */
+    @Test
+    void backgroundImagesTakeTheirSizeWhenTheRemoteImageArrives() throws Exception {
+        String html = "<style>body{margin:0;background:#fff}</style><div style='width:100px;height:60px;background:url("
+                + base + "/a.png) no-repeat 5px 10px'></div>";
+        ImageProvider.Web web = web();
+        StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK).images(web);
+        try (SoftwareRenderBackend a = new SoftwareRenderBackend(W, H, 1f).images(web)) {
+            v.clock(new Clock.Manual());
+            v.frame(1000, a, true);
+            assertEquals(0, green(a), "取得中は描かない");
+            runFetches();
+            assertTrue(v.frame(1016, a, false), "取得が済んだら組み直して描く");
+            assertEquals(40 * 30, green(a), "40×30 の画像を 1 枚（配置領域の 100×60 に伸ばさない）");
+            assertEquals(0x00AA00, a.pixmap().getStraight(5, 10) & 0xFFFFFF);
+            assertEquals(0xFFFFFF, a.pixmap().getStraight(45, 10) & 0xFFFFFF);
+
+            StandaloneHost fresh = new StandaloneHost(html, W, H, FontResolver.FALLBACK).images(web);
+            try (SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f).images(web)) {
+                fresh.clock(new Clock.Manual());
+                fresh.frame(1016, b, true);
+                assertArrayEquals(b.pixmap().pixels(), a.pixmap().pixels(), "取得が済んでから一から組んだホストと同じ絵");
+            } finally {
+                fresh.close();
+            }
+        } finally {
+            v.close();
+            web.close();
+        }
+    }
+
+    private static int green(SoftwareRenderBackend b) {
+        int n = 0;
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if ((b.pixmap().getStraight(x, y) & 0xFFFFFF) == 0x00AA00) n++;
+        return n;
+    }
+
     private static DOMRect rect(StandaloneHost v, String id) {
         return v.document().getElementById(id).getBoundingClientRect();
     }

@@ -297,8 +297,9 @@ public final class EngineView implements AutoCloseable {
     }
 
     /**
-     * 画像の取得と復号が済んだ（M3f-8・決定 BZ）: 画像の要素を台帳の {@link ChangeKind#REPLACED} で知らせ、箱の木がその要素の固有の大きさを
-     * 引き直す（スタイルは解き直さない）。取得の済んだ回ごとに 1 度呼ぶ（文書の要素を 1 度たどる。フレームごとには呼ばない）。
+     * 画像の取得と復号が済んだ（M3f-8・決定 BZ）: 画像の要素と、背景かマスクが画像を引く要素（M9-3B）を台帳の {@link ChangeKind#REPLACED} で
+     * 知らせ、箱の木がその要素の固有の大きさを引き直す（スタイルは解き直さない）。取得の済んだ回ごとに 1 度呼ぶ（文書の要素と箱の木を 1 度
+     * たどる。フレームごとには呼ばない）。
      */
     public void imagesArrived() {
         HtmlNode root = rootNode();
@@ -314,6 +315,7 @@ public final class EngineView implements AutoCloseable {
             }
             for (HtmlNode c : n.children()) stack.push(c);
         }
+        v3.imageLayerElements(n -> ledger.append(n, ChangeKind.REPLACED));
     }
 
     /** 画像の固有の画素数: ホストの解決（{@code PaintServices#intrinsicSize}。MOD の画像の登録簿）が先、無ければこのビューの画像の読み方。 */

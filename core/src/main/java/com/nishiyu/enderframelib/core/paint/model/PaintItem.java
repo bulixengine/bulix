@@ -176,6 +176,9 @@ public interface PaintItem {
     /** 項目の箱に相対の部品の図形（背景の後・文字の前に描く。無ければ null。M9-3C ②）。 */
     ItemFigure figure();
 
+    /** 画像を格子に並べた 1 枚として描く（敷き詰めの背景・マスクの層。無ければ null。M9-3B）。 */
+    ImageRepeat imageRepeat();
+
     /** 錨の箱を層に描いて合成する指定（無ければ null）。 */
     LayerSpec layer();
 

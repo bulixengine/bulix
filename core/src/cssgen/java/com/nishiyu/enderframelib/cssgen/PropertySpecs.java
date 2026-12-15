@@ -132,11 +132,11 @@ final class PropertySpecs {
         paintShorthand("border-color", "v -> ShorthandExpanders.boxSuffixed(\"border\", \"color\", v)",
                 "border-top-color", "border-right-color", "border-bottom-color", "border-left-color").apiSides("Value<Color>").syntax("<color>{1,4}");
         // 9 分割の枠画像（9-slice）。見た目は描画の前に 9 枚の画像の項目にする
-        paint("border-image-source", "none", OTHER).api(Api.BORDER).syntax("none | <image>");
+        paint("border-image-source", "none", OTHER).api(Api.BORDER).typed("css.ImageLayers").syntax("none | <image>");
         paint("border-image-slice", "100%", LIST).api(Api.BORDER).syntax("[ <number [0,∞]> | <percentage [0,∞]> ]{1,4} && fill?");
         paint("border-image-width", "1", LIST).api(Api.BORDER).syntax("[ <length-percentage [0,∞]> | <number [0,∞]> | auto ]{1,4}");
         paint("border-image-outset", "0", LIST).api(Api.BORDER).syntax("[ <length [0,∞]> | <number [0,∞]> ]{1,4}");
-        paint("border-image-repeat", "stretch", LIST).api(Api.BORDER).syntax("[ stretch | repeat | round | space ]{1,2}");
+        paint("border-image-repeat", "stretch", LIST).api(Api.BORDER).typed("css.BorderImageRepeat").syntax("[ stretch | repeat | round | space ]{1,2}");
         for (String n : List.of("border-image", "-webkit-border-image")) {
             paintShorthand(n, "ShorthandExpanders::borderImage", "border-image-source", "border-image-slice",
                     "border-image-width", "border-image-outset", "border-image-repeat").api(Api.BORDER)
@@ -387,11 +387,11 @@ final class PropertySpecs {
         section("描画", Api.VISUAL, Group.VISUAL);
         paint("background-color", "transparent", COLOR).animatable().channel("CH_BG_COLOR").syntax("<color>");
         paint("background-image", "none", LIST).opaque().typed("css.ImageLayers").syntax("[ <image> | none ]#");
-        paint("background-position", "0% 0%", LIST).animatable().syntax("<bg-position>#");
-        paint("background-size", "auto", LIST).animatable().syntax("<bg-size>#");
-        paint("background-repeat", "repeat", LIST).syntax("<repeat-style>#");
-        paint("background-clip", "border-box", LIST).syntax("[ <visual-box> | border-area || text ]#");
-        paint("background-origin", "padding-box", LIST).syntax("<visual-box>#");
+        paint("background-position", "0% 0%", LIST).animatable().typed("css.LayerPositions").syntax("<bg-position>#");
+        paint("background-size", "auto", LIST).animatable().typed("css.LayerSizes").syntax("<bg-size>#");
+        paint("background-repeat", "repeat", LIST).typed("css.LayerRepeats").syntax("<repeat-style>#");
+        paint("background-clip", "border-box", LIST).typed("css.LayerBoxes").syntax("[ <visual-box> | border-area || text ]#");
+        paint("background-origin", "padding-box", LIST).typed("css.LayerBoxes").syntax("<visual-box>#");
         paint("background-attachment", "scroll", LIST).syntax("[ scroll | fixed | local ]#");
         paintShorthand("background", "ShorthandExpanders::background",
                 "background-color", "background-image", "background-position", "background-size",
@@ -417,12 +417,12 @@ final class PropertySpecs {
         paint("clip-path", "none", OTHER).animatable().typed("css.ClipPath").syntax("<url> | [ <basic-shape> || [ <geometry-box> | half-border-box ] ] | none");
         paint("backdrop-filter", "none", LIST).animatable().typed("css.FilterList").syntax("none | <filter-value-list>");
         paint("mask-image", "none", LIST).typed("css.ImageLayers").syntax("[ <image> | none ]#");
-        paint("mask-position", "0% 0%", LIST).syntax("<position>#");
-        paint("mask-size", "auto", LIST).syntax("<bg-size>#");
-        paint("mask-repeat", "repeat", LIST).syntax("<repeat-style>#");
-        paint("mask-origin", "border-box", LIST).syntax("[ <visual-box> | fill-box | stroke-box | view-box ]#");
-        paint("mask-clip", "border-box", LIST).syntax("[ <visual-box> | fill-box | stroke-box | view-box | no-clip ]#");
-        paint("mask-mode", "match-source", LIST).syntax("[ alpha | luminance | match-source ]#");
+        paint("mask-position", "0% 0%", LIST).typed("css.LayerPositions").syntax("<position>#");
+        paint("mask-size", "auto", LIST).typed("css.LayerSizes").syntax("<bg-size>#");
+        paint("mask-repeat", "repeat", LIST).typed("css.LayerRepeats").syntax("<repeat-style>#");
+        paint("mask-origin", "border-box", LIST).typed("css.LayerBoxes").syntax("[ <visual-box> | fill-box | stroke-box | view-box ]#");
+        paint("mask-clip", "border-box", LIST).typed("css.LayerBoxes").syntax("[ <visual-box> | fill-box | stroke-box | view-box | no-clip ]#");
+        paint("mask-mode", "match-source", LIST).typed("css.MaskModes").syntax("[ alpha | luminance | match-source ]#");
         paint("mask-composite", "add", LIST).syntax("[ add | subtract | intersect | exclude ]#");
         String[] maskLonghands = {"mask-image", "mask-position", "mask-size", "mask-repeat", "mask-origin", "mask-clip", "mask-composite", "mask-mode"};
         paintShorthand("mask", "ShorthandExpanders::mask", maskLonghands).syntax("<mask-layer>#");

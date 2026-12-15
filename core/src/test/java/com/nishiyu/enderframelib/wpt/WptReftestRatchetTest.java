@@ -91,8 +91,9 @@ class WptReftestRatchetTest {
         if (doc.root instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument hd) hd.setInteractionState(state);
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f).fonts(fonts).clearColor(base); // 字の形も同じ書体から引く
         if (images != null) b.images(images);
+        // 画像は描く前に読み終えている（ブラウザは load の後に撮る）: <img> と背景の層の固有の大きさを木の画像から引く（M9-3B）
         com.nishiyu.enderframelib.common.FrameRender.Frame frame = com.nishiyu.enderframelib.common.FrameRender.document(doc, W, H, Map.of(),
-                new com.nishiyu.enderframelib.core.layout.model.ScrollState(), fonts, state);
+                new com.nishiyu.enderframelib.core.layout.model.ScrollState(), fonts, state, images == null ? null : images::intrinsicSize);
         b.render(frame.renderFrameAt(T0));
         return new Drawn(b.pixmap(), TestBoxes.root(frame));
     }
