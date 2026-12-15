@@ -542,6 +542,9 @@ public final class SceneLayer {
         return box != null ? box.values : DomValues.NONE;
     }
 
+    /** 要素の属性 {@code name} の写しの値（無ければ null。ホストのツールチップ・音が読む。{@link #values}）。 */
+    public String attr(String name) { return values().attr(name); }
+
     public Style backdrop() {
         return box != null ? box.backdrop() : null;
     }
