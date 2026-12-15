@@ -224,7 +224,7 @@ class DeclarationRewriteTest {
         com.nishiyu.enderframelib.common.Document doc = new com.nishiyu.enderframelib.common.UiDocumentCompiler().parseDocument(html, "", w, h);
         com.nishiyu.enderframelib.core.dom.InteractionState state = new com.nishiyu.enderframelib.core.dom.InteractionState();
         if (doc.root instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument hd) hd.setInteractionState(state);
-        com.nishiyu.enderframelib.core.layout.model.ScrollState scroll = new com.nishiyu.enderframelib.core.layout.model.ScrollState();
+        com.nishiyu.enderframelib.common.ScrollState scroll = new com.nishiyu.enderframelib.common.ScrollState();
         scroll.setScroll(doc.root.getElementById("s"), 0, y);
         com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend b = new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(w, h, 1f).clearColor(0xFFFFFFFF); // render と同じ白い地
         b.render(com.nishiyu.enderframelib.common.FrameRender.document(doc, w, h, Map.of(), scroll, WptReftestRatchetTest.FONTS, state)

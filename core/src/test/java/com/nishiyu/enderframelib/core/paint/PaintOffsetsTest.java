@@ -132,7 +132,7 @@ class PaintOffsetsTest {
             com.nishiyu.enderframelib.core.dom.node.HtmlNode box = view.root().getNodeById("box");
             view.ui().scrollState().setScroll(box, 0f, 10.3f);
             RenderFrame f = view.ui().renderFrame(null, null, 1032);
-            String content = box.scrollContentKey();
+            String content = box.key() + com.nishiyu.enderframelib.core.paint.SceneWalker.SCROLL_CONTENT_SUFFIX;
             float raw = contentPoseY(f, content, 0f), snapped = contentPoseY(f, content, 2f);
             assertEquals(raw - 0.2f, snapped, 1e-4f, "中身の節の移動 -10.3 を装置の画素 0.5 の格子の -10.5 へ丸める");
             assertEquals(10.3f, view.ui().scrollState().getScrollY(box), 1e-6f, "スクロール量は丸めで書き換えない");

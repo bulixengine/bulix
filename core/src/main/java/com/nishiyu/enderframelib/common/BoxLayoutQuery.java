@@ -12,7 +12,6 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.TransformTree;
 import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
 import com.nishiyu.enderframelib.core.paint.scene.SceneWindows;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -172,7 +171,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         TransformTree tree = properties().transform;
         if (tree.motion().isEmpty()) return null;
         com.nishiyu.enderframelib.core.paint.scene.MotionCurve c =
-                tree.motion().curve(com.nishiyu.enderframelib.core.paint.scene.MotionFrame.keyOf(node));
+                tree.motion().curve(com.nishiyu.enderframelib.core.paint.scene.MotionFrame.keyOf(node.paintHandle(), 0));
         if (c == null) return null;
         SceneLocation box = locatedOf(node);
         if (box == null || box.displayNone() || box.style() == null || box.layer().node != node) return null;

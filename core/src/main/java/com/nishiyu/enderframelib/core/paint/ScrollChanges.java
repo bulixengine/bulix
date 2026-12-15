@@ -15,7 +15,8 @@ import java.util.Set;
  * 変わったコンテナの節と、前後のシーンでそこから根までの道の層。比較の終わりに空にする（{@link #clear}）。スレッドセーフではない。
  */
 final class ScrollChanges {
-    private final IdentityHashMap<HtmlNode, Boolean> scrolled = new IdentityHashMap<>();
+    /** スクロール量の変わったコンテナの節と、写しが持つその番号（{@link ScrollOffsets#number}。M9-3D: 節の番号を読まない）。 */
+    private final IdentityHashMap<HtmlNode, Integer> scrolled = new IdentityHashMap<>();
     /** スクロール量の変わったコンテナと、その祖先の層（前後のシーンの両方。使い回した層でも下りる道）。 */
     private final IdentityHashMap<SceneLayer, Boolean> onPath = new IdentityHashMap<>();
     private final Set<SceneLayer> onPathSet = java.util.Collections.newSetFromMap(onPath);
@@ -59,12 +60,13 @@ final class ScrollChanges {
             for (int i = 0, n = from.size(); i < n; i++) {
                 HtmlNode node = from.node(i); // 写しは 0 でない量だけを持つので、相手に無い節は変わった節
                 if (scrolled.containsKey(node) || (from.getScrollX(node) == other.getScrollX(node) && from.getScrollY(node) == other.getScrollY(node))) continue;
-                SceneLayer now = scene.layerByNodeId(node.nodeId()), was = prevScene.layerByNodeId(node.nodeId());
+                int number = from.number(i);
+                SceneLayer now = layerOf(scene, number, node), was = layerOf(prevScene, number, node);
                 boolean container = (now != null && now.isScrollContainer()) || (was != null && was.isScrollContainer());
                 if (!container) continue;
                 ElementRole role = (now != null ? now : was).def.role();
                 if (role == ElementRole.DOCUMENT || role == ElementRole.HTML || role == ElementRole.BODY) document = true;
-                else scrolled.put(node, Boolean.TRUE);
+                else scrolled.put(node, number);
             }
         }
         return !document && (scrolled.isEmpty() || !(scene.hasAnchoredDescendants() || prevScene.hasAnchoredDescendants()));
@@ -75,9 +77,9 @@ final class ScrollChanges {
      * コンテナの数 × 道の長さ。
      */
     void markLayers(DisplayScene s, ScrolledLayers out) {
-        for (HtmlNode node : scrolled.keySet()) {
+        for (int number : scrolled.values()) {
             boolean[] first = {true};
-            s.forEachToRoot(node.nodeId(), true, null, (l, in) -> {
+            s.forEachToRoot(number, true, null, (l, in) -> {
                 out.mark(l, !first[0]);
                 first[0] = false;
             });
@@ -89,6 +91,15 @@ final class ScrollChanges {
      * 〔M3b-4.27b〕、費用はコンテナの数 × 道の長さ。以前はスクロールのフレームのたびに前後のシーンを全部たどっていた）。
      */
     void markPaths(DisplayScene s) {
-        for (HtmlNode node : scrolled.keySet()) s.forEachToRoot(node.nodeId(), true, onPathSet, (l, in) -> { });
+        for (int number : scrolled.values()) s.forEachToRoot(number, true, onPathSet, (l, in) -> { });
+    }
+
+    /**
+     * シーン {@code s} の番号 {@code number} の層（節が {@code node} でなければ null: 番号を再利用した別の要素の層を取り違えない。M9-3D）。
+     */
+    private static SceneLayer layerOf(DisplayScene s, int number, HtmlNode node) {
+        if (number <= 0) return null;
+        SceneLayer l = s.layerByNodeId(number);
+        return l != null && l.node == node ? l : null;
     }
 }

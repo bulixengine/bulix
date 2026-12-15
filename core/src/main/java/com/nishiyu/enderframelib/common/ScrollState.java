@@ -1,7 +1,8 @@
-package com.nishiyu.enderframelib.core.layout.model;
-
+package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
+import com.nishiyu.enderframelib.core.layout.model.ScrollPositions;
 
 import java.util.Collections;
 import java.util.Map;
@@ -12,7 +13,9 @@ import java.util.WeakHashMap;
  * 節が文書から外れたら位置も一緒に回収されるよう、キーは弱参照で持つ。
  *
  * <p>論理の側（ビュー・レイアウト・入力）が書いて読む表。描画の側へは {@link #offsets()} の不変の写しだけを渡す（M4-5a。論理と描画の境界）。
- * 写しは量が変わったときだけ作り直す。</p>
+ * 写しは量が変わったときだけ作り直す。写しは節の番号（{@code HtmlNode#paintHandle}）も写しを作るときに写す（M9-3D・決定 DN: 描画の側は
+ * 節の番号を読まずにシーンの層を引く）。論理の側の状態なので {@code common} に置く（M9-3D で {@code core.layout.model} から移した。描画と
+ * レイアウトの境界の番人は {@code core.layout} の DOM の読みを数える）。</p>
  */
 public class ScrollState implements ScrollPositions {
     private final Map<HtmlNode, float[]> offsetsByNode = Collections.synchronizedMap(new WeakHashMap<>());
@@ -59,11 +62,32 @@ public class ScrollState implements ScrollPositions {
     public ScrollOffsets offsets() {
         synchronized (offsetsByNode) {
             if (offsetsVersion != version) {
-                offsets = ScrollOffsets.copyOf(offsetsByNode);
+                offsets = copy();
                 offsetsVersion = version;
             }
             return offsets;
         }
+    }
+
+    /** 0 でない量を写す（{@code offsetsByNode} の同期の中で呼ぶ）。節の番号もここで写す。 */
+    private ScrollOffsets copy() {
+        int n = 0;
+        for (float[] v : offsetsByNode.values()) if (v[0] != 0f || v[1] != 0f) n++;
+        if (n == 0) return ScrollOffsets.EMPTY;
+        HtmlNode[] nodes = new HtmlNode[n];
+        int[] numbers = new int[n];
+        float[] xy = new float[2 * n];
+        int i = 0;
+        for (Map.Entry<HtmlNode, float[]> e : offsetsByNode.entrySet()) {
+            float[] v = e.getValue();
+            if (v[0] == 0f && v[1] == 0f) continue;
+            nodes[i] = e.getKey();
+            numbers[i] = e.getKey().paintHandle();
+            xy[2 * i] = v[0];
+            xy[2 * i + 1] = v[1];
+            i++;
+        }
+        return ScrollOffsets.of(nodes, numbers, xy);
     }
 
     public void clear() {

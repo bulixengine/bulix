@@ -217,7 +217,10 @@ public class HtmlNode implements Node {
      * 描画項目の整数鍵に使う節の番号。文書に繋がっていない節（描画が作る仮想の節・疑似要素の文字など）は、節ごとに別の木の
      * 空間で同じ番号（1）が振られて鍵が衝突するので 0（文字列の ID から鍵を導く）を返す。
      */
-    public int paintHandle() { return treeTop() instanceof HtmlDocument ? nodeId() : 0; }
+    public int paintHandle() {
+        int id = nodeId(); // 番号を振った空間は今の木の根の空間（O(1)。M9-3D: 以前は根まで辿った）
+        return ids != null && ids.document ? id : 0;
+    }
 
     /** {@link #nodeId()} を振った番号の空間。 */
     public NodeIds nodeIds() {
@@ -227,9 +230,6 @@ public class HtmlNode implements Node {
 
     /** 描画・ネットワークで節を指す鍵: 明示した {@code id} か、番号から導く {@code ~番号}（属性に書き込まない。{@link #getId()} は作者の id だけ）。 */
     public String key() { return NodeNumbering.key(this); }
-
-    /** {@link #key()} に {@code "_scrollc"} を付けたスクロール内容ノード用 ID をキャッシュして返す。 */
-    public String scrollContentKey() { return NodeNumbering.scrollContentKey(this); }
 
     /** 静的領域の大きさ（{@link #sealNodeIds} で閉じた番号の数）。木の根に対して呼ぶ。 */
     public int staticNodeCount() {

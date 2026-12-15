@@ -509,7 +509,7 @@ public final class BoxTreeCompiler {
         if (prev != null && !freshLayout && style == prev.style && orth == prev.orthogonal && flow == prev.context
                 && kind == prev.kind && text == prev.text && children == prev.children
                 && extras == prev.extras && before == prev.pseudoChild(BoxNode.Pseudo.BEFORE) && after == prev.pseudoChild(BoxNode.Pseudo.AFTER)
-                && values == prev.values && motionStacking == prev.motionStacking) return prev;
+                && values == prev.values && motionStacking == prev.motionStacking && prev.sameIdentity(n)) return prev;
         stats.rebuiltBoxes++;
         return new BoxNode(n, style, kind, text, children, BoxNode.Pseudo.NONE, before, after, extras, prev != null ? prev.flow : null,
                 flow, orth, values, motionStacking, prev != null && !freshLayout ? prev.layout : null);

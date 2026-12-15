@@ -18,6 +18,8 @@ public final class StyleMotionLog {
     private Style[] before = new Style[8];
     private Style[] after = new Style[8];
     private byte[] pseudo = new byte[8];
+    /** 記録したときの節の番号（{@code HtmlNode#paintHandle}。補間の鍵。M9-3D: 描画の側の表は節を読まずにこれを読む）。 */
+    private int[] handles = new int[8];
     private int n;
 
     /** 補間（遷移・キーフレーム）を宣言しているか。 */
@@ -35,14 +37,20 @@ public final class StyleMotionLog {
         if (before == after || node == null) return;
         if (before != null && after != null && before.visual == after.visual && before.inheritedPaint == after.inheritedPaint) return;
         if (!declares(before) && !declares(after)) return;
+        add(node, node.paintHandle(), pseudo, before, after);
+    }
+
+    private void add(HtmlNode node, int handle, int pseudo, Style before, Style after) {
         if (n == nodes.length) {
             int cap = n * 2;
             nodes = java.util.Arrays.copyOf(nodes, cap);
             this.before = java.util.Arrays.copyOf(this.before, cap);
             this.after = java.util.Arrays.copyOf(this.after, cap);
             this.pseudo = java.util.Arrays.copyOf(this.pseudo, cap);
+            handles = java.util.Arrays.copyOf(handles, cap);
         }
         nodes[n] = node;
+        handles[n] = handle;
         this.before[n] = before;
         this.after[n] = after;
         this.pseudo[n] = (byte) pseudo;
@@ -52,6 +60,8 @@ public final class StyleMotionLog {
     public int size() { return n; }
     public HtmlNode nodeAt(int i) { return nodes[i]; }
     public int pseudoAt(int i) { return pseudo[i]; }
+    /** 記録したときの節の番号（文書に繋がっていなければ 0）。 */
+    public int handleAt(int i) { return handles[i]; }
     public Style beforeAt(int i) { return before[i]; }
     public Style afterAt(int i) { return after[i]; }
 
@@ -61,7 +71,7 @@ public final class StyleMotionLog {
      */
     public StyleMotionLog cutFrom(int from) {
         StyleMotionLog out = new StyleMotionLog();
-        for (int i = from; i < n; i++) out.record(nodes[i], pseudo[i], before[i], after[i]);
+        for (int i = from; i < n; i++) out.add(nodes[i], handles[i], pseudo[i], before[i], after[i]);
         java.util.Arrays.fill(nodes, from, n, null);
         java.util.Arrays.fill(before, from, n, null);
         java.util.Arrays.fill(after, from, n, null);
@@ -80,6 +90,7 @@ public final class StyleMotionLog {
             before = new Style[8];
             after = new Style[8];
             pseudo = new byte[8];
+            handles = new int[8];
         }
     }
 }

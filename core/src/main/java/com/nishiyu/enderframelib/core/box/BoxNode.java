@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.dom.element.StandardElements;
 import com.nishiyu.enderframelib.core.dom.element.ElementDefinition;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.dom.node.NodeType;
 
 /**
  * 入力の箱（Engine v3 M2a）。可変の状態を一切持たない不変の記述で、{@link BoxTreeCompiler} が作る。
@@ -13,7 +14,8 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
  *
  * <p>{@link #node} は DOM の節への参照。旧計画の {@code int nodeId} ではなく参照にしたのは、DOM の番号が節の削除で解放され
  * 再利用される（{@code NodeIds}）ため、番号で「前回と同じ節か」を比べると別の節を取り違えるからである
- * （§3.3 M2a の知見）。描画（M3b）が要る番号は {@code node.nodeId()} で引ける。</p>
+ * （§3.3 M2a の知見）。描画・当たり判定・補間の鍵が要る番号と鍵は、箱を作るときに節から写した {@link #number}・{@link #key()}
+ * （M9-3D・決定 DN）を読み、{@link #node} の中身を読まない（論理の側だけが要素として使う不透明な参照）。</p>
  *
  * <p><b>2 つの木</b>（M2c。計画書 §3.4.2-3）: {@link BoxTreeCompiler} が返す木は<b>最新の全ての群</b>を持つ。レイアウトが読むのは
  * {@link #layout} を辿った<b>レイアウトの入力の木</b>で、描画だけの変化（{@code color} など。{@code Style#sameLayout}）では前回の
@@ -31,6 +33,24 @@ public final class BoxNode {
 
     /** 元の DOM の節（文書の根も含む）。疑似要素の箱では持ち主の要素。 */
     public final HtmlNode node;
+    /**
+     * 節の番号（M9-3D・決定 DN。箱を作るときに {@link #node} から写した {@code HtmlNode#nodeId}。節の無い箱は 0。疑似要素・匿名の箱は持ち主の番号）。
+     * 確定したフレームの層の番号・補間の鍵・スクロールの鍵はこれを読み、描く時点の DOM を読まない（以前は描くたびに節から引き、フレームの後で
+     * 節を外すと番号が 0 になって動いていた箱が始めの位置に戻った）。番号が変われば箱が変わる（{@link #sameIdentity}）。レイアウトの入力の照合には
+     * 入れない（レイアウトの入力の箱 {@link #layout} は古い番号を持ちうる。読み手は最新の箱を読む）。
+     */
+    public final int number;
+    /**
+     * 層の鍵の元（作者の {@code id} か節の派生鍵 {@code ~番号}。節が持つ文字列の参照を写す。文字の節は null で {@link #key()} が番号から作る。
+     * 疑似要素・匿名の箱は持ち主の鍵）。{@code id} だけの変更も箱の変化として下流（シーン・ホストの中身）へ届く。
+     */
+    private final String key;
+    /** 節の印（{@link #IN_DOCUMENT}・{@link #VIRTUAL}）。 */
+    private final byte identity;
+    /** {@link #identity}: 節が文書に繋がっている（{@link #paintHandle} が番号を返す）。 */
+    private static final byte IN_DOCUMENT = 1;
+    /** {@link #identity}: 節が DOM に無い使い捨ての節（画像のマーカーの {@code img}。{@code HtmlNode#isPseudoNode}）。 */
+    private static final byte VIRTUAL = 2;
     /**
      * カスケードの算出スタイル（M1 の不変 {@link Style}。物理のプロパティのまま。M8-2 で軸を入れ替えた写しを廃した）。文字の節は親の
      * 継承群を共有した {@link Style#forTextChild}。レイアウトは組んでいる流れの書字方向の論理の軸で読む（{@code LogicalBox}）。
@@ -134,6 +154,9 @@ public final class BoxNode {
         this.values = values != null ? values : DomValues.NONE;
         this.extras = extras;
         this.node = node;
+        this.number = node != null ? node.nodeId() : 0;
+        this.key = keyOf(node);
+        this.identity = identityOf(node);
         this.style = style;
         this.context = (short) context;
         this.orthogonal = (byte) orthogonal;
@@ -178,6 +201,46 @@ public final class BoxNode {
                 || (fl == null ? bfl != null : bfl == null || !fl.sameLayout(bfl))
                 || !style.sameLayout(b.style)) return false;
         return true;
+    }
+
+    /** 節 {@code n} の鍵の元（{@link #key}。文字の節と節の無い箱は null）。 */
+    private static String keyOf(HtmlNode n) {
+        return n == null || n.nodeType == NodeType.TEXT ? null : n.key();
+    }
+
+    private static byte identityOf(HtmlNode n) {
+        if (n == null) return 0;
+        return (byte) ((n.paintHandle() != 0 ? IN_DOCUMENT : 0) | (n.isPseudoNode() ? VIRTUAL : 0));
+    }
+
+    /**
+     * この箱が節 {@code n} の今の番号・鍵・印を写しているか（M9-3D。箱を使い回す前に確かめる。{@code id} だけの変更・番号の振り直し・文書への
+     * 出入りで箱を作り直す）。
+     */
+    boolean sameIdentity(HtmlNode n) {
+        return n == node && (n == null || (number == n.nodeId() && java.util.Objects.equals(key, keyOf(n)) && identity == identityOf(n)));
+    }
+
+    /**
+     * 層の鍵（M9-3D。箱を作るときに写した値から: 作者の {@code id} があればそれ、無ければ番号から導いた {@code ~番号}〔文字の節は {@code ~t番号}〕。
+     * 疑似要素・匿名の箱は持ち主の鍵。節の無い箱は空）。
+     */
+    public String key() {
+        if (key != null) return key;
+        return node == null ? "" : HtmlNode.DERIVED_TEXT_KEY_PREFIX + number;
+    }
+
+    /**
+     * 描画項目の整数鍵に使う番号（M9-3D。文書に繋がっていなかった節は 0。{@code HtmlNode#paintHandle} を箱を作るときに写した値）。疑似要素・
+     * 匿名の箱は持ち主の番号。
+     */
+    public int paintHandle() {
+        return (identity & IN_DOCUMENT) != 0 ? number : 0;
+    }
+
+    /** DOM に無い使い捨ての節の箱か（画像のマーカーの {@code img}。M9-3D。以前は描画が {@code HtmlNode#isPseudoNode} を読んだ）。 */
+    public boolean virtualNode() {
+        return (identity & VIRTUAL) != 0;
     }
 
     /** {@link #flow} に足した疑似要素の箱（{@code ::before} / {@code ::after}。{@code ::marker} は {@link #marker}。無ければ null）。 */

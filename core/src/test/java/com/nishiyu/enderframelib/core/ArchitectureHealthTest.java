@@ -396,7 +396,8 @@ class ArchitectureHealthTest {
      * {@code BoxNode.role}、置換要素の属性は {@code BoxNode.replaced()} から読む（DOM を読むと、箱が {@code ==} のまま DOM だけが変わったときに
      * キャッシュが古い値を返す）。M8-8 ①: 以前は属性・文字の getter の名前と {@code .node.} の綴りだけを見て、局所の名前・別の補助
      * （{@code DomUtils}）を通した読み・節の生成を数えなかった（計画書 §1.5 ⑤）。今はコンパイルしたクラスの定数プールの DOM の型のメンバーを
-     * 数える（{@link BoundaryGuards.Guard#DOM_READ}。節の同一性の札は除く）。
+     * 数える（{@link BoundaryGuards.Guard#DOM_READ}）。M9-3D（決定 DN）: 節の番号と鍵（{@code HtmlNode#key}・{@code #paintHandle} ほか）も数える
+     * （確定したフレームは箱が写した番号と鍵を読み、生きた DOM を読まない）。
      */
     @Test
     void paintAndLayoutDoNotReadTheDom() throws IOException {
@@ -502,14 +503,14 @@ class ArchitectureHealthTest {
         assertBoundary(BoundaryGuards.Guard.CSS_HELPER, "描画・レイアウトが文字列を受け取る CSS の補助を新しく呼んでいる（型付きの値を読む）");
     }
 
-    /** 型の参照の番人は局所の名前・メソッド参照・org.w3c.dom の口を持ち主の型で数え、同一性の札と値の読みでない口は数えない。 */
+    /** 型の参照の番人は局所の名前・メソッド参照・org.w3c.dom の口を持ち主の型で数え（節の番号と鍵も。M9-3D）、値の読みでない口は数えない。 */
     @Test
     void classGuardsCountMembersByOwnerType() throws IOException {
         ClassRefs.Refs refs;
         try (var in = BoundaryFixture.class.getResourceAsStream("BoundaryFixture.class")) {
             refs = ClassRefs.read(in);
         }
-        assertEquals(List.of("HtmlNode#parent", "Element#getAttribute"), BoundaryGuards.Guard.DOM_READ.members(refs).stream().sorted(
+        assertEquals(List.of("HtmlNode#parent", "HtmlNode#paintHandle", "HtmlNode#key", "Element#getAttribute"), BoundaryGuards.Guard.DOM_READ.members(refs).stream().sorted(
                 java.util.Comparator.reverseOrder()).toList());
         assertEquals(Set.of("HtmlNode#tag", "HtmlNode#is", "HtmlNode#definition"), Set.copyOf(BoundaryGuards.Guard.DOM_TAG.members(refs)));
         assertEquals(List.of("LengthResolver#parseDim"), BoundaryGuards.Guard.CSS_HELPER.members(refs));

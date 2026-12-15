@@ -27,6 +27,8 @@ public final class NodeIds {
     private int live;
     private int freeHead = NONE;
     private int epoch;
+    /** 文書（{@code HtmlDocument}）の木の番号の空間か（{@link NodeRare#ensureRootIds} が文書の根に作るときに立てる。M9-3D）。 */
+    boolean document;
 
     private Object[] owners;
     /** 世代（解放のたびに +1）。 */

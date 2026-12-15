@@ -100,15 +100,6 @@ final class NodeNumbering {
         return k;
     }
 
-    /** {@link #key} に {@code "_scrollc"} を付けたスクロール内容ノード用の鍵（鍵が同じ間は同じ文字列）。 */
-    static String scrollContentKey(HtmlNode n) {
-        String k = key(n);
-        NodeRare r = n.rare();
-        if (r.scrollContentKeyBase == k && r.scrollContentKeyCache != null) return r.scrollContentKeyCache;
-        r.scrollContentKeyBase = k;
-        return r.scrollContentKeyCache = k + "_scrollc";
-    }
-
     /** {@code ~番号} の鍵が指す節を {@code scope} の木の番号の空間から引く。鍵が派生鍵の形でなければ null。 */
     static HtmlNode resolveDerivedKey(HtmlNode scope, String key) {
         if (key.length() < 2 || key.length() > 12 || key.charAt(0) != HtmlNode.DERIVED_KEY_PREFIX) return null;

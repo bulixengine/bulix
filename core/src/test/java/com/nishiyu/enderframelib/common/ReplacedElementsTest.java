@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.raster.RasterImageEntry;
 
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
@@ -41,7 +40,7 @@ public class ReplacedElementsTest {
                 "<html><head><style>body { margin: 0; }</style></head><body>" + html + "</body></html>", "", W, H);
         doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withResolution(dppx));
         TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
-        return new Rendered(root, TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, W, H, java.util.Map.of(), new com.nishiyu.enderframelib.core.layout.model.ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState())));
+        return new Rendered(root, TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, W, H, java.util.Map.of(), new com.nishiyu.enderframelib.common.ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState())));
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {

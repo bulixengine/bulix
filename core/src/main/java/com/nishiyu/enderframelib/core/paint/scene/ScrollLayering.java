@@ -36,7 +36,8 @@ public final class ScrollLayering {
         for (int i = 0, n = offsets.size(); i < n; i++) {
             HtmlNode node = offsets.node(i);
             if (node == null || (offsets.getScrollX(node) == 0f && offsets.getScrollY(node) == 0f)) continue;
-            SceneLayer l = scene.layerByNodeId(node.nodeId());
+            SceneLayer l = offsets.number(i) > 0 ? scene.layerByNodeId(offsets.number(i)) : null; // 写しの番号（M9-3D）
+            if (l != null && l.node != node) l = null; // 番号を再利用した別の要素の層
             if (!eligible(l)) continue;
             if (out == null) out = new ArrayList<>(2);
             if (!out.contains(l)) out.add(l);

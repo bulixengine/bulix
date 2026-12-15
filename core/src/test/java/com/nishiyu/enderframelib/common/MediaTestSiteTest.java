@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.TestDocuments;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.DisplayName;

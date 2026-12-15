@@ -215,8 +215,8 @@ public final class SceneTraversal {
                     canvasSource = source;
                 }
                 if (canvasBg != 0x00000000) {
-                    long key = source != null && source.node != null && source.node.paintHandle() > 0
-                            ? PaintKeys.keyOf(source.node.paintHandle(), com.nishiyu.enderframelib.core.paint.model.PaintParts.CANVAS_BG)
+                    long key = source != null && source.paintHandle() > 0
+                            ? PaintKeys.keyOf(source.paintHandle(), com.nishiyu.enderframelib.core.paint.model.PaintParts.CANVAS_BG)
                             : PaintKeys.keyOf(com.nishiyu.enderframelib.core.paint.model.PaintParts.CANVAS_BG_ID);
                     OpList bg = new OpList();
                     bg.beginFinal();

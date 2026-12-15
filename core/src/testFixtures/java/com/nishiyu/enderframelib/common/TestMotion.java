@@ -41,7 +41,7 @@ public final class TestMotion {
         MotionCurve[] curves = new MotionCurve[n];
         int i = 0;
         for (var e : poses.entrySet()) {
-            keys[i] = MotionFrame.keyOf(e.getKey().node);
+            keys[i] = MotionFrame.keyOf(e.getKey());
             curves[i] = constant(e.getKey(), e.getValue());
             order[i] = i;
             i++;

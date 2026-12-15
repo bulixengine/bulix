@@ -15,7 +15,6 @@ final class NodeRare {
     List<EventListenerEntry> eventListeners;
     /** この節が木の根のときだけ持つ番号の空間（文書は最初の子が付いたとき、断片は鍵を問われたときに作る）。 */
     NodeIds rootIds;
-    String scrollContentKeyBase, scrollContentKeyCache;
     /** {@code style} 属性を解いた宣言の組（解いた字句を持ち、属性の値と {@code ==} で比べる。M3f-2）。 */
     Object inlineStyle;
 
@@ -28,7 +27,11 @@ final class NodeRare {
     /** {@code n} が根のときの番号の空間（無ければ作る）。 */
     static NodeIds ensureRootIds(HtmlNode n) {
         NodeRare r = n.rare();
-        return r.rootIds != null ? r.rootIds : (r.rootIds = new NodeIds());
+        if (r.rootIds == null) {
+            r.rootIds = new NodeIds();
+            r.rootIds.document = n instanceof HtmlDocument;
+        }
+        return r.rootIds;
     }
 
     /** イベントリスナーの並び（無ければ {@code create} のときだけ作り、それ以外は null）。 */
