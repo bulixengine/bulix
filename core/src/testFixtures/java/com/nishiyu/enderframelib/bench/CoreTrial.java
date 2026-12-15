@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.bench.TrialRecord.Segment;
 import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.diag.PipelineStage;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
+import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.paint.ProfilingRenderBackend;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -23,6 +24,9 @@ import java.util.function.Supplier;
  * 確保量・GC を {@link TrialRecord} にする。区間は Chrome 側と同じ定義（{@link Kinds}）で、窓なしで取れない提示の完了は {@code missing} に書く。
  *
  * <p>時刻はビューの時計（1 フレーム 16 ms）で進め、時間の計測だけが実時間を読む（ベンチの道具なので {@code System.nanoTime} を使う）。
+ * ビューの時計（{@link Clock.Manual}）もフレームの時刻と一緒に 16 ms ずつ進める（M8-14）: 実時計のままだと、実時間で詰めて回すフレームの間に
+ * リサイズの間引き（直前のレイアウトの 2 倍の時間が過ぎるまで次を待つ）が掛かり、幅の往復が打ち消し合って殆どのフレームが大きさを変えなかった
+ * （Chrome は毎フレーム組み直す。60 Hz の窓では 16 ms 空くので間引かれない）。</p>
  */
 public final class CoreTrial {
     private CoreTrial() { }
@@ -71,13 +75,16 @@ public final class CoreTrial {
     private static void runSteady(BenchScenario s, String html, FontResolver fonts, RenderBackend backend, boolean gpuTimed,
                                   TrialRecord r, BenchProbes probes) {
         StandaloneHost host = new StandaloneHost(html, s.width(), s.height(), fonts);
+        Clock.Manual clock = new Clock.Manual();
+        host.clock(clock);
         long[] now = {1000};
         host.frame(now[0], backend, true);
         Driver d = new Driver(s, host);
         d.prepare();
+        clock.advanceMillis(16);
         host.frame(now[0] += 16, backend, true);
         int n = s.frames();
-        double[] toSubmit = new double[n], styleLayout = new double[n], draw = new double[n];
+        double[] toSubmit = new double[n], styleLayout = new double[n], draw = new double[n], styled = new double[n], laid = new double[n];
         int updated = 0, skipped = 0, inputs = 0;
         for (int k = -s.coreWarmup(); k < n; k++) {
             if (k == 0) {
@@ -88,6 +95,8 @@ public final class CoreTrial {
             }
             long sl0 = k >= 0 ? StageProfiler.totalNanos(PipelineStage.BOX_TREE) + StageProfiler.totalNanos(PipelineStage.LAYOUT) : 0;
             long dr0 = k >= 0 ? StageProfiler.totalNanos(PipelineStage.PAINT) : 0;
+            long st0 = host.ui().restyledNodes(), lb0 = host.ui().laidOutBoxes();
+            clock.advanceMillis(16);
             long t0 = System.nanoTime();
             boolean applied = d.apply(k);
             boolean drew = host.frame(now[0] += 16, backend, false);
@@ -99,6 +108,8 @@ public final class CoreTrial {
                 toSubmit[updated] = (t1 - t0) / 1e6;
                 styleLayout[updated] = (StageProfiler.totalNanos(PipelineStage.BOX_TREE) + StageProfiler.totalNanos(PipelineStage.LAYOUT) - sl0) / 1e6;
                 draw[updated] = (StageProfiler.totalNanos(PipelineStage.PAINT) - dr0) / 1e6;
+                styled[updated] = host.ui().restyledNodes() - st0;
+                laid[updated] = host.ui().laidOutBoxes() - lb0;
                 updated++;
             } else if (applied) {
                 skipped++;
@@ -116,7 +127,10 @@ public final class CoreTrial {
             }
         }
         if (s.input() == Input.WHEEL) { // 描き終えるまで進める（計測しない）。終わりの位置を読む
-            for (int i = 0; i < BenchScenario.WHEEL_SETTLE_FRAMES && host.needsFrame(); i++) host.frame(now[0] += 16, backend, false);
+            for (int i = 0; i < BenchScenario.WHEEL_SETTLE_FRAMES && host.needsFrame(); i++) {
+                clock.advanceMillis(16);
+                host.frame(now[0] += 16, backend, false);
+            }
         }
         r.segments.put(Names.TO_SUBMIT, Segment.of(Kinds.TO_SUBMIT, toSubmit, updated));
         r.segments.put(Names.STYLE_LAYOUT, Segment.of(Kinds.STYLE_LAYOUT, styleLayout, updated));
@@ -126,6 +140,8 @@ public final class CoreTrial {
         for (int i = 0; i < updated; i++) if (toSubmit[i] > FRAME_BUDGET_MS) r.missed++;
         r.missedRule = "toSubmit > 16.67 ms（窓なしのため提示の落ちではなく、60 Hz の 1 フレームの予算を超えた数）";
         TrialRecord.Work w = r.work;
+        w.styleNodes = Segment.of("", styled, updated).p50;
+        w.layoutBoxes = Segment.of("", laid, updated).p50;
         w.inputs = inputs;
         w.updated = updated;
         w.skipped = skipped;

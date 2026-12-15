@@ -241,6 +241,17 @@ public final class PairSummary {
               .append(intMedian(r.chrome(), t -> t.work.updated)).append(" | ").append(perInput(r, Names.CPU)).append(" | ")
               .append(perInput(r, Names.DRAW)).append(" |\n");
         }
+        sb.append("\n## 仕事の量（描いたフレームあたりの中央値の、反復の中央値。M8-14）\n\n")
+          .append("解き直した数は本エンジンが節（要素と文字の節）、Chrome が UpdateLayoutTree の elementCount。組み直した数は本エンジンが整形の記憶が外れて")
+          .append("組んだ箱、Chrome が Layout の dirtyObjects（組み直しの印が付いた LayoutObject。印の無い子を制約の変化で組み直した分は数えない）。")
+          .append("解き直した数は同じ物差しで照らせる。組み直した数は Chrome の方が狭い数え方なので、印の始まりが同じかだけを見る（比は取らない）。\n\n")
+          .append("| 場面 | 解き直した core / chrome | 組み直した core / chrome |\n| :-- | --: | --: |\n");
+        for (Row r : res.rows()) {
+            if (r.core().isEmpty() || r.chrome().isEmpty() || Double.isNaN(dblMedian(r.core(), t -> t.work.styleNodes))) continue;
+            sb.append("| ").append(r.scenario()).append(" | ").append(count(r.core(), t -> t.work.styleNodes)).append(" / ")
+              .append(count(r.chrome(), t -> t.work.styleNodes)).append(" | ").append(count(r.core(), t -> t.work.layoutBoxes)).append(" / ")
+              .append(count(r.chrome(), t -> t.work.layoutBoxes)).append(" |\n");
+        }
         sb.append("\n## 各試行の分布（反復の中央値。toSubmit の ms。Chrome は描く期限までの待ちを含む。入力から提示は Chrome だけ）\n\n")
           .append("| 場面 | 側 | p50 | p95 | p99 | 最大 | 入力→提示 p50・p99 | 送出 / 省略 | 落ち | GC 回数・最長 ms | 確保 KB/フレーム（呼び出し・全） |\n")
           .append("| :-- | :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: |\n");
@@ -333,6 +344,11 @@ public final class PairSummary {
 
     private static String intMedian(List<TrialRecord> side, java.util.function.ToIntFunction<TrialRecord> f) {
         double m = dblMedian(side, t -> f.applyAsInt(t));
+        return Double.isNaN(m) ? "—" : m == (long) m ? String.valueOf((long) m) : String.format(Locale.ROOT, "%.1f", m);
+    }
+
+    private static String count(List<TrialRecord> side, java.util.function.ToDoubleFunction<TrialRecord> f) {
+        double m = dblMedian(side, f);
         return Double.isNaN(m) ? "—" : m == (long) m ? String.valueOf((long) m) : String.format(Locale.ROOT, "%.1f", m);
     }
 

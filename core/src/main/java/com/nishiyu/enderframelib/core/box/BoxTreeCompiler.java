@@ -43,7 +43,7 @@ import java.util.Set;
  * ならその子の部分木を、親の {@code :empty} が親の兄弟に及ぶ（{@code .e:empty + .x}）なら祖父母の子（とその部分木）も解き直す（M5-11。
  * 範囲は {@link InvalidationSets#childListReach}。台帳は子の並びの変わった親の 1 件だけ）。{@code :has()} の持ち主と {@code capitalize} の語の続きは、
  * 台帳の節から届く節（{@link NonLocalReach}）を解き直す（M6f ⑩）。カウンタ・主語でない {@code :has()} を使う文書と、台帳があふれた／節を絞れない
- * 変更（{@code ENV}・全体の {@code STYLE}）の世代は、全ての節を解き直す（前回の箱を渡すので、値の変わらない箱・チャンクは前回の参照のまま。
+ * 変更（全体の {@code STYLE}）の世代は、全ての節を解き直す（前回の箱を渡すので、値の変わらない箱・チャンクは前回の参照のまま。
  * M6f ⑩。以前は前回の木を捨てて下流の {@code ==} の照合が全て外れた）。コンテナ問い合わせは、容器の寸法が変わった（{@link #restyleContainers}）・
  * 容器の {@code container-type} / {@code container-name} が変わったときに容器の部分木を解き直す（M2b-5）。</p>
  */

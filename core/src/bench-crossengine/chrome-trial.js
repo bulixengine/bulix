@@ -121,6 +121,8 @@ const RESIZE_PAGE = `<!doctype html><body style="margin:0;overflow:hidden"><ifra
 // ---- トレースの読み方 ----
 const us2ms = v => v / 1000;
 function pct(sorted, q) { const i = Math.ceil(q * sorted.length) - 1; return sorted[Math.max(0, Math.min(sorted.length - 1, i))]; }
+/** 中央値（{@code pct} と同じ最も近い順位。空なら null〈JSON では本エンジン側の NaN と同じく欠測〉）。 */
+function median(values) { return values.length ? pct([...values].sort((x, y) => x - y), 0.5) : null; }
 function segment(kind, values) {
   const s = { kind, n: values.length, mean: null, p50: null, p95: null, p99: null, max: null };
   if (!values.length) return s;
@@ -186,6 +188,13 @@ function analyzeSteady(events, result) {
   const sl = main.filter(e => e.name === 'LocalFrameView::RunStyleAndLayoutLifecyclePhases');
   rep.segments.styleLayout = segment('wall:style+layout', bmfs.map(b => us2ms(sl.filter(x => x.ts >= b.ts && x.ts < b.ts + b.dur).reduce((a, x) => a + x.dur, 0))));
   rep.segments.draw = segment('wall:draw', events.filter(e => e.pid === gpid && e.ph === 'X' && e.name === 'Display::DrawAndSwap' && inWin(e.ts)).map(e => us2ms(e.dur)));
+  // 仕事の量（M8-14）: BeginMainFrame ごとの、解き直した要素（UpdateLayoutTree の elementCount）と組み直しが要った LayoutObject（Layout の dirtyObjects）の和の中央値
+  const perFrame = (name, read) => {
+    const evs = main.filter(e => e.name === name);
+    return median(bmfs.map(b => evs.filter(x => x.ts >= b.ts && x.ts < b.ts + b.dur).reduce((a, x) => a + (read(x.args || {}) || 0), 0)));
+  };
+  rep.styleNodes = perFrame('UpdateLayoutTree', a => a.elementCount !== undefined ? a.elementCount : a.endData && a.endData.elementCount);
+  rep.layoutBoxes = perFrame('Layout', a => a.beginData && a.beginData.dirtyObjects);
   // CPU: スレッドごとに外側の toplevel のタスクだけを足す
   let cpuUs = 0;
   const byThread = new Map();
@@ -338,7 +347,8 @@ const srv = http.createServer((req, res) => {
       rec.gc = a.gc;
       rec.missed = a.missed;
       Object.assign(rec.work, { width: r.width, height: r.height, dpr: r.dpr, inputs: r.inputs, updated: a.updated, skipped: a.skipped,
-        scrollFinal: r.scrollFinal, scrollTravel: r.scrollTravel, endState: r.endState, probe: r.probe });
+        scrollFinal: r.scrollFinal, scrollTravel: r.scrollTravel, endState: r.endState, probe: r.probe,
+        styleNodes: a.styleNodes, layoutBoxes: a.layoutBoxes });
       rec.stateCounts = a.counts;
     }
     // 見本の要素の実際の書体（参考。照合は強制した書体の名前だけ）

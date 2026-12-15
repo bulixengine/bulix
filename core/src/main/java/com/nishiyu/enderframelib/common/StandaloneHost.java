@@ -413,7 +413,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** 論理の側の起床の条件（論理のスレッドで読む）。 */
     private Wake currentWake() {
         boolean now = redraw || router.redrawPending() || animating || lastNow < compositorUntil || !ui.smoothScrolls().isEmpty()
-                || ui.invalidationLevel() != EngineView.InvalidationLevel.NONE || ui.interactionState().changeLedger().hasPending()
+                || ui.invalidationLevel() != EngineView.InvalidationLevel.NONE || ui.interactionState().changeLedger().hasPending() || ui.resizePending()
                 || ui.timers().hasAnimationFrames() || ui.scene3d().changeSignature() != sceneSignature || ui.observersPending();
         Wake was = wake;
         long due = ui.timers().nextDueMs();
