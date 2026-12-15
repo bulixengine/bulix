@@ -5,7 +5,7 @@
 showcase idle | allocBytes=88 drawn=0 elements=164 items=634
 showcase hover | allocBytes=50207 drawn=600 elements=164 items=634
 showcase text | allocBytes=45134 drawn=600 elements=164 items=639
-showcase style | allocBytes=33503 drawn=600 elements=164 items=634 allocTol=8
+showcase style | allocBytes=31076 drawn=600 elements=164 items=634 allocTol=8
 showcase scroll | allocBytes=776 drawn=0 elements=164 items=634
 showcase inherited | allocBytes=204983 drawn=600 elements=164 items=634
 showcase resizeexact | allocBytes=654904 drawn=600 elements=164 items=634
@@ -30,7 +30,7 @@ voidwave.html scroll | allocBytes=1773 drawn=600 elements=503 items=1698
 voidwave.html text | allocBytes=53083 drawn=600 elements=503 items=1698
 surface_test.html hover | allocBytes=214534 drawn=600 elements=123 items=456 allocTol=8
 surface_test.html scroll | allocBytes=10788 drawn=600 elements=123 items=454
-surface_test.html text | allocBytes=39631 drawn=600 elements=123 items=454
+surface_test.html text | allocBytes=38035 drawn=600 elements=123 items=454
 animation_test.html hover | allocBytes=105945 drawn=600 elements=229 items=914 allocTol=7
 animation_test.html text | allocBytes=48985 drawn=600 elements=229 items=919
 media_test.html text | allocBytes=45107 drawn=600 elements=331 items=1261 allocTol=25
