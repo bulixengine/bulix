@@ -32,6 +32,14 @@ public final class SvgSize {
         return v;
     }
 
+    /** {@code viewBox} の幅か高さが 0 で、要素を描かないか（SVG 1.1 §7.7「0 は要素の描画を止める」）。 */
+    public static boolean viewBoxDisablesRendering(HtmlNode svg) {
+        String s = svg.getAttribute("viewbox");
+        if (s == null) return false;
+        double[] v = SvgRenderer.numbers(s);
+        return v.length == 4 && (v[2] == 0 || v[3] == 0);
+    }
+
     /**
      * 画像としての固有寸法。{@code width} / {@code height} が揃えばそれ、片方だけなら {@code viewBox} の比で補い、
      * 無ければ {@code viewBox} の大きさ。どれも無ければ幅・高さとも NaN。

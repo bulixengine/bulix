@@ -8,5 +8,4 @@ core/src/main/java/com/nishiyu/enderframelib/api/ui/UI.java | 651
 core/src/main/java/com/nishiyu/enderframelib/common/UiInput.java | 615
 core/src/main/java/com/nishiyu/enderframelib/core/net/SafeHttpClient.java | 698
 core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRenderBackend.java | 630
-core/src/main/java/com/nishiyu/enderframelib/core/raster/svg/SvgRenderer.java | 642
 core/src/main/java/com/nishiyu/enderframelib/core/scene3d/GltfBinaryLoader.java | 669

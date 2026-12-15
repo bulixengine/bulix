@@ -53,44 +53,42 @@ final class ControlPainter {
         addElement(elements, ElementType.SCENE, innerX, innerY, innerW, innerH, id, color, bgColor, sceneEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, sceneKey);
     }
 
-    void drawMediaElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
-                                  Corners radii, ClipRect normalizedClip, float fontHVal, float ox, float oy,
-                                  ItemProps partsEvents, ItemProps passiveBorderEvents,
-                                  BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
-                                  int transDur, AnimationSpec colorBgAnim) {
+    /**
+     * 画像・動画の中身（箱の背景・枠は呼び手が既定の箱と同じ形で先に描く。{@code BoxDecorationPainter#drawDefaultBlockElement}）。中身の項目は
+     * 背景色を持たない: 以前は箱の背景色を中身の項目に載せ、背景が枠の内側だけに塗られ、{@code background-image} は描かれなかった。
+     */
+    void drawMediaElement(OpList elements, SceneLayer box, int color, int fallbackRadius, ItemProps partsEvents, BorderSpec border,
+                          RenderMeta innerMeta, int transDur, AnimationSpec colorBgAnim) {
         Style st = box.style.typed();
         // 中身の出どころは箱の組み立てが 1 度だけ選んだ値（img の srcset の候補・ホストの解決。寸法と透過の当たり判定も同じ値。M9-3B ②）。
         // 置換要素でない audio は src 属性
         com.nishiyu.enderframelib.core.box.ReplacedInput r = box.replaced();
         String src = r != null ? r.source() : box.values().attr("src", "");
         boolean gif = r != null && r.gif();
-        ElementType type = box.def.mediaPlayer() || gif ? ElementType.VIDEO : ElementType.IMAGE;
+        boolean poster = r != null && r.poster(); // 動画の無い video のポスターは画像
+        ElementType type = (box.def.mediaPlayer() && !poster) || gif ? ElementType.VIDEO : ElementType.IMAGE;
         ItemProps mediaEvents = partsEvents;
         if (type == ElementType.VIDEO) { // GIF は音の無い繰り返しの動画として扱う。video / audio は属性で決める
             mediaEvents = partsEvents.copy().content(VideoContent.of(gif || box.values().has("loop"), gif || box.values().has("muted")));
         }
         ImageFitMode fitMode = ImageFitMode.of(st.rare.objectFit);
 
-        if (border.isCircle() && border.hasBorder()) {
-            int thickness = border.maxThickness();
-            String bData = thickness + ":" + border.bcTop() + "," + border.bcRight() + "," + border.bcBottom() + "," + border.bcLeft();
-            CircleBorderSpec cbSpec = new CircleBorderSpec(thickness, border.bcTop(), border.bcRight(), border.bcBottom(), border.bcLeft());
-            long cbKey = PaintSupport.partKey(box, PaintKeys.PART_CIRCLE_BORDER);
-            addElement(elements, ElementType.CIRCLE_BORDER, decor.bounds.px(), decor.bounds.py(), box.w, box.h, bData, 0, 0, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE,
-                    new RenderMeta(normalizedClip, radii, cbSpec, fontHVal, ox, oy, false), cbKey);
-        } else {
-            decor.drawBorder(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
+        // 置換の中身は内容の箱に置く（padding の内側。CSS Images 3 §5.5 の object-fit・object-position も内容の箱で解く）。以前は枠の内側に
+        // 置き、padding のある img は中身が padding の上に広がった（WPT の object-fit-*-png/svg）。角は padding の分だけ小さくする
+        float innerX = decor.bounds.px() + border.bwLeft() + box.pL;
+        float innerY = decor.bounds.py() + border.bwTop() + box.pT;
+        float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight() - box.pL - box.pR);
+        float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom() - box.pT - box.pB);
+        if ((box.pL != 0 || box.pT != 0 || box.pR != 0 || box.pB != 0) && innerMeta.borderRadii() != null && innerMeta.borderRadii().hasRadius()) {
+            innerMeta = new RenderMeta(innerMeta.clipRect(), contentRadii(innerMeta.borderRadii(), box), innerMeta.circleBorder(), innerMeta.fontHeight(),
+                    innerMeta.baseline(), innerMeta.lineHeight(), innerMeta.originX(), innerMeta.originY(), innerMeta.interactiveState(), innerMeta.roundedBorder());
         }
 
-        float innerX = decor.bounds.px() + border.bwLeft();
-        float innerY = decor.bounds.py() + border.bwTop();
-        float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight());
-        float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
-
-        // SVG は固有サイズ（viewBox）の縦横比で、描く大きさのビットマップにしてから置く。届くまでは何も描かない
+        // SVG は固有サイズ（viewBox）の縦横比で、描く大きさのビットマップにしてから置く。文書は箱の組み立てがビューの画像の読み方から
+        // 引いて写したもの（寸法と同じ文書。M9-3B ②）。届くまでは何も描かない
         ItemProps imageEvents = mediaEvents;
-        if (box.def.role() == ElementRole.IMG && SvgImage.looksLikeSvg(src)) {
-            SvgImage svg = PaintServices.svg(src);
+        if ((box.def.role() == ElementRole.IMG || poster) && SvgImage.looksLikeSvg(src)) {
+            SvgImage svg = r != null ? r.svg() : null;
             RasterImage raster = svg == null ? null
                     : RasterPainting.svgImage(svg.snapshot(), svg.width(), svg.height(), fitMode, innerW, innerH, color, decor.devicePixelRatio());
             src = "";
@@ -99,7 +97,15 @@ final class ControlPainter {
         ObjectPosition position = objectPosition(box);
         if (position != ObjectPosition.CENTER) imageEvents = (imageEvents == mediaEvents ? mediaEvents.copy() : imageEvents).objectPosition(position);
         long mediaKey = PaintSupport.partKey(box, PaintKeys.PART_MEDIA);
-        addElement(elements, type, fitMode, innerX, innerY, innerW, innerH, src, color, bgColor, imageEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, mediaKey);
+        addElement(elements, type, fitMode, innerX, innerY, innerW, innerH, src, color, 0, imageEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur,
+                colorBgAnim.withChannels(AnimationSpec.CH_COLOR), innerMeta, mediaKey);
+    }
+
+    /** 枠の内側の角 {@code c} から padding を引いた内容の箱の角（横は左右、縦は上下の padding。CSS Backgrounds 3 §5.2）。 */
+    private static Corners contentRadii(Corners c, SceneLayer box) {
+        return Corners.ofEllipses(
+                new int[]{Math.round(c.topLeft() - box.pL), Math.round(c.topRight() - box.pR), Math.round(c.bottomRight() - box.pR), Math.round(c.bottomLeft() - box.pL)},
+                new int[]{Math.round(c.topLeftV() - box.pT), Math.round(c.topRightV() - box.pT), Math.round(c.bottomRightV() - box.pB), Math.round(c.bottomLeftV() - box.pB)});
     }
 
     /** インライン {@code <svg>}。内容は SVG の木から描く画素にして、画像と同じ経路で置く。 */

@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.core.net.ResourceUrls;
 
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 
-import com.nishiyu.enderframelib.core.paint.PaintServices;
 import com.nishiyu.enderframelib.core.media.AudioSink;
 import com.nishiyu.enderframelib.core.media.VideoAudio;
 import com.nishiyu.enderframelib.core.media.VideoSource;
@@ -67,6 +66,14 @@ public interface ImageProvider {
      */
     default int[] intrinsicSize(String src) {
         return null;
+    }
+
+    /**
+     * 画像としての SVG の文書 {@code src}（{@code <img src="*.svg">}・{@code url(*.svg)} の層。M9-3B ②）。箱の組み立てが 1 度だけ引いて
+     * 箱へ写し、寸法と描画が同じ文書を読む。読めない・読み込み中・SVG でなければ null。既定は {@code data:} の SVG だけ。
+     */
+    default SvgImage svg(String src) {
+        return SvgImage.isSvgDataUri(src) ? SvgImage.cachedFromDataUri(src) : null;
     }
 
     /**
@@ -205,6 +212,11 @@ public interface ImageProvider {
         public int[] intrinsicSize(String src) {
             return delegate.intrinsicSize(src);
         }
+
+        @Override
+        public SvgImage svg(String src) {
+            return delegate.svg(src);
+        }
     }
 
     final class Standard implements ImageProvider {
@@ -212,6 +224,8 @@ public interface ImageProvider {
         private static final int MAX_CACHE = 128;
         private static final Image MISSING = new Image(new Pixmap(0, 0), 0, 0);
         private final Map<String, Image> decoded = new ConcurrentHashMap<>();
+        /** 読んだ SVG の文書（読めなかったものは {@link #MISSING}。{@link #svg}）。 */
+        private final Map<String, Object> svgs = new ConcurrentHashMap<>();
 
         private final HttpImageFetcher remote;
         /** ローカルのファイルを読む基準のディレクトリ（実パス）。null なら読まない。 */
@@ -434,13 +448,33 @@ public interface ImageProvider {
             return decoded.containsKey(src);
         }
 
-        private Image fromSvg(String src, int boxW, int boxH) throws IOException {
-            SvgImage svg = SvgImage.isSvgDataUri(src) ? PaintServices.svg(src) : null;
-            if (svg == null) {
+        /**
+         * SVG の文書（{@code data:}・クラスパス・基準の下のファイル・取得済みの {@code http(s)}）。読んだ結果（読めないことも）を覚え、
+         * 箱の組み立てと描画が同じ文書を引く。取得中の {@code http(s)} は覚えない（届いた後に引き直す）。
+         */
+        @Override
+        public SvgImage svg(String src) {
+            if (src == null || src.isBlank() || !SvgImage.looksLikeSvg(src)) return null;
+            if (SvgImage.isSvgDataUri(src)) return SvgImage.cachedFromDataUri(src);
+            Object cached = svgs.get(src);
+            if (cached != null) return cached instanceof SvgImage s ? s : null;
+            SvgImage svg = null;
+            try {
                 byte[] bytes = readBytes(src);
-                if (bytes == null) return null;
-                svg = SvgImage.parse(new String(bytes, StandardCharsets.UTF_8));
+                if (bytes == null && ResourceUrls.isHttp(src)) return null; // 取得中
+                if (bytes != null && bytes.length <= SvgImage.MAX_BYTES) svg = SvgImage.parse(new String(bytes, StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                return null; // ファイルは後から置かれうるので覚えない（ラスタの画像と同じ）
+            } catch (RuntimeException e) {
+                svg = null; // パスとして読めない名前・壊れた文書は何度引いても同じ
             }
+            if (svgs.size() >= MAX_CACHE) svgs.clear();
+            svgs.put(src, svg == null ? MISSING : svg);
+            return svg;
+        }
+
+        private Image fromSvg(String src, int boxW, int boxH) {
+            SvgImage svg = svg(src);
             if (svg == null) return null;
             Pixmap p = svg.rasterize(Math.max(1, boxW), Math.max(1, boxH), 0xFF000000, SystemFonts.system());
             return p == null ? null : new Image(p, (float) svg.width(), (float) svg.height());

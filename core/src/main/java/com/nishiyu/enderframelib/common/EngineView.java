@@ -143,7 +143,7 @@ public final class EngineView implements AutoCloseable {
         this.timers = new UiTimers(sessionId, () -> clock.millis()); // タイマーもビューの時計で読む（差し替えに追従する）
         interactionState.bindStyleLookup(v3::styleOf); // CSSOM の算出スタイルは箱の木から
         interactionState.bindClock(() -> clock.millis()); // イベントの時刻もビューの時計で読む（差し替えに追従する）
-        v3.imageSizes(this::imageSize);
+        v3.images(com.nishiyu.enderframelib.core.box.ViewImages.of(this::imageSize, this::svgImage));
     }
 
     // 持ち物の読み口: ホストのフック・3D のワールド・DOM を書く口・タイマーの登録簿（requestAnimationFrame / setTimeout）・購読と
@@ -309,7 +309,8 @@ public final class EngineView implements AutoCloseable {
         while (!stack.isEmpty()) {
             HtmlNode n = stack.pop();
             if (n.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.ELEMENT
-                    && n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.IMG)) {
+                    && (n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.IMG)
+                    || (n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.VIDEO) && n.hasAttribute("poster")))) {
                 ledger.append(n, ChangeKind.REPLACED);
             }
             for (HtmlNode c : n.children()) stack.push(c);
@@ -321,6 +322,12 @@ public final class EngineView implements AutoCloseable {
     private int[] imageSize(String src) {
         int[] s = com.nishiyu.enderframelib.core.paint.PaintServices.intrinsicSize(src);
         return s != null ? s : images.intrinsicSize(src);
+    }
+
+    /** 画像としての SVG の文書: ホストの取得元（{@code PaintServices#svg}。MOD の資源）が先、無ければこのビューの画像の読み方（M9-3B ②）。 */
+    private com.nishiyu.enderframelib.core.raster.svg.SvgImage svgImage(String src) {
+        var s = com.nishiyu.enderframelib.core.paint.PaintServices.svg(src);
+        return s != null ? s : images.svg(src);
     }
 
     /** 直近のフレームの不変描画シーンと動的状態から {@link SceneHitTest.Context} を組み立てる。 */

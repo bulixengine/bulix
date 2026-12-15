@@ -20,10 +20,10 @@ import com.nishiyu.enderframelib.core.css.Style;
  * @param backdrop     Top Layer に入れる要素の {@code ::backdrop} のスタイル（描画だけが読む。無ければ null）
  * @param topLayer     Top Layer の表示順の番号（対話状態が振る。入っていなければ 0。大きいほど前面。描画と当たり判定だけが読む。M9-2A）
  * @param anchorScroll 流れの外の箱のアンカーの覚えたスクロール量（{@link RememberedScroll}。無ければ null）
- * @param images       背景・マスクの層が引く画像の固有の画素数の写し（{@link LayerImageSizes}。描画だけが読む。無ければ null。M9-3B）
+ * @param images       背景・マスクの層が引く画像の固有の画素数の写し（{@link LayerImages}。描画だけが読む。無ければ null。M9-3B）
  */
 public record BoxExtras(ReplacedInput replaced, BoxNode marker, int ordinal, int span, PopoverLink popover, Style firstLine,
-                        Style backdrop, int topLayer, RememberedScroll anchorScroll, LayerImageSizes images) {
+                        Style backdrop, int topLayer, RememberedScroll anchorScroll, LayerImages images) {
     /** どの希少な入力も持たない箱（全ての箱が共有する）。 */
     public static final BoxExtras NONE = new BoxExtras(null, null, MarkerBoxes.NO_ORDINAL, 0, null, null, null, 0, null, null);
 
@@ -41,7 +41,7 @@ public record BoxExtras(ReplacedInput replaced, BoxNode marker, int ordinal, int
      * 欄から値を作る。全ての欄が {@code prev} と同じ参照（数は同じ値）なら {@code prev}、どれも持たないなら {@link #NONE}（確保しない）。
      */
     static BoxExtras of(ReplacedInput replaced, BoxNode marker, int ordinal, int span, PopoverLink popover, Style firstLine, Style backdrop,
-                        int topLayer, RememberedScroll anchorScroll, LayerImageSizes images, BoxExtras prev) {
+                        int topLayer, RememberedScroll anchorScroll, LayerImages images, BoxExtras prev) {
         if (prev != null && prev.replaced == replaced && prev.marker == marker && prev.ordinal == ordinal && prev.span == span
                 && prev.popover == popover && prev.firstLine == firstLine && prev.backdrop == backdrop && prev.topLayer == topLayer
                 && prev.anchorScroll == anchorScroll && prev.images == images) {

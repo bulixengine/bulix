@@ -123,8 +123,9 @@ final class SceneHitGeometry {
         if (!isInteractiveOrOpaque(l, st)) return null;
         com.nishiyu.enderframelib.core.box.ReplacedInput replaced = l.replaced();
         if (def.role() == ElementRole.IMG && replaced != null && replaced.hitAlpha() >= 0 && s.ctx.alphaHitTest() != null && st != null) {
-            float iw = Math.max(0f, l.w - l.bL - l.bR), ih = Math.max(0f, l.h - l.bT - l.bB);
-            double ix = px - (lx + l.bL), iy = py - (ly + l.bT);
+            // 描く中身と同じ内容の箱（padding の内側）で読む（ControlPainter#drawMediaElement）
+            float iw = Math.max(0f, l.w - l.bL - l.bR - l.pL - l.pR), ih = Math.max(0f, l.h - l.bT - l.bB - l.pT - l.pB);
+            double ix = px - (lx + l.bL + l.pL), iy = py - (ly + l.bT + l.pT);
             if (ix < 0 || ix > iw || iy < 0 || iy > ih) return null;
             // 描く画像と同じ候補（箱の組み立てが実際の DPR で選んだ値。M9-3B ②）
             ImageFitMode fit = ImageFitMode.of(st.rare.objectFit);
