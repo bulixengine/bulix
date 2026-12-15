@@ -49,7 +49,7 @@ final class PseudoBoxes {
         if (prevText != null && prevText.text != null && prevText.text.equals(text)) text = prevText.text;
         boolean freshLayout = viewportMoved && st.facts.usesViewportUnits;
         if (!freshLayout && prev != null && prev.style == st && prev.kind == kind && prevText != null && prevText.style == ts
-                && prevText.text == text) {
+                && prevText.text == text && prev.sameIdentity(owner)) {
             return prev;
         }
         BoxNode tb = new BoxNode(owner, ts, BoxKind.TEXT, text, BoxChunk.EMPTY, which, null, null, BoxExtras.NONE,

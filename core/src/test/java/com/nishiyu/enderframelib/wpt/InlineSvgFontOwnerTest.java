@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.wpt;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.EngineContext;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
+import com.nishiyu.enderframelib.common.ScrollState;
 import com.nishiyu.enderframelib.core.raster.RasterImageStore;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import com.nishiyu.enderframelib.wpt.WptReftestRatchetTest.Verdict;

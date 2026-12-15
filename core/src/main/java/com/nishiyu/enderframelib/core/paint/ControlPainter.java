@@ -59,7 +59,7 @@ final class ControlPainter {
         if (box.def.role() == ElementRole.SCENE) {
             // ビルトイン 3D ビューポート: バックエンドが Scene3DWorld を引くための識別（nodeId）と種類
             sceneEvents.put(Scene3DTags.KIND_ATTR, Scene3DTags.KIND_3D);
-            sceneEvents.put(Scene3DTags.WORLD_ATTR, Long.toString(box.node.nodeId()));
+            sceneEvents.put(Scene3DTags.WORLD_ATTR, Long.toString(box.nodeId));
             String orbit = box.values().attrs().get("data-orbit");
             if (orbit != null && (orbit.isEmpty() || orbit.equalsIgnoreCase("true") || orbit.equals("1"))) {
                 sceneEvents.put(Scene3DTags.ORBIT_ATTR, "true");

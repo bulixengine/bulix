@@ -149,7 +149,9 @@ final class MarkerBoxes {
      * {@code img}（{@code isPseudoNode}。持ち主の子のように親だけを繋ぐ）で、画像が同じなら前回の節と箱を使い回す。
      */
     private static BoxNode makeImage(HtmlNode owner, Style st, BoxKind kind, String url, BoxNode prev, StyleSource styles) {
-        BoxNode prevImg = prev != null && prev.children.size() == 2 && prev.children.get(0).replaced() != null ? prev.children.get(0) : null;
+        // 持ち主の鍵が変わった（id の変更）なら画像の節も作り直す（節の id は持ち主の鍵から作る。M9-3D）
+        BoxNode prevImg = prev != null && prev.sameIdentity(owner) && prev.children.size() == 2 && prev.children.get(0).replaced() != null
+                ? prev.children.get(0) : null;
         BoxNode prevGap = prevImg != null ? prev.children.get(1) : null;
         HtmlNode img = prevImg != null && url.equals(prevImg.node.getAttribute("src")) ? prevImg.node : imageNode(owner, url);
         ReplacedInput r = ReplacedInput.of(img, styles.viewportW(), styles.viewportH(), null); // 画像のマーカーは既定の大きさ（固有の大きさは引かない）
@@ -197,7 +199,7 @@ final class MarkerBoxes {
         String text = TextContent.of(raw, ts);
         if (prevText != null && prevText.text != null && prevText.text.equals(text)) text = prevText.text;
         if (prev != null && prev.style == st && prev.kind == kind && prev.ordinal() == ord && prevText != null && prevText.style == ts
-                && prevText.text == text) {
+                && prevText.text == text && prev.sameIdentity(owner)) {
             return prev;
         }
         BoxNode tb = new BoxNode(owner, ts, BoxKind.TEXT, text, BoxChunk.EMPTY, BoxNode.Pseudo.MARKER, null, null, BoxExtras.NONE,

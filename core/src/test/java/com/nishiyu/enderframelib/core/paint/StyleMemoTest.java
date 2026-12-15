@@ -30,7 +30,7 @@ class StyleMemoTest {
     void repeatedBuildsOfTheSameLayoutAreIdentical() {
         var compiler = new com.nishiyu.enderframelib.common.UiDocumentCompiler();
         var doc = compiler.parseDocument(HTML, "", 400, 300);
-        var scroll = new com.nishiyu.enderframelib.core.layout.model.ScrollState();
+        var scroll = new com.nishiyu.enderframelib.common.ScrollState();
         var root = TestBoxes.root(compiler.layoutDocument(doc, 400, 300, java.util.Map.of(), scroll,
                 com.nishiyu.enderframelib.core.text.font.SystemFonts.system(), new com.nishiyu.enderframelib.core.dom.InteractionState()));
         List<TestItem> first = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), scroll, com.nishiyu.enderframelib.core.text.font.SystemFonts.system(), new com.nishiyu.enderframelib.core.dom.InteractionState()));
@@ -52,7 +52,7 @@ class StyleMemoTest {
     void returnedCollectionsCanBeMutatedWithoutPoisoningTheMemo() {
         var compiler = new com.nishiyu.enderframelib.common.UiDocumentCompiler();
         var doc = compiler.parseDocument(HTML, "", 400, 300);
-        var scroll = new com.nishiyu.enderframelib.core.layout.model.ScrollState();
+        var scroll = new com.nishiyu.enderframelib.common.ScrollState();
         var root = TestBoxes.root(compiler.layoutDocument(doc, 400, 300, java.util.Map.of(), scroll,
                 com.nishiyu.enderframelib.core.text.font.SystemFonts.system(), new com.nishiyu.enderframelib.core.dom.InteractionState()));
         var b = find(root, "b");

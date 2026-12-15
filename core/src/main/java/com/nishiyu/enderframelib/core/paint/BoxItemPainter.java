@@ -149,7 +149,7 @@ final class BoxItemPainter {
         if (ownNode) elements.originSelf();
         try {
             String key = box.key();
-            int handle = box.node != null ? box.node.paintHandle() : 0;
+            int handle = box.paintHandle();
             ItemProps props = new ItemProps().parentId(key, handle > 0 ? PaintKeys.nodeKeyOf(handle) : 0L);
             PaintSupport.addElement(elements, ElementType.RECT, 0, 0, rootW, rootH, "", 0, color, props, 0,
                     opacity, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, null, PaintSupport.partKey(box, com.nishiyu.enderframelib.core.paint.model.PaintParts.BACKDROP));

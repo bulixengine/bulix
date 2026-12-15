@@ -397,7 +397,7 @@ class SceneDamageTest {
         var ist = doc.root instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument hd
                 && hd.interactionState() instanceof com.nishiyu.enderframelib.core.dom.InteractionState st ? st
                 : new com.nishiyu.enderframelib.core.dom.InteractionState();
-        DisplayScene scene = compiler.layoutDocument(doc, 400, 300, java.util.Map.of(), new com.nishiyu.enderframelib.core.layout.model.ScrollState(),
+        DisplayScene scene = compiler.layoutDocument(doc, 400, 300, java.util.Map.of(), new com.nishiyu.enderframelib.common.ScrollState(),
                 FontResolver.FALLBACK, ist);
         return scene.layerByNodeId(doc.root.getElementById("c").nodeId());
     }

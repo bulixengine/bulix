@@ -172,7 +172,7 @@ public final class TableBoxes {
             for (int i = 0; i < prevAnon.size(); i++) {
                 BoxNode p = prevAnon.get(i);
                 if (p.kind != kind) continue;
-                if (same(run, p.children) && st.shareEqualGroups(p.style) == p.style) {
+                if (same(run, p.children) && st.shareEqualGroups(p.style) == p.style && p.sameIdentity(owner)) {
                     prevAnon.remove(i);
                     return p;
                 }

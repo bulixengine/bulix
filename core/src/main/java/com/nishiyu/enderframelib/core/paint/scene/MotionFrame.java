@@ -52,15 +52,9 @@ public final class MotionFrame {
         return StackingMotion.keyOf(b);
     }
 
-    /** シーンの層 {@code l} の鍵（{@link #keyOf(BoxNode)}。箱を持たない層は節の番号）。 */
+    /** シーンの層 {@code l} の鍵（{@link #keyOf(BoxNode)}。箱を持たない層は 0）。 */
     public static int keyOf(SceneLayer l) {
-        if (l == null) return 0;
-        return l.box != null ? keyOf(l.box) : l.node != null ? keyOf(l.node.paintHandle(), 0) : 0;
-    }
-
-    /** 文書の要素 {@code element} の鍵（疑似要素の層は {@link #keyOf(SceneLayer)} で引く）。 */
-    public static int keyOf(com.nishiyu.enderframelib.core.dom.node.HtmlNode element) {
-        return element == null ? 0 : keyOf(element.paintHandle(), 0);
+        return l != null && l.box != null ? keyOf(l.box) : 0;
     }
 
     /** 鍵 {@code key} の（疑似要素なら持ち主の）節の番号。 */

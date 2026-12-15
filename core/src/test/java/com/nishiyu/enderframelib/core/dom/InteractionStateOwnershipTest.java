@@ -13,7 +13,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.parser.HtmlParser;
 import com.nishiyu.enderframelib.core.dom.node.NodeIds;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
+import com.nishiyu.enderframelib.common.ScrollState;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.lang.reflect.Field;
 import java.util.ArrayList;

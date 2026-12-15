@@ -83,7 +83,10 @@ public final class SceneLayer {
     public static final int FLAG_HAS_NODE = 1 << 27;
 
     // ---- 計画書 §3.4 データモデル ----
-    /** 文書内の DOM 要素の数値 ID（生成節・疑似要素は 0）。 */
+    /**
+     * 文書内の DOM 要素の数値 ID（生成節・疑似要素は 0）。箱を作るときに写した番号（{@code BoxNode#number}。M9-3D・決定 DN）で、フレームを
+     * 確定した後に節を外しても番号を振り直しても変わらない。
+     */
     public final int nodeId;
     /** 親（チャンク内はチャンク相対、それ以外は親の原点の箱基準）からの unstuck・スクロール 0 の相対位置と寸法。 */
     public final float x, y, w, h;
@@ -111,7 +114,9 @@ public final class SceneLayer {
     public final LayoutFragment frag;
     /**
      * 層の DOM の節。生成した箱（疑似要素・マーカー・その中の文字・表の匿名の箱）の層は null（持ち主の要素は {@link #element()}、鍵は
-     * {@link #key()}。M8-8 ②: 以前はシーンが持ち主の下に仮の節を作って繋いだ）。
+     * {@link #key()}。M8-8 ②: 以前はシーンが持ち主の下に仮の節を作って繋いだ）。描画・当たり判定は中身を読まない不透明な参照で（M9-3D・
+     * 決定 DN。番号・鍵は箱が写した値）、要素として使うのは入力を受け取る論理の側だけ。番号でなく参照を渡すので、番号を再利用した新しい
+     * 要素と取り違えない。
      */
     public final HtmlNode node;
     /**
@@ -119,7 +124,7 @@ public final class SceneLayer {
      * 生成した箱は文字なら {@code StandardElements#TEXT}、ほかは {@code StandardElements#GENERIC}。箱も節も無い層は {@code GENERIC}。
      */
     public final ElementDefinition def;
-    /** 生成した箱の層の鍵（{@link SceneNodes#keyOf}。節のある層は null で、{@link #key()} が節から読む）。 */
+    /** 生成した箱の層の鍵（{@link SceneNodes#keyOf}。節のある層は null で、{@link #key()} が箱の写した鍵を読む）。 */
     private final String generatedKey;
     public final ComputedStyle style;
     public final Display display;
@@ -170,7 +175,7 @@ public final class SceneLayer {
     /** {@link #motionMs} の、無限に続く補間。 */
     public static final int MOTION_FOREVER = Integer.MAX_VALUE;
 
-    SceneLayer(int nodeId, float x, float y, float w, float h,
+    SceneLayer(float x, float y, float w, float h,
                Transform2D transform, ClipShape clip, ClipShape corners, LayerEffects effects, StickyConstraint sticky,
                DrawOps ops, SceneChildren children, BoxNode box, LayoutFragment frag, HtmlNode node,
                ComputedStyle style, Display display,
@@ -179,7 +184,7 @@ public final class SceneLayer {
                float scrollWidth, float scrollHeight, float lineHeight, float[] reach,
                ComputedStyle firstLine, float[] firstLineBgRect, SceneRun[] runs, AnchorScroll follow,
                StackingKind stackingKind, int zIndex, int flags, int propagatedLayers, OofRoute[] routes, SceneEmitter opsFrom) {
-        this.nodeId = nodeId;
+        this.nodeId = node != null && box != null ? box.number : 0;
         this.x = x;
         this.y = y;
         this.w = w;
@@ -559,9 +564,25 @@ public final class SceneLayer {
         return frag.hasNoContent();
     }
 
-    /** 層の鍵（節の {@code key()}。生成した箱は持ち主の鍵と種類から決めた ID。どちらも無ければ空）。 */
+    /**
+     * 層の鍵（箱を作るときに写した節の鍵 {@code BoxNode#key()}。M9-3D: 以前は描くたびに生きた節の {@code key()} を読み、フレームを確定した後の
+     * {@code id} の変更が古いフレームに現れた。生成した箱は持ち主の鍵と種類から決めた ID。どちらも無ければ空）。
+     */
     public String key() {
-        return node != null ? node.key() : generatedKey != null ? generatedKey : "";
+        return node != null && box != null ? box.key() : generatedKey != null ? generatedKey : "";
+    }
+
+    /** 層の節が DOM に無い使い捨ての節（画像のマーカーの {@code img}）か（{@code BoxNode#virtualNode}。M9-3D）。 */
+    public boolean virtualNode() {
+        return node != null && box != null && box.virtualNode();
+    }
+
+    /**
+     * 描画項目の整数鍵に使う節の番号（{@code BoxNode#paintHandle}。M9-3D。文書に繋がっていなかった節・生成した箱の層・節の無い層は 0 で、
+     * 鍵は {@link #key()} の文字列から導く）。
+     */
+    public int paintHandle() {
+        return node != null && box != null ? box.paintHandle() : 0;
     }
 
     /** 層が描く DOM の要素（節。生成した箱の層は持ち主の要素。当たり判定の対象・不活性の判定に使う）。 */

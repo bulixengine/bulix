@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.common;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.StyleMotion;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
@@ -42,7 +41,7 @@ public final class FrameRender {
             if (source == null) return new com.nishiyu.enderframelib.core.paint.RenderFrame(null, null, null, null, nowMs);
             MotionFrame motion = MotionFrame.NONE;
             if (starts != null && starts.size() > 0) { // このフレームのスタイルの解決が見つけた補間を、描く時刻に始める
-                StyleMotion m = new StyleMotion();
+                StyleMotion m = new StyleMotion(n -> n.paintHandle() != 0);
                 m.read(starts, source.keyframes(), Math.round(properties.viewportW()), Math.round(properties.viewportH()), nowMs);
                 motion = m.advance(scene.root, nowMs);
             }
@@ -88,7 +87,7 @@ public final class FrameRender {
         int mark = st.motionLog().size();
         // この 1 回の補間は描く時刻に始まり、その時刻に走っている（M3g-7。始まった時刻で答えるので、どの時刻で描いても同じ集合）
         frame.frame(doc, null, w, h, dpr, env, st, effectiveScroll, fonts, () -> {
-            StyleMotion m = new StyleMotion();
+            StyleMotion m = new StyleMotion(n -> n.paintHandle() != 0);
             m.read(st.motionLog(), mark, frame.keyframes(), w, h, 0L);
             return m.stackingAt(0L);
         });

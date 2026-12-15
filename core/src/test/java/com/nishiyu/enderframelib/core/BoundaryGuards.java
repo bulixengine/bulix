@@ -43,8 +43,10 @@ import java.util.regex.Pattern;
  * 補助を通しても持ち主の型で数える。§1.5 ⑤⑦）。数はファイルごとの参照する別々のメンバーの数。</p>
  * <ul>
  *   <li>{@link Guard#DOM_READ}: 描画（{@code core/paint}）とレイアウト（{@code core/layout}）が DOM（{@code core.dom}・{@code org.w3c.dom}）の型のメンバーを読む・呼ぶ・作る。
- *       節の同一性の札（{@link #DOM_IDENTITY}）・要素の定義（{@link #ELEMENT_DEFINITIONS}）と、{@link Guard#DOM_TAG} が数える要素の名前の
- *       読みは除く。M8-8 ② で 0</li>
+ *       要素の定義（{@link #ELEMENT_DEFINITIONS}）と、{@link Guard#DOM_TAG} が数える要素の名前の読みは除く。M8-8 ② で 0。M9-3D（決定 DN）で
+ *       節の同一性の札（{@code HtmlNode#key}・{@code #nodeId}・{@code #paintHandle}・{@code #scrollContentKey}・{@code #isPseudoNode}）の例外を
+ *       外した（以前は「不変の札」として数えず、確定したフレームが描くたびに生きた節の番号と鍵を読み、フレームの後の DOM の変更が古いフレームに
+ *       現れた。番号と鍵は箱が写した {@code BoxNode#number}・{@code #key()} を読む）</li>
  *   <li>{@link Guard#DOM_TAG}: 要素の名前（{@code HtmlNode#tag}）と節から引く要素の定義（{@code HtmlNode#definition}・{@code #is}・{@code ElementRegistry}）の読み。M9-3C で 0（描画は箱の木が
  *       写した値を読む）</li>
  *   <li>{@link Guard#CSS_HELPER}: 描画とレイアウトが、文字列を受け取る {@code core.css}・{@code core.media} のメソッドを呼ぶ（CSS の値を補助を
@@ -64,7 +66,7 @@ final class BoundaryGuards {
             + "#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin・AnimationParser を 0。残りは割合の % の字句・数式の関数名・SVG・canvas・補間の M9）\n"
             + "#   physical-out: レイアウトが出力を物理の枠へ写す WritingModeConverter の口（M8-8 ⑤。許した境界は AnchorPlacement の余白の 1 か所）\n"
             + "#   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）\n"
-            + "#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（節の同一性の札と dom-tag を除く。M8-8 ② で 0）\n"
+            + "#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（dom-tag を除く。M8-8 ② で 0。M9-3D で節の同一性の札の例外も外した）\n"
             + "#   dom-tag: 要素の名前と節から引く要素の定義の読み（M9-3C で 0。箱の def を読む）\n"
             + "#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。残りは M8-9・M9-3・M9-4 で 0）";
 
@@ -98,10 +100,6 @@ final class BoundaryGuards {
     private static final Pattern ASCENT_SOURCE = Pattern.compile("(\\w+)\\s*=\\s*[\\w.()]*\\.ascent\\("),
             DESCENT_SOURCE = Pattern.compile("(\\w+)\\s*=\\s*[\\w.()]*\\.descent\\("),
             HALF = Pattern.compile("/\\s*2(?:\\.0)?[fd]?\\b|\\*\\s*0?\\.5[fd]?\\b|>>\\s*1\\b");
-
-    /** 節の同一性の札（番号・鍵・擬似要素の印）。中身でなく、シーンと節を結ぶ番号として読む（決定 F の外。§2.1 の原則 3 の数値 ID）。 */
-    static final Set<String> DOM_IDENTITY = Set.of("HtmlNode#key", "HtmlNode#nodeId", "HtmlNode#paintHandle", "HtmlNode#scrollContentKey",
-            "HtmlNode#isPseudoNode");
 
     /**
      * 要素の定義（{@code core.dom.element}。M9-3C・決定 DM）。箱を作るときに引いて箱へ写した不変の値（役割・置換の種類・部品・ホストの差し込み）で、
@@ -160,7 +158,7 @@ final class BoundaryGuards {
             for (ClassRefs.Member m : refs.members()) {
                 String b = m.brief();
                 boolean hit = switch (this) {
-                    case DOM_READ -> (m.owner().startsWith(DOM_PKG) || m.owner().startsWith("org/w3c/dom/")) && !DOM_IDENTITY.contains(b)
+                    case DOM_READ -> (m.owner().startsWith(DOM_PKG) || m.owner().startsWith("org/w3c/dom/"))
                             && !m.owner().startsWith(ELEMENT_DEFINITIONS) && !tagRead(m);
                     case DOM_TAG -> m.owner().startsWith(DOM_PKG) && tagRead(m);
                     case CSS_HELPER -> !m.field() && (m.owner().startsWith("com/nishiyu/enderframelib/core/css/")

@@ -163,7 +163,7 @@ final class PaintSupport {
     /** 箱 {@code box} の節の部品 {@code part} の項目の鍵（文書の外の木の節は ID を綴った文字列の鍵。M3b-4.30e）。節も鍵も無ければ 0。 */
     static long partKey(SceneLayer box, int part) {
         if (box == null) return 0L;
-        int handle = box.node != null ? box.node.paintHandle() : 0;
+        int handle = box.paintHandle();
         if (handle > 0) return PaintKeys.keyOf(handle, part);
         String key = box.key(); // 文書の外の木の節・生成した箱（疑似要素・マーカー）は鍵の文字列から
         return key.isEmpty() ? 0L : PaintParts.keyOf(0, key, part);

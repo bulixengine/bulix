@@ -185,7 +185,7 @@ class StyleMotionTest {
             v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
             v.frame(T0, backend, true);
             assertEquals(1, v.ui().motionCurveCount(), "作り直すフレームでも、スタイルが変わった節の遷移は始まる");
-            assertNotNull(v.ui().propertyTrees().transform.motion().curve(MotionFrame.keyOf(v.root().getNodeById("a"))));
+            assertNotNull(v.ui().propertyTrees().transform.motion().curve(MotionFrame.keyOf(v.root().getNodeById("a").paintHandle(), 0)));
         }
     }
 
@@ -197,7 +197,7 @@ class StyleMotionTest {
             v.frame(T0, backend, true);
             assertEquals(1, v.ui().motionCurveCount());
             MotionFrame m = v.ui().propertyTrees().transform.motion();
-            assertNotNull(m.curve(MotionFrame.keyOf(v.root().getNodeById("h"))), ":has() で届いた節の曲線");
+            assertNotNull(m.curve(MotionFrame.keyOf(v.root().getNodeById("h").paintHandle(), 0)), ":has() で届いた節の曲線");
         }
     }
 

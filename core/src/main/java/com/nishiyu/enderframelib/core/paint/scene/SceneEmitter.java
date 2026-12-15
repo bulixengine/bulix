@@ -301,8 +301,7 @@ public final class SceneEmitter {
                     anonymous, interactive, parentInFlexOrGrid, parentBlocksFloat,
                     SceneChildren.EMPTY, isRoot, vw, vh);
             builtLayers++;
-            int nid = node == null ? 0 : node.nodeId();
-            return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(), p.corners(),
+            return new SceneLayer(x, y, pw, ph, p.transform(), p.clip(), p.corners(),
                     p.effects(), p.sticky(), DrawOps.EMPTY, SceneChildren.EMPTY, lb, f, node, style, display,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, tableBorders, scrollWidth, scrollHeight, lineHeight, reach,
                     d.firstLine, d.firstLineBgRect, d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS),
@@ -397,8 +396,7 @@ public final class SceneEmitter {
                 anonymous, interactive, parentInFlexOrGrid, parentBlocksFloat,
                 sceneChildren, isRoot, vw, vh);
         builtLayers++;
-        int nid = node == null ? 0 : node.nodeId();
-        return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(), p.corners(),
+        return new SceneLayer(x, y, pw, ph, p.transform(), p.clip(), p.corners(),
                 p.effects(), p.sticky(), DrawOps.EMPTY, sceneChildren, lb, f, node, style, display,
                 bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, tableBorders, scrollWidth, scrollHeight, lineHeight, reach,
                 firstLine, firstLineBgRect, SceneLayer.NO_RUNS, null, p.kind(), p.zIndex(), p.layerFlags() | awayFlag, p.propagatedLayers(), routes, this);

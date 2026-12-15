@@ -25,7 +25,6 @@ core/css/DeclarationMemo | NONE | - | 欄は全部上の行 | -
 core/css/RuleSet#derived | RESOURCE | 規則の索引・無効化セット・:hover ほかの規則・規則の事実（M3f-2） | 規則の集合の実体（集合は不変で、規則が変わると集合ごと替わる） | RuleSetTest#derivedValuesBelongToTheSetAndChangeOnlyWithIt
 core/css/StyleSheet#declarationMemo | NONE | 部品（中身は DeclarationMemo の行） | - | -
 core/dom/node/NodeRare#inlineStyle | RESOURCE | style 属性を解いた宣言の組（M3f-2） | 属性の値の文字列（組が持つ解いた字句と ==。値は字句だけで決まる） | RuleSetTest#styleAttributesAreParsedOncePerWrittenValue
-core/dom/node/NodeRare#scrollContentKeyCache | RESOURCE | スクロールの中身の節の ID の文字列 | 元の ID の文字列（scrollContentKeyBase と ==） | -
 core/dom/StateFlags#lastRememberedWidth,lastRememberedHeight | NONE | 仕様が持てと決めた状態（contain-intrinsic-size: auto の覚えた大きさ）で、作業を省くための記憶ではない | - | -
 core/dom/InteractionState#selectorQueries | NONE | 部品（中身は SelectorQueryCache の行。文書ごとに最初に問われたときに作る） | - | -
 core/css/SelectorQueryCache#parsed | RESOURCE | 文書の querySelector・matches が解いたセレクタ（M8-8 ③） | セレクタの文字列（§2.3 の L1。値は文字列だけで決まる）。文書ごと 256 件を超えたら空にする | SelectorQueryCacheTest#theDocumentRemembersParsedSelectorsUpToTheLimit, SelectorQueryCacheTest#theMemoryIsBoundedAndAnswersDoNotDependOnIt

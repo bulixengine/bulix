@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * ある時点のスクロール量の不変の写し（M4-5a。論理と描画の境界で描画の側へ渡す値。{@link ScrollState#offsets()}）。0 でない量の節だけを持つ。
- * 論理の側がスクロールを動かすと {@link ScrollState} は次の写しを作り、この写しは変わらない。描画器は前のフレームの写しを参照のまま覚えて
+ * ある時点のスクロール量の不変の写し（M4-5a。論理と描画の境界で描画の側へ渡す値。{@code ScrollState#offsets()}）。0 でない量の節だけを持つ。
+ * 論理の側がスクロールを動かすと {@code ScrollState} は次の写しを作り、この写しは変わらない。描画器は前のフレームの写しを参照のまま覚えて
  * 今の写しと比べる（以前は描画器がフレームごとにライブの表を写していた）。
  *
  * <p>スクロールしている箱はふつう数個なので、節の配列と {x, y} を詰めた配列で持ち、線形に引く（計画書 §1.5 決定 O）。多いときだけ作るときに
@@ -16,18 +16,24 @@ import java.util.function.Consumer;
  */
 public final class ScrollOffsets implements ScrollPositions {
     /** どの節もスクロールしていない写し。 */
-    public static final ScrollOffsets EMPTY = new ScrollOffsets(new HtmlNode[0], new float[0]);
+    public static final ScrollOffsets EMPTY = new ScrollOffsets(new HtmlNode[0], new int[0], new float[0]);
     /** これより多い節を持つ写しは、作るときに節 → 番号の索引を組む。 */
     private static final int LINEAR_LIMIT = 16;
 
     private final HtmlNode[] nodes;
+    /**
+     * 節 {@code i} の番号（写しを作ったときの {@code HtmlNode#paintHandle}。文書の外の節は 0。M9-3D・決定 DN）。描画の側はこれでシーンの層を
+     * 引き（{@link #number}）、節の中身を読まない。
+     */
+    private final int[] numbers;
     /** 節 {@code i} の量は {@code xy[2i]}・{@code xy[2i + 1]}。 */
     private final float[] xy;
     /** 節 → 番号（節が多いときだけ。作った後は書かない）。 */
     private final IdentityHashMap<HtmlNode, Integer> index;
 
-    private ScrollOffsets(HtmlNode[] nodes, float[] xy) {
+    private ScrollOffsets(HtmlNode[] nodes, int[] numbers, float[] xy) {
         this.nodes = nodes;
+        this.numbers = numbers;
         this.xy = xy;
         IdentityHashMap<HtmlNode, Integer> idx = null;
         if (nodes.length > LINEAR_LIMIT) {
@@ -37,23 +43,13 @@ public final class ScrollOffsets implements ScrollPositions {
         this.index = idx;
     }
 
-    /** {@code byNode} の 0 でない量を写して作る（呼び出し側が {@code byNode} の同期を持つ）。 */
-    static ScrollOffsets copyOf(Map<HtmlNode, float[]> byNode) {
-        int n = 0;
-        for (float[] v : byNode.values()) if (v[0] != 0f || v[1] != 0f) n++;
-        if (n == 0) return EMPTY;
-        HtmlNode[] nodes = new HtmlNode[n];
-        float[] xy = new float[2 * n];
-        int i = 0;
-        for (Map.Entry<HtmlNode, float[]> e : byNode.entrySet()) {
-            float[] v = e.getValue();
-            if (v[0] == 0f && v[1] == 0f) continue;
-            nodes[i] = e.getKey();
-            xy[2 * i] = v[0];
-            xy[2 * i + 1] = v[1];
-            i++;
-        }
-        return new ScrollOffsets(nodes, xy);
+    /**
+     * 節 {@code nodes[i]}（番号 {@code numbers[i]}）の量 {@code {xy[2i], xy[2i + 1]}} の写し（配列は受け取ったまま持つ。呼び出し側は後で書かない）。
+     * 番号は論理の側が写しを作るときに節から写す（{@code ScrollState}）。
+     */
+    public static ScrollOffsets of(HtmlNode[] nodes, int[] numbers, float[] xy) {
+        if (nodes.length != numbers.length || xy.length != 2 * nodes.length) throw new IllegalArgumentException("lengths");
+        return nodes.length == 0 ? EMPTY : new ScrollOffsets(nodes, numbers, xy);
     }
 
     /** 節の番号（持っていなければ -1）。 */
@@ -88,9 +84,14 @@ public final class ScrollOffsets implements ScrollPositions {
         return nodes.length;
     }
 
-    /** {@code i} 番目の節（{@code 0 <= i < size()}）。 */
+    /** {@code i} 番目の節（{@code 0 <= i < size()}。描画の側は中身を読まない不透明な参照。層の {@code node} と {@code ==} で照らす）。 */
     public HtmlNode node(int i) {
         return nodes[i];
+    }
+
+    /** {@code i} 番目の節の、写しを作ったときの番号（文書の外の節は 0。M9-3D）。 */
+    public int number(int i) {
+        return numbers[i];
     }
 
     /** 節 → {x, y} の新しい表（調べる用。描くフレームの経路では使わない）。 */

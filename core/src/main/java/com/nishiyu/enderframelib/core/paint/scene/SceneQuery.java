@@ -26,7 +26,7 @@ public final class SceneQuery {
         return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, path, null, 0, new float[3], null);
     }
 
-    /** 節の鍵（{@link HtmlNode#key()}。{@code id} 属性があればその値）が {@code id} の最初の非匿名要素を返す。 */
+    /** 層の鍵（{@link SceneLayer#key()}。箱が写した節の鍵で、{@code id} 属性があればその値）が {@code id} の最初の非匿名要素を返す。 */
     public static SceneLocation locateById(DisplayScene scene, PropertyTrees properties, String id) {
         if (scene == null || id == null || id.isEmpty()) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
@@ -48,15 +48,14 @@ public final class SceneQuery {
         return false;
     }
 
-    /** ID は {@link HtmlNode#key()}（{@code id} 属性があればその値）で照らす。 */
+    /** ID は箱が写した鍵（{@code BoxNode#key()}。{@code id} 属性があればその値。M9-3D）で照らす。 */
     private static boolean holds(com.nishiyu.enderframelib.core.box.BoxNode b, HtmlNode[] path, String targetId, int targetNodeId) {
         if (path != null) { // 子の箱の節が問いの要素か祖先なら、その子の下にある
             if (b.node == null) return false;
             for (HtmlNode n : path) if (n == b.node) return true;
             return false;
         }
-        HtmlNode n = b.generated() ? null : b.node;
-        if (n != null && (n.nodeId() == targetNodeId || (targetId != null && targetId.equals(n.key())))) return true;
+        if (!b.generated() && b.node != null && (b.number == targetNodeId || (targetId != null && targetId.equals(b.key())))) return true;
         for (int i = 0, k = b.children.size(); i < k; i++) {
             if (holds(b.children.get(i), null, targetId, targetNodeId)) return true;
         }
@@ -69,7 +68,7 @@ public final class SceneQuery {
                                      List<SceneLocation> every) {
         HtmlNode targetNode = path != null ? path[0] : null;
         if (!layer.anonymous()) {
-            if (targetNode != null && layer.node == targetNode && !targetNode.isPseudoNode()) {
+            if (targetNode != null && layer.node == targetNode && !layer.virtualNode()) {
                 SceneLocation hit = new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy, bases);
                 if (every == null) return hit;
                 every.add(hit); // 1 対多（段組の列ごとの断片。M3c）: 全部を集める
@@ -77,7 +76,7 @@ public final class SceneQuery {
             if (targetNodeId > 0 && layer.nodeId == targetNodeId) {
                 return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy, bases);
             }
-            if (targetId != null && layer.node != null && !layer.node.isPseudoNode() && targetId.equals(layer.node.key())) {
+            if (targetId != null && layer.node != null && !layer.virtualNode() && targetId.equals(layer.key())) {
                 return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy, bases);
             }
         }
@@ -123,7 +122,7 @@ public final class SceneQuery {
         if (scene == null) return out;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
         walk(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, loc -> {
-            if (loc.layer().node != null && !loc.layer().node.isPseudoNode()) {
+            if (loc.layer().node != null && !loc.layer().virtualNode()) {
                 out.putIfAbsent(loc.layer().node, loc);
             }
         }, new float[3], all);
@@ -137,7 +136,7 @@ public final class SceneQuery {
      */
     public static List<SceneLocation> locateAll(DisplayScene scene, PropertyTrees properties, HtmlNode[] path) {
         List<SceneLocation> out = new ArrayList<>(2);
-        if (scene == null || path == null || path.length == 0 || path[0] == null || path[0].isPseudoNode()) return out;
+        if (scene == null || path == null || path.length == 0 || path[0] == null) return out; // 使い捨ての節の層は findFirst が当てない
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
         findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, path, null, 0, new float[3], out);
         return out;

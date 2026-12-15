@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
+import com.nishiyu.enderframelib.common.ScrollState;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +25,7 @@ class ArenaSlotsLeakTest {
     private static WeakReference<InteractionState> restyleWithThrowawayState(UiDocumentCompiler parser, Document doc,
                                                                             TestBoxes.Box root) {
         InteractionState state = new InteractionState();
-        parser.layoutDocument(doc, 800, 600, Map.of(), new com.nishiyu.enderframelib.core.layout.model.ScrollState(),
+        parser.layoutDocument(doc, 800, 600, Map.of(), new com.nishiyu.enderframelib.common.ScrollState(),
                 com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK, state);
         return new WeakReference<>(state);
     }

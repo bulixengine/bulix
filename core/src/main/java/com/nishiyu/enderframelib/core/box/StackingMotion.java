@@ -42,15 +42,16 @@ public final class StackingMotion {
     }
 
     /**
-     * 箱 {@code b} の層の鍵（無ければ 0）。{@code ::before}・{@code ::after} の箱は持ち主の要素（{@link BoxNode#node}）の番号と種類で引く。
+     * 箱 {@code b} の層の鍵（無ければ 0）。{@code ::before}・{@code ::after} の箱は持ち主の要素の番号（{@link BoxNode#paintHandle}）と種類で引く。
      * 中の文字・マーカー・表の匿名の箱は自分の補間を持たないので 0。
      */
     public static int keyOf(BoxNode b) {
         if (b == null || b.node == null) return 0;
-        if (!b.generated()) return keyOf(b.node.paintHandle(), 0);
+        // 箱を作るときに写した番号（M9-3D。確定したフレームの鍵は後の DOM の変更で変わらない）
+        if (!b.generated()) return keyOf(b.paintHandle(), 0);
         if (b.kind == BoxKind.TEXT) return 0;
-        return b.pseudo == BoxNode.Pseudo.BEFORE ? keyOf(b.node.paintHandle(), 1)
-                : b.pseudo == BoxNode.Pseudo.AFTER ? keyOf(b.node.paintHandle(), 2) : 0;
+        return b.pseudo == BoxNode.Pseudo.BEFORE ? keyOf(b.paintHandle(), 1)
+                : b.pseudo == BoxNode.Pseudo.AFTER ? keyOf(b.paintHandle(), 2) : 0;
     }
 
     /** 鍵 {@code key} の（疑似要素なら持ち主の）節の番号。 */

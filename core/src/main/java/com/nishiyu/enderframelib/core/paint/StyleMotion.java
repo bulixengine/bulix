@@ -62,6 +62,15 @@ public final class StyleMotion {
     private boolean stackingDirty;
     private long stackingNext = Long.MIN_VALUE;
     private HtmlNode[] nodeScratch = new HtmlNode[8];
+    /**
+     * 節がまだ文書にあるか（持ち主の論理の側が答える。M9-3D・決定 DN: 描画のパッケージの型は節の中身を読まない。外れた節の曲線を捨てる）。
+     */
+    private final java.util.function.Predicate<HtmlNode> connected;
+
+    /** {@code connected} は節がまだ文書にあるかを答える（{@link #connected}。論理の側の持ち主が渡す）。 */
+    public StyleMotion(java.util.function.Predicate<HtmlNode> connected) {
+        this.connected = Objects.requireNonNull(connected, "connected");
+    }
 
     /**
      * 記録 {@code log} のスタイルの変化を引き取り、曲線を始める・替える・止める（引き取った後は記録を空にする）。{@code keyframes} は文書の
@@ -87,7 +96,7 @@ public final class StyleMotion {
         Map<String, Keyframes> kf = keyframes != null ? keyframes : Map.of();
         for (int i = from, n = log.size(); i < n; i++) {
             HtmlNode node = log.nodeAt(i);
-            int key = MotionFrame.keyOf(node.paintHandle(), log.pseudoAt(i));
+            int key = MotionFrame.keyOf(log.handleAt(i), log.pseudoAt(i)); // 記録したときの番号（M9-3D）
             if (key == 0) continue;
             apply(key, node, log.beforeAt(i), log.afterAt(i), timeMs, kf, rootW, rootH);
         }
@@ -99,7 +108,7 @@ public final class StyleMotion {
      */
     public static StackingMotion startingStacking(StyleMotionLog log, Map<String, Keyframes> keyframes, int rootW, int rootH) {
         if (log.size() == 0) return StackingMotion.NONE;
-        StyleMotion m = new StyleMotion();
+        StyleMotion m = new StyleMotion(n -> true); // 今記録した節だけを読む（文書の外の節は番号が 0 で鍵を持たない）
         m.read(log, keyframes, rootW, rootH, 0L);
         return m.stackingAt(0L);
     }
@@ -174,7 +183,7 @@ public final class StyleMotion {
             Entry e = en.getValue();
             long c = e.curve.stackingChangeAfter(now);
             if (c < next) next = c;
-            if (e.node.paintHandle() != 0 && e.curve.stacksAt(now, e.keyframesStack)) keyScratch[n++] = en.getIntKey();
+            if (connected.test(e.node) && e.curve.stacksAt(now, e.keyframesStack)) keyScratch[n++] = en.getIntKey();
         }
         // 鍵の昇順に並べ、節を鍵から引き直す（並べ替えで組がずれないように）
         Arrays.sort(keyScratch, 0, n);
@@ -275,7 +284,7 @@ public final class StyleMotion {
             var en = it.next();
             MotionCurve c = en.getValue().curve;
             boolean active = c.activeAt(now);
-            if (en.getValue().node.paintHandle() == 0 || (!active && c.animation() == null)) {
+            if (!connected.test(en.getValue().node) || (!active && c.animation() == null)) {
                 it.remove();
                 stackingDirty = true;
                 continue;

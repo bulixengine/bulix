@@ -196,7 +196,7 @@ class LayerizationTest {
             List<Integer> handles = new ArrayList<>();
             for (int i = 0; i < n; i++) {
                 HtmlNode node = v.ui().document().root.getElementById("m" + i);
-                handles.add(MotionFrame.keyOf(node));
+                handles.add(MotionFrame.keyOf(node.paintHandle(), 0));
             }
             handles.sort(Integer::compare);
             for (int i = 0; i < l.size(); i++) assertEquals(handles.get(i), l.key(i), "鍵の小さい層から採る #" + i);

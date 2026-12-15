@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.core.dom.node.MutationObserverManager;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.AlphaMaskProvider;
 import com.nishiyu.enderframelib.core.paint.StyleMotion;
 import com.nishiyu.enderframelib.core.paint.ExcludedNodes;
@@ -94,7 +93,7 @@ public final class EngineView implements AutoCloseable {
      * 補間（不透明度・変形・文字色・背景色の遷移とキーフレーム）のただ 1 つの表（M3d-6）: スタイルの解決の段が残した変化の記録を引き取り、
      * 節ごとの不変の曲線を作る。描画・当たり判定・CSSOM は property tree の動いている値から曲線を引く。
      */
-    private final StyleMotion styleMotion = new StyleMotion();
+    private final StyleMotion styleMotion = new StyleMotion(n -> n.paintHandle() != 0); // 外れた節は論理の側が答える
     /** {@link #flushInvalidation} の中か（{@link #stackingSource}）。 */
     private boolean framing;
     /**
