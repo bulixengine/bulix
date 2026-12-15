@@ -1,5 +1,8 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.paint.model.CanvasContent;
+import com.nishiyu.enderframelib.core.paint.model.VideoContent;
+import com.nishiyu.enderframelib.core.paint.model.ItemContent;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
@@ -12,9 +15,7 @@ import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.model.ShadowShape;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -89,19 +90,19 @@ class DrawOpsTest {
 
     private static void add(DrawOpsBuilder b, ElementType type, long key, float x, String text, int color,
                             RenderMeta meta, boolean line, float baseline, float lineH, int run) {
-        b.add(type, 0, ImageFitMode.FILL, key, x, 2f, 30f, 12f, text, color, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
+        b.add(type, 0, ImageFitMode.FILL, key, x, 2f, 30f, 12f, text, color, 0, null, 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
                 AnimationSpec.NONE, meta, null, line, baseline, lineH, run);
     }
 
     @Test
     void everyFieldRoundTripsAndMissingFieldsReadAsDefaults() {
         DrawOpsBuilder b = new DrawOpsBuilder();
-        Map<String, String> events = Map.of("onclick", "go()");
+        ItemContent content = new VideoContent(true, false);
         AnimationSpec anim = new AnimationSpec(1, 0, 1.0f, AnimationSpec.Direction.NORMAL, AnimationSpec.FillMode.NONE, "ease", 0, List.of());
         b.add(ElementType.IMAGE, DrawOps.ORIGIN_SELF | DrawOps.BASE_ORIGIN_PARENT, ImageFitMode.COVER, 0x1234_0000_5678L,
-                1.5f, -2.25f, 30f, 40f, "a.png", 0xFF112233, 0x80FFFFFF, events, 4, 0.5f, 3f, -4f, 1.5f, -1f, 45f, 250, anim, META,
+                1.5f, -2.25f, 30f, 40f, "a.png", 0xFF112233, 0x80FFFFFF, content, 4, 0.5f, 3f, -4f, 1.5f, -1f, 45f, 250, anim, META,
                 null, false, 0f, 0f, -1);
-        b.add(ElementType.RECT, 0, ImageFitMode.FILL, 0L, 0f, 0f, 0f, 0f, "", 0, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
+        b.add(ElementType.RECT, 0, ImageFitMode.FILL, 0L, 0f, 0f, 0f, 0f, "", 0, 0, null, 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
                 AnimationSpec.NONE, null, null, false, 0f, 0f, -1);
         DrawOps ops = b.freeze();
         assertEquals(2, ops.count());
@@ -120,7 +121,7 @@ class DrawOpsTest {
         assertEquals("a.png", c.text());
         assertEquals(0xFF112233, c.color());
         assertEquals(0x80FFFFFF, c.bgColor());
-        assertSame(events, c.events());
+        assertSame(content, c.content());
         assertEquals(4, c.radius());
         assertEquals(0.5f, c.opacity());
         assertEquals(3f, c.tx());
@@ -139,7 +140,7 @@ class DrawOpsTest {
         assertNull(loaded(c, "n1").id(), "鍵の無い命令は ID を持たない");
         assertEquals(0L, c.key());
         assertEquals("", c.text());
-        assertEquals(Map.of(), c.events());
+        assertNull(c.content(), "中身の指定の無い命令は null");
         assertEquals(1f, c.opacity());
         assertEquals(1f, c.sx());
         assertEquals(1f, c.sy());
@@ -155,7 +156,7 @@ class DrawOpsTest {
         DrawOps.Cursor c = new DrawOps.Cursor().reset(ops);
         c.next();
         b.add(c.type(), c.flags(), c.fitMode(), c.key(), c.x(), c.y(), c.w(), c.h(), c.text(), c.color(), c.bgColor(),
-                c.events(), c.radius(), c.opacity(), c.tx(), c.ty(), c.sx(), c.sy(), c.rot(), c.transitionDuration(), c.animDef(),
+                c.content(), c.radius(), c.opacity(), c.tx(), c.ty(), c.sx(), c.sy(), c.rot(), c.transitionDuration(), c.animDef(),
                 c.hasMeta() ? META : null, null, false, 0f, 0f, -1);
         return b.freeze().words();
     }
@@ -215,18 +216,18 @@ class DrawOpsTest {
 
         DrawOpsBuilder same = new DrawOpsBuilder();
         same.beginRuns(runOnly);
-        same.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 5f, 6f, 30f, 12f, word, 1, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
+        same.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 5f, 6f, 30f, 12f, word, 1, 0, null, 0, 1f, 0f, 0f, 1f, 1f,
                 0f, 0, AnimationSpec.NONE, META, null, true, 9.5f, 12f, 0);
         DrawOpsBuilder own = new DrawOpsBuilder();
         own.beginRuns(runOnly);
         // 影（ずれた位置）・-0 と +0（ビットが違う）・行の高さ・ベースラインの違いは断片を指さない
-        own.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 6f, 7f, 30f, 12f, word, 1, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
+        own.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 6f, 7f, 30f, 12f, word, 1, 0, null, 0, 1f, 0f, 0f, 1f, 1f,
                 0f, 0, AnimationSpec.NONE, META, null, true, 9.5f, 12f, 0);
-        own.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 0.0f, 6f, 10f, 12f, "x", 1, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
+        own.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 0.0f, 6f, 10f, 12f, "x", 1, 0, null, 0, 1f, 0f, 0f, 1f, 1f,
                 0f, 0, AnimationSpec.NONE, META, null, true, 9.5f, 12f, 1);
-        own.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 5f, 6f, 30f, 12f, word, 1, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
+        own.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 5f, 6f, 30f, 12f, word, 1, 0, null, 0, 1f, 0f, 0f, 1f, 1f,
                 0f, 0, AnimationSpec.NONE, META, null, true, 9.5f, 14f, 0);
-        own.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 5f, 6f, 30f, 12f, word, 1, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
+        own.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 5f, 6f, 30f, 12f, word, 1, 0, null, 0, 1f, 0f, 0f, 1f, 1f,
                 0f, 0, AnimationSpec.NONE, META, null, true, 8f, 12f, 0);
         DrawOps a = same.freeze(), b = own.freeze();
         assertEquals(3 * DrawOps.RUN_WORDS + 2 + 1 + 1 + 1 + META_TABLE, a.words(),
@@ -274,7 +275,7 @@ class DrawOpsTest {
         b.beginRuns(DrawOps.ofRuns(new SceneRun[]{new SceneRun(1f, 2f, 3f, 4f, "w", 3f, true, true)}));
         add(b, ElementType.NODE, PaintKeys.keyOf(5, PaintParts.textShadowAnchor(0)), 1f, "", 0, null, false, 0f, 0f, -1);
         DrawOpsBuilder.Hints h = new DrawOpsBuilder.Hints().parent("p", 0x55L).fontFamily("Serif");
-        b.add(ElementType.TEXT, 0, ImageFitMode.FILL, PaintKeys.keyOf(5, PaintParts.text(1)), 1f, 2f, 3f, 4f, "w", 5, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
+        b.add(ElementType.TEXT, 0, ImageFitMode.FILL, PaintKeys.keyOf(5, PaintParts.text(1)), 1f, 2f, 3f, 4f, "w", 5, 0, null, 0, 1f, 0f, 0f, 1f, 1f,
                 0f, 0, AnimationSpec.NONE, META, h, true, 3f, 4f, 0);
         add(b, ElementType.RECT, PaintKeys.keyOf(5, PaintKeys.PART_BG), 7f, "", 9, META, false, 0f, 0f, -1);
         LayerSpec blur = new LayerSpec(0.5f, List.of(), BlendMode.NORMAL, false);
@@ -346,12 +347,12 @@ class DrawOpsTest {
                 com.nishiyu.enderframelib.core.paint.model.TextBlock.LINES);
         DrawOpsBuilder b = new DrawOpsBuilder();
         DrawOpsBuilder.Hints with = new DrawOpsBuilder.Hints().parent("p", 0x5L).text(tp);
-        b.add(ElementType.TEXT, 0, ImageFitMode.FILL, PaintKeys.keyOf(5, PaintParts.text(0)), 1f, 2f, 3f, 4f, "a", 5, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
+        b.add(ElementType.TEXT, 0, ImageFitMode.FILL, PaintKeys.keyOf(5, PaintParts.text(0)), 1f, 2f, 3f, 4f, "a", 5, 0, null, 0, 1f, 0f, 0f, 1f, 1f,
                 0f, 0, AnimationSpec.NONE, META, with, true, 3f, 4f, 0);
         // 全て既定値の指定は語を持たない（読む側は null を既定値として扱う）
         DrawOpsBuilder.Hints dflt = new DrawOpsBuilder.Hints().parent("p", 0x5L).text(com.nishiyu.enderframelib.core.paint.model.TextProps.DEFAULT);
         assertNull(dflt.text());
-        b.add(ElementType.TEXT, 0, ImageFitMode.FILL, PaintKeys.keyOf(5, PaintParts.text(1)), 1f, 2f, 3f, 4f, "b", 5, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
+        b.add(ElementType.TEXT, 0, ImageFitMode.FILL, PaintKeys.keyOf(5, PaintParts.text(1)), 1f, 2f, 3f, 4f, "b", 5, 0, null, 0, 1f, 0f, 0f, 1f, 1f,
                 0f, 0, AnimationSpec.NONE, META, dflt, true, 3f, 4f, 0);
         b.setLayer(0, new LayerSpec(0.5f, List.of(), BlendMode.NORMAL, false)); // 層の指定は文字の語の後ろへ付く
         for (DrawOps.Cursor c : List.of(new DrawOps.Cursor().reset(b), new DrawOps.Cursor().reset(b.freeze()))) {
@@ -386,9 +387,9 @@ class DrawOpsTest {
         DrawOpsBuilder.Hints[] hints = {owner, fullHints(1), fullHints(2), negZero, null, keyOnly};
         DrawOpsBuilder b = new DrawOpsBuilder();
         for (int i = 0; i < metas.length; i++) {
-            b.add(ElementType.RECT, 0, ImageFitMode.FILL, 0L, 0f, 2f, 30f, 12f, "", 1, 0, Map.of(), 0, 1f, 0f, 0f, 1f,
+            b.add(ElementType.RECT, 0, ImageFitMode.FILL, 0L, 0f, 2f, 30f, 12f, "", 1, 0, null, 0, 1f, 0f, 0f, 1f,
                     1f, 0f, 0, AnimationSpec.NONE, metas[i], hints[i], false, 0f, 0f, -1);
-            b.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 0f, 2f, 30f, 12f, "w", 1, 0, Map.of(), 0, 1f, 0f, 0f,
+            b.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 0f, 2f, 30f, 12f, "w", 1, 0, null, 0, 1f, 0f, 0f,
                     1f, 1f, 0f, 0, AnimationSpec.NONE, metas[i], hints[i], false, 0f, 0f, -1);
         }
         DrawOps ops = b.freeze();
@@ -421,13 +422,13 @@ class DrawOpsTest {
         for (int i = 0; i < 4; i++) {
             DrawOpsBuilder.Hints copy = new DrawOpsBuilder.Hints().parent(new String("x"), 3L);
             add(b, ElementType.RECT, 0L, i, "", 0, null, false, 0f, 0f, -1);
-            b.add(ElementType.RECT, 0, ImageFitMode.FILL, 0L, i, 0f, 1f, 1f, "", 0, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
+            b.add(ElementType.RECT, 0, ImageFitMode.FILL, 0L, i, 0f, 1f, 1f, "", 0, 0, null, 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
                     AnimationSpec.NONE, new RenderMeta(null, null, null, 13f, 0f, 0f, 2f, 3f, 1, false, null), i % 2 == 0 ? h : copy,
                     false, 0f, 0f, -1);
         }
         // 空の付帯情報（-0 だけを含む）とメタ無しの命令はメタを持たない
         DrawOpsBuilder.Hints empty = new DrawOpsBuilder.Hints().shadow(-0.0f, null);
-        b.add(ElementType.RECT, 0, ImageFitMode.FILL, 0L, 9f, 0f, 1f, 1f, "", 0, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
+        b.add(ElementType.RECT, 0, ImageFitMode.FILL, 0L, 9f, 0f, 1f, 1f, "", 0, 0, null, 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
                 AnimationSpec.NONE, null, empty, false, 0f, 0f, -1);
         DrawOps ops = b.freeze();
         assertEquals(1, ops.metaCount(), "値の等しいメタと付帯情報は 1 つの欄");
@@ -455,7 +456,7 @@ class DrawOpsTest {
         DrawOpsBuilder b = new DrawOpsBuilder();
         for (int i = 0; i < keys.length; i++) {
             b.add(ElementType.RECT, 0, ImageFitMode.FILL, keys[i],
-                    i, 0f, 1f, 1f, "", 0, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, null, false, 0f, 0f, -1);
+                    i, 0f, 1f, 1f, "", 0, 0, null, 0, 1f, 0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, null, false, 0f, 0f, -1);
         }
         DrawOps ops = b.freeze();
         DrawOps.Cursor c = new DrawOps.Cursor().reset(ops);
@@ -464,27 +465,27 @@ class DrawOpsTest {
             assertEquals(keys[i], c.key(), "鍵 #" + i);
         }
         DrawOpsBuilder one = new DrawOpsBuilder();
-        one.add(ElementType.RECT, 0, ImageFitMode.FILL, nodeKey, 0f, 0f, 1f, 1f, "", 0, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
+        one.add(ElementType.RECT, 0, ImageFitMode.FILL, nodeKey, 0f, 0f, 1f, 1f, "", 0, 0, null, 0, 1f, 0f, 0f, 1f, 1f,
                 0f, 0, AnimationSpec.NONE, null, null, false, 0f, 0f, -1);
         assertEquals(2 + 4 + 1, one.freeze().words(), "層の持ち主の節の命令は 頭 2・座標 4・部品の番号 1 語（鍵の上位・ID の綴りを持たない）");
     }
 
     @Test
     void sameAsComparesTheWordsAndTheReferenceValues() {
-        DrawOps a = one(new HashMap<>(Map.of("k", "v")), 1, "word");
-        assertTrue(a.sameAs(one(new HashMap<>(Map.of("k", "v")), 1, "word")), "値の等しい別の参照は同じ列");
-        assertTrue(a.sameAs(one(Map.of("k", "v"), 1, new String("word"))));
-        assertFalse(a.sameAs(one(Map.of("k", "w"), 1, "word")), "参照の表の値が違う");
-        assertFalse(a.sameAs(one(Map.of("k", "v"), 2, "word")), "語が違う");
-        assertFalse(a.sameAs(one(Map.of("k", "v"), 1, "other")), "文字の中身が違う");
+        DrawOps a = one(new CanvasContent(64, 32), 1, "word");
+        assertTrue(a.sameAs(one(new CanvasContent(64, 32), 1, "word")), "値の等しい別の参照は同じ列");
+        assertTrue(a.sameAs(one(new CanvasContent(64, 32), 1, new String("word"))));
+        assertFalse(a.sameAs(one(new CanvasContent(64, 33), 1, "word")), "参照の表の値が違う");
+        assertFalse(a.sameAs(one(new CanvasContent(64, 32), 2, "word")), "語が違う");
+        assertFalse(a.sameAs(one(new CanvasContent(64, 32), 1, "other")), "文字の中身が違う");
         assertFalse(DrawOps.ofRuns(new SceneRun[]{new SceneRun(0f, 0f, 1f, 1f, "a", 0f, true, true)})
                 .sameAs(DrawOps.ofRuns(new SceneRun[]{new SceneRun(0f, 0f, 1f, 1f, "b", 0f, true, true)})), "断片の中身が違う");
         assertTrue(DrawOps.EMPTY.sameAs(new DrawOpsBuilder().freeze()));
     }
 
-    private static DrawOps one(Map<String, String> events, int color, String text) {
+    private static DrawOps one(ItemContent content, int color, String text) {
         DrawOpsBuilder b = new DrawOpsBuilder();
-        b.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 0f, 0f, 5f, 5f, text, color, 0, events, 0, 1f, 0f, 0f, 1f, 1f,
+        b.add(ElementType.TEXT, 0, ImageFitMode.FILL, 0L, 0f, 0f, 5f, 5f, text, color, 0, content, 0, 1f, 0f, 0f, 1f, 1f,
                 0f, 0, AnimationSpec.NONE, null, null, false, 0f, 0f, -1);
         return b.freeze();
     }

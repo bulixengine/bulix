@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.paint.scene;
 import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.model.VideoContent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,8 +37,8 @@ public final class SceneMedia {
         c.reset(ops);
         while (c.next()) {
             if (c.type() != ElementType.VIDEO || c.text() == null) continue;
-            var ev = c.events();
-            out.add(new SceneVideo(c.text(), ev != null && ev.containsKey("media-loop"), ev != null && ev.containsKey("media-muted")));
+            VideoContent v = c.content() instanceof VideoContent vc ? vc : VideoContent.PLAIN;
+            out.add(new SceneVideo(c.text(), v.loop(), v.muted()));
         }
     }
 

@@ -8,7 +8,7 @@ import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
+import com.nishiyu.enderframelib.core.paint.model.ItemContent;
 import java.util.Objects;
 
 /**
@@ -59,7 +59,7 @@ public final class DrawOps {
     static final int HAS_TEXT = 1 << 1;        // 参照。無ければ ""
     static final int HAS_COLOR = 1 << 2;
     static final int HAS_BG = 1 << 3;
-    static final int HAS_EVENTS = 1 << 4;      // 参照。無ければ空の表
+    static final int HAS_CONTENT = 1 << 4;     // 置換の中身の指定 ItemContent の参照。無ければ null（M9-3B ②）
     static final int HAS_RADIUS = 1 << 5;
     static final int HAS_OPACITY = 1 << 6;     // 無ければ 1
     static final int HAS_TX = 1 << 7;
@@ -337,7 +337,7 @@ public final class DrawOps {
         private long key;
         private String text;
         private int color, bgColor, radius, trans;
-        private Map<String, String> events;
+        private ItemContent content;
         private float opacity, tx, ty, sx, sy, rot, baseline, lineHeight;
         private AnimationSpec anim;
         /** メタの語の列（不変の列は命令と同じ列、組み立て中の列は組み立て器のメタの語）と、組み立て中の列のメタの位置の表（不変の列は null）。 */
@@ -397,7 +397,7 @@ public final class DrawOps {
                 d = null;
                 r = null;
                 text = null;
-                events = null;
+                content = null;
                 anim = null;
                 md = null;
                 metaAt = null;
@@ -429,7 +429,7 @@ public final class DrawOps {
             text = (m & HAS_TEXT) != 0 ? (String) r[a[p++]] : "";
             color = (m & HAS_COLOR) != 0 ? a[p++] : 0;
             bgColor = (m & HAS_BG) != 0 ? a[p++] : 0;
-            events = (m & HAS_EVENTS) != 0 ? (Map<String, String>) r[a[p++]] : Map.of();
+            content = (m & HAS_CONTENT) != 0 ? (ItemContent) r[a[p++]] : null;
             radius = (m & HAS_RADIUS) != 0 ? a[p++] : 0;
             opacity = (m & HAS_OPACITY) != 0 ? Float.intBitsToFloat(a[p++]) : 1f;
             tx = (m & HAS_TX) != 0 ? Float.intBitsToFloat(a[p++]) : 0f;
@@ -471,7 +471,8 @@ public final class DrawOps {
         public String text() { return text; }
         public int color() { return color; }
         public int bgColor() { return bgColor; }
-        public Map<String, String> events() { return events; }
+        /** 置換の中身の指定（無ければ null。M9-3B ②）。 */
+        public ItemContent content() { return content; }
         public int radius() { return radius; }
         public float opacity() { return opacity; }
         public float tx() { return tx; }
@@ -506,7 +507,7 @@ public final class DrawOps {
             o.text = text;
             o.color = color;
             o.bgColor = bgColor;
-            o.events = events;
+            o.content = content;
             o.radius = radius;
             o.opacity = opacity;
             o.tx = tx;

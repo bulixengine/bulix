@@ -20,7 +20,6 @@ import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.TextBlock;
 import com.nishiyu.enderframelib.core.paint.model.TextProps;
 
-import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
 import java.util.List;
 import java.util.Locale;
 import com.nishiyu.enderframelib.core.raster.svg.SvgImage;
@@ -50,21 +49,9 @@ final class ControlPainter {
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight());
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
 
-        ItemProps sceneEvents = partsEvents.copy();
-        if (box.values().attrs().containsKey("data-blocks")) sceneEvents.put("data-blocks", box.values().attrs().get("data-blocks"));
-        if (box.values().attrs().containsKey("slice-y")) sceneEvents.put("data-slice-y", box.values().attrs().get("slice-y"));
-        else if (box.values().attrs().containsKey("data-slice-y")) sceneEvents.put("data-slice-y", box.values().attrs().get("data-slice-y"));
-        if (box.values().attrs().containsKey("auto-rotate")) sceneEvents.put("data-auto-rotate", box.values().attrs().get("auto-rotate"));
-
-        if (box.def.role() == ElementRole.SCENE) {
-            // ビルトイン 3D ビューポート: バックエンドが Scene3DWorld を引くための識別（nodeId）と種類
-            sceneEvents.put(Scene3DTags.KIND_ATTR, Scene3DTags.KIND_3D);
-            sceneEvents.put(Scene3DTags.WORLD_ATTR, Long.toString(box.nodeId));
-            String orbit = box.values().attrs().get("data-orbit");
-            if (orbit != null && (orbit.isEmpty() || orbit.equalsIgnoreCase("true") || orbit.equals("1"))) {
-                sceneEvents.put(Scene3DTags.ORBIT_ATTR, "true");
-            }
-        }
+        // ビルトイン 3D ビューポートは描画器が Scene3DWorld を引く番号（節の番号）、ホストの場面はホストが読む属性の写し（M9-3B ②）
+        ItemProps sceneEvents = partsEvents.copy().content(box.def.role() == ElementRole.SCENE
+                ? new WorldContent(box.nodeId) : new HostSceneContent(box.values().attrs()));
         long sceneKey = PaintSupport.partKey(box, PaintKeys.PART_SCENE);
         addElement(elements, ElementType.SCENE, innerX, innerY, innerW, innerH, id, color, bgColor, sceneEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, sceneKey);
     }
@@ -85,11 +72,8 @@ final class ControlPainter {
         boolean gif = box.def.role() == ElementRole.IMG && isRemoteGif(src);
         ElementType type = box.def.mediaPlayer() || gif ? ElementType.VIDEO : ElementType.IMAGE;
         ItemProps mediaEvents = partsEvents;
-        if (type == ElementType.VIDEO) {
-            mediaEvents = partsEvents.copy();
-            // GIF は音の無い繰り返しの動画として扱う。video / audio は属性で決める
-            if (gif || box.values().attrs().containsKey("loop")) mediaEvents.put("media-loop", "1");
-            if (gif || box.values().attrs().containsKey("muted")) mediaEvents.put("media-muted", "1");
+        if (type == ElementType.VIDEO) { // GIF は音の無い繰り返しの動画として扱う。video / audio は属性で決める
+            mediaEvents = partsEvents.copy().content(VideoContent.of(gif || box.values().has("loop"), gif || box.values().has("muted")));
         }
         ImageFitMode fitMode = ImageFitMode.of(st.rare.objectFit);
 
@@ -117,12 +101,6 @@ final class ControlPainter {
         ItemProps imageEvents = mediaEvents;
         ObjectPosition position = objectPosition(box);
         if (position != ObjectPosition.CENTER) imageEvents = mediaEvents.copy().objectPosition(position);
-        String hitAlpha = box.values().attrs().get("data-hit-alpha");
-        if (hitAlpha != null && (box.def.role() == ElementRole.IMG)) {
-            // 透明な部分のクリックを下へ通す（既定の閾値は半透明 = 128。値で 0〜255 を指定できる）
-            if (imageEvents == mediaEvents) imageEvents = mediaEvents.copy();
-            imageEvents.put("hit-alpha", hitAlpha.isBlank() ? "128" : hitAlpha.trim());
-        }
         long mediaKey = PaintSupport.partKey(box, PaintKeys.PART_MEDIA);
         addElement(elements, type, fitMode, innerX, innerY, innerW, innerH, src, color, bgColor, imageEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, mediaKey);
     }
@@ -164,10 +142,10 @@ final class ControlPainter {
         float innerY = decor.bounds.py() + border.bwTop();
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight());
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
-        // canvas の画素の大きさは width / height 属性（既定 300×150）。内容ボックスへは object-fit で収める
-        ItemProps canvasEvents = partsEvents.copy();
-        canvasEvents.put("canvas-width", box.values().attrs().getOrDefault("width", ""));
-        canvasEvents.put("canvas-height", box.values().attrs().getOrDefault("height", ""));
+        // canvas の画素の大きさは箱の組み立てが width / height 属性から決めた固有の大きさ（既定 300×150）。内容ボックスへは object-fit で収める
+        com.nishiyu.enderframelib.core.box.ReplacedInput r = box.replaced();
+        ItemProps canvasEvents = partsEvents.copy().content(r != null ? CanvasContent.of(r.width(), r.height())
+                : new CanvasContent(CanvasContent.DEFAULT_WIDTH, CanvasContent.DEFAULT_HEIGHT));
         Style st = box.style.typed();
         canvasEvents.objectPosition(objectPosition(box));
         ImageFitMode fitMode = ImageFitMode.of(st.rare.objectFit);
@@ -190,8 +168,6 @@ final class ControlPainter {
         innerMeta = innerMeta.withBaseline(tb - border.bwTop());
 
         ItemProps taEvents = field(partsEvents, TextBlock.LINES);
-        if (box.values().attrs().containsKey("data-syntax")) taEvents.put("data-syntax", box.values().attrs().get("data-syntax"));
-        if (box.values().attrs().containsKey("data-line-numbers")) taEvents.put("data-line-numbers", box.values().attrs().get("data-line-numbers"));
 
         long taKey = PaintSupport.partKey(box, PaintKeys.PART_TEXTAREA);
         if (border.useRoundedBorder()) {
@@ -317,7 +293,7 @@ final class ControlPainter {
         }
     }
 
-    /** 部品の欄の文字の並べ方 {@code block} を載せた写し（{@code events} は変えない）。 */
+    /** 部品の欄の文字の並べ方 {@code block} を載せた写し（ほかの付帯情報は変えない）。 */
     private static ItemProps field(ItemProps events, TextBlock block) {
         ItemProps p = events.copy();
         TextProps t = p.text();

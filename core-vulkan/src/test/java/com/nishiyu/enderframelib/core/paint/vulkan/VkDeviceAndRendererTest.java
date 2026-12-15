@@ -54,7 +54,7 @@ class VkDeviceAndRendererTest {
 
     private static TestItem item(String id, int x, int y, int w, int h, int argb, int radius, float opacity,
                                     float tx, float ty, float sx, float sy, float rot) {
-        return TestItem.builder(id, ElementType.RECT).bounds(x, y, w, h).bg(argb).events(null).radius(radius).opacity(opacity)
+        return TestItem.builder(id, ElementType.RECT).bounds(x, y, w, h).bg(argb).radius(radius).opacity(opacity)
                 .transform(tx, ty, sx, sy, rot).anim(null).fit(null).build();
     }
 

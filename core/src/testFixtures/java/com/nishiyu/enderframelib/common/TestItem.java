@@ -18,7 +18,7 @@ import com.nishiyu.enderframelib.core.paint.model.ItemFigure;
 import com.nishiyu.enderframelib.core.paint.model.TextProps;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 
-import java.util.Map;
+import com.nishiyu.enderframelib.core.paint.model.ItemContent;
 
 /**
  * テスト・ベンチの道具の描く項目の値（M3b-4.30c。計画書 §3.4）: 走査が渡す語の読み口（{@code OpItem}）の欄を写した不変の値で、テストが項目を
@@ -29,7 +29,7 @@ import java.util.Map;
  */
 public record TestItem(
         String id, String baseNodeId, ElementType type, int x, int y, int width, int height, String text,
-        int color, int bgColor, Map<String, String> events, int radius, float opacity,
+        int color, int bgColor, ItemContent content, int radius, float opacity,
         float translateX, float translateY, float scaleX, float scaleY, float rotate,
         int transitionDuration, AnimationSpec animDef, ImageFitMode fitMode, long key,
         // メタ
@@ -62,7 +62,7 @@ public record TestItem(
         if (p instanceof TestItem t) return t;
         Builder b = new Builder(p.id(), p.type())
                 .base(p.baseNodeId()).bounds(p.x(), p.y(), p.width(), p.height()).text(p.text())
-                .color(p.color()).bg(p.bgColor()).events(p.events()).radius(p.radius()).opacity(p.opacity())
+                .color(p.color()).bg(p.bgColor()).content(p.content()).radius(p.radius()).opacity(p.opacity())
                 .transform(p.translateX(), p.translateY(), p.scaleX(), p.scaleY(), p.rotate())
                 .transition(p.transitionDuration()).anim(p.animDef()).fit(p.fitMode()).key(p.key());
         if (p.hasMeta()) {
@@ -124,7 +124,7 @@ public record TestItem(
     public Builder toBuilder() {
         Builder b = new Builder(id, type);
         b.base = baseNodeId; b.x = x; b.y = y; b.w = width; b.h = height; b.text = text; b.color = color; b.bg = bgColor;
-        b.events = events; b.radius = radius; b.opacity = opacity; b.tx = translateX; b.ty = translateY; b.sx = scaleX; b.sy = scaleY;
+        b.content = content; b.radius = radius; b.opacity = opacity; b.tx = translateX; b.ty = translateY; b.sx = scaleX; b.sy = scaleY;
         b.rot = rotate; b.transition = transitionDuration; b.anim = animDef; b.fit = fitMode; b.key = key;
         b.hasMeta = hasMeta; b.clip = clipRect; b.radii = borderRadii; b.circle = circleBorder; b.rounded = roundedBorder;
         b.fontHeight = fontHeight; b.baseline = baseline; b.lineHeight = lineHeight; b.originX = originX; b.originY = originY;
@@ -174,7 +174,7 @@ public record TestItem(
         private final ElementType type;
         private String base, text, parentId, fontFamily, easing, property;
         private int x, y, w, h, color, bg, radius, transition, delayMs;
-        private Map<String, String> events = Map.of();
+        private ItemContent content;
         private float opacity = 1f, tx, ty, sx = 1f, sy = 1f, rot;
         private AnimationSpec anim = AnimationSpec.NONE;
         private ImageFitMode fit = ImageFitMode.FILL;
@@ -203,7 +203,7 @@ public record TestItem(
         public Builder text(String v) { text = v; return this; }
         public Builder color(int v) { color = v; return this; }
         public Builder bg(int v) { bg = v; return this; }
-        public Builder events(Map<String, String> v) { events = v; return this; }
+        public Builder content(ItemContent v) { content = v; return this; }
         public Builder radius(int v) { radius = v; return this; }
         public Builder opacity(float v) { opacity = v; return this; }
 
@@ -262,7 +262,7 @@ public record TestItem(
         public Builder objectPosition(com.nishiyu.enderframelib.core.paint.model.ObjectPosition v) { meta(); objectPosition = v; return this; }
 
         public TestItem build() {
-            return new TestItem(id, base, type, x, y, w, h, text, color, bg, events, radius, opacity, tx, ty, sx, sy, rot,
+            return new TestItem(id, base, type, x, y, w, h, text, color, bg, content, radius, opacity, tx, ty, sx, sy, rot,
                     transition, anim, fit, key,
                     hasMeta, clip, radii, circle, rounded, fontHeight, baseline, lineHeight, originX, originY, interactive,
                     parentId, parentKey, shadowBlur, shadowShape, gradient, fontFamily, layer, skew, relativeOrigin,

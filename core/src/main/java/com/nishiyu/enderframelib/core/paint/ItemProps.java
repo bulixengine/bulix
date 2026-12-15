@@ -1,26 +1,26 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
-import com.nishiyu.enderframelib.core.css.CustomProperties;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOpsBuilder;
 
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.model.*;
 import static com.nishiyu.enderframelib.core.paint.BoxAnimation.applyTransitionEvents;
 import com.nishiyu.enderframelib.core.paint.BoxAnimation.TransitionSpec;
 
 /**
- * 項目の生成器が 1 つの要素の部品群に共通して付ける情報。DOM 由来の属性（{@code onclick}・{@code data-*}・書体）と、
- * 型付きの描画の付帯情報（親の錨・影・グラデーション・遷移など）を分けて持つ。部品を出すときに前者は {@code PaintItem#events}、後者は
- * 命令のメタの語へ直接入る（{@link #writeHints}。M3b-4.30d で付帯情報のオブジェクト {@code RenderHints} を消した）。
+ * 項目の生成器が 1 つの要素の部品群に共通して付ける情報: 型付きの描画の付帯情報（親の錨・影・グラデーション・遷移など）と置換の中身の指定
+ * （{@link ItemContent}）。部品を出すときに付帯情報は命令のメタの語へ直接入り（{@link #writeHints}。M3b-4.30d で付帯情報のオブジェクト
+ * {@code RenderHints} を消した）、中身の指定は命令の参照の欄へ入る。
+ *
+ * <p>以前は DOM の属性の写し（{@code on*}・素通しの {@code data-*}・ホストの中身の入力）を項目の属性の表 {@code events} に持たせていた。
+ * 当たり判定・ホストの入力は要素の写し（{@code SceneLayer#values}）を読み、描画器とホストの中身は型の値を読むので、M9-3B ② で消した
+ * （属性だけの変化が項目の命令を変えて描き直させることも無くなった）。</p>
  */
 final class ItemProps {
 
-        private Map<String, String> ownAttrs;
+        private ItemContent content;
         private String parentId;
         private long parentKey;
         private float shadowBlur;
@@ -38,19 +38,11 @@ final class ItemProps {
         private ItemFigure figure;
         private com.nishiyu.enderframelib.core.paint.model.ImageRepeat imageRepeat;
         private com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition;
-        /**
-         * 前に出した項目の属性（無ければ null）。{@link #put} が前と同じ値を入れる限り、表を作らず「前と同じ」とだけ覚え
-         * （{@link #pendingKeys}）、全部一致したら {@link #attrs()} が前の表をそのまま返す（hover のたびに属性の表を作り直さない。B9）。
-         */
-        private Map<String, String> candidateAttrs;
-        private final String[] pendingKeys = new String[4];
-        private int pendingCount;
-
         ItemProps() {
         }
 
-        private ItemProps(Map<String, String> attrs, ItemProps src) {
-            this.ownAttrs = attrs;
+        private ItemProps(ItemProps src) {
+            this.content = src.content;
             this.parentId = src.parentId;
             this.parentKey = src.parentKey;
             this.shadowBlur = src.shadowBlur;
@@ -71,7 +63,7 @@ final class ItemProps {
         }
 
         ItemProps reset() {
-            this.ownAttrs = null;
+            this.content = null;
             this.parentId = null;
             this.parentKey = 0L;
             this.shadowBlur = 0f;
@@ -89,8 +81,6 @@ final class ItemProps {
             this.figure = null;
             this.imageRepeat = null;
             this.objectPosition = null;
-            this.candidateAttrs = null;
-            this.pendingCount = 0;
             return this;
         }
 
@@ -99,16 +89,12 @@ final class ItemProps {
         }
 
         ItemProps copy() {
-            materializePending();
-            return new ItemProps(ownAttrs == null || ownAttrs.isEmpty() ? null : new HashMap<>(ownAttrs), this);
+            return new ItemProps(this);
         }
 
-        /** {@code src} と同じ属性・ヒントを借り受ける作業用複製（呼び出し元で {@code put} しないこと）。 */
+        /** {@code src} と同じ中身の指定・ヒントを写した作業用複製。 */
         void copyFrom(ItemProps src) {
-            src.materializePending();
-            this.candidateAttrs = null;
-            this.pendingCount = 0;
-            this.ownAttrs = (src.ownAttrs == null || src.ownAttrs.isEmpty()) ? null : src.ownAttrs;
+            this.content = src.content;
             this.parentId = src.parentId;
             this.parentKey = src.parentKey;
             this.shadowBlur = src.shadowBlur;
@@ -128,66 +114,16 @@ final class ItemProps {
             this.objectPosition = src.objectPosition;
         }
 
-        // --- DOM 由来の属性 ---
+        // --- 置換の中身の指定 ---
 
-        /** 前の項目の属性を使い回す候補にする（この後の {@link #put} が前と同じなら表を作らない）。 */
-        void reuseAttrs(Map<String, String> candidate) {
-            this.candidateAttrs = candidate != null && !candidate.isEmpty() ? candidate : null;
+        /** 置換の中身の指定（動画・キャンバス・3D の世界・ホストの場面。無ければ null。M9-3B ②）。 */
+        ItemProps content(ItemContent c) {
+            this.content = c;
+            return this;
         }
 
-        /** 「前と同じ」とだけ覚えた {@code put} を、実際の表へ書く（表を持たねばならなくなったとき）。 */
-        private void materializePending() {
-            if (pendingCount == 0) return;
-            int n = pendingCount;
-            pendingCount = 0;
-            if (ownAttrs == null) ownAttrs = new HashMap<>(8);
-            for (int i = 0; i < n; i++) ownAttrs.put(pendingKeys[i], candidateAttrs.get(pendingKeys[i]));
-        }
-
-        private Map<String, String> ensureAttrs() {
-            materializePending();
-            if (ownAttrs == null) {
-                ownAttrs = new HashMap<>(4);
-            }
-            return ownAttrs;
-        }
-
-        void put(String key, String value) {
-            if (ownAttrs == null && candidateAttrs != null && pendingCount < pendingKeys.length
-                    && value != null && value.equals(candidateAttrs.get(key)) && !pendingHas(key)) {
-                pendingKeys[pendingCount++] = key;
-                return;
-            }
-            ensureAttrs().put(key, value);
-        }
-
-        private boolean pendingHas(String key) {
-            for (int i = 0; i < pendingCount; i++) if (pendingKeys[i].equals(key)) return true;
-            return false;
-        }
-
-        String get(String key) {
-            if (pendingCount > 0 && ownAttrs == null && pendingHas(key)) return candidateAttrs.get(key);
-            if (ownAttrs != null) return ownAttrs.get(key);
-            return null;
-        }
-
-        boolean containsKey(String key) {
-            if (pendingCount > 0 && ownAttrs == null && pendingHas(key)) return true;
-            return ownAttrs != null && ownAttrs.containsKey(key);
-        }
-
-        Map<String, String> attrs() {
-            if (pendingCount > 0 && ownAttrs == null) {
-                // 入れたものが全部前の表の項目で、数も合えば、前の表そのもの（作らない）
-                if (pendingCount == candidateAttrs.size()) return candidateAttrs;
-                materializePending();
-            }
-            if (ownAttrs != null && !ownAttrs.isEmpty()) {
-                if (candidateAttrs != null && ownAttrs.equals(candidateAttrs)) return candidateAttrs;
-                return ownAttrs;
-            }
-            return Map.of();
+        ItemContent content() {
+            return content;
         }
 
         // --- 型付きの描画の付帯情報 ---
@@ -322,76 +258,14 @@ final class ItemProps {
             return this;
         }
 
-    static final String[] PASSTHROUGH_DATA_ATTRS = {
-            "data-sound", "data-sound-pitch", "draggable", "data-count",
-            "data-ghost-slot", "data-pan-zoom", "for", "tabindex"
-    };
-
-    private static final Object STYLE_HANDLERS = new Object();
-
-    private static final String[] NO_HANDLERS = new String[0];
-
-    /** スタイルの {@code on*} の名前（小文字）と値を {@code [名前, 値, 名前, 値, …]} で。 */
-    private static String[] styleHandlersOf(SceneLayer box) {
-        CustomProperties custom = box.style.typed().custom;
-        if (custom == null) return NO_HANDLERS;
-        java.util.List<String> out = null;
-        for (Map.Entry<String, String> entry : custom.asMap().entrySet()) {
-            String key = entry.getKey().toLowerCase(Locale.ROOT);
-            if (key.startsWith("on")) {
-                if (out == null) out = new java.util.ArrayList<>();
-                out.add(key);
-                out.add(entry.getValue());
-            }
-        }
-        return out == null ? NO_HANDLERS : out.toArray(new String[0]);
-    }
-
     static ItemProps populateForParts(ItemProps partsEvents, SceneLayer box, String id, TransitionSpec transSpec) {
-        return populateForParts(partsEvents, box, id, transSpec, null);
-    }
-
-    /** @param prevAttrs 前に出した部品の属性（無ければ null）。同じ値なら属性の表を作り直さず使い回す。 */
-    static ItemProps populateForParts(ItemProps partsEvents, SceneLayer box, String id, TransitionSpec transSpec,
-                                      Map<String, String> prevAttrs) {
         partsEvents.reset();
-        partsEvents.reuseAttrs(prevAttrs);
         long nodeKey = box.paintHandle() > 0 ? PaintKeys.nodeKeyOf(box.paintHandle()) : 0L; // 生成した箱は節を持たない（鍵は文字列から）
         partsEvents.parentId(id, nodeKey);
         applyTransitionEvents(partsEvents, transSpec);
         String fontFamily = box.style.typed().inherited.fontFamily;
         if (fontFamily != null) partsEvents.fontFamily(fontFamily);
         partsEvents.text(PaintSupport.fontProps(box.style));
-        Map<String, String> nodeAttrs = box.values().attrs();
-        if (!nodeAttrs.isEmpty()) {
-
-            for (String attr : PASSTHROUGH_DATA_ATTRS) {
-                if (nodeAttrs.containsKey(attr)) {
-                    partsEvents.put(attr, nodeAttrs.get(attr));
-                }
-            }
-        }
-
-        // スクロールできる範囲は項目に載せない（ホイール・当たり判定・スクロールバーはシーンの層の値を読む。載せると中身が伸びるたびに
-        // コンテナの命令が変わり、描き直す範囲が枠ごとになっていた。M3b-4.29）
-
-        if (box.values().hasEventHandlers()) {
-            nodeAttrs.forEach((k, v) -> {
-                if (k != null && k.regionMatches(true, 0, "on", 0, 2)) {
-                    partsEvents.put(k.toLowerCase(Locale.ROOT), v);
-                }
-            });
-        }
-        // スタイルの on* は算出スタイルだけで決まる。全プロパティを走査するので、スタイルごとに 1 回だけ集める
-        String[] styleHandlers = (String[]) box.style.paintMemo(STYLE_HANDLERS, k -> styleHandlersOf(box));
-        for (int i = 0; i < styleHandlers.length; i += 2) partsEvents.put(styleHandlers[i], styleHandlers[i + 1]);
-
-        if (box.def.clickActivated() && !partsEvents.containsKey("onclick")) {
-            partsEvents.put("onclick", id);
-        }
-        if (box.def.forwardsClick() && box.values().attrs().containsKey("for") && !partsEvents.containsKey("onclick")) {
-            partsEvents.put("onclick", "label_for:" + box.values().attrs().get("for"));
-        }
         return partsEvents;
     }
 

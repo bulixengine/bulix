@@ -148,7 +148,7 @@ final class PaintSupport {
             animDef = AnimationSpec.NONE;
             flags |= DrawOps.INHERIT_TEXT_COLOR_ANIM;
         }
-        elements.add(type, flags, fitMode, key, x, y, w, h, text, color, bgColor, events.attrs(), radius, opacity,
+        elements.add(type, flags, fitMode, key, x, y, w, h, text, color, bgColor, events.content(), radius, opacity,
                 tx, ty, sx, sy, rot, trans, animDef, meta, line, baseline, lineHeight, run);
     }
 

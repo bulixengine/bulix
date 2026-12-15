@@ -2,8 +2,6 @@ package com.nishiyu.enderframelib.core.paint.model;
 
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 
-import java.util.Map;
-
 /**
  * 描画側が読む描く項目（M3b-4.29。計画書 §3.4）: 走査器が描画器・補間の状態・ホストの中身へ渡す項目の値の読み口。
  *
@@ -38,7 +36,8 @@ public interface PaintItem {
 
     int bgColor();
 
-    Map<String, String> events();
+    /** 置換の中身の指定（動画・キャンバス・3D の世界・ホストの場面。無ければ null。M9-3B ②）。 */
+    ItemContent content();
 
     int radius();
 

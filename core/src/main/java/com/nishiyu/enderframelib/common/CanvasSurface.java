@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.core.raster.Path2D;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
-import java.util.Map;
+import com.nishiyu.enderframelib.core.paint.model.CanvasContent;
 
 /**
  * {@code <canvas id="...">} の描画面。標準の {@link CanvasRenderingContext2D}（HTML Standard の Canvas 2D）を
@@ -198,12 +198,11 @@ public class CanvasSurface {
     // ------------------------------------------------------------------ 要素との結び付き
 
     /**
-     * 要素の {@code width} / {@code height} 属性に大きさを合わせる（描画項目の付帯情報から）。違えば仕様どおり内容は消える。
-     * ただし、まだレイアウトから大きさを受けていない間に描かれた内容は、新しいビットマップの左上へ写して残す。
+     * 要素の {@code width} / {@code height} 属性に大きさを合わせる（描く項目の中身の指定 {@code size}。箱の組み立てが属性を 1 度だけ読んだ値。M9-3B ②）。
+     * 違えば仕様どおり内容は消える。ただし、まだレイアウトから大きさを受けていない間に描かれた内容は、新しいビットマップの左上へ写して残す。
      */
-    public synchronized void adoptSize(Map<String, String> events) {
-        int w = dimension(events == null ? null : events.get("canvas-width"), DEFAULT_WIDTH);
-        int h = dimension(events == null ? null : events.get("canvas-height"), DEFAULT_HEIGHT);
+    public synchronized void adoptSize(CanvasContent size) {
+        int w = size.width(), h = size.height();
         if (w != ctx.width() || h != ctx.height()) {
             if (!sized && ctx.modCount() > 0) {
                 var old = ctx.bitmap().copy();
@@ -217,15 +216,5 @@ public class CanvasSurface {
             }
         }
         sized = true;
-    }
-
-    private static int dimension(String attr, int def) {
-        if (attr == null || attr.isBlank()) return def;
-        try {
-            int v = Integer.parseInt(attr.trim());
-            return v >= 0 && v <= 8192 ? Math.max(1, v) : def;
-        } catch (NumberFormatException e) {
-            return def;
-        }
     }
 }

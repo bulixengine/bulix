@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.paint.model.CanvasContent;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import org.junit.jupiter.api.Test;
@@ -303,10 +304,11 @@ class UiRuntimeTest {
     @Test
     void canvasSurfaceAdoptsTheElementSize() {
         CanvasSurface canvas = new CanvasSurface();
-        canvas.adoptSize(Map.of("canvas-width", "64", "canvas-height", "32"));
+        canvas.adoptSize(new CanvasContent(64, 32));
         assertEquals(64, canvas.width());
         assertEquals(32, canvas.height());
-        canvas.adoptSize(Map.of("canvas-width", "bad"));
+        canvas.adoptSize(CanvasContent.of(Float.NaN, 9000f)); // 読めない属性・上限を超える属性は箱の組み立てで既定の大きさになる
         assertEquals(CanvasSurface.DEFAULT_WIDTH, canvas.width());
+        assertEquals(CanvasSurface.DEFAULT_HEIGHT, canvas.height());
     }
 }

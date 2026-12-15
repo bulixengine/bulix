@@ -107,7 +107,7 @@ public class ScrollTranslateTest {
             }
             pos.put(it.id(), new float[]{ex, ey, it.width(), it.height()});
             body.put(it.id(), it.type() + "|" + it.text() + "|" + it.color() + "|" + it.bgColor() + "|" + it.radius() + "|"
-                    + it.opacity() + "|" + it.events());
+                    + it.opacity() + "|" + it.content());
         }
         List<String> hits = new ArrayList<>();
         for (int[] p : probes) {

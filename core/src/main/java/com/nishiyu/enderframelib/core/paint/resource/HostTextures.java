@@ -38,10 +38,10 @@ public interface HostTextures extends HostContent.Filter {
      * @param type       項目の種類
      * @param text       中身の指定（画像の {@code src}・文字）
      * @param fontFamily 書体の指定（無ければ null）
-     * @param events     項目の属性の写し（場面の種類など。空でもよい）
+     * @param content    置換の中身の指定（ビルトインの 3D の世界かホストの場面かなど。無ければ null）
      */
     @Override
-    default boolean wants(ElementType type, String text, String fontFamily, java.util.Map<String, String> events) {
+    default boolean wants(ElementType type, String text, String fontFamily, com.nishiyu.enderframelib.core.paint.model.ItemContent content) {
         return false;
     }
 }

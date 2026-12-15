@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.resource;
 
+import com.nishiyu.enderframelib.core.paint.model.VideoContent;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.media.VideoFeed;
 import com.nishiyu.enderframelib.core.media.VideoSource;
@@ -9,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -84,8 +84,8 @@ class VideoWindowTest {
         }
     };
 
-    private static TestItem video(String src, Map<String, String> events) {
-        return TestItem.builder("v", ElementType.VIDEO).bounds(0, 0, 2, 2).text(src).events(events).anim(null).fit(null).build();
+    private static TestItem video(String src, VideoContent content) {
+        return TestItem.builder("v", ElementType.VIDEO).bounds(0, 0, 2, 2).text(src).content(content).anim(null).fit(null).build();
     }
 
     @Test
@@ -93,7 +93,7 @@ class VideoWindowTest {
         FakeDecoder decoder = new FakeDecoder();
         ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run);
         try {
-            TestItem item = video("http://127.0.0.1:9/clip.mp4", Map.of("media-loop", "1"));
+            TestItem item = video("http://127.0.0.1:9/clip.mp4", new VideoContent(true, false));
             ImageProvider.Image img = web.load(item, 2, 2);
             assertNotNull(img, "開いた次の取り込みでフレームが返る");
             assertEquals(List.of("http://127.0.0.1:9/clip.mp4"), decoder.opened, "src は口へそのまま渡る（http(s) だけ）");
@@ -128,12 +128,12 @@ class VideoWindowTest {
     void unsupportedDecoderDrawsThePlaceholder() {
         ImageProvider.Web web = new ImageProvider.Web(true); // 既定は VideoSource.NONE
         try {
-            ImageProvider.Image img = web.load(video("http://127.0.0.1:9/clip.mp4", Map.of()), 64, 32);
+            ImageProvider.Image img = web.load(video("http://127.0.0.1:9/clip.mp4", VideoContent.PLAIN), 64, 32);
             assertNotNull(img, "再生できない環境では「再生できない」の画を描く");
             assertEquals(64, img.pixmap().width());
             assertEquals(32, img.pixmap().height());
             assertEquals(VideoPlaceholder.BACKGROUND, img.pixmap().get(0, 0), "隅は暗い面の色");
-            assertSame(img, web.load(video("http://127.0.0.1:9/clip.mp4", Map.of()), 64, 32), "同じ大きさなら作り直さない");
+            assertSame(img, web.load(video("http://127.0.0.1:9/clip.mp4", VideoContent.PLAIN), 64, 32), "同じ大きさなら作り直さない");
             assertFalse(web.hasAnimation(), "「再生できない」は動かないので描き直し続けない");
         } finally {
             web.close();
@@ -155,7 +155,7 @@ class VideoWindowTest {
         };
         ImageProvider.Web web = new ImageProvider.Web(true).videoSource(unsupportedFormat, Runnable::run);
         try {
-            ImageProvider.Image img = web.load(video("http://127.0.0.1:9/clip.webm", Map.of()), 64, 32);
+            ImageProvider.Image img = web.load(video("http://127.0.0.1:9/clip.webm", VideoContent.PLAIN), 64, 32);
             assertNotNull(img, "取得できたが解けない形式は、取得の失敗と分けて「再生できない」の画を描く（M6i ④）");
             assertEquals(VideoPlaceholder.BACKGROUND, img.pixmap().get(0, 0));
             assertFalse(web.hasAnimation(), "「再生できない」は動かない");
@@ -168,7 +168,7 @@ class VideoWindowTest {
     void decoderThatCannotOpenDrawsNothing() {
         ImageProvider.Web web = new ImageProvider.Web(true).videoSource(CANNOT_OPEN, Runnable::run);
         try {
-            assertNull(web.load(video("http://127.0.0.1:9/clip.mp4", Map.of()), 2, 2));
+            assertNull(web.load(video("http://127.0.0.1:9/clip.mp4", VideoContent.PLAIN), 2, 2));
             assertFalse(web.hasAnimation());
         } finally {
             web.close();
@@ -180,8 +180,8 @@ class VideoWindowTest {
         FakeDecoder decoder = new FakeDecoder();
         ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run);
         try {
-            assertNull(web.load(video("file:///c:/secret.mp4", Map.of()), 2, 2));
-            assertNull(web.load(video("C:/clip.mp4", Map.of()), 2, 2));
+            assertNull(web.load(video("file:///c:/secret.mp4", VideoContent.PLAIN), 2, 2));
+            assertNull(web.load(video("C:/clip.mp4", VideoContent.PLAIN), 2, 2));
             assertTrue(decoder.opened.isEmpty());
         } finally {
             web.close();
@@ -197,12 +197,12 @@ class VideoWindowTest {
         FakeDecoder decoder = new FakeDecoder();
         ImageProvider.Web web = ImageProvider.web(root).videoSource(decoder, Runnable::run);
         try {
-            assertNotNull(web.load(video("clip.mp4", Map.of()), 2, 2), "相対パスは基準のディレクトリから引いて再生する");
+            assertNotNull(web.load(video("clip.mp4", VideoContent.PLAIN), 2, 2), "相対パスは基準のディレクトリから引いて再生する");
             assertEquals(List.of(root.toRealPath().resolve("clip.mp4").toUri().toString()), decoder.opened);
-            assertNull(web.load(video("../outside.mp4", Map.of()), 2, 2));
-            assertNull(web.load(video(dir.resolve("outside.mp4").toString(), Map.of()), 2, 2));
-            assertNull(web.load(video("missing.mp4", Map.of()), 2, 2));
-            assertNull(web.load(video("data:video/mp4;base64,AAAA", Map.of()), 2, 2));
+            assertNull(web.load(video("../outside.mp4", VideoContent.PLAIN), 2, 2));
+            assertNull(web.load(video(dir.resolve("outside.mp4").toString(), VideoContent.PLAIN), 2, 2));
+            assertNull(web.load(video("missing.mp4", VideoContent.PLAIN), 2, 2));
+            assertNull(web.load(video("data:video/mp4;base64,AAAA", VideoContent.PLAIN), 2, 2));
             assertEquals(1, decoder.opened.size(), "基準の外・無いファイル・data: は口へ渡さない");
         } finally {
             web.close();
@@ -247,7 +247,7 @@ class VideoWindowTest {
         String src = "http://127.0.0.1:9/clip.mp4";
         ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run).audio(() -> sink).mediaControls(controls);
         try {
-            TestItem item = video(src, Map.of());
+            TestItem item = video(src, VideoContent.PLAIN);
             web.load(item, 2, 2);
             assertEquals(List.of("open 48000x2"), sink.calls, "音の形で出口を開く");
             assertEquals(300, sink.bytes, "音を出口へ流す");
@@ -276,7 +276,7 @@ class VideoWindowTest {
         RecordingSink sink = new RecordingSink(false);
         ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run).audio(() -> sink);
         try {
-            assertNotNull(web.load(video("http://127.0.0.1:9/clip.mp4", Map.of()), 2, 2));
+            assertNotNull(web.load(video("http://127.0.0.1:9/clip.mp4", VideoContent.PLAIN), 2, 2));
             assertEquals(List.of("open 48000x2", "close"), sink.calls, "開けない出口は閉じる");
             assertEquals(0, decoder.stream.audioChunks.get(), "鳴らせなければ読み捨てる（復号が音の空きを待って止まらない）");
         } finally {
@@ -289,7 +289,7 @@ class VideoWindowTest {
         FakeDecoder decoder = new FakeDecoder();
         ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run);
         try {
-            web.load(video("http://127.0.0.1:9/anim.gif?x=1", Map.of()), 2, 2);
+            web.load(video("http://127.0.0.1:9/anim.gif?x=1", VideoContent.PLAIN), 2, 2);
             assertTrue(decoder.opened.isEmpty(), "GIF はエンジンが純 Java で動かす（口を通らない）");
         } finally {
             web.close();
