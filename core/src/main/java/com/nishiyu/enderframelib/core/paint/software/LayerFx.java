@@ -301,10 +301,14 @@ final class LayerFx {
                     continue;
                 }
                 int m = mp[i];
-                float k = luminance
-                        ? (0.2126f * ((m >> 16) & 0xFF) + 0.7152f * ((m >> 8) & 0xFF) + 0.0722f * (m & 0xFF)) / 255f
-                        : (m >>> 24) / 255f;
-                px[i] = SoftShapes.scalePremul(c, k);
+                if (luminance) {
+                    px[i] = SoftShapes.scalePremul(c, (0.2126f * ((m >> 16) & 0xFF) + 0.7152f * ((m >> 8) & 0xFF) + 0.0722f * (m & 0xFF)) / 255f);
+                } else {
+                    // アルファ a は被覆の係数 f（0〜256）を (255·f) >> 8 で入れた値なので、a + 1 で f に戻す（a / 255 を丸め直すと 1 ずれ、
+                    // background-clip: text の字が同じ色の字を直に描いたものと 1/255 違った。M9-3B ②）
+                    int a = m >>> 24;
+                    px[i] = a == 255 ? c : a == 0 ? 0 : SoftShapes.scale256(c, a + 1);
+                }
             }
         }
     }

@@ -131,6 +131,8 @@ public final class SceneTraversal {
     private final BoxItemPainter painter;
     private final OpList scratch = new OpList();
     private final ItemComposer composer = new ItemComposer();
+    /** {@code background-clip: text} の箱の背景を切るマスクの文字（M9-3B ②。{@link #drawOwn} が箱ごとに組み立てへ渡す）。 */
+    private final ClipTextMasks clipTextMasks;
     private int rootW, rootH;
     private float devicePixelRatio = 1f;
 
@@ -155,6 +157,7 @@ public final class SceneTraversal {
         this.rootW = rootW;
         this.rootH = rootH;
         this.painter = new BoxItemPainter(rootW, rootH, keyframes != null ? keyframes : Map.of(), fragIds);
+        this.clipTextMasks = new ClipTextMasks(painter, fragIds);
         this.composer.moves = moves;
     }
 
@@ -329,9 +332,7 @@ public final class SceneTraversal {
         if (spec != null && spec.wantsMask()) {
             OpList m = new OpList();
             m.beginLocal(box.x(), box.y());
-            fragIds.set(com.nishiyu.enderframelib.core.paint.model.PaintParts.MASK_TEXT_BASE);
-            List<BoxItemPainter.MaskText> texts = BoxDecorations.clipsText(box.style()) ? WalkSupport.maskTexts(box, new ArrayList<>()) : List.of();
-            painter.drawMask(m, box.layer, box.x(), box.y(), WalkSupport.boxHasOwnNode(box), texts);
+            painter.drawMask(m, box.layer, box.x(), box.y(), WalkSupport.boxHasOwnNode(box));
             spec = spec.withMask(!m.isEmpty());
             box.maskOps = m.isEmpty() ? null : m;
         }
@@ -493,17 +494,26 @@ public final class SceneTraversal {
         boolean ownNode = WalkSupport.boxHasOwnNode(box);
         WalkBox origin = WalkSupport.originNodeBox(pref);
         DrawOps ops = box.layer.ops();
-        if (!ops.isEmpty() && box.layer != canvasSource) {
-            // 層に記憶した命令に、今の位置・クリップ・親の錨・祖先の文字色を足す
-            composer.composeLayer(ops, box, origin, clip, parentId, pref, spec, painter.anim);
-        } else {
-            // 祖先に依る箱（背景をキャンバスに譲った html / body）は毎フレーム作る
-            scratch.beginLocal(box.x(), box.y());
-            fragIds.set(0);
-            WalkBox op = box.originParent(), parent = box.paintParent();
-            painter.drawBox(scratch, box.layer, box.x(), box.y(), op != null ? op.x() : 0f, op != null ? op.y() : 0f,
-                    null, null, origin != null, ownNode, box.layer == canvasSource);
-            composer.composeLocal(scratch, origin, clip, parentId, pref, box, spec, box, painter.anim);
+        // background-clip: text の背景は、組み立てが背景の項目の並びの直後にマスクの文字を差し込む（M9-3B ②）
+        if (BoxDecorations.clipsText(box.style())) composer.clipText = clipTextMasks.begin(box, origin, out);
+        try {
+            if (!ops.isEmpty() && box.layer != canvasSource) {
+                // 層に記憶した命令に、今の位置・クリップ・親の錨・祖先の文字色を足す
+                composer.composeLayer(ops, box, origin, clip, parentId, pref, spec, painter.anim);
+            } else {
+                // 祖先に依る箱（背景をキャンバスに譲った html / body）は毎フレーム作る
+                scratch.beginLocal(box.x(), box.y());
+                fragIds.set(0);
+                WalkBox op = box.originParent();
+                painter.drawBox(scratch, box.layer, box.x(), box.y(), op != null ? op.x() : 0f, op != null ? op.y() : 0f,
+                        null, null, origin != null, ownNode, box.layer == canvasSource);
+                composer.composeLocal(scratch, origin, clip, parentId, pref, box, spec, box, painter.anim);
+            }
+        } finally {
+            if (composer.clipText != null) {
+                composer.clipText = null;
+                clipTextMasks.end();
+            }
         }
         Content content = box.content;
         if (content != null) { // 中身の節: 中身はスクロール 0 で組んだので、今のスクロール量だけ戻す

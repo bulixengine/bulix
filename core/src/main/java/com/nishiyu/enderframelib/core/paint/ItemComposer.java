@@ -139,11 +139,71 @@ final class ItemComposer {
         end();
     }
 
-    /** 記録を描く順に読み、描く命令は項目に、錨の記録は錨にして受け手へ渡す。 */
+    /**
+     * 記録を描く順に読み、描く命令は項目に、錨の記録は錨にして受け手へ渡す。{@code background-clip: text} の背景の項目
+     * （{@link DrawOps#CLIP_TEXT}）が続く並びの直後に、走査が渡したマスクの文字（{@link #clipText}）を同じ親の錨で差し込む（M9-3B ②。走査器は
+     * 並びを 1 つの層にまとめ、差し込んだ文字をその層のマスクにする）。マスクの文字が無ければ（文字の無い断片）その背景は描かない。
+     */
     private void composeAll(DrawOps.Cursor c) {
+        ClipTextMask mask = clipText;
+        boolean run = false;
+        WalkAnchor runParent = null;
         while (c.nextEntry()) {
-            if (c.isAnchor()) emitAnchor(composeInto(c, nextAnchor()), c.flags());
-            else emit(compose(c, item));
+            if (c.isAnchor()) {
+                if (run) {
+                    run = false;
+                    mask.emit(runParent);
+                }
+                emitAnchor(composeInto(c, nextAnchor()), c.flags());
+                continue;
+            }
+            OpItem it = compose(c, item);
+            boolean ct = mask != null && (c.flags() & DrawOps.CLIP_TEXT) != 0;
+            if (run && !ct) {
+                run = false;
+                mask.emit(runParent);
+            }
+            if (ct && mask.isEmpty()) continue;
+            WalkAnchor parent = forcedParent != null ? forcedParent : parentOf(it);
+            out.item(it, parent, this.mask);
+            if (ct) {
+                run = true;
+                runParent = parent;
+            }
+        }
+        if (run) mask.emit(runParent);
+    }
+
+    /** {@code background-clip: text} の箱の背景を切るマスクの文字（走査が箱を組む間だけ渡す。M9-3B ②）。 */
+    interface ClipTextMask {
+        /** マスクの文字が 1 つも無いか（文字の無い断片。背景を描かない）。 */
+        boolean isEmpty();
+
+        /** マスクの文字を、背景の並びと同じ親の錨 {@code parent} の項目にして受け手へ渡す。 */
+        void emit(WalkAnchor parent);
+    }
+
+    /** 組んでいる箱の {@code background-clip: text} のマスク（無ければ null）。 */
+    ClipTextMask clipText;
+    /** 全ての項目の親の錨にする錨（{@link #composeMask} の間だけ。無ければ項目ごとに引く）。 */
+    private WalkAnchor forcedParent;
+
+    /**
+     * {@code background-clip: text} のマスクの文字（{@code ops}。箱 {@code self} の局所座標、原点の節 {@code node}）を、親の錨 {@code parent}
+     * のマスクの項目にして受け手 {@code v} へ渡す（M9-3B ②。背景の項目の組み立ての途中から呼ぶので、別の組み立て器で組む）。
+     */
+    void composeMask(OpList ops, WalkBox node, WalkBox self, WalkAnchor parent, SceneTraversal.Visitor v) {
+        out = v;
+        mask = true;
+        forcedParent = parent;
+        try {
+            begin(ops.originX, ops.originY, ops.originX, ops.originY, ops.originX, ops.originY, node, null, null, null, self, null, null, null);
+            composeAll(cursor.reset(ops.ops));
+            end();
+        } finally {
+            forcedParent = null;
+            mask = false;
+            out = null;
         }
     }
 

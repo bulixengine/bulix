@@ -1400,7 +1400,8 @@ class ArchitectureHealthTest {
      * 明示した置き場所を読む。計画書 §1.4 の 4）。
      */
     static final Set<String> WALK_BOX_READERS = Set.of(
-            "WalkBox.java", "WalkSupport.java", "SceneTraversal.java", "ItemComposer.java");
+            "WalkBox.java", "WalkSupport.java", "SceneTraversal.java", "ItemComposer.java",
+            "ClipTextMasks.java"); // background-clip: text のマスクの文字を走査の間だけ組む部品（M9-3B ②）
 
     @Test
     void legacySceneAdapterTypesStayGone() throws IOException {

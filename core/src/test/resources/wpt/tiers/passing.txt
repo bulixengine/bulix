@@ -4693,13 +4693,17 @@ css/css-backgrounds/background-clip/clip-border-area-on-body-propagated-to-root.
 css/css-backgrounds/background-clip/clip-border-area-on-root.html
 css/css-backgrounds/background-clip/clip-rounded-corner.html
 css/css-backgrounds/background-clip/clip-text-composited-descendant-with-bg-color.html
+css/css-backgrounds/background-clip/clip-text-flex.html
+css/css-backgrounds/background-clip/clip-text-fragmentation.html
 css/css-backgrounds/background-clip/clip-text-inline-block-child.html
 css/css-backgrounds/background-clip/clip-text-inline.html
 css/css-backgrounds/background-clip/clip-text-multi-line.html
 css/css-backgrounds/background-clip/clip-text-on-body-not-propagated-to-root.html
 css/css-backgrounds/background-clip/clip-text-on-body-propagated-to-root.html
 css/css-backgrounds/background-clip/clip-text-on-root.html
+css/css-backgrounds/background-clip/clip-text-out-of-flow-child.html
 css/css-backgrounds/background-clip/clip-text-relative-child.html
+css/css-backgrounds/background-clip/clip-text-scaled.html
 css/css-backgrounds/background-clip/clip-text-stacking-context-child.html
 css/css-backgrounds/background-clip/clip-text-text-align.html
 css/css-backgrounds/background-clip/clip-text-transform.html

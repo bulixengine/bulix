@@ -45,6 +45,13 @@ public record LayerSpec(float opacity, List<FilterOp> filters, BlendMode blend, 
         this(opacity, filters, blend, isolate, null, MASK_NONE, false, List.of(), null, List.of(), null);
     }
 
+    /**
+     * {@code background-clip: text} の背景の並びをまとめる層（M9-3B ②）: 効果はマスクだけで、マスクは子孫の文字（走査器が層の後ろに足す
+     * マスクの層）。箱そのものは層にしない（重ねの文脈を作らない）。
+     */
+    public static final LayerSpec CLIP_TEXT = new LayerSpec(1f, List.of(), BlendMode.NORMAL, false, null, LayerSpec.MASK_DRAWN, false, List.of(), null,
+            List.of(), null);
+
     /** マスクの層の中の 1 つのマスクの層をまとめ、演算 {@code op} で下の層の結果へ重ねる層の指定（M9-3B ②）。 */
     public static LayerSpec maskLayer(CompositeOp op) {
         return new LayerSpec(1f, List.of(), BlendMode.NORMAL, false, null, MASK_NONE, false, List.of(), op, List.of(), null);

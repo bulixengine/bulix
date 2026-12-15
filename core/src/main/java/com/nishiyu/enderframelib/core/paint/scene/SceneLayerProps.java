@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
-import com.nishiyu.enderframelib.core.css.LayerBoxes;
 import com.nishiyu.enderframelib.core.css.MaskComposites;
 import com.nishiyu.enderframelib.core.css.MaskModes;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
@@ -74,8 +73,8 @@ final class SceneLayerProps {
         boolean motionStacking = lb != null && lb.motionStacking;
         boolean masked = styleHasMask(style);
         BlendMode blend = BlendMode.of(v.mixBlendMode);
-        // 重ねの文脈はスタイルの事実（StyleFacts#createsStackingContext。M8-4 ④）。描画だけが知るのは、走っている補間と、文字の形で切る
-        // background-clip: text（中身を 1 つの面に描いてから切る）
+        // 重ねの文脈はスタイルの事実（StyleFacts#createsStackingContext。M8-4 ④）。描画だけが知るのは、走っている補間と Top Layer。
+        // background-clip: text は重ねの文脈を作らない（背景の項目だけを文字の形で切る層にまとめる。DrawOps#CLIP_TEXT。M9-3B ②）
         boolean createsStacking = createsStacking(lb, style, parentInFlexOrGrid);
 
         StackingKind kind = isRoot ? StackingKind.ROOT
@@ -227,7 +226,6 @@ final class SceneLayerProps {
 
     static boolean styleHasMask(ComputedStyle style) {
         VisualStyle v = style.typed().visual;
-        if (LayerBoxes.anyText(v.backgroundClip)) return true;
         // 描いて使える層（URL・勾配・1 倍の密度で選べる image-set()）は算出値を組むときに分けてある（M9-3A）
         return v.maskImage != null && v.maskImage.paints();
     }

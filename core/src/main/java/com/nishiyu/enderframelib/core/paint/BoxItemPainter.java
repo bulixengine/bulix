@@ -88,14 +88,14 @@ final class BoxItemPainter {
         return k.equals(Corners.ZERO) ? Corners.ZERO : k;
     }
 
-    /** マスクの文字に描く子孫の文字の層と、その原点の節の左上（{@link #drawMask}。走査の側が描く順に集める）。 */
+    /** マスクの文字に描く子孫の文字の層と、その原点の節の左上（{@link #drawClipTextMask}。走査の側が描く順に集める）。 */
     record MaskText(SceneLayer layer, float originX, float originY) { }
 
     /**
      * 箱の {@code mask-image} のレイヤーを項目にして足す（背景画像と同じ手順。クリップは箱の外へは出さない）。{@code ownNode} は箱の項目が
-     * 自分の節を原点にする（親相対）か。{@code background-clip: text} なら、{@code texts}（子孫の文字の層を描く順に）を白い文字で出す。
+     * 自分の節を原点にする（親相対）か。
      */
-    void drawMask(OpList elements, SceneLayer box, float x, float y, boolean ownNode, List<MaskText> texts) {
+    void drawMask(OpList elements, SceneLayer box, float x, float y, boolean ownNode) {
         long savedOrigin = elements.saveOrigin();
         if (ownNode) elements.originSelf();
         decor.bounds.place(box, x, y, 0f, 0f);
@@ -115,24 +115,39 @@ final class BoxItemPainter {
             BorderSpec border = decor.parseBorderSpec(box, rawRadii, radii, color);
             float fontHVal = Math.max(1.0f, box.style.fontSizePx());
             decor.drawMaskLayers(elements, box, box.key(), null, radii, border, fontHVal, 0.5f, 0.5f);
-            if (BoxDecorations.clipsText(box.style)) {
-                // background-clip: text: 子孫の文字を白（不透明）で出す。これがマスクになり、箱の背景が文字の形だけに残る
-                ItemProps textEvents = ItemProps.parent(box.key());
-                textEvents.pointerEventsNone();
-                suppressTextShadow = true;
-                try {
-                    for (MaskText t : texts) {
-                        float fontH = Math.max(1f, t.layer().style.fontSizePx());
-                        text.drawTextNodeElement(elements, t.layer(), t.originX(), t.originY(), box.key(), 0xFFFFFFFF, 0, null, fontH,
-                                0.5f, 0.5f, textEvents, 0, AnimationSpec.NONE);
-                    }
-                } finally {
-                    suppressTextShadow = false;
-                }
-            }
         } finally {
             elements.restoreOrigin(savedOrigin);
             decor.bounds.clear();
+        }
+    }
+
+    /**
+     * {@code background-clip: text} の背景を切るマスクの文字（M9-3B ②）: {@code texts}（子孫の文字の層を描く順に）を白い不透明な文字で出し、
+     * {@link com.nishiyu.enderframelib.core.paint.scene.DrawOps#CLIP_TEXT} の印を付ける。座標は {@code ownNode} なら箱の節から、でなければ
+     * 原点の節（{@code hasOriginNode}。無ければ絶対）からで、背景の項目と同じ親の錨で描く。文字の影は出さない。
+     */
+    void drawClipTextMask(OpList elements, SceneLayer box, boolean ownNode, boolean hasOriginNode, List<MaskText> texts) {
+        long savedOrigin = elements.saveOrigin();
+        if (ownNode) elements.originSelf();
+        else elements.originNode(hasOriginNode);
+        elements.clipText = true;
+        ItemProps textEvents = ItemProps.parent(box.key());
+        textEvents.pointerEventsNone();
+        // マスクは不透明度だけを読むが、描画器は字の色の明るさで縁の被覆率を補正する（GlyphBitmap#withTextContrast）。見える色（背景色。
+        // 無ければ黒）の不透明な色で描き、同じ色の字を直に描いたときと同じ縁にする（白で描くと明るい字の補正で縁が濃くなった）
+        int bg = box.style.typed().backgroundColor();
+        int maskColor = (bg >>> 24) != 0 ? bg | 0xFF000000 : 0xFF000000;
+        suppressTextShadow = true;
+        try {
+            for (MaskText t : texts) {
+                float fontH = Math.max(1f, t.layer().style.fontSizePx());
+                text.drawTextNodeElement(elements, t.layer(), t.originX(), t.originY(), box.key(), maskColor, 0, null, fontH,
+                        0.5f, 0.5f, textEvents, 0, AnimationSpec.NONE);
+            }
+        } finally {
+            suppressTextShadow = false;
+            elements.clipText = false;
+            elements.restoreOrigin(savedOrigin);
         }
     }
 

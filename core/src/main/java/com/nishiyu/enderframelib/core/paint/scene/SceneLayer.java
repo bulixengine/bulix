@@ -275,7 +275,10 @@ public final class SceneLayer {
         int n = 0;
         // 自分を描く箱だけが自分の項目を数える（節を出すだけの箱は錨の命令しか持たない。M9-2G）
         if (l.hasSelf()) n += l.ops.isEmpty() || l.def.role() == ElementRole.HTML || l.def.role() == ElementRole.BODY ? 2 : l.ops.count();
-        if (l.wantsScrollbars() || l.tableBorders != null || (l.effects != null && l.effects.masked()) || l.backdrop() != null) n += 2;
+        if (l.wantsScrollbars() || l.tableBorders != null || (l.effects != null && l.effects.masked()) || l.backdrop() != null
+                || (l.style != null && com.nishiyu.enderframelib.core.css.LayerBoxes.anyText(l.style.typed().visual.backgroundClip))) {
+            n += 2; // background-clip: text の背景はマスクの文字と 2 つ以上の項目（M9-3B ②）
+        }
         for (int k = 0; k < l.children.chunks.length && n < 2; k++) n += l.children.chunks[k].items;
         return (byte) Math.min(2, n);
     }

@@ -66,107 +66,114 @@ final class LayerImagePainter {
                          float fontHVal, float ox, float oy) {
         int rootW = owner.rootW(), rootH = owner.rootH();
         float devicePixelRatio = owner.devicePixelRatio();
-        for (int i = layers.size() - 1; i >= 0; i--) {
-            BoxDecorations.BackgroundLayer layer = layers.get(i);
-            String url = layer.url();
-            com.nishiyu.enderframelib.core.css.CssGradient.Gradient gradient = layer.gradient();
-            if (url == null && gradient == null) continue;
+        boolean maskLayers = "_mask".equals(idInfix);
+        boolean savedClipText = elements.clipText;
+        try {
+            for (int i = layers.size() - 1; i >= 0; i--) {
+                BoxDecorations.BackgroundLayer layer = layers.get(i);
+                // background-clip: text の層の項目は、走査器が文字の形で切る層にまとめる（M9-3B ②。DrawOps#CLIP_TEXT）
+                elements.clipText = !maskLayers && layer.clip() == LayerBoxes.Box.TEXT;
+                String url = layer.url();
+                com.nishiyu.enderframelib.core.css.CssGradient.Gradient gradient = layer.gradient();
+                if (url == null && gradient == null) continue;
 
-            // SVG の文書は箱の組み立てがビューの画像の読み方から引いて写したもの（大きさも文書から。M9-3B ②）
-            LayerImages known = url != null && SvgImage.looksLikeSvg(url) ? images(box) : null;
-            SvgImage svgLayer = known != null ? known.svg(url) : null;
-            NaturalSize intrinsic = url == null ? null : imageSize(box, url);
-            // image-set() の解像度（2x なら画像の画素数の半分が CSS px の大きさ）
-            if (intrinsic != null) intrinsic = intrinsic.per(layer.density());
-            BoxDecorations.Rect paint = bounds.area(box, layer.clip());
-            Corners paintRadii = layer.clip() == LayerBoxes.Box.BORDER_BOX || layer.clip() == LayerBoxes.Box.TEXT ? radii : border.innerRadii();
-            RenderMeta imageMeta = null;
-            RenderMeta exactMeta = null;
+                // SVG の文書は箱の組み立てがビューの画像の読み方から引いて写したもの（大きさも文書から。M9-3B ②）
+                LayerImages known = url != null && SvgImage.looksLikeSvg(url) ? images(box) : null;
+                SvgImage svgLayer = known != null ? known.svg(url) : null;
+                NaturalSize intrinsic = url == null ? null : imageSize(box, url);
+                // image-set() の解像度（2x なら画像の画素数の半分が CSS px の大きさ）
+                if (intrinsic != null) intrinsic = intrinsic.per(layer.density());
+                BoxDecorations.Rect paint = bounds.area(box, layer.clip());
+                Corners paintRadii = layer.clip() == LayerBoxes.Box.BORDER_BOX || layer.clip() == LayerBoxes.Box.TEXT ? radii : border.innerRadii();
+                RenderMeta imageMeta = null;
+                RenderMeta exactMeta = null;
 
-            BoxDecorations.Grid grid = BoxDecorations.tiles(layer, bounds.area(box, layer.origin()), paint,
-                    intrinsic, rootW, rootH, box.style.fontSizePx(), box.style.rootFontSizePx());
-            if (grid == null) continue;
-            int part = 0;
-            boolean maskLayers = "_mask".equals(idInfix);
-            float offX = -elements.originX;
-            float offY = -elements.originY;
-            boolean localGradient = offX != 0f || offY != 0f;
-            if (url != null) {
-                // 画像は隙間なく並ぶ軸を数枚ずつ 1 項目にまとめる（並べた画素は描画器が元の画素ごとに 1 度だけ作る）
-                boolean svg = SvgImage.looksLikeSvg(url);
-                NaturalSize px = svg ? null : imageSize(box, url);
-                int kx = px == null || !px.hasWidth() || !grid.contiguousX() ? 1 : Math.clamp(REPEAT_SIDE / Math.max(1, (int) px.width()), 1, grid.nx());
-                int ky = px == null || !px.hasHeight() || !grid.contiguousY() ? 1 : Math.clamp(REPEAT_SIDE / Math.max(1, (int) px.height()), 1, grid.ny());
-                for (int by = 0; by < grid.ny() && part < BoxDecorations.MAX_TILES; by += ky) {
-                    int cy = Math.min(ky, grid.ny() - by);
-                    for (int bx = 0; bx < grid.nx() && part < BoxDecorations.MAX_TILES; bx += kx) {
-                        int cx = Math.min(kx, grid.nx() - bx);
-                        BoxDecorations.Rect first = grid.tile(bx, by);
-                        float tw = cx == 1 ? grid.w() : (bx + cx - 1) * grid.stepX() + grid.w() - bx * grid.stepX();
-                        float th = cy == 1 ? grid.h() : (by + cy - 1) * grid.stepY() + grid.h() - by * grid.stepY();
-                        BoxDecorations.Rect t = new BoxDecorations.Rect(first.x(), first.y(), tw, th);
-                        if (!(t.x() < paint.maxX() && t.maxX() > paint.x() && t.y() < paint.maxY() && t.maxY() > paint.y())) continue;
-                        String tileSrc = url;
-                        RasterImage raster = null;
-                        if (svg) {
-                            // SVG はタイルの大きさで描いた画素を項目が持つ（拡大しても滲まない）。届くまでは描かない
-                            tileSrc = "";
-                            raster = svgLayer == null ? null : RasterPainting.svgImage(svgLayer.snapshot(), t.w(), t.h(), ImageFitMode.FILL, t.w(), t.h(),
-                                    currentColor(box), devicePixelRatio);
+                BoxDecorations.Grid grid = BoxDecorations.tiles(layer, bounds.area(box, layer.origin()), paint,
+                        intrinsic, rootW, rootH, box.style.fontSizePx(), box.style.rootFontSizePx());
+                if (grid == null) continue;
+                int part = 0;
+                float offX = -elements.originX;
+                float offY = -elements.originY;
+                boolean localGradient = offX != 0f || offY != 0f;
+                if (url != null) {
+                    // 画像は隙間なく並ぶ軸を数枚ずつ 1 項目にまとめる（並べた画素は描画器が元の画素ごとに 1 度だけ作る）
+                    boolean svg = SvgImage.looksLikeSvg(url);
+                    NaturalSize px = svg ? null : imageSize(box, url);
+                    int kx = px == null || !px.hasWidth() || !grid.contiguousX() ? 1 : Math.clamp(REPEAT_SIDE / Math.max(1, (int) px.width()), 1, grid.nx());
+                    int ky = px == null || !px.hasHeight() || !grid.contiguousY() ? 1 : Math.clamp(REPEAT_SIDE / Math.max(1, (int) px.height()), 1, grid.ny());
+                    for (int by = 0; by < grid.ny() && part < BoxDecorations.MAX_TILES; by += ky) {
+                        int cy = Math.min(ky, grid.ny() - by);
+                        for (int bx = 0; bx < grid.nx() && part < BoxDecorations.MAX_TILES; bx += kx) {
+                            int cx = Math.min(kx, grid.nx() - bx);
+                            BoxDecorations.Rect first = grid.tile(bx, by);
+                            float tw = cx == 1 ? grid.w() : (bx + cx - 1) * grid.stepX() + grid.w() - bx * grid.stepX();
+                            float th = cy == 1 ? grid.h() : (by + cy - 1) * grid.stepY() + grid.h() - by * grid.stepY();
+                            BoxDecorations.Rect t = new BoxDecorations.Rect(first.x(), first.y(), tw, th);
+                            if (!(t.x() < paint.maxX() && t.maxX() > paint.x() && t.y() < paint.maxY() && t.maxY() > paint.y())) continue;
+                            String tileSrc = url;
+                            RasterImage raster = null;
+                            if (svg) {
+                                // SVG はタイルの大きさで描いた画素を項目が持つ（拡大しても滲まない）。届くまでは描かない
+                                tileSrc = "";
+                                raster = svgLayer == null ? null : RasterPainting.svgImage(svgLayer.snapshot(), t.w(), t.h(), ImageFitMode.FILL, t.w(), t.h(),
+                                        currentColor(box), devicePixelRatio);
+                            }
+                            if (imageMeta == null) {
+                                ClipRect layerClip = intersectClip(elements, clip, paint, paintRadii, id);
+                                imageMeta = new RenderMeta(layerClip, null, null, fontHVal, 0f, 0f, ox, oy, false, null);
+                            }
+                            long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, part)
+                                    : maskLayers ? PaintParts.maskTile(i, part) : PaintParts.backgroundTile(i, part));
+                            part++;
+                            ItemProps tileEvents = events;
+                            if (cx > 1 || cy > 1 || raster != null) {
+                                scratchImageEvents.copyFrom(events);
+                                tileEvents = scratchImageEvents.content(raster);
+                                if (cx > 1 || cy > 1) tileEvents.imageRepeat(new ImageRepeat(cx, cy));
+                            }
+                            addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, t.x(), t.y(), t.w(), t.h(), tileSrc,
+                                    0, 0, tileEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, imageMeta, bglPartKey);
                         }
-                        if (imageMeta == null) {
-                            ClipRect layerClip = intersectClip(elements, clip, paint, paintRadii, id);
-                            imageMeta = new RenderMeta(layerClip, null, null, fontHVal, 0f, 0f, ox, oy, false, null);
-                        }
-                        long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, part)
-                                : maskLayers ? PaintParts.maskTile(i, part) : PaintParts.backgroundTile(i, part));
-                        part++;
-                        ItemProps tileEvents = events;
-                        if (cx > 1 || cy > 1 || raster != null) {
-                            scratchImageEvents.copyFrom(events);
-                            tileEvents = scratchImageEvents.content(raster);
-                            if (cx > 1 || cy > 1) tileEvents.imageRepeat(new ImageRepeat(cx, cy));
-                        }
-                        addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, t.x(), t.y(), t.w(), t.h(), tileSrc,
-                                0, 0, tileEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, imageMeta, bglPartKey);
                     }
+                    continue;
                 }
-                continue;
-            }
-            int gradientTiles = 0;
-            for (int ty = 0; ty < grid.ny() && gradientTiles < BoxDecorations.MAX_TILES; ty++) {
-              for (int tx = 0; tx < grid.nx() && gradientTiles < BoxDecorations.MAX_TILES; tx++) {
-                BoxDecorations.Rect t = grid.tile(tx, ty);
-                if (!(t.x() < paint.maxX() && t.maxX() > paint.x() && t.y() < paint.maxY() && t.maxY() > paint.y())) continue;
-                gradientTiles++;
-                // グラデーションはシェーダーが画素ごとに計算して描く 1 つの多段の命令（帯・格子の継ぎ目や段が出ない。M9-3B ②）
-                ShaderGradient shader = Gradients.shaderGradient(gradient, t, currentColor(box), offX, offY, rootW, rootH,
-                        box.style.fontSizePx(), box.style.rootFontSizePx());
-                if (shader == null) continue;
-                float gx0 = Math.max(t.x(), paint.x()), gy0 = Math.max(t.y(), paint.y());
-                float gx1 = Math.min(t.x() + t.w(), paint.x() + paint.w()), gy1 = Math.min(t.y() + t.h(), paint.y() + paint.h());
-                if (gx1 <= gx0 || gy1 <= gy0) continue;
-                boolean coversPaint = Math.abs(gx0 - paint.x()) < 0.01f && Math.abs(gy0 - paint.y()) < 0.01f
-                        && Math.abs(gx1 - (paint.x() + paint.w())) < 0.01f && Math.abs(gy1 - (paint.y() + paint.h())) < 0.01f;
-                // 塗る範囲 = 描画領域のとき（ふつうの背景）、角丸の形は描画領域そのもので、祖先のクリップは別に渡す。
-                // 合成した 1 つの角丸矩形（layerClip）は、祖先の縁が円や角丸の箱を切ると、切り口の角に半径を当てて形を歪め、
-                // 祖先が動くと矩形ごと動いてしまう。形（角丸）と切り取り（祖先）を分ければどちらも正確に描ける
-                scratchGradientEvents.copyFrom(events);
-                scratchGradientEvents.shaderGradient(shader, localGradient);
-                long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, part)
-                        : maskLayers ? PaintParts.maskTile(i, part) : PaintParts.backgroundTile(i, part));
-                part++;
-                RenderMeta gradientMeta;
-                if (coversPaint) {
-                    gradientMeta = layerMeta(clip, paintRadii, fontHVal, ox, oy);
-                } else {
-                    if (imageMeta == null) imageMeta = layerMeta(intersectClip(elements, clip, paint, paintRadii, id), null, fontHVal, ox, oy);
-                    gradientMeta = imageMeta;
+                int gradientTiles = 0;
+                for (int ty = 0; ty < grid.ny() && gradientTiles < BoxDecorations.MAX_TILES; ty++) {
+                  for (int tx = 0; tx < grid.nx() && gradientTiles < BoxDecorations.MAX_TILES; tx++) {
+                    BoxDecorations.Rect t = grid.tile(tx, ty);
+                    if (!(t.x() < paint.maxX() && t.maxX() > paint.x() && t.y() < paint.maxY() && t.maxY() > paint.y())) continue;
+                    gradientTiles++;
+                    // グラデーションはシェーダーが画素ごとに計算して描く 1 つの多段の命令（帯・格子の継ぎ目や段が出ない。M9-3B ②）
+                    ShaderGradient shader = Gradients.shaderGradient(gradient, t, currentColor(box), offX, offY, rootW, rootH,
+                            box.style.fontSizePx(), box.style.rootFontSizePx());
+                    if (shader == null) continue;
+                    float gx0 = Math.max(t.x(), paint.x()), gy0 = Math.max(t.y(), paint.y());
+                    float gx1 = Math.min(t.x() + t.w(), paint.x() + paint.w()), gy1 = Math.min(t.y() + t.h(), paint.y() + paint.h());
+                    if (gx1 <= gx0 || gy1 <= gy0) continue;
+                    boolean coversPaint = Math.abs(gx0 - paint.x()) < 0.01f && Math.abs(gy0 - paint.y()) < 0.01f
+                            && Math.abs(gx1 - (paint.x() + paint.w())) < 0.01f && Math.abs(gy1 - (paint.y() + paint.h())) < 0.01f;
+                    // 塗る範囲 = 描画領域のとき（ふつうの背景）、角丸の形は描画領域そのもので、祖先のクリップは別に渡す。
+                    // 合成した 1 つの角丸矩形（layerClip）は、祖先の縁が円や角丸の箱を切ると、切り口の角に半径を当てて形を歪め、
+                    // 祖先が動くと矩形ごと動いてしまう。形（角丸）と切り取り（祖先）を分ければどちらも正確に描ける
+                    scratchGradientEvents.copyFrom(events);
+                    scratchGradientEvents.shaderGradient(shader, localGradient);
+                    long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, part)
+                            : maskLayers ? PaintParts.maskTile(i, part) : PaintParts.backgroundTile(i, part));
+                    part++;
+                    RenderMeta gradientMeta;
+                    if (coversPaint) {
+                        gradientMeta = layerMeta(clip, paintRadii, fontHVal, ox, oy);
+                    } else {
+                        if (imageMeta == null) imageMeta = layerMeta(intersectClip(elements, clip, paint, paintRadii, id), null, fontHVal, ox, oy);
+                        gradientMeta = imageMeta;
+                    }
+                    addElement(elements, ElementType.RECT, gx0, gy0, gx1 - gx0, gy1 - gy0, "",
+                            0, 0, scratchGradientEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, gradientMeta, bglPartKey);
+                  }
                 }
-                addElement(elements, ElementType.RECT, gx0, gy0, gx1 - gx0, gy1 - gy0, "",
-                        0, 0, scratchGradientEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, gradientMeta, bglPartKey);
-              }
             }
+        } finally {
+            elements.clipText = savedClipText;
         }
     }
 
