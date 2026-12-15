@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.LayerBoxes;
-import com.nishiyu.enderframelib.core.box.LayerImageSizes;
+import com.nishiyu.enderframelib.core.box.LayerImages;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -40,13 +40,17 @@ final class LayerImagePainter {
     }
 
     /**
-     * 背景・マスクの層の画像の固有の画素数: 箱を作るときにビューの画像の読み方から写した値（{@link LayerImageSizes}。M9-3B）。箱に無ければ
+     * 背景・マスクの層の画像の固有の画素数: 箱を作るときにビューの画像の読み方から写した値（{@link LayerImages}。M9-3B）。箱に無ければ
      * ホストの解決（MOD の画像の登録簿。箱を作った後に登録された画像）。分からなければ null（配置領域の大きさで描く）。
      */
     private static int[] imageSize(SceneLayer box, String url) {
-        LayerImageSizes sizes = box.box != null ? box.box.extras.images() : null;
+        LayerImages sizes = images(box);
         int[] px = sizes != null ? sizes.of(url) : null;
         return px != null ? px : PaintServices.intrinsicSize(url);
+    }
+
+    private static LayerImages images(SceneLayer box) {
+        return box.box != null ? box.box.extras.images() : null;
     }
 
     /** {@code currentColor} になる色（要素の {@code color}）。 */
@@ -65,16 +69,14 @@ final class LayerImagePainter {
             com.nishiyu.enderframelib.core.css.CssGradient.Gradient gradient = layer.gradient();
             if (url == null && gradient == null) continue;
 
+            // SVG の文書は箱の組み立てがビューの画像の読み方から引いて写したもの（大きさも文書から。M9-3B ②）
+            LayerImages known = url != null && SvgImage.looksLikeSvg(url) ? images(box) : null;
+            SvgImage svgLayer = known != null ? known.svg(url) : null;
             int[] intrinsic = imageSize(box, url);
             if (intrinsic != null && layer.density() != 1.0) {
                 // image-set() の解像度（2x なら画像の画素数の半分が CSS px の大きさ）
                 intrinsic = new int[]{(int) Math.max(1, Math.round(intrinsic[0] / layer.density())),
                         (int) Math.max(1, Math.round(intrinsic[1] / layer.density()))};
-            }
-            SvgImage svgLayer = url != null && SvgImage.looksLikeSvg(url) ? PaintServices.svg(url) : null;
-            if (svgLayer != null && intrinsic == null) {
-                intrinsic = new int[]{(int) Math.max(1, Math.round(svgLayer.width() / layer.density())),
-                        (int) Math.max(1, Math.round(svgLayer.height() / layer.density()))};
             }
             BoxDecorations.Rect paint = bounds.area(box, layer.clip());
             Corners paintRadii = layer.clip() == LayerBoxes.Box.BORDER_BOX || layer.clip() == LayerBoxes.Box.TEXT ? radii : border.innerRadii();

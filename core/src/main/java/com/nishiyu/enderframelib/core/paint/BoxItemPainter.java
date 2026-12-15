@@ -298,7 +298,10 @@ final class BoxItemPainter {
                     : meta(normalizedClip, border.innerRadii(), fontHVal, box.lineHeight, ox, oy, interactive);
 
             switch (box.def.part()) { // 見た目の部品は要素の定義が決める（M9-3C。要素の名前を読まない）
-                case MEDIA -> controls.drawMediaElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
+                case MEDIA -> { // 箱の背景・枠は既定の箱と同じ（背景は枠の箱いっぱい。background-image も）、中身は内容の箱
+                    decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);
+                    controls.drawMediaElement(elements, box, color, fallbackRadius, partsEvents, border, innerMeta, transDur, colorBgAnim);
+                }
                 case GAUGE -> NativeControls.drawGauge(elements, decor.bounds, box, color, bgColor, fallbackRadius, partsEvents, baseMeta, transDur, colorBgAnim);
                 case SVG -> controls.drawSvgElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                 case com.nishiyu.enderframelib.core.dom.element.ElementPart.CANVAS -> controls.drawCanvasElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);

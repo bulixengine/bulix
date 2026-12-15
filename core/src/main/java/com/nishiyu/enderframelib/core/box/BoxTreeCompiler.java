@@ -80,8 +80,8 @@ public final class BoxTreeCompiler {
     private Map<HtmlNode, RememberedScroll> remembered = Map.of();
     /** ビューが持つ、走っている補間の重ねの文脈（M3g-7。{@link #stackingMotion}）。箱を作るときに写す。 */
     private StackingMotion stackingMotion = StackingMotion.NONE;
-    /** ビューが持つ、画像の固有の画素数の口（M3f-8。{@link #imageSizes}）。置換要素の写しを作るときに引く。 */
-    private java.util.function.Function<String, int[]> imageSizes;
+    /** ビューの画像の読み方（M3f-8・M9-3B。{@link #images}）。置換要素と背景・マスクの層の写しを作るときに引く。 */
+    private ViewImages images;
 
     // ---- 1 回のコンパイルの間だけ使う（凍結した台帳から作る） ----
     private final Map<HtmlNode, Integer> self = new IdentityHashMap<>();
@@ -193,11 +193,11 @@ public final class BoxTreeCompiler {
     }
 
     /**
-     * 画像の固有の画素数 {@code [w, h]} を答える口を結ぶ（M3f-8。null なら引かない）。答えが変わった画像の要素（取得と復号が済んだ）は、
+     * 画像の固有の画素数と SVG の文書を答える口を結ぶ（M3f-8・M9-3B。null なら引かない）。答えが変わった画像の要素（取得と復号が済んだ）は、
      * ビューが台帳の {@link ChangeKind#REPLACED} で知らせる（知らせない限り前回の箱の値のまま）。
      */
-    public void imageSizes(java.util.function.Function<String, int[]> sizes) {
-        this.imageSizes = sizes;
+    public void images(ViewImages images) {
+        this.images = images;
     }
 
     /**
@@ -484,7 +484,7 @@ public final class BoxTreeCompiler {
         }
         // 置換要素の大きさの入力（属性・選択肢の文字）の写し。値が前回と同じなら前回の参照（属性だけの変化も箱の変化として下流へ届く）
         ReplacedInput replaced = kind == BoxKind.NONE || kind == BoxKind.TEXT ? null
-                : domSame ? prev.replaced() : ReplacedInput.of(n, styles.viewportW(), styles.viewportH(), styles.devicePixelRatio(), imageSizes);
+                : domSame ? prev.replaced() : ReplacedInput.of(n, styles.viewportW(), styles.viewportH(), styles.devicePixelRatio(), images);
         if (replaced != null && prev != null && replaced.equals(prev.replaced())) replaced = prev.replaced();
         // 覚えたスクロール量（G8。全て 0 なら載せない。値が前回と同じなら前回の参照）
         RememberedScroll anchorScroll = kind == BoxKind.NONE || n.nodeType != NodeType.ELEMENT ? null : remembered.get(n);
@@ -492,11 +492,11 @@ public final class BoxTreeCompiler {
         if (anchorScroll != null && prev != null && anchorScroll.equals(prev.anchorScroll())) anchorScroll = prev.anchorScroll();
         // Top Layer の表示順（M9-2A。対話状態の写し。開閉・開き直しは対話状態の変化として台帳がこの節を届ける）
         int topLayer = kind == BoxKind.NONE || n.nodeType != NodeType.ELEMENT || !topLayerCapable(n, popover) ? 0 : topLayerOrder(n);
-        // 背景・マスクの画像の大きさ（M9-3B。置換要素と同じビューの読み方から。画像が届いたらビューが REPLACED で知らせる）
-        LayerImageSizes images = kind == BoxKind.NONE || kind == BoxKind.TEXT ? null
-                : domSame ? prev.extras.images() : LayerImageSizes.of(style, imageSizes, prev != null ? prev.extras.images() : null);
+        // 背景・マスクの画像の大きさと SVG の文書（M9-3B。置換要素と同じビューの読み方から。画像が届いたらビューが REPLACED で知らせる）
+        LayerImages layerImages = kind == BoxKind.NONE || kind == BoxKind.TEXT ? null
+                : domSame ? prev.extras.images() : LayerImages.of(style, images, prev != null ? prev.extras.images() : null);
         BoxExtras extras = BoxExtras.of(replaced, marker, MarkerBoxes.NO_ORDINAL, TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE), popover,
-                firstLine, backdrop, topLayer, anchorScroll, images, prev != null ? prev.extras : null);
+                firstLine, backdrop, topLayer, anchorScroll, layerImages, prev != null ? prev.extras : null);
         // 走っている補間の重ねの文脈（M3g-7。集合が変わった節は台帳の MOTION で届く）
         boolean motionStacking = kind != BoxKind.NONE && n.nodeType == NodeType.ELEMENT
                 && stackingMotion.has(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT);

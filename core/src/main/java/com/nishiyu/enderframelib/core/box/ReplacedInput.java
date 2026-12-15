@@ -9,6 +9,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 import com.nishiyu.enderframelib.core.media.ImageChoice;
 import com.nishiyu.enderframelib.core.css.SourceSizes;
+import com.nishiyu.enderframelib.core.raster.svg.SvgImage;
 import com.nishiyu.enderframelib.core.raster.svg.SvgSize;
 
 import java.util.ArrayList;
@@ -37,9 +38,12 @@ import java.util.List;
  * @param density  {@link #source} の候補の密度（画像の画素数をこれで割って CSS px の固有の大きさにする。既定 1）
  * @param gif      動画の復号器で動かす遠くの GIF の {@code img} か（パスが {@code .gif} の http(s) の URL）
  * @param hitAlpha {@code img} の {@code data-hit-alpha} の不透明度の閾値（0〜255。値が無い・読めなければ 128）。属性が無ければ -1
+ * @param svg      {@link #source} が画像としての SVG なら、ビューの画像の読み方から引いた文書（寸法と描画が同じ文書を読む。M9-3B ②）。
+ *                 他・読めない・読み込み中は null
+ * @param poster   {@link #source} が動画の無い {@code video} のポスターの画像か（描画は動画でなく画像として描く）
  */
 public record ReplacedInput(ElementDefinition def, int size, float width, float height, float ratio, boolean pending, List<String> labels,
-                            String source, double density, boolean gif, int hitAlpha) {
+                            String source, double density, boolean gif, int hitAlpha, SvgImage svg, boolean poster) {
 
     /** 置換の種類（{@link ElementDefinition#replaced}）。 */
     public ReplacedContent kind() {
@@ -69,11 +73,12 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
     }
 
     /**
-     * 置換要素なら写しを作る（{@code button} は中身を持つので作らない）。そうでなければ null。{@code dppx} は候補を選ぶ DPR。{@code imageSizes} は画像の固有の画素数 {@code [w, h]} を答える口（ビューの画像の
-     * 読み方とホストの解決。M3f-8。null なら引かない）で、{@code img} の大きさに候補の密度で割って使う。
+     * 置換要素なら写しを作る（{@code button} は中身を持つので作らない）。そうでなければ null。{@code dppx} は候補を選ぶ DPR。{@code images} は画像の固有の画素数
+     * {@code [w, h]} と SVG の文書を答える口（ビューの画像の読み方とホストの解決。M3f-8・M9-3B。null なら {@code data:} の SVG だけ）で、{@code img} の大きさに
+     * 候補の密度で割って使う。
      */
     static ReplacedInput of(HtmlNode n, float viewportW, float viewportH, float dppx,
-                            java.util.function.Function<String, int[]> imageSizes) {
+                            ViewImages images) {
         if (n.nodeType != NodeType.ELEMENT) return null;
         ElementDefinition def = n.definition();
         ReplacedContent kind = def.replaced();
@@ -92,6 +97,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         boolean pending = false;
         String source = "";
         double density = 1;
+        SvgImage svg = null;
         if (kind == ReplacedContent.CANVAS || kind == ReplacedContent.EMBED) { // 既定の物体の大きさ 300 x 150（CSS Images 3 §4.1）
             w = attr(n, "width", 300);
             h = attr(n, "height", 150);
@@ -106,25 +112,28 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             String src = sel != null ? sel.url() : n.getAttributeOr("src", "");
             density = sel != null && sel.density() > 0 ? sel.density() : 1;
             source = src;
-            if (com.nishiyu.enderframelib.core.raster.svg.SvgImage.isSvgDataUri(src)) {
-                var svg = com.nishiyu.enderframelib.core.raster.svg.SvgImage.cachedFromDataUri(src);
-                if (svg != null) {
-                    w = (float) Math.max(1, Math.round(Math.round(svg.width()) / density));
-                    h = (float) Math.max(1, Math.round(Math.round(svg.height()) / density));
-                }
-            } else if (imageSizes != null && !src.isBlank()) { // ラスタの画像: 頭から読んだ・取得して復号した画素数（M3f-8）
-                int[] px = imageSizes.apply(src);
-                if (px != null && px[0] > 0 && px[1] > 0) {
-                    w = (float) Math.max(1, Math.round(px[0] / density));
-                    h = (float) Math.max(1, Math.round(px[1] / density));
-                }
-            }
-            pending = Float.isNaN(w) && (ResourceUrls.isHttp(src)
-                    || com.nishiyu.enderframelib.core.raster.svg.SvgImage.looksLikeSvg(src));
+            Natural nat = natural(src, density, images);
+            svg = nat.svg();
+            w = nat.w();
+            h = nat.h();
+            pending = Float.isNaN(w) && (ResourceUrls.isHttp(src) || SvgImage.looksLikeSvg(src));
         }
+        boolean poster = false;
         if (kind == ReplacedContent.EMBED || kind == ReplacedContent.HOST_IMAGE) {
             source = n.getAttributeOr("src", "");
             if (def.host() != null) source = def.host().resolveSrc(n.attributesCopy(), source);
+            String posterUrl = def.role() == ElementRole.VIDEO && source.isBlank() ? n.getAttribute("poster") : null;
+            if (posterUrl != null && !posterUrl.isBlank()) {
+                // 動画の無い video はポスターの画像を描き、固有の大きさもポスターから（HTML §4.8.9.15。幅・高さの属性があればそちら）
+                poster = true;
+                source = posterUrl.strip();
+                Natural nat = natural(source, 1, images);
+                svg = nat.svg();
+                if (!Float.isNaN(nat.w()) && !n.hasAttribute("width") && !n.hasAttribute("height")) {
+                    w = nat.w();
+                    h = nat.h();
+                }
+            }
         }
         boolean gif = kind == ReplacedContent.IMAGE && isRemoteGif(source);
         int hitAlpha = kind == ReplacedContent.IMAGE && n.hasAttribute("data-hit-alpha") ? alphaThreshold(n.getAttribute("data-hit-alpha")) : -1;
@@ -141,7 +150,22 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             labels = List.copyOf(out);
         }
         if (kind != ReplacedContent.SVG && w > 0 && h > 0) ratio = w / h; // canvas・画像は大きさの比
-        return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, hitAlpha);
+        return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, hitAlpha, svg, poster);
+    }
+
+    /** 画像 {@code src} の SVG の文書と固有の大きさ（CSS px。密度 {@code density} で割る。分からなければ NaN）。 */
+    private record Natural(SvgImage svg, float w, float h) {}
+
+    private static Natural natural(String src, double density, ViewImages images) {
+        if (SvgImage.looksLikeSvg(src)) { // 画像としての SVG: 文書の固有の大きさ（描画も同じ文書を読む）
+            SvgImage svg = ViewImages.svgOf(images, src);
+            if (svg == null) return new Natural(null, Float.NaN, Float.NaN);
+            return new Natural(svg, (float) Math.max(1, Math.round(Math.round(svg.width()) / density)),
+                    (float) Math.max(1, Math.round(Math.round(svg.height()) / density)));
+        }
+        int[] px = images != null && !src.isBlank() ? images.pixelSize(src) : null; // ラスタの画像: 頭から読んだ・取得して復号した画素数（M3f-8）
+        if (px == null || px[0] <= 0 || px[1] <= 0) return new Natural(null, Float.NaN, Float.NaN);
+        return new Natural(null, (float) Math.max(1, Math.round(px[0] / density)), (float) Math.max(1, Math.round(px[1] / density)));
     }
 
     /** 動画の復号器で再生する GIF（パスが .gif の http(s) の URL。問い合わせ・断片は見ない）。それ以外は静止画。 */

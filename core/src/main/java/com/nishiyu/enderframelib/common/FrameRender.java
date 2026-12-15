@@ -73,13 +73,13 @@ public final class FrameRender {
     }
 
     /**
-     * {@link #document} の、画像の固有の画素数を答える口 {@code imageSizes}（{@code <img>} と背景・マスクの層の大きさ。ビューの画像の読み方と
-     * 同じもの。null なら引かない）を渡す形（M9-3B。WPT の木の画像を読む）。
+     * {@link #document} の、画像の固有の画素数と SVG の文書を答える口 {@code images}（{@code <img>} と背景・マスクの層。ビューの画像の
+     * 読み方と同じもの。null なら引かない）を渡す形（M9-3B。WPT の木の画像を読む）。
      */
     public static Frame document(Document doc, int w, int h, Map<String, String> env, ScrollState scroll, FontResolver fonts,
-                                 InteractionState state, java.util.function.Function<String, int[]> imageSizes) {
+                                 InteractionState state, com.nishiyu.enderframelib.core.box.ViewImages images) {
         V3Frame frame = new V3Frame();
-        frame.imageSizes(imageSizes);
+        frame.images(images);
         InteractionState st = state != null ? state : new InteractionState();
         st.bindStyleLookup(frame::styleOf); // 算出スタイル（CSSOM の getComputedStyle と同じ口）はこのフレームの箱の木から読む
         float dpr = doc.sheet != null ? doc.sheet.mediaEnvironment().resolution() : 1f;

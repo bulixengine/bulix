@@ -56,7 +56,7 @@ final class V3Frame {
      */
     private final Map<HtmlNode, RememberedScroll> remembered = new java.util.IdentityHashMap<>();
     /** ビューの画像の固有の画素数の口（M3f-8。箱の木が置換要素の写しを作るときに引く。全体の作り直しをまたいで結び直す）。 */
-    private java.util.function.Function<String, int[]> imageSizes;
+    private com.nishiyu.enderframelib.core.box.ViewImages images;
     /**
      * 箱の木に写している走っている補間の重ねの文脈（M3g-7。{@link StackingMotion}）。替えるときは、前の値と違う節を同じ世代の台帳の
      * {@link ChangeKind#MOTION} で箱の木へ届ける（{@link #stackingMotion}・{@link #frame} の 2 回目の組み立て）。全体の作り直しをまたいで持ち、
@@ -120,7 +120,7 @@ final class V3Frame {
             pipeline = new FragmentPipeline(fresh, session);
             pipeline.compiler().remembered(remembered);
             pipeline.compiler().stackingMotion(stacking);
-            pipeline.compiler().imageSizes(imageSizes);
+            pipeline.compiler().images(images);
             keyframes = doc.sheet != null ? doc.sheet.keyframes : Map.of();
             newEmitter(w, h);
             ledger = null;
@@ -215,7 +215,7 @@ final class V3Frame {
         session = new LayoutSession(fontResolver);
         retire();
         pipeline = new FragmentPipeline(new StyleSource(sheet, new InteractionState(), Map.of(), w, h, fontResolver), session);
-        pipeline.compiler().imageSizes(imageSizes);
+        pipeline.compiler().images(images);
         remembered.clear();
         keyframes = sheet != null ? sheet.keyframes : Map.of();
         dpr = 1f; // 部分木の組み立ては装置の画素比を指定しない（一時アダプタの既定）
@@ -224,10 +224,10 @@ final class V3Frame {
         this.scene = emitter.emit(frag, pipeline.boxRoot(), w, h, scroll != null ? scroll.offsets() : null);
     }
 
-    /** 画像の固有の画素数を答える口を結ぶ（M3f-8。答えが変わった要素は、ビューが台帳の {@link ChangeKind#REPLACED} で知らせる）。 */
-    void imageSizes(java.util.function.Function<String, int[]> sizes) {
-        imageSizes = sizes;
-        if (pipeline != null) pipeline.compiler().imageSizes(sizes);
+    /** 画像の固有の画素数と SVG の文書を答える口を結ぶ（M3f-8・M9-3B。答えが変わった要素は、ビューが台帳の {@link ChangeKind#REPLACED} で知らせる）。 */
+    void images(com.nishiyu.enderframelib.core.box.ViewImages images) {
+        this.images = images;
+        if (pipeline != null) pipeline.compiler().images(images);
     }
 
     /**
@@ -334,7 +334,7 @@ final class V3Frame {
 
     /**
      * 背景かマスクが画像の URL を引く要素を {@code out} へ渡す（画像が届いたら箱を作り直して固有の大きさを写し直す。M9-3B。
-     * {@link com.nishiyu.enderframelib.core.box.LayerImageSizes}）。箱の木を 1 度たどる。
+     * {@link com.nishiyu.enderframelib.core.box.LayerImages}）。箱の木を 1 度たどる。
      */
     void imageLayerElements(java.util.function.Consumer<HtmlNode> out) {
         com.nishiyu.enderframelib.core.box.BoxNode root = pipeline != null ? pipeline.boxRoot() : null;
@@ -344,7 +344,7 @@ final class V3Frame {
         while (!stack.isEmpty()) {
             com.nishiyu.enderframelib.core.box.BoxNode b = stack.pop();
             if (b.node != null && b.node.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.ELEMENT
-                    && com.nishiyu.enderframelib.core.box.LayerImageSizes.referencesImages(b.style)) {
+                    && com.nishiyu.enderframelib.core.box.LayerImages.referencesImages(b.style)) {
                 out.accept(b.node);
             }
             for (int i = 0, n = b.children.size(); i < n; i++) stack.push(b.children.get(i));
