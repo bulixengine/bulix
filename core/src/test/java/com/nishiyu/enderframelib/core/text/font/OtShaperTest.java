@@ -137,7 +137,7 @@ class OtShaperTest {
     void lookupMemoKeyIsTheResolvedRequest() {
         OtShaper.FaceLayout fl = freshLayout();
         int latn = OtLayout.tag("latn");
-        int[][] base = fl.lookups(latn, null, false, false);
+        OtShaper.Plan base = fl.lookups(latn, null, false, false);
         assertNotNull(base);
         for (String f : new String[]{"liga=1", "dlig=0", "kern=0", "dlig=0,kern=0,liga=1", "ss01=1,ss01=0"}) {
             assertSame(base, fl.lookups(latn, f, false, false), f + " は既定と同じ要求");
@@ -154,14 +154,17 @@ class OtShaperTest {
     void lookupMemoIsBounded() {
         OtShaper.FaceLayout fl = freshLayout();
         int latn = OtLayout.tag("latn");
-        int[][] ss01 = fl.lookups(latn, "ss01=1", false, false);
+        OtShaper.Plan ss01 = fl.lookups(latn, "ss01=1", false, false);
         for (int i = 0; i < OtShaper.FaceLayout.LIMIT * 4; i++) {
             fl.lookups(latn, String.format(Locale.ROOT, "x%03d=1", i), false, false);
             assertTrue(fl.remembered() <= OtShaper.FaceLayout.LIMIT, "上限 " + OtShaper.FaceLayout.LIMIT + " を超えた: " + fl.remembered());
         }
-        int[][] again = fl.lookups(latn, "ss01=1", false, false);
+        OtShaper.Plan again = fl.lookups(latn, "ss01=1", false, false);
         assertNotSame(ss01, again, "空にした後は解き直す");
-        assertTrue(java.util.Arrays.deepEquals(ss01, again), "解き直した並びは同じ");
+        assertArrayEquals(ss01.sub, again.sub, "解き直した並びは同じ");
+        assertArrayEquals(ss01.subValues, again.subValues);
+        assertArrayEquals(ss01.marks, again.marks);
+        assertArrayEquals(ss01.touched, again.touched, "当たるために要る字形も同じ");
         for (java.lang.reflect.Field f : OtShaper.FaceLayout.class.getDeclaredFields()) {
             assertFalse(java.lang.reflect.Modifier.isVolatile(f.getModifiers()), "直前の 1 件の volatile の層を戻さない: " + f.getName());
         }

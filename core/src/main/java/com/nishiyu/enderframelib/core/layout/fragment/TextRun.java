@@ -160,9 +160,11 @@ final class TextRun {
             String t = measured;
             float w;
             if (upright != null) w = mixed(t, start, end);
-            else {
+            else if (!rtl) {
+                w = face.advance(t, start, end, fs); // 部分文字列を作らずに覚えた幅を引く（M8-13）
+            } else {
                 String sub = start == 0 && end == t.length() ? t : t.substring(start, end);
-                w = face.advance(rtl ? BidiText.visualRun(sub, true) : sub, fs);
+                w = face.advance(BidiText.visualRun(sub, true), fs);
             }
             if (wordSpacing != 0) { // 区間の中の語の区切りの文字（保った空白・1 語にまとめた区間の空白）
                 for (int i = start; i < end; i++) {

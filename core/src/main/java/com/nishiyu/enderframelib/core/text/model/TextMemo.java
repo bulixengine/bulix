@@ -34,6 +34,10 @@ public final class TextMemo<S, V> {
         boolean matches(String t, S s, int h) {
             return hash == h && (text == t || text.equals(t)) && (spec == s || spec.equals(s));
         }
+
+        boolean matches(String t, int start, int end, S s, int h) {
+            return hash == h && text.length() == end - start && text.regionMatches(0, t, start, end - start) && (spec == s || spec.equals(s));
+        }
     }
 
     private final Entry<S, V>[] slots;
@@ -48,7 +52,18 @@ public final class TextMemo<S, V> {
     }
 
     private static int hash(String text, Object spec) {
-        int h = text.hashCode() * 31 + spec.hashCode();
+        return mix(text.hashCode(), spec);
+    }
+
+    /** {@code text.substring(start, end).hashCode()} と同じ値を部分文字列を作らずに求めて混ぜる（{@link String#hashCode} の式）。 */
+    private static int hash(String text, int start, int end, Object spec) {
+        int h = 0;
+        for (int i = start; i < end; i++) h = 31 * h + text.charAt(i);
+        return mix(h, spec);
+    }
+
+    private static int mix(int textHash, Object spec) {
+        int h = textHash * 31 + spec.hashCode();
         return h ^ (h >>> 16);
     }
 
@@ -62,6 +77,26 @@ public final class TextMemo<S, V> {
         Entry<S, V> second = t[base + 1];
         if (second != null && second.matches(text, spec, h)) {
             // 2 列目で当たったら 1 列目へ上げる（よく引く語が、新しく入れた語に押し出されないように。競って書いても欄は不変の組だけを指す）
+            t[base + 1] = e;
+            t[base] = second;
+            return second.value;
+        }
+        return null;
+    }
+
+    /**
+     * {@code text} の {@code [start, end)} の覚えた値（無ければ null）。{@code get(text.substring(start, end), spec)} と同じ値を、
+     * 部分文字列を作らずに引く（行を組む側が語を測るたびに文字列を確保しない。M8-13）。
+     */
+    public V get(String text, int start, int end, S spec) {
+        if (start == 0 && end == text.length()) return get(text, spec);
+        int h = hash(text, start, end, spec);
+        int base = (h & bucketMask) << 1;
+        Entry<S, V>[] t = slots;
+        Entry<S, V> e = t[base];
+        if (e != null && e.matches(text, start, end, spec, h)) return e.value;
+        Entry<S, V> second = t[base + 1];
+        if (second != null && second.matches(text, start, end, spec, h)) {
             t[base + 1] = e;
             t[base] = second;
             return second.value;

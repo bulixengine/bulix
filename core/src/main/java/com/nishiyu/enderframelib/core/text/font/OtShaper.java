@@ -28,7 +28,59 @@ public final class OtShaper {
     public record Shaped(int[] glyphs, int[] clusters, float[] advances, float[] kerns, float[] dx, float[] dy, int length) {}
 
     /**
-     * 面 {@code face} の GSUB・GPOS の読み口と、解いた機能の要求（{@link Request}）ごとの lookup の並びの記憶（面ごと。計画書 §2.3 の L1。
+     * 解いた機能の要求に掛ける lookup の並びと、それが当たるために並びに要る字形（M8-13）。どの lookup も最初の字を Coverage で照らすので、
+     * 最初の字の集合（{@link OtLayout#firstGlyphs}）に当たる字が並びに無い lookup は当たらない。2 字以上を照らす lookup（合字・文脈の
+     * 形式 3 ほか）は、もう 1 字の集合（{@link OtLayout#secondGlyphs}）にも当たる字が並びに無ければ当たらない。
+     * <ul>
+     *   <li>{@code touched}: 1 字で当たりうる lookup の最初の字と、マークの位置を付けるときの GDEF のマークの字形（送り幅を 0 にし、詰めを
+     *       飛ばす）の和。全ての字形なら null。</li>
+     *   <li>{@code pairFirst}・{@code pairSecond}: 2 字以上を照らす lookup ごとの 2 つの集合（{@link #PAIRS} 個まで。超えた分は
+     *       {@code touched} に入れる）。</li>
+     * </ul>
+     * どの lookup も当たらない並びの成形の結果は cmap の字形と字ごとの送り幅・詰めと同じなので、{@link #shape} は成形せず null を返す。
+     * 集合は書体の表と要求だけで決まる不変の値で、文字の大きさに依らない。
+     */
+    static final class Plan {
+        /** 組で照らす lookup の数の上限（並びの走査で 1 語の印に収める）。 */
+        static final int PAIRS = 64;
+        final int[] sub, subValues, marks;
+        final long[] touched;
+        final long[][] pairFirst, pairSecond;
+
+        private Plan(int[] sub, int[] subValues, int[] marks, long[] touched, long[][] pairFirst, long[][] pairSecond) {
+            this.sub = sub;
+            this.subValues = subValues;
+            this.marks = marks;
+            this.touched = touched;
+            this.pairFirst = pairFirst;
+            this.pairSecond = pairSecond;
+        }
+
+        static Plan of(int[] sub, int[] subValues, int[] marks, OtLayout gsub, OtLayout gpos) {
+            GlyphSet touched = new GlyphSet();
+            java.util.List<long[]> firsts = new java.util.ArrayList<>(), seconds = new java.util.ArrayList<>();
+            for (int li : sub) need(gsub, li, touched, firsts, seconds);
+            for (int li : marks) need(gpos, li, touched, firsts, seconds);
+            if (marks.length > 0 && gpos.gdef != null && !gpos.gdef.marks(touched)) touched.addAll(); // マークは送り幅 0・詰めを飛ばす
+            return new Plan(sub, subValues, marks, touched.build(), firsts.toArray(new long[0][]), seconds.toArray(new long[0][]));
+        }
+
+        private static void need(OtLayout l, int li, GlyphSet touched, java.util.List<long[]> firsts, java.util.List<long[]> seconds) {
+            GlyphSet first = new GlyphSet(), second = new GlyphSet();
+            if (!l.firstGlyphs(li, first)) first.addAll();
+            l.secondGlyphs(li, second);
+            long[] f = first.build(), s = second.build();
+            if (f == null) touched.addAll();
+            else if (s == null || firsts.size() >= PAIRS) touched.add(f);
+            else {
+                firsts.add(f);
+                seconds.add(s);
+            }
+        }
+    }
+
+    /**
+     * 面 {@code face} の GSUB・GPOS の読み口と、解いた機能の要求（{@link Request}）ごとの {@link Plan} の記憶（面ごと。計画書 §2.3 の L1。
      * 値は面の表と鍵だけで決まるので、並行して引いても同じ値になる）。鍵は作者の {@code font-feature-settings} の組み合わせで増え得るので、
      * {@link #LIMIT} 件を超えたら空にして数え直す（M8-8 ③。以前は文字列の鍵で上限が無く、手前に直前の 1 件の {@code volatile} の層があった）。
      */
@@ -37,11 +89,11 @@ public final class OtShaper {
         /** 1 つの面が覚える要求の数の上限。 */
         static final int LIMIT = 64;
         /** 掛ける lookup が無い要求の印（null は表に置けない）。 */
-        private static final int[][] NO_LOOKUPS = new int[0][];
+        private static final Plan NO_LOOKUPS = new Plan(new int[0], new int[0], new int[0], new long[0], new long[0][], new long[0][]);
         final OtLayout gsub, gpos;
         final Gsub sub;
         final GposMarks marks;
-        private final Map<Request, int[][]> lookups = new ConcurrentHashMap<>();
+        private final Map<Request, Plan> lookups = new ConcurrentHashMap<>();
 
         FaceLayout(OtLayout gsub, OtLayout gpos) {
             this.gsub = gsub;
@@ -50,13 +102,13 @@ public final class OtShaper {
             this.marks = gpos != null ? new GposMarks(gpos) : null;
         }
 
-        /** {@code [GSUB の lookup, その値, GPOS のマークの lookup]}。どれも無ければ null（成形しない）。 */
-        int[][] lookups(int script, String features, boolean vertical, boolean spaced) {
+        /** 要求に掛ける lookup の並びと触れうる字形。掛ける lookup が無ければ null（成形しない）。 */
+        Plan lookups(int script, String features, boolean vertical, boolean spaced) {
             if (gsub == null && gpos == null) return null;
             Request r = Request.of(script, features, vertical, spaced);
-            int[][] hit = lookups.get(r);
+            Plan hit = lookups.get(r);
             if (hit == null) {
-                int[][] v = resolve(r);
+                Plan v = resolve(r);
                 hit = v == null ? NO_LOOKUPS : v;
                 if (lookups.size() >= LIMIT) lookups.clear();
                 lookups.put(r, hit);
@@ -69,11 +121,11 @@ public final class OtShaper {
             return lookups.size();
         }
 
-        private int[][] resolve(Request r) {
+        private Plan resolve(Request r) {
             int[][] s = gsub != null ? gsub.lookupsFor(r.script, r.lang, r.subTags, r.subVals) : new int[][]{new int[0], new int[0]};
             int[] m = gpos != null ? gpos.lookupsFor(r.script, r.lang, DEFAULT_GPOS, r.posVals)[0] : new int[0];
             if (s[0].length == 0 && m.length == 0) return null;
-            return new int[][]{s[0], s[1], m};
+            return Plan.of(s[0], s[1], m, gsub, gpos);
         }
     }
 
@@ -165,7 +217,9 @@ public final class OtShaper {
     }
 
     /**
-     * {@code text} の {@code [start, end)} を面 {@code face} で成形する。掛ける lookup が無ければ null（呼ぶ側は字ごとの送り幅で測る）。
+     * {@code text} の {@code [start, end)} を面 {@code face} で成形する。当たる lookup が無ければ null（呼ぶ側は字ごとの送り幅で測る）:
+     * 要求に掛ける lookup が無いときと、並びの字形がどれも lookup の触れうる字形（{@link Plan#touched}）に無いとき（成形しても cmap の
+     * 字形と字ごとの送り幅・詰めのまま）。
      *
      * @param features {@code FontStyle#features()}（null は既定）
      * @param kerning  詰めを掛けるか
@@ -178,8 +232,14 @@ public final class OtShaper {
         // @font-face の font-feature-settings はプロパティの値より先に掛ける（後に並べた項目が勝つ。CSS Fonts 4 §7.2）
         String own = face.record().features();
         if (own != null) features = features == null ? own : own + "," + features;
-        int[][] lk = fl.lookups(scriptOf(text, start, end), features, vertical, spaced);
-        if (lk == null) return null;
+        Plan lk = fl.lookups(scriptOf(text, start, end), features, vertical, spaced);
+        if (lk == null || untouched(face, text, start, end, lk)) return null;
+        return shapeWith(face, lk, text, start, end, size, kerning);
+    }
+
+    /** {@code plan} の lookup を {@code [start, end)} に掛ける（当たる lookup の有無を確かめずに。{@link #shape} の本体）。 */
+    static Shaped shapeWith(LoadedFace face, Plan lk, String text, int start, int end, float size, boolean kerning) {
+        FaceLayout fl = face.layout();
         GlyphRun b = new GlyphRun(end - start);
         for (int i = start; i < end; ) {
             int cp = text.codePointAt(i);
@@ -187,10 +247,10 @@ public final class OtShaper {
             if (!ZeroWidth.is(cp) || cp == 0x200C || cp == 0x200D) b.add(face.glyphId(cp), i);
             i += Character.charCount(cp);
         }
-        if (fl.sub != null && lk[0].length > 0) fl.sub.apply(b, lk[0], lk[1]);
+        if (fl.sub != null && lk.sub.length > 0) fl.sub.apply(b, lk.sub, lk.subValues);
         int n = b.length;
         // マークの位置を付けるときだけ設計単位の送り幅とずれを持つ（無ければ送り幅と詰めを px で直に。一時の確保を並びの数に比例させない）
-        boolean positionMarks = fl.marks != null && lk[2].length > 0;
+        boolean positionMarks = fl.marks != null && lk.marks.length > 0;
         boolean zeroMarks = fl.gpos != null && fl.gpos.gdef != null && positionMarks;
         int[] adv = positionMarks ? new int[n] : null;
         float upem = face.unitsPerEm();
@@ -212,7 +272,7 @@ public final class OtShaper {
         float[] fx = null, fy = null;
         if (positionMarks) {
             int[] dx = new int[n], dy = new int[n];
-            fl.marks.apply(b, adv, dx, dy, lk[2], face.kerningTable());
+            fl.marks.apply(b, adv, dx, dy, lk.marks, face.kerningTable());
             fx = new float[n];
             fy = new float[n];
             for (int i = 0; i < n; i++) {
@@ -222,6 +282,29 @@ public final class OtShaper {
         }
         return new Shaped(n == b.glyphs.length ? b.glyphs : java.util.Arrays.copyOf(b.glyphs, n),
                 n == b.clusters.length ? b.clusters : java.util.Arrays.copyOf(b.clusters, n), fa, fk, fx, fy, n);
+    }
+
+    /**
+     * 要求のどの lookup も並びに当たらないか（成形が cmap の字形と字ごとの送り幅・詰めを変えない）。幅 0 の字（書式文字・ZWJ・ZWNJ）と
+     * .notdef（成形の経路と字ごとの経路で送り幅の丸めが違う）は成形に回す。
+     */
+    static boolean untouched(LoadedFace face, String text, int start, int end, Plan plan) {
+        long[] touched = plan.touched;
+        if (touched == null) return false;
+        long[][] pf = plan.pairFirst, ps = plan.pairSecond;
+        long hitFirst = 0, hitSecond = 0;
+        for (int i = start; i < end; ) {
+            int cp = text.codePointAt(i);
+            if (ZeroWidth.is(cp)) return false;
+            int g = face.glyphId(cp);
+            if (g == 0 || GlyphSet.has(touched, g)) return false;
+            for (int j = 0; j < pf.length; j++) {
+                if (GlyphSet.has(pf[j], g)) hitFirst |= 1L << j;
+                if (GlyphSet.has(ps[j], g)) hitSecond |= 1L << j;
+            }
+            i += Character.charCount(cp);
+        }
+        return (hitFirst & hitSecond) == 0;
     }
 
     /**

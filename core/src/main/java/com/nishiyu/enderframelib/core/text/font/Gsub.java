@@ -35,7 +35,8 @@ final class Gsub {
                 }
                 int flag = l.lookupFlag(li), set = l.markFilteringSet(li);
                 for (int i = 0; i < b.length; ) {
-                    if (l.skips(b.glyphs[i], flag, set)) {
+                    int g = b.glyphs[i];
+                    if (!l.canMatch(li, g) || l.skips(g, flag, set)) { // 要約に無い字はどの副表も当たらない
                         i++;
                         continue;
                     }
@@ -298,7 +299,7 @@ final class Gsub {
     private void reverse(GlyphRun b, int li) {
         int flag = l.lookupFlag(li), filter = l.markFilteringSet(li);
         for (int i = b.length - 1; i >= 0; i--) {
-            if (l.skips(b.glyphs[i], flag, filter)) continue;
+            if (!l.canMatch(li, b.glyphs[i]) || l.skips(b.glyphs[i], flag, filter)) continue;
             for (int k = 0; k < l.subtableCount(li); k++) {
                 int st = resolvedAt(li, k);
                 if (u16(t, st) != 1) continue;

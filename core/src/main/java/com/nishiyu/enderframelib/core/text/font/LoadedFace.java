@@ -314,7 +314,7 @@ public final class LoadedFace implements ColrV1Renderer.Face {
         if (l == null) {
             SfntFont f = font();
             OtLayout.Gdef gdef = OtLayout.Gdef.of(f.tableBuffer("GDEF"));
-            OtLayout gsub = OtLayout.of(f.tableBuffer("GSUB"), gdef), gpos = OtLayout.of(f.tableBuffer("GPOS"), gdef);
+            OtLayout gsub = OtLayout.of(f.tableBuffer("GSUB"), gdef, true), gpos = OtLayout.of(f.tableBuffer("GPOS"), gdef, false);
             l = gsub == null && gpos == null ? OtShaper.FaceLayout.NONE : new OtShaper.FaceLayout(gsub, gpos);
             layout = l;
         }

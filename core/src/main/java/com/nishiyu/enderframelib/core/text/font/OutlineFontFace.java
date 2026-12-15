@@ -58,8 +58,33 @@ public final class OutlineFontFace implements FontFace {
     @Override
     public float advance(String text, FontStyle style) {
         if (text == null || text.isEmpty()) return 0;
-        ShapedText shaped = shaped(text, style);
-        if (shaped != null) return shaped.advance();
+        return advanceOf(measured(text, style));
+    }
+
+    /** {@code text} の {@code [start, end)} の送り幅。覚えた値は部分文字列を作らずに引き、外れたときだけ文字列を作る（M8-13）。 */
+    @Override
+    public float advance(String text, int start, int end, FontStyle style) {
+        if (text == null || end <= start) return 0;
+        Object hit = positionMemo.get(text, start, end, style);
+        if (hit == null) {
+            String sub = start == 0 && end == text.length() ? text : text.substring(start, end);
+            hit = positionMemo.put(sub, style, shape(sub, style));
+        }
+        return advanceOf(hit);
+    }
+
+    private static float advanceOf(Object measured) {
+        return measured instanceof ShapedText s ? s.advance() : ((Plain) measured).advance;
+    }
+
+    /** 覚えた測定（成形した並び {@link ShapedText} か成形しない並び {@link Plain}）。無ければ測って覚える。 */
+    private Object measured(String text, FontStyle style) {
+        Object hit = positionMemo.get(text, style);
+        return hit != null ? hit : positionMemo.put(text, style, shape(text, style));
+    }
+
+    /** 成形しない並びの送り幅（字ごとの送り幅と、同じ書体の字どうしの詰め）。 */
+    private float plainAdvance(String text, FontStyle style) {
         StyleChain chain = chainFor(style);
         float em = 0;
         int count = 0;
@@ -144,21 +169,33 @@ public final class OutlineFontFace implements FontFace {
     public float[] positions(String text, FontStyle style) {
         // 同じ（文字列・スタイル）の送り位置は、この書体面では常に同じ（面は登録が変われば別のインスタンスになる）。
         // 描画は変わっていない文字も毎フレーム使うので覚える（計画書 §2.3 の L1。照会は確保しない）。返す配列は読むだけ
-        Object hit = positionMemo.get(text, style);
-        if (hit instanceof float[] p) return p;
-        if (hit == null) {
-            hit = shape(text, style);
-            if (hit instanceof ShapedText s) positionMemo.put(text, style, s);
-        }
+        Object hit = measured(text, style);
         if (hit instanceof ShapedText s) return s.charPositions(text);
-        return (float[]) positionMemo.put(text, style, computePositions(text, style)); // 成形しない並び: 送り位置で置き換える
+        Plain p = (Plain) hit;
+        if (p.positions != null) return p.positions;
+        // 成形しない並び: 送り位置を足した値で置き換える（幅は同じ値のまま。欄は全て final の不変の値）
+        return ((Plain) positionMemo.put(text, style, new Plain(p.advance, computePositions(text, style)))).positions;
     }
 
     /**
-     * 送り位置と成形の記憶（2,048 組 × 2 = 4,096 欄。以前の上限 4,096 件と同じ）。値は成形した並び（{@link ShapedText}）、成形しない
-     * 並びの送り位置（{@code float[]}）、送り位置をまだ求めていない成形しない並び（{@link #UNSHAPED}。行の組みが測る部分文字列）のどれか。
+     * 送り位置と成形の記憶（2,048 組 × 2 = 4,096 欄。以前の上限 4,096 件と同じ）。値は成形した並び（{@link ShapedText}）か成形しない
+     * 並び（{@link Plain}。送り幅と、描く側が求めたときは送り位置）。
      */
     private final TextMemo<FontStyle, Object> positionMemo = new TextMemo<>(2048);
+
+    /**
+     * 成形しない並びの測定（M8-13）: 字ごとの経路の送り幅（{@link #plainAdvance}。以前は覚えず、測るたびに字ごとに書体を選び直していた）と、
+     * 描く側が求めたときの字ごとの送り位置（{@link #computePositions}。無ければ null）。不変。
+     */
+    private static final class Plain {
+        final float advance;
+        final float[] positions;
+
+        Plain(float advance, float[] positions) {
+            this.advance = advance;
+            this.positions = positions;
+        }
+    }
 
     /** 成形しない並びの字ごとの送り位置（字ごとの送り幅と詰め）。 */
     private float[] computePositions(String text, FontStyle style) {
@@ -189,20 +226,19 @@ public final class OutlineFontFace implements FontFace {
         return out;
     }
 
-    private static final Object UNSHAPED = new Object();
-
     /**
      * 成形した並び（M8-6 ③）。並びの書体のどれも掛ける GSUB・GPOS の lookup を持たなければ null（字ごとの送り幅で測り、字の番号は cmap）。
      * 返す値は読むだけ。
      */
     public ShapedText shaped(String text, FontStyle style) {
         if (text == null || text.isEmpty()) return null;
-        Object hit = positionMemo.get(text, style);
-        if (hit == null) hit = positionMemo.put(text, style, shape(text, style));
-        return hit instanceof ShapedText s ? s : null;
+        return measured(text, style) instanceof ShapedText s ? s : null;
     }
 
-    /** 書体の切り替わりで並びを分け、それぞれを成形して（lookup が無い区間は cmap と字ごとの送り幅で）つなぐ。 */
+    /**
+     * 書体の切り替わりで並びを分け、それぞれを成形して（lookup が無い区間は cmap と字ごとの送り幅で）つなぐ。どの区間も成形が字ごとの
+     * 経路と同じなら成形しない並び（{@link Plain}）。
+     */
     private Object shape(String text, FontStyle style) {
         StyleChain chain = chainFor(style);
         float size = style.fontSizePx(), spacing = style.letterSpacingPx();
@@ -216,8 +252,8 @@ public final class OutlineFontFace implements FontFace {
         }
         List<OtShaper.Shaped> parts = new ArrayList<>(2);
         List<GlyphFace> partFaces = new ArrayList<>(2);
+        List<int[]> partRanges = new ArrayList<>(2);
         boolean any = false;
-        int total = 0;
         for (int start = 0; start < n; ) {
             GlyphFace gf = null;
             int end = start;
@@ -233,13 +269,20 @@ public final class OutlineFontFace implements FontFace {
             if (gf == null) gf = chain.primary;
             OtShaper.Shaped sh = OtShaper.shape(gf.face(), text, start, end, size, features, style.kerning(), spacing != 0, false);
             if (sh != null && !sameAsCmap(gf.face(), text, start, end, sh, size, style.kerning())) any = true;
-            else if (sh == null) sh = unshaped(gf.face(), text, start, end, size, style.kerning());
-            parts.add(sh);
+            parts.add(sh); // null は成形しない区間（字ごとの並びは成形した区間があるときだけ作る）
             partFaces.add(gf);
-            total += sh.length();
+            partRanges.add(new int[]{start, end});
             start = end;
         }
-        if (!any) return UNSHAPED;
+        if (!any) return new Plain(plainAdvance(text, style), null);
+        int total = 0;
+        for (int p = 0; p < parts.size(); p++) {
+            if (parts.get(p) == null) {
+                int[] r = partRanges.get(p);
+                parts.set(p, unshaped(partFaces.get(p).face(), text, r[0], r[1], size, style.kerning()));
+            }
+            total += parts.get(p).length();
+        }
         GlyphFace[] faces = new GlyphFace[total];
         int[] glyphs = new int[total], clusters = new int[total];
         float[] x = new float[total], dx = new float[total], dy = new float[total];
@@ -272,9 +315,9 @@ public final class OutlineFontFace implements FontFace {
 
     /**
      * 成形が字ごとの経路と同じ結果か（字形が cmap のまま・増減なし・マークのずれなし・送り幅と詰めが同じ）。同じなら成形した並びを持たず
-     * （{@link #UNSHAPED}）、測る・描くは字ごとの経路のまま（記憶の量と確保を増やさない）。
+     * （{@link Plain}）、測る・描くは字ごとの経路のまま（記憶の量と確保を増やさない）。
      */
-    private static boolean sameAsCmap(LoadedFace face, String text, int start, int end, OtShaper.Shaped sh, float size, boolean kerning) {
+    static boolean sameAsCmap(LoadedFace face, String text, int start, int end, OtShaper.Shaped sh, float size, boolean kerning) {
         int k = 0, prevGlyph = -1;
         for (int i = start; i < end; ) {
             int cp = text.codePointAt(i);

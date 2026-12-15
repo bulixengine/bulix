@@ -51,22 +51,22 @@ public abstract class BitmapFontFace implements FontFace {
         return style.fontSizePx() / unitsPerEm;
     }
 
+    /** ASCII の 1 字の素の送り幅（字ごとの表。初めての字だけ文字列を作って測る）。 */
+    private float asciiNatural(char c, boolean bold) {
+        float[] ascii = asciiCharCache;
+        int slot = bold ? (128 + c) : c;
+        float cached = ascii[slot];
+        if (!Float.isNaN(cached)) return cached;
+        float w = naturalAdvance(String.valueOf(c), bold);
+        ascii[slot] = w;
+        return w;
+    }
+
     /** {@code naturalAdvance(text, bold)} の語・文字列単位キャッシュ。 */
     public final float cachedNaturalAdvance(String text, boolean bold) {
         if (text == null || text.isEmpty()) return 0;
         int len = text.length();
-        if (len == 1) {
-            char c = text.charAt(0);
-            if (c < 128) {
-                float[] ascii = asciiCharCache;
-                int slot = bold ? (128 + c) : c;
-                float cached = ascii[slot];
-                if (!Float.isNaN(cached)) return cached;
-                float w = naturalAdvance(text, bold);
-                ascii[slot] = w;
-                return w;
-            }
-        }
+        if (len == 1 && text.charAt(0) < 128) return asciiNatural(text.charAt(0), bold);
         if (len > ADVANCE_MAX_CACHE_LEN) {
             return naturalAdvance(text, bold);
         }
@@ -89,6 +89,40 @@ public abstract class BitmapFontFace implements FontFace {
         float advance = cachedNaturalAdvance(text, style.bold()) * scaleFor(style);
         if (style.letterSpacingPx() != 0) advance += style.letterSpacingPx() * glyphCount(text);
         return advance;
+    }
+
+    /**
+     * {@code text} の {@code [start, end)} の送り幅（M8-13）。覚えた語の幅と ASCII の 1 字は部分文字列を作らずに引き、外れたときと
+     * 珍しい形（双方向の書式文字を含む・長い）だけ文字列を作る。値は {@link #advance(String, FontStyle)} と同じ。
+     */
+    @Override
+    public float advance(String text, int start, int end, FontStyle style) {
+        if (text == null || end <= start) return 0;
+        int len = end - start;
+        boolean bold = style.bold();
+        float natural;
+        if (len == 1 && text.charAt(start) < 128) {
+            natural = asciiNatural(text.charAt(start), bold);
+        } else if (len == text.length() || len > ADVANCE_MAX_CACHE_LEN || hasBidiFormat(text, start, end)) {
+            return advance(len == text.length() ? text : text.substring(start, end), style); // 全体・長い・双方向の書式文字は文字列で
+        } else if (advanceMemo.get(text, start, end, Boolean.valueOf(bold)) instanceof Float hit) {
+            natural = hit;
+        } else {
+            String sub = text.substring(start, end);
+            natural = naturalAdvance(sub, bold);
+            advanceMemo.put(sub, bold, natural);
+        }
+        float advance = natural * scaleFor(style);
+        if (style.letterSpacingPx() != 0) advance += style.letterSpacingPx() * text.codePointCount(start, end);
+        return advance;
+    }
+
+    private static boolean hasBidiFormat(String text, int start, int end) {
+        for (int i = start; i < end; i++) {
+            char c = text.charAt(i);
+            if (c >= 0x061C && BidiFormat.is(c)) return true;
+        }
+        return false;
     }
 
     @Override

@@ -17,26 +17,183 @@ final class OtLayout {
     final ByteBuffer t;
     private final int scriptList, featureList, lookupList;
     final Gdef gdef;
+    /** GSUB の表か（GPOS なら偽。拡張と文脈の lookup の型の番号が違う）。 */
+    private final boolean substitution;
+    /**
+     * lookup ごとの、位置の最初の字として当たりうる字形の要約（{@link GlyphDigest}。lookup {@code i} は {@code [3i, 3i + 3)}）。
+     * 表を読むときに 1 度だけ作る不変の値。
+     */
+    private final long[] firstGlyphs;
 
-    private OtLayout(ByteBuffer table, Gdef gdef) {
+    private OtLayout(ByteBuffer table, Gdef gdef, boolean substitution) {
         this.t = table;
         this.scriptList = u16(table, 4);
         this.featureList = u16(table, 6);
         this.lookupList = u16(table, 8);
         this.gdef = gdef;
+        this.substitution = substitution;
+        this.firstGlyphs = digests();
     }
 
-    /** 表（無ければ null）から作る。版が 1 でない・短い表は null。 */
-    static OtLayout of(ByteBuffer table, Gdef gdef) {
+    /** 表（無ければ null）から作る。版が 1 でない・短い表は null。{@code substitution} は GSUB の表か（GPOS なら偽）。 */
+    static OtLayout of(ByteBuffer table, Gdef gdef, boolean substitution) {
         if (table == null || table.capacity() < 10) return null;
         ByteBuffer b = table.slice().order(ByteOrder.BIG_ENDIAN);
         if (u16(b, 0) != 1) return null;
         try {
-            OtLayout l = new OtLayout(b, gdef);
+            OtLayout l = new OtLayout(b, gdef, substitution);
             return l.lookupCount() == 0 ? null : l;
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /**
+     * lookup {@code li} が字形 {@code g} から始まる位置に当たりうるか。偽なら、どの副表もその位置に当たらない（副表は最初の字を
+     * Coverage で照らすので、照らす Coverage の和に無い字では当たらない）。
+     */
+    boolean canMatch(int li, int g) {
+        return GlyphDigest.mayHave(firstGlyphs, GlyphDigest.WORDS * li, g);
+    }
+
+    private long[] digests() {
+        int n = lookupCount();
+        long[] d = new long[GlyphDigest.WORDS * n];
+        for (int li = 0; li < n; li++) {
+            int at = GlyphDigest.WORDS * li;
+            if (!firstGlyphs(li, (lo, hi) -> GlyphDigest.addRange(d, at, lo, hi))) GlyphDigest.addAll(d, at);
+        }
+        return d;
+    }
+
+    /** 字形の範囲を受け取る口（両端を含む）。 */
+    interface RangeSink {
+        void add(int lo, int hi);
+    }
+
+    /**
+     * lookup {@code li} の副表が位置の最初の字として照らす字形（副表の最初の Coverage の和）を {@code sink} に渡す。知らない形式・
+     * 読めない表があれば偽（呼ぶ側は全ての字形として扱う）。要約（{@link #canMatch}）と成形の要求ごとの集合（{@link OtShaper}）が
+     * 同じ規則で集める。
+     */
+    boolean firstGlyphs(int li, RangeSink sink) {
+        try {
+            int type = lookupType(li);
+            for (int k = 0, sc = subtableCount(li); k < sc; k++) {
+                int st = subtable(li, k), ty = type;
+                if (type == (substitution ? 7 : 9)) { // 拡張: 中の型と副表
+                    ty = u16(t, st + 2);
+                    st += t.getInt(st + 4);
+                }
+                int cov = firstCoverage(ty, st);
+                if (cov == -2 || cov >= 0 && !coverageRanges(cov, sink)) return false;
+            }
+            return true;
+        } catch (RuntimeException e) {
+            return false; // 読めない lookup は飛ばさない（掛ける側が壊れた表として扱う）
+        }
+    }
+
+    /**
+     * lookup {@code li} が当たるときに、最初の字のほかに並びに必ずある字形（M8-13）。2 字以上を照らす副表（合字・文脈の形式 3・前後を
+     * 見る文脈の形式 3・逆向きの文脈）は 2 つ目に照らす字（合字の 2 つ目の部品・前の最初の字・入力の 2 字目・後ろの最初の字のどれか 1 つ）
+     * を足す。1 字で当たりうる副表・知らない形式・読めない表があれば全ての字形にする。成形は、最初の字の集合と、この集合の両方に当たる字が
+     * 並びに無い lookup を当たらないとして扱う。
+     */
+    void secondGlyphs(int li, GlyphSet sink) {
+        try {
+            int type = lookupType(li);
+            for (int k = 0, sc = subtableCount(li); k < sc; k++) {
+                int st = subtable(li, k), ty = type;
+                if (type == (substitution ? 7 : 9)) {
+                    ty = u16(t, st + 2);
+                    st += t.getInt(st + 4);
+                }
+                if (!secondOf(ty, st, sink)) {
+                    sink.addAll();
+                    return;
+                }
+            }
+        } catch (RuntimeException e) {
+            sink.addAll();
+        }
+    }
+
+    /** 副表 {@code st} の 2 つ目に照らす字形を足す。1 字で当たりうる・知らない形式なら偽。 */
+    private boolean secondOf(int type, int st, GlyphSet sink) {
+        int format = u16(t, st);
+        if (substitution && type == 4) { // 合字: 2 つ目の部品
+            if (format != 1) return false;
+            for (int i = 0, sets = u16(t, st + 4); i < sets; i++) {
+                int set = st + u16(t, st + 6 + 2 * i);
+                for (int r = 0, count = u16(t, set); r < count; r++) {
+                    int lig = set + u16(t, set + 2 + 2 * r);
+                    if (u16(t, lig + 2) < 2) return false;
+                    int g = u16(t, lig + 4);
+                    sink.add(g, g);
+                }
+            }
+            return true;
+        }
+        if (type == (substitution ? 5 : 7)) { // 文脈の形式 3: 入力の 2 字目
+            return format == 3 && u16(t, st + 2) >= 2 && coverageRanges(st + u16(t, st + 8), sink);
+        }
+        if (type == (substitution ? 6 : 8)) { // 前後を見る文脈の形式 3: 前の最初の字・入力の 2 字目・後ろの最初の字
+            if (format != 3) return false;
+            int bc = u16(t, st + 2);
+            if (bc > 0) return coverageRanges(st + u16(t, st + 4), sink);
+            int in = st + 4, ic = u16(t, in);
+            if (ic >= 2) return coverageRanges(st + u16(t, in + 4), sink);
+            int la = in + 2 + 2 * ic;
+            return u16(t, la) > 0 && coverageRanges(st + u16(t, la + 2), sink);
+        }
+        if (substitution && type == 8) { // 逆向きの文脈: 前の最初の字・後ろの最初の字
+            if (format != 1) return false;
+            int bc = u16(t, st + 4);
+            if (bc > 0) return coverageRanges(st + u16(t, st + 6), sink);
+            int la = st + 6;
+            return u16(t, la) > 0 && coverageRanges(st + u16(t, la + 2), sink);
+        }
+        return false;
+    }
+
+    /**
+     * 型 {@code type} の副表 {@code st} が最初の字を照らす Coverage の位置。当たる字が無ければ -1、知らない形式なら -2（全ての字）。
+     * 文脈（GSUB 5・GPOS 7）と前後を見る文脈（GSUB 6・GPOS 8）の形式 3 は最初の入力の Coverage、それ以外は副表の 2 バイト目の Coverage。
+     */
+    private int firstCoverage(int type, int st) {
+        int format = u16(t, st);
+        if (type == (substitution ? 5 : 7)) {
+            if (format == 1 || format == 2) return st + u16(t, st + 2);
+            return format == 3 ? st + u16(t, st + 6) : -2;
+        }
+        if (type == (substitution ? 6 : 8)) {
+            if (format == 1 || format == 2) return st + u16(t, st + 2);
+            if (format != 3) return -2;
+            int in = st + 4 + 2 * u16(t, st + 2);
+            return u16(t, in) == 0 ? -1 : st + u16(t, in + 2);
+        }
+        return st + u16(t, st + 2);
+    }
+
+    /** Coverage の表 {@code cov} の字形を範囲で渡す。知らない形式なら偽。 */
+    private boolean coverageRanges(int cov, RangeSink sink) {
+        int format = u16(t, cov), n = u16(t, cov + 2);
+        if (format == 1) {
+            for (int i = 0; i < n; i++) {
+                int g = u16(t, cov + 4 + 2 * i);
+                sink.add(g, g);
+            }
+            return true;
+        }
+        if (format == 2) {
+            for (int i = 0; i < n; i++) {
+                int r = cov + 4 + 6 * i;
+                sink.add(u16(t, r), u16(t, r + 2));
+            }
+            return true;
+        }
+        return false;
     }
 
     int lookupCount() {
@@ -153,10 +310,16 @@ final class OtLayout {
     /** lookup の flag と GDEF から、字形 {@code g} を飛ばすか。 */
     boolean skips(int g, int flag, int filterSet) {
         if (gdef == null || (flag & 0xFF1E) == 0) return false;
-        int cls = gdef.glyphClass(g);
-        if ((flag & 0x2) != 0 && cls == CLASS_BASE) return true;
-        if ((flag & 0x4) != 0 && cls == CLASS_LIGATURE) return true;
-        if (cls == CLASS_MARK) {
+        boolean mark;
+        if ((flag & 0x6) != 0) {
+            int cls = gdef.glyphClass(g);
+            if ((flag & 0x2) != 0 && cls == CLASS_BASE) return true;
+            if ((flag & 0x4) != 0 && cls == CLASS_LIGATURE) return true;
+            mark = cls == CLASS_MARK;
+        } else {
+            mark = gdef.isMark(g); // 基の字・合字を飛ばさない lookup はマークかだけを見る（要約で多くの字を引かずに済む）
+        }
+        if (mark) {
             if ((flag & 0x8) != 0) return true;
             if (filterSet >= 0) return !gdef.inMarkSet(filterSet, g);
             int type = flag >>> 8;
@@ -231,6 +394,11 @@ final class OtLayout {
     static final class Gdef {
         private final ByteBuffer t;
         private final int glyphClassDef, markAttachClassDef, markGlyphSets;
+        /**
+         * マークの種類の字形の集合（字形の番号のビット。最大のマークの番号まで。字形の番号は 16 ビットなので最大 8 KB）。表を読むときに
+         * 1 度だけ作る不変の値で、字ごとに ClassDef を二分探索しない。読めない表は null（引いて確かめる）。
+         */
+        private final long[] marks;
 
         private Gdef(ByteBuffer t) {
             this.t = t;
@@ -238,6 +406,29 @@ final class OtLayout {
             this.markAttachClassDef = u16(t, 10);
             int minor = u16(t, 2);
             this.markGlyphSets = minor >= 2 && t.capacity() >= 14 ? u16(t, 12) : 0;
+            this.marks = markBits();
+        }
+
+        private long[] markBits() {
+            GlyphSet set = new GlyphSet();
+            if (glyphClassDef == 0) return set.build();
+            try {
+                int at = glyphClassDef, format = u16(t, at);
+                if (format == 1) {
+                    int start = u16(t, at + 2), n = u16(t, at + 4);
+                    for (int i = 0; i < n; i++) {
+                        if (u16(t, at + 6 + 2 * i) == CLASS_MARK) set.add(start + i, start + i);
+                    }
+                } else if (format == 2) {
+                    for (int i = 0, n = u16(t, at + 2); i < n; i++) {
+                        int r = at + 4 + 6 * i;
+                        if (u16(t, r + 4) == CLASS_MARK) set.add(u16(t, r), u16(t, r + 2));
+                    }
+                }
+                return set.build();
+            } catch (RuntimeException e) {
+                return null;
+            }
         }
 
         static Gdef of(ByteBuffer table) {
@@ -264,8 +455,21 @@ final class OtLayout {
             return coverage(t, cov, g) >= 0;
         }
 
+        /** マークの種類の字形を {@code sink} に渡す。読めない表なら偽。 */
+        boolean marks(RangeSink sink) {
+            long[] m = marks;
+            if (m == null) return false;
+            for (int w = 0; w < m.length; w++) {
+                for (long bits = m[w]; bits != 0; bits &= bits - 1) {
+                    int g = (w << 6) + Long.numberOfTrailingZeros(bits);
+                    sink.add(g, g);
+                }
+            }
+            return true;
+        }
+
         boolean isMark(int g) {
-            return glyphClass(g) == CLASS_MARK;
+            return marks == null ? glyphClass(g) == CLASS_MARK : GlyphSet.has(marks, g);
         }
     }
 
