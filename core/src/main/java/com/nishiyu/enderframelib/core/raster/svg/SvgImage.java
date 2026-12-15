@@ -24,6 +24,9 @@ public final class SvgImage {
     private final double width;
     private final double height;
 
+    /** 画像としての固有の幅・高さ（{@code width}・{@code height} の絶対の長さ）と比（幅と高さ、無ければ {@code viewBox}）。無い値は NaN。 */
+    private double naturalWidth = Double.NaN, naturalHeight = Double.NaN, naturalRatio = Double.NaN;
+
     private SvgImage(HtmlNode root, double width, double height) {
         this.root = root;
         this.width = width;
@@ -49,6 +52,13 @@ public final class SvgImage {
             h = Double.isNaN(ratio) ? 150 : w / ratio;
         }
         SvgImage image = new SvgImage(svg, w, h);
+        SvgSize.Size declared = SvgSize.of(svg);
+        double[] vb = SvgSize.viewBox(svg);
+        image.naturalWidth = declared.width();
+        image.naturalHeight = declared.height();
+        // 比は幅と高さが揃えばその比、でなければ viewBox の比（SVG 2 §8.2 の固有の比）
+        image.naturalRatio = declared.width() > 0 && declared.height() > 0 ? declared.width() / declared.height()
+                : vb != null ? vb[2] / vb[3] : Double.NaN;
         StringBuilder css = new StringBuilder();
         collectStyles(svg, css, 0);
         if (css.length() > 0) image.sheet = com.nishiyu.enderframelib.core.css.CssParser.parse(css.toString(), 800);
@@ -157,6 +167,22 @@ public final class SvgImage {
 
     public double height() {
         return height;
+    }
+
+    /**
+     * CSS の固有の大きさ（CSS Images 3 §5.1）: {@code width}・{@code height} の絶対の長さと {@code viewBox} の比だけ（無い値は NaN）。背景・マスクの
+     * 層の大きさはこれで決める（{@link #width}・{@link #height} は寸法の無い SVG に 300×150 を当てた置換要素の大きさ。M9-3B ②）。
+     */
+    public double naturalWidth() {
+        return naturalWidth;
+    }
+
+    public double naturalHeight() {
+        return naturalHeight;
+    }
+
+    public double naturalRatio() {
+        return naturalRatio;
     }
 
     /** {@code pxW × pxH}（一辺は {@link #MAX_RASTER} まで）に描く。 */

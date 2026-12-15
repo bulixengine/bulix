@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.box.NaturalSize;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.CssSyntax;
 import com.nishiyu.enderframelib.core.css.CssGradient;
@@ -319,11 +320,11 @@ public final class BoxDecorations {
     }
 
     /** 層のタイルの格子。描く範囲 {@code paint} に掛からなければ null。 */
-    public static Grid tiles(BackgroundLayer layer, Rect area, Rect paint, int[] intrinsic, float rootW, float rootH,
+    public static Grid tiles(BackgroundLayer layer, Rect area, Rect paint, NaturalSize natural, float rootW, float rootH,
                              float fontSize, float rootFontSize) {
         if (area.w() <= 0 || area.h() <= 0 || paint.w() <= 0 || paint.h() <= 0) return null;
 
-        float[] tile = tileSize(layer.size(), area, intrinsic, rootW, rootH, fontSize, rootFontSize);
+        float[] tile = LayerTileSize.of(layer.size(), area.w(), area.h(), natural, rootW, rootH, fontSize, rootFontSize);
         float tileW = tile[0], tileH = tile[1];
         if (tileW <= 0 || tileH <= 0) return null;
 
@@ -384,28 +385,6 @@ public final class BoxDecorations {
     }
 
     /** {@code background-size}。固有サイズが無い（グラデーション・未読み込み）ときの auto は配置領域の寸法。 */
-    private static float[] tileSize(LayerSizes.Size size, Rect area, int[] intrinsic, float rootW, float rootH,
-                                    float fontSize, float rootFontSize) {
-        boolean hasIntrinsic = intrinsic != null && intrinsic.length >= 2 && intrinsic[0] > 0 && intrinsic[1] > 0;
-        float iw = hasIntrinsic ? intrinsic[0] : area.w();
-        float ih = hasIntrinsic ? intrinsic[1] : area.h();
-        if (size.auto()) return new float[]{iw, ih};
-        if (size.fit() != LayerSizes.Fit.LENGTH) {
-            if (!hasIntrinsic) return new float[]{area.w(), area.h()};
-            float sx = area.w() / iw, sy = area.h() / ih;
-            float s = size.fit() == LayerSizes.Fit.COVER ? Math.max(sx, sy) : Math.min(sx, sy);
-            return new float[]{iw * s, ih * s};
-        }
-        // 片方だけ auto なら、固有の比率を保つ（比率が無ければ固有サイズか配置領域の寸法）
-        if (!size.hasWidth()) {
-            float h = size.heightPx(area.h(), rootW, rootH, fontSize, rootFontSize);
-            return new float[]{hasIntrinsic ? h * iw / ih : iw, h};
-        }
-        float w = size.widthPx(area.w(), rootW, rootH, fontSize, rootFontSize);
-        if (!size.hasHeight()) return new float[]{w, hasIntrinsic ? w * ih / iw : ih};
-        return new float[]{w, size.heightPx(area.h(), rootW, rootH, fontSize, rootFontSize)};
-    }
-
     // ==========================================
     // box-shadow（CSS Backgrounds 3 §7.1）
     // ==========================================

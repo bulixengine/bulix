@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.LayerBoxes;
 import com.nishiyu.enderframelib.core.box.LayerImages;
+import com.nishiyu.enderframelib.core.box.NaturalSize;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -40,13 +41,15 @@ final class LayerImagePainter {
     }
 
     /**
-     * 背景・マスクの層の画像の固有の画素数: 箱を作るときにビューの画像の読み方から写した値（{@link LayerImages}。M9-3B）。箱に無ければ
+     * 背景・マスクの層の画像の固有の大きさ: 箱を作るときにビューの画像の読み方から写した値（{@link LayerImages}。M9-3B）。箱に無ければ
      * ホストの解決（MOD の画像の登録簿。箱を作った後に登録された画像）。分からなければ null（配置領域の大きさで描く）。
      */
-    private static int[] imageSize(SceneLayer box, String url) {
+    private static NaturalSize imageSize(SceneLayer box, String url) {
         LayerImages sizes = images(box);
-        int[] px = sizes != null ? sizes.of(url) : null;
-        return px != null ? px : PaintServices.intrinsicSize(url);
+        NaturalSize n = sizes != null ? sizes.of(url) : null;
+        if (n != null) return n;
+        int[] px = PaintServices.intrinsicSize(url);
+        return px != null && px.length >= 2 && px[0] > 0 && px[1] > 0 ? NaturalSize.ofPixels(px[0], px[1]) : null;
     }
 
     private static LayerImages images(SceneLayer box) {
@@ -72,12 +75,9 @@ final class LayerImagePainter {
             // SVG の文書は箱の組み立てがビューの画像の読み方から引いて写したもの（大きさも文書から。M9-3B ②）
             LayerImages known = url != null && SvgImage.looksLikeSvg(url) ? images(box) : null;
             SvgImage svgLayer = known != null ? known.svg(url) : null;
-            int[] intrinsic = imageSize(box, url);
-            if (intrinsic != null && layer.density() != 1.0) {
-                // image-set() の解像度（2x なら画像の画素数の半分が CSS px の大きさ）
-                intrinsic = new int[]{(int) Math.max(1, Math.round(intrinsic[0] / layer.density())),
-                        (int) Math.max(1, Math.round(intrinsic[1] / layer.density()))};
-            }
+            NaturalSize intrinsic = url == null ? null : imageSize(box, url);
+            // image-set() の解像度（2x なら画像の画素数の半分が CSS px の大きさ）
+            if (intrinsic != null) intrinsic = intrinsic.per(layer.density());
             BoxDecorations.Rect paint = bounds.area(box, layer.clip());
             Corners paintRadii = layer.clip() == LayerBoxes.Box.BORDER_BOX || layer.clip() == LayerBoxes.Box.TEXT ? radii : border.innerRadii();
             RenderMeta imageMeta = null;
@@ -94,9 +94,9 @@ final class LayerImagePainter {
             if (url != null) {
                 // 画像は隙間なく並ぶ軸を数枚ずつ 1 項目にまとめる（並べた画素は描画器が元の画素ごとに 1 度だけ作る）
                 boolean svg = SvgImage.looksLikeSvg(url);
-                int[] px = svg ? null : imageSize(box, url);
-                int kx = px == null || !grid.contiguousX() ? 1 : Math.clamp(REPEAT_SIDE / Math.max(1, px[0]), 1, grid.nx());
-                int ky = px == null || !grid.contiguousY() ? 1 : Math.clamp(REPEAT_SIDE / Math.max(1, px[1]), 1, grid.ny());
+                NaturalSize px = svg ? null : imageSize(box, url);
+                int kx = px == null || !px.hasWidth() || !grid.contiguousX() ? 1 : Math.clamp(REPEAT_SIDE / Math.max(1, (int) px.width()), 1, grid.nx());
+                int ky = px == null || !px.hasHeight() || !grid.contiguousY() ? 1 : Math.clamp(REPEAT_SIDE / Math.max(1, (int) px.height()), 1, grid.ny());
                 for (int by = 0; by < grid.ny() && part < BoxDecorations.MAX_TILES; by += ky) {
                     int cy = Math.min(ky, grid.ny() - by);
                     for (int bx = 0; bx < grid.nx() && part < BoxDecorations.MAX_TILES; bx += kx) {

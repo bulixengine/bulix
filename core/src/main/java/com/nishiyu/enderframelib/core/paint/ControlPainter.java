@@ -89,8 +89,10 @@ final class ControlPainter {
         ItemProps imageEvents = mediaEvents;
         if ((box.def.role() == ElementRole.IMG || poster) && SvgImage.looksLikeSvg(src)) {
             SvgImage svg = r != null ? r.svg() : null;
+            // 置く大きさは固有の大きさを既定の物の大きさ（内容の箱）で補ったもの（CSS Images 3 §5.3。比だけなら箱に収める。M9-3B ②）
+            float[] natural = svg == null ? null : LayerTileSize.defaultSize(Float.NaN, Float.NaN, LayerTileSize.of(svg), innerW, innerH);
             RasterImage raster = svg == null ? null
-                    : RasterPainting.svgImage(svg.snapshot(), svg.width(), svg.height(), fitMode, innerW, innerH, color, decor.devicePixelRatio());
+                    : RasterPainting.svgImage(svg.snapshot(), natural[0], natural[1], fitMode, innerW, innerH, color, decor.devicePixelRatio());
             src = "";
             imageEvents = mediaEvents.copy().content(raster);
         }

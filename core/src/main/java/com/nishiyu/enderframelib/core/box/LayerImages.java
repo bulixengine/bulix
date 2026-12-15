@@ -9,7 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * 箱の背景・マスクの層が引く画像の写し（M9-3B）: URL ごとの固有の画素数と、画像としての SVG の文書。置換要素の写し（{@link ReplacedInput}）と
+ * 箱の背景・マスクの層が引く画像の写し（M9-3B）: URL ごとの固有の大きさ（{@link NaturalSize}）と、画像としての SVG の文書。置換要素の写し（{@link ReplacedInput}）と
  * 同じく、箱を作るときにビューの画像の読み方（{@link ViewImages}）から 1 度だけ引いて箱に載せ、描画は箱からだけ読む。画像が届いたらビューが
  * 台帳の {@code REPLACED} で知らせ、箱を作り直す。
  *
@@ -20,12 +20,12 @@ import java.util.List;
 public final class LayerImages {
 
     private final String[] urls;
-    /** URL ごとの {@code [幅, 高さ]}（画素。SVG は文書の固有の大きさ）。 */
-    private final int[] sizes;
+    /** URL ごとの {@code [幅, 高さ, 比]}（ラスタは画素数。SVG は {@link SvgImage#naturalWidth} ほか。無い値は NaN）。 */
+    private final float[] sizes;
     /** URL ごとの SVG の文書（ラスタの画像は null）。 */
     private final SvgImage[] svgs;
 
-    private LayerImages(String[] urls, int[] sizes, SvgImage[] svgs) {
+    private LayerImages(String[] urls, float[] sizes, SvgImage[] svgs) {
         this.urls = urls;
         this.sizes = sizes;
         this.svgs = svgs;
@@ -43,22 +43,28 @@ public final class LayerImages {
         if (bg != null) bg.collectUrls(refs);
         if (mask != null) mask.collectUrls(refs);
         List<String> known = new ArrayList<>(refs.size());
-        int[] px = new int[refs.size() * 2];
+        float[] px = new float[refs.size() * 3];
         SvgImage[] docs = new SvgImage[refs.size()];
         for (String u : refs) {
             if (known.contains(u)) continue;
             SvgImage svg = SvgImage.looksLikeSvg(u) ? ViewImages.svgOf(images, u) : null;
-            int[] s = svg != null ? new int[]{(int) Math.max(1, Math.round(svg.width())), (int) Math.max(1, Math.round(svg.height()))}
-                    : images != null ? images.pixelSize(u) : null;
-            if (s == null || s.length < 2 || s[0] <= 0 || s[1] <= 0) continue;
-            px[known.size() * 2] = s[0];
-            px[known.size() * 2 + 1] = s[1];
+            NaturalSize s;
+            if (svg != null) {
+                s = new NaturalSize((float) svg.naturalWidth(), (float) svg.naturalHeight(), (float) svg.naturalRatio());
+            } else {
+                int[] p = images != null ? images.pixelSize(u) : null;
+                if (p == null || p.length < 2 || p[0] <= 0 || p[1] <= 0) continue;
+                s = NaturalSize.ofPixels(p[0], p[1]);
+            }
+            px[known.size() * 3] = s.width();
+            px[known.size() * 3 + 1] = s.height();
+            px[known.size() * 3 + 2] = s.ratio();
             docs[known.size()] = svg;
             known.add(u);
         }
         if (known.isEmpty()) return null;
         int n = known.size();
-        LayerImages out = new LayerImages(known.toArray(String[]::new), Arrays.copyOf(px, n * 2), Arrays.copyOf(docs, n));
+        LayerImages out = new LayerImages(known.toArray(String[]::new), Arrays.copyOf(px, n * 3), Arrays.copyOf(docs, n));
         return out.equals(prev) ? prev : out;
     }
 
@@ -77,10 +83,10 @@ public final class LayerImages {
         return style != null && (hasUrl(style.visual.backgroundImage) || hasUrl(style.visual.maskImage));
     }
 
-    /** {@code url} の {@code [幅, 高さ]}（画素）。分からなければ null。 */
-    public int[] of(String url) {
+    /** {@code url} の固有の大きさ。分からなければ null。 */
+    public NaturalSize of(String url) {
         int i = indexOf(url);
-        return i < 0 ? null : new int[]{sizes[i * 2], sizes[i * 2 + 1]};
+        return i < 0 ? null : new NaturalSize(sizes[i * 3], sizes[i * 3 + 1], sizes[i * 3 + 2]);
     }
 
     /** {@code url} の SVG の文書。ラスタの画像・分からなければ null。 */
