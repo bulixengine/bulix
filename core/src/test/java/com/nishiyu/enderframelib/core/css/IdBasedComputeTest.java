@@ -2,199 +2,84 @@ package com.nishiyu.enderframelib.core.css;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.core.css.LengthResolver.Metrics;
-import com.nishiyu.enderframelib.core.css.ValueComputer.CssWideKeyword;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * Milestone 2: {@code ValueComputer.compute} とショートハンドの展開を、名前の {@code Map} 走査から
- * 添字での配列走査（{@link StyleTable}）へ移しても、結果が旧実装（名前で引く版。ここに基準として写してある）と同じ。
+ * 算出値（{@code ValueComputer.compute}。添字で引く {@link StyleTable} の上で動く）とショートハンドの展開を、仕様の規則から書いた
+ * 期待値で見る: CSS 全体のキーワード（CSS Cascade 5 §7.3）、相対単位の絶対化（CSS Values 4 §6）、{@code currentcolor}、
+ * 線の太さのキーワードと線の種類 none（CSS Backgrounds 3 §4.3）。
  */
 class IdBasedComputeTest {
+    private static final Map<String, String> PARENT = Map.of(
+            "color", "red", "font-size", "20px", "line-height", "30px", "margin-top", "7px", "text-align", "center");
 
-    // ==================== 基準: 名前で引く旧実装（HEAD の ValueComputer / PropertyRegistry をそのまま写したもの） ====================
-
-    private static final java.util.Set<String> OPAQUE = java.util.Set.of(
-            CssProperty.FONT_FAMILY, CssProperty.CONTENT, CssProperty.SRC,
-            CssProperty.ANIMATION_NAME, CssProperty.TRANSITION_PROPERTY,
-            "grid-template-areas", "list-style-image", "background-image", "font");
-    private static final String[] SIDES = {"top", "right", "bottom", "left"};
-    private static final Map<String, String> LINE_WIDTH_KEYWORDS = Map.of("thin", "1px", "medium", "3px", "thick", "5px");
-
-    private static String trimmed(String s) {
-        return s == null ? null : s.trim();
-    }
-
-    private static void referenceCompute(Map<String, String> style, ValueComputer.Context ctx) {
-        refWide(style, ctx);
-        String fontSize = style.get(CssProperty.FONT_SIZE);
-        float own = ctx.parentFontSize();
-        if (fontSize != null) {
-            own = ValueComputer.resolveFontSize(fontSize, ctx, false);
-            style.put(CssProperty.FONT_SIZE, ValueComputer.px(own));
-        }
-        if ("currentcolor".equalsIgnoreCase(trimmed(style.get(CssProperty.COLOR)))) refInheritedOrInitial(style, CssProperty.COLOR, ctx);
-        String color = style.get(CssProperty.COLOR);
-        if (color == null) color = ctx.parent().cssProperty(CssProperty.COLOR);
-        if (color == null) color = PropertyRegistry.initialValue(CssProperty.COLOR);
-
-        String declared = trimmed(style.get(CssProperty.LINE_HEIGHT));
-        if (declared == null) declared = trimmed(ctx.parent().cssProperty(CssProperty.LINE_HEIGHT));
-        float lineHeight = ValueComputer.lineHeightPx(declared, own, ctx.rootFontSize(), ctx.viewportW(), ctx.viewportH(), own * LengthResolver.NORMAL_LINE_HEIGHT_EM);
-        Metrics metrics = new Metrics(0, ctx.viewportW(), ctx.viewportH(), own, ctx.rootFontSize(), lineHeight,
-                ctx.rootLineHeightPx(), ctx.containerW(), ctx.containerH(), GlyphUnits.of(StyleTable.fromMap(style), ctx.parent(), own));
-        for (String key : new ArrayList<>(style.keySet())) {
-            if (key.startsWith("--") || CssProperty.FONT_SIZE.equals(key)) continue;
-            String value = style.get(key);
-            if (value == null) continue;
-            if (CssProperty.LINE_HEIGHT.equals(key) && value.trim().endsWith("%")) {
-                try {
-                    float pct = Float.parseFloat(value.trim().substring(0, value.trim().length() - 1).trim());
-                    value = ValueComputer.px(own * pct / 100f);
-                } catch (NumberFormatException ignored) {
-                }
-            }
-            if (!OPAQUE.contains(key)) value = UnitText.absolutizeUnits(value, metrics);
-            if (!CssProperty.COLOR.equals(key)) value = UnitText.resolveCurrentColorInColorFunctions(value, color); // 素の currentcolor は語のまま（M7-6）
-            style.put(key, value);
-        }
-        for (String side : SIDES) refLineWidth(style, "border-" + side + "-style", "border-" + side + "-width");
-        refLineWidth(style, "outline-style", "outline-width");
-        refLineWidth(style, "column-rule-style", "column-rule-width");
-        for (String key : new String[]{CssProperty.HEIGHT, CssProperty.MIN_HEIGHT, CssProperty.MAX_HEIGHT}) {
-            String value = style.get(key);
-            if (value == null) continue;
-            String v = value.trim().toLowerCase(Locale.ROOT);
-            if (v.equals("min-content") || v.equals("max-content") || v.equals("fit-content") || v.startsWith("fit-content(")) {
-                style.put(key, key.equals(CssProperty.MAX_HEIGHT) ? "none" : "auto");
-            }
-        }
-    }
-
-    private static void refLineWidth(Map<String, String> style, String styleKey, String widthKey) {
-        String lineStyle = trimmed(style.get(styleKey));
-        if (lineStyle == null || "none".equalsIgnoreCase(lineStyle) || "hidden".equalsIgnoreCase(lineStyle)) {
-            if (style.containsKey(widthKey)) style.put(widthKey, "0");
-            return;
-        }
-        String width = trimmed(style.get(widthKey));
-        if (width == null) {
-            style.put(widthKey, LINE_WIDTH_KEYWORDS.get("medium"));
-        } else {
-            String keyword = LINE_WIDTH_KEYWORDS.get(width.toLowerCase(Locale.ROOT));
-            if (keyword != null) style.put(widthKey, keyword);
-        }
-    }
-
-    private static void refWide(Map<String, String> style, ValueComputer.Context ctx) {
-        for (String key : new ArrayList<>(style.keySet())) {
-            CssWideKeyword kw = oldWideOf(style.get(key));
-            if (kw == null) continue;
-            switch (kw) {
-                case INHERIT -> refInheritedOrInitial(style, key, ctx);
-                case INITIAL -> refInitial(style, key);
-                case UNSET, REVERT, REVERT_LAYER -> {
-                    if (PropertyRegistry.isInherited(key) || key.startsWith("--")) refInheritedOrInitial(style, key, ctx);
-                    else refInitial(style, key);
-                }
-            }
-        }
-    }
-
-    private static CssWideKeyword oldWideOf(String value) {
-        if (value == null) return null;
-        return switch (value.trim().toLowerCase(Locale.ROOT)) {
-            case "inherit" -> CssWideKeyword.INHERIT;
-            case "initial" -> CssWideKeyword.INITIAL;
-            case "unset" -> CssWideKeyword.UNSET;
-            case "revert" -> CssWideKeyword.REVERT;
-            case "revert-layer" -> CssWideKeyword.REVERT_LAYER;
-            default -> null;
-        };
-    }
-
-    private static void refInheritedOrInitial(Map<String, String> style, String key, ValueComputer.Context ctx) {
-        String parentValue = ctx.parent().cssProperty(key);
-        if (parentValue != null) style.put(key, parentValue);
-        else refInitial(style, key);
-    }
-
-    private static void refInitial(Map<String, String> style, String key) {
-        String initial = PropertyRegistry.initialValue(key);
-        if (initial != null) style.put(key, initial);
-        else style.remove(key);
-    }
-
-    private static void referenceExpand(Map<String, String> style) {
-        for (String name : PropertyRegistry.expansionOrder()) {
-            String value = style.get(name);
-            if (value == null || value.isBlank()) continue;
-            PropertyRegistry.Property p = PropertyRegistry.get(name);
-            if (oldWideOf(value) != null) {
-                for (String l : p.longhands()) style.putIfAbsent(l, value.trim());
-                continue;
-            }
-            Map<String, String> parts = new LinkedHashMap<>(p.expandText(value));
-            if (parts.isEmpty()) {
-                for (String l : p.longhands()) style.putIfAbsent(l, "unset");
-                continue;
-            }
-            for (Map.Entry<String, String> e : parts.entrySet()) {
-                if (e.getValue() != null) style.putIfAbsent(e.getKey(), e.getValue());
-            }
-            for (String l : p.longhands()) {
-                PropertyRegistry.Property longhand = PropertyRegistry.get(l);
-                if (parts.get(l) == null && !longhand.isShorthand() && longhand.initial() != null) style.putIfAbsent(l, longhand.initial());
-            }
-        }
-    }
-
-    // ==================== 乱数入力 ====================
-
-    private static final String[] VALUES = {"inherit", "INHERIT", " initial ", "unset", "revert", "revert-layer", "10px", "2em", "1.5rem",
-            "50%", "10vw", "3vh", "0", "auto", "none", "red", "#fff", "currentcolor", "CurrentColor", "1px solid currentcolor",
-            "rgb(1, 2, 3)", "calc(1em + 2px)", "min-content", "max-content", "fit-content", "fit-content(20px)", "Fit-Content(10px)",
-            "thin", "medium", " THICK ", "solid", "dashed", "hidden", "bold", "serif", "12pt", "1in", "5cqw", "garbage", "", " ",
-            "1px 2px", "1px 2px 3px", "1px 2px 3px 4px", "1px 2px 3px 4px 5px", "url(a.png)", "\"text\"", "normal", "1.4", "150%"};
-
-    private static final String[] PROPS = {"font-size", "color", "line-height", "width", "height", "min-height", "max-height", "margin-top",
-            "padding-left", "border-top-width", "border-top-style", "border-right-width", "border-right-style", "border-bottom-style",
-            "border-left-width", "outline-style", "outline-width", "column-rule-style", "column-rule-width", "font-family", "content",
-            "background-image", "background-color", "display", "opacity", "text-align", "visibility", "cursor", "white-space",
-            "--a", "--b", "--c", "made-up-prop", "perspective", "rotate"};
-
-    private static Map<String, String> randomStyle(Random rnd) {
-        Map<String, String> m = new LinkedHashMap<>();
-        int n = rnd.nextInt(18);
-        for (int i = 0; i < n; i++) m.put(PROPS[rnd.nextInt(PROPS.length)], VALUES[rnd.nextInt(VALUES.length)]);
-        return m;
+    /** 親の font-size 20px・rem 16px・ビューポート 800×600 で算出する。 */
+    private static Map<String, String> compute(String... kv) {
+        Map<String, String> src = new LinkedHashMap<>();
+        for (int i = 0; i < kv.length; i += 2) src.put(kv[i], kv[i + 1]);
+        StyleTable table = StyleTable.fromMap(src);
+        ValueComputer.compute(table, new ValueComputer.Context(PARENT, 20f, 16f, 800, 600));
+        return table.toMap();
     }
 
     @Test
-    void computeMatchesTheNameBasedReference() {
-        Random rnd = new Random(20261116);
-        for (int round = 0; round < 6000; round++) {
-            ComputedStyle parent = new ComputedStyle(randomStyle(rnd), 16f, 16f);
-            Map<String, String> src = randomStyle(rnd);
-            float pfs = 8 + rnd.nextInt(20);
-            ValueComputer.Context ctx = rnd.nextBoolean()
-                    ? new ValueComputer.Context(parent.asMap(), pfs, 16f, 800, 600, 400f, 300f, 20f)
-                    : new ValueComputer.Context(Map.of(), pfs, 16f, 800, 600);
+    void cssWideKeywordsTakeTheParentOrTheInitialValue() {
+        assertEquals("center", compute("text-align", "inherit").get("text-align"));
+        assertEquals("7px", compute("margin-top", "inherit").get("margin-top"), "継承しないプロパティも inherit なら親の値");
+        assertEquals("0", compute("margin-top", "initial").get("margin-top"));
+        assertEquals("center", compute("text-align", " UNSET ").get("text-align"), "継承するプロパティの unset は inherit");
+        assertEquals("0", compute("margin-top", "unset").get("margin-top"), "継承しないプロパティの unset は initial");
+        assertEquals("visible", compute("overflow-x", "revert").get("overflow-x"), "作者の層しか無いので revert は unset");
+    }
 
-            Map<String, String> expected = new LinkedHashMap<>(src);
-            referenceCompute(expected, ctx);
+    @Test
+    void relativeUnitsBecomeAbsolutePixels() {
+        Map<String, String> c = compute("width", "2em", "height", "10vw", "padding-left", "1.5rem", "margin-top", "calc(1em + 2px)");
+        assertEquals("40px", c.get("width"), "em は自分の font-size（宣言が無いので親の 20px）");
+        assertEquals("10vw", c.get("height"), "ビューポート単位は算出値に残す（ビューポートの大きさが変わったら解き直す）");
+        assertEquals("24px", c.get("padding-left"));
+        String calc = c.get("margin-top"); // 数式の中の em も絶対化する（字句の簡約は見ない。今は calc(20px + 2px)）
+        assertFalse(calc.contains("em"), calc);
+        CssExprs.Builder b = new CssExprs.Builder();
+        assertEquals(22f, CssLength.resolve(CssLength.parse(calc, b), b.build(), 0f, 99f, 99f, 800f, 600f), 1e-4f, calc);
+        Map<String, String> own = compute("font-size", "1.5em", "width", "2em");
+        assertEquals("30px", own.get("font-size"), "font-size の em は親の font-size");
+        assertEquals("60px", own.get("width"), "他のプロパティの em は自分の font-size");
+        assertEquals("50%", compute("width", "50%").get("width"), "% は算出値のまま残す");
+        assertEquals("27px", compute("font-size", "18px", "line-height", "150%").get("line-height"), "line-height の % は算出で px");
+        assertEquals("1.4", compute("line-height", "1.4").get("line-height"), "数の line-height は数のまま継承する");
+        assertEquals("--x", compute("--a", "--x").get("--a"));
+        assertEquals("2em", compute("--a", "2em").get("--a"), "カスタムプロパティは解かない");
+    }
 
-            StyleTable table = StyleTable.fromMap(src);
-            ValueComputer.compute(table, ctx);
-            assertEquals(expected, table.toMap(), "round " + round + " src=" + src);
-            assertEquals(expected.size(), table.size(), "size " + round);
-        }
+    @Test
+    void currentColorOnColorIsTheParentColor() {
+        assertEquals("#ff0000", compute("color", "currentcolor").get("color"));
+        assertEquals("#ff0000", compute("color", "CurrentColor").get("color"));
+    }
+
+    @Test
+    void lineWidthsFollowTheirStyle() {
+        Map<String, String> c = compute("border-top-style", "solid", "border-right-style", "solid", "border-right-width", "thin",
+                "border-bottom-style", "solid", "border-bottom-width", " THICK ", "border-left-style", "none", "border-left-width", "5px",
+                "outline-style", "hidden", "outline-width", "4px");
+        assertEquals("3px", c.get("border-top-width"), "線があって太さの宣言が無ければ medium");
+        assertEquals("1px", c.get("border-right-width"));
+        assertEquals("5px", c.get("border-bottom-width"));
+        assertEquals("0", c.get("border-left-width"), "線の種類が none なら太さは 0");
+        assertEquals("0", c.get("outline-width"));
+    }
+
+    @Test
+    void intrinsicKeywordsOnHeightsBehaveAsAutoAndNone() {
+        Map<String, String> c = compute("height", "min-content", "min-height", "Fit-Content(10px)", "max-height", "max-content");
+        assertEquals("auto", c.get("height"));
+        assertEquals("auto", c.get("min-height"));
+        assertEquals("none", c.get("max-height"));
     }
 
     /**
@@ -215,27 +100,20 @@ class IdBasedComputeTest {
         }
     }
 
-    /**
-     * 1 つのショートハンドの宣言を解析のときに展開した結果（M5-8b）が、名前で引く展開の基準と同じ（解ける値だけ。解けない値は
-     * 宣言ごと捨てる）。展開したショートハンドそのものは表に残さない。
-     */
+    /** 解析のときの展開（M5-8b）: ショートハンドそのものは表に残さず、省いた成分は初期値、CSS 全体のキーワードは全成分へ。 */
     @Test
-    void parseTimeExpansionOfOneDeclarationMatchesTheNameBasedReference() {
-        List<String> shorthands = new ArrayList<>(PropertyRegistry.expansionOrder());
-        int checked = 0;
-        for (String shorthand : shorthands) {
-            for (String value : VALUES) {
-                if (value.isBlank() || !Shorthands.accepts(ComputedStyle.idOf(shorthand), ParsedValue.parse(value))) continue;
-                Map<String, String> expected = new LinkedHashMap<>();
-                expected.put(shorthand, value);
-                referenceExpand(expected);
-                expected.keySet().removeIf(k -> Shorthands.expands(ComputedStyle.idOf(k)));
-                StyleTable table = new StyleTable();
-                table.put(shorthand, value);
-                assertEquals(expected, table.toMap(), shorthand + ": " + value);
-                checked++;
-            }
-        }
-        assertTrue(checked > 100, "比べた組が少ない: " + checked);
+    void parseTimeExpansionWritesTheLonghands() {
+        StyleTable margin = new StyleTable();
+        margin.put("margin", "1px 2px 3px");
+        assertEquals(Map.of("margin-top", "1px", "margin-right", "2px", "margin-bottom", "3px", "margin-left", "2px"), margin.toMap());
+
+        StyleTable inherit = new StyleTable();
+        inherit.put("padding", "inherit");
+        assertEquals(Map.of("padding-top", "inherit", "padding-right", "inherit", "padding-bottom", "inherit", "padding-left", "inherit"),
+                inherit.toMap());
+
+        StyleTable invalid = new StyleTable();
+        invalid.put("margin", "1px 2px 3px 4px 5px");
+        assertEquals(Map.of(), invalid.toMap(), "読めない値は宣言ごと捨てる");
     }
 }

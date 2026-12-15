@@ -2,26 +2,29 @@ package com.nishiyu.enderframelib.core.css;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** M1: {@link CssLength} の px 解決が旧 {@code CompiledLength#resolve} と一致し、キーワード・式が正しく分類されること。 */
+/** {@link CssLength} の px 解決（CSS Values 4 の単位と数式）と、キーワード・式の分類。 */
 class CssLengthTest {
     private static final float PCT = 240f, FONT = 18f, ROOT = 16f, VW = 800f, VH = 600f;
 
-    private static final List<String> SAMPLES = List.of("0", "12px", "-3.5px", "50%", "2em", "1.5rem", "10vw", "20vh", "5vmin",
-            "5vmax", "3ch", "1ex", "1in", "2cm", "12pt", "calc(100% - 20px)", "calc(2em + 10px)", "min(50%, 100px)",
-            "clamp(10px, 5vw, 200px)", "auto", "none", "normal", "min-content", "max-content", "fit-content", "medium", "thin",
-            "thick", "garbage", "", "  7px  ", "AUTO");
-
     @Test
-    void resolvesLikeTheOldCompiledLength() {
-        for (String s : SAMPLES) {
+    void resolvesUnitsAndMathToPixels() {
+        // % は基準 240、em は 18、rem は 16、ビューポートは 800×600。ch・ex は書体の寸法が無いので 0.5em（CSS Values 4 §6.1.1）
+        Object[][] cases = {
+                {"0", 0f}, {"12px", 12f}, {"-3.5px", -3.5f}, {"  7px  ", 7f}, {"50%", 120f}, {"2em", 36f}, {"1.5rem", 24f},
+                {"10vw", 80f}, {"20vh", 120f}, {"5vmin", 30f}, {"5vmax", 40f}, {"3ch", 27f}, {"1ex", 9f},
+                {"1in", 96f}, {"2cm", 2 * 96f / 2.54f}, {"12pt", 16f},
+                {"calc(100% - 20px)", 220f}, {"calc(2em + 10px)", 46f}, {"min(50%, 100px)", 100f}, {"clamp(10px, 5vw, 200px)", 40f},
+                // 長さでない語・読めない値は 0（使い手はキーワードを isAuto などで先に見分ける）
+                {"auto", 0f}, {"AUTO", 0f}, {"none", 0f}, {"normal", 0f}, {"min-content", 0f}, {"max-content", 0f},
+                {"fit-content", 0f}, {"garbage", 0f}, {"", 0f},
+        };
+        for (Object[] c : cases) {
+            String s = (String) c[0];
             CssExprs.Builder b = new CssExprs.Builder();
             long v = CssLength.parse(s, b);
-            CssExprs ex = b.build();
-            float expected = LengthResolver.compile(s).resolve(PCT, VW, VH, FONT, ROOT);
-            assertEquals(expected, CssLength.resolve(v, ex, PCT, FONT, ROOT, VW, VH), 0f, "'" + s + "'");
+            assertEquals((float) c[1], CssLength.resolve(v, b.build(), PCT, FONT, ROOT, VW, VH), 1e-4f, "'" + s + "'");
         }
     }
 

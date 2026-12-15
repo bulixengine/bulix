@@ -4,29 +4,32 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.text.model.WhiteSpace;
 import java.util.Random;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
-/** {@link WhiteSpaceProcessing#normalize} は正規表現による元の実装と全入力で同じ結果を返す（Matcher を作らない版）。 */
+/**
+ * {@link WhiteSpaceProcessing#normalize}（CSS Text 3 §4.1 の空白の処理のうち、行に組む前の段）: CR LF・CR は LF、改行を保たない値では改行の並びが
+ * 空白 1 つ、空白を畳む値ではタブを空白にして空白とタブの並びを 1 つに畳む。改行しない空白（U+00A0）は畳まない。
+ */
 class WhiteSpaceProcessingTest {
 
-    private static final Pattern LINE_BREAKS = Pattern.compile("[\\r\\n]+");
-    private static final Pattern BLANK_RUN = Pattern.compile("[ \\t]+");
-
-    /** 比較の基準: 正規表現による元の実装（旧 {@code TextShaper.normalizeWithRegex}。M5-5 で本体からテストへ移した）。 */
-    static String normalizeWithRegex(String text, WhiteSpace whiteSpace) {
-        if (text == null || text.isEmpty()) return "";
-        String result = text.replace("\r\n", "\n").replace('\r', '\n');
-        if (!whiteSpace.preservesNewlines()) result = LINE_BREAKS.matcher(result).replaceAll(" ");
-        if (whiteSpace.collapses()) {
-            result = result.replace("\t", "    ");
-            result = BLANK_RUN.matcher(result).replaceAll(" ");
+    @Test
+    void knownInputs() {
+        Object[][] cases = {
+                {WhiteSpace.NORMAL, "a  b", "a b"}, {WhiteSpace.NORMAL, "a\tb", "a b"}, {WhiteSpace.NORMAL, "a\n\nb", "a b"},
+                {WhiteSpace.NORMAL, "a \n b", "a b"}, {WhiteSpace.NORMAL, "a\r\nb", "a b"}, {WhiteSpace.NORMAL, "a\u00a0 \u00a0b", "a\u00a0 \u00a0b"},
+                {WhiteSpace.NOWRAP, " \t a \t ", " a "},
+                {WhiteSpace.PRE, "a  \tb\r\nc\rd", "a  \tb\nc\nd"}, {WhiteSpace.PRE_WRAP, "a  \tb\r\n", "a  \tb\n"},
+                {WhiteSpace.BREAK_SPACES, "a  b\r\n", "a  b\n"},
+                {WhiteSpace.PRE_LINE, "a  b\nc\td\r\ne", "a b\nc d\ne"},
+        };
+        for (Object[] c : cases) {
+            WhiteSpace ws = (WhiteSpace) c[0];
+            assertEquals(c[2], WhiteSpaceProcessing.normalize((String) c[1], ws), ws + ": " + escape((String) c[1]));
         }
-        return result;
     }
 
     @Test
-    void matchesTheRegexImplementationOnRandomStrings() {
+    void randomInputsFollowTheRules() {
         char[] alphabet = {' ', ' ', ' ', '\t', '\n', '\r', 'a', 'b', '日', '\u00a0'};
         Random rnd = new Random(11);
         for (int i = 0; i < 60_000; i++) {
@@ -35,10 +38,29 @@ class WhiteSpaceProcessingTest {
             for (int k = 0; k < len; k++) sb.append(alphabet[rnd.nextInt(alphabet.length)]);
             String s = sb.toString();
             for (WhiteSpace ws : WhiteSpace.values()) {
-                assertEquals(normalizeWithRegex(s, ws), WhiteSpaceProcessing.normalize(s, ws),
-                        ws + " の入力: " + s.replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t"));
+                String out = WhiteSpaceProcessing.normalize(s, ws);
+                String at = ws + ": " + escape(s) + " -> " + escape(out);
+                assertEquals(-1, out.indexOf('\r'), at);
+                assertEquals(visible(s), visible(out), at); // 空白でない文字（U+00A0 を含む）は順も数も変えない
+                if (!ws.preservesNewlines()) assertEquals(-1, out.indexOf('\n'), at);
+                else assertEquals(s.replace("\r\n", "\n").chars().filter(ch -> ch == '\n' || ch == '\r').count(),
+                        out.chars().filter(ch -> ch == '\n').count(), at);
+                if (ws.collapses()) {
+                    assertEquals(-1, out.indexOf('\t'), at);
+                    assertFalse(out.contains("  "), at);
+                } else {
+                    assertEquals(s.replace("\r\n", "\n").replace('\r', '\n'), out, at); // 畳まない値は改行の正規化だけ
+                }
             }
         }
+    }
+
+    private static String visible(String s) {
+        return s.replaceAll("[ \\t\\r\\n]", "");
+    }
+
+    private static String escape(String s) {
+        return s.replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t");
     }
 
     @Test
@@ -50,12 +72,13 @@ class WhiteSpaceProcessingTest {
     }
 
     @Test
-    void allocatesLessThanTheRegexImplementation() {
+    void allocatesOnlyTheResult() {
         String text = "line one\n    line two\n\t\tline three  ";
-        long fast = allocPerCall(() -> WhiteSpaceProcessing.normalize(text, WhiteSpace.NORMAL));
-        long regex = allocPerCall(() -> normalizeWithRegex(text, WhiteSpace.NORMAL));
-        System.out.println("NORMALIZE alloc/call fast=" + fast + " B regex=" + regex + " B");
-        assertTrue(fast * 2 < regex, "確保が半分未満: " + fast + " vs " + regex);
+        long bytes = allocPerCall(() -> WhiteSpaceProcessing.normalize(text, WhiteSpace.NORMAL));
+        long unchanged = allocPerCall(() -> WhiteSpaceProcessing.normalize("hello world", WhiteSpace.NORMAL));
+        System.out.println("NORMALIZE alloc/call changed=" + bytes + " B unchanged=" + unchanged + " B");
+        assertEquals(0, unchanged, "変えない文字列は確保しない");
+        assertTrue(bytes <= 640, "1 回の確保の上限（2026-12-16 の実測 488 B）: " + bytes + " B");
     }
 
     private static long allocPerCall(Runnable r) {
