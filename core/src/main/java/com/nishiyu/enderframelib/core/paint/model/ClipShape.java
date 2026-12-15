@@ -21,16 +21,23 @@ import java.util.List;
  *   <li>{@code INSET}: {@code [x0, y0, x1, y1, rxTL, rxTR, rxBR, rxBL, ryTL, ryTR, ryBR, ryBL]}（12 値）</li>
  *   <li>{@code CIRCLE}: {@code [cx, cy, r]}</li>
  *   <li>{@code ELLIPSE}: {@code [cx, cy, rx, ry]}</li>
- *   <li>{@code POLYGON}: 辺の列 {@code [ax, ay, bx, by, ...]}（閉じた輪の辺を全部持つ。最大 {@link #MAX_EDGES} 本）</li>
+ *   <li>{@code POLYGON}: 辺の列 {@code [ax, ay, bx, by, ...]}（閉じた輪の辺を全部持つ。本数に上限は無い）</li>
  * </ul>
  * シェーダーの {@code sdEllipseBox} と同じ式を {@link #signedDistance} に持ち、テストが形を直接確かめる。
+ *
+ * <p>辺が {@link #MAX_EDGES} 本を越える多角形（{@link #rasterized}）は、シェーダーの uniform に収まらない。CPU は画素ごとの距離の代わりに
+ * スキャンラインの覆い率（ラスタマスク。{@code ClipCoverage}）で切り、GPU はその層を CPU の層で描く（{@code GpuRenderBackend#beginGroup}）。
+ * 以前は辺を 96 本に間引いて形を変えた（M9-3B ②）。
  */
 public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
 
     public enum Kind { INSET, CIRCLE, ELLIPSE, POLYGON }
 
-    /** シェーダーの uniform 配列の大きさ。これを越える辺は、許容誤差を広げて間引く。 */
-    public static final int MAX_EDGES = PathEdges.MAX_EDGES;
+    /**
+     * 距離で切る多角形の辺の上限（シェーダーの uniform 配列 {@code uClipD[96]} の大きさ）。これを越える多角形はラスタの覆い率で切る
+     * （{@link #rasterized}）。CPU と GPU が同じ境で切り替えるので、どちらの描画器でも同じ画素になる。
+     */
+    public static final int MAX_EDGES = 96;
 
     /** 値を解くための寸法。{@code x, y, w, h} は基準の箱（border-box など）。 */
     public record Context(float x, float y, float w, float h, float rootW, float rootH, float fontSize, float rootFontSize,
@@ -81,7 +88,7 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
                 float[] p = value.polygon(x, y, w, h, vw, vh, f, rf);
                 List<float[]> points = new ArrayList<>(p.length / 2);
                 for (int i = 0; i + 1 < p.length; i += 2) points.add(new float[]{p[i], p[i + 1]});
-                yield new ClipShape(Kind.POLYGON, PathEdges.edges(List.of(points), MAX_EDGES), value.evenOdd());
+                yield new ClipShape(Kind.POLYGON, PathEdges.edges(List.of(points)), value.evenOdd());
             }
             case PATH -> path(value.pathEdges(), value.evenOdd(), x, y);
         };
@@ -96,6 +103,13 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
             out[i + 1] = edges[i + 1] + y;
         }
         return new ClipShape(Kind.POLYGON, out, evenOdd);
+    }
+
+    /**
+     * 画素ごとの距離ではなくラスタの覆い率で切る図形か: 辺が {@link #MAX_EDGES} 本を越える多角形（シェーダーの uniform に収まらない）。
+     */
+    public boolean rasterized() {
+        return kind == Kind.POLYGON && data.length / 4 > MAX_EDGES;
     }
 
     // ==========================================
