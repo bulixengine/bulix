@@ -993,7 +993,8 @@ class ArchitectureHealthTest {
     /**
      * M3f-6: 窓のホストの描画の側（{@code StandaloneHost#draw}）は、論理の側が確定したフレーム（{@code EngineView#committedFrame}）と自分の
      * 描画の状態だけを読み、論理の側のコード（ビューのほかの口・入力の振り分け・タイマー・3D・論理の側の欄）を呼ばない。論理の側をワーカーで
-     * 動かすと、描画のスレッドで論理が動くのはここからだけなので、本体を読んで確かめる（計画書 §3.5c の完了ゲート）。
+     * 動かすと、描画のスレッドで論理が動くのはここからだけなので、本体を読んで確かめる（計画書 §3.5c の完了ゲート）。描いた値（描く時刻の不変の
+     * フレーム）をビューへ知らせる {@code EngineView#noteDrawn} だけは許す（書くだけで論理の側を読まない。当たり判定が描いた時刻で当てる。M9-4 ⑥）。
      */
     @Test
     void standaloneHostDrawSideReadsOnlyTheCommittedFrame() throws IOException {
@@ -1010,7 +1011,7 @@ class ArchitectureHealthTest {
         String body = code.substring(open, end + 1);
         List<String> bad = new ArrayList<>();
         Matcher m = Pattern.compile("\\bui\\.(\\w+)").matcher(body);
-        while (m.find()) if (!m.group(1).equals("committedFrame")) bad.add("ui." + m.group(1));
+        while (m.find()) if (!m.group(1).equals("committedFrame") && !m.group(1).equals("noteDrawn")) bad.add("ui." + m.group(1));
         Matcher logic = Pattern.compile("\\b(router|input|loop|tick|facts|redraw|animating|compositorUntil|lastPaintVersion|lastSceneRoot|committedOnce"
                 + "|sceneSignature|lastNow|framed|timings|flushInvalidation|timers|scene3d)\\b").matcher(body);
         while (logic.find()) bad.add(logic.group(1));

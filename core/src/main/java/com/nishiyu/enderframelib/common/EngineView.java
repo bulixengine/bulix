@@ -61,6 +61,11 @@ public final class EngineView implements AutoCloseable {
     private volatile PaintOffsets userPaintOffsets = PaintOffsets.EMPTY;
     /** 論理の側が最後に確定したフレーム（{@link #commitFrame}。M3f-6）。描画の側はどのスレッドからでもこれだけを読む。 */
     private volatile RenderFrame committed;
+    /**
+     * 描画の側が最後に描いたフレーム（{@link #noteDrawn}。描いた時刻とその時刻の変形の木を持つ不変の値。M9-4 ⑥）。描くスレッドが書き、
+     * 当たり判定が読む。描くホストが知らせなければ null。
+     */
+    private volatile RenderFrame drawn;
     /** 描く絵が変わり得た回数（シーンを組み直した・スクロール量が変わった・利用者の平行移動が変わった。ホストが描くかを決める）。 */
     private volatile int paintVersion;
     Document document;
@@ -252,6 +257,15 @@ public final class EngineView implements AutoCloseable {
     /** 最後に確定したフレーム（まだ無ければ null）。どのスレッドからでも読める（M3f-6）。 */
     public RenderFrame committedFrame() { return committed; }
 
+    /** 描画の側が描いたフレーム {@code f}（描く時刻の値 {@link RenderFrame#at}）を知らせる。描くスレッドの口（M9-4 ⑥）。 */
+    public void noteDrawn(RenderFrame f) { drawn = f; }
+
+    /** 最後に描いたフレーム（描くホストが知らせていなければ確定したフレーム。どちらも無ければ null）。どのスレッドからでも読める（M9-4 ⑥）。 */
+    public RenderFrame drawnFrame() {
+        RenderFrame d = drawn;
+        return d != null ? d : committed;
+    }
+
     /** シーンにある動画（ホストのメディアの管理が毎ティック読む。層の命令から読む。M3b-4c-2b-2b）。読むだけ（M4-5a）。 */
     public List<SceneVideo> videos() {
         return SceneMedia.videos(v3.scene());
@@ -336,9 +350,25 @@ public final class EngineView implements AutoCloseable {
         return s != null ? s : images.svg(src);
     }
 
-    /** 直近のフレームの不変描画シーンと動的状態から {@link SceneHitTest.Context} を組み立てる。 */
+    /**
+     * 直近のフレームの不変描画シーンと動的状態から {@link SceneHitTest.Context} を組み立てる。動く箱は描いた時刻の姿勢で当てる
+     * （{@link #hitTrees}。M9-4 ⑥）。
+     */
     public SceneHitTest.Context hitTestContext() {
-        return hits.context(propertyTrees(), userPaintOffsets.isEmpty(), document);
+        return hits.context(hitTrees(), userPaintOffsets.isEmpty(), document);
+    }
+
+    /**
+     * 当たり判定の木（決定 DN。M9-4 ⑥）: 描いたフレームが今のシーン・スクロール量・利用者の平行移動のままなら、その木（描いた時刻の変形）。
+     * 論理の側が先へ進んだ（組み直した・スクロールした・動かした）ら、まだ描いていない今の木。描画の側は確定したフレームを自分の時刻で描き進める
+     * ので（M3f-7）、論理の側の時刻で当てると、見えている位置と当たる位置がずれる。
+     */
+    private PropertyTrees hitTrees() {
+        PropertyTrees now = propertyTrees();
+        RenderFrame d = drawn;
+        if (now == null || d == null || d.scene() == null) return now;
+        PropertyTrees shown = d.scene().properties();
+        return d.scene().scene() == v3.scene() && shown.scroll == now.scroll && d.offsets() == userPaintOffsets ? shown : now;
     }
 
     public SceneHit hitTest(double pixelX, double pixelY) {
@@ -695,6 +725,7 @@ public final class EngineView implements AutoCloseable {
     public void close() {
         userPaintOffsets = PaintOffsets.EMPTY;
         committed = null;
+        drawn = null;
         hits.forget();
         paintVersion++;
         if (document != null && document.root instanceof HtmlDocument live) live.setDomChangeListener(null);
