@@ -13,8 +13,13 @@ public class TransformsTest {
     private static final Context CTX = new Context(200f, 40f, 800f, 600f, 16f, 16f);
     private static final float EPS = 0.001f;
 
+    /** 4 つのプロパティの字句（どれも null 可）を合成した行列（宣言を読むのは算出値の {@code TransformList}）。 */
+    private static Affine compose(String translate, String rotate, String scale, String transform, Context ctx) {
+        return Transforms.matrix(com.nishiyu.enderframelib.core.css.TransformList.of(translate, rotate, scale, transform), ctx);
+    }
+
     private static float[] trs(String transform) {
-        return Transforms.toTrs(Transforms.compose(null, null, null, transform, CTX));
+        return Transforms.toTrs(compose(null, null, null, transform, CTX));
     }
 
     private static void assertTrs(float[] actual, float tx, float ty, float sx, float sy, float rot) {
@@ -28,9 +33,9 @@ public class TransformsTest {
     @Test
     @DisplayName("none・空・null は恒等")
     void identity() {
-        assertEquals(Affine.IDENTITY, Transforms.compose(null, null, null, "none", CTX));
-        assertEquals(Affine.IDENTITY, Transforms.compose(null, null, null, "", CTX));
-        assertEquals(Affine.IDENTITY, Transforms.compose(null, null, null, (String) null, CTX));
+        assertEquals(Affine.IDENTITY, compose(null, null, null, "none", CTX));
+        assertEquals(Affine.IDENTITY, compose(null, null, null, "", CTX));
+        assertEquals(Affine.IDENTITY, compose(null, null, null, (String) null, CTX));
     }
 
     @Test
@@ -107,7 +112,7 @@ public class TransformsTest {
     @Test
     @DisplayName("個別プロパティは translate → rotate → scale → transform の順に合成し、transform はその座標系の中")
     void individualPropertiesComeBeforeTransform() {
-        Affine m = Transforms.compose("10px 20px", "90deg", "2", "translateX(5px)", CTX);
+        Affine m = compose("10px 20px", "90deg", "2", "translateX(5px)", CTX);
         // 原点は transform の (5,0) → scale で (10,0) → rotate(90°) で (0,10) → translate で (10,30)
         assertEquals(10.0, m.e(), 1e-6);
         assertEquals(30.0, m.f(), 1e-6);
@@ -120,10 +125,10 @@ public class TransformsTest {
     @Test
     @DisplayName("rotate プロパティの軸つきの書き方と scale プロパティ")
     void individualPropertyForms() {
-        assertEquals(30f, Transforms.toTrs(Transforms.compose(null, "z 30deg", null, null, CTX))[4], EPS);
-        assertEquals(0f, Transforms.toTrs(Transforms.compose(null, "x 30deg", null, null, CTX))[4], EPS);
-        assertEquals(3f, Transforms.toTrs(Transforms.compose(null, null, "3", null, CTX))[3], EPS);
-        assertEquals(2f, Transforms.toTrs(Transforms.compose(null, null, "3 2", null, CTX))[3], EPS);
+        assertEquals(30f, Transforms.toTrs(compose(null, "z 30deg", null, null, CTX))[4], EPS);
+        assertEquals(0f, Transforms.toTrs(compose(null, "x 30deg", null, null, CTX))[4], EPS);
+        assertEquals(3f, Transforms.toTrs(compose(null, null, "3", null, CTX))[3], EPS);
+        assertEquals(2f, Transforms.toTrs(compose(null, null, "3 2", null, CTX))[3], EPS);
     }
 
     @Test

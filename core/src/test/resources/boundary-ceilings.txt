@@ -34,5 +34,4 @@ unit-table/core/text/model/FontStyle.java | 1
 physical-out/core/layout/fragment/AnchorPlacement.java | 1
 css-helper/core/paint/BoxAnimation.java | 9
 css-helper/core/paint/OpList.java | 1
-css-helper/core/paint/model/Transforms.java | 1
 css-helper/core/paint/scene/MotionCurve.java | 2

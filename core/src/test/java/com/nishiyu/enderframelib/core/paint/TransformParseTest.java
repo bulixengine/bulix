@@ -8,7 +8,9 @@ import static org.junit.jupiter.api.Assertions.*;
 public class TransformParseTest {
 
     private static float[] parse(String transform) {
-        return BoxAnimation.parseTransformProps(transform, 200f, 40f, 0f, 0f, 1f, 1f, 0f);
+        return com.nishiyu.enderframelib.core.paint.model.Transforms.toTrs(com.nishiyu.enderframelib.core.paint.model.Transforms.matrix(
+                com.nishiyu.enderframelib.core.css.TransformList.parse(transform),
+                new com.nishiyu.enderframelib.core.paint.model.Transforms.Context(200f, 40f, 0f, 0f, 16f, 16f)));
     }
 
     @Test

@@ -19,7 +19,7 @@ public final class TestMotion {
     private TestMotion() { }
 
     private static MotionCurve.Values values(float tx, float ty, float sx, float sy, float rot, float skew) {
-        return new MotionCurve.Values(1f, new float[]{tx, 0f, 0f}, new float[]{ty, 0f, 0f}, sx, sy, rot, skew, 0, 0);
+        return new MotionCurve.Values(1f, com.nishiyu.enderframelib.core.paint.model.TransformValue.pose(tx, ty, sx, sy, rot, skew), 0, 0);
     }
 
     /**

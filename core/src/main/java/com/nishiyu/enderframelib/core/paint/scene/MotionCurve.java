@@ -5,6 +5,8 @@ import com.nishiyu.enderframelib.core.css.PropertyRegistry;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.EasingFunction;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
+import com.nishiyu.enderframelib.core.paint.model.PoseScratch;
+import com.nishiyu.enderframelib.core.paint.model.TransformValue;
 
 import java.util.List;
 
@@ -12,8 +14,9 @@ import java.util.List;
  * 1 つの節の補間の不変の曲線（M3d-5・M3d-6。計画書 §3.5a）: 遷移の始点と目標（算出値）・時刻・長さ・イージングと、キーフレームの開始時刻。
  * 時刻を与えると値が決まる純粋な関数で、スタイルが変わるたびに新しい曲線に替える（書き換えない）。
  *
- * <p><b>算出値で持つ</b>（M3d-6）: 曲線はスタイルの解決の段の新旧の {@code Style} から作るので、箱の大きさを知らない。平行移動の割合は箱の幅と
- * 高さの 1 次式（{@link Values#tx}・{@link Values#ty} の 3 つの係数）で持ち、引くときに読み手が渡す箱の大きさで解く。</p>
+ * <p><b>算出値で持つ</b>（M3d-6）: 曲線はスタイルの解決の段の新旧の {@code Style} から作るので、箱の大きさを知らない。変形は 4 つのプロパティの
+ * 関数の列のまま持ち（{@link TransformValue}）、引くときに読み手が渡す箱の大きさで解いて関数ごとに補間する（CSS Transforms 1 §9。M9-4 ⑤。
+ * 以前は移動・回転・拡大・せん断の 6 つの数〈平行移動は箱の大きさ 3 通りで解いた 1 次式〉へ潰して数ごとに補間した）。</p>
  *
  * <p><b>引き方</b>: 遷移は「静的な値 +（今の値 − 目標）」で引く（{@link #sampleAnchor}・{@link #sampleItem}）。静的な値は読み手の錨・項目が持つ
  * ので、終わった時刻には静的な値そのものになる。キーフレームの値は、読み手の錨・項目が持つ解決済みの {@link AnimationSpec}（箱の大きさで解いた
@@ -24,6 +27,11 @@ public final class MotionCurve {
     @FunctionalInterface
     public interface Sink {
         void set(float opacity, float tx, float ty, float sx, float sy, float rotateDeg, float skewDeg, int color, int bgColor);
+
+        /** 変形を掛け合わせる作業域（走査の受け手は 1 つを持ち回す。既定は引くたびに作る）。 */
+        default PoseScratch scratch() {
+            return new PoseScratch();
+        }
     }
 
     /** 全部のチャネル（{@code transition-property} の既定）。 */
@@ -31,46 +39,31 @@ public final class MotionCurve {
             | AnimationSpec.CH_BG_COLOR;
 
     /**
-     * 補間するプロパティの算出値（不変）。平行移動は {@code c[0] + c[1]·幅 + c[2]·高さ}。
+     * 補間するプロパティの算出値（不変）。変形は 4 つのプロパティの関数の列のまま持ち（{@link TransformValue}。M9-4 ⑤）、引くときに箱の大きさで
+     * 解いて関数ごとに補間する。
      */
     public static final class Values {
-        public final float opacity, sx, sy, rot, skew;
-        final float tx0, txW, txH, ty0, tyW, tyH;
+        public final float opacity;
+        public final TransformValue transform;
         public final int color, bgColor;
 
-        public Values(float opacity, float[] tx, float[] ty, float sx, float sy, float rot, float skew, int color, int bgColor) {
+        public Values(float opacity, TransformValue transform, int color, int bgColor) {
             this.opacity = opacity;
-            this.tx0 = tx[0]; this.txW = tx[1]; this.txH = tx[2];
-            this.ty0 = ty[0]; this.tyW = ty[1]; this.tyH = ty[2];
-            this.sx = sx;
-            this.sy = sy;
-            this.rot = rot;
-            this.skew = skew;
+            this.transform = transform != null ? transform : TransformValue.NONE;
             this.color = color;
             this.bgColor = bgColor;
         }
 
-        public float tx(float w, float h) { return tx0 + txW * w + txH * h; }
-        public float ty(float w, float h) { return ty0 + tyW * w + tyH * h; }
-
         /** 補間する値が全部同じか。 */
         public boolean same(Values o) {
-            return Float.compare(opacity, o.opacity) == 0 && Float.compare(sx, o.sx) == 0 && Float.compare(sy, o.sy) == 0
-                    && Float.compare(rot, o.rot) == 0 && Float.compare(skew, o.skew) == 0
-                    && Float.compare(tx0, o.tx0) == 0 && Float.compare(txW, o.txW) == 0 && Float.compare(txH, o.txH) == 0
-                    && Float.compare(ty0, o.ty0) == 0 && Float.compare(tyW, o.tyW) == 0 && Float.compare(tyH, o.tyH) == 0
-                    && color == o.color && bgColor == o.bgColor;
+            return Float.compare(opacity, o.opacity) == 0 && transform.sameAs(o.transform) && color == o.color && bgColor == o.bgColor;
         }
 
         /** {@code a} から {@code b} へ {@code t}（0〜1）だけ進んだ値。{@code mask} に無いチャネルは {@code b}。 */
         static Values mix(Values a, Values b, float t, int mask) {
             if (a == b || t >= 1f) return b;
-            boolean op = (mask & AnimationSpec.CH_OPACITY) != 0, tr = (mask & AnimationSpec.CH_TRANSFORM) != 0;
-            return new Values(op ? lerp(a.opacity, b.opacity, t) : b.opacity,
-                    tr ? new float[]{lerp(a.tx0, b.tx0, t), lerp(a.txW, b.txW, t), lerp(a.txH, b.txH, t)} : new float[]{b.tx0, b.txW, b.txH},
-                    tr ? new float[]{lerp(a.ty0, b.ty0, t), lerp(a.tyW, b.tyW, t), lerp(a.tyH, b.tyH, t)} : new float[]{b.ty0, b.tyW, b.tyH},
-                    tr ? lerp(a.sx, b.sx, t) : b.sx, tr ? lerp(a.sy, b.sy, t) : b.sy, tr ? lerp(a.rot, b.rot, t) : b.rot,
-                    tr ? lerp(a.skew, b.skew, t) : b.skew,
+            return new Values((mask & AnimationSpec.CH_OPACITY) != 0 ? lerp(a.opacity, b.opacity, t) : b.opacity,
+                    (mask & AnimationSpec.CH_TRANSFORM) != 0 ? TransformValue.between(a.transform, b.transform, t) : b.transform,
                     (mask & AnimationSpec.CH_COLOR) != 0 ? lerpColor(a.color, b.color, t) : b.color,
                     (mask & AnimationSpec.CH_BG_COLOR) != 0 ? lerpColor(a.bgColor, b.bgColor, t) : b.bgColor);
         }
@@ -80,6 +73,8 @@ public final class MotionCurve {
     private final long startTime;
     private final int durationMs, delayMs, mask;
     private final String easing;
+    /** {@link #easing} の制御点（作るときに 1 度だけ読む。{@link EasingFunction#controlPoints}）。 */
+    private final float[] easingPoints;
     /** キーフレームの時間の指定（無ければ null）と、その出所（{@code @keyframes} の実体。別の実体になれば始め直す）と開始時刻。 */
     private final AnimationTiming anim;
     private final Object animSource;
@@ -104,6 +99,7 @@ public final class MotionCurve {
         this.delayMs = delayMs;
         this.mask = mask;
         this.easing = easing != null ? easing : EasingFunction.DEFAULT_EASING;
+        this.easingPoints = EasingFunction.controlPoints(this.easing);
         this.anim = anim;
         this.animSource = animSource;
         this.animStartTime = animStartTime;
@@ -184,56 +180,79 @@ public final class MotionCurve {
      */
     public float maxScale(AnimationSpec spec) {
         float m = 0f;
-        if (durationMs > 0 && (mask & AnimationSpec.CH_TRANSFORM) != 0) {
-            m = Math.max(Math.max(Math.abs(start.sx), Math.abs(start.sy)), Math.max(Math.abs(target.sx), Math.abs(target.sy)));
-        }
-        if (anim != null && spec != null && !spec.isEmpty()) {
-            for (AnimationSpec.Keyframe k : spec.frames()) {
-                if ((k.definedChannels() & AnimationSpec.CH_TRANSFORM) != 0) m = Math.max(m, Math.max(Math.abs(k.sx()), Math.abs(k.sy())));
+        if (durationMs > 0 && (mask & AnimationSpec.CH_TRANSFORM) != 0) m = Math.max(start.transform.maxScale(), target.transform.maxScale());
+        if (anim != null && spec != null && !spec.isEmpty() && spec.transforms() != null) {
+            float product = 1f; // プロパティごとの最大の積（合成の拡大率の上の見積もり）
+            PoseScratch ps = new PoseScratch();
+            for (double[][] values : spec.transforms().values()) {
+                float most = 0f;
+                for (double[] v : values) most = Math.max(most, ps.reset().then(v).maxScale());
+                product *= most;
             }
+            m = Math.max(m, product);
         }
         return m;
     }
 
+    /** {@link #reach} が補間の進みを刻む数（区間ごと）。刻みの間は 16 等分の 1 つ分（22.5° 回る弦）で、広げる 5% に収まる。 */
+    private static final int REACH_STEPS = 16;
+
     /**
      * 変形の値が補間の全部の時刻に取りうる範囲（M3g-5 ②。保つ層の動く範囲を見積もる。時刻に依らない値）: 静的な値（{@code tx}〜{@code skew}。
-     * {@code w}・{@code h} は箱の大きさ）と、遷移の始点と目標・キーフレーム {@code spec} の値を、緩急の行き過ぎ（{@code cubic-bezier} の y が 0〜1 を
-     * 出る分）まで含めて覆う。{@code out} へ {@code {txLo, txHi, tyLo, tyHi, sxLo, sxHi, syLo, syHi, rotLo, rotHi, skewLo, skewHi}} を書く。
+     * {@code w}・{@code h} は箱の大きさ）と、遷移とキーフレーム {@code spec} の姿勢を、緩急の行き過ぎ（{@code cubic-bezier} の y が 0〜1 を出る分）
+     * まで含めて覆う。{@code out} へ {@code {txLo, txHi, tyLo, tyHi, sxLo, sxHi, syLo, syHi, rotLo, rotHi, skewLo, skewHi}} を書く。
+     * {@code ps} は掛け合わせの作業域（走査器が持ち回す）。
+     *
+     * <p>関数ごとの補間（M9-4 ⑤）では途中の姿勢が両端の値の間に収まらない（{@code rotate(0→360deg) translateX(100px)} の平行移動は ±100px を
+     * 回る）ので、進みを区間ごとに {@link #REACH_STEPS} に刻んで姿勢を引き、刻みの間の分だけ広げる。</p>
      */
-    public void reach(AnimationSpec spec, float tx, float ty, float sx, float sy, float rot, float skew, float w, float h, float[] out) {
+    public void reach(AnimationSpec spec, float tx, float ty, float sx, float sy, float rot, float skew, float w, float h, PoseScratch ps,
+                      float[] out) {
         still(tx, ty, sx, sy, rot, skew, out);
-        if (durationMs > 0 && (mask & AnimationSpec.CH_TRANSFORM) != 0) {
-            float[] e = EasingFunction.outputRange(easing); // 値は 静的 + (始点 − 目標) × (1 − 緩急)
-            float a = 1f - e[0], b = 1f - e[1];
-            spread(out, 0, tx, start.tx(w, h) - target.tx(w, h), a, b);
-            spread(out, 1, ty, start.ty(w, h) - target.ty(w, h), a, b);
-            spread(out, 2, sx, start.sx - target.sx, a, b);
-            spread(out, 3, sy, start.sy - target.sy, a, b);
-            spread(out, 4, rot, start.rot - target.rot, a, b);
-            spread(out, 5, skew, start.skew - target.skew, a, b);
-        }
-        if (anim != null && spec != null && (spec.animatedChannels() & AnimationSpec.CH_TRANSFORM) != 0 && !spec.frames().isEmpty()) {
-            float[] e = EasingFunction.outputRange(spec.easing());
-            float over = Math.max(-e[0], e[1] - 1f);
-            for (int c = 0; c < 6; c++) {
-                float mn = Float.POSITIVE_INFINITY, mx = Float.NEGATIVE_INFINITY;
-                for (AnimationSpec.Keyframe k : spec.frames()) {
-                    float x = switch (c) {
-                        case 0 -> k.tx();
-                        case 1 -> k.ty();
-                        case 2 -> k.sx();
-                        case 3 -> k.sy();
-                        case 4 -> k.rot();
-                        default -> k.skew();
-                    };
-                    mn = Math.min(mn, x);
-                    mx = Math.max(mx, x);
-                }
-                float pad = (mx - mn) * over; // 2 つの値の間を [lo, hi] の緩急で進んだ値は、両端からこれだけ外へ出うる
-                widen(out, c, mn - pad);
-                widen(out, c, mx + pad);
+        boolean moves = false;
+        if (durationMs > 0 && (mask & AnimationSpec.CH_TRANSFORM) != 0 && start.transform != target.transform) {
+            float[] e = EasingFunction.outputRange(easing); // 進みは 緩急の値（0〜1 を出うる）
+            float lo = Math.min(0f, e[0]), hi = Math.max(1f, e[1]);
+            float[] g = target.transform.applyTo(ps.reset(), w, h).trs();
+            float g0 = g[0], g1 = g[1], g2 = g[2], g3 = g[3], g4 = g[4], g5 = g[5];
+            for (int i = 0; i <= REACH_STEPS; i++) {
+                TransformValue.mixInto(start.transform, target.transform, lo + (hi - lo) * i / REACH_STEPS, w, h, ps.reset());
+                float[] cur = ps.trs();
+                widenPose(out, tx + cur[0] - g0, ty + cur[1] - g1, sx + cur[2] - g2, sy + cur[3] - g3, rot + cur[4] - g4, skew + cur[5] - g5);
             }
+            moves = true;
         }
+        if (anim != null && spec != null && (spec.animatedChannels() & AnimationSpec.CH_TRANSFORM) != 0 && spec.transforms() != null) {
+            AnimationSpec.TransformTrack k = spec.transforms();
+            float[] cp = easingOf(spec);
+            widenKeyframe(out, k, 0f, cp, ps);
+            float cur = 0f;
+            while (cur < 100f) { // 全てのプロパティの段の位置で区切った区間ごとに刻む（区間を作らずに次の段を探す）
+                float next = 100f;
+                for (float[] pcts : k.pcts()) for (float p : pcts) if (p > cur && p < next) next = p;
+                for (int i = 1; i <= REACH_STEPS; i++) widenKeyframe(out, k, cur + (next - cur) * i / REACH_STEPS, cp, ps);
+                cur = next;
+            }
+            moves = true; // 緩急の行き過ぎは刻んだ進みの緩急が通る
+        }
+        if (!moves) return;
+        // 刻みの間の分（回る平行移動の弦と、緩急の行き過ぎ）だけ広げる
+        for (int c = 0; c < 6; c++) {
+            float lo = out[2 * c], hi = out[2 * c + 1];
+            float pad = (hi - lo) * 0.05f + (c < 2 ? 0.5f : 0f);
+            out[2 * c] = lo - pad;
+            out[2 * c + 1] = hi + pad;
+        }
+    }
+
+    /** キーフレーム {@code spec} の緩急の制御点（1 回の標本・見積もりで 1 度だけ読む。{@link EasingFunction#controlPoints}）。 */
+    private static float[] easingOf(AnimationSpec spec) {
+        return EasingFunction.controlPoints(spec.easing());
+    }
+
+    private static void widenKeyframe(float[] out, AnimationSpec.TransformTrack k, float pct, float[] easing, PoseScratch ps) {
+        float[] p = keyframePose(k, pct, easing, ps);
+        widenPose(out, p[0], p[1], p[2], p[3], p[4], p[5]);
     }
 
     /** 動かない変形の範囲（{@link #reach} の形。どの値も幅 0）。 */
@@ -246,9 +265,13 @@ public final class MotionCurve {
         out[10] = out[11] = skew;
     }
 
-    private static void spread(float[] out, int c, float v, float d, float a, float b) {
-        widen(out, c, v + d * a);
-        widen(out, c, v + d * b);
+    private static void widenPose(float[] out, float tx, float ty, float sx, float sy, float rot, float skew) {
+        widen(out, 0, tx);
+        widen(out, 1, ty);
+        widen(out, 2, sx);
+        widen(out, 3, sy);
+        widen(out, 4, rot);
+        widen(out, 5, skew);
     }
 
     private static void widen(float[] out, int c, float x) {
@@ -279,10 +302,7 @@ public final class MotionCurve {
     private static int movingChannels(Values a, Values b, int mask) {
         int ch = 0;
         if ((mask & AnimationSpec.CH_OPACITY) != 0 && Float.compare(a.opacity, b.opacity) != 0) ch |= AnimationSpec.CH_OPACITY;
-        if ((mask & AnimationSpec.CH_TRANSFORM) != 0 && !(Float.compare(a.sx, b.sx) == 0 && Float.compare(a.sy, b.sy) == 0
-                && Float.compare(a.rot, b.rot) == 0 && Float.compare(a.skew, b.skew) == 0 && Float.compare(a.tx0, b.tx0) == 0
-                && Float.compare(a.txW, b.txW) == 0 && Float.compare(a.txH, b.txH) == 0 && Float.compare(a.ty0, b.ty0) == 0
-                && Float.compare(a.tyW, b.tyW) == 0 && Float.compare(a.tyH, b.tyH) == 0)) ch |= AnimationSpec.CH_TRANSFORM;
+        if ((mask & AnimationSpec.CH_TRANSFORM) != 0 && !a.transform.sameAs(b.transform)) ch |= AnimationSpec.CH_TRANSFORM;
         if ((mask & AnimationSpec.CH_COLOR) != 0 && a.color != b.color) ch |= AnimationSpec.CH_COLOR;
         if ((mask & AnimationSpec.CH_BG_COLOR) != 0 && a.bgColor != b.bgColor) ch |= AnimationSpec.CH_BG_COLOR;
         return ch;
@@ -336,7 +356,7 @@ public final class MotionCurve {
     private float remaining(long now) {
         if (durationMs <= 0 || mask == 0 || now >= startTime + delayMs + durationMs) return 0f;
         if (now < startTime + delayMs) return 1f;
-        return 1f - EasingFunction.apply((float) (now - (startTime + delayMs)) / durationMs, easing);
+        return 1f - EasingFunction.applyPoints((float) (now - (startTime + delayMs)) / durationMs, easingPoints);
     }
 
     /**
@@ -364,27 +384,41 @@ public final class MotionCurve {
      */
     public void sample(long now, float op, float tx, float ty, float sx, float sy, float rot, float skew, int col, int bg, float w, float h,
                        AnimationSpec spec, boolean geometry, boolean colors, Sink out) {
-        sample(now, op, tx, ty, sx, sy, rot, skew, col, bg, w, h, spec, geometry, colors, out, null);
+        sample(now, op, tx, ty, sx, sy, rot, skew, col, bg, w, h, spec, geometry, colors, out, null, out.scratch());
     }
 
-    /** 静的な姿勢に遷移の残りとキーフレーム {@code spec} を重ねた今の姿勢 {@code {tx, ty, sx, sy, rotateDeg, skewDeg}} を {@code out6} へ書く。 */
-    public void pose(long now, float tx, float ty, float sx, float sy, float rot, float skew, float w, float h, AnimationSpec spec, float[] out6) {
-        sample(now, 1f, tx, ty, sx, sy, rot, skew, 0, 0, w, h, spec, true, false, null, out6);
+    /**
+     * 静的な姿勢に遷移の残りとキーフレーム {@code spec} を重ねた今の姿勢 {@code {tx, ty, sx, sy, rotateDeg, skewDeg}} を {@code out6} へ書く
+     * （{@code ps} は変形を掛け合わせる作業域。当たり判定の作業域が持ち回す）。
+     */
+    public void pose(long now, float tx, float ty, float sx, float sy, float rot, float skew, float w, float h, AnimationSpec spec, float[] out6,
+                     PoseScratch ps) {
+        sample(now, 1f, tx, ty, sx, sy, rot, skew, 0, 0, w, h, spec, true, false, null, out6, ps);
     }
 
     private void sample(long now, float op, float tx, float ty, float sx, float sy, float rot, float skew, int col, int bg, float w, float h,
-                        AnimationSpec spec, boolean geometry, boolean colors, Sink out, float[] out6) {
+                        AnimationSpec spec, boolean geometry, boolean colors, Sink out, float[] out6, PoseScratch ps) {
         float k = remaining(now);
         if (k > 0f) {
             if (geometry) {
                 if ((mask & AnimationSpec.CH_OPACITY) != 0) op += (start.opacity - target.opacity) * k;
-                if ((mask & AnimationSpec.CH_TRANSFORM) != 0) {
-                    tx += (start.tx(w, h) - target.tx(w, h)) * k;
-                    ty += (start.ty(w, h) - target.ty(w, h)) * k;
-                    sx += (start.sx - target.sx) * k;
-                    sy += (start.sy - target.sy) * k;
-                    rot += (start.rot - target.rot) * k;
-                    skew += (start.skew - target.skew) * k;
+                if ((mask & AnimationSpec.CH_TRANSFORM) != 0 && start.transform != target.transform) {
+                    // 関数ごとに補間した今の姿勢と目標の姿勢の差（M9-4 ⑤。静的な値は目標の姿勢）
+                    float[] tgt = target.transform.applyTo(ps.reset(), w, h).trs();
+                    tx -= tgt[0];
+                    ty -= tgt[1];
+                    sx -= tgt[2];
+                    sy -= tgt[3];
+                    rot -= tgt[4];
+                    skew -= tgt[5];
+                    TransformValue.mixInto(start.transform, target.transform, 1f - k, w, h, ps.reset());
+                    float[] cur = ps.trs();
+                    tx += cur[0];
+                    ty += cur[1];
+                    sx += cur[2];
+                    sy += cur[3];
+                    rot += cur[4];
+                    skew += cur[5];
                 }
             }
             if (colors) {
@@ -407,17 +441,19 @@ public final class MotionCurve {
                     }
                 }
                 float span = f1.pct() - f0.pct();
-                float t = EasingFunction.apply(span > 0f ? Math.clamp((pct - f0.pct()) / span, 0f, 1f) : 0f, spec.easing());
+                float[] cp = easingOf(spec);
+                float t = EasingFunction.applyPoints(span > 0f ? Math.clamp((pct - f0.pct()) / span, 0f, 1f) : 0f, cp);
                 int ch = spec.animatedChannels();
                 // @keyframes で宣言されたチャネルだけを上書きし、他のチャネルの遷移を潰さない
                 if ((ch & AnimationSpec.CH_OPACITY) != 0) op = lerp(f0.op(), f1.op(), t);
-                if ((ch & AnimationSpec.CH_TRANSFORM) != 0) {
-                    tx = lerp(f0.tx(), f1.tx(), t);
-                    ty = lerp(f0.ty(), f1.ty(), t);
-                    sx = lerp(f0.sx(), f1.sx(), t);
-                    sy = lerp(f0.sy(), f1.sy(), t);
-                    rot = lerp(f0.rot(), f1.rot(), t);
-                    skew = lerp(f0.skew(), f1.skew(), t);
+                if ((ch & AnimationSpec.CH_TRANSFORM) != 0 && spec.transforms() != null) {
+                    float[] p = keyframePose(spec.transforms(), pct, cp, ps);
+                    tx = p[0];
+                    ty = p[1];
+                    sx = p[2];
+                    sy = p[3];
+                    rot = p[4];
+                    skew = p[5];
                 }
                 if ((ch & AnimationSpec.CH_COLOR) != 0) col = lerpColor(f0.color(), f1.color(), t);
                 if ((ch & AnimationSpec.CH_BG_COLOR) != 0) bg = lerpColor(f0.bgColor(), f1.bgColor(), t);
@@ -428,6 +464,34 @@ public final class MotionCurve {
         } else {
             out.set(op, tx, ty, sx, sy, rot, skew, col, bg);
         }
+    }
+
+    /**
+     * 変形のキーフレームの列 {@code k} の進行度 {@code pct}（0〜100）の姿勢: プロパティごとに、宣言したキーフレームの区間を緩急（制御点
+     * {@code easing}。{@link EasingFunction#controlPoints}）で
+     * 進め、関数ごとに補間して合成の順に {@code ps} へ掛ける（M9-4 ⑤）。返す配列は {@code ps} のもの。
+     */
+    static float[] keyframePose(AnimationSpec.TransformTrack k, float pct, float[] easing, PoseScratch ps) {
+        ps.reset();
+        for (int p = 0; p < 4; p++) {
+            float[] pcts = k.pcts()[p];
+            double[][] vs = k.values()[p];
+            int n = pcts.length;
+            if (n == 1 || pct <= pcts[0]) {
+                ps.then(vs[0]);
+                continue;
+            }
+            if (pct >= pcts[n - 1]) {
+                ps.then(vs[n - 1]);
+                continue;
+            }
+            int i = 0;
+            while (i < n - 2 && pct > pcts[i + 1]) i++;
+            float span = pcts[i + 1] - pcts[i];
+            float t = EasingFunction.applyPoints(span > 0f ? Math.clamp((pct - pcts[i]) / span, 0f, 1f) : 0f, easing);
+            ps.thenMix(vs[i], vs[i + 1], t);
+        }
+        return ps.trs();
     }
 
     /** {@code transition-property} の指定をチャネルのビットにする（null・空は全部。{@code none} は 0）。 */

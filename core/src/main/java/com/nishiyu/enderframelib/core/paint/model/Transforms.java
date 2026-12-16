@@ -10,7 +10,7 @@ import com.nishiyu.enderframelib.core.css.TransformList;
  * 関数は左から右へ座標系に積むので、{@code translate(10px) scale(2)} の行列は {@code T · S}（点にはまず {@code scale} が掛かる）、
  * {@code scale(2) translate(10px)} は {@code S · T} で平行移動が 20px になる。
  *
- * <p>描画項目が運ぶのは 平行移動・回転・せん断（skewX）・拡縮（{@link #toTrs}）。{@code skew*} と {@code matrix()} のせん断は
+ * <p>補間は関数の列のまま {@link TransformMix} が行う（M9-4 ⑤）。描画項目が運ぶのは 平行移動・回転・せん断（skewX）・拡縮（{@link #toTrs}）。{@code skew*} と {@code matrix()} のせん断は
  * この 4 つに分解して描く。
  *
  * <p>LIMITATION(制約): 3D の関数は 2D へ正射影した近似で描く。{@code rotateX/Y/3d(θ)} は 3D 回転行列の x・y の面（左上 2×2）を使うので、
@@ -53,14 +53,6 @@ public final class Transforms {
         return then(then(then(then(Affine.IDENTITY, translate, ctx), rotate, ctx), scale, ctx), transform, ctx);
     }
 
-    /**
-     * キーフレームの宣言の字句（どれも null 可）を合成する。補間の所有者を 1 つにする M9-4 までの、キーフレームの文字列の入口
-     * （読むのは {@link TransformList#of} の 1 か所。補間の準備のときだけ通る）。
-     */
-    public static Affine compose(String translate, String rotate, String scale, String transform, Context ctx) {
-        return matrix(TransformList.of(translate, rotate, scale, transform), ctx);
-    }
-
     /** 関数の列を宣言順に合成する。 */
     public static Affine matrix(TransformList t, Context ctx) {
         return then(Affine.IDENTITY, t, ctx);
@@ -95,7 +87,7 @@ public final class Transforms {
         return new Affine(sx, 0, 0, sy, 0, 0);
     }
 
-    private static Affine rotation(double radians) {
+    static Affine rotation(double radians) {
         double cos = Math.cos(radians), sin = Math.sin(radians);
         // 90° の倍数での丸め誤差（cos(π/2) ≈ 6e-17）が、軸平行かの判定を崩さないようにする
         if (Math.abs(cos) < 1e-12) cos = 0;
@@ -107,7 +99,7 @@ public final class Transforms {
      * 軸 {@code (x, y, z)} まわりの 3D 回転（ロドリゲスの式）の x・y の面を取った 2D 行列（正射影）。z 軸まわりは普通の 2D 回転。
      * 90° 付近で行列が潰れて描けなくなるのを避けるため、対角成分の大きさの下限を小さく持たせる。
      */
-    private static Affine rotation3d(double x, double y, double z, double radians) {
+    static Affine rotation3d(double x, double y, double z, double radians) {
         double len = Math.sqrt(x * x + y * y + z * z);
         if (len == 0) return Affine.IDENTITY;
         x /= len;
@@ -120,7 +112,7 @@ public final class Transforms {
         return new Affine(minMagnitude(r11), r21, r12, minMagnitude(r22), 0, 0);
     }
 
-    private static double minMagnitude(double v) {
+    static double minMagnitude(double v) {
         if (Math.abs(v) >= 1e-3) return v;
         return v < 0 ? -1e-3 : 1e-3;
     }
@@ -134,27 +126,39 @@ public final class Transforms {
      *         （CSS Transforms 2 の 2D 行列の分解）。軸平行なら skewX は 0
      */
     public static float[] toTrs(Affine m) {
+        float[] out = new float[6];
+        toTrs(m.a(), m.b(), m.c(), m.d(), m.e(), m.f(), m.spin(), out);
+        return out;
+    }
+
+    /** {@link #toTrs(Affine)} の行列の成分を渡して {@code out}（長さ 6 以上）へ書く形（確保しない。{@link PoseScratch}）。 */
+    static void toTrs(double ma, double mb, double mc, double md, double me, double mf, double mspin, float[] out) {
         double sx, sy, rot, skewDeg = 0;
-        double spinDeg = Math.toDegrees(m.spin());
-        if (m.b() == 0 && m.c() == 0) {
+        double spinDeg = Math.toDegrees(mspin);
+        if (mb == 0 && mc == 0) {
             // 軸平行（負の拡大は反転のまま。回転 180° に化けさせない）
-            sx = m.a();
-            sy = m.d();
+            sx = ma;
+            sy = md;
             // 回転が 360° の倍数なら、行列は回転なしと同じ。書かれた角度の周回数だけ戻す
             rot = sx > 0 && sy > 0 ? 360.0 * Math.round(spinDeg / 360.0) : 0;
         } else {
-            sx = Math.hypot(m.a(), m.b());
-            rot = Math.toDegrees(Math.atan2(m.b(), m.a()));
+            sx = Math.hypot(ma, mb);
+            rot = Math.toDegrees(Math.atan2(mb, ma));
             // atan2 は (-180°, 180°]。書かれた角度に最も近い周回へ寄せる（回転の連続性を保つ）
             rot += 360.0 * Math.round((spinDeg - rot) / 360.0);
-            double det = m.a() * m.d() - m.b() * m.c();
-            sy = sx == 0 ? Math.hypot(m.c(), m.d()) : det / sx;
+            double det = ma * md - mb * mc;
+            sy = sx == 0 ? Math.hypot(mc, md) : det / sx;
             // 2 列目の、1 列目の向きへの成分が せん断（k·sy）
             if (sx != 0 && sy != 0) {
-                double ux = m.a() / sx, uy = m.b() / sx;
-                skewDeg = Math.toDegrees(Math.atan((m.c() * ux + m.d() * uy) / sy));
+                double ux = ma / sx, uy = mb / sx;
+                skewDeg = Math.toDegrees(Math.atan((mc * ux + md * uy) / sy));
             }
         }
-        return new float[]{(float) m.e(), (float) m.f(), (float) sx, (float) sy, (float) rot, (float) skewDeg};
+        out[0] = (float) me;
+        out[1] = (float) mf;
+        out[2] = (float) sx;
+        out[3] = (float) sy;
+        out[4] = (float) rot;
+        out[5] = (float) skewDeg;
     }
 }

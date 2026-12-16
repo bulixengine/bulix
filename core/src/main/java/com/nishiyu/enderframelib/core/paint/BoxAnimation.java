@@ -17,6 +17,8 @@ import com.nishiyu.enderframelib.core.css.AnimationParser;
 import com.nishiyu.enderframelib.core.css.AnimationTiming;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.Transforms;
+import com.nishiyu.enderframelib.core.paint.model.TransformMix;
+import com.nishiyu.enderframelib.core.css.KeyframeTransforms;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,18 +48,6 @@ final class BoxAnimation {
             "ease", "linear", "ease-in", "ease-out", "ease-in-out"
     );
 
-    /** {@code transform} の値を {@code {tx, ty, sx, sy, rot}} にする（既定値は無指定のチャネル用）。 */
-    static float[] parseTransformProps(String t, float boxW, float boxH, float defTx, float defTy, float defSx, float defSy, float defRot) {
-        if (t == null || t.isEmpty()) return new float[]{defTx, defTy, defSx, defSy, defRot, 0f};
-        return Transforms.toTrs(Transforms.compose(null, null, null, t, new Transforms.Context(boxW, boxH, 0f, 0f, 16f, 16f)));
-    }
-
-    /** キーフレームの宣言（{@code transform} と個別の {@code translate} / {@code rotate} / {@code scale}）を {@code {tx, ty, sx, sy, rot, skew}} にする。 */
-    static float[] parseKeyframeTransform(Map<String, String> decls, float boxW, float boxH) {
-        Transforms.Context ctx = new Transforms.Context(boxW, boxH, 0f, 0f, 16f, 16f);
-        return Transforms.toTrs(Transforms.compose(decls.get("translate"), decls.get("rotate"), decls.get("scale"), decls.get(CssProperty.TRANSFORM), ctx));
-    }
-
     private static final float[] IDENTITY_TRS = {0f, 0f, 1f, 1f, 0f, 0f};
     static final TransitionSpec NONE_TRANSITION = new TransitionSpec(0, 0, EasingFunction.DEFAULT_EASING, "all");
 
@@ -82,7 +72,7 @@ final class BoxAnimation {
         }
         // 結果はスタイルと（@keyframes・基準の大きさと色）だけで決まるので、スタイルの置き場に覚える。
         // 描画のたびに全箱の animation を字句解析し直していた（表示リスト作りの 3 割）
-        Object memoKey = new AnimKey(keyframes, keyframes.size(), baseW, baseH, baseColor, baseBgColor);
+        Object memoKey = new AnimKey(keyframes, keyframes.size(), baseW, baseH, rootW, rootH, baseColor, baseBgColor);
         return style.paintMemo(memoKey, k -> resolveAnimationDef(style, baseW, baseH, baseColor, baseBgColor));
     }
 
@@ -91,13 +81,17 @@ final class BoxAnimation {
         private final Object keyframes;
         private final int keyframeCount;
         private final float w, h;
+        /** ビューポート（変形のキーフレームの {@code vw}・{@code vh}。M9-4 ⑤）。 */
+        private final int rootW, rootH;
         private final int color, bg;
 
-        AnimKey(Object keyframes, int keyframeCount, float w, float h, int color, int bg) {
+        AnimKey(Object keyframes, int keyframeCount, float w, float h, int rootW, int rootH, int color, int bg) {
             this.keyframes = keyframes;
             this.keyframeCount = keyframeCount;
             this.w = w;
             this.h = h;
+            this.rootW = rootW;
+            this.rootH = rootH;
             this.color = color;
             this.bg = bg;
         }
@@ -105,7 +99,8 @@ final class BoxAnimation {
         @Override
         public boolean equals(Object o) {
             return o instanceof AnimKey k && k.keyframes == keyframes && k.keyframeCount == keyframeCount
-                    && Float.compare(k.w, w) == 0 && Float.compare(k.h, h) == 0 && k.color == color && k.bg == bg;
+                    && Float.compare(k.w, w) == 0 && Float.compare(k.h, h) == 0 && k.rootW == rootW && k.rootH == rootH
+                    && k.color == color && k.bg == bg;
         }
 
         @Override
@@ -114,6 +109,7 @@ final class BoxAnimation {
             hash = 31 * hash + keyframeCount;
             hash = 31 * hash + Float.floatToIntBits(w);
             hash = 31 * hash + Float.floatToIntBits(h);
+            hash = 31 * hash + rootW * 65_537 + rootH;
             hash = 31 * hash + color;
             return 31 * hash + bg;
         }
@@ -135,11 +131,7 @@ final class BoxAnimation {
             for (String property : decls.keySet()) declared |= PropertyRegistry.motionChannel(property);
             int definedChannels = 0;
 
-            float[] tr = new float[]{0f, 0f, 1f, 1f, 0f, 0f};
-            if ((declared & AnimationSpec.CH_TRANSFORM) != 0) {
-                tr = parseKeyframeTransform(decls, baseW, baseH);
-                definedChannels |= AnimationSpec.CH_TRANSFORM;
-            }
+            if ((declared & AnimationSpec.CH_TRANSFORM) != 0) definedChannels |= AnimationSpec.CH_TRANSFORM; // 値は transforms（プロパティごとの列）
 
             float op = 1f;
             if ((declared & AnimationSpec.CH_OPACITY) != 0) {
@@ -167,7 +159,7 @@ final class BoxAnimation {
             }
 
             animatedChannels |= definedChannels;
-            frames.add(new AnimationSpec.Keyframe(pct, tr[0], tr[1], tr[2], tr[3], tr[4], tr[5], op, col, bgCol, definedChannels));
+            frames.add(new AnimationSpec.Keyframe(pct, op, col, bgCol, definedChannels));
         }
 
         if (frames.isEmpty() || animatedChannels == 0) return AnimationSpec.NONE;
@@ -179,23 +171,35 @@ final class BoxAnimation {
             hasEnd |= f.pct() >= 100f;
         }
         if (!hasStart || !hasEnd) {
-            Style st = style.typed();
-            VisualStyle v = st.visual;
-            Transforms.Context ctx = new Transforms.Context(baseW, baseH, rootW, rootH, st.inherited.fontSize, st.inherited.rootFontSizePx);
-            float[] base = java.util.Arrays.copyOf(Transforms.toTrs(Transforms.compose(v.translate, v.rotate, v.scale, v.transform, ctx)), 6);
-            if (base[2] == 0f && base[3] == 0f) { base[2] = 1f; base[3] = 1f; }
-            float baseOpacity = Style.num(v.opacity, 1f);
-            if (!hasStart) {
-                frames.add(new AnimationSpec.Keyframe(0f, base[0], base[1], base[2], base[3], base[4], base[5], baseOpacity,
-                        baseColor, baseBgColor, animatedChannels));
-            }
-            if (!hasEnd) {
-                frames.add(new AnimationSpec.Keyframe(100f, base[0], base[1], base[2], base[3], base[4], base[5], baseOpacity,
-                        baseColor, baseBgColor, animatedChannels));
+            float baseOpacity = Style.num(style.typed().visual.opacity, 1f);
+            if (!hasStart) frames.add(new AnimationSpec.Keyframe(0f, baseOpacity, baseColor, baseBgColor, animatedChannels));
+            if (!hasEnd) frames.add(new AnimationSpec.Keyframe(100f, baseOpacity, baseColor, baseBgColor, animatedChannels));
+        }
+        AnimationSpec.TransformTrack transforms = (animatedChannels & AnimationSpec.CH_TRANSFORM) != 0
+                ? transformTrack(KeyframeTransforms.of(keyframes.get(name), style.typed(), rootW, rootH), baseW, baseH) : null;
+        return new AnimationSpec(timing.durationMs(), timing.delayMs(), timing.iterationCount(), timing.direction(),
+                timing.fillMode(), timing.easing(), animatedChannels, frames, transforms);
+    }
+
+    /**
+     * 変形のキーフレームの列 {@code k}（無ければ null）を、大きさ {@code w × h} の箱と列の文脈（要素の字の大きさ・ビューポート）で解いた列
+     * （M9-4 ⑤。以前はビューポートを 0・字の大きさを 16px に固定して移動・回転・拡大の数へ潰した）。
+     */
+    private static AnimationSpec.TransformTrack transformTrack(KeyframeTransforms k, float w, float h) {
+        if (k == null) return null;
+        Transforms.Context ctx = new Transforms.Context(w, h, k.rootW, k.rootH, k.fontSize, k.rootFontSize);
+        float[][] pcts = new float[4][];
+        double[][][] values = new double[4][][];
+        for (int p = 0; p < 4; p++) {
+            int n = k.size(p);
+            pcts[p] = new float[n];
+            values[p] = new double[n][];
+            for (int i = 0; i < n; i++) {
+                pcts[p][i] = k.pct(p, i);
+                values[p][i] = TransformMix.resolve(k.value(p, i), ctx);
             }
         }
-        return new AnimationSpec(timing.durationMs(), timing.delayMs(), timing.iterationCount(), timing.direction(),
-                timing.fillMode(), timing.easing(), animatedChannels, frames);
+        return new AnimationSpec.TransformTrack(pcts, values);
     }
 
     /** キーフレームの {@code opacity}（数か割合。0〜1 に収める）。読めなければ NaN。 */
