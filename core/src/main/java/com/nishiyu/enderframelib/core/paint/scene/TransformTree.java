@@ -69,6 +69,14 @@ public final class TransformTree {
     }
 
     /**
+     * 同じ利用者の平行移動で、時刻だけを {@code timeMs} に替えた木（描く時刻の木。M9-4 ⑥）。動いている値が無ければ時刻は姿勢に効かないので
+     * この木のまま。
+     */
+    public TransformTree at(long timeMs) {
+        return motion.isEmpty() || timeMs == this.timeMs ? this : at(timeMs, offsets);
+    }
+
+    /**
      * 同じシーン・同じ動いている値で、時刻 {@code timeMs} と利用者の平行移動の写し {@code offsets}（null は無し）だけを替えた木。カリングから外す
      * 層の列は時刻に依らないので、この木の値を共有する（変わらない値は {@code ==} で共有する。計画書 §2.3 の L4a）。
      */
@@ -112,7 +120,7 @@ public final class TransformTree {
         return l;
     }
 
-    /** 当たり判定・CSSOM が曲線を引く時刻（木を作ったフレームの時刻）。 */
+    /** 当たり判定・CSSOM が曲線を引く時刻（木を作ったフレームの時刻。描いたフレームの木は描いた時刻。{@link #at(long)}）。 */
     public long timeMs() {
         return timeMs;
     }

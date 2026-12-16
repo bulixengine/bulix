@@ -30,6 +30,15 @@ public record SceneSource(DisplayScene scene, PropertyTrees properties, Map<Stri
         scene3d = scene3d != null ? scene3d : Scene3DSnapshots.EMPTY;
     }
 
+    /**
+     * 変形の木の時刻を {@code ms} に替えた値（描く時刻の値。M9-4 ⑥）。動いている値が無ければこの値のまま。シーン・スクロールの木・3D の写しは
+     * 共有する。
+     */
+    public SceneSource at(long ms) {
+        PropertyTrees p = properties.withTransform(properties.transform.at(ms));
+        return p == properties ? this : new SceneSource(scene, p, keyframes, devicePixelRatio, scene3d);
+    }
+
     /** 3D ワールドの無いフレーム。 */
     public SceneSource(DisplayScene scene, PropertyTrees properties, Map<String, Keyframes> keyframes, float devicePixelRatio) {
         this(scene, properties, keyframes, devicePixelRatio, Scene3DSnapshots.EMPTY);

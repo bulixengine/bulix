@@ -259,6 +259,11 @@ public final class StandaloneHost implements AutoCloseable {
         return ui.committedFrame();
     }
 
+    /** 最後に描いたフレーム（描いた時刻の値。まだ描いていなければ確定したフレーム。M9-4 ⑥）。どのスレッドからでも読める。 */
+    public RenderFrame drawnFrame() {
+        return ui.drawnFrame();
+    }
+
     // ------------------------------------------------------------------
     // 窓の接続（大きさ・クリップボード・画像・書体・時計）
     // ------------------------------------------------------------------
@@ -332,17 +337,17 @@ public final class StandaloneHost implements AutoCloseable {
     /** 点が対話要素の上にあるか（CSS px）。ゲームが、クリックを UI に渡すか自分で処理するかを決めるのに使う。 */
     public boolean isPointerOverUi(double x, double y) {
         return loop.read(() -> ui.isPointerOverUi(x, y), () -> {
-            RenderFrame f = ui.committedFrame();
+            RenderFrame f = ui.drawnFrame();
             return f != null && f.scene() != null && SceneHitTest.isPointerOverUi(f.scene().scene(), frameHitContext(f), x, y);
         });
     }
 
     /**
      * 点（CSS px）の下のポインタの形（{@link CursorShape#at}。M6c ②。当たり判定は UA の {@code :focus-visible} で全ての要素を当てる）。窓のスレッドが毎回の移動で聞くので、論理のスレッドを待たず、
-     * 描いている確定したフレームから答える（Chrome もポインタの形は描いた結果から決めてホストへ送る）。
+     * 描いたフレーム（描いた時刻の姿勢。M9-4 ⑥）から答える（Chrome もポインタの形は描いた結果から決めてホストへ送る）。
      */
     public CursorShape cursorAt(double x, double y) {
-        RenderFrame f = ui.committedFrame();
+        RenderFrame f = ui.drawnFrame();
         if (f == null || f.scene() == null) return CursorShape.DEFAULT;
         return CursorShape.at(SceneHitTest.hitTest(f.scene().scene(), frameHitContext(f), x, y));
     }
@@ -358,7 +363,7 @@ public final class StandaloneHost implements AutoCloseable {
      * ので、ボタンの中の文字や子の箱もボタン。窓の系が OS の当たり判定（{@code WM_NCHITTEST}）の中で同期で聞くので、確定したフレームから答える。
      */
     public WindowEvents.Region regionAt(double x, double y) {
-        RenderFrame f = ui.committedFrame();
+        RenderFrame f = ui.drawnFrame();
         if (f == null || f.scene() == null) return WindowEvents.Region.CLIENT;
         SceneHitTest.Context regions = SceneHitTest.Context.of(f.scene().properties(),
                 l -> windowControls.isMaximizeButton(l.node) || declaresAppRegion(l), f.offsets().isEmpty());
@@ -559,7 +564,9 @@ public final class StandaloneHost implements AutoCloseable {
         if (f != lastDrawn) noteScene(f);
         boolean moving = f == lastDrawn && at != lastDrawnAt && (movingAt(f, lastDrawnAt) || movingAt(f, at));
         if (f == lastDrawn && !force && !again && !moving) return false;
-        backend.render(backend.prepare(f.at(at)));
+        RenderFrame shown = f.at(at); // 描く時刻の値（変形の木もこの時刻。当たり判定とカーソルが読む。M9-4 ⑥）
+        backend.render(backend.prepare(shown));
+        ui.noteDrawn(shown);
         lastDrawn = f;
         lastDrawnAt = at;
         return true;
@@ -622,7 +629,7 @@ public final class StandaloneHost implements AutoCloseable {
      */
     public boolean scroll(double notchesX, double notchesY) {
         return loop.answer(() -> router.scroll(notchesX, notchesY), () -> {
-            RenderFrame f = ui.committedFrame();
+            RenderFrame f = ui.drawnFrame();
             return f != null && f.scene() != null
                     && !SceneHitTest.scrollContainersAt(f.scene().scene(), frameHitContext(f), router.pointerX(), router.pointerY()).isEmpty();
         });

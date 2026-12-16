@@ -44,10 +44,6 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
     }
 
     /**
-     * このフレームのシーンで {@code (x, y)} の下にある要素（シーンが無い・当たらなければ null）。論理のスレッドがすぐ答えられないときに、
-     * ホストが確定したフレームから入力の答えを出す口（M3f-9b。決定 CE ②）。
-     */
-    /**
      * 根の重ねの文脈に混ぜる子孫があるか（ルートのグループを閉じた群にする: 透明の上に描き、UA の塗りの色は後から下へ敷く。合成 1 §3.1。ほかの
      * 重ねの文脈が混ぜる子孫を持つときに群になるのと同じ規則。M9-1 ②）。
      */
@@ -55,15 +51,22 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
         return scene != null && (scene.scene().root.flags & com.nishiyu.enderframelib.core.paint.scene.SceneLayer.FLAG_BLEND_DESCENDANT) != 0;
     }
 
+    /**
+     * このフレームのシーンで {@code (x, y)} の下にある要素（シーンが無い・当たらなければ null）。論理のスレッドがすぐ答えられないときに、
+     * ホストが描いたフレームから入力の答えを出す口（M3f-9b。決定 CE ②）。動く箱は {@link #nowMs} の姿勢で当てる（M9-4 ⑥）。
+     */
     public com.nishiyu.enderframelib.core.paint.scene.SceneHit hit(double x, double y) {
         if (scene == null) return null;
         return com.nishiyu.enderframelib.core.paint.scene.SceneHitTest.hitTest(scene.scene(),
                 com.nishiyu.enderframelib.core.paint.scene.SceneHitTest.Context.of(scene.properties()), x, y);
     }
 
-    /** 描く時刻を {@code ms} に替えたフレーム（1 回だけ組んだフレームを毎フレーム描くホスト用）。 */
+    /**
+     * 描く時刻を {@code ms} に替えたフレーム（1 回だけ組んだフレームを毎フレーム描くホスト用）。変形の木の時刻も替えるので、この値の当たり判定
+     * （{@link #hit}）は描いた姿勢で答える（M9-4 ⑥。決定 DN。以前は時刻だけを替え、当たりは確定した時刻の姿勢のままだった）。
+     */
     public RenderFrame at(long ms) {
-        return ms == nowMs ? this : new RenderFrame(overlays, offsets, scene, exclude, ms);
+        return ms == nowMs ? this : new RenderFrame(overlays, offsets, scene != null ? scene.at(ms) : null, exclude, ms);
     }
 
     /**
