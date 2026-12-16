@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.software;
 
 import com.nishiyu.enderframelib.core.paint.BoxDecorations.Rect;
 import com.nishiyu.enderframelib.core.css.CssGradient;
-import com.nishiyu.enderframelib.core.paint.Gradients;
+import com.nishiyu.enderframelib.core.paint.model.Gradients;
 import com.nishiyu.enderframelib.core.paint.ShaderGradientEmulator;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
@@ -48,7 +48,7 @@ class GradientRampTest {
     }
 
     private static ShaderGradient gradient(String css) {
-        return Gradients.shaderGradient(CssGradient.parse(css), TILE, 800, 600, 16, 16);
+        return Gradients.shaderGradient(CssGradient.parse(css), TILE.x(), TILE.y(), TILE.w(), TILE.h(), 800, 600, 16, 16);
     }
 
     private static GradientRamp ramp(ShaderGradient g) {
@@ -69,10 +69,10 @@ class GradientRampTest {
         double worst = 0;
         for (int i = 0; i < 2_000_000; i++) {
             float y = (r.nextFloat() - 0.5f) * (i % 3 == 0 ? 1e-3f : 2000f), x = (r.nextFloat() - 0.5f) * (i % 5 == 0 ? 1e-3f : 2000f);
-            worst = Math.max(worst, Math.abs(GradientRamp.atan2(y, x) - Math.atan2(y, x)));
+            worst = Math.max(worst, Math.abs(ShaderGradient.atan2(y, x) - Math.atan2(y, x)));
         }
         for (float[] p : new float[][]{{0, 1}, {0, -1}, {1, 0}, {-1, 0}, {1, 1}, {-1, -1}, {0, 0}, {-0f, -1}})
-            worst = Math.max(worst, Math.abs(GradientRamp.atan2(p[0], p[1]) - Math.atan2(p[0], p[1])));
+            worst = Math.max(worst, Math.abs(ShaderGradient.atan2(p[0], p[1]) - Math.atan2(p[0], p[1])));
         System.out.println("float atan2 の最大の誤差 " + worst + " rad");
         assertTrue(worst < 1e-4, "atan2 の誤差 " + worst);
     }
@@ -140,7 +140,7 @@ class GradientRampTest {
             if (i % 4 != 3) { c0 |= 0xFF000000; c1 |= 0xFF000000; }
             GradientRamp.fillTable(c0, c1, got, 0);
             for (int j = 0; j <= GradientRamp.SEG; j++) {
-                int want = GradientRamp.colorAtT(c0, c1, j == GradientRamp.SEG ? 1f : j / (float) GradientRamp.SEG);
+                int want = ShaderGradient.colorAtT(c0, c1, j == GradientRamp.SEG ? 1f : j / (float) GradientRamp.SEG);
                 assertEquals(want, got[j], Integer.toHexString(c0) + "→" + Integer.toHexString(c1) + " j=" + j);
             }
         }

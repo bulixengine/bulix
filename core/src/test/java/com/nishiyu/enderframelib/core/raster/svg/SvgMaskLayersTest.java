@@ -30,7 +30,7 @@ class SvgMaskLayersTest {
 
     /** 文書 {@code html} の {@code id='t'} の {@code <svg>} を、規則 {@code css} と画像の口 {@code images} で写して描く。 */
     private static Pixmap draw(String html, String css, Function<String, SvgSnapshot.Image> images, int w, int h) {
-        return snapshot(html, css, images).render(w, h, 0xFF000000, null);
+        return snapshot(html, css, images).render(w, h, 0xFF000000, null, null);
     }
 
     private static SvgSnapshot snapshot(String html, String css, Function<String, SvgSnapshot.Image> images) {
@@ -176,8 +176,8 @@ class SvgMaskLayersTest {
         SvgSnapshot arrived = SvgSnapshot.copyOf(byId(HtmlParser.parse(html), "t"), CssParser.parse(css, 800), IMAGES, waiting);
         assertNotSame(waiting, arrived);
         assertNotEquals(waiting.signature(), arrived.signature());
-        clear(waiting.render(200, 200, 0xFF000000, null), 25, 25);
-        painted(arrived.render(200, 200, 0xFF000000, null), 25, 25);
+        clear(waiting.render(200, 200, 0xFF000000, null, null), 25, 25);
+        painted(arrived.render(200, 200, 0xFF000000, null, null), 25, 25);
         assertFalse(snapshot(rect("width='10' height='10'"), null, IMAGES).referencesImages());
     }
 
@@ -194,6 +194,43 @@ class SvgMaskLayersTest {
                 images::get, 200, 200);
         painted(stored, 5, 25);
         clear(stored, 35, 5);
+    }
+
+    /**
+     * 勾配の層は固有の大きさの無い画像として画像の層と同じく敷き、1 枚のタイルの画素は描き手を呼ぶ側が渡す口が塗る（HTML の箱の層と同じ
+     * {@code Gradients#tile}）。以前は勾配の層を数えなかった。口が無ければ描けない画像（層が 1 つだけならマスクしない）。
+     */
+    @Test
+    void gradientLayersAreTiledLikeImages() {
+        GradientPainter paint = com.nishiyu.enderframelib.core.paint.model.Gradients::tile;
+        String half = "linear-gradient(to right, black 50%, transparent 50%)";
+        Pixmap whole = snapshot(rect("width='100' height='100'"), "rect{mask-image:" + half + "}", IMAGES).render(200, 200, 0xFF000000, null, paint);
+        painted(whole, 25, 50);
+        clear(whole, 75, 50);
+        Pixmap stripes = snapshot(rect("width='100' height='100'"), "rect{mask-image:" + half + ";mask-size:20px 100%}", IMAGES)
+                .render(200, 200, 0xFF000000, null, paint);
+        painted(stripes, 5, 50);
+        clear(stripes, 15, 50);
+        painted(stripes, 85, 50);
+        clear(stripes, 95, 50);
+        Pixmap placed = snapshot(rect("width='100' height='100'"), "rect{mask-image:linear-gradient(black, black);mask-size:30px 30px;"
+                + "mask-repeat:no-repeat;mask-position:center}", IMAGES).render(200, 200, 0xFF000000, null, paint);
+        painted(placed, 50, 50);
+        clear(placed, 30, 50);
+        Pixmap withImage = snapshot(rect("width='100' height='100'"), "rect{mask-image:url(a.svg)," + half + ";mask-repeat:no-repeat;"
+                + "mask-composite:intersect}", IMAGES).render(200, 200, 0xFF000000, null, paint);
+        painted(withImage, 25, 25);
+        clear(withImage, 25, 75);
+        clear(withImage, 75, 25);
+        Pixmap current = snapshot("<svg id='t' width='100' height='100'><rect width='100' height='100' fill='green' style='color:transparent'/></svg>",
+                "rect{mask-image:linear-gradient(currentcolor, currentcolor)}", IMAGES).render(100, 100, 0xFF000000, null, paint);
+        clear(current, 50, 50);
+        Pixmap radial = snapshot(rect("width='100' height='100'"), "rect{mask-image:radial-gradient(closest-side, black 99%, transparent)}",
+                IMAGES).render(200, 200, 0xFF000000, null, paint);
+        painted(radial, 50, 50);
+        clear(radial, 3, 3);
+        painted(snapshot(rect("width='100' height='100'"), "rect{mask-image:" + half + "}", IMAGES).render(200, 200, 0xFF000000, null, null),
+                75, 50);
     }
 
     /** SVG 2 の幾何のプロパティは CSS の宣言（規則・style 属性）が属性より勝つ（以前は属性だけを読み、CSS で大きさを書いた図形を描かなかった）。 */

@@ -335,7 +335,8 @@ final class V3Frame {
     /**
      * 背景かマスクが画像の URL を引く要素と、inline の SVG の要素のマスクの層が文書の外の画像を引く {@code svg} を {@code out} へ渡す（画像が
      * 届いたら箱を作り直して固有の大きさと画像を写し直す。M9-3B。{@link com.nishiyu.enderframelib.core.box.LayerImages}・
-     * {@link com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot#referencesImages}）。箱の木を 1 度たどる。
+     * {@link com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot#referencesImages}）。文書の中の参照先の {@code <mask>} の中の要素のマスクの
+     * 層が文書の外の画像を引くなら、その参照先も渡す（参照の表が写し直して参照する要素を作り直す）。箱の木を 1 度たどる。
      */
     void imageLayerElements(java.util.function.Consumer<HtmlNode> out) {
         com.nishiyu.enderframelib.core.box.BoxNode root = pipeline != null ? pipeline.boxRoot() : null;
@@ -351,6 +352,7 @@ final class V3Frame {
             }
             for (int i = 0, n = b.children.size(); i < n; i++) stack.push(b.children.get(i));
         }
+        pipeline.compiler().referenceImageTargets(out); // 参照先の <mask> の中の要素のマスクの層の画像
     }
 
     /** 前回の木と記憶を捨てて次のフレームで全体を作る（トランジションの履歴と覚えたスクロール量は引き継ぐ）。 */

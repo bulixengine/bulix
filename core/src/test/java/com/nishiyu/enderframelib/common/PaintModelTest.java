@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.paint.BoxDecorations;
 import com.nishiyu.enderframelib.core.css.CssGradient;
-import com.nishiyu.enderframelib.core.paint.Gradients;
+import com.nishiyu.enderframelib.core.paint.model.Gradients;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -433,7 +433,7 @@ public class PaintModelTest {
         assertNotNull(g);
         assertEquals(90, g.angle(), 0.001);
         assertEquals(3, g.stops().size());
-        ShaderGradient multi = Gradients.shaderGradient(g, new BoxDecorations.Rect(0, 0, 100, 10), 320, 200, 16, 16);
+        ShaderGradient multi = Gradients.shaderGradient(g, 0, 0, 100, 10, 320, 200, 16, 16);
         assertArrayEquals(new int[]{RED, GREEN, 0xFF0000FF}, multi.colors(), "停止点 3 つの 1 命令");
         // 区間の境目は 25%（線の長さ 100px の 25px）
         assertArrayEquals(new float[]{0f, 0.25f, 1f}, multi.positions(), 0.001f, "停止点の位置");
@@ -442,13 +442,13 @@ public class PaintModelTest {
         CssGradient.LinearGradient up = (CssGradient.LinearGradient) CssGradient.parse("linear-gradient(0.5turn, rgb(255, 0, 0), rgb(0, 255, 0))");
         assertEquals(180, up.angle(), 0.001);
         CssGradient.LinearGradient top = (CssGradient.LinearGradient) CssGradient.parse("linear-gradient(to top, rgb(255, 0, 0), rgb(0, 255, 0))");
-        ShaderGradient t = Gradients.shaderGradient(top, new BoxDecorations.Rect(0, 0, 10, 10), 320, 200, 16, 16);
+        ShaderGradient t = Gradients.shaderGradient(top, 0, 0, 10, 10, 320, 200, 16, 16);
         assertEquals(GREEN, ShaderGradientEmulator.colorOf(t, 5, 0.01f), "上は終点の緑");
         assertEquals(RED, ShaderGradientEmulator.colorOf(t, 5, 9.99f), "下は始点の赤");
 
         // 45deg の正方形は左下が始点、右上が終点で、左上と右下は同じ位置（中間の色）
         CssGradient.LinearGradient diag = (CssGradient.LinearGradient) CssGradient.parse("linear-gradient(45deg, rgb(255, 0, 0), rgb(0, 0, 255))");
-        ShaderGradient d = Gradients.shaderGradient(diag, new BoxDecorations.Rect(0, 0, 10, 10), 320, 200, 16, 16);
+        ShaderGradient d = Gradients.shaderGradient(diag, 0, 0, 10, 10, 320, 200, 16, 16);
         assertEquals(RED, ShaderGradientEmulator.colorOf(d, 0, 10) & 0xFFFFFFFF, "左下は始点");
         assertEquals(0xFF0000FF, ShaderGradientEmulator.colorOf(d, 10, 0), "右上は終点");
         assertEquals(ShaderGradientEmulator.colorOf(d, 0, 0), ShaderGradientEmulator.colorOf(d, 10, 10), "45deg の左上と右下は同じ位置");

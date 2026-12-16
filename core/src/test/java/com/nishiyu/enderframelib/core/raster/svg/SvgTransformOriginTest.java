@@ -17,7 +17,7 @@ class SvgTransformOriginTest {
     private static Pixmap draw(String svg) {
         SvgImage img = SvgImage.parse(svg);
         assertNotNull(img, "svg が見つからない: " + svg);
-        return img.rasterize(200, 200, 0xFF000000, null);
+        return img.rasterize(200, 200, 0xFF000000, null, null);
     }
 
     private static void painted(Pixmap p, int x, int y) {

@@ -11,6 +11,7 @@ import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * 文書の要素の {@code clip-path: url(#id)}・{@code mask-image: url(#id)} が指す文書の中の {@code <clipPath>}・{@code <mask>} の不変の写し
@@ -38,10 +39,11 @@ public final class SvgReference {
     }
 
     /**
-     * 要素 {@code target} の写し。{@code <clipPath>}・{@code <mask>} でなければ（null を含む）null。{@code sheet} は文書の作者のスタイルシート。
-     * 内容と規則が {@code prev} と同じなら {@code prev}。
+     * 要素 {@code target} の写し。{@code <clipPath>}・{@code <mask>} でなければ（null を含む）null。{@code sheet} は文書の作者のスタイルシート、
+     * {@code images} は中の要素のマスクの層の文書の外の画像を引く口（{@link SvgSnapshot#copyOf}。null なら引かない）。内容と規則と引いた画像が
+     * {@code prev} と同じなら {@code prev}。
      */
-    public static SvgReference of(HtmlNode target, StyleSheet sheet, SvgReference prev) {
+    public static SvgReference of(HtmlNode target, StyleSheet sheet, Function<String, SvgSnapshot.Image> images, SvgReference prev) {
         if (target == null || target.nodeType != NodeType.ELEMENT) return null;
         Kind kind = switch (target.tag) {
             case "clippath" -> Kind.CLIP_PATH;
@@ -49,7 +51,7 @@ public final class SvgReference {
             default -> null;
         };
         if (kind == null) return null;
-        SvgSnapshot s = SvgSnapshot.copyOf(target, sheet, prev != null && prev.kind == kind ? prev.snapshot : null);
+        SvgSnapshot s = SvgSnapshot.copyOf(target, sheet, images, prev != null && prev.kind == kind ? prev.snapshot : null);
         return prev != null && prev.kind == kind && prev.snapshot == s ? prev : new SvgReference(kind, s);
     }
 
@@ -61,6 +63,16 @@ public final class SvgReference {
     /** {@code <mask>} の写しか。 */
     public boolean isMask() {
         return kind == Kind.MASK;
+    }
+
+    /** 中の要素のマスクの層が文書の外の画像を引くか（画像が届いたら参照の表が写し直す。{@link SvgSnapshot#referencesImages}）。 */
+    public boolean referencesImages() {
+        return snapshot.referencesImages();
+    }
+
+    /** 部分木の外を指した id（{@link SvgSnapshot#outsideIds}。参照の表が引いた要素の変化を見る）。 */
+    public String[] outsideIds() {
+        return snapshot.outsideIds();
     }
 
     /** 内容の署名（同じ署名・大きさなら同じ形と画素）。 */
@@ -156,13 +168,14 @@ public final class SvgReference {
      * （{@code luminance} なら明るさ × 不透明度、でなければ不透明度）。{@code w × h} は枠の箱（{@code maskContentUnits} の
      * {@code objectBoundingBox} と長さの割合の基準）。
      */
-    public Pixmap renderMask(int pxW, int pxH, float[] region, float w, float h, boolean luminance, int currentColor, FontResolver fonts) {
+    public Pixmap renderMask(int pxW, int pxH, float[] region, float w, float h, boolean luminance, int currentColor, FontResolver fonts,
+                             GradientPainter gradients) {
         if (kind != Kind.MASK) return null;
         HtmlNode m = snapshot.root();
         boolean bbox = "objectboundingbox".equals(SvgClipPaths.prop(m, "maskcontentunits", Map.of()));
         Matrix2D toPixels = Matrix2D.scale(pxW / region[2], pxH / region[3]).multiply(Matrix2D.translate(-region[0], -region[1]));
         if (bbox) toPixels = toPixels.multiply(Matrix2D.scale(w, h));
-        Pixmap p = SvgRenderer.renderContent(m, pxW, pxH, toPixels, bbox ? 1 : w, bbox ? 1 : h, currentColor, fonts, snapshot);
+        Pixmap p = SvgRenderer.renderContent(m, pxW, pxH, toPixels, bbox ? 1 : w, bbox ? 1 : h, currentColor, fonts, gradients, snapshot);
         SvgEffects.toMaskAlpha(p, luminance); // 乗算済みの値の明るさ = 明るさ × 不透明度（SVG の中の mask と同じ式）
         return p;
     }

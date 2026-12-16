@@ -56,8 +56,8 @@ class RasterBenchmarkTest {
     @Test
     void svgRasterizeCostAndCachedLookupCost() {
         SvgImage img = SvgImage.parse(icon());
-        double r64 = medianMs(15, () -> img.rasterize(64, 64, 0xFF000000, null));
-        double r256 = medianMs(15, () -> img.rasterize(256, 256, 0xFF000000, null));
+        double r64 = medianMs(15, () -> img.rasterize(64, 64, 0xFF000000, null, null));
+        double r256 = medianMs(15, () -> img.rasterize(256, 256, 0xFF000000, null, null));
         var first = com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot.copyOf(img.root(), null, null);
         // 同じ内容の写しを引き直す費用（署名を計算して前回の写しを返す。箱の組み立てがコンパイルのたびに払う）
         double sig = medianMs(200, () -> com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot.copyOf(img.root(), null, first));

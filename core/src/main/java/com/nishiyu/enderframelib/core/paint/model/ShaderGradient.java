@@ -114,6 +114,81 @@ public record ShaderGradient(int kind, float g0, float g1, float g2, float g3, f
         return e != 1f ? (float) Math.pow(t, e) : t;
     }
 
+    /** 局所の座標 {@code (x, y)} の位置 {@code u}（繰り返しを畳んだもの。敷き詰めは畳まない）。 */
+    public float position(float x, float y) {
+        return position(kind, g0, g1, g2, g3, repeatPeriod, repeatOrigin, x, y);
+    }
+
+    /**
+     * 種類 {@code kind}・形の値 {@code a0}〜{@code a2}・{@code b0}（{@code g0}〜{@code g3}。ずらした座標系の値でもよい）・繰り返しの周期と起点の勾配の、
+     * 局所の座標 {@code (x, y)} の位置 {@code u}。CPU の描画器（{@code GradientRamp}）と画素に塗る口（{@link Gradients#tile}）が同じ式で解く。
+     */
+    public static float position(int kind, float a0, float a1, float a2, float b0, float period, float origin, float x, float y) {
+        float u;
+        if (kind == LINEAR) {
+            u = x * a0 + y * a1 + a2;
+        } else if (kind == RADIAL) {
+            float dx = (x - a0) * a2, dy = (y - a1) * b0;
+            u = (float) Math.sqrt(dx * dx + dy * dy);
+        } else {
+            float v = atan2(x - a0, -(y - a1)) * INV_TWO_PI - a2;
+            u = v - (float) Math.floor(v);
+        }
+        if (period > 0) {
+            float d = u - origin;
+            u = origin + (d - period * (float) Math.floor(d / period));
+        }
+        return u;
+    }
+
+    /** 位置 {@code u} の色（事前乗算）。区間を二分探索で求め、ヒントを掛けて補う（シェーダーと同じ式）。 */
+    public int colorAt(float u) {
+        int k = segmentAt(u);
+        return colorAtT(colors[k], colors[k + 1], t(k, u));
+    }
+
+    /**
+     * 色 {@code c1}〜{@code c2} の {@code t}（0〜1。ヒントを掛けた後）の色（事前乗算）。シェーダーと同じ順（事前乗算で補間してアルファで
+     * 割る）で解き、ストレートの色を事前乗算に戻す（以前の画素ごとの経路と同じ丸め）。{@code t} が NaN なら 0。
+     */
+    public static int colorAtT(int c1, int c2, float t) {
+        float alpha1 = (c1 >>> 24) / 255f, alpha2 = (c2 >>> 24) / 255f;
+        float a = alpha1 + (alpha2 - alpha1) * t;
+        if (!(a > 0f)) return 0;
+        int straight = Math.round(a * 255) << 24
+                | channel(c1, c2, 16, alpha1, alpha2, t, a) << 16
+                | channel(c1, c2, 8, alpha1, alpha2, t, a) << 8
+                | channel(c1, c2, 0, alpha1, alpha2, t, a);
+        return (straight >>> 24) == 0 ? 0 : com.nishiyu.enderframelib.core.raster.Pixmap.premultiply(straight);
+    }
+
+    private static int channel(int c1, int c2, int shift, float a1, float a2, float t, float a) {
+        float v1 = ((c1 >>> shift) & 0xFF) * a1, v2 = ((c2 >>> shift) & 0xFF) * a2;
+        return Math.clamp(Math.round((v1 + (v2 - v1) * t) / a), 0, 255);
+    }
+
+    private static final float INV_TWO_PI = (float) (1.0 / (2.0 * Math.PI));
+    private static final float HALF_PI = (float) (Math.PI / 2), PI = (float) Math.PI, QUARTER_PI = (float) (Math.PI / 4);
+    /** {@code atan(z) ≈ z·(C1 + C3·z² + C5·z⁴ + C7·z⁶)}（{@code 0 ≤ z ≤ 1}。最大の誤差 8.2e-5 rad〈周の 1.3e-5〉の 7 次のミニマックス近似）。 */
+    private static final float C1 = 0.99921388f, C3 = -0.32117568f, C5 = 0.14626621f, C7 = -0.03898768f;
+
+    /**
+     * {@code atan2(y, x)} の 7 次の {@code float} の近似（円錐の勾配の角度。誤差は周の 1.3e-5 で、色の差は 1 未満）。以前の {@code double} の
+     * 2 段の範囲の縮小と 13 次の級数は、円錐の勾配の画素の時間の約 3 割だった。原点は標準と同じ。
+     */
+    public static float atan2(float y, float x) {
+        float ax = Math.abs(x), ay = Math.abs(y);
+        float mx = Math.max(ax, ay);
+        if (mx == 0f) return (float) Math.atan2(y, x); // 符号つきゼロの扱いは標準と同じ（中心の画素の色を変えない）
+        float z = Math.min(ax, ay) / mx, z2 = z * z;
+        // 斜め 45° ちょうど（正方形の中心からの対角線）は近似の誤差〈8e-5 rad〉の無い値にする。円錐の停止点がそこにあると（from 45deg の 25% 刻み
+        // など）、線の上の画素が停止点の手前の色になった（以前は区間が重なる幅が隠していた。M9-3B ②）
+        float r = ax == ay ? QUARTER_PI : z * (C1 + z2 * (C3 + z2 * (C5 + z2 * C7)));
+        if (ay > ax) r = HALF_PI - r;
+        if (x < 0f) r = PI - r;
+        return Math.copySign(r, y); // −0 の y も標準と同じ（−π）
+    }
+
     /**
      * 形の値 {@code i}（0〜2。{@code g0}〜{@code g2}）を、座標を {@code (dx, dy)} ずらした座標系で読んだ値（描く項目の基準のずれ
      * {@code PaintItem#shapeShiftX} を足すときに、オブジェクトを作らずに同じ値を読む。M3b-4.30f）。

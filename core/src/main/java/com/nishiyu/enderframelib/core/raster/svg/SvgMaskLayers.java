@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.raster.svg;
 
+import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.ImageLayers;
 import com.nishiyu.enderframelib.core.css.LayerBoxes;
 import com.nishiyu.enderframelib.core.css.LayerPositions;
@@ -19,9 +20,11 @@ import com.nishiyu.enderframelib.core.raster.canvas.CanvasRenderingContext2D;
  * SVG の要素のマスクの層（CSS Masking 1 §7。M9-3B ②。{@link SvgEffects} の委譲）: {@code mask-image} の層を下から順に、{@code mask-composite} の
  * 演算で 1 枚の覆い（不透明度を持つ白の画素）に重ねる。
  *
- * <p>層の中身は 3 通り。文書の中の {@code <mask>}（{@code url(#id)}。{@link SvgEffects#mask}。位置・大きさ・繰り返し・箱は掛からない）、文書の外の
+ * <p>層の中身は 4 通り。文書の中の {@code <mask>}（{@code url(#id)}。{@link SvgEffects#mask}。位置・大きさ・繰り返し・箱は掛からない）、文書の外の
  * 画像（写しが箱の組み立てで引いた {@link SvgSnapshot.Image}。{@code mask-origin} の箱を配置領域に、{@code mask-size}・{@code mask-position}・
- * {@code mask-repeat} で敷き、{@code mask-clip} の箱で切る）、{@code none}・引けない画像・{@code <mask>} でない参照（透明な黒。CSS Masking 1 §7.1。
+ * {@code mask-repeat} で敷き、{@code mask-clip} の箱で切る）、CSS の勾配（固有の大きさの無い画像として同じく敷く。1 枚のタイルの画素は描き手を
+ * 呼ぶ paint が渡す口 {@link GradientPainter} が HTML の箱の層と同じ値の解き方と塗り方で塗る）、{@code none}・引けない画像・{@code <mask>} で
+ * ない参照・描けない画像の関数（透明な黒。CSS Masking 1 §7.1。
  * ただし層が 1 つだけで解けなければ、Chrome・Firefox と同じくマスクしない）。
  * 箱は CSS の箱を持たない要素の対応（{@link LayerBoxes#svgAt}。既定の {@code border-box} は {@code stroke-box}）。タイルの大きさと格子は HTML の箱の
  * 層と同じ 1 か所（{@link LayerSizes#at} のタイルの大きさ・{@link LayerRepeats#axis}）で決める。読み方は {@code mask-mode}（{@code match-source} は
@@ -30,9 +33,8 @@ import com.nishiyu.enderframelib.core.raster.canvas.CanvasRenderingContext2D;
  * <p>何が壊れていたか: 以前は {@code mask}（無ければ {@code mask-image}）の値を区切って {@code #id} の {@code <mask>} だけを {@code add} で足し、
  * 文書の外の画像の層・{@code none} の層・引けない層は数えず（全てがそうなら要素を素のまま描いた）、位置・大きさ・繰り返し・箱・読み方・合成を
  * 読まなかった。{@code mask} の短縮形に位置や繰り返しの語が混じると層を読めなかった（WPT {@code mask-image-3i}・{@code mask-repeat-*-svg}・
- * {@code mask-clip-2}・{@code bad-mask-image-svg}）。</p>
+ * {@code mask-clip-2}・{@code bad-mask-image-svg}）。勾配の層は描き手が勾配を塗れなかったので数えなかった。</p>
  *
- * <p>制約: グラデーションの層は数えない（以前と同じく無いものとする）。</p>
  */
 final class SvgMaskLayers {
 
@@ -96,7 +98,13 @@ final class SvgMaskLayers {
     /** 層 {@code i} の覆い。 */
     private Layer layer(ImageLayers layers, int i, Values v, HtmlNode el, SvgRenderer.Style st, double[] ownBox, Matrix2D user, int depth) {
         if (layers.none(i)) return Layer.TRANSPARENT;
-        if (!layers.picture(i)) return Layer.SKIP;
+        if (layers.gradient(i)) {
+            if (r.gradients() == null || layers.gradientOf(i) == null) return Layer.UNRESOLVED; // 読めない勾配は描けない画像（透明な黒）
+            Pixmap p = tiles(null, layers, i, 1.0, v, el, st, ownBox, user);
+            if (p != null) SvgEffects.toMaskAlpha(p, MaskModes.luminance(v.modes, i, false));
+            return Layer.of(p);
+        }
+        if (!layers.picture(i)) return Layer.UNRESOLVED;
         ImageChoice choice = layers.image(i, 1.0);
         if (choice == null || choice.url() == null) return Layer.UNRESOLVED;
         String url = choice.url();
@@ -108,20 +116,27 @@ final class SvgMaskLayers {
         }
         SvgSnapshot.Image img = r.images.apply(url);
         if (img == null) return Layer.UNRESOLVED;
-        Pixmap p = tiles(img, choice.density(), i, v, el, st, ownBox, user);
+        Pixmap p = tiles(img, layers, i, choice.density(), v, el, st, ownBox, user);
         if (p != null) SvgEffects.toMaskAlpha(p, MaskModes.luminance(v.modes, i, false));
         return Layer.of(p);
     }
 
-    /** 文書の外の画像 {@code img} を層 {@code i} の配置領域に敷いて描いた画素（何も描かなければ null）。 */
-    private Pixmap tiles(SvgSnapshot.Image img, double density, int i, Values v, HtmlNode el, SvgRenderer.Style st, double[] ownBox, Matrix2D user) {
+    /**
+     * 層 {@code i} の画像（文書の外の画像 {@code img}、null なら {@code layers} の勾配）を配置領域に敷いて描いた画素（何も描かなければ null）。
+     * 勾配は固有の大きさを持たない（既定のタイルは配置領域。CSS Images 3 §5.3）。
+     */
+    private Pixmap tiles(SvgSnapshot.Image img, ImageLayers layers, int i, double density, Values v, HtmlNode el, SvgRenderer.Style st,
+                         double[] ownBox, Matrix2D user) {
         double[] area = box(v.origins, i, el, st, ownBox);
         if (area == null) return null;
         float ax = (float) area[0], ay = (float) area[1], aw = (float) (area[2] - area[0]), ah = (float) (area[3] - area[1]);
         if (!(aw > 0) || !(ah > 0)) return null;
-        boolean turned = img.svg() == null && !"none".equals(st.get("image-orientation")) && img.orientation() != ExifOrientation.NORMAL;
+        boolean turned = img != null && img.svg() == null && !"none".equals(st.get("image-orientation"))
+                && img.orientation() != ExifOrientation.NORMAL;
         float nw, nh, nr;
-        if (img.svg() != null) {
+        if (img == null) {
+            nw = nh = nr = 0f;
+        } else if (img.svg() != null) {
             nw = (float) (img.svg().naturalWidth() / density);
             nh = (float) (img.svg().naturalHeight() / density);
             nr = (float) img.svg().naturalRatio();
@@ -145,7 +160,7 @@ final class SvgMaskLayers {
         float[] gx = LayerRepeats.axis(repeat.x(), ax, aw, (float) clip[0], (float) clip[2], tx, tw);
         float[] gy = LayerRepeats.axis(repeat.y(), ay, ah, (float) clip[1], (float) clip[3], ty, th);
         if (gx == null || gy == null) return null;
-        Pixmap tile = tilePixels(img, turned, tw, th, user);
+        Pixmap tile = img != null ? tilePixels(img, turned, tw, th, user) : gradientPixels(layers, i, st, tw, th, vw, vh, font, user);
         if (tile == null) return null;
         CanvasRenderingContext2D c = r.newCanvas();
         c.setTransform(user);
@@ -162,7 +177,17 @@ final class SvgMaskLayers {
         if (img.svg() == null) return turned ? ExifOrientation.apply(img.pixels(), img.orientation()) : img.pixels();
         double sx = Math.hypot(user.a(), user.b()), sy = Math.hypot(user.c(), user.d());
         int pw = (int) Math.clamp(Math.round(tw * sx), 1, SvgImage.MAX_RASTER), ph = (int) Math.clamp(Math.round(th * sy), 1, SvgImage.MAX_RASTER);
-        return img.svg().snapshot().render(pw, ph, tw, th, 0xFF000000, r.fonts());
+        return img.svg().snapshot().render(pw, ph, tw, th, 0xFF000000, r.fonts(), r.gradients());
+    }
+
+    /** 勾配の層 {@code i} の 1 枚のタイルの画素（{@link GradientPainter}。HTML の箱の層と同じ値の解き方と塗り方）。 */
+    private Pixmap gradientPixels(ImageLayers layers, int i, SvgRenderer.Style st, float tw, float th, float vw, float vh, float font,
+                                  Matrix2D user) {
+        double sx = Math.hypot(user.a(), user.b()), sy = Math.hypot(user.c(), user.d());
+        int pw = (int) Math.clamp(Math.round(tw * sx), 1, SvgImage.MAX_RASTER), ph = (int) Math.clamp(Math.round(th * sy), 1, SvgImage.MAX_RASTER);
+        String color = st.get("color");
+        int current = color != null && ColorParser.isColor(color) ? ColorParser.parseColor(color) : 0xFF000000;
+        return r.gradients().tile(layers, i, tw, th, pw, ph, current, vw, vh, font, 16f);
     }
 
     /**

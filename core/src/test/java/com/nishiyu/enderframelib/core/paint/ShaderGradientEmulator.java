@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.paint.model.Gradients;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 
 /**

@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.core.paint;
+package com.nishiyu.enderframelib.core.paint.model;
 
 import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.CssGradient.ColorStop;
@@ -7,9 +7,9 @@ import com.nishiyu.enderframelib.core.css.CssGradient.Extent;
 import com.nishiyu.enderframelib.core.css.CssGradient.Gradient;
 import com.nishiyu.enderframelib.core.css.CssGradient.LinearGradient;
 import com.nishiyu.enderframelib.core.css.CssGradient.RadialGradient;
+import com.nishiyu.enderframelib.core.css.ImageLayers;
 import com.nishiyu.enderframelib.core.css.LayerPositions;
-import com.nishiyu.enderframelib.core.paint.BoxDecorations.Rect;
-import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import com.nishiyu.enderframelib.core.raster.Pixmap;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +33,7 @@ public final class Gradients {
     // ==========================================
 
     /** 位置を解いた停止点。{@code hints[k]} は停止点 k と k+1 の間の補間のヒントの位置（無ければ NaN）。 */
-    record ResolvedStops(float[] positions, int[] colors, float[] hints) {}
+    public record ResolvedStops(float[] positions, int[] colors, float[] hints) {}
 
     /**
      * 停止点の位置を、グラデーションの線上の割合に解く（§3.5.1）。位置の無い最初と最後は 0 と 1、
@@ -44,7 +44,7 @@ public final class Gradients {
      * 円錐の角度は読んだときに割合（360° が 1）にしてあるので、円錐は {@code length} を使わない。
      * @param currentColor 素の {@code currentcolor} の停止点の色（要素の {@code color}）
      */
-    static ResolvedStops resolveStops(List<ColorStop> stops, float length, int currentColor, float rootW, float rootH,
+    public static ResolvedStops resolveStops(List<ColorStop> stops, float length, int currentColor, float rootW, float rootH,
                                       float fontSize, float rootFontSize) {
         // 停止点の位置は箱の寸法で決まるので呼ぶたびに解く（M3f-3。以前はプロセスで共有する 1 枠の記憶 STOPS_MEMO に覚えていた）。
         // 箱詰めの一覧を使わず、停止点の数で決まる大きさの配列だけを確保する
@@ -109,7 +109,7 @@ public final class Gradients {
      * そうでなければその色空間。§3.5.3）、補間のヒントは中間点を動かす。{@code repeating} なら最初と最後の
      * 停止点の間を繰り返す。
      */
-    static int colorAt(ResolvedStops stops, float t, boolean repeating, ColorParser.ColorMixer mixer) {
+    public static int colorAt(ResolvedStops stops, float t, boolean repeating, ColorParser.ColorMixer mixer) {
         float[] positions = stops.positions();
         int[] colors = stops.colors();
         int n = positions.length;
@@ -146,7 +146,7 @@ public final class Gradients {
         return Math.clamp(Math.round((v1 + (v2 - v1) * f) / a), 0, 255) << s;
     }
 
-    static int lerpPremultiplied(int c1, int c2, float f) {
+    public static int lerpPremultiplied(int c1, int c2, float f) {
         float a1 = (c1 >>> 24) / 255f, a2 = (c2 >>> 24) / 255f;
         float a = a1 + (a2 - a1) * f;
         if (a <= 0) return 0;
@@ -171,8 +171,9 @@ public final class Gradients {
      * 1 つの多段の記述（{@link ShaderGradient}）にする。帯や格子に刻まないので、継ぎ目も段もない。null は描くものがない（タイルの大きさが 0、
      * 線の長さが 0）。
      */
-    public static ShaderGradient shaderGradient(Gradient g, Rect tile, float rootW, float rootH, float fontSize, float rootFontSize) {
-        return shaderGradient(g, tile, INITIAL_COLOR, 0f, 0f, rootW, rootH, fontSize, rootFontSize);
+    public static ShaderGradient shaderGradient(Gradient g, float x, float y, float w, float h, float rootW, float rootH, float fontSize,
+                                                float rootFontSize) {
+        return shaderGradient(g, x, y, w, h, INITIAL_COLOR, 0f, 0f, rootW, rootH, fontSize, rootFontSize);
     }
 
     /** {@code color} の初期値（{@code currentcolor} の停止点を要素の色なしで解くとき）。 */
@@ -182,38 +183,60 @@ public final class Gradients {
      * 座標オフセット {@code (offX, offY)} を直接反映したシェーダー記述を返す（{@code offset} 再確保を避ける）。{@code currentColor} は素の
      * {@code currentcolor} の停止点の色（要素の {@code color}）。
      */
-    public static ShaderGradient shaderGradient(Gradient g, Rect tile, int currentColor, float offX, float offY,
+    public static ShaderGradient shaderGradient(Gradient g, float x, float y, float w, float h, int currentColor, float offX, float offY,
                                                 float rootW, float rootH, float fontSize, float rootFontSize) {
-        if (tile.w() <= 0 || tile.h() <= 0) return null;
+        if (w <= 0 || h <= 0) return null;
         ColorParser.ColorMixer mixer = g.mixer();
         return switch (g) {
             case LinearGradient linear -> {
-                double rad = Math.toRadians(linear.angleFor(tile.w(), tile.h()));
+                double rad = Math.toRadians(linear.angleFor(w, h));
                 double sin = Math.sin(rad), cos = Math.cos(rad);
                 if (Math.abs(sin) < 1e-9) sin = 0;
                 if (Math.abs(cos) < 1e-9) cos = 0;
-                double length = Math.abs(tile.w() * sin) + Math.abs(tile.h() * cos);
+                double length = Math.abs(w * sin) + Math.abs(h * cos);
                 if (length <= 0) yield null;
                 ResolvedStops stops = resolveStops(g.stops(), (float) length, currentColor, rootW, rootH, fontSize, rootFontSize);
-                double cx = tile.x() + tile.w() / 2.0, cy = tile.y() + tile.h() / 2.0;
+                double cx = x + w / 2.0, cy = y + h / 2.0;
                 float dx = (float) (sin / length), dy = (float) (-cos / length);
                 float off = (float) ((-cx * sin + cy * cos) / length + 0.5);
                 yield build(ShaderGradient.LINEAR, dx, dy, off, 0f, offX, offY, stops, linear.repeating(), mixer);
             }
             case RadialGradient radial -> {
-                float[] center = resolveCenter(radial.center(), tile, rootW, rootH, fontSize, rootFontSize);
-                float[] radii = radialRadii(radial, tile, center[0], center[1], rootW, rootH, fontSize, rootFontSize);
+                float[] center = resolveCenter(radial.center(), x, y, w, h, rootW, rootH, fontSize, rootFontSize);
+                float[] radii = radialRadii(radial, x, y, w, h, center[0], center[1], rootW, rootH, fontSize, rootFontSize);
                 float rx = Math.max(radii[0], 1e-3f), ry = Math.max(radii[1], 1e-3f);
                 ResolvedStops stops = resolveStops(g.stops(), rx, currentColor, rootW, rootH, fontSize, rootFontSize);
                 yield build(ShaderGradient.RADIAL, center[0], center[1], 1f / rx, 1f / ry, offX, offY, stops, radial.repeating(), mixer);
             }
             case ConicGradient conic -> {
-                float[] center = resolveCenter(conic.center(), tile, rootW, rootH, fontSize, rootFontSize);
+                float[] center = resolveCenter(conic.center(), x, y, w, h, rootW, rootH, fontSize, rootFontSize);
                 ResolvedStops stops = resolveStops(g.stops(), 1, currentColor, rootW, rootH, fontSize, rootFontSize);
                 float from = (float) (conic.from() / 360.0);
                 yield build(ShaderGradient.CONIC, center[0], center[1], from, 0f, offX, offY, stops, conic.repeating(), mixer);
             }
         };
+    }
+
+    /**
+     * 層 {@code layers} の {@code index} 番目の勾配を {@code tileW × tileH}（CSS px）のタイル 1 枚として {@code pxW × pxH} の画素（事前乗算）に塗る
+     * （SVG の要素のマスクの層。{@link com.nishiyu.enderframelib.core.raster.svg.GradientPainter}。M9-3B ②）。値は背景と同じ {@link #shaderGradient}
+     * で解き、画素の中心の色を {@link ShaderGradient#position}・{@link ShaderGradient#colorAt}（CPU の描画器と同じ式）で求める。勾配でない・
+     * 塗るものが無ければ null。
+     */
+    public static Pixmap tile(ImageLayers layers, int index, float tileW, float tileH, int pxW, int pxH, int currentColor, float vw, float vh,
+                              float fontPx, float rootFontPx) {
+        Gradient g = layers.gradientOf(index);
+        if (g == null || pxW <= 0 || pxH <= 0) return null;
+        ShaderGradient s = shaderGradient(g, 0f, 0f, tileW, tileH, currentColor, 0f, 0f, vw, vh, fontPx, rootFontPx);
+        if (s == null) return null;
+        Pixmap p = new Pixmap(pxW, pxH);
+        int[] px = p.pixels();
+        float sx = tileW / pxW, sy = tileH / pxH;
+        for (int y = 0; y < pxH; y++) {
+            float ly = (y + 0.5f) * sy;
+            for (int x = 0; x < pxW; x++) px[y * pxW + x] = s.colorAt(s.position((x + 0.5f) * sx, ly));
+        }
+        return p;
     }
 
     /**
@@ -280,13 +303,14 @@ public final class Gradients {
     }
 
     /** 終点の半径（横・縦）。円は同じ値（§3.2.3）。 */
-    static float[] radialRadii(RadialGradient g, Rect tile, float cx, float cy, float rootW, float rootH,
+    public static float[] radialRadii(RadialGradient g, float x, float y, float w, float h, float cx, float cy, float rootW,
+                                      float rootH,
                                        float fontSize, float rootFontSize) {
         Extent extent = g.extent();
-        if (extent == null) return g.radii(tile.w(), tile.h(), rootW, rootH, fontSize, rootFontSize);
+        if (extent == null) return g.radii(w, h, rootW, rootH, fontSize, rootFontSize);
         boolean closest = extent == Extent.CLOSEST_SIDE || extent == Extent.CLOSEST_CORNER;
-        float left = cx - tile.x(), right = tile.x() + tile.w() - cx;
-        float top = cy - tile.y(), bottom = tile.y() + tile.h() - cy;
+        float left = cx - x, right = x + w - cx;
+        float top = cy - y, bottom = y + h - cy;
         float sideX = closest ? Math.min(Math.abs(left), Math.abs(right)) : Math.max(Math.abs(left), Math.abs(right));
         float sideY = closest ? Math.min(Math.abs(top), Math.abs(bottom)) : Math.max(Math.abs(top), Math.abs(bottom));
         if (extent == Extent.CLOSEST_SIDE || extent == Extent.FARTHEST_SIDE) {
@@ -322,11 +346,12 @@ public final class Gradients {
     }
 
     /**
-     * {@code at <position>}（放射・円錐の中心）をタイル内の座標にする。% はタイルの幅・高さに対する割合、{@code right}・{@code bottom} からの
+     * {@code at <position>}（放射・円錐の中心）をタイル {@code (x, y, w, h)} の中の座標にする。% はタイルの幅・高さに対する割合、{@code right}・{@code bottom} からの
      * ずれは終わりの辺から測る（{@link LayerPositions.Axis#resolve} に余白としてタイルの大きさを渡す）。
      */
-    static float[] resolveCenter(LayerPositions.Position center, Rect tile, float rootW, float rootH, float fontSize, float rootFontSize) {
-        return new float[]{tile.x() + center.x().resolve(tile.w(), rootW, rootH, fontSize, rootFontSize),
-                tile.y() + center.y().resolve(tile.h(), rootW, rootH, fontSize, rootFontSize)};
+    public static float[] resolveCenter(LayerPositions.Position center, float x, float y, float w, float h, float rootW, float rootH,
+                                        float fontSize, float rootFontSize) {
+        return new float[]{x + center.x().resolve(w, rootW, rootH, fontSize, rootFontSize),
+                y + center.y().resolve(h, rootW, rootH, fontSize, rootFontSize)};
     }
 }

@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.node.ChangeLedger;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.raster.svg.SvgReference;
+import com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * 箱の組み立てが文書の中の参照（{@code clip-path: url(#id)}・{@code mask-image: url(#id)}）を解き、参照先が変わったときに参照する要素を
@@ -26,6 +28,10 @@ import java.util.function.Consumer;
  * 変化が参照先の部分木に入るか、id の指す要素が替わったら（挿入・削除・{@code id} の付け替え）、写しを捨てて引く要素を作り直させる
  * （{@link #stale}）。台帳の節ごとに祖先を辿るので、費用は変化の数 × 深さと参照の id の数に比例し、文書の大きさに依らない。参照の無い文書は
  * 何もしない。</p>
+ *
+ * <p>写しが参照先の部分木の外から引いた要素（{@link SvgReference#outsideIds}。{@code <mask>} の中の {@code <use href="#icon">} など）も同じく
+ * 見て、その部分木の変化・id の付け替えでも作り直させる。写しの中の要素のマスクの層が引く文書の外の画像はビューの画像の読み方から引き
+ * （{@link #begin} の {@code images}）、画像が届いたら {@link #imageTargets} の参照先を台帳に載せて写し直させる。</p>
  */
 final class PaintReferences {
 
@@ -33,25 +39,37 @@ final class PaintReferences {
     private static final class Entry {
         HtmlNode target;
         SvgReference ref;
+        /** 写しが部分木の外から引いた id と、解いたときにその id が指していた要素（変化と付け替えを見る）。 */
+        String[] outsideIds = NO_IDS;
+        HtmlNode[] outside = NO_NODES;
         boolean resolved;
         final Set<HtmlNode> referrers = Collections.newSetFromMap(new IdentityHashMap<>());
     }
+
+    private static final String[] NO_IDS = new String[0];
+    private static final HtmlNode[] NO_NODES = new HtmlNode[0];
 
     private final Map<String, Entry> byId = new HashMap<>();
     private final Map<HtmlNode, String[]> byReferrer = new IdentityHashMap<>();
     private HtmlNode root;
     private StyleSheet sheet;
+    private ViewImages views;
+    private Function<String, SvgSnapshot.Image> images;
     /** 引く要素がこの数を超えたら、文書から外れた要素を掃いて次の閾を倍にする（外れた要素を覚え続けない。費用は均して 1 件あたり定数）。 */
     private int sweepAt = 64;
 
     /**
-     * 組み立ての始め: 根と文書のスタイルシート。全体を組む（{@code full}）・シートが替わったなら写しを全て引き直す（内容が同じなら写しは前回の参照。
-     * {@link SvgReference#of}）。
+     * 組み立ての始め: 根と文書のスタイルシートとビューの画像の読み方。全体を組む（{@code full}）・シートか画像の読み方が替わったなら写しを全て
+     * 引き直す（内容が同じなら写しは前回の参照。{@link SvgReference#of}）。
      */
-    void begin(HtmlNode root, StyleSheet sheet, boolean full) {
+    void begin(HtmlNode root, StyleSheet sheet, ViewImages views, boolean full) {
         this.root = root;
-        if (full || sheet != this.sheet) for (Entry e : byId.values()) e.resolved = false;
+        if (full || sheet != this.sheet || views != this.views) for (Entry e : byId.values()) e.resolved = false;
         this.sheet = sheet;
+        if (views != this.views || images == null) {
+            this.views = views;
+            this.images = src -> ViewImages.maskImage(views, src);
+        }
     }
 
     /**
@@ -77,30 +95,36 @@ final class PaintReferences {
         Entry e = entry(id);
         if (!e.resolved) {
             e.target = root != null ? root.getElementById(id) : null;
-            e.ref = SvgReference.of(e.target, sheet, e.ref);
+            e.ref = SvgReference.of(e.target, sheet, images, e.ref);
+            e.outsideIds = e.ref != null ? e.ref.outsideIds() : NO_IDS;
+            e.outside = new HtmlNode[e.outsideIds.length];
+            for (int i = 0; i < e.outside.length; i++) e.outside[i] = root != null ? root.getElementById(e.outsideIds[i]) : null;
             e.resolved = true;
         }
         return e.ref;
     }
 
     /**
-     * 凍結した台帳 {@code ledger} の変化で参照先が変わった id の写しを捨て、引く要素を {@code mark} へ渡す。参照先の部分木（自分を含む）の
-     * 変化と、id の指す要素の入れ替わりを見る。文書から外れた引く要素は忘れる。
+     * 凍結した台帳 {@code ledger} の変化で参照先が変わった id の写しを捨て、引く要素を {@code mark} へ渡す。参照先の部分木（自分を含む）と
+     * 写しが部分木の外から引いた要素の部分木の変化と、それらの id の指す要素の入れ替わりを見る。文書から外れた引く要素は忘れる。
      */
     void stale(HtmlNode root, ChangeLedger ledger, Consumer<HtmlNode> mark) {
         if (byId.isEmpty() || ledger == null || ledger.frozenSize() == 0) return;
-        Map<HtmlNode, Entry> targets = new IdentityHashMap<>();
-        for (Entry e : byId.values()) if (e.target != null) targets.put(e.target, e);
+        Map<HtmlNode, List<Entry>> targets = new IdentityHashMap<>();
+        for (Entry e : byId.values()) {
+            if (e.target != null) targets.computeIfAbsent(e.target, k -> new ArrayList<>(1)).add(e);
+            for (HtmlNode o : e.outside) if (o != null) targets.computeIfAbsent(o, k -> new ArrayList<>(1)).add(e);
+        }
         List<Entry> moved = new ArrayList<>();
         for (int i = 0, n = ledger.frozenSize(); i < n; i++) {
             for (HtmlNode cur = ledger.frozenNode(i); cur != null && !targets.isEmpty(); cur = cur.parent()) {
-                Entry e = targets.remove(cur);
-                if (e != null) moved.add(e);
+                List<Entry> hit = targets.remove(cur);
+                if (hit != null) for (Entry e : hit) if (!moved.contains(e)) moved.add(e);
             }
         }
         for (Map.Entry<String, Entry> m : byId.entrySet()) {
             Entry e = m.getValue();
-            if (!moved.contains(e) && root.getElementById(m.getKey()) != e.target) moved.add(e);
+            if (!moved.contains(e) && (root.getElementById(m.getKey()) != e.target || outsideMoved(root, e))) moved.add(e);
         }
         for (Entry e : moved) {
             e.resolved = false;
@@ -109,6 +133,20 @@ final class PaintReferences {
                 else forget(r);
             }
         }
+    }
+
+    /** 写しが部分木の外から引いた id のどれかが、解いたときと別の要素を指すか。 */
+    private static boolean outsideMoved(HtmlNode root, Entry e) {
+        for (int i = 0; i < e.outsideIds.length; i++) if (root.getElementById(e.outsideIds[i]) != e.outside[i]) return true;
+        return false;
+    }
+
+    /**
+     * 中の要素のマスクの層が文書の外の画像を引く写しの参照先を {@code out} へ渡す（画像が届いたら台帳に載せ、{@link #stale} で写し直させる。
+     * {@code V3Frame#imageLayerElements}）。
+     */
+    void imageTargets(Consumer<HtmlNode> out) {
+        for (Entry e : byId.values()) if (e.target != null && e.ref != null && e.ref.referencesImages()) out.accept(e.target);
     }
 
     private void sweep() {

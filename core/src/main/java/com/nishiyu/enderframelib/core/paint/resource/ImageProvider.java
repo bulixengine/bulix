@@ -501,7 +501,8 @@ public interface ImageProvider {
         private Image fromSvg(String src, int boxW, int boxH) {
             SvgImage svg = svg(src);
             if (svg == null) return null;
-            Pixmap p = svg.rasterize(Math.max(1, boxW), Math.max(1, boxH), 0xFF000000, SystemFonts.system());
+            Pixmap p = svg.rasterize(Math.max(1, boxW), Math.max(1, boxH), 0xFF000000, SystemFonts.system(),
+                    com.nishiyu.enderframelib.core.paint.model.Gradients::tile);
             return p == null ? null : new Image(p, (float) svg.width(), (float) svg.height());
         }
 

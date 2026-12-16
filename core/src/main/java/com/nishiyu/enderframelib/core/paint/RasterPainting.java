@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.core.paint.model.RasterImage;
 import com.nishiyu.enderframelib.core.raster.RasterImageEntry;
 import com.nishiyu.enderframelib.core.raster.RasterImageStore;
 import com.nishiyu.enderframelib.core.raster.svg.SvgReference;
+import com.nishiyu.enderframelib.core.paint.model.Gradients;
 import com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot;
 
 /**
@@ -40,7 +41,7 @@ public final class RasterPainting {
         String key = "svg:" + Long.toHexString(svg.signature()) + ":" + pw + "x" + ph + "@" + obj[0] + "x" + obj[1] + ":" + Integer.toHexString(color);
         // 字は文脈の書体の解決で引くので、描いた書体の解決を持ち主にする（別の書体の面の画素を使い回さない。M8-3）
         com.nishiyu.enderframelib.core.text.model.FontResolver fonts = PaintServices.fontResolver();
-        RasterImageEntry entry = RasterImageStore.getOrCreate(key, fonts, () -> svg.render(pw, ph, obj[0], obj[1], color, fonts));
+        RasterImageEntry entry = RasterImageStore.getOrCreate(key, fonts, () -> svg.render(pw, ph, obj[0], obj[1], color, fonts, Gradients::tile));
         if (entry == null) return null;
         return new RasterImage(entry, Math.max(1, Math.round(obj[0])), Math.max(1, Math.round(obj[1])));
     }
@@ -60,7 +61,7 @@ public final class RasterPainting {
                 + region[2] + "," + region[3] + "/" + boxW + "x" + boxH + (luminance ? ":l:" : ":a:") + Integer.toHexString(color);
         com.nishiyu.enderframelib.core.text.model.FontResolver fonts = PaintServices.fontResolver();
         RasterImageEntry entry = RasterImageStore.getOrCreate(key, fonts,
-                () -> mask.renderMask(pw, ph, region, boxW, boxH, luminance, color, fonts));
+                () -> mask.renderMask(pw, ph, region, boxW, boxH, luminance, color, fonts, Gradients::tile));
         if (entry == null) return null;
         return new RasterImage(entry, Math.max(1, Math.round(region[2])), Math.max(1, Math.round(region[3])));
     }

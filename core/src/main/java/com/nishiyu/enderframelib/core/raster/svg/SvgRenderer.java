@@ -43,7 +43,7 @@ import java.util.function.Function;
  * {@code @container}・{@code var()} の規則は対象外。
  *
  * LIMITATION(R8):
- * マスクのグラデーションの層・{@code filter}・{@code marker}・{@code pattern}・{@code image}・{@code tspan} の個別配置・{@code textPath}・
+ * {@code filter}・{@code marker}・{@code pattern}・{@code image}・{@code tspan} の個別配置・{@code textPath}・
  * {@code symbol} の {@code viewBox} は持たない。テキストは {@link CanvasRenderingContext2D#fillText} と同じ制約（回転しない）。
  */
 public final class SvgRenderer {
@@ -75,6 +75,8 @@ public final class SvgRenderer {
 
     CanvasRenderingContext2D ctx;
     private FontResolver fonts;
+    /** CSS の勾配の層を塗る口（{@link GradientPainter}。描き手を呼ぶ paint が渡す。null なら塗れない）。 */
+    private GradientPainter gradients;
     /** マスクの層の文書の外の画像（写しが箱の組み立てで引いたもの。{@link SvgSnapshot#image}。引けなかった URL は null）。 */
     Function<String, SvgSnapshot.Image> images = url -> null;
     /** 要素ごとの規則の提示属性の宣言（{@link SvgCascade#of}。節の同一性で引く）。無ければ空。 */
@@ -103,7 +105,7 @@ public final class SvgRenderer {
 
     /** @param sheet 要素に当てるスタイルシート（null なら提示属性と {@code style} 属性だけ） */
     public static Pixmap render(HtmlNode svg, int pxW, int pxH, int currentColor, FontResolver fonts, StyleSheet sheet) {
-        return renderDeclared(svg, pxW, pxH, Double.NaN, Double.NaN, currentColor, fonts, SvgSnapshot.ofImage(svg, sheet));
+        return renderDeclared(svg, pxW, pxH, Double.NaN, Double.NaN, currentColor, fonts, null, SvgSnapshot.ofImage(svg, sheet));
     }
 
     /**
@@ -112,13 +114,14 @@ public final class SvgRenderer {
      */
     /**
      * {@code viewportW × viewportH} は文書が寸法を持たないときのビューポート（画像の具体的な大きさ。CSS px。CSS Images 3 §5.3）。NaN なら 300×150。
-     * {@code snap} は写し（規則の宣言・マスクの層の文書の外の画像・部分木の外から引いた要素。{@code svg} はその根）。
+     * {@code snap} は写し（規則の宣言・マスクの層の文書の外の画像・部分木の外から引いた要素。{@code svg} はその根）。{@code gradients} は CSS の
+     * 勾配の層を塗る口（{@link GradientPainter}。null なら塗れない）。
      */
     static Pixmap renderDeclared(HtmlNode svg, int pxW, int pxH, double viewportW, double viewportH, int currentColor, FontResolver fonts,
-                                 SvgSnapshot snap) {
+                                 GradientPainter gradients, SvgSnapshot snap) {
         int w = Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxW));
         int h = Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxH));
-        SvgRenderer r = start(svg, w, h, fonts, snap);
+        SvgRenderer r = start(svg, w, h, fonts, gradients, snap);
         CanvasRenderingContext2D ctx = r.ctx;
         Style root = rootStyle(currentColor);
         SvgSize.Size size = SvgSize.of(svg);
@@ -164,9 +167,9 @@ public final class SvgRenderer {
      * 変換、{@code vpW × vpH} は長さの割合の基準（M9-3B ②）。
      */
     static Pixmap renderContent(HtmlNode container, int pxW, int pxH, Matrix2D toPixels, double vpW, double vpH, int currentColor,
-                                FontResolver fonts, SvgSnapshot snap) {
+                                FontResolver fonts, GradientPainter gradients, SvgSnapshot snap) {
         SvgRenderer r = start(container, Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxW)), Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxH)),
-                fonts, snap);
+                fonts, gradients, snap);
         r.vpW = vpW;
         r.vpH = vpH;
         r.ctx.setTransform(toPixels);
@@ -174,11 +177,12 @@ public final class SvgRenderer {
         return r.ctx.bitmap();
     }
 
-    private static SvgRenderer start(HtmlNode root, int w, int h, FontResolver fonts, SvgSnapshot snap) {
+    private static SvgRenderer start(HtmlNode root, int w, int h, FontResolver fonts, GradientPainter gradients, SvgSnapshot snap) {
         CanvasRenderingContext2D ctx = new CanvasRenderingContext2D(w, h);
         if (fonts != null) ctx.fonts(fonts);
         SvgRenderer r = new SvgRenderer(ctx);
         r.fonts = fonts;
+        r.gradients = gradients;
         r.declared = snap.declared();
         r.images = snap::image;
         r.collectIds(root, 0);
@@ -281,6 +285,10 @@ public final class SvgRenderer {
     /** 字の書体の解決（null なら描き先の既定）。 */
     FontResolver fonts() {
         return fonts;
+    }
+
+    GradientPainter gradients() {
+        return gradients;
     }
 
     /** 出力と同じ大きさの透明な描き先（層・覆い）。 */
