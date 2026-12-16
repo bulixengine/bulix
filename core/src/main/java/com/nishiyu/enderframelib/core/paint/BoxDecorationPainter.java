@@ -438,7 +438,7 @@ public final class BoxDecorationPainter {
      * {@code background-image: url()} は描かれず、{@code background-size / position / repeat / clip / origin} も
      * 読んでいなかった。
      *
-     * グラデーションは {@link Gradients#shaderGradient} が多段の 1 命令にし、タイルごとに 1 部品にする。
+     * グラデーションは {@link com.nishiyu.enderframelib.core.paint.model.Gradients#shaderGradient} が多段の 1 命令にし、タイルごとに 1 部品にする。
      * タイルと区間は描画領域の角丸のクリップで切るので、小さいタイルも角の丸みに沿う。
      *
      * LIMITATION(制約): {@code background-attachment} は常に scroll、インラインボックスの断片には画像を描かない。

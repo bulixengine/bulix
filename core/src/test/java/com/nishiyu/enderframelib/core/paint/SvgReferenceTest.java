@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestBoxes;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.function.Consumer;
@@ -19,6 +20,9 @@ import org.junit.jupiter.api.Test;
  */
 class SvgReferenceTest {
     private static final int W = 200, H = 160, WHITE = 0xFFFFFFFF, RED = 0xFFFF0000;
+    /** 50×50 の不透明な黒の正方形の {@code data:} の SVG。 */
+    private static final String SQUARE = "data:image/svg+xml,"
+            + "<svg xmlns='http://www.w3.org/2000/svg' width='50' height='50'><rect width='50' height='50'/></svg>".replace("<", "%3C").replace(">", "%3E").replace("'", "%27").replace(" ", "%20");
     private static final String BOX = "<div id='d' style='position:absolute;left:20px;top:20px;width:100px;height:100px;background:red;%s'></div>";
 
     @Test
@@ -157,14 +161,76 @@ class SvgReferenceTest {
     /** inline の SVG の要素のマスクの層の文書の外の画像（箱の組み立てがビューの読み方から引いて写しに載せる）を、位置・繰り返しで敷いて透かす。 */
     @Test
     void anInlineSvgElementMasksWithAnImage() {
-        String square = "data:image/svg+xml," + "<svg xmlns='http://www.w3.org/2000/svg' width='50' height='50'><rect width='50' height='50'/></svg>"
-                .replace("<", "%3C").replace(">", "%3E").replace("'", "%27").replace(" ", "%20");
         String page = "<svg width='100' height='100' style='position:absolute;left:20px;top:20px'><rect width='100' height='100' fill='red'"
-                + " style=\"mask-image:url(" + square + ");mask-repeat:no-repeat;mask-position:50px 50px\"/></svg>";
+                + " style=\"mask-image:url(" + SQUARE + ");mask-repeat:no-repeat;mask-position:50px 50px\"/></svg>";
         int[] px = render(page);
         assertEquals(50 * 50, count(px, RED));
         assertEquals(RED, px[(20 + 75) * W + 20 + 75]);
         assertEquals(WHITE, px[(20 + 25) * W + 20 + 25]);
+    }
+
+    /** inline の SVG の要素のマスクの層の勾配は、描き手を呼ぶ描画が渡す口（Gradients#tile）が HTML の層と同じく塗る（以前は数えなかった）。 */
+    @Test
+    void anInlineSvgElementMasksWithAGradient() {
+        String page = "<svg width='100' height='100' style='position:absolute;left:20px;top:20px'><rect width='100' height='100' fill='red'"
+                + " style='mask-image:linear-gradient(to right, black 50%, transparent 50%)'/></svg>";
+        int[] px = render(page);
+        assertEquals(50 * 100, count(px, RED));
+        assertEquals(RED, px[(20 + 50) * W + 20 + 25]);
+        assertEquals(WHITE, px[(20 + 50) * W + 20 + 75]);
+    }
+
+    /**
+     * HTML の要素が引く {@code <mask>} の中の要素のマスクの層の文書の外の画像も、ビューの画像の読み方から引く（以前は写しが画像の口を持たず、
+     * 層が 1 つだけで解けないとしてマスクしなかった）。
+     */
+    @Test
+    void aReferencedMaskDrawsTheImageLayersOfItsContents() {
+        String page = BOX.formatted("mask-image:url(#m)") + "<svg height='0'><mask id='m'><rect width='100' height='100' fill='white'"
+                + " style=\"mask-image:url(" + SQUARE + ");mask-repeat:no-repeat\"/></mask></svg>";
+        int[] px = render(page);
+        assertEquals(50 * 50, count(px, RED));
+        assertEquals(RED, px[(20 + 25) * W + 20 + 25]);
+    }
+
+    /**
+     * HTML の要素が引く {@code <mask>} が部分木の外の要素（別の {@code <svg>} の図形を {@code <use>}）を引くとき、その要素の変化と id の付け替えでも
+     * 参照する要素を作り直す（以前は参照先の部分木だけを見て、前の形のまま描いた）。
+     */
+    @Test
+    void aReferencedMaskFollowsTheElementsItUsesFromOutside() {
+        String page = BOX.formatted("mask-image:url(#m)") + "<svg height='0'><mask id='m'><use href='#shape'/></mask></svg>"
+                + "<svg height='0'><rect id='%s' width='%s' height='30' fill='white'/></svg>";
+        assertEquals(40 * 30, count(render(page.formatted("shape", "40")), RED));
+        assertIncrementalMatchesFresh(page.formatted("shape", "40"), page.formatted("shape", "70"),
+                v -> element(v, "shape").setAttribute("width", "70"));
+        assertIncrementalMatchesFresh(page.formatted("x", "40"), page.formatted("shape", "40"), v -> element(v, "x").setAttribute("id", "shape"));
+    }
+
+    /**
+     * 参照先の {@code <mask>} の中の要素のマスクの層の画像が後から届いたら、参照の表が写し直して参照する要素を作り直す。{@code display:none} の
+     * {@code <svg>} の中の {@code <mask>} も参照できる（CSS Masking 1 §7.2。中の要素は箱を持たないので、参照の表が参照先を知らせる）。
+     */
+    @Test
+    void aReferencedMaskRedrawsWhenTheImageOfItsContentsArrives() {
+        String html = "<style>html,body{margin:0;background:#fff}</style>" + BOX.formatted("mask-image:url(#m)")
+                + "<svg style='display:none'><mask id='m'><rect width='100' height='100' fill='white'"
+                + " style='mask-image:url(late.png);mask-repeat:no-repeat'/>"
+                + "</mask></svg>";
+        com.nishiyu.enderframelib.core.raster.Pixmap square = new com.nishiyu.enderframelib.core.raster.Pixmap(50, 50);
+        java.util.Arrays.fill(square.pixels(), 0xFF000000);
+        boolean[] ready = {false};
+        ImageProvider late = (src, w, h) -> ready[0] && "late.png".equals(src) ? new ImageProvider.Image(square, 50, 50) : null;
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
+             SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
+            v.images(late);
+            v.frame(1000, cpu, true);
+            assertEquals(100 * 100, count(java.util.Arrays.copyOf(cpu.pixmap().pixels(), W * H), RED), "届く前は層が 1 つだけで解けずマスクしない");
+            ready[0] = true;
+            v.ui().imagesArrived();
+            v.frame(1016, cpu, true);
+            assertEquals(50 * 50, count(java.util.Arrays.copyOf(cpu.pixmap().pixels(), W * H), RED), "届いた画像で切る");
+        }
     }
 
     /** 参照の id の要素が後から現れた・外れた（{@code id} の付け替え・削除）ときも作り直す。 */

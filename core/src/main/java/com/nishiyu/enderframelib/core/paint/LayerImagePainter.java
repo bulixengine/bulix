@@ -185,8 +185,8 @@ final class LayerImagePainter {
                 // グラデーションは全てのタイルを 1 つの多段の命令にする: シェーダーが画素の位置を最初のタイルへ畳み、タイルの間の隙間は塗らない
                 // （ShaderGradient.Tiling。M9-3B ②）。以前はタイルごとに 1 項目で、1 層 400 タイル（BoxDecorations#MAX_TILES）より先を描かなかった
                 BoxDecorations.Rect first = grid.tile(0, 0);
-                ShaderGradient shader = Gradients.shaderGradient(gradient, first, currentColor(box), offX, offY, rootW, rootH,
-                        box.style.fontSizePx(), box.style.rootFontSizePx());
+                ShaderGradient shader = Gradients.shaderGradient(gradient, first.x(), first.y(), first.w(), first.h(), currentColor(box),
+                        offX, offY, rootW, rootH, box.style.fontSizePx(), box.style.rootFontSizePx());
                 if (shader == null) continue;
                 BoxDecorations.Rect last = grid.tile(grid.nx() - 1, grid.ny() - 1);
                 float gx0 = Math.max(first.x(), paint.x()), gy0 = Math.max(first.y(), paint.y());

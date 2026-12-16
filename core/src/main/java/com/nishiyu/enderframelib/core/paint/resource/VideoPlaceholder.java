@@ -32,7 +32,8 @@ public final class VideoPlaceholder {
                 + "<text x='" + (w / 2.0) + "' y='" + (h / 2.0 + size * 0.35) + "' font-size='" + size
                 + "' font-family='sans-serif' fill='#c8c8c8' text-anchor='middle'>" + MESSAGE + "</text></svg>";
         SvgImage image = SvgImage.parse(svg);
-        Pixmap p = image == null ? null : image.rasterize(w, h, 0xFF000000, SystemFonts.system());
+        Pixmap p = image == null ? null : image.rasterize(w, h, 0xFF000000, SystemFonts.system(),
+                com.nishiyu.enderframelib.core.paint.model.Gradients::tile);
         if (p != null) return p;
         Pixmap plain = new Pixmap(w, h); // 書体の無い環境でも面は描く
         java.util.Arrays.fill(plain.pixels(), BACKGROUND);

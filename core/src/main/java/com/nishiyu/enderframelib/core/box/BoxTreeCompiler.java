@@ -207,6 +207,14 @@ public final class BoxTreeCompiler {
     }
 
     /**
+     * 文書の中の {@code <clipPath>}・{@code <mask>} の参照先のうち、中の要素のマスクの層が文書の外の画像を引くもの（画像が届いたらビューが台帳の
+     * {@link ChangeKind#REPLACED} に載せ、参照する要素を作り直させる。M9-3B ②）。
+     */
+    public void referenceImageTargets(java.util.function.Consumer<HtmlNode> out) {
+        references.imageTargets(out);
+    }
+
+    /**
      * 箱の木を作る。{@code ledger} は呼び出し側が凍結済みであること（この世代の変更を読む）。最初の呼び出し、根の節が
      * 変わったとき、全体に効く世代は、全体を作り直す。解き方が前回と違えば（{@link #restyleWith}）その分を解き直す。
      */
@@ -215,7 +223,7 @@ public final class BoxTreeCompiler {
         BoxNode prevRoot = root != null && root.node == domRoot ? root : null;
         boolean full = readLedger(ledger) || prevRoot == null;
         StyleSheet sheet = styles.sheet();
-        references.begin(domRoot, sheet, full);
+        references.begin(domRoot, sheet, images, full);
         if (!full) references.stale(domRoot, ledger, node -> markSelf(node, SELF_BOX)); // 参照先が変わった要素を作り直す
         boolean resolved = !full && styles != compiledWith;
         // カウンタは文書順に値を積み直すので、解き直すなら全ての節を解き直す（restyleContainers と同じ）

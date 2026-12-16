@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.core.paint.model.Gradients;
 import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestBoxes;
 import com.nishiyu.enderframelib.core.css.CssGradient;
@@ -47,7 +48,7 @@ class TypedGradientsTest {
         CssGradient.Gradient lower = CssGradient.parse("radial-gradient(circle closest-side at right 10px top 20%, red, blue 40%)");
         CssGradient.Gradient upper = CssGradient.parse("RADIAL-GRADIENT(CIRCLE Closest-Side AT RIGHT 10PX TOP 20%, RED, BLUE 40%)");
         Rect tile = new Rect(0, 0, 100, 60);
-        assertEquals(Gradients.shaderGradient(lower, tile, VW, VH, 16, 16), Gradients.shaderGradient(upper, tile, VW, VH, 16, 16));
+        assertEquals(Gradients.shaderGradient(lower, tile.x(), tile.y(), tile.w(), tile.h(), VW, VH, 16, 16), Gradients.shaderGradient(upper, tile.x(), tile.y(), tile.w(), tile.h(), VW, VH, 16, 16));
         assertNull(CssGradient.parse("radial-gradient(at, red, blue)"), "at の後ろに位置が無ければ無効");
     }
 
@@ -57,15 +58,15 @@ class TypedGradientsTest {
         Rect tile = new Rect(10, 20, 100, 60);
         CssGradient.RadialGradient r = (CssGradient.RadialGradient) CssGradient.parse(
                 "radial-gradient(20% 25% at right 20px top calc(10% + 3px), red, blue)");
-        float[] c = Gradients.resolveCenter(r.center(), tile, VW, VH, 16, 16);
+        float[] c = Gradients.resolveCenter(r.center(), tile.x(), tile.y(), tile.w(), tile.h(), VW, VH, 16, 16);
         assertEquals(10 + 80, c[0], 1e-4f, "右から 20px");
         assertEquals(20 + 9, c[1], 1e-4f, "上から 10% + 3px");
-        float[] radii = Gradients.radialRadii(r, tile, c[0], c[1], VW, VH, 16, 16);
+        float[] radii = Gradients.radialRadii(r, tile.x(), tile.y(), tile.w(), tile.h(), c[0], c[1], VW, VH, 16, 16);
         assertEquals(20f, radii[0], 1e-4f, "横の % は幅に対する");
         assertEquals(15f, radii[1], 1e-4f, "縦の % は高さに対する");
 
         CssGradient.ConicGradient conic = (CssGradient.ConicGradient) CssGradient.parse("conic-gradient(at bottom, red, blue)");
-        float[] bottom = Gradients.resolveCenter(conic.center(), tile, VW, VH, 16, 16);
+        float[] bottom = Gradients.resolveCenter(conic.center(), tile.x(), tile.y(), tile.w(), tile.h(), VW, VH, 16, 16);
         assertEquals(60f, bottom[0], 1e-4f);
         assertEquals(80f, bottom[1], 1e-4f);
     }

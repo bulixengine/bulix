@@ -17,7 +17,7 @@ class SvgStyleCascadeTest {
     private static Pixmap draw(String svg) {
         SvgImage img = SvgImage.parse(svg);
         assertNotNull(img);
-        return img.rasterize(20, 20, 0xFF000000, null);
+        return img.rasterize(20, 20, 0xFF000000, null, null);
     }
 
     private static int center(Pixmap p) {

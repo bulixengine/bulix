@@ -183,7 +183,7 @@ public final class SvgImage {
     }
 
     /** {@code pxW × pxH}（一辺は {@link #MAX_RASTER} まで）に描く。 */
-    public Pixmap rasterize(int pxW, int pxH, int currentColor, FontResolver fonts) {
-        return snapshot.render(Math.min(MAX_RASTER, pxW), Math.min(MAX_RASTER, pxH), currentColor, fonts);
+    public Pixmap rasterize(int pxW, int pxH, int currentColor, FontResolver fonts, GradientPainter gradients) {
+        return snapshot.render(Math.min(MAX_RASTER, pxW), Math.min(MAX_RASTER, pxH), currentColor, fonts, gradients);
     }
 }

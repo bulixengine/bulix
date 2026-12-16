@@ -239,14 +239,14 @@ public final class SvgSnapshot {
         return signature;
     }
 
-    /** {@code pxW × pxH} に描く（{@code SvgRenderer#renderDeclared}）。 */
-    public Pixmap render(int pxW, int pxH, int currentColor, FontResolver fonts) {
-        return render(pxW, pxH, Double.NaN, Double.NaN, currentColor, fonts);
+    /** {@code pxW × pxH} に描く（{@code SvgRenderer#renderDeclared}。{@code gradients} は CSS の勾配の層を塗る口〈null なら塗れない〉）。 */
+    public Pixmap render(int pxW, int pxH, int currentColor, FontResolver fonts, GradientPainter gradients) {
+        return render(pxW, pxH, Double.NaN, Double.NaN, currentColor, fonts, gradients);
     }
 
     /** 具体的な大きさ {@code cssW × cssH}（CSS px。文書が寸法を持たないときのビューポート）の画像を {@code pxW × pxH} に描く（M9-3B ②）。 */
-    public Pixmap render(int pxW, int pxH, double cssW, double cssH, int currentColor, FontResolver fonts) {
-        return SvgRenderer.renderDeclared(root, pxW, pxH, cssW, cssH, currentColor, fonts, this);
+    public Pixmap render(int pxW, int pxH, double cssW, double cssH, int currentColor, FontResolver fonts, GradientPainter gradients) {
+        return SvgRenderer.renderDeclared(root, pxW, pxH, cssW, cssH, currentColor, fonts, gradients, this);
     }
 
     @Override

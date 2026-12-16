@@ -18,7 +18,7 @@ class SvgElementEffectsTest {
     private static Pixmap draw(String svg, int w, int h) {
         SvgImage img = SvgImage.parse(svg);
         assertNotNull(img, "svg が見つからない: " + svg);
-        return img.rasterize(w, h, 0xFF000000, null);
+        return img.rasterize(w, h, 0xFF000000, null, null);
     }
 
     private static void painted(Pixmap p, int x, int y) {

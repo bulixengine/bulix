@@ -13,7 +13,7 @@ class SvgRendererTest {
     private static Pixmap draw(String svg, int w, int h) {
         SvgImage img = SvgImage.parse(svg);
         assertNotNull(img, "svg が見つからない: " + svg);
-        return img.rasterize(w, h, 0xFF000000, null);
+        return img.rasterize(w, h, 0xFF000000, null, null);
     }
 
     private static int px(Pixmap p, int x, int y) {
@@ -130,7 +130,7 @@ class SvgRendererTest {
     void currentColorUsesInitialColorAndColorAttribute() {
         SvgImage img = SvgImage.parse("<svg width='10' height='10'><rect width='5' height='10' fill='currentColor'/>"
                 + "<g color='#0f0'><rect x='5' width='5' height='10' fill='currentColor'/></g></svg>");
-        Pixmap p = img.rasterize(10, 10, 0xFFFF00FF, null);
+        Pixmap p = img.rasterize(10, 10, 0xFFFF00FF, null, null);
         assertEquals(0xFFFF00FF, px(p, 2, 5));
         assertEquals(0xFF00FF00, px(p, 7, 5));
     }
@@ -253,7 +253,7 @@ class SvgRendererTest {
         assertEquals(8, plain.width());
         SvgImage b64 = SvgImage.fromDataUri("data:image/svg+xml;base64," + Base64.getEncoder().encodeToString(svg.getBytes()));
         assertNotNull(b64);
-        assertEquals(0xFFFF0000, b64.rasterize(8, 6, 0xFF000000, null).getStraight(3, 3));
+        assertEquals(0xFFFF0000, b64.rasterize(8, 6, 0xFF000000, null, null).getStraight(3, 3));
         assertNull(SvgImage.fromDataUri("data:image/png;base64,AAAA"));
     }
 
@@ -264,7 +264,7 @@ class SvgRendererTest {
                 + "<rect x=\"5\" width=\"5\" height=\"10\" fill=\"blue\"/></svg>";
         SvgImage img = SvgImage.parse(file);
         assertNotNull(img);
-        Pixmap p = img.rasterize(10, 10, 0xFF000000, null);
+        Pixmap p = img.rasterize(10, 10, 0xFF000000, null, null);
         assertEquals(0xFFFF0000, px(p, 2, 5));
         assertEquals(0xFF0000FF, px(p, 7, 5));
     }
@@ -277,7 +277,7 @@ class SvgRendererTest {
                 + "<circle r='1e999'/><polygon points='1,2,3'/><g transform='rotate(bogus)'/></svg>", 10, 10);
         assertNotNull(p);
         // 巨大な出力は上限で切る
-        assertEquals(SvgImage.MAX_RASTER, SvgImage.parse("<svg width='5' height='5'/>").rasterize(100000, 4, 0, null).width());
+        assertEquals(SvgImage.MAX_RASTER, SvgImage.parse("<svg width='5' height='5'/>").rasterize(100000, 4, 0, null, null).width());
     }
 
     @Test

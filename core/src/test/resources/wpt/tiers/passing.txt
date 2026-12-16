@@ -8319,6 +8319,7 @@ css/css-masking/mask-image/mask-image-url-local-mask.html
 css/css-masking/mask-image/mask-mode-a.html
 css/css-masking/mask-image/mask-mode-b.html
 css/css-masking/mask-image/mask-mode-c.html
+css/css-masking/mask-image/mask-mode-e.html
 css/css-masking/mask-image/mask-mode-luminance-with-mask-size.html
 css/css-masking/mask-image/mask-mode-to-mask-type-svg.html
 css/css-masking/mask-image/mask-mode-to-mask-type.html
@@ -8344,6 +8345,7 @@ css/css-masking/mask-image/mask-position-4d.html
 css/css-masking/mask-image/mask-position-5.html
 css/css-masking/mask-image/mask-position-6.html
 css/css-masking/mask-image/mask-position-7.html
+css/css-masking/mask-image/mask-position-8.html
 css/css-masking/mask-image/mask-repeat-1-svg.html
 css/css-masking/mask-image/mask-repeat-1.html
 css/css-masking/mask-image/mask-repeat-2-svg.html

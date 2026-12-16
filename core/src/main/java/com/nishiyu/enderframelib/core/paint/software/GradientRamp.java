@@ -2,12 +2,11 @@ package com.nishiyu.enderframelib.core.paint.software;
 
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
-import com.nishiyu.enderframelib.core.raster.Pixmap;
 import java.util.Arrays;
 
 /**
  * 多段の勾配（{@link ShaderGradient}。1 つの命令。M9-3B ②）を、位置 {@code u} から事前乗算の色を引く表にしたもの（M3g-4 ③。計画書 §1.20
- * 決定 CO）。1 画素に {@code u} を 1 度だけ求め（円錐は 7 次の {@code float} の {@link #atan2}）、表を引く。
+ * 決定 CO）。1 画素に {@code u} を 1 度だけ求め（円錐は 7 次の {@code float} の {@link ShaderGradient#atan2}）、表を引く。
  *
  * <p><b>表</b>: 区間（停止点 {@code k}〜{@code k+1}）ごとに {@code t}（0〜1）を {@link #SEG} の升に分けた色（事前乗算）を持ち、升の中は線形に補う
  * （区間の中の事前乗算の色は {@code t} に線形なので、補っても丸めの差 1 以内）。格子を区間の {@code t} に置くので、ある位置の色はその位置を塗る
@@ -21,7 +20,7 @@ import java.util.Arrays;
  *
  * <p>命令の置き場（{@link PixelOps.GradientOp}）が 1 つ持ち、記録の後・実行の前に呼び出しスレッドで 1 度作る（{@link #build}）。作った後は
  * 読むだけなので、タイルを並列に描くスレッドで分け合う。表の配列は使い回す。不透明の 2 色の区間の表は整数の固定小数で足す（{@link #fillTable}。
- * {@link #colorAtT} とビットで一致する）。</p>
+ * {@link ShaderGradient#colorAtT} とビットで一致する）。</p>
  */
 final class GradientRamp {
     /** どの区間が塗るかを引く升の数。 */
@@ -98,12 +97,12 @@ final class GradientRamp {
 
     /**
      * 色 {@code c0}〜{@code c1} の区間（ヒント無し）の表（{@code t = j / SEG} の色。{@code SEG + 1} 色）を {@code table[at..]} に書く。不透明の
-     * 2 色は、{@link #colorAtT} の {@code float} の式が途中で丸めない（{@code t = j / 512} と成分の差の積・和は 18 ビットに収まり、アルファは 1 で
+     * 2 色は、{@link ShaderGradient#colorAtT} の {@code float} の式が途中で丸めない（{@code t = j / 512} と成分の差の積・和は 18 ビットに収まり、アルファは 1 で
      * 割る）ので、{@code round(v0 + (v1 − v0) j / 512) = (v0·512 + (v1 − v0)·j + 256) >> 9} を固定小数で 1 色ずつ足して求める（ビットで一致）。
      */
     static void fillTable(int c0, int c1, int[] table, int at) {
         if ((c0 >>> 24) != 255 || (c1 >>> 24) != 255) {
-            for (int j = 0; j <= SEG; j++) table[at + j] = colorAtT(c0, c1, j == SEG ? 1f : j / (float) SEG);
+            for (int j = 0; j <= SEG; j++) table[at + j] = ShaderGradient.colorAtT(c0, c1, j == SEG ? 1f : j / (float) SEG);
             return;
         }
         int r0 = (c0 >> 16) & 0xFF, g0 = (c0 >> 8) & 0xFF, b0 = c0 & 0xFF;
@@ -161,23 +160,9 @@ final class GradientRamp {
         return SoftShapes.mix256(a, b, Math.min(256, (int) (w * 256f + 0.5f)));
     }
 
-    /** 局所の座標 {@code (x, y)} の位置 {@code u}（繰り返しを畳んだもの。敷き詰めは {@link #colorAtPoint} が畳む）。 */
+    /** 局所の座標 {@code (x, y)} の位置 {@code u}（繰り返しを畳んだもの。敷き詰めは {@link #colorAtPoint} が畳む。{@link ShaderGradient#position}）。 */
     float position(float x, float y) {
-        float u;
-        if (kind == ShaderGradient.LINEAR) {
-            u = x * a0 + y * a1 + a2;
-        } else if (kind == ShaderGradient.RADIAL) {
-            float dx = (x - a0) * a2, dy = (y - a1) * b0;
-            u = (float) Math.sqrt(dx * dx + dy * dy);
-        } else {
-            float v = atan2(x - a0, -(y - a1)) * INV_TWO_PI - a2;
-            u = v - (float) Math.floor(v);
-        }
-        if (period > 0) {
-            float d = u - origin;
-            u = origin + (d - period * (float) Math.floor(d / period));
-        }
-        return u;
+        return ShaderGradient.position(kind, a0, a1, a2, b0, period, origin, x, y);
     }
 
     /** 線形で、色が y に依らない（列の中で一定。縦の隙間のある敷き詰めは行で塗る・塗らないが分かれるので除く）。 */
@@ -222,50 +207,6 @@ final class GradientRamp {
 
     /** 位置 {@code u} の色をシェーダーと同じ式で解いた値（事前乗算。区間を二分探索で求め、ヒントを掛けて補う）。 */
     private int exactColor(float u) {
-        int k = g.segmentAt(u);
-        int[] c = g.colors();
-        return colorAtT(c[k], c[k + 1], g.t(k, u));
-    }
-
-    /**
-     * 色 {@code c1}〜{@code c2} の {@code t}（0〜1。ヒントを掛けた後）の色（事前乗算）。シェーダーと同じ順（事前乗算で補間してアルファで
-     * 割る）で解き、ストレートの色を事前乗算に戻す（以前の画素ごとの経路と同じ丸め）。{@code t} が NaN なら 0。
-     */
-    static int colorAtT(int c1, int c2, float t) {
-        float alpha1 = (c1 >>> 24) / 255f, alpha2 = (c2 >>> 24) / 255f;
-        float a = alpha1 + (alpha2 - alpha1) * t;
-        if (!(a > 0f)) return 0;
-        int straight = Math.round(a * 255) << 24
-                | channel(c1, c2, 16, alpha1, alpha2, t, a) << 16
-                | channel(c1, c2, 8, alpha1, alpha2, t, a) << 8
-                | channel(c1, c2, 0, alpha1, alpha2, t, a);
-        return (straight >>> 24) == 0 ? 0 : Pixmap.premultiply(straight);
-    }
-
-    private static int channel(int c1, int c2, int shift, float a1, float a2, float t, float a) {
-        float v1 = ((c1 >>> shift) & 0xFF) * a1, v2 = ((c2 >>> shift) & 0xFF) * a2;
-        return Math.clamp(Math.round((v1 + (v2 - v1) * t) / a), 0, 255);
-    }
-
-    private static final float INV_TWO_PI = (float) (1.0 / (2.0 * Math.PI));
-    private static final float HALF_PI = (float) (Math.PI / 2), PI = (float) Math.PI, QUARTER_PI = (float) (Math.PI / 4);
-    /** {@code atan(z) ≈ z·(C1 + C3·z² + C5·z⁴ + C7·z⁶)}（{@code 0 ≤ z ≤ 1}。最大の誤差 8.2e-5 rad〈周の 1.3e-5〉の 7 次のミニマックス近似）。 */
-    private static final float C1 = 0.99921388f, C3 = -0.32117568f, C5 = 0.14626621f, C7 = -0.03898768f;
-
-    /**
-     * {@code atan2(y, x)} の 7 次の {@code float} の近似（円錐の勾配の角度。誤差は周の 1.3e-5 で、色の差は 1 未満）。以前の {@code double} の
-     * 2 段の範囲の縮小と 13 次の級数は、円錐の勾配の画素の時間の約 3 割だった。原点は標準と同じ。
-     */
-    static float atan2(float y, float x) {
-        float ax = Math.abs(x), ay = Math.abs(y);
-        float mx = Math.max(ax, ay);
-        if (mx == 0f) return (float) Math.atan2(y, x); // 符号つきゼロの扱いは標準と同じ（中心の画素の色を変えない）
-        float z = Math.min(ax, ay) / mx, z2 = z * z;
-        // 斜め 45° ちょうど（正方形の中心からの対角線）は近似の誤差〈8e-5 rad〉の無い値にする。円錐の停止点がそこにあると（from 45deg の 25% 刻み
-        // など）、線の上の画素が停止点の手前の色になった（以前は区間が重なる幅が隠していた。M9-3B ②）
-        float r = ax == ay ? QUARTER_PI : z * (C1 + z2 * (C3 + z2 * (C5 + z2 * C7)));
-        if (ay > ax) r = HALF_PI - r;
-        if (x < 0f) r = PI - r;
-        return Math.copySign(r, y); // −0 の y も標準と同じ（−π）
+        return g.colorAt(u);
     }
 }
