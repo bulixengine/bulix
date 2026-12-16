@@ -68,7 +68,7 @@ final class PaintReferences {
         this.sheet = sheet;
         if (views != this.views || images == null) {
             this.views = views;
-            this.images = src -> ViewImages.maskImage(views, src);
+            this.images = src -> ViewImages.externalImage(views, src);
         }
     }
 

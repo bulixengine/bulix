@@ -26,8 +26,8 @@ public interface ViewImages {
     SvgImage svg(String src);
 
     /**
-     * ラスタの画像 {@code src} の画素（事前乗算。保存された向きのまま）。inline の SVG の要素のマスクの層が文書の外の画像を描くのに引く
-     * （{@link #maskImage}。M9-3B ②）。読み込み中・読めない・画素を持たない（ホストが描く画像）なら null。既定は持たない。
+     * ラスタの画像 {@code src} の画素（事前乗算。保存された向きのまま）。inline の SVG の要素のマスクの層と {@code <image>} が文書の外の画像を
+     * 描くのに引く（{@link #externalImage}。M9-3B ②）。読み込み中・読めない・画素を持たない（ホストが描く画像）なら null。既定は持たない。
      */
     default Pixmap pixels(String src) {
         return null;
@@ -38,7 +38,7 @@ public interface ViewImages {
      * com.nishiyu.enderframelib.core.css.StyleSheet, Function, SvgSnapshot)}）: SVG の文書か、ラスタの画素と向き。口が無ければ {@code data:} の SVG
      * だけ。引けなければ null。
      */
-    static SvgSnapshot.Image maskImage(ViewImages images, String src) {
+    static SvgSnapshot.Image externalImage(ViewImages images, String src) {
         if (SvgImage.looksLikeSvg(src)) {
             SvgImage svg = svgOf(images, src);
             return svg == null ? null : new SvgSnapshot.Image(svg, null, 1);
