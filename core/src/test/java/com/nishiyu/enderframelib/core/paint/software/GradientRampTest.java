@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -175,6 +176,47 @@ class GradientRampTest {
                 }
             }
             assertTrue(worst <= 3, g + " の最大の差 " + worst);
+        }
+    }
+
+    /**
+     * 敷き詰め（M9-3B ②。{@link ShaderGradient.Tiling}）: 表は畳んだ位置で引き、シェーダーの式（{@link ShaderGradientEmulator}）と同じ色
+     * （円錐の色の切り替わりの線は {@link #rampMatchesTheShader} と同じく 0.05% まで）、最初のタイルの同じ位置と同じ画素、タイルの間の隙間は塗らない。座標のずれ（描く項目の基準）は格子にも同じだけ足す。列・行で一定の近道は隙間のある軸では使わない。
+     */
+    @Test
+    void tiledGradientsFoldPositionsLikeTheShader() {
+        for (String css : SAMPLES) {
+            ShaderGradient base = gradient(css);
+            ShaderGradient g = base.tiled(new ShaderGradient.Tiling(TILE.x(), TILE.y(), TILE.w() + 30f, TILE.h(), TILE.w(), TILE.h()));
+            GradientRamp ramp = new GradientRamp(), first = ramp(base);
+            ramp.build(g, 0f, 0f, 1000f); // 継ぎ目を混ぜる幅を 1/2000 にして、標本の点（.5）を境から離す
+            float stepX = TILE.w() + 30f;
+            int worst = 0, n = 0, seam = 0;
+            for (float y = -300.5f; y < 600f; y += 7f) {
+                for (float x = -500.5f; x < 900f; x += 3f) {
+                    int got = ramp.colorAtPoint(x, y);
+                    double inX = x - TILE.x() - stepX * Math.floor((x - TILE.x()) / stepX); // 隙間かどうかは独立に求める
+                    if (inX >= TILE.w()) {
+                        assertEquals(0, got, css + " の隙間 (" + x + ", " + y + ") は塗らない");
+                        continue;
+                    }
+                    int d = channelDiff(got, reference(g, x, y));
+                    n++;
+                    if (d > 3 && css.contains("conic")) seam++;
+                    else worst = Math.max(worst, d);
+                    // 最初のタイルの座標は製品と同じ丸めで畳む（硬い色の境で double の畳み方と 1 ulp ずれると境の向こうの色を拾う）
+                    float fx = ShaderGradientEmulator.wrapX(g.tiling(), x), fy = ShaderGradientEmulator.wrapY(g.tiling(), y);
+                    assertTrue(Math.abs(fx - (TILE.x() + inX)) < 1e-3, "x を最初のタイルへ畳む");
+                    assertEquals(first.paint(first.position(fx, fy), 0, 1f, 1f), got, css + " (" + x + ", " + y + ") は最初のタイルの同じ位置の色");
+                }
+            }
+            assertTrue(worst <= 3, css + " のシェーダーの式との最大の差 " + worst);
+            assertTrue(seam <= n / 2000, css + " の切り替わりの線で違う画素 " + seam + " / " + n);
+            GradientRamp shifted = new GradientRamp();
+            shifted.build(g, 7f, -4f, 1000f);
+            assertEquals(ramp.colorAtPoint(TILE.x() + 12f + 3f * stepX, TILE.y() + 9f), shifted.colorAtPoint(TILE.x() + 19f, TILE.y() + 5f),
+                    css + " のずれは格子にも足す");
+            assertFalse(ramp.constantAlongRows(), "横に隙間があれば行の近道を使わない");
         }
     }
 

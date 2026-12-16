@@ -21,7 +21,7 @@ import java.util.Set;
  * <ul>
  *   <li>同梱の実文書の全ての層で、命令と錨はどれも鍵（同一性）を持ち、層の参照の表に描く命令の ID の文字列が無い</li>
  *   <li>描く項目の ID は「層の節の鍵 ＋ 部品の綴り」で、層の中で ID が重ならない</li>
- *   <li>綴りが番号から 1 つに決まるよう部品の番号を分けた所（円の枠線・点線の辺の片・16 枚を超える背景のタイル・キャンバスの背景）が、
+ *   <li>綴りが番号から 1 つに決まるよう部品の番号を分けた所（円の枠線・点線の辺の片・16 枚を超える背景の画像のタイル・キャンバスの背景）が、
  *       以前と同じ綴りの ID になる</li>
  * </ul>
  */
@@ -67,8 +67,11 @@ class DrawIdsFromKeysTest {
         String html = "<style>body{margin:0}"
                 + "#c{width:40px;height:40px;border:3px solid #123;border-radius:50%}"
                 + "#d{width:200px;height:20px;border-top:4px dotted #345}"
-                + "#t{width:200px;height:100px;background:linear-gradient(red,blue) 0 0/10px 10px}"
-                + "</style><div id=c></div><div id=d></div><div id=t></div>";
+                // 画像のタイルは 1 枚 1 項目（グラデーションは全てのタイルを 1 項目の敷き詰めにする。M9-3B ②）
+                + "#t{width:200px;height:100px;background:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22"
+                + " height=%2210%22><rect width=%225%22 height=%225%22 fill=%22%23888%22/></svg>') 0 0/10px 10px}"
+                + "#g{width:200px;height:100px;background:linear-gradient(red,blue) 0 0/10px 10px}"
+                + "</style><div id=c></div><div id=d></div><div id=t></div><div id=g></div>";
         try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             List<TestItem> items = TestItems.of(v.ui());
             Set<String> ids = new HashSet<>();
@@ -82,6 +85,8 @@ class DrawIdsFromKeysTest {
             long distinctTileKeys = items.stream().filter(i -> i.id() != null && i.id().startsWith("t_bgl")).mapToLong(TestItem::key).distinct().count();
             long tiles = items.stream().filter(i -> i.id() != null && i.id().startsWith("t_bgl")).count();
             assertEquals(tiles, distinctTileKeys, "背景のタイルの鍵は折り返さない（以前は 16 枚で重なった）");
+            assertEquals(List.of("g_bgl0_0"), items.stream().map(TestItem::id).filter(id -> id != null && id.startsWith("g_bgl")).toList(),
+                    "グラデーションの層は 1 項目");
         }
     }
 

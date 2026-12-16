@@ -17,7 +17,6 @@ import com.nishiyu.enderframelib.core.raster.svg.SvgReference;
 import com.nishiyu.enderframelib.core.css.MaskModes;
 import com.nishiyu.enderframelib.core.paint.BoxDecorationPainter.BorderSpec;
 import java.util.List;
-import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.model.*;
 import static com.nishiyu.enderframelib.core.paint.PaintSupport.addElement;
 import static com.nishiyu.enderframelib.core.paint.PaintSupport.intersectClip;
@@ -183,40 +182,35 @@ final class LayerImagePainter {
                     }
                     continue;
                 }
-                int gradientTiles = 0;
-                for (int ty = 0; ty < grid.ny() && gradientTiles < BoxDecorations.MAX_TILES; ty++) {
-                  for (int tx = 0; tx < grid.nx() && gradientTiles < BoxDecorations.MAX_TILES; tx++) {
-                    BoxDecorations.Rect t = grid.tile(tx, ty);
-                    if (!(t.x() < paint.maxX() && t.maxX() > paint.x() && t.y() < paint.maxY() && t.maxY() > paint.y())) continue;
-                    gradientTiles++;
-                    // グラデーションはシェーダーが画素ごとに計算して描く 1 つの多段の命令（帯・格子の継ぎ目や段が出ない。M9-3B ②）
-                    ShaderGradient shader = Gradients.shaderGradient(gradient, t, currentColor(box), offX, offY, rootW, rootH,
-                            box.style.fontSizePx(), box.style.rootFontSizePx());
-                    if (shader == null) continue;
-                    float gx0 = Math.max(t.x(), paint.x()), gy0 = Math.max(t.y(), paint.y());
-                    float gx1 = Math.min(t.x() + t.w(), paint.x() + paint.w()), gy1 = Math.min(t.y() + t.h(), paint.y() + paint.h());
-                    if (gx1 <= gx0 || gy1 <= gy0) continue;
-                    boolean coversPaint = Math.abs(gx0 - paint.x()) < 0.01f && Math.abs(gy0 - paint.y()) < 0.01f
-                            && Math.abs(gx1 - (paint.x() + paint.w())) < 0.01f && Math.abs(gy1 - (paint.y() + paint.h())) < 0.01f;
-                    // 塗る範囲 = 描画領域のとき（ふつうの背景）、角丸の形は描画領域そのもので、祖先のクリップは別に渡す。
-                    // 合成した 1 つの角丸矩形（layerClip）は、祖先の縁が円や角丸の箱を切ると、切り口の角に半径を当てて形を歪め、
-                    // 祖先が動くと矩形ごと動いてしまう。形（角丸）と切り取り（祖先）を分ければどちらも正確に描ける
-                    scratchGradientEvents.copyFrom(events);
-                    scratchGradientEvents.shaderGradient(shader, localGradient);
-                    long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, part)
-                            : maskLayers ? PaintParts.maskTile(i, part) : PaintParts.backgroundTile(i, part));
-                    part++;
-                    RenderMeta gradientMeta;
-                    if (coversPaint) {
-                        gradientMeta = layerMeta(clip, paintRadii, fontHVal, ox, oy);
-                    } else {
-                        if (imageMeta == null) imageMeta = layerMeta(intersectClip(elements, clip, paint, paintRadii, id), null, fontHVal, ox, oy);
-                        gradientMeta = imageMeta;
-                    }
-                    addElement(elements, ElementType.RECT, gx0, gy0, gx1 - gx0, gy1 - gy0, "",
-                            0, 0, scratchGradientEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, gradientMeta, bglPartKey);
-                  }
+                // グラデーションは全てのタイルを 1 つの多段の命令にする: シェーダーが画素の位置を最初のタイルへ畳み、タイルの間の隙間は塗らない
+                // （ShaderGradient.Tiling。M9-3B ②）。以前はタイルごとに 1 項目で、1 層 400 タイル（BoxDecorations#MAX_TILES）より先を描かなかった
+                BoxDecorations.Rect first = grid.tile(0, 0);
+                ShaderGradient shader = Gradients.shaderGradient(gradient, first, currentColor(box), offX, offY, rootW, rootH,
+                        box.style.fontSizePx(), box.style.rootFontSizePx());
+                if (shader == null) continue;
+                BoxDecorations.Rect last = grid.tile(grid.nx() - 1, grid.ny() - 1);
+                float gx0 = Math.max(first.x(), paint.x()), gy0 = Math.max(first.y(), paint.y());
+                float gx1 = Math.min(last.maxX(), paint.maxX()), gy1 = Math.min(last.maxY(), paint.maxY());
+                if (gx1 <= gx0 || gy1 <= gy0) continue;
+                boolean tiled = grid.nx() > 1 || grid.ny() > 1;
+                if (tiled) {
+                    shader = shader.tiled(new ShaderGradient.Tiling(first.x() + offX, first.y() + offY, grid.nx() > 1 ? grid.stepX() : 0f,
+                            grid.ny() > 1 ? grid.stepY() : 0f, grid.w(), grid.h()));
                 }
+                // 並べたタイルは描画領域の角丸を切り抜きで当てる（以前のタイルごとの項目と同じ。どのタイルも描画領域を覆わなかった）
+                boolean coversPaint = !tiled && Math.abs(gx0 - paint.x()) < 0.01f && Math.abs(gy0 - paint.y()) < 0.01f
+                        && Math.abs(gx1 - paint.maxX()) < 0.01f && Math.abs(gy1 - paint.maxY()) < 0.01f;
+                // 塗る範囲 = 描画領域のとき（ふつうの背景）、角丸の形は描画領域そのもので、祖先のクリップは別に渡す。
+                // 合成した 1 つの角丸矩形（layerClip）は、祖先の縁が円や角丸の箱を切ると、切り口の角に半径を当てて形を歪め、
+                // 祖先が動くと矩形ごと動いてしまう。形（角丸）と切り取り（祖先）を分ければどちらも正確に描ける
+                scratchGradientEvents.copyFrom(events);
+                scratchGradientEvents.shaderGradient(shader, localGradient);
+                long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, 0)
+                        : maskLayers ? PaintParts.maskTile(i, 0) : PaintParts.backgroundTile(i, 0));
+                RenderMeta gradientMeta = coversPaint ? layerMeta(clip, paintRadii, fontHVal, ox, oy)
+                        : layerMeta(intersectClip(elements, clip, paint, paintRadii, id), null, fontHVal, ox, oy);
+                addElement(elements, ElementType.RECT, gx0, gy0, gx1 - gx0, gy1 - gy0, "",
+                        0, 0, scratchGradientEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, gradientMeta, bglPartKey);
             }
         } finally {
             elements.clipText = savedClipText;

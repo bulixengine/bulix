@@ -4,15 +4,35 @@ import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 
 /**
  * フラグメントシェーダー（{@code ShaderSources} の op 5）の多段のグラデーションの計算を CPU で再現する参照（テスト専用）。
- * 式・繰り返し・停止点の探し方（位置が u 以下の最後の停止点。端の区間は 0〜n−2）・ヒント・色の補間を、シェーダーと同じ順で
+ * 式・敷き詰め（位置を最初のタイルへ畳み、隙間は透明）・繰り返し・停止点の探し方（位置が u 以下の最後の停止点。端の区間は 0〜n−2）・ヒント・色の補間を、シェーダーと同じ順で
  * {@code double} の角度で行う。製品の {@link ShaderGradient#segmentAt} は使わない（線形に探す）。
  * CPU の描画器は表 {@code GradientRamp}（M3g-4 ③）で描き、これとの差を {@code GradientRampTest} が確かめる。
  */
 public final class ShaderGradientEmulator {
     private ShaderGradientEmulator() {}
 
-    /** 1 画素に付ける色（ARGB。ストレート）。 */
+    /** 横の位置 {@code v} を最初のタイルへ畳んだ 1 点（継ぎ目を混ぜない）。隙間なら NaN。並べない軸はそのまま。 */
+    public static float wrapX(ShaderGradient.Tiling t, float v) {
+        return wrap(v, t.x(), t.stepX(), t.w());
+    }
+
+    /** 縦の位置 {@code v} を最初のタイルへ畳んだ 1 点。隙間なら NaN。 */
+    public static float wrapY(ShaderGradient.Tiling t, float v) {
+        return wrap(v, t.y(), t.stepY(), t.h());
+    }
+
+    private static float wrap(float v, float origin, float step, float size) {
+        if (!(step > 0f)) return v;
+        float d = ShaderGradient.Tiling.fold(v, origin, step);
+        return size < step && d >= size ? Float.NaN : origin + d;
+    }
+
+    /** 1 画素に付ける色（ARGB。ストレート）。敷き詰めの隙間は 0（透明。継ぎ目は混ぜず 1 点で取る）。 */
     public static int colorOf(ShaderGradient s, float x, float y) {
+        ShaderGradient.Tiling tiling = s.tiling();
+        x = wrapX(tiling, x);
+        y = wrapY(tiling, y);
+        if (Float.isNaN(x) || Float.isNaN(y)) return 0;
         float u = rawU(s, x, y);
         float[] p = s.positions();
         int n = p.length, k = 0;

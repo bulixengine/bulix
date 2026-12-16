@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.common;
 
 
 import com.nishiyu.enderframelib.core.TestDocuments;
+import com.nishiyu.enderframelib.core.paint.ShaderGradientEmulator;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -324,32 +325,37 @@ public class ShowcaseWebComparisonTest {
             RenderResult r = inGame();
             // header: linear-gradient(135deg, #1e293b, #0f172a)。135deg は左上が始点、右下が終点ちょうど
             TestBoxes.Box header = r.byId("header_panel");
-            float px = header.x() + header.bL(), py = header.y() + header.bT();
             float pw = header.w() - header.bL() - header.bR(), ph = header.h() - header.bT() - header.bB();
             List<TestItem> tiles = r.items().stream()
                     .filter(i -> i.id() != null && i.id().startsWith("header_panel_bgl0_"))
                     .toList();
-            assertFalse(tiles.isEmpty());
-            // パディングボックスを覆うのは 1 枚だけ（継ぎ目が無い）。他のタイルは background-repeat で
-            // 枠線の下（1px）に掛かるだけで、枠線が上に重なるので見えない（ブラウザと同じ）
-            List<TestItem> covering = new ArrayList<>();
-            for (TestItem t : tiles) {
-                float ix = Math.max(t.x(), px), iy = Math.max(t.y(), py);
-                float ax = Math.min(t.x() + t.width(), px + pw), ay = Math.min(t.y() + t.height(), py + ph);
-                if (ax - ix > 1.5f && ay - iy > 1.5f) covering.add(t);
-            }
-            assertEquals(1, covering.size(), "パディングボックスを塗るタイルは 1 枚");
+            // 層は 1 項目（M9-3B ②）: background-repeat で枠線の下（1px）へ並ぶタイルも同じ命令で、シェーダーが位置を最初のタイル（パディングボックス）
+            // へ畳む。枠線が上に重なるので並んだタイルは見えない（ブラウザと同じ）
+            assertEquals(1, tiles.size(), "背景の層は 1 項目");
             // 2 色の線形グラデーションは、シェーダーが画素ごとに計算する記述（t = dx*x + dy*y + offset）で 1 枚に描く
-            var shader = covering.get(0).shaderGradient();
+            var shader = tiles.get(0).shaderGradient();
             assertNotNull(shader);
             assertEquals(com.nishiyu.enderframelib.core.paint.model.ShaderGradient.LINEAR, shader.kind());
+            var tiling = shader.tiling();
+            assertTrue(tiling.tiles(), "枠線の下へ並ぶ");
+            // タイルはパディングボックスの大きさで、格子はパディングボックスの左上を通る（最初のタイルは描画領域に掛かる左上の 1 枚）
+            assertEquals(pw, tiling.w(), 0.01f);
+            assertEquals(ph, tiling.h(), 0.01f);
+            assertEquals(pw, tiling.stepX(), 0.01f);
+            assertEquals(ph, tiling.stepY(), 0.01f);
+            // 項目の座標は箱の枠線の左上が原点（項目の矩形は描画領域 = 枠線の箱）。パディングボックスの左上はそこから枠線の幅だけ内
+            float lx = tiles.get(0).x() + header.bL(), ly = tiles.get(0).y() + header.bT();
+            assertEquals(tiling.x(), ShaderGradientEmulator.wrapX(tiling, lx + 0.001f), 0.01f, "パディングボックスの左上は最初のタイルの左上へ畳む");
+            assertEquals(tiling.y(), ShaderGradientEmulator.wrapY(tiling, ly + 0.001f), 0.01f);
+            assertEquals(0f, (lx - tiling.x()) % pw, 0.01f, "横の格子はパディングボックスの左端を通る");
+            assertEquals(0f, (ly - tiling.y()) % ph, 0.01f, "縦の格子はパディングボックスの上端を通る");
             float dx = shader.g0(), dy = shader.g1(), off = shader.g2();
             assertEquals(0xFF1E293B, shader.colors()[0], "始点の色 #1e293b");
             assertEquals(0xFF0F172A, shader.colors()[shader.stopCount() - 1], "終点の色 #0f172a");
-            // 135deg は左上が始点（t = 0）、右下が終点（t = 1）ちょうど
-            assertEquals(0f, dx * covering.get(0).x() + dy * covering.get(0).y() + off, 0.02f);
-            assertEquals(1f, dx * (covering.get(0).x() + covering.get(0).width())
-                    + dy * (covering.get(0).y() + covering.get(0).height()) + off, 0.02f);
+            // 135deg はタイルの左上が始点（t = 0）、右下が終点（t = 1）ちょうど
+            float tx = tiling.x(), ty = tiling.y();
+            assertEquals(0f, dx * tx + dy * ty + off, 0.02f);
+            assertEquals(1f, dx * (tx + pw) + dy * (ty + ph) + off, 0.02f);
         }
     }
 

@@ -178,6 +178,63 @@ public final class ShaderSources {
             // 続きスロット（直後のスロット）のデータ
             float extF(int i) { return EF_REC_F(uPrF, (vSlot + 1) * 32 + i); }
             vec4 extF4(int i) { return vec4(extF(i), extF(i + 1), extF(i + 2), extF(i + 3)); }
+            // 多段のグラデーション（op 5）の局所の位置 gp の色（事前乗算）。頭 14（形の値・種類・g3・繰り返し・停止点の数・敷き詰めの格子 6 つ）と、
+            // 停止点ごとに 6 つ（位置・ヒント・RGBA）。CPU の GradientRamp#colorAt と同じ式
+            vec4 gradAt(vec2 gp) {
+                vec4 gA = extF4(0);
+                float g3 = extF(4);
+                vec2 rep = vec2(extF(5), extF(6));
+                int n = int(extF(7) + 0.5);
+                int kind = int(floor(gA.w + 0.5));
+                float u;
+                if (kind == 1) {
+                    u = gp.x * gA.x + gp.y * gA.y + gA.z;
+                } else if (kind == 2) {
+                    u = length(vec2((gp.x - gA.x) * gA.z, (gp.y - gA.y) * g3));
+                } else {
+                    float v = atan(gp.x - gA.x, -(gp.y - gA.y)) * 0.15915494 - gA.z;
+                    u = v - floor(v);
+                }
+                if (rep.y > 0.0) {
+                    float d = u - rep.x;
+                    u = rep.x + (d - rep.y * floor(d / rep.y));
+                }
+                // 塗る区間は位置が u 以下の最後の停止点（0〜n−2）から始まる区間（同じ位置の停止点は後ろ。ShaderGradient#segmentAt）
+                int lo = 0, hi = n - 2;
+                while (lo < hi) {
+                    int mid = (lo + hi + 1) / 2;
+                    if (extF(14 + 6 * mid) <= u) lo = mid; else hi = mid - 1;
+                }
+                float p0 = extF(14 + 6 * lo), p1 = extF(20 + 6 * lo);
+                float t = p1 > p0 ? clamp((u - p0) / (p1 - p0), 0.0, 1.0) : (u >= p1 ? 1.0 : 0.0);
+                float e = extF(15 + 6 * lo);
+                if (e != 1.0) t = pow(t, e);
+                vec4 gc0 = extF4(16 + 6 * lo), gc1 = extF4(22 + 6 * lo);
+                return vec4(mix(gc0.rgb * gc0.a, gc1.rgb * gc1.a, t), mix(gc0.a, gc1.a, t));
+            }
+            // 畳んだ位置の色（どちらかの軸が NaN の印 ok = false なら透明）
+            vec4 gradSample(float x, bool okX, float y, bool okY) {
+                return okX && okY ? gradAt(vec2(x, y)) : vec4(0.0);
+            }
+            // 敷き詰めの 1 軸（ShaderGradient.Tiling#fold と GradientRamp#colorAtPoint と同じ式）: v を原点 o・間隔 step で畳み、タイル（大きさ size）の
+            // 中の位置 a（okA = false は隙間）と、境から半画素の内なら境の向こうの標本 b（okB = false は隙間）とその重み wb を返す
+            void tileAxis(float v, float o, float step, float size, float scale, out float a, out bool okA, out float b, out bool okB, out float wb) {
+                a = v; okA = true; b = v; okB = true; wb = 0.0;
+                if (step <= 0.0) return;
+                float d = v - o;
+                d -= step * floor(d / step);
+                if (d >= step) d -= step;
+                if (d < 0.0) d += step;
+                float hw = 0.5 / scale; // 半画素（GLSL の half は予約語）
+                bool gaps = size < step;
+                okA = d < size;
+                a = o + d;
+                if (d < size) {
+                    if (d < hw) { wb = 0.5 - d * scale; b = o + size; okB = !gaps; }
+                    else if (size - d < hw) { wb = 0.5 - (size - d) * scale; b = o; okB = !gaps; }
+                } else if (d - size < hw) { wb = 0.5 - (d - size) * scale; b = o + size; }
+                else if (step - d < hw) { wb = 0.5 - (step - d) * scale; b = o; }
+            }
             // クリップ: 従来のシェーダーと同じく、デバイス画素を持ち主の空間へ逆写像して角丸矩形の被覆率を掛ける
             float clipCoverage() {
                 int n = EF_REC_I(uPrI, vSlot * 32 + 2);
@@ -328,39 +385,23 @@ public final class ShaderSources {
                 }
                 if (a <= 0.0) discard;
                 if (op == 5) {
-                    // 多段のグラデーション（M9-3B ②）: 頭 8 つ（形の値・種類・g3・繰り返し・停止点の数）と、停止点ごとに 6 つ（位置・ヒント・RGBA）
-                    vec4 gA = extF4(0);
-                    float g3 = extF(4);
-                    vec2 rep = vec2(extF(5), extF(6));
-                    int n = int(extF(7) + 0.5);
-                    int kind = int(floor(gA.w + 0.5));
-                    float u;
-                    if (kind == 1) {
-                        u = vLocal.x * gA.x + vLocal.y * gA.y + gA.z;
-                    } else if (kind == 2) {
-                        u = length(vec2((vLocal.x - gA.x) * gA.z, (vLocal.y - gA.y) * g3));
-                    } else {
-                        float v = atan(vLocal.x - gA.x, -(vLocal.y - gA.y)) * 0.15915494 - gA.z;
-                        u = v - floor(v);
+                    // 多段のグラデーション（M9-3B ②。gradAt）。敷き詰めは位置を最初のタイルへ畳み、継ぎ目・隙間の境から半画素の内は両側の色を
+                    // 被覆率で混ぜる（軸ごとに 2 標本。tileAxis）
+                    vec4 tG = extF4(8);
+                    vec2 tS = vec2(extF(12), extF(13));
+                    float xa, xb, wxb, ya, yb, wyb;
+                    bool oxa, oxb, oya, oyb;
+                    tileAxis(vLocal.x, tG.x, tG.z, tS.x, vScale, xa, oxa, xb, oxb, wxb);
+                    tileAxis(vLocal.y, tG.y, tG.w, tS.y, vScale, ya, oya, yb, oyb, wyb);
+                    vec4 pm = gradSample(xa, oxa, ya, oya);
+                    if (wxb > 0.0) pm = mix(pm, gradSample(xb, oxb, ya, oya), wxb);
+                    if (wyb > 0.0) {
+                        vec4 low = gradSample(xa, oxa, yb, oyb);
+                        if (wxb > 0.0) low = mix(low, gradSample(xb, oxb, yb, oyb), wxb);
+                        pm = mix(pm, low, wyb);
                     }
-                    if (rep.y > 0.0) {
-                        float d = u - rep.x;
-                        u = rep.x + (d - rep.y * floor(d / rep.y));
-                    }
-                    // 塗る区間は位置が u 以下の最後の停止点（0〜n−2）から始まる区間（同じ位置の停止点は後ろ。ShaderGradient#segmentAt）
-                    int lo = 0, hi = n - 2;
-                    while (lo < hi) {
-                        int mid = (lo + hi + 1) / 2;
-                        if (extF(8 + 6 * mid) <= u) lo = mid; else hi = mid - 1;
-                    }
-                    float p0 = extF(8 + 6 * lo), p1 = extF(14 + 6 * lo);
-                    float t = p1 > p0 ? clamp((u - p0) / (p1 - p0), 0.0, 1.0) : (u >= p1 ? 1.0 : 0.0);
-                    float e = extF(9 + 6 * lo);
-                    if (e != 1.0) t = pow(t, e);
-                    vec4 gc0 = extF4(10 + 6 * lo), gc1 = extF4(16 + 6 * lo);
-                    float ga = mix(gc0.a, gc1.a, t);
-                    if (ga <= 0.0) discard;
-                    col = vec4(mix(gc0.rgb * gc0.a, gc1.rgb * gc1.a, t) / ga, ga);
+                    if (pm.a <= 0.0) discard;
+                    col = vec4(pm.rgb / pm.a, pm.a);
                 }
                 if (op == 2) {
                     vec4 inner = vec4(EF_REC_F(uPrF, base + 12), EF_REC_F(uPrF, base + 13),
