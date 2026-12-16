@@ -1,13 +1,13 @@
 # RealDocumentFramesTest（T2）: SOFTWARE の画素のハッシュ（書体の描画が OS で違うので OS ごと）。
 # fonts 5556652e-538
 showcase.html/open	30403491
-showcase.html/hover0a	6289864e
+showcase.html/hover0a	30403491
 showcase.html/hover0b	f30b494f
-showcase.html/hover1a	a172ae03
+showcase.html/hover1a	f30b494f
 showcase.html/hover1b	89d7611c
-showcase.html/hover2a	21265622
+showcase.html/hover2a	89d7611c
 showcase.html/hover2b	e6bd6a24
-showcase.html/leave	ae1344c7
+showcase.html/leave	e6bd6a24
 showcase.html/scrollA	10185c2c
 showcase.html/scrollB	5b43cbb8
 showcase.html/innerScrollA	3634aeec
@@ -35,14 +35,14 @@ voidwave.html/textShort	d997e615
 voidwave.html/textBack	b04c8930
 voidwave.html/resize700	92c1daf3
 surface_test.html/open	f47c2432
-surface_test.html/hover0a	b17aad4a
+surface_test.html/hover0a	35056ca2
 surface_test.html/hover0b	fa8a39ae
-surface_test.html/hover1a	da34aae4
+surface_test.html/hover1a	92e74e25
 surface_test.html/hover1b	d93025b7
-surface_test.html/hover2a	6efe5b5d
+surface_test.html/hover2a	79a6994f
 surface_test.html/hover2b	fb7a1804
-surface_test.html/leave	a6a7e587
-surface_test.html/scrollA	919c1453
+surface_test.html/leave	42ada81a
+surface_test.html/scrollA	ae3fdbf3
 surface_test.html/scrollB	d2b584b
 surface_test.html/innerScrollA	6dcf4349
 surface_test.html/innerScrollB	c4607407

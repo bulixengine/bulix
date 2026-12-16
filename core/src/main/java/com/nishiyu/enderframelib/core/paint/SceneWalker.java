@@ -369,8 +369,7 @@ public final class SceneWalker {
         long until = own != null ? own.until() : Long.MIN_VALUE;
         long cause = motionDamage.cause(until, parent);
         boolean moved = cause != MotionDamage.NO_CAUSE;
-        if (!external && !moved && el.transitionDuration() <= 0 && (el.animDef() == null || el.animDef().isEmpty())) return;
-        boolean animated = own != null;
+        boolean animated = own != null; // 色を継いだ祖先の曲線を引く文字は、自分の遷移を持たなくても動く（M9-4 ②）
         if (!external && !animated && !moved) return;
         int s = poses.surfaceOf(parent); // 保つ層の中の項目は層の画素の座標で記録する（M3g-2）
         float[] b = OutsideSceneRecord.bounds(el, r.pose(), s < 0 ? poses.frame() : Matrix2D.IDENTITY, r.groups(), boundsScratch);

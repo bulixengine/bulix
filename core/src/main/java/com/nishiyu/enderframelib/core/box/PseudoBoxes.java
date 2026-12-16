@@ -33,7 +33,7 @@ final class PseudoBoxes {
      */
     static BoxNode build(BoxNode.Pseudo which, HtmlNode owner, Style ownerStyle, BoxNode prev, StyleSource styles, Counters counters,
                          CounterStyles counterStyles, boolean viewportMoved, boolean item) {
-        Style st = styles.pseudo(owner, ownerStyle, which == BoxNode.Pseudo.AFTER);
+        Style st = styles.pseudo(owner, ownerStyle, which == BoxNode.Pseudo.AFTER, prev != null ? prev.style : null);
         if (st == null) return null;
         if (counters != null) counters.apply(owner, st, false);
         int[] qd = Quotes.depth(owner, which == BoxNode.Pseudo.AFTER, counters);

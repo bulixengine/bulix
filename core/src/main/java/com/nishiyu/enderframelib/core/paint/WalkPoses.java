@@ -207,10 +207,10 @@ final class WalkPoses {
         if (v == null) v = pool[poolN] = new AnimatedValues();
         poolN++;
         MotionCurve c = motion.itemCurve(el);
-        boolean keyframesOnly = c != null && MotionFrame.inheritsKeyframes(el);
+        boolean inherited = c != null && MotionFrame.inheritsColor(el);
         itemCurve = c;
         if (c != null) {
-            c.sampleItem(now, el, keyframesOnly, v);
+            c.sampleItem(now, el, inherited, v);
         } else {
             v.set(el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(), el.bgColor());
         }

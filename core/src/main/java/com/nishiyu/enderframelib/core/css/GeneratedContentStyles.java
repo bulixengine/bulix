@@ -22,6 +22,14 @@ public final class GeneratedContentStyles {
                 lookup, ownerStyle, env, rootFontSize, rootLineHeight, viewportW, viewportH);
     }
 
+    /** {@link #resolve} の、遷移・キーフレームの今の値 {@code animated} を宣言に重ねる版（疑似要素の補間。M9-4 ②）。 */
+    public static ComputedStyle resolve(HtmlNode owner, boolean after, StyleSheet sheet, StateLookup lookup, ComputedStyle ownerStyle,
+                                        Map<String, String> env, float rootFontSize, float rootLineHeight, int viewportW, int viewportH,
+                                        Map<String, String> animated) {
+        return StyleResolver.resolvePseudoStyle(owner, after ? StyleResolver.PseudoType.AFTER : StyleResolver.PseudoType.BEFORE, sheet,
+                lookup, ownerStyle, env, rootFontSize, rootLineHeight, viewportW, viewportH, null, animated);
+    }
+
     /**
      * {@code ::marker} の規則が宣言したスタイル（{@link StyleResolver#resolvePseudoStyle} の MARKER。規則が無ければ null）。
      * 箱のスタイルは持ち主の {@link ComputedStyle#derivedMarker} で UA の上書きを掛けて作る。

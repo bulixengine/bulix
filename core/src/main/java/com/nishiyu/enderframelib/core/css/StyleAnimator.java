@@ -90,8 +90,17 @@ public final class StyleAnimator {
         }
     }
 
-    private final Map<HtmlNode, Entry> entries = new WeakHashMap<>();
+    /**
+     * 節ごとの状態。疑似要素の種類（{@link StyleMotionLog#ELEMENT}・{@code BEFORE}・{@code AFTER}）ごとに別の表を持つ（M9-4 ②。以前は要素
+     * だけで、{@code ::before} の {@code width} などの遷移・キーフレームが動かなかった。描画の側の曲線は疑似要素も持つ）。
+     */
+    @SuppressWarnings("unchecked")
+    private final Map<HtmlNode, Entry>[] tables = new Map[] {new WeakHashMap<>(), new WeakHashMap<>(), new WeakHashMap<>()};
     private volatile boolean hasEntries;
+
+    private boolean anyEntries() {
+        return !tables[0].isEmpty() || !tables[1].isEmpty() || !tables[2].isEmpty();
+    }
 
     /**
      * 要素のスタイルを再計算した結果を見て、トランジションとアニメーションを始める・取り替える・止める。
@@ -102,12 +111,19 @@ public final class StyleAnimator {
      */
     public void observe(HtmlNode node, ComputedStyle before, ComputedStyle target, Style parentStyle,
                         Map<String, Keyframes> keyframes, long now) {
+        observe(node, StyleMotionLog.ELEMENT, before, target, parentStyle, keyframes, now);
+    }
+
+    /** {@link #observe} の、疑似要素 {@code pseudo}（{@link StyleMotionLog} の種類。{@code node} は持ち主の要素）の版。 */
+    public void observe(HtmlNode node, int pseudo, ComputedStyle before, ComputedStyle target, Style parentStyle,
+                        Map<String, Keyframes> keyframes, long now) {
         VisualStyle r = target.typed().visual;
         boolean hasTransitionSpec = hasValue(r.transition) || hasValue(r.transitionDuration);
         boolean hasAnimationSpec = hasValue(r.animation) || hasValue(r.animationName);
         if (!hasEntries && !hasAnimationSpec && !(hasTransitionSpec && before != null)) return;
 
         synchronized (this) {
+            Map<HtmlNode, Entry> entries = tables[pseudo];
             Entry existing = entries.get(node);
             if (existing == null && !hasAnimationSpec && !(hasTransitionSpec && before != null)) return;
 
@@ -122,7 +138,7 @@ public final class StyleAnimator {
             if (entry.transitions.isEmpty() && entry.animation == null) {
                 if (existing != null) {
                     entries.remove(node);
-                    hasEntries = !entries.isEmpty();
+                    hasEntries = anyEntries();
                 }
             } else {
                 entry.target = target;
@@ -135,16 +151,16 @@ public final class StyleAnimator {
 
     private void startTransitions(Entry entry, ComputedStyle from, ComputedStyle to, Style parentStyle, long now) {
         // 値が違うプロパティだけを見る（全プロパティの和集合を作らない）。宣言が無いプロパティは初期値と比べる
-        List<AnimationTiming.Transition>[] specs = new List[1];
+        List<TransitionTiming>[] specs = new List[1];
         ComputedStyle.diff(from, to, (property, paintOnly, inherited) -> {
             if (!isGenericAnimatable(property)) return;
             String before = valueOf(from, property);
             String after = valueOf(to, property);
             Transition running = entry.transitions.get(property);
             if (Objects.equals(before, after)) return;
-            if (specs[0] == null) specs[0] = AnimationParser.parseTransitions(to);
-            AnimationTiming.Transition spec = AnimationTiming.transitionFor(specs[0], property);
-            if (spec == null || !spec.runs() || before == null || after == null) {
+            if (specs[0] == null) specs[0] = TransitionStarts.of(to.typed());
+            TransitionTiming spec = TransitionStarts.starting(specs[0], property); // 描画の側と同じ 1 か所（M9-4 ①）
+            if (spec == null || before == null || after == null) {
                 entry.transitions.remove(property);
                 return;
             }
@@ -167,12 +183,9 @@ public final class StyleAnimator {
         // 遷移は、要素の次の再スタイルでも捨てない（M8-6。以前は前後のどちらにも宣言が無いと捨て、終点へ飛んでいた）。止めるのは
         // transition-property がもう挙げないときだけ（CSS Transitions 1 §3）
         if (!entry.transitions.isEmpty()) {
-            if (specs[0] == null) specs[0] = AnimationParser.parseTransitions(to);
-            List<AnimationTiming.Transition> listed = specs[0];
-            entry.transitions.keySet().removeIf(p -> {
-                AnimationTiming.Transition spec = AnimationTiming.transitionFor(listed, p);
-                return spec == null || !spec.runs();
-            });
+            if (specs[0] == null) specs[0] = TransitionStarts.of(to.typed());
+            List<TransitionTiming> listed = specs[0];
+            entry.transitions.keySet().removeIf(p -> TransitionStarts.starting(listed, p) == null);
         }
     }
 
@@ -220,12 +233,18 @@ public final class StyleAnimator {
 
     /**
      * 要素に今効いているアニメーションの値（目標値の上書き）。何も動いていなければ空。
-     * アニメーションの値の上にトランジションの値が重なる（CSS Cascade 4 §6.1 の起源の順）。
+     * キーフレームが値を出しているプロパティには遷移の値を重ねない（CSS Transitions 1 §3「そのプロパティが CSS Animation を受けていない間だけ
+     * カスケードに足す」。描画の側の曲線と同じ順。M9-4 ②: 以前は遷移がキーフレームの上に重なった）。
      */
     public Map<String, String> sample(HtmlNode node, long now) {
+        return sample(node, StyleMotionLog.ELEMENT, now);
+    }
+
+    /** {@link #sample} の、疑似要素 {@code pseudo} の版。 */
+    public Map<String, String> sample(HtmlNode node, int pseudo, long now) {
         if (!hasEntries) return Map.of();
         synchronized (this) {
-            Entry entry = entries.get(node);
+            Entry entry = tables[pseudo].get(node);
             if (entry == null) return Map.of();
             Map<String, String> out = new LinkedHashMap<>();
             Playing playing = entry.animation;
@@ -239,7 +258,7 @@ public final class StyleAnimator {
                 }
             }
             for (Map.Entry<String, Transition> t : entry.transitions.entrySet()) {
-                if (t.getValue().finishedAt(now)) continue;
+                if (t.getValue().finishedAt(now) || out.containsKey(t.getKey())) continue;
                 out.put(t.getKey(), t.getValue().valueAt(t.getKey(), now));
             }
             return out;
@@ -279,9 +298,9 @@ public final class StyleAnimator {
      */
     public synchronized List<HtmlNode> advance(long now) {
         // 何も動いていない（静止フレーム）なら、一覧も反復子も作らずに返す
-        if (entries.isEmpty()) return List.of();
+        if (!anyEntries()) return List.of();
         List<HtmlNode> changed = null;
-        for (Map.Entry<HtmlNode, Entry> e : entries.entrySet()) {
+        for (Map<HtmlNode, Entry> entries : tables) for (Map.Entry<HtmlNode, Entry> e : entries.entrySet()) {
             Entry entry = e.getValue();
             boolean running = false;
             boolean finishedNow = false;
@@ -317,7 +336,7 @@ public final class StyleAnimator {
     /** 時刻とともに値が変わるものが残っているか（次のフレームを要求し続けるか）。 */
     public synchronized boolean isRunning(long now) {
         if (!hasEntries) return false;
-        for (Entry entry : entries.values()) {
+        for (Map<HtmlNode, Entry> entries : tables) for (Entry entry : entries.values()) {
             if (!entry.transitions.isEmpty()) return true;
             Playing playing = entry.animation;
             if (playing != null && playing.runningAt(now)) return true;
@@ -326,7 +345,7 @@ public final class StyleAnimator {
     }
 
     public synchronized void clear() {
-        entries.clear();
+        for (Map<HtmlNode, Entry> entries : tables) entries.clear();
         hasEntries = false;
     }
 

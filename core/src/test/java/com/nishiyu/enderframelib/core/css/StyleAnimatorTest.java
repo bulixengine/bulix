@@ -73,19 +73,19 @@ public class StyleAnimatorTest {
 
     @Test
     public void parsesTransitionShorthandListAndCyclesLonghands() {
-        List<AnimationTiming.Transition> list = AnimationParser.parseTransitions(
+        List<TransitionTiming> list = AnimationParser.parseTransitions(
                 styleOf("transition: width 2s 0.5s linear, height 300ms ease-in"));
         assertEquals(2, list.size());
-        assertEquals(new AnimationTiming.Transition("width", 2000, 500, "linear"), list.get(0));
-        assertEquals(new AnimationTiming.Transition("height", 300, 0, "ease-in"), list.get(1));
+        assertEquals(new TransitionTiming("width", 2000, 500, "linear"), list.get(0));
+        assertEquals(new TransitionTiming("height", 300, 0, "ease-in"), list.get(1));
 
-        List<AnimationTiming.Transition> cycled = AnimationParser.parseTransitions(
+        List<TransitionTiming> cycled = AnimationParser.parseTransitions(
                 styleOf("transition-property: width, height, margin-left; transition-duration: 1s, 2s; transition-delay: 100ms"));
-        assertEquals(List.of(1000, 2000, 1000), cycled.stream().map(AnimationTiming.Transition::durationMs).toList());
-        assertEquals(List.of(100, 100, 100), cycled.stream().map(AnimationTiming.Transition::delayMs).toList());
+        assertEquals(List.of(1000, 2000, 1000), cycled.stream().map(TransitionTiming::durationMs).toList());
+        assertEquals(List.of(100, 100, 100), cycled.stream().map(TransitionTiming::delayMs).toList());
 
         assertEquals(List.of("none"), AnimationParser.parseTransitions(styleOf("transition: none")).stream()
-                .map(AnimationTiming.Transition::property).toList());
+                .map(TransitionTiming::property).toList());
         assertEquals("height", AnimationTiming.transitionFor(list, "height").property());
         assertEquals("all", AnimationTiming.transitionFor(
                 AnimationParser.parseTransitions(styleOf("transition: all 1s")), "padding-left").property());

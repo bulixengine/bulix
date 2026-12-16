@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.dom;
 
+import com.nishiyu.enderframelib.core.css.TransitionTiming;
 import com.nishiyu.enderframelib.api.dom.CSSStyleDeclaration;
 import com.nishiyu.enderframelib.api.dom.DOMException;
 import com.nishiyu.enderframelib.core.css.AnimationParser;
@@ -39,7 +40,7 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
     @Nullable
     private List<String> lazyNames;
     @Nullable
-    private List<AnimationTiming.Transition> lazyTransitions;
+    private List<TransitionTiming> lazyTransitions;
     @Nullable
     private final LayoutQuery.BoxMetrics box;
     @Nullable
@@ -141,11 +142,11 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
     @Nullable
     private String transitionLonghand(String name) {
         if (computed == null) return null;
-        List<AnimationTiming.Transition> ts = lazyTransitions;
+        List<TransitionTiming> ts = lazyTransitions;
         if (ts == null) lazyTransitions = ts = AnimationParser.parseTransitions(computed);
         if (ts.isEmpty()) return null;
         StringBuilder sb = new StringBuilder();
-        for (AnimationTiming.Transition t : ts) {
+        for (TransitionTiming t : ts) {
             if (!sb.isEmpty()) sb.append(", ");
             switch (name) {
                 case "transition-property" -> sb.append(t.property());

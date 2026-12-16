@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.css.TransitionTiming;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.css.model.*;
 import com.nishiyu.enderframelib.core.css.ColorParser;
@@ -11,7 +12,6 @@ import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.css.model.KeyframeBlock;
 import com.nishiyu.enderframelib.core.css.CssProperty;
 import com.nishiyu.enderframelib.core.css.PropertyRegistry;
-import com.nishiyu.enderframelib.core.css.CssSyntax;
 import com.nishiyu.enderframelib.core.css.model.EasingFunction;
 import com.nishiyu.enderframelib.core.css.AnimationParser;
 import com.nishiyu.enderframelib.core.css.AnimationTiming;
@@ -19,13 +19,12 @@ import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.Transforms;
 import com.nishiyu.enderframelib.core.paint.model.TransformMix;
 import com.nishiyu.enderframelib.core.css.KeyframeTransforms;
+import com.nishiyu.enderframelib.core.css.TransitionStarts;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 /** 箱の {@code transform}・{@code transition}・{@code animation} を、描画項目が運ぶ値（{@link AnimationSpec} など）に解く。 */
 final class BoxAnimation {
@@ -43,10 +42,6 @@ final class BoxAnimation {
         this.rootH = rootH;
         this.keyframes = keyframes;
     }
-
-    static final Set<String> EASING_KEYWORDS = Set.of(
-            "ease", "linear", "ease-in", "ease-out", "ease-in-out"
-    );
 
     private static final float[] IDENTITY_TRS = {0f, 0f, 1f, 1f, 0f, 0f};
     static final TransitionSpec NONE_TRANSITION = new TransitionSpec(0, 0, EasingFunction.DEFAULT_EASING, "all");
@@ -216,105 +211,34 @@ final class BoxAnimation {
     }
 
     /**
-     * CSS の {@code transition} ショートハンドとロングハンド（{@code transition-property},
-     * {@code transition-duration}, {@code transition-delay}, {@code transition-timing-function}）を解決する。
-     * CSS 既定のイージングは {@code ease}（{@code cubic-bezier(0.25, 0.1, 0.25, 1.0)}）。
+     * 箱 {@code style} の遷移を描く項目へ写す要約（M9-4 ①）: 組の列は論理の側と同じ読み手（{@link TransitionStarts#of}）から作り、始まる組の
+     * うち最も遅く終わる組の長さ・遅れ・緩急と、始まる組のプロパティの並びを持つ。補間そのもの（チャネルごとの時間）は曲線
+     * （{@code MotionCurve}）が持ち、項目のこの値は部品が遷移を受けるか・描き続ける長さ（{@code SceneLayer#ownMotionMs}）と、項目から曲線を作る
+     * 試験の道具だけが読む。以前はここに別の読み手があり、カンマ列の最初の組を全てのチャネルに使った（プロセスに 1 つの値の表を持った）。
      */
-    private static final int TRANSITION_CACHE_LIMIT = 256;
-    private static final java.util.concurrent.ConcurrentHashMap<String, TransitionSpec> SHORTHAND_TRANSITION_CACHE =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
     static TransitionSpec parseTransitionSpec(ComputedStyle style) {
-        VisualStyle r = style.typed().visual;
-        String tr = r.transition, tp = r.transitionProperty, tdur = r.transitionDuration, td = r.transitionDelay, ttf = r.transitionTimingFunction;
-        if (tr == null && tp == null && tdur == null && td == null && ttf == null) return NONE_TRANSITION;
-        return resolveTransitionSpec(tr, tp, tdur, td, ttf);
+        java.util.List<TransitionTiming> specs = TransitionStarts.of(style.typed());
+        if (specs.isEmpty()) return NONE_TRANSITION;
+        if (specs.size() == 1) { // 多くの文書の形（1 組）: 並びの文字列を作らない
+            TransitionTiming t = specs.get(0);
+            return t.runs() ? new TransitionSpec(t.durationMs(), t.delayMs(), t.easing(), t.property())
+                    : new TransitionSpec(0, 0, EasingFunction.DEFAULT_EASING, "none");
+        }
+        TransitionTiming longest = null;
+        StringBuilder props = null;
+        boolean all = false;
+        for (TransitionTiming t : specs) {
+            if (!t.runs()) continue;
+            if (longest == null || end(t) > end(longest)) longest = t;
+            if (t.property().equals("all")) all = true;
+            else (props == null ? props = new StringBuilder() : props.append(',')).append(t.property());
+        }
+        if (longest == null) return new TransitionSpec(0, 0, EasingFunction.DEFAULT_EASING, "none");
+        return new TransitionSpec(longest.durationMs(), longest.delayMs(), longest.easing(), all || props == null ? "all" : props.toString());
     }
 
-    static TransitionSpec parseTransitionSpec(Map<String, String> style) {
-        String tr = style.get(CssProperty.TRANSITION);
-        String tp = style.get(CssProperty.TRANSITION_PROPERTY);
-        String tdur = style.get(CssProperty.TRANSITION_DURATION);
-        String td = style.get(CssProperty.TRANSITION_DELAY);
-        String ttf = style.get(CssProperty.TRANSITION_TIMING_FUNCTION);
-        if (tr == null && tp == null && tdur == null && td == null && ttf == null) return NONE_TRANSITION;
-        return resolveTransitionSpec(tr, tp, tdur, td, ttf);
-    }
-
-    private static TransitionSpec resolveTransitionSpec(String tr, String tp, String tdur, String td, String ttf) {
-        if (tp == null && tdur == null && td == null && ttf == null && tr != null && !tr.isBlank()) {
-            TransitionSpec cached = SHORTHAND_TRANSITION_CACHE.get(tr);
-            if (cached != null) return cached;
-            TransitionSpec spec = parseTransitionSpecUncached(tr, null, null, null, null);
-            if (SHORTHAND_TRANSITION_CACHE.size() < TRANSITION_CACHE_LIMIT) {
-                SHORTHAND_TRANSITION_CACHE.putIfAbsent(tr, spec);
-            }
-            return spec;
-        }
-        return parseTransitionSpecUncached(tr, tp, tdur, td, ttf);
-    }
-
-    private static TransitionSpec parseTransitionSpecUncached(String tr, String tp, String tdur, String td, String ttf) {
-        int durationMs = 0;
-        int delayMs = 0;
-        String easing = EasingFunction.DEFAULT_EASING;
-        String property = "all";
-
-        if (tr != null && !tr.isBlank()) {
-            if ("none".equalsIgnoreCase(tr.trim())) {
-                property = "none";
-            } else {
-                easing = EasingFunction.extractFromShorthand(tr);
-                List<String> entries = CssSyntax.parseCommaList(tr);
-                List<String> propNames = new ArrayList<>(entries.size());
-
-                for (int idx = 0; idx < entries.size(); idx++) {
-                    String entry = entries.get(idx).trim();
-                    if (entry.isEmpty()) continue;
-                    int entryTimeCount = 0;
-                    // 関数（cubic-bezier() / steps()）は 1 つの値なので、イージングとして読み飛ばす
-                    for (String word : CssSyntax.words(entry)) {
-                        String lower = word.toLowerCase(Locale.ROOT);
-                        if (lower.endsWith(")")) continue;
-                        Integer parsedMs = AnimationParser.parseTimeMs(lower);
-                        if (parsedMs != null) {
-                            int ms = parsedMs;
-                            if (idx == 0) {
-                                if (entryTimeCount == 0) durationMs = ms;
-                                else if (entryTimeCount == 1) delayMs = ms;
-                            } else if (entryTimeCount == 0 && durationMs == 0) {
-                                durationMs = ms;
-                            }
-                            entryTimeCount++;
-                        } else if (!EASING_KEYWORDS.contains(lower)) {
-                            propNames.add(lower);
-                        }
-                    }
-                }
-                if (!propNames.isEmpty()) {
-                    property = String.join(",", propNames);
-                }
-            }
-        }
-
-        if (tp != null && !tp.isBlank()) {
-            property = tp.trim().toLowerCase(Locale.ROOT);
-        }
-
-        if (tdur != null) {
-            Integer ms = AnimationParser.firstTimeMs(tdur);
-            if (ms != null) durationMs = ms;
-        }
-
-        if (td != null) {
-            Integer ms = AnimationParser.firstTimeMs(td);
-            if (ms != null) delayMs = ms;
-        }
-
-        if (ttf != null && !ttf.isBlank()) {
-            easing = ttf.trim();
-        }
-        return new TransitionSpec(durationMs, delayMs, easing, property);
+    private static long end(TransitionTiming t) {
+        return (long) Math.max(0, t.durationMs()) + Math.max(0, t.delayMs());
     }
 
     static void applyTransitionEvents(ItemProps events, TransitionSpec transSpec) {

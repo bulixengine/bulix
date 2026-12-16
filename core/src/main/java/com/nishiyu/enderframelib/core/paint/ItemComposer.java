@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.css.TransitionStarts;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
@@ -392,14 +393,17 @@ final class ItemComposer {
                 textAnimKey = 0;
                 textAnim = ancestorTextColorAnimation(textBox, textAnimator, k -> textAnimKey = k);
             }
-            if (textAnim != it.animDef()) it.overrideAnimation(textAnim, textAnimKey);
+            it.overrideAnimation(textAnim, textAnimKey);
         }
         return it;
     }
 
     /**
-     * 文字の色のアニメーションを祖先から継ぐ。{@code animation} は継承されないが、祖先の {@code color} を補間すると継承した文字の色も一緒に変わる
-     * （CSS Animations 1 §3）。途中の要素が自分の色を持っていれば、そこから先には届かない。
+     * 文字の色のアニメーションを祖先から継ぐ。{@code animation}・{@code transition} は継承されないが、祖先の {@code color} を補間すると継承した
+     * 文字の色も一緒に変わる（CSS Animations 1 §3・CSS Transitions 1 §3）。文字は自分の箱を持たない（曲線を持たない）ので、色を継いだ祖先
+     * （親の要素・疑似要素を含む）のうち文字色のキーフレームか遷移を宣言した最も近い箱の曲線を引く（M9-4 ②。以前はキーフレームだけを見て、
+     * 文字色の遷移は要素の自分の文字にも届かず、画素は始めから目標の色だった）。途中の要素が自分の色を持っていれば、そこから先には届かない。
+     * 返すのは祖先の文字色のキーフレーム（遷移だけなら空）で、{@code owner} へその祖先の補間の鍵を渡す。
      */
     static AnimationSpec ancestorTextColorAnimation(WalkBox text, BoxAnimation animator) {
         return ancestorTextColorAnimation(text, animator, null);
@@ -411,18 +415,26 @@ final class ItemComposer {
         for (WalkBox a = text.paintParent(); a != null && a.style() != null; a = a.paintParent()) {
             com.nishiyu.enderframelib.core.css.Style as = a.style().typed();
             if (as.inheritedPaint.color != inherited) break;
-            if (as.visual.animation != null || as.visual.animationName != null) {
-                AnimationSpec anim = animator.parseAnimationDef(a.style(), a.w(), a.h(), as.inheritedPaint.color, 0)
-                        .withChannels(AnimationSpec.CH_COLOR);
-                if (!anim.isEmpty()) {
-                    if (owner != null) owner.accept(a.motionKey());
-                    return anim;
-                }
+            AnimationSpec anim = as.visual.animation != null || as.visual.animationName != null
+                    ? animator.parseAnimationDef(a.style(), a.w(), a.h(), as.inheritedPaint.color, 0).withChannels(AnimationSpec.CH_COLOR)
+                    : AnimationSpec.NONE;
+            if (!anim.isEmpty() || transitionsColor(a.style())) {
+                if (owner != null) owner.accept(a.motionKey());
+                return anim;
             }
             WalkBox p = a.paintParent();
             if (p != null && p.style() != null && a.style().typed().inheritedPaint.color != p.style().typed().inheritedPaint.color) break;
         }
         return AnimationSpec.NONE;
+    }
+
+    /** 文字色の遷移の組の照合を、スタイル（不変の群）ごとに 1 度だけする置き場の鍵。 */
+    private static final Object COLOR_TRANSITION = new Object();
+
+    /** スタイル {@code style} が {@code color} の変化で遷移を始めるか（{@link TransitionStarts}。描画の側の始動判定と同じ 1 か所）。 */
+    private static boolean transitionsColor(com.nishiyu.enderframelib.core.css.ComputedStyle style) {
+        if (!TransitionStarts.declares(style.typed().visual)) return false;
+        return style.paintMemoSelf(COLOR_TRANSITION, s -> TransitionStarts.startingFor(TransitionStarts.of(s.typed()), AnimationSpec.CH_COLOR, null, s.typed()) != null);
     }
 
     /**
