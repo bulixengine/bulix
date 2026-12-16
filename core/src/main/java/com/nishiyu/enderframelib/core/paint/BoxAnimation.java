@@ -2,17 +2,12 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.css.TransitionTiming;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
-import com.nishiyu.enderframelib.core.css.model.*;
-import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.TransformList;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
-import com.nishiyu.enderframelib.core.css.model.Keyframes;
-import com.nishiyu.enderframelib.core.css.model.KeyframeBlock;
-import com.nishiyu.enderframelib.core.css.CssProperty;
-import com.nishiyu.enderframelib.core.css.PropertyRegistry;
-import com.nishiyu.enderframelib.core.css.model.EasingFunction;
+import com.nishiyu.enderframelib.core.css.Keyframes;
+import com.nishiyu.enderframelib.core.css.KeyframeBlock;
 import com.nishiyu.enderframelib.core.css.AnimationParser;
 import com.nishiyu.enderframelib.core.css.AnimationTiming;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
@@ -44,7 +39,6 @@ final class BoxAnimation {
     }
 
     private static final float[] IDENTITY_TRS = {0f, 0f, 1f, 1f, 0f, 0f};
-    static final TransitionSpec NONE_TRANSITION = new TransitionSpec(0, 0, EasingFunction.DEFAULT_EASING, "all");
 
     /** 箱の算出値の {@code translate} / {@code rotate} / {@code scale} / {@code transform} を宣言順に合成して {@code {tx, ty, sx, sy, rot}} にする。 */
     float[] transformOf(SceneLayer box) {
@@ -118,43 +112,13 @@ final class BoxAnimation {
         List<AnimationSpec.Keyframe> frames = new ArrayList<>();
         int animatedChannels = 0;
 
+        // 段の値は規則を読むときに型付きで読んである（KeyframeBlock#of。M9-4 ③）。描画は宣言されていないチャネルを要素の値で埋めるだけ
         for (KeyframeBlock block : keyframes.get(name).blocks()) {
-            float pct = block.percent();
-            Map<String, String> decls = block.declarations();
-            // 描画の側のチャネルは宣言の表（.channel）から引く（M7-3b。以前は名前をここで個別に比べ、opacity の割合を読めなかった）
-            int declared = 0;
-            for (String property : decls.keySet()) declared |= PropertyRegistry.motionChannel(property);
-            int definedChannels = 0;
-
-            if ((declared & AnimationSpec.CH_TRANSFORM) != 0) definedChannels |= AnimationSpec.CH_TRANSFORM; // 値は transforms（プロパティごとの列）
-
-            float op = 1f;
-            if ((declared & AnimationSpec.CH_OPACITY) != 0) {
-                float parsed = opacityOf(decls.get(CssProperty.OPACITY));
-                if (!Float.isNaN(parsed)) {
-                    op = parsed;
-                    definedChannels |= AnimationSpec.CH_OPACITY;
-                }
-            }
-
-            int col = baseColor;
-            // transparent（0x00000000）もキーフレームの色として有効
-            String colorDecl = (declared & AnimationSpec.CH_COLOR) != 0 ? PropertyRegistry.longhandValue(decls, CssProperty.COLOR) : null;
-            if (colorDecl != null && ColorParser.isColor(colorDecl)) {
-                col = ColorParser.parseColor(colorDecl);
-                definedChannels |= AnimationSpec.CH_COLOR;
-            }
-
-            int bgCol = baseBgColor;
-            // background のショートハンドは展開した background-color（画像だけなら初期値の transparent）
-            String bgDecl = (declared & AnimationSpec.CH_BG_COLOR) != 0 ? PropertyRegistry.longhandValue(decls, CssProperty.BACKGROUND_COLOR) : null;
-            if (bgDecl != null && ColorParser.isColor(bgDecl)) {
-                bgCol = ColorParser.parseColor(bgDecl);
-                definedChannels |= AnimationSpec.CH_BG_COLOR;
-            }
-
-            animatedChannels |= definedChannels;
-            frames.add(new AnimationSpec.Keyframe(pct, op, col, bgCol, definedChannels));
+            int defined = block.defined();
+            animatedChannels |= defined;
+            frames.add(new AnimationSpec.Keyframe(block.percent(), (defined & AnimationSpec.CH_OPACITY) != 0 ? block.opacity() : 1f,
+                    (defined & AnimationSpec.CH_COLOR) != 0 ? block.color() : baseColor,
+                    (defined & AnimationSpec.CH_BG_COLOR) != 0 ? block.bgColor() : baseBgColor, defined));
         }
 
         if (frames.isEmpty() || animatedChannels == 0) return AnimationSpec.NONE;
@@ -197,55 +161,23 @@ final class BoxAnimation {
         return new AnimationSpec.TransformTrack(pcts, values);
     }
 
-    /** キーフレームの {@code opacity}（数か割合。0〜1 に収める）。読めなければ NaN。 */
-    static float opacityOf(String value) {
-        if (value == null) return Float.NaN;
-        String t = value.trim();
-        boolean percent = t.endsWith("%");
-        try {
-            float v = Float.parseFloat(percent ? t.substring(0, t.length() - 1).trim() : t);
-            return Math.clamp(percent ? v / 100f : v, 0f, 1f);
-        } catch (NumberFormatException e) {
-            return Float.NaN;
-        }
-    }
-
     /**
-     * 箱 {@code style} の遷移を描く項目へ写す要約（M9-4 ①）: 組の列は論理の側と同じ読み手（{@link TransitionStarts#of}）から作り、始まる組の
-     * うち最も遅く終わる組の長さ・遅れ・緩急と、始まる組のプロパティの並びを持つ。補間そのもの（チャネルごとの時間）は曲線
-     * （{@code MotionCurve}）が持ち、項目のこの値は部品が遷移を受けるか・描き続ける長さ（{@code SceneLayer#ownMotionMs}）と、項目から曲線を作る
-     * 試験の道具だけが読む。以前はここに別の読み手があり、カンマ列の最初の組を全てのチャネルに使った（プロセスに 1 つの値の表を持った）。
+     * 箱 {@code style} の遷移の長さ（M9-4 ①③）: 組の列は論理の側と同じ読み手（{@link TransitionStarts#of}）から作り、始まる組のうち最も遅く終わる
+     * 組の長さ。補間そのもの（チャネルごとの時間・緩急・対象のプロパティ）は曲線（{@code MotionCurve}）が組から持ち、項目のこの値は部品が遷移を
+     * 受けるか・描き続ける長さ（{@code SceneLayer#ownMotionMs}）だけに使う。以前は遅れ・緩急・プロパティの名前の文字列も項目に載せ、試験の道具
+     * だけが読んだ（M9-4 ③ で項目の欄と一緒に外した）。
      */
-    static TransitionSpec parseTransitionSpec(ComputedStyle style) {
+    static int transitionMs(ComputedStyle style) {
         java.util.List<TransitionTiming> specs = TransitionStarts.of(style.typed());
-        if (specs.isEmpty()) return NONE_TRANSITION;
-        if (specs.size() == 1) { // 多くの文書の形（1 組）: 並びの文字列を作らない
-            TransitionTiming t = specs.get(0);
-            return t.runs() ? new TransitionSpec(t.durationMs(), t.delayMs(), t.easing(), t.property())
-                    : new TransitionSpec(0, 0, EasingFunction.DEFAULT_EASING, "none");
-        }
         TransitionTiming longest = null;
-        StringBuilder props = null;
-        boolean all = false;
-        for (TransitionTiming t : specs) {
-            if (!t.runs()) continue;
-            if (longest == null || end(t) > end(longest)) longest = t;
-            if (t.property().equals("all")) all = true;
-            else (props == null ? props = new StringBuilder() : props.append(',')).append(t.property());
+        for (int i = 0, n = specs.size(); i < n; i++) {
+            TransitionTiming t = specs.get(i);
+            if (t.runs() && (longest == null || end(t) > end(longest))) longest = t;
         }
-        if (longest == null) return new TransitionSpec(0, 0, EasingFunction.DEFAULT_EASING, "none");
-        return new TransitionSpec(longest.durationMs(), longest.delayMs(), longest.easing(), all || props == null ? "all" : props.toString());
+        return longest == null ? 0 : longest.durationMs();
     }
 
     private static long end(TransitionTiming t) {
         return (long) Math.max(0, t.durationMs()) + Math.max(0, t.delayMs());
     }
-
-    static void applyTransitionEvents(ItemProps events, TransitionSpec transSpec) {
-        events.transition(transSpec.delayMs() > 0 ? transSpec.delayMs() : 0,
-                EasingFunction.DEFAULT_EASING.equals(transSpec.easing()) ? null : transSpec.easing(),
-                "all".equals(transSpec.property()) ? null : transSpec.property());
-    }
-
-    record TransitionSpec(int durationMs, int delayMs, String easing, String property) {}
 }

@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.core.css.model;
+package com.nishiyu.enderframelib.core.css;
 
 
 import java.util.List;

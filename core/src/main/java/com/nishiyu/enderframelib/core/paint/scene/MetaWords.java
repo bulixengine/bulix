@@ -37,9 +37,7 @@ final class MetaWords {
     static final int BLUR = 1 << 6;
     static final int SHAPE = 1 << 7;
     static final int GRADIENT = 1 << 8;
-    static final int DELAY = 1 << 9;
-    static final int EASING = 1 << 10;
-    static final int PROPERTY = 1 << 11;
+    // 1 << 9〜11 は空き（以前の遷移の遅れ・緩急・プロパティの名前。補間の時間は曲線がスタイルの組から持つ。M9-4 ③）
     static final int SKEW = 1 << 12;
     static final int FONT = 1 << 13;
     /** 文字の型付きの指定 {@code TextProps} の参照。 */
@@ -94,9 +92,6 @@ final class MetaWords {
             if ((bits = Float.floatToRawIntBits(h.shadowBlur())) != 0) { fl |= BLUR; a[p++] = bits; }
             if (h.shadowShape() != null) { fl |= SHAPE; a[p++] = b.ref(h.shadowShape()); }
             if (h.shaderGradient() != null) { fl |= GRADIENT; a[p++] = b.ref(h.shaderGradient()); }
-            if (h.transitionDelayMs() != 0) { fl |= DELAY; a[p++] = h.transitionDelayMs(); }
-            if (h.transitionEasing() != null) { fl |= EASING; a[p++] = b.ref(h.transitionEasing()); }
-            if (h.transitionProperty() != null) { fl |= PROPERTY; a[p++] = b.ref(h.transitionProperty()); }
             if ((bits = Float.floatToRawIntBits(h.skew())) != 0) { fl |= SKEW; a[p++] = bits; }
             if (h.fontFamily() != null) { fl |= FONT; a[p++] = b.ref(h.fontFamily()); }
             if (h.text() != null) { fl |= TEXT; a[p++] = b.ref(h.text()); }
@@ -166,9 +161,6 @@ final class MetaWords {
         if ((fl & BLUR) != 0) o.shadowBlur = Float.intBitsToFloat(a[p++]);
         if ((fl & SHAPE) != 0) o.shape = (ShadowShape) r[a[p++]];
         if ((fl & GRADIENT) != 0) o.gradient = (ShaderGradient) r[a[p++]];
-        if ((fl & DELAY) != 0) o.delayMs = a[p++];
-        if ((fl & EASING) != 0) o.easing = (String) r[a[p++]];
-        if ((fl & PROPERTY) != 0) o.property = (String) r[a[p++]];
         if ((fl & SKEW) != 0) o.skew = Float.intBitsToFloat(a[p++]);
         if ((fl & FONT) != 0) o.font = (String) r[a[p++]];
         if ((fl & TEXT) != 0) o.textProps = (TextProps) r[a[p++]];

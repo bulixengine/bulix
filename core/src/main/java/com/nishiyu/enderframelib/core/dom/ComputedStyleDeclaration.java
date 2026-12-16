@@ -152,7 +152,7 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
                 case "transition-property" -> sb.append(t.property());
                 case "transition-duration" -> sb.append(seconds(t.durationMs()));
                 case "transition-delay" -> sb.append(seconds(t.delayMs()));
-                case "transition-timing-function" -> sb.append(t.easing());
+                case "transition-timing-function" -> sb.append(t.easing().text());
                 default -> {
                     return null;
                 }
@@ -211,7 +211,7 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
             case "animation-name" -> a.name();
             case "animation-duration" -> seconds(a.durationMs());
             case "animation-delay" -> seconds(a.delayMs());
-            case "animation-timing-function" -> a.easing();
+            case "animation-timing-function" -> a.easing().text();
             case "animation-iteration-count" -> Float.isInfinite(a.iterationCount()) ? "infinite" : CssNumbers.trimmed(a.iterationCount(), 4);
             case "animation-direction" -> a.direction().name().toLowerCase(Locale.ROOT).replace('_', '-');
             case "animation-fill-mode" -> a.fillMode().name().toLowerCase(Locale.ROOT).replace('_', '-');

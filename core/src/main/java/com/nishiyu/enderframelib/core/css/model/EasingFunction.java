@@ -6,11 +6,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * CSS のイージング関数（{@code transition-timing-function} / {@code animation-timing-function}）の評価器。
+ * CSS のイージング関数（{@code transition-timing-function} / {@code animation-timing-function}）の型付きの値（M9-4 ③）。
  *
- * <p>{@code cubic-bezier(x1, y1, x2, y2)} の任意制御点と標準プリセット
- * （{@code ease}, {@code linear}, {@code ease-in}, {@code ease-out}, {@code ease-in-out}）をサポートし、
- * CSS 仕様に従い既定値を {@code ease}（{@code cubic-bezier(0.25, 0.1, 0.25, 1.0)}）とする。
+ * <p>{@code cubic-bezier(x1, y1, x2, y2)} の任意制御点と標準プリセット（{@code ease}, {@code linear}, {@code ease-in}, {@code ease-out},
+ * {@code ease-in-out}）を読み、読めない指定は CSS の既定の {@code ease}（{@code cubic-bezier(0.25, 0.1, 0.25, 1.0)}）にする。値は
+ * スタイルの側（{@code AnimationParser}）が 1 度だけ読み、補間の読み手（論理の側の {@code StyleAnimator}・描画の側の曲線）は制御点と出力の範囲を
+ * 読むだけで指定の字句を読み直さない（以前は描画が文字列を受け取る {@code controlPoints(String)}・{@code outputRange(String)} を呼んだ）。</p>
+ *
+ * <p>等しさは指定の字句（{@link #text()}。CSSOM が返す綴り）で比べる（描く項目の比較が、同じ指定を変化と見ない）。</p>
  */
 public final class EasingFunction {
 
@@ -19,79 +22,93 @@ public final class EasingFunction {
             Pattern.CASE_INSENSITIVE
     );
 
-    /** CSS 既定のイージング関数名。 */
-    public static final String DEFAULT_EASING = "ease";
-
-    private EasingFunction() {}
-
-    /**
-     * 進行度 {@code t}（0.0〜1.0）に対してイージング関数を適用した出力値を返す。
-     */
-    public static float apply(float t, String easingSpec) {
-        if (t <= 0.0f) return 0.0f;
-        if (t >= 1.0f) return 1.0f;
-        return applyPoints(t, controlPoints(easingSpec));
-    }
-
-    /** {@link #controlPoints} で 1 度だけ読んだ制御点 {@code cp}（null は {@code linear}）で、進行度 {@code t} に緩急を掛ける。 */
-    public static float applyPoints(float t, float[] cp) {
-        if (t <= 0.0f) return 0.0f;
-        if (t >= 1.0f) return 1.0f;
-        return cp == null ? t : cubicBezier(t, cp[0], cp[1], cp[2], cp[3]);
-    }
-
-    private static final float[] EASE = {0.25f, 0.1f, 0.25f, 1.0f}, EASE_IN = {0.42f, 0.0f, 1.0f, 1.0f}, EASE_OUT = {0.0f, 0.0f, 0.58f, 1.0f},
-            EASE_IN_OUT = {0.42f, 0.0f, 0.58f, 1.0f};
-
-    /**
-     * 緩急の指定の 3 次ベジェの制御点 {@code {x1, y1, x2, y2}}（{@code linear} は null。キーワードは共有の配列で、書き換えない。読めない指定は
-     * {@code ease}）。1 フレームに同じ指定で何度も緩急を掛ける読み手（変形のキーフレームのプロパティごとの区間）は、これで 1 度だけ読む。
-     */
-    public static float[] controlPoints(String easingSpec) {
-        String spec = (easingSpec == null || easingSpec.isBlank())
-                ? DEFAULT_EASING
-                : easingSpec.trim().toLowerCase(Locale.ROOT);
-        return switch (spec) {
-            case "linear" -> null;
-            case "ease" -> EASE;
-            case "ease-in" -> EASE_IN;
-            case "ease-out" -> EASE_OUT;
-            case "ease-in-out" -> EASE_IN_OUT;
-            default -> {
-                Matcher m = CUBIC_BEZIER_PATTERN.matcher(spec);
-                if (m.find()) {
-                    try {
-                        yield new float[]{Float.parseFloat(m.group(1)), Float.parseFloat(m.group(2)), Float.parseFloat(m.group(3)),
-                                Float.parseFloat(m.group(4))};
-                    } catch (NumberFormatException ignored) {
-                    }
-                }
-                yield EASE;
-            }
-        };
-    }
-
     /** 行き過ぎない緩急の出力の範囲（{@link #outputRange} が返す共有の値。書き換えない）。 */
     private static final float[] UNIT = {0f, 1f};
 
+    /** CSS 既定のイージング関数 {@code ease}。 */
+    public static final EasingFunction EASE = new EasingFunction("ease", new float[]{0.25f, 0.1f, 0.25f, 1.0f});
+    /** {@code linear}。 */
+    public static final EasingFunction LINEAR = new EasingFunction("linear", null);
+    private static final EasingFunction EASE_IN = new EasingFunction("ease-in", new float[]{0.42f, 0.0f, 1.0f, 1.0f}),
+            EASE_OUT = new EasingFunction("ease-out", new float[]{0.0f, 0.0f, 0.58f, 1.0f}),
+            EASE_IN_OUT = new EasingFunction("ease-in-out", new float[]{0.42f, 0.0f, 0.58f, 1.0f});
+
+    private final String text;
+    /** 3 次ベジェの制御点 {@code {x1, y1, x2, y2}}（{@code linear} は null）。 */
+    private final float[] points;
+    /** 出力が {@code t} ∈ [0, 1] で取りうる範囲（{@link #outputRange}）。 */
+    private final float[] range;
+
+    private EasingFunction(String text, float[] points) {
+        this.text = text;
+        this.points = points;
+        this.range = points == null ? UNIT : rangeOf(points[0], points[1], points[2], points[3]);
+    }
+
     /**
-     * 緩急の出力が {@code t} ∈ [0, 1] で取りうる範囲 {@code {lo ≤ 0, hi ≥ 1}}（{@code cubic-bezier} の y が 0〜1 を出る行き過ぎ。M3g-5）。
-     * 制御点の y が 0〜1 にあれば曲線は凸包の中にあるので {@code {0, 1}}（共有の配列。書き換えない）。出る曲線は y(u) の導関数の根で
-     * 極値を求め、1% の余裕を足す。毎フレーム呼んでよい（行き過ぎない緩急は確保しない）。
+     * 指定 {@code spec}（{@code null}・空は {@code ease}）を読む。キーワードは共有の値を返す。{@code cubic-bezier()} は制御点を読み、読めない指定は
+     * 字句を保ったまま {@code ease} の曲線にする（CSSOM は書いた綴りを返す）。
      */
-    public static float[] outputRange(String easingSpec) {
-        if (easingSpec == null || !containsIgnoreCase(easingSpec, "cubic-bezier(")) return UNIT; // キーワードと既定は 0〜1 を出ない
-        Matcher m = CUBIC_BEZIER_PATTERN.matcher(easingSpec);
-        if (!m.find()) return UNIT; // apply は ease にする
-        float x1, y1, x2, y2;
-        try {
-            x1 = Float.parseFloat(m.group(1));
-            y1 = Float.parseFloat(m.group(2));
-            x2 = Float.parseFloat(m.group(3));
-            y2 = Float.parseFloat(m.group(4));
-        } catch (NumberFormatException e) {
-            return UNIT;
+    public static EasingFunction of(String spec) {
+        if (spec == null || spec.isBlank()) return EASE;
+        String t = spec.trim();
+        switch (t.toLowerCase(Locale.ROOT)) {
+            case "ease": return t.equals("ease") ? EASE : new EasingFunction(t, EASE.points);
+            case "linear": return t.equals("linear") ? LINEAR : new EasingFunction(t, null);
+            case "ease-in": return t.equals("ease-in") ? EASE_IN : new EasingFunction(t, EASE_IN.points);
+            case "ease-out": return t.equals("ease-out") ? EASE_OUT : new EasingFunction(t, EASE_OUT.points);
+            case "ease-in-out": return t.equals("ease-in-out") ? EASE_IN_OUT : new EasingFunction(t, EASE_IN_OUT.points);
+            default: break;
         }
+        Matcher m = CUBIC_BEZIER_PATTERN.matcher(t);
+        if (m.find()) {
+            try {
+                return new EasingFunction(t, new float[]{Float.parseFloat(m.group(1)), Float.parseFloat(m.group(2)),
+                        Float.parseFloat(m.group(3)), Float.parseFloat(m.group(4))});
+            } catch (NumberFormatException ignored) {
+                // 下の ease
+            }
+        }
+        return new EasingFunction(t, EASE.points);
+    }
+
+    /** 指定の字句（CSSOM の綴り）。 */
+    public String text() {
+        return text;
+    }
+
+    /** 進行度 {@code t}（0.0〜1.0）に緩急を掛けた出力。 */
+    public float apply(float t) {
+        if (t <= 0.0f) return 0.0f;
+        if (t >= 1.0f) return 1.0f;
+        return points == null ? t : cubicBezier(t, points[0], points[1], points[2], points[3]);
+    }
+
+    /**
+     * 出力が {@code t} ∈ [0, 1] で取りうる範囲 {@code {lo ≤ 0, hi ≥ 1}}（{@code cubic-bezier} の y が 0〜1 を出る行き過ぎ。M3g-5）。行き過ぎない
+     * 緩急は共有の {@code {0, 1}}（書き換えない）。作るときに 1 度だけ求めるので、毎フレーム呼んでよい。
+     */
+    public float[] outputRange() {
+        return range;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof EasingFunction e && e.text.equals(text);
+    }
+
+    @Override
+    public int hashCode() {
+        return text.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return text;
+    }
+
+    /** 制御点の y が 0〜1 を出る曲線の出力の範囲（導関数の根で極値を求め、1% の余裕を足す）。出なければ {@link #UNIT}。 */
+    private static float[] rangeOf(float x1, float y1, float x2, float y2) {
         if (y1 >= 0f && y1 <= 1f && y2 >= 0f && y2 <= 1f) return UNIT;
         float lo = 0f, hi = 1f;
         if (x1 < 0f || x1 > 1f || x2 < 0f || x2 > 1f) {
@@ -127,14 +144,6 @@ public final class EasingFunction {
         }
         float pad = 0.01f * (hi - lo);
         return new float[]{lo < 0f ? lo - pad : 0f, hi > 1f ? hi + pad : 1f};
-    }
-
-    private static boolean containsIgnoreCase(String s, String needle) {
-        int n = needle.length(), lim = s.length() - n;
-        for (int i = 0; i <= lim; i++) {
-            if (s.regionMatches(true, i, needle, 0, n)) return true;
-        }
-        return false;
     }
 
     /**

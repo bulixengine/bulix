@@ -3,8 +3,6 @@ package com.nishiyu.enderframelib.core.css.model;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * CSS {@code animation} と {@code @keyframes} から解決済みのアニメーション定義。
@@ -19,7 +17,7 @@ public record AnimationSpec(
         float iterationCount,
         Direction direction,
         FillMode fillMode,
-        String easing,
+        EasingFunction easing,
         int animatedChannels,
         List<Keyframe> frames,
         TransformTrack transforms
@@ -71,14 +69,14 @@ public record AnimationSpec(
 
     /** アニメーション無し。 */
     public static final AnimationSpec NONE = new AnimationSpec(
-            1, 0, 1.0f, Direction.NORMAL, FillMode.NONE, "ease", 0, List.of(), null);
+            1, 0, 1.0f, Direction.NORMAL, FillMode.NONE, EasingFunction.EASE, 0, List.of(), null);
 
     public AnimationSpec {
         durationMs = Math.max(1, durationMs);
         if (iterationCount < 0f) iterationCount = 1.0f;
         if (direction == null) direction = Direction.NORMAL;
         if (fillMode == null) fillMode = FillMode.NONE;
-        if (easing == null || easing.isBlank()) easing = "ease";
+        if (easing == null) easing = EasingFunction.EASE;
         if (frames == null || frames.isEmpty()) {
             frames = List.of();
         } else { // 進行度の順に並べて持つ（曲線が引くたびに並べ直さない。M3d-6）
@@ -95,7 +93,7 @@ public record AnimationSpec(
     }
 
     /** 変形のキーフレームの無い定義。 */
-    public AnimationSpec(int durationMs, int delayMs, float iterationCount, Direction direction, FillMode fillMode, String easing,
+    public AnimationSpec(int durationMs, int delayMs, float iterationCount, Direction direction, FillMode fillMode, EasingFunction easing,
                          int animatedChannels, List<Keyframe> frames) {
         this(durationMs, delayMs, iterationCount, direction, fillMode, easing, animatedChannels, frames, null);
     }

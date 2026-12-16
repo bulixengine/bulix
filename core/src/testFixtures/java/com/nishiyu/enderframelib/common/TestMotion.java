@@ -30,7 +30,8 @@ public final class TestMotion {
         Transform2D tr = layer.transform;
         MotionCurve.Values target = tr == null ? values(0f, 0f, 1f, 1f, 0f, 0f) : values(tr.tx(), tr.ty(), tr.sx(), tr.sy(), tr.rotate(), tr.skew());
         MotionCurve.Values start = values(pose6[0], pose6[1], pose6[2], pose6[3], pose6[4], pose6[5]);
-        return MotionCurve.of(start, target, 0L, 1, (int) ACTIVE_MS - 1, MotionCurve.ALL_CHANNELS, "linear", null, null, 0L);
+        return MotionCurve.of(start, target, 0L, 1, (int) ACTIVE_MS - 1, MotionCurve.ALL_CHANNELS,
+                com.nishiyu.enderframelib.core.css.model.EasingFunction.LINEAR, null, null, 0L);
     }
 
     /** 層ごとの姿勢 {@code poses}（層 → {@code {tx, ty, sx, sy, rotateDeg, skewDeg}}）の動いている値（層の節の曲線）。 */

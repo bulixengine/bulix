@@ -377,9 +377,6 @@ public final class DrawOpsBuilder {
         private ShadowShape shadowShape;
         private ShaderGradient shaderGradient;
         private boolean pointerEventsNone;
-        private int transitionDelayMs;
-        private String transitionEasing;
-        private String transitionProperty;
         private float skew;
         private boolean relativeOrigin;
         private String fontFamily;
@@ -396,9 +393,6 @@ public final class DrawOpsBuilder {
             shadowShape = null;
             shaderGradient = null;
             pointerEventsNone = false;
-            transitionDelayMs = 0;
-            transitionEasing = null;
-            transitionProperty = null;
             skew = 0f;
             relativeOrigin = false;
             fontFamily = null;
@@ -417,13 +411,6 @@ public final class DrawOpsBuilder {
         public Hints shaderGradient(ShaderGradient v) { shaderGradient = v; return this; }
         /** 算出値の {@code pointer-events: none}。 */
         public Hints pointerEventsNone(boolean v) { pointerEventsNone = v; return this; }
-        /** {@code transition-delay}・{@code transition-timing-function}（既定なら null）・{@code transition-property}（{@code all} なら null）。 */
-        public Hints transition(int delayMs, String easing, String property) {
-            transitionDelayMs = delayMs;
-            transitionEasing = easing;
-            transitionProperty = property;
-            return this;
-        }
         /** 錨の静的な skewX（度）。 */
         public Hints skew(float degrees) { skew = degrees; return this; }
         /** 節の錨が自分の位置に原点を移す座標空間を作るか（親相対）。 */
@@ -453,9 +440,6 @@ public final class DrawOpsBuilder {
         ShadowShape shadowShape() { return shadowShape; }
         ShaderGradient shaderGradient() { return shaderGradient; }
         boolean pointerEventsNone() { return pointerEventsNone; }
-        int transitionDelayMs() { return transitionDelayMs; }
-        String transitionEasing() { return transitionEasing; }
-        String transitionProperty() { return transitionProperty; }
         float skew() { return skew; }
         boolean relativeOrigin() { return relativeOrigin; }
         String fontFamily() { return fontFamily; }
@@ -476,9 +460,6 @@ public final class DrawOpsBuilder {
             shadowShape = o.shadowShape;
             shaderGradient = o.shaderGradient;
             pointerEventsNone = o.pointerEventsNone;
-            transitionDelayMs = o.transitionDelayMs;
-            transitionEasing = o.transitionEasing;
-            transitionProperty = o.transitionProperty;
             skew = o.skew;
             relativeOrigin = o.relativeOrigin;
             fontFamily = o.fontFamily;
@@ -498,8 +479,6 @@ public final class DrawOpsBuilder {
             return parentKey == o.parentKey && java.util.Objects.equals(parentId, o.parentId)
                     && Float.floatToRawIntBits(shadowBlur) == Float.floatToRawIntBits(o.shadowBlur) && shadowShape == o.shadowShape
                     && shaderGradient == o.shaderGradient && pointerEventsNone == o.pointerEventsNone
-                    && transitionDelayMs == o.transitionDelayMs && java.util.Objects.equals(transitionEasing, o.transitionEasing)
-                    && java.util.Objects.equals(transitionProperty, o.transitionProperty)
                     && Float.floatToRawIntBits(skew) == Float.floatToRawIntBits(o.skew) && relativeOrigin == o.relativeOrigin
                     && java.util.Objects.equals(fontFamily, o.fontFamily) && java.util.Objects.equals(text, o.text) && figure == o.figure
                     && java.util.Objects.equals(imageTiling, o.imageTiling) && java.util.Objects.equals(objectPosition, o.objectPosition);
@@ -508,7 +487,7 @@ public final class DrawOpsBuilder {
         /** 全ての欄が既定値か（float は値で比べ、-0 も既定値とみなす。空の付帯情報は語を持たない）。 */
         public boolean isEmpty() {
             return parentId == null && parentKey == 0L && shadowBlur == 0f && shadowShape == null && shaderGradient == null
-                    && !pointerEventsNone && transitionDelayMs == 0 && transitionEasing == null && transitionProperty == null && skew == 0f
+                    && !pointerEventsNone && skew == 0f
                     && !relativeOrigin && fontFamily == null && text == null && figure == null && imageTiling == null
                     && objectPosition == null;
         }

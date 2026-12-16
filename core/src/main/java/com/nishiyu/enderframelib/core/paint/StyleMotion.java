@@ -5,15 +5,14 @@ import com.nishiyu.enderframelib.core.box.StackingMotion;
 import com.nishiyu.enderframelib.core.css.AnimationParser;
 import com.nishiyu.enderframelib.core.css.AnimationTiming;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
-import com.nishiyu.enderframelib.core.css.PropertyRegistry;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.StyleMotionLog;
 import com.nishiyu.enderframelib.core.css.TransitionStarts;
 import com.nishiyu.enderframelib.core.css.TransformList;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
-import com.nishiyu.enderframelib.core.css.model.KeyframeBlock;
-import com.nishiyu.enderframelib.core.css.model.Keyframes;
+import com.nishiyu.enderframelib.core.css.KeyframeBlock;
+import com.nishiyu.enderframelib.core.css.Keyframes;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.model.TransformValue;
 import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
@@ -169,9 +168,7 @@ public final class StyleMotion {
     private static boolean declaresStacking(Object source) {
         if (!(source instanceof Keyframes kf)) return false;
         for (KeyframeBlock block : kf.blocks()) {
-            for (String p : block.declarations().keySet()) {
-                if ((PropertyRegistry.motionChannel(p) & (AnimationSpec.CH_OPACITY | AnimationSpec.CH_TRANSFORM)) != 0) return true;
-            }
+            if ((block.declared() & (AnimationSpec.CH_OPACITY | AnimationSpec.CH_TRANSFORM)) != 0) return true; // 規則を読むときに型付きで数えた
         }
         return false;
     }

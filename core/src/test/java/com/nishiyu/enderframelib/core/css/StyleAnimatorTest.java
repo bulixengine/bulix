@@ -76,8 +76,8 @@ public class StyleAnimatorTest {
         List<TransitionTiming> list = AnimationParser.parseTransitions(
                 styleOf("transition: width 2s 0.5s linear, height 300ms ease-in"));
         assertEquals(2, list.size());
-        assertEquals(new TransitionTiming("width", 2000, 500, "linear"), list.get(0));
-        assertEquals(new TransitionTiming("height", 300, 0, "ease-in"), list.get(1));
+        assertEquals(new TransitionTiming("width", 2000, 500, com.nishiyu.enderframelib.core.css.model.EasingFunction.of("linear")), list.get(0));
+        assertEquals(new TransitionTiming("height", 300, 0, com.nishiyu.enderframelib.core.css.model.EasingFunction.of("ease-in")), list.get(1));
 
         List<TransitionTiming> cycled = AnimationParser.parseTransitions(
                 styleOf("transition-property: width, height, margin-left; transition-duration: 1s, 2s; transition-delay: 100ms"));

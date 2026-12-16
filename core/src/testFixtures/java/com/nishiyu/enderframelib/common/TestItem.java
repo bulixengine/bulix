@@ -38,7 +38,7 @@ public record TestItem(
         // 付帯情報
         String parentId, long parentKey, float shadowBlur, ShadowShape shadowShape, ShaderGradient shaderGradient,
         String fontFamily, LayerSpec layer, float skew, boolean relativeOrigin,
-        int transitionDelayMs, String transitionEasing, String transitionProperty, boolean pointerEventsNone,
+        boolean pointerEventsNone,
         TextProps textProps, ItemFigure figure, com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition,
         com.nishiyu.enderframelib.core.paint.model.Tiling imageTiling
 ) implements PaintItem {
@@ -66,7 +66,6 @@ public record TestItem(
                     .interactive(p.interactiveState())
                     .parent(p.parentId(), p.parentKey()).shadow(p.shadowBlur(), shiftedShape(p)).gradient(shiftedGradient(p))
                     .fontFamily(p.fontFamily()).layer(p.layer()).skew(p.skew()).relativeOrigin(p.relativeOrigin())
-                    .transitionTiming(p.transitionDelayMs(), p.transitionEasing(), p.transitionProperty())
                     .pointerEventsNone(p instanceof OpItem o && o.pointerEventsNone()).textProps(p.textProps())
                     .figure(p.figure()).objectPosition(p.objectPosition()).imageTiling(shiftedTiling(p));
         }
@@ -131,7 +130,7 @@ public record TestItem(
         b.fontHeight = fontHeight; b.baseline = baseline; b.lineHeight = lineHeight; b.originX = originX; b.originY = originY;
         b.interactive = interactiveState; b.parentId = parentId; b.parentKey = parentKey; b.shadowBlur = shadowBlur;
         b.shadowShape = shadowShape; b.gradient = shaderGradient; b.fontFamily = fontFamily; b.layer = layer; b.skew = skew;
-        b.relativeOrigin = relativeOrigin; b.delayMs = transitionDelayMs; b.easing = transitionEasing; b.property = transitionProperty;
+        b.relativeOrigin = relativeOrigin;
         b.pointerEventsNone = pointerEventsNone; b.textProps = textProps; b.figure = figure;
         return b;
     }
@@ -159,7 +158,7 @@ public record TestItem(
                 + " font=" + fontHeight + "/" + baseline + "/" + lineHeight + " origin=" + originX + "," + originY
                 + " interactive=" + interactiveState + " parent=" + parentId + "#" + parentKey + " shadow=" + shadowBlur + "/" + shadowShape
                 + " gradient=" + shaderGradient + " family=" + fontFamily + " layer=" + layer + " skew=" + skew
-                + " relative=" + relativeOrigin + " transition=" + transitionDelayMs + "/" + transitionEasing + "/" + transitionProperty
+                + " relative=" + relativeOrigin
                 + " pe-none=" + pointerEventsNone + " text=" + textProps + " figure=" + figure;
     }
 
@@ -173,8 +172,8 @@ public record TestItem(
     public static final class Builder {
         private final String id;
         private final ElementType type;
-        private String base, text, parentId, fontFamily, easing, property;
-        private int x, y, w, h, color, bg, radius, transition, delayMs;
+        private String base, text, parentId, fontFamily;
+        private int x, y, w, h, color, bg, radius, transition;
         private ItemContent content;
         private float opacity = 1f, tx, ty, sx = 1f, sy = 1f, rot;
         private AnimationSpec anim = AnimationSpec.NONE;
@@ -246,12 +245,6 @@ public record TestItem(
         public Builder skew(float v) { meta(); skew = v; return this; }
         public Builder relativeOrigin(boolean v) { meta(); relativeOrigin = v; return this; }
 
-        public Builder transitionTiming(int delayMs, String easing, String property) {
-            meta();
-            this.delayMs = delayMs; this.easing = easing; this.property = property;
-            return this;
-        }
-
         public Builder pointerEventsNone(boolean v) { meta(); pointerEventsNone = v; return this; }
 
         /** 文字の型付きの指定（メタの有無に関わらず持てる。無ければ null）。 */
@@ -270,7 +263,7 @@ public record TestItem(
                     transition, anim, fit, key,
                     hasMeta, clip, radii, circle, rounded, fontHeight, baseline, lineHeight, originX, originY, interactive,
                     parentId, parentKey, shadowBlur, shadowShape, gradient, fontFamily, layer, skew, relativeOrigin,
-                    delayMs, easing, property, pointerEventsNone, textProps, figure, objectPosition, imageTiling);
+                    pointerEventsNone, textProps, figure, objectPosition, imageTiling);
         }
     }
 }

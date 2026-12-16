@@ -21,11 +21,11 @@ class EasingOutputRangeTest {
         for (String e : OVERSHOOTS) {
             float lo = 0f, hi = 1f;
             for (int i = 0; i <= 20_000; i++) {
-                float y = EasingFunction.apply(i / 20_000f, e);
+                float y = EasingFunction.of(e).apply(i / 20_000f);
                 lo = Math.min(lo, y);
                 hi = Math.max(hi, y);
             }
-            float[] r = EasingFunction.outputRange(e);
+            float[] r = EasingFunction.of(e).outputRange();
             assertTrue(r[0] <= lo + 1e-4f && r[1] >= hi - 1e-4f, e + ": " + r[0] + ".." + r[1] + " が引いた " + lo + ".." + hi + " を覆わない");
             float pad = 0.03f * (hi - lo) + 1e-3f;
             assertTrue(r[0] >= lo - pad && r[1] <= hi + pad, e + ": " + r[0] + ".." + r[1] + " が引いた " + lo + ".." + hi + " より広すぎる");
@@ -35,11 +35,11 @@ class EasingOutputRangeTest {
 
     @Test
     void curvesThatStayInsideShareOneUnitRange() {
-        float[] unit = EasingFunction.outputRange(null);
+        float[] unit = EasingFunction.of(null).outputRange();
         assertArrayEquals(new float[]{0f, 1f}, unit);
         for (String e : new String[]{"ease", "linear", "ease-in-out", "steps(3, jump-both)", "cubic-bezier(.4,0,.2,1)", "cubic-bezier(1,1,0,0)",
                 "cubic-bezier(oops)"}) {
-            assertSame(unit, EasingFunction.outputRange(e), e);
+            assertSame(unit, EasingFunction.of(e).outputRange(), e);
         }
     }
 }

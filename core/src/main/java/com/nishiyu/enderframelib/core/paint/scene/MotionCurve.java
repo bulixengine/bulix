@@ -91,16 +91,14 @@ public final class MotionCurve {
     public static final class Track {
         final long startTime;
         final int durationMs, delayMs;
-        final String easing;
-        /** {@link #easing} の制御点（作るときに 1 度だけ読む。{@link EasingFunction#controlPoints}）。 */
-        final float[] points;
+        /** 緩急（スタイルの側が 1 度だけ読んだ型付きの値。M9-4 ③）。 */
+        final EasingFunction easing;
 
-        public Track(long startTime, int durationMs, int delayMs, String easing) {
+        public Track(long startTime, int durationMs, int delayMs, EasingFunction easing) {
             this.startTime = startTime;
             this.durationMs = Math.max(0, durationMs);
             this.delayMs = delayMs;
-            this.easing = easing != null ? easing : EasingFunction.DEFAULT_EASING;
-            this.points = EasingFunction.controlPoints(this.easing);
+            this.easing = easing != null ? easing : EasingFunction.EASE;
         }
 
         /** 値が目標に着く時刻。 */
@@ -113,7 +111,7 @@ public final class MotionCurve {
             long begin = startTime + delayMs;
             if (now < begin) return 1f;
             if (now >= begin + durationMs) return 0f;
-            return 1f - EasingFunction.applyPoints((float) (now - begin) / durationMs, points);
+            return 1f - easing.apply((float) (now - begin) / durationMs);
         }
     }
 
@@ -173,7 +171,7 @@ public final class MotionCurve {
      * 道具と、全部のチャネルを 1 つの時間で動かす呼び手の口）。キーフレームは {@code anim}（無ければ null。出所 {@code animSource}・開始時刻
      * {@code animStartTime}）。遷移する値もキーフレームも無ければ null（目標に止まる）。
      */
-    public static MotionCurve of(Values current, Values target, long now, int durationMs, int delayMs, int mask, String easing,
+    public static MotionCurve of(Values current, Values target, long now, int durationMs, int delayMs, int mask, EasingFunction easing,
                                  AnimationTiming anim, Object animSource, long animStartTime) {
         Track[] tracks = new Track[4];
         if (durationMs > 0 && current != null) {
@@ -326,7 +324,7 @@ public final class MotionCurve {
         boolean moves = false;
         Track tt = tracks[TRANSFORM];
         if (tt != null && start.transform != target.transform) {
-            float[] e = EasingFunction.outputRange(tt.easing); // 進みは 緩急の値（0〜1 を出うる）
+            float[] e = tt.easing.outputRange(); // 進みは 緩急の値（0〜1 を出うる）
             float lo = Math.min(0f, e[0]), hi = Math.max(1f, e[1]);
             float[] g = target.transform.applyTo(ps.reset(), w, h).trs();
             float g0 = g[0], g1 = g[1], g2 = g[2], g3 = g[3], g4 = g[4], g5 = g[5];
@@ -339,7 +337,7 @@ public final class MotionCurve {
         }
         if (anim != null && spec != null && (spec.animatedChannels() & AnimationSpec.CH_TRANSFORM) != 0 && spec.transforms() != null) {
             AnimationSpec.TransformTrack k = spec.transforms();
-            float[] cp = easingOf(spec);
+            EasingFunction cp = spec.easing();
             widenKeyframe(out, k, 0f, cp, ps);
             float cur = 0f;
             while (cur < 100f) { // 全てのプロパティの段の位置で区切った区間ごとに刻む（区間を作らずに次の段を探す）
@@ -360,12 +358,7 @@ public final class MotionCurve {
         }
     }
 
-    /** キーフレーム {@code spec} の緩急の制御点（1 回の標本・見積もりで 1 度だけ読む。{@link EasingFunction#controlPoints}）。 */
-    private static float[] easingOf(AnimationSpec spec) {
-        return EasingFunction.controlPoints(spec.easing());
-    }
-
-    private static void widenKeyframe(float[] out, AnimationSpec.TransformTrack k, float pct, float[] easing, PoseScratch ps) {
+    private static void widenKeyframe(float[] out, AnimationSpec.TransformTrack k, float pct, EasingFunction easing, PoseScratch ps) {
         float[] p = keyframePose(k, pct, easing, ps);
         widenPose(out, p[0], p[1], p[2], p[3], p[4], p[5]);
     }
@@ -550,8 +543,8 @@ public final class MotionCurve {
                     }
                 }
                 float span = f1.pct() - f0.pct();
-                float[] cp = easingOf(spec);
-                float t = EasingFunction.applyPoints(span > 0f ? Math.clamp((pct - f0.pct()) / span, 0f, 1f) : 0f, cp);
+                EasingFunction cp = spec.easing();
+                float t = cp.apply(span > 0f ? Math.clamp((pct - f0.pct()) / span, 0f, 1f) : 0f);
                 int ch = spec.animatedChannels();
                 // @keyframes で宣言されたチャネルだけを上書きし、他のチャネルの遷移を潰さない
                 if ((ch & AnimationSpec.CH_OPACITY) != 0) op = lerp(f0.op(), f1.op(), t);
@@ -576,11 +569,11 @@ public final class MotionCurve {
     }
 
     /**
-     * 変形のキーフレームの列 {@code k} の進行度 {@code pct}（0〜100）の姿勢: プロパティごとに、宣言したキーフレームの区間を緩急（制御点
-     * {@code easing}。{@link EasingFunction#controlPoints}）で
+     * 変形のキーフレームの列 {@code k} の進行度 {@code pct}（0〜100）の姿勢: プロパティごとに、宣言したキーフレームの区間を緩急
+     * {@code easing} で
      * 進め、関数ごとに補間して合成の順に {@code ps} へ掛ける（M9-4 ⑤）。返す配列は {@code ps} のもの。
      */
-    static float[] keyframePose(AnimationSpec.TransformTrack k, float pct, float[] easing, PoseScratch ps) {
+    static float[] keyframePose(AnimationSpec.TransformTrack k, float pct, EasingFunction easing, PoseScratch ps) {
         ps.reset();
         for (int p = 0; p < 4; p++) {
             float[] pcts = k.pcts()[p];
@@ -597,7 +590,7 @@ public final class MotionCurve {
             int i = 0;
             while (i < n - 2 && pct > pcts[i + 1]) i++;
             float span = pcts[i + 1] - pcts[i];
-            float t = EasingFunction.applyPoints(span > 0f ? Math.clamp((pct - pcts[i]) / span, 0f, 1f) : 0f, easing);
+            float t = easing.apply(span > 0f ? Math.clamp((pct - pcts[i]) / span, 0f, 1f) : 0f);
             ps.thenMix(vs[i], vs[i + 1], t);
         }
         return ps.trs();

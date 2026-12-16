@@ -1,7 +1,5 @@
 package com.nishiyu.enderframelib.core.css;
 
-import com.nishiyu.enderframelib.core.css.model.KeyframeBlock;
-import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.css.model.EasingFunction;
 
@@ -85,7 +83,7 @@ public final class StyleAnimator {
         return e.colorTransition != null && !e.colorTransition.finishedAt(now);
     }
 
-    private record Transition(String from, String to, long startMs, int durationMs, int delayMs, String easing) {
+    private record Transition(String from, String to, long startMs, int durationMs, int delayMs, EasingFunction easing) {
         boolean finishedAt(long now) {
             return now >= startMs + delayMs + durationMs;
         }
@@ -94,7 +92,7 @@ public final class StyleAnimator {
             if (now < startMs + delayMs) return from;
             if (finishedAt(now)) return to;
             float raw = (float) (now - startMs - delayMs) / durationMs;
-            double eased = EasingFunction.apply(raw, easing);
+            double eased = easing.apply(raw);
             String mixed = ValueInterpolator.interpolate(property, from, to, eased);
             return mixed != null ? mixed : (eased < 0.5 ? from : to);
         }
@@ -355,7 +353,7 @@ public final class StyleAnimator {
         }
     }
 
-    private static String valueAtPct(String property, List<Stop> stops, float pct, String easing, ComputedStyle target) {
+    private static String valueAtPct(String property, List<Stop> stops, float pct, EasingFunction easing, ComputedStyle target) {
         Stop previous = null;
         Stop next = null;
         for (Stop stop : stops) {
@@ -384,7 +382,7 @@ public final class StyleAnimator {
         if (from == null || to == null) return null;
         float span = toPct - fromPct;
         float raw = span > 0f ? Math.clamp((pct - fromPct) / span, 0f, 1f) : 0f;
-        double eased = EasingFunction.apply(raw, easing);
+        double eased = easing.apply(raw);
         String mixed = ValueInterpolator.interpolate(property, from, to, eased);
         return mixed != null ? mixed : (eased < 0.5 ? from : to);
     }

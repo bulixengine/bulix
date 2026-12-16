@@ -11,11 +11,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * テストの道具: 描く項目の値の列から曲線（{@link MotionCurve}）を作って引く。曲線の数式（遷移の途中の値・キーフレームの回数・向き・
- * {@code fill-mode}）を、文書を組まずに項目の値だけで確かめるために使う。
+ * テストの道具: 描く項目の値の列から曲線（{@link MotionCurve}）を作って引く。キーフレームの数式（回数・向き・{@code fill-mode}・段の補間）を、
+ * 文書を組まずに項目の値だけで確かめるために使う。
  *
- * <p>同じ ID の項目を初めて渡した時刻にキーフレームを始め、次に渡した項目の値が前と違えば、その時刻に前の値から遷移を始める。本体の補間は
- * スタイルの解決の段の新旧のスタイルから始まる（{@code StyleMotion}。M3d-6）ので、本体の始まり方の検査にはビュー（{@code StandaloneHost}）を使う。</p>
+ * <p>同じ ID の項目を初めて渡した時刻にキーフレームを始め、次に渡した項目の値が前と違えば目標へ移る（同じ定義のキーフレームは開始時刻を保つ）。
+ * 遷移は扱わない: 遷移の時間・緩急・対象のプロパティは項目に載らず（M9-4 ③）、本体の曲線がスタイルの組（{@code TransitionStarts}）から持つので、
+ * 遷移の検査はビュー（{@code StandaloneHost}）で行う。</p>
  */
 public final class TestAnimator {
     private record State(MotionCurve curve, MotionCurve.Values target, AnimationSpec spec) { }
@@ -32,34 +33,15 @@ public final class TestAnimator {
                 spec.direction(), spec.fillMode(), spec.easing());
     }
 
-    /** 項目の {@code transition-property} の写し（カンマ区切りの名前。null は全部）をチャネルのビットにする（{@code none} は 0）。 */
-    private static int mask(String names) {
-        if (names == null || names.isBlank()) return MotionCurve.ALL_CHANNELS;
-        int m = 0;
-        for (String n : names.split(",")) {
-            String p = n.trim().toLowerCase(java.util.Locale.ROOT);
-            if (p.equals("none")) return 0;
-            if (p.equals("all")) return MotionCurve.ALL_CHANNELS;
-            m |= com.nishiyu.enderframelib.core.css.PropertyRegistry.motionChannel(p);
-        }
-        return m;
-    }
-
     /** 項目 {@code el} の時刻 {@code now} の値（必要なら曲線を始める・替える）。 */
     public AnimatedValues valuesAt(PaintItem el, long now) {
         String id = el.id() != null ? el.id() : "";
         State st = states.get(id);
         MotionCurve.Values target = valuesOf(el);
         AnimationSpec spec = el.animDef() != null ? el.animDef() : AnimationSpec.NONE;
-        if (st == null) {
-            st = new State(MotionCurve.of(null, target, now, 0, 0, 0, null, timingOf(spec), spec, now), target, spec);
-            states.put(id, st);
-        } else if (!st.target.same(target) || !st.spec.equals(spec)) {
-            MotionCurve cur = st.curve;
-            MotionCurve.Values current = cur != null ? cur.valuesAt(now) : st.target;
-            long animStart = cur != null && st.spec.equals(spec) ? cur.animStartTime() : now;
-            st = new State(MotionCurve.of(current, target, now, el.transitionDuration(), el.transitionDelayMs(),
-                    mask(el.transitionProperty()), el.transitionEasing(), timingOf(spec), spec, animStart), target, spec);
+        if (st == null || !st.target.same(target) || !st.spec.equals(spec)) {
+            long animStart = st != null && st.curve != null && st.spec.equals(spec) ? st.curve.animStartTime() : now;
+            st = new State(MotionCurve.of(null, target, now, 0, 0, 0, null, timingOf(spec), spec, animStart), target, spec);
             states.put(id, st);
         }
         AnimatedValues out = new AnimatedValues();

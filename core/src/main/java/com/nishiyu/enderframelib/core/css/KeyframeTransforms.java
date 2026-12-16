@@ -1,8 +1,5 @@
 package com.nishiyu.enderframelib.core.css;
 
-import com.nishiyu.enderframelib.core.css.model.KeyframeBlock;
-import com.nishiyu.enderframelib.core.css.model.Keyframes;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,7 +17,6 @@ import java.util.List;
 public final class KeyframeTransforms {
     /** プロパティの位置（合成の順。CSS Transforms 2 §6）。 */
     public static final int TRANSLATE = 0, ROTATE = 1, SCALE = 2, TRANSFORM = 3;
-    private static final String[] NAMES = {CssProperty.TRANSLATE, CssProperty.ROTATE, CssProperty.SCALE, CssProperty.TRANSFORM};
 
     private final float[][] pcts;
     private final TransformList[][] values;
@@ -53,9 +49,8 @@ public final class KeyframeTransforms {
             List<Float> ps = new ArrayList<>();
             List<TransformList> vs = new ArrayList<>();
             for (KeyframeBlock block : blocks) {
-                String text = block.declarations().get(NAMES[p]);
-                if (text == null) continue;
-                TransformList value = parse(p, text.trim());
+                if (!block.declaresTransform(p)) continue;
+                TransformList value = block.transform(p); // 規則を読むときに 1 度だけ読んだ関数の列（M9-4 ③）
                 float pct = block.percent();
                 if (!ps.isEmpty() && ps.getLast() == pct) {
                     vs.set(vs.size() - 1, value);
@@ -85,15 +80,6 @@ public final class KeyframeTransforms {
         }
         if (!any) return null;
         return new KeyframeTransforms(pcts, values, base.inherited.fontSize, base.inherited.rootFontSizePx, rootW, rootH);
-    }
-
-    private static TransformList parse(int property, String text) {
-        return switch (property) {
-            case TRANSLATE -> TransformList.translate(text);
-            case ROTATE -> TransformList.rotate(text);
-            case SCALE -> TransformList.scale(text);
-            default -> TransformList.parse(text);
-        };
     }
 
     /** プロパティ {@code property} のキーフレームの数（宣言が無ければ要素自身の値の 1 つ）。 */

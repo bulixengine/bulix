@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.css;
 
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
+import com.nishiyu.enderframelib.core.css.model.EasingFunction;
 import java.util.List;
 
 /**
@@ -8,20 +9,21 @@ import java.util.List;
  * 経過時間から {@code @keyframes} の進行度への変換。読み取りは {@code core.css.AnimationParser}。
  *
  * @param name   適用する {@code @keyframes} の名前
+ * @param easing 緩急（スタイルの側が 1 度だけ読んだ型付きの値。M9-4 ③）
  * @param paused {@code animation-play-state: paused}（止めている間は経過が進まない。止めた時刻と再開の時刻は時計を持つ側が覚える）
  */
 public record AnimationTiming(String name, int durationMs, int delayMs, float iterationCount,
-                              AnimationSpec.Direction direction, AnimationSpec.FillMode fillMode, String easing, boolean paused) {
+                              AnimationSpec.Direction direction, AnimationSpec.FillMode fillMode, EasingFunction easing, boolean paused) {
 
     /** 動いている（{@code animation-play-state: running}）組。 */
     public AnimationTiming(String name, int durationMs, int delayMs, float iterationCount,
-                           AnimationSpec.Direction direction, AnimationSpec.FillMode fillMode, String easing) {
+                           AnimationSpec.Direction direction, AnimationSpec.FillMode fillMode, EasingFunction easing) {
         this(name, durationMs, delayMs, iterationCount, direction, fillMode, easing, false);
     }
 
     /** 方向と fill は CSS の語（{@code alternate}・{@code forwards} など）で渡す。読めなければ既定。 */
     public static AnimationTiming of(String name, int durationMs, int delayMs, float iterationCount,
-                                     String direction, String fillMode, String easing, boolean paused) {
+                                     String direction, String fillMode, EasingFunction easing, boolean paused) {
         return new AnimationTiming(name, Math.max(1, durationMs), delayMs, iterationCount,
                 AnimationSpec.Direction.fromCss(direction), AnimationSpec.FillMode.fromCss(fillMode), easing, paused);
     }

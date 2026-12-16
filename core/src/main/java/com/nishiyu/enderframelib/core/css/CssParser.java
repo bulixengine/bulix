@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.css;
 
-import com.nishiyu.enderframelib.core.css.model.*;
 
 import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Declaration;
@@ -9,8 +8,6 @@ import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
 import com.nishiyu.enderframelib.core.css.StyleSheet.CascadeOrigin;
 import com.nishiyu.enderframelib.core.css.StyleSheet.ContainerQuery;
-import com.nishiyu.enderframelib.core.css.model.KeyframeBlock;
-import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.css.StyleSheet.StyleRule;
 
 import java.util.ArrayList;
@@ -546,7 +543,9 @@ public final class CssParser {
                     declarations.remove(d.name());
                     declarations.put(d.name(), value.text());
                 }
-                for (float stop : stops) blocks.add(new KeyframeBlock(stop, new LinkedHashMap<>(declarations)));
+                // 描画の側のチャネルの値は段ごとに 1 度だけ型付きで読み、同じ宣言の複数のセレクタは読んだ値を共有する（M9-4 ③）
+                KeyframeBlock typed = KeyframeBlock.of(stops.getFirst(), java.util.Collections.unmodifiableMap(new LinkedHashMap<>(declarations)));
+                for (float stop : stops) blocks.add(typed.at(stop));
             }
             sheet.keyframes.put(name, new Keyframes(name, List.copyOf(blocks)));
         }

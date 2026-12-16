@@ -7,8 +7,7 @@ import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
-import com.nishiyu.enderframelib.core.css.model.Keyframes;
-import com.nishiyu.enderframelib.core.paint.BoxAnimation.TransitionSpec;
+import com.nishiyu.enderframelib.core.css.Keyframes;
 import com.nishiyu.enderframelib.core.paint.BoxDecorationPainter.BorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
@@ -21,8 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static com.nishiyu.enderframelib.core.paint.BoxAnimation.applyTransitionEvents;
-import static com.nishiyu.enderframelib.core.paint.BoxAnimation.parseTransitionSpec;
+import static com.nishiyu.enderframelib.core.paint.BoxAnimation.transitionMs;
 import static com.nishiyu.enderframelib.core.paint.NativeControls.isPlainRange;
 import static com.nishiyu.enderframelib.core.paint.NativeControls.isPlainToggle;
 import static com.nishiyu.enderframelib.core.paint.PaintSupport.addElement;
@@ -261,17 +259,15 @@ final class BoxItemPainter {
         float tx = tr[0], ty = tr[1], sx = tr[2], sy = tr[3];
         float rot = tr[4];
 
-        TransitionSpec transSpec = parseTransitionSpec(box.style);
         AnimationSpec animDef = anim.parseAnimationDef(box.style, box.w, box.h, color, bgColor);
         AnimationSpec colorBgAnim = animDef.isEmpty() ? AnimationSpec.NONE : animDef.withChannels(AnimationSpec.CH_COLOR | AnimationSpec.CH_BG_COLOR);
-        int transDur = transSpec.durationMs();
+        int transDur = transitionMs(box.style);
         boolean interactive = box.interactive();
 
         float ox = 0.5f, oy = 0.5f;
         ItemProps anchorEvents = scratchAnchorProps.reset();
         if (parentId != null) anchorEvents.parentId(parentId);
         if (tr.length > 5 && tr[5] != 0f) anchorEvents.skew(tr[5]);
-        applyTransitionEvents(anchorEvents, transSpec);
         if (st.visual.transformOrigin != null) {
             float[] origin = st.visual.transformOrigin.fractions(box.w, box.h, rootW, rootH, st.inherited.fontSize, st.inherited.rootFontSizePx);
             ox = origin[0];
@@ -302,7 +298,7 @@ final class BoxItemPainter {
 
             if (useRel) elements.originSelf();
 
-            ItemProps partsEvents = ItemProps.populateForParts(scratchPartsProps, box, id, transSpec);
+            ItemProps partsEvents = ItemProps.populateForParts(scratchPartsProps, box, id);
             if (pointerEventsNone) partsEvents.pointerEventsNone();
             if (box.def.role() == ElementRole.TEXT) {
                 // 祖先の文字色のアニメーションは祖先を読むので、組み立てで解く（M3b-4a。4c-1a から毎フレーム作る箱も同じ）
@@ -312,7 +308,7 @@ final class BoxItemPainter {
                         fontHVal, ox, oy, partsEvents, transDur, textAnim);
                 return;
             }
-            ItemProps passiveBorderEvents = ItemProps.populateForPassiveBorder(scratchPassiveProps, id, nodeKey, transSpec);
+            ItemProps passiveBorderEvents = ItemProps.populateForPassiveBorder(scratchPassiveProps, id, nodeKey);
             // 何が壊れていたか: 以前は pointer-events を部品に載せていなかったので、ヒットテストの
             // pointer-events: none の判定は常に偽だった
             if (pointerEventsNone) {
