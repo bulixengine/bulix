@@ -31,7 +31,8 @@ import java.util.Set;
  * {@code preserveAspectRatio}、{@code transform} 属性（matrix / translate / scale / rotate / skewX / skewY）、
  * {@code fill} / {@code stroke} とその不透明度・線幅・端・結合・マイター・破線・{@code fill-rule}・{@code opacity}（グループは
  * 別のビットマップに描いて重ねる）、{@code linearGradient} / {@code radialGradient}（{@code gradientUnits} /
- * {@code gradientTransform} / {@code spreadMethod} / {@code href} の継承）、{@code clipPath}、{@code currentColor}、
+ * {@code gradientTransform} / {@code spreadMethod} / {@code href} の継承）、{@code clip-path}（基本図形と {@code <clipPath>}）と
+ * {@code mask}（{@code <mask>}。{@link SvgEffects}）、CSS の {@code transform}（{@link SvgTransforms}）、{@code currentColor}、
  * 提示属性と {@code style} 属性（宣言の優先は style が上）。
  *
  * スタイルシートの規則（ページの {@code <style>}・{@code svg} 内の {@code <style>}）は、セレクタが一致した要素の提示属性として
@@ -39,7 +40,7 @@ import java.util.Set;
  * {@code @container}・{@code var()} の規則は対象外。
  *
  * LIMITATION(R8):
- * {@code mask}・{@code filter}・{@code marker}・{@code pattern}・{@code image}・{@code tspan} の個別配置・{@code textPath}・
+ * 文書の外の画像のマスク・{@code filter}・{@code marker}・{@code pattern}・{@code image}・{@code tspan} の個別配置・{@code textPath}・
  * {@code symbol} の {@code viewBox} は持たない。テキストは {@link CanvasRenderingContext2D#fillText} と同じ制約（回転しない）。
  */
 public final class SvgRenderer {
@@ -47,7 +48,7 @@ public final class SvgRenderer {
     private static final int MAX_DEPTH = 32;
     private static final int MAX_NODES = 20_000;
     private static final Set<String> SHAPES = Set.of("rect", "circle", "ellipse", "line", "polyline", "polygon", "path");
-    private static final Set<String> NON_RENDERED = Set.of("defs", "lineargradient", "radialgradient", "clippath", "mask",
+    static final Set<String> NON_RENDERED = Set.of("defs", "lineargradient", "radialgradient", "clippath", "mask",
             "pattern", "marker", "symbol", "style", "title", "desc", "metadata", "filter", "script");
 
     /** 継承する提示属性。 */
@@ -58,16 +59,20 @@ public final class SvgRenderer {
     static final Set<String> PRESENTATION = Set.of("fill", "fill-opacity", "fill-rule", "stroke", "stroke-width",
             "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray",
             "stroke-dashoffset", "color", "font-size", "font-family", "font-weight", "font-style", "text-anchor",
-            "visibility", "clip-rule", "opacity", "display", "stop-color", "stop-opacity", "clip-path");
+            "visibility", "clip-rule", "opacity", "display", "stop-color", "stop-opacity", "clip-path", "mask", "mask-image",
+            "mask-type", "transform");
 
-    private CanvasRenderingContext2D ctx;
+    CanvasRenderingContext2D ctx;
     private FontResolver fonts;
     /** 要素ごとの規則の提示属性の宣言（{@link SvgCascade#of}。節の同一性で引く）。無ければ空。 */
     private Map<HtmlNode, Map<String, String>> declared = Map.of();
-    private final Map<String, HtmlNode> ids = new HashMap<>();
+    final Map<String, HtmlNode> ids = new HashMap<>();
     private int nodeBudget = MAX_NODES;
-    private double vpW;
-    private double vpH;
+    double vpW;
+    double vpH;
+    /** {@code <clipPath>} の覆いを描いている（子を白で塗り、線・不透明度・マスクを使わない。{@link SvgEffects}）。 */
+    boolean clipMode;
+    private final SvgEffects effects = new SvgEffects(this);
 
     private SvgRenderer(CanvasRenderingContext2D ctx) {
         this.ctx = ctx;
@@ -111,17 +116,33 @@ public final class SvgRenderer {
         r.vpW = vbW;
         r.vpH = vbH;
         Matrix2D fit = SvgSize.viewBoxTransform(vb, vbW, vbH, w, h, svg.getAttribute("preserveaspectratio"));
-        ctx.setTransform(fit);
-        ctx.save();
+        if (SvgSize.viewBoxDisablesRendering(svg) || !(docW > 0) || !(docH > 0)) return ctx.bitmap(); // 幅か高さが 0 は描かない
+        Style st = r.styleFor(svg, root);
+        // 根の clip-path・mask は CSS の箱（CSS px。viewBox の前）の座標。属性だけを読む（style と規則の値は文書の箱が切る）
+        ctx.setTransform(Matrix2D.scale(w / docW, h / docH));
+        SvgEffects.Layers fx = r.effects.begin(svg, st, new double[]{0, 0, docW, docH}, r.rootAttribute(svg, "clip-path"),
+                r.rootAttribute(svg, "mask"), 0);
+        if (fx != null) r.ctx = r.newCanvas();
+        r.ctx.setTransform(fit);
         if (vb != null && !SvgSize.isSlice(svg.getAttribute("preserveaspectratio"))) {
             // viewBox の外は描かない（meet のとき余白に出ない）。slice は出力の枠で切れる。
-            ctx.beginPath();
-            ctx.rect(vb[0], vb[1], vb[2], vb[3]);
-            ctx.clip(false);
+            r.ctx.clip(new Path2D().rect(vb[0], vb[1], vb[2], vb[3]), false);
         }
-        if (!SvgSize.viewBoxDisablesRendering(svg) && docW > 0 && docH > 0) r.renderChildren(svg, r.styleFor(svg, root), 0); // 幅か高さが 0 は描かない
-        ctx.restore();
+        r.renderChildren(svg, st, 0);
+        if (fx != null) {
+            SvgEffects.apply(r.ctx, fx);
+            ctx.resetTransform();
+            ctx.drawImage(r.ctx, 0, 0);
+        }
         return ctx.bitmap();
+    }
+
+    /** 根の {@code svg} の提示属性 {@code name}。{@code style} 属性か規則が同じプロパティを宣言していれば null（文書の箱が扱う）。 */
+    private String rootAttribute(HtmlNode svg, String name) {
+        Map<String, String> rules = declared.get(svg);
+        String style = svg.getAttribute("style");
+        if (rules != null && rules.containsKey(name) || style != null && style.toLowerCase(Locale.ROOT).contains(name)) return null;
+        return svg.getAttribute(name);
     }
 
     /**
@@ -150,7 +171,7 @@ public final class SvgRenderer {
     }
 
     /** 根の継ぐ値（{@code currentColor}・既定の塗りと線）。 */
-    private static Style rootStyle(int currentColor) {
+    static Style rootStyle(int currentColor) {
         Style root = new Style();
         root.set("color", ColorParser.format(currentColor));
         root.set("fill", "black");
@@ -219,7 +240,7 @@ public final class SvgRenderer {
         }
     }
 
-    private void renderChildren(HtmlNode parent, Style style, int depth) {
+    void renderChildren(HtmlNode parent, Style style, int depth) {
         for (HtmlNode c : parent.children()) {
             if (c.nodeType == NodeType.ELEMENT) renderElement(c, style, depth + 1);
         }
@@ -232,25 +253,25 @@ public final class SvgRenderer {
         boolean isShape = SHAPES.contains(tag);
         boolean isContainer = switch (tag) { case "g", "a", "svg", "switch" -> true; default -> false; }; // SVG の容器（HTML の要素の定義ではない）
         if (!isShape && !isContainer && !tag.equals("use") && !tag.equals("text")) return;
+        if (clipMode && isContainer) return; // <clipPath> の中身は図形・文字・use だけ（CSS Masking 1 §6.1）
         Style st = styleFor(el, parent);
         if ("none".equals(st.local("display"))) return;
 
-        double opacity = clamp01(number(st.local("opacity"), 1));
-        boolean group = opacity < 0.999 && (isContainer || tag.equals("use"));
+        double opacity = clipMode ? 1 : clamp01(number(st.local("opacity"), 1));
+        boolean opacityGroup = opacity < 0.999 && (isContainer || tag.equals("use"));
         ctx.save();
         CanvasRenderingContext2D parentCtx = null;
+        SvgEffects.Layers fx = null;
         try {
-            Matrix2D t = parseTransform(el.getAttribute("transform"));
+            Matrix2D t = transformOf(el, st);
             if (t != null) ctx.transform(t.a(), t.b(), t.c(), t.d(), t.e(), t.f());
-            applyClip(el, st);
+            fx = effects.begin(el, st, null, st.local("clip-path"), maskValue(st), depth);
 
-            if (group) {
-                // 子が重なるグループの不透明度は、別のビットマップにまとめて描いてから一度に重ねる
+            if (opacityGroup || fx != null) {
+                // 子が重なるグループの不透明度と参照の覆いは、別のビットマップにまとめて描いてから一度に重ねる
                 parentCtx = ctx;
-                ctx = new CanvasRenderingContext2D(parentCtx.width(), parentCtx.height());
-                if (fonts != null) ctx.fonts(fonts);
-                Matrix2D cur = parentCtx.getTransform();
-                ctx.setTransform(cur);
+                ctx = newCanvas();
+                ctx.setTransform(parentCtx.getTransform());
             }
             switch (tag) {
                 case "g", "a", "switch" -> renderChildren(el, st, depth);
@@ -263,13 +284,56 @@ public final class SvgRenderer {
             if (parentCtx != null) {
                 CanvasRenderingContext2D layer = ctx;
                 ctx = parentCtx;
+                if (fx != null) SvgEffects.apply(layer, fx);
                 ctx.save();
                 ctx.resetTransform();
-                ctx.globalAlpha(opacity);
+                ctx.globalAlpha(opacityGroup ? opacity : 1); // 図形の不透明度は塗りに掛けてある
                 ctx.drawImage(layer, 0, 0);
                 ctx.restore();
             }
             ctx.restore();
+        }
+    }
+
+    /** 要素の変換: {@code style} 属性・規則の CSS の {@code transform} が読めればそれ、でなければ {@code transform} 属性（{@link SvgTransforms#of}）。 */
+    Matrix2D transformOf(HtmlNode el, Style st) {
+        return SvgTransforms.of(st.local("transform"), el.getAttribute("transform"));
+    }
+
+    /** {@code mask}（無ければ {@code mask-image}）の値。{@code none} は null。 */
+    private static String maskValue(Style st) {
+        String v = st.local("mask");
+        if (v == null || v.equalsIgnoreCase("none")) v = st.local("mask-image");
+        return v == null || v.equalsIgnoreCase("none") ? null : v;
+    }
+
+    /** 出力と同じ大きさの透明な描き先（層・覆い）。 */
+    CanvasRenderingContext2D newCanvas() {
+        CanvasRenderingContext2D c = new CanvasRenderingContext2D(ctx.width(), ctx.height());
+        if (fonts != null) c.fonts(fonts);
+        return c;
+    }
+
+    /**
+     * {@code target} に変換 {@code t}・長さの割合の基準 {@code w × h} で {@code body} を描く（{@code clip} なら {@code <clipPath>} の覆いとして）。
+     * 描き先と状態は戻す。
+     */
+    void paintInto(CanvasRenderingContext2D target, Matrix2D t, boolean clip, double w, double h, Runnable body) {
+        CanvasRenderingContext2D savedCtx = ctx;
+        boolean savedMode = clipMode;
+        double pw = vpW, ph = vpH;
+        ctx = target;
+        ctx.setTransform(t);
+        clipMode = clip;
+        vpW = w;
+        vpH = h;
+        try {
+            body.run();
+        } finally {
+            ctx = savedCtx;
+            clipMode = savedMode;
+            vpW = pw;
+            vpH = ph;
         }
     }
 
@@ -298,18 +362,24 @@ public final class SvgRenderer {
     }
 
     private void renderUse(HtmlNode el, Style st, int depth) {
-        String href = el.getAttributeOr("href", el.getAttribute("xlink:href"));
-        if (href == null || !href.startsWith("#")) return;
-        HtmlNode target = ids.get(href.substring(1));
-        if (target == null || isAncestor(target, el)) return;
+        HtmlNode target = useTarget(el);
+        if (target == null) return;
         double x = length(el.getAttribute("x"), 0, vpW);
         double y = length(el.getAttribute("y"), 0, vpH);
         ctx.translate(x, y);
         if (target.tag.equals("symbol")) {
-            renderChildren(target, styleFor(target, st), depth);
+            if (!clipMode) renderChildren(target, styleFor(target, st), depth); // <clipPath> の use は図形・文字を直に指すものだけ
         } else {
             renderElement(target, st, depth + 1);
         }
+    }
+
+    /** {@code use} の参照先（自分の祖先は指さない）。無ければ null。 */
+    HtmlNode useTarget(HtmlNode use) {
+        String href = use.getAttributeOr("href", use.getAttribute("xlink:href"));
+        if (href == null || !href.startsWith("#")) return null;
+        HtmlNode target = ids.get(href.substring(1));
+        return target == null || isAncestor(target, use) ? null : target;
     }
 
     private static boolean isAncestor(HtmlNode maybeAncestor, HtmlNode of) {
@@ -328,6 +398,11 @@ public final class SvgRenderer {
     }
 
     private void drawPath(Path2D path, Style st, double elementOpacity) {
+        if (clipMode) { // <clipPath> の覆い: 形を clip-rule で白に塗る（塗り・線の指定は使わない）
+            ctx.fillStyle(Paint.solid(0xFFFFFFFF));
+            ctx.fill(path, "evenodd".equals(st.get("clip-rule")));
+            return;
+        }
         double[] bbox = path.bounds(Matrix2D.IDENTITY);
         Paint fill = paintFor(st.get("fill"), st, bbox, number(st.get("fill-opacity"), 1) * elementOpacity);
         Paint stroke = paintFor(st.get("stroke"), st, bbox, number(st.get("stroke-opacity"), 1) * elementOpacity);
@@ -336,7 +411,7 @@ public final class SvgRenderer {
             ctx.fillStyle(fill);
             ctx.fill(path, evenOdd);
         }
-        double sw = length(st.get("stroke-width"), 1, Math.sqrt((vpW * vpW + vpH * vpH) / 2), st);
+        double sw = strokeWidth(st);
         if (stroke != null && sw > 0) {
             ctx.strokeStyle(stroke);
             ctx.lineWidth(sw);
@@ -358,11 +433,29 @@ public final class SvgRenderer {
         }
     }
 
+    /** 線の太さ（割合はビューポートの対角の √((w²+h²)/2) に対して）。 */
+    double strokeWidth(Style st) {
+        return length(st.get("stroke-width"), 1, Math.sqrt((vpW * vpW + vpH * vpH) / 2), st);
+    }
+
+    /** 字の大きさ（px）。 */
+    double fontSize(Style st) {
+        return length(st.get("font-size"), 16, 0);
+    }
+
+    /** 文字の箱 {@code {x0, y0, x1, y1}} の近似（字の幅は大きさの 0.6 倍。グラデーションと {@link SvgBounds} が使う）。文字が無ければ null。 */
+    double[] textBounds(HtmlNode el, Style st) {
+        String content = collapseSpaces(el.getTextContent());
+        if (content.isEmpty()) return null;
+        double x = firstLength(el.getAttribute("x"), 0, vpW), y = firstLength(el.getAttribute("y"), 0, vpH), size = fontSize(st);
+        return new double[]{x, y - size, x + size * content.length() * 0.6, y};
+    }
+
     private void renderText(HtmlNode el, Style st, double opacity) {
         String content = collapseSpaces(el.getTextContent());
         if (content.isEmpty() || "hidden".equals(st.get("visibility"))) return;
         double x = firstLength(el.getAttribute("x"), 0, vpW), y = firstLength(el.getAttribute("y"), 0, vpH);
-        double size = length(st.get("font-size"), 16, 0);
+        double size = fontSize(st);
         String weight = st.get("font-weight");
         String style = st.get("font-style");
         String family = st.get("font-family");
@@ -375,8 +468,8 @@ public final class SvgRenderer {
             default -> "left";
         });
         ctx.textBaseline("alphabetic");
-        double[] bbox = {x, y - size, x + size * content.length() * 0.6, y};
-        Paint fill = paintFor(st.get("fill"), st, bbox, number(st.get("fill-opacity"), 1) * opacity);
+        Paint fill = clipMode ? Paint.solid(0xFFFFFFFF)
+                : paintFor(st.get("fill"), st, textBounds(el, st), number(st.get("fill-opacity"), 1) * opacity);
         if (fill != null) {
             ctx.fillStyle(fill);
             ctx.fillText(content, x, y);
@@ -456,7 +549,7 @@ public final class SvgRenderer {
         });
         Matrix2D m = Matrix2D.IDENTITY;
         if (objectBox) m = Matrix2D.translate(bbox[0], bbox[1]).multiply(Matrix2D.scale(bw, bh));
-        Matrix2D gt = parseTransform(inherited(g, "gradienttransform"));
+        Matrix2D gt = SvgTransforms.attribute(inherited(g, "gradienttransform"));
         if (gt != null) m = m.multiply(gt);
         grad.transform(m);
         return grad;
@@ -518,30 +611,6 @@ public final class SvgRenderer {
         return (a << 24) | (argb & 0x00FFFFFF);
     }
 
-    // ------------------------------------------------------------------ クリップ
-
-    private void applyClip(HtmlNode el, Style st) {
-        String ref = st.local("clip-path");
-        if (ref == null || !ref.regionMatches(true, 0, "url(", 0, 4)) return;
-        int close = ref.indexOf(')');
-        if (close < 0) return;
-        String id = ref.substring(4, close).trim().replace("\"", "").replace("'", "");
-        HtmlNode cp = id.startsWith("#") ? ids.get(id.substring(1)) : null;
-        if (cp == null || !cp.tag.equals("clippath")) return;
-        Path2D clip = new Path2D();
-        Matrix2D base = Matrix2D.IDENTITY;
-        if ("objectboundingbox".equals(lower(cp.getAttribute("clippathunits")))) {
-            Path2D own = SvgShapes.path(el, vpW, vpH);
-            double[] bb = own == null ? null : own.bounds(Matrix2D.IDENTITY);
-            if (bb == null) return;
-            base = Matrix2D.translate(bb[0], bb[1]).multiply(Matrix2D.scale(bb[2] - bb[0], bb[3] - bb[1]));
-        }
-        // 子の形と塗りの規則は文書の要素の url(#id) と同じ読み方（SvgClipPaths。M9-3B ②）。子が 1 つならその子の clip-rule
-        List<SvgClipPaths.Child> kids = SvgClipPaths.children(cp, declared, ids, vpW, vpH);
-        for (SvgClipPaths.Child c : kids) clip.append(c.path(), base);
-        ctx.clip(clip, kids.size() == 1 ? kids.getFirst().evenOdd() : "evenodd".equals(st.local("clip-rule")));
-    }
-
     // ------------------------------------------------------------------ スタイル
 
     /** 要素の宣言値（提示属性 + style 属性）と、継承する値。 */
@@ -563,14 +632,14 @@ public final class SvgRenderer {
         }
     }
 
-    private Style styleFor(HtmlNode el, Style parent) {
+    Style styleFor(HtmlNode el, Style parent) {
         Style s = new Style();
         for (String k : INHERITED) {
             String v = parent.get(k);
             if (v != null) s.inheritedValues.put(k, v);
         }
         for (String k : PRESENTATION) {
-            String v = el.getAttribute(k);
+            String v = k.equals("transform") ? null : el.getAttribute(k); // 変換の属性は SVG の字句（transformOf）
             if (v != null) s.own.put(k, v.trim());
         }
         Map<String, String> fromRules = declared.get(el);
@@ -647,61 +716,5 @@ public final class SvgRenderer {
             sum += d;
         }
         return sum > 0 ? v : null;
-    }
-
-    /** {@code transform} 属性を行列にする。誤りがあれば恒等変換。 */
-    static Matrix2D parseTransform(String s) {
-        if (s == null || s.isBlank()) return null;
-        Matrix2D m = Matrix2D.IDENTITY;
-        int i = 0;
-        int n = s.length();
-        while (i < n) {
-            while (i < n && (Character.isWhitespace(s.charAt(i)) || s.charAt(i) == ',')) i++;
-            int nameStart = i;
-            while (i < n && Character.isLetter(s.charAt(i))) i++;
-            if (nameStart == i) break;
-            String name = s.substring(nameStart, i);
-            while (i < n && Character.isWhitespace(s.charAt(i))) i++;
-            if (i >= n || s.charAt(i) != '(') return Matrix2D.IDENTITY;
-            int close = s.indexOf(')', i);
-            if (close < 0) return Matrix2D.IDENTITY;
-            double[] a = numbers(s.substring(i + 1, close));
-            i = close + 1;
-            Matrix2D t;
-            switch (name) {
-                case "matrix" -> {
-                    if (a.length != 6) return Matrix2D.IDENTITY;
-                    t = new Matrix2D(a[0], a[1], a[2], a[3], a[4], a[5]);
-                }
-                case "translate" -> {
-                    if (a.length < 1) return Matrix2D.IDENTITY;
-                    t = Matrix2D.translate(a[0], a.length > 1 ? a[1] : 0);
-                }
-                case "scale" -> {
-                    if (a.length < 1) return Matrix2D.IDENTITY;
-                    t = Matrix2D.scale(a[0], a.length > 1 ? a[1] : a[0]);
-                }
-                case "rotate" -> {
-                    if (a.length != 1 && a.length != 3) return Matrix2D.IDENTITY;
-                    Matrix2D r = Matrix2D.rotate(Math.toRadians(a[0]));
-                    t = a.length == 3
-                            ? Matrix2D.translate(a[1], a[2]).multiply(r).multiply(Matrix2D.translate(-a[1], -a[2]))
-                            : r;
-                }
-                case "skewX" -> {
-                    if (a.length != 1) return Matrix2D.IDENTITY;
-                    t = new Matrix2D(1, 0, Math.tan(Math.toRadians(a[0])), 1, 0, 0);
-                }
-                case "skewY" -> {
-                    if (a.length != 1) return Matrix2D.IDENTITY;
-                    t = new Matrix2D(1, Math.tan(Math.toRadians(a[0])), 0, 1, 0, 0);
-                }
-                default -> {
-                    return Matrix2D.IDENTITY;
-                }
-            }
-            m = m.multiply(t);
-        }
-        return m;
     }
 }

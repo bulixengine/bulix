@@ -163,16 +163,7 @@ public final class SvgReference {
         Matrix2D toPixels = Matrix2D.scale(pxW / region[2], pxH / region[3]).multiply(Matrix2D.translate(-region[0], -region[1]));
         if (bbox) toPixels = toPixels.multiply(Matrix2D.scale(w, h));
         Pixmap p = SvgRenderer.renderContent(m, pxW, pxH, toPixels, bbox ? 1 : w, bbox ? 1 : h, currentColor, fonts, snapshot.declared());
-        int[] px = p.pixels();
-        for (int i = 0; i < px.length; i++) {
-            int c = px[i];
-            int a = luminance
-                    ? (int) Math.round(0.2126 * ((c >>> 16) & 0xFF) + 0.7152 * ((c >>> 8) & 0xFF) + 0.0722 * (c & 0xFF)) // 乗算済みの値の明るさ = 明るさ × 不透明度
-                    : c >>> 24;
-            a = Math.min(255, a);
-            px[i] = (a << 24) | (a << 16) | (a << 8) | a;
-        }
-        p.markChanged();
+        SvgEffects.toMaskAlpha(p, luminance); // 乗算済みの値の明るさ = 明るさ × 不透明度（SVG の中の mask と同じ式）
         return p;
     }
 

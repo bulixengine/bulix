@@ -196,6 +196,12 @@ public final class CssUnits {
         return u != null && u.category == Category.ANGLE ? n * u.factor : null;
     }
 
+    /** 絶対長さ（{@code px}・{@code in}・{@code cm} ほか）の値を px にする。絶対長さの単位でなければ NaN（字・ビューポートに依る長さを含む）。 */
+    public static double absolutePx(double n, String unit) {
+        Unit u = of(unit);
+        return u != null && u.category == Category.LENGTH && u.isAbsolute() ? n * u.factor : Double.NaN;
+    }
+
     /** 角度の値をラジアンにする。角度の単位でなければ NaN。 */
     public static double radians(double n, String unit) {
         Double d = degrees(n, unit);

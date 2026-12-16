@@ -14,7 +14,8 @@ import java.util.Locale;
  *
  * <p>対応: {@code inset()}（{@code round} の楕円の半径を含む）・{@code circle()}・{@code ellipse()}・{@code polygon()}・{@code path()}・
  * {@code shape()}（CSS Shapes 2。{@link ShapeCommands}。M9-3B ②）。
- * 基準の箱は {@code border-box}（既定）・{@code padding-box}・{@code content-box}（{@code margin-box} ほかは {@code border-box}）。
+ * 基準の箱は {@code border-box}（既定）・{@code padding-box}・{@code content-box}・SVG の {@code fill-box}・{@code stroke-box}・{@code view-box}
+ * （{@code margin-box} は {@code border-box}）。
  * 文書の中の {@code <clipPath>} を指す {@code url(#id)} は {@link #reference} に id を持ち、箱の組み立てが参照先を写す（M9-3B ②。
  * {@code SvgReference}）。{@code rect()}・{@code xywh()}・図形の無い箱だけの値・文書の外の {@code url()} は切らない（{@link #shape} が null）が、
  * {@code none} ではない（重ねの文脈を作る）。長さでない引数（{@code banana}・単位の無い 0 以外の数）は図形全体を無効にする。以前は算出値を文字列のまま持ち、
@@ -24,7 +25,11 @@ public final class ClipPath {
 
     public enum Shape { INSET, CIRCLE, ELLIPSE, POLYGON, PATH, SHAPE }
 
-    public enum Box { BORDER, PADDING, CONTENT }
+    /**
+     * 参照の箱。{@code fill-box}・{@code stroke-box}・{@code view-box} は SVG の要素の箱（CSS Masking 1 §5.1）: CSS の箱を持つ要素では
+     * {@code fill-box} は {@code content-box}、ほかは {@code border-box} として使う（{@code ClipShape}）。SVG の要素の対応は {@code SvgEffects}。
+     */
+    public enum Box { BORDER, PADDING, CONTENT, FILL, STROKE, VIEW }
 
     private static final LengthResolver.CompiledLength START = new LengthResolver.CompiledLength(LengthResolver.Unit.PIXELS, 0f, "0");
     private static final LengthResolver.CompiledLength HALF = new LengthResolver.CompiledLength(LengthResolver.Unit.PERCENT, 50f, "50%");
@@ -113,7 +118,10 @@ public final class ClipPath {
             switch (t.value().toLowerCase(Locale.ROOT)) {
                 case "padding-box" -> box = Box.PADDING;
                 case "content-box" -> box = Box.CONTENT;
-                case "border-box", "margin-box", "fill-box", "stroke-box", "view-box" -> box = Box.BORDER;
+                case "border-box", "margin-box" -> box = Box.BORDER;
+                case "fill-box" -> box = Box.FILL;
+                case "stroke-box" -> box = Box.STROKE;
+                case "view-box" -> box = Box.VIEW;
                 default -> {
                     return noShape(value, false);
                 }
