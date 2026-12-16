@@ -54,6 +54,16 @@ public final class OverlayOps {
         return this;
     }
 
+    /**
+     * 画像 {@code src}（ホストの画像の読み手が引く URL。{@code item:…} のようなホストの参照を含む）を矩形いっぱいに不透明度 {@code opacity}
+     * で描く項目（M9-3B ②。MOD のゴーストの品物が使う）。
+     */
+    public OverlayOps image(String id, int x, int y, int w, int h, String src, float opacity) {
+        PaintSupport.addElement(ops(), ElementType.IMAGE, x, y, w, h, src, 0, 0, new ItemProps(), 0, opacity,
+                0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, PaintKeys.keyOf(id));
+        return this;
+    }
+
     /** 足した項目の数。 */
     public int size() {
         return ops != null ? ops.size() : 0;

@@ -36,7 +36,6 @@ public final class PaintKeys {
     public static final int PART_SCROLLBAR_TRACK_H = 0x700F;
     public static final int PART_PROGRESS = 0x7010;
     public static final int PART_CIRCLE_BORDER = 0x7011;
-    public static final int PART_GHOST_IMAGE = 0x7016;
     public static final int PART_SCROLLBAR_NODE_V = 0x7018;
     public static final int PART_SCROLLBAR_NODE_H = 0x7019;
     public static final int PART_SCROLL_CONTENT = 0x701A;
