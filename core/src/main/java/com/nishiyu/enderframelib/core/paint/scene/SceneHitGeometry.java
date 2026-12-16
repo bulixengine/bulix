@@ -192,7 +192,7 @@ final class SceneHitGeometry {
     /** 点 {@code (px, py)} を層 {@code l}（位置 {@code (lx, ly)}）の今の姿勢の逆で戻す（姿勢は変形の木 {@link TransformTree#local} の 1 つ。M3d-4）。 */
     static void toLayerSpace(SceneLayer l, float lx, float ly, double px, double py, HitScratch s) {
         float[] pose = s.pose;
-        if (!s.dyn.transform.local(l, pose)) {
+        if (!s.dyn.transform.local(l, pose, s.poseScratch())) {
             s.ptX = px;
             s.ptY = py;
             return;

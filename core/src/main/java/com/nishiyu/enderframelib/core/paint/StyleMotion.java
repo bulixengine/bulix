@@ -13,7 +13,7 @@ import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.css.model.KeyframeBlock;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.model.Transforms;
+import com.nishiyu.enderframelib.core.paint.model.TransformValue;
 import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
@@ -43,8 +43,6 @@ public final class StyleMotion {
      * いるか（{@link MotionCurve#stacksAt}）。
      */
     private record Entry(HtmlNode node, MotionCurve curve, boolean keyframesStack) { }
-
-    private static final float PROBE = 100f;
 
     private final Int2ObjectOpenHashMap<Entry> entries = new Int2ObjectOpenHashMap<>();
     private boolean dirty;
@@ -219,22 +217,15 @@ public final class StyleMotion {
                 && TransformList.isNone(v.transform));
     }
 
-    private static final float[] ZERO3 = {0f, 0f, 0f};
-
-    /** スタイル {@code s} の補間する算出値。平行移動は箱の幅と高さの 1 次式（箱の大きさ 3 通りで解いて係数を求める）。 */
+    /**
+     * スタイル {@code s} の補間する算出値。変形は 4 つのプロパティの関数の列と、長さを絶対にする文脈（字の大きさ・ビューポート {@code rootW × rootH}）
+     * のまま持つ（M9-4 ⑤。以前は箱の大きさ 3 通りで解いて平行移動の 1 次式の係数を求め、移動・回転・拡大の数へ潰した）。
+     */
     static MotionCurve.Values valuesOf(Style s, int rootW, int rootH) {
         VisualStyle v = s.visual;
-        float opacity = Style.num(v.opacity, 1f);
-        int color = s.inheritedPaint.color, bg = s.backgroundColor();
-        if (!hasTransform(v)) return new MotionCurve.Values(opacity, ZERO3, ZERO3, 1f, 1f, 0f, 0f, color, bg);
-        float[] o = trs(v, s, 0f, 0f, rootW, rootH), w = trs(v, s, PROBE, 0f, rootW, rootH), h = trs(v, s, 0f, PROBE, rootW, rootH);
-        return new MotionCurve.Values(opacity, new float[]{o[0], (w[0] - o[0]) / PROBE, (h[0] - o[0]) / PROBE},
-                new float[]{o[1], (w[1] - o[1]) / PROBE, (h[1] - o[1]) / PROBE}, o[2], o[3], o[4], o.length > 5 ? o[5] : 0f, color, bg);
-    }
-
-    private static float[] trs(VisualStyle v, Style s, float boxW, float boxH, int rootW, int rootH) {
-        Transforms.Context ctx = new Transforms.Context(boxW, boxH, rootW, rootH, s.inherited.fontSize, s.inherited.rootFontSizePx);
-        return Transforms.toTrs(Transforms.compose(v.translate, v.rotate, v.scale, v.transform, ctx));
+        TransformValue t = hasTransform(v) ? TransformValue.of(v.translate, v.rotate, v.scale, v.transform, s.inherited.fontSize,
+                s.inherited.rootFontSizePx, rootW, rootH) : TransformValue.NONE;
+        return new MotionCurve.Values(Style.num(v.opacity, 1f), t, s.inheritedPaint.color, s.backgroundColor());
     }
 
     /**

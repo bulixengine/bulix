@@ -405,6 +405,7 @@ final class WalkPoses {
     }
 
     private final float[] reach = new float[12];
+    private final com.nishiyu.enderframelib.core.paint.model.PoseScratch reachScratch = new com.nishiyu.enderframelib.core.paint.model.PoseScratch();
 
     /**
      * 保つ層の動く範囲（M3g-5 ②。決定 CM。画面の画素 {@code {x0, y0, x1, y1}} を {@code out}〔null なら作る〕に書いて返す。見積もれなければ null）:
@@ -420,7 +421,7 @@ final class WalkPoses {
         float[] r = reach;
         MotionCurve curve = curve(a);
         if (curve != null) {
-            curve.reach(el.animDef(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), w, h, r);
+            curve.reach(el.animDef(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), w, h, reachScratch, r);
         } else {
             MotionCurve.still(el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), r);
         }

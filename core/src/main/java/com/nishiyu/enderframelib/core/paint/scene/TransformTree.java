@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
+import com.nishiyu.enderframelib.core.paint.model.PoseScratch;
 
 /**
  * 変形の木（{@link PropertyTrees} の 1 本。M3d-4・M3d-5。計画書 §2.4・§3.5a）。
@@ -121,8 +122,13 @@ public final class TransformTree {
      * 動いている錨の曲線があれば時刻 {@link #timeMs} の値を、無ければ静的な変形を使い、利用者の平行移動を足す。原点は静的な変形の値（無ければ中心）。
      */
     public boolean local(SceneLayer l, float[] out) {
+        return local(l, out, null);
+    }
+
+    /** {@link #local(SceneLayer, float[])} の、変形を掛け合わせる作業域 {@code ps}（null は要るときに作る）を呼び手が持ち回す形（当たり判定）。 */
+    public boolean local(SceneLayer l, float[] out, PoseScratch ps) {
         Transform2D tr = l.transform;
-        if (!moving(l, out)) {
+        if (!moving(l, out, ps)) {
             if (tr == null) return false;
             out[0] = tr.tx();
             out[1] = tr.ty();
@@ -137,7 +143,7 @@ public final class TransformTree {
     }
 
     /** 層 {@code layer} が動いて（補間の途中・利用者の平行移動）いれば、姿勢 {@code {tx, ty, sx, sy, rotateDeg, skewDeg}} を {@code out6} へ書いて真。 */
-    private boolean moving(SceneLayer layer, float[] out6) {
+    private boolean moving(SceneLayer layer, float[] out6, PoseScratch ps) {
         if (this == STATIC) return false;
         String key = layer.key();
         if (key.isEmpty()) return false;
@@ -148,7 +154,7 @@ public final class TransformTree {
         if (c != null) { // 静的な姿勢に遷移の残りを足し、節の錨のキーフレーム（箱の大きさで解いた値）を重ねる
             c.pose(timeMs, tr != null ? tr.tx() : 0f, tr != null ? tr.ty() : 0f, tr != null ? tr.sx() : 1f, tr != null ? tr.sy() : 1f,
                     tr != null ? tr.rotate() : 0f, tr != null ? tr.skew() : 0f, layer.w, layer.h,
-                    c.animation() != null ? layer.anchorAnimation() : null, out6);
+                    c.animation() != null ? layer.anchorAnimation() : null, out6, ps != null ? ps : new PoseScratch());
             out6[0] += udx;
             out6[1] += udy;
             return true;

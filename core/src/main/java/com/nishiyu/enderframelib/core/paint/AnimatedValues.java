@@ -28,6 +28,13 @@ public class AnimatedValues implements com.nishiyu.enderframelib.core.paint.scen
     private int color, bgColor;
     private final float[] radiusBuf = new float[4];
     private final int[] circleBuf = new int[4];
+    /** 補間の変形を掛け合わせる作業域（走査のたびに使い回す。M9-4 ⑤）。 */
+    private final com.nishiyu.enderframelib.core.paint.model.PoseScratch scratch = new com.nishiyu.enderframelib.core.paint.model.PoseScratch();
+
+    @Override
+    public com.nishiyu.enderframelib.core.paint.model.PoseScratch scratch() {
+        return scratch;
+    }
 
     /**
      * 項目 {@code el} の、描くときに読むスタイルの写し（角丸・円の枠線）を書く。補間の値ではないが、描画器が補間の値と一緒に読む

@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.css.AnimationTiming;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
+import com.nishiyu.enderframelib.core.paint.model.TransformValue;
 import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 
 import java.util.HashMap;
@@ -22,8 +23,8 @@ public final class TestAnimator {
     private final Map<String, State> states = new HashMap<>();
 
     private static MotionCurve.Values valuesOf(PaintItem el) {
-        return new MotionCurve.Values(el.opacity(), new float[]{el.translateX(), 0f, 0f}, new float[]{el.translateY(), 0f, 0f},
-                el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(), el.bgColor());
+        return new MotionCurve.Values(el.opacity(), TransformValue.pose(el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(),
+                el.skew()), el.color(), el.bgColor());
     }
 
     private static AnimationTiming timingOf(AnimationSpec spec) {

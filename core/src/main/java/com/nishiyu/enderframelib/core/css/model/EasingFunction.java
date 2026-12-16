@@ -30,30 +30,43 @@ public final class EasingFunction {
     public static float apply(float t, String easingSpec) {
         if (t <= 0.0f) return 0.0f;
         if (t >= 1.0f) return 1.0f;
+        return applyPoints(t, controlPoints(easingSpec));
+    }
 
+    /** {@link #controlPoints} で 1 度だけ読んだ制御点 {@code cp}（null は {@code linear}）で、進行度 {@code t} に緩急を掛ける。 */
+    public static float applyPoints(float t, float[] cp) {
+        if (t <= 0.0f) return 0.0f;
+        if (t >= 1.0f) return 1.0f;
+        return cp == null ? t : cubicBezier(t, cp[0], cp[1], cp[2], cp[3]);
+    }
+
+    private static final float[] EASE = {0.25f, 0.1f, 0.25f, 1.0f}, EASE_IN = {0.42f, 0.0f, 1.0f, 1.0f}, EASE_OUT = {0.0f, 0.0f, 0.58f, 1.0f},
+            EASE_IN_OUT = {0.42f, 0.0f, 0.58f, 1.0f};
+
+    /**
+     * 緩急の指定の 3 次ベジェの制御点 {@code {x1, y1, x2, y2}}（{@code linear} は null。キーワードは共有の配列で、書き換えない。読めない指定は
+     * {@code ease}）。1 フレームに同じ指定で何度も緩急を掛ける読み手（変形のキーフレームのプロパティごとの区間）は、これで 1 度だけ読む。
+     */
+    public static float[] controlPoints(String easingSpec) {
         String spec = (easingSpec == null || easingSpec.isBlank())
                 ? DEFAULT_EASING
                 : easingSpec.trim().toLowerCase(Locale.ROOT);
-
         return switch (spec) {
-            case "linear" -> t;
-            case "ease" -> cubicBezier(t, 0.25f, 0.1f, 0.25f, 1.0f);
-            case "ease-in" -> cubicBezier(t, 0.42f, 0.0f, 1.0f, 1.0f);
-            case "ease-out" -> cubicBezier(t, 0.0f, 0.0f, 0.58f, 1.0f);
-            case "ease-in-out" -> cubicBezier(t, 0.42f, 0.0f, 0.58f, 1.0f);
+            case "linear" -> null;
+            case "ease" -> EASE;
+            case "ease-in" -> EASE_IN;
+            case "ease-out" -> EASE_OUT;
+            case "ease-in-out" -> EASE_IN_OUT;
             default -> {
                 Matcher m = CUBIC_BEZIER_PATTERN.matcher(spec);
                 if (m.find()) {
                     try {
-                        float x1 = Float.parseFloat(m.group(1));
-                        float y1 = Float.parseFloat(m.group(2));
-                        float x2 = Float.parseFloat(m.group(3));
-                        float y2 = Float.parseFloat(m.group(4));
-                        yield cubicBezier(t, x1, y1, x2, y2);
+                        yield new float[]{Float.parseFloat(m.group(1)), Float.parseFloat(m.group(2)), Float.parseFloat(m.group(3)),
+                                Float.parseFloat(m.group(4))};
                     } catch (NumberFormatException ignored) {
                     }
                 }
-                yield cubicBezier(t, 0.25f, 0.1f, 0.25f, 1.0f);
+                yield EASE;
             }
         };
     }
