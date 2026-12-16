@@ -280,13 +280,13 @@ final class ControlPainter {
     void drawFieldsetElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
                                      Corners radii, ClipRect normalizedClip, float fontHVal, float ox, float oy,
                                      ItemProps partsEvents, ItemProps passiveBorderEvents,
-                                     BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
+                                     BorderSpec border, RenderMeta baseMeta, float rOff,
                                      int transDur, AnimationSpec colorBgAnim, List<BoxDecorations.Shadow> shadows) {
         SceneLayer legend = PaintSupport.renderedLegend(box, null);
         float shift = legend == null ? 0 : Math.max(0, (legend.h - box.bT) / 2);
         decor.withBounds(box, decor.bounds.px(), decor.bounds.py() + shift, box.w, Math.max(0, box.h - shift), false,
                 () -> decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy,
-                        partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows));
+                        partsEvents, passiveBorderEvents, border, baseMeta, rOff, transDur, colorBgAnim, shadows));
     }
 
     /** 箱の {@code object-position} を要素の字の大きさとビューポートで解いた置き場所（M9-3B ②）。 */

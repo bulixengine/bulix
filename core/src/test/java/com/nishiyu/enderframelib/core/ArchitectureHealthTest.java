@@ -265,10 +265,11 @@ class ArchitectureHealthTest {
     /**
      * エンジンのモジュールの本体（コードの識別子と文字列・資源の CSS と HTML。注釈は数えない）が持つホスト（Minecraft）の名前
      * （計画書 M6a-3・決定 DL）。Minecraft の要素の既定のスタイルは MOD の {@code ElementProvider#styleSheet}（利用者の層）、書体の名前・
-     * テーマ・資源の名前空間・設定は MOD が持つ。段組みの局所変数 {@code mc} は名前に数えない。
+     * テーマ・資源の名前空間・設定は MOD が持つ。段組みの局所変数 {@code mc} は名前に数えない。MOD のゴーストの品物の属性
+     * {@code data-ghost-*} は MOD の重ね描き（{@code GhostItemOverlay}）が読み、エンジンの描画は読まない（M9-3B ②）。
      */
     static final Pattern HOST_NAME = Pattern.compile(
-            "(?i)minecraft|mojang|neoforge|(?<![\\w-])-{0,2}mc-[a-z]|\\bmc_[a-z]|enderframe_ui|enderframelib:");
+            "(?i)minecraft|mojang|neoforge|(?<![\\w-])-{0,2}mc-[a-z]|\\bmc_[a-z]|enderframe_ui|enderframelib:|data-ghost-");
 
     static List<String> hostNames(Path root) throws IOException {
         List<String> hits = new ArrayList<>();
@@ -314,7 +315,7 @@ class ArchitectureHealthTest {
 
     @Test
     void hostNamePatternCatchesEachForm() {
-        for (String s : List.of("\"minecraft:air\"", ".mc-slot { }", "var(--mc-red)", "<mc-scene>", "MC_ASCENT", "/data/x/enderframe_ui/", "\"enderframelib:dark.css\"", "NeoForge")) {
+        for (String s : List.of("\"minecraft:air\"", ".mc-slot { }", "var(--mc-red)", "<mc-scene>", "MC_ASCENT", "/data/x/enderframe_ui/", "\"enderframelib:dark.css\"", "NeoForge", "\"data-ghost-item\"")) {
             assertTrue(HOST_NAME.matcher(s).find(), "拾う: " + s);
         }
         for (String s : List.of("Multicol.Columns mc = null;", "boolean[] mc = map();", "/assets/enderframelib/css/ua.css", "emc-x", "promc-x")) {

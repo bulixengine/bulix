@@ -79,7 +79,6 @@ public final class PaintParts {
         FIXED[PaintKeys.PART_SCROLLBAR_TRACK_H - FIXED_BASE] = "_sb_ht";
         FIXED[PaintKeys.PART_PROGRESS - FIXED_BASE] = "_progress";
         FIXED[PaintKeys.PART_CIRCLE_BORDER - FIXED_BASE] = "_cb";
-        FIXED[PaintKeys.PART_GHOST_IMAGE - FIXED_BASE] = "_ghost_img";
         FIXED[PaintKeys.PART_SCROLLBAR_NODE_V - FIXED_BASE] = "_scrollv";
         FIXED[PaintKeys.PART_SCROLLBAR_NODE_H - FIXED_BASE] = "_scrollh";
         FIXED[PaintKeys.PART_SCROLL_CONTENT - FIXED_BASE] = "_scrollc";

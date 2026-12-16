@@ -10,7 +10,6 @@
 #   dom-tag: 要素の名前と節から引く要素の定義の読み（M9-3C で 0。箱の def を読む）
 #   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。残りは M8-9・M9-3・M9-4 で 0）
 css-parse/core/paint/BoxAnimation.java | 14
-css-parse/core/paint/BoxDecorationPainter.java | 1
 retokenize/core/css/CompiledDeclarations.java | 3
 retokenize/core/css/CssParser.java | 2
 retokenize/core/css/DeclarationMemo.java | 1

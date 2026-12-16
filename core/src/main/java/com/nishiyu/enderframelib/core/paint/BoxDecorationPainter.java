@@ -10,7 +10,6 @@ import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
-import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 
 import java.util.List;
@@ -383,7 +382,7 @@ public final class BoxDecorationPainter {
     void drawDefaultBlockElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
                                          Corners radii, ClipRect normalizedClip, float fontHVal, float ox, float oy,
                                          ItemProps partsEvents, ItemProps passiveBorderEvents,
-                                         BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
+                                         BorderSpec border, RenderMeta baseMeta, float rOff,
                                          int transDur, AnimationSpec colorBgAnim, List<BoxDecorations.Shadow> shadows) {
         long bgKey = PaintSupport.partKey(box, PaintKeys.PART_BG);
 
@@ -421,17 +420,6 @@ public final class BoxDecorationPainter {
             // border-image（9-slice）が描ければ、枠線の通常の描画に代わる（枠線の太さは配置にそのまま効く）
             if (!layerImages.drawBorderImage(elements, box, id, normalizedClip, passiveBorderEvents, fontHVal, ox, oy)) {
                 drawBorder(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
-            }
-        }
-
-        if (box.values().attrs().containsKey("data-ghost-item")) {
-            String ghostItem = box.values().attrs().get("data-ghost-item").trim();
-            // 空の品物（Minecraft の minecraft:air など）を描かないのはホストの画像の読み手が決める（MinecraftHostTextures。M6a-3）
-            if (!ghostItem.isEmpty()) {
-                float iconX = bounds.x(box) + (bounds.w(box) - 16) / 2;
-                float iconY = bounds.y(box) + (bounds.h(box) - 16) / 2;
-                long ghostKey = PaintSupport.partKey(box, PaintKeys.PART_GHOST_IMAGE);
-                addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, iconX, iconY, 16, 16, "item:" + ghostItem, color, 0, partsEvents, 0, 0.85f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, innerMeta, ghostKey);
             }
         }
     }

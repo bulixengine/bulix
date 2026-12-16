@@ -314,7 +314,7 @@ final class BoxItemPainter {
 
             switch (box.def.part()) { // 見た目の部品は要素の定義が決める（M9-3C。要素の名前を読まない）
                 case MEDIA -> { // 箱の背景・枠は既定の箱と同じ（背景は枠の箱いっぱい。background-image も）、中身は内容の箱
-                    decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);
+                    decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, rOff, transDur, colorBgAnim, shadows);
                     controls.drawMediaElement(elements, box, color, fallbackRadius, partsEvents, border, innerMeta, transDur, colorBgAnim);
                 }
                 case GAUGE -> NativeControls.drawGauge(elements, decor.bounds, box, color, bgColor, fallbackRadius, partsEvents, baseMeta, transDur, colorBgAnim);
@@ -325,23 +325,23 @@ final class BoxItemPainter {
                 case INPUT -> {
                     if (isPlainRange(box)) {
                         // appearance: none のレンジは作者の CSS で描いた箱に、つまみ（::-webkit-slider-thumb は部品のまま）だけを重ねる
-                        decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);
+                        decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, rOff, transDur, colorBgAnim, shadows);
                         NativeControls.drawRange(elements, decor.bounds, box, color, false, partsEvents, border, baseMeta, transDur, colorBgAnim);
                     } else if (isPlainToggle(box)) {
                         // appearance: none のチェックボックス・ラジオボタンは普通の箱（作者の枠線・背景だけで描き、印は無い）
-                        decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);
+                        decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, rOff, transDur, colorBgAnim, shadows);
                     } else {
                         controls.drawInputElement(elements, box, id, color, bgColor, fallbackRadius, fontHVal, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                     }
                 }
-                case FIELDSET -> controls.drawFieldsetElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);
+                case FIELDSET -> controls.drawFieldsetElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, rOff, transDur, colorBgAnim, shadows);
                 case SCENE -> controls.drawSceneElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                 case NONE -> {
                     if (TablePartBackground.cells(box) instanceof float[] cells) { // 行・行グループの背景はセルの中だけ（M8-9 ④）
                         TablePartBackground.draw(decor, elements, box, id, color, bgColor, normalizedClip, radii, border, fontHVal, ox, oy, partsEvents,
                                 passiveBorderEvents, baseMeta, transDur, colorBgAnim, cells);
                     } else {
-                        decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);
+                        decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, rOff, transDur, colorBgAnim, shadows);
                     }
                 }
             }

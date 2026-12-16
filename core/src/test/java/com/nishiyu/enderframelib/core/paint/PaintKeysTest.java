@@ -244,7 +244,6 @@ class PaintKeysTest {
                 PaintKeys.PART_SCROLLBAR_TRACK_H,
                 PaintKeys.PART_PROGRESS,
                 PaintKeys.PART_CIRCLE_BORDER,
-                PaintKeys.PART_GHOST_IMAGE,
                 PaintKeys.PART_SCROLLBAR_NODE_V,
                 PaintKeys.PART_SCROLLBAR_NODE_H,
                 PaintKeys.PART_SCROLL_CONTENT
