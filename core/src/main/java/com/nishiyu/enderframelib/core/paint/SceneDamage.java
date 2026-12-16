@@ -183,6 +183,11 @@ public final class SceneDamage {
             out.setFull("canvas-background");
             return;
         }
+        if (curCanvas != null && !PaintSupport.sameCanvasImages(PaintSupport.rootElement(prevScene.root), PaintSupport.rootElement(scene.root),
+                prevCanvas, curCanvas)) { // キャンバスの全面に敷く画像の基準の箱・画像が変わった（M9-3B ②）
+            out.setFull("canvas-background-images");
+            return;
+        }
         this.dynA = prevDyn;
         this.dynB = cur;
         try {

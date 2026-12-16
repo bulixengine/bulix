@@ -213,6 +213,21 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
         return mine;
     }
 
+    /**
+     * 子の層 {@code c} を、描く範囲に依らず今の位置に置いた箱（無ければ null）。キャンバスの背景の画像の基準にする根の要素を、走査がその箱へ
+     * 下りる前に引く（M9-3B ②。描く範囲で根の要素の箱を飛ばしても、キャンバスの画像は全面に描く）。
+     */
+    WalkBox placedChild(SceneLayer c) {
+        if (c == null) return null;
+        SceneChildren sc = layer.children;
+        for (int k = 0; k < sc.chunks.length; k++) {
+            for (SceneLayer l : sc.chunks[k].layers) {
+                if (l == c) return createChild(c, sc.chunkX[k], sc.chunkY[k], null);
+            }
+        }
+        return null;
+    }
+
     private WalkBox createChild(SceneLayer c, float chunkOx, float chunkOy, float[] mine) {
         WalkBox k = placeChild(c, chunkOx, chunkOy, mine);
         k.readUnbuilt = readUnbuilt;

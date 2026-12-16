@@ -140,6 +140,12 @@ public final class SceneTraversal {
     private PropertyTrees dynamic;
     /** 背景をキャンバスに譲る要素の層（シーンから引く。描く範囲で飛ばした子の箱からは引かない。M3e-7）。 */
     private SceneLayer canvasSource;
+    /**
+     * 合成の効果（フィルター・不透明度など）を持つ根の要素の層（無ければ null）: キャンバスの背景の画像を根のグループの中、根の要素の自分の背景として描く
+     * （Compositing 1 §3.3 の根のグループ。M9-3B ②）。範囲は {@link #canvasArea}。
+     */
+    private SceneLayer canvasImageHost;
+    private BoxDecorations.Rect canvasArea;
     private Set<HtmlNode> followedScrollers = Set.of();
     private final List<Content> contents = new ArrayList<>();
     /** 錨の ID → 組むときに足す移動量（中身の節・つまみ・中身の中の sticky。最初の錨にだけ）。 */
@@ -205,6 +211,7 @@ public final class SceneTraversal {
         this.moves.clear();
         this.followedScrollers = SceneAnchorFollow.followedScrollers(scene);
         this.canvasSource = null;
+        this.canvasImageHost = null;
         this.out = v;
         this.composer.beginWalk();
         this.composer.out = v;
@@ -217,17 +224,7 @@ public final class SceneTraversal {
                     canvasBg = source.style.typed().backgroundColor();
                     canvasSource = source;
                 }
-                if (canvasBg != 0x00000000) {
-                    long key = source != null && source.paintHandle() > 0
-                            ? PaintKeys.keyOf(source.paintHandle(), com.nishiyu.enderframelib.core.paint.model.PaintParts.CANVAS_BG)
-                            : PaintKeys.keyOf(com.nishiyu.enderframelib.core.paint.model.PaintParts.CANVAS_BG_ID);
-                    OpList bg = new OpList();
-                    bg.beginFinal();
-                    PaintSupport.addElement(bg, ElementType.RECT, top.x(), top.y(),
-                            Math.max(top.w(), rootW), Math.max(top.h(), rootH), "", 0, canvasBg, EMPTY_PROPS,
-                            0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, RenderMeta.EMPTY, key);
-                    composer.composeFinal(bg, null);
-                }
+                drawCanvas(top, source, canvasBg);
                 Ctx cc = enterChildren(top, null, null, null);
                 runKids(top, cc, KIDS_ROOT);
             } else if (isVisible(top)) {
@@ -244,6 +241,8 @@ public final class SceneTraversal {
             this.composer.out = null;
             this.composer.release();
             this.canvasSource = null;
+            this.canvasImageHost = null;
+            this.canvasArea = null;
             this.followedScrollers = Set.of();
             this.moves.clear();
         }
@@ -492,6 +491,39 @@ public final class SceneTraversal {
         return !l.contentVisibilityAuto() || dynamic.scroll.nearViewport(box.x(), box.y(), box.w(), box.h());
     }
 
+    /**
+     * キャンバスの背景: 色（背景を譲った要素の色。無ければ既定）と、背景の画像の層（CSS Backgrounds 3 §2.11.1。根の要素の箱を基準に、キャンバスの
+     * うち見えている所〔ビューポート〕だけに敷く。文書の長さに比例させない。文書のスクロールは全面を描き直す。M9-3B ②）。根の要素が合成の効果を
+     * 持つなら、画像は根のグループの中に根の要素が描く（{@link #canvasImageHost}）。何も描かなければ確保しない。
+     */
+    private void drawCanvas(WalkBox top, SceneLayer source, int canvasBg) {
+        float canvasW = Math.max(top.w(), rootW), canvasH = Math.max(top.h(), rootH);
+        boolean images = PaintSupport.hasCanvasImages(source);
+        if (canvasBg == 0x00000000 && !images) return;
+        OpList bg = new OpList();
+        bg.beginFinal();
+        if (canvasBg != 0x00000000) {
+            long key = source != null && source.paintHandle() > 0
+                    ? PaintKeys.keyOf(source.paintHandle(), com.nishiyu.enderframelib.core.paint.model.PaintParts.CANVAS_BG)
+                    : PaintKeys.keyOf(com.nishiyu.enderframelib.core.paint.model.PaintParts.CANVAS_BG_ID);
+            PaintSupport.addElement(bg, ElementType.RECT, top.x(), top.y(), canvasW, canvasH, "", 0, canvasBg, EMPTY_PROPS,
+                    0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, RenderMeta.EMPTY, key);
+        }
+        if (images) {
+            SceneLayer html = PaintSupport.rootElement(top.layer);
+            float cx0 = Math.max(top.x(), 0f), cy0 = Math.max(top.y(), 0f);
+            canvasArea = new BoxDecorations.Rect(cx0, cy0, Math.max(0f, Math.min(top.x() + canvasW, rootW) - cx0),
+                    Math.max(0f, Math.min(top.y() + canvasH, rootH) - cy0));
+            if (html != null && html.effects != null) {
+                canvasImageHost = html;
+            } else {
+                WalkBox rootElement = top.placedChild(html != null ? html : source);
+                if (rootElement != null) painter.drawCanvasImages(bg, source, rootElement.layer, rootElement.x(), rootElement.y(), canvasArea);
+            }
+        }
+        if (bg.size() > 0) composer.composeFinal(bg, null);
+    }
+
     // ---- 箱自身・子の文脈 ----
 
     private void drawOwn(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref, LayerSpec spec) {
@@ -501,7 +533,7 @@ public final class SceneTraversal {
         // background-clip: text の背景は、組み立てが背景の項目の並びの直後にマスクの文字を差し込む（M9-3B ②）
         if (BoxDecorations.clipsText(box.style())) composer.clipText = clipTextMasks.begin(box, origin, out);
         try {
-            if (!ops.isEmpty() && box.layer != canvasSource) {
+            if (!ops.isEmpty() && box.layer != canvasSource && box.layer != canvasImageHost) {
                 // 層に記憶した命令に、今の位置・クリップ・親の錨・祖先の文字色を足す
                 composer.composeLayer(ops, box, origin, clip, parentId, pref, spec, painter.anim);
             } else {
@@ -509,8 +541,10 @@ public final class SceneTraversal {
                 scratch.beginLocal(box.x(), box.y());
                 fragIds.set(0);
                 WalkBox op = box.originParent();
+                painter.canvasImages(box.layer == canvasImageHost ? canvasSource : null, canvasArea);
                 painter.drawBox(scratch, box.layer, box.x(), box.y(), op != null ? op.x() : 0f, op != null ? op.y() : 0f,
                         null, null, origin != null, ownNode, box.layer == canvasSource);
+                painter.canvasImages(null, null);
                 composer.composeLocal(scratch, origin, clip, parentId, pref, box, spec, box, painter.anim);
             }
         } finally {

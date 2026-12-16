@@ -66,6 +66,30 @@ final class LayerImagePainter {
     void drawImageLayers(OpList elements, SceneLayer box, String id, List<BoxDecorations.BackgroundLayer> layers,
                                  String idInfix, int frag, ClipRect clip, Corners radii, BorderSpec border, ItemProps events,
                          float fontHVal, float ox, float oy) {
+        drawLayers(elements, box, box, null, id, layers, idInfix, frag, clip, radii, border, events, fontHVal, ox, oy);
+    }
+
+    /**
+     * キャンバスの背景の画像（CSS Backgrounds 3 §2.11.1。M9-3B ②）: 背景を譲った要素 {@code source} の背景の層を、根の要素 {@code root}（置いた層）の
+     * 箱で大きさと位置を決め、描く範囲をキャンバスの全面 {@code canvas} にして描く（{@code background-clip} は読まない。文字で切る層も切らない）。
+     * 項目の鍵は {@code source} の背景の層のもの（{@code source} の箱は自分の背景の画像を描かない。{@code BoxDecorationPainter#canvasOwner}）。
+     * {@code events} は項目の付帯情報（親の錨。null なら何も持たず、キャンバスの色と同じく根の下に置く）。
+     */
+    void drawCanvasLayers(OpList elements, SceneLayer source, SceneLayer root, BoxDecorations.Rect canvas, ItemProps events) {
+        drawLayers(elements, source, root, canvas, source.key(), BoxDecorations.layersView(source.style, owner.devicePixelRatio()), "_bgl", -1,
+                null, null, null, events != null ? events : canvasEvents, Math.max(1f, source.style.fontSizePx()), 0.5f, 0.5f);
+    }
+
+    /** キャンバスの画像の項目の付帯情報（当たり判定はシーンの層が答えるので、何も持たない）。 */
+    private final ItemProps canvasEvents = new ItemProps();
+
+    /**
+     * @param areaBox   大きさと位置の基準の箱（{@code background-origin} の箱を取る。ふつうは {@code box}）
+     * @param paintArea 描く範囲（null なら {@code box} の {@code background-clip} の箱）
+     */
+    private void drawLayers(OpList elements, SceneLayer box, SceneLayer areaBox, BoxDecorations.Rect paintArea, String id,
+                            List<BoxDecorations.BackgroundLayer> layers, String idInfix, int frag, ClipRect clip, Corners radii,
+                            BorderSpec border, ItemProps events, float fontHVal, float ox, float oy) {
         int rootW = owner.rootW(), rootH = owner.rootH();
         float devicePixelRatio = owner.devicePixelRatio();
         boolean maskLayers = "_mask".equals(idInfix);
@@ -74,7 +98,7 @@ final class LayerImagePainter {
             for (int i = layers.size() - 1; i >= 0; i--) {
                 BoxDecorations.BackgroundLayer layer = layers.get(i);
                 // background-clip: text の層の項目は、走査器が文字の形で切る層にまとめる（M9-3B ②。DrawOps#CLIP_TEXT）
-                elements.clipText = !maskLayers && layer.clip() == LayerBoxes.Box.TEXT;
+                elements.clipText = !maskLayers && paintArea == null && layer.clip() == LayerBoxes.Box.TEXT;
                 String url = layer.url();
                 com.nishiyu.enderframelib.core.css.CssGradient.Gradient gradient = layer.gradient();
                 if (url == null && gradient == null) continue;
@@ -89,12 +113,13 @@ final class LayerImagePainter {
                 NaturalSize intrinsic = url == null ? null : imageSize(box, url);
                 // image-set() の解像度（2x なら画像の画素数の半分が CSS px の大きさ）
                 if (intrinsic != null) intrinsic = intrinsic.per(layer.density());
-                BoxDecorations.Rect paint = bounds.area(box, layer.clip());
-                Corners paintRadii = layer.clip() == LayerBoxes.Box.BORDER_BOX || layer.clip() == LayerBoxes.Box.TEXT ? radii : border.innerRadii();
+                BoxDecorations.Rect paint = paintArea != null ? paintArea : bounds.area(box, layer.clip());
+                Corners paintRadii = paintArea != null ? null
+                        : layer.clip() == LayerBoxes.Box.BORDER_BOX || layer.clip() == LayerBoxes.Box.TEXT ? radii : border.innerRadii();
                 RenderMeta imageMeta = null;
                 RenderMeta exactMeta = null;
 
-                BoxDecorations.Grid grid = BoxDecorations.tiles(layer, bounds.area(box, layer.origin()), paint,
+                BoxDecorations.Grid grid = BoxDecorations.tiles(layer, bounds.area(areaBox, layer.origin()), paint,
                         intrinsic, rootW, rootH, box.style.fontSizePx(), box.style.rootFontSizePx());
                 if (grid == null) continue;
                 int part = 0;
