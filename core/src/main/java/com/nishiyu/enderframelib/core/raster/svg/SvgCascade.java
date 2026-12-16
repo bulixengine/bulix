@@ -12,8 +12,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 文書のスタイルシートの規則が SVG の要素へ与える提示属性の宣言（M8-8 ② で {@link SvgRenderer} から分けた）。セレクタは生きた木の祖先まで
- * 照らすので、描く前（写すとき。{@link SvgSnapshot}）に 1 度だけ求め、描き手は求めた表だけを読む。
+ * 文書のスタイルシートの規則が SVG の要素へ与える提示属性と CSS だけのプロパティ（{@link SvgRenderer#CSS_ONLY}）の宣言（M8-8 ② で
+ * {@link SvgRenderer} から分けた）。セレクタは生きた木の祖先まで照らすので、描く前（写すとき。{@link SvgSnapshot}）に 1 度だけ求め、描き手は求めた表だけを読む。
  */
 final class SvgCascade {
     private static final int MAX_DEPTH = 32 * 4;
@@ -41,7 +41,7 @@ final class SvgCascade {
                     || !r.containerQueries.isEmpty()) continue;
             if (r.parsedSelector() == null) continue;
             for (String k : r.properties.keySet()) {
-                if (SvgRenderer.PRESENTATION.contains(k)) {
+                if (SvgRenderer.declarable(k)) {
                     out.add(r);
                     break;
                 }
@@ -64,7 +64,7 @@ final class SvgCascade {
             if (!SelectorMatcher.matches(r.parsedSelector(), el)) continue;
             for (Map.Entry<String, String> d : r.properties.entrySet()) {
                 String k = d.getKey().toLowerCase(Locale.ROOT);
-                if (!SvgRenderer.PRESENTATION.contains(k)) continue;
+                if (!SvgRenderer.declarable(k)) continue;
                 String v = d.getValue().replace("!important", "").trim();
                 if (!v.isEmpty() && !v.contains("var(")) out.put(k, v);
             }

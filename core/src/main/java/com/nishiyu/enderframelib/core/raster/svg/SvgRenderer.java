@@ -32,7 +32,8 @@ import java.util.Set;
  * {@code fill} / {@code stroke} とその不透明度・線幅・端・結合・マイター・破線・{@code fill-rule}・{@code opacity}（グループは
  * 別のビットマップに描いて重ねる）、{@code linearGradient} / {@code radialGradient}（{@code gradientUnits} /
  * {@code gradientTransform} / {@code spreadMethod} / {@code href} の継承）、{@code clip-path}（基本図形と {@code <clipPath>}）と
- * {@code mask}（{@code <mask>}。{@link SvgEffects}）、CSS の {@code transform}（{@link SvgTransforms}）、{@code currentColor}、
+ * {@code mask}（{@code <mask>}。{@link SvgEffects}）、CSS の {@code transform}・{@code transform-origin}・{@code transform-box}・個別の変形
+ * プロパティ（{@link SvgTransforms}）、{@code currentColor}、
  * 提示属性と {@code style} 属性（宣言の優先は style が上）。
  *
  * スタイルシートの規則（ページの {@code <style>}・{@code svg} 内の {@code <style>}）は、セレクタが一致した要素の提示属性として
@@ -60,7 +61,14 @@ public final class SvgRenderer {
             "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray",
             "stroke-dashoffset", "color", "font-size", "font-family", "font-weight", "font-style", "text-anchor",
             "visibility", "clip-rule", "opacity", "display", "stop-color", "stop-opacity", "clip-path", "mask", "mask-image",
-            "mask-type", "transform");
+            "mask-type", "transform", "transform-origin");
+    /**
+     * CSS だけの宣言（提示属性を持たない。規則と {@code style} 属性から読む）。{@code rotate} は {@code <text>} の属性と同じ名前なので、属性を
+     * 変換として読まない。
+     */
+    static final Set<String> CSS_ONLY = Set.of("transform-box", "translate", "rotate", "scale");
+    /** 変換の属性は SVG の字句で別に読む（{@link SvgTransforms}。CSS の値が読めなければ属性へ戻る）。 */
+    private static final Set<String> TRANSFORM_ATTRIBUTES = Set.of("transform", "transform-origin");
 
     CanvasRenderingContext2D ctx;
     private FontResolver fonts;
@@ -295,9 +303,21 @@ public final class SvgRenderer {
         }
     }
 
-    /** 要素の変換: {@code style} 属性・規則の CSS の {@code transform} が読めればそれ、でなければ {@code transform} 属性（{@link SvgTransforms#of}）。 */
+    /**
+     * 要素の変換（{@link SvgTransforms#of}）: {@code style} 属性・規則の CSS の値と属性の字句を分けて読み、{@code transform-box} の参照の箱
+     * （{@code view-box} は今のビューポート、{@code fill-box}・{@code stroke-box} は {@link SvgBounds}）と {@code transform-origin} を掛ける。
+     */
     Matrix2D transformOf(HtmlNode el, Style st) {
-        return SvgTransforms.of(st.local("transform"), el.getAttribute("transform"));
+        return SvgTransforms.of(el, st::local, kind -> switch (kind) {
+            case VIEW -> new double[]{0, 0, vpW, vpH};
+            case FILL -> SvgBounds.of(this, el, st, false);
+            case STROKE -> SvgBounds.of(this, el, st, true);
+        });
+    }
+
+    /** 規則と {@code style} 属性から読む宣言か（提示属性と CSS だけの宣言）。 */
+    static boolean declarable(String k) {
+        return PRESENTATION.contains(k) || CSS_ONLY.contains(k);
     }
 
     /** {@code mask}（無ければ {@code mask-image}）の値。{@code none} は null。 */
@@ -353,8 +373,10 @@ public final class SvgRenderer {
             ctx.transform(at.a(), at.b(), at.c(), at.d(), at.e(), at.f());
             vpW = vb[2];
             vpH = vb[3];
-        } else {
+        } else { // viewBox が無くても入れ子の svg は新しいビューポート（割合の長さと view-box の基準。WPT の transform-box/view-box-nested）
             ctx.translate(x, y);
+            vpW = w;
+            vpH = h;
         }
         renderChildren(el, st, depth);
         vpW = pw;
@@ -639,7 +661,7 @@ public final class SvgRenderer {
             if (v != null) s.inheritedValues.put(k, v);
         }
         for (String k : PRESENTATION) {
-            String v = k.equals("transform") ? null : el.getAttribute(k); // 変換の属性は SVG の字句（transformOf）
+            String v = TRANSFORM_ATTRIBUTES.contains(k) ? null : el.getAttribute(k); // 変換の属性は SVG の字句（transformOf）
             if (v != null) s.own.put(k, v.trim());
         }
         Map<String, String> fromRules = declared.get(el);
@@ -651,7 +673,7 @@ public final class SvgRenderer {
                 if (colon <= 0) continue;
                 String k = decl.substring(0, colon).trim().toLowerCase(Locale.ROOT);
                 String v = decl.substring(colon + 1).trim().replace("!important", "").trim();
-                if (PRESENTATION.contains(k) && !v.isEmpty()) s.own.put(k, v);
+                if (declarable(k) && !v.isEmpty()) s.own.put(k, v);
             }
         }
         // currentColor は color の確定後に引く（color 自体が currentColor / inherit のときは親のまま）

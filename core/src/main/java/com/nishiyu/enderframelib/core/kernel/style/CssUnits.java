@@ -160,6 +160,23 @@ public final class CssUnits {
         return i; // 指数の e（1e3）は後ろに数字が続くので、末尾の英字の並びに入らない
     }
 
+    /**
+     * 割合の字句 {@code text}（{@code 50%}・{@code -12.5%}。前後の空白を除いた）の {@code %} の前の数（{@code 50%} は 50）。割合でない・数が
+     * 読めない・有限でなければ NaN。
+     */
+    public static double percent(String text) {
+        int n = text.length();
+        if (n < 2 || text.charAt(n - 1) != '%') return Double.NaN;
+        char last = text.charAt(n - 2);
+        if (!(last >= '0' && last <= '9' || last == '.')) return Double.NaN; // 1d%・Infinity% のような Java だけの字句は読まない
+        try {
+            double v = Double.parseDouble(text.substring(0, n - 1));
+            return Double.isFinite(v) ? v : Double.NaN;
+        } catch (NumberFormatException e) {
+            return Double.NaN;
+        }
+    }
+
     /** 寸法の字句 {@code text}（前後の空白を除いた）の単位。単位が無い・知らない単位は null。 */
     public static Unit unitOf(String text) {
         int at = unitStart(text);

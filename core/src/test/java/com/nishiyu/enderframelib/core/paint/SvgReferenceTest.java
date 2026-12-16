@@ -61,6 +61,21 @@ class SvgReferenceTest {
         assertEquals(RED, nonzero[(20 + 50) * W + 20 + 50], "nonzero は同じ向きの輪を塗る");
     }
 
+    /**
+     * {@code <clipPath>} の子の CSS の変換は {@code transform-origin} のまわりに掛ける（{@code clip-path-svg-child-transform-origin}。文書の要素の
+     * {@code clip-path: url(#id)} を解く {@code SvgClipPaths} も {@code SvgTransforms#of} を通る）。以前は原点を 0 0 に置いた。
+     */
+    @Test
+    void aChildRotatesAboutItsTransformOrigin() {
+        String clip = "<style>#r { transform: rotate(90deg); transform-origin: %s }</style><svg height='0'>"
+                + "<clipPath id='c'><rect id='r' x='10' width='40' height='40'/></clipPath></svg>";
+        // (40,0) を中心に回す: 矩形 x 10〜50・y 0〜40 は x 0〜40・y -30〜10 へ。箱の中は 40×10
+        int[] about = render(BOX.formatted("clip-path:url(#c)") + clip.formatted("40px 0"));
+        assertEquals(40 * 10, count(about, RED));
+        assertEquals(RED, about[(20 + 5) * W + 20 + 20]);
+        assertEquals(0, count(render(BOX.formatted("clip-path:url(#c)") + clip.formatted("0 0")), RED), "0 0 で回すと箱の左の外");
+    }
+
     @Test
     void aMissingOrNonClipPathReferenceDoesNotClipButAnEmptyClipPathClipsEverything() {
         assertEquals(100 * 100, count(render(BOX.formatted("clip-path:url(#nothing)")), RED), "無い要素は切らない");
