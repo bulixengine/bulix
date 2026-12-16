@@ -60,7 +60,7 @@ final class BoundaryGuards {
 
     private static final String HEADER = "# BoundaryGuards の上限（M8-3。形式: 番人/ファイル | 上限）。増やさない。0 にしたら行を消す\n"
             + "# physical・overflow・prior-node は M8-5 ①③ で 0 にした（行は無い。新しい読み手は 0 でなければならない）\n"
-            + "# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3 で 0。M8-9 ① でグリッドを 0 に。名前の重なっていた OutOfFlow#route・#reusableFor と字の Character.toLowerCase は数えない）\n"
+            + "# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3・M9-4 で 0。行は無い。名前の重なっていた OutOfFlow#route・#reusableFor と字の Character.toLowerCase は数えない）\n"
             + "# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）\n"
             + "# M8-8 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:\n"
             + "#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin・AnimationParser を 0。残りは割合の % の字句・数式の関数名・SVG・canvas・補間の M9）\n"
@@ -68,7 +68,7 @@ final class BoundaryGuards {
             + "#   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）\n"
             + "#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（dom-tag を除く。M8-8 ② で 0。M9-3D で節の同一性の札の例外も外した）\n"
             + "#   dom-tag: 要素の名前と節から引く要素の定義の読み（M9-3C で 0。箱の def を読む）\n"
-            + "#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。残りは M8-9・M9-3・M9-4 で 0）";
+            + "#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。M9-4 ③ でキーフレーム・緩急を型付きにして 0。行は無い）";
 
     private static final String PHYS = "(?:(?:margin|padding|border)(?:Top|Right|Bottom|Left)(?:Width|Style|Color)?|width|height|minWidth|maxWidth"
             + "|minHeight|maxHeight|top|right|bottom|left)";

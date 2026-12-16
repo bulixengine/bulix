@@ -40,7 +40,7 @@ public final class AnimationParser {
         float iterations = 1.0f;
         String direction = "normal";
         String fill = "none";
-        String easing = EasingFunction.DEFAULT_EASING;
+        String easing = null;
         boolean paused = false;
 
         if (shorthand != null && !"none".equalsIgnoreCase(shorthand.trim())) {
@@ -105,7 +105,7 @@ public final class AnimationParser {
         String playProp = r.animationPlayState;
         if (playProp != null && !playProp.isBlank()) paused = playProp.trim().equalsIgnoreCase("paused");
 
-        return AnimationTiming.of(name, duration, delay, iterations, direction, fill, easing, paused);
+        return AnimationTiming.of(name, duration, delay, iterations, direction, fill, EasingFunction.of(easing), paused);
     }
 
     /**
@@ -116,7 +116,7 @@ public final class AnimationParser {
         List<String> properties = new ArrayList<>();
         List<Integer> durations = new ArrayList<>();
         List<Integer> delays = new ArrayList<>();
-        List<String> easings = new ArrayList<>();
+        List<EasingFunction> easings = new ArrayList<>();
 
         VisualStyle r = style.typed().visual;
         String shorthand = r.transition;
@@ -125,7 +125,7 @@ public final class AnimationParser {
                 properties.add("none");
                 durations.add(0);
                 delays.add(0);
-                easings.add(EasingFunction.DEFAULT_EASING);
+                easings.add(EasingFunction.EASE);
             } else {
                 // 字句の木（CssSyntax の値の記憶）を直接たどり、組ごと・語ごとの文字列を作らない（M9-4 ①。再スタイルのたびに読む）
                 List<CssSyntax.ComponentValue> cv = CssSyntax.parseComponentValues(shorthand);
@@ -156,7 +156,7 @@ public final class AnimationParser {
         String easingList = r.transitionTimingFunction;
         if (easingList != null && !easingList.isBlank()) {
             easings.clear();
-            for (String t : CssSyntax.parseCommaList(easingList)) easings.add(t.toLowerCase(Locale.ROOT));
+            for (String t : CssSyntax.parseCommaList(easingList)) easings.add(EasingFunction.of(t.toLowerCase(Locale.ROOT)));
         }
 
         List<TransitionTiming> out = new ArrayList<>(properties.size());
@@ -164,7 +164,7 @@ public final class AnimationParser {
             out.add(new TransitionTiming(properties.get(i),
                     durations.isEmpty() ? 0 : durations.get(i % durations.size()),
                     delays.isEmpty() ? 0 : delays.get(i % delays.size()),
-                    easings.isEmpty() ? EasingFunction.DEFAULT_EASING : easings.get(i % easings.size())));
+                    easings.isEmpty() ? EasingFunction.EASE : easings.get(i % easings.size())));
         }
         return out;
     }
@@ -196,11 +196,11 @@ public final class AnimationParser {
      * 1 つ目は長さ、2 つ目は遅れ、緩急の語・関数は緩急、ほかの語はプロパティ（小文字）。
      */
     private static void shorthandEntry(List<CssSyntax.ComponentValue> cv, int from, int to, List<String> properties,
-                                       List<Integer> durations, List<Integer> delays, List<String> easings) {
+                                       List<Integer> durations, List<Integer> delays, List<EasingFunction> easings) {
         String property = "all";
         int duration = 0;
         int delay = 0;
-        String easing = EasingFunction.DEFAULT_EASING;
+        String easing = null;
         int times = 0;
         boolean any = false;
         for (int i = from; i < to; i++) {
@@ -225,7 +225,7 @@ public final class AnimationParser {
         properties.add(property);
         durations.add(duration);
         delays.add(delay);
-        easings.add(easing);
+        easings.add(EasingFunction.of(easing));
     }
 
     private static boolean isEasing(String lower) {

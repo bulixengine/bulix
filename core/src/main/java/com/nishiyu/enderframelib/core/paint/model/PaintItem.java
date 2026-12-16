@@ -53,6 +53,10 @@ public interface PaintItem {
 
     float rotate();
 
+    /**
+     * 箱の遷移のうち最も遅く終わる組の長さ（ms。遷移が無ければ 0）。部品が遷移を受けるか（曲線を引くか）と描き続ける長さを決める。遷移の時間・緩急・
+     * 対象のプロパティは曲線がスタイルの組（{@code TransitionStarts}）から持つ（M9-4 ③。項目は運ばない）。
+     */
     int transitionDuration();
 
     AnimationSpec animDef();
@@ -190,10 +194,4 @@ public interface PaintItem {
     float skew();
 
     boolean relativeOrigin();
-
-    int transitionDelayMs();
-
-    String transitionEasing();
-
-    String transitionProperty();
 }

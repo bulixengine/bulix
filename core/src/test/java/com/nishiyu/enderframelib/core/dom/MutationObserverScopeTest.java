@@ -15,6 +15,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** MutationObserver が Document 単位に閉じ、static 状態を持たないことの検証。 */
 public class MutationObserverScopeTest {
 
+    /**
+     * API の {@code MutationObserver.create} は実行時（{@code EngineContext} の読み込み）が実装を結ぶ。単独で走らせても、ほかの試験が先に読み込んだ
+     * かどうかに依らないように、ここで実行時を読み込む（以前は実行の振り分けで先に走ると落ちた）。
+     */
+    @org.junit.jupiter.api.BeforeAll
+    static void loadRuntime() {
+        com.nishiyu.enderframelib.core.EngineContext.global();
+    }
+
     private static MutationObserver.Init attrs() {
         return MutationObserver.Init.builder().attributes(true).subtree(true).build();
     }

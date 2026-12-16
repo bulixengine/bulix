@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.SceneSource;
 import com.nishiyu.enderframelib.core.paint.SceneTraversal;
 import com.nishiyu.enderframelib.core.paint.WalkAnchor;
-import com.nishiyu.enderframelib.core.css.model.Keyframes;
+import com.nishiyu.enderframelib.core.css.Keyframes;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;

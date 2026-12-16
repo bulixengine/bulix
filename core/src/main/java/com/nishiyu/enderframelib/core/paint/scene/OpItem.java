@@ -62,13 +62,12 @@ public final class OpItem implements PaintItem {
     float shadowBlur, skew;
     ShadowShape shape;
     ShaderGradient gradient;
-    String font, easing, property;
+    String font;
     TextProps textProps;
     ItemFigure figure;
     com.nishiyu.enderframelib.core.paint.model.Tiling imageTiling;
     com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition;
     LayerSpec layerSpec;
-    int delayMs;
 
     // ---- 毎フレームの文脈（組み立てが書く） ----
     private int x, y, w, h;
@@ -91,7 +90,7 @@ public final class OpItem implements PaintItem {
         text = null; content = null; anim = null; owner = null;
         clearMeta();
         metaClip = null; radii = null; circle = null; rounded = null; parentId = null; shape = null; gradient = null;
-        font = null; textProps = null; figure = null; imageTiling = null; objectPosition = null; easing = null; property = null; layerSpec = null;
+        font = null; textProps = null; figure = null; imageTiling = null; objectPosition = null; layerSpec = null;
         clip = null; ownClip = null; parentOverride = null; layerOverride = null;
     }
 
@@ -256,9 +255,6 @@ public final class OpItem implements PaintItem {
 
     @Override public float skew() { return (mf & MetaWords.SKEW) != 0 ? skew : 0f; }
     @Override public boolean relativeOrigin() { return (mf & MetaWords.RELATIVE_ORIGIN) != 0; }
-    @Override public int transitionDelayMs() { return (mf & MetaWords.DELAY) != 0 ? delayMs : 0; }
-    @Override public String transitionEasing() { return (mf & MetaWords.EASING) != 0 ? easing : null; }
-    @Override public String transitionProperty() { return (mf & MetaWords.PROPERTY) != 0 ? property : null; }
 
     /**
      * 算出値の {@code pointer-events: none} を付帯情報に持つか（描画は読まない。当たり判定はシーンから答える。テストの道具が部品に載ったことを

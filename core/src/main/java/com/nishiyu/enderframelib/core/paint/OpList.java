@@ -36,7 +36,7 @@ final class OpList {
      * {@link PaintSupport#addElement} が {@link DrawOps#INHERIT_TEXT_COLOR_ANIM} の印に替える）。中身は空のアニメーションと同じ。
      */
     static final AnimationSpec TEXT_COLOR_ANIM_FROM_ANCESTORS = new AnimationSpec(
-            1, 0, 1.0f, AnimationSpec.Direction.NORMAL, AnimationSpec.FillMode.NONE, "ease", 0, List.of());
+            1, 0, 1.0f, AnimationSpec.Direction.NORMAL, AnimationSpec.FillMode.NONE, com.nishiyu.enderframelib.core.css.model.EasingFunction.EASE, 0, List.of());
 
     /** 層の局所座標で集めているか。 */
     boolean local;

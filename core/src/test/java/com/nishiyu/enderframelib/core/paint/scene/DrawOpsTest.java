@@ -64,9 +64,6 @@ class DrawOpsTest {
         assertEquals(Float.floatToRawIntBits(h.shadowBlur()), Float.floatToRawIntBits(item.shadowBlur()), what + "shadowBlur");
         assertSame(h.shadowShape(), item.shadowShape(), what + "shadowShape");
         assertSame(h.shaderGradient(), item.shaderGradient(), what + "gradient");
-        assertEquals(h.transitionDelayMs(), item.transitionDelayMs(), what + "delay");
-        assertEquals(h.transitionEasing(), item.transitionEasing(), what + "easing");
-        assertEquals(h.transitionProperty(), item.transitionProperty(), what + "property");
         assertEquals(h.pointerEventsNone(), item.pointerEventsNone(), what + "pointerEventsNone");
     }
 
@@ -97,7 +94,8 @@ class DrawOpsTest {
     void everyFieldRoundTripsAndMissingFieldsReadAsDefaults() {
         DrawOpsBuilder b = new DrawOpsBuilder();
         ItemContent content = new VideoContent(true, false);
-        AnimationSpec anim = new AnimationSpec(1, 0, 1.0f, AnimationSpec.Direction.NORMAL, AnimationSpec.FillMode.NONE, "ease", 0, List.of());
+        AnimationSpec anim = new AnimationSpec(1, 0, 1.0f, AnimationSpec.Direction.NORMAL, AnimationSpec.FillMode.NONE,
+                com.nishiyu.enderframelib.core.css.model.EasingFunction.EASE, 0, List.of());
         b.add(ElementType.IMAGE, DrawOps.ORIGIN_SELF | DrawOps.BASE_ORIGIN_PARENT, ImageFitMode.COVER, 0x1234_0000_5678L,
                 1.5f, -2.25f, 30f, 40f, "a.png", 0xFF112233, 0x80FFFFFF, content, 4, 0.5f, 3f, -4f, 1.5f, -1f, 45f, 250, anim, META,
                 null, false, 0f, 0f, -1);
@@ -331,7 +329,7 @@ class DrawOpsTest {
                 .shadow(2.5f + seed, new ShadowShape(false, 1f, 2f, 3f, 4f, 0f, 0f, 0f, 0f))
                 .shaderGradient(new ShaderGradient(ShaderGradient.LINEAR, 1f, 0f, 0f, 0f, 0f, 0f,
                         new float[]{0f, 1f}, new float[]{1f}, new int[]{0xFF000000, 0xFFFFFFFF}))
-                .pointerEventsNone(true).transition(40 + seed, "ease-in", "opacity").skew(-7f).relativeOrigin(true).fontFamily("Mono")
+                .pointerEventsNone(true).skew(-7f).relativeOrigin(true).fontFamily("Mono")
                 .text(new com.nishiyu.enderframelib.core.paint.model.TextProps(300 + seed, true, 1.5f + seed, "kern=0", 87.5f,
                         3, true, 2f, 0xFF112233, com.nishiyu.enderframelib.core.paint.model.TextBlock.FIELD))
                 .figure(com.nishiyu.enderframelib.core.paint.model.ItemFigure.builder()

@@ -46,7 +46,7 @@ final class V3Frame {
     /** 組み立て器とシーンを組む道具が共有する整形の文脈（全体の作り直しで作り直す）。 */
     private LayoutSession session;
     /** シーンを組んだ文書のキーフレーム（{@link SceneEmitter} と描画器の列の組み立てが同じ実体を引く）。 */
-    private Map<String, com.nishiyu.enderframelib.core.css.model.Keyframes> keyframes = Map.of();
+    private Map<String, com.nishiyu.enderframelib.core.css.Keyframes> keyframes = Map.of();
     private ScrollState scroll;
     private DisplayScene scene;
     /**
@@ -282,7 +282,7 @@ final class V3Frame {
     }
 
     /** シーンを組んだ文書のキーフレーム（描画器が列を組むときに引く。{@link SceneEmitter} と同じ実体）。 */
-    Map<String, com.nishiyu.enderframelib.core.css.model.Keyframes> keyframes() {
+    Map<String, com.nishiyu.enderframelib.core.css.Keyframes> keyframes() {
         return keyframes;
     }
 

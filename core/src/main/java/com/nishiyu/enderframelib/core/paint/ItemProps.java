@@ -6,8 +6,6 @@ import com.nishiyu.enderframelib.core.paint.scene.DrawOpsBuilder;
 
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.model.*;
-import static com.nishiyu.enderframelib.core.paint.BoxAnimation.applyTransitionEvents;
-import com.nishiyu.enderframelib.core.paint.BoxAnimation.TransitionSpec;
 
 /**
  * 項目の生成器が 1 つの要素の部品群に共通して付ける情報: 型付きの描画の付帯情報（親の錨・影・グラデーション・遷移など）と置換の中身の指定
@@ -28,9 +26,6 @@ final class ItemProps {
         private ShaderGradient shaderGradient;
         private boolean shaderGradientLocal;
         private boolean pointerEventsNone;
-        private int transitionDelayMs;
-        private String transitionEasing;
-        private String transitionProperty;
         private float skew;
         private boolean relativeOrigin;
         private String fontFamily;
@@ -50,9 +45,6 @@ final class ItemProps {
             this.shaderGradient = src.shaderGradient;
             this.shaderGradientLocal = src.shaderGradientLocal;
             this.pointerEventsNone = src.pointerEventsNone;
-            this.transitionDelayMs = src.transitionDelayMs;
-            this.transitionEasing = src.transitionEasing;
-            this.transitionProperty = src.transitionProperty;
             this.skew = src.skew;
             this.relativeOrigin = src.relativeOrigin;
             this.fontFamily = src.fontFamily;
@@ -71,9 +63,6 @@ final class ItemProps {
             this.shaderGradient = null;
             this.shaderGradientLocal = false;
             this.pointerEventsNone = false;
-            this.transitionDelayMs = 0;
-            this.transitionEasing = null;
-            this.transitionProperty = null;
             this.skew = 0f;
             this.relativeOrigin = false;
             this.fontFamily = null;
@@ -102,9 +91,6 @@ final class ItemProps {
             this.shaderGradient = src.shaderGradient;
             this.shaderGradientLocal = src.shaderGradientLocal;
             this.pointerEventsNone = src.pointerEventsNone;
-            this.transitionDelayMs = src.transitionDelayMs;
-            this.transitionEasing = src.transitionEasing;
-            this.transitionProperty = src.transitionProperty;
             this.skew = src.skew;
             this.relativeOrigin = src.relativeOrigin;
             this.fontFamily = src.fontFamily;
@@ -135,7 +121,7 @@ final class ItemProps {
         void writeHints(DrawOpsBuilder.Hints h) {
             long key = parentKey == 0L && parentId != null && !parentId.isEmpty() ? PaintKeys.keyOf(parentId) : parentKey;
             h.clear().parent(parentId, key).shadow(shadowBlur, shadowShape).shaderGradient(shaderGradient)
-                    .pointerEventsNone(pointerEventsNone).transition(transitionDelayMs, transitionEasing, transitionProperty)
+                    .pointerEventsNone(pointerEventsNone)
                     .skew(skew).relativeOrigin(relativeOrigin).fontFamily(fontFamily).text(text).figure(figure).imageTiling(imageTiling)
                     .objectPosition(objectPosition);
         }
@@ -247,40 +233,19 @@ final class ItemProps {
             return this;
         }
 
-        ItemProps transition(int delayMs, String easing, String property) {
-            if (this.transitionDelayMs != delayMs
-                    || !java.util.Objects.equals(this.transitionEasing, easing)
-                    || !java.util.Objects.equals(this.transitionProperty, property)) {
-                this.transitionDelayMs = delayMs;
-                this.transitionEasing = easing;
-                this.transitionProperty = property;
-            }
-            return this;
-        }
-
-    static ItemProps populateForParts(ItemProps partsEvents, SceneLayer box, String id, TransitionSpec transSpec) {
+    static ItemProps populateForParts(ItemProps partsEvents, SceneLayer box, String id) {
         partsEvents.reset();
         long nodeKey = box.paintHandle() > 0 ? PaintKeys.nodeKeyOf(box.paintHandle()) : 0L; // 生成した箱は節を持たない（鍵は文字列から）
         partsEvents.parentId(id, nodeKey);
-        applyTransitionEvents(partsEvents, transSpec);
         String fontFamily = box.style.typed().inherited.fontFamily;
         if (fontFamily != null) partsEvents.fontFamily(fontFamily);
         partsEvents.text(PaintSupport.fontProps(box.style));
         return partsEvents;
     }
 
-    static ItemProps forPassiveBorder(String id, TransitionSpec transSpec) {
-        return forPassiveBorder(id, 0L, transSpec);
-    }
-
-    static ItemProps forPassiveBorder(String id, long parentKey, TransitionSpec transSpec) {
-        return populateForPassiveBorder(new ItemProps(), id, parentKey, transSpec);
-    }
-
-    static ItemProps populateForPassiveBorder(ItemProps passive, String id, long parentKey, TransitionSpec transSpec) {
+    static ItemProps populateForPassiveBorder(ItemProps passive, String id, long parentKey) {
         passive.reset();
         passive.parentId(id, parentKey);
-        applyTransitionEvents(passive, transSpec);
         return passive;
     }
 }
