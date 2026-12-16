@@ -45,9 +45,27 @@ public class CompoundInterpolatorTest {
         // 数が違うときは、短いほうを埋める
         assertEquals("0 0 15px 0px red, 0px 0px 10px 0px rgba(0, 0, 255, 0.5)",
                 at("box-shadow", "0 0 10px red, 0 0 20px blue", "0 0 20px red", 0.5));
-        assertEquals("3px 3px 1px 0px #f0f", at("text-shadow", "0 0 0 #f0f", "6px 6px 2px #f0f", 0.5));
+        // text-shadow は広がりを持たない（M9-4 ③。以前は 4 つの長さを書いた）
+        assertEquals("3px 3px 1px #f0f", at("text-shadow", "0 0 0 #f0f", "6px 6px 2px #f0f", 0.5));
+        assertNull(at("text-shadow", "0 0 0 1px #f0f", "6px 6px 2px #f0f", 0.5)); // 広がりを書いた文字の影は読まない
         assertNull(at("box-shadow", "0 0 4px red", "inset 0 0 4px red", 0.5)); // inset が違う
-        assertNull(at("box-shadow", "0 0 4px", "0 0 4px red", 0.5)); // currentcolor と色は補間しない
+        // 省いた色（currentcolor）と色の組は、呼び手が要素の色を書き足してから渡す（StyleAnimator）
+        assertNull(at("box-shadow", "0 0 4px", "0 0 4px red", 0.5));
+        assertEquals("0 0 4px rgb(0, 0, 255)", CompoundInterpolator.withColor("box-shadow", "0 0 4px", "rgb(0, 0, 255)"));
+        assertEquals("1px 1px red, 2px 2px rgb(0, 0, 255)", CompoundInterpolator.withColor("text-shadow", "1px 1px red, 2px 2px", "rgb(0, 0, 255)"));
+        assertEquals("none", CompoundInterpolator.withColor("box-shadow", "none", "rgb(0, 0, 255)"));
+        // calc() は 1 つの長さ（M9-4 ③。以前は色と読んで影ごと捨てた）
+        assertEquals("calc((calc(2px + 2px)) * 0.5 + (0px) * 0.5) 2px 0px 0px red",
+                at("box-shadow", "calc(2px + 2px) 4px red", "0 0 red", 0.5));
+    }
+
+    @Test
+    public void dropShadowKeepsAValidFunctionThroughout() {
+        // drop-shadow() の長さは 2〜3 個（M9-4 ③。以前は広がりを足した 4 個を書き、フィルタ全体が無効になって補間の途中で影が消えた）
+        assertEquals("drop-shadow(2px 2px 2px #800080)", at("filter", "drop-shadow(0 0 0 red)", "drop-shadow(4px 4px 4px blue)", 0.5));
+        assertEquals("drop-shadow(2px 2px 2px rgba(0, 0, 255, 0.5))", at("filter", "none", "drop-shadow(4px 4px 4px blue)", 0.5));
+        assertEquals("drop-shadow(4px 4px 4px rgb(1, 2, 3))", CompoundInterpolator.withColor("filter", "drop-shadow(4px 4px 4px)", "rgb(1, 2, 3)"));
+        assertEquals("blur(2px) drop-shadow(1px 1px red)", CompoundInterpolator.withColor("filter", "blur(2px) drop-shadow(1px 1px red)", "blue"));
     }
 
     @Test
@@ -70,7 +88,9 @@ public class CompoundInterpolatorTest {
         assertEquals("polygon(0 50%, 100% 50%, 50% 50%)", at("clip-path", "polygon(0 0, 100% 0, 50% 100%)", "polygon(0 100%, 100% 100%, 50% 0)", 0.5));
         assertNull(at("clip-path", "inset(0)", "circle(50%)", 0.5)); // 図形が違う
         assertNull(at("clip-path", "polygon(0 0, 1px 1px, 2px 0)", "polygon(0 0, 1px 1px)", 0.5)); // 頂点の数が違う
-        assertNull(at("clip-path", "inset(0 round 4px)", "inset(0)", 0.5)); // round の有無が違う
+        // round の無い側は半径 0（M9-4 ③。以前は補間せず切り替えた）
+        assertEquals("inset(0 0 0 0 round 2px)", at("clip-path", "inset(0 round 4px)", "inset(0)", 0.5));
+        assertEquals("inset(5px 5px 5px 5px round 2px 3px)", at("clip-path", "inset(0)", "inset(10px round 4px 6px)", 0.5));
     }
 
     @Test

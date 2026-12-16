@@ -393,7 +393,14 @@ public final class BoxTreeCompiler {
         boolean resolve = prev == null || restyle || ((selfKinds & SELF_STYLE) != 0 && n.nodeType != NodeType.TEXT);
         Style style;
         Style starting = null; // @starting-style の始まりのスタイル（StyleSource#resolve が返す。M7-6）
+        // 閉じた details の summary 以外の子は箱を作らない（HTML §15.5.? 。旧 RenderTreeBuilder と同じ。open の付け外しは details の
+        // 解き直しとして届き、下の kidsRestyle で子を解き直す）。解く前に決め、描かない子は補間を始めず、描いていなかった前の箱は「前のスタイルの
+        // 無い要素」として渡す（M9-4 ④。以前は種類を決める前に補間の記録へ渡し、閉じている間に @starting-style からの遷移を始めた）
+        boolean closedDetailsChild = n.nodeType == NodeType.ELEMENT && n.parent() != null && n.parent().is(ElementRole.DETAILS)
+                && !n.parent().hasAttribute("open") && !n.is(ElementRole.SUMMARY);
+        Style shownBefore = prev != null && (prev.kind != BoxKind.NONE || prev.style.facts.displayNone) ? prev.style : null;
         boolean matched = false, reinherited = false; // 要素に掛かる規則を引き直したか・継承し直しただけか
+        boolean transitionsInherited = false; // 継ぐプロパティを遷移で動かしているか（子を解き直す。M9-4 ④）
         if (n.nodeType == NodeType.TEXT) {
             style = resolve ? styles.text(parentStyle, prev != null ? prev.style : null) : prev.style;
             if (resolve) stats.restyled++;
@@ -408,25 +415,21 @@ public final class BoxTreeCompiler {
             if (re != null || !resolve) {
                 style = re != null ? re : prev.style;
             } else {
-                StyleSource.Resolved r = styles.resolve(n, parentStyle, prev != null ? prev.style : null);
+                StyleSource.Resolved r = styles.resolve(n, parentStyle, shownBefore, !closedDetailsChild);
                 style = r.style();
                 starting = r.starting();
+                transitionsInherited = r.transitionsInherited();
             }
         } else {
             style = Style.DEFAULT;
             if (resolve) stats.restyled++;
         }
         if (prev != null) style = style.shareEqualGroups(prev.style); // 2. 継承の打ち切り
-        BoxKind kind = BoxKind.of(n, style, (flow & ITEM) != 0);
+        BoxKind kind = closedDetailsChild ? BoxKind.NONE : BoxKind.of(n, style, (flow & ITEM) != 0);
         // 補間の始まりはここで決める（M3d-6）: 解き直した要素の新旧の群を == で比べる。箱を作っていなかった節は初めてとして渡す
         if (resolve && n.nodeType == NodeType.ELEMENT) {
             styles.changed(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT,
                     prev != null && prev.kind != BoxKind.NONE ? prev.style : null, kind != BoxKind.NONE ? style : null, starting);
-        }
-        // 閉じた details の summary 以外の子は箱を作らない（HTML §15.5.? 。旧 RenderTreeBuilder と同じ。open の付け外しは details の
-        // 解き直しとして届き、下の kidsRestyle で子を解き直す）
-        if (kind != BoxKind.NONE && n.parent() != null && n.parent().is(ElementRole.DETAILS) && !n.parent().hasAttribute("open") && !n.is(ElementRole.SUMMARY)) {
-            kind = BoxKind.NONE;
         }
         // 継承し直しただけで部分木が台帳に載っていない要素は、属性と子孫の DOM も前回のまま（属性の変化は自身の STYLE として届く）なので、
         // 属性の写しは前回の値（M3d-2）
@@ -443,7 +446,7 @@ public final class BoxTreeCompiler {
             boolean usable = prev != null && prev.kind != BoxKind.NONE && prev.kind != BoxKind.TEXT;
             boolean kidsRestyle = !usable || style.inherited != prev.style.inherited || style.inheritedPaint != prev.style.inheritedPaint
                     || style.custom != prev.style.custom
-                    || (resolve && n.is(ElementRole.DETAILS));
+                    || (resolve && n.is(ElementRole.DETAILS)) || transitionsInherited;
             // 子の解き直しの理由が継承する値の変化だけなら、子は継承し直してよい（--*・details・縦書きの文脈・容器の変化は全部を解く）
             // inherit キーワードは要素にしか効かない（文字の節のスタイルは親の継承群だけで決まる）
             boolean elemRestyle = usable && usesInherit && style != prev.style;
@@ -608,10 +611,13 @@ public final class BoxTreeCompiler {
     /** 疑似要素 {@code which} の箱。{@code item} は持ち主の箱が flex・grid のコンテナ（疑似要素が項目）か（M7-4c）。 */
     private BoxNode pseudo(BoxNode.Pseudo which, HtmlNode owner, Style style, BoxNode prevOwner, boolean item) {
         BoxNode prev = prevOwner != null ? prevOwner.pseudoChild(which) : null;
-        BoxNode b = PseudoBoxes.build(which, owner, style, prev, styles, counters, counterStyles, viewportMoved, item);
+        StyleSource.Resolved resolved = styles.pseudo(owner, style, which == BoxNode.Pseudo.AFTER, prev != null ? prev.style : null);
+        BoxNode b = PseudoBoxes.build(which, owner, resolved, prev, styles, counters, counterStyles, viewportMoved, item);
         int kind = which == BoxNode.Pseudo.AFTER ? com.nishiyu.enderframelib.core.css.StyleMotionLog.AFTER
                 : com.nishiyu.enderframelib.core.css.StyleMotionLog.BEFORE;
-        if (b != prev) styles.changed(owner, kind, prev != null ? prev.style : null, b != null ? b.style : null, null); // 疑似要素の補間の始まり（M3d-6）
+        // 疑似要素の補間の始まり（M3d-6）。初めて作る疑似要素は @starting-style のスタイルから（M9-4 ④）
+        if (b != prev) styles.changed(owner, kind, prev != null ? prev.style : null, b != null ? b.style : null,
+                b != null && resolved != null ? resolved.starting() : null);
         if (b != null) b = b.withMotionStacking(stackingMotion.has(owner, kind)); // 走っている補間の重ねの文脈（M3g-7）
         if (b != null && b != prev) stats.rebuiltBoxes++;
         return b;

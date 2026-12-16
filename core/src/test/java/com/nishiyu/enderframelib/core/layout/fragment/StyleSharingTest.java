@@ -156,7 +156,7 @@ class StyleSharingTest {
         for (HtmlNode c : n.children()) {
             if (c.nodeType != NodeType.ELEMENT || c.isPseudoNode()) continue;
             if ("card".equals(c.getAttribute("class"))) continue; // 容器の問い合わせは組み立ての中でだけ解ける（容器の列は組み立てが積む）
-            Style st = s.resolve(c, parent, null).style();
+            Style st = s.resolve(c, parent, null, true).style();
             out.put(c, st);
             resolve(s, c, st, out);
         }

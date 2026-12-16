@@ -20,7 +20,8 @@ final class CompoundInterpolator {
         return switch (property) {
             case "background-position", "object-position", "transform-origin", "perspective-origin" -> positions(from, to, t);
             case "background-size" -> sizes(from, to, t);
-            case "box-shadow", "text-shadow" -> shadows(from, to, t);
+            case "box-shadow" -> shadows(from, to, t, true);
+            case "text-shadow" -> shadows(from, to, t, false);
             case "filter", "backdrop-filter" -> filters(from, to, t);
             case "clip-path" -> clipPath(from, to, t);
             default -> null;
@@ -55,13 +56,46 @@ final class CompoundInterpolator {
         return ValueInterpolator.interpolate("color", a, b, t);
     }
 
-    private static final java.util.regex.Pattern LENGTH = java.util.regex.Pattern.compile("[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:%|[a-zA-Z]+)?");
-
-    /** 長さ・割合か（単位の無い数は 0 だけ）。 */
+    /** 長さ・割合か（単位の無い数は 0 だけ）。{@code calc()} ほかの数式の関数も 1 つの長さ（M9-4 ③。以前は色と読んで影ごと捨てた）。 */
     private static boolean isLength(String s) {
-        if (!LENGTH.matcher(s).matches()) return false;
-        char last = s.charAt(s.length() - 1);
-        return !(Character.isDigit(last) || last == '.') || Double.parseDouble(s) == 0;
+        if (isMath(s)) return true;
+        // [+-]? (数字+ (. 数字*)? | . 数字+) (% | 英字+)? を割り当てなしで読む（影の補間で語ごとに呼ぶ。以前は正規表現の Matcher を毎回作った）
+        int i = 0, n = s.length();
+        if (i < n && (s.charAt(i) == '+' || s.charAt(i) == '-')) i++;
+        int intStart = i;
+        while (i < n && isDigit(s.charAt(i))) i++;
+        boolean intDigits = i > intStart;
+        if (i < n && s.charAt(i) == '.') {
+            int frac = ++i;
+            while (i < n && isDigit(s.charAt(i))) i++;
+            if (!intDigits && i == frac) return false;
+        } else if (!intDigits) {
+            return false;
+        }
+        int numberEnd = i;
+        if (i < n && s.charAt(i) == '%') {
+            i++;
+        } else {
+            while (i < n && isAsciiLetter(s.charAt(i))) i++;
+        }
+        if (i != n) return false;
+        if (numberEnd != n) return true; // 単位・% のある値
+        for (int j = 0; j < n; j++) if (isDigit(s.charAt(j)) && s.charAt(j) != '0') return false; // 単位の無い数は 0 だけ
+        return true;
+    }
+
+    private static boolean isDigit(char c) {
+        return c >= '0' && c <= '9';
+    }
+
+    private static boolean isAsciiLetter(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    }
+
+    /** 数式の関数 1 つ（{@code calc(…)}・{@code min(…)}・{@code max(…)}・{@code clamp(…)}）か。 */
+    private static boolean isMath(String s) {
+        int open = s.indexOf('(');
+        return open > 0 && s.endsWith(")") && LengthResolver.isMathFunction(s.substring(0, open));
     }
 
     // ------------------------------------------------------------------ 位置
@@ -176,9 +210,13 @@ final class CompoundInterpolator {
         return out;
     }
 
-    private static String shadows(String from, String to, double t) {
-        List<Shadow> a = from.equalsIgnoreCase("none") ? new ArrayList<>() : shadowList(from, true);
-        List<Shadow> b = to.equalsIgnoreCase("none") ? new ArrayList<>() : shadowList(to, true);
+    /**
+     * 影の並びの補間。{@code spread} が偽（{@code text-shadow}・{@code drop-shadow()}）なら広がりを読まず書かない（M9-4 ③。以前は 4 つの長さを
+     * 書き、{@code drop-shadow()} は値全体が無効になって補間の途中で影が消えた）。
+     */
+    private static String shadows(String from, String to, double t, boolean spread) {
+        List<Shadow> a = from.equalsIgnoreCase("none") ? new ArrayList<>() : shadowList(from, spread);
+        List<Shadow> b = to.equalsIgnoreCase("none") ? new ArrayList<>() : shadowList(to, spread);
         if (a == null || b == null) return null;
         // 短いほうは、相手と同じ向きの「影なし」（色は相手の色で不透明度 0）で埋める
         while (a.size() < b.size()) a.add(zero(b.get(a.size())));
@@ -187,15 +225,54 @@ final class CompoundInterpolator {
         for (int i = 0; i < a.size(); i++) {
             Shadow p = a.get(i), q = b.get(i);
             if (p.inset != q.inset) return null;
-            String x = lp(p.x, q.x, t), y = lp(p.y, q.y, t), blur = lp(p.blur, q.blur, t), spread = lp(p.spread, q.spread, t);
-            if (x == null || y == null || blur == null || spread == null) return null;
+            String x = lp(p.x, q.x, t), y = lp(p.y, q.y, t), blur = lp(p.blur, q.blur, t), sp = spread ? lp(p.spread, q.spread, t) : null;
+            if (x == null || y == null || blur == null || (spread && sp == null)) return null;
             String c;
             if (p.color == null && q.color == null) c = null;
-            else if (p.color == null || q.color == null) return null; // currentcolor と色は補間しない
+            else if (p.color == null || q.color == null) return null; // 省略した色（currentcolor）は呼び手が要素の色で書いてから渡す（withColor）
             else if ((c = color(p.color, q.color, t)) == null) return null;
-            out.add((p.inset ? "inset " : "") + x + " " + y + " " + blur + " " + spread + (c == null ? "" : " " + c));
+            out.add((p.inset ? "inset " : "") + x + " " + y + " " + blur + (spread ? " " + sp : "") + (c == null ? "" : " " + c));
         }
         return String.join(", ", out);
+    }
+
+    /**
+     * 値 {@code value} の色を省いた影（{@code box-shadow}・{@code text-shadow} の影と {@code drop-shadow()}）に、要素の色 {@code colorText} を書き足した
+     * 字句（M9-4 ③。省いた色は {@code currentcolor}。片側だけが色を書いた組を補間するため、呼び手が両端を要素の色で書いてから渡す）。足す所が
+     * 無ければ {@code value} のまま。
+     */
+    /** 影の色を省けるプロパティ（{@link #withColor} が書き足しうる）か。 */
+    static boolean carriesColor(String property) {
+        return switch (property) {
+            case "box-shadow", "text-shadow", "filter", "backdrop-filter" -> true;
+            default -> false;
+        };
+    }
+
+    static String withColor(String property, String value, String colorText) {
+        if (value == null || colorText == null) return value;
+        return switch (property) {
+            case "box-shadow", "text-shadow" -> {
+                if (value.equalsIgnoreCase("none")) yield value;
+                List<String> parts = new ArrayList<>();
+                for (String part : splitTop(value, ',')) {
+                    Shadow s = shadow(part, property.equals("box-shadow"));
+                    parts.add(s != null && s.color == null ? part + " " + colorText : part);
+                }
+                yield String.join(", ", parts);
+            }
+            case "filter", "backdrop-filter" -> {
+                List<Fn> fns = value.equalsIgnoreCase("none") ? null : functions(value);
+                if (fns == null) yield value;
+                List<String> out = new ArrayList<>();
+                for (Fn f : fns) {
+                    Shadow s = f.name.equals("drop-shadow") ? shadow(f.arg, false) : null;
+                    out.add(f.name + "(" + (s != null && s.color == null ? f.arg + " " + colorText : f.arg) + ")");
+                }
+                yield String.join(" ", out);
+            }
+            default -> value;
+        };
     }
 
     private static Shadow zero(Shadow like) {
@@ -276,7 +353,7 @@ final class CompoundInterpolator {
                     Double x = degrees(p.arg.isEmpty() ? "0deg" : p.arg), y = degrees(q.arg.isEmpty() ? "0deg" : q.arg);
                     yield x == null || y == null ? null : ValueInterpolator.format(x + (y - x) * t) + "deg";
                 }
-                case "drop-shadow" -> shadows(p.arg, q.arg, t);
+                case "drop-shadow" -> shadows(p.arg, q.arg, t, false);
                 default -> null;
             };
             if (v == null) return null;
@@ -334,8 +411,8 @@ final class CompoundInterpolator {
         }
         String out = String.join(" ", sides);
         if (a[4] != null || b[4] != null) {
-            if (a[4] == null || b[4] == null) return null;
-            List<String> ra = splitTop(a[4], ' '), rb = splitTop(b[4], ' ');
+            // round の無い側は半径 0（CSS Shapes 1 §3.1。以前は補間せず切り替えた）
+            List<String> ra = splitTop(a[4] != null ? a[4] : zeros(b[4]), ' '), rb = splitTop(b[4] != null ? b[4] : zeros(a[4]), ' ');
             if (ra.size() != rb.size() || ra.size() > 4) return null;
             List<String> radii = new ArrayList<>();
             for (int i = 0; i < ra.size(); i++) {
@@ -346,6 +423,13 @@ final class CompoundInterpolator {
             out += " round " + String.join(" ", radii);
         }
         return out;
+    }
+
+    /** 半径の並び {@code radii} と同じ数の 0（{@code /} の縦の半径も同じ形）。 */
+    private static String zeros(String radii) {
+        StringBuilder sb = new StringBuilder();
+        for (String w : splitTop(radii, ' ')) sb.append(sb.isEmpty() ? "" : " ").append(w.equals("/") ? "/" : "0px");
+        return sb.toString();
     }
 
     private static String[] insetParts(String arg) {

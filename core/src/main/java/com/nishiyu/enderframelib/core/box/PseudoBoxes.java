@@ -29,12 +29,13 @@ final class PseudoBoxes {
      * 疑似要素 1 つの箱（作らないなら null）。{@code prev} は前回の同じ種類の箱、{@code counters} はカウンタを使う文書でだけ非 null
      * （疑似要素自身のカウンタの宣言を当ててから {@code content} を評価する）。{@code viewportMoved} はビューポートの大きさが前回から
      * 変わったか（ビューポートの単位を使う疑似要素は前回の箱・レイアウトの入力の箱を使い回さない。{@code BoxTreeCompiler} と同じ）。
-     * {@code item} は持ち主の箱が flex・grid のコンテナか（疑似要素は項目になり、外側の表示型がブロックになる。M7-4c）。
+     * {@code item} は持ち主の箱が flex・grid のコンテナか（疑似要素は項目になり、外側の表示型がブロックになる。M7-4c）。{@code resolved} は
+     * {@link StyleSource#pseudo} で解いた疑似要素のスタイル（箱を作らないなら null。始まりのスタイルは呼び手が補間の記録へ渡す。M9-4 ④）。
      */
-    static BoxNode build(BoxNode.Pseudo which, HtmlNode owner, Style ownerStyle, BoxNode prev, StyleSource styles, Counters counters,
+    static BoxNode build(BoxNode.Pseudo which, HtmlNode owner, StyleSource.Resolved resolved, BoxNode prev, StyleSource styles, Counters counters,
                          CounterStyles counterStyles, boolean viewportMoved, boolean item) {
-        Style st = styles.pseudo(owner, ownerStyle, which == BoxNode.Pseudo.AFTER, prev != null ? prev.style : null);
-        if (st == null) return null;
+        if (resolved == null) return null;
+        Style st = resolved.style();
         if (counters != null) counters.apply(owner, st, false);
         int[] qd = Quotes.depth(owner, which == BoxNode.Pseudo.AFTER, counters);
         String raw = evaluate(st.rare.content, owner, st, qd, counters, counterStyles);

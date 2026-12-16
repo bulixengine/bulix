@@ -13,6 +13,7 @@ core/css/CounterStyles.java#LOWER_GREEK | IMMUTABLE_TABLE | 静的初期化で�
 core/css/CounterStyles.java#UPPER_ALPHA | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
 core/css/model/CssKeywords.java#BY_CSS_NAME | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/model/CssKeywords.java#CSS_NAMES | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/CurrentColorDependents.java#COLOR_PROPERTIES | IMMUTABLE_TABLE | currentcolor を書き直す色のプロパティの列（M9-4 ④）。宣言の表から静的初期化で作った不変の列
 core/css/CssNumbers.java#HEX | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/LengthResolver.java#ZERO_RADII_XY | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/LogicalProperties.java#TARGET | IMMUTABLE_TABLE | 論理プロパティから写りうる物理のプロパティの通し番号（M7-3a）。初期化で作った後は読むだけ

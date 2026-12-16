@@ -100,15 +100,42 @@ public class StyleResolver {
                                                    ComputedStyle parentComputedStyle, Map<String, String> env,
                                                    float rootFontSize, float rootLineHeight, int viewportW, int viewportH,
                                                    ContainerBox container, Map<String, String> animated) {
-        if (node == null || type == null || sheet == null || parentComputedStyle == null) return null;
-        if (node.nodeType != NodeType.ELEMENT || node.isPseudoNode()) return null;
-        // その疑似要素に掛かる規則が 1 つも無ければ、結果は無い（::before / ::after は生成されない。::marker / ::placeholder は
-        // 継承だけで何も宣言されず null になる）。規則が 1 つも無い文書では、要素ごとにカスケードを解かない
-        // （リストの項目・入力欄ごとに 920 B の表を作っていた）
-        if (!sheet.index().hasPseudoRules(type)) return null;
-        Style parent = parentComputedStyle.typed();
-        StyleTable raw = resolveDeclarations(node, type, parent, sheet, stateLookup);
+        if (!pseudoApplies(node, type, sheet, parentComputedStyle)) return null;
+        StyleTable raw = resolveDeclarations(node, type, parentComputedStyle.typed(), sheet, stateLookup);
         if (!animated.isEmpty()) animated.forEach(raw::put);
+        return pseudoFrom(raw, node, type, sheet, stateLookup, parentComputedStyle, env, rootFontSize, rootLineHeight, viewportW, viewportH, container);
+    }
+
+    /**
+     * {@code ::before}・{@code ::after} の {@code @starting-style} の規則を加えて解いたスタイル（初めて箱を作る疑似要素の遷移の始まり。
+     * CSS Transitions 2 §3.2。M9-4 ④。以前は要素だけが始まりのスタイルを持ち、疑似要素は終点へ飛んだ）。当たる {@code @starting-style} の
+     * 規則が無い・箱を作らないなら null。
+     */
+    public static ComputedStyle resolveStartingPseudoStyle(HtmlNode node, PseudoType type, StyleSheet sheet, StateLookup stateLookup,
+                                                           ComputedStyle parentComputedStyle, Map<String, String> env,
+                                                           float rootFontSize, float rootLineHeight, int viewportW, int viewportH) {
+        if (!pseudoApplies(node, type, sheet, parentComputedStyle)) return null;
+        MatchedRules withStarting = match(node, type, sheet, stateLookup, true);
+        if (withStarting.equals(match(node, type, sheet, stateLookup, false))) return null; // @starting-style の規則が当たらない
+        StyleTable raw = cascade(withStarting, node, type, parentComputedStyle.typed(), sheet);
+        return pseudoFrom(raw, node, type, sheet, stateLookup, parentComputedStyle, env, rootFontSize, rootLineHeight, viewportW, viewportH, null);
+    }
+
+    /**
+     * 疑似要素を解く前提（要素の持ち主・規則がある）。その疑似要素に掛かる規則が 1 つも無ければ、結果は無い（::before / ::after は
+     * 生成されない。::marker / ::placeholder は継承だけで何も宣言されず null になる）。規則が 1 つも無い文書では、要素ごとにカスケードを
+     * 解かない（リストの項目・入力欄ごとに 920 B の表を作っていた）。
+     */
+    private static boolean pseudoApplies(HtmlNode node, PseudoType type, StyleSheet sheet, ComputedStyle parentComputedStyle) {
+        return node != null && type != null && sheet != null && parentComputedStyle != null && node.nodeType == NodeType.ELEMENT
+                && !node.isPseudoNode() && sheet.index().hasPseudoRules(type);
+    }
+
+    /** カスケードした疑似要素の表 {@code raw} の算出スタイル（{@code ::before}・{@code ::after} は箱を作らないなら null）。 */
+    private static ComputedStyle pseudoFrom(StyleTable raw, HtmlNode node, PseudoType type, StyleSheet sheet, StateLookup stateLookup,
+                                            ComputedStyle parentComputedStyle, Map<String, String> env, float rootFontSize,
+                                            float rootLineHeight, int viewportW, int viewportH, ContainerBox container) {
+        Style parent = parentComputedStyle.typed();
         if (container == null) {
             StateLookup lookup = stateLookup != null ? stateLookup : SelectorMatcher.STATIC_ATTRIBUTES;
             // 疑似要素にとっては、持ち主の要素もコンテナになり得る（cqw などの基準）

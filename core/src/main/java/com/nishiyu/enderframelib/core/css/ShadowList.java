@@ -118,6 +118,12 @@ public final class ShadowList {
         return s.currentColor ? current : s.argb;
     }
 
+    /** 要素の色で描く影（色を省いた・{@code currentcolor}）を持つか。 */
+    public boolean usesCurrentColor() {
+        for (Shadow s : shadows) if (s.currentColor) return true;
+        return false;
+    }
+
     /** 影 {@code i} が {@code inset} か。 */
     public boolean inset(int i) {
         return shadows.get(i).inset;
