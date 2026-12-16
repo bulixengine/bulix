@@ -313,13 +313,13 @@ public final class Win32Window implements PlatformWindow {
                     return 0;
                 }
                 case Win32.WM_NCMOUSEMOVE -> {
-                    if (wParam == Win32.HTMAXBUTTON) maxButtonPointer(hWnd, lParam);
+                    if (pageMaxButton(hWnd, wParam, lParam)) maxButtonPointer(hWnd, lParam);
                     else leaveMaxButton();
                     break; // OS にも渡す（スナップの配置）
                 }
                 case Win32.WM_NCMOUSELEAVE -> leaveMaxButton();
                 case Win32.WM_NCLBUTTONDOWN, Win32.WM_NCLBUTTONDBLCLK, Win32.WM_NCLBUTTONUP -> {
-                    if (wParam != Win32.HTMAXBUTTON) {
+                    if (!pageMaxButton(hWnd, wParam, lParam)) { // 枠つきの窓の OS のボタンも OS の既定の処理が押す
                         if (message == Win32.WM_NCLBUTTONDOWN) return modal(hWnd, message, wParam, lParam);
                         break;
                     }
@@ -475,6 +475,18 @@ public final class Win32Window implements PlatformWindow {
         } finally {
             exitModal(hWnd);
         }
+    }
+
+    /**
+     * 窓の外の出来事 {@code (hit, lParam)} が頁の示した最大化のボタンの上か: {@code HTMAXBUTTON} で、点が窓の中にある（枠つきの窓の
+     * 題の棒にある OS のボタンも {@code HTMAXBUTTON} で届くが、それは窓の中の外）。
+     */
+    private boolean pageMaxButton(long hWnd, long hit, long lParam) throws Throwable {
+        if (hit != Win32.HTMAXBUTTON) return false;
+        frame.screenToClient(hWnd, lParam, ncPoint);
+        int[] size = new int[2];
+        clientSize(size);
+        return ncPoint[0] >= 0 && ncPoint[1] >= 0 && ncPoint[0] < size[0] && ncPoint[1] < size[1];
     }
 
     /**

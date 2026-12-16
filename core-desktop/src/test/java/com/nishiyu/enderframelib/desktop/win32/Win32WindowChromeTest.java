@@ -353,6 +353,31 @@ class Win32WindowChromeTest {
         }
     }
 
+    @Test
+    void theOsMaximizeButtonOfADecoratedWindowStaysTheOs() {
+        Recorder r = new Recorder();
+        try (Win32Window w = open(WindowSpec.of("framed-max", 480, 120), r)) {
+            int[] at = null;
+            for (int y = -4; y > -60 && at == null; y -= 2) { // 題の棒の行を右から辿り、OS の最大化のボタンを探す
+                for (int x = w.pixelWidth() - 1; x > 0; x -= 2) {
+                    if (hit(w, x, y) == Win32.HTMAXBUTTON) {
+                        at = new int[] {x, y};
+                        break;
+                    }
+                }
+            }
+            assertNotNull(at, "枠つきの窓には OS の最大化のボタンがある");
+            system.pollEvents();
+            r.log.clear();
+
+            long p = screenPoint(w, at[0], at[1]);
+            w.send(Win32.WM_NCMOUSEMOVE, Win32.HTMAXBUTTON, p);
+            w.send(Win32.WM_NCLBUTTONUP, Win32.HTMAXBUTTON, p);
+            assertEquals(List.of(), r.log.stream().filter(e -> !e.startsWith("focus")).toList(),
+                    "OS のボタンの上の移動と押下は頁へ写さない（押下は OS の既定の処理が最大化する）");
+        }
+    }
+
     /** 窓の中の点（画素）の画面の座標を {@code lParam} の形に詰める。 */
     private static long screenPoint(Win32Window w, int x, int y) {
         try (Arena a = Arena.ofConfined()) {
