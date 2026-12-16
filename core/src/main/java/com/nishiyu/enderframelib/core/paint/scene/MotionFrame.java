@@ -98,19 +98,21 @@ public final class MotionFrame {
     }
 
     /**
-     * 部品 {@code el} が引く曲線（無ければ null）: 祖先から継いだ文字色のキーフレームは祖先の曲線（開始時刻は祖先の曲線が持つ）、補間を宣言した
-     * 部品は自分の節の曲線。
+     * 部品 {@code el} が引く曲線（無ければ null）: 文字は継いだ色を持つ祖先（文字色の遷移かキーフレームを宣言した最も近い箱。M9-4 ②）の曲線、
+     * 補間を宣言した部品は自分の節の曲線。
      */
     public MotionCurve itemCurve(PaintItem el) {
         if (keys.length == 0 || !(el instanceof OpItem it)) return null;
-        if (inheritsKeyframes(el)) return curve(it.animKey());
+        if (inheritsColor(el)) return curve(it.animKey());
         boolean animated = el.animDef() != null && !el.animDef().isEmpty();
         return animated || el.transitionDuration() > 0 ? curve(it.motionKey()) : null;
     }
 
-    /** 部品 {@code el} が祖先から継いだキーフレームの曲線を引くか（{@link #itemCurve}）。 */
-    public static boolean inheritsKeyframes(PaintItem el) {
-        return el instanceof OpItem it && it.animKey() != 0 && el.animDef() != null && !el.animDef().isEmpty();
+    /**
+     * 部品 {@code el} が継いだ文字色の曲線（祖先〈自分の節を含む〉の遷移・キーフレーム）を引くか（{@link #itemCurve}。引くのは文字色だけ）。
+     */
+    public static boolean inheritsColor(PaintItem el) {
+        return el instanceof OpItem it && it.animKey() != 0;
     }
 
     /** 時刻 {@code now} に動いている曲線があるか。 */

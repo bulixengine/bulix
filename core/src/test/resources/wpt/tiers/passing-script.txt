@@ -68,6 +68,7 @@ css/css-anchor-position/position-area-scroll-adjust.html
 css/css-anchor-position/position-try-switch-from-fixed-anchor.html
 css/css-anchor-position/position-visibility-anchor-visible-non-intervening-container.html
 css/css-backgrounds/animations/background-color-animation-fragmented.html
+css/css-backgrounds/animations/background-color-animation-half-opaque.html
 css/css-backgrounds/animations/background-color-animation-with-mask.html
 css/css-backgrounds/background-clip/clip-text-animated-text.html
 css/css-backgrounds/background-position-xy-three-four-values-passthru.html

@@ -129,26 +129,6 @@ public final class EasingFunction {
         return new float[]{lo < 0f ? lo - pad : 0f, hi > 1f ? hi + pad : 1f};
     }
 
-    /**
-     * 宣言文字列からイージング指定（{@code cubic-bezier(...)} またはキーワード）を抽出する。
-     * 見つからなければ {@link #DEFAULT_EASING} を返す。
-     */
-    public static String extractFromShorthand(String shorthand) {
-        if (shorthand == null || shorthand.isBlank()) return DEFAULT_EASING;
-        if (containsIgnoreCase(shorthand, "cubic-bezier(")) {
-            Matcher m = CUBIC_BEZIER_PATTERN.matcher(shorthand);
-            if (m.find()) {
-                return m.group(0).replaceAll("\\s+", "");
-            }
-        }
-        if (containsIgnoreCase(shorthand, "ease-in-out")) return "ease-in-out";
-        if (containsIgnoreCase(shorthand, "ease-out")) return "ease-out";
-        if (containsIgnoreCase(shorthand, "ease-in")) return "ease-in";
-        if (containsIgnoreCase(shorthand, "linear")) return "linear";
-        if (containsIgnoreCase(shorthand, "ease")) return "ease";
-        return DEFAULT_EASING;
-    }
-
     private static boolean containsIgnoreCase(String s, String needle) {
         int n = needle.length(), lim = s.length() - n;
         for (int i = 0; i <= lim; i++) {

@@ -32,6 +32,19 @@ public final class TestAnimator {
                 spec.direction(), spec.fillMode(), spec.easing());
     }
 
+    /** 項目の {@code transition-property} の写し（カンマ区切りの名前。null は全部）をチャネルのビットにする（{@code none} は 0）。 */
+    private static int mask(String names) {
+        if (names == null || names.isBlank()) return MotionCurve.ALL_CHANNELS;
+        int m = 0;
+        for (String n : names.split(",")) {
+            String p = n.trim().toLowerCase(java.util.Locale.ROOT);
+            if (p.equals("none")) return 0;
+            if (p.equals("all")) return MotionCurve.ALL_CHANNELS;
+            m |= com.nishiyu.enderframelib.core.css.PropertyRegistry.motionChannel(p);
+        }
+        return m;
+    }
+
     /** 項目 {@code el} の時刻 {@code now} の値（必要なら曲線を始める・替える）。 */
     public AnimatedValues valuesAt(PaintItem el, long now) {
         String id = el.id() != null ? el.id() : "";
@@ -45,8 +58,8 @@ public final class TestAnimator {
             MotionCurve cur = st.curve;
             MotionCurve.Values current = cur != null ? cur.valuesAt(now) : st.target;
             long animStart = cur != null && st.spec.equals(spec) ? cur.animStartTime() : now;
-            st = new State(MotionCurve.of(current, target, now, el.transitionDuration(), Math.max(0, el.transitionDelayMs()),
-                    MotionCurve.transitionMask(el.transitionProperty()), el.transitionEasing(), timingOf(spec), spec, animStart), target, spec);
+            st = new State(MotionCurve.of(current, target, now, el.transitionDuration(), el.transitionDelayMs(),
+                    mask(el.transitionProperty()), el.transitionEasing(), timingOf(spec), spec, animStart), target, spec);
             states.put(id, st);
         }
         AnimatedValues out = new AnimatedValues();

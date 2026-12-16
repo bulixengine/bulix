@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.api.dom.DOMRect;
 import com.nishiyu.enderframelib.core.css.AtRuleProcessor;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
@@ -164,19 +165,44 @@ public final class BoxLayoutQuery implements LayoutQuery {
         return new float[] {(float) x0, (float) y0, (float) (x1 - x0), (float) (y1 - y0)};
     }
 
-    /** 節の曲線（遷移・キーフレーム）を変形の木の時刻で引いた値（境界の矩形と同じ曲線・同じ時刻）。 */
+    /**
+     * 節の曲線（遷移・キーフレーム）を変形の木の時刻で引いた値（境界の矩形と同じ曲線・同じ時刻）。自分の曲線が文字色を動かしていなければ、色を
+     * 継いだ祖先の動いている文字色を継ぐ（描画の文字と同じ規則。文字色の遷移を宣言した祖先より先へは届かない。M9-4 ②）。
+     */
     @Nullable
     @Override
     public Moving moving(HtmlNode node) {
         TransformTree tree = properties().transform;
         if (tree.motion().isEmpty()) return null;
+        Moving own = ownMoving(node, tree);
+        if (own != null && (own.channels() & AnimationSpec.CH_COLOR) != 0) return own;
+        SceneLocation box = locatedOf(node);
+        if (box == null || box.style() == null) return own;
+        int color = box.style().typed().inheritedPaint.color;
+        for (HtmlNode a = node.parent(); a != null; a = a.parent()) {
+            SceneLocation at = locatedOf(a);
+            if (at == null || at.style() == null || at.style().typed().inheritedPaint.color != color) break;
+            Moving m = ownMoving(a, tree);
+            if (m != null && (m.channels() & AnimationSpec.CH_COLOR) != 0) {
+                return own != null ? new Moving(own.channels() | AnimationSpec.CH_COLOR, own.opacity(), own.tx(), own.ty(), own.sx(), own.sy(),
+                        own.rotateDeg(), own.skewDeg(), m.color(), own.bgColor())
+                        : new Moving(AnimationSpec.CH_COLOR, 1f, 0f, 0f, 1f, 1f, 0f, 0f, m.color(), 0);
+            }
+            if (com.nishiyu.enderframelib.core.css.TransitionStarts.declares(at.style().typed().visual)) break;
+        }
+        return own;
+    }
+
+    /** 節 {@code node} 自身の曲線の値（無い・何も動かしていなければ null）。 */
+    @Nullable
+    private Moving ownMoving(HtmlNode node, TransformTree tree) {
         com.nishiyu.enderframelib.core.paint.scene.MotionCurve c =
                 tree.motion().curve(com.nishiyu.enderframelib.core.paint.scene.MotionFrame.keyOf(node.paintHandle(), 0));
         if (c == null) return null;
         SceneLocation box = locatedOf(node);
         if (box == null || box.displayNone() || box.style() == null || box.layer().node != node) return null;
         SceneLayer layer = box.layer();
-        com.nishiyu.enderframelib.core.css.model.AnimationSpec spec = c.animation() != null ? layer.anchorAnimation() : null;
+        AnimationSpec spec = c.animation() != null ? layer.anchorAnimation() : null;
         int channels = c.channelsAt(tree.timeMs(), spec);
         if (channels == 0) return null;
         com.nishiyu.enderframelib.core.css.Style st = box.style().typed();

@@ -87,6 +87,19 @@ public class StyleResolver {
                                                    ComputedStyle parentComputedStyle, Map<String, String> env,
                                                    float rootFontSize, float rootLineHeight, int viewportW, int viewportH,
                                                    ContainerBox container) {
+        return resolvePseudoStyle(node, type, sheet, stateLookup, parentComputedStyle, env, rootFontSize, rootLineHeight, viewportW,
+                viewportH, container, Map.of());
+    }
+
+    /**
+     * {@link #resolvePseudoStyle} の、遷移・キーフレームの今の値 {@code animated}（プロパティ → 値。{@link StyleAnimator#sample}）を宣言に重ねて
+     * 解く版（疑似要素の補間。要素の {@code StyleSource#resolve} と同じ重ね方。M9-4 ②）。
+     */
+    public static ComputedStyle resolvePseudoStyle(HtmlNode node, PseudoType type, StyleSheet sheet,
+                                                   StateLookup stateLookup,
+                                                   ComputedStyle parentComputedStyle, Map<String, String> env,
+                                                   float rootFontSize, float rootLineHeight, int viewportW, int viewportH,
+                                                   ContainerBox container, Map<String, String> animated) {
         if (node == null || type == null || sheet == null || parentComputedStyle == null) return null;
         if (node.nodeType != NodeType.ELEMENT || node.isPseudoNode()) return null;
         // その疑似要素に掛かる規則が 1 つも無ければ、結果は無い（::before / ::after は生成されない。::marker / ::placeholder は
@@ -95,6 +108,7 @@ public class StyleResolver {
         if (!sheet.index().hasPseudoRules(type)) return null;
         Style parent = parentComputedStyle.typed();
         StyleTable raw = resolveDeclarations(node, type, parent, sheet, stateLookup);
+        if (!animated.isEmpty()) animated.forEach(raw::put);
         if (container == null) {
             StateLookup lookup = stateLookup != null ? stateLookup : SelectorMatcher.STATIC_ATTRIBUTES;
             // 疑似要素にとっては、持ち主の要素もコンテナになり得る（cqw などの基準）

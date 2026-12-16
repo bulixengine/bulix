@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -90,9 +91,15 @@ class StartingStyleAndMotionChannelTest {
         assertEquals(AnimationSpec.CH_BG_COLOR, PropertyRegistry.motionChannel("background"), "ショートハンドはロングハンドの和");
         assertEquals(AnimationSpec.CH_TRANSFORM, PropertyRegistry.motionChannel("TRANSLATE"), "大文字小文字を区別しない");
         assertEquals(0, PropertyRegistry.motionChannel("border-top-color"), "枠線の色は論理の側");
-        assertEquals(AnimationSpec.CH_OPACITY | AnimationSpec.CH_BG_COLOR, MotionCurve.transitionMask("opacity, background"));
-        assertEquals(MotionCurve.ALL_CHANNELS, MotionCurve.transitionMask("width, all"));
-        assertEquals(0, MotionCurve.transitionMask("none"));
+        // 遷移の組はプロパティごと（論理の側と描画の側の 1 か所。M9-4 ①）: ショートハンドはロングハンドを挙げ、none は何も始めない
+        java.util.List<TransitionTiming> specs = java.util.List.of(new TransitionTiming("opacity", 100, 0, "linear"),
+                new TransitionTiming("background", 200, 0, "linear"));
+        assertEquals(100, TransitionStarts.starting(specs, "opacity").durationMs());
+        assertEquals(200, TransitionStarts.starting(specs, "background-color").durationMs());
+        assertNull(TransitionStarts.starting(specs, "color"));
+        assertNull(TransitionStarts.starting(java.util.List.of(new TransitionTiming("none", 0, 0, "ease")), "opacity"));
+        assertEquals(300, TransitionStarts.starting(java.util.List.of(new TransitionTiming("width", 100, 0, "ease"),
+                new TransitionTiming("all", 300, 0, "ease")), "opacity").durationMs(), "後の組が勝つ");
         int union = 0;
         for (PropertyRegistry.Property p : PropertyRegistry.all()) {
             int ch = PropertyRegistry.motionChannel(p.name());

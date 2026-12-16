@@ -38,6 +38,11 @@ public final class Style {
     public final StyleFacts facts;
     /** 継承し直しの手がかり（M5-10。要素のカスケードから作った値だけが持つ。値の一部ではなく、{@link #equals} は見ない）。 */
     final InheritanceRecipe recipe;
+    /**
+     * {@code transition} の組の列（{@link TransitionStarts#of} が初めて読むときに 1 度だけ作る不変の値。記憶の鍵は {@code Style ==}。
+     * 不変の列を書くだけなので、競争して 2 度作っても同じ値。値の一部ではなく、{@link #equals} は見ない。M9-4 ①）。
+     */
+    java.util.List<TransitionTiming> transitions;
 
     private Style(InheritedStyle inherited, InheritedPaintStyle inheritedPaint, BoxGeomStyle box, VisualStyle visual,
                   FlexGridStyle flexGrid, TableStyle table, RareStyle rare, CustomProperties custom, boolean usesViewportUnits) {

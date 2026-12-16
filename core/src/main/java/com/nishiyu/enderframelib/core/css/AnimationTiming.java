@@ -19,14 +19,6 @@ public record AnimationTiming(String name, int durationMs, int delayMs, float it
         this(name, durationMs, delayMs, iterationCount, direction, fillMode, easing, false);
     }
 
-    /** {@code transition} の 1 組。{@code property} は小文字のプロパティ名、{@code all}、{@code none}。 */
-    public record Transition(String property, int durationMs, int delayMs, String easing) {
-        /** 開始までの待ちも含めて動くか。 */
-        public boolean runs() {
-            return durationMs > 0 || delayMs > 0;
-        }
-    }
-
     /** 方向と fill は CSS の語（{@code alternate}・{@code forwards} など）で渡す。読めなければ既定。 */
     public static AnimationTiming of(String name, int durationMs, int delayMs, float iterationCount,
                                      String direction, String fillMode, String easing, boolean paused) {
@@ -45,9 +37,9 @@ public record AnimationTiming(String name, int durationMs, int delayMs, float it
     }
 
     /** {@code property} に効く組。同じプロパティを指す組が複数あれば最後のものが勝つ（CSS Transitions §2）。 */
-    public static Transition transitionFor(List<Transition> transitions, String property) {
+    public static TransitionTiming transitionFor(List<TransitionTiming> transitions, String property) {
         for (int i = transitions.size() - 1; i >= 0; i--) {
-            Transition t = transitions.get(i);
+            TransitionTiming t = transitions.get(i);
             if (t.property().equals(property) || t.property().equals("all") || covers(t.property(), property)) return t;
         }
         return null;

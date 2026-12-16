@@ -223,9 +223,23 @@ public final class StyleSource {
      * {@code ::before}（{@code after} なら {@code ::after}）の算出スタイル（M1 のカスケードをそのまま呼ぶ。継承元は持ち主の要素）。
      * 箱を作らない（{@code content} が none / normal・{@code display: none}・規則が無い）なら null。
      */
-    public Style pseudo(HtmlNode owner, Style ownerStyle, boolean after) {
+    public Style pseudo(HtmlNode owner, Style ownerStyle, boolean after, Style before) {
+        ComputedStyle ownerCs = new ComputedStyle(ownerStyle);
         ComputedStyle cs = com.nishiyu.enderframelib.core.css.GeneratedContentStyles.resolve(owner, after, sheet, scope,
-                new ComputedStyle(ownerStyle), env, rootFontSize, rootLineHeight, viewportW, viewportH);
+                ownerCs, env, rootFontSize, rootLineHeight, viewportW, viewportH);
+        StyleAnimator anim = animator();
+        if (cs != null && anim != null && sheet != null) {
+            // 疑似要素の遷移・キーフレームも要素と同じ持ち手が動かす（M9-4 ②。以前は要素だけで、::before の width などは終点へ飛んだ）
+            int kind = after ? com.nishiyu.enderframelib.core.css.StyleMotionLog.AFTER : com.nishiyu.enderframelib.core.css.StyleMotionLog.BEFORE;
+            long now = ((InteractionState) lookup).animationTimeMs();
+            anim.observe(owner, kind, before == null ? null : new ComputedStyle(before), cs, ownerStyle, sheet.keyframes, now);
+            Map<String, String> values = anim.sample(owner, kind, now);
+            if (!values.isEmpty()) {
+                ComputedStyle animated = com.nishiyu.enderframelib.core.css.GeneratedContentStyles.resolve(owner, after, sheet, scope,
+                        ownerCs, env, rootFontSize, rootLineHeight, viewportW, viewportH, values);
+                if (animated != null) cs = animated;
+            }
+        }
         return cs == null ? null : Style.of(cs, ownerStyle);
     }
 

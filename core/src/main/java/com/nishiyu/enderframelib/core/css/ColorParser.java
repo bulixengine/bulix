@@ -91,8 +91,29 @@ public class ColorParser {
         return ColorFunctions.mixer(space);
     }
 
-    /** sRGB で混ぜる関数（トランジション・アニメーションの色。補間のたびに空間の名前を読み直さない。M9-3B ②）。 */
-    public static final ColorMixer SRGB = ColorFunctions.mixer("srgb");
+    /**
+     * sRGB で混ぜる関数（トランジション・アニメーションの色）。論理の側の補間（{@link ValueInterpolator}）と描画の側の曲線
+     * （{@code MotionCurve}）が同じこの 1 つを呼ぶ（M9-4 ②。以前は描画の側だけがアルファを掛けずに混ぜ、透明からの遷移が暗くなった）。
+     */
+    public static final ColorMixer SRGB = ColorParser::mixSrgb;
+
+    /**
+     * 2 色（ARGB）を sRGB のアルファを掛けた値（premultiplied）で混ぜる（CSS Color 4 §12.3。{@code color-mix(in srgb, …)} と同じ式）。
+     * {@code t} は 0 で {@code from}、1 で {@code to}（緩急の行き過ぎで外へ出てもよく、成分は 0〜255 に収める）。確保しない（描くフレームが毎回呼ぶ）。
+     */
+    public static int mixSrgb(int from, int to, double t) {
+        if (from == to) return from;
+        double s = 1 - t;
+        double a1 = (from >>> 24) / 255.0, a2 = (to >>> 24) / 255.0;
+        double a = a1 * s + a2 * t;
+        if (a <= 0) return 0;
+        int out = (int) Math.min(255, Math.round(a * 255)) << 24;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            double c = (((from >>> shift) & 0xFF) * a1 * s + ((to >>> shift) & 0xFF) * a2 * t) / a;
+            out |= (int) Math.clamp(Math.round(c), 0, 255) << shift;
+        }
+        return out;
+    }
 
     /** Oklab で混ぜる関数（登録したカスタムプロパティの {@code <color>} の補間）。 */
     public static final ColorMixer OKLAB = ColorFunctions.mixer("oklab");

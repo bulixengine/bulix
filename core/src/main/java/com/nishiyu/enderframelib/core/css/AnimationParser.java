@@ -112,7 +112,7 @@ public final class AnimationParser {
      * {@code transition} ショートハンドと各ロングハンドを、プロパティごとの組の列にする。
      * ロングハンドの列は {@code transition-property} の個数になるまで繰り返す（CSS Transitions §2）。
      */
-    public static List<AnimationTiming.Transition> parseTransitions(ComputedStyle style) {
+    public static List<TransitionTiming> parseTransitions(ComputedStyle style) {
         List<String> properties = new ArrayList<>();
         List<Integer> durations = new ArrayList<>();
         List<Integer> delays = new ArrayList<>();
@@ -127,29 +127,13 @@ public final class AnimationParser {
                 delays.add(0);
                 easings.add(EasingFunction.DEFAULT_EASING);
             } else {
-                for (String entry : CssSyntax.parseCommaList(shorthand)) {
-                    String property = "all";
-                    int duration = 0;
-                    int delay = 0;
-                    String easing = EasingFunction.DEFAULT_EASING;
-                    int times = 0;
-                    for (String word : words(entry)) {
-                        String lower = word.toLowerCase(Locale.ROOT);
-                        int ms = timeMs(lower);
-                        if (ms != NOT_A_TIME) {
-                            if (times == 0) duration = ms;
-                            else if (times == 1) delay = ms;
-                            times++;
-                        } else if (isEasing(lower)) {
-                            easing = lower;
-                        } else {
-                            property = lower;
-                        }
-                    }
-                    properties.add(property);
-                    durations.add(duration);
-                    delays.add(delay);
-                    easings.add(easing);
+                // 字句の木（CssSyntax の値の記憶）を直接たどり、組ごと・語ごとの文字列を作らない（M9-4 ①。再スタイルのたびに読む）
+                List<CssSyntax.ComponentValue> cv = CssSyntax.parseComponentValues(shorthand);
+                int from = 0;
+                for (int i = 0; i <= cv.size(); i++) {
+                    if (i < cv.size() && !CssSyntax.isToken(cv.get(i), CssSyntax.Type.COMMA)) continue;
+                    shorthandEntry(cv, from, i, properties, durations, delays, easings);
+                    from = i + 1;
                 }
             }
         }
@@ -175,9 +159,9 @@ public final class AnimationParser {
             for (String t : CssSyntax.parseCommaList(easingList)) easings.add(t.toLowerCase(Locale.ROOT));
         }
 
-        List<AnimationTiming.Transition> out = new ArrayList<>(properties.size());
+        List<TransitionTiming> out = new ArrayList<>(properties.size());
         for (int i = 0; i < properties.size(); i++) {
-            out.add(new AnimationTiming.Transition(properties.get(i),
+            out.add(new TransitionTiming(properties.get(i),
                     durations.isEmpty() ? 0 : durations.get(i % durations.size()),
                     delays.isEmpty() ? 0 : delays.get(i % delays.size()),
                     easings.isEmpty() ? EasingFunction.DEFAULT_EASING : easings.get(i % easings.size())));
@@ -207,6 +191,43 @@ public final class AnimationParser {
         }
     }
 
+    /**
+     * {@code transition} のカンマで区切った 1 組（{@code cv} の {@code [from, to)}）を読んで 4 つの列へ足す（空の組は足さない）。時間の
+     * 1 つ目は長さ、2 つ目は遅れ、緩急の語・関数は緩急、ほかの語はプロパティ（小文字）。
+     */
+    private static void shorthandEntry(List<CssSyntax.ComponentValue> cv, int from, int to, List<String> properties,
+                                       List<Integer> durations, List<Integer> delays, List<String> easings) {
+        String property = "all";
+        int duration = 0;
+        int delay = 0;
+        String easing = EasingFunction.DEFAULT_EASING;
+        int times = 0;
+        boolean any = false;
+        for (int i = from; i < to; i++) {
+            CssSyntax.ComponentValue v = cv.get(i);
+            if (v instanceof CssSyntax.Preserved p && p.token().type() == CssSyntax.Type.WHITESPACE) continue;
+            any = true;
+            if (v instanceof CssSyntax.Preserved p && p.token().type() == CssSyntax.Type.DIMENSION) {
+                double sec = com.nishiyu.enderframelib.core.kernel.style.CssUnits.seconds(p.token().number(), p.token().unit());
+                if (!Double.isNaN(sec)) {
+                    int ms = (int) Math.round(sec * 1000.0);
+                    if (times == 0) duration = ms;
+                    else if (times == 1) delay = ms;
+                    times++;
+                    continue;
+                }
+            }
+            String lower = (v instanceof CssSyntax.Preserved p ? p.token().raw() : CssSyntax.serialize(v)).toLowerCase(Locale.ROOT);
+            if (isEasing(lower)) easing = lower;
+            else property = lower;
+        }
+        if (!any) return;
+        properties.add(property);
+        durations.add(duration);
+        delays.add(delay);
+        easings.add(easing);
+    }
+
     private static boolean isEasing(String lower) {
         return EASING_KEYWORDS.contains(lower) || lower.startsWith("cubic-bezier(") || lower.startsWith("steps(");
     }
@@ -214,20 +235,5 @@ public final class AnimationParser {
     /** 最上位の空白で区切った語（関数の中の空白では切らない）。 */
     private static List<String> words(String value) {
         return CssSyntax.words(value);
-    }
-
-    /** {@code 0.3s} / {@code 300ms} をミリ秒に。時間でなければ null。 */
-    public static Integer parseTimeMs(String text) {
-        int ms = timeMs(text);
-        return ms == NOT_A_TIME ? null : ms;
-    }
-
-    /** カンマ区切りの時間の並び（{@code transition-duration} など）の先頭をミリ秒に。時間が無ければ null。 */
-    public static Integer firstTimeMs(String list) {
-        for (String item : CssSyntax.parseCommaList(list)) {
-            Integer ms = parseTimeMs(item);
-            if (ms != null) return ms;
-        }
-        return null;
     }
 }

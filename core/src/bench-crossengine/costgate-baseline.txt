@@ -22,7 +22,7 @@ varied-list-500 fontsize | allocBytes=4527465 drawn=600 elements=868 items=5718
 oof-siblings-1000 resizeexact | allocBytes=5177893 drawn=600 elements=2004 items=3000
 showcase hover cpu | allocBytes=99065 drawn=600 elements=164 items=578
 showcase text cpu | allocBytes=59853 drawn=600 elements=164 items=583
-showcase style cpu | allocBytes=50036 drawn=600 elements=164 items=578
+showcase style cpu | allocBytes=45531 drawn=600 elements=164 items=578
 showcase scroll cpu | allocBytes=832 drawn=0 elements=164 items=578
 large-list hover cpu | allocBytes=20697 drawn=600 elements=506 items=2512 allocTol=8
 voidwave.html hover | allocBytes=131070 drawn=600 elements=503 items=1603

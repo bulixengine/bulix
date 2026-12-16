@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.css.TransitionTiming;
 import com.nishiyu.enderframelib.core.box.StackingMotion;
 import com.nishiyu.enderframelib.core.css.AnimationParser;
 import com.nishiyu.enderframelib.core.css.AnimationTiming;
@@ -8,6 +9,7 @@ import com.nishiyu.enderframelib.core.css.PropertyRegistry;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.StyleMotionLog;
+import com.nishiyu.enderframelib.core.css.TransitionStarts;
 import com.nishiyu.enderframelib.core.css.TransformList;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.css.model.KeyframeBlock;
@@ -20,6 +22,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -127,7 +130,21 @@ public final class StyleMotion {
         Object source = timing != null ? keyframes.get(timing.name()) : null;
         if (source == null) timing = null;
         boolean sameAnim = cur != null ? sameAnimation(cur, timing, source) : timing == null;
-        if (sameAnim && before != null && sameChannels(before, after)) return; // 補間する値は変わっていない
+        MotionCurve.Values target = valuesOf(after, rootW, rootH);
+        MotionCurve.Values prior = cur != null ? cur.target() : before != null ? valuesOf(before, rootW, rootH) : null;
+        // 遷移の始動判定は論理の側と同じ 1 か所（TransitionStarts。M9-4 ①）: チャネルごとに、値が変わったか・変化の後の組が掛かるか
+        // 組を読むのは、値の変わったチャネルがあるか遷移が走っているときだけ（再スタイルのたびに作り直すスタイルは組の記憶を持たない）
+        int changed = 0;
+        for (int c = 0; c < 4; c++) if (prior != null && !prior.same(target, c)) changed |= MotionCurve.bit(c);
+        TransitionTiming[] specs = null;
+        if (changed != 0 || cur != null && cur.transitioning()) {
+            List<TransitionTiming> listed = TransitionStarts.of(after);
+            if (!listed.isEmpty()) {
+                specs = new TransitionTiming[4];
+                for (int c = 0; c < 4; c++) specs[c] = TransitionStarts.startingFor(listed, MotionCurve.bit(c), before, after);
+            }
+        }
+        if (sameAnim && changed == 0 && !cancels(cur, specs)) return; // 補間する値も、走っている遷移の組も変わっていない
         boolean continues = cur != null && timing != null && cur.animationSource() == source && cur.animation() != null
                 && cur.animation().name().equals(timing.name());
         long animStart = continues ? cur.animStartTime() : now;
@@ -138,13 +155,7 @@ public final class StyleMotion {
             animStart += now - pausedAt;
             pausedAt = MotionCurve.RUNNING;
         }
-        MotionCurve.Values target = valuesOf(after, rootW, rootH);
-        MotionCurve.Values current = cur != null ? cur.valuesAt(now) : before != null ? valuesOf(before, rootW, rootH) : null;
-        BoxAnimation.TransitionSpec ts = v.transition != null || v.transitionDuration != null || v.transitionProperty != null
-                || v.transitionDelay != null || v.transitionTimingFunction != null
-                ? BoxAnimation.parseTransitionSpec(new ComputedStyle(after)) : BoxAnimation.NONE_TRANSITION;
-        MotionCurve next = MotionCurve.of(current, target, now, ts.durationMs(), Math.max(0, ts.delayMs()),
-                MotionCurve.transitionMask(ts.property()), ts.easing(), timing, source, animStart, pausedAt);
+        MotionCurve next = MotionCurve.next(cur, prior, target, now, changed, specs, timing, source, animStart, pausedAt);
         if (next == null) {
             if (e == null) return;
             entries.remove(key);
@@ -200,16 +211,11 @@ public final class StyleMotion {
         return cur.animationSource() == source && a.equals(timing);
     }
 
-    /** 補間するプロパティの算出値が同じか（変形は算出値の書き方で比べる）。 */
-    private static boolean sameChannels(Style a, Style b) {
-        VisualStyle x = a.visual, y = b.visual;
-        return a.inheritedPaint.color == b.inheritedPaint.color
-                && (x == y || (Float.compare(x.opacity, y.opacity) == 0 && a.backgroundColor() == b.backgroundColor()
-                && Objects.equals(x.transform, y.transform) && Objects.equals(x.translate, y.translate)
-                && Objects.equals(x.rotate, y.rotate) && Objects.equals(x.scale, y.scale)))
-                && (a.inherited == b.inherited || !hasTransform(y)
-                || (Float.compare(a.inherited.fontSize, b.inherited.fontSize) == 0
-                && Float.compare(a.inherited.rootFontSizePx, b.inherited.rootFontSizePx) == 0));
+    /** 曲線 {@code cur} の走っている遷移のうち、組 {@code specs} がもう掛からない（{@code transition-property} が挙げない）ものがあるか。 */
+    private static boolean cancels(MotionCurve cur, TransitionTiming[] specs) {
+        if (cur == null || !cur.transitioning()) return false;
+        for (int c = 0; c < 4; c++) if (cur.track(c) != null && (specs == null || specs[c] == null)) return true;
+        return false;
     }
 
     private static boolean hasTransform(VisualStyle v) {

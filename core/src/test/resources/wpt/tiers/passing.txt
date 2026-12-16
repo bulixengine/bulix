@@ -10080,6 +10080,7 @@ css/css-transforms/group/svg-transform-nested-027.html
 css/css-transforms/group/svg-transform-nested-028.html
 css/css-transforms/group/svg-transform-nested-029.html
 css/css-transforms/huge-length-tiny-scale.html
+css/css-transforms/individual-transform/animation/individual-transform-combine.html
 css/css-transforms/individual-transform/individual-transform-1.html
 css/css-transforms/individual-transform/individual-transform-2a.html
 css/css-transforms/individual-transform/individual-transform-2b.html
