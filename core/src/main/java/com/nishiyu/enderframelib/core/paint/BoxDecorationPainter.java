@@ -37,6 +37,12 @@ public final class BoxDecorationPainter {
     /** 背景・マスクの画像の層と枠の画像（{@link LayerImagePainter}）。 */
     final LayerImagePainter layerImages = new LayerImagePainter(this);
 
+    /** 背景をキャンバスに譲った箱を描く間は真（背景の画像の層は走査がキャンバスに描くので、自分の箱には描かない。M9-3B ②）。 */
+    boolean canvasOwner;
+    /** 背景を譲った要素とキャンバスの全面（次に描く根の要素が自分の背景の代わりにキャンバスの画像を描く。{@link BoxItemPainter#canvasImages}）。 */
+    SceneLayer canvasImageSource;
+    BoxDecorations.Rect canvasArea;
+
     void withBounds(SceneLayer box, float x, float y, float w, float h, boolean zeroEdges, Runnable action) {
         bounds.with(box, x, y, w, h, zeroEdges, action);
     }
@@ -440,6 +446,11 @@ public final class BoxDecorationPainter {
      */
     void drawBackgroundImages(OpList elements, SceneLayer box, String id, ClipRect clip, Corners radii,
                                       BorderSpec border, ItemProps events, float fontHVal, float ox, float oy) {
+        if (canvasImageSource != null && box == bounds.placed()) {
+            layerImages.drawCanvasLayers(elements, canvasImageSource, box, canvasArea, events); // 根の錨の子（根のグループの中）
+            return;
+        }
+        if (canvasOwner) return;
         layerImages.drawImageLayers(elements, box, id, BoxDecorations.layersView(box.style, devicePixelRatio), "_bgl", -1, clip, radii, border, events, fontHVal, ox, oy);
     }
 

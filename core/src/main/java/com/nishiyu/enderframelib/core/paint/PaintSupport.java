@@ -57,6 +57,33 @@ final class PaintSupport {
         return body != null && hasBackground(body) ? body : null;
     }
 
+    /** 根の要素（文書の根 {@code root} の子の html。無ければ null）。キャンバスの背景の画像の大きさと位置の基準（CSS Backgrounds 3 §2.11.1）。 */
+    static SceneLayer rootElement(SceneLayer root) {
+        return childWithRole(root, ElementRole.HTML);
+    }
+
+    /** キャンバスに描く背景の画像の層があるか（{@link #canvasBackgroundSource} の要素の {@code background-image}）。 */
+    static boolean hasCanvasImages(SceneLayer source) {
+        return source != null && !com.nishiyu.enderframelib.core.css.ImageLayers.isNone(source.style.typed().visual.backgroundImage);
+    }
+
+    /**
+     * 前と今のフレームでキャンバスの背景の画像が同じ所に同じに描かれるか: 基準の根の要素の箱（位置・大きさ・枠・余白）と、背景を譲った要素の
+     * 画像の固有の大きさ（取得が済んだ画像）が同じ（M9-3B ②。画像はキャンバスの全面に敷くので、根の箱だけを描き直しても足りない）。
+     */
+    static boolean sameCanvasImages(SceneLayer prevRoot, SceneLayer curRoot, SceneLayer prevSource, SceneLayer curSource) {
+        if (!hasCanvasImages(curSource)) return true;
+        if ((prevRoot == null) != (curRoot == null)) return false;
+        if (curRoot != null && curRoot.effects != null) return false; // 根のグループの中に全面で描く（根の箱だけの描き直しでは足りない）
+        if (prevRoot != null && prevRoot != curRoot && !(prevRoot.x == curRoot.x && prevRoot.y == curRoot.y && prevRoot.w == curRoot.w
+                && prevRoot.h == curRoot.h && prevRoot.bT == curRoot.bT && prevRoot.bR == curRoot.bR && prevRoot.bB == curRoot.bB
+                && prevRoot.bL == curRoot.bL && prevRoot.pT == curRoot.pT && prevRoot.pR == curRoot.pR && prevRoot.pB == curRoot.pB
+                && prevRoot.pL == curRoot.pL)) return false;
+        var a = prevSource.box != null ? prevSource.box.extras.images() : null;
+        var b = curSource.box != null ? curSource.box.extras.images() : null;
+        return java.util.Objects.equals(a, b);
+    }
+
     private static SceneLayer childWithRole(SceneLayer parent, ElementRole role) {
         for (SceneChunk c : parent.children.chunks) {
             for (SceneLayer child : c.layers) {

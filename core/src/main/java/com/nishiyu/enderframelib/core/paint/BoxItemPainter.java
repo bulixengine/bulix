@@ -197,8 +197,32 @@ final class BoxItemPainter {
     void drawBox(OpList elements, SceneLayer box, float x, float y, float originX, float originY,
                  ClipRect clipRect, String parentId, boolean hasOriginNode, boolean ownNode, boolean canvasBackground) {
         decor.bounds.place(box, x, y, originX, originY);
+        decor.canvasOwner = canvasBackground;
         try {
             drawPlacedBox(elements, box, clipRect, parentId, hasOriginNode, ownNode, canvasBackground);
+        } finally {
+            decor.canvasOwner = false;
+            decor.bounds.clear();
+        }
+    }
+
+    /**
+     * キャンバスの背景の画像の層（CSS Backgrounds 3 §2.11.1。M9-3B ②）: 背景を譲った要素 {@code source}（html か body）の画像を、根の要素
+     * {@code root}（左上 {@code rootX}・{@code rootY}）の箱を基準に大きさと位置を決め、キャンバスの全面 {@code canvas} に敷く。項目は絶対座標。
+     */
+    /**
+     * 次に描く箱を、キャンバスの背景の画像を自分の背景として描く根の要素にする（{@code source} は背景を譲った要素。null で戻す）。根の要素が合成の
+     * 効果を持つときだけ（根のグループの中に描く。M9-3B ②）。
+     */
+    void canvasImages(SceneLayer source, BoxDecorations.Rect canvas) {
+        decor.canvasImageSource = source;
+        decor.canvasArea = canvas;
+    }
+
+    void drawCanvasImages(OpList elements, SceneLayer source, SceneLayer root, float rootX, float rootY, BoxDecorations.Rect canvas) {
+        decor.bounds.place(root, rootX, rootY, 0f, 0f);
+        try {
+            decor.layerImages.drawCanvasLayers(elements, source, root, canvas, null);
         } finally {
             decor.bounds.clear();
         }

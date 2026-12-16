@@ -176,6 +176,8 @@ css/CSS2/backgrounds/background-intrinsic-007.xht
 css/CSS2/backgrounds/background-intrinsic-008.xht
 css/CSS2/backgrounds/background-intrinsic-009.xht
 css/CSS2/backgrounds/background-intrinsic-010.xht
+css/CSS2/backgrounds/background-position-001.xht
+css/CSS2/backgrounds/background-position-002.xht
 css/CSS2/backgrounds/background-position-004.xht
 css/CSS2/backgrounds/background-position-005.xht
 css/CSS2/backgrounds/background-position-006.xht
@@ -300,14 +302,20 @@ css/CSS2/backgrounds/background-repeat-applies-to-014.xht
 css/CSS2/backgrounds/background-repeat-applies-to-015.xht
 css/CSS2/backgrounds/background-reset-001.xht
 css/CSS2/backgrounds/background-root-001.xht
+css/CSS2/backgrounds/background-root-002.xht
 css/CSS2/backgrounds/background-root-004.xht
 css/CSS2/backgrounds/background-root-006.xht
+css/CSS2/backgrounds/background-root-010.xht
 css/CSS2/backgrounds/background-root-011.xht
 css/CSS2/backgrounds/background-root-013b.xht
 css/CSS2/backgrounds/background-root-014b.xht
+css/CSS2/backgrounds/background-root-015.xht
+css/CSS2/backgrounds/background-root-016.xht
 css/CSS2/backgrounds/background-root-017.xht
+css/CSS2/backgrounds/background-root-019.xht
 css/CSS2/backgrounds/background-root-020.xht
 css/CSS2/backgrounds/background-root-023.xht
+css/CSS2/backgrounds/background-root-024.xht
 css/CSS2/bidi-text/bidi-001.xht
 css/CSS2/bidi-text/bidi-box-model-001.xht
 css/CSS2/bidi-text/bidi-box-model-002.xht
@@ -4675,6 +4683,7 @@ css/css-backgrounds/animations/background-color-animation-with-table3.html
 css/css-backgrounds/animations/background-color-animation-with-table4.html
 css/css-backgrounds/background-334.html
 css/css-backgrounds/background-attachment-fixed-inside-transform-1.html
+css/css-backgrounds/background-attachment-margin-root-001.html
 css/css-backgrounds/background-clip-002.html
 css/css-backgrounds/background-clip-003.html
 css/css-backgrounds/background-clip-004.html
@@ -4729,6 +4738,9 @@ css/css-backgrounds/background-image-table-cells-straddling-no-repeat.html
 css/css-backgrounds/background-image-table-cells-zoomed.html
 css/css-backgrounds/background-image-with-border-radius-fidelity.html
 css/css-backgrounds/background-margin-iframe-root.html
+css/css-backgrounds/background-margin-root.html
+css/css-backgrounds/background-margin-transformed-root.html
+css/css-backgrounds/background-margin-will-change-root.html
 css/css-backgrounds/background-multiple-layers-table-cell.html
 css/css-backgrounds/background-none-none-and-color.html
 css/css-backgrounds/background-origin-002.html
@@ -4746,6 +4758,7 @@ css/css-backgrounds/background-position-calc-minmax-001.html
 css/css-backgrounds/background-position-negative-percentage-comparison.html
 css/css-backgrounds/background-position-three-four-values.html
 css/css-backgrounds/background-position/background-position-bottom-right-repeat-round.html
+css/css-backgrounds/background-position/background-position-right-in-body.html
 css/css-backgrounds/background-position/subpixel-position-center.tentative.html
 css/css-backgrounds/background-repeat-round-1a.html
 css/css-backgrounds/background-repeat-round-1b.html
@@ -10019,6 +10032,8 @@ css/css-transforms/transform-background-001.html
 css/css-transforms/transform-background-002.html
 css/css-transforms/transform-background-003.html
 css/css-transforms/transform-background-004.html
+css/css-transforms/transform-background-005.html
+css/css-transforms/transform-background-006.html
 css/css-transforms/transform-clip-001.html
 css/css-transforms/transform-compound-001.html
 css/css-transforms/transform-descendant-001.html
@@ -10130,6 +10145,7 @@ css/css-transforms/transform-percent-006.html
 css/css-transforms/transform-percent-007.html
 css/css-transforms/transform-percent-008.html
 css/css-transforms/transform-propagate-inherit-boolean-001.html
+css/css-transforms/transform-root-bg-004.html
 css/css-transforms/transform-rotate-001.html
 css/css-transforms/transform-rotate-002.html
 css/css-transforms/transform-rotate-003.html
@@ -10173,6 +10189,7 @@ css/css-transforms/transform-translate-002.html
 css/css-transforms/transform-translate-003.html
 css/css-transforms/transform-translate-004.html
 css/css-transforms/transform-translate-005.html
+css/css-transforms/transform-translate-background-001.html
 css/css-transforms/transform-translatex-001.html
 css/css-transforms/transform-translatex-002.html
 css/css-transforms/transform-translatex-003.html
