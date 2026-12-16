@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.core.paint.software;
 
 import com.nishiyu.enderframelib.core.paint.emit.Clip;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
+import com.nishiyu.enderframelib.core.paint.model.Tiling;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
 /**
@@ -20,6 +21,9 @@ import com.nishiyu.enderframelib.core.raster.Matrix2D;
  *       1 度だけ求める（{@link #seal}）。</li>
  *   <li>角の丸みと縁の半画素から十分に内側（{@link Ring#coreBox}）は箱の被覆率が 1 で、距離を解かない。</li>
  * </ul>
+ * <p><b>敷き詰め</b>（{@link #tiling}。背景・マスクの層と枠画像の辺。M9-3B ②）は、局所の位置を最初のタイルへ畳んでから標本を取る（{@link TileFold}。
+ * シェーダーの op 7 と同じ式）。継ぎ目・隙間の境から半画素の内は両側の標本（隙間は透明）を被覆率で混ぜる。軸平行なら畳み方も列と行ごとに 1 度だけ
+ * 求める。</p>
  * <p>画素は互いに独立で、元の画像は読むだけなのでタイルごとに並列に描く。</p>
  */
 final class ImageOp extends Op {
@@ -30,6 +34,8 @@ final class ImageOp extends Op {
     int sw, sh;
     /** 画像を置いた左上（局所）と、局所の 1 単位あたりの画像の画素。 */
     float px0, py0, sx, sy;
+    /** 敷き詰めの格子（{@link Tiling#NONE} なら畳まない）。画像は最初のタイル（{@link #px0}・{@link #py0} に置いた 1 枚）に貼る。 */
+    Tiling tiling = Tiling.NONE;
     /** 縮小のときの 1 方向の標本の数（1 なら双一次 1 回）と、標本の間隔（画像の画素）。 */
     int taps;
     float stepX, stepY;
@@ -53,14 +59,20 @@ final class ImageOp extends Op {
     private long[] offX = new long[0], offY = new long[0];
     /** 軸平行のときの列ごと（{@code taps} 個ずつ）・行ごとの値（{@link #seal} が作る。使い回す）。 */
     private final Axis cols = new Axis(), rows = new Axis();
+    /** 軸平行の列・行を畳んだか（{@link #seal} が決める）。 */
+    private boolean tiledX, tiledY;
 
-    /** 1 つの軸の、位置ごとの局所の座標・標本の 2 点の添字と重み・画像と被覆率 1 の内側に入るか。 */
+    /**
+     * 1 つの軸の、位置ごとの局所の座標・標本の 2 点の添字と重み・画像と被覆率 1 の内側に入るか。敷き詰めの軸は畳んだ位置の標本（A）と、継ぎ目・
+     * 隙間の境の向こうの標本（B。{@code loB}・{@code hiB}・{@code weightB}）と B の比 {@code seam}（256 段。0 なら A だけ）と、A・B が隙間でないか。
+     */
     private static final class Axis {
         float[] local = new float[0];
         int[] lo = new int[0], hi = new int[0], weight = new int[0];
-        boolean[] inside = new boolean[0], core = new boolean[0];
+        int[] loB = new int[0], hiB = new int[0], weightB = new int[0], seam = new int[0];
+        boolean[] inside = new boolean[0], core = new boolean[0], okA = new boolean[0], okB = new boolean[0];
 
-        void size(int n, int taps) {
+        void size(int n, int taps, boolean tiled) {
             if (local.length < n) {
                 local = new float[n];
                 inside = new boolean[n];
@@ -71,6 +83,16 @@ final class ImageOp extends Op {
                 lo = new int[n * taps];
                 hi = new int[n * taps];
             }
+            if (tiled && seam.length < n) {
+                seam = new int[n];
+                okA = new boolean[n];
+                okB = new boolean[n];
+            }
+            if (tiled && weightB.length < n * taps) {
+                weightB = new int[n * taps];
+                loB = new int[n * taps];
+                hiB = new int[n * taps];
+            }
         }
 
         /** 位置 {@code i}（局所の座標 {@code l}・標本の位置 {@code f}）の値を書く。 */
@@ -78,6 +100,22 @@ final class ImageOp extends Op {
             local[i] = l;
             inside[i] = within(f, n);
             core[i] = l >= c0 && l <= c1;
+            samples(i, f, n, off, taps, lo, hi, weight);
+        }
+
+        /** 敷き詰めの軸の位置 {@code i}: 畳み方 {@code fold} の A（標本の位置 {@code fa}）と B（{@code fb}）を書く。 */
+        void putTiled(int i, float l, TileFold fold, long fa, long fb, int n, long[] off, int taps, float c0, float c1) {
+            local[i] = l;
+            core[i] = l >= c0 && l <= c1;
+            okA[i] = fold.okA && within(fa, n);
+            seam[i] = fold.weight256();
+            okB[i] = seam[i] > 0 && fold.okB && within(fb, n);
+            inside[i] = okA[i] || okB[i];
+            samples(i, fa, n, off, taps, lo, hi, weight);
+            if (seam[i] > 0) samples(i, fb, n, off, taps, loB, hiB, weightB);
+        }
+
+        private static void samples(int i, long f, int n, long[] off, int taps, int[] lo, int[] hi, int[] weight) {
             for (int t = 0; t < taps; t++) {
                 long q = f + off[t];
                 int k = i * taps + t;
@@ -109,6 +147,25 @@ final class ImageOp extends Op {
         return Math.round(v * ONE);
     }
 
+    /** 局所の x {@code l} の標本の位置（16.16。{@link #rowU} と同じ式。境の向こうの標本 B に使う）。 */
+    private long fixedU(float l) {
+        return fixed(sx * ((double) l - px0) - 0.5);
+    }
+
+    private long fixedV(float l) {
+        return fixed(sy * ((double) l - py0) - 0.5);
+    }
+
+    /**
+     * 畳む前の標本の位置 {@code f}（行の始めと歩みから求めた 16.16。敷き詰めない画像と同じ値）を、局所の位置 {@code l} を畳んだ {@code folded}
+     * のタイルへ移す: 間隔 {@code step} の整数倍（局所 → 画像の画素は {@code k}）を引く。畳んだ局所の位置から求め直すと float の丸めで 16.16 の
+     * 下の桁がずれ、隙間なく並ぶタイルが 1 枚ずつの画像と 1 段違った（WPT の background-repeat-round-roundup）。
+     */
+    private static long folded(long f, float l, float folded, float step, float k) {
+        long periods = Math.round(((double) l - folded) / step);
+        return f - fixed(periods * (double) step * k);
+    }
+
     /** 行 {@code dy}（画素の中心）の、画素 0 の標本の x（16.16）。 */
     private long rowU(double dy) {
         return fixed(sx * (inv.a() * 0.5 + inv.c() * dy + inv.e() - px0) - 0.5);
@@ -133,23 +190,39 @@ final class ImageOp extends Op {
         }
         if (!(fast && axis)) return;
         int nx = x1 - x0, ny = y1 - y0;
-        cols.size(nx, taps);
-        rows.size(ny, taps);
+        boolean tx = tiledX = tiling.stepX() > 0f, ty = tiledY = tiling.stepY() > 0f;
+        cols.size(nx, taps, tx);
+        rows.size(ny, taps, ty);
         long u0 = rowU(y0 + 0.5); // 軸平行: 行の始めの x は行に依らず、y の歩みは 0
+        TileFold fold = tx || ty ? new TileFold() : null;
         for (int x = x0; x < x1; x++) {
-            cols.put(x - x0, (float) inv.applyX(x + 0.5, y0 + 0.5), u0 + x * du, sw, offX, taps, cx0, cx1);
+            float l = (float) inv.applyX(x + 0.5, y0 + 0.5);
+            if (tx) {
+                fold.set(l, tiling.x(), tiling.stepX(), tiling.w(), scale);
+                cols.putTiled(x - x0, l, fold, folded(u0 + x * du, l, fold.a, tiling.stepX(), sx), fixedU(fold.b), sw, offX, taps, cx0, cx1);
+            } else {
+                cols.put(x - x0, l, u0 + x * du, sw, offX, taps, cx0, cx1);
+            }
         }
         for (int y = y0; y < y1; y++) {
-            rows.put(y - y0, (float) inv.applyY(x0 + 0.5, y + 0.5), rowV(y + 0.5), sh, offY, taps, cy0, cy1);
+            float l = (float) inv.applyY(x0 + 0.5, y + 0.5);
+            if (ty) {
+                fold.set(l, tiling.y(), tiling.stepY(), tiling.h(), scale);
+                rows.putTiled(y - y0, l, fold, folded(rowV(y + 0.5), l, fold.a, tiling.stepY(), sy), fixedV(fold.b), sh, offY, taps, cy0, cy1);
+            } else {
+                rows.put(y - y0, l, rowV(y + 0.5), sh, offY, taps, cy0, cy1);
+            }
         }
     }
 
     @Override
     void run(int ax0, int ay0, int ax1, int ay1, Scratch s) {
+        boolean tiled = tiling.tiles();
+        TileFold fx = tiled && !(fast && axis) ? new TileFold() : null, fy = fx != null ? new TileFold() : null;
         for (int y = ay0; y < ay1; y++) {
             double dy = y + 0.5;
             if (fast && axis) {
-                axisRow(y, dy, ax0, ax1);
+                axisRow(y, dy, ax0, ax1, tiled);
                 continue;
             }
             int xa = ax0, xb = ax1;
@@ -165,6 +238,15 @@ final class ImageOp extends Op {
                 float box = fast && lx >= cx0 && lx <= cx1 && ly >= cy0 && ly <= cy1 ? 1f : boxCoverage(lx, ly);
                 if (box <= 0f) continue;
                 long u = u0 + x * du, v = v0 + x * dv;
+                if (tiled) {
+                    fx.set(lx, tiling.x(), tiling.stepX(), tiling.w(), scale);
+                    fy.set(ly, tiling.y(), tiling.stepY(), tiling.h(), scale);
+                    long ua = tiling.stepX() > 0f ? folded(u, lx, fx.a, tiling.stepX(), sx) : u;
+                    long va = tiling.stepY() > 0f ? folded(v, ly, fy.a, tiling.stepY(), sy) : v;
+                    int c = tiledColor(fx, fy, ua, va);
+                    put(y * w + x, dx, dy, c == 0 ? 0 : SoftShapes.scalePremul(c, box));
+                    continue;
+                }
                 if (!within(u, sw) || !within(v, sh)) continue;
                 int c = taps == 1 ? sample(u, v) : average(u, v);
                 put(y * w + x, dx, dy, c == 0 ? 0 : SoftShapes.scalePremul(c, box));
@@ -172,8 +254,8 @@ final class ImageOp extends Op {
         }
     }
 
-    /** 軸平行の行 {@code y}: 列と行の値を引いて、画素ごとには標本の 4 点を混ぜるだけ。 */
-    private void axisRow(int y, double dy, int ax0, int ax1) {
+    /** 軸平行の行 {@code y}: 列と行の値を引いて、画素ごとには標本の 4 点を混ぜるだけ（敷き詰めは継ぎ目の画素だけ 2〜4 標本を混ぜる）。 */
+    private void axisRow(int y, double dy, int ax0, int ax1, boolean tiled) {
         int r = y - y0;
         if (!rows.inside[r]) return;
         float ly = rows.local[r];
@@ -184,7 +266,7 @@ final class ImageOp extends Op {
             if (!cols.inside[c]) continue;
             float box = coreRow && cols.core[c] ? 1f : boxCoverage(cols.local[c], ly);
             if (box <= 0f) continue;
-            int color = taps == 1 ? mixAt(c, r) : averageAt(c, r);
+            int color = tiled ? tiledAt(c, r) : taps == 1 ? mixAt(c, r) : averageAt(c, r);
             put(base + x, x + 0.5, dy, color == 0 ? 0 : SoftShapes.scalePremul(color, box));
         }
     }
@@ -203,6 +285,61 @@ final class ImageOp extends Op {
 
     private float boxCoverage(float lx, float ly) {
         return SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, ex0, ey0, ex1, ey1, rx, ry), scale);
+    }
+
+    /**
+     * 敷き詰めの画素（斜めの姿勢）: 畳んだ A（標本の位置 {@code ua}・{@code va}）と、境の向こうの B を被覆率で混ぜる（シェーダーの op 7 と同じ並び）。
+     */
+    private int tiledColor(TileFold fx, TileFold fy, long ua, long va) {
+        int wx = fx.weight256(), wy = fy.weight256();
+        long ub = wx > 0 ? fixedU(fx.b) : 0L, vb = wy > 0 ? fixedV(fy.b) : 0L;
+        int top = sampleAt(ua, fx.okA, va, fy.okA);
+        if (wx > 0) top = SoftShapes.mix256(top, sampleAt(ub, fx.okB, va, fy.okA), wx);
+        if (wy <= 0) return top;
+        int low = sampleAt(ua, fx.okA, vb, fy.okB);
+        if (wx > 0) low = SoftShapes.mix256(low, sampleAt(ub, fx.okB, vb, fy.okB), wx);
+        return SoftShapes.mix256(top, low, wy);
+    }
+
+    /** 標本の位置 {@code (u, v)}（16.16）の標本（どちらかの軸が隙間・画像の半画素の外なら透明）。 */
+    private int sampleAt(long u, boolean okX, long v, boolean okY) {
+        if (!okX || !okY || !within(u, sw) || !within(v, sh)) return 0;
+        return taps == 1 ? sample(u, v) : average(u, v);
+    }
+
+    /** 軸平行の敷き詰め: 列 {@code c}・行 {@code r} の A と、継ぎ目の画素だけ B を混ぜる（{@link #tiledColor} と同じ値）。 */
+    private int tiledAt(int c, int r) {
+        int wx = tiledX ? cols.seam[c] : 0, wy = tiledY ? rows.seam[r] : 0;
+        boolean ax = !tiledX || cols.okA[c], ay = !tiledY || rows.okA[r];
+        int top = ax && ay ? pick(c, false, r, false) : 0;
+        if (wx > 0) top = SoftShapes.mix256(top, cols.okB[c] && ay ? pick(c, true, r, false) : 0, wx);
+        if (wy <= 0) return top;
+        int low = ax && rows.okB[r] ? pick(c, false, r, true) : 0;
+        if (wx > 0) low = SoftShapes.mix256(low, cols.okB[c] && rows.okB[r] ? pick(c, true, r, true) : 0, wx);
+        return SoftShapes.mix256(top, low, wy);
+    }
+
+    /** 軸平行の列 {@code c} の A か B（{@code bx}）と、行 {@code r} の A か B（{@code by}）の標本（{@code taps × taps} なら平均）。 */
+    private int pick(int c, boolean bx, int r, boolean by) {
+        int[] cl = bx ? cols.loB : cols.lo, ch = bx ? cols.hiB : cols.hi, cw = bx ? cols.weightB : cols.weight;
+        int[] rl = by ? rows.loB : rows.lo, rh = by ? rows.hiB : rows.hi, rw = by ? rows.weightB : rows.weight;
+        if (taps == 1) {
+            int ra = rl[r] * sw, rb = rh[r] * sw, xa = cl[c], xb = ch[c];
+            return LayerComposite.mix(src[ra + xa], src[ra + xb], src[rb + xa], src[rb + xb], cw[c], rw[r]);
+        }
+        int a = 0, rr = 0, g = 0, b = 0;
+        for (int j = 0; j < taps; j++) {
+            int kr = r * taps + j, ra = rl[kr] * sw, rb = rh[kr] * sw, wy = rw[kr];
+            for (int i = 0; i < taps; i++) {
+                int kc = c * taps + i, xa = cl[kc], xb = ch[kc];
+                int v = LayerComposite.mix(src[ra + xa], src[ra + xb], src[rb + xa], src[rb + xb], cw[kc], wy);
+                a += v >>> 24;
+                rr += (v >> 16) & 0xFF;
+                g += (v >> 8) & 0xFF;
+                b += v & 0xFF;
+            }
+        }
+        return average(a, rr, g, b);
     }
 
     /** 標本の位置 {@code (u, v)}（16.16）の双一次。 */

@@ -11,6 +11,7 @@ import com.nishiyu.enderframelib.core.paint.model.TextureRef;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.model.ShadowShape;
+import com.nishiyu.enderframelib.core.paint.model.Tiling;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.font.GlyphBitmap;
@@ -168,7 +169,20 @@ public final class GpuAttempt {
         float m = 1f / Math.max(scale, 0.01f);
         return GpuCoverage.note(GpuCoverage.Kind.IMAGE, sink.drawImage(pose, pm, Math.max(x0 - m, px0), Math.max(y0 - m, py0),
                 Math.min(x0 + w + m, px0 + plW), Math.min(y0 + h + m, py0 + plH), px0, py0, sx, sy,
-                x0, y0, x0 + w, y0 + h, rx, ry, taps, sx / scale, sy / scale, gc, opacity));
+                x0, y0, x0 + w, y0 + h, rx, ry, taps, sx / scale, sy / scale, Tiling.NONE, gc, opacity));
+    }
+
+    /**
+     * 置き方 {@code gi}（{@link ShapeGeometry#image}・{@link ShapeGeometry#tiled}。描く範囲を含む）で箱 {@code (x0, y0, w, h)} に貼る画像を GPU が
+     * 受け取ったら true。{@code tiling} が敷き詰めなら、シェーダーが画素の位置を最初のタイルへ畳む（M9-3B ②）。
+     */
+    public static boolean image(GpuSink sink, Matrix2D pose, Pixmap pm, ShapeGeometry.Image gi, Tiling tiling, float x0, float y0, float w, float h,
+                                float[] rx, float[] ry, float scale, Clip clip, float opacity) {
+        if (sink == null) return false;
+        GpuClip[] gc = gpuClips(clip);
+        if (gc == null) return GpuCoverage.note(GpuCoverage.Kind.IMAGE, false);
+        return GpuCoverage.note(GpuCoverage.Kind.IMAGE, sink.drawImage(pose, pm, gi.bx0(), gi.by0(), gi.bx1(), gi.by1(), gi.px0(), gi.py0(),
+                gi.sx(), gi.sy(), x0, y0, x0 + w, y0 + h, rx, ry, gi.taps(), gi.sx() / scale, gi.sy() / scale, tiling, gc, opacity));
     }
 
     /**

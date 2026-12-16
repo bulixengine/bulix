@@ -168,17 +168,23 @@ public class PaintModelTest {
                 <div id="a" style="width: 35px; height: 10px; background: url(a.png) repeat-x; background-size: 10px 10px;"></div>
                 <div id="b" style="width: 40px; height: 40px; background: url(b.png) no-repeat center / 10px 10px;"></div>
                 """);
+        // 層は 4 枚のタイルを敷き詰めの格子で持つ 1 項目（M9-3B ②。以前はタイルを並べた塊）
         List<TestItem> tiles = parts(r, "a_bgl0");
-        assertEquals(4, tiles.size());
+        assertEquals(1, tiles.size());
         TestBoxes.Box a = find(r.root, "a");
-        for (int i = 0; i < 4; i++) {
-            TestItem absTile = TestItems.absolute(r.elements, tiles.get(i));
-            assertEquals(Math.round(a.x() + i * 10), absTile.x());
-            assertEquals(ElementType.IMAGE, absTile.type());
-            assertEquals("a.png", absTile.text());
-        }
+        TestItem layer = tiles.getFirst();
+        TestItem absLayer = TestItems.absolute(r.elements, layer);
+        assertEquals(Math.round(a.x()), absLayer.x());
+        assertEquals(40, absLayer.width(), "格子の範囲（4 枚）");
+        assertEquals(ElementType.IMAGE, absLayer.type());
+        assertEquals("a.png", absLayer.text());
+        Tiling t = layer.imageTiling();
+        assertEquals(layer.x(), t.x(), 0.01f, "最初のタイルは項目の左端");
+        assertEquals(10f, t.stepX(), 0.01f);
+        assertEquals(0f, t.stepY(), "repeat-x は縦に並べない");
+        assertEquals(10f, t.w(), 0.01f);
         // 描画領域（border-box）で切る
-        assertEquals(a.x() + a.w(), tiles.getLast().clipRect().maxX(), 0.01f);
+        assertEquals(a.x() + a.w(), layer.clipRect().maxX(), 0.01f);
 
         List<TestItem> centered = parts(r, "b_bgl0");
         assertEquals(1, centered.size());

@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.paint.gpu;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuTexture;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
+import com.nishiyu.enderframelib.core.paint.model.Tiling;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.LayerStore;
 import com.nishiyu.enderframelib.core.paint.scene.LayerCost;
@@ -179,7 +180,7 @@ final class GpuRetainedLayers implements LayerStore {
         Object key = layerKey(i);
         gpu.pushSurface(moved, w, h, null, key, true); // 全面を消してから写す（前に使ったテクスチャの画素を残さない）
         gpu.canvas().pushRectImage(Matrix2D.translate(dx, dy), old, w, h, 0, 0, w, h, 0, 0, 1f, 1f,
-                0, 0, w, h, zero, zero, 1, 0f, 0f, NO_CLIPS, 1f);
+                0, 0, w, h, zero, zero, 1, 0f, 0f, Tiling.NONE, NO_CLIPS, 1f);
         if (gpu.topSurfaceIs(key)) gpu.popSurface(true);
         spare = old; // 次にずらすときの写し先（テクスチャを毎回作らない。M9-2K）
         layers[i] = moved;
@@ -260,7 +261,7 @@ final class GpuRetainedLayers implements LayerStore {
         boolean group = blend != BlendMode.NORMAL && gpu.beginGroup(1f, null, null, false, false, blend, null);
         gpu.flushOverlay();
         gpu.canvas().pushRectImage(p.toScreen, layers[i], p.w, p.h, 0, 0, p.w, p.h, 0, 0, 1f, 1f,
-                0, 0, p.w, p.h, zero, zero, 1, 0f, 0f, p.clips, p.opacity);
+                0, 0, p.w, p.h, zero, zero, 1, 0f, 0f, Tiling.NONE, p.clips, p.opacity);
         if (group) gpu.endGroup();
         pasted = true;
     }

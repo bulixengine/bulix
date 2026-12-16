@@ -4823,6 +4823,7 @@ css/css-backgrounds/background-size/background-size-cover-contain-001.xht
 css/css-backgrounds/background-size/background-size-cover-contain-002.xht
 css/css-backgrounds/background-size/background-size-cover-svg.html
 css/css-backgrounds/background-size/background-size-near-zero-color.html
+css/css-backgrounds/background-size/background-size-near-zero-png.html
 css/css-backgrounds/background-size/vector/background-size-vector-001.html
 css/css-backgrounds/background-size/vector/background-size-vector-002.html
 css/css-backgrounds/background-size/vector/background-size-vector-008.html

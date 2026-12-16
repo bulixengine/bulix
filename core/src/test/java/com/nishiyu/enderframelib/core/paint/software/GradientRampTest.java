@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.core.paint.model.Gradients;
 import com.nishiyu.enderframelib.core.paint.ShaderGradientEmulator;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import com.nishiyu.enderframelib.core.paint.model.Tiling;
 import com.nishiyu.enderframelib.core.paint.software.PaintTally.Unit;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -180,14 +181,14 @@ class GradientRampTest {
     }
 
     /**
-     * 敷き詰め（M9-3B ②。{@link ShaderGradient.Tiling}）: 表は畳んだ位置で引き、シェーダーの式（{@link ShaderGradientEmulator}）と同じ色
+     * 敷き詰め（M9-3B ②。{@link Tiling}）: 表は畳んだ位置で引き、シェーダーの式（{@link ShaderGradientEmulator}）と同じ色
      * （円錐の色の切り替わりの線は {@link #rampMatchesTheShader} と同じく 0.05% まで）、最初のタイルの同じ位置と同じ画素、タイルの間の隙間は塗らない。座標のずれ（描く項目の基準）は格子にも同じだけ足す。列・行で一定の近道は隙間のある軸では使わない。
      */
     @Test
     void tiledGradientsFoldPositionsLikeTheShader() {
         for (String css : SAMPLES) {
             ShaderGradient base = gradient(css);
-            ShaderGradient g = base.tiled(new ShaderGradient.Tiling(TILE.x(), TILE.y(), TILE.w() + 30f, TILE.h(), TILE.w(), TILE.h()));
+            ShaderGradient g = base.tiled(new Tiling(TILE.x(), TILE.y(), TILE.w() + 30f, TILE.h(), TILE.w(), TILE.h()));
             GradientRamp ramp = new GradientRamp(), first = ramp(base);
             ramp.build(g, 0f, 0f, 1000f); // 継ぎ目を混ぜる幅を 1/2000 にして、標本の点（.5）を境から離す
             float stepX = TILE.w() + 30f;

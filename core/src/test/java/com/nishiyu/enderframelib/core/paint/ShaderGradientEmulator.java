@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.model.Gradients;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import com.nishiyu.enderframelib.core.paint.model.Tiling;
 
 /**
  * フラグメントシェーダー（{@code ShaderSources} の op 5）の多段のグラデーションの計算を CPU で再現する参照（テスト専用）。
@@ -13,24 +14,24 @@ public final class ShaderGradientEmulator {
     private ShaderGradientEmulator() {}
 
     /** 横の位置 {@code v} を最初のタイルへ畳んだ 1 点（継ぎ目を混ぜない）。隙間なら NaN。並べない軸はそのまま。 */
-    public static float wrapX(ShaderGradient.Tiling t, float v) {
+    public static float wrapX(Tiling t, float v) {
         return wrap(v, t.x(), t.stepX(), t.w());
     }
 
     /** 縦の位置 {@code v} を最初のタイルへ畳んだ 1 点。隙間なら NaN。 */
-    public static float wrapY(ShaderGradient.Tiling t, float v) {
+    public static float wrapY(Tiling t, float v) {
         return wrap(v, t.y(), t.stepY(), t.h());
     }
 
     private static float wrap(float v, float origin, float step, float size) {
         if (!(step > 0f)) return v;
-        float d = ShaderGradient.Tiling.fold(v, origin, step);
+        float d = Tiling.fold(v, origin, step);
         return size < step && d >= size ? Float.NaN : origin + d;
     }
 
     /** 1 画素に付ける色（ARGB。ストレート）。敷き詰めの隙間は 0（透明。継ぎ目は混ぜず 1 点で取る）。 */
     public static int colorOf(ShaderGradient s, float x, float y) {
-        ShaderGradient.Tiling tiling = s.tiling();
+        Tiling tiling = s.tiling();
         x = wrapX(tiling, x);
         y = wrapY(tiling, y);
         if (Float.isNaN(x) || Float.isNaN(y)) return 0;

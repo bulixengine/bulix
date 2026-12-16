@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot;
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import com.nishiyu.enderframelib.core.paint.model.Tiling;
 
 import java.util.List;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
@@ -77,16 +78,18 @@ public interface GpuSink extends GpuLayerSink {
     default boolean drawImage(Matrix2D pose, Pixmap image, float bx0, float by0, float bx1, float by1,
                               float px0, float py0, float sx, float sy,
                               float x0, float y0, float x1, float y1, float[] rx, float[] ry, GpuClip[] clips, float opacity) {
-        return drawImage(pose, image, bx0, by0, bx1, by1, px0, py0, sx, sy, x0, y0, x1, y1, rx, ry, 1, 0f, 0f, clips, opacity);
+        return drawImage(pose, image, bx0, by0, bx1, by1, px0, py0, sx, sy, x0, y0, x1, y1, rx, ry, 1, 0f, 0f, Tiling.NONE, clips, opacity);
     }
 
     /**
      * 縮小で複数点標本が要る版。各画素の中を {@code taps x taps} 点（間隔は画像の画素で {@code stepX/stepY}）で標本化して平均する。
+     * {@code tiling} が敷き詰めなら、画素の位置を最初のタイル（{@code (px0,py0)} に置いた画像）へ畳み、継ぎ目・隙間の境から半画素の内は両側を
+     * 被覆率で混ぜる（CPU の {@code ImageOp} と同じ式。M9-3B ②）。
      */
     default boolean drawImage(Matrix2D pose, Pixmap image, float bx0, float by0, float bx1, float by1,
                               float px0, float py0, float sx, float sy,
                               float x0, float y0, float x1, float y1, float[] rx, float[] ry,
-                              int taps, float stepX, float stepY, GpuClip[] clips, float opacity) {
+                              int taps, float stepX, float stepY, Tiling tiling, GpuClip[] clips, float opacity) {
         return false;
     }
 

@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.ImageLayers;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.media.ImageChoice;
+import com.nishiyu.enderframelib.core.paint.model.Tiling;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,19 +19,17 @@ import java.util.List;
  *
  * <p>対応: {@code border-image-source}（{@code url()}）・{@code slice}（数値・%・{@code fill}）・{@code width}
  * （数値＝枠線の太さの倍数・長さ・%・{@code auto}）・{@code outset}（数値＝枠線の太さの倍数・長さ）・{@code repeat}
- * （{@code stretch / repeat / round / space}）。slice・width・outset は宣言を読むときに型にした値（{@link BorderImageEdges}。M9-3B ②）。並べる区画は画像を格子に並べた 1 項目（{@link Cell#nx()}・{@link Cell#ny()}）か、隙間を挟むなら 1 枚ずつの項目で、
- * 区画からはみ出すタイルは区画で切る（{@link Cell#clip()}）。
+ * （{@code stretch / repeat / round / space}）。slice・width・outset は宣言を読むときに型にした値（{@link BorderImageEdges}。M9-3B ②）。並べる区画は区画の箱の
+ * 1 項目が敷き詰めの格子（{@link Cell#tiling()}）を持ち、描画器が画素の位置を最初のタイルへ畳む（隙間を挟む {@code space} も。区画からはみ出す
+ * タイルは区画の箱で切れる）。以前は隙間を挟む区画を 1 枚ずつの項目にし、400 項目で打ち切った。
  */
 public final class BorderImage {
 
     /**
-     * 切り出し {@code (sx, sy, sw, sh)}（画像の画素）を、{@code (dx, dy, dw, dh)}（CSS px）へ横 {@code nx}・縦 {@code ny} 枚並べて貼る 1 項目。
-     * {@code clip} はタイルが区画からはみ出すときの区画（はみ出さなければ null）。
+     * 切り出し {@code (sx, sy, sw, sh)}（画像の画素）を、区画 {@code (dx, dy, dw, dh)}（CSS px）に貼る 1 項目。{@code tiling} はタイルの格子
+     * （最初のタイルの左上・軸ごとの間隔・タイルの大きさ。並べない軸の間隔は 0）で、区画いっぱいに 1 枚を伸ばすなら null。
      */
-    public record Cell(int sx, int sy, int sw, int sh, float dx, float dy, float dw, float dh, int nx, int ny, BoxDecorations.Rect clip) {}
-
-    /** 1 枚ずつ並べる（隙間を挟む {@code space}）ときの、項目の数の上限。 */
-    private static final int MAX_CELLS = 400;
+    public record Cell(int sx, int sy, int sw, int sh, float dx, float dy, float dw, float dh, Tiling tiling) {}
 
     private BorderImage() {}
 
@@ -127,18 +126,9 @@ public final class BorderImage {
         if (ax == null || ay == null) return;
         float firstX = ax[0], stepX = ax[1], tw = ax[3], firstY = ay[0], stepY = ay[1], th = ay[3];
         int nx = (int) ax[2], ny = (int) ay[2];
-        boolean spills = firstX < dx - 0.001f || firstX + (nx - 1) * stepX + tw > dx + dw + 0.001f
-                || firstY < dy - 0.001f || firstY + (ny - 1) * stepY + th > dy + dh + 0.001f;
-        BoxDecorations.Rect clip = spills ? new BoxDecorations.Rect(dx, dy, dw, dh) : null;
-        if (stepX == tw && stepY == th) { // 隙間なく並ぶ: 格子に並べた 1 項目
-            out.add(new Cell(sx, sy, sw, sh, firstX, firstY, nx * tw, ny * th, nx, ny, clip));
-            return;
-        }
-        for (int j = 0; j < ny; j++) {
-            for (int i = 0; i < nx && out.size() < MAX_CELLS; i++) {
-                out.add(new Cell(sx, sy, sw, sh, firstX + i * stepX, firstY + j * stepY, tw, th, 1, 1, clip));
-            }
-        }
+        boolean whole = nx == 1 && ny == 1 && firstX == dx && firstY == dy && tw == dw && th == dh;
+        out.add(new Cell(sx, sy, sw, sh, dx, dy, dw, dh,
+                whole ? null : new Tiling(firstX, firstY, nx > 1 ? stepX : 0f, ny > 1 ? stepY : 0f, tw, th)));
     }
 
     /**
@@ -153,7 +143,7 @@ public final class BorderImage {
                 yield new float[]{start, len / n, n, len / n};
             }
             case SPACE -> {
-                int n = Math.min((int) Math.floor(len / tile), MAX_CELLS);
+                int n = (int) Math.floor(len / tile);
                 if (n <= 0) yield null;
                 float gap = (len - n * tile) / (n + 1);
                 yield new float[]{start + gap, tile + gap, n, tile};

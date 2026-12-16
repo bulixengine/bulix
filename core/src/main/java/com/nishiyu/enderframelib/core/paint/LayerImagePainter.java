@@ -23,17 +23,15 @@ import static com.nishiyu.enderframelib.core.paint.PaintSupport.intersectClip;
 
 /**
  * 背景・マスクの画像の層（{@code url()} とグラデーション）と枠の画像（{@code border-image}）を描画項目にする（M9-3B で
- * {@link BoxDecorationPainter} から切り出した）。敷き詰めは隙間なく並ぶ軸を格子に並べた 1 項目（{@link ImageRepeat}）にまとめ、
- * 1 層の項目は {@link BoxDecorations#MAX_TILES} まで。描く場所は持ち主の {@link PaintBounds} を読む。
+ * {@link BoxDecorationPainter} から切り出した）。1 つの層は全てのタイルを敷き詰めの格子（{@link Tiling}）を持つ 1 項目にし、描画器が画素の位置を
+ * 最初のタイルへ畳む。枠画像は区画ごとに 1 項目。描く場所は持ち主の {@link PaintBounds} を読む。
  */
 final class LayerImagePainter {
     private final BoxDecorationPainter owner;
     private final PaintBounds bounds;
     private final ItemProps scratchGradientEvents = new ItemProps();
-    /** 画像を格子に並べた塊の付帯情報（{@link ImageRepeat} を足した写し。M9-3B）。 */
+    /** 画像の層の項目の付帯情報（中身と敷き詰めの格子 {@link Tiling} を足した写し。M9-3B）。 */
     private final ItemProps scratchImageEvents = new ItemProps();
-    /** 並べた画像の 1 辺の画素の上限（塊 1 つの面を {@code 512 × 512} 画素までにする）。 */
-    private static final int REPEAT_SIDE = 512;
 
     LayerImagePainter(BoxDecorationPainter owner) {
         this.owner = owner;
@@ -128,73 +126,53 @@ final class LayerImagePainter {
                 BoxDecorations.Rect paint = paintArea != null ? paintArea : bounds.area(box, layer.clip());
                 Corners paintRadii = paintArea != null ? null
                         : layer.clip() == LayerBoxes.Box.BORDER_BOX || layer.clip() == LayerBoxes.Box.TEXT ? radii : border.innerRadii();
-                RenderMeta imageMeta = null;
-                RenderMeta exactMeta = null;
 
                 BoxDecorations.Grid grid = BoxDecorations.tiles(layer, bounds.area(areaBox, layer.origin()), paint,
                         intrinsic, rootW, rootH, box.style.fontSizePx(), box.style.rootFontSizePx());
                 if (grid == null) continue;
-                int part = 0;
                 float offX = -elements.originX;
                 float offY = -elements.originY;
                 boolean localGradient = offX != 0f || offY != 0f;
-                if (url != null) {
-                    // 画像は隙間なく並ぶ軸を数枚ずつ 1 項目にまとめる（並べた画素は描画器が元の画素ごとに 1 度だけ作る）
-                    boolean svg = SvgImage.looksLikeSvg(url);
-                    NaturalSize px = svg ? null : imageSize(box, url);
-                    int kx = px == null || !px.hasWidth() || !grid.contiguousX() ? 1 : Math.clamp(REPEAT_SIDE / Math.max(1, (int) px.width()), 1, grid.nx());
-                    int ky = px == null || !px.hasHeight() || !grid.contiguousY() ? 1 : Math.clamp(REPEAT_SIDE / Math.max(1, (int) px.height()), 1, grid.ny());
-                    for (int by = 0; by < grid.ny() && part < BoxDecorations.MAX_TILES; by += ky) {
-                        int cy = Math.min(ky, grid.ny() - by);
-                        for (int bx = 0; bx < grid.nx() && part < BoxDecorations.MAX_TILES; bx += kx) {
-                            int cx = Math.min(kx, grid.nx() - bx);
-                            BoxDecorations.Rect first = grid.tile(bx, by);
-                            float tw = cx == 1 ? grid.w() : (bx + cx - 1) * grid.stepX() + grid.w() - bx * grid.stepX();
-                            float th = cy == 1 ? grid.h() : (by + cy - 1) * grid.stepY() + grid.h() - by * grid.stepY();
-                            BoxDecorations.Rect t = new BoxDecorations.Rect(first.x(), first.y(), tw, th);
-                            if (!(t.x() < paint.maxX() && t.maxX() > paint.x() && t.y() < paint.maxY() && t.maxY() > paint.y())) continue;
-                            String tileSrc = url;
-                            RasterImage raster = null;
-                            if (svg) {
-                                // SVG はタイルの大きさで描いた画素を項目が持つ（拡大しても滲まない）。届くまでは描かない
-                                tileSrc = "";
-                                raster = svgLayer == null ? null : RasterPainting.svgImage(svgLayer.snapshot(), t.w(), t.h(), ImageFitMode.FILL, t.w(), t.h(),
-                                        currentColor(box), devicePixelRatio);
-                            }
-                            if (imageMeta == null) {
-                                ClipRect layerClip = intersectClip(elements, clip, paint, paintRadii, id);
-                                imageMeta = new RenderMeta(layerClip, null, null, fontHVal, 0f, 0f, ox, oy, false, null);
-                            }
-                            long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, part)
-                                    : maskLayers ? PaintParts.maskTile(i, part) : PaintParts.backgroundTile(i, part));
-                            part++;
-                            ItemProps tileEvents = events;
-                            // image-orientation: none のラスタの画像は保存の向きのまま敷く（既定は描画器が EXIF の向きに直す。M9-3B ②）
-                            boolean stored = !svg && !ReplacedInput.fromImage(box.style.typed());
-                            if (cx > 1 || cy > 1 || raster != null || stored) {
-                                scratchImageEvents.copyFrom(events);
-                                tileEvents = scratchImageEvents.content(stored ? StoredOrientation.INSTANCE : raster);
-                                if (cx > 1 || cy > 1) tileEvents.imageRepeat(new ImageRepeat(cx, cy));
-                            }
-                            addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, t.x(), t.y(), t.w(), t.h(), tileSrc,
-                                    0, 0, tileEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, imageMeta, bglPartKey);
-                        }
-                    }
-                    continue;
-                }
-                // グラデーションは全てのタイルを 1 つの多段の命令にする: シェーダーが画素の位置を最初のタイルへ畳み、タイルの間の隙間は塗らない
-                // （ShaderGradient.Tiling。M9-3B ②）。以前はタイルごとに 1 項目で、1 層 400 タイル（BoxDecorations#MAX_TILES）より先を描かなかった
-                BoxDecorations.Rect first = grid.tile(0, 0);
-                ShaderGradient shader = Gradients.shaderGradient(gradient, first.x(), first.y(), first.w(), first.h(), currentColor(box),
-                        offX, offY, rootW, rootH, box.style.fontSizePx(), box.style.rootFontSizePx());
-                if (shader == null) continue;
-                BoxDecorations.Rect last = grid.tile(grid.nx() - 1, grid.ny() - 1);
+                BoxDecorations.Rect first = grid.tile(0, 0), last = grid.tile(grid.nx() - 1, grid.ny() - 1);
+                // 塗る範囲は格子と描画領域の交わり（格子の外は並べない軸の外。space の隙間は描画器が塗らない）
                 float gx0 = Math.max(first.x(), paint.x()), gy0 = Math.max(first.y(), paint.y());
                 float gx1 = Math.min(last.maxX(), paint.maxX()), gy1 = Math.min(last.maxY(), paint.maxY());
                 if (gx1 <= gx0 || gy1 <= gy0) continue;
                 boolean tiled = grid.nx() > 1 || grid.ny() > 1;
+                long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, 0)
+                        : maskLayers ? PaintParts.maskTile(i, 0) : PaintParts.backgroundTile(i, 0));
+                if (url != null) {
+                    // 画像は全てのタイルを 1 項目にする: 最初のタイルに画像を貼り、描画器が画素の位置を最初のタイルへ畳む（Tiling。M9-3B ②）。
+                    // 以前は隙間なく並ぶ軸を 512 × 512 画素までの塊に、space は 1 枚ずつの項目にして、1 層 400 項目で打ち切った
+                    boolean svg = SvgImage.looksLikeSvg(url);
+                    RasterImage raster = null;
+                    if (svg) {
+                        // SVG はタイルの大きさで描いた画素を項目が持つ（拡大しても滲まない）。届くまでは描かない
+                        if (svgLayer == null) continue;
+                        raster = RasterPainting.svgImage(svgLayer.snapshot(), grid.w(), grid.h(), ImageFitMode.FILL, grid.w(), grid.h(),
+                                currentColor(box), devicePixelRatio);
+                        if (raster == null) continue;
+                    }
+                    ClipRect layerClip = intersectClip(elements, clip, paint, paintRadii, id);
+                    RenderMeta imageMeta = new RenderMeta(layerClip, null, null, fontHVal, 0f, 0f, ox, oy, false, null);
+                    // image-orientation: none のラスタの画像は保存の向きのまま敷く（既定は描画器が EXIF の向きに直す。M9-3B ②）
+                    boolean stored = !svg && !ReplacedInput.fromImage(box.style.typed());
+                    scratchImageEvents.copyFrom(events);
+                    ItemProps tileEvents = scratchImageEvents.content(stored ? StoredOrientation.INSTANCE : raster)
+                            .imageTiling(!tiled ? null : new Tiling(first.x(), first.y(), grid.nx() > 1 ? grid.stepX() : 0f,
+                                    grid.ny() > 1 ? grid.stepY() : 0f, grid.w(), grid.h()));
+                    // 項目の箱は格子の範囲（以前の塊と同じ。描画領域の縁は切り抜きだけが被覆率を掛ける）
+                    addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, first.x(), first.y(), last.maxX() - first.x(), last.maxY() - first.y(), svg ? "" : url,
+                            0, 0, tileEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, imageMeta, bglPartKey);
+                    continue;
+                }
+                // グラデーションは全てのタイルを 1 つの多段の命令にする: シェーダーが画素の位置を最初のタイルへ畳み、タイルの間の隙間は塗らない
+                // （Tiling。M9-3B ②）。以前はタイルごとに 1 項目で、1 層 400 タイルより先を描かなかった
+                ShaderGradient shader = Gradients.shaderGradient(gradient, first.x(), first.y(), first.w(), first.h(), currentColor(box),
+                        offX, offY, rootW, rootH, box.style.fontSizePx(), box.style.rootFontSizePx());
+                if (shader == null) continue;
                 if (tiled) {
-                    shader = shader.tiled(new ShaderGradient.Tiling(first.x() + offX, first.y() + offY, grid.nx() > 1 ? grid.stepX() : 0f,
+                    shader = shader.tiled(new Tiling(first.x() + offX, first.y() + offY, grid.nx() > 1 ? grid.stepX() : 0f,
                             grid.ny() > 1 ? grid.stepY() : 0f, grid.w(), grid.h()));
                 }
                 // 並べたタイルは描画領域の角丸を切り抜きで当てる（以前のタイルごとの項目と同じ。どのタイルも描画領域を覆わなかった）
@@ -205,8 +183,6 @@ final class LayerImagePainter {
                 // 祖先が動くと矩形ごと動いてしまう。形（角丸）と切り取り（祖先）を分ければどちらも正確に描ける
                 scratchGradientEvents.copyFrom(events);
                 scratchGradientEvents.shaderGradient(shader, localGradient);
-                long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, 0)
-                        : maskLayers ? PaintParts.maskTile(i, 0) : PaintParts.backgroundTile(i, 0));
                 RenderMeta gradientMeta = coversPaint ? layerMeta(clip, paintRadii, fontHVal, ox, oy)
                         : layerMeta(intersectClip(elements, clip, paint, paintRadii, id), null, fontHVal, ox, oy);
                 addElement(elements, ElementType.RECT, gx0, gy0, gx1 - gx0, gy1 - gy0, "",
@@ -270,13 +246,9 @@ final class LayerImagePainter {
         for (BorderImage.Cell c : cells) {
             long biKey = PaintSupport.partKey(box, PaintParts.borderImage(part++));
             scratchImageEvents.copyFrom(events);
-            ItemProps cellEvents = scratchImageEvents.content(new ImageCrop(c.sx(), c.sy(), c.sw(), c.sh(), !fromImage));
-            if (c.nx() > 1 || c.ny() > 1) cellEvents.imageRepeat(new ImageRepeat(c.nx(), c.ny()));
-            RenderMeta cellMeta = c.clip() == null ? meta
-                    : new RenderMeta(intersectClip(elements, clip, c.clip(), null, id), null, null, fontHVal, ox, oy, false);
-            addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, c.dx(), c.dy(), c.dw(), c.dh(),
-                    url,
-                    0, 0, cellEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, cellMeta, biKey);
+            ItemProps cellEvents = scratchImageEvents.content(new ImageCrop(c.sx(), c.sy(), c.sw(), c.sh(), !fromImage)).imageTiling(c.tiling());
+            addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, c.dx(), c.dy(), c.dw(), c.dh(), url,
+                    0, 0, cellEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, meta, biKey);
         }
         return true;
     }

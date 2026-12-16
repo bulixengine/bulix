@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.core.paint.ImagePlacement;
 import com.nishiyu.enderframelib.core.paint.ObjectFit;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.CircleBorderSpec;
+import com.nishiyu.enderframelib.core.paint.model.Tiling;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.text.font.GlyphBitmap;
 import com.nishiyu.enderframelib.core.text.font.LoadedFace;
@@ -150,10 +151,17 @@ public final class ShapeGeometry {
         return placed(x0, y0, w, h, x0 + pl.x(), y0 + pl.y(), pl.w(), pl.h(), pmW, pmH, scale);
     }
 
-    /** 箱 {@code (x0, y0, w, h)} いっぱいに伸ばして貼る画像（{@code fill}。敷き詰めの背景のタイル 1 枚。M9-3B）。 */
-    public static Image fill(float x0, float y0, float w, float h, int pmW, int pmH, float scale) {
-        if (!(w > 0) || !(h > 0)) return null;
-        return placed(x0, y0, w, h, x0, y0, w, h, pmW, pmH, scale);
+    /**
+     * 敷き詰めの格子 {@code t}（M9-3B ②）で箱 {@code (x0, y0, w, h)} に敷く画像: 最初のタイルに画像を伸ばして貼る置き方で、描く範囲は並べる軸では
+     * 箱を 1 画素ぶん広げたもの（タイルが箱を覆う）、並べない軸では最初のタイルとの交わり。タイルの大きさが 0 以下なら null。
+     */
+    public static Image tiled(float x0, float y0, float w, float h, Tiling t, int pmW, int pmH, float scale) {
+        if (!(t.w() > 0) || !(t.h() > 0)) return null;
+        Image one = placed(x0, y0, w, h, t.x(), t.y(), t.w(), t.h(), pmW, pmH, scale);
+        float m = 1f / Math.max(scale, 0.01f);
+        return new Image(one.px0(), one.py0(), one.plW(), one.plH(), one.sx(), one.sy(), one.taps(),
+                t.stepX() > 0f ? x0 - m : one.bx0(), t.stepY() > 0f ? y0 - m : one.by0(),
+                t.stepX() > 0f ? x0 + w + m : one.bx1(), t.stepY() > 0f ? y0 + h + m : one.by1());
     }
 
     private static Image placed(float x0, float y0, float w, float h, float px0, float py0, float plW, float plH,

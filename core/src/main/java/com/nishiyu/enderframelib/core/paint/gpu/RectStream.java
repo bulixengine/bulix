@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuDevice;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuPass;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuTexture;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import com.nishiyu.enderframelib.core.paint.model.Tiling;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import java.util.Arrays;
 
@@ -214,7 +215,7 @@ public final class RectStream implements AutoCloseable {
 
     public void pushImage(Matrix2D pose, float bx0, float by0, float bx1, float by1, float px0, float py0, float sx, float sy,
                           float x0, float y0, float x1, float y1, float[] rx, float[] ry, int imgW, int imgH,
-                          int taps, float stepX, float stepY, GpuClip[] clips, float opacity) {
+                          int taps, float stepX, float stepY, Tiling tiling, GpuClip[] clips, float opacity) {
         open(pose, GpuRecords.OP_IMAGE, bx0, by0, bx1, by1, 0, clips, opacity, 0f);
         int ext = nextExtSlot();
         trees.setExtFloat(ext, 0, x0);
@@ -234,6 +235,13 @@ public final class RectStream implements AutoCloseable {
             trees.setExtFloat(ext, 16 + i, rx[i]);
             trees.setExtFloat(ext, 20 + i, ry[i]);
         }
+        // 敷き詰めの格子（M9-3B ②。並べない軸の間隔は 0 で、シェーダーは畳まない）
+        trees.setExtFloat(ext, 24, tiling.x());
+        trees.setExtFloat(ext, 25, tiling.y());
+        trees.setExtFloat(ext, 26, tiling.stepX());
+        trees.setExtFloat(ext, 27, tiling.stepY());
+        trees.setExtFloat(ext, 28, tiling.w());
+        trees.setExtFloat(ext, 29, tiling.h());
     }
 
     private int open(Matrix2D pose, int opcode, float x0, float y0, float x1, float y1, int argb, GpuClip[] clips, float opacity,
@@ -288,7 +296,7 @@ public final class RectStream implements AutoCloseable {
         trees.setPrimitiveRadiiXY(k, rx, ry);
         int ext = nextExtSlot();
         for (int s = GpuRecords.gradientSlots(g.stopCount()); s > 1; s--) nextExtSlot(); // 停止点の続きのスロット（連続。acceptsGradient が数えた）
-        ShaderGradient.Tiling t = g.tiling();
+        Tiling t = g.tiling();
         float[] tile = gradientTiling;
         tile[0] = t.x() + dx; // 形の値と同じずれ（ShaderGradient#shifted）
         tile[1] = t.y() + dy;

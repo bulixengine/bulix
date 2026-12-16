@@ -295,13 +295,9 @@ public final class BoxDecorations {
     }
 
     /**
-     * 画像の層 1 つに出す項目（画像の塊）の上限（巨大な箱に小さなタイルを敷いても項目が爆発しないように）。グラデーションの層は全てのタイルを
-     * 1 つの命令にするので掛からない（{@code ShaderGradient.Tiling}。M9-3B ②）。
-     */
-    static final int MAX_TILES = 400;
-    /**
      * 敷き詰めの格子: 横は {@code x0} から {@code stepX} おきに {@code nx} 枚、縦も同じ（タイルの大きさ {@code w × h}）。{@code repeat}・
-     * {@code round} の軸は描画領域を覆う枚数だけで、間隔 = タイル（隙間なし）。{@code space} の軸は隙間を挟む。
+     * {@code round} の軸は描画領域を覆う枚数だけで、間隔 = タイル（隙間なし）。{@code space} の軸は隙間を挟む。描く項目は層ごとに 1 つで、
+     * 格子を {@code Tiling} として持つ（{@code LayerImagePainter}）。
      */
     public record Grid(float x0, float stepX, int nx, float y0, float stepY, int ny, float w, float h) {
         /** 列 {@code i}・行 {@code j} のタイル。 */
@@ -309,14 +305,6 @@ public final class BoxDecorations {
             return new Rect(x0 + i * stepX, y0 + j * stepY, w, h);
         }
 
-        /** 横に隙間なく並ぶか（並べた画像を 1 枚にまとめてよいか）。 */
-        public boolean contiguousX() {
-            return stepX == w;
-        }
-
-        public boolean contiguousY() {
-            return stepY == h;
-        }
     }
 
     /** 層のタイルの格子。描く範囲 {@code paint} に掛からなければ null。 */

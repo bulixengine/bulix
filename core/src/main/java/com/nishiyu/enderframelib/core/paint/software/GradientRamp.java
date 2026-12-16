@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import com.nishiyu.enderframelib.core.paint.model.Tiling;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 import java.util.Arrays;
 
@@ -34,8 +35,8 @@ final class GradientRamp {
     private ShaderGradient g;
     private int kind;
     private float a0, a1, a2, b0, period, origin;
-    /** 敷き詰め（座標を最初のタイルへ畳む。{@link ShaderGradient.Tiling}）。ずれを足した座標系の値。 */
-    private ShaderGradient.Tiling tiling = ShaderGradient.Tiling.NONE;
+    /** 敷き詰め（座標を最初のタイルへ畳む。{@link Tiling}）。ずれを足した座標系の値。 */
+    private Tiling tiling = Tiling.NONE;
     /** 局所の 1 単位が何画素か（継ぎ目を混ぜる幅。{@link #colorAtPoint}）。 */
     private float scale = 1f;
     private float lo, inv;
@@ -63,8 +64,8 @@ final class GradientRamp {
         b0 = g.g3();
         period = g.repeatPeriod();
         origin = g.repeatOrigin();
-        ShaderGradient.Tiling t = g.tiling();
-        tiling = t.tiles() ? new ShaderGradient.Tiling(t.x() + dx, t.y() + dy, t.stepX(), t.stepY(), t.w(), t.h()) : ShaderGradient.Tiling.NONE;
+        Tiling t = g.tiling();
+        tiling = t.tiles() ? new Tiling(t.x() + dx, t.y() + dy, t.stepX(), t.stepY(), t.w(), t.h()) : Tiling.NONE;
         float[] pos = g.positions();
         int n = pos.length;
         float uLo = pos[0], uHi = pos[n - 1];
@@ -114,35 +115,35 @@ final class GradientRamp {
     }
 
     /**
-     * 局所の座標 {@code (x, y)} の色（事前乗算）。敷き詰めなら位置を最初のタイルへ畳み（{@link ShaderGradient.Tiling#fold}）、継ぎ目・隙間の境から
+     * 局所の座標 {@code (x, y)} の色（事前乗算）。敷き詰めなら位置を最初のタイルへ畳み（{@link Tiling#fold}）、継ぎ目・隙間の境から
      * 半画素の内の画素は両側の色（隣のタイルの端・始まり、隙間は透明）を被覆率で混ぜる（軸ごとに 2 標本、2 軸で最大 4 標本。シェーダーの op 5 と
      * 同じ式）。1 点で取ると、境の上の画素は CPU と GPU の 1 ulp の差で境の別の側の色になった（以前のタイルごとの項目は縁の被覆率で混ぜていた）。
      */
     int colorAtPoint(float x, float y) {
-        ShaderGradient.Tiling t = tiling;
-        if (t == ShaderGradient.Tiling.NONE) return colorAt(position(x, y));
+        Tiling t = tiling;
+        if (t == Tiling.NONE) return colorAt(position(x, y));
         float half = 0.5f / scale;
         // 横の 2 標本: 位置（タイルの左上からの。NaN は透明）と重み
         float xa = x, xb = Float.NaN, wxb = 0f;
         if (t.stepX() > 0f) {
-            float d = ShaderGradient.Tiling.fold(x, t.x(), t.stepX()), size = t.w();
+            float d = Tiling.fold(x, t.x(), t.stepX()), size = t.w();
             boolean gaps = size < t.stepX();
             xa = d < size ? t.x() + d : Float.NaN;
-            if (d < size) {
-                if (d < half) { wxb = 0.5f - d * scale; xb = gaps ? Float.NaN : t.x() + size; }
+            if (d < size) { // 境は近い方（シェーダーの tileAxis と同じ）
+                if (d <= size - d) { if (d < half) { wxb = 0.5f - d * scale; xb = gaps ? Float.NaN : t.x() + size; } }
                 else if (size - d < half) { wxb = 0.5f - (size - d) * scale; xb = gaps ? Float.NaN : t.x(); }
-            } else if (d - size < half) { wxb = 0.5f - (d - size) * scale; xb = t.x() + size; }
+            } else if (d - size <= t.stepX() - d) { if (d - size < half) { wxb = 0.5f - (d - size) * scale; xb = t.x() + size; } }
             else if (t.stepX() - d < half) { wxb = 0.5f - (t.stepX() - d) * scale; xb = t.x(); }
         }
         float ya = y, yb = Float.NaN, wyb = 0f;
         if (t.stepY() > 0f) {
-            float d = ShaderGradient.Tiling.fold(y, t.y(), t.stepY()), size = t.h();
+            float d = Tiling.fold(y, t.y(), t.stepY()), size = t.h();
             boolean gaps = size < t.stepY();
             ya = d < size ? t.y() + d : Float.NaN;
-            if (d < size) {
-                if (d < half) { wyb = 0.5f - d * scale; yb = gaps ? Float.NaN : t.y() + size; }
+            if (d < size) { // 境は近い方（シェーダーの tileAxis と同じ）
+                if (d <= size - d) { if (d < half) { wyb = 0.5f - d * scale; yb = gaps ? Float.NaN : t.y() + size; } }
                 else if (size - d < half) { wyb = 0.5f - (size - d) * scale; yb = gaps ? Float.NaN : t.y(); }
-            } else if (d - size < half) { wyb = 0.5f - (d - size) * scale; yb = t.y() + size; }
+            } else if (d - size <= t.stepY() - d) { if (d - size < half) { wyb = 0.5f - (d - size) * scale; yb = t.y() + size; } }
             else if (t.stepY() - d < half) { wyb = 0.5f - (t.stepY() - d) * scale; yb = t.y(); }
         }
         int top = mixed(sample(xa, ya), sample(xb, ya), wxb);
