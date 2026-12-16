@@ -345,7 +345,7 @@ css/css-masking/clip-path/animations/clip-path-animation-reference-delay.html
 css/css-masking/clip-path/animations/clip-path-animation-revert-layer.html
 css/css-masking/clip-path/animations/clip-path-animation-revert.html
 css/css-masking/clip-path/animations/clip-path-animation-unset.html
-css/css-masking/clip-path/animations/clip-path-shape-arc-interpolation.html
+css/css-masking/clip-path/animations/clip-path-transition-allow-discrete-shape.html
 css/css-masking/clip-path/animations/two-clip-path-animation-diff-length1.html
 css/css-masking/clip-path/animations/two-clip-path-animation-diff-length4.html
 css/css-masking/mask-image/backdrop-filter-mask-image-multi-layer-after-load.tentative.html
