@@ -16,6 +16,7 @@
 |:---|:---|
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | 開発環境とコマンド集（ビルド・テスト・ゲート・MOD の起動・公開）・規約（言語・コメント・テスト・ゴールデンの更新）・枝（`dev` と `main`）・コミットの形 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 構造・層の責務・アーキテクチャのラチェット |
+| [duplication-audit/README.md](duplication-audit/README.md) | 本番 Java の重複調査。削減候補と優先順、変更時の確認先、メソッド本体の一致一覧と再集計手順 |
 | [ENGINE_ALGORITHMS.md](ENGINE_ALGORITHMS.md) | L1〜L5 の中核のデータ構造とアルゴリズムの解説（時間・空間の計算量つき） |
 | [BENCHMARK.md](BENCHMARK.md) | 公開している性能値（今の経路）・回帰の判定の仕方・サーバー状態のパケット量（旧経路の記録は `plan/archive/08`） |
 | [COVERAGE.md](COVERAGE.md) | 対応範囲（HTML 要素・CSS プロパティの拡充率と相互作用の分類）とブラウザとの差異の台帳（`WebFidelityTest` が読む） |

@@ -31,6 +31,15 @@ public final class GeneratedContentStyles {
     }
 
     /**
+     * {@link #resolve} の {@code @starting-style} の規則を加えた版（初めて箱を作る疑似要素の遷移の始まり。M9-4 ④）。当たる規則が無ければ null。
+     */
+    public static ComputedStyle resolveStarting(HtmlNode owner, boolean after, StyleSheet sheet, StateLookup lookup, ComputedStyle ownerStyle,
+                                                Map<String, String> env, float rootFontSize, float rootLineHeight, int viewportW, int viewportH) {
+        return StyleResolver.resolveStartingPseudoStyle(owner, after ? StyleResolver.PseudoType.AFTER : StyleResolver.PseudoType.BEFORE, sheet,
+                lookup, ownerStyle, env, rootFontSize, rootLineHeight, viewportW, viewportH);
+    }
+
+    /**
      * {@code ::marker} の規則が宣言したスタイル（{@link StyleResolver#resolvePseudoStyle} の MARKER。規則が無ければ null）。
      * 箱のスタイルは持ち主の {@link ComputedStyle#derivedMarker} で UA の上書きを掛けて作る。
      */

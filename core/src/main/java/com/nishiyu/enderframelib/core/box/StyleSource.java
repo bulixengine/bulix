@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.StyleResolver;
 import com.nishiyu.enderframelib.core.css.StyleAnimator;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
+import com.nishiyu.enderframelib.core.css.TransitionStarts;
 import com.nishiyu.enderframelib.core.css.model.ContainerBox;
 import com.nishiyu.enderframelib.core.css.model.StateLookup;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
@@ -48,8 +49,10 @@ public final class StyleSource {
     /**
      * 要素を解いた結果（{@link #resolve}）: 算出スタイルと、前のスタイルの無い要素の {@code @starting-style} の始まりのスタイル
      * （M7-3b。無ければ null）。始まりのスタイルは呼び手が {@link #changed} へ渡す（M7-6。以前は直近の要素の 1 枠に覚えて暗黙に渡した）。
+     * {@code transitionsInherited} は要素が継ぐプロパティを遷移で動かしているか（{@link StyleAnimator#afterChangeParent}）: 呼び手は子を解き直す
+     * （遷移を始めたフレームの今の値は変化の前と同じなので、継ぐ値の変化として子へ届かない。子は親の遷移を除いた値で遷移を始める。M9-4 ④）。
      */
-    public record Resolved(Style style, Style starting) {}
+    public record Resolved(Style style, Style starting, boolean transitionsInherited) {}
 
     /** 共有の鍵（{@link #sharing}）。 */
     private record SharedStyleKey(Style parent, MatchedRules matched, ContainerBox container) {
@@ -115,7 +118,7 @@ public final class StyleSource {
 
     /** 要素の算出スタイル。{@code parent} は親の {@link Style}（根の直下は {@link Style#DEFAULT}）。 */
     public Style element(HtmlNode node, Style parent) {
-        return resolve(node, parent, null).style();
+        return resolve(node, parent, null, true).style();
     }
 
     /**
@@ -123,9 +126,11 @@ public final class StyleSource {
      * {@code @keyframes} の値（{@link StyleAnimator}。時刻は {@link InteractionState#animationTimeMs} で注入できる）を目標値に重ねる
      * （計画書 §3.4.2-5。旧 {@code RenderPipeline.animationValues} と同じ規則で、opacity・transform・色は描画の側）。動いている節は
      * 駆動側が毎フレーム {@link #appendAnimating} で台帳へ {@code STYLE} を足す（入口は台帳 1 本）。前のスタイルの無い要素の
-     * {@code @starting-style} の始まりのスタイルも返す（呼び手が {@link #changed} へ渡す）。
+     * {@code @starting-style} の始まりのスタイルも返す（呼び手が {@link #changed} へ渡す）。{@code rendered} が偽の要素（閉じた
+     * {@code details} の {@code summary} 以外の子。箱を作らない）は補間を始めず、走っている補間を捨てる（M9-4 ④。{@code display: none} と同じ。
+     * 以前は描かない間に {@code @starting-style} からの遷移を始め、開いたときには終わっていた・別の時計の時刻で始まって止まった）。
      */
-    public Resolved resolve(HtmlNode node, Style parent, Style before) {
+    public Resolved resolve(HtmlNode node, Style parent, Style before, boolean rendered) {
         if (before == null && history != null) before = history.get(node);
         Style p = parent != null ? parent : Style.DEFAULT;
         boolean isRoot = node.parent() != null && node.parent().parent() == null && node.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.HTML);
@@ -147,17 +152,39 @@ public final class StyleSource {
         // 前のスタイルが無い（初めて・display: none だった）要素は、@starting-style の規則を加えて解いたスタイルを遷移の始まりにする
         // （CSS Transitions 2 §3.2。M7-3b）。規則が無い・当たらない要素は解き直さない
         Style start = null;
-        if (sheet != null && sheet.usesStartingStyle() && (before == null || before.facts.displayNone) && !node.isPseudoNode()) {
+        if (rendered && sheet != null && sheet.usesStartingStyle() && (before == null || before.facts.displayNone) && !node.isPseudoNode()) {
             start = starting(node, matched, p, rootFont, rootLh, container);
             if (start != null) before = start;
         }
         StyleAnimator anim = animator();
-        if (anim != null && sheet != null && !node.isPseudoNode()) {
+        if (anim != null && !rendered) anim.forget(node);
+        if (anim != null && rendered && sheet != null && !node.isPseudoNode()) {
             long now = ((InteractionState) lookup).animationTimeMs();
-            anim.observe(node, before == null ? null : new ComputedStyle(before), cs != null ? cs : new ComputedStyle(shared), p, sheet.keyframes, now);
+            ComputedStyle target = cs != null ? cs : new ComputedStyle(shared);
+            // 遷移を始めるかは、親の遷移を除いた値から継いだスタイル（after-change style）で比べる（CSS Transitions 1 §3。M9-4 ④）。親が継ぐ値を
+            // 遷移で動かしている間に遷移を宣言した子だけ、親の目標のスタイルのもとで解き直す（動いている量に比例。決定 Y）
+            Style parentAfter = TransitionStarts.declares(target.typed().visual) ? anim.afterChangeParent(node.parent()) : null;
+            if (parentAfter != null) {
+                target = StyleResolver.finalizeComputedStyleOwned(StyleResolver.cascadeElement(matched, node, parentAfter, sheet), sheet, env,
+                        parentAfter, parentAfter.inherited.fontSize, rootFont, rootLh, viewportW, viewportH, container, glyphFonts);
+            }
+            anim.observe(node, before == null ? null : new ComputedStyle(before), target, sheet.keyframes, now);
             Map<String, String> values = anim.sample(node, now);
-            if (!values.isEmpty()) { // 動いている: 目標値の宣言にアニメーションの値を重ねて解き直す（要素の値なので共有しない）
-                com.nishiyu.enderframelib.core.css.StyleTable animated = StyleResolver.cascadeElement(matched, node, p, sheet);
+            // 文字色が動いている（自分か色を継いだ祖先の遷移・キーフレーム。描画の側のチャネル）間は、currentcolor を使う見える値をその時刻の色で
+            // 解く（M9-4 ④。以前は目標の色で解き、枠・影・色の関数は始めから終点の色だった）
+            com.nishiyu.enderframelib.core.css.StyleTable animated = null;
+            Map<String, String> derived = Map.of();
+            StyleAnimator.MovingColor moving = anim.tracksColor() && com.nishiyu.enderframelib.core.css.CurrentColorDependents.mayUse(target.typed())
+                    ? anim.movingColor(node, target.typed().inheritedPaint.color, now) : null;
+            if (moving != null) {
+                animated = StyleResolver.cascadeElement(matched, node, p, sheet);
+                derived = com.nishiyu.enderframelib.core.css.CurrentColorDependents.overrides(animated, moving.colorText());
+                if (derived.isEmpty()) moving = null;
+            }
+            anim.followColor(node, moving, target);
+            if (!values.isEmpty() || !derived.isEmpty()) { // 動いている: 目標値の宣言にアニメーションの値を重ねて解き直す（要素の値なので共有しない）
+                if (animated == null) animated = StyleResolver.cascadeElement(matched, node, p, sheet);
+                derived.forEach(animated::put);
                 values.forEach(animated::put);
                 cs = StyleResolver.finalizeComputedStyleOwned(animated, sheet, env, p, p.inherited.fontSize,
                         rootFont, rootLh, viewportW, viewportH, container, glyphFonts);
@@ -165,14 +192,15 @@ public final class StyleSource {
                 key = null;
             }
         }
-        if (shared != null) return new Resolved(shared, start); // 共有はルート要素でない
+        boolean inheritedMoving = anim != null && rendered && anim.afterChangeParent(node) != null;
+        if (shared != null) return new Resolved(shared, start, inheritedMoving); // 共有はルート要素でない
         if (isRoot) {
             rootFontSize = cs.fontSizePx();
             rootLineHeight = cs.lineHeightPx();
         }
         Style out = Style.of(cs, p);
         if (key != null) sharing.put(key, out);
-        return new Resolved(out, start);
+        return new Resolved(out, start, inheritedMoving);
     }
 
     /**
@@ -216,31 +244,74 @@ public final class StyleSource {
      */
     public Style reinherit(HtmlNode node, Style prev, Style parent, int changed) {
         if (prev == null || node.parent() == null || node.parent().parent() == null) return null;
-        return prev.reinherit(parent, changed, rootFontSize);
+        Style re = prev.reinherit(parent, changed, rootFontSize);
+        return re == null || !(lookup instanceof InteractionState) ? re : reinheritMoving(node, prev, re);
+    }
+
+    /** 継ぎ直した {@code re}、または補間のために全部を解くなら null（{@link #movesOnReinherit}。継ぎ直しの道を小さく保つため分けた）。 */
+    private Style reinheritMoving(HtmlNode node, Style prev, Style re) {
+        StyleAnimator anim = animator();
+        return anim != null && (anim.tracksColor() || TransitionStarts.declares(prev.visual)) && movesOnReinherit(anim, node, prev, re) ? null : re;
     }
 
     /**
-     * {@code ::before}（{@code after} なら {@code ::after}）の算出スタイル（M1 のカスケードをそのまま呼ぶ。継承元は持ち主の要素）。
+     * 継ぎ直しでは足りず全部を解く要素か（M9-4 ④。継ぎ直すだけでは補間の持ち手が変化を見ない）: 遷移を宣言し、親が継ぐ値を遷移で動かしている
+     * （親の遷移を除いた値で比べる。遷移を始めたフレームは継ぐ値が変わらない）か継ぎ直した値の変化で遷移を始める要素と、文字色が動いている
+     * 祖先の色を継ぎ、currentcolor を使う値をその時刻の色で解く要素（どちらも動く要素とその子孫だけ。決定 Y）。
+     */
+    private boolean movesOnReinherit(StyleAnimator anim, HtmlNode node, Style prev, Style re) {
+        if (TransitionStarts.declares(prev.visual)) {
+            if (anim.afterChangeParent(node.parent()) != null) return true;
+            if (re != prev && StyleAnimator.startsOnChange(new ComputedStyle(prev), new ComputedStyle(re))) return true;
+        }
+        return re != prev && anim.tracksColor() && com.nishiyu.enderframelib.core.css.CurrentColorDependents.mayUse(re)
+                && anim.movingColor(node, re.inheritedPaint.color, ((InteractionState) lookup).animationTimeMs()) != null;
+    }
+
+    /**
+     * {@code ::before}（{@code after} なら {@code ::after}）の算出スタイル（M1 のカスケードをそのまま呼ぶ。継承元は持ち主の要素）と、
+     * 前の箱の無い疑似要素の {@code @starting-style} の始まりのスタイル（M9-4 ④。要素の {@link #resolve} と同じ規則。無ければ null）。
      * 箱を作らない（{@code content} が none / normal・{@code display: none}・規則が無い）なら null。
      */
-    public Style pseudo(HtmlNode owner, Style ownerStyle, boolean after, Style before) {
-        ComputedStyle ownerCs = new ComputedStyle(ownerStyle);
+    public Resolved pseudo(HtmlNode owner, Style ownerStyle, boolean after, Style before) {
+        // 疑似要素の規則が 1 つも無い文書は何も作らない（StyleResolver も同じ判定をするが、ここで先に返して持ち主の包みを作らない）
+        if (sheet == null || !sheet.index().hasPseudoRules(after ? StyleResolver.PseudoType.AFTER : StyleResolver.PseudoType.BEFORE)) return null;
         ComputedStyle cs = com.nishiyu.enderframelib.core.css.GeneratedContentStyles.resolve(owner, after, sheet, scope,
-                ownerCs, env, rootFontSize, rootLineHeight, viewportW, viewportH);
+                new ComputedStyle(ownerStyle), env, rootFontSize, rootLineHeight, viewportW, viewportH);
+        if (cs == null) return null;
+        Style start = before == null && sheet.usesStartingStyle() ? startingPseudo(owner, ownerStyle, after) : null;
         StyleAnimator anim = animator();
-        if (cs != null && anim != null && sheet != null) {
-            // 疑似要素の遷移・キーフレームも要素と同じ持ち手が動かす（M9-4 ②。以前は要素だけで、::before の width などは終点へ飛んだ）
-            int kind = after ? com.nishiyu.enderframelib.core.css.StyleMotionLog.AFTER : com.nishiyu.enderframelib.core.css.StyleMotionLog.BEFORE;
-            long now = ((InteractionState) lookup).animationTimeMs();
-            anim.observe(owner, kind, before == null ? null : new ComputedStyle(before), cs, ownerStyle, sheet.keyframes, now);
-            Map<String, String> values = anim.sample(owner, kind, now);
-            if (!values.isEmpty()) {
-                ComputedStyle animated = com.nishiyu.enderframelib.core.css.GeneratedContentStyles.resolve(owner, after, sheet, scope,
-                        ownerCs, env, rootFontSize, rootLineHeight, viewportW, viewportH, values);
-                if (animated != null) cs = animated;
-            }
+        if (anim != null) cs = animatePseudo(anim, owner, ownerStyle, after, start != null ? start : before, cs);
+        return new Resolved(Style.of(cs, ownerStyle), start, false);
+    }
+
+    /** 前の箱の無い疑似要素の {@code @starting-style} の始まりのスタイル（当たる規則が無ければ null。M9-4 ④）。 */
+    private Style startingPseudo(HtmlNode owner, Style ownerStyle, boolean after) {
+        ComputedStyle s = com.nishiyu.enderframelib.core.css.GeneratedContentStyles.resolveStarting(owner, after, sheet, scope,
+                new ComputedStyle(ownerStyle), env, rootFontSize, rootLineHeight, viewportW, viewportH);
+        return s != null ? Style.of(s, ownerStyle) : null;
+    }
+
+    /**
+     * 疑似要素の遷移・キーフレーム（M9-4 ②。要素と同じ持ち手が動かす。以前は要素だけで、::before の width などは終点へ飛んだ）: 補間を
+     * 記録し、動いていれば今の値を重ねて解き直した {@code cs}。遷移は持ち主の遷移を除いて継いだスタイルで比べる（M9-4 ④）。
+     */
+    private ComputedStyle animatePseudo(StyleAnimator anim, HtmlNode owner, Style ownerStyle, boolean after, Style before, ComputedStyle cs) {
+        int kind = after ? com.nishiyu.enderframelib.core.css.StyleMotionLog.AFTER : com.nishiyu.enderframelib.core.css.StyleMotionLog.BEFORE;
+        long now = ((InteractionState) lookup).animationTimeMs();
+        ComputedStyle target = cs;
+        Style ownerAfter = TransitionStarts.declares(cs.typed().visual) ? anim.afterChangeParent(owner) : null;
+        if (ownerAfter != null) {
+            ComputedStyle t = com.nishiyu.enderframelib.core.css.GeneratedContentStyles.resolve(owner, after, sheet, scope,
+                    new ComputedStyle(ownerAfter), env, rootFontSize, rootLineHeight, viewportW, viewportH);
+            if (t != null) target = t;
         }
-        return cs == null ? null : Style.of(cs, ownerStyle);
+        anim.observe(owner, kind, before == null ? null : new ComputedStyle(before), target, sheet.keyframes, now);
+        Map<String, String> values = anim.sample(owner, kind, now);
+        if (values.isEmpty()) return cs;
+        ComputedStyle animated = com.nishiyu.enderframelib.core.css.GeneratedContentStyles.resolve(owner, after, sheet, scope,
+                new ComputedStyle(ownerStyle), env, rootFontSize, rootLineHeight, viewportW, viewportH, values);
+        return animated != null ? animated : cs;
     }
 
     /**

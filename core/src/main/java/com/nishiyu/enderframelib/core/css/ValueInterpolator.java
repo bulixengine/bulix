@@ -59,8 +59,13 @@ public final class ValueInterpolator {
             return format(a.value + (b.value - a.value) * t) + unit;
         }
         if (!isCalcOperand(from) || !isCalcOperand(to)) return null;
-        // 単位が違う（px と %、calc() を含む）ときは calc() で混ぜる。解くのは長さの解決の段
-        return "calc((" + from + ") * " + format(1 - t) + " + (" + to + ") * " + format(t) + ")";
+        // 単位が違う（px と %、calc() を含む）ときは calc() で混ぜる。解くのは長さの解決の段。単位の無い 0 は calc() の中では数なので
+        // 長さの 0 と書く（M9-4 ③。以前は「数 + 長さ」の型の合わない式になり、値ごと捨てられた）
+        return "calc((" + lengthZero(from, a) + ") * " + format(1 - t) + " + (" + lengthZero(to, b) + ") * " + format(t) + ")";
+    }
+
+    private static String lengthZero(String text, Dimension d) {
+        return d != null && d.unit.isEmpty() ? "0px" : text;
     }
 
     /** {@code calc()} の中に置ける長さか（単純な長さか、{@code calc()} / {@code min()} などの数学関数）。 */
