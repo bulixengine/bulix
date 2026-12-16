@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.core.box;
 
 import com.nishiyu.enderframelib.core.css.ImageLayers;
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.raster.ExifOrientation;
 import com.nishiyu.enderframelib.core.raster.svg.SvgImage;
 import com.nishiyu.enderframelib.core.raster.svg.SvgReference;
 
@@ -29,12 +30,18 @@ public final class LayerImages {
     private final SvgImage[] svgs;
     /** URL ごとの文書の中の参照先（{@code #id} の URL だけ。{@code <mask>} でない・無ければ null）。 */
     private final SvgReference[] refs;
+    /**
+     * URL ごとのラスタの画像のファイルの向き（EXIF の値。無ければ 1）。{@link #sizes} は保存された向きの寸法で、{@code image-orientation} は
+     * 継承されて写しを作り直さずに変わりうるので、入れ替えは描画が要素のスタイルで決める（{@link #of(String, boolean)}。M9-3B ②）。
+     */
+    private final int[] orientations;
 
-    private LayerImages(String[] urls, float[] sizes, SvgImage[] svgs, SvgReference[] refs) {
+    private LayerImages(String[] urls, float[] sizes, SvgImage[] svgs, SvgReference[] refs, int[] orientations) {
         this.urls = urls;
         this.sizes = sizes;
         this.svgs = svgs;
         this.refs = refs;
+        this.orientations = orientations;
     }
 
     /**
@@ -53,6 +60,8 @@ public final class LayerImages {
         float[] px = new float[refs.size() * 3];
         SvgImage[] docs = new SvgImage[refs.size()];
         SvgReference[] locals = new SvgReference[refs.size()];
+        int[] turns = new int[refs.size()];
+        Arrays.fill(turns, ExifOrientation.NORMAL);
         for (String u : refs) {
             if (known.contains(u)) continue;
             String id = local != null ? fragment(u) : null;
@@ -70,6 +79,7 @@ public final class LayerImages {
                 int[] p = images != null ? images.pixelSize(u) : null;
                 if (p == null || p.length < 2 || p[0] <= 0 || p[1] <= 0) continue;
                 s = NaturalSize.ofPixels(p[0], p[1]);
+                if (p.length > 2) turns[known.size()] = p[2];
             }
             px[known.size() * 3] = s.width();
             px[known.size() * 3 + 1] = s.height();
@@ -79,7 +89,8 @@ public final class LayerImages {
         }
         if (known.isEmpty()) return null;
         int n = known.size();
-        LayerImages out = new LayerImages(known.toArray(String[]::new), Arrays.copyOf(px, n * 3), Arrays.copyOf(docs, n), Arrays.copyOf(locals, n));
+        LayerImages out = new LayerImages(known.toArray(String[]::new), Arrays.copyOf(px, n * 3), Arrays.copyOf(docs, n), Arrays.copyOf(locals, n),
+                Arrays.copyOf(turns, n));
         return out.equals(prev) ? prev : out;
     }
 
@@ -109,10 +120,16 @@ public final class LayerImages {
         return style != null && (hasUrl(style.visual.backgroundImage) || hasUrl(style.visual.maskImage));
     }
 
-    /** {@code url} の固有の大きさ。分からなければ null。 */
-    public NaturalSize of(String url) {
+    /**
+     * {@code url} の固有の大きさ。分からなければ null。{@code fromImage}（要素の {@code image-orientation: from-image}）ならファイルの向きで
+     * 幅と高さを入れ替える（5〜8 の向き。CSS Images 3 §5.4）。
+     */
+    public NaturalSize of(String url, boolean fromImage) {
         int i = indexOf(url);
-        return i < 0 ? null : new NaturalSize(sizes[i * 3], sizes[i * 3 + 1], sizes[i * 3 + 2]);
+        if (i < 0) return null;
+        float w = sizes[i * 3], h = sizes[i * 3 + 1], ratio = sizes[i * 3 + 2];
+        if (fromImage && ExifOrientation.swapsAxes(orientations[i])) return new NaturalSize(h, w, ratio > 0 ? 1f / ratio : ratio);
+        return new NaturalSize(w, h, ratio);
     }
 
     /** {@code url} の SVG の文書。ラスタの画像・分からなければ null。 */
@@ -128,7 +145,8 @@ public final class LayerImages {
 
     @Override
     public boolean equals(Object o) {
-        if (!(o instanceof LayerImages l) || !Arrays.equals(urls, l.urls) || !Arrays.equals(sizes, l.sizes)) return false;
+        if (!(o instanceof LayerImages l) || !Arrays.equals(urls, l.urls) || !Arrays.equals(sizes, l.sizes)
+                || !Arrays.equals(orientations, l.orientations)) return false;
         for (int i = 0; i < svgs.length; i++) if (svgs[i] != l.svgs[i] || refs[i] != l.refs[i]) return false;
         return true;
     }

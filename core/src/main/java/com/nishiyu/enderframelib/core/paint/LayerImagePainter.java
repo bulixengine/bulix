@@ -5,6 +5,9 @@ import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.LayerBoxes;
 import com.nishiyu.enderframelib.core.box.LayerImages;
 import com.nishiyu.enderframelib.core.box.NaturalSize;
+import com.nishiyu.enderframelib.core.box.ReplacedInput;
+import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
+import com.nishiyu.enderframelib.core.raster.ExifOrientation;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -48,10 +51,20 @@ final class LayerImagePainter {
      */
     private static NaturalSize imageSize(SceneLayer box, String url) {
         LayerImages sizes = images(box);
-        NaturalSize n = sizes != null ? sizes.of(url) : null;
+        boolean fromImage = ReplacedInput.fromImage(box.style.typed());
+        NaturalSize n = sizes != null ? sizes.of(url, fromImage) : null;
         if (n != null) return n;
-        int[] px = PaintServices.intrinsicSize(url);
+        int[] px = turned(PaintServices.intrinsicSize(url), fromImage);
         return px != null && px.length >= 2 && px[0] > 0 && px[1] > 0 ? NaturalSize.ofPixels(px[0], px[1]) : null;
+    }
+
+    /**
+     * 画素数の答え {@code px}（{@code [w, h]} か {@code [w, h, EXIF の向き]}）を、{@code fromImage}（{@code image-orientation: from-image}）なら
+     * ファイルの向きで幅と高さを入れ替えた {@code [w, h]} にする（M9-3B ②）。
+     */
+    private static int[] turned(int[] px, boolean fromImage) {
+        if (px == null || !fromImage || !ExifOrientation.swapsAxes(ImageProvider.orientationOf(px))) return px;
+        return new int[]{px[1], px[0]};
     }
 
     private static LayerImages images(SceneLayer box) {
@@ -157,9 +170,11 @@ final class LayerImagePainter {
                                     : maskLayers ? PaintParts.maskTile(i, part) : PaintParts.backgroundTile(i, part));
                             part++;
                             ItemProps tileEvents = events;
-                            if (cx > 1 || cy > 1 || raster != null) {
+                            // image-orientation: none のラスタの画像は保存の向きのまま敷く（既定は描画器が EXIF の向きに直す。M9-3B ②）
+                            boolean stored = !svg && !ReplacedInput.fromImage(box.style.typed());
+                            if (cx > 1 || cy > 1 || raster != null || stored) {
                                 scratchImageEvents.copyFrom(events);
-                                tileEvents = scratchImageEvents.content(raster);
+                                tileEvents = scratchImageEvents.content(stored ? StoredOrientation.INSTANCE : raster);
                                 if (cx > 1 || cy > 1) tileEvents.imageRepeat(new ImageRepeat(cx, cy));
                             }
                             addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, t.x(), t.y(), t.w(), t.h(), tileSrc,
@@ -250,7 +265,9 @@ final class LayerImagePainter {
                                     float fontHVal, float ox, float oy) {
         String url = BorderImage.sourceUrl(box.style);
         if (url == null || url.isEmpty() || SvgImage.looksLikeSvg(url)) return false;
-        int[] size = PaintServices.imagePixelSize(url);
+        // 切り出しの範囲は from-image ならファイルの向き（EXIF）に直した画像の画素（CSS Images 3 §5.4。M9-3B ②）
+        boolean fromImage = ReplacedInput.fromImage(box.style.typed());
+        int[] size = turned(PaintServices.imagePixelSize(url), fromImage);
         if (size == null || size[0] <= 0 || size[1] <= 0) return false;
         List<BorderImage.Cell> cells = BorderImage.cells(box.style, size[0], size[1], bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box),
                 new float[]{bounds.bT(box), bounds.bR(box), bounds.bB(box), bounds.bL(box)}, owner.rootW(), owner.rootH());
@@ -260,7 +277,7 @@ final class LayerImagePainter {
         for (BorderImage.Cell c : cells) {
             long biKey = PaintSupport.partKey(box, PaintParts.borderImage(part++));
             scratchImageEvents.copyFrom(events);
-            ItemProps cellEvents = scratchImageEvents.content(new ImageCrop(c.sx(), c.sy(), c.sw(), c.sh()));
+            ItemProps cellEvents = scratchImageEvents.content(new ImageCrop(c.sx(), c.sy(), c.sw(), c.sh(), !fromImage));
             if (c.nx() > 1 || c.ny() > 1) cellEvents.imageRepeat(new ImageRepeat(c.nx(), c.ny()));
             RenderMeta cellMeta = c.clip() == null ? meta
                     : new RenderMeta(intersectClip(elements, clip, c.clip(), null, id), null, null, fontHVal, ox, oy, false);

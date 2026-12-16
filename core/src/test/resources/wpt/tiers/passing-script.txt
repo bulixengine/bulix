@@ -252,9 +252,6 @@ css/css-grid/table-grid-item-dynamic-001.html
 css/css-grid/table-grid-item-dynamic-003.html
 css/css-grid/table-grid-item-dynamic-004.html
 css/css-images/gradient/color-scheme-dependent-color-stops.html
-css/css-images/image-orientation/image-orientation-from-image-composited-dynamic2.html
-css/css-images/image-orientation/image-orientation-from-image-dynamic2.html
-css/css-images/image-orientation/image-orientation-none-cross-origin.html
 css/css-images/linear-gradient-viewport-units-invalidation.html
 css/css-inline/alignment-baseline/alignment-baseline-flex-item-export-001.html?class=alphabetic
 css/css-inline/alignment-baseline/alignment-baseline-flex-item-export-001.html?class=baseline

@@ -106,6 +106,9 @@ public final class PropertyKeywords {
     /** {@code object-fit}（{@code contain scale-down} は {@code scale-down} と同じ。算出の値も {@code scale-down}）。 */
     public enum ObjectFit implements Keyword { FILL, NONE, CONTAIN, COVER, SCALE_DOWN, COVER__SCALE_DOWN }
 
+    /** {@code image-orientation}（CSS Images 3 §5.4）。{@code from-image} はファイルの向き（EXIF）に直して描き、{@code none} は保存のまま。 */
+    public enum ImageOrientation implements Keyword { FROM_IMAGE, NONE }
+
     /** {@code break-inside}。 */
     public enum BreakInside implements Keyword { AUTO, AVOID, AVOID_PAGE, AVOID_COLUMN, AVOID_REGION }
 

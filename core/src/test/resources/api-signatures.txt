@@ -1774,6 +1774,12 @@ public static final enum api.ui.style.Keyword$Hyphens implements api.ui.style.Cs
     public static final api.ui.style.Keyword$Hyphens api.ui.style.Keyword$Hyphens.AUTO
     public static final api.ui.style.Keyword$Hyphens api.ui.style.Keyword$Hyphens.MANUAL
     public static final api.ui.style.Keyword$Hyphens api.ui.style.Keyword$Hyphens.NONE
+public static final enum api.ui.style.Keyword$ImageOrientation implements api.ui.style.CssValue
+    public java.lang.String api.ui.style.Keyword$ImageOrientation.css()
+    public static api.ui.style.Keyword$ImageOrientation api.ui.style.Keyword$ImageOrientation.valueOf(java.lang.String)
+    public static api.ui.style.Keyword$ImageOrientation[] api.ui.style.Keyword$ImageOrientation.values()
+    public static final api.ui.style.Keyword$ImageOrientation api.ui.style.Keyword$ImageOrientation.FROM_IMAGE
+    public static final api.ui.style.Keyword$ImageOrientation api.ui.style.Keyword$ImageOrientation.NONE
 public static final enum api.ui.style.Keyword$Isolation implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$Isolation.css()
     public static api.ui.style.Keyword$Isolation api.ui.style.Keyword$Isolation.valueOf(java.lang.String)
@@ -2199,6 +2205,7 @@ public abstract class api.ui.style.VisualProperties extends api.ui.style.BorderP
     public static api.ui.style.Declaration api.ui.style.VisualProperties.boxShadow(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.VisualProperties.clipPath(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.VisualProperties.filter(api.ui.style.Raw)
+    public static api.ui.style.Declaration api.ui.style.VisualProperties.imageOrientation(api.ui.style.Keyword$ImageOrientation)
     public static api.ui.style.Declaration api.ui.style.VisualProperties.isolation(api.ui.style.Keyword$Isolation)
     public static api.ui.style.Declaration api.ui.style.VisualProperties.mask(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.VisualProperties.maskClip(api.ui.style.Raw)

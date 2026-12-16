@@ -259,6 +259,7 @@ _p('column-count column-width column-fill column-span', '並', '輪', 'L9', 'mul
 _p('column-rule-style column-rule-width', '並', '描', 'L9 D3', 'multicol の列の間の線')
 _p('column-rule-color', '描', '', 'L9 D3', 'multicol の列の間の線')
 _p('break-inside', '並', '', 'L9', '断片化')
+_p('break-before break-after orphans widows', '並', '', 'L9', '断片化（強制の区切りと孤立・未亡の行の数）')
 _p('font-family font-size font-weight font-style font-variant font-kerning', '字', '', 'T1')
 _p('font-stretch', '字', '', 'T1', '幅の違う面を選ぶ（M8-6 ③。可変フォントの wdth 軸は使わない）')
 _p('font-variant-ligatures font-feature-settings font-language-override', '字', '', 'T1', 'OpenType の成形の機能と LangSys（M8-6 ③。要素の境をまたいだ成形はしない）')
@@ -286,6 +287,7 @@ _p('-webkit-text-stroke-width -webkit-text-stroke-color', '描', '', 'D6 D3')
 _p('border-image-source border-image-slice border-image-width border-image-outset border-image-repeat', '描', '', 'D2 D3')
 _p('object-fit', '描', '', 'D7 L8', '置換要素の中身の置き方')
 _p('object-position', '描', '', 'D7')
+_p('image-orientation', '描', '', 'D7 L8', '画像のファイルの向き（EXIF）。5〜8 の向きは固有の大きさの幅と高さも入れ替える')
 _p('z-index', '親', '', 'Y7', '重なりの親（スタッキング文脈）')
 _p('overflow-x overflow-y', '親', '並', 'Y4 Y6 L1', '切り抜き・スクロールの親。BFC を作る')
 _p('opacity', '親', '', 'Y2')
@@ -329,7 +331,7 @@ _p('border-start-start-radius border-start-end-radius border-end-start-radius bo
    '書字方向で角へ写す（`LogicalProperties`）')
 
 # 読み手が無い（登録して値を持つだけ）。detect の走査で、生成物・登録・公開 API の作り手の外に参照が無いことを確かめる
-UNREAD = {'font-variant', 'border-image-outset', 'border-image-repeat', 'mask-composite',
+UNREAD = {'font-variant',
           'background-attachment'}
 # 一時的に無い（計画書 §3.2 の穴。G3 multicol は M3c で戻したので今は無い）
 G3 = set()
@@ -395,9 +397,9 @@ UNREG_OVERRIDE = {
     'caret': ('糖', '', ''), 'resize': ('外', 'I1 B1', ''), 'interactivity': ('外', 'I1 I2', ''),
     'window-drag': ('外', 'I1', ''), 'mask-type': ('親', 'Y5', ''), 'clip-rule': ('描', 'D7', 'SVG'),
     'dynamic-range-limit': ('描', 'D7', ''), 'forced-color-adjust': ('描', 'D1', ''), 'print-color-adjust': ('描', 'D1', ''),
-    'image-rendering': ('描', 'D7', ''), 'image-orientation': ('描', 'D7 L8', ''), 'scrollbar-color': ('描', 'D1', ''),
-    'box-decoration-break': ('描', 'L9 D3', ''), 'orphans': ('並', 'L9', ''), 'widows': ('並', 'L9', ''),
-    'break-before': ('並', 'L9', ''), 'break-after': ('並', 'L9', ''), 'will-change': ('親', 'Y7', '層を先に作る合図'),
+    'image-rendering': ('描', 'D7', ''), 'scrollbar-color': ('描', 'D1', ''),
+    'box-decoration-break': ('描', 'L9 D3', ''),
+    'will-change': ('親', 'Y7', '層を先に作る合図'),
     'text-emphasis': ('描', 'D6 L2', ''), 'text-emphasis-color': ('描', 'D6', ''), 'text-emphasis-position': ('描', 'D6 L2', ''),
     'text-emphasis-style': ('描', 'D6', ''), 'text-underline-position': ('描', 'D3', ''), 'text-underline-offset': ('描', 'D3', ''),
 }

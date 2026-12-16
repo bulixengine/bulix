@@ -9,6 +9,8 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 import com.nishiyu.enderframelib.core.media.ImageChoice;
 import com.nishiyu.enderframelib.core.css.SourceSizes;
+import com.nishiyu.enderframelib.core.css.model.PropertyKeywords;
+import com.nishiyu.enderframelib.core.raster.ExifOrientation;
 import com.nishiyu.enderframelib.core.raster.svg.SvgImage;
 import com.nishiyu.enderframelib.core.raster.svg.SvgSize;
 
@@ -42,9 +44,37 @@ import java.util.List;
  * @param svg      {@link #source} が画像としての SVG なら、ビューの画像の読み方から引いた文書（寸法と描画が同じ文書を読む。M9-3B ②）。
  *                 他・読めない・読み込み中は null
  * @param poster   {@link #source} が動画の無い {@code video} のポスターの画像か（描画は動画でなく画像として描く）
+ * @param orientation ラスタの画像のファイルが持つ向き（EXIF の値 1〜8。{@code ExifOrientation}。他は 1）。{@link #width}・{@link #height} は
+ *                 保存された向きの寸法で、{@code image-orientation: from-image} の要素はレイアウトが 5〜8 の向きで幅と高さを入れ替える
+ *                 （{@link #naturalWidth}。向きの指定は継承されるので、写しには入れない。M9-3B ②）
  */
 public record ReplacedInput(ElementDefinition def, int size, float width, float height, float ratio, boolean pending, List<String> labels,
-                            String source, double density, boolean gif, SvgImage svg, boolean poster) {
+                            String source, double density, boolean gif, SvgImage svg, boolean poster, int orientation) {
+
+    /** 要素の {@code image-orientation} が向きに従う（{@code from-image}）とき、ファイルの向きで幅と高さが入れ替わるか。 */
+    public boolean turned(com.nishiyu.enderframelib.core.css.Style style) {
+        return ExifOrientation.swapsAxes(orientation) && fromImage(style);
+    }
+
+    /** {@code style} の {@code image-orientation} が画像のファイルの向きに従うか（{@code from-image}。初期値）。 */
+    public static boolean fromImage(com.nishiyu.enderframelib.core.css.Style style) {
+        return style == null || style.inherited.imageOrientation != PropertyKeywords.ImageOrientation.NONE;
+    }
+
+    /** 向きを直した固有の幅（{@link #turned} なら保存の高さ）。 */
+    public float naturalWidth(com.nishiyu.enderframelib.core.css.Style style) {
+        return turned(style) ? height : width;
+    }
+
+    /** 向きを直した固有の高さ。 */
+    public float naturalHeight(com.nishiyu.enderframelib.core.css.Style style) {
+        return turned(style) ? width : height;
+    }
+
+    /** 向きを直した固有の比。 */
+    public float naturalRatio(com.nishiyu.enderframelib.core.css.Style style) {
+        return turned(style) && ratio > 0 ? 1f / ratio : ratio;
+    }
 
     /** 置換の種類（{@link ElementDefinition#replaced}）。 */
     public ReplacedContent kind() {
@@ -99,6 +129,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         String source = "";
         double density = 1;
         SvgImage svg = null;
+        int orientation = ExifOrientation.NORMAL;
         if (kind == ReplacedContent.CANVAS || kind == ReplacedContent.EMBED) { // 既定の物体の大きさ 300 x 150（CSS Images 3 §4.1）
             w = attr(n, "width", 300);
             h = attr(n, "height", 150);
@@ -120,6 +151,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             w = nat.w();
             h = nat.h();
             ratio = nat.ratio();
+            orientation = nat.orientation();
             pending = !nat.known() && (ResourceUrls.isHttp(src) || SvgImage.looksLikeSvg(src));
         }
         boolean poster = false;
@@ -153,15 +185,15 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             labels = List.copyOf(out);
         }
         if (kind != ReplacedContent.SVG && svg == null && w > 0 && h > 0) ratio = w / h; // canvas・ラスタの画像は大きさの比
-        return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, svg, poster);
+        return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, svg, poster, orientation);
     }
 
     /**
      * 画像 {@code src} の SVG の文書と固有の大きさ（CSS px。密度 {@code density} で割る。持たない値は NaN）と比。{@code known} は画像が読めたか
      * （SVG は固有の大きさを持たなくても読めた画像。読めていない画像は寸法を外部の解決に待つ）。
      */
-    private record Natural(SvgImage svg, float w, float h, float ratio, boolean known) {
-        static final Natural UNKNOWN = new Natural(null, Float.NaN, Float.NaN, Float.NaN, false);
+    private record Natural(SvgImage svg, float w, float h, float ratio, boolean known, int orientation) {
+        static final Natural UNKNOWN = new Natural(null, Float.NaN, Float.NaN, Float.NaN, false, ExifOrientation.NORMAL);
     }
 
     private static Natural natural(String src, double density, ViewImages images) {
@@ -169,11 +201,12 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             SvgImage svg = ViewImages.svgOf(images, src);
             if (svg == null) return Natural.UNKNOWN;
             return new Natural(svg, naturalLength(svg.naturalWidth(), density), naturalLength(svg.naturalHeight(), density),
-                    (float) svg.naturalRatio(), true);
+                    (float) svg.naturalRatio(), true, ExifOrientation.NORMAL);
         }
         int[] px = images != null && !src.isBlank() ? images.pixelSize(src) : null; // ラスタの画像: 頭から読んだ・取得して復号した画素数（M3f-8）
         if (px == null || px[0] <= 0 || px[1] <= 0) return Natural.UNKNOWN;
-        return new Natural(null, (float) Math.max(1, Math.round(px[0] / density)), (float) Math.max(1, Math.round(px[1] / density)), Float.NaN, true);
+        return new Natural(null, (float) Math.max(1, Math.round(px[0] / density)), (float) Math.max(1, Math.round(px[1] / density)), Float.NaN, true,
+                px.length > 2 ? px[2] : ExifOrientation.NORMAL);
     }
 
     /** SVG の固有の長さ {@code v}（無ければ NaN）を密度で割り、1 以上の整数の CSS px にする。 */

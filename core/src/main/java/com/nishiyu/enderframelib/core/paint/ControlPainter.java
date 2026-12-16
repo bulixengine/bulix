@@ -96,6 +96,11 @@ final class ControlPainter {
             src = "";
             imageEvents = mediaEvents.copy().content(raster);
         }
+        // image-orientation: none はファイルの画素を保存の向きのまま描く（既定の from-image は描画器が EXIF の向きに直す。M9-3B ②）
+        if (type == ElementType.IMAGE && imageEvents == mediaEvents && !src.isEmpty()
+                && !com.nishiyu.enderframelib.core.box.ReplacedInput.fromImage(st)) {
+            imageEvents = mediaEvents.copy().content(com.nishiyu.enderframelib.core.paint.model.StoredOrientation.INSTANCE);
+        }
         ObjectPosition position = objectPosition(box);
         if (position != ObjectPosition.CENTER) imageEvents = (imageEvents == mediaEvents ? mediaEvents.copy() : imageEvents).objectPosition(position);
         long mediaKey = PaintSupport.partKey(box, PaintKeys.PART_MEDIA);

@@ -134,9 +134,10 @@ public final class HttpImageFetcher {
         if (head == null) return new Fetched(null, null, null, data); // ラスタでない（SVG）: 描く大きさで描画の側がラスタ化する
         GifAnimation gif = isGif(data) ? GifAnimation.decode(data, decoder) : null;
         DecodedBitmap bmp = decoder.decode(data);
+        int orientation = com.nishiyu.enderframelib.core.raster.ExifOrientation.of(data); // 向きは描く側が image-orientation で直す（M9-3B ②）
         ImageProvider.Image image = bmp == null ? null
-                : new ImageProvider.Image(Pixmap.fromStraightArgb(bmp.width(), bmp.height(), bmp.argb()), bmp.width(), bmp.height());
-        int[] size = bmp != null ? new int[]{bmp.width(), bmp.height()} : head;
+                : new ImageProvider.Image(Pixmap.fromStraightArgb(bmp.width(), bmp.height(), bmp.argb()), bmp.width(), bmp.height(), orientation);
+        int[] size = ImageProvider.withOrientation(bmp != null ? new int[]{bmp.width(), bmp.height()} : head, orientation);
         return new Fetched(image, gif, size, null);
     }
 

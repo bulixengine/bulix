@@ -14,7 +14,10 @@ import java.util.function.Function;
  */
 public interface ViewImages {
 
-    /** ラスタの画像 {@code src} の固有の画素数 {@code [w, h]}。分からない・読み込み中・SVG なら null。 */
+    /**
+     * ラスタの画像 {@code src} の固有の画素数 {@code [w, h]}（保存された向き。ファイルが向きを持てば {@code [w, h, EXIF の向き]}。
+     * {@code ImageProvider#intrinsicSize}）。分からない・読み込み中・SVG なら null。
+     */
     int[] pixelSize(String src);
 
     /** 画像としての SVG の文書 {@code src}。読めない・読み込み中・SVG でなければ null。 */

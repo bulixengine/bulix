@@ -17,6 +17,7 @@ import com.nishiyu.enderframelib.core.paint.model.ShadowShape;
 import com.nishiyu.enderframelib.core.paint.model.TextureRef;
 import com.nishiyu.enderframelib.core.paint.model.RasterImage;
 import com.nishiyu.enderframelib.core.paint.model.ImageCrop;
+import com.nishiyu.enderframelib.core.paint.model.StoredOrientation;
 import com.nishiyu.enderframelib.core.paint.resource.CropImages;
 import com.nishiyu.enderframelib.core.paint.BorderPath;
 import com.nishiyu.enderframelib.core.paint.BoxDecorationPainter;
@@ -35,6 +36,8 @@ final class ItemRaster {
     private final SceneRasterizer backend;
     /** 敷き詰めの背景の画像を格子に並べた 1 枚（M9-3B）。この描画器だけが使う。 */
     private final RepeatedImages repeated = new RepeatedImages();
+    /** ファイルの向き（EXIF）に直した画素（M9-3B ②）。 */
+    private final OrientedImages oriented = new OrientedImages();
     /** 伸び縮みさせたタイルを 1 枚ずつ貼る塊の、タイルの数の上限（超えたら並べた 1 枚を貼る。継ぎ目の画素は隣と混ざる）。 */
     private static final int PER_TILE_LIMIT = 400;
 
@@ -325,19 +328,21 @@ final class ItemRaster {
 
     /**
      * 画像の項目の画素（M9-3B ②）。エンジンが描いた画素（{@link RasterImage}）はそのまま、切り出し（{@link ImageCrop}）は URL の画像を読み手から
-     * 引いて切り出し、ほかは読み手（ホストの差し替えを含む）に項目ごと渡す。項目の文字を形として区切り直さない。
+     * 引いて切り出し、ほかは読み手（ホストの差し替えを含む）に項目ごと渡す。項目の文字を形として区切り直さない。URL の画像はファイルの向き
+     * （EXIF）に直して描き、{@link StoredOrientation}（{@code image-orientation: none}）の項目と {@link ImageCrop#stored} の切り出しだけ保存の
+     * 向きのまま（CSS Images 3 §5.4）。
      */
     private ImageProvider.Image image(PaintItem el, int boxW, int boxH) {
+        String src = el.text();
         return switch (el.content()) {
             case RasterImage r -> new ImageProvider.Image(r.entry().pixmap(), r.cssWidth(), r.cssHeight());
             case ImageCrop c -> {
-                String src = el.text();
-                yield src == null || src.isEmpty() ? null : CropImages.crop(c, backend.resources.images().load(src, boxW, boxH));
+                if (src == null || src.isEmpty()) yield null;
+                ImageProvider.Image whole = backend.resources.images().load(src, boxW, boxH);
+                yield CropImages.crop(c, c.stored() ? whole : oriented.of(whole));
             }
-            case null, default -> {
-                String src = el.text();
-                yield src == null || src.isEmpty() ? null : backend.resources.images().load(el, boxW, boxH);
-            }
+            case StoredOrientation s -> src == null || src.isEmpty() ? null : backend.resources.images().load(el, boxW, boxH);
+            case null, default -> src == null || src.isEmpty() ? null : oriented.of(backend.resources.images().load(el, boxW, boxH));
         };
     }
 
