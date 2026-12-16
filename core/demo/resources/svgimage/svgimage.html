@@ -5,7 +5,10 @@
 <title>SVG &lt;image&gt; — どこまで描けるか</title>
 <style>
   html { background: #10131a; color: #e8ecf4; font-family: sans-serif; }
-  body { margin: 0; padding: 28px 32px 48px; }
+  body { margin: 0; }
+  /* 頁の全体は窓に固定し、中の箱をスクロールさせる（エンジンは文書の全体をスクロールしない。他の見本と同じ形） */
+  .scroller { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+  .page { padding: 28px 32px 48px; }
   h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 0.02em; }
   .lead { margin: 0 0 22px; color: #9aa6bd; font-size: 14px; line-height: 1.6; }
   h2 { margin: 30px 0 10px; font-size: 18px; color: #ffd27a; border-bottom: 1px solid #2a3142; padding-bottom: 6px; }
@@ -34,6 +37,7 @@
 </style>
 </head>
 <body>
+<div class="scroller"><div class="page">
 <h1>SVG の <code>&lt;image&gt;</code> — どこまで描けるか</h1>
 <p class="lead">
   inline の <code>&lt;svg&gt;</code> の中の <code>&lt;image&gt;</code> を節ごとに並べた見本（M9-3B ②）。破線の枠は <code>x y width height</code> のビューポート。
@@ -284,5 +288,6 @@
     <li>当たり判定は <code>&lt;svg&gt;</code> の箱ごと（中の <code>&lt;image&gt;</code> 単位のイベントは無い）。「回す」は Java のタイマーで <code>transform</code> 属性を書き換えている</li>
   </ul>
 </div>
+</div></div>
 </body>
 </html>

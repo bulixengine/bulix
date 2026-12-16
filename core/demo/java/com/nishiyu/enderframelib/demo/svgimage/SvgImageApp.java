@@ -23,9 +23,11 @@ public final class SvgImageApp {
     private SvgImageApp() {}
 
     static final String PAGE = "core/demo/resources/svgimage/svgimage.html";
+    /** 窓の大きさ（CSS px）。 */
+    static final int WIDTH = 1140, HEIGHT = 900;
 
     public static void main(String[] args) throws Exception {
-        DemoLaunch.open(PAGE, 1140, 900, args, SvgImageApp::wire);
+        DemoLaunch.open(PAGE, WIDTH, HEIGHT, args, SvgImageApp::wire);
     }
 
     /** 「試す」の節の状態（揃え・meet/slice/none・枠・画像・向き・回転・不透明度）。 */

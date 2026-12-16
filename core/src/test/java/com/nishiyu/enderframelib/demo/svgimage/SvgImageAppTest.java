@@ -66,6 +66,25 @@ class SvgImageAppTest {
         }
     }
 
+    @Test
+    void theWheelScrollsThePageInTheWindowSize() throws Exception {
+        Path page = Path.of(SvgImageApp.PAGE);
+        try (StandaloneHost view = new StandaloneHost(Files.readString(page), SvgImageApp.WIDTH, SvgImageApp.HEIGHT);
+             SoftwareRenderBackend cpu = new SoftwareRenderBackend(SvgImageApp.WIDTH, SvgImageApp.HEIGHT, 1f)) {
+            Clock.Manual clock = new Clock.Manual(1_000_000_000L);
+            view.clock(clock);
+            view.frame(clock.millis(), cpu, true);
+            Element scroller = view.document().querySelector(".scroller");
+            view.mouseMove(SvgImageApp.WIDTH / 2.0, SvgImageApp.HEIGHT / 2.0);
+            assertTrue(view.scroll(0, -3), "頁のどこでもホイールを受ける（文書の全体ではなく、窓を覆う箱がスクロールする）");
+            for (int i = 0; i < 40; i++) {
+                clock.advanceMillis(16);
+                view.frame(clock.millis(), cpu, true);
+            }
+            assertTrue(scroller.getScrollTop() > 0, "下へ動く");
+        }
+    }
+
     private static Element button(com.nishiyu.enderframelib.api.dom.Document doc, String group, String value) {
         return doc.querySelector(group + " button[data-v='" + value + "']");
     }
