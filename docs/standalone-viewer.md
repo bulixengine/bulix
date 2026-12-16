@@ -102,7 +102,7 @@ StandaloneViewer.launch(new String[] {"page.html", "640", "420", "true", "--fram
 ./gradlew :core-desktop:runVideo -Dvideo.src=video/other.webm   # 別の動画（頁からの相対パス。mp4・webm・ogg・mp3）
 ```
 
-ほかに `runCatalog`（長いスクロールと多数のカードの測定向けの頁）・`runScene3D`（`<scene-3d>` の見本）・`runNoHtmlSite`（HTML も CSS の文字列も書かず、Java の DOM ビルダーと型付きスタイルで組む頁）・`runEyePause`（`animation-play-state` で動きを止めるボタンの見本）・`runWindowChrome`（上の自前の枠）があります。保存ごとの前後の比較（監視モード）は `./gradlew :core:runUiWatch` です。
+ほかに `runCatalog`（長いスクロールと多数のカードの測定向けの頁）・`runScene3D`（`<scene-3d>` の見本）・`runNoHtmlSite`（HTML も CSS の文字列も書かず、Java の DOM ビルダーと型付きスタイルで組む頁）・`runEyePause`（`animation-play-state` で動きを止めるボタンの見本）・`runWindowChrome`（上の自前の枠）・`runSvgImage`（SVG の `<image>` の見本）があります。保存ごとの前後の比較（監視モード）は `./gradlew :core:runUiWatch` です。
 
 `VideoApp` は `<video>` を Java の分離器と OS のデコーダで再生し、ボタンとキーで再生 / 一時停止・停止・スキップ（先頭・±5 秒・±10 秒・終わりの 3 秒前）・倍速（0.25〜4 倍）を確かめる頁です。進み具合の帯のクリックでその位置へ移ります。キー: `Space` 再生 / 一時停止、`S` 停止、`←` `→` ±5 秒、`J` `L` ±10 秒、`0` 先頭、`↓` `↑` 倍速を 1 段下げる / 上げる。
 

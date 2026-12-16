@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>SVG &lt;image&gt; — どこまで描けるか</title>
+<style>
+  html { background: #10131a; color: #e8ecf4; font-family: sans-serif; }
+  body { margin: 0; padding: 28px 32px 48px; }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 0.02em; }
+  .lead { margin: 0 0 22px; color: #9aa6bd; font-size: 14px; line-height: 1.6; }
+  h2 { margin: 30px 0 10px; font-size: 18px; color: #ffd27a; border-bottom: 1px solid #2a3142; padding-bottom: 6px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 14px; }
+  .card { background: #1a1f2b; border: 1px solid #2a3142; border-radius: 10px; padding: 12px; }
+  .card h3 { margin: 0 0 8px; font-size: 13px; color: #c9d3e6; font-weight: bold; }
+  .card p { margin: 8px 0 0; font-size: 12px; color: #8792a8; line-height: 1.5; max-width: 260px; }
+  code { font-family: monospace; color: #9be3de; font-size: 12px; }
+  svg { display: block; background: #0b0e14; border-radius: 6px; }
+  /* ビューポートの枠（破線）と見出しの字 */
+  .vp { fill: none; stroke: #5d6a85; stroke-width: 1; stroke-dasharray: 4 3; }
+  .lbl { fill: #9aa6bd; font-size: 11px; }
+  .stripes rect:nth-child(odd) { fill: #2f3a52; }
+  /* CSS の幾何のプロパティ（SVG 2）: 属性より宣言が勝つ */
+  image.css-size { width: 200px; height: 70px; }
+  /* CSS の効果 */
+  image.round { clip-path: circle(42% at 50% 50%); }
+  image.fade { mask-image: linear-gradient(to right, black 30%, transparent 95%); }
+  image.spin { transform-box: fill-box; transform-origin: center; rotate: 18deg; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; max-width: 560px; }
+  button { background: #263049; color: #e8ecf4; border: 1px solid #3a4766; border-radius: 6px; padding: 5px 10px; font-size: 12px; }
+  button:hover { background: #33405f; }
+  button.on { background: #ffd27a; color: #1a1f2b; border-color: #ffd27a; }
+  .state { font-family: monospace; font-size: 12px; color: #9be3de; margin-top: 8px; white-space: pre-wrap; }
+  ul.limits { margin: 0; padding-left: 20px; color: #b7c0d3; font-size: 13px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<h1>SVG の <code>&lt;image&gt;</code> — どこまで描けるか</h1>
+<p class="lead">
+  inline の <code>&lt;svg&gt;</code> の中の <code>&lt;image&gt;</code> を節ごとに並べた見本（M9-3B ②）。破線の枠は <code>x y width height</code> のビューポート。
+  画像は頁と同じフォルダの PNG・JPEG（EXIF の向きつき）・SVG と <code>data:</code> の SVG。最後の「試す」は Java からの操作で属性を書き換える。
+</p>
+
+<h2>1. 基本: 固有の大きさ・寸法の省略・CSS の寸法・透明</h2>
+<div class="grid">
+  <div class="card">
+    <h3>寸法なし（固有の大きさ 120×80）</h3>
+    <svg width="200" height="120">
+      <image href="photo.png" x="40" y="20"/>
+      <rect class="vp" x="40" y="20" width="120" height="80"/>
+    </svg>
+    <p><code>&lt;image href="photo.png" x="40" y="20"/&gt;</code></p>
+  </div>
+  <div class="card">
+    <h3>幅だけ（高さは比から 3:2）</h3>
+    <svg width="200" height="160">
+      <image xlink:href="photo.png" x="10" y="10" width="180"/>
+      <rect class="vp" x="10" y="10" width="180" height="120"/>
+    </svg>
+    <p><code>xlink:href</code> も読む。<code>width="180"</code> → 高さ 120</p>
+  </div>
+  <div class="card">
+    <h3>CSS の width / height（SVG 2）</h3>
+    <svg width="220" height="120">
+      <image class="css-size" href="photo.png" x="10" y="25" width="40" height="40" preserveAspectRatio="none"/>
+      <rect class="vp" x="10" y="25" width="200" height="70"/>
+    </svg>
+    <p>属性は 40×40 だが規則 <code>image { width:200px; height:70px }</code> が勝つ</p>
+  </div>
+  <div class="card">
+    <h3>透明な PNG と不透明度</h3>
+    <svg width="220" height="120">
+      <g class="stripes"><rect x="0" y="0" width="220" height="20"/><rect x="0" y="20" width="220" height="20" fill="#1a1f2b"/><rect x="0" y="40" width="220" height="20"/><rect x="0" y="60" width="220" height="20" fill="#1a1f2b"/><rect x="0" y="80" width="220" height="20"/><rect x="0" y="100" width="220" height="20" fill="#1a1f2b"/></g>
+      <image href="ring.png" x="12" y="12"/>
+      <image href="ring.png" x="112" y="12" opacity="0.4"/>
+    </svg>
+    <p>右は <code>opacity="0.4"</code></p>
+  </div>
+</div>
+
+<h2>2. preserveAspectRatio（写真 3:2 を枠に写す）</h2>
+<div class="grid">
+  <div class="card">
+    <h3>meet（横長の枠: x の揃え）</h3>
+    <svg width="520" height="100">
+      <image href="photo.png" x="10" y="20" width="160" height="60" preserveAspectRatio="xMinYMid meet"/>
+      <rect class="vp" x="10" y="20" width="160" height="60"/><text class="lbl" x="10" y="14">xMinYMid meet</text>
+      <image href="photo.png" x="180" y="20" width="160" height="60" preserveAspectRatio="xMidYMid meet"/>
+      <rect class="vp" x="180" y="20" width="160" height="60"/><text class="lbl" x="180" y="14">xMidYMid meet（既定）</text>
+      <image href="photo.png" x="350" y="20" width="160" height="60" preserveAspectRatio="xMaxYMid meet"/>
+      <rect class="vp" x="350" y="20" width="160" height="60"/><text class="lbl" x="350" y="14">xMaxYMid meet</text>
+    </svg>
+  </div>
+  <div class="card">
+    <h3>meet（縦長の枠: y の揃え）</h3>
+    <svg width="280" height="150">
+      <image href="photo.png" x="10" y="22" width="80" height="120" preserveAspectRatio="xMidYMin meet"/>
+      <rect class="vp" x="10" y="22" width="80" height="120"/><text class="lbl" x="10" y="14">YMin</text>
+      <image href="photo.png" x="100" y="22" width="80" height="120" preserveAspectRatio="xMidYMid meet"/>
+      <rect class="vp" x="100" y="22" width="80" height="120"/><text class="lbl" x="100" y="14">YMid</text>
+      <image href="photo.png" x="190" y="22" width="80" height="120" preserveAspectRatio="xMidYMax meet"/>
+      <rect class="vp" x="190" y="22" width="80" height="120"/><text class="lbl" x="190" y="14">YMax</text>
+    </svg>
+  </div>
+  <div class="card">
+    <h3>slice（枠を覆い、はみ出しは切る）と none</h3>
+    <svg width="420" height="120">
+      <image href="photo.png" x="10" y="22" width="90" height="90" preserveAspectRatio="xMinYMid slice"/>
+      <rect class="vp" x="10" y="22" width="90" height="90"/><text class="lbl" x="10" y="14">xMin slice</text>
+      <image href="photo.png" x="110" y="22" width="90" height="90" preserveAspectRatio="xMidYMid slice"/>
+      <rect class="vp" x="110" y="22" width="90" height="90"/><text class="lbl" x="110" y="14">xMid slice</text>
+      <image href="photo.png" x="210" y="22" width="90" height="90" preserveAspectRatio="xMaxYMid slice"/>
+      <rect class="vp" x="210" y="22" width="90" height="90"/><text class="lbl" x="210" y="14">xMax slice</text>
+      <image href="photo.png" x="310" y="22" width="100" height="90" preserveAspectRatio="none"/>
+      <rect class="vp" x="310" y="22" width="100" height="90"/><text class="lbl" x="310" y="14">none（伸ばす）</text>
+    </svg>
+  </div>
+</div>
+
+<h2>3. EXIF の向き 1〜8 と image-orientation</h2>
+<div class="grid">
+  <div class="card">
+    <h3>上: from-image（既定。どれも正立した F）／下: image-orientation: none（保存の画素のまま）</h3>
+    <svg width="1060" height="290">
+      <text class="lbl" x="10" y="14">1</text><image href="orient-1.jpg" x="10" y="20"/>
+      <text class="lbl" x="140" y="14">2</text><image href="orient-2.jpg" x="140" y="20"/>
+      <text class="lbl" x="270" y="14">3</text><image href="orient-3.jpg" x="270" y="20"/>
+      <text class="lbl" x="400" y="14">4</text><image href="orient-4.jpg" x="400" y="20"/>
+      <text class="lbl" x="530" y="14">5</text><image href="orient-5.jpg" x="530" y="20"/>
+      <text class="lbl" x="660" y="14">6</text><image href="orient-6.jpg" x="660" y="20"/>
+      <text class="lbl" x="790" y="14">7</text><image href="orient-7.jpg" x="790" y="20"/>
+      <text class="lbl" x="920" y="14">8</text><image href="orient-8.jpg" x="920" y="20"/>
+      <g style="image-orientation: none">
+        <image href="orient-1.jpg" x="10" y="130"/>
+        <image href="orient-2.jpg" x="140" y="130"/>
+        <image href="orient-3.jpg" x="270" y="130"/>
+        <image href="orient-4.jpg" x="400" y="130"/>
+        <image href="orient-5.jpg" x="530" y="130"/>
+        <image href="orient-6.jpg" x="660" y="130"/>
+        <image href="orient-7.jpg" x="790" y="130"/>
+        <image href="orient-8.jpg" x="920" y="130"/>
+      </g>
+    </svg>
+    <p style="max-width:none">5〜8 は縦と横が入れ替わる。下の段は 5〜8 が 80×120 のまま描かれ、F が回ったり裏返ったりする。黄色の四角が正立したときの左上。</p>
+  </div>
+</div>
+
+<h2>4. 画像としての SVG</h2>
+<div class="grid">
+  <div class="card">
+    <h3>固有の寸法 80×80</h3>
+    <svg width="200" height="110">
+      <image href="badge.svg" x="10" y="15"/>
+      <rect class="vp" x="10" y="15" width="80" height="80"/>
+      <image href="badge.svg" x="110" y="35" width="40" height="40"/>
+      <rect class="vp" x="110" y="35" width="40" height="40"/>
+    </svg>
+    <p>寸法なし → 80×80、<code>40×40</code> に縮めてもベクタで描き直す</p>
+  </div>
+  <div class="card">
+    <h3>viewBox だけ（比 2:1）</h3>
+    <svg width="320" height="170">
+      <image href="emblem.svg" x="10" y="10"/>
+      <rect class="vp" x="10" y="10" width="300" height="150"/>
+    </svg>
+    <p>寸法なし → 既定の大きさ 300×150 に収まる最大（CSS Images 3 §5.2）</p>
+  </div>
+  <div class="card">
+    <h3>viewBox だけの SVG を meet / slice / none</h3>
+    <svg width="420" height="110">
+      <image href="emblem.svg" x="10" y="20" width="120" height="80" preserveAspectRatio="xMidYMid meet"/>
+      <rect class="vp" x="10" y="20" width="120" height="80"/><text class="lbl" x="10" y="14">meet</text>
+      <image href="emblem.svg" x="145" y="20" width="120" height="80" preserveAspectRatio="xMidYMid slice"/>
+      <rect class="vp" x="145" y="20" width="120" height="80"/><text class="lbl" x="145" y="14">slice</text>
+      <image href="emblem.svg" x="280" y="20" width="120" height="80" preserveAspectRatio="none"/>
+      <rect class="vp" x="280" y="20" width="120" height="80"/><text class="lbl" x="280" y="14">none</text>
+    </svg>
+  </div>
+  <div class="card">
+    <h3>寸法も viewBox も無い SVG</h3>
+    <svg width="260" height="120">
+      <image href="fill.svg" x="10" y="10" width="140" height="100"/>
+      <image href="fill.svg" x="160" y="10" width="90" height="100"/>
+    </svg>
+    <p>ビューポートの大きさの文書として描く（中の割合が枠に追従）</p>
+  </div>
+  <div class="card">
+    <h3>data: の SVG</h3>
+    <svg width="160" height="110">
+      <image x="20" y="15" width="120" height="80" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'%3E%3Crect width='1' height='2' fill='%23002395'/%3E%3Crect x='1' width='1' height='2' fill='%23fff'/%3E%3Crect x='2' width='1' height='2' fill='%23ed2939'/%3E%3C/svg%3E"/>
+    </svg>
+    <p>URL に埋めた SVG もファイルと同じ</p>
+  </div>
+</div>
+
+<h2>5. 効果と組み合わせ</h2>
+<div class="grid">
+  <div class="card">
+    <h3>transform 属性（回転・傾き）</h3>
+    <svg width="260" height="140">
+      <image href="photo.png" x="20" y="30" transform="rotate(-12 80 70)"/>
+      <image href="photo.png" x="130" y="30" width="100" transform="skewX(-15) translate(20 0)"/>
+    </svg>
+  </div>
+  <div class="card">
+    <h3>CSS の rotate と transform-box: fill-box</h3>
+    <svg width="200" height="140">
+      <rect class="vp" x="40" y="30" width="120" height="80"/>
+      <image class="spin" href="photo.png" x="40" y="30"/>
+    </svg>
+    <p>原点は画像の中心（外接の箱 = ビューポート）</p>
+  </div>
+  <div class="card">
+    <h3>clip-path: circle() と &lt;clipPath&gt;</h3>
+    <svg width="280" height="130">
+      <defs>
+        <clipPath id="star"><polygon points="210,8 226,48 268,48 234,72 246,114 210,90 174,114 186,72 152,48 194,48"/></clipPath>
+      </defs>
+      <image class="round" href="photo.png" x="10" y="20" width="130" height="90" preserveAspectRatio="xMidYMid slice"/>
+      <image href="photo.png" x="150" y="8" width="120" height="110" preserveAspectRatio="xMidYMid slice" clip-path="url(#star)"/>
+    </svg>
+  </div>
+  <div class="card">
+    <h3>mask: &lt;mask&gt; と CSS の勾配</h3>
+    <svg width="280" height="120">
+      <defs>
+        <radialGradient id="soft"><stop offset="0.55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+        <mask id="vignette"><rect x="10" y="10" width="120" height="100" fill="url(#soft)"/></mask>
+      </defs>
+      <image href="photo.png" x="10" y="10" width="120" height="100" preserveAspectRatio="none" mask="url(#vignette)"/>
+      <image class="fade" href="photo.png" x="150" y="10" width="120" height="100" preserveAspectRatio="none"/>
+    </svg>
+    <p>左は輝度のマスク、右は <code>mask-image: linear-gradient(...)</code></p>
+  </div>
+  <div class="card">
+    <h3>&lt;use&gt; で使い回す・入れ子の viewBox</h3>
+    <svg width="300" height="130">
+      <defs><image id="tile" href="badge.svg" width="40" height="40"/></defs>
+      <use href="#tile" x="10" y="10"/><use href="#tile" x="55" y="10"/><use href="#tile" x="100" y="10"/>
+      <use href="#tile" x="32" y="55" opacity="0.5"/><use href="#tile" x="77" y="55" opacity="0.5"/>
+      <svg x="160" y="10" width="130" height="110" viewBox="0 0 60 40">
+        <image href="photo.png" width="60" height="40"/>
+      </svg>
+    </svg>
+    <p>右は 60×40 の viewBox を 130×110 に拡大した中の画像</p>
+  </div>
+</div>
+
+<h2>6. 試す（Java から属性を書き換える）</h2>
+<div class="grid">
+  <div class="card">
+    <svg id="playsvg" width="560" height="260">
+      <rect id="pvp" class="vp" x="80" y="40" width="400" height="180"/>
+      <image id="play" href="photo.png" x="80" y="40" width="400" height="180" preserveAspectRatio="xMidYMid meet"/>
+    </svg>
+    <div class="controls" id="align">
+      <button data-v="xMinYMin">xMinYMin</button><button data-v="xMidYMin">xMidYMin</button><button data-v="xMaxYMin">xMaxYMin</button>
+      <button data-v="xMinYMid">xMinYMid</button><button data-v="xMidYMid">xMidYMid</button><button data-v="xMaxYMid">xMaxYMid</button>
+      <button data-v="xMinYMax">xMinYMax</button><button data-v="xMidYMax">xMidYMax</button><button data-v="xMaxYMax">xMaxYMax</button>
+    </div>
+    <div class="controls" id="mode">
+      <button data-v="meet">meet</button><button data-v="slice">slice</button><button data-v="none">none</button>
+    </div>
+    <div class="controls" id="box">
+      <button data-v="400 180">横長 400×180</button><button data-v="160 180">縦長 160×180</button><button data-v="180 180">正方形 180×180</button>
+    </div>
+    <div class="controls" id="src">
+      <button data-v="photo.png">photo.png</button><button data-v="emblem.svg">emblem.svg</button><button data-v="badge.svg">badge.svg</button>
+      <button data-v="orient-6.jpg">orient-6.jpg</button><button data-v="ring.png">ring.png</button>
+    </div>
+    <div class="controls">
+      <button id="orient">image-orientation: from-image</button><button id="spin">回す</button><button id="fadebtn">opacity 1</button>
+    </div>
+    <div class="state" id="state"></div>
+  </div>
+</div>
+
+<h2>7. まだ描かないもの（制約）</h2>
+<div class="card">
+  <ul class="limits">
+    <li>SVG の <code>filter</code>・<code>&lt;pattern&gt;</code>・<code>&lt;marker&gt;</code> は描き手が持たない（<code>&lt;image&gt;</code> に掛けても効かない）</li>
+    <li>画像としての SVG の根の <code>preserveAspectRatio</code> は <code>&lt;image&gt;</code> の値で置き換えない（固有の寸法と viewBox の比が違う文書だけ差が出る）</li>
+    <li>画像としての SVG の中の <code>&lt;image&gt;</code> は外の資源を引かない</li>
+    <li>別の出所の画像で <code>image-orientation: none</code> を無視する規則は未実装（エンジンが画像の出所を持たない）</li>
+    <li>当たり判定は <code>&lt;svg&gt;</code> の箱ごと（中の <code>&lt;image&gt;</code> 単位のイベントは無い）。「回す」は Java のタイマーで <code>transform</code> 属性を書き換えている</li>
+  </ul>
+</div>
+</body>
+</html>

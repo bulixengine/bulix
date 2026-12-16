@@ -1667,7 +1667,7 @@ css/CSS2/generated-content/content-153.xht
 css/CSS2/generated-content/content-155.xht
 css/CSS2/generated-content/content-156.xht
 css/CSS2/generated-content/content-attr-001.xht
-css/CSS2/generated-content/content-attr-case-002.xht
+css/CSS2/generated-content/content-attr-case-001.html
 css/CSS2/generated-content/content-auto-reset-001.xht
 css/CSS2/generated-content/content-counter-000.xht
 css/CSS2/generated-content/content-counter-002.xht

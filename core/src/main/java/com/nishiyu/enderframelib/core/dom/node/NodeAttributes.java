@@ -18,8 +18,28 @@ final class NodeAttributes {
 
     private NodeAttributes() {}
 
+    /**
+     * 属性の名前を ASCII の小文字にする（DOM の {@code setAttribute}・{@code getAttribute} ほか。HTML の文書の要素は名前を小文字にする）。パーサは
+     * SVG の要素の属性も小文字で持つ（{@code viewBox} は {@code viewbox}）ので、SVG の要素も同じに読む。大文字が無ければ同じ文字列を返す（確保しない）。
+     *
+     * <p>何が壊れていたか: 名前をそのまま持ち、{@code setAttribute("preserveAspectRatio", …)} は描き手が読む {@code preserveaspectratio} と別の属性に
+     * なって効かず、{@code getAttribute("viewBox")} は読み込んだ文書の {@code viewbox} を引けなかった。</p>
+     */
+    static String lower(String name) {
+        for (int i = 0, n = name.length(); i < n; i++) {
+            char c = name.charAt(i);
+            if (c >= 'A' && c <= 'Z') {
+                char[] cs = name.toCharArray();
+                for (int j = i; j < n; j++) if (cs[j] >= 'A' && cs[j] <= 'Z') cs[j] = (char) (cs[j] + ('a' - 'A'));
+                return new String(cs);
+            }
+        }
+        return name;
+    }
+
     static void set(HtmlNode n, String name, String value) {
         if (name == null) return;
+        name = lower(name);
         String oldVal = n.attrs.get(name);
         String newVal = value != null ? value : "";
         n.attrsForWrite().put(name, newVal);
@@ -46,7 +66,9 @@ final class NodeAttributes {
     }
 
     static void remove(HtmlNode n, String name) {
-        if (name == null || !n.attrs.containsKey(name)) return;
+        if (name == null) return;
+        name = lower(name);
+        if (!n.attrs.containsKey(name)) return;
         String oldVal = n.attrs.remove(name);
         if (n instanceof HtmlElement el && "style".equals(name)) el.syncStyleFromAttribute(null);
         MutationObserverManager.queueAttributes(n, name, oldVal);
