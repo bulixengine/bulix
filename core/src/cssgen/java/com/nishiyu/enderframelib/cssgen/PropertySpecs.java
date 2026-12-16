@@ -383,6 +383,8 @@ final class PropertySpecs {
                 .syntax("[ <url> [ format( <any>+ ) ]? [ tech( <any>+ ) ]? | local( <any>+ ) ]#");
         keyword("object-fit", "PropertyKeywords.ObjectFit", "FILL").api(Api.VISUAL).syntax("fill | none | [ contain | cover ] || scale-down");
         paint("object-position", "50% 50%", LIST).animatable().api(Api.VISUAL).typed("css.LayerPositions").syntax("<position>");
+        // 画像のファイルの向き（EXIF）に従うか（CSS Images 3 §5.4。Chrome と同じく from-image と none だけ。角度と flip は廃止された形）
+        keyword("image-orientation", "PropertyKeywords.ImageOrientation", "FROM_IMAGE").inherited().api(Api.VISUAL).syntax("from-image | none");
 
         section("描画", Api.VISUAL, Group.VISUAL);
         paint("background-color", "transparent", COLOR).animatable().channel("CH_BG_COLOR").syntax("<color>");

@@ -156,7 +156,12 @@ def at_rules():
 
 
 def units():
+    # 単位の唯一の表（CssUnits.Unit の列挙。M8-4 ①）。定数名を小文字にしたものが単位の名前
     out = set()
+    t = sources('core').get('core/kernel/style/CssUnits.java', '')
+    m = re.search(r'public enum Unit \{(.*?);', t, re.S)
+    if m:
+        out.update(u.lower() for u in re.findall(r'\b([A-Z][A-Z0-9]*)\(', m.group(1)) if u not in ('Category', 'Basis', 'Axis', 'FontMetric'))
     for p in ('core/css/UnitText.java', 'core/css/LengthResolver.java'):
         out |= case_literals(p)
     # 角度・時間・解像度・周波数・fr は値の種類ごとの読み手が持つ

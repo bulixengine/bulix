@@ -90,7 +90,8 @@ final class ReplacedFlow implements FormattingEngine {
         }
         if (r.kind() == ReplacedContent.EMBED) return new Intrinsic(r.width(), r.height(), Float.NaN, false); // 読み込み前の既定の大きさ
         if (r.kind().image() || r.kind() == ReplacedContent.HOST_IMAGE) {
-            if (r.width() > 0 && r.height() > 0) return new Intrinsic(r.width(), r.height(), r.ratio(), false);
+            // ラスタの画像は image-orientation: from-image ならファイルの向き（EXIF）で幅と高さを入れ替える（CSS Images 3 §5.4。M9-3B ②）
+            if (r.width() > 0 && r.height() > 0) return new Intrinsic(r.naturalWidth(n.style), r.naturalHeight(n.style), r.naturalRatio(n.style), false);
             if (vector(r)) return defaultSized(r);
             float fb = r.pending() ? LayoutMetrics.PENDING_IMAGE_SIZE : LayoutMetrics.FALLBACK_REPLACED_SIZE;
             return new Intrinsic(fb, fb, Float.NaN, false);

@@ -18,7 +18,7 @@
 
 ## 1. まとめ
 
-数えた時点: 2026-12-02（分母の取得日）、エンジンは `3e3f8543`。`python scripts/gen-coverage.py` で作り直す（§6）。
+数えた時点: 2026-12-02（分母の取得日）、エンジンは `bc5be2de`。`python scripts/gen-coverage.py` で作り直す（§6）。
 
 - **拡充率** = ✅ / 分母。部分（読めるが一部だけ効く・近似）と ✖（未対応・登録のみ・一時的に無い）は数えない。
 - **段**は §2.9（部品で割れるか。素因数は §2.1）。対応していない機能にも、足すときの見込みとして付ける。**割り切れる率** = （合成＋素＋積）/ 段を付けた数。残りは余り（エンジンが名前で特別扱いする）と新部品（今の部品で表せない）。
@@ -26,14 +26,14 @@
 
 | 軸 | 分母 | 数 | ✅ | 部分 | ✖ | 拡充率 | 合成 | 素 | 積 | 余り | 新部品 | 割り切れる率 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 269 | 17 | 207 | **54.6%** | 60 | 206 | 216 | 2 | 9 | 97.8% |
-| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 905 | 737 | 0 | 168 | **81.4%** | — | — | — | — | — | — |
-| CSS セレクタ | MDN の標準 | 109 | 61 | 9 | 39 | **56.0%** | 7 | 23 | 63 | 5 | 11 | 85.3% |
+| CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 281 | 16 | 196 | **57.0%** | 60 | 206 | 216 | 2 | 9 | 97.8% |
+| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 962 | 842 | 0 | 120 | **87.5%** | — | — | — | — | — | — |
+| CSS セレクタ | MDN の標準 | 109 | 65 | 14 | 30 | **59.6%** | 7 | 23 | 63 | 5 | 11 | 85.3% |
 | CSS の @ 規則 | MDN の標準 | 17 | 12 | 0 | 5 | **70.6%** | 2 | 8 | 6 | 0 | 1 | 94.1% |
 | CSS の関数 | MDN の標準 | 95 | 83 | 0 | 12 | **87.4%** | 11 | 62 | 22 | 0 | 0 | 100.0% |
-| CSS の単位 | MDN の標準（30）＋ CSS Values 4・Contain 3 の単位 | 62 | 58 | 0 | 4 | **93.5%** | 62 | 0 | 0 | 0 | 0 | 100.0% |
+| CSS の単位 | MDN の標準（30）＋ CSS Values 4・Contain 3 の単位 | 62 | 62 | 0 | 0 | **100.0%** | 62 | 0 | 0 | 0 | 0 | 100.0% |
 | HTML 要素 | WHATWG HTML の要素の一覧 | 115 | 100 | 6 | 9 | **87.0%** | 75 | 2 | 8 | 24 | 6 | 73.9% |
-| HTML 属性 | WHATWG HTML の属性の一覧（イベント属性を除く） | 146 | 49 | 0 | 97 | **33.6%** | 5 | 15 | 33 | 18 | 7 | 67.9% |
+| HTML 属性 | WHATWG HTML の属性の一覧（イベント属性を除く） | 146 | 51 | 0 | 95 | **34.9%** | 5 | 15 | 33 | 18 | 7 | 67.9% |
 | HTML のイベント属性 | WHATWG HTML（`on*`） | 89 | 0 | 89 | 0 | **0.0%** | 89 | 0 | 0 | 0 | 0 | 100.0% |
 | input の種類 | WHATWG HTML（`type` の値） | 22 | 14 | 1 | 7 | **63.6%** | 1 | 0 | 2 | 19 | 0 | 13.6% |
 
@@ -107,7 +107,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 
 素因数（画素と px）へ至る道筋を、機能の側から名前で呼ぶのが**部品**。前の版はこれを「素数」と呼んでいたが、部品はタグ・プロパティの組み合わせで確かめた分け方で、画面に載る単位ではない。§3・§4 の表の「部品」の欄と段（§2.9）はこの分け方で数える。
 
-確かめ方: `DeclarationRewriteTest` が、機能 A と、他の部品だけで書いた宣言 B を描いて画素で比べる。B は宣言と DOM だけから決まる書き換えで書き（レイアウトの結果を見ない）、幅や値を変えた族の全てで一致したときだけ「割れる」とする。一致は書き換えの存在を示すが、不一致はその書き換えが成り立たないことしか示さないので、部品には根拠（証拠か論証）を付ける。今は 37 組で、割れる 31・割れない 4・エンジンがずれる 2。
+確かめ方: `DeclarationRewriteTest` が、機能 A と、他の部品だけで書いた宣言 B を描いて画素で比べる。B は宣言と DOM だけから決まる書き換えで書き（レイアウトの結果を見ない）、幅や値を変えた族の全てで一致したときだけ「割れる」とする。一致は書き換えの存在を示すが、不一致はその書き換えが成り立たないことしか示さないので、部品には根拠（証拠か論証）を付ける。今は 38 組で、割れる 33・割れない 4・エンジンがずれる 1。
 
 | 記号 | 層 | 部品 | このエンジンでの型 | ある | 根拠 |
 |---|---|---|---|---|---|
@@ -148,7 +148,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | D2 | 画像の塗り | S1 S2 | `D1<D2` | — |
 | D3 | 線（枠線・輪郭線・飾り線） | S1 S2 | `D3=D1x4`・`D4ring=D4-D4` | 枠線 = 矩形の塗り、角丸の枠 = 外の塗り − 内の塗り（±1 の丸め） |
 | D4 | 形（角丸・円・パス） | S1 | `CIRCLE=ROUNDED`・`Y4round=clip-path` | 形は被覆そのもの |
-| D5 | ぼかし（影） | S1 S2 S4 | `D5=D1*Y3`・`D5round=D4*Y3`・`drop-shadow=D1*Y3` | 影 = 形を 2 次元でガウスぼかしした絵（矩形は誤差関数の積、角の欠けは縁の積分。M9-1 ③。以前は角が最大 61 段濃かった） |
+| D5 | ぼかし（影） | S1 S2 S4 | `D5=D1*Y3`・`drop-shadow=D1*Y3` | 仕様では塗り＋ぼかし。エンジンの影の専用の経路は角が濃い（最大 61 段。不具合） |
 | D6 | グリフの列 | S1 S2 | —（論証のみ） | 字形の被覆 × 文字の色（`GlyphOp`） |
 | D7 | 外部の画素 | S2 | `D7=D2` | 画像の要素 = 背景画像 |
 | Y1 | 変形 | S3 | `Y1translate=L6` | — |
@@ -179,8 +179,8 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `D3=D1x4` | 実線の枠線 = 4 つの矩形の塗り | 割れる | 3 |
 | `D4ring=D4-D4` | 角丸の枠線 = 外の角丸の塗り − 内の角丸の塗り | 割れる | 3 |
 | `CIRCLE=ROUNDED` | 円の枠線（50%）= 角丸の枠線（半径を px で） | 割れる | 3 |
-| `D5=D1*Y3` | 箱の影 = 箱の塗り＋ぼかしのフィルタ | 割れる（M9-1 ③ で直した） | 3 |
-| `D5round=D4*Y3` | 角丸の箱の影 = 角丸の塗り＋ぼかしのフィルタ（角ごとに違う円の半径。楕円の角はフィルタの元の縁の被覆率が近似なので `BlurredRoundRectTest` で数値積分と比べる） | 割れる | 3 |
+| `D5=D1*Y3` | 箱の影 = 箱の塗り＋ぼかしのフィルタ（影は形を 2 次元でガウスぼかしした絵。M9-1 ③） | 割れる | 3 |
+| `D5round=D4*Y3` | 角丸の箱の影 = 角丸の塗り＋ぼかしのフィルタ（角は 2 次元のガウス。楕円の角を含む。M9-1 ③） | 割れる | 3 |
 | `drop-shadow=D1*Y3` | drop-shadow()（3 つ目は標準偏差）= 塗り＋ぼかしのフィルタ | 割れる | 3 |
 | `D5spread=D4ring` | ぼかしの無い広がりの影 = 枠線（影は枠線ボックスの外だけ。透明な箱の内側には描かない） | 割れる | 3 |
 | `D7=D2` | 画像の要素 = 背景画像の塗り | 割れる | 3 |
@@ -216,6 +216,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 
 **エンジンがずれる組**（直す候補。直したら `DeclarationRewriteTest` の期待を REDUCES へ移し、`regression-catalog.txt` に 1 行足す）:
 
+- `D5=D1*Y3`: `box-shadow` を専用の式（角丸の距離場の外側を 1 次元の誤差関数でぼかす）で描くので、角が仕様（2 次元のガウスの畳み込み。`filter: blur()` と `drop-shadow()` は一致する）より濃い。白い地で最大 61 段（角から 1px 外で、仕様の α 59 に対して 120）。辺の上は一致する。
 - `span-name-residue`: `text-transform: capitalize` の語の続きを、前の兄弟の文字と「語の中の書式の要素」の名前（`a`・`b`・`i`・`em`・`span`。`ElementTraits.isWordInlineFormatting`）で決めるので、`foo<strong>bar</strong>` の `bar` を新しい語として大文字にする（仕様は要素の境で語を切らない）。
 
 ### 2.8 新しい部品が要るもの
@@ -277,7 +278,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 
 ## 3. CSS
 
-### 3.1 登録済みのロングハンド（234 件）
+### 3.1 登録済みのロングハンド（243 件）
 
 `PropertyRegistry` の全ロングハンド。**種類**は §2.10 の相互作用、**部品**は §2.5 の部品（括弧の中は §2.6 の記号）、**段**は §2.9、**描くときの単位**は §2.1 の素因数（式は §2.2）。**無効化**は `PropertyRegistry.Invalidation`。状態: ✅ 効く／✖ 登録のみ（読み手が無い）／⏸ G3 一時的に無い（計画書 §3.2 の穴。今は無い）。
 
@@ -297,7 +298,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `border-block-end-color` | 描 | S1 S2 B1（B1 D3） | px の矩形・FILL（辺ごと） | 積 | PAINT | ✅ | 書字方向で辺の枠線へ写す（`LogicalProperties`） |
 | `border-start-start-radius` `border-start-end-radius` `border-end-start-radius` `border-end-end-radius` | 描 | S1（D4） | FILL_SHADED（角） | 素 | PAINT | ✅ | 書字方向で角へ写す（`LogicalProperties`） |
 
-#### 描（37 件、うち効くもの 34 件）
+#### 描（38 件、うち効くもの 37 件）
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
@@ -316,18 +317,20 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `text-shadow` | — | S1 S2 S4（D5 D6） | FILL（影）・GLYPH | 積 | PAINT | ✅ | — |
 | `text-decoration` | — | S1 S2（D3 D6） | FILL（辺ごと）・GLYPH | 積 | PAINT | ✅ | — |
 | `-webkit-text-stroke-width` `-webkit-text-stroke-color` | — | S1 S2（D6 D3） | GLYPH・FILL（辺ごと） | 積 | PAINT | ✅ | — |
-| `border-image-source` `border-image-slice` `border-image-width` | — | S1 S2（D2 D3） | GRADIENT・FILL・FILL（辺ごと） | 積 | PAINT | ✅ | — |
-| `border-image-outset` `border-image-repeat` | — | S1 S2（D2 D3） | GRADIENT・FILL・FILL（辺ごと） | 積 | PAINT | ✖ | — |
+| `border-image-source` `border-image-slice` `border-image-width` `border-image-outset` `border-image-repeat` | — | S1 S2（D2 D3） | GRADIENT・FILL・FILL（辺ごと） | 積 | PAINT | ✅ | — |
 | `object-fit` | — | S2 B1（D7 L8） | FILL_SHADED（画像の標本化）・px の矩形 | 積 | LAYOUT | ✅ | 置換要素の中身の置き方 |
 | `object-position` | — | S2（D7） | FILL_SHADED（画像の標本化） | 素 | PAINT | ✅ | — |
+| `image-orientation` | — | S2 B1（D7 L8） | FILL_SHADED（画像の標本化）・px の矩形 | 積 | LAYOUT | ✅ | 画像のファイルの向き（EXIF）。5〜8 の向きは固有の大きさの幅と高さも入れ替える |
 
-#### 字（24 件、うち効くもの 23 件）
+#### 字（28 件、うち効くもの 27 件）
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
 | `font-family` `font-size` `font-weight` `font-style` | — | T1 | GLYPH・px の矩形 | 素 | LAYOUT | ✅ | — |
 | `font-variant` | — | T1 | GLYPH・px の矩形 | 素 | LAYOUT | ✖ | — |
 | `font-kerning` | — | T1 | GLYPH・px の矩形 | 素 | LAYOUT | ✅ | — |
+| `font-stretch` | — | T1 | GLYPH・px の矩形 | 素 | LAYOUT | ✅ | 幅の違う面を選ぶ（M8-6 ③。可変フォントの wdth 軸は使わない） |
+| `font-variant-ligatures` `font-feature-settings` `font-language-override` | — | T1 | GLYPH・px の矩形 | 素 | LAYOUT | ✅ | OpenType の成形の機能と LangSys（M8-6 ③。要素の境をまたいだ成形はしない） |
 | `line-height` | 寸 | A1 T1 T2（T1 L2） | GLYPH・px の矩形・px の矩形 | 積 | LAYOUT | ✅ | 行の箱の高さになる |
 | `letter-spacing` `word-spacing` `text-transform` `tab-size` | — | T1 | GLYPH・px の矩形 | 素 | LAYOUT | ✅ | — |
 | `white-space` `word-break` `overflow-wrap` `text-wrap` `text-wrap-style` | — | T2 | px の矩形 | 素 | LAYOUT | ✅ | — |
@@ -349,7 +352,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `scrollbar-width` | 輪 | S1 S3 B1 E1（B1 Y6） | px の矩形・範囲のずらし | 積 | LAYOUT | ✅ | スクロールバーの出現で使える幅が減る |
 | `contain-intrinsic-width` `contain-intrinsic-height` | — | B1 | px の矩形 | 素 | LAYOUT | ✅ | — |
 
-#### 並（39 件、うち効くもの 39 件）
+#### 並（43 件、うち効くもの 43 件）
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
@@ -365,6 +368,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `column-count` `column-width` `column-fill` `column-span` | 輪 | L9 | px の矩形 | 素 | LAYOUT | ✅ | multicol |
 | `column-rule-style` `column-rule-width` | 描 | S1 S2 L9（L9 D3） | px の矩形・FILL（辺ごと） | 積 | LAYOUT | ✅ | multicol の列の間の線 |
 | `break-inside` | — | L9 | px の矩形 | 素 | LAYOUT | ✅ | 断片化 |
+| `break-before` `break-after` `orphans` `widows` | — | L9 | px の矩形 | 素 | LAYOUT | ✅ | 断片化（強制の区切りと孤立・未亡の行の数） |
 
 #### 生（11 件、うち効くもの 11 件）
 
@@ -395,7 +399,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `app-region` | — | S1 S3 G1（I1） | 画素なし（値を決めるだけ） | 積 | PAINT | ✅ | 窓のホストへ渡す掴んで動かす領域 |
 | `user-select` | — | I3 | 画素なし（値を決めるだけ） | 素 | PAINT | ✅ | — |
 
-#### 親（24 件、うち効くもの 23 件）
+#### 親（24 件、うち効くもの 24 件）
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
@@ -407,8 +411,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `isolation` | — | S5 S6 G1（Y2 Y7） | LAYER（子があるとき）・順序だけ | 積 | PAINT | ✅ | — |
 | `backdrop-filter` | — | S4 S5 S6（Y3 Y2） | LAYER・FILTER・LAYER（子があるとき） | 積 | PAINT | ✅ | — |
 | `clip-path` | — | S1（Y4 D4） | CLIP・FILL_SHADED（角） | 素 | PAINT | ✅ | — |
-| `mask-image` `mask-position` `mask-size` `mask-repeat` `mask-origin` `mask-clip` `mask-mode` | — | S1 S2（Y5 D2） | LAYER・MASK・GRADIENT・FILL | 積 | PAINT | ✅ | — |
-| `mask-composite` | — | S1 S2（Y5 D2） | LAYER・MASK・GRADIENT・FILL | 積 | PAINT | ✅ | `add` でない層はマスクの中の層にまとめて CPU が重ねる（GPU の描画器はその箱を CPU の層で描く） |
+| `mask-image` `mask-position` `mask-size` `mask-repeat` `mask-origin` `mask-clip` `mask-mode` `mask-composite` | — | S1 S2（Y5 D2） | LAYER・MASK・GRADIENT・FILL | 積 | PAINT | ✅ | — |
 | `transform` `transform-origin` | 飛 | S3 L6（Y1 L6） | FILL_SHADED（回転）・px の矩形 | 積 | PAINT | ✅ | absolute・fixed の包含ブロックにもなる |
 | `rotate` `translate` `scale` `perspective` | 飛 | S3 L6（Y1 L6） | FILL_SHADED（回転）・px の矩形 | 積 | LAYOUT | ✅ | absolute・fixed の包含ブロックにもなる |
 | `will-change` | — | S5 S6 G1（Y2 Y7） | LAYER（子があるとき）・順序だけ | 積 | LAYOUT | ✅ | 保つ層の手がかり（重ねの文脈を作る値は作る） |
@@ -427,13 +430,13 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
-| `writing-mode` | 字 | A1 A2 A3 A4 T1 T2（L1 L2 L3 L4 L5 T1） | px の矩形・GLYPH・px の矩形 | 積 | LAYOUT | ✅ | 全ての書式文脈を書字方向の論理の軸で組み、出口で物理へ写す（M8-2） |
+| `writing-mode` | 字 | A1 A2 A3 A4 T1 T2（L1 L2 L3 L4 L5 T1） | px の矩形・GLYPH・px の矩形 | 積 | LAYOUT | ✅ | 全ての書式文脈の軸を入れ替える |
 | `text-orientation` | 字 | T1 | GLYPH・px の矩形 | 素 | LAYOUT | ✅ | 縦書きの字の向き |
 | `direction` | 字 | A1 A2 A3 T2 T3（T3 L2 L3 L4） | px の矩形 | 積 | LAYOUT | ✅ | 行の向き・揃え・`left`/`right` の意味 |
 | `contain` | — | S1 B1 L6 G1（B1 L6 Y4 Y7） | px の矩形・CLIP・順序だけ | 積 | LAYOUT | ✅ | 相互作用の道を切る（size は子→親、layout は木を飛ぶ道、paint は親を作る） |
 | `content-visibility` | — | S1 G1（G1 Y4） | px の矩形・CLIP | 積 | LAYOUT | ✅ | 中身を測らない・描かない |
 
-### 3.2 ショートハンド・別名（69 件。段はすべて合成、種類はすべて糖）
+### 3.2 ショートハンド・別名（71 件。段はすべて合成、種類はすべて糖）
 
 | ショートハンド・別名 | 展開先 | 状態 |
 |---|---|---|
@@ -447,7 +450,9 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `border-width` | `border-top-width`, `border-right-width`, `border-bottom-width`, `border-left-width` | ✅ |
 | `border-style` | `border-top-style`, `border-right-style`, `border-bottom-style`, `border-left-style` | ✅ |
 | `border-color` | `border-top-color`, `border-right-color`, `border-bottom-color`, `border-left-color` | ✅ |
-| `border` | `border-top`, `border-right`, `border-bottom`, `border-left`, `border-width`, `border-style`, `border-color` | ✅ |
+| `border-image` | `border-image-source`, `border-image-slice`, `border-image-width`, `border-image-outset`, `border-image-repeat` | ✅ |
+| `-webkit-border-image` | `border-image-source`, `border-image-slice`, `border-image-width`, `border-image-outset`, `border-image-repeat` | ✅ |
+| `border` | `border-top`, `border-right`, `border-bottom`, `border-left`, `border-width`, `border-style`, `border-color`, `border-image` | ✅ |
 | `border-radius` | `border-top-left-radius`, `border-top-right-radius`, `border-bottom-right-radius`, `border-bottom-left-radius` | ✅ |
 | `outline` | `outline-width`, `outline-style`, `outline-color` | ✅ |
 | `overflow` | `overflow-x`, `overflow-y` | ✅ |
@@ -465,26 +470,26 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `grid-template` | `grid-template-rows`, `grid-template-columns`, `grid-template-areas` | ✅ |
 | `grid` | `grid-template-rows`, `grid-template-columns`, `grid-template-areas`, `grid-auto-rows`, `grid-auto-columns`, `grid-auto-flow` | ✅ |
 | `list-style` | `list-style-type`, `list-style-position`, `list-style-image` | ✅ |
-| `font` | `font-style`, `font-variant`, `font-weight`, `font-size`, `line-height`, `font-family` | 一部 ✖ |
+| `font` | `font-style`, `font-variant`, `font-weight`, `font-stretch`, `font-variant-ligatures`, `font-language-override`, `font-size`, `line-height`, `font-family` | 一部 ✖ |
 | `-webkit-appearance` | `appearance` | ✅ |
 | `-webkit-text-stroke` | `-webkit-text-stroke-width`, `-webkit-text-stroke-color` | ✅ |
 | `contain-intrinsic-size` | `contain-intrinsic-width`, `contain-intrinsic-height` | ✅ |
 | `position-try` | `position-try-order`, `position-try-fallbacks` | ✅ |
 | `container` | `container-name`, `container-type` | ✅ |
 | `background` | `background-color`, `background-image`, `background-position`, `background-size`, `background-repeat`, `background-clip`, `background-origin`, `background-attachment` | 一部 ✖ |
-| `border-image` | `border-image-source`, `border-image-slice`, `border-image-width`, `border-image-outset`, `border-image-repeat` | 一部 ✖ |
-| `-webkit-border-image` | `border-image-source`, `border-image-slice`, `border-image-width`, `border-image-outset`, `border-image-repeat` | 一部 ✖ |
-| `mask` | `mask-image`, `mask-position`, `mask-size`, `mask-repeat`, `mask-origin`, `mask-clip` | ✅ |
+| `mask` | `mask-image`, `mask-position`, `mask-size`, `mask-repeat`, `mask-origin`, `mask-clip`, `mask-composite`, `mask-mode` | ✅ |
 | `-webkit-background-clip` | `background-clip` | ✅ |
 | `-webkit-clip-path` | `clip-path` | ✅ |
 | `-webkit-backdrop-filter` | `backdrop-filter` | ✅ |
-| `-webkit-mask` | `mask-image`, `mask-position`, `mask-size`, `mask-repeat`, `mask-origin`, `mask-clip` | ✅ |
+| `-webkit-mask` | `mask-image`, `mask-position`, `mask-size`, `mask-repeat`, `mask-origin`, `mask-clip`, `mask-composite`, `mask-mode` | ✅ |
 | `-webkit-mask-image` | `mask-image` | ✅ |
 | `-webkit-mask-position` | `mask-position` | ✅ |
 | `-webkit-mask-size` | `mask-size` | ✅ |
 | `-webkit-mask-repeat` | `mask-repeat` | ✅ |
 | `-webkit-mask-origin` | `mask-origin` | ✅ |
 | `-webkit-mask-clip` | `mask-clip` | ✅ |
+| `-webkit-mask-composite` | `mask-composite` | ✅ |
+| `-webkit-mask-mode` | `mask-mode` | ✅ |
 | `-webkit-app-region` | `app-region` | ✅ |
 | `transition` | `transition-property`, `transition-duration`, `transition-delay`, `transition-timing-function` | ✅ |
 | `animation` | `animation-name`, `animation-duration`, `animation-delay`, `animation-timing-function`, `animation-iteration-count`, `animation-direction`, `animation-fill-mode`, `animation-play-state` | ✅ |
@@ -507,7 +512,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `border-block-color` | `border-block-start-color`, `border-block-end-color` | ✅ |
 | `border-block` | `border-block-start`, `border-block-end` | ✅ |
 
-### 3.3 未登録の標準プロパティ（217 件、仕様の群ごと）
+### 3.3 未登録の標準プロパティ（209 件、仕様の群ごと）
 
 `PropertyRegistry` に無いもの（論理プロパティは M7-3a で登録した。`overflow-inline` などの残りの論理プロパティは写さないので ✖）。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。
 
@@ -519,7 +524,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | CSS Backgrounds and Borders | `background-position-x` `background-position-y` | ✖ | 糖 | — | 合成 | `background-position` の片方 |
 | CSS Backgrounds and Borders | `border-shape` | ✖ | 描 | S1 S2（D4 D3） | 積 | — |
 | CSS Backgrounds and Borders | `corner-block-end-shape` `corner-block-start-shape` `corner-bottom-left-shape` `corner-bottom-right-shape` `corner-bottom-shape` `corner-end-end-shape` `corner-end-start-shape` `corner-inline-end-shape` `corner-inline-start-shape` `corner-left-shape` `corner-right-shape` `corner-shape` `corner-start-end-shape` `corner-start-start-shape` `corner-top-left-shape` `corner-top-right-shape` `corner-top-shape` | ✖ | 描 | S1（D4） | 素 | 角の形 |
-| CSS Fonts | `font-feature-settings` `font-language-override` `font-optical-sizing` `font-palette` `font-size-adjust` `font-synthesis` `font-synthesis-small-caps` `font-synthesis-style` `font-synthesis-weight` `font-variant-alternates` `font-variant-caps` `font-variant-east-asian` `font-variant-emoji` `font-variant-ligatures` `font-variant-numeric` `font-variant-position` `font-variation-settings` | ✖ | 字 | T1 | 素 | — |
+| CSS Fonts | `font-optical-sizing` `font-palette` `font-size-adjust` `font-synthesis` `font-synthesis-small-caps` `font-synthesis-style` `font-synthesis-weight` `font-variant-alternates` `font-variant-caps` `font-variant-east-asian` `font-variant-emoji` `font-variant-numeric` `font-variant-position` `font-variation-settings` | ✖ | 字 | T1 | 素 | — |
 | CSS Animations | `animation-composition` `animation-trigger` `timeline-trigger` `timeline-trigger-activation-range` `timeline-trigger-activation-range-end` `timeline-trigger-activation-range-start` `timeline-trigger-active-range` `timeline-trigger-active-range-end` `timeline-trigger-active-range-start` `timeline-trigger-name` `timeline-trigger-source` `trigger-scope` | ✖ | 時 | M1 | 素 | — |
 | CSS Text Decoration | `text-decoration-color` `text-decoration-inset` `text-decoration-line` `text-decoration-skip-ink` `text-decoration-style` `text-decoration-thickness` | ✖ | 描 | S1 S2（D3 D6） | 積 | — |
 | CSS Text Decoration | `text-emphasis` `text-emphasis-position` | ✖ | 描 | S1 S2 A1 T2（D6 L2） | 積 | — |
@@ -530,12 +535,6 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | CSS Basic User Interface | `interactivity` | ✖ | 外 | S1 S3 G1 I2（I1 I2） | 積 | — |
 | CSS Basic User Interface | `resize` | ✖ | 外 | S1 S3 B1 G1（I1 B1） | 積 | — |
 | CSS Basic User Interface | `window-drag` | ✖ | 外 | S1 S3 G1（I1） | 積 | — |
-| CSS Text | `hanging-punctuation` | ✖ | 字 | A1 T2（T2 L2） | 積 | — |
-| CSS Text | `hyphenate-limit-chars` `line-break` | ✖ | 字 | T2 | 素 | — |
-| CSS Text | `text-autospace` | ✖ | 字 | T1 | 素 | — |
-| CSS Text | `text-fit` | ✖ | 字 | B1 T1（T1 B1） | 積 | — |
-| CSS Text | `text-wrap-mode` `white-space-collapse` | ✖ | 糖 | — | 合成 | `white-space` の片方 |
-| CSS Text | `word-wrap` | ✖ | 糖 | — | 合成 | `overflow-wrap` の旧名 |
 | CSS Masking | `clip-rule` | ✖ | 描 | S2（D7） | 素 | SVG |
 | CSS Masking | `mask-border` `mask-border-mode` `mask-border-outset` `mask-border-repeat` `mask-border-slice` `mask-border-source` `mask-border-width` | ✖ | 親 | S1 S2（Y5 D2） | 積 | — |
 | CSS Masking | `mask-type` | ✖ | 親 | S1 S2（Y5） | 積 | — |
@@ -550,9 +549,13 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | CSS Overflow | `scroll-marker-group` | ✖ | 生 | G1 I2（G2 I2） | 積 | — |
 | CSS Overflow | `scroll-target-group` | ✖ | 生 | C1 E1（C2） | 積 | — |
 | CSS Overflow | `scrollbar-gutter` | ✖ | 寸 | S1 S3 B1 E1（B1 Y6） | 積 | — |
+| CSS Text | `hanging-punctuation` | ✖ | 字 | A1 T2（T2 L2） | 積 | — |
+| CSS Text | `hyphenate-limit-chars` `line-break` | ✖ | 字 | T2 | 素 | — |
+| CSS Text | `text-autospace` | ✖ | 字 | T1 | 素 | — |
+| CSS Text | `text-fit` | ✖ | 字 | B1 T1（T1 B1） | 積 | — |
+| CSS Text | `text-wrap-mode` `white-space-collapse` | ✖ | 糖 | — | 合成 | `white-space` の片方 |
+| CSS Text | `word-wrap` | ✖ | 糖 | — | 合成 | `overflow-wrap` の旧名 |
 | Motion Path | `offset` `offset-anchor` `offset-distance` `offset-path` `offset-position` `offset-rotate` | ✖ | 親 | S3（Y1） | 素 | 経路に沿う変形 |
-| CSS Fragmentation | `box-decoration-break` | ✖ | 描 | S1 S2 L9（L9 D3） | 積 | — |
-| CSS Fragmentation | `break-after` `break-before` `orphans` `widows` | ✖ | 並 | L9 | 素 | — |
 | CSS Overscroll Behavior | `overscroll-behavior` `overscroll-behavior-block` `overscroll-behavior-inline` `overscroll-behavior-x` `overscroll-behavior-y` | ✖ | 外 | S1 S3 E1（Y6） | 積 | — |
 | CSS Color | `color-scheme` | ✖ | 横 | S1 S2 V1（D1 V2） | 積 | UA の既定の色を切り替える |
 | CSS Color | `dynamic-range-limit` | ✖ | 描 | S2（D7） | 素 | — |
@@ -567,11 +570,11 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | CSS Shapes | `shape-image-threshold` `shape-margin` `shape-outside` | ✖ | 飛 | S1 L7（L7 D4） | 積 | float の除外領域の形 |
 | CSS View Transitions | `view-transition-class` `view-transition-name` `view-transition-scope` | ✖ | 時 | S2 S3 S5 S6 M1（M1 Y1 Y2 D7） | 積 | 前後の画面の写しを動かす |
 | CSS Display | `reading-flow` `reading-order` | ✖ | 外 | I2 | 素 | — |
-| CSS Images | `image-orientation` | ✖ | 描 | S2 B1（D7 L8） | 積 | — |
-| CSS Images | `image-rendering` | ✖ | 描 | S2（D7） | 素 | — |
 | MathML | `math-depth` `math-style` | ✖ | 並 | N2 | 新部品 | — |
 | CSS Cascading and Inheritance | `all` | ✅ | 糖 | C4 | 合成 | 全プロパティへの CSS 全域キーワード |
 | CSS Flexible Box Layout | `flex-line-count` | ✖ | 並 | A1 A2（L3） | 積 | — |
+| CSS Fragmentation | `box-decoration-break` | ✖ | 描 | S1 S2 L9（L9 D3） | 積 | — |
+| CSS Images | `image-rendering` | ✖ | 描 | S2（D7） | 素 | — |
 | CSS Paged Media | `page` | ✖ | 並 | L9 | 素 | — |
 | CSS Scroll Anchoring | `overflow-anchor` | ✖ | 時 | S1 S3 E1（Y6） | 積 | — |
 | CSS Scrollbars Styling | `scrollbar-color` | ✖ | 描 | S1 S2（D1） | 積 | — |
@@ -581,7 +584,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | Compositing and Blending | `background-blend-mode` | ✖ | 描 | S1 S2 S5 S6（D2 Y2） | 積 | — |
 | Pointer Events | `touch-action` | ✖ | 外 | S1 S3 G1（I1） | 積 | — |
 
-### 3.4 キーワード値（905 件中 737 件）
+### 3.4 キーワード値（962 件中 842 件）
 
 登録済みのロングハンドについて、MDN の構文（`syntax` と、そこから参照する型の構文）に出るキーワードを数えた。色の名前・書体の名前・数値の型は数えない。値を列挙型で持つプロパティは列挙型の定数と照らした（確か）。文字列のまま持つプロパティは、キーワードの文字列を読むコードがあるかで判定した（推定。`auto`・`none` のようなありふれた語は別の意味の参照でも当たる）。CSS 全域キーワード（`inherit`・`initial`・`unset`・`revert`・`revert-layer`）は全プロパティで効くので数えない。
 
@@ -617,6 +620,10 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `border-bottom-style` | 10/10 | 列挙型 | — |
 | `border-left-width` | 3/3 | 文字列（推定） | — |
 | `border-left-style` | 10/10 | 列挙型 | — |
+| `border-image-source` | 1/1 | 文字列（推定） | — |
+| `border-image-slice` | 1/1 | 文字列（推定） | — |
+| `border-image-width` | 1/1 | 文字列（推定） | — |
+| `border-image-repeat` | 4/4 | 文字列（推定） | — |
 | `outline-color` | 1/1 | 文字列（推定） | — |
 | `outline-style` | 10/10 | 列挙型 | — |
 | `outline-width` | 3/3 | 文字列（推定） | — |
@@ -636,16 +643,18 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `column-gap` | 1/1 | 文字列（推定） | — |
 | `column-count` | 1/1 | 文字列（推定） | — |
 | `column-width` | 1/1 | 文字列（推定） | — |
-| `column-fill` | 2/2 | 文字列（推定） | — |
-| `column-span` | 2/2 | 文字列（推定） | — |
+| `column-fill` | 2/2 | 列挙型 | — |
+| `column-span` | 2/2 | 列挙型 | — |
 | `column-rule-style` | 10/10 | 列挙型 | — |
 | `column-rule-width` | 3/3 | 文字列（推定） | — |
+| `break-before` | 14/14 | 列挙型 | — |
+| `break-after` | 14/14 | 列挙型 | — |
 | `grid-template-columns` | 7/7 | 文字列（推定） | — |
 | `grid-template-rows` | 7/7 | 文字列（推定） | — |
 | `grid-template-areas` | 1/1 | 文字列（推定） | — |
 | `grid-auto-columns` | 3/3 | 文字列（推定） | — |
 | `grid-auto-rows` | 3/3 | 文字列（推定） | — |
-| `grid-auto-flow` | 3/3 | 文字列（推定） | — |
+| `grid-auto-flow` | 3/3 | 列挙型 | — |
 | `grid-column-start` | 2/2 | 文字列（推定） | — |
 | `grid-column-end` | 2/2 | 文字列（推定） | — |
 | `grid-row-start` | 2/2 | 文字列（推定） | — |
@@ -656,35 +665,41 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `table-layout` | 2/2 | 列挙型 | — |
 | `border-collapse` | 2/2 | 列挙型 | — |
 | `caption-side` | 2/2 | 列挙型 | — |
-| `empty-cells` | 1/2 | 文字列（推定） | `show` |
+| `empty-cells` | 2/2 | 列挙型 | — |
 | `list-style-type` | 1/1 | 文字列（推定） | — |
 | `list-style-position` | 2/2 | 列挙型 | — |
 | `list-style-image` | 1/1 | 文字列（推定） | — |
 | `font-size` | 11/11 | 文字列（推定） | — |
 | `font-weight` | 4/4 | 文字列（推定） | — |
 | `font-style` | 3/3 | 列挙型 | — |
-| `font-variant` | 4/34 | 文字列（推定） | `all-petite-caps` `all-small-caps` `common-ligatures` `contextual` `diagonal-fractions` `discretionary-ligatures` `full-width` `historical-forms` `historical-ligatures` `jis04` `jis78` `jis83` `jis90` `lining-nums` ほか 16 件 |
-| `font-kerning` | 3/3 | 文字列（推定） | — |
+| `font-stretch` | 9/9 | 文字列（推定） | — |
+| `font-variant-ligatures` | 10/10 | 文字列（推定） | — |
+| `font-feature-settings` | 3/3 | 文字列（推定） | — |
+| `font-language-override` | 1/1 | 文字列（推定） | — |
+| `font-variant` | 34/34 | 文字列（推定） | — |
+| `font-kerning` | 3/3 | 列挙型 | — |
 | `line-height` | 1/1 | 文字列（推定） | — |
 | `letter-spacing` | 1/1 | 文字列（推定） | — |
 | `word-spacing` | 1/1 | 文字列（推定） | — |
 | `text-indent` | 0/2 | 文字列（推定） | `each-line` `hanging` |
 | `text-align` | 7/7 | 列挙型 | — |
-| `text-align-last` | 7/7 | 文字列（推定） | — |
-| `text-justify` | 4/4 | 文字列（推定） | — |
+| `text-align-last` | 7/7 | 列挙型 | — |
+| `text-justify` | 4/4 | 列挙型 | — |
 | `text-wrap` | 4/6 | 文字列（推定） | `pretty` `stable` |
-| `text-wrap-style` | 2/4 | 文字列（推定） | `pretty` `stable` |
+| `text-wrap-style` | 4/4 | 列挙型 | — |
 | `text-transform` | 4/7 | 列挙型 | `full-size-kana` `full-width` `math-auto` |
-| `white-space` | 7/11 | 文字列（推定） | `collapse` `preserve` `preserve-breaks` `preserve-spaces` |
-| `word-break` | 3/5 | 文字列（推定） | `auto-phrase` `break-word` |
+| `white-space` | 6/11 | 列挙型 | `collapse` `preserve` `preserve-breaks` `preserve-spaces` `wrap` |
+| `word-break` | 5/5 | 列挙型 | — |
 | `overflow-wrap` | 3/3 | 列挙型 | — |
-| `direction` | 2/2 | 文字列（推定） | — |
-| `unicode-bidi` | 1/6 | 文字列（推定） | `bidi-override` `embed` `isolate` `isolate-override` `plaintext` |
+| `hyphens` | 3/3 | 列挙型 | — |
+| `hyphenate-character` | 1/1 | 文字列（推定） | — |
+| `direction` | 2/2 | 列挙型 | — |
+| `unicode-bidi` | 6/6 | 列挙型 | — |
 | `vertical-align` | 8/8 | 文字列（推定） | — |
 | `text-overflow` | 2/2 | 列挙型 | — |
 | `accent-color` | 1/1 | 文字列（推定） | — |
-| `appearance` | 8/13 | 文字列（推定） | `listbox` `menulist` `progress-bar` `searchfield` `textfield` |
-| `text-decoration` | 10/14 | 文字列（推定） | `blink` `from-font` `overline` `wavy` |
+| `appearance` | 13/13 | 列挙型 | — |
+| `text-decoration` | 7/14 | 文字列（推定） | `blink` `dashed` `dotted` `double` `from-font` `overline` `wavy` |
 | `text-shadow` | 1/1 | 文字列（推定） | — |
 | `contain` | 8/8 | 文字列（推定） | — |
 | `content-visibility` | 3/3 | 列挙型 | — |
@@ -695,39 +710,36 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `container-name` | 1/1 | 文字列（推定） | — |
 | `anchor-name` | 1/1 | 文字列（推定） | — |
 | `position-anchor` | 4/4 | 文字列（推定） | — |
-| `position-area` | 31/51 | 文字列（推定） | `block-end` `block-start` `inline-end` `inline-start` `self-block-end` `self-block-start` `self-inline-end` `self-inline-start` `span-block-end` `span-block-start` `span-inline-end` `span-inline-start` `span-self-block-end` `span-self-block-start` ほか 6 件 |
+| `position-area` | 19/51 | 文字列（推定） | `self-block-end` `self-block-start` `self-inline-end` `self-inline-start` `span-block-end` `span-block-start` `span-end` `span-inline-end` `span-inline-start` `span-self-block-end` `span-self-block-start` `span-self-end` `span-self-inline-end` `span-self-inline-start` ほか 18 件 |
 | `position-try-fallbacks` | 4/4 | 文字列（推定） | — |
-| `position-try-order` | 5/5 | 文字列（推定） | — |
+| `position-try-order` | 5/5 | 列挙型 | — |
 | `content` | 6/6 | 文字列（推定） | — |
 | `quotes` | 2/2 | 文字列（推定） | — |
 | `counter-reset` | 1/1 | 文字列（推定） | — |
 | `counter-increment` | 1/1 | 文字列（推定） | — |
 | `counter-set` | 1/1 | 文字列（推定） | — |
-| `object-fit` | 5/5 | 文字列（推定） | — |
+| `object-fit` | 5/5 | 列挙型 | — |
 | `object-position` | 5/5 | 文字列（推定） | — |
+| `image-orientation` | 1/2 | 列挙型 | `flip` |
 | `background-image` | 1/1 | 文字列（推定） | — |
 | `background-position` | 5/5 | 文字列（推定） | — |
 | `background-size` | 3/3 | 文字列（推定） | — |
 | `background-repeat` | 6/6 | 文字列（推定） | — |
-| `background-clip` | 5/5 | 文字列（推定） | — |
+| `background-clip` | 4/5 | 文字列（推定） | `border-area` |
 | `background-origin` | 3/3 | 文字列（推定） | — |
-| `background-attachment` | 3/3 | 文字列（推定） | — |
+| `background-attachment` | 2/3 | 文字列（推定） | `local` |
 | `box-shadow` | 2/2 | 文字列（推定） | — |
-| `border-image-source` | 1/1 | 文字列（推定） | — |
-| `border-image-slice` | 1/1 | 文字列（推定） | — |
-| `border-image-width` | 1/1 | 文字列（推定） | — |
-| `border-image-repeat` | 4/4 | 文字列（推定） | — |
 | `transform` | 1/1 | 文字列（推定） | — |
 | `transform-origin` | 5/5 | 文字列（推定） | — |
 | `rotate` | 4/4 | 文字列（推定） | — |
 | `translate` | 1/1 | 文字列（推定） | — |
 | `scale` | 1/1 | 文字列（推定） | — |
-| `writing-mode` | 4/5 | 文字列（推定） | `horizontal-tb` |
-| `text-orientation` | 3/3 | 文字列（推定） | — |
-| `break-inside` | 2/5 | 文字列（推定） | `avoid-column` `avoid-page` `avoid-region` |
+| `writing-mode` | 5/5 | 列挙型 | — |
+| `text-orientation` | 3/3 | 列挙型 | — |
+| `break-inside` | 5/5 | 列挙型 | — |
 | `perspective` | 1/1 | 文字列（推定） | — |
 | `filter` | 1/1 | 文字列（推定） | — |
-| `mix-blend-mode` | 4/18 | 文字列（推定） | `color-burn` `color-dodge` `darken` `difference` `exclusion` `hard-light` `lighten` `luminosity` `multiply` `overlay` `plus-darker` `plus-lighter` `saturation` `soft-light` |
+| `mix-blend-mode` | 18/18 | 列挙型 | — |
 | `isolation` | 2/2 | 列挙型 | — |
 | `clip-path` | 8/8 | 文字列（推定） | — |
 | `backdrop-filter` | 1/1 | 文字列（推定） | — |
@@ -737,12 +749,12 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `mask-repeat` | 6/6 | 文字列（推定） | — |
 | `mask-origin` | 6/6 | 文字列（推定） | — |
 | `mask-clip` | 6/7 | 文字列（推定） | `no-clip` |
-| `mask-mode` | 2/3 | 文字列（推定） | `match-source` |
+| `mask-mode` | 3/3 | 文字列（推定） | — |
 | `mask-composite` | 4/4 | 文字列（推定） | — |
-| `cursor` | 6/36 | 文字列（推定） | `alias` `all-scroll` `cell` `col-resize` `context-menu` `copy` `crosshair` `e-resize` `ew-resize` `grab` `grabbing` `help` `move` `n-resize` ほか 16 件 |
+| `cursor` | 5/36 | 文字列（推定） | `alias` `all-scroll` `cell` `col-resize` `context-menu` `copy` `crosshair` `e-resize` `ew-resize` `grab` `grabbing` `help` `move` `n-resize` ほか 17 件 |
 | `pointer-events` | 2/7 | 列挙型 | `all` `fill` `painted` `stroke` `visible` |
-| `user-select` | 4/4 | 文字列（推定） | — |
-| `scroll-behavior` | 1/2 | 文字列（推定） | `smooth` |
+| `user-select` | 4/4 | 列挙型 | — |
+| `scroll-behavior` | 2/2 | 列挙型 | — |
 | `transition-property` | 2/2 | 文字列（推定） | — |
 | `transition-timing-function` | 7/7 | 文字列（推定） | — |
 | `animation-name` | 1/1 | 文字列（推定） | — |
@@ -786,22 +798,22 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `::after` | `::after` | ✅ | G1 G4（G2 G3） | 積 | — |
 | `::backdrop` | `::backdrop` | ✅ | G1（G2 Y7） | 素 | — |
 | `::before` | `::before` | ✅ | G1 G4（G2 G3） | 積 | — |
-| `::checkmark` | `::checkmark` | ✖ | G1 G4（G2 G3） | 余り | 部品の中の部分。部品を無名の箱へ分解すれば擬似要素として素直に割れる |
+| `::checkmark` | `::checkmark` | 部分 | G1 G4（G2 G3） | 余り | 部品の中の部分。部品を無名の箱へ分解すれば擬似要素として素直に割れる |
 | `::cue` | `::cue` | 部分 | S2 C1 E1（C2 D7） | 積 | 読めるが描かない |
 | `::cue()` | `::cue(b)` | ✖ | S2 C1 E1（C2 D7） | 積 | 字幕（WebVTT） |
-| `::details-content` | `::details-content` | ✖ | G1（G2） | 素 | — |
+| `::details-content` | `::details-content` | 部分 | G1（G2） | 素 | — |
 | `::file-selector-button` | `::file-selector-button` | 部分 | G1 G4（G2 G3） | 余り | 読めるが描かない |
 | `::first-letter` | `::first-letter` | 部分 | N6 | 新部品 | 読めるが描かない |
 | `::first-line` | `::first-line` | ✅ | A1 T2 G1（L2 G2） | 積 | — |
 | `::grammar-error` | `::grammar-error` | 部分 | S1 S2（D1 D3） | 積 | 読めるが描かない |
 | `::highlight()` | `::highlight(x)` | 部分 | S1 S2（D1 D3） | 積 | 読めるが描かない |
 | `::marker` | `::marker` | ✅ | G1 G4（G2 G3） | 積 | — |
-| `::part()` | `::part(x)` | ✖ | N4 | 新部品 | — |
+| `::part()` | `::part(x)` | 部分 | N4 | 新部品 | — |
 | `::picker()` | `::picker(select)` | ✖ | G1 G4（G2 G3） | 余り | 部品の中の部分。部品を無名の箱へ分解すれば擬似要素として素直に割れる |
-| `::picker-icon` | `::picker-icon` | ✖ | G1 G4（G2 G3） | 余り | 部品の中の部分。部品を無名の箱へ分解すれば擬似要素として素直に割れる |
+| `::picker-icon` | `::picker-icon` | 部分 | G1 G4（G2 G3） | 余り | 部品の中の部分。部品を無名の箱へ分解すれば擬似要素として素直に割れる |
 | `::placeholder` | `::placeholder` | ✅ | G1 G4（G2 G3） | 余り | 部品の中の部分。部品を無名の箱へ分解すれば擬似要素として素直に割れる |
 | `::selection` | `::selection` | ✅ | S1 S2 I3（I3 D1） | 積 | — |
-| `::slotted()` | `::slotted(a)` | ✖ | N4 | 新部品 | — |
+| `::slotted()` | `::slotted(a)` | 部分 | N4 | 新部品 | — |
 | `::spelling-error` | `::spelling-error` | 部分 | S1 S2（D1 D3） | 積 | 読めるが描かない |
 | `::target-text` | `::target-text` | 部分 | S1 S2（D1 D3） | 積 | 読めるが描かない |
 | `::view-transition` | `::view-transition` | ✖ | S2 S3 M1（M1 Y1 D7） | 積 | — |
@@ -832,9 +844,9 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `:future` | `:future` | ✖ | S2 C1 E1（C2 D7） | 積 | 字幕（WebVTT） |
 | `:has()` | `:has(> a)` | ✅ | C1 | 素 | 子孫・後の兄弟から自分へ逆向きに効く（無効化の道が要る） |
 | `:has-slotted` | `:has-slotted` | ✖ | N4 | 新部品 | — |
-| `:host` | `:host` | ✖ | N4 | 新部品 | — |
-| `:host()` | `:host(.a)` | ✖ | N4 | 新部品 | — |
-| `:host-context()` | `:host-context(.a)` | ✖ | N4 | 新部品 | — |
+| `:host` | `:host` | ✅ | N4 | 新部品 | — |
+| `:host()` | `:host(.a)` | ✅ | N4 | 新部品 | — |
+| `:host-context()` | `:host-context(.a)` | ✅ | N4 | 新部品 | — |
 | `:hover` | `:hover` | ✅ | S1 S3 G1 C1 E1（C2 I1） | 積 | — |
 | `:in-range` | `:in-range` | ✅ | C1 E1（C2） | 積 | — |
 | `:indeterminate` | `:indeterminate` | ✅ | C1 E1（C2） | 積 | — |
@@ -871,7 +883,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `:scope` | `:scope` | 部分 | C1 E1（C2） | 積 | `:root` として扱う |
 | `:seeking` | `:seeking` | ✖ | S2 C1 E1（C2 D7） | 積 | 再生・全画面の状態 |
 | `:stalled` | `:stalled` | ✖ | S2 C1 E1（C2 D7） | 積 | 再生・全画面の状態 |
-| `:state()` | `:state(x)` | ✖ | N4 | 新部品 | — |
+| `:state()` | `:state(x)` | ✅ | N4 | 新部品 | — |
 | `:target` | `:target` | ✅ | C1 E1（C2） | 積 | — |
 | `:user-invalid` | `:user-invalid` | ✖ | C1 E1（C2） | 積 | — |
 | `:user-valid` | `:user-valid` | ✖ | C1 E1（C2） | 積 | — |
@@ -1024,7 +1036,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 
 | 基準 | 単位 | 状態 | 部品 |
 |---|---|---|---|
-| 文字の寸法が基準 | `cap` `ch` `em` `ex` `ic` `rem` `lh` `rlh` | ✅ | T1 V1 E1（V3 T1） |
+| 文字の寸法が基準 | `cap` `ch` `em` `ex` `ic` `rem` `lh` `rlh` `rcap` `rch` `rex` `ric` | ✅ | T1 V1 E1（V3 T1） |
 | 絶対（px の定数倍） | `cm` `in` `mm` `pc` `pt` `px` `q` | ✅ | V1 E1（V3） |
 | 角度 | `deg` `grad` `rad` `turn` | ✅ | V1 E1（V3） |
 | 解像度 | `dpcm` `dpi` `dppx` `x` | ✅ | S2 C3（C3 D7） |
@@ -1033,7 +1045,6 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | 時間 | `ms` `s` | ✅ | M1 |
 | 表示領域が基準 | `vh` `vmax` `vmin` `vw` `vi` `vb` `svw` `svh` `svi` `svb` `svmin` `svmax` `lvw` `lvh` `lvi` `lvb` `lvmin` `lvmax` `dvw` `dvh` `dvi` `dvb` `dvmin` `dvmax` | ✅ | V1 E1（V3） |
 | コンテナが基準 | `cqw` `cqh` `cqi` `cqb` `cqmin` `cqmax` | ✅ | C3 V1 E1（V3 C3） |
-| 文字の寸法が基準 | `rcap` `rch` `rex` `ric` | ✖ | T1 V1 E1（V3 T1） |
 
 ## 4. HTML
 
@@ -1135,7 +1146,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `popover` | HTML elements | ✅ | L6 G1 C1 E1（L6 Y7 C2） | 積 | Top Layer |
 | `popovertarget` | button; input | ✅ | S1 S3 G1（I1） | 積 | — |
 | `popovertargetaction` | button; input | ✖ | S1 S3 G1（I1） | 積 | — |
-| `poster` | video | ✖ | S2（D7） | 素 | — |
+| `poster` | video | ✅ | S2（D7） | 素 | — |
 | `readonly` | form-associated custom elements・input; textarea | ✅ | C1 E1 I3（C2 I3） | 積 | — |
 | `reversed` | ol | ✅ | G1 G4（G3） | 積 | `ol` |
 | `rows` | textarea | ✖ | B1（L8） | 余り | `textarea` |
@@ -1165,7 +1176,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `usemap` | img | ✖ | S1 S3 G1（I1） | 積 | イメージマップ |
 | `value` | button; option・data・input・li・meter; progress | ✅ | G1 G4（G3） | 余り | `li` の番号・部品の値（部品の描画） |
 | `width` | canvas; embed; iframe; img; input; object; source (in picture); video | ✅ | B1（L8 B1） | 合成 | 寸法の提示（`img`・`canvas`・`video` など） |
-| `wrap` | textarea | ✖ | T2 | 余り | `textarea` |
+| `wrap` | textarea | ✅ | T2 | 余り | `textarea` |
 
 **画面の外の属性（振る舞い・資源・メタ、68 件）**: 読むコードがあるもの 8 件（`color` `form` `maxlength` `minlength` `name` `pattern` `required` `translate`）、無いもの 60 件（`abbr` `accept` `accept-charset` `action` `allow` `allowfullscreen` `as` `async` `autocapitalize` `autocomplete` `autocorrect` `blocking` `charset` `cite` `content` `customelementregistry` `data` `datetime` `defer` `dirname` `download` `enctype` `enterkeyhint` `fetchpriority` `formaction` `formenctype` `formmethod` `formnovalidate` `formtarget` `headers` `headingoffset` `headingreset` `hreflang` `http-equiv` `imagesizes` `imagesrcset` `inputmode` `integrity` `is` `itemid` `itemprop` `itemref` `itemscope` `itemtype` `list` `method` `nomodule` `nonce` `novalidate` `ping` `playsinline` `preload` `referrerpolicy` `rel` `sandbox` `scope` `shadowrootslotassignment` `switch` `target` `writingsuggestions`）。
 

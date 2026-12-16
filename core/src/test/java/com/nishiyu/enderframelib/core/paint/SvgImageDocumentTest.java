@@ -138,6 +138,25 @@ class SvgImageDocumentTest {
         assertEquals(BLUE, px[25 * W + 50]);
     }
 
+    /**
+     * 端数の {@code object-position} の中身は、同じ位置の背景の画像と同じ画素に寄せて貼る（WPT の object-position-svg-001i・001p）。以前は
+     * 項目の箱だけが整数に丸まり、中身は端数の位置（−0.7px）に貼ったので、画像の中の青と赤の境の行が 7:3 で混ざり、赤が 1 行下へずれた。
+     */
+    @Test
+    void aFractionalObjectPositionIsSnappedLikeTheSameBackground() throws Exception {
+        write("c.svg", "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><rect width='16' height='4' fill='blue'/>"
+                + "<rect y='4' width='16' height='4' fill='red'/></svg>");
+        int[] img = render("<img src='c.svg' style='display:block;margin:8px;width:20px;height:20px;object-fit:contain;"
+                + "object-position:50% -7%;background:gray'>");
+        int[] bg = render("<div style='margin:8px;width:20px;height:20px;background:gray url(c.svg) no-repeat;"
+                + "background-size:contain;background-position:50% -7%'></div>");
+        for (int y = 0; y < 40; y++) {
+            for (int x = 0; x < 40; x++) assertEquals(bg[y * W + x], img[y * W + x], "(" + x + "," + y + ")");
+        }
+        assertEquals(RED, img[12 * W + 12], "境の行は赤（7:3 の混色でない）");
+        assertEquals(0xFF808080, img[17 * W + 12], "赤は 16 行まで");
+    }
+
     private void write(String name, String svg) throws Exception {
         Files.writeString(dir.resolve(name), svg, StandardCharsets.UTF_8);
     }

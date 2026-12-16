@@ -11,11 +11,18 @@ package com.nishiyu.enderframelib.core.paint.model;
  * @param y      上端からの画素
  * @param width  幅（画素。1 以上）
  * @param height 高さ（画素。1 以上）
+ * @param stored 元の画像をファイルに保存された向きのまま切るか（{@code image-orientation: none}）。false ならファイルの向き（EXIF）に直した
+ *               画像から切る（範囲も直した画像の画素。M9-3B ②）
  */
-public record ImageCrop(int x, int y, int width, int height) implements ItemContent {
+public record ImageCrop(int x, int y, int width, int height, boolean stored) implements ItemContent {
     public ImageCrop {
         if (x < 0 || y < 0 || width < 1 || height < 1) {
             throw new IllegalArgumentException("切り出しの範囲が不正: " + x + "," + y + " " + width + "x" + height);
         }
+    }
+
+    /** 向きを直した画像から切る。 */
+    public ImageCrop(int x, int y, int width, int height) {
+        this(x, y, width, height, false);
     }
 }

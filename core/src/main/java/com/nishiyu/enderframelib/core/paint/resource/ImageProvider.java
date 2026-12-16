@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.core.net.DataUri;
 import com.nishiyu.enderframelib.core.net.MediaUrls;
 import com.nishiyu.enderframelib.core.raster.GifAnimation;
 import com.nishiyu.enderframelib.core.raster.DecodedBitmap;
+import com.nishiyu.enderframelib.core.raster.ExifOrientation;
 import com.nishiyu.enderframelib.core.raster.ImageDecoder;
 import com.nishiyu.enderframelib.core.raster.ImageHeader;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
@@ -37,16 +38,37 @@ public interface ImageProvider {
     /**
      * 画像の画素と CSS px の固有サイズ。
      *
-     * @param pixmap 事前乗算の画素
-     * @param cssW   固有の幅（CSS px。{@code srcset} の密度の画像などは画素の数と違う）
+     * @param pixmap      事前乗算の画素（ファイルに保存された向きのまま）
+     * @param cssW        固有の幅（CSS px。{@code srcset} の密度の画像などは画素の数と違う。保存された向きの幅）
+     * @param orientation ファイルが持つ向き（EXIF の値 1〜8。{@link ExifOrientation}）。描画器が要素の {@code image-orientation} に従って
+     *                    画素を直す（{@code from-image} なら直し、{@code none} なら保存のまま。M9-3B ②）。向きを持たない画像は 1
      */
-    record Image(Pixmap pixmap, float cssW, float cssH) {}
+    record Image(Pixmap pixmap, float cssW, float cssH, int orientation) {
+        /** 向きを持たない画像。 */
+        public Image(Pixmap pixmap, float cssW, float cssH) {
+            this(pixmap, cssW, cssH, ExifOrientation.NORMAL);
+        }
+    }
 
     /**
      * {@code src} を引く。{@code boxW × boxH} は描く先の大きさ（デバイス画素）で、SVG のようにベクターの画像はこの大きさで
      * ラスタライズする。引けなければ（読み込み中・失敗・未対応）null。
      */
     Image load(String src, int boxW, int boxH);
+
+    /** {@link #intrinsicSize} の答えの中の向きの位置（無ければ向きは 1）。 */
+    int ORIENTATION = 2;
+
+    /** 固有の画素数の答え {@code size}（{@link #intrinsicSize}）の向き。null・2 つの答えは 1。 */
+    static int orientationOf(int[] size) {
+        return size != null && size.length > ORIENTATION ? size[ORIENTATION] : ExifOrientation.NORMAL;
+    }
+
+    /** 寸法 {@code [w, h]} に向き {@code orientation} を足した答え（向きが 1 なら {@code [w, h]} のまま）。 */
+    static int[] withOrientation(int[] size, int orientation) {
+        if (size == null || orientation == ExifOrientation.NORMAL) return size;
+        return new int[]{size[0], size[1], orientation};
+    }
 
     /**
      * 画像の項目そのもの（種別・属性つき）を渡して引く。動画のように {@code src} だけでは決まらないものは
@@ -63,6 +85,8 @@ public interface ImageProvider {
     /**
      * 画像 {@code src} の固有の画素数 {@code [w, h]}（画素を復号せずに分かるときだけ。ラスタの画像は頭から読む）。分からない・読み込み中・
      * SVG（寸法は SVG の文書から読む）なら null。レイアウトが {@code <img>} の固有の大きさに使う（M3f-8・決定 BZ）。既定は答えない。
+     * 寸法は保存された向きのもので、ファイルが向き（EXIF）を持てば 3 つめにその値を置く（{@code [w, h, orientation]}。{@link #ORIENTATION}。
+     * 2 つなら向きは 1）。幅と高さを入れ替えるかは要素の {@code image-orientation} で読み手が決める（M9-3B ②）。
      */
     default int[] intrinsicSize(String src) {
         return null;
@@ -420,7 +444,8 @@ public interface ImageProvider {
                     HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
                     return f != null ? f.size() : null;
                 }
-                return ImageHeader.size(readHead(src));
+                byte[] head = readHead(src);
+                return withOrientation(ImageHeader.size(head), ExifOrientation.of(head));
             } catch (IOException | RuntimeException e) {
                 return null; // パスとして読めない名前・読めないファイル
             }
@@ -485,7 +510,7 @@ public interface ImageProvider {
             if (bytes == null) return null;
             DecodedBitmap bmp = ImageDecoder.standard().decode(bytes);
             if (bmp == null) return null;
-            return new Image(Pixmap.fromStraightArgb(bmp.width(), bmp.height(), bmp.argb()), bmp.width(), bmp.height());
+            return new Image(Pixmap.fromStraightArgb(bmp.width(), bmp.height(), bmp.argb()), bmp.width(), bmp.height(), ExifOrientation.of(bytes));
         }
 
         private byte[] readBytes(String src) throws IOException {
