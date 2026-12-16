@@ -70,14 +70,14 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
      * 要素 {@code n} の写し。{@code matched} はこのコンパイルで要素に掛かる規則を引き直したか（状態の規則が掛かるかはセレクタの照合で
      * 決まるので、引き直したときだけ照合し直し、それ以外は前回の値。親の継承する値だけが変わって継承し直した要素は規則を引き直さない。
      * M3d-2）。値が {@code prev} と同じなら {@code prev} を返す（確保しない）。{@code images} はビューの画像の読み方（inline の SVG の要素の
-     * マスクの層が引く文書の外の画像。{@link ViewImages#maskImage}。null なら {@code data:} の SVG だけ）。
+     * マスクの層と {@code <image>} が引く文書の外の画像。{@link ViewImages#externalImage}。null なら {@code data:} の SVG だけ）。
      */
     static DomValues of(HtmlNode n, StyleSheet sheet, boolean matched, ViewImages images, DomValues prev) {
         if (n.nodeType != NodeType.ELEMENT) return NONE;
         boolean interactive = matched || prev == null ? sheet != null && StyleResolver.hasInteractiveRules(n, sheet) : prev.interactive;
         String text = n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.TEXTAREA) ? n.getTextContent() : n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.SELECT) ? selectLabel(n) : null;
         SvgSnapshot svg = n.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.SVG) ? SvgSnapshot.copyOf(n, authorSheet(n),
-                src -> ViewImages.maskImage(images, src), prev != null ? prev.svg : null) : null;
+                src -> ViewImages.externalImage(images, src), prev != null ? prev.svg : null) : null;
         if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && prev.svg == svg && sameAttrs(prev.attrs, n)) {
             return prev; // 値の位置は属性だけで決まる（属性が同じなら同じ）
         }

@@ -10,7 +10,7 @@ import com.nishiyu.enderframelib.core.raster.Path2D;
  * {@code clip-path} の参照の箱。座標は要素の利用者空間（要素自身の {@code transform} は含まない。子の {@code transform} は含む）。
  *
  * <p>容器（{@code g}・{@code a}・{@code switch}）は描く子の箱の和、{@code use} は参照先の箱を {@code x}・{@code y} だけ動かした箱、入れ子の
- * {@code svg} はそのビューポートの矩形、文字は {@link SvgRenderer#textBounds} の近似（描くときのグラデーションの箱と同じ）。{@code stroke-box} は
+ * {@code svg} と {@code image} はそのビューポートの矩形、文字は {@link SvgRenderer#textBounds} の近似（描くときのグラデーションの箱と同じ）。{@code stroke-box} は
  * 線を描く図形の箱を線の太さの半分だけ広げる（端と結合の形は見ない。制約）。</p>
  */
 final class SvgBounds {
@@ -28,6 +28,7 @@ final class SvgBounds {
         return switch (el.tag) {
             case "rect", "circle", "ellipse", "line", "polyline", "polygon", "path" -> shape(r, el, st, stroke);
             case "text" -> r.textBounds(el, st);
+            case "image" -> SvgImageElement.box(r, el, st, r.images);
             case "g", "a", "switch", "symbol" -> children(r, el, st, stroke, depth);
             case "svg" -> {
                 SvgSize.Size s = SvgSize.of(el);

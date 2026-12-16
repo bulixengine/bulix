@@ -26,9 +26,9 @@ import java.util.function.Function;
  * 写しの節に付ける（以前は描画が箱の DOM の節から部分木を辿り、描くたびに文書の {@code authorSheet} で照らし直して署名を取っていた。
  * 計画書 §1.5 ⑤）。署名が前回と同じなら前回の写しを使う（写し直さない）。画像の SVG（{@link SvgImage}）は自分の木を持つので写さない。</p>
  *
- * <p>要素のマスクの層の文書の外の画像（{@code mask-image: url(a.svg)}・{@code url(a.png)}）も、写すときに箱の組み立てがビューの画像の読み方から
- * 1 度だけ引いて {@link #images} に載せ、描き手は写しからだけ読む（M9-3B ②。以前は描き手が画像の読み手を持たず、文書の外の画像の層を
- * 足さなかった）。引いた画像の同一性は署名に入るので、画像が届けば写しが変わる。</p>
+ * <p>要素のマスクの層の文書の外の画像（{@code mask-image: url(a.svg)}・{@code url(a.png)}）と {@code <image>} 要素の {@code href} の画像も、
+ * 写すときに箱の組み立てがビューの画像の読み方から 1 度だけ引いて {@link #images} に載せ、描き手は写しからだけ読む（M9-3B ②。以前は描き手が
+ * 画像の読み手を持たず、文書の外の画像の層を足さず、{@code <image>} を描かなかった）。引いた画像の同一性は署名に入るので、画像が届けば写しが変わる。</p>
  *
  * <p>部分木の外の要素を指す参照（隠した別の {@code <svg>} の {@code <mask>}・勾配・{@code <symbol>} など）は、引いた要素も写して描き手の id の表に
  * 足す（{@link SvgOutsideRefs}。M9-3B ②）。引いた要素の内容は署名に入り、引いた id（{@link #outsideIds}）は箱の組み立てが参照の表へ載せて、
@@ -43,9 +43,9 @@ public final class SvgSnapshot {
     private final HtmlNode root;
     private final Map<HtmlNode, Map<String, String>> declared;
     private final long signature;
-    /** 写しの木のマスクの層が引く文書の外の画像（URL ごと。引けなかった URL は載せない）。 */
+    /** 写しの木のマスクの層と {@code <image>} が引く文書の外の画像（URL ごと。引けなかった URL は載せない）。 */
     private final Map<String, Image> images;
-    /** 写しの木のマスクの層が文書の外の画像を引くか（画像が届いたら写し直す要素。{@link #referencesImages}）。 */
+    /** 写しの木のマスクの層か {@code <image>} が文書の外の画像を引くか（画像が届いたら写し直す要素。{@link #referencesImages}）。 */
     private final boolean external;
     /** 部分木の外から引いた要素の写し（描き手が id の表に足す）。 */
     private final List<HtmlNode> outside;
@@ -69,8 +69,8 @@ public final class SvgSnapshot {
     }
 
     /**
-     * 文書の中の {@code svg} 要素 {@code live} の写し。{@code sheet} は文書の作者のスタイルシート（無ければ null）。{@code images} はマスクの層の
-     * 文書の外の画像を引く口（箱の組み立てのビューの画像の読み方。null なら引かず、その層は透明な黒）。内容と規則の宣言と引いた画像の署名が
+     * 文書の中の {@code svg} 要素 {@code live} の写し。{@code sheet} は文書の作者のスタイルシート（無ければ null）。{@code images} はマスクの層と
+     * {@code <image>} の文書の外の画像を引く口（箱の組み立てのビューの画像の読み方。null なら引かず、その層は透明な黒・{@code <image>} は描かない）。内容と規則の宣言と引いた画像の署名が
      * {@code prev} と同じなら {@code prev} を返す。
      */
     public static SvgSnapshot copyOf(HtmlNode live, StyleSheet sheet, Function<String, Image> images, SvgSnapshot prev) {
@@ -162,11 +162,15 @@ public final class SvgSnapshot {
     }
 
     /**
-     * 木 {@code n} の要素のマスクの層（{@code mask} の短縮形・{@code mask-image}。提示属性・規則・{@code style} 属性）の文書の外の URL を集める
-     * （{@code #id} は文書の中の参照なので除く）。
+     * 木 {@code n} の要素のマスクの層（{@code mask} の短縮形・{@code mask-image}。提示属性・規則・{@code style} 属性）と {@code <image>} の
+     * {@code href}（{@link SvgImageElement#href}）の文書の外の URL を集める（{@code #id} は文書の中の参照なので除く）。
      */
     private static void collectImageUrls(HtmlNode n, Map<HtmlNode, Map<String, String>> declared, TreeSet<String> out, int depth) {
         if (depth > 128 || n.nodeType != NodeType.ELEMENT) return;
+        if (n.tag.equals("image")) {
+            String href = SvgImageElement.href(n);
+            if (href != null && href.charAt(0) != '#') out.add(href);
+        }
         addLayerUrls(n.getAttribute("mask"), true, out);
         addLayerUrls(n.getAttribute("mask-image"), false, out);
         Map<String, String> rules = declared.get(n);
@@ -196,7 +200,7 @@ public final class SvgSnapshot {
         for (String u : urls) if (u != null && !u.isEmpty() && u.charAt(0) != '#') out.add(u);
     }
 
-    /** マスクの層が文書の外の画像を引くか（画像が届いたら箱の組み立てが写し直す。{@code V3Frame#imageLayerElements}）。 */
+    /** マスクの層か {@code <image>} が文書の外の画像を引くか（画像が届いたら箱の組み立てが写し直す。{@code V3Frame#imageLayerElements}）。 */
     public boolean referencesImages() {
         return external;
     }
@@ -211,7 +215,7 @@ public final class SvgSnapshot {
         return outside;
     }
 
-    /** マスクの層の文書の外の画像 {@code url}。引けなかった（読み込み中・失敗）・引いていなければ null。 */
+    /** マスクの層か {@code <image>} の文書の外の画像 {@code url}。引けなかった（読み込み中・失敗）・引いていなければ null。 */
     Image image(String url) {
         return images.get(url);
     }

@@ -104,12 +104,12 @@ final class SvgShapes {
         p.closePath();
     }
 
-    private static double length(String s, double def, double ref) {
+    static double length(String s, double def, double ref) {
         return SvgSize.length(s, def, ref, 16);
     }
 
     /** 幾何のプロパティ {@code name} の値: CSS の宣言があればそれ、無ければ属性。 */
-    private static String geo(HtmlNode el, Function<String, String> css, String name) {
+    static String geo(HtmlNode el, Function<String, String> css, String name) {
         String v = css != null ? css.apply(name) : null;
         return v != null ? v : el.getAttribute(name);
     }

@@ -7888,6 +7888,9 @@ css/css-images/image-orientation/image-orientation-mask-image.html
 css/css-images/image-orientation/image-orientation-none-content-images.html
 css/css-images/image-orientation/image-orientation-none-image-document.html
 css/css-images/image-orientation/image-orientation-none.html
+css/css-images/image-orientation/svg-image-orientation-aspect-ratio.html
+css/css-images/image-orientation/svg-image-orientation-none.html
+css/css-images/image-orientation/svg-image-orientation.html
 css/css-images/image-set/image-set-all-options-invalid.html
 css/css-images/image-set/image-set-dpcm-rendering.html
 css/css-images/image-set/image-set-dpi-rendering-2.html

@@ -29,7 +29,7 @@ import java.util.function.Function;
  * {@code lineargradient} として読む。
  *
  * 対応: {@code g} / {@code defs} / {@code use} / {@code symbol}、{@code rect}（{@code rx} / {@code ry}）・{@code circle}・
- * {@code ellipse}・{@code line}・{@code polyline}・{@code polygon}・{@code path}・{@code text}、{@code viewBox} と
+ * {@code ellipse}・{@code line}・{@code polyline}・{@code polygon}・{@code path}・{@code text}・{@code image}（{@link SvgImageElement}）、{@code viewBox} と
  * {@code preserveAspectRatio}、{@code transform} 属性（matrix / translate / scale / rotate / skewX / skewY）、
  * {@code fill} / {@code stroke} とその不透明度・線幅・端・結合・マイター・破線・{@code fill-rule}・{@code opacity}（グループは
  * 別のビットマップに描いて重ねる）、{@code linearGradient} / {@code radialGradient}（{@code gradientUnits} /
@@ -43,7 +43,7 @@ import java.util.function.Function;
  * {@code @container}・{@code var()} の規則は対象外。
  *
  * LIMITATION(R8):
- * {@code filter}・{@code marker}・{@code pattern}・{@code image}・{@code tspan} の個別配置・{@code textPath}・
+ * {@code filter}・{@code marker}・{@code pattern}・{@code tspan} の個別配置・{@code textPath}・
  * {@code symbol} の {@code viewBox} は持たない。テキストは {@link CanvasRenderingContext2D#fillText} と同じ制約（回転しない）。
  */
 public final class SvgRenderer {
@@ -222,7 +222,7 @@ public final class SvgRenderer {
         if (NON_RENDERED.contains(tag)) return;
         boolean isShape = SHAPES.contains(tag);
         boolean isContainer = switch (tag) { case "g", "a", "svg", "switch" -> true; default -> false; }; // SVG の容器（HTML の要素の定義ではない）
-        if (!isShape && !isContainer && !tag.equals("use") && !tag.equals("text")) return;
+        if (!isShape && !isContainer && !tag.equals("use") && !tag.equals("text") && !tag.equals("image")) return;
         if (clipMode && isContainer) return; // <clipPath> の中身は図形・文字・use だけ（CSS Masking 1 §6.1）
         Style st = styleFor(el, parent);
         if ("none".equals(st.local("display"))) return;
@@ -248,6 +248,7 @@ public final class SvgRenderer {
                 case "svg" -> renderNestedSvg(el, st, depth);
                 case "use" -> renderUse(el, st, depth);
                 case "text" -> renderText(el, st, opacity);
+                case "image" -> SvgImageElement.draw(this, el, st, opacity);
                 default -> renderShape(el, st, opacity);
             }
         } finally {
