@@ -7,12 +7,13 @@ import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.paint.ShaderGradientEmulator;
 import com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import com.nishiyu.enderframelib.core.paint.model.Tiling;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * 背景・マスクの層のグラデーションの敷き詰め（M9-3B ②。{@link ShaderGradient.Tiling}）: 全てのタイルを 1 つの命令にし、描画器が画素の位置を
+ * 背景・マスクの層のグラデーションの敷き詰め（M9-3B ②。{@link Tiling}）: 全てのタイルを 1 つの命令にし、描画器が画素の位置を
  * 最初のタイルへ畳む。以前はタイルごとに 1 項目で、1 層 400 タイルより先（小さなタイルを大きな箱に敷いた残り）を描かなかった。
  * 色の境は {@code red 50%, blue 50%}（タイルの左半分が赤）なので、画素ごとに期待の色が決まる。
  */
@@ -63,21 +64,21 @@ class TiledGradientTest {
     }
 
     /**
-     * 畳み方（{@link ShaderGradient.Tiling#fold}）は割り算の丸めで {@code [0, 間隔)} の外へはみ出さない。隙間は間隔がタイルより広い軸だけ
+     * 畳み方（{@link Tiling#fold}）は割り算の丸めで {@code [0, 間隔)} の外へはみ出さない。隙間は間隔がタイルより広い軸だけ
      * （1 点の畳み方 {@code ShaderGradientEmulator#wrapX}。GL で隙間の無い並びの継ぎ目の行を隙間として抜いた。GpuBaselineTest の飾りの文書 4 で見つけた）。
      */
     @Test
     void foldingStaysInsideThePeriod() {
         for (float step : new float[]{26.7f, 33.333332f, 0.1f, 17.05f, 0.75f}) {
-            ShaderGradient.Tiling t = new ShaderGradient.Tiling(3.3f, -7.1f, step, step, step, step);
+            Tiling t = new Tiling(3.3f, -7.1f, step, step, step, step);
             for (int i = -20_000; i < 20_000; i++) {
                 float v = i * step + (i % 3) * 1e-4f;
-                float d = ShaderGradient.Tiling.fold(v, t.x(), step);
+                float d = Tiling.fold(v, t.x(), step);
                 if (!(d >= 0f && d < step)) throw new AssertionError("間隔 " + step + " の " + v + " を " + d + " へ畳んだ");
                 if (Float.isNaN(ShaderGradientEmulator.wrapX(t, v)) || Float.isNaN(ShaderGradientEmulator.wrapY(t, v))) throw new AssertionError("間隔 " + step + " の " + v + " を隙間にした");
             }
         }
-        ShaderGradient.Tiling gaps = new ShaderGradient.Tiling(0f, 0f, 10f, 0f, 6f, 5f);
+        Tiling gaps = new Tiling(0f, 0f, 10f, 0f, 6f, 5f);
         assertEquals(Float.NaN, ShaderGradientEmulator.wrapX(gaps, 27f), "間隔 10・幅 6 の 7 は隙間");
         assertEquals(3f, ShaderGradientEmulator.wrapX(gaps, 23f), 1e-6);
         assertEquals(123f, ShaderGradientEmulator.wrapY(gaps, 123f), "並べない軸は畳まない");

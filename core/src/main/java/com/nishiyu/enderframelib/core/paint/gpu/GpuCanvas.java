@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.core.kernel.gpu.rhi.TextureDesc;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import com.nishiyu.enderframelib.core.paint.model.Tiling;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
@@ -312,13 +313,13 @@ final class GpuCanvas implements GpuSink {
     public boolean drawImage(Matrix2D pose, Pixmap image, float bx0, float by0, float bx1, float by1,
                              float px0, float py0, float sx, float sy,
                              float x0, float y0, float x1, float y1, float[] rx, float[] ry,
-                             int taps, float stepX, float stepY, GpuClip[] clips, float opacity) {
+                             int taps, float stepX, float stepY, Tiling tiling, GpuClip[] clips, float opacity) {
         if (image.width() > 8192 || image.height() > 8192) return false;
         if (!acceptsRectImage(pose, bx0, by0, bx1, by1, rx, ry, clips, opacity, 64)) return false;
         gpu.flushOverlay();
         GpuTexture tex = imageTexture(image);
         pushRectImage(pose, tex, image.width(), image.height(), bx0, by0, bx1, by1, px0, py0, sx, sy,
-                x0, y0, x1, y1, rx, ry, taps, stepX, stepY, clips, opacity);
+                x0, y0, x1, y1, rx, ry, taps, stepX, stepY, tiling, clips, opacity);
         return true;
     }
 
@@ -330,7 +331,7 @@ final class GpuCanvas implements GpuSink {
         if (!acceptsRectImage(pose, bx0, by0, bx1, by1, rx, ry, clips, opacity, 2048)) return false;
         gpu.flushOverlay();
         GpuTexture tex = wrapExternalCached(handle, imgW, imgH);
-        pushRectImage(pose, tex, imgW, imgH, bx0, by0, bx1, by1, px0, py0, sx, sy, x0, y0, x1, y1, rx, ry, 1, 0f, 0f, clips, opacity);
+        pushRectImage(pose, tex, imgW, imgH, bx0, by0, bx1, by1, px0, py0, sx, sy, x0, y0, x1, y1, rx, ry, 1, 0f, 0f, Tiling.NONE, clips, opacity);
         return true;
     }
 
@@ -355,7 +356,7 @@ final class GpuCanvas implements GpuSink {
         GpuTexture tex = scene3dRenderer.render(gpu.activeFrame, world, fboW, fboH);
         float w = x1 - x0, h = y1 - y0;
         float sx = (float) fboW / w, sy = (float) fboH / h;
-        pushRectImage(pose, tex, fboW, fboH, x0, y0, x1, y1, x0, y0, sx, sy, x0, y0, x1, y1, rx, ry, 1, 0f, 0f, clips, opacity);
+        pushRectImage(pose, tex, fboW, fboH, x0, y0, x1, y1, x0, y0, sx, sy, x0, y0, x1, y1, rx, ry, 1, 0f, 0f, Tiling.NONE, clips, opacity);
         return true;
     }
 
@@ -393,14 +394,14 @@ final class GpuCanvas implements GpuSink {
     /** テクスチャ {@code tex} を貼る図形を積む（溜めた図形が別の画像を貼るなら先に吐く）。 */
     void pushRectImage(Matrix2D pose, GpuTexture tex, int imgW, int imgH, float bx0, float by0, float bx1, float by1,
                        float px0, float py0, float sx, float sy, float x0, float y0, float x1, float y1,
-                       float[] rx, float[] ry, int taps, float stepX, float stepY, GpuClip[] clips, float opacity) {
+                       float[] rx, float[] ry, int taps, float stepX, float stepY, Tiling tiling, GpuClip[] clips, float opacity) {
         RectStream rects = gpu.rects;
         float m = 1f / Math.max((float) pose.meanScale(), 0.01f);
         if (rects.pending() > 0 && rectRunImg != null && rectRunImg != tex) drain();
         beforeShape(pose, bx0 - m, by0 - m, bx1 + m, by1 + m);
         rectRunImg = tex;
         rects.pushImage(pose, bx0 - m, by0 - m, bx1 + m, by1 + m, px0, py0, sx, sy, x0, y0, x1, y1, rx, ry, imgW, imgH,
-                taps, stepX, stepY, clips, opacity);
+                taps, stepX, stepY, tiling, clips, opacity);
         gpuImages++;
     }
 

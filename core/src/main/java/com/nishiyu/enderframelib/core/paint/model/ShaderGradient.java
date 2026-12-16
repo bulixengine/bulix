@@ -45,46 +45,6 @@ public record ShaderGradient(int kind, float g0, float g1, float g2, float g3, f
         this(kind, g0, g1, g2, g3, repeatOrigin, repeatPeriod, positions, hints, colors, Tiling.NONE);
     }
 
-    /**
-     * 敷き詰めの格子（背景・マスクの層のタイル。CSS Backgrounds 3 §3.4〜§3.6）: 最初のタイルの左上 {@code (x, y)}、軸ごとの並びの間隔
-     * {@code stepX}・{@code stepY}（0 はその軸に並べない）、タイルの大きさ {@code w × h}（間隔より小さければ残りは隙間）。座標は項目の局所の座標。
-     */
-    public record Tiling(float x, float y, float stepX, float stepY, float w, float h) {
-        public static final Tiling NONE = new Tiling(0f, 0f, 0f, 0f, 0f, 0f);
-
-        /** 敷き詰めるか（どちらかの軸に並べる）。 */
-        public boolean tiles() {
-            return stepX > 0f || stepY > 0f;
-        }
-
-        /** 縦に隙間があるか（行の位置で色が塗る・塗らないに分かれる）。 */
-        public boolean gapsY() {
-            return stepY > 0f && h < stepY;
-        }
-
-        /** 横に隙間があるか。 */
-        public boolean gapsX() {
-            return stepX > 0f && w < stepX;
-        }
-
-        /**
-         * 位置 {@code v} を {@code origin} から間隔 {@code step} ごとに畳んだ {@code [0, step)} の位置（シェーダーと同じ式）。割り算の丸めで外へ
-         * 1 ulp はみ出した値は畳み直す。隙間は間隔がタイルより広い軸の {@code [大きさ, 間隔)}。描画器は継ぎ目・隙間の境から半画素の内の画素を
-         * 両側の色で混ぜるので（{@code GradientRamp#colorAtPoint}・シェーダーの op 5）、境の上の点がどちらへ畳まれても色はなめらかにつながる。
-         */
-        public static float fold(float v, float origin, float step) {
-            float d = v - origin;
-            d -= step * (float) Math.floor(d / step);
-            if (d >= step) d -= step;
-            if (d < 0f) d += step;
-            return d;
-        }
-
-        Tiling shift(float dx, float dy) {
-            return this == NONE || dx == 0f && dy == 0f ? this : new Tiling(x + dx, y + dy, stepX, stepY, w, h);
-        }
-    }
-
     /** 敷き詰め {@code t} を持つ同じグラデーション。 */
     public ShaderGradient tiled(Tiling t) {
         return new ShaderGradient(kind, g0, g1, g2, g3, repeatOrigin, repeatPeriod, positions, hints, colors, t);

@@ -47,7 +47,8 @@ class ImageAttemptTest {
         @Override
         public boolean drawImage(Matrix2D pose, Pixmap img, float bx0, float by0, float bx1, float by1, float px0, float py0,
                                  float sx, float sy, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
-                                 int taps, float stepX, float stepY, GpuClip[] clips, float opacity) {
+                                 int taps, float stepX, float stepY, com.nishiyu.enderframelib.core.paint.model.Tiling tiling,
+                                 GpuClip[] clips, float opacity) {
             images++; image = img; this.bx0 = bx0; this.by0 = by0; this.bx1 = bx1; this.by1 = by1;
             this.px0 = px0; this.py0 = py0; this.sx = sx; this.sy = sy; this.taps = taps;
             return accept;

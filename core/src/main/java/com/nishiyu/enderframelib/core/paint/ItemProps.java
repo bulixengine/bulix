@@ -36,7 +36,7 @@ final class ItemProps {
         private String fontFamily;
         private TextProps text;
         private ItemFigure figure;
-        private com.nishiyu.enderframelib.core.paint.model.ImageRepeat imageRepeat;
+        private com.nishiyu.enderframelib.core.paint.model.Tiling imageTiling;
         private com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition;
         ItemProps() {
         }
@@ -58,7 +58,7 @@ final class ItemProps {
             this.fontFamily = src.fontFamily;
             this.text = src.text;
             this.figure = src.figure;
-            this.imageRepeat = src.imageRepeat;
+            this.imageTiling = src.imageTiling;
             this.objectPosition = src.objectPosition;
         }
 
@@ -79,7 +79,7 @@ final class ItemProps {
             this.fontFamily = null;
             this.text = null;
             this.figure = null;
-            this.imageRepeat = null;
+            this.imageTiling = null;
             this.objectPosition = null;
             return this;
         }
@@ -110,7 +110,7 @@ final class ItemProps {
             this.fontFamily = src.fontFamily;
             this.text = src.text;
             this.figure = src.figure;
-            this.imageRepeat = src.imageRepeat;
+            this.imageTiling = src.imageTiling;
             this.objectPosition = src.objectPosition;
         }
 
@@ -136,7 +136,7 @@ final class ItemProps {
             long key = parentKey == 0L && parentId != null && !parentId.isEmpty() ? PaintKeys.keyOf(parentId) : parentKey;
             h.clear().parent(parentId, key).shadow(shadowBlur, shadowShape).shaderGradient(shaderGradient)
                     .pointerEventsNone(pointerEventsNone).transition(transitionDelayMs, transitionEasing, transitionProperty)
-                    .skew(skew).relativeOrigin(relativeOrigin).fontFamily(fontFamily).text(text).figure(figure).imageRepeat(imageRepeat)
+                    .skew(skew).relativeOrigin(relativeOrigin).fontFamily(fontFamily).text(text).figure(figure).imageTiling(imageTiling)
                     .objectPosition(objectPosition);
         }
 
@@ -169,8 +169,8 @@ final class ItemProps {
         }
 
         /** 画像を格子に並べた 1 枚として描く（敷き詰めの背景。無ければ null。M9-3B）。 */
-        ItemProps imageRepeat(com.nishiyu.enderframelib.core.paint.model.ImageRepeat r) {
-            this.imageRepeat = r;
+        ItemProps imageTiling(com.nishiyu.enderframelib.core.paint.model.Tiling r) {
+            this.imageTiling = r;
             return this;
         }
 

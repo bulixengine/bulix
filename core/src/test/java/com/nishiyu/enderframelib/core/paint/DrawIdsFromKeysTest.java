@@ -67,7 +67,7 @@ class DrawIdsFromKeysTest {
         String html = "<style>body{margin:0}"
                 + "#c{width:40px;height:40px;border:3px solid #123;border-radius:50%}"
                 + "#d{width:200px;height:20px;border-top:4px dotted #345}"
-                // 画像のタイルは 1 枚 1 項目（グラデーションは全てのタイルを 1 項目の敷き詰めにする。M9-3B ②）
+                // 画像とグラデーションの層は全てのタイルを 1 項目の敷き詰めにする（Tiling。M9-3B ②）
                 + "#t{width:200px;height:100px;background:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22"
                 + " height=%2210%22><rect width=%225%22 height=%225%22 fill=%22%23888%22/></svg>') 0 0/10px 10px}"
                 + "#g{width:200px;height:100px;background:linear-gradient(red,blue) 0 0/10px 10px}"
@@ -78,13 +78,15 @@ class DrawIdsFromKeysTest {
             for (TestItem it : items) if (it.id() != null) ids.add(it.id());
             assertTrue(ids.contains("c_cb"), "円の枠線: " + ids);
             assertTrue(ids.contains("d_b_top") && ids.contains("d_b_top_9"), "点線の辺の 2 つ目から番号が付く: " + ids);
-            assertTrue(ids.contains("t_bgl0_0") && ids.contains("t_bgl0_16") && ids.contains("t_bgl0_199"),
-                    "16 枚を超える背景のタイルも番号の綴り: " + ids.stream().filter(s -> s.startsWith("t_")).count());
+            assertTrue(ids.contains("d_b_top_16") && ids.contains("d_b_top_24"),
+                    "16 を超える片も番号の綴り: " + ids.stream().filter(s -> s.startsWith("d_")).sorted().toList());
             assertTrue(ids.contains("bg_root") || items.stream().noneMatch(i -> i.key() != 0L
                     && PaintKeys.partOrdinalOf(i.key()) == PaintParts.CANVAS_BG), "キャンバスの背景の ID");
-            long distinctTileKeys = items.stream().filter(i -> i.id() != null && i.id().startsWith("t_bgl")).mapToLong(TestItem::key).distinct().count();
-            long tiles = items.stream().filter(i -> i.id() != null && i.id().startsWith("t_bgl")).count();
-            assertEquals(tiles, distinctTileKeys, "背景のタイルの鍵は折り返さない（以前は 16 枚で重なった）");
+            long distinctSideKeys = items.stream().filter(i -> i.id() != null && i.id().startsWith("d_b_top")).mapToLong(TestItem::key).distinct().count();
+            long sides = items.stream().filter(i -> i.id() != null && i.id().startsWith("d_b_top")).count();
+            assertEquals(sides, distinctSideKeys, "片の鍵は折り返さない（以前は背景のタイルが 16 枚で重なった）");
+            assertEquals(List.of("t_bgl0_0"), items.stream().map(TestItem::id).filter(id -> id != null && id.startsWith("t_bgl")).toList(),
+                    "画像の層は 1 項目（200 枚のタイル）");
             assertEquals(List.of("g_bgl0_0"), items.stream().map(TestItem::id).filter(id -> id != null && id.startsWith("g_bgl")).toList(),
                     "グラデーションの層は 1 項目");
         }

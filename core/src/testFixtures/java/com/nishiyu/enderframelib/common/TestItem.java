@@ -39,14 +39,9 @@ public record TestItem(
         String parentId, long parentKey, float shadowBlur, ShadowShape shadowShape, ShaderGradient shaderGradient,
         String fontFamily, LayerSpec layer, float skew, boolean relativeOrigin,
         int transitionDelayMs, String transitionEasing, String transitionProperty, boolean pointerEventsNone,
-        TextProps textProps, ItemFigure figure, com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition
+        TextProps textProps, ItemFigure figure, com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition,
+        com.nishiyu.enderframelib.core.paint.model.Tiling imageTiling
 ) implements PaintItem {
-
-    /** テストの項目は画像を格子に並べない（敷き詰めの背景は描画の経路が作る。M9-3B）。 */
-    @Override
-    public com.nishiyu.enderframelib.core.paint.model.ImageRepeat imageRepeat() {
-        return null;
-    }
 
     /** 鍵が 0（未割り当て）なら ID から、親の鍵が 0 なら親の ID から作る。 */
     public TestItem {
@@ -73,7 +68,7 @@ public record TestItem(
                     .fontFamily(p.fontFamily()).layer(p.layer()).skew(p.skew()).relativeOrigin(p.relativeOrigin())
                     .transitionTiming(p.transitionDelayMs(), p.transitionEasing(), p.transitionProperty())
                     .pointerEventsNone(p instanceof OpItem o && o.pointerEventsNone()).textProps(p.textProps())
-                    .figure(p.figure()).objectPosition(p.objectPosition());
+                    .figure(p.figure()).objectPosition(p.objectPosition()).imageTiling(shiftedTiling(p));
         }
         return b.build();
     }
@@ -113,6 +108,12 @@ public record TestItem(
     static ShaderGradient shiftedGradient(PaintItem p) {
         ShaderGradient g = p.shaderGradient();
         return g == null ? null : g.offset(p.shapeShiftX(), p.shapeShiftY());
+    }
+
+    /** 画像の敷き詰めの格子に基準のずれを足したもの。 */
+    static com.nishiyu.enderframelib.core.paint.model.Tiling shiftedTiling(PaintItem p) {
+        com.nishiyu.enderframelib.core.paint.model.Tiling t = p.imageTiling();
+        return t == null ? null : t.shift(p.shapeShiftX(), p.shapeShiftY());
     }
 
     /** ID {@code id}・種類 {@code type} の項目を組む（持ち主の節の ID は {@code id}、不透明度と拡大は 1、メタは無し）。 */
@@ -191,6 +192,7 @@ public record TestItem(
         private TextProps textProps;
         private ItemFigure figure;
         private com.nishiyu.enderframelib.core.paint.model.ObjectPosition objectPosition;
+        private com.nishiyu.enderframelib.core.paint.model.Tiling imageTiling;
 
         private Builder(String id, ElementType type) {
             this.id = id;
@@ -260,13 +262,15 @@ public record TestItem(
 
         /** 中身の置き場所（{@code object-position}。中央なら null）。 */
         public Builder objectPosition(com.nishiyu.enderframelib.core.paint.model.ObjectPosition v) { meta(); objectPosition = v; return this; }
+        /** 画像を敷き詰める格子（M9-3B ②）。 */
+        public Builder imageTiling(com.nishiyu.enderframelib.core.paint.model.Tiling v) { meta(); imageTiling = v; return this; }
 
         public TestItem build() {
             return new TestItem(id, base, type, x, y, w, h, text, color, bg, content, radius, opacity, tx, ty, sx, sy, rot,
                     transition, anim, fit, key,
                     hasMeta, clip, radii, circle, rounded, fontHeight, baseline, lineHeight, originX, originY, interactive,
                     parentId, parentKey, shadowBlur, shadowShape, gradient, fontFamily, layer, skew, relativeOrigin,
-                    delayMs, easing, property, pointerEventsNone, textProps, figure, objectPosition);
+                    delayMs, easing, property, pointerEventsNone, textProps, figure, objectPosition, imageTiling);
         }
     }
 }

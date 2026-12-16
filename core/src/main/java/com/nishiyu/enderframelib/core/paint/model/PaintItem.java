@@ -175,8 +175,11 @@ public interface PaintItem {
     /** 項目の箱に相対の部品の図形（背景の後・文字の前に描く。無ければ null。M9-3C ②）。 */
     ItemFigure figure();
 
-    /** 画像を格子に並べた 1 枚として描く（敷き詰めの背景・マスクの層。無ければ null。M9-3B）。 */
-    ImageRepeat imageRepeat();
+    /**
+     * 画像を敷き詰める格子（背景・マスクの層と枠画像の辺。最初のタイルに画像を貼り、描画器が画素の位置を最初のタイルへ畳む。無ければ null。M9-3B ②）。
+     * 命令の基準の座標で、描くときに {@link #shapeShiftX} を足す（{@link #shaderGradient} と同じ）。
+     */
+    Tiling imageTiling();
 
     /** 画像・キャンバス・動画の中身の置き場所（{@code object-position}。初期値の中央なら null。M9-3B ②）。 */
     ObjectPosition objectPosition();

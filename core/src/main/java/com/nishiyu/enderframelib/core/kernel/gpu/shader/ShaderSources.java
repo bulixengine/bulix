@@ -216,7 +216,7 @@ public final class ShaderSources {
             vec4 gradSample(float x, bool okX, float y, bool okY) {
                 return okX && okY ? gradAt(vec2(x, y)) : vec4(0.0);
             }
-            // 敷き詰めの 1 軸（ShaderGradient.Tiling#fold と GradientRamp#colorAtPoint と同じ式）: v を原点 o・間隔 step で畳み、タイル（大きさ size）の
+            // 敷き詰めの 1 軸（Tiling#fold と GradientRamp#colorAtPoint と同じ式）: v を原点 o・間隔 step で畳み、タイル（大きさ size）の
             // 中の位置 a（okA = false は隙間）と、境から半画素の内なら境の向こうの標本 b（okB = false は隙間）とその重み wb を返す
             void tileAxis(float v, float o, float step, float size, float scale, out float a, out bool okA, out float b, out bool okB, out float wb) {
                 a = v; okA = true; b = v; okB = true; wb = 0.0;
@@ -229,11 +229,34 @@ public final class ShaderSources {
                 bool gaps = size < step;
                 okA = d < size;
                 a = o + d;
+                // 境は近い方（タイル・隙間が 1 画素より狭くても、周期の境の両側で同じ側を選ぶ）
                 if (d < size) {
-                    if (d < hw) { wb = 0.5 - d * scale; b = o + size; okB = !gaps; }
+                    if (d <= size - d) { if (d < hw) { wb = 0.5 - d * scale; b = o + size; okB = !gaps; } }
                     else if (size - d < hw) { wb = 0.5 - (size - d) * scale; b = o; okB = !gaps; }
-                } else if (d - size < hw) { wb = 0.5 - (d - size) * scale; b = o + size; }
+                } else if (d - size <= step - d) { if (d - size < hw) { wb = 0.5 - (d - size) * scale; b = o + size; } }
                 else if (step - d < hw) { wb = 0.5 - (step - d) * scale; b = o; }
+            }
+            // 画像（op 7）の局所の位置 p の標本（事前乗算）。画像の半画素の外は透明。縮小は taps × taps 点の平均（CPU の ImageOp と同じ並び）
+            vec4 imgAt(vec2 p) {
+                vec4 pl = extF4(4), sz = extF4(8);
+                vec2 uv = (p - pl.xy) * pl.zw;
+                vec2 imgSize = sz.xy;
+                if (uv.x < -0.5 || uv.y < -0.5 || uv.x > imgSize.x + 0.5 || uv.y > imgSize.y + 0.5) return vec4(0.0);
+                int taps = int(sz.z + 0.5);
+                if (taps <= 1) return texture(uImgTex, uv / imgSize);
+                vec2 stp = vec2(extF(12), extF(13));
+                vec4 tx = vec4(0.0);
+                for (int j = 0; j < taps; j++) {
+                    for (int i = 0; i < taps; i++) {
+                        vec2 off = (vec2(float(i), float(j)) + 0.5) / float(taps) - 0.5;
+                        tx += texture(uImgTex, (uv + off * stp) / imgSize);
+                    }
+                }
+                return tx / float(taps * taps);
+            }
+            // 畳んだ位置の画像の標本（どちらかの軸が隙間なら透明）
+            vec4 imgSample(float x, bool okX, float y, bool okY) {
+                return okX && okY ? imgAt(vec2(x, y)) : vec4(0.0);
             }
             // クリップ: 従来のシェーダーと同じく、デバイス画素を持ち主の空間へ逆写像して角丸矩形の被覆率を掛ける
             float clipCoverage() {
@@ -336,27 +359,22 @@ public final class ShaderSources {
                     float v01 = glyphCov(c0 + ivec2(0, 1), gl), v11 = glyphCov(c0 + ivec2(1, 1), gl);
                     a = (v00 * (1.0 - fr.x) + v10 * fr.x) * (1.0 - fr.y) + (v01 * (1.0 - fr.x) + v11 * fr.x) * fr.y;
                 } else if (op == 7) {
-                    // 画像（事前乗算のテクスチャ）: 角丸の形の被覆率 × 画像の標本
+                    // 画像（事前乗算のテクスチャ）: 角丸の形の被覆率 × 画像の標本。敷き詰め（M9-3B ②）は位置を最初のタイルへ畳み、継ぎ目・隙間の
+                    // 境から半画素の内は両側を被覆率で混ぜる（op 5 と同じ tileAxis。並べない軸は畳まない）
                     a = cover(sdRR(vLocal, extF4(0), extF4(16), extF4(20)), vScale);
                     if (a <= 0.0) discard;
-                    vec4 pl = extF4(4), sz = extF4(8);
-                    vec2 uv = (vLocal - pl.xy) * pl.zw;
-                    vec2 imgSize = sz.xy;
-                    if (uv.x < -0.5 || uv.y < -0.5 || uv.x > imgSize.x + 0.5 || uv.y > imgSize.y + 0.5) discard;
-                    vec4 tx;
-                    int taps = int(sz.z + 0.5);
-                    if (taps <= 1) {
-                        tx = texture(uImgTex, uv / imgSize);
-                    } else {
-                        vec2 stp = vec2(extF(12), extF(13));
-                        tx = vec4(0.0);
-                        for (int j = 0; j < taps; j++) {
-                            for (int i = 0; i < taps; i++) {
-                                vec2 off = (vec2(float(i), float(j)) + 0.5) / float(taps) - 0.5;
-                                tx += texture(uImgTex, (uv + off * stp) / imgSize);
-                            }
-                        }
-                        tx /= float(taps * taps);
+                    vec4 tI = extF4(24);
+                    vec2 tZ = vec2(extF(28), extF(29));
+                    float ixa, ixb, iwx, iya, iyb, iwy;
+                    bool ioxa, ioxb, ioya, ioyb;
+                    tileAxis(vLocal.x, tI.x, tI.z, tZ.x, vScale, ixa, ioxa, ixb, ioxb, iwx);
+                    tileAxis(vLocal.y, tI.y, tI.w, tZ.y, vScale, iya, ioya, iyb, ioyb, iwy);
+                    vec4 tx = imgSample(ixa, ioxa, iya, ioya);
+                    if (iwx > 0.0) tx = mix(tx, imgSample(ixb, ioxb, iya, ioya), iwx);
+                    if (iwy > 0.0) {
+                        vec4 low = imgSample(ixa, ioxa, iyb, ioyb);
+                        if (iwx > 0.0) low = mix(low, imgSample(ixb, ioxb, iyb, ioyb), iwx);
+                        tx = mix(tx, low, iwy);
                     }
                     if (tx.a <= 0.0) discard;
                     col = vec4(tx.rgb / tx.a, tx.a);

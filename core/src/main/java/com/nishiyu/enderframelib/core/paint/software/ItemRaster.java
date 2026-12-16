@@ -26,7 +26,7 @@ import com.nishiyu.enderframelib.core.paint.model.HostContent;
 import com.nishiyu.enderframelib.core.paint.model.ItemFigure;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
-import com.nishiyu.enderframelib.core.paint.model.ImageRepeat;
+import com.nishiyu.enderframelib.core.paint.model.Tiling;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 
@@ -34,12 +34,8 @@ import com.nishiyu.enderframelib.core.raster.Pixmap;
 final class ItemRaster {
 
     private final SceneRasterizer backend;
-    /** 敷き詰めの背景の画像を格子に並べた 1 枚（M9-3B）。この描画器だけが使う。 */
-    private final RepeatedImages repeated = new RepeatedImages();
     /** ファイルの向き（EXIF）に直した画素（M9-3B ②）。 */
     private final OrientedImages oriented = new OrientedImages();
-    /** 伸び縮みさせたタイルを 1 枚ずつ貼る塊の、タイルの数の上限（超えたら並べた 1 枚を貼る。継ぎ目の画素は隣と混ざる）。 */
-    private static final int PER_TILE_LIMIT = 400;
 
     ItemRaster(SceneRasterizer backend) {
         this.backend = backend;
@@ -349,40 +345,34 @@ final class ItemRaster {
     void drawImage(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
         float x0 = el.x(), y0 = el.y(), w = el.width(), h = el.height();
         float scale = (float) res.pose().meanScale();
-        ImageProvider.Image img = image(el, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale));
+        // 格子は命令の基準の座標（グラデーション・影の形と同じ）。項目の原点の座標へ直す（PaintItem#shapeShiftX）
+        Tiling tiling = el.imageTiling();
+        if (tiling != null) tiling = tiling.shift(el.shapeShiftX(), el.shapeShiftY());
+        ImageProvider.Image img = tiling != null ? image(el, (int) Math.ceil(tiling.w() * scale), (int) Math.ceil(tiling.h() * scale))
+                : image(el, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale));
         if (img == null || img.pixmap().width() <= 0 || img.pixmap().height() <= 0) return;
-        ImageRepeat rep = el.imageRepeat();
-        if (rep != null) {
-            // 画像を格子に並べた塊（敷き詰めの背景。M9-3B）。タイルを伸び縮みさせるなら 1 枚ずつ貼る（タイルの縁は自分の画素で止め、
-            // 隣のタイルと混ぜない）。画素どおりの大きさなら、並べた 1 枚を貼る（継ぎ目の画素も同じ）
-            Pixmap tile = img.pixmap();
-            float tw = w / rep.x(), th = h / rep.y();
-            boolean resampled = Math.abs(tw * scale - tile.width()) > 0.01f || Math.abs(th * scale - tile.height()) > 0.01f;
-            if (resampled && rep.x() * rep.y() <= PER_TILE_LIMIT) {
-                for (int j = 0; j < rep.y(); j++) {
-                    for (int i = 0; i < rep.x(); i++) {
-                        float tx = x0 + i * tw, ty = y0 + j * th;
-                        ShapeGeometry.Image gi = ShapeGeometry.fill(tx, ty, tw, th, tile.width(), tile.height(), scale);
-                        if (gi != null) paintImage(tile, gi, tx, ty, tw, th, rx, ry, res, clip, opacity, scale);
-                    }
-                }
-                return;
-            }
-            if ((img = repeated.of(img, rep)) == null) return;
-        }
         Pixmap pm = img.pixmap();
+        if (tiling != null) {
+            // 敷き詰め（背景・マスクの層と枠画像の辺。M9-3B ②）: 最初のタイルに画像を貼り、画素の位置を最初のタイルへ畳む（Tiling）
+            ShapeGeometry.Image gi = ShapeGeometry.tiled(x0, y0, w, h, tiling, pm.width(), pm.height(), scale);
+            if (gi != null) paintImage(pm, gi, tiling, x0, y0, w, h, rx, ry, res, clip, opacity, scale);
+            return;
+        }
         float iw = img.cssW() > 0 ? img.cssW() : pm.width(), ih = img.cssH() > 0 ? img.cssH() : pm.height();
         ShapeGeometry.Image gi = ShapeGeometry.image(el, iw, ih, pm.width(), pm.height(), scale);
         if (gi == null) return;
-        paintImage(pm, gi, x0, y0, w, h, rx, ry, res, clip, opacity, scale);
+        paintImage(pm, gi, Tiling.NONE, x0, y0, w, h, rx, ry, res, clip, opacity, scale);
     }
 
-    /** 画素 {@code pm} を置き方 {@code gi} で、箱 {@code (x0, y0, w, h)}（角の丸み {@code rx}・{@code ry}）の中へ貼る。 */
-    private void paintImage(Pixmap pm, ShapeGeometry.Image gi, float x0, float y0, float w, float h, float[] rx, float[] ry,
+    /**
+     * 画素 {@code pm} を置き方 {@code gi} で、箱 {@code (x0, y0, w, h)}（角の丸み {@code rx}・{@code ry}）の中へ貼る。{@code tiling} が敷き詰めなら
+     * 画素の位置を最初のタイル（{@code gi} の置き方）へ畳む。
+     */
+    private void paintImage(Pixmap pm, ShapeGeometry.Image gi, Tiling tiling, float x0, float y0, float w, float h, float[] rx, float[] ry,
                             Resolved res, Clip clip, float opacity, float scale) {
         float px0 = gi.px0(), py0 = gi.py0(), sx = gi.sx(), sy = gi.sy();
         int taps = gi.taps();
-        if (GpuAttempt.image(backend.route.current(), res.pose(), pm, x0, y0, w, h, px0, py0, gi.plW(), gi.plH(), sx, sy, rx, ry, taps, scale, clip, opacity)) return;
+        if (GpuAttempt.image(backend.route.current(), res.pose(), pm, gi, tiling, x0, y0, w, h, rx, ry, scale, clip, opacity)) return;
         Matrix2D pose = res.pose();
         float bx0 = gi.bx0(), by0 = gi.by0(), bx1 = gi.bx1(), by1 = gi.by1();
         if (opacity <= 0f || !(bx1 > bx0) || !(by1 > by0)) return;
@@ -397,6 +387,7 @@ final class ItemRaster {
         op.src = pm.pixels(); op.sw = pm.width(); op.sh = pm.height();
         op.px0 = px0; op.py0 = py0; op.sx = sx; op.sy = sy;
         op.taps = taps; op.stepX = sx / scale; op.stepY = sy / scale;
+        op.tiling = tiling;
         op.ex0 = x0; op.ey0 = y0; op.ex1 = x0 + w; op.ey1 = y0 + h; op.scale = scale;
         op.rx = backend.freezeRadii(rx); op.ry = backend.freezeRadii(ry);
         float[] core = Ring.fill(x0, y0, x0 + w, y0 + h, rx, ry, scale, 0).coreBox();

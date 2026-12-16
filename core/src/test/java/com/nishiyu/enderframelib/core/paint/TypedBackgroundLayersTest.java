@@ -160,7 +160,7 @@ class TypedBackgroundLayersTest {
 
     /**
      * 小さな画像を敷き詰めた箱は、箱の全ての画素を描く（隣のタイルとの継ぎ目も画像の画素どおり）。以前は 1 枚を 1 項目にして 1 層 400 項目で
-     * 打ち切ったので、2×1 の画像は 800 画素だけを描き、残りは白のままだった。
+     * 打ち切ったので、2×1 の画像は 800 画素だけを描き、残りは白のままだった（今は層が 1 項目。{@code TiledImageTest}）。
      */
     @Test
     void smallRepeatedImagesCoverTheWholeBox() throws Exception {
@@ -177,8 +177,9 @@ class TypedBackgroundLayersTest {
     }
 
     /**
-     * 伸ばしたタイルは 1 枚ずつ貼る: タイルの縁の画素は自分の画像の端の色で、隣のタイルの画素と混ざらない（参照の 1 枚ずつの画像と同じ）。
-     * 並べた 1 枚を伸ばすと、継ぎ目の画素に隣のタイルの色が 1/4 混ざった（WPT の background-repeat-space-6）。
+     * 伸ばしたタイルの縁の画素は自分の画像の端の色で、隣のタイルの画素と混ざらない（参照の 1 枚ずつの画像と同じ）。描画器は位置を最初のタイルへ
+     * 畳んでから標本を取る（M9-3B ②）。以前の並べた 1 枚を伸ばす描き方は、継ぎ目の画素に隣のタイルの色が 1/4 混ざった（WPT の
+     * background-repeat-space-6）。
      */
     @Test
     void stretchedTilesDoNotBleedIntoTheirNeighbours() throws Exception {
