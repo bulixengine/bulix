@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">
+  <!-- 固有の寸法 80×80 を持つ SVG -->
+  <circle cx="40" cy="40" r="38" fill="#ffd23f"/>
+  <polygon points="40,12 48,32 70,32 52,45 59,66 40,53 21,66 28,45 10,32 32,32" fill="#e4572e"/>
+</svg>

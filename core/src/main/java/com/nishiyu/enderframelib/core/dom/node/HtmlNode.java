@@ -131,7 +131,7 @@ public class HtmlNode implements Node {
 
     /** 属性 {@code name} の値。無ければ {@code fallback}。 */
     public final String getAttributeOr(String name, String fallback) {
-        String v = attrs.get(name);
+        String v = getAttribute(name);
         return v != null ? v : fallback;
     }
 
@@ -356,7 +356,10 @@ public class HtmlNode implements Node {
 
     public boolean toggleClass(String className) { return NodeAttributes.toggleClass(this, className); }
 
-    public String getAttribute(String name) { return attrs.get(name); }
+    public String getAttribute(String name) {
+        String v = attrs.get(name);
+        return v != null || name == null ? v : attrs.get(NodeAttributes.lower(name)); // 名前は小文字で持つ（NodeAttributes#lower）
+    }
 
     public void setAttribute(String name, String value) { NodeAttributes.set(this, name, value); }
 
@@ -366,7 +369,7 @@ public class HtmlNode implements Node {
 
     public boolean toggleAttribute(String name, boolean force) { return NodeAttributes.toggle(this, name, force); }
 
-    public boolean hasAttribute(String name) { return name != null && attrs.containsKey(name); }
+    public boolean hasAttribute(String name) { return name != null && (attrs.containsKey(name) || attrs.containsKey(NodeAttributes.lower(name))); }
 
     public boolean hasAttributes() { return !attrs.isEmpty(); }
 

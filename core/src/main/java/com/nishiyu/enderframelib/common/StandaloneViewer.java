@@ -112,7 +112,8 @@ public final class StandaloneViewer {
         FontSources fonts = ViewerPage.installFonts(source);
         ImageProvider.Web images = ViewerPage.imagesFor(source);
         if (png != null) {
-            StandaloneHost view = new StandaloneHost(html, w, h);
+            // 窓と同じく、ビューにも頁のフォルダの画像の読み方を渡す（<img> の固有の大きさと inline の SVG の画像は箱の組み立てがビューから引く）
+            StandaloneHost view = new StandaloneHost(html, w, h).images(images);
             setup.accept(view);
             try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f)) {
                 cpu.images(images); // <scene-3d> はフレームの値の写しから描く（GPU 無しはソフトウェアのラスタライザ）

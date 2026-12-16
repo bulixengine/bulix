@@ -156,9 +156,10 @@ final class SvgImageElement {
             m = Matrix2D.translate(x, y);
         }
         Matrix2D device = ctx.getTransform().multiply(m);
-        double sx = Math.hypot(device.a(), device.b()), sy = Math.hypot(device.c(), device.d());
-        int pxW = (int) Math.clamp(Math.round(vbW * sx), 1, SvgImage.MAX_RASTER);
-        int pxH = (int) Math.clamp(Math.round(vbH * sy), 1, SvgImage.MAX_RASTER);
+        // 文書は比の箱のまま描く（縦と横で違う倍率で描くと、文書の中の viewBox の meet が余白を作る）。細かさは大きい方の倍率
+        double s = Math.max(Math.hypot(device.a(), device.b()), Math.hypot(device.c(), device.d()));
+        int pxW = (int) Math.clamp(Math.round(vbW * s), 1, SvgImage.MAX_RASTER);
+        int pxH = (int) Math.clamp(Math.round(vbH * s), 1, SvgImage.MAX_RASTER);
         Pixmap pixels = svg.snapshot().render(pxW, pxH, vbW, vbH, 0xFF000000, r.fonts(), r.gradients());
         ctx.transform(m.a(), m.b(), m.c(), m.d(), m.e(), m.f());
         ctx.drawImage(pixels, 0, 0, vbW, vbH);

@@ -21,6 +21,7 @@ IntelliJ の実行構成（`.run/demo - *.run.xml`）を作る（App を足せ�
 | `runEyePause` | `eyepause` | `eyepause/eyepause.html` | イージングと `animation-play-state` で動きを止めるボタン（WCAG 2.2.2） |
 | `runVideo` | `video` | `video/video.html` | `<video>` の再生の API。動画は `resources/video/media/`（git の外）に置く |
 | `runWindowChrome` | `window` | `window/window-chrome.html` | 枠なしの窓で、頁が自前の題の棒とボタンを描く |
+| `runSvgImage` | `svgimage` | `svgimage/svgimage.html` | SVG の `<image>` でどこまで描けるか: 固有の大きさ・`preserveAspectRatio`・EXIF の向きと `image-orientation`・画像としての SVG・変換・切り抜き・マスク・`<use>`。最後の節は Java から属性を書き換えて試す。画像は頁の横の PNG・JPEG（EXIF の向きつき）・SVG |
 | `:core:runUiWatch` | `uiwatch` | `uiwatch/` | 保存ごとに前後を比べる開発用の監視モード（デモの頁ではなく道具） |
 
 ## Showcase の中身
