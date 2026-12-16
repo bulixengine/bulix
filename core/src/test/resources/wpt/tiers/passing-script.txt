@@ -1261,7 +1261,6 @@ css/filter-effects/filtered-block-is-container.html
 css/filter-effects/filtered-html-is-not-container.html
 css/filter-effects/reference-filter-update-on-attribute-change-001.html
 css/filter-effects/svg-mutation-fedropshadow-stddeviation.html
-css/filter-effects/svg-mutation-filter-used-by-mask.html
 css/filter-effects/tainting-fediffuselighting-dynamic-001.html
 css/filter-effects/tainting-fediffuselighting-dynamic-002.html
 css/filter-effects/tainting-feflood-dynamic-001.html

@@ -55,9 +55,9 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
             return switch (box) {
                 case PADDING -> new Context(paddingX, paddingY, paddingW, paddingH, rootW, rootH, fontSize, rootFontSize,
                         borderX, borderY, borderW, borderH, paddingX, paddingY, paddingW, paddingH, contentX, contentY, contentW, contentH);
-                case CONTENT -> new Context(contentX, contentY, contentW, contentH, rootW, rootH, fontSize, rootFontSize,
+                case CONTENT, FILL -> new Context(contentX, contentY, contentW, contentH, rootW, rootH, fontSize, rootFontSize,
                         borderX, borderY, borderW, borderH, paddingX, paddingY, paddingW, paddingH, contentX, contentY, contentW, contentH);
-                case BORDER -> this;
+                case BORDER, STROKE, VIEW -> this; // CSS の箱を持つ要素の stroke-box・view-box は border-box（CSS Masking 1 §5.1）
             };
         }
     }

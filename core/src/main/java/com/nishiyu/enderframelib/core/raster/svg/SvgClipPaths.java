@@ -16,7 +16,8 @@ import java.util.Set;
  * {@code clip-path: url(#id)}（{@link SvgReference}）が同じ読み方を使う）。
  *
  * <p>子は基本図形と、図形を直に指す {@code <use>} だけ（{@code <text>} は切る形にしない。制約）。{@code display: none}・{@code visibility: hidden} の子は
- * 形に入れない。子ごとに {@code clip-rule}（無ければ {@code <clipPath>} から継ぐ）を持ち、座標は {@code <clipPath>} と子の {@code transform} を掛けた
+ * 形に入れない。子ごとに {@code clip-rule}（無ければ {@code <clipPath>} から継ぐ）を持ち、座標は {@code <clipPath>} と子の {@code transform}（CSS の
+ * {@code transform} を含む。{@link SvgTransforms}）を掛けた
  * {@code clipPathUnits} の座標で返す。</p>
  */
 final class SvgClipPaths {
@@ -32,14 +33,14 @@ final class SvgClipPaths {
      * 参照先を引く表、{@code vpW × vpH} は長さの割合の基準。
      */
     static List<Child> children(HtmlNode cp, Map<HtmlNode, Map<String, String>> declared, Map<String, HtmlNode> ids, double vpW, double vpH) {
-        Matrix2D base = SvgRenderer.parseTransform(cp.getAttribute("transform"));
+        Matrix2D base = transformOf(cp, declared);
         if (base == null) base = Matrix2D.IDENTITY;
         boolean inheritedEvenOdd = "evenodd".equals(prop(cp, "clip-rule", declared));
         List<Child> out = new ArrayList<>();
         for (HtmlNode c : cp.children()) {
             if (c.nodeType != NodeType.ELEMENT || hidden(c, declared)) continue;
             Matrix2D m = base;
-            Matrix2D ct = SvgRenderer.parseTransform(c.getAttribute("transform"));
+            Matrix2D ct = transformOf(c, declared);
             if (ct != null) m = m.multiply(ct);
             HtmlNode shape = c;
             if (c.tag.equals("use")) { // 図形を直に指す use（SVG 1.1 §14.3.5）
@@ -47,7 +48,7 @@ final class SvgClipPaths {
                 shape = href != null && href.startsWith("#") ? ids.get(href.substring(1)) : null;
                 if (shape == null || hidden(shape, declared)) continue;
                 m = m.multiply(Matrix2D.translate(SvgSize.length(c.getAttribute("x"), 0, vpW, 16), SvgSize.length(c.getAttribute("y"), 0, vpH, 16)));
-                Matrix2D st = SvgRenderer.parseTransform(shape.getAttribute("transform"));
+                Matrix2D st = transformOf(shape, declared);
                 if (st != null) m = m.multiply(st);
             }
             if (!SHAPES.contains(shape.tag)) continue;
@@ -59,6 +60,21 @@ final class SvgClipPaths {
             out.add(new Child(new Path2D().append(p, m), evenOdd));
         }
         return out;
+    }
+
+    /** 要素の変換（{@code style} 属性・規則の CSS の値が読めればそれ、でなければ属性。{@link SvgTransforms#of}）。 */
+    private static Matrix2D transformOf(HtmlNode el, Map<HtmlNode, Map<String, String>> declared) {
+        String css = null;
+        String style = el.getAttribute("style");
+        if (style != null) {
+            for (String decl : style.split(";")) {
+                int colon = decl.indexOf(':');
+                if (colon > 0 && decl.substring(0, colon).trim().equalsIgnoreCase("transform")) css = decl.substring(colon + 1).replace("!important", "");
+            }
+        }
+        Map<String, String> rules = declared.get(el);
+        if (css == null && rules != null) css = rules.get("transform");
+        return SvgTransforms.of(css, el.getAttribute("transform"));
     }
 
     /** 形に入れない子（{@code display: none}・{@code visibility: hidden | collapse}）か。 */
