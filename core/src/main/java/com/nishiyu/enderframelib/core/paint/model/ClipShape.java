@@ -13,8 +13,8 @@ import java.util.List;
  *
  * <p>対応: {@code inset()}（角丸の {@code round}・楕円の半径を含む）・{@code circle()}・{@code ellipse()}・{@code polygon()}
  * ({@code nonzero} / {@code evenodd})・{@code path()}（SVG パスを線分に平らにする）。基準の箱は {@code border-box}（既定）・
- * {@code padding-box}・{@code content-box}。{@code url()} の参照（SVG の {@code <clipPath>}）と {@code rect()} / {@code xywh()} は
- * 読めない（その値は無効で、切らない）。
+ * {@code padding-box}・{@code content-box}。文書の中の {@code <clipPath>} の参照 {@code url(#id)} は子の形の多角形（{@link #ofReference}）。
+ * {@code rect()} / {@code xywh()} は読めない（その値は無効で、切らない）。
  *
  * <p>データの並び（{@link Kind} ごと）:
  * <ul>
@@ -92,6 +92,18 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
             }
             case PATH -> path(value.pathEdges(), value.evenOdd(), x, y);
         };
+    }
+
+    /**
+     * {@code clip-path: url(#id)} の文書の中の {@code <clipPath>}（箱の組み立てが写した {@link SvgReference}。M9-3B ②）を、枠の箱 {@code w × h}
+     * （左上が原点）で辺の多角形に解く。参照先が無い・{@code <clipPath>} でなければ null（切らない。CSS Masking 1 §6.1）。形の無い
+     * {@code <clipPath>}（子が無い・どの子も形を持たない）は全てを切る（大きさ 0 の矩形）。
+     */
+    public static ClipShape ofReference(com.nishiyu.enderframelib.core.raster.svg.SvgReference ref, float w, float h) {
+        com.nishiyu.enderframelib.core.raster.svg.SvgReference.ClipGeometry g = ref != null ? ref.clip(w, h) : null;
+        if (g == null) return null;
+        if (g.edges().length == 0) return new ClipShape(Kind.INSET, new float[12], false);
+        return new ClipShape(Kind.POLYGON, g.edges(), g.evenOdd());
     }
 
     /** {@code path()} の辺（算出値が 1 度だけ平らにした、基準の箱の左上が原点の辺）を基準の箱の左上 {@code (x, y)} へ移す。 */

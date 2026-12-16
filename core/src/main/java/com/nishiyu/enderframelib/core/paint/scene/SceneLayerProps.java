@@ -139,7 +139,8 @@ final class SceneLayerProps {
             float[] border = {0f, 0f, w, h};
             float[] padding = {bL, bT, Math.max(0f, w - bL - bR), Math.max(0f, h - bT - bB)};
             float[] content = {padding[0] + pL, padding[1] + pT, Math.max(0f, padding[2] - pL - pR), Math.max(0f, padding[3] - pT - pB)};
-            clip = ClipShape.of(v.clipPath, ClipShape.Context.of(border, padding, content, vw, vh, fontPx, rootFontPx));
+            clip = v.clipPath != null && v.clipPath.reference() != null ? ClipShape.ofReference(lb != null ? lb.extras.clip() : null, w, h)
+                    : ClipShape.of(v.clipPath, ClipShape.Context.of(border, padding, content, vw, vh, fontPx, rootFontPx));
             boolean luminance = masked && MaskModes.luminance(v.maskMode);
             List<CompositeOp> composites = masked ? maskComposites(v) : List.of();
             List<FilterOp> backdropFilters = FilterOp.resolve(v.backdropFilter, new FilterOp.Context(vw, vh, fontPx, rootFontPx, fgColor));

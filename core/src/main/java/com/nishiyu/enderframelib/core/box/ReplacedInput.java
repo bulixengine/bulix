@@ -106,8 +106,8 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             // 文書の中の svg: 画像としての SVG と同じ固有の寸法と比。欠けた分は持たない（以前は viewBox の数か 300 x 150 で埋め、viewBox だけの
             // svg が包含ブロックの幅に広がらなかった）
             SvgSize.Size d = SvgSize.of(n);
-            w = Double.isNaN(d.width()) ? Float.NaN : (float) Math.max(1, Math.round(d.width()));
-            h = Double.isNaN(d.height()) ? Float.NaN : (float) Math.max(1, Math.round(d.height()));
+            w = Double.isNaN(d.width()) ? Float.NaN : (float) Math.round(d.width());
+            h = Double.isNaN(d.height()) ? Float.NaN : (float) Math.round(d.height());
             ratio = (float) SvgSize.naturalRatio(n);
         } else if (kind == ReplacedContent.IMAGE) {
             // 画像の候補を選ぶ唯一の所（寸法・描画・透過の当たり判定がこの値を読む。M9-3B ②）

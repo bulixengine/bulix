@@ -14,8 +14,9 @@ import java.util.Locale;
  *
  * <p>対応: {@code inset()}（{@code round} の楕円の半径を含む）・{@code circle()}・{@code ellipse()}・{@code polygon()}・{@code path()}。
  * 基準の箱は {@code border-box}（既定）・{@code padding-box}・{@code content-box}（{@code margin-box} ほかは {@code border-box}）。
- * {@code url()} の参照・{@code rect()}・{@code xywh()}・図形の無い箱だけの値は切らない（{@link #shape} が null）が、{@code none} ではない
- * （重ねの文脈を作る）。長さでない引数（{@code banana}・単位の無い 0 以外の数）は図形全体を無効にする。以前は算出値を文字列のまま持ち、
+ * 文書の中の {@code <clipPath>} を指す {@code url(#id)} は {@link #reference} に id を持ち、箱の組み立てが参照先を写す（M9-3B ②。
+ * {@code SvgReference}）。{@code rect()}・{@code xywh()}・図形の無い箱だけの値・文書の外の {@code url()} は切らない（{@link #shape} が null）が、
+ * {@code none} ではない（重ねの文脈を作る）。長さでない引数（{@code banana}・単位の無い 0 以外の数）は図形全体を無効にする。以前は算出値を文字列のまま持ち、
  * 描画が層を組むたびに読み直していた。</p>
  */
 public final class ClipPath {
@@ -46,9 +47,17 @@ public final class ClipPath {
     private final LengthResolver.Radii round;
     /** {@code path()} の辺の列（基準の箱の左上が原点。{@link PathEdges#ofPathData} が 1 度だけ平らにした値。読めなければ null。共有するので書き換えない）。 */
     private final float[] pathEdges;
+    /** {@code url(#id)} の id（文書の中の参照。{@code #} を除く）。参照でなければ null。 */
+    private final String reference;
 
     private ClipPath(String text, boolean none, Shape shape, Box box, boolean evenOdd, LengthResolver.CompiledLength[] lengths,
                      int[] extents, boolean[] fromEnd, LengthResolver.Radii round, float[] pathEdges) {
+        this(text, none, shape, box, evenOdd, lengths, extents, fromEnd, round, pathEdges, null);
+    }
+
+    private ClipPath(String text, boolean none, Shape shape, Box box, boolean evenOdd, LengthResolver.CompiledLength[] lengths,
+                     int[] extents, boolean[] fromEnd, LengthResolver.Radii round, float[] pathEdges, String reference) {
+        this.reference = reference;
         this.text = text;
         this.none = none;
         this.shape = shape;
@@ -76,7 +85,13 @@ public final class ClipPath {
         if (v.isEmpty() || v.equalsIgnoreCase("none")) return noShape(value, true);
         CssSyntax.Function fn = null;
         Box box = Box.BORDER;
-        for (ComponentValue cv : CssSyntax.parseComponentValues(v)) {
+        List<ComponentValue> parts = CssSyntax.trim(CssSyntax.parseComponentValues(v));
+        String url = parts.size() == 1 ? urlOf(parts.getFirst()) : null;
+        if (url != null) { // url(#id)（文書の外の URL は切らない）
+            String id = url.startsWith("#") && url.length() > 1 ? url.substring(1) : null;
+            return new ClipPath(value, false, null, Box.BORDER, false, null, null, null, null, null, id);
+        }
+        for (ComponentValue cv : parts) {
             if (CssSyntax.isWhitespace(cv)) continue;
             if (cv instanceof CssSyntax.Function f) {
                 if (fn != null) return noShape(value, false);
@@ -111,6 +126,25 @@ public final class ClipPath {
     /** 切る図形の種類。切らない値（読めない・{@code url()}・箱だけ）は null。 */
     public Shape shape() {
         return shape;
+    }
+
+    /** {@code url(a)}・{@code url("a")}・{@code src("a")} の URL。URL でなければ null。 */
+    private static String urlOf(ComponentValue v) {
+        if (v instanceof CssSyntax.Function f) {
+            if (!f.name().equalsIgnoreCase("url") && !f.name().equalsIgnoreCase("src")) return null;
+            for (ComponentValue a : f.args()) {
+                Token t = CssSyntax.tokenOf(a);
+                if (t != null && t.type() == Type.STRING) return t.value();
+            }
+            return null;
+        }
+        Token t = CssSyntax.tokenOf(v);
+        return t != null && t.type() == Type.URL ? t.value() : null;
+    }
+
+    /** {@code url(#id)} の id（文書の中の {@code <clipPath>} の参照）。参照でなければ null。 */
+    public String reference() {
+        return reference;
     }
 
     /** 図形の座標の基準の箱。 */

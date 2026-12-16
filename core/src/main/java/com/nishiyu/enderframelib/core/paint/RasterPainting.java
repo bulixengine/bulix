@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.paint.model.RasterImage;
 import com.nishiyu.enderframelib.core.raster.RasterImageEntry;
 import com.nishiyu.enderframelib.core.raster.RasterImageStore;
+import com.nishiyu.enderframelib.core.raster.svg.SvgReference;
 import com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot;
 
 /**
@@ -42,5 +43,25 @@ public final class RasterPainting {
         RasterImageEntry entry = RasterImageStore.getOrCreate(key, fonts, () -> svg.render(pw, ph, obj[0], obj[1], color, fonts));
         if (entry == null) return null;
         return new RasterImage(entry, Math.max(1, Math.round(obj[0])), Math.max(1, Math.round(obj[1])));
+    }
+
+    /**
+     * 文書の中の {@code <mask>} の写し {@code mask} を、領域 {@code region}（枠の箱 {@code boxW × boxH} の左上が原点の CSS px）について DPR を掛けた
+     * 画素数に描く（{@link SvgReference#renderMask}。M9-3B ②）。同じ内容・領域・枠の箱・切り方・色は覚えた画素を返す。
+     */
+    public static RasterImage maskImage(SvgReference mask, float[] region, float boxW, float boxH, boolean luminance, int color,
+                                        float devicePixelRatio) {
+        if (mask == null || !(region[2] > 0) || !(region[3] > 0)) return null;
+        float dpr = Math.max(1f, Math.min(4f, devicePixelRatio));
+        double k = Math.min(1.0, MAX_SIDE / Math.max(1.0, Math.max(region[2] * dpr, region[3] * dpr)));
+        int pw = (int) Math.max(1, Math.round(region[2] * dpr * k));
+        int ph = (int) Math.max(1, Math.round(region[3] * dpr * k));
+        String key = "mask:" + Long.toHexString(mask.signature()) + ":" + pw + "x" + ph + "@" + region[0] + "," + region[1] + ","
+                + region[2] + "," + region[3] + "/" + boxW + "x" + boxH + (luminance ? ":l:" : ":a:") + Integer.toHexString(color);
+        com.nishiyu.enderframelib.core.text.model.FontResolver fonts = PaintServices.fontResolver();
+        RasterImageEntry entry = RasterImageStore.getOrCreate(key, fonts,
+                () -> mask.renderMask(pw, ph, region, boxW, boxH, luminance, color, fonts));
+        if (entry == null) return null;
+        return new RasterImage(entry, Math.max(1, Math.round(region[2])), Math.max(1, Math.round(region[3])));
     }
 }

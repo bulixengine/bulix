@@ -10,6 +10,8 @@ import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.raster.svg.SvgImage;
+import com.nishiyu.enderframelib.core.raster.svg.SvgReference;
+import com.nishiyu.enderframelib.core.css.MaskModes;
 import com.nishiyu.enderframelib.core.paint.BoxDecorationPainter.BorderSpec;
 import java.util.List;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
@@ -76,6 +78,10 @@ final class LayerImagePainter {
                 String url = layer.url();
                 com.nishiyu.enderframelib.core.css.CssGradient.Gradient gradient = layer.gradient();
                 if (url == null && gradient == null) continue;
+                if (LayerImages.fragment(url) != null) { // 文書の中の <mask>（背景の層の #id は画像でないので描かない）
+                    if (maskLayers) drawMaskReference(elements, box, url, i, clip, events, fontHVal, ox, oy);
+                    continue;
+                }
 
                 // SVG の文書は箱の組み立てがビューの画像の読み方から引いて写したもの（大きさも文書から。M9-3B ②）
                 LayerImages known = url != null && SvgImage.looksLikeSvg(url) ? images(box) : null;
@@ -175,6 +181,38 @@ final class LayerImagePainter {
         } finally {
             elements.clipText = savedClipText;
         }
+    }
+
+    /**
+     * {@code mask-image: url(#id)} の層（CSS Masking 1 §7.1。M9-3B ②）: 文書の中の {@code <mask>} の中身を、{@code <mask>} の領域（{@code x}・
+     * {@code y}・{@code width}・{@code height} と {@code maskUnits}。枠の箱が基準）に描いた 1 項目。{@code mask-position}・{@code mask-size}・
+     * {@code mask-repeat}・{@code mask-origin}・{@code mask-clip} は使わない（領域は枠の箱の外の影にも掛かる）。{@code <mask>} でない・無い要素を
+     * 指す層は何も描かない（何も通さない層）。値は {@code mask-mode}（{@code match-source} なら {@code mask-type}。既定は明るさ）で
+     * 不透明度に焼いた白の画素なので、描画先の明るさの切り方に依らず同じ値になる。領域がビューポートより遠くまで広いときは、枠の箱をビュー
+     * ポートの分だけ広げた範囲で切る（画素数を抑える）。
+     */
+    private void drawMaskReference(OpList elements, SceneLayer box, String url, int layer, ClipRect clip, ItemProps events,
+                                   float fontHVal, float ox, float oy) {
+        LayerImages known = images(box);
+        SvgReference ref = known != null ? known.reference(url) : null;
+        if (ref == null || !ref.isMask()) return;
+        float bx = bounds.x(box), by = bounds.y(box), bw = bounds.w(box), bh = bounds.h(box);
+        float[] region = ref.maskRegion(bw, bh);
+        if (region == null) return;
+        int rootW = owner.rootW(), rootH = owner.rootH();
+        float x0 = Math.max(region[0], -rootW), y0 = Math.max(region[1], -rootH);
+        float x1 = Math.min(region[0] + region[2], bw + rootW), y1 = Math.min(region[1] + region[3], bh + rootH);
+        if (x1 <= x0 || y1 <= y0) return;
+        float[] seen = {x0, y0, x1 - x0, y1 - y0};
+        MaskModes.Mode mode = MaskModes.at(box.style.typed().visual.maskMode, layer);
+        boolean luminance = mode == MaskModes.Mode.LUMINANCE || (mode == MaskModes.Mode.MATCH_SOURCE && ref.luminanceType());
+        RasterImage raster = RasterPainting.maskImage(ref, seen, bw, bh, luminance, currentColor(box), owner.devicePixelRatio());
+        if (raster == null) return;
+        scratchImageEvents.copyFrom(events);
+        ItemProps itemEvents = scratchImageEvents.content(raster);
+        RenderMeta meta = new RenderMeta(clip, null, null, fontHVal, 0f, 0f, ox, oy, false, null);
+        addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, bx + seen[0], by + seen[1], seen[2], seen[3], "",
+                0, 0, itemEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, meta, PaintSupport.partKey(box, PaintParts.maskTile(layer, 0)));
     }
 
     /**

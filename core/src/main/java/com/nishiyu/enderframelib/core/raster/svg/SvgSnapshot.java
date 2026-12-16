@@ -57,6 +57,16 @@ public final class SvgSnapshot {
         for (int i = 0, n = Math.min(a.size(), b.size()); i < n; i++) remap(a.get(i), b.get(i), from, to);
     }
 
+    /** 写しの木の根（{@link SvgReference} が {@code <clipPath>}・{@code <mask>} の中身を読む）。 */
+    HtmlNode root() {
+        return root;
+    }
+
+    /** 写しの節ごとの規則の提示属性の宣言。 */
+    Map<HtmlNode, Map<String, String>> declared() {
+        return declared;
+    }
+
     /** 内容（要素名・属性・文字・規則の宣言）の署名。同じ署名・同じ大きさ・同じ currentColor なら同じ画素になる。 */
     public long signature() {
         return signature;
