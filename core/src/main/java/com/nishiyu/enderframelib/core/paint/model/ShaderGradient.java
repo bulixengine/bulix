@@ -14,6 +14,9 @@ import java.util.Arrays;
  * </ul>
  * 繰り返し（{@code repeatPeriod > 0}）なら {@code u} を {@code [repeatOrigin, repeatOrigin + repeatPeriod)} に畳む。
  *
+ * <p>敷き詰め（{@link Tiling}）を持てば、{@code u} を求める前に画素の位置を最初のタイルへ畳み、タイルの間の隙間（{@code background-repeat:
+ * space}）は塗らない。背景・マスクの層の全てのタイルが 1 つの命令になる（M9-3B ②）。
+ *
  * <p>停止点 {@code positions}（{@code u} の尺度。減らない並び。2 つ以上）・色 {@code colors}（ARGB）・区間ごとの補間のヒントの指数
  * {@code hints}（区間 {@code i} は停止点 {@code i}〜{@code i+1}。無ければ 1）。{@code u} を塗る区間は、位置が {@code u} 以下の最後の停止点
  * （0〜{@code n−2}。{@link #segmentAt}）から始まる区間で、同じ位置に並んだ停止点は後ろの区間（色の切り替わり）。区間の中の割合 {@code t}
@@ -24,7 +27,7 @@ import java.util.Arrays;
  * 配列は呼び出し側で書き換えない。
  */
 public record ShaderGradient(int kind, float g0, float g1, float g2, float g3, float repeatOrigin, float repeatPeriod,
-                             float[] positions, float[] hints, int[] colors) {
+                             float[] positions, float[] hints, int[] colors, Tiling tiling) {
     public static final int LINEAR = 1;
     public static final int RADIAL = 2;
     public static final int CONIC = 3;
@@ -33,6 +36,58 @@ public record ShaderGradient(int kind, float g0, float g1, float g2, float g3, f
         if (positions.length < 2 || colors.length != positions.length || hints.length != positions.length - 1) {
             throw new IllegalArgumentException("停止点は 2 つ以上、色は停止点と同じ数、ヒントは区間の数");
         }
+        if (tiling == null) tiling = Tiling.NONE;
+    }
+
+    /** 敷き詰めない（1 つのタイルの）グラデーション。 */
+    public ShaderGradient(int kind, float g0, float g1, float g2, float g3, float repeatOrigin, float repeatPeriod,
+                          float[] positions, float[] hints, int[] colors) {
+        this(kind, g0, g1, g2, g3, repeatOrigin, repeatPeriod, positions, hints, colors, Tiling.NONE);
+    }
+
+    /**
+     * 敷き詰めの格子（背景・マスクの層のタイル。CSS Backgrounds 3 §3.4〜§3.6）: 最初のタイルの左上 {@code (x, y)}、軸ごとの並びの間隔
+     * {@code stepX}・{@code stepY}（0 はその軸に並べない）、タイルの大きさ {@code w × h}（間隔より小さければ残りは隙間）。座標は項目の局所の座標。
+     */
+    public record Tiling(float x, float y, float stepX, float stepY, float w, float h) {
+        public static final Tiling NONE = new Tiling(0f, 0f, 0f, 0f, 0f, 0f);
+
+        /** 敷き詰めるか（どちらかの軸に並べる）。 */
+        public boolean tiles() {
+            return stepX > 0f || stepY > 0f;
+        }
+
+        /** 縦に隙間があるか（行の位置で色が塗る・塗らないに分かれる）。 */
+        public boolean gapsY() {
+            return stepY > 0f && h < stepY;
+        }
+
+        /** 横に隙間があるか。 */
+        public boolean gapsX() {
+            return stepX > 0f && w < stepX;
+        }
+
+        /**
+         * 位置 {@code v} を {@code origin} から間隔 {@code step} ごとに畳んだ {@code [0, step)} の位置（シェーダーと同じ式）。割り算の丸めで外へ
+         * 1 ulp はみ出した値は畳み直す。隙間は間隔がタイルより広い軸の {@code [大きさ, 間隔)}。描画器は継ぎ目・隙間の境から半画素の内の画素を
+         * 両側の色で混ぜるので（{@code GradientRamp#colorAtPoint}・シェーダーの op 5）、境の上の点がどちらへ畳まれても色はなめらかにつながる。
+         */
+        public static float fold(float v, float origin, float step) {
+            float d = v - origin;
+            d -= step * (float) Math.floor(d / step);
+            if (d >= step) d -= step;
+            if (d < 0f) d += step;
+            return d;
+        }
+
+        Tiling shift(float dx, float dy) {
+            return this == NONE || dx == 0f && dy == 0f ? this : new Tiling(x + dx, y + dy, stepX, stepY, w, h);
+        }
+    }
+
+    /** 敷き詰め {@code t} を持つ同じグラデーション。 */
+    public ShaderGradient tiled(Tiling t) {
+        return new ShaderGradient(kind, g0, g1, g2, g3, repeatOrigin, repeatPeriod, positions, hints, colors, t);
     }
 
     /** 停止点の数。 */
@@ -74,19 +129,19 @@ public record ShaderGradient(int kind, float g0, float g1, float g2, float g3, f
     public ShaderGradient offset(float dx, float dy) {
         if (dx == 0f && dy == 0f) return this;
         return new ShaderGradient(kind, shifted(0, dx, dy), shifted(1, dx, dy), shifted(2, dx, dy), g3, repeatOrigin, repeatPeriod,
-                positions, hints, colors);
+                positions, hints, colors, tiling.shift(dx, dy));
     }
 
     @Override
     public boolean equals(Object o) {
         return o instanceof ShaderGradient g && kind == g.kind && g0 == g.g0 && g1 == g.g1 && g2 == g.g2 && g3 == g.g3
-                && repeatOrigin == g.repeatOrigin && repeatPeriod == g.repeatPeriod
+                && repeatOrigin == g.repeatOrigin && repeatPeriod == g.repeatPeriod && tiling.equals(g.tiling)
                 && Arrays.equals(positions, g.positions) && Arrays.equals(hints, g.hints) && Arrays.equals(colors, g.colors);
     }
 
     @Override
     public int hashCode() {
-        int h = java.util.Objects.hash(kind, g0, g1, g2, g3, repeatOrigin, repeatPeriod);
+        int h = java.util.Objects.hash(kind, g0, g1, g2, g3, repeatOrigin, repeatPeriod, tiling);
         h = h * 31 + Arrays.hashCode(positions);
         h = h * 31 + Arrays.hashCode(hints);
         return h * 31 + Arrays.hashCode(colors);
@@ -95,6 +150,7 @@ public record ShaderGradient(int kind, float g0, float g1, float g2, float g3, f
     @Override
     public String toString() {
         return "ShaderGradient[kind=" + kind + ", g=(" + g0 + ", " + g1 + ", " + g2 + ", " + g3 + "), repeat=" + repeatOrigin + "+" + repeatPeriod
-                + ", positions=" + Arrays.toString(positions) + ", colors=" + Arrays.toString(colors) + "]";
+                + ", positions=" + Arrays.toString(positions) + ", colors=" + Arrays.toString(colors)
+                + (tiling.tiles() ? ", tiling=" + tiling : "") + "]";
     }
 }

@@ -288,9 +288,20 @@ public final class RectStream implements AutoCloseable {
         trees.setPrimitiveRadiiXY(k, rx, ry);
         int ext = nextExtSlot();
         for (int s = GpuRecords.gradientSlots(g.stopCount()); s > 1; s--) nextExtSlot(); // 停止点の続きのスロット（連続。acceptsGradient が数えた）
+        ShaderGradient.Tiling t = g.tiling();
+        float[] tile = gradientTiling;
+        tile[0] = t.x() + dx; // 形の値と同じずれ（ShaderGradient#shifted）
+        tile[1] = t.y() + dy;
+        tile[2] = t.stepX();
+        tile[3] = t.stepY();
+        tile[4] = t.w();
+        tile[5] = t.h();
         trees.setPrimitiveGradient(ext, g.kind(), g.shifted(0, dx, dy), g.shifted(1, dx, dy), g.shifted(2, dx, dy), g.g3(),
-                g.repeatOrigin(), g.repeatPeriod(), g.positions(), g.hints(), g.colors());
+                g.repeatOrigin(), g.repeatPeriod(), tile, g.positions(), g.hints(), g.colors());
     }
+
+    /** 敷き詰めの格子を記録へ渡す使い回しの欄（{@link #pushGradient}）。 */
+    private final float[] gradientTiling = new float[6];
 
     public void pushOuterShadow(Matrix2D pose, float qx0, float qy0, float qx1, float qy1,
                                 float sx0, float sy0, float sx1, float sy1, float[] srx, float[] sry, float sigma,

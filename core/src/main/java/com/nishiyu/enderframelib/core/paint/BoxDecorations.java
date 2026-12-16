@@ -294,7 +294,10 @@ public final class BoxDecorations {
         return new Rect(x, y, Math.max(0, w), Math.max(0, h));
     }
 
-    /** 1 レイヤーに出す項目の上限（グラデーションのタイル・画像の塊。巨大な箱に小さなタイルを敷いても項目が爆発しないように）。 */
+    /**
+     * 画像の層 1 つに出す項目（画像の塊）の上限（巨大な箱に小さなタイルを敷いても項目が爆発しないように）。グラデーションの層は全てのタイルを
+     * 1 つの命令にするので掛からない（{@code ShaderGradient.Tiling}。M9-3B ②）。
+     */
     static final int MAX_TILES = 400;
     /** 1 軸に並べるタイルの数の上限（1 画素の画像を巨大な箱に敷いても、格子の数え方が溢れないように）。 */
     private static final int MAX_AXIS = 1 << 16;

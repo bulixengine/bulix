@@ -244,13 +244,13 @@ final class PixelOps {
         /** 表を作り、列の中で色が一定なら列ごとの位置と色を先に求める（実行の前に呼び出しスレッドで 1 度）。 */
         @Override
         void seal() {
-            ramp.build(gradient, gdx, gdy);
+            ramp.build(gradient, gdx, gdy, scale);
             hasCol = false;
             if (axis && spHi > spLo && ramp.constantAlongColumns()) {
                 if (colFinal == null || colFinal.length < spHi - spLo) colFinal = new int[spHi - spLo];
                 hasCol = true;
                 for (int x = spLo; x < spHi; x++) {
-                    colFinal[x - spLo] = spanColor(ramp.colorAt(ramp.position(lxs[x - x0], lys[0])), opacity);
+                    colFinal[x - spLo] = spanColor(ramp.colorAtPoint(lxs[x - x0], lys[0]), opacity);
                 }
             }
         }
@@ -274,14 +274,14 @@ final class PixelOps {
                             }
                         } else if (rowConst) {
                             if (b > a) {
-                                int c = spanColor(shader.colorAt(shader.position(lxs[a - x0], lyRow)), opacity);
+                                int c = spanColor(shader.colorAtPoint(lxs[a - x0], lyRow), opacity);
                                 if (c != 0) {
                                     if ((c >>> 24) == 255) java.util.Arrays.fill(px, base + a, base + b, c);
                                     else for (int x = a; x < b; x++) px[base + x] = SoftShapes.over(c, px[base + x]);
                                 }
                             }
                         } else {
-                            for (int x = a; x < b; x++) px[base + x] = shader.paint(shader.position(lxs[x - x0], lyRow), px[base + x], 1f, opacity);
+                            for (int x = a; x < b; x++) px[base + x] = shader.paintColor(shader.colorAtPoint(lxs[x - x0], lyRow), px[base + x], 1f, opacity);
                         }
                         paintGradientPixels(px, w, y, dy, b, ax1, inv, clip, clipped, opacity, shader, sx0, sy0, sx1, sy1, rx, ry, scale, fIx0, fIx1, fIy0, fIy1);
                         continue;
@@ -319,7 +319,7 @@ final class PixelOps {
                 if (k <= 0f) continue;
             }
             int i = y * w + x;
-            px[i] = shader.paint(shader.position(lx, ly), px[i], cov, k);
+            px[i] = shader.paintColor(shader.colorAtPoint(lx, ly), px[i], cov, k);
         }
     }
 

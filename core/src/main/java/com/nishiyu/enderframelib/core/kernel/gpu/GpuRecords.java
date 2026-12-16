@@ -240,8 +240,11 @@ public final class GpuRecords {
         }
     }
 
-    /** 多段のグラデーションの続きスロットの float の数の頭（形の値・繰り返し・停止点の数）。停止点 1 つは {@link #GRADIENT_STOP_FLOATS}。 */
-    public static final int GRADIENT_HEAD_FLOATS = 8;
+    /**
+     * 多段のグラデーションの続きスロットの float の数の頭（形の値・繰り返し・停止点の数・敷き詰めの格子 6 つ）。停止点 1 つは
+     * {@link #GRADIENT_STOP_FLOATS}。
+     */
+    public static final int GRADIENT_HEAD_FLOATS = 14;
     /** 停止点 1 つの float の数（位置・その停止点から始まる区間のヒントの指数・非乗算の RGBA）。 */
     public static final int GRADIENT_STOP_FLOATS = 6;
 
@@ -253,11 +256,12 @@ public final class GpuRecords {
 
     /**
      * 続く {@link #gradientSlots} 個のスロット（{@code ext} から連続）に多段のグラデーションを書く（opcode 5。M9-3B ②）。頭は形の値
-     * {@code g0..g2}・種類・{@code g3}・繰り返しの始まりと周期・停止点の数、停止点ごとに位置・区間のヒントの指数・非乗算の RGBA。
-     * シェーダーは続きの float を通しの番号で読む（{@code extF(i)}）。
+     * {@code g0..g2}・種類・{@code g3}・繰り返しの始まりと周期・停止点の数・敷き詰めの格子（{@code tiling}: 最初のタイルの左上 x・y、並びの
+     * 間隔 x・y〈0 はその軸に並べない〉、タイルの幅・高さ）、停止点ごとに位置・区間のヒントの指数・非乗算の RGBA。シェーダーは続きの float を
+     * 通しの番号で読む（{@code extF(i)}）。
      */
     public void setPrimitiveGradient(int ext, int kind, float g0, float g1, float g2, float g3, float repeatOrigin, float repeatPeriod,
-                                     float[] positions, float[] hints, int[] colors) {
+                                     float[] tiling, float[] positions, float[] hints, int[] colors) {
         int n = positions.length;
         putExt(ext, 0, g0);
         putExt(ext, 1, g1);
@@ -267,6 +271,7 @@ public final class GpuRecords {
         putExt(ext, 5, repeatOrigin);
         putExt(ext, 6, repeatPeriod);
         putExt(ext, 7, n);
+        for (int j = 0; j < 6; j++) putExt(ext, 8 + j, tiling[j]);
         for (int j = 0; j < n; j++) {
             int at = GRADIENT_HEAD_FLOATS + GRADIENT_STOP_FLOATS * j, argb = colors[j];
             putExt(ext, at, positions[j]);

@@ -35,6 +35,10 @@ final class GradientRamp {
     private ShaderGradient g;
     private int kind;
     private float a0, a1, a2, b0, period, origin;
+    /** 敷き詰め（座標を最初のタイルへ畳む。{@link ShaderGradient.Tiling}）。ずれを足した座標系の値。 */
+    private ShaderGradient.Tiling tiling = ShaderGradient.Tiling.NONE;
+    /** 局所の 1 単位が何画素か（継ぎ目を混ぜる幅。{@link #colorAtPoint}）。 */
+    private float scale = 1f;
     private float lo, inv;
     private int constLo, constHi;
     /** 升 {@code i} を塗るただ 1 つの区間（表を引く）。−1 は正確の升（画素ごとに区間の式を解く）。 */
@@ -44,9 +48,15 @@ final class GradientRamp {
     /** 区間の表（{@code t = j / SEG} の色。事前乗算）を {@code tableAt[k] + j} に持つ。 */
     private int[] table = new int[4 * (SEG + 1)];
 
-    /** 勾配 {@code gradient}（座標を {@code (dx, dy)} ずらして読む）の表を作る。 */
+    /** 勾配 {@code gradient}（座標を {@code (dx, dy)} ずらして読む）の表を作る（局所の 1 単位を 1 画素とする）。 */
     void build(ShaderGradient gradient, float dx, float dy) {
+        build(gradient, dx, dy, 1f);
+    }
+
+    /** 勾配の表を作る。{@code pixelsPerUnit} は局所の 1 単位が何画素か（敷き詰めの継ぎ目を半画素の幅で混ぜる）。 */
+    void build(ShaderGradient gradient, float dx, float dy, float pixelsPerUnit) {
         g = gradient;
+        scale = pixelsPerUnit > 0f ? pixelsPerUnit : 1f;
         kind = g.kind();
         a0 = g.shifted(0, dx, dy);
         a1 = g.shifted(1, dx, dy);
@@ -54,6 +64,8 @@ final class GradientRamp {
         b0 = g.g3();
         period = g.repeatPeriod();
         origin = g.repeatOrigin();
+        ShaderGradient.Tiling t = g.tiling();
+        tiling = t.tiles() ? new ShaderGradient.Tiling(t.x() + dx, t.y() + dy, t.stepX(), t.stepY(), t.w(), t.h()) : ShaderGradient.Tiling.NONE;
         float[] pos = g.positions();
         int n = pos.length;
         float uLo = pos[0], uHi = pos[n - 1];
@@ -102,7 +114,54 @@ final class GradientRamp {
         }
     }
 
-    /** 局所の座標 {@code (x, y)} の位置 {@code u}（繰り返しを畳んだもの）。 */
+    /**
+     * 局所の座標 {@code (x, y)} の色（事前乗算）。敷き詰めなら位置を最初のタイルへ畳み（{@link ShaderGradient.Tiling#fold}）、継ぎ目・隙間の境から
+     * 半画素の内の画素は両側の色（隣のタイルの端・始まり、隙間は透明）を被覆率で混ぜる（軸ごとに 2 標本、2 軸で最大 4 標本。シェーダーの op 5 と
+     * 同じ式）。1 点で取ると、境の上の画素は CPU と GPU の 1 ulp の差で境の別の側の色になった（以前のタイルごとの項目は縁の被覆率で混ぜていた）。
+     */
+    int colorAtPoint(float x, float y) {
+        ShaderGradient.Tiling t = tiling;
+        if (t == ShaderGradient.Tiling.NONE) return colorAt(position(x, y));
+        float half = 0.5f / scale;
+        // 横の 2 標本: 位置（タイルの左上からの。NaN は透明）と重み
+        float xa = x, xb = Float.NaN, wxb = 0f;
+        if (t.stepX() > 0f) {
+            float d = ShaderGradient.Tiling.fold(x, t.x(), t.stepX()), size = t.w();
+            boolean gaps = size < t.stepX();
+            xa = d < size ? t.x() + d : Float.NaN;
+            if (d < size) {
+                if (d < half) { wxb = 0.5f - d * scale; xb = gaps ? Float.NaN : t.x() + size; }
+                else if (size - d < half) { wxb = 0.5f - (size - d) * scale; xb = gaps ? Float.NaN : t.x(); }
+            } else if (d - size < half) { wxb = 0.5f - (d - size) * scale; xb = t.x() + size; }
+            else if (t.stepX() - d < half) { wxb = 0.5f - (t.stepX() - d) * scale; xb = t.x(); }
+        }
+        float ya = y, yb = Float.NaN, wyb = 0f;
+        if (t.stepY() > 0f) {
+            float d = ShaderGradient.Tiling.fold(y, t.y(), t.stepY()), size = t.h();
+            boolean gaps = size < t.stepY();
+            ya = d < size ? t.y() + d : Float.NaN;
+            if (d < size) {
+                if (d < half) { wyb = 0.5f - d * scale; yb = gaps ? Float.NaN : t.y() + size; }
+                else if (size - d < half) { wyb = 0.5f - (size - d) * scale; yb = gaps ? Float.NaN : t.y(); }
+            } else if (d - size < half) { wyb = 0.5f - (d - size) * scale; yb = t.y() + size; }
+            else if (t.stepY() - d < half) { wyb = 0.5f - (t.stepY() - d) * scale; yb = t.y(); }
+        }
+        int top = mixed(sample(xa, ya), sample(xb, ya), wxb);
+        return wyb <= 0f ? top : mixed(top, mixed(sample(xa, yb), sample(xb, yb), wxb), wyb);
+    }
+
+    /** 畳んだ位置の色（どちらかが NaN なら透明）。 */
+    private int sample(float x, float y) {
+        return Float.isNaN(x) || Float.isNaN(y) ? 0 : colorAt(position(x, y));
+    }
+
+    /** 事前乗算の 2 色を {@code 1 − w : w} で混ぜる（{@code w ≤ 0} は {@code a}）。 */
+    private static int mixed(int a, int b, float w) {
+        if (w <= 0f || a == b) return a;
+        return SoftShapes.mix256(a, b, Math.min(256, (int) (w * 256f + 0.5f)));
+    }
+
+    /** 局所の座標 {@code (x, y)} の位置 {@code u}（繰り返しを畳んだもの。敷き詰めは {@link #colorAtPoint} が畳む）。 */
     float position(float x, float y) {
         float u;
         if (kind == ShaderGradient.LINEAR) {
@@ -121,11 +180,11 @@ final class GradientRamp {
         return u;
     }
 
-    /** 線形で、色が x に依らない（列の中で一定）。 */
-    boolean constantAlongColumns() { return kind == ShaderGradient.LINEAR && a1 == 0f; }
+    /** 線形で、色が y に依らない（列の中で一定。縦の隙間のある敷き詰めは行で塗る・塗らないが分かれるので除く）。 */
+    boolean constantAlongColumns() { return kind == ShaderGradient.LINEAR && a1 == 0f && !tiling.gapsY(); }
 
-    /** 線形で、色が y に依らない（行の中で一定）。 */
-    boolean constantAlongRows() { return kind == ShaderGradient.LINEAR && a0 == 0f; }
+    /** 線形で、色が x に依らない（行の中で一定。横の隙間のある敷き詰めは除く）。 */
+    boolean constantAlongRows() { return kind == ShaderGradient.LINEAR && a0 == 0f && !tiling.gapsX(); }
 
     /** 位置 {@code u} の色（事前乗算）。 */
     int colorAt(float u) {
@@ -149,7 +208,11 @@ final class GradientRamp {
 
     /** 位置 {@code u} の色に被覆率 {@code cov} と強さ {@code k}（不透明度 × クリップの被覆率）を掛けて {@code dst} に重ねた画素。 */
     int paint(float u, int dst, float cov, float k) {
-        int c = colorAt(u);
+        return paintColor(colorAt(u), dst, cov, k);
+    }
+
+    /** 色 {@code c}（事前乗算）に被覆率 {@code cov} と強さ {@code k} を掛けて {@code dst} に重ねた画素。 */
+    int paintColor(int c, int dst, float cov, float k) {
         if (c == 0) return dst;
         c = SoftShapes.scalePremul(c, cov);
         if (c == 0) return dst;
