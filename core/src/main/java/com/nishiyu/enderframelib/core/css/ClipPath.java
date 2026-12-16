@@ -12,7 +12,8 @@ import java.util.Locale;
  * {@code clip-path} の算出値（CSS Masking 1・Shapes 1）を 1 回だけ読んだ値（M9-3A）: 基本図形の種類・基準の箱・塗りの規則と、長さを式と基準の
  * まま持つ引数。描画が基準の箱の寸法で {@link #inset}・{@link #circle}・{@link #ellipse}・{@link #polygon} を解き、{@code ClipShape} にする。
  *
- * <p>対応: {@code inset()}（{@code round} の楕円の半径を含む）・{@code circle()}・{@code ellipse()}・{@code polygon()}・{@code path()}。
+ * <p>対応: {@code inset()}（{@code round} の楕円の半径を含む）・{@code circle()}・{@code ellipse()}・{@code polygon()}・{@code path()}・
+ * {@code shape()}（CSS Shapes 2。{@link ShapeCommands}。M9-3B ②）。
  * 基準の箱は {@code border-box}（既定）・{@code padding-box}・{@code content-box}（{@code margin-box} ほかは {@code border-box}）。
  * 文書の中の {@code <clipPath>} を指す {@code url(#id)} は {@link #reference} に id を持ち、箱の組み立てが参照先を写す（M9-3B ②。
  * {@code SvgReference}）。{@code rect()}・{@code xywh()}・図形の無い箱だけの値・文書の外の {@code url()} は切らない（{@link #shape} が null）が、
@@ -21,7 +22,7 @@ import java.util.Locale;
  */
 public final class ClipPath {
 
-    public enum Shape { INSET, CIRCLE, ELLIPSE, POLYGON, PATH }
+    public enum Shape { INSET, CIRCLE, ELLIPSE, POLYGON, PATH, SHAPE }
 
     public enum Box { BORDER, PADDING, CONTENT }
 
@@ -49,6 +50,8 @@ public final class ClipPath {
     private final float[] pathEdges;
     /** {@code url(#id)} の id（文書の中の参照。{@code #} を除く）。参照でなければ null。 */
     private final String reference;
+    /** {@code shape()} の命令の列（他の図形は null）。 */
+    private final ShapeCommands commands;
 
     private ClipPath(String text, boolean none, Shape shape, Box box, boolean evenOdd, LengthResolver.CompiledLength[] lengths,
                      int[] extents, boolean[] fromEnd, LengthResolver.Radii round, float[] pathEdges) {
@@ -57,6 +60,13 @@ public final class ClipPath {
 
     private ClipPath(String text, boolean none, Shape shape, Box box, boolean evenOdd, LengthResolver.CompiledLength[] lengths,
                      int[] extents, boolean[] fromEnd, LengthResolver.Radii round, float[] pathEdges, String reference) {
+        this(text, none, shape, box, evenOdd, lengths, extents, fromEnd, round, pathEdges, reference, null);
+    }
+
+    private ClipPath(String text, boolean none, Shape shape, Box box, boolean evenOdd, LengthResolver.CompiledLength[] lengths,
+                     int[] extents, boolean[] fromEnd, LengthResolver.Radii round, float[] pathEdges, String reference,
+                     ShapeCommands commands) {
+        this.commands = commands;
         this.reference = reference;
         this.text = text;
         this.none = none;
@@ -163,6 +173,19 @@ public final class ClipPath {
     }
 
     /**
+     * 基準の箱 {@code (x, y, w, h)} の {@code shape()} の辺の列（{@code [ax, ay, bx, by, ...]}。箱の座標）。{@code shape()} でなければ null。
+     */
+    public float[] shapeEdges(float x, float y, float w, float h, float rootW, float rootH, float fontSize, float rootFontSize) {
+        if (commands == null) return null;
+        float[] e = commands.edges(w, h, rootW, rootH, fontSize, rootFontSize);
+        for (int i = 0; i < e.length; i += 2) {
+            e[i] += x;
+            e[i + 1] += y;
+        }
+        return e;
+    }
+
+    /**
      * 基準の箱 {@code (x, y, w, h)} の {@code inset()}: {@code {x0, y0, x1, y1, rx0..rx3, ry0..ry3}}（{@code ClipShape} の INSET の並び）。
      * 上下・左右が交差したら中央で潰す。
      */
@@ -261,6 +284,7 @@ public final class ClipPath {
             case "ellipse" -> ellipse(text, box, args);
             case "polygon" -> polygon(text, box, fn.args());
             case "path" -> path(text, box, fn.args());
+            case "shape" -> shape(text, box, fn.args());
             default -> null;
         };
     }
@@ -328,7 +352,7 @@ public final class ClipPath {
      * {@code <position>}（1〜4 値）を中心の x・y（{@code l[at]}・{@code l[at + 1]}）にする。省略は中央。値が 1 つなら横（縦は中央）、
      * 2 つなら横・縦（キーワードは順不同）、4 つは {@code <キーワード> <オフセット>} の対。読めなければ偽。
      */
-    private static boolean position(List<ComponentValue> tokens, LengthResolver.CompiledLength[] l, int at, boolean[] end) {
+    static boolean position(List<ComponentValue> tokens, LengthResolver.CompiledLength[] l, int at, boolean[] end) {
         l[at] = HALF;
         l[at + 1] = HALF;
         if (tokens.isEmpty()) return true;
@@ -423,6 +447,19 @@ public final class ClipPath {
         return new ClipPath(text, false, Shape.PATH, box, evenOdd, null, null, null, null, PathEdges.ofPathData(t.value()));
     }
 
+    /** {@code shape([<fill-rule>]? from <position>, <shape-command>#)}（CSS Shapes 2 §3.2.1）。 */
+    private static ClipPath shape(String text, Box box, List<ComponentValue> raw) {
+        List<List<ComponentValue>> parts = CssSyntax.split(raw, Type.COMMA);
+        if (parts.isEmpty()) return null;
+        List<ComponentValue> head = new ArrayList<>();
+        for (ComponentValue v : parts.get(0)) if (!CssSyntax.isWhitespace(v)) head.add(v);
+        int rule = !head.isEmpty() && (isIdent(head.get(0), "nonzero") || isIdent(head.get(0), "evenodd")) ? 1 : 0;
+        ShapeCommands commands = ShapeCommands.parse(parts, rule);
+        if (commands == null) return null;
+        return new ClipPath(text, false, Shape.SHAPE, box, rule == 1 && isIdent(head.get(0), "evenodd"), null, null, null, null, null,
+                null, commands);
+    }
+
     /** 先頭の部分が塗りの規則（{@code nonzero}・{@code evenodd}）か。 */
     private static boolean fillRule(List<List<ComponentValue>> parts) {
         if (parts.isEmpty()) return false;
@@ -435,13 +472,13 @@ public final class ClipPath {
         return -1;
     }
 
-    private static boolean isIdent(ComponentValue v, String word) {
+    static boolean isIdent(ComponentValue v, String word) {
         Token t = CssSyntax.tokenOf(v);
         return t != null && t.type() == Type.IDENT && t.value().equalsIgnoreCase(word);
     }
 
     /** 長さ・割合・数式。長さでない値（{@code banana}・単位の無い 0 以外の数・長さでない単位）は null。 */
-    private static LengthResolver.CompiledLength length(ComponentValue v) {
+    static LengthResolver.CompiledLength length(ComponentValue v) {
         boolean ok;
         if (v instanceof CssSyntax.Function f) {
             ok = CssMath.isMathFunction(f.name());

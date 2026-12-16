@@ -53,6 +53,17 @@ public final class PathEdges {
         return arr;
     }
 
+    /** 3 次ベジェ（始点 {@code (x0, y0)}）を許容誤差 {@code tol} の折れ線にして {@code out} へ足す（始点は足さない。{@link ShapeCommands} と共有）。 */
+    static void cubicTo(List<float[]> out, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, float tol) {
+        SvgPath.cubic(out, x0, y0, x1, y1, x2, y2, x3, y3, tol);
+    }
+
+    /** 終点つきの弧（SVG の A）を折れ線にして {@code out} へ足す（{@link ShapeCommands} と共有）。 */
+    static void arcTo(List<float[]> out, float x0, float y0, float rx, float ry, float rotDeg, boolean large, boolean sweep,
+                      float x1, float y1, float tol) {
+        SvgPath.arc(out, x0, y0, rx, ry, rotDeg, large, sweep, x1, y1, tol);
+    }
+
     private static final class SvgPath {
         private final String d;
         private int pos;

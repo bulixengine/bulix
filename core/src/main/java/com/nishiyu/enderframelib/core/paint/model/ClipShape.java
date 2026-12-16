@@ -91,6 +91,11 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
                 yield new ClipShape(Kind.POLYGON, PathEdges.edges(List.of(points)), value.evenOdd());
             }
             case PATH -> path(value.pathEdges(), value.evenOdd(), x, y);
+            case SHAPE -> {
+                float[] e = value.shapeEdges(x, y, w, h, vw, vh, f, rf);
+                // 辺の無い図形（点だけ・線だけ）は面積 0 で全てを切る
+                yield e == null ? null : e.length == 0 ? new ClipShape(Kind.INSET, new float[12], false) : new ClipShape(Kind.POLYGON, e, value.evenOdd());
+            }
         };
     }
 

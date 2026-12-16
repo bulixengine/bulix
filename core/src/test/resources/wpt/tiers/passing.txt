@@ -8096,6 +8096,7 @@ css/css-logical/logical-values-float-clear-1.html
 css/css-logical/logical-values-float-clear-2.html
 css/css-logical/logical-values-float-clear-3.html
 css/css-logical/logical-values-float-clear-4.html
+css/css-masking/animations/clip-path-interpolation-shape-arc-direction-agnostic-radius.html
 css/css-masking/clip-path-svg-content/clip-path-clip-rule-001.svg
 css/css-masking/clip-path-svg-content/clip-path-clip-rule-002.svg
 css/css-masking/clip-path-svg-content/clip-path-clip-rule-006.svg
@@ -8180,6 +8181,16 @@ css/css-masking/clip-path/clip-path-reference-box-003.html
 css/css-masking/clip-path/clip-path-reference-restore.html
 css/css-masking/clip-path/clip-path-rotated-will-change-transform.html
 css/css-masking/clip-path/clip-path-round-zero-size.html
+css/css-masking/clip-path/clip-path-shape-001.html
+css/css-masking/clip-path/clip-path-shape-002-units.html
+css/css-masking/clip-path/clip-path-shape-002.html
+css/css-masking/clip-path/clip-path-shape-003.html
+css/css-masking/clip-path/clip-path-shape-004.html
+css/css-masking/clip-path/clip-path-shape-005.html
+css/css-masking/clip-path/clip-path-shape-006.html
+css/css-masking/clip-path/clip-path-shape-011.html
+css/css-masking/clip-path/clip-path-shape-hline-vline-keywords.html
+css/css-masking/clip-path/clip-path-shape-winding.html
 css/css-masking/clip-path/clip-path-strokeBox-1a.html
 css/css-masking/clip-path/clip-path-union-trailing-moveto.html
 css/css-masking/clip-path/clip-path-viewBox-1c.html
