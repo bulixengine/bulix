@@ -8284,6 +8284,9 @@ css/css-masking/clip/clip-rect-comma-004.html
 css/css-masking/mask-image/backdrop-filter-good-and-bad-mask-image.html
 css/css-masking/mask-image/bad-mask-image-svg-2.html
 css/css-masking/mask-image/bad-mask-image-svg-3.html
+css/css-masking/mask-image/mask-clip-2.html
+css/css-masking/mask-image/mask-clip-3.html
+css/css-masking/mask-image/mask-clip-4.html
 css/css-masking/mask-image/mask-composite-1a.html
 css/css-masking/mask-image/mask-composite-1b.html
 css/css-masking/mask-image/mask-composite-1c.html
@@ -8291,6 +8294,7 @@ css/css-masking/mask-image/mask-composite-1d.html
 css/css-masking/mask-image/mask-composite-2a.html
 css/css-masking/mask-image/mask-composite-2b.html
 css/css-masking/mask-image/mask-composite-2c.html
+css/css-masking/mask-image/mask-composite-2d.html
 css/css-masking/mask-image/mask-image-1a.html
 css/css-masking/mask-image/mask-image-1b.html
 css/css-masking/mask-image/mask-image-1d.html
@@ -8303,6 +8307,7 @@ css/css-masking/mask-image/mask-image-3e.html
 css/css-masking/mask-image/mask-image-3f.html
 css/css-masking/mask-image/mask-image-3g.html
 css/css-masking/mask-image/mask-image-3h.html
+css/css-masking/mask-image/mask-image-3i.html
 css/css-masking/mask-image/mask-image-5.html
 css/css-masking/mask-image/mask-image-backdrop-filter-with-border-radius.html
 css/css-masking/mask-image/mask-image-clip-exclude.html
@@ -8315,6 +8320,7 @@ css/css-masking/mask-image/mask-mode-a.html
 css/css-masking/mask-image/mask-mode-b.html
 css/css-masking/mask-image/mask-mode-c.html
 css/css-masking/mask-image/mask-mode-luminance-with-mask-size.html
+css/css-masking/mask-image/mask-mode-to-mask-type-svg.html
 css/css-masking/mask-image/mask-mode-to-mask-type.html
 css/css-masking/mask-image/mask-opacity-1a.html
 css/css-masking/mask-image/mask-opacity-1b.html
@@ -8322,6 +8328,8 @@ css/css-masking/mask-image/mask-opacity-1c.html
 css/css-masking/mask-image/mask-opacity-1d.html
 css/css-masking/mask-image/mask-opacity-1e.html
 css/css-masking/mask-image/mask-origin-1.html
+css/css-masking/mask-image/mask-origin-3.html
+css/css-masking/mask-image/mask-position-1a-svg.html
 css/css-masking/mask-image/mask-position-1a.html
 css/css-masking/mask-image/mask-position-1b.html
 css/css-masking/mask-image/mask-position-1c.html
@@ -8336,8 +8344,11 @@ css/css-masking/mask-image/mask-position-4d.html
 css/css-masking/mask-image/mask-position-5.html
 css/css-masking/mask-image/mask-position-6.html
 css/css-masking/mask-image/mask-position-7.html
+css/css-masking/mask-image/mask-repeat-1-svg.html
 css/css-masking/mask-image/mask-repeat-1.html
+css/css-masking/mask-image/mask-repeat-2-svg.html
 css/css-masking/mask-image/mask-repeat-2.html
+css/css-masking/mask-image/mask-repeat-3-svg.html
 css/css-masking/mask-image/mask-repeat-3.html
 css/css-masking/mask-image/mask-size-auto-auto.html
 css/css-masking/mask-image/mask-size-auto-length.html
@@ -11340,6 +11351,7 @@ css/filter-effects/backdrop-filter-containing-block.html
 css/filter-effects/backdrop-filter-edge-pixels.html
 css/filter-effects/backdrop-filter-image-size-filter-size-mismatch.html
 css/filter-effects/backdrop-filter-in-transform-clip-surface.html
+css/filter-effects/backdrop-filter-invalid.html
 css/filter-effects/backdrop-filter-isolation-fixed.html
 css/filter-effects/backdrop-filter-isolation-isolate.html
 css/filter-effects/backdrop-filter-nested-3d-transform-perspective.html
@@ -11403,6 +11415,7 @@ css/filter-effects/filter-grayscale-005.html
 css/filter-effects/filter-hue_rotate-001-test.html
 css/filter-effects/filter-hue_rotate-002-test.html
 css/filter-effects/filter-in-3d-transformed-ancestor.html
+css/filter-effects/filter-invalid.html
 css/filter-effects/filter-invert-001-test.html
 css/filter-effects/filter-invert-002-test.html
 css/filter-effects/filter-outsets-clipped-by-document-edge.html

@@ -299,9 +299,6 @@ public final class BoxDecorations {
      * 1 つの命令にするので掛からない（{@code ShaderGradient.Tiling}。M9-3B ②）。
      */
     static final int MAX_TILES = 400;
-    /** 1 軸に並べるタイルの数の上限（1 画素の画像を巨大な箱に敷いても、格子の数え方が溢れないように）。 */
-    private static final int MAX_AXIS = 1 << 16;
-
     /**
      * 敷き詰めの格子: 横は {@code x0} から {@code stepX} おきに {@code nx} 枚、縦も同じ（タイルの大きさ {@code w × h}）。{@code repeat}・
      * {@code round} の軸は描画領域を覆う枚数だけで、間隔 = タイル（隙間なし）。{@code space} の軸は隙間を挟む。
@@ -333,8 +330,8 @@ public final class BoxDecorations {
 
         LayerRepeats.Repeat repeat = layer.repeat();
         // round は敷き詰めの数が整数になるようにタイルを伸び縮みさせる（§3.4）
-        if (repeat.x() == LayerRepeats.Style.ROUND) tileW = area.w() / Math.max(1, Math.round(area.w() / tileW));
-        if (repeat.y() == LayerRepeats.Style.ROUND) tileH = area.h() / Math.max(1, Math.round(area.h() / tileH));
+        tileW = LayerRepeats.tileLength(repeat.x(), area.w(), tileW);
+        tileH = LayerRepeats.tileLength(repeat.y(), area.h(), tileH);
 
         // % は「領域 − タイル」に対する割合（§3.6）
         LayerPositions.Position pos = layer.position();
@@ -349,42 +346,9 @@ public final class BoxDecorations {
             }
             return null;
         }
-        float[] ax = axis(repeat.x(), area.x(), area.w(), paint.x(), paint.maxX(), tx0, tileW);
-        float[] ay = axis(repeat.y(), area.y(), area.h(), paint.y(), paint.maxY(), ty0, tileH);
+        float[] ax = LayerRepeats.axis(repeat.x(), area.x(), area.w(), paint.x(), paint.maxX(), tx0, tileW);
+        float[] ay = LayerRepeats.axis(repeat.y(), area.y(), area.h(), paint.y(), paint.maxY(), ty0, tileH);
         return ax == null || ay == null ? null : new Grid(ax[0], ax[1], (int) ax[2], ay[0], ay[1], (int) ay[2], tileW, tileH);
-    }
-
-    /**
-     * 1 軸の格子 {@code {始点, 間隔, 数}}。{@code repeat} は描画領域を覆うまで前後に、{@code space} は端から均等に並べる。描く範囲に
-     * 掛かるタイルが無ければ null。
-     */
-    private static float[] axis(LayerRepeats.Style repeat, float areaStart, float areaLen, float paintMin, float paintMax,
-                                float origin, float tile) {
-        switch (repeat) {
-            case REPEAT, ROUND -> {
-                float first = origin - (float) Math.ceil((origin - paintMin) / tile) * tile;
-                int count = (int) Math.ceil((paintMax - first) / tile);
-                return new float[]{first, tile, Math.clamp(count, 1, MAX_AXIS)};
-            }
-            case SPACE -> {
-                int count = (int) Math.floor(areaLen / tile);
-                if (count >= 2) {
-                    count = Math.min(count, MAX_AXIS);
-                    float gap = (areaLen - count * tile) / (count - 1);
-                    // 描く範囲に掛かるタイルだけ（始めと終わりを詰める）
-                    float step = tile + gap;
-                    int lo = Math.max(0, (int) Math.floor((paintMin - areaStart - tile) / step));
-                    while (lo < count && areaStart + lo * step + tile <= paintMin) lo++;
-                    int hi = count;
-                    while (hi > lo && areaStart + (hi - 1) * step >= paintMax) hi--;
-                    return hi > lo ? new float[]{areaStart + lo * step, step, hi - lo} : null;
-                }
-                return origin < paintMax && origin + tile > paintMin ? new float[]{origin, tile, 1} : null;
-            }
-            default -> {
-                return origin < paintMax && origin + tile > paintMin ? new float[]{origin, tile, 1} : null;
-            }
-        }
     }
 
     /** {@code background-size}。固有サイズが無い（グラデーション・未読み込み）ときの auto は配置領域の寸法。 */

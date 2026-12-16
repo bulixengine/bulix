@@ -501,9 +501,13 @@ public final class BoxTreeCompiler {
         // Top Layer の表示順（M9-2A。対話状態の写し。開閉・開き直しは対話状態の変化として台帳がこの節を届ける）
         int topLayer = kind == BoxKind.NONE || n.nodeType != NodeType.ELEMENT || !topLayerCapable(n, popover) ? 0 : topLayerOrder(n);
         // 背景・マスクの画像の大きさと SVG の文書（M9-3B。置換要素と同じビューの読み方から。画像が届いたらビューが REPLACED で知らせる）
-        // 文書の中の <clipPath>・<mask> の参照先の写し（M9-3B ②。参照先が変わったら PaintReferences#stale が作り直させる）
+        // 描画が読む DOM の値（M3b-1・決定 F。値が前回と同じなら前回の参照。属性だけの変化も最新の箱の変化として描画へ届く）
+        DomValues values = kind == BoxKind.NONE ? DomValues.NONE
+                : DomValues.of(n, styles.sheet(), matched, images, prev != null ? prev.values : null);
+        // 文書の中の <clipPath>・<mask> の参照先の写し（M9-3B ②。参照先が変わったら PaintReferences#stale が作り直させる）。inline の <svg> が
+        // 部分木の外から引いた id も覚える（引いた要素が変われば <svg> を写し直す）
         SvgReference clipRef = kind == BoxKind.NONE || kind == BoxKind.TEXT || n.nodeType != NodeType.ELEMENT
-                ? null : domSame ? prev.extras.clip() : references.track(n, style);
+                ? null : domSame ? prev.extras.clip() : references.track(n, style, values.svg() != null ? values.svg().outsideIds() : null);
         LayerImages layerImages = kind == BoxKind.NONE || kind == BoxKind.TEXT ? null
                 : domSame ? prev.extras.images() : LayerImages.of(style, images, resolveReference, prev != null ? prev.extras.images() : null);
         BoxExtras extras = BoxExtras.of(replaced, marker, MarkerBoxes.NO_ORDINAL, TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE), popover,
@@ -511,9 +515,6 @@ public final class BoxTreeCompiler {
         // 走っている補間の重ねの文脈（M3g-7。集合が変わった節は台帳の MOTION で届く）
         boolean motionStacking = kind != BoxKind.NONE && n.nodeType == NodeType.ELEMENT
                 && stackingMotion.has(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT);
-        // 描画が読む DOM の値（M3b-1・決定 F。値が前回と同じなら前回の参照。属性だけの変化も最新の箱の変化として描画へ届く）
-        DomValues values = kind == BoxKind.NONE ? DomValues.NONE
-                : DomValues.of(n, styles.sheet(), matched, prev != null ? prev.values : null);
         // 書字方向の根（M8-2）: 座標の写し方が置かれた流れと違う箱は自分の書字方向で組む（スタイルは物理のまま。レイアウトが論理の軸で読む）
         int orth = kind == BoxKind.NONE ? 0 : writingRoot(n, style, kind, flow);
         boolean freshLayout = viewportMoved && style.facts.usesViewportUnits;

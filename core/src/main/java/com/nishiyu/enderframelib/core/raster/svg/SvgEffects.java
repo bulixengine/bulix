@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.raster.svg;
 
 import com.nishiyu.enderframelib.core.css.ClipPath;
+import com.nishiyu.enderframelib.core.css.MaskModes;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Path2D;
@@ -22,8 +23,8 @@ import java.util.Set;
  * <p>参照の {@code url(#id)}（{@code <clipPath>}・{@code <mask>}）は、要素を層に描き、参照の覆いを画素ごとに掛けてから下へ重ねる
  * （{@link #apply}）。{@code <clipPath>} の覆いは子を白で塗った画素（子ごとの {@code transform}・{@code clip-rule}・子の {@code clip-path}・
  * {@code <use>}・文字。{@code <clipPath>} 自身の {@code clip-path} は参照する要素の座標で重ねて掛ける。§6.1）。{@code <mask>} の覆いは領域の中に
- * 中身を描いた画素の明るさ × 不透明度（{@code mask-type: alpha} なら不透明度。§7.2）。{@code mask-image} の層は {@code #id} の {@code <mask>} だけを
- * 足し合わせ（{@code add}）、文書の外の画像の層は届かない画像（透明な黒）として何も足さない（制約）。参照が輪になれば（{@code <clipPath>} の
+ * 中身を描いた画素の明るさ × 不透明度（{@code mask-type: alpha} なら不透明度。§7.2）。{@code mask-image} の層（文書の外の画像・{@code none}・
+ * 位置・大きさ・繰り返し・箱・読み方・合成）は {@link SvgMaskLayers} が重ねる。参照が輪になれば（{@code <clipPath>} の
  * 子が自分を指すなど）、輪を閉じる参照を無いものとして扱う（Chrome の輪の切り方。WPT {@code clip-path-recursion-002}）。{@code objectBoundingBox}
  * の中身の長さの割合は実際のビューポートに対して解く（WPT {@code clip-path-objectboundingbox-002}）。以前は {@code url(#id)} の {@code <clipPath>} の子の形を 1 つのパスにまとめて切るだけで、
  * 基本図形・入れ子の {@code clip-path}・CSS の {@code transform}・{@code mask} を読まなかった（WPT の {@code clip-path-svg-content}・
@@ -35,21 +36,23 @@ final class SvgEffects {
     record Layers(Pixmap clip, Pixmap mask) {}
 
     private final SvgRenderer r;
+    private final SvgMaskLayers masks;
     /** 覆いを描いている途中の {@code <clipPath>}・{@code <mask>}（輪の検出）。 */
     private final Set<HtmlNode> active = Collections.newSetFromMap(new IdentityHashMap<>());
 
     SvgEffects(SvgRenderer r) {
         this.r = r;
+        this.masks = new SvgMaskLayers(r, this);
     }
 
     /**
-     * 要素 {@code el}（宣言の値 {@code st}。利用者空間は {@code r.ctx} の今の変換）の {@code clipValue}・{@code maskValue} を当てる。基本図形は
-     * その場で {@code r.ctx} を切る。参照の覆いがあれば返し（要素を層に描いて {@link #apply} で掛ける）、無ければ null。
-     * {@code ownBox} は参照の箱の上書き（根の {@code svg} の CSS の箱）。null なら {@link SvgBounds}。
+     * 要素 {@code el}（宣言の値 {@code st}。利用者空間は {@code r.ctx} の今の変換）の {@code clipValue} とマスクの宣言 {@code mask}（{@code mask} の
+     * 短縮形を開いたロングハンド。null ならマスクしない）を当てる。基本図形はその場で {@code r.ctx} を切る。参照の覆いがあれば返し（要素を層に
+     * 描いて {@link #apply} で掛ける）、無ければ null。{@code ownBox} は参照の箱の上書き（根の {@code svg} の CSS の箱）。null なら {@link SvgBounds}。
      */
-    Layers begin(HtmlNode el, SvgRenderer.Style st, double[] ownBox, String clipValue, String maskValue, int depth) {
+    Layers begin(HtmlNode el, SvgRenderer.Style st, double[] ownBox, String clipValue, SvgRenderer.Style mask, int depth) {
         Matrix2D user = r.ctx.getTransform();
-        Pixmap clip = null, mask = null;
+        Pixmap clip = null;
         ClipPath cp = ClipPath.parse(clipValue);
         if (!ClipPath.isNone(cp)) {
             if (cp.reference() != null) {
@@ -60,8 +63,8 @@ final class SvgEffects {
                 if (p != null) r.ctx.clip(p, cp.evenOdd());
             }
         }
-        if (!r.clipMode && maskValue != null) mask = maskCoverage(maskValue, el, st, ownBox, user, depth);
-        return clip == null && mask == null ? null : new Layers(clip, mask);
+        Pixmap cover = r.clipMode || mask == null ? null : masks.coverage(el, st, mask, ownBox, user, depth);
+        return clip == null && cover == null ? null : new Layers(clip, cover);
     }
 
     /** 覆いを層の画素へ掛ける（事前乗算の画素の全成分に覆いの不透明度を掛ける）。 */
@@ -207,32 +210,10 @@ final class SvgEffects {
     // ------------------------------------------------------------------ mask
 
     /**
-     * {@code mask}（{@code mask-image}）の値の {@code #id} の {@code <mask>} の層を足し合わせた覆い。{@code <mask>} の層が 1 つも無ければ null
-     * （マスクしない）。輪を閉じる参照の層は足さない。
+     * {@code <mask>} 1 つの覆い（領域の外は 0）。読み方は {@code modes} の層 {@code layer}（{@code match-source} は {@code <mask>} の
+     * {@code mask-type}。CSS Masking 1 §7.3）。参照が輪を閉じるなら null。
      */
-    private Pixmap maskCoverage(String value, HtmlNode el, SvgRenderer.Style st, double[] ownBox, Matrix2D user, int depth) {
-        Pixmap sum = null;
-        for (String layer : value.split(",")) {
-            String id = localUrl(layer);
-            HtmlNode mk = id == null ? null : r.ids.get(id);
-            if (mk == null || !mk.tag.equals("mask")) continue;
-            Pixmap one = mask(mk, el, st, ownBox, user, depth);
-            if (one == null) continue;
-            if (sum == null) {
-                sum = one;
-            } else {
-                int[] a = sum.pixels(), b = one.pixels();
-                for (int i = 0; i < a.length; i++) { // add: 不透明度 a + b(1 - a)
-                    int v = (a[i] >>> 24) + Pixmap.div255((b[i] >>> 24) * (255 - (a[i] >>> 24)));
-                    a[i] = v << 24 | v << 16 | v << 8 | v;
-                }
-            }
-        }
-        return sum;
-    }
-
-    /** {@code <mask>} 1 つの覆い（領域の外は 0）。参照が輪を閉じるなら null。 */
-    private Pixmap mask(HtmlNode mk, HtmlNode el, SvgRenderer.Style st, double[] ownBox, Matrix2D user, int depth) {
+    Pixmap mask(HtmlNode mk, HtmlNode el, SvgRenderer.Style st, double[] ownBox, Matrix2D user, int depth, MaskModes modes, int layer) {
         if (!active.add(mk)) return null;
         try {
             CanvasRenderingContext2D m = r.newCanvas();
@@ -260,7 +241,7 @@ final class SvgEffects {
             Matrix2D t = bboxContent ? user.multiply(Matrix2D.translate(b[0], b[1])).multiply(Matrix2D.scale(b[2] - b[0], b[3] - b[1])) : user;
             r.paintInto(m, t, false, r.vpW, r.vpH, () -> r.renderChildren(mk, mSt, depth));
             Pixmap p = m.bitmap();
-            toMaskAlpha(p, !"alpha".equals(lower(mSt.local("mask-type"))));
+            toMaskAlpha(p, MaskModes.luminance(modes, layer, !"alpha".equals(lower(mSt.local("mask-type")))));
             return p;
         } finally {
             active.remove(mk);
@@ -282,16 +263,6 @@ final class SvgEffects {
             px[i] = (a << 24) | (a << 16) | (a << 8) | a;
         }
         p.markChanged();
-    }
-
-    /** {@code url(#id)}（前後の空白・引用符を許す。後ろに語が続いてもよい）の id。文書の中の参照でなければ null。 */
-    private static String localUrl(String layer) {
-        String v = layer.trim();
-        if (!v.regionMatches(true, 0, "url(", 0, 4)) return null;
-        int close = v.indexOf(')');
-        if (close < 0) return null;
-        String ref = v.substring(4, close).trim().replace("\"", "").replace("'", "");
-        return ref.startsWith("#") && ref.length() > 1 ? ref.substring(1) : null;
     }
 
     /** 事前乗算の画素 {@code dst} の全成分に、同じ大きさの {@code cover} の不透明度を掛ける。 */

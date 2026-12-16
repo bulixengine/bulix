@@ -9,8 +9,10 @@ import java.util.Locale;
 
 /**
  * {@code background-origin}・{@code background-clip}・{@code mask-origin}・{@code mask-clip} の算出値（層ごとの箱のカンマ区切り）を 1 回だけ
- * 読んだ値（M9-3B）。描かない箱（SVG の {@code fill-box}・{@code stroke-box}・{@code view-box}、マスクの {@code no-clip}、{@code border-area}）は
- * 枠の箱として描く。{@code text} を含む層は文字の形で切る（{@code background-clip: text}）。
+ * 読んだ値（M9-3B）。CSS の箱を持つ要素では、{@code fill-box} を {@code content-box}、{@code stroke-box}・{@code view-box} を {@code border-box} として
+ * 使う（CSS Masking 1 §7.5。以前は {@code fill-box} も枠の箱だった）。マスクの {@code no-clip} と {@code border-area} は枠の箱として描く。
+ * {@code text} を含む層は文字の形で切る（{@code background-clip: text}）。CSS の箱を持たない SVG の要素は {@link #svgAt} で、{@code content-box}・
+ * {@code padding-box}・{@code fill-box} を {@code fill-box}、{@code border-box}・{@code stroke-box} を {@code stroke-box} として読む（M9-3B ②）。
  *
  * <p>何が壊れていたか: 以前は描画が層を組むたびに区切り直し、箱の名前を大文字・小文字を区別して比べていた（{@code Padding-Box} は枠の箱）。
  * 文字で切るかは描画とシーンの層の判定が別々に区切り直していた。</p>
@@ -22,11 +24,14 @@ public final class LayerBoxes {
 
     private final String text;
     private final Box[] layers;
+    /** 層ごとの SVG の要素の箱（{@code no-clip} は null）。 */
+    private final ClipPath.Box[] svg;
     private final boolean anyText;
 
-    private LayerBoxes(String text, Box[] layers) {
+    private LayerBoxes(String text, Box[] layers, ClipPath.Box[] svg) {
         this.text = text;
         this.layers = layers;
+        this.svg = svg;
         boolean t = false;
         for (Box b : layers) t |= b == Box.TEXT;
         this.anyText = t;
@@ -36,12 +41,15 @@ public final class LayerBoxes {
     public static LayerBoxes parse(String value) {
         if (value == null) return null;
         List<Box> out = new ArrayList<>();
+        List<ClipPath.Box> svg = new ArrayList<>();
         for (List<ComponentValue> part : CssSyntax.split(CssSyntax.parseComponentValues(value), Type.COMMA)) {
             List<List<ComponentValue>> words = CssSyntax.splitOnWhitespace(CssSyntax.trim(part));
             if (words.isEmpty()) continue;
             Box box = Box.BORDER_BOX;
+            String last = null;
             for (List<ComponentValue> w : words) {
-                Box b = box(w);
+                last = word(w);
+                Box b = box(last);
                 if (b == Box.TEXT) {
                     box = Box.TEXT;
                     break;
@@ -49,25 +57,52 @@ public final class LayerBoxes {
                 box = b;
             }
             out.add(box);
+            svg.add(svgBox(last));
         }
-        if (out.isEmpty()) out.add(Box.BORDER_BOX);
-        return new LayerBoxes(value, out.toArray(Box[]::new));
+        if (out.isEmpty()) {
+            out.add(Box.BORDER_BOX);
+            svg.add(ClipPath.Box.STROKE);
+        }
+        return new LayerBoxes(value, out.toArray(Box[]::new), svg.toArray(ClipPath.Box[]::new));
     }
 
-    private static Box box(List<ComponentValue> word) {
+    private static String word(List<ComponentValue> word) {
         CssSyntax.Token t = word.size() == 1 ? CssSyntax.tokenOf(word.getFirst()) : null;
-        if (t == null || t.type() != Type.IDENT) return Box.BORDER_BOX;
-        return switch (t.value().toLowerCase(Locale.ROOT)) {
+        return t == null || t.type() != Type.IDENT ? null : t.value().toLowerCase(Locale.ROOT);
+    }
+
+    private static Box box(String word) {
+        if (word == null) return Box.BORDER_BOX;
+        return switch (word) {
             case "padding-box", "padding" -> Box.PADDING_BOX;
-            case "content-box", "content" -> Box.CONTENT_BOX;
+            case "content-box", "content", "fill-box" -> Box.CONTENT_BOX;
             case "text" -> Box.TEXT;
             default -> Box.BORDER_BOX;
+        };
+    }
+
+    /** CSS の箱を持たない SVG の要素の箱（CSS Masking 1 §4.1 の対応）。{@code no-clip} は null。 */
+    private static ClipPath.Box svgBox(String word) {
+        if (word == null) return ClipPath.Box.STROKE;
+        return switch (word) {
+            case "content-box", "content", "padding-box", "padding", "fill-box" -> ClipPath.Box.FILL;
+            case "view-box" -> ClipPath.Box.VIEW;
+            case "no-clip" -> null;
+            default -> ClipPath.Box.STROKE;
         };
     }
 
     /** 層 {@code i} の箱（短いリストは繰り返す）。値が null なら {@code fallback}（その性質の初期値）。 */
     public static Box at(LayerBoxes l, int i, Box fallback) {
         return l == null ? fallback : l.layers[i % l.layers.length];
+    }
+
+    /**
+     * CSS の箱を持たない SVG の要素の層 {@code i} の箱（{@link ClipPath.Box#FILL}・{@link ClipPath.Box#STROKE}・{@link ClipPath.Box#VIEW}。短いリストは
+     * 繰り返す）。{@code no-clip} は null。値が null なら初期値 {@code border-box} の {@link ClipPath.Box#STROKE}。
+     */
+    public static ClipPath.Box svgAt(LayerBoxes l, int i) {
+        return l == null ? ClipPath.Box.STROKE : l.svg[i % l.svg.length];
     }
 
     /** 値が null でなく、文字の形で切る層があるか（{@code background-clip: text}）。 */

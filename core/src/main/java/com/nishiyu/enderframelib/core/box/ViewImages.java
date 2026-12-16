@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.core.box;
 
+import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.raster.svg.SvgImage;
+import com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot;
 
 import java.util.function.Function;
 
@@ -24,6 +26,30 @@ public interface ViewImages {
     SvgImage svg(String src);
 
     /**
+     * ラスタの画像 {@code src} の画素（事前乗算。保存された向きのまま）。inline の SVG の要素のマスクの層が文書の外の画像を描くのに引く
+     * （{@link #maskImage}。M9-3B ②）。読み込み中・読めない・画素を持たない（ホストが描く画像）なら null。既定は持たない。
+     */
+    default Pixmap pixels(String src) {
+        return null;
+    }
+
+    /**
+     * inline の SVG の写しが引く文書の外の画像 {@code src}（{@link SvgSnapshot#copyOf(com.nishiyu.enderframelib.core.dom.node.HtmlNode,
+     * com.nishiyu.enderframelib.core.css.StyleSheet, Function, SvgSnapshot)}）: SVG の文書か、ラスタの画素と向き。口が無ければ {@code data:} の SVG
+     * だけ。引けなければ null。
+     */
+    static SvgSnapshot.Image maskImage(ViewImages images, String src) {
+        if (SvgImage.looksLikeSvg(src)) {
+            SvgImage svg = svgOf(images, src);
+            return svg == null ? null : new SvgSnapshot.Image(svg, null, 1);
+        }
+        Pixmap p = images != null ? images.pixels(src) : null;
+        if (p == null) return null;
+        int[] size = images.pixelSize(src);
+        return new SvgSnapshot.Image(null, p, size != null && size.length > 2 ? size[2] : 1);
+    }
+
+    /**
      * {@code images} で SVG の文書 {@code src} を引く。口が無ければ {@code data:} の SVG だけ（ビューを持たない 1 回の描画。{@code FrameRender}）。
      */
     static SvgImage svgOf(ViewImages images, String src) {
@@ -31,12 +57,17 @@ public interface ViewImages {
         return SvgImage.isSvgDataUri(src) ? SvgImage.cachedFromDataUri(src) : null;
     }
 
-    /** 2 つの口から作る（{@code ImageProvider} なら {@code of(p::intrinsicSize, p::svg)}）。 */
-    static ViewImages of(Function<String, int[]> pixelSizes, Function<String, SvgImage> svgs) {
+    /**
+     * 3 つの口から作る（{@code ImageProvider} なら {@code of(p::intrinsicSize, p::svg, src -> p.load(src, 0, 0) の画素)}。{@code pixels} は画素を
+     * 持たなければ null を返す）。
+     */
+    static ViewImages of(Function<String, int[]> pixelSizes, Function<String, SvgImage> svgs, Function<String, Pixmap> pixels) {
         return new ViewImages() {
             @Override public int[] pixelSize(String src) { return pixelSizes.apply(src); }
 
             @Override public SvgImage svg(String src) { return svgs.apply(src); }
+
+            @Override public Pixmap pixels(String src) { return pixels.apply(src); }
         };
     }
 }

@@ -154,6 +154,16 @@ public final class ImageLayers {
         return kinds[i];
     }
 
+    /** 層 {@code i} が {@code none} か。 */
+    public boolean none(int i) {
+        return kinds[i] == Kind.NONE;
+    }
+
+    /** 層 {@code i} が画像を引く層（{@code url()}・{@code image-set()}）か。 */
+    public boolean picture(int i) {
+        return kinds[i] == Kind.URL || kinds[i] == Kind.IMAGE_SET;
+    }
+
     /** 層ごとの書き方（前後の空白を除いた字句。{@code none} の層も含む）。 */
     public List<String> texts() {
         return texts;

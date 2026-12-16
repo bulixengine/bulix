@@ -51,7 +51,8 @@ final class SvgClipPaths {
                 if (st != null) m = m.multiply(st);
             }
             if (!SHAPES.contains(shape.tag)) continue;
-            Path2D p = SvgShapes.path(shape, vpW, vpH);
+            HtmlNode geometry = shape;
+            Path2D p = SvgShapes.path(shape, name -> css(geometry, name, declared), vpW, vpH);
             if (p == null || p.isEmpty()) continue;
             String rule = prop(shape, "clip-rule", declared);
             if (rule == null && shape != c) rule = prop(c, "clip-rule", declared);
@@ -69,7 +70,7 @@ final class SvgClipPaths {
     private static Matrix2D transformOf(HtmlNode el, Map<HtmlNode, Map<String, String>> declared, Map<String, HtmlNode> ids, double vpW, double vpH) {
         return SvgTransforms.of(el, name -> css(el, name, declared), kind -> {
             if (kind != SvgTransforms.BoxKind.VIEW) {
-                double[] b = shapeBox(el, ids, vpW, vpH);
+                double[] b = shapeBox(el, declared, ids, vpW, vpH);
                 if (b != null) return b;
             }
             return new double[]{0, 0, vpW, vpH};
@@ -77,7 +78,7 @@ final class SvgClipPaths {
     }
 
     /** 図形（か図形を直に指す {@code <use>}）の境界の箱。ほかは null。 */
-    private static double[] shapeBox(HtmlNode el, Map<String, HtmlNode> ids, double vpW, double vpH) {
+    private static double[] shapeBox(HtmlNode el, Map<HtmlNode, Map<String, String>> declared, Map<String, HtmlNode> ids, double vpW, double vpH) {
         HtmlNode shape = el;
         double dx = 0, dy = 0;
         if (el.tag.equals("use")) {
@@ -87,7 +88,8 @@ final class SvgClipPaths {
             dy = SvgSize.length(el.getAttribute("y"), 0, vpH, 16);
         }
         if (!SHAPES.contains(shape.tag)) return null;
-        Path2D p = SvgShapes.path(shape, vpW, vpH);
+        HtmlNode geometry = shape;
+        Path2D p = SvgShapes.path(shape, name -> css(geometry, name, declared), vpW, vpH);
         double[] b = p == null ? null : p.bounds(Matrix2D.IDENTITY);
         return b == null ? null : new double[]{b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy};
     }

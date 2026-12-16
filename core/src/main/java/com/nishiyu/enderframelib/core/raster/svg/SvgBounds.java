@@ -52,7 +52,7 @@ final class SvgBounds {
     }
 
     private static double[] shape(SvgRenderer r, HtmlNode el, SvgRenderer.Style st, boolean stroke) {
-        Path2D p = SvgShapes.path(el, r.vpW, r.vpH);
+        Path2D p = SvgShapes.path(el, st::local, r.vpW, r.vpH);
         double[] b = p == null ? null : p.bounds(Matrix2D.IDENTITY);
         if (b == null || !stroke) return b;
         String paint = st.get("stroke");

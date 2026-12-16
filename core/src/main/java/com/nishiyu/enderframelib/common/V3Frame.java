@@ -333,8 +333,9 @@ final class V3Frame {
     }
 
     /**
-     * 背景かマスクが画像の URL を引く要素を {@code out} へ渡す（画像が届いたら箱を作り直して固有の大きさを写し直す。M9-3B。
-     * {@link com.nishiyu.enderframelib.core.box.LayerImages}）。箱の木を 1 度たどる。
+     * 背景かマスクが画像の URL を引く要素と、inline の SVG の要素のマスクの層が文書の外の画像を引く {@code svg} を {@code out} へ渡す（画像が
+     * 届いたら箱を作り直して固有の大きさと画像を写し直す。M9-3B。{@link com.nishiyu.enderframelib.core.box.LayerImages}・
+     * {@link com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot#referencesImages}）。箱の木を 1 度たどる。
      */
     void imageLayerElements(java.util.function.Consumer<HtmlNode> out) {
         com.nishiyu.enderframelib.core.box.BoxNode root = pipeline != null ? pipeline.boxRoot() : null;
@@ -344,7 +345,8 @@ final class V3Frame {
         while (!stack.isEmpty()) {
             com.nishiyu.enderframelib.core.box.BoxNode b = stack.pop();
             if (b.node != null && b.node.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.ELEMENT
-                    && com.nishiyu.enderframelib.core.box.LayerImages.referencesImages(b.style)) {
+                    && (com.nishiyu.enderframelib.core.box.LayerImages.referencesImages(b.style)
+                    || b.values.svg() != null && b.values.svg().referencesImages())) {
                 out.accept(b.node);
             }
             for (int i = 0, n = b.children.size(); i < n; i++) stack.push(b.children.get(i));

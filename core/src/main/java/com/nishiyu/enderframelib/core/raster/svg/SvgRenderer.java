@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.raster.svg;
 
 import com.nishiyu.enderframelib.core.css.ColorParser;
+import com.nishiyu.enderframelib.core.css.MaskShorthand;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * SVG 1.1 / SVG 2 の静止画としての部分集合を、{@link CanvasRenderingContext2D} の上に描く。
@@ -32,7 +34,7 @@ import java.util.Set;
  * {@code fill} / {@code stroke} とその不透明度・線幅・端・結合・マイター・破線・{@code fill-rule}・{@code opacity}（グループは
  * 別のビットマップに描いて重ねる）、{@code linearGradient} / {@code radialGradient}（{@code gradientUnits} /
  * {@code gradientTransform} / {@code spreadMethod} / {@code href} の継承）、{@code clip-path}（基本図形と {@code <clipPath>}）と
- * {@code mask}（{@code <mask>}。{@link SvgEffects}）、CSS の {@code transform}・{@code transform-origin}・{@code transform-box}・個別の変形
+ * {@code mask}（{@code <mask>} と文書の外の画像の層。位置・大きさ・繰り返し・箱・読み方・合成。{@link SvgEffects}・{@link SvgMaskLayers}）、CSS の {@code transform}・{@code transform-origin}・{@code transform-box}・個別の変形
  * プロパティ（{@link SvgTransforms}）、{@code currentColor}、
  * 提示属性と {@code style} 属性（宣言の優先は style が上）。
  *
@@ -41,7 +43,7 @@ import java.util.Set;
  * {@code @container}・{@code var()} の規則は対象外。
  *
  * LIMITATION(R8):
- * 文書の外の画像のマスク・{@code filter}・{@code marker}・{@code pattern}・{@code image}・{@code tspan} の個別配置・{@code textPath}・
+ * マスクのグラデーションの層・{@code filter}・{@code marker}・{@code pattern}・{@code image}・{@code tspan} の個別配置・{@code textPath}・
  * {@code symbol} の {@code viewBox} は持たない。テキストは {@link CanvasRenderingContext2D#fillText} と同じ制約（回転しない）。
  */
 public final class SvgRenderer {
@@ -56,7 +58,7 @@ public final class SvgRenderer {
     private static final Set<String> INHERITED = Set.of("fill", "fill-opacity", "fill-rule", "stroke", "stroke-width",
             "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray",
             "stroke-dashoffset", "color", "font-size", "font-family", "font-weight", "font-style", "text-anchor",
-            "visibility", "clip-rule");
+            "visibility", "clip-rule", "image-orientation");
     static final Set<String> PRESENTATION = Set.of("fill", "fill-opacity", "fill-rule", "stroke", "stroke-width",
             "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray",
             "stroke-dashoffset", "color", "font-size", "font-family", "font-weight", "font-style", "text-anchor",
@@ -66,12 +68,15 @@ public final class SvgRenderer {
      * CSS だけの宣言（提示属性を持たない。規則と {@code style} 属性から読む）。{@code rotate} は {@code <text>} の属性と同じ名前なので、属性を
      * 変換として読まない。
      */
-    static final Set<String> CSS_ONLY = Set.of("transform-box", "translate", "rotate", "scale");
+    static final Set<String> CSS_ONLY = Set.of("transform-box", "translate", "rotate", "scale", "mask-position", "mask-size", "mask-repeat",
+            "mask-origin", "mask-clip", "mask-mode", "mask-composite", "image-orientation");
     /** 変換の属性は SVG の字句で別に読む（{@link SvgTransforms}。CSS の値が読めなければ属性へ戻る）。 */
     private static final Set<String> TRANSFORM_ATTRIBUTES = Set.of("transform", "transform-origin");
 
     CanvasRenderingContext2D ctx;
     private FontResolver fonts;
+    /** マスクの層の文書の外の画像（写しが箱の組み立てで引いたもの。{@link SvgSnapshot#image}。引けなかった URL は null）。 */
+    Function<String, SvgSnapshot.Image> images = url -> null;
     /** 要素ごとの規則の提示属性の宣言（{@link SvgCascade#of}。節の同一性で引く）。無ければ空。 */
     private Map<HtmlNode, Map<String, String>> declared = Map.of();
     final Map<String, HtmlNode> ids = new HashMap<>();
@@ -98,7 +103,7 @@ public final class SvgRenderer {
 
     /** @param sheet 要素に当てるスタイルシート（null なら提示属性と {@code style} 属性だけ） */
     public static Pixmap render(HtmlNode svg, int pxW, int pxH, int currentColor, FontResolver fonts, StyleSheet sheet) {
-        return renderDeclared(svg, pxW, pxH, Double.NaN, Double.NaN, currentColor, fonts, SvgCascade.of(svg, sheet));
+        return renderDeclared(svg, pxW, pxH, Double.NaN, Double.NaN, currentColor, fonts, SvgSnapshot.ofImage(svg, sheet));
     }
 
     /**
@@ -107,12 +112,13 @@ public final class SvgRenderer {
      */
     /**
      * {@code viewportW × viewportH} は文書が寸法を持たないときのビューポート（画像の具体的な大きさ。CSS px。CSS Images 3 §5.3）。NaN なら 300×150。
+     * {@code snap} は写し（規則の宣言・マスクの層の文書の外の画像・部分木の外から引いた要素。{@code svg} はその根）。
      */
     static Pixmap renderDeclared(HtmlNode svg, int pxW, int pxH, double viewportW, double viewportH, int currentColor, FontResolver fonts,
-                                 Map<HtmlNode, Map<String, String>> declared) {
+                                 SvgSnapshot snap) {
         int w = Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxW));
         int h = Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxH));
-        SvgRenderer r = start(svg, w, h, fonts, declared);
+        SvgRenderer r = start(svg, w, h, fonts, snap);
         CanvasRenderingContext2D ctx = r.ctx;
         Style root = rootStyle(currentColor);
         SvgSize.Size size = SvgSize.of(svg);
@@ -129,7 +135,7 @@ public final class SvgRenderer {
         // 根の clip-path・mask は CSS の箱（CSS px。viewBox の前）の座標。属性だけを読む（style と規則の値は文書の箱が切る）
         ctx.setTransform(Matrix2D.scale(w / docW, h / docH));
         SvgEffects.Layers fx = r.effects.begin(svg, st, new double[]{0, 0, docW, docH}, r.rootAttribute(svg, "clip-path"),
-                r.rootAttribute(svg, "mask"), 0);
+                Style.masked(r.rootAttribute(svg, "mask")), 0);
         if (fx != null) r.ctx = r.newCanvas();
         r.ctx.setTransform(fit);
         if (vb != null && !SvgSize.isSlice(svg.getAttribute("preserveaspectratio"))) {
@@ -158,9 +164,9 @@ public final class SvgRenderer {
      * 変換、{@code vpW × vpH} は長さの割合の基準（M9-3B ②）。
      */
     static Pixmap renderContent(HtmlNode container, int pxW, int pxH, Matrix2D toPixels, double vpW, double vpH, int currentColor,
-                                FontResolver fonts, Map<HtmlNode, Map<String, String>> declared) {
+                                FontResolver fonts, SvgSnapshot snap) {
         SvgRenderer r = start(container, Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxW)), Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxH)),
-                fonts, declared);
+                fonts, snap);
         r.vpW = vpW;
         r.vpH = vpH;
         r.ctx.setTransform(toPixels);
@@ -168,13 +174,15 @@ public final class SvgRenderer {
         return r.ctx.bitmap();
     }
 
-    private static SvgRenderer start(HtmlNode root, int w, int h, FontResolver fonts, Map<HtmlNode, Map<String, String>> declared) {
+    private static SvgRenderer start(HtmlNode root, int w, int h, FontResolver fonts, SvgSnapshot snap) {
         CanvasRenderingContext2D ctx = new CanvasRenderingContext2D(w, h);
         if (fonts != null) ctx.fonts(fonts);
         SvgRenderer r = new SvgRenderer(ctx);
         r.fonts = fonts;
-        r.declared = declared;
+        r.declared = snap.declared();
+        r.images = snap::image;
         r.collectIds(root, 0);
+        for (HtmlNode t : snap.outside()) r.collectIds(t, 0); // 部分木の外から引いた要素（部分木の id が先）
         return r;
     }
 
@@ -185,56 +193,6 @@ public final class SvgRenderer {
         root.set("fill", "black");
         root.set("stroke", "none");
         return root;
-    }
-
-    /**
-     * 木の内容（要素名・属性・文字）の署名。同じ署名・同じ大きさ・同じ currentColor なら同じ画素になる
-     * （ラスタライズの結果をキャッシュするキー）。
-     */
-    public static long signature(HtmlNode svg) {
-        return signature(svg, null);
-    }
-
-    /** スタイルシートの規則が各要素へ与える宣言も署名に入れる（祖先の class など木の外の変化でも署名が変わる）。 */
-    public static long signature(HtmlNode svg, StyleSheet sheet) {
-        return signatureDeclared(svg, SvgCascade.of(svg, sheet));
-    }
-
-    /** {@link SvgCascade#of} で求めた要素ごとの宣言を入れた署名（規則を照らし直さない）。 */
-    static long signatureDeclared(HtmlNode svg, Map<HtmlNode, Map<String, String>> declared) {
-        long[] h = {0xcbf29ce484222325L};
-        sign(svg, h, 0, declared);
-        return h[0];
-    }
-
-    private static void sign(HtmlNode n, long[] h, int depth, Map<HtmlNode, Map<String, String>> declared) {
-        if (depth > MAX_DEPTH * 4) return;
-        if (n.nodeType == NodeType.TEXT) {
-            mix(h, n.text() == null ? "" : n.text());
-            return;
-        }
-        if (n.nodeType != NodeType.ELEMENT) return;
-        mix(h, n.tag);
-        for (int i = 0, c = n.attributeCount(); i < c; i++) {
-            mix(h, n.attributeName(i));
-            mix(h, n.attributeValue(i));
-        }
-        Map<String, String> fromRules = declared.get(n);
-        if (fromRules != null) {
-            for (Map.Entry<String, String> e : fromRules.entrySet()) {
-                mix(h, e.getKey());
-                mix(h, e.getValue());
-            }
-        }
-        h[0] = h[0] * 0x100000001b3L + 0x3b;
-        for (HtmlNode c : n.children()) sign(c, h, depth + 1, declared);
-        h[0] = h[0] * 0x100000001b3L + 0x3d;
-    }
-
-    private static void mix(long[] h, String s) {
-        long v = h[0];
-        for (int i = 0; i < s.length(); i++) v = (v ^ s.charAt(i)) * 0x100000001b3L;
-        h[0] = (v ^ 0x1f) * 0x100000001b3L;
     }
 
     // ------------------------------------------------------------------ 木
@@ -273,7 +231,7 @@ public final class SvgRenderer {
         try {
             Matrix2D t = transformOf(el, st);
             if (t != null) ctx.transform(t.a(), t.b(), t.c(), t.d(), t.e(), t.f());
-            fx = effects.begin(el, st, null, st.local("clip-path"), maskValue(st), depth);
+            fx = effects.begin(el, st, null, st.local("clip-path"), st, depth);
 
             if (opacityGroup || fx != null) {
                 // 子が重なるグループの不透明度と参照の覆いは、別のビットマップにまとめて描いてから一度に重ねる
@@ -317,14 +275,12 @@ public final class SvgRenderer {
 
     /** 規則と {@code style} 属性から読む宣言か（提示属性と CSS だけの宣言）。 */
     static boolean declarable(String k) {
-        return PRESENTATION.contains(k) || CSS_ONLY.contains(k);
+        return PRESENTATION.contains(k) || CSS_ONLY.contains(k) || SvgShapes.GEOMETRY.contains(k);
     }
 
-    /** {@code mask}（無ければ {@code mask-image}）の値。{@code none} は null。 */
-    private static String maskValue(Style st) {
-        String v = st.local("mask");
-        if (v == null || v.equalsIgnoreCase("none")) v = st.local("mask-image");
-        return v == null || v.equalsIgnoreCase("none") ? null : v;
+    /** 字の書体の解決（null なら描き先の既定）。 */
+    FontResolver fonts() {
+        return fonts;
     }
 
     /** 出力と同じ大きさの透明な描き先（層・覆い）。 */
@@ -412,7 +368,7 @@ public final class SvgRenderer {
     // ------------------------------------------------------------------ 図形
 
     private void renderShape(HtmlNode el, Style st, double opacity) {
-        Path2D path = SvgShapes.path(el, vpW, vpH);
+        Path2D path = SvgShapes.path(el, st::local, vpW, vpH);
         if (path == null || path.isEmpty()) return;
         if (!"hidden".equals(st.get("visibility")) && !"collapse".equals(st.get("visibility"))) {
             drawPath(path, st, opacity);
@@ -644,6 +600,26 @@ public final class SvgRenderer {
             own.put(k, v);
         }
 
+        /**
+         * 宣言を 1 つ当てる（後から当てたものが勝つ）。{@code mask} の短縮形は文書の宣言と同じ展開器で 8 つのロングハンドに開き（{@link MaskShorthand}。
+         * 書かなかった項目は初期値に戻る）、読めなければ当てない（M9-3B ②）。
+         */
+        void put(String k, String v) {
+            if (!k.equals("mask")) {
+                own.put(k, v);
+                return;
+            }
+            own.putAll(MaskShorthand.longhands(v));
+        }
+
+        /** {@code mask} の短縮形の値 {@code mask}（根の {@code svg} の提示属性）だけを当てた宣言。null なら null。 */
+        static Style masked(String mask) {
+            if (mask == null) return null;
+            Style s = new Style();
+            s.put("mask", mask);
+            return s;
+        }
+
         String local(String k) {
             return own.get(k);
         }
@@ -660,12 +636,15 @@ public final class SvgRenderer {
             String v = parent.get(k);
             if (v != null) s.inheritedValues.put(k, v);
         }
+        String maskAttr = el.getAttribute("mask"); // 短縮形はロングハンドより先（提示属性の間の順は無い）
+        if (maskAttr != null) s.put("mask", maskAttr.trim());
         for (String k : PRESENTATION) {
+            if (k.equals("mask")) continue;
             String v = TRANSFORM_ATTRIBUTES.contains(k) ? null : el.getAttribute(k); // 変換の属性は SVG の字句（transformOf）
-            if (v != null) s.own.put(k, v.trim());
+            if (v != null) s.put(k, v.trim());
         }
         Map<String, String> fromRules = declared.get(el);
-        if (fromRules != null) s.own.putAll(fromRules);
+        if (fromRules != null) for (Map.Entry<String, String> e : fromRules.entrySet()) s.put(e.getKey(), e.getValue());
         String style = el.getAttribute("style");
         if (style != null) {
             for (String decl : style.split(";")) {
@@ -673,7 +652,7 @@ public final class SvgRenderer {
                 if (colon <= 0) continue;
                 String k = decl.substring(0, colon).trim().toLowerCase(Locale.ROOT);
                 String v = decl.substring(colon + 1).trim().replace("!important", "").trim();
-                if (declarable(k) && !v.isEmpty()) s.own.put(k, v);
+                if (declarable(k) && !v.isEmpty()) s.put(k, v);
             }
         }
         // currentColor は color の確定後に引く（color 自体が currentColor / inherit のときは親のまま）

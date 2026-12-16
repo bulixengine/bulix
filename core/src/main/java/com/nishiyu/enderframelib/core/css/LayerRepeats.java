@@ -85,6 +85,51 @@ public final class LayerRepeats {
         return l == null ? BOTH : l.layers[i % l.layers.length];
     }
 
+    /** 1 軸に並べるタイルの数の上限（1 画素の画像を巨大な箱に敷いても、格子の数え方が溢れないように）。 */
+    public static final int MAX_AXIS = 1 << 16;
+
+    /**
+     * 敷き方 {@code s} の軸のタイルの長さ: {@code round} は配置領域の長さ {@code areaLen} に整数の枚数が収まるよう伸び縮みさせ（§3.4）、
+     * ほかは {@code tile} のまま。
+     */
+    public static float tileLength(Style s, float areaLen, float tile) {
+        return s == Style.ROUND ? areaLen / Math.max(1, Math.round(areaLen / tile)) : tile;
+    }
+
+    /**
+     * 1 軸の格子 {@code {始点, 間隔, 数}}（CSS Backgrounds 3 §3.4）。配置領域は {@code areaStart} から {@code areaLen}、描く範囲は
+     * {@code paintMin}〜{@code paintMax}、最初のタイルは {@code origin}（位置で解いた）から長さ {@code tile}。{@code repeat}・{@code round} は描く範囲を
+     * 覆うまで前後に、{@code space} は配置領域の端から均等に（2 枚入らなければ 1 枚を位置に）、{@code no-repeat} は 1 枚。描く範囲に掛かる
+     * タイルが無ければ null。HTML の箱の層（{@code BoxDecorations#tiles}）と SVG の要素のマスクの層が同じ 1 か所で決める（M9-3B ②）。
+     */
+    public static float[] axis(Style s, float areaStart, float areaLen, float paintMin, float paintMax, float origin, float tile) {
+        switch (s) {
+            case REPEAT, ROUND -> {
+                float first = origin - (float) Math.ceil((origin - paintMin) / tile) * tile;
+                int count = (int) Math.ceil((paintMax - first) / tile);
+                return new float[]{first, tile, Math.clamp(count, 1, MAX_AXIS)};
+            }
+            case SPACE -> {
+                int count = (int) Math.floor(areaLen / tile);
+                if (count >= 2) {
+                    count = Math.min(count, MAX_AXIS);
+                    float gap = (areaLen - count * tile) / (count - 1);
+                    // 描く範囲に掛かるタイルだけ（始めと終わりを詰める）
+                    float step = tile + gap;
+                    int lo = Math.max(0, (int) Math.floor((paintMin - areaStart - tile) / step));
+                    while (lo < count && areaStart + lo * step + tile <= paintMin) lo++;
+                    int hi = count;
+                    while (hi > lo && areaStart + (hi - 1) * step >= paintMax) hi--;
+                    return hi > lo ? new float[]{areaStart + lo * step, step, hi - lo} : null;
+                }
+                return origin < paintMax && origin + tile > paintMin ? new float[]{origin, tile, 1} : null;
+            }
+            default -> {
+                return origin < paintMax && origin + tile > paintMin ? new float[]{origin, tile, 1} : null;
+            }
+        }
+    }
+
     /** 算出値の書き方（宣言のまま）。 */
     public String cssText() {
         return text;

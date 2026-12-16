@@ -141,6 +141,32 @@ class SvgReferenceTest {
         assertIncrementalMatchesFresh(mask.formatted("40"), mask.formatted("70"), v -> element(v, "r").setAttribute("width", "70"));
     }
 
+    /**
+     * inline の {@code <svg>} の要素が別の {@code <svg>} の {@code <mask>} を引く（WPT mask-image-3i の形）。引いた要素の中身・id の付け替えで
+     * {@code <svg>} を写し直す（箱の組み立てが写しの引いた id を参照の表へ載せる）。以前は部分木の id だけを引き、マスクを無いものとして描いた。
+     */
+    @Test
+    void anInlineSvgFollowsAMaskInAnotherSvg() {
+        String page = "<svg height='0'><mask id='%s'><rect id='r' width='%s' height='30' fill='white'/></mask></svg>"
+                + "<svg width='100' height='100' style='position:absolute;left:20px;top:20px'><rect width='100' height='100' fill='red' mask='url(#m)'/></svg>";
+        assertEquals(40 * 30, count(render(page.formatted("m", "40")), RED));
+        assertIncrementalMatchesFresh(page.formatted("m", "40"), page.formatted("m", "70"), v -> element(v, "r").setAttribute("width", "70"));
+        assertIncrementalMatchesFresh(page.formatted("x", "40"), page.formatted("m", "40"), v -> element(v, "x").setAttribute("id", "m"));
+    }
+
+    /** inline の SVG の要素のマスクの層の文書の外の画像（箱の組み立てがビューの読み方から引いて写しに載せる）を、位置・繰り返しで敷いて透かす。 */
+    @Test
+    void anInlineSvgElementMasksWithAnImage() {
+        String square = "data:image/svg+xml," + "<svg xmlns='http://www.w3.org/2000/svg' width='50' height='50'><rect width='50' height='50'/></svg>"
+                .replace("<", "%3C").replace(">", "%3E").replace("'", "%27").replace(" ", "%20");
+        String page = "<svg width='100' height='100' style='position:absolute;left:20px;top:20px'><rect width='100' height='100' fill='red'"
+                + " style=\"mask-image:url(" + square + ");mask-repeat:no-repeat;mask-position:50px 50px\"/></svg>";
+        int[] px = render(page);
+        assertEquals(50 * 50, count(px, RED));
+        assertEquals(RED, px[(20 + 75) * W + 20 + 75]);
+        assertEquals(WHITE, px[(20 + 25) * W + 20 + 25]);
+    }
+
     /** 参照の id の要素が後から現れた・外れた（{@code id} の付け替え・削除）ときも作り直す。 */
     @Test
     void theReferenceFollowsTheIdThatResolves() {
