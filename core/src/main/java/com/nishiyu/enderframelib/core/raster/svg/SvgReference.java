@@ -162,7 +162,7 @@ public final class SvgReference {
         boolean bbox = "objectboundingbox".equals(SvgClipPaths.prop(m, "maskcontentunits", Map.of()));
         Matrix2D toPixels = Matrix2D.scale(pxW / region[2], pxH / region[3]).multiply(Matrix2D.translate(-region[0], -region[1]));
         if (bbox) toPixels = toPixels.multiply(Matrix2D.scale(w, h));
-        Pixmap p = SvgRenderer.renderContent(m, pxW, pxH, toPixels, bbox ? 1 : w, bbox ? 1 : h, currentColor, fonts, snapshot.declared());
+        Pixmap p = SvgRenderer.renderContent(m, pxW, pxH, toPixels, bbox ? 1 : w, bbox ? 1 : h, currentColor, fonts, snapshot);
         SvgEffects.toMaskAlpha(p, luminance); // 乗算済みの値の明るさ = 明るさ × 不透明度（SVG の中の mask と同じ式）
         return p;
     }

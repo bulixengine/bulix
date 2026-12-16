@@ -47,6 +47,15 @@ public final class MaskModes {
         return m == null ? Mode.MATCH_SOURCE : m.modes[i % m.modes.length];
     }
 
+    /**
+     * 層 {@code i} を明るさで読むか（{@code luminance}）。{@code match-source} は源の既定 {@code sourceLuminance}（{@code <mask>} は
+     * {@code mask-type} が {@code alpha} でなければ明るさ、画像は不透明度。CSS Masking 1 §7.3）。
+     */
+    public static boolean luminance(MaskModes m, int i, boolean sourceLuminance) {
+        Mode mode = at(m, i);
+        return mode == Mode.LUMINANCE || mode == Mode.MATCH_SOURCE && sourceLuminance;
+    }
+
     /** 値が null でなく、先頭の層が明るさで切るか（{@code luminance}）。 */
     public static boolean luminance(MaskModes m) {
         return m != null && m.luminance;

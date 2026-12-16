@@ -142,7 +142,7 @@ public final class EngineView implements AutoCloseable {
         this.timers = new UiTimers(sessionId, () -> clock.millis()); // タイマーもビューの時計で読む（差し替えに追従する）
         interactionState.bindStyleLookup(v3::styleOf); // CSSOM の算出スタイルは箱の木から
         interactionState.bindClock(() -> clock.millis()); // イベントの時刻もビューの時計で読む（差し替えに追従する）
-        v3.images(com.nishiyu.enderframelib.core.box.ViewImages.of(this::imageSize, this::svgImage));
+        v3.images(com.nishiyu.enderframelib.core.box.ViewImages.of(this::imageSize, this::svgImage, this::imagePixels));
     }
 
     // 持ち物の読み口: ホストのフック・3D のワールド・DOM を書く口・タイマーの登録簿（requestAnimationFrame / setTimeout）・購読と
@@ -319,6 +319,15 @@ public final class EngineView implements AutoCloseable {
     private int[] imageSize(String src) {
         int[] s = com.nishiyu.enderframelib.core.paint.PaintServices.intrinsicSize(src);
         return s != null ? s : images.intrinsicSize(src);
+    }
+
+    /**
+     * ラスタの画像の画素（このビューの画像の読み方。ホストが描く画像は画素を持たない）。inline の SVG の要素のマスクの層が文書の外の画像を
+     * 描くのに箱の組み立てが引く（M9-3B ②）。
+     */
+    private com.nishiyu.enderframelib.core.raster.Pixmap imagePixels(String src) {
+        var img = images.load(src, 0, 0);
+        return img == null ? null : img.pixmap();
     }
 
     /** 画像としての SVG の文書: ホストの取得元（{@code PaintServices#svg}。MOD の資源）が先、無ければこのビューの画像の読み方（M9-3B ②）。 */

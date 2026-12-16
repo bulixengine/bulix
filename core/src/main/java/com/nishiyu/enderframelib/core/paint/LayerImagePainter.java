@@ -238,8 +238,7 @@ final class LayerImagePainter {
         float x1 = Math.min(region[0] + region[2], bw + rootW), y1 = Math.min(region[1] + region[3], bh + rootH);
         if (x1 <= x0 || y1 <= y0) return;
         float[] seen = {x0, y0, x1 - x0, y1 - y0};
-        MaskModes.Mode mode = MaskModes.at(box.style.typed().visual.maskMode, layer);
-        boolean luminance = mode == MaskModes.Mode.LUMINANCE || (mode == MaskModes.Mode.MATCH_SOURCE && ref.luminanceType());
+        boolean luminance = MaskModes.luminance(box.style.typed().visual.maskMode, layer, ref.luminanceType());
         RasterImage raster = RasterPainting.maskImage(ref, seen, bw, bh, luminance, currentColor(box), owner.devicePixelRatio());
         if (raster == null) return;
         scratchImageEvents.copyFrom(events);

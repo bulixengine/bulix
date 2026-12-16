@@ -19,7 +19,8 @@ import java.util.function.Consumer;
 
 /**
  * 箱の組み立てが文書の中の参照（{@code clip-path: url(#id)}・{@code mask-image: url(#id)}）を解き、参照先が変わったときに参照する要素を
- * 作り直すための表（M9-3B ②。ビュー 1 つの {@link BoxTreeCompiler} が 1 つ持つ）。
+ * 作り直すための表（M9-3B ②。ビュー 1 つの {@link BoxTreeCompiler} が 1 つ持つ）。inline の {@code <svg>} の部分木が外の要素を引く id も同じ表で
+ * 覚え、引いた要素が変われば {@code <svg>} を写し直させる。
  *
  * <p>id ごとに、前回解いた参照先の要素とその写し（{@link SvgReference}。同じ id を引く要素が共有する）と、引く要素の集合を覚える。凍結した台帳の
  * 変化が参照先の部分木に入るか、id の指す要素が替わったら（挿入・削除・{@code id} の付け替え）、写しを捨てて引く要素を作り直させる
@@ -55,10 +56,11 @@ final class PaintReferences {
 
     /**
      * 要素 {@code n}（スタイル {@code style}）の {@code clip-path} の参照先の写しを返し、{@code n} が引く id を覚え直す（参照を持たなくなった
-     * 要素は外す）。参照でない・{@code <clipPath>} でなければ null。
+     * 要素は外す）。{@code outside} は inline の {@code <svg>} の写しが部分木の外から引いた id（{@link com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot#outsideIds}。
+     * 引いた要素が変われば {@code <svg>} を作り直させる。無ければ null か空）。参照でない・{@code <clipPath>} でなければ null。
      */
-    SvgReference track(HtmlNode n, Style style) {
-        String[] ids = idsOf(style);
+    SvgReference track(HtmlNode n, Style style, String[] outside) {
+        String[] ids = merge(idsOf(style), outside);
         if (ids == null && byReferrer.isEmpty()) return null; // 参照の無い文書（大半）は表を引かない
         String[] old = ids == null ? byReferrer.remove(n) : byReferrer.put(n, ids);
         if (old != null) for (String id : old) if (ids == null || !contains(ids, id)) drop(id, n);
@@ -152,6 +154,15 @@ final class PaintReferences {
             }
         }
         return out == null ? null : out.toArray(String[]::new);
+    }
+
+    /** 2 つの id の並びの和（重複を除く）。どちらも空なら null。 */
+    private static String[] merge(String[] a, String[] b) {
+        if (b == null || b.length == 0) return a;
+        if (a == null) return b;
+        List<String> out = new ArrayList<>(List.of(a));
+        for (String id : b) if (!out.contains(id)) out.add(id);
+        return out.toArray(String[]::new);
     }
 
     private static boolean contains(String[] ids, String id) {

@@ -164,7 +164,7 @@ final class MarkerBoxes {
         }
         BoxExtras re = prevImg != null && prevImg.replaced() == r ? prevImg.extras : BoxExtras.replaced(r);
         BoxNode ib = new BoxNode(img, st, BoxKind.INLINE_BLOCK, null, BoxChunk.EMPTY, BoxNode.Pseudo.NONE, null, null, re,
-                prevImg != null ? prevImg.layout : null, DomValues.of(img, null, true, prevImg != null ? prevImg.values : null));
+                prevImg != null ? prevImg.layout : null, DomValues.of(img, null, true, null, prevImg != null ? prevImg.values : null));
         BoxNode gap = new BoxNode(owner, ts, BoxKind.TEXT, TextContent.of(" ", ts), BoxChunk.EMPTY, BoxNode.Pseudo.MARKER, null, null,
                 BoxExtras.NONE, prevGap != null ? prevGap.layout : null);
         return new BoxNode(owner, st, kind, null, new BoxChunk(new BoxNode[]{ib, gap}), BoxNode.Pseudo.MARKER, null, null, BoxExtras.NONE,

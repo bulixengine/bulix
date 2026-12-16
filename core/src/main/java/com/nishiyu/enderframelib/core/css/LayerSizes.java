@@ -44,6 +44,48 @@ public final class LayerSizes {
         public float heightPx(float base, float vw, float vh, float fontPx, float rootFontPx) {
             return height == null ? Float.NaN : height.paintPx(base, vw, vh, fontPx, rootFontPx);
         }
+
+        /**
+         * 配置領域 {@code areaW × areaH} に置く 1 枚のタイルの {@code [幅, 高さ]}（CSS Backgrounds 3 §3.9 と CSS Images 3 §5.3 の既定の大きさの
+         * 決め方。既定の物の大きさは配置領域）。{@code natW}・{@code natH}・{@code natRatio} は画像の固有の幅・高さ・比（無い値は NaN。
+         * グラデーションは全て NaN）。HTML の箱の層（{@code LayerTileSize}）と SVG の要素のマスクの層（{@code SvgMaskLayers}）が同じ 1 か所で
+         * 決める（M9-3B ②）。
+         */
+        public float[] tile(float areaW, float areaH, float natW, float natH, float natRatio, float vw, float vh, float fontPx, float rootFontPx) {
+            boolean ratio = natRatio > 0;
+            if (auto()) return defaultSize(Float.NaN, Float.NaN, natW, natH, natRatio, areaW, areaH);
+            if (fit != Fit.LENGTH) {
+                if (!ratio) return new float[]{areaW, areaH};
+                boolean cover = fit == Fit.COVER;
+                float w = areaW, h = areaW / natRatio;
+                if (cover ? h < areaH : h > areaH) {
+                    h = areaH;
+                    w = areaH * natRatio;
+                }
+                return new float[]{w, h};
+            }
+            float w = hasWidth() ? widthPx(areaW, vw, vh, fontPx, rootFontPx) : Float.NaN;
+            float h = hasHeight() ? heightPx(areaH, vw, vh, fontPx, rootFontPx) : Float.NaN;
+            return defaultSize(w, h, natW, natH, natRatio, areaW, areaH);
+        }
+    }
+
+    /**
+     * 既定の大きさの決め方（CSS Images 3 §5.3.1）: 指定の幅 {@code w}・高さ {@code h}（{@code auto} は NaN）を、固有の幅 {@code natW}・高さ
+     * {@code natH}・比 {@code natRatio}（無い値は NaN か 0 以下）で補い、どちらも無ければ既定の物の大きさ {@code dw × dh}。両方とも指定が無く
+     * 比だけなら、既定の物の大きさに収める。
+     */
+    public static float[] defaultSize(float w, float h, float natW, float natH, float natRatio, float dw, float dh) {
+        boolean hasW = !Float.isNaN(w), hasH = !Float.isNaN(h);
+        if (hasW && hasH) return new float[]{w, h};
+        boolean ratio = natRatio > 0, nw = natW > 0, nh = natH > 0;
+        if (hasW) return new float[]{w, ratio ? w / natRatio : nh ? natH : dh};
+        if (hasH) return new float[]{ratio ? h * natRatio : nw ? natW : dw, h};
+        if (nw && nh) return new float[]{natW, natH};
+        if (nw) return new float[]{natW, ratio ? natW / natRatio : dh};
+        if (nh) return new float[]{ratio ? natH * natRatio : dw, natH};
+        if (!ratio) return new float[]{dw, dh};
+        return dw / natRatio <= dh ? new float[]{dw, dw / natRatio} : new float[]{dh * natRatio, dh};
     }
 
     /** 初期値 {@code auto}。 */
