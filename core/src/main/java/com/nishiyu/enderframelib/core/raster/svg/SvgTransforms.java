@@ -1,48 +1,190 @@
 package com.nishiyu.enderframelib.core.raster.svg;
 
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
 import java.util.Locale;
+import java.util.function.UnaryOperator;
 
 /**
- * SVG の要素の変換（M9-3B ②。{@link SvgRenderer} から分けた）。字句は 2 つある:
+ * SVG の要素の変換（M9-3B ②。{@link SvgRenderer} と {@link SvgClipPaths} が同じ入口 {@link #of} を使う）。字句は 2 つある:
  * <ul>
- *   <li>{@code transform} 属性（と {@code gradientTransform}）は SVG 1.1 §7.6 の字句: 引数は単位の無い数だけ。単位のある値（{@code translate(10px)}・
- *   {@code skewX(45deg)}）は誤りで、変換しない（WPT の {@code svg-*-with-units}）。</li>
- *   <li>CSS の {@code transform} プロパティ（{@code style} 属性・規則）は CSS Transforms 1 の字句: 移動は長さ（{@code px}・絶対単位。0 は単位を省ける）、
- *   回転と傾きは角度（{@code deg}・{@code rad}・{@code grad}・{@code turn}）、拡大と {@code matrix} は数。読めない値は宣言ごと無効で、属性へ戻る
- *   （{@link #of}。WPT の {@code svg-inline-styles-*}）。</li>
+ *   <li>{@code transform}・{@code transform-origin} の属性（と {@code gradientTransform}）は SVG の字句: {@code transform} の引数は単位の無い数だけで、
+ *   単位のある値（{@code translate(10px)}・{@code skewX(45deg)}）は誤りとして変換しない（WPT の {@code svg-*-with-units}）。{@code transform-origin}
+ *   の属性は提示属性なので単位の無い数を px として読む（WPT の {@code svg-origin-relative-length-*}）。</li>
+ *   <li>CSS の {@code transform}・{@code transform-origin}・{@code translate}・{@code rotate}・{@code scale}（{@code style} 属性・規則）は CSS Transforms
+ *   1・2 の字句: 移動は長さ（{@code px}・絶対単位。0 は単位を省ける）か参照の箱に対する割合、回転と傾きは角度、拡大と {@code matrix} は数。読めない
+ *   {@code transform}・{@code transform-origin} は宣言ごと無効で、属性へ戻る（WPT の {@code svg-inline-styles-*}）。</li>
  * </ul>
- * SVG の要素の {@code transform-origin} の既定は {@code 0 0}（CSS の箱の無い要素）なので、原点は動かさない。割合の移動（参照の箱に対する）は
- * 読まない（CSS の値は無効にする）。以前は属性だけを読み、{@code <clipPath style="transform: scale(10)">} の変換を落とした
- * （WPT の {@code clip-path-css-transform-*}）。
+ *
+ * <p>参照の箱は {@code transform-box}（CSS Transforms 1 §6.2）: 既定の {@code view-box} は最も近いビューポートの {@code viewBox} の大きさの箱を利用者
+ * 空間の原点に置き、{@code fill-box}・{@code stroke-box} は要素の境界の箱（{@link SvgBounds}）。CSS の箱の無い SVG の要素では {@code content-box} を
+ * {@code fill-box}、{@code border-box} を {@code stroke-box} として読む。{@code transform-origin} の既定は {@code 0 0}（UA の規則）で、原点は箱の
+ * 左上から測る。変換の行列は CSS Transforms 2 §9 の順（原点へ移す・{@code translate}・{@code rotate}・{@code scale}・{@code transform}・原点を戻す）。
+ * 以前は {@code transform-origin}・{@code transform-box}・割合の移動・個別の変形プロパティを読まず、原点を常に利用者空間の 0 0 に置いた
+ * （WPT の {@code svg-origin-*}・{@code transform-box/*}・{@code clip-path-svg-child-transform-origin}）。3D の値（z の移動・軸の回転）は読まない。</p>
  */
 final class SvgTransforms {
+
+    /** 参照の箱の種類（{@code transform-box}。CSS の箱を持たない要素の読み替えの後）。 */
+    enum BoxKind { FILL, STROKE, VIEW }
+
+    /** 要素の参照の箱を求める口。{@code {x0, y0, x1, y1}}（形が無ければ null）。 */
+    interface Boxes {
+        double[] box(BoxKind kind);
+    }
 
     /** 引数の種類。 */
     private enum Arg { NUMBER, LENGTH, ANGLE }
 
     private SvgTransforms() {}
 
-    /** CSS の値 {@code css}（無ければ null）が読めればその変換、でなければ属性 {@code attribute} の変換。変換しなければ null。 */
-    static Matrix2D of(String css, String attribute) {
-        if (css != null && !css.isBlank()) {
+    /**
+     * 要素 {@code el} の変換。{@code css} は CSS の宣言（{@code style} 属性・規則。提示属性を含まない）を名前で引く口、{@code boxes} は参照の箱。
+     * 変換しなければ null。
+     */
+    static Matrix2D of(HtmlNode el, UnaryOperator<String> css, Boxes boxes) {
+        String transform = css.apply("transform"), attribute = el.getAttribute("transform");
+        String translate = css.apply("translate"), rotate = css.apply("rotate"), scale = css.apply("scale");
+        if (blank(transform) && blank(attribute) && blank(translate) && blank(rotate) && blank(scale)) return null;
+        double[] box = boxes.box(kind(css.apply("transform-box")));
+        if (box == null) box = new double[4];
+        double w = box[2] - box[0], h = box[3] - box[1];
+        Matrix2D m = Matrix2D.IDENTITY;
+        boolean any = false;
+        for (Matrix2D t : new Matrix2D[]{translateProperty(translate, w, h), rotateProperty(rotate), scaleProperty(scale),
+                transform(transform, attribute, w, h)}) {
+            if (t == null) continue;
+            m = m.multiply(t);
+            any = true;
+        }
+        if (!any) return null;
+        double[] o = origin(css.apply("transform-origin"), true, w, h);
+        if (o == null) o = origin(el.getAttribute("transform-origin"), false, w, h);
+        double ox = box[0] + (o == null ? 0 : o[0]), oy = box[1] + (o == null ? 0 : o[1]);
+        return ox == 0 && oy == 0 ? m : Matrix2D.translate(ox, oy).multiply(m).multiply(Matrix2D.translate(-ox, -oy));
+    }
+
+    /** SVG の属性の字句の変換（{@code gradientTransform} など、原点を持たない変換）。null・空・誤りは null（変換しない）。 */
+    static Matrix2D attribute(String s) {
+        return blank(s) ? null : parse(s, false, 0, 0);
+    }
+
+    /** {@code transform-box} の値を CSS の箱の無い要素の種類へ（CSS Transforms 1 §6.2）。読めない値・無しは {@code view-box}。 */
+    static BoxKind kind(String v) {
+        if (v == null) return BoxKind.VIEW;
+        return switch (v.trim().toLowerCase(Locale.ROOT)) {
+            case "fill-box", "content-box" -> BoxKind.FILL;
+            case "stroke-box", "border-box" -> BoxKind.STROKE;
+            default -> BoxKind.VIEW;
+        };
+    }
+
+    /** CSS の {@code transform} が読めればそれ（{@code none} は変換しない）、でなければ属性の変換。 */
+    private static Matrix2D transform(String css, String attribute, double w, double h) {
+        if (!blank(css)) {
             String v = css.trim();
             if (v.equalsIgnoreCase("none")) return null;
-            Matrix2D m = parse(v, true);
+            Matrix2D m = parse(v, true, w, h);
             if (m != null) return m;
         }
         return attribute(attribute);
     }
 
-    /** SVG の属性の字句の変換。null・空・誤りは null（変換しない）。 */
-    static Matrix2D attribute(String s) {
-        return s == null || s.isBlank() ? null : parse(s, false);
+    // ------------------------------------------------------------------ 個別の変形プロパティ（CSS Transforms 2 §5）
+
+    /** {@code translate: <length-percentage> [<length-percentage> <length>?]?}。z は 2D では使わない。 */
+    private static Matrix2D translateProperty(String v, double w, double h) {
+        String[] p = tokens(v);
+        if (p == null || p.length > 3) return null;
+        double x = value(p[0], Arg.LENGTH, true, w);
+        double y = p.length > 1 ? value(p[1], Arg.LENGTH, true, h) : 0;
+        if (p.length > 2 && Double.isNaN(value(p[2], Arg.LENGTH, true, Double.NaN))) return null;
+        return Double.isNaN(x) || Double.isNaN(y) ? null : Matrix2D.translate(x, y);
     }
 
-    /** 関数の並びを読む。読めなければ null。 */
-    private static Matrix2D parse(String s, boolean css) {
+    /** {@code rotate: <angle> | z <angle>}（軸が z のものだけ。ほかの軸は 3D）。 */
+    private static Matrix2D rotateProperty(String v) {
+        String[] p = tokens(v);
+        if (p == null) return null;
+        String angle;
+        if (p.length == 1) angle = p[0];
+        else if (p.length == 2 && p[0].equals("z")) angle = p[1];
+        else if (p.length == 2 && p[1].equals("z")) angle = p[0];
+        else if (p.length == 4 && number(p[0]) == 0 && number(p[1]) == 0 && number(p[2]) > 0) angle = p[3];
+        else return null;
+        double deg = value(angle, Arg.ANGLE, true, 0);
+        return Double.isNaN(deg) ? null : Matrix2D.rotate(Math.toRadians(deg));
+    }
+
+    /** {@code scale: [<number> | <percentage>]{1,3}}（z の拡大は 2D では使わない）。 */
+    private static Matrix2D scaleProperty(String v) {
+        String[] p = tokens(v);
+        if (p == null || p.length > 3) return null;
+        double sx = factor(p[0]);
+        double sy = p.length > 1 ? factor(p[1]) : sx;
+        if (p.length > 2 && Double.isNaN(factor(p[2]))) return null;
+        return Double.isNaN(sx) || Double.isNaN(sy) ? null : Matrix2D.scale(sx, sy);
+    }
+
+    private static double factor(String p) {
+        double percent = CssUnits.percent(p);
+        return Double.isNaN(percent) ? number(p) : percent / 100;
+    }
+
+    /** 空白で区切った小文字の字句。{@code none}・空・null は null。 */
+    private static String[] tokens(String v) {
+        if (blank(v)) return null;
+        String t = v.trim().toLowerCase(Locale.ROOT);
+        return t.equals("none") ? null : t.split("\\s+");
+    }
+
+    // ------------------------------------------------------------------ transform-origin
+
+    /**
+     * {@code transform-origin} の箱の左上からの位置 {@code {x, y}}（{@code w × h} は参照の箱の大きさ）。読めなければ null。{@code css} でなければ
+     * 提示属性の字句（単位の無い数を px として読む）。3 つ目の値（z）は長さであることだけを確かめる。
+     */
+    static double[] origin(String v, boolean css, double w, double h) {
+        if (blank(v)) return null;
+        String[] p = v.trim().toLowerCase(Locale.ROOT).split("\\s+");
+        if (p.length > 3) return null;
+        if (p.length == 3 && (isKeyword(p[2]) || Double.isNaN(value(p[2], Arg.LENGTH, css, Double.NaN)))) return null;
+        String a = p[0], b = p.length > 1 ? p[1] : "center";
+        if (p.length == 1 && (a.equals("top") || a.equals("bottom"))) {
+            b = a;
+            a = "center";
+        } else if (a.equals("top") || a.equals("bottom") || b.equals("left") || b.equals("right")) {
+            if (!isKeyword(a) || !isKeyword(b)) return null; // 順を入れ替えられるのは語の組だけ（top 50% は誤り）
+            String s = a;
+            a = b;
+            b = s;
+        }
+        double x = position(a, css, w, "left", "right"), y = position(b, css, h, "top", "bottom");
+        return Double.isNaN(x) || Double.isNaN(y) ? null : new double[]{x, y};
+    }
+
+    private static boolean isKeyword(String s) {
+        return switch (s) {
+            case "left", "right", "top", "bottom", "center" -> true;
+            default -> false;
+        };
+    }
+
+    /** 1 軸の位置（{@code start}・{@code end} はその軸の語。他の軸の語は NaN）。 */
+    private static double position(String s, boolean css, double size, String start, String end) {
+        if (s.equals(start)) return 0;
+        if (s.equals("center")) return size / 2;
+        if (s.equals(end)) return size;
+        if (isKeyword(s)) return Double.NaN;
+        return value(s, Arg.LENGTH, css, size);
+    }
+
+    // ------------------------------------------------------------------ 変換の関数の並び
+
+    /** 関数の並びを読む（{@code w × h} は割合の基準）。読めなければ null。 */
+    private static Matrix2D parse(String s, boolean css, double w, double h) {
         Matrix2D m = Matrix2D.IDENTITY;
         int i = 0;
         int n = s.length();
@@ -60,7 +202,7 @@ final class SvgTransforms {
             if (close < 0) return null;
             String[] raw = split(s.substring(i + 1, close), css);
             i = close + 1;
-            Matrix2D t = raw == null ? null : function(name, raw, css);
+            Matrix2D t = raw == null ? null : function(name, raw, css, w, h);
             if (t == null) return null;
             m = m.multiply(t);
             any = true;
@@ -77,8 +219,8 @@ final class SvgTransforms {
         return parts;
     }
 
-    /** 関数 1 つ。引数の数・種類が合わない・知らない関数は null。 */
-    private static Matrix2D function(String name, String[] raw, boolean css) {
+    /** 関数 1 つ。引数の数・種類が合わない・知らない関数は null。移動の割合は {@code w}（x）・{@code h}（y）に対して。 */
+    private static Matrix2D function(String name, String[] raw, boolean css, double w, double h) {
         Arg kind = switch (name) {
             case "translate", "translatex", "translatey" -> Arg.LENGTH;
             case "rotate", "skewx", "skewy", "skew" -> Arg.ANGLE;
@@ -86,8 +228,9 @@ final class SvgTransforms {
         };
         double[] a = new double[raw.length];
         for (int i = 0; i < raw.length; i++) {
+            double ref = name.equals("translatey") || name.equals("translate") && i == 1 ? h : w;
             // SVG の rotate(a cx cy) の中心は数。CSS の rotate は引数 1 つ
-            a[i] = value(raw[i].toLowerCase(Locale.ROOT), css ? kind : Arg.NUMBER, css);
+            a[i] = value(raw[i].toLowerCase(Locale.ROOT), css ? kind : Arg.NUMBER, css, ref);
             if (Double.isNaN(a[i])) return null;
         }
         return switch (name) {
@@ -112,28 +255,38 @@ final class SvgTransforms {
     }
 
     /**
-     * 引数 1 つ（長さは px、角度は度に揃える。単位は {@link CssUnits} で読む）。SVG の字句は単位の無い数だけ。CSS の長さと角度は単位が要る
-     * （0 は省ける）。読めなければ NaN。
+     * 値 1 つ（長さは px、角度は度に揃える。単位は {@link CssUnits} で読む）。{@code css} でなければ単位の無い数だけ（長さの提示属性は px の数も
+     * 読む）。CSS の長さと角度は単位が要る（0 は省ける）。長さの割合は {@code ref} に対して（NaN なら割合を読まない）。読めなければ NaN。
      */
-    private static double value(String p, Arg kind, boolean css) {
+    private static double value(String p, Arg kind, boolean css, double ref) {
+        double percent = CssUnits.percent(p);
+        if (!Double.isNaN(percent)) return kind == Arg.LENGTH ? percent / 100 * ref : Double.NaN; // 割合を読まない所は ref が NaN
         int at = CssUnits.unitStart(p);
-        double v;
-        try {
-            v = Double.parseDouble(p.substring(0, at));
-        } catch (NumberFormatException e) {
-            return Double.NaN;
-        }
-        if (!Double.isFinite(v)) return Double.NaN;
-        if (at == p.length()) return kind == Arg.NUMBER || v == 0 ? v : Double.NaN;
-        if (!css) return Double.NaN;
+        double v = number(p.substring(0, at));
+        if (Double.isNaN(v)) return Double.NaN;
+        if (at == p.length()) return kind == Arg.NUMBER || v == 0 || !css && kind == Arg.LENGTH ? v : Double.NaN;
         String unit = p.substring(at);
         return switch (kind) {
             case LENGTH -> CssUnits.absolutePx(v, unit); // 字・ビューポートに依る長さは読まない
             case ANGLE -> {
-                Double deg = CssUnits.degrees(v, unit);
+                Double deg = css ? CssUnits.degrees(v, unit) : null;
                 yield deg == null ? Double.NaN : deg;
             }
             case NUMBER -> Double.NaN;
         };
+    }
+
+    private static double number(String s) {
+        if (s.isEmpty() || s.indexOf('%') >= 0) return Double.NaN;
+        try {
+            double v = Double.parseDouble(s);
+            return Double.isFinite(v) ? v : Double.NaN;
+        } catch (NumberFormatException e) {
+            return Double.NaN;
+        }
+    }
+
+    private static boolean blank(String s) {
+        return s == null || s.isBlank();
     }
 }

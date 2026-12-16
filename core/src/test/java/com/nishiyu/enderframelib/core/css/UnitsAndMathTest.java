@@ -55,6 +55,19 @@ class UnitsAndMathTest {
         assertEquals(CssUnits.Axis.WIDTH, CssUnits.physical(CssUnits.Axis.BLOCK, true));
     }
 
+    /** 割合の字句は {@code %} の前の数（M9-3B ②。単位の名前の照合を CssUnits の 1 か所に置く）。数でない・Java だけの字句は NaN。 */
+    @Test
+    void percentReadsTheNumberBeforeTheSign() {
+        assertEquals(50.0, CssUnits.percent("50%"), 1e-9);
+        assertEquals(-12.5, CssUnits.percent("-12.5%"), 1e-9);
+        assertEquals(0.5, CssUnits.percent(".5%"), 1e-9);
+        assertTrue(Double.isNaN(CssUnits.percent("50")));
+        assertTrue(Double.isNaN(CssUnits.percent("%")));
+        assertTrue(Double.isNaN(CssUnits.percent("1d%")));
+        assertTrue(Double.isNaN(CssUnits.percent("Infinity%")));
+        assertTrue(Double.isNaN(CssUnits.percent("5px%")));
+    }
+
     @Test
     void oneMathReaderTypesAndEvaluatesEveryFunction() {
         CssMath.Node n = CssMath.parse("calc(1px + 2px * 3)");

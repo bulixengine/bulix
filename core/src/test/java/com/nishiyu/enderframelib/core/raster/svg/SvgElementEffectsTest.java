@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.raster.svg;
 
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import org.junit.jupiter.api.Test;
 
@@ -192,17 +194,29 @@ class SvgElementEffectsTest {
         clear(p, 20, 20);
     }
 
-    /** 変換の字句: CSS の単位（px・in・deg・turn）と大文字・小文字を問わない関数名。CSS の割合・単位の無い角度は無効で属性へ戻る。 */
+    /**
+     * 変換の字句: CSS の単位（px・in・deg・turn）と大文字・小文字を問わない関数名。CSS の移動の割合は参照の箱（既定は view-box）に対して読み、単位の
+     * 無い角度は無効で属性へ戻る。
+     */
     @Test
     void transformSyntax() {
-        assertEquals(10, SvgTransforms.of("translate(10px, 5px)", null).e(), 1e-9);
-        assertEquals(96, SvgTransforms.of("translateX(1in)", null).e(), 1e-9);
-        assertEquals(-1, SvgTransforms.of("rotate(0.5turn)", null).a(), 1e-9);
-        assertEquals(Math.tan(Math.toRadians(30)), SvgTransforms.of("skewx(30deg)", null).c(), 1e-9);
-        assertEquals(7, SvgTransforms.of("translate(50%)", "translate(7)").e(), 1e-9);
-        assertEquals(7, SvgTransforms.of("rotate(90)", "translate(7)").e(), 1e-9);
-        assertNull(SvgTransforms.of("none", "translate(7)"));
+        assertEquals(10, transform("translate(10px, 5px)", null).e(), 1e-9);
+        assertEquals(96, transform("translateX(1in)", null).e(), 1e-9);
+        assertEquals(-1, transform("rotate(0.5turn)", null).a(), 1e-9);
+        assertEquals(Math.tan(Math.toRadians(30)), transform("skewx(30deg)", null).c(), 1e-9);
+        assertEquals(100, transform("translate(50%)", "translate(7)").e(), 1e-9); // 箱 200×100 の幅の半分
+        assertEquals(25, transform("translate(0, 25%)", null).f(), 1e-9);
+        assertEquals(7, transform("rotate(90)", "translate(7)").e(), 1e-9);
+        assertNull(transform("none", "translate(7)"));
         assertEquals(3, SvgTransforms.attribute("translate(3,4) skewX(0)").e(), 1e-9);
         assertNull(SvgTransforms.attribute("skewX(45deg)"));
+        assertNull(SvgTransforms.attribute("translate(50%)"));
+    }
+
+    /** 要素の CSS の {@code transform} が {@code css}、属性が {@code attribute} の変換（参照の箱は 200×100）。 */
+    private static Matrix2D transform(String css, String attribute) {
+        HtmlNode el = new HtmlNode("rect");
+        if (attribute != null) el.setAttribute("transform", attribute);
+        return SvgTransforms.of(el, name -> name.equals("transform") ? css : null, kind -> new double[]{0, 0, 200, 100});
     }
 }
