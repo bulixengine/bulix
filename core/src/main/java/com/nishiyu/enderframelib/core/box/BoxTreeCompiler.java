@@ -9,6 +9,7 @@ import com.nishiyu.enderframelib.core.dom.node.ChangeKind;
 import com.nishiyu.enderframelib.core.dom.node.ChangeLedger;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
+import com.nishiyu.enderframelib.core.raster.svg.SvgReference;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,6 +17,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * 入力側の増分コンパイラ（Engine v3 M2a。計画書 §3.3 A）。{@code (DOM, 凍結した ChangeLedger, 前回の BoxNode 木) → BoxNode 木}。
@@ -82,6 +84,10 @@ public final class BoxTreeCompiler {
     private StackingMotion stackingMotion = StackingMotion.NONE;
     /** ビューの画像の読み方（M3f-8・M9-3B。{@link #images}）。置換要素と背景・マスクの層の写しを作るときに引く。 */
     private ViewImages images;
+    /** 文書の中の参照（{@code clip-path}・{@code mask-image} の {@code url(#id)}）の参照先と引く要素（M9-3B ②）。 */
+    private final PaintReferences references = new PaintReferences();
+    /** 層の画像の写しが {@code #id} を引く口（要素ごとに作らない）。 */
+    private final Function<String, SvgReference> resolveReference = references::resolve;
 
     // ---- 1 回のコンパイルの間だけ使う（凍結した台帳から作る） ----
     private final Map<HtmlNode, Integer> self = new IdentityHashMap<>();
@@ -209,6 +215,8 @@ public final class BoxTreeCompiler {
         BoxNode prevRoot = root != null && root.node == domRoot ? root : null;
         boolean full = readLedger(ledger) || prevRoot == null;
         StyleSheet sheet = styles.sheet();
+        references.begin(domRoot, sheet, full);
+        if (!full) references.stale(domRoot, ledger, node -> markSelf(node, SELF_BOX)); // 参照先が変わった要素を作り直す
         boolean resolved = !full && styles != compiledWith;
         // カウンタは文書順に値を積み直すので、解き直すなら全ての節を解き直す（restyleContainers と同じ）
         if (resolved && nonLocal.counters()) full = true;
@@ -493,10 +501,13 @@ public final class BoxTreeCompiler {
         // Top Layer の表示順（M9-2A。対話状態の写し。開閉・開き直しは対話状態の変化として台帳がこの節を届ける）
         int topLayer = kind == BoxKind.NONE || n.nodeType != NodeType.ELEMENT || !topLayerCapable(n, popover) ? 0 : topLayerOrder(n);
         // 背景・マスクの画像の大きさと SVG の文書（M9-3B。置換要素と同じビューの読み方から。画像が届いたらビューが REPLACED で知らせる）
+        // 文書の中の <clipPath>・<mask> の参照先の写し（M9-3B ②。参照先が変わったら PaintReferences#stale が作り直させる）
+        SvgReference clipRef = kind == BoxKind.NONE || kind == BoxKind.TEXT || n.nodeType != NodeType.ELEMENT
+                ? null : domSame ? prev.extras.clip() : references.track(n, style);
         LayerImages layerImages = kind == BoxKind.NONE || kind == BoxKind.TEXT ? null
-                : domSame ? prev.extras.images() : LayerImages.of(style, images, prev != null ? prev.extras.images() : null);
+                : domSame ? prev.extras.images() : LayerImages.of(style, images, resolveReference, prev != null ? prev.extras.images() : null);
         BoxExtras extras = BoxExtras.of(replaced, marker, MarkerBoxes.NO_ORDINAL, TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE), popover,
-                firstLine, backdrop, topLayer, anchorScroll, layerImages, prev != null ? prev.extras : null);
+                firstLine, backdrop, topLayer, anchorScroll, layerImages, clipRef, prev != null ? prev.extras : null);
         // 走っている補間の重ねの文脈（M3g-7。集合が変わった節は台帳の MOTION で届く）
         boolean motionStacking = kind != BoxKind.NONE && n.nodeType == NodeType.ELEMENT
                 && stackingMotion.has(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT);

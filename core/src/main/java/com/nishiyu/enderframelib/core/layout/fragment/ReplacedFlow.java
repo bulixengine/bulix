@@ -66,7 +66,7 @@ final class ReplacedFlow implements FormattingEngine {
 
     /** 固有の比だけを持ち、固有の幅も高さも持たない SVG か（{@code viewBox} だけの SVG）。 */
     private static boolean ratioOnly(ReplacedInput r) {
-        return vector(r) && !(r.width() > 0) && !(r.height() > 0) && r.ratio() > 0;
+        return vector(r) && !(r.width() >= 0) && !(r.height() >= 0) && r.ratio() > 0;
     }
 
     /** 内容ボックスの内在の {幅, 高さ}、内在の比（画像類だけ。持たなければ NaN）、包含ブロックの幅いっぱいか（3D の場面）。 */
@@ -102,13 +102,15 @@ final class ReplacedFlow implements FormattingEngine {
      * 固有の寸法の欠けた SVG の大きさ（CSS Images 3 §5.2 の既定の大きさの決め方で、指定の寸法が無いとき）: 片方の寸法があれば比で他方を、
      * 比が無ければ既定の物の大きさ 300 x 150 の側で補う。比だけなら包含ブロックの幅に広がる印を立てる（幅はレイアウトが使える幅で決め、
      * 内在サイズの問い合わせには既定の幅 300 を答える）。どれも無ければ 300 x 150。以前は文書の中の svg と画像としての SVG の欠けた寸法を
-     * 300 x 150 で埋め、{@code viewBox} だけの svg が包含ブロックの幅に広がらなかった（WPT {@code align-items-007} ほか）。
+     * 300 x 150 で埋め、{@code viewBox} だけの svg が包含ブロックの幅に広がらなかった（WPT {@code align-items-007} ほか）。寸法 0 は欠けた寸法では
+     * ない（{@code <svg height="0">} は高さ 0。以前は 150 で埋めた。M9-3B ②）。
      */
     private static Intrinsic defaultSized(ReplacedInput r) {
         float w = r.width(), h = r.height(), ratio = r.ratio();
         boolean hasRatio = ratio > 0;
-        if (w > 0) return new Intrinsic(w, hasRatio ? w / ratio : DEFAULT_H, r.ratio(), false);
-        if (h > 0) return new Intrinsic(hasRatio ? h * ratio : DEFAULT_W, h, r.ratio(), false);
+        if (w >= 0 && h >= 0) return new Intrinsic(w, h, r.ratio(), false);
+        if (w >= 0) return new Intrinsic(w, hasRatio ? w / ratio : DEFAULT_H, r.ratio(), false);
+        if (h >= 0) return new Intrinsic(hasRatio ? h * ratio : DEFAULT_W, h, r.ratio(), false);
         if (hasRatio) return new Intrinsic(DEFAULT_W, DEFAULT_W / ratio, ratio, true);
         return new Intrinsic(DEFAULT_W, DEFAULT_H, Float.NaN, false);
     }

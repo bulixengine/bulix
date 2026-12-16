@@ -99,16 +99,9 @@ public final class SvgRenderer {
                                  Map<HtmlNode, Map<String, String>> declared) {
         int w = Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxW));
         int h = Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxH));
-        CanvasRenderingContext2D ctx = new CanvasRenderingContext2D(w, h);
-        if (fonts != null) ctx.fonts(fonts);
-        SvgRenderer r = new SvgRenderer(ctx);
-        r.fonts = fonts;
-        r.declared = declared;
-        r.collectIds(svg, 0);
-        Style root = new Style();
-        root.set("color", ColorParser.format(currentColor));
-        root.set("fill", "black");
-        root.set("stroke", "none");
+        SvgRenderer r = start(svg, w, h, fonts, declared);
+        CanvasRenderingContext2D ctx = r.ctx;
+        Style root = rootStyle(currentColor);
         SvgSize.Size size = SvgSize.of(svg);
         double docW = !Double.isNaN(size.width()) ? size.width() : viewportW > 0 ? viewportW : 300;
         double docH = !Double.isNaN(size.height()) ? size.height() : viewportH > 0 ? viewportH : 150;
@@ -126,9 +119,43 @@ public final class SvgRenderer {
             ctx.rect(vb[0], vb[1], vb[2], vb[3]);
             ctx.clip(false);
         }
-        if (!SvgSize.viewBoxDisablesRendering(svg)) r.renderChildren(svg, r.styleFor(svg, root), 0); // 幅か高さが 0 の viewBox は描かない
+        if (!SvgSize.viewBoxDisablesRendering(svg) && docW > 0 && docH > 0) r.renderChildren(svg, r.styleFor(svg, root), 0); // 幅か高さが 0 は描かない
         ctx.restore();
         return ctx.bitmap();
+    }
+
+    /**
+     * 容器 {@code container}（{@code <mask>} など。{@link SvgReference}）の子を {@code pxW × pxH} に描く。{@code toPixels} は容器の中身の座標から画素への
+     * 変換、{@code vpW × vpH} は長さの割合の基準（M9-3B ②）。
+     */
+    static Pixmap renderContent(HtmlNode container, int pxW, int pxH, Matrix2D toPixels, double vpW, double vpH, int currentColor,
+                                FontResolver fonts, Map<HtmlNode, Map<String, String>> declared) {
+        SvgRenderer r = start(container, Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxW)), Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxH)),
+                fonts, declared);
+        r.vpW = vpW;
+        r.vpH = vpH;
+        r.ctx.setTransform(toPixels);
+        r.renderChildren(container, r.styleFor(container, rootStyle(currentColor)), 0);
+        return r.ctx.bitmap();
+    }
+
+    private static SvgRenderer start(HtmlNode root, int w, int h, FontResolver fonts, Map<HtmlNode, Map<String, String>> declared) {
+        CanvasRenderingContext2D ctx = new CanvasRenderingContext2D(w, h);
+        if (fonts != null) ctx.fonts(fonts);
+        SvgRenderer r = new SvgRenderer(ctx);
+        r.fonts = fonts;
+        r.declared = declared;
+        r.collectIds(root, 0);
+        return r;
+    }
+
+    /** 根の継ぐ値（{@code currentColor}・既定の塗りと線）。 */
+    private static Style rootStyle(int currentColor) {
+        Style root = new Style();
+        root.set("color", ColorParser.format(currentColor));
+        root.set("fill", "black");
+        root.set("stroke", "none");
+        return root;
     }
 
     /**
@@ -253,6 +280,7 @@ public final class SvgRenderer {
         SvgSize.Size size = SvgSize.of(el);
         double w = Double.isNaN(size.width()) ? vpW : size.width();
         double h = Double.isNaN(size.height()) ? vpH : size.height();
+        if (!(w > 0) || !(h > 0)) return; // 幅か高さが 0 の svg は描かない（SVG 1.1 §7.7）
         double[] vb = SvgSize.viewBox(el);
         double pw = vpW, ph = vpH;
         if (vb != null) {
@@ -508,16 +536,10 @@ public final class SvgRenderer {
             if (bb == null) return;
             base = Matrix2D.translate(bb[0], bb[1]).multiply(Matrix2D.scale(bb[2] - bb[0], bb[3] - bb[1]));
         }
-        Matrix2D cpt = parseTransform(cp.getAttribute("transform"));
-        if (cpt != null) base = base.multiply(cpt);
-        for (HtmlNode c : cp.children()) {
-            if (c.nodeType != NodeType.ELEMENT || !SHAPES.contains(c.tag)) continue;
-            Path2D sp = SvgShapes.path(c, vpW, vpH);
-            if (sp == null) continue;
-            Matrix2D ct = parseTransform(c.getAttribute("transform"));
-            clip.append(sp, ct == null ? base : base.multiply(ct));
-        }
-        ctx.clip(clip, "evenodd".equals(st.local("clip-rule")));
+        // 子の形と塗りの規則は文書の要素の url(#id) と同じ読み方（SvgClipPaths。M9-3B ②）。子が 1 つならその子の clip-rule
+        List<SvgClipPaths.Child> kids = SvgClipPaths.children(cp, declared, ids, vpW, vpH);
+        for (SvgClipPaths.Child c : kids) clip.append(c.path(), base);
+        ctx.clip(clip, kids.size() == 1 ? kids.getFirst().evenOdd() : "evenodd".equals(st.local("clip-rule")));
     }
 
     // ------------------------------------------------------------------ スタイル

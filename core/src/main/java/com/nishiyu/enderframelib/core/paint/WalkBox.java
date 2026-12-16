@@ -59,6 +59,8 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     LayerSpec spec;
     OpList maskOps;
     boolean specDone;
+    /** マスクを持つのに、どの層も描かない（読めない画像・{@code <mask>} でない参照。何も通さないので箱と子孫を描かない。M9-3B ②）。 */
+    boolean maskedOut;
     /** 自分の錨（まだ組んでいなければ null）と、描く前に先に組んだか（{@code ::backdrop} の親。描くときに使う）。 */
     private WalkAnchor anchor;
     private boolean anchorEarly;

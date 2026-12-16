@@ -1,0 +1,161 @@
+package com.nishiyu.enderframelib.core.box;
+
+import com.nishiyu.enderframelib.core.css.ClipPath;
+import com.nishiyu.enderframelib.core.css.ImageLayers;
+import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.StyleSheet;
+import com.nishiyu.enderframelib.core.dom.node.ChangeLedger;
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.raster.svg.SvgReference;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+
+/**
+ * 箱の組み立てが文書の中の参照（{@code clip-path: url(#id)}・{@code mask-image: url(#id)}）を解き、参照先が変わったときに参照する要素を
+ * 作り直すための表（M9-3B ②。ビュー 1 つの {@link BoxTreeCompiler} が 1 つ持つ）。
+ *
+ * <p>id ごとに、前回解いた参照先の要素とその写し（{@link SvgReference}。同じ id を引く要素が共有する）と、引く要素の集合を覚える。凍結した台帳の
+ * 変化が参照先の部分木に入るか、id の指す要素が替わったら（挿入・削除・{@code id} の付け替え）、写しを捨てて引く要素を作り直させる
+ * （{@link #stale}）。台帳の節ごとに祖先を辿るので、費用は変化の数 × 深さと参照の id の数に比例し、文書の大きさに依らない。参照の無い文書は
+ * 何もしない。</p>
+ */
+final class PaintReferences {
+
+    /** id 1 つ: 前回の参照先と写し、引く要素。 */
+    private static final class Entry {
+        HtmlNode target;
+        SvgReference ref;
+        boolean resolved;
+        final Set<HtmlNode> referrers = Collections.newSetFromMap(new IdentityHashMap<>());
+    }
+
+    private final Map<String, Entry> byId = new HashMap<>();
+    private final Map<HtmlNode, String[]> byReferrer = new IdentityHashMap<>();
+    private HtmlNode root;
+    private StyleSheet sheet;
+    /** 引く要素がこの数を超えたら、文書から外れた要素を掃いて次の閾を倍にする（外れた要素を覚え続けない。費用は均して 1 件あたり定数）。 */
+    private int sweepAt = 64;
+
+    /**
+     * 組み立ての始め: 根と文書のスタイルシート。全体を組む（{@code full}）・シートが替わったなら写しを全て引き直す（内容が同じなら写しは前回の参照。
+     * {@link SvgReference#of}）。
+     */
+    void begin(HtmlNode root, StyleSheet sheet, boolean full) {
+        this.root = root;
+        if (full || sheet != this.sheet) for (Entry e : byId.values()) e.resolved = false;
+        this.sheet = sheet;
+    }
+
+    /**
+     * 要素 {@code n}（スタイル {@code style}）の {@code clip-path} の参照先の写しを返し、{@code n} が引く id を覚え直す（参照を持たなくなった
+     * 要素は外す）。参照でない・{@code <clipPath>} でなければ null。
+     */
+    SvgReference track(HtmlNode n, Style style) {
+        String[] ids = idsOf(style);
+        if (ids == null && byReferrer.isEmpty()) return null; // 参照の無い文書（大半）は表を引かない
+        String[] old = ids == null ? byReferrer.remove(n) : byReferrer.put(n, ids);
+        if (old != null) for (String id : old) if (ids == null || !contains(ids, id)) drop(id, n);
+        if (ids == null) return null;
+        for (String id : ids) entry(id).referrers.add(n);
+        if (byReferrer.size() > sweepAt) sweep();
+        String clip = style.visual.clipPath != null ? style.visual.clipPath.reference() : null;
+        SvgReference r = clip != null ? resolve(clip) : null;
+        return r != null && r.isClipPath() ? r : null;
+    }
+
+    /** id の指す要素の写し（{@code <clipPath>}・{@code <mask>} でなければ null）。同じ組み立ての間と、変わらない間は同じ写しを返す。 */
+    SvgReference resolve(String id) {
+        Entry e = entry(id);
+        if (!e.resolved) {
+            e.target = root != null ? root.getElementById(id) : null;
+            e.ref = SvgReference.of(e.target, sheet, e.ref);
+            e.resolved = true;
+        }
+        return e.ref;
+    }
+
+    /**
+     * 凍結した台帳 {@code ledger} の変化で参照先が変わった id の写しを捨て、引く要素を {@code mark} へ渡す。参照先の部分木（自分を含む）の
+     * 変化と、id の指す要素の入れ替わりを見る。文書から外れた引く要素は忘れる。
+     */
+    void stale(HtmlNode root, ChangeLedger ledger, Consumer<HtmlNode> mark) {
+        if (byId.isEmpty() || ledger == null || ledger.frozenSize() == 0) return;
+        Map<HtmlNode, Entry> targets = new IdentityHashMap<>();
+        for (Entry e : byId.values()) if (e.target != null) targets.put(e.target, e);
+        List<Entry> moved = new ArrayList<>();
+        for (int i = 0, n = ledger.frozenSize(); i < n; i++) {
+            for (HtmlNode cur = ledger.frozenNode(i); cur != null && !targets.isEmpty(); cur = cur.parent()) {
+                Entry e = targets.remove(cur);
+                if (e != null) moved.add(e);
+            }
+        }
+        for (Map.Entry<String, Entry> m : byId.entrySet()) {
+            Entry e = m.getValue();
+            if (!moved.contains(e) && root.getElementById(m.getKey()) != e.target) moved.add(e);
+        }
+        for (Entry e : moved) {
+            e.resolved = false;
+            for (HtmlNode r : List.copyOf(e.referrers)) {
+                if (under(r, root)) mark.accept(r);
+                else forget(r);
+            }
+        }
+    }
+
+    private void sweep() {
+        for (HtmlNode r : List.copyOf(byReferrer.keySet())) if (!under(r, root)) forget(r);
+        sweepAt = Math.max(64, byReferrer.size() * 2);
+    }
+
+    private static boolean under(HtmlNode n, HtmlNode root) {
+        for (HtmlNode cur = n; cur != null; cur = cur.parent()) if (cur == root) return true;
+        return false;
+    }
+
+    private void forget(HtmlNode n) {
+        String[] ids = byReferrer.remove(n);
+        if (ids != null) for (String id : ids) drop(id, n);
+    }
+
+    private void drop(String id, HtmlNode n) {
+        Entry e = byId.get(id);
+        if (e != null && e.referrers.remove(n) && e.referrers.isEmpty()) byId.remove(id);
+    }
+
+    private Entry entry(String id) {
+        return byId.computeIfAbsent(id, k -> new Entry());
+    }
+
+    /** スタイルが引く文書の中の id（{@code clip-path} と {@code mask-image} の層）。無ければ null。 */
+    private static String[] idsOf(Style style) {
+        ClipPath clip = style.visual.clipPath;
+        ImageLayers mask = style.visual.maskImage;
+        if (clip == null && mask == null) return null;
+        String c = clip != null ? clip.reference() : null;
+        List<String> out = null;
+        if (c != null) (out = new ArrayList<>(2)).add(c);
+        if (mask != null && LayerImages.hasUrl(mask)) {
+            List<String> urls = new ArrayList<>(mask.size());
+            mask.collectUrls(urls);
+            for (String u : urls) {
+                String id = LayerImages.fragment(u);
+                if (id == null) continue;
+                if (out == null) out = new ArrayList<>(2);
+                if (!out.contains(id)) out.add(id);
+            }
+        }
+        return out == null ? null : out.toArray(String[]::new);
+    }
+
+    private static boolean contains(String[] ids, String id) {
+        for (String s : ids) if (s.equals(id)) return true;
+        return false;
+    }
+}

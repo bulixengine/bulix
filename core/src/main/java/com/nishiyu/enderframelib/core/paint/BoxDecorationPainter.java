@@ -463,7 +463,8 @@ public final class BoxDecorationPainter {
      * {@code mask-composite} が {@code add} でない層は、走査がマスクの層の中の層にまとめ、描画器が層の全体を演算で下の層の結果へ重ねる
      * （{@code LayerSpec#maskComposites}。M9-3B ②）。
      *
-     * LIMITATION(制約): {@code mask-border} と {@code mask-type} は読まない。README の "Not supported" に対応。
+     * LIMITATION(制約): {@code mask-border} は読まない。{@code mask-type} は文書の中の {@code <mask>} の参照の層だけが読む
+     * （{@link LayerImagePainter}。M9-3B ②）。
      */
     void drawMaskLayers(OpList elements, SceneLayer box, String id, ClipRect clip, Corners radii,
                                 BorderSpec border, float fontHVal, float ox, float oy) {

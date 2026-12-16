@@ -10,7 +10,10 @@ public final class SvgSize {
 
     private SvgSize() {}
 
-    /** {@code width} / {@code height} 属性（px）。無い・百分率なら NaN。 */
+    /**
+     * {@code width} / {@code height} 属性（px）。無い・百分率・負なら NaN。0 は寸法 0（要素を描かない。SVG 1.1 §7.7。以前は 0 も「無い」として
+     * 300×150 で埋め、{@code <svg height="0">} に {@code <defs>} を置いた文書で 150px の空きが出た。M9-3B ②）。
+     */
     public record Size(double width, double height) {}
 
     public static Size of(HtmlNode svg) {
@@ -20,7 +23,7 @@ public final class SvgSize {
     private static double absolute(String s) {
         if (s == null || s.trim().endsWith("%")) return Double.NaN;
         double v = length(s, Double.NaN, 0, 16);
-        return v > 0 ? v : Double.NaN;
+        return v >= 0 ? v : Double.NaN;
     }
 
     /** {@code [minX, minY, width, height]}。無い・不正（幅か高さが 0 以下）なら null。 */

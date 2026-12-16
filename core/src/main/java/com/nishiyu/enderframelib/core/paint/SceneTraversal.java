@@ -295,6 +295,7 @@ public final class SceneTraversal {
     private void emitStacking(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref) {
         boolean hasNode = box.layer.hasNode(); // 効果は自分を描くかに依らず、節を出す箱が掛ける（M9-2G）
         LayerSpec spec = hasNode ? layerOf(box) : null;
+        if (box.maskedOut) return; // マスクが何も通さない
         boolean valueControl = box.def.valueControl();
         Ctx cc = valueControl ? null : enterChildren(box, clip, parentId, pref);
         if (hasNode) drawOwn(box, clip, parentId, pref, spec);
@@ -322,8 +323,10 @@ public final class SceneTraversal {
     }
 
     /**
-     * 箱 {@code box} の層の指定（効果・マスク。1 度だけ求める）: マスクを持つなら、子を描く前にマスクの命令を作り、描く命令が無ければマスクを外す
-     * （以前は子を描いてから錨の項目へ載せ直していた。錨を組む前に決まるので、錨の項目は最初から指定を持つ）。
+     * 箱 {@code box} の層の指定（効果・マスク。1 度だけ求める）: マスクを持つなら、子を描く前にマスクの命令を作る（以前は子を描いてから錨の項目へ
+     * 載せ直していた。錨を組む前に決まるので、錨の項目は最初から指定を持つ）。描く命令が無ければ、どの層も透明な黒（読めない・読み込み中の画像、
+     * {@code <mask>} でない参照。CSS Masking 1 §7.1）なので、箱と子孫を描かない（{@link WalkBox#maskedOut}。以前はマスクを外して素のまま描いた。
+     * M9-3B ②）。
      */
     private LayerSpec layerOf(WalkBox box) {
         if (box.specDone) return box.spec;
@@ -335,6 +338,7 @@ public final class SceneTraversal {
             painter.drawMask(m, box.layer, box.x(), box.y(), WalkSupport.boxHasOwnNode(box));
             spec = spec.withMask(!m.isEmpty());
             box.maskOps = m.isEmpty() ? null : m;
+            box.maskedOut = m.isEmpty();
         }
         box.spec = spec;
         return spec;
