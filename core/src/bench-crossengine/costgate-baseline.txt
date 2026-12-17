@@ -37,7 +37,7 @@ surface_test.html hover | allocBytes=231702 drawn=600 elements=123 items=441 all
 surface_test.html scroll | allocBytes=122325 drawn=600 elements=123 items=439
 surface_test.html text | allocBytes=129382 drawn=600 elements=123 items=439
 animation_test.html hover | allocBytes=96955 drawn=600 elements=229 items=834 allocTol=7
-animation_test.html text | allocBytes=43723 drawn=600 elements=229 items=839
+animation_test.html text | allocBytes=42249 drawn=600 elements=229 items=839
 media_test.html text | allocBytes=39630 drawn=600 elements=331 items=1263 allocTol=25
 hud_test.html text | allocBytes=28805 drawn=600 elements=22 items=60
 item_block_test.html text | allocBytes=39312 drawn=600 elements=506 items=1801
