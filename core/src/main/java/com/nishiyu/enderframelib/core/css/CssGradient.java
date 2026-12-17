@@ -157,11 +157,11 @@ public final class CssGradient {
         if (!head.isEmpty() && !isColorStop(args.getFirst())) {
             first = 1;
             int i = 0;
-            Token lead = tokenOfWord(head.get(0));
+            Token lead = CssSyntax.soleToken(head.get(0));
             if (lead != null && lead.isIdent("to")) {
                 int sx = 0, sy = 0;
                 for (i = 1; i < head.size(); i++) {
-                    Token side = tokenOfWord(head.get(i));
+                    Token side = CssSyntax.soleToken(head.get(i));
                     if (side == null || side.type() != Type.IDENT) return null;
                     String word = side.value().toLowerCase(Locale.ROOT);
                     if (word.equals("in")) break;
@@ -208,7 +208,7 @@ public final class CssGradient {
             first = 1;
             List<CompiledLength> lengths = new ArrayList<>();
             for (int i = 0; i < head.size(); i++) {
-                Token t = tokenOfWord(head.get(i));
+                Token t = CssSyntax.soleToken(head.get(i));
                 String word = t != null && t.type() == Type.IDENT ? t.value().toLowerCase(Locale.ROOT) : null;
                 if ("in".equals(word)) {
                     space = interpolation(head, i);
@@ -262,11 +262,11 @@ public final class CssGradient {
         if (!head.isEmpty() && !isColorStop(args.getFirst())) {
             first = 1;
             for (int i = 0; i < head.size(); i++) {
-                Token t = tokenOfWord(head.get(i));
+                Token t = CssSyntax.soleToken(head.get(i));
                 String word = t != null && t.type() == Type.IDENT ? t.value().toLowerCase(Locale.ROOT) : null;
                 if ("from".equals(word)) {
                     if (i + 1 >= head.size()) return null;
-                    Double a = angleOf(tokenOfWord(head.get(++i)));
+                    Double a = angleOf(CssSyntax.soleToken(head.get(++i)));
                     if (a == null) return null;
                     from = a;
                 } else if ("at".equals(word)) {
@@ -295,7 +295,7 @@ public final class CssGradient {
     private static int positionEnd(List<List<ComponentValue>> head, int from) {
         int i = from;
         while (i < head.size()) {
-            Token p = tokenOfWord(head.get(i));
+            Token p = CssSyntax.soleToken(head.get(i));
             if (p != null && p.isIdent("in")) break;
             i++;
         }
@@ -314,7 +314,7 @@ public final class CssGradient {
 
     /** {@code head[inIndex]} が {@code in} の後ろの補間空間（{@code oklch longer hue}）。読めなければ null。 */
     private static Interpolation interpolation(List<List<ComponentValue>> head, int inIndex) {
-        Token in = tokenOfWord(head.get(inIndex));
+        Token in = CssSyntax.soleToken(head.get(inIndex));
         if (in == null || !in.isIdent("in") || inIndex + 1 >= head.size()) return null;
         StringBuilder sb = new StringBuilder();
         for (int i = inIndex + 1; i < head.size(); i++) {
@@ -330,10 +330,6 @@ public final class CssGradient {
             return null;
         }
         return new Interpolation(text, mixer);
-    }
-
-    private static Token tokenOfWord(List<ComponentValue> word) {
-        return word.size() == 1 ? CssSyntax.tokenOf(word.getFirst()) : null;
     }
 
     /** 角度（{@code 45deg} / {@code 0.5turn} / {@code 0}）を度にする。角度でなければ null。 */

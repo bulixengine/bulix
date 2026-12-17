@@ -135,7 +135,7 @@ final class Floats {
     static boolean is(BoxNode b) {
         if (b.kind.atomicInline() || b.kind.blockLevel()) {
             FloatSide f = b.style.box.floatValue;
-            return f != null && f != FloatSide.NONE && !OutOfFlow.is(b);
+            return f != null && f != FloatSide.NONE && !b.outOfFlowPositioned();
         }
         return false;
     }

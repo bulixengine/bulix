@@ -64,7 +64,7 @@ public final class BorderImageEdges {
         List<Edge> read = new ArrayList<>(4);
         boolean fill = false;
         for (List<ComponentValue> word : CssSyntax.splitOnWhitespace(CssSyntax.trim(CssSyntax.parseComponentValues(value)))) {
-            Token t = word.size() == 1 ? CssSyntax.tokenOf(word.getFirst()) : null;
+            Token t = CssSyntax.soleToken(word);
             if (t != null && t.type() == Type.IDENT && t.value().equalsIgnoreCase("fill")) {
                 fill = true;
                 continue;

@@ -124,19 +124,19 @@ final class InlineItems {
      * 同じく行の連なりの間に float として置く（M8-5 ③）。
      */
     static boolean splits(BoxNode n) {
-        return n.kind.blockLevel() && !OutOfFlow.is(n);
+        return n.kind.blockLevel() && !n.outOfFlowPositioned();
     }
 
     /** インライン要素（{@code display: contents} を含む）として中へ降りる箱か（文字・原子・行を割る箱・流れの外の箱でないもの）。 */
     static boolean descends(BoxNode k) {
-        return k.kind != BoxKind.NONE && k.kind != BoxKind.TEXT && !k.kind.atomicInline() && !OutOfFlow.is(k) && !splits(k);
+        return k.kind != BoxKind.NONE && k.kind != BoxKind.TEXT && !k.kind.atomicInline() && !k.outOfFlowPositioned() && !splits(k);
     }
 
     /** インライン要素 {@code n} の内容にある行を割る箱（ブロック・float）を、文書の順に {@code out} へ足す（項目の列と同じ規則）。 */
     static void collect(BoxNode n, List<BoxNode> out) {
         for (int i = 0, c = n.flow.size(); i < c; i++) {
             BoxNode k = n.flow.get(i);
-            if (k.kind == BoxKind.NONE || OutOfFlow.is(k)) continue;
+            if (k.kind == BoxKind.NONE || k.outOfFlowPositioned()) continue;
             if (splits(k)) out.add(k);
             else if (descends(k)) collect(k, out);
         }

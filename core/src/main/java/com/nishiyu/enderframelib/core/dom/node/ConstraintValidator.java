@@ -238,7 +238,7 @@ public final class ConstraintValidator {
         if (name == null || name.isEmpty()) {
             return element.hasAttribute("checked");
         }
-        HtmlNode root = getRoot(element);
+        HtmlNode root = TreeOps.root(element);
         List<HtmlElement> radios = new ArrayList<>();
         collectRadiosByName(root, name, radios);
         for (HtmlElement r : radios) {
@@ -299,11 +299,5 @@ public final class ConstraintValidator {
         } catch (NumberFormatException e) {
             return fallback;
         }
-    }
-
-    private static HtmlNode getRoot(HtmlNode node) {
-        HtmlNode cur = node;
-        while (cur.parent != null) cur = cur.parent;
-        return cur;
     }
 }

@@ -34,7 +34,7 @@ public final class DomEdits {
     void attach(HtmlDocument live, ViewHost host) {
         live.setDomChangeListener((node, attributeName) -> {
             if (attributeName != null) syncAttribute(node, attributeName, node.hasAttribute(attributeName));
-            if (attributeName != null && (isPresentationalAttribute(attributeName) || isPaintOnlyAttribute(node, attributeName))) {
+            if (attributeName != null && (DomUtils.restylesOnly(attributeName) || isPaintOnlyAttribute(node, attributeName))) {
                 view.requestRestyle(); // 描画だけの属性・文字の変更は、台帳から restyleAndUpdate が読む（K5b L1）
             } else if (attributeName == null && node.nodeType == NodeType.TEXT) {
                 view.requestRestyle();
@@ -150,10 +150,5 @@ public final class DomEdits {
         if (node.nodeType != NodeType.ELEMENT || node.tag == null || node.definition().part() != com.nishiyu.enderframelib.core.dom.element.ElementPart.GAUGE) return false;
         String n = name.toLowerCase(Locale.ROOT);
         return n.equals("value") || n.equals("min") || n.equals("max");
-    }
-
-    /** 書き換えても再スタイルだけで済む属性か（カスケードの入力にしかならない）。 */
-    private static boolean isPresentationalAttribute(String name) {
-        return "style".equalsIgnoreCase(name) || "class".equalsIgnoreCase(name) || "hidden".equalsIgnoreCase(name);
     }
 }

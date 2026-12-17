@@ -5,6 +5,7 @@ import static com.nishiyu.enderframelib.core.paint.gl.Gl.*;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.BufferDesc;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.BufferUsage;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.CullMode;
+import com.nishiyu.enderframelib.core.kernel.gpu.rhi.DirtyRanges;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuBindings;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuBuffer;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuCaps;
@@ -443,9 +444,8 @@ public final class GlDevice implements GpuDevice {
         final int[] buffers;
         final ByteBuffer[] maps;
         final boolean persistent;
-        final int[] dirtyLo, dirtyHi;
+        final DirtyRanges dirty;
         final int[] floatViews, intViews, halfViews, rgbaFloatViews, rgbaIntViews;
-        boolean explicitDirty;
         int lastFlushedSeg;
         boolean closed;
 
@@ -498,9 +498,7 @@ public final class GlDevice implements GpuDevice {
             gl.glBindBuffer(GL_ARRAY_BUFFER, prev);
 
             int n = this.buffers.length;
-            this.dirtyLo = new int[n];
-            this.dirtyHi = new int[n];
-            java.util.Arrays.fill(this.dirtyLo, Integer.MAX_VALUE);
+            this.dirty = new DirtyRanges(n, desc.size());
             this.floatViews = new int[n];
             this.intViews = new int[n];
             this.halfViews = new int[n];
@@ -510,31 +508,15 @@ public final class GlDevice implements GpuDevice {
 
         @Override
         public void markDirty(long offset, long length) {
-            if (offset < 0 || length < 0 || offset + length > desc.size()) {
-                throw new IllegalArgumentException("dirty range out of bounds: " + offset + " + " + length + " > " + desc.size());
-            }
-            explicitDirty = true;
-            if (length == 0) return;
-            int lo = (int) offset;
-            int hi = (int) (offset + length);
-            for (int s = 0; s < dirtyLo.length; s++) {
-                if (lo < dirtyLo[s]) dirtyLo[s] = lo;
-                if (hi > dirtyHi[s]) dirtyHi[s] = hi;
-            }
+            dirty.mark(offset, length);
         }
 
         void flushSegment(int cur) {
             int seg = persistent ? cur : 0;
-            if (!explicitDirty) {
-                copyToGpu(seg, 0, (int) desc.size());
-                lastFlushedSeg = seg;
-                return;
-            }
-            int lo = dirtyLo[seg], hi = dirtyHi[seg];
-            if (hi <= lo) return;
-            copyToGpu(seg, lo, hi - lo);
-            dirtyLo[seg] = Integer.MAX_VALUE;
-            dirtyHi[seg] = 0;
+            long r = dirty.pending(seg);
+            if (r < 0) return;
+            copyToGpu(seg, DirtyRanges.offset(r), DirtyRanges.length(r));
+            dirty.flushed(seg);
             lastFlushedSeg = seg;
         }
 
@@ -665,8 +647,8 @@ public final class GlDevice implements GpuDevice {
         public void upload(GpuTexture dst, int x, int y, int w, int h, ByteBuffer pixels) {
             live();
             GlTexture t = (GlTexture) dst;
-            t.contentOk();
-            t.checkRegion(x, y, w, h);
+            GpuTexture.checkContent(t, t.samples);
+            GpuTexture.checkRegion(t, x, y, w, h);
             int row = w * t.format.bytesPerPixel;
             if (pixels.remaining() < row * h) throw new IllegalArgumentException("画素が足りない: " + pixels.remaining() + " < " + row * h);
             // 行は上から（GL の装置も描画先とテクスチャの行を上から持つ。上下を返すのはウィンドウへ出す所だけ。M9-2G）
@@ -678,10 +660,10 @@ public final class GlDevice implements GpuDevice {
         public void copy(GpuTexture src, GpuTexture dst, int[] region) {
             live();
             GlTexture s = (GlTexture) src, d = (GlTexture) dst;
-            s.copyableOk();
+            GpuTexture.checkCopyable(s);
             if (s.format != d.format) throw new IllegalArgumentException("形式が違う: " + s.format + " / " + d.format);
-            s.checkRegion(region[0], region[1], region[2], region[3]);
-            d.checkRegion(region[0], region[1], region[2], region[3]);
+            GpuTexture.checkRegion(s, region[0], region[1], region[2], region[3]);
+            GpuTexture.checkRegion(d, region[0], region[1], region[2], region[3]);
             gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, s.fbo(null));
             gl.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, d.fbo(null));
             gl.glDisable(GL_SCISSOR_TEST);
@@ -695,8 +677,8 @@ public final class GlDevice implements GpuDevice {
         public void readback(GpuTexture src, int[] region, ByteBuffer dst) {
             live();
             GlTexture s = (GlTexture) src;
-            s.contentOk();
-            s.checkRegion(region[0], region[1], region[2], region[3]);
+            GpuTexture.checkContent(s, s.samples);
+            GpuTexture.checkRegion(s, region[0], region[1], region[2], region[3]);
             int row = region[2] * s.format.bytesPerPixel;
             if (dst.remaining() < row * region[3]) throw new IllegalArgumentException("出力が足りない");
             ByteBuffer tmp = direct(row * region[3]);

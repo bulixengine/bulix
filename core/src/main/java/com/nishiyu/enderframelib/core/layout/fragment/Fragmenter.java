@@ -169,7 +169,7 @@ final class Fragmenter {
             endsOut = false;
             return null;
         }
-        boolean blockChild = c.box != null && c.box.kind.blockLevel() && !Floats.is(c.box) && !OutOfFlow.is(c.box);
+        boolean blockChild = c.box != null && c.box.kind.blockLevel() && !Floats.is(c.box) && !c.box.outOfFlowPositioned();
         Style st = c.box != null ? c.box.style : parent;
         if (t == null) {
             touched = true;

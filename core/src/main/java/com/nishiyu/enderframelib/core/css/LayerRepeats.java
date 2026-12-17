@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * {@code background-repeat}・{@code mask-repeat} の算出値（{@code <repeat-style>#}。CSS Backgrounds 3 §3.4）を、層ごとの横・縦の敷き方に
@@ -52,7 +51,7 @@ public final class LayerRepeats {
     }
 
     private static Repeat repeat(List<List<ComponentValue>> words) {
-        String a = keyword(words.getFirst());
+        String a = CssSyntax.soleIdent(words.getFirst());
         if (words.size() == 1) {
             if ("repeat-x".equals(a)) return new Repeat(Style.REPEAT, Style.NO_REPEAT);
             if ("repeat-y".equals(a)) return new Repeat(Style.NO_REPEAT, Style.REPEAT);
@@ -60,7 +59,7 @@ public final class LayerRepeats {
             return s == Style.REPEAT ? BOTH : s == Style.NO_REPEAT ? NONE : new Repeat(s, s);
         }
         if (words.size() != 2) return BOTH;
-        Style x = style(a), y = style(keyword(words.get(1)));
+        Style x = style(a), y = style(CssSyntax.soleIdent(words.get(1)));
         if (x == Style.REPEAT && y == Style.REPEAT) return BOTH;
         return x == Style.NO_REPEAT && y == Style.NO_REPEAT ? NONE : new Repeat(x, y);
     }
@@ -73,11 +72,6 @@ public final class LayerRepeats {
             case "no-repeat" -> Style.NO_REPEAT;
             default -> Style.REPEAT;
         };
-    }
-
-    private static String keyword(List<ComponentValue> word) {
-        CssSyntax.Token t = word.size() == 1 ? CssSyntax.tokenOf(word.getFirst()) : null;
-        return t != null && t.type() == Type.IDENT ? t.value().toLowerCase(Locale.ROOT) : null;
     }
 
     /** 層 {@code i} の敷き方（短いリストは繰り返す）。値が null なら {@code repeat}。 */

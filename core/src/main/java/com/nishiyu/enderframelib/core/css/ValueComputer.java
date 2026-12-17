@@ -309,7 +309,7 @@ final class ValueComputer {
     private static float lineHeightBySyntax(String declared, float lineHeight, float fontSize, float rootFontSize, int viewportW,
                                             int viewportH, float lhBase) {
         List<ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(declared));
-        Token t = values.size() == 1 ? CssSyntax.tokenOf(values.getFirst()) : null;
+        Token t = CssSyntax.soleToken(values);
         if (t != null && t.type() == Type.NUMBER) {
             lineHeight = (float) (t.number() * fontSize);
         } else if (t != null && t.type() == Type.DIMENSION) {

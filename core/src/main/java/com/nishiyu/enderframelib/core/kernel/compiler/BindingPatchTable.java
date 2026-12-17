@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.kernel.compiler;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeIds;
-import com.nishiyu.enderframelib.core.kernel.memory.OffHeapColumns;
+import com.nishiyu.enderframelib.core.kernel.memory.OffHeapFloatColumn;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -26,7 +26,7 @@ public final class BindingPatchTable implements com.nishiyu.enderframelib.core.d
             "font-size"};
 
     private final NodeIds ids;
-    private OffHeapColumns.Floats[] columns = new OffHeapColumns.Floats[FIELD_COUNT];
+    private OffHeapFloatColumn[] columns = new OffHeapFloatColumn[FIELD_COUNT];
     private int columnLength;
     private final Map<String, int[]> patchesByKey = new HashMap<>();
     private int patchCount;
@@ -37,7 +37,7 @@ public final class BindingPatchTable implements com.nishiyu.enderframelib.core.d
         this.ids = ids;
         this.columnLength = Math.max(1, ids.capacity());
         for (int f = 0; f < FIELD_COUNT; f++) {
-            columns[f] = new OffHeapColumns.Floats(columnLength);
+            columns[f] = new OffHeapFloatColumn(columnLength);
             columns[f].fill(Float.NaN);
         }
     }
@@ -135,7 +135,7 @@ public final class BindingPatchTable implements com.nishiyu.enderframelib.core.d
             if (Float.isNaN(value)) return false;
             ensureCapacity(nodeId);
         }
-        OffHeapColumns.Floats col = columns[field];
+        OffHeapFloatColumn col = columns[field];
         if (Float.floatToRawIntBits(col.get(nodeId)) == Float.floatToRawIntBits(value)) return false;
         col.set(nodeId, value);
         return true;
@@ -191,9 +191,9 @@ public final class BindingPatchTable implements com.nishiyu.enderframelib.core.d
         if (nodeId < columnLength) return;
         int len = Math.max(nodeId + 1, columnLength * 2);
         for (int f = 0; f < FIELD_COUNT; f++) {
-            OffHeapColumns.Floats next = new OffHeapColumns.Floats(len);
-            next.fill(Float.NaN);
-            for (int i = 0; i < columnLength; i++) next.set(i, columns[f].get(i));
+            OffHeapFloatColumn next = new OffHeapFloatColumn(len);
+            next.fill(Float.NaN); // 広げた領域は「書かれていない」
+            next.copyPrefixFrom(columns[f], columnLength);
             columns[f] = next;
         }
         columnLength = len;

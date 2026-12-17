@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.vulkan;
 
+import com.nishiyu.enderframelib.core.kernel.gpu.rhi.DirtyRanges;
 import static com.nishiyu.enderframelib.core.paint.vulkan.VkConst.*;
 import static com.nishiyu.enderframelib.core.paint.vulkan.VkStack.putInt;
 import static com.nishiyu.enderframelib.core.paint.vulkan.VkStack.putLong;
@@ -13,7 +14,6 @@ import com.nishiyu.enderframelib.core.paint.vulkan.VkStructs.*;
 import java.lang.foreign.MemorySegment;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.util.Arrays;
 
 /**
  * {@link VkDevice} のバッファ（3 面リング）。CPU 側の写し（{@link #map}）へ書き、フレームの面へ汚れた範囲だけを写す。
@@ -24,14 +24,12 @@ final class VkBuffer implements GpuBuffer {
     final BufferDesc desc;
     final ByteBuffer shadow;
     final VkMappedBuffer[] segs;
-    final int[] dirtyLo;
-    final int[] dirtyHi;
+    final DirtyRanges dirty;
     final long[] floatViews;
     final long[] intViews;
     final long[] halfViews;
     final long[] rgbaFloatViews;
     final long[] rgbaIntViews;
-    boolean explicitDirty;
     boolean closed;
     private final VkDevice dev;
 
@@ -57,9 +55,7 @@ final class VkBuffer implements GpuBuffer {
         for (int i = 0; i < ringSize; i++) {
             this.segs[i] = VkMappedBuffer.create(dev.context(), dev.stack(), bytes, usageFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
         }
-        this.dirtyLo = new int[ringSize];
-        this.dirtyHi = new int[ringSize];
-        Arrays.fill(this.dirtyLo, Integer.MAX_VALUE);
+        this.dirty = new DirtyRanges(ringSize, desc.size());
         this.floatViews = new long[ringSize];
         this.intViews = new long[ringSize];
         this.halfViews = new long[ringSize];
@@ -73,30 +69,16 @@ final class VkBuffer implements GpuBuffer {
 
     @Override
     public void markDirty(long offset, long length) {
-        if (offset < 0 || length < 0 || offset + length > desc.size()) {
-            throw new IllegalArgumentException("dirty range out of bounds: " + offset + " + " + length + " > " + desc.size());
-        }
-        explicitDirty = true;
-        if (length == 0) return;
-        int lo = (int) offset;
-        int hi = (int) (offset + length);
-        for (int s = 0; s < segs.length; s++) {
-            if (lo < dirtyLo[s]) dirtyLo[s] = lo;
-            if (hi > dirtyHi[s]) dirtyHi[s] = hi;
-        }
+        dirty.mark(offset, length);
     }
 
     /** CPU 側の写しのうち面 {@code seg} に未反映の範囲（印が無ければ全体）を写す。 */
     void flushSegment(int seg) {
-        if (!explicitDirty) {
-            segs[seg].map.put(0, shadow, 0, (int) desc.size());
-            return;
-        }
-        int lo = dirtyLo[seg], hi = dirtyHi[seg];
-        if (hi <= lo) return;
-        segs[seg].map.put(lo, shadow, lo, hi - lo);
-        dirtyLo[seg] = Integer.MAX_VALUE;
-        dirtyHi[seg] = 0;
+        long r = dirty.pending(seg);
+        if (r < 0) return;
+        int lo = DirtyRanges.offset(r);
+        segs[seg].map.put(lo, shadow, lo, DirtyRanges.length(r));
+        dirty.flushed(seg);
     }
 
     /** 面 {@code seg} を形式 {@code fmt} で読むテクセルバッファのビュー（作ったら持ち続ける）。 */

@@ -6,12 +6,12 @@ import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
 import com.nishiyu.enderframelib.core.paint.model.CompositeOp;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
+import com.nishiyu.enderframelib.core.paint.model.FilterStage;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 
 import com.nishiyu.enderframelib.core.paint.software.FilterScratch.Plane;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -25,54 +25,6 @@ import java.util.List;
 final class LayerFx {
     private LayerFx() {}
 
-    private enum Kind { COLOR, BLUR, DROP }
-
-    private static final class Stage {
-        Kind kind;
-        float[] matrix;
-        float opacity = 1f;
-        float sigma, dx, dy;
-        int color;
-    }
-
-    /** 色の行列と {@code opacity()} の連続は 1 段に畳む。 */
-    private static List<Stage> stages(List<FilterOp> ops) {
-        List<Stage> out = new ArrayList<>();
-        for (FilterOp op : ops) {
-            switch (op.kind()) {
-                case COLOR_MATRIX, OPACITY -> {
-                    Stage s = out.isEmpty() || out.get(out.size() - 1).kind != Kind.COLOR ? null : out.get(out.size() - 1);
-                    if (s == null) {
-                        s = new Stage();
-                        s.kind = Kind.COLOR;
-                        out.add(s);
-                    }
-                    if (op.matrix() == null) { // OPACITY
-                        s.opacity *= op.amount();
-                    } else {
-                        s.matrix = s.matrix == null ? op.matrix() : FilterOp.optimize(List.of(FilterOp.color(s.matrix), FilterOp.color(op.matrix()))).get(0).matrix();
-                    }
-                }
-                case BLUR -> {
-                    Stage s = new Stage();
-                    s.kind = Kind.BLUR;
-                    s.sigma = op.amount();
-                    out.add(s);
-                }
-                case DROP_SHADOW -> {
-                    Stage s = new Stage();
-                    s.kind = Kind.DROP;
-                    s.sigma = op.amount();
-                    s.dx = op.dx();
-                    s.dy = op.dy();
-                    s.color = op.color();
-                    out.add(s);
-                }
-            }
-        }
-        return out;
-    }
-
     /**
      * {@code region} の範囲に描いた層 {@code pm} へ {@code ops} を順に掛け、結果を層に書き戻す。
      * ぼかしや影で広がった領域を返す（描画先の外へは出ない）。{@code map} は錨の姿勢の線形部 {@code {a, b, c, d}}。
@@ -81,15 +33,15 @@ final class LayerFx {
         int w = pm.width(), h = pm.height();
         Plane cur = fs.target.on(pm.pixels(), w, 0, 0, w, h)
                 .rect(Math.max(0, region[0]), Math.max(0, region[1]), Math.min(w, region[2]), Math.min(h, region[3]));
-        for (Stage st : stages(ops)) {
+        for (FilterStage st : FilterStage.of(ops)) {
             if (cur.isEmpty()) break;
-            switch (st.kind) {
-                case COLOR -> color(cur, st);
-                case BLUR -> {
-                    float sx = st.sigma * (float) Math.hypot(map[0], map[1]), sy = st.sigma * (float) Math.hypot(map[2], map[3]);
+            switch (st.kind()) {
+                case FilterStage.COLOR -> color(cur, st);
+                case FilterStage.BLUR -> {
+                    float sx = st.sigma() * (float) Math.hypot(map[0], map[1]), sy = st.sigma() * (float) Math.hypot(map[2], map[3]);
                     if (sx >= 0.05f || sy >= 0.05f) Blur.blur(cur, sx, sy, fs, cur);
                 }
-                case DROP -> drop(cur, st, map, fs);
+                case FilterStage.DROP -> drop(cur, st, map, fs);
             }
         }
         return new int[]{cur.x0, cur.y0, cur.x1, cur.y1};
@@ -117,9 +69,9 @@ final class LayerFx {
      * 色の行列と不透明度を、面の矩形の画素にその場でかける。画素の色は画素だけで決まるので、前の画素と同じ色は前の結果を写す（単色の塗り・
      * 文字の地は同じ色が続く。M9-2K P2）。不透明な画素はアルファで割る・掛けるのを省く（1 で割る・掛けるのと同じ値）。
      */
-    private static void color(Plane p, Stage st) {
-        final float[] m = st.matrix;
-        final float k = st.opacity;
+    private static void color(Plane p, FilterStage st) {
+        final float[] m = st.matrix();
+        final float k = st.opacity();
         final int[] px = p.px;
         Rows.forEach(p.y0, p.y1, (long) p.w() * p.h(), (ya, yb) -> {
             int last = 0, lastOut = 0;
@@ -172,16 +124,16 @@ final class LayerFx {
      * 影を落とす。層 {@code p} のアルファをぼかした形（作業用の面）を、箱の座標のずれ（画素に直したもの）だけずらして色を付け、元の層の下に
      * 敷く（層の画素へその場で。面の矩形は広がった範囲にする）。
      */
-    private static void drop(Plane p, Stage st, double[] m, FilterScratch fs) {
-        Plane blurred = Blur.blur(p, st.sigma * (float) Math.hypot(m[0], m[1]), st.sigma * (float) Math.hypot(m[2], m[3]), fs, null);
-        float ox = (float) (m[0] * st.dx + m[2] * st.dy);
-        float oy = (float) (m[1] * st.dx + m[3] * st.dy);
+    private static void drop(Plane p, FilterStage st, double[] m, FilterScratch fs) {
+        Plane blurred = Blur.blur(p, st.sigma() * (float) Math.hypot(m[0], m[1]), st.sigma() * (float) Math.hypot(m[2], m[3]), fs, null);
+        float ox = (float) (m[0] * st.dx() + m[2] * st.dy());
+        float oy = (float) (m[1] * st.dx() + m[3] * st.dy());
         int ex = (int) Math.ceil(Math.abs(ox)) + 1, ey = (int) Math.ceil(Math.abs(oy)) + 1;
         int w = p.gw, h = p.gh;
         int x0 = Math.max(0, Math.min(p.x0, blurred.x0) - ex), y0 = Math.max(0, Math.min(p.y0, blurred.y0) - ey);
         int x1 = Math.min(w, Math.max(p.x1, blurred.x1) + ex), y1 = Math.min(h, Math.max(p.y1, blurred.y1) + ey);
-        float ca = ((st.color >>> 24) & 0xFF) / 255f, cr = ((st.color >>> 16) & 0xFF) / 255f;
-        float cg = ((st.color >>> 8) & 0xFF) / 255f, cb = (st.color & 0xFF) / 255f;
+        float ca = ((st.color() >>> 24) & 0xFF) / 255f, cr = ((st.color() >>> 16) & 0xFF) / 255f;
+        float cg = ((st.color() >>> 8) & 0xFF) / 255f, cb = (st.color() & 0xFF) / 255f;
         final int px0 = p.x0, py0 = p.y0, px1 = p.x1, py1 = p.y1;
         final int[] px = p.px, bp = blurred.px;
         Rows.forEach(y0, y1, (long) (x1 - x0) * (y1 - y0), (ya, yb) -> {
@@ -390,10 +342,10 @@ final class LayerFx {
         if (area[2] <= area[0] || area[3] <= area[1]) return null;
         // 加工の入力は、ぼかしが届く範囲まで広げる
         float reach = 0f;
-        for (Stage st : stages(ops)) {
-            if (st.kind == Kind.BLUR || st.kind == Kind.DROP) {
-                reach += 3f * st.sigma * (float) Math.max(Math.hypot(map[0], map[1]), Math.hypot(map[2], map[3]))
-                        + (st.kind == Kind.DROP ? Math.abs(st.dx) + Math.abs(st.dy) : 0f);
+        for (FilterStage st : FilterStage.of(ops)) {
+            if (st.kind() != FilterStage.COLOR) {
+                reach += 3f * st.sigma() * (float) Math.max(Math.hypot(map[0], map[1]), Math.hypot(map[2], map[3]))
+                        + (st.kind() == FilterStage.DROP ? Math.abs(st.dx()) + Math.abs(st.dy()) : 0f);
             }
         }
         int m = (int) Math.ceil(reach) + 2;

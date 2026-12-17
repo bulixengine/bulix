@@ -46,14 +46,10 @@ public final class ViewportUnits {
         for (String suffix : SUFFIXES) {
             int end = at + suffix.length();
             if (v.regionMatches(true, at, suffix, 0, suffix.length())
-                    && (end >= v.length() || !isAsciiLetter(v.charAt(end)))) {
+                    && (end >= v.length() || !CssSyntax.isAsciiLetter(v.charAt(end)))) {
                 return true;
             }
         }
         return false;
-    }
-
-    private static boolean isAsciiLetter(char c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
     }
 }

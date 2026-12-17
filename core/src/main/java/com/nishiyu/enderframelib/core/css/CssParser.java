@@ -300,7 +300,7 @@ public final class CssParser {
         private static String importUrl(ComponentValue first) {
             if (first instanceof CssSyntax.Function f && f.is("url")) {
                 List<ComponentValue> args = CssSyntax.trim(f.args());
-                Token t = args.size() == 1 ? CssSyntax.tokenOf(args.getFirst()) : null;
+                Token t = CssSyntax.soleToken(args);
                 return t != null && t.type() == Type.STRING ? t.value() : null;
             }
             Token t = CssSyntax.tokenOf(first);

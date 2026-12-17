@@ -36,24 +36,6 @@ final class ItemProps {
         ItemProps() {
         }
 
-        private ItemProps(ItemProps src) {
-            this.content = src.content;
-            this.parentId = src.parentId;
-            this.parentKey = src.parentKey;
-            this.shadowBlur = src.shadowBlur;
-            this.shadowShape = src.shadowShape;
-            this.shaderGradient = src.shaderGradient;
-            this.shaderGradientLocal = src.shaderGradientLocal;
-            this.pointerEventsNone = src.pointerEventsNone;
-            this.skew = src.skew;
-            this.relativeOrigin = src.relativeOrigin;
-            this.fontFamily = src.fontFamily;
-            this.text = src.text;
-            this.figure = src.figure;
-            this.imageTiling = src.imageTiling;
-            this.objectPosition = src.objectPosition;
-        }
-
         ItemProps reset() {
             this.content = null;
             this.parentId = null;
@@ -77,8 +59,11 @@ final class ItemProps {
             return new ItemProps().parentId(parentId);
         }
 
+        /** 同じ中身の指定・ヒントを持つ新しい複製（写す欄は {@link #copyFrom} の 1 か所だけ。M6a-7 A1）。 */
         ItemProps copy() {
-            return new ItemProps(this);
+            ItemProps c = new ItemProps();
+            c.copyFrom(this);
+            return c;
         }
 
         /** {@code src} と同じ中身の指定・ヒントを写した作業用複製。 */

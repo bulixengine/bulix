@@ -273,6 +273,14 @@ public final class BoxNode {
         return b.pseudo == Pseudo.ANONYMOUS;
     }
 
+    /**
+     * 流れの外に出る箱（{@code position: absolute / fixed}）か。{@code display: none} の印と文字の箱は位置を持たないので除く。配置（流れから
+     * 外す）と行の中の場面の組み立て（行の箱に入れない）が同じ判定を読む（M6a-7 B2。位置の判定は {@code StyleFacts#outOfFlowPositioned}）。
+     */
+    public boolean outOfFlowPositioned() {
+        return kind != BoxKind.NONE && kind != BoxKind.TEXT && style.facts.outOfFlowPositioned;
+    }
+
     /** DOM に節を持たない箱（疑似要素・表の匿名の箱）か（{@link #pseudo} が {@link Pseudo#NONE} でない）。 */
     public boolean generated() {
         return pseudo != Pseudo.NONE;

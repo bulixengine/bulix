@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * {@code background-size}・{@code mask-size} の算出値（{@code <bg-size>#}。CSS Backgrounds 3 §3.9）を層ごとに 1 回だけ読んだ値（M9-3B）。
@@ -113,7 +112,7 @@ public final class LayerSizes {
     }
 
     private static Size size(List<List<ComponentValue>> words) {
-        String k = keyword(words.getFirst());
+        String k = CssSyntax.soleIdent(words.getFirst());
         if (words.size() == 1 && "cover".equals(k)) return COVER;
         if (words.size() == 1 && "contain".equals(k)) return CONTAIN;
         if (words.size() > 2) return AUTO;
@@ -124,14 +123,9 @@ public final class LayerSizes {
 
     /** {@code auto}・読めない語は null。 */
     private static LengthResolver.CompiledLength axis(List<ComponentValue> word) {
-        if (keyword(word) != null) return null;
+        if (CssSyntax.soleIdent(word) != null) return null;
         LengthResolver.CompiledLength c = LengthResolver.compile(CssSyntax.serialize(word), word);
         return c.unit() == LengthResolver.Unit.NONE ? null : c;
-    }
-
-    private static String keyword(List<ComponentValue> word) {
-        CssSyntax.Token t = word.size() == 1 ? CssSyntax.tokenOf(word.getFirst()) : null;
-        return t != null && t.type() == Type.IDENT ? t.value().toLowerCase(Locale.ROOT) : null;
     }
 
     /** 層 {@code i} の大きさ（短いリストは繰り返す）。値が null なら {@code auto}。 */

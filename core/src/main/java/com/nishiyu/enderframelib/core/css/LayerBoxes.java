@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * {@code background-origin}・{@code background-clip}・{@code mask-origin}・{@code mask-clip} の算出値（層ごとの箱のカンマ区切り）を 1 回だけ
@@ -48,7 +47,7 @@ public final class LayerBoxes {
             Box box = Box.BORDER_BOX;
             String last = null;
             for (List<ComponentValue> w : words) {
-                last = word(w);
+                last = CssSyntax.soleIdent(w);
                 Box b = box(last);
                 if (b == Box.TEXT) {
                     box = Box.TEXT;
@@ -64,11 +63,6 @@ public final class LayerBoxes {
             svg.add(ClipPath.Box.STROKE);
         }
         return new LayerBoxes(value, out.toArray(Box[]::new), svg.toArray(ClipPath.Box[]::new));
-    }
-
-    private static String word(List<ComponentValue> word) {
-        CssSyntax.Token t = word.size() == 1 ? CssSyntax.tokenOf(word.getFirst()) : null;
-        return t == null || t.type() != Type.IDENT ? null : t.value().toLowerCase(Locale.ROOT);
     }
 
     private static Box box(String word) {

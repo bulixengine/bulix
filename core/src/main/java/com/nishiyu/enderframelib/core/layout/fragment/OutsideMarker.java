@@ -25,7 +25,7 @@ final class OutsideMarker {
         return new PlacedFragment(f, LayoutUnit.snap(-(f.width + mg.mR)), LayoutUnit.snap(y));
     }
 
-    /** {@code extra} を先頭に足した流れの外の断片の並び。 */
+    /** {@code extra}（外側のマーカー・fieldset の legend）を先頭に足した流れの外の断片の並び（ブロック・flex・grid が共有する。M6a-7 C4）。 */
     static PlacedFragment[] prepend(PlacedFragment extra, PlacedFragment[] oof) {
         PlacedFragment[] all = new PlacedFragment[1 + (oof == null ? 0 : oof.length)];
         all[0] = extra;

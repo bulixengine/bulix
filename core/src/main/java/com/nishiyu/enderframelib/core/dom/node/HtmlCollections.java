@@ -137,6 +137,37 @@ public final class HtmlCollections {
         });
     }
 
+    /** {@code getElementsByTagName}: 子孫の要素をタグ名（ASCII の大文字・小文字を区別しない。{@code *} は全て）で絞るライブなコレクション。 */
+    static LiveHTMLCollection byTagName(HtmlNode root, String qualifiedName) {
+        String query = qualifiedName != null ? qualifiedName.trim() : "";
+        boolean all = "*".equals(query);
+        return forDescendants(root, el -> all || query.equalsIgnoreCase(el.getTagName()));
+    }
+
+    /** {@code getElementsByClassName}: 空白で区切った全てのクラスを持つ子孫の要素のライブなコレクション（空の指定は常に空）。 */
+    static LiveHTMLCollection byClassName(HtmlNode root, String classNames) {
+        if (classNames == null || classNames.trim().isEmpty()) {
+            return new LiveHTMLCollection(ArrayList::new);
+        }
+        String[] targets = classNames.trim().split("\\s+");
+        return forDescendants(root, el -> {
+            for (String t : targets) {
+                if (!el.getClassList().contains(t)) return false;
+            }
+            return true;
+        });
+    }
+
+    /** {@code querySelector}: 文書順で最初に合う子孫の要素（無ければ null）。 */
+    static HtmlElement querySelector(HtmlNode root, String selectors) {
+        return NodeServices.get().querySelector(root, selectors) instanceof HtmlElement he ? he : null;
+    }
+
+    /** {@code querySelectorAll}: 検索した時点の一覧（ライブでない。後の変更を映さない）。 */
+    static StaticNodeList querySelectorAll(HtmlNode root, String selectors) {
+        return new StaticNodeList(NodeServices.get().querySelectorAll(root, selectors));
+    }
+
     /**
      * A live HTMLCollection matching elements by predicate across descendants.
      */

@@ -32,7 +32,7 @@ public final class FormController {
                     return form;
                 }
             } else {
-                HtmlNode root = getRoot(control);
+                HtmlNode root = TreeOps.root(control);
                 if (root instanceof HtmlDocument doc) {
                     HtmlElement form = (HtmlElement) doc.getElementById(formId);
                     if (form != null && form.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.FORM)) {
@@ -59,7 +59,7 @@ public final class FormController {
             return Collections.emptyList();
         }
         List<HtmlElement> controls = new ArrayList<>();
-        HtmlNode root = getRoot(form);
+        HtmlNode root = TreeOps.root(form);
         collectControls(root, form, controls);
         return controls;
     }
@@ -217,11 +217,5 @@ public final class FormController {
 
     private static boolean isFormControl(HtmlElement node) {
         return node.definition().formControl();
-    }
-
-    private static HtmlNode getRoot(HtmlNode node) {
-        HtmlNode cur = node;
-        while (cur.parent != null) cur = cur.parent;
-        return cur;
     }
 }

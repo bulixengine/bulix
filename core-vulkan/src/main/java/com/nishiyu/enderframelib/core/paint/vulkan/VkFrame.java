@@ -111,8 +111,8 @@ final class VkFrame implements GpuFrame {
         live();
         dev.flushPendingInits(cmd);
         VkTexture t = (VkTexture) dst;
-        t.contentOk();
-        t.checkRegion(x, y, w, h);
+        GpuTexture.checkContent(t, t.samples);
+        GpuTexture.checkRegion(t, x, y, w, h);
         int bytes = w * h * t.format.bytesPerPixel;
         if (pixels.remaining() < bytes) throw new IllegalArgumentException("画素が足りない: " + pixels.remaining() + " < " + bytes);
         if (w == 0 || h == 0) return;
@@ -139,10 +139,10 @@ final class VkFrame implements GpuFrame {
         live();
         dev.flushPendingInits(cmd);
         VkTexture s = (VkTexture) src, d = (VkTexture) dst;
-        s.copyableOk();
+        GpuTexture.checkCopyable(s);
         if (s.format != d.format) throw new IllegalArgumentException("形式が違う: " + s.format + " / " + d.format);
-        s.checkRegion(region[0], region[1], region[2], region[3]);
-        d.checkRegion(region[0], region[1], region[2], region[3]);
+        GpuTexture.checkRegion(s, region[0], region[1], region[2], region[3]);
+        GpuTexture.checkRegion(d, region[0], region[1], region[2], region[3]);
         if (region[2] == 0 || region[3] == 0) return;
 
         cmds.barrier(cmd, s.image, VK_IMAGE_ASPECT_COLOR_BIT, s.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
@@ -186,8 +186,8 @@ final class VkFrame implements GpuFrame {
         live();
         dev.flushPendingInits(cmd);
         VkTexture s = (VkTexture) src;
-        s.contentOk();
-        s.checkRegion(region[0], region[1], region[2], region[3]);
+        GpuTexture.checkContent(s, s.samples);
+        GpuTexture.checkRegion(s, region[0], region[1], region[2], region[3]);
         int bytes = region[2] * region[3] * s.format.bytesPerPixel;
         if (dst.remaining() < bytes) throw new IllegalArgumentException("読み出し先の容量不足: " + dst.remaining() + " < " + bytes);
         if (bytes == 0) return;

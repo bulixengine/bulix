@@ -117,7 +117,7 @@ final class OofSplit {
         if (nc == 0) return limit;
         float hi = limit, tallest = 0;
         for (int i = 0; i < nc; i++) {
-            fx.measure(wrap(cf[i]), cf[i].box.style, null);
+            fx.measure(LayoutFragment.walkerRoot(cf[i]), cf[i].box.style, null);
             hi = Math.max(hi, cy[i] + Math.max(cf[i].height, fx.breaker.measuredBottom)); // 全部が最初の列に入る高さ（必ず収まる）
             tallest = Math.max(tallest, fx.breaker.tallest);
         }
@@ -206,14 +206,6 @@ final class OofSplit {
         void piece(LayoutFragment part, int j, float dy);
     }
 
-    /** 箱 {@code f} だけを子に持つ、歩き手の根。 */
-    private static LayoutFragment wrap(LayoutFragment f) {
-        ChunkedFlow flow = new ChunkedFlow(new FlowChunk[]{new FlowChunk(null, f.space, new LayoutFragment[]{f}, new float[]{0}, new float[]{0},
-                f.height, 0, 0, 0, 0, false, null, null, 0)}, new float[]{0}, 0, false);
-        return new LayoutFragment(null, f.space, f.width, f.height, 0, 0, 0, 0, 0, 0, 0, false, flow, null, null, null, Float.NaN, Float.NaN, 0,
-                Floats.Space.EMPTY, null);
-    }
-
     /**
      * 箱 {@code f} を、器 {@code j} の上端から {@code off} の位置から器の並びで上から組み、断片を {@code sink} へ渡す（null なら組むだけ）。器の高さは
      * {@code h} が NaN でなければどれも {@code h}（釣り合わせの判定）、NaN なら置いた器の高さ。最後に使った器の番号を返す（高さを持つ器が無ければ -1）。
@@ -225,7 +217,7 @@ final class OofSplit {
             j = nextOf(j, h);
         }
         if (guard >= MAX_PIECES || extOf(j, h) <= BreakRules.EPS) return -1;
-        LayoutFragment root = wrap(f);
+        LayoutFragment root = LayoutFragment.walkerRoot(f);
         float avail = extOf(j, h) - off;
         BreakTokens token = null;
         boolean first = true;

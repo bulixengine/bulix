@@ -176,4 +176,26 @@ class BindingPatchTableTest {
         assertNull(BindingPatchTable.parsePatch("opacity: {{a}} !important"));
         assertEquals("hp", BindingPatchTable.parsePatch(" Width : {{ hp }}% ").key());
     }
+
+    /**
+     * 列を広げても前の値は残り、広げた領域は「書かれていない」（NaN）。列は {@code OffHeapFloatColumn} の 1 種類で、広げるときは前の列の頭を
+     * 一括で写す（M6a-7 B6。以前は {@code OffHeapColumns.Floats} を 1 つずつ写していた）。
+     */
+    @Test
+    void growingTheColumnsKeepsOldValuesAndLeavesNewSlotsUnwritten() {
+        NodeIds arena = new NodeIds(8);
+        BindingPatchTable t = new BindingPatchTable(arena);
+        assertTrue(t.set(0, BindingPatchTable.F_OPACITY, 0.25f));
+        assertTrue(t.set(3, BindingPatchTable.F_WIDTH_PCT, 42f));
+        assertTrue(t.set(5000, BindingPatchTable.F_HEIGHT_PX, 7f), "列の外の添字へ書くと広げる");
+        assertEquals(0.25f, t.get(BindingPatchTable.F_OPACITY, 0), "広げる前の値は残る");
+        assertEquals(42f, t.get(BindingPatchTable.F_WIDTH_PCT, 3));
+        assertEquals(7f, t.get(BindingPatchTable.F_HEIGHT_PX, 5000));
+        for (int id : new int[]{1, 7, 8, 4999, 5001}) {
+            for (int f = 0; f < BindingPatchTable.FIELD_COUNT; f++) {
+                assertTrue(Float.isNaN(t.get(f, id)), "書いていない欄は NaN: " + f + "@" + id);
+            }
+        }
+        assertTrue(Float.isNaN(t.get(BindingPatchTable.F_OPACITY, 5000)), "広げた領域の別の欄も NaN");
+    }
 }

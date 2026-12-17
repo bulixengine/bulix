@@ -95,7 +95,7 @@ final class Multicol {
     /** {@code column-span: all} の、流れの中のブロック水準の子か。 */
     static boolean spanner(BoxNode child) {
         if (child == null || child.style.rare == null || child.style.rare.columnSpan != PropertyKeywords.ColumnSpan.ALL) return false;
-        return child.kind.blockLevel() && !OutOfFlow.is(child) && !Floats.is(child) && !child.generated();
+        return child.kind.blockLevel() && !child.outOfFlowPositioned() && !Floats.is(child) && !child.generated();
     }
 
     /**

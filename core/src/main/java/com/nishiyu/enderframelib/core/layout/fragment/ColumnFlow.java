@@ -493,7 +493,7 @@ final class ColumnFlow {
         }
         if (fr != null) rowShortage = Float.NaN; // スパナーを器へ送る・分ける位置は器の高さで変わる
         boolean splits = fr != null && (BreakRules.splittable(full, s) || BreakRules.breakable(full, s));
-        LayoutFragment wrap = splits ? wrap(full) : null;
+        LayoutFragment wrap = splits ? LayoutFragment.walkerRoot(full) : null;
         Fragmenter fs = splits ? new Fragmenter(s) : null;
         float reach = full.height;
         if (splits) {
@@ -552,14 +552,6 @@ final class ColumnFlow {
             avail = fr.next();
         }
         return first;
-    }
-
-    /** 箱 {@code f} だけを子に持つ、歩き手の根。 */
-    private static LayoutFragment wrap(LayoutFragment f) {
-        ChunkedFlow flow = new ChunkedFlow(new FlowChunk[]{new FlowChunk(null, f.space, new LayoutFragment[]{f}, new float[]{0}, new float[]{0},
-                f.height, 0, 0, 0, 0, false, null, null, 0)}, new float[]{0}, 0, false);
-        return new LayoutFragment(null, f.space, f.width, f.height, 0, 0, 0, 0, 0, 0, 0, false, flow, null, null, null, Float.NaN, Float.NaN, 0,
-                Floats.Space.EMPTY, null);
     }
 
     /** 後ろの器 {@code seg}（器の通し番号）に、その上端から {@code dy} の位置で置く断片を預ける（スパナーの箱が終わった後ろのはみ出す中身）。 */

@@ -49,42 +49,41 @@ final class InteractionChains {
 
     /** ポインタの下の節を更新する。{@code target} とその祖先が {@code :hover}、それ以外は外れる。null で全解除。 */
     boolean setHoveredNode(HtmlNode target) {
-        ArrayList<HtmlNode> nextChain = fillAncestorsAndSelf(target, scratchChain);
         hoveredNode = target;
-        if (sameChain(hoveredChain, nextChain)) return false;
-
-        boolean changed = false;
-        for (int i = 0, n = hoveredChain.size(); i < n; i++) {
-            HtmlNode left = hoveredChain.get(i);
-            if (!containsRef(nextChain, left)) changed |= state.setHovered(left, false);
-        }
-        for (int i = 0, n = nextChain.size(); i < n; i++) {
-            HtmlNode entered = nextChain.get(i);
-            if (!containsRef(hoveredChain, entered)) changed |= state.setHovered(entered, true);
-        }
-        scratchChain = hoveredChain;
-        hoveredChain = nextChain;
-        return changed;
+        return moveChain(hoveredChain, target, true);
     }
 
     /** 押下中の節を更新する。{@code target} とその祖先が {@code :active}、それ以外は外れる。null で全解除。 */
     boolean setActiveNode(HtmlNode target) {
-        ArrayList<HtmlNode> nextChain = fillAncestorsAndSelf(target, scratchChain);
         activeNode = target;
-        if (sameChain(activeChain, nextChain)) return false;
+        return moveChain(activeChain, target, false);
+    }
+
+    /**
+     * 祖先の列 {@code prev}（{@link #hoveredChain} か {@link #activeChain}）を {@code target} とその祖先の列へ移す。外れた節の状態を外し、
+     * 新しい列の節に状態を付け、作業用の列と入れ替える（確保しない）。hover と active が同じ差分の走査を使い、書く状態だけが違う（M6a-7 B7）。
+     * 列が同じなら何もしない。状態が変わったら true。
+     */
+    private boolean moveChain(ArrayList<HtmlNode> prev, HtmlNode target, boolean hover) {
+        ArrayList<HtmlNode> next = fillAncestorsAndSelf(target, scratchChain);
+        if (sameChain(prev, next)) return false;
 
         boolean changed = false;
-        for (int i = 0, n = activeChain.size(); i < n; i++) {
-            HtmlNode released = activeChain.get(i);
-            if (!containsRef(nextChain, released)) changed |= state.setActive(released, false);
+        for (int i = 0, n = prev.size(); i < n; i++) {
+            HtmlNode left = prev.get(i);
+            if (!containsRef(next, left)) changed |= mark(left, hover, false);
         }
-        for (int i = 0, n = nextChain.size(); i < n; i++) {
-            HtmlNode pressed = nextChain.get(i);
-            if (!containsRef(activeChain, pressed)) changed |= state.setActive(pressed, true);
-        }
-        scratchChain = activeChain;
-        activeChain = nextChain;
+        // 入った節だけでなく列の全ての節に付ける（付いていれば何もしない）。状態は節の番号で引くので、外して入れ直した節（親が移った押下中の節）は
+        // 前の列にあっても状態を失っている（M6a-7 B7 で見つけた）
+        for (int i = 0, n = next.size(); i < n; i++) changed |= mark(next.get(i), hover, true);
+        scratchChain = prev;
+        if (hover) hoveredChain = next;
+        else activeChain = next;
         return changed;
+    }
+
+    private boolean mark(HtmlNode node, boolean hover, boolean on) {
+        return hover ? state.setHovered(node, on) : state.setActive(node, on);
     }
 
     /**
