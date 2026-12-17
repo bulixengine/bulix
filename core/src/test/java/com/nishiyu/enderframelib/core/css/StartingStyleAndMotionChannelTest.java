@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.api.EnderEngine;
 import com.nishiyu.enderframelib.api.WebViewSurface;
 import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

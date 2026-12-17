@@ -1,4 +1,4 @@
-package com.nishiyu.enderframelib.core.paint.model;
+package com.nishiyu.enderframelib.core.css;
 
 /**
  * 変形の関数を確保なしで掛け合わせる作業域（M9-4 ⑤）: 補間の曲線が 1 フレームに何度も引く変形（キーフレームの段の補間・遷移の今の値と目標・

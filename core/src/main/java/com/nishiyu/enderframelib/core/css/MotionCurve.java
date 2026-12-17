@@ -1,27 +1,22 @@
-package com.nishiyu.enderframelib.core.paint.scene;
+package com.nishiyu.enderframelib.core.css;
 
-import com.nishiyu.enderframelib.core.css.TransitionTiming;
-import com.nishiyu.enderframelib.core.css.AnimationTiming;
-import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.EasingFunction;
-import com.nishiyu.enderframelib.core.paint.model.PaintItem;
-import com.nishiyu.enderframelib.core.paint.model.PoseScratch;
-import com.nishiyu.enderframelib.core.paint.model.TransformValue;
 
 import java.util.List;
 
 /**
- * 1 つの節の補間の不変の曲線（M3d-5・M3d-6。計画書 §3.5a）: 遷移の始点と目標（算出値）と、チャネルごとの遷移（{@link Track}: 始めた時刻・長さ・
- * 遅れ・緩急。M9-4 ①）と、キーフレームの開始時刻。時刻を与えると値が決まる純粋な関数で、スタイルが変わるたびに新しい曲線に替える（書き換えない）。
- * 遷移を始めるか・どの組で動かすかは論理の側と同じ 1 か所（{@code core.css.TransitionStarts}）が決め、色は論理の側と同じ式
- * （{@code ColorParser#SRGB}。アルファを掛けて混ぜる）で混ぜる。
+ * 1 つの節の描画の側のチャネル（不透明度・変形・文字色・背景色）の補間の不変の曲線（M3d-5・M3d-6。計画書 §3.5a）: 遷移の始点と目標（算出値）と、
+ * チャネルごとの遷移（{@link Track}: 始めた時刻・長さ・遅れ・緩急。M9-4 ①）と、キーフレームの開始時刻。時刻を与えると値が決まる純粋な関数で、
+ * スタイルが変わるたびに新しい曲線に替える（書き換えない）。作るのは補間の書き手 {@link StyleAnimator} の 1 つで（{@link ChannelCurves}。
+ * 表 {@link MotionTable} に載せて公開する。M9-4 ⑦）、遷移を始めるか・どの組で動かすかは他のプロパティと同じ 1 か所（{@link TransitionStarts}）が
+ * 決め、色は他のプロパティと同じ式（{@link ColorParser#SRGB}。アルファを掛けて混ぜる）で混ぜる。
  *
  * <p><b>算出値で持つ</b>（M3d-6）: 曲線はスタイルの解決の段の新旧の {@code Style} から作るので、箱の大きさを知らない。変形は 4 つのプロパティの
  * 関数の列のまま持ち（{@link TransformValue}）、引くときに読み手が渡す箱の大きさで解いて関数ごとに補間する（CSS Transforms 1 §9。M9-4 ⑤。
  * 以前は移動・回転・拡大・せん断の 6 つの数〈平行移動は箱の大きさ 3 通りで解いた 1 次式〉へ潰して数ごとに補間した）。</p>
  *
- * <p><b>引き方</b>: 遷移は「静的な値 +（今の値 − 目標）」で引く（{@link #sampleAnchor}・{@link #sampleItem}）。静的な値は読み手の錨・項目が持つ
+ * <p><b>引き方</b>: 遷移は「静的な値 +（今の値 − 目標）」で引く（{@link #sample}・{@link #sampleItem}）。静的な値は読み手の錨・項目が持つ
  * ので、終わった時刻には静的な値そのものになる。キーフレームの値は、読み手の錨・項目が持つ解決済みの {@link AnimationSpec}（箱の大きさで解いた
  * 値）を、この曲線の開始時刻で引く。読み手（走査器・当たり判定・CSSOM）はそれぞれの時刻で同じ曲線を引く。</p>
  */
@@ -234,6 +229,39 @@ public final class MotionCurve {
             }
         }
         return of(new Values(o, tf, col, bg), target, tracks, anim, animSource, animStartTime, animPausedAt);
+    }
+
+    /**
+     * 時刻 {@code at} に始めた遷移・キーフレームを時刻 {@code now} に始めたものに替えた曲線（止めた時刻も同じだけずらす。替えるものが無ければ
+     * この曲線）。フレームの外の組み立てが始めた補間を次のフレームの時刻に始める保留の開始（{@link StyleAnimator}）と、1 回だけのフレームが
+     * 組み立ての時刻に始めた補間を描く時刻に始めたものにする口（{@code FrameRender}）が使う（M9-4 ⑦）。
+     */
+    public MotionCurve rebased(long at, long now) {
+        return rebased(at, now, null);
+    }
+
+    /** {@link #rebased(long, long)} のうち、前の曲線 {@code prior}（無ければ null）から走っていた遷移・キーフレームは替えないもの（保留の開始）。 */
+    public MotionCurve rebased(long at, long now, MotionCurve prior) {
+        if (at == now) return this;
+        Track[] moved = new Track[4];
+        boolean any = false;
+        for (int c = 0; c < 4; c++) {
+            Track t = tracks[c];
+            if (t != null && t.startTime == at && (prior == null || prior.tracks[c] != t)) {
+                moved[c] = new Track(now, t.durationMs, t.delayMs, t.easing);
+                any = true;
+            } else {
+                moved[c] = t;
+            }
+        }
+        long as = animStartTime, ap = animPausedAt;
+        boolean ran = prior != null && prior.anim == anim && prior.animStartTime == animStartTime && prior.animSource == animSource;
+        if (anim != null && animStartTime == at && !ran) {
+            as = now;
+            if (ap != RUNNING) ap += now - at;
+            any = true;
+        }
+        return any ? new MotionCurve(start, target, moved, anim, animSource, as, ap) : this;
     }
 
     /** 遷移の走っているチャネルがあるか。 */
@@ -457,27 +485,18 @@ public final class MotionCurve {
     }
 
     /**
-     * 節の錨 {@code el}（静的な不透明度・変形と、箱の大きさ・解決済みのキーフレームを持つ）の時刻 {@code now} の値を {@code out} へ渡す。
-     * 色は錨の静的な値のまま。
+     * 節の部品（背景・文字など。静的な値は {@code op}〜{@code bg}、{@code w}・{@code h} は箱の大きさ、{@code spec} は解決済みのキーフレーム）の
+     * 時刻 {@code now} の値を {@code out} へ渡す。遷移は色だけ（不透明度と変形は節の錨が持つ）で、部品が遷移を受ける（{@code transitions}）
+     * ときだけ足す。{@code inherited} なら、この曲線は文字が色を継いだ祖先のもので、文字色の遷移とキーフレーム（{@code spec} は祖先の文字色の
+     * キーフレーム）だけを引く（背景色・不透明度・変形は継がない。M9-4 ②）。
      */
-    public void sampleAnchor(long now, PaintItem el, Sink out) {
-        sample(now, el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(), el.bgColor(),
-                el.width(), el.height(), el.animDef(), true, false, out);
-    }
-
-    /**
-     * 節の部品 {@code el}（背景・文字など）の時刻 {@code now} の値を {@code out} へ渡す。遷移は色だけ（不透明度と変形は節の錨が持つ）で、
-     * 部品が遷移を受ける（{@code transitionDuration() > 0}）ときだけ足す。{@code inherited} なら、この曲線は文字が色を継いだ祖先のもので、
-     * 文字色の遷移とキーフレーム（項目の {@code animDef} は祖先の文字色のキーフレーム）だけを引く（背景色・不透明度・変形は継がない。M9-4 ②）。
-     */
-    public void sampleItem(long now, PaintItem el, boolean inherited, Sink out) {
-        int col = el.color();
+    public void sampleItem(long now, float op, float tx, float ty, float sx, float sy, float rot, float skew, int col, int bg, float w, float h,
+                           AnimationSpec spec, boolean inherited, boolean transitions, Sink out) {
         if (inherited) {
             float k = remaining(COLOR, now);
             if (k > 0f) col = offsetColor(col, start.color, target.color, k);
         }
-        sample(now, el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), col, el.bgColor(),
-                el.width(), el.height(), el.animDef(), false, !inherited && el.transitionDuration() > 0, out);
+        sample(now, op, tx, ty, sx, sy, rot, skew, col, bg, w, h, spec, false, !inherited && transitions, out);
     }
 
     /**

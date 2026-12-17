@@ -982,7 +982,7 @@ class ArchitectureHealthTest {
         for (Class<?> c : List.of(com.nishiyu.enderframelib.core.paint.RenderFrame.class, com.nishiyu.enderframelib.core.paint.SceneSource.class,
                 com.nishiyu.enderframelib.core.paint.scene.PropertyTrees.class, com.nishiyu.enderframelib.core.paint.scene.ScrollTree.class,
                 com.nishiyu.enderframelib.core.paint.scene.TransformTree.class, com.nishiyu.enderframelib.core.paint.scene.MotionFrame.class,
-                com.nishiyu.enderframelib.core.paint.scene.MotionCurve.class)) {
+                com.nishiyu.enderframelib.core.css.MotionCurve.class)) {
             for (java.lang.reflect.Field f : c.getDeclaredFields()) {
                 if (LOGIC_SIDE_STATE_TYPES.contains(f.getType().getSimpleName())) bad.add(c.getSimpleName() + "#" + f.getName() + ": " + f.getType().getSimpleName());
             }
@@ -1019,14 +1019,16 @@ class ArchitectureHealthTest {
     }
 
     /**
-     * M3d-6: 補間（不透明度・変形・文字色・背景色の遷移とキーフレーム）の表は論理の側の {@code StyleMotion} の 1 つだけで、始まりはスタイルの
-     * 解決の段の記録（{@code StyleMotionLog}。解き直した節の新旧の {@code Style} の群の {@code ==}）から決まる。描画の側（走査器とその部品）・
-     * 当たり判定・CSSOM は property tree の動いている値（{@code MotionFrame} の不変の曲線）を自分の時刻で引くだけ。
+     * M3d-6・M9-4 ⑦: 補間（不透明度・変形・文字色・背景色の遷移とキーフレーム）の表はビューの {@code MotionTable} の 1 つだけで、書き手は
+     * {@code StyleAnimator} の 1 つ。始まりはスタイルの解決の段が解き直した節の新旧の {@code Style}（群の {@code ==}）から決まり、曲線を作る
+     * （{@code MotionCurve.next}・{@code MotionCurve.of}）のは書き手の部品 {@code ChannelCurves} だけ。描画の側（走査器とその部品）・当たり判定・
+     * CSSOM は property tree の動いている値（{@code MotionFrame} の不変の曲線）を自分の時刻で引くだけ。
      *
      * <p>以前は、描くときに項目ごとの 10 欄を前の目標と比べて補間を始めた（{@code CssAnimator.AnimState#hasTargetChanged}・描画の側の表
      * {@code AnimationStates}・{@code SceneSource#animations}）。論理の側は前後のシーンの層を位置で対にしてたどり（{@code AnchorMotion}・
      * {@code WalkMotion#pair}）、走査器は見えない節の始まりのために描く範囲の外を組んだ（{@code SceneWalker#walkMotionOnly}）。それらの型と口が
-     * 戻ったら落ちる。走査器とその部品が {@code StyleMotion} を呼ぶ・記録を読む、ビューの側（{@code common/}・MOD）が補間の値を読む形も落とす。</p>
+     * 戻ったら落ちる。走査器とその部品が補間の書き手・表を呼ぶ形、ビューの側（{@code common/}・MOD）が補間の値を読む形、本体の
+     * {@code ChannelCurves} の外で曲線を作る形（2 本目の持ち手。M9-4 ⑦ で {@code StyleMotion} を消した）も落とす。</p>
      */
     @Test
     void motionStartsAtStyleResolutionAndThePaintSideHoldsNoTable() throws IOException {
@@ -1037,13 +1039,19 @@ class ArchitectureHealthTest {
             for (String hit : checkCodeLines(repoRoot().resolve(root), gone)) bad.add(root + "/" + hit);
         }
         String paint = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
-        Pattern logic = Pattern.compile("\\b(StyleMotion|StyleMotionLog)\\b");
+        Pattern logic = Pattern.compile("\\b(StyleAnimator|MotionTable|ChannelCurves|observeChannels)\\b");
         for (String f : List.of("SceneWalker", "WalkPoses", "WalkAnchor", "WalkMotion", "WalkBox", "MotionDamage", "OutsideSceneRecord", "BackdropRecord",
                 "SceneTraversal", "ItemComposer", "SceneSource", "RenderFrame")) {
             for (String hit : checkCodeLines(repoRoot().resolve(paint + f + ".java"), logic)) bad.add(hit);
         }
         Pattern reads = Pattern.compile("\\bAnimatedValues\\b");
         for (String hit : checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/common"), reads)) bad.add("common/" + hit);
+        Pattern builds = Pattern.compile("\\bMotionCurve\\s*\\.\\s*(next|of)\\s*\\(");
+        for (String root : ALL_MODULE_MAIN_ROOTS) {
+            for (String hit : checkCodeLines(repoRoot().resolve(root), builds)) {
+                if (!hit.replace('\\', '/').contains("core/css/ChannelCurves.java:")) bad.add(root + "/" + hit);
+            }
+        }
         assertEquals(List.of(), bad, "補間の始まりを描画の出力から推した・描画の側が補間の表を持った（計画書 §3.5a M3d-6）");
     }
 
@@ -1460,7 +1468,7 @@ class ArchitectureHealthTest {
             "ServerHologramManager", "ScalarSimd", "SimdBackend", "SimdBackends", "SimdLayoutKernel", "SimdHitTester", "LayoutResultCache",
             "CalcProgram", "StyleStructs", "ItemKeys", "RenderKeys", "EnderFrameStandalone", "AwtDisplayItemDrawer", "EnderPanel",
             "AwtFontResolver", "StickyShift", "ScrollContentInfo",
-            "CssAnimator", "AnimationStates", "AnchorMotion", // M3d-6: 補間の表は論理の側の StyleMotion の 1 つ
+            "CssAnimator", "AnimationStates", "AnchorMotion", // M3d-6: 補間の表は論理の側の 1 つ（M9-4 ⑦ から MotionTable）
             "StandaloneView", // M4-4b: 窓のホストは StandaloneHost（入力の振り分けは InputRouter）
             "ShorthandPlan", // M5-8b: ショートハンドは解析のときに展開する（Shorthands）。要素ごとの展開とその記憶は無い
             "DynamicSceneState", // M3d-3: フレームの値は property tree（PropertyTrees。層を置く式は ScrollTree#place の 1 か所）
@@ -1478,6 +1486,11 @@ class ArchitectureHealthTest {
     static final List<String> M8_7_DELETED_WINDOW_TYPES = List.of("ColumnAtoms", "ColumnPacking", "ColumnSlicer", "ColumnRows", "ColumnNest",
             "ColumnOof", "withRest", "priorOfParts");
 
+    /**
+     * M9-4 ⑦（2026-12-17）で消した補間の 2 本目の持ち手: 描画の側のチャネルの曲線を作った {@code StyleMotion} と、それが次のフレームの初めに
+     * 引き取ったスタイルの変化の記録 {@code StyleMotionLog}（曲線は書き手 {@code StyleAnimator} が同じ始動の時点に作り {@code MotionTable} に載せる）。
+     */
+    static final List<String> M9_4_DELETED_MOTION_TYPES = List.of("StyleMotion", "StyleMotionLog");
     /** M9-3C で消した要素の名前の判定（性質は要素の定義 {@code ElementDefinition} の欄、引くのは {@code ElementRegistry} だけ）。 */
     static final List<String> M9_3C_DELETED_ELEMENT_TYPES = List.of("ElementTraits", "ReplacedElements");
     /** M9-3B ②（2026-12-16）: エンジン独自の属性 {@code <img data-hit-alpha>} の透過の当たり判定（決定 CH。要るなら利用者の Java の側で持つ）。 */
@@ -1501,7 +1514,8 @@ class ArchitectureHealthTest {
             Map.entry("ConstraintSpace.Extra の排他スロットと Multicol.Slice（M8-7。BreakToken と合成できる Extras へ）", M8_7_DELETED_FRAGMENTATION_TYPES),
             Map.entry("窓の方式の段組（M8-7 ⑧。上から組む断片化へ）", M8_7_DELETED_WINDOW_TYPES),
             Map.entry("要素の名前の判定（M9-3C・決定 DM。要素定義の登録表 ElementRegistry と StandardElements へ）", M9_3C_DELETED_ELEMENT_TYPES),
-            Map.entry("画像の透過の当たり判定 data-hit-alpha（M9-3B ②・決定 CH。独自の属性を撤去）", M9_3B_DELETED_HIT_ALPHA_TYPES));
+            Map.entry("画像の透過の当たり判定 data-hit-alpha（M9-3B ②・決定 CH。独自の属性を撤去）", M9_3B_DELETED_HIT_ALPHA_TYPES),
+            Map.entry("補間の 2 本目の持ち手（M9-4 ⑦。書き手 StyleAnimator と表 MotionTable の 1 つへ）", M9_4_DELETED_MOTION_TYPES));
 
     /** 全モジュールの本体とテスト・ベンチ・見本のソースの根。 */
     static List<String> allSourceRoots() {

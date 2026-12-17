@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.css.MotionCurve;
 import com.nishiyu.enderframelib.core.box.StackingMotion;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
@@ -7,7 +8,8 @@ import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import java.util.Arrays;
 
 /**
- * property tree の動いている値（M3d-5・M3d-6。計画書 §3.5a）: 節ごとの、論理の側（{@code StyleMotion}）がスタイルの変化から作った不変の曲線
+ * property tree の動いている値（M3d-5・M3d-6。計画書 §3.5a）: 節ごとの、補間の書き手（{@code StyleAnimator}。M9-4 ⑦）がスタイルの変化から作り
+ * 補間の表（{@code MotionTable}）に載せた不変の曲線
  * （{@link MotionCurve}）。動いている（遅延の間を含む）か、終わった後も目標と違う値に止まる（キーフレームの
  * {@code animation-fill-mode: forwards}）節だけを持ち、ほかの節は層の静的な値のまま。
  *
@@ -38,7 +40,7 @@ public final class MotionFrame {
         return n == 0 ? NONE : new MotionFrame(Arrays.copyOf(keys, n), Arrays.copyOf(curves, n));
     }
 
-    /** 要素 {@code handle}（節の番号）の疑似要素の鍵（{@code pseudo} は {@code StyleMotionLog} の種類: 0 要素・1 before・2 after）。 */
+    /** 要素 {@code handle}（節の番号）の疑似要素の鍵（{@code pseudo} は {@code MotionTable#ELEMENT} ほかの種類: 0 要素・1 before・2 after）。 */
     public static int keyOf(int handle, int pseudo) {
         return StackingMotion.keyOf(handle, pseudo);
     }
@@ -60,6 +62,17 @@ public final class MotionFrame {
     /** 鍵 {@code key} の（疑似要素なら持ち主の）節の番号。 */
     public static int handleOf(int key) {
         return StackingMotion.handleOf(key);
+    }
+
+    /**
+     * 時刻 {@code at} に始めた補間を時刻 {@code now} に始めたものに替えた値（{@link MotionCurve#rebased}。1 回だけのフレームが、組み立ての時刻に
+     * 始めた補間を描く時刻に始める）。
+     */
+    public MotionFrame rebased(long at, long now) {
+        if (at == now || keys.length == 0) return this;
+        MotionCurve[] moved = new MotionCurve[curves.length];
+        for (int i = 0; i < curves.length; i++) moved[i] = curves[i].rebased(at, now);
+        return new MotionFrame(keys, moved);
     }
 
     /** 曲線が 1 つも無いか。 */

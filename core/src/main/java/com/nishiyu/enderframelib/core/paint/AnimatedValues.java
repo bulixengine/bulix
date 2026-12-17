@@ -13,13 +13,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/** 補間の値（{@link com.nishiyu.enderframelib.core.paint.scene.MotionCurve#sample} の受け手）。 */
+/** 補間の値（{@link com.nishiyu.enderframelib.core.css.MotionCurve#sample} の受け手）。 */
 import com.nishiyu.enderframelib.core.paint.model.CircleBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 
-public class AnimatedValues implements com.nishiyu.enderframelib.core.paint.scene.MotionCurve.Sink {
+public class AnimatedValues implements com.nishiyu.enderframelib.core.css.MotionCurve.Sink {
     public float[] clipData;
     public float[] radiusData;
     public float circleThickness;
@@ -29,10 +29,10 @@ public class AnimatedValues implements com.nishiyu.enderframelib.core.paint.scen
     private final float[] radiusBuf = new float[4];
     private final int[] circleBuf = new int[4];
     /** 補間の変形を掛け合わせる作業域（走査のたびに使い回す。M9-4 ⑤）。 */
-    private final com.nishiyu.enderframelib.core.paint.model.PoseScratch scratch = new com.nishiyu.enderframelib.core.paint.model.PoseScratch();
+    private final com.nishiyu.enderframelib.core.css.PoseScratch scratch = new com.nishiyu.enderframelib.core.css.PoseScratch();
 
     @Override
-    public com.nishiyu.enderframelib.core.paint.model.PoseScratch scratch() {
+    public com.nishiyu.enderframelib.core.css.PoseScratch scratch() {
         return scratch;
     }
 

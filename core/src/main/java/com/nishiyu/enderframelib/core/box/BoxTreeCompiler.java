@@ -428,7 +428,7 @@ public final class BoxTreeCompiler {
         BoxKind kind = closedDetailsChild ? BoxKind.NONE : BoxKind.of(n, style, (flow & ITEM) != 0);
         // 補間の始まりはここで決める（M3d-6）: 解き直した要素の新旧の群を == で比べる。箱を作っていなかった節は初めてとして渡す
         if (resolve && n.nodeType == NodeType.ELEMENT) {
-            styles.changed(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT,
+            styles.changed(n, com.nishiyu.enderframelib.core.css.MotionTable.ELEMENT,
                     prev != null && prev.kind != BoxKind.NONE ? prev.style : null, kind != BoxKind.NONE ? style : null, starting);
         }
         // 継承し直しただけで部分木が台帳に載っていない要素は、属性と子孫の DOM も前回のまま（属性の変化は自身の STYLE として届く）なので、
@@ -525,7 +525,7 @@ public final class BoxTreeCompiler {
                 firstLine, backdrop, topLayer, anchorScroll, layerImages, clipRef, prev != null ? prev.extras : null);
         // 走っている補間の重ねの文脈（M3g-7。集合が変わった節は台帳の MOTION で届く）
         boolean motionStacking = kind != BoxKind.NONE && n.nodeType == NodeType.ELEMENT
-                && stackingMotion.has(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT);
+                && stackingMotion.has(n, com.nishiyu.enderframelib.core.css.MotionTable.ELEMENT);
         // 書字方向の根（M8-2）: 座標の写し方が置かれた流れと違う箱は自分の書字方向で組む（スタイルは物理のまま。レイアウトが論理の軸で読む）
         int orth = kind == BoxKind.NONE ? 0 : writingRoot(n, style, kind, flow);
         boolean freshLayout = viewportMoved && style.facts.usesViewportUnits;
@@ -613,8 +613,8 @@ public final class BoxTreeCompiler {
         BoxNode prev = prevOwner != null ? prevOwner.pseudoChild(which) : null;
         StyleSource.Resolved resolved = styles.pseudo(owner, style, which == BoxNode.Pseudo.AFTER, prev != null ? prev.style : null);
         BoxNode b = PseudoBoxes.build(which, owner, resolved, prev, styles, counters, counterStyles, viewportMoved, item);
-        int kind = which == BoxNode.Pseudo.AFTER ? com.nishiyu.enderframelib.core.css.StyleMotionLog.AFTER
-                : com.nishiyu.enderframelib.core.css.StyleMotionLog.BEFORE;
+        int kind = which == BoxNode.Pseudo.AFTER ? com.nishiyu.enderframelib.core.css.MotionTable.AFTER
+                : com.nishiyu.enderframelib.core.css.MotionTable.BEFORE;
         // 疑似要素の補間の始まり（M3d-6）。初めて作る疑似要素は @starting-style のスタイルから（M9-4 ④）
         if (b != prev) styles.changed(owner, kind, prev != null ? prev.style : null, b != null ? b.style : null,
                 b != null && resolved != null ? resolved.starting() : null);

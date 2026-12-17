@@ -12,7 +12,7 @@ import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.LayerPaths;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
-import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
+import com.nishiyu.enderframelib.core.css.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import com.nishiyu.enderframelib.core.paint.scene.MovingLayers;
 import com.nishiyu.enderframelib.core.paint.scene.TransformTree;

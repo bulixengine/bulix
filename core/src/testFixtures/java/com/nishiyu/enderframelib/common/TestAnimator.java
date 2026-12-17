@@ -4,8 +4,8 @@ import com.nishiyu.enderframelib.core.css.AnimationTiming;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
-import com.nishiyu.enderframelib.core.paint.model.TransformValue;
-import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
+import com.nishiyu.enderframelib.core.css.TransformValue;
+import com.nishiyu.enderframelib.core.css.MotionCurve;
 
 import java.util.HashMap;
 import java.util.Map;

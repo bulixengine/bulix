@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.core.dom.node.MutationObserverManager;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
-import com.nishiyu.enderframelib.core.paint.StyleMotion;
 import com.nishiyu.enderframelib.core.paint.ExcludedNodes;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.SceneSource;
@@ -94,25 +93,21 @@ public final class EngineView implements AutoCloseable {
 
     private final InputSessionState inputState = new InputSessionState();
     /**
-     * 補間（不透明度・変形・文字色・背景色の遷移とキーフレーム）のただ 1 つの表（M3d-6）: スタイルの解決の段が残した変化の記録を引き取り、
-     * 節ごとの不変の曲線を作る。描画・当たり判定・CSSOM は property tree の動いている値から曲線を引く。
+     * 補間の表（{@link InteractionState#motionTable}。書き手 {@code StyleAnimator} の 1 つが、スタイルの解決の段が見たスタイルの変化から始める。
+     * M9-4 ⑦）から、時刻ごとの property tree の動いている値と走っている補間の重ねの文脈を作る読み口。描画・当たり判定・CSSOM は動いている値から
+     * 曲線を引く。
      */
-    private final StyleMotion styleMotion = new StyleMotion(n -> n.paintHandle() != 0); // 外れた節は論理の側が答える
-    /** {@link #flushInvalidation} の中か（{@link #stackingSource}）。 */
+    private final ViewMotion viewMotion = new ViewMotion();
+    /** {@link #flushInvalidation} の中か（フレームの外の組み立てが始めた補間は保留の開始。{@link #v3Frame}）。 */
     private boolean framing;
     /**
-     * スタイルの解決の後・シーンを組む前に、そのフレームが始めた補間を引き取り、ビューの時刻の走っている補間の重ねの文脈を答える口（M3g-7。
-     * {@link V3Frame#frame}。フレームごとに作らない）。フレームの外（文書を読み込んだときの組み立て）は引き取らない: 補間は次のフレームの
-     * 時刻に始まり（以前と同じく、フレームの外の時計で始めない）、そのフレームの初めに違いを台帳で届ける（{@link #flushInvalidation}）。
-     * 走っている曲線が 1 本も無いとき（読み込んだばかり）だけ、記録から始まる補間の集合を先に答える（{@link FrameRender#document} と同じ。
-     * 始まった時刻の集合は時刻に依らないので、次のフレームが同じ集合を引き、走る要素の箱を作り直さない）。他は null（今の集合のまま）。
+     * スタイルの解決の後・シーンを組む前に、組み立ての時刻（{@link InteractionState#animationTimeMs}。再スタイルで動かすプロパティと同じく、
+     * そのフレームの補間を始めた時刻）の走っている補間の重ねの文脈を答える口（M3g-7。{@link V3Frame#frame}。フレームごとに作らない）。下書きを
+     * 含む今の表を読むので、その組み立てが始めた補間も入る（始まった時刻の集合は時刻に依らない）。フレームの初め（台帳の凍結の前）にも呼び、
+     * 時刻が進んで止まった・終わった補間の節を台帳で届ける（{@link #flushInvalidation}）。
      */
-    private final java.util.function.Supplier<com.nishiyu.enderframelib.core.box.StackingMotion> stackingSource = () -> {
-        if (!framing) return styleMotion.size() == 0 ? StyleMotion.startingStacking(interactionState.motionLog(), v3.keyframes(), rootW, rootH) : null;
-        long now = nowMs();
-        takeStyleChanges(now);
-        return styleMotion.stackingAt(now);
-    };
+    private final java.util.function.Supplier<com.nishiyu.enderframelib.core.box.StackingMotion> stackingSource = () ->
+            viewMotion.stacking(interactionState.animator().table(), interactionState.animationTimeMs());
     private final UiTimers timers;
     private final Set<String> subscriptions = ConcurrentHashMap.newKeySet();
     private final List<UiPubSub.DataBinding> dataBindings = new CopyOnWriteArrayList<>();
@@ -161,13 +156,8 @@ public final class EngineView implements AutoCloseable {
     public List<UiPubSub.DataBinding> dataBindings() { return dataBindings; }
     public List<UiPubSub.VirtualListBinding> virtualListBindings() { return virtualListBindings; }
     public InputSessionState inputState() { return inputState; }
-    /** 補間の表の曲線の数（診断・テスト用）。 */
-    public int motionCurveCount() { takeStyleChanges(nowMs()); return styleMotion.size(); }
-
-    /** スタイルの解決の段が残した変化の記録を、補間の表へ引き取る。 */
-    private void takeStyleChanges(long now) {
-        styleMotion.take(interactionState.motionLog(), v3.keyframes(), rootW, rootH, now);
-    }
+    /** 補間の表の描画の側のチャネルの曲線の数（診断・テスト用）。 */
+    public int motionCurveCount() { return interactionState.motionTable().channelCount(); }
     public InteractionState interactionState() { return interactionState; }
     public ScrollState scrollState() { return scrollState; }
     public SmoothScrolls smoothScrolls() { return smoothScrolls; }
@@ -189,7 +179,7 @@ public final class EngineView implements AutoCloseable {
     public long nowMs() { return host.nowMs(clock); }
 
     /** 時刻 {@code nowMs} でまだ動いている補間（遷移・キーフレーム）があるか（ホストが次のフレームを描くかを決める）。 */
-    public boolean hasActiveAnimation(long nowMs) { takeStyleChanges(nowMs); return styleMotion.activeAt(nowMs); }
+    public boolean hasActiveAnimation(long nowMs) { return interactionState.motionTable().channelsActiveAt(nowMs); }
 
     // ------------------------------------------------------------------
     // シーンと描画の値
@@ -200,8 +190,8 @@ public final class EngineView implements AutoCloseable {
 
     /**
      * 直近のフレームの property tree（スクロール位置・ビューポート寸法と、ビューの時刻の動いている錨の曲線・利用者の平行移動。シーンが無ければ null）。
-     * 先に、スタイルの解決の段が残した変化の記録を補間の表へ引き取る（{@link StyleMotion#take}。スタイルが変わった節はビューの時刻に補間を
-     * 始める。M3d-6）。動いている節が無いフレームは、量が変わるまで同じ値を返す。
+     * 動いている錨の曲線は公開した補間の表から引く（M9-4 ⑦。補間はスタイルの解決の段が始め、組み立てを終えたときに公開する）。動いている節が
+     * 無いフレームは、量が変わるまで同じ値を返す。
      */
     public PropertyTrees propertyTrees() {
         DisplayScene s = v3.scene();
@@ -217,8 +207,7 @@ public final class EngineView implements AutoCloseable {
             cachedDynState = null;
         }
         long now = nowMs();
-        takeStyleChanges(now);
-        MotionFrame motion = styleMotion.advance(s.root, now);
+        MotionFrame motion = viewMotion.frame(interactionState.motionTable(), s.root, now);
         PaintOffsets offsets = userPaintOffsets;
         if (cachedDynState == null || motion != cachedMotion || offsets != cachedOffsets || (!motion.isEmpty() && now != cachedDynTime)) {
             // 変形の木（M3d-4・M3d-5）。同じシーン・同じ曲線なら、時刻と平行移動だけを替えてカリングから外す層の列を共有する（M3d-7）
@@ -607,7 +596,7 @@ public final class EngineView implements AutoCloseable {
             flushFrozen();
         } finally {
             framing = false;
-            interactionState.publishMotion(); // このフレームの論理の側の補間を不変の表にして公開する（M9-4 ③ の 1）
+            interactionState.publishMotion(); // このフレームの補間を不変の表にして公開する（M9-4 ③ の 1・⑦）
         }
         // 監視を始めた観測者へ最初の 1 回を知らせる（シーンを組み直したフレームは publishLayoutToDom が知らせ済み）
         if (live != null && live.layoutObserversAdded() && v3.hasScene()) live.notifyLayoutObservers();
@@ -676,8 +665,17 @@ public final class EngineView implements AutoCloseable {
         // 3D の記述（属性・束縛）を世界へ写す: 全体を組むフレームは文書の全部、ほかは台帳が触れたシーンだけ（M5-4 ⑤）
         if (full) scene3d.syncAll(document.root);
         else scene3d.syncChanges(document.root, interactionState.changeLedger());
-        boolean changed = v3.frame(document, full ? null : interactionState.changeLedger(), rootW, rootH, devicePixelRatio, env, interactionState,
-                scrollState, host.fontResolver(), stackingSource);
+        // フレームの外の組み立て（文書を読み込んだ・大きさを替えた）が始めた補間は、次のフレームの時刻に始める（保留の開始。M9-4 ⑦）
+        com.nishiyu.enderframelib.core.css.StyleAnimator animator = interactionState.animator();
+        animator.pendingStarts(!framing);
+        boolean changed;
+        try {
+            changed = v3.frame(document, full ? null : interactionState.changeLedger(), rootW, rootH, devicePixelRatio, env, interactionState,
+                    scrollState, host.fontResolver(), stackingSource);
+        } finally {
+            animator.pendingStarts(false);
+        }
+        interactionState.publishMotion(); // 組み立てが始めた補間を公開する（property tree・当たり判定・CSSOM はこの表を読む。M9-4 ⑦）
         if (!changed) { // シーンが前回のまま: スクロールの変化は描画器が中身の節の移動で足す
             scrolled();
             return;
@@ -737,8 +735,7 @@ public final class EngineView implements AutoCloseable {
         interactionState.clear();
         requests.clear();
         inputState.clear();
-        styleMotion.clear();
-        interactionState.motionLog().clear();
+        viewMotion.clear();
         cachedDynState = null;
         cachedScrollTrees = null;
         cachedTransform = null;

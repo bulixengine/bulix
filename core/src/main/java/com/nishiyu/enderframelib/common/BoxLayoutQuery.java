@@ -196,7 +196,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
     /** 節 {@code node} 自身の曲線の値（無い・何も動かしていなければ null）。 */
     @Nullable
     private Moving ownMoving(HtmlNode node, TransformTree tree) {
-        com.nishiyu.enderframelib.core.paint.scene.MotionCurve c =
+        com.nishiyu.enderframelib.core.css.MotionCurve c =
                 tree.motion().curve(com.nishiyu.enderframelib.core.paint.scene.MotionFrame.keyOf(node.paintHandle(), 0));
         if (c == null) return null;
         SceneLocation box = locatedOf(node);

@@ -2,33 +2,88 @@ package com.nishiyu.enderframelib.core.css;
 
 import com.nishiyu.enderframelib.core.css.model.EasingFunction;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 論理の側の補間（描画の側のチャネルを持たないプロパティの遷移とキーフレーム）の、ビューごとの<b>不変の表</b>（M9-4 ③ の 1）。
+ * ビューの補間（遷移とキーフレーム）の<b>不変の表</b>（M9-4 ③ の 1・⑦）。補間の持ち手はビューにこれ 1 つ。
  *
- * <p>要素と疑似要素（{@link StyleMotionLog#ELEMENT}・{@code BEFORE}・{@code AFTER}）ごとに、遷移（プロパティ・両端の型付きの値
- * {@link MotionValue}・開始時刻・長さ・遅れ・時間関数）と走っているキーフレーム（時間の指定・開始と止めた時刻・プロパティごとの型付きの段）を
- * 持つ。書き手は {@link StyleAnimator} の 1 つだけで（論理のスレッド）、フレームの変更をまとめて新しい表にして公開する
- * （{@link StyleAnimator#commit}）。公開した表は後の変更で変わらないので、どのスレッドから読んでもよい（節は同一性の札としてだけ使い、
- * 節の中身は論理のスレッドの外で読まない）。以前は {@code StyleAnimator} が節ごとの可変の状態を {@code synchronized} の下で書き換えた。</p>
+ * <p>2 つの部分を持つ。<b>再スタイルで動かすプロパティ</b>（描画の側のチャネルを持たないもの）は、要素と疑似要素（{@link #ELEMENT}・
+ * {@link #BEFORE}・{@link #AFTER}）ごとに、遷移（プロパティ・両端の型付きの値 {@link MotionValue}・開始時刻・長さ・遅れ・時間関数）と走っている
+ * キーフレーム（時間の指定・開始と止めた時刻・プロパティごとの型付きの段）を持つ。<b>描画の側のチャネル</b>（不透明度・変形・文字色・背景色）は、
+ * 節の鍵（{@link #keyOf}）ごとの不変の曲線（{@link Channel}・{@link MotionCurve}）を持ち、描画・当たり判定・CSSOM がそれぞれの時刻で引く
+ * （property tree の動いている値はこの表から作る）。</p>
+ *
+ * <p>書き手は {@link StyleAnimator} の 1 つだけで（論理のスレッド）、両方の部分を同じ始動の時点（スタイルの解決の段がスタイルの変化を見た時刻）
+ * に書き、フレームの変更をまとめて新しい表にして公開する（{@link StyleAnimator#commit}）。公開した表は後の変更で変わらないので、どのスレッドから
+ * 読んでもよい（節は同一性の札としてだけ使い、節の中身は論理のスレッドの外で読まない。{@link #channelsAt}・{@link #stackingAt} は節の番号を
+ * 読むので論理のスレッドから呼ぶ）。以前は描画の側のチャネルの曲線を別の持ち手（{@code StyleMotion}）が、スタイルの解決の段の記録
+ * （{@code StyleMotionLog}）を次のフレームの初めに引き取って作った（持ち手 2 つ・始める時刻 2 つ）。</p>
  *
  * <p>読み手は時刻を渡して値を引く（{@link #sample}）。表を作り直すのは補間を始める・替える・終える・止めるときと、論理の側が節を解き直して
  * 目標のスタイルが替わったときだけで、費用は動いている節の数に比例する（決定 Y）。</p>
  */
 public final class MotionTable {
+    /** 疑似要素の種類: 要素そのもの・{@code ::before}・{@code ::after}。 */
+    public static final int ELEMENT = 0, BEFORE = 1, AFTER = 2;
+    /** 描画の側のチャネルの鍵の、疑似要素の印（持ち主の節の番号に足す。{@link #keyOf}）。 */
+    public static final int KEY_BEFORE = 1 << 30, KEY_AFTER = 1 << 29;
+    private static final int HANDLE_MASK = KEY_AFTER - 1;
+
+    private static final int[] NO_KEYS = new int[0];
+    private static final Channel[] NO_CHANNELS = new Channel[0];
+
     /** 何も動いていない表。 */
-    public static final MotionTable EMPTY = new MotionTable(newTables(), false);
+    public static final MotionTable EMPTY = new MotionTable(newTables(), Int2ObjectMaps.emptyMap(), false, false);
+
+    /**
+     * 要素 {@code handle}（節の番号 {@code HtmlNode#paintHandle}）の疑似要素 {@code pseudo} の鍵（要素は番号、疑似要素は番号に印を足した数。
+     * 番号が範囲の外なら 0）。描画の側のチャネルの曲線・property tree の動いている値・走っている補間の重ねの文脈が同じ鍵を使う。
+     */
+    public static int keyOf(int handle, int pseudo) {
+        if (handle <= 0 || handle > HANDLE_MASK) return 0;
+        return pseudo == BEFORE ? handle | KEY_BEFORE : pseudo == AFTER ? handle | KEY_AFTER : handle;
+    }
+
+    /** 鍵 {@code key} の（疑似要素なら持ち主の）節の番号。 */
+    public static int handleOf(int key) {
+        return key & HANDLE_MASK;
+    }
+
+    /**
+     * 描画の側のチャネルの曲線 1 本（M9-4 ⑦）。{@code node} は鍵の（疑似要素なら持ち主の）節（文書から外れた・番号が替わったかを見て、重ねの
+     * 文脈の変化を台帳へ届ける）、{@code keyframesStack} はキーフレームが変形か不透明度を宣言しているか（{@link MotionCurve#stacksAt}）。
+     */
+    public record Channel(HtmlNode node, MotionCurve curve, boolean keyframesStack) {
+        /** 節がまだ文書にあり、鍵の番号のままか（論理のスレッドから呼ぶ）。 */
+        boolean attached(int key) {
+            return node.paintHandle() == handleOf(key);
+        }
+    }
 
     /**
      * 遷移 1 本（CSS Transitions 1 §3）: 時刻 {@code startMs} に始め、{@code delayMs}（負なら途中から）待ってから {@code durationMs} かけて
      * {@code from} から {@code to} へ動く。
      */
     public record Transition(String property, MotionValue from, MotionValue to, long startMs, int durationMs, int delayMs, EasingFunction easing) {
+        /**
+         * 時刻 {@code at} に始めた遷移なら時刻 {@code now} に始めたものに替えた遷移（{@link StyleAnimator} の保留の開始。M9-4 ⑦）。前から走って
+         * いた遷移（{@code prior} の項にある）は替えない。
+         */
+        Transition rebased(long at, long now, Element prior) {
+            if (startMs != at || at == now || (prior != null && prior.transitions.contains(this)) || (prior != null && equals(prior.colorTransition))) {
+                return this;
+            }
+            return new Transition(property, from, to, now, durationMs, delayMs, easing);
+        }
+
         /** 時刻 {@code now} に終えているか。 */
         public boolean finishedAt(long now) {
             return now >= startMs + delayMs + durationMs;
@@ -67,6 +122,15 @@ public final class MotionTable {
             return pausedAt != Long.MIN_VALUE;
         }
 
+        /**
+         * 時刻 {@code at} に始めたなら時刻 {@code now} に始めたものに替えたもの（止めた時刻も同じだけずらす。保留の開始。M9-4 ⑦）。前から走って
+         * いたもの（{@code prior} と等しい）は替えない。
+         */
+        KeyframeRun rebased(long at, long now, KeyframeRun prior) {
+            if (startMs != at || at == now || equals(prior)) return this;
+            return new KeyframeRun(timing, now, paused() ? pausedAt + (now - at) : pausedAt, stops, source, generic);
+        }
+
         /** 時刻 {@code now} の経過（止めている間は止めた時刻の経過）。 */
         public long elapsed(long now) {
             return (paused() ? pausedAt : now) - startMs;
@@ -87,6 +151,18 @@ public final class MotionTable {
      */
     public record Element(ComputedStyle target, List<Transition> transitions, KeyframeRun animation, Transition colorTransition,
                           HtmlNode colorSource, boolean settledReported, boolean colorSettledReported, boolean connected) {
+
+        /**
+         * 時刻 {@code at} に始めた遷移・キーフレームを時刻 {@code now} に始めたものに替えた項（{@link StyleAnimator} の保留の開始。M9-4 ⑦）。
+         * 保留の間の前の項 {@code prior}（無ければ null）から走っていたものは替えない。
+         */
+        Element rebased(long at, long now, Element prior) {
+            if (at == now) return this;
+            List<Transition> ts = transitions.isEmpty() ? transitions : transitions.stream().map(t -> t.rebased(at, now, prior)).toList();
+            return new Element(target, ts, animation != null ? animation.rebased(at, now, prior != null ? prior.animation : null) : null,
+                    colorTransition != null ? colorTransition.rebased(at, now, prior) : null, colorSource, settledReported, colorSettledReported,
+                    connected);
+        }
 
         /** 何も持たないか（遷移もキーフレームも文字色の記録も無い）。 */
         public boolean empty() {
@@ -167,11 +243,62 @@ public final class MotionTable {
 
     /** 疑似要素の種類ごとの、節 → 補間（同一性で引く）。公開した後は変えない。 */
     private final Map<HtmlNode, Element>[] tables;
+    /** 鍵 → 描画の側のチャネルの曲線（{@link #keyOf}。1 つの鍵を引く）。公開した後は変えない。 */
+    private final Int2ObjectMap<Channel> channels;
+    /**
+     * 同じ曲線を鍵の昇順に詰めた列（決定 O・P。毎フレーム回る走査が反復子を作らず、並べ替えも要らない）。公開した表は作るときに 1 度だけ詰め、
+     * 下書きの表は null（読むたびに詰める。{@link #packed}）。
+     */
+    private final int[] channelKeys;
+    private final Channel[] channelValues;
     private final boolean tracksColor;
+    /** 書き手の下書きを読む表か（中身が後の変更で変わる。{@link #draft}）。 */
+    private final boolean draft;
 
-    MotionTable(Map<HtmlNode, Element>[] tables, boolean tracksColor) {
+    MotionTable(Map<HtmlNode, Element>[] tables, Int2ObjectMap<Channel> channels, boolean tracksColor, boolean draft) {
         this.tables = tables;
+        this.channels = channels;
         this.tracksColor = tracksColor;
+        this.draft = draft;
+        if (draft) {
+            channelKeys = null;
+            channelValues = null;
+        } else {
+            channelKeys = sortedKeys(channels);
+            channelValues = valuesOf(channels, channelKeys);
+        }
+    }
+
+    private static int[] sortedKeys(Int2ObjectMap<Channel> channels) {
+        if (channels.isEmpty()) return NO_KEYS;
+        int[] keys = channels.keySet().toIntArray();
+        Arrays.sort(keys);
+        return keys;
+    }
+
+    private static Channel[] valuesOf(Int2ObjectMap<Channel> channels, int[] keys) {
+        if (keys.length == 0) return NO_CHANNELS;
+        Channel[] out = new Channel[keys.length];
+        for (int i = 0; i < keys.length; i++) out[i] = channels.get(keys[i]);
+        return out;
+    }
+
+    /** 鍵の昇順の鍵の列（公開した表は詰めた列。下書きの表はこの呼び出しで詰める）。 */
+    private int[] keys() {
+        return channelKeys != null ? channelKeys : sortedKeys(channels);
+    }
+
+    /** {@link #keys} の順の曲線の列。 */
+    private Channel[] values(int[] keys) {
+        return channelValues != null && keys == channelKeys ? channelValues : valuesOf(channels, keys);
+    }
+
+    /**
+     * 書き手の下書きを読む表か（{@link StyleAnimator#table}。同じ実体のまま中身が変わるので、実体を鍵に答えを覚えない）。公開した表
+     * （{@link StyleAnimator#commit}）は偽。
+     */
+    public boolean draft() {
+        return draft;
     }
 
     /** 空の表の組（疑似要素の種類ごと。どれも JDK の共有の空の表 {@code Map.of()}。書き手は書く前に {@link #writable} で作る）。 */
@@ -193,25 +320,137 @@ public final class MotionTable {
         return tables[k];
     }
 
+    /** 書き手が新しい表を作るための、描画の側のチャネルの曲線の写し（無ければ空の表）。 */
+    static Int2ObjectOpenHashMap<Channel> copyChannels(MotionTable from) {
+        int[] keys = from.keys();
+        Channel[] values = from.values(keys);
+        Int2ObjectOpenHashMap<Channel> out = new Int2ObjectOpenHashMap<>(Math.max(4, keys.length));
+        for (int i = 0; i < keys.length; i++) out.put(keys[i], values[i]); // 詰めた列から写す（反復子を作らない）
+        return out;
+    }
+
+    /** 疑似要素の種類ごとの表の組（書き手が下書きの表を組むときに読む。変えない）。 */
+    Map<HtmlNode, Element>[] tables() {
+        return tables;
+    }
+
     /** 種類 {@code pseudo} の表（書き手が読む。変えない）。 */
     Map<HtmlNode, Element> table(int pseudo) {
         return tables[pseudo];
     }
 
-    /** 節 {@code node} の疑似要素 {@code pseudo}（{@link StyleMotionLog} の種類）の補間（無ければ null）。 */
+    /** 描画の側のチャネルの曲線の表（書き手が読む。変えない）。 */
+    Int2ObjectMap<Channel> channels() {
+        return channels;
+    }
+
+    /**
+     * 公開した表の、鍵の昇順で {@code i} 番目の曲線の鍵（{@code i < }{@link #channelCount}。書き手の {@link StyleAnimator#advance} が終わった・
+     * 外れた曲線を捨てるときに回る。下書きの表では使わない）。
+     */
+    int channelKeyAt(int i) {
+        return channelKeys[i];
+    }
+
+    /** {@link #channelKeyAt} の鍵の曲線。 */
+    Channel channelAt(int i) {
+        return channelValues[i];
+    }
+
+    /** 節 {@code node} の疑似要素 {@code pseudo}（{@link #ELEMENT}・{@link #BEFORE}・{@link #AFTER}）の補間（無ければ null）。 */
     public Element get(HtmlNode node, int pseudo) {
         return tables[pseudo].isEmpty() ? null : tables[pseudo].get(node);
     }
 
-    /** 何も持たないか。 */
+    /** 何も持たないか（再スタイルで動かすプロパティの補間も、描画の側のチャネルの曲線も無い）。 */
     public boolean isEmpty() {
-        return tables[0].isEmpty() && tables[1].isEmpty() && tables[2].isEmpty();
+        return size() == 0 && channels.isEmpty();
     }
 
-    /** 補間を持つ節と疑似要素の数。 */
+    /** 再スタイルで動かすプロパティの補間を持つ節と疑似要素の数（描画の側のチャネルの曲線は {@link #channelCount}）。 */
     public int size() {
         return tables[0].size() + tables[1].size() + tables[2].size();
     }
+
+    // ------------------------------------------------------------------ 描画の側のチャネル（M9-4 ⑦）
+
+    /** 描画の側のチャネルの曲線の数（終わってもキーフレームの宣言が残る節を含む）。 */
+    public int channelCount() {
+        return channels.size();
+    }
+
+    /** 鍵 {@code key} の描画の側のチャネルの曲線（無ければ null）。 */
+    public Channel channel(int key) {
+        return channels.isEmpty() ? null : channels.get(key);
+    }
+
+    /** 時刻 {@code now} に動いている描画の側のチャネルの曲線があるか（遅延の間を含む。ホストが次のフレームを描くかを決める）。 */
+    public boolean channelsActiveAt(long now) {
+        if (channels.isEmpty()) return false;
+        for (Channel c : values(keys())) if (c.curve.activeAt(now)) return true;
+        return false;
+    }
+
+    /**
+     * 時刻 {@code now} に値を出す描画の側のチャネルの曲線（動いている〈遅延の間を含む〉か、終わった・止めた値に止まる）を、鍵の昇順で
+     * {@code keys}・{@code curves}（長さは {@link #channelCount} 以上）の先頭へ書き、数を返す。文書から外れた・番号の替わった節は飛ばす
+     * （論理のスレッドから呼ぶ。property tree の動いている値を作る）。
+     */
+    public int channelsAt(long now, int[] keys, MotionCurve[] curves) {
+        if (channels.isEmpty()) return 0;
+        int[] all = keys();
+        Channel[] values = values(all);
+        int n = 0;
+        for (int i = 0; i < all.length; i++) { // 鍵の昇順のまま書く
+            Channel c = values[i];
+            if ((c.curve.activeAt(now) || c.curve.holdsAfterEnd()) && c.attached(all[i])) {
+                keys[n] = all[i];
+                curves[n++] = c.curve;
+            }
+        }
+        return n;
+    }
+
+    /** {@link #channelsAt} の答えが {@code now} の後に変わりうる最初の時刻（曲線のいちばん早い止まる時刻。無ければ {@link Long#MAX_VALUE}）。 */
+    public long channelsChangeAfter(long now) {
+        long next = Long.MAX_VALUE;
+        if (channels.isEmpty()) return next;
+        for (Channel c : values(keys())) {
+            long u = c.curve.until();
+            if (u > now && u < next) next = u;
+        }
+        return next;
+    }
+
+    /**
+     * 時刻 {@code now} の走っている補間の重ねの文脈（M3g-7。{@code transform}・{@code opacity} を動かす補間が current か in effect の節。
+     * {@link MotionCurve#stacksAt}）の鍵を昇順で {@code keys}、その（疑似要素なら持ち主の）節を {@code nodes}（長さは {@link #channelCount}
+     * 以上）の先頭へ書き、数を返す（論理のスレッドから呼ぶ）。
+     */
+    public int stackingAt(long now, int[] keys, HtmlNode[] nodes) {
+        if (channels.isEmpty()) return 0;
+        int[] all = keys();
+        Channel[] values = values(all);
+        int n = 0;
+        for (int i = 0; i < all.length; i++) { // 鍵の昇順のまま書く
+            Channel c = values[i];
+            if (c.curve.stacksAt(now, c.keyframesStack) && c.attached(all[i])) {
+                keys[n] = all[i];
+                nodes[n++] = c.node;
+            }
+        }
+        return n;
+    }
+
+    /** {@link #stackingAt} の答えが {@code now} の後に変わりうる最初の時刻（無ければ {@link Long#MAX_VALUE}）。 */
+    public long stackingChangeAfter(long now) {
+        long next = Long.MAX_VALUE;
+        if (channels.isEmpty()) return next;
+        for (Channel c : values(keys())) next = Math.min(next, c.curve.stackingChangeAfter(now));
+        return next;
+    }
+
+    // ------------------------------------------------------------------ 再スタイルで動かすプロパティ
 
     /** 文字色の遷移・キーフレームを持つ要素があるか。 */
     public boolean tracksColor() {
@@ -241,7 +480,7 @@ public final class MotionTable {
             KeyframeRun playing = e.animation;
             if (playing != null && playing.generic && playing.runningAt(now)) return true;
             if (e.colorSource != null) {
-                Element source = get(e.colorSource, StyleMotionLog.ELEMENT);
+                Element source = get(e.colorSource, ELEMENT);
                 if (source != null && source.colorChanging(now)) return true;
             }
         }
@@ -261,7 +500,7 @@ public final class MotionTable {
      */
     public Style afterChangeParent(HtmlNode node) {
         if (node == null) return null;
-        Element e = get(node, StyleMotionLog.ELEMENT);
+        Element e = get(node, ELEMENT);
         if (e == null || e.target == null || e.animation != null) return null;
         for (Transition t : e.transitions) {
             if (PropertyRegistry.isInherited(t.property)) return e.target.typed();
@@ -275,7 +514,7 @@ public final class MotionTable {
      * 動いていなければ null。
      */
     public MovingColor movingColor(HtmlNode node, int color, long now) {
-        Map<HtmlNode, Element> entries = tables[StyleMotionLog.ELEMENT];
+        Map<HtmlNode, Element> entries = tables[ELEMENT];
         if (entries.isEmpty()) return null;
         for (HtmlNode n = node; n != null; n = n.parent()) {
             Element e = entries.get(n);

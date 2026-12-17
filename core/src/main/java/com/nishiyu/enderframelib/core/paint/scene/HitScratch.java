@@ -18,7 +18,7 @@ final class HitScratch {
     /** 変形の木から読む今の姿勢（{@link TransformTree#POSE}）と逆写像の出力。 */
     final float[] pose = new float[TransformTree.POSE];
     /** 動く層の姿勢を引くときの、変形を掛け合わせる作業域（M9-4 ⑤。動く層があって初めて要るときに作る）。 */
-    private com.nishiyu.enderframelib.core.paint.model.PoseScratch poseScratch;
+    private com.nishiyu.enderframelib.core.css.PoseScratch poseScratch;
     final double[] pt2 = new double[2];
     int[] visited;
     /**
@@ -180,9 +180,9 @@ final class HitScratch {
     }
 
     /** 変形の木の曲線を引く作業域（曲線が無ければ null。初めて要るときに作り、この作業用の値の間は使い回す）。 */
-    com.nishiyu.enderframelib.core.paint.model.PoseScratch poseScratch() {
+    com.nishiyu.enderframelib.core.css.PoseScratch poseScratch() {
         if (dyn.transform.motion().isEmpty()) return null;
-        if (poseScratch == null) poseScratch = new com.nishiyu.enderframelib.core.paint.model.PoseScratch();
+        if (poseScratch == null) poseScratch = new com.nishiyu.enderframelib.core.css.PoseScratch();
         return poseScratch;
     }
 }

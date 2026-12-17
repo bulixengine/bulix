@@ -28,9 +28,9 @@ large-list hover cpu | allocBytes=20697 drawn=600 elements=506 items=2512 allocT
 voidwave.html hover | allocBytes=126243 drawn=600 elements=503 items=1603
 voidwave.html scroll | allocBytes=1977 drawn=600 elements=503 items=1603
 voidwave.html text | allocBytes=51640 drawn=600 elements=503 items=1603
-surface_test.html hover | allocBytes=196678 drawn=600 elements=123 items=441 allocTol=8
-surface_test.html scroll | allocBytes=11132 drawn=600 elements=123 items=439
-surface_test.html text | allocBytes=38703 drawn=600 elements=123 items=439
+surface_test.html hover | allocBytes=231702 drawn=600 elements=123 items=441 allocTol=8
+surface_test.html scroll | allocBytes=122325 drawn=600 elements=123 items=439
+surface_test.html text | allocBytes=129382 drawn=600 elements=123 items=439
 animation_test.html hover | allocBytes=96955 drawn=600 elements=229 items=834 allocTol=7
 animation_test.html text | allocBytes=43723 drawn=600 elements=229 items=839
 media_test.html text | allocBytes=39630 drawn=600 elements=331 items=1263 allocTol=25
@@ -48,9 +48,9 @@ item_block_test.html open | allocBytes=6890497 drawn=600 elements=506 items=1796
 machine_ui.html open | allocBytes=607930 drawn=600 elements=22 items=64 allocTol=8
 guidebook open | allocBytes=1488482 drawn=600 elements=119 items=527 allocTol=8
 voidwave.html hover cpu | allocBytes=650763 drawn=600 elements=503 items=1603
-surface_test.html hover cpu | allocBytes=293980 drawn=600 elements=123 items=441
-surface_test.html scroll cpu | allocBytes=58013 drawn=600 elements=123 items=439
-surface_test.html text cpu | allocBytes=102717 drawn=600 elements=123 items=439
+surface_test.html hover cpu | allocBytes=312713 drawn=600 elements=123 items=441
+surface_test.html scroll cpu | allocBytes=179079 drawn=600 elements=123 items=439
+surface_test.html text cpu | allocBytes=196009 drawn=600 elements=123 items=439
 animation_test.html hover cpu | allocBytes=240741 drawn=600 elements=229 items=834
 animation_test.html text cpu | allocBytes=170592 drawn=600 elements=229 items=839
 media_test.html text cpu | allocBytes=117246 drawn=600 elements=331 items=1263
