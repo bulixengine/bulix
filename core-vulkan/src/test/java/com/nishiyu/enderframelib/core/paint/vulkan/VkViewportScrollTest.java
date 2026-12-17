@@ -36,11 +36,15 @@ class VkViewportScrollTest {
         requireVk();
         for (float dpr : new float[]{1f, 1.5f}) {
             PartialRepaintCheck.script(ViewportScrollScenes.html(), W, H, dpr, ViewportScrollScenes.steps(), VkRenderBackend::new);
+            // 中身をビューポートの中身の層にできる文書（M8-23 ④）: スクロールしても全面にしない
+            java.util.List<String> full = PartialRepaintCheck.script(ViewportScrollScenes.retainedHtml(), W, H, dpr, ViewportScrollScenes.steps(),
+                    VkRenderBackend::new);
+            assertEquals(java.util.List.of(), full, "dpr " + dpr + ": 中身の層を保つ文書のスクロールは全面にしない");
         }
     }
 
-    private static Pixmap render(float scrollY, Supplier<RenderBackend> make) {
-        try (RenderBackend be = make.get(); StandaloneHost v = new StandaloneHost(ViewportScrollScenes.html(), W, H, FontResolver.FALLBACK)) {
+    private static Pixmap render(String html, float scrollY, Supplier<RenderBackend> make) {
+        try (RenderBackend be = make.get(); StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             v.frame(10_000L, be, true);
             v.document().scrollTo(0, scrollY);
             v.frame(10_016L, be, true);
@@ -65,12 +69,14 @@ class VkViewportScrollTest {
     @Test
     void cpuGlAndVulkanAgreeOnScrolledFrames() {
         requireVk();
-        for (float y : new float[]{0f, 333f, 1234f, 99_999f}) {
-            Pixmap cpu = render(y, () -> new SoftwareRenderBackend(W, H, 1f));
-            Pixmap gl = render(y, () -> LwjglGl.backend(W, H, 1f));
-            Pixmap vk = render(y, () -> new VkRenderBackend(W, H, 1f));
-            assertEquals(0, over(cpu, vk), "scrollY=" + y + ": CPU と Vulkan の差（1 チャンネル 8 超の画素）");
-            assertEquals(0, over(gl, vk), "scrollY=" + y + ": GL と Vulkan の差");
+        for (String html : new String[]{ViewportScrollScenes.html(), ViewportScrollScenes.retainedHtml()}) {
+            for (float y : new float[]{0f, 333f, 1234f, 99_999f}) {
+                Pixmap cpu = render(html, y, () -> new SoftwareRenderBackend(W, H, 1f));
+                Pixmap gl = render(html, y, () -> LwjglGl.backend(W, H, 1f));
+                Pixmap vk = render(html, y, () -> new VkRenderBackend(W, H, 1f));
+                assertEquals(0, over(cpu, vk), "scrollY=" + y + ": CPU と Vulkan の差（1 チャンネル 8 超の画素）");
+                assertEquals(0, over(gl, vk), "scrollY=" + y + ": GL と Vulkan の差");
+            }
         }
     }
 }

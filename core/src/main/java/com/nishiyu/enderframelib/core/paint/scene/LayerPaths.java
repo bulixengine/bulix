@@ -52,6 +52,7 @@ public final class LayerPaths {
      * 切る（費用は道の長さ。{@link SceneNodeSearch}）。
      */
     static Path pathTo(SceneLayer root, SceneLayer layer) {
+        if (layer == root) return new Path(new SceneLayer[]{root}, new SceneChunk[1]); // ビューポートの中身の層のコンテナ（M8-23 ④）
         List<SceneLayer> up = new ArrayList<>();
         List<SceneChunk> in = new ArrayList<>();
         SceneNodeSearch.forEachToRoot(root, layer.nodeId, false, null, (l, c) -> {

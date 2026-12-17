@@ -4,8 +4,10 @@ import com.nishiyu.enderframelib.core.dom.element.ElementRole;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
+import com.nishiyu.enderframelib.core.paint.scene.SceneAnchorFollow;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import com.nishiyu.enderframelib.core.paint.scene.ScrollLayering;
 
 import java.util.IdentityHashMap;
 import java.util.Set;
@@ -20,10 +22,13 @@ final class ScrollChanges {
     /** スクロール量の変わったコンテナと、その祖先の層（前後のシーンの両方。使い回した層でも下りる道）。 */
     private final IdentityHashMap<SceneLayer, Boolean> onPath = new IdentityHashMap<>();
     private final Set<SceneLayer> onPathSet = java.util.Collections.newSetFromMap(onPath);
+    /** ビューポート（文書の根の箱）のスクロールを集めたか（根は番号で引けないので道は根だけ。M8-23 ④）。 */
+    private boolean viewport;
 
     void clear() {
         scrolled.clear();
         onPath.clear();
+        viewport = false;
     }
 
     boolean isEmpty() {
@@ -49,7 +54,8 @@ final class ScrollChanges {
 
     /**
      * スクロール量の変わった節を集める（前のシーン {@code prevScene}・量 {@code prevScroll} から今の {@code scene}・{@code curScroll} まで）。
-     * ビューポートのスクロール（文書の根の箱）と、アンカーが追従する文書のスクロールは全面（false。ほかの節も集め終える）。スクロールコンテナでない
+     * 中身を層にできない（前か今のシーンで {@link ScrollLayering#eligible} が偽の）ビューポート（文書の根の箱）のスクロールと、アンカーが追従する
+     * 文書のスクロールは全面（false。ほかの節も集め終える）。中身を層にできるビューポートは内側の箱と同じ（M8-23 ④）。スクロールコンテナでない
      * 節の値は描画に効かないので数えない。
      */
     boolean collect(DisplayScene scene, DisplayScene prevScene, ScrollOffsets curScroll, ScrollOffsets prevScroll) {
@@ -65,13 +71,20 @@ final class ScrollChanges {
                 boolean container = (now != null && now.isScrollContainer()) || (was != null && was.isScrollContainer());
                 if (!container) continue;
                 ElementRole role = (now != null ? now : was).def.role();
-                // ビューポート（文書の根の箱）のスクロールは全面（M8-23: 中身を保つ層にしていない）。html・body は伝えた後の使用値で
-                // 他の箱と同じ（伝えなかった body のスクロールは要素のスクロール）
-                if (role == ElementRole.DOCUMENT) document = true;
-                else scrolled.put(node, number);
+                // ビューポート（文書の根の箱）は中身を層にできれば内側の箱と同じ、できなければ全面（M8-23 ④）。html・body は伝えた後の
+                // 使用値で他の箱と同じ（伝えなかった body のスクロールは要素のスクロール）
+                if (role == ElementRole.DOCUMENT) {
+                    if (!ScrollLayering.eligible(now) || !ScrollLayering.eligible(was)) document = true;
+                    else {
+                        viewport = true;
+                        scrolled.put(node, number);
+                    }
+                } else {
+                    scrolled.put(node, number);
+                }
             }
         }
-        return !document && (scrolled.isEmpty() || !(scene.hasAnchoredDescendants() || prevScene.hasAnchoredDescendants()));
+        return !document && (scrolled.isEmpty() || !(SceneAnchorFollow.anchored(scene) || SceneAnchorFollow.anchored(prevScene)));
     }
 
     /**
@@ -79,6 +92,7 @@ final class ScrollChanges {
      * コンテナの数 × 道の長さ。
      */
     void markLayers(DisplayScene s, ScrolledLayers out) {
+        if (viewport) out.mark(s.root, false);
         for (int number : scrolled.values()) {
             boolean[] first = {true};
             s.forEachToRoot(number, true, null, (l, in) -> {
@@ -93,6 +107,7 @@ final class ScrollChanges {
      * 〔M3b-4.27b〕、費用はコンテナの数 × 道の長さ。以前はスクロールのフレームのたびに前後のシーンを全部たどっていた）。
      */
     void markPaths(DisplayScene s) {
+        if (viewport) onPathSet.add(s.root);
         for (int number : scrolled.values()) s.forEachToRoot(number, true, onPathSet, (l, in) -> { });
     }
 

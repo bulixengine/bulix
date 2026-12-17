@@ -16,6 +16,7 @@ import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneAnchorFollow;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.ScrollbarOrder;
+import com.nishiyu.enderframelib.core.paint.scene.ViewportContent;
 import com.nishiyu.enderframelib.core.paint.scene.StackingKind;
 
 import java.util.ArrayList;
@@ -119,6 +120,7 @@ public final class SceneTraversal {
     }
 
     private static final int DEFAULT_CANVAS_COLOR = 0x00000000;
+    private static final float[] NO_STICKY = new float[0];
     private static final ItemProps EMPTY_PROPS = new ItemProps();
     private static final int KIDS_ROOT = 0, KIDS_STACKING = 1, KIDS_PLAIN = 2, KIDS_BLOCKS = 3;
     /**
@@ -198,6 +200,8 @@ public final class SceneTraversal {
     }
 
     private boolean readUnbuilt;
+    /** 中身を 1 つの節にまとめたビューポート（文書の根の箱。無ければ null。1 回の走査の間だけ）。 */
+    private WalkBox viewport;
 
     /**
      * {@link #walk(DisplayScene, PropertyTrees, float[], Visitor)} の、補間でカリングから外す範囲 {@code motion} を渡す版（M3b-4.26。
@@ -226,7 +230,11 @@ public final class SceneTraversal {
                 }
                 drawCanvas(top, source, canvasBg);
                 Ctx cc = enterChildren(top, null, null, null);
-                runKids(top, cc, KIDS_ROOT);
+                if (top.content != null) { // ビューポートの中身の節（キャンバスの上。M8-23 ④）
+                    viewport = top;
+                    contentNode(top);
+                }
+                kids(top, cc, KIDS_ROOT);
                 // ビューポートのスクロールバーは全ての中身の上（M8-23。ホストが消せば描かない）
                 if (top.layer.wantsScrollbars() && scene.viewportScrollbars) drawScrollbars(top, null);
             } else if (isVisible(top)) {
@@ -247,6 +255,7 @@ public final class SceneTraversal {
             this.canvasArea = null;
             this.followedScrollers = Set.of();
             this.moves.clear();
+            this.viewport = null;
         }
     }
 
@@ -393,7 +402,8 @@ public final class SceneTraversal {
                 boolean matches = topLayer ? (mask & SceneLayer.LAYER_HOIST) != 0
                         : z < 0 ? (mask & SceneLayer.LAYER_NEG) != 0
                         : z > 0 && (mask & SceneLayer.LAYER_POSZ) != 0;
-                if (matches) outEntries.add(new ZEntry(child, cClip, parentId, pref, topLayer));
+                boolean pin = outsideContent(container, child);
+                if (matches) outEntries.add(new ZEntry(child, cClip, pin ? null : parentId, pin ? null : pref, topLayer));
                 if ((mask & SceneLayer.LAYER_HOIST) != 0 && !child.def.valueControl()
                         && (child.layer.children.propagatedLayers & SceneLayer.LAYER_HOIST) != 0) {
                     Ctx cc = enterChildren(child, cClip, parentId, pref);
@@ -462,7 +472,8 @@ public final class SceneTraversal {
             StackingKind k = child.layer.stackingKind;
             barsBeforeEscaper(container, child);
             if (k == StackingKind.STACKING) {
-                if (!child.layer.isTopLayer() && child.layer.zIndex == 0) emitStacking(child, cClip, ctx.parentId(), ctx.parentRef());
+                boolean pin = outsideContent(container, child);
+                if (!child.layer.isTopLayer() && child.layer.zIndex == 0) emitStacking(child, cClip, pin ? null : ctx.parentId(), pin ? null : ctx.parentRef());
             } else if (k == StackingKind.POSITIONED) {
                 emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
                 if (!child.def.valueControl() && (child.layer.children.propagatedLayers & SceneLayer.LAYER_POS0) != 0) {
@@ -555,17 +566,28 @@ public final class SceneTraversal {
                 clipTextMasks.end();
             }
         }
+        if (box.content != null) contentNode(box);
+    }
+
+    /** 中身の節: 中身はスクロール 0 で組んだので、今のスクロール量だけ戻す。 */
+    private void contentNode(WalkBox box) {
         Content content = box.content;
-        if (content != null) { // 中身の節: 中身はスクロール 0 で組んだので、今のスクロール量だけ戻す
-            WalkSupport.contentNodeOps(scratch, box, content.clip);
-            moves.put(content.id, new float[]{-box.actualScrollX(), -box.actualScrollY()});
-            try {
-                composer.composeFinal(scratch, box);
-            } finally {
-                scratch.beginFinal();
-            }
-            content.anchor = composer.lastNode(content.id);
+        WalkSupport.contentNodeOps(scratch, box, content.clip);
+        moves.put(content.id, new float[]{-box.actualScrollX(), -box.actualScrollY()});
+        try {
+            composer.composeFinal(scratch, box);
+        } finally {
+            scratch.beginFinal();
         }
+        content.anchor = composer.lastNode(content.id);
+    }
+
+    /**
+     * ビューポートの中身を 1 つの節にまとめた走査で、ビューポートに留まる層（根の子と、深い位置に基準を付けて置いた fixed の層。{@link ViewportContent#pinned}）は
+     * 中身の節の外（根の段）に描く（M8-23 ④。描く順で中身の後に続けて描かれることは層割りの判定が見た）。
+     */
+    private boolean outsideContent(WalkBox container, WalkBox child) {
+        return viewport != null && ViewportContent.pinned(viewport.layer, container.layer, child.layer);
     }
 
     /**
@@ -582,7 +604,8 @@ public final class SceneTraversal {
         if (WalkSupport.mayScrollAsOneNode(box, followedScrollers)) {
             box.setUnscrolled(true);
             List<WalkBox> stickyBoxes = new ArrayList<>(0);
-            float[] sticky = WalkSupport.scrollsAsOneNode(box, followedScrollers, rootW, rootH, stickyBoxes);
+            // ビューポートは子孫を見る判定も値で済ませた（sticky を持たない。WalkSupport#mayScrollAsOneNode）
+            float[] sticky = root ? NO_STICKY : WalkSupport.scrollsAsOneNode(box, followedScrollers, rootW, rootH, stickyBoxes);
             if (sticky == null) {
                 box.setUnscrolled(false);
             } else {

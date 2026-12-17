@@ -30,7 +30,8 @@ import java.util.List;
  * <p><b>スクロールの中身の層</b>（M9-2F。{@link ScrollLayering}）: スクロール量が 0 でないコンテナの中身も 1 層にする（{@link #withScrollers}。
  * 鍵はコンテナの鍵の符号を返したもの〈{@link ScrollLayering#contentKey}〉、倍率は 1、いつも保つ値打ちがある）。中のスクロールコンテナが動いた
  * 層は描画側が描き直す範囲にする（{@code LayerDamage}。以前は子孫にスクロールコンテナのある層を保たなかった）。補間の層とスクロールの中身の
- * 層は入れ子にしない（浅い方を採る。同じ深さならスクロールの中身）。</p>
+ * 層は入れ子にしない（浅い方を採る。同じ深さならスクロールの中身）。ただしビューポートの中身（M8-23 ④）は他に保つ層が無いときだけ採る
+ * （中の補間とスクロールの層を奪わない。他の層があれば文書のスクロールは見える帯を描き直す）。</p>
  *
  * <p><b>グループの効果の内側の層</b>（M3g-8。{@link #nested}）: 祖先がグループの効果（不透明度・フィルター・混合・マスク・{@code clip-path}・
  * 混ぜる子孫を囲う文脈）を持つ層も保つ。描画器は層の画素を段の区切りにせず、祖先のグループの層へ描く順の所で写す（Chrome の render surface:
@@ -266,8 +267,11 @@ public final class Layerization {
             reach.put(c, p);
             active.add(c);
         }
-        // 浅い層から（スクロールの中身はコンテナの子の深さ。同じ深さなら鍵の小さい順で、中身の層〈負の鍵〉が先）
+        // 浅い層から（スクロールの中身はコンテナの子の深さ。同じ深さなら鍵の小さい順で、中身の層〈負の鍵〉が先）。ビューポートの中身は最後
+        // （中の層を全て包むので、他に保つ層があれば採らない。M8-23 ④）
         active.sort((a, b) -> {
+            int v = Boolean.compare(a.key == ScrollLayering.VIEWPORT_CONTENT_KEY, b.key == ScrollLayering.VIEWPORT_CONTENT_KEY);
+            if (v != 0) return v;
             int d = Integer.compare(paths.get(a).length + (a.scroll ? 1 : 0), paths.get(b).length + (b.scroll ? 1 : 0));
             return d != 0 ? d : Integer.compare(a.key, b.key);
         });
@@ -279,6 +283,7 @@ public final class Layerization {
         java.util.Set<Candidate> inGroup = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         for (Candidate c : active) {
             if (taken.size() >= MAX_LAYERS) break;
+            if (c.key == ScrollLayering.VIEWPORT_CONTENT_KEY && !taken.isEmpty()) break; // 保つ層を入れ子にしない
             SceneLayer[] path = paths.get(c);
             boolean clean = true, grouped = false;
             // 根までの祖先（保つ層の入れ子は保たない）。中身の層はコンテナ自身も祖先（コンテナの効果は中身の層の外で掛かる）

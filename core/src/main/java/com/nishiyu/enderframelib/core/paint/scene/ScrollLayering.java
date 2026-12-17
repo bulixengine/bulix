@@ -14,7 +14,12 @@ import java.util.List;
  *
  * <p><b>候補</b>: 値で決める（シーンとスクロール量の写しだけ。描画器の覚えを読まない。一から描いた描画器も同じ層割りになる）。スクロール量が 0 で
  * ないコンテナのうち、中身を 1 つの節にまとめて描く順で続けて描けるもの（{@link #eligible}）。量が 0 のコンテナは層にしない（静止した絵は
- * 層を介さずに描く）。文書のスクロールとアンカーが追従するスクロールは対象外（描き直す範囲が全面）。</p>
+ * 層を介さずに描く）。アンカーが追従するスクロールは対象外（描き直す範囲が全面）。</p>
+ *
+ * <p><b>ビューポート</b>（文書の根の箱。M8-23 ④）: 中身（根の子のうちビューポートに置いた {@code position: fixed} の層を除く全部）を内側の箱と
+ * 同じ 1 層にする。鍵は予約の {@link #VIEWPORT_CONTENT_KEY}（根の補間の鍵は 0）。ビューポートに留まる fixed の層は中身の外（根の段）に描くので、
+ * 描く順で中身の後に続けて描かれるときだけ層にする（{@link ViewportContent}）。保つ層は入れ子にしないので、層割りは他に保つ層が無いときだけビューポートの中身を
+ * 採る（{@code Layerization}。他の層があれば以前と同じく見える帯の全面を描き直す）。</p>
  *
  * <p><b>別々に扱うもの</b>: コンテナの切り取りは中身の層を重ねるときに掛ける（中身の節の錨のクリップ）。スクロールバーはコンテナの錨の下で
  * 段に描く（中身と一緒に動かない）。sticky・アンカーに従う箱・最上位の層へ出る箱（{@code hasDynamicBounds}・{@code LAYER_HOIST}）を中身に持つ
@@ -27,11 +32,11 @@ public final class ScrollLayering {
 
     /**
      * スクロール量の写し {@code offsets} のうち 0 でない量を持ち、中身を層にできるコンテナの層（節の鍵の昇順。流れの段に分かれる中身は、道を
-     * 見る {@link #together(SceneLayer, List)} で絞る）。アンカーが追従する箱のある
-     * シーンでは空。費用は 0 でない量を持つ節の数に比例する。
+     * 見る {@link #together(SceneLayer, List)} で絞る）。アンカーに合わせて置いた箱のある
+     * シーンでは空（位置の基準だけの流れの外の層は数えない: 通すコンテナは {@link SceneLayer#passesOof} で外れる。{@link SceneAnchorFollow#anchored}）。費用は 0 でない量を持つ節の数に比例する。
      */
     public static List<SceneLayer> scrolled(DisplayScene scene, ScrollOffsets offsets) {
-        if (scene == null || scene.root == null || offsets == null || offsets.size() == 0 || scene.hasAnchoredDescendants()) return List.of();
+        if (scene == null || scene.root == null || offsets == null || offsets.size() == 0 || SceneAnchorFollow.anchored(scene)) return List.of();
         List<SceneLayer> out = null;
         for (int i = 0, n = offsets.size(); i < n; i++) {
             HtmlNode node = offsets.node(i);
@@ -53,13 +58,17 @@ public final class ScrollLayering {
      */
     public static boolean eligible(SceneLayer c) {
         if (c == null || !c.isScrollContainer() || c.anonymous() || c.w <= 0f || c.h <= 0f || c.follow != null) return false;
-        ElementRole role = c.def.role();
-        if (role == ElementRole.DOCUMENT) return false; // ビューポートの中身は層にしない（M8-23。html・body は伝えた後の使用値で他の箱と同じ）
-        if (!c.clipsDescendants() || c.passesOof() || MotionFrame.keyOf(c) == 0) return false;
+        if (!c.clipsDescendants() || c.passesOof()) return false;
+        // ビューポートは留まる層と中身を分けて見る（M8-23 ④。html・body は伝えた後の使用値で他の箱と同じ）
+        if (c.def.role() == ElementRole.DOCUMENT) return ViewportContent.eligible(c);
+        if (MotionFrame.keyOf(c) == 0) return false;
         SceneChildren k = c.children;
         if ((k.propagatedLayers & SceneLayer.LAYER_HOIST) != 0 || k.hasDynamicBounds || k.backdropBelow || k.propagatesBlend) return false;
         return together(c) || flowKids(c);
     }
+
+    /** ビューポートの中身の層の鍵（根の補間の鍵は 0。節の鍵〈正〉とその符号を返した中身の層の鍵のどれとも重ならない）。 */
+    public static final int VIEWPORT_CONTENT_KEY = Integer.MIN_VALUE;
 
     /**
      * コンテナ {@code c} の中身が、コンテナの子を描く段の中で続けて描かれるか（重ねの文脈なら最上位の層へ出る子が無い、位置指定・float・原子的
@@ -99,7 +108,7 @@ public final class ScrollLayering {
         List<SceneLayer> out = null;
         for (int i = 0, n = scrolled.size(); i < n; i++) {
             SceneLayer l = scrolled.get(i);
-            boolean ok = together(l) || flowsAsOne(root, l);
+            boolean ok = l.def.role() == ElementRole.DOCUMENT || together(l) || flowsAsOne(root, l); // ビューポートは描く順を ViewportContent が見た
             if (ok && out != null) out.add(l);
             if (!ok && out == null) out = new ArrayList<>(scrolled.subList(0, i));
         }
@@ -260,8 +269,11 @@ public final class ScrollLayering {
         return x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1];
     }
 
-    /** 中身の層の鍵（コンテナの補間の鍵 {@code containerKey} の符号を返したもの。補間の層の鍵は正なので重ならない）。 */
+    /**
+     * 中身の層の鍵（コンテナの補間の鍵 {@code containerKey} の符号を返したもの。補間の層の鍵は正なので重ならない）。鍵の無いコンテナは
+     * ビューポート（中身の節を作る箱は、根のほかは鍵を持つ。{@code WalkSupport#mayScrollAsOneNode}）で、{@link #VIEWPORT_CONTENT_KEY}。
+     */
     public static int contentKey(int containerKey) {
-        return -containerKey;
+        return containerKey == 0 ? VIEWPORT_CONTENT_KEY : -containerKey;
     }
 }

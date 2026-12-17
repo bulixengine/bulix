@@ -352,13 +352,19 @@ class SceneEmitterIncrementalTest {
         PropertyTrees dyn = PropertyTrees.of(scroll.offsets(), v.vw, v.vh);
         DisplayScene first = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int all = emitter.builtLayers();
-        assertEquals(1, TestItems.contents(first, dyn, v.doc.sheet.keyframes).size(), "中身を 1 つの節にまとめたスクロールコンテナ");
+        // 窓より長い文書はビューポートの中身の節も持つ（M8-23 ④）。ここで見るのは要素のスクロールコンテナ
+        assertEquals(1, elementContents(TestItems.contents(first, dyn, v.doc.sheet.keyframes)), "中身を 1 つの節にまとめたスクロールコンテナ");
         v.state.setHoveredNode(v.byId("li20"));
         DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertTrue(emitter.builtLayers() < 10, "作り直した節 " + emitter.builtLayers() + " / " + all);
         DisplayScene freshScene = new SceneEmitter(v.layout.session()).emit(v.layout.root(), v.boxRoot, v.vw, v.vh, null);
         assertEquals(TestItems.of(freshScene, dyn, v.doc.sheet.keyframes), TestItems.of(scene, dyn, v.doc.sheet.keyframes));
-        assertEquals(1, TestItems.contents(scene, dyn, v.doc.sheet.keyframes).size(), "使い回したスクロールコンテナの中身の節の記録");
+        assertEquals(1, elementContents(TestItems.contents(scene, dyn, v.doc.sheet.keyframes)), "使い回したスクロールコンテナの中身の節の記録");
+    }
+
+    /** 要素（文書の根の箱でない）のスクロールコンテナの中身の節の数。 */
+    private static long elementContents(java.util.List<TestItems.ScrollContent> cs) {
+        return cs.stream().filter(c -> c.node().parent() != null).count();
     }
 
     /** スクロールの位置は {@link PropertyTrees} で渡すので、{@link DisplayScene} 自体は一切作り直さない。 */
