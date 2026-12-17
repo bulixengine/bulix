@@ -4,9 +4,9 @@
 # allocTol=N の行は allocBytes を ±N% で比べる（JIT で確保量が揺れる行。経路の回数は同じ。C2 がどの呼び出しをインライン化して脱出解析で消すかがコンパイルの時期と OS・JDK で変わる。-XX:-DoEscapeAnalysis で回すと揺れが消えるので、原因の切り分けに使う。計画書の M3d-9）。更新しても保つ。
 showcase idle | allocBytes=144 drawn=0 elements=164 items=578
 showcase hover | allocBytes=47352 drawn=600 elements=164 items=578
-showcase text | allocBytes=39459 drawn=600 elements=164 items=583
+showcase text | allocBytes=38392 drawn=600 elements=164 items=583
 showcase style | allocBytes=28468 drawn=600 elements=164 items=578 allocTol=8
-showcase scroll | allocBytes=833 drawn=0 elements=164 items=578
+showcase scroll | allocBytes=752 drawn=0 elements=164 items=578
 showcase inherited | allocBytes=197592 drawn=600 elements=164 items=578
 showcase resizeexact | allocBytes=631733 drawn=600 elements=164 items=578
 showcase open | allocBytes=3074735 drawn=600 elements=164 items=578 allocTol=8
@@ -14,7 +14,7 @@ large-list hover | allocBytes=18334 drawn=600 elements=506 items=2512
 large-list text | allocBytes=23161 drawn=600 elements=506 items=2512 allocTol=12
 large-list style | allocBytes=18221 drawn=600 elements=506 items=2512 allocTol=8
 large-list scroll | allocBytes=1712 drawn=600 elements=506 items=2512
-large-list child | allocBytes=30231 drawn=600 elements=506 items=2512
+large-list child | allocBytes=28880 drawn=600 elements=506 items=2512
 large-list fontsize | allocBytes=1519773 drawn=600 elements=506 items=2512 allocTol=8
 page-list-500 scroll | allocBytes=1624 drawn=600 elements=506 items=2510
 page-list-4000 scroll | allocBytes=1624 drawn=600 elements=4006 items=20010
@@ -25,7 +25,7 @@ oof-siblings-1000 resizeexact | allocBytes=5177893 drawn=600 elements=2004 items
 showcase hover cpu | allocBytes=94272 drawn=600 elements=164 items=578
 showcase text cpu | allocBytes=59853 drawn=600 elements=164 items=583
 showcase style cpu | allocBytes=45531 drawn=600 elements=164 items=578
-showcase scroll cpu | allocBytes=832 drawn=0 elements=164 items=578
+showcase scroll cpu | allocBytes=752 drawn=0 elements=164 items=578
 large-list hover cpu | allocBytes=20697 drawn=600 elements=506 items=2512 allocTol=8
 large-list scroll cpu | allocBytes=18147 drawn=600 elements=506 items=2512
 page-list-500 scroll cpu | allocBytes=44227 drawn=600 elements=506 items=2510
@@ -40,7 +40,7 @@ animation_test.html hover | allocBytes=96955 drawn=600 elements=229 items=834 al
 animation_test.html text | allocBytes=42249 drawn=600 elements=229 items=839
 media_test.html text | allocBytes=39630 drawn=600 elements=331 items=1263 allocTol=25
 hud_test.html text | allocBytes=28805 drawn=600 elements=22 items=60
-item_block_test.html text | allocBytes=39312 drawn=600 elements=506 items=1801
+item_block_test.html text | allocBytes=37990 drawn=600 elements=506 items=1801
 machine_ui.html scroll | allocBytes=784 drawn=0 elements=22 items=64
 machine_ui.html text | allocBytes=26471 drawn=600 elements=22 items=64 allocTol=8
 guidebook text | allocBytes=17355 drawn=600 elements=119 items=530 allocTol=20
@@ -62,5 +62,5 @@ media_test.html text cpu | allocBytes=117246 drawn=600 elements=331 items=1263
 hud_test.html text cpu | allocBytes=39256 drawn=600 elements=22 items=60
 item_block_test.html text cpu | allocBytes=130687 drawn=600 elements=506 items=1801
 machine_ui.html scroll cpu | allocBytes=784 drawn=0 elements=22 items=64 allocTol=12
-machine_ui.html text cpu | allocBytes=38066 drawn=600 elements=22 items=64
+machine_ui.html text cpu | allocBytes=36922 drawn=600 elements=22 items=64
 guidebook text cpu | allocBytes=27712 drawn=600 elements=119 items=530 allocTol=25
