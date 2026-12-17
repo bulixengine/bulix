@@ -183,7 +183,8 @@ class ChildPatchTest {
 
     private void run(String sep, boolean structural, int seeds) {
         for (long seed = 1; seed <= seeds; seed++) {
-            try (StandaloneHost v = new StandaloneHost(html(sep, structural), 420, 520, FontResolver.FALLBACK)) {
+            // 文書が窓に収まる高さ（ビューポートの窓は使い回した層の組んだ範囲を履歴に依って残すので、項目を比べる手順は窓の外を作らない。M8-23）
+            try (StandaloneHost v = new StandaloneHost(html(sep, structural), 420, 4000, FontResolver.FALLBACK)) {
                 sameItems(freshList(v), flush(v), "seed " + seed + " 初回");
                 Random r = new Random(seed);
                 for (int step = 0; step < 50; step++) {

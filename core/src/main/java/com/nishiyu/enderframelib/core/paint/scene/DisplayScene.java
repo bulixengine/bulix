@@ -17,14 +17,35 @@ import java.util.Set;
  */
 public final class DisplayScene {
     public final SceneLayer root;
+    /**
+     * ビューポート（根の層）のスクロールバーを描いて当てるか（M8-23。ホストの設定 {@code EngineView#setViewportScrollbars}）。消しても
+     * ホイール・キー・スクロールの API ではスクロールする（ブラウザのスクロールバーを隠す起動の設定と同じ）。
+     */
+    public final boolean viewportScrollbars;
 
     public DisplayScene(SceneLayer root) {
+        this(root, true);
+    }
+
+    public DisplayScene(SceneLayer root, boolean viewportScrollbars) {
         this.root = Objects.requireNonNull(root, "root");
+        this.viewportScrollbars = viewportScrollbars;
     }
 
     /** 節 {@code nodeId} の最初の層（描く順。無ければ null。DOM 要素のみ。生成節・疑似要素は除く）。 */
     public SceneLayer layerByNodeId(int nodeId) {
         return SceneNodeSearch.first(root, nodeId);
+    }
+
+    /**
+     * スクロール量の写しの 1 項（節 {@code node}・写した番号 {@code number}）の層（無ければ null）。文書の根（番号 0）の層は節の同一性で引く
+     * （ビューポートのスクロールの箱。M8-23）。番号を再利用した別の要素の層は取り違えない（M9-3D）。
+     */
+    public SceneLayer scrollerOf(int number, com.nishiyu.enderframelib.core.dom.node.HtmlNode node) {
+        if (node == null) return null;
+        if (root.node == node) return root;
+        SceneLayer l = number > 0 ? layerByNodeId(number) : null;
+        return l != null && l.node == node ? l : null;
     }
 
     /** 節 {@code nodeId} の層の全部（描く順。無ければ空）。 */

@@ -38,10 +38,28 @@ final class CssomView {
         return r == DOMRect.EMPTY ? List.of() : List.of(r);
     }
 
+    /**
+     * 文書をスクロールする要素（{@code document.scrollingElement}: 標準モードのルート要素）なら、ビューポートの箱を持つ文書の根（その要素の
+     * スクロールの口はビューポートを読み書きする。CSSOM View §7）。そうでなければ null（M8-23）。
+     */
+    @Nullable
+    static HtmlNode viewportOf(HtmlElement el) {
+        return el.parent() instanceof HtmlDocument doc && doc.getDocumentElement() == el ? doc : null;
+    }
+
+    /** スクロールの口が読み書きする節（文書をスクロールする要素ならビューポートの箱の節）。 */
+    private static HtmlNode scrollTarget(HtmlElement el) {
+        HtmlNode vp = viewportOf(el);
+        return vp != null ? vp : el;
+    }
+
     /** 箱の寸法の 1 つを丸めて読む（並べていなければ 0）。 */
     static int metric(HtmlElement el, Metric which) {
         LayoutQuery.BoxMetrics m = metrics(el);
         if (m == null) return 0;
+        HtmlNode vp = which.ordinal() >= Metric.CLIENT_WIDTH.ordinal() ? viewportOf(el) : null;
+        LayoutQuery.BoxMetrics port = vp != null ? query(el).metrics(vp) : null;
+        if (port != null) m = port; // ルート要素の client・scroll はビューポート（CSSOM View §6.3・§7）
         return Math.round(switch (which) {
             case OFFSET_WIDTH -> m.w();
             case OFFSET_HEIGHT -> m.h();
@@ -63,7 +81,11 @@ final class CssomView {
         LayoutQuery.BoxMetrics m = query != null ? query.metrics(el) : null;
         if (m == null) return 0;
         LayoutQuery.BoxMetrics parent = m.offsetParent() != null ? query.metrics(m.offsetParent()) : null;
-        if (parent == null) return Math.round(horizontal ? m.x() : m.y());
+        if (parent == null) { // 初期包含ブロックから: ビューポートのスクロールを戻す（M8-23）
+            HtmlNode doc = el.getOwnerDocument() instanceof HtmlDocument d ? d : null;
+            float scrolled = doc == null ? 0 : horizontal ? query.scrollLeft(doc) : query.scrollTop(doc);
+            return Math.round((horizontal ? m.x() : m.y()) + scrolled);
+        }
         return Math.round(horizontal ? m.x() - parent.x() - parent.bL() : m.y() - parent.y() - parent.bT());
     }
 
@@ -75,20 +97,22 @@ final class CssomView {
 
     static float scroll(HtmlElement el, boolean horizontal) {
         LayoutQuery query = query(el);
-        return query == null ? 0 : horizontal ? query.scrollLeft(el) : query.scrollTop(el);
+        HtmlNode t = scrollTarget(el);
+        return query == null ? 0 : horizontal ? query.scrollLeft(t) : query.scrollTop(t);
     }
 
     /** 片方の軸だけを {@code value} へスクロールする（もう片方は今の位置のまま）。 */
     static void scrollAxis(HtmlElement el, boolean horizontal, float value) {
         LayoutQuery query = query(el);
         if (query == null) return;
-        if (horizontal) query.scrollTo(el, value, query.scrollTop(el));
-        else query.scrollTo(el, query.scrollLeft(el), value);
+        HtmlNode t = scrollTarget(el);
+        if (horizontal) query.scrollTo(t, value, query.scrollTop(t));
+        else query.scrollTo(t, query.scrollLeft(t), value);
     }
 
     static void scrollTo(HtmlElement el, float x, float y) {
         LayoutQuery query = query(el);
-        if (query != null) query.scrollTo(el, x, y);
+        if (query != null) query.scrollTo(scrollTarget(el), x, y);
     }
 
     static void scrollIntoView(HtmlElement el) {

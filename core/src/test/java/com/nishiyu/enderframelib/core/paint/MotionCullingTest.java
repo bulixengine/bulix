@@ -225,9 +225,11 @@ class MotionCullingTest {
      */
     @Test
     void staticTransformIntoViewIsDrawn() {
+        // 変形した行はビューポートのスクロールの窓（見える範囲に先読みの帯を足した所。M8-23）の中に置く: 帯を超えて窓へ入る塗りは帯に入るまで
+        // 描かない（SceneWindows。内側のスクロールの箱と同じ）。ここで確かめるのは描く範囲のカリング（窓の中で、見える範囲の外のチャンクを飛ばす）
         StringBuilder sb = new StringBuilder("<style>body{margin:0}.r{height:20px}#m{width:60px;background:#f00;transform-origin:0 0;"
-                + "transform:translate(40px,-1550px) rotate(12deg) scale(1.5)}</style>");
-        for (int i = 0; i < 100; i++) sb.append(i == 80 ? "<div class=r id=m></div>" : "<div class=r></div>");
+                + "transform:translate(40px,-450px) rotate(12deg) scale(1.5)}</style>");
+        for (int i = 0; i < 100; i++) sb.append(i == 25 ? "<div class=r id=m></div>" : "<div class=r></div>");
         sb.append("<div><span id=z></span></div>");
         try (StandaloneHost v = new StandaloneHost(sb.toString(), W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {

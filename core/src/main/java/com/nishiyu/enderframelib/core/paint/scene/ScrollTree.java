@@ -88,19 +88,22 @@ public final class ScrollTree {
      * 絶対位置を {@code out3 = {x, y, stickyDy}} へ書く。{@code (originX, originY)} は親から受けた原点（{@link #childOriginX}）、
      * {@code port*} は最も近いポート（{@link #childPortX} ほか）。アンカーの追従のずれと sticky の貼り付きのずれ（包含ブロックは親の内容の箱）を足す。
      * 位置の基準を持つ通した流れの外の層（{@link OofBase}。M9-2C）は、{@code bases}（親から受けた祖先の基準の層の子の原点）の置いた層の原点から置く
-     * （間の層のスクロールと sticky は掛からない）。
+     * （間の層のスクロールと sticky は掛からない）。包含ブロックがビューポート（文書の根の箱。位置は常に原点）の {@code position: fixed} の層は、
+     * ビューポートのスクロールに従わない（ビューポートに直に置いた層は親の位置から、基準を持つ層は原点から置く。M8-23）。
      */
     public void place(SceneLayer parent, float px, float py, float originX, float originY,
                       float portX, float portY, float portW, float portH,
                       float chunkX, float chunkY, SceneLayer child, OofBases bases, float[] out3) {
-        float cx = originX + chunkX + child.x;
-        float cy = originY + chunkY + child.y;
+        boolean pinned = child.isFixed() && parent.stackingKind == StackingKind.ROOT; // 原点は親の位置（引いたスクロール量を戻す）
+        float cx = (pinned ? px : originX) + chunkX + child.x;
+        float cy = (pinned ? py : originY) + chunkY + child.y;
         float sdy = 0f;
         OofBase base = child.follow != null ? child.follow.base() : null;
         OofBases at = base != null ? OofBases.find(bases, base) : null;
         if (at != null) {
-            cx = at.ox() + base.x();
-            cy = at.oy() + base.y();
+            boolean viewport = child.isFixed() && base.placer().role == com.nishiyu.enderframelib.core.box.BoxRole.DOCUMENT;
+            cx = (viewport ? 0f : at.ox()) + base.x();
+            cy = (viewport ? 0f : at.oy()) + base.y();
         }
         if (child.follow != null) {
             float[] d = SceneAnchorFollow.shift(child.follow, offsets);

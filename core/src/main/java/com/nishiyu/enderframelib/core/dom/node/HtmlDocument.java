@@ -238,6 +238,27 @@ public class HtmlDocument extends HtmlNode implements Document {
         return layoutQuery != null ? layoutQuery.viewportHeight() : 0;
     }
 
+    @Nullable
+    @Override
+    public Element getScrollingElement() {
+        return getDocumentElement();
+    }
+
+    @Override
+    public float getScrollX() {
+        return layoutQuery != null ? layoutQuery.scrollLeft(this) : 0f;
+    }
+
+    @Override
+    public float getScrollY() {
+        return layoutQuery != null ? layoutQuery.scrollTop(this) : 0f;
+    }
+
+    @Override
+    public void scrollTo(float x, float y) {
+        if (getScrollingElement() instanceof HtmlElement root) root.scrollTo(x, y); // ビューポートの箱の口（M8-23）
+    }
+
     @Override
     public MediaQueryList matchMedia(String query) {
         String text = query == null ? "" : query;

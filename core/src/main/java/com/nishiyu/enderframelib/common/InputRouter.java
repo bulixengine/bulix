@@ -268,7 +268,10 @@ public final class InputRouter {
             focus.next(shift ? -1 : 1);
             return;
         }
-        if (focused == null) return;
+        if (focused == null) { // 文書のスクロールのキー（ビューポートか、囲むスクロールの箱。M8-23）
+            if (scrolling.key(null, key, shift)) redraw = true;
+            return;
+        }
         boolean enter = key == Keys.ENTER || key == Keys.KP_ENTER;
         if ((focused != null && focused.definition().textEntry())) {
             editKey(focused, key, mods, enter, ev);
@@ -280,6 +283,7 @@ public final class InputRouter {
             boolean activates = focused.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.LINK) ? enter
                     : (focused.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.BUTTON) || (focused != null && focused.definition().checkable())) && (enter || key == Keys.SPACE);
             if (activates && !focused.hasAttribute("disabled")) input.dispatchClick(focused, 0, 0, 0, null, linkSink);
+            else if (!activates && scrolling.key(focused, key, shift)) redraw = true; // 囲むスクロールの箱（M8-23）
         }
     }
 

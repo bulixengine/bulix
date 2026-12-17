@@ -76,7 +76,17 @@ public final class FrameRender {
      */
     public static Frame document(Document doc, int w, int h, Map<String, String> env, ScrollState scroll, FontResolver fonts,
                                  InteractionState state, com.nishiyu.enderframelib.core.box.ViewImages images) {
+        return document(doc, w, h, env, scroll, fonts, state, images, true);
+    }
+
+    /**
+     * {@link #document} の、ビューポートのスクロールバーを描くか {@code viewportScrollbars} を渡す形（M8-23。WPT の参照の比べ合いはブラウザの
+     * 撮り方と同じくビューポートのスクロールバーを描かない）。
+     */
+    public static Frame document(Document doc, int w, int h, Map<String, String> env, ScrollState scroll, FontResolver fonts,
+                                 InteractionState state, com.nishiyu.enderframelib.core.box.ViewImages images, boolean viewportScrollbars) {
         V3Frame frame = new V3Frame();
+        frame.viewportScrollbars(viewportScrollbars);
         frame.images(images);
         InteractionState st = state != null ? state : new InteractionState();
         st.bindStyleLookup(frame::styleOf); // 算出スタイル（CSSOM の getComputedStyle と同じ口）はこのフレームの箱の木から読む

@@ -17,7 +17,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 設定（フラグ）だけを変えて同じ手順を 2 回走らせ、署名の列が同じになることを確かめるのに使う。
  */
 final class MutationScenario {
-    private static final int[][] SIZES = {{320, 240}, {260, 240}, {400, 300}};
+    /** 手順を回すビューの高さ（CSS px。文書が窓に収まる高さ）。リサイズの手は幅だけを変える（{@link #SIZES}）。 */
+    static final int VIEW_H = 4000;
+    private static final int[][] SIZES = {{320, VIEW_H}, {260, VIEW_H}, {400, VIEW_H}};
 
     /** 直近の手順の 1 手ごとの説明（失敗の再現・調査用）。 */
     static final List<String> LOG = new ArrayList<>();
@@ -96,7 +98,9 @@ final class MutationScenario {
         PIXEL_DATA.clear();
         // 時間で動く文書（transition・animation）とホイールの手（スクロール量）は、履歴の無い新しい面と比べられない（FrameOracle の「使える場面」）ので、オラクルから外す
         final boolean ORACLE = Boolean.getBoolean("verify.oracle") && !scroll && !html.contains("transition") && !html.contains("animation");
-        StandaloneHost view = new StandaloneHost(html, 320, 240, FontResolver.FALLBACK);
+        // ビューは文書より高く開く: ビューポートもスクロールの箱で窓の外のチャンクを組まない（M8-23）。窓は使い回した層の組んだ範囲を
+        // 履歴に依って残す（画素は同じ）ので、項目を最初から作った面と比べる手順は窓の中に文書が収まる高さで回す
+        StandaloneHost view = new StandaloneHost(html, 320, VIEW_H, FontResolver.FALLBACK);
         ResizeSettle.freezeClock(view); // 止めた時計: リサイズの間引きは起きず、手順は実時間に依らず決定的（K0 ①）
         try (com.nishiyu.enderframelib.core.paint.RenderBackend backend = draw ? new SoftwareRenderBackend(400, 300, 1f).partialRepaint(partialRepaint) : new NoDraw()) {
             List<List<String>> out = new ArrayList<>();

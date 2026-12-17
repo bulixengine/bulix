@@ -38,6 +38,19 @@ final class NodeEvents {
         }
     }
 
+    /**
+     * 節 {@code target} か祖先が種類 {@code type} の受け手を持つか（捕捉の受け手は泡立たない事象も受けるので、泡立つかに依らず祖先まで見る）。
+     * 受け手が無ければ配送は見えない（既定動作の無い事象だけに使う）。費用は深さに比例し、確保しない。
+     */
+    static boolean listened(HtmlNode target, String type) {
+        for (HtmlNode n = target; n != null; n = n.parent()) {
+            List<EventListenerEntry> listeners = NodeRare.eventListeners(n, false);
+            if (listeners == null) continue;
+            for (EventListenerEntry e : listeners) if (e.type().equalsIgnoreCase(type)) return true;
+        }
+        return false;
+    }
+
     static void remove(HtmlNode n, String type, EventListener listener, EventListenerOptions options) {
         if (type == null || type.isEmpty() || listener == null) return;
         boolean capture = options != null && options.isCapture();

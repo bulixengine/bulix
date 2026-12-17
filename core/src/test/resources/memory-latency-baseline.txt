@@ -13,6 +13,7 @@
 # 2026-12-02: M5-8b・M5-10・M5-4 ④ の改善を守るため、fontsize・inherited の上限の比を、3 つのセッションの実測の比（6.23〜6.63・2.68〜2.89）の最大の 1.5 倍（9.9・4.3）へ締めた（手で置く。9.9 は M5-8 の目標）。
 # sibling-list-10000:child（M5-11 で追加）: 兄弟の規則〈+・:first-child・:last-child〉がある 1 万行の 250 行目へ挿入と削除。上限は実測の 2 倍＋3 ms（HEAD〈f1663df2〉との交互 A/B の中央値 680.8 → 23.3 ms）。M5-13 で規則が届く子だけを解き直し、実測の 2 倍＋3 ms へ締めた（HEAD〈d171e5bd〉との交互 A/B の中央値 34.4 → 2.53 ms）。
 # class-list-8000・32000:class2000・class2100（M3f-4 で追加）: 一覧の先頭の N 行の class を書き換えて戻す。1 行は台帳に 2 件なので、2,100 行は以前の定数の境目 4,096 件を超える。台帳のあふれの境目を文書の節の数との比にした後の実測（2,000 行と 2,100 行がほぼ同じ。比にする前は 3.2 万行で 15.2 → 37.1 ms の崖）。上限は実測の 2 倍＋3 ms で、3.2 万行の 2,100 行の上限（5.65）は崖のときの比（6.61）を落とす。
+# M8-23（2026-12-17）: page-list-8000 は body の overflow がビューポートへ伝わり、文書の全体（ビューポート）のスクロールになった（以前は高さ 100% の body のスクロール）。描くフレームは見える帯の全面の描き直しで 1.22 → 0.24 ms。上限は実測の 2 倍＋3 ms（0.96 → 0.63）へ締めた。交互 A/B（増分 / 全組み）は実測 0.013 の上限 0.05 で足した。page-card-grid-3000:scroll は card-grid-3000 と同じカードをビューポートでスクロールする行（実測 5.90 ms。内側の箱は保つ層の平行移動で 1.97 ms）。上限は実測の 2 倍＋3 ms。ビューポートの中身を保つ層にしたら締める（計画書 M8-23 ④）。
 # heap-pixels（M3g-4 で追加）: 動くページを CPU の描画器で層を保って 120 フレーム描いた後の保持ヒープ（文書・ビュー・描画器。保つ層と段の画素を含む）。上限は手で置く（-Pgate.update は保つ）: animation_test は M3g-4 の 13.5 MB（段ごとに描いた範囲の 1 枚の画素）を落とす 10.0、デモの showcase から backdrop-filter を外した版は M3g-4 の 62.9 MB を落とす 20.0（M3g-5 で段と層の画素を 64×64 の疎なタイルにし、動く範囲の外のタイルを放して画面に持たせた。実測 7.8 MB・15.8 MB）。
 # multicol-400・multicol-nested-400:text（M8-7 ⑦ で追加）: 400 段落の 3 列の段組と、中身を 2 列の段組に入れた入れ子の真ん中の段落の文字を毎フレーム替える。上限は窓の方式の実測の 2 倍＋3 ms（段の内訳: レイアウト 0.53 / 7.2 ms）だったのを、M8-7 ⑨ で上から組む断片化の実測（0.91 / 4.15 ms）の 2 倍＋3 ms へ締めた。同じ経路の増分 / 全組みの交互 A/B（ab-inc-vs-full、M8-7 ⑨ で追加。手で置く）は 0.30 / 0.60 だったのを、M8-7 ⑨ の後の費用の削減（釣り合わせの試しの最後の列を組まない・行ごとに数え直す箱を区切りの近くに絞る・使い回した層の到達範囲・比べる表の手前で順に対にする）で 0.25 / 0.40 へ締めた（実測 Windows 0.110 / 0.185・WSL 0.164〜0.194 / 0.295〜0.303。WSL は全組みが速く比が約 1.7 倍）。latency は同じ削減の後の実測（0.74 / 2.14 ms）の 2 倍＋3 ms。
 heap:showcase:open | 1.623 | 4.038
@@ -33,6 +34,7 @@ ab-inc-vs-full:large-list-2000:child | 0.0609 | 1.0500
 ab-inc-vs-full:varied-list-2000:hover | 0.0075 | 0.6000
 ab-inc-vs-full:multicol-400:text | 0.1100 | 0.2500
 ab-inc-vs-full:multicol-nested-400:text | 0.1850 | 0.4000
+ab-inc-vs-full:page-list-8000:scroll | 0.0130 | 0.0500
 latency:showcase:open | 2.1512 | 4.8502 | ms=12.2932 ref=5.4760
 latency:showcase:resizeexact | 1.0569 | 2.6529 | ms=6.1223 ref=5.5649
 latency:voidwave.html:open | 6.7269 | 14.0017 | ms=36.8394 ref=5.4764
@@ -40,8 +42,9 @@ latency:varied-list-2000:fontsize | 6.6260 | 9.9000 | ms=37.2032 ref=5.6148
 latency:varied-list-2000:inherited | 2.8940 | 4.3000 | ms=16.0343 ref=5.5709
 latency:large-list-8000:child | 0.3874 | 0.5800 | ms=2.1476 ref=5.6667
 latency:large-list-8000:scroll | 0.1978 | 0.9258 | ms=1.1259 ref=5.6592
-latency:page-list-8000:scroll | 0.2153 | 0.9601 | ms=1.2209 ref=5.6664
+latency:page-list-8000:scroll | 0.0437 | 0.6300 | ms=0.2413 ref=5.5245
 latency:card-grid-3000:scroll | 0.6953 | 1.9232 | ms=3.9200 ref=5.6335
+latency:page-card-grid-3000:scroll | 1.1083 | 2.7800 | ms=5.9004 ref=5.3239
 latency:card-grid-3000:scrolllive | 1.2699 | 3.0768 | ms=7.0954 ref=5.5873
 latency:card-grid-3000:animate | 1.7606 | 4.0574 | ms=9.8508 ref=5.5951
 latency:large-list-8000:fragment | 4.0950 | 8.7178 | ms=23.2726 ref=5.6835

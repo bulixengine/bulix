@@ -76,6 +76,8 @@ public final class EngineView implements AutoCloseable {
     private float devicePixelRatio = 1.0f;
     private final Map<String, String> env = new ConcurrentHashMap<>();
     private final ScrollState scrollState = new ScrollState();
+    /** {@code scroll} イベントを送る箱をフレームごとに移す列（使い回す。M8-23）。 */
+    private final java.util.ArrayList<HtmlNode> scrolledNow = new java.util.ArrayList<>(2);
     /** 減速して近づけるスクロール（ホイール・アンカー・scroll-behavior: smooth）。flushInvalidation がビューの時刻で進める。 */
     private final SmoothScrolls smoothScrolls = new SmoothScrolls(scrollState, this::requestScrollReposition);
     private final InteractionState interactionState = new InteractionState();
@@ -543,6 +545,16 @@ public final class EngineView implements AutoCloseable {
         requestRender();
     }
 
+    /**
+     * ビューポート（文書全体のスクロール）のスクロールバーを描くか（既定は描く。M8-23）。消してもホイール・キー・{@code scrollTo} では
+     * スクロールする（ブラウザのスクロールバーを隠す起動の設定・WebView のスクロールバーの切り替えと同じ）。要素のスクロールバーは変えない。
+     */
+    public void setViewportScrollbars(boolean shown) {
+        v3.viewportScrollbars(shown);
+        markInvalidation(InvalidationLevel.RELAYOUT); // 次のフレームでシーンを組み直す（設定は稀なので全体で）
+        requestRender();
+    }
+
     public InvalidationLevel invalidationLevel() { return requests.level(); }
 
     public void markInvalidation(InvalidationLevel level) { requests.mark(level); }
@@ -579,6 +591,18 @@ public final class EngineView implements AutoCloseable {
         // 変更の記録を MutationObserver へ渡す（マイクロタスクの代わり。知らせの中の変更もこのフレームの台帳へ入る）
         if (live != null) MutationObserverManager.flush(live);
         smoothScrolls.advanceTo(nowMs()); // 減速して近づけるスクロールを、補間と同じビューの時刻で進める
+        // 量が変わったスクロールの箱へ scroll を送る（ビューポートは文書へ、泡立つ。要素へは泡立たない。CSSOM View §13.1。M8-23）。
+        // 受け手の変更はこのフレームの台帳へ入る
+        // 受け手の無い箱には作らない（既定動作が無いので見えない。スクロールのフレームで確保しない）
+        scrolledNow.clear();
+        scrollState.takeScrolled(scrolledNow);
+        for (int i = 0, n = scrolledNow.size(); i < n; i++) {
+            HtmlNode s = scrolledNow.get(i);
+            if (!s.isListenedFor("scroll")) continue;
+            if (s.parent() == null) s.dispatchEvent(new com.nishiyu.enderframelib.core.dom.node.CoreUIEvent("scroll", true, false, 0));
+            else if (s.isConnected()) s.dispatchEvent(new com.nishiyu.enderframelib.core.dom.node.CoreUIEvent("scroll", false, false, 0));
+        }
+        scrolledNow.clear();
         if (document.adoptedRulesChanged()) { // Java から規則が採用された（HtmlDocument#adoptStyleRules）: シートを作り直して全体を解き直す
             document.rebuildSheet(rootW, rootH, devicePixelRatio);
             interactionState.invalidateAll();

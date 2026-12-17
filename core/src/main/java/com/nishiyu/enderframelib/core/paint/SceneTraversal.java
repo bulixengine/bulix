@@ -227,6 +227,8 @@ public final class SceneTraversal {
                 drawCanvas(top, source, canvasBg);
                 Ctx cc = enterChildren(top, null, null, null);
                 runKids(top, cc, KIDS_ROOT);
+                // ビューポートのスクロールバーは全ての中身の上（M8-23。ホストが消せば描かない）
+                if (top.layer.wantsScrollbars() && scene.viewportScrollbars) drawScrollbars(top, null);
             } else if (isVisible(top)) {
                 boolean valueControl = top.def.valueControl();
                 Ctx cc = valueControl ? null : enterChildren(top, null, null, null);

@@ -35,7 +35,7 @@ class SceneEmitterIncrementalTest {
 
     @Test
     void hoverRebuildsOnlyTheSpine() {
-        SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(200)), 640, 480);
+        SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(200)), 640, UNWINDOWED_H);
         SceneEmitter emitter = new SceneEmitter(v.layout.session());
         DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int total = count(s0.root);
@@ -52,7 +52,7 @@ class SceneEmitterIncrementalTest {
 
     @Test
     void hoverKeepsTheOpsOfUntouchedLayers() {
-        SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(60)), 640, 480);
+        SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(60)), 640, UNWINDOWED_H);
         SceneEmitter emitter = new SceneEmitter(v.layout.session());
         emitter.opsSource(new com.nishiyu.enderframelib.core.paint.LayerOps(v.vw, v.vh, v.doc.sheet.keyframes));
         DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
@@ -67,7 +67,7 @@ class SceneEmitterIncrementalTest {
 
     @Test
     void insertingAtTheTopReusesTheShiftedItemsAndChunks() {
-        SpikeView v = new SpikeView(unwindowed(SpikeView.largeList(300)), 640, 480);
+        SpikeView v = new SpikeView(unwindowed(SpikeView.largeList(300)), 640, UNWINDOWED_H);
         SceneEmitter emitter = new SceneEmitter(v.layout.session());
         DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int total = count(s0.root);
@@ -252,7 +252,7 @@ class SceneEmitterIncrementalTest {
     /** {@code backdrop-filter} の有無はシーンをたどらず根の印で答え、使い回したチャンクの奥の層の変化も根まで届く（M3b-4c-2b-3a）。 */
     @Test
     void backdropFilterDeepInAReusedFlowReachesTheRoot() {
-        SpikeView v = new SpikeView(unwindowed(SpikeView.largeList(300)), 640, 480);
+        SpikeView v = new SpikeView(unwindowed(SpikeView.largeList(300)), 640, UNWINDOWED_H);
         SceneEmitter emitter = new SceneEmitter(v.layout.session());
         DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertTrue(!s0.root.backdropBelow());
@@ -321,7 +321,7 @@ class SceneEmitterIncrementalTest {
 
     @Test
     void hoverRebuildsOnlyTheHoveredBranch() {
-        SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(200)), 640, 480);
+        SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(200)), 640, UNWINDOWED_H);
         SceneEmitter emitter = new SceneEmitter(v.layout.session());
         emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int all = emitter.builtLayers();
@@ -436,8 +436,11 @@ class SceneEmitterIncrementalTest {
 
     /**
      * リストを入れる箱のスクロールを外した文書（全部の行を組む）。この試験は使い回しの鍵（断片・箱・{@code FlowChunk} の {@code ==}）を確かめるので、
-     * スクロールの窓の外を組まない段（M3d-1）とは分けて、窓の外の行も層を持つ形で見る（窓の振る舞いは {@code SceneWindowTest}）。
+     * スクロールの窓の外を組まない段（M3d-1）とは分けて、窓の外の行も層を持つ形で見る（窓の振る舞いは {@code SceneWindowTest}）。ビューポートも
+     * スクロールの箱なので（M8-23）、ビューは文書より高い {@link #UNWINDOWED_H} で開く。
      */
+    private static final int UNWINDOWED_H = 40_000;
+
     private static String unwindowed(String html) {
         String out = html.replace("overflow-y: auto;", "");
         assertTrue(!out.equals(html), "前提: リストはスクロールコンテナの中");

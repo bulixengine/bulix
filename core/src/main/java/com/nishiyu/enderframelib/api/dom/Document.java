@@ -113,6 +113,26 @@ public interface Document extends Node {
 
     int getInnerHeight();
 
+    /**
+     * 文書をスクロールする要素（{@code document.scrollingElement}。CSSOM View §6.2）: ルート要素。その要素の {@code scrollTop}・{@code scrollTo}・
+     * {@code scrollHeight}・{@code clientHeight} はビューポートを読み書きする。ルート要素が無ければ null。
+     */
+    @Nullable
+    Element getScrollingElement();
+
+    /** ビューポートの横・縦のスクロール量（{@code window.scrollX} / {@code scrollY}。CSS px）。レイアウト前は 0。 */
+    float getScrollX();
+
+    float getScrollY();
+
+    /** ビューポートをスクロールする（{@code window.scrollTo}）。範囲は 0 〜 最大値に丸める。ルート要素の {@code scroll-behavior: smooth} なら減速して動く。 */
+    void scrollTo(float x, float y);
+
+    /** ビューポートを今の位置から動かす（{@code window.scrollBy}）。 */
+    default void scrollBy(float dx, float dy) {
+        scrollTo(getScrollX() + dx, getScrollY() + dy);
+    }
+
     /** メディアクエリを今のメディア環境で評価する。 */
     MediaQueryList matchMedia(String query);
 

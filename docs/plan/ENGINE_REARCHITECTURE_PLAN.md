@@ -10,14 +10,14 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M8-23](#m8-23)**。窓より長い文書の全体（ビューポート）をスクロールする。直前に [M9-4](#m9-4) ⑦ で補間の所有者を 1 つにし、M9-4 を完了した。その後、[M6a-7](#m6a-7) で本番 Java の重複を削除・整理する。
+**次は [M8-23](#m8-23) ④**。文書の全体（ビューポート）のスクロールの 1 フレームを、内側の箱と同じ保持層の平行移動にする。①〜③・⑤ は 2026-12-17 に済んだ（ルート・body の `overflow` をビューポートへ伝え、内側の箱と同じスクロール量・描画・当たり判定・ホイールの道に載せた）。その後、[M6a-7](#m6a-7) で本番 Java の重複を削除・整理する。
 
 | 項目 | 2026-12-17 時点 |
 | --- | --- |
-| 進行中 | M9-4 は完了（①〜⑦。補間の所有者は 1 つ、描画の `css-parse`・`css-helper` は 0）。[M9-3B](#m9-3b) の残りは HTML の変形の基準と異なる出所の画像の向き |
+| 進行中 | M8-23 は ①〜③・⑤ が完了（窓より長い文書がホイール・キー・アンカー・`scrollTo` で動く。`fixed` は留まり `sticky` は貼り付く）。④ の保持層が残る。M9-4 は完了（①〜⑦。補間の所有者は 1 つ、描画の `css-parse`・`css-helper` は 0）。[M9-3B](#m9-3b) の残りは HTML の変形の基準と異なる出所の画像の向き |
 | 重複調査 | [調査報告](../duplication-audit/README.md) から 17 件を選定。削除・整理は未着手 |
 | 正しさ | [§1.8](#structure-audit) のフレーム確定後の DOM 依存は解消。変更直後の CSSOM の応答は [M8-21](#m8-21)、flex・grid・表の部分更新は [M8-22](#m8-22) |
-| WPT | 段 1 は **10,923 / 21,018**、段 2 は **1,070 / 3,414**。構文・算出値は 6,493 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
+| WPT | 段 1 は **10,943 / 21,018**、段 2 は **1,070 / 3,414**。構文・算出値は 6,493 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
 | 性能 | §1.6 で実測した P0 は解消。hover、行の前処理、GL の走査などは [M9-5](#m9-5) で扱う。低性能実機での Chrome 比は [M6g-1](#m6g-1) で測る |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4、別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
 | 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
@@ -204,6 +204,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 補間 | 持ち手はビューに 1 つ: 書き手 `StyleAnimator`（`core.css`）がスタイルの解決の段で始動を決め（始動判定は `TransitionStarts`）、再スタイルで動かすプロパティの項（要素・疑似要素ごとの遷移とキーフレーム。端は型付きの `MotionValue`）と描画の側のチャネル（不透明度・変形・文字色・背景色）の曲線 `MotionCurve`（`ChannelCurves` が作る）を同じ時刻で 1 つの不変の表 `MotionTable` に載せ、フレームの確定で公開する（`InteractionState#motionTable`。どのスレッドからも読める）。フレームの外の組み立てが始めた補間は次のフレームの時刻に始める（保留の開始）。描画・重ねの文脈は公開した表を時刻で引き（`ViewMotion` → `MotionFrame`・`StackingMotion`）、文書から外れた節の項と曲線は捨てる（M9-4） |
 | 画像・SVG | 取得側が復号し、箱を作るときに `ViewImages` から画像を選び、`ReplacedInput`・`LayerImages`・`SvgSnapshot` に写す。寸法・描画・当たり判定で候補を共有。画像の到着や参照先の変更で参照元を更新する。EXIF の向きは保存寸法と分ける |
 | ビューポート | `FragmentPipeline#restyleWith` がルートと寸法に依存する要素を更新。DPR だけが変われば候補画像とシーンの描画項目を更新し、メディア条件が変われば全体を再計算する |
+| ビューポートのスクロール | 箱を作るときに `ViewportOverflow` がルートの `overflow`（`visible` で `contain: paint` が無ければ body の値）をビューポートへ伝え（`visible` は `auto`、`clip` は `hidden`。`Style#viewportX`・`viewportY`）、伝えた要素の使用値は `visible`。文書の根の箱（`BoxRole.DOCUMENT`）はビューポートの大きさのスクロールコンテナで、量は内側の箱と同じ `ScrollState` に文書の節の 1 項目で持つ。番号 0 の根の層は `DisplayScene#scrollerOf` が節で引く。根の子の `fixed` は `ScrollTree.place` が留め、深い位置の `fixed` は `OofRouter` が基準 `OofBase` を付けてビューポートから置く。スクロールの 1 フレームは見える帯の全面の描き直し（中身を保つ層は M8-23 ④）。口は `Document#getScrollingElement`・`getScrollX`・`getScrollY`・`scrollTo`・`scrollBy` とキー（`ScrollInput#key`）。`scroll` イベントは受け手のある箱にだけ作る。ホストは `EngineView#setViewportScrollbars` でスクロールバーを隠せる（WPT の撮影は隠す） |
 | スタイル | `PropertySpecs` → 生成した型・文法 → `CompiledDeclarations` → 不変のスタイル群。`Storage.VALUE` は `TypedValues` で宣言ごとに 1 回解く。寸法に依存する長さは式で持ち、各型が箱の寸法で px に解く。整数は `long`、auto は `Style.NO_INTEGER` |
 | 節の識別 | 箱は作るときに節の番号（`BoxNode#number`・文書の外は `paintHandle` が 0）と鍵（作者の `id` か節が持つ派生鍵 `~番号` の文字列の参照。文字の節は番号から作る）と使い捨ての節の印を写し、箱を使い回す照合（`sameIdentity`。生成した箱も持ち主で照らす）に入れる。レイアウトの入力の照合には入れない（読み手は最新の箱を読む）。`SceneLayer` の `nodeId`・`key()`・`paintHandle()` と補間の鍵 `StackingMotion#keyOf` は箱から読む。層の `node` は論理の側だけが使う不透明な参照（番号の再利用で取り違えない）。スクロール量の写し `ScrollOffsets` は論理の側の `common.ScrollState` が番号を写して作り、描画は番号で層を引いて `node ==` で照らす。補間の表 `MotionTable` のチャネルの曲線は番号の鍵と節の参照を持ち、節の番号が鍵と違えば（外した・番号を振り直した）読まない（M9-3D・M9-4 ⑦・決定 DN） |
 | 箱 | `InvalidationSets` と `InvalidationScope` で変更範囲を決める（`:has()` の先行する兄弟は `+` の段の数 `precedingSpan`。M7-7）。兄弟を対象にする `:has()` の照合は相対セレクタの形で候補を絞り、単純な `~` は 1 回の組み立ての作業域 `SiblingHasScan` を使う。希少な入力は `BoxExtras` に閉じ、置換要素には `ReplacedInput.Kind` を渡す |
@@ -272,7 +273,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 22 | [M6a-6](#m6a-6) | 公開の面の欠陥: DPR の伝播、動画の寿命と起床、文字の切り捨て、夜間の WPT 全件 | 完了（2026-12-15） |
 | 23 | [M9-3B](#m9-3b) | 視覚値と描画命令を型付きにし、画像の選択を一元化する | ほぼ完了。HTML の `transform-box` と異なる出所の画像の向きが残る |
 | 24 | [M9-4](#m9-4) | 補間をビューに集約し、描画時の CSS 再解析を解消する | **完了**（2026-12-17。①〜⑦。描画の再解析 0・補間の所有者 1） |
-| 25 | [M8-23](#m8-23) | 窓より長い文書の全体（ビューポート）をスクロールする。ルート・body の `overflow` をビューポートへ伝え、ホイール・キー・アンカー・`scrollTo` で動かし、`fixed` を留め `sticky` を貼る。内側のスクロールの箱と同じ保持層・当たり判定の道に乗せる | 未着手（2026-12-17 に見本で見つけて追加） |
+| 25 | [M8-23](#m8-23) | 窓より長い文書の全体（ビューポート）をスクロールする。ルート・body の `overflow` をビューポートへ伝え、ホイール・キー・アンカー・`scrollTo` で動かし、`fixed` を留め `sticky` を貼る。内側のスクロールの箱と同じ保持層・当たり判定の道に乗せる | ①〜③・⑤ 完了（2026-12-17）。④ の保持層の平行移動が残る |
 | 26 | [M6a-7](#m6a-7) | 重複実装を削除・整理する。17 件の採否を記録し、統合した処理の旧定義と呼び出しを残さない | 未着手 |
 | 27 | [M8-21](#m8-21) | CSSOM の問いが未反映の変更を確定してから答え、全体の索引を作らない（決定 DP） | 未着手 |
 | 28 | [M6g-1](#m6g-1) | 計測の補強: 実効 DPR・画素・位置の照合、表・grid・flex の場面、低性能 PC での初回の測定 | 未着手 |
@@ -453,6 +454,10 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 5. 見本の `.scroller` のうち、避けるためだけに置いたもの（`runSvgImage`）を外す。
 
 **完了条件**　窓より長い文書がホイール・キー・アンカー・`scrollTo` で動き、`fixed` が留まり `sticky` が貼り付く。これを `FrameOracle` と CPU・GL・Vulkan の画素の一致で確かめる。`costGate` と `ab-inc-vs-full` に文書全体のスクロールの行を足し、内側の箱のスクロールと同じ桁にする（目標の値は内訳を測って決める）。WPT の css-overflow のビューポートへの伝播・cssom-view のスクロールの系統は後退 0 とし、合格の増分を §4.3 に書く。
+
+**到達点（①〜③・⑤ 2026-12-17）**　ルートか body の `overflow` をビューポートへ伝え、文書の根の箱をビューポートの大きさのスクロールコンテナにした。スクロール量・描画・当たり判定・ホイール・キー・スクロールバー（描画と引くつまみ）は内側の箱と同じ部品を通る（ビューポートだけの経路は無い）。`fixed` は留まり、`sticky` はビューポートに貼り付き、キャンバスの背景はスクロールに従う（`ViewportScrollTest` 13 件。`FrameOracle` との一致、部分描画と全面描画の画素の一致〈CPU・GL・Vulkan〉、スクロールした位置の CPU・GL・Vulkan の 3 者の一致〈`GlViewportScrollTest`・`VkViewportScrollTest`〉）。見本 `runSvgImage` の `.scroller` を外した。費用は行の数に比例しない: `costGate` の `page-list-500`・`-4000` の scroll は 1,624 B / フレームで同じ、`latency:page-list-8000:scroll` は 0.24 ms（前は body をスクロールの箱にして 1.22 ms）、増分 / 全組みは 0.013。WPT は段 1 で +23・後退 3（§4.3）。[実装の記録](archive/12_plan_implementation_notes.md#m8-23)
+
+**④ 残り**　ビューポートの中身を内側の箱と同じ保持層（M9-2F）にする。今は見える帯を毎フレーム描き直す: 影と角の丸いカードの格子（`page-card-grid-3000`）で 5.90 ms、内側の箱（保持層の平行移動）は 1.97 ms。根の層は補間の鍵が 0 で中身の層の鍵を作れず、`fixed` の子孫は中身と一緒に動かない（中身を続けて描けない）。根の中身の鍵と、`fixed` を中身の外の段に置く判定を値で決める。**既知の制限**　変形した箱ははみ出す範囲に入らない（ビューポートも内側の箱と同じ）。窓の帯の外から変形で入ってくる絵は、帯に入るまで描かない（`MotionCullingTest`）。
 
 ### 3.5 M9　描画・シーン・合成・補間
 
@@ -780,9 +785,9 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 | 区分 | 合格 / 分母 | 判定 |
 | --- | --- | --- |
-| 段 1（数えられる種類） | **10,923 / 15,754（69.3%）** | reftest 10,214 / 14,224・layout 414 / 902・parsing 295 / 628。GA の目標は M6g ② で、GA 後の目標 90% 以上もこの分母で判定する。JS の要るテストは機能計画の P7g で別に測る |
-| 段 1（全件） | **10,923 / 21,018（52.0%）** | M9-4 ①② で `individual-transform-combine` が合格（+1、後退 0）。M9-3B では属性名の小文字化で HTML の `content-attr-case-001` が合格、XHTML の `-002` が不合格。XML の大文字と小文字は区別しない。[増減の内訳](archive/12_plan_implementation_notes.md#wpt) |
-| 段 2 | **1,070 / 3,414**（数えられる種類では 1,070 / 2,001・53.5%） | M9-3B ② の SVG の文書で +11（css-multicol +10・css-will-change +1）・後退 0。M9-3B ① の一覧の更新で +7（この段の分は +1。前の段の未記録の増加 +6〈css-ruby +4 ほか〉）、後退 0 |
+| 段 1（数えられる種類） | **10,943 / 15,754（69.5%）** | reftest 10,234 / 14,224・layout 414 / 902・parsing 295 / 628。GA の目標は M6g ② で、GA 後の目標 90% 以上もこの分母で判定する。JS の要るテストは機能計画の P7g で別に測る |
+| 段 1（全件） | **10,943 / 21,018（52.1%）** | M8-23 のビューポートのスクロールで +20・後退 0（css-grid +9・css-backgrounds +4・css-overflow +4〈`overflow-body-propagation-007`・`-008`・`-010`・`-012`〉・css-borders +1・css-flexbox +1・filter-effects +1）。M9-4 ①② で `individual-transform-combine` が合格（+1、後退 0）。M9-3B では属性名の小文字化で HTML の `content-attr-case-001` が合格、XHTML の `-002` が不合格。XML の大文字と小文字は区別しない。[増減の内訳](archive/12_plan_implementation_notes.md#wpt) |
+| 段 2 | **1,070 / 3,414**（数えられる種類では 1,070 / 2,001・53.5%） | M8-23 で css-contain +3（`contain-html-overflow-001`・`-002`・`contain-body-overflow-001`）・css-text-decor −3（`text-decoration-{underline,overline,line-through}-wavy-covers-whole-line-length-001` の mismatch。旧版の画像にも求める緑の波線の端は無く、合格は notref との別の差による偶然。body の `overflow` を伝えた後は notref と同じ絵になった。波線の端を描かない原因は未調査）。M9-3B ② の SVG の文書で +11（css-multicol +10・css-will-change +1）・後退 0。M9-3B ① の一覧の更新で +7（この段の分は +1。前の段の未記録の増加 +6〈css-ruby +4 ほか〉）、後退 0 |
 | 構文・算出値 | 6,493 / 10,637 | `WptParsingRatchetTest` の記録。M9-3B ② の `image-orientation` で +16。M9-2A で `order-computed` +2（2^24 を超える整数）。文法は全てのプロパティ（314）を維持 |
 | スモーク | 833 件・42 仕様 | 2026-12-16 に選び直した（M9-3B ② で組の `clip-path-shape-002` の偶然の一致が外れたため。一覧の育った分で 756 → 833）。Linux を含む CI で継続 |
 | 夜間の全件 | 一覧と比べた後退 0（Linux の書体で合わない 44 本は `platform-linux.txt` に明示） | M6a-6（2026-12-15）。`full-tests.yml` の `wpt`（容器 `ubuntu:24.04`・書体 4 包み）が `scripts/wpt-nightly.sh` で毎晩。直前の HEAD でなく一覧と比べる |
@@ -791,8 +796,8 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 
 | 主な対象 | 集計 |
 | --- | --- |
-| 段 1・配置とテキスト | CSS2 4,580/6,133、css-position 53/329、css-writing-modes 509/1,210、css-text 577/1,476、css-grid 860/1,468、css-flexbox 864/1,315、css-tables 127/297、css-sizing 329/634、selectors 158/770 |
-| 段 1・描画 | compositing 36/67、css-backgrounds 294/490、css-borders 127/274、css-images 216/384、css-masking 293/505、css-transforms 515/915、filter-effects 168/372 |
+| 段 1・配置とテキスト | CSS2 4,588/6,133、css-position 53/329、css-writing-modes 509/1,210、css-text 577/1,476、css-grid 869/1,468、css-flexbox 865/1,315、css-overflow 116/447、css-tables 127/297、css-sizing 329/634、selectors 158/770 |
+| 段 1・描画 | compositing 36/67、css-backgrounds 298/490、css-borders 128/274、css-images 216/384、css-masking 293/505、css-transforms 516/915、filter-effects 169/372 |
 | 段 2 | css-break 334/667、css-multicol 326/608、css-anchor-position 29/441、css-will-change 42/53、css-logical 44/89 |
 
 <a id="structure-kpi"></a>
@@ -816,6 +821,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | **性能** | M3g CPU 描画器（`showcase` 900×600・`backdrop-filter` 込） | 実時間 **`13.7 ms`**（約 73 fps）・1 スレッド CPU `55.6 ms`・確保 `0.35 MB`・保持ヒープ差 `+2.9 MB` | 実時間 `≤ 15 ms`・確保 `< 1 MB`・ヒープ差 `≤ 6 MB` 維持（非退行） |
 | **性能** | M3g GPU 重い動く層（GL 実時間 / GPU 時間） | **`0.109 ms`** / `0.106 ms` | M9 以降も非退行維持 |
 | **計算量** | 1 件の文字の変更の 1 フレーム（560px のスクロール容器。1,000 / 4,000 / 16,000 件。CPU・1 スレッド・1 回の実行の p50） | ブロック 0.41 / 0.34 / 0.96 ms（16,000 件の確保 0.12 MB）、flex の列 0.97 / 1.42 / 11.1 ms（7.1 MB）、grid 4 列 1.45 / 2.56 / 14.0 ms（13.1 MB）、表 3.62 / 17.0 / 78.6 ms（68 MB）（2026-12-15・`0f71a918`） | 組み直す数と確保が総数に比例しない（M8-22。時間は内訳から決める） |
+| **計算量** | 文書の全体（ビューポート）のスクロール（`costGate`。`page-list` 500 / 4,000 行。`memoryAndLatencyGate`。8,000 行・カードの格子 3,000 枚） | 確保 **1,624 / 1,624 B / フレーム**（CPU の描画器 44,227 / 44,224 B。内側の箱の `large-list` は 18,147 B）。`page-list-8000` **0.24 ms**・増分 / 全組み **0.013**。`page-card-grid-3000` **5.90 ms**（内側の箱の `card-grid-3000` は保持層の平行移動で 1.97 ms）（2026-12-17・M8-23） | 行の数に比例しない（達成）。M8-23 ④ で格子の差を内側の箱と同じ桁の下へ |
 | **計算量** | Grid の dense 2,000 件の幅の往復（§4.5。交互 3 回の中央値） | レイアウト p50 **5.10 ms**・確保 **16.57 MB / フレーム**（2026-12-13・M8-11。前は 129.31 ms・196.80 MB）。dense の訪問は件数に比例（`GridOccupancyTest`） | 訪問の二次増加 0 を維持。row との差を増やさない |
 | **計算量** | 前回の子の断片の照合（§4.5 の幅の往復。交互 3 回の中央値） | Grid の row 2,000 件のレイアウト p50 **2.06 ms**（前 3.89 ms）、absolute 2,000 個の包含ブロック **0.71 ms**（前 2.48 ms）（2026-12-13・M8-12）。比べる回数は子 1 個あたり 8 回以下（`PriorChildrenTest`。グリッド・flex・流れの外の箱 × 5 手） | 訪問の二次増加 0 を維持 |
 | **計算量** | 流れの外の層の振り分けと差し込み（§4.2 の兄弟。交互 3 回の中央値） | 兄弟 4,000 個のシーンの組み立て: 経路なし **22.07 ms**（前 267.38 ms）、各兄弟が主 **28.57 ms**・確保 **37.04 MB / フレーム**（前 70.83 ms・98.35 MB）（2026-12-13・M9-2B）。比べた回数・確保した枠は子 1 個あたり 16 以下（`OofRouteCostTest`。4 つの形 × 500〜2,000 個）。`costGate` の `oof-siblings-1000 resizeexact` | 訪問・確保の二次増加 0 を維持 |
@@ -826,7 +832,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | **資源** | 予算の長時間試験（`:core:resourceSoak`。CPU の面 2・GPU の描画器 1〈RHI の記録〉・注入した時計の 60 Hz・面の生成と破棄／リサイズ／縮小と復旧／低メモリの知らせを毎分） | 30 分の試験（108,000 フレーム・面の生成と破棄・リサイズ・縮小と復旧・低メモリの知らせを毎分）で、最大 CPU 5.06 MB・GPU 3.17 MB、回収後 2.02 / 1.92 MB、分の終わり 3.49 / 2.33 MB、確保 1,124 回 / 分、返した量 1.88 MB / 分が 30 分とも同じ値。フレームの p99 4.2〜6.1 ms、縮めた上限は毎分守り、閉じた後は 0 B・面 0・テクスチャ 0（2026-12-14・M9-2J。直す前は GPU が 4 分目に 3.17 → 6.17 MB）。 | 回収後の残量と分の終わりの量が分を重ねて増えない・縮めた上限を守る・閉じた後 0（`ResourceSoakTest` は 6 分の短い版を常時） |
 | **資源** | GPU 作業層（§4.5 の幅の往復。RHI の記録） | **3 枚・442,368 バイト**、静止 8 フレームで **0 枚**（2026-12-13・M9-2H。前は 96 枚・止まっても 96 枚） | 往復で増えない・静止後 0 を維持（`AuditLoadsTest`・`GpuWorkLayersTest`） |
 | **性能** | 不透明度の層のカード 300 枚と散った動く部品（MOD の面 1152×768@2・GL のタイマークエリ・1,200 フレームの中央値。交互 3 回） | **部品 30 個 `0.84 ms`・10 個 `0.091 ms`・5 個 `0.084 ms`**（2026-12-12・M9-1 ⑦。M9-1 の前〈`e543cc5a`〉は 4.20・0.58・0.33 ms。描く命令 187 → 8 / フレーム） | 記録（M9-1 の完了の判定。非退行を維持） |
-| **性能** | `memoryAndLatencyGate`（3 回中央値・1 スレッド） | `showcase open` 12.2 ms・`resizeexact` 7.77 ms・`voidwave` 36.5 ms・`fontsize` 31.1 ms・`inherited` 4.59 ms・`child` 1.89 ms・`scroll` 1.16/1.30 ms・`card-grid` 3.74 ms・`animate` 13.2 ms。M8-13 後の Arial の font-size は交互 3 回で 171 → **27.9 ms** | 全行で現行ゲートの上限を維持 |
+| **性能** | `memoryAndLatencyGate`（3 回中央値・1 スレッド） | `showcase open` 12.2 ms・`resizeexact` 7.77 ms・`voidwave` 36.5 ms・`fontsize` 31.1 ms・`inherited` 4.59 ms・`child` 1.89 ms・`scroll` 1.16/0.24 ms（文書全体の行は M8-23 でビューポートのスクロール。前は 1.30 ms）・`card-grid` 3.74 ms・`animate` 13.2 ms。M8-13 後の Arial の font-size は交互 3 回で 171 → **27.9 ms** | 全行で現行ゲートの上限を維持 |
 | **性能** | 段組 400 段落 / 入れ子 400 の増分対全組み | M8-7 ⑨ 後の Windows で 0.110 / 0.185。入れ子は 1,000 フレーム暖機 | 上限 0.25 / 0.30。時間・保持ヒープも現行上限内 |
 | **性能** | Chrome 比（開発機） | M6g-0 の 25 場面、全スレッドの 1 フレームの CPU 時間、3 組の比の中央値。2026-12-14〜15、M8-13・14 の再測定を含む。詳細は [BENCHMARK](../BENCHMARK.md) | M6h で §4.6 により判定。GA は全場面 ≤ 1.15 |
 | **性能** | 1.15 倍以内 | large-list の幅 0.35・画面外の文字 0.74・スクロール（GL）1.03、varied-list の挿入 0.81・継承する色 0.62・幅 0.99・スクロール（GL）0.84、開く 0.76〜1.04、全体の font-size 0.37・0.74〜0.77（M8-13 の後の 2026-12-15。styleLayout 0.45・1.04〜1.07、draw は 1.52・3.03・1.67） | 維持 |

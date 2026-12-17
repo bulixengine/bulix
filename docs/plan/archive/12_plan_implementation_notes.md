@@ -820,6 +820,18 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 **M9 完了条件**　§4 の共通判定と各段のテストに合格し、保持プロトコルと補間の所有者は各 1 つ。旧スクロール保持、旧命令の不要な欄、描画時の CSS 再解析、確定したフレームから DOM への読み書き、描画・当たり判定の要素の名前の読みと描画命令の部品の種類、既知の差分漏れ、§3.2 の例外をゼロにする。補間途中の `FrameOracle` と `memoryAndLatencyGate` の `animate` も確認する。 M9-2H/I/J の資源回収・背景効果の局所描画・長時間試験の結果も揃える。
 
+<a id="m8-23"></a>
+
+#### M8-23　文書の全体（ビューポート）をスクロールする
+
+**到達点（①〜③・⑤ 2026-12-17）**　**伝播**: 箱を作るときに `ViewportOverflow`（`core.box`）がルートの `overflow` を読み、`visible` で `contain: paint` が無ければ body の値をビューポートへ伝える（CSS Overflow 3 §3.3。`visible` は `auto`、`clip` は `hidden`）。伝えた要素の `Style` は `viewportX`・`viewportY` に伝えた値を持ち、`StyleFacts` の使用値は `visible`（レイアウトと描画は `facts` だけを読む。番人 `layoutReadsOverflowThroughStyleFacts`）。文書の根の箱の `Style` はビューポートの値で、子へ渡すのは `Style.DEFAULT`（`BoxTreeCompiler#cascaded`。子の `inherit` がビューポートの値を読まない。これが無いと html が毎回解き直された）。根の箱はビューポートの大きさのブロック（`BlockFlow`）で、中身ははみ出す範囲になる。
+**描画と当たり判定**: 根の層（番号 0）はスクロールの層として `DisplayScene#scrollerOf` が節で引く（`ScrollChanges`・`V3Frame`・`ScrollLayering`。番号で引くと根は見つからず、画面が動かなかった）。窓の帯（`SceneWindows`）は根のチャンクにも掛かる。ビューポートの切り抜きは描く先の縁と同じなので、根は子の切り抜きの例外のまま（`WalkSupport#computeChildClipRect`・`SceneHitGeometry`）。html と body の `overflow: hidden` が両方切ると GL の切り抜きが 4 段を超えたので、平行移動だけ違う同じ四角の切り抜きを 1 つにまとめる（`ItemClips#dropRedundantSquareParts` を線形の部分と拡縮が同じ部品へ広げた）。
+**fixed**: 根の子の `fixed` は `ScrollTree.place` が留め（`pinned`）、深い位置の `fixed` は `OofRouter#originate` が基準 `OofBase` を付け、`ScrollTree.place` が根の基準ならスクロールを戻さずに 0 から置く（基準が無いと body の層と一緒に動いた）。
+**口**: `Document#getScrollingElement`（標準モードの根の要素。quirks モードの body は持たない）・`getScrollX`・`getScrollY`・`scrollTo`・`scrollBy`、根の要素の `scrollTop`・`scrollTo`。キーは `ScrollInput#key`（矢印 40px、ページは `max(高さ×0.875, 高さ−40)`、Home・End、Shift+Space）で、内側の近い箱から。`scroll` イベントは `ScrollState` が量の変わった箱を覚え、フレームの初めに送る（ビューポートは文書へ泡立つ。要素へは泡立たない）。受け手の無い箱には作らない（`HtmlNode#isListenedFor`。スクロールのフレームで 336 B 確保していた）。
+**WPT の撮影**: ブラウザは WPT をスクロールバー無しで撮る（headless Chrome の `--hide-scrollbars`）ので、`FrameRender.document` の引数でビューポートのスクロールバーを隠す（`DisplayScene#viewportScrollbars`。ホストの口は `EngineView#setViewportScrollbars`）。隠さないと試験だけがはみ出す頁（変形ははみ出す範囲に入らない）でバーの分だけ 24 本が後退した。
+**費用**: 根の層は自分を描かない（走査はキャンバスを描く）ので命令を作らない（`SceneEmitter#opsFor`。ビューポートの大きさになった根の命令が組み直しのたびに 1.1 KB 確保していた。前から確保していた行も減った: `large-list hover` −1.1 KB）。`costGate` に `page-list-500`・`-4000` の scroll（1,624 B で同じ）と CPU の行、`memoryAndLatencyGate` に `ab-inc-vs-full:page-list-8000:scroll`（0.013）と `page-card-grid-3000`（5.90 ms。内側の箱は 1.97 ms）を足した。
+**試験**: `ViewportScrollTest`（伝播・ホイール・キー・アンカー・`scrollIntoView`・CSSOM の口・`scroll` イベント・`fixed`/`sticky`/絶対配置・キャンバスの背景・スクロールバーを引く・隠す・`FrameOracle`・部分描画と全面描画の一致）、`GlViewportScrollTest`・`VkViewportScrollTest`（部分描画と全面描画の一致・3 者の一致）、場面は `ViewportScrollScenes`。窓の帯が履歴に依る（組んだ層は窓が動いても使い回す）ため、項目の数を一から組んだ版と比べる試験（`MutationScenario`・`ChildPatchTest`・`SceneEmitterIncrementalTest` の窓なしの試験）は帯より高いビューで組む。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）

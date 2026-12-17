@@ -36,8 +36,7 @@ public final class ScrollLayering {
         for (int i = 0, n = offsets.size(); i < n; i++) {
             HtmlNode node = offsets.node(i);
             if (node == null || (offsets.getScrollX(node) == 0f && offsets.getScrollY(node) == 0f)) continue;
-            SceneLayer l = offsets.number(i) > 0 ? scene.layerByNodeId(offsets.number(i)) : null; // 写しの番号（M9-3D）
-            if (l != null && l.node != node) l = null; // 番号を再利用した別の要素の層
+            SceneLayer l = scene.scrollerOf(offsets.number(i), node); // 写しの番号（M9-3D）。文書の根は節で引く（M8-23）
             if (!eligible(l)) continue;
             if (out == null) out = new ArrayList<>(2);
             if (!out.contains(l)) out.add(l);
@@ -55,7 +54,7 @@ public final class ScrollLayering {
     public static boolean eligible(SceneLayer c) {
         if (c == null || !c.isScrollContainer() || c.anonymous() || c.w <= 0f || c.h <= 0f || c.follow != null) return false;
         ElementRole role = c.def.role();
-        if (role == ElementRole.DOCUMENT || role == ElementRole.HTML || role == ElementRole.BODY) return false;
+        if (role == ElementRole.DOCUMENT) return false; // ビューポートの中身は層にしない（M8-23。html・body は伝えた後の使用値で他の箱と同じ）
         if (!c.clipsDescendants() || c.passesOof() || MotionFrame.keyOf(c) == 0) return false;
         SceneChildren k = c.children;
         if ((k.propagatedLayers & SceneLayer.LAYER_HOIST) != 0 || k.hasDynamicBounds || k.backdropBelow || k.propagatesBlend) return false;

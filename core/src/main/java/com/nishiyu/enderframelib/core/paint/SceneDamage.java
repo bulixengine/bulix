@@ -169,7 +169,8 @@ public final class SceneDamage {
     private void compute(DisplayScene scene, PropertyTrees cur, ScrollOffsets curScroll) {
         boolean local = prevScene == null || scrolled.collect(scene, prevScene, curScroll, prevScroll);
         if (!scrolled.isEmpty()) scrolled.markLayers(scene, out.scrolled); // 根が全面でも、保つ層の中のスクロールは層の範囲に要る（M9-2F）
-        if (prevScene == null || prevDyn.viewportW() != cur.viewportW() || prevDyn.viewportH() != cur.viewportH()) { out.setFull("first-or-viewport"); return; }
+        if (prevScene == null || prevDyn.viewportW() != cur.viewportW() || prevDyn.viewportH() != cur.viewportH()
+                || prevScene.viewportScrollbars != scene.viewportScrollbars) { out.setFull("first-or-viewport"); return; }
         if (!local) { out.setFull("document-scroll-or-anchor"); return; }
         if (prevScene == scene && scrolled.isEmpty()) return;
         if (!scrolled.isEmpty()) {

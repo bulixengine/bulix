@@ -113,6 +113,48 @@ public final class ScrollInput {
         return false;
     }
 
+    /** 矢印のキーの 1 回で動かす量（CSS px）。 */
+    private static final float ARROW_STEP = 40f;
+
+    /**
+     * スクロールのキー（{@code PageUp}・{@code PageDown}・{@code Space}〔{@code shift} で上〕・{@code Home}・{@code End}・矢印）の既定動作: {@code from}
+     * （フォーカス中の要素。無ければ文書）を囲む最も近い、その軸を利用者がスクロールでき範囲のある箱を減速して動かす。どれも無ければ文書の根の箱
+     * （ビューポート）が最後の候補（M8-23）。スクロールのキーでない・動かす箱が無いなら false。
+     */
+    public boolean key(HtmlNode from, int key, boolean shift) {
+        boolean vertical = key == Keys.PAGE_UP || key == Keys.PAGE_DOWN || key == Keys.SPACE || key == Keys.HOME || key == Keys.END
+                || key == Keys.UP || key == Keys.DOWN;
+        if (!vertical && key != Keys.LEFT && key != Keys.RIGHT) return false;
+        ScrollState state = view.scrollState();
+        for (HtmlNode p = from != null ? from : view.rootNode(); p != null; p = p.parent()) {
+            SceneLocation box = view.locate(p);
+            if (box == null || !box.layer().wantsScrollbars() || view.interactionState().isInert(p)) continue;
+            float portW = Math.max(0f, box.w() - box.bL() - box.bR()), portH = Math.max(0f, box.h() - box.bT() - box.bB());
+            float limit = vertical ? Math.max(0f, box.scrollHeight() - box.h()) : Math.max(0f, box.scrollWidth() - box.w());
+            if (limit <= 0f) continue;
+            float[] base = view.smoothScrolls().target(p);
+            float x = base != null ? base[0] : state.getScrollX(p), y = base != null ? base[1] : state.getScrollY(p);
+            float page = Math.max(portH * 0.875f, portH - 40f);
+            float cur = vertical ? y : x;
+            float next = switch (key) {
+                case Keys.PAGE_UP -> cur - page;
+                case Keys.PAGE_DOWN -> cur + page;
+                case Keys.SPACE -> shift ? cur - page : cur + page;
+                case Keys.HOME -> 0f;
+                case Keys.END -> limit;
+                case Keys.UP, Keys.LEFT -> cur - ARROW_STEP;
+                default -> cur + ARROW_STEP;
+            };
+            next = Math.clamp(next, 0f, limit);
+            if (Math.abs(next - cur) <= 0.1f) continue;
+            float limitX = Math.max(0f, box.scrollWidth() - box.w()), limitY = Math.max(0f, box.scrollHeight() - box.h());
+            view.smoothScrolls().scrollTo(p, vertical ? x : next, vertical ? next : y, limitX, limitY);
+            view.requestScrollReposition();
+            return true;
+        }
+        return false;
+    }
+
     /** スクロールバーの溝の押下（つまみの中心をその点へ）。使ったか。 */
     public boolean trackClick(SceneHit hit, double pixelX, double pixelY) {
         if (hit == null || !hit.isScrollbar()) return false;

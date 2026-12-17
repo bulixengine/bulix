@@ -335,6 +335,8 @@ final class OofRouter {
                 }
             }
             if (host == null) continue;
+            // 包含ブロックがビューポート（文書の根の箱）の fixed は、ビューポートのスクロールで動く層の中に置いても動かない: 位置の基準から置く（M8-23）
+            if (f.box.role == com.nishiyu.enderframelib.core.box.BoxRole.DOCUMENT && latest.of(box).style.box.position == Position.FIXED) hostMoves = true;
             float[] r = frame.rect(p.x(), p.y(), p.frag().width, p.frag().height);
             if (out == null) out = new OofRoute[f.oof.length];
             out[i] = new OofRoute(p, route, host, r[0], r[1], hostMoves ? new OofBase(f.box, r[0], r[1]) : null);

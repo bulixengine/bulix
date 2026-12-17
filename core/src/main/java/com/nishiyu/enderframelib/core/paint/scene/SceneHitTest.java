@@ -84,7 +84,7 @@ public final class SceneHitTest {
         HitScratch s = effective.acquire(visitedChunksOut);
         try {
             s.moving = effective.properties.transform.unculled();
-            return hitRoot(scene.root, pixelX, pixelY, s);
+            return hitRoot(scene, pixelX, pixelY, s);
         } finally {
             effective.release(s);
         }
@@ -99,7 +99,7 @@ public final class SceneHitTest {
                 : new Context(dyn, null, false);
         HitScratch s = linear.acquire(null);
         try {
-            return hitRoot(scene.root, pixelX, pixelY, s);
+            return hitRoot(scene, pixelX, pixelY, s);
         } finally {
             linear.release(s);
         }
@@ -121,7 +121,7 @@ public final class SceneHitTest {
         try {
             s.moving = effective.properties.transform.unculled();
             s.scrollMode = true;
-            hitRoot(scene.root, pixelX, pixelY, s);
+            hitRoot(scene, pixelX, pixelY, s);
             return s.scrollResult();
         } finally {
             effective.release(s);
@@ -147,7 +147,8 @@ public final class SceneHitTest {
     // 逆スタッキング順走査（描く順のたどり SceneTraversal の完全な双対）
     // ------------------------------------------------------------------
 
-    private static SceneHit hitRoot(SceneLayer root, double px, double py, HitScratch s) {
+    private static SceneHit hitRoot(DisplayScene scene, double px, double py, HitScratch s) {
+        SceneLayer root = scene.root;
         toLayerSpace(root, 0f, 0f, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
         float cox = s.scroll.childOriginX(root, 0f, 0f);
@@ -155,6 +156,8 @@ public final class SceneHitTest {
         float pw = s.dyn.viewportW(), ph = s.dyn.viewportH();
         int kl = root.children.propagatedLayers;
         SceneHit h;
+        // ビューポートのスクロールバーは全ての中身の上（描画と同じ。M8-23）
+        if (root.wantsScrollbars() && scene.viewportScrollbars && (h = hitScrollbars(root, 0f, 0f, cpx, cpy, s)) != null) return h;
         s.enter(root, cox, coy, true); // 根の子の列（問いの終わりに reset が外す）
         if ((kl & SceneLayer.LAYER_AFTER) != 0 && (h = hitAfterPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, s)) != null) return h;
         if ((kl & SceneLayer.LAYER_HOIST) != 0 && (h = hitZPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_HOIST, s)) != null) return h;
@@ -163,8 +166,8 @@ public final class SceneHitTest {
         if ((kl & SceneLayer.LAYER_INLINE) != 0 && (h = hitInlinesPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, s)) != null) return h;
         if ((kl & SceneLayer.LAYER_FLOAT) != 0 && (h = hitFloatsPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, s)) != null) return h;
         if ((kl & SceneLayer.LAYER_BLOCK) != 0 && (h = hitBlocksPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, s)) != null) return h;
-        if ((kl & SceneLayer.LAYER_NEG) != 0) return hitZPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_NEG, s);
-        return null;
+        if ((kl & SceneLayer.LAYER_NEG) != 0 && (h = hitZPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_NEG, s)) != null) return h;
+        return hitSelf(root, 0f, 0f, 0f, 0f, cpx, cpy, s); // 根はホイールの的の最後（ビューポート。M8-23。ふつうの当たりは無い）
     }
 
     /**
