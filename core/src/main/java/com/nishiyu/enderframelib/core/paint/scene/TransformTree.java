@@ -1,7 +1,8 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.css.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
-import com.nishiyu.enderframelib.core.paint.model.PoseScratch;
+import com.nishiyu.enderframelib.core.css.PoseScratch;
 
 /**
  * 変形の木（{@link PropertyTrees} の 1 本。M3d-4・M3d-5。計画書 §2.4・§3.5a）。
@@ -10,7 +11,8 @@ import com.nishiyu.enderframelib.core.paint.model.PoseScratch;
  * （{@link ScrollTree}）と同じくシーンの層の親子が表し、節の番号の表は持たない。節の局所の値（静的な姿勢と原点）は層の
  * {@link SceneLayer#transform} が 1 度だけ持つ。</p>
  *
- * <p><b>値</b>: 動いている錨の不変の曲線（{@link MotionFrame}。論理の側の {@code StyleMotion} がスタイルの変化から作ったもの）と、利用者の平行移動の写し
+ * <p><b>値</b>: 動いている錨の不変の曲線（{@link MotionFrame}。補間の書き手 {@code StyleAnimator} がスタイルの変化から作り、ビューの補間の表
+ * {@code MotionTable} に載せたもの。M9-4 ⑦）と、利用者の平行移動の写し
  * （{@link PaintOffsets}）と、当たり判定・CSSOM が曲線を引く時刻（木を作ったフレームの時刻）。不透明度（effect）の値も同じ曲線が持ち、
  * 走査器は自分のフレームの時刻で {@link #motion} の曲線を引く。曲線と組み合わせるシーンから、カリングから外す層の列（{@link #unculled}。
  * {@link MovingLayers}）を作るときに 1 度だけ作って並べる（M3d-7）。</p>

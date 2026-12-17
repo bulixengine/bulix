@@ -8,7 +8,7 @@ import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
-import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
+import com.nishiyu.enderframelib.core.css.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
@@ -189,7 +189,9 @@ final class WalkPoses {
         MotionCurve c = curve(a);
         AnimatedValues v = a.values;
         if (c != null) {
-            c.sampleAnchor(now, a.item, v);
+            PaintItem el = a.item; // 節の錨: 不透明度と変形の遷移を足し、色は静的な値のまま
+            c.sample(now, el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(), el.bgColor(),
+                    el.width(), el.height(), el.animDef(), true, false, v);
         } else {
             PaintItem el = a.item;
             v.set(el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(), el.bgColor());
@@ -210,7 +212,8 @@ final class WalkPoses {
         boolean inherited = c != null && MotionFrame.inheritsColor(el);
         itemCurve = c;
         if (c != null) {
-            c.sampleItem(now, el, inherited, v);
+            c.sampleItem(now, el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(),
+                    el.bgColor(), el.width(), el.height(), el.animDef(), inherited, el.transitionDuration() > 0, v);
         } else {
             v.set(el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(), el.bgColor());
         }
@@ -405,7 +408,7 @@ final class WalkPoses {
     }
 
     private final float[] reach = new float[12];
-    private final com.nishiyu.enderframelib.core.paint.model.PoseScratch reachScratch = new com.nishiyu.enderframelib.core.paint.model.PoseScratch();
+    private final com.nishiyu.enderframelib.core.css.PoseScratch reachScratch = new com.nishiyu.enderframelib.core.css.PoseScratch();
 
     /**
      * 保つ層の動く範囲（M3g-5 ②。決定 CM。画面の画素 {@code {x0, y0, x1, y1}} を {@code out}〔null なら作る〕に書いて返す。見積もれなければ null）:

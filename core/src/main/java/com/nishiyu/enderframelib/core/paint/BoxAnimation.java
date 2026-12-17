@@ -11,8 +11,8 @@ import com.nishiyu.enderframelib.core.css.KeyframeBlock;
 import com.nishiyu.enderframelib.core.css.AnimationParser;
 import com.nishiyu.enderframelib.core.css.AnimationTiming;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.core.paint.model.Transforms;
-import com.nishiyu.enderframelib.core.paint.model.TransformMix;
+import com.nishiyu.enderframelib.core.css.Transforms;
+import com.nishiyu.enderframelib.core.css.TransformMix;
 import com.nishiyu.enderframelib.core.css.KeyframeTransforms;
 import com.nishiyu.enderframelib.core.css.TransitionStarts;
 

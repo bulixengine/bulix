@@ -1,6 +1,5 @@
-package com.nishiyu.enderframelib.core.paint.model;
+package com.nishiyu.enderframelib.core.css;
 
-import com.nishiyu.enderframelib.core.css.TransformList;
 
 /**
  * 変形の値の補間（CSS Transforms 1 §9〜§11。M9-4 ⑤）。関数の列を箱の大きさと要素の文脈で px・ラジアンの数に解いた「解いた列」

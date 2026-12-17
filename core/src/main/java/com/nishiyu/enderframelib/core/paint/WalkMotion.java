@@ -10,7 +10,8 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
  * {@link com.nishiyu.enderframelib.core.paint.scene.TransformTree#unculled}）と、層割りが持つ保つ層の錨への道（{@link LayerPaths}。M9-2K）。
  * 走査器は値を求めず読むだけ（以前は毎フレーム動いている節から根までを引いた）。
  *
- * <p>補間の始まりはスタイルの解決の段が決め、論理の側が曲線を作る（{@link StyleMotion}。M3d-6）ので、走査は「始まりうる層」を探さない。以前は
+ * <p>補間の始まりはスタイルの解決の段が決め、論理の側の補間の書き手が曲線を作る（{@code StyleAnimator}・{@code MotionTable}。
+ * M3d-6・M9-4 ⑦）ので、走査は「始まりうる層」を探さない。以前は
  * 描くときに目標の変化で始めたので、前に描いたシーンと違う実体で補間を宣言した層を、見えなくても組んだ（前後のシーンの層を位置で対にした）。</p>
  */
 final class WalkMotion {

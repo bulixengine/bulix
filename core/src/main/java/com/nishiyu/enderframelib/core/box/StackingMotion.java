@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.box;
 
+import com.nishiyu.enderframelib.core.css.MotionTable;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
 import java.util.Arrays;
@@ -10,18 +11,17 @@ import java.util.Arrays;
  * 作る（Chrome の {@code HasCurrentTransformAnimation}・{@code HasCurrentOpacityAnimation}。Web Animations 1 の補間の副作用の節は、
  * current か in effect の補間の対象のプロパティを {@code will-change} に足したように振る舞えと定める）。
  *
- * <p>論理の側の補間の表（{@code StyleMotion}）が時刻から作る不変の値で、箱の木（{@link BoxTreeCompiler}）は箱を作る節にだけ写す
+ * <p>補間の表（{@link MotionTable} の描画の側のチャネルの曲線。M9-4 ⑦）から時刻ごとに作る不変の値で、箱の木（{@link BoxTreeCompiler}）は箱を作る節にだけ写す
  * （{@link BoxNode#motionStacking}）。集合が変わった節はビューが台帳（{@code ChangeKind.MOTION}。スタイルは解き直さず箱だけを作り直す）で
  * 届けるので、シーンの記憶の鍵（{@code (LayoutFragment ==, 最新の BoxNode ==)}）は変わらない。描画だけが読む印で、レイアウトの入力の照合に
  * 入れない（Chrome は変形の補間で {@code position: fixed} の包含ブロックも変えるが、ここでは変えない）。</p>
  *
- * <p><b>鍵</b>（{@link #keyOf}）: 要素は節の番号、疑似要素は持ち主の番号に印（{@link #BEFORE}・{@link #AFTER}）を足した数（補間の値
- * {@code MotionFrame} と同じ鍵）。</p>
+ * <p><b>鍵</b>（{@link #keyOf}。{@link MotionTable#keyOf} と同じ）: 要素は節の番号、疑似要素は持ち主の番号に印（{@link #BEFORE}・
+ * {@link #AFTER}）を足した数（補間の値 {@code MotionFrame} と同じ鍵）。</p>
  */
 public final class StackingMotion {
     /** 疑似要素の鍵の印（持ち主の節の番号に足す）。 */
-    public static final int BEFORE = 1 << 30, AFTER = 1 << 29;
-    private static final int HANDLE_MASK = AFTER - 1;
+    public static final int BEFORE = MotionTable.KEY_BEFORE, AFTER = MotionTable.KEY_AFTER;
 
     /** 走っている補間の無い値。 */
     public static final StackingMotion NONE = new StackingMotion(new int[0], new HtmlNode[0]);
@@ -35,10 +35,9 @@ public final class StackingMotion {
         this.nodes = nodes;
     }
 
-    /** 要素 {@code handle}（節の番号）の疑似要素の鍵（{@code pseudo} は {@code StyleMotionLog} の種類: 0 要素・1 before・2 after。番号が範囲の外なら 0）。 */
+    /** 要素 {@code handle}（節の番号）の疑似要素の鍵（{@link MotionTable#keyOf}。{@code pseudo} は {@link MotionTable#ELEMENT} ほかの種類）。 */
     public static int keyOf(int handle, int pseudo) {
-        if (handle <= 0 || handle > HANDLE_MASK) return 0;
-        return pseudo == 1 ? handle | BEFORE : pseudo == 2 ? handle | AFTER : handle;
+        return MotionTable.keyOf(handle, pseudo);
     }
 
     /**
@@ -48,15 +47,15 @@ public final class StackingMotion {
     public static int keyOf(BoxNode b) {
         if (b == null || b.node == null) return 0;
         // 箱を作るときに写した番号（M9-3D。確定したフレームの鍵は後の DOM の変更で変わらない）
-        if (!b.generated()) return keyOf(b.paintHandle(), 0);
+        if (!b.generated()) return keyOf(b.paintHandle(), MotionTable.ELEMENT);
         if (b.kind == BoxKind.TEXT) return 0;
-        return b.pseudo == BoxNode.Pseudo.BEFORE ? keyOf(b.paintHandle(), 1)
-                : b.pseudo == BoxNode.Pseudo.AFTER ? keyOf(b.paintHandle(), 2) : 0;
+        return b.pseudo == BoxNode.Pseudo.BEFORE ? keyOf(b.paintHandle(), MotionTable.BEFORE)
+                : b.pseudo == BoxNode.Pseudo.AFTER ? keyOf(b.paintHandle(), MotionTable.AFTER) : 0;
     }
 
     /** 鍵 {@code key} の（疑似要素なら持ち主の）節の番号。 */
     public static int handleOf(int key) {
-        return key & HANDLE_MASK;
+        return MotionTable.handleOf(key);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.css.MotionCurve;
 import com.nishiyu.enderframelib.core.css.ClipPath;
 import com.nishiyu.enderframelib.core.css.FilterList;
 import com.nishiyu.enderframelib.core.css.Style;

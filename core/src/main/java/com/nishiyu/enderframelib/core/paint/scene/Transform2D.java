@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint.scene;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.TransformList;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
-import com.nishiyu.enderframelib.core.paint.model.Transforms;
+import com.nishiyu.enderframelib.core.css.Transforms;
 
 /**
  * {@link SceneLayer} の静的な 2D 変形（アニメーション中の上書きは {@link PropertyTrees} が持つ）。

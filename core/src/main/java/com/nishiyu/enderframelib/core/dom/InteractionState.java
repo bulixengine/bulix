@@ -371,16 +371,17 @@ public class InteractionState implements StyledDocumentState {
         return animator;
     }
 
-    private final com.nishiyu.enderframelib.core.css.StyleMotionLog motionLog = new com.nishiyu.enderframelib.core.css.StyleMotionLog();
-
-    /** スタイルの解決の段が見つけた、補間が始まりうるスタイルの変化の記録（M3d-6。論理の側がフレームのあとで引き取る）。 */
-    public com.nishiyu.enderframelib.core.css.StyleMotionLog motionLog() { return motionLog; }
-
-    /** 再スタイルがアニメーションの値を決めるときの時刻（ms）。フレームの先頭で決めると、同じフレームの値が揃う。 */
+    /**
+     * 再スタイルがアニメーションの値を決め、補間を始める時刻（ms。{@link Long#MIN_VALUE} なら決めていない）。フレームの先頭で決めると、同じ
+     * フレームの値と始めた補間の時刻が揃う。
+     */
     public void setAnimationTime(long ms) { this.animationTimeMs = ms; }
 
     /** 設定されていなければビューの時計の現在時刻。 */
     public long animationTimeMs() { return animationTimeMs != Long.MIN_VALUE ? animationTimeMs : clock.getAsLong(); }
+
+    /** {@link #setAnimationTime} で決めた時刻（決めていなければ {@link Long#MIN_VALUE}。1 回だけのフレームが借りた状態の時刻を戻すために読む）。 */
+    public long animationTimeSetting() { return animationTimeMs; }
 
     /**
      * 時刻を進め、値が変わる要素を再スタイルの対象にする（要素自身だけ。子孫への波及は再スタイルが算出値の変化から決める）。
@@ -388,21 +389,24 @@ public class InteractionState implements StyledDocumentState {
      * @return まだ動いているものがあるか（あれば次のフレームも呼ぶ）
      */
     public boolean advanceAnimations(long now) {
+        animationTimeMs = now; // このフレームに始める補間もこの時刻（補間が 1 本も無くても決める。M9-4 ⑦）
         if (animator == null) return false;
-        animationTimeMs = now;
         for (HtmlNode node : animator.advance(now)) invalidation.record(node, false);
         return animator.isRunning(now);
     }
 
     /**
-     * このフレームの補間の変更を不変の表にして公開する（M9-4 ③ の 1。論理のスレッドがフレームを確定するときに呼ぶ）。公開した表は
-     * {@link #motionTable} がどのスレッドへも返す。
+     * このフレームの補間の変更を不変の表にして公開する（M9-4 ③ の 1・⑦。論理のスレッドが組み立てを終えたとき・フレームを確定するときに呼ぶ）。
+     * 公開した表は {@link #motionTable} がどのスレッドへも返す。
      */
     public void publishMotion() {
         if (animator != null) animator.commit();
     }
 
-    /** 直近に公開した論理の側の補間の不変の表（{@link StyleAnimator#published}。補間が無ければ空の表。どのスレッドから読んでもよい）。 */
+    /**
+     * 直近に公開した補間の不変の表（{@link StyleAnimator#published}。再スタイルで動かすプロパティと描画の側のチャネルの曲線。補間が無ければ空の表。
+     * どのスレッドから読んでもよい）。
+     */
     public com.nishiyu.enderframelib.core.css.MotionTable motionTable() {
         StyleAnimator a = animator;
         return a != null ? a.published() : com.nishiyu.enderframelib.core.css.MotionTable.EMPTY;

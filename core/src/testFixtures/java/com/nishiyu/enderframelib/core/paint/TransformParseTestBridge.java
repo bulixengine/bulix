@@ -6,9 +6,9 @@ public final class TransformParseTestBridge {
 
     /** {@code {translateX, translateY}}。 */
     public static float[] translate(String transform, float boxW, float boxH) {
-        float[] tr = com.nishiyu.enderframelib.core.paint.model.Transforms.toTrs(com.nishiyu.enderframelib.core.paint.model.Transforms.matrix(
+        float[] tr = com.nishiyu.enderframelib.core.css.Transforms.toTrs(com.nishiyu.enderframelib.core.css.Transforms.matrix(
                 com.nishiyu.enderframelib.core.css.TransformList.parse(transform),
-                new com.nishiyu.enderframelib.core.paint.model.Transforms.Context(boxW, boxH, 0f, 0f, 16f, 16f)));
+                new com.nishiyu.enderframelib.core.css.Transforms.Context(boxW, boxH, 0f, 0f, 16f, 16f)));
         return new float[]{tr[0], tr[1]};
     }
 }

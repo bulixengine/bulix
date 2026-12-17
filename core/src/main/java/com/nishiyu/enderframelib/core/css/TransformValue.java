@@ -1,6 +1,4 @@
-package com.nishiyu.enderframelib.core.paint.model;
-
-import com.nishiyu.enderframelib.core.css.TransformList;
+package com.nishiyu.enderframelib.core.css;
 
 /**
  * 補間の端になる変形の算出値（M9-4 ⑤）: {@code translate}・{@code rotate}・{@code scale}・{@code transform} の 4 つのプロパティの関数の列と、

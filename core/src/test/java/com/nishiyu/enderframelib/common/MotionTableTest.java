@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.css.MotionTable;
-import com.nishiyu.enderframelib.core.css.StyleMotionLog;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import org.junit.jupiter.api.Test;
@@ -46,7 +45,7 @@ class MotionTableTest {
             MotionTable t = table(page);
             assertEquals(2, t.size(), "要素と ::before");
 
-            MotionTable.Element el = t.get(b, StyleMotionLog.ELEMENT);
+            MotionTable.Element el = t.get(b, MotionTable.ELEMENT);
             assertNotNull(el);
             MotionTable.Transition width = el.transition("width");
             assertNotNull(width);
@@ -66,17 +65,17 @@ class MotionTableTest {
             assertEquals(500, border.durationMs());
             assertEquals("linear", border.easing().text());
 
-            MotionTable.Transition before = t.get(b, StyleMotionLog.BEFORE).transition("width");
+            MotionTable.Transition before = t.get(b, MotionTable.BEFORE).transition("width");
             assertNotNull(before, "疑似要素も同じ表");
             assertEquals(0.0, before.from().number(), 1e-9);
             assertEquals(40.0, before.to().number(), 1e-9);
             assertEquals(400, before.durationMs());
             assertEquals(-100, before.delayMs(), "負の遅れはそのまま（途中から）");
-            assertNull(t.get(b, StyleMotionLog.AFTER));
+            assertNull(t.get(b, MotionTable.AFTER));
 
             // 表の値と算出値が同じ時刻で一致する（遅れの 200 ms の後、ease-in の途中）
             page.frame(T0 + 700);
-            String sampled = table(page).sample(b, StyleMotionLog.ELEMENT, T0 + 700).get("width");
+            String sampled = table(page).sample(b, MotionTable.ELEMENT, T0 + 700).get("width");
             assertNotNull(sampled);
             float mid = Float.parseFloat(sampled.replace("px", ""));
             assertTrue(mid > 10f && mid < 60f, "ease-in の前半は線形より遅い: " + mid);
@@ -92,8 +91,8 @@ class MotionTableTest {
             b.setAttribute("class", "go");
             page.frame(T0);
             MotionTable first = table(page);
-            MotionTable.Transition started = first.get(b, StyleMotionLog.ELEMENT).transition("width");
-            Map<String, String> atHalf = first.sample(b, StyleMotionLog.ELEMENT, T0 + 500);
+            MotionTable.Transition started = first.get(b, MotionTable.ELEMENT).transition("width");
+            Map<String, String> atHalf = first.sample(b, MotionTable.ELEMENT, T0 + 500);
             assertEquals("60px", atHalf.get("width"));
 
             // 途中で目標を替える（今の値から新しい遷移）・終える
@@ -102,7 +101,7 @@ class MotionTableTest {
             page.frame(T0 + 600);
             MotionTable second = table(page);
             assertNotSame(first, second, "変更は新しい表として公開する");
-            MotionTable.Transition retargeted = second.get(b, StyleMotionLog.ELEMENT).transition("width");
+            MotionTable.Transition retargeted = second.get(b, MotionTable.ELEMENT).transition("width");
             assertEquals(70.0, retargeted.from().number(), 1e-9, "走っている遷移の今の値から");
             assertEquals(30.0, retargeted.to().number(), 1e-9);
             assertEquals(T0 + 600, retargeted.startMs());
@@ -111,14 +110,14 @@ class MotionTableTest {
             assertTrue(table(page).isEmpty(), "終えた遷移は次の表から消える");
 
             // 先に公開した表は後のフレームで変わらない
-            assertSame(started, first.get(b, StyleMotionLog.ELEMENT).transition("width"));
-            assertEquals(atHalf, first.sample(b, StyleMotionLog.ELEMENT, T0 + 500));
+            assertSame(started, first.get(b, MotionTable.ELEMENT).transition("width"));
+            assertEquals(atHalf, first.sample(b, MotionTable.ELEMENT, T0 + 500));
             assertEquals(1, first.size());
 
             // 公開した表は別のスレッドから読める（論理のスレッドの外で同じ値）
             MotionTable published = second;
-            String other = CompletableFuture.supplyAsync(() -> published.sample(b, StyleMotionLog.ELEMENT, T0 + 800).get("width")).get();
-            assertEquals(published.sample(b, StyleMotionLog.ELEMENT, T0 + 800).get("width"), other);
+            String other = CompletableFuture.supplyAsync(() -> published.sample(b, MotionTable.ELEMENT, T0 + 800).get("width")).get();
+            assertEquals(published.sample(b, MotionTable.ELEMENT, T0 + 800).get("width"), other);
         }
     }
 

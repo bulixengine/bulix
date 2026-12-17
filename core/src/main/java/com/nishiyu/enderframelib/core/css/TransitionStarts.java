@@ -6,9 +6,9 @@ import java.util.List;
 
 /**
  * 遷移の始動判定の 1 か所（CSS Transitions 1 §3。M9-4 ①）: スタイルの変化で値の変わったプロパティに、変化の後のスタイルの {@code transition}
- * の組が掛かるか。補間の 2 つの持ち手 — 論理の側の {@link StyleAnimator}（描画の側のチャネルを持たないプロパティを再スタイルで動かす）と描画の側の
- * {@code StyleMotion}（不透明度・変形・文字色・背景色の曲線）— がともにこれを呼び、組の読み方（カンマ列をプロパティごとの組にする
- * {@link AnimationParser#parseTransitions}）・{@code transition-property} の照合・「合わせた長さ」の規則を共有する。
+ * の組が掛かるか。補間の書き手 {@link StyleAnimator} の 2 つの部 — 描画の側のチャネルを持たないプロパティを再スタイルで動かす項と、不透明度・
+ * 変形・文字色・背景色の曲線（{@link ChannelCurves}。M9-4 ⑦ までは描画の側の {@code StyleMotion}）— がともにこれを呼び、組の読み方（カンマ列を
+ * プロパティごとの組にする {@link AnimationParser#parseTransitions}）・{@code transition-property} の照合・「合わせた長さ」の規則を共有する。
  *
  * <p>以前は描画の側だけが別の読み手（{@code BoxAnimation#parseTransitionSpec}）を持ち、カンマ列の最初の組の長さ・遅れ・緩急を全てのチャネルに使い
  * （{@code transition: opacity 1s, transform 3s} の変形も 1 秒）、負の遅れを 0 に丸め、値の文字列から組を引く表（プロセスに 1 つの static の

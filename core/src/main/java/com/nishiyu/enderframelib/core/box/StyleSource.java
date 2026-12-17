@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.box;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.SelectorMatcher;
 import com.nishiyu.enderframelib.core.css.MatchedRules;
+import com.nishiyu.enderframelib.core.css.MotionTable;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.StyleResolver;
 import com.nishiyu.enderframelib.core.css.StyleAnimator;
@@ -225,17 +226,19 @@ public final class StyleSource {
     }
 
     /**
-     * 解き直した節 {@code node}（{@code pseudo} は {@link com.nishiyu.enderframelib.core.css.StyleMotionLog} の疑似要素の種類）のスタイルが
-     * {@code before}（初めて・箱を作っていなかったなら null）から {@code after}（箱を作らなくなったなら null）に変わったことを、補間の始まりの
-     * 記録へ渡す（M3d-6）。全体を作り直すフレームは、作り直す前の値（{@link #history}）を旧い値にする。{@code starting} は
-     * {@link #resolve} が返した {@code @starting-style} の始まりのスタイル（無ければ null。疑似要素は null）。
+     * 解き直した節 {@code node}（{@code pseudo} は {@link MotionTable#ELEMENT} ほかの疑似要素の種類）のスタイルが {@code before}（初めて・箱を
+     * 作っていなかったなら null）から {@code after}（箱を作らなくなったなら null）に変わったことを、補間の書き手へ渡す（M3d-6・M9-4 ⑦: 描画の
+     * 側のチャネルの曲線を、再スタイルで動かすプロパティと同じ書き手が同じ時刻 {@link InteractionState#animationTimeMs} に始める）。全体を作り直す
+     * フレームは、作り直す前の値（{@link #history}）を旧い値にする。{@code starting} は {@link #resolve} が返した {@code @starting-style} の
+     * 始まりのスタイル（無ければ null）。
      */
     public void changed(HtmlNode node, int pseudo, Style before, Style after, Style starting) {
         if (!(lookup instanceof InteractionState is)) return;
-        if (before == null && history != null && pseudo == com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT) before = history.get(node);
+        if (before == null && history != null && pseudo == MotionTable.ELEMENT) before = history.get(node);
         // 初めて箱を作る要素は @starting-style のスタイルから補間を始める（M7-3b）
         if (starting != null && after != null && (before == null || before.facts.displayNone)) before = starting;
-        is.motionLog().record(node, pseudo, before, after);
+        is.animator().observeChannels(node, pseudo, before, after, sheet != null ? sheet.keyframes : Map.of(), viewportW, viewportH,
+                is.animationTimeMs());
     }
 
     /**
@@ -297,7 +300,7 @@ public final class StyleSource {
      * 記録し、動いていれば今の値を重ねて解き直した {@code cs}。遷移は持ち主の遷移を除いて継いだスタイルで比べる（M9-4 ④）。
      */
     private ComputedStyle animatePseudo(StyleAnimator anim, HtmlNode owner, Style ownerStyle, boolean after, Style before, ComputedStyle cs) {
-        int kind = after ? com.nishiyu.enderframelib.core.css.StyleMotionLog.AFTER : com.nishiyu.enderframelib.core.css.StyleMotionLog.BEFORE;
+        int kind = after ? MotionTable.AFTER : MotionTable.BEFORE;
         long now = ((InteractionState) lookup).animationTimeMs();
         ComputedStyle target = cs;
         Style ownerAfter = TransitionStarts.declares(cs.typed().visual) ? anim.afterChangeParent(owner) : null;

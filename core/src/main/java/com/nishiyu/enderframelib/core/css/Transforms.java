@@ -1,6 +1,5 @@
-package com.nishiyu.enderframelib.core.paint.model;
+package com.nishiyu.enderframelib.core.css;
 
-import com.nishiyu.enderframelib.core.css.TransformList;
 
 /**
  * {@code transform} と個別プロパティ（{@code translate} / {@code rotate} / {@code scale}）を、算出値の関数の列（{@link TransformList}。

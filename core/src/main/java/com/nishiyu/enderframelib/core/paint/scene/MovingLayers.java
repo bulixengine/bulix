@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.css.MotionCurve;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.Map;

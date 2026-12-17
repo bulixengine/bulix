@@ -1,8 +1,8 @@
 package com.nishiyu.enderframelib.core.paint;
 
-import com.nishiyu.enderframelib.core.paint.model.Transforms;
-import com.nishiyu.enderframelib.core.paint.model.Transforms.Affine;
-import com.nishiyu.enderframelib.core.paint.model.Transforms.Context;
+import com.nishiyu.enderframelib.core.css.Transforms;
+import com.nishiyu.enderframelib.core.css.Transforms.Affine;
+import com.nishiyu.enderframelib.core.css.Transforms.Context;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

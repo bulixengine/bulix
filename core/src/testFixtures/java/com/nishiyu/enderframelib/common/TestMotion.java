@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
+import com.nishiyu.enderframelib.core.css.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.Transform2D;
@@ -19,7 +19,7 @@ public final class TestMotion {
     private TestMotion() { }
 
     private static MotionCurve.Values values(float tx, float ty, float sx, float sy, float rot, float skew) {
-        return new MotionCurve.Values(1f, com.nishiyu.enderframelib.core.paint.model.TransformValue.pose(tx, ty, sx, sy, rot, skew), 0, 0);
+        return new MotionCurve.Values(1f, com.nishiyu.enderframelib.core.css.TransformValue.pose(tx, ty, sx, sy, rot, skew), 0, 0);
     }
 
     /**
