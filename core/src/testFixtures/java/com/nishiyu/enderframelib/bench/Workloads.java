@@ -31,6 +31,11 @@ public final class Workloads {
      * 兄弟は不透明度 .5（流れの外の箱を兄弟の層へ通す項を 1 つずつ受ける）、奇数番目は 1（包含ブロックが置いて子の並びへ差し込む）。
      */
     public static final String OOF_SIBLINGS = "oof-siblings";
+    /**
+     * {@link #LARGE_LIST} と同じ行を {@code #scroller} に入れず、文書の全体（ビューポート）でスクロールする {@code page-list-N}（M8-23）。
+     * 内側の箱のスクロールと比べる行。
+     */
+    public static final String PAGE_LIST = "page-list";
 
     private Workloads() { }
 
@@ -44,6 +49,7 @@ public final class Workloads {
                     if (name.endsWith(".html")) yield read(name); // 同梱の実文書（voidwave.html など）をそのまま使う
                     if (name.startsWith(UNIFORM_LIST + "-")) yield uniformList(Integer.parseInt(name.substring(UNIFORM_LIST.length() + 1)));
                     if (name.startsWith(VARIED_LIST + "-")) yield variedList(Integer.parseInt(name.substring(VARIED_LIST.length() + 1)));
+                    if (name.startsWith(PAGE_LIST + "-")) yield pageList(Integer.parseInt(name.substring(PAGE_LIST.length() + 1)));
                     if (name.startsWith(OOF_SIBLINGS + "-")) yield oofSiblings(Integer.parseInt(name.substring(OOF_SIBLINGS.length() + 1)));
                     if (isList(name)) yield largeList(name.equals(LARGE_LIST) ? 500 : Integer.parseInt(name.substring(LARGE_LIST.length() + 1)));
                     throw new IllegalArgumentException("未知の文書: " + name);
@@ -56,7 +62,7 @@ public final class Workloads {
 
     /** {@code large-list} または {@code large-list-N}（N 行）か。 */
     public static boolean isList(String name) { return name.equals(LARGE_LIST) || name.startsWith(LARGE_LIST + "-") || name.startsWith(VARIED_LIST + "-")
-            || name.startsWith(UNIFORM_LIST + "-"); }
+            || name.startsWith(UNIFORM_LIST + "-") || name.startsWith(PAGE_LIST + "-"); }
 
     private static String read(String file) throws IOException {
         return TestDocuments.read(file);
@@ -83,6 +89,11 @@ public final class Workloads {
         }
         sb.append("</ul></div></body></html>");
         return sb.toString();
+    }
+
+    /** {@link #PAGE_LIST} の文書: {@link #largeList} の行を body の直下に置く（スクロールするのはビューポート）。 */
+    public static String pageList(int count) {
+        return largeList(count).replace("<div id=\"scroller\" style=\"height: 400px; overflow-y: auto;\">", "<div id=\"scroller\">");
     }
 
     /** {@link #UNIFORM_LIST} の文書: 行は 3 つの class の繰り返しで、余白と行の高さを {@code em} で書く。 */

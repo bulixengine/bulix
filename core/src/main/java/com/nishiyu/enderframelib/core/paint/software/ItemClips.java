@@ -257,7 +257,8 @@ final class ItemClips {
     }
 
     /**
-     * 同じ空間（同じ逆行列・同じ倍率）で、別の部品の領域をすっかり含む直角のクリップは、重ねても何も変わらないので除く。
+     * 平行移動だけが違う空間（逆行列の線形の部分と倍率が同じ）で、別の部品の領域をすっかり含む直角のクリップは、重ねても何も変わらないので除く
+     * （M8-23: 以前は同じ逆行列のときだけ比べ、ビューポートの大きさの body が切る文書で部品が GPU の上限を超えた）。
      * 入れ子の箱が同じ範囲で切るとき（親が直角・子が丸角など）に、GPU が受け取れる部品数（{@link com.nishiyu.enderframelib.core.paint.port.GpuSink#MAX_CLIPS}）を超えて、
      * 図形が CPU 層へ落ちるのを防ぐ。CPU の被覆率も部品の積なので、同じ縁を二重に掛けていた分（c²）が c になる以外は変わらない。
      */
@@ -271,10 +272,14 @@ final class ItemClips {
             for (int j = 0; j < n; j++) {
                 if (j == i || (drop != null && drop[j])) continue;
                 ClipPart b = parts.get(j);
-                if (!a.inv().equals(b.inv()) || Float.compare(a.scale(), b.scale()) != 0) continue;
-                boolean contained = b.x0() >= a.x0() && b.y0() >= a.y0() && b.x1() <= a.x1() && b.y1() <= a.y1();
+                Matrix2D ia = a.inv(), ib = b.inv();
+                if (Float.compare(a.scale(), b.scale()) != 0 || ia.a() != ib.a() || ia.b() != ib.b() || ia.c() != ib.c() || ia.d() != ib.d()) continue;
+                // 線形の部分が同じなら、b の局所座標から a の局所座標へは平行移動だけ（局所 = 逆行列 × 装置。スクロール・位置だけが違う持ち主）
+                double dx = ia.e() - ib.e(), dy = ia.f() - ib.f();
+                double bx0 = b.x0() + dx, by0 = b.y0() + dy, bx1 = b.x1() + dx, by1 = b.y1() + dy;
+                boolean contained = bx0 >= a.x0() && by0 >= a.y0() && bx1 <= a.x1() && by1 <= a.y1();
                 if (!contained) continue;
-                boolean same = b.x0() == a.x0() && b.y0() == a.y0() && b.x1() == a.x1() && b.y1() == a.y1();
+                boolean same = bx0 == a.x0() && by0 == a.y0() && bx1 == a.x1() && by1 == a.y1();
                 // 同じ矩形どうしの直角は、前にあるほうを残す（両方を落とさない）
                 if (same && isSquare(b) && j > i) continue;
                 if (drop == null) drop = new boolean[n];

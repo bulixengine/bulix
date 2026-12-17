@@ -4749,10 +4749,14 @@ css/css-backgrounds/background-origin-004.html
 css/css-backgrounds/background-origin-005.html
 css/css-backgrounds/background-origin-007.html
 css/css-backgrounds/background-origin-008.html
+css/css-backgrounds/background-origin/origin-border-box.html
+css/css-backgrounds/background-origin/origin-border-box_with_size.html
 css/css-backgrounds/background-origin/origin-content-box.html
 css/css-backgrounds/background-origin/origin-content-box_with_position.html
+css/css-backgrounds/background-origin/origin-content-box_with_size.html
 css/css-backgrounds/background-origin/origin-padding-box.html
 css/css-backgrounds/background-origin/origin-padding-box_with_position.html
+css/css-backgrounds/background-origin/origin-padding-box_with_size.html
 css/css-backgrounds/background-paint-order-001.html
 css/css-backgrounds/background-position-calc-minmax-001.html
 css/css-backgrounds/background-position-negative-percentage-comparison.html
@@ -5029,6 +5033,7 @@ css/css-borders/border-radius-011.xht
 css/css-borders/border-radius-012.html
 css/css-borders/border-radius-013.html
 css/css-borders/border-radius-clip-001.html
+css/css-borders/border-radius-clipping-002.html
 css/css-borders/border-radius-clipping-with-transform-001.html
 css/css-borders/border-radius-currentcolor.html
 css/css-borders/border-radius-horizontal-value-is-zero.html
@@ -5753,6 +5758,7 @@ css/css-contain/contain-body-dir-001.html
 css/css-contain/contain-body-dir-002.html
 css/css-contain/contain-body-dir-003.html
 css/css-contain/contain-body-dir-004.html
+css/css-contain/contain-body-overflow-001.html
 css/css-contain/contain-body-t-o-001.html
 css/css-contain/contain-body-t-o-002.html
 css/css-contain/contain-body-t-o-003.html
@@ -5769,6 +5775,8 @@ css/css-contain/contain-html-dir-001.html
 css/css-contain/contain-html-dir-002.html
 css/css-contain/contain-html-dir-003.html
 css/css-contain/contain-html-dir-004.html
+css/css-contain/contain-html-overflow-001.html
+css/css-contain/contain-html-overflow-002.html
 css/css-contain/contain-html-t-o-001.html
 css/css-contain/contain-html-t-o-002.html
 css/css-contain/contain-html-t-o-003.html
@@ -6310,6 +6318,7 @@ css/css-flexbox/flexbox-column-row-gap-002.html
 css/css-flexbox/flexbox-column-row-gap-003.html
 css/css-flexbox/flexbox-column-row-gap-004.html
 css/css-flexbox/flexbox-definite-sizes-001.html
+css/css-flexbox/flexbox-definite-sizes-003.html
 css/css-flexbox/flexbox-definite-sizes-006.html
 css/css-flexbox/flexbox-flex-basis-content-001a.html
 css/css-flexbox/flexbox-flex-basis-content-001b.html
@@ -7450,6 +7459,7 @@ css/css-grid/grid-items/anonymous-grid-item-001.html
 css/css-grid/grid-items/aspect-ratio-001.html
 css/css-grid/grid-items/aspect-ratio-002.html
 css/css-grid/grid-items/aspect-ratio-003.html
+css/css-grid/grid-items/aspect-ratio-005.html
 css/css-grid/grid-items/explicitly-sized-grid-item-as-table.html
 css/css-grid/grid-items/grid-automatic-minimum-intrinsic-aspect-ratio-001.html
 css/css-grid/grid-items/grid-inline-items-001.html
@@ -7687,6 +7697,14 @@ css/css-grid/layout-algorithm/flex-sizing-rows-indefinite-height-row-gap.html
 css/css-grid/layout-algorithm/flex-sizing-rows-indefinite-height.html
 css/css-grid/layout-algorithm/flex-sizing-rows-min-max-height-001.html
 css/css-grid/layout-algorithm/flex-sizing-rows-min-max-height-border-box-001.html
+css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-001.html
+css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-002.html
+css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-003.html
+css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-004.html
+css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-005.html
+css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-006.html
+css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-007.html
+css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-008.html
 css/css-grid/layout-algorithm/grid-auto-columns-content-resolution-001.html
 css/css-grid/layout-algorithm/grid-auto-rows-content-resolution-001.html
 css/css-grid/layout-algorithm/grid-auto-track-item-with-border-001.html
@@ -8757,8 +8775,12 @@ css/css-overflow/overflow-body-propagation-001.html
 css/css-overflow/overflow-body-propagation-004.html
 css/css-overflow/overflow-body-propagation-005.html
 css/css-overflow/overflow-body-propagation-006.html
+css/css-overflow/overflow-body-propagation-007.html
+css/css-overflow/overflow-body-propagation-008.html
 css/css-overflow/overflow-body-propagation-009.html
+css/css-overflow/overflow-body-propagation-010.html
 css/css-overflow/overflow-body-propagation-011.html
+css/css-overflow/overflow-body-propagation-012.html
 css/css-overflow/overflow-clip-content-visual-overflow.html
 css/css-overflow/overflow-clip-margin-003.html
 css/css-overflow/overflow-clip-margin-006.html
@@ -9373,8 +9395,6 @@ css/css-text-decor/text-decoration-line-010.xht
 css/css-text-decor/text-decoration-line-012.xht
 css/css-text-decor/text-decoration-line-grammar-error-color-001.html
 css/css-text-decor/text-decoration-line-spelling-error-color-001.html
-css/css-text-decor/text-decoration-line-through-wavy-covers-whole-line-length-001.html
-css/css-text-decor/text-decoration-overline-wavy-covers-whole-line-length-001.html
 css/css-text-decor/text-decoration-propagated-ink-overflow.html
 css/css-text-decor/text-decoration-propagation-01.html
 css/css-text-decor/text-decoration-propagation-05.html
@@ -9394,7 +9414,6 @@ css/css-text-decor/text-decoration-thickness-length-rounding-min-val.html
 css/css-text-decor/text-decoration-thickness-linethrough-block-001.html
 css/css-text-decor/text-decoration-thickness-non-inherit.html
 css/css-text-decor/text-decoration-thickness-overline-block-001.html
-css/css-text-decor/text-decoration-underline-wavy-covers-whole-line-length-001.html
 css/css-text-decor/text-decoration-wavy-phase-across-elements-001.html
 css/css-text-decor/text-emphasis-position-default-001.html
 css/css-text-decor/text-emphasis-property-001.html
@@ -11337,6 +11356,7 @@ css/filter-effects/animation/css-filters-animation-blur.html
 css/filter-effects/animation/css-filters-animation-brightness.html
 css/filter-effects/animation/css-filters-animation-combined-001.html
 css/filter-effects/animation/css-filters-animation-contrast.html
+css/filter-effects/animation/css-filters-animation-drop-shadow.html
 css/filter-effects/animation/css-filters-animation-grayscale.html
 css/filter-effects/animation/css-filters-animation-hue-rotate.html
 css/filter-effects/animation/css-filters-animation-invert.html

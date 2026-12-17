@@ -25,6 +25,8 @@ public class ScrollState implements ScrollPositions {
     private int version;
     private int offsetsVersion;
     private ScrollOffsets offsets = ScrollOffsets.EMPTY;
+    /** 前の {@link #takeScrolled} から量が変わった節（{@code scroll} イベントを送る相手。書いた順。M8-23）。 */
+    private final java.util.ArrayList<HtmlNode> scrolled = new java.util.ArrayList<>(2);
 
     @Override
     public float getScrollX(HtmlNode node) {
@@ -53,6 +55,7 @@ public class ScrollState implements ScrollPositions {
                 offsetsByNode.put(node, new float[]{x, y});
             }
             version++;
+            if (!scrolled.contains(node)) scrolled.add(node); // 量の変わる箱は 1 フレームに数個
         }
     }
 
@@ -90,8 +93,21 @@ public class ScrollState implements ScrollPositions {
         return ScrollOffsets.of(nodes, numbers, xy);
     }
 
+    /**
+     * 前の呼び出しから量が変わった節を {@code into}（呼び手が使い回す列）の末尾へ移して空にする（書いた順）。ビューがフレームの初めに
+     * {@code scroll} イベントを送る（CSSOM View §13.1 の scroll の手順。M8-23）。確保しない。
+     */
+    public void takeScrolled(java.util.List<HtmlNode> into) {
+        synchronized (offsetsByNode) {
+            if (scrolled.isEmpty()) return;
+            into.addAll(scrolled);
+            scrolled.clear();
+        }
+    }
+
     public void clear() {
         synchronized (offsetsByNode) {
+            scrolled.clear();
             offsetsByNode.clear();
             anyScroll = false;
             version++;

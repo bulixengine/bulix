@@ -435,4 +435,7 @@ public class HtmlNode implements Node {
     }
 
     public List<EventListenerEntry> getEventListenersSnapshot() { return NodeEvents.snapshot(this); }
+
+    /** 自分か祖先が種類 {@code type} の受け手を持つか（既定動作の無い事象を、受け手が無いときに作らずに済ませる。確保しない）。 */
+    public boolean isListenedFor(String type) { return NodeEvents.listened(this, type); }
 }

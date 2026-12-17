@@ -165,13 +165,21 @@ public class HitTestAndOcclusionTest {
                 """);
         assertEquals(List.of("list"), scrollIds(index, 50, 10));
         assertEquals(List.of(), scrollIds(index, 50, 60), "祖先の overflow: hidden に隠れた下半分ではホイールを受けない");
+        // ビューポート（文書の根の箱）は常に一番外のスクロールコンテナ（M8-23）
+        assertEquals(List.of("list", "html_root"), allScrollIds(index, 50, 10));
+        assertEquals(List.of("html_root"), allScrollIds(index, 50, 60), "隠れた下半分ではビューポートだけがホイールを受ける");
     }
 
     private static SceneHit hit(SceneCtx ctx, double x, double y) {
         return SceneHitTest.hitTest(ctx.scene(), SceneHitTest.Context.of(ctx.dyn()), x, y);
     }
 
+    /** 箱のスクロールコンテナ（ビューポート {@code html_root} を除く。ビューポートは {@link #allScrollIds} が見る）。 */
     private static List<String> scrollIds(SceneCtx index, double x, double y) {
+        return allScrollIds(index, x, y).stream().filter(id -> !id.equals("html_root")).toList();
+    }
+
+    private static List<String> allScrollIds(SceneCtx index, double x, double y) {
         return SceneHitTest.scrollContainersAt(index.scene(), SceneHitTest.Context.of(index.dyn()), x, y).stream()
                 .map(SceneHit::baseId)
                 .filter(id -> !id.startsWith("~") && !id.equals("zoom") && !id.equals("frame"))

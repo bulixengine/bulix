@@ -74,14 +74,14 @@ class SvgImageAppTest {
             Clock.Manual clock = new Clock.Manual(1_000_000_000L);
             view.clock(clock);
             view.frame(clock.millis(), cpu, true);
-            Element scroller = view.document().querySelector(".scroller");
             view.mouseMove(SvgImageApp.WIDTH / 2.0, SvgImageApp.HEIGHT / 2.0);
-            assertTrue(view.scroll(0, -3), "頁のどこでもホイールを受ける（文書の全体ではなく、窓を覆う箱がスクロールする）");
+            assertTrue(view.scroll(0, -3), "頁のどこでもホイールを受ける（窓より長い文書の全体がスクロールする。M8-23 で窓を覆う箱を外した）");
             for (int i = 0; i < 40; i++) {
                 clock.advanceMillis(16);
                 view.frame(clock.millis(), cpu, true);
             }
-            assertTrue(scroller.getScrollTop() > 0, "下へ動く");
+            assertTrue(view.document().getScrollY() > 0, "下へ動く");
+            assertEquals(view.document().getScrollY(), view.document().getScrollingElement().getScrollTop(), 0.01f, "scrollingElement の量と同じ");
         }
     }
 

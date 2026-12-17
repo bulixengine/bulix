@@ -94,7 +94,8 @@ class WptReftestRatchetTest {
         // 画像は描く前に読み終えている（ブラウザは load の後に撮る）: <img> と背景の層の固有の大きさを木の画像から引く（M9-3B）
         com.nishiyu.enderframelib.common.FrameRender.Frame frame = com.nishiyu.enderframelib.common.FrameRender.document(doc, W, H, Map.of(),
                 new com.nishiyu.enderframelib.common.ScrollState(), fonts, state, images == null ? null : com.nishiyu.enderframelib.core.box.ViewImages.of(images::intrinsicSize, images::svg,
-                        src -> { var img = images.load(src, 0, 0); return img == null ? null : img.pixmap(); }));
+                        src -> { var img = images.load(src, 0, 0); return img == null ? null : img.pixmap(); }),
+                false); // ブラウザの WPT の撮り方（スクロールバーを隠す）と同じく、ビューポートのスクロールバーは描かない（M8-23）
         b.render(frame.renderFrameAt(T0));
         return new Drawn(b.pixmap(), TestBoxes.root(frame));
     }
@@ -240,9 +241,11 @@ class WptReftestRatchetTest {
             int x1 = Math.min(W, (int) Math.floor(b.x() + b.w())), y1 = Math.min(H, (int) Math.floor(b.y() + b.h()));
             if (x1 - x0 >= 2 && y1 - y0 >= 2 && !inked(p, x0, y0, x1, y1)) return b;
         }
-        if (b.isScrollContainer() || st.facts.overflowX != com.nishiyu.enderframelib.core.css.model.Overflow.VISIBLE
-                || st.facts.overflowY != com.nishiyu.enderframelib.core.css.model.Overflow.VISIBLE) {
-            return null; // 中身は切り抜かれる（overflow・paint containment）か動く
+        // 中身は切り抜かれる（overflow・paint containment）か動く。ビューポート（根の箱。M8-23 からスクロールの箱）は撮るときにスクロールせず、
+        // 箱の矩形を画面の縁で切って読むので下りる
+        if (depth > 0 && (b.isScrollContainer() || st.facts.overflowX != com.nishiyu.enderframelib.core.css.model.Overflow.VISIBLE
+                || st.facts.overflowY != com.nishiyu.enderframelib.core.css.model.Overflow.VISIBLE)) {
+            return null;
         }
         for (TestBoxes.Box c : b.paintChildren()) {
             TestBoxes.Box hit = firstUnpainted(c, p, depth + 1);

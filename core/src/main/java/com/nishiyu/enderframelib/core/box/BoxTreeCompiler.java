@@ -424,7 +424,9 @@ public final class BoxTreeCompiler {
             style = Style.DEFAULT;
             if (resolve) stats.restyled++;
         }
-        if (prev != null) style = style.shareEqualGroups(prev.style); // 2. 継承の打ち切り
+        if (prev != null) style = style.shareEqualGroups(cascaded(n, prev)); // 2. 継承の打ち切り
+        // ビューポートへ overflow を伝えた要素の使用値（M8-23）
+        if (n.nodeType == NodeType.ELEMENT) style = ViewportOverflow.used(n, style, parentStyle, prev != null ? prev.style : null);
         BoxKind kind = closedDetailsChild ? BoxKind.NONE : BoxKind.of(n, style, (flow & ITEM) != 0);
         // 補間の始まりはここで決める（M3d-6）: 解き直した要素の新旧の群を == で比べる。箱を作っていなかった節は初めてとして渡す
         if (resolve && n.nodeType == NodeType.ELEMENT) {
@@ -446,10 +448,11 @@ public final class BoxTreeCompiler {
             boolean usable = prev != null && prev.kind != BoxKind.NONE && prev.kind != BoxKind.TEXT;
             boolean kidsRestyle = !usable || style.inherited != prev.style.inherited || style.inheritedPaint != prev.style.inheritedPaint
                     || style.custom != prev.style.custom
-                    || (resolve && n.is(ElementRole.DETAILS)) || transitionsInherited;
+                    || (resolve && n.is(ElementRole.DETAILS)) || transitionsInherited
+                    || (usable && ViewportOverflow.rootChanged(n, style, prev.style)); // body が伝えるかを決め直す（M8-23）
             // 子の解き直しの理由が継承する値の変化だけなら、子は継承し直してよい（--*・details・縦書きの文脈・容器の変化は全部を解く）
             // inherit キーワードは要素にしか効かない（文字の節のスタイルは親の継承群だけで決まる）
-            boolean elemRestyle = usable && usesInherit && style != prev.style;
+            boolean elemRestyle = usable && usesInherit && style != cascaded(n, prev);
             int childReinherit = (kidsRestyle || elemRestyle) && usable && style.custom == prev.style.custom
                     && !(resolve && n.is(ElementRole.DETAILS))
                     ? Style.inheritedChange(prev.style, style) : Style.NO_REINHERIT;
@@ -529,6 +532,7 @@ public final class BoxTreeCompiler {
         // 書字方向の根（M8-2）: 座標の写し方が置かれた流れと違う箱は自分の書字方向で組む（スタイルは物理のまま。レイアウトが論理の軸で読む）
         int orth = kind == BoxKind.NONE ? 0 : writingRoot(n, style, kind, flow);
         boolean freshLayout = viewportMoved && style.facts.usesViewportUnits;
+        if (n.parent() == null && kind != BoxKind.NONE) style = ViewportOverflow.viewport(children, prev != null ? prev.style : null); // M8-23
         if (prev != null && !freshLayout && style == prev.style && orth == prev.orthogonal && flow == prev.context
                 && kind == prev.kind && text == prev.text && children == prev.children
                 && extras == prev.extras && before == prev.pseudoChild(BoxNode.Pseudo.BEFORE) && after == prev.pseudoChild(BoxNode.Pseudo.AFTER)
@@ -634,6 +638,14 @@ public final class BoxTreeCompiler {
     /** 容器の種類・名前が変わったか（非継承なので子の解き直しとして届かない。子孫のコンテナ問い合わせの相手が変わる）。 */
     private static boolean containerChanged(Style a, Style b) {
         return a.rare.containerType != b.rare.containerType || !java.util.Objects.equals(a.rare.containerName, b.rare.containerName);
+    }
+
+    /**
+     * 前回の箱 {@code prev} の、子へ渡したスタイル: 文書の根の箱は {@link Style#DEFAULT}（箱が持つのはビューポートの値 {@link ViewportOverflow#viewport}。
+     * 子の {@code inherit} がビューポートの値を読まない。M8-23）、他は箱のスタイル。
+     */
+    private static Style cascaded(HtmlNode n, BoxNode prev) {
+        return n.parent() == null ? Style.DEFAULT : prev.style;
     }
 
     private static boolean listItem(Style st) {

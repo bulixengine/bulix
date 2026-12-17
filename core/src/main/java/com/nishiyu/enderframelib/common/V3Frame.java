@@ -144,9 +144,19 @@ final class V3Frame {
         return ledger == null || resized || scene.root != prevRoot || !onlyRestyleOrScroll(ledger);
     }
 
+    /** ビューポートのスクロールバーを描くか（{@link com.nishiyu.enderframelib.core.paint.scene.DisplayScene#viewportScrollbars}。M8-23）。 */
+    private boolean viewportScrollbars = true;
+
+    /** ビューポートのスクロールバーを描くかを決める（次にシーンを組むフレームから効く）。 */
+    void viewportScrollbars(boolean on) {
+        viewportScrollbars = on;
+        if (emitter != null) emitter.viewportScrollbars(on);
+    }
+
     /** シーンを組む道具を、今のキーフレームと画素比で作り直す（前のシーンの層を使い回さない）。 */
     private void newEmitter(int w, int h) {
         emitter = new SceneEmitter(session);
+        emitter.viewportScrollbars(viewportScrollbars);
         com.nishiyu.enderframelib.core.paint.LayerOps layerOps = new com.nishiyu.enderframelib.core.paint.LayerOps(w, h, keyframes);
         layerOps.setDevicePixelRatio(dpr);
         emitter.opsSource(layerOps);
@@ -261,7 +271,7 @@ final class V3Frame {
         boolean[] changed = {false};
         now.changedSince(scrollPainted, n -> {
             if (changed[0] || n == null) return;
-            SceneLayer l = scene.layerByNodeId(n.nodeId());
+            SceneLayer l = scene.scrollerOf(n.paintHandle(), n);
             if (l != null && l.isScrollContainer()) changed[0] = true;
         });
         scrollPainted = now;

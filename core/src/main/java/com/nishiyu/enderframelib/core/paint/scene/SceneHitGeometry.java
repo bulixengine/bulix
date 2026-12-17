@@ -124,11 +124,12 @@ final class SceneHitGeometry {
         return new SceneHit(l, localX, localY, null, lx, hitY, null);
     }
 
-    /** 利用者がスクロールできる箱（シーンの印 {@link SceneLayer#wantsScrollbars}。{@code html}・{@code body} は常に）で点を含むなら的に足す。 */
+    /**
+     * 利用者がスクロールできる箱（シーンの印 {@link SceneLayer#wantsScrollbars}。ビューポート〔文書の根の箱〕も同じ印。M8-23。以前は {@code html}・{@code body} を
+     * 名前で常に的にしていた）で点を含むなら的に足す。
+     */
     private static void addScrollTarget(SceneLayer l, float lx, float ly, double px, double py, HitScratch s) {
-        ElementRole role = l.def.role();
-        boolean scrollable = role == ElementRole.HTML || role == ElementRole.BODY || l.wantsScrollbars();
-        if (!scrollable || l.anonymous() || role == ElementRole.DOCUMENT) return;
+        if (!l.wantsScrollbars() || l.anonymous()) return;
         Style st = l.style != null ? l.style.typed() : null;
         if (st != null && (st.inheritedPaint.pointerEvents == CssKeywords.PointerEvents.NONE || st.inherited.visibility != Visibility.VISIBLE)) return;
         double localX = px - lx, localY = py - ly;
@@ -177,7 +178,7 @@ final class SceneHitGeometry {
 
     static boolean withinChildClip(SceneLayer l, float lx, float ly, double px, double py) {
         ElementRole role = l.def.role();
-        if (role == ElementRole.DOCUMENT || role == ElementRole.HTML || role == ElementRole.BODY || role == ElementRole.TEXT) return true;
+        if (role == ElementRole.DOCUMENT || role == ElementRole.TEXT) return true; // 描画と同じ（ビューポートの縁は描画先の縁。M8-23）
         if (l.clipsX() && (px < lx + l.bL || px > lx + l.w - l.bR)) return false;
         if (l.clipsY() && (py < ly + l.bT || py > ly + l.h - l.bB)) return false;
         // 両方向を切る箱は内側の角丸の外の子を描かない（描画と同じ式。M9-1 ⑥）

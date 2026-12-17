@@ -130,6 +130,8 @@ final class BlockFlow implements FormattingEngine {
             if (r.windows() != null) for (int i = 0; i < pend.size(); i++) pend.set(i, ColumnMarks.map(r.windows(), pend.get(i), insetT));
         }
         float h = BoxSizing.finishHeight(node, space, g, bs, a.contentH + g.vdec() + spill, s);
+        // 文書の根の箱はビューポート（初期包含ブロック）の大きさのスクロールコンテナ。中身はスクロールの範囲になる（M8-23）
+        if (docRoot && Float.isFinite(space.availableBlockSize)) h = space.availableBlockSize;
         // 使った高さが中身の auto の高さと違う（min-height・max-height・比で挟んだ）: 最後の子の下の余白は親の下の余白と隣り合わず、外へ渡さない
         // （中身の高さにも入れない。Chrome・Firefox と同じ。WPT margin-collapse-min-height-*。M8-6 ②）
         if (collapseBottom && a.started && h != LayoutUnit.snap(a.contentH + g.vdec() + spill)) collapseBottom = false;

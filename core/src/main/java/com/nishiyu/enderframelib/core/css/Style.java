@@ -43,6 +43,17 @@ public final class Style {
      * 不変の列を書くだけなので、競争して 2 度作っても同じ値。値の一部ではなく、{@link #equals} は見ない。M9-4 ①）。
      */
     java.util.List<TransitionTiming> transitions;
+    /**
+     * この要素がビューポートへ伝えた {@code overflow-x}・{@code overflow-y}（CSS Overflow 3 §3.3。ルート要素か、ルート要素が両軸 visible の
+     * ときの body。伝えていなければ null）。値は {@link #facts} の値をビューポートの値へ読み替えたもの（visible は auto、clip は hidden）。
+     * 伝えた要素の使用値は visible で、{@link #facts} は切り抜かずスクロールコンテナにもならない。算出値（{@link #box}）はそのまま（M8-23）。
+     */
+    public final com.nishiyu.enderframelib.core.css.model.Overflow viewportX, viewportY;
+
+    /** この要素の {@code overflow} をビューポートへ伝えたか（{@link #viewportX}）。 */
+    public boolean propagatesOverflow() {
+        return viewportX != null;
+    }
 
     private Style(InheritedStyle inherited, InheritedPaintStyle inheritedPaint, BoxGeomStyle box, VisualStyle visual,
                   FlexGridStyle flexGrid, TableStyle table, RareStyle rare, CustomProperties custom, boolean usesViewportUnits) {
@@ -53,6 +64,7 @@ public final class Style {
                   FlexGridStyle flexGrid, TableStyle table, RareStyle rare, CustomProperties custom, boolean usesViewportUnits,
                   InheritanceRecipe recipe) {
         this.recipe = recipe;
+        this.viewportX = this.viewportY = null;
         this.inherited = inherited;
         this.inheritedPaint = inheritedPaint;
         this.box = box;
@@ -70,6 +82,7 @@ public final class Style {
      */
     private Style(Style base, InheritedPaintStyle paint, InheritanceRecipe recipe) {
         this.recipe = recipe;
+        this.viewportX = this.viewportY = null;
         this.inherited = base.inherited;
         this.inheritedPaint = paint;
         this.box = base.box;
@@ -87,6 +100,51 @@ public final class Style {
      */
     private static Style withPaint(Style base, InheritedPaintStyle paint, InheritanceRecipe recipe) {
         return paint.usesViewport == base.inheritedPaint.usesViewport ? new Style(base, paint, recipe) : null;
+    }
+
+    /** {@code base} と値が同じで、{@code overflow} をビューポートへ伝えた要素の値（{@link #viewportX}。M8-23）。 */
+    private Style(Style base) {
+        this.recipe = base.recipe;
+        this.viewportX = toViewport(base.facts.overflowX);
+        this.viewportY = toViewport(base.facts.overflowY);
+        this.inherited = base.inherited;
+        this.inheritedPaint = base.inheritedPaint;
+        this.box = base.box;
+        this.visual = base.visual;
+        this.flexGrid = base.flexGrid;
+        this.table = base.table;
+        this.rare = base.rare;
+        this.custom = base.custom;
+        this.facts = new StyleFacts(this, base.facts.usesViewportUnits);
+    }
+
+    /**
+     * {@code overflow} をビューポートへ伝えた要素の値（{@link #viewportX}）。値と継承し直しの手がかりが同じ {@code prev}（前回の箱の値）が
+     * 伝えた値なら、それを使い回す（箱の木の参照比較を毎回は崩さない）。
+     */
+    public Style overflowToViewport(Style prev) {
+        if (propagatesOverflow()) return this;
+        if (prev != null && prev.propagatesOverflow() && sameValues(prev) && java.util.Objects.equals(recipe, prev.recipe)) return prev;
+        return new Style(this);
+    }
+
+    /** 1 つの軸のビューポートの値: visible は auto、clip は hidden（片方だけ visible・clip の組の読み替えも同じ写しになる）。 */
+    private static com.nishiyu.enderframelib.core.css.model.Overflow toViewport(com.nishiyu.enderframelib.core.css.model.Overflow own) {
+        return switch (own) {
+            case VISIBLE -> com.nishiyu.enderframelib.core.css.model.Overflow.AUTO;
+            case CLIP -> com.nishiyu.enderframelib.core.css.model.Overflow.HIDDEN;
+            default -> own;
+        };
+    }
+
+    /**
+     * ビューポート（文書の根の箱）の値: 伝えられた {@code overflow-x}・{@code overflow-y}（visible は auto、clip は hidden に読み替え済み）だけを持ち、
+     * 継承する群は {@link #DEFAULT} と共有する（ルート要素の継承の参照比較を崩さない。M8-23）。
+     */
+    public static Style viewport(com.nishiyu.enderframelib.core.css.model.Overflow x, com.nishiyu.enderframelib.core.css.model.Overflow y) {
+        Style m = ofMap(Map.of("overflow-x", x.name().toLowerCase(java.util.Locale.ROOT), "overflow-y", y.name().toLowerCase(java.util.Locale.ROOT)));
+        return new Style(DEFAULT.inherited, DEFAULT.inheritedPaint, m.box, VisualStyle.DEFAULT, FlexGridStyle.DEFAULT, TableStyle.DEFAULT,
+                RareStyle.DEFAULT, null, false);
     }
 
     /** 宣言が 1 つも無い、初期値だけのスタイル。 */
@@ -464,6 +522,11 @@ public final class Style {
     public boolean equals(Object other) {
         if (this == other) return true;
         if (!(other instanceof Style o)) return false;
+        return viewportX == o.viewportX && viewportY == o.viewportY && sameValues(o);
+    }
+
+    /** 群の値が同じか（ビューポートへ伝えた値 {@link #viewportX} は見ない）。 */
+    private boolean sameValues(Style o) {
         return inherited.equals(o.inherited) && inheritedPaint.equals(o.inheritedPaint) && box.equals(o.box) && visual.equals(o.visual) && flexGrid.equals(o.flexGrid)
                 && table.equals(o.table) && rare.equals(o.rare) && java.util.Objects.equals(custom, o.custom);
     }
@@ -477,6 +540,6 @@ public final class Style {
         h = h * 31 + flexGrid.hashCode();
         h = h * 31 + table.hashCode();
         h = h * 31 + rare.hashCode();
-        return h * 31 + java.util.Objects.hashCode(custom);
+        return h * 31 + java.util.Objects.hashCode(custom) + (propagatesOverflow() ? 1 : 0);
     }
 }

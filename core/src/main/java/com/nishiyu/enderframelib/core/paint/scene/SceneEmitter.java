@@ -57,6 +57,7 @@ public final class SceneEmitter {
     private final LayoutSession session;
     private OpsSource opsSource;
     private DisplayScene prevScene;
+    private boolean viewportScrollbars = true;
     private int prevVw = -1, prevVh = -1;
     /** 組んでいないチャンクを読み手が組む文脈（命令の口とビューポートが同じなら前の値）。 */
     private UnbuiltSource unbuiltSource;
@@ -87,13 +88,17 @@ public final class SceneEmitter {
         invalidate();
     }
 
+    /** ビューポートのスクロールバーを描くか（{@link DisplayScene#viewportScrollbars}。変えれば次の {@link #emit} が新しいシーンを返す）。 */
+    public void viewportScrollbars(boolean on) {
+        viewportScrollbars = on;
+    }
+
     /** 前回のシーンを捨て、次の {@link #emit} で全部の層を作り直す（描画命令が装置の画素比などに依るとき）。 */
     public void invalidate() {
         prevScene = null;
         prevVw = prevVh = -1;
     }
 
-    /** 作っている層 {@code layer} の描画の中身（自分を描かない層・命令の口が無ければ断片だけの {@code runs}）。{@link SceneLayer} のコンストラクタが呼ぶ。 */
     /** 層の包含矩形に命令の塗る範囲を足す作業用の読み手と矩形（M3b-4c-2b-2c。層を作るたびに作らない。このエミッタの作る層だけが使う）。 */
     private final DrawOps.Cursor inkCursor = new DrawOps.Cursor();
     private final float[] inkBounds = new float[4];
@@ -102,8 +107,11 @@ public final class SceneEmitter {
 
     float[] inkBounds() { return inkBounds; }
 
+    /** 作っている層 {@code layer} の描画の中身（自分を描かない層・命令の口が無ければ断片だけの {@code runs}）。{@link SceneLayer} のコンストラクタが呼ぶ。 */
     DrawOps opsFor(SceneLayer layer, DrawOps runs) {
         if (opsSource == null || !layer.hasNode()) return runs; // 節を出す箱は錨の命令を持つ（自分を描かない節の箱も。M9-2G）
+        // 文書の根の箱（ビューポート）は自分を描かない: 走査はキャンバスを描く（M8-23 でビューポートの大きさの箱になり、作るだけの命令が毎回の組み直しで掛かった）
+        if (layer.def.role() == com.nishiyu.enderframelib.core.dom.element.ElementRole.DOCUMENT) return runs;
         DrawOps out = opsSource.ops(layer, runs, vw, vh);
         if (out == null) return runs;
         if (out.runCount() != runs.runCount()) throw new IllegalStateException("命令は層の断片を写して作る");
@@ -142,10 +150,11 @@ public final class SceneEmitter {
             PrevLayers prev = prevScene != null && prevVw == viewportW && prevVh == viewportH ? PrevLayers.ofRoot(prevScene.root) : null;
             refresh = prev != null && SceneWindows.stale(prevScene, this.scroll);
             SceneLayer root = buildBlock(rootFrag, 0f, 0f, prev, false, false, true, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY);
-            if (prevScene != null && root == prevScene.root && prevVw == viewportW && prevVh == viewportH) {
+            if (prevScene != null && root == prevScene.root && prevVw == viewportW && prevVh == viewportH
+                    && prevScene.viewportScrollbars == viewportScrollbars) {
                 return prevScene;
             }
-            prevScene = new DisplayScene(root);
+            prevScene = new DisplayScene(root, viewportScrollbars);
             prevVw = viewportW;
             prevVh = viewportH;
             return prevScene;

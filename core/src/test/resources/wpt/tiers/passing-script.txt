@@ -349,6 +349,7 @@ css/css-masking/clip-path/animations/clip-path-animation-unset.html
 css/css-masking/clip-path/animations/clip-path-transition-allow-discrete-shape.html
 css/css-masking/clip-path/animations/two-clip-path-animation-diff-length1.html
 css/css-masking/clip-path/animations/two-clip-path-animation-diff-length4.html
+css/css-masking/clip-path/clip-path-scaled-video.html
 css/css-masking/mask-image/backdrop-filter-mask-image-multi-layer-after-load.tentative.html
 css/css-masking/mask-image/mask-image-after-backdrop-filter-removal.html
 css/css-overflow/incremental-scroll-002.html
@@ -359,6 +360,7 @@ css/css-overflow/line-clamp/line-clamp-invalidation-002.html
 css/css-overflow/line-clamp/webkit-line-clamp-018.html
 css/css-overflow/line-clamp/webkit-line-clamp-019.html
 css/css-overflow/line-clamp/webkit-line-clamp-026.html
+css/css-overflow/overflow-body-propagation-016.html
 css/css-overflow/overflow-clip-cant-scroll.html
 css/css-overflow/overflow-clip-margin-content-box-dynamic.html
 css/css-overflow/overflow-scroll-big-border-small-content.html
@@ -407,7 +409,6 @@ css/css-pseudo/active-selection-054.html
 css/css-pseudo/active-selection-056.html
 css/css-pseudo/first-letter-and-sibling-display-change.html
 css/css-pseudo/first-letter-background-image-dynamic.html
-css/css-pseudo/first-letter-width-2.html
 css/css-pseudo/highlight-cascade/highlight-cascade-001.html
 css/css-pseudo/highlight-cascade/highlight-cascade-003.html
 css/css-pseudo/highlight-cascade/highlight-cascade-004.html

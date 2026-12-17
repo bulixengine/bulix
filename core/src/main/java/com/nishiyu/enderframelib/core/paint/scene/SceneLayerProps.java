@@ -50,7 +50,6 @@ final class SceneLayerProps {
         Style st = style.typed();
         VisualStyle v = st.visual;
         boolean isText = def.role() == ElementRole.TEXT || (lb != null && lb.kind == BoxKind.TEXT);
-        boolean isRootTag = def.role() == ElementRole.DOCUMENT;
         boolean displayNone = st.facts.displayNone || (display != null && display.isNone());
         boolean hidden = displayNone || def.role() == ElementRole.OPTION;
 
@@ -91,7 +90,8 @@ final class SceneLayerProps {
         boolean clipsY = oy != Overflow.VISIBLE;
         boolean overflowScrollbars = ox == Overflow.SCROLL || ox == Overflow.AUTO || oy == Overflow.SCROLL || oy == Overflow.AUTO;
         boolean invisible = st.inherited.visibility != Visibility.VISIBLE;
-        boolean wantsScrollbars = !isRootTag && w > 0f && h > 0f && overflowScrollbars && !invisible;
+        // ビューポート（文書の根の箱）のスクロールバーも内側の箱と同じ部品（M8-23）
+        boolean wantsScrollbars = w > 0f && h > 0f && overflowScrollbars && !invisible;
 
         boolean isOrigin = (display == null || !display.isInlineLevel() || display.inner() != Display.Inner.FLOW)
                 || parentInFlexOrGrid || def.atomic();

@@ -185,7 +185,8 @@ public final class StyleFacts {
 
         // 片方だけが visible・clip の組は auto・hidden に読み替え（CSS Overflow 3 §3.1）、paint containment は中身を padding box で切る
         // （overflow: clip と同じ。スクロールコンテナにはならない）
-        Overflow ox = b.overflowX, oy = b.overflowY;
+        // ビューポートへ伝えた要素の使用値は visible（CSS Overflow 3 §3.3。M8-23）
+        Overflow ox = s.propagatesOverflow() ? Overflow.VISIBLE : b.overflowX, oy = s.propagatesOverflow() ? Overflow.VISIBLE : b.overflowY;
         boolean xPlain = ox == Overflow.VISIBLE || ox == Overflow.CLIP, yPlain = oy == Overflow.VISIBLE || oy == Overflow.CLIP;
         if (xPlain && !yPlain) ox = ox == Overflow.VISIBLE ? Overflow.AUTO : Overflow.HIDDEN;
         else if (yPlain && !xPlain) oy = oy == Overflow.VISIBLE ? Overflow.AUTO : Overflow.HIDDEN;

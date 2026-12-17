@@ -101,6 +101,8 @@ public final class MemoryAndLatencyGate {
             // まだ翻訳されず、増分が全組みの 0.45 倍前後に見えた（定常は 0.13〜0.20 倍。JDK 25 は 200 でも定常）。暖機を延ばして定常を測り、
             // 上限は実測 0.18〜0.19 倍に合わせて 0.40 から締めた（M9-1）
             {"multicol-nested-400", "text", "1000", "300", "0.30"},
+            // 文書の全体（ビューポート）のスクロール（M8-23）: 1 段 30px ずつ下へ。増分は見える帯だけを組み直す
+            {"page-list-8000", "scroll", "40", "200", "1.00"},
     };
 
     /** 単独の基準時間計測シナリオ（git base 指定時は交互 A/B 対象）: {doc, scenario, warmup, frames}。 */
@@ -120,6 +122,7 @@ public final class MemoryAndLatencyGate {
             // 宣言だけの補間でカリングが止まり、切り抜きのたびに保持層の範囲ができ、flex の 3,000 枚が 1 つのチャンクだった場面を固定する
             // （計画書 §1.4 の 13・§3.4 の M3b-4.25・4.26。4.26 で large-list と同じフレーム数に戻した）
             {"card-grid-3000", "scroll", "40", "200"},
+            {"page-card-grid-3000", "scroll", "40", "200"},
             // デモの CatalogApp で測った形（M3b-4.27）: ポインタをカードの上に置いたままのスクロールと毎秒の書き換え（CardGridLive）
             {"card-grid-3000", "scrolllive", "60", "300"},
             // 変形と不透明度の補間だけが動くフレーム（M3d-5）: 見える 24 枚のカードの遷移を 20 フレームごとに替え、間のフレームは論理の側が渡した
@@ -195,6 +198,8 @@ public final class MemoryAndLatencyGate {
                 if (doc.startsWith("class-list-")) yield classList(Integer.parseInt(doc.substring("class-list-".length())));
                 if (doc.startsWith("varied-list-")) yield variedList(Integer.parseInt(doc.substring("varied-list-".length())));
                 if (doc.startsWith("page-list-")) yield pageList(Integer.parseInt(doc.substring("page-list-".length())));
+                if (doc.startsWith("page-card-grid-")) yield cardGrid(Integer.parseInt(doc.substring("page-card-grid-".length())))
+                        .replace(" #scroller { height: 600px; overflow-y: auto; overflow-x: hidden; }", " #scroller { }");
                 if (doc.startsWith("card-grid-")) yield cardGrid(Integer.parseInt(doc.substring("card-grid-".length())));
                 throw new IllegalArgumentException("未知の文書: " + doc);
             }

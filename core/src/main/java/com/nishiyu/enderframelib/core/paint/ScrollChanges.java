@@ -49,7 +49,7 @@ final class ScrollChanges {
 
     /**
      * スクロール量の変わった節を集める（前のシーン {@code prevScene}・量 {@code prevScroll} から今の {@code scene}・{@code curScroll} まで）。
-     * 文書のスクロール（根・html・body）と、アンカーが追従する文書のスクロールは全面（false。ほかの節も集め終える）。スクロールコンテナでない
+     * ビューポートのスクロール（文書の根の箱）と、アンカーが追従する文書のスクロールは全面（false。ほかの節も集め終える）。スクロールコンテナでない
      * 節の値は描画に効かないので数えない。
      */
     boolean collect(DisplayScene scene, DisplayScene prevScene, ScrollOffsets curScroll, ScrollOffsets prevScroll) {
@@ -65,7 +65,9 @@ final class ScrollChanges {
                 boolean container = (now != null && now.isScrollContainer()) || (was != null && was.isScrollContainer());
                 if (!container) continue;
                 ElementRole role = (now != null ? now : was).def.role();
-                if (role == ElementRole.DOCUMENT || role == ElementRole.HTML || role == ElementRole.BODY) document = true;
+                // ビューポート（文書の根の箱）のスクロールは全面（M8-23: 中身を保つ層にしていない）。html・body は伝えた後の使用値で
+                // 他の箱と同じ（伝えなかった body のスクロールは要素のスクロール）
+                if (role == ElementRole.DOCUMENT) document = true;
                 else scrolled.put(node, number);
             }
         }
@@ -98,8 +100,6 @@ final class ScrollChanges {
      * シーン {@code s} の番号 {@code number} の層（節が {@code node} でなければ null: 番号を再利用した別の要素の層を取り違えない。M9-3D）。
      */
     private static SceneLayer layerOf(DisplayScene s, int number, HtmlNode node) {
-        if (number <= 0) return null;
-        SceneLayer l = s.layerByNodeId(number);
-        return l != null && l.node == node ? l : null;
+        return s.scrollerOf(number, node);
     }
 }

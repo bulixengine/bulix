@@ -56,7 +56,9 @@ public final class BoxLayoutQuery implements LayoutQuery {
     /** その箱が {@code scroll-behavior: smooth} で、減速して進める先があるか（CSSOM View §13）。 */
     private boolean smoothFor(HtmlNode node) {
         if (smooth == null) return false;
-        SceneLocation box = locatedOf(node);
+        // ビューポートはルート要素の scroll-behavior（CSSOM View §13。M8-23）
+        SceneLocation box = locatedOf(node instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument d
+                && d.getDocumentElement() instanceof HtmlNode root ? root : node);
         return box != null && box.style() != null && box.style().typed().visual.scrollBehavior == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.ScrollBehavior.SMOOTH;
     }
 

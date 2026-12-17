@@ -129,7 +129,7 @@ final class WalkSupport {
     static boolean mayScrollAsOneNode(WalkBox box, Set<HtmlNode> followedScrollers) {
         if (box.layer.anonymous() || box.w() <= 0 || box.h() <= 0 || !box.isScrollContainer()) return false;
         ElementRole role = box.def.role();
-        if (role == ElementRole.DOCUMENT || role == ElementRole.HTML || role == ElementRole.BODY) return false;
+        if (role == ElementRole.DOCUMENT) return false; // ビューポートの中身は 1 つの節にしない（M8-23。html・body は他の箱と同じ）
         return scrollsNow(box) && !followedScrollers.contains(box.node) && !box.layer.passesOof();
     }
 
@@ -197,7 +197,8 @@ final class WalkSupport {
 
     static ClipRect computeChildClipRect(WalkBox box, ClipRect parentClip) {
         ElementRole role = box.def.role();
-        if (role == ElementRole.DOCUMENT || role == ElementRole.HTML || role == ElementRole.BODY || role == ElementRole.TEXT) return parentClip;
+        // ビューポート（文書の根の箱）の切り抜きは描画先の縁と同じなので作らない。html・body は他の箱と同じ（伝えた要素の使用値は visible。M8-23）
+        if (role == ElementRole.DOCUMENT || role == ElementRole.TEXT) return parentClip;
         boolean clipX = box.layer.clipsX(), clipY = box.layer.clipsY();
         if (!clipX && !clipY) return parentClip;
         float minX = clipX ? box.x() + box.bL() : -UNCLIPPED;

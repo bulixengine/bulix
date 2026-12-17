@@ -6,6 +6,8 @@
 # 運用（計画の運用ルール 7）: 不具合を直したら、同じコミットでここに 1 行足す。GPU が要るテストだけで守っている行は、CPU で回るテストも併記する。
 
 # --- レイアウト（増分・平行移動・測定の再利用） ---
+M8-23 | ViewportScrollTest#rootAndBodyOverflowPropagateToTheViewport,ViewportScrollTest#aLongDocumentScrollsWithTheWheel,SvgImageAppTest#theWheelScrollsThePageInTheWindowSize | 窓より長い文書は html { overflow: auto } でも動かなかった（スクロールするのは overflow の箱だけ）: ルートか body の overflow をビューポートへ伝え、文書の根の箱をビューポートの大きさのスクロールコンテナにした
+M8-23 | BoxTreeCompilerTest#nonInheritedChangeStopsAtTheElement | 文書の根の箱がビューポートの値のスタイルを持ったので、子の継承の比べ（shareEqualGroups・inherit の解き直し）が毎回 html を解き直した: 根の子へ渡すスタイルは Style.DEFAULT（BoxTreeCompiler#cascaded）
 M2b | WptSmokeTest#everySmokeTestPassesOnEveryOs, gradle:wptTiers | v3 の InlineFlow の内在サイズが文字の節の末尾の空白を数え落とし、float・縮小して合わせる箱の max-content が小さくなって 1 行の文が折り返した
 M2b | WptSmokeTest#everySmokeTestPassesOnEveryOs, gradle:wptTiers | v3 の BlockFlow が高さ 0 の素通しの箱を自分の上の余白を足さずに置き（中身が float だけの body が 8 px 上がった）、column flex が min-height を主軸の大きさに使わなかった
 M2b | WptSmokeTest#everySmokeTestPassesOnEveryOs, gradle:wptTiers, RealDocumentFramesTest#framesMatchGolden | v3 の BlockFlow がルート要素（html）を独立した整形コンテキストにせず、子の余白と相殺して html が 16 px 下がった（M2c-3: 旧経路の物差しを消し、同じ種類を新経路で守るテストへ付け替えた）
@@ -55,6 +57,10 @@ M2c | ViewportResizeTest#resizeRestylesIncrementallyAndMatchesAFreshBuild | 派�
 M5 | ReinheritOracleTest#reinheritedStylesEqualStylesBuiltFromScratch | 継承だけの再スタイル（M5-10）で、initial の宣言に親への依存の印を付けず、初期値が currentcolor のプロパティ（border-*-color・column-rule-color ほか。border: initial などのショートハンドからも）が親の color の変化で前の色のまま残った。M5-12 で ReinheritOracleTest を登録の全プロパティ × 値の見本から作って見つけた。InheritanceRecipe#depsOf が initial に登録表の初期値の印を付ける。印を外す変異で落ちる
 
 # --- 描画（表示リスト・差分パッチ・クリップ） ---
+M8-23 | ViewportScrollTest#aLongDocumentScrollsWithTheWheel,ViewportScrollTest#scrolledFramesMatchAFreshlyBuiltView | 文書の根の層は番号 0 で、スクロールの層を番号で引くと見つからず、量が変わっても描画が動かなかった: DisplayScene#scrollerOf が根を節で引く（ScrollChanges・V3Frame・ScrollLayering）
+M8-23 | ViewportScrollTest#fixedStaysStickySticksAndAbsoluteScrolls,GlViewportScrollTest#scrolledFramesAgreeWithTheCpu | 深い位置の position: fixed が body の層と一緒にビューポートのスクロールで動いた: OofRouter が包含ブロックがビューポートの fixed に基準 OofBase を付け、ScrollTree.place が根の基準なら 0 から置く
+M8-23 | RealDocumentCoverageTest#bundledDocumentsAreFullyCoveredByTheGpu | html と body の overflow: hidden が両方切るようになり、GL の切り抜きが 4 段を超えて CPU の層へ落ちた: 平行移動だけ違う同じ四角の切り抜きを 1 つにまとめる（ItemClips#dropRedundantSquareParts）
+M8-23 | gradle:costGate | ビューポートの大きさになった文書の根の層の命令（誰も描かない）を組み直しのたびに作り（hud_test text +1.1 KB / フレーム）、受け手の無い scroll イベントをスクロールのフレームごとに作った（+336 B）: SceneEmitter#opsFor が根の命令を作らず、scroll は受け手のある箱にだけ送る
 M2b, M4 | StyleMotionTest#curvesBelongToTheViewAndAreDroppedOnClose | 描画器（Software・GPU）が閉じても CssAnimator の既定の置き場に自分のセッションの補間状態（表示項目を握る）を残し、描画器を作るたびに溜まって、全テストを 1 本の JVM で流す CI（4 コア）がヒープ 3g を使い切って落ちた（M4-2a で置き場ごと消し、状態はビューが持つ）
 K4, §6-185 | SceneEmitterIncrementalTest#adapterOutputMatchesAFreshScene | 親（親 id の無い枠）が平行移動しても、変わった子が無いと子の断片を全部再利用して古い位置の項目を出した（M3b-2 で親相対の SceneLayer と FlowChunk 再利用へ付け替えた）
 §6-27, R5 | GpuFrameSequencePixelTest#persistentBackendMatchesAFreshBackendOnEveryFrame, PartialRepaintRealDocumentsTest#partialRepaintMatchesAFreshFullRepaintOnEveryFrame | 項目の再生が補間中の色・上書きされたクリップ slot・CPU 層との順序を見落とした（M3b-4.6 で再生を消し、フレームをまたぐ描画器の状態を新しい描画器との画素一致で見張るテストへ付け替えた）
