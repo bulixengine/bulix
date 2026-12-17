@@ -58,6 +58,17 @@ public class ColorParser {
         return parsed == INVALID ? 0x00000000 : (int) parsed;
     }
 
+    /**
+     * 補間の端の色（M9-4 ③ の 1）: 字句 {@code c} を 1 度だけ読んだ ARGB（下位 32 ビット）。{@code currentcolor}・グラデーション・読めない字句は
+     * {@link #INVALID}（{@link #isColor} と {@link #parseColor} を続けて呼ぶと 2 度読む）。
+     */
+    static long interpolableArgb(String c) {
+        if (c == null) return INVALID;
+        String v = c.trim().toLowerCase(Locale.ROOT);
+        if (v.equals("currentcolor") || v.contains("gradient(")) return INVALID;
+        return parse(v);
+    }
+
     /** CSS の色として解けるか（{@code currentcolor} を含む。グラデーションは含まない）。 */
     public static boolean isColor(String c) {
         if (c == null) return false;

@@ -515,7 +515,7 @@ public final class StandaloneHost implements AutoCloseable {
             redraw = true;
         }
         boolean wasAnimating = animating;
-        animating = ui.interactionState().animator().isRunning(nowMs);
+        animating = ui.interactionState().motionTable().runningAt(nowMs); // 確定したフレームが公開した補間の表（M9-4 ③ の 1）
         boolean wasRedraw = router.takeRedraw() | redraw;
         redraw = false;
         publishFacts(); // 見た目の変わらない変化（何も描かない欄からのフォーカスの移り）も、フレームを確定しないまま答えに出す

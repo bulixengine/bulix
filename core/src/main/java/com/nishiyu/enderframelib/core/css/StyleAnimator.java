@@ -1,7 +1,11 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.css.MotionTable.Element;
+import com.nishiyu.enderframelib.core.css.MotionTable.KeyframeRun;
+import com.nishiyu.enderframelib.core.css.MotionTable.MovingColor;
+import com.nishiyu.enderframelib.core.css.MotionTable.Stop;
+import com.nishiyu.enderframelib.core.css.MotionTable.Transition;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.css.model.EasingFunction;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -10,156 +14,144 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.WeakHashMap;
 
 /**
- * 算出スタイルの値を時間で動かす（CSS Transitions / Animations）。{@link PropertyRegistry} で {@code animatable} と
- * 宣言されたプロパティのうち、描画の側のチャネル（{@link PropertyRegistry#motionChannel}。宣言の表の {@code .channel}）を持たないものすべてが
- * 対象（描画の側が {@code MotionCurve} で補間するものをここで二重に動かさない。描くときに引くので再スタイルが要らない）。
+ * 算出スタイルの値を時間で動かす（CSS Transitions / Animations）、ビューにただ 1 つの<b>書き手</b>。{@link PropertyRegistry} で
+ * {@code animatable} と宣言されたプロパティのうち、描画の側のチャネル（{@link PropertyRegistry#motionChannel}。宣言の表の {@code .channel}）を
+ * 持たないものすべてが対象（描画の側が {@code MotionCurve} で補間するものをここで二重に動かさない）。
  *
- * <p>動く値は「アニメーションの起源」としてカスケードの結果に重ねる。再スタイルが {@link #sample} の値を生の宣言に足して
- * 算出し直すので、レイアウトに効くプロパティ（{@code width}・{@code margin}・{@code font-size} など）が動けば
- * 再スタイルの比較が再レイアウトを要求し、色や角丸のような描画だけに効くものは描き直しだけで済む。
- * 無効化の種別はプロパティの宣言（{@link PropertyRegistry.Property#invalidation()}）がすでに持っている。</p>
+ * <p>動く値は「アニメーションの起源」としてカスケードの結果に重ねる。再スタイルが {@link #sample} の値を生の宣言に足して算出し直すので、
+ * レイアウトに効くプロパティ（{@code width}・{@code margin}・{@code font-size} など）が動けば再スタイルの比較が再レイアウトを要求し、色や角丸の
+ * ような描画だけに効くものは描き直しだけで済む。</p>
+ *
+ * <p><b>不変の補間表</b>（M9-4 ③ の 1）: 状態は {@link MotionTable}（要素・疑似要素ごとの遷移とキーフレーム。端は型付きの {@link MotionValue}）。
+ * 書き手はフレームの間の変更を下書きの表に積み（最初の変更で公開中の表を 1 度だけ写す）、{@link #commit} で新しい表として公開する
+ * （{@link #published} はどのスレッドから読んでもよい）。読み手（{@link #sample}・{@link #isRunning} ほか）は下書きを含む今の表を読む。以前は
+ * 節ごとの可変の状態を {@code synchronized} の下で書き換え、外から読める形が無かった。書き手の口は論理のスレッドの 1 本からだけ呼ぶ。</p>
  *
  * <p>時刻は呼び出し側が渡す。実時間に依らないので、テストはフレームごとの値を決定的に比べられる。</p>
  */
 public final class StyleAnimator {
 
-    /** 要素ごとの状態。動いているものが無くなれば次の {@link #observe} で捨てる。 */
-    /** 動くものが無かった観測で捨てずに取っておく空の状態（再スタイルのたびに作らない。B9）。{@code this} の同期の中でだけ触る。 */
-    private Entry spare;
+    /** 公開した表（{@link #commit} が替える。どのスレッドから読んでもよい）。 */
+    private volatile MotionTable published = MotionTable.EMPTY;
+    /** このフレームの変更を積む下書き（変更が無ければ null）と、それを読む表（書き手だけが読む。公開しない）。 */
+    private Map<HtmlNode, Element>[] draft;
+    private MotionTable draftView;
+    /** 文字色の遷移・キーフレームを持つ要素があるか（{@link #tracksColor}。{@link #observe} が立て、{@link #advance} が数え直す）。 */
+    private boolean tracksColor;
+    /** 観測 1 回の作業域（動くものが無かった観測で表の項を作らない。B9）。 */
+    private final Work work = new Work();
 
-    private static final class Entry {
-        /** 直近の再スタイルで算出した目標値（アニメーションの値を重ねる前）。トランジションの「変化前」の出所。 */
-        ComputedStyle target;
-        final Map<String, Transition> transitions = new LinkedHashMap<>();
-        Playing animation;
-        /** 動き終えた直後の 1 回、最終値を反映する再スタイルを要求したか。 */
-        boolean settledReported;
-        /**
-         * 文字色の遷移（M9-4 ④）。文字色は描画の側のチャネルが動かすので、論理の側は値を出さず再スタイルも求めない。{@code currentcolor} を使う
-         * 値（{@link CurrentColorDependents}）をこの要素・色を継ぐ子孫で解くための始点・終点・時間だけを持つ。
-         */
+    /**
+     * 1 回の観測で節の補間を組み直す作業域（書き手だけが使う。使い回すので、遷移の変わらない観測は遷移の列を作らない）。遷移はプロパティごとに
+     * 1 本で、数は宣言したプロパティの数（数本）なので並びを順に引く。
+     */
+    private static final class Work {
+        final ArrayList<Transition> transitions = new ArrayList<>();
+        /** 遷移の並びを替えたか（替えていなければ前の項の不変の列をそのまま使う）。 */
+        boolean transitionsChanged;
+        /** 前の目標と今の目標で値の違うプロパティがあったか（無く、ほかも変わらなければ表の項を替えない）。 */
+        boolean styleChanged;
+        KeyframeRun animation;
         Transition colorTransition;
-        /** {@code currentcolor} を使う値を、動いている文字色（自分か祖先の {@link #colorAt}）で解いている要素なら、その色の持ち主。 */
-        Entry colorSource;
-        /** 持ち主の文字色が時間で変わらなくなった（止めた・最後の値を保つ）後の 1 回の解き直しを求めたか。 */
-        boolean colorSettledReported;
-        /** {@link #advance} が捨てる印。 */
-        boolean discard;
+        HtmlNode colorSource;
+
+        Work load(Element e) {
+            transitions.clear();
+            transitionsChanged = false;
+            styleChanged = false;
+            animation = null;
+            colorTransition = null;
+            colorSource = null;
+            if (e != null) {
+                transitions.addAll(e.transitions());
+                animation = e.animation();
+                colorTransition = e.colorTransition();
+                colorSource = e.colorSource();
+            }
+            return this;
+        }
+
+        int indexOf(String property) {
+            for (int i = 0; i < transitions.size(); i++) if (transitions.get(i).property().equals(property)) return i;
+            return -1;
+        }
+
+        Transition get(String property) {
+            int i = indexOf(property);
+            return i < 0 ? null : transitions.get(i);
+        }
+
+        void put(Transition t) {
+            int i = indexOf(t.property());
+            if (i < 0) transitions.add(t);
+            else transitions.set(i, t);
+            transitionsChanged = true;
+        }
+
+        void remove(String property) {
+            int i = indexOf(property);
+            if (i < 0) return;
+            transitions.remove(i);
+            transitionsChanged = true;
+        }
 
         boolean empty() {
             return transitions.isEmpty() && animation == null && colorTransition == null && colorSource == null;
         }
-    }
 
-    /** 動いている文字色（{@link #movingColor}）。{@code colorText} は {@code currentcolor} に代える字句。 */
-    public record MovingColor(int argb, String colorText, Object source) {}
-
-    /** 時刻 {@code now} の要素 {@code e} の文字色（キーフレームが遷移に勝つ）。動いていなければ null。 */
-    private static Integer colorAt(Entry e, long now) {
-        Playing p = e.animation;
-        if (p != null) {
-            List<Stop> stops = p.stops.get(CssProperty.COLOR);
-            float pct = stops == null ? Float.NaN : p.timing.progressPct(p.elapsed(now));
-            if (!Float.isNaN(pct)) {
-                String v = valueAtPct(CssProperty.COLOR, stops, pct, p.timing.easing(), e.target);
-                if (v != null && ColorParser.isColor(v)) return ColorParser.parseColor(v);
-            }
-        }
-        Transition t = e.colorTransition;
-        if (t != null && !t.finishedAt(now)) {
-            String v = t.valueAt(CssProperty.COLOR, now);
-            if (v != null && ColorParser.isColor(v)) return ColorParser.parseColor(v);
-        }
-        return null;
-    }
-
-    /** 時刻 {@code now} に要素 {@code e} の文字色が時間とともに変わっているか（{@link #colorAt} が値を持っても、止めた・保っている間は偽）。 */
-    private static boolean colorChanging(Entry e, long now) {
-        Playing p = e.animation;
-        if (p != null && p.stops.containsKey(CssProperty.COLOR) && p.runningAt(now)) return true;
-        return e.colorTransition != null && !e.colorTransition.finishedAt(now);
-    }
-
-    private record Transition(String from, String to, long startMs, int durationMs, int delayMs, EasingFunction easing) {
-        boolean finishedAt(long now) {
-            return now >= startMs + delayMs + durationMs;
-        }
-
-        String valueAt(String property, long now) {
-            if (now < startMs + delayMs) return from;
-            if (finishedAt(now)) return to;
-            float raw = (float) (now - startMs - delayMs) / durationMs;
-            double eased = easing.apply(raw);
-            String mixed = ValueInterpolator.interpolate(property, from, to, eased);
-            return mixed != null ? mixed : (eased < 0.5 ? from : to);
+        Element freeze(HtmlNode node, ComputedStyle target, Element existing) {
+            List<Transition> ts = existing != null && !transitionsChanged ? existing.transitions()
+                    : transitions.isEmpty() ? List.of() : List.copyOf(transitions);
+            return new Element(target, ts, animation, colorTransition, colorSource, false,
+                    existing != null && existing.colorSettledReported(), node.isConnected());
         }
     }
 
-    private record Stop(float pct, String value) {}
+    // ------------------------------------------------------------------ 表
 
-    private static final class Playing {
-        final AnimationTiming timing;
-        /** 開始時刻（止めていた間の分だけ後ろへずらした時刻）。 */
-        final long startMs;
-        /** 止めた時刻（{@code animation-play-state: paused}）。動いていれば {@link Long#MIN_VALUE}。 */
-        final long pausedAt;
-        final Map<String, List<Stop>> stops;
-        final Keyframes source;
-        /**
-         * 文字色のほかに論理の側が動かすプロパティがあるか。文字色の段（{@code currentcolor} を解くためだけに持つ。M9-4 ④）だけなら、時刻を進めても
-         * 要素を解き直さない（文字色は描画の側のチャネルが動かす）。
-         */
-        final boolean generic;
+    /** 今の表（下書きがあればそれ。書き手のスレッドだけが読む）。 */
+    private MotionTable current() {
+        return draftView != null ? draftView : published;
+    }
 
-        Playing(AnimationTiming timing, long startMs, long pausedAt, Map<String, List<Stop>> stops, Keyframes source) {
-            this.timing = timing;
-            this.startMs = startMs;
-            this.pausedAt = pausedAt;
-            this.stops = stops;
-            this.source = source;
-            this.generic = stops.size() > (stops.containsKey(CssProperty.COLOR) ? 1 : 0);
+    /** 種類 {@code pseudo} の下書きの表（無ければ公開中の表を写して始める）。 */
+    private Map<HtmlNode, Element> edit(int pseudo) {
+        if (draft == null) {
+            draft = MotionTable.copyTables(published);
+            draftView = new MotionTable(draft, false);
         }
-
-        boolean paused() {
-            return pausedAt != Long.MIN_VALUE;
-        }
-
-        /** 時刻 {@code now} の経過（止めている間は止めた時刻の経過）。 */
-        long elapsed(long now) {
-            return (paused() ? pausedAt : now) - startMs;
-        }
-
-        /** 時刻 {@code now} に値が時間とともに変わるか（止めている間は変わらない）。 */
-        boolean runningAt(long now) {
-            return !paused() && timing.activeAt(now - startMs);
-        }
+        return MotionTable.writable(draft, pseudo);
     }
 
     /**
-     * 節ごとの状態。疑似要素の種類（{@link StyleMotionLog#ELEMENT}・{@code BEFORE}・{@code AFTER}）ごとに別の表を持つ（M9-4 ②。以前は要素
-     * だけで、{@code ::before} の {@code width} などの遷移・キーフレームが動かなかった。描画の側の曲線は疑似要素も持つ）。
+     * このフレームの変更を新しい不変の表にして公開し、それを返す（変更が無ければ公開中の表）。論理のスレッドがフレームを確定するときに呼ぶ
+     * （{@link #advance} もフレームの初めに呼ぶ）。
      */
-    @SuppressWarnings("unchecked")
-    private final Map<HtmlNode, Entry>[] tables = new Map[] {new WeakHashMap<>(), new WeakHashMap<>(), new WeakHashMap<>()};
-    private volatile boolean hasEntries;
-    /** 文字色の遷移・キーフレームを持つ要素があるか（{@link #tracksColor}。{@link #observe} が立て、{@link #advance} が数え直す）。 */
-    private volatile boolean tracksColor;
+    public MotionTable commit() {
+        if (draft != null) {
+            boolean colors = false;
+            if (!draft[StyleMotionLog.ELEMENT].isEmpty()) for (Element e : draft[StyleMotionLog.ELEMENT].values()) colors |= e.tracksColor();
+            boolean empty = draft[0].isEmpty() && draft[1].isEmpty() && draft[2].isEmpty();
+            published = empty ? MotionTable.EMPTY : new MotionTable(draft, colors);
+            draft = null;
+            draftView = null;
+        }
+        return published;
+    }
+
+    /** 直近に公開した表（{@link #commit}。どのスレッドから読んでもよい）。 */
+    public MotionTable published() {
+        return published;
+    }
 
     /** 文字色の遷移・キーフレームを持つ要素があるか（{@code currentcolor} を解く子孫を継ぎ直しでなく全部を解く。M9-4 ④）。 */
     public boolean tracksColor() {
         return tracksColor;
     }
 
-    private static boolean tracksColor(Entry e) {
-        return e.colorTransition != null || (e.animation != null && e.animation.stops.containsKey(CssProperty.COLOR));
-    }
-
-    private boolean anyEntries() {
-        return !tables[0].isEmpty() || !tables[1].isEmpty() || !tables[2].isEmpty();
-    }
+    // ------------------------------------------------------------------ 観測
 
     /**
      * 要素のスタイルを再計算した結果を見て、トランジションとアニメーションを始める・取り替える・止める。
@@ -178,127 +170,138 @@ public final class StyleAnimator {
         VisualStyle r = target.typed().visual;
         boolean hasTransitionSpec = hasValue(r.transition) || hasValue(r.transitionDuration);
         boolean hasAnimationSpec = hasValue(r.animation) || hasValue(r.animationName);
-        if (!hasEntries && !hasAnimationSpec && !(hasTransitionSpec && before != null)) return;
+        boolean begins = hasAnimationSpec || (hasTransitionSpec && before != null);
+        MotionTable table = current();
+        if (!begins && table.isEmpty()) return;
+        Element existing = table.get(node, pseudo);
+        if (existing == null && !begins) return;
 
-        synchronized (this) {
-            Map<HtmlNode, Entry> entries = tables[pseudo];
-            Entry existing = entries.get(node);
-            if (existing == null && !hasAnimationSpec && !(hasTransitionSpec && before != null)) return;
+        ComputedStyle changeFrom = existing != null && existing.target() != null ? existing.target() : before;
+        Work w = work.load(existing);
+        if (changeFrom != null && changeFrom != target) startTransitions(w, changeFrom, target, now);
+        updateAnimation(w, target, keyframes, now);
+        if (existing != null && !w.styleChanged && !w.transitionsChanged && w.animation == existing.animation()
+                && w.colorTransition == existing.colorTransition() && w.colorSource == existing.colorSource() && !existing.settledReported()) {
+            return; // 目標の値も補間も変わらない（動いている要素の毎フレームの解き直し）: 表の項を替えない（前の目標は同じ値）
+        }
 
-            ComputedStyle changeFrom = existing != null && existing.target != null ? existing.target : before;
-            Entry entry = existing != null ? existing : (spare != null ? spare : (spare = new Entry()));
-
-            if (changeFrom != null && changeFrom != target) {
-                startTransitions(entry, changeFrom, target, now);
-            }
-            updateAnimation(entry, target, keyframes, now);
-
-            if (entry.empty()) {
-                if (existing != null) {
-                    entries.remove(node);
-                    hasEntries = anyEntries();
-                }
-            } else {
-                entry.target = target;
-                entry.settledReported = false;
-                if (tracksColor(entry)) tracksColor = true;
-                if (existing == null) { entries.put(node, entry); spare = null; }
-                hasEntries = true;
-            }
+        if (w.empty()) {
+            if (existing != null) edit(pseudo).remove(node);
+        } else {
+            Element e = w.freeze(node, target, existing);
+            edit(pseudo).put(node, e);
+            if (e.tracksColor()) tracksColor = true;
         }
     }
 
-    private void startTransitions(Entry entry, ComputedStyle from, ComputedStyle to, long now) {
+    @SuppressWarnings("unchecked")
+    private static void startTransitions(Work w, ComputedStyle from, ComputedStyle to, long now) {
         // 値が違うプロパティだけを見る（全プロパティの和集合を作らない）。宣言が無いプロパティは初期値と比べる
         List<TransitionTiming>[] specs = new List[1];
         ComputedStyle.diff(from, to, (property, paintOnly, inherited) -> {
+            w.styleChanged = true;
             if (property.equals(CssProperty.COLOR)) { // 文字色は描画の側が動かす。currentcolor を解く始点・終点だけを持つ（M9-4 ④）
                 if (specs[0] == null) specs[0] = TransitionStarts.of(to.typed());
-                entry.colorTransition = colorTransition(entry.colorTransition, TransitionStarts.starting(specs[0], property),
-                        valueOf(from, property), valueOf(to, property), now);
+                w.colorTransition = colorTransition(w.colorTransition, TransitionStarts.starting(specs[0], property),
+                        MotionTable.valueOf(from, property), MotionTable.valueOf(to, property), now);
                 return;
             }
             if (!isGenericAnimatable(property)) return;
-            String before = valueOf(from, property);
-            String after = valueOf(to, property);
-            Transition running = entry.transitions.get(property);
+            String before = MotionTable.valueOf(from, property);
+            String after = MotionTable.valueOf(to, property);
             if (Objects.equals(before, after)) return;
             if (specs[0] == null) specs[0] = TransitionStarts.of(to.typed());
             TransitionTiming spec = TransitionStarts.starting(specs[0], property); // 描画の側と同じ 1 か所（M9-4 ①）
             if (spec == null || before == null || after == null) {
-                entry.transitions.remove(property);
+                w.remove(property);
                 return;
             }
-            // 継いだ値の変化も遷移を始める（M9-4 ④。以前は「変化の後の値が親と同じなら始めない」と推定し、親の変更で継いだ子と、親と同じ値を
-            // 明示した子の遷移を落とした）。親の遷移が動かしている値は、呼び手が親の遷移を除いた値から継いだスタイルを渡す（afterChangeParent）
-            // 動いている最中に目標が変わったときは、いまの値から始める（途中の値を飛び越えない）。算出値の currentcolor は語のままなので、
-            // 補間の端はそれぞれの要素の色で解く（M7-6。以前は宣言の無い枠線の色からの遷移が補間されず終点へ飛んでいた）
-            String start = running != null ? running.valueAt(property, now) : withCurrentColor(before, from);
-            String end = withCurrentColor(after, to);
-            boolean interpolable = !Objects.equals(start, end) && ValueInterpolator.interpolate(property, start, end, 0.5) != null;
-            if (!interpolable && !Objects.equals(start, end) && CompoundInterpolator.carriesColor(property)) {
+            // 継いだ値の変化も遷移を始める（M9-4 ④）。親の遷移が動かしている値は、呼び手が親の遷移を除いた値から継いだスタイルを渡す
+            // （afterChangeParent）。動いている最中に目標が変わったときは、いまの値から始める（途中の値を飛び越えない）。算出値の currentcolor は
+            // 語のままなので、補間の端はそれぞれの要素の色で解く（M7-6）
+            Transition running = w.get(property);
+            String start = running != null ? running.valueAt(now) : MotionTable.withCurrentColor(before, from);
+            String end = MotionTable.withCurrentColor(after, to);
+            if (Objects.equals(start, end)) {
+                w.remove(property);
+                return;
+            }
+            MotionValue s = MotionValue.of(property, start);
+            MotionValue e = MotionValue.of(property, end);
+            boolean interpolable = MotionValue.interpolable(property, s, e);
+            if (!interpolable && CompoundInterpolator.carriesColor(property)) {
                 // 片側だけが影の色を省いた組は、省いた色（currentcolor）を両端の要素の色で書いて補間する（M9-4 ③）
-                String s2 = CompoundInterpolator.withColor(property, start, StyleProperties.currentColorText(from.typed()));
-                String e2 = CompoundInterpolator.withColor(property, end, StyleProperties.currentColorText(to.typed()));
-                if (ValueInterpolator.interpolate(property, s2, e2, 0.5) != null) {
-                    start = s2;
-                    end = e2;
+                MotionValue s2 = MotionValue.of(property, CompoundInterpolator.withColor(property, start, StyleProperties.currentColorText(from.typed())));
+                MotionValue e2 = MotionValue.of(property, CompoundInterpolator.withColor(property, end, StyleProperties.currentColorText(to.typed())));
+                if (MotionValue.interpolable(property, s2, e2)) {
+                    s = s2;
+                    e = e2;
                     interpolable = true;
                 }
             }
             if (!interpolable) {
-                entry.transitions.remove(property);
+                w.remove(property);
                 return;
             }
-            entry.transitions.put(property, new Transition(start, end, now, spec.durationMs(), spec.delayMs(), spec.easing()));
+            w.put(new Transition(property, s, e, now, spec.durationMs(), spec.delayMs(), spec.easing()));
         });
         // 宣言の無いプロパティ（初期値へ向かう遷移。祖先の direction が変わって論理プロパティの写し先が移った margin-left ほか）の
-        // 遷移は、要素の次の再スタイルでも捨てない（M8-6。以前は前後のどちらにも宣言が無いと捨て、終点へ飛んでいた）。止めるのは
-        // transition-property がもう挙げないときだけ（CSS Transitions 1 §3）
-        if (!entry.transitions.isEmpty()) {
+        // 遷移は、要素の次の再スタイルでも捨てない（M8-6）。止めるのは transition-property がもう挙げないときだけ（CSS Transitions 1 §3）
+        if (!w.transitions.isEmpty()) {
             if (specs[0] == null) specs[0] = TransitionStarts.of(to.typed());
             List<TransitionTiming> listed = specs[0];
-            entry.transitions.keySet().removeIf(p -> TransitionStarts.starting(listed, p) == null);
+            for (int i = w.transitions.size() - 1; i >= 0; i--) {
+                if (TransitionStarts.starting(listed, w.transitions.get(i).property()) == null) {
+                    w.transitions.remove(i);
+                    w.transitionsChanged = true;
+                }
+            }
         }
-        if (entry.colorTransition != null) {
+        if (w.colorTransition != null) {
             if (specs[0] == null) specs[0] = TransitionStarts.of(to.typed());
-            if (TransitionStarts.starting(specs[0], CssProperty.COLOR) == null) entry.colorTransition = null;
+            if (TransitionStarts.starting(specs[0], CssProperty.COLOR) == null) w.colorTransition = null;
         }
     }
 
     /** 文字色が {@code before} から {@code after} へ変わったときの遷移（{@code spec} が null・補間できないなら null。走っていれば今の色から）。 */
     private static Transition colorTransition(Transition running, TransitionTiming spec, String before, String after, long now) {
         if (spec == null || before == null || after == null) return null;
-        String start = running != null && !running.finishedAt(now) ? running.valueAt(CssProperty.COLOR, now) : before;
-        if (Objects.equals(start, after) || ValueInterpolator.interpolate(CssProperty.COLOR, start, after, 0.5) == null) return null;
-        return new Transition(start, after, now, spec.durationMs(), spec.delayMs(), spec.easing());
+        String start = running != null && !running.finishedAt(now) ? running.valueAt(now) : before;
+        if (Objects.equals(start, after)) return null;
+        MotionValue s = MotionValue.of(CssProperty.COLOR, start);
+        MotionValue e = MotionValue.of(CssProperty.COLOR, after);
+        if (!MotionValue.interpolable(CssProperty.COLOR, s, e)) return null;
+        return new Transition(CssProperty.COLOR, s, e, now, spec.durationMs(), spec.delayMs(), spec.easing());
     }
 
-    private void updateAnimation(Entry entry, ComputedStyle target, Map<String, Keyframes> keyframes, long now) {
+    private static void updateAnimation(Work w, ComputedStyle target, Map<String, Keyframes> keyframes, long now) {
         AnimationTiming timing = AnimationParser.parse(target, keyframes::containsKey);
         if (timing == null) {
-            entry.animation = null;
+            w.animation = null;
             return;
         }
         Keyframes source = keyframes.get(timing.name());
-        Playing current = entry.animation;
-        if (current != null && current.source == source && current.timing.name().equals(timing.name())) {
+        KeyframeRun current = w.animation;
+        if (current != null && current.source() == source && current.timing().name().equals(timing.name())) {
             // 同じ名前のまま。長さなどの指定の変更は反映するが、開始時刻は変えない。止めたら止めた時刻を覚え、動かしたら止めていた分だけ
             // 開始を後ろへずらす（CSS Animations 1 §3.10）
-            long start = current.startMs;
-            long pausedAt = current.pausedAt;
+            long start = current.startMs();
+            long pausedAt = current.pausedAt();
             if (timing.paused() && !current.paused()) pausedAt = now;
             else if (!timing.paused() && current.paused()) {
-                start += now - current.pausedAt;
+                start += now - current.pausedAt();
                 pausedAt = Long.MIN_VALUE;
             }
-            entry.animation = new Playing(timing, start, pausedAt, current.stops, source);
+            if (!timing.equals(current.timing()) || start != current.startMs() || pausedAt != current.pausedAt()) {
+                w.animation = KeyframeRun.of(timing, start, pausedAt, current.stops(), source);
+            }
             return;
         }
         Map<String, List<Stop>> stops = stopsOf(source);
-        entry.animation = stops.isEmpty() ? null : new Playing(timing, now, timing.paused() ? now : Long.MIN_VALUE, stops, source);
+        w.animation = stops.isEmpty() ? null : KeyframeRun.of(timing, now, timing.paused() ? now : Long.MIN_VALUE, stops, source);
     }
 
+    /** {@code @keyframes} の段を、論理の側が動かすプロパティごとの割合の昇順の段にする（値は 1 度だけ型付きに読む）。 */
     private static Map<String, List<Stop>> stopsOf(Keyframes source) {
         Map<String, List<Stop>> stops = new LinkedHashMap<>();
         for (KeyframeBlock block : source.blocks()) {
@@ -307,21 +310,28 @@ public final class StyleAnimator {
                 Map<String, String> longhands = new LinkedHashMap<>();
                 expandInto(declaration.getKey(), declaration.getValue().trim(), longhands, 0);
                 for (Map.Entry<String, String> longhand : longhands.entrySet()) {
+                    String property = longhand.getKey();
                     // 文字色の段は currentcolor を解くためだけに持つ（値は出さない。M9-4 ④）
-                    if (!isGenericAnimatable(longhand.getKey()) && !DISCRETE_KEYFRAME_PROPERTIES.contains(longhand.getKey())
-                            && !longhand.getKey().equals(CssProperty.COLOR)) continue;
-                    stops.computeIfAbsent(longhand.getKey(), k -> new ArrayList<>()).add(new Stop(block.percent(), longhand.getValue().trim()));
+                    if (!isGenericAnimatable(property) && !DISCRETE_KEYFRAME_PROPERTIES.contains(property) && !property.equals(CssProperty.COLOR)) continue;
+                    String text = longhand.getValue().trim();
+                    MotionValue typed = UnitText.containsIgnoreCase(text, "currentcolor") ? null : MotionValue.of(property, text);
+                    stops.computeIfAbsent(property, k -> new ArrayList<>()).add(new Stop(block.percent(), text, typed));
                 }
             }
         }
-        for (List<Stop> list : stops.values()) list.sort(Comparator.comparingDouble(Stop::pct));
-        return stops;
+        if (stops.isEmpty()) return Map.of(); // 描画の側のチャネルだけのキーフレーム（論理の側は持たない）
+        for (Map.Entry<String, List<Stop>> e : stops.entrySet()) {
+            e.getValue().sort(Comparator.comparingDouble(Stop::pct));
+            e.setValue(List.copyOf(e.getValue()));
+        }
+        return java.util.Collections.unmodifiableMap(stops);
     }
 
+    // ------------------------------------------------------------------ 読み手
+
     /**
-     * 要素に今効いているアニメーションの値（目標値の上書き）。何も動いていなければ空。
-     * キーフレームが値を出しているプロパティには遷移の値を重ねない（CSS Transitions 1 §3「そのプロパティが CSS Animation を受けていない間だけ
-     * カスケードに足す」。描画の側の曲線と同じ順。M9-4 ②: 以前は遷移がキーフレームの上に重なった）。
+     * 要素に今効いているアニメーションの値（目標値の上書き）。何も動いていなければ空。キーフレームが値を出しているプロパティには遷移の値を
+     * 重ねない（{@link Element#sample}）。
      */
     public Map<String, String> sample(HtmlNode node, long now) {
         return sample(node, StyleMotionLog.ELEMENT, now);
@@ -329,140 +339,25 @@ public final class StyleAnimator {
 
     /** {@link #sample} の、疑似要素 {@code pseudo} の版。 */
     public Map<String, String> sample(HtmlNode node, int pseudo, long now) {
-        if (!hasEntries) return Map.of();
-        synchronized (this) {
-            Entry entry = tables[pseudo].get(node);
-            if (entry == null || (entry.transitions.isEmpty() && (entry.animation == null || !entry.animation.generic))) return Map.of();
-            Map<String, String> out = new LinkedHashMap<>();
-            Playing playing = entry.animation;
-            if (playing != null) {
-                float pct = playing.timing.progressPct(playing.elapsed(now));
-                if (!Float.isNaN(pct)) {
-                    for (Map.Entry<String, List<Stop>> stops : playing.stops.entrySet()) {
-                        if (stops.getKey().equals(CssProperty.COLOR)) continue; // 文字色は描画の側
-                        String value = valueAtPct(stops.getKey(), stops.getValue(), pct, playing.timing.easing(), entry.target);
-                        if (value != null) out.put(stops.getKey(), value);
-                    }
-                }
-            }
-            for (Map.Entry<String, Transition> t : entry.transitions.entrySet()) {
-                if (t.getValue().finishedAt(now) || out.containsKey(t.getKey())) continue;
-                out.put(t.getKey(), t.getValue().valueAt(t.getKey(), now));
-            }
-            return out;
-        }
+        return current().sample(node, pseudo, now);
     }
 
-    private static String valueAtPct(String property, List<Stop> stops, float pct, EasingFunction easing, ComputedStyle target) {
-        Stop previous = null;
-        Stop next = null;
-        for (Stop stop : stops) {
-            if (stop.pct() <= pct) previous = stop;
-            if (stop.pct() >= pct) {
-                next = stop;
-                break;
-            }
-        }
-        // 0% / 100% が無ければ、要素自身の（アニメーションを重ねる前の）値がその端
-        String base = target != null ? valueOf(target, property) : PropertyRegistry.initialValue(property);
-        String from = previous != null ? previous.value() : base;
-        String to = next != null ? next.value() : base;
-        if (target != null) { // キーフレームと要素の値の currentcolor は要素の色で補間する（M7-6）
-            from = withCurrentColor(from, target);
-            to = withCurrentColor(to, target);
-        }
-        if (target != null && from != null && to != null && CompoundInterpolator.carriesColor(property)
-                && ValueInterpolator.interpolate(property, from, to, 0.5) == null) {
-            String color = StyleProperties.currentColorText(target.typed()); // 省いた影の色は要素の色（M9-4 ③）
-            from = CompoundInterpolator.withColor(property, from, color);
-            to = CompoundInterpolator.withColor(property, to, color);
-        }
-        float fromPct = previous != null ? previous.pct() : 0f;
-        float toPct = next != null ? next.pct() : 100f;
-        if (from == null || to == null) return null;
-        float span = toPct - fromPct;
-        float raw = span > 0f ? Math.clamp((pct - fromPct) / span, 0f, 1f) : 0f;
-        double eased = easing.apply(raw);
-        String mixed = ValueInterpolator.interpolate(property, from, to, eased);
-        return mixed != null ? mixed : (eased < 0.5 ? from : to);
+    /** 時刻とともに値が変わるものが残っているか（次のフレームを要求し続けるか。{@link MotionTable#runningAt}）。 */
+    public boolean isRunning(long now) {
+        MotionTable table = current();
+        return !table.isEmpty() && table.runningAt(now);
     }
 
-    /**
-     * 時刻を進める。値が変わった（動いている）要素と、動き終えて最終値に戻す要素を返す。呼び出し側はそれらを再スタイルに回す。
-     */
-    public synchronized List<HtmlNode> advance(long now) {
-        // 何も動いていない（静止フレーム）なら、一覧も反復子も作らずに返す
-        if (!anyEntries()) return List.of();
-        List<HtmlNode> changed = null;
-        boolean emptied = false;
-        for (Map<HtmlNode, Entry> entries : tables) for (Map.Entry<HtmlNode, Entry> e : entries.entrySet()) {
-            Entry entry = e.getValue();
-            boolean running = false;
-            boolean finishedNow = false;
-            if (entry.colorTransition != null && entry.colorTransition.finishedAt(now)) entry.colorTransition = null;
-            if (entry.colorSource != null) {
-                // currentcolor を解いている要素: 色が変わっている間は毎フレーム、止まった・終わったら 1 度だけ解き直す（M9-4 ④）
-                if (colorChanging(entry.colorSource, now)) {
-                    running = true;
-                    entry.colorSettledReported = false;
-                } else if (colorAt(entry.colorSource, now) == null) {
-                    entry.colorSource = null;
-                    finishedNow = true;
-                } else if (!entry.colorSettledReported) {
-                    entry.colorSettledReported = true;
-                    finishedNow = true;
-                }
-            }
-            var iterator = entry.transitions.entrySet().iterator();
-            while (iterator.hasNext()) {
-                Transition t = iterator.next().getValue();
-                if (t.finishedAt(now)) {
-                    iterator.remove();
-                    finishedNow = true;
-                } else {
-                    running = true;
-                }
-            }
-            Playing playing = entry.animation;
-            if (playing != null && playing.generic) {
-                if (playing.runningAt(now)) {
-                    running = true;
-                } else if (playing.paused()) {
-                    // 止めている間は値が変わらない（止めた直後の再スタイルは observe の側が要求した）
-                } else if (!entry.settledReported) {
-                    entry.settledReported = true;
-                    finishedNow = true;
-                }
-            }
-            if (running || finishedNow) {
-                if (changed == null) changed = new ArrayList<>();
-                changed.add(e.getKey());
-            } else if (entry.empty()) {
-                // 解き直さない要素の空になった状態（文字色の遷移の記録だけが終わった）は捨てる。解き直す要素は observe が目標と比べてから捨てる
-                entry.discard = true;
-                emptied = true;
-            }
-        }
-        if (emptied) {
-            for (Map<HtmlNode, Entry> entries : tables) entries.values().removeIf(en -> en.discard);
-            hasEntries = anyEntries();
-        }
-        boolean colors = false;
-        for (Entry entry : tables[StyleMotionLog.ELEMENT].values()) colors |= tracksColor(entry);
-        tracksColor = colors;
-        return changed == null ? List.of() : changed;
+    /** 要素 {@code node} の子が継ぐ変化の後の親のスタイル（{@link MotionTable#afterChangeParent}）。 */
+    public Style afterChangeParent(HtmlNode node) {
+        MotionTable table = current();
+        return table.isEmpty() ? null : table.afterChangeParent(node);
     }
 
-    /** 時刻とともに値が変わるものが残っているか（次のフレームを要求し続けるか）。 */
-    public synchronized boolean isRunning(long now) {
-        if (!hasEntries) return false;
-        for (Map<HtmlNode, Entry> entries : tables) for (Entry entry : entries.values()) {
-            if (!entry.transitions.isEmpty()) return true;
-            Playing playing = entry.animation;
-            if (playing != null && playing.generic && playing.runningAt(now)) return true;
-            if (entry.colorSource != null && colorChanging(entry.colorSource, now)) return true;
-        }
-        return false;
+    /** 要素 {@code node} の、時刻 {@code now} に動いている文字色（{@link MotionTable#movingColor}）。 */
+    public MovingColor movingColor(HtmlNode node, int color, long now) {
+        MotionTable table = current();
+        return table.isEmpty() ? null : table.movingColor(node, color, now);
     }
 
     /**
@@ -480,70 +375,118 @@ public final class StyleAnimator {
         return starts[0];
     }
 
-    /**
-     * 要素 {@code node} の子が変化の後のスタイル（after-change style）を継ぐ親のスタイル: {@code node} が継ぐプロパティを遷移で動かしていれば、
-     * 遷移の値を重ねない {@code node} の目標のスタイル。そうでなければ null（子は {@code node} の今のスタイルから継ぐ。キーフレームの値は
-     * after-change style に含むので、キーフレームが動かしている間も null。CSS Transitions 1 §3。M9-4 ④）。
-     */
-    public Style afterChangeParent(HtmlNode node) {
-        if (!hasEntries || node == null) return null;
-        synchronized (this) {
-            Entry entry = tables[StyleMotionLog.ELEMENT].get(node);
-            if (entry == null || entry.target == null || entry.animation != null) return null;
-            for (String property : entry.transitions.keySet()) {
-                if (PropertyRegistry.isInherited(property)) return entry.target.typed();
-            }
-            return null;
-        }
-    }
+    // ------------------------------------------------------------------ 時刻
 
     /**
-     * 要素 {@code node}（算出値の文字色 {@code color}。補間を重ねない目標の色）の、時刻 {@code now} に動いている文字色（M9-4 ④）: 自分の文字色の
-     * 遷移・キーフレームか、色を継いだ最も近い祖先のもの（目標の色が {@code color} と同じ祖先。描画の側の文字が継ぐ規則
-     * {@code ItemComposer#ancestorTextColorAnimation} と同じ「同じ色なら継ぐ」）。動いていなければ null。
+     * 時刻を進める。値が変わった（動いている）要素と、動き終えて最終値に戻す要素を返す。呼び出し側はそれらを再スタイルに回す。前のフレームの
+     * 変更を公開してから進め、文書から外れた節の補間は捨てる（CSS Transitions 1 §3・CSS Animations 1 §3: 要素が描かれなくなれば取り消す。
+     * 以前は節を弱い参照の表で持ち、外した節を戻すと前の遷移が続いた）。
      */
-    public MovingColor movingColor(HtmlNode node, int color, long now) {
-        if (!hasEntries) return null;
-        synchronized (this) {
-            Map<HtmlNode, Entry> entries = tables[StyleMotionLog.ELEMENT];
-            if (entries.isEmpty()) return null;
-            for (HtmlNode n = node; n != null; n = n.parent()) {
-                Entry e = entries.get(n);
-                if (e == null || e.target == null) continue;
-                if (e.target.typed().inheritedPaint.color != color) return null; // 色を継いでいない
-                if (e.colorTransition == null && (e.animation == null || !e.animation.stops.containsKey(CssProperty.COLOR))) continue;
-                Integer at = colorAt(e, now);
-                return at == null ? null : new MovingColor(at, ColorParser.format(at), e);
+    public List<HtmlNode> advance(long now) {
+        MotionTable table = commit();
+        if (table.isEmpty()) return List.of(); // 何も動いていない（静止フレーム）なら、一覧も反復子も作らずに返す
+        List<HtmlNode> changed = null;
+        for (int kind = 0; kind < 3; kind++) {
+            Map<HtmlNode, Element> entries = table.table(kind);
+            if (entries.isEmpty()) continue;
+            for (HtmlNode node : entries.keySet()) { // 鍵で回る（同一性の表の項の反復は項ごとに包みを作る）
+                Element e = entries.get(node);
+                if (e.connected() && !node.isConnected()) {
+                    edit(kind).remove(node);
+                    continue;
+                }
+                boolean running = false;
+                boolean finishedNow = false;
+                Transition colorT = e.colorTransition() != null && e.colorTransition().finishedAt(now) ? null : e.colorTransition();
+                HtmlNode colorSource = e.colorSource();
+                boolean colorSettled = e.colorSettledReported();
+                if (colorSource != null) {
+                    // currentcolor を解いている要素: 色が変わっている間は毎フレーム、止まった・終わったら 1 度だけ解き直す（M9-4 ④）
+                    Element source = table.get(colorSource, StyleMotionLog.ELEMENT);
+                    if (source != null && source.colorChanging(now)) {
+                        running = true;
+                        colorSettled = false;
+                    } else if (source == null || source.colorAt(now) == null) {
+                        colorSource = null;
+                        finishedNow = true;
+                    } else if (!colorSettled) {
+                        colorSettled = true;
+                        finishedNow = true;
+                    }
+                }
+                List<Transition> transitions = e.transitions();
+                int finished = 0;
+                for (Transition t : transitions) if (t.finishedAt(now)) finished++;
+                if (finished > 0) {
+                    finishedNow = true;
+                    List<Transition> left = new ArrayList<>(transitions.size() - finished);
+                    for (Transition t : transitions) if (!t.finishedAt(now)) left.add(t);
+                    transitions = List.copyOf(left);
+                }
+                if (!transitions.isEmpty()) running = true;
+                boolean settled = e.settledReported();
+                KeyframeRun playing = e.animation();
+                if (playing != null && playing.generic()) {
+                    if (playing.runningAt(now)) {
+                        running = true;
+                    } else if (playing.paused()) {
+                        // 止めている間は値が変わらない（止めた直後の再スタイルは observe の側が要求した）
+                    } else if (!settled) {
+                        settled = true;
+                        finishedNow = true;
+                    }
+                }
+                Element next = colorT == e.colorTransition() && colorSource == e.colorSource() && colorSettled == e.colorSettledReported()
+                        && transitions == e.transitions() && settled == e.settledReported() ? e
+                        : new Element(e.target(), transitions, playing, colorT, colorSource, settled, colorSettled, e.connected());
+                if (running || finishedNow) {
+                    if (changed == null) changed = new ArrayList<>();
+                    changed.add(node);
+                    if (next != e) edit(kind).put(node, next);
+                } else if (next.empty()) {
+                    // 解き直さない要素の空になった状態（文字色の遷移の記録だけが終わった）は捨てる。解き直す要素は observe が目標と比べてから捨てる
+                    edit(kind).remove(node);
+                } else if (next != e) {
+                    edit(kind).put(node, next);
+                }
             }
-            return null;
         }
+        boolean colors = false;
+        Map<HtmlNode, Element> elements = current().table(StyleMotionLog.ELEMENT);
+        if (!elements.isEmpty()) for (Element e : elements.values()) colors |= e.tracksColor();
+        tracksColor = colors;
+        return changed == null ? List.of() : changed;
     }
+
+    // ------------------------------------------------------------------ そのほかの変更
 
     /**
      * 要素 {@code node} が {@code currentcolor} を動いている文字色 {@code moving}（null なら解いていない）で解いたことを記録する。解いている間は
      * {@link #advance} が毎フレーム要素を返し、色が止まったら 1 度だけ返す（M9-4 ④）。{@code target} は補間を重ねない目標のスタイル。
      */
     public void followColor(HtmlNode node, MovingColor moving, ComputedStyle target) {
-        if (moving == null && !hasEntries) return;
-        synchronized (this) {
-            Map<HtmlNode, Entry> entries = tables[StyleMotionLog.ELEMENT];
-            Entry e = entries.get(node);
-            if (moving == null) {
-                if (e != null && e.colorSource != null) {
-                    e.colorSource = null;
-                    if (e.empty()) entries.remove(node);
-                    hasEntries = anyEntries();
-                }
-                return;
+        MotionTable table = current();
+        if (moving == null && table.isEmpty()) return;
+        Element e = table.get(node, StyleMotionLog.ELEMENT);
+        if (moving == null) {
+            if (e != null && e.colorSource() != null) {
+                Element next = withColorSource(e, null);
+                if (next.empty()) edit(StyleMotionLog.ELEMENT).remove(node);
+                else edit(StyleMotionLog.ELEMENT).put(node, next);
             }
-            if (e == null) {
-                e = new Entry();
-                e.target = target;
-                entries.put(node, e);
-            }
-            e.colorSource = (Entry) moving.source();
-            hasEntries = true;
+            return;
         }
+        if (e == null) {
+            e = new Element(target, List.of(), null, null, null, false, false, node.isConnected());
+        } else if (e.colorSource() == moving.source()) {
+            return; // 同じ持ち主の色を追い続ける（表を作り直さない）
+        }
+        edit(StyleMotionLog.ELEMENT).put(node, withColorSource(e, moving.source()));
+    }
+
+    private static Element withColorSource(Element e, HtmlNode source) {
+        return new Element(e.target(), e.transitions(), e.animation(), e.colorTransition(), source, e.settledReported(),
+                e.colorSettledReported(), e.connected());
     }
 
     /**
@@ -551,16 +494,16 @@ public final class StyleAnimator {
      * 無い要素として {@code @starting-style} から始める。
      */
     public void forget(HtmlNode node) {
-        if (!hasEntries) return;
-        synchronized (this) {
-            for (Map<HtmlNode, Entry> entries : tables) entries.remove(node);
-            hasEntries = anyEntries();
-        }
+        MotionTable table = current();
+        if (table.isEmpty()) return;
+        for (int kind = 0; kind < 3; kind++) if (table.get(node, kind) != null) edit(kind).remove(node);
     }
 
-    public synchronized void clear() {
-        for (Map<HtmlNode, Entry> entries : tables) entries.clear();
-        hasEntries = false;
+    /** 全ての補間を捨て、空の表を公開する。 */
+    public void clear() {
+        draft = null;
+        draftView = null;
+        published = MotionTable.EMPTY;
         tracksColor = false;
     }
 
@@ -595,18 +538,6 @@ public final class StyleAnimator {
     private static boolean isGenericAnimatable(String property) {
         PropertyRegistry.Property declared = PropertyRegistry.get(property);
         return declared != null && declared.animatable() && !declared.isShorthand() && PropertyRegistry.motionChannel(property) == 0;
-    }
-
-    /** 算出スタイルの値。宣言が無ければ初期値。 */
-    private static String valueOf(ComputedStyle style, String property) {
-        String value = style.get(property);
-        return value != null ? value : PropertyRegistry.initialValue(property);
-    }
-
-    /** 値 {@code value} の素の {@code currentcolor} を要素 {@code style} の色で解いた字句（補間の端。{@code color} 自身は除く）。 */
-    private static String withCurrentColor(String value, ComputedStyle style) {
-        if (value == null || !UnitText.containsIgnoreCase(value, "currentcolor")) return value;
-        return UnitText.replaceCurrentColor(value, StyleProperties.currentColorText(style.typed()));
     }
 
     private static boolean hasValue(String value) {

@@ -607,6 +607,7 @@ public final class EngineView implements AutoCloseable {
             flushFrozen();
         } finally {
             framing = false;
+            interactionState.publishMotion(); // このフレームの論理の側の補間を不変の表にして公開する（M9-4 ③ の 1）
         }
         // 監視を始めた観測者へ最初の 1 回を知らせる（シーンを組み直したフレームは publishLayoutToDom が知らせ済み）
         if (live != null && live.layoutObserversAdded() && v3.hasScene()) live.notifyLayoutObservers();
