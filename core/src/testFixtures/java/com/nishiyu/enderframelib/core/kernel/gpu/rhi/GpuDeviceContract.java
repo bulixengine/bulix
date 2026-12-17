@@ -318,6 +318,35 @@ public abstract class GpuDeviceContract {
         }
     }
 
+    /**
+     * M6a-7 B5: 内容の読み書きは RGBA8・R8 の単一サンプルだけ、写しの元は RGBA16F（Bloom の HDR）も通す。領域は使う範囲で確かめる。GL・Vulkan・
+     * 記録の実装が {@link GpuTexture} の共通の検査（{@code checkContent}・{@code checkCopyable}・{@code checkRegion}）を通る。
+     */
+    @Test
+    void contentAndCopyFormatsFollowTheSharedChecks() {
+        GpuDevice d = open();
+        try {
+            GpuTexture a = d.createTexture(new TextureDesc(4, 4, TextureFormat.RGBA16F, true, 1));
+            GpuTexture b = d.createTexture(new TextureDesc(4, 4, TextureFormat.RGBA16F, true, 1));
+            GpuFrame f = d.beginFrame();
+            int bytes = 4 * 4 * TextureFormat.RGBA16F.bytesPerPixel;
+            assertThrows(UnsupportedOperationException.class, () -> f.readback(a, new int[]{0, 0, 4, 4}, ByteBuffer.allocateDirect(bytes)), "HDR は読めない");
+            assertThrows(UnsupportedOperationException.class, () -> f.upload(a, 0, 0, 4, 4, ByteBuffer.allocateDirect(bytes)), "HDR は書けない");
+            assertDoesNotThrow(() -> f.copy(a, b, new int[]{0, 0, 4, 4}), "HDR も写せる");
+            assertThrows(IllegalArgumentException.class, () -> f.copy(a, b, new int[]{1, 1, 4, 4}), "写す領域も範囲で確かめる");
+            f.end();
+            if (d.caps().msaa() && d.caps().maxSamples() >= 4) {
+                GpuTexture ms = d.createTexture(new TextureDesc(4, 4, TextureFormat.RGBA8, true, 4));
+                GpuFrame g = d.beginFrame();
+                assertThrows(UnsupportedOperationException.class, () -> g.readback(ms, new int[]{0, 0, 4, 4}, ByteBuffer.allocateDirect(64)),
+                        "複数サンプルは読めない（解決してから読む）");
+                g.end();
+            }
+        } finally {
+            closeDevice(d);
+        }
+    }
+
     @Test
     void externalTexturesKeepTheirNativeHandle() {
         GpuDevice d = open();

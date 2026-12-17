@@ -31,17 +31,10 @@ final class FlexFlow implements FormattingEngine {
     @Override
     public LayoutFragment layout(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
-        float cbw = space.availableWidth;
-        BoxGeometry g = new BoxGeometry(st, space.edgeBase(), s);
-        BoxSizing.Inline in = BoxSizing.inFlowWidth(node, space, g, s); // 幅と auto の余白（共通のサイジング核。M8-1）
-        float w = in.width(), ml = in.marginLeft();
-        float cw = Math.max(0, w - g.hdec());
-        BoxSizing.Block bs = BoxSizing.blockSize(node, space, g, w, true, s); // aspect-ratio の高さは内容の高さの下限
-        float fixedH = bs.fixed();
-        BoxNode legend = FieldsetLegend.of(node);
-        FieldsetLegend.Placed lp = legend == null ? null : FieldsetLegend.place(legend, g, cw, prior, s);
-        float spill = lp == null ? 0 : lp.spill();
-        float ch = Float.isNaN(fixedH) ? Float.NaN : Math.max(0, fixedH - g.vdec() - spill);
+        ContainerBox cb = ContainerBox.of(node, space, prior, s); // 幅・ブロックの大きさ・legend（grid と共有。M6a-7 C4）
+        BoxGeometry g = cb.g();
+        float w = cb.width(), cw = cb.cw(), spill = cb.spill(), ch = cb.ch();
+        BoxSizing.Block bs = cb.bs();
         // 高さが auto なら、内容の高さを min/max-height で挟む（内容だけを測る pass 1 では挟まない）
         boolean clampH = Float.isNaN(ch) && !space.contentBlockSize();
         float minCH = clampH ? Math.max(g.clampHeight(st, 0, space.percentHeightBase, s) - g.vdec(), ratioContent(bs, g, spill))
@@ -51,36 +44,23 @@ final class FlexFlow implements FormattingEngine {
 
         FlexLines fl = new FlexLines(st, cw, ch, minCH, maxCH, s);
         List<BoxNode> outOfFlow = new ArrayList<>();
-        List<FlexItem> items = items(node, legend, cw, prior, outOfFlow, fl.row(), s);
+        List<FlexItem> items = items(node, cb.legend(), cw, prior, outOfFlow, fl.row(), s);
         float contentH = LayoutUnit.snap(fl.run(items));
         fl.mirror(items);
-        float insetL = g.bL + g.pL, insetT = g.bT + g.pT + spill;
+        float insetL = cb.insetLeft(), insetT = cb.insetTop();
 
         int n = items.size();
-        LayoutFragment[] frags = new LayoutFragment[n];
-        float[] xs = new float[n], ys = new float[n];
-        LayoutFragment[][] slots = null;
         List<OutOfFlow.Pending> pend = new ArrayList<>();
         for (BoxNode b : outOfFlow) { // 静的位置: 内容ボックスを領域に、唯一の項目として揃える（§4.1）
             float mainF = fl.staticMainFactor(), crossF = fl.staticCrossFactor(b);
             pend.add(new OutOfFlow.Pending(b, insetL, insetT, cw, contentH, fl.row() ? mainF : crossF, fl.row() ? crossF : mainF));
         }
+        PlacedItems placed = new PlacedItems(n, pend, insetL, insetT); // 項目を置く（grid と共有。M6a-7 C4）
         for (int i = 0; i < n; i++) {
             FlexItem it = items.get(i);
-            frags[i] = it.frag;
-            float x = fl.row() ? it.mainPos : it.crossPos, y = fl.row() ? it.crossPos : it.mainPos;
-            float[] rel = OutOfFlow.relativeOffset(it.frag, s);
-            xs[i] = LayoutUnit.snap(x + (rel != null ? rel[0] : 0));
-            ys[i] = LayoutUnit.snap(y + (rel != null ? rel[1] : 0));
-            if (it.frag.pending != null) for (OutOfFlow.Pending p : it.frag.pending) pend.add(p.lift(insetL + xs[i], insetT + ys[i], it.frag.box));
-            LayoutFragment[] used = it.slots.used(it.frag);
-            if (used != null) {
-                if (slots == null) slots = new LayoutFragment[n][];
-                slots[i] = used;
-            }
+            placed.place(i, it.frag, fl.row() ? it.mainPos : it.crossPos, fl.row() ? it.crossPos : it.mainPos, it.slots, s);
         }
-        FlowChunk fc = new FlowChunk(null, null, frags, xs, ys, contentH, 0, 0, 0, 0, false, slots, null, 0);
-        ChunkedFlow cf = new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false);
+        ChunkedFlow cf = placed.flow(contentH);
         float h = BoxSizing.finishHeight(node, space, g, bs, contentH + g.vdec() + spill, s);
         OutOfFlow.Pending[] up = null;
         PlacedFragment[] oof = null;
@@ -92,14 +72,9 @@ final class FlexFlow implements FormattingEngine {
             }
             up = OutOfFlow.withEscaped(sp.up(), oof); // 置いた箱の中の fixed も上へ渡す
         }
-        if (lp != null) { // fieldset の描画される legend は置いた断片として持つ（FieldsetLegend）
-            PlacedFragment[] all = new PlacedFragment[1 + (oof == null ? 0 : oof.length)];
-            all[0] = lp.frag();
-            if (oof != null) System.arraycopy(oof, 0, all, 1, oof.length);
-            oof = all;
-        }
+        oof = cb.withLegend(oof); // fieldset の描画される legend は置いた断片として持つ（FieldsetLegend）
         float baseline = Float.isNaN(fl.baseline) ? Float.NaN : LayoutUnit.snap(insetT + fl.baseline);
-        return new LayoutFragment(node, space, w, h, LayoutUnit.snap(ml), Math.max(0, g.mT), Math.min(0, g.mT),
+        return new LayoutFragment(node, space, w, h, LayoutUnit.snap(cb.marginLeft()), Math.max(0, g.mT), Math.min(0, g.mT),
                 Math.max(0, g.mB), Math.min(0, g.mB), insetL, insetT, false,
                 cf, null, up, oof, baseline);
     }
@@ -114,7 +89,7 @@ final class FlexFlow implements FormattingEngine {
         boolean ordered = false;
         for (BoxNode k : node.flow.toList()) {
             if (k.kind == BoxKind.NONE || k.collapsibleWhitespace() || k == legend) continue;
-            if (OutOfFlow.is(k)) { // 流れの外: 項目にしない
+            if (k.outOfFlowPositioned()) { // 流れの外: 項目にしない
                 outOfFlow.add(k);
                 continue;
             }
@@ -144,7 +119,7 @@ final class FlexFlow implements FormattingEngine {
         boolean wrap = fg.flexWrap != null && fg.flexWrap != FlexWrap.NOWRAP;
         List<BoxNode> kids = new ArrayList<>();
         for (BoxNode k : node.flow.toList()) {
-            if (k.kind == BoxKind.NONE || k.collapsibleWhitespace() || OutOfFlow.is(k) || FlexLines.isCollapsed(k)) continue;
+            if (k.kind == BoxKind.NONE || k.collapsibleWhitespace() || k.outOfFlowPositioned() || FlexLines.isCollapsed(k)) continue;
             if (k == FieldsetLegend.of(node)) continue;
             kids.add(k);
         }

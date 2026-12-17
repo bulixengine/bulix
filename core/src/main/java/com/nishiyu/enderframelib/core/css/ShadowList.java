@@ -73,7 +73,7 @@ public final class ShadowList {
     }
 
     private static boolean isWord(List<ComponentValue> word, String ident) {
-        Token t = word.size() == 1 ? CssSyntax.tokenOf(word.getFirst()) : null;
+        Token t = CssSyntax.soleToken(word);
         return t != null && t.type() == Type.IDENT && t.value().equalsIgnoreCase(ident);
     }
 

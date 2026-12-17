@@ -68,7 +68,6 @@ core/kernel/gpu/shader/Glsl.java#vk450 | HOST | 埋め込み側・道具が呼�
 core/kernel/memory/AtomTable.java#bloomBits | PROBE | テストが観測する診断・数・中身
 core/kernel/memory/AtomTable.java#onNearLimit | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/kernel/memory/AtomTable.java#reservedCount | PROBE | テストが観測する診断・数・中身
-core/kernel/memory/OffHeapColumns.java#isAligned | PROBE | テストが観測する診断・数・中身
 core/kernel/memory/OffHeapFloatColumn.java#isAligned | PROBE | テストが観測する診断・数・中身
 core/kernel/memory/OffHeapIntColumn.java#isAligned | PROBE | テストが観測する診断・数・中身
 core/kernel/style/PackedCssValue.java#isImportant | PROBE | テストが観測する診断・数・中身

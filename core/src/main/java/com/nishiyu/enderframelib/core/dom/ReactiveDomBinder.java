@@ -236,7 +236,7 @@ public final class ReactiveDomBinder {
                 if (!Objects.equals(resolved, vNode.getAttribute(k))) {
                     DomUtils.updateAttribute(vNode, k, resolved, false);
                     changed = true;
-                    if (!isPresentationalAttribute(k)) layoutTreeChanged = true;
+                    if (!DomUtils.restylesOnly(k)) layoutTreeChanged = true;
                 }
             }
         }
@@ -302,7 +302,7 @@ public final class ReactiveDomBinder {
                 } else if (!Objects.equals(vNode.getAttribute(target), val)) {
                     DomUtils.updateAttribute(vNode, target, val, false);
                     changed = true;
-                    if (!isPresentationalAttribute(target)) layoutTreeChanged = true;
+                    if (!DomUtils.restylesOnly(target)) layoutTreeChanged = true;
                 }
             }
         }
@@ -343,11 +343,6 @@ public final class ReactiveDomBinder {
             }
         }
         return changed;
-    }
-
-    /** 書き換えても再スタイルだけで済む属性か（カスケードの入力にしかならない）。 */
-    private static boolean isPresentationalAttribute(String name) {
-        return "style".equalsIgnoreCase(name) || "class".equalsIgnoreCase(name) || "hidden".equalsIgnoreCase(name);
     }
 
     private boolean applyDataClass(HtmlNode vNode, Map<String, String> scopeData) {

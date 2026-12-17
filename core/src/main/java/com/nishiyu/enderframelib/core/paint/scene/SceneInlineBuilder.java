@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.css.model.Position;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 import com.nishiyu.enderframelib.core.layout.fragment.BoxGeometry;
@@ -69,7 +68,7 @@ final class SceneInlineBuilder {
         for (int i = 0, n = owner.flow.size(); i < n; i++) {
             BoxNode c = owner.flow.get(i), lc = latestOwner.flow.get(i);
             if (c.kind == BoxKind.NONE || c.kind.atomicInline()) continue;
-            if (outOfFlow(c)) continue;
+            if (c.outOfFlowPositioned()) continue;
             if (c.kind == BoxKind.CONTENTS) {
                 inlineChildren(c, lc, parent, boxes, cbw, session);
                 continue;
@@ -97,7 +96,7 @@ final class SceneInlineBuilder {
             BoxNode n = path.get(i);
             cur = cur.flow.get(at.get(i));
             if (n.kind == BoxKind.CONTENTS) continue;
-            if (outOfFlow(n)) return null;
+            if (n.outOfFlowPositioned()) return null;
             Draft d = boxes.get(n);
             if (d == null) {
                 d = inlineDraft(n, cur, cbw, session);
@@ -328,12 +327,6 @@ final class SceneInlineBuilder {
         java.util.Set<BoxNode> out = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         out.addAll(owner.flow.toList());
         return out;
-    }
-
-    private static boolean outOfFlow(BoxNode b) {
-        if (b.kind == BoxKind.NONE || b.kind == BoxKind.TEXT) return false;
-        Position p = b.style.box.position;
-        return p == Position.ABSOLUTE || p == Position.FIXED;
     }
 
     private static float[] union(float[] a, float[] b) {

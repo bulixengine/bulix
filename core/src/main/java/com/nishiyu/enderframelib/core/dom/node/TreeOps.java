@@ -129,6 +129,49 @@ final class TreeOps {
         }
     }
 
+    // ---- ParentNode ミックスイン（要素と文書の断片が共有する。M6a-7 B1） ----
+
+    static Element firstElementChild(HtmlNode parent) {
+        for (HtmlNode child : parent.children) {
+            if (child instanceof Element el) return el;
+        }
+        return null;
+    }
+
+    static Element lastElementChild(HtmlNode parent) {
+        for (int i = parent.children.size() - 1; i >= 0; i--) {
+            if (parent.children.get(i) instanceof Element el) return el;
+        }
+        return null;
+    }
+
+    static int childElementCount(HtmlNode parent) {
+        int count = 0;
+        for (HtmlNode child : parent.children) {
+            if (child instanceof Element) count++;
+        }
+        return count;
+    }
+
+    /** 先頭の子の前へ順に入れる（入れる前の最初の子を基準にするので、並びは引数の順）。 */
+    static void prepend(HtmlNode parent, Node... nodes) {
+        if (nodes == null) return;
+        Node first = parent.getFirstChild();
+        for (Node n : nodes) parent.insertBefore(n, first);
+    }
+
+    static void append(HtmlNode parent, Node... nodes) {
+        if (nodes == null) return;
+        for (Node n : nodes) parent.appendChild(n);
+    }
+
+    /** 今の子を先頭から 1 つずつ外し（外すたびに変更を知らせる）、{@code nodes} を順に足す。 */
+    static void replaceChildren(HtmlNode parent, Node... nodes) {
+        List<HtmlNode> current = new ArrayList<>(parent.children);
+        for (HtmlNode child : current) parent.removeChild(child);
+        append(parent, nodes);
+    }
+
     // ---- ChildNode ミックスイン ----
 
     static void before(HtmlNode self, Node... nodes) {
@@ -302,10 +345,13 @@ final class TreeOps {
         return false;
     }
 
-    /** 親を辿った根（DOM の {@code getRootNode}）。 */
-    static Node root(HtmlNode n) {
-        Node cur = n;
-        while (cur.getParentNode() != null) cur = cur.getParentNode();
+    /**
+     * 親を辿った根（DOM の {@code getRootNode}）。木が文書につながっていれば文書、切り離した部分木ならその頂点（所有文書は見ない）。
+     * 根の探索はここだけ（文書につながっているかは {@link DocumentLink#connected}。M6a-7 A4）。
+     */
+    static HtmlNode root(HtmlNode n) {
+        HtmlNode cur = n;
+        while (cur.parent != null) cur = cur.parent;
         return cur;
     }
 

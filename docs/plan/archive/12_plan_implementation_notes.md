@@ -840,6 +840,36 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **費用**: HEAD と交互 A/B（子 JVM・3 回ずつの中央値）で `page-card-grid-3000:scroll` 5.92 → 1.84 ms、`card-grid-3000:scroll` 1.96 → 2.08 ms（揺れの内）、`page-list-8000:scroll` 0.23 → 0.63 ms（段の内訳で描く段 0.16 → 0.49 ms。JFR では根の段のタイルを消す `CpuRaster.clearTiles` と層を重ねる `TileCompositor` が増えた分）。`costGate` の CPU の `page-list` scroll の確保は 44,227 → 20,611 B、項目は中身の節で +2。
 **試験**: `ScrollLayerParityTest#theViewportContentScrollsAsARetainedLayer`（dpr 1・1.5。中身の層をずらして使い、全面は 3 分の 1 未満）・`#anAnimationInsideTheDocumentKeepsItsOwnLayer`、`ViewportScrollTest#theViewportContentIsOneLayerOnlyWhenPinnedLayersPaintAfterIt`・`#aFixedBarLastInTheDocumentStaysVisibleAndClickableWhenScrolledFar`・`#aFixedBarChangedAfterScrollingIsRepainted`・`#aFixedBarInTheMiddleDoesNotMakeScrollingFull`、`GlViewportScrollTest`・`VkViewportScrollTest`（層にした文書 `ViewportScrollScenes#retainedHtml` の部分描画が全面にならず全面描画と一致し、CPU・GL・Vulkan が一致）。
 
+<a id="m6a-7"></a>
+
+#### M6a-7　本番 Java の重複実装を削除・整理する
+
+**到達点（2026-12-18。完了）**　[重複調査](../../duplication-audit/README.md) の 17 件は全て判定した（統合 17、うち一部の範囲を理由つきで残したもの 3: C2・C4・C5。未判定 0）。統合した規則の旧定義・旧呼び出しは残していない。着手時の再集計は 97 組・210 宣言（調査後に `CompoundInterpolator#isAsciiLetter` と `MotionTable`/`StyleAnimator` の `empty` が増えていた）。完了時は **80 組・170 宣言**（調査時 96 組・207 宣言。本番 1,177 ファイル、生成物 5 を含む）。
+
+| ID | 統合先 | 削除した箇所 | 確認したテスト |
+| --- | --- | --- | --- |
+| A1 | `ItemProps#copy` が `copyFrom` を呼ぶ | 私有のコピーコンストラクタ（18 項目の代入） | `ItemPropsContentTest#everyFieldSurvivesCopyAndCopyFromWithoutLeakingAndResetClearsIt`（反射で全欄。`copyFrom` から 1 欄落とす変異で落ちる） |
+| A2 | `MarkerBoxes.listItem` | `BoxTreeCompiler#listItem` | `ListMarkerTest#numberingAndMarkersUseTheSameListItemTest` |
+| A3 | `LayoutFragment.walkerRoot` | `ColumnFlow#wrap`・`OofSplit#wrap` | `MulticolSpannerTest`・`MulticolOutOfFlowSplitTest` |
+| A4 | 根の探索は `TreeOps.root`（親を辿る 1 つ）、接続先の文書は `DocumentLink.connected` | `TopLayerOps#documentOf`、`ConstraintValidator`・`FormController`・`StandardDefaultActions` の `getRoot`、`HtmlRange` の私有の `root`。`HtmlSelection`・`HtmlElement` の focus/blur も同じ口へ | `DocumentConnectionTest`（外した部分木の根と所有文書・外した木の `showModal`・ラジオの組・focus）、`TopLayerTest`・`FormValidationTest` |
+| A5 | `CssSyntax.soleToken`・`soleIdent`（IDENT を `Locale.ROOT` で小文字に） | `LayerPositions`・`LayerRepeats`・`LayerSizes`・`TransformOrigin`・`LayerBoxes` の私有のキーワード読み、`CssGradient#tokenOfWord`。`MaskComposites` ほか 10 ファイルの単独の字句の読みも同じ口へ | `SoleIdentTest`（大文字・関数・複数語・空の層）、`TypedBackgroundLayersTest`・`TransformOriginKeywordTest` |
+| B1 | 子の操作は `TreeOps`（`firstElementChild`〜`replaceChildren`）、検索は `HtmlCollections`（`byTagName`・`byClassName`・`querySelector(All)`） | `HtmlElement`・`HtmlDocument`・`HtmlDocumentFragment` の 11 組の本体（公開の口は薄い委譲） | `ParentNodeMixinTest`（ライブの集まりと検索時点の一覧・子の順序・変更通知）、`WptDomBehaviorTest`・`FragmentInsertTest` |
+| B2 | `BoxNode#outOfFlowPositioned`（NONE・TEXT を除き `StyleFacts.outOfFlowPositioned`） | `OutOfFlow.is`・`SceneInlineBuilder#outOfFlow`（呼び出し 18 か所） | `OutOfFlowPositionedTest`、`Oof*` |
+| B3 | `DomUtils.restylesOnly`（style・class・hidden） | `DomEdits`・`ReactiveDomBinder` の `isPresentationalAttribute`。ゲージ専用の `isPaintOnlyAttribute` は別の規則として残す | `RestylesOnlyAttributeTest`、`BindingsTest` |
+| B4 | `FilterStage.of`（色行列と不透明度を畳み、ぼかし・影で段を分ける） | `LayerFx`・`GpuEffects` の段の型・種類・`stages` | `FilterStageTest`、`FilterAndBlendTest`・`ColorFilterPixelTest`・`Backdrop*`、GL・Vulkan の画素 |
+| B5 | `GpuTexture.checkContent`・`checkCopyable`・`checkRegion` | `GlTexture`・`VkTexture` の `contentOk`・`copyableOk`・`checkRegion`、`RecordingGpuDevice` の写し | `GpuDeviceContract#contentAndCopyFormatsFollowTheSharedChecks`（GL 20 件・Vulkan 18 件、飛ばし 0） |
+| B6 | `OffHeapFloatColumn`（拡張は `fill(NaN)`＋`copyPrefixFrom`） | `OffHeapColumns.Floats`（`OffHeapColumns` は整列の確保だけ）。テスト専用コードの台帳の 1 行 | `OffHeapFloatColumnTest`（旧 `OffHeapColumnsTest` を改名）、`BindingPatchTableTest#growingTheColumnsKeepsOldValuesAndLeavesNewSlotsUnwritten`、`Scene3DCoreTest` |
+| B7 | `InteractionChains#moveChain`（hover・active で書き込みだけ分ける） | 2 つの差分走査 | `PointerChainTest`。**不具合**: 押下中の節を外して入れ直すと `:active` を失ったまま戻らなかった（状態は節の番号で持つのに差分が入れ直した節を印し直さない）。入る鎖を全て印し直す（回帰カタログに 1 行） |
+| C1 | MOD の `HtmlNodeSerializer#deserializeSubtree`（差分の挿入は番号を復元しない） | `DomMutationRecord` の内側の `HtmlNodeSerializer`（`serialize` は死蔵）。MOD の例外表も 1 行に | `DomMutationRecordTest#insertedSubtreeKeepsItsShapeButNotTheSendersNumbers`、`TemplateElementTest`・`HtmlNodeSerializerKeyParityTest`・`PacketBandwidthTest`。MOD の内部の型の台帳を 4 行下げた |
+| C2 | `EnderScreenDelegate#resizeLoadedDocument`・`closeScreen` | 通常画面とコンテナ画面の `onClose`・`resizeWebUI` の本体。**残した**: 表示領域の欄の写しと F12/F5 ほかの薄い上書き（親クラスが `Screen` と `AbstractContainerScreen` で異なり、サブクラスが protected の欄を読む互換の制約。スロット座標も別） | `ScreenSessionLifecycleTest`、`HeadlessContainerScreenTest` |
+| C3 | `DirtyRanges`（`core.kernel.gpu.rhi`。記録・併合・面ごとの消去。範囲は 1 つの `long` に詰めて返し確保なし） | `GlDevice.Buffer`・`VkBuffer` の `dirtyLo`・`dirtyHi`・`explicitDirty` と `markDirty` の本体 | `DirtyRangesTest`（長さ 0・複数の面・写した面だけ消える・リングを回して全体の写しと一致。面の全てを消す変異で 2 件落ちる）、持ち越しの台帳に CARRY の 1 行 |
+| C4 | `ContainerBox`（幅・ブロックの大きさ・legend・内容の高さ）・`PlacedItems`（相対位置・流れの外の持ち上げ・候補の記録・塊）・`OutsideMarker.prepend`（legend を先頭へ） | `FlexFlow`・`GridFlow` の前置きと項目を置く本体。**残した**: 主軸・トラックの決め方と内容の高さの挟み方（仕様の違い）。作業の型が 2 つ増えたが `costGate` の 62 行は許容の内 | `FieldsetLegendTest#theLegendAndAbsoluteChildrenBothSurviveInEveryDisplay`、`Flex*`・`Grid*`・`FieldsetLegend*`・`WptSmokeTest` |
+| C5 | `SceneHitTest#descendPass`（子の原点・表示領域・流れの外の基準の出入り） | ブロック・浮動・行内・後描きの 4 経路の写し。**残した**: `descendForZ`・`pos0Below`（切り抜きの範囲も入れ替え、例外でも戻す復元の仕方が違う）。節ごとの配列は作らない | `SceneHitTestTest`（乱数の場面で線形の走査 `hitTestLinear` と一致）、`ViewportScrollTest`・`Sticky*`・`InteractionPipelineTest` |
+
+**調査後に増えた組**　`isAsciiLetter` の CSS の 3 つは `CssSyntax.isAsciiLetter` へ寄せた。HTML の字句解析の `isAsciiAlpha` は残す（DOM の解析器は CSS のパッケージに依らない）。`MotionTable.Element#empty` と `StyleAnimator` の作業用の写しの `empty` は残す（不変の確定値と可変の作業用の写しで型が違い、共通の型を挟む利点が無い）。ほかに残った「新しい」行は、組の一部を消して小さくなった組（`TreeBuilder`/MOD の `childHost`、`OffHeapFloatColumn`/`OffHeapIntColumn` の `check`）。
+
+**検証**: `:core:test`・`:core-gl:test`・`:core-vulkan:test` 全件（既知の揺れの `DemuxFeedTest` だけ 1 度落ち、単独で 2 回緑）、直列の `costGate`（62 行 OK）・`memoryAndLatencyGate` OK、`:mod:runGameTestServer`（5 件）。HEAD と交互 A/B（`ab-gate.ps1`・3 回の中央値）は showcase hover CPU +0.5%・showcase text +2.9%・large-list hover −3.6%・voidwave hover +1.7%（揺れの内）。`:mod:test` は 410 件中 `ServerClientLayoutParityTest#serverMutationsAndClientOperationsRenderTheSame`（seed 2・step 41）1 件が落ちるが、M8-23 の `4eaaca96` からの既存の失敗（親 `ab9a8912` は緑、`c08b2a2e` でも落ちる。差分の組み立てが文書の高さが窓を超えた後で一から組んだ版と描画要素の順を違える）で、本段では直していない。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）

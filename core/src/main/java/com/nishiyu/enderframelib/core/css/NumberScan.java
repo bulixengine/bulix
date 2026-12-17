@@ -39,7 +39,7 @@ final class NumberScan {
             if (k < n && (text.charAt(k) == '+' || text.charAt(k) == '-')) k++;
             if (k < n && isDigit(text.charAt(k))) return -1;
         }
-        while (i < n && isAsciiLetter(text.charAt(i))) i++;
+        while (i < n && CssSyntax.isAsciiLetter(text.charAt(i))) i++;
         return i == n ? unit : -1;
     }
 
@@ -80,9 +80,5 @@ final class NumberScan {
 
     private static boolean isDigit(char c) {
         return c >= '0' && c <= '9';
-    }
-
-    private static boolean isAsciiLetter(char c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
     }
 }

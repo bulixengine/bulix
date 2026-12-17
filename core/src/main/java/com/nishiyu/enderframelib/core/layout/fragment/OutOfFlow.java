@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
-import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.CssLength;
 import com.nishiyu.enderframelib.core.css.Style;
@@ -83,13 +82,6 @@ final class OutOfFlow {
     }
 
     static final Pending[] NONE = new Pending[0];
-
-    /** 流れの外に出る箱（{@code position: absolute / fixed}）か。 */
-    static boolean is(BoxNode b) {
-        if (b.kind == BoxKind.NONE || b.kind == BoxKind.TEXT) return false;
-        Position p = b.style.box.position;
-        return p == Position.ABSOLUTE || p == Position.FIXED;
-    }
 
     /**
      * 流れの外の子孫の包含ブロックになるか（{@code position} が static でない、または {@code transform}・{@code filter}・layout / paint

@@ -29,7 +29,7 @@ final class InlineItemsBuilder {
                 for (int i = 0, c = k.flow.size(); i < c; i++) add(items, k.flow.get(i), inner);
             }
             default -> {
-                if (OutOfFlow.is(k)) items.append(InlineItems.OOF, k, parentWs);
+                if (k.outOfFlowPositioned()) items.append(InlineItems.OOF, k, parentWs);
                 else if (InlineItems.splits(k)) items.append(InlineItems.SPLIT, k, parentWs);
                 else if (InlineFlow.isBreak(k)) items.append(InlineItems.BREAK, k, parentWs);
                 else if (InlineFlow.isWordBreakOpportunity(k)) items.append(InlineItems.WBR, k, parentWs);

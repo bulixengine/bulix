@@ -462,7 +462,7 @@ public final class BoxTreeCompiler {
             if (element) styles.scope().push(n, style);
             if (deepen) deep++;
             try {
-                if (counters != null && element) counters.apply(n, style, listItem(style));
+                if (counters != null && element) counters.apply(n, style, MarkerBoxes.listItem(style));
                 int mark = counters != null ? counters.mark() : 0;
                 // 疑似要素: 持ち主を解き直したとき（とカウンタを使う文書）だけ作り直し、それ以外は前回の箱のまま
                 boolean pseudos = element && PseudoBoxes.capable(n);
@@ -646,10 +646,6 @@ public final class BoxTreeCompiler {
      */
     private static Style cascaded(HtmlNode n, BoxNode prev) {
         return n.parent() == null ? Style.DEFAULT : prev.style;
-    }
-
-    private static boolean listItem(Style st) {
-        return st.box.display != null && st.box.display.listItem();
     }
 
     /** 子の並び。前回の並びのチャンクのうち、DOM の並びが同じで触れられていないものは参照のまま使う。 */

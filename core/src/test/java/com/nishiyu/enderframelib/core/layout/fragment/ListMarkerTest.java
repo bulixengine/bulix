@@ -87,6 +87,24 @@ class ListMarkerTest {
         assertEquals(List.of("3. ", "2. ", "1. "), markers(r, "g", "h", "i"));
     }
 
+    /**
+     * 番号を数える箱とマーカーを持つ箱は同じ判定（{@code display} が {@code list-item} を含む。M6a-7 A2 で 1 か所にした）: 通常の要素と
+     * {@code display} を書かない要素は数えずマーカーも持たず、{@code display: list-item} にした {@code div} は数えてマーカーを持つ。
+     * {@code display} だけを切り替えても、番号とマーカーの有無が最初から作った結果と一致する。
+     */
+    @Test
+    void numberingAndMarkersUseTheSameListItemTest() {
+        SpikeView v = view("<ol><li id=a>a</li><div id=x>x</div><x-item id=y>y</x-item>"
+                + "<div id=b style='display:list-item'>b</div><li id=c>c</li></ol>");
+        LayoutFragment r = v.frame();
+        assertEquals(java.util.Arrays.asList("1. ", null, "2. ", "3. "), markers(r, "a", "x", "b", "c"));
+        ((HtmlElement) v.byId("b")).setAttribute("style", "display:block");
+        ((HtmlElement) v.byId("x")).setAttribute("style", "display:list-item");
+        r = v.frame();
+        assertEquals(java.util.Arrays.asList("1. ", "2. ", null, "3. "), markers(r, "a", "x", "b", "c"));
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(r));
+    }
+
     @Test
     void insertingAnItemRenumbersTheFollowingItemsLikeAFreshBuild() {
         StringBuilder sb = new StringBuilder("<ol id=l>");

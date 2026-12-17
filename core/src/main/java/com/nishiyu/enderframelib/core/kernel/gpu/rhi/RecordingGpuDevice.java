@@ -222,12 +222,6 @@ public final class RecordingGpuDevice implements GpuDevice {
         @Override public void close() { }
     }
 
-    private static void checkRegion(Texture t, int x, int y, int w, int h) {
-        if (x < 0 || y < 0 || w < 0 || h < 0 || x + w > t.w || y + h > t.h) {
-            throw new IllegalArgumentException("領域がテクスチャの外: " + x + "," + y + " " + w + "x" + h + " in " + t.w + "x" + t.h);
-        }
-    }
-
     private final class Frame implements GpuFrame {
         private boolean passOpen;
         private boolean ended;
@@ -283,7 +277,7 @@ public final class RecordingGpuDevice implements GpuDevice {
             live();
             Texture t = (Texture) dst;
             t.open();
-            checkRegion(t, x, y, w, h);
+            GpuTexture.checkRegion(t, x, y, w, h);
             int bpp = t.format.bytesPerPixel, row = w * bpp;
             if (src.remaining() < row * h) throw new IllegalArgumentException("画素が足りない: " + src.remaining() + " < " + row * h);
             byte[] px = t.contents();
@@ -300,12 +294,10 @@ public final class RecordingGpuDevice implements GpuDevice {
             Texture s = (Texture) src, d = (Texture) dst;
             s.open();
             d.open();
-            if (s.format != TextureFormat.RGBA8 && s.format != TextureFormat.R8 && s.format != TextureFormat.RGBA16F) {
-                throw new UnsupportedOperationException("内容を読み書きできない形式: " + s.format);
-            }
+            GpuTexture.checkCopyable(s);
             if (s.format != d.format) throw new IllegalArgumentException("形式が違う: " + s.format + " / " + d.format);
-            checkRegion(s, region[0], region[1], region[2], region[3]);
-            checkRegion(d, region[0], region[1], region[2], region[3]);
+            GpuTexture.checkRegion(s, region[0], region[1], region[2], region[3]);
+            GpuTexture.checkRegion(d, region[0], region[1], region[2], region[3]);
             if (s.pixels != null && d.pixels != null) {
                 int bpp = s.format.bytesPerPixel, row = region[2] * bpp;
                 byte[] sp = s.pixels, dp = d.pixels;
@@ -321,7 +313,7 @@ public final class RecordingGpuDevice implements GpuDevice {
             live();
             Texture s = (Texture) src;
             s.open();
-            checkRegion(s, region[0], region[1], region[2], region[3]);
+            GpuTexture.checkRegion(s, region[0], region[1], region[2], region[3]);
             int bpp = s.format.bytesPerPixel, row = region[2] * bpp;
             if (dst.remaining() < row * region[3]) throw new IllegalArgumentException("出力が足りない");
             byte[] sp = s.contents();

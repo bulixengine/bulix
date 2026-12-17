@@ -217,9 +217,7 @@ public final class HtmlSelection implements Selection {
     }
 
     private boolean isInDocument(HtmlNode node) {
-        HtmlNode top = node;
-        while (top.parent != null) top = top.parent;
-        return top == document;
+        return TreeOps.root(node) == document;
     }
 
     private void changed() {

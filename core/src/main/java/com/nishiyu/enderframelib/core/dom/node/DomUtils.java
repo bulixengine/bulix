@@ -13,6 +13,15 @@ public class DomUtils {
      */
     public static volatile BiFunction<String, String, HtmlNode> innerHtmlParser = null;
 
+    /**
+     * 書き換えても再スタイルだけで済む属性か（{@code style}・{@code class}・{@code hidden}。カスケードの入力にしかならず、箱の木の形を変えない）。
+     * DOM を直接書き換える入口（{@code DomEdits}）とバインディングの再計算（{@code ReactiveDomBinder}）が同じ分類を読む（M6a-7 B3）。
+     * 描画だけに効くゲージの {@code value} などの分類は入口ごとに持つ。
+     */
+    public static boolean restylesOnly(String attributeName) {
+        return "style".equalsIgnoreCase(attributeName) || "class".equalsIgnoreCase(attributeName) || "hidden".equalsIgnoreCase(attributeName);
+    }
+
     // --- DOM検索・更新系 ---
 
     public static void updateAttribute(HtmlNode target, String attrName, String attrValue, boolean remove) {

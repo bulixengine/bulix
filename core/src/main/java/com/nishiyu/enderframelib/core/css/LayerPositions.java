@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * {@code background-position}・{@code mask-position} の算出値（{@code <bg-position>#}。CSS Backgrounds 3 §3.6・CSS Values 4 §8.3）を、層ごとの
@@ -67,13 +66,13 @@ public final class LayerPositions {
     static Position position(List<List<ComponentValue>> words) {
         int n = words.size();
         if (n == 1) {
-            String k = keyword(words.getFirst());
+            String k = CssSyntax.soleIdent(words.getFirst());
             if ("top".equals(k) || "bottom".equals(k)) return new Position(CENTER, axis(words.getFirst()));
             return new Position(axis(words.getFirst()), CENTER);
         }
         if (n == 2) {
             List<ComponentValue> a = words.get(0), b = words.get(1);
-            String ka = keyword(a), kb = keyword(b);
+            String ka = CssSyntax.soleIdent(a), kb = CssSyntax.soleIdent(b);
             // 縦のキーワードが先、または横のキーワードが後（top left・center left）なら入れ替える
             if ("top".equals(ka) || "bottom".equals(ka) || "left".equals(kb) || "right".equals(kb)) return new Position(axis(b), axis(a));
             return new Position(axis(a), axis(b));
@@ -83,10 +82,10 @@ public final class LayerPositions {
         Axis x = null, y = null;
         int centers = 0;
         for (int i = 0; i < n; i++) {
-            String k = keyword(words.get(i));
+            String k = CssSyntax.soleIdent(words.get(i));
             if (k == null) return ORIGIN;
             LengthResolver.CompiledLength off = null;
-            if (i + 1 < n && keyword(words.get(i + 1)) == null) off = length(words.get(++i));
+            if (i + 1 < n && CssSyntax.soleIdent(words.get(i + 1)) == null) off = length(words.get(++i));
             switch (k) {
                 case "left", "right" -> x = edge("right".equals(k), off);
                 case "top", "bottom" -> y = edge("bottom".equals(k), off);
@@ -108,7 +107,7 @@ public final class LayerPositions {
 
     /** 1 語の軸: キーワードか、始点からの長さ。 */
     private static Axis axis(List<ComponentValue> word) {
-        String k = keyword(word);
+        String k = CssSyntax.soleIdent(word);
         if (k == null) return new Axis(length(word), false);
         return switch (k) {
             case "right", "bottom" -> END;
@@ -119,11 +118,6 @@ public final class LayerPositions {
 
     private static LengthResolver.CompiledLength length(List<ComponentValue> word) {
         return LengthResolver.compile(CssSyntax.serialize(word), word);
-    }
-
-    private static String keyword(List<ComponentValue> word) {
-        CssSyntax.Token t = word.size() == 1 ? CssSyntax.tokenOf(word.getFirst()) : null;
-        return t != null && t.type() == Type.IDENT ? t.value().toLowerCase(Locale.ROOT) : null;
     }
 
     /** 層 {@code i} の位置（短いリストは繰り返す。CSS Backgrounds 3 §2.3）。値が null なら {@code 0% 0%}。 */

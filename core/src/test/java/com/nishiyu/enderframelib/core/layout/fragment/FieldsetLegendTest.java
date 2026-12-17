@@ -49,4 +49,25 @@ class FieldsetLegendTest {
             assertEquals(30, at(html, "b")[1], EPS);
         }
     }
+
+    /**
+     * 流れの外の子を持つ flex・grid・ブロックの fieldset でも、legend は置いた断片の先頭に入り、絶対配置の子も残る（M6a-7 C4: 3 つの組み方が
+     * legend を足す処理 {@code OutsideMarker#prepend} を共有する）。
+     */
+    @Test
+    void theLegendAndAbsoluteChildrenBothSurviveInEveryDisplay() {
+        for (String d : new String[]{"display:block", "display:flex", "display:grid"}) {
+            String html = "<fieldset id=f style='" + FS + "position:relative;" + d + "'><legend id=l style='" + LG + "'></legend>"
+                    + "<div id=a style='height:10px'></div><div id=x style='position:absolute;left:5px;top:7px;width:3px;height:3px'></div></fieldset>";
+            SpikeView v = new SpikeView("<html><body style='margin:0'>" + html + "</body></html>", 800, 600);
+            LayoutFragment root = v.frame();
+            assertEquals(0, SpikeView.find(root, "l")[1], EPS, d);
+            assertEquals(4 + 5, SpikeView.find(root, "x")[0], EPS, d + ": 絶対配置の子は padding-box の左上から");
+            assertEquals(4 + 7, SpikeView.find(root, "x")[1], EPS, d);
+            LayoutFragment f = InlineTextTest.frag(root, "f");
+            assertNotNull(f.oof, d);
+            assertEquals("l", f.oof[0].frag().box.node.getAttribute("id"), d + ": legend が先頭");
+            assertEquals(2, f.oof.length, d);
+        }
+    }
 }

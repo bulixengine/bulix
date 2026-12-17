@@ -124,6 +124,17 @@ public final class LayoutFragment {
         }
     }
 
+    /**
+     * 箱 {@code f} だけを原点に置いた子に持つ、箱の無い仮の根（段組の歩き手が 1 つの箱を器の並びへ切るときの根。段抜きの {@link ColumnFlow} と
+     * 流れの外の子を切る {@link OofSplit} が共有する。M6a-7 A3）。寸法は {@code f} と同じで、余白・ベースラインを持たない。
+     */
+    static LayoutFragment walkerRoot(LayoutFragment f) {
+        ChunkedFlow flow = new ChunkedFlow(new FlowChunk[]{new FlowChunk(null, f.space, new LayoutFragment[]{f}, new float[]{0}, new float[]{0},
+                f.height, 0, 0, 0, 0, false, null, null, 0)}, new float[]{0}, 0, false);
+        return new LayoutFragment(null, f.space, f.width, f.height, 0, 0, 0, 0, 0, 0, 0, false, flow, null, null, null, Float.NaN, Float.NaN, 0,
+                Floats.Space.EMPTY, null);
+    }
+
     /** 上下の余白を持たない（流れの余白と相殺しない）同じ断片（段組の中のスパナーを列の幅で組んだ断片。{@link Multicol#lift}）。 */
     LayoutFragment withoutBlockMargins() {
         return new LayoutFragment(box, space, width, height, marginLeft, 0, 0, 0, 0, insetLeft, insetTop, false, flow, lines, pending, oof,

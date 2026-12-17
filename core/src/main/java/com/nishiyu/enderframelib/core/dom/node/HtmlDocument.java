@@ -593,35 +593,22 @@ public class HtmlDocument extends HtmlNode implements Document {
     @Nullable
     @Override
     public HtmlElement querySelector(String selectors) {
-        HtmlNode found = NodeServices.get().querySelector(this, selectors);
-        return found instanceof HtmlElement he ? he : null;
+        return HtmlCollections.querySelector(this, selectors);
     }
 
     @Override
     public NodeList querySelectorAll(String selectors) {
-        List<HtmlNode> nodes = NodeServices.get().querySelectorAll(this, selectors);
-        return new HtmlCollections.StaticNodeList(nodes);
+        return HtmlCollections.querySelectorAll(this, selectors);
     }
 
     @Override
     public HTMLCollection getElementsByTagName(String qualifiedName) {
-        String query = qualifiedName != null ? qualifiedName.trim() : "";
-        boolean all = "*".equals(query);
-        return HtmlCollections.forDescendants(this, el -> all || query.equalsIgnoreCase(el.getTagName()));
+        return HtmlCollections.byTagName(this, qualifiedName);
     }
 
     @Override
     public HTMLCollection getElementsByClassName(String classNames) {
-        if (classNames == null || classNames.trim().isEmpty()) {
-            return new HtmlCollections.LiveHTMLCollection(ArrayList::new);
-        }
-        String[] targets = classNames.trim().split("\\s+");
-        return HtmlCollections.forDescendants(this, el -> {
-            for (String t : targets) {
-                if (!el.getClassList().contains(t)) return false;
-            }
-            return true;
-        });
+        return HtmlCollections.byClassName(this, classNames);
     }
 
     /**
@@ -670,72 +657,44 @@ public class HtmlDocument extends HtmlNode implements Document {
         @Nullable
         @Override
         public Element getFirstElementChild() {
-            for (HtmlNode child : children) {
-                if (child instanceof Element el) return el;
-            }
-            return null;
+            return TreeOps.firstElementChild(this);
         }
 
         @Nullable
         @Override
         public Element getLastElementChild() {
-            for (int i = children.size() - 1; i >= 0; i--) {
-                HtmlNode child = children.get(i);
-                if (child instanceof Element el) return el;
-            }
-            return null;
+            return TreeOps.lastElementChild(this);
         }
 
         @Override
         public int getChildElementCount() {
-            int count = 0;
-            for (HtmlNode child : children) {
-                if (child instanceof Element) count++;
-            }
-            return count;
+            return TreeOps.childElementCount(this);
         }
 
         @Override
         public void prepend(Node... nodes) {
-            if (nodes == null) return;
-            Node first = getFirstChild();
-            for (Node n : nodes) {
-                insertBefore(n, first);
-            }
+            TreeOps.prepend(this, nodes);
         }
 
         @Override
         public void append(Node... nodes) {
-            if (nodes == null) return;
-            for (Node n : nodes) {
-                appendChild(n);
-            }
+            TreeOps.append(this, nodes);
         }
 
         @Override
         public void replaceChildren(Node... nodes) {
-            List<HtmlNode> current = new ArrayList<>(this.children);
-            for (HtmlNode child : current) {
-                removeChild(child);
-            }
-            if (nodes != null) {
-                for (Node n : nodes) {
-                    appendChild(n);
-                }
-            }
+            TreeOps.replaceChildren(this, nodes);
         }
 
         @Nullable
         @Override
         public HtmlElement querySelector(String selectors) {
-            HtmlNode found = NodeServices.get().querySelector(this, selectors);
-            return found instanceof HtmlElement he ? he : null;
+            return HtmlCollections.querySelector(this, selectors);
         }
 
         @Override
         public NodeList querySelectorAll(String selectors) {
-            List<HtmlNode> nodes = NodeServices.get().querySelectorAll(this, selectors);
-            return new HtmlCollections.StaticNodeList(nodes);
+            return HtmlCollections.querySelectorAll(this, selectors);
         }
     }
 }

@@ -9,6 +9,7 @@ import com.nishiyu.enderframelib.core.kernel.gpu.shader.ShaderPrograms;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
+import com.nishiyu.enderframelib.core.paint.model.FilterStage;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import java.nio.ByteBuffer;
@@ -87,55 +88,6 @@ final class GpuEffects {
     private final GpuTexture[] fxSamplers = new GpuTexture[3];
 
     private static final int[] OFFSCREEN = new int[0];
-
-    /** 効果の段の種類と段（フィルターの列を段に分けたもの）。 */
-    enum StageKind { COLOR, BLUR, DROP }
-
-    static final class Stage {
-        StageKind kind;
-        float[] matrix;
-        float opacity = 1f;
-        float sigma, dx, dy;
-        int color;
-    }
-
-    private static List<Stage> stages(List<FilterOp> ops) {
-        List<Stage> out = new ArrayList<>();
-        for (FilterOp op : ops) {
-            switch (op.kind()) {
-                case COLOR_MATRIX, OPACITY -> {
-                    Stage st = out.isEmpty() || out.get(out.size() - 1).kind != StageKind.COLOR ? null : out.get(out.size() - 1);
-                    if (st == null) {
-                        st = new Stage();
-                        st.kind = StageKind.COLOR;
-                        out.add(st);
-                    }
-                    if (op.matrix() == null) {
-                        st.opacity *= op.amount();
-                    } else {
-                        st.matrix = st.matrix == null ? op.matrix()
-                                : FilterOp.optimize(List.of(FilterOp.color(st.matrix), FilterOp.color(op.matrix()))).get(0).matrix();
-                    }
-                }
-                case BLUR -> {
-                    Stage st = new Stage();
-                    st.kind = StageKind.BLUR;
-                    st.sigma = op.amount();
-                    out.add(st);
-                }
-                case DROP_SHADOW -> {
-                    Stage st = new Stage();
-                    st.kind = StageKind.DROP;
-                    st.sigma = op.amount();
-                    st.dx = op.dx();
-                    st.dy = op.dy();
-                    st.color = op.color();
-                    out.add(st);
-                }
-            }
-        }
-        return out;
-    }
 
     /**
      * グループ 1 つを閉じるまでに同時に借りる作業用の層の数の上限（グループの層・マスク・効果の段の途中・切り抜き・背景の写し。M9-2H）。
@@ -245,13 +197,13 @@ final class GpuEffects {
         List<GpuTexture> temps = groupTemps;
         temps.clear();
         GpuTexture cur = e.layer;
-        List<Stage> stages = e.filters.isEmpty() ? List.of() : stages(e.filters);
+        List<FilterStage> stages = e.filters.isEmpty() ? List.of() : FilterStage.of(e.filters);
         float[] finalMatrix = null;
         float finalOpacity = e.opacity;
-        if (!stages.isEmpty() && stages.get(stages.size() - 1).kind == StageKind.COLOR) {
-            Stage last = stages.remove(stages.size() - 1);
-            finalMatrix = last.matrix;
-            finalOpacity *= last.opacity;
+        if (!stages.isEmpty() && stages.get(stages.size() - 1).kind() == FilterStage.COLOR) {
+            FilterStage last = stages.remove(stages.size() - 1);
+            finalMatrix = last.matrix();
+            finalOpacity *= last.opacity();
         }
         boolean bounded = gpu.boundedLayers && !e.unbounded && (e.extras == null || e.extras.clip() == null) && stages.size() <= 1;
         if (!bounded || e.mask != null) gpu.ensureCleared(e);
@@ -269,7 +221,7 @@ final class GpuEffects {
             for (GpuTexture t : temps) gpu.releaseLayer(t);
             return;
         }
-        for (Stage st : stages) {
+        for (FilterStage st : stages) {
             GpuTexture next = runStage(st, cur, e.map, temps, region);
             if (next == null) break;
             cur = next;
@@ -322,16 +274,16 @@ final class GpuEffects {
     }
 
     private void applyBackdropFilter(GpuRenderBackend.Entry e, List<GpuTexture> temps) {
-        List<Stage> bstages = stages(e.extras.backdrop());
+        List<FilterStage> bstages = FilterStage.of(e.extras.backdrop());
         int[] shape = gpu.boundedLayers && bstages.size() == 1 ? backdropDeviceBounds(e) : null;
         if (shape == OFFSCREEN) return;
         int[] copyRegion = null;
         if (shape != null) {
             int margin = 0;
-            Stage st = bstages.get(0);
-            if (st.kind != StageKind.COLOR) {
-                float sx = st.sigma * (float) Math.hypot(e.map[0], e.map[1]);
-                float sy = st.sigma * (float) Math.hypot(e.map[2], e.map[3]);
+            FilterStage st = bstages.get(0);
+            if (st.kind() != FilterStage.COLOR) {
+                float sx = st.sigma() * (float) Math.hypot(e.map[0], e.map[1]);
+                float sy = st.sigma() * (float) Math.hypot(e.map[2], e.map[3]);
                 margin = (int) Math.ceil(3.5f * Math.max(sx, sy)) + 4;
             }
             copyRegion = clampInts(new int[]{shape[0] - margin, shape[1] - margin, shape[2] + margin, shape[3] + margin});
@@ -342,9 +294,9 @@ final class GpuEffects {
         else touchUnbounded();
         temps.add(orig);
         GpuTexture filtered = onCanvas(orig, temps); // 加工する背景は塗りの色の上、混ぜる元は根のグループのまま（LayerFx#backdrop と同じ）
-        for (Stage st : bstages) {
+        for (FilterStage st : bstages) {
             int[] out = shape == null ? null : shape.clone();
-            GpuTexture next = st.kind == StageKind.BLUR ? blur(st.sigma, filtered, e.map, temps, out, false)
+            GpuTexture next = st.kind() == FilterStage.BLUR ? blur(st.sigma(), filtered, e.map, temps, out, false)
                     : runStage(st, filtered, e.map, temps, out);
             if (next == null) break;
             filtered = next;
@@ -385,38 +337,38 @@ final class GpuEffects {
         return bd;
     }
 
-    private GpuTexture runStage(Stage st, GpuTexture in, double[] m, List<GpuTexture> temps, int[] region) {
-        switch (st.kind) {
-            case COLOR -> {
+    private GpuTexture runStage(FilterStage st, GpuTexture in, double[] m, List<GpuTexture> temps, int[] region) {
+        switch (st.kind()) {
+            case FilterStage.COLOR -> {
                 GpuTexture out = gpu.acquireLayer();
                 if (out == null) return null;
                 temps.add(out);
                 resetFx(1);
-                fxOpacity = st.opacity;
+                fxOpacity = st.opacity();
                 fxMaskMode = 0;
-                setMatrix(st.matrix);
+                setMatrix(st.matrix());
                 drawFx(out, false, in, null, null, null);
                 return out;
             }
-            case BLUR -> {
-                return blur(st.sigma, in, m, temps, region, true);
+            case FilterStage.BLUR -> {
+                return blur(st.sigma(), in, m, temps, region, true);
             }
             default -> {
                 int[] inRegion = region == null ? null : region.clone();
-                GpuTexture blurred = blur(st.sigma, in, m, temps, region, true);
+                GpuTexture blurred = blur(st.sigma(), in, m, temps, region, true);
                 if (blurred == null) return null;
                 GpuTexture out = gpu.acquireLayer();
                 if (out == null) return null;
                 temps.add(out);
-                float ox = (float) (m[0] * st.dx + m[2] * st.dy);
-                float oy = (float) (m[1] * st.dx + m[3] * st.dy);
+                float ox = (float) (m[0] * st.dx() + m[2] * st.dy());
+                float oy = (float) (m[1] * st.dx() + m[3] * st.dy());
                 resetFx(3);
                 fxOffX = ox / blurred.width(); // 引く層の物理寸法の割合（M9-2H）
                 fxOffY = oy / blurred.height();
-                fxShadowR = ((st.color >>> 16) & 0xFF) / 255f;
-                fxShadowG = ((st.color >>> 8) & 0xFF) / 255f;
-                fxShadowB = (st.color & 0xFF) / 255f;
-                fxShadowA = ((st.color >>> 24) & 0xFF) / 255f;
+                fxShadowR = ((st.color() >>> 16) & 0xFF) / 255f;
+                fxShadowG = ((st.color() >>> 8) & 0xFF) / 255f;
+                fxShadowB = (st.color() & 0xFF) / 255f;
+                fxShadowA = ((st.color() >>> 24) & 0xFF) / 255f;
                 int[] sc = null;
                 if (region != null) {
                     int sx0 = Math.max(0, Math.min(region[0] + Math.round(ox), inRegion[0]));

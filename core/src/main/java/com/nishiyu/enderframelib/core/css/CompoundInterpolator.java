@@ -76,7 +76,7 @@ final class CompoundInterpolator {
         if (i < n && s.charAt(i) == '%') {
             i++;
         } else {
-            while (i < n && isAsciiLetter(s.charAt(i))) i++;
+            while (i < n && CssSyntax.isAsciiLetter(s.charAt(i))) i++;
         }
         if (i != n) return false;
         if (numberEnd != n) return true; // 単位・% のある値
@@ -86,10 +86,6 @@ final class CompoundInterpolator {
 
     private static boolean isDigit(char c) {
         return c >= '0' && c <= '9';
-    }
-
-    private static boolean isAsciiLetter(char c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
     }
 
     /** 数式の関数 1 つ（{@code calc(…)}・{@code min(…)}・{@code max(…)}・{@code clamp(…)}）か。 */
@@ -325,7 +321,7 @@ final class CompoundInterpolator {
     /** 角度を度にする（単位の表は {@link CssUnits}。以前は語尾で読み、{@code grad} を {@code rad} と取り違えて捨てていた）。 */
     private static Double degrees(String s) {
         List<CssSyntax.ComponentValue> v = CssSyntax.trim(CssSyntax.parseComponentValues(s));
-        CssSyntax.Token t = v.size() == 1 ? CssSyntax.tokenOf(v.getFirst()) : null;
+        CssSyntax.Token t = CssSyntax.soleToken(v);
         if (t == null) return null;
         if (t.type() == CssSyntax.Type.NUMBER) return t.number() == 0 ? 0.0 : null;
         return t.type() == CssSyntax.Type.DIMENSION ? CssUnits.degrees(t.number(), t.unit()) : null;

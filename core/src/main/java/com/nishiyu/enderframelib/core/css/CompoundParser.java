@@ -332,7 +332,7 @@ final class CompoundParser {
                     List<List<ComponentValue>> idents = CssSyntax.splitOnWhitespace(CssSyntax.trim(args));
                     if (idents.isEmpty()) invalidate();
                     for (int k = 0; k < idents.size(); k++) {
-                        Token t = idents.get(k).size() == 1 ? CssSyntax.tokenOf(idents.get(k).getFirst()) : null;
+                        Token t = CssSyntax.soleToken(idents.get(k));
                         if (t == null || t.type() != Type.IDENT) invalidate();
                         else CssSerialization.appendIdentifier(k == 0 ? rest : rest.append(' '), t.value());
                     }

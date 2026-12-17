@@ -1,24 +1,19 @@
 package com.nishiyu.enderframelib.core.kernel.memory;
 
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.VarHandle;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * Off-Heap の SoA 列。標準 JDK 21 のダイレクト {@link ByteBuffer} と
- * {@link MethodHandles#byteBufferViewVarHandle} だけで作る（Panama FFM のプレビュー API も
- * JVM フラグも要らない）。C2 は static final の VarHandle アクセスを単発のロード/ストアに展開する。
+ * Off-Heap の SoA 列の確保。標準 JDK 21 のダイレクト {@link ByteBuffer} だけで作る（Panama FFM のプレビュー API も JVM フラグも要らない）。
+ * 列そのものは {@link OffHeapFloatColumn}・{@link OffHeapIntColumn} で、読み書きは {@code byteBufferViewVarHandle} の static final の
+ * VarHandle（C2 は単発のロード/ストアに展開する）。
  *
- * <p>先頭は 64 バイト境界（キャッシュライン）に揃え、0 クリアされる。添字が範囲外なら例外。</p>
- *
- * <p>使うのはバインディングの直接書き込みの列（{@code BindingPatchTable}）だけ。節の木の形と Bloom を写していた
- * {@code int} / {@code long} の列は、M5-1 で番号の空間（{@code NodeIds}）から写しを無くしたときに消した。</p>
+ * <p>先頭は 64 バイト境界（キャッシュライン）に揃え、0 クリアされる。以前はここにも入れ子の {@code float} 列があり、バインディングの直接書き込みの
+ * 列（{@code BindingPatchTable}）だけが使っていた。{@link OffHeapFloatColumn} と確保・読み書き・一括の写し・境界検査が重なるので、M6a-7 B6 で
+ * 1 つにした。</p>
  */
 public final class OffHeapColumns {
     public static final int ALIGNMENT = 64;
-
-    private static final VarHandle FLOATS = MethodHandles.byteBufferViewVarHandle(float[].class, ByteOrder.nativeOrder());
 
     private OffHeapColumns() {}
 
@@ -28,24 +23,5 @@ public final class OffHeapColumns {
         ByteBuffer raw = ByteBuffer.allocateDirect((int) bytes + ALIGNMENT);
         int offset = (ALIGNMENT - raw.alignmentOffset(0, ALIGNMENT)) & (ALIGNMENT - 1); // 境界まで進める量（alignedSlice は末尾も切り詰めるので使わない）
         return raw.slice(offset, (int) bytes).order(ByteOrder.nativeOrder());
-    }
-
-    /** {@code float} の列。 */
-    public static final class Floats {
-        private final ByteBuffer buf;
-        private final int length;
-
-        public Floats(int length) {
-            this.length = length;
-            this.buf = allocateAligned(4L * length);
-        }
-
-        public int length() { return length; }
-        public float get(int i) { return (float) FLOATS.get(buf, check(i) << 2); }
-        public void set(int i, float v) { FLOATS.set(buf, check(i) << 2, v); }
-        public void fill(float v) { for (int i = 0; i < length; i++) FLOATS.set(buf, i << 2, v); }
-        public void copyFrom(float[] src, int n) { buf.asFloatBuffer().put(0, src, 0, n); }
-        public boolean isAligned() { return buf.alignmentOffset(0, ALIGNMENT) == 0; }
-        private int check(int i) { if (i < 0 || i >= length) throw new IndexOutOfBoundsException(i); return i; }
     }
 }

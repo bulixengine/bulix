@@ -259,6 +259,20 @@ public final class CssSyntax {
         return v instanceof Preserved p ? p.token() : null;
     }
 
+    /** 成分値の列がただ 1 つの字句なら、その字句（関数・括弧の塊や 2 つ以上の値なら null）。 */
+    public static Token soleToken(List<ComponentValue> values) {
+        return values.size() == 1 ? tokenOf(values.getFirst()) : null;
+    }
+
+    /**
+     * 成分値の列がただ 1 つの識別子なら、それを {@link Locale#ROOT} で小文字にした語（それ以外は null）。背景の層の位置・大きさ・敷き方・箱、
+     * 変形の原点、マスクの合成が 1 語のキーワードを読む口（M6a-7 A5。既定値は読み手ごとに持つ）。
+     */
+    public static String soleIdent(List<ComponentValue> values) {
+        Token t = soleToken(values);
+        return t != null && t.type() == Type.IDENT ? t.value().toLowerCase(Locale.ROOT) : null;
+    }
+
     /** 前後の空白を除いた部分列。 */
     public static List<ComponentValue> trim(List<ComponentValue> values) {
         int from = 0;
@@ -560,4 +574,8 @@ public final class CssSyntax {
         return out;
     }
 
+    /** ASCII の英字か（単位・関数名の字句。CSS の数値と単位の切り出しが共有する。M6a-7）。 */
+    static boolean isAsciiLetter(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    }
 }

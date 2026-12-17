@@ -35,7 +35,7 @@ public final class MaskModes {
         Mode[] modes = new Mode[Math.max(1, layers.size())];
         for (int i = 0; i < modes.length; i++) {
             List<ComponentValue> l = i < layers.size() ? CssSyntax.trim(layers.get(i)) : List.of();
-            CssSyntax.Token t = l.size() == 1 ? CssSyntax.tokenOf(l.getFirst()) : null;
+            CssSyntax.Token t = CssSyntax.soleToken(l);
             String w = t != null && t.type() == Type.IDENT ? t.value() : "";
             modes[i] = w.equalsIgnoreCase("luminance") ? Mode.LUMINANCE : w.equalsIgnoreCase("alpha") ? Mode.ALPHA : Mode.MATCH_SOURCE;
         }

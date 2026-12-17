@@ -38,6 +38,33 @@ public interface GpuTexture extends AutoCloseable {
     @Override
     void close();
 
+    /**
+     * 内容を読み書き（{@code writePixels}・{@code readPixels}）できる形式か確かめる: RGBA8・R8 の単一サンプルだけ（実装の共通の検査。
+     * M6a-7 B5）。{@code samples} は実装が持つサンプル数。
+     */
+    static void checkContent(GpuTexture t, int samples) {
+        TextureFormat f = t.format();
+        if ((f != TextureFormat.RGBA8 && f != TextureFormat.R8) || samples > 1) {
+            throw new UnsupportedOperationException("内容を読み書きできない形式: " + f);
+        }
+    }
+
+    /** コピー・MSAA の解決の元にできる形式か確かめる。形式を問わない画素の移動なので、内容を読み書きできない RGBA16F（Bloom の HDR）も通す。 */
+    static void checkCopyable(GpuTexture t) {
+        TextureFormat f = t.format();
+        if (f != TextureFormat.RGBA8 && f != TextureFormat.R8 && f != TextureFormat.RGBA16F) {
+            throw new UnsupportedOperationException("内容を読み書きできない形式: " + f);
+        }
+    }
+
+    /** 領域 {@code (x, y, w, h)} が使う範囲（{@link #usedWidth}×{@link #usedHeight}。物理寸法ではない）の中か確かめる。 */
+    static void checkRegion(GpuTexture t, int x, int y, int w, int h) {
+        int uw = t.usedWidth(), uh = t.usedHeight();
+        if (x < 0 || y < 0 || w < 0 || h < 0 || x + w > uw || y + h > uh) {
+            throw new IllegalArgumentException("領域がテクスチャの外: " + x + "," + y + " " + w + "x" + h + " in " + uw + "x" + uh);
+        }
+    }
+
     /** {@link #use} の引数を確かめる（実装の共通の検査）。 */
     static void checkUse(GpuTexture t, int w, int h) {
         if (w < 1 || h < 1 || w > t.width() || h > t.height()) {

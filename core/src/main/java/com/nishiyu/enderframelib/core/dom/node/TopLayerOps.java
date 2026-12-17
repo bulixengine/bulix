@@ -8,14 +8,8 @@ final class TopLayerOps {
 
     private TopLayerOps() {}
 
-    private static HtmlDocument documentOf(HtmlElement el) {
-        HtmlNode root = el;
-        while (root.parent != null) root = root.parent;
-        return root instanceof HtmlDocument doc ? doc : null;
-    }
-
     private static DocumentState stateOf(HtmlElement el) {
-        HtmlDocument doc = documentOf(el);
+        HtmlDocument doc = DocumentLink.connected(el);
         return doc != null ? doc.interactionState() : null;
     }
 
@@ -30,7 +24,7 @@ final class TopLayerOps {
 
     static void showModal(HtmlElement el) {
         if (!isDialog(el) || el.hasAttribute("open")) return;
-        HtmlDocument doc = documentOf(el);
+        HtmlDocument doc = DocumentLink.connected(el);
         DocumentState st = doc != null ? doc.interactionState() : null;
         el.setAttribute("open", "");
         if (st != null) st.setModal(el, true);

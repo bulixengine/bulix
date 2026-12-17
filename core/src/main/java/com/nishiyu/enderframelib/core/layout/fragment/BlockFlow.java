@@ -218,7 +218,7 @@ final class BlockFlow implements FormattingEngine {
             ChunkBuilder b = new ChunkBuilder(c.size(), s);
             for (int i = 0, n = c.size(); i < n; i++) {
                 BoxNode child = c.get(i);
-                if (OutOfFlow.is(child)) { b.addOutOfFlow(child); continue; }
+                if (child.outOfFlowPositioned()) { b.addOutOfFlow(child); continue; }
                 if (!child.kind.blockLevel()) continue; // 畳まれる空白・display: none
                 b.add(cache.layout(child, s.childSpace(child, base, pct), cur.find(child), s), 0);
             }
@@ -276,7 +276,7 @@ final class BlockFlow implements FormattingEngine {
         int seg = 0; // run の内容のうち、インラインの中のブロックで割って置き終えた区間の数（次に組む区間）
         for (BoxNode child : kids.toList()) {
             if (child.kind == BoxKind.NONE || child == skip) continue; // skip: fieldset の描画される legend
-            if (OutOfFlow.is(child)) {
+            if (child.outOfFlowPositioned()) {
                 flushRun(st, run, seg, base, pct.percentHeightBase, b, exc, s);
                 seg = 0;
                 b.addOutOfFlow(child);
@@ -512,7 +512,7 @@ final class BlockFlow implements FormattingEngine {
         } else {
             List<BoxNode> run = new ArrayList<>();
             for (BoxNode child : kids.toList()) {
-                if (child.kind == BoxKind.NONE || OutOfFlow.is(child)) continue;
+                if (child.kind == BoxKind.NONE || child.outOfFlowPositioned()) continue;
                 if (!child.kind.blockLevel()) { run.add(child); continue; }
                 if (!run.isEmpty()) {
                     MinMaxSizes m = InlineFlow.minMax(run, st, kidCtx, s);

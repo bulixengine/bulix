@@ -270,7 +270,7 @@ public final class CssMath {
 
     private static String soleIdent(List<ComponentValue> arg) {
         List<ComponentValue> t = CssSyntax.trim(arg);
-        Token tok = t.size() == 1 ? CssSyntax.tokenOf(t.getFirst()) : null;
+        Token tok = CssSyntax.soleToken(t);
         return tok != null && tok.is(Type.IDENT) ? tok.value().toLowerCase(Locale.ROOT) : null;
     }
 

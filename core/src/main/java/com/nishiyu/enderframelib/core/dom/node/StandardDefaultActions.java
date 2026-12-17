@@ -33,7 +33,7 @@ public class StandardDefaultActions {
     private static void handleClick(HtmlNode target, DefaultActionContext ctx) {
         // Popover: 外側のクリックで auto の popover を閉じ（light dismiss）、popovertarget の要素は開閉する（HTML §6.12）
         HtmlNode invoker = popoverInvoker(target);
-        HtmlNode invoked = invoker != null ? getRoot(invoker).getElementById(invoker.attrs.get("popovertarget")) : null;
+        HtmlNode invoked = invoker != null ? TreeOps.root(invoker).getElementById(invoker.attrs.get("popovertarget")) : null;
         lightDismiss(target, invoked);
         if (invoker != null && invoked instanceof com.nishiyu.enderframelib.core.dom.node.HtmlElement pop
                 && pop.hasAttribute("popover")) {
@@ -72,7 +72,7 @@ public class StandardDefaultActions {
             if (!isFormControl(target)) {
                 if (labelNode.attrs.containsKey("for")) {
                     String targetId = labelNode.attrs.get("for");
-                    HtmlNode root = getRoot(labelNode);
+                    HtmlNode root = TreeOps.root(labelNode);
                     HtmlNode control = root.getElementById(targetId);
                     if (control != null && ctx != null) {
                         ctx.dispatchClickTo(control);
@@ -110,7 +110,7 @@ public class StandardDefaultActions {
                     String name = target.attrs.get("name");
                     if (name != null && !name.isEmpty()) {
                         // 同じ name を持つ他の radio を解除
-                        HtmlNode root = getRoot(target);
+                        HtmlNode root = TreeOps.root(target);
                         List<HtmlNode> radios = new ArrayList<>();
                         findRadiosByName(root, name, radios);
                         for (HtmlNode r : radios) {
@@ -235,7 +235,7 @@ public class StandardDefaultActions {
     /** クリックが表示中の auto popover の外（かつ、その popover を開閉するボタンの外）なら閉じる。 */
     private static void lightDismiss(HtmlNode clicked, HtmlNode invokedByClick) {
         List<com.nishiyu.enderframelib.core.dom.node.HtmlElement> open = new ArrayList<>();
-        collectDismissable(getRoot(clicked), open);
+        collectDismissable(TreeOps.root(clicked), open);
         for (var el : open) {
             if (!isAutoPopover(el) || "dialog".equalsIgnoreCase(el.tag) && el.isModalOpen()) continue;
             if (contains(el, clicked) || el == invokedByClick) continue;
@@ -246,7 +246,7 @@ public class StandardDefaultActions {
     /** Esc: いちばん手前（文書順で最後）の popover かモーダル dialog を閉じる。dialog は先に cancel を送り、止められたら閉じない。 */
     private static void closeTopmostOnEscape(HtmlNode target) {
         List<com.nishiyu.enderframelib.core.dom.node.HtmlElement> open = new ArrayList<>();
-        collectDismissable(getRoot(target), open);
+        collectDismissable(TreeOps.root(target), open);
         if (open.isEmpty()) return;
         var top = open.get(open.size() - 1);
         if ("dialog".equalsIgnoreCase(top.tag) && top.isModalOpen()) {
@@ -275,12 +275,6 @@ public class StandardDefaultActions {
             cur = cur.parent;
         }
         return null;
-    }
-
-    private static HtmlNode getRoot(HtmlNode node) {
-        HtmlNode cur = node;
-        while (cur.parent != null) cur = cur.parent;
-        return cur;
     }
 
     private static HtmlNode findFirstFormControl(HtmlNode root) {

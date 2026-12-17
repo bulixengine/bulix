@@ -30,9 +30,8 @@ public final class MaskComposites {
         byte[] ops = new byte[Math.max(1, layers.size())];
         for (int i = 0; i < ops.length; i++) {
             List<ComponentValue> item = i < layers.size() ? CssSyntax.trim(layers.get(i)) : List.of();
-            CssSyntax.Token t = item.size() == 1 ? CssSyntax.tokenOf(item.getFirst()) : null;
-            String word = t != null && t.type() == Type.IDENT ? t.value().toLowerCase(java.util.Locale.ROOT) : "";
-            ops[i] = switch (word) {
+            String word = CssSyntax.soleIdent(item);
+            ops[i] = switch (word == null ? "" : word) {
                 case "subtract" -> SUBTRACT;
                 case "intersect" -> INTERSECT;
                 case "exclude" -> EXCLUDE;

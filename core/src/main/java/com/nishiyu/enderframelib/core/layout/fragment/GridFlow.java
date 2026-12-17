@@ -66,17 +66,10 @@ final class GridFlow implements FormattingEngine {
     @Override
     public LayoutFragment layout(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
-        float cbw = space.availableWidth;
-        BoxGeometry g = new BoxGeometry(st, space.edgeBase(), s);
-        BoxSizing.Inline in = BoxSizing.inFlowWidth(node, space, g, s); // 幅と auto の余白（共通のサイジング核。M8-1）
-        float w = in.width(), ml = in.marginLeft();
-        float cw = Math.max(0, w - g.hdec());
-        BoxSizing.Block bs = BoxSizing.blockSize(node, space, g, w, true, s); // aspect-ratio の高さは内容の高さの下限
-        float fixedH = bs.fixed();
-        BoxNode legend = FieldsetLegend.of(node);
-        FieldsetLegend.Placed lp = legend == null ? null : FieldsetLegend.place(legend, g, cw, prior, s);
-        float spill = lp == null ? 0 : lp.spill();
-        float ch = Float.isNaN(fixedH) ? Float.NaN : Math.max(0, fixedH - g.vdec() - spill);
+        ContainerBox cb = ContainerBox.of(node, space, prior, s); // 幅・ブロックの大きさ・legend（flex と共有。M6a-7 C4）
+        BoxGeometry g = cb.g();
+        float w = cb.width(), cw = cb.cw(), spill = cb.spill(), ch = cb.ch();
+        BoxSizing.Block bs = cb.bs();
 
         List<BoxNode> outOfFlow = new ArrayList<>();
         GridSubgrid.Tracks sub = space.subgrid();
@@ -120,27 +113,15 @@ final class GridFlow implements FormattingEngine {
         boolean rtl = st.facts.rtl;
         for (GridItem it : grid.items) align(it, st, colSizes, rowSizes, colOff, rowOff, grid, cw, innerH, rtl, s);
 
-        float insetL = g.bL + g.pL, insetT = g.bT + g.pT + spill;
+        float insetL = cb.insetLeft(), insetT = cb.insetTop();
         int n = grid.items.size();
-        LayoutFragment[] frags = new LayoutFragment[n];
-        float[] xs = new float[n], ys = new float[n];
-        LayoutFragment[][] slots = null;
         List<OutOfFlow.Pending> pend = new ArrayList<>();
+        PlacedItems placedItems = new PlacedItems(n, pend, insetL, insetT); // 項目を置く（flex と共有。M6a-7 C4）
         for (int i = 0; i < n; i++) {
-            GridItem it = grid.items.get(i);
-            frags[i] = it.frag;
-            float[] rel = OutOfFlow.relativeOffset(it.frag, s); // % の基準は項目の領域（項目の包含ブロック。CSS Grid 2 §9）
-            xs[i] = LayoutUnit.snap(it.x + (rel != null ? rel[0] : 0));
-            ys[i] = LayoutUnit.snap(it.y + (rel != null ? rel[1] : 0));
-            if (it.frag.pending != null) for (OutOfFlow.Pending p : it.frag.pending) pend.add(p.lift(insetL + xs[i], insetT + ys[i], it.frag.box));
-            LayoutFragment[] used = it.slots.used(it.frag);
-            if (used != null) {
-                if (slots == null) slots = new LayoutFragment[n][];
-                slots[i] = used;
-            }
+            GridItem it = grid.items.get(i); // 相対位置の % の基準は項目の領域（項目の包含ブロック。CSS Grid 2 §9）
+            placedItems.place(i, it.frag, it.x, it.y, it.slots, s);
         }
-        FlowChunk fc = new FlowChunk(null, null, frags, xs, ys, LayoutUnit.snap(innerH), 0, 0, 0, 0, false, slots, null, 0);
-        ChunkedFlow cf = new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false);
+        ChunkedFlow cf = placedItems.flow(LayoutUnit.snap(innerH));
         Anchors anchors = Anchors.of(cf, null, insetL, insetT, st.facts.rtl);
         PlacedFragment[] oof = null;
         List<PlacedFragment> placed = new ArrayList<>();
@@ -148,14 +129,9 @@ final class GridFlow implements FormattingEngine {
                 .place(outOfFlow, pend, insetL, insetT, cw, innerH, prior, anchors, placed, s);
         if (!placed.isEmpty()) oof = placed.toArray(new PlacedFragment[0]);
         up = OutOfFlow.withEscaped(up, oof); // 置いた箱の中の fixed も上へ渡す
-        if (lp != null) { // fieldset の描画される legend は置いた断片として持つ（FieldsetLegend）
-            PlacedFragment[] all = new PlacedFragment[1 + (oof == null ? 0 : oof.length)];
-            all[0] = lp.frag();
-            if (oof != null) System.arraycopy(oof, 0, all, 1, oof.length);
-            oof = all;
-        }
+        oof = cb.withLegend(oof); // fieldset の描画される legend は置いた断片として持つ（FieldsetLegend）
         boolean central = Baselines.central(st, s.writingMode());
-        return new LayoutFragment(node, space, w, h, LayoutUnit.snap(ml), Math.max(0, g.mT), Math.min(0, g.mT),
+        return new LayoutFragment(node, space, w, h, LayoutUnit.snap(cb.marginLeft()), Math.max(0, g.mT), Math.min(0, g.mT),
                 Math.max(0, g.mB), Math.min(0, g.mB), insetL, insetT, false,
                 cf, null, up, oof, GridBaselines.container(grid.items, true, insetT, central, s),
                 GridBaselines.container(grid.items, false, insetT, central, s), Baselines.OWN_KIND, Floats.Space.EMPTY, null);
@@ -181,11 +157,11 @@ final class GridFlow implements FormattingEngine {
         BoxNode legend = FieldsetLegend.of(node);
         for (BoxNode k : node.flow.toList()) {
             if (k.kind == BoxKind.NONE || k.collapsibleWhitespace() || k == legend) continue;
-            if (outOfFlow != null && OutOfFlow.is(k)) {
+            if (outOfFlow != null && k.outOfFlowPositioned()) {
                 outOfFlow.add(k);
                 continue;
             }
-            if (OutOfFlow.is(k)) continue;
+            if (k.outOfFlowPositioned()) continue;
             kids.add(k);
         }
         kids.sort((a, b) -> Integer.compare(Style.integer(a.style.flexGrid.order, 0), Style.integer(b.style.flexGrid.order, 0)));

@@ -77,7 +77,7 @@ final class BreakRules {
      */
     static boolean nestable(LayoutFragment f, LayoutSession s) {
         BoxNode b = f.box;
-        if (b == null || f.height <= 0 || f.oof != null || f.space.extras != null || !b.kind.blockLevel() || Floats.is(b) || OutOfFlow.is(b)) {
+        if (b == null || f.height <= 0 || f.oof != null || f.space.extras != null || !b.kind.blockLevel() || Floats.is(b) || b.outOfFlowPositioned()) {
             return false;
         }
         return Multicol.is(b.style) && FormattingEngine.of(b, s.writingMode()) == BlockFlow.INSTANCE && splitsInside(b.style) && !avoidsInside(b.style);

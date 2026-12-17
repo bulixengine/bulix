@@ -16,9 +16,7 @@ final class DocumentLink {
 
     /** 節が属する木の根が {@link HtmlDocument} ならそれ。切り離された木では null。 */
     static HtmlDocument connected(HtmlNode n) {
-        HtmlNode top = n;
-        while (top.parent != null) top = top.parent;
-        return top instanceof HtmlDocument doc ? doc : null;
+        return TreeOps.root(n) instanceof HtmlDocument doc ? doc : null;
     }
 
     /** 節の文書: 自分が文書ならそれ、無ければ自分か祖先に結んだ文書（{@code createElement} の持ち主）か、祖先の文書。 */

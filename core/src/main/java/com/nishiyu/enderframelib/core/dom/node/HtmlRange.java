@@ -67,7 +67,7 @@ public final class HtmlRange implements Range {
     @Override
     public void setStart(Node node, int offset) {
         HtmlNode n = checkBoundary(node, offset);
-        if (root(n) != root(startNode) || compare(n, offset, endNode, endOffset) > 0) {
+        if (TreeOps.root(n) != TreeOps.root(startNode) || compare(n, offset, endNode, endOffset) > 0) {
             endNode = n;
             endOffset = offset;
         }
@@ -78,7 +78,7 @@ public final class HtmlRange implements Range {
     @Override
     public void setEnd(Node node, int offset) {
         HtmlNode n = checkBoundary(node, offset);
-        if (root(n) != root(startNode) || compare(n, offset, startNode, startOffset) < 0) {
+        if (TreeOps.root(n) != TreeOps.root(startNode) || compare(n, offset, startNode, startOffset) < 0) {
             startNode = n;
             startOffset = offset;
         }
@@ -146,7 +146,7 @@ public final class HtmlRange implements Range {
             throw new DOMException("The comparison method provided must be one of START_TO_START, START_TO_END, END_TO_END, END_TO_START.", "NotSupportedError");
         }
         if (!(sourceRange instanceof HtmlRange other)) throw new IllegalArgumentException("Range must be an HtmlRange");
-        if (root(startNode) != root(other.startNode)) {
+        if (TreeOps.root(startNode) != TreeOps.root(other.startNode)) {
             throw new DOMException("The two Ranges are not in the same tree.", "WrongDocumentError");
         }
         HtmlNode thisNode, otherNode;
@@ -163,14 +163,14 @@ public final class HtmlRange implements Range {
     @Override
     public boolean isPointInRange(Node node, int offset) {
         HtmlNode n = checkBoundary(node, offset);
-        if (root(n) != root(startNode)) return false;
+        if (TreeOps.root(n) != TreeOps.root(startNode)) return false;
         return compare(n, offset, startNode, startOffset) >= 0 && compare(n, offset, endNode, endOffset) <= 0;
     }
 
     @Override
     public short comparePoint(Node node, int offset) {
         HtmlNode n = checkBoundary(node, offset);
-        if (root(n) != root(startNode)) throw new DOMException("The node is not in the same tree as the Range.", "WrongDocumentError");
+        if (TreeOps.root(n) != TreeOps.root(startNode)) throw new DOMException("The node is not in the same tree as the Range.", "WrongDocumentError");
         if (compare(n, offset, startNode, startOffset) < 0) return -1;
         if (compare(n, offset, endNode, endOffset) > 0) return 1;
         return 0;
@@ -179,7 +179,7 @@ public final class HtmlRange implements Range {
     @Override
     public boolean intersectsNode(Node node) {
         HtmlNode n = (HtmlNode) node;
-        if (root(n) != root(startNode)) return false;
+        if (TreeOps.root(n) != TreeOps.root(startNode)) return false;
         HtmlNode p = n.parent;
         if (p == null) return true;
         int offset = indexOf(n);
@@ -445,7 +445,7 @@ public final class HtmlRange implements Range {
     // ---- 手順の部品
 
     private boolean isContained(HtmlNode node) {
-        if (node == null || root(node) != root(startNode)) return false;
+        if (node == null || TreeOps.root(node) != TreeOps.root(startNode)) return false;
         return compare(node, 0, startNode, startOffset) > 0 && compare(node, length(node), endNode, endOffset) < 0;
     }
 
@@ -488,11 +488,6 @@ public final class HtmlRange implements Range {
             throw new DOMException("The offset " + offset + " is larger than the node's length (" + length(n) + ").", "IndexSizeError");
         }
         return n;
-    }
-
-    private static HtmlNode root(HtmlNode node) {
-        while (node.parent != null) node = node.parent;
-        return node;
     }
 
     static boolean isInclusiveAncestor(HtmlNode ancestor, HtmlNode node) {

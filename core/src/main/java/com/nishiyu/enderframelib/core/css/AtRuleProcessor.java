@@ -305,7 +305,7 @@ public final class AtRuleProcessor {
 
     private static Token soleToken(String v) {
         List<CssSyntax.ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(v));
-        return values.size() == 1 ? CssSyntax.tokenOf(values.getFirst()) : null;
+        return CssSyntax.soleToken(values);
     }
 
     private static double parseNumber(String v) {

@@ -474,6 +474,27 @@ public final class SceneHitTest {
         return relX >= cx + c.minX && relX <= cx + c.maxX && relY >= cy + c.minY && relY <= cy + c.maxY;
     }
 
+    /**
+     * 子 {@code child}（その座標の原点 {@code lx}・{@code ly}、点は子の座標 {@code lpx}・{@code lpy}）の中へ下りて段 {@code pass} を当てる。
+     * 子の原点と表示領域（{@link ScrollTree} の式）を求め、流れの外の基準へ子を入れ、戻ったら外の基準へ戻す。ブロック・浮動・行内・後描きの
+     * 4 つの段が共有する（M6a-7 C5。節ごとの作業配列は作らない）。重なりの段（{@code descendForZ}・{@code pos0Below}）は切り抜きの範囲も
+     * 入れ替えて例外でも戻すので別に持つ。
+     */
+    private static SceneHit descendPass(SceneLayer child, float lx, float ly, float cox, float coy,
+                                        float portX, float portY, float portW, float portH,
+                                        double lpx, double lpy, int pass, HitScratch s) {
+        float ncox = s.scroll.childOriginX(child, lx, cox);
+        float ncoy = s.scroll.childOriginY(child, ly, coy);
+        float npx = ScrollTree.childPortX(child, lx, portX);
+        float npy = ScrollTree.childPortY(child, ly, portY);
+        float npw = ScrollTree.childPortW(child, portW);
+        float nph = ScrollTree.childPortH(child, portH);
+        OofBases outerBases = s.enterBases(child, ncox, ncoy);
+        SceneHit found = visitChildrenReverse(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, pass, s);
+        s.bases = outerBases;
+        return found;
+    }
+
     private static SceneHit hitBlocksPass(SceneLayer container, float cx, float cy, float cox, float coy,
                                           float portX, float portY, float portW, float portH,
                                           double cpx, double cpy, HitScratch s) {
@@ -489,15 +510,7 @@ public final class SceneHitTest {
             double lpx = s.ptX, lpy = s.ptY;
             if (!isValueControl(child) && (child.children.propagatedLayers & SceneLayer.LAYER_BLOCK) != 0
                     && withinChildClip(child, lx, ly, lpx, lpy)) {
-                float ncox = s.scroll.childOriginX(child, lx, cox);
-                float ncoy = s.scroll.childOriginY(child, ly, coy);
-                float npx = ScrollTree.childPortX(child, lx, portX);
-                float npy = ScrollTree.childPortY(child, ly, portY);
-                float npw = ScrollTree.childPortW(child, portW);
-                float nph = ScrollTree.childPortH(child, portH);
-                OofBases outerBases = s.enterBases(child, ncox, ncoy);
-                SceneHit h = hitBlocksPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
-                s.bases = outerBases;
+                SceneHit h = descendPass(child, lx, ly, cox, coy, portX, portY, portW, portH, lpx, lpy, PASS_BLOCK, s);
                 if (h != null) return h;
             }
             return hitSelf(child, lx, ly, cox, coy, lpx, lpy, s);
@@ -530,15 +543,7 @@ public final class SceneHitTest {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             double lpx = s.ptX, lpy = s.ptY;
             if (withinChildClip(child, lx, ly, lpx, lpy)) {
-                float ncox = s.scroll.childOriginX(child, lx, cox);
-                float ncoy = s.scroll.childOriginY(child, ly, coy);
-                float npx = ScrollTree.childPortX(child, lx, portX);
-                float npy = ScrollTree.childPortY(child, ly, portY);
-                float npw = ScrollTree.childPortW(child, portW);
-                float nph = ScrollTree.childPortH(child, portH);
-                OofBases outerBases = s.enterBases(child, ncox, ncoy);
-                SceneHit found = hitFloatsPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
-                s.bases = outerBases;
+                SceneHit found = descendPass(child, lx, ly, cox, coy, portX, portY, portW, portH, lpx, lpy, PASS_FLOAT, s);
                 return found;
             }
         }
@@ -572,15 +577,7 @@ public final class SceneHitTest {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             double lpx = s.ptX, lpy = s.ptY;
             if (withinChildClip(child, lx, ly, lpx, lpy)) {
-                float ncox = s.scroll.childOriginX(child, lx, cox);
-                float ncoy = s.scroll.childOriginY(child, ly, coy);
-                float npx = ScrollTree.childPortX(child, lx, portX);
-                float npy = ScrollTree.childPortY(child, ly, portY);
-                float npw = ScrollTree.childPortW(child, portW);
-                float nph = ScrollTree.childPortH(child, portH);
-                OofBases outerBases = s.enterBases(child, ncox, ncoy);
-                SceneHit found = hitInlinesPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
-                s.bases = outerBases;
+                SceneHit found = descendPass(child, lx, ly, cox, coy, portX, portY, portW, portH, lpx, lpy, PASS_INLINE, s);
                 return found;
             }
         }
@@ -657,15 +654,7 @@ public final class SceneHitTest {
             SceneHit h;
             if (child.wantsScrollbars() && (h = hitScrollbars(child, lx, ly, lpx, lpy, s)) != null) return h;
             if ((child.children.propagatedLayers & SceneLayer.LAYER_AFTER) != 0 && withinChildClip(child, lx, ly, lpx, lpy)) {
-                float ncox = s.scroll.childOriginX(child, lx, cox);
-                float ncoy = s.scroll.childOriginY(child, ly, coy);
-                float npx = ScrollTree.childPortX(child, lx, portX);
-                float npy = ScrollTree.childPortY(child, ly, portY);
-                float npw = ScrollTree.childPortW(child, portW);
-                float nph = ScrollTree.childPortH(child, portH);
-                OofBases outerBases = s.enterBases(child, ncox, ncoy);
-                SceneHit found = hitAfterPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
-                s.bases = outerBases;
+                SceneHit found = descendPass(child, lx, ly, cox, coy, portX, portY, portW, portH, lpx, lpy, PASS_AFTER, s);
                 return found;
             }
         }

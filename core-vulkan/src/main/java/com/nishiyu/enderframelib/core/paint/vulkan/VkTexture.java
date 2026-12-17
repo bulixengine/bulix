@@ -143,25 +143,6 @@ final class VkTexture implements GpuTexture {
         }
     }
 
-    void contentOk() {
-        if ((format != TextureFormat.RGBA8 && format != TextureFormat.R8) || samples > 1) {
-            throw new UnsupportedOperationException("内容を読み書きできない形式: " + format);
-        }
-    }
-
-    /** コピー・MSAA の解決は形式を問わない画素の移動なので、内容を読み書きできない RGBA16F（Bloom の HDR）も通す。 */
-    void copyableOk() {
-        if (format != TextureFormat.RGBA8 && format != TextureFormat.R8 && format != TextureFormat.RGBA16F) {
-            throw new UnsupportedOperationException("内容を読み書きできない形式: " + format);
-        }
-    }
-
-    void checkRegion(int x, int y, int rw, int rh) {
-        if (x < 0 || y < 0 || rw < 0 || rh < 0 || x + rw > uw || y + rh > uh) {
-            throw new IllegalArgumentException("領域がテクスチャの外: " + x + "," + y + " " + rw + "x" + rh + " in " + uw + "x" + uh);
-        }
-    }
-
     @Override public int width() { return w; }
     @Override public int height() { return h; }
     @Override public int usedWidth() { return uw; }

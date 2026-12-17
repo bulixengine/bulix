@@ -23,7 +23,7 @@ final class FieldsetLegend {
                 || fieldset.replaced() != null || fieldset.def.role() != ElementRole.FIELDSET) return null;
         for (BoxNode c : fieldset.children.toList()) {
             if (c.kind == BoxKind.NONE || c.def.role() != ElementRole.LEGEND) continue;
-            return OutOfFlow.is(c) || c.style.facts.floating ? null : c;
+            return c.outOfFlowPositioned() || c.style.facts.floating ? null : c;
         }
         return null;
     }

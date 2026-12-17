@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.css;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
  * {@code transform-origin} の算出値（CSS Transforms 1 §6）。横と縦の {@code <length-percentage>} を持ち、キーワードは割合に直す
@@ -44,24 +43,19 @@ public record TransformOrigin(String text, LengthResolver.CompiledLength x, Leng
         return new TransformOrigin(text, position(a), position(b));
     }
 
-    private static String keyword(List<CssSyntax.ComponentValue> part) {
-        CssSyntax.Token t = part.size() == 1 ? CssSyntax.tokenOf(part.getFirst()) : null;
-        return t != null && t.type() == CssSyntax.Type.IDENT ? t.value().toLowerCase(Locale.ROOT) : null;
-    }
-
     private static boolean vertical(List<CssSyntax.ComponentValue> part) {
-        String k = keyword(part);
+        String k = CssSyntax.soleIdent(part);
         return "top".equals(k) || "bottom".equals(k);
     }
 
     private static boolean horizontal(List<CssSyntax.ComponentValue> part) {
-        String k = keyword(part);
+        String k = CssSyntax.soleIdent(part);
         return "left".equals(k) || "right".equals(k);
     }
 
     /** 1 語の位置。読めない語は中心。 */
     private static LengthResolver.CompiledLength position(List<CssSyntax.ComponentValue> part) {
-        String k = keyword(part);
+        String k = CssSyntax.soleIdent(part);
         if (k != null) {
             return switch (k) {
                 case "left", "top" -> START;
