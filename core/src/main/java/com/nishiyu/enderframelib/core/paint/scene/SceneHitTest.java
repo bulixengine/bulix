@@ -377,13 +377,15 @@ public final class SceneHitTest {
         int mask = maskForPass(passKind);
         if (n == 0 || (sc.propagatedLayers & mask) == 0) return null;
         boolean cull = s.ctx.allowCull && container.isOrigin() && !s.noCull;
+        // 根の子は数が少なく、ビューポートに留まる fixed の層（スクロールを引かない位置。ScrollTree#place）を含みうるので、並びを 1 つずつ見る（M8-23 ④）
+        boolean root = container.stackingKind == StackingKind.ROOT;
         double relX = cpx - cox, relY = cpy - coy;
-        if (!cull || !sc.monotonicY || s.moving.contains(container)) { // 曲線を持つ節を含む並びは全部のチャンクを見る（M3b-4.26・M3d-7）
+        if (!cull || root || !sc.monotonicY || s.moving.contains(container)) { // 曲線を持つ節を含む並びは全部のチャンクを見る（M3b-4.26・M3d-7）
             for (int k = n - 1; k >= 0; k--) {
                 SceneChunk c = sc.chunks[k];
                 if (c.layers.length == 0 || (c.propagatedLayers & mask) == 0) continue;
                 float chx = sc.chunkX[k], chy = sc.chunkY[k];
-                if (cull && !c.hasDynamicBounds && !s.moving.contains(c) && !chunkContains(c, chx, chy, relX, relY)) continue;
+                if (cull && !c.hasDynamicBounds && !s.moving.contains(c) && !(root && pins(container, c)) && !chunkContains(c, chx, chy, relX, relY)) continue;
                 SceneHit h = visitChunkLayersReverse(c, chx, chy, relX, relY, mask, cull, passKind,
                         container, cx, cy, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
                 if (h != null) return h;
@@ -428,7 +430,8 @@ public final class SceneHitTest {
             if ((child.propagatedLayers & mask) == 0) continue;
             SceneHit h = null;
             boolean ci = s.insideOf(child);
-            if ((ci || child.passesOof()) && !(cull && culledOut(child, chx, chy, relX, relY, s))) { // 受ける切り抜きの外は中を通る層だけ
+            boolean pinned = ViewportContent.pinned(container, container, child); // 根の子の留まる層はスクロールを引かない位置にある
+            if ((ci || child.passesOof()) && !(cull && !pinned && culledOut(child, chx, chy, relX, relY, s))) { // 受ける切り抜きの外は中を通る層だけ
                 s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.bases, s.res3);
                 float lx = s.res3[0], ly = s.res3[1];
                 if (isVisible(child, lx, ly, s.dyn)) {
@@ -459,6 +462,12 @@ public final class SceneHitTest {
                 || (child.isScrollContainer() && !(child.clipsX() && child.clipsY()))) return false;
         double lxRel = relX - chx - child.x, lyRel = relY - chy - child.y;
         return lxRel < child.boundsMinX || lxRel > child.boundsMaxX || lyRel < child.boundsMinY || lyRel > child.boundsMaxY;
+    }
+
+    /** 根 {@code root} の子のチャンク {@code c} がビューポートに留まる層を含むか。 */
+    private static boolean pins(SceneLayer root, SceneChunk c) {
+        for (SceneLayer l : c.layers) if (ViewportContent.pinned(root, root, l)) return true;
+        return false;
     }
 
     private static boolean chunkContains(SceneChunk c, float cx, float cy, double relX, double relY) {

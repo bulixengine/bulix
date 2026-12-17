@@ -13,6 +13,7 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.ScrollLayering;
+import com.nishiyu.enderframelib.core.paint.scene.StackingKind;
 
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -325,11 +326,12 @@ public final class SceneDamage {
     }
 
     /**
-     * 原点の箱 {@code p} の子の {@code k} 番目のチャンクの包含矩形（塗る範囲）が、窓 {@code window} の外か。包含矩形が塗る位置を表さないチャンク
+     * 原点の箱 {@code p} の子の {@code k} 番目のチャンクの包含矩形（塗る範囲）が、窓 {@code window} の外か（根の子は外としない）。包含矩形が塗る位置を表さないチャンク
      * （{@code hasDynamicBounds}・sticky・アンカーの追従を持つもの）とスクロール量の変わったコンテナへの道を含むチャンクは外としない。
      */
     private boolean outside(PlacedLayer p, SceneChildren sc, int k, PropertyTrees dyn, float[] window) {
-        if (!p.layer.isOrigin()) return false;
+        // 根の子のチャンクは数が少なく、ビューポートに留まる fixed の層（スクロールを引かない位置）を含みうるので窓で切らない（M8-23 ④）
+        if (!p.layer.isOrigin() || p.layer.stackingKind == StackingKind.ROOT) return false;
         SceneChunk c = sc.chunks[k];
         if (c.layers.length == 0 || c.hasDynamicBounds || c.anchoredBelow || (c.stickyDescendants != null && c.stickyDescendants.length > 0) || scrolled.onPathIn(c)) return false;
         float bx = p.x, by = p.y;

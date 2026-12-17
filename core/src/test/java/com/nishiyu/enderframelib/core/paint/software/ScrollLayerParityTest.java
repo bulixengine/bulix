@@ -364,6 +364,36 @@ class ScrollLayerParityTest {
     // ---- 補助 ----
 
     /** マウスを {@code (mx, my)} に置き、乱数 {@code seed} で上下に {@code frames} 回ホイールを回した結果。 */
+    // ---- ビューポート（M8-23 ④） ----
+
+    /** 窓より長い文書（行 120 本）と、ビューポートに置いた fixed の帯（下端）。{@code extra} は style の後ろに足す要素。 */
+    private static String page(String css, String extra) {
+        return STYLE + "#bar{position:fixed;left:0;right:0;bottom:0;height:18px;background:#e83;z-index:5}" + css + "</style>"
+                + rows(120, "") + "<div id=bar>bar</div>" + extra;
+    }
+
+    /** 文書の全体のスクロール: 中身はビューポートの中身の層（鍵は予約の負の値）で、窓をずらして入った帯だけを描く。fixed の帯は留まる。 */
+    @Test
+    void theViewportContentScrollsAsARetainedLayer() {
+        for (float dpr : new float[]{1f, 1.5f}) {
+            Result r = scroll(page("", ""), dpr, 170, 120, 11, 40, 2.0);
+            r.assertSame();
+            assertTrue(r.scrollLayerSeen && r.shifts > 0, "dpr " + dpr + ": ビューポートの中身の層をずらして使っていない");
+            assertTrue(r.fullRedraws * 3 < r.frames, "dpr " + dpr + ": スクロールのたびに中身の全部を描き直した: " + r.fullRedraws);
+        }
+    }
+
+    /** 中の補間の層があれば、ビューポートの中身は層にしない（保つ層は入れ子にしない。中の層を奪わない）。絵は一から描いたものと同じ。 */
+    @Test
+    void anAnimationInsideTheDocumentKeepsItsOwnLayer() {
+        String spin = "<div id=spin style='position:absolute;left:250px;top:40px;width:40px;height:40px;background:#3c6;"
+                + "animation:sp 2s linear infinite'></div>";
+        Result r = scroll(page("@keyframes sp{to{transform:rotate(360deg)}}", spin), 1f, 120, 120, 12, 30, 2.0);
+        r.assertSame();
+        assertTrue(r.motionLayerSeen, "補間の層を保っていない");
+        assertTrue(!r.scrollLayerSeen, "補間の層を包むビューポートの中身の層を保った");
+    }
+
     private static Result scroll(String html, float dpr, double mx, double my, long seed, int frames, double notches) {
         try (Twin t = new Twin(html, dpr)) {
             t.v.mouseMove(mx, my);

@@ -48,6 +48,23 @@ public final class SceneAnchorFollow {
         return scene != null && scene.root.anchoredBelow();
     }
 
+    /**
+     * シーンにアンカーに合わせて置いた箱があるか（位置の基準だけの流れの外の層は数えない。M8-23 ④: ビューポートに留まる fixed の層は位置の基準を
+     * 持つので、根の印 {@code anchoredBelow} だけで見ると、文書の途中に fixed のある文書のスクロールが全て全面になった）。印の付いた道だけを下りる。
+     */
+    public static boolean anchored(DisplayScene scene) {
+        return scene != null && scene.root.anchoredBelow() && anchoredIn(scene.root);
+    }
+
+    private static boolean anchoredIn(SceneLayer layer) {
+        if (layer.follow != null && layer.follow.anchored()) return true;
+        for (SceneChunk c : layer.children.chunks) {
+            if (!c.anchoredBelow) continue;
+            for (SceneLayer child : c.layers) if (child.anchoredBelow() && anchoredIn(child)) return true;
+        }
+        return false;
+    }
+
     /** アンカーに合わせて置いた箱の層（再計算点を判定する。位置の基準だけの層は除く）。 */
     public static void collect(DisplayScene scene, List<SceneLayer> out) {
         if (scene == null || !scene.root.anchoredBelow()) return;

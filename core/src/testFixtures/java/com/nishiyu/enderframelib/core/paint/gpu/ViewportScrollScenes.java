@@ -39,6 +39,17 @@ public final class ViewportScrollScenes {
         return sb.toString();
     }
 
+    /**
+     * 中身をビューポートの中身の層にできる長い文書（M8-23 ④）: {@link #html} から sticky の見出しを外し、fixed の帯に z-index を付け（中身の
+     * 位置指定の項目より後に描く）、内側のスクロールの箱を重ねの文脈にした（スクロールバーを根の後の段に描かない）。
+     */
+    public static String retainedHtml() {
+        String h = html().replace("<div id=head>head</div>", "").replace("#bar{position:fixed;", "#bar{position:fixed;z-index:5;")
+                .replace("#inner{height:120px;overflow:auto;", "#inner{height:120px;overflow:auto;position:relative;z-index:0;");
+        if (h.contains("id=head") || !h.contains("z-index:5") || !h.contains("z-index:0")) throw new IllegalStateException("場面の置き換えが外れた");
+        return h;
+    }
+
     /** 1 フレームごとに 1 つずつ行う手順（減速して動くスクロールは何フレームかに分かれる）。 */
     public static List<Consumer<StandaloneHost>> steps() {
         List<Consumer<StandaloneHost>> s = new ArrayList<>();
@@ -58,6 +69,8 @@ public final class ViewportScrollScenes {
         for (int i = 0; i < 6; i++) s.add(h -> { });
         s.add(h -> h.document().scrollTo(0, 900));
         s.add(h -> h.document().getElementById("abs").setAttribute("style", "background:#a0a"));
+        s.add(h -> h.document().getElementById("bar").setAttribute("style", "background:#c22")); // スクロールした所で留まる帯だけが変わる
+        s.add(h -> h.document().scrollBy(0, 37));
         s.add(h -> h.document().scrollTo(0, 0));
         return s;
     }

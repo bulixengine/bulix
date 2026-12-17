@@ -11,6 +11,8 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.ScrollTree;
+import com.nishiyu.enderframelib.core.paint.scene.StackingKind;
+import com.nishiyu.enderframelib.core.paint.scene.ViewportContent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +42,11 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     private final float[] out3;
     /** 親から受けた子を描く範囲（組む座標の矩形 {@code {x0, y0, x1, y1}} を 1 つ以上。null ならカリングしない。{@link #kidCull}）。 */
     private float[] cullBase;
+    /**
+     * 親から受けた描く範囲（{@link #cullTo} で替える前）。ビューポートに置いた fixed の根の子（{@link ViewportContent#pinned}）は、中身の層の
+     * 範囲ではなく根の段の範囲で、スクロールに依らない位置で見る（M8-23 ④）。
+     */
+    private final float[] stageCull;
     /** スクロールの窓の外の組んでいないチャンクを、その場で組んでたどるか（文書の全部を読む読み手。{@link SceneTraversal#readUnbuilt}。M3d-1）。 */
     private boolean readUnbuilt;
     /** 中身をスクロール 0 で組むか（中身を 1 つの節にまとめたスクロールコンテナ）。 */
@@ -96,6 +103,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
         this.dynamic = dynamic;
         this.stickyDy = stickyDy;
         this.cullBase = cullBase;
+        this.stageCull = cullBase;
         this.motion = motion;
         this.out3 = out3;
     }
@@ -298,25 +306,31 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                 by -= scrollUsedY();
             }
             SceneChildren sc = layer.children;
+            // ビューポートに置いた fixed の子は、根の段の範囲で、スクロールを引かない位置で見る（M8-23 ④。根の子のチャンクは数が少ないので
+            // チャンクの単位では飛ばさない）
+            boolean pins = layer.stackingKind == StackingKind.ROOT;
             List<WalkBox> out = new ArrayList<>(r == null ? sc.size : Math.min(sc.size, 64));
             for (int k = 0; k < sc.chunks.length; k++) {
                 SceneChunk c = sc.chunks[k];
                 float cx = sc.chunkX[k], cy = sc.chunkY[k];
                 SceneLayer[] ls = c.layers;
                 boolean read = readUnbuilt && c.isUnbuilt(); // 窓の外のチャンク: 描く範囲にかかるときだけ組む（M3d-1）
-                if (r != null && !c.hasDynamicBounds && (ls.length > 0 || read) && !motion.moving(c)
+                if (r != null && !pins && !c.hasDynamicBounds && (ls.length > 0 || read) && !motion.moving(c)
                         && outside(r, bx + cx + c.minX, by + cy + c.minY, bx + cx + c.maxX, by + cy + c.maxY)) {
                     continue;
                 }
                 if (read) ls = c.readLayers(true);
                 for (int i = 0; i < ls.length; i++) {
                     SceneLayer l = ls[i];
-                    if (r != null && !l.hasDynamicBounds() && l.follow == null && !motion.moving(l)
-                            && outside(r, bx + cx + l.x + l.boundsMinX, by + cy + l.y + l.boundsMinY,
-                            bx + cx + l.x + l.boundsMaxX, by + cy + l.y + l.boundsMaxY)) {
+                    boolean pinned = pins && ViewportContent.pinned(layer, layer, l);
+                    float[] lr = pinned ? (layer.isOrigin() ? stageCull : null) : r;
+                    float lx = pinned ? x : bx, ly = pinned ? y : by;
+                    if (lr != null && !l.hasDynamicBounds() && l.follow == null && !motion.moving(l)
+                            && outside(lr, lx + cx + l.x + l.boundsMinX, ly + cy + l.y + l.boundsMinY,
+                            lx + cx + l.x + l.boundsMaxX, ly + cy + l.y + l.boundsMaxY)) {
                         continue;
                     }
-                    out.add(createChild(l, cx, cy, mine));
+                    out.add(createChild(l, cx, cy, pinned ? stageCull : mine));
                 }
             }
             kids = out;

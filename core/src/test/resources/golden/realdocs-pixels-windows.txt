@@ -141,9 +141,9 @@ guidebook.md/hover2a	81b6205b
 guidebook.md/hover2b	81b6205b
 guidebook.md/leave	81b6205b
 guidebook.md/scrollA	44ba377c
-guidebook.md/scrollB	2a40f8b5
-guidebook.md/scrollBack	f980a708
-guidebook.md/textLong	209b2d31
-guidebook.md/textShort	d887629e
+guidebook.md/scrollB	470042f
+guidebook.md/scrollBack	1a5ba2dd
+guidebook.md/textLong	d173feca
+guidebook.md/textShort	c4422e30
 guidebook.md/textBack	d1a6958a
 guidebook.md/resize700	314a0dfe

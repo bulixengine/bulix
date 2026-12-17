@@ -86,8 +86,4 @@ public final class DisplayScene {
     public void markPresent(int[] ids, int n, boolean[] present) {
         SceneNodeSearch.markPresent(root, ids, n, present);
     }
-
-    public boolean hasAnchoredDescendants() {
-        return root.anchoredBelow();
-    }
 }

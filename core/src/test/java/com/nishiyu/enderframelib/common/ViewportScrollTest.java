@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.gpu.PartialRepaintCheck;
 import com.nishiyu.enderframelib.core.paint.gpu.ViewportScrollScenes;
+import com.nishiyu.enderframelib.core.paint.scene.ScrollLayering;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -295,16 +296,117 @@ class ViewportScrollTest {
         }
     }
 
-    /** 文書全体のスクロールの場面（{@link ViewportScrollScenes}）で、差分で描いた画素が毎フレーム全面で描いた画素と同じ（層を保たない・保つ描画器）。 */
+    /**
+     * 文書全体のスクロールの場面（{@link ViewportScrollScenes}）で、差分で描いた画素が毎フレーム全面で描いた画素と同じ（層を保たない・保つ描画器）。
+     * sticky の見出しのある文書は中身を層にできず、スクロールは見える帯の全面を描き直す。層にできる文書（M8-23 ④）は、層を保つ描画器では
+     * スクロールしても全面にしない（中身の層をずらし、根の段は留まる帯・スクロールバー・キャンバスだけ）。
+     */
     @Test
     void partialRepaintMatchesAFullRepaintWhileTheViewportScrolls() {
         for (boolean retain : new boolean[]{false, true}) {
             List<String> full = PartialRepaintCheck.script(ViewportScrollScenes.html(), ViewportScrollScenes.W, ViewportScrollScenes.H, 1f,
                     ViewportScrollScenes.steps(), (w, h, dpr) -> new SoftwareRenderBackend(w, h, dpr).retainLayers(retain));
-            System.out.println("viewport scroll full repaints (retain=" + retain + "): " + full);
+            assertTrue(full.contains("document-scroll-or-anchor"), "sticky のある文書のスクロールは全面: " + full);
+            List<String> held = PartialRepaintCheck.script(ViewportScrollScenes.retainedHtml(), ViewportScrollScenes.W, ViewportScrollScenes.H, 1f,
+                    ViewportScrollScenes.steps(), (w, h, dpr) -> new SoftwareRenderBackend(w, h, dpr).retainLayers(retain));
+            assertEquals(List.of(), held, "中身を層にできる文書のスクロールは全面にしない（retain=" + retain + "）");
         }
     }
 
+    /**
+     * ビューポートの中身を 1 層にできるか（M8-23 ④。{@link ScrollLayering#eligible}）: 留まる fixed の層が全て、描く順で中身の後に続けて描かれる
+     * ときだけ。中身の z-index が上・z-index の無い fixed より後の位置指定の箱・sticky・重ねの文脈の中の fixed・根の後の段のスクロールバーは不可。
+     */
+    @Test
+    void theViewportContentIsOneLayerOnlyWhenPinnedLayersPaintAfterIt() {
+        String bar = "<div style='position:fixed;left:0;bottom:0;width:100%;height:16px;background:#222;z-index:5'></div>";
+        String rel = "<div style='position:relative;height:30px;background:#0a0'>rel</div>";
+        assertTrue(viewportLayer(BANDS), "fixed の無い文書");
+        assertTrue(viewportLayer(rel + BANDS + bar), "z-index の大きい fixed の帯");
+        assertTrue(viewportLayer(rel + BANDS + bar.replace("z-index:5", "z-index:auto")), "z-index の無い fixed が位置指定の箱の後");
+        assertFalse(viewportLayer(bar.replace("z-index:5", "z-index:auto") + rel + BANDS), "z-index の無い fixed の後に位置指定の箱");
+        assertFalse(viewportLayer(rel.replace("relative;", "relative;z-index:9;") + BANDS + bar), "中身の z-index が fixed より上");
+        assertTrue(viewportLayer(rel.replace("relative;", "relative;z-index:2;") + BANDS + bar), "中身の z-index が fixed より下");
+        assertFalse(viewportLayer("<div style='position:sticky;top:0;height:20px'>s</div>" + BANDS), "sticky");
+        assertFalse(viewportLayer("<div style='position:relative;z-index:1'>" + bar + "</div>" + BANDS), "重ねの文脈の中の fixed");
+        assertTrue(viewportLayer("<div style='transform:translateX(1px)'>" + bar + "</div>" + BANDS), "変形した箱が包含ブロックの fixed は中身");
+        String inner = "<div style='height:60px;overflow:auto'>" + BANDS + "</div>";
+        assertTrue(viewportLayer(inner + BANDS), "内側のスクロールの箱（fixed が無い）");
+        assertFalse(viewportLayer(inner + BANDS + bar), "根の後の段に描くスクロールバーと fixed");
+        assertTrue(viewportLayer(inner.replace("overflow:auto", "overflow:auto;position:relative;z-index:0") + BANDS + bar), "重ねの文脈の内側の箱と fixed");
+    }
+
+    private static boolean viewportLayer(String body) {
+        try (Page p = new Page("<style>html,body{margin:0}</style>" + body)) {
+            return ScrollLayering.eligible(p.view.ui().scene().root);
+        }
+    }
+
+    /**
+     * スクロールした後に留まる fixed の帯の中だけが変わったフレーム（M8-23 ④）: 中身をスクロール 0 で組む根の走査は、帯とその子孫をスクロールを
+     * 引かない描く範囲で見る（中身の子と同じくスクロール量だけずらした範囲を帯の子へ渡すと、描き直す範囲に掛かった帯の字を飛ばして古い色が残る）。
+     * 層を保たない描画器でも保つ描画器でも、毎フレーム全面で描いた絵と同じ。
+     */
+    /**
+     * 文書の最後の fixed の帯（根の子に置かれる）は、遠くまでスクロールしても描かれ、押せる（M8-23 ④ で見つけた: 走査・描き直す範囲・当たり判定が
+     * 根の子をスクロール量を引いた位置でカリングし、窓の高さより下へスクロールすると帯が消えて押せなかった。一から描いた面でも消えるので、差分と
+     * 全面の比較では見えない）。
+     */
+    @Test
+    void aFixedBarLastInTheDocumentStaysVisibleAndClickableWhenScrolledFar() {
+        // z-index の無い帯は位置指定の段で当たり判定する（z-index のある帯は z-index の段で、カリングしない並びから引く）
+        String bar = "<div id=bar style='position:fixed;left:0;bottom:0;width:100%;height:16px;background:#222'></div>";
+        try (Page p = new Page("<style>html,body{margin:0}</style><div style='height:2000px;background:#08f'>x</div>" + bar)) {
+            int[] clicks = {0};
+            p.el("bar").addEventListener("click", e -> clicks[0]++);
+            p.doc().scrollTo(0, 900);
+            p.draw();
+            assertEquals(0xFF222222, p.pixel(W / 2, H - 6), "留まる帯が描かれる");
+            p.view.mouseMove(W / 2.0, H - 6);
+            p.view.mouseButton(true);
+            p.view.mouseButton(false);
+            p.draw();
+            assertEquals(1, clicks[0], "留まる帯を押せる");
+            p.doc().scrollTo(0, 0); // オラクルの面はスクロール量を持たない
+            p.draw();
+            assertNull(FrameOracle.firstDifference(p.view), "増分と最初から作った面");
+        }
+    }
+
+    @Test
+    void aFixedBarChangedAfterScrollingIsRepainted() {
+        String bar = "<div style='position:fixed;left:0;bottom:0;width:100%;height:16px;background:#222;z-index:5'>"
+                + "<span id=label style='color:#fff'>status</span></div>";
+        List<java.util.function.Consumer<StandaloneHost>> steps = List.of(
+                h -> h.document().scrollTo(0, 900),
+                h -> h.document().getElementById("label").setAttribute("style", "color:#f44"));
+        for (boolean retain : new boolean[]{false, true}) {
+            // 1 つの長い箱の後の帯は根の子に置かれる（帯の多い BANDS の後では body に基準を付けて置かれる）
+            List<String> full = PartialRepaintCheck.script("<style>html,body{margin:0}</style><div style='height:2000px;background:#08f'>x</div>" + bar,
+                    W, H, 1f, steps,
+                    (w, h, dpr) -> new SoftwareRenderBackend(w, h, dpr).retainLayers(retain));
+            assertEquals(List.of(), full, "retain=" + retain + ": 帯の中の変化は範囲で描く");
+        }
+    }
+
+    /**
+     * 文書の途中の fixed の帯（位置の基準だけを付けて body の下に置く。アンカーに合わせない）があっても、内側の箱のスクロールは全面にしない
+     * （M8-23 ④ で見つけた: 根の印 anchoredBelow は位置の基準だけの層でも立ち、アンカーの追従ありと見て全てのスクロールを全面にした）。
+     */
+    @Test
+    void aFixedBarInTheMiddleDoesNotMakeScrollingFull() {
+        String html = "<style>html,body{margin:0}#box{height:80px;overflow:auto}#box div{height:30px;border-bottom:1px solid #888}</style>"
+                + "<div style='position:fixed;left:0;bottom:0;width:100%;height:16px;background:#222'></div>"
+                + "<div id=box>" + "<div>row</div>".repeat(20) + "</div>" + "<p>tail</p>".repeat(5);
+        List<java.util.function.Consumer<StandaloneHost>> steps = List.of(
+                h -> h.document().getElementById("box").setScrollTop(45),
+                h -> h.document().getElementById("box").setScrollTop(130));
+        for (boolean retain : new boolean[]{false, true}) {
+            List<String> full = PartialRepaintCheck.script(html, W, H, 1f, steps,
+                    (w, h, dpr) -> new SoftwareRenderBackend(w, h, dpr).retainLayers(retain));
+            assertEquals(List.of(), full, "retain=" + retain + ": 内側の箱のスクロールは範囲で描く");
+        }
+    }
 
     /** キャンバスの背景（根の要素から伝えた背景）は中身と一緒にスクロールする（画像の位置の基準は根の要素）。 */
     @Test

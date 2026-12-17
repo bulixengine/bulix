@@ -107,8 +107,8 @@ final class WalkPoses {
         if (a == null || layers.isEmpty()) return -1;
         if (a.retained == WalkAnchor.UNKNOWN) {
             int r = -1;
-            if (a.item instanceof OpItem it && it.motionKey() != 0) {
-                if (it.isNodeAnchor()) r = layers.indexOfKey(it.motionKey());
+            if (a.item instanceof OpItem it) { // 鍵の無いスクロールの中身の節はビューポートの中身（M8-23 ④。ScrollLayering#contentKey）
+                if (it.motionKey() != 0 && it.isNodeAnchor()) r = layers.indexOfKey(it.motionKey());
                 else if (it.type() == ElementType.NODE && isScrollContent(it)) r = layers.indexOfKey(ScrollLayering.contentKey(it.motionKey()));
             }
             a.retained = r;

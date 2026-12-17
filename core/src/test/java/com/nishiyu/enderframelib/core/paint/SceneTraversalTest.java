@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -224,8 +225,10 @@ class SceneTraversalTest {
         try (StandaloneHost v = new StandaloneHost(scrollDoc(), 200, 160, FontResolver.FALLBACK)) {
             EngineView ui = v.ui();
             Rec a = walk(ui);
-            assertEquals(1, a.contents.size(), "中身を 1 つの節にまとめたスクロールコンテナ");
-            String id = a.contents.get(0).id();
+            // 窓より長い文書はビューポートの中身の節も持つ（M8-23 ④。描く順で先）。ここで見るのは #box の中身
+            assertEquals(2, a.contents.size(), "中身を 1 つの節にまとめたスクロールコンテナ（ビューポートと #box）");
+            assertNull(a.contents.get(0).node().parent(), "前提: 先の中身はビューポート");
+            String id = a.contents.get(1).id();
             assertTrue(a.anchors.get(a.indexOf(id)).dy == 0f, "スクロール 0 なら動かない");
 
             v.input().scrolling().wheel(40, 40, 0, -3); // コンテナの上でスクロールする
