@@ -394,6 +394,20 @@ public class InteractionState implements StyledDocumentState {
         return animator.isRunning(now);
     }
 
+    /**
+     * このフレームの補間の変更を不変の表にして公開する（M9-4 ③ の 1。論理のスレッドがフレームを確定するときに呼ぶ）。公開した表は
+     * {@link #motionTable} がどのスレッドへも返す。
+     */
+    public void publishMotion() {
+        if (animator != null) animator.commit();
+    }
+
+    /** 直近に公開した論理の側の補間の不変の表（{@link StyleAnimator#published}。補間が無ければ空の表。どのスレッドから読んでもよい）。 */
+    public com.nishiyu.enderframelib.core.css.MotionTable motionTable() {
+        StyleAnimator a = animator;
+        return a != null ? a.published() : com.nishiyu.enderframelib.core.css.MotionTable.EMPTY;
+    }
+
 
 
     public synchronized void clear() {

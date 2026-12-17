@@ -174,7 +174,7 @@ public final class StyleSource {
             // 解く（M9-4 ④。以前は目標の色で解き、枠・影・色の関数は始めから終点の色だった）
             com.nishiyu.enderframelib.core.css.StyleTable animated = null;
             Map<String, String> derived = Map.of();
-            StyleAnimator.MovingColor moving = anim.tracksColor() && com.nishiyu.enderframelib.core.css.CurrentColorDependents.mayUse(target.typed())
+            com.nishiyu.enderframelib.core.css.MotionTable.MovingColor moving = anim.tracksColor() && com.nishiyu.enderframelib.core.css.CurrentColorDependents.mayUse(target.typed())
                     ? anim.movingColor(node, target.typed().inheritedPaint.color, now) : null;
             if (moving != null) {
                 animated = StyleResolver.cascadeElement(matched, node, p, sheet);

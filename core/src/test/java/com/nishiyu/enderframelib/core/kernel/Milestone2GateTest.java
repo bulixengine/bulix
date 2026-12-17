@@ -27,6 +27,7 @@ class Milestone2GateTest {
         assertEquals(0, countCode("core/css/StyleResolver.java", "String.format"));
         assertEquals(0, countCode("core/css/ValueComputer.java", "String.format"));
         assertEquals(0, countCode("core/css/ValueInterpolator.java", "String.format"));
+        assertEquals(0, countCode("core/css/MotionValue.java", "String.format"));
         assertEquals(0, countCode("core/css/ColorParser.java", "String.format"));
         assertEquals(0, countCode("core/css/CustomPropertyRegistration.java", "String.format"));
     }
