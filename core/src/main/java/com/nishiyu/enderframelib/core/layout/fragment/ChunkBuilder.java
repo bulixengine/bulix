@@ -14,6 +14,8 @@ final class ChunkBuilder {
     private int n;
     private boolean started;
     private int leadCount;
+    /** 流れの箱が始まる前に積んだ静的位置の数（{@link FlowChunk#leadPending}）。 */
+    private int leadPending;
     private float cursor, lp, ln, pp, pn;
     /** 次の流れの箱に掛ける clear の float の下端（無ければ -∞。{@link #clearTo}）。 */
     private float clearY = Float.NEGATIVE_INFINITY;
@@ -43,6 +45,7 @@ final class ChunkBuilder {
             if (!started) {
                 started = true;
                 leadCount = n;
+                leadPending = pend == null ? 0 : pend.size();
             }
             y = cleared;
             cursor = y + f.height;
@@ -56,6 +59,7 @@ final class ChunkBuilder {
         } else if (!started) {
             started = true;
             leadCount = n;
+            leadPending = pend == null ? 0 : pend.size();
             lp = Math.max(lp, f.topPos);
             ln = Math.min(ln, f.topNeg);
             y = 0;
@@ -90,6 +94,7 @@ final class ChunkBuilder {
         if (!started) {
             started = true;
             leadCount = n;
+            leadPending = pend == null ? 0 : pend.size();
         }
         cursor = y - Math.max(0, f.topPos) - Math.min(0, f.topNeg);
         pp = pn = 0;
@@ -146,6 +151,6 @@ final class ChunkBuilder {
         float[] y = n == ys.length ? ys : java.util.Arrays.copyOf(ys, n);
         OutOfFlow.Pending[] up = pend == null ? null : pend.toArray(OutOfFlow.NONE);
         if (!started) return new FlowChunk(source, space, fs, x, y, 0, lp, ln, lp, ln, true, slots, up, n);
-        return new FlowChunk(source, space, fs, x, y, LayoutUnit.snap(cursor), lp, ln, pp, pn, false, slots, up, leadCount);
+        return new FlowChunk(source, space, fs, x, y, LayoutUnit.snap(cursor), lp, ln, pp, pn, false, slots, up, leadCount, leadPending);
     }
 }

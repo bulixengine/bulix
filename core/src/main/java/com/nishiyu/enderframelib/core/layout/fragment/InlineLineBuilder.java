@@ -35,7 +35,8 @@ final class InlineLineBuilder implements TextRun.Sink {
     /** 前回の行の原子を引く表（前回の断片に行が無ければ null）。 */
     private final InlineSpans.PriorAtoms priorAtoms;
     private final List<LineFragment> lines = new ArrayList<>();
-    private final List<OutOfFlow.Pending> oofPending = new ArrayList<>();
+    /** 流れの外の箱の静的位置（{@link LineOof}。M8-15）。 */
+    private final LineOof oof = new LineOof();
     // 今の行の原子
     private final List<LayoutFragment> aFrag = new ArrayList<>();
     private final List<float[]> aPos = new ArrayList<>(); // {x, ascent, marginTop, 揃え, 外側の高さ}
@@ -189,8 +190,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             case InlineItems.WBR -> {
                 if (items.whiteSpace(i).wraps()) afterWrapSpace = true;
             }
-            case InlineItems.OOF -> oofPending.add(new OutOfFlow.Pending(n, x, cursor, Float.NaN, Float.NaN, 0, 0, -1,
-                    OofPath.inOpen(n, open))); // 今の行の今の位置を静的位置として渡す（持ち主の子は外側で開いている箱）
+            case InlineItems.OOF -> oof.add(n, x, cursor, OofPath.inOpen(n, open), hasContent); // 今の行の今の位置（持ち主の子は外側で開いている箱）
             default -> { } // 行を割る箱は区間の境目（箱自体は持ち主の流れが置く。CSS 2.1 §9.2.1.1）
         }
     }
@@ -592,7 +592,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         alignItem(cs, currentParent(), outerH, a);
         if (itemAlign == VerticalAlign.BASELINE) a += itemRaise;
         else if (itemRoot == null) itemTree = trees().add(); // 自分が top / bottom: 原子 1 つの部分木
-        if (f.pending != null && f.pending.length > 0) atomOof.add(new InlineSpans.AtomOof(aFrag.size(), oofPending.size(), owner()));
+        if (f.pending != null && f.pending.length > 0) atomOof.add(new InlineSpans.AtomOof(aFrag.size(), oof.size(), owner()));
         aFrag.add(f);
         float[] rel = InlineRelative.atom(owner(), f, s);
         aPos.add(new float[]{x + g.mL, a, g.mT, itemAlign, outerH, currentTree(), itemAlign == VerticalAlign.BASELINE ? 0 : itemRaise,
@@ -670,7 +670,9 @@ final class InlineLineBuilder implements TextRun.Sink {
         pieces = relative.move(pieces);
         PlacedFragment[] atoms = InlineSpans.atoms(aFrag, aPos, atomX, lineH, asc, trees);
         LineFragment.Span[] spans = InlineSpans.spans(spanAt, atomX, na, lineH, asc, trees);
-        if (!atomOof.isEmpty()) InlineSpans.liftAtoms(atomOof, atoms, oofPending, LayoutUnit.snap(off), cursor);
+        oof.place(LayoutUnit.snap(off), end, cursor, cursor + lineH, availW, LineAlign.rtl(container));
+        if (!atomOof.isEmpty()) InlineSpans.liftAtoms(atomOof, atoms, oof.mutable(), LayoutUnit.snap(off), cursor);
+        oof.lineClosed();
         aFrag.clear();
         aPos.clear();
         spanAt.clear();
@@ -720,6 +722,7 @@ final class InlineLineBuilder implements TextRun.Sink {
 
     InlineFlow.Result finish() {
         if (hasContent || !pc.isEmpty() || !aFrag.isEmpty() || InlineSpans.decorated(spanAt)) newLine(false);
-        return new InlineFlow.Result(lines.toArray(new LineFragment[0]), cursor, oofPending);
+        else oof.place(LayoutUnit.snap(lineL + align.offset(false, lineW, x)), x, cursor, cursor, availW, LineAlign.rtl(container)); // 中身の無い行は空の行の揃え
+        return new InlineFlow.Result(lines.toArray(new LineFragment[0]), cursor, oof.list());
     }
 }

@@ -165,7 +165,6 @@ final class ValueComputer {
             }
         }
         computeLineWidths(style);
-        computeBlockSizeKeywords(style, isVertical(style, ctx));
     }
 
     /**
@@ -193,11 +192,6 @@ final class ValueComputer {
     }
 
     /**
-     * ブロック方向の寸法（{@code height} / {@code min-height} / {@code max-height}）の
-     * {@code min-content} / {@code max-content} / {@code fit-content} は、初期値と同じに振る舞う
-     * （CSS Sizing 3 §5.1）。算出値を初期値に直しておけば、レイアウトの側は特別扱いしなくてよい。
-     */
-    /**
      * {@code text-align: match-parent} の算出値は、親の算出値の {@code start} / {@code end} を親の {@code direction} で解いた
      * {@code left} / {@code right}（それ以外は親の値そのもの。CSS Text 3 §7.1）。子孫はこの解いた値を継承する。
      */
@@ -217,28 +211,6 @@ final class ValueComputer {
         style.put(CssPropertyIndex.TEXT_ALIGN, SpecifiedValue.computed(CssPropertyIndex.TEXT_ALIGN, resolved));
     }
 
-    /**
-     * 横書きの箱の {@code height}・{@code min-height}・{@code max-height} の {@code min-content}・{@code max-content}・{@code fit-content}
-     * を初期値にする（ブロックの軸の内在サイズは中身の高さで、auto と同じ。CSS Sizing 3 §5.1）。縦書きの箱は書き換えない（M8-4 ③）: 行の
-     * 向きの {@code height} のキーワードは行の長さを決め（以前は auto に戻した）、ブロックの軸の {@code width} のキーワードは直交する流れでは
-     * 親の行の向きなので、auto に戻すと伸びてしまう（WPT {@code div-min-content-orthogonal-*}・{@code grid-item-non-auto-height-stretch-*}）。
-     */
-    private static void computeBlockSizeKeywords(StyleTable style, boolean vertical) {
-        if (vertical) return;
-        SpecifiedValue[] v = style.values;
-        for (int i = 0; i < BLOCK_SIZE_IDS.length; i++) {
-            int id = BLOCK_SIZE_IDS[i];
-            SpecifiedValue sv = v[id];
-            if (sv == null) continue;
-            String value = sv.text;
-            if (KeywordMatch.is(value, "min-content") || KeywordMatch.is(value, "max-content")
-                    || KeywordMatch.is(value, "fit-content") || KeywordMatch.trimmedStartsWithIgnoreCase(value, "fit-content(")) {
-                style.put(id, SpecifiedValue.computed(id, i == 2 ? "none" : "auto"));
-            }
-        }
-    }
-
-    private static final int[] BLOCK_SIZE_IDS = {CssPropertyIndex.HEIGHT, CssPropertyIndex.MIN_HEIGHT, CssPropertyIndex.MAX_HEIGHT};
 
     /**
      * 値の中の単位を px にするときの基準。{@code lh} はこの要素の行の高さ（数値なら font-size 倍、{@code normal} は

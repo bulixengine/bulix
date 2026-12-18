@@ -17,7 +17,6 @@ public final class IdInitOrderMain {
             if (expected < 0 || expected != actual) bad.append("Id.").append(f.getName()).append(' ').append(actual).append("!=").append(expected).append('\n');
         }
         // 算出・ショートハンド展開の添字表（レイアウト・描画側は Style の型付き群へ移行済み）
-        check(bad, "com.nishiyu.enderframelib.core.css.ValueComputer", "BLOCK_SIZE_IDS", "height", "min-height", "max-height");
         String[][] linePairs = {{"border-top-style", "border-top-width"}, {"border-right-style", "border-right-width"},
                 {"border-bottom-style", "border-bottom-width"}, {"border-left-style", "border-left-width"},
                 {"outline-style", "outline-width"}, {"column-rule-style", "column-rule-width"}};
@@ -46,15 +45,6 @@ public final class IdInitOrderMain {
         if (bad.length() > 0) {
             System.out.print(bad);
             System.exit(1);
-        }
-    }
-
-    private static void check(StringBuilder bad, String cls, String field, String... names) throws Exception {
-        Field f = Class.forName(cls).getDeclaredField(field);
-        f.setAccessible(true);
-        int[] actual = (int[]) f.get(null);
-        for (int i = 0; i < names.length; i++) {
-            if (actual[i] != ComputedStyle.idOf(names[i])) bad.append(cls).append('.').append(field).append('[').append(i).append("] ").append(actual[i]).append('\n');
         }
     }
 }

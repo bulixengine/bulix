@@ -54,6 +54,15 @@ final class OutOfFlow {
         }
 
         /**
+         * 同じ持ち主の中で静的位置を {@code (x, y)} に置き直す（行を閉じて行の位置が決まった箱・ブロックの流れの子。M8-15）。{@code end} なら
+         * 点は箱の右の辺（静的位置の包含ブロックの {@code direction} が rtl: {@code right} を静的位置にする。CSS 2.2 §10.3.7）で、
+         * 幅 0 の領域の終わりに揃える（{@link OrthogonalFlow} が軸の逆になった点を写すのと同じ形）。
+         */
+        Pending at(float x, float y, boolean end) {
+            return end ? new Pending(box, x, y, 0, areaH, 1, alignY, next, path) : new Pending(box, x, y, areaW, areaH, alignX, alignY, next, path);
+        }
+
+        /**
          * 流れの子 {@code child} の断片の静的位置を持ち主の座標へ持ち上げる（道の外側に {@code child} を足す。子が箱を持たない匿名の行の塊なら
          * 行が決めたまま）。
          */
@@ -190,8 +199,8 @@ final class OutOfFlow {
             float l = inset(st, LogicalBox.inset(st, LogicalBox.LEFT, wm), cbW, s), r = inset(st, LogicalBox.inset(st, LogicalBox.RIGHT, wm), cbW, s);
             float t = inset(st, LogicalBox.inset(st, LogicalBox.TOP, wm), cbH, s), b = inset(st, LogicalBox.inset(st, LogicalBox.BOTTOM, wm), cbH, s);
             // 大きさは共通のサイジング核の式（BoxSizing。アンカー配置と同じ）: 高さが auto なら上下のオフセットの間いっぱい
-            float fixedH = BoxSizing.absoluteHeight(st, g, cbH, t, b, true, s);
-            boolean heightFromInsets = Float.isNaN(g.specifiedHeight(st, cbH, s)) && BoxSizing.heightFromInsets(st, t, b, s);
+            float fixedH = BoxSizing.absoluteHeight(box, g, cbH, t, b, true, s);
+            boolean heightFromInsets = Float.isNaN(g.specifiedHeight(st, cbH, s)) && BoxSizing.heightFromInsets(box, t, b, s);
             // 内在サイズの文脈: 包含ブロックの高さと、決まった高さ（縦書きの根はそれを行の長さにする。整形に渡す制約と同じ）
             MinMaxContext ctx = MinMaxContext.of(cbH, fixedH);
             boolean widthFromInsets = BoxSizing.widthFromInsets(box, g, cbW, l, r, ctx, s);
@@ -201,10 +210,10 @@ final class OutOfFlow {
             float ml = g.mL, mt = g.mT;
             // 左右（上下）のオフセットと幅（高さ）が決まっていて余白が auto なら、余りを auto の余白へ配る（CSS 2.2 §10.3.7・§10.6.4）
             if (!Float.isNaN(l) && !Float.isNaN(r) && !widthFromInsets) {
-                ml = BoxSizing.absoluteStartMargin(cbW - l - r - f.width, g.mL, g.mR, g.autoML, g.autoMR, true);
+                ml = BoxSizing.absoluteStartMargin(cbW - l - r - f.width, g.mL, g.mR, g.autoML, g.autoMR, true, st.facts.rtl);
             }
             if (!Float.isNaN(t) && !Float.isNaN(b) && !heightFromInsets) {
-                mt = BoxSizing.absoluteStartMargin(cbH - t - b - f.height, g.mT, g.mB, g.autoMT, g.autoMB, false);
+                mt = BoxSizing.absoluteStartMargin(cbH - t - b - f.height, g.mT, g.mB, g.autoMT, g.autoMB, false, false);
             }
             float x = !Float.isNaN(l) ? cbX + l + ml : !Float.isNaN(r) ? cbX + cbW - r - f.width - g.mR
                     : p.x() + g.mL + p.dx(f.width + g.mL + g.mR);

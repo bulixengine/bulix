@@ -1,6 +1,6 @@
 # EnderFrameLib エンジン再設計計画（Engine v3.5）
 
-**更新日 2026-12-18**　対象は `:core`・`:core-gl`・`:core-vulkan`・`:core-desktop`・`:core-lwjgl`・`:mod`。Bulix v2.0.0 GA までを扱う。
+**更新日 2026-12-19**　対象は `:core`・`:core-gl`・`:core-vulkan`・`:core-desktop`・`:core-lwjgl`・`:mod`。Bulix v2.0.0 GA までを扱う。
 
 [現在地](#status) ｜ [配置・描画の監査](#audit) ｜ [性能監査](#performance-audit) ｜ [構造の再監査](#structure-audit) ｜ [設計契約](#contracts) ｜ [実装順](#roadmap) ｜ [修正設計](#fixes) ｜ [重複の削除・整理](#m6a-7) ｜ [検証](#gates) ｜ [実測値](#measurements) ｜ [低性能 PC の目標](#targets) ｜ [運用](#rules) ｜ [資料](#references)
 
@@ -10,14 +10,14 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M8-15](#m8-15)**（流れの外の箱の静的位置と縦書きの絶対配置。WPT の段の最初）。直前に [M8-22](#m8-22) を完了した（2026-12-19）: 表は行の帯、flex は箱の塊ごとの項目の要約と塊から始まる行の区画、grid は塊ごとの要約・配置・列の寄与と塊から始まる行の帯を鍵で使い回し、窓の外の塊は組まない。560px の容器の 16,000 件で 1 件の文字の変更の 1 フレームは、表 55.9 → 2.36 ms・62.2 → 0.36 MB、縦の flex 9.72 → 2.91 ms・5.85 → 0.22 MB、折り返す flex 9.20 → 2.63 ms・6.14 → 0.23 MB、4 列の grid 16.3 → 2.90 ms・15.5 → 0.17 MB（前の版と交互 3 回の中央値。[到達点](#m8-22)）。`surface_test.html` の補間する幅は、高さの確定した column の容器の基準の大きさが確定した項目を仮測定しないようにして（grid を 1 フレームに 2 度組んでいた）、スクロールの 1 フレームの確保を 138 → 87 KB にし、`costGate` の 6 行を締めた。低性能 PC の取り直しは実機で行う。その前に [M6g-1](#m6g-1) を完了した（2026-12-18）。Chrome との組に時間とは別の表示の照合（要素の矩形・20 CSS px の升の色・補間の途中・反映した入力の数）を足し、ずらした DPR・位置・画素の組は外れる。表・grid・flex の 5 つの操作と CSSOM の問いを足した 71 場面（GL 35・CPU 描画 36）が全て「同じ」で、開発機の cpu の比は 1.15 倍以下 34・超える 32・未判定 1（[§4.4](#structure-kpi)）。照合で見つけた :core の欠陥 2 つ（要素の先頭の空白だけの文字を捨てて `pre` の空行が高さ 0・スクロールの後に `:hover` を当て直さない）を直した（WPT 段 1 +39・後退 0）。低性能 PC（Surface Pro 8・i7-1185G7・Iris Xe）の初回の測定も済み（§4.6）。60 Hz を割る :core 固有の場面は table-2000 の文字と子の挿入だけで、M8-22 を先に進める裏付けになった。その前に [M8-21](#m8-21) で、変更の直後の CSSOM の問いを台帳の変更を組んでから答えるようにした（16,000 行の表の `setScrollTop` と問いと 1 フレーム 17.8 → 0.066 ms）。
+**次は [M8-16](#m8-16)**（行と文字の整形の不整合。`::first-letter`・改行・空白・行の高さ。WPT 1,105 件）。直前に [M8-15](#m8-15) を完了した（2026-12-19）: 流れの外の箱の静的位置を、行の中では行の揃え・float を避けた端・文字の後ろ（元の `display` がインラインのとき。ブロック水準の箱は行の始め、文字の後ろなら次の行）から、rtl では箱の右端を合わせて決め、OOF だけでは行を分けない。合わせて、宣言した `height:auto` を inset の間に伸ばし（置換要素は伸ばさない）、高さの `min-content`・`fit-content` を算出値で `auto` に書き換えて情報を失っていた所を消し、UA の余白を HTML の仕様どおり論理プロパティにした。WPT 段 1 は 10,986 → **11,288**（+302。css-writing-modes +241・CSS2 +36・css-position +10）、段 2 は 1,071 → 1,077、後退 0。残りは原因つきで M8-18（ルートが vertical-rl のときの初期の包含ブロック）・M8-19（abspos の揃え）と未実装の `<object>` へ回した（[到達点](#m8-15)）。その前に [M8-22](#m8-22) を完了した（2026-12-19）: 表は行の帯、flex は箱の塊ごとの項目の要約と行の区画、grid は塊ごとの要約・配置・列の寄与と行の帯を鍵で使い回し、窓の外の塊は組まない。560px の容器の 16,000 件で 1 件の文字の変更の 1 フレームは、表 55.9 → 2.36 ms、縦の flex 9.72 → 2.91 ms、折り返す flex 9.20 → 2.63 ms、4 列の grid 16.3 → 2.90 ms（前の版と交互 3 回の中央値）。低性能 PC の取り直しは実機で行う。その前に [M6g-1](#m6g-1)（2026-12-18）で Chrome との組に表示の照合を足し、71 場面が全て「同じ」で、開発機の cpu の比は 1.15 倍以下 34・超える 32・未判定 1（[§4.4](#structure-kpi)）。
 
 | 項目 | 2026-12-19 時点 |
 | --- | --- |
-| 進行中 | M8-15 から（WPT の段）。M8-22 は完了（2026-12-19。表の行の帯・flex の区画・grid の行の帯の使い回しと窓、`surface_test.html` の補間する幅。低性能 PC の取り直しが残る）。M6g-1 は完了（2026-12-18。71 場面の表示の照合が全て一致、開発機の Chrome 比を §4.4 に。低性能 PC は 2026-12-18 に測り §4.6 に）。M8-21 は完了（2026-12-18。変更の直後の CSSOM の問いが次のフレームの後の値と一致し、問いの確保は行の総数に比例しない）。M6a-7 は完了（2026-12-18。統合 17 件、一部を理由つきで残したもの 3 件）。M8-23 は完了（窓より長い文書がホイール・キー・アンカー・`scrollTo` で動く。`fixed` は留まり `sticky` は貼り付く。中身は保持層で平行移動する）。M9-4 は完了（①〜⑦。補間の所有者は 1 つ、描画の `css-parse`・`css-helper` は 0）。[M9-3B](#m9-3b) の残りは HTML の変形の基準と異なる出所の画像の向き |
+| 進行中 | M8-16 から（WPT の段）。M8-15 は完了（2026-12-19。静的位置の行の揃え・float・文字の後ろ・rtl、inset の間の `height:auto`、UA の論理の余白。WPT 段 1 +302・段 2 +6・後退 0）。M8-22 は完了（2026-12-19。表の行の帯・flex の区画・grid の行の帯の使い回しと窓、`surface_test.html` の補間する幅。低性能 PC の取り直しが残る）。M6g-1 は完了（2026-12-18。71 場面の表示の照合が全て一致、開発機の Chrome 比を §4.4 に。低性能 PC は 2026-12-18 に測り §4.6 に）。M8-21 は完了（2026-12-18。変更の直後の CSSOM の問いが次のフレームの後の値と一致し、問いの確保は行の総数に比例しない）。M6a-7 は完了（2026-12-18。統合 17 件、一部を理由つきで残したもの 3 件）。M8-23 は完了（窓より長い文書がホイール・キー・アンカー・`scrollTo` で動く。`fixed` は留まり `sticky` は貼り付く。中身は保持層で平行移動する）。M9-4 は完了（①〜⑦。補間の所有者は 1 つ、描画の `css-parse`・`css-helper` は 0）。[M9-3B](#m9-3b) の残りは HTML の変形の基準と異なる出所の画像の向き |
 | 重複調査 | [調査報告](../duplication-audit/README.md) の 17 件は [M6a-7](#m6a-7) で全て判定済み（未判定 0）。再集計は 80 組・170 宣言 |
 | 正しさ | [§1.8](#structure-audit) のフレーム確定後の DOM 依存と、変更直後の CSSOM の応答（[M8-21](#m8-21)）は解消。表・flex・grid の部分更新は [M8-22](#m8-22) で済んだ |
-| WPT | 段 1 は **10,986 / 21,018**、段 2 は **1,071 / 3,414**。構文・算出値は 6,493 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
+| WPT | 段 1 は **11,288 / 21,018**、段 2 は **1,077 / 3,414**。構文・算出値は 6,509 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
 | 性能 | §1.6 で実測した P0 は解消。hover、行の前処理、GL の走査などは [M9-5](#m9-5) で扱う。開発機の Chrome 比（[M6g-1](#m6g-1)。71 場面）は 1.15 倍以下 34・超える 32 で、超える場面は [M9-5](#m9-5)。低性能 PC（§4.6）は 1.15 倍以下 59・超える 6 で、60 Hz を割るのは table-2000 の文字・子の挿入（[M8-22](#m8-22) で表の帯を使い回した。実機の取り直しは未実施） |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4、別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
 | 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
@@ -32,9 +32,7 @@
 
 P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消する問題、P2 は負荷試験で影響を確かめて対処するリスク。下表は `StandaloneHost` と `SoftwareRenderBackend` による CPU 検証。各段で再現条件を先に自動テストへ移す。
 
-| 優先度・担当 | 再現条件 | 観測結果 | 期待する結果 |
-| --- | --- | --- | --- |
-| P1 [M8-15](#m8-15) | 行の中の直接の流れの外の箱（inset が auto）。`text-align:center` の空の行、左の float の横、文字の後ろ | 静的位置の x が行の揃え・float を避けた左端を含まず 0。文字の後ろの箱はブロック化して次の行の位置になる（M8-10 の調査で確認。原子の中の箱は正しい） | 行の揃え・float の後の位置。元の `display` がインラインなら文字の直後（CSS 2.2 §10.3.7 の仮の箱） |
+今は該当する再現条件が無い。最後の P1（行の中の直接の流れの外の箱の静的位置が行の揃え・float を含まず 0 になり、文字の後ろの箱がブロック化する）は [M8-15](#m8-15) で解消した（2026-12-19。`OutOfFlowStaticPositionTest`）。
 
 配置の消失・Top Layer の順序・整数精度・祖先効果・保持の誤拒否は解消済み。[当時の再現条件と検証範囲](archive/12_plan_implementation_notes.md#audit) を参照。
 
@@ -278,7 +276,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 27 | [M8-21](#m8-21) | CSSOM の問いが未反映の変更を確定してから答え、全体の索引を作らない（決定 DP） | **完了**（2026-12-18。表 16,000 行の `setScrollTop` と問いと 1 フレーム 17.8 → 0.066 ms） |
 | 28 | [M6g-1](#m6g-1) | 計測の補強: 実効 DPR・画素・位置の照合、表・grid・flex の場面、低性能 PC での初回の測定 | **完了**（2026-12-18。71 場面の照合が全て一致。低性能 PC は同日に初回の測定、§4.6） |
 | 29 | [M8-22](#m8-22) | flex・grid・表を塊ごとに使い回し、1 件の変更の費用を総数から切り離す（決定 DO） | **完了**（2026-12-19。16,000 件の 1 件の文字の変更は表 2.36 ms・flex 2.91 ms・grid 2.90 ms。`surface_test.html` の 6 行を締めた。低性能 PC の取り直しは実機で） |
-| 30 | [M8-15](#m8-15) | 流れの外の箱の静的位置と縦書きの絶対配置（§1.1 の P1・WPT 548 件） | 未着手 |
+| 30 | [M8-15](#m8-15) | 流れの外の箱の静的位置と縦書きの絶対配置（§1.1 の P1・WPT 548 件） | **完了**（2026-12-19。WPT 段 1 +302・段 2 +6・後退 0。縦書きの abs-pos 207 / 283） |
 | 31 | [M8-16](#m8-16) | 行と文字の整形の不整合（`::first-letter`・改行・空白・行の高さ。WPT 1,105 件） | 未着手 |
 | 32 | [M8-17](#m8-17) | 表と表の中の display（applies-to・無名の箱。WPT 367 件） | 未着手 |
 | 33 | [M8-18](#m8-18) | ブロックの寸法・比率・直交する書字方向（WPT 886 件） | 未着手 |
@@ -376,8 +374,8 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 #### M8-15　流れの外の箱の静的位置と縦書きの絶対配置
 
 - **系統（548 件）**　css-writing-modes の abs-pos-non-replaced-vlr / vrl 224・-icb- 28、CSS2/positioning（absolute-replaced-width / height 36・absolute-non-replaced-width 10 ほか）、css-align/abspos、css-grid/abspos、css-flexbox/abspos、css-position（行の中の箱 11・static-position 9）。
-- **§1.1 の P1**　行の中の直接の流れの外の箱の静的位置が、行の揃え・float を避けた左端を含まず 0 になり、文字の後ろの箱がブロック化する。これを先に再現テストにし、縦書きの系統（inset が auto の箱を静的位置に置く）と同じ原因かを確かめる。
-- 静的位置は CSS 2.2 §10.3.7・§10.6.4 の仮の箱で決め、M8-10 の受け渡し（`Pending.lift`）に載せる。書字方向の変換は既存の境界（M8-2）で行う。
+- **完了（2026-12-19）**　縦書きの系統の多くは §1.1 の P1 と同じ静的位置の誤りではなく、UA の余白（`p` の `margin: 1em 0`）が物理のプロパティで縦書きの文書の余白の辺がずれていたことと、宣言した `height:auto` を inset の間に伸ばさなかった（高さの `fit-content` などを算出値で `auto` に書き換えた偶然の合格に隠れていた）ことだった。直した境界: ①行の組み立て（`LineOof`）が静的位置を行の揃え・float を避けた端・文字の後ろ（元の `display` がインライン。ブロック水準の箱は行の始め、文字の後ろなら次の行）で決め、rtl では箱の右端を合わせる（`OutOfFlow.Pending#at`）。OOF だけでは流れを混ぜた道にせず行を分けない ②塊の流れ（`FlowChunk#leadPending`）が先頭の子の前の静的位置を塊の位置で動かさない ③`BoxSizing` の inset の間の高さ（宣言した `auto` は伸ばす・置換要素は伸ばさない）と rtl の過剰制約（`left` を無視） ④算出値で高さの内在のキーワードを書き換える処理（`ValueComputer#computeBlockSizeKeywords`）を消した ⑤`ua.css` の余白を論理プロパティにした（作業表の論理の宣言を疎な列 `LogicalDecls` にし、継承し直しの印を親の書字方向だけに依る `WRITING` に分けて、確保と解き直しを増やさない）。WPT 段 1 は +302（css-writing-modes +241・CSS2 +36・css-position +10・css-borders +6・css-grid +4・css-text +4・css-box +1）、段 2 は +6、後退 0。[実装・検証記録](archive/12_plan_implementation_notes.md#m8-15)
+- **残り（原因つきで回す）**　縦書きの abs-pos は 76 件が残る: `-icb-` 24 件は `<object>` で HTML の文書を埋め込む（未実装の要素。機能計画）、ルートが vertical-rl の約 25 件は初期の包含ブロックが横書きのまま（ルートの書字方向をビューポートへ伝え、スクロールの原点を右にする。[M8-18](#m8-18) の書字方向の伝播）、`orthogonal-root-resize-icb` 7 件はリサイズの後の直交するルート。css-align/abspos（`justify-self`・`align-self` を inset のある箱に効かせる）と flex・grid の静的位置の揃え（`flex-abspos-staticpos-align-self` ほか）は [M8-19](#m8-19)。`OutOfFlow.layout` の rtl は包含ブロックでなく箱の `direction` で判断する近似が残る。
 
 <a id="m8-16"></a>
 
@@ -761,10 +759,10 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 | 区分 | 合格 / 分母 | 判定 |
 | --- | --- | --- |
-| 段 1（数えられる種類） | **10,986 / 15,754（69.7%）** | reftest 10,277 / 14,224・layout 414 / 902・parsing 295 / 628。GA の目標は M6g ② で、GA 後の目標 90% 以上もこの分母で判定する。JS の要るテストは機能計画の P7g で別に測る |
-| 段 1（全件） | **10,986 / 21,018（52.3%）** | M8-22 の flex の塊で +4・後退 0（css-align の表のセルの `align-content` 3・css-tables 1）。grid の塊は増減 0。M6g-1 の空白の扱い（要素の先頭の空白だけの文字を残す・保つ空白だけの行が高さを持つ・`pre-line` の改行を潰さない）で +39・後退 0（css-text +29・CSS2 +9・css-display +1）。M8-23 のビューポートのスクロールで +20・後退 0（css-grid +9・css-backgrounds +4・css-overflow +4〈`overflow-body-propagation-007`・`-008`・`-010`・`-012`〉・css-borders +1・css-flexbox +1・filter-effects +1）。M9-4 ①② で `individual-transform-combine` が合格（+1、後退 0）。M9-3B では属性名の小文字化で HTML の `content-attr-case-001` が合格、XHTML の `-002` が不合格。XML の大文字と小文字は区別しない。[増減の内訳](archive/12_plan_implementation_notes.md#wpt) |
-| 段 2 | **1,071 / 3,414**（数えられる種類では 1,071 / 2,001・53.5%） | M6g-1 で css-ruby +1・後退 0。 M8-23 で css-contain +3（`contain-html-overflow-001`・`-002`・`contain-body-overflow-001`）・css-text-decor −3（`text-decoration-{underline,overline,line-through}-wavy-covers-whole-line-length-001` の mismatch。旧版の画像にも求める緑の波線の端は無く、合格は notref との別の差による偶然。body の `overflow` を伝えた後は notref と同じ絵になった。波線の端を描かない原因は未調査）。M9-3B ② の SVG の文書で +11（css-multicol +10・css-will-change +1）・後退 0。M9-3B ① の一覧の更新で +7（この段の分は +1。前の段の未記録の増加 +6〈css-ruby +4 ほか〉）、後退 0 |
-| 構文・算出値 | 6,493 / 10,637 | `WptParsingRatchetTest` の記録。M9-3B ② の `image-orientation` で +16。M9-2A で `order-computed` +2（2^24 を超える整数）。文法は全てのプロパティ（314）を維持 |
+| 段 1（数えられる種類） | **11,288 / 15,754（71.7%）** | reftest 10,576 / 14,224・layout 417 / 902・parsing 295 / 628。GA の目標は M6g ② で、GA 後の目標 90% 以上もこの分母で判定する。JS の要るテストは機能計画の P7g で別に測る |
+| 段 1（全件） | **11,288 / 21,018（53.7%）** | M8-15 の静的位置・inset の間の `height:auto`・UA の論理の余白で +302・後退 0（css-writing-modes +241〈縦書きの abs-pos 6 → 207 / 283〉・CSS2 +36・css-position +10・css-borders +6・css-grid +4・css-text +4・css-box +1）。`<script>` の印の 2 本（`hypothetical-box-dynamic`・`position-absolute-dynamic-static-position-inline`）は JS を走らせない描画が動いた後の正しい位置になって外れた（数えない）。M8-22 の flex の塊で +4・後退 0（css-align の表のセルの `align-content` 3・css-tables 1）。grid の塊は増減 0。M6g-1 の空白の扱い（要素の先頭の空白だけの文字を残す・保つ空白だけの行が高さを持つ・`pre-line` の改行を潰さない）で +39・後退 0（css-text +29・CSS2 +9・css-display +1）。M8-23 のビューポートのスクロールで +20・後退 0（css-grid +9・css-backgrounds +4・css-overflow +4〈`overflow-body-propagation-007`・`-008`・`-010`・`-012`〉・css-borders +1・css-flexbox +1・filter-effects +1）。M9-4 ①② で `individual-transform-combine` が合格（+1、後退 0）。M9-3B では属性名の小文字化で HTML の `content-attr-case-001` が合格、XHTML の `-002` が不合格。XML の大文字と小文字は区別しない。[増減の内訳](archive/12_plan_implementation_notes.md#wpt) |
+| 段 2 | **1,077 / 3,414**（数えられる種類では 1,077 / 2,001・53.8%） | M8-15 で +6（css-break +2・css-multicol +2・css-logical +1・css-text-decor +1）・後退 0。M6g-1 で css-ruby +1・後退 0。 M8-23 で css-contain +3（`contain-html-overflow-001`・`-002`・`contain-body-overflow-001`）・css-text-decor −3（`text-decoration-{underline,overline,line-through}-wavy-covers-whole-line-length-001` の mismatch。旧版の画像にも求める緑の波線の端は無く、合格は notref との別の差による偶然。body の `overflow` を伝えた後は notref と同じ絵になった。波線の端を描かない原因は未調査）。M9-3B ② の SVG の文書で +11（css-multicol +10・css-will-change +1）・後退 0。M9-3B ① の一覧の更新で +7（この段の分は +1。前の段の未記録の増加 +6〈css-ruby +4 ほか〉）、後退 0 |
+| 構文・算出値 | 6,509 / 10,637 | `WptParsingRatchetTest` の記録。M8-15 で +16（`height`・`min-height`・`max-height`・`block-size` の内在のキーワードを算出値に残した）。M9-3B ② の `image-orientation` で +16。M9-2A で `order-computed` +2（2^24 を超える整数）。文法は全てのプロパティ（314）を維持 |
 | スモーク | 833 件・42 仕様 | 2026-12-16 に選び直した（M9-3B ② で組の `clip-path-shape-002` の偶然の一致が外れたため。一覧の育った分で 756 → 833）。Linux を含む CI で継続 |
 | 夜間の全件 | 一覧と比べた後退 0（Linux の書体で合わない 44 本は `platform-linux.txt` に明示） | M6a-6（2026-12-15）。`full-tests.yml` の `wpt`（容器 `ubuntu:24.04`・書体 4 包み）が `scripts/wpt-nightly.sh` で毎晩。直前の HEAD でなく一覧と比べる |
 
@@ -772,9 +770,9 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 
 | 主な対象 | 集計 |
 | --- | --- |
-| 段 1・配置とテキスト | CSS2 4,597/6,133、css-position 53/329、css-writing-modes 509/1,210、css-text 606/1,476、css-grid 869/1,468、css-flexbox 865/1,315、css-overflow 116/447、css-tables 127/297、css-sizing 329/634、selectors 158/770 |
-| 段 1・描画 | compositing 36/67、css-backgrounds 298/490、css-borders 128/274、css-images 216/384、css-masking 293/505、css-transforms 516/915、filter-effects 169/372 |
-| 段 2 | css-break 334/667、css-multicol 326/608、css-anchor-position 29/441、css-will-change 42/53、css-logical 44/89 |
+| 段 1・配置とテキスト | CSS2 4,633/6,133、css-position 63/329、css-writing-modes 750/1,210、css-text 610/1,476、css-grid 873/1,468、css-flexbox 865/1,315、css-overflow 116/447、css-tables 127/297、css-sizing 329/634、selectors 158/770 |
+| 段 1・描画 | compositing 36/67、css-backgrounds 298/490、css-borders 134/274、css-images 216/384、css-masking 293/505、css-transforms 516/915、filter-effects 169/372 |
+| 段 2 | css-break 336/667、css-multicol 328/608、css-anchor-position 29/441、css-will-change 42/53、css-logical 45/89 |
 
 <a id="structure-kpi"></a>
 

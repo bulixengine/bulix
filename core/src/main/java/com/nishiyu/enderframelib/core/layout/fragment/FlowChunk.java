@@ -34,6 +34,11 @@ public final class FlowChunk {
      * 余白の領域の上端が基準で、親が先頭の余白を自分と相殺するかで最終の位置が変わる（{@link ChunkedFlow#y}）。
      */
     final int leadCount;
+    /**
+     * {@link #pending} の先頭から何個が、流れの箱が始まる前に置かれたか（M8-15）。これらの静的位置は {@link #leadCount} の子と同じく親の
+     * 内容ボックスの上端が基準で、最初の流れの箱の相殺した余白の分は下がらない（CSS 2.2 §10.6.4 の仮の箱は余白の前）。
+     */
+    final int leadPending;
     /** 子のどれかが float を外へ返すか（{@link LayoutFragment#floatsOut}。ブロックだけの流れはこのとき混在の流れで並べ直す）。 */
     final boolean exportsFloats;
     /**
@@ -49,13 +54,26 @@ public final class FlowChunk {
     FlowChunk(BoxChunk source, ConstraintSpace space, LayoutFragment[] frags, float[] x, float[] y, float height,
               float leadPos, float leadNeg, float trailPos, float trailNeg, boolean through, LayoutFragment[][] slots,
               OutOfFlow.Pending[] pending, int leadCount) {
-        this(source, space, frags, x, y, height, leadPos, leadNeg, trailPos, trailNeg, through, slots, pending, leadCount, null, null);
+        this(source, space, frags, x, y, height, leadPos, leadNeg, trailPos, trailNeg, through, slots, pending, leadCount, 0, null, null);
+    }
+
+    FlowChunk(BoxChunk source, ConstraintSpace space, LayoutFragment[] frags, float[] x, float[] y, float height,
+              float leadPos, float leadNeg, float trailPos, float trailNeg, boolean through, LayoutFragment[][] slots,
+              OutOfFlow.Pending[] pending, int leadCount, int leadPending) {
+        this(source, space, frags, x, y, height, leadPos, leadNeg, trailPos, trailNeg, through, slots, pending, leadCount, leadPending, null, null);
     }
 
     FlowChunk(BoxChunk source, ConstraintSpace space, LayoutFragment[] frags, float[] x, float[] y, float height,
               float leadPos, float leadNeg, float trailPos, float trailNeg, boolean through, LayoutFragment[][] slots,
               OutOfFlow.Pending[] pending, int leadCount, Object input, Object facts) {
+        this(source, space, frags, x, y, height, leadPos, leadNeg, trailPos, trailNeg, through, slots, pending, leadCount, 0, input, facts);
+    }
+
+    FlowChunk(BoxChunk source, ConstraintSpace space, LayoutFragment[] frags, float[] x, float[] y, float height,
+              float leadPos, float leadNeg, float trailPos, float trailNeg, boolean through, LayoutFragment[][] slots,
+              OutOfFlow.Pending[] pending, int leadCount, int leadPending, Object input, Object facts) {
         this.source = source;
+        this.leadPending = leadPending;
         this.input = input;
         this.facts = facts;
         this.space = space;

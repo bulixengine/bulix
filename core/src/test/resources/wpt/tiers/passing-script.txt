@@ -1,6 +1,5 @@
 # 生成物（WptTierRun。-Pwpt.update で締める）。印: <script> を持つ reftest で JS を走らせずに合ったもの（偶然の合格を含む。合格に数えず、落ちても回帰にしない）
 css/CSS2/abspos/abspos-containing-block-initial-001.xht
-css/CSS2/abspos/hypothetical-box-dynamic.html
 css/CSS2/cascade-import/cascade-import-dynamic-001.xht
 css/CSS2/cascade-import/cascade-import-dynamic-002.xht
 css/CSS2/cascade-import/cascade-import-dynamic-003.xht
@@ -394,7 +393,6 @@ css/css-position/overlay/overlay-transition-backdrop-entry.html
 css/css-position/position-absolute-dynamic-overflow-001.html
 css/css-position/position-absolute-dynamic-overflow-002.html
 css/css-position/position-absolute-dynamic-relayout-003.html
-css/css-position/position-absolute-dynamic-static-position-inline.html
 css/css-position/position-absolute-scrollable-overflow-zero.html
 css/css-position/position-absolute-under-non-containing-stacking-context.html
 css/css-position/position-change.html

@@ -138,7 +138,7 @@ final class AnchorPlacement {
 
     private static float naturalHeight(Ctx c, float w, LayoutFragment prior) {
         boolean specified = !(c.base.sizes()[AnchorSpec.H] instanceof AnchorSpec.AnchorSize);
-        float h = BoxSizing.absoluteHeight(c.st, c.g, c.cbH, numericInset(c, TOP), numericInset(c, BOTTOM), specified, c.s);
+        float h = BoxSizing.absoluteHeight(c.box, c.g, c.cbH, numericInset(c, TOP), numericInset(c, BOTTOM), specified, c.s);
         if (!Float.isNaN(h)) return h;
         h = c.s.cache().layout(c.box, c.s.childSpace(c.box, c.cbW, w, Float.NaN, c.cbH, ConstraintSpace.FORMATTING_ROOT),
                 prior, c.s).height;
@@ -184,7 +184,7 @@ final class AnchorPlacement {
                 }
                 imcbW = Math.max(0, refW - left - right);
                 // auto の余白は流れの外の箱と同じ式（BoxSizing#absoluteStartMargin）
-                float eml = widthIsAuto ? ml : BoxSizing.absoluteStartMargin(refW - left - right - w, ml, mr, am[LEFT], am[RIGHT], true);
+                float eml = widthIsAuto ? ml : BoxSizing.absoluteStartMargin(refW - left - right - w, ml, mr, am[LEFT], am[RIGHT], true, false);
                 x = refX + left + eml;
             } else {
                 imcbW = Math.max(0, refW - left);
@@ -209,7 +209,7 @@ final class AnchorPlacement {
                     h = minMax(c, Math.max(vDeco, refH - top - bottom - mt - mb), false, sz[AnchorSpec.MIN_H], sz[AnchorSpec.MAX_H], refH, borderBox);
                 }
                 imcbH = Math.max(0, refH - top - bottom);
-                float emt = heightIsAuto ? mt : BoxSizing.absoluteStartMargin(refH - top - bottom - h, mt, mb, am[TOP], am[BOTTOM], false);
+                float emt = heightIsAuto ? mt : BoxSizing.absoluteStartMargin(refH - top - bottom - h, mt, mb, am[TOP], am[BOTTOM], false, false);
                 y = refY + top + emt;
             } else {
                 imcbH = Math.max(0, refH - top);

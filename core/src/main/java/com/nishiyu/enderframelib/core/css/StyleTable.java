@@ -17,17 +17,12 @@ public final class StyleTable {
     /** 物理のプロパティ（添字 {@code CssPropertyIndex.LOGICAL_FIRST} の手前まで）の宣言。 */
     SpecifiedValue[] values;
     /**
-     * 論理プロパティ（添字 {@code LOGICAL_FIRST} 以降。M7-3a）の宣言。算出の前に {@link LogicalProperties#resolve} が物理へ写して外す。
-     * 宣言が無ければ確保しない。
+     * 論理プロパティ（添字 {@code LOGICAL_FIRST} 以降。M7-3a）の宣言と、論理の宣言があるときだけ物理と論理の宣言を書いた順（{@link #seq}
+     * の通し番号。論理の宣言より前に書いた物理の宣言は 0。疎な列 {@link LogicalDecls}。M8-15）。算出の前に {@link LogicalProperties#resolve}
+     * が物理へ写して外す。同じ物理のプロパティへ写る論理と物理の宣言は、後に書いた方が勝つ（CSS Logical 1 §4・CSS Cascade 5 §6.4）。
+     * 物理の側は論理から写りうるプロパティだけ（{@link LogicalProperties#targetSlot}）を覚える。宣言が無ければ確保しない。
      */
-    SpecifiedValue[] logical;
-    /**
-     * 論理の宣言があるときだけ、物理と論理の宣言を書いた順（{@link #seq} の通し番号。論理の宣言より前に書いた物理の宣言は 0）。
-     * 同じ物理のプロパティへ写る論理と物理の宣言は、後に書いた方が勝つ（CSS Logical 1 §4・CSS Cascade 5 §6.4）。物理の側は論理から
-     * 写りうるプロパティだけ（{@link LogicalProperties#targetSlot}）を覚える。
-     */
-    private int[] order;
-    private int[] logicalOrder;
+    LogicalDecls logical;
     private int seq;
     Map<String, String> extras;
     /**
@@ -83,9 +78,7 @@ public final class StyleTable {
         t.mayHaveWideKeyword = mayHaveWideKeyword;
         t.inheritDeps = inheritDeps;
         if (logical != null) {
-            t.logical = logical.clone();
-            t.logicalOrder = logicalOrder.clone();
-            t.order = order.clone();
+            t.logical = logical.copy();
             t.seq = seq;
         }
         if (extras != null) {
@@ -145,7 +138,7 @@ public final class StyleTable {
 
     SpecifiedValue value(int id) {
         if (id < values.length) return values[id];
-        return logical != null ? logical[id - values.length] : null;
+        return logical != null ? logical.get(id - values.length) : null;
     }
 
     /** 添字の宣言の文字列（無ければ null）。 */
@@ -156,28 +149,26 @@ public final class StyleTable {
 
     /** 添字で書く。null は宣言の削除。論理の宣言があれば、書いた順を覚える。 */
     void put(int id, SpecifiedValue value) {
-        SpecifiedValue[] slots = values;
-        int at = id;
-        if (id >= values.length) {
+        boolean isLogical = id >= values.length;
+        SpecifiedValue prev;
+        if (isLogical) {
             if (logical == null) {
                 if (value == null) return;
-                logical = new SpecifiedValue[ComputedStyle.CssPropertyId.count() - values.length];
-                logicalOrder = new int[logical.length];
-                order = new int[LogicalProperties.targetCount()];
+                logical = new LogicalDecls();
             }
-            slots = logical;
-            at = id - values.length;
+            prev = logical.set(id - values.length, value);
+        } else {
+            prev = values[id];
+            values[id] = value;
         }
-        SpecifiedValue prev = slots[at];
         if (prev != null) {
             size--;
             if (prev.viewport) viewportCount--;
         }
-        slots[at] = value;
         if (value == null) return;
         if (logical != null) {
-            if (slots == logical) logicalOrder[at] = ++seq;
-            else if (LogicalProperties.targetSlot(at) >= 0) order[LogicalProperties.targetSlot(at)] = ++seq;
+            if (isLogical) logical.seq(id - values.length, ++seq);
+            else if (LogicalProperties.targetSlot(id) >= 0) logical.physicalSeq(LogicalProperties.targetSlot(id), ++seq);
         }
         size++;
         if (value.viewport) viewportCount++;
@@ -203,35 +194,34 @@ public final class StyleTable {
     /** 添字 {@code id} の宣言を書いた順（論理の宣言が無ければ 0）。 */
     int orderOf(int id) {
         if (logical == null) return 0;
-        if (id >= values.length) return logicalOrder[id - values.length];
+        if (id >= values.length) return logical.seq(id - values.length);
         int slot = LogicalProperties.targetSlot(id);
-        return slot >= 0 ? order[slot] : 0;
+        return slot >= 0 ? logical.physicalSeq(slot) : 0;
     }
 
     /** 宣言を、書いた順 {@code at} を保ったまま置き換える（{@code var()} の置き換え・保留したショートハンドの展開）。 */
     void replace(int id, SpecifiedValue value, int at) {
         put(id, value);
         if (logical == null) return;
-        if (id >= values.length) logicalOrder[id - values.length] = at;
-        else if (LogicalProperties.targetSlot(id) >= 0) order[LogicalProperties.targetSlot(id)] = at;
+        if (id >= values.length) logical.seq(id - values.length, at);
+        else if (LogicalProperties.targetSlot(id) >= 0) logical.physicalSeq(LogicalProperties.targetSlot(id), at);
     }
 
     /** 論理の宣言 {@code k}（{@code LOGICAL_FIRST} からの位置）を物理の {@code physical} へ写す。物理の宣言が後なら物理のまま。 */
     void applyLogical(int k, int physical) {
-        if (values[physical] == null || order[LogicalProperties.targetSlot(physical)] < logicalOrder[k]) put(physical, logical[k]);
+        if (values[physical] == null || logical.physicalSeq(LogicalProperties.targetSlot(physical)) < logical.seq(k)) put(physical, logical.get(k));
     }
 
     /** 論理の宣言を全部外す（写し終えた・{@code all}）。 */
     void dropLogical() {
         if (logical == null) return;
-        for (SpecifiedValue v : logical) {
+        for (int i = 0, n = logical.count(); i < n; i++) {
+            SpecifiedValue v = logical.value(i);
             if (v == null) continue;
             size--;
             if (v.viewport) viewportCount--;
         }
         logical = null;
-        logicalOrder = null;
-        order = null;
         seq = 0;
     }
 
@@ -297,14 +287,17 @@ public final class StyleTable {
             if (source.values[id] != null && PropertyRegistry.resetByAll(id)) put(id, source.values[id]);
         }
         if (source.logical == null) return;
-        for (int k = 0; k < source.logical.length; k++) {
-            if (source.logical[k] != null) put(values.length + k, source.logical[k]);
+        LogicalDecls src = source.logical;
+        for (int i = 0, n = src.count(); i < n; i++) {
+            if (src.key(i) >= 0 && src.value(i) != null) put(values.length + src.key(i), src.value(i));
         }
-        for (int k = 0; k < logicalOrder.length; k++) {
-            if (source.logical[k] != null) logicalOrder[k] = offset + source.logicalOrder[k];
-        }
-        for (int slot = 0; slot < order.length; slot++) {
-            order[slot] = source.order[slot] == 0 ? 0 : offset + source.order[slot];
+        for (int i = 0, n = src.count(); i < n; i++) {
+            int key = src.key(i);
+            if (key >= 0) {
+                if (src.value(i) != null) logical.seq(key, offset + src.seqAt(i));
+            } else if (logical != null) {
+                logical.physicalSeq(-key - 1, src.seqAt(i) == 0 ? 0 : offset + src.seqAt(i));
+            }
         }
         seq = offset + source.seq;
     }
@@ -387,8 +380,9 @@ public final class StyleTable {
             if (values[id] != null) out.put(ComputedStyle.CssPropertyId.name(id), values[id].text);
         }
         if (logical != null) {
-            for (int k = 0; k < logical.length; k++) {
-                if (logical[k] != null) out.put(ComputedStyle.CssPropertyId.name(values.length + k), logical[k].text);
+            for (int id = values.length, end = ComputedStyle.CssPropertyId.count(); id < end; id++) {
+                SpecifiedValue v = logical.get(id - values.length);
+                if (v != null) out.put(ComputedStyle.CssPropertyId.name(id), v.text);
             }
         }
         if (extras != null) out.putAll(extras);
@@ -399,8 +393,6 @@ public final class StyleTable {
     void clear() {
         Arrays.fill(values, null);
         logical = null;
-        logicalOrder = null;
-        order = null;
         seq = 0;
         viewportCount = 0;
         extras = null;

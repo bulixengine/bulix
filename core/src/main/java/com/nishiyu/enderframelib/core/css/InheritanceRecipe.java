@@ -11,7 +11,9 @@ import com.nishiyu.enderframelib.core.kernel.style.PackedCssValue;
  *
  * <p>印（どれも保守的）: {@link #FONT} は書体と行の高さに依る値（{@code em}・{@code rem}・{@code ch}・{@code lh} ほかの単位・相対の
  * {@code font-size}・{@code line-height} の %）、{@link #COLOR} は {@code currentcolor}、{@link #OTHER} はそれ以外の親への依存
- * （{@code inherit} などの全域キーワード・{@code var()}・論理プロパティ・{@code match-parent}・{@code --*} と未登録の名前の宣言）。
+ * （{@code inherit} などの全域キーワード・{@code var()}・{@code match-parent}・{@code --*} と未登録の名前の宣言）、{@link #WRITING} は親の
+ * {@code writing-mode}・{@code direction} だけに依る論理プロパティの宣言（写す先の向き。UA の余白が論理プロパティなので p・h1・ul の多くが
+ * 持ち、他の継承値の変化で解き直さない。M8-15）。
  * {@code initial} は初期値が親に依るときだけ印を持つ（{@code border-*-color} の {@code currentcolor} ほか）。</p>
  *
  * <p>印を持たないもの（M5-12 に登録の全プロパティで確かめた）: 継承するプロパティだけに効く相対の値（{@code font-weight} の
@@ -20,7 +22,7 @@ import com.nishiyu.enderframelib.core.kernel.style.PackedCssValue;
  * （{@code StyleSource#element}）、親から継承した値の変化では子の遷移を始めない（{@code StyleAnimator#startTransitions}）。</p>
  */
 final class InheritanceRecipe {
-    static final int FONT = 1, COLOR = 2, OTHER = 4;
+    static final int FONT = 1, COLOR = 2, OTHER = 4, WRITING = 8;
     /** 継承し直さない（子の解き直しの理由が継承する値の変化だけではない）。 */
     static final int NONE = -1;
 
@@ -54,7 +56,10 @@ final class InheritanceRecipe {
     /** 親の算出スタイルが {@code before} から {@code after} になったときに変わった種類（継承する 2 群とも同じなら 0）。 */
     static int changed(Style before, Style after) {
         int c = 0;
-        if (before.inherited != after.inherited && !before.inherited.equals(after.inherited)) c |= FONT | OTHER;
+        if (before.inherited != after.inherited && !before.inherited.equals(after.inherited)) {
+            c |= FONT | OTHER;
+            if (before.inherited.writingMode != after.inherited.writingMode || before.inherited.direction != after.inherited.direction) c |= WRITING;
+        }
         if (before.inheritedPaint != after.inheritedPaint && !before.inheritedPaint.equals(after.inheritedPaint)) c |= COLOR | OTHER;
         if (!before.sameNonInherited(after)) c |= OTHER; // inherit などの全域キーワードは親の継承しない値も読む
         return c;

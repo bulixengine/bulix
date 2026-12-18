@@ -127,26 +127,34 @@ final class BoxSizing {
      * inset {@code t}・{@code b} が両方決まっていれば間いっぱい（内在サイズの語は内容の高さ: 上下の auto の余白で中央へ寄る）を
      * {@code min/max-height} で挟む。{@code cbH} は包含ブロックの高さ（% の基準）。
      */
-    static float absoluteHeight(Style st, BoxGeometry g, float cbH, float t, float b, boolean specified, LayoutSession s) {
+    static float absoluteHeight(BoxNode box, BoxGeometry g, float cbH, float t, float b, boolean specified, LayoutSession s) {
+        Style st = box.style;
         float h = specified ? g.specifiedHeight(st, cbH, s) : Float.NaN;
-        if (Float.isNaN(h) && heightFromInsets(st, t, b, s)) h = Math.max(0, cbH - t - b - g.mT - g.mB);
+        if (Float.isNaN(h) && heightFromInsets(box, t, b, s)) h = Math.max(0, cbH - t - b - g.mT - g.mB);
         return Float.isNaN(h) ? Float.NaN : LayoutUnit.snap(g.clampHeight(st, h, cbH, s));
     }
 
-    /** 上下の inset が両方決まり、高さが内在サイズの語でない（auto なら間いっぱいになる）か。 */
-    static boolean heightFromInsets(Style st, float t, float b, LayoutSession s) {
-        return !Float.isNaN(t) && !Float.isNaN(b) && !CssLength.isKeyword(LogicalBox.height(st, s.writingMode()));
+    /**
+     * 上下の inset が両方決まり、高さが内在サイズの語でない（auto なら間いっぱいになる）か。{@code auto} も語として詰めてあるので、宣言した
+     * {@code height: auto} を内在サイズの語と取り違えない（以前は宣言のある auto の箱が内容の高さになっていた。M8-15）。置換要素の auto の
+     * 高さは自然な高さで、間いっぱいにならない（CSS 2.2 §10.6.5）。
+     */
+    static boolean heightFromInsets(BoxNode box, float t, float b, LayoutSession s) {
+        long h = LogicalBox.height(box.style, s.writingMode());
+        return !Float.isNaN(t) && !Float.isNaN(b) && box.replaced() == null && !(CssLength.isKeyword(h) && !CssLength.isAuto(h));
     }
 
     /**
      * 流れの外の箱の始まりの側の余白（CSS 2.2 §10.3.7・§10.6.4。Blink の {@code ComputeAbsoluteMargins} と同じ）: {@code free} は inset で
      * 縮めた包含ブロックから箱を引いた余り（余白を含めない）。両方 auto なら等分（インラインの軸で余りが負なら始まりの側を 0 にし、終わりの側が
      * 負を持つ）、片方だけ auto ならその側が余りから他方を引いた分（負もあり得る）、どちらも auto でなければ指定のまま（終わりの側を捨てる）。
+     * インラインの軸で包含ブロックの {@code direction} が rtl（{@code rtl}）なら左右を入れ替える: 余りが負の等分は終わりの側を 0 にし、
+     * どちらも auto でなければ始まりの側（{@code left}）を捨てる（CSS 2.2 §10.3.7。M8-15）。
      */
-    static float absoluteStartMargin(float free, float start, float end, boolean autoStart, boolean autoEnd, boolean inline) {
-        if (autoStart && autoEnd) return inline && free < 0 ? 0 : free / 2;
+    static float absoluteStartMargin(float free, float start, float end, boolean autoStart, boolean autoEnd, boolean inline, boolean rtl) {
+        if (autoStart && autoEnd) return inline && free < 0 ? (rtl ? free : 0) : free / 2;
         if (autoStart) return free - end;
-        return start;
+        return inline && rtl && !autoEnd ? free - end : start;
     }
 
     // ---- 比（CSS Sizing 4 §5.1）
