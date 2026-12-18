@@ -69,6 +69,21 @@ class TableLayoutTest {
         assertEquals(50, at(html, "d")[3], EPS);
     }
 
+    /**
+     * {@code rowspan} は行グループの端で切る（HTML の表の処理の規則。WHATWG HTML §4.9.12.1「行グループの終わり」）: 行グループの外の行へ届く
+     * {@code rowspan} と、行グループの終わりまで届く {@code rowspan=0} は、次の行グループの格子を塞がない（M8-22 の帯は行グループの中で閉じる）。
+     */
+    @Test
+    void rowspanStopsAtTheEndOfTheRowGroup() {
+        String html = doc("<table style='border-spacing:0'><tbody><tr><td id=a rowspan=5>" + box(20, 10) + "</td><td>" + box(30, 10) + "</td></tr>"
+                + "<tr><td id=z rowspan=0>" + box(30, 10) + "</td></tr></tbody>"
+                + "<tbody><tr><td id=b>" + box(20, 10) + "</td><td id=c>" + box(30, 10) + "</td></tr></tbody></table>");
+        assertEquals(0, at(html, "b")[0], EPS, "次の行グループの最初のセルは列 0");
+        assertEquals(20, at(html, "c")[0], EPS);
+        assertEquals(20, at(html, "a")[3], EPS, "a は自分の行グループの 2 行だけ");
+        assertEquals(20, at(html, "b")[1], EPS);
+    }
+
     /** {@code border-collapse}: 隣り合う枠線は太い方の 1 本で、両側が半分ずつ。表の外周は表の枠線と外側のセルの太い方。 */
     @Test
     void collapsedBordersAreShared() {

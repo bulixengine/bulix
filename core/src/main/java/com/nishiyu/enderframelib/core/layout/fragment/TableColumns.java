@@ -1,7 +1,10 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
+import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.CssLength;
 import com.nishiyu.enderframelib.core.css.Style;
+
+import java.util.List;
 
 /**
  * 表の列幅（Engine v3 M2b-4。CSS 2.2 §17.5.2。旧 {@code TableLayoutEngine} の列幅の計算の移植）。配列だけを読み書きする純粋な関数で、
@@ -32,30 +35,38 @@ final class TableColumns {
         return p >= 0 && Float.isFinite(p) ? p : -1f;
     }
 
-    /** 自動レイアウトの列ごとの最小・最大の幅（セルの寄与 {@code minW} / {@code maxW} は呼び出し側が置く）。 */
-    static void contributions(TableStructure t, float hSpacing, float[] min, float[] max, boolean[] specified, LayoutSession s) {
-        for (int c = 0; c < t.columns.size() && c < min.length; c++) {
-            float w = fixedWidth(t.columns.get(c).style, s);
+    /**
+     * 自動レイアウトの列ごとの最小・最大の幅: 列要素の幅、帯ごとの 1 列のセルの最大（{@link TableBand#colMin}・{@link TableBand#colMax}）、
+     * 複数列のセルの足りない分（帯の表示の順に）。帯の数と列の数に比例し、行の数に比例しない（M8-22）。
+     */
+    static void contributions(List<BoxNode> columns, List<TableBand> bands, boolean[] collapsedColumns, float hSpacing, float[] min, float[] max,
+                              boolean[] specified, LayoutSession s) {
+        for (int c = 0; c < columns.size() && c < min.length; c++) {
+            float w = fixedWidth(columns.get(c).style, s);
             if (Float.isNaN(w)) continue;
             min[c] = Math.max(min[c], w);
             max[c] = Math.max(max[c], w);
             specified[c] = true;
         }
-        for (TableStructure.Cell c : t.cells) {
-            if (c.colSpan != 1) continue;
-            min[c.col] = Math.max(min[c.col], c.minW);
-            max[c.col] = Math.max(max[c.col], c.maxW);
-            specified[c.col] |= !Float.isNaN(fixedWidth(c.box.style, s));
+        for (TableBand b : bands) {
+            for (int c = 0; c < b.columns; c++) {
+                min[c] = Math.max(min[c], b.colMin[c]);
+                max[c] = Math.max(max[c], b.colMax[c]);
+                specified[c] |= b.colSpecified[c];
+            }
         }
         // 複数列にまたがるセル: 足りない分を、またがる列の最大幅の比で配る（全部 0 なら等分）
-        for (TableStructure.Cell c : t.cells) {
-            if (c.colSpan == 1) continue;
-            float spacing = hSpacing * (c.colSpan - 1);
-            growSpan(min, c.col, c.colSpan, c.minW - spacing, max);
-            growSpan(max, c.col, c.colSpan, c.maxW - spacing, max);
+        for (TableBand b : bands) {
+            for (int i = 0; i < b.cells.length; i++) {
+                int span = b.colSpan(i);
+                if (span == 1) continue;
+                float spacing = hSpacing * (span - 1);
+                growSpan(min, b.col(i), span, b.cellMin[i] - spacing, max);
+                growSpan(max, b.col(i), span, b.cellMax[i] - spacing, max);
+            }
         }
         for (int c = 0; c < max.length; c++) {
-            if (t.collapsedColumns[c]) min[c] = max[c] = 0;
+            if (collapsedColumns[c]) min[c] = max[c] = 0;
             max[c] = Math.max(max[c], min[c]);
         }
     }
@@ -72,23 +83,22 @@ final class TableColumns {
         for (int c = start; c < end; c++) target[c] += weight > 0 ? deficit * (weights[c] / weight) : deficit / (end - start);
     }
 
-    /** 列ごとの {@code width: N%}（無い列は -1）。割合の合計が 100 を超えれば 100 に縮める。 */
-    static float[] percents(TableStructure t, int n, LayoutSession s) {
+    /** 列ごとの {@code width: N%}（無い列は -1。列要素と帯ごとの 1 列のセルの最大）。割合の合計が 100 を超えれば 100 に縮める。 */
+    static float[] percents(List<BoxNode> columns, List<TableBand> bands, int n, LayoutSession s) {
         float[] percent = new float[n];
         java.util.Arrays.fill(percent, -1f);
         boolean any = false;
-        for (int c = 0; c < t.columns.size() && c < n; c++) {
-            float p = percentWidth(t.columns.get(c).style, s);
+        for (int c = 0; c < columns.size() && c < n; c++) {
+            float p = percentWidth(columns.get(c).style, s);
             if (p >= 0) {
                 percent[c] = p;
                 any = true;
             }
         }
-        for (TableStructure.Cell c : t.cells) {
-            if (c.colSpan != 1) continue;
-            float p = percentWidth(c.box.style, s);
-            if (p >= 0) {
-                percent[c.col] = Math.max(percent[c.col], p);
+        for (TableBand b : bands) {
+            for (int c = 0; c < b.columns; c++) {
+                if (b.colPercent[c] < 0) continue;
+                percent[c] = Math.max(percent[c], b.colPercent[c]);
                 any = true;
             }
         }
@@ -187,15 +197,15 @@ final class TableColumns {
 
     /**
      * {@code table-layout: fixed}: 列要素と 1 行目のセルの幅で列を決め、幅の無い列で残りを等分する（CSS 2.2 §17.5.2.1）。
-     * {@code target} は列に配る幅（表の内容の幅 − 列の間隔）。セルの幅の指定は border-box へ直して数える（{@code cellOuter}）。
+     * {@code target} は列に配る幅（表の内容の幅 − 列の間隔）。{@code first} は 1 行目を持つ帯（無ければ null）、{@code borders} はその帯の
+     * セルの使う枠線（枠線を重ねる表。分離した表は null）。セルの幅の指定は border-box へ直して数える。
      */
-    static float[] fixed(TableStructure t, float target, float hSpacing, java.util.function.ToDoubleFunction<TableStructure.Cell> cellOuter,
+    static float[] fixed(int n, List<BoxNode> columns, TableBand first, TableBorders.Edges[] borders, float target, float hSpacing,
                          LayoutSession s) {
-        int n = t.columnCount;
         float[] widths = new float[n];
         boolean[] known = new boolean[n];
-        for (int c = 0; c < t.columns.size() && c < n; c++) {
-            Style cs = t.columns.get(c).style;
+        for (int c = 0; c < columns.size() && c < n; c++) {
+            Style cs = columns.get(c).style;
             float p = percentWidth(cs, s);
             float w = fixedWidth(cs, s); // 列は padding・枠線を持たない
             if (!Float.isNaN(w)) {
@@ -206,22 +216,23 @@ final class TableColumns {
                 known[c] = true;
             }
         }
-        for (TableStructure.Cell cell : t.cells) {
-            if (cell.row != 0) continue;
-            float p = percentWidth(cell.box.style, s);
-            if (p >= 0 && cell.colSpan == 1) {
-                if (!known[cell.col]) {
-                    widths[cell.col] = target * p / 100f;
-                    known[cell.col] = true;
+        for (int i = 0; first != null && i < first.cells.length && first.row(i) == 0; i++) {
+            Style cs = first.cells[i].style;
+            int col = first.col(i), span = first.colSpan(i);
+            float p = percentWidth(cs, s);
+            if (p >= 0 && span == 1) {
+                if (!known[col]) {
+                    widths[col] = target * p / 100f;
+                    known[col] = true;
                 }
                 continue;
             }
-            float outer = (float) cellOuter.applyAsDouble(cell);
+            float outer = TableBand.specifiedOuter(cs, borders != null ? borders[i] : null, s);
             if (Float.isNaN(outer)) continue;
-            float spacing = hSpacing * (cell.colSpan - 1);
-            for (int c = cell.col; c < cell.col + cell.colSpan && c < n; c++) {
+            float spacing = hSpacing * (span - 1);
+            for (int c = col; c < col + span && c < n; c++) {
                 if (known[c]) continue;
-                widths[c] = (outer - spacing) / cell.colSpan;
+                widths[c] = (outer - spacing) / span;
                 known[c] = true;
             }
         }

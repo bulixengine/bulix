@@ -389,7 +389,7 @@ class SceneEmitterIncrementalTest {
     private static final String[] PAINT = {"color:#a00", "background:#0a0", "opacity:.4", "outline:2px solid red", "border-color:blue",
             "text-decoration:underline", "z-index:2", "box-shadow:1px 1px 2px #000", ""};
 
-    private static void assertSameDump(SpikeView v, DisplayScene inc) {
+    static void assertSameDump(SpikeView v, DisplayScene inc) {
         List<String> a = dump(inc.root, v.vw, v.vh);
         DisplayScene sameScene = new SceneEmitter(v.layout.session()).emit(v.layout.root(), v.boxRoot, v.vw, v.vh, null);
         List<String> same = dump(sameScene.root, v.vw, v.vh);
