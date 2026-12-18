@@ -18,7 +18,7 @@
 
 ## 1. まとめ
 
-数えた時点: 2026-12-02（分母の取得日）、エンジンは `5be4d164`。`python scripts/gen-coverage.py` で作り直す（§6）。
+数えた時点: 2026-12-02（分母の取得日）、エンジンは `1d8a8d77`。`python scripts/gen-coverage.py` で作り直す（§6）。
 
 - **拡充率** = ✅ / 分母。部分（読めるが一部だけ効く・近似）と ✖（未対応・登録のみ・一時的に無い）は数えない。
 - **段**は §2.9（部品で割れるか。素因数は §2.1）。対応していない機能にも、足すときの見込みとして付ける。**割り切れる率** = （合成＋素＋積）/ 段を付けた数。残りは余り（エンジンが名前で特別扱いする）と新部品（今の部品で表せない）。
@@ -26,8 +26,8 @@
 
 | 軸 | 分母 | 数 | ✅ | 部分 | ✖ | 拡充率 | 合成 | 素 | 積 | 余り | 新部品 | 割り切れる率 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 281 | 16 | 196 | **57.0%** | 60 | 206 | 216 | 2 | 9 | 97.8% |
-| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 962 | 848 | 0 | 114 | **88.1%** | — | — | — | — | — | — |
+| CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 282 | 16 | 195 | **57.2%** | 60 | 206 | 216 | 2 | 9 | 97.8% |
+| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 967 | 853 | 0 | 114 | **88.2%** | — | — | — | — | — | — |
 | CSS セレクタ | MDN の標準 | 109 | 66 | 13 | 30 | **60.6%** | 7 | 23 | 64 | 5 | 10 | 86.2% |
 | CSS の @ 規則 | MDN の標準 | 17 | 12 | 0 | 5 | **70.6%** | 2 | 8 | 6 | 0 | 1 | 94.1% |
 | CSS の関数 | MDN の標準 | 95 | 83 | 0 | 12 | **87.4%** | 11 | 62 | 22 | 0 | 0 | 100.0% |
@@ -278,7 +278,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 
 ## 3. CSS
 
-### 3.1 登録済みのロングハンド（243 件）
+### 3.1 登録済みのロングハンド（244 件）
 
 `PropertyRegistry` の全ロングハンド。**種類**は §2.10 の相互作用、**部品**は §2.5 の部品（括弧の中は §2.6 の記号）、**段**は §2.9、**描くときの単位**は §2.1 の素因数（式は §2.2）。**無効化**は `PropertyRegistry.Invalidation`。状態: ✅ 効く／✖ 登録のみ（読み手が無い）／⏸ G3 一時的に無い（計画書 §3.2 の穴。今は無い）。
 
@@ -322,7 +322,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `object-position` | — | S2（D7） | FILL_SHADED（画像の標本化） | 素 | PAINT | ✅ | — |
 | `image-orientation` | — | S2 B1（D7 L8） | FILL_SHADED（画像の標本化）・px の矩形 | 積 | LAYOUT | ✅ | 画像のファイルの向き（EXIF）。5〜8 の向きは固有の大きさの幅と高さも入れ替える |
 
-#### 字（28 件、うち効くもの 27 件）
+#### 字（29 件、うち効くもの 28 件）
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
@@ -333,7 +333,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `font-variant-ligatures` `font-feature-settings` `font-language-override` | — | T1 | GLYPH・px の矩形 | 素 | LAYOUT | ✅ | OpenType の成形の機能と LangSys（M8-6 ③。要素の境をまたいだ成形はしない） |
 | `line-height` | 寸 | A1 T1 T2（T1 L2） | GLYPH・px の矩形・px の矩形 | 積 | LAYOUT | ✅ | 行の箱の高さになる |
 | `letter-spacing` `word-spacing` `text-transform` `tab-size` | — | T1 | GLYPH・px の矩形 | 素 | LAYOUT | ✅ | — |
-| `white-space` `word-break` `overflow-wrap` `text-wrap` `text-wrap-style` | — | T2 | px の矩形 | 素 | LAYOUT | ✅ | — |
+| `white-space` `word-break` `line-break` `overflow-wrap` `text-wrap` `text-wrap-style` | — | T2 | px の矩形 | 素 | LAYOUT | ✅ | — |
 | `hyphens` `hyphenate-character` | — | T2 | px の矩形 | 素 | LAYOUT | ✅ | `&shy;` の後ろで割り、行の末にハイフンを描く（M8-6 ②。`auto` は辞書を持たず `manual` と同じ） |
 | `text-indent` `text-align` `text-align-last` `text-justify` | — | A1 T2（L2） | px の矩形 | 積 | LAYOUT | ✅ | — |
 | `text-overflow` | 描 | S1 S2 A1 T2（L2 D6） | px の矩形・GLYPH | 積 | LAYOUT | ✅ | 行の末尾の省略記号 |
@@ -512,7 +512,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `border-block-color` | `border-block-start-color`, `border-block-end-color` | ✅ |
 | `border-block` | `border-block-start`, `border-block-end` | ✅ |
 
-### 3.3 未登録の標準プロパティ（209 件、仕様の群ごと）
+### 3.3 未登録の標準プロパティ（208 件、仕様の群ごと）
 
 `PropertyRegistry` に無いもの（論理プロパティは M7-3a で登録した。`overflow-inline` などの残りの論理プロパティは写さないので ✖）。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。
 
@@ -550,7 +550,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | CSS Overflow | `scroll-target-group` | ✖ | 生 | C1 E1（C2） | 積 | — |
 | CSS Overflow | `scrollbar-gutter` | ✖ | 寸 | S1 S3 B1 E1（B1 Y6） | 積 | — |
 | CSS Text | `hanging-punctuation` | ✖ | 字 | A1 T2（T2 L2） | 積 | — |
-| CSS Text | `hyphenate-limit-chars` `line-break` | ✖ | 字 | T2 | 素 | — |
+| CSS Text | `hyphenate-limit-chars` | ✖ | 字 | T2 | 素 | — |
 | CSS Text | `text-autospace` | ✖ | 字 | T1 | 素 | — |
 | CSS Text | `text-fit` | ✖ | 字 | B1 T1（T1 B1） | 積 | — |
 | CSS Text | `text-wrap-mode` `white-space-collapse` | ✖ | 糖 | — | 合成 | `white-space` の片方 |
@@ -584,7 +584,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | Compositing and Blending | `background-blend-mode` | ✖ | 描 | S1 S2 S5 S6（D2 Y2） | 積 | — |
 | Pointer Events | `touch-action` | ✖ | 外 | S1 S3 G1（I1） | 積 | — |
 
-### 3.4 キーワード値（962 件中 848 件）
+### 3.4 キーワード値（967 件中 853 件）
 
 登録済みのロングハンドについて、MDN の構文（`syntax` と、そこから参照する型の構文）に出るキーワードを数えた。色の名前・書体の名前・数値の型は数えない。値を列挙型で持つプロパティは列挙型の定数と照らした（確か）。文字列のまま持つプロパティは、キーワードの文字列を読むコードがあるかで判定した（推定。`auto`・`none` のようなありふれた語は別の意味の参照でも当たる）。CSS 全域キーワード（`inherit`・`initial`・`unset`・`revert`・`revert-layer`）は全プロパティで効くので数えない。
 
@@ -690,6 +690,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `text-transform` | 4/7 | 列挙型 | `full-size-kana` `full-width` `math-auto` |
 | `white-space` | 6/11 | 列挙型 | `collapse` `preserve` `preserve-breaks` `preserve-spaces` `wrap` |
 | `word-break` | 5/5 | 列挙型 | — |
+| `line-break` | 5/5 | 列挙型 | — |
 | `overflow-wrap` | 3/3 | 列挙型 | — |
 | `hyphens` | 3/3 | 列挙型 | — |
 | `hyphenate-character` | 1/1 | 文字列（推定） | — |

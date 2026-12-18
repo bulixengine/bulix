@@ -1792,6 +1792,15 @@ public static final enum api.ui.style.Keyword$Isolation implements api.ui.style.
     public static api.ui.style.Keyword$Isolation[] api.ui.style.Keyword$Isolation.values()
     public static final api.ui.style.Keyword$Isolation api.ui.style.Keyword$Isolation.AUTO
     public static final api.ui.style.Keyword$Isolation api.ui.style.Keyword$Isolation.ISOLATE
+public static final enum api.ui.style.Keyword$LineBreak implements api.ui.style.CssValue
+    public java.lang.String api.ui.style.Keyword$LineBreak.css()
+    public static api.ui.style.Keyword$LineBreak api.ui.style.Keyword$LineBreak.valueOf(java.lang.String)
+    public static api.ui.style.Keyword$LineBreak[] api.ui.style.Keyword$LineBreak.values()
+    public static final api.ui.style.Keyword$LineBreak api.ui.style.Keyword$LineBreak.ANYWHERE
+    public static final api.ui.style.Keyword$LineBreak api.ui.style.Keyword$LineBreak.AUTO
+    public static final api.ui.style.Keyword$LineBreak api.ui.style.Keyword$LineBreak.LOOSE
+    public static final api.ui.style.Keyword$LineBreak api.ui.style.Keyword$LineBreak.NORMAL
+    public static final api.ui.style.Keyword$LineBreak api.ui.style.Keyword$LineBreak.STRICT
 public static final enum api.ui.style.Keyword$ListStylePosition implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$ListStylePosition.css()
     public static api.ui.style.Keyword$ListStylePosition api.ui.style.Keyword$ListStylePosition.valueOf(java.lang.String)
@@ -2141,6 +2150,7 @@ public abstract class api.ui.style.TextProperties extends api.ui.style.FlexGridP
     public static api.ui.style.Declaration api.ui.style.TextProperties.hyphens(api.ui.style.Keyword$Hyphens)
     public static api.ui.style.Declaration api.ui.style.TextProperties.letterSpacing(api.ui.State<? extends api.ui.style.Value<api.ui.style.Length>>)
     public static api.ui.style.Declaration api.ui.style.TextProperties.letterSpacing(api.ui.style.Value<api.ui.style.Length>)
+    public static api.ui.style.Declaration api.ui.style.TextProperties.lineBreak(api.ui.style.Keyword$LineBreak)
     public static api.ui.style.Declaration api.ui.style.TextProperties.lineHeight(api.ui.style.Value<api.ui.style.Length>)
     public static api.ui.style.Declaration api.ui.style.TextProperties.lineHeight(double)
     public static api.ui.style.Declaration api.ui.style.TextProperties.listStyle(api.ui.style.Raw)

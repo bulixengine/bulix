@@ -151,7 +151,7 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
         int from = out.size();
         float used = 0;
         for (int i = p.start(); i < p.end(); ) {
-            int b = InlineFlow.nextBreak(t, i, p.end(), st.facts.wordBreak);
+            int b = InlineFlow.nextBreak(t, i, p.end(), st.facts.wordBreak, st.facts.lineBreak);
             String sub = t.substring(i, b);
             float w = b == p.end() ? p.width() - used
                     : face.advance(rtl ? BidiText.visualRun(sub, true) : sub, fs);

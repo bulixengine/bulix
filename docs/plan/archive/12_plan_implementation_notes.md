@@ -967,6 +967,15 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **試験**: `FirstLetterLengthTest`（7 件。句読点・後ろの開き括弧とダッシュ・活字の空白・結合文字・旗・結合子音・句読点だけ）・`FirstLetterTest`（9 件。文字と残りの色と位置・文字を持つ箱から継ぐ・インラインとブロックと `::before` の中・空のブロックと `<br>` と原子の後ろ・浮かせた頭文字・11 段の変更をゼロから組んだ結果と照合・規則の切り替え・組み直す箱の数・当たり判定）。変異: 写しを使い回さない → 組み直す箱の数（5 対 6）、持ち主から継ぐ → 継ぐ試験、ブロックで止めない → 探さない所の試験が落ちる。
 **検証**: `:core:test` 全件（4,645 件）・直列の `costGate`（62 場面 OK。基準値は変えない）・`memoryAndLatencyGate`・`:core:wptTiers`（上の増減）。
 
+**② 行分割クラスの全表と `line-break`（2026-12-19）**
+**原因**: `LineBreaker` の字の分類は ASCII の表と、和文の括弧・約物の数十字を並べた文字列（`NO_BREAK_BEFORE_WIDE`・`NO_BREAK_AFTER_WIDE`・`CLOSING_WIDE`）と一部の符号位置の `switch` だけで、他は英字（AL）だった。css-text/i18n の line-break-opclns は 1 字ずつ OP・CL・CP・NS・EX・IS の字を試し、158 本のうち 117 本（`⟨`・`⦅`・`﹙`・`﹝`・半角の `｢`・`｡`・`､`・`･`・濁点・`゠`・`〜`・クメール語とタイ語の句読点ほか）が落ちていた。`line-break` は登録が無く、構文で捨てていた。
+**直した境界**: 字の分類。`scripts/GenLineBreakTable.java` が LineBreak-15.0.0.txt（`scripts/unicode/`。Unicode License v3。JDK 21 の `Character` と同じ版。gl.xml と同じく元を置く）から、0x80 からの区間の始まりとクラスの表 `line-break.txt`（1,466 行・12 KB）を作る。使い分けないクラスは畳む（改行は空白、ZWJ・EM は結合文字、AI・BB・CB・HL・SA・SG・XX・ハングルの字母は英字、H2・H3・EB は ID）。表に無い符号位置は LineBreak.txt の頭書きの既定（表意文字と絵文字の領域は ID、通貨記号の領域は PR）。`LineBreakClasses` は入れ子の型の初期化で表を 1 回読み（volatile も同期も要らない）、`Arrays.binarySearch` で引く。LB30 は幅の広い括弧を除くので、EastAsianWidth.txt で数えた「U+2329 と U+2E80〜U+FFFF〈U+FD3F を除く〉」で判定する（以前は U+2E80 未満で近似し U+2329 を誤った）。
+**`line-break`**: 継承するキーワード（`auto | loose | normal | strict | anywhere`。CSS Text 3 §5.3）を宣言の表に足し、`StyleFacts#lineBreak` を `TextRun.Metrics` のスタイルから行の組み立て・内在サイズ・両端揃えの割り方へ渡す。CJ（小書きの仮名・長音）は `auto`・`strict` で NS（ICU の既定と同じ）、`normal`・`loose` で ID。`normal`・`loose` は 〜・゠ の手前で割り、`loose` は踊り字・中点の約物（`・`・`：`・`！` ほか）・幅の広い接尾（PO）と接頭（PR）の記号（EastAsianWidth の F・W・A で数えた 19 字）・リーダーどうしの間・ID の後ろの ‐・– でも割る。‐・– は最初 `normal` でも割り、`line-break-normal-hyphens-001`〜`003`・`loose-hyphens-003` が落ちた（`normal` では割らない、`loose` でも前が ID のときだけ）。`anywhere` は書記素のまとまりの間ならどこでも割る（GL・WJ・空白・`word-break` を無視する。結合文字・ZWJ・異体字の選択子・肌の色の修飾は前に付ける）。仕様が「和文・中文なら」とする規則も内容の言語を見ずに当てる。
+**WPT**: 段 1 は 11,628 → 11,796（+168。css-text 610 → 778: i18n +117・line-break +38〈anywhere 27・loose 9・normal 2〉・white-space +7・word-break +2・text-align +1、構文 +3）、構文・算出値は 6,509 → 6,524（`line-break` の computed・valid・invalid の 15）、後退 0。
+**残り**: `line-break-strict-011`〜`018`・`normal-014`〜`018` は禁則そのものは正しく、要素の境目をまたぐ語を巻き戻さないことで落ちる（`サンプル文<span>ぁ</span>` で、前の節に置いた「文」を次の行へ戻さず ぁ がはみ出す。`InlineLineBuilder#word` は節ごとに語を受け、前の節の語を取り消す道が無い）。次の段。`line-break-anywhere-003`・`-overrides-uax-behavior-009`・`010`・`013`・`014`・`line-break-shaping-001`・`line-break-loose-hyphens-002` は未調査。
+**試験**: `LineBreakerTest` に 4 件（表の括弧と約物を WPT と同じ形の「中中X文」で・LB30 の幅の広い括弧・`line-break` の値ごとの和文の規則と ‐・–・`anywhere`）と表の引き（`classesBeyondAsciiAreLookedUpInTheGeneratedTable`）、`LineBreakClassesTest`（生成し直して資源と比べる）。変異: 表を引かず英字にする → 8 件、`line-break` を読まない → 1 件が落ちる。
+**検証**: `:core:test` 全件・`-Papi.update`（`Keyword.LineBreak` の 10 行）・`-Dwpt.parsing.update=true`・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）

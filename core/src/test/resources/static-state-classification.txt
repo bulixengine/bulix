@@ -43,6 +43,8 @@ core/paint/software/LayerFx.java#UNIT | IMMUTABLE_TABLE | 8 ビットの値を 2
 core/raster/RasterImageStore.java#ENTRIES | LOCKED | 全メソッドが synchronized（access-order の LinkedHashMap は読みでも書き換わる）
 core/raster/svg/SvgImage.java#DATA_CACHE | LOCKED | synchronized (DATA_CACHE) の中でだけ読み書き
 core/text/LineBreaker.java#ASCII | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/text/LineBreakClasses.java#STARTS | IMMUTABLE_TABLE | UAX #14 の行分割クラスの区間の始まり（line-break.txt を初めて引いたときに 1 回だけ読み、その後は読むだけ。M8-16）
+core/text/LineBreakClasses.java#CLASSES | IMMUTABLE_TABLE | 区間ごとの行分割クラス（STARTS と同じ時に読み、その後は読むだけ。M8-16）
 core/text/font/GlyphBitmap.java#DARK_TEXT | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/text/font/GlyphBitmap.java#LIGHT_TEXT | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/text/font/sfnt/CffFont.java#STANDARD_ENCODING_SID | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）

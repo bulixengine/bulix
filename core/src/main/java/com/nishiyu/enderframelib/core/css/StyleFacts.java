@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.css.model.PropertyKeywords;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
+import com.nishiyu.enderframelib.core.text.model.LineBreak;
 import com.nishiyu.enderframelib.core.text.model.WhiteSpace;
 import com.nishiyu.enderframelib.core.text.model.WordBreak;
 import java.util.Locale;
@@ -120,6 +121,8 @@ public final class StyleFacts {
     /** 整形に使う、スタイルだけで決まる値。 */
     public final WhiteSpace whiteSpace;
     public final WordBreak wordBreak;
+    /** 折り返しの厳しさ（{@code line-break}。M8-16）。 */
+    public final LineBreak lineBreak;
     /**
      * 語の中で割ってよいか（{@code overflow-wrap: anywhere | break-word}・{@code word-break: break-word}）と、その機会を min-content に数えるか
      * （{@code anywhere}・{@code word-break: break-word}。CSS Text 3 §5.5。M8-6 ②）。
@@ -291,6 +294,13 @@ public final class StyleFacts {
         wordBreak = in.wordBreak == PropertyKeywords.WordBreak.BREAK_ALL ? WordBreak.BREAK_ALL
                 : in.wordBreak == PropertyKeywords.WordBreak.KEEP_ALL ? WordBreak.KEEP_ALL : WordBreak.NORMAL;
         boolean breakWord = in.wordBreak == PropertyKeywords.WordBreak.BREAK_WORD;
+        lineBreak = switch (in.lineBreak) {
+            case LOOSE -> LineBreak.LOOSE;
+            case NORMAL -> LineBreak.NORMAL;
+            case STRICT -> LineBreak.STRICT;
+            case ANYWHERE -> LineBreak.ANYWHERE;
+            default -> LineBreak.AUTO;
+        };
         overflowWrapBreaks = breakWord || in.overflowWrap != CssKeywords.OverflowWrap.NORMAL;
         overflowWrapAnywhere = breakWord || in.overflowWrap == CssKeywords.OverflowWrap.ANYWHERE;
         hyphenates = in.hyphens != PropertyKeywords.Hyphens.NONE;
