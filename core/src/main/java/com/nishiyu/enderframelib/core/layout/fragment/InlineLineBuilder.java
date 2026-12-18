@@ -64,6 +64,12 @@ final class InlineLineBuilder implements TextRun.Sink {
      * （{@link LineContinuation}。M8-16）。どちらも最後の語と一緒に行に入る。続く分は語の中で割る位置（overflow-wrap）には数えない。
      */
     private float trail, cont;
+    /**
+     * 最後に置いた語の末の、行末にぶら下がる空白の幅と、その語を置き終えた x（CSS Text 3 §4.1.3 の段階 II。M8-16）。行の終わりが
+     * その x のままなら、揃えと両端揃えの幅に数えない（折り返した行と畳む空白では無条件、保つ空白の強制の改行の前では入らない分だけ）。
+     */
+    private float tailHang, tailHangX = Float.NaN;
+    private boolean tailCollapses;
     /** 箱の開始端の前へ出した畳まれる空白の幅（行末なら行の幅に数えない）と、次の片の前に空白があった印（両端揃えの機会）。 */
     private float trailingSpace, gapCarryAt;
     private boolean gapCarry;
@@ -412,6 +418,9 @@ final class InlineLineBuilder implements TextRun.Sink {
             }
         }
         place(start, end, w, gap);
+        tailHang = hang;
+        tailHangX = x;
+        tailCollapses = run.ws().collapses();
     }
 
     /** 折り返しの判定に使う行の右の端（誤差込み）。 */
@@ -651,7 +660,8 @@ final class InlineLineBuilder implements TextRun.Sink {
             }
         }
         float lineBase = LayoutUnit.snap(asc);
-        float width = end, off = lineL;
+        float hangs = x == tailHangX ? Math.min(tailHang, end) : 0;
+        float width = soft || tailCollapses ? end - hangs : Math.max(end - hangs, Math.min(end, lineW)), off = lineL;
         // 両端揃えでずらす x（原子の左端・箱の左右の端。右端は、その位置より前で始まる機会の分だけずれる）
         int na = aFrag.size(), ns = spanAt.size();
         float[] atomX = new float[na + 2 * ns];
@@ -694,6 +704,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         afterWrapSpace = false;
         lastChar = -1;
         trailingSpace = 0;
+        tailHangX = Float.NaN;
         gapCarry = false;
         for (int i = 0, n = open.size(); i < n; i++) { // 続く箱は行の頭から。次の行へ移した箱は開始端を付け直す
             Open ob = open.get(i);

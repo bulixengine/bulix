@@ -984,6 +984,13 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **試験**: `LineContinuationTest`（7 件。境目をまたぐ英字の語・strict と normal の小書きの仮名・複数の箱をまたぐ続き・保った改行で止まる・箱の端の負の margin・pre-wrap の末の U+3000・overflow-wrap）。変更の前の版で初めの 3 件が落ちることと、改行・箱の端・ぶら下がりの扱いを 1 つずつ外すとそれぞれの試験が落ちることを確かめた。
 **検証**: `:core:test` 全件・`:mod:test`・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`・`ci-linux -Full`。
 
+**④ ぶら下がる空白の揃え（2026-12-19）**
+**原因**: `InlineLineBuilder#newLine` が揃え（`LineAlign#offset`）と両端揃え（`justify` の `lineW - width`）に渡す行の幅は、行の右端から畳む空白（`trailingSpace`。置かずに保留した空白）だけを引いた値だった。`pre-wrap` の空白は語の片に含めて置くので、折り返した行の末の空白が幅に入り、右寄せ・中央・`end` の行が空白の幅だけ内へずれ、両端揃えの伸ばす量が減った。
+**直した境界**: 行を閉じる時の揃えの幅。`word` が語を置くときに、語の末のぶら下がる幅（`TextRun.hangOf`。保つ空白では末の空白、畳む空白では U+3000 ほかの空白区切り。`break-spaces` は 0）と置き終えた x（`tailHangX`）と畳むか（`tailCollapses`）を覚える。行を閉じるとき、行の終わり（`x`）が `tailHangX` のままならぶら下がる（後ろに箱の終了端や原子があれば行の終わりは空白でない）。幅は、折り返した行と畳む空白では `end - hang`（無条件）、保つ空白の強制の改行・最終行では `max(end - hang, min(end, lineW))`（条件つき: 入る分は数える）。箱の右端（`spanAt`）・流れの外の箱の位置・双方向の並べ替えに渡す `end` は変えない。
+**WPT**: 段 1 は 11,821 → 11,832（+11。css-text/white-space: pre-wrap-align-center-001・-002・pre-wrap-align-end-001・-right-001・-002・-start-002・pre-wrap-012・-013・-019・white-space-pre-wrap-justify-001・-003）、後退 0。
+**試験**: `HangingSpaceAlignTest`（4 件。折り返した行の右寄せと中央・強制の改行の前で入る空白は数える・`break-spaces` はぶら下がらない）。変更の前の版で初めの 2 件が落ちることを確かめた。
+**検証**: `:core:test` 全件（ゴールデンは変わらない）・`:mod:test`・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`・`ci-linux -Full`。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）
