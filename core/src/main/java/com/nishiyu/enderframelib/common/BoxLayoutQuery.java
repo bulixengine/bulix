@@ -12,68 +12,48 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.TransformTree;
 import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
-import com.nishiyu.enderframelib.core.paint.scene.SceneWindows;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Map;
-
 /**
- * 直近の描画シーン（{@link DisplayScene}）と {@link PropertyTrees} から {@link LayoutQuery} を答える。
- * スクロールだけの更新では {@link #invalidateDynamic} で動的状態と位置索引だけを捨て、シーン自体は作り直さない。
+ * CSSOM View の問い（{@link LayoutQuery}）に答える。答える面は {@link Frame}（{@link EngineView#queryFrame}。M8-21・決定 DP）: 論理のスレッドの
+ * 上の問いには、ビューが未反映の変更（DOM・スタイル・対話状態）をフレームと同じ経路で組んでから今のシーンと木を渡し、ほかのスレッドの問いには
+ * 確定したフレームのシーンと木を渡す。要素の位置は全層の索引を作らず、根から問いの要素への道を節の番号の範囲で絞って引く（{@link SceneQuery#locate}。
+ * 費用は道の深さ × 道の上のチャンクの数で、文書の大きさに比例しない）。シーンも索引も持たない（問いごとに面を読む）。
  */
 public final class BoxLayoutQuery implements LayoutQuery {
 
+    /**
+     * 問いに答える面: シーンと、そのスクロール量・ビューポート・今の変形（補間の途中の姿勢と利用者の平行移動。当たり判定と同じ値）の木と、
+     * メディアクエリを評価するシート（無ければ null）。
+     */
+    public record Frame(DisplayScene scene, PropertyTrees trees, @Nullable StyleSheet sheet) { }
+
     private final ScrollState scrollState;
     private final Runnable onScrollChanged;
-    /** 今のフレームの変形の木（動いている錨の曲線と利用者の平行移動。当たり判定と同じ値。無ければ静的な木）。 */
-    @Nullable
-    private final java.util.function.Supplier<TransformTree> transforms;
+    /** 問いに答える面（まだシーンが無ければ null を返す）。 */
+    private final java.util.function.Supplier<Frame> frames;
     /** {@code scroll-behavior: smooth} の箱へのスクロールを減速して進める先（無ければ即時）。 */
     @Nullable
     private final SmoothScrolls smooth;
-    private DisplayScene scene;
-    private StyleSheet sheet;
-    private int viewportW;
-    private int viewportH;
-    private Map<HtmlNode, SceneLocation> index;
 
     /**
-     * @param onScrollChanged スクロール位置を変えたときに呼ぶ（位置の決め直しと描き直しを求める）
+     * @param onScrollChanged スクロール位置を変えたときに呼ぶ（スクロール量だけの位置の決め直しと描き直しを求める）
+     * @param frames          問いに答える面
      */
-    public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged) {
-        this(scrollState, onScrollChanged, null, null);
-    }
-
-    /** @param transforms 今のフレームの変形の木（当たり判定と同じ値。補間の途中の {@code transform} を境界の矩形に入れる） */
-    public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged, @Nullable java.util.function.Supplier<TransformTree> transforms,
-                          @Nullable SmoothScrolls smooth) {
+    public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged, java.util.function.Supplier<Frame> frames, @Nullable SmoothScrolls smooth) {
         this.scrollState = scrollState;
         this.onScrollChanged = onScrollChanged;
-        this.transforms = transforms;
+        this.frames = frames;
         this.smooth = smooth;
     }
 
     /** その箱が {@code scroll-behavior: smooth} で、減速して進める先があるか（CSSOM View §13）。 */
-    private boolean smoothFor(HtmlNode node) {
+    private boolean smoothFor(Frame f, HtmlNode node) {
         if (smooth == null) return false;
         // ビューポートはルート要素の scroll-behavior（CSSOM View §13。M8-23）
-        SceneLocation box = locatedOf(node instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument d
+        SceneLocation box = locatedOf(f, node instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument d
                 && d.getDocumentElement() instanceof HtmlNode root ? root : node);
         return box != null && box.style() != null && box.style().typed().visual.scrollBehavior == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.ScrollBehavior.SMOOTH;
-    }
-
-    /** 直近のフレームの結果（シーン・シート・ビューポート寸法）に差し替える。 */
-    public void update(DisplayScene scene, StyleSheet sheet, int viewportW, int viewportH) {
-        this.scene = scene;
-        this.sheet = sheet;
-        this.viewportW = viewportW;
-        this.viewportH = viewportH;
-        this.index = null;
-    }
-
-    /** スクロール量だけが変わったときに呼ぶ。シーンはそのまま使い回し、位置索引だけを次回の問い合わせで今のスクロール量から組み直す。 */
-    public void invalidateDynamic() {
-        this.index = null;
     }
 
     /**
@@ -89,22 +69,24 @@ public final class BoxLayoutQuery implements LayoutQuery {
         return out;
     }
 
-    private SceneLocation locatedOf(HtmlNode node) {
+    /**
+     * シーン {@code scene} の上の要素 {@code node} の解決済みの位置・大きさ（無ければ null）。節の番号はホストの側で読んで渡す（描画の型は DOM を
+     * 読まない。番号の無い節は絞らずに探す）。
+     */
+    @Nullable
+    public static SceneLocation locate(DisplayScene scene, PropertyTrees trees, HtmlNode node) {
         if (scene == null || node == null) return null;
-        PropertyTrees dyn = properties(); // 組むときの量の写し（M4-5a）
-        if (index == null) index = SceneQuery.indexElements(scene, dyn);
-        SceneLocation at = index.get(node);
-        if (at == null && SceneWindows.hasUnbuilt(scene) && !node.isPseudoNode()) {
-            // 窓の外の組んでいないチャンクの要素（M3d-1）: そのチャンクだけをその場で組んで引き、同じ索引の寿命の間は覚える
-            at = SceneQuery.locate(scene, dyn, pathOf(node));
-            if (at != null) index.put(node, at);
-        }
-        return at;
+        return SceneQuery.locate(scene, trees, pathOf(node), numberOf(node));
     }
 
-    /** 今のスクロール量とビューポートと動いている姿勢のフレームの木。 */
-    private PropertyTrees properties() {
-        return PropertyTrees.of(scrollState.offsets(), viewportW, viewportH, transforms != null ? transforms.get() : null);
+    /** 節の番号（番号を振らずに読む。無ければ 0: シーンの問いは番号の範囲で絞らない）。 */
+    private static int numberOf(HtmlNode node) {
+        return node.hasNodeId() ? node.nodeId() : 0;
+    }
+
+    @Nullable
+    private static SceneLocation locatedOf(@Nullable Frame f, HtmlNode node) {
+        return f == null ? null : locate(f.scene(), f.trees(), node);
     }
 
     private static boolean positioned(SceneLocation box) {
@@ -115,11 +97,16 @@ public final class BoxLayoutQuery implements LayoutQuery {
     @Nullable
     @Override
     public BoxMetrics metrics(HtmlNode node) {
-        SceneLocation box = locatedOf(node);
+        return metrics(frames.get(), node);
+    }
+
+    @Nullable
+    private static BoxMetrics metrics(@Nullable Frame f, HtmlNode node) {
+        SceneLocation box = locatedOf(f, node);
         if (box == null || box.displayNone()) return null;
         HtmlNode offsetParent = null;
         for (HtmlNode a = node.parent(); a != null; a = a.parent()) {
-            SceneLocation ab = locatedOf(a);
+            SceneLocation ab = locatedOf(f, a);
             if (ab != null && positioned(ab)) {
                 offsetParent = a;
                 break;
@@ -137,11 +124,12 @@ public final class BoxLayoutQuery implements LayoutQuery {
     @Nullable
     @Override
     public float[] boundingRect(HtmlNode node) {
-        SceneLocation box = locatedOf(node);
+        Frame frame = frames.get();
+        SceneLocation box = locatedOf(frame, node);
         if (box == null || box.displayNone()) return null;
         float fx0 = box.x(), fy0 = box.y(), fx1 = box.x() + box.w(), fy1 = box.y() + box.h();
         if (box.layer().columnSlice()) { // 段組の列ごとに切り出した断片: 全部の断片の矩形を合わせる（M3c）
-            for (SceneLocation f : SceneQuery.locateAll(scene, properties(), pathOf(node))) {
+            for (SceneLocation f : SceneQuery.locateAll(frame.scene(), frame.trees(), pathOf(node), numberOf(node))) {
                 fx0 = Math.min(fx0, f.x());
                 fy0 = Math.min(fy0, f.y());
                 fx1 = Math.max(fx1, f.x() + f.w());
@@ -151,10 +139,10 @@ public final class BoxLayoutQuery implements LayoutQuery {
         double[] xs = {fx0, fx1, fx1, fx0};
         double[] ys = {fy0, fy0, fy1, fy1};
         float[] pose = new float[TransformTree.POSE];
-        TransformTree tree = properties().transform;
+        TransformTree tree = frame.trees().transform;
         boolean transformed = false;
         for (HtmlNode a = node; a != null; a = a.parent()) {
-            SceneLocation at = a == node ? box : locatedOf(a);
+            SceneLocation at = a == node ? box : locatedOf(frame, a);
             if (at == null) continue;
             SceneLayer layer = at.layer();
             if (!tree.local(layer, pose)) continue; // 今の姿勢は変形の木の 1 つの口（当たり判定と同じ。M3d-4）
@@ -174,17 +162,19 @@ public final class BoxLayoutQuery implements LayoutQuery {
     @Nullable
     @Override
     public Moving moving(HtmlNode node) {
-        TransformTree tree = properties().transform;
+        Frame f = frames.get();
+        if (f == null) return null;
+        TransformTree tree = f.trees().transform;
         if (tree.motion().isEmpty()) return null;
-        Moving own = ownMoving(node, tree);
+        Moving own = ownMoving(f, node, tree);
         if (own != null && (own.channels() & AnimationSpec.CH_COLOR) != 0) return own;
-        SceneLocation box = locatedOf(node);
+        SceneLocation box = locatedOf(f, node);
         if (box == null || box.style() == null) return own;
         int color = box.style().typed().inheritedPaint.color;
         for (HtmlNode a = node.parent(); a != null; a = a.parent()) {
-            SceneLocation at = locatedOf(a);
+            SceneLocation at = locatedOf(f, a);
             if (at == null || at.style() == null || at.style().typed().inheritedPaint.color != color) break;
-            Moving m = ownMoving(a, tree);
+            Moving m = ownMoving(f, a, tree);
             if (m != null && (m.channels() & AnimationSpec.CH_COLOR) != 0) {
                 return own != null ? new Moving(own.channels() | AnimationSpec.CH_COLOR, own.opacity(), own.tx(), own.ty(), own.sx(), own.sy(),
                         own.rotateDeg(), own.skewDeg(), m.color(), own.bgColor())
@@ -197,11 +187,11 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     /** 節 {@code node} 自身の曲線の値（無い・何も動かしていなければ null）。 */
     @Nullable
-    private Moving ownMoving(HtmlNode node, TransformTree tree) {
+    private static Moving ownMoving(Frame f, HtmlNode node, TransformTree tree) {
         com.nishiyu.enderframelib.core.css.MotionCurve c =
                 tree.motion().curve(com.nishiyu.enderframelib.core.paint.scene.MotionFrame.keyOf(node.paintHandle(), 0));
         if (c == null) return null;
-        SceneLocation box = locatedOf(node);
+        SceneLocation box = locatedOf(f, node);
         if (box == null || box.displayNone() || box.style() == null || box.layer().node != node) return null;
         SceneLayer layer = box.layer();
         AnimationSpec spec = c.animation() != null ? layer.anchorAnimation() : null;
@@ -234,11 +224,12 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     @Override
     public void scrollTo(HtmlNode node, float x, float y) {
-        BoxMetrics m = metrics(node);
+        Frame f = frames.get();
+        BoxMetrics m = metrics(f, node);
         if (m == null || !m.scrolls()) return;
         float nx = Math.clamp(Float.isNaN(x) ? 0 : x, 0, m.maxScrollX());
         float ny = Math.clamp(Float.isNaN(y) ? 0 : y, 0, m.maxScrollY());
-        if (smoothFor(node)) { // 目標だけを置き、ビューの時刻で毎フレーム近づける（読み出しは途中の位置）
+        if (smoothFor(f, node)) { // 目標だけを置き、ビューの時刻で毎フレーム近づける（読み出しは途中の位置）
             smooth.scrollTo(node, nx, ny, m.maxScrollX(), m.maxScrollY());
             onScrollChanged.run();
             return;
@@ -246,21 +237,20 @@ public final class BoxLayoutQuery implements LayoutQuery {
         if (smooth != null) smooth.cancel(node); // 即時のスクロールは、動いている最中の減速を上書きする
         if (nx == scrollState.getScrollX(node) && ny == scrollState.getScrollY(node)) return;
         scrollState.setScroll(node, nx, ny);
-        invalidateDynamic();
         onScrollChanged.run();
     }
 
     @Override
     public void scrollIntoView(HtmlNode node) {
-        SceneLocation target = locatedOf(node);
+        Frame f = frames.get();
+        SceneLocation target = locatedOf(f, node);
         if (target == null) return;
         float ex = target.x();
         float ey = target.y();
         float ew = target.w();
         boolean changed = false;
         for (HtmlNode a = node.parent(); a != null; a = a.parent()) {
-            SceneLocation ab = locatedOf(a);
-            BoxMetrics m = ab != null ? metrics(a) : null;
+            BoxMetrics m = metrics(f, a);
             if (m == null || !m.scrolls()) continue;
             float curX = scrollState.getScrollX(a);
             float curY = scrollState.getScrollY(a);
@@ -273,27 +263,25 @@ public final class BoxLayoutQuery implements LayoutQuery {
             else if (ex + ew > right) dx = Math.min(ex + ew - right, ex - left);
             float nextX = Math.clamp(curX + dx, 0, m.maxScrollX());
             if (nextX != curX || nextY != curY) {
-                if (smoothFor(a)) smooth.scrollTo(a, nextX, nextY, m.maxScrollX(), m.maxScrollY());
+                if (smoothFor(f, a)) smooth.scrollTo(a, nextX, nextY, m.maxScrollX(), m.maxScrollY());
                 else scrollState.setScroll(a, nextX, nextY);
                 changed = true;
             }
             ex -= nextX - curX;
             ey -= nextY - curY;
         }
-        if (changed) {
-            invalidateDynamic();
-            onScrollChanged.run();
-        }
+        if (changed) onScrollChanged.run();
     }
 
     @Override
     public DOMRect visibleRect(HtmlNode node, @Nullable HtmlNode scrollRoot) {
-        BoxMetrics m = metrics(node);
+        Frame f = frames.get();
+        BoxMetrics m = metrics(f, node);
         if (m == null) return DOMRect.EMPTY;
         DOMRect rect = new DOMRect(m.x(), m.y(), m.w(), m.h());
         boolean reachedRoot = scrollRoot == null;
         for (HtmlNode a = node.parent(); a != null && !rect.isEmpty(); a = a.parent()) {
-            BoxMetrics am = metrics(a);
+            BoxMetrics am = metrics(f, a);
             if (am == null) continue;
             if (a == scrollRoot) {
                 rect = rect.intersect(new DOMRect(am.x() + am.bL(), am.y() + am.bT(), am.clientWidth(), am.clientHeight()));
@@ -305,22 +293,25 @@ public final class BoxLayoutQuery implements LayoutQuery {
             }
         }
         if (!reachedRoot) return DOMRect.EMPTY;
-        if (scrollRoot == null) rect = rect.intersect(new DOMRect(0, 0, viewportW, viewportH));
+        if (scrollRoot == null) rect = rect.intersect(new DOMRect(0, 0, f.trees().viewportW(), f.trees().viewportH()));
         return rect;
     }
 
     @Override
     public boolean matchMedia(String query) {
-        return sheet != null && AtRuleProcessor.evaluateMediaQuery(query, sheet.mediaEnvironment());
+        Frame f = frames.get();
+        return f != null && f.sheet() != null && AtRuleProcessor.evaluateMediaQuery(query, f.sheet().mediaEnvironment());
     }
 
     @Override
     public int viewportWidth() {
-        return viewportW;
+        Frame f = frames.get();
+        return f != null ? (int) f.trees().viewportW() : 0;
     }
 
     @Override
     public int viewportHeight() {
-        return viewportH;
+        Frame f = frames.get();
+        return f != null ? (int) f.trees().viewportH() : 0;
     }
 }

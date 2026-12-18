@@ -124,12 +124,7 @@ public final class V3HeapBreakdownMain {
             set(hits, "context", null);
         }
         prev = record(stages, "表示リストと索引（ビュー・窓が持つ分）", prev);
-        Object query = get(ui, "boxLayoutQuery");
-        if (query != null) {
-            set(query, "scene", null);
-            set(query, "index", null);
-        }
-        prev = record(stages, "CSSOM の問い合わせが持つ箱の索引", prev);
+        // CSSOM の問い（BoxLayoutQuery）はシーンも索引も持たない（M8-21。問いごとにビューの面を読む）
         V3Frame v3 = ui.v3;
         set(v3, "scene", null);
         Object emitter = get(v3, "emitter");

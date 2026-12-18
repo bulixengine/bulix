@@ -44,7 +44,7 @@ class SceneQueryTest {
     }
 
     @Test
-    void locateLocateByIdLocateByNodeIdAndIndexElements() {
+    void locateLocateByIdLocateByNodeIdAndIndexAllElements() {
         Compiled c = new Compiled(
                 "<div id='outer' style='padding:10px;border:2px solid #000;margin:5px;width:200px'>"
                         + "  <div id='inner' style='width:80px;height:30px'>hello</div>"
@@ -52,10 +52,10 @@ class SceneQueryTest {
         PropertyTrees dyn = PropertyTrees.of(null, W, H);
         HtmlElement inner = c.el("inner");
 
-        SceneLocation byNode = SceneQuery.locate(c.scene, dyn, com.nishiyu.enderframelib.common.BoxLayoutQuery.pathOf(inner));
+        SceneLocation byNode = com.nishiyu.enderframelib.common.BoxLayoutQuery.locate(c.scene, dyn, inner);
         SceneLocation byId = SceneQuery.locateById(c.scene, dyn, "inner");
         SceneLocation byNodeId = SceneQuery.locateByNodeId(c.scene, dyn, inner.nodeId());
-        Map<HtmlNode, SceneLocation> indexed = SceneQuery.indexElements(c.scene, dyn);
+        Map<HtmlNode, SceneLocation> indexed = SceneQuery.indexAllElements(c.scene, dyn);
 
         assertNotNull(byNode);
         assertEquals(byNode, byId);

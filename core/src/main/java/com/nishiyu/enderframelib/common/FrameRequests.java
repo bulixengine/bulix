@@ -21,8 +21,6 @@ final class FrameRequests {
     private volatile InvalidationLevel level = InvalidationLevel.NONE;
     /** 位置の決め直しが要求されている（同じフレームの再スタイルがレイアウト不要でも、スクロールは反映する）。 */
     private volatile boolean repositionPending;
-    /** スクロール以外の理由（レイアウトの問い合わせ・JS のスクロール指定など）でも位置の更新が要求された。 */
-    private volatile boolean nonScrollRepositionPending;
     /** まだ反映していないビューポートの大きさ。無ければ -1。 */
     private volatile int pendingW = -1, pendingH = -1;
 
@@ -49,9 +47,11 @@ final class FrameRequests {
         host.invalidated();
     }
 
-    /** スクロール量だけが変わった（{@code other} ならスクロール以外の理由でも位置が変わる: シーンは作り直す）。 */
-    void reposition(boolean other) {
-        if (other) nonScrollRepositionPending = true;
+    /**
+     * スクロール量だけが変わった（ホイール・キー・減速・CSSOM のスクロールの口。どれも同じ: 中身の節を動かして済ませられるか先に試す。M8-21 で
+     * CSSOM の口がシーンを作り直させる印を消した）。
+     */
+    void reposition() {
         ledger.append(null, ChangeKind.SCROLL);
         repositionPending = true;
         request(InvalidationLevel.REPOSITION);
@@ -104,14 +104,14 @@ final class FrameRequests {
      * このとき以降の処理はすべて何もしないので、省いても結果は変わらない。DOM の変化は台帳だけから読む（節の汚れの印は無い。M3f-1）。
      */
     boolean idle(boolean resize, InvalidationLevel l, boolean hasScene) { // 台帳は凍結した後で読む
-        return !(resize || l != InvalidationLevel.NONE || !hasScene || repositionPending || nonScrollRepositionPending
+        return !(resize || l != InvalidationLevel.NONE || !hasScene || repositionPending
                 || ledger.frozenOverflow() || ledger.frozenSize() > 0);
     }
 
-    /** スクロール量だけの要求か（他の理由の位置の更新が無く、凍結した台帳がスクロール量の変化だけ）。予約した位置の決め直しは消化する。 */
+    /** スクロール量だけの要求か（凍結した台帳がスクロール量の変化だけ）。予約した位置の決め直しは消化する。 */
     boolean takeScrollOnly(InvalidationLevel l) {
-        boolean scrollOnly = !nonScrollRepositionPending && l == InvalidationLevel.REPOSITION && onlyScroll();
-        repositionPending = nonScrollRepositionPending = false;
+        boolean scrollOnly = l == InvalidationLevel.REPOSITION && onlyScroll();
+        repositionPending = false;
         return scrollOnly;
     }
 

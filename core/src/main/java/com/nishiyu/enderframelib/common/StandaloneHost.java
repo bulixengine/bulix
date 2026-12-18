@@ -165,6 +165,7 @@ public final class StandaloneHost implements AutoCloseable {
         this.fonts = fonts;
         this.loop = loop;
         this.ui = new EngineView("standalone", new Hooks());
+        ui.logicLoop(loop); // CSSOM の問いは論理のスレッドの上なら組んでから、ほかなら確定したフレームから答える（M8-21）
         this.input = new UiInput(ui);
         this.router = input.router();
         loop.afterDrain(this::afterDrain);
@@ -445,7 +446,8 @@ public final class StandaloneHost implements AutoCloseable {
     private Wake currentWake() {
         boolean now = redraw || router.redrawPending() || animating || lastNow < compositorUntil || !ui.smoothScrolls().isEmpty()
                 || ui.invalidationLevel() != EngineView.InvalidationLevel.NONE || ui.interactionState().changeLedger().hasPending() || ui.resizePending()
-                || ui.timers().hasAnimationFrames() || ui.scene3d().changeSignature() != sceneSignature || ui.observersPending();
+                || ui.timers().hasAnimationFrames() || ui.scene3d().changeSignature() != sceneSignature || ui.observersPending()
+                || ui.builtAhead();
         Wake was = wake;
         long due = ui.timers().nextDueMs();
         Clock c = ui.clock();
