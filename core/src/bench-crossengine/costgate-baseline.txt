@@ -4,7 +4,7 @@
 # allocTol=N の行は allocBytes を ±N% で比べる（JIT で確保量が揺れる行。経路の回数は同じ。C2 がどの呼び出しをインライン化して脱出解析で消すかがコンパイルの時期と OS・JDK で変わる。-XX:-DoEscapeAnalysis で回すと揺れが消えるので、原因の切り分けに使う。計画書の M3d-9）。更新しても保つ。
 showcase idle | allocBytes=144 drawn=0 elements=164 items=578
 showcase hover | allocBytes=47352 drawn=600 elements=164 items=578
-showcase text | allocBytes=38392 drawn=600 elements=164 items=583
+showcase text | allocBytes=36501 drawn=600 elements=164 items=583
 showcase style | allocBytes=28468 drawn=600 elements=164 items=578 allocTol=8
 showcase scroll | allocBytes=688 drawn=0 elements=164 items=578
 showcase inherited | allocBytes=197592 drawn=600 elements=164 items=578
@@ -23,7 +23,7 @@ varied-list-500 child | allocBytes=29940 drawn=600 elements=868 items=5771 alloc
 varied-list-500 fontsize | allocBytes=4527465 drawn=600 elements=868 items=5718
 oof-siblings-1000 resizeexact | allocBytes=5177893 drawn=600 elements=2004 items=3000
 showcase hover cpu | allocBytes=94272 drawn=600 elements=164 items=578
-showcase text cpu | allocBytes=59853 drawn=600 elements=164 items=583
+showcase text cpu | allocBytes=56923 drawn=600 elements=164 items=583
 showcase style cpu | allocBytes=45531 drawn=600 elements=164 items=578
 showcase scroll cpu | allocBytes=688 drawn=0 elements=164 items=578
 large-list hover cpu | allocBytes=19145 drawn=600 elements=506 items=2512 allocTol=8
@@ -40,7 +40,7 @@ animation_test.html hover | allocBytes=80866 drawn=600 elements=229 items=798 al
 animation_test.html text | allocBytes=42249 drawn=600 elements=229 items=803
 media_test.html text | allocBytes=39630 drawn=600 elements=331 items=519 allocTol=25
 hud_test.html text | allocBytes=27420 drawn=600 elements=22 items=60
-item_block_test.html text | allocBytes=37990 drawn=600 elements=506 items=592
+item_block_test.html text | allocBytes=36358 drawn=600 elements=506 items=592
 machine_ui.html scroll | allocBytes=784 drawn=0 elements=22 items=64
 machine_ui.html text | allocBytes=23434 drawn=600 elements=22 items=64 allocTol=8
 guidebook text | allocBytes=15695 drawn=600 elements=119 items=533 allocTol=20
@@ -62,5 +62,5 @@ media_test.html text cpu | allocBytes=110600 drawn=600 elements=331 items=519
 hud_test.html text cpu | allocBytes=39256 drawn=600 elements=22 items=60
 item_block_test.html text cpu | allocBytes=130687 drawn=600 elements=506 items=592
 machine_ui.html scroll cpu | allocBytes=784 drawn=0 elements=22 items=64 allocTol=12
-machine_ui.html text cpu | allocBytes=36922 drawn=600 elements=22 items=64
+machine_ui.html text cpu | allocBytes=34922 drawn=600 elements=22 items=64
 guidebook text cpu | allocBytes=27712 drawn=600 elements=119 items=533 allocTol=25
