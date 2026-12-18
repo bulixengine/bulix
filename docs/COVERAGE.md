@@ -18,7 +18,7 @@
 
 ## 1. まとめ
 
-数えた時点: 2026-12-02（分母の取得日）、エンジンは `bc5be2de`。`python scripts/gen-coverage.py` で作り直す（§6）。
+数えた時点: 2026-12-02（分母の取得日）、エンジンは `5be4d164`。`python scripts/gen-coverage.py` で作り直す（§6）。
 
 - **拡充率** = ✅ / 分母。部分（読めるが一部だけ効く・近似）と ✖（未対応・登録のみ・一時的に無い）は数えない。
 - **段**は §2.9（部品で割れるか。素因数は §2.1）。対応していない機能にも、足すときの見込みとして付ける。**割り切れる率** = （合成＋素＋積）/ 段を付けた数。残りは余り（エンジンが名前で特別扱いする）と新部品（今の部品で表せない）。
@@ -27,13 +27,13 @@
 | 軸 | 分母 | 数 | ✅ | 部分 | ✖ | 拡充率 | 合成 | 素 | 積 | 余り | 新部品 | 割り切れる率 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 281 | 16 | 196 | **57.0%** | 60 | 206 | 216 | 2 | 9 | 97.8% |
-| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 962 | 842 | 0 | 120 | **87.5%** | — | — | — | — | — | — |
-| CSS セレクタ | MDN の標準 | 109 | 65 | 14 | 30 | **59.6%** | 7 | 23 | 63 | 5 | 11 | 85.3% |
+| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 962 | 848 | 0 | 114 | **88.1%** | — | — | — | — | — | — |
+| CSS セレクタ | MDN の標準 | 109 | 66 | 13 | 30 | **60.6%** | 7 | 23 | 64 | 5 | 10 | 86.2% |
 | CSS の @ 規則 | MDN の標準 | 17 | 12 | 0 | 5 | **70.6%** | 2 | 8 | 6 | 0 | 1 | 94.1% |
 | CSS の関数 | MDN の標準 | 95 | 83 | 0 | 12 | **87.4%** | 11 | 62 | 22 | 0 | 0 | 100.0% |
 | CSS の単位 | MDN の標準（30）＋ CSS Values 4・Contain 3 の単位 | 62 | 62 | 0 | 0 | **100.0%** | 62 | 0 | 0 | 0 | 0 | 100.0% |
 | HTML 要素 | WHATWG HTML の要素の一覧 | 115 | 100 | 6 | 9 | **87.0%** | 75 | 2 | 8 | 24 | 6 | 73.9% |
-| HTML 属性 | WHATWG HTML の属性の一覧（イベント属性を除く） | 146 | 51 | 0 | 95 | **34.9%** | 5 | 15 | 33 | 18 | 7 | 67.9% |
+| HTML 属性 | WHATWG HTML の属性の一覧（イベント属性を除く） | 146 | 50 | 0 | 96 | **34.2%** | 5 | 15 | 33 | 18 | 7 | 67.9% |
 | HTML のイベント属性 | WHATWG HTML（`on*`） | 89 | 0 | 89 | 0 | **0.0%** | 89 | 0 | 0 | 0 | 0 | 100.0% |
 | input の種類 | WHATWG HTML（`type` の値） | 22 | 14 | 1 | 7 | **63.6%** | 1 | 0 | 2 | 19 | 0 | 13.6% |
 
@@ -228,7 +228,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | N3 | 3D の平面の並べ替え | `transform-style: preserve-3d`・`backface-visibility` |
 | N4 | 影の木（shadow DOM） | `:host`・`::part()`・`::slotted()`・`slot` 属性・`shadowrootmode` |
 | N5 | 入れ子の文書 | `iframe` の中身・`embed`・`object` |
-| N6 | 頭文字の書式 | `initial-letter`・`::first-letter` の描画 |
+| N6 | 頭文字の書式 | `initial-letter` の描画 |
 
 ### 2.9 段（部品でどこまで割れるか）
 
@@ -584,7 +584,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | Compositing and Blending | `background-blend-mode` | ✖ | 描 | S1 S2 S5 S6（D2 Y2） | 積 | — |
 | Pointer Events | `touch-action` | ✖ | 外 | S1 S3 G1（I1） | 積 | — |
 
-### 3.4 キーワード値（962 件中 842 件）
+### 3.4 キーワード値（962 件中 848 件）
 
 登録済みのロングハンドについて、MDN の構文（`syntax` と、そこから参照する型の構文）に出るキーワードを数えた。色の名前・書体の名前・数値の型は数えない。値を列挙型で持つプロパティは列挙型の定数と照らした（確か）。文字列のまま持つプロパティは、キーワードの文字列を読むコードがあるかで判定した（推定。`auto`・`none` のようなありふれた語は別の意味の参照でも当たる）。CSS 全域キーワード（`inherit`・`initial`・`unset`・`revert`・`revert-layer`）は全プロパティで効くので数えない。
 
@@ -710,7 +710,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `container-name` | 1/1 | 文字列（推定） | — |
 | `anchor-name` | 1/1 | 文字列（推定） | — |
 | `position-anchor` | 4/4 | 文字列（推定） | — |
-| `position-area` | 19/51 | 文字列（推定） | `self-block-end` `self-block-start` `self-inline-end` `self-inline-start` `span-block-end` `span-block-start` `span-end` `span-inline-end` `span-inline-start` `span-self-block-end` `span-self-block-start` `span-self-end` `span-self-inline-end` `span-self-inline-start` ほか 18 件 |
+| `position-area` | 23/51 | 文字列（推定） | `self-block-end` `self-block-start` `self-inline-end` `self-inline-start` `span-block-end` `span-block-start` `span-end` `span-inline-end` `span-inline-start` `span-self-block-end` `span-self-block-start` `span-self-end` `span-self-inline-end` `span-self-inline-start` ほか 14 件 |
 | `position-try-fallbacks` | 4/4 | 文字列（推定） | — |
 | `position-try-order` | 5/5 | 列挙型 | — |
 | `content` | 6/6 | 文字列（推定） | — |
@@ -748,10 +748,10 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `mask-size` | 3/3 | 文字列（推定） | — |
 | `mask-repeat` | 6/6 | 文字列（推定） | — |
 | `mask-origin` | 6/6 | 文字列（推定） | — |
-| `mask-clip` | 6/7 | 文字列（推定） | `no-clip` |
+| `mask-clip` | 7/7 | 文字列（推定） | — |
 | `mask-mode` | 3/3 | 文字列（推定） | — |
 | `mask-composite` | 4/4 | 文字列（推定） | — |
-| `cursor` | 5/36 | 文字列（推定） | `alias` `all-scroll` `cell` `col-resize` `context-menu` `copy` `crosshair` `e-resize` `ew-resize` `grab` `grabbing` `help` `move` `n-resize` ほか 17 件 |
+| `cursor` | 6/36 | 文字列（推定） | `alias` `all-scroll` `cell` `col-resize` `context-menu` `copy` `crosshair` `e-resize` `ew-resize` `grab` `grabbing` `help` `n-resize` `ne-resize` ほか 16 件 |
 | `pointer-events` | 2/7 | 列挙型 | `all` `fill` `painted` `stroke` `visible` |
 | `user-select` | 4/4 | 列挙型 | — |
 | `scroll-behavior` | 2/2 | 列挙型 | — |
@@ -803,7 +803,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `::cue()` | `::cue(b)` | ✖ | S2 C1 E1（C2 D7） | 積 | 字幕（WebVTT） |
 | `::details-content` | `::details-content` | 部分 | G1（G2） | 素 | — |
 | `::file-selector-button` | `::file-selector-button` | 部分 | G1 G4（G2 G3） | 余り | 読めるが描かない |
-| `::first-letter` | `::first-letter` | 部分 | N6 | 新部品 | 読めるが描かない |
+| `::first-letter` | `::first-letter` | ✅ | A1 T2 G1（L2 G2） | 積 | — |
 | `::first-line` | `::first-line` | ✅ | A1 T2 G1（L2 G2） | 積 | — |
 | `::grammar-error` | `::grammar-error` | 部分 | S1 S2（D1 D3） | 積 | 読めるが描かない |
 | `::highlight()` | `::highlight(x)` | 部分 | S1 S2（D1 D3） | 積 | 読めるが描かない |
@@ -1178,7 +1178,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `width` | canvas; embed; iframe; img; input; object; source (in picture); video | ✅ | B1（L8 B1） | 合成 | 寸法の提示（`img`・`canvas`・`video` など） |
 | `wrap` | textarea | ✅ | T2 | 余り | `textarea` |
 
-**画面の外の属性（振る舞い・資源・メタ、68 件）**: 読むコードがあるもの 8 件（`color` `form` `maxlength` `minlength` `name` `pattern` `required` `translate`）、無いもの 60 件（`abbr` `accept` `accept-charset` `action` `allow` `allowfullscreen` `as` `async` `autocapitalize` `autocomplete` `autocorrect` `blocking` `charset` `cite` `content` `customelementregistry` `data` `datetime` `defer` `dirname` `download` `enctype` `enterkeyhint` `fetchpriority` `formaction` `formenctype` `formmethod` `formnovalidate` `formtarget` `headers` `headingoffset` `headingreset` `hreflang` `http-equiv` `imagesizes` `imagesrcset` `inputmode` `integrity` `is` `itemid` `itemprop` `itemref` `itemscope` `itemtype` `list` `method` `nomodule` `nonce` `novalidate` `ping` `playsinline` `preload` `referrerpolicy` `rel` `sandbox` `scope` `shadowrootslotassignment` `switch` `target` `writingsuggestions`）。
+**画面の外の属性（振る舞い・資源・メタ、68 件）**: 読むコードがあるもの 7 件（`color` `form` `maxlength` `minlength` `name` `pattern` `required`）、無いもの 61 件（`abbr` `accept` `accept-charset` `action` `allow` `allowfullscreen` `as` `async` `autocapitalize` `autocomplete` `autocorrect` `blocking` `charset` `cite` `content` `customelementregistry` `data` `datetime` `defer` `dirname` `download` `enctype` `enterkeyhint` `fetchpriority` `formaction` `formenctype` `formmethod` `formnovalidate` `formtarget` `headers` `headingoffset` `headingreset` `hreflang` `http-equiv` `imagesizes` `imagesrcset` `inputmode` `integrity` `is` `itemid` `itemprop` `itemref` `itemscope` `itemtype` `list` `method` `nomodule` `nonce` `novalidate` `ping` `playsinline` `preload` `referrerpolicy` `rel` `sandbox` `scope` `shadowrootslotassignment` `switch` `target` `translate` `writingsuggestions`）。
 
 ### 4.3 イベント属性（89 件）
 

@@ -952,6 +952,21 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **試験**: `OutOfFlowStaticPositionTest`（12 件。中央揃えの空の行・左の float の横・文字の後ろのインラインとブロック・行を分けない・float を無視するブロック・rtl の右端・ブロックの間の揃え・最初の子の余白の上・宣言した `auto` と内在の高さ・rtl の過剰制約。HEAD では 9 件が落ちる）・`IdBasedComputeTest#intrinsicKeywordsOnHeightsStayInTheComputedValue`。
 **検証**: `:core:test` 全件・直列の `costGate`（基準値は変えない）・`memoryAndLatencyGate`・`:mod:test`・`:core:wptTiers`（上の増減）。
 
+<a id="m8-16"></a>
+
+#### M8-16　行と文字の整形の不整合
+
+**① `::first-letter`（2026-12-19）**
+**原因**: `::first-letter` は名前を知っていて詳細度に数えるだけで、描く擬似要素の一覧（`PseudoNames#rendered`）に無く、規則は何も変えなかった。CSS2 の first-letter-punctuation 300 本ほかが全て落ちていた。
+**直した境界**: 箱の木。スタイルの解決（`StyleResolver` の `PseudoType.FIRST_LETTER`。`display` は `inline`・`position` は `static` に固める）は、最初の文字を持つ文字の親の箱のスタイルを親にして解く（CSS Pseudo 4 §3.6。`<p><span>A</span>` なら `span` から継ぐ）。`BoxTreeCompiler` はブロックの容器の持ち主で、`FirstLetterBoxes#carrierParent` が見つけた親のスタイルから `BoxExtras.firstLetter` を作る（前回と値が等しければ前回の参照）。`BoxNode` の構築は `TableBoxes.fixup` の後の流れを `FirstLetterBoxes#split` に通し、最初の文字を持つ文字の箱を、文字の箱（`Pseudo.FIRST_LETTER`。節は持ち主、浮かせればブロック）とその中の文字の箱、残りの文字の箱に分ける。道の上の祖先は流れだけを替えた写し（`BoxNode` の写しの構築子）で、元の箱 `original` を持つ。`children` は DOM と 1 対 1 のまま（`LatestBoxes` の対応と DOM からの照合は変えない）。`pseudoChild` は写しでなく元の箱を返す。
+**使い回し**: 前回の流れの同じ位置の箱が同じ元の箱の写しで中身の流れが同じなら写しを、文字の箱はスタイル・文字・元の箱が同じなら前回の箱を、塊は項目が全て同じなら前回の塊を使う。全ての塊が同じなら前回の流れを返す。どれも §2.3 の箱の木の持ち越し（`BoxTreeCompiler#root`）の中で、新しい鍵・印は無い。40 段落の 1 つの文字を変えたとき、組み直す箱の数は規則の無い同じ文書と同じ（`FirstLetterTest#aChangeElsewhereInTheContainerDoesNotRelayTheLetterPath`）。
+**最初の文字**（`FirstLetterBoxes#letterLength`）: 前の句読点（P のどれか）と空白、書記素のまとまり（`BreakIterator`。旗・結合文字。ヴィラーマ〈094D ほか 6 つ〉の後に文字が続けば次の子音まで）、後ろの句読点（Ps・Pd を除く。結合文字を含む）。後ろの空白は Zs のうち U+0020・U+00A0・U+1361・U+3000 以外で、句読点が続くときだけ含める（WPT の trailing-punctuation・`with-span`・`004` の参照で確かめた）。句読点だけの文字は全体が最初の文字。
+**探さない所**: マーカー・`display:none`・流れの外・浮動は飛ばす。原子のインライン・置換要素・flex・grid・表の容器と表の中の箱・自分の `::first-letter` を持つ箱・`<br>` で止まる。ブロック水準の子で見つからなければ止まる（行の無いブロックの後ろに最初の文字は無い。`first-letter-require-first-formatted-line`・CSS2 `first-letter-selector-005` の回帰で見つけた）。
+**WPT**: 段 1 は 11,288 → 11,628（+340。CSS2 +319〈first-letter-punctuation 300・first-letter-selector・nested・quote ほか〉・css-pseudo +14・css-grid +3・selectors +3・css-display +1）、段 2 は 1,077 → 1,078（css-ruby の `pseudo-first-letter`）。偶然の合格が 1 本外れた: `css-pseudo/first-letter-background-image.html` は前は文字の箱が無く背景を描かずに合っていた。今は背景の画像の層の右端の 1 列（x=17）が覆いの割合で混ざって (70,255,70)、参照の色の塗りは画素に揃えて (0,255,0) になる（`LayerImagePainter` の `intersectClip` の端の覆い。M9-3B の背景の描画の側）。`<script>` の印の 2 本（`first-letter-and-sibling-display-change`・`first-letter-background-image-dynamic`）は外れた（数えない）。
+**残り**: `first-letter-with-quote`（`<q>` の引用符を生成しない）・`first-letter-hi-001`・`-002`（結合子音のまとまりの幅）・css-fonts の `font-synthesis-*-first-letter` 3 本・`first-letter-exclude-inline-child-marker`・上の背景の端。
+**試験**: `FirstLetterLengthTest`（7 件。句読点・後ろの開き括弧とダッシュ・活字の空白・結合文字・旗・結合子音・句読点だけ）・`FirstLetterTest`（9 件。文字と残りの色と位置・文字を持つ箱から継ぐ・インラインとブロックと `::before` の中・空のブロックと `<br>` と原子の後ろ・浮かせた頭文字・11 段の変更をゼロから組んだ結果と照合・規則の切り替え・組み直す箱の数・当たり判定）。変異: 写しを使い回さない → 組み直す箱の数（5 対 6）、持ち主から継ぐ → 継ぐ試験、ブロックで止めない → 探さない所の試験が落ちる。
+**検証**: `:core:test` 全件（4,645 件）・直列の `costGate`（62 場面 OK。基準値は変えない）・`memoryAndLatencyGate`・`:core:wptTiers`（上の増減）。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）

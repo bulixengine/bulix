@@ -189,7 +189,7 @@ NEW_PRIMES = [
     ('N3', '3D の平面の並べ替え', '`transform-style: preserve-3d`・`backface-visibility`'),
     ('N4', '影の木（shadow DOM）', '`:host`・`::part()`・`::slotted()`・`slot` 属性・`shadowrootmode`'),
     ('N5', '入れ子の文書', '`iframe` の中身・`embed`・`object`'),
-    ('N6', '頭文字の書式', '`initial-letter`・`::first-letter` の描画'),
+    ('N6', '頭文字の書式', '`initial-letter` の描画'),
 ]
 
 # 描画の語彙（ElementType）: (種類, 記号, 名前で選んで専用の手順で描くか)。検証の組は DRAW_VERIFIED
@@ -456,8 +456,7 @@ SELECTOR_RULES = [
       '::view-transition-image-pair()', '::view-transition-new()', '::view-transition-old()'}, 'M1 Y1 D7', '積', ''),
     ({'::before', '::after'}, 'G2 G3', '積', ''),
     ({'::marker'}, 'G2 G3', '積', ''),
-    ({'::first-line'}, 'L2 G2', '積', ''),
-    ({'::first-letter'}, 'N6', '新部品', '読めるが描かない'),
+    ({'::first-line', '::first-letter'}, 'L2 G2', '積', ''),
     ({'::selection'}, 'I3 D1', '積', ''),
     ({'::backdrop'}, 'G2 Y7', '積', ''),
     ({'::placeholder', '::file-selector-button', '::checkmark', '::picker()', '::picker-icon'}, 'G2 G3', '余り',
@@ -468,7 +467,7 @@ SELECTOR_RULES = [
 ]
 # 読めるが意味が近似のもの
 SELECTOR_PARTIAL = {':visited': '履歴を持たないので常に未訪問', ':scope': '`:root` として扱う',
-                    '::first-letter': '読めるが描かない', '::highlight()': '読めるが描かない',
+                    '::highlight()': '読めるが描かない',
                     '::spelling-error': '読めるが描かない', '::grammar-error': '読めるが描かない',
                     '::target-text': '読めるが描かない', '::file-selector-button': '読めるが描かない', '::cue': '読めるが描かない'}
 

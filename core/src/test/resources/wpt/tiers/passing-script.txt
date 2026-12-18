@@ -410,8 +410,6 @@ css/css-pseudo/active-selection-053.html
 css/css-pseudo/active-selection-054.html
 css/css-pseudo/active-selection-056.html
 css/css-pseudo/before-preceding-whitespace-dynamic.html
-css/css-pseudo/first-letter-and-sibling-display-change.html
-css/css-pseudo/first-letter-background-image-dynamic.html
 css/css-pseudo/highlight-cascade/highlight-cascade-001.html
 css/css-pseudo/highlight-cascade/highlight-cascade-003.html
 css/css-pseudo/highlight-cascade/highlight-cascade-004.html

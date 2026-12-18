@@ -441,7 +441,7 @@ public final class BoxTreeCompiler {
         String text = null;
         BoxChildren children = BoxChunk.EMPTY;
         BoxNode before = null, after = null, marker = null;
-        Style firstLine = null, backdrop = null;
+        Style firstLine = null, firstLetter = null, backdrop = null;
         if (kind == BoxKind.TEXT) {
             text = TextContent.of(n, style, prev, (selfKinds & SELF_TEXT) != 0 || wholePass);
         } else if (kind != BoxKind.NONE) {
@@ -494,6 +494,11 @@ public final class BoxTreeCompiler {
                     firstLine = redoPseudo || !usable ? styles.firstLine(n, style) : prev.firstLine();
                     if (usable && firstLine != null && firstLine.equals(prev.firstLine())) firstLine = prev.firstLine();
                 }
+                if (element && firstLineContainer(kind) && styles.usesFirstLetter()) { // ::first-letter（継承元は最初の文字を持つ箱。M8-16）
+                    Style from = FirstLetterBoxes.carrierParent(before, children, after, style);
+                    firstLetter = from != null ? styles.firstLetter(n, from) : null;
+                    if (usable && firstLetter != null && firstLetter.equals(prev.firstLetter())) firstLetter = prev.firstLetter();
+                }
                 if (element && topLayerCapable(n, popover)) { // ::backdrop（描画だけが読む。値が前回と同じなら前回の参照）
                     backdrop = redoPseudo || !usable ? styles.backdrop(n, style) : prev.backdrop();
                     if (usable && backdrop != null && backdrop.equals(prev.backdrop())) backdrop = prev.backdrop();
@@ -525,7 +530,7 @@ public final class BoxTreeCompiler {
         LayerImages layerImages = kind == BoxKind.NONE || kind == BoxKind.TEXT ? null
                 : domSame ? prev.extras.images() : LayerImages.of(style, images, resolveReference, prev != null ? prev.extras.images() : null);
         BoxExtras extras = BoxExtras.of(replaced, marker, MarkerBoxes.NO_ORDINAL, TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE), popover,
-                firstLine, backdrop, topLayer, anchorScroll, layerImages, clipRef, prev != null ? prev.extras : null);
+                firstLine, firstLetter, backdrop, topLayer, anchorScroll, layerImages, clipRef, prev != null ? prev.extras : null);
         // 走っている補間の重ねの文脈（M3g-7。集合が変わった節は台帳の MOTION で届く）
         boolean motionStacking = kind != BoxKind.NONE && n.nodeType == NodeType.ELEMENT
                 && stackingMotion.has(n, com.nishiyu.enderframelib.core.css.MotionTable.ELEMENT);

@@ -96,6 +96,7 @@ final class PseudoNames {
             case "selection" -> PseudoType.SELECTION;
             case "backdrop" -> PseudoType.BACKDROP;
             case "first-line" -> PseudoType.FIRST_LINE;
+            case "first-letter" -> PseudoType.FIRST_LETTER;
             default -> null;
         };
     }
@@ -103,7 +104,7 @@ final class PseudoNames {
     /** 知っているが描かない擬似要素（詳細度は数え、要素には当たらない）。ブラウザもベンダ接頭辞の擬似要素は知らなくても無効にしない。 */
     static boolean isKnownUnrendered(String name) {
         return switch (name) {
-            case "first-letter", "file-selector-button", "cue", "spelling-error", "grammar-error", "target-text",
+            case "file-selector-button", "cue", "spelling-error", "grammar-error", "target-text",
                  "details-content", "checkmark", "picker-icon" -> true;
             default -> name.startsWith("-webkit-") || name.startsWith("-moz-");
         };
