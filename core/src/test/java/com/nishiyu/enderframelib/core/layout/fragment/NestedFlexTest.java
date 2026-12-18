@@ -84,6 +84,36 @@ class NestedFlexTest {
         }
     }
 
+    /**
+     * 高さの確定した column の容器の、基準の大きさが確定し最小が内容を見ない項目（{@code flex: 1; min-height: 0}）は、内容の高さを読まない
+     * ので仮測定せず、伸縮の後の高さで 1 度だけ組む（M8-22 ⑤。`surface_test.html` の grid は補間する幅のたびに 2 度組まれていた）。最小が
+     * 内容を見る項目（{@code overflow: visible} で {@code min-height: auto}）は従来どおり仮測定する。
+     */
+    @Test
+    void aDefiniteBasisItemInADefiniteColumnIsLaidOutOnce() {
+        String html = "<html><body style='margin:0;font:10px monospace'><div style='display:flex;flex-direction:column;height:300px'>"
+                + "<div id=a style='flex:1;min-height:0'><p id=t>text</p></div><div id=b style='flex:1'><p id=u>text</p></div></div></body></html>";
+        SpikeView v = new SpikeView(html, 400, 400);
+        LayoutCache cache = v.layout.session().cache();
+        cache.trackPerBox(true);
+        v.frame();
+        for (String[] c : new String[][]{{"t", "a", "1"}, {"u", "b", "2"}}) {
+            ((HtmlText) v.byId(c[0]).children().get(0)).setData("changed text " + c[0]);
+            v.frame();
+            assertEquals(Integer.parseInt(c[2]), cache.perBox(find(v.boxRoot, c[1]))[0], c[1] + " を組んだ回数");
+            assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(v.layout.root()), c[1]);
+        }
+    }
+
+    private static BoxNode find(BoxNode b, String id) {
+        if (b.node != null && id.equals(b.node.getAttribute("id")) && b.pseudo == BoxNode.Pseudo.NONE) return b;
+        for (int i = 0, n = b.children.size(); i < n; i++) {
+            BoxNode r = find(b.children.get(i), id);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
     /** 全ての箱で、整形の回数が {@code maxLayout} 以下・内在サイズの計算が {@code maxMinMax} 以下。 */
     private static void assertMaxPerBox(BoxNode b, LayoutCache cache, int maxLayout, int maxMinMax, String what) {
         int[] c = cache.perBox(b);

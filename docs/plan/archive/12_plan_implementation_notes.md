@@ -933,6 +933,12 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **検証**: `:core:test` 全件・直列の `costGate`（窓で組まない grid の項目の数〈`media_test.html` 566 → 514・`item_block_test.html` 623 → 587〉の 6 行だけ。確保は前の版と全ての行が ±1.5% の内〈`machine_ui.html open` の +4.2% は脱出解析を切ると差 0〉で、許容の外に出た `voidwave.html text`・`animation_test.html hover` は脱出解析を切ると前の版と同じか +0.3%）・`memoryAndLatencyGate`・`:core:wptTiers`（段 1 の後退 0・増減 0）。`FlowChunk#reusableFor` は制約を持たない塊（全体の結果で並べた塊）に当たらない（grid の項目が別の表示に変わると前回の帯を引いて落ちた。`FrameOracleTest` で見つけた）。
 **試験**: `GridChunkReuseTest`（上の到達点）・`ItemCountScalingTest` の grid・`PriorChildrenTest`（grid も前回の候補を区画から引くので `PriorChildren` の数え方の対象から外した）。
 
+**到達点（2026-12-19。補間する幅・M8-22 の完了）**
+**見つけ方**: 箱ごとの整形の確保を一時の計測（`LayoutCache#compute` と内在サイズを確保量で挟み、計測自身の確保を引く）で数えた。帯の道の祖先のうち、2 行 2 列の grid（`surface-workspace`）が 1 フレームに 2 度（column の flex の仮測定 `fh=NaN` と伸縮の後 `fh=414.3`）組まれ、変わらないカードが 2 つの行の高さ（193.3・198.2）でそれぞれ組み直されていた。前の版（grid の塊の前）も同じ形だった。
+**直し方**: `FlexLines#columnBase` の仮測定を、内容の高さを読む項目だけにした（容器の高さが確定・基準の大きさが確定・最小が内容を見ない・表でない項目は測らない）。測る段（`measureMain`）は仮測定の断片が無ければ確定した高さで組む。容器の高さが確定していれば伸縮の後の高さは確定した値として扱う（CSS Flexbox §9.8 の 1）ので、仮測定の断片（不定の高さで組んだ断片）を使い回していた従来の道と、子の % の高さの扱いも仕様どおり。容器の高さが不定のときは従来どおり仮測定する（WPT `percentage-heights-017`）。
+**費用**: レイアウトの確保 77 → 38 KB/フレーム（`FineProfileMain scroll surface_test.html`・脱出解析を切る）。`costGate` は `surface_test.html` の 6 行・`animation_test.html` の hover の 2 行が許容の外まで下がり、測った値（2〜3 回の平均）へ締めた。`hud_test.html text`・`voidwave.html text` は前の版でも 27.4〜27.5 KB・49.0〜49.2 KB で下限の際にあったので、6〜7 回の平均（27,420 B・49,132 B）へ締めた。
+**検証**: `:core:test` 全件・直列の `costGate`・`memoryAndLatencyGate`・`:core:wptTiers`（増減 0）・`FrameOracle`（`-Dverify.oracle=true`）・`:mod:test`。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）

@@ -178,10 +178,14 @@ final class FlexLines {
         // 1 行なら行の大きさ＝容器の幅まで先に伸ばし、それ以外は縮小して合わせる（折り返す column の stretch は行の大きさが決まってから伸ばす）
         it.crossW = !Float.isNaN(specW) ? LayoutUnit.snap(ig.clampWidth(cst, specW, cw, s))
                 : BoxSizing.itemWidth(it.box, ig, cw, avail, it.align == Alignment.STRETCH && !it.autoCross() && !wrap, ch, s);
-        // pass 1: 幅を確定し、高さは自分の height を掛けない内容から（内容基準の基準の大きさ・自動の最小サイズ）
-        it.frag = cache.layout(it.box, itemSpace(it, it.crossW, Float.NaN, ConstraintSpace.CONTENT_BLOCK_SIZE), it.slots, s);
-        float content = it.frag.height;
+        // pass 1: 幅を確定し、高さは自分の height を掛けない内容から（内容基準の基準の大きさ・自動の最小サイズ）。容器の高さが確定し、
+        // 基準の大きさが確定し、最小が内容を見ない項目は内容の高さを読まないので測らない（CSS Flexbox §9.2 3・§4.5。伸縮の後の高さは
+        // 確定した値として測る〈§9.8 の 1〉ので、測る段が 1 度だけ組む）
         long fb = cst.flexGrid.flexBasis;
+        boolean minDefinite = BoxGeometry.definite(cst, LogicalBox.minHeight(cst, s.writingMode()), ch);
+        boolean content0 = Float.isFinite(ch) && basisDefinite(cst, fb, ch) && (minDefinite || !overflowVisible(cst)) && !it.box.kind.tableContainer();
+        it.frag = content0 ? null : cache.layout(it.box, itemSpace(it, it.crossW, Float.NaN, ConstraintSpace.CONTENT_BLOCK_SIZE), it.slots, s);
+        float content = content0 ? Float.NaN : it.frag.height;
         float specH = ig.specifiedHeight(cst, ch, s);
         // 表の height は表の格子の箱の高さで、項目（表の外枠の箱）はキャプションをその外に足す（M2b-4。CSS Tables 3 §3.10）
         if (!Float.isNaN(specH) && it.box.kind.tableContainer()) specH += TableFlow.captionExtent(it.frag, s);
@@ -193,7 +197,7 @@ final class FlexLines {
             it.base = CssLength.isAutoOrUndeclared(fb) && !Float.isNaN(specH) ? specH : content;
         }
         it.maxMain = BoxGeometry.definite(cst, LogicalBox.maxHeight(cst, s.writingMode()), ch) ? ig.clampHeight(cst, Float.MAX_VALUE, ch, s) : Float.MAX_VALUE;
-        if (BoxGeometry.definite(cst, LogicalBox.minHeight(cst, s.writingMode()), ch)) {
+        if (minDefinite) {
             it.minMain = ig.clampHeight(cst, 0, ch, s);
         } else if (overflowVisible(cst)) {
             float m = Float.isNaN(specH) ? content : Math.min(content, specH);
@@ -260,7 +264,7 @@ final class FlexLines {
     void measureMain(FlexItem it) {
         if (row) {
             it.frag = cache.layout(it.box, itemSpace(it, it.target, Float.NaN, 0), it.slots, s);
-        } else if (it.target != it.frag.height) {
+        } else if (it.frag == null || it.target != it.frag.height) {
             // 内容の高さのままなら pass 1 の断片を使う（高さが不定の column の項目の高さは、指定があっても子の % の基準として
             // 確定しない。WPT percentage-heights-017）
             it.frag = cache.layout(it.box, itemSpace(it, it.crossW, it.target, 0), it.slots, s);
