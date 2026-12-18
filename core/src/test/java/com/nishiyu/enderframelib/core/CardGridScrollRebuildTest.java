@@ -89,7 +89,9 @@ class CardGridScrollRebuildTest {
 
     /**
      * ポインタをカードの上に置き（ホバーの補間が始まる）、毎フレームホイールを 1 段回す。{@link #TICK_MS} ごとのビューのタイマーが
-     * 前の回のカードの影を戻し、別の {@link #FLASHED} 枚に影を付ける（デモの {@code .flash}）。
+     * 前の回のカードの影を戻し、別の {@link #FLASHED} 枚に影を付ける（デモの {@code .flash}）。ホバーの補間を始めた後はポインタを窓の外へ
+     * 出し（ホバーを外す補間が始まる）、ホイールは位置を渡して回す: 止まったポインタの下に別のカードが来るとそのフレームで {@code :hover} を
+     * 当て直す（M6g-1。Chrome と同じ）ので、ポインタを格子の上に残すと殆どのフレームにホバーの移りが入り、補間の止まったフレームが無くなる。
      */
     private static Run scroll(long stepMs, int frames, String doc) {
         StandaloneHost view = new StandaloneHost(doc, W, H, FontResolver.FALLBACK);
@@ -116,11 +118,14 @@ class CardGridScrollRebuildTest {
                 clock.advanceMillis(16);
                 view.frame(clock.millis(), backend, true);
             }
+            view.mouseLeave(); // ホバーを外す補間が始まる（外した再スタイルは数える前のフレームで済ませる）
+            clock.advanceMillis(16);
+            view.frame(clock.millis(), backend, true);
             Run r = new Run(stepMs);
             var animator = view.ui().interactionState().animator();
             for (int i = 0; i < frames; i++) {
                 boolean runningBefore = animator.isRunning(clock.millis()); // 前のフレームの終わりに補間が残っている
-                view.scroll(0, -1);
+                view.input().scrolling().glide(100, 100, 0, -1); // 窓のホイールと同じ減速するスクロール（ポインタは動かさない）
                 clock.advanceMillis(stepMs);
                 timerRan[0] = false;
                 long before = boxTreeBuilds();

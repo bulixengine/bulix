@@ -362,12 +362,17 @@ public final class BoxNode {
     /** 流れの外の箱のアンカーの覚えたスクロール量（{@link RememberedScroll}。全て 0・アンカーを使わない箱は null。G8）。レイアウトの入力。 */
     public RememberedScroll anchorScroll() { return extras.anchorScroll(); }
 
-    /** 中身が無い・空白だけで畳まれる文字の節か（ブロックの流れでは箱を作らない）。 */
+    /**
+     * 中身が無い・空白だけで畳まれる文字の節か（ブロックの流れでは箱を作らない）。{@code pre-line} の改行は畳まれず強制改行になるので、改行を
+     * 含めば畳まれない（CSS Text 3 §4.1.1。M6g-1: 改行だけの {@code pre-line} の要素が高さ 0 になっていた）。
+     */
     public boolean collapsibleWhitespace() {
         if (kind != BoxKind.TEXT) return false;
         if (!style.facts.whiteSpace.collapses()) return text.isEmpty();
+        boolean keepsNewlines = style.facts.whiteSpace.preservesNewlines();
         for (int i = 0, n = text.length(); i < n; i++) {
             char c = text.charAt(i);
+            if (c == '\n' && keepsNewlines) return false;
             if (c != ' ' && c != '\n' && c != '\t' && c != '\r' && c != '\f') return false;
         }
         return true;

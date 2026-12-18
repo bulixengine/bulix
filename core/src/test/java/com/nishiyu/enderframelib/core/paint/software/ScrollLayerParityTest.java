@@ -243,7 +243,9 @@ class ScrollLayerParityTest {
         // 木の順でコンテナより前の位置指定の箱は、中身の流れの段より上・中身の位置指定の段より下に描く: 切り取りに重なれば中身を続けて描けない
         String before = "<div style='position:relative;height:0'><div style='position:absolute;left:60px;top:70px;width:90px;height:60px;"
                 + "background:rgba(0,0,255,.45)'>between</div></div>";
-        String html = (before + flowBox("", cards(60), "")).replace("</style>", CARDS + "</style>");
+        // 補間は止める: スクロールで止まったポインタの下に別のカードが来ると :hover を当て直し（M6g-1）、補間の途中のカードは端数の位置の層に
+        // なって層を保たない絵と少し違う（上の試験の注のとおり。ここで見たいのは中身を層にしない判定）
+        String html = (before + flowBox("", cards(60), "")).replace("</style>", CARDS + ".card{transition:none}</style>");
         Result r = scroll(html, 1f, 150, 120, 22, 30, 1.0);
         r.assertSame();
         r.assertNearPlain();

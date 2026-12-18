@@ -31,8 +31,12 @@ css/CSS2/normal-flow/canvas-paint-order.html
 css/CSS2/normal-flow/margin-collapsing-dynamic.html
 css/CSS2/positioning/anonymous-block-change.html
 css/CSS2/stacking-context/composite-change-after-scroll-preserves-stacking-order.html
+css/CSS2/tables/table-anonymous-objects-011.xht
+css/CSS2/tables/table-anonymous-objects-012.xht
 css/CSS2/tables/table-anonymous-objects-019.xht
 css/CSS2/tables/table-anonymous-objects-020.xht
+css/CSS2/tables/table-anonymous-objects-193.xht
+css/CSS2/tables/table-anonymous-objects-194.xht
 css/CSS2/tables/table-anonymous-objects-205.xht
 css/CSS2/tables/table-anonymous-objects-206.xht
 css/CSS2/text/text-transform-bicameral-001.xht
@@ -407,6 +411,7 @@ css/css-pseudo/active-selection-052.html
 css/css-pseudo/active-selection-053.html
 css/css-pseudo/active-selection-054.html
 css/css-pseudo/active-selection-056.html
+css/css-pseudo/before-preceding-whitespace-dynamic.html
 css/css-pseudo/first-letter-and-sibling-display-change.html
 css/css-pseudo/first-letter-background-image-dynamic.html
 css/css-pseudo/highlight-cascade/highlight-cascade-001.html
@@ -439,7 +444,9 @@ css/css-pseudo/selection-transparent-text-author-background.html
 css/css-pseudo/spelling-error-006.html
 css/css-pseudo/target-text-011.html
 css/css-pseudo/target-text-dynamic-003.html
+css/css-ruby/ruby-dynamic-insertion-001.html
 css/css-ruby/ruby-dynamic-insertion-003.html
+css/css-ruby/ruby-dynamic-removal-001.html
 css/css-ruby/ruby-dynamic-removal-002.html
 css/css-ruby/ruby-intra-level-whitespace-002.html
 css/css-ruby/ruby-text-combine-upright-001a.html

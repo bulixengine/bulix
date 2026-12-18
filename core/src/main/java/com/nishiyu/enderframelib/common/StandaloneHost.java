@@ -53,6 +53,11 @@ public final class StandaloneHost implements AutoCloseable {
         public long nowMs(Clock clock) {
             return framed ? lastNow : clock.millis();
         }
+
+        @Override
+        public void afterScrollSteps() {
+            router.hoverAfterScroll(); // スクロールで中身が止まったポインタの下を動いたら :hover を当て直す（このフレームの再スタイルに入る）
+        }
     }
 
     /**

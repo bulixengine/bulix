@@ -9,10 +9,11 @@ import java.util.List;
  * （静的状態・{@code ThreadLocal} は持たない）。
  */
 final class HitScratch {
-    final SceneHitTest.Context ctx;
-    final PropertyTrees dyn;
+    /** 問う文脈と、その木（{@link #bind}。前の文脈から受け継いだ作業域は、問う前に今の文脈へ付け替える）。 */
+    SceneHitTest.Context ctx;
+    PropertyTrees dyn;
     /** スクロールの木（層を置く式 {@link ScrollTree#place} の持ち主）と、その出力 {x, y, stickyDy}。 */
-    final ScrollTree scroll;
+    ScrollTree scroll;
     final float[] res3 = new float[3];
     double ptX, ptY;
     /** 変形の木から読む今の姿勢（{@link TransformTree#POSE}）と逆写像の出力。 */
@@ -64,6 +65,11 @@ final class HitScratch {
     }
 
     HitScratch(SceneHitTest.Context ctx) {
+        bind(ctx);
+    }
+
+    /** 文脈 {@code ctx} で問う（作業域は木に依らないので、文脈が替わっても使い回せる）。 */
+    void bind(SceneHitTest.Context ctx) {
         this.ctx = ctx;
         this.dyn = ctx.properties;
         this.scroll = dyn.scroll;

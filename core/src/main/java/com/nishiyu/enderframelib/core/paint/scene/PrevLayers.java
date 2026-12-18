@@ -18,16 +18,23 @@ import java.util.Set;
 final class PrevLayers {
     private final SceneLayer parent;
     private final Set<SceneChunk> skip;
+    /** 根の層だけを引く口（{@link #ofRoot}）の、その層（表を作らずに直接比べる）。他の口では null。 */
+    private final SceneLayer single;
     private Map<Object, SceneLayer> map;
     /** 前回の同じ位置の子（チャンクの番号と中の位置）。順に問う口だけが進め、表を作ったら使わない。 */
     private int chunk, at;
     private boolean ordered;
 
     private PrevLayers(SceneLayer parent, Set<SceneChunk> skip, Map<Object, SceneLayer> map, boolean ordered) {
+        this(parent, skip, map, ordered, null);
+    }
+
+    private PrevLayers(SceneLayer parent, Set<SceneChunk> skip, Map<Object, SceneLayer> map, boolean ordered, SceneLayer single) {
         this.parent = parent;
         this.skip = skip;
         this.map = map;
         this.ordered = ordered;
+        this.single = single;
     }
 
     /** 前回の層 {@code parent} の子を引く口（{@code skip} のチャンクの子は引かない。子が無ければ null）。{@code ordered} は子を前回と同じ順に問うか。 */
@@ -38,6 +45,8 @@ final class PrevLayers {
 
     /** 根の層 {@code root} だけを引く口（{@link SceneEmitter#emit}）。 */
     static PrevLayers ofRoot(SceneLayer root) {
+        // 断片を持つ根は 1 つの層なので、表を作らずに直接比べる（M6g-1。組み直すフレームごとに表を作っていた）
+        if (root.frag != null) return new PrevLayers(null, null, null, false, root);
         Map<Object, SceneLayer> m = new IdentityHashMap<>();
         index(root, m);
         return new PrevLayers(null, null, m, false);
@@ -48,6 +57,7 @@ final class PrevLayers {
      * 別の断片なら（レイアウトし直した子）進めずに null を返して {@link #byBox} に渡し、どちらでもなければ表へ移る。
      */
     SceneLayer byFrag(LayoutFragment f) {
+        if (single != null) return single.frag == f ? single : null;
         if (ordered) {
             SceneLayer c = current();
             if (c != null) {
@@ -71,6 +81,11 @@ final class PrevLayers {
      * 同じ箱・節なら進めてそれを返し（レイアウトし直した子）、違えば表へ移る。
      */
     SceneLayer byBox(BoxNode b) {
+        if (single != null) {
+            // 表の引き方（箱 ==、生成節でなければ節 ==）を 1 つの層で行う
+            BoxNode sb = single.frag.box;
+            return sb == null ? null : sb == b || (!b.generated() && !sb.generated() && sb.node == b.node) ? single : null;
+        }
         if (ordered) {
             SceneLayer c = current();
             if (c != null && sameChild(c, b)) {

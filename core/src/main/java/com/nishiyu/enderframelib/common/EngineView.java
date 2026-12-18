@@ -668,6 +668,7 @@ public final class EngineView implements AutoCloseable {
             else if (s.isConnected()) s.dispatchEvent(new com.nishiyu.enderframelib.core.dom.node.CoreUIEvent("scroll", false, false, 0));
         }
         scrolledNow.clear();
+        host.afterScrollSteps(); // スクロール量の決まった後、再スタイルの前（ホストが止まったポインタの下の :hover を当て直す）
         // 時間で動くスタイル（opacity / transform / 色以外のトランジションと @keyframes）を進める。動いているうちは毎フレーム再スタイル
         if (interactionState.advanceAnimations(nowMs())) requestRestyle();
         framing = true;

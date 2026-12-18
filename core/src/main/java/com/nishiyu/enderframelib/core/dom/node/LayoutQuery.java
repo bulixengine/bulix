@@ -99,4 +99,7 @@ public interface LayoutQuery {
     int viewportWidth();
 
     int viewportHeight();
+
+    /** 確定したフレームの解像度（メディア環境の {@code resolution}。{@code window.devicePixelRatio}）。 */
+    float devicePixelRatio();
 }

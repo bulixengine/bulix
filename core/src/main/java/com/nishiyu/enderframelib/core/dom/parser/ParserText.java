@@ -21,9 +21,9 @@ final class ParserText {
         String raw = needsCollapse(token.text) ? token.text.replaceAll("[\\r\\n\\t]+", " ").replaceAll(" +", " ") : token.text;
         String trimmed = raw.trim();
         if (trimmed.isEmpty()) {
-            // 要素の間の空白だけのテキスト（改行を含む）も原文で残す。畳まれる空白なら 1 つの空白（inline-block の隙間）、
-            // white-space: pre 系なら改行のまま。ブロックの間の空白はボックスツリーが捨てる。要素の先頭の空白は作らない
-            if (parent.children().isEmpty()) return "";
+            // 空白だけのテキスト（改行を含む）も原文で残す（WHATWG HTML §13.2.6.4.7 in body: 空白の文字も挿入する）。畳まれる空白なら
+            // 1 つの空白（inline-block の隙間）、white-space: pre 系なら空白・改行のまま。ブロックの間の空白はボックスツリーが捨てる。
+            // 要素の先頭の空白も作る（以前は捨てていて、white-space: pre の空白 1 つの行が高さ 0 になり、:empty も空白の要素に当たった。M6g-1）
             String t = token.text;
             return t.indexOf('\r') >= 0 ? t.replace("\r\n", "\n").replace('\r', '\n') : t;
         }

@@ -44,6 +44,6 @@ final class UiHitSupport {
         if (c != null && keyTrees == dyn && keyInert == hasInert) return c;
         keyTrees = dyn;
         keyInert = hasInert;
-        return context = SceneHitTest.Context.of(dyn, hasInert ? inertAccept : null, allowCull);
+        return context = SceneHitTest.Context.of(dyn, hasInert ? inertAccept : null, allowCull, c);
     }
 }

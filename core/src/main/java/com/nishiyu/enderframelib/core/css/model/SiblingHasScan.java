@@ -17,18 +17,20 @@ public final class SiblingHasScan {
     public static final int UNKNOWN = Integer.MIN_VALUE;
 
     /** 相対セレクタ（同一性）→ 親 → X に一致する最後の子の位置（無ければ -1）。 */
-    private final IdentityHashMap<Object, IdentityHashMap<HtmlNode, int[]>> last = new IdentityHashMap<>();
+    /** 覚えた位置（初めて覚えるときに作る。兄弟の {@code :has()} が無い文書の組み立てでは作らない）。 */
+    private IdentityHashMap<Object, IdentityHashMap<HtmlNode, int[]>> last;
     private long visits;
 
     /** 親 {@code parent} の子のうち、相対セレクタ {@code relative} の主語に一致する最後の子の位置（{@link HtmlNode#indexInParent}）。未調査なら {@link #UNKNOWN}。 */
     public int lastMatch(Object relative, HtmlNode parent) {
-        IdentityHashMap<HtmlNode, int[]> byParent = last.get(relative);
+        IdentityHashMap<HtmlNode, int[]> byParent = last == null ? null : last.get(relative);
         int[] at = byParent == null ? null : byParent.get(parent);
         return at == null ? UNKNOWN : at[0];
     }
 
     /** {@link #lastMatch} の答えを覚える。 */
     public void remember(Object relative, HtmlNode parent, int index) {
+        if (last == null) last = new IdentityHashMap<>();
         last.computeIfAbsent(relative, k -> new IdentityHashMap<>()).put(parent, new int[]{index});
     }
 

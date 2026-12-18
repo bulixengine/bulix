@@ -11,8 +11,6 @@ import com.nishiyu.enderframelib.core.dom.node.StandardDefaultActions;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.IntFunction;
@@ -146,8 +144,12 @@ public class UiInput {
     // ------------------------------------------------------------------
 
     public String hover(double pixelX, double pixelY) {
+        return hover(pixelX, pixelY, session.hitTest(pixelX, pixelY));
+    }
+
+    /** 点 {@code (pixelX, pixelY)} を当てた結果 {@code hit} でホバーを進める（呼び手がもう当てたとき。スクロールの後のホバーの問い直し）。 */
+    String hover(double pixelX, double pixelY, SceneHit hit) {
         InputSessionState state = state();
-        SceneHit hit = session.hitTest(pixelX, pixelY);
         state.hoverX = pixelX;
         state.hoverY = pixelY;
 
@@ -161,7 +163,7 @@ public class UiInput {
         }
         boolean enteredNewTarget = previous != next;
         if (enteredNewTarget) {
-            dispatchHoverTransition(previous, next, pixelX, pixelY);
+            HoverTransition.dispatch(previous, next, pixelX, pixelY);
             if (mutateDomOnHover()) {
                 if (previous != null && !previous.key().isEmpty()) {
                     session.edits().attribute(previous.key(), "hover", null, true);
@@ -175,8 +177,7 @@ public class UiInput {
 
         long now = session.clock().millis();
         if (next != null && (enteredNewTarget || now - state.lastEventTime > MOVE_EVENT_INTERVAL_MS)) {
-            next.dispatchEvent(CoreEvent.pointer("pointermove", pixelX, pixelY, 0, 0, false, false, false, false, null));
-            next.dispatchEvent(CoreEvent.mouse("mousemove", pixelX, pixelY, 0, 0, false, false, false, false, null));
+            HoverTransition.move(next, pixelX, pixelY);
             state.lastEventTime = now;
         }
         return currentHitId;
@@ -541,39 +542,9 @@ public class UiInput {
         };
     }
 
-    public static void dispatchHoverTransition(HtmlNode previous, HtmlNode next, double x, double y) {
-        if (previous != null) {
-            previous.dispatchEvent(CoreEvent.pointer("pointerout", x, y, 0, 0, false, false, false, false, next));
-            previous.dispatchEvent(CoreEvent.mouse("mouseout", x, y, 0, 0, false, false, false, false, next));
-            for (HtmlNode left = previous; left != null && !isInclusiveAncestor(left, next); left = left.parent()) {
-                left.dispatchEvent(CoreEvent.pointer("pointerleave", x, y, 0, 0, false, false, false, false, next));
-                left.dispatchEvent(CoreEvent.mouse("mouseleave", x, y, 0, 0, false, false, false, false, next));
-            }
-        }
-        if (next != null) {
-            next.dispatchEvent(CoreEvent.pointer("pointerover", x, y, 0, 0, false, false, false, false, previous));
-            next.dispatchEvent(CoreEvent.mouse("mouseover", x, y, 0, 0, false, false, false, false, previous));
-            List<HtmlNode> entered = new ArrayList<>();
-            for (HtmlNode node = next; node != null && !isInclusiveAncestor(node, previous); node = node.parent()) {
-                entered.addFirst(node);
-            }
-            for (HtmlNode node : entered) {
-                node.dispatchEvent(CoreEvent.pointer("pointerenter", x, y, 0, 0, false, false, false, false, previous));
-                node.dispatchEvent(CoreEvent.mouse("mouseenter", x, y, 0, 0, false, false, false, false, previous));
-            }
-        }
-    }
-
-    public static boolean isInclusiveAncestor(HtmlNode ancestor, HtmlNode node) {
-        for (HtmlNode current = node; current != null; current = current.parent()) {
-            if (current == ancestor) return true;
-        }
-        return false;
-    }
-
     public static HtmlNode nearestCommonAncestor(HtmlNode first, HtmlNode second) {
         for (HtmlNode candidate = first; candidate != null; candidate = candidate.parent()) {
-            if (isInclusiveAncestor(candidate, second)) return candidate;
+            if (HoverTransition.isInclusiveAncestor(candidate, second)) return candidate;
         }
         return null;
     }

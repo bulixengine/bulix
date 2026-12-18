@@ -119,7 +119,9 @@ class ScrollCostTest {
                 view.frame(now += 16, backend, true);
                 var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
                 long tid = Thread.currentThread().getId();
-                int warm = 300, n = 600;
+                // Windows のスレッドの CPU 時間は 15.6 ms 刻み。600 フレームでは 0.026 ms 刻みになり、温まった後は両方が 0.078 ms（3 刻み）に並んで
+                // 比べられなかった（HEAD でも 3 回に 1 回落ちた。M6g-1）。3,000 フレームで 0.005 ms 刻みにする
+                int warm = 300, n = 3000;
                 long cpu0 = 0, alloc0 = 0;
                 for (int i = 0; i < warm + n; i++) {
                     if (i == warm) { cpu0 = mx.getThreadCpuTime(tid); alloc0 = mx.getThreadAllocatedBytes(tid); }

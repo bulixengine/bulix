@@ -238,6 +238,11 @@ public class HtmlDocument extends HtmlNode implements Document {
         return layoutQuery != null ? layoutQuery.viewportHeight() : 0;
     }
 
+    @Override
+    public float getDevicePixelRatio() {
+        return layoutQuery != null ? layoutQuery.devicePixelRatio() : 1f;
+    }
+
     @Nullable
     @Override
     public Element getScrollingElement() {

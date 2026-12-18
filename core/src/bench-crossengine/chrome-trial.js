@@ -10,81 +10,39 @@
 //   draw           GPU プロセスの Display::DrawAndSwap
 //   inputToPresent EventLatency（入力の発生 → 提示。HOVER は MOUSE_MOVED、WHEEL はスクロールの更新）
 //   cpu            描画と GPU のプロセスの最上位のタスク（toplevel）の CPU 時間（tdur）の窓の和 ÷ フレーム数
+//   query          CSSOM の問い（QUERY。scrollTop の設定と getBoundingClientRect の 2 つの呼び出しの実時間。ページの performance.now()）。
+//                  問いの強制のレイアウトは rAF の中で RunStyleAndLayoutLifecyclePhases の外なので、QUERY の styleLayout は比べない
 //   coldOpen/open  文書の作成（最初のスクリプト）→ 最初のレイアウトを含むフレームのスワップの開始
 // トレースそのものの費用は Chrome 側の時間に入る（本エンジン側は計測の記録だけ）。比が 1 に近い場面の「上回った」の主張には使わない。
 'use strict';
-const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process'), os = require('os'), crypto = require('crypto');
+const fs = require('fs'), path = require('path');
+const C = require('./chrome-cdp.js');
 
-const CHROME = process.env.CHROME_BIN || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const CATEGORIES = ['cc', 'benchmark', 'disabled-by-default-devtools.timeline.frame', 'devtools.timeline', 'viz', 'toplevel', 'input',
   'blink.user_timing', 'graphics.pipeline'].join(',');
 const WINDOW_SHIFT_US = 4000; // PipelineReporter の始まりは rAF の少し前。窓の両端を同じだけ前へずらし、窓の rAF 0〜F-1 のフレームを数える
 
 const [, , dir, scenarioId, repArg, orderArg] = process.argv;
 if (!dir || !scenarioId) { console.error('usage: node chrome-trial.js <export-dir> <scenario> <rep> <order>'); process.exit(2); }
-const catalog = JSON.parse(fs.readFileSync(path.join(dir, 'scenarios.json'), 'utf8'));
-const S = catalog.scenarios.find(s => s.id === scenarioId);
-if (!S) { console.error('未知の場面: ' + scenarioId); process.exit(2); }
-const docBytes = fs.readFileSync(path.join(dir, S.docFile));
-const docHash = crypto.createHash('sha256').update(docBytes).digest('hex').slice(0, 16);
+const { catalog, S, docBytes, docHash } = C.loadScenario(dir, scenarioId);
 
 // ---- ページに入れる駆動（文書を変えないよう、CDP で文書の作成時に入れる。iframe の中では動かない）----
 function driverSource() {
-  const cfg = { S, NOTCH: catalog.wheelNotchPx, EVERY: catalog.wheelEvery, SETTLE: catalog.wheelSettleFrames };
   return `(() => {
   if (window.top !== window) return;
-  const {S, NOTCH, EVERY, SETTLE} = ${JSON.stringify(cfg)};
+  ${C.pageCommon(catalog, S)}
   performance.mark('bench:doc');
-  const mod = (a, n) => ((a % n) + n) % n;
-  const valueAt = k => S.values[mod(k, S.values.length)];
-  const notchesAt = k => S.input !== 'WHEEL' || mod(k, EVERY) !== 0 ? 0 : +S.values[mod(Math.floor(k / EVERY), S.values.length)];
-  const pick = (doc, spec) => {
-    if (!spec) return doc.scrollingElement;
-    const at = spec.lastIndexOf('@');
-    const e = at > 0 ? doc.querySelectorAll(spec.slice(0, at))[+spec.slice(at + 1)] : doc.querySelector(spec);
-    if (!e) throw new Error('対象が無い: ' + spec);
-    return e;
-  };
-  const rect = e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; };
-  const center = e => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   window.__bench = { ready: false };
   addEventListener('load', () => setTimeout(() => { window.__bench.ready = true; }, 300));
   window.__benchRun = () => new Promise(resolve => {
-    const frame = document.getElementById('bench-frame');
-    const doc = frame ? frame.contentDocument : document;
-    const view = frame ? frame.contentWindow : window;
-    let target = null, parent = null, anchor = null, inserted = null, scroller = null, centers = null, width = S.width;
-    if (S.input === 'HOVER') centers = [center(pick(doc, S.targets[0])), center(pick(doc, S.targets[1]))];
-    if (['SCROLL', 'WHEEL', 'TEXT', 'STYLE'].includes(S.input)) target = pick(doc, S.targets[0]);
-    if (S.input === 'SCROLL' || S.input === 'WHEEL') scroller = target;
-    if (S.input === 'CHILD') { parent = pick(doc, S.targets[0]); anchor = pick(doc, S.targets[1]); }
-    const wheelAt = scroller ? center(scroller) : null;
-    const apply = k => {
-      switch (S.input) {
-        case 'IDLE': return false;
-        case 'HOVER': window.benchInput(JSON.stringify({ type: 'move', x: centers[k & 1][0], y: centers[k & 1][1] })); return true;
-        case 'SCROLL': target.scrollTop = +valueAt(k); return true;
-        case 'WHEEL': { const n = notchesAt(k); if (!n) return false; window.benchInput(JSON.stringify({ type: 'wheel', x: wheelAt[0], y: wheelAt[1], dy: n * NOTCH })); return true; }
-        case 'TEXT': target.firstChild.data = valueAt(k); return true;
-        case 'STYLE': target.setAttribute('style', valueAt(k)); return true;
-        case 'CHILD':
-          if ((k & 1) === 0) { inserted = doc.createElement('li'); inserted.textContent = 'inserted ' + k; parent.insertBefore(inserted, anchor); }
-          else if (inserted) { parent.removeChild(inserted); inserted = null; }
-          return true;
-        case 'RESIZE': width = S.width - (k & 1); frame.style.width = width + 'px'; return true;
-      }
-      throw new Error(S.input);
-    };
-    let k = -S.warmup, inputs = 0, prev = 0, travel = 0;
+    const d = makeDriver(p => window.benchInput(JSON.stringify(p)));
+    const scroller = d.scroller;
+    let k = -S.warmup, inputs = 0, prev = 0, travel = 0, reflected = 0, last = '';
+    const query = [];
     const finish = () => {
-      // 寸法は場面のビューポート（最上位の窓。幅の変更の場面の iframe の今の幅は終わりの状態 width= で照合する）
-      const r = { inputs, width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio, frames: S.frames,
-        scrollFinal: scroller ? scroller.scrollTop : null, scrollTravel: scroller ? travel : null, probe: rect(pick(doc, S.probe)) };
-      r.endState = S.input === 'HOVER' ? 'hover=' + pick(doc, S.targets[1]).matches(':hover')
-        : S.input === 'CHILD' ? 'children=' + parent.childElementCount
-        : S.input === 'RESIZE' ? 'width=' + width
-        : S.input === 'STYLE' ? 'style=' + target.getAttribute('style')
-        : S.input === 'TEXT' ? 'text=' + target.firstChild.textContent : '';
+      const r = { inputs, ...d.viewState(), frames: S.frames, reflected: S.input === 'IDLE' ? -1 : reflected, query, isolated: !!self.crossOriginIsolated,
+        scrollFinal: scroller ? scroller.scrollTop : null, scrollTravel: scroller ? travel : null, probe: rect(pick(d.doc, S.probe)) };
+      r.endState = d.endState();
       resolve(r);
     };
     const settle = () => { // ホイールで動き終えるまで待つ（計測しない。CDP のホイールは減速しないが、入力が届くのが遅れる）
@@ -100,14 +58,18 @@ function driverSource() {
     };
     const hovered = () => { // 最後のポインタの移動は CDP を経て非同期に届く。届くまで待ってから終わりの状態を読む（計測しない。30 フレームまで）
       let n = 0;
-      const tick = () => { if (pick(doc, S.targets[1]).matches(':hover') || ++n > 30) finish(); else requestAnimationFrame(tick); };
+      const tick = () => { if (pick(d.doc, S.targets[1]).matches(':hover') || ++n > 30) finish(); else requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
     };
     const step = () => {
-      if (k === 0) { performance.mark('bench:start'); if (scroller) prev = scroller.scrollTop; }
-      if (k > 0 && k <= S.frames && scroller) { const y = scroller.scrollTop; travel += Math.abs(y - prev); prev = y; }
+      if (k === 0) { performance.mark('bench:start'); if (scroller) prev = scroller.scrollTop; last = d.observe(); }
+      // 前のフレームの入力の結果を読む（本エンジンはフレームの後に同じ要約を読む）
+      if (k > 0 && k <= S.frames) {
+        if (scroller) { const y = scroller.scrollTop; travel += Math.abs(y - prev); prev = y; }
+        const now = d.observe(); if (now !== last) reflected++; last = now;
+      }
       if (k === S.frames) { performance.mark('bench:end'); if (S.input === 'WHEEL') settle(); else if (S.input === 'HOVER') hovered(); else finish(); return; }
-      if (apply(k) && k >= 0) inputs++;
+      if (d.apply(k) && k >= 0) { inputs++; if (S.input === 'QUERY') query.push(d.queryMs); }
       k++;
       requestAnimationFrame(step);
     };
@@ -115,8 +77,6 @@ function driverSource() {
   });
 })();`;
 }
-
-const RESIZE_PAGE = `<!doctype html><body style="margin:0;overflow:hidden"><iframe id="bench-frame" src="/doc" style="display:block;width:${S.width}px;height:${S.height}px;border:0"></iframe></body>`;
 
 // ---- トレースの読み方 ----
 const us2ms = v => v / 1000;
@@ -243,67 +203,32 @@ function analyzeOpen(events) {
 }
 
 // ---- 実行 ----
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const srv = http.createServer((req, res) => {
-  res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  if (S.input === 'RESIZE' && !req.url.startsWith('/doc')) { res.end(RESIZE_PAGE); return; }
-  res.end(docBytes);
-}).listen(0, '127.0.0.1', async () => {
-  const port = srv.address().port, dbg = 9300 + Math.floor(Math.random() * 500);
-  const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-prof-'));
-  const args = ['--headless=new', '--no-first-run', '--no-default-browser-check', '--user-data-dir=' + prof, `--window-size=${S.width},${S.height}`,
-    '--remote-debugging-port=' + dbg, '--remote-allow-origins=*', 'about:blank'];
-  if (S.mode === 'soft') args.push('--disable-gpu');
-  const child = cp.spawn(CHROME, args, { stdio: 'ignore' });
-  let ws;
-  const cleanup = code => { try { ws && ws.close(); } catch (e) { } child.kill(); srv.close(); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { } process.exit(code); };
-  setTimeout(() => { console.error('TIMEOUT'); cleanup(3); }, 240000);
+const srv = C.serve(S, docBytes, async (srv, port) => {
+  const c = await C.launch(S, srv, 240000);
   try {
-    let tabs, version;
-    for (let i = 0; i < 75; i++) {
-      try { tabs = await (await fetch(`http://127.0.0.1:${dbg}/json`)).json(); if (tabs.find(t => t.type === 'page')) break; } catch (e) { }
-      await sleep(200);
-    }
-    version = await (await fetch(`http://127.0.0.1:${dbg}/json/version`)).json();
-    const tab = tabs.find(t => t.type === 'page');
-    ws = new WebSocket(tab.webSocketDebuggerUrl);
-    await new Promise(r => ws.onopen = r);
-    let id = 0, done = null, loaded = null, inputChain = Promise.resolve();
-    const pend = new Map(), events = [];
-    const send = (method, params = {}) => new Promise((resolve, reject) => {
-      const i = ++id; pend.set(i, { resolve, reject }); ws.send(JSON.stringify({ id: i, method, params }));
+    let done = null, inputChain = Promise.resolve();
+    const events = [];
+    c.on('Tracing.dataCollected', p => { for (const e of p.value) events.push(e); });
+    c.on('Tracing.tracingComplete', () => done && done());
+    c.on('Runtime.bindingCalled', o => {
+      if (o.name !== 'benchInput') return;
+      const p = JSON.parse(o.payload);
+      inputChain = inputChain.then(() => p.type === 'move'
+        ? c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y })
+        : c.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: p.x, y: p.y, deltaX: 0, deltaY: p.dy }));
     });
-    ws.onmessage = m => {
-      const o = JSON.parse(m.data);
-      if (o.id && pend.has(o.id)) { const p = pend.get(o.id); pend.delete(o.id); o.error ? p.reject(new Error(o.error.message)) : p.resolve(o.result); }
-      else if (o.method === 'Tracing.dataCollected') { for (const e of o.params.value) events.push(e); }
-      else if (o.method === 'Tracing.tracingComplete') { done && done(); }
-      else if (o.method === 'Page.loadEventFired') { loaded && loaded(); }
-      else if (o.method === 'Runtime.bindingCalled' && o.params.name === 'benchInput') {
-        const p = JSON.parse(o.params.payload);
-        inputChain = inputChain.then(() => p.type === 'move'
-          ? send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y })
-          : send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: p.x, y: p.y, deltaX: 0, deltaY: p.dy }));
-      }
-    };
-    const ev = async e => (await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true })).result.value;
-    await send('Page.enable');
-    await send('Runtime.enable');
+    const send = c.send, ev = c.ev;
     await send('Runtime.addBinding', { name: 'benchInput' });
-    await send('Emulation.setDeviceMetricsOverride', { width: S.width, height: S.height, deviceScaleFactor: S.dpr, mobile: false });
     await send('Page.addScriptToEvaluateOnNewDocument', { source: driverSource() });
-    const sys = await send('SystemInfo.getInfo').catch(() => null);
-    const gpu = sys && sys.gpu && sys.gpu.devices && sys.gpu.devices[0] ? (sys.gpu.devices[0].deviceString + ' ' + sys.gpu.devices[0].driverVersion).trim() : '';
     const base = `http://127.0.0.1:${port}`;
     const traceStart = () => send('Tracing.start', { categories: CATEGORIES, transferMode: 'ReportEvents' });
     const traceEnd = async () => { const fin = new Promise(r => done = r); await send('Tracing.end'); await fin; };
 
     const rec = {
-      schema: 1, side: 'chrome', scenario: S.id, rep: +repArg || 1, order: +orderArg || 0,
-      env: { os: os.type() + ' ' + os.release() + ' ' + os.arch(), cpu: os.cpus()[0].model.trim(), logicalCpus: os.cpus().length,
-        runtime: version.Browser, gpu, date: new Date().toLocaleDateString('sv-SE') },
-      work: { docHash, width: S.width, height: S.height, dpr: S.dpr, font: catalog.font, fontResolved: '', input: S.input, backend: S.mode,
-        warmup: S.warmup, frames: S.frames, inputs: 0, updated: 0, skipped: 0, scrollFinal: null, scrollTravel: null, endState: '', probe: [] },
+      schema: catalog.schema, side: 'chrome', scenario: S.id, rep: +repArg || 1, order: +orderArg || 0,
+      env: C.env(c),
+      work: { docHash, width: 0, height: 0, dpr: 0, font: catalog.font, fontResolved: '', input: S.input, backend: S.mode,
+        warmup: S.warmup, frames: S.frames, inputs: 0, reflected: -1, updated: 0, skipped: 0, scrollFinal: null, scrollTravel: null, endState: '', probe: [] },
       segments: {}, missing: { gpu: 'Chrome のトレースから GPU の実行時間を取れない' }, missed: 0,
       missedRule: 'PipelineReporter の STATE_DROPPED（提示の機会に新しいフレームが間に合わなかった）', gc: { count: 0, totalMs: 0, maxMs: 0 }, alloc: null,
     };
@@ -312,10 +237,12 @@ const srv = http.createServer((req, res) => {
       await traceStart();
       const n = S.warmup + S.frames + 1;
       for (let i = 0; i < n; i++) {
+        let loaded;
         const l = new Promise(r => loaded = r);
+        c.on('Page.loadEventFired', () => loaded());
         await send('Page.navigate', { url: base + '/doc?i=' + i });
         await l;
-        await sleep(400);
+        await C.sleep(400);
       }
       await traceEnd();
       const opens = analyzeOpen(events);
@@ -330,15 +257,13 @@ const srv = http.createServer((req, res) => {
       rec.missedRule = '開く場面は数えない';
       rec.work.probe = await ev(`(() => { const s = ${JSON.stringify(S.probe)}; const at = s.lastIndexOf('@');
         const e = at > 0 ? document.querySelectorAll(s.slice(0, at))[+s.slice(at + 1)] : document.querySelector(s); const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; })()`);
+      Object.assign(rec.work, await ev('({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio })'));
     } else {
-      const l = new Promise(r => loaded = r);
-      await send('Page.navigate', { url: base + '/' });
-      await l;
-      for (let i = 0; i < 100 && !(await ev('window.__bench && window.__bench.ready')); i++) await sleep(100);
+      await C.navigate(c, base + '/', 'window.__bench && window.__bench.ready');
       await traceStart();
       const r = await ev('window.__benchRun()');
       await inputChain;
-      await sleep(300);
+      await C.sleep(300);
       await traceEnd();
       if (process.env.BENCH_TRACE_DIR) fs.writeFileSync(path.join(process.env.BENCH_TRACE_DIR, S.docFile.replace(/\.html$/, '') + '-rep' + rec.rep + '.trace.json'), JSON.stringify(events));
       const a = analyzeSteady(events, r);
@@ -346,10 +271,18 @@ const srv = http.createServer((req, res) => {
       Object.assign(rec.missing, a.missing);
       rec.gc = a.gc;
       rec.missed = a.missed;
-      Object.assign(rec.work, { width: r.width, height: r.height, dpr: r.dpr, inputs: r.inputs, updated: a.updated, skipped: a.skipped,
+      Object.assign(rec.work, { width: r.width, height: r.height, dpr: r.dpr, inputs: r.inputs, reflected: r.reflected, updated: a.updated, skipped: a.skipped,
         scrollFinal: r.scrollFinal, scrollTravel: r.scrollTravel, endState: r.endState, probe: r.probe,
         styleNodes: a.styleNodes, layoutBoxes: a.layoutBoxes });
       rec.stateCounts = a.counts;
+      if (S.input === 'QUERY') {
+        // 隔離していない頁の時計は 100 µs 刻みで、問いの時間を測れない（配信が COOP・COEP を付ける。chrome-cdp.js の serve）
+        if (r.isolated) rec.segments.query = segment('wall:cssom-query', r.query);
+        else rec.missing.query = '頁が crossOriginIsolated でなく、performance.now() が 100 µs 刻み';
+        // 問いの強制のレイアウトは rAF の中（RunStyleAndLayoutLifecyclePhases の外）なので、styleLayout は本エンジンと同じ範囲でない
+        delete rec.segments.styleLayout;
+        rec.missing.styleLayout = '問いの強制のレイアウトが rAF の中にあり、RunStyleAndLayoutLifecyclePhases に入らない';
+      }
     }
     // 見本の要素の実際の書体（参考。照合は強制した書体の名前だけ）
     try {
@@ -362,10 +295,10 @@ const srv = http.createServer((req, res) => {
       rec.work.fontResolved = f.fonts.map(x => x.familyName).join(',');
     } catch (e) { rec.work.fontResolved = ''; }
     console.log('TRIAL ' + JSON.stringify(rec));
-    cleanup(0);
+    c.close(0);
   } catch (e) {
     console.error(e && e.stack || e);
-    cleanup(1);
+    c.close(1);
   }
 });
 
