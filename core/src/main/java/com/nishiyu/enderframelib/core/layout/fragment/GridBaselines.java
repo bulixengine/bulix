@@ -98,6 +98,12 @@ final class GridBaselines {
      * 行の、その行のベースラインの揃えに加わる項目（無ければ grid の順で最初〈最後〉の項目）のベースライン。項目が無ければ NaN。
      */
     static float container(List<GridItem> items, boolean first, float insetT, boolean central, LayoutSession s) {
+        float b = raw(items, first, central, s);
+        return Float.isNaN(b) ? Float.NaN : LayoutUnit.snap(insetT + b);
+    }
+
+    /** {@link #container} の丸める前の値（項目の座標の原点から。M8-22: 帯の上端からの値を流れの位置と足してから丸める）。 */
+    static float raw(List<GridItem> items, boolean first, boolean central, LayoutSession s) {
         int row = first ? Integer.MAX_VALUE : Integer.MIN_VALUE;
         for (GridItem it : items) row = first ? Math.min(row, it.rowStart) : Math.max(row, it.rowStart + it.rowSpan);
         byte want = first ? FIRST : LAST;
@@ -109,7 +115,7 @@ final class GridBaselines {
             if (pick == null || aligned && !pickAligned || aligned == pickAligned && earlier) pick = it;
         }
         if (pick == null) return Float.NaN;
-        return LayoutUnit.snap(insetT + pick.y + of(pick, first, central, s));
+        return pick.y + of(pick, first, central, s);
     }
 
     /** 揃えた項目の border-box の始点（領域 {@code areaY}・{@code areaH} の中。{@code mT}・{@code mB} は余白）。 */

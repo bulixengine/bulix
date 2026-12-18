@@ -118,7 +118,7 @@ final class FlexRun {
      * 塊 {@code c} の流れの項目・流れの外の子を集め、項目の値を決める（{@code priors} は項目の前回の候補）。値を決めた項目は作業域 {@code work} の塊 {@code at} に
      * 置く（同じ整形の区画が作り直さずに使う。要約には持たせない）。
      */
-    static FlexRun build(BoxChunk c, Context ctx, FlexLines fl, FlexChunks priors, FlexChunks work, int at) {
+    static FlexRun build(BoxChunk c, Context ctx, FlexLines fl, ChunkPriors priors, FlexChunks work, int at) {
         List<BoxNode> all = c.hasContents() ? c.toList() : null; // display: contents の子は中身へ展開する
         int size = all != null ? all.size() : c.size(), n = 0, no = 0;
         for (int i = 0; i < size; i++) { // 数えてから詰める（小さな容器ごとに伸びる並びを作らない）
@@ -150,7 +150,7 @@ final class FlexRun {
         return FlexLines.isCollapsed(k) ? SKIP : ITEM; // 潰した項目は主軸の場所も gap も取らない（§4.4。交差軸の支えは省略）
     }
 
-    private static FlexRun measure(BoxChunk c, Context ctx, BoxNode[] kids, BoxNode[] oof, boolean ordered, FlexLines fl, FlexChunks priors,
+    private static FlexRun measure(BoxChunk c, Context ctx, BoxNode[] kids, BoxNode[] oof, boolean ordered, FlexLines fl, ChunkPriors priors,
                                    FlexItem[] made) {
         int n = kids.length;
         boolean column = !ctx.row();

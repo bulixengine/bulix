@@ -193,17 +193,6 @@ final class GridSubgrid {
         return out;
     }
 
-    /** 共有する軸の外へ出た項目を最後のトラックへ寄せる（暗黙のトラックを作らない）。 */
-    static void clamp(List<GridItem> items, boolean columns, int span) {
-        for (GridItem it : items) {
-            int start = it.start(columns), n = it.span(columns);
-            if (start < 0) { n = Math.max(1, n + start); start = 0; } // 明示的なグリッドの前は先頭へ（暗黙のトラックを持たない）
-            if (start >= span) { start = Math.max(0, span - 1); n = 1; }
-            else if (start + n > span) n = span - start;
-            if (columns) { it.colStart = start; it.colSpan = n; }
-            else { it.rowStart = start; it.rowSpan = n; }
-        }
-    }
 
     /** 親の寸法から作る共有する軸のトラックの寸法（gap が親と違う分は隣り合うトラックが半分ずつ受け持つ。合計は親のまたがる幅）。 */
     static float[] sizes(Axis axis, float ownGap) {
@@ -252,7 +241,7 @@ final class GridSubgrid {
         boolean sameFlow = WritingModes.coordinates(wm) == WritingModes.coordinates(own);
         Tracks t = tracks(sg, parent, wm);
         List<GridItem> items = OrthogonalFlow.within(own, s, () -> {
-            GridFlow.Grid g = GridFlow.build(sg.box, Float.NaN, Float.NaN, Float.NaN, null, null, s, t);
+            GridFlow.Grid g = GridFlow.build(sg.box, Float.NaN, Float.NaN, Float.NaN, s, t);
             if (!inner) {
                 for (GridItem ii : g.items) {
                     ii.frag = sameFlow ? (sg.frag == null ? null : childFragment(sg.frag, ii.box)) : measure(ii, own, s);

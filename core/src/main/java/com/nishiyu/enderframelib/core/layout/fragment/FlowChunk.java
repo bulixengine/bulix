@@ -85,9 +85,9 @@ public final class FlowChunk {
         this.bottom = b;
     }
 
-    /** この制約で並べた、このチャンクの結果か。 */
+    /** この制約で並べた、このチャンクの結果か（全体の結果で並べた flex・grid・表の塊は制約を持たないので当たらない）。 */
     boolean reusableFor(BoxChunk c, ConstraintSpace s) {
-        return source == c && (space == s || space.equals(s));
+        return source == c && space != null && (space == s || space.equals(s));
     }
 
     /** この全体の結果 {@code in} で並べた、このチャンクの結果か（表の帯。M8-22）。 */
