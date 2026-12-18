@@ -493,7 +493,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         if (!hasContent) return false;
         if (pending > 0) return pendingWraps;
         if (afterWrapSpace) return true;
-        return run.ws().wraps() && InlineFlow.breaksBetween(lastChar, c, run.wb());
+        return run.ws().wraps() && InlineFlow.breaksBetween(lastChar, c, run.wb(), run.style().facts.lineBreak);
     }
 
     private void clearPending() {

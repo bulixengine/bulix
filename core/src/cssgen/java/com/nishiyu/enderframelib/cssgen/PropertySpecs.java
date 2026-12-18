@@ -311,6 +311,8 @@ final class PropertySpecs {
         keyword("text-transform", "CssKeywords.TextTransform", "NONE").inherited();
         keyword("white-space", "PropertyKeywords.WhiteSpace", "NORMAL").inherited().syntax("normal | pre | pre-wrap | pre-line | [ collapse | preserve | preserve-breaks | break-spaces ] || [ wrap | nowrap ]");
         keyword("word-break", "PropertyKeywords.WordBreak", "NORMAL").inherited().syntax("normal | break-all | keep-all | manual | auto-phrase | break-word");
+        // 折り返しの厳しさ（CSS Text 3 §5.3。M8-16）。auto は strict と同じ（小書きの仮名・長音の手前で割らない）
+        keyword("line-break", "PropertyKeywords.LineBreak", "AUTO").inherited().syntax("auto | loose | normal | strict | anywhere");
         keyword("overflow-wrap", "CssKeywords.OverflowWrap", "NORMAL").inherited();
         // ハイフンで語を割るか（CSS Text 3 §5.4。M8-6 ②）。auto は辞書を持たないので manual と同じく &shy; の位置だけで割る
         keyword("hyphens", "PropertyKeywords.Hyphens", "MANUAL").inherited().syntax("none | manual | auto");

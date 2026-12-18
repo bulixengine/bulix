@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.text;
 
+import com.nishiyu.enderframelib.core.text.model.LineBreak;
 import com.nishiyu.enderframelib.core.text.model.WordBreak;
 import org.junit.jupiter.api.Test;
 
@@ -23,11 +24,16 @@ public class LineBreakerTest {
 
     /** 折り返し候補（{@link LineBreaker#canBreakBefore}）で区切った断片。末尾の空白は直前の断片に付く（旧 {@code TextShaper.segments}）。 */
     static List<String> segments(String text, WordBreak wordBreak) {
+        return segments(text, wordBreak, LineBreak.AUTO);
+    }
+
+    /** {@code line-break} の値 {@code lineBreak} での断片。 */
+    static List<String> segments(String text, WordBreak wordBreak, LineBreak lineBreak) {
         List<String> out = new java.util.ArrayList<>();
         if (text == null || text.isEmpty()) return out;
         int start = 0;
         for (int i = text.offsetByCodePoints(0, 1); i < text.length(); i = text.offsetByCodePoints(i, 1)) {
-            if (LineBreaker.canBreakBefore(text, i, wordBreak)) {
+            if (LineBreaker.canBreakBefore(text, i, wordBreak, lineBreak)) {
                 out.add(text.substring(start, i));
                 start = i;
             }
@@ -175,5 +181,94 @@ public class LineBreakerTest {
                 assertEquals(sample, String.join("", segments(sample, wb)), wb + ": " + sample);
             }
         }
+    }
+
+    /**
+     * 和文の括弧と約物は手で並べた数十字の外も UAX #14 のクラスで扱う（M8-16。WPT css-text/i18n の line-break-opclns）。以前は表に無い括弧を
+     * 英字として扱い、開き括弧の後ろ・閉じ括弧の手前で折り返した。期待値は LineBreak.txt のクラスと LB13・LB14・LB21 から決めた。
+     */
+    @Test
+    void everyOpeningAndClosingPunctuationClassComesFromTheUnicodeTable() {
+        // OP（LB14: 後ろで割らない）: 数学の山括弧・二重の丸括弧・縦書きの小さな括弧・半角の鉤括弧
+        for (String op : List.of("\u27E8", "\u2985", "\uFE59", "\uFF62", "\u0F3A", "\u301D")) {
+            assertEquals(List.of("中", "中", op + "文"), seg("中中" + op + "文"), "U+" + Integer.toHexString(op.codePointAt(0)));
+        }
+        // CL・NS・EX・IS（LB13・LB21: 手前で割らない）: 閉じの山括弧・半角の句点・中点・濁点・二重ハイフン・波ダッシュ・小さな句読点
+        for (String cl : List.of("\u27E9", "\u2986", "\uFF61", "\uFF63", "\uFF64", "\uFF65", "\uFF9E", "\u30A0", "\u301C", "\uFE50",
+                "\uFE56", "\u17D4", "\u0E5A")) {
+            assertEquals(List.of("中", "中" + cl, "文"), seg("中中" + cl + "文"), "U+" + Integer.toHexString(cl.codePointAt(0)));
+        }
+    }
+
+    /** LB30 は東アジア幅の狭い括弧だけ: 英字の直後の幅の広い開き括弧（U+FF08。U+2329 も）の手前は割れる。狭い括弧は英字に付く。 */
+    @Test
+    void wideBracketsAreExcludedFromTheAlphabeticParenthesisRule() {
+        assertEquals(List.of("a(b)c"), seg("a(b)c"));
+        assertEquals(List.of("a", "\uFF08b\uFF09", "c"), seg("a\uFF08b\uFF09c"));
+        assertEquals(List.of("a", "\u2329b"), seg("a\u2329b"));
+        assertEquals(List.of("a\uFD3Fb"), seg("a\uFD3Fb")); // U+FD3F は 2E80 より上でも幅が狭い
+    }
+
+    @Test
+    void classesBeyondAsciiAreLookedUpInTheGeneratedTable() {
+        assertEquals(LineBreaker.Cls.OP, LineBreakClasses.of(0x27E8));
+        assertEquals(LineBreaker.Cls.CL, LineBreakClasses.of(0xFF61));
+        assertEquals(LineBreaker.Cls.BA, LineBreakClasses.of(0x3000));
+        assertEquals(LineBreaker.Cls.ID, LineBreakClasses.of(0x4E00));
+        assertEquals(LineBreaker.Cls.ID, LineBreakClasses.of(0x2A6E0)); // 表に無い拡張の表意文字の領域は既定の ID
+        assertEquals(LineBreaker.Cls.CJ, LineBreakClasses.of(0x3041));  // 小書きの仮名は line-break で決めるので CJ のまま
+        assertEquals(LineBreaker.Cls.AL, LineBreakClasses.of(0x0E01));  // SA は英字に畳む
+        assertEquals(LineBreaker.Cls.GL, LineBreakClasses.of(0x00A0));
+        assertEquals(LineBreaker.Cls.AL, LineBreakClasses.of(0x10FFFF));
+    }
+
+    private static List<String> seg(String text, LineBreak lineBreak) {
+        return segments(text, WordBreak.NORMAL, lineBreak);
+    }
+
+    /**
+     * {@code line-break}（CSS Text 3 §5.3。M8-16）: 小書きの仮名と長音（CJ）・和文のハイフンの手前は auto と strict で割らず、normal と loose で
+     * 割れる。踊り字・中点の約物・リーダーの間・幅の広い接尾と接頭の記号は loose だけが割る。以前はプロパティを読まず、いつも auto だった。
+     */
+    @Test
+    void lineBreakStrictnessDecidesTheJapaneseRules() {
+        for (LineBreak lb : List.of(LineBreak.AUTO, LineBreak.STRICT)) {
+            assertEquals(List.of("文ぁ", "文"), seg("文ぁ文", lb), lb.name());
+            assertEquals(List.of("文ー", "文"), seg("文ー文", lb), lb.name());
+            assertEquals(List.of("文〜", "文"), seg("文〜文", lb), lb.name());
+        }
+        for (LineBreak lb : List.of(LineBreak.NORMAL, LineBreak.LOOSE)) {
+            assertEquals(List.of("文", "ぁ", "文"), seg("文ぁ文", lb), lb.name());
+            assertEquals(List.of("文", "ー", "文"), seg("文ー文", lb), lb.name());
+            assertEquals(List.of("文", "〜", "文"), seg("文〜文", lb), lb.name());
+            assertEquals(List.of("文", "゠", "文"), seg("文゠文", lb), lb.name());
+        }
+        // loose だけ: 踊り字・中黒・リーダーの間・幅の広い接尾（％）と接頭（＄）
+        assertEquals(List.of("文々", "文"), seg("文々文", LineBreak.NORMAL));
+        assertEquals(List.of("文", "々", "文"), seg("文々文", LineBreak.LOOSE));
+        assertEquals(List.of("文・", "文"), seg("文・文", LineBreak.NORMAL));
+        assertEquals(List.of("文", "・", "文"), seg("文・文", LineBreak.LOOSE));
+        assertEquals(List.of("文……", "文"), seg("文……文", LineBreak.NORMAL));
+        assertEquals(List.of("文…", "…", "文"), seg("文……文", LineBreak.LOOSE));
+        assertEquals(List.of("文％", "文"), seg("文％文", LineBreak.NORMAL));
+        assertEquals(List.of("文", "％", "文"), seg("文％文", LineBreak.LOOSE));
+        assertEquals(List.of("＄1"), seg("＄1", LineBreak.NORMAL));
+        assertEquals(List.of("＄", "1"), seg("＄1", LineBreak.LOOSE));
+        // ハイフン ‐・– の手前は loose で ID の後ろだけ（WPT line-break-normal-hyphens・loose-hyphens）
+        assertEquals(List.of("文‐", "文"), seg("文‐文", LineBreak.NORMAL));
+        assertEquals(List.of("文", "–", "文"), seg("文–文", LineBreak.LOOSE));
+        assertEquals(List.of("a‐", "b"), seg("a‐b", LineBreak.LOOSE));
+        assertEquals(List.of("a", "‐", "b"), segments("a‐b", WordBreak.BREAK_ALL, LineBreak.LOOSE));
+        assertEquals(List.of("a‐", "b"), segments("a‐b", WordBreak.BREAK_ALL, LineBreak.NORMAL));
+    }
+
+    /** {@code line-break: anywhere} は書記素のまとまりごとに割れ、GL・空白・{@code word-break: keep-all} も妨げない（結合文字は前の字に付く）。 */
+    @Test
+    void anywhereBreaksBetweenEveryGraphemeCluster() {
+        assertEquals(List.of("a", "b", "-", "c"), seg("ab-c", LineBreak.ANYWHERE));
+        assertEquals(List.of("a", "\u00A0", "b"), seg("a\u00A0b", LineBreak.ANYWHERE));
+        assertEquals(List.of("a", " ", "b"), seg("a b", LineBreak.ANYWHERE));
+        assertEquals(List.of("e\u0301", "x"), seg("e\u0301x", LineBreak.ANYWHERE));
+        assertEquals(List.of("日", "本"), segments("日本", WordBreak.KEEP_ALL, LineBreak.ANYWHERE));
     }
 }

@@ -70,6 +70,9 @@ public final class PropertyKeywords {
     /** {@code word-break}。 */
     public enum WordBreak implements Keyword { NORMAL, BREAK_ALL, KEEP_ALL, MANUAL, AUTO_PHRASE, BREAK_WORD }
 
+    /** {@code line-break}（CSS Text 3 §5.3。M8-16）。 */
+    public enum LineBreak implements Keyword { AUTO, LOOSE, NORMAL, STRICT, ANYWHERE }
+
     /** {@code direction}。 */
     public enum Direction implements Keyword {
         LTR, RTL;

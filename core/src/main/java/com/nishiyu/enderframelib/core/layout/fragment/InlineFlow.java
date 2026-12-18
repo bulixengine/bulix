@@ -11,6 +11,7 @@ import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 import com.nishiyu.enderframelib.core.text.LineBreaker;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
+import com.nishiyu.enderframelib.core.text.model.LineBreak;
 import com.nishiyu.enderframelib.core.text.model.WordBreak;
 
 import java.util.List;
@@ -131,9 +132,9 @@ public final class InlineFlow {
     }
 
     /** {@code from} より後ろで最初の折り返し候補の位置（無ければ {@code to}）。 */
-    public static int nextBreak(String t, int from, int to, WordBreak wb) {
+    public static int nextBreak(String t, int from, int to, WordBreak wb, LineBreak lb) {
         for (int i = t.offsetByCodePoints(from, 1); i < to; i = t.offsetByCodePoints(i, 1)) {
-            if (LineBreaker.canBreakBefore(t, i, wb)) return i;
+            if (LineBreaker.canBreakBefore(t, i, wb, lb)) return i;
         }
         return to;
     }
@@ -143,11 +144,11 @@ public final class InlineFlow {
      * （{@link LineBreaker}。{@code word-break: keep-all} の和文・行頭禁則も効く）で決め、要素の境目そのものは機会にしない
      * （{@code h<span></span>ighway} は 1 語）。原子の後は表意文字と同じく機会。
      */
-    static boolean breaksBetween(int a, int b, WordBreak wb) {
+    static boolean breaksBetween(int a, int b, WordBreak wb, LineBreak lb) {
         if (a < 0 || b < 0) return false;
         if (a == ATOM_CHAR) return true;
         String pair = new StringBuilder(4).appendCodePoint(a).appendCodePoint(b).toString();
-        return LineBreaker.canBreakBefore(pair, Character.charCount(a), wb);
+        return LineBreaker.canBreakBefore(pair, Character.charCount(a), wb, lb);
     }
 
     static boolean isBreak(BoxNode n) {

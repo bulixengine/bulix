@@ -129,7 +129,8 @@ final class InlineMeasure implements TextRun.Sink {
         if (!first) breakable = run.ws().wraps();
         else if (!any) breakable = false;
         else if (pending > 0) breakable = pendingWraps;
-        else breakable = afterWrapSpace || (run.ws().wraps() && InlineFlow.breaksBetween(lastChar, t.codePointAt(start), run.wb()));
+        else breakable = afterWrapSpace || (run.ws().wraps() && InlineFlow.breaksBetween(lastChar, t.codePointAt(start), run.wb(),
+                run.style().facts.lineBreak));
         if (run.style().facts.overflowWrapAnywhere && run.ws().wraps()) anywhere(start, end, w, hang, breakable);
         else put(w, w, hang, breakable);
         // ハイフンで割れる語: 割ったときに行の末に入るハイフンまでが割れない塊（CSS Text 3 §5.4。M8-6 ②）

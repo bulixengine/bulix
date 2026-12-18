@@ -10,6 +10,7 @@ import com.nishiyu.enderframelib.core.text.BidiText;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
 import com.nishiyu.enderframelib.core.text.model.WhiteSpace;
+import com.nishiyu.enderframelib.core.text.model.LineBreak;
 import com.nishiyu.enderframelib.core.text.model.WordBreak;
 
 /**
@@ -128,8 +129,9 @@ final class TextRun {
          */
         int nextBreak(int from, int to) {
             String t = box.text;
-            int b = InlineFlow.nextBreak(t, from, to, wb);
-            while (b < to && !style.facts.hyphenates && t.charAt(b - 1) == SOFT_HYPHEN) b = InlineFlow.nextBreak(t, b, to, wb);
+            LineBreak lb = style.facts.lineBreak;
+            int b = InlineFlow.nextBreak(t, from, to, wb, lb);
+            while (b < to && !style.facts.hyphenates && t.charAt(b - 1) == SOFT_HYPHEN) b = InlineFlow.nextBreak(t, b, to, wb, lb);
             return b;
         }
 

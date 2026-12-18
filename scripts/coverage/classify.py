@@ -265,7 +265,7 @@ _p('font-stretch', '字', '', 'T1', '幅の違う面を選ぶ（M8-6 ③。可�
 _p('font-variant-ligatures font-feature-settings font-language-override', '字', '', 'T1', 'OpenType の成形の機能と LangSys（M8-6 ③。要素の境をまたいだ成形はしない）')
 _p('line-height', '字', '寸', 'T1 L2', '行の箱の高さになる')
 _p('letter-spacing word-spacing text-transform tab-size', '字', '', 'T1')
-_p('white-space word-break overflow-wrap text-wrap text-wrap-style', '字', '', 'T2')
+_p('white-space word-break line-break overflow-wrap text-wrap text-wrap-style', '字', '', 'T2')
 _p('hyphens hyphenate-character', '字', '', 'T2', '`&shy;` の後ろで割り、行の末にハイフンを描く（M8-6 ②。`auto` は辞書を持たず `manual` と同じ）')
 _p('text-indent text-align text-align-last text-justify', '字', '', 'L2')
 _p('text-overflow', '字', '描', 'L2 D6', '行の末尾の省略記号')
