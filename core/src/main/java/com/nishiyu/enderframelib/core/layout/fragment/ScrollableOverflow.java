@@ -138,8 +138,9 @@ public final class ScrollableOverflow {
             }
             for (int k = 0; k < cs.length; k++) {
                 FlowChunk c = cs[k];
-                if (f.flow.isUniformChunk(k)) {
-                    // 一様なチャンクはチャンクの原点からの値を足す（使い回したチャンクは呼び手が持っていた値。中を下りない）
+                if (f.flow.isUniformChunk(k) && (cs.length > 1 || given != null && given.length > k && given[k] != null)) {
+                    // 一様なチャンクはチャンクの原点からの値を足す（使い回したチャンクは呼び手が持っていた値。中を下りない）。1 つだけのチャンクは
+                    // 使い回す先が無いので、チャンクの値を作らずに子をたどる（M8-22）
                     float[] e = given != null && k < given.length && given[k] != null ? given[k] : chunk(f, k, memo, s);
                     int fl = (int) e[C_FLAGS];
                     float ox = f.insetLeft, oy = f.insetTop + f.flow.chunkY[k];

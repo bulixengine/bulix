@@ -61,17 +61,50 @@ final class SceneNodes {
         return b.key() + "_anon_" + b.kind.keyName + "_" + child;
     }
 
-    /** 前回の層 {@code l} の子のチャンクを、使い回しの鍵 {@link SceneChunk#source} で引く表（鍵のあるチャンクが無ければ null）。 */
-    static Map<FlowChunk, SceneChunk> chunkIndex(SceneLayer l) {
+    /** 前回の層 {@code l} の子のチャンクを、使い回しの鍵 {@link SceneChunk#source} で引く口（鍵のあるチャンクが無ければ null）。 */
+    static ChunkIndex chunkIndex(SceneLayer l) {
         if (l == null || l.children.chunks.length == 0) return null;
-        Map<FlowChunk, SceneChunk> out = null;
-        for (SceneChunk c : l.children.chunks) {
-            if (c.source != null) {
-                if (out == null) out = new IdentityHashMap<>();
-                out.put(c.source, c);
-            }
+        for (SceneChunk c : l.children.chunks) if (c.source != null) return new ChunkIndex(l.children.chunks);
+        return null;
+    }
+
+    /**
+     * 前回のチャンクを鍵（{@code FlowChunk ==}）で引く口。今の流れのチャンクを前から順に 1 度ずつ引く前提で、前回の並びを数個先まで読んで当て
+     * （差し込み・取り除き・置き換えはそれで追える）、続けて外れて並びを追えなくなったときだけ表を作る（M8-22。小さな flex・表の層を組み直す
+     * たびに表を作らない。外れは組み直すだけで、正しさは鍵の {@code ==} が持つ）。
+     */
+    static final class ChunkIndex {
+        private static final int LOOKAHEAD = 4;
+        private final SceneChunk[] chunks;
+        private Map<FlowChunk, SceneChunk> table;
+        private int next, misses;
+
+        ChunkIndex(SceneChunk[] chunks) {
+            this.chunks = chunks;
         }
-        return out;
+
+        /** 今の流れのチャンクを始めから引き直す（作った表はそのまま使う）。 */
+        void restart() {
+            next = 0;
+            misses = 0;
+        }
+
+        SceneChunk get(FlowChunk fc) {
+            if (table != null) return table.get(fc);
+            for (int i = next, end = Math.min(chunks.length, next + LOOKAHEAD + 1); i < end; i++) {
+                if (chunks[i].source == fc) {
+                    next = i + 1;
+                    misses = 0;
+                    return chunks[i];
+                }
+            }
+            if (++misses > LOOKAHEAD) {
+                table = new IdentityHashMap<>();
+                for (SceneChunk c : chunks) if (c.source != null) table.put(c.source, c);
+                return table.get(fc);
+            }
+            return null;
+        }
     }
 
     /** 断片 {@code f} の子が全て箱の、ブロックだけの流れか（チャンクで組む。インラインの中のブロック・匿名の行の塊が無い）。 */

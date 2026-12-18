@@ -429,26 +429,30 @@ public final class SceneEmitter {
         int fcCount = f.flow != null ? f.flow.chunks.length : 0;
         ArrayList<ChunkEntry> entries = new ArrayList<>(fcCount + (f.oof != null ? f.oof.length : 0));
         float ox = f.insetLeft, oy = f.insetTop;
-        Map<FlowChunk, SceneChunk> prevChunks = SceneNodes.chunkIndex(before);
+        SceneNodes.ChunkIndex prevChunks = SceneNodes.chunkIndex(before);
         SceneChunk[] kept = fcCount > 0 ? new SceneChunk[fcCount] : null; // 使い回すチャンクと組まないチャンク
-        float[][] chunkOverflow = fcCount > 0 ? new float[fcCount][] : null;
+        // チャンクごとの到達範囲は 2 つ以上のチャンクの流れだけ持つ（1 つなら親が流れの子をその場でたどる。{@link ScrollableOverflow#of}。M8-22:
+        // flex の 1 区画の容器を組み直すたびに使い回す先の無い値を作らない）
+        boolean chunkReach = needOverflow && fcCount > 1;
+        float[][] chunkOverflow = fcCount > 1 ? new float[fcCount][] : null;
         Set<SceneChunk> consumed = null; // 使い回すチャンク（作るのは当たったときだけ）
         boolean rebuild = f.oof != null || router.hosted() != null || prevChunks == null, windowed = !SceneWindows.unbounded(wTop, wBot);
         for (int k = 0; k < fcCount; k++) {
             FlowChunk fc = f.flow.chunks[k];
             boolean uniform = f.flow.isUniformChunk(k);
             boolean canReuseChunk = uniform && fc.source != null && !latestBoxes.diverged(fc.source);
-            SceneChunk same = canReuseChunk && prevChunks != null ? prevChunks.get(fc) : null;
+            SceneChunk prev = uniform && prevChunks != null ? prevChunks.get(fc) : null; // 一様なチャンクを前から順に 1 度ずつ引く
+            SceneChunk same = canReuseChunk ? prev : null;
             // 通す列の道の子を含むか、前に含んだチャンクは使い回さず、窓の外でも組む（M9-2 ①）
             boolean onPath = (same != null && same.routed) || router.wants(fc);
             float top = oy + f.flow.chunkY[k];
             if (!onPath && windowed && uniform && !SceneWindows.intersects(top + fc.top, top + fc.bottom, wTop, wBot)) {
                 SceneChunk u = same != null && same.isUnbuilt() ? same
-                        : unbuilt(f, k, canReuseChunk, prevChunks, childFlexGrid, childBlocksFloat, needOverflow, chunkOverflow);
+                        : unbuilt(f, k, canReuseChunk, prev, childFlexGrid, childBlocksFloat, chunkReach, chunkOverflow);
                 if (u != null) { // 窓の外（窓の外でも組む子があれば組む）
                     if (u == same) reusedChunks++;
                     kept[k] = u;
-                    if (chunkOverflow[k] == null) chunkOverflow[k] = u.overflow;
+                    if (chunkOverflow != null && chunkOverflow[k] == null) chunkOverflow[k] = u.overflow;
                     continue;
                 }
             }
@@ -461,14 +465,16 @@ public final class SceneEmitter {
             }
         }
         PrevLayers kidsIdx = rebuild ? PrevLayers.of(before, consumed, true) : null;
+        if (prevChunks != null) prevChunks.restart();
         for (int k = 0; k < fcCount; k++) {
             FlowChunk fc = f.flow.chunks[k];
             boolean uniform = f.flow.isUniformChunk(k);
             boolean canReuseChunk = uniform && fc.source != null && !latestBoxes.diverged(fc.source);
+            SceneChunk prev = uniform && prevChunks != null ? prevChunks.get(fc) : null; // 1 つ目の繰り返しと同じ順に引き直す
             if (kept[k] != null) {
                 if (!kept[k].isUnbuilt()) {
                     reusedChunks++;
-                    chunkOverflow[k] = kept[k].overflow;
+                    if (chunkOverflow != null) chunkOverflow[k] = kept[k].overflow;
                 }
                 entries.add(new ChunkEntry(kept[k], ox, oy + f.flow.chunkY[k]));
                 continue;
@@ -488,10 +494,9 @@ public final class SceneEmitter {
                         wTop - (chunkOy + ly), wBot - (chunkOy + ly));
             }
             // 到達範囲は FlowChunk で決まるので、前回の同じ FlowChunk のチャンクが持っていればその値。無ければ親が求めるときだけ作る
-            SceneChunk same = uniform && prevChunks != null ? prevChunks.get(fc) : null;
-            float[] ov = same != null ? same.overflow : null;
-            if (ov == null && uniform && needOverflow) ov = ScrollableOverflow.chunk(f, k, overflow, session);
-            chunkOverflow[k] = ov;
+            float[] ov = prev != null ? prev.overflow : null;
+            if (ov == null && uniform && chunkReach) ov = ScrollableOverflow.chunk(f, k, overflow, session);
+            if (chunkOverflow != null) chunkOverflow[k] = ov;
             if (!uniform && len > SPLIT_OVER) { // 1 つの塊の流れ（flex・grid・表）: 描く順のまま 32 個ずつに分けて包含矩形を持たせる（M3b-4.26）
                 for (int s = 0; s < len; s += SPLIT) {
                     SceneLayer[] part = Arrays.copyOfRange(layers, s, Math.min(len, s + SPLIT));
@@ -519,9 +524,9 @@ public final class SceneEmitter {
 
     /**
      * 流れ {@code f} のチャンク {@code k} を組まないチャンクにする（M3d-1）。窓の外でも組む子（{@link SceneNodes#buildsOffWindow}）があれば null。到達範囲は前回の同じ
-     * {@code FlowChunk} のチャンクが持っていればその値、無ければ親が求めるときだけ作り、{@code chunkOverflow[k]} へも書く。
+     * {@code FlowChunk} のチャンク {@code same}（無ければ null）が持っていればその値、無ければ親が求めるときだけ作り、{@code chunkOverflow[k]} へも書く。
      */
-    private SceneChunk unbuilt(LayoutFragment f, int k, boolean canReuseChunk, Map<FlowChunk, SceneChunk> prevChunks,
+    private SceneChunk unbuilt(LayoutFragment f, int k, boolean canReuseChunk, SceneChunk same,
                                boolean childFlexGrid, boolean childBlocksFloat, boolean needOverflow, float[][] chunkOverflow) {
         FlowChunk fc = f.flow.chunks[k];
         BoxNode[] boxes = new BoxNode[fc.frags.length];
@@ -530,10 +535,9 @@ public final class SceneEmitter {
             if (SceneNodes.buildsOffWindow(lb)) return null;
             boxes[i] = lb;
         }
-        SceneChunk same = prevChunks != null ? prevChunks.get(fc) : null;
         float[] ov = same != null ? same.overflow : null;
         if (ov == null && needOverflow) ov = ScrollableOverflow.chunk(f, k, overflow, session);
-        chunkOverflow[k] = ov;
+        if (chunkOverflow != null) chunkOverflow[k] = ov;
         return SceneChunk.unbuilt(canReuseChunk ? fc : null, fc, boxes, ScrollableOverflow.reusable(ov) ? ov : null, unbuiltSource(),
                 childFlexGrid, childBlocksFloat);
     }

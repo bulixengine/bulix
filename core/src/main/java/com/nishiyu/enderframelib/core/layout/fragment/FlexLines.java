@@ -10,22 +10,21 @@ import com.nishiyu.enderframelib.core.css.model.CssKeywords.FlexWrap;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
- * flex の行の解決（Engine v3 M2b-2。CSS Flexbox §9）。軸は論理（主軸・交差軸）で、{@code row} / {@code column}・
- * {@code *-reverse}・{@code flex-wrap}（{@code wrap-reverse} を含む）を 1 つの手順で扱う。
+ * flex の行の解決の部品（Engine v3 M2b-2・M8-22。CSS Flexbox §9）。軸は論理（主軸・交差軸）で、{@code row} / {@code column}・
+ * {@code *-reverse}・{@code flex-wrap}（{@code wrap-reverse} を含む）を 1 つの手順で扱う。容器の値（大きさ・方向・間隔）を持ち、手順の各段を
+ * 項目の並び（行・行の区画）ごとに呼ぶ。手順の順と、行・区画をまたぐ値（主軸の大きさ・行の交差軸の大きさ・揃えの余り）は
+ * {@link FlexChunks} と {@link FlexSegment} が決める。
  *
  * <ol>
- *   <li>項目ごとに flex base size と仮の主軸の大きさ（{@link #rowBase} / {@link #columnBase}。内在サイズは {@link LayoutCache#minMax}、
- *       column の内容の高さは自分の {@code height} を掛けない pass 1 の整形）</li>
- *   <li>行に分ける（主軸の大きさ、高さが不定の column は {@code max-height}）・行ごとに柔軟な長さを解く（§9.7）</li>
+ *   <li>項目ごとに flex base size と仮の主軸の大きさ（{@link #base}。内在サイズは {@link LayoutCache#minMax}、column の内容の高さは
+ *       自分の {@code height} を掛けない pass 1 の整形。結果は塊ごとの {@link FlexRun}）</li>
+ *   <li>行に分ける（主軸の大きさ、高さが不定の column は {@code max-height}。{@link #breakLimit}）・行ごとに柔軟な長さを解く（§9.7）</li>
  *   <li>解いた主軸の大きさで測る・行の交差軸の大きさ（ベースライン揃えは上と下を別に数える）・{@code align-content}</li>
  *   <li>stretch（確定した交差軸の大きさで測り直す）・主軸の auto 余白と {@code justify-content}・交差軸の auto 余白と {@code align-self}</li>
  * </ol>
- *
- * <p>状態は 1 回の整形の間だけで、結果は項目の {@code mainPos} / {@code crossPos} と {@link #baseline}。</p>
  */
 final class FlexLines {
     private final Style st;
@@ -35,12 +34,8 @@ final class FlexLines {
     private final float mainGap, crossGap;
     private final LayoutSession s;
     private final LayoutCache cache;
-    private final List<List<FlexItem>> lines = new ArrayList<>();
-    private float[] lineCross;
-    /** 主軸・交差軸の内容ボックスの大きさ（{@link #run} の後）。 */
-    float innerMain, innerCross;
-    /** 容器の最初のベースライン（内容ボックスの上端から。項目が無ければ NaN）。 */
-    float baseline = Float.NaN;
+    /** {@link #crossParts}・{@link #mainSpacing} の答えを書く作業域（この容器の整形の間だけ。呼んだ側がすぐ読む）。 */
+    private final float[] parts = new float[3];
 
     FlexLines(Style st, float cw, float ch, float minCH, float maxCH, LayoutSession s) {
         this.st = st;
@@ -63,40 +58,56 @@ final class FlexLines {
 
     boolean row() { return row; }
 
-    /** 全手順を解き、内容の高さ（内容ボックス）を返す。 */
-    float run(List<FlexItem> items) {
-        for (FlexItem it : items) {
-            if (row) rowBase(it);
-            else columnBase(it);
-            it.hyp = clamp(it.base, it.minMain, it.maxMain);
+    boolean wrap() { return wrap; }
+
+    boolean reverse() { return reverse; }
+
+    boolean wrapReverse() { return wrapReverse; }
+
+    boolean rtl() { return rtl; }
+
+    float cw() { return cw; }
+
+    float ch() { return ch; }
+
+    float minCH() { return minCH; }
+
+    float maxCH() { return maxCH; }
+
+    float mainGap() { return mainGap; }
+
+    float crossGap() { return crossGap; }
+
+    Style style() { return st; }
+
+    /** 行に分ける主軸の限り（折り返さない・限りが決まらなければ NaN で 1 行）。 */
+    float breakLimit() {
+        if (!wrap) return Float.NaN;
+        return row ? cw : !Float.isNaN(ch) ? ch : maxCH < Float.MAX_VALUE / 8 ? maxCH : Float.NaN;
+    }
+
+    /** 項目 {@code k} の作業域（{@code slots} は前回の候補）。 */
+    FlexItem item(BoxNode k, LayoutCache.Slots slots) {
+        return new FlexItem(k, new BoxGeometry(k.style, cw, s), slots, st, row);
+    }
+
+    /** 項目の flex base size・仮の主軸の大きさ・主軸の最小と最大（column は幅と pass 1 の断片も）を決める。 */
+    void base(FlexItem it) {
+        if (row) rowBase(it);
+        else columnBase(it);
+        it.hyp = clamp(it.base, it.minMain, it.maxMain);
+    }
+
+    /** 要約 {@code r} の {@code i} 番目の値を項目へ戻す（{@link #base} の代わり）。 */
+    static void restore(FlexItem it, FlexRun r, int i) {
+        it.base = r.get(FlexRun.BASE, i);
+        it.hyp = r.get(FlexRun.HYP, i);
+        it.minMain = r.get(FlexRun.MIN, i);
+        it.maxMain = r.get(FlexRun.MAX, i);
+        if (r.column()) {
+            it.crossW = r.get(FlexRun.CROSS_W, i);
+            it.frag = r.pass1[i];
         }
-        buildLines(items);
-        innerMain = row ? cw : !Float.isNaN(ch) ? ch : clamp(longestLine(), minCH, maxCH);
-        for (List<FlexItem> line : lines) {
-            resolveFlexible(line, innerMain);
-            for (FlexItem it : line) measureMain(it);
-        }
-        int n = lines.size();
-        lineCross = new float[n];
-        float[] lineBase = new float[n];
-        float sum = crossGap * Math.max(0, n - 1);
-        for (int i = 0; i < n; i++) {
-            float[] cb = lineCross(lines.get(i));
-            lineCross[i] = cb[0];
-            lineBase[i] = cb[1];
-            sum += cb[0];
-        }
-        innerCross = !row ? cw : !Float.isNaN(ch) ? ch : clamp(sum, minCH, maxCH);
-        if (!wrap && n == 1) lineCross[0] = innerCross; // 1 行の容器の行は容器の大きさ（§9.4 の 15）
-        float[] linePos = alignContent(sum);
-        for (int i = 0; i < n; i++) {
-            List<FlexItem> line = lines.get(i);
-            stretch(line, lineCross[i]);
-            placeMain(line);
-            for (FlexItem it : line) placeCross(it, linePos[i], lineCross[i], lineBase[i]);
-        }
-        containerBaseline();
-        return row ? innerCross : innerMain;
     }
 
     // ---- 1. 基準の大きさ ----
@@ -194,38 +205,6 @@ final class FlexLines {
 
     // ---- 2. 行と柔軟な長さ ----
 
-    private void buildLines(List<FlexItem> items) {
-        float limit = row ? cw : !Float.isNaN(ch) ? ch : maxCH < Float.MAX_VALUE / 8 ? maxCH : Float.NaN;
-        if (!wrap || Float.isNaN(limit)) {
-            if (!items.isEmpty()) lines.add(new ArrayList<>(items));
-            return;
-        }
-        List<FlexItem> line = new ArrayList<>();
-        float used = 0;
-        for (FlexItem it : items) {
-            float outer = it.hyp + it.outerMain();
-            if (!line.isEmpty() && used + mainGap + outer > limit + 0.01f) {
-                lines.add(line);
-                line = new ArrayList<>();
-                used = 0;
-            }
-            used += (line.isEmpty() ? 0 : mainGap) + outer;
-            line.add(it);
-        }
-        if (!line.isEmpty()) lines.add(line);
-    }
-
-    /** 仮の主軸の大きさの和が最も大きい行（column の高さが不定のときの内容の高さ）。 */
-    private float longestLine() {
-        float max = 0;
-        for (List<FlexItem> line : lines) {
-            float used = mainGap * Math.max(0, line.size() - 1);
-            for (FlexItem it : line) used += it.hyp + it.outerMain();
-            max = Math.max(max, used);
-        }
-        return max;
-    }
-
     /** 柔軟な長さの解決（CSS Flexbox §9.7。凍結を繰り返し、min/max の違反を解く）。結果は {@code target}。 */
     static void resolveFlexible(List<FlexItem> line, float avail, float gapW) {
         float gaps = gapW * Math.max(0, line.size() - 1);
@@ -271,14 +250,14 @@ final class FlexLines {
         for (FlexItem it : line) it.target = LayoutUnit.snap(it.target);
     }
 
-    private void resolveFlexible(List<FlexItem> line, float avail) {
+    void resolveFlexible(List<FlexItem> line, float avail) {
         resolveFlexible(line, avail, mainGap);
     }
 
     // ---- 3. 測る・行の交差軸 ----
 
     /** 解いた主軸の大きさで測る（row: 幅を確定し高さは内容から／column: 幅と高さを確定）。 */
-    private void measureMain(FlexItem it) {
+    void measureMain(FlexItem it) {
         if (row) {
             it.frag = cache.layout(it.box, itemSpace(it, it.target, Float.NaN, 0), it.slots, s);
         } else if (it.target != it.frag.height) {
@@ -288,8 +267,12 @@ final class FlexLines {
         }
     }
 
-    /** 行の {交差軸の大きさ, ベースラインより上の最大}。ベースラインで揃える項目は上と下を別に数える（row のみ）。 */
-    private float[] lineCross(List<FlexItem> line) {
+    /**
+     * 行（の一部）の交差軸の大きさの部品 {ベースラインで揃えない項目の最大, ベースラインより上の最大, 下の最大}。ベースラインで揃える項目（row のみ）は
+     * 上と下を別に数え、行の交差軸の大きさは {@code max(最大, 上 + 下)}、ベースラインは上の最大（部品は区画ごとに数えて足し合わせられる）。
+     * 答えは作業域で、次に呼ぶまでに読む。
+     */
+    float[] crossParts(List<FlexItem> line) {
         float cross = 0, above = 0, below = 0;
         for (FlexItem it : line) {
             float outer = it.outerCross(row);
@@ -302,41 +285,39 @@ final class FlexLines {
                 cross = Math.max(cross, outer);
             }
         }
-        return new float[]{Math.max(cross, above + below), above};
+        parts[0] = cross;
+        parts[1] = above;
+        parts[2] = below;
+        return parts;
     }
 
-    /** 行の交差軸の位置（{@code align-content}。折り返す容器だけ）。{@code used} は行と間隔の和。 */
-    private float[] alignContent(float used) {
-        int n = lines.size();
-        float[] pos = new float[n];
-        float start = 0, between = crossGap;
-        if (wrap && n > 0) {
+    /**
+     * 折り返す容器の行の揃え（{@code align-content}）: {@code n} 行の自然な大きさと間隔の和 {@code used} と内容の交差軸の大きさから
+     * {1 行ごとに足す大きさ, 最初の行の位置, 行の間}。{@code wrap-reverse} の裏返しは置く側（{@link FlexSegment}）が行う。
+     */
+    float[] contentAlign(int n, float used, float innerCross) {
+        float extra = 0, start = 0, between = crossGap;
+        if (n > 0) {
             FlexGridStyle fg = st.flexGrid;
             Alignment ac = fg.alignContent == null ? Alignment.NORMAL : fg.alignContent;
             float free = innerCross - used;
             if ((ac == Alignment.NORMAL || ac == Alignment.STRETCH) && free > 0) {
-                for (int i = 0; i < n; i++) lineCross[i] += free / n;
+                extra = free / n;
                 free = 0;
             }
             if (free < -0.01f && fg.alignContentOverflow == com.nishiyu.enderframelib.core.css.model.OverflowPosition.SAFE) ac = Alignment.START;
             // wrap-reverse は交差軸の始点が下（右）。start / end は書字方向の向きなので、下の裏返しと打ち消すよう入れ替える
             if (wrapReverse) ac = ac == Alignment.START ? Alignment.END : ac == Alignment.END ? Alignment.START : ac;
-            float[] d = distribute(ac, free, n, crossGap);
-            start = d[0];
-            between = d[1];
+            start = distributeStart(ac, free, n);
+            between = distributeBetween(ac, free, n, crossGap);
         }
-        float p = start;
-        for (int i = 0; i < n; i++) {
-            pos[i] = wrapReverse ? innerCross - p - lineCross[i] : p;
-            p += lineCross[i] + between;
-        }
-        return pos;
+        return new float[]{extra, start, between};
     }
 
     // ---- 4. stretch と位置 ----
 
     /** {@code align-self: stretch} で交差軸の大きさが auto の項目を、行の交差軸の大きさで測り直す（§9.4 の 11）。 */
-    private void stretch(List<FlexItem> line, float cross) {
+    void stretch(List<FlexItem> line, float cross) {
         for (FlexItem it : line) {
             if (it.align != Alignment.STRETCH || it.autoCross()) continue;
             Style cst = it.box.style;
@@ -355,16 +336,12 @@ final class FlexLines {
         }
     }
 
-    /** 主軸の位置: auto 余白が正の余りを先に吸い（§8.1）、無ければ {@code justify-content}。{@code *-reverse} は裏返す。 */
-    private void placeMain(List<FlexItem> line) {
-        int n = line.size();
-        float used = mainGap * Math.max(0, n - 1);
-        int autos = 0;
-        for (FlexItem it : line) {
-            used += it.mainSize(row) + it.outerMain();
-            if (it.autoMS) autos++;
-            if (it.autoME) autos++;
-        }
+    /**
+     * 主軸の余りの配り方 {auto 余白 1 つの大きさ, 最初の項目の位置, 項目の間}: auto 余白が正の余りを先に吸い（§8.1）、無ければ
+     * {@code justify-content}。{@code used} は項目の主軸の大きさ・余白・間隔の和、{@code autos} は auto 余白の数、{@code n} は項目の数。
+     * 答えは作業域で、次に呼ぶまでに読む。
+     */
+    float[] mainSpacing(float used, int autos, int n, float innerMain) {
         float free = innerMain - used;
         float autoM = autos > 0 && free > 0 ? free / autos : 0;
         float start = 0, between = mainGap;
@@ -372,19 +349,46 @@ final class FlexLines {
             FlexGridStyle fg = st.flexGrid;
             Alignment jc = fg.justifyContent == null ? Alignment.NORMAL : fg.justifyContent;
             if (free < -0.01f && fg.justifyContentOverflow == com.nishiyu.enderframelib.core.css.model.OverflowPosition.SAFE) jc = Alignment.START;
-            float[] d = distribute(flexRelative(jc), free, n, mainGap);
-            start = d[0];
-            between = d[1];
+            Alignment a = flexRelative(jc);
+            start = distributeStart(a, free, n);
+            between = distributeBetween(a, free, n, mainGap);
         }
-        float pos = start;
+        parts[0] = autoM;
+        parts[1] = start;
+        parts[2] = between;
+        return parts;
+    }
+
+    /** 行の項目の主軸の大きさ・余白・間隔の和と auto 余白の数（{@link #mainSpacing} の入力）。 */
+    float used(List<FlexItem> line) {
+        float used = mainGap * Math.max(0, line.size() - 1);
+        for (FlexItem it : line) used += it.mainSize(row) + it.outerMain();
+        return used;
+    }
+
+    static int autos(List<FlexItem> line) {
+        int autos = 0;
+        for (FlexItem it : line) {
+            if (it.autoMS) autos++;
+            if (it.autoME) autos++;
+        }
+        return autos;
+    }
+
+    /**
+     * 主軸の位置: {@code pos} から {@code between} ずつ空けて置き、auto 余白に {@code autoM} を入れる。{@code *-reverse} は {@code anchor}
+     * （内容の主軸の終わり。区画の中の位置で置くときは 0）から裏返す。最後の項目の後の位置を返す。
+     */
+    float placeMain(List<FlexItem> line, float pos, float between, float autoM, float anchor) {
         for (FlexItem it : line) {
             if (it.autoMS) it.mMS = autoM;
             if (it.autoME) it.mME = autoM;
             float outer = it.mainSize(row) + it.outerMain();
-            float mb = reverse ? innerMain - pos - outer : pos; // 余白の箱の主軸の始点（物理の左・上）
+            float mb = reverse ? anchor - pos - outer : pos; // 余白の箱の主軸の始点（物理の左・上）
             it.mainPos = mb + it.mMS;
             pos += outer + between;
         }
+        return pos;
     }
 
     /**
@@ -402,7 +406,7 @@ final class FlexLines {
     }
 
     /** 交差軸の位置: auto 余白が余りを先に吸い、無ければ {@code align-self}。{@code wrap-reverse} は flex 相対の揃えを裏返す。 */
-    private void placeCross(FlexItem it, float lineStart, float cross, float lineBase) {
+    void placeCross(FlexItem it, float lineStart, float cross, float lineBase) {
         float outer = it.outerCross(row);
         if (it.autoCross()) {
             float free = Math.max(0, cross - outer);
@@ -424,21 +428,10 @@ final class FlexLines {
         it.crossPos = lineStart + off + it.mCS;
     }
 
-    /** 容器の最初のベースライン（§8.5）: 最初の行にベースラインで揃える項目があればそれ、無ければ最初の行の最初の項目。 */
-    private void containerBaseline() {
-        if (lines.isEmpty() || lines.get(0).isEmpty()) return;
-        List<FlexItem> first = lines.get(0);
-        FlexItem pick = first.get(0);
-        if (row) {
-            for (FlexItem it : first) {
-                if (!Float.isNaN(it.baseline)) {
-                    pick = it;
-                    break;
-                }
-            }
-        }
-        float y = row ? pick.crossPos : pick.mainPos;
-        baseline = y + Baselines.item(pick.frag, Baselines.central(st, s.writingMode()));
+    /** 項目の最初のベースライン（内容ボックスの上端から。容器のベースライン §8.5 の候補）。 */
+    float itemBaseline(FlexItem it) {
+        float y = row ? it.crossPos : it.mainPos;
+        return y + Baselines.item(it.frag, Baselines.central(st, s.writingMode()));
     }
 
     /** {@code direction: rtl} ではインライン軸の始点が右。左から組んだ位置を内容ボックスの中で左右に裏返す（x のみ）。 */
@@ -500,14 +493,29 @@ final class FlexLines {
      * center は両側へ・end は始点側へはみ出す。{@code space-*} は余りが負なら先頭詰め、1 項目の around / evenly は中央。
      */
     static float[] distribute(Alignment j, float free, int n, float gapW) {
-        if (j == null) return new float[]{0, gapW};
+        return new float[]{distributeStart(j, free, n), distributeBetween(j, free, n, gapW)};
+    }
+
+    /** {@link #distribute} の先頭のずれ。 */
+    static float distributeStart(Alignment j, float free, int n) {
+        if (j == null) return 0;
         return switch (j) {
-            case CENTER -> new float[]{free / 2f, gapW};
-            case END, FLEX_END, RIGHT, SELF_END -> new float[]{free, gapW};
-            case SPACE_BETWEEN -> free > 0 && n > 1 ? new float[]{0, gapW + free / (n - 1)} : new float[]{0, gapW};
-            case SPACE_AROUND -> free > 0 && n > 0 ? new float[]{free / n / 2f, gapW + free / n} : new float[]{0, gapW};
-            case SPACE_EVENLY -> free > 0 ? new float[]{free / (n + 1), gapW + free / (n + 1)} : new float[]{0, gapW};
-            default -> new float[]{0, gapW};
+            case CENTER -> free / 2f;
+            case END, FLEX_END, RIGHT, SELF_END -> free;
+            case SPACE_AROUND -> free > 0 && n > 0 ? free / n / 2f : 0;
+            case SPACE_EVENLY -> free > 0 ? free / (n + 1) : 0;
+            default -> 0;
+        };
+    }
+
+    /** {@link #distribute} の項目の間。 */
+    static float distributeBetween(Alignment j, float free, int n, float gapW) {
+        if (j == null) return gapW;
+        return switch (j) {
+            case SPACE_BETWEEN -> free > 0 && n > 1 ? gapW + free / (n - 1) : gapW;
+            case SPACE_AROUND -> free > 0 && n > 0 ? gapW + free / n : gapW;
+            case SPACE_EVENLY -> free > 0 ? gapW + free / (n + 1) : gapW;
+            default -> gapW;
         };
     }
 

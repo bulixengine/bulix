@@ -4646,6 +4646,9 @@ css/css-align/baseline-rules/synthesized-baseline-inline-block-001.html
 css/css-align/blocks/align-content-block-break-content-010.html
 css/css-align/blocks/align-content-block-break-content-020.html
 css/css-align/blocks/align-content-block-break-overflow-010.html
+css/css-align/blocks/align-content-table-cell-002.html
+css/css-align/blocks/align-content-table-cell-003.html
+css/css-align/blocks/align-content-table-cell-005.html
 css/css-align/blocks/justify-items-anonymous.html
 css/css-align/blocks/justify-self-auto-margins-1.html
 css/css-align/blocks/justify-self-block-in-inline-002.html
@@ -9297,6 +9300,7 @@ css/css-tables/border-spacing-included-in-sizes-001.html
 css/css-tables/box-shadow-001.html
 css/css-tables/collapsed-border-background-inset-spanning-and-missing-cells.html
 css/css-tables/collapsed-border-large-rowgroup-001.html
+css/css-tables/collapsed-border-large-rowgroup-002.html
 css/css-tables/collapsed-border-paint-phase-001.html
 css/css-tables/collapsed-border-paint-phase-002.html
 css/css-tables/collapsed-border-sideways-rl-rtl-overflow.html

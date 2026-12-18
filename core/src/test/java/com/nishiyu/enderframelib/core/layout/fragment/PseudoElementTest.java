@@ -158,6 +158,8 @@ class PseudoElementTest {
         assertEquals(4, kinds.size(), kinds.toString());
         assertTrue(kinds.get(0).startsWith("BEFORE@0"), kinds.toString());
         assertTrue(kinds.get(3).startsWith("AFTER@"), kinds.toString());
-        assertNotNull(f.flow.chunks[0].frags[3].box);
+        List<LayoutFragment> frags = new ArrayList<>();
+        f.flow.forEach((c, x, y) -> frags.add(c));
+        assertNotNull(frags.get(3).box);
     }
 }

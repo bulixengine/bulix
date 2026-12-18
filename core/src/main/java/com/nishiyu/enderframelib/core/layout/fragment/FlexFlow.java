@@ -43,28 +43,28 @@ final class FlexFlow implements FormattingEngine {
                 : Float.isNaN(ch) ? Float.MAX_VALUE / 4 : ch;
 
         FlexLines fl = new FlexLines(st, cw, ch, minCH, maxCH, s);
-        List<BoxNode> outOfFlow = new ArrayList<>();
-        List<FlexItem> items = items(node, cb.legend(), cw, prior, outOfFlow, fl.row(), s);
-        float contentH = LayoutUnit.snap(fl.run(items));
-        fl.mirror(items);
         float insetL = cb.insetLeft(), insetT = cb.insetTop();
+        FlexChunks fi = FlexChunks.layout(node, fl, cb.legend(), minCH, maxCH, prior, s);
+        float contentH = LayoutUnit.snap(fi.contentH());
 
-        int n = items.size();
-        List<OutOfFlow.Pending> pend = new ArrayList<>();
-        for (BoxNode b : outOfFlow) { // 静的位置: 内容ボックスを領域に、唯一の項目として揃える（§4.1）
+        List<OutOfFlow.Pending> pend = null; // 作るのは流れの外の子があるときだけ
+        for (BoxNode b : fi.outOfFlow()) { // 静的位置: 内容ボックスを領域に、唯一の項目として揃える（§4.1）
             float mainF = fl.staticMainFactor(), crossF = fl.staticCrossFactor(b);
+            if (pend == null) pend = new ArrayList<>();
             pend.add(new OutOfFlow.Pending(b, insetL, insetT, cw, contentH, fl.row() ? mainF : crossF, fl.row() ? crossF : mainF));
         }
-        PlacedItems placed = new PlacedItems(n, pend, insetL, insetT); // 項目を置く（grid と共有。M6a-7 C4）
-        for (int i = 0; i < n; i++) {
-            FlexItem it = items.get(i);
-            placed.place(i, it.frag, fl.row() ? it.mainPos : it.crossPos, fl.row() ? it.crossPos : it.mainPos, it.slots, s);
+        FlowChunk[] chunks = fi.chunks();
+        float[] chunkY = fi.chunkY();
+        for (int k = 0; k < chunks.length; k++) {
+            if (chunks[k].pending == null) continue;
+            if (pend == null) pend = new ArrayList<>();
+            for (OutOfFlow.Pending q : chunks[k].pending) pend.add(q.shift(insetL, insetT + chunkY[k]));
         }
-        ChunkedFlow cf = placed.flow(contentH);
+        ChunkedFlow cf = new ChunkedFlow(chunks, chunkY, 0, false);
         float h = BoxSizing.finishHeight(node, space, g, bs, contentH + g.vdec() + spill, s);
         OutOfFlow.Pending[] up = null;
         PlacedFragment[] oof = null;
-        if (!pend.isEmpty()) {
+        if (pend != null && !pend.isEmpty()) {
             OutOfFlow.Split sp = OutOfFlow.route(pend, st); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
             if (!sp.here().isEmpty()) {
                 oof = OutOfFlow.layout(sp.here(), g.bL, g.bT, Math.max(0, w - g.bL - g.bR), Math.max(0, h - g.bT - g.bB), PriorChildren.oof(prior, s),
@@ -73,35 +73,10 @@ final class FlexFlow implements FormattingEngine {
             up = OutOfFlow.withEscaped(sp.up(), oof); // 置いた箱の中の fixed も上へ渡す
         }
         oof = cb.withLegend(oof); // fieldset の描画される legend は置いた断片として持つ（FieldsetLegend）
-        float baseline = Float.isNaN(fl.baseline) ? Float.NaN : LayoutUnit.snap(insetT + fl.baseline);
+        float baseline = Float.isNaN(fi.baseline()) ? Float.NaN : LayoutUnit.snap(insetT + fi.baseline());
         return new LayoutFragment(node, space, w, h, LayoutUnit.snap(cb.marginLeft()), Math.max(0, g.mT), Math.min(0, g.mT),
                 Math.max(0, g.mB), Math.min(0, g.mB), insetL, insetT, false,
                 cf, null, up, oof, baseline);
-    }
-
-    /**
-     * 項目（{@code display: none}・畳まれる空白・{@code visibility: collapse} を除き、{@code order} で安定に並べる）と、それぞれの
-     * 前回の候補。
-     */
-    private static List<FlexItem> items(BoxNode node, BoxNode legend, float cw, LayoutFragment prior, List<BoxNode> outOfFlow,
-                                        boolean row, LayoutSession s) {
-        List<BoxNode> kids = new ArrayList<>();
-        boolean ordered = false;
-        for (BoxNode k : node.flow.toList()) {
-            if (k.kind == BoxKind.NONE || k.collapsibleWhitespace() || k == legend) continue;
-            if (k.outOfFlowPositioned()) { // 流れの外: 項目にしない
-                outOfFlow.add(k);
-                continue;
-            }
-            if (FlexLines.isCollapsed(k)) continue; // 主軸の場所も gap も取らない（§4.4。交差軸の支えは省略）
-            kids.add(k);
-            ordered |= Style.integer(k.style.flexGrid.order, 0) != 0;
-        }
-        if (ordered) kids.sort((a, b) -> Integer.compare(Style.integer(a.style.flexGrid.order, 0), Style.integer(b.style.flexGrid.order, 0)));
-        List<FlexItem> out = new ArrayList<>(kids.size());
-        PriorChildren priors = PriorChildren.items(prior, s);
-        for (BoxNode k : kids) out.add(new FlexItem(k, new BoxGeometry(k.style, cw, s), PriorChildren.slots(priors, k), node.style, row));
-        return out;
     }
 
     /**
