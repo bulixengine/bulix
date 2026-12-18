@@ -34,6 +34,10 @@ public final class TableBoxes {
         boolean tableParent = kind.tableContainer() || kind == BoxKind.TABLE_ROW_GROUP || kind == BoxKind.TABLE_ROW;
         if (raw.size() == 0 || kind == BoxKind.TEXT || kind == BoxKind.NONE || kind == BoxKind.CONTENTS || kind == BoxKind.TABLE_COLUMN) return raw;
         if (!tableParent && !raw.hasTableInternal()) return raw;
+        if (tableParent && !raw.hasContents()) {
+            BoxChildren kept = keepProper(kind, raw, prevFlow);
+            if (kept != null) return kept;
+        }
         List<BoxNode> items = raw.hasContents() ? raw.toList() : flat(raw);
         Fixer f = new Fixer(node, style, prevFlow);
         List<BoxNode> out;
@@ -49,6 +53,64 @@ public final class TableBoxes {
         if (same(out, raw)) return raw;
         if (prevFlow != null && same(out, prevFlow)) return prevFlow;
         return BoxChildren.of(out);
+    }
+
+    /**
+     * 表の部品の親（表・行グループ・行）の子が、どれも匿名の箱で包まずに置ける子（正しい部品と {@code display: none}）か畳まれる空白だけなら、
+     * 空白を捨てた並びを塊ごとに作る（M8-22）。空白を含まない塊は元の塊、含む塊は前回の並びの同じ中身の塊をそのまま使うので、1 つの行を変えても
+     * 他の塊は同じ参照のまま（レイアウト・シーンが塊ごとに使い回す）で、確保は変わった塊の分だけ。包む子があれば null（全体を組み直す）。
+     */
+    private static BoxChildren keepProper(BoxKind kind, BoxChildren raw, BoxChildren prevFlow) {
+        int n = raw.chunkCount(), pc = prevFlow != null ? prevFlow.chunkCount() : 0, p = 0;
+        BoxNode[] scratch = null;
+        List<BoxChunk> out = null; // 元と違う塊が出たときだけ作る
+        boolean samePrev = prevFlow != null;
+        int outCount = 0;
+        for (int c = 0; c < n; c++) {
+            BoxChunk ch = raw.chunk(c);
+            int size = ch.size(), keep = 0;
+            for (int i = 0; i < size; i++) {
+                BoxNode b = ch.get(i);
+                if (b.kind == BoxKind.TEXT && b.text.isBlank()) continue;
+                if (b.kind != BoxKind.NONE && !properChild(kind, b)) return null;
+                keep++;
+            }
+            BoxChunk result = ch;
+            if (keep < size) {
+                if (scratch == null || scratch.length < size) scratch = new BoxNode[Math.max(size, BoxChildren.MAX_CHUNK)];
+                int k = 0;
+                for (int i = 0; i < size; i++) {
+                    BoxNode b = ch.get(i);
+                    if (!(b.kind == BoxKind.TEXT && b.text.isBlank())) scratch[k++] = b;
+                }
+                result = null;
+                for (int t = p; t < Math.min(pc, p + 2) && result == null; t++) { // 前回の並びの続きの塊（1 つ消えた所も見る）
+                    BoxChunk prev = prevFlow.chunk(t);
+                    if (prev.sameItems(scratch, 0, k)) {
+                        result = prev;
+                        p = t + 1;
+                    }
+                }
+                if (result == null && k > 0) result = new BoxChunk(java.util.Arrays.copyOf(scratch, k));
+            }
+            if (out == null && result != ch) { // 空白を捨てた塊・空白だけの塊（result は null）から元の並びと分かれる
+                out = new ArrayList<>(n);
+                for (int j = 0; j < c; j++) if (raw.chunk(j).size() > 0) out.add(raw.chunk(j));
+            }
+            if (result == null) continue; // 空白だけの塊
+            if (out != null) out.add(result);
+            samePrev &= outCount < pc && prevFlow.chunk(outCount) == result;
+            outCount++;
+        }
+        if (out == null) return raw;
+        if (samePrev && outCount == pc) return prevFlow;
+        return BoxChildren.ofChunks(out);
+    }
+
+    /** 表の部品の親 {@code kind} の正しい子か。 */
+    private static boolean properChild(BoxKind kind, BoxNode b) {
+        if (kind.tableContainer()) return properTableChild(b);
+        return kind == BoxKind.TABLE_ROW_GROUP ? b.kind == BoxKind.TABLE_ROW : b.kind == BoxKind.TABLE_CELL;
     }
 
     /**

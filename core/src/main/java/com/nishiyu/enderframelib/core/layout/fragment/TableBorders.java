@@ -195,7 +195,7 @@ public final class TableBorders {
     private static BoxNode column(TableStructure t, int c) {
         if (c >= t.columns.size()) return null;
         BoxNode col = t.columns.get(c);
-        return TableStructure.isColumnGroup(col) ? null : col;
+        return TableRows.isColumnGroup(col) ? null : col;
     }
 
     private static BoxNode groupOf(TableStructure t, int c) {
