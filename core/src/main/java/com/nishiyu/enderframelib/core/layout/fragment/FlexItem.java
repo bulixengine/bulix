@@ -55,6 +55,22 @@ final class FlexItem {
         this.shrink = Math.max(0, Style.num(st.flexGrid.flexShrink, 1));
     }
 
+    /** 柔軟な長さの解決（{@link FlexLines#resolveFlexible}）だけに使う項目（塊の要約の値。箱を持たない。M8-22）。 */
+    FlexItem(float base, float hyp, float minMain, float maxMain, float grow, float shrink, float margins) {
+        this.box = null;
+        this.g = null;
+        this.slots = null;
+        this.align = Alignment.STRETCH;
+        this.autoMS = this.autoME = this.autoCS = this.autoCE = false;
+        this.mMS = margins;
+        this.base = base;
+        this.hyp = hyp;
+        this.minMain = minMain;
+        this.maxMain = maxMain;
+        this.grow = grow;
+        this.shrink = shrink;
+    }
+
     /** {@code normal}・{@code auto} は stretch、{@code first/last baseline} は baseline。 */
     private static Alignment normalize(Alignment a) {
         if (a == null) return Alignment.STRETCH;

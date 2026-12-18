@@ -121,6 +121,10 @@ class RealDocumentFramesTest {
      * 項目の見えている値。位置は祖先の節（親相対の原点と、節の移動量）を足した画面の位置にする: 差分の経路はスクロールの量を
      * 中身の節の移動量で持ち、全体の作り直しは子の位置に焼き込むので、項目の欄をそのまま比べると表現の違いで食い違う。
      * クリップは合成の仕方が同じ理由で違いうるので比べない（画素で比べる）。
+     *
+     * <p>比べるのは画面（{@code W}×{@code H}）に掛かる項目だけ（節は構成も比べない）: スクロールコンテナの中の流れ・表・flex の塊は窓と先読みの帯
+     * だけを組み（M3d-1・M8-22）、差分の経路は帯の半分の内のスクロールで前に組んだ帯を保つが、全体の作り直しは今の位置で帯を組むので、画面の外で
+     * 組んだ項目の集まりは設計上違う（帯は 400 CSS px 以上なので、違う項目は画面の外にある）。見えるものは画素と当たり判定で全面を比べる。</p>
      */
     private static List<String> visibleValues(List<TestItem> items, PaintOffsets offsets) {
         PaintOffsets off = offsets != null ? offsets : PaintOffsets.EMPTY;
@@ -128,11 +132,7 @@ class RealDocumentFramesTest {
         for (TestItem it : items) byId.putIfAbsent(it.id(), it);
         List<String> out = new ArrayList<>(items.size());
         for (TestItem it : items) {
-            if (it.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.NODE) {
-                // 節は描かれない入れ物で、位置と移動量の分け方がまさに表現の違い。構成（id と種類）だけ比べ、効き目は子孫の位置で見る
-                out.add(it.id() + "|NODE");
-                continue;
-            }
+            if (it.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.NODE) continue; // 節は描かれない入れ物（効き目は子孫の位置で見る）
             float x = it.x(), y = it.y();
             boolean node = false;
             String pid = it.parentId();
@@ -146,6 +146,7 @@ class RealDocumentFramesTest {
                 }
                 pid = anc.parentId();
             }
+            if (x + it.width() < 0 || y + it.height() < 0 || x > W || y > H) continue; // 画面の外
             out.add(it.id() + "|" + it.type() + "|" + x + "," + y + "," + it.width() + "," + it.height() + "|"
                     + Integer.toHexString(it.color()) + "," + Integer.toHexString(it.bgColor()) + "," + it.radius() + "," + it.opacity() + "|"
                     + (node ? "" : off.translateX(it) + "," + off.translateY(it) + ",") + it.scaleX() + "," + it.scaleY() + "," + it.rotate() + "|" + it.text());
@@ -173,9 +174,9 @@ class RealDocumentFramesTest {
                 String why = null;
                 if (!e.hits().equals(a.hits())) why = "ヒットテスト\n  full: " + e.hits() + "\n  incr: " + a.hits();
                 else if (!withItems) { }
-                else if (e.items().size() != a.items().size()) why = "項目数 " + e.items().size() + " ≠ " + a.items().size();
                 else {
                     List<String> ev = visibleValues(e.items(), e.offsets()), av = visibleValues(a.items(), a.offsets());
+                    if (ev.size() != av.size()) why = "画面に掛かる項目数 " + ev.size() + " ≠ " + av.size();
                     for (int i = 0; i < ev.size() && why == null; i++) {
                         if (!ev.get(i).equals(av.get(i))) why = "項目 " + i + "\n  full: " + ev.get(i) + "\n  incr: " + av.get(i);
                     }

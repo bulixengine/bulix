@@ -172,6 +172,17 @@ public final class LayoutCache {
             return null;
         }
 
+        /** 前回のフレームの断片 {@code f} を、この整形でも使ったものとして残す（要約から戻した flex の pass 1 の断片。M8-22）。 */
+        void keep(LayoutFragment f) {
+            for (int i = 0; i < n; i++) {
+                if (items[i] == f) {
+                    used[i] = true;
+                    return;
+                }
+            }
+            add(f);
+        }
+
         /** 足す。満杯なら一番古いものを捨てる（捨てたら true）。 */
         boolean add(LayoutFragment f) {
             boolean evicted = false;

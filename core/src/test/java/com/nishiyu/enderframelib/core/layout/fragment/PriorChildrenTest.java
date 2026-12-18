@@ -74,20 +74,20 @@ class PriorChildrenTest {
 
     @Test
     void gridItemVisitsGrowLinearly() {
-        assertLinear(GRID, "grid");
+        assertLinear(GRID, "grid", true);
     }
 
     @Test
-    void flexItemVisitsGrowLinearly() {
-        assertLinear(FLEX, "flex");
+    void flexItemVisitsGrowLinearly() { // flex は塊ごとの区画の候補の表で引く（M8-22。PriorChildren を通らないので比べた回数は数えない）
+        assertLinear(FLEX, "flex", false);
     }
 
     @Test
     void outOfFlowVisitsGrowLinearly() {
-        assertLinear(OOF, "oof");
+        assertLinear(OOF, "oof", true);
     }
 
-    private static void assertLinear(String html, String what) {
+    private static void assertLinear(String html, String what, boolean viaPriorChildren) {
         int[] counts = {500, 1_000, 2_000};
         int[][] visits = new int[counts.length][];
         for (int c = 0; c < counts.length; c++) {
@@ -111,7 +111,7 @@ class PriorChildrenTest {
             }
             assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(v.layout.root()), what + " " + n + " 件");
         }
-        assertTrue(visits[2][0] >= 2_000, what + ": 幅の変更で全ての子を引く（数え漏れの確認）" + visits[2][0]);
+        if (viaPriorChildren) assertTrue(visits[2][0] >= 2_000, what + ": 幅の変更で全ての子を引く（数え漏れの確認）" + visits[2][0]);
     }
 
     private static HtmlElement child(int i, int top) {

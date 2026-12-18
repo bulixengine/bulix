@@ -28,17 +28,23 @@ public class MediaTestSiteTest {
     private static final Path MEDIA_TEST_PATH =
             TestDocuments.path("media_test.html");
 
+    /**
+     * ビューの高さ。見本の作業域はスクロールの flex の列で、シーンは窓と先読みの帯だけを組む（M3d-1・M8-22）ので、全ての要素が窓に入る高さで描く
+     * （この試験は属性の読み方を見る。窓の外の動画をホストへ渡す一覧は {@code SceneMedia#videos}）。
+     */
+    private static final int H = 12_000;
+
     private static List<TestItem> render() throws Exception {
         String html = Files.readString(MEDIA_TEST_PATH, StandardCharsets.UTF_8);
         UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", 854, 480);
+        Document doc = compiler.parseDocument(html, "", 854, H);
         assertNotNull(doc.root);
 
         ScrollState scrollState = new ScrollState();
-        TestBoxes.Box rootBox = TestBoxes.root(compiler.layoutDocument(doc, 854, 480, Map.of(), scrollState,
+        TestBoxes.Box rootBox = TestBoxes.root(compiler.layoutDocument(doc, 854, H, Map.of(), scrollState,
                 FontResolver.FALLBACK, new InteractionState()));
         assertNotNull(rootBox);
-        return TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, 480, java.util.Map.of(), scrollState, FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        return TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, 854, H, java.util.Map.of(), scrollState, FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
     }
 
     private static List<TestItem> videos(List<TestItem> items) {
