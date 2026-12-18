@@ -17,6 +17,12 @@ public final class BenchEnv {
         env.logicalCpus = Runtime.getRuntime().availableProcessors();
         env.runtime = "java " + System.getProperty("java.vm.version") + " heap " + Runtime.getRuntime().maxMemory() / (1 << 20) + "MiB";
         env.date = LocalDate.now().toString();
+        // 計測に効く JVM の指定だけ（-XX・-Xm・ワーカー数）。パスは書かない
+        StringBuilder f = new StringBuilder();
+        for (String a : java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments()) {
+            if (a.startsWith("-XX:") || a.startsWith("-Xm") || a.startsWith("-Denderframe.threads")) f.append(f.isEmpty() ? "" : " ").append(a);
+        }
+        env.flags = f.toString();
     }
 
     /** CPU の型番（Windows はレジストリ、Linux は /proc/cpuinfo。取れなければ環境変数か空）。 */

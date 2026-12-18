@@ -46,6 +46,7 @@ public final class SceneHitTest {
         HitScratch acquire(int[] visited) {
             HitScratch s = spare.getAndSet(null);
             if (s == null) s = new HitScratch(this);
+            else if (s.ctx != this) s.bind(this);
             s.visited = visited;
             return s;
         }
@@ -62,6 +63,17 @@ public final class SceneHitTest {
         /** 文脈。曲線を持つ節から根まで（{@code properties} の {@link TransformTree#unculled}）はカリングで飛ばさない。 */
         public static Context of(PropertyTrees properties, Predicate<SceneLayer> accept, boolean allowCull) {
             return new Context(properties, accept, allowCull);
+        }
+
+        /**
+         * 同じビューの次のフレームの文脈: 前の文脈 {@code previous}（null 可）の予備の作業域を受け継ぐ（M6g-1。作業域は木に依らない。スクロールの
+         * たびに木が替わり、ポインタの下を問い直すたびに作業域を作り直していた）。{@code previous} の予備は取り上げる（前の文脈で問えば新しく作る）。
+         */
+        public static Context of(PropertyTrees properties, Predicate<SceneLayer> accept, boolean allowCull, Context previous) {
+            Context c = new Context(properties, accept, allowCull);
+            HitScratch old = previous != null ? previous.spare.getAndSet(null) : null;
+            if (old != null) c.spare.set(old);
+            return c;
         }
     }
 

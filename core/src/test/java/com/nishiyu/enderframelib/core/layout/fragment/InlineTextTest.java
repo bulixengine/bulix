@@ -77,6 +77,27 @@ class InlineTextTest {
         assertEquals(d, p[2].x(), EPS, "連続するタブはそれぞれ次の位置へ");
     }
 
+    /**
+     * 保たれた空白だけの行は空の行ではない（CSS Text 3 §4.1.2・CSS 2.2 §9.4.2）。M6g-1 の Chrome との表示の照合で見つけた（voidwave.html の
+     * コードの空行 {@code <span class="ln"> </span>} が高さ 0 になり、下の要素が 68px 上にずれた。原因はパーサが要素の先頭の空白だけの文字を
+     * 捨てていたこと）。期待の値は Chrome 159 の実測（line-height 20px）: 空白 1 つは pre・pre-wrap・break-spaces で 1 行、pre-line と normal
+     * では畳まれて 0。改行 1 つは 1 行、2 つは 2 行。
+     */
+    @Test
+    void aLineOfOnlyPreservedSpacesHasTheLineHeight() {
+        String[][] cases = { // white-space, 中身, 高さ
+                {"pre", " ", "20"}, {"pre-wrap", " ", "20"}, {"break-spaces", " ", "20"}, {"pre-line", " ", "0"}, {"normal", " ", "0"},
+                {"pre", "\n", "20"}, {"pre-wrap", "\n", "20"}, {"pre-line", "\n", "20"}, {"pre", "\n\n", "40"}, {"pre-line", "\n\n", "40"},
+                {"pre", "a\n", "20"}};
+        for (String[] c : cases) {
+            LayoutFragment f = layout("<div id=t style=\"line-height:20px\"><div id=a style=\"white-space:" + c[0] + "\">" + c[1] + "</div>"
+                    + "<span id=b style=\"display:block;white-space:" + c[0] + "\">" + c[1] + "</span></div>", "t");
+            String what = c[0] + " の " + c[1].replace("\n", "\\n").replace(" ", "空白");
+            assertEquals(Float.parseFloat(c[2]), frag(f, "a").height, EPS, what + " の div");
+            assertEquals(Float.parseFloat(c[2]), frag(f, "b").height, EPS, what + " の display:block の span");
+        }
+    }
+
     @Test
     void tabSizeAcceptsLengths() {
         LayoutFragment f = layout("<div id=t style=\"white-space:pre;tab-size:50px\">a\tb</div>", "t");

@@ -343,6 +343,7 @@ public abstract interface api.dom.Document extends api.dom.Node
     public abstract api.dom.Range api.dom.Document.createRange()
     public abstract api.dom.Selection api.dom.Document.getSelection()
     public abstract api.event.AbortSignal api.dom.Document.getLifetimeSignal()
+    public abstract float api.dom.Document.getDevicePixelRatio()
     public abstract float api.dom.Document.getScrollX()
     public abstract float api.dom.Document.getScrollY()
     public abstract int api.dom.Document.getInnerHeight()

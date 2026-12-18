@@ -37,6 +37,8 @@ public final class InputRouter {
     private final ScrollInput scrolling;
 
     private double pointerX = -1, pointerY = -1;
+    /** 前に {@link #hoverAfterScroll} が見たスクロールの版。 */
+    private int hoverScrollVersion;
     private boolean leftDown;
     /** 押している左以外のボタン（GLFW の番号）。無ければ -1。 */
     private int otherButton = -1;
@@ -139,6 +141,25 @@ public final class InputRouter {
         int before = edit.version();
         edit.drag(x, y);
         if (edit.version() != before) redraw = true;
+    }
+
+    /**
+     * スクロールで中身が止まったポインタの下を動いた（前に見たスクロールの版から量が変わった）なら、同じ位置で {@code :hover} を当て直す。
+     * ビューがフレームのスクロールの段の後・再スタイルの前に呼ぶ（{@link ViewHost#afterScrollSteps}。減速するスクロールはそのフレームの量で当てる）。
+     * Chrome もそのフレームのスクロール量で当て直す（M6g-1。前は当て直さず、ホイールで
+     * 回した後もポインタの下から外れた行が {@code :hover} のまま、来た行は当たらなかった）。ポインタが文書の上に無い・開いた一覧の上なら当てない。
+     */
+    void hoverAfterScroll() {
+        int v = view.scrollState().version();
+        if (v == hoverScrollVersion) return;
+        hoverScrollVersion = v;
+        if (pointerX < 0 || pointerY < 0 || (select.isOpen() && select.contains(pointerX, pointerY))) return;
+        // ポインタの下の要素が変わらなければ何もしない（ポインタは動いていないので mousemove も送らない）
+        SceneHit hit = view.hitTest(pointerX, pointerY);
+        HtmlNode under = hit == null ? null : view.findInteractiveNode(hit.baseId()); // UiInput#hover と同じ読み替え
+        if (under != null && view.interactionState().isInert(under)) under = null;
+        if (under == view.interactionState().hoveredNode()) return;
+        input.hover(pointerX, pointerY, hit);
     }
 
     /** ポインタが窓の外へ出た。 */

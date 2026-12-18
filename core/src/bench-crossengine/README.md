@@ -49,12 +49,30 @@ Node・Chrome・JavaFX・Playwright が要るので、この場所は配布用�
   ではない）。有効な組が 3 未満か先手の入れ替えが無い場面は「未判定」、記録の無い場面は「未実行」に並ぶ。コールド（プロセスで最初に開く）と
   定常は別の行。各試行の p50・p95・p99・最大・落ち（16.7 ms 超・Chrome は落としたフレーム）・GC・確保量（:core）を残す。
 - Chrome のトレースは計測の間ずっと取るので、Chrome 側の時間にはトレースの費用が少し入る。
+- **実効の条件**（M6g-1）: :core はビューに DPR を渡し（`StandaloneHost` の倍率）、両側がページから見える `devicePixelRatio`
+  （:core は `Document#getDevicePixelRatio`）と `innerWidth`・`innerHeight` を記録する。指定と違えば組を外す。記録の形は schema 2
+  （`TrialRecord.SCHEMA`。前の版の記録は「古い記録」として比べない）。
+- **同じ表示**（M6g-1）: 時間の走りとは別に、場面ごとに 1 度だけ時間を測らない照合の走りをする（:core は `CompareRunMain check`、
+  Chrome は `chrome-check.js`）。48 フレームの列の k=23 と k=47 で、照合の要素（`BenchScenario.Check` の id。表・行・項目の代表）の矩形と、
+  画面を 20 CSS px の升に割った各升の平均の色（`0xRRGGBB`）を両側で記録する。:core は手で進める時計で 1 フレーム 16 ms、Chrome は全ての
+  アニメーションを止めて同じ時刻へ送る。入力は CDP の応答とページへの反映を待ってから次へ進み、ホイールの前にポインタをホイールの点へ
+  動かす（:core の `mouseMove` と同じ。ホイールで行がポインタの下を通ると `:hover` が替わる）。Chrome は `--enable-features=OverlayScrollbar`
+  で :core と同じ重ねるスクロールバーにする。許す差は場面ごと（`BenchScenarios.check`）: 矩形 1px（行の高さ `normal` の丸めが 300 行で
+  積もる `varied-list-*` は 4px）、升の色の差が 32 を超えた升が 1% 以下。違えば `pair.md` の「表示の照合」に「違う」と出し、その場面の比を
+  取らない。代表のフレームの画面写しは `pair-png/`（`<文書>_<操作>_<描画>-k<k>-{core,chrome}.png`）。`PAIR_CHECK=0` で照合を飛ばす
+  （その場面は「未判定」）。
+- **場面**（M6g-1）: 大きな表・grid・flex（`table-N`・`grid-N`・`flex-N`）の 1 件の変更・hover・行の挿入と削除・スクロールと、
+  `setScrollTop` と `getBoundingClientRect`（`query`。区間 `query` に両側の問いの時間を記録する）を足した。一覧は `CompareRunMain list`。
+- **CPU 描画の写し**: `PAIR_CPU=all` で GL の全場面に CPU 描画の写し（`…/cpu`。Chrome は `--disable-gpu`）を足す。低性能 PC の
+  計測（`scripts/lowend-measure.ps1`。手順は [低性能 PC での計測の手順](../../../docs/LOW_END_PC_MEASUREMENT.md)）が使う。
 
 ```bash
 ./gradlew :core:profileClasspath
-REPS=3 core/src/bench-crossengine/run-matrix.sh build/bench-pair pair          # build/bench-pair/pair.md
+REPS=3 core/src/bench-crossengine/run-matrix.sh build/bench-pair pair          # build/bench-pair/pair.md（照合のあとに時間）
 PAIR_SCENARIOS="large-list-2000/scroll/gl showcase/hover/gl" REPS=3 core/src/bench-crossengine/run-matrix.sh build/bench-pair pair
-java -cp "$(tr '\n' ';' < build/profile-classpath.txt)" com.nishiyu.enderframelib.bench.CompareRunMain audit build/audit.md
+PAIR_CPU=all REPS=3 core/src/bench-crossengine/run-matrix.sh build/bench-pair pair   # GL の全場面に CPU 描画の写しを足す
+java -cp "$(tr '\n' ';' < core/build/profile-classpath.txt)" com.nishiyu.enderframelib.bench.CompareRunMain check showcase/hover/gl build/png  # 照合の走りを 1 場面
+java -cp "$(tr '\n' ';' < core/build/profile-classpath.txt)" com.nishiyu.enderframelib.bench.CompareRunMain audit build/audit.md
 ```
 
 ## 条件を揃える

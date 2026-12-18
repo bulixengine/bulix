@@ -36,6 +36,13 @@ public final class Workloads {
      * 内側の箱のスクロールと比べる行。
      */
     public static final String PAGE_LIST = "page-list";
+    /**
+     * 大きな表・grid・flex（M6g-1。計画書 M8-22 の負荷と同じ 560px のスクロールの箱）。{@code table-N} は 4 列の行 N 本、{@code grid-N} は
+     * 4 列の grid の項目 N 個、{@code flex-N} は縦の flex の項目 N 個。行・項目の id は {@code item-N}、hover で背景が変わる。
+     */
+    public static final String TABLE = "table";
+    public static final String GRID = "grid";
+    public static final String FLEX = "flex";
 
     private Workloads() { }
 
@@ -51,6 +58,9 @@ public final class Workloads {
                     if (name.startsWith(VARIED_LIST + "-")) yield variedList(Integer.parseInt(name.substring(VARIED_LIST.length() + 1)));
                     if (name.startsWith(PAGE_LIST + "-")) yield pageList(Integer.parseInt(name.substring(PAGE_LIST.length() + 1)));
                     if (name.startsWith(OOF_SIBLINGS + "-")) yield oofSiblings(Integer.parseInt(name.substring(OOF_SIBLINGS.length() + 1)));
+                    if (name.startsWith(TABLE + "-")) yield table(Integer.parseInt(name.substring(TABLE.length() + 1)));
+                    if (name.startsWith(GRID + "-")) yield grid(Integer.parseInt(name.substring(GRID.length() + 1)));
+                    if (name.startsWith(FLEX + "-")) yield flex(Integer.parseInt(name.substring(FLEX.length() + 1)));
                     if (isList(name)) yield largeList(name.equals(LARGE_LIST) ? 500 : Integer.parseInt(name.substring(LARGE_LIST.length() + 1)));
                     throw new IllegalArgumentException("未知の文書: " + name);
                 }
@@ -94,6 +104,48 @@ public final class Workloads {
     /** {@link #PAGE_LIST} の文書: {@link #largeList} の行を body の直下に置く（スクロールするのはビューポート）。 */
     public static String pageList(int count) {
         return largeList(count).replace("<div id=\"scroller\" style=\"height: 400px; overflow-y: auto;\">", "<div id=\"scroller\">");
+    }
+
+    /** {@link #TABLE}・{@link #GRID}・{@link #FLEX} の文書か。 */
+    public static boolean isContainer(String name) {
+        return name.startsWith(TABLE + "-") || name.startsWith(GRID + "-") || name.startsWith(FLEX + "-");
+    }
+
+    private static StringBuilder container(String css, String open) {
+        return new StringBuilder().append("<html><head><style>body { margin: 8px; } ").append(css)
+                .append("</style></head><body><div id=\"scroller\" style=\"height: 560px; overflow-y: auto;\">").append(open);
+    }
+
+    /**
+     * {@link #TABLE} の文書: 4 列の表（{@code border-collapse}、自動の列の幅）。最初の列は 120px を下限にし、文字の場面の短い値で列の幅が
+     * 変わらないようにする（1 件の変更が全体の列の幅を変える場面は別に測る）。
+     */
+    public static String table(int count) {
+        StringBuilder sb = container("table { border-collapse: collapse; width: 100%; } td { padding: 3px 6px; border-bottom: 1px solid #ccc; }"
+                + " td:first-child { width: 120px; } tr:hover { background: #eef; } ", "<table><tbody>");
+        for (int i = 1; i <= count; i++) {
+            sb.append("<tr id=\"item-").append(i).append("\"><td>Row #").append(i).append("</td><td>name ").append(i % 97).append("</td><td>")
+              .append(i * 37 % 1000).append("</td><td>").append((i & 1) == 0 ? "open" : "closed").append("</td></tr>");
+        }
+        return sb.append("</tbody></table></div></body></html>").toString();
+    }
+
+    /** {@link #GRID} の文書: 4 列の grid（{@code repeat(4, 1fr)}・隙間 4px）。 */
+    public static String grid(int count) {
+        StringBuilder sb = container("#grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .cell { padding: 4px;"
+                + " background: #f6f6f6; border: 1px solid #ddd; } .cell:hover { background: #eef; } ", "<div id=\"grid\">");
+        for (int i = 1; i <= count; i++) sb.append("<div id=\"item-").append(i).append("\" class=\"cell\">Cell #").append(i).append(" text</div>");
+        return sb.append("</div></div></body></html>").toString();
+    }
+
+    /** {@link #FLEX} の文書: 縦の flex（{@code flex-direction: column}）。 */
+    public static String flex(int count) {
+        StringBuilder sb = container("#list { display: flex; flex-direction: column; } .row { padding: 4px; border-bottom: 1px solid #ccc; }"
+                + " .row:hover { background: #eef; } ", "<div id=\"list\">");
+        for (int i = 1; i <= count; i++) {
+            sb.append("<div id=\"item-").append(i).append("\" class=\"row\">Row #").append(i).append(" with description text</div>");
+        }
+        return sb.append("</div></div></body></html>").toString();
     }
 
     /** {@link #UNIFORM_LIST} の文書: 行は 3 つの class の繰り返しで、余白と行の高さを {@code em} で書く。 */

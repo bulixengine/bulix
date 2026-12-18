@@ -12,17 +12,17 @@
 011: [grid_bg] RECT rect=[8,58,200,25] color=#FF000000
 012: [f1] NODE rect=[13,13,116,30] color=#FF000000 bg=#FF89DCEB
 013: [f1_bg] RECT rect=[13,13,116,30] color=#FF000000 bg=#FF89DCEB
-014: [~t8] NODE rect=[13,13,25,18] color=#FF000000
-015: [~t8_txt_0] TEXT rect=[13,13,25,18] color=#FF000000 text="F1"
+014: [~t10] NODE rect=[13,13,25,18] color=#FF000000
+015: [~t10_txt_0] TEXT rect=[13,13,25,18] color=#FF000000 text="F1"
 016: [f2] NODE rect=[137,13,116,30] color=#FF000000 bg=#FF89DCEB
 017: [f2_bg] RECT rect=[137,13,116,30] color=#FF000000 bg=#FF89DCEB
-018: [~t11] NODE rect=[137,13,25,18] color=#FF000000
-019: [~t11_txt_0] TEXT rect=[137,13,25,18] color=#FF000000 text="F2"
+018: [~t13] NODE rect=[137,13,25,18] color=#FF000000
+019: [~t13_txt_0] TEXT rect=[137,13,25,18] color=#FF000000 text="F2"
 020: [g1] NODE rect=[8,58,60,25] color=#FF000000 bg=#FFFAB387
 021: [g1_bg] RECT rect=[8,58,60,25] color=#FF000000 bg=#FFFAB387
-022: [~t16] NODE rect=[8,58,12,18] color=#FF000000
-023: [~t16_txt_0] TEXT rect=[8,58,12,18] color=#FF000000 text="A"
+022: [~t19] NODE rect=[8,58,12,18] color=#FF000000
+023: [~t19_txt_0] TEXT rect=[8,58,12,18] color=#FF000000 text="A"
 024: [g2] NODE rect=[72,58,136,25] color=#FF000000 bg=#FFFAB387
 025: [g2_bg] RECT rect=[72,58,136,25] color=#FF000000 bg=#FFFAB387
-026: [~t19] NODE rect=[72,58,12,18] color=#FF000000
-027: [~t19_txt_0] TEXT rect=[72,58,12,18] color=#FF000000 text="B"
+026: [~t22] NODE rect=[72,58,12,18] color=#FF000000
+027: [~t22_txt_0] TEXT rect=[72,58,12,18] color=#FF000000 text="B"

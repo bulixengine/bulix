@@ -12,8 +12,13 @@
 #   pair    : Chrome との比較（M6g-0）。場面の一覧（BenchScenarios。CompareRunMain list）の各行を、反復ごとに先手を入れ替えて
 #             :core（CompareRunMain core）と Chrome（chrome-trial.js）で 1 回ずつ測り、pair.jsonl に溜めて pair.md に組ごとの比を出す。
 #             両側は CompareRunMain export が書いた同じ文書の本文と入力の列を使い、組ごとに仕事の値（文書の要約・寸法・書体・入力の数・
-#             スクロールの終わり）を照合する。REPS は 3 以上（先手を入れ替えた組を 3 組以上）。PAIR_SCENARIOS=<場面 …> で絞れる。
+#             スクロールの終わり・ページから見える倍率・反映された入力の数）を照合する。REPS は 3 以上（先手を入れ替えた組を 3 組以上）。
+#             PAIR_SCENARIOS=<場面 …> で絞れる。時間の前に場面ごとに表示の照合（M6g-1。CompareRunMain check と chrome-check.js。矩形と升の色）
+#             を 1 回ずつ走らせ、CHECK の行を同じ pair.jsonl に溜める（画面写しは pair-png/）。照合が違う場面は pair.md で比べない。
+#             PAIR_CHECK=0 で照合を飛ばす（その場面は「未判定」になる）。
 #             CORE_JVM="-XX:ActiveProcessorCount=2 -Xmx512m" で :core の JVM を絞れる（Chrome 側は絞らない。記録の env に残る）
+#             PAIR_CPU=all で GL の全場面に CPU 描画の写し（…/cpu。Chrome は --disable-gpu）を足す（低性能 PC で CPU・GPU の両方を測る。
+#             docs/LOW_END_PC_MEASUREMENT.md。scripts/lowend-measure.ps1 が使う）
 #   rss     : プロセスのメモリ（決定 BG の ④）。文書ごとに :core の JVM（RssProbeMain・GL・実書体）と Chrome の全プロセスを交互に測る（rss.js）。
 #             JAVA_BIN=<java>（既定は PATH の java。単体アプリの推奨の JDK 25 で測る）
 #
@@ -85,6 +90,14 @@ for stage in $STAGES; do
       java -Dfile.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.CompareRunMain export "$EXPW"
       SCENARIOS="${PAIR_SCENARIOS:-$(java -cp "$CP" com.nishiyu.enderframelib.bench.CompareRunMain list | tr -d '\r')}"
       : > "$OUT/pair.jsonl"
+      PNG="$OUT/pair-png"; PNGW="$(cygpath -w "$PNG" 2>/dev/null || echo "$PNG")"
+      if [ "${PAIR_CHECK:-1}" != 0 ]; then
+        for sc in $SCENARIOS; do
+          java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.CompareRunMain check "$sc" "$PNGW" 2>>"$OUT/pair-err.log" | grep '^CHECK ' >> "$OUT/pair.jsonl"
+          node "$HERE/chrome-check.js" "$EXPW" "$sc" "$PNGW" 2>>"$OUT/pair-err.log" | grep '^CHECK ' >> "$OUT/pair.jsonl"
+        done
+        echo "pair check done: $(date +%H:%M:%S)" >> "$OUT/progress.txt"
+      fi
       for rep in $(seq 1 "$REPS"); do
         for sc in $SCENARIOS; do
           if [ $((rep % 2)) = 1 ]; then sides="core chrome"; else sides="chrome core"; fi   # 偶数の反復は Chrome が先
@@ -99,6 +112,7 @@ for stage in $STAGES; do
             order=$((order + 1))
           done
         done
+        echo "pair rep $rep done: $(date +%H:%M:%S)" >> "$OUT/progress.txt"
       done
       java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.CompareRunMain summary "$(cygpath -w "$OUT/pair.jsonl" 2>/dev/null || echo "$OUT/pair.jsonl")" "$(cygpath -w "$OUT/pair.md" 2>/dev/null || echo "$OUT/pair.md")" > /dev/null ;;
     rss)

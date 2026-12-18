@@ -15,8 +15,14 @@ import java.util.Map;
  * 取れない区間は {@link #missing} に理由を書き、比較から外す（例: 窓なしの本エンジンは提示の完了を取れない）。
  */
 public final class TrialRecord {
-    /** 記録の版。 */
-    public int schema = 1;
+    /**
+     * 記録の版。2（M6g-1）: 寸法と倍率はページから見える値（{@code innerWidth}・{@code innerHeight}・{@code devicePixelRatio}）、
+     * 反映された入力の数（{@link Work#reflected}）、問いの区間、Chrome の重ねるスクロールバー。版 1 の記録とは混ぜない（{@link PairSummary} が外す）。
+     */
+    public static final int SCHEMA = 2;
+
+    /** 記録の版（{@link #SCHEMA}）。 */
+    public int schema = SCHEMA;
     /** {@code core} か {@code chrome}。 */
     public String side;
     /** 場面の名前（{@link BenchScenario#id}）。 */
@@ -47,11 +53,14 @@ public final class TrialRecord {
         public String runtime = "";
         public String gpu = "";
         public String date = "";
+        /** 計測に効く起動の指定（本エンジンは JVM の引数、Chrome は起動のフラグ）。 */
+        public String flags = "";
     }
 
     /** 両側で同じ仕事をしたかを照合するための値。 */
     public static final class Work {
         public String docHash = "";
+        /** ページから見えるビューポートの幅・高さ（CSS px。{@code innerWidth}・{@code innerHeight}）と倍率（{@code devicePixelRatio}）。場面の定義とも照合する。 */
         public int width;
         public int height;
         public float dpr;
@@ -65,6 +74,11 @@ public final class TrialRecord {
         public int frames;
         /** 窓の中で当てた入力の数。 */
         public int inputs;
+        /**
+         * 反映された入力の数（M6g-1）: 窓の各フレームの後に読んだ入力の結果（hover の対象・位置・文字・属性・子の数・幅）が、前のフレームの後と
+         * 違った回数。入力がまとめられたり届かなかったりすると減る。数えない場面（何もしない）は -1。
+         */
+        public int reflected = -1;
         /** 窓の中で新しいフレームを送り出した数。 */
         public int updated;
         /** 入力を当てたのに新しいフレームを送り出さなかった数（描画の省略・画面外だけの変化）。 */
@@ -173,6 +187,8 @@ public final class TrialRecord {
         public static final String CPU = "cpu:all-threads/frame";
         /** 文書の解析の開始から最初のフレームの描く命令を出し終えるまで。 */
         public static final String OPEN = "wall:parse->first-frame-issued";
+        /** {@code scrollTop} の設定と {@code getBoundingClientRect()} の 2 つの呼び出し（{@link BenchScenario.Input#QUERY}）。 */
+        public static final String QUERY = "wall:cssom-query";
     }
 
     /** 区間の名前。 */
@@ -190,6 +206,8 @@ public final class TrialRecord {
         public static final String COLD_OPEN = "coldOpen";
         /** 暖機の後に開いた回（定常）。 */
         public static final String OPEN = "open";
+        /** CSSOM の問い。 */
+        public static final String QUERY = "query";
     }
 
     private static final Gson GSON = new GsonBuilder().serializeSpecialFloatingPointValues().disableHtmlEscaping().create();

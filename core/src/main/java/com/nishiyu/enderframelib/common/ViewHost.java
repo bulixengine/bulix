@@ -49,6 +49,14 @@ public interface ViewHost {
     default void forwardDeclared(HtmlNode node, Event event, EventForwardDeclaration declaration) {
     }
 
+    /**
+     * フレームのスクロールの段（減速するスクロールを進め、{@code scroll} イベントを送った）の後、再スタイルの前。スクロール量はこのフレームの値に
+     * 決まっている。ポインタを持つホストは、止まったポインタの下を中身が動いたら {@code :hover} を当て直す（M6g-1。Chrome もそのフレームの
+     * スクロール量で当て直す）。
+     */
+    default void afterScrollSteps() {
+    }
+
     /** ビューが文書の状態を全て捨てた（{@link EngineView#close()}）。ホスト固有の状態を捨てる。 */
     default void closed() {
     }

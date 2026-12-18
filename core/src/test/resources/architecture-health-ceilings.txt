@@ -5,7 +5,6 @@
 # ここに無い新規・刷新クラスはすべて 600 行以下でなければならない（M6 で全クラス 600 行以下へ統一）。
 core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/GlDevice.java | 609
 core/src/main/java/com/nishiyu/enderframelib/api/ui/UI.java | 651
-core/src/main/java/com/nishiyu/enderframelib/common/UiInput.java | 615
 core/src/main/java/com/nishiyu/enderframelib/core/net/SafeHttpClient.java | 698
 core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRenderBackend.java | 630
 core/src/main/java/com/nishiyu/enderframelib/core/scene3d/GltfBinaryLoader.java | 669

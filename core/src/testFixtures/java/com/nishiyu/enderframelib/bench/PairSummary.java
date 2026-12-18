@@ -22,7 +22,12 @@ import java.util.TreeMap;
  *       1 px を超える差は印だけ付ける（弱い食い違い。書体の整形の差で起きうる）。</li>
  *   <li>比は両側で名前と定義（{@link Segment#kind}）が同じ区間だけで、組ごとに「本エンジン / Chrome」を取り、その中央値を示す
  *       （中央値どうしの比ではない）。片側に無い区間は、その側が書いた理由を添えて外す。</li>
- *   <li>有効な組が 3 未満か、先手の入れ替えが無い場面は「未判定」とする。一覧にあるのに記録の無い場面は「未実行」に並べる。</li>
+ *   <li>寸法と倍率はページから見える値を場面の定義とも照合する（M6g-1。片側が倍率をページに渡さなければ外れる）。反映された入力の数の差が
+ *       {@link DisplayCheck#REFLECT_SLACK} を超える組も外す。</li>
+ *   <li>時間とは別の照合の走り（{@link CheckRecord}）で、両側の矩形と升の色を場面の許容で比べる（{@link DisplayCheck}）。違えばその場面の組を
+ *       全て外し、照合の記録が片側でも無ければ「未判定」とする（M6g-1）。</li>
+ *   <li>有効な組が 3 未満か、先手の入れ替えが無い場面は「未判定」とする。一覧にあるのに記録の無い場面は「未実行」に並べる。記録の版
+ *       （{@link TrialRecord#SCHEMA}）が違う記録は数えない。</li>
  * </ul>
  */
 public final class PairSummary {
@@ -39,17 +44,18 @@ public final class PairSummary {
     /** 1 つの区間の組ごとの比。 */
     public record Ratio(String segment, String kind, int pairs, double median, double min, double max, double medianP95) { }
 
-    /** 1 つの場面の結果。 */
+    /** 1 つの場面の結果。{@code display} は表示の照合（照合の記録が片側でも無ければ null）。 */
     public record Row(String scenario, int validPairs, boolean bothOrders, String verdict, Map<String, Ratio> ratios,
-                      Map<String, String> excluded, List<Mismatch> mismatches, List<TrialRecord> core, List<TrialRecord> chrome) {
-        /** 比較できるか（有効な組が {@link #MIN_PAIRS} 以上で、先手を入れ替えた）。 */
+                      Map<String, String> excluded, List<Mismatch> mismatches, List<TrialRecord> core, List<TrialRecord> chrome,
+                      DisplayCheck.Result display) {
+        /** 比較できるか（有効な組が {@link #MIN_PAIRS} 以上で、先手を入れ替え、表示の照合が通った）。 */
         public boolean comparable() {
-            return validPairs >= MIN_PAIRS && bothOrders;
+            return validPairs >= MIN_PAIRS && bothOrders && display != null && display.same();
         }
     }
 
-    /** 全体の結果。 */
-    public record Result(List<Row> rows, Map<String, String> unexecuted) {
+    /** 全体の結果。{@code staleRecords} は版の違う記録の数（数えない）。 */
+    public record Result(List<Row> rows, Map<String, String> unexecuted, int staleRecords) {
         public Row row(String scenario) {
             for (Row r : rows) if (r.scenario().equals(scenario)) return r;
             return null;
@@ -61,30 +67,56 @@ public final class PairSummary {
     /**
      * 記録を場面ごとに組にして比べる。
      *
-     * @param catalog 場面の一覧（記録の無い場面を「未実行」に並べ、入力の数を期待値と照合する）。null なら記録にある場面だけ
+     * @param checks  表示の照合の記録（場面ごとに core と chrome。場面の定義が無いと比べられない）
+     * @param catalog 場面の一覧（記録の無い場面を「未実行」に並べ、入力の数・寸法・倍率・照合の許容を定義と照合する）。null なら記録にある場面だけで、
+     *                照合の許容は {@link BenchScenarios} の同じ名前の場面から引く
      */
-    public static Result summarize(List<TrialRecord> records, Collection<BenchScenario> catalog) {
+    public static Result summarize(List<TrialRecord> records, List<CheckRecord> checks, Collection<BenchScenario> catalog) {
         Map<String, Map<Integer, TrialRecord[]>> byScenario = new TreeMap<>();
+        int stale = 0;
         for (TrialRecord r : records) {
+            if (r.schema != TrialRecord.SCHEMA) {
+                stale++;
+                continue;
+            }
             TrialRecord[] pair = byScenario.computeIfAbsent(r.scenario, k -> new TreeMap<>()).computeIfAbsent(r.rep, k -> new TrialRecord[2]);
             pair["core".equals(r.side) ? 0 : 1] = r;
+        }
+        Map<String, CheckRecord[]> checkBy = new TreeMap<>();
+        for (CheckRecord c : checks) {
+            if (c.schema != TrialRecord.SCHEMA) {
+                stale++;
+                continue;
+            }
+            checkBy.computeIfAbsent(c.scenario, k -> new CheckRecord[2])["core".equals(c.side) ? 0 : 1] = c;
         }
         Map<String, BenchScenario> defs = new LinkedHashMap<>();
         if (catalog != null) for (BenchScenario s : catalog) defs.put(s.id(), s);
         List<Row> rows = new ArrayList<>();
         Map<String, String> unexecuted = new LinkedHashMap<>();
-        for (BenchScenario s : defs.values()) if (!byScenario.containsKey(s.id())) unexecuted.put(s.id(), "記録なし");
+        for (BenchScenario s : defs.values()) if (!byScenario.containsKey(s.id()) && !checkBy.containsKey(s.id())) unexecuted.put(s.id(), "記録なし");
+        for (String id : checkBy.keySet()) byScenario.computeIfAbsent(id, k -> new TreeMap<>()); // 照合だけの場面も表示の照合の表に並べる
         for (var e : byScenario.entrySet()) {
-            Row row = row(e.getKey(), e.getValue(), defs.get(e.getKey()));
+            BenchScenario def = defs.get(e.getKey());
+            CheckRecord[] cp = checkBy.get(e.getKey());
+            BenchScenario checkDef = def != null ? def : known(e.getKey());
+            DisplayCheck.Result display = cp == null || cp[0] == null || cp[1] == null || checkDef == null ? null : DisplayCheck.compare(cp[0], cp[1], checkDef);
+            Row row = row(e.getKey(), e.getValue(), def, display);
             rows.add(row);
             if (row.core().isEmpty() || row.chrome().isEmpty()) {
-                unexecuted.put(e.getKey(), row.core().isEmpty() ? "本エンジンの記録なし" : "Chrome の記録なし");
+                unexecuted.put(e.getKey(), row.core().isEmpty() && row.chrome().isEmpty() ? "時間の試行の記録なし（照合だけ）"
+                        : row.core().isEmpty() ? "本エンジンの記録なし" : "Chrome の記録なし");
             }
         }
-        return new Result(rows, unexecuted);
+        return new Result(rows, unexecuted, stale);
     }
 
-    private static Row row(String scenario, Map<Integer, TrialRecord[]> reps, BenchScenario def) {
+    private static BenchScenario known(String id) {
+        for (BenchScenario s : BenchScenarios.all()) if (s.id().equals(id)) return s;
+        return null;
+    }
+
+    private static Row row(String scenario, Map<Integer, TrialRecord[]> reps, BenchScenario def, DisplayCheck.Result display) {
         List<Mismatch> mismatches = new ArrayList<>();
         List<TrialRecord[]> valid = new ArrayList<>();
         List<TrialRecord> core = new ArrayList<>(), chrome = new ArrayList<>();
@@ -115,9 +147,12 @@ public final class PairSummary {
             }
         }
         boolean both = coreFirst && chromeFirst;
-        String verdict = valid.size() < MIN_PAIRS ? "未判定（有効な組 " + valid.size() + " < " + MIN_PAIRS + "）"
-                : !both ? "未判定（先手の入れ替えが無い）" : "比較可";
-        return new Row(scenario, valid.size(), both, verdict, ratios, excluded, mismatches, core, chrome);
+        String verdict = display != null && !display.same() ? "外した（表示が違う）"
+                : valid.size() < MIN_PAIRS ? "未判定（有効な組 " + valid.size() + " < " + MIN_PAIRS + "）"
+                : !both ? "未判定（先手の入れ替えが無い）"
+                : display == null ? "未判定（表示の照合が無い）" : "比較可";
+        if (display != null) mismatches.addAll(display.mismatches());
+        return new Row(scenario, valid.size(), both, verdict, ratios, excluded, mismatches, core, chrome, display);
     }
 
     /** 区間 {@code name} を比べない理由（比べられれば null）。 */
@@ -133,6 +168,8 @@ public final class PairSummary {
             }
             Segment a = p[0].segments.get(name), b = p[1].segments.get(name);
             if (!a.kind.equals(b.kind)) return "区間の定義が違う（core " + a.kind + " / chrome " + b.kind + "）";
+            // 割る側の代表値が 0（時計の刻みより短い）なら比は無限になる。測れていないので比べない（M6g-1。隔離しない頁の 100 µs 刻み）
+            if (central(b) == 0 && central(a) != 0) return p[1].side + ": 代表値が 0（時計の刻みより短い）";
         }
         return null;
     }
@@ -176,14 +213,23 @@ public final class PairSummary {
         hard(out, scenario, rep, "backend", a.backend, "soft".equals(b.backend) ? "cpu" : "gpu".equals(b.backend) ? "gl" : b.backend);
         hard(out, scenario, rep, "frames", String.valueOf(a.frames), String.valueOf(b.frames));
         hard(out, scenario, rep, "inputs", String.valueOf(a.inputs), String.valueOf(b.inputs));
+        if (def != null) {
+            // ページから見える寸法と倍率が場面の定義どおりか（片側だけが倍率を落としても、両側が同じ誤りでも外す）
+            String view = def.viewWidthAfter(def.input() == BenchScenario.Input.OPEN ? 0 : def.frames()) + "x" + def.height() + "@" + fmt(def.dpr());
+            hard(out, scenario, rep, "view(定義)/core", view, a.width + "x" + a.height + "@" + fmt(a.dpr));
+            hard(out, scenario, rep, "view(定義)/chrome", view, b.width + "x" + b.height + "@" + fmt(b.dpr));
+        }
         if (def != null && def.input() != BenchScenario.Input.OPEN) {
             hard(out, scenario, rep, "inputs(期待値)", String.valueOf(def.expectedInputs()), String.valueOf(a.inputs));
+        }
+        if ((a.reflected >= 0 || b.reflected >= 0) && Math.abs(a.reflected - b.reflected) > DisplayCheck.REFLECT_SLACK) {
+            out.add(new Mismatch(scenario, rep, "reflected", String.valueOf(a.reflected), String.valueOf(b.reflected), true));
         }
         if (!Float.isNaN(a.scrollFinal) || !Float.isNaN(b.scrollFinal)) {
             if (!(Math.abs(a.scrollFinal - b.scrollFinal) <= SCROLL_TOLERANCE)) {
                 out.add(new Mismatch(scenario, rep, "scrollFinal", fmt(a.scrollFinal), fmt(b.scrollFinal), true));
             }
-            boolean direct = "SCROLL".equals(a.input);
+            boolean direct = "SCROLL".equals(a.input) || "QUERY".equals(a.input);
             if (!(Math.abs(a.scrollTravel - b.scrollTravel) <= SCROLL_TOLERANCE)) {
                 // 直接のスクロールは窓の中の動きも同じはず。減速は曲線が両エンジンで違うので、窓の中の量は印だけ
                 out.add(new Mismatch(scenario, rep, "scrollTravel", fmt(a.scrollTravel), fmt(b.scrollTravel), direct));
@@ -218,11 +264,25 @@ public final class PairSummary {
         StringBuilder sb = new StringBuilder();
         sb.append("## 本エンジン / Chrome（組ごとの比の中央値。p50 の比〈cpu は平均の比〉、括弧は組の最小〜最大）\n\n");
         sb.append("比は両側で定義が同じ区間だけ。toSubmit は Chrome が描く期限まで待つので比べず、各側の分布を下の表に出す。\n\n");
-        sb.append("| 場面 | 判定 | 有効な組 | cpu | styleLayout | styleLayout p95 | draw | draw p95 |\n| :-- | :-- | --: | --: | --: | --: | --: | --: |\n");
+        if (res.staleRecords() > 0) sb.append("版の違う記録 ").append(res.staleRecords()).append(" 件は数えなかった（記録の版 ").append(TrialRecord.SCHEMA).append("）。\n\n");
+        sb.append("| 場面 | 判定 | 有効な組 | cpu | styleLayout | styleLayout p95 | draw | draw p95 | query |\n| :-- | :-- | --: | --: | --: | --: | --: | --: | --: |\n");
         for (Row r : res.rows()) {
             sb.append("| ").append(r.scenario()).append(" | ").append(r.verdict()).append(" | ").append(r.validPairs()).append(" | ")
               .append(cell(r, Names.CPU)).append(" | ").append(cell(r, Names.STYLE_LAYOUT)).append(" | ").append(p95(r, Names.STYLE_LAYOUT)).append(" | ")
-              .append(cell(r, Names.DRAW)).append(" | ").append(p95(r, Names.DRAW)).append(" |\n");
+              .append(cell(r, Names.DRAW)).append(" | ").append(p95(r, Names.DRAW)).append(" | ").append(cell(r, Names.QUERY)).append(" |\n");
+        }
+        sb.append("\n## 表示の照合（時間とは別の走り。矩形の差の最大・升の色の差が閾値を超えた升の割合の最大・升の色の差の最大・照合の走りで反映された入力 core / chrome）\n\n")
+          .append("| 場面 | 照合 | 矩形 px | 升の割合 | 升の差 | 反映 core / chrome |\n| :-- | :-- | --: | --: | --: | --: |\n");
+        for (Row r : res.rows()) {
+            DisplayCheck.Result d = r.display();
+            if (d == null) {
+                sb.append("| ").append(r.scenario()).append(" | 記録なし | — | — | — | — |\n");
+                continue;
+            }
+            sb.append("| ").append(r.scenario()).append(" | ").append(d.same() ? "同じ" : "違う").append(" | ")
+              .append(Float.isInfinite(d.rectPx()) ? "—" : String.format(Locale.ROOT, "%.2f", d.rectPx())).append(" | ")
+              .append(String.format(Locale.ROOT, "%.1f%%", d.cellShare() * 100)).append(" | ").append(d.cellWorst()).append(" | ")
+              .append(d.reflected()[0]).append(" / ").append(d.reflected()[1]).append(" |\n");
         }
         sb.append("\n## コールド（プロセスで最初に開いた 1 回）と定常の開く\n\n| 場面 | 判定 | coldOpen 比 | open 比 | core coldOpen ms | chrome coldOpen ms |\n| :-- | :-- | --: | --: | --: | --: |\n");
         for (Row r : res.rows()) {

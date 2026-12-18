@@ -9,6 +9,7 @@ import com.nishiyu.enderframelib.core.dom.node.EventDispatcher.EventListenerEntr
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /** 節の EventTarget の実装（リスナーの登録と配送の入口）。{@link HtmlNode} から分けた（M5-1）。 */
@@ -40,13 +41,34 @@ final class NodeEvents {
 
     /**
      * 節 {@code target} か祖先が種類 {@code type} の受け手を持つか（捕捉の受け手は泡立たない事象も受けるので、泡立つかに依らず祖先まで見る）。
-     * 受け手が無ければ配送は見えない（既定動作の無い事象だけに使う）。費用は深さに比例し、確保しない。
+     * 受け手は {@link EventDispatcher} が呼ぶ 3 つ全て: 登録したリスナー・インラインの {@code on<type>} 属性・転送の宣言（{@code data-forward}。
+     * 中身を読まずに、宣言があれば受け手とみなす）。受け手が無ければ配送は見えない（既定動作の無い事象だけに使う）。費用は深さに比例し、確保しない。
      */
     static boolean listened(HtmlNode target, String type) {
+        // 値の部品は宣言が無くても input・change を転送する（EventForwardDeclaration の暗黙の宣言）ので、その 2 つは常に受け手があるとみなす
+        if ("input".equalsIgnoreCase(type) || "change".equalsIgnoreCase(type)) return true;
         for (HtmlNode n = target; n != null; n = n.parent()) {
             List<EventListenerEntry> listeners = NodeRare.eventListeners(n, false);
-            if (listeners == null) continue;
-            for (EventListenerEntry e : listeners) if (e.type().equalsIgnoreCase(type)) return true;
+            if (listeners != null) {
+                for (EventListenerEntry e : listeners) if (e.type().equalsIgnoreCase(type)) return true;
+            }
+            Map<String, String> attrs = n.attrs;
+            if (attrs == null || attrs.isEmpty()) continue;
+            // 属性の表が既定の形でなければ（試験の差し替えなど）、中身を見ずに受け手があるとみなす
+            if (!(attrs instanceof AttributeMap am) || attributeReceives(am, type)) return true;
+        }
+        return false;
+    }
+
+    private static boolean attributeReceives(AttributeMap attrs, String type) {
+        for (int i = 0, c = attrs.size(); i < c; i++) {
+            String name = attrs.nameAt(i);
+            if (name.equals(EventForwardDeclaration.ATTRIBUTE)) return true;
+            if (name.length() == type.length() + 2 && name.regionMatches(true, 0, "on", 0, 2)
+                    && name.regionMatches(true, 2, type, 0, type.length())) {
+                String v = attrs.valueAt(i);
+                if (v != null && !v.isEmpty()) return true;
+            }
         }
         return false;
     }

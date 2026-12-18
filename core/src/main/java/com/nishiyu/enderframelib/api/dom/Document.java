@@ -114,6 +114,12 @@ public interface Document extends Node {
     int getInnerHeight();
 
     /**
+     * 1 CSS px が何画素か（{@code window.devicePixelRatio}。CSSOM View §4）。メディア特性 {@code resolution} と同じ値で、ホストが面の倍率を
+     * 変えると次のフレームで変わる。レイアウト前は 1。
+     */
+    float getDevicePixelRatio();
+
+    /**
      * 文書をスクロールする要素（{@code document.scrollingElement}。CSSOM View §6.2）: ルート要素。その要素の {@code scrollTop}・{@code scrollTo}・
      * {@code scrollHeight}・{@code clientHeight} はビューポートを読み書きする。ルート要素が無ければ null。
      */

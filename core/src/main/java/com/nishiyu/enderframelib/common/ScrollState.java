@@ -59,6 +59,13 @@ public class ScrollState implements ScrollPositions {
         }
     }
 
+    /** 量が変わるたびに進む版（スクロールで中身がポインタの下を動いたかを入力が見る。{@link InputRouter#hoverAfterScroll}）。 */
+    public int version() {
+        synchronized (offsetsByNode) {
+            return version;
+        }
+    }
+
     /**
      * 今のスクロール位置の不変の写し（0 でない量の節だけ）。量が変わっていなければ前と同じ実体を返すので、描画器は参照で比べられる。
      */

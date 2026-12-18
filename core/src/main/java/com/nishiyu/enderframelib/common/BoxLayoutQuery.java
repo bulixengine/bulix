@@ -310,6 +310,12 @@ public final class BoxLayoutQuery implements LayoutQuery {
     }
 
     @Override
+    public float devicePixelRatio() {
+        Frame f = frames.get();
+        return f != null && f.sheet() != null ? f.sheet().mediaEnvironment().resolution() : 1f;
+    }
+
+    @Override
     public int viewportHeight() {
         Frame f = frames.get();
         return f != null ? (int) f.trees().viewportH() : 0;

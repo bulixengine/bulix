@@ -13,9 +13,48 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 交互の比較の集計（計画書 M6g-0）: 組の照合・比を取る区間の選び方・組ごとの比の中央値・未判定と未実行。 */
+/**
+ * 交互の比較の集計（計画書 M6g-0・M6g-1）: 組の照合・比を取る区間の選び方・組ごとの比の中央値・未判定と未実行、ページから見える倍率と
+ * 反映された入力の照合、表示の照合で外す場面。
+ */
 class PairSummaryTest {
     private static final String SC = "large-list-2000/scroll/gl";
+
+    /** 場面 {@link #SC} の照合の記録（同じ値の両側）。 */
+    static CheckRecord check(String side) {
+        BenchScenario def = BenchScenarios.byId(SC);
+        CheckRecord c = new CheckRecord();
+        c.side = side;
+        c.scenario = SC;
+        c.docHash = "abc";
+        c.width = 800;
+        c.height = 600;
+        c.dpr = 1;
+        c.inputs = def.check().frames();
+        c.reflected = def.check().frames();
+        c.rects.addAll(def.check().rects());
+        c.cellPx = BenchScenario.Check.CELL_PX;
+        c.cols = 40;
+        c.rows = 30;
+        for (int k : def.check().at()) {
+            CheckRecord.Point p = new CheckRecord.Point();
+            p.k = k;
+            p.rects = new float[c.rects.size()][];
+            for (int i = 0; i < p.rects.length; i++) p.rects[i] = new float[]{8, 8 + 27 * i, 784, 27};
+            p.cells = new int[c.cols * c.rows];
+            java.util.Arrays.fill(p.cells, 0xffffff);
+            c.points.add(p);
+        }
+        return c;
+    }
+
+    private static List<CheckRecord> checks() {
+        return List.of(check("core"), check("chrome"));
+    }
+
+    private static PairSummary.Result summarize(List<TrialRecord> l) {
+        return PairSummary.summarize(l, checks(), null);
+    }
 
     private static TrialRecord rec(String side, int rep, int order, double cpu, double styleLayout) {
         TrialRecord r = new TrialRecord();
@@ -58,7 +97,7 @@ class PairSummaryTest {
 
     @Test
     void theRatioIsTheMedianOfPerPairRatiosOverComparableSegmentsOnly() {
-        PairSummary.Row row = PairSummary.summarize(threePairs(), null).row(SC);
+        PairSummary.Row row = summarize(threePairs()).row(SC);
         assertTrue(row.comparable(), row.verdict());
         assertEquals(3, row.validPairs());
         PairSummary.Ratio cpu = row.ratios().get(Names.CPU);
@@ -73,8 +112,22 @@ class PairSummaryTest {
         assertEquals("core: 窓なし", row.excluded().get(Names.TO_PRESENT));
         // 見本の矩形の差（スクロールバーの幅）は印だけ
         assertTrue(row.mismatches().stream().allMatch(m -> !m.hard() && m.field().equals("probe")), row.mismatches().toString());
-        String md = PairSummary.markdown(PairSummary.summarize(threePairs(), null));
+        String md = PairSummary.markdown(summarize(threePairs()));
         assertTrue(md.contains("| " + SC + " | 比較可 | 3 | 1.00（0.50〜4.00）"), md);
+    }
+
+    @Test
+    void aSegmentWhoseChromeValueIsBelowTheClockTickIsNotCompared() {
+        // Chrome の問いの時間が全部 0（隔離しない頁の performance.now() は 100 µs 刻み）だと比が無限になる。比べずに理由を残す
+        List<TrialRecord> l = threePairs();
+        for (TrialRecord r : l) {
+            double v = r.side.equals("core") ? 0.012 : 0;
+            r.segments.put(Names.QUERY, Segment.of(Kinds.QUERY, new double[]{v, v, v}, 3));
+        }
+        PairSummary.Row row = summarize(l).row(SC);
+        assertFalse(row.ratios().containsKey(Names.QUERY), row.ratios().toString());
+        assertTrue(row.excluded().get(Names.QUERY).contains("刻みより短い"), row.excluded().toString());
+        assertFalse(PairSummary.markdown(summarize(l)).contains("Infinity"));
     }
 
     @Test
@@ -82,7 +135,7 @@ class PairSummaryTest {
         List<TrialRecord> l = threePairs();
         l.get(5).work.docHash = "other";           // 3 組目の文書が違う
         l.get(3).work.scrollFinal = 380;           // 2 組目のスクロールの終わりが違う
-        PairSummary.Row row = PairSummary.summarize(l, null).row(SC);
+        PairSummary.Row row = summarize(l).row(SC);
         assertEquals(1, row.validPairs());
         assertFalse(row.comparable());
         assertTrue(row.verdict().startsWith("未判定"), row.verdict());
@@ -96,16 +149,16 @@ class PairSummaryTest {
     void directScrollTravelMustMatchButWheelTravelIsOnlyFlagged() {
         List<TrialRecord> l = threePairs();
         l.get(0).work.scrollTravel = 1196;
-        assertTrue(PairSummary.summarize(l, null).row(SC).mismatches().stream().anyMatch(m -> m.field().equals("scrollTravel") && m.hard()));
+        assertTrue(summarize(l).row(SC).mismatches().stream().anyMatch(m -> m.field().equals("scrollTravel") && m.hard()));
         for (TrialRecord r : l) r.work.input = "WHEEL";
-        assertTrue(PairSummary.summarize(l, null).row(SC).mismatches().stream().anyMatch(m -> m.field().equals("scrollTravel") && !m.hard()));
+        assertTrue(summarize(l).row(SC).mismatches().stream().anyMatch(m -> m.field().equals("scrollTravel") && !m.hard()));
     }
 
     @Test
     void withoutSwappingTheFirstSideTheSceneIsUndecided() {
         List<TrialRecord> l = threePairs();
         for (TrialRecord r : l) r.order = r.side.equals("core") ? 0 : 1;
-        PairSummary.Row row = PairSummary.summarize(l, null).row(SC);
+        PairSummary.Row row = summarize(l).row(SC);
         assertEquals(3, row.validPairs());
         assertFalse(row.comparable());
         assertEquals("未判定（先手の入れ替えが無い）", row.verdict());
@@ -117,7 +170,7 @@ class PairSummaryTest {
         TrialRecord only = rec("core", 1, 0, 1, 1);
         only.scenario = "showcase/hover/gl";
         l.add(only);
-        PairSummary.Result res = PairSummary.summarize(l, BenchScenarios.all());
+        PairSummary.Result res = PairSummary.summarize(l, checks(), BenchScenarios.all());
         assertEquals("Chrome の記録なし", res.unexecuted().get("showcase/hover/gl"));
         assertEquals("記録なし", res.unexecuted().get("voidwave.html/open/gl"));
         assertFalse(res.unexecuted().containsKey(SC));
@@ -125,6 +178,61 @@ class PairSummaryTest {
         PairSummary.Row row = res.row(SC);
         assertNotNull(row);
         assertTrue(row.comparable(), row.verdict());
+    }
+
+    /** ページから見える倍率・寸法が場面の定義と違う組は外す（M6g-1。倍率を描画器にだけ渡してページに渡さなかった M6g-0 の誤りを捕まえる）。 */
+    @Test
+    void aPairWhosePageDprDiffersFromTheDefinitionIsLeftOut() {
+        List<TrialRecord> l = threePairs();
+        l.get(0).work.dpr = 2;     // 1 組目の本エンジンだけ倍率 2
+        for (TrialRecord r : l) if (r.rep == 2) r.work.dpr = 2; // 2 組目は両側とも 2（両側が同じでも定義と違えば外す）
+        PairSummary.Row row = PairSummary.summarize(l, checks(), BenchScenarios.all()).row(SC);
+        assertEquals(1, row.validPairs());
+        List<String> fields = row.mismatches().stream().filter(PairSummary.Mismatch::hard).map(PairSummary.Mismatch::field).distinct().toList();
+        assertTrue(fields.contains("view(定義)/core") && fields.contains("view(定義)/chrome") && fields.contains("dpr"), fields.toString());
+    }
+
+    /** 反映された入力の数が両側で {@link DisplayCheck#REFLECT_SLACK} を超えて違う組は外す（Chrome がポインタの移動をまとめると減る）。 */
+    @Test
+    void aPairWhereInputsWereNotReflectedAlikeIsLeftOut() {
+        List<TrialRecord> l = threePairs();
+        for (TrialRecord r : l) r.work.reflected = 300;
+        l.get(1).work.reflected = 298;      // 1 組目: 差 2 は許す（窓の端の届きの遅れ）
+        l.get(2).work.reflected = 150;      // 2 組目: 半分しか反映されていない
+        PairSummary.Row row = summarize(l).row(SC);
+        assertEquals(2, row.validPairs());
+        assertEquals(List.of("reflected"), row.mismatches().stream().filter(PairSummary.Mismatch::hard).map(PairSummary.Mismatch::field).toList());
+    }
+
+    /** 表示の照合が違えば、時間の組が全て揃っていても場面を外す。照合の記録が無ければ未判定。 */
+    @Test
+    void aSceneWhoseDisplayDiffersOrIsUncheckedIsNotCompared() {
+        CheckRecord chrome = check("chrome");
+        chrome.points.get(1).rects[2] = new float[]{8, 8 + 54 + 5, 784, 27};   // k=47 の #item-5 が 5px 下
+        PairSummary.Row row = PairSummary.summarize(threePairs(), List.of(check("core"), chrome), null).row(SC);
+        assertFalse(row.comparable());
+        assertEquals("外した（表示が違う）", row.verdict());
+        assertEquals(5f, row.display().rectPx(), 1e-6);
+        assertTrue(row.mismatches().stream().anyMatch(m -> m.hard() && m.field().equals("rect #item-5 k=47")), row.mismatches().toString());
+        PairSummary.Row none = PairSummary.summarize(threePairs(), List.of(check("core")), null).row(SC);
+        assertFalse(none.comparable());
+        assertEquals("未判定（表示の照合が無い）", none.verdict());
+        String md = PairSummary.markdown(PairSummary.summarize(threePairs(), List.of(check("core"), chrome), null));
+        assertTrue(md.contains("| " + SC + " | 違う | 5.00 |"), md);
+    }
+
+    /** 版の違う記録（M6g-0 の版 1）は数えず、数だけを出す。 */
+    @Test
+    void recordsOfAnotherSchemaAreNotMixed() {
+        List<TrialRecord> l = threePairs();
+        TrialRecord old = rec("core", 4, 1, 100, 100);
+        old.schema = 1;
+        l.add(old);
+        PairSummary.Result res = summarize(l);
+        assertEquals(1, res.staleRecords());
+        assertEquals(3, res.row(SC).validPairs());
+        assertEquals(1.0, res.row(SC).ratios().get(Names.CPU).median(), 1e-9);
+        assertTrue(PairSummary.markdown(res).contains("版の違う記録 1 件"));
     }
 
     @Test
@@ -157,10 +265,10 @@ class PairSummaryTest {
             java.util.Arrays.fill(ms, core ? 0.9 : 0.1);
             r.segments.put(Names.DRAW, Segment.of(Kinds.DRAW, ms, ms.length));
         }
-        String md = PairSummary.markdown(PairSummary.summarize(l, null));
+        String md = PairSummary.markdown(summarize(l));
         assertTrue(md.contains("| " + SC + " | 50 / 150 | 1.00（0.50〜4.00） | 3.00（3.00〜3.00） |"), md);
         for (TrialRecord r : l) r.work.updated = 300;
-        String same = PairSummary.markdown(PairSummary.summarize(l, null));
+        String same = PairSummary.markdown(summarize(l));
         assertFalse(same.contains("| " + SC + " | 300 / 300"), same);
     }
 }

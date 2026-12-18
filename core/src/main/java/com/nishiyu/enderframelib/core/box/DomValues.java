@@ -62,6 +62,7 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
 
     /** {@code on*} のイベント属性を 1 つでも持つか。 */
     public boolean hasEventHandlers() {
+        if (attrs.isEmpty()) return false; // 属性の無い要素（多くの行）で表を巡る口を作らない（当たり判定が層ごとに問う）
         for (String k : attrs.keySet()) if (k != null && k.regionMatches(true, 0, "on", 0, 2)) return true;
         return false;
     }

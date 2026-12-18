@@ -641,6 +641,20 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **照合で分かった仕事の違い**　生成の文書に doctype が無く Chrome だけ互換モードで組んでいた（裸の `:hover` がリンクにしか当たらない）ので、比較の文書の先頭に足した。残る差は印だけ: ホイールの窓の中の移動量（:core 1,796px・Chrome 2,000px。終わりの位置は同じで、:core の減速が遅れる）、varied-list-2000 の 300 行目の縦位置（:core が 39px 上。原因は未特定）、画面外の行の変更を Chrome は描かず :core は毎フレーム描く。
 - **試験**　`BenchScenariosTest`・`PairSummaryTest`・`AuditLoadsTest`・`ElementMatchesInteractionStateTest`。初期値は §4.4・§4.5。
 
+<a id="m6g-1"></a>
+
+#### M6g-1　計測の補強と低性能 PC の初回の測定
+
+**実装（2026-12-18・完了）**　手順は [`core/src/bench-crossengine/README.md`](../../../core/src/bench-crossengine/README.md) の「実効の条件」「同じ表示」「場面」、低性能 PC は [手順書](../../LOW_END_PC_MEASUREMENT.md)。
+
+- **実効の条件**　`CoreTrial` が DPR をビューへ渡し（`StandaloneHost` の倍率）、両側がページの見る `devicePixelRatio`（:core は `Document#getDevicePixelRatio` を足した）と `innerWidth`・`innerHeight` を記録する。記録は schema 2（`TrialRecord.SCHEMA`）で、前の版の記録は比べない。`TrialDriver` が時間の走りと照合の走りの入力の列を 1 か所で持つ。
+- **同じ表示**　照合の走り（`CompareRunMain check`・`chrome-check.js`。`chrome-cdp.js` に Chrome の起動・配信・入力を移した）が 48 フレームの k=23・47 で照合の要素の矩形と 20 CSS px の升の平均の色（`0xRRGGBB`）を記録する。:core は手で進める時計で 1 フレーム 16 ms、Chrome は全てのアニメーションを止めて同じ時刻へ送る。入力は CDP の応答とページへの反映を待つ。Chrome は `OverlayScrollbar` で :core と同じ重ねるスクロールバー。許す差は 40 場面の較正（矩形の最大 0.36px・補間 0.20px・升の差 11〜32）から矩形 1px（varied-list は 4px）・色の差 32 超の升が 1% 以下（`BenchScenarios.check`）。`PairSummary` が違う場面の比を取らず、`DisplayCheckTest` が DPR・位置・画素をずらした組が外れることを確かめる。
+- **場面**　`table-N`・`grid-N`・`flex-N`（`Workloads`）の 1 件の変更・hover・挿入と削除・スクロール、`setScrollTop` と `getBoundingClientRect` の `QUERY`（区間 `query`）。`PAIR_CPU=all` が GL の全場面に CPU 描画の写しを足す（40 → 71 場面）。Chrome の問いの時間は隔離していない頁では `performance.now()` が 100 µs 刻みで代表値が 0 になり比が無限だったので、問いの頁を COOP・COEP で隔離し（5 µs 刻み）、割る側が 0 の区間は比べない。
+- **照合で見つけた :core の欠陥**　① パーサが要素の先頭の空白だけの文字を捨てていた（`ParserText`。WHATWG HTML §13.2.6.4.7 は挿入する）。`white-space: pre` の空白 1 つの行が高さ 0 になり、voidwave のコードの空行で下の要素が 68px 上にずれた。`pre-line` の改行だけの文字も潰していた（`BoxNode#collapsibleWhitespace`）。Chrome 159 の実測の高さで `InlineTextTest` に表を足した。WPT 段 1 +39・段 2 +1・後退 0。② 止まったポインタの下をスクロールで中身が動いても `:hover` を当て直さなかった（varied-list のホイールで升の 7〜8% が違った）。フレームのスクロールの段の後（`ViewHost#afterScrollSteps`。スタイルの解決の前）にスクロールの版を見て当て直す（`InputRouter#hoverAfterScroll`。下の要素が同じなら何もしない）。`HoverAfterScrollTest`。
+- **ゲートを緩めずに削った費用**　② で `costGate` のスクロールの行の確保が増えた（ゲートのポインタが行の境にあり毎フレーム hover が替わる。page-list 1,624 → 6,105 B）。受け手（リスナー・`on*` 属性・`data-forward`）の無い境界の事象を作らない（`HoverTransition`。`UiInput` から分けて 586 行にし、600 行超の一覧から外した。`HtmlNode#isListenedFor` は属性と転送も数える。`ListenedForTest`・`HoverTransitionTest`）、当たり判定の作業域を次の文脈へ渡す（`SceneHitTest.Context#of(…, previous)`）、当てた結果を `UiInput#hover` へ渡す、根の層の照合で表を作らない（`PrevLayers`）、兄弟の `:has()` の作業域を遅らせて作る（`SiblingHasScan`）、属性の無い要素で表を巡らない（`DomValues#hasEventHandlers`）で 1,744 B（+120 B）。large-list の style・hover・文字・スクロールなど 9 行は下がったので基準を締めた。voidwave の hover の +4.7% は脱出解析を切った HEAD との A/B で差 0、showcase の inherited +2.7% は先頭の空白の節の分（許容内）。
+- **結果**　開発機（i9-12900K・RTX 3070 Ti・Chrome 159）の 71 場面の照合は全て「同じ」、cpu の比は 1.15 倍以下 34・超える 32・未判定 1（table-2000 の hover の GL は Chrome が計測の走りで hover を 3〜5 回次のフレームに反映しない）。値は計画書 §4.4 と [BENCHMARK](../../BENCHMARK.md)。低性能 PC は実機が無く未測定。`scripts/lowend-measure.ps1` が機械の記録（`env.txt`）・照合・CPU と GPU の組・zip を作る（開発機で 47 分 43 秒、`-Smoke` は 2 場面で約 1 分）。
+- **検証**　`:core:test` 全件・`:mod:test`（パケットの基準 4,451 → 4,807 B。先頭の空白の節）・`:mod:runGameTestServer`（5 件）・`costGate`・`memoryAndLatencyGate`。ゴールデンは voidwave の項目 1603 → 1612、大きな一覧のスクロールの画素（hover が付いてくる）、見本の往復の字下げ。
+
 <a id="m6a-0"></a>
 
 #### M6a-0　ビュー単位のサービスと寿命（前倒し）
