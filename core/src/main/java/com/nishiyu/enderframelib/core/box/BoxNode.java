@@ -30,7 +30,9 @@ public final class BoxNode {
      * （M2b-4。{@link TableBoxes}）で、包んだ子の親の節を {@link #node} に持ち、{@link #children} は包んだ子の並び。
      */
     public enum Pseudo {
-        NONE, BEFORE, AFTER, MARKER, ANONYMOUS;
+        NONE, BEFORE, AFTER, MARKER, ANONYMOUS,
+        /** {@code ::first-letter} の箱とその中の文字（M8-16。{@link FirstLetterBoxes}。文字の箱の節は持ち主、中の文字の節は元の文字の節）。 */
+        FIRST_LETTER;
 
         /** 生成した箱の層の鍵に入れる名前（小文字。鍵を作るたびに名前を変換しない）。 */
         public final String keyName = name().toLowerCase(java.util.Locale.ROOT);
@@ -121,6 +123,11 @@ public final class BoxNode {
      * 違う箱がある最新の箱のために作った、子を全て {@link #layout} に替えた箱。{@code layout.layout == layout} が常に成り立つ。
      */
     public final BoxNode layout;
+    /**
+     * 流れだけを替えた写し（{@code ::first-letter} の道。{@link FirstLetterBoxes}）なら元の箱、それ以外は null。写しは持ち主の {@link #flow} にだけ
+     * 現れ、{@link #children} には現れない（箱の木の組み立てが DOM の子と照合するのは元の箱）。
+     */
+    private final BoxNode original;
 
     public BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children) {
         this(node, style, kind, text, children, Pseudo.NONE, null, null, BoxExtras.NONE, (BoxNode) null);
@@ -155,6 +162,7 @@ public final class BoxNode {
     BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children, Pseudo pseudo, BoxNode before, BoxNode after,
             BoxExtras extras, BoxChildren prevFlow, int context, int orthogonal, DomValues values,
             boolean motionStacking, BoxNode prevLayout) {
+        this.original = null;
         this.motionStacking = motionStacking;
         this.values = values != null ? values : DomValues.NONE;
         this.extras = extras;
@@ -172,11 +180,43 @@ public final class BoxNode {
         BoxNode marker = extras.marker();
         BoxNode lead = marker != null && MarkerBoxes.inside(style) ? marker : null;
         BoxChildren raw = before == null && after == null && lead == null ? children : BoxChildren.withPseudos(lead, before, children, after);
-        this.flow = TableBoxes.fixup(node, style, kind, raw, prevFlow);
+        BoxChildren fixed = TableBoxes.fixup(node, style, kind, raw, prevFlow);
+        this.flow = extras.firstLetter() != null ? FirstLetterBoxes.split(fixed, extras.firstLetter(), node, prevFlow) : fixed;
         this.role = BoxRole.of(node, pseudo, kind);
         this.def = pseudo != Pseudo.NONE || node == null ? (kind == BoxKind.TEXT ? StandardElements.TEXT : StandardElements.GENERIC)
                 : node.definition();
         this.layout = layoutOf(prevLayout, before, after);
+    }
+
+    /**
+     * 元の箱 {@code source} のスタイル・疑似要素の種類・文字・流れを替えた写し（{@code ::first-letter} の道と、分けた文字。{@link FirstLetterBoxes}）。
+     * 写しは自分自身をレイアウトの入力とする（2 つの木はそれぞれの持ち主が分ける）。
+     */
+    BoxNode(BoxNode source, Style style, Pseudo pseudo, String text, BoxChildren flow) {
+        this.original = source;
+        this.motionStacking = source.motionStacking;
+        this.values = source.values;
+        this.extras = source.extras;
+        this.node = source.node;
+        this.number = source.number;
+        this.key = source.key;
+        this.identity = source.identity;
+        this.style = style;
+        this.context = source.context;
+        this.orthogonal = source.orthogonal;
+        this.kind = source.kind;
+        this.text = text;
+        this.children = source.children;
+        this.pseudo = pseudo;
+        this.flow = flow;
+        this.role = pseudo == source.pseudo ? source.role : BoxRole.NONE;
+        this.def = pseudo == source.pseudo ? source.def : StandardElements.TEXT;
+        this.layout = this;
+    }
+
+    /** 写しなら元の箱、それ以外は自分（{@link #original}）。 */
+    BoxNode original() {
+        return original != null ? original : this;
     }
 
     /**
@@ -197,13 +237,14 @@ public final class BoxNode {
     /** この（前回のレイアウトの入力の）箱が、新しい箱 {@code b}（子のレイアウトの入力は {@code kidsL} ほか）とレイアウトに効く入力で同じか。 */
     private boolean sameLayoutInput(BoxNode b, BoxChildren kidsL, BoxNode bL, BoxNode aL, BoxNode mL) {
         BoxExtras e = extras, be = b.extras;
-        Style fl = e.firstLine(), bfl = be.firstLine();
+        Style fl = e.firstLine(), bfl = be.firstLine(), fx = e.firstLetter(), bfx = be.firstLetter();
         if (node != b.node || kind != b.kind || pseudo != b.pseudo || role != b.role || def != b.def || children != kidsL || e.marker() != mL || e.ordinal() != be.ordinal()
                 || context != b.context || orthogonal != b.orthogonal || e.span() != be.span() || !java.util.Objects.equals(text, b.text)
                 || !java.util.Objects.equals(e.replaced(), be.replaced()) || !java.util.Objects.equals(e.popover(), be.popover())
                 || !java.util.Objects.equals(e.anchorScroll(), be.anchorScroll())
                 || pseudoChild(Pseudo.BEFORE) != bL || pseudoChild(Pseudo.AFTER) != aL
                 || (fl == null ? bfl != null : bfl == null || !fl.sameLayout(bfl))
+                || (fx == null ? bfx != null : bfx == null || !fx.sameLayout(bfx))
                 || !style.sameLayout(b.style)) return false;
         return true;
     }
@@ -252,7 +293,8 @@ public final class BoxNode {
     public BoxNode pseudoChild(Pseudo which) {
         if (which == Pseudo.MARKER) return extras.marker();
         if (flow == children) return null;
-        return pseudoIn(flow, which);
+        BoxNode p = pseudoIn(flow, which);
+        return p != null ? p.original() : null; // ::first-letter の道の写しは元の箱
     }
 
     /** 並び {@code kids} の先頭（末尾）の疑似要素の箱。表の匿名の箱に包まれていれば中を辿る（{@link TableBoxes}）。 */
@@ -346,6 +388,9 @@ public final class BoxNode {
      * 行）。書体の指定が 1 行目の折り返しに効くので、レイアウトの入力の照合は {@link Style#sameLayout} で比べる。
      */
     public Style firstLine() { return extras.firstLine(); }
+
+    /** ブロックコンテナの {@code ::first-letter} のスタイル（最初の文字を持つ箱から継承。最初の文字・規則が無ければ null。{@link FirstLetterBoxes}）。 */
+    public Style firstLetter() { return extras.firstLetter(); }
 
     /**
      * Top Layer に入れる要素（{@code dialog}・{@code popover}）の {@code ::backdrop} のスタイル（規則が無い・他の要素は null。G5）。

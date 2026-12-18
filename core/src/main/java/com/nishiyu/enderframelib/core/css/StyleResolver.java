@@ -46,7 +46,7 @@ public class StyleResolver {
      * {@code SELECTION} は選択範囲の、見た目の規則を受け取る。
      */
     public enum PseudoType {
-        BEFORE, AFTER, MARKER, PLACEHOLDER, SELECTION, BACKDROP, FIRST_LINE;
+        BEFORE, AFTER, MARKER, PLACEHOLDER, SELECTION, BACKDROP, FIRST_LINE, FIRST_LETTER;
 
         /** 持ち主の子として箱を作る疑似要素（{@code content} が箱を生む）。 */
         public static final List<PseudoType> GENERATED = List.of(BEFORE, AFTER);
@@ -144,6 +144,10 @@ public class StyleResolver {
 
         if (type != PseudoType.BEFORE && type != PseudoType.AFTER) {
             if (!declaresAnything(raw, parent)) return null;
+            if (type == PseudoType.FIRST_LETTER) { // 行の中の箱（float なら浮動の箱）で、表示型と位置指定は効かない（CSS Pseudo 4 §3.6）
+                raw.put(CssProperty.DISPLAY, "inline");
+                raw.put(CssProperty.POSITION, "static");
+            }
             return finalizeComputedStyleOwned(raw, sheet, env, parent, parentComputedStyle.fontSizePx(), rootFontSize,
                     rootLineHeight, viewportW, viewportH, container);
         }

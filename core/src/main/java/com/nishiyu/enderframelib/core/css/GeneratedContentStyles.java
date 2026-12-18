@@ -56,6 +56,16 @@ public final class GeneratedContentStyles {
                 rootLineHeight, viewportW, viewportH);
     }
 
+    /**
+     * {@code ::first-letter} の規則が宣言したスタイル（{@link StyleResolver#resolvePseudoStyle} の FIRST_LETTER。規則が無ければ null）。照合は持ち主
+     * {@code owner} で、継承元 {@code parentStyle} は最初の文字を中に持つ箱（CSS Pseudo 4 §3.6。持ち主の中のインライン要素のこともある）。
+     */
+    public static ComputedStyle firstLetterDeclared(HtmlNode owner, StyleSheet sheet, StateLookup lookup, ComputedStyle parentStyle,
+                                                    Map<String, String> env, float rootFontSize, float rootLineHeight, int viewportW, int viewportH) {
+        return StyleResolver.resolvePseudoStyle(owner, StyleResolver.PseudoType.FIRST_LETTER, sheet, lookup, parentStyle, env, rootFontSize,
+                rootLineHeight, viewportW, viewportH);
+    }
+
     /** {@code ::backdrop} の規則が宣言したスタイル（{@link StyleResolver#resolvePseudoStyle} の BACKDROP。規則が無ければ null）。 */
     public static ComputedStyle backdropDeclared(HtmlNode owner, StyleSheet sheet, StateLookup lookup, ComputedStyle ownerStyle,
                                                  Map<String, String> env, float rootFontSize, float rootLineHeight, int viewportW, int viewportH) {

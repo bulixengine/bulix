@@ -327,6 +327,21 @@ public final class StyleSource {
         return cs == null ? null : Style.of(cs, ownerStyle);
     }
 
+    /**
+     * ブロックコンテナ {@code owner} の {@code ::first-letter} のスタイル（継承元は最初の文字を持つ箱のスタイル {@code parentStyle}。規則が無い・
+     * 何も宣言しないなら null。M8-16）。
+     */
+    public Style firstLetter(HtmlNode owner, Style parentStyle) {
+        ComputedStyle cs = com.nishiyu.enderframelib.core.css.GeneratedContentStyles.firstLetterDeclared(owner, sheet, scope,
+                new ComputedStyle(parentStyle), env, rootFontSize, rootLineHeight, viewportW, viewportH);
+        return cs == null ? null : Style.of(cs, parentStyle);
+    }
+
+    /** {@code ::first-letter} の規則が文書にあるか（無ければ持ち主ごとに最初の文字を探さない）。 */
+    public boolean usesFirstLetter() {
+        return sheet != null && sheet.index().hasPseudoRules(StyleResolver.PseudoType.FIRST_LETTER);
+    }
+
     /** {@code ::backdrop} のスタイル（継承元は持ち主。規則が無ければ null。描画だけが読む）。 */
     public Style backdrop(HtmlNode owner, Style ownerStyle) {
         ComputedStyle cs = com.nishiyu.enderframelib.core.css.GeneratedContentStyles.backdropDeclared(owner, sheet, scope,
