@@ -1076,6 +1076,7 @@ css/CSS2/css1/c548-ln-ht-003.xht
 css/CSS2/css1/c548-ln-ht-004.xht
 css/CSS2/css1/c5501-imrgn-t-000.xht
 css/CSS2/css1/c5501-mrgn-t-000.xht
+css/CSS2/css1/c5502-imrgn-r-000.xht
 css/CSS2/css1/c5502-imrgn-r-001.xht
 css/CSS2/css1/c5502-imrgn-r-004.xht
 css/CSS2/css1/c5502-mrgn-r-000.xht
@@ -1083,6 +1084,7 @@ css/CSS2/css1/c5502-mrgn-r-001.xht
 css/CSS2/css1/c5502-mrgn-r-003.xht
 css/CSS2/css1/c5503-imrgn-b-000.xht
 css/CSS2/css1/c5503-mrgn-b-000.xht
+css/CSS2/css1/c5504-imrgn-l-000.xht
 css/CSS2/css1/c5504-imrgn-l-001.xht
 css/CSS2/css1/c5504-imrgn-l-004.xht
 css/CSS2/css1/c5504-mrgn-l-000.xht
@@ -1095,6 +1097,7 @@ css/CSS2/css1/c5506-ipadn-t-000.xht
 css/CSS2/css1/c5506-ipadn-t-001.xht
 css/CSS2/css1/c5506-ipadn-t-002.xht
 css/CSS2/css1/c5506-padn-t-000.xht
+css/CSS2/css1/c5507-ipadn-r-000.xht
 css/CSS2/css1/c5507-ipadn-r-001.xht
 css/CSS2/css1/c5507-ipadn-r-002.xht
 css/CSS2/css1/c5507-padn-r-000.xht
@@ -1105,6 +1108,7 @@ css/CSS2/css1/c5508-ipadn-b-000.xht
 css/CSS2/css1/c5508-ipadn-b-001.xht
 css/CSS2/css1/c5508-ipadn-b-002.xht
 css/CSS2/css1/c5508-ipadn-b-003.xht
+css/CSS2/css1/c5509-ipadn-l-000.xht
 css/CSS2/css1/c5509-ipadn-l-001.xht
 css/CSS2/css1/c5509-padn-l-000.xht
 css/CSS2/css1/c5509-padn-l-001.xht
@@ -9831,6 +9835,7 @@ css/css-text-decor/text-decoration-thickness-overline-block-001.html
 css/css-text-decor/text-decoration-wavy-phase-across-elements-001.html
 css/css-text-decor/text-emphasis-position-default-001.html
 css/css-text-decor/text-emphasis-property-001.html
+css/css-text-decor/text-emphasis-punctuation-1.html
 css/css-text-decor/text-emphasis-style-001.html
 css/css-text-decor/text-emphasis-style-none-001.xht
 css/css-text-decor/text-emphasis-style-property-001.html
@@ -9893,6 +9898,7 @@ css/css-text/hyphens/hyphens-none-014.html
 css/css-text/hyphens/hyphens-none-015.html
 css/css-text/hyphens/hyphens-none-shy-on-2nd-line-001.html
 css/css-text/hyphens/hyphens-out-of-flow-001.html
+css/css-text/hyphens/hyphens-overflow-001.html
 css/css-text/hyphens/hyphens-shaping-002.html
 css/css-text/hyphens/hyphens-vertical-001.html
 css/css-text/hyphens/hyphens-vertical-002.html
@@ -10113,12 +10119,31 @@ css/css-text/line-break/line-break-loose-hyphens-003.html
 css/css-text/line-break/line-break-normal-011.xht
 css/css-text/line-break/line-break-normal-012.xht
 css/css-text/line-break/line-break-normal-013.xht
+css/css-text/line-break/line-break-normal-014.xht
+css/css-text/line-break/line-break-normal-015a.xht
+css/css-text/line-break/line-break-normal-015b.xht
+css/css-text/line-break/line-break-normal-016a.xht
+css/css-text/line-break/line-break-normal-016b.xht
+css/css-text/line-break/line-break-normal-017a.xht
+css/css-text/line-break/line-break-normal-017b.xht
+css/css-text/line-break/line-break-normal-018.xht
 css/css-text/line-break/line-break-normal-hyphens-001.html
 css/css-text/line-break/line-break-normal-hyphens-002.html
 css/css-text/line-break/line-break-normal-hyphens-003.html
 css/css-text/line-break/line-break-quotation-double-001.html
 css/css-text/line-break/line-break-quotation-double-002.html
 css/css-text/line-break/line-break-quotation-double-cjk-003.html
+css/css-text/line-break/line-break-strict-011.xht
+css/css-text/line-break/line-break-strict-012.xht
+css/css-text/line-break/line-break-strict-013.xht
+css/css-text/line-break/line-break-strict-014.xht
+css/css-text/line-break/line-break-strict-015a.xht
+css/css-text/line-break/line-break-strict-015b.xht
+css/css-text/line-break/line-break-strict-016a.xht
+css/css-text/line-break/line-break-strict-016b.xht
+css/css-text/line-break/line-break-strict-017a.xht
+css/css-text/line-break/line-break-strict-017b.xht
+css/css-text/line-break/line-break-strict-018.xht
 css/css-text/line-break/line-break-strict-hyphens-001.html
 css/css-text/line-break/line-break-strict-hyphens-002.html
 css/css-text/line-break/line-break-strict-hyphens-003.html
@@ -10580,6 +10605,7 @@ css/css-text/word-break/word-break-break-all-inline-001.html
 css/css-text/word-break/word-break-break-all-inline-002.html
 css/css-text/word-break/word-break-break-all-inline-003.html
 css/css-text/word-break/word-break-break-all-inline-005.html
+css/css-text/word-break/word-break-break-all-inline-006.html
 css/css-text/word-break/word-break-break-all-inline-008.html
 css/css-text/word-break/word-break-break-word-overflow-wrap-interactions.html
 css/css-text/word-break/word-break-keep-all-000.html

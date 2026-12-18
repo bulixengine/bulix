@@ -146,4 +146,4 @@ guidebook.md/scrollBack	2c7705a7 534 6f084434
 guidebook.md/textLong	2a4240b2 535 c216f9f1
 guidebook.md/textShort	1b28cf7b 533 efe2df87
 guidebook.md/textBack	a14a2554 534 cb94df66
-guidebook.md/resize700	844141ef 544 95231b6d
+guidebook.md/resize700	f9fa96e6 544 8e94ae79

@@ -976,6 +976,14 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **試験**: `LineBreakerTest` に 4 件（表の括弧と約物を WPT と同じ形の「中中X文」で・LB30 の幅の広い括弧・`line-break` の値ごとの和文の規則と ‐・–・`anywhere`）と表の引き（`classesBeyondAsciiAreLookedUpInTheGeneratedTable`）、`LineBreakClassesTest`（生成し直して資源と比べる）。変異: 表を引かず英字にする → 8 件、`line-break` を読まない → 1 件が落ちる。
 **検証**: `:core:test` 全件・`-Papi.update`（`Keyword.LineBreak` の 10 行）・`-Dwpt.parsing.update=true`・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`。
 
+**③ 要素の境目をまたぐ割れない並び（2026-12-19）**
+**原因**: `InlineLineBuilder` は文字の項目ごとに語を置き、語が入るかは語の幅と直後に閉じる箱の終了端（`trail`）だけで決めていた。前の項目の最後の語と次の項目の頭の間で割れない（`breaksBetween` が偽）とき、次の項目の頭は前の語を置いた後に来て入らなくても割れず、行からはみ出した。前の語を次の行へ戻す手立ては無い（行の状態は置いた順に積む）。
+**直した境界**: 「最後の語と一緒に入る分」。`LineContinuation#width` が文字の項目 i の後ろへ割れずに続く分の幅を求め、`cont` として `fits`（項目全体の早道）と `word`（項目の最後の語）が入るかに足す。巻き戻して組み直さず、先に見て決める（費用は項目ごとに次の機会までの 1 語の測定）。続く分は、項目 i が空白で終わる・折り返さないなら 0。後ろへ、流れの外の箱は飛ばし、開く・閉じる箱は端（margin・border・padding。% は行の幅が基準。直後に続けて閉じる箱は `trail` が数えるので飛ばす）を足し、原子・`<br>`・`<wbr>`・区間の境目で止まる。文字の項目は頭が空白か境目で割れるなら止まり、次の機会（`nextBreak`。保った改行とタブも）までの幅を 1 行目の書式（`FirstLine.of`）で測って足し、項目の中に機会があれば止まる。末の行末にぶら下がる空白（空白と、改行しない空白を除く空白区切り。U+3000 を含む。`break-spaces` は除く）は入るかに数えない。`overflow-wrap` で語の中を割る位置（`limit` の内側の割り）には数えない。
+**WPT**: 段 1 は 11,796 → 11,821（+25。css-text +21: line-break-strict-011〜018 の 11 本・normal-014〜018 の 8 本・i18n の css3-text-line-break-opclns-001・word-break-break-all-inline-006、CSS2 +4: c5502-imrgn-r-000・c5504-imrgn-l-000・c5507-ipadn-r-000・c5509-ipadn-l-000）、段 2 は 1,078 → 1,079（text-emphasis-punctuation-1）、後退 0。分母の外の hyphens 4 本（hyphens-auto-001・-overflow-001・-span-001・shy-styling-001）と `<script>` の印の text-spacing-trim-start-001 の 4 本も合った（数えない）。最初の版は 10 本を落とした: white-space-pre-034（保った改行の後ろまで続く分に数えた）・c5502-imrgn-r-004・c5504-imrgn-l-004（間の箱の負の margin を数えなかった）・trailing-ideographic-space-003 ほか 5 本（pre-wrap の末の U+3000 をぶら下げなかった）・overflow-wrap-anywhere-010・break-word-010（語の中を割る位置にまで続く分を足した）。それぞれ直して試験を足した。
+**ゴールデン**: `RealDocumentFramesTest` の `guidebook.md/resize700` が 1 フレーム変わった（項目と画素）。表のセル（R2 の行）で `<code>&lt;legend&gt;</code>` の後ろに割れずに続く読点が、前はセルの端まで行に残っていたのが `<code>` と一緒に次の行へ移り、以下の行が 1 行ずつ下がった。前後の画像を見比べて取り直した（Windows・Linux）。
+**試験**: `LineContinuationTest`（7 件。境目をまたぐ英字の語・strict と normal の小書きの仮名・複数の箱をまたぐ続き・保った改行で止まる・箱の端の負の margin・pre-wrap の末の U+3000・overflow-wrap）。変更の前の版で初めの 3 件が落ちることと、改行・箱の端・ぶら下がりの扱いを 1 つずつ外すとそれぞれの試験が落ちることを確かめた。
+**検証**: `:core:test` 全件・`:mod:test`・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`・`ci-linux -Full`。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）
