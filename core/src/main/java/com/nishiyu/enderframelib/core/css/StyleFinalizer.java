@@ -48,7 +48,14 @@ final class StyleFinalizer {
         for (int id = 0; id < declared.length; id++) {
             if (declared[id] != null) deps |= InheritanceRecipe.depsOf(id, declared[id]);
         }
-        if (style.logical != null) deps |= InheritanceRecipe.OTHER; // 写す先は writing-mode・direction（継承する値）で決まる
+        LogicalDecls logical = style.logical;
+        if (logical != null) {
+            deps |= InheritanceRecipe.WRITING; // 写す先は親の writing-mode・direction で決まる
+            for (int i = 0, n = logical.count(); i < n; i++) { // 値の印は物理の宣言と同じ規則（em・var()・inherit ほか。M8-15）
+                SpecifiedValue v = logical.value(i);
+                if (logical.key(i) >= 0 && v != null) deps |= InheritanceRecipe.depsOf(declared.length + logical.key(i), v);
+            }
+        }
         substituteVariables(style, rawStyle, sheet, env, p, typedMetrics);
         Shorthands.expandPending(style, sheet != null ? sheet.declarationMemo : null);
         LogicalProperties.resolve(style, parentStyle); // 向きが決まった後に、論理の宣言を宣言の順のまま物理へ写す（M7-3a）
@@ -99,7 +106,7 @@ final class StyleFinalizer {
             return v != null ? v : VarResolver.uaEnvironment(name);
         });
         // 添字を持つ宣言: var() を含む値だけを解く（添字で配列を直接走査する。論理の宣言は物理の後ろの添字）
-        int count = style.values.length + (style.logical != null ? style.logical.length : 0);
+        int count = style.logical != null ? ComputedStyle.CssPropertyId.count() : style.values.length;
         for (int id = 0; id < count; id++) {
             SpecifiedValue value = style.value(id);
             if (value == null || !value.hasVar) continue;

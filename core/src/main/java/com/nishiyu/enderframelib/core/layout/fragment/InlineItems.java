@@ -127,6 +127,12 @@ final class InlineItems {
         return n.kind.blockLevel() && !n.outOfFlowPositioned();
     }
 
+    /** 流れの外の箱 {@code n} の元の {@code display}（ブロック化の前の算出値）がインライン水準か（宣言なしの初期値は inline）。 */
+    static boolean originallyInline(BoxNode n) {
+        var d = n.style.box.display;
+        return d == null || d.outer() == com.nishiyu.enderframelib.core.css.model.DisplayOutside.INLINE;
+    }
+
     /** インライン要素（{@code display: contents} を含む）として中へ降りる箱か（文字・原子・行を割る箱・流れの外の箱でないもの）。 */
     static boolean descends(BoxNode k) {
         return k.kind != BoxKind.NONE && k.kind != BoxKind.TEXT && !k.kind.atomicInline() && !k.outOfFlowPositioned() && !splits(k);

@@ -83,7 +83,6 @@ public final class LogicalProperties {
         static final int[][] PHYSICAL = build();
         /** 物理の添字 → 論理から写りうる物理のプロパティの通し番号（写らないなら -1。作業表が書いた順を覚える欄）。 */
         static final int[] TARGET = targets(PHYSICAL);
-        static final int TARGETS = count(TARGET);
 
         private static int[][] build() {
             Mapping[] mappings = PropertyRelations.logicalMappings();
@@ -120,21 +119,11 @@ public final class LogicalProperties {
             return out;
         }
 
-        private static int count(int[] target) {
-            int n = 0;
-            for (int t : target) n = Math.max(n, t + 1);
-            return n;
-        }
     }
 
     /** 物理のプロパティ {@code id} が論理から写りうるなら、その通し番号（{@link StyleTable} が書いた順を覚える欄）。でなければ -1。 */
     static int targetSlot(int id) {
         return Table.TARGET[id];
-    }
-
-    /** 論理から写りうる物理のプロパティの数。 */
-    static int targetCount() {
-        return Table.TARGETS;
     }
 
     /** 論理プロパティの添字か（ロングハンドとショートハンド）。 */
@@ -152,9 +141,10 @@ public final class LogicalProperties {
         String wm = declared(t, CssPropertyIndex.WRITING_MODE, parent != null ? cssName(parent.inherited.writingMode) : null);
         String dir = declared(t, CssPropertyIndex.DIRECTION, parent != null ? cssName(parent.inherited.direction) : null);
         int[] physical = Table.PHYSICAL[mode(wm, dir)];
-        SpecifiedValue[] logical = t.logical;
-        for (int k = 0; k < logical.length; k++) {
-            if (logical[k] != null && physical[k] >= 0) t.applyLogical(k, physical[k]);
+        LogicalDecls logical = t.logical;
+        for (int i = 0; i < logical.count(); i++) { // 写すと物理の欄が後ろに積まれる（数え直す。論理の鍵だけを写す）
+            int k = logical.key(i);
+            if (k >= 0 && logical.value(i) != null && physical[k] >= 0) t.applyLogical(k, physical[k]);
         }
         t.dropLogical();
     }

@@ -74,12 +74,17 @@ class IdBasedComputeTest {
         assertEquals("0", c.get("outline-width"));
     }
 
+    /**
+     * 横書きの箱の高さの内在サイズの語は算出値に残る（CSS Sizing 3 §3.2 の算出値は指定のまま。WPT css-sizing/parsing/*-height-computed）。
+     * 以前は auto・none に書き換えていて、上下の inset の間いっぱいに伸びる auto と、伸びない内在サイズ（{@code fit-content} の絶対配置の
+     * 箱）をレイアウトが見分けられなかった（M8-15）。
+     */
     @Test
-    void intrinsicKeywordsOnHeightsBehaveAsAutoAndNone() {
-        Map<String, String> c = compute("height", "min-content", "min-height", "Fit-Content(10px)", "max-height", "max-content");
-        assertEquals("auto", c.get("height"));
-        assertEquals("auto", c.get("min-height"));
-        assertEquals("none", c.get("max-height"));
+    void intrinsicKeywordsOnHeightsStayInTheComputedValue() {
+        Map<String, String> c = compute("height", "min-content", "min-height", "fit-content", "max-height", "max-content");
+        assertEquals("min-content", c.get("height"));
+        assertEquals("fit-content", c.get("min-height"));
+        assertEquals("max-content", c.get("max-height"));
     }
 
     /**

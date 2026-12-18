@@ -77,7 +77,8 @@ final class BlockFlow implements FormattingEngine {
         Assembled a;
         List<OutOfFlow.Pending> pend = new ArrayList<>();
         float insetL = g.bL + g.pL, insetT = g.bT + g.pT + spill;
-        if (legend == null && (text || (kids.hasInline() && !kids.hasBlock() && !kids.hasBlockInInline()))) {
+        // 流れの外の子はインラインの内容の項目（行の中の静的位置。M8-15）: 流れの中のブロックと float が無ければ行だけの流れ
+        if (legend == null && (text || (kids.hasInline() && !kids.hasInFlowBlock() && !kids.hasFloat() && !kids.hasBlockInInline()))) {
             InlineFlow.Result r = InlineFlow.layout(text ? List.of(node) : kids.toList(), st, text ? null : node.firstLine(), flowW, prior, inherited, 0,
                     childPct, s);
             lines = r.lines().length > 0 ? r.lines() : null;
@@ -110,9 +111,12 @@ final class BlockFlow implements FormattingEngine {
             // 独立した整形コンテキストの根は中の float を含んで高さを決める
             if (root && chunks.length == 1) a.contentH = Math.max(a.contentH, LayoutUnit.snap(a.chunkY[0] + floatBottom[0]));
             flow = chunks.length > 0 ? new ChunkedFlow(chunks, a.chunkY, a.firstStarted, collapseTop, a.carriedY) : null;
+            // 流れの箱が始まる前の静的位置は内容ボックスの上端が基準（最初の流れの箱の相殺した余白の分は下がらない。ChunkedFlow#y の先頭の子と同じ）
             for (int k = 0, first = 0; k < chunks.length; first += chunks[k++].frags.length) {
-                if (chunks[k].pending == null) continue;
-                for (OutOfFlow.Pending p : chunks[k].pending) pend.add(p.inFlow(insetL, insetT + a.chunkY[k], first));
+                OutOfFlow.Pending[] cp = chunks[k].pending;
+                if (cp == null) continue;
+                int lead = k < a.firstStarted ? cp.length : k == a.firstStarted ? chunks[k].leadPending : 0;
+                for (int i = 0; i < cp.length; i++) pend.add(flowStatic(cp[i], st, flowW, s).inFlow(insetL, insetT + (i < lead ? 0 : a.chunkY[k]), first));
             }
         }
         ColumnOutput rules = null;
@@ -173,6 +177,19 @@ final class BlockFlow implements FormattingEngine {
         if (marker == null) return out;
         return new LayoutFragment(node, space, w, h, ml, tp, tn, bp, bn, insetL, insetT, through, flow, lines, up,
                 OutsideMarker.prepend(marker, oof), own, floatsOut, rules);
+    }
+
+    /**
+     * ブロックの流れの子の間に置いた流れの外の箱 {@code p}（{@link ChunkBuilder#addOutOfFlow}。次の子の番号を持つ）の静的位置の横（CSS 2.2
+     * §10.3.7 の仮の箱。M8-15）: 元がインライン水準の箱は空の行の揃え（{@code text-align}）の位置、ブロック水準の箱は内容ボックスの始めの辺。
+     * 持ち主 {@code st} の {@code direction} が rtl なら点は箱の右の辺。揃えは持ち主のスタイルが決めるので、使い回したチャンクの点にも毎回掛ける
+     * （チャンクは揃えを持たない）。
+     */
+    private static OutOfFlow.Pending flowStatic(OutOfFlow.Pending p, Style st, float flowW, LayoutSession s) {
+        if (p.next() < 0) return p;
+        boolean rtl = st.facts.rtl;
+        float x = InlineItems.originallyInline(p.box()) ? LineAlign.of(st).offset(false, flowW, 0) : rtl ? flowW : 0;
+        return x == 0 && !rtl ? p : p.at(p.x() + x, p.y(), rtl);
     }
 
     /**
@@ -277,8 +294,12 @@ final class BlockFlow implements FormattingEngine {
         for (BoxNode child : kids.toList()) {
             if (child.kind == BoxKind.NONE || child == skip) continue; // skip: fieldset の描画される legend
             if (child.outOfFlowPositioned()) {
-                flushRun(st, run, seg, base, pct.percentHeightBase, b, exc, s);
-                seg = 0;
+                // インラインの連なりの中・前の流れの外の箱は行の項目（行を割らず、静的位置は行の中。元がインライン水準なら連なりを始める。
+                // CSS 2.2 §10.3.7 の仮の箱。M8-15）。ブロックの間の元がブロック水準の箱は流れの位置
+                if (!run.isEmpty() || InlineItems.originallyInline(child)) {
+                    run.add(child);
+                    continue;
+                }
                 b.addOutOfFlow(child);
                 continue;
             }

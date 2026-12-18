@@ -939,6 +939,19 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **費用**: レイアウトの確保 77 → 38 KB/フレーム（`FineProfileMain scroll surface_test.html`・脱出解析を切る）。`costGate` は `surface_test.html` の 6 行・`animation_test.html` の hover の 2 行が許容の外まで下がり、測った値（2〜3 回の平均）へ締めた。`hud_test.html text`・`voidwave.html text` は前の版でも 27.4〜27.5 KB・49.0〜49.2 KB で下限の際にあったので、6〜7 回の平均（27,420 B・49,132 B）へ締めた。
 **検証**: `:core:test` 全件・直列の `costGate`・`memoryAndLatencyGate`・`:core:wptTiers`（増減 0）・`FrameOracle`（`-Dverify.oracle=true`）・`:mod:test`。
 
+<a id="m8-15"></a>
+
+#### M8-15　流れの外の箱の静的位置と縦書きの絶対配置
+
+**到達点（2026-12-19）**
+**原因の切り分け**: 縦書きの abs-pos 224 件の多くは §1.1 の P1（行の中の静的位置）とは別の 2 つの原因だった。①UA の余白が物理のプロパティ（`p { margin: 1em 0 }`）で、縦書きの文書では余白が上下に付き、試験の想定（ブロックの向き＝横）とずれた ②宣言した `height:auto` を inset の間に伸ばさなかった。②は、高さの `min-content`・`max-content`・`fit-content` を算出値で `auto`・`none` に書き換える処理（`ValueComputer#computeBlockSizeKeywords`）と組で偶然の合格を作っていた（伸ばす条件を「キーワードでない」にすると、書き換えた `auto` が伸びて 25 本が外れた）。書き換えは情報を失う最初の境界なので消し、内在のキーワードは伸ばさず `auto` だけを伸ばす。
+**直した境界**: 行の組み立て（`InlineLineBuilder` の委譲 `LineOof`）は、直接の流れの外の箱の静的位置を行を閉じるときに決める: 元の `display`（ブロック化の前。`InlineItems#originallyInline`）がインラインなら行の揃えと float を避けた端を足した文字の直後、ブロック水準なら行の始め（float を無視）で、文字の後ろなら次の行の上端。rtl では静的な点を箱の右端に合わせる（`OutOfFlow.Pending#at`。幅 0 の区域で `alignX=1`）。`BlockFlow` は流れの外の子だけでは流れを混ぜた道にせず（行を分けない）、インラインの並びの中の OOF を並びに残す。塊の流れでは、最初の子の前に積んだ静的位置（`FlowChunk#leadPending`）を塊の位置で動かさない（最初の子の上の余白の上に置く）。`BoxSizing#heightFromInsets` は置換要素を伸ばさない（§10.6.5）。`absoluteStartMargin` は rtl の過剰制約で `left` を無視する（§10.3.7）。
+**UA の余白**: `ua.css` の `p`・見出し・リスト・`blockquote`・`figure`・`dd`・`hr`・`fieldset`・`legend` の余白と詰め物を HTML の仕様どおり論理プロパティにした。要素の大半が論理の宣言を持つので、作業表の論理の宣言（論理 54 プロパティと写し先の書いた順の密な配列。要素ごとに約 640 B）を疎な列 `LogicalDecls` にし、継承し直しの印を「何でも解き直す `OTHER`」から親の `writing-mode`・`direction` だけに依る `WRITING` に分けた（値の印〈`em`・`var()`・`inherit` ほか〉は物理の宣言と同じ規則で論理の値からも取る。`WRITING` を外す変異は `ReinheritOracleTest` が落とす）。`costGate` の `showcase inherited` は UA の変更だけで +6.8%（許容の外）だったが、2 つで HEAD と同じ（202,806 B 対 HEAD 202,970 B）になった。
+**WPT**: 段 1 は 10,986 → 11,288（+302・後退 0。css-writing-modes +241〈abs-pos 6 → 207 / 283〉・CSS2 +36〈positioning +30〉・css-position +10〈static-position 5 → 14〉・css-borders +6・css-grid +4・css-text +4・css-box +1）、段 2 は 1,071 → 1,077（+6）。`<script>` の印の 2 本（`CSS2/abspos/hypothetical-box-dynamic`・`css-position/position-absolute-dynamic-static-position-inline`）は外れた（JS を走らせないので動かす前の正しい位置になった。数えない）。構文・算出値は +16（高さの内在のキーワードの算出値）。
+**残り**: 縦書きの abs-pos 76 件（`-icb-` 24 は `<object>` の HTML の埋め込み、ルートが vertical-rl の約 25 は初期の包含ブロックの書字方向〈M8-18〉、`orthogonal-root-resize-icb` 7）。css-align/abspos と flex・grid の静的位置の揃え（M8-19）。`OutOfFlow.layout` の rtl は包含ブロックでなく箱の `direction`。塊の上の余白が親と潰れる流れの先頭の静的位置は、記録した y を使う。
+**試験**: `OutOfFlowStaticPositionTest`（12 件。中央揃えの空の行・左の float の横・文字の後ろのインラインとブロック・行を分けない・float を無視するブロック・rtl の右端・ブロックの間の揃え・最初の子の余白の上・宣言した `auto` と内在の高さ・rtl の過剰制約。HEAD では 9 件が落ちる）・`IdBasedComputeTest#intrinsicKeywordsOnHeightsStayInTheComputedValue`。
+**検証**: `:core:test` 全件・直列の `costGate`（基準値は変えない）・`memoryAndLatencyGate`・`:mod:test`・`:core:wptTiers`（上の増減）。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）

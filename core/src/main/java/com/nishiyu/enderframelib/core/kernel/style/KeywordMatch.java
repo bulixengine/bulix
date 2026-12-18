@@ -15,12 +15,4 @@ public final class KeywordMatch {
         while (e > s && value.charAt(e - 1) <= ' ') e--;
         return e - s == lowerKeyword.length() && value.regionMatches(true, s, lowerKeyword, 0, e - s);
     }
-
-    /** {@code value.trim().toLowerCase().startsWith(lowerPrefix)} と同じ。{@code value} が null なら false。 */
-    public static boolean trimmedStartsWithIgnoreCase(String value, String lowerPrefix) {
-        if (value == null) return false;
-        int s = 0, e = value.length();
-        while (s < e && value.charAt(s) <= ' ') s++;
-        return value.regionMatches(true, s, lowerPrefix, 0, lowerPrefix.length());
-    }
 }
