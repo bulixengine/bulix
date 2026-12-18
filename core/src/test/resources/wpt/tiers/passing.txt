@@ -10209,6 +10209,7 @@ css/css-text/overflow-wrap/overflow-wrap-001.html
 css/css-text/overflow-wrap/overflow-wrap-002.html
 css/css-text/overflow-wrap/overflow-wrap-004.html
 css/css-text/overflow-wrap/overflow-wrap-anywhere-001.html
+css/css-text/overflow-wrap/overflow-wrap-anywhere-002.html
 css/css-text/overflow-wrap/overflow-wrap-anywhere-003.html
 css/css-text/overflow-wrap/overflow-wrap-anywhere-005.html
 css/css-text/overflow-wrap/overflow-wrap-anywhere-006.html
@@ -10220,6 +10221,7 @@ css/css-text/overflow-wrap/overflow-wrap-anywhere-011.html
 css/css-text/overflow-wrap/overflow-wrap-anywhere-fit-content-001.html
 css/css-text/overflow-wrap/overflow-wrap-anywhere-inline-001.html
 css/css-text/overflow-wrap/overflow-wrap-break-word-001.html
+css/css-text/overflow-wrap/overflow-wrap-break-word-002.html
 css/css-text/overflow-wrap/overflow-wrap-break-word-003.html
 css/css-text/overflow-wrap/overflow-wrap-break-word-005.html
 css/css-text/overflow-wrap/overflow-wrap-break-word-006.html
@@ -10380,11 +10382,18 @@ css/css-text/text-transform/text-transform-upperlower-102.html
 css/css-text/text-transform/text-transform-upperlower-103.html
 css/css-text/text-transform/text-transform-upperlower-104.html
 css/css-text/white-space/break-spaces-001.html
+css/css-text/white-space/break-spaces-002.html
+css/css-text/white-space/break-spaces-003.html
 css/css-text/white-space/break-spaces-004.html
 css/css-text/white-space/break-spaces-005.html
 css/css-text/white-space/break-spaces-006.html
+css/css-text/white-space/break-spaces-007.html
 css/css-text/white-space/break-spaces-009.html
+css/css-text/white-space/break-spaces-010.html
 css/css-text/white-space/break-spaces-011.html
+css/css-text/white-space/break-spaces-before-first-char-001.html
+css/css-text/white-space/break-spaces-before-first-char-002.html
+css/css-text/white-space/break-spaces-before-first-char-003.html
 css/css-text/white-space/break-spaces-before-first-char-007.html
 css/css-text/white-space/break-spaces-before-first-char-008.html
 css/css-text/white-space/break-spaces-before-first-char-009.html
@@ -10392,6 +10401,7 @@ css/css-text/white-space/break-spaces-before-first-char-010.html
 css/css-text/white-space/break-spaces-before-first-char-011.html
 css/css-text/white-space/break-spaces-before-first-char-012.html
 css/css-text/white-space/break-spaces-before-first-char-013.html
+css/css-text/white-space/break-spaces-before-first-char-014.html
 css/css-text/white-space/break-spaces-before-first-char-016.html
 css/css-text/white-space/break-spaces-before-first-char-017.html
 css/css-text/white-space/break-spaces-before-first-char-018.html
@@ -10428,6 +10438,8 @@ css/css-text/white-space/break-spaces-with-ideographic-space-006.html
 css/css-text/white-space/break-spaces-with-ideographic-space-007.html
 css/css-text/white-space/break-spaces-with-ideographic-space-008.html
 css/css-text/white-space/break-spaces-with-ideographic-space-009.html
+css/css-text/white-space/break-spaces-with-overflow-wrap-001.html
+css/css-text/white-space/break-spaces-with-overflow-wrap-002.html
 css/css-text/white-space/break-spaces-with-overflow-wrap-003.html
 css/css-text/white-space/break-spaces-with-overflow-wrap-004.html
 css/css-text/white-space/break-spaces-with-overflow-wrap-005.html
@@ -10436,6 +10448,7 @@ css/css-text/white-space/break-spaces-with-overflow-wrap-007.html
 css/css-text/white-space/break-spaces-with-overflow-wrap-008.html
 css/css-text/white-space/break-spaces-with-overflow-wrap-009.html
 css/css-text/white-space/break-spaces-with-overflow-wrap-010.html
+css/css-text/white-space/break-spaces-with-word-break-001.html
 css/css-text/white-space/control-chars-000.html
 css/css-text/white-space/full-width-leading-spaces-001.html
 css/css-text/white-space/full-width-leading-spaces-002.html
