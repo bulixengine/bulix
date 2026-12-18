@@ -38,8 +38,11 @@ if ($null -eq $java) { $problems += "java is not on PATH (install a JDK 21 or ne
 $node = Get-Command node -ErrorAction SilentlyContinue
 if ($null -eq $node) { $problems += "node is not on PATH (install Node.js 22 or newer)" }
 if (-not (Test-Path $Bash)) { $problems += "Git Bash not found at $Bash (install Git for Windows or pass -Bash <path to bash.exe>)" }
-$chrome = if ($env:CHROME_BIN) { $env:CHROME_BIN } else { "C:/Program Files/Google/Chrome/Application/chrome.exe" }
-if (-not (Test-Path $chrome)) { $problems += "Chrome not found at $chrome (install Chrome or set CHROME_BIN)" }
+# Chrome: CHROME_BIN, else the machine-wide install, else the per-user install (%LOCALAPPDATA%). The Chrome side reads CHROME_BIN
+$chromeCandidates = @("C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe", (Join-Path $env:LOCALAPPDATA "Google/Chrome/Application/chrome.exe"))
+$chrome = if ($env:CHROME_BIN) { $env:CHROME_BIN } else { $chromeCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+if (-not $chrome -or -not (Test-Path $chrome)) { $problems += "Chrome not found (looked at CHROME_BIN and $($chromeCandidates -join ", "); install Chrome or set CHROME_BIN)" }
+else { $env:CHROME_BIN = $chrome }
 if ($null -ne $node) {
     $nv = (& node --version).Trim()
     if ([int]($nv.TrimStart('v').Split('.')[0]) -lt 22) { $problems += "Node.js $nv is too old (22 or newer: the Chrome side uses the built-in WebSocket)" }

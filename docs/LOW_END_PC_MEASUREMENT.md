@@ -20,7 +20,7 @@
 | Git for Windows | Git Bash が `C:\Program Files\Git\bin\bash.exe` に入る（別の場所なら `-Bash <bash.exe のパス>`） | `git --version` |
 | JDK | 21 以上（`java` が PATH にある） | `java -version` |
 | Node.js | 22 以上（Chrome の側が組み込みの WebSocket を使う） | `node --version` |
-| Google Chrome | 安定版（既定の場所。別の場所なら環境変数 `CHROME_BIN`） | `chrome://version` |
+| Google Chrome | 安定版。`C:\Program Files`・`C:\Program Files (x86)`・ユーザー単位（`%LOCALAPPDATA%\Google\Chrome\Application`）の順に探す。別の場所なら環境変数 `CHROME_BIN` | `chrome://version` |
 | ディスク | 空き 5 GB 程度（Gradle の取得とビルド） | — |
 | ネットワーク | 初回の Gradle の取得だけ | — |
 
@@ -53,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File scripts\lowend-measure.ps1 -Smoke
 powershell -ExecutionPolicy Bypass -File scripts\lowend-measure.ps1
 ```
 
-- 所要時間の目安: 開発機（Core i9-12900K・71 場面）で **約 48 分**（表示の照合 4 分＋交互の計測 1 回 15 分 × 3）。低性能 PC ではその 2〜3 倍（1.5〜2.5 時間）を見込む。途中で止めずに待つ。
+- 所要時間の目安: 開発機（Core i9-12900K・71 場面）で **約 48 分**（表示の照合 4 分＋交互の計測 1 回 15 分 × 3）。低性能 PC ではその 1.5〜3 倍（1〜2.5 時間）を見込む（2026-12-18 の Surface Pro 8〔i7-1185G7・Iris Xe〕は 72 分）。途中で止めずに待つ。
 - 進み具合は出力のディレクトリの `progress.txt` に追記される（`pair check done`＝表示の照合の終わり、`pair rep N done`＝N 回目の終わり、`all done`＝全部の終わり）。
 - 時間が足りないときは、GPU 描画だけに絞れる（CPU 描画の写しを省く。40 場面で所要は 6 割ほど）:
 
