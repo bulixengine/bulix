@@ -123,8 +123,8 @@ class TransformTreeTest {
         for (String id : new String[]{"outer", "mid", "inner"}) layers.put(id, SceneQuery.locateById(c.scene, still, id).layer());
         TransformTree[] tree = {TransformTree.STATIC};
         ScrollState scroll = new ScrollState();
-        BoxLayoutQuery cssom = new BoxLayoutQuery(scroll, () -> { }, () -> tree[0], null);
-        cssom.update(c.scene, null, W, H);
+        BoxLayoutQuery cssom = new BoxLayoutQuery(scroll, () -> { },
+                () -> new BoxLayoutQuery.Frame(c.scene, PropertyTrees.of(scroll.offsets(), W, H, tree[0]), null), null);
         int checked = 0;
         for (int round = 0; round < 100; round++) {
             poses.clear();
@@ -140,7 +140,6 @@ class TransformTreeTest {
             PropertyTrees props = PropertyTrees.of(scroll.offsets(), W, H, tree[0]);
             // カリングしたまま: 動いている姿勢が包含矩形の外へ出ても、曲線を持つ節から根までは木の外す層の列が飛ばさない（M3d-7）
             SceneHitTest.Context ctx = SceneHitTest.Context.of(props, null, true);
-            cssom.invalidateDynamic();
             for (String id : new String[]{"inner", "mid"}) {
                 float[] rect = cssom.boundingRect(c.el(id));
                 assertNotNull(rect, id);

@@ -870,6 +870,18 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 **検証**: `:core:test`・`:core-gl:test`・`:core-vulkan:test` 全件（既知の揺れの `DemuxFeedTest` だけ 1 度落ち、単独で 2 回緑）、直列の `costGate`（62 行 OK）・`memoryAndLatencyGate` OK、`:mod:runGameTestServer`（5 件）。HEAD と交互 A/B（`ab-gate.ps1`・3 回の中央値）は showcase hover CPU +0.5%・showcase text +2.9%・large-list hover −3.6%・voidwave hover +1.7%（揺れの内）。`:mod:test` は全件緑。**M8-23 の後退の修正**: `ServerClientLayoutParityTest#serverMutationsAndClientOperationsRenderTheSame`（seed 2・step 41）が `4eaaca96` から落ちていた（親 `ab9a8912` は緑）。原因はビューポートの窓（M8-23 ①で根も窓を持つ）: 一から組んだ版は窓と帯（600＋600 px）の外にある閉じた `<details>`（y = 1219）の `<summary>` を組まず、差分で組んだ版は前に窓の中で組んだ層を使い回して持つ。画面の画素は同じで、M8-23 が `ChildPatchTest`・`SceneEmitterIncrementalTest` を帯より高いビューへ移したときにこの MOD の試験が漏れていた。一覧の全体を比べる 2 件は文書より高いビュー（8,000 px）で開き、窓のある 600 px では画面に掛かる項目（絶対座標）だけを比べる `#theVisibleViewportStaysInParityWhileTheDocumentOutgrowsTheWindow` を足した（6 つの種・60 手。項目が 20 以下なら落ちる）。
 
+<a id="m8-21"></a>
+
+#### M8-21　変更の直後の位置の問い
+
+**到達点（2026-12-18。完了）**　**スパイクの判定**: 断片から答えると、シーンが持つ位置の規則（スクロールの木・sticky・流れの外の基準 `OofBase`・変形・段組の切り出し）を問いの側に写すことになる（§5 の 7 の 2 本の経路）。シーンまで組んで同じ `SceneQuery` で答える。
+**経路**: `EngineView#flushInvalidation` の中身を `buildPending`（採用した規則・止まった補間の重ねの文脈・台帳の凍結・`flushFrozen`・補間の表の公開）に分け、フレームと問いの両方が呼ぶ。問いの面は `EngineView#queryFrame` が `LogicLoop#read` で選ぶ（ホストが `EngineView#logicLoop` で結ぶ。結ばないビューは呼び手が論理のスレッド）: 論理のスレッドの上は `settledFrame`（フレームの段の中〈`framing`〉と問いの組み立ての中〈`answering`〉は組まない）、ほかのスレッドは確定したフレームの `SceneSource`。組むのは台帳にスクロール量以外の変更（`ChangeLedger#pendingOtherThan`）・`RESTYLE` 以上の要求・採用した規則の変化があるときだけ。
+**フレームに残したもの**: MutationObserver の配達・`scroll` イベント・減速するスクロールと時刻で進む補間（`advanceAnimations`）・確定（`commitFrame`）。観測者への知らせは問いの組み立ての中では `layoutUnnotified` に積み、次の `flushInvalidation` が 1 度渡す（`notifyLayout`。`publishLayoutToDom` は消した）。問いの前に組んだ後は台帳が空なので、`StandaloneHost#currentWake` は `EngineView#builtAhead` も起床の条件に読む（MOD はフレームの頼み `frameRequested` が残るので確定する）。フレームの外の組み立てが始めた遷移は保留の開始で、次のフレームの時刻に 1 度だけ始まる。
+**道で引く**: `BoxLayoutQuery` はシーン・シート・ビューポートの欄と索引（`index`・`update`・`invalidateDynamic`）を消し、問いごとに面 `BoxLayoutQuery.Frame` を受け取る。`SceneQuery#locate(scene, trees, path, number)` は節の番号（ホストの `BoxLayoutQuery#locate` が `HtmlNode#hasNodeId`・`nodeId` で読む。描画の型は DOM を読まない）を含まないチャンク・層へ下りない（組んでいないチャンクを持つ部分木は番号の範囲を持たないので、従来どおり箱の木 `mayHold` で絞る）。`locateByNodeId` も同じ範囲で絞る。`SceneQuery#indexElements` は消した（全部を巡るフォーカスの `indexAllElements` は残す）。
+**スクロールの口**: `FrameRequests#reposition(boolean other)` のスクロール以外の位置の更新の印（`nonScrollRepositionPending`。2026-11-03 の `f4279a2a` から）を消し、CSSOM の `scrollTo`・`scrollIntoView` はホイールと同じスクロール量だけの更新にした（アンカーの追従・窓の移動は `flushFrozen` が従来どおり見る）。
+**費用**: HEAD と交互 A/B（子 JVM・3 回ずつの中央値。560px の容器の 16,000 行の表・CPU・1 スレッド）で、`setScrollTop`・`getBoundingClientRect`・1 フレームは 17.77 → 0.066 ms・9.57 MB → 2.6 KB。1 行の高さの変更と問いと 1 フレームは 47.8 → 34.1 ms・54.4 → 49.6 MB（残りは表の組み直し。M8-22）。
+**試験**: `CssomAfterChangeTest`（10 件）。仕事の中の高さの変更・追加・削除・`offsetParent`・変形・スクロールの口・`scrollHeight`・段組の容器と最後の列の要素が次のフレームの後と一致、続けて読む問いは再スタイル・整形・シーンが 0、ResizeObserver は仕事の中で呼ばれず次のフレームで 1 度・確定はフレーム・`needsFrame` が真、遷移は次のフレームに 1 度、ワーカーの論理ではほかのスレッドが確定したフレームの値、40 手の読み書きを交互に並べて書くたびに一から組んだ面（`FrameOracle#freshCopy`）と照合、1,000 行と 16,000 行の表の確保（3.9 KB / 回で同じ）。組まない変異で 9 件、全層の索引を戻す変異で確保の 1 件（6.3 / 100 MB）が落ちることを確かめた。既存の試験は `CssomViewTest`・`TransformTreeTest`（面の口へ）、`SceneQueryTest`・`ScrollTreeTest`（索引の代わりに道。`ScrollTreeTest` は乱数のスクロールで道と全要素の索引が一致することも見る）。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）

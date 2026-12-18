@@ -101,12 +101,13 @@ class ScrollTreeTest {
             PropertyTrees props = PropertyTrees.of(scroll.offsets(), W, H);
             String what = "round " + round;
 
-            Map<HtmlNode, SceneLocation> query = SceneQuery.indexElements(c.scene, props);
+            Map<HtmlNode, SceneLocation> query = SceneQuery.indexAllElements(c.scene, props);
             Map<HtmlNode, float[]> placed = placedPositions(c.scene, props);
             Map<HtmlNode, float[]> listed = listedPositions(c.scene, props);
             for (String id : ids) {
                 HtmlElement el = c.el(id);
                 SceneLocation q = query.get(el);
+                assertEquals(q, com.nishiyu.enderframelib.common.BoxLayoutQuery.locate(c.scene, props, el), what + " #" + id + " 番号の範囲で絞った道（M8-21）");
                 assertNotNull(q, what + " #" + id);
                 float[] p = placed.get(el), l = listed.get(el);
                 assertNotNull(p, what + " #" + id + " の置き場所");

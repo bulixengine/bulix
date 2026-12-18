@@ -131,6 +131,17 @@ public final class EngineView implements AutoCloseable {
     private ImageProvider images = ImageProvider.standard();
     /** CSSOM View のレイアウト結果の読み口（文書が生きている間に作る）。 */
     private BoxLayoutQuery boxLayoutQuery;
+    /**
+     * このビューの論理のスレッド（ホストが結ぶ。{@link #logicLoop}）。CSSOM の問いがその上から来たかを見分ける（M8-21）。無ければ呼び手が
+     * 論理のスレッド（ビューを直に動かすテスト・道具）。
+     */
+    private LogicLoop logic;
+    /** CSSOM の問いの前に組んだ最中か（観測者へは知らせず、次のフレームに回す。M8-21）。 */
+    private boolean answering;
+    /** 問いの前に組んだシーンの知らせを、まだ観測者へ渡していないか（次のフレームが渡す。M8-21）。 */
+    private boolean layoutUnnotified;
+    /** 問いの前に組んだ結果を、まだフレームに出していないか（ホストの起床の条件。次の {@link #flushInvalidation} が下ろす。M8-21）。 */
+    private volatile boolean builtAhead;
 
     /** ホストのフックの無いビュー（スタンドアロンのテスト・道具）。 */
     public EngineView(String sessionId) {
@@ -383,7 +394,7 @@ public final class EngineView implements AutoCloseable {
 
     /** シーン内の要素 {@code node} の解決済み位置・大きさ（無ければ null）。 */
     public SceneLocation locate(HtmlNode node) {
-        return SceneQuery.locate(v3.scene(), propertyTrees(), BoxLayoutQuery.pathOf(node));
+        return BoxLayoutQuery.locate(v3.scene(), propertyTrees(), node);
     }
 
     /** DOM の {@code id} 属性（または節の鍵）が {@code id} の要素の、シーンの上の解決済みの位置・大きさ（無ければ null）。 */
@@ -447,11 +458,8 @@ public final class EngineView implements AutoCloseable {
         this.document = document;
         if (document != null && document.root instanceof HtmlDocument live) {
             live.setInteractionState(interactionState);
-            if (boxLayoutQuery == null) { // スクロール以外の位置の更新。境界の矩形は当たり判定と同じ変形の木の姿勢（補間の途中を含む）で変形する
-                boxLayoutQuery = new BoxLayoutQuery(scrollState, () -> requests.reposition(true), () -> {
-                    PropertyTrees p = propertyTrees();
-                    return p != null ? p.transform : null;
-                }, smoothScrolls);
+            if (boxLayoutQuery == null) { // スクロールの口はスクロール量だけの更新（ホイールと同じ）。面は問いのスレッドで選ぶ（M8-21）
+                boxLayoutQuery = new BoxLayoutQuery(scrollState, requests::reposition, this::queryFrame, smoothScrolls);
             }
             live.setLayoutQuery(boxLayoutQuery);
             edits.attach(live, host);
@@ -508,13 +516,70 @@ public final class EngineView implements AutoCloseable {
         v3Frame(true);
     }
 
-    /** CSSOM View が読むシーンを差し替え、ResizeObserver / IntersectionObserver へ知らせる。 */
-    private void publishLayoutToDom() {
-        DisplayScene scene = v3.scene();
-        if (boxLayoutQuery == null || document == null || scene == null) return;
-        boxLayoutQuery.update(scene, document.sheet, rootW, rootH);
-        if (document.root instanceof HtmlDocument live) live.notifyLayoutObservers();
+    /**
+     * ResizeObserver / IntersectionObserver へ知らせる（シーンを組み直した・見える範囲が変わった）。CSSOM の問いの前に組んだときは知らせず、次の
+     * フレームに回す（M8-21。知らせはフレームの段で 1 度）。
+     */
+    private void notifyLayout() {
+        if (document == null || !(document.root instanceof HtmlDocument live) || !v3.hasScene()) return;
+        if (answering) {
+            layoutUnnotified = true;
+            return;
+        }
+        layoutUnnotified = false;
+        live.notifyLayoutObservers();
     }
+
+    /**
+     * このビューの論理のスレッドを結ぶ（ホストの口。M8-21）。CSSOM の問いは、その上（呼び手のスレッドで回す論理が空いているときの呼び手を含む）
+     * からなら未反映の変更を組んでから、ほかのスレッドからなら確定したフレームから答える。
+     */
+    public void logicLoop(LogicLoop loop) { logic = loop; }
+
+    /**
+     * CSSOM の問いに答える面（M8-21。決定 DP）: 論理のスレッドの上なら、未反映の変更をフレームと同じ経路で組んだ今のシーンと木。ほかのスレッドなら
+     * 確定したフレームのシーンと木。シーンがまだ無ければ null。
+     */
+    BoxLayoutQuery.Frame queryFrame() {
+        LogicLoop l = logic;
+        return l == null ? settledFrame() : l.read(this::settledFrame, this::committedQueryFrame);
+    }
+
+    /** 論理のスレッドの問いの面: 台帳・予約に組んでいない変更があれば、先に組む（フレームの段の中の問いは組み立ての途中なので組まない）。 */
+    private BoxLayoutQuery.Frame settledFrame() {
+        Document doc = document;
+        if (doc == null || doc.root == null) return null;
+        if (!framing && !answering && v3.hasScene() && changedForQuery(doc)) {
+            answering = true;
+            try {
+                buildPending();
+            } finally {
+                answering = false;
+            }
+            builtAhead = true;
+        }
+        DisplayScene s = v3.scene();
+        return s == null ? null : new BoxLayoutQuery.Frame(s, propertyTrees(), doc.sheet);
+    }
+
+    /**
+     * 問いの前に組む変更があるか: スクロール量だけの変化は組まない（位置は今のスクロール量の木で読む）。台帳のほかの変化・全体の組み直しの要求・
+     * 採用した規則の変化は組む。
+     */
+    private boolean changedForQuery(Document doc) {
+        return requests.level().ordinal() > InvalidationLevel.REPOSITION.ordinal()
+                || interactionState.changeLedger().pendingOtherThan(ChangeKind.SCROLL) || doc.adoptedRulesChanged();
+    }
+
+    /** ほかのスレッドの問いの面: 最後に確定したフレーム（まだ無ければ null）。 */
+    private BoxLayoutQuery.Frame committedQueryFrame() {
+        RenderFrame f = committed;
+        Document doc = document;
+        return f == null || f.scene() == null ? null : new BoxLayoutQuery.Frame(f.scene().scene(), f.scene().properties(), doc != null ? doc.sheet : null);
+    }
+
+    /** 問いの前に組んだ結果を、まだフレームに出していないか（ホストはこれも起床の条件に入れる。M8-21）。 */
+    public boolean builtAhead() { return builtAhead; }
 
     // ------------------------------------------------------------------
     // 大きさと無効化の要求
@@ -569,7 +634,7 @@ public final class EngineView implements AutoCloseable {
      * スクロール量だけが変わった更新を要求する。シーンは作り直さず、スクロールコンテナの中身の節を動かして済ませる
      * （範囲を越える・ほかに変化がある・アンカーが追従するときは、作り直す）。
      */
-    public void requestScrollReposition() { requests.reposition(false); }
+    public void requestScrollReposition() { requests.reposition(); }
 
     /**
      * ビューポートの大きさの変更を予約する。同じフレームに何度呼ばれても反映は描画キューで 1 回にまとめ、連続したリサイズ中はレイアウトの重さに
@@ -603,27 +668,40 @@ public final class EngineView implements AutoCloseable {
             else if (s.isConnected()) s.dispatchEvent(new com.nishiyu.enderframelib.core.dom.node.CoreUIEvent("scroll", false, false, 0));
         }
         scrolledNow.clear();
+        // 時間で動くスタイル（opacity / transform / 色以外のトランジションと @keyframes）を進める。動いているうちは毎フレーム再スタイル
+        if (interactionState.advanceAnimations(nowMs())) requestRestyle();
+        framing = true;
+        try {
+            buildPending();
+        } finally {
+            framing = false;
+        }
+        builtAhead = false;
+        // 監視を始めた観測者へ最初の 1 回と、CSSOM の問いの前に組んだシーンの知らせを渡す（このフレームで組み直したなら notifyLayout が渡し済み）
+        if (live != null && (layoutUnnotified || live.layoutObserversAdded())) notifyLayout();
+    }
+
+    /**
+     * 台帳と予約の変更を組む 1 本の経路（フレームの段 {@link #flushInvalidation} と、論理のスレッドの CSSOM の問いの前 {@link #settledFrame}。M8-21）:
+     * 採用した規則・止まった補間の重ねの文脈を台帳へ入れて凍結し、再スタイル・レイアウト・シーンを済ませ、補間の表を公開する。フレームの外
+     * （問いの前）の組み立てが始めた補間は次のフレームの時刻に始める（{@link #v3Frame}）。
+     */
+    private void buildPending() {
         if (document.adoptedRulesChanged()) { // Java から規則が採用された（HtmlDocument#adoptStyleRules）: シートを作り直して全体を解き直す
             document.rebuildSheet(rootW, rootH, devicePixelRatio);
             interactionState.invalidateAll();
             markInvalidation(InvalidationLevel.RELAYOUT);
         }
-        // 時間で動くスタイル（opacity / transform / 色以外のトランジションと @keyframes）を進める。動いているうちは毎フレーム再スタイル
-        if (interactionState.advanceAnimations(nowMs())) requestRestyle();
         ChangeLedger ledger = interactionState.changeLedger();
         v3.beforeFreeze(interactionState, document.sheet);
-        // 時刻が進んで止まった・終わった補間の節は重ねの文脈を出る（M3g-7）: 変わった節を台帳へ足し、この世代の組み立てが箱を作り直す
-        framing = true;
         try {
+            // 時刻が進んで止まった・終わった補間の節は重ねの文脈を出る（M3g-7）: 変わった節を台帳へ足し、この世代の組み立てが箱を作り直す
             v3.stackingMotion(stackingSource.get(), ledger);
             ledger.freeze(); // 変更台帳を凍結（時間で動くスタイルの印も、この世代に入るよう進めたあとで）。変化は全て台帳から読む
             flushFrozen();
         } finally {
-            framing = false;
-            interactionState.publishMotion(); // このフレームの補間を不変の表にして公開する（M9-4 ③ の 1・⑦）
+            interactionState.publishMotion(); // 組んだ補間を不変の表にして公開する（M9-4 ③ の 1・⑦）
         }
-        // 監視を始めた観測者へ最初の 1 回を知らせる（シーンを組み直したフレームは publishLayoutToDom が知らせ済み）
-        if (live != null && live.layoutObserversAdded() && v3.hasScene()) live.notifyLayoutObservers();
     }
 
     /** 次のフレームで観測者へ渡すものがあるか（MutationObserver の記録・最初の知らせを待つ交差と大きさの観測者）。 */
@@ -706,16 +784,14 @@ public final class EngineView implements AutoCloseable {
         }
         paintVersion++;
         v3.takeScrollChange(scrollState); // 組み直したシーンは今のスクロール量で描く
-        publishLayoutToDom();
+        notifyLayout();
     }
 
-    /** シーンを組み直さずにスクロール量だけが変わった（中身の節の移動は描画器が足す）: 描く絵の版を進め、CSSOM の位置を古くする。 */
+    /** シーンを組み直さずにスクロール量だけが変わった（中身の節の移動は描画器が足す）: 描く絵の版を進める。 */
     private void scrolled() {
         if (!v3.takeScrollChange(scrollState)) return; // スクロールコンテナが動いていない
         paintVersion++;
-        if (boxLayoutQuery != null) boxLayoutQuery.invalidateDynamic();
-        // 見えている範囲が変わった: 交差の観測者へ知らせる（大きさの観測者は変わらないので知らせない）
-        if (document != null && document.root instanceof HtmlDocument live) live.notifyLayoutObservers();
+        notifyLayout(); // 見えている範囲が変わった: 交差の観測者へ知らせる（大きさの観測者は変わらないので知らせない）
     }
 
     /** 診断: スクロールだけの更新をシーンを組み直さずに済ませた回数（このビュー）。 */
@@ -749,6 +825,7 @@ public final class EngineView implements AutoCloseable {
         userPaintOffsets = PaintOffsets.EMPTY;
         committed = null;
         drawn = null;
+        builtAhead = layoutUnnotified = false;
         hits.forget();
         paintVersion++;
         if (document != null && document.root instanceof HtmlDocument live) live.setDomChangeListener(null);

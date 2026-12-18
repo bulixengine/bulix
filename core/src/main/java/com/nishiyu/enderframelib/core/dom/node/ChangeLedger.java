@@ -137,6 +137,16 @@ public final class ChangeLedger {
         return false;
     }
 
+    /**
+     * 凍結の前の追記に、種別 {@code kind} 以外の変更があるか（あふれも含む）。CSSOM の問いが、スクロール量だけの変化なら組まずに答える
+     * （M8-21）。
+     */
+    public synchronized boolean pendingOtherThan(ChangeKind kind) {
+        if (overflow) return true;
+        for (int i = 0; i < count; i++) if (kinds[i] != kind.ordinal()) return true;
+        return false;
+    }
+
     /** 凍結前の追記の種別の並び（観測・テスト用）。 */
     public synchronized ChangeKind[] pendingKinds() {
         ChangeKind[] all = ChangeKind.values(), out = new ChangeKind[count];

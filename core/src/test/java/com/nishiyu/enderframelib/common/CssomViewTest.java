@@ -43,14 +43,14 @@ public class CssomViewTest {
             doc = compiler.parseDocument(html, "", W, H);
             live = (HtmlDocument) doc.root;
             live.setInteractionState(state);
-            query = new BoxLayoutQuery(scroll, this::reposition);
+            query = new BoxLayoutQuery(scroll, this::reposition, () -> root == null ? null
+                    : new BoxLayoutQuery.Frame(root, com.nishiyu.enderframelib.core.paint.scene.PropertyTrees.of(scroll.offsets(), W, H), doc.sheet), null);
             live.setLayoutQuery(query);
             layout();
         }
 
         void layout() {
             root = compiler.layoutDocument(doc, W, H, Map.of(), scroll, FontResolver.FALLBACK, state);
-            query.update(root, doc.sheet, W, H);
             live.notifyLayoutObservers();
         }
 
