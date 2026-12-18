@@ -283,9 +283,9 @@ final class TextRun {
                 j = i + 1;
             } else {
                 j = Math.min(r.nextBreak(i, b), nextTab(t, i, b));
-                if (bs) {
+                if (bs) { // break-spaces: 割れるのは空白の後ろだけ（空白の間を含む）。最初の空白の手前は割らず、語は最初の空白まで（M8-16）
                     int sp = t.indexOf(' ', i);
-                    if (sp > i && sp < j) j = sp;
+                    if (sp > i && sp < j) j = sp + 1;
                 }
             }
             Metrics m = k.metrics(r);

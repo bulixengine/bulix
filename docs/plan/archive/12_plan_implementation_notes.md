@@ -991,6 +991,14 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **試験**: `HangingSpaceAlignTest`（4 件。折り返した行の右寄せと中央・強制の改行の前で入る空白は数える・`break-spaces` はぶら下がらない）。変更の前の版で初めの 2 件が落ちることを確かめた。
 **検証**: `:core:test` 全件（ゴールデンは変わらない）・`:mod:test`・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`・`ci-linux -Full`。
 
+**⑤ `break-spaces` の割れる所（2026-12-19）**
+**原因**: `TextRun#preserved` は `break-spaces` の語を、次の割れる所（`nextBreak`）か最初の空白の手前の早い方で切り、空白を 1 字ずつの語にしていた。語の頭は割れる所として扱うので、最初の空白の手前（UAX #14 の LB7 で割れない所）で割れ、`XX XX`（幅 2ch）が「XX」「 」「XX」の 3 行になった。CSS Text 3 §3 の `break-spaces` は空白の後ろ（空白の間を含む）だけが割れる所で、最初の空白の手前は `overflow-wrap` が語の中を割るときだけ。
+**直した境界**: 語の切り方。語は最初の空白まで（空白を含む。`j = sp + 1`）とし、続く空白は従来どおり 1 字ずつの語。語の末の空白は `break-spaces` ではぶら下がらない（`hangOf` が 0）ので、入らなければ語ごと次の行へ、行の頭なら空白ごとはみ出す。内在サイズ（`InlineMeasure`）も同じ切り方を通るので、最小の内容の幅は空白を含む語の幅になる。
+**WPT**: 段 1 は 11,832 → 11,845（+13。css-text/white-space: break-spaces-002・-003・-007・-010・-before-first-char-001・-002・-003・-014・-with-overflow-wrap-001・-002・-with-word-break-001、css-text/overflow-wrap: overflow-wrap-anywhere-002・break-word-002）、後退 0。
+**残り**: break-spaces-tab-003〜006（タブの後ろの割れる所と行末のタブ）・break-spaces-with-ideographic-space-001・-005・-010（U+3000 の扱い）。
+**試験**: `BreakSpacesTest`（3 件。語の後ろの 1 つの空白は行に残ってはみ出す・割れるのは空白の後ろだけ・空白の間で割れる）。変更の前の版で 3 件とも落ちることを確かめた。
+**検証**: `:core:test` 全件（ゴールデンは変わらない）・`:mod:test`・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`・`ci-linux -Full`。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）
