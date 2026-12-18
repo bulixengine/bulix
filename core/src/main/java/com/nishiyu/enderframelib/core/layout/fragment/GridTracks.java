@@ -36,6 +36,67 @@ final class GridTracks {
         }
     }
 
+    /**
+     * 暗黙のトラックを含むトラックの定義の並び（M8-22。前の暗黙のトラック {@code lead} 本・明示的なトラック・後ろの暗黙のトラックで、全部で
+     * {@code count} 本）。暗黙のトラックは {@code grid-auto-*} の繰り返しで、後ろは明示的なグリッドに近い方から先頭の値を、前は近い方から
+     * 末尾の値を逆の順に取る（§7.6）。トラックの数に比例する並びを毎回作らないよう、位置から定義を引く。
+     */
+    static final class Defs extends java.util.AbstractList<Def> {
+        final List<Def> explicit, auto;
+        final int count, lead;
+
+        Defs(List<Def> explicit, List<Def> auto, int count, int lead) {
+            this.explicit = explicit;
+            this.auto = auto;
+            this.count = count;
+            this.lead = lead;
+        }
+
+        @Override
+        public Def get(int i) {
+            int k = i - lead, n = auto.size();
+            if (k >= 0 && k < explicit.size()) return explicit.get(k);
+            if (n == 0) return Def.AUTO;
+            return auto.get(k < 0 ? Math.floorMod(k, n) : (k - explicit.size()) % n);
+        }
+
+        @Override
+        public int size() {
+            return count;
+        }
+
+        /** 全てのトラックの max（{@code max}）・min の種類が {@code kind} か（定義の型だけを見る。トラックの数に比例しない）。 */
+        boolean all(Kind kind, boolean max) {
+            int n = auto.size();
+            if (count > explicit.size() + lead || lead > 0) { // 暗黙のトラックがある
+                if (n == 0 && kind != Kind.AUTO) return false;
+                for (Def d : auto) if ((max ? d.max() : d.min()).kind() != kind) return false;
+            }
+            for (int i = 0; i < Math.min(explicit.size(), count - lead); i++) if ((max ? explicit.get(i).max() : explicit.get(i).min()).kind() != kind) return false;
+            return true;
+        }
+
+        /** どれかのトラックの max・min の種類が {@code kind} か。 */
+        boolean any(Kind kind) {
+            if (count > explicit.size() + lead || lead > 0) {
+                if (auto.isEmpty() && kind == Kind.AUTO) return true;
+                for (Def d : auto) if (d.max().kind() == kind || d.min().kind() == kind) return true;
+            }
+            for (int i = 0; i < Math.min(explicit.size(), count - lead); i++) if (explicit.get(i).max().kind() == kind || explicit.get(i).min().kind() == kind) return true;
+            return false;
+        }
+
+        /** 同じ型の並びか（位置から引く定義が全て同じ。数は比べない）。 */
+        boolean samePattern(Defs o) {
+            return o != null && lead == o.lead && explicit.equals(o.explicit) && auto.equals(o.auto);
+        }
+
+        /** 同じ定義の並びか（値等価。数と前の数も）。 */
+        boolean same(Defs o) {
+            return o != null && count == o.count && lead == o.lead && explicit.equals(o.explicit) && auto.equals(o.auto);
+        }
+    }
+
     /** トラックの並びと各線の名前（{@code lineNames.get(i)} は i 番目の線）。1 回の整形の間だけの作業域。 */
     static final class Template {
         final List<Def> tracks = new ArrayList<>();
@@ -206,6 +267,25 @@ final class GridTracks {
         }
         out[n] = pos;
         return out;
+    }
+
+    /**
+     * 全ての行の寸法が確定した長さのときの、行の間の間隔（{@code align-content} で配った間隔。{@link #offsets} と同じ配り方。内側の高さ
+     * {@code inner} が不定なら {@code gap}）。行の数に比例するのは、確定した高さで間を広げる配り方のときだけ。
+     */
+    static float distributedGap(Defs rows, float gap, float inner, Alignment distribution, boolean safe) {
+        if (Float.isNaN(inner) || distribution == null) return gap;
+        int n = rows.size();
+        float total = gap * Math.max(0, n - 1);
+        for (int i = 0; i < n; i++) total += rows.get(i).max().value();
+        float free = inner - total;
+        Alignment a = switch (distribution) {
+            case NORMAL, STRETCH, START, LEFT, FLEX_START, SELF_START -> Alignment.START;
+            case RIGHT, FLEX_END, SELF_END -> Alignment.END;
+            default -> distribution;
+        };
+        if (free < -0.01f && safe) a = Alignment.START;
+        return n <= 1 ? gap : FlexLines.distributeBetween(a, free, n, gap);
     }
 
     static float sum(float[] v) {

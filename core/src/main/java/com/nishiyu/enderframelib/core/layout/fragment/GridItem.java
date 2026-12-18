@@ -26,6 +26,8 @@ final class GridItem {
      */
     byte baseline;
     float shim;
+    /** 列・行の余白・枠線・パディングの和（{@link #edges}）。 */
+    private final float colEdges, rowEdges;
     LayoutFragment frag;
     /** 内容ボックス基準の border-box の左上。 */
     float x, y;
@@ -34,6 +36,25 @@ final class GridItem {
         this.box = box;
         this.g = g;
         this.slots = slots;
+        this.colEdges = Math.max(0, g.mL) + Math.max(0, g.mR) + g.hdec();
+        this.rowEdges = Math.max(0, g.mT) + Math.max(0, g.mB) + g.vdec();
+    }
+
+    /**
+     * 列 {@code col} の 1 本だけにまたがる項目の寄与を畳んだ値（M8-22。{@link GridCols}）: min-content・max-content の寄与・最小の寄与の明示の値
+     * （NaN は自動の最小）・余白の箱の外の寸法のそれぞれの最大。トラックの寸法の解決は 1 本だけの項目の寄与をトラックごとの最大でしか読まないので、
+     * 明示の値の有無で分けた 2 つで全ての項目の代わりになる。箱を持たず、寸法の解決だけが読む。
+     */
+    GridItem(int col, float min, float max, float minimum, float edges) {
+        this.box = null;
+        this.g = null;
+        this.slots = null;
+        this.colStart = col;
+        this.colMin = min;
+        this.colMax = max;
+        this.colMinimum = minimum;
+        this.colEdges = edges;
+        this.rowEdges = 0;
     }
 
     int start(boolean columns) {
@@ -54,7 +75,7 @@ final class GridItem {
 
     /** 軸の余白・枠線・パディングの和（大きさ 0 の箱の外の寸法。自動の最小が 0 のときの最小の寄与）。 */
     float edges(boolean columns) {
-        return columns ? Math.max(0, g.mL) + Math.max(0, g.mR) + g.hdec() : Math.max(0, g.mT) + Math.max(0, g.mB) + g.vdec();
+        return columns ? colEdges : rowEdges;
     }
 
     float maxContribution(boolean columns) {

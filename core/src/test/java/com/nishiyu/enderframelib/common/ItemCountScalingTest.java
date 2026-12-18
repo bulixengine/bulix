@@ -10,7 +10,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * 件数の番人（M8-22。計画書 §1.8・決定 DO）: 560px のスクロール容器の中の表・縦の flex・折り返す flex（grid は M8-22 の続きで足す）で、1 件の文字の変更と hover の 1 フレーム（箱の組み立て・
+ * 件数の番人（M8-22。計画書 §1.8・決定 DO）: 560px のスクロール容器の中の表・縦の flex・折り返す flex・4 列の grid で、1 件の文字の変更と hover の 1 フレーム（箱の組み立て・
  * 整形・シーン）が組み直す箱・シーンの層の数と確保量が、項目の総数に比例しない。1,000 件と 16,000 件で同じ操作を比べる。
  */
 class ItemCountScalingTest {
@@ -92,5 +92,10 @@ class ItemCountScalingTest {
     @Test
     void oneChangeInAWrappingFlexDoesNotScaleWithTheItemCount() {
         check("wrap");
+    }
+
+    @Test
+    void oneChangeInAGridDoesNotScaleWithTheItemCount() {
+        check("grid");
     }
 }

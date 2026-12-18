@@ -921,6 +921,18 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **検証**: `:core:test` 全件（前のフレームから持ち越す状態の表に `FlexChunks` の前回の欄を 1 回の整形の作業域として載せた）・直列の `costGate`（窓で組まない項目の数〈`animation_test.html` 834 → 798・`item_block_test.html` 1,241 → 623・`media_test.html` 1,258 → 566〉と、下がった 5 行〈`item_block_test.html` open −7.3%・`media_test.html` open −7.1%・同 text cpu −5.7%・`machine_ui.html` text −11.5%・`large-list` hover −5.0%〉を締めた。上げた行は無い）・`memoryAndLatencyGate`・`:core:wptTiers`（段 1 の後退 0・新しい合格 4〈セルの `align-content` 3・`collapsed-border-large-rowgroup-002`〉）。
 **試験**: `FlexChunkReuseTest`（上の到達点）・`ItemCountScalingTest` の flex と wrap・`PseudoElementTest`（区画が 1 つと仮定しない）・`PriorChildrenTest`（flex は前回の候補を区画から引くので `PriorChildren` の数え方の対象から外した）。`RealDocumentFramesTest` は増分と作り直しを画面に掛かる項目で比べ、`MediaTestSiteTest` は全ての要素が窓に入る高さ（12,000px）で描く。
 
+**到達点（2026-12-19。grid）**
+**部品**: `ChunkPriors`（flex と grid の容器の整形の作業域が継ぐ: 前回の塊の要約の突き合わせ〈先読み 4、追えないときだけ表〉と、前回の候補の断片を区画の範囲から引く口）・`GridRun`（箱の塊ごとの項目の要約: 項目・流れの外の子・線の指定を解いた位置とまたぐ数・共有する軸・`order`・直交する項目の印。`order` の容器は並べ替えた 32 項目ずつ）・`GridPlaced`（塊の配置。鍵のある容器は前の塊の終わりのカーソルとはみ出す占有から §8.5 の手順 4 を続け、鍵の無い容器は `placeAll` が全ての塊を 1 つの占有表で手順 1〜4 の順に置く。空の `auto-fit` を潰す・共有する軸の外を寄せるのも塊の位置の表を書き換える）・`GridCols`（塊の列の寄与。1 本の列だけの項目はトラックごとの最大へ畳み、明示の最小の有無で 2 組。`fold` が全ての塊の最大を作り物の項目〈`GridItem` の 5 引数の作り手〉にする）・`GridBand`（行の帯: 容器の値 `Frame`・鍵 `Input`・測る段〈項目を列の領域で測り行を解く〉と置く段〈行の位置・揃え・帯の断片〉）・`GridChunks`（容器の整形の作業域: 要約・配置・寄与の使い回し、帯の区切り、帯を使うか 1 つで解くかの判定、流れの外の子のための全体の行の寸法と位置）・`GridTracks.Defs`（行の数に比例する並びを作らないトラックの定義の見る口）。
+**鍵**: §2.3 の L3 の行。帯は塊から始まる行（前の塊の項目がまたがる行は次の帯とまとめる。区切りが塊の先頭に落ちたら前の塊で閉じ、触れない塊を鍵に入れない）。
+**全体で解く容器**: 鍵の無い配置・列の向き・高さの確定・fr と % の行・サブグリッド・直交する項目のどれかがあれば、または帯で解いた内容の高さから決めた内側の高さが内容と 1/64 px 以上違えば、帯を 1 つにして従来の 2 段（内容の高さで行を解く → 内側の高さで % の行と直交する項目を解き直す）を行う。前回の帯の内容の高さ `contentH0` から決めた内側の高さが同じなら使い回す。
+**消したもの**: `GridPlacement.place`・`collapseEmptyAutoFit`・`GridSubgrid.clamp(List)`・`GridFlow` の項目の組み立て（`build` は `GridChunks#materialize` の委譲だけ）と行の定義の並び（`defs`）。
+**列の寄与の畳み**: `GridTrackSizing` は 1 本の列だけの項目の寄与を、トラックごとの最大（min-content・max-content・明示の最小・余白）でしか読まない（§11.5 の 2〜3。どの読み方も単調な最大）ので、同じ列の項目を 1 つの作り物の項目に畳んでも寸法は同じ。明示の最小を持つ項目と持たない項目は自動の最小の扱いが違うので別にする。
+**確保**: 最初の形は `animation_test.html` の hover（3 項目の grid の内在サイズと整形が 1 フレームに 14 回）で前の版の +1.5 KB/フレーム（脱出解析を切った交互の比較）。1 本の列だけの項目を項目にせずに寄与を畳み（`GridFlow#explicitMinimum` を型と寸法で呼べるようにした）、文脈 `GridRun.Context` が線の名前の表を写さずに持ち（名前を足すのは文脈を作る前だけ）、塊が 1 つなら畳んだ値を写さないことで +0.4 KB（+0.3%）にした。
+**費用**: 560px の容器の 4 列 1fr の grid で 1 件の文字の変更の 1 フレーム（`StandaloneHost`・CPU 描画・前の版の worktree と交互 3 回の中央値）は 1,000 / 4,000 / 16,000 件で 1.83 / 5.82 / 16.3 → 1.23 / 1.11 / 2.90 ms・1.07 / 4.03 / 15.5 → 0.07 / 0.09 / 0.17 MB。残る塊の数に比例する費用は要約・配置・寄与・帯の鍵の照合と置き直し（16,000 件で約 300 B/塊）。
+**不具合（作業の途中）**: WPT `subgrid/repeat-auto-fill-005` が落ちた。内在サイズを測る間は共有する列が 0 本で、項目を寄せた先が置いた時の最大の線より後ろになり、塊の寄与の表の外を書いた。表の大きさを寄せた後の線で決める（`regression-catalog` に 1 行）。
+**検証**: `:core:test` 全件・直列の `costGate`（窓で組まない grid の項目の数〈`media_test.html` 566 → 514・`item_block_test.html` 623 → 587〉の 6 行だけ。確保は前の版と全ての行が ±1.5% の内〈`machine_ui.html open` の +4.2% は脱出解析を切ると差 0〉で、許容の外に出た `voidwave.html text`・`animation_test.html hover` は脱出解析を切ると前の版と同じか +0.3%）・`memoryAndLatencyGate`・`:core:wptTiers`（段 1 の後退 0・増減 0）。`FlowChunk#reusableFor` は制約を持たない塊（全体の結果で並べた塊）に当たらない（grid の項目が別の表示に変わると前回の帯を引いて落ちた。`FrameOracleTest` で見つけた）。
+**試験**: `GridChunkReuseTest`（上の到達点）・`ItemCountScalingTest` の grid・`PriorChildrenTest`（grid も前回の候補を区画から引くので `PriorChildren` の数え方の対象から外した）。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）

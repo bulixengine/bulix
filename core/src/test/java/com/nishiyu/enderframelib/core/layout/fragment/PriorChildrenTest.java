@@ -73,8 +73,8 @@ class PriorChildrenTest {
             + " #g>div{position:absolute;width:2px;height:2px}</style></head><body><div id=g></div></body></html>";
 
     @Test
-    void gridItemVisitsGrowLinearly() {
-        assertLinear(GRID, "grid", true);
+    void gridItemVisitsGrowLinearly() { // grid も塊ごとの候補の表で引く（M8-22。PriorChildren を通らないので比べた回数は数えない）
+        assertLinear(GRID, "grid", false);
     }
 
     @Test
