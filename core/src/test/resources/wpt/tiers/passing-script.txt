@@ -504,6 +504,10 @@ css/css-text/text-spacing-trim/text-spacing-trim-feature-001.html?class=vrl&feat
 css/css-text/text-spacing-trim/text-spacing-trim-feature-001.html?class=vrl&style=font-variant-east-asian:proportional-width
 css/css-text/text-spacing-trim/text-spacing-trim-space-all-001.html?class=chws
 css/css-text/text-spacing-trim/text-spacing-trim-space-all-001.html?class=halt
+css/css-text/text-spacing-trim/text-spacing-trim-start-001.html?class=chws,htb
+css/css-text/text-spacing-trim/text-spacing-trim-start-001.html?class=chws,vrl
+css/css-text/text-spacing-trim/text-spacing-trim-start-001.html?class=halt,htb
+css/css-text/text-spacing-trim/text-spacing-trim-start-001.html?class=halt,vrl
 css/css-text/text-transform/text-transform-uppercase-dynamic.html
 css/css-text/text-transform/text-transform-upperlower-105.html
 css/css-text/word-break/word-break-break-all-005.html

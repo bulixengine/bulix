@@ -59,8 +59,11 @@ final class InlineLineBuilder implements TextRun.Sink {
     private final List<Open> open = new ArrayList<>();
     private final List<SpanAt> spanAt = new ArrayList<>();
     private final InlineRelative relative = new InlineRelative();
-    /** 今の項目の直後に閉じるインライン要素の終了端の幅（右の padding・border・margin。最後の語と一緒に行に入る）。 */
-    private float trail;
+    /**
+     * 今の項目の直後に閉じるインライン要素の終了端の幅（右の padding・border・margin）と、後ろの項目へ割れずに続く分の幅
+     * （{@link LineContinuation}。M8-16）。どちらも最後の語と一緒に行に入る。続く分は語の中で割る位置（overflow-wrap）には数えない。
+     */
+    private float trail, cont;
     /** 箱の開始端の前へ出した畳まれる空白の幅（行末なら行の幅に数えない）と、次の片の前に空白があった印（両端揃えの機会）。 */
     private float trailingSpace, gapCarryAt;
     private boolean gapCarry;
@@ -171,6 +174,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         switch (items.kind(i)) {
             case InlineItems.TEXT -> {
                 trail = closingEdges(i);
+                cont = LineContinuation.width(items, i, items.segmentEnd(segment), container, firstLine, availW, bidi, s);
                 text(i);
             }
             case InlineItems.OPEN -> {
@@ -370,7 +374,7 @@ final class InlineLineBuilder implements TextRun.Sink {
     @Override
     public boolean fits(float w) {
         String t = run.box().text;
-        float closing = t.charAt(t.length() - 1) == ' ' ? 0 : trail;
+        float closing = t.charAt(t.length() - 1) == ' ' ? 0 : trail + cont;
         return x + (hasContent ? pending : 0) + w + closing <= lineW - shrink + EPS;
     }
 
@@ -386,10 +390,10 @@ final class InlineLineBuilder implements TextRun.Sink {
         String t = run.box().text;
         boolean breakable = first ? boundary(t.codePointAt(start)) : run.ws().wraps();
         float gap = hasContent ? pending : 0;
-        float closing = end == t.length() ? trail : 0; // 直後に閉じる箱の終了端は最後の語と一緒に行に入る
+        float closing = end == t.length() ? trail : 0, more = end == t.length() ? cont : 0; // 最後の語と一緒に行に入る分
         float hy = run.hyphenAfter(start, end) ? run.hyphenWidth() : 0; // ハイフンで割るなら行の末にハイフンも入る（M8-6 ②）
         if (!hasContent) dropBelowFloats(x + w - hang + closing);
-        if (breakable && hasContent && x + gap + w - hang + closing + hy > limit()) {
+        if (breakable && hasContent && x + gap + w - hang + closing + more + hy > limit()) {
             boolean onFirst = firstLine != null;
             newLine(true);
             gap = 0;
