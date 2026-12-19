@@ -462,8 +462,10 @@ public final class BoxTreeCompiler {
             if (element) styles.scope().push(n, style);
             if (deepen) deep++;
             try {
-                if (counters != null && element) counters.apply(n, style, MarkerBoxes.listItem(style));
-                int mark = counters != null ? counters.mark() : 0;
+                // display: contents の要素はカウンタを当てず範囲も閉じない（子は親の子の並びの兄弟として数える。Blink・Gecko と同じ。M8-16 ⑧）
+                boolean counted = counters != null && kind != BoxKind.CONTENTS;
+                if (counted && element) counters.apply(n, style, MarkerBoxes.listItem(style));
+                int mark = counted ? counters.mark() : 0;
                 // 疑似要素: 持ち主を解き直したとき（とカウンタを使う文書）だけ作り直し、それ以外は前回の箱のまま
                 boolean pseudos = element && PseudoBoxes.capable(n);
                 // 寸法が変わった容器の疑似要素も解き直す（疑似要素にとっては持ち主が容器。M2b-5）
@@ -503,7 +505,7 @@ public final class BoxTreeCompiler {
                     backdrop = redoPseudo || !usable ? styles.backdrop(n, style) : prev.backdrop();
                     if (usable && backdrop != null && backdrop.equals(prev.backdrop())) backdrop = prev.backdrop();
                 }
-                if (counters != null) counters.release(mark);
+                if (counted) counters.release(mark);
             } finally {
                 if (deepen) deep--;
                 if (element) styles.scope().pop();

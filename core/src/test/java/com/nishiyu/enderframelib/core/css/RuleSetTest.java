@@ -44,7 +44,12 @@ class RuleSetTest {
         assertTrue(rules(".c { container: x / size }").declaresContainers());
         assertTrue(rules("h2 { counter-increment: section }").usesCounters());
         assertTrue(rules("p::before { content: counter(x) }").usesCounters());
-        assertFalse(rules("ol { counter-reset: list-item 3 }").usesCounters(), "UA の暗黙の list-item だけなら使わない扱い");
+        assertFalse(CssParser.parse("ol { counter-reset: list-item } summary { counter-increment: list-item 0 }", 800, CascadeOrigin.USER_AGENT)
+                .rules().usesCounters(), "UA の暗黙の list-item だけなら使わない扱い");
+        // 作者が list-item を増減・設定する文書は Counters が数える（番号の数え直しは暗黙の規則しか知らない。M8-16 ⑧）
+        assertTrue(rules("ol { counter-reset: list-item 3 }").usesCounters());
+        assertTrue(rules("li { counter-increment: list-item 0 }").usesCounters());
+        assertFalse(rules("li { counter-increment: none }").usesCounters());
         assertTrue(rules("p { text-transform: Capitalize }").usesCapitalize());
         assertEquals(2, rules(".a:hover { color: red } .b:focus-visible { color: red } .c { color: red }").interactiveRules().length);
     }

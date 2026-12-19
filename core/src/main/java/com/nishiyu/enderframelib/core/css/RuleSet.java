@@ -72,8 +72,9 @@ public final class RuleSet implements Iterable<StyleRule> {
     public boolean usesContainerQueries() { return (derived().facts & USES_CQ) != 0; }
 
     /**
-     * CSS のカウンタを使うか（{@code counter-*} の宣言が list-item 以外の名前を持つ・値に {@code counter()} / {@code counters()}）。
-     * UA の暗黙の {@code list-item} だけなら使わない扱い。
+     * CSS のカウンタを使うか（作者の {@code counter-*} の宣言・UA の {@code counter-*} の宣言が list-item 以外の名前を持つ・値に
+     * {@code counter()} / {@code counters()}）。UA の暗黙の {@code list-item} だけなら使わない扱い（番号は {@code MarkerBoxes#renumber} が
+     * 数える。作者が {@code list-item} を増減・設定する文書は {@code Counters} が数える。M8-16 ⑧）。
      */
     public boolean usesCounters() { return (derived().facts & USES_COUNTERS) != 0; }
 
@@ -104,7 +105,8 @@ public final class RuleSet implements Iterable<StyleRule> {
             if (selector.readsSiblingPosition()) facts |= POSITIONAL;
             if (!rule.containerQueries.isEmpty()) facts |= USES_CQ;
             if (rule.startingStyle) facts |= USES_STARTING;
-            for (var e : rule.properties.entrySet()) facts |= declarationFacts(e.getKey(), e.getValue());
+            boolean ua = rule.specificity != null && rule.specificity.origin() == StyleSheet.CascadeOrigin.USER_AGENT;
+            for (var e : rule.properties.entrySet()) facts |= declarationFacts(e.getKey(), e.getValue(), ua);
         }
         StyleRule[] interactive = new StyleRule[interactiveCount];
         int i = 0;
@@ -112,14 +114,15 @@ public final class RuleSet implements Iterable<StyleRule> {
         return new Derived(RuleIndex.build(rules), InvalidationSets.build(rules), interactive, facts);
     }
 
-    private static int declarationFacts(String property, String value) {
+    private static int declarationFacts(String property, String value, boolean ua) {
         int facts = 0;
         if (property.equals(CssProperty.CONTAINER_TYPE) || property.equals(CssProperty.CONTAINER_NAME) || property.equals("container")) {
             facts |= DECLARES_CONTAINERS;
         }
         if (value == null) return facts;
         if (ValueComputer.CssWideKeyword.of(value) == ValueComputer.CssWideKeyword.INHERIT) facts |= USES_INHERIT;
-        if ((property.startsWith("counter-") && namesOtherThanListItem(value)) || value.contains("counter(") || value.contains("counters(")) {
+        if ((property.startsWith("counter-") && (ua ? namesOtherThanListItem(value) : !value.isBlank() && !value.trim().equalsIgnoreCase("none")))
+                || value.contains("counter(") || value.contains("counters(")) {
             facts |= USES_COUNTERS;
         }
         if (property.equals("text-transform") && value.toLowerCase(Locale.ROOT).contains("capitalize")) facts |= USES_CAPITALIZE;
