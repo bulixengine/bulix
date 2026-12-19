@@ -1072,6 +1072,13 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **試験**: `ListMarkerTest#anEmptyItemTakesTheMarkersLineAsItsHeightAndBaseline`（空の項目と文字の項目が同じ高さとベースライン、空の項目を持つ inline-block、中身が高い項目は変わらない）・`#anEmptyItemsMarkerLineAvoidsFloats`、`InlineBreakingTest#aTallBottomSubtreeGrowsTheLineUpward`（bottom と top）・`#anEmptyInlineElementGrowsTheLineByItsLineHeight`（空の箱だけの行は行にならない）・`#theFirstLineStrutUsesTheFirstLineFont`。5 本とも変更の前の版で落ちることを確かめた。
 **検証**: `:core:test` 全件（ゴールデンは変わらない）・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`。
 
+**⑮ 相対位置のインラインの中のブロック・スクロールコンテナの子のベースライン（2026-12-19）**
+**原因**: (1) 相対位置のインラインのずれ（M9-1 ⓪）は行を組む側（`InlineLineBuilder` の `Open#relX`・`relY`）が行の中の片・原子・箱に掛けるだけで、インラインの中のブロックと float は持ち主の流れ（`BlockFlow` が `InlineItems#collect` で集めて `inFlowBlock`・`floatBox` で置く）が自分の `position` だけを見て置いた。inline-box-002 は `position: relative; top: 2in` の `display: inline` の中の `div` が黄色の箱の中に残った。(2) `Baselines#derive` の最後の組は子の `lastBaseline` を読み、ブロック水準のスクロールコンテナの子の中の行がそのまま inline-block のベースラインになった。Blink は inline-block の最後のベースラインを子へたどるとき、スクロールコンテナの子では下の margin の縁を返す（行の無い子も）。
+**直した境界**: (1) `InlineItems#collect` が行を割る箱と同じ順に、囲むインライン要素（集め始めの要素を含む）の相対位置のずれの和を集める（% の基準は行の中の箱と同じ持ち主の内容ボックス）。`BlockFlow` は箱を置く前に `ChunkBuilder#inlineRelative` で渡し、置いた後に消す。`ChunkBuilder#add`・`#addFloat` は置く位置（と流れの外の静的位置）にだけ足し、流れの位置・余白の相殺・float の除外領域は変えない。(2) `Baselines#scrollerEdge`: 親と直交しないスクロールコンテナの子は、最後の組では `height + bottomPos - bottomNeg`（BFC の根なので余白は自分のもの）。最初の組（flex・表のセル・`first baseline`）は変えない。最初は直交の判定を入れず、css-writing-modes の baseline-with-orthogonal-flow-001（`vertical-rl` で `overflow: hidden` の子は inline-block のベースラインに効かない）を落とした。
+**WPT**: 段 1 は 12,106 → 12,115（+9）、段 2 は増減 0、後退 0。CSS2 6（linebox の inline-box-002・baseline-block-with-overflow-001、box-display の block-in-inline-relpos-001、normal-flow の block-in-inline-float-between-001、stacking-context の zindex-affects-block-in-inline、visuren の float-inside-inline-between-blocks-1）・css-position 2（position-relative-001・-002）・css-align 1（baseline-rules の overflow-hidden-block-in-inline-baseline）。
+**試験**: `InlineRelativeOffsetTest#aBlockAndAFloatInsideARelativeInlineMoveWithIt`（ブロックと float が同じだけずれ、後ろの流れは動かない）・`BaselineSetTest#aScrollContainerChildGivesItsBottomMarginEdgeAsTheLastBaseline`（中の行・行の無い子の margin・`overflow: clip` は従来どおり・直交する子は飛ぶ）。2 本とも変更の前の版で落ちることを確かめた。
+**検証**: `:core:test` 全件（ゴールデンは変わらない）・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）

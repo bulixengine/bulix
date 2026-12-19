@@ -913,6 +913,7 @@ css/CSS2/box-display/block-in-inline-margins-collapse-with-trailing-block.html
 css/CSS2/box-display/block-in-inline-negative-margin-bottom-with-trailing-block.html
 css/CSS2/box-display/block-in-inline-negative-margin-with-intervening-float.html
 css/CSS2/box-display/block-in-inline-negative-mb-collapses-with-positive-mt.html
+css/CSS2/box-display/block-in-inline-relpos-001.xht
 css/CSS2/box-display/block-in-inline-vertical-margins-on-span-ignored.html
 css/CSS2/box-display/block-in-inline-with-padded-parent.html
 css/CSS2/box-display/block-in-inlines-in-different-spans-margin-collapse.html
@@ -1738,6 +1739,7 @@ css/CSS2/generated-content/quotes-applies-to-014.xht
 css/CSS2/generated-content/quotes-applies-to-015.xht
 css/CSS2/inline-svg-100-percent-in-body.html
 css/CSS2/linebox/anonymous-inline-inherit-001.html
+css/CSS2/linebox/baseline-block-with-overflow-001.html
 css/CSS2/linebox/border-padding-bleed-001.xht
 css/CSS2/linebox/border-padding-bleed-002.xht
 css/CSS2/linebox/border-padding-bleed-003.xht
@@ -1748,6 +1750,7 @@ css/CSS2/linebox/fractional-line-height.html
 css/CSS2/linebox/iframe-in-block-in-inline.html
 css/CSS2/linebox/iframe-in-wrapped-span.html
 css/CSS2/linebox/inline-box-001.xht
+css/CSS2/linebox/inline-box-002.xht
 css/CSS2/linebox/inline-formatting-context-001.xht
 css/CSS2/linebox/inline-formatting-context-008.xht
 css/CSS2/linebox/inline-formatting-context-009.xht
@@ -2757,6 +2760,7 @@ css/CSS2/normal-flow/block-in-inline-baseline-001.html
 css/CSS2/normal-flow/block-in-inline-empty-002.xht
 css/CSS2/normal-flow/block-in-inline-empty-003.xht
 css/CSS2/normal-flow/block-in-inline-first-line-002.html
+css/CSS2/normal-flow/block-in-inline-float-between-001.xht
 css/CSS2/normal-flow/block-in-inline-float-in-layer-001.html
 css/CSS2/normal-flow/block-in-inline-insert-001-nosplit-ref.xht
 css/CSS2/normal-flow/block-in-inline-insert-001-ref.xht
@@ -4315,6 +4319,7 @@ css/CSS2/selectors/universal-selector-003.xht
 css/CSS2/selectors/universal-selector-004.xht
 css/CSS2/selectors/universal-selector-005.xht
 css/CSS2/stacking-context/opacity-affects-block-in-inline.html
+css/CSS2/stacking-context/zindex-affects-block-in-inline.html
 css/CSS2/syntax/at-charset-028.xht
 css/CSS2/syntax/at-charset-030.xht
 css/CSS2/syntax/at-charset-033.xht
@@ -5057,6 +5062,7 @@ css/CSS2/visuren/clear-applies-to-017.xht
 css/CSS2/visuren/emptyspan-2.html
 css/CSS2/visuren/emptyspan-3.html
 css/CSS2/visuren/fixed-pos-stacking-001.xht
+css/CSS2/visuren/float-inside-inline-between-blocks-1.html
 css/CSS2/visuren/inherit-static-offset-001.xht
 css/CSS2/visuren/inherit-static-offset-002.xht
 css/CSS2/visuren/inherit-static-offset-003.xht
@@ -5149,6 +5155,7 @@ css/css-align/baseline-rules/grid-item-input-type-number.html
 css/css-align/baseline-rules/grid-item-input-type-text.html
 css/css-align/baseline-rules/inline-table-inline-block-baseline-vert-rl.html
 css/css-align/baseline-rules/inline-table-inline-block-baseline.html
+css/css-align/baseline-rules/overflow-hidden-block-in-inline-baseline.html
 css/css-align/baseline-rules/synthesized-baseline-flexbox-001.html
 css/css-align/baseline-rules/synthesized-baseline-grid-001.html
 css/css-align/baseline-rules/synthesized-baseline-inline-block-001.html
@@ -9408,6 +9415,8 @@ css/css-position/position-absolute-root-element-grid.html
 css/css-position/position-absolute-semi-replaced-stretch-button.html
 css/css-position/position-fixed-root-element-flex.html
 css/css-position/position-fixed-root-element-grid.html
+css/css-position/position-relative-001.html
+css/css-position/position-relative-002.html
 css/css-position/position-relative-003.html
 css/css-position/position-relative-006.html
 css/css-position/position-relative-007.html

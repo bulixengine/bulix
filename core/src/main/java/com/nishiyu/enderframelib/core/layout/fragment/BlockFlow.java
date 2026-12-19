@@ -316,10 +316,14 @@ final class BlockFlow implements FormattingEngine {
                         && (child.flow.hasInFlowBlock() || child.flow.hasBlockInInline() || child.flow.hasFloat())) { // 原子の中は割らない
                     // インラインの中のブロック（CSS 2.1 §9.2.1.1）と float: 前の区間の行を匿名の塊にして、この流れの子として並べる
                     List<BoxNode> blocks = new ArrayList<>();
-                    InlineItems.collect(child, blocks);
-                    for (BoxNode blk : blocks) {
+                    List<float[]> rel = new ArrayList<>();
+                    InlineItems.collect(child, blocks, rel, 0, 0, base.availableWidth, pct.percentHeightBase, s);
+                    for (int k = 0; k < blocks.size(); k++) {
+                        BoxNode blk = blocks.get(k);
                         layoutRun(st, run, seg++, base, pct.percentHeightBase, b, exc, s);
+                        b.inlineRelative(rel.get(k)); // 囲む相対位置のインラインのずれ（置く位置だけ。流れは変えない）
                         exc = Floats.is(blk) ? floatBox(blk, base, pct, cur, b, exc, lead, br, s) : inFlowBlock(blk, base, pct, cur, b, exc, s);
+                        b.inlineRelative(null);
                     }
                 }
                 continue;

@@ -50,6 +50,26 @@ class BaselineSetTest {
         assertEquals(0, b.baselineKinds, "横書きの行はアルファベットのベースライン");
     }
 
+    /**
+     * 最後のベースラインを子の流れから求めるとき、ブロック水準のスクロールコンテナの子は中身の行に依らず下の margin の縁（Blink・Gecko と
+     * 同じ。M8-16 ⑮。以前は中の最後の行を読んだ。WPT CSS2/linebox の baseline-block-with-overflow-001）。最初の組は中の行のまま。
+     */
+    @Test
+    void aScrollContainerChildGivesItsBottomMarginEdgeAsTheLastBaseline() {
+        String inner = "width:30px;height:30px;overflow:hidden;font:16px/20px monospace";
+        LayoutFragment r = view("<div id=a style='display:inline-block'><div style='" + inner + "'>x</div></div>"
+                + "<div id=b style='display:inline-block'><div style='" + inner + ";margin-bottom:10px'></div></div>"
+                + "<div id=c style='display:inline-block'><div style='" + inner.replace("hidden", "clip") + "'>x</div></div>").frame();
+        LayoutFragment a = frag(r, "a"), b = frag(r, "b"), c = frag(r, "c");
+        assertEquals(30, a.lastBaseline, EPS);
+        assertTrue(a.firstBaseline < 20, "最初の組は中の行: " + a.firstBaseline);
+        assertEquals(40, b.lastBaseline, EPS, "行の無い子も下の margin の縁");
+        assertTrue(c.lastBaseline < 20, "overflow: clip はスクロールコンテナでないので中の行: " + c.lastBaseline);
+        LayoutFragment d = frag(view("<div id=d style='display:inline-block;font:16px/20px monospace'>x<div style='writing-mode:vertical-rl;"
+                + "overflow:hidden'>v</div></div>").frame(), "d");
+        assertTrue(d.lastBaseline < 20, "直交する子は飛ぶ（前の行のまま）: " + d.lastBaseline);
+    }
+
     /** 縦書き（正立）の行で組んだ断片の組は中央のベースライン（CSS Writing Modes 4 §4.2）。 */
     @Test
     void verticalUprightLinesGiveACentralSet() {

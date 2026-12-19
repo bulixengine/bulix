@@ -21,6 +21,8 @@ final class ChunkBuilder {
     private float clearY = Float.NEGATIVE_INFINITY;
     private final LayoutSession s;
     private List<OutOfFlow.Pending> pend;
+    /** 次に置く箱に足す、囲む相対位置のインライン要素のずれ（インラインの中のブロック・float。{@link #inlineRelative}）。 */
+    private float inlineRelX, inlineRelY;
 
     ChunkBuilder(int cap, LayoutSession s) {
         this.s = s;
@@ -72,9 +74,10 @@ final class ChunkBuilder {
             pp = f.bottomPos;
             pn = f.bottomNeg;
         }
-        float x = f.marginLeft + dx;
+        float x = f.marginLeft + dx + inlineRelX;
         float[] rel = OutOfFlow.relativeOffset(f, s); // position: relative は流れを変えず置く位置だけずらす
         if (rel != null) { x += rel[0]; y += rel[1]; }
+        y += inlineRelY;
         frags[n] = f;
         xs[n] = x;
         ys[n++] = LayoutUnit.snap(y);
@@ -123,6 +126,15 @@ final class ChunkBuilder {
         clearY = y;
     }
 
+    /**
+     * 次に置く箱（{@link #add}・{@link #addFloat}）に、囲む相対位置のインライン要素のずれ {@code d}（{dx, dy}。null で 0）を足す（CSS 2.1
+     * §9.2.1.1。置く位置だけで、流れの位置・float の除外領域は変えない。M8-16 ⑮）。
+     */
+    void inlineRelative(float[] d) {
+        inlineRelX = d == null ? 0 : d[0];
+        inlineRelY = d == null ? 0 : d[1];
+    }
+
     /** float を流れに影響させずに置く（{@code x}, {@code y} はチャンク基準の border-box の左上）。 */
     void addFloat(LayoutFragment f, float x, float y) {
         if (n == frags.length) {
@@ -131,6 +143,8 @@ final class ChunkBuilder {
             ys = java.util.Arrays.copyOf(ys, n * 2);
         }
         frags[n] = f;
+        x += inlineRelX;
+        y += inlineRelY;
         xs[n] = x;
         ys[n++] = y;
         if (f.pending != null) {

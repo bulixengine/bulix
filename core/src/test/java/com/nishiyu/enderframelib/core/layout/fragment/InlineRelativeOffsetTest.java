@@ -86,6 +86,24 @@ class InlineRelativeOffsetTest {
         assertEquals(piece(line(plain, "d"), "cc").x(), piece(line(moved, "d"), "cc").x(), EPS, "後ろの文字は流れのまま");
     }
 
+    /**
+     * 相対位置のインラインの中のブロックと float も同じだけずれ、流れは変えない（CSS 2.1 §9.2.1.1。M8-16 ⑮。以前はインラインの文字だけが
+     * ずれた。WPT CSS2/linebox の inline-box-002）。
+     */
+    @Test
+    void aBlockAndAFloatInsideARelativeInlineMoveWithIt() {
+        String in = "aa<div id=b style='height:10px'></div><span id=f style='float:left;width:5px;height:5px'></span>bb</span><div id=after>c</div>";
+        LayoutFragment r0 = root("<span>" + in), r1 = root("<span style='position:relative;left:9px;top:30px'>" + in);
+        for (String id : List.of("b", "f")) {
+            float[] a0 = SpikeView.find(r0, id), a1 = SpikeView.find(r1, id);
+            assertNotNull(a0, id);
+            assertNotNull(a1, id);
+            assertEquals(a0[0] + 9, a1[0], EPS, id);
+            assertEquals(a0[1] + 30, a1[1], EPS, id);
+        }
+        assertEquals(SpikeView.find(r0, "after")[1], SpikeView.find(r1, "after")[1], EPS, "流れは変えない");
+    }
+
     @Test
     void anInlineBlockInsideARelativeSpanMovesWithIt() {
         String box = "display:inline-block;width:30px;height:10px";

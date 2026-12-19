@@ -138,13 +138,21 @@ final class InlineItems {
         return k.kind != BoxKind.NONE && k.kind != BoxKind.TEXT && !k.kind.atomicInline() && !k.outOfFlowPositioned() && !splits(k);
     }
 
-    /** インライン要素 {@code n} の内容にある行を割る箱（ブロック・float）を、文書の順に {@code out} へ足す（項目の列と同じ規則）。 */
-    static void collect(BoxNode n, List<BoxNode> out) {
+    /**
+     * インライン要素 {@code n} の内容にある行を割る箱（ブロック・float）を、文書の順に {@code out} へ足す（項目の列と同じ規則）。{@code rel} には
+     * 同じ順に、箱を囲むインライン要素（{@code n} を含む）の相対位置のずれの和 {dx, dy}（無ければ null）を足す: 相対位置のインラインのずれは
+     * 中のブロックにも掛かる（CSS 2.1 §9.2.1.1。M8-16 ⑮）。% の基準は行の持ち主の内容ボックス {@code cbw}・{@code cbh}（行の中の箱と同じ）。
+     */
+    static void collect(BoxNode n, List<BoxNode> out, List<float[]> rel, float dx, float dy, float cbw, float cbh, LayoutSession s) {
+        float[] own = OutOfFlow.relativeOffset(n.style, cbw, cbh, s);
+        if (own != null) { dx += own[0]; dy += own[1]; }
         for (int i = 0, c = n.flow.size(); i < c; i++) {
             BoxNode k = n.flow.get(i);
             if (k.kind == BoxKind.NONE || k.outOfFlowPositioned()) continue;
-            if (splits(k)) out.add(k);
-            else if (descends(k)) collect(k, out);
+            if (splits(k)) {
+                out.add(k);
+                rel.add(dx == 0 && dy == 0 ? null : new float[]{dx, dy});
+            } else if (descends(k)) collect(k, out, rel, dx, dy, cbw, cbh, s);
         }
     }
 }
