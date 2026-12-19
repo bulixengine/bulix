@@ -999,6 +999,14 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **試験**: `BreakSpacesTest`（3 件。語の後ろの 1 つの空白は行に残ってはみ出す・割れるのは空白の後ろだけ・空白の間で割れる）。変更の前の版で 3 件とも落ちることを確かめた。
 **検証**: `:core:test` 全件（ゴールデンは変わらない）・`:mod:test`・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`・`ci-linux -Full`。
 
+**⑥ 行の高さ 0 の字形（2026-12-19）**
+**原因**: `SceneLayerProps` は層が自分を描くか（`paintsSelf`）を「枠の箱に大きさがある（`w > 0 && h > 0`）か外側の影を持つ」で決め、文字の層にも同じ判定を掛けていた。`line-height: 0` の行は高さ 0 で、文字の層も高さ 0 になり、自分を描かない層として錨も命令も作らず（`SceneEmitter#opsFor`）、段の印（`LAYER_INLINE`）も親へ上がらず、走査が文字を描かなかった。包含矩形も断片の高さ 0 に余白 2px を足しただけ（−2..2）だった。
+**直した境界**: 層の「自分を描くか」。文字の層は幅があれば高さ 0 でも描く（`w > 0 && (h > 0 || isText)`）。命令ができると、文字の命令の塗る範囲（`DrawOps#inkPad`。字の高さ + 1）が包含矩形に入る（20px の字で −21..21）ので、描くフレームのカリング・部分の描き直しで字形を落とさない。箱の背景は大きさ 0 なら描かない（従来どおり）。
+**WPT**: 段 1 は 11,845 → 11,879（+34。CSS2/linebox: line-height-002・-004・-005・-013・-015・-016・-024・-026・-027・-035・-037・-038・-046・-048・-049・-057・-059・-060・-068・-070・-071・-079・-081・-082・-090・-092・-093・-101・-103・-104・line-height-bleed-001・-002・line-height-oof-descendants-001、css-display: display-contents-text-only-content-properties、css-pseudo: marker-content-010）。段 2 は増減 0。偶然の合格の入れ替わり 1: `css-fonts/font-size-adjust-zero-2`（`font-size-adjust: 0` で字の大きさを 0 にする試験。プロパティが未実装で、同じ `span` の `line-height: 0` で字形が消えていたので参照と合っていた）。
+**残り**: CSS2/linebox の 9 本（vertical-align 4・inline-formatting-context 2・empty-inline-003・inline-box-002・baseline-block-with-overflow-001）。
+**試験**: `ZeroLineHeightTextTest`（3 件。行の高さ 0 の字形を行の上下へ描く・文字の層が自分を描き包含矩形が字形を含む・大きさ 0 の箱の背景は描かない）。変更を戻すと前の 2 件が落ちることを確かめた。
+**検証**: `:core:test` 全件（ゴールデンは変わらない）・`:mod:test`・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`・`ci-linux -Full`。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）

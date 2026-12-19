@@ -156,8 +156,9 @@ final class SceneLayerProps {
         }
 
         // 自分を描くか: 大きさのある箱と、大きさ 0 でも外側の影（広がり・ぼかし・ずれ）を描く箱（M9-2G。以前は効果を持つ大きさ 0 の箱だけが
-        // 影を描き、不透明度の有無で絵が変わった）
-        boolean paintsSelf = !anonymous && ((w > 0f && h > 0f) || !com.nishiyu.enderframelib.core.css.ShadowList.isNone(v.boxShadow));
+        // 影を描き、不透明度の有無で絵が変わった）。文字の箱は高さ 0 でも字形を描く（行の高さ 0 の行の字形は行の箱からはみ出して描く。CSS 2.2 §10.8.1。
+        // M8-16 ⑥。以前は文字ごと描かなかった）
+        boolean paintsSelf = !anonymous && ((w > 0f && (h > 0f || isText)) || !com.nishiyu.enderframelib.core.css.ShadowList.isNone(v.boxShadow));
         // 自分の節（錨）を出すか: 自分を描く箱と、大きさ 0 でも子孫へ効果・変形・補間を渡す箱（中身が流れの外か、はみ出すだけの箱。以前は
         // 大きさ 0 の箱が錨を出さず、子孫に不透明度も変形も掛からなかった）。効果の判定は自分を描くかと別（M9-2G）
         boolean hasNode = paintsSelf || (!anonymous && (effects != null || transform != null || motionStacking));
