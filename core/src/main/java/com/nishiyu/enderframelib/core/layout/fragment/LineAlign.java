@@ -25,7 +25,7 @@ import java.util.Locale;
  *       文字の間すべて）に等しく配る。文字片を機会ごとに割って位置をずらした新しい片の列を返す（断片は不変のまま）。</li>
  * </ul>
  */
-record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolean justifyLast, Mode mode) {
+record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolean justifyLast, Mode mode, boolean rtl) {
 
     enum Mode { AUTO, NONE, INTER_WORD, INTER_CHARACTER }
 
@@ -50,7 +50,7 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
             last = k == null ? physical : k.physical(rtl);
             justifyLast = false;
         }
-        return new LineAlign(physical, justify, last, justifyLast, mode);
+        return new LineAlign(physical, justify, last, justifyLast, mode, rtl);
     }
 
     static boolean rtl(Style st) {
@@ -66,11 +66,15 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
         };
     }
 
-    /** 行の左端からのずれ（{@code soft} は折り返した行）。両端揃えの行は 0。 */
+    /**
+     * 行の左端からのずれ（{@code soft} は折り返した行）。両端揃えの行は 0。入らない行（{@code width > lineW}）は揃えに依らず始めに揃え、
+     * 終わりの側へはみ出す（CSS Text 3 §7.1。rtl なら左へはみ出すので負。M8-16 ⑦。以前は揃えを 0 で止め、rtl の行も右へはみ出した）。
+     */
     float offset(boolean soft, float lineW, float width) {
+        if (width > lineW) return rtl ? lineW - width : 0;
         TextAlign a = soft ? normal : last;
-        if (a == TextAlign.CENTER) return Math.max(0, (lineW - width) / 2f);
-        if (a == TextAlign.RIGHT) return Math.max(0, lineW - width);
+        if (a == TextAlign.CENTER) return (lineW - width) / 2f;
+        if (a == TextAlign.RIGHT) return lineW - width;
         return 0;
     }
 

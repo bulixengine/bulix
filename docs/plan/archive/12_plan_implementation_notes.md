@@ -1007,6 +1007,14 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **試験**: `ZeroLineHeightTextTest`（3 件。行の高さ 0 の字形を行の上下へ描く・文字の層が自分を描き包含矩形が字形を含む・大きさ 0 の箱の背景は描かない）。変更を戻すと前の 2 件が落ちることを確かめた。
 **検証**: `:core:test` 全件（ゴールデンは変わらない）・`:mod:test`・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`・`ci-linux -Full`。
 
+**⑦ 入らない行のはみ出す向きとキャプションの幅（2026-12-19）**
+**原因**: `LineAlign#offset` は揃えのずれを `max(0, …)` で止め、入らない行を揃えに依らず左端から置いた。CSS Text 3 §7.1 では入らない行は始めに揃えて終わりの側へはみ出すので、rtl では右端に揃えて左へはみ出す（Blink も同じ）。WPT の `list-style-type-string-002` の参照（幅 0・`direction: rtl` の inline-block の `::before`）は文字を左へはみ出させる。
+**直した境界**: 揃えのずれ。入らない行（`width > lineW`）は rtl なら `lineW - width`（負）、ltr なら 0。入る行は従来どおり（中央・右の揃えの式から 0 の止めを外したが、入る行では非負）。直すと、中身の無い表の rtl のキャプションが左へ消えた（`unicode-bidi-applies-to-015`）: 表を組むときの幅（`TableFlow#layout`）は列の最小幅だけを下限にし、キャプションの最小内容幅（CAPMIN。CSS Tables 3 §3.9.3）は内在サイズ（`computeMinMaxSizes`）だけが数えていたので、キャプションが幅 0 に詰まっていた（前は文字が右へはみ出して見えていた）。表の幅を各キャプションの外側の最小の寄与 + 表の左右の枠と padding 以上にした（固定の表も。Blink の LayoutNG と同じ）。
+**WPT**: 段 1 は 11,879 → 11,888（+9。CSS2: positioning/absolute-non-replaced-width-021・-022・-023・-024・margin-padding-clear/padding-right-applies-to-015・padding-top-applies-to-015・text/text-align-white-space-005、css-lists: list-style-type-string-002、css-pseudo: marker-content-012）、後退 0。段 2 は 1,079 → 1,078: `css-contain/contain-size-011`（`contain: size; overflow: hidden` のキャプション。size 封じ込めは中身を内在サイズに数えないので幅 0 が正しいが、size 封じ込めの内在サイズはレイアウトに実装が無く〈`facts.containsInlineSize` を読む所が無い〉、前はキャプション全般が幅 0 に詰まって合っていた）。
+**残り**: size 封じ込めの内在サイズ（`contain-intrinsic-size` を含む。M8-20）。`list-style-type-string-001a` ほか 8 本は数字の副画素の位置の差（`::marker` の `font-variant-numeric: tabular-nums`）で未調査。
+**試験**: `OverflowingLineAlignTest`（4 件。rtl の入らない行は左へはみ出す・ltr は揃えに依らず左端・rtl の中央も右端・入る行は揃える）・`TableCaptionWidthTest`（3 件。中身の無い表はキャプションの幅・固定の表も広がる・広い表は幅を保つ）。元の版で rtl の 2 件、表の幅の下限を外すと2 件が落ちることを確かめた。
+**検証**: `:core:test` 全件（ゴールデンは変わらない）・`:mod:test`・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`・`ci-linux -Full`。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）
