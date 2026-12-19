@@ -1,11 +1,11 @@
 package io.github.bulixengine.demo.uiwatch;
 
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.api.testing.InputScript;
-import io.github.bulixengine.api.testing.Sampling;
-import io.github.bulixengine.api.testing.UiCase;
-import io.github.bulixengine.api.testing.UiDiff;
-import io.github.bulixengine.api.testing.UiReport;
+import io.github.bulixengine.testing.InputScript;
+import io.github.bulixengine.testing.Sampling;
+import io.github.bulixengine.testing.UiCase;
+import io.github.bulixengine.testing.UiDiff;
+import io.github.bulixengine.testing.UiReport;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -183,7 +183,7 @@ public final class UiWatch {
                             case "move" -> script.move(t, Double.parseDouble(f[2]), Double.parseDouble(f[3]));
                             case "click" -> script.click(t, Double.parseDouble(f[2]), Double.parseDouble(f[3]));
                             case "wheel" -> script.wheel(t, Double.parseDouble(f[2]), Double.parseDouble(f[3]), Double.parseDouble(f[4]));
-                            case "key" -> script.key(t, Integer.parseInt(f[2]), 0);
+                            case "key" -> script.key(t, f[2], f.length > 3 ? f[3] : f[2], 0);
                             case "type" -> script.type(t, line.substring(line.indexOf("type") + 5));
                             default -> throw new IllegalArgumentException("知らない操作: " + f[1]);
                         };

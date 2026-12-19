@@ -1,10 +1,10 @@
 package io.github.bulixengine.bench;
 
 import io.github.bulixengine.api.ReplayScenario;
-import io.github.bulixengine.api.testing.InputScript;
-import io.github.bulixengine.api.testing.Sampling;
-import io.github.bulixengine.api.testing.UiCase;
-import io.github.bulixengine.api.testing.UiDiff;
+import io.github.bulixengine.testing.InputScript;
+import io.github.bulixengine.testing.Sampling;
+import io.github.bulixengine.testing.UiCase;
+import io.github.bulixengine.testing.UiDiff;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

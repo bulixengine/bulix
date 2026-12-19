@@ -1,0 +1,61 @@
+package io.github.bulixengine.common;
+
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import java.util.Arrays;
+import java.util.Objects;
+
+/**
+ * 論理の側が入力を片付けるたびに公開する、入力の状態の答え（M3f-6・M6f-4B）: フォーカス・押下を握っている要素・テキスト欄の編集の状態・
+ * キャレット。論理のスレッドの外から聞かれた口（公開の {@code ViewInput#focus}・{@code edit}・{@code pointerCapture}、窓の IME の候補窓）が
+ * 読む。節は不透明な参照として持つだけで、外からは読まない（ハンドルにして返す）。
+ *
+ * @param document          文書の世代（{@link EngineView#documentGeneration}）
+ * @param focusedId         フォーカス中の要素の鍵（無ければ空）
+ * @param focused           フォーカス中の要素（無ければ null）と番号
+ * @param caret             フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（テキスト欄でなければ null）
+ */
+record InputFacts(long document, String focusedId, HtmlNode focused, int focusedNumber, boolean focusVisible, boolean textEntry,
+        HtmlNode held, int heldNumber, int selectionStart, int selectionEnd, boolean backward, String composition, int compositionCursor,
+        float[] caret) {
+
+    static final InputFacts NONE = new InputFacts(0, "", null, 0, false, false, null, 0, 0, 0, false, "", 0, null);
+
+    /** 論理の側の今の値（論理の側だけ）。 */
+    static InputFacts of(EngineView ui, InputRouter router) {
+        HtmlNode f = ui.interactionState().focusedNode();
+        HtmlNode held = router.heldNode();
+        HtmlNode field = router.focusedTextField();
+        float[] caret = field != null ? router.imeCursorRect() : null;
+        int start = 0, end = 0, cursor = 0;
+        boolean backward = false;
+        String composition = "";
+        if (field != null && caret != null) {
+            TextEditing.State s = router.editState(field);
+            start = Math.min(s.caret, s.anchor);
+            end = Math.max(s.caret, s.anchor);
+            backward = s.caret < s.anchor;
+            if (s.isComposing() && s.compositionText != null) {
+                composition = s.compositionText;
+                cursor = Math.max(0, Math.min(s.compositionCursor, composition.length()));
+            }
+        } else {
+            caret = null;
+        }
+        return new InputFacts(ui.documentGeneration(), f != null ? f.key() : "", f, number(f),
+                f != null && ui.interactionState().getOrCreate(f).isFocusVisible(), field != null && field == f,
+                held != null && held.isConnected() ? held : null, held != null && held.isConnected() ? number(held) : 0,
+                start, end, backward, composition, cursor, caret);
+    }
+
+    private static int number(HtmlNode n) {
+        return n != null && n.hasNodeId() ? n.nodeId() : 0;
+    }
+
+    /** {@code o} と同じ答えか（同じなら公開し直さない）。 */
+    boolean sameAs(InputFacts o) {
+        return document == o.document && focused == o.focused && focusedNumber == o.focusedNumber && focusVisible == o.focusVisible
+                && textEntry == o.textEntry && held == o.held && heldNumber == o.heldNumber && selectionStart == o.selectionStart
+                && selectionEnd == o.selectionEnd && backward == o.backward && compositionCursor == o.compositionCursor
+                && Objects.equals(focusedId, o.focusedId) && composition.equals(o.composition) && Arrays.equals(caret, o.caret);
+    }
+}

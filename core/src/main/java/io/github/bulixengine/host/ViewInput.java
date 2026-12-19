@@ -1,0 +1,41 @@
+package io.github.bulixengine.host;
+
+import java.util.Optional;
+import java.util.concurrent.CompletionStage;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * ビューの入力の口（PUBLIC_API_DESIGN の M6f-4。{@link View#input}）。全てどのスレッドからでもよい。
+ *
+ * <p><b>即時の判定と処理の結果を分ける</b>: ゲームへの振り分け（押下を UI とゲームのどちらへ渡すか）は、論理の側を待たずに描いたフレームの
+ * {@code frames().drawn()} の {@link FrameSnapshot#hitTest} と {@link #pointerCapture} で決める。入力を文書がどう処理したか
+ * （リスナーが取り消したか・既定動作が動いたか）は {@link #dispatch} の結果で受ける。描画の側で結果を待たない（ワーカー方式では
+ * 論理の側が後で完了させる）。</p>
+ */
+@ApiStatus.AvailableSince("1.0")
+@ApiStatus.NonExtendable
+public interface ViewInput {
+
+    /**
+     * 入力を論理の側へ入れる（入れた順に動く）。結果は論理の側が処理し終えたときに完了する（呼び手方式で論理の側が空いていれば戻る前に、
+     * ワーカー方式では後で。閉じたビュー・閉じる前に入れて閉じた後に動く入力は {@link InputResult#IGNORED}）。
+     */
+    CompletionStage<InputResult> dispatch(HostInput event);
+
+    /**
+     * 押下を握っている要素（ボタンを押した要素。押せる祖先があればその要素〈{@code button} の中の文字を押せば {@code button}〉。離すまで
+     * 移動と解放はその要素の押下として扱う）。押していない・文書の外で押したなら空。
+     * 論理の側が処理し終えた入力までの値（ゲームが押下を握っている間は、UI の上に来てもゲームへ渡し続けるのに使う）。
+     */
+    Optional<ElementHandle> pointerCapture();
+
+    /** フォーカスのある要素（論理の側が処理し終えた入力までの値。無ければ空）。 */
+    Optional<FocusInfo> focus();
+
+    /** フォーカスのあるテキスト欄の編集の状態（テキスト欄にフォーカスが無ければ空。キャレットは描いたフレームの座標）。 */
+    Optional<EditState> edit();
+
+    /** テキスト欄の Ctrl+C / X / V が使うクリップボードを差し替える（{@code null} でビューごとのメモリ内へ戻す）。 */
+    void setClipboard(@Nullable SurfaceClipboard clipboard);
+}

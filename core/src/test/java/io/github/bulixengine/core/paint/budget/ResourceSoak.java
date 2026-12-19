@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint.budget;
 
+import io.github.bulixengine.api.Inputs;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.ResourceBudget;
 import io.github.bulixengine.host.ResourceUsage;
@@ -106,8 +107,8 @@ public final class ResourceSoak {
         now += frames % 3 == 2 ? 16 : 17;
         for (View s : cpu) {
             if (scroll) {
-                s.mouseMove(100, 300);
-                s.scroll(0, (frames / 60) % 2 == 0 ? -1 : 1);
+                Inputs.move(s, 100, 300);
+                Inputs.wheel(s, 0, (frames / 60) % 2 == 0 ? -1 : 1);
             }
             long t0 = System.nanoTime();
             s.frame(now, false);

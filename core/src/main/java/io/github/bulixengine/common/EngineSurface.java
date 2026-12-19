@@ -1,8 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.MouseButton;
 import io.github.bulixengine.host.PixelSink;
-import io.github.bulixengine.api.SurfaceClipboard;
 import io.github.bulixengine.host.TextureHandle;
 import io.github.bulixengine.host.TextureKind;
 import io.github.bulixengine.core.EngineContext;
@@ -109,6 +107,8 @@ public final class EngineSurface implements View {
     private volatile int h;
     /** 今の文書の Window（論理の側が書く）。 */
     private volatile DomWindow window;
+    /** 入力と外の入力の変化の口（M6f-4B）。 */
+    private final ViewInputPort input;
 
     private EngineSurface(EngineRuntime engine, EnginePlatform.ViewSpec s, EngineContext context, WebFonts webFonts, StandaloneHost view,
                           ViewSetup.BackendFactory factory, GpuBackendProvider[] gpuProvider, RenderBackend backend, ImageProvider images,
@@ -121,6 +121,7 @@ public final class EngineSurface implements View {
         this.images = images;
         this.gpuProvider = gpuProvider;
         this.view = view;
+        this.input = new ViewInputPort(view, handles, context, closed);
         this.loop = view.loop();
         this.factory = factory;
         this.sink = s.sink();
@@ -441,15 +442,9 @@ public final class EngineSurface implements View {
 
         @Override
         public Optional<io.github.bulixengine.web.Element> resolve(io.github.bulixengine.host.ElementHandle handle) {
-            Window w = window();
+            window();
             Objects.requireNonNull(handle, "handle");
-            if (!(handle instanceof NodeHandle h) || h.view() != handles || h.documentGeneration() != view.ui().documentGeneration()) return Optional.empty();
-            io.github.bulixengine.core.dom.node.HtmlNode n = h.node();
-            if (!(n instanceof io.github.bulixengine.web.Element e) || !n.isConnected() || n.getOwnerDocument() != w.getDocument()
-                    || !n.hasNodeId() || n.nodeId() != h.number()) {
-                return Optional.empty();
-            }
-            return Optional.of(e);
+            return input.live(handle) instanceof io.github.bulixengine.web.Element e ? Optional.of(e) : Optional.empty();
         }
     };
 
@@ -474,8 +469,14 @@ public final class EngineSurface implements View {
         }));
     }
 
-    @Override public void invalidate() { offer(view::invalidate); }
-    @Override public boolean needsFrame() { return !closed.get() && (in(view::needsFrame) || reclaimPending()); }
+    @Override public void requestFrame() { offer(view::invalidate); }
+    @Override public io.github.bulixengine.host.Invalidation invalidate() { return input; }
+
+    @Override
+    public long untilNextFrameMs() {
+        if (closed.get()) return Long.MAX_VALUE;
+        return reclaimPending() ? 0 : in(view::untilWakeMs);
+    }
 
     /** 予算が返すよう求めている（次の {@link #frame} で返す。M9-2J）。 */
     private boolean reclaimPending() {
@@ -496,32 +497,7 @@ public final class EngineSurface implements View {
 
     // ---- 入力（どのスレッドからでもよい。論理の側へ入れる） ----
 
-    @Override public void mouseMove(double x, double y) { offer(() -> view.mouseMove(x, y)); }
-    @Override public void mouseLeave() { offer(view::mouseLeave); }
-
-    @Override
-    public void mouseButton(MouseButton button, boolean down) {
-        if (button == null) throw new NullPointerException("button");
-        offer(() -> view.mouseButton(down, button.glfwButton()));
-    }
-
-    @Override
-    public void setClipboard(SurfaceClipboard clipboard) {
-        view.setClipboard(clipboard == null ? null : new io.github.bulixengine.common.TextEditing.Clipboard() {
-            @Override public String get() { String t = clipboard.get(); return t == null ? "" : t; }
-            @Override public void set(String text) { clipboard.set(text); }
-        });
-    }
-
-    @Override public boolean scroll(double nx, double ny) { return !closed.get() && in(() -> view.scroll(nx, ny)); }
-    @Override public void keyDown(int key, int mods) { offer(() -> view.keyDown(key, mods)); }
-    @Override public void keyUp(int key, int mods) { offer(() -> view.keyUp(key, mods)); }
-    @Override public boolean charTyped(int codePoint) { return !closed.get() && in(() -> view.charTyped(codePoint)); }
-    @Override public void compositionStart() { offer(view::compositionStart); }
-    @Override public void compositionUpdate(String data, int cursor) { offer(() -> view.compositionUpdate(data, cursor)); }
-    @Override public void compositionEnd(String data) { offer(() -> view.compositionEnd(data)); }
-    @Override public float[] imeCursorRect() { return in(view::imeCursorRect); }
-    @Override public String focusedId() { String id = in(view::focusedId); return id == null || id.isEmpty() ? null : id; }
+    @Override public io.github.bulixengine.host.ViewInput input() { return input; }
     @Override public void onNavigate(Consumer<String> handler) { run(() -> view.onNavigate(handler)); }
 
     // ---- 終了 ----

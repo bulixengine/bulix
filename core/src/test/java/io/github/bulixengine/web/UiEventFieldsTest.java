@@ -1,13 +1,14 @@
 package io.github.bulixengine.web;
 
+import io.github.bulixengine.api.Inputs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.KeyMods;
-import io.github.bulixengine.api.MouseButton;
+import io.github.bulixengine.host.KeyMods;
+import io.github.bulixengine.host.MouseButton;
 import io.github.bulixengine.common.Keys;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
@@ -40,8 +41,8 @@ class UiEventFieldsTest {
             doc.getElementById("b").addEventListener("mouseover", e -> overs.add((MouseEvent) e));
             doc.getElementById("a").addEventListener("pointerdown", e -> pointers.add(assertInstanceOf(PointerEvent.class, e)));
             s.frame(0, true);
-            s.mouseMove(10, 10);
-            s.mouseButton(MouseButton.LEFT, true);
+            Inputs.move(s, 10, 10);
+            Inputs.button(s, MouseButton.LEFT, true);
             assertEquals(1, downs.size());
             MouseEvent down = downs.get(0);
             assertEquals(1, down.getButtons(), "押している主ボタンは buttons の 1 ビット目");
@@ -55,9 +56,9 @@ class UiEventFieldsTest {
             assertEquals(1, p.getWidth(), 0.01, "マウスは幅・高さ 1");
             assertEquals(1, p.getHeight(), 0.01);
             assertEquals(0.5, p.getPressure(), 0.01, "押している間の圧力は 0.5");
-            s.mouseButton(MouseButton.LEFT, false);
+            Inputs.button(s, MouseButton.LEFT, false);
 
-            s.mouseMove(10, 70);
+            Inputs.move(s, 10, 70);
             assertEquals(1, overs.size());
             assertSame(doc.getElementById("a"), overs.get(0).getRelatedTarget(), "mouseover の relatedTarget は出た要素");
         }
@@ -69,8 +70,8 @@ class UiEventFieldsTest {
             List<WheelEvent> wheels = new ArrayList<>();
             s.window().getDocument().addEventListener("wheel", e -> wheels.add(assertInstanceOf(WheelEvent.class, e)));
             s.frame(0, true);
-            s.mouseMove(10, 10);
-            s.scroll(0, -1);
+            Inputs.move(s, 10, 10);
+            Inputs.wheel(s, 0, -1);
             assertEquals(1, wheels.size());
             WheelEvent w = wheels.get(0);
             assertEquals(WheelEvent.DOM_DELTA_PIXEL, w.getDeltaMode());
@@ -91,8 +92,8 @@ class UiEventFieldsTest {
             t.addEventListener("input", e -> inputs.add(assertInstanceOf(InputEvent.class, e)));
             s.frame(0, true);
             t.focus();
-            s.keyDown(Keys.A, KeyMods.SHIFT);
-            s.charTyped('A');
+            Inputs.keyDown(s, "a", "KeyA", KeyMods.SHIFT);
+            Inputs.type(s, "A");
             assertEquals(1, keys.size());
             KeyboardEvent k = keys.get(0);
             assertEquals("KeyA", k.getCode());
@@ -100,7 +101,7 @@ class UiEventFieldsTest {
             assertFalse(k.isRepeat());
             assertFalse(k.isComposing());
             assertTrue(k.isShiftKey());
-            s.keyDown(Keys.KP_ENTER, 0);
+            Inputs.keyDown(s, "Enter", "NumpadEnter", 0);
             assertEquals(KeyboardEvent.DOM_KEY_LOCATION_NUMPAD, keys.get(1).getLocation());
             assertEquals(1, inputs.size());
             assertEquals("insertText", inputs.get(0).getInputType());

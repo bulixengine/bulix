@@ -1,6 +1,8 @@
 package io.github.bulixengine.api;
 
 import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.HostInput;
+import io.github.bulixengine.host.MouseButton;
 import io.github.bulixengine.host.View;
 
 import java.util.List;
@@ -95,13 +97,13 @@ public final class ReplayScenario {
 
     /** 入力を面へ渡す。 */
     static void apply(View s, Input in) {
-        s.mouseMove(in.x(), in.y());
+        s.input().dispatch(HostInput.pointerMove(in.x(), in.y()));
         switch (in.type()) {
             case "click" -> {
-                s.mouseButton(true);
-                s.mouseButton(false);
+                s.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, true));
+                s.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, false));
             }
-            case "wheel" -> s.scroll(0, in.notches());
+            case "wheel" -> s.input().dispatch(HostInput.wheel(0, in.notches()));
             default -> { }
         }
     }

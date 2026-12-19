@@ -31,22 +31,6 @@ public static final record api.HostGpu$Vulkan implements api.HostGpu
     public long api.HostGpu$Vulkan.queue()
 public abstract interface api.ImageSource
     public abstract api.SurfaceImage api.ImageSource.load(java.lang.String)
-public final class api.KeyMods
-    public static final int api.KeyMods.ALT
-    public static final int api.KeyMods.CONTROL
-    public static final int api.KeyMods.SHIFT
-    public static final int api.KeyMods.SUPER
-public final enum api.MouseButton
-    public int api.MouseButton.glfwButton()
-    public static final api.MouseButton api.MouseButton.LEFT
-    public static final api.MouseButton api.MouseButton.MIDDLE
-    public static final api.MouseButton api.MouseButton.RIGHT
-    public static api.MouseButton api.MouseButton.fromGlfw(int)
-    public static api.MouseButton api.MouseButton.valueOf(java.lang.String)
-    public static api.MouseButton[] api.MouseButton.values()
-public abstract interface api.SurfaceClipboard
-    public abstract java.lang.String api.SurfaceClipboard.get()
-    public abstract void api.SurfaceClipboard.set(java.lang.String)
 public final record api.SurfaceImage
     public final boolean api.SurfaceImage.equals(java.lang.Object)
     public final int api.SurfaceImage.hashCode()
@@ -135,112 +119,6 @@ public abstract interface api.spi.VideoStream extends java.lang.AutoCloseable
     public default void api.spi.VideoStream.setLoop(boolean)
     public default void api.spi.VideoStream.setPaused(boolean)
     public default void api.spi.VideoStream.setSpeed(double)
-public final class api.testing.InputScript
-    public api.testing.InputScript api.testing.InputScript.click(long,double,double)
-    public api.testing.InputScript api.testing.InputScript.key(long,int,int)
-    public api.testing.InputScript api.testing.InputScript.move(long,double,double)
-    public api.testing.InputScript api.testing.InputScript.then(long,java.lang.String,java.util.function.Consumer<host.View>)
-    public api.testing.InputScript api.testing.InputScript.type(long,java.lang.String)
-    public api.testing.InputScript api.testing.InputScript.wheel(long,double,double,double)
-    public java.util.List<api.testing.InputScript$Step> api.testing.InputScript.steps()
-    public static api.testing.InputScript api.testing.InputScript.empty()
-public static final record api.testing.InputScript$Step
-    public final boolean api.testing.InputScript$Step.equals(java.lang.Object)
-    public final int api.testing.InputScript$Step.hashCode()
-    public final java.lang.String api.testing.InputScript$Step.toString()
-    public api.testing.InputScript$Step(long,java.lang.String,java.util.function.Consumer<host.View>)
-    public java.lang.String api.testing.InputScript$Step.label()
-    public java.util.function.Consumer<host.View> api.testing.InputScript$Step.action()
-    public long api.testing.InputScript$Step.atMs()
-public final record api.testing.Sampling
-    public final boolean api.testing.Sampling.equals(java.lang.Object)
-    public final int api.testing.Sampling.hashCode()
-    public final java.lang.String api.testing.Sampling.toString()
-    public int api.testing.Sampling.count()
-    public int api.testing.Sampling.endMs()
-    public int api.testing.Sampling.frameMs()
-    public int api.testing.Sampling.stepMs()
-    public api.testing.Sampling(int,int,int)
-    public static api.testing.Sampling api.testing.Sampling.every(int,int)
-public final class api.testing.UiBaseline
-    public api.testing.Sampling api.testing.UiBaseline.sampling()
-    public static api.testing.UiBaseline api.testing.UiBaseline.read(java.nio.file.Path) throws java.io.IOException
-    public static api.testing.UiBaseline api.testing.UiBaseline.record(api.testing.UiCase,api.testing.InputScript,api.testing.Sampling)
-    public void api.testing.UiBaseline.write(java.nio.file.Path) throws java.io.IOException
-public final record api.testing.UiCase
-    public final boolean api.testing.UiCase.equals(java.lang.Object)
-    public final int api.testing.UiCase.hashCode()
-    public final java.lang.String api.testing.UiCase.toString()
-    public int api.testing.UiCase.height()
-    public int api.testing.UiCase.width()
-    public api.testing.UiCase api.testing.UiCase.font(java.lang.String,java.nio.file.Path)
-    public api.testing.UiCase api.testing.UiCase.options(java.util.function.UnaryOperator<host.View$Builder>)
-    public api.testing.UiCase api.testing.UiCase.setup(java.util.function.Consumer<host.View>)
-    public api.testing.UiCase api.testing.UiCase.size(int,int)
-    public api.testing.UiCase(java.lang.String,int,int,java.util.function.Consumer<host.View>,java.util.function.UnaryOperator<host.View$Builder>)
-    public java.lang.String api.testing.UiCase.html()
-    public java.util.function.Consumer<host.View> api.testing.UiCase.setup()
-    public java.util.function.UnaryOperator<host.View$Builder> api.testing.UiCase.options()
-    public static api.testing.UiCase api.testing.UiCase.of(java.lang.String)
-public final class api.testing.UiDiff
-    public boolean api.testing.UiDiff.isEmpty()
-    public api.testing.Sampling api.testing.UiDiff.sampling()
-    public java.lang.String api.testing.UiDiff.report()
-    public java.lang.String api.testing.UiDiff.toString()
-    public java.util.List<java.lang.Long> api.testing.UiDiff.differingAtMs(api.testing.UiDiff$Layer)
-    public java.util.List<java.lang.String> api.testing.UiDiff.summary()
-    public java.util.Optional<api.testing.UiDiff$Finding> api.testing.UiDiff.finding(api.testing.UiDiff$Layer)
-    public static api.testing.UiDiff api.testing.UiDiff.against(api.testing.UiBaseline,api.testing.UiCase,api.testing.InputScript)
-    public static api.testing.UiDiff api.testing.UiDiff.between(api.testing.UiCase,api.testing.UiCase,api.testing.InputScript,api.testing.Sampling)
-    public void api.testing.UiDiff.assertNone()
-    public void api.testing.UiDiff.assertPixelsUnchanged()
-    public void api.testing.UiDiff.assertUnchanged(api.testing.UiDiff$Layer...)
-public static final record api.testing.UiDiff$Finding
-    public final boolean api.testing.UiDiff$Finding.equals(java.lang.Object)
-    public final int api.testing.UiDiff$Finding.hashCode()
-    public final java.lang.String api.testing.UiDiff$Finding.toString()
-    public int api.testing.UiDiff$Finding.samples()
-    public api.testing.UiDiff$Finding(api.testing.UiDiff$Layer,long,int,java.util.List<java.lang.String>,java.lang.String)
-    public api.testing.UiDiff$Layer api.testing.UiDiff$Finding.layer()
-    public java.lang.String api.testing.UiDiff$Finding.lastInput()
-    public java.util.List<java.lang.String> api.testing.UiDiff$Finding.details()
-    public long api.testing.UiDiff$Finding.firstAtMs()
-public static final enum api.testing.UiDiff$Layer
-    public java.lang.String api.testing.UiDiff$Layer.title()
-    public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.DOM
-    public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.GEOMETRY
-    public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.PIXELS
-    public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.RULES
-    public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.STYLE
-    public static api.testing.UiDiff$Layer api.testing.UiDiff$Layer.valueOf(java.lang.String)
-    public static api.testing.UiDiff$Layer[] api.testing.UiDiff$Layer.values()
-public final class api.testing.UiReport
-    public static api.testing.UiDiff api.testing.UiReport.write(java.nio.file.Path,api.testing.UiCase,api.testing.UiCase,api.testing.InputScript,api.testing.Sampling) throws java.io.IOException
-    public static api.testing.UiDiff api.testing.UiReport.write(java.nio.file.Path,api.testing.UiCase,api.testing.UiCase,api.testing.InputScript,api.testing.Sampling,int) throws java.io.IOException
-public final class api.testing.UiSweep
-    public boolean api.testing.UiSweep.isEmpty()
-    public java.lang.String api.testing.UiSweep.report()
-    public java.lang.String api.testing.UiSweep.toString()
-    public java.util.List<api.testing.UiSweep$Cell> api.testing.UiSweep.cells()
-    public java.util.List<api.testing.UiSweep$Range> api.testing.UiSweep.ranges(api.testing.UiDiff$Layer...)
-    public static api.testing.UiSweep api.testing.UiSweep.between(api.testing.UiCase,api.testing.UiCase,java.util.function.LongFunction<api.testing.InputScript>,long,long,long,api.testing.Sampling)
-    public void api.testing.UiSweep.assertNone()
-    public void api.testing.UiSweep.assertPixelsUnchanged()
-public static final record api.testing.UiSweep$Cell
-    public final boolean api.testing.UiSweep$Cell.equals(java.lang.Object)
-    public final int api.testing.UiSweep$Cell.hashCode()
-    public final java.lang.String api.testing.UiSweep$Cell.toString()
-    public api.testing.UiDiff api.testing.UiSweep$Cell.diff()
-    public api.testing.UiSweep$Cell(long,api.testing.UiDiff)
-    public long api.testing.UiSweep$Cell.inputAtMs()
-public static final record api.testing.UiSweep$Range
-    public final boolean api.testing.UiSweep$Range.equals(java.lang.Object)
-    public final int api.testing.UiSweep$Range.hashCode()
-    public final java.lang.String api.testing.UiSweep$Range.toString()
-    public int api.testing.UiSweep$Range.count()
-    public api.testing.UiSweep$Range(long,long,int)
-    public long api.testing.UiSweep$Range.fromMs()
-    public long api.testing.UiSweep$Range.toMs()
 public abstract interface api.ui.Prop
     public abstract void api.ui.Prop.apply(web.Element)
     public default void api.ui.Prop.apply(web.Element,web.AbortSignal)
@@ -1528,6 +1406,19 @@ public static final enum host.BulixEngine$Target
     public static final host.BulixEngine$Target host.BulixEngine$Target.SOFTWARE
     public static host.BulixEngine$Target host.BulixEngine$Target.valueOf(java.lang.String)
     public static host.BulixEngine$Target[] host.BulixEngine$Target.values()
+public final record host.EditState
+    public boolean host.EditState.backward()
+    public boolean host.EditState.composing()
+    public final boolean host.EditState.equals(java.lang.Object)
+    public final int host.EditState.hashCode()
+    public final java.lang.String host.EditState.toString()
+    public int host.EditState.compositionCursor()
+    public int host.EditState.selectionEnd()
+    public int host.EditState.selectionStart()
+    public host.EditState(host.ElementHandle,int,int,boolean,java.lang.String,int,web.DOMRect)
+    public host.ElementHandle host.EditState.element()
+    public web.DOMRect host.EditState.caret()
+    public java.lang.String host.EditState.composition()
 public abstract interface host.ElementHandle
     public abstract long host.ElementHandle.documentGeneration()
 public abstract interface host.EnginePlatform
@@ -1574,6 +1465,14 @@ public static final record host.EnginePlatform$ViewSpec
     public java.util.List<host.ViewFont> host.EnginePlatform$ViewSpec.fonts()
     public java.util.function.Function<java.lang.String, java.lang.String> host.EnginePlatform$ViewSpec.i18n()
     public java.util.function.Function<java.lang.String, java.lang.String> host.EnginePlatform$ViewSpec.resources()
+public final record host.FocusInfo
+    public boolean host.FocusInfo.focusVisible()
+    public boolean host.FocusInfo.textEntry()
+    public final boolean host.FocusInfo.equals(java.lang.Object)
+    public final int host.FocusInfo.hashCode()
+    public final java.lang.String host.FocusInfo.toString()
+    public host.ElementHandle host.FocusInfo.element()
+    public host.FocusInfo(host.ElementHandle,boolean,boolean)
 public abstract interface host.FrameSnapshot
     public abstract java.util.List<host.HitResult> host.FrameSnapshot.scrollContainersAt(double,double)
     public abstract java.util.List<web.DOMRect> host.FrameSnapshot.damage()
@@ -1590,7 +1489,107 @@ public final record host.HitResult
     public final int host.HitResult.hashCode()
     public final java.lang.String host.HitResult.toString()
     public host.ElementHandle host.HitResult.element()
-    public host.HitResult(host.ElementHandle,double,double)
+    public host.HitResult$Interaction host.HitResult.interaction()
+    public host.HitResult(host.ElementHandle,double,double,host.HitResult$Interaction)
+public static final enum host.HitResult$Interaction
+    public static final host.HitResult$Interaction host.HitResult$Interaction.ACTIVATE
+    public static final host.HitResult$Interaction host.HitResult$Interaction.EDIT
+    public static final host.HitResult$Interaction host.HitResult$Interaction.NONE
+    public static final host.HitResult$Interaction host.HitResult$Interaction.SCROLLBAR
+    public static host.HitResult$Interaction host.HitResult$Interaction.valueOf(java.lang.String)
+    public static host.HitResult$Interaction[] host.HitResult$Interaction.values()
+public abstract interface host.HostInput
+    public static host.HostInput$Key host.HostInput.keyDown(java.lang.String,java.lang.String,int)
+    public static host.HostInput$Key host.HostInput.keyUp(java.lang.String,java.lang.String,int)
+    public static host.HostInput$PointerButton host.HostInput.pointerButton(host.MouseButton,boolean)
+    public static host.HostInput$PointerLeave host.HostInput.pointerLeave()
+    public static host.HostInput$PointerMove host.HostInput.pointerMove(double,double)
+    public static host.HostInput$Text host.HostInput.text(java.lang.String)
+    public static host.HostInput$Wheel host.HostInput.wheel(double,double)
+public static final record host.HostInput$CompositionEnd implements host.HostInput
+    public final boolean host.HostInput$CompositionEnd.equals(java.lang.Object)
+    public final int host.HostInput$CompositionEnd.hashCode()
+    public final java.lang.String host.HostInput$CompositionEnd.toString()
+    public host.HostInput$CompositionEnd(java.lang.String)
+    public java.lang.String host.HostInput$CompositionEnd.data()
+public static final record host.HostInput$CompositionStart implements host.HostInput
+    public final boolean host.HostInput$CompositionStart.equals(java.lang.Object)
+    public final int host.HostInput$CompositionStart.hashCode()
+    public final java.lang.String host.HostInput$CompositionStart.toString()
+    public host.HostInput$CompositionStart()
+public static final record host.HostInput$CompositionUpdate implements host.HostInput
+    public final boolean host.HostInput$CompositionUpdate.equals(java.lang.Object)
+    public final int host.HostInput$CompositionUpdate.hashCode()
+    public final java.lang.String host.HostInput$CompositionUpdate.toString()
+    public int host.HostInput$CompositionUpdate.cursor()
+    public host.HostInput$CompositionUpdate(java.lang.String,int)
+    public java.lang.String host.HostInput$CompositionUpdate.data()
+public static final record host.HostInput$Key implements host.HostInput
+    public boolean host.HostInput$Key.down()
+    public boolean host.HostInput$Key.has(int)
+    public boolean host.HostInput$Key.repeat()
+    public final boolean host.HostInput$Key.equals(java.lang.Object)
+    public final int host.HostInput$Key.hashCode()
+    public final java.lang.String host.HostInput$Key.toString()
+    public int host.HostInput$Key.modifiers()
+    public host.HostInput$Key(boolean,java.lang.String,java.lang.String,int,boolean)
+    public java.lang.String host.HostInput$Key.code()
+    public java.lang.String host.HostInput$Key.key()
+public static final record host.HostInput$PointerButton implements host.HostInput
+    public boolean host.HostInput$PointerButton.down()
+    public final boolean host.HostInput$PointerButton.equals(java.lang.Object)
+    public final int host.HostInput$PointerButton.hashCode()
+    public final java.lang.String host.HostInput$PointerButton.toString()
+    public host.HostInput$PointerButton(host.MouseButton,boolean)
+    public host.MouseButton host.HostInput$PointerButton.button()
+public static final record host.HostInput$PointerLeave implements host.HostInput
+    public final boolean host.HostInput$PointerLeave.equals(java.lang.Object)
+    public final int host.HostInput$PointerLeave.hashCode()
+    public final java.lang.String host.HostInput$PointerLeave.toString()
+    public host.HostInput$PointerLeave()
+public static final record host.HostInput$PointerMove implements host.HostInput
+    public double host.HostInput$PointerMove.x()
+    public double host.HostInput$PointerMove.y()
+    public final boolean host.HostInput$PointerMove.equals(java.lang.Object)
+    public final int host.HostInput$PointerMove.hashCode()
+    public final java.lang.String host.HostInput$PointerMove.toString()
+    public host.HostInput$PointerMove(double,double)
+public static final record host.HostInput$Text implements host.HostInput
+    public final boolean host.HostInput$Text.equals(java.lang.Object)
+    public final int host.HostInput$Text.hashCode()
+    public final java.lang.String host.HostInput$Text.toString()
+    public host.HostInput$Text(java.lang.String)
+    public java.lang.String host.HostInput$Text.text()
+public static final record host.HostInput$Wheel implements host.HostInput
+    public double host.HostInput$Wheel.notchesX()
+    public double host.HostInput$Wheel.notchesY()
+    public final boolean host.HostInput$Wheel.equals(java.lang.Object)
+    public final int host.HostInput$Wheel.hashCode()
+    public final java.lang.String host.HostInput$Wheel.toString()
+    public host.HostInput$Wheel(double,double)
+public final record host.InputResult
+    public boolean host.InputResult.consumed()
+    public boolean host.InputResult.defaultPrevented()
+    public final boolean host.InputResult.equals(java.lang.Object)
+    public final int host.InputResult.hashCode()
+    public final java.lang.String host.InputResult.toString()
+    public host.InputResult(boolean,boolean)
+    public static final host.InputResult host.InputResult.IGNORED
+public abstract interface host.Invalidation
+    public abstract void host.Invalidation.layout(host.ElementHandle)
+    public abstract void host.Invalidation.paint(host.ElementHandle)
+public final class host.KeyMods
+    public static final int host.KeyMods.ALT
+    public static final int host.KeyMods.CONTROL
+    public static final int host.KeyMods.META
+    public static final int host.KeyMods.SHIFT
+public final enum host.MouseButton
+    public int host.MouseButton.button()
+    public static final host.MouseButton host.MouseButton.LEFT
+    public static final host.MouseButton host.MouseButton.MIDDLE
+    public static final host.MouseButton host.MouseButton.RIGHT
+    public static host.MouseButton host.MouseButton.valueOf(java.lang.String)
+    public static host.MouseButton[] host.MouseButton.values()
 public abstract interface host.PixelSink
     public abstract void host.PixelSink.accept(int[],int,int)
 public abstract interface host.ResourceBudget
@@ -1624,6 +1623,9 @@ public static final record host.ScriptHost$Script
     public web.Element host.ScriptHost$Script.element()
     public java.lang.String host.ScriptHost$Script.src()
     public java.lang.String host.ScriptHost$Script.text()
+public abstract interface host.SurfaceClipboard
+    public abstract java.lang.String host.SurfaceClipboard.get()
+    public abstract void host.SurfaceClipboard.set(java.lang.String)
 public final record host.TextureHandle
     public final boolean host.TextureHandle.equals(java.lang.Object)
     public final int host.TextureHandle.hashCode()
@@ -1639,47 +1641,35 @@ public final enum host.TextureKind
     public static host.TextureKind host.TextureKind.valueOf(java.lang.String)
     public static host.TextureKind[] host.TextureKind.values()
 public abstract interface host.View extends java.lang.AutoCloseable
-    public abstract boolean host.View.charTyped(int)
     public abstract boolean host.View.frame(long,boolean)
     public abstract boolean host.View.isClosed()
-    public abstract boolean host.View.needsFrame()
     public abstract boolean host.View.render(host.FrameSnapshot,long)
-    public abstract boolean host.View.scroll(double,double)
     public abstract int host.View.height()
     public abstract int host.View.pixelHeight()
     public abstract int host.View.pixelWidth()
     public abstract int host.View.width()
     public abstract int[] host.View.pixels()
     public abstract host.BulixEngine host.View.engine()
+    public abstract host.Invalidation host.View.invalidate()
     public abstract host.ResourceUsage host.View.resourceUsage()
     public abstract host.ViewElements host.View.elements()
     public abstract host.ViewFrames host.View.frames()
+    public abstract host.ViewInput host.View.input()
     public abstract host.ViewState host.View.state()
     public abstract web.Window host.View.window()
-    public abstract java.lang.String host.View.focusedId()
     public abstract java.util.concurrent.CompletableFuture<java.lang.Void> host.View.post(java.util.function.Consumer<? super web.Window>)
+    public abstract long host.View.untilNextFrameMs()
     public abstract void host.View.addLifecycleListener(host.ViewLifecycleListener)
     public abstract void host.View.close()
-    public abstract void host.View.invalidate()
-    public abstract void host.View.keyDown(int,int)
-    public abstract void host.View.keyUp(int,int)
     public abstract void host.View.load(java.lang.String)
-    public abstract void host.View.mouseButton(api.MouseButton,boolean)
-    public abstract void host.View.mouseLeave()
-    public abstract void host.View.mouseMove(double,double)
     public abstract void host.View.onNavigate(java.util.function.Consumer<java.lang.String>)
     public abstract void host.View.removeLifecycleListener(host.ViewLifecycleListener)
+    public abstract void host.View.requestFrame()
     public abstract void host.View.resize(int,int)
-    public abstract void host.View.setClipboard(api.SurfaceClipboard)
     public abstract void host.View.stepLogic(long)
     public abstract void host.View.writePng(java.nio.file.Path) throws java.io.IOException
-    public default float[] host.View.imeCursorRect()
     public default java.util.Optional<api.scene3d.Scene3DController> host.View.scene3d(java.lang.String)
     public default java.util.Optional<host.TextureHandle> host.View.texture()
-    public default void host.View.compositionEnd(java.lang.String)
-    public default void host.View.compositionStart()
-    public default void host.View.compositionUpdate(java.lang.String,int)
-    public default void host.View.mouseButton(boolean)
 public static final class host.View$Builder
     public host.View host.View$Builder.build()
     public host.View$Builder host.View$Builder.clearColor(int)
@@ -1722,6 +1712,12 @@ public final record host.ViewFont
 public abstract interface host.ViewFrames
     public abstract java.util.Optional<host.FrameSnapshot> host.ViewFrames.committed()
     public abstract java.util.Optional<host.FrameSnapshot> host.ViewFrames.drawn()
+public abstract interface host.ViewInput
+    public abstract java.util.Optional<host.EditState> host.ViewInput.edit()
+    public abstract java.util.Optional<host.ElementHandle> host.ViewInput.pointerCapture()
+    public abstract java.util.Optional<host.FocusInfo> host.ViewInput.focus()
+    public abstract java.util.concurrent.CompletionStage<host.InputResult> host.ViewInput.dispatch(host.HostInput)
+    public abstract void host.ViewInput.setClipboard(host.SurfaceClipboard)
 public abstract interface host.ViewLifecycleListener
     public default void host.ViewLifecycleListener.onClosed()
     public default void host.ViewLifecycleListener.onFrame(long,boolean)
@@ -1734,6 +1730,112 @@ public abstract interface host.ViewState
     public abstract host.ViewState host.ViewState.watch(java.lang.String,java.util.function.Consumer<java.lang.String>)
     public abstract java.lang.String host.ViewState.get(java.lang.String)
     public abstract void host.ViewState.forceSync()
+public final class testing.InputScript
+    public testing.InputScript testing.InputScript.click(long,double,double)
+    public testing.InputScript testing.InputScript.key(long,java.lang.String,java.lang.String,int)
+    public testing.InputScript testing.InputScript.move(long,double,double)
+    public testing.InputScript testing.InputScript.then(long,java.lang.String,java.util.function.Consumer<host.View>)
+    public testing.InputScript testing.InputScript.type(long,java.lang.String)
+    public testing.InputScript testing.InputScript.wheel(long,double,double,double)
+    public java.util.List<testing.InputScript$Step> testing.InputScript.steps()
+    public static testing.InputScript testing.InputScript.empty()
+public static final record testing.InputScript$Step
+    public final boolean testing.InputScript$Step.equals(java.lang.Object)
+    public final int testing.InputScript$Step.hashCode()
+    public final java.lang.String testing.InputScript$Step.toString()
+    public testing.InputScript$Step(long,java.lang.String,java.util.function.Consumer<host.View>)
+    public java.lang.String testing.InputScript$Step.label()
+    public java.util.function.Consumer<host.View> testing.InputScript$Step.action()
+    public long testing.InputScript$Step.atMs()
+public final record testing.Sampling
+    public final boolean testing.Sampling.equals(java.lang.Object)
+    public final int testing.Sampling.hashCode()
+    public final java.lang.String testing.Sampling.toString()
+    public int testing.Sampling.count()
+    public int testing.Sampling.endMs()
+    public int testing.Sampling.frameMs()
+    public int testing.Sampling.stepMs()
+    public testing.Sampling(int,int,int)
+    public static testing.Sampling testing.Sampling.every(int,int)
+public final class testing.UiBaseline
+    public testing.Sampling testing.UiBaseline.sampling()
+    public static testing.UiBaseline testing.UiBaseline.read(java.nio.file.Path) throws java.io.IOException
+    public static testing.UiBaseline testing.UiBaseline.record(testing.UiCase,testing.InputScript,testing.Sampling)
+    public void testing.UiBaseline.write(java.nio.file.Path) throws java.io.IOException
+public final record testing.UiCase
+    public final boolean testing.UiCase.equals(java.lang.Object)
+    public final int testing.UiCase.hashCode()
+    public final java.lang.String testing.UiCase.toString()
+    public int testing.UiCase.height()
+    public int testing.UiCase.width()
+    public testing.UiCase testing.UiCase.font(java.lang.String,java.nio.file.Path)
+    public testing.UiCase testing.UiCase.options(java.util.function.UnaryOperator<host.View$Builder>)
+    public testing.UiCase testing.UiCase.setup(java.util.function.Consumer<host.View>)
+    public testing.UiCase testing.UiCase.size(int,int)
+    public testing.UiCase(java.lang.String,int,int,java.util.function.Consumer<host.View>,java.util.function.UnaryOperator<host.View$Builder>)
+    public java.lang.String testing.UiCase.html()
+    public java.util.function.Consumer<host.View> testing.UiCase.setup()
+    public java.util.function.UnaryOperator<host.View$Builder> testing.UiCase.options()
+    public static testing.UiCase testing.UiCase.of(java.lang.String)
+public final class testing.UiDiff
+    public boolean testing.UiDiff.isEmpty()
+    public testing.Sampling testing.UiDiff.sampling()
+    public java.lang.String testing.UiDiff.report()
+    public java.lang.String testing.UiDiff.toString()
+    public java.util.List<java.lang.Long> testing.UiDiff.differingAtMs(testing.UiDiff$Layer)
+    public java.util.List<java.lang.String> testing.UiDiff.summary()
+    public java.util.Optional<testing.UiDiff$Finding> testing.UiDiff.finding(testing.UiDiff$Layer)
+    public static testing.UiDiff testing.UiDiff.against(testing.UiBaseline,testing.UiCase,testing.InputScript)
+    public static testing.UiDiff testing.UiDiff.between(testing.UiCase,testing.UiCase,testing.InputScript,testing.Sampling)
+    public void testing.UiDiff.assertNone()
+    public void testing.UiDiff.assertPixelsUnchanged()
+    public void testing.UiDiff.assertUnchanged(testing.UiDiff$Layer...)
+public static final record testing.UiDiff$Finding
+    public final boolean testing.UiDiff$Finding.equals(java.lang.Object)
+    public final int testing.UiDiff$Finding.hashCode()
+    public final java.lang.String testing.UiDiff$Finding.toString()
+    public int testing.UiDiff$Finding.samples()
+    public testing.UiDiff$Finding(testing.UiDiff$Layer,long,int,java.util.List<java.lang.String>,java.lang.String)
+    public testing.UiDiff$Layer testing.UiDiff$Finding.layer()
+    public java.lang.String testing.UiDiff$Finding.lastInput()
+    public java.util.List<java.lang.String> testing.UiDiff$Finding.details()
+    public long testing.UiDiff$Finding.firstAtMs()
+public static final enum testing.UiDiff$Layer
+    public java.lang.String testing.UiDiff$Layer.title()
+    public static final testing.UiDiff$Layer testing.UiDiff$Layer.DOM
+    public static final testing.UiDiff$Layer testing.UiDiff$Layer.GEOMETRY
+    public static final testing.UiDiff$Layer testing.UiDiff$Layer.PIXELS
+    public static final testing.UiDiff$Layer testing.UiDiff$Layer.RULES
+    public static final testing.UiDiff$Layer testing.UiDiff$Layer.STYLE
+    public static testing.UiDiff$Layer testing.UiDiff$Layer.valueOf(java.lang.String)
+    public static testing.UiDiff$Layer[] testing.UiDiff$Layer.values()
+public final class testing.UiReport
+    public static testing.UiDiff testing.UiReport.write(java.nio.file.Path,testing.UiCase,testing.UiCase,testing.InputScript,testing.Sampling) throws java.io.IOException
+    public static testing.UiDiff testing.UiReport.write(java.nio.file.Path,testing.UiCase,testing.UiCase,testing.InputScript,testing.Sampling,int) throws java.io.IOException
+public final class testing.UiSweep
+    public boolean testing.UiSweep.isEmpty()
+    public java.lang.String testing.UiSweep.report()
+    public java.lang.String testing.UiSweep.toString()
+    public java.util.List<testing.UiSweep$Cell> testing.UiSweep.cells()
+    public java.util.List<testing.UiSweep$Range> testing.UiSweep.ranges(testing.UiDiff$Layer...)
+    public static testing.UiSweep testing.UiSweep.between(testing.UiCase,testing.UiCase,java.util.function.LongFunction<testing.InputScript>,long,long,long,testing.Sampling)
+    public void testing.UiSweep.assertNone()
+    public void testing.UiSweep.assertPixelsUnchanged()
+public static final record testing.UiSweep$Cell
+    public final boolean testing.UiSweep$Cell.equals(java.lang.Object)
+    public final int testing.UiSweep$Cell.hashCode()
+    public final java.lang.String testing.UiSweep$Cell.toString()
+    public testing.UiDiff testing.UiSweep$Cell.diff()
+    public testing.UiSweep$Cell(long,testing.UiDiff)
+    public long testing.UiSweep$Cell.inputAtMs()
+public static final record testing.UiSweep$Range
+    public final boolean testing.UiSweep$Range.equals(java.lang.Object)
+    public final int testing.UiSweep$Range.hashCode()
+    public final java.lang.String testing.UiSweep$Range.toString()
+    public int testing.UiSweep$Range.count()
+    public testing.UiSweep$Range(long,long,int)
+    public long testing.UiSweep$Range.fromMs()
+    public long testing.UiSweep$Range.toMs()
 public abstract interface web.AbortController
     public abstract web.AbortSignal web.AbortController.getSignal()
     public abstract void web.AbortController.abort()

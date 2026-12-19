@@ -36,7 +36,7 @@ M6a-4 でルート名を `io.github.bulixengine` に変えた直後に着手す�
 | `extension` | 要素・振る舞い・描画内容・資源の提供。旧 `api.spi.ElementProvider` の後継 | `web` と自身の値型。安定 |
 | `platform` | 装置、窓、転送、書体・動画の復号。旧 `VideoDecoder` 等 | 低水準の値型と実装者向けの契約。版を個別管理 |
 | `inspect` | スタイル、断片、シーン、計測の読み取り | `web`・`host`。試験中 |
-| `testing` | `api.testing` の入力台本・差分・再生 | 上記の公開面のみ。安定 |
+| `testing` | 入力台本・差分・再生（M6f-4B で `api.testing` から移した） | 上記の公開面のみ。安定 |
 | `internal` | `core.*`・`common.*` の実装と公開契約への変換 | 外部公開しない。互換性保証外 |
 
 - 公開宣言は内部実装を import しない。実装が公開インターフェースを実装し、既存の起動用の橋で結ぶ。診断は `Inspector.of(view)` から開き、安定した型の署名へ試験中の型や版依存の装置実装を出さない。GPU の共有には安定した不透明ハンドルを使う。
@@ -224,6 +224,16 @@ assertEquals(0, children.getLength());
 ### M6f-4B　入力と編集の状態
 
 上の表と箇条の入力・編集・フレームの要求の部分。完了条件の入力の行（IME・押下中の切断）をここで確かめる。
+
+**完了（2026-12-20）**
+- **入力**　`View` の入力の 13 の口（`keyDown`・`keyUp`・`charTyped`・`mouseMove`・`mouseButton` 2 つ・`mouseLeave`・`scroll`・`composition*`・`imeCursorRect`・`focusedId`・`setClipboard`）を `view.input()`（`host.ViewInput`）にまとめた。`dispatch(HostInput)`（DOM の `web.InputEvent` と名前がぶつからないよう `HostInput`）は `CompletionStage<InputResult>` を返す（呼び手方式で論理の側が空いていれば戻る前に完了、ワーカー方式は後で。閉じたビューは `IGNORED`）。`InputResult` は文書のリスナーの取り消し `defaultPrevented` と、ビューが使った `consumed`（取り消し・既定動作・描いた所の上のポインター・UI で押した押下の続き・テキスト欄の文字と IME）を分ける。使った押下の対の解放も使ったことにする。
+- **キー**　`HostInput.Key` は DOM の `key`・`code`・修飾・繰り返しをそのまま `KeyboardEvent` へ渡す。既定動作（Tab・Enter・十字キー・Ctrl+C ほか）の判定に使うキーコードは `Keys#fromDom` が、英字は配列の文字 `key`（AZERTY の Ctrl+A も全選択）、名前のあるキーは `key`、ほかは `code` から引く。窓の API の番号から名前への変換はアダプター（窓の `WindowedView` と窓の `keyNames`）に残した。`MouseButton` は DOM の `button` の順にし、`glfwButton`・`fromGlfw` を消した。`KeyMods.SUPER` は `META`。
+- **状態**　`ViewInput#focus`（`FocusInfo`: ハンドル・`:focus-visible`・テキスト欄か）・`edit`（`EditState`: UTF-16 の選択の範囲と向き・変換中の文字列とカーソル・キャレットの矩形）・`pointerCapture`（押下を握る要素。押せる祖先があればその要素）は、論理の側が入力を片付けるたびに公開する `common.InputFacts` から、どのスレッドからでも答える（呼び手方式で論理の側が空いていればその場の値）。押している間に押した要素を外すと握りは外れ、解放は外した要素へ `click` を送らない。
+- **当たりの種別**　`HitResult` に `interaction`（`ACTIVATE`・`EDIT`・`SCROLLBAR`・`NONE`）を足した。描いたフレームのシーンだけで、当たった層とシーンの道の祖先のうち最も近い押せる・編集できる要素の種類から決める（`disabled`・`inert`・リスナーは論理の側の `InputResult` で分かる）。
+- **フレームの要求**　引数の無い `invalidate()` を `requestFrame()` に、`needsFrame()` を `untilNextFrameMs()`（0 は今・タイマーの期限・`Long.MAX_VALUE` は眠ってよい）にした。`invalidate()` は `Invalidation` を返し、`layout(handle)` は変更台帳の `REPLACED`（箱を作り直して固有の大きさを引き直す）、`paint(handle)` は確定し直さずに描画の側で描き直す。前の世代・外した要素のハンドルは何もせず、他のビューのハンドルは `IllegalArgumentException`。
+- **testing**　`api.testing` を `testing` へ移し、`InputScript` を `view.input()` の上に組み直した（`key(atMs, key, code, modifiers)`。監視モードの台本の `key` も名前で書く）。
+- **試験**　`ViewInputTest`（10）: キーの名前と取り消し・消費・配列の文字の近道・繰り返し、UTF-16 の位置とサロゲートの組・選択の向き、フォーカスのハンドルと `:focus-visible`、押下の握りとドラッグ・何も描かない所の押下、押している間に押した要素を外す、ホイールの取り消しとスクロール、当たりの種別、`invalidate` の台帳と描き直し・古いハンドル・他のビュー、タイマーの期限、ワーカー方式の非同期の完了と閉じたビュー。`ImeCompositionTest` は `EditState` で変換中の文字列とキャレットを見る。既存の入力の試験は試験の補助 `Inputs` で新しい口へ移した。
+- **残り**　MOD の台帳の 4B の 12 行（画面の入力・編集の状態）は公開の口を用意し、MOD の画面が入力を渡すセッションを View へ移す [M6f-7](#m6f-7) へ移した。
 
 <a id="m6f-4c"></a>
 

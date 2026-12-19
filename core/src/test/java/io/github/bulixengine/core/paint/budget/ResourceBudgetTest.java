@@ -38,8 +38,8 @@ class ResourceBudgetTest {
 
     /** 描く必要が無くなるまで回す（描かない面も予算の求めを返す）。返した後は起こし続けない。 */
     private static void settle(View s, long[] t) {
-        for (int i = 0; i < 4 && s.needsFrame(); i++) s.frame(t[0] += 16, false);
-        assertFalse(s.needsFrame(), "返した後に起こし続けない");
+        for (int i = 0; i < 4 && (s.untilNextFrameMs() == 0); i++) s.frame(t[0] += 16, false);
+        assertFalse((s.untilNextFrameMs() == 0), "返した後に起こし続けない");
     }
 
     /**
@@ -77,7 +77,7 @@ class ResourceBudgetTest {
             assertArrayEquals(ref, b.pixels());
 
             budget.limits(2 * fixed, ResourceBudget.UNLIMITED);
-            assertTrue(a.needsFrame() || b.needsFrame(), "縮めた上限を超えた面は起きる");
+            assertTrue((a.untilNextFrameMs() == 0) || (b.untilNextFrameMs() == 0), "縮めた上限を超えた面は起きる");
             settle(a, t);
             settle(b, t);
             assertEquals(0, retained(a.resourceUsage()) + retained(b.resourceUsage()), "保つ層を返した: " + budget.usage());

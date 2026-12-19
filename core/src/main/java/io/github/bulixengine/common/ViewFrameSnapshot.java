@@ -112,7 +112,7 @@ final class ViewFrameSnapshot implements FrameSnapshot {
         if (hits == null) return Optional.empty();
         SceneHit h = SceneHitTest.hitTest(scene(), hits, x, y);
         NodeHandle owner = h != null ? ownerOf(h.layer()) : null;
-        return owner == null ? Optional.empty() : Optional.of(new HitResult(owner, h.localX(), h.localY()));
+        return owner == null ? Optional.empty() : Optional.of(new HitResult(owner, h.localX(), h.localY(), interaction(h)));
     }
 
     @Override
@@ -120,7 +120,7 @@ final class ViewFrameSnapshot implements FrameSnapshot {
         HtmlNode node = mine(element);
         if (node == null) return Optional.empty();
         SceneHit h = SceneHitTest.localCoords(scene(), hits, node, ((NodeHandle) element).number(), x, y);
-        return h == null ? Optional.empty() : Optional.of(new HitResult(element, h.localX(), h.localY()));
+        return h == null ? Optional.empty() : Optional.of(new HitResult(element, h.localX(), h.localY(), interaction(h)));
     }
 
     @Override
@@ -130,7 +130,7 @@ final class ViewFrameSnapshot implements FrameSnapshot {
         for (SceneHit h : SceneHitTest.scrollContainersAt(scene(), hits, x, y)) {
             SceneLayer l = h.layer();
             NodeHandle owner = l.def.role() == ElementRole.DOCUMENT ? viewportElement() : ownerOf(l);
-            if (owner != null) out.add(new HitResult(owner, h.localX(), h.localY()));
+            if (owner != null) out.add(new HitResult(owner, h.localX(), h.localY(), interaction(h)));
         }
         return List.copyOf(out);
     }
@@ -169,6 +169,38 @@ final class ViewFrameSnapshot implements FrameSnapshot {
         for (int i = path.size() - 2; i >= 0; i--) {
             SceneLayer a = path.get(i).layer();
             if (elementLayer(a)) return handle(a.node, a.nodeId);
+        }
+        return null;
+    }
+
+    /**
+     * 当たり {@code h} の対話の種別: スクロールバーか、当たった層とシーンの道の祖先のうち最も近い押せる・編集できる要素の種類（文字・疑似要素は
+     * 持ち主の要素から遡る。{@code button} の中の {@code span} は押せる）。
+     */
+    private HitResult.Interaction interaction(SceneHit h) {
+        if (h.isScrollbar()) return HitResult.Interaction.SCROLLBAR;
+        SceneLayer l = h.layer();
+        HitResult.Interaction k = kindOf(l);
+        if (k != null) return k;
+        HtmlNode node = l.node != null ? l.node : l.box != null ? l.box.node : null;
+        int number = l.node != null ? l.nodeId : l.box != null ? l.box.number : 0;
+        if (node == null || number <= 0) return HitResult.Interaction.NONE;
+        List<SceneLocation> path = SceneQuery.pathTo(scene(), trees(), number, node);
+        for (int i = path.size() - 1; i >= 0; i--) {
+            k = kindOf(path.get(i).layer());
+            if (k != null) return k;
+        }
+        return HitResult.Interaction.NONE;
+    }
+
+    /** 要素の層の種類の対話（押せる・編集できる。ほかは null）。 */
+    private static HitResult.Interaction kindOf(SceneLayer l) {
+        if (!elementLayer(l) || l.def == null) return null;
+        if (l.def.textEntry()) return HitResult.Interaction.EDIT;
+        ElementRole r = l.def.role();
+        if (l.def.formControl() || r == ElementRole.LINK || r == ElementRole.BUTTON || r == ElementRole.SELECT || r == ElementRole.SUMMARY
+                || r == ElementRole.LABEL) {
+            return HitResult.Interaction.ACTIVATE;
         }
         return null;
     }

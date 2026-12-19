@@ -4,8 +4,6 @@ package io.github.bulixengine.host;
 import io.github.bulixengine.api.GpuApi;
 import io.github.bulixengine.api.HostGpu;
 import io.github.bulixengine.api.ImageSource;
-import io.github.bulixengine.api.MouseButton;
-import io.github.bulixengine.api.SurfaceClipboard;
 import io.github.bulixengine.web.Window;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -17,15 +15,15 @@ import org.jetbrains.annotations.Nullable;
 /**
  * HTML/CSS を「生きた画面」として動かすビュー 1 つ（ウィンドウ・オフスクリーン・ヘッドレス・カスタムホストのどこにマウントされていても同じ API）。
  * {@link BulixEngine#createView} か {@link BulixEngine#html} で作る。寸法・DPR・入力・描画先・時計・資源の解決・翻訳・書体はビューごとに持ち、
- * 作業スレッドと画素の資源の予算はエンジンのものを分け合う。座標はすべて CSS px（文書の左上が原点）、キーは GLFW のキーコード。内部の DOM・
+ * 作業スレッドと画素の資源の予算はエンジンのものを分け合う。座標はすべて CSS px（文書の左上が原点）、キーは DOM の {@code key}・{@code code} の名前。内部の DOM・
  * レイアウト型はこの API に現れない。
  *
  * <p><b>実行順（計画書 PUBLIC_API_DESIGN の M6f-2）</b>: ビューは論理の実行列を 1 本持ち、DOM・タイマー・イベントのハンドラはその上で 1 つずつ
  * 順に動く。既定（{@link Builder#workerThread} を呼ばない）は呼び手が直列に駆動し、呼んだスレッドがそのまま論理の側になる。ワーカー方式では
  * 論理の側はビューが持つスレッドで動き、DOM は {@link #post} の中から触る。</p>
  * <ul>
- *   <li><b>どのスレッドからでもよい</b>: {@link #post}・入力（{@link #mouseMove} ほか）・{@link #invalidate}・{@link #load}・
- *       {@link #stepLogic}・{@link #needsFrame}・{@link #frames}・{@link #state}・寿命の購読・{@link #close}。入れた順に論理の側で動く。</li>
+ *   <li><b>どのスレッドからでもよい</b>: {@link #post}・入力（{@link #input}）・{@link #requestFrame}・{@link #invalidate}・{@link #load}・
+ *       {@link #stepLogic}・{@link #untilNextFrameMs}・{@link #frames}・{@link #state}・寿命の購読・{@link #close}。入れた順に論理の側で動く。</li>
  *   <li><b>論理の側だけ</b>: {@link #window}（と Window の文書・タイマー）・{@link #elements}・{@link #scene3d}。
  *       呼び手方式では、ほかのスレッドが論理の側を動かしていない間の呼び手も論理の側。違反は {@link IllegalStateException}。</li>
  *   <li><b>描画の側だけ</b>（論理の側から呼ぶと {@link IllegalStateException}）: {@link #frame}・{@link #render}・{@link #pixels}・
@@ -121,66 +119,11 @@ public interface View extends AutoCloseable {
 
     // ---- 入力 ----
 
-    void mouseMove(double x, double y);
-
-    void mouseLeave();
-
-    /** 主ボタン（左）の押下／解放。{@code mouseButton(MouseButton.LEFT, down)} と同じ。 */
-    default void mouseButton(boolean down) {
-        mouseButton(MouseButton.LEFT, down);
-    }
-
     /**
-     * ボタンの押下／解放。左は {@code click}（と {@code dblclick}・フォーカス・テキスト選択）、右は {@code contextmenu}、
-     * 右と中は {@code auxclick} を押した要素の上で離したときに DOM へ届く（{@code window().getDocument().getElementById(..).addEventListener}）。
+     * 入力の口（どのスレッドからでもよい。M6f-4）: {@code input().dispatch(HostInput.keyDown("a", "KeyA", 0))} のように入れ、結果
+     * {@link InputResult} を受ける。フォーカス・編集の状態・押下を握っている要素もここから読む。
      */
-    void mouseButton(MouseButton button, boolean down);
-
-    /** テキスト欄が使うクリップボードを差し替える（{@code null} で面ごとのメモリ内へ戻す）。 */
-    void setClipboard(@Nullable SurfaceClipboard clipboard);
-
-    /** ホイール。文書が受け取ったら true。 */
-    boolean scroll(double notchesX, double notchesY);
-
-    void keyDown(int glfwKey, int mods);
-
-    void keyUp(int glfwKey, int mods);
-
-    /** 文字入力。受け取ったら true。 */
-    boolean charTyped(int codePoint);
-
-    // ---- IME (Input Method Editor) ----
-
-    /**
-     * IME の入力開始（{@code compositionstart}）。
-     */
-    default void compositionStart() {}
-
-    /**
-     * IME の未確定文字列の更新（{@code compositionupdate}）。
-     *
-     * @param data 未確定文字列
-     * @param cursor 未確定文字列内のカーソル位置（0〜data.length()）
-     */
-    default void compositionUpdate(String data, int cursor) {}
-
-    /**
-     * IME の確定（{@code compositionend}）。
-     *
-     * @param data 確定された文字列（null または空なら変換取り消し）
-     */
-    default void compositionEnd(String data) {}
-
-    /**
-     * フォーカス中のテキスト欄のキャレット（または IME 未確定開始位置）の表示矩形 {x, y, w, h}（CSS px）。
-     * ホスト（GLFW や OS の IME 候補窓）が候補リストの位置を合わせるのに使う。フォーカスがなければ null。
-     */
-    @Nullable
-    default float[] imeCursorRect() { return null; }
-
-    /** フォーカス中の要素の id。無ければ null。 */
-    @Nullable
-    String focusedId();
+    ViewInput input();
 
     /** リンクの遷移要求（{@code href}）を受け取る。 */
     void onNavigate(Consumer<String> handler);
@@ -194,11 +137,18 @@ public interface View extends AutoCloseable {
      */
     void load(String html);
 
-    /** 変化が無くても次の {@link #frame} で描き直す（外の事情、画像の取得完了など）。 */
-    void invalidate();
+    /** 変化が無くても次のフレームで描き直す（ホストの事情。どのスレッドからでもよい）。 */
+    void requestFrame();
 
-    /** 次のフレームで進めるべきこと（入力の反映待ち・アニメーション・タイマー）があるか。false なら描き直さなくてよい。 */
-    boolean needsFrame();
+    /** 外の入力が変わった要素の知らせ（{@code invalidate().paint(handle)}・{@code layout(handle)}。どのスレッドからでもよい）。 */
+    Invalidation invalidate();
+
+    /**
+     * 次にフレームが要るまでのミリ秒（読むだけで論理の側に仕事を入れない。どのスレッドからでもよい）: 0 は今（入力の反映待ち・補間・
+     * まだ描いていない確定したフレーム・{@link #requestFrame}）、期限のあるタイマーだけが待っていればその時刻まで、何も無ければ
+     * {@link Long#MAX_VALUE}（入力が来るまで眠ってよい）。
+     */
+    long untilNextFrameMs();
 
     /**
      * この面の画素の資源の使用量（計画書 M9-2J。描画先・保つ層・作業用の層・アトラスなど。予算を共有していてもこの面の分だけ）。

@@ -2,8 +2,8 @@ package io.github.bulixengine.api;
 
 import io.github.bulixengine.host.View;
 
-import io.github.bulixengine.api.testing.InputScript;
-import io.github.bulixengine.api.testing.UiCase;
+import io.github.bulixengine.testing.InputScript;
+import io.github.bulixengine.testing.UiCase;
 import java.util.Locale;
 import io.github.bulixengine.web.FrameRequestCallback;
 import java.util.regex.Matcher;

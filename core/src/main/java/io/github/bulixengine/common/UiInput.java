@@ -375,9 +375,16 @@ public class UiInput {
 
     public KeyboardEvent keyEvent(String type, HtmlNode target, int keyCode,
                                       boolean ctrl, boolean shift, boolean alt, boolean meta) {
+        return keyEvent(type, target, keyCode, null, null, false, ctrl, shift, alt, meta);
+    }
+
+    /** DOM の {@code key}・{@code code} を渡す形（null ならキーコードから。公開の {@code View#input} はホストが渡した名前のまま送る）。 */
+    public KeyboardEvent keyEvent(String type, HtmlNode target, int keyCode, String domKey, String domCode, boolean repeat,
+                                      boolean ctrl, boolean shift, boolean alt, boolean meta) {
         if (target == null) return null;
-        KeyboardEvent event = CoreEvent.keyboard(type, Keys.domKey(keyCode, keyNames), Keys.domCode(keyCode),
-                Keys.domLocation(keyCode), ctrl, shift, alt, meta, false, false);
+        String code = domCode != null ? domCode : Keys.domCode(keyCode);
+        KeyboardEvent event = CoreEvent.keyboard(type, domKey != null ? domKey : Keys.domKey(keyCode, keyNames), code,
+                domCode != null ? Keys.domLocation(code) : Keys.domLocation(keyCode), ctrl, shift, alt, meta, repeat, false);
         target.dispatchEvent(event);
         return event;
     }

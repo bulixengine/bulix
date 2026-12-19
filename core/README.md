@@ -161,7 +161,7 @@ try (BulixEngine engine = BulixEngine.builder()
 }
 ```
 
-Reclaiming happens on each view's own render thread at its next `frame(...)`; a view that has nothing to draw reports `needsFrame() == true` until it has given its share back. The picture does not depend on the budget: a view short of memory redraws without retaining layers or draws effects on the CPU. `view.load(html)` ends the old document's timers, animation frames, listeners and `@font-face` rules and gives the view a new `Window`; the view's settings and `state()` are kept. DOM access (`window()`, `document()`, timers) belongs to the logic side and device access (`frame`, `pixels`, `texture`, `resize`) to the render side; calling either from the wrong side throws `IllegalStateException`.
+Reclaiming happens on each view's own render thread at its next `frame(...)`; a view that has nothing to draw reports `untilNextFrameMs() == 0` until it has given its share back. The picture does not depend on the budget: a view short of memory redraws without retaining layers or draws effects on the CPU. `view.load(html)` ends the old document's timers, animation frames, listeners and `@font-face` rules and gives the view a new `Window`; the view's settings and `state()` are kept. DOM access (`window()`, `document()`, timers) belongs to the logic side and device access (`frame`, `pixels`, `texture`, `resize`) to the render side; calling either from the wrong side throws `IllegalStateException`.
 
 ### 4. Standalone Desktop Window (requires a window system: `:core-desktop` on Windows, `:core-lwjgl` elsewhere)
 
@@ -216,23 +216,29 @@ mount(rootElement, app);
 
 ## ⌨️ Input & IME (Multi-language / Japanese Composition)
 
-`View` takes pointer, keyboard, and IME composition input:
+`view.input()` takes pointer, keyboard, text and IME composition input from any thread. Keys use the DOM `key` / `code` names (the window adapter converts its own key numbers), and each input reports what the document did with it:
 
 ```java
-// Focus & standard inputs
-surface.mouseMove(x, y);
-surface.mouseButton(MouseButton.LEFT, true);
-surface.charTyped('A');
+try (View view = BulixEngine.html("<input id='name'>").size(400, 100).build()) {
+    view.frame(0, true);
+    ViewInput in = view.input();
+    in.dispatch(HostInput.pointerMove(20, 10));
+    in.dispatch(HostInput.pointerButton(MouseButton.LEFT, true));
+    in.dispatch(HostInput.pointerButton(MouseButton.LEFT, false));
+    in.dispatch(HostInput.keyDown("a", "KeyA", KeyMods.CONTROL))
+      .thenAccept(r -> { if (!r.consumed()) System.out.println("not for the UI: pass it to the game"); }); // defaultPrevented() and consumed() are separate
+    in.dispatch(HostInput.text("A"));
 
-// IME Composition (Japanese / Asian text input)
-surface.compositionStart();
-surface.compositionUpdate("にほんご", 2);
-
-// Position OS IME candidate window right below the caret
-float[] cursorRect = surface.imeCursorRect(); // [x, y, width, height] in CSS pixels
-
-surface.compositionEnd("日本語");
+    // IME composition (Japanese / Asian text input)
+    in.dispatch(new HostInput.CompositionStart());
+    in.dispatch(new HostInput.CompositionUpdate("にほんご", 2));
+    // Place the OS candidate window at the caret (CSS px); selection and composition are UTF-16 offsets
+    in.edit().ifPresent(e -> System.out.println("candidate window at " + e.caret()));
+    in.dispatch(new HostInput.CompositionEnd("日本語"));
+}
 ```
+
+To route a press between the UI and a game without waiting for the logic side, read the last drawn frame: `view.frames().drawn()` answers `hitTest(x, y)` with the element and what a press would do (`HitResult.Interaction`: `ACTIVATE`, `EDIT`, `SCROLLBAR`, `NONE`), and `in.pointerCapture()` tells which element holds the current press. `in.focus()` returns the focused element as a handle. A host asks for a redraw with `view.requestFrame()`, reports outside changes with `view.invalidate().paint(handle)` / `.layout(handle)`, and may sleep while `view.untilNextFrameMs()` is above 0.
 
 ---
 

@@ -199,9 +199,9 @@ class ViewOwnershipTest {
     }
 
     private static void click(View v, double x, double y) {
-        v.mouseMove(x, y);
-        v.mouseButton(true);
-        v.mouseButton(false);
+        Inputs.move(v, x, y);
+        Inputs.button(v, true);
+        Inputs.button(v, false);
     }
 
     private static void settle(CompletableFuture<Void> f) {
@@ -271,8 +271,8 @@ class ViewOwnershipTest {
             click(v, 40, 15);
             v.load(PAGE);
             v.resize(70, 30);
-            v.invalidate();
-            assertFalse(v.needsFrame());
+            v.requestFrame();
+            assertFalse((v.untilNextFrameMs() == 0));
             v.close();
             assertEquals(0, after.get(), (worker ? "ワーカー" : "呼び手") + "方式: 閉じた後に動いたもの");
             assertEquals(1, closedNotices.get(), "閉じた通知は 1 度");

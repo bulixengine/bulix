@@ -1,6 +1,7 @@
-package io.github.bulixengine.api.testing;
+package io.github.bulixengine.testing;
 
-import io.github.bulixengine.api.MouseButton;
+import io.github.bulixengine.host.HostInput;
+import io.github.bulixengine.host.MouseButton;
 import io.github.bulixengine.host.View;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -11,7 +12,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * 時刻つきの入力の台本（変わらない値）。{@link UiDiff} が、各入力を {@code atMs} 以後の最初のフレームを出した直後
- * （標本の時刻なら標本を採った後）に面へ渡す。同じ時刻の入力は足した順に渡る。時刻は面の時刻
+ * （標本の時刻なら標本を採った後）に面へ渡す（{@code view.input().dispatch}）。同じ時刻の入力は足した順に渡る。時刻は面の時刻
  * （{@code View.Builder#manualTime} の {@code frame(nowMs)}。0 から）。
  *
  * <pre>{@code
@@ -46,38 +47,43 @@ public final class InputScript {
 
     /** ポインタを動かす。 */
     public InputScript move(long atMs, double x, double y) {
-        return then(atMs, "move(" + fmt(x) + "," + fmt(y) + ")", s -> s.mouseMove(x, y));
+        return then(atMs, "move(" + fmt(x) + "," + fmt(y) + ")", s -> s.input().dispatch(HostInput.pointerMove(x, y)));
     }
 
     /** その位置へ動かして左ボタンを押して離す。 */
     public InputScript click(long atMs, double x, double y) {
         return then(atMs, "click(" + fmt(x) + "," + fmt(y) + ")", s -> {
-            s.mouseMove(x, y);
-            s.mouseButton(MouseButton.LEFT, true);
-            s.mouseButton(MouseButton.LEFT, false);
+            s.input().dispatch(HostInput.pointerMove(x, y));
+            s.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, true));
+            s.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, false));
         });
     }
 
     /** その位置でホイールを回す（{@code notchesY} が負なら下へ）。 */
     public InputScript wheel(long atMs, double x, double y, double notchesY) {
         return then(atMs, "wheel(" + fmt(x) + "," + fmt(y) + "," + fmt(notchesY) + ")", s -> {
-            s.mouseMove(x, y);
-            s.scroll(0, notchesY);
+            s.input().dispatch(HostInput.pointerMove(x, y));
+            s.input().dispatch(HostInput.wheel(0, notchesY));
         });
     }
 
-    /** キーを押して離す（GLFW のキーコード）。 */
-    public InputScript key(long atMs, int glfwKey, int mods) {
-        return then(atMs, "key(" + glfwKey + ")", s -> {
-            s.keyDown(glfwKey, mods);
-            s.keyUp(glfwKey, mods);
+    /**
+     * キーを押して離す（DOM の {@code key}・{@code code} の名前と {@link io.github.bulixengine.host.KeyMods} のビット。
+     * 例 {@code key(500, "Enter", "Enter", 0)}・{@code key(500, "a", "KeyA", KeyMods.CONTROL)}）。
+     */
+    public InputScript key(long atMs, String key, String code, int modifiers) {
+        HostInput.Key down = HostInput.keyDown(key, code, modifiers), up = HostInput.keyUp(key, code, modifiers);
+        return then(atMs, "key(" + key + ")", s -> {
+            s.input().dispatch(down);
+            s.input().dispatch(up);
         });
     }
 
     /** 文字を 1 つずつ入力する（フォーカスのある欄へ）。 */
     public InputScript type(long atMs, String text) {
         Objects.requireNonNull(text, "text");
-        return then(atMs, "type(\"" + text + "\")", s -> text.codePoints().forEach(s::charTyped));
+        if (text.isEmpty()) return then(atMs, "type(\"\")", s -> { });
+        return then(atMs, "type(\"" + text + "\")", s -> s.input().dispatch(HostInput.text(text)));
     }
 
     /** 任意の操作（DOM の書き換え・面の大きさの変更など）。 */
