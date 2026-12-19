@@ -6,8 +6,10 @@ import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 
 /**
  * 流れの外の {@code ::marker}（{@code list-style-position: outside}。Engine v3 M2b-1。旧 {@code BlockLayoutEngine.placeOutsideMarkers}
- * の移植）。マーカーは縮小して合わせた幅（折り返さない {@code white-space: pre}）で独立に整形し、リスト項目の border-box の左外に、
- * 右の余白の端が項目の左端に接するように置く。縦は項目の最初の行のベースラインへマーカーのベースラインを揃え、行が無ければ内容の上端。
+ * の移植）。マーカーは縮小して合わせた幅（折り返さない {@code white-space: pre}）で独立に整形し、リスト項目の border-box の行の始めの側の外に
+ * 置く（CSS Lists 3 §3.2・CSS 2.2 §12.5.1）: 項目が ltr なら左外に右の余白の端が項目の左端に接するように、rtl なら右外に左の余白の端が項目の右端に
+ * 接するように。向きは項目の {@code direction} で決め、マーカー自身の {@code direction} では動かさない（M8-16 ⑩。以前は rtl の項目でも左外に置いた）。
+ * 縦は項目の最初の行のベースラインへマーカーのベースラインを揃え、行が無ければ内容の上端。
  * 項目の内在サイズ・高さ・ベースラインには寄与しない。置いた断片は項目の {@link LayoutFragment#oof} に持つ（border-box 基準）。
  */
 final class OutsideMarker {
@@ -22,7 +24,8 @@ final class OutsideMarker {
         LayoutFragment f = s.cache().layout(m, s.space(cw, w, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), PriorChildren.oofOnce(prior, m), s);
         float base = laidOut.firstBaseline, own = f.firstBaseline;
         float y = !Float.isNaN(base) && !Float.isNaN(own) ? base - own : laidOut.insetTop;
-        return new PlacedFragment(f, LayoutUnit.snap(-(f.width + mg.mR)), LayoutUnit.snap(y));
+        float x = LineAlign.rtl(item.style) ? laidOut.width + mg.mL : -(f.width + mg.mR);
+        return new PlacedFragment(f, LayoutUnit.snap(x), LayoutUnit.snap(y));
     }
 
     /** {@code extra}（外側のマーカー・fieldset の legend）を先頭に足した流れの外の断片の並び（ブロック・flex・grid が共有する。M6a-7 C4）。 */

@@ -8574,6 +8574,10 @@ css/css-lists/list-style-type-decimal-line-height.html
 css/css-lists/list-style-type-decimal-vertical-lr.html
 css/css-lists/list-style-type-decimal-vertical-rl.html
 css/css-lists/list-style-type-string-002.html
+css/css-lists/list-style-type-string-003.html
+css/css-lists/list-style-type-string-005a.html
+css/css-lists/list-style-type-string-005b.html
+css/css-lists/list-style-type-string-007.html
 css/css-lists/list-type-none-style-image.html
 css/css-lists/marker-direction-does-not-move-box.html
 css/css-lists/outside-marker-after-empty-writing-mode-root.html

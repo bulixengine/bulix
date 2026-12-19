@@ -1030,8 +1030,16 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **表に出た不具合**: `\A` が改行になると、`list-style-type: "[m]\A longtext"` のマーカーが 2 行になり、マーカーが項目の `text-align`（`end`）を継いで行を揃えた（`css-pseudo/marker-text-align-001` が落ちた。前は改行が出ず 1 行で偶然合っていた）。`::marker` に `text-align` は当たらない（CSS Pseudo 4 §3.5 の表に無い。WPT は継ぎもしないことを確かめる）ので、`DerivedStyles#markerFromOwner`・`markerFromDeclared` でマーカーのスタイルを `text-align: start`・`text-align-last: auto` にした（UA の `white-space: pre` ほかと同じ所）。
 **WPT**: 段 1 は 11,916 → 11,939（+23。CSS2 5,013 → 5,030: generated-content の after-content-display-015・before-content-display-005・-007・-015・bidi-generated-content-001・-002・content-171〜174・content-newline-001・content-white-space-001〜004、syntax の escaped-newline-001・escapes-000、css-pseudo 57 → 61: marker-content-001・-001b・-001c・-018、css-lists 62 → 63: list-marker-rtl-string-width、css-values 106 → 107: attr-style-sharing-4）、段 2 は増減 0、後退 0。
 **調べて外したもの**: `list-style-type-string-001a`・`-001b`・`-003` の差は本文の数字（`item 0` の 0）だけが縦に副画素ずれた字形で、⑦ で見立てた `font-variant-numeric: tabular-nums` ではない（この書体では `tabular-nums` を付けても字形が変わらないことを、同じ文書の組で確かめた）。マーカーの箱と `::before` の文字で行の基準線の小数の位置が違うと見られ、未調査。
-**残り**: rtl のリストの外側のマーカー（`OutsideMarker#place` は書字方向に依らず項目の左外に置く。`list-style-type-string-005a`・`-005b`・`-006`・`-007`）。`text-overflow` の文字列（css-overflow の `text-overflow-string-*`）。`content-attr-case-002`（XHTML の属性名の大文字と小文字）・`content-004`（`content: url()` の画像）・`content-138`（`attr(src)`）。
+**残り**: rtl のリストの外側のマーカー（⑩ で直した）。`text-overflow` の文字列（css-overflow の `text-overflow-string-*`）。`content-attr-case-002`（XHTML の属性名の大文字と小文字）・`content-004`（`content: url()` の画像）・`content-138`（`attr(src)`）。
 **試験**: `CssStringEscapeTest`（7 件。16 進・引用符・行継続・6 桁のエスケープ、`white-space: normal` で `\A` は空白に潰れる、`quotes` のエスケープ、`list-style-type` の文字列、`counters()` の区切りと `counter()` のスタイル、`/` の後ろの代替テキストを描かない、マーカーは項目と自分の規則の `text-align` を継がない）。変更の前の版で `text-align` 以外の 6 件が、`DerivedStyles` を戻すと `text-align` の 1 件が落ちることを確かめた。
+**検証**: `:core:test` 全件（ゴールデンは変わらない）・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`。
+
+**⑩ rtl の外側のマーカー（2026-12-19）**
+**原因**: `OutsideMarker#place` はマーカーを `x = -(マーカーの幅 + マーカーの右の余白)`、つまり項目の border-box の左外に置き、項目の書字方向を見なかった。CSS Lists 3 §3.2（CSS 2.2 §12.5.1）では外側のマーカーは行の始めの側の外で、rtl の項目では右外。⑨ でエスケープが解けて `list-style-type: "\627 \644 "` の文字が出ると、rtl のリスト（`float: left` の右の列）のマーカーが左の列の端に重なって見えた。
+**直した境界**: マーカーの x。項目が rtl（`LineAlign.rtl`）なら `x = 項目の幅 + マーカーの左の余白`。向きは項目の `direction` で決め、`::marker { direction: rtl }` では動かさない（css-lists/marker-direction-does-not-move-box と同じ）。縦は従来どおり最初の行のベースライン。縦書きの項目は従来どおり横の式のまま（M8-18 の書字方向の段）。
+**WPT**: 段 1 は 11,939 → 11,943（+4。css-lists 63 → 67: list-style-type-string-003・-005a・-005b・-007）、段 2 は増減 0、後退 0。
+**調べて外したもの**: `list-style-type-string-006` は内側のマーカーで、試験の側の描画は bidi の規則どおり（`unicode-bidi: isolate` のマーカーは中立として rtl の段落の始め〈右〉に並び、`item 1` はその左）。参照の側の `::before { unicode-bidi: isolate }` が行の終わりの側（左）に並ぶので、参照の側の誤りと見られる（未調査）。
+**試験**: `ListMarkerTest#outsideMarkerSitsOnTheInlineStartSideOfARightToLeftItem`・`#theMarkersOwnDirectionDoesNotMoveItsBox`。変更の前の版で 2 件とも落ちる（x が -28.4 のまま）ことを確かめた。
 **検証**: `:core:test` 全件（ゴールデンは変わらない）・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`。
 
 <a id="oof"></a>
