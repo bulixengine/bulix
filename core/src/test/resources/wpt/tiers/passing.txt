@@ -2578,6 +2578,7 @@ css/CSS2/margin-padding-clear/padding-right-applies-to-009.xht
 css/CSS2/margin-padding-clear/padding-right-applies-to-012.xht
 css/CSS2/margin-padding-clear/padding-right-applies-to-013.xht
 css/CSS2/margin-padding-clear/padding-right-applies-to-014.xht
+css/CSS2/margin-padding-clear/padding-right-applies-to-015.xht
 css/CSS2/margin-padding-clear/padding-shorthand-001.xht
 css/CSS2/margin-padding-clear/padding-shorthand-002.xht
 css/CSS2/margin-padding-clear/padding-shorthand-003.xht
@@ -2658,6 +2659,7 @@ css/CSS2/margin-padding-clear/padding-top-applies-to-009.xht
 css/CSS2/margin-padding-clear/padding-top-applies-to-012.xht
 css/CSS2/margin-padding-clear/padding-top-applies-to-013.xht
 css/CSS2/margin-padding-clear/padding-top-applies-to-014.xht
+css/CSS2/margin-padding-clear/padding-top-applies-to-015.xht
 css/CSS2/media/media-dependency-001.xht
 css/CSS2/media/media-dependency-002.xht
 css/CSS2/media/media-dependency-003.xht
@@ -3361,6 +3363,10 @@ css/CSS2/positioning/absolute-non-replaced-width-017.xht
 css/CSS2/positioning/absolute-non-replaced-width-018.xht
 css/CSS2/positioning/absolute-non-replaced-width-019.xht
 css/CSS2/positioning/absolute-non-replaced-width-020.xht
+css/CSS2/positioning/absolute-non-replaced-width-021.xht
+css/CSS2/positioning/absolute-non-replaced-width-022.xht
+css/CSS2/positioning/absolute-non-replaced-width-023.xht
+css/CSS2/positioning/absolute-non-replaced-width-024.xht
 css/CSS2/positioning/absolute-replaced-height-003.xht
 css/CSS2/positioning/absolute-replaced-height-004.xht
 css/CSS2/positioning/absolute-replaced-height-005.xht
@@ -4595,6 +4601,7 @@ css/CSS2/text/text-align-justify-with-overflow.html
 css/CSS2/text/text-align-white-space-001.xht
 css/CSS2/text/text-align-white-space-002.xht
 css/CSS2/text/text-align-white-space-004.xht
+css/CSS2/text/text-align-white-space-005.xht
 css/CSS2/text/text-align-white-space-006.xht
 css/CSS2/text/text-align-white-space-008.xht
 css/CSS2/text/text-decoration-applies-to-001.xht
@@ -6304,7 +6311,6 @@ css/css-contain/contain-size-007.html
 css/css-contain/contain-size-008.html
 css/css-contain/contain-size-009.html
 css/css-contain/contain-size-010.html
-css/css-contain/contain-size-011.html
 css/css-contain/contain-size-051.html
 css/css-contain/contain-size-052.html
 css/css-contain/contain-size-baseline-001.html
@@ -8521,6 +8527,7 @@ css/css-lists/list-style-position-001.html
 css/css-lists/list-style-type-decimal-line-height.html
 css/css-lists/list-style-type-decimal-vertical-lr.html
 css/css-lists/list-style-type-decimal-vertical-rl.html
+css/css-lists/list-style-type-string-002.html
 css/css-lists/list-type-none-style-image.html
 css/css-lists/marker-direction-does-not-move-box.html
 css/css-lists/outside-marker-after-empty-writing-mode-root.html
@@ -9338,6 +9345,7 @@ css/css-pseudo/marker-content-004.html
 css/css-pseudo/marker-content-005.html
 css/css-pseudo/marker-content-006.html
 css/css-pseudo/marker-content-010.html
+css/css-pseudo/marker-content-012.html
 css/css-pseudo/marker-content-015.html
 css/css-pseudo/marker-content-016.html
 css/css-pseudo/marker-content-017.html

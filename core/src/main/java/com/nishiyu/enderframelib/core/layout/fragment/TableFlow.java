@@ -135,6 +135,9 @@ final class TableFlow implements FormattingEngine {
             W = w.edges.clampWidth(st, Math.min(wanted, avail), cbw, s);
         }
         if (!fixedLayout) W = Math.max(W, minContentW);
+        // キャプションの最小内容幅の寄与（CAPMIN）を下回らない（CSS Tables 3 §3.9.3。固定の表も。M8-16 ⑦。以前は内在サイズだけが数え、
+        // 中身の無い表の caption は幅 0 に詰まった）
+        for (BoxNode cap : w.parts.captions) W = Math.max(W, BoxSizing.outerContribution(cap, MinMaxContext.NONE, s).min + hdec);
         float target = Math.max(0, W - hdec - spacingW);
         float[] widths;
         if (fixedLayout) {
