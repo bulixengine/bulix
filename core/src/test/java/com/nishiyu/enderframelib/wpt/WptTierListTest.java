@@ -184,6 +184,26 @@ class WptTierListTest {
         assertEquals(Verdict.PASS, WptTierRun.judge(res, "crashtest", "css/css-x/red.html"));
     }
 
+    /**
+     * 参照どうしが mismatch で指し合う輪（css-text/text-align の {@code *-last-*}: 揃えの 4 つが互いに「違う」）は、wptrunner と同じく同じ組を
+     * 同じ関係で 2 度比べずに断つ。全て違えば合格、どこかが同じなら不合格（M8-16 ⑫。以前は 32 手で打ち切って全て不合格にした）。
+     */
+    @Test
+    void mutualMismatchCyclesAreCutAtTheFirstRepeatedComparison(@TempDir Path root) throws Exception {
+        Path dir = Files.createDirectories(root.resolve("css/css-x"));
+        String box = "<!DOCTYPE html><style>body{margin:0}</style><div style=\"width:100px;height:100px;background:%s\"></div>";
+        String[] colors = {"green", "blue", "olive", "navy"};
+        for (int i = 0; i < colors.length; i++) {
+            StringBuilder links = new StringBuilder();
+            for (int j = 0; j < colors.length; j++) if (j != i) links.append("<link rel=mismatch href=").append(colors[j]).append(".html>");
+            Files.writeString(dir.resolve(colors[i] + ".html"), box.formatted(colors[i]) + links);
+        }
+        Files.writeString(dir.resolve("navy-too.html"), box.formatted("navy") + "<link rel=mismatch href=navy.html>");
+        WptTierRun.Resources res = new WptTierRun.Resources(root);
+        for (String c : colors) assertEquals(Verdict.PASS, WptTierRun.judge(res, "reftest", "css/css-x/" + c + ".html"), c);
+        assertEquals(Verdict.MISMATCH, WptTierRun.judge(res, "reftest", "css/css-x/navy-too.html"), "参照（輪の入口）と同じ");
+    }
+
     /** {@code checkLayout} を呼ぶだけ（包みは許す）のものだけを JS なしで判定する。 */
     @Test
     void layoutTestsAreJudgedOnlyWhenTheScriptJustCallsCheckLayout() {

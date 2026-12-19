@@ -1051,6 +1051,13 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **`costGate` で見つけたこと**: 初めの形はマーカーの `content` の評価（引用符の深さ・画像）を `MarkerBoxes#build` の中に書き、記号だけのリスト（`large-list`・`varied-list-500`）の確保が 6 場面で増えた（`large-list` の hover +26%・全面の font-size +78%、`varied-list-500` の継承する色 +226%）。記号の道は意味の上で変わっていない。`RuleSet`・`DerivedStyles` を HEAD に戻しても増えたままで、`content` の道を別のメソッド（`#fromContent`）に出して記号の道を HEAD と同じ形に戻すと基準に戻った。項目ごとに通る `build` が大きくなってインライン化が外れ、`new ComputedStyle(ownerStyle)` の包みが脱出解析で消えなくなったと見る（付録 5.A の M8-22 の行と同じ型）。
 **検証**: `:core:test` 全件（ゴールデンは変わらない）・`:core:wptTiers`（上の増減）・直列の `costGate`（62 場面）・`memoryAndLatencyGate`。
 
+**⑫ 両端揃えの `&nbsp;` と判定器の参照の輪（2026-12-19）**
+**原因**: (1) 両端揃えは片を折り返しの機会（`InlineFlow#nextBreak`）ごとに小片へ割り、小片の間が機会かを向き合う字で決める（`LineAlign#opportunity`。語の区切りの字の後ろなら機会）。`&nbsp;` は折り返しの機会でないので小片の境目にならず、機会の判定が `&nbsp;` を数えていても判定に来なかった。`adipiscing&nbsp;id&nbsp;mauris.` の行は `text-align-last: justify` でも伸びず、`last-justify` と `last-start` が同じ画素だった。(2) 判定器の `WptTierRun#reftest` は wptrunner と同じく参照の候補を積んで辿るが、輪を断たず、32 手で打ち切って最後の判定（合格）を不合格に読み替えていた。`*-last-*` の 4 つの揃えは互いを mismatch の参照に持ち、block-in-inline の `-ref` と `-nosplit-ref` は互いを match の参照に持つので、全てが手数の打ち切りで落ちていた。
+**直した境界**: (1) 小片の割り方: 折り返しの機会に加えて語の区切りの字（U+0020・U+00A0・U+1361。CSS Text 3 §7.3.1 の BMP の分）の後ろでも割る。`pre-wrap` の行末の `six  ` は `six ` と ` ` に割れ、その間が機会になって余りが行末へ配られたので、行末に空白がぶら下がる行（`InlineLineBuilder` の `hangs > 0`）では右の端に続く空白だけの小片の前を機会に数えない。右から左の行のぶら下がりは従来どおり扱わない。(2) 判定器: 比べる組の鍵（関係と、順に依らない 2 つの文書。`WptTierRun#comparison`）を覚え、2 度目の組は積まない。参照の参照が全て既に辿った組なら、その参照は参照を持たないものとして合格（wptrunner の `ReftestTest.from_manifest` が木を作るときに同じ鍵で輪を断つのと同じ）。
+**WPT**: 段 1 は 11,956 → 12,056（+100）、段 2 は増減 0、後退 0。判定器だけで +99（エンジンの変更を退けて測った）: CSS2 +54（normal-flow の block-in-inline-insert-001〜016・remove-001〜006 の `-ref`・`-nosplit-ref` 40。insert-012・-015 の試験は `<script>` の印、text の text-indent-113・-114・-115・wrap-001 と参照 11、floats の floats-placement-vertical-004 と参照 2 の 3）、css-text/text-align の `*-last-*` 21、css-writing-modes/forms の select・textarea の appearance 17、css-pseudo の marker-font-variant-numeric・marker-unicode-bidi の参照 4、css-transforms の 2d-rotate-001 と参照 3。`&nbsp;` の揃えで +1（css-text/white-space の white-space-pre-wrap-justify-002。試験の `pre-wrap` の連なる空白と参照の `&nbsp; ` が同じ数の機会になった）。`<script>` の印 +2（block-in-inline-insert-012・-015）。途中で white-space-pre-wrap-justify-003 を 1 本落とし（行末のぶら下がる空白に余りを配った）、上のぶら下がりの扱いで戻した。
+**試験**: `InlineTextTest#justifySpreadsAtNoBreakSpaces`（ltr・rtl。変更の前の版で落ちる）・`#justifyDoesNotSpreadIntoHangingSpaces`（ぶら下がりの扱いを外す変異で落ちる）、`WptTierListTest#mutualMismatchCyclesAreCutAtTheFirstRepeatedComparison`（4 つの色が互いに mismatch の輪は全て合格、自分と同じ画素の参照は不合格。判定器の変更の前の版で落ちる）。
+**検証**: `:core:test` 全件（ゴールデンは変わらない）・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）

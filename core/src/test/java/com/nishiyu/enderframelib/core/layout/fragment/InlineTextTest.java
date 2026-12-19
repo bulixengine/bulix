@@ -183,6 +183,53 @@ class InlineTextTest {
         assertEquals(200f, l.x() + last.x() + last.width(), 0.5f, "text-align-last: justify は最終行も揃える");
     }
 
+    /**
+     * {@code &nbsp;} は折り返しの機会ではないが両端揃えの語の区切り（CSS Text 3 §7.3.1）。以前は機会の判定だけが数えて片を割らなかったので、
+     * {@code &nbsp;} だけで語を繋いだ行は揃わなかった（M8-16 ⑫。WPT css-text/text-align の {@code *-last-*}）。
+     */
+    @Test
+    void justifySpreadsAtNoBreakSpaces() {
+        for (String dir : new String[]{"ltr", "rtl"}) {
+            LayoutFragment f = layout("<p id=t dir=" + dir + " style=\"width:200px;text-align-last:justify\">ab&nbsp;cd&nbsp;ef</p>", "t");
+            assertEquals(1, f.lines.length);
+            LineFragment l = f.lines[0];
+            LineFragment.Piece[] p = l.pieces();
+            assertEquals(3, p.length, dir + ": &nbsp; の後ろで割る");
+            float left = Float.MAX_VALUE, right = -Float.MAX_VALUE;
+            for (LineFragment.Piece q : p) {
+                left = Math.min(left, l.x() + q.x());
+                right = Math.max(right, l.x() + q.x() + q.width());
+            }
+            assertEquals(0f, left, 0.5f, dir);
+            assertEquals(200f, right, 0.5f, dir + ": 両端まで伸びる");
+        }
+    }
+
+    /** 行末にぶら下がる {@code pre-wrap} の空白は揃えの機会にならず、最後の語の右端が行の右端に揃う（M8-16 ⑫）。 */
+    @Test
+    void justifyDoesNotSpreadIntoHangingSpaces() {
+        String words = "alpha  beta  gamma  delta  epsilon  zeta  eta  theta  iota  kappa  lambda  mu";
+        LayoutFragment f = layout("<p id=t style=\"width:200px;white-space:pre-wrap;text-align:justify\">" + words + "</p>", "t");
+        assertTrue(f.lines.length >= 3);
+        for (int i = 0; i < f.lines.length - 1; i++) {
+            LineFragment.Piece[] p = l(f, i);
+            int n = p.length;
+            assertEquals(" ", text(p[n - 1]), "行末の 2 つ目の空白は 1 字の小片: 行 " + i);
+            assertTrue(text(p[n - 2]).endsWith(" ") && !text(p[n - 2]).isBlank());
+            // 最後の語の片は空白を 1 つ含む。字の右端 = 片の右端 - 空白 1 字の幅
+            float ink = f.lines[i].x() + p[n - 2].x() + p[n - 2].width() - p[n - 1].width();
+            assertEquals(200f, ink, 0.5f, "折り返した行の最後の語は右端まで: 行 " + i);
+        }
+    }
+
+    private static LineFragment.Piece[] l(LayoutFragment f, int i) {
+        return f.lines[i].pieces();
+    }
+
+    private static String text(LineFragment.Piece p) {
+        return p.text().text.substring(p.start(), p.end());
+    }
+
     @Test
     void justifyUsesGapsBetweenIdeographsAndBeforeForcedBreaks() {
         LayoutFragment f = layout("<p id=t style=\"width:200px;text-align-last:justify\">東京<br>京城</p>", "t");

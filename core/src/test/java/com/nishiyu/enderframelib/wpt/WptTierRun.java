@@ -385,13 +385,16 @@ public final class WptTierRun {
 
     /**
      * wptrunner の {@code RefTestImplementation} と同じ: 積んだ (文書, 参照, 関係) を 1 つずつ比べ、合えば参照の参照を積み、参照に参照が
-     * 無ければ合格。合わなければ次の候補へ。描いた画素は文書ごとに覚える。
+     * 無ければ合格。合わなければ次の候補へ。描いた画素は文書ごとに覚える。参照どうしが指し合う輪（{@code a != b != c != a}）は wptrunner の
+     * {@code ReftestTest.from_manifest} と同じく、同じ 2 つの文書を同じ関係で比べる組（{@link #comparison}）を 2 度目からは辿らずに断つ
+     * （以前は 32 手で打ち切って不合格にし、css-text/text-align の {@code *-last-*} 20 本が全て落ちた。M8-16 ⑫）。
      */
     private static Verdict reftest(Resources res, String test) throws IOException {
         Map<String, WptReftestRatchetTest.Drawn> drawn = new java.util.HashMap<>();
         Map<String, String> sources = new java.util.HashMap<>();
         Deque<String[]> stack = new ArrayDeque<>();
-        List<String[]> top = refs(source(res, test, sources), test);
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        List<String[]> top = unseen(test, refs(source(res, test, sources), test), seen);
         for (int i = top.size() - 1; i >= 0; i--) stack.push(new String[]{test, top.get(i)[0], top.get(i)[1]});
         Verdict last = Verdict.MISMATCH;
         int steps = 0;
@@ -405,12 +408,24 @@ public final class WptTierRun {
                     : WptReftestRatchetTest.compareMismatch(a.pixmap(), b.pixmap());
             last = v;
             if (v != Verdict.PASS) continue;
-            List<String[]> next = refs(source(res, s[1], sources), s[1]);
+            List<String[]> next = unseen(s[1], refs(source(res, s[1], sources), s[1]), seen);
             // 参照が描くはずの箱を描いていなければ当てにならない: 合ったなら説明の文だけで合った疑い、違ったなら空振り（M8-3）
             if (next.isEmpty()) return WptReftestRatchetTest.paintedAsRequested(b) ? Verdict.PASS : Verdict.SUSPECT;
             for (int i = next.size() - 1; i >= 0; i--) stack.push(new String[]{s[1], next.get(i)[0], next.get(i)[1]});
         }
         return last == Verdict.PASS ? Verdict.MISMATCH : last;
+    }
+
+    /** {@code from} の参照のうち、まだ辿っていない比べる組のもの（辿ったことにする）。 */
+    private static List<String[]> unseen(String from, List<String[]> refs, java.util.Set<String> seen) {
+        List<String[]> out = new ArrayList<>(refs.size());
+        for (String[] r : refs) if (seen.add(comparison(from, r[0], r[1]))) out.add(r);
+        return out;
+    }
+
+    /** 比べる組の鍵: 関係と、順に依らない 2 つの文書。 */
+    static String comparison(String a, String b, String relation) {
+        return a.compareTo(b) <= 0 ? relation + ' ' + a + ' ' + b : relation + ' ' + b + ' ' + a;
     }
 
     /** 許容の範囲: テストの文書にあればそれ、無ければ比べる 2 つの文書の {@code <meta name=fuzzy>}。 */
