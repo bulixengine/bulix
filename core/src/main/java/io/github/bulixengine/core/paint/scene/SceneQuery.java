@@ -26,22 +26,77 @@ public final class SceneQuery {
     public static SceneLocation locate(DisplayScene scene, PropertyTrees properties, HtmlNode[] path, int number) {
         if (scene == null || path == null || path.length == 0 || path[0] == null) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
-        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, path, null, 0, number, new float[3], null);
+        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, path, null, 0, number, new float[3], null, null);
     }
 
     /** 層の鍵（{@link SceneLayer#key()}。箱が写した節の鍵で、{@code id} 属性があればその値）が {@code id} の最初の非匿名要素を返す。 */
     public static SceneLocation locateById(DisplayScene scene, PropertyTrees properties, String id) {
         if (scene == null || id == null || id.isEmpty()) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
-        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, null, id, 0, 0, new float[3], null);
+        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, null, id, 0, 0, new float[3], null, null);
     }
 
     /** 文書内の一意な数値 {@code nodeId} で要素を引く（無ければ null）。 */
     public static SceneLocation locateByNodeId(DisplayScene scene, PropertyTrees properties, int nodeId) {
         if (scene == null || nodeId <= 0) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
-        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, null, null, nodeId, nodeId, new float[3], null);
+        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, null, null, nodeId, nodeId, new float[3], null, null);
     }
+
+    /**
+     * 番号 {@code nodeId} の層とその祖先の層の位置（根から順。最後が問いの層。無ければ空）。{@code node} が null でなければ層の節が
+     * それと同じ実体のものだけを当てる（番号を再利用した別の節と取り違えない。節は不透明な参照で、中身は読まない）。{@link #locateByNodeId} と
+     * 同じく番号の範囲で部分木を絞る（費用は道の深さ × 道の上のチャンクの数）。公開のフレームの照会（M6f-4。{@code FrameSnapshot}）が、
+     * 当たり判定と同じ祖先の変形で矩形を写し、文字の当たりから持ち主の要素を引くのに使う。
+     */
+    public static List<SceneLocation> pathTo(DisplayScene scene, PropertyTrees properties, int nodeId, Object node) {
+        if (scene == null || nodeId <= 0) return List.of();
+        PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
+        java.util.ArrayDeque<SceneLocation> trail = new java.util.ArrayDeque<>();
+        SceneLocation hit = findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, null, null, nodeId,
+                nodeId, new float[3], null, new Trail(trail, node));
+        if (hit == null) return List.of();
+        List<SceneLocation> out = new ArrayList<>(trail.size() + 1);
+        out.addAll(trail);
+        out.add(hit);
+        return out;
+    }
+
+    /**
+     * 道 {@code path}（{@link #pathTo}。根から要素まで）の最後の要素の枠の箱を、道の上の層の今の姿勢（変形の木。補間の途中の姿勢を含む）で
+     * 前向きに写した外接矩形 {@code {x, y, w, h}}（CSS px。当たり判定が点を戻すのと同じ層と同じ姿勢）。段組の列ごとに切り出した要素は全部の
+     * 断片の矩形を合わせる。道が空なら null。
+     */
+    public static float[] bounds(DisplayScene scene, PropertyTrees properties, List<SceneLocation> path) {
+        if (path.isEmpty()) return null;
+        PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
+        SceneLocation box = path.get(path.size() - 1);
+        float fx0 = box.x(), fy0 = box.y(), fx1 = box.x() + box.w(), fy1 = box.y() + box.h();
+        if (box.layer().columnSlice()) {
+            List<HtmlNode> nodes = new ArrayList<>(path.size());
+            for (int i = path.size() - 1; i >= 0; i--) if (path.get(i).layer().node != null) nodes.add(path.get(i).layer().node);
+            for (SceneLocation f : locateAll(scene, dyn, nodes.toArray(HtmlNode[]::new), box.nodeId())) {
+                fx0 = Math.min(fx0, f.x());
+                fy0 = Math.min(fy0, f.y());
+                fx1 = Math.max(fx1, f.x() + f.w());
+                fy1 = Math.max(fy1, f.y() + f.h());
+            }
+        }
+        double[] xs = {fx0, fx1, fx1, fx0};
+        double[] ys = {fy0, fy0, fy1, fy1};
+        float[] pose = new float[TransformTree.POSE];
+        boolean transformed = false;
+        for (int i = path.size() - 1; i >= 0; i--) {
+            SceneLocation at = path.get(i);
+            if (!dyn.transform.local(at.layer(), pose)) continue;
+            TransformTree.forward(xs, ys, at.x(), at.y(), at.layer().w, at.layer().h, pose);
+            transformed = true;
+        }
+        return transformed ? TransformTree.hull(xs, ys) : new float[] {fx0, fy0, fx1 - fx0, fy1 - fy0};
+    }
+
+    /** {@link #pathTo} の道の記録（下りた祖先の位置）と、当てる節の実体（null なら番号だけ）。 */
+    private record Trail(java.util.ArrayDeque<SceneLocation> stack, Object node) { }
 
     /** 組んでいないチャンク {@code c} の子の部分木に、問いの要素がありうるか（あれば組んで下りる。箱の木と問いの祖先の並びだけを読む）。 */
     private static boolean mayHold(SceneChunk c, HtmlNode[] path, String targetId, int targetNodeId) {
@@ -68,7 +123,7 @@ public final class SceneQuery {
     private static SceneLocation findFirst(SceneLayer layer, float lx, float ly, float parentOriginX, float parentOriginY,
                                      float portX, float portY, float portW, float portH, float stickyDy, OofBases bases,
                                      PropertyTrees properties, HtmlNode[] path, String targetId, int targetNodeId, int number,
-                                     float[] tmp3, List<SceneLocation> every) {
+                                     float[] tmp3, List<SceneLocation> every, Trail trail) {
         HtmlNode targetNode = path != null ? path[0] : null;
         if (!layer.anonymous()) {
             if (targetNode != null && layer.node == targetNode && !layer.virtualNode()) {
@@ -76,7 +131,7 @@ public final class SceneQuery {
                 if (every == null) return hit;
                 every.add(hit); // 1 対多（段組の列ごとの断片。M3c）: 全部を集める
             }
-            if (targetNodeId > 0 && layer.nodeId == targetNodeId) {
+            if (targetNodeId > 0 && layer.nodeId == targetNodeId && (trail == null || trail.node() == null || trail.node() == layer.node)) {
                 return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy, bases);
             }
             if (targetId != null && layer.node != null && !layer.virtualNode() && targetId.equals(layer.key())) {
@@ -90,6 +145,7 @@ public final class SceneQuery {
         float px = ScrollTree.childPortX(layer, lx, portX), py = ScrollTree.childPortY(layer, ly, portY);
         float pw = ScrollTree.childPortW(layer, portW), ph = ScrollTree.childPortH(layer, portH);
         OofBases kb = OofBases.enter(layer, cox, coy, bases);
+        if (trail != null) trail.stack().addLast(new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy, bases));
         for (int k = 0; k < sc.chunks.length; k++) {
             SceneChunk c = sc.chunks[k];
             if (number > 0 && !c.unbuiltBelow && !covers(number, c.nodeLo, c.nodeHi)) continue; // 番号を含まない部分木へ下りない
@@ -99,10 +155,11 @@ public final class SceneQuery {
                 if (number > 0 && !child.children.unbuiltBelow && !covers(number, child.nodeLo(), child.nodeHi())) continue;
                 tree.place(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, kb, tmp3);
                 SceneLocation hit = findFirst(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2], kb,
-                        properties, path, targetId, targetNodeId, number, tmp3, every);
+                        properties, path, targetId, targetNodeId, number, tmp3, every, trail);
                 if (hit != null) return hit;
             }
         }
+        if (trail != null) trail.stack().removeLast();
         return null;
     }
 
@@ -136,7 +193,7 @@ public final class SceneQuery {
         List<SceneLocation> out = new ArrayList<>(2);
         if (scene == null || path == null || path.length == 0 || path[0] == null) return out; // 使い捨ての節の層は findFirst が当てない
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
-        findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, path, null, 0, number, new float[3], out);
+        findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, path, null, 0, number, new float[3], out, null);
         return out;
     }
 

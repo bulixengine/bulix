@@ -3,6 +3,7 @@ package io.github.bulixengine.common;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.OverlayOps;
+import io.github.bulixengine.core.paint.PreparedFrame;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
@@ -489,7 +490,7 @@ public final class StandaloneHost implements AutoCloseable {
      * @return 描いたか（新しく確定したフレームが無く {@code force} でもなければ描かない）
      */
     public boolean frame(long nowMs, RenderBackend backend, boolean force) {
-        noticeFetchedImages();
+        noticeImages();
         requestFrame(nowMs, force);
         return draw(backend, nowMs, force);
     }
@@ -498,7 +499,7 @@ public final class StandaloneHost implements AutoCloseable {
      * 取得中の画像が取れた・画像のアニメーションが動いている間は描き直す（描画の側。窓のホストと {@code View} が同じ合図で動く）。
      * 取れた画像は取得のスレッドで復号まで済んでいて（M3f-8）、論理の側へ知らせて画像の要素の固有の大きさを引き直す。
      */
-    private void noticeFetchedImages() {
+    void noticeImages() {
         ImageProvider.Web web = webImages;
         if (web == null) return;
         int done = web.fetcher().completedCount();
@@ -591,19 +592,32 @@ public final class StandaloneHost implements AutoCloseable {
      * @return 描いたか
      */
     public boolean draw(RenderBackend backend, long nowMs, boolean force) {
+        return drawFrame(backend, latestFrame(), nowMs, force) != null;
+    }
+
+    /** 論理の側が最後に確定したフレーム（まだ無ければ地の色だけのフレーム）。描画の側が描くもの。 */
+    RenderFrame latestFrame() {
         RenderFrame f = ui.committedFrame();
-        if (f == null) f = blank;
+        return f != null ? f : blank;
+    }
+
+    /**
+     * 確定したフレーム {@code f} を時刻 {@code nowMs} で描く（{@link #draw} と公開の {@code View#render} の 1 つの経路。M6f-4）。描いたら描いた
+     * 準備（描いた時刻の値 {@link PreparedFrame#frame} と描き直した範囲）、描かなかったら null。
+     */
+    PreparedFrame drawFrame(RenderBackend backend, RenderFrame f, long nowMs, boolean force) {
         boolean again = drawRedraw.getAndSet(false);
         long at = Math.max(nowMs, f.nowMs());
         if (f != lastDrawn) noteScene(f);
         boolean moving = f == lastDrawn && at != lastDrawnAt && (movingAt(f, lastDrawnAt) || movingAt(f, at));
-        if (f == lastDrawn && !force && !again && !moving) return false;
+        if (f == lastDrawn && !force && !again && !moving) return null;
         RenderFrame shown = f.at(at); // 描く時刻の値（変形の木もこの時刻。当たり判定とカーソルが読む。M9-4 ⑥）
-        backend.render(backend.prepare(shown));
+        PreparedFrame prepared = backend.prepare(shown);
+        backend.render(prepared);
         ui.noteDrawn(shown);
         lastDrawn = f;
         lastDrawnAt = at;
-        return true;
+        return prepared;
     }
 
     /** 確定したフレーム {@code f} のシーンが前に描いたものと違えば、補間を描き続ける終わりの時刻を求め直す（論理の側の {@link #tick} と同じ規則）。 */

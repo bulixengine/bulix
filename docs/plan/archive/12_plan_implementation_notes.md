@@ -792,6 +792,16 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **見つけた欠陥**　`getComputedStyle-live.html` が落ちた: `Window#getComputedStyle` が取った時点の写し（`ComputedStyleDeclaration`）を返していた。要素と文書だけを持って読むたびに引く `LiveComputedStyle` にした（`CssomContractTest#computedStyleDeclarationsAreLive` で先に再現。回帰カタログに 1 行）。`ScriptHostContractTest` を書く間に、既定の資源の解決が見つからない名前に空を返すので読めない `src` のスクリプトを空の本文で動かしていたのを、空も読めなかったものとして扱うようにした。
 - **検証**　`:core:wptJsSmoke` 5 / 5（サブテスト 25・画像 1）。JS を止めた対照は 5 本とも不合格。変異: `enqueueMicrotask` が常に false を返すようにすると非同期の 2 本が「called 0」で落ちる。`:core:test` 全件・`:core:wptTiers`（解析の経路を変えたので後退 0 を確かめる）・`costGate`・`memoryAndLatencyGate`・`:mod:test`。
 
+<a id="m6f-4a"></a>
+
+#### M6f-4A　フレームの写しと分離した駆動（2026-12-20 完了）
+
+- **分け方**　M6f-4 は範囲が広い（フレーム・ハンドル・入力・編集・診断・GPU の装置の共有・`api.testing`）ので、4A（フレームの写しと駆動）・4B（入力と編集・フレームの要求・`testing`）・4C（診断と装置の共有）に分けた。完了条件の入力の行（IME・押下中の切断）は 4B で見る。
+- **シーンの道**　先に試した: `<p>Hello <b>world <i>deep</i></b></p>` のシーンでは文字の層（`~t5` ほか）がそれを持つ要素の層の子に置かれ、当たりは文字の層を返す（`SceneHit#node` は文字の節）。DOM の親を描画の側から読まずに要素を決めるため、`SceneQuery#findFirst` に道の記録を足し（下りた祖先を積み、外れたら外す）、`pathTo` が根からの道を返す。番号の範囲で絞るので費用は道の深さ × 道の上のチャンク。疑似要素の層は節を持たず、箱が持ち主の要素と番号を写している。
+- **位置**　`bounds` は道の上の層の姿勢（`TransformTree#local`）で 4 隅を前向きに写す。当たり判定はシーンを下りながら同じ層で点を戻すので、描いたフレームの位置・当たり・局所の座標・画素がそろう（移動中のボタンを確定 1000 ms・描画 1500 ms で比べた）。`getBoundingClientRect`（論理の側。DOM の祖先で写す）とは外接の計算だけを共有した。
+- **描いたフレーム**　`StandaloneHost#draw` を `drawFrame(backend, frame, nowMs, force)` に分け、描いた準備（描いた時刻の値と範囲）を返す。公開の写しは描き終えた後に作り、範囲を写す。地の色だけのフレーム（番号 0）は写さない。
+- **検証**　`FrameSnapshotTest` 11 本。変異 2 つ（描く時刻・文字の層）で落ちることを確かめた。`:core:test` 全件・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

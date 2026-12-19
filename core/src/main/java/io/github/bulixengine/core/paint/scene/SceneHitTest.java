@@ -140,15 +140,18 @@ public final class SceneHitTest {
         }
     }
 
-    /** 画面座標 {@code (pixelX, pixelY)} を要素 {@code target} の局所座標に変換する。見つからなければ {@code null}。 */
-    public static SceneHit localCoords(DisplayScene scene, Context ctx, HtmlNode target, double pixelX, double pixelY) {
+    /**
+     * 画面座標 {@code (pixelX, pixelY)} を要素 {@code target} の局所座標に変換する。見つからなければ {@code null}。{@code number} は要素の節の
+     * 番号（層の番号の範囲で部分木を絞る。0 なら絞らない）。
+     */
+    public static SceneHit localCoords(DisplayScene scene, Context ctx, HtmlNode target, int number, double pixelX, double pixelY) {
         if (scene == null || target == null) return null;
         Context effective = effective(scene, ctx);
         PropertyTrees dyn = effective.properties;
         HitScratch s = effective.acquire(null);
         try {
             s.moving = dyn.transform.unculled();
-            return findLocalCoords(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), pixelX, pixelY, target, s);
+            return findLocalCoords(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), pixelX, pixelY, target, number, s);
         } finally {
             effective.release(s);
         }

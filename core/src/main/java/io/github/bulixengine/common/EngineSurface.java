@@ -1,13 +1,14 @@
 package io.github.bulixengine.common;
 
 import io.github.bulixengine.api.MouseButton;
-import io.github.bulixengine.api.PixelSink;
+import io.github.bulixengine.host.PixelSink;
 import io.github.bulixengine.api.SurfaceClipboard;
-import io.github.bulixengine.api.TextureHandle;
-import io.github.bulixengine.api.TextureKind;
+import io.github.bulixengine.host.TextureHandle;
+import io.github.bulixengine.host.TextureKind;
 import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.RenderBackend;
+import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.budget.ResourcePool;
 import io.github.bulixengine.core.paint.gpu.GpuApiKind;
 import io.github.bulixengine.core.paint.gpu.GpuBackendProvider;
@@ -99,6 +100,10 @@ public final class EngineSurface implements View {
     /** {@code manualTime()} のビューの時計（{@link #frame} の時刻へ進める）。実時計のビューは null。 */
     private final Clock.Manual frameClock;
     private final AtomicBoolean closed = new AtomicBoolean();
+    /** このビューのハンドルとフレームの写しの印（M6f-4。ハンドルが指すのはこの印で、ビューそのものは指さない）。 */
+    private final Object handles = new Object();
+    /** 描画の側が最後に描き終えたフレームの写し（{@link #render}・{@link #frame}。最初に描く前・閉じた後は null）。 */
+    private volatile ViewFrameSnapshot drawn;
     private volatile RenderBackend backend;
     private volatile int w;
     private volatile int h;
@@ -340,15 +345,52 @@ public final class EngineSurface implements View {
     public boolean frame(long nowMs, boolean force) {
         requireRender("frame()");
         if (closed.get()) return false;
-        if (frameClock != null) { // 時計は論理の側で進める: 先に入れた入力は前のフレームの時刻に起きる（どちらの実行方式でも同じ順と時刻）
+        run(view::noticeImages); // 取れた画像を論理の側へ知らせてから組む（描画の側の値。render と同じ）
+        step(nowMs, force);
+        return present(null, nowMs, force);
+    }
+
+    @Override
+    public void stepLogic(long nowMs) {
+        if (closed.get()) return;
+        offer(() -> step(nowMs, false));
+    }
+
+    /**
+     * 論理の側の 1 フレームを頼む（{@link #frame} と {@link #stepLogic} の 1 つの経路）。時計は論理の側で進める: 先に入れた入力は前のフレームの
+     * 時刻に起きる（どちらの実行方式でも同じ順と時刻）。
+     */
+    private void step(long nowMs, boolean force) {
+        if (frameClock != null) {
             Clock.Manual c = frameClock;
             loop.postFrame(() -> {
                 if (nowMs > c.millis()) c.advanceMillis(nowMs - c.millis()); // 時計は戻さない
             });
         }
+        run(() -> view.requestFrame(nowMs, force));
+    }
+
+    @Override
+    public boolean render(io.github.bulixengine.host.FrameSnapshot frame, long drawTimeMs) {
+        Objects.requireNonNull(frame, "frame");
+        requireRender("render()");
+        if (!(frame instanceof ViewFrameSnapshot s) || !s.ownedBy(handles)) throw new IllegalArgumentException("他のビューのフレーム");
+        if (closed.get()) return false;
+        run(view::noticeImages);
+        return present(s.frame(), drawTimeMs, false);
+    }
+
+    /**
+     * 描画の側: フレーム {@code f}（null なら最後に確定したもの）を時刻 {@code nowMs} で描き、描き終えたら描いたフレームの写しを公開して画素の
+     * 受け手・寿命の購読へ知らせる（{@link #frame}・{@link #render} の 1 つの経路）。
+     */
+    private boolean present(RenderFrame f, long nowMs, boolean force) {
         boolean drew = in(() -> {
             backend.reclaim(); // 予算の求めがあれば、描く前に返す（描かないフレームでも。M9-2J）
-            return view.frame(nowMs, backend, force);
+            var p = view.drawFrame(backend, f != null ? f : view.latestFrame(), nowMs, force);
+            if (p == null) return false;
+            if (p.frame().number() > 0) drawn = ViewFrameSnapshot.drawn(handles, p); // 地の色だけのフレームは写さない（まだ確定していない）
+            return true;
         });
         if (closed.get()) return false; // フレームの間に別のスレッドが閉じた: 知らせない
         if (drew && sink != null) {
@@ -358,6 +400,58 @@ public final class EngineSurface implements View {
         for (ViewLifecycleListener l : listeners) l.onFrame(nowMs, drew);
         return drew;
     }
+
+    @Override
+    public io.github.bulixengine.host.ViewFrames frames() {
+        return frameReader;
+    }
+
+    @Override
+    public io.github.bulixengine.host.ViewElements elements() {
+        if (closed.get()) throw new IllegalStateException("閉じたビュー");
+        requireLogic("elements()");
+        return elementReader;
+    }
+
+    /** フレームの写しの読み口（どのスレッドからでもよい。閉じた後は空）。 */
+    private final io.github.bulixengine.host.ViewFrames frameReader = new io.github.bulixengine.host.ViewFrames() {
+        @Override
+        public Optional<io.github.bulixengine.host.FrameSnapshot> committed() {
+            RenderFrame f = closed.get() ? null : view.committedFrame();
+            return f == null ? Optional.empty() : Optional.of(ViewFrameSnapshot.committed(handles, f));
+        }
+
+        @Override
+        public Optional<io.github.bulixengine.host.FrameSnapshot> drawn() {
+            return closed.get() ? Optional.empty() : Optional.ofNullable(drawn);
+        }
+    };
+
+    /** 要素とハンドルの行き来（論理の側だけ）。 */
+    private final io.github.bulixengine.host.ViewElements elementReader = new io.github.bulixengine.host.ViewElements() {
+        @Override
+        public io.github.bulixengine.host.ElementHandle handle(io.github.bulixengine.web.Element element) {
+            Window w = window();
+            Objects.requireNonNull(element, "element");
+            if (!(element instanceof io.github.bulixengine.core.dom.node.HtmlNode n) || !element.isConnected() || element.getOwnerDocument() != w.getDocument()) {
+                throw new IllegalArgumentException("このビューの今の文書に繋がっていない要素");
+            }
+            return new NodeHandle(handles, view.ui().documentGeneration(), n.nodeId(), n);
+        }
+
+        @Override
+        public Optional<io.github.bulixengine.web.Element> resolve(io.github.bulixengine.host.ElementHandle handle) {
+            Window w = window();
+            Objects.requireNonNull(handle, "handle");
+            if (!(handle instanceof NodeHandle h) || h.view() != handles || h.documentGeneration() != view.ui().documentGeneration()) return Optional.empty();
+            io.github.bulixengine.core.dom.node.HtmlNode n = h.node();
+            if (!(n instanceof io.github.bulixengine.web.Element e) || !n.isConnected() || n.getOwnerDocument() != w.getDocument()
+                    || !n.hasNodeId() || n.nodeId() != h.number()) {
+                return Optional.empty();
+            }
+            return Optional.of(e);
+        }
+    };
 
     @Override public int[] pixels() { requireRender("pixels()"); return backend.pixmap().pixels(); }
     @Override public int pixelWidth() { return backend.pixmap().width(); }
@@ -427,7 +521,6 @@ public final class EngineSurface implements View {
     @Override public void compositionUpdate(String data, int cursor) { offer(() -> view.compositionUpdate(data, cursor)); }
     @Override public void compositionEnd(String data) { offer(() -> view.compositionEnd(data)); }
     @Override public float[] imeCursorRect() { return in(view::imeCursorRect); }
-    @Override public boolean isPointerOverUi(double x, double y) { return in(() -> view.isPointerOverUi(x, y)); }
     @Override public String focusedId() { String id = in(view::focusedId); return id == null || id.isEmpty() ? null : id; }
     @Override public void onNavigate(Consumer<String> handler) { run(() -> view.onNavigate(handler)); }
 
@@ -451,6 +544,7 @@ public final class EngineSurface implements View {
             }
         }
         listeners.clear(); // 閉じた後は知らせない
+        drawn = null;
         try {
             run(view::close);
         } catch (RuntimeException | Error e) {

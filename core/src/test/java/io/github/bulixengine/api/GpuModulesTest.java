@@ -1,6 +1,8 @@
 package io.github.bulixengine.api;
 
 import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.TextureHandle;
+import io.github.bulixengine.host.TextureKind;
 import io.github.bulixengine.host.View;
 
 import static org.junit.jupiter.api.Assertions.*;
