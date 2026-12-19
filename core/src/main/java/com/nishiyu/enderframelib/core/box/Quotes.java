@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.box;
 
+import com.nishiyu.enderframelib.core.css.CssSyntax;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
@@ -78,24 +79,8 @@ final class Quotes {
         String t = v.trim();
         if (t.isEmpty() || t.equalsIgnoreCase("auto")) return AUTO;
         if (t.equalsIgnoreCase("none")) return new String[0];
-        List<String> out = new ArrayList<>();
-        for (int i = 0; i < t.length(); ) {
-            char c = t.charAt(i);
-            if (c != '"' && c != '\'') {
-                i++;
-                continue;
-            }
-            StringBuilder sb = new StringBuilder();
-            int j = i + 1;
-            while (j < t.length() && t.charAt(j) != c) {
-                char ch = t.charAt(j);
-                if (ch == '\\' && j + 1 < t.length()) ch = t.charAt(++j);
-                sb.append(ch);
-                j++;
-            }
-            out.add(sb.toString());
-            i = j + 1;
-        }
+        List<String> out = new ArrayList<>(); // 文字列のエスケープ（\201C ほか）は字句の読み手が解く
+        for (CssSyntax.Token tok : CssSyntax.tokenize(t)) if (tok.type() == CssSyntax.Type.STRING) out.add(tok.value());
         if (out.size() < 2) return AUTO;
         if (out.size() % 2 == 1) out.remove(out.size() - 1);
         return out.toArray(new String[0]);

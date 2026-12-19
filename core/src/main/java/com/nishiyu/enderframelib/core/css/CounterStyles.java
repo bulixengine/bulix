@@ -73,8 +73,9 @@ public final class CounterStyles {
         String text = styleName.trim();
         if (text.isEmpty()) return null;
         char first = text.charAt(0);
-        if ((first == '"' || first == '\'') && text.length() >= 2 && text.charAt(text.length() - 1) == first) {
-            return text.substring(1, text.length() - 1);
+        if (first == '"' || first == '\'') { // <string>: エスケープ（\627 ほか）は字句の読み手が解く
+            CssSyntax.Token t = CssSyntax.soleToken(CssSyntax.parseComponentValues(text));
+            return t != null && t.type() == CssSyntax.Type.STRING ? t.value() : null;
         }
         if (text.equalsIgnoreCase("none")) return null;
         Resolved style = resolve(text, null);

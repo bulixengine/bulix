@@ -1024,6 +1024,16 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 **試験**: `CounterScopeTest`（8 件。同じ名前の増分は足し reset・set は最後・前の兄弟の実体の置き換えと親の中の入れ子・ルートの `::before` の実体を body が置き換える・`::before` の実体は持ち主の子にだけ見える・contents は数えず閉じない・int の範囲・作者の `list-item` の増分と reversed・増分のフレームが全体の作り直しと一致）・`CounterStyleTest#armenianAndGeorgianAreAdditiveWithinTheirRanges`・`RuleSetTest` の事実（UA の `list-item` だけは使わない、作者は使う）。変更の前の版で `CounterScopeTest` の 8 件と `RuleSetTest` が落ちることを確かめた。
 **検証**: `:core:test` 全件（ゴールデンは変わらない）・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`。
 
+**⑨ 生成内容の文字列のエスケープ（2026-12-19）**
+**原因**: 算出値は宣言の元の字句（`Token::raw` で戻した文字列）を持つ。`content` を評価する `PseudoBoxes#evaluate`、`quotes` を読む `Quotes#pairs`、`list-style-type` の `<string>` を読む `CounterStyles#marker` は、その文字列を 1 字ずつ手で切り出していた: 引用符の間を写し、`content` と `quotes` は `\` の次の 1 字をそのまま出し（`"\A"` が `A`、`"\627 \644 "` が `627 644 `、`"\201C"` が `201C`。行継続の改行も残る）、`list-style-type` と `counters()` の区切りは引用符を外すだけで `\` ごと出した。CSS Syntax 3 §4.3.7 のエスケープ（6 桁までの 16 進と後ろの空白 1 つ、0・サロゲート・範囲外は U+FFFD）と §4.3.5 の行継続は字句の読み手（`CssLexer`）だけが正しく解いていた。`content` の `/` の後ろの代替テキストは語として読み飛ばさず、後ろの文字列を続けて描いた。
+**直した境界**: 値の読み手。`evaluate` は `CssSyntax.parseComponentValues` の成分値で読み（文字列はトークンの値、識別子は引用符の語、関数は `attr`・`counter`・`counters`、`/` で止める）、引数は `CssSyntax.split` で分け、`counters()` の区切りは文字列のトークンの値。`Quotes#pairs` は文字列のトークンを並べ、`CounterStyles#marker` は唯一の文字列のトークンの値。手書きの切り出し（`splitArgs`・`unquote`・`matchingParen`・`indexOfWhitespace`）は消した。字句の木は `parseComponentValues` の既存の値の覚え（上限 256 件）に乗り、新しい覚えは足さない。
+**表に出た不具合**: `\A` が改行になると、`list-style-type: "[m]\A longtext"` のマーカーが 2 行になり、マーカーが項目の `text-align`（`end`）を継いで行を揃えた（`css-pseudo/marker-text-align-001` が落ちた。前は改行が出ず 1 行で偶然合っていた）。`::marker` に `text-align` は当たらない（CSS Pseudo 4 §3.5 の表に無い。WPT は継ぎもしないことを確かめる）ので、`DerivedStyles#markerFromOwner`・`markerFromDeclared` でマーカーのスタイルを `text-align: start`・`text-align-last: auto` にした（UA の `white-space: pre` ほかと同じ所）。
+**WPT**: 段 1 は 11,916 → 11,939（+23。CSS2 5,013 → 5,030: generated-content の after-content-display-015・before-content-display-005・-007・-015・bidi-generated-content-001・-002・content-171〜174・content-newline-001・content-white-space-001〜004、syntax の escaped-newline-001・escapes-000、css-pseudo 57 → 61: marker-content-001・-001b・-001c・-018、css-lists 62 → 63: list-marker-rtl-string-width、css-values 106 → 107: attr-style-sharing-4）、段 2 は増減 0、後退 0。
+**調べて外したもの**: `list-style-type-string-001a`・`-001b`・`-003` の差は本文の数字（`item 0` の 0）だけが縦に副画素ずれた字形で、⑦ で見立てた `font-variant-numeric: tabular-nums` ではない（この書体では `tabular-nums` を付けても字形が変わらないことを、同じ文書の組で確かめた）。マーカーの箱と `::before` の文字で行の基準線の小数の位置が違うと見られ、未調査。
+**残り**: rtl のリストの外側のマーカー（`OutsideMarker#place` は書字方向に依らず項目の左外に置く。`list-style-type-string-005a`・`-005b`・`-006`・`-007`）。`text-overflow` の文字列（css-overflow の `text-overflow-string-*`）。`content-attr-case-002`（XHTML の属性名の大文字と小文字）・`content-004`（`content: url()` の画像）・`content-138`（`attr(src)`）。
+**試験**: `CssStringEscapeTest`（7 件。16 進・引用符・行継続・6 桁のエスケープ、`white-space: normal` で `\A` は空白に潰れる、`quotes` のエスケープ、`list-style-type` の文字列、`counters()` の区切りと `counter()` のスタイル、`/` の後ろの代替テキストを描かない、マーカーは項目と自分の規則の `text-align` を継がない）。変更の前の版で `text-align` 以外の 6 件が、`DerivedStyles` を戻すと `text-align` の 1 件が落ちることを確かめた。
+**検証**: `:core:test` 全件（ゴールデンは変わらない）・`:core:wptTiers`（上の増減）・直列の `costGate`・`memoryAndLatencyGate`。
+
 <a id="oof"></a>
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）
