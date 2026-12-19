@@ -1,6 +1,10 @@
 package com.nishiyu.enderframelib.core.box;
 
 import com.nishiyu.enderframelib.core.css.CounterStyles;
+import com.nishiyu.enderframelib.core.css.CssSyntax;
+import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
+import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
+import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
@@ -62,98 +66,50 @@ final class PseudoBoxes {
     /**
      * {@code content} の値（文字列・{@code attr()}・{@code counter()}・{@code counters()}・引用符の語の並び）を評価する。{@code st} は
      * 疑似要素のスタイル（{@code quotes}）、{@code depth} は引用符の入れ子の深さ（{@link Quotes#depth}。評価で増減する）。
+     * 値は字句の読み手（{@link CssSyntax}）のトークンで読む: 文字列のエスケープ（{@code \A}・{@code \627 } の 16 進と行継続。CSS Syntax 3
+     * §4.3.5・§4.3.7）は字句の読み手が解く（以前は値を 1 字ずつ手で切り出し、{@code \} の次の 1 字をそのまま出していた）。
+     * {@code /} の後ろの代替テキスト（CSS Generated Content 3 §1.1）は描かない。
      */
     static String evaluate(String content, HtmlNode owner, Style st, int[] depth, Counters counters, CounterStyles cs) {
         if (content == null) return "";
         StringBuilder out = new StringBuilder();
-        int i = 0, n = content.length();
-        while (i < n) {
-            char c = content.charAt(i);
-            if (Character.isWhitespace(c)) {
-                i++;
-            } else if (c == '"' || c == '\'') {
-                int end = i + 1;
-                while (end < n && content.charAt(end) != c) {
-                    char ch = content.charAt(end);
-                    if (ch == '\\' && end + 1 < n) ch = content.charAt(++end);
-                    out.append(ch);
-                    end++;
-                }
-                i = Math.min(n, end + 1);
-            } else {
-                int open = content.indexOf('(', i), space = indexOfWhitespace(content, i);
-                if (open >= 0 && (space < 0 || open < space)) {
-                    int close = matchingParen(content, open);
-                    String name = content.substring(i, open).trim().toLowerCase(Locale.ROOT);
-                    out.append(function(name, content.substring(open + 1, close).trim(), owner, counters, cs));
-                    i = close + 1;
-                } else { // open-quote などの語
-                    int end = space < 0 ? n : space;
-                    out.append(Quotes.keyword(content.substring(i, end), st, depth));
-                    i = end;
-                }
+        for (ComponentValue v : CssSyntax.parseComponentValues(content)) {
+            if (v instanceof CssSyntax.Function f) {
+                out.append(function(f, owner, counters, cs));
+                continue;
             }
+            Token t = CssSyntax.tokenOf(v);
+            if (t == null) continue;
+            if (t.type() == Type.STRING) out.append(t.value());
+            else if (t.type() == Type.IDENT) out.append(Quotes.keyword(t.value(), st, depth)); // open-quote などの語
+            else if (t.isDelim('/')) break;
         }
         return out.toString();
     }
 
-    private static String function(String name, String args, HtmlNode owner, Counters counters, CounterStyles cs) {
-        List<String> parts = splitArgs(args);
-        return switch (name) {
-            case "attr" -> owner != null && !parts.isEmpty() ? owner.getAttributeOr(parts.getFirst(), "") : "";
-            case "counter" -> parts.isEmpty() ? ""
-                    : cs.representation(counters != null ? counters.value(parts.get(0)) : 0, parts.size() > 1 ? parts.get(1) : "decimal");
+    private static String function(CssSyntax.Function f, HtmlNode owner, Counters counters, CounterStyles cs) {
+        List<List<ComponentValue>> parts = CssSyntax.split(f.args(), Type.COMMA);
+        String name = ident(parts.getFirst());
+        return switch (f.name().toLowerCase(Locale.ROOT)) {
+            case "attr" -> owner != null && name != null ? owner.getAttributeOr(name, "") : "";
+            case "counter" -> name == null ? ""
+                    : cs.representation(counters != null ? counters.value(name) : 0, parts.size() > 1 ? CssSyntax.serialize(parts.get(1)) : "decimal");
             case "counters" -> {
-                if (parts.size() < 2) yield "";
-                String sep = unquote(parts.get(1)), style = parts.size() > 2 ? parts.get(2) : "decimal";
+                Token sep = parts.size() > 1 ? CssSyntax.soleToken(parts.get(1)) : null;
+                if (name == null || sep == null || sep.type() != Type.STRING) yield "";
+                String style = parts.size() > 2 ? CssSyntax.serialize(parts.get(2)) : "decimal";
                 List<String> formatted = new ArrayList<>();
-                if (counters != null) for (int v : counters.values(parts.get(0))) formatted.add(cs.representation(v, style));
+                if (counters != null) for (int v : counters.values(name)) formatted.add(cs.representation(v, style));
                 if (formatted.isEmpty()) formatted.add(cs.representation(0, style));
-                yield String.join(sep, formatted);
+                yield String.join(sep.value(), formatted);
             }
             default -> "";
         };
     }
 
-    private static List<String> splitArgs(String args) {
-        List<String> parts = new ArrayList<>();
-        StringBuilder cur = new StringBuilder();
-        char quote = 0;
-        for (int i = 0; i < args.length(); i++) {
-            char c = args.charAt(i);
-            if (quote != 0) {
-                cur.append(c);
-                if (c == quote) quote = 0;
-            } else if (c == '"' || c == '\'') {
-                quote = c;
-                cur.append(c);
-            } else if (c == ',') {
-                parts.add(cur.toString().trim());
-                cur.setLength(0);
-            } else {
-                cur.append(c);
-            }
-        }
-        if (!cur.isEmpty()) parts.add(cur.toString().trim());
-        return parts;
-    }
-
-    private static String unquote(String s) {
-        return s.length() >= 2 && (s.startsWith("\"") || s.startsWith("'")) ? s.substring(1, s.length() - 1) : s;
-    }
-
-    private static int indexOfWhitespace(String s, int from) {
-        for (int i = from; i < s.length(); i++) if (Character.isWhitespace(s.charAt(i))) return i;
-        return -1;
-    }
-
-    private static int matchingParen(String s, int open) {
-        int depth = 0;
-        for (int i = open; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '(') depth++;
-            else if (c == ')' && --depth == 0) return i;
-        }
-        return s.length() - 1;
+    /** 引数の頭の識別子（エスケープを解いた名前。{@code attr(foo type(<string>))} の型の部分は読まない）。無ければ null。 */
+    private static String ident(List<ComponentValue> part) {
+        Token t = part.isEmpty() ? null : CssSyntax.tokenOf(part.getFirst());
+        return t != null && t.type() == Type.IDENT ? t.value() : null;
     }
 }
