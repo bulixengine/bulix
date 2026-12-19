@@ -1,5 +1,6 @@
 package io.github.bulixengine.api.ui;
 
+import io.github.bulixengine.api.Inputs;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.DOMRect;
@@ -122,10 +123,10 @@ class NoHtmlSiteTest {
 
             // 検索入力欄をクリックして "lan" をキー入力し、動的フィルタリングを検証
             clickElement(surface, $("#search-input", body), 144);
-            assertEquals("search-input", surface.focusedId());
-            assertTrue(surface.charTyped('l'));
-            assertTrue(surface.charTyped('a'));
-            assertTrue(surface.charTyped('n'));
+            assertEquals("search-input", Inputs.focusedId(surface));
+            assertTrue(Inputs.type(surface, "l"));
+            assertTrue(Inputs.type(surface, "a"));
+            assertTrue(Inputs.type(surface, "n"));
             surface.frame(176, false);
             assertEquals(1, $$(".catalog-item", body).size());
             assertEquals("Lantern", $(".catalog-item-name", body).getTextContent());
@@ -381,10 +382,10 @@ class NoHtmlSiteTest {
         assertFalse((r.getWidth() <= 0 || r.getHeight() <= 0), "要素のサイズが 0 です");
         double cx = r.getX() + r.getWidth() / 2.0;
         double cy = r.getY() + r.getHeight() / 2.0;
-        surface.mouseMove(cx, cy);
+        Inputs.move(surface, cx, cy);
         surface.frame(nowMs, false);
-        surface.mouseButton(true);
-        surface.mouseButton(false);
+        Inputs.button(surface, true);
+        Inputs.button(surface, false);
         surface.frame(nowMs + 16, false);
     }
 

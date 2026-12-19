@@ -1,6 +1,6 @@
 package io.github.bulixengine.demo.uiwatch;
 
-import io.github.bulixengine.api.testing.UiDiff;
+import io.github.bulixengine.testing.UiDiff;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;

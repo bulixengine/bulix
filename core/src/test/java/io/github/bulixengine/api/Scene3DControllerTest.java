@@ -144,9 +144,9 @@ class Scene3DControllerTest {
             Scene3DController c = s.scene3d("view").orElseThrow();
             assertTrue(s.frame(0, false));
             assertFalse(s.frame(16, false), "静止した 3D は描き直さない（面の静止判定）");
-            assertFalse(s.needsFrame());
+            assertFalse((s.untilNextFrameMs() == 0));
             int box = c.addBox(1, 1, 1, 0xFFFFFFFF);
-            assertTrue(s.needsFrame(), "API でノードを足したら次のフレームが要る");
+            assertTrue((s.untilNextFrameMs() == 0), "API でノードを足したら次のフレームが要る");
             assertTrue(s.frame(32, false));
             c.setRotationDegrees(box, 0, 30, 0);
             assertTrue(s.frame(48, false));

@@ -1,5 +1,11 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.SurfaceClipboard;
+
+import io.github.bulixengine.host.KeyMods;
+
+import io.github.bulixengine.host.MouseButton;
+
 import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.host.BulixEngine;
@@ -38,10 +44,10 @@ class SurfaceInputTest {
     }
 
     private static void click(View s, MouseButton b, double x, double y, long t) {
-        s.mouseMove(x, y);
+        Inputs.move(s, x, y);
         s.frame(t, false);
-        s.mouseButton(b, true);
-        s.mouseButton(b, false);
+        Inputs.button(s, b, true);
+        Inputs.button(s, b, false);
         s.frame(t + 1, false);
     }
 
@@ -80,10 +86,10 @@ class SurfaceInputTest {
         try (View s = surface()) {
             List<String> log = record(s, "b");
             s.frame(0, true);
-            s.mouseMove(10, 10);
+            Inputs.move(s, 10, 10);
             s.frame(1, false);
-            s.mouseButton(true);
-            s.mouseButton(false);
+            Inputs.button(s, true);
+            Inputs.button(s, false);
             assertTrue(log.contains("click:0"), log.toString());
         }
     }
@@ -93,12 +99,12 @@ class SurfaceInputTest {
         try (View s = surface()) {
             List<String> log = record(s, "b");
             s.frame(0, true);
-            s.mouseMove(10, 10);
+            Inputs.move(s, 10, 10);
             s.frame(1, false);
-            s.mouseButton(MouseButton.RIGHT, true);
-            s.mouseButton(MouseButton.MIDDLE, true);
-            s.mouseButton(MouseButton.MIDDLE, false);
-            s.mouseButton(MouseButton.RIGHT, false);
+            Inputs.button(s, MouseButton.RIGHT, true);
+            Inputs.button(s, MouseButton.MIDDLE, true);
+            Inputs.button(s, MouseButton.MIDDLE, false);
+            Inputs.button(s, MouseButton.RIGHT, false);
             assertEquals(List.of("mousedown:2", "mouseup:2", "contextmenu:2", "auxclick:2"), log);
         }
     }
@@ -108,8 +114,8 @@ class SurfaceInputTest {
         try (View s = surface()) {
             List<String> log = record(s, "b");
             s.frame(0, true);
-            s.mouseMove(10, 10);
-            s.mouseButton(MouseButton.RIGHT, false);
+            Inputs.move(s, 10, 10);
+            Inputs.button(s, MouseButton.RIGHT, false);
             assertTrue(log.isEmpty(), log.toString());
         }
     }
@@ -119,9 +125,9 @@ class SurfaceInputTest {
         try (View s = surface()) {
             s.frame(0, true);
             click(s, MouseButton.RIGHT, 20, 60, 10);
-            assertNull(s.focusedId(), "右クリックではフォーカスしない");
+            assertNull(Inputs.focusedId(s), "右クリックではフォーカスしない");
             click(s, MouseButton.LEFT, 20, 60, 20);
-            assertEquals("i", s.focusedId());
+            assertEquals("i", Inputs.focusedId(s));
         }
     }
 
@@ -134,16 +140,13 @@ class SurfaceInputTest {
     }
 
     @Test
-    void nullButtonIsRejectedAndGlfwNumbersMap() {
+    void nullButtonIsRejectedAndButtonsUseDomNumbers() {
         try (View s = surface()) {
-            assertThrows(NullPointerException.class, () -> s.mouseButton(null, true));
+            assertThrows(NullPointerException.class, () -> Inputs.button(s, null, true));
         }
-        assertEquals(MouseButton.LEFT, MouseButton.fromGlfw(0));
-        assertEquals(MouseButton.RIGHT, MouseButton.fromGlfw(1));
-        assertEquals(MouseButton.MIDDLE, MouseButton.fromGlfw(2));
-        assertNull(MouseButton.fromGlfw(3));
-        assertNull(MouseButton.fromGlfw(-1));
-        assertEquals(1, MouseButton.RIGHT.glfwButton());
+        assertEquals(0, MouseButton.LEFT.button());
+        assertEquals(1, MouseButton.MIDDLE.button(), "DOM の MouseEvent#button: 補助（中）は 1");
+        assertEquals(2, MouseButton.RIGHT.button(), "副（右）は 2");
     }
 
     @Test
@@ -155,8 +158,8 @@ class SurfaceInputTest {
                 log.add(k.getKey() + ":" + k.isCtrlKey() + k.isShiftKey() + k.isAltKey() + k.isMetaKey());
             });
             s.frame(0, true);
-            s.keyDown(Keys.A, KeyMods.CONTROL | KeyMods.SHIFT);
-            s.keyDown(Keys.A, KeyMods.ALT | KeyMods.SUPER);
+            Inputs.keyDown(s, "a", "KeyA", KeyMods.CONTROL | KeyMods.SHIFT);
+            Inputs.keyDown(s, "a", "KeyA", KeyMods.ALT | KeyMods.META);
             assertEquals(2, log.size(), log.toString());
             assertTrue(log.get(0).endsWith(":truetruefalsefalse"), log.get(0));
             assertTrue(log.get(1).endsWith(":falsefalsetruetrue"), log.get(1));
@@ -168,7 +171,7 @@ class SurfaceInputTest {
         assertEquals(Keys.MOD_SHIFT, KeyMods.SHIFT);
         assertEquals(Keys.MOD_CONTROL, KeyMods.CONTROL);
         assertEquals(Keys.MOD_ALT, KeyMods.ALT);
-        assertEquals(Keys.MOD_SUPER, KeyMods.SUPER);
+        assertEquals(Keys.MOD_SUPER, KeyMods.META);
     }
 
     @Test
@@ -176,22 +179,22 @@ class SurfaceInputTest {
         try (View s = surface()) {
             List<String> writes = new ArrayList<>();
             String[] held = {"pasted"};
-            s.setClipboard(new SurfaceClipboard() {
+            s.input().setClipboard(new SurfaceClipboard() {
                 @Override public String get() { return held[0]; }
                 @Override public void set(String text) { writes.add(text); held[0] = text; }
             });
             s.frame(0, true);
             click(s, MouseButton.LEFT, 20, 60, 10);
-            assertEquals("i", s.focusedId());
-            s.charTyped('a');
-            s.charTyped('b');
-            s.keyDown(Keys.A, KeyMods.CONTROL);
-            s.keyDown(Keys.C, KeyMods.CONTROL);
+            assertEquals("i", Inputs.focusedId(s));
+            Inputs.type(s, "a");
+            Inputs.type(s, "b");
+            Inputs.keyDown(s, "a", "KeyA", KeyMods.CONTROL);
+            Inputs.keyDown(s, "c", "KeyC", KeyMods.CONTROL);
             assertEquals(List.of("ab"), writes, "コピーはホストのクリップボードへ");
             held[0] = "zz";
-            s.keyDown(Keys.V, KeyMods.CONTROL);
-            s.keyDown(Keys.A, KeyMods.CONTROL);
-            s.keyDown(Keys.X, KeyMods.CONTROL);
+            Inputs.keyDown(s, "v", "KeyV", KeyMods.CONTROL);
+            Inputs.keyDown(s, "a", "KeyA", KeyMods.CONTROL);
+            Inputs.keyDown(s, "x", "KeyX", KeyMods.CONTROL);
             assertEquals(List.of("ab", "zz"), writes, "貼り付けはホストの値を入れ、切り取りで書き戻す");
         }
     }
@@ -199,15 +202,15 @@ class SurfaceInputTest {
     @Test
     void clipboardCanBeResetAndNullReadsAreEmpty() {
         try (View s = surface()) {
-            s.setClipboard(new SurfaceClipboard() {
+            s.input().setClipboard(new SurfaceClipboard() {
                 @Override public String get() { return null; }
                 @Override public void set(String text) {}
             });
             s.frame(0, true);
             click(s, MouseButton.LEFT, 20, 60, 10);
-            assertDoesNotThrow(() -> s.keyDown(Keys.V, KeyMods.CONTROL));
-            s.setClipboard(null);
-            assertDoesNotThrow(() -> s.keyDown(Keys.V, KeyMods.CONTROL));
+            assertDoesNotThrow(() -> Inputs.keyDown(s, "v", "KeyV", KeyMods.CONTROL));
+            s.input().setClipboard(null);
+            assertDoesNotThrow(() -> Inputs.keyDown(s, "v", "KeyV", KeyMods.CONTROL));
         }
     }
 
@@ -221,8 +224,8 @@ class SurfaceInputTest {
                 s.window().getDocument().addEventListener(type, ev -> log.add(type + ":" + ((KeyboardEvent) ev).isShiftKey()));
             }
             s.frame(0, true);
-            s.keyDown(Keys.A, KeyMods.SHIFT);
-            s.keyUp(Keys.A, KeyMods.SHIFT);
+            Inputs.keyDown(s, "a", "KeyA", KeyMods.SHIFT);
+            Inputs.keyUp(s, "a", "KeyA", KeyMods.SHIFT);
             assertEquals(List.of("keydown:true", "keyup:true"), log);
         }
     }
@@ -234,10 +237,10 @@ class SurfaceInputTest {
             List<String> log = new ArrayList<>();
             for (String type : List.of("mouseout", "mouseleave")) button.addEventListener(type, ev -> log.add(type));
             s.frame(0, true);
-            s.mouseMove(10, 10);
+            Inputs.move(s, 10, 10);
             s.frame(10, false);
             assertTrue(button.matches(":hover"), "ポインターの下の要素は :hover");
-            s.mouseLeave();
+            Inputs.leave(s);
             s.frame(20, false);
             assertFalse(button.matches(":hover"), "面から出たら :hover が外れる");
             assertEquals(List.of("mouseout", "mouseleave"), log);
@@ -253,9 +256,9 @@ class SurfaceInputTest {
             List<String> log = new ArrayList<>();
             box.addEventListener("wheel", ev -> log.add(ev.getType()));
             s.frame(0, true);
-            s.mouseMove(20, 20);
+            Inputs.move(s, 20, 20);
             s.frame(10, false);
-            assertTrue(s.scroll(0, -1), "文書が受け取ったホイール");
+            assertTrue(Inputs.wheel(s, 0, -1), "文書が受け取ったホイール");
             for (long t = 20; t <= 1000; t += 16) s.frame(t, false);
             assertEquals(List.of("wheel"), log);
             assertTrue(box.getScrollTop() > 0, "ポインターの下の箱が下へスクロールする: " + box.getScrollTop());

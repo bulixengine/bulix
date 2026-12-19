@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.HostInput;
+import io.github.bulixengine.host.MouseButton;
 import io.github.bulixengine.host.View;
 import java.util.ArrayList;
 import java.util.List;
@@ -126,9 +128,9 @@ class TaskOrderContractTest {
             b.addEventListener("click", e -> log.add("l2"));
             view.frame(0, true);
             DOMRect r = b.getBoundingClientRect();
-            view.mouseMove(r.getLeft() + 5, r.getTop() + 5);
-            view.mouseButton(true);
-            view.mouseButton(false);
+            view.input().dispatch(HostInput.pointerMove(r.getLeft() + 5, r.getTop() + 5));
+            view.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, true));
+            view.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, false));
             view.frame(16, false); // 入力はフレームの論理の側で振り分ける
             assertEquals(List.of("l1", "micro", "l2"), log);
         }

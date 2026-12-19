@@ -98,10 +98,10 @@ class ViewDomTest {
         try (View s = surface(PAGE)) {
             s.window().getDocument().getElementById("btn").addEventListener("click", ev -> clicks.add(ev.getType()));
             s.frame(0, true);
-            s.mouseMove(10, 40);
+            Inputs.move(s, 10, 40);
             s.frame(16, false);
-            s.mouseButton(true);
-            s.mouseButton(false);
+            Inputs.button(s, true);
+            Inputs.button(s, false);
             s.frame(32, false);
             assertEquals(List.of("click"), clicks);
         }

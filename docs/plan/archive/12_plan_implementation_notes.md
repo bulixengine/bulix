@@ -802,6 +802,15 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **描いたフレーム**　`StandaloneHost#draw` を `drawFrame(backend, frame, nowMs, force)` に分け、描いた準備（描いた時刻の値と範囲）を返す。公開の写しは描き終えた後に作り、範囲を写す。地の色だけのフレーム（番号 0）は写さない。
 - **検証**　`FrameSnapshotTest` 11 本。変異 2 つ（描く時刻・文字の層）で落ちることを確かめた。`:core:test` 全件・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`。
 
+<a id="m6f-4b"></a>
+
+#### M6f-4B　入力と編集の状態（2026-12-20 完了）
+
+- **結果の数え方**　入力の振り分け `InputRouter` に入力 1 つの印（取り消した・使った）を足し、`StandaloneHost#dispatch` が論理の側で `beginInput`〜`endInput` の間に振り分けを動かしてビットを返す。キーの既定動作は `keyDefault` に分け、動いたかを返す形にした（フォーカスの移動・編集・一覧・押下・スクロール）。押下を使ったキーと押下は対の解放まで覚える（押し続ける間だけの集合と、握る要素 1 つ）。
+- **公開する状態**　前の `Facts`（フォーカスの鍵と IME のキャレット）を `InputFacts` にし、フォーカスの節と番号・`:focus-visible`・押下を握る節・選択と変換中の文字列・文書の世代を足した。差し替えは変わったときだけ（前はテキスト欄にフォーカスがあると毎回作り直していた）。
+- **途中で直したこと**　`paint(handle)` を引数の無い `invalidate()` と同じ論理の側の描き直しにしたら新しいフレームを確定していた（試験の「組み直さない」で落ちた）。描画の側の印だけを立てる `StandaloneHost#repaint` にした。試験の補助が全ての入力の結果を待つ形だったので、ワーカーを止めたまま入力を積む `ViewOwnershipTest` が待ち合って止まった。結果を返す口（ホイール・文字）だけ待つ形にした（旧い口も待たなかった）。
+- **検証**　`ViewInputTest` 10 本・入力の既存の試験・`:core:test` 全件・`:mod:test`・`costGate`・`memoryAndLatencyGate`。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

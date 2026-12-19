@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.MouseButton;
+
+import io.github.bulixengine.host.EditState;
 import io.github.bulixengine.web.CompositionEvent;
 import io.github.bulixengine.web.InputEvent;
 import io.github.bulixengine.host.BulixEngine;
@@ -32,12 +35,12 @@ class ImeCompositionTest {
             surface.frame(0, true);
 
             // input にフォーカスを当てる（(20, 20) をクリック）
-            surface.mouseMove(20, 20);
-            surface.mouseButton(MouseButton.LEFT, true);
-            surface.mouseButton(MouseButton.LEFT, false);
+            Inputs.move(surface, 20, 20);
+            Inputs.button(surface, MouseButton.LEFT, true);
+            Inputs.button(surface, MouseButton.LEFT, false);
             surface.frame(16, false);
 
-            assertEquals("txt", surface.focusedId(), "テキスト欄にフォーカスが当たる");
+            assertEquals("txt", Inputs.focusedId(surface), "テキスト欄にフォーカスが当たる");
 
             List<String> eventLog = new ArrayList<>();
             assertNotNull(surface.window().getDocument());
@@ -55,24 +58,28 @@ class ImeCompositionTest {
             });
 
             // 1. IME 開始
-            surface.compositionStart();
+            Inputs.send(surface, new io.github.bulixengine.host.HostInput.CompositionStart());
             assertEquals(List.of("start:"), eventLog);
 
             // 2. IME 未確定文字列の更新（"にほんご"）
-            surface.compositionUpdate("にほんご", 2);
+            Inputs.send(surface, new io.github.bulixengine.host.HostInput.CompositionUpdate("にほんご", 2));
             surface.frame(32, true);
             assertEquals(List.of("start:", "update:にほんご"), eventLog);
 
-            // 3. IME 候補窓用の座標取得
-            float[] cursorRect = surface.imeCursorRect();
-            assertNotNull(cursorRect, "IME 未確定時のキャレット座標が得られる");
-            assertTrue(cursorRect[0] > 0, "X 座標は正");
-            assertTrue(cursorRect[1] > 0, "Y 座標は正");
-            assertTrue(cursorRect[2] >= 1, "幅は 1 以上");
-            assertTrue(cursorRect[3] > 0, "高さは正");
+            // 3. IME 候補窓用の座標と変換中の状態（EditState）
+            EditState edit = surface.input().edit().orElseThrow();
+            assertTrue(edit.composing());
+            assertEquals("にほんご", edit.composition());
+            assertEquals(2, edit.compositionCursor());
+            assertEquals(1, edit.selectionStart(), "変換はキャレット（'a' の直後）の位置で");
+            assertEquals("txt", surface.elements().resolve(edit.element()).orElseThrow().getId());
+            assertTrue(edit.caret().getX() > 0, "X 座標は正");
+            assertTrue(edit.caret().getY() > 0, "Y 座標は正");
+            assertTrue(edit.caret().getWidth() >= 1, "幅は 1 以上");
+            assertTrue(edit.caret().getHeight() > 0, "高さは正");
 
             // 4. 変換確定（"日本語"）
-            surface.compositionEnd("日本語");
+            Inputs.send(surface, new io.github.bulixengine.host.HostInput.CompositionEnd("日本語"));
             surface.frame(48, true);
 
             assertTrue(eventLog.contains("end:日本語"), "compositionend が発火");
@@ -85,10 +92,10 @@ class ImeCompositionTest {
     }
 
     @Test
-    void imeCursorRectReturnsNullWhenNoFocusedControl() {
+    void editStateIsEmptyWhenNoFocusedControl() {
         try (View surface = BulixEngine.html("<div>Not editable</div>").size(200, 100).build()) {
             surface.frame(0, true);
-            assertNull(surface.imeCursorRect(), "フォーカスがない場合は null");
+            assertTrue(surface.input().edit().isEmpty(), "フォーカスがない場合は空");
         }
     }
 }

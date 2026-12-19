@@ -1,4 +1,4 @@
-package io.github.bulixengine.api.testing;
+package io.github.bulixengine.testing;
 
 import java.util.ArrayList;
 import java.util.Collections;

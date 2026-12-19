@@ -1,4 +1,4 @@
-package io.github.bulixengine.api.testing;
+package io.github.bulixengine.testing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

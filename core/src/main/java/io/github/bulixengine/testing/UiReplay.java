@@ -1,4 +1,4 @@
-package io.github.bulixengine.api.testing;
+package io.github.bulixengine.testing;
 
 import io.github.bulixengine.host.View;
 import java.util.List;

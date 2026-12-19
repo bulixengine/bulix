@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.HostInput;
+import io.github.bulixengine.host.MouseButton;
 import io.github.bulixengine.host.View;
 import java.util.ArrayList;
 import java.util.List;
@@ -273,9 +275,9 @@ class EventContractTest {
             btn.addEventListener("click", ev -> log.add("same-node-still-runs"));
             mid.addEventListener("click", ev -> log.add("mid-bubble"));
             s.frame(0, true);
-            s.mouseMove(10, 10);
-            s.mouseButton(true);
-            s.mouseButton(false);
+            s.input().dispatch(HostInput.pointerMove(10, 10));
+            s.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, true));
+            s.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, false));
             s.frame(16, false);
             assertEquals(List.of("capture:" + Event.CAPTURING_PHASE + ":true:true", "path:true:true:true",
                     "target:" + Event.AT_TARGET + ":true", "same-node-still-runs"), log,
@@ -291,9 +293,9 @@ class EventContractTest {
             btn.addEventListener("click", ev -> { log.add("first"); ev.stopImmediatePropagation(); });
             btn.addEventListener("click", ev -> log.add("second"));
             s.frame(0, true);
-            s.mouseMove(10, 10);
-            s.mouseButton(true);
-            s.mouseButton(false);
+            s.input().dispatch(HostInput.pointerMove(10, 10));
+            s.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, true));
+            s.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, false));
             s.frame(16, false);
             assertEquals(List.of("first"), log);
         }
@@ -307,9 +309,9 @@ class EventContractTest {
             btn.addEventListener("click", Event::preventDefault, AddEventListenerOptions.builder().passive(true).build());
             btn.addEventListener("click", ev -> seen.add(ev.isDefaultPrevented()));
             s.frame(0, true);
-            s.mouseMove(10, 10);
-            s.mouseButton(true);
-            s.mouseButton(false);
+            s.input().dispatch(HostInput.pointerMove(10, 10));
+            s.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, true));
+            s.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, false));
             s.frame(16, false);
             assertEquals(List.of(false), seen);
         }

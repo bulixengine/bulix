@@ -75,16 +75,6 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 論理の側が確定したフレームと一緒に公開する、ホストへの答え（M3f-6。論理のスレッドの外から聞かれた口が、描いているフレームから答える）。
-     *
-     * @param focusedId フォーカス中の要素の id（無ければ空）
-     * @param imeRect   フォーカス中のテキスト欄のキャレットの矩形（無ければ null。テキスト欄にフォーカスが無い）
-     */
-    private record Facts(String focusedId, float[] imeRect) {
-        static final Facts NONE = new Facts("", null);
-    }
-
-    /**
      * 論理の側が仕事を片付けるたびに公開する起床の条件（M6a-1）。
      *
      * @param now   今フレームが要るか（再描画の求め・無効化・台帳・補間・スクロールの減速・{@code requestAnimationFrame}・3D の変更）
@@ -133,7 +123,7 @@ public final class StandaloneHost implements AutoCloseable {
     private volatile boolean tickForced;
     private final AtomicBoolean tickQueued = new AtomicBoolean();
     private final Runnable tickTask = this::tick;
-    private volatile Facts facts = Facts.NONE;
+    private volatile InputFacts facts = InputFacts.NONE;
     /** 論理の側の起床の条件（仕事を片付けるたびに論理のスレッドが書く。初めは「今」）。 */
     private volatile Wake wake = new Wake(true, Long.MAX_VALUE, Clock.SYSTEM);
     /** 論理の側が仕事を片付けた・画像が届いたときに呼ぶ（眠っている窓のスレッドを起こす。どのスレッドからも呼ばれる）。 */
@@ -324,6 +314,12 @@ public final class StandaloneHost implements AutoCloseable {
             ui.markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
             redraw = true;
         });
+    }
+
+    /** 確定したフレームを組み直さずに描き直す（描画の側だけ。外のテクスチャの中身が変わった。公開の {@code invalidate().paint}。M6f-4B）。 */
+    void repaint() {
+        drawRedraw.set(true);
+        wake();
     }
 
     /** 外の事情（画像の取得完了など）で描き直したいとき。 */
@@ -572,13 +568,36 @@ public final class StandaloneHost implements AutoCloseable {
         committedOnce = true;
     }
 
-    /** フォーカスと IME のキャレットを、論理のスレッドの外から聞かれる答えに出す（変わったときだけ作り直す）。 */
+    /** 入力の状態（フォーカス・押下・編集・IME のキャレット）を、論理のスレッドの外から聞かれる答えに出す（変わったときだけ差し替える）。 */
     private void publishFacts() {
-        HtmlNode focused = ui.interactionState().focusedNode();
-        String focusedId = focused != null ? focused.key() : "";
-        float[] ime = router.imeCursorRect();
-        Facts was = facts;
-        if (ime != null || was.imeRect() != null || !focusedId.equals(was.focusedId())) facts = new Facts(focusedId, ime);
+        InputFacts now = InputFacts.of(ui, router);
+        if (!now.sameAs(facts)) facts = now;
+    }
+
+    /** 入力の状態（論理の側の今の値か、論理が塞がっていれば公開した値。M6f-4B）。 */
+    InputFacts inputFacts() {
+        return loop.read(() -> InputFacts.of(ui, router), () -> facts);
+    }
+
+    /**
+     * 公開の入力 1 つ（M6f-4B）: 論理の側で {@code action} を動かし、結果のビット（{@link InputRouter#PREVENTED}・{@link InputRouter#CONSUMED}）を
+     * {@code done} へ渡す（閉じた後に動いたら 0。失敗しても渡してから投げ直す）。
+     */
+    void dispatch(Consumer<InputRouter> action, java.util.function.IntConsumer done) {
+        loop.post(() -> {
+            if (closing) {
+                done.accept(0);
+                return;
+            }
+            router.beginInput();
+            int out = 0;
+            try {
+                action.accept(router);
+                out = router.endInput();
+            } finally {
+                done.accept(out);
+            }
+        });
     }
 
     /**
@@ -694,7 +713,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 文字の入力（Unicode のコードポイント）。フォーカス中のテキスト欄に入ったか（まだ答えが無ければ、確定したフレームでテキスト欄にフォーカスがあるか）。 */
     public boolean charTyped(int codePoint) {
-        return loop.answer(() -> !closing && router.charTyped(codePoint), () -> facts.imeRect() != null);
+        return loop.answer(() -> !closing && router.charTyped(codePoint), () -> facts.caret() != null);
     }
 
     public void compositionStart() {
@@ -712,7 +731,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（CSS px。IME の候補窓の配置用）。 */
     public float[] imeCursorRect() {
         return loop.read(router::imeCursorRect, () -> {
-            float[] r = facts.imeRect();
+            float[] r = facts.caret();
             return r != null ? r.clone() : null;
         });
     }

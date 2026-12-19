@@ -50,6 +50,13 @@ public final class InputRouter {
     private boolean inspector;
     private boolean redraw;
     private Consumer<String> navigation = href -> {};
+    /** 今の入力の結果（{@link #beginInput}〜{@link #endInput}。{@code View#input} の {@code InputResult}。M6f-4B）。 */
+    private boolean outPrevented, outConsumed;
+    /** 押下を使ったキー（対の解放も使ったことにする。押し続ける間だけ）。 */
+    private final java.util.Set<Integer> consumedKeys = new java.util.HashSet<>();
+    /** 押下を握っている要素（ボタンを押した要素。離すまで。文書の外で押したなら null）と、その押下を使ったか。 */
+    private HtmlNode held;
+    private boolean heldConsumed;
 
     /** リンクの遷移先の振り分け: {@code #id} は同じページ内のスクロール、それ以外はホストへ。 */
     private final UiInput.ClickSink linkSink = new UiInput.ClickSink() {
@@ -100,8 +107,35 @@ public final class InputRouter {
         return redraw;
     }
 
+    /** 入力 1 つの結果を数え始める（{@link #endInput} と対。M6f-4B）。 */
+    public void beginInput() {
+        outPrevented = outConsumed = false;
+    }
+
+    /** 数えた結果のビット（{@link #PREVENTED}・{@link #CONSUMED}）。 */
+    public int endInput() {
+        return (outPrevented ? PREVENTED : 0) | (outConsumed ? CONSUMED : 0);
+    }
+
+    /** 入力の結果のビット: 文書のリスナーが既定動作を取り消した。 */
+    public static final int PREVENTED = 1;
+    /** 入力の結果のビット: ビューが入力を使った。 */
+    public static final int CONSUMED = 2;
+
+    private void consumed() {
+        outConsumed = true;
+    }
+
+    /** 押下を握っている要素（押していなければ null）。 */
+    public HtmlNode heldNode() {
+        return held;
+    }
+
     /** 文書を差し替えた: 開いている一覧・編集の途中・押下の途中・減速中のスクロールの目標を捨てる。 */
     public void documentReplaced() {
+        held = null;
+        heldConsumed = false;
+        consumedKeys.clear();
         select.close();
         view.smoothScrolls().clear();
         edit.clear();
@@ -128,14 +162,20 @@ public final class InputRouter {
         }
         pointerX = x;
         pointerY = y;
-        if (focus.pointerMoved(x, y)) return; // 捕捉している受け手へ相対の移動で渡す（文書のホバーへは渡さない）
+        if (focus.pointerMoved(x, y)) { // 捕捉している受け手へ相対の移動で渡す（文書のホバーへは渡さない）
+            consumed();
+            return;
+        }
         if (inspector) redraw = true;
         if (select.isOpen()) {
             select.hover(x, y);
             redraw = true;
-            if (select.contains(x, y)) return;
+            if (select.contains(x, y)) {
+                consumed();
+                return;
+            }
         }
-        input.hover(x, y);
+        if (!input.hover(x, y).isEmpty() || heldConsumed) consumed(); // 描いた所の上か、UI で押した押下のドラッグ
         if (!leftDown) return;
         input.drag(x, y);
         int before = edit.version();
@@ -179,8 +219,12 @@ public final class InputRouter {
      * 一覧が開いている間の押下は選ぶか閉じるかだけで、その解放は文書へ渡さない。
      */
     public void mouseButton(boolean down, int hostButton) {
-        if (focus.pointerButton(hostButton, down)) return;
+        if (focus.pointerButton(hostButton, down)) {
+            consumed();
+            return;
+        }
         if (hostButton < 0 || hostButton > 2) return;
+        if (!down && heldConsumed && (hostButton == 0 ? leftDown : otherButton == hostButton)) consumed(); // UI で押した押下の解放
         if (hostButton != 0) {
             otherButton(down, hostButton);
         } else if (down) {
@@ -190,7 +234,16 @@ public final class InputRouter {
             orbitWorld = null;
             edit.release();
             if (!takeSwallowedRelease()) input.release(pointerX, pointerY, 0, true, linkSink);
+            held = null;
+            heldConsumed = false;
         }
+    }
+
+    /** 押下 {@code pressed} を握る（文書の描いた所の上なら使った押下）。 */
+    private void hold(UiInput.PressResult pressed) {
+        held = pressed != null ? pressed.pressedNode() : null;
+        heldConsumed = pressed != null;
+        if (heldConsumed) consumed();
     }
 
     private void leftPressed() {
@@ -198,12 +251,14 @@ public final class InputRouter {
             redraw = true;
             if (select.press(pointerX, pointerY, null)) { // 閉じる押下が select 自身なら開き直さない
                 swallowRelease = true;
+                consumed();
                 return;
             }
         }
         leftDown = true;
         orbitWorld = view.scene3d().orbitTarget(view.hitTest(pointerX, pointerY));
         UiInput.PressResult pressed = input.press(pointerX, pointerY, 0, UiInput.Host.NONE);
+        hold(pressed);
         HtmlNode focusable = focus.press(pressed != null ? pressed.pressedNode() : null);
         edit.release();
         if (focusable != null && (focusable != null && focusable.definition().textEntry())) {
@@ -223,14 +278,17 @@ public final class InputRouter {
                 select.close();
                 redraw = true;
                 swallowRelease = true;
+                consumed();
                 return;
             }
-            input.press(pointerX, pointerY, hostButton, UiInput.Host.NONE);
+            hold(input.press(pointerX, pointerY, hostButton, UiInput.Host.NONE));
             return;
         }
         if (otherButton != hostButton) return;
         otherButton = -1;
         if (!takeSwallowedRelease()) input.release(pointerX, pointerY, hostButton, true, linkSink);
+        held = null;
+        heldConsumed = false;
     }
 
     private boolean takeSwallowedRelease() {
@@ -251,15 +309,22 @@ public final class InputRouter {
                 var wheel = CoreEvent.wheel(pointerX, pointerY,
                         scrolling.domDelta(notchesX, true), scrolling.domDelta(notchesY, true), false, false, false, false);
                 node.dispatchEvent(wheel);
-                if (wheel.isDefaultPrevented()) return true;
+                if (wheel.isDefaultPrevented()) {
+                    outPrevented = true;
+                    consumed();
+                    return true;
+                }
             }
             Scene3DWorld orbit = view.scene3d().orbitTarget(top);
             if (orbit != null && notchesY != 0) {
                 CameraOrbit.zoom(orbit.camera(), (float) Math.pow(ORBIT_ZOOM_PER_NOTCH, notchesY));
+                consumed();
                 return true;
             }
         }
-        return scrolling.glide(pointerX, pointerY, notchesX, notchesY);
+        boolean used = scrolling.glide(pointerX, pointerY, notchesX, notchesY);
+        if (used) consumed();
+        return used;
     }
 
     /** {@code #id} へ、その要素を囲むスクロールする箱を減速して寄せる（{@link ScrollInput#scrollToAnchor}）。 */
@@ -277,50 +342,93 @@ public final class InputRouter {
      * 編集と {@code Enter} の送信、{@code <select>} を開く、十字キーの空間移動、ボタン・リンクの {@code Enter} とチェックボックス・ボタンの {@code Space}。
      */
     public void keyDown(int key, int mods) {
-        if (focus.key(key, mods, true)) return; // 捕捉している受け手が先（Esc は捕捉を放す）
+        keyDown(key, mods, null, null, false);
+    }
+
+    /** {@link #keyDown(int, int)} の DOM の {@code key}・{@code code} を渡す形（null ならキーコードから。公開の {@code View#input}）。 */
+    public void keyDown(int key, int mods, String domKey, String domCode, boolean repeat) {
+        if (focus.key(key, mods, true)) { // 捕捉している受け手が先（Esc は捕捉を放す）
+            keyUsed(key);
+            return;
+        }
         HtmlNode focused = focus.focused();
+        KeyboardEvent ev = keyEvent("keydown", focused, key, mods, domKey, domCode, repeat);
+        if (ev == null) return;
+        if (ev.isDefaultPrevented()) {
+            outPrevented = true;
+            keyUsed(key);
+            return;
+        }
+        if (keyDefault(focused, key, mods, ev)) keyUsed(key);
+    }
+
+    private void keyUsed(int key) {
+        consumed();
+        consumedKeys.add(key);
+    }
+
+    /** キーの既定動作。動いたか（フォーカスを移した・編集した・一覧を開いた・押した・スクロールした）。 */
+    private boolean keyDefault(HtmlNode focused, int key, int mods, KeyboardEvent ev) {
         boolean shift = (mods & Keys.MOD_SHIFT) != 0;
-        KeyboardEvent ev = keyEvent("keydown", focused, key, mods);
-        if (ev == null || ev.isDefaultPrevented()) return;
         if (key == Keys.F12) {
             setInspectorEnabled(!inspector);
-            return;
+            return true;
         }
         if (select.isOpen()) {
             redraw = true;
-            if (select.key(key, null)) return;
+            if (select.key(key, null)) return true;
         }
         if (key == Keys.TAB) {
             focus.next(shift ? -1 : 1);
-            return;
+            return true;
         }
         if (focused == null) { // 文書のスクロールのキー（ビューポートか、囲むスクロールの箱。M8-23）
-            if (scrolling.key(null, key, shift)) redraw = true;
-            return;
+            boolean scrolled = scrolling.key(null, key, shift);
+            if (scrolled) redraw = true;
+            return scrolled;
         }
         boolean enter = key == Keys.ENTER || key == Keys.KP_ENTER;
-        if ((focused != null && focused.definition().textEntry())) {
+        if (focused.definition().textEntry()) {
             editKey(focused, key, mods, enter, ev);
-        } else if (focused.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT)) {
-            if ((enter || key == Keys.SPACE || key == Keys.UP || key == Keys.DOWN) && select.open(focused)) redraw = true;
-        } else if (key == Keys.UP || key == Keys.DOWN || key == Keys.LEFT || key == Keys.RIGHT) {
-            focus.spatial(key);
-        } else {
-            boolean activates = focused.is(io.github.bulixengine.core.dom.element.ElementRole.LINK) ? enter
-                    : (focused.is(io.github.bulixengine.core.dom.element.ElementRole.BUTTON) || (focused != null && focused.definition().checkable())) && (enter || key == Keys.SPACE);
-            if (activates && !focused.hasAttribute("disabled")) input.dispatchClick(focused, 0, 0, 0, null, linkSink);
-            else if (!activates && scrolling.key(focused, key, shift)) redraw = true; // 囲むスクロールの箱（M8-23）
+            return true;
         }
+        if (focused.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT)) {
+            boolean opened = (enter || key == Keys.SPACE || key == Keys.UP || key == Keys.DOWN) && select.open(focused);
+            if (opened) redraw = true;
+            return opened;
+        }
+        if (key == Keys.UP || key == Keys.DOWN || key == Keys.LEFT || key == Keys.RIGHT) return focus.spatial(key) != null;
+        boolean activates = focused.is(io.github.bulixengine.core.dom.element.ElementRole.LINK) ? enter
+                : (focused.is(io.github.bulixengine.core.dom.element.ElementRole.BUTTON) || focused.definition().checkable()) && (enter || key == Keys.SPACE);
+        if (activates && !focused.hasAttribute("disabled")) {
+            input.dispatchClick(focused, 0, 0, 0, null, linkSink);
+            return true;
+        }
+        if (!activates && scrolling.key(focused, key, shift)) { // 囲むスクロールの箱（M8-23）
+            redraw = true;
+            return true;
+        }
+        return false;
     }
 
     /** キーの解放。{@code keyup} をフォーカス中の要素（無ければ文書）へ送る。 */
     public void keyUp(int key, int mods) {
-        if (focus.key(key, mods, false)) return;
-        keyEvent("keyup", focus.focused(), key, mods);
+        keyUp(key, mods, null, null);
     }
 
-    private KeyboardEvent keyEvent(String type, HtmlNode focused, int key, int mods) {
-        return input.keyEvent(type, focused != null ? focused : view.rootNode(), key, (mods & Keys.MOD_CONTROL) != 0,
+    public void keyUp(int key, int mods, String domKey, String domCode) {
+        boolean pressUsed = consumedKeys.remove(key);
+        if (focus.key(key, mods, false)) {
+            consumed();
+            return;
+        }
+        KeyboardEvent ev = keyEvent("keyup", focus.focused(), key, mods, domKey, domCode, false);
+        if (ev != null && ev.isDefaultPrevented()) outPrevented = true;
+        if (pressUsed || outPrevented) consumed();
+    }
+
+    private KeyboardEvent keyEvent(String type, HtmlNode focused, int key, int mods, String domKey, String domCode, boolean repeat) {
+        return input.keyEvent(type, focused != null ? focused : view.rootNode(), key, domKey, domCode, repeat, (mods & Keys.MOD_CONTROL) != 0,
                 (mods & Keys.MOD_SHIFT) != 0, (mods & Keys.MOD_ALT) != 0, (mods & Keys.MOD_SUPER) != 0);
     }
 
@@ -349,6 +457,7 @@ public final class InputRouter {
     /** 文字の入力（Unicode のコードポイント）。フォーカス中のテキスト欄のキャレットの位置に入れる。入ったか。 */
     public boolean charTyped(int codePoint) {
         HtmlNode field = focusedTextControl();
+        if (field != null) consumed(); // テキスト欄が受けた（beforeinput で止められても、最大の長さで入らなくても）
         boolean changed = field != null && edit.typeCodePoint(field, codePoint);
         if (changed) redraw = true;
         return changed;
@@ -358,6 +467,7 @@ public final class InputRouter {
     public void compositionStart() {
         HtmlNode field = focusedTextControl();
         if (field == null) return;
+        consumed();
         edit.compositionStart(field);
         redraw = true;
     }
@@ -366,6 +476,7 @@ public final class InputRouter {
     public void compositionUpdate(String data, int cursor) {
         HtmlNode field = focusedTextControl();
         if (field == null) return;
+        consumed();
         edit.compositionUpdate(field, data, cursor);
         redraw = true;
     }
@@ -374,6 +485,7 @@ public final class InputRouter {
     public void compositionEnd(String data) {
         HtmlNode field = focusedTextControl();
         if (field == null) return;
+        consumed();
         edit.compositionEnd(field, data);
         redraw = true;
     }
@@ -382,6 +494,16 @@ public final class InputRouter {
     public float[] imeCursorRect() {
         HtmlNode field = focusedTextControl();
         return field != null ? edit.caretRect(field) : null;
+    }
+
+    /** フォーカス中のテキスト欄（無ければ null）。 */
+    public HtmlNode focusedTextField() {
+        return focusedTextControl();
+    }
+
+    /** テキスト欄 {@code field} の編集の状態（キャレット・選択・変換中の文字列）。 */
+    public TextEditing.State editState(HtmlNode field) {
+        return edit.state(field);
     }
 
     private HtmlNode focusedTextControl() {

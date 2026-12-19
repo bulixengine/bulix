@@ -84,14 +84,14 @@ class BulixEngineTest {
             var drawn = s.frames().drawn().orElseThrow();
             assertTrue(drawn.hitTest(20, 20).isPresent(), "描いた入力欄の上");
             assertFalse(drawn.hitTest(190, 90).isPresent(), "何も無い所");
-            assertNull(s.focusedId());
-            s.mouseMove(20, 20);
+            assertNull(Inputs.focusedId(s));
+            Inputs.move(s, 20, 20);
             s.frame(16, false);
-            s.mouseButton(true);
-            s.mouseButton(false);
+            Inputs.button(s, true);
+            Inputs.button(s, false);
             s.frame(32, false);
-            assertEquals("i", s.focusedId());
-            assertTrue(s.charTyped('a'));
+            assertEquals("i", Inputs.focusedId(s));
+            assertTrue(Inputs.type(s, "a"));
         }
     }
 
@@ -102,10 +102,10 @@ class BulixEngineTest {
         try (View s = BulixEngine.html(html).size(200, 100).build()) {
             s.onNavigate(navigated::add);
             s.frame(0, true);
-            s.mouseMove(20, 10);
+            Inputs.move(s, 20, 10);
             s.frame(16, false);
-            s.mouseButton(true);
-            s.mouseButton(false);
+            Inputs.button(s, true);
+            Inputs.button(s, false);
             s.frame(32, false);
             assertEquals(List.of("next.html"), navigated);
         }

@@ -157,12 +157,12 @@ class SurfaceLifecycleTest {
         try (View s = surface("<html><body></body></html>")) {
             s.frame(0, true);
             s.frame(16, false);
-            assertFalse(s.needsFrame(), "何も待っていなければ描き直さなくてよい");
+            assertFalse((s.untilNextFrameMs() == 0), "何も待っていなければ描き直さなくてよい");
             int id = s.window().setTimeout(() -> {}, 60_000);
-            assertFalse(s.needsFrame(), "期限の先のタイマーはあるだけではフレームを求めない（M6a-1。期限に起こす）");
+            assertFalse((s.untilNextFrameMs() == 0), "期限の先のタイマーはあるだけではフレームを求めない（M6a-1。期限に起こす）");
             s.window().clearTimeout(id);
-            assertFalse(s.needsFrame());
-            s.invalidate();
+            assertFalse((s.untilNextFrameMs() == 0));
+            s.requestFrame();
             assertTrue(s.frame(32, false), "invalidate は次のフレームで描き直す");
         }
     }

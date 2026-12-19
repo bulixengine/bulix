@@ -22,6 +22,7 @@ core/css/InvalidationScope | NONE | self subject descendants siblingSpan sibling
 core/css/InvalidationTarget | NONE | ids classes attributes tags classHashes blooms prunable | 不変の値（範囲の的の特徴。M7-4b） | -
 core/css/DeclarationMemo#entries | RESOURCE | 解析した宣言の値と展開 | 宣言の文字列（style 属性の値。§2.3 の L1） | TypedDeclarationsTest#styleAttributesWithTheSameDeclarationShareParsedValuesWithinADocument
 core/css/DeclarationMemo | NONE | - | 欄は全部上の行 | -
+host/Invalidation | NONE | - | 欄を持たない公開の口（外の入力の変化を変更台帳へ渡す。M6f-4B） | -
 core/css/RuleSet#derived | RESOURCE | 規則の索引・無効化セット・:hover ほかの規則・規則の事実（M3f-2） | 規則の集合の実体（集合は不変で、規則が変わると集合ごと替わる） | RuleSetTest#derivedValuesBelongToTheSetAndChangeOnlyWithIt
 core/css/StyleSheet#declarationMemo | NONE | 部品（中身は DeclarationMemo の行） | - | -
 core/dom/node/NodeRare#inlineStyle | RESOURCE | style 属性を解いた宣言の組（M3f-2） | 属性の値の文字列（組が持つ解いた字句と ==。値は字句だけで決まる） | RuleSetTest#styleAttributesAreParsedOncePerWrittenValue

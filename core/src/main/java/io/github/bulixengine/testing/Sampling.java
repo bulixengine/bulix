@@ -1,4 +1,4 @@
-package io.github.bulixengine.api.testing;
+package io.github.bulixengine.testing;
 
 import org.jetbrains.annotations.ApiStatus;
 
