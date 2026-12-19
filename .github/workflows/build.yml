@@ -65,6 +65,11 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq weston libegl1 libegl-mesa0 libgl1-mesa-dri libwayland-egl1 libvulkan1 mesa-vulkan-drivers
           bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.wayland.*' -Ptest.excludeTags=timing --stacktrace
 
+      # M6f-3C: 固定した WPT の原文（同期 DOM・非同期・CSSOM・動的 reftest）を、テスト専用の GraalJS から公開 API で動かす。
+      # 全サブテスト PASS・参照と画素一致・JS を止めた対照は不合格。木は同じ版から写した core/src/wptJs/tree。結果は core/build/wpt-js/results.tsv
+      - name: JS WPT (GraalJS)
+        run: ./gradlew :core:wptJsSmoke --stacktrace
+
       - name: Summarize test failures
         if: failure()
         run: java scripts/CiSummarizeTests.java

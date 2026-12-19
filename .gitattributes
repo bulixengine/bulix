@@ -8,3 +8,5 @@ gradlew text eol=lf
 *.br binary
 *.woff2 binary
 *.ttf binary
+# WPT の原文の写し（M6f-3C の :core:wptJsSmoke）はバイト列のまま（試験を改変しない）
+core/src/wptJs/tree/** -text

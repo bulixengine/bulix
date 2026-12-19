@@ -42,6 +42,32 @@ class CssomContractTest {
         }
     }
 
+    /**
+     * {@code getComputedStyle} の戻りは生きた宣言（CSSOM §9: live の算出値の宣言の塊）: 前に取った宣言が、後の変更（インラインの
+     * スタイル・クラス・要素の付け外し）の後の値を返す。書き込みは {@code NoModificationAllowedError}。WPT {@code css/cssom/getComputedStyle-live.html}
+     * を M6f-3C の原文の実行で見つけた（前は取った時点の写しで、後の変更が見えなかった）。
+     */
+    @Test
+    void computedStyleDeclarationsAreLive() {
+        try (View view = view()) {
+            Window w = view.window();
+            HTMLElement box = (HTMLElement) w.getDocument().getElementById("box");
+            CSSStyleDeclaration cs = w.getComputedStyle(box);
+            assertEquals("rgba(0, 0, 0, 0)", cs.getPropertyValue("background-color"));
+            assertEquals("100px", cs.getPropertyValue("width"));
+            box.getStyle().setProperty("background-color", "red");
+            box.getStyle().setProperty("width", "150px");
+            assertEquals("rgb(255, 0, 0)", cs.getPropertyValue("background-color"), "後のインラインのスタイル");
+            assertEquals("150px", cs.getPropertyValue("width"), "後の配置（使用値）");
+            box.getStyle().removeProperty("width");
+            box.getClassList().add("wide");
+            view.frame(16, false);
+            assertEquals("300px", cs.getPropertyValue("width"), "後のクラスとフレーム");
+            DOMException e = org.junit.jupiter.api.Assertions.assertThrows(DOMException.class, () -> cs.setProperty("color", "blue"));
+            assertEquals("NoModificationAllowedError", e.getName());
+        }
+    }
+
     /** クラスの付け替え・構築したシートの規則・親の幅の変更も、同じタスクの中の次の問いに出る。 */
     @Test
     void selectorSheetAndAncestorChangesAreVisibleImmediately() {

@@ -160,12 +160,18 @@ public final class EngineSurface implements View {
             backend.account(engine.pool().open("view"));
             Clock.Manual clock = s.manualTime() ? new Clock.Manual() : null; // 時刻 0 から。読み込み中に積んだタイマーも 0 からの待ちになる
             // ビューの DPR はビューが持ち（M6a-6。@media (resolution)・srcset）、描画器の大きさもビューの値から決める
-            StandaloneHost view = new StandaloneHost(s.html(), s.width(), s.height(), s.devicePixelRatio(), fonts, loop).images(images);
+            // 最初の文書は時計・スクリプトの口・Window の口を結んでから入れる（スクリプトは解析の途中で Window のタイマーを使う。M6f-3C）
+            StandaloneHost view = new StandaloneHost(null, s.width(), s.height(), s.devicePixelRatio(), fonts, loop).images(images);
             if (clock != null) view.clock(clock);
+            view.ui().scripts(s.scripts());
             EngineSurface surface = new EngineSurface(engine, s, context, registry, view, f, gpuProvider, backend, images, clock);
+            view.onDocumentAttached(surface::documentAttached);
             ImageProvider.Web web = images instanceof ImageProvider.Web x ? x : images instanceof OverrideImages o ? o.web() : null;
             if (web != null) web.mediaControls(view.ui().interactionState().media()); // 要素の再生の操作（M6i ⑤）
-            loop.post(surface::documentReady); // 最初の文書の後（入れた順に動く）
+            loop.post(() -> {
+                view.replaceDocument(s.html());
+                surface.documentReady();
+            });
             return surface;
         } catch (RuntimeException e) {
             loop.close(1000);
@@ -175,13 +181,17 @@ public final class EngineSurface implements View {
         }
     }
 
-    /** 文書を入れた後の論理の側: 翻訳を当て、新しい文書の Window にタイマーの口を差し込んで公開する。 */
-    private void documentReady() {
-        if (translate) ViewSetup.applyI18n(view);
-        if (!(view.document() instanceof HtmlDocument doc)) throw new IllegalStateException("ビューの文書が DOM を持たない");
+    /** 文書を入れた直後の論理の側（最初のスクリプトの前）: 新しい文書の Window にタイマーの口を差し込んで公開する。 */
+    private void documentAttached(Document document) {
+        if (!(document.root instanceof HtmlDocument doc)) throw new IllegalStateException("ビューの文書が DOM を持たない");
         DomWindow w = doc.window();
         w.attach(timerHost);
         window = w;
+    }
+
+    /** 文書を読み終えた後の論理の側（スクリプトと {@code load} の後）: 翻訳を当てる。 */
+    private void documentReady() {
+        if (translate) ViewSetup.applyI18n(view);
     }
 
     /** {@code body} をこのビューの文脈の中で動かす（描画・入力・読み込みは呼び手のスレッドで動く部分があるので、入口ごとに包む）。 */

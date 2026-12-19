@@ -53,6 +53,15 @@ public final class DomWindow implements Window, ListenerTarget {
         void cancelAnimationFrame(int handle);
     }
 
+    /**
+     * スクリプトの実行系が持つジョブの列（M6f-3C。{@code ScriptHost#enqueueMicrotask} の内部の口）。HTML のマイクロタスクの列は 1 本で、
+     * JavaScript の Promise のジョブと DOM のマイクロタスク（{@code queueMicrotask}・{@code MutationObserver} の通知）が入れた順に動く。
+     * 実行系が受け取った（true）マイクロタスクは実行系がジョブと同じ列で動かし、受け取らなかった分は {@link Microtasks} が持つ。
+     */
+    public interface ScriptJobs {
+        boolean enqueue(Runnable microtask);
+    }
+
     private final HtmlDocument document;
     private final TargetListeners listeners = new TargetListeners();
     private final Microtasks microtasks;
@@ -78,6 +87,11 @@ public final class DomWindow implements Window, ListenerTarget {
     /** コールバックの外で入れたマイクロタスク（ホストのスレッドが直に変えた DOM の通知など）を動かす（フレームの初め。HTML §8.1.7.3）。 */
     public void performMicrotaskCheckpoint() {
         microtasks.checkpoint();
+    }
+
+    /** スクリプトの実行系とマイクロタスクの列を分け合う（{@code null} で外す。{@link ScriptJobs}）。 */
+    public void scriptJobs(@Nullable ScriptJobs jobs) {
+        microtasks.scriptJobs(jobs);
     }
 
     /** まだ動かしていないマイクロタスクがあるか（ホストの起床の条件）。 */
@@ -224,7 +238,7 @@ public final class DomWindow implements Window, ListenerTarget {
 
     @Override
     public CSSStyleDeclaration getComputedStyle(Element element) {
-        return document.computedStyle(Objects.requireNonNull(element, "element"));
+        return new LiveComputedStyle(document, Objects.requireNonNull(element, "element")); // 生きた宣言（CSSOM §9）
     }
 
     // ---- コンストラクタ ----

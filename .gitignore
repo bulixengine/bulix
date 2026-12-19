@@ -38,6 +38,7 @@ hs_err_pid*.log
 !/core/**/README.md
 # WPT のスモークの組に複製した WPT のライセンス（再配布の条件。WptSmokeTest が在ることを確かめる）
 !/core/src/test/resources/wpt/smoke/tree/LICENSE.md
+!/core/src/wptJs/tree/LICENSE.md
 # 試験と計測が読む実文書の Markdown（TestDocuments。M6a-2 で MOD の同梱文書から写した）
 !/core/src/testFixtures/resources/documents/*.md
 # 自分用の学習の教材（追跡しない）

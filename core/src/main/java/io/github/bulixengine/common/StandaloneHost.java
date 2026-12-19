@@ -58,6 +58,19 @@ public final class StandaloneHost implements AutoCloseable {
         public void afterScrollSteps() {
             router.hoverAfterScroll(); // スクロールで中身が止まったポインタの下を動いたら :hover を当て直す（このフレームの再スタイルに入る）
         }
+
+        @Override
+        public void documentAttached(Document document) {
+            onDocument.accept(document);
+        }
+    }
+
+    /** 文書を入れた直後（スクリプトの前。ビューの面が新しい文書の Window にタイマーの口を差し込む。M6f-3C）。 */
+    private volatile Consumer<Document> onDocument = d -> { };
+
+    /** {@code action} を文書を入れた直後に呼ぶ（最初のスクリプトより前。ビューの面の口）。 */
+    void onDocumentAttached(Consumer<Document> action) {
+        onDocument = action;
     }
 
     /**
@@ -179,6 +192,7 @@ public final class StandaloneHost implements AutoCloseable {
         loop.post(() -> {
             long t0 = Clock.SYSTEM.nanos();
             ui.setDevicePixelRatio(devicePixelRatio); // 文書の前に置くので、最初の組み立てがこの DPR の @media で解く
+            if (html == null) return; // 最初の文書は後で入れる（ビューの面が時計・スクリプトの口を結んでから。M6f-3C）
             ui.loadLocalHtml(html, width, height);
             timings = "load=" + (Clock.SYSTEM.nanos() - t0) / 1_000_000 + "ms";
         });

@@ -140,11 +140,57 @@ public class HtmlParser {
     }
 
     public static HtmlNode parseDocument(String html, ParseLimits limits) {
+        DocumentParse parse = startDocument(html, limits);
+        while (parse.nextScript() != null) { } // スクリプトを動かさない解析は止まらずに最後まで
+        parse.root().sealNodeIds(); // 節の鍵は文書順の番号から導く。文字列を属性へ振らない
+        return parse.root();
+    }
+
+    /** 文書の解析を始める（{@link DocumentParse#nextScript} で {@code script} の終わりごとに止めながら進める。M6f-3C）。 */
+    public static DocumentParse startDocument(String html) {
+        return startDocument(html, defaultLimits());
+    }
+
+    public static DocumentParse startDocument(String html, ParseLimits limits) {
         TreeBuilder builder = new TreeBuilder(false, null, limits);
-        builder.run(html);
-        builder.ensureBody();
-        builder.root.sealNodeIds(); // 節の鍵は文書順の番号から導く。文字列を属性へ振らない
-        return builder.root;
+        builder.start(html == null ? "" : html);
+        return new DocumentParse(builder);
+    }
+
+    /**
+     * 止めながら進める文書の解析（HTML §13.2.6.4.8: {@code </script>} で解析を止め、スクリプトを動かしてから続ける。M6f-3C）。
+     * スクリプトを動かすホストは、最初に止まったところで途中までの文書をビューへ入れ（{@link #goLive} の後の挿入は DOM の操作として
+     * 知らせる）、止まるたびにその {@code script} 要素を動かす。後続の要素はスクリプトの時点ではまだ木に無い。
+     */
+    public static final class DocumentParse {
+        private final TreeBuilder builder;
+        private boolean finished;
+
+        private DocumentParse(TreeBuilder builder) {
+            this.builder = builder;
+        }
+
+        /** 組んでいる文書の根（{@code HtmlDocument}）。 */
+        public HtmlNode root() {
+            return builder.root;
+        }
+
+        /**
+         * 次の {@code script} 要素が閉じるところまで組み、その要素を返す。入力の終わりなら暗黙の {@code body} を補って null（以後も null）。
+         */
+        public HtmlNode nextScript() {
+            if (finished) return null;
+            HtmlNode script = builder.advance();
+            if (script != null) return script;
+            finished = true;
+            builder.ensureBody();
+            return null;
+        }
+
+        /** これより後の挿入・移動・文字・属性を DOM の操作で行う（文書をビューへ入れた後。変更の記録と文書への知らせを出す）。 */
+        public void goLive() {
+            builder.live = true;
+        }
     }
 
     /**

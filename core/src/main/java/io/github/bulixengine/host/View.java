@@ -231,6 +231,7 @@ public interface View extends AutoCloseable {
         private java.util.function.Function<String, String> resources;
         private boolean manualTime;
         private boolean workerThread;
+        private ScriptHost scripts;
 
         Builder(@Nullable BulixEngine engine, String html) {
             this.engine = engine;
@@ -380,13 +381,22 @@ public interface View extends AutoCloseable {
             return this;
         }
 
+        /**
+         * 文書の {@code <script>} を {@code host} で動かす（M6f-3C。{@link ScriptHost} に動かす時点と範囲）。最初の文書の解析の前に登録し、
+         * 後の {@link View#load} の文書にも使う。登録しなければ {@code <script>} は動かない（既定）。
+         */
+        public Builder scripts(ScriptHost host) {
+            this.scripts = java.util.Objects.requireNonNull(host, "host");
+            return this;
+        }
+
         /** ビューを作って最初の文書を読み込む。 */
         public View build() {
             BulixEngine owner = engine != null ? engine : BulixEngine.builder().build();
             try {
                 return owner.impl().createView(new EnginePlatform.ViewSpec(html, width, height, dpr, clearColor, target, sink,
                         java.util.List.copyOf(fonts), systemFonts, images, webImages, localImages, gpuApi, hostGpu, i18n, resources,
-                        manualTime, workerThread, engine == null));
+                        manualTime, workerThread, engine == null, scripts));
             } catch (RuntimeException | Error e) {
                 if (engine == null) owner.close();
                 throw e;

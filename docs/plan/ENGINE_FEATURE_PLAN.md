@@ -345,7 +345,7 @@ UI ライブラリが選ばれる理由の多くはエンジンの外にある�
 
 <a id="p7g"></a>
 
-**P7g の進め方**　初回公開前に検証した代表例を維持し、GA 後に固定した WPT の版で `script`、`reftest-script`、DOM を組み立てる layout、JS を使う crashtest を再集計する。GraalJS は引き続き `dev` のテスト専用（§5 の 9）。実行・報告・手動時計と公開 API への接続は M6f-3C と共用する。
+**P7g の進め方**　初回公開前に検証した代表例を維持し、GA 後に固定した WPT の版で `script`、`reftest-script`、DOM を組み立てる layout、JS を使う crashtest を再集計する。GraalJS は引き続き `dev` のテスト専用（§5 の 9）。実行・報告・手動時計と公開 API への接続は M6f-3C と共用する（2026-12-20 に M6f-3C から引き継いだもの: 実行器 `core/src/wptJs`〈GraalJS 24.2.2、束縛は対応表 `web-idl-mapping.txt` から作る〉・タスク `:core:wptJsSmoke -Pwpt.root=<木> [-Pwpt.update] [-Pwpt.only] [-Pwpt.diag]`・一覧 `wpt-js/selection.tsv`〈版・区分・参照・依存資源・期待するサブテスト〉・写しの木 `core/src/wptJs/tree`・結果 `core/build/wpt-js/results.tsv`。無いもの: `document.write`・モジュール・`readyState`・`iframe`・`testdriver.js`・`idlharness.js`、画像と書体を待つ `load`）。
 
 - 未実行の理由、接続層の不足、公開 API の不足、実装の不一致を分け、解消すると実行できるサブテストの数で優先順位を付ける。Shadow DOM 等の機能追加は別の段へ分ける。
 - 合格した原文・サブテストの一覧を版ごとに固定し、CI で後退を検出する。crashtest の無停止と描画・DOM の合格を区別し、既存の段 1・2 の合格率に加算しない。

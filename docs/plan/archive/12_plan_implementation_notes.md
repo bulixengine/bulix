@@ -781,6 +781,17 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **期待値の照合**　`WebIdlMappingTest#expectationsMatchTheJavaSignatures` は期待値の書き方ごとに規則を持ち、規則の無い形を落とす（照らした行 584）。`IntersectionObserverInit#setThreshold(double[])` は引数の sequence を配列で受けるので、配列と `List` の読み出しの組は通す。`MutationObserverInit#getAttributeFilter` は `Set` から `List`（書いた順・変更できない写し）にした。
 - **検証**　`:core:test` 全件・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`・`ci-linux -Full`。修正前の `UiTimers` に戻すとタイマーと rAF の 3 本が落ちることを確かめた。
 
+<a id="m6f-3c"></a>
+
+#### M6f-3C　GraalJS で少数の WPT を原文のまま実行する（2026-12-20 完了）
+
+- **GraalJS の振る舞い（先に確かめた）**　JDK 21 の解釈実行で、Promise のジョブは外側のホストからの呼び出し（`eval`・`execute`）が戻るときにまとめて動き、JS の中から呼んだ Java が呼び返す入れ子の呼び出しでは動かない。同じ JS のオブジェクトの `Value` は `equals` で等しい。そこで DOM のマイクロタスクを、JS が動いている間（実行系の深さ > 0）だけ `Promise.resolve().then(() => bridge.runTask(task))` で JS の列へ入れ、外ではエンジンの列に入れる（`ScriptHost#enqueueMicrotask`。V8 と Blink が 1 本の列を分け合うのと同じ）。
+- **解析の一時停止**　`TreeBuilder` を「始める」と「次の `</script>` まで進める」に分け（`HtmlParser.DocumentParse#nextScript`）、止めたところで部分の木を文書として据える。据えた後の挿入は木の組み立ての口（`appendNode`・`insertNodeAt`・`detachNode`・`moveChildren`・`putAttribute`）が DOM の操作に切り替える（`goLive`）。組み立ての口を 1 か所に集めたので、養子縁組の手順（`ActiveFormatting`）も同じ口を通る。登録の無い文書は前と同じく一度に解析し（`DocumentLoader#parseDocument` は同じ `startDocument` を最後まで回す）、WPT の段の解析の結果は変わらない。
+- **束縛**　対応表から作る: 各行の Java のメソッドを反射で引き、多重定義は引数の数と型の合い方で選ぶ。属性・操作は橋（`JsRealm.Bridge`。`@HostAccess.Export` の 8 つだけ）を通して表のメソッドだけを呼ぶので、JS から `getClass` ほかの Java のメソッドには届かない。例外は `DOMException` を名前と旧来の番号つきの JS の `DOMException` に、引数の型の誤り・null・型の不一致を `TypeError` に写す。コールバック（`EventListener`・`MutationCallback` ほか）は `(型, JS の関数)` ごとに 1 つの Java のプロキシにし、`removeEventListener` が同じ聞き手を外せるようにした。
+- **testharness と reftest**　`testharnessreport.js` は wptrunner と同じく差し替える（`setup({output:false})`、完了のコールバックから結果を JSON で実行器へ）。reftest は最初の描画の後に `TestRendered` を送り、`reftest-wait` が外れたら 1 フレーム進めて撮る。最初の比較で参照と 22,500 画素違ったのは参照の地が透明（ブラウザの画面は白）だったためで、実行器のビューの地を白にした（実行環境の分類）。
+- **見つけた欠陥**　`getComputedStyle-live.html` が落ちた: `Window#getComputedStyle` が取った時点の写し（`ComputedStyleDeclaration`）を返していた。要素と文書だけを持って読むたびに引く `LiveComputedStyle` にした（`CssomContractTest#computedStyleDeclarationsAreLive` で先に再現。回帰カタログに 1 行）。`ScriptHostContractTest` を書く間に、既定の資源の解決が見つからない名前に空を返すので読めない `src` のスクリプトを空の本文で動かしていたのを、空も読めなかったものとして扱うようにした。
+- **検証**　`:core:wptJsSmoke` 5 / 5（サブテスト 25・画像 1）。JS を止めた対照は 5 本とも不合格。変異: `enqueueMicrotask` が常に false を返すようにすると非同期の 2 本が「called 0」で落ちる。`:core:test` 全件・`:core:wptTiers`（解析の経路を変えたので後退 0 を確かめる）・`costGate`・`memoryAndLatencyGate`・`:mod:test`。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

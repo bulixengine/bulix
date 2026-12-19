@@ -59,16 +59,89 @@ final class TreeBuilder {
     }
 
     void run(String html) {
+        start(html);
+        while (advance() != null) { } // 止まらずに最後まで（スクリプトを動かさない解析）
+    }
+
+    /** 字句の列（{@link #start} で作り、{@link #advance} が先頭から消費する）。 */
+    private List<HtmlTokenizer.Token> tokens = List.of();
+    /** 次に処理する字句の位置。 */
+    private int position;
+
+    /** 解析を始める（字句に分けるだけ。木は {@link #advance} が組む）。 */
+    void start(String html) {
         limits.checkInput(html); // 長さで切らず、上限を超えた入力は読まずに断る（M6a-6）
-        for (HtmlTokenizer.Token token : HtmlTokenizer.tokenize(html)) {
+        tokens = HtmlTokenizer.tokenize(html);
+        position = 0;
+    }
+
+    /**
+     * 次の {@code script} 要素が閉じるところまで木を組み、その要素を返す（HTML §13.2.6.4.8 の {@code </script>}: ここで解析を止めて
+     * スクリプトを動かす。M6f-3C）。入力の終わり（字句の上限で打ち切った場合も）なら null。外来要素（{@code svg}）の中と {@code template}
+     * の中身の {@code script} では止まらない（動かすスクリプトではない）。
+     */
+    HtmlNode advance() {
+        while (position < tokens.size()) {
+            HtmlTokenizer.Token token = tokens.get(position++);
             if (++nodeCount > limits.maxTokens()) {
                 String msg = "HTML Parser: token limit (" + limits.maxTokens() + ") exceeded.";
                 if (limits.strict()) throw new ParseLimits.HtmlLimitExceededException(msg);
                 HtmlParser.LOGGER.warn("{} Truncating document.", msg);
-                break;
+                position = tokens.size();
+                return null;
             }
+            HtmlNode script = !fragment && token.type == HtmlTokenizer.Token.Type.END_TAG && token.name.equals("script")
+                    && !stack.isEmpty() && currentNode().tag.equals("script") && !inForeignContent() && !hasOpen("template")
+                    ? currentNode() : null;
             process(token);
+            if (script != null && !stack.contains(script)) return script;
         }
+        return null;
+    }
+
+    // ---------- 挿入の口（M6f-3C） ----------
+
+    /**
+     * 文書をビューへ入れた後（最初のスクリプトを動かした後）か。後の挿入・移動・文字の継ぎ足し・属性は DOM の操作で行い、変更の記録と
+     * 文書への知らせを出す（HTML の解析器の挿入は DOM の insert で、{@code MutationObserver} も解析器が足した節を見る）。それまでは
+     * 知らせない構築の口（{@link NodeBuild}）で組む。
+     */
+    boolean live;
+
+    void appendNode(HtmlNode parent, HtmlNode child) {
+        if (live) parent.appendChild(child);
+        else NodeBuild.appendChild(parent, child);
+    }
+
+    void insertNodeAt(HtmlNode parent, int index, HtmlNode child) {
+        if (!live) NodeBuild.insertChild(parent, index, child);
+        else parent.insertBefore(child, index < parent.children().size() ? parent.children().get(index) : null);
+    }
+
+    /** 親から外す（親が無ければ何もしない）。 */
+    void detachNode(HtmlNode node) {
+        HtmlNode p = node.parent();
+        if (live) {
+            if (p != null) p.removeChild(node);
+            return;
+        }
+        if (p != null) NodeBuild.removeChild(p, node);
+        NodeBuild.linkParent(node, null);
+    }
+
+    /** {@code from} の子を全て {@code to} の末尾へ移す。 */
+    void moveChildren(HtmlNode from, HtmlNode to) {
+        if (!live) {
+            NodeBuild.appendChildren(to, from.children());
+            NodeBuild.clearChildren(from);
+            return;
+        }
+        while (!from.children().isEmpty()) to.appendChild(from.children().getFirst());
+    }
+
+    void putAttribute(HtmlNode node, String name, String value) {
+        if (live) node.setAttribute(name, value);
+        else NodeBuild.putAttribute(node, name, value);
     }
 
     // ---------- 挿入モード ----------
@@ -106,7 +179,7 @@ final class TreeBuilder {
         if (!fragment && htmlEl == null) {
             if (token.type == HtmlTokenizer.Token.Type.TEXT && isWhitespace(token.text)) return;
             htmlEl = createElement("html", token.type == HtmlTokenizer.Token.Type.START_TAG && token.name.equals("html") ? token.attrs : Map.of());
-            NodeBuild.appendChild(root, htmlEl);
+            appendNode(root, htmlEl);
             stack.add(htmlEl);
             if (token.type == HtmlTokenizer.Token.Type.START_TAG && token.name.equals("html")) return;
         }
@@ -183,12 +256,12 @@ final class TreeBuilder {
         if (fragment || bodyEl != null) return;
         if (htmlEl == null) {
             htmlEl = createElement("html", Map.of());
-            NodeBuild.appendChild(root, htmlEl);
+            appendNode(root, htmlEl);
             stack.add(htmlEl);
         }
         if (headEl == null) {
             headEl = createElement("head", Map.of());
-            NodeBuild.appendChild(htmlEl, headEl);
+            appendNode(htmlEl, headEl);
         }
         while (stack.size() > 1) stack.removeLast();
         bodyEl = insertElement("body", Map.of(), false);
@@ -283,12 +356,12 @@ final class TreeBuilder {
             HtmlNode table = lastOpen("table");
             if (table != null && table.parent() != null) {
                 HtmlNode parent = table.parent();
-                NodeBuild.insertChild(parent, parent.children().indexOf(table), node);
+                insertNodeAt(parent, parent.children().indexOf(table), node);
                 return;
             }
         }
         HtmlNode host = childHost(target);
-        NodeBuild.appendChild(host, node);
+        appendNode(host, node);
     }
 
     /** 要素の子の置き場。{@code template} だけは不活性な content に置く。 */
@@ -308,8 +381,8 @@ final class TreeBuilder {
         if (node == null) return;
         for (var entry : attrs.entrySet()) {
             if (!node.hasAttribute(entry.getKey())) {
-                NodeBuild.putAttribute(node, entry.getKey(), entry.getValue());
-                if ("inert".equals(entry.getKey()) && root instanceof HtmlDocument doc) doc.noteInertAttribute(1);
+                putAttribute(node, entry.getKey(), entry.getValue());
+                if (!live && "inert".equals(entry.getKey()) && root instanceof HtmlDocument doc) doc.noteInertAttribute(1);
             }
         }
     }
@@ -332,14 +405,15 @@ final class TreeBuilder {
         // 捨てたタグを挟んだ文字（"a<tr>b"）や表の前に出した文字は、隣のテキストノードに繋げる
         HtmlNode previous = at > 0 ? parent.children().get(at - 1) : null;
         if (previous != null && previous.nodeType == NodeType.TEXT) {
-            NodeBuild.writeText(previous, previous.text() + text);
+            if (live && previous instanceof HtmlText t) t.appendData(text);
+            else NodeBuild.writeText(previous, previous.text() + text);
         } else {
             HtmlNode textNode = new HtmlText(text);
-            NodeBuild.insertChild(parent, at, textNode);
+            insertNodeAt(parent, at, textNode);
         }
 
         if ("textarea".equals(parent.tag) && !parent.hasAttribute("value")) {
-            NodeBuild.putAttribute(parent, "value", text);
+            putAttribute(parent, "value", text);
         }
     }
 }

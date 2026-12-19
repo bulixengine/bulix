@@ -84,6 +84,12 @@ env -u DISPLAY -u WAYLAND_DISPLAY bash scripts/wayland-headless.sh ./gradlew :co
 wayland=${PIPESTATUS[0]}
 [ "$status" = 0 ] && status=$wayland
 
+# build.yml の "JS WPT (GraalJS)"。固定した WPT の原文を GraalJS から公開 API で動かす（M6f-3C。写しの木 core/src/wptJs/tree）
+echo "[ci-linux] ./gradlew :core:wptJsSmoke --stacktrace"
+env -u DISPLAY -u WAYLAND_DISPLAY -u XDG_RUNTIME_DIR ./gradlew :core:wptJsSmoke --stacktrace --console=plain 2>&1 | tee -a "$WORK/../last.log"
+wptjs=${PIPESTATUS[0]}
+[ "$status" = 0 ] && status=$wptjs
+
 if [ "${EFL_CI_FULL:-0}" = 1 ]; then
   # build.yml の "Cost gate"。確保量と経路の回数の回帰ゲート（時間は見ない）。テストの成否に関わらず回して、結果は合否に足す
   echo "[ci-linux] ./gradlew :core:costGate --stacktrace"
