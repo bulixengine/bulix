@@ -328,6 +328,11 @@ public final class BoxNode {
         return pseudo != Pseudo.NONE;
     }
 
+    /** {@code ::marker} の箱か（{@link Pseudo#MARKER}。描画が子の並びの先頭に置く外側のマーカー）。 */
+    public boolean markerBox() {
+        return pseudo == Pseudo.MARKER;
+    }
+
     /** 表の匿名の箱か（{@link Pseudo#ANONYMOUS}）。 */
     public boolean anonymousTableBox() {
         return pseudo == Pseudo.ANONYMOUS;

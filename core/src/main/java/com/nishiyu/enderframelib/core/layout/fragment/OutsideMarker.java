@@ -21,7 +21,10 @@ final class OutsideMarker {
         BoxNode m = item.outsideMarker();
         if (m == null || m.kind == BoxKind.NONE) return null;
         BoxGeometry mg = new BoxGeometry(m.style, cw, s);
-        float w = LayoutUnit.snap(mg.clampWidth(m.style, s.cache().minMax(m, MinMaxContext.NONE, s).max, cw, s));
+        // 幅は項目の内容の幅で縮めて合わせる（shrink-to-fit。UA の white-space: pre では max-content のまま。作者が white-space を
+        // 折り返す値にすると項目の幅で折り返す。M8-16 ⑯。WPT css-pseudo の marker-hyphens）
+        var mm = s.cache().minMax(m, MinMaxContext.NONE, s);
+        float w = LayoutUnit.snap(mg.clampWidth(m.style, Math.min(Math.max(mm.min, cw), mm.max), cw, s));
         LayoutFragment f = s.cache().layout(m, s.space(cw, w, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), PriorChildren.oofOnce(prior, m), s);
         float base = laidOut.firstBaseline, own = f.firstBaseline;
         float y = !Float.isNaN(base) && !Float.isNaN(own) ? base - own : laidOut.insetTop;

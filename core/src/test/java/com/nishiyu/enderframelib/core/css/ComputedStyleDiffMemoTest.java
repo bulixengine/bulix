@@ -119,7 +119,7 @@ class ComputedStyleDiffMemoTest {
         assertSame(marker, owner.derivedMarker(declared));
         assertNull(marker.get("content"));
         assertEquals("inline-block", marker.get("display"));
-        assertEquals("pre", marker.get("white-space"));
+        assertEquals("normal", marker.get("white-space"), "作者の宣言は UA の pre より強い（M8-16 ⑯。UA の値は宣言の側が無いときだけ足す）");
         assertEquals("none", marker.get("text-transform"));
         assertEquals(0xFF008080, ColorParser.parseColor(marker.get("color")));
         assertEquals(18f, marker.fontSizePx());

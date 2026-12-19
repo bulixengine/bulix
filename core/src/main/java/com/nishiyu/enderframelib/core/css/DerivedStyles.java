@@ -32,12 +32,15 @@ final class DerivedStyles {
         return ComputedStyle.ofOwned(tbl, parent.fontSizePx(), parent.rootFontSizePx(), parent.typed(), false);
     }
 
+    /**
+     * 作者の {@code ::marker} の規則があるときのマーカーのスタイル。UA の {@code white-space: pre}・{@code text-transform: none} は宣言の側
+     * （{@code StyleResolver} の疑似要素の解決）が作者の宣言の無いときだけ足すので、ここでは作者の値を上書きしない（M8-16 ⑯。WPT css-pseudo の
+     * marker-text-transform-uppercase・marker-hyphens）。{@code ::marker} に当たらないプロパティ（表示型・揃え・字下げ）は従来どおり決める。
+     */
     static ComputedStyle markerFromDeclared(ComputedStyle declared) {
         Map<String, String> m = declared.typed().toCssMap();
         m.remove(CssProperty.CONTENT);
         m.put(CssProperty.DISPLAY, "inline-block");
-        m.put(CssProperty.WHITE_SPACE, "pre");
-        m.put(CssProperty.TEXT_TRANSFORM, "none");
         m.put(CssProperty.TEXT_ALIGN, "start");
         m.put(CssProperty.TEXT_ALIGN_LAST, "auto");
         m.put(CssProperty.TEXT_INDENT, "0");

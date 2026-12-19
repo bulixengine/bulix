@@ -143,7 +143,13 @@ public class StyleResolver {
         }
 
         if (type != PseudoType.BEFORE && type != PseudoType.AFTER) {
-            if (!declaresAnything(raw, parent)) return null;
+            // ::marker の white-space・text-transform は継いだ値と同じでも UA の値（pre・none）を退ける宣言
+            boolean overridesUa = type == PseudoType.MARKER && (raw.containsKey(CssProperty.WHITE_SPACE) || raw.containsKey(CssProperty.TEXT_TRANSFORM));
+            if (!overridesUa && !declaresAnything(raw, parent)) return null;
+            if (type == PseudoType.MARKER) { // UA の ::marker の規則は作者の宣言より弱い（CSS Lists 3 付録 A。M8-16 ⑯。以前は作者の値を上書きした）
+                if (!raw.containsKey(CssProperty.WHITE_SPACE)) raw.put(CssProperty.WHITE_SPACE, "pre");
+                if (!raw.containsKey(CssProperty.TEXT_TRANSFORM)) raw.put(CssProperty.TEXT_TRANSFORM, "none");
+            }
             if (type == PseudoType.FIRST_LETTER) { // 行の中の箱（float なら浮動の箱）で、表示型と位置指定は効かない（CSS Pseudo 4 §3.6）
                 raw.put(CssProperty.DISPLAY, "inline");
                 raw.put(CssProperty.POSITION, "static");
