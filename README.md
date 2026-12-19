@@ -55,7 +55,7 @@ Bulix is designed specifically for **in-process, frame-budgeted UIs** (144 Hz ov
   - **Off-heap columnar arena & Bloom selector filtering:** Node flags and properties are packed for cache locality, and selector matching skips non-matching subtrees early.
   - **Retained incremental patching:** `:hover`, text edits, child slice insertions/removals, and scroll offsets update only affected layout/display-list slices rather than rebuilding the whole page.
 - **Three interchangeable backends with pixel parity.** Run headlessly on CPU (no GPU or window server required in CI/servers), draw via OpenGL 3.2+ Core (`:core-gl`), or draw via Vulkan 1.1 (`:core-vulkan`). Both GPU backends share the same single-source SDF shader pipeline and fall back seamlessly to CPU rasterization for rare shapes.
-- **Host GPU & custom element interop.** Share an existing OpenGL or Vulkan device/context (`HostGpu`) without breaking host ownership, and register custom tags/painters via standard `ServiceLoader` SPI (`api.spi`).
+- **Host GPU & custom element interop.** Share an existing OpenGL or Vulkan device/context (`HostGpu`) without breaking host ownership, and register custom elements, element behaviors and host services with explicit per-view extensions (`extension.Extension`).
 
 ---
 
@@ -84,7 +84,7 @@ Inside `:core`, dependencies are strictly unidirectional across 7 architectural 
 - **Declarative Pure-Java UI DSL (`api.ui.UI`):** Hyperscript-style element builders (`div`, `button`, `p`, etc.) paired with fine-grained reactive `State<T>` / `RecordState` / `Ref` bindings that mutate live DOM nodes directly.
 - **Embedded 3D (`<scene-3d>`):** Declarative and Java-driven 3D scenes (`api.scene3d.Scene3DController`) with GGX PBR lighting, HDR Bloom (RGBA16F + Dual-Kawase + ACES tone mapping), glTF/GLB binary loading, BVH raycasting (`pickScene3d`), and parity across OpenGL, Vulkan, and software 3D rasterization.
 - **Input, Selection & IME:** Mouse, pointer, keyboard, wheel, focus management, text selection, `MutationObserver`, `ResizeObserver`, and multi-language IME composition (`compositionStart` / `compositionUpdate` / `compositionEnd` + `imeCursorRect()`).
-- **Host Extensibility SPI (`api.spi`):** External hosts can register custom replaced elements (`ElementProvider`, `ElementPainter`, `ReplacedKind`), HTML tag templates (`TagTemplate`), i18n dictionaries, and custom resource resolvers per `View` without modifying `:core`.
+- **Explicit extensions (`extension`):** A host registers its extensions on the engine (as factories) or on one `View` — custom elements that expand to standard HTML (`ElementTemplate`) or resolve to an image (`ImageReference`), element and `data-*` attribute behaviors with connected / attribute-changed / disconnected callbacks, user-origin default styles and typed services read back via `view.extensions()`. Nothing is activated just by being on the classpath; conflicting tags, attributes or services fail the build naming both extensions. i18n dictionaries and resource resolvers are set per `View` without modifying `:core`.
 
 ---
 
@@ -108,7 +108,7 @@ When installed in Minecraft 1.21.1 (NeoForge), the `:mod` subproject wires Bulix
 | :--- | :--- |
 | In-process HTML/CSS UI rendering for Java apps, tools, and games | General-purpose web browsing or untrusted web navigation |
 | WHATWG DOM & UI Events driven from Java | Embedded JavaScript engines (V8 / SpiderMonkey) |
-| Reactive Java UI DSL & host SPI (`api.spi`) | Multi-process sandboxing / cross-process IPC |
+| Reactive Java UI DSL & explicit host extensions (`extension`) | Multi-process sandboxing / cross-process IPC |
 | Headless CPU + OpenGL / Vulkan GPU backends with pixel parity | Bundled codecs and WebRTC stacks (`<video>` uses the OS decoders on Windows and Linux) |
 
 ### Performance Highlights & Honest Caveats
@@ -303,7 +303,7 @@ side = "BOTH"
 - **Pseudo-classes & Pseudo-elements:** `:hover` `:active` `:focus` `:focus-visible` `:focus-within` `:checked` `:disabled` `:enabled` `:indeterminate` `:open` `:required` `:optional` `:read-only` `:read-write` `:placeholder-shown` `:valid` `:invalid` `:in-range` `:out-of-range` `:link` `:any-link` `:visited` (never matches) `:target` `:defined` `:lang()` `:dir()` `:first-child` `:last-child` `:only-child` `:first-of-type` `:last-of-type` `:only-of-type` `:nth-child()` `:nth-last-child()` `:nth-of-type()` `:nth-last-of-type()` (`An+B`, `odd`, `even`, `of S`) `:empty` `:root` `:scope` `:not()` `:is()` `:where()` `:has()`; `::before` `::after` `::first-line` `::first-letter` (including floated drop caps; the letter takes its inherited values from the box that holds it) `::marker` `::placeholder` `::selection` `::backdrop`.
 - **Layout & Box Model:** `display` (`block`, `inline`, `inline-block`, `flow-root`, `flex`, `inline-flex`, `grid`, `inline-grid`, `table`, `inline-table`, `table-*`, `list-item`, `contents`, `none`, two-keyword forms), `position` (`static`, `relative`, `absolute`, `fixed`, `sticky`), `float`/`clear`, Flexbox, CSS Grid (`subgrid`, `minmax()`, `repeat()`, `auto-fill`/`auto-fit`, named lines/areas), Tables, Multicolumn (`columns`, `column-gap`, `column-fill`, `column-span: all`, `column-rule`), Anchor Positioning (`anchor-name`, `position-anchor`, `anchor()`, `anchor-size()`, `position-area`, `position-try`), `content-visibility: auto`, and Writing Modes (`writing-mode: horizontal-tb | vertical-rl | vertical-lr | sideways-rl | sideways-lr`, `text-orientation`, logical properties).
 - **Typography, Color & Paint:** System/custom fonts, UAX #14 wrapping (the full Unicode line-breaking class table, and `line-break: auto | loose | normal | strict | anywhere`), UAX #9 BiDi, `COLR v0/v1` and `CBDT`/`CBLC`/`sbix` color emoji, `filter` / `backdrop-filter`, `mix-blend-mode` (16 modes + `plus-lighter`), `isolation`, `clip-path`, `mask-*`, layered `background` + linear/radial/conic gradients (`in <colorspace>`), `box-shadow`, 2D/projected `transform`, `transition`, `@keyframes`, CSS Color 4 (`rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color()`, `color-mix()`, relative colors), math/trig functions, `@media`, `@supports`, `@container`, `@layer`, `@property`, `@scope`, `@counter-style`, `@import`, `@font-face`.
-- **Built-in Stylesheets:** `ua.css` (HTML standard defaults). A host can add default styles for the elements it brings (`ElementProvider#styleSheet`), applied in the user origin between the UA defaults and the document's CSS.
+- **Built-in Stylesheets:** `ua.css` (HTML standard defaults). A host can add default styles for the elements it brings (`ExtensionStyles#addUserSheet`), applied in the user origin between the UA defaults and the document's CSS.
 
 **Minecraft-Only Extensions (Mod Host)**
 - **Custom Elements:** `<mc-slot>`, `<mc-slot-grid>`, `<mc-inventory>`, `<mc-bar>`, `<mc-energy>`, `<mc-tank>`, `<mc-entity>`, `<mc-scene>`, `<mc-fluid>`, `<mc-markdown>`, `<img src="item:...">`, plus `var(--mc-*)` chat palette variables and `minecraft:default` / `minecraft:uniform` / `minecraft:alt` font families. Their default styles and the palette are the mod's user-origin stylesheet, so a document's own CSS overrides them.

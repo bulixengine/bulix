@@ -40,7 +40,7 @@ final class BodyMode {
 
     void inBodyStart(HtmlTokenizer.Token t) {
         String tag = t.name;
-        if (stack.size() > b.limits.maxDepth() && !VoidElements.isVoid(tag)) {
+        if (stack.size() > b.limits.maxDepth() && !VoidElements.isVoid(tag, b.hostVoids)) {
             String msg = "HTML Parser: nesting depth limit (" + b.limits.maxDepth() + ") exceeded at <" + tag + ">.";
             if (b.limits.strict()) throw new ParseLimits.HtmlLimitExceededException(msg);
             if (!depthWarned) {
@@ -138,7 +138,7 @@ final class BodyMode {
             default -> {
                 if (CLOSES_P.contains(tag)) closePIfInButtonScope();
                 else b.fmt.reconstructFormatting();
-                b.insertElement(tag, t.attrs, VoidElements.isVoid(tag));
+                b.insertElement(tag, t.attrs, VoidElements.isVoid(tag, b.hostVoids));
             }
         }
     }

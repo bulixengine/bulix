@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.parser.HtmlParser;
-import io.github.bulixengine.core.dom.node.HostElementProvider;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -89,14 +88,9 @@ class CustomTagExpanderSpiTest {
     }
 
     @Test
-    void providerDefaultHasNoMacros() {
-        assertEquals(Map.of(), new HostElementProvider() {}.tagMacros());
-    }
-
-    @Test
     void coreExpanderHoldsNoMinecraftTagNames() throws IOException {
         String s = Files.readString(Path.of("core/src/main/java/io/github/bulixengine/common/CustomTagExpander.java"));
-        assertFalse(s.contains("\"mc-"), "タグ名の直書きを戻さない（HostElementProvider.tagMacros 経由）");
+        assertFalse(s.contains("\"mc-"), "タグ名の直書きを戻さない（文脈の語彙の tagMacros 経由）");
         assertFalse(s.contains("mc-slot\""));
     }
 }

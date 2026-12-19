@@ -43,7 +43,7 @@ class Scene3DConnectionTest {
         assertTrue(ElementRegistry.of("scene-3d", null).atomic());
         assertTrue((ElementRegistry.of("scene-3d", null).replaced() == ReplacedContent.HOST_SCENE));
         assertFalse((ElementRegistry.of("scene-3d", null).replaced() == ReplacedContent.HOST_IMAGE));
-        // SPI の宣言が無くても（resetToDefaults 後も）ビルトインとして残る
+        // ホストの登録を消しても標準の要素として残る
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
         assertTrue((ElementRegistry.of("scene-3d", null).replaced() == ReplacedContent.HOST_SCENE));
         // 記述要素は置換要素ではない
@@ -75,7 +75,7 @@ class Scene3DConnectionTest {
 
     @Test
     void hostSceneStillFillsParentWidth() {
-        TestItem s = scene(render("<div style='width:200px'><mc-scene></mc-scene></div>"));
+        TestItem s = McTestHostElements.call(() -> scene(render("<div style='width:200px'><mc-scene></mc-scene></div>")));
         assertNotNull(s);
         assertEquals(200, s.width(), "ホストの SCENE は従来どおり親の幅へ広がる");
         assertEquals(120, s.height());
@@ -115,7 +115,7 @@ class Scene3DConnectionTest {
 
     @Test
     void hostSceneHasNoWorldIdentity() {
-        TestItem s = scene(render("<div><mc-scene data-blocks='0,0,0:stone' slice-y='2'></mc-scene></div>"));
+        TestItem s = McTestHostElements.call(() -> scene(render("<div><mc-scene data-blocks='0,0,0:stone' slice-y='2'></mc-scene></div>")));
         assertNotNull(s);
         assertFalse(s.content() instanceof WorldContent, "ホストの場面はコアの世界を持たない");
         HostSceneContent host = assertInstanceOf(HostSceneContent.class, s.content(), "ホストの場面は属性の写しを持つ（意味はホストが読む）");

@@ -43,8 +43,12 @@ public final class BulixEngine implements AutoCloseable {
     }
 
     private final EnginePlatform.Engine impl;
+    /** 既定の拡張のファクトリ（ビューごとに作る。M6f-5）。 */
+    private final List<java.util.function.Supplier<? extends io.github.bulixengine.extension.Extension>> defaultExtensions;
 
-    private BulixEngine(EnginePlatform.EngineSpec spec) {
+    private BulixEngine(EnginePlatform.EngineSpec spec,
+                        List<java.util.function.Supplier<? extends io.github.bulixengine.extension.Extension>> defaultExtensions) {
+        this.defaultExtensions = defaultExtensions;
         this.impl = platform().createEngine(spec, this);
     }
 
@@ -110,12 +114,17 @@ public final class BulixEngine implements AutoCloseable {
         return impl;
     }
 
+    List<java.util.function.Supplier<? extends io.github.bulixengine.extension.Extension>> defaultExtensions() {
+        return defaultExtensions;
+    }
+
     /** エンジンの組み立て。 */
     public static final class Builder {
         private int workerThreads;
         private long cpuBytes = ResourceBudget.UNLIMITED;
         private long gpuBytes = ResourceBudget.UNLIMITED;
         private VideoDecoder videoDecoder; // null は「クラスパスにある口か、無ければ再生できない」
+        private final java.util.List<java.util.function.Supplier<? extends io.github.bulixengine.extension.Extension>> extensions = new java.util.ArrayList<>();
 
         private Builder() {}
 
@@ -152,9 +161,18 @@ public final class BulixEngine implements AutoCloseable {
             return this;
         }
 
+        /**
+         * 全てのビューに入れる既定の拡張（M6f-5）。ビューを作るたびに {@code factory} で新しい拡張を作り、ビューで足した拡張より先に
+         * {@code install} する。ビューは {@code View.Builder#withoutDefaultExtension}・{@code withoutDefaultExtensions} で外せる。既定は無し。
+         */
+        public Builder extension(java.util.function.Supplier<? extends io.github.bulixengine.extension.Extension> factory) {
+            extensions.add(Objects.requireNonNull(factory, "factory"));
+            return this;
+        }
+
         public BulixEngine build() {
             return new BulixEngine(new EnginePlatform.EngineSpec(workerThreads, cpuBytes, gpuBytes,
-                    videoDecoder != null ? videoDecoder : installedVideoDecoder()));
+                    videoDecoder != null ? videoDecoder : installedVideoDecoder()), List.copyOf(extensions));
         }
 
         private static VideoDecoder installedVideoDecoder() {

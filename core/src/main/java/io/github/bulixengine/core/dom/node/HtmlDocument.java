@@ -78,7 +78,7 @@ public class HtmlDocument extends HtmlNode implements Document {
 
     /** この文書の Window（初めて読まれたときに作る。M6f-3A）。 */
     private DomWindow window;
-    private boolean ended;
+    boolean ended;
 
     /** この文書の Window（{@code document.defaultView}。無ければ作る）。 */
     public DomWindow window() {
@@ -107,7 +107,11 @@ public class HtmlDocument extends HtmlNode implements Document {
         ended = true;
         DomWindow w = window;
         if (w != null) w.firePageHide();
+        if (reactions != null) reactions.end();
     }
+
+    /** 拡張の要素の振る舞い（M6f-5A。{@link ElementReactions#install} が結ぶ。表が空なら null）。 */
+    ElementReactions reactions;
 
     // ---- Range / Selection
 
@@ -372,6 +376,7 @@ public class HtmlDocument extends HtmlNode implements Document {
 
     /** 属性が変わった。規則が読む範囲だけを汚して、持ち主に知らせる。 */
     void attributeChanged(HtmlNode node, String name, @Nullable String oldValue, @Nullable String newValue) {
+        if (reactions != null) reactions.attributeChanged(node, name, oldValue, newValue);
         if ("inert".equals(name)) {
             if (oldValue == null && newValue != null) {
                 inertAttrCount++;
@@ -456,6 +461,7 @@ public class HtmlDocument extends HtmlNode implements Document {
 
     /** {@code subtree} の根と子孫を索引に載せる。 */
     void indexSubtree(HtmlNode subtree) {
+        if (reactions != null) reactions.attached(subtree);
         if (subtree.attrs != null && subtree.attrs.containsKey("inert")) inertAttrCount++;
         index(subtree.getId(), subtree);
         for (HtmlNode child : subtree.children) {
@@ -465,6 +471,7 @@ public class HtmlDocument extends HtmlNode implements Document {
 
     /** {@code subtree} の根と子孫を索引から外す。 */
     void unindexSubtree(HtmlNode subtree) {
+        if (reactions != null) reactions.detached(subtree);
         if (subtree.attrs != null && subtree.attrs.containsKey("inert")) {
             inertAttrCount = Math.max(0, inertAttrCount - 1);
         }

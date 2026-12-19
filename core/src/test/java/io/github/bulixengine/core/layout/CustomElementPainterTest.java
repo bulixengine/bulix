@@ -47,6 +47,12 @@ class CustomElementPainterTest {
 
     @Test
     void defaultPaintersKeepTheMinecraftSrcRules() {
+        McTestHostElements.run(CustomElementPainterTest::minecraftSrcRules);
+        assertSame(io.github.bulixengine.core.dom.element.StandardElements.GENERIC, ElementRegistry.of("mc-fluid", null),
+                "文脈に入れていなければ性質を持たない要素（クラスパスにあるだけでは効かない。M6f-5A）");
+    }
+
+    private static void minecraftSrcRules() {
         CustomElementPainter fluid = ElementRegistry.of("mc-fluid", null).host();
         assertEquals("fluid:minecraft:water", fluid.resolveSrc(Map.of("fluid", "minecraft:water"), ""));
         assertEquals("fluid:already", fluid.resolveSrc(Map.of("fluid", "x"), "fluid:already"));
@@ -84,7 +90,7 @@ class CustomElementPainterTest {
 
     @Test
     void defaultSceneKeepsOldSize() {
-        TestItem scene = first(render("<div style='width:200px'><mc-scene></mc-scene></div>"), ElementType.SCENE);
+        TestItem scene = McTestHostElements.call(() -> first(render("<div style='width:200px'><mc-scene></mc-scene></div>"), ElementType.SCENE));
         assertNotNull(scene);
         assertEquals(120, scene.height());
     }

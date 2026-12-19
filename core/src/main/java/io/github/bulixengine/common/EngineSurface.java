@@ -109,11 +109,14 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     private volatile DomWindow window;
     /** 入力と外の入力の変化の口（M6f-4B）。 */
     private final ViewInputPort input;
+    /** 入れた拡張とホストの値（M6f-5A。作るときに確定する）。 */
+    private final ExtensionInstaller.Installed extensions;
 
     private EngineSurface(EngineRuntime engine, EnginePlatform.ViewSpec s, EngineContext context, WebFonts webFonts, StandaloneHost view,
                           ViewSetup.BackendFactory factory, GpuBackendProvider[] gpuProvider, RenderBackend backend, ImageProvider images,
-                          Clock.Manual frameClock) {
+                          Clock.Manual frameClock, ExtensionInstaller.Installed extensions) {
         this.engine = engine;
+        this.extensions = extensions;
         this.closesEngine = s.closesEngine();
         this.context = context;
         this.budget = engine.pool();
@@ -145,17 +148,22 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     }
 
     static EngineSurface create(EnginePlatform.ViewSpec s, EngineRuntime engine) {
+        // 拡張は最初の文書の解析より前に、ビューを作り始める前に入れる（重なりや拡張の例外なら何も作らずに投げる。M6f-5A）。ビューの語彙は
+        // 空から始め、このビューに入れた拡張だけを持つ（global の語彙〈MOD の画面の文脈〉を黙って受け継がない）
+        var base = EngineContext.global().host();
+        ExtensionInstaller.Installed extensions = ExtensionInstaller.install(s.extensions(), io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY);
         WebFonts registry = new WebFonts();
-        var context = new EngineContext(ViewSetup.services(s, EngineContext.global().host(), registry, engine.workers()));
+        var context = new EngineContext(ViewSetup.services(s, base.withVocabulary(extensions.vocabulary()), registry, engine.workers()));
         try {
-            return in(context, () -> create(s, engine, context, registry));
+            return in(context, () -> create(s, engine, context, registry, extensions));
         } catch (RuntimeException e) {
             registry.close();
             throw e;
         }
     }
 
-    private static EngineSurface create(EnginePlatform.ViewSpec s, EngineRuntime engine, EngineContext context, WebFonts registry) {
+    private static EngineSurface create(EnginePlatform.ViewSpec s, EngineRuntime engine, EngineContext context, WebFonts registry,
+                                        ExtensionInstaller.Installed extensions) {
         FontResolver fonts = ViewSetup.fonts(s, registry);
         ImageProvider images = ViewSetup.images(s, engine.videoDecoder());
         GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
@@ -171,7 +179,8 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
             if (clock != null) view.clock(clock);
             backend.profiler(view.ui().profiler());
             view.ui().scripts(s.scripts());
-            EngineSurface surface = new EngineSurface(engine, s, context, registry, view, f, gpuProvider, backend, images, clock);
+            EngineSurface surface = new EngineSurface(engine, s, context, registry, view, f, gpuProvider, backend, images, clock,
+                    extensions);
             view.onDocumentAttached(surface::documentAttached);
             ImageProvider.Web web = images instanceof ImageProvider.Web x ? x : images instanceof OverrideImages o ? o.web() : null;
             if (web != null) web.mediaControls(view.ui().interactionState().media()); // 要素の再生の操作（M6i ⑤）
@@ -191,6 +200,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     /** 文書を入れた直後の論理の側（最初のスクリプトの前）: 新しい文書の Window にタイマーの口を差し込んで公開する。 */
     private void documentAttached(Document document) {
         if (!(document.root instanceof HtmlDocument doc)) throw new IllegalStateException("ビューの文書が DOM を持たない");
+        io.github.bulixengine.core.dom.node.ElementReactions.install(doc, extensions.vocabulary().behaviors()); // 拡張の要素の振る舞い（M6f-5A）
         DomWindow w = doc.window();
         w.attach(timerHost);
         window = w;
@@ -431,6 +441,11 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
         }
         for (ViewLifecycleListener l : listeners) l.onFrame(nowMs, drew);
         return drew;
+    }
+
+    @Override
+    public io.github.bulixengine.host.ViewExtensions extensions() {
+        return extensions;
     }
 
     @Override

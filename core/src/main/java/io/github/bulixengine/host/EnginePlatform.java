@@ -28,7 +28,7 @@ public interface EnginePlatform {
      */
     record EngineSpec(int workerThreads, long cpuBytes, long gpuBytes, VideoDecoder videoDecoder) {}
 
-    /** ビューの作り方（{@link View.Builder} の値）。 */
+    /** ビューの作り方（{@link View.Builder} の値。{@code extensions} は入れる順の拡張〈エンジンの既定 → ビューで足したもの〉）。 */
     record ViewSpec(String html, int width, int height, float devicePixelRatio, int clearColor,
                     BulixEngine.Target target, @Nullable PixelSink sink,
                     List<ViewFont> fonts, boolean systemFonts,
@@ -36,7 +36,8 @@ public interface EnginePlatform {
                     GpuApi gpuApi, @Nullable HostGpu hostGpu,
                     @Nullable Function<String, String> i18n,
                     @Nullable Function<String, String> resources,
-                    boolean manualTime, boolean workerThread, boolean closesEngine, @Nullable ScriptHost scripts) {}
+                    boolean manualTime, boolean workerThread, boolean closesEngine, @Nullable ScriptHost scripts,
+                    List<io.github.bulixengine.extension.Extension> extensions) {}
 
     /** 1 つのエンジンの実体（{@link BulixEngine} が持つ）。 */
     interface Engine {

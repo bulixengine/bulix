@@ -4,17 +4,16 @@ import io.github.bulixengine.core.dom.node.NodeBuild;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.dom.node.TagMacro;
-import io.github.bulixengine.core.dom.node.HostElementProvider;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.ServiceLoader;
 
 /**
  * ホストが登録したカスタムタグ（{@link TagMacro}）を、パース後の DOM の部分木差し替えで素の HTML 要素に展開する。
- * エンジン本体は具体的なタグ名を持たない。マクロは {@link HostElementProvider#tagMacros()}（ServiceLoader）で宣言される。
+ * エンジン本体は具体的なタグ名を持たない。マクロは面ごとの文脈の語彙（{@code HostVocabulary#tagMacros}。拡張の
+ * {@code ElementSpec#expand} を明示して登録したもの。M6f-5A）が持つ。
  *
  * 以前は HTML 文字列に対する正規表現置換で、パースより前に行われていた。
  * そのため属性値の中の {@code >} や入れ子で壊れ、生成した HTML を再度パースし直していた。
@@ -24,31 +23,12 @@ public final class CustomTagExpander {
     /** マクロが入れ子を生むことはないが、万一の循環で無限に展開しないための上限。 */
     private static final int MAX_PASSES = 4;
 
-    /** SPI（ServiceLoader）が宣言したタグマクロ。起動後は変わらない。面ごとの追加は {@code HostServices#withTagMacro}（A13）。 */
-    private static final Map<String, TagMacro> SPI = load();
-
     private CustomTagExpander() {}
 
-    private static Map<String, TagMacro> load() {
-        Map<String, TagMacro> m = new HashMap<>();
-        for (HostElementProvider p : ServiceLoader.load(HostElementProvider.class, HostElementProvider.class.getClassLoader())) {
-            for (Map.Entry<String, TagMacro> e : p.tagMacros().entrySet()) {
-                if (e.getKey() == null || e.getKey().isEmpty() || e.getValue() == null) {
-                    throw new IllegalStateException(p.getClass().getName() + " のタグマクロの宣言が不正です: " + e.getKey());
-                }
-                m.put(e.getKey().toLowerCase(Locale.ROOT), e.getValue());
-            }
-        }
-        return Map.copyOf(m);
-    }
-
-    /** このスレッドの文脈のタグマクロ（SPI に文脈の追加を重ねる。追加が無ければ SPI のまま）。 */
+    /** このスレッドの文脈のタグマクロ。 */
     private static Map<String, TagMacro> table() {
-        Map<String, TagMacro> extra = io.github.bulixengine.core.EngineContext.current().host().tagMacros();
-        if (extra == null || extra.isEmpty()) return SPI;
-        Map<String, TagMacro> m = new HashMap<>(SPI);
-        m.putAll(extra);
-        return m;
+        Map<String, TagMacro> m = io.github.bulixengine.core.EngineContext.current().host().tagMacros();
+        return m == null ? Map.of() : m;
     }
 
     /** 文書全体のカスタムタグを展開する。先に文書内の {@code <template component>}、次にホストのタグマクロ。 */

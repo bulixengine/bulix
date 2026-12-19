@@ -77,27 +77,6 @@ public abstract interface api.scene3d.Scene3DController
     public abstract void api.scene3d.Scene3DController.setScale(int,double,double,double)
     public abstract void api.scene3d.Scene3DController.setVisible(int,boolean)
     public abstract void api.scene3d.Scene3DController.zoom(double)
-public abstract interface api.spi.ElementPainter
-    public abstract api.spi.ReplacedKind api.spi.ElementPainter.kind()
-    public default boolean api.spi.ElementPainter.sceneFillsWidth()
-    public default int api.spi.ElementPainter.sceneHeight()
-    public default int api.spi.ElementPainter.sceneMinWidth()
-    public default java.lang.String api.spi.ElementPainter.resolveSrc(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
-public abstract interface api.spi.ElementProvider
-    public default java.lang.String api.spi.ElementProvider.styleSheet()
-    public default java.util.Map<java.lang.String, api.spi.ElementPainter> api.spi.ElementProvider.replacedElements()
-    public default java.util.Map<java.lang.String, api.spi.TagTemplate> api.spi.ElementProvider.tagTemplates()
-    public default java.util.Map<java.lang.String, java.lang.String> api.spi.ElementProvider.attributeAliases()
-    public default java.util.Set<java.lang.String> api.spi.ElementProvider.markdownTags()
-    public default java.util.Set<java.lang.String> api.spi.ElementProvider.voidElements()
-public final enum api.spi.ReplacedKind
-    public static final api.spi.ReplacedKind api.spi.ReplacedKind.IMAGE_LIKE
-    public static final api.spi.ReplacedKind api.spi.ReplacedKind.SCENE
-    public static api.spi.ReplacedKind api.spi.ReplacedKind.valueOf(java.lang.String)
-    public static api.spi.ReplacedKind[] api.spi.ReplacedKind.values()
-public abstract interface api.spi.TagTemplate
-    public abstract java.lang.String api.spi.TagTemplate.expand(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
-    public static java.lang.String api.spi.TagTemplate.escape(java.lang.String)
 public abstract interface api.spi.VideoDecoder
     public abstract api.spi.VideoStream api.spi.VideoDecoder.open(java.lang.String) throws java.io.IOException
     public default boolean api.spi.VideoDecoder.supported()
@@ -1386,6 +1365,37 @@ public abstract class api.ui.style.VisualProperties extends api.ui.style.BorderP
     public static api.ui.style.Declaration api.ui.style.VisualProperties.transformOrigin(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.VisualProperties.translate(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.VisualProperties.visibility(api.ui.style.Keyword$Visibility)
+public abstract interface extension.AttributeBehaviors
+    public abstract void extension.AttributeBehaviors.register(java.lang.String,extension.BehaviorFactory)
+public abstract interface extension.BehaviorFactory
+    public abstract extension.ElementBehavior extension.BehaviorFactory.create(web.Element)
+public abstract interface extension.ElementBehavior
+    public default void extension.ElementBehavior.attributeChanged(java.lang.String,java.lang.String,java.lang.String)
+    public default void extension.ElementBehavior.connected()
+    public default void extension.ElementBehavior.disconnected()
+public abstract interface extension.ElementDefinitions
+    public abstract extension.ElementSpec extension.ElementDefinitions.define(java.lang.String)
+public abstract interface extension.ElementSpec
+    public abstract extension.ElementSpec extension.ElementSpec.behavior(extension.BehaviorFactory,java.lang.String...)
+    public abstract extension.ElementSpec extension.ElementSpec.expand(extension.ElementTemplate)
+    public abstract extension.ElementSpec extension.ElementSpec.image(extension.ImageReference)
+    public abstract void extension.ElementSpec.register()
+public abstract interface extension.ElementTemplate
+    public abstract java.lang.String extension.ElementTemplate.expand(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
+    public static java.lang.String extension.ElementTemplate.escape(java.lang.String)
+public abstract interface extension.Extension
+    public abstract void extension.Extension.install(extension.ExtensionContext)
+public abstract interface extension.ExtensionContext
+    public abstract extension.AttributeBehaviors extension.ExtensionContext.behaviors()
+    public abstract extension.ElementDefinitions extension.ExtensionContext.elements()
+    public abstract extension.ExtensionServices extension.ExtensionContext.services()
+    public abstract extension.ExtensionStyles extension.ExtensionContext.styles()
+public abstract interface extension.ExtensionServices
+    public abstract <T> void extension.ExtensionServices.provide(java.lang.Class<T>,T)
+public abstract interface extension.ExtensionStyles
+    public abstract void extension.ExtensionStyles.addUserSheet(java.lang.String)
+public abstract interface extension.ImageReference
+    public abstract java.lang.String extension.ImageReference.resolve(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
 public final class host.BulixEngine implements java.lang.AutoCloseable
     public boolean host.BulixEngine.isClosed()
     public int host.BulixEngine.workerThreads()
@@ -1398,6 +1408,7 @@ public final class host.BulixEngine implements java.lang.AutoCloseable
     public void host.BulixEngine.close()
 public static final class host.BulixEngine$Builder
     public host.BulixEngine host.BulixEngine$Builder.build()
+    public host.BulixEngine$Builder host.BulixEngine$Builder.extension(java.util.function.Supplier<? extends extension.Extension>)
     public host.BulixEngine$Builder host.BulixEngine$Builder.resourceBudget(long,long)
     public host.BulixEngine$Builder host.BulixEngine$Builder.videoDecoder(api.spi.VideoDecoder)
     public host.BulixEngine$Builder host.BulixEngine$Builder.workerThreads(int)
@@ -1457,11 +1468,12 @@ public static final record host.EnginePlatform$ViewSpec
     public api.HostGpu host.EnginePlatform$ViewSpec.hostGpu()
     public api.ImageSource host.EnginePlatform$ViewSpec.images()
     public host.BulixEngine$Target host.EnginePlatform$ViewSpec.target()
-    public host.EnginePlatform$ViewSpec(java.lang.String,int,int,float,int,host.BulixEngine$Target,host.PixelSink,java.util.List<host.ViewFont>,boolean,api.ImageSource,boolean,java.nio.file.Path,api.GpuApi,api.HostGpu,java.util.function.Function<java.lang.String, java.lang.String>,java.util.function.Function<java.lang.String, java.lang.String>,boolean,boolean,boolean,host.ScriptHost)
+    public host.EnginePlatform$ViewSpec(java.lang.String,int,int,float,int,host.BulixEngine$Target,host.PixelSink,java.util.List<host.ViewFont>,boolean,api.ImageSource,boolean,java.nio.file.Path,api.GpuApi,api.HostGpu,java.util.function.Function<java.lang.String, java.lang.String>,java.util.function.Function<java.lang.String, java.lang.String>,boolean,boolean,boolean,host.ScriptHost,java.util.List<extension.Extension>)
     public host.PixelSink host.EnginePlatform$ViewSpec.sink()
     public host.ScriptHost host.EnginePlatform$ViewSpec.scripts()
     public java.lang.String host.EnginePlatform$ViewSpec.html()
     public java.nio.file.Path host.EnginePlatform$ViewSpec.localImages()
+    public java.util.List<extension.Extension> host.EnginePlatform$ViewSpec.extensions()
     public java.util.List<host.ViewFont> host.EnginePlatform$ViewSpec.fonts()
     public java.util.function.Function<java.lang.String, java.lang.String> host.EnginePlatform$ViewSpec.i18n()
     public java.util.function.Function<java.lang.String, java.lang.String> host.EnginePlatform$ViewSpec.resources()
@@ -1653,6 +1665,7 @@ public abstract interface host.View extends java.lang.AutoCloseable
     public abstract host.Invalidation host.View.invalidate()
     public abstract host.ResourceUsage host.View.resourceUsage()
     public abstract host.ViewElements host.View.elements()
+    public abstract host.ViewExtensions host.View.extensions()
     public abstract host.ViewFrames host.View.frames()
     public abstract host.ViewInput host.View.input()
     public abstract host.ViewState host.View.state()
@@ -1674,6 +1687,7 @@ public static final class host.View$Builder
     public host.View host.View$Builder.build()
     public host.View$Builder host.View$Builder.clearColor(int)
     public host.View$Builder host.View$Builder.devicePixelRatio(float)
+    public host.View$Builder host.View$Builder.extension(extension.Extension)
     public host.View$Builder host.View$Builder.font(host.ViewFont)
     public host.View$Builder host.View$Builder.font(java.lang.String,byte[])
     public host.View$Builder host.View$Builder.font(java.lang.String,java.nio.file.Path)
@@ -1691,11 +1705,17 @@ public static final class host.View$Builder
     public host.View$Builder host.View$Builder.systemFonts(boolean)
     public host.View$Builder host.View$Builder.target(host.BulixEngine$Target)
     public host.View$Builder host.View$Builder.webImages(boolean)
+    public host.View$Builder host.View$Builder.withoutDefaultExtension(java.lang.Class<? extends extension.Extension>)
+    public host.View$Builder host.View$Builder.withoutDefaultExtensions()
     public host.View$Builder host.View$Builder.workerThread()
     public void host.View$Builder.openWindow()
 public abstract interface host.ViewElements
     public abstract host.ElementHandle host.ViewElements.handle(web.Element)
     public abstract java.util.Optional<web.Element> host.ViewElements.resolve(host.ElementHandle)
+public abstract interface host.ViewExtensions
+    public abstract <T> java.util.Optional<T> host.ViewExtensions.find(java.lang.Class<T>)
+    public abstract java.util.List<extension.Extension> host.ViewExtensions.installed()
+    public default <T> T host.ViewExtensions.require(java.lang.Class<T>)
 public final record host.ViewFont
     public boolean host.ViewFont.italic()
     public byte[] host.ViewFont.data()

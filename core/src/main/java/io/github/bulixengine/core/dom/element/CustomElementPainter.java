@@ -4,7 +4,7 @@ import java.util.Map;
 
 /**
  * ホストが持ち込む置換要素（{@code <mc-fluid>} など）の採寸と描画入力を、エンジン本体のタグ名の直書きなしに
- * 差し込む窓口。{@code HostServices#withReplacedElement} か SPI（{@code HostElementProvider}）で登録し、要素の定義（{@link ElementDefinition#host}）になる。
+ * 差し込む窓口。{@code HostServices#withReplacedElement} か拡張の {@code ElementSpec#image}（M6f-5A）で文脈に登録し、要素の定義（{@link ElementDefinition#host}）になる。
  *
  * <p>描画の分岐（画像として描くか、シーンとして描くか）は {@link #kind()} で決まり、ホスト固有の部分は
  * 画像の参照先の解決（{@link #resolveSrc}）とシーンの既定寸法だけに限る。

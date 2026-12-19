@@ -1,0 +1,310 @@
+package io.github.bulixengine.common;
+
+import io.github.bulixengine.core.dom.element.CustomElementPainter;
+import io.github.bulixengine.core.dom.element.ElementDefinition;
+import io.github.bulixengine.core.dom.element.ReplacedKind;
+import io.github.bulixengine.core.dom.element.StandardElements;
+import io.github.bulixengine.core.dom.node.ElementReactions;
+import io.github.bulixengine.core.dom.node.HostVocabulary;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.TagMacro;
+import io.github.bulixengine.core.dom.parser.HtmlParser;
+import io.github.bulixengine.extension.AttributeBehaviors;
+import io.github.bulixengine.extension.BehaviorFactory;
+import io.github.bulixengine.extension.ElementBehavior;
+import io.github.bulixengine.extension.ElementDefinitions;
+import io.github.bulixengine.extension.ElementSpec;
+import io.github.bulixengine.extension.ElementTemplate;
+import io.github.bulixengine.extension.Extension;
+import io.github.bulixengine.extension.ExtensionContext;
+import io.github.bulixengine.extension.ExtensionServices;
+import io.github.bulixengine.extension.ExtensionStyles;
+import io.github.bulixengine.extension.ImageReference;
+import io.github.bulixengine.host.ViewExtensions;
+import io.github.bulixengine.web.Element;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * 拡張（{@link Extension}）を明示して入れる（計画書 PUBLIC_API_DESIGN の M6f-5A）: 拡張の {@code install} を入れる順に 1 回ずつ呼び、登録を
+ * 内部の語彙（{@link HostVocabulary}: 要素の定義・展開の規則・利用者の層の CSS・要素の振る舞い）とホストの値の表へ写す。登録は全て手元に
+ * 溜め、全ての拡張が終わってから 1 つの値にするので、途中で失敗すれば何も残らない。旧 {@code ElementProvider → ApiSpiBridge →
+ * HostElementProvider} の {@code ServiceLoader} による自動の登録（クラスパスにあるだけで全ての面に効いた）の後継。
+ *
+ * <p><b>重なり</b>: タグ（他の拡張・ホストの語彙・エンジンの標準の要素）、振る舞いの属性、ホストの値の型が重なれば、両方の提供元を示す
+ * {@link IllegalStateException}。</p>
+ */
+public final class ExtensionInstaller {
+    private ExtensionInstaller() {}
+
+    /** HTML の独自要素の名前に使えない、予約された名前（HTML §4.13.3 valid custom element name）。 */
+    private static final Set<String> RESERVED = Set.of("annotation-xml", "color-profile", "font-face", "font-face-src", "font-face-uri",
+            "font-face-format", "font-face-name", "missing-glyph");
+
+    /**
+     * 入れた結果: ホストの語彙に拡張の登録を重ねた語彙と、ビューの読み口（{@link ViewExtensions}）。
+     */
+    public record Installed(HostVocabulary vocabulary, List<Extension> installed, Map<Class<?>, Object> services)
+            implements ViewExtensions {
+        public static final Installed NONE = new Installed(HostVocabulary.EMPTY, List.of(), Map.of());
+
+        public Installed {
+            installed = List.copyOf(installed);
+            services = Map.copyOf(services);
+        }
+
+        @Override
+        public <T> Optional<T> find(Class<T> type) {
+            Objects.requireNonNull(type, "type");
+            Object v = services.get(type);
+            return v == null ? Optional.empty() : Optional.of(type.cast(v));
+        }
+    }
+
+    /** {@code extensions} を入れる順に入れ、ホストの語彙 {@code base} に重ねる。重なりや拡張の例外ならそのまま投げる（何も残さない）。 */
+    public static Installed install(List<Extension> extensions, HostVocabulary base) {
+        Objects.requireNonNull(base, "base");
+        if (extensions.isEmpty()) return new Installed(base, List.of(), Map.of());
+        Staging st = new Staging(base);
+        for (Extension e : extensions) {
+            Context ctx = new Context(st, Objects.requireNonNull(e, "extension"));
+            try {
+                e.install(ctx);
+            } finally {
+                ctx.closed = true;
+            }
+            for (Spec s : ctx.open) {
+                if (!s.registered) throw new IllegalStateException(ctx.name + " が define(\"" + s.tag + "\") を register() していない");
+            }
+        }
+        return new Installed(st.build(), extensions, st.services);
+    }
+
+    /** 拡張の名前（重なりの知らせ）。 */
+    private static String name(Object extension) {
+        return "拡張 " + extension.getClass().getName();
+    }
+
+    /** 全ての拡張の登録を溜める（最後に 1 つの語彙にする）。 */
+    private static final class Staging {
+        final HostVocabulary base;
+        /** タグ → 登録した提供元。 */
+        final Map<String, String> tags = new LinkedHashMap<>();
+        final Map<String, ElementDefinition> elements = new LinkedHashMap<>();
+        final Map<String, TagMacro> macros = new LinkedHashMap<>();
+        final Map<String, ElementReactions.Binding> byTag = new LinkedHashMap<>();
+        final Map<String, ElementReactions.Binding> byAttribute = new LinkedHashMap<>();
+        final Map<Class<?>, Object> services = new LinkedHashMap<>();
+        final Map<Class<?>, String> serviceOrigins = new LinkedHashMap<>();
+        final StringBuilder sheets = new StringBuilder();
+
+        Staging(HostVocabulary base) {
+            this.base = base;
+            for (String t : base.elements().keySet()) tags.put(t, "ホストの語彙");
+            for (String t : base.tagMacros().keySet()) tags.put(t, "ホストの語彙");
+            for (String t : base.behaviors().byTag().keySet()) tags.put(t, "ホストの語彙");
+            for (var e : base.behaviors().byAttribute().entrySet()) byAttribute.put(e.getKey(), e.getValue());
+            byTag.putAll(base.behaviors().byTag());
+        }
+
+        HostVocabulary build() {
+            HostVocabulary v = base;
+            for (var e : elements.entrySet()) v = v.withElement(e.getKey(), e.getValue());
+            for (var e : macros.entrySet()) v = v.withTagMacro(e.getKey(), e.getValue());
+            v = v.withUserSheet(sheets.toString());
+            if (!byTag.isEmpty() || !byAttribute.isEmpty()) v = v.withBehaviors(new ElementReactions.Table(byTag, byAttribute));
+            return v;
+        }
+    }
+
+    /** 1 つの拡張の {@code install} に渡す口。 */
+    private static final class Context implements ExtensionContext, ElementDefinitions, AttributeBehaviors, ExtensionStyles, ExtensionServices {
+        final Staging st;
+        final String name;
+        final List<Spec> open = new ArrayList<>();
+        boolean closed;
+
+        Context(Staging st, Extension extension) {
+            this.st = st;
+            this.name = name(extension);
+        }
+
+        private void live() {
+            if (closed) throw new IllegalStateException(name + " の install が終わった後に登録の口を使った");
+        }
+
+        @Override public ElementDefinitions elements() { live(); return this; }
+        @Override public AttributeBehaviors behaviors() { live(); return this; }
+        @Override public ExtensionStyles styles() { live(); return this; }
+        @Override public ExtensionServices services() { live(); return this; }
+
+        @Override
+        public ElementSpec define(String tag) {
+            live();
+            Spec s = new Spec(this, checkTag(tag));
+            open.add(s);
+            return s;
+        }
+
+        @Override
+        public void register(String attribute, BehaviorFactory factory) {
+            live();
+            Objects.requireNonNull(factory, "factory");
+            String a = Objects.requireNonNull(attribute, "attribute").toLowerCase(Locale.ROOT);
+            if (!a.startsWith("data-") || a.length() == 5) {
+                throw new IllegalArgumentException(name + ": 振る舞いの属性は data- で始める（標準の属性の意味を変えない）: " + attribute);
+            }
+            ElementReactions.Binding prior = st.byAttribute.get(a);
+            if (prior != null) throw conflict("属性 " + a + " の振る舞い", prior.origin(), name);
+            st.byAttribute.put(a, new ElementReactions.Binding(adapt(factory), Set.of(a), name));
+        }
+
+        @Override
+        public void addUserSheet(String css) {
+            live();
+            Objects.requireNonNull(css, "css");
+            if (!css.isBlank()) st.sheets.append(css).append('\n');
+        }
+
+        @Override
+        public <T> void provide(Class<T> type, T service) {
+            live();
+            Objects.requireNonNull(type, "type");
+            Objects.requireNonNull(service, "service");
+            if (!type.isInstance(service)) throw new IllegalArgumentException(name + ": " + service.getClass().getName() + " は " + type.getName() + " でない");
+            String prior = st.serviceOrigins.get(type);
+            if (prior != null) throw conflict("ホストの値 " + type.getName(), prior, name);
+            st.services.put(type, service);
+            st.serviceOrigins.put(type, name);
+        }
+
+        private String checkTag(String tag) {
+            Objects.requireNonNull(tag, "tag");
+            if (!validCustomElementName(tag) || RESERVED.contains(tag)) {
+                throw new IllegalArgumentException(name + ": 独自要素の名前は ASCII の小文字で始まり - を含み大文字を含まない（予約された名前を除く）: " + tag);
+            }
+            if (StandardElements.get(tag, null) != null) throw new IllegalArgumentException(name + ": エンジンの標準の要素 " + tag + " は定義し直せない");
+            return tag;
+        }
+    }
+
+    /** HTML §4.13.3 の valid custom element name（PCENChar は ASCII の外を許し、ASCII では小文字・数字・{@code - . _}）。 */
+    static boolean validCustomElementName(String tag) {
+        if (tag.isEmpty() || tag.charAt(0) < 'a' || tag.charAt(0) > 'z' || tag.indexOf('-') < 0) return false;
+        for (int i = 0; i < tag.length(); i++) {
+            char c = tag.charAt(i);
+            if (c >= 0x80) continue;
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.' || c == '_')) return false;
+        }
+        return true;
+    }
+
+    private static IllegalStateException conflict(String what, String prior, String now) {
+        return new IllegalStateException(what + " は " + prior + " が登録済み（" + now + " と重なる）");
+    }
+
+    /** 独自要素 1 つの定義。 */
+    private static final class Spec implements ElementSpec {
+        final Context ctx;
+        final String tag;
+        ElementTemplate template;
+        ImageReference image;
+        BehaviorFactory behavior;
+        Set<String> observed = Set.of();
+        boolean registered;
+
+        Spec(Context ctx, String tag) {
+            this.ctx = ctx;
+            this.tag = tag;
+        }
+
+        private void open() {
+            ctx.live();
+            if (registered) throw new IllegalStateException(ctx.name + ": " + tag + " は register() 済み");
+        }
+
+        @Override
+        public ElementSpec expand(ElementTemplate template) {
+            open();
+            if (image != null) throw new IllegalStateException(ctx.name + ": " + tag + " に expand と image は同時に使えない");
+            this.template = Objects.requireNonNull(template, "template");
+            return this;
+        }
+
+        @Override
+        public ElementSpec image(ImageReference reference) {
+            open();
+            if (template != null) throw new IllegalStateException(ctx.name + ": " + tag + " に expand と image は同時に使えない");
+            this.image = Objects.requireNonNull(reference, "reference");
+            return this;
+        }
+
+        @Override
+        public ElementSpec behavior(BehaviorFactory factory, String... observedAttributes) {
+            open();
+            this.behavior = Objects.requireNonNull(factory, "factory");
+            Set<String> o = new java.util.LinkedHashSet<>();
+            for (String a : observedAttributes) o.add(Objects.requireNonNull(a, "observedAttributes").toLowerCase(Locale.ROOT));
+            this.observed = Set.copyOf(o);
+            return this;
+        }
+
+        @Override
+        public void register() {
+            open();
+            if (template != null && behavior != null) {
+                throw new IllegalStateException(ctx.name + ": " + tag + " は展開する（expand）か要素を残して振る舞いを結ぶ（behavior）かのどちらか");
+            }
+            Staging st = ctx.st;
+            String prior = st.tags.get(tag);
+            if (prior != null) throw conflict("タグ " + tag, prior, ctx.name);
+            st.tags.put(tag, ctx.name);
+            if (image != null) st.elements.put(tag, ElementDefinition.host(tag, imagePainter(image)));
+            if (template != null) st.macros.put(tag, macro(template));
+            if (behavior != null) st.byTag.put(tag, new ElementReactions.Binding(adapt(behavior), observed, ctx.name));
+            registered = true;
+        }
+    }
+
+    /** 画像として描く置換要素の差し込み。 */
+    private static CustomElementPainter imagePainter(ImageReference reference) {
+        return new CustomElementPainter() {
+            @Override public ReplacedKind kind() { return ReplacedKind.IMAGE_LIKE; }
+            @Override public String resolveSrc(Map<String, String> attrs, String src) {
+                String r = reference.resolve(java.util.Collections.unmodifiableMap(attrs), src == null ? "" : src);
+                return r == null ? "" : r;
+            }
+        };
+    }
+
+    /** 展開の規則（文字列の断片を解析し、元の要素の場所へ差し込む節の列にする）。 */
+    private static TagMacro macro(ElementTemplate t) {
+        return source -> {
+            String html = t.expand(java.util.Collections.unmodifiableMap(source.attributesCopy()), source.getInnerHTML());
+            if (html == null) return null;
+            HtmlNode root = HtmlParser.parseFragment(html, "div");
+            List<HtmlNode> out = new ArrayList<>();
+            for (HtmlNode child : new ArrayList<>(root.children())) out.add(child.cloneNode(true));
+            return out;
+        };
+    }
+
+    /** 公開の振る舞いを内部の口へ（要素の節は公開の {@link Element}）。 */
+    private static ElementReactions.Factory adapt(BehaviorFactory factory) {
+        return node -> {
+            ElementBehavior b = factory.create((Element) node);
+            if (b == null) return null;
+            return new ElementReactions.Behavior() {
+                @Override public void connected() { b.connected(); }
+                @Override public void attributeChanged(String name, String oldValue, String newValue) { b.attributeChanged(name, oldValue, newValue); }
+                @Override public void disconnected() { b.disconnected(); }
+            };
+        };
+    }
+}
