@@ -1,0 +1,289 @@
+package io.github.bulixengine.core;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * M8-3（決定 DA・DC。計画書 §1.4 ②③④①）: レイアウトと描画の境界の番人が数える式と、ファイルごとの上限の表
+ * （{@code boundary-ceilings.txt}）。どれも M8-5・M8-8・M8-9・M9-3 で 0 にする式で、今ある読み手は上限として残し（増やさない。減ったら
+ * 下げる）、表に無いファイル（新しいクラス）は 0 でなければならない。{@code -Dratchet.update=true} で表を今の数へ書き直す。
+ * <ul>
+ *   <li>{@link Guard#PHYSICAL_STYLE}: レイアウトがスタイルの物理の辺・寸法（{@code BoxGeomStyle} の余白・パディング・枠線・寸法・inset）と
+ *       物理の事実（{@code StyleFacts} の {@code widthAuto}・{@code marginLeftAuto} ほか）を読む。論理の読み口 {@code LogicalBox} と、
+ *       許した境界（横書きの速い道 {@code BoxGeometry}・アンカーの入口 {@code AnchorLogical}）の外では読まない</li>
+ *   <li>{@link Guard#OVERFLOW_BYPASS}: {@code box.overflowX/Y} を直に読む（paint containment を {@code overflow: clip} へ正規化した
+ *       {@code facts.overflowX/Y} を迂回する）。境界の内でも数える</li>
+ *   <li>{@link Guard#PRIOR_WITHOUT_PSEUDO}: 前の断片を DOM の節の同一性だけで見つける（{@code f.box.node == box.node}）。同じ要素の
+ *       {@code ::before}・{@code ::after}・{@code ::marker} の箱を取り違えるので、擬似要素の種類も照らす</li>
+ *   <li>{@link Guard#CSS_STRING_PARSE}: レイアウトと描画が CSS の値を文字列から読み直す式（数の解析・分割・正規表現・語の照合・
+ *       {@code CssSyntax}・{@code LengthResolver.compile}）。値は型付きの群で持つ（決定 DB）</li>
+ *   <li>{@link Guard#DECLARATION_RETOKENIZE}: 宣言の前処理・展開・確かめの経路（M8-4 ①）が字句を読み直す式（{@code CssSyntax} の字句解析・
+ *       {@code ParsedValue.parse}・宣言の値の書き戻し {@code valueText()}）。値は解析で読んだ {@code ParsedValue} のまま通す。残るのは
+ *       字句しか無い入口（ホストが直に書いた表・{@code var()} を置き換えた値・{@code @supports} と CSSOM）だけ</li>
+ *   <li>{@link Guard#UNIT_TABLE}: 単位の名前の照合（{@code endsWith("rem")}・{@code case "px"} ほか）。単位の表は {@code CssUnits} の 1 か所で
+ *       （決定 DB）、写しの表は {@code em}・{@code rem} を決め打ちにしたり単位を欠いたりする（計画書 §1.5 ⑦）</li>
+ *   <li>{@link Guard#BASELINE_SHAPE}: 描画・はみ出しの計算・ホストの編集の重ね描き（{@code common}）の中の、ascent と descent を半分にして縦に置く式の形（名前に依らない。§1.5 ⑩）。
+ *       ベースラインの規則は {@code Baselines} の 1 か所で、描画は行の片と部品の断片に記録した位置を読む（M8-8 ⑤ で 0）</li>
+ *   <li>{@link Guard#PHYSICAL_OUT}: レイアウトが出力を物理の枠へ写す式（{@code WritingModeConverter} の物理の矩形・辺・座標）。物理へは描画の
+ *       出口（{@code SceneEmitter}）が写す（決定 DA。§1.5 ⑩: 以前はアンカーのスクロール追従の矩形と切り出した断片の辺の印がレイアウトで写した）。
+ *       許した境界は流れの外の箱の余白を出口へ物理の辺で渡す {@code AnchorPlacement} の 1 か所</li>
+ * </ul>
+ *
+ * <p>M8-8 ①: 次の番人は名前の綴りでなく、コンパイルしたクラスの定数プールの型の参照で数える（{@link ClassRefs}。局所の名前・別名・
+ * 補助を通しても持ち主の型で数える。§1.5 ⑤⑦）。数はファイルごとの参照する別々のメンバーの数。</p>
+ * <ul>
+ *   <li>{@link Guard#DOM_READ}: 描画（{@code core/paint}）とレイアウト（{@code core/layout}）が DOM（{@code core.dom}・{@code org.w3c.dom}）の型のメンバーを読む・呼ぶ・作る。
+ *       要素の定義（{@link #ELEMENT_DEFINITIONS}）と、{@link Guard#DOM_TAG} が数える要素の名前の読みは除く。M8-8 ② で 0。M9-3D（決定 DN）で
+ *       節の同一性の札（{@code HtmlNode#key}・{@code #nodeId}・{@code #paintHandle}・{@code #scrollContentKey}・{@code #isPseudoNode}）の例外を
+ *       外した（以前は「不変の札」として数えず、確定したフレームが描くたびに生きた節の番号と鍵を読み、フレームの後の DOM の変更が古いフレームに
+ *       現れた。番号と鍵は箱が写した {@code BoxNode#number}・{@code #key()} を読む）</li>
+ *   <li>{@link Guard#DOM_TAG}: 要素の名前（{@code HtmlNode#tag}）と節から引く要素の定義（{@code HtmlNode#definition}・{@code #is}・{@code ElementRegistry}）の読み。M9-3C で 0（描画は箱の木が
+ *       写した値を読む）</li>
+ *   <li>{@link Guard#CSS_HELPER}: 描画とレイアウトが、文字列を受け取る {@code core.css}・{@code core.media} のメソッドを呼ぶ（CSS の値を補助を
+ *       通して読み直す。名前の綴りで見る {@link Guard#CSS_STRING_PARSE} は補助の中を数えない）。値の読みでない口（{@link #NOT_VALUE_READS}）は除く</li>
+ * </ul>
+ */
+final class BoundaryGuards {
+    private BoundaryGuards() {}
+
+    static final String TABLE = "boundary-ceilings.txt";
+
+    private static final String HEADER = "# BoundaryGuards の上限（M8-3。形式: 番人/ファイル | 上限）。増やさない。0 にしたら行を消す\n"
+            + "# physical・overflow・prior-node は M8-5 ①③ で 0 にした（行は無い。新しい読み手は 0 でなければならない）\n"
+            + "# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3・M9-4 で 0。行は無い。名前の重なっていた OutOfFlow#route・#reusableFor と字の Character.toLowerCase は数えない）\n"
+            + "# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）\n"
+            + "# M8-8 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:\n"
+            + "#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin・AnimationParser を 0。残りは割合の % の字句・数式の関数名・SVG・canvas・補間の M9）\n"
+            + "#   physical-out: レイアウトが出力を物理の枠へ写す WritingModeConverter の口（M8-8 ⑤。許した境界は AnchorPlacement の余白の 1 か所）\n"
+            + "#   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）\n"
+            + "#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（dom-tag を除く。M8-8 ② で 0。M9-3D で節の同一性の札の例外も外した）\n"
+            + "#   dom-tag: 要素の名前と節から引く要素の定義の読み（M9-3C で 0。箱の def を読む）\n"
+            + "#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。M9-4 ③ でキーフレーム・緩急を型付きにして 0。行は無い）";
+
+    private static final String PHYS = "(?:(?:margin|padding|border)(?:Top|Right|Bottom|Left)(?:Width|Style|Color)?|width|height|minWidth|maxWidth"
+            + "|minHeight|maxHeight|top|right|bottom|left)";
+    private static final Pattern BOX_PHYS = Pattern.compile("\\.box\\." + PHYS + "\\b(?!\\s*\\()");
+    private static final Pattern FACTS_PHYS = Pattern.compile("\\.facts\\.(?:definiteWidth|definiteHeight|widthAuto|heightAuto|widthPercent"
+            + "|heightPercent|marginLeftAuto|marginRightAuto|autoMargin[TRBL])\\b");
+    /** 局所の名前に {@code st.box} を受けた式（{@code var b = st.box;}）。その名前の物理の欄も数える。 */
+    private static final Pattern BOX_LOCAL = Pattern.compile("(?:var|BoxGeomStyle)\\s+(\\w+)\\s*=\\s*[\\w.()]*\\.box\\s*;");
+    private static final Pattern OVERFLOW = Pattern.compile("\\.box\\.overflow[XY]\\b");
+    private static final Pattern PRIOR_NODE = Pattern.compile("\\.node\\s*==\\s*[\\w.\\[\\]()]*\\.node\\b");
+    private static final Pattern PARSE = Pattern.compile("Float\\.parseFloat|Double\\.parseDouble|Integer\\.parseInt|\\.split\\(|Pattern\\.compile"
+            + "|\\.matches\\(|\\.replaceAll\\(|\\.replace\\(\"|LengthResolver\\.compile|\\bCssSyntax\\.|(?<!Character)\\.toLowerCase\\(|\\.startsWith\\(\""
+            + "|\\.endsWith\\(\"|\\.equals\\(\"|\\.contains\\(\"|\\.indexOf\\(\"|equalsIgnoreCase\\(|\\.trim\\(\\)|\\.strip\\(\\)");
+
+    private static final Pattern RETOKENIZE = Pattern.compile("\\bCssSyntax\\.(?:tokenize|parseComponentValues|parseDeclarationList|words)\\("
+            + "|\\bParsedValue\\.parse\\(|\\.valueText\\(\\)");
+
+    private static final String UNIT = "(?:px|em|rem|vw|vh|vmin|vmax|pt|pc|cm|mm|in|q|deg|rad|grad|turn|s|ms|ch|ex|lh|rlh|cqw|cqh|cqi|cqb|dpi|dppx"
+            + "|dpcm|x|%)";
+    /** 単位の名前の照合（文字列を残した本文で数える）。 */
+    private static final Pattern UNIT_MATCH = Pattern.compile("(?:endsWith|equals|equalsIgnoreCase|regionMatches)\\(\"" + UNIT + "\"\\)"
+            + "|case\\s+\"" + UNIT + "\"(?:\\s*,\\s*\"" + UNIT + "\")*\\s*(?:->|:)");
+    /**
+     * 書体の ascent と descent（{@code .ascent(}・{@code .descent(} の呼び出しと、それを受けた局所の名前。局所の名前は何でもよい）を同じ行で
+     * 使い、半分にする式（{@code (h + ascent - descent) / 2} の形）。
+     */
+    /** レイアウトから物理の枠へ写す {@code WritingModeConverter} の口（論理への写し {@code logicalX/Y}・{@code between} は数えない）。 */
+    private static final Pattern PHYSICAL_MAP = Pattern.compile("\\bWritingModeConverter\\.(?:rect|physicalEdges|x|y|width|height)\\(");
+    private static final Pattern ASCENT_SOURCE = Pattern.compile("(\\w+)\\s*=\\s*[\\w.()]*\\.ascent\\("),
+            DESCENT_SOURCE = Pattern.compile("(\\w+)\\s*=\\s*[\\w.()]*\\.descent\\("),
+            HALF = Pattern.compile("/\\s*2(?:\\.0)?[fd]?\\b|\\*\\s*0?\\.5[fd]?\\b|>>\\s*1\\b");
+
+    /**
+     * 要素の定義（{@code core.dom.element}。M9-3C・決定 DM）。箱を作るときに引いて箱へ写した不変の値（役割・置換の種類・部品・ホストの差し込み）で、
+     * 生きた DOM の値を持たない。{@link Guard#DOM_READ}・{@link Guard#DOM_TAG} の外（描画・レイアウトは要素の名前の代わりにこれを読む）。
+     */
+    static final String ELEMENT_DEFINITIONS = "io/github/bulixengine/core/dom/element/";
+
+    /** 文字列を受け取るが CSS の値を読まない口（{@link Guard#CSS_HELPER} の外）: null の代わりの値・プロパティの名前の引き・媒体の URL と要素の id。 */
+    static final Set<String> NOT_VALUE_READS = Set.of("Style#or", "PropertyRegistry#motionChannel", "VideoPlayer#<init>", "MediaControls#sync",
+            "MediaControls#pending");
+
+    private static final String DOM_PKG = "io/github/bulixengine/core/dom/";
+
+    /** 宣言の前処理・展開・確かめの経路のファイル（{@link Guard#DECLARATION_RETOKENIZE}）。 */
+    private static final List<String> DECLARATION_PATH = List.of("core/css/CompiledDeclarations.java", "core/css/Shorthands.java",
+            "core/css/ShorthandExpanders.java", "core/css/ShorthandWords.java", "core/css/LayerShorthands.java",
+            "core/css/AlignShorthands.java", "core/css/LogicalProperties.java", "core/css/DeclarationMemo.java", "core/css/CssParser.java",
+            "core/css/InlineDeclarations.java", "core/css/PresentationalHints.java");
+
+    enum Guard {
+        PHYSICAL_STYLE("physical", List.of("core/layout"), Set.of("core/layout/fragment/LogicalBox.java",
+                "core/layout/fragment/BoxGeometry.java", "core/layout/fragment/AnchorLogical.java")),
+        OVERFLOW_BYPASS("overflow", List.of("core/layout", "core/box"), Set.of()),
+        PRIOR_WITHOUT_PSEUDO("prior-node", List.of("core/layout", "core/box"), Set.of()),
+        CSS_STRING_PARSE("css-parse", List.of("core/layout", "core/paint"), Set.of()),
+        DECLARATION_RETOKENIZE("retokenize", DECLARATION_PATH, Set.of()),
+        UNIT_TABLE("unit-table", List.of("core", "common", "api"), Set.of("core/kernel/style/CssUnits.java")),
+        PHYSICAL_OUT("physical-out", List.of("core/layout"), Set.of("core/layout/fragment/WritingModeConverter.java")),
+        BASELINE_SHAPE("baseline-shape", List.of("core/paint", "core/layout/fragment/ScrollableOverflow.java", "common"), Set.of()),
+        DOM_READ("dom-read", List.of("core/paint", "core/layout"), Set.of()),
+        DOM_TAG("dom-tag", List.of("core/paint", "core/layout"), Set.of()),
+        CSS_HELPER("css-helper", List.of("core/paint", "core/layout"), Set.of());
+
+        final String key;
+        final List<String> roots;
+        final Set<String> allowed;
+
+        Guard(String key, List<String> roots, Set<String> allowed) {
+            this.key = key;
+            this.roots = roots;
+            this.allowed = allowed;
+        }
+
+        /** コンパイルしたクラスの型の参照で数える番人か（{@link #count(ClassRefs.Refs)}）。 */
+        boolean byClass() {
+            return this == DOM_READ || this == DOM_TAG || this == CSS_HELPER;
+        }
+
+        /** 文字列の中身を残した本文で数える番人か。 */
+        boolean keepsStrings() {
+            return this == UNIT_TABLE;
+        }
+
+        /** 1 つのソースのファイルのクラスが参照する、番人の数える別々のメンバー。 */
+        List<String> members(ClassRefs.Refs refs) {
+            List<String> out = new ArrayList<>();
+            for (ClassRefs.Member m : refs.members()) {
+                String b = m.brief();
+                boolean hit = switch (this) {
+                    case DOM_READ -> (m.owner().startsWith(DOM_PKG) || m.owner().startsWith("org/w3c/dom/"))
+                            && !m.owner().startsWith(ELEMENT_DEFINITIONS) && !tagRead(m);
+                    case DOM_TAG -> m.owner().startsWith(DOM_PKG) && tagRead(m);
+                    case CSS_HELPER -> !m.field() && (m.owner().startsWith("io/github/bulixengine/core/css/")
+                            || m.owner().startsWith("io/github/bulixengine/core/media/"))
+                            && m.descriptor().substring(0, m.descriptor().indexOf(')')).contains("Ljava/lang/String;")
+                            && !NOT_VALUE_READS.contains(b);
+                    default -> false;
+                };
+                if (hit && !out.contains(b)) out.add(b);
+            }
+            return out;
+        }
+
+        private static boolean tagRead(ClassRefs.Member m) {
+            return m.brief().equals("HtmlNode#tag") || m.brief().equals("HtmlNode#definition") || m.brief().equals("HtmlNode#is")
+                    || m.owner().endsWith("/ElementRegistry");
+        }
+
+        /** 1 つのファイルの本文（注釈と文字列の中身を除いた）の中の数。 */
+        int count(String code) {
+            return switch (this) {
+                case PHYSICAL_STYLE -> {
+                    int n = hits(BOX_PHYS, code) + hits(FACTS_PHYS, code);
+                    Set<String> locals = new LinkedHashSet<>();
+                    Matcher m = BOX_LOCAL.matcher(code);
+                    while (m.find()) locals.add(m.group(1));
+                    for (String l : locals) n += hits(Pattern.compile("\\b" + Pattern.quote(l) + "\\." + PHYS + "\\b(?!\\s*\\()"), code);
+                    yield n;
+                }
+                case OVERFLOW_BYPASS -> hits(OVERFLOW, code);
+                case PRIOR_WITHOUT_PSEUDO -> {
+                    int n = 0;
+                    for (String line : code.split("\\R")) if (PRIOR_NODE.matcher(line).find() && !line.contains("pseudo")) n++;
+                    yield n;
+                }
+                case CSS_STRING_PARSE -> hits(PARSE, code);
+                case DECLARATION_RETOKENIZE -> hits(RETOKENIZE, code);
+                case UNIT_TABLE -> hits(UNIT_MATCH, code);
+                case PHYSICAL_OUT -> hits(PHYSICAL_MAP, code);
+                case BASELINE_SHAPE -> {
+                    Pattern asc = metric(ASCENT_SOURCE, "ascent", code), desc = metric(DESCENT_SOURCE, "descent", code);
+                    int n = 0;
+                    for (String line : code.split("\\R")) {
+                        if (asc.matcher(line).find() && desc.matcher(line).find() && HALF.matcher(line).find()) n++;
+                    }
+                    yield n;
+                }
+                case DOM_READ, DOM_TAG, CSS_HELPER -> throw new IllegalStateException(this + " はクラスの参照で数える");
+            };
+        }
+    }
+
+    /** 書体の指標の呼び出し {@code .name(} か、それを受けた局所の名前。 */
+    private static Pattern metric(Pattern source, String name, String code) {
+        StringBuilder alt = new StringBuilder("\\." + name + "\\(");
+        Matcher m = source.matcher(code);
+        while (m.find()) alt.append("|\\b").append(Pattern.quote(m.group(1))).append("\\b");
+        return Pattern.compile(alt.toString());
+    }
+
+    private static int hits(Pattern p, String code) {
+        int n = 0;
+        Matcher m = p.matcher(code);
+        while (m.find()) n++;
+        return n;
+    }
+
+    /** {@code main}（{@code …/bulixengine}）の下の、番人の範囲のファイルごとの数（0 は除く。鍵は {@code main} からの相対パス）。 */
+    static Map<String, Integer> measure(Guard g, Path main) throws IOException {
+        if (g.byClass()) return measureClasses(g, ClassRefs.mainClasses());
+        Map<String, Integer> out = new TreeMap<>();
+        for (String r : g.roots) {
+            Path root = main.resolve(r);
+            if (!Files.isDirectory(root) && !Files.isRegularFile(root)) continue;
+            for (Path f : Files.isRegularFile(root) ? List.of(root) : RatchetSupport.javaFiles(root)) {
+                String rel = RatchetSupport.rel(main, f);
+                if (g.allowed.contains(rel)) continue;
+                int n = g.count(RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), g.keepsStrings()));
+                if (n > 0) out.put(rel, n);
+            }
+        }
+        return out;
+    }
+
+    /** 型の参照で数える番人の、クラスの出力（根の場所か jar）の下のソースのファイルごとの数（鍵は {@code core/paint/X.java} の形）。 */
+    static Map<String, Integer> measureClasses(Guard g, Path classes) throws IOException {
+        Map<String, Integer> out = new TreeMap<>();
+        for (String r : g.roots) {
+            for (var e : ClassRefs.scan(classes, "io/github/bulixengine/" + r).entrySet()) {
+                if (g.allowed.contains(e.getKey())) continue;
+                int n = g.members(e.getValue()).size();
+                if (n > 0) out.put(e.getKey(), n);
+            }
+        }
+        return out;
+    }
+
+    /** 表の上限と今の数を比べた違反（増えた・表に無いファイル・減ったのに上限を下げていない）。 */
+    static List<String> check(Guard g, Map<String, Integer> now, Map<String, Integer> ceilings) {
+        List<String> bad = new ArrayList<>();
+        Set<String> files = new LinkedHashSet<>(now.keySet());
+        files.addAll(ceilings.keySet());
+        for (String f : files) {
+            int n = now.getOrDefault(f, 0), c = ceilings.getOrDefault(f, 0);
+            if (n > c) bad.add(f + ": " + n + " 件（上限 " + c + "）— 新しい読み手を足さない");
+            else if (n < c) bad.add(f + ": " + n + " 件に減った（上限 " + c + " を下げる。-Dratchet.update=true）");
+        }
+        return bad;
+    }
+
+    /** 表の 1 つの番人の上限（{@code 番人/ファイル | 上限}）。 */
+    static Map<String, Integer> ceilings(Guard g) throws IOException {
+        Map<String, Integer> out = new TreeMap<>();
+        for (var e : RatchetSupport.read(RatchetSupport.table(TABLE), 2).entrySet()) {
+            String k = e.getKey();
+            if (k.startsWith(g.key + "/")) out.put(k.substring(g.key.length() + 1), Integer.parseInt(e.getValue()[0]));
+        }
+        return out;
+    }
+
+    /** 全ての番人の今の数で表を書き直す（{@code -Dratchet.update=true}）。 */
+    static void update(Path main) throws IOException {
+        List<String> rows = new ArrayList<>();
+        for (Guard g : Guard.values()) for (var e : measure(g, main).entrySet()) rows.add(g.key + "/" + e.getKey() + " | " + e.getValue());
+        RatchetSupport.write(RatchetSupport.table(TABLE), HEADER, rows);
+    }
+}

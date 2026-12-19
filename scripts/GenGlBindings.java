@@ -17,7 +17,7 @@ import org.w3c.dom.NodeList;
  * （{@code :core-desktop} の {@code desktop.gl.GlFunctions}）を生成する。
  *
  * <p>実行: {@code java scripts/GenGlBindings.java scripts/khronos/gl.xml scripts/khronos/gl-functions.txt
- * core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/gl/GlFunctions.java}</p>
+ * core-desktop/src/main/java/io/github/bulixengine/desktop/gl/GlFunctions.java}</p>
  *
  * <p>{@code gl.xml} は KhronosGroup/OpenGL-Registry の {@code 6af574a14089ccfee87efe230ebcdd8742859813} の {@code xml/gl.xml}
  * （Apache-2.0）。使う関数の一覧は {@code gl-functions.txt}。生成物は手で直さない（{@code GlFunctionsTest} が生成し直して比べる）。</p>
@@ -30,7 +30,7 @@ import org.w3c.dom.NodeList;
 public final class GenGlBindings {
     private GenGlBindings() {}
 
-    private static final String PACKAGE = "com.nishiyu.enderframelib.desktop.gl";
+    private static final String PACKAGE = "io.github.bulixengine.desktop.gl";
     private static final String REGISTRY_COMMIT = "6af574a14089ccfee87efe230ebcdd8742859813";
 
     /** C の型の名前 → {Java の型, FFM の配置}。 */

@@ -7,6 +7,7 @@ plugins {
 }
 
 group = engine_group_id
+ext.jpmsName = 'io.github.bulixengine.core'
 version = engine_version
 
 base {
@@ -22,6 +23,9 @@ java {
 tasks.withType(Jar).configureEach {
     from(rootProject.files('LICENSE', 'NOTICE')) { into 'META-INF' }
 }
+
+// JPMS の名前（計画書 M6a-4。明示のモジュールにするのは M6f-1 で公開パッケージを決めた後）
+tasks.named('jar') { manifest.attributes('Automatic-Module-Name': project.ext.jpmsName) }
 
 tasks.withType(Javadoc).configureEach {
     options.encoding = 'UTF-8'
@@ -49,8 +53,9 @@ dependencies {
     api 'org.jetbrains:annotations:24.1.0'
     api 'org.slf4j:slf4j-api:2.0.9'
     api 'it.unimi.dsi:fastutil:8.5.12'
-    api 'org.joml:joml:1.10.5'
-    api 'com.google.code.gson:gson:2.10.1' // Minecraft 1.21.1 が持つ版と同じ（glTF の読み込み。設定の EnderConfigManager は M6a-3 で MOD へ移した）
+    // glTF の読み込みだけが使う内部の依存（公開の型に出さない。M6a-4 で api から implementation へ下げた）。Minecraft 1.21.1 が持つ版と同じ
+    implementation 'com.google.code.gson:gson:2.10.1'
+    testFixturesImplementation 'com.google.code.gson:gson:2.10.1' // 計測の記録（BenchScenarios・TrialRecord）
 
     // LWJGL を持たない（M6b: 書体は純 Java の sfnt の読み取りと塗り。決定 CF の依存 0）。OpenGL・GLFW・Vulkan も持たない（G4）。
     // GPU 実装は :core-gl / :core-vulkan、窓は :core-lwjgl・:core-desktop が提供する
@@ -173,7 +178,7 @@ publishing {
             from components.java
             artifactId = engine_artifact_prefix + '-core'
             pom {
-                name = 'EnderFrameLib Core'
+                name = 'Bulix Core'
                 description = 'High-performance pure-Java HTML/CSS UI and layout engine.'
                 url = 'https://github.com/nishiyu24/EnderFrameLib'
                 licenses {
@@ -238,7 +243,7 @@ tasks.register('runViewer', JavaExec) {
     group = 'application'
     description = 'HTML を GLFW の窓（または --png で画像）に表示する単体ビューア'
     classpath = sourceSets.main.output + configurations.viewerRuntime
-    mainClass = 'com.nishiyu.enderframelib.common.StandaloneViewer'
+    mainClass = 'io.github.bulixengine.common.StandaloneViewer'
     workingDir = rootProject.projectDir
 }
 
@@ -248,7 +253,7 @@ tasks.register('runViewer', JavaExec) {
 //   ./gradlew :core-desktop:runShowcase                                   窓で表示
 //   ./gradlew :core-desktop:runShowcase --args="--png out.png --after 3000"   窓なしで PNG
 // A9: 外部の利用者が api だけで拡張を書けることを示すサンプル（独自タグ 1 つ＋翻訳）。
-// ソースは com.nishiyu.enderframelib.api.* と JDK だけを参照する（ApiSampleTest が検査）。:core の公開物には含めない
+// ソースは io.github.bulixengine.api.* と JDK だけを参照する（ApiSampleTest が検査）。:core の公開物には含めない
 sourceSets {
     apiSample {
         java.srcDir 'src/apiSample/java'
@@ -289,7 +294,7 @@ tasks.register('runUiWatch', JavaExec) {
     group = 'application'
     description = '保存ごとの前後の比較（監視モード）: フォルダの HTML・CSS・台本を見張り、起動時の版と動きを含めて比べて報告を書き直す'
     classpath = sourceSets.demo.output + sourceSets.demo.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.demo.uiwatch.UiWatchApp'
+    mainClass = 'io.github.bulixengine.demo.uiwatch.UiWatchApp'
     workingDir = rootProject.projectDir
     standardInput = System.in
     args((project.findProperty('uiWatch.args') ?: 'core/demo/resources/uiwatch card.html card.script build/ui-watch').toString().split(' ').findAll { !it.isEmpty() })
@@ -324,10 +329,10 @@ tasks.register('profile', JavaExec) {
     group = 'verification'
     description = '本番の経路で段別の所要時間を表にする（PipelineProfileMain）。-Pprofile.jfr=ファイル で JFR も取る'
     classpath = sourceSets.jmh.output + sourceSets.jmh.runtimeClasspath
-    mainClass = project.findProperty('profile.main') ?: 'com.nishiyu.enderframelib.bench.PipelineProfileMain'
+    mainClass = project.findProperty('profile.main') ?: 'io.github.bulixengine.bench.PipelineProfileMain'
     workingDir = rootProject.projectDir
     if (project.hasProperty('profile.sample')) systemProperty 'profile.sample', 'true'
-    if (project.hasProperty('threads')) systemProperty 'enderframe.threads', project.property('threads').toString() // A3: ワーカー数ごとの計測
+    if (project.hasProperty('threads')) systemProperty 'bulix.threads', project.property('threads').toString() // A3: ワーカー数ごとの計測
     if (project.hasProperty('profile.font')) systemProperty 'profile.font', project.property('profile.font').toString() // A2: 実書体での計測
     if (project.hasProperty('profile.stagealloc')) systemProperty 'profile.stagealloc', 'true'
     if (project.hasProperty('profile.jfr')) jvmArgs "-XX:StartFlightRecording=filename=${project.property('profile.jfr')},settings=profile"
@@ -342,13 +347,13 @@ sourceSets {
         java.srcDir 'src/cssgen/java'
     }
 }
-def cssModelDir = file('src/main/java/com/nishiyu/enderframelib/core/css/model')
+def cssModelDir = file('src/main/java/io/github/bulixengine/core/css/model')
 def cssGenOutDir = layout.buildDirectory.dir('generated/sources/css/java/main')
 def generateCssSources = tasks.register('generateCssSources', JavaExec) {
     group = 'build'
     description = 'CSS プロパティの宣言の表（src/cssgen）から、登録表・定数・スタイル群・公開の型付き API のソースを生成する'
     classpath = sourceSets.cssgen.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.cssgen.CssSourceGen'
+    mainClass = 'io.github.bulixengine.cssgen.CssSourceGen'
     // エンジンのキーワードの列挙の定数を公開 API の列挙へ写す。入力は相対の道で比べ、引数も作業ディレクトリ（:core）からの相対の道に
     // するので、別の場所に取り出した木でもビルドキャッシュが当たる（M7-6。以前は絶対の道が引数と入力の指紋に入っていた）
     inputs.dir(cssModelDir).withPropertyName('keywordEnums').withPathSensitivity(PathSensitivity.RELATIVE)
@@ -392,14 +397,14 @@ tasks.register('compileShadersSpirv', JavaExec) {
     group = 'build'
     description = 'Glsl.vk450 シェーダーをビルド時に SPIR-V へコンパイル・検証する（shaderc は実行時依存に含めない）'
     dependsOn tasks.named('compileJava'), tasks.named('compileShaderCompilerJava')
-    inputs.files(fileTree('src/main/java/com/nishiyu/enderframelib/core/kernel/gpu/shader'))
+    inputs.files(fileTree('src/main/java/io/github/bulixengine/core/kernel/gpu/shader'))
     inputs.files(sourceSets.shaderCompiler.java)
     outputs.dir(spirvOutDir)
     classpath = sourceSets.shaderCompiler.output +
             files(tasks.named('compileJava').map { it.destinationDirectory }) +
             configurations.compileClasspath +
             configurations.shaderCompilerRuntimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.core.kernel.gpu.shader.compiler.SpirvCompilerMain'
+    mainClass = 'io.github.bulixengine.core.kernel.gpu.shader.compiler.SpirvCompilerMain'
     args = [spirvOutDir.get().asFile.absolutePath]
 }
 sourceSets {
@@ -454,7 +459,7 @@ tasks.register('runCoreOnlySmoke', JavaExec) {
     group = 'verification'
     description = ':core だけのクラスパスで SOFTWARE が動き、GPU / 窓の指定が足すモジュール名つきで失敗することを確かめる'
     classpath = sourceSets.coreOnlySmoke.output + sourceSets.coreOnlySmoke.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.smoke.CoreOnlySmoke'
+    mainClass = 'io.github.bulixengine.smoke.CoreOnlySmoke'
     workingDir = rootProject.projectDir
 }
 tasks.named('check') { dependsOn 'runCoreOnlySmoke' }
@@ -490,7 +495,7 @@ tasks.register('coldStartAb', JavaExec) {
     description = 'コールド起動の交互 A/B: JDK 21 / JDK 25 / JDK 25 + AOT キャッシュ（ColdStartAbMain）'
     dependsOn tasks.named('jar'), jmhJar, tasks.named('testFixturesJar')
     classpath = sourceSets.jmh.output + sourceSets.jmh.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.bench.ColdStartAbMain'
+    mainClass = 'io.github.bulixengine.bench.ColdStartAbMain'
     workingDir = rootProject.projectDir
     def java21 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
     def java25 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
@@ -521,7 +526,7 @@ tasks.register('memoryAndLatencyGate', JavaExec) {
     group = 'verification'
     description = '保持ヒープ（MB）・増分と全再計算の交互 A/B・基準の仕事との比の latency を監視する回帰ゲート（MemoryAndLatencyGate）'
     classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.core.MemoryAndLatencyGate'
+    mainClass = 'io.github.bulixengine.core.MemoryAndLatencyGate'
     workingDir = rootProject.projectDir
     if (project.hasProperty('gate.update')) systemProperty 'gate.update', 'true'
     if (project.hasProperty('gate.stages')) systemProperty 'gate.stages', 'true'
@@ -539,7 +544,7 @@ tasks.register('resourceSoak', JavaExec) {
     group = 'verification'
     description = '資源の予算の長時間試験（M9-2J。既定は注入した時計で 30 分）'
     classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.core.paint.budget.ResourceSoak'
+    mainClass = 'io.github.bulixengine.core.paint.budget.ResourceSoak'
     workingDir = rootProject.projectDir
     maxHeapSize = '1g'
     if (project.hasProperty('soak.minutes')) systemProperty 'soak.minutes', project.property('soak.minutes').toString()
@@ -554,7 +559,7 @@ tasks.register('wptTiers', JavaExec) {
     group = 'verification'
     description = 'WPT の段の分母を WPT の木からかけ、合格の一覧と要約を判定・更新する（WptTierRun）'
     classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.wpt.WptTierRun'
+    mainClass = 'io.github.bulixengine.wpt.WptTierRun'
     workingDir = rootProject.projectDir
     ['wpt.root', 'wpt.jobs', 'wpt.only', 'wpt.diag', 'wpt.platform'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
     if (project.hasProperty('wpt.update')) systemProperty 'wpt.update', 'true'
@@ -566,7 +571,7 @@ tasks.register('wptSmokeSelect', JavaExec) {
     group = 'verification'
     description = 'WPT のスモークの組を段の分母から選び直して複製する（WptSmokeSelect）'
     classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.wpt.WptSmokeSelect'
+    mainClass = 'io.github.bulixengine.wpt.WptSmokeSelect'
     workingDir = rootProject.projectDir
     jvmArgs '-Xmx2g'
     if (project.hasProperty('wpt.root')) systemProperty 'wpt.root', project.property('wpt.root').toString()
@@ -578,7 +583,7 @@ tasks.register('catalogProfile', JavaExec) {
     group = 'verification'
     description = 'デモの CatalogApp のスクロール・開く時間を段ごとに測る（CatalogProfileMain）'
     classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.demo.catalog.CatalogProfileMain'
+    mainClass = 'io.github.bulixengine.demo.catalog.CatalogProfileMain'
     workingDir = rootProject.projectDir
     jvmArgs '-Xmx2g'
     ['catalog.notransition', 'catalog.nopointer', 'catalog.hovermove', 'catalog.items'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
@@ -592,9 +597,9 @@ tasks.register('heapBreakdown', JavaExec) {
     group = 'verification'
     description = 'ビューの保持ヒープの段ごとの内訳（V3HeapBreakdownMain）'
     classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.common.V3HeapBreakdownMain'
+    mainClass = 'io.github.bulixengine.common.V3HeapBreakdownMain'
     workingDir = rootProject.projectDir
-    jvmArgs '-Xmx1g', '-Denderframe.threads=1'
+    jvmArgs '-Xmx1g', '-Dbulix.threads=1'
     ['heap.doc', 'heap.scenario', 'heap.detail'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
 }
 
@@ -606,7 +611,7 @@ tasks.register('costGate', JavaExec) {
     group = 'verification'
     description = '確保量と経路の回数の回帰ゲート（CostGateMain）。時間は見ない'
     classpath = sourceSets.jmh.output + sourceSets.jmh.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.bench.CostGateMain'
+    mainClass = 'io.github.bulixengine.bench.CostGateMain'
     workingDir = rootProject.projectDir
     if (project.hasProperty('costgate.update')) systemProperty 'costgate.update', 'true'
     if (project.hasProperty('costgate.tolerance')) systemProperty 'costgate.tolerance', project.property('costgate.tolerance').toString()
@@ -624,7 +629,7 @@ tasks.register('mutationFuzz', JavaExec) {
     group = 'verification'
     description = '乱数の変更列で増分と全面の一致を調べ、ずれた種を記録する（MutationFuzz）'
     classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.common.MutationFuzz'
+    mainClass = 'io.github.bulixengine.common.MutationFuzz'
     workingDir = rootProject.projectDir
     ['fuzz.seeds', 'fuzz.start'].each { if (project.hasProperty(it)) systemProperty it, project.property(it).toString() }
     if (project.hasProperty('fuzz.record')) systemProperty 'fuzz.record', 'true'
@@ -642,16 +647,18 @@ def verifyPoms = tasks.register('verifyPublishedPoms') {
     def groupPath = engine_group_id.replace('.', '/')
     def ver = engine_version
     doLast {
+        def g = engine_group_id
         def expectedDeps = [
-                'enderframelib-core'       : [],
-                'enderframelib-core-gl'    : ['com.nishiyu.enderframelib:enderframelib-core'],
-                'enderframelib-core-vulkan': ['com.nishiyu.enderframelib:enderframelib-core'],
-                'enderframelib-core-lwjgl' : ['com.nishiyu.enderframelib:enderframelib-core', 'com.nishiyu.enderframelib:enderframelib-core-gl', 'org.lwjgl:lwjgl', 'org.lwjgl:lwjgl-opengl', 'org.lwjgl:lwjgl-glfw'],
-                'enderframelib-core-desktop': ['com.nishiyu.enderframelib:enderframelib-core', 'com.nishiyu.enderframelib:enderframelib-core-gl',
-                                               'com.nishiyu.enderframelib:enderframelib-core-vulkan'],
-        ]
+                'bulix-core'   : [],
+                'bulix-gl'     : ["${g}:bulix-core"],
+                'bulix-vulkan' : ["${g}:bulix-core"],
+                'bulix-lwjgl'  : ["${g}:bulix-core", "${g}:bulix-gl", 'org.lwjgl:lwjgl', 'org.lwjgl:lwjgl-opengl', 'org.lwjgl:lwjgl-glfw'],
+                'bulix-desktop': ["${g}:bulix-core", "${g}:bulix-gl", "${g}:bulix-vulkan"],
+        ].collectEntries { k, v -> [k, v.collect { it.toString() }] }
+        // JPMS の名前（計画書 M6a-4。記録 09 の「M6a の名前」）
+        def jpmsNames = ['bulix-core': 'core', 'bulix-gl': 'gl', 'bulix-vulkan': 'vulkan', 'bulix-lwjgl': 'lwjgl', 'bulix-desktop': 'desktop']
         // :core は GPU・窓のライブラリを依存に持たない（G4）。逆に GPU・窓の POM が持つ
-        def forbiddenInCore = ['lwjgl-opengl', 'lwjgl-glfw', 'lwjgl-vulkan', 'enderframelib-core-gl', 'enderframelib-core-vulkan', 'enderframelib-core-lwjgl']
+        def forbiddenInCore = ['lwjgl-opengl', 'lwjgl-glfw', 'lwjgl-vulkan', 'bulix-gl', 'bulix-vulkan', 'bulix-lwjgl']
         expectedDeps.each { artifact, deps ->
             def dir = new File(repoDir, "${groupPath}/${artifact}/${ver}")
             def pom = new File(dir, "${artifact}-${ver}.pom")
@@ -659,22 +666,34 @@ def verifyPoms = tasks.register('verifyPublishedPoms') {
             ['', '-sources', '-javadoc'].each { suffix ->
                 if (!new File(dir, "${artifact}-${ver}${suffix}.jar").isFile()) throw new GradleException("${artifact}${suffix}.jar が無い")
             }
+            def jar = new java.util.jar.JarFile(new File(dir, "${artifact}-${ver}.jar"))
+            try {
+                def moduleName = jar.manifest?.mainAttributes?.getValue('Automatic-Module-Name')
+                def expectedModule = "io.github.bulixengine.${jpmsNames[artifact]}".toString()
+                if (moduleName != expectedModule) throw new GradleException("${artifact}.jar の Automatic-Module-Name が ${moduleName}（期待は ${expectedModule}）")
+            } finally {
+                jar.close()
+            }
             def xml = new groovy.xml.XmlSlurper().parse(pom)
             def found = xml.dependencies.dependency.collect { "${it.groupId.text()}:${it.artifactId.text()}".toString() }
             deps.each { d ->
                 if (!found.contains(d)) throw new GradleException("${artifact} の POM に依存 ${d} が無い（あるのは ${found}）")
             }
+            // 未使用の joml は持たない（M6a-4）。gson は glTF の内部の依存なので compile の範囲に出さない
+            if (found.any { it.startsWith('org.joml:') }) throw new GradleException("${artifact} の POM に未使用の joml がある: ${found}")
+            def gson = xml.dependencies.dependency.find { it.artifactId.text() == 'gson' }
+            if (gson.size() > 0 && gson.scope.text() != 'runtime') throw new GradleException("${artifact} の POM の gson が runtime でない（${gson.scope.text()}）")
             // GL の描画器は口 GlApi だけで呼び、デスクトップのモジュールは OS を FFM で呼ぶので、LWJGL・JNA を依存に持たない（決定 CF・M6c ③）
             // :core も書体を純 Java で読むので LWJGL を持たない（M6b）
             // Vulkan も FFM でローダを呼ぶので LWJGL を持たない（M6c ⑤）
-            if (artifact == 'enderframelib-core-desktop' || artifact == 'enderframelib-core-gl' || artifact == 'enderframelib-core'
-                    || artifact == 'enderframelib-core-vulkan') {
+            if (artifact != 'bulix-lwjgl') {
                 def bad = found.findAll { f -> f.startsWith('org.lwjgl') || f.startsWith('net.java.dev.jna') }
                 if (!bad.isEmpty()) throw new GradleException("${artifact} の POM に LWJGL・JNA が混ざっている: ${bad}")
             }
-            if (artifact == 'enderframelib-core') {
+            if (artifact == 'bulix-core') {
                 def bad = found.findAll { f -> forbiddenInCore.any { f.endsWith(it) } }
                 if (!bad.isEmpty()) throw new GradleException(":core の POM に GPU・窓の依存が混ざっている: ${bad}")
+                if (gson.size() == 0) throw new GradleException("bulix-core の POM に gson（runtime）が無い")
             }
             ['name', 'description', 'url'].each { f ->
                 if (xml."${f}".text().trim().isEmpty()) throw new GradleException("${artifact} の POM に ${f} が無い")
@@ -689,5 +708,5 @@ tasks.register('verifyPublishedModules', GradleBuild) {
     dependsOn verifyPoms
     dir = rootProject.file('scripts/consumer-check')
     tasks = ['run']
-    startParameter.projectProperties = ['efl.version': engine_version.toString()]
+    startParameter.projectProperties = ['bulix.version': engine_version.toString()]
 }

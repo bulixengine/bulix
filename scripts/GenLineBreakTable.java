@@ -7,10 +7,10 @@ import java.util.Map;
 
 /**
  * 計画書 M8-16: Unicode の {@code LineBreak.txt}（UAX #14 の行分割クラス）から、{@code core.text.LineBreakClasses} が読む
- * 区間の表（{@code core/src/main/resources/com/nishiyu/enderframelib/core/text/line-break.txt}）を生成する。
+ * 区間の表（{@code core/src/main/resources/io/github/bulixengine/core/text/line-break.txt}）を生成する。
  *
  * <p>実行: {@code java scripts/GenLineBreakTable.java scripts/unicode/LineBreak-15.0.0.txt
- * core/src/main/resources/com/nishiyu/enderframelib/core/text/line-break.txt}</p>
+ * core/src/main/resources/io/github/bulixengine/core/text/line-break.txt}</p>
  *
  * <p>{@code LineBreak-15.0.0.txt} は https://www.unicode.org/Public/15.0.0/ucd/LineBreak.txt（Unicode License v3）。版は
  * 実行時の {@code Character}（JDK 21 は Unicode 15.0）に合わせる。生成物は手で直さない（{@code LineBreakClassesTest} が生成し直して比べる）。</p>

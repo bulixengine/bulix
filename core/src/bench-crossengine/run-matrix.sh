@@ -45,7 +45,7 @@ if [ ! -f "$OUT/snap/cp.txt" ]; then
   echo "${CP#;}" > "$OUT/snap/cp.txt"
 fi
 CP="$(cat "$OUT/snap/cp.txt")"
-MAIN=com.nishiyu.enderframelib.bench.FineProfileMain
+MAIN=io.github.bulixengine.bench.FineProfileMain
 
 # fine <ログ> <タグ> <JVM 引数...> -- <シナリオ 文書 フレーム数 バックエンド>
 fine() {
@@ -68,7 +68,7 @@ for stage in $STAGES; do
       : > "$OUT/threads.log"
       for rep in $(seq 1 "$REPS"); do for doc in varied-list-2000 large-list-2000; do for n in 1 2 4 8 default; do
         if [ "$n" = default ]; then fine "$OUT/threads.log" "rep=$rep threads=default" -- fontsize "$doc" 400 gl
-        else fine "$OUT/threads.log" "rep=$rep threads=$n" "-Denderframe.threads=$n" -- fontsize "$doc" 400 gl; fi
+        else fine "$OUT/threads.log" "rep=$rep threads=$n" "-Dbulix.threads=$n" -- fontsize "$doc" 400 gl; fi
       done; done; done ;;
     font)
       : > "$OUT/font.log"
@@ -87,13 +87,13 @@ for stage in $STAGES; do
     pair)
       [ "$REPS" -ge 3 ] || { echo "pair は REPS >= 3（先手を入れ替えた組を 3 組以上）" >&2; exit 2; }
       EXP="$OUT/pair-export"; EXPW="$(cygpath -w "$EXP" 2>/dev/null || echo "$EXP")"
-      java -Dfile.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.CompareRunMain export "$EXPW"
-      SCENARIOS="${PAIR_SCENARIOS:-$(java -cp "$CP" com.nishiyu.enderframelib.bench.CompareRunMain list | tr -d '\r')}"
+      java -Dfile.encoding=UTF-8 -cp "$CP" io.github.bulixengine.bench.CompareRunMain export "$EXPW"
+      SCENARIOS="${PAIR_SCENARIOS:-$(java -cp "$CP" io.github.bulixengine.bench.CompareRunMain list | tr -d '\r')}"
       : > "$OUT/pair.jsonl"
       PNG="$OUT/pair-png"; PNGW="$(cygpath -w "$PNG" 2>/dev/null || echo "$PNG")"
       if [ "${PAIR_CHECK:-1}" != 0 ]; then
         for sc in $SCENARIOS; do
-          java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.CompareRunMain check "$sc" "$PNGW" 2>>"$OUT/pair-err.log" | grep '^CHECK ' >> "$OUT/pair.jsonl"
+          java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp "$CP" io.github.bulixengine.bench.CompareRunMain check "$sc" "$PNGW" 2>>"$OUT/pair-err.log" | grep '^CHECK ' >> "$OUT/pair.jsonl"
           node "$HERE/chrome-check.js" "$EXPW" "$sc" "$PNGW" 2>>"$OUT/pair-err.log" | grep '^CHECK ' >> "$OUT/pair.jsonl"
         done
         echo "pair check done: $(date +%H:%M:%S)" >> "$OUT/progress.txt"
@@ -105,7 +105,7 @@ for stage in $STAGES; do
           for side in $sides; do
             if [ "$side" = core ]; then
               # shellcheck disable=SC2086
-              java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 ${CORE_JVM:-} -cp "$CP" com.nishiyu.enderframelib.bench.CompareRunMain core "$sc" "$rep" "$order" 2>>"$OUT/pair-err.log" | grep '^TRIAL ' >> "$OUT/pair.jsonl"
+              java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 ${CORE_JVM:-} -cp "$CP" io.github.bulixengine.bench.CompareRunMain core "$sc" "$rep" "$order" 2>>"$OUT/pair-err.log" | grep '^TRIAL ' >> "$OUT/pair.jsonl"
             else
               node "$HERE/chrome-trial.js" "$EXPW" "$sc" "$rep" "$order" 2>>"$OUT/pair-err.log" | grep '^TRIAL ' >> "$OUT/pair.jsonl"
             fi
@@ -114,9 +114,9 @@ for stage in $STAGES; do
         done
         echo "pair rep $rep done: $(date +%H:%M:%S)" >> "$OUT/progress.txt"
       done
-      java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.CompareRunMain summary "$(cygpath -w "$OUT/pair.jsonl" 2>/dev/null || echo "$OUT/pair.jsonl")" "$(cygpath -w "$OUT/pair.md" 2>/dev/null || echo "$OUT/pair.md")" > /dev/null ;;
+      java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp "$CP" io.github.bulixengine.bench.CompareRunMain summary "$(cygpath -w "$OUT/pair.jsonl" 2>/dev/null || echo "$OUT/pair.jsonl")" "$(cygpath -w "$OUT/pair.md" 2>/dev/null || echo "$OUT/pair.md")" > /dev/null ;;
     rss)
-      [ -f "$OUT/varied-list-2000.html" ] || java -Dfile.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.Workloads varied-list-2000 "$OUT/varied-list-2000.html"
+      [ -f "$OUT/varied-list-2000.html" ] || java -Dfile.encoding=UTF-8 -cp "$CP" io.github.bulixengine.bench.Workloads varied-list-2000 "$OUT/varied-list-2000.html"
       VARIED_FILE="$OUT/varied-list-2000.html" BENCH_FONT="$FONT" CORE_CP="$CP" REPS="$REPS" node "$HERE/rss.js" $RSS_DOCS > "$OUT/rss.log" 2>>"$OUT/rss-err.log" ;;
   esac
   echo "stage $stage done: $(date +%H:%M:%S)" >> "$OUT/progress.txt"

@@ -49,7 +49,7 @@ M6a-4 でルート名を `io.github.bulixengine` に変えた直後に着手す�
 
 ## M6f-2　Engine・View・文書の寿命と実行順
 
-1. `EnderEngine` の静的設定を `BulixEngine.builder()` へ移す。作業スレッド、装置、総予算、共有可能な復号結果をエンジンが所有する。`BulixEngine.html(html).build()` も残し、この入口だけはビューを閉じると専用エンジンも閉じる。
+1. `BulixEngine`（M6a-4 で `EnderEngine` から改名）の静的設定を `BulixEngine.builder()` へ移す。作業スレッド、装置、総予算、共有可能な復号結果をエンジンが所有する。`BulixEngine.html(html).build()` も残し、この入口だけはビューを閉じると専用エンジンも閉じる。
 2. `WebViewSurface` を `View` へ移す。各ビューが寸法、DPR、入力、描画先、時計、予算の配分、拡張の実体、資源解決を持つ。共有キャッシュの鍵に解決元と資源の版を含め、同一性を保証できない入力は共有しない。`EngineSurface.servicesFor` のビュー別の翻訳・資源設定を維持し、全 JVM に効くとする旧 Javadoc を直す。
 3. `view.load(html)` で古い文書のタイマー・rAF・購読・要素状態・文書書体を終了し、新しい Window と Document に切り替える。ビュー設定と明示的にビューに置いたモデルだけを維持する。旧文書の遅延通知は文書世代で破棄する。`close()` は再実行可能。エンジン終了時は子ビューを先に閉じ、GPU の完了待ちを解消し、所有する装置だけを解放する。
 4. 1 面に論理処理の実行列を 1 本置く（既存の `LogicLoop`）。既定は呼び手が直列に駆動し、ワーカー方式では `view.post(window -> …)` から DOM を扱う。外部スレッドが送れるのは仕事・入力・リサイズ・フレーム要求。直接の DOM 操作は論理側、装置操作は描画側に限定し、違反は `IllegalStateException`。各入口にスレッド条件を記す。ホストからの投入とページ内のマイクロタスクは区別する。

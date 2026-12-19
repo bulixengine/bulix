@@ -1,0 +1,159 @@
+package io.github.bulixengine.core.paint;
+
+import io.github.bulixengine.core.css.BorderImageEdges;
+import io.github.bulixengine.core.css.BorderImageRepeat;
+import io.github.bulixengine.core.css.BorderImageRepeat.Mode;
+import io.github.bulixengine.core.css.ComputedStyle;
+import io.github.bulixengine.core.css.ImageLayers;
+import io.github.bulixengine.core.css.Style;
+import io.github.bulixengine.core.media.ImageChoice;
+import io.github.bulixengine.core.paint.model.Tiling;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * {@code border-image}（9-slice）の幾何。スタイルと画像の画素数、枠線ボックスと枠線の太さから、9 つの
+ * 「画像の切り出し（画素）→ 描く矩形（CSS px）」の組を決める。描画 API に依存せず（L0）、結果は
+ * 画像の項目 9 つ以内に落ちるので、どのバックエンド（CPU・GL・Vulkan 等）でも同じ見た目になる。
+ *
+ * <p>対応: {@code border-image-source}（{@code url()}）・{@code slice}（数値・%・{@code fill}）・{@code width}
+ * （数値＝枠線の太さの倍数・長さ・%・{@code auto}）・{@code outset}（数値＝枠線の太さの倍数・長さ）・{@code repeat}
+ * （{@code stretch / repeat / round / space}）。slice・width・outset は宣言を読むときに型にした値（{@link BorderImageEdges}。M9-3B ②）。並べる区画は区画の箱の
+ * 1 項目が敷き詰めの格子（{@link Cell#tiling()}）を持ち、描画器が画素の位置を最初のタイルへ畳む（隙間を挟む {@code space} も。区画からはみ出す
+ * タイルは区画の箱で切れる）。以前は隙間を挟む区画を 1 枚ずつの項目にし、400 項目で打ち切った。
+ */
+public final class BorderImage {
+
+    /**
+     * 切り出し {@code (sx, sy, sw, sh)}（画像の画素）を、区画 {@code (dx, dy, dw, dh)}（CSS px）に貼る 1 項目。{@code tiling} はタイルの格子
+     * （最初のタイルの左上・軸ごとの間隔・タイルの大きさ。並べない軸の間隔は 0）で、区画いっぱいに 1 枚を伸ばすなら null。
+     */
+    public record Cell(int sx, int sy, int sw, int sh, float dx, float dy, float dw, float dh, Tiling tiling) {}
+
+    private BorderImage() {}
+
+    /** {@code border-image-source} が {@code url()} ならその URL。無い・{@code none}・画像でなければ null。 */
+    public static String sourceUrl(ComputedStyle style) {
+        ImageLayers v = style.typed().visual.borderImageSource;
+        if (v == null || v.size() != 1) return null;
+        ImageChoice c = v.image(0, 1.0);
+        return c == null ? null : c.url();
+    }
+
+    /**
+     * @param imgW   画像の幅（画素）
+     * @param boxX   枠線ボックスの左上と大きさ（CSS px）
+     * @param border 上・右・下・左の枠線の太さ（CSS px）
+     * @param vw     ビューポートの幅・高さ（{@code vw}・{@code vh} の長さ）
+     * @return 区画（0〜9 個）。貼る先が空の区画は含めない
+     */
+    public static List<Cell> cells(ComputedStyle style, int imgW, int imgH, float boxX, float boxY, float boxW, float boxH,
+                                   float[] border, float vw, float vh) {
+        List<Cell> out = new ArrayList<>(9);
+        if (imgW <= 0 || imgH <= 0 || !(boxW > 0) || !(boxH > 0)) return out;
+
+        Style st = style.typed();
+        float fontPx = style.fontSizePx(), rootFontPx = style.rootFontSizePx();
+        // outset: 枠の画像の領域を枠線ボックスの外へ広げる（数は枠線の太さの倍数。§6.6）
+        BorderImageEdges outset = BorderImageEdges.or(st.visual.borderImageOutset, BorderImageEdges.OUTSET);
+        float[] o = new float[4];
+        for (int i = 0; i < 4; i++) o[i] = Math.max(0, outset.edge(i).resolve(border[i], 0, 0, vw, vh, fontPx, rootFontPx));
+        boxX -= o[3];
+        boxY -= o[0];
+        boxW += o[1] + o[3];
+        boxH += o[0] + o[2];
+
+        // slice: 上・右・下・左（画像の画素。% は縦横それぞれの画像の大きさに対して）
+        BorderImageEdges slice = BorderImageEdges.or(st.visual.borderImageSlice, BorderImageEdges.SLICE);
+        boolean fill = slice.fill();
+        float[] s = new float[4];
+        for (int i = 0; i < 4; i++) {
+            float size = i % 2 == 0 ? imgH : imgW;
+            s[i] = Math.max(0, Math.min(slice.edge(i).resolve(1f, size, 0, vw, vh, fontPx, rootFontPx), size));
+        }
+        int stTop = Math.round(s[0]), sr = Math.round(s[1]), sb = Math.round(s[2]), sl = Math.round(s[3]);
+        // 向かい合う辺の合計が画像を超えるときは、両方とも画像いっぱいに収める（仕様どおり、中央が空になる）
+        if (sl + sr > imgW) { sl = Math.min(sl, imgW); sr = imgW - sl; }
+        if (stTop + sb > imgH) { stTop = Math.min(stTop, imgH); sb = imgH - stTop; }
+
+        // width: 上・右・下・左（CSS px）。数は枠線の太さの倍数、% は枠の画像の領域の大きさ、auto は切り出しの大きさ
+        float[] sliceCss = {stTop, sr, sb, sl};
+        BorderImageEdges widths = BorderImageEdges.or(st.visual.borderImageWidth, BorderImageEdges.WIDTH);
+        float[] bw = new float[4];
+        for (int i = 0; i < 4; i++) {
+            bw[i] = Math.max(0, widths.edge(i).resolve(border[i], (i % 2 == 0) ? boxH : boxW, sliceCss[i], vw, vh, fontPx, rootFontPx));
+        }
+        // 向かい合う辺の合計が箱を超えるときは、4 辺を同じ比で縮める（CSS Backgrounds 3 §6.2）
+        float f = 1f;
+        if (bw[1] + bw[3] > boxW && bw[1] + bw[3] > 0) f = Math.min(f, boxW / (bw[1] + bw[3]));
+        if (bw[0] + bw[2] > boxH && bw[0] + bw[2] > 0) f = Math.min(f, boxH / (bw[0] + bw[2]));
+        for (int i = 0; i < 4; i++) bw[i] *= f;
+        float wt = bw[0], wr = bw[1], wb = bw[2], wl = bw[3];
+
+        float x1 = boxX + wl, x2 = boxX + boxW - wr, y1 = boxY + wt, y2 = boxY + boxH - wb;
+        int cx = imgW - sl - sr, cy = imgH - stTop - sb;
+        BorderImageRepeat rep = BorderImageRepeat.orStretch(st.visual.borderImageRepeat);
+        // 辺の画像は枠の太さに合わせて縮め、並べる向きも同じ比で縮める（§6.5）。中央は上（無ければ下）・左（無ければ右）と同じ比
+        float topK = scale(wt, stTop), bottomK = scale(wb, sb), leftK = scale(wl, sl), rightK = scale(wr, sr);
+        float midKx = topK > 0 ? topK : bottomK > 0 ? bottomK : 1f, midKy = leftK > 0 ? leftK : rightK > 0 ? rightK : 1f;
+        Mode none = Mode.STRETCH;
+        add(out, 0, 0, sl, stTop, boxX, boxY, wl, wt, none, 0, none, 0);                                     // 左上
+        add(out, sl, 0, cx, stTop, x1, boxY, x2 - x1, wt, rep.x(), cx * topK, none, 0);                      // 上
+        add(out, imgW - sr, 0, sr, stTop, x2, boxY, wr, wt, none, 0, none, 0);                               // 右上
+        add(out, 0, stTop, sl, cy, boxX, y1, wl, y2 - y1, none, 0, rep.y(), cy * leftK);                     // 左
+        if (fill) add(out, sl, stTop, cx, cy, x1, y1, x2 - x1, y2 - y1, rep.x(), cx * midKx, rep.y(), cy * midKy); // 中央（fill のときだけ）
+        add(out, imgW - sr, stTop, sr, cy, x2, y1, wr, y2 - y1, none, 0, rep.y(), cy * rightK);              // 右
+        add(out, 0, imgH - sb, sl, sb, boxX, y2, wl, wb, none, 0, none, 0);                                  // 左下
+        add(out, sl, imgH - sb, cx, sb, x1, y2, x2 - x1, wb, rep.x(), cx * bottomK, none, 0);                // 下
+        add(out, imgW - sr, imgH - sb, sr, sb, x2, y2, wr, wb, none, 0, none, 0);                            // 右下
+        return out;
+    }
+
+    /** 枠の太さ {@code width} と切り出しの大きさ {@code slice} の比（どちらかが 0 なら 0）。 */
+    private static float scale(float width, int slice) {
+        return slice > 0 && width > 0 ? width / slice : 0f;
+    }
+
+    /**
+     * 区画 {@code (dx, dy, dw, dh)} に切り出しを貼る。横は {@code modeX}（タイルの幅 {@code tileW}）、縦は {@code modeY}（{@code tileH}）で
+     * 並べる（{@code stretch} なら区画いっぱいに 1 枚）。
+     */
+    private static void add(List<Cell> out, int sx, int sy, int sw, int sh, float dx, float dy, float dw, float dh,
+                            Mode modeX, float tileW, Mode modeY, float tileH) {
+        if (sw <= 0 || sh <= 0 || !(dw > 0.001f) || !(dh > 0.001f)) return;
+        float[] ax = axis(modeX, dx, dw, tileW), ay = axis(modeY, dy, dh, tileH);
+        if (ax == null || ay == null) return;
+        float firstX = ax[0], stepX = ax[1], tw = ax[3], firstY = ay[0], stepY = ay[1], th = ay[3];
+        int nx = (int) ax[2], ny = (int) ay[2];
+        boolean whole = nx == 1 && ny == 1 && firstX == dx && firstY == dy && tw == dw && th == dh;
+        out.add(new Cell(sx, sy, sw, sh, dx, dy, dw, dh,
+                whole ? null : new Tiling(firstX, firstY, nx > 1 ? stepX : 0f, ny > 1 ? stepY : 0f, tw, th)));
+    }
+
+    /**
+     * 1 軸の並び {@code {始点, 間隔, 数, タイル}}。{@code repeat} はタイルを区画の中央に置いて両側へ、{@code round} は整数枚に収まるよう
+     * タイルを伸び縮みさせ、{@code space} は収まる枚数を余りを均等に挟んで置く（1 枚も収まらなければ null）。
+     */
+    private static float[] axis(Mode mode, float start, float len, float tile) {
+        if (mode == Mode.STRETCH || !(tile > 0.01f)) return new float[]{start, len, 1, len};
+        return switch (mode) {
+            case ROUND -> {
+                int n = Math.max(1, Math.round(len / tile));
+                yield new float[]{start, len / n, n, len / n};
+            }
+            case SPACE -> {
+                int n = (int) Math.floor(len / tile);
+                if (n <= 0) yield null;
+                float gap = (len - n * tile) / (n + 1);
+                yield new float[]{start + gap, tile + gap, n, tile};
+            }
+            default -> { // REPEAT
+                float first = start + (len - tile) / 2f;
+                first -= (float) Math.ceil((first - start) / tile) * tile;
+                int n = (int) Math.ceil((start + len - first) / tile - 1e-4f);
+                yield new float[]{first, tile, Math.clamp(n, 1, 1 << 16), tile};
+            }
+        };
+    }
+}

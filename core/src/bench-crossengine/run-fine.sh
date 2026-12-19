@@ -17,7 +17,7 @@ for rep in $(seq 1 "$REPS"); do
     doc="${entry%%:*}"; rest="${entry#*:}"; scs="${rest%%:*}"; bes="${rest#*:}"
     for be in ${bes//,/ }; do
       for sc in ${scs//,/ }; do
-        ./gradlew :core:profile -Pprofile.main=com.nishiyu.enderframelib.bench.FineProfileMain \
+        ./gradlew :core:profile -Pprofile.main=io.github.bulixengine.bench.FineProfileMain \
           -Pprofile.args="$sc $doc $FRAMES $be" --console=plain 2>&1 \
           | grep -E "^(RESULT|DOM|ITEMS|ACCOUNTED|PATCH|DAMAGE|GL |stage|[a-z.()+-]+ +[0-9]+ +[0-9.]+ )" \
           | sed "s/^/[rep=$rep $doc $sc $be] /" >> "$OUT"

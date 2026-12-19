@@ -121,7 +121,7 @@ try {
     if ($Audit) {
         Write-Step "running CompareRunMain audit"
         $cp = (Get-Content (Join-Path $Out "snap\cp.txt") -Raw).Trim()
-        & java "-Dfile.encoding=UTF-8" -cp $cp com.nishiyu.enderframelib.bench.CompareRunMain audit (Join-Path $Out "audit.md") | Out-Null
+        & java "-Dfile.encoding=UTF-8" -cp $cp io.github.bulixengine.bench.CompareRunMain audit (Join-Path $Out "audit.md") | Out-Null
     }
 } finally {
     [void][LowEnd.Power]::SetThreadExecutionState([uint32]2147483648) # ES_CONTINUOUS: back to normal

@@ -5,13 +5,14 @@ plugins {
     id 'java-library'
 }
 
-ext.publishDescription = 'LWJGL (GLFW + OpenGL 3.2) context and GLFW window system for EnderFrameLib core (brings core-gl).'
+ext.publishDescription = 'LWJGL (GLFW + OpenGL 3.2) context and GLFW window system for Bulix core (brings core-gl).'
 
 group = engine_group_id
+ext.jpmsName = 'io.github.bulixengine.lwjgl'
 version = engine_version
 
 base {
-    archivesName = engine_artifact_prefix + '-core-lwjgl'
+    archivesName = engine_artifact_prefix + '-lwjgl'
 }
 
 java {

@@ -18,7 +18,7 @@ Node・Chrome・JavaFX・Playwright が要るので、この場所は配布用�
 | `px27/` | 動きを含む見た目の回帰テストの比較: Chrome の時間の扱い 4 方式の決定性（CDP）と、Playwright の `toHaveScreenshot` 3 つの書き方を、`:core` の `manualTime()`・`UiDiff` と同じ頁・同じ入力の列で比べる（手順と結果は `px27/README.md`） |
 
 `:core` 側は `./gradlew :core:jmh -Pjmh.args="-f 1 -wi 3 -i 5 -prof gc"` と
-`./gradlew :core:profile -Pprofile.main=com.nishiyu.enderframelib.bench.FineProfileMain -Pprofile.args="<scenario> <doc> <frames> <null|cpu|gl>"`
+`./gradlew :core:profile -Pprofile.main=io.github.bulixengine.bench.FineProfileMain -Pprofile.args="<scenario> <doc> <frames> <null|cpu|gl>"`
 （doc は `showcase` / `large-list` / `large-list-N`。シナリオに `fontsize` を追加）。
 
 ## Chrome との比較（計画書 M6g-0）
@@ -71,8 +71,8 @@ Node・Chrome・JavaFX・Playwright が要るので、この場所は配布用�
 REPS=3 core/src/bench-crossengine/run-matrix.sh build/bench-pair pair          # build/bench-pair/pair.md（照合のあとに時間）
 PAIR_SCENARIOS="large-list-2000/scroll/gl showcase/hover/gl" REPS=3 core/src/bench-crossengine/run-matrix.sh build/bench-pair pair
 PAIR_CPU=all REPS=3 core/src/bench-crossengine/run-matrix.sh build/bench-pair pair   # GL の全場面に CPU 描画の写しを足す
-java -cp "$(tr '\n' ';' < core/build/profile-classpath.txt)" com.nishiyu.enderframelib.bench.CompareRunMain check showcase/hover/gl build/png  # 照合の走りを 1 場面
-java -cp "$(tr '\n' ';' < core/build/profile-classpath.txt)" com.nishiyu.enderframelib.bench.CompareRunMain audit build/audit.md
+java -cp "$(tr '\n' ';' < core/build/profile-classpath.txt)" io.github.bulixengine.bench.CompareRunMain check showcase/hover/gl build/png  # 照合の走りを 1 場面
+java -cp "$(tr '\n' ';' < core/build/profile-classpath.txt)" io.github.bulixengine.bench.CompareRunMain audit build/audit.md
 ```
 
 ## 条件を揃える
@@ -81,7 +81,7 @@ java -cp "$(tr '\n' ';' < core/build/profile-classpath.txt)" com.nishiyu.enderfr
   整形するので、そのままでは文字の測定のぶん仕事量が違う。エンジン間の比較は両方に同じ書体を強制して行う:
   `:core` は `-Pprofile.font=Arial`（`java` 直呼びなら `-Dprofile.font=Arial`）。Chrome との比較の場面は全部 Arial を強制する。
   文書の最初の `<style>` の先頭に `* { font-family: Arial !important; }` を足す（`Workloads.withFont`）。
-- **ワーカー数**: `-Pthreads=N`（`-Denderframe.threads=N`）。既定は論理コア数 − 1。少ないコアのホストでの値を見るときに使う。
+- **ワーカー数**: `-Pthreads=N`（`-Dbulix.threads=N`）。既定は論理コア数 − 1。少ないコアのホストでの値を見るときに使う。
 - **実文書**: 文書名に `voidwave.html` のようなファイル名を渡すと、`core/src/testFixtures/resources/documents/`（`TestDocuments`。
   MOD の同梱の文書の写し）から読む。`:core` の `FineProfileMain` は次の要素を触る（最初の 2 つの `button`、無ければ
   `class="btn"` の要素 2 つ。文字は `button` / `label` の外の最初の文字）。変化が起きない組み合わせ（スクロールできない文書の

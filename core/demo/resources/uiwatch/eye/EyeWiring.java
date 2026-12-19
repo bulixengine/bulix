@@ -1,4 +1,4 @@
-import com.nishiyu.enderframelib.api.WebViewSurface;
+import io.github.bulixengine.api.WebViewSurface;
 import java.util.function.Consumer;
 
 /**

@@ -9,9 +9,9 @@ def arch = System.getProperty('os.arch').toLowerCase()
 def natives = os.contains('win') ? (arch.contains('aarch64') ? 'natives-windows-arm64' : 'natives-windows')
         : os.contains('mac') ? (arch.contains('aarch64') ? 'natives-macos-arm64' : 'natives-macos')
         : (arch.contains('aarch64') ? 'natives-linux-arm64' : 'natives-linux')
-def version = providers.gradleProperty('efl.version').get()
+def version = providers.gradleProperty('bulix.version').get()
 
-// Java 21 の利用者（MOD と同じ版）。Vulkan（enderframelib-core-vulkan）は Java 25 のモジュールなので載せない（M6c ⑤。POM は
+// Java 21 の利用者（MOD と同じ版）。Vulkan（bulix-vulkan）は Java 25 のモジュールなので載せない（M6c ⑤。POM は
 // :core:verifyPublishedPoms が見る）
 java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
 
@@ -21,9 +21,9 @@ repositories {
 }
 
 dependencies {
-    implementation "com.nishiyu.enderframelib:enderframelib-core:${version}"
-    implementation "com.nishiyu.enderframelib:enderframelib-core-gl:${version}"
-    implementation "com.nishiyu.enderframelib:enderframelib-core-lwjgl:${version}"
+    implementation "io.github.bulixengine:bulix-core:${version}"
+    implementation "io.github.bulixengine:bulix-gl:${version}"
+    implementation "io.github.bulixengine:bulix-lwjgl:${version}"
     runtimeOnly "org.lwjgl:lwjgl::${natives}"
     runtimeOnly "org.lwjgl:lwjgl-glfw::${natives}"
     runtimeOnly "org.lwjgl:lwjgl-opengl::${natives}"

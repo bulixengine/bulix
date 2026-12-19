@@ -1,5 +1,5 @@
 /* MOD の組み込みテーマ dark.css の写し（試験の実文書 hud_test.html が読む。テーマは M6a-3 で MOD の資源になった） */
-/* EnderFrameLib 組み込みテーマ: dark */
+/* Bulix の試験用テーマ: dark */
 :root { --bg-base: #1e1e2e; --bg-surface: #313244; --bg-elevated: #45475a; --text-main: #cdd6f4; --text-sub: #a6adc8; --accent: #89b4fa; --success: #a6e3a1; --danger: #f38ba8; --warning: #f9e2af; }
 body, html { background-color: #181825; color: #cdd6f4; }
 .mc-panel { background-color: #1e1e2e; border: 1px solid #45475a; border-radius: 6px; padding: 12px; box-shadow: 0 4px 8px rgba(0,0,0,0.4); }

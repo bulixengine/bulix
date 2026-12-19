@@ -10,7 +10,7 @@
 #   型#欄[,欄…] | NONE      | 持ち越さない理由（入力の途中経過・診断・1 フレームの作業用） | - | -
 #   型          | NONE      | 残りの欄（空白で区切る。無ければ -） | 持ち越さない理由 | -
 # 型の行のある型（見張る型）は、欄が全部どれかの行に載らなければならない。名前が増分・キャッシュの形の型は見張る型にする。
-# 名前が持ち越しの形の欄（prev*・last*・seen*・*Cache・*Memo ほか）は、どの型でも行が要る。型は com/nishiyu/enderframelib/ からの相対。
+# 名前が持ち越しの形の欄（prev*・last*・seen*・*Cache・*Memo ほか）は、どの型でも行が要る。型は io/github/bulixengine/ からの相対。
 #
 # ---- 変更の入口とスタイル ----
 core/dom/node/ChangeLedger#nodes,kinds,details,count,overflow,capacity | CARRY | 前のフレームの後に起きた DOM・属性・状態の変更と、あふれの境目（最後に全体を組んだ文書の節の数との比。M3f-4） | 次のフレームの始めに凍らせて（f* の欄へ）各段が読む。溢れたら全部を変わったとみなす | ChangeLedgerTest#randomChangesMatchAFreshBuildAtEveryStepWithTheLedgerAsTheOnlyInlet, FrameOracleTest#healthyEngineMatchesTheFreshSurface

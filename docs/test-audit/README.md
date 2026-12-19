@@ -36,7 +36,7 @@
 |番号|対象|見直す部分と残す保証|
 |---|---|---|
 |269・270|CssLength / CssNumbers|旧解決器と旧書式の呼出しを単位別の数値、丸めの境界、色の往復に置き換える|
-|280|IdBasedCompute|名前検索版の複製を使う2件を見直す。[展開順の登録漏れ](../../core/src/test/java/com/nishiyu/enderframelib/core/css/IdBasedComputeTest.java#L204) は台帳218行の独立した回帰検査|
+|280|IdBasedCompute|名前検索版の複製を使う2件を見直す。[展開順の登録漏れ](../../core/src/test/java/io/github/bulixengine/core/css/IdBasedComputeTest.java#L204) は台帳218行の独立した回帰検査|
 |283・306・307・308|KeywordMatch / StyleFacts関連|旧文字列判定との一致を、大小文字、auto、割合依存、行高、内在寸法の境界例へ移す|
 |314|StyleTypedParity|旧読み口と型付き7群の全項目比較を縮小する。列挙値の往復と実文書入力を残す|
 |685|WhiteSpaceProcessing|旧正規表現と比較する乱数入力は残し、改行・タブ・非改行空白の期待値を明示。割当量は現行経路で測る|
@@ -47,7 +47,7 @@
 
 ### 2. 重なる正常値と手書きの例を整理する
 
-325 [CssDisplayTest](../../core/src/test/java/com/nishiyu/enderframelib/core/css/model/CssDisplayTest.java#L15) の正常値16組を、[抽出データ](../../core/src/test/resources/wpt/parsing/cases.tsv#L234) と [合格台帳](../../core/src/test/resources/wpt/parsing/parsing-passing.txt) に照合した。プロパティ・入力・期待文字列が一致する14組は `css/css-display/parsing/display-computed.html` の次のケース。
+325 [CssDisplayTest](../../core/src/test/java/io/github/bulixengine/core/css/model/CssDisplayTest.java#L15) の正常値16組を、[抽出データ](../../core/src/test/resources/wpt/parsing/cases.tsv#L234) と [合格台帳](../../core/src/test/resources/wpt/parsing/parsing-passing.txt) に照合した。プロパティ・入力・期待文字列が一致する14組は `css/css-display/parsing/display-computed.html` の次のケース。
 
 |ケース番号（ファイル内で0始まり）|入力（左から番号順）|
 |---|---|
@@ -57,7 +57,7 @@
 
 期待文字列はWPT側に寄せられる。型を読み直したときの等価性、未一致の `TABLE-HEADER-GROUP` と `-webkit-box`、不正値5件、`block flex` が子を横に並べる検査は残す。型の直接呼出しと公開CSSOMでは通る経路が違うため、14組の一致だけでメソッド丸ごとの削除は勧めない。
 
-226 [WptLayoutFixesTest](../../core/src/test/java/com/nishiyu/enderframelib/common/WptLayoutFixesTest.java) は26件のうち次の3組から整理する。いずれも台帳からの直接参照はない。現在は異なる入力と確認箇所があるので、共通のデータ表に両方の条件を移す。
+226 [WptLayoutFixesTest](../../core/src/test/java/io/github/bulixengine/common/WptLayoutFixesTest.java) は26件のうち次の3組から整理する。いずれも台帳からの直接参照はない。現在は異なる入力と確認箇所があるので、共通のデータ表に両方の条件を移す。
 
 |226の開始行|相手の番号と開始行|共有できる期待値と、残す差|
 |---|---|---|
@@ -75,19 +75,19 @@
 
 ## WPTに任せる前に確認すること
 
-[段の集計](../../core/src/test/resources/wpt/tiers/summary.tsv) の対象は24,432ファイル。合格11,705の内訳は参照画像・配置が11,349、構文が356ファイル。構文の個別ケースは別集計で10,637件中6,477件が合格台帳にある。[段の実行器](../../core/src/test/java/com/nishiyu/enderframelib/wpt/WptTierRun.java#L37) はJavaScriptを実行しない。対象一覧に名前があっても実行・合格を意味しない。
+[段の集計](../../core/src/test/resources/wpt/tiers/summary.tsv) の対象は24,432ファイル。合格11,705の内訳は参照画像・配置が11,349、構文が356ファイル。構文の個別ケースは別集計で10,637件中6,477件が合格台帳にある。[段の実行器](../../core/src/test/java/io/github/bulixengine/wpt/WptTierRun.java#L37) はJavaScriptを実行しない。対象一覧に名前があっても実行・合格を意味しない。
 
-[通常CI](../../.github/workflows/build.yml#L56) のスモークは参照画像640、配置43、クラッシュ検査73の計756件。クラッシュ検査は描画結果の正しさを保証しない。段の全件は[夜間・手動](../../.github/workflows/full-tests.yml#L59)。通常CIで検出していた回帰を移すなら、同じ不具合を再現したときに通常CIの代替テストも失敗することを確認する。夜間だけのケースならスモークに採用するか手書きの最小例を残す。台帳で参照されている場合は [RegressionCatalogTest](../../core/src/test/java/com/nishiyu/enderframelib/core/RegressionCatalogTest.java#L24) が確認できる検査へ参照を付け替える。
+[通常CI](../../.github/workflows/build.yml#L56) のスモークは参照画像640、配置43、クラッシュ検査73の計756件。クラッシュ検査は描画結果の正しさを保証しない。段の全件は[夜間・手動](../../.github/workflows/full-tests.yml#L59)。通常CIで検出していた回帰を移すなら、同じ不具合を再現したときに通常CIの代替テストも失敗することを確認する。夜間だけのケースならスモークに採用するか手書きの最小例を残す。台帳で参照されている場合は [RegressionCatalogTest](../../core/src/test/java/io/github/bulixengine/core/RegressionCatalogTest.java#L24) が確認できる検査へ参照を付け替える。
 
 |番号|対照した例|判定理由|
 |---|---|---|
 |145|[multicol-overflow-clip-auto-sized](../../core/src/test/resources/wpt/smoke/tree/css/css-multicol/multicol-overflow-clip-auto-sized.html)|WPTはoverflow:hidden、手書きはbreak-inside:avoid。参照の注記だけで削除しない|
 |266|[background-color-rgb-001](../../core/src/test/resources/wpt/smoke/tree/css/css-color/background-color-rgb-001.html)|p9がコメント区切りの例と近い。枠線の短縮形と算出文字列の検査を残す|
 |326|aspect-ratioの構文|対象一覧にはcomputed・valid・invalidがあるが、抽出データでは0行。退化した比率と160×90の実配置を維持|
-|379|[FlexMinContentTest](../../core/src/test/java/com/nishiyu/enderframelib/core/layout/FlexMinContentTest.java#L60)|幅4pxでも余白と枠の合計10pxを保つ回帰、検索欄の部品、書体で決まる選択肢幅を維持|
-|406|[FlexFeaturesTest](../../core/src/test/java/com/nishiyu/enderframelib/core/layout/fragment/FlexFeaturesTest.java#L95)|fieldsetの例は段の合格にある。列方向のbaselineと内在寸法の注記にある3例は対象一覧に同名の収録がない|
+|379|[FlexMinContentTest](../../core/src/test/java/io/github/bulixengine/core/layout/FlexMinContentTest.java#L60)|幅4pxでも余白と枠の合計10pxを保つ回帰、検索欄の部品、書体で決まる選択肢幅を維持|
+|406|[FlexFeaturesTest](../../core/src/test/java/io/github/bulixengine/core/layout/fragment/FlexFeaturesTest.java#L95)|fieldsetの例は段の合格にある。列方向のbaselineと内在寸法の注記にある3例は対象一覧に同名の収録がない|
 |425|[bidi-span-001](../../core/src/test/resources/wpt/smoke/tree/css/CSS2/text/bidi-span-001.html)|空spanを挟む例が近い。手書きは字形に依存せず文字順を直接検査|
-|428|[NestedFlexTest](../../core/src/test/java/com/nishiyu/enderframelib/core/layout/fragment/NestedFlexTest.java#L32)|深さ3〜8で再計測が箱あたり最大3回、平均1.75回以下。画素が同じでも再計測の急増を検出|
+|428|[NestedFlexTest](../../core/src/test/java/io/github/bulixengine/core/layout/fragment/NestedFlexTest.java#L32)|深さ3〜8で再計測が箱あたり最大3回、平均1.75回以下。画素が同じでも再計測の急増を検出|
 |454|[synthesize-vrl-baseline](../../core/src/test/resources/wpt/smoke/tree/css/css-flexbox/synthesize-vrl-baseline.html)|WPTは同幅。手書きは幅100と40の差で30pxのずれを検査|
 |711|[svg-aliasing-002](../../core/src/test/resources/wpt/smoke/tree/css/css-writing-modes/svg-aliasing-002.html)|同じ入力を異なる書体の文脈で再描画し、キャッシュの混入を検出|
 
@@ -98,7 +98,7 @@
 - 289は内部IDの接尾辞を固定する部分を再設計する。
 - 200は丸め前の50.5pxと丸め後の継ぎ目、419は書体寸法から計算した断片の端、446はスクロール移動を適用する前の静的位置、524は変換の各成分の数値を残す。
 - 522は単独のtop・bottomの軸の回帰を常時検出する。別集計で検出例となった `transform3d-preserve3d-013.html` は合格一覧にあるがスモークにはない。
-- 713は [WptManifestTest](../../core/src/test/java/com/nishiyu/enderframelib/wpt/WptManifestTest.java) が型を直接参照する。単独削除でコンパイルに失敗し、12件のJava移植も失う。現在の段の対象に `css/css-syntax/` はない。
+- 713は [WptManifestTest](../../core/src/test/java/io/github/bulixengine/wpt/WptManifestTest.java) が型を直接参照する。単独削除でコンパイルに失敗し、12件のJava移植も失う。現在の段の対象に `css/css-syntax/` はない。
 
 ## 監査方法と限界
 

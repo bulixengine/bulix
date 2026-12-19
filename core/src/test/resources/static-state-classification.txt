@@ -1,5 +1,5 @@
 # :core の本体（core.* / common.* / api.*）の可変になりうる static 欄の振り分け（StaticStateRatchetTest が読む。計画書 §1.9 決定 AG・§3.6 M4-2b）
-# 鍵 | 分類 | 理由。鍵は com/nishiyu/enderframelib/ からの相対パス#欄。型で安全な欄（volatile・Atomic・Concurrent* ほか）も載せる。
+# 鍵 | 分類 | 理由。鍵は io/github/bulixengine/ からの相対パス#欄。型で安全な欄（volatile・Atomic・Concurrent* ほか）も載せる。
 # 分類: IMMUTABLE_TABLE / PURE_MEMO / PROCESS_RESOURCE / HOST_CONFIG / CONTEXT_SEAM / THREAD_SCOPE / LOCKED / DIAGNOSTIC / PENDING（要対処。0 でなければならない）。
 # ビュー（UiView）や描画器・文脈に閉じるべき状態は載せずに直す（M4-2 で補間の状態・診断の数・タイマーの番号・描画器の切り替えを直した）。M6 の「グローバルな可変の static 0」はこの表の分類で判定する
 core/css/ColorParser.java#NAMED_COLORS | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ

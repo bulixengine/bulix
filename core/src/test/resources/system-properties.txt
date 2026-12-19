@@ -1,6 +1,6 @@
 # SystemPropertyRatchetTest の表（ENGINE_REARCHITECTURE_PLAN T1 ④）: キー | 種類 | 読むファイル（, 区切り） | 説明
 # 環境変数は env:NAME。種類は SHORTCUT / GPU / DIAGNOSTIC / TUNING / COMPAT / PLATFORM。
-# エンジンの本体は enderframe.* を読まない（M3b-4.31）。設定は読む所の設定にし、起動引数はホストと計測の入口が読む。
+# エンジンの本体は bulix.* を読まない（M3b-4.31）。設定は読む所の設定にし、起動引数はホストと計測の入口が読む。
 env:LOCALAPPDATA | PLATFORM | core/text/font/FontCatalog.java, core/text/font/FontScanner.java | 利用者の書体のフォルダと書体の目録の置き場所（Windows）
 env:WINDIR | PLATFORM | core/text/font/FontScanner.java | システムの書体のフォルダ（Windows）
 env:XDG_CACHE_HOME | PLATFORM | core/text/font/FontCatalog.java | 書体の目録の置き場所（Linux）

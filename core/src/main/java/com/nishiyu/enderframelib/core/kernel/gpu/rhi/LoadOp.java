@@ -1,3 +1,0 @@
-package com.nishiyu.enderframelib.core.kernel.gpu.rhi;
-
-public enum LoadOp { LOAD, CLEAR }

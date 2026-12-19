@@ -26,7 +26,7 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $work = Join-Path $env:TEMP ("efl-ab-" + ($Base -replace '[^A-Za-z0-9]', '_'))
-$main = "com.nishiyu.enderframelib.bench.FineProfileMain"
+$main = "io.github.bulixengine.bench.FineProfileMain"
 $java = Join-Path $env:JAVA_HOME "bin\java.exe"
 if (-not (Test-Path $java)) { $java = (Get-Command java).Source }
 
@@ -43,8 +43,8 @@ function Get-Classpath([string]$tree) {
 function Invoke-Case([string]$cp, [string]$case, [bool]$stats) {
     $p = $case.Split(":")
     if ($p.Length -ne 3) { throw "case must be doc:scenario:backend -> $case" }
-    $jargs = @("-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Denderframe.threads=1", "-Xmx1g")
-    if ($stats) { $jargs += "-Denderframe.kernel.stats=true" }
+    $jargs = @("-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dbulix.threads=1", "-Xmx1g")
+    if ($stats) { $jargs += "-Dbulix.kernel.stats=true" }
     $jargs += @("-cp", $cp, $main, $p[1], $p[0], "$Frames", $p[2])
     $out = & $java @jargs
     $line = $out | Where-Object { $_ -match "^RESULT " } | Select-Object -Last 1

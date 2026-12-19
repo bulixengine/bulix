@@ -79,8 +79,8 @@ status=${PIPESTATUS[0]}
 
 # build.yml の "Wayland host tests"。上の実行は表示環境を外したので Wayland の試験は飛ぶ。ヘッドレスの Weston（無ければ
 # sudo なしで .deb を ~/.cache/efl-weston へ展開する）に繋いで、Wayland のホストの試験だけを回し直す（M6j）
-echo "[ci-linux] bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'com.nishiyu.enderframelib.desktop.wayland.*' --rerun"
-env -u DISPLAY -u WAYLAND_DISPLAY bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'com.nishiyu.enderframelib.desktop.wayland.*' --rerun --stacktrace --console=plain 2>&1 | tee -a "$WORK/../last.log"
+echo "[ci-linux] bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.wayland.*' --rerun"
+env -u DISPLAY -u WAYLAND_DISPLAY bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.wayland.*' --rerun --stacktrace --console=plain 2>&1 | tee -a "$WORK/../last.log"
 wayland=${PIPESTATUS[0]}
 [ "$status" = 0 ] && status=$wayland
 

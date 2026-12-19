@@ -20,7 +20,7 @@ import org.w3c.dom.Node;
  * {@code struct wl_interface} の形へ写す。要求と出来事の番号・列挙の値も定数にする。
  *
  * <p>実行: {@code java scripts/GenWaylandProtocols.java scripts/wayland scripts/wayland/wayland-interfaces.txt
- * core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/wayland/WlProtocol.java}</p>
+ * core-desktop/src/main/java/io/github/bulixengine/desktop/wayland/WlProtocol.java}</p>
  *
  * <p>XML は {@code scripts/wayland} に固定する（出所は一覧の頭書き。MIT）。生成物は手で直さない（{@code WlProtocolTest} が生成し直して
  * 比べる）。署名は {@code wayland-scanner} と同じ: 版の数（2 以上のとき）・{@code ?}（null を許す）・型の字（{@code i} 整数・{@code u} 符号なし・
@@ -30,7 +30,7 @@ import org.w3c.dom.Node;
 public final class GenWaylandProtocols {
     private GenWaylandProtocols() {}
 
-    private static final String PACKAGE = "com.nishiyu.enderframelib.desktop.wayland";
+    private static final String PACKAGE = "io.github.bulixengine.desktop.wayland";
 
     record Arg(String name, String type, String iface, boolean nullable) {}
 

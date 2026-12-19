@@ -1,9 +1,9 @@
-# EnderFrameLib エンジン解説: L1〜L5 のデータ構造とアルゴリズム
+# Bulix エンジン解説: L1〜L5 のデータ構造とアルゴリズム
 
 `:core`（Minecraft に依存しない純 Java の HTML/CSS UI エンジン）の仕組みを、計画書 §2.2 の 5 層（L1〜L5）に沿って、
 **中核のデータ構造・アルゴリズム・時間計算量・空間計算量**で説明する。
 
-- 対象のコード: `core/src/main/java/com/nishiyu/enderframelib/`（2026-11-29・M3b-4.25a の時点。§2.3 の書体と §6 のスレッドは 2026-12-06 に M6b・M3f-6 の後の形へ合わせた。型と経路の今の形は計画書 §2.4 が正）。
+- 対象のコード: `core/src/main/java/io/github/bulixengine/`（2026-11-29・M3b-4.25a の時点。§2.3 の書体と §6 のスレッドは 2026-12-06 に M6b・M3f-6 の後の形へ合わせた。型と経路の今の形は計画書 §2.4 が正）。
 - **本書は仕組みの解説**で、段の状態・優先順位・KPI は持たない。それらは [計画書](plan/ENGINE_REARCHITECTURE_PLAN.md) の §0・§3・§4 が正。
   パッケージの責務と番人（ラチェット）は [ARCHITECTURE.md](ARCHITECTURE.md)、計り方は [BENCHMARK.md](BENCHMARK.md)。
 - 実測値を引くときは計画書 §4 の値を日付つきで引く。絶対値はセッションで ±40% 揺れるので、桁の目安として読む。

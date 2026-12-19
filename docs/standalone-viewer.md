@@ -40,7 +40,7 @@
 
 - 窓の中の画素 = CSS px（等倍）。大きさの変更・移動の間も描き直す（GLFW の窓は画面の倍率〈content scale〉で描く）
 - マウス（左・右・中）・ホイール（縦・横）・キー・文字（サロゲートの組を含む）・クリップボード（テキスト）が使える。印字キーの DOM の `key` は今のキーボードの配列から引く
-- `EnderEngine.html(...).openWindow()` も、クラスパスに `:core-desktop` があれば Windows ではこの窓で開く（`WindowSystem#available` と `#priority` で選ぶ。名前で選ぶときは `StandaloneViewer` の `--window`）
+- `BulixEngine.html(...).openWindow()` も、クラスパスに `:core-desktop` があれば Windows ではこの窓で開く（`WindowSystem#available` と `#priority` で選ぶ。名前で選ぶときは `StandaloneViewer` の `--window`）
 - 窓の種類に依らない部分（入力を CSS px にしてビューへ渡す・大きさと倍率の変化に描画先とビューを追わせる・複数の窓を回す・描くものが無い間は眠る）は `:core` の `WindowedView`・`WindowApp` が持つ。新しい窓の系は `WindowSystem`・`PlatformWindow`・`PresentTarget` を実装して `META-INF/services` に登録する
 - 窓は Per-Monitor DPI v2 で開き、倍率は画面の DPI ÷ 96（別の DPI の画面へ移しても CSS px の大きさは変わらない）。IME（IMM32。候補の窓はキャレットの下）・CSS の `cursor`・`app-region: drag | no-drag`（頁が描く題の棒）が使える
 - `--frameless` で OS の枠と題の棒の無い窓を開く（全面が頁。大きさを変えられる窓は縁で大きさを変えられる）。頁の題の棒と閉じる・最小化・最大化のボタンは下の「自前の枠」
@@ -57,7 +57,7 @@
 - 枠: コンポジタが枠を描かない（GNOME・Weston・WSLg）枠つきの窓には自前の枠を付ける。題の棒（最小化・最大化と元に戻す・閉じるのボタン。前面でなければ淡い色）はエンジン自身が描き、題の棒と頁の `app-region: drag` を押すと窓を動かす（二度押しで最大化、右で窓のメニュー）。大きさは窓の内側の縁（6 px）から変える。`zxdg_decoration_manager_v1` のあるコンポジタ（KDE ほか）はコンポジタの枠。`--frameless` の窓は枠を付けず、大きさを変えられれば中身の縁から変える
 - 描く拍: 出した絵が画面に出たというコンポジタの知らせ（`wl_surface.frame`）が来るまで次のフレームを描かない（隠れた窓は描かない）。自前の枠の題の棒は GL・Vulkan でも窓の面の上の帯に写す
 - まだ無いもの（後の段）: 分数の倍率・IME（`text-input-v3`）・OS のクリップボード（今は窓の間だけ）・ポップアップ
-- 試験はヘッドレスの Weston に繋いで回す（`scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'com.nishiyu.enderframelib.desktop.wayland.*'`。Weston が無ければ sudo なしで Ubuntu の `.deb` を `~/.cache/efl-weston` へ展開する）
+- 試験はヘッドレスの Weston に繋いで回す（`scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.wayland.*'`。Weston が無ければ sudo なしで Ubuntu の `.deb` を `~/.cache/efl-weston` へ展開する）
 - まだ無いもの: DWM の透過と背景・HTML と画像のクリップボード・OS の窓のポップアップ・複数窓。計画書 §3.8 M6c ②
 
 ### 自前の枠（窓の操作を Java から注入する）
@@ -135,7 +135,7 @@ StandaloneViewer.launch(new String[] {"page.html", "640", "420", "true", "--fram
 ## 2. jar とクラスパスで動かす
 
 ```bash
-./gradlew :core:jar        # core/build/libs/enderframelib-core-<version>.jar
+./gradlew :core:jar        # core/build/libs/bulix-core-<version>.jar
 ```
 
 jar には窓の系も LWJGL のネイティブも含まれません。利用側が窓の系のモジュール（`:core-desktop` か `:core-lwjgl`）と、
@@ -143,8 +143,8 @@ jar には窓の系も LWJGL のネイティブも含まれません。利用側
 そのほかの依存は `slf4j-api`・`fastutil`・`annotations` です。
 
 ```bash
-java -cp "enderframelib-core.jar:enderframelib-core-lwjgl.jar:enderframelib-core-gl.jar:lwjgl-*.jar:..." \
-     com.nishiyu.enderframelib.common.StandaloneViewer page.html 1280 800
+java -cp "bulix-core.jar:bulix-lwjgl.jar:bulix-gl.jar:lwjgl-*.jar:..." \
+     io.github.bulixengine.common.StandaloneViewer page.html 1280 800
 ```
 
 Windows ではクラスパスの区切りは `;` です。
@@ -205,7 +205,7 @@ view.close();   // ワーカーを止める
 - 値を返す問い（`isPointerOverUi`・`scroll` の戻り値・`focusedId` など）は、ワーカーが空いていればその答え、仕事中なら確定したフレームから答えます。
 - ワーカーで投げられた例外はスレッドの既定の受け手（`Thread.setDefaultUncaughtExceptionHandler`）へ渡ります。
 `ImageProvider.web()` を `gl.images(...)` に渡すと `http(s)` の画像を背景で取得します（LAN・ループバックは拒否、20MB まで）。
-ローカルのファイルの画像（`file:`・絶対パス・相対パス）は既定では読みません。`ImageProvider.web(dir)`・`ImageProvider.standard(dir)`（公開 API では `EnderEngine.Builder#localImages(dir)`）で渡したディレクトリの下だけを読み、相対パスはそこからの相対です（`..` やシンボリックリンクで外へ出るものは読みません）。`StandaloneViewer` は開いた HTML のディレクトリを基準にします。
+ローカルのファイルの画像（`file:`・絶対パス・相対パス）は既定では読みません。`ImageProvider.web(dir)`・`ImageProvider.standard(dir)`（公開 API では `BulixEngine.Builder#localImages(dir)`）で渡したディレクトリの下だけを読み、相対パスはそこからの相対です（`..` やシンボリックリンクで外へ出るものは読みません）。`StandaloneViewer` は開いた HTML のディレクトリを基準にします。
 取得が終わったら `view.invalidate()` で描き直してください（`StandaloneViewer` は `fetcher().completedCount()` の変化で行っています）。
 
 ## 4. Chromium との見た目の比較

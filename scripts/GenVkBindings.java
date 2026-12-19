@@ -22,7 +22,7 @@ import org.w3c.dom.NodeList;
  * FFM の呼び出しの部品を生成する。出力は 3 つ: 関数 {@code VkFunctions}・構造体の大きさと欄の位置 {@code VkStructs}・定数 {@code VkConst}。
  *
  * <p>実行: {@code java scripts/GenVkBindings.java scripts/khronos/vk.xml scripts/khronos/vk-bindings.txt
- * core-vulkan/src/main/java/com/nishiyu/enderframelib/core/paint/vulkan}</p>
+ * core-vulkan/src/main/java/io/github/bulixengine/core/paint/vulkan}</p>
  *
  * <p>{@code vk.xml} は KhronosGroup/Vulkan-Headers の {@code v1.3.296}（{@code 29f979ee5aa58b7b005f805ea8df7a855c39ff37}）の
  * {@code registry/vk.xml}（Apache-2.0 OR MIT）。使う物の一覧は {@code vk-bindings.txt}（{@code [functions]}・{@code [structs]}・
@@ -36,7 +36,7 @@ import org.w3c.dom.NodeList;
 public final class GenVkBindings {
     private GenVkBindings() {}
 
-    private static final String PACKAGE = "com.nishiyu.enderframelib.core.paint.vulkan";
+    private static final String PACKAGE = "io.github.bulixengine.core.paint.vulkan";
     private static final String HEADERS = "Vulkan-Headers v1.3.296（29f979ee）";
 
     /** C の基本の型 → {大きさ, Java の型}。 */
