@@ -1,10 +1,12 @@
 package io.github.bulixengine.demo.showcase;
 
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.IntersectionObserver;
-import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.web.KeyboardEvent;
+import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.IntersectionObserver;
+import io.github.bulixengine.web.IntersectionObserverInit;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.UiTimers;
 import io.github.bulixengine.demo.DemoLaunch;
@@ -94,7 +96,7 @@ public final class ShowcaseApp {
     private void wirePage() {
         // 文書に届いたイベント: ポインタは値を置くだけ（光と視差はフレームごとに書く）、クリックとキーは記録する
         doc.addEventListener("mousemove", e -> {
-            if (!(e instanceof UIEvents.Mouse m)) return;
+            if (!(e instanceof MouseEvent m)) return;
             px = m.getClientX();
             py = m.getClientY();
             pointerMoved = true;
@@ -104,7 +106,7 @@ public final class ShowcaseApp {
             if (e.getTarget() instanceof Element t) log.add("click", describe(t));
         });
         doc.addEventListener("keydown", e -> {
-            if (e instanceof UIEvents.Keyboard k) key(k.getKey());
+            if (e instanceof KeyboardEvent k) key(k.getKey());
         });
 
         // data-go を持つリンクとボタンはその節へスクロールする（.scroller の scroll-behavior: smooth）
@@ -127,24 +129,24 @@ public final class ShowcaseApp {
         // 画面に入った要素を現し（.reveal に .in）、数字の欄が半分入ったら一度だけ数え上げる。最初のレイアウトで見えている要素は
         // 動かさずに出す（.now。--png は最初と --after の 2 フレームだけ描くので、そこで補間を始めると透明のまま写る）
         boolean[] first = {true, true};
-        IntersectionObserver reveal = new IntersectionObserver(entries -> {
+        IntersectionObserver reveal = doc.getDefaultView().newIntersectionObserver((entries, observer) -> {
             for (var en : entries) {
                 if (!en.isIntersecting()) continue;
-                en.target().getClassList().add("in");
-                if (first[0]) en.target().getClassList().add("now");
+                en.getTarget().getClassList().add("in");
+                if (first[0]) en.getTarget().getClassList().add("now");
             }
             first[0] = false;
         });
         for (Element el : $$(".reveal", doc)) reveal.observe(el);
         boolean[] counted = {false};
-        IntersectionObserver stats = new IntersectionObserver(entries -> {
+        IntersectionObserver stats = doc.getDefaultView().newIntersectionObserver((entries, observer) -> {
             for (var en : entries) {
-                if (en.intersectionRatio() < 0.5f || counted[0]) continue;
+                if (en.getIntersectionRatio() < 0.5 || counted[0]) continue;
                 counted[0] = true;
                 countUp(first[1]);
             }
             first[1] = false;
-        }, null, new float[] {0.5f});
+        }, new IntersectionObserverInit().setThreshold(0.5));
         stats.observe(doc.getElementById("stats"));
     }
 
@@ -160,7 +162,7 @@ public final class ShowcaseApp {
             doc.getElementById("pointer").setTextContent("x " + Math.round(px) + " · y " + Math.round(py));
             parallax();
         }
-        float top = scroller.getScrollTop();
+        float top = (float) scroller.getScrollTop();
         if (top != lastScroll) {
             lastScroll = top;
             scrolled(top);
@@ -187,7 +189,7 @@ public final class ShowcaseApp {
         doc.getElementById("progress").getStyle().setProperty("transform", "scaleX(" + fmt(Math.min(1, top / range)) + ")");
         String current = "";
         for (String id : SECTIONS) {
-            if (doc.getElementById(id).getBoundingClientRect().y() <= 160) current = id;
+            if (doc.getElementById(id).getBoundingClientRect().getY() <= 160) current = id;
         }
         if (current.equals(activeSection)) return;
         activeSection = current;
@@ -197,9 +199,9 @@ public final class ShowcaseApp {
     /** hero の図の層を、ポインタと反対へ層ごとの深さだけずらす（ポインタが hero の上にいる間。外れると戻る）。 */
     private void parallax() {
         DOMRect h = hero.getBoundingClientRect();
-        boolean over = py >= h.top() && py <= h.bottom();
-        double nx = over ? (px - (h.left() + h.width() * 0.5)) / Math.max(1, h.width() * 0.5) : 0;
-        double ny = over ? (py - (h.top() + h.height() * 0.5)) / Math.max(1, h.height() * 0.5) : 0;
+        boolean over = py >= h.getTop() && py <= h.getBottom();
+        double nx = over ? (px - (h.getLeft() + h.getWidth() * 0.5)) / Math.max(1, h.getWidth() * 0.5) : 0;
+        double ny = over ? (py - (h.getTop() + h.getHeight() * 0.5)) / Math.max(1, h.getHeight() * 0.5) : 0;
         for (Element layer : parallax) {
             double depth = Double.parseDouble(layer.getDataset().get("depth")) * 0.45;
             layer.getStyle().setProperty("transform", "translate(" + px(-nx * depth) + ", " + px(-ny * depth) + ")");
@@ -211,10 +213,10 @@ public final class ShowcaseApp {
     /** ボタンがポインタへ吸い付き、離れると戻る（戻りは CSS の transition）。 */
     private static void magnetic(Element b) {
         b.addEventListener("mousemove", e -> {
-            if (!(e instanceof UIEvents.Mouse m)) return;
+            if (!(e instanceof MouseEvent m)) return;
             DOMRect r = b.getBoundingClientRect();
-            double dx = (m.getClientX() - (r.left() + r.width() / 2)) * 0.3;
-            double dy = (m.getClientY() - (r.top() + r.height() / 2)) * 0.45;
+            double dx = (m.getClientX() - (r.getLeft() + r.getWidth() / 2)) * 0.3;
+            double dy = (m.getClientY() - (r.getTop() + r.getHeight() / 2)) * 0.45;
             b.getStyle().setProperty("transform", "translate(" + px(dx) + ", " + px(dy) + ")");
         });
         b.addEventListener("mouseleave", e -> b.getStyle().removeProperty("transform"));

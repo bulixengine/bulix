@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.dom;
 
+import io.github.bulixengine.web.FocusEvent;
 import io.github.bulixengine.core.dom.node.*;
 import io.github.bulixengine.core.dom.parser.*;
 
-import io.github.bulixengine.api.event.UIEvents;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,10 +29,10 @@ public class FocusManagementTest {
     @DisplayName("フォーカス移動時のイベント発火順序 (focusout -> blur -> focusin -> focus)")
     public void testFocusTransitionEventSequence() {
         HtmlDocument document = new HtmlDocument();
-        HtmlElement body = new HtmlElement("body");
-        HtmlElement input1 = new HtmlElement("input");
+        HtmlElement body = HtmlElement.create("body");
+        HtmlElement input1 = HtmlElement.create("input");
         input1.setId("input1");
-        HtmlElement input2 = new HtmlElement("input");
+        HtmlElement input2 = HtmlElement.create("input");
         input2.setId("input2");
 
         document.appendChild(body);
@@ -46,20 +46,20 @@ public class FocusManagementTest {
         List<String> events = new ArrayList<>();
 
         input1.addEventListener("focusout", ev -> {
-            UIEvents.Focus fe = (UIEvents.Focus) ev;
+            FocusEvent fe = (FocusEvent) ev;
             events.add("input1:focusout:bubbles=" + ev.isBubbles() + ":related=" + ((Element) fe.getRelatedTarget()).getId());
         });
         input1.addEventListener("blur", ev -> {
-            UIEvents.Focus fe = (UIEvents.Focus) ev;
+            FocusEvent fe = (FocusEvent) ev;
             events.add("input1:blur:bubbles=" + ev.isBubbles() + ":related=" + ((Element) fe.getRelatedTarget()).getId());
         });
 
         input2.addEventListener("focusin", ev -> {
-            UIEvents.Focus fe = (UIEvents.Focus) ev;
+            FocusEvent fe = (FocusEvent) ev;
             events.add("input2:focusin:bubbles=" + ev.isBubbles() + ":related=" + ((Element) fe.getRelatedTarget()).getId());
         });
         input2.addEventListener("focus", ev -> {
-            UIEvents.Focus fe = (UIEvents.Focus) ev;
+            FocusEvent fe = (FocusEvent) ev;
             events.add("input2:focus:bubbles=" + ev.isBubbles() + ":related=" + ((Element) fe.getRelatedTarget()).getId());
         });
 
@@ -81,8 +81,8 @@ public class FocusManagementTest {
     @DisplayName("blur() によるフォーカス解除と activeElement の初期化")
     public void testBlurClearsActiveElement() {
         HtmlDocument document = new HtmlDocument();
-        HtmlElement body = new HtmlElement("body");
-        HtmlElement input = new HtmlElement("input");
+        HtmlElement body = HtmlElement.create("body");
+        HtmlElement input = HtmlElement.create("input");
         document.appendChild(body);
         body.appendChild(input);
 
@@ -102,8 +102,8 @@ public class FocusManagementTest {
     @DisplayName("disabled 要素への focus() は無視されること")
     public void testDisabledElementCannotBeFocused() {
         HtmlDocument document = new HtmlDocument();
-        HtmlElement body = new HtmlElement("body");
-        HtmlElement disabledInput = new HtmlElement("input");
+        HtmlElement body = HtmlElement.create("body");
+        HtmlElement disabledInput = HtmlElement.create("input");
         disabledInput.setAttribute("disabled", "true");
         document.appendChild(body);
         body.appendChild(disabledInput);

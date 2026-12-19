@@ -1,0 +1,36 @@
+package io.github.bulixengine.web;
+
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
+
+/** {@code <object>}（HTML §4.8.7 HTMLObjectElement。制約の検証 §4.10.20.3 の口を持つ）。 */
+@ApiStatus.AvailableSince("2.0")
+public interface HTMLObjectElement extends HTMLElement {
+
+    /** 名前（{@code name} 属性を映す）。 */
+    String getName();
+
+    void setName(String name);
+
+    /** 属する form（{@code form}）。無ければ null。 */
+    @Nullable
+    HTMLFormElement getForm();
+
+    /** 検証に加わるか（{@code willValidate}）。 */
+    boolean isWillValidate();
+
+    /** 制約の状態（{@code validity}）。 */
+    ValidityState getValidity();
+
+    /** 満たさないときに見せる文（{@code validationMessage}）。満たせば空。 */
+    String getValidationMessage();
+
+    /** 制約を満たすか（{@code checkValidity}）。満たさなければ {@code invalid} を送る。 */
+    boolean checkValidity();
+
+    /** {@link #checkValidity} に加え、利用者へ知らせる（{@code reportValidity}）。 */
+    boolean reportValidity();
+
+    /** 独自の誤りの文を決める（{@code setCustomValidity}。空で消す）。 */
+    void setCustomValidity(String error);
+}

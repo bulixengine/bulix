@@ -63,18 +63,6 @@ class BulixEngineTest {
     }
 
     @Test
-    void documentViewExposesNoNodeTypes() {
-        try (View s = BulixEngine.html(RED_BOX).size(50, 50).build()) {
-            WebDocument d = s.document();
-            assertTrue(d.hasElement("box"));
-            assertFalse(d.hasElement("nope"));
-            assertEquals("div", d.tagOf("box"));
-            assertEquals("c", d.attributeOf("box", "class"));
-            assertNull(d.tagOf("nope"));
-        }
-    }
-
-    @Test
     void writesPng(@TempDir Path dir) throws Exception {
         try (View s = BulixEngine.html(RED_BOX).size(40, 30).build()) {
             s.frame(0, true);
@@ -177,7 +165,7 @@ class BulixEngineTest {
     @Test
     void publicSurfaceApiLeaksNoEngineInternals() {
         // api の公開シグネチャに core.* / common.* の型が現れない
-        for (Class<?> c : List.of(View.class, WebDocument.class, PixelSink.class, EnginePlatform.class, BulixEngine.class, View.Builder.class)) {
+        for (Class<?> c : List.of(View.class, io.github.bulixengine.web.Window.class, PixelSink.class, EnginePlatform.class, BulixEngine.class, View.Builder.class)) {
             for (Method m : c.getMethods()) {
                 List<Class<?>> types = new ArrayList<>(List.of(m.getParameterTypes()));
                 types.add(m.getReturnType());

@@ -41,13 +41,13 @@ class CssDisplayTest {
                 """;
         try (View s = BulixEngine.html(page).size(300, 200).build()) {
             s.frame(0, true);
-            assertEquals("flex", s.dom().getComputedStyle(s.dom().getElementById("a")).getPropertyValue("display"));
-            var a2 = s.dom().getElementById("a2").getBoundingClientRect();
-            var b2 = s.dom().getElementById("b2").getBoundingClientRect();
-            var a1 = s.dom().getElementById("a1").getBoundingClientRect();
-            assertEquals(a1.top(), a2.top(), 0.01, "flex の子は横に並ぶ");
-            assertEquals(b2.left() - s.dom().getElementById("b").getBoundingClientRect().left(),
-                    a2.left() - s.dom().getElementById("a").getBoundingClientRect().left(), 0.01);
+            assertEquals("flex", s.window().getComputedStyle(s.window().getDocument().getElementById("a")).getPropertyValue("display"));
+            var a2 = s.window().getDocument().getElementById("a2").getBoundingClientRect();
+            var b2 = s.window().getDocument().getElementById("b2").getBoundingClientRect();
+            var a1 = s.window().getDocument().getElementById("a1").getBoundingClientRect();
+            assertEquals(a1.getTop(), a2.getTop(), 0.01, "flex の子は横に並ぶ");
+            assertEquals(b2.getLeft() - s.window().getDocument().getElementById("b").getBoundingClientRect().getLeft(),
+                    a2.getLeft() - s.window().getDocument().getElementById("a").getBoundingClientRect().getLeft(), 0.01);
         }
     }
 }

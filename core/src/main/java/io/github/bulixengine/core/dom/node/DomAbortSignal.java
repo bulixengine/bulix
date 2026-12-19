@@ -1,0 +1,72 @@
+package io.github.bulixengine.core.dom.node;
+
+import io.github.bulixengine.core.dom.node.EventDispatcher.EventListenerEntry;
+import io.github.bulixengine.web.AbortSignal;
+import io.github.bulixengine.web.AddEventListenerOptions;
+import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.web.Event;
+import io.github.bulixengine.web.EventListener;
+import io.github.bulixengine.web.EventListenerOptions;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/**
+ * {@link AbortSignal} の実装（DOM Standard §3.2）。中断は 1 度だけで、{@code abort} イベントを自分だけを経路にして配る（泡立たない）。
+ * 中断した後に足したリスナーは呼ばない（標準どおり。購読の口は先に {@link #isAborted()} を見る）。
+ */
+public final class DomAbortSignal implements AbortSignal, ListenerTarget {
+
+    private boolean aborted;
+    private @Nullable Object reason;
+    private final TargetListeners listeners = new TargetListeners();
+
+    @Override
+    public boolean isAborted() {
+        return aborted;
+    }
+
+    @Nullable
+    @Override
+    public Object getReason() {
+        return reason;
+    }
+
+    @Override
+    public void throwIfAborted() {
+        if (!aborted) return;
+        if (reason instanceof RuntimeException re) throw re;
+        throw new DOMException(String.valueOf(reason), "AbortError", DOMException.ABORT_ERR);
+    }
+
+    @Override
+    public void addEventListener(String type, EventListener listener, AddEventListenerOptions options) {
+        listeners.add(this, type, listener, options);
+    }
+
+    @Override
+    public void removeEventListener(String type, EventListener listener, EventListenerOptions options) {
+        listeners.remove(type, listener, options);
+    }
+
+    @Override
+    public boolean dispatchEvent(Event event) {
+        return EventDispatcher.dispatchTo(this, event);
+    }
+
+    @Override
+    public List<EventListenerEntry> getEventListenersSnapshot() {
+        return listeners.snapshot();
+    }
+
+    /** 中断する（{@code AbortController#abort}）。2 度目からは何もしない。{@code reason} が null なら {@code AbortError} の DOMException。 */
+    void signalAbort(@Nullable Object abortReason) {
+        if (aborted) return;
+        aborted = true;
+        reason = abortReason != null ? abortReason : new DOMException("The operation was aborted.", "AbortError", DOMException.ABORT_ERR);
+        CoreEvent event = new CoreEvent("abort", false, false);
+        event.markTrusted(false);
+        EventDispatcher.dispatchTo(this, event);
+        listeners.clear(); // 中断は 1 度だけ: 受け手（購読を外す口など）を持ち続けない
+    }
+}

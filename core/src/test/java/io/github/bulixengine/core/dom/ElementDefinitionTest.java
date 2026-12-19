@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 class ElementDefinitionTest {
 
     private static HtmlNode el(String tag, String... attrs) {
-        HtmlElement e = new HtmlElement(tag);
+        HtmlElement e = HtmlElement.create(tag);
         for (int i = 0; i < attrs.length; i += 2) NodeBuild.putAttribute(e, attrs[i], attrs[i + 1]);
         return e;
     }

@@ -1,7 +1,7 @@
 package io.github.bulixengine.demo.window;
 
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.WindowControls;
 import io.github.bulixengine.common.WindowState;

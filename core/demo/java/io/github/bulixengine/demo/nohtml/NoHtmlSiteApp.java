@@ -1,6 +1,6 @@
 package io.github.bulixengine.demo.nohtml;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.api.ui.State;
 import io.github.bulixengine.api.ui.VNode;
 import io.github.bulixengine.api.ui.style.Color;

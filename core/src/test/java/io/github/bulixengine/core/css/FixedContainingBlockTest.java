@@ -37,9 +37,9 @@ class FixedContainingBlockTest {
                 + "<div id=f style='position:fixed;left:5px;top:7px;width:10px;height:10px'></div></div></body></html>")
                 .size(300, 300).manualTime().build()) {
             s.frame(0, true);
-            var r = s.dom().getElementById("f").getBoundingClientRect();
-            assertEquals(55.0, r.x(), 0.01, "包含ブロックは translate の箱（窓ではない）");
-            assertEquals(37.0, r.y(), 0.01);
+            var r = s.window().getDocument().getElementById("f").getBoundingClientRect();
+            assertEquals(55.0, r.getX(), 0.01, "包含ブロックは translate の箱（窓ではない）");
+            assertEquals(37.0, r.getY(), 0.01);
         }
     }
 }

@@ -1,8 +1,9 @@
 package io.github.bulixengine.core.dom.node;
 
 
-import io.github.bulixengine.api.dom.DOMException;
-import io.github.bulixengine.api.dom.DOMNodes.Text;
+import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.web.Text;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * WHATWG DOM Standard の {@link Text} インターフェースを実装したクラス。
@@ -35,11 +36,7 @@ public class HtmlText extends HtmlNode implements Text {
 
     @Override
     public void setData(String data) {
-        String oldVal = this.text;
-        this.text = data != null ? data : "";
-        if (ownerDocument != null) ownerDocument.rangesReplaceData(this, 0, oldVal.length(), this.text.length());
-        MutationObserverManager.queueCharacterData(this, oldVal);
-        DocumentLink.nodeChanged(this, null);
+        CharacterDataOps.replaceData(this, 0, text.length(), data);
     }
 
     @Override
@@ -65,5 +62,58 @@ public class HtmlText extends HtmlNode implements Text {
             this.parent.insertBefore(newText, this.getNextSibling());
         }
         return newText;
+    }
+
+    @Override
+    public String substringData(int offset, int count) {
+        return CharacterDataOps.substringData(this, offset, count);
+    }
+
+    @Override
+    public void appendData(String data) {
+        CharacterDataOps.replaceData(this, text.length(), 0, data);
+    }
+
+    @Override
+    public void insertData(int offset, String data) {
+        CharacterDataOps.replaceData(this, offset, 0, data);
+    }
+
+    @Override
+    public void deleteData(int offset, int count) {
+        CharacterDataOps.replaceData(this, offset, count, "");
+    }
+
+    @Override
+    public void replaceData(int offset, int count, String data) {
+        CharacterDataOps.replaceData(this, offset, count, data);
+    }
+
+    @Override
+    public void remove() {
+        super.remove();
+    }
+
+    @Nullable
+    @Override
+    public io.github.bulixengine.web.Element getPreviousElementSibling() {
+        return TreeOps.siblingElement(this, -1);
+    }
+
+    @Nullable
+    @Override
+    public io.github.bulixengine.web.Element getNextElementSibling() {
+        return TreeOps.siblingElement(this, 1);
+    }
+
+    @Override
+    public String getWholeText() {
+        if (parent == null) return text;
+        int i = indexInParent();
+        int start = i;
+        while (start > 0 && parent.children.get(start - 1) instanceof HtmlText) start--;
+        StringBuilder sb = new StringBuilder();
+        for (int k = start; k < parent.children.size() && parent.children.get(k) instanceof HtmlText t; k++) sb.append(t.text);
+        return sb.toString();
     }
 }

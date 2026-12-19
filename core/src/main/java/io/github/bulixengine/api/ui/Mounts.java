@@ -1,10 +1,15 @@
 package io.github.bulixengine.api.ui;
 
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.Node;
-import io.github.bulixengine.api.event.AbortSignal;
-import io.github.bulixengine.api.event.EventListener;
+import io.github.bulixengine.web.AbortController;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Node;
+import io.github.bulixengine.web.AbortSignal;
+import io.github.bulixengine.web.Text;
+import io.github.bulixengine.web.CharacterData;
+import io.github.bulixengine.web.AddEventListenerOptions;
+import io.github.bulixengine.web.Window;
+import io.github.bulixengine.web.EventListener;
 
 import java.util.stream.Stream;
 
@@ -17,11 +22,36 @@ final class Mounts {
 
     private Mounts() {}
 
-    /** The document's lifetime: bindings made outside a mount (imperative {@code bind*}, {@link UI#render}) last until the view closes or loads another document. */
+    /**
+     * The document's lifetime: bindings made outside a mount (imperative {@code bind*}, {@link UI#render}) last until the view closes or
+     * loads another document, which fires {@code pagehide} at the document's {@link Window}.
+     */
     static AbortSignal lifetimeOf(Node node) {
         Document doc = node instanceof Document d ? d : node.getOwnerDocument();
         if (doc == null) throw new IllegalArgumentException("Node has no owner document: " + node);
-        return doc.getLifetimeSignal();
+        Window window = doc.getDefaultView();
+        AbortController lifetime = window.newAbortController();
+        window.addEventListener("pagehide", e -> lifetime.abort(),
+                AddEventListenerOptions.builder().once(true).signal(lifetime.getSignal()).build());
+        return lifetime.getSignal();
+    }
+
+    /**
+     * Sets the text of {@code node}, reusing its only child when that is a non-empty {@link Text} (only the character data changes, so the
+     * layout patches the line in place). Otherwise the same as {@link Node#setTextContent}.
+     */
+    static void updateText(Node node, String text) {
+        String next = text != null ? text : "";
+        if (node instanceof CharacterData data) {
+            if (!next.equals(data.getData())) data.setData(next);
+            return;
+        }
+        if (node.getFirstChild() instanceof Text t && t == node.getLastChild() && !t.getData().isEmpty()
+                && text != null && !text.isEmpty()) {
+            if (!t.getData().equals(text)) t.setData(text);
+            return;
+        }
+        node.setTextContent(text);
     }
 
     static void mountIn(Node parent, AbortSignal signal, Object items) {
@@ -68,7 +98,7 @@ final class Mounts {
     static final class RenderScope {
         private final Element slot;
         private final AbortSignal parent;
-        private AbortSignal.Controller current;
+        private AbortController current;
         private EventListener link;
 
         RenderScope(Element slot, AbortSignal parent) {
@@ -85,7 +115,8 @@ final class Mounts {
                 current = null;
                 return;
             }
-            AbortSignal.Controller next = io.github.bulixengine.host.BulixEngine.createAbortController();
+            Document doc = slot.getOwnerDocument();
+            AbortController next = doc.getDefaultView().newAbortController();
             current = next;
             link = e -> next.abort();
             parent.addEventListener("abort", link);

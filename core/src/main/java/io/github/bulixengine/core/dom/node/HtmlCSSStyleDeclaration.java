@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.api.dom.CSSStyleDeclaration;
+import io.github.bulixengine.web.CSSStyleDeclaration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Locale;

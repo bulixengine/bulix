@@ -50,7 +50,7 @@ class CustomTagExpanderSpiTest {
     @Test
     void registeredMacroReplacesTheSubtreeAndIsCaseInsensitive() {
         withContext(h -> h.withTagMacro("X-Card", src -> {
-            HtmlNode d = new HtmlElement("section");
+            HtmlNode d = HtmlElement.create("section");
             NodeBuild.putAttribute(d, "data-from", src.getAttributeOr("name", ""));
             return List.of(d);
         }), () -> {
@@ -65,7 +65,7 @@ class CustomTagExpanderSpiTest {
 
     @Test
     void macroReturningNullKeepsTheElementAndExpandsInside() {
-        withContext(h -> h.withTagMacro("x-keep", src -> null).withTagMacro("x-in", src -> List.of(new HtmlElement("b"))), () -> {
+        withContext(h -> h.withTagMacro("x-keep", src -> null).withTagMacro("x-in", src -> List.of(HtmlElement.create("b"))), () -> {
             HtmlNode root = expandedDoc("<x-keep><x-in></x-in></x-keep>");
             assertNotNull(find(root, "x-keep"));
             assertNotNull(find(root, "b"));
@@ -75,7 +75,7 @@ class CustomTagExpanderSpiTest {
     /** 登録は文脈ごと: 別の文脈（global・別の面）には効かず、後始末も要らない。 */
     @Test
     void registrationsAreScopedToTheirContext() {
-        withContext(h -> h.withTagMacro("x-tmp", src -> List.of(new HtmlElement("i"))), () -> {
+        withContext(h -> h.withTagMacro("x-tmp", src -> List.of(HtmlElement.create("i"))), () -> {
             assertNotNull(find(expandedDoc("<x-tmp></x-tmp>"), "i"), "登録した文脈では展開される");
             withContext(h2 -> h2, () -> assertNotNull(find(expandedDoc("<x-tmp></x-tmp>"), "x-tmp"), "別の文脈には効かない"));
         });

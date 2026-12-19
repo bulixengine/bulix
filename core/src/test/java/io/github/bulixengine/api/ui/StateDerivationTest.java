@@ -1,10 +1,11 @@
 package io.github.bulixengine.api.ui;
 
+import io.github.bulixengine.web.AbortController;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.api.event.AbortSignal;
+import io.github.bulixengine.web.AbortSignal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -111,19 +112,22 @@ class StateDerivationTest {
     void aListenerTiedToASignalGoesWhenTheSignalAborts() {
         State<Integer> source = State.of(0);
         State<Integer> doubled = source.map(v -> v * 2);
-        AbortSignal.Controller scope = BulixEngine.createAbortController();
-        List<Integer> seen = new ArrayList<>();
-        doubled.onChange(seen::add, scope.getSignal());
-        source.onChange(v -> seen.add(-v), scope.getSignal());
-        assertEquals(2, source.listenerCount(), "導出を通した 1 つと直の 1 つ");
-        source.set(1);
-        scope.abort();
-        assertEquals(0, source.listenerCount(), "中断で両方とも外れ、導出も元から外れる");
-        source.set(2);
-        assertEquals(List.of(2, -1), seen);
+        try (var view = io.github.bulixengine.host.BulixEngine.empty().size(10, 10).build()) {
+            AbortController scope = view.window().newAbortController();
+            List<Integer> seen = new ArrayList<>();
+            doubled.onChange(seen::add, scope.getSignal());
+            source.onChange(v -> seen.add(-v), scope.getSignal());
+            assertEquals(2, source.listenerCount(), "導出を通した 1 つと直の 1 つ");
+            source.set(1);
+            scope.abort();
+            assertEquals(0, source.listenerCount(), "中断で両方とも外れ、導出も元から外れる");
+            source.set(2);
+            assertEquals(List.of(2, -1), seen);
 
-        doubled.onChange(seen::add, scope.getSignal());
-        assertEquals(0, doubled.listenerCount(), "中断済みの範囲には結ばない");
-        assertTrue(scope.getSignal().isAborted());
+            doubled.onChange(seen::add, scope.getSignal());
+            assertEquals(0, doubled.listenerCount(), "中断済みの範囲には結ばない");
+            assertTrue(scope.getSignal().isAborted());
+        }
     }
+
 }

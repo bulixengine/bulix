@@ -61,9 +61,9 @@ class TableBandReuseTest {
                 return "text " + c.getAttribute("id");
             }
             case 2 -> {
-                HtmlElement tr = new HtmlElement("tr");
+                HtmlElement tr = HtmlElement.create("tr");
                 for (int k = 0; k < 1 + rnd.nextInt(3); k++) {
-                    HtmlElement td = new HtmlElement("td");
+                    HtmlElement td = HtmlElement.create("td");
                     td.updateTextContent("new " + step);
                     tr.appendChild(td);
                 }
@@ -104,7 +104,7 @@ class TableBandReuseTest {
             case 9 -> {
                 HtmlElement c = anyCell(v, rnd);
                 if (c == null) return "skip";
-                HtmlElement d = new HtmlElement("div");
+                HtmlElement d = HtmlElement.create("div");
                 d.setAttribute("class", "oof");
                 c.appendChild(d);
                 return "oof in cell";
@@ -115,7 +115,7 @@ class TableBandReuseTest {
                     cap.parent().removeChild(cap);
                     return "remove caption";
                 }
-                HtmlElement e = new HtmlElement("caption");
+                HtmlElement e = HtmlElement.create("caption");
                 e.setAttribute("id", "cap");
                 e.updateTextContent("caption " + step);
                 HtmlNode t = v.byId("t");

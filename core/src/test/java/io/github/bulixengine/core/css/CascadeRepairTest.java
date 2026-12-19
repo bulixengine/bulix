@@ -27,7 +27,7 @@ class CascadeRepairTest {
     }
 
     private static String computed(View s, String id, String property) {
-        return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
+        return s.window().getComputedStyle(s.window().getDocument().getElementById(id)).getPropertyValue(property);
     }
 
     // ---- revert・revert-layer と論理のプロパティ
@@ -66,13 +66,13 @@ class CascadeRepairTest {
         String text = "aaa bbb ccc ddd eee";
         try (View s = open("", "<div id=v style='writing-mode:vertical-rl;height:min-content;font-size:16px'>" + text + "</div>"
                 + "<div id=w style='writing-mode:vertical-rl;font-size:16px'>" + text + "</div>")) {
-            double min = s.dom().getElementById("v").getBoundingClientRect().height();
-            double auto = s.dom().getElementById("w").getBoundingClientRect().height();
+            double min = s.window().getDocument().getElementById("v").getBoundingClientRect().getHeight();
+            double auto = s.window().getDocument().getElementById("w").getBoundingClientRect().getHeight();
             // 縦書きの height は行の向きの寸法なので min-content が効く（以前は横書きと同じく auto に戻し、fit-content の長さにした）
             assertTrue(min * 3 < auto, "min-content " + min + " は最も長い語、auto " + auto + " は 1 行に収まる長さ");
         }
         try (View s = open("", "<div id=h style='height:min-content;width:50px'>a b c d e</div>")) {
-            assertTrue(s.dom().getElementById("h").getBoundingClientRect().height() > 30, "横書きの height の min-content は auto と同じ");
+            assertTrue(s.window().getDocument().getElementById("h").getBoundingClientRect().getHeight() > 30, "横書きの height の min-content は auto と同じ");
         }
     }
 

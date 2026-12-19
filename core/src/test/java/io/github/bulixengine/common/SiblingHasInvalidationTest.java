@@ -115,7 +115,7 @@ class SiblingHasInvalidationTest {
     }
 
     private static HtmlElement element(String tag, String cls, String id) {
-        HtmlElement e = new HtmlElement(tag);
+        HtmlElement e = HtmlElement.create(tag);
         e.setAttribute("class", cls);
         e.setAttribute("id", id);
         e.appendChild(new HtmlText("n"));

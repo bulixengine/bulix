@@ -25,7 +25,7 @@ class TypedKeywordsTest {
         try (View s = BulixEngine.html("<html><body><div id=x style='" + property + ":" + value + "'></div></body></html>")
                 .size(100, 100).manualTime().build()) {
             s.frame(0, true);
-            return s.dom().getComputedStyle(s.dom().getElementById("x")).getPropertyValue(property);
+            return s.window().getComputedStyle(s.window().getDocument().getElementById("x")).getPropertyValue(property);
         }
     }
 
@@ -76,7 +76,7 @@ class TypedKeywordsTest {
         try (View s = BulixEngine.html("<html><body><table><tr><td id=c height=10 style='font-size:20px;line-height:30px'>10</td>"
                         + "</tr></table></body></html>").size(200, 200).manualTime().build()) {
             s.frame(0, true);
-            assertTrue(s.dom().getElementById("c").getBoundingClientRect().height() >= 30, "中身の高さまで伸びる");
+            assertTrue(s.window().getDocument().getElementById("c").getBoundingClientRect().getHeight() >= 30, "中身の高さまで伸びる");
         }
     }
 

@@ -90,7 +90,7 @@ class QuotesTest {
     void insertedQuoteMatchesAFreshBuild() {
         SpikeView v = view("", "<p id=p><q id=outer>a</q></p>");
         v.frame();
-        HtmlElement inner = new HtmlElement("q");
+        HtmlElement inner = HtmlElement.create("q");
         inner.updateTextContent("b");
         v.byId("outer").appendChild(inner);
         assertEquals("“a‘b’”", text(v, "p"));

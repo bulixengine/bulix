@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CurrentColorAndColorDiffTest {
 
     private static String computed(View s, String id, String property) {
-        return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
+        return s.window().getComputedStyle(s.window().getDocument().getElementById(id)).getPropertyValue(property);
     }
 
     private static View open(String css, String body) {
@@ -80,7 +80,7 @@ class CurrentColorAndColorDiffTest {
     void transitionsFromCurrentColorInterpolateWithTheElementsColor() {
         try (View s = open("#t{width:20px;height:20px;color:rgb(255, 0, 0);border-style:solid;border-width:4px;"
                 + "transition:border-color 1000ms linear}", "<div id=t></div>")) {
-            s.dom().getElementById("t").setAttribute("style", "border-color: rgb(0, 0, 255)");
+            s.window().getDocument().getElementById("t").setAttribute("style", "border-color: rgb(0, 0, 255)");
             s.frame(100, false);
             s.frame(600, false);
             String mid = computed(s, "t", "border-top-color");

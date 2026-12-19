@@ -1,10 +1,12 @@
 package io.github.bulixengine.demo.video;
 
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.Node;
-import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.web.KeyboardEvent;
+import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.HTMLMediaElement;
+import io.github.bulixengine.web.Node;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.VideoDecoderBridge;
 import io.github.bulixengine.core.kernel.Clock;
@@ -47,7 +49,7 @@ public final class VideoApp {
 
     static void wire(StandaloneHost view) {
         Document doc = view.document();
-        Element video = doc.getElementById("video");
+        HTMLMediaElement video = (HTMLMediaElement) doc.getElementById("video");
         String src = System.getProperty("video.src", DEFAULT_SRC);
         if (!src.equals(video.getAttribute("src"))) video.setAttribute("src", src);
         doc.getElementById("srcName").setTextContent(src);
@@ -136,14 +138,14 @@ public final class VideoApp {
         bar.addEventListener("click", e -> {
             double d = video.getDuration();
             DOMRect r = bar.getBoundingClientRect();
-            if (Double.isNaN(d) || r.width() <= 0) return;
-            if (!(e instanceof UIEvents.Mouse m)) return;
-            double f = Math.max(0, Math.min(1, (m.getClientX() - r.left()) / r.width()));
+            if (Double.isNaN(d) || r.getWidth() <= 0) return;
+            if (!(e instanceof MouseEvent m)) return;
+            double f = Math.max(0, Math.min(1, (m.getClientX() - r.getLeft()) / r.getWidth()));
             seekTo.accept(f * d);
         });
 
         doc.addEventListener("keydown", e -> {
-            String key = ((UIEvents.Keyboard) e).getKey();
+            String key = ((KeyboardEvent) e).getKey();
             switch (key) {
                 case " " -> toggle.run();
                 case "s", "S" -> stop.run();

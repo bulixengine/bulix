@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Element;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -30,12 +30,13 @@ final class CssomView {
     static DOMRect boundingClientRect(HtmlElement el) {
         LayoutQuery query = query(el);
         float[] r = query != null ? query.boundingRect(el) : null;
-        return r == null ? DOMRect.EMPTY : new DOMRect(r[0], r[1], r[2], r[3]);
+        return r == null ? new DOMRect() : new DOMRect(r[0], r[1], r[2], r[3]);
     }
 
     static List<DOMRect> clientRects(HtmlElement el) {
-        DOMRect r = boundingClientRect(el);
-        return r == DOMRect.EMPTY ? List.of() : List.of(r);
+        LayoutQuery query = query(el);
+        float[] r = query != null ? query.boundingRect(el) : null;
+        return r == null ? List.of() : List.of(new DOMRect(r[0], r[1], r[2], r[3]));
     }
 
     /**
@@ -130,9 +131,9 @@ final class CssomView {
         return new DOMRect(m.pL(), m.pT(), w, h);
     }
 
-    static DOMRect visibleClientRect(HtmlElement el, @Nullable Element root) {
+    static DOMRect visibleClientRect(HtmlElement el, @Nullable HtmlElement root) {
         LayoutQuery query = query(el);
-        if (query == null) return DOMRect.EMPTY;
-        return query.visibleRect(el, root instanceof HtmlNode node ? node : null);
+        float[] r = query != null ? query.visibleRect(el, root) : null;
+        return r == null ? new DOMRect() : new DOMRect(r[0], r[1], r[2], r[3]);
     }
 }

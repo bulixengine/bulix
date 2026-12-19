@@ -38,7 +38,7 @@ class Scene3DDomSyncOracleTest {
         HtmlNode list = v.ui().findNode("list");
         HtmlElement quiet = scene(new Random(3));
         NodeBuild.appendChild(list.parent(), quiet); // 知らせない構築の口（台帳に載らない）で、一覧の外へ
-        HtmlElement row = new HtmlElement("div");
+        HtmlElement row = HtmlElement.create("div");
         row.setAttribute("class", "row");
         list.appendChild(row); // 別の親の子の並びだけが変わる
         v.ui().flushInvalidation();
@@ -114,7 +114,7 @@ class Scene3DDomSyncOracleTest {
         List<HtmlNode> parts = sceneParts(list);
         switch (r.nextInt(11)) {
             case 0 -> { // シーンを持つ行を足す
-                HtmlElement row = new HtmlElement("div");
+                HtmlElement row = HtmlElement.create("div");
                 row.setAttribute("class", "row");
                 row.appendChild(scene(r));
                 list.insertBefore(row, rows.isEmpty() ? null : rows.get(r.nextInt(rows.size())));
@@ -317,18 +317,18 @@ class Scene3DDomSyncOracleTest {
     }
 
     private static HtmlElement scene(Random r) {
-        HtmlElement s = new HtmlElement("scene-3d");
+        HtmlElement s = HtmlElement.create("scene-3d");
         s.setAttribute("style", "width:20px;height:20px;display:block");
         s.setAttribute("data-background", color(r));
         if (r.nextBoolean()) {
-            HtmlElement cam = new HtmlElement("camera-3d");
+            HtmlElement cam = HtmlElement.create("camera-3d");
             cam.setAttribute("position", vec(r));
             s.appendChild(cam);
         }
         for (int i = 0, n = r.nextInt(2); i < n; i++) s.appendChild(light(r));
         for (int i = 0, n = 1 + r.nextInt(3); i < n; i++) {
             if (r.nextInt(3) == 0) {
-                HtmlElement g = new HtmlElement("group-3d");
+                HtmlElement g = HtmlElement.create("group-3d");
                 g.setAttribute("position", vec(r));
                 for (int k = 0, m = 1 + r.nextInt(2); k < m; k++) g.appendChild(mesh(r));
                 s.appendChild(g);
@@ -340,7 +340,7 @@ class Scene3DDomSyncOracleTest {
     }
 
     private static HtmlElement mesh(Random r) {
-        HtmlElement m = new HtmlElement("mesh-3d");
+        HtmlElement m = HtmlElement.create("mesh-3d");
         m.setAttribute("shape", SHAPES[r.nextInt(SHAPES.length)]);
         m.setAttribute("color", color(r));
         m.setAttribute("position", vec(r));
@@ -349,7 +349,7 @@ class Scene3DDomSyncOracleTest {
     }
 
     private static HtmlElement light(Random r) {
-        HtmlElement l = new HtmlElement("light-3d");
+        HtmlElement l = HtmlElement.create("light-3d");
         String[] types = {"directional", "ambient", "point", "spot"};
         l.setAttribute("type", types[r.nextInt(types.length)]);
         l.setAttribute("color", color(r));

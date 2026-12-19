@@ -1,13 +1,12 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.WebDocument;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
-public class Document implements WebDocument {
+public class Document {
     public HtmlNode root;
     public StyleSheet sheet;
     public String authorCss;
@@ -24,14 +23,14 @@ public class Document implements WebDocument {
         if (root instanceof HtmlDocument hd) hd.authorSheet = sheet;
     }
 
-    /** {@link #sheet} を作ったときに取り込んだ採用規則の CSS（{@link io.github.bulixengine.core.dom.node.AdoptedStyleRules#css()} の値。{@code ==} で比べる）。 */
+    /** {@link #sheet} を作ったときに取り込んだ採用規則の CSS（{@link HtmlDocument#adoptedCss()} の値。{@code ==} で比べる）。 */
     private String adoptedCss = "";
 
-    /** シートを作る元の CSS: 読み込んだ作者スタイル＋Java から採用した規則（{@link HtmlDocument#adoptStyleRules}）。 */
+    /** シートを作る元の CSS: 読み込んだ作者スタイル＋文書が採用したシート（{@code adoptedStyleSheets}。{@link HtmlDocument#adoptedCss()}）。 */
     String effectiveCss() {
         String base = authorCss != null ? authorCss : "";
         if (!(root instanceof HtmlDocument hd)) return base;
-        String adopted = adoptedCss = hd.adoptedRules().css();
+        String adopted = adoptedCss = hd.adoptedCss();
         return adopted.isEmpty() ? base : base + "\n" + adopted;
     }
 
@@ -42,40 +41,16 @@ public class Document implements WebDocument {
         syncSheet();
     }
 
-    /** Java から規則が採用され、{@link #sheet} が古くなったら true。 */
+    /** 採用したシートが変わり、{@link #sheet} が古くなったら true。 */
     public boolean adoptedRulesChanged() {
-        return root instanceof HtmlDocument hd && hd.adoptedRules().css() != adoptedCss;
+        return root instanceof HtmlDocument hd && hd.adoptedCss() != adoptedCss;
     }
 
-    @Override
     public String authorCss() {
         return authorCss != null ? authorCss : "";
     }
 
-    @Override
-    public io.github.bulixengine.api.dom.Document dom() {
-        return root instanceof io.github.bulixengine.api.dom.Document d ? d : null;
-    }
-
-    @Override
-    public boolean hasElement(String elementId) {
-        return find(elementId) != null;
-    }
-
-    @Override
-    public String tagOf(String elementId) {
-        HtmlNode node = find(elementId);
-        return node != null ? node.tag : null;
-    }
-
-    @Override
-    public String attributeOf(String elementId, String attributeName) {
-        HtmlNode node = find(elementId);
-        return node != null && attributeName != null ? node.getAttribute(attributeName) : null;
-    }
-
-    private HtmlNode find(String elementId) {
-        if (root == null || elementId == null || elementId.isEmpty()) return null;
-        return root.getElementById(elementId);
+    public io.github.bulixengine.web.Document dom() {
+        return root instanceof io.github.bulixengine.web.Document d ? d : null;
     }
 }

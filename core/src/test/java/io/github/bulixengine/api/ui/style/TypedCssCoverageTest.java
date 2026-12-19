@@ -2,7 +2,7 @@ package io.github.bulixengine.api.ui.style;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.css.PropertyRegistry;
 import org.junit.jupiter.api.Test;
 
@@ -88,7 +88,7 @@ class TypedCssCoverageTest {
         }
         List<String> rejected = new ArrayList<>();
         try (View surface = BulixEngine.empty().size(200, 200).build()) {
-            Element body = surface.dom().getBody();
+            Element body = surface.window().getDocument().getBody();
             for (var e : byProperty.entrySet()) {
                 for (Object c : e.getValue().getEnumConstants()) {
                     Declaration d = (Declaration) Css.class.getMethod(e.getKey(), e.getValue()).invoke(null, c);
@@ -101,11 +101,11 @@ class TypedCssCoverageTest {
                             && !prop.grammar().matches(d.currentCss())) {
                         continue;
                     }
-                    Element el = surface.dom().createElement("div");
+                    Element el = surface.window().getDocument().createElement("div");
                     body.appendChild(el);
                     el.getStyle().setProperty(d.property(), d.currentCss());
                     surface.frame(0, true);
-                    String computed = surface.dom().getComputedStyle(el).getPropertyValue(d.property());
+                    String computed = surface.window().getComputedStyle(el).getPropertyValue(d.property());
                     String expected = RELATIVE.getOrDefault(d.property() + ":" + d.currentCss(), d.currentCss());
                     if (!expected.equals(computed)) rejected.add(d.property() + ": " + d.currentCss() + " → " + computed);
                     body.removeChild(el);

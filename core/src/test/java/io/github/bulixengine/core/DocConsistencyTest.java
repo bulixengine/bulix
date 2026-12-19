@@ -131,7 +131,7 @@ class DocConsistencyTest {
                 + imports
                 + "class " + name + " {\n"
                 // 例が前提にする名前は欄にする（例の中で同じ名前の局所変数を宣言しても、欄なら隠すだけで誤りにならない）
-                + "    String html;\n    View surface;\n    io.github.bulixengine.api.dom.Element rootElement;\n    double x, y;\n"
+                + "    String html;\n    View surface;\n    io.github.bulixengine.web.Element rootElement;\n    double x, y;\n"
                 + "    static void upload(int[] px, int w, int h) {}\n"
                 + "    void run() throws Exception {\n"
                 + body

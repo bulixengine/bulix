@@ -17,7 +17,7 @@ class StyleAnimatorIdleObserveTest {
     @Test
     void idleObservesLeaveNothingRunning() {
         StyleAnimator a = new StyleAnimator();
-        HtmlElement n = new HtmlElement("button");
+        HtmlElement n = HtmlElement.create("button");
         ComputedStyle s = style("10px");
         for (int i = 0; i < 50; i++) a.observe(n, s, s, Map.of(), 1000L + i);
         assertFalse(a.isRunning(1100L));
@@ -27,14 +27,14 @@ class StyleAnimatorIdleObserveTest {
     @Test
     void realChangeAfterIdleStartsTransitionAndFinishes() {
         StyleAnimator a = new StyleAnimator();
-        HtmlElement n = new HtmlElement("button");
+        HtmlElement n = HtmlElement.create("button");
         ComputedStyle red = style("10px"), blue = style("90px");
         a.observe(n, red, red, Map.of(), 1000L);
         a.observe(n, red, blue, Map.of(), 1010L);
         assertTrue(a.isRunning(1100L));
         assertNotNull(a.sample(n, 1100L));
         // 別の要素の観測が（再利用される空の状態を借りて）動いている要素に混ざらない
-        HtmlElement other = new HtmlElement("button");
+        HtmlElement other = HtmlElement.create("button");
         a.observe(other, red, red, Map.of(), 1100L);
         Map<String, String> os = a.sample(other, 1100L);
         assertTrue(os == null || os.isEmpty(), "idle element must not inherit the running transition");

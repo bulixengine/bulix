@@ -184,7 +184,7 @@ class ListMarkerTest {
         SpikeView v = view(sb.append("</ol>").toString());
         v.frame();
         HtmlNode list = v.byId("l");
-        HtmlElement e = new HtmlElement("li");
+        HtmlElement e = HtmlElement.create("li");
         e.updateTextContent("new");
         list.insertBefore(e, v.byId("i3"));
         LayoutFragment inc = v.frame();

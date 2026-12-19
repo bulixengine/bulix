@@ -2,8 +2,8 @@ package io.github.bulixengine.wpt;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.api.dom.DOMException;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.css.CssParser;
 import io.github.bulixengine.core.css.PropertyRegistry;
 import io.github.bulixengine.core.css.StyleSheet;
@@ -112,7 +112,7 @@ class WptParsingRatchetTest {
         Probe(String html) {
             surface = BulixEngine.html(html).size(800, 600).systemFonts(false).build();
             surface.frame(0, true);
-            target = surface.dom().getElementById("target");
+            target = surface.window().getDocument().getElementById("target");
             if (target == null) throw new IllegalStateException("#target が無い");
             String b = target.getAttribute("style");
             base = b == null || b.isBlank() ? "" : b.strip() + (b.strip().endsWith(";") ? " " : "; ");
@@ -123,7 +123,7 @@ class WptParsingRatchetTest {
             return memo.computeIfAbsent(property + "\u0000" + declarations, k -> {
                 target.setAttribute("style", base + declarations);
                 surface.frame(0, false);
-                String v = surface.dom().getComputedStyle(target).getPropertyValue(property);
+                String v = surface.window().getComputedStyle(target).getPropertyValue(property);
                 return v == null ? "" : v;
             });
         }
@@ -143,7 +143,7 @@ class WptParsingRatchetTest {
         /** DOM の {@code querySelector} が {@code SyntaxError} を投げるか（投げなければ false）。 */
         boolean selectorThrows(String selector) {
             try {
-                surface.dom().querySelector(selector);
+                surface.window().getDocument().querySelector(selector);
                 return false;
             } catch (DOMException e) {
                 return "SyntaxError".equals(e.getName());

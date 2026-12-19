@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.paint.scene.SceneHit;
@@ -45,7 +45,7 @@ class TransformInterpolationTest {
 
     private static String computedTransform(StandaloneHost v) {
         HtmlElement b = (HtmlElement) v.root().getNodeById("b");
-        return ((HtmlDocument) v.root()).getComputedStyle(b).getPropertyValue("transform");
+        return ((HtmlDocument) v.root()).computedStyle(b).getPropertyValue("transform");
     }
 
     private static int pixel(SoftwareRenderBackend b, int x, int y) {
@@ -63,7 +63,7 @@ class TransformInterpolationTest {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(W, H, 1f);
              StandaloneHost v = run("@keyframes k{from{transform:translateX(0)}to{transform:translateX(10vw)}}"
                      + ".go{animation:k 1s linear forwards}", backend, 500)) {
-            assertEquals(58f, rect(v).x(), 0.5f);
+            assertEquals(58f, rect(v).getX(), 0.5f);
         }
     }
 
@@ -73,7 +73,7 @@ class TransformInterpolationTest {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(W, H, 1f);
              StandaloneHost v = run("@keyframes k{from{transform:translateX(0)}to{transform:translateX(2em)}}"
                      + ".b{font-size:40px}.go{animation:k 400ms linear forwards}", backend, 1_000)) {
-            assertEquals(120f, rect(v).x(), 0.5f);
+            assertEquals(120f, rect(v).getX(), 0.5f);
         }
     }
 
@@ -86,7 +86,7 @@ class TransformInterpolationTest {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(W, H, 1f);
              StandaloneHost v = run(".b{left:200px}@keyframes k{from{transform:rotate(0deg) translateX(100px)}"
                      + "to{transform:rotate(360deg) translateX(100px)}}.go{animation:k 1s linear}", backend, 500)) {
-            assertEquals(100f, rect(v).x(), 0.5f, "CSSOM: 200 − 100");
+            assertEquals(100f, rect(v).getX(), 0.5f, "CSSOM: 200 − 100");
             assertEquals("matrix(-1, 0, 0, -1, -100, 0)", computedTransform(v), "getComputedStyle も rotate(180deg) translateX(100px)");
             assertEquals(RED, pixel(backend, 130, 80), "描いた箱は反対側");
             assertNotEquals(RED, pixel(backend, 330, 80), "始点（+100px）には無い");
@@ -101,7 +101,7 @@ class TransformInterpolationTest {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(W, H, 1f);
              StandaloneHost v = run(".b{left:200px;transition:transform 1s linear;transform:rotate(0deg) translateX(100px)}"
                      + ".b.go{transform:rotate(360deg) translateX(100px)}", backend, 500)) {
-            assertEquals(100f, rect(v).x(), 0.5f);
+            assertEquals(100f, rect(v).getX(), 0.5f);
             assertEquals(RED, pixel(backend, 130, 80));
             assertEquals("b", hitAt(v, 130, 80));
         }
@@ -114,8 +114,8 @@ class TransformInterpolationTest {
              StandaloneHost v = run(".b{transition:transform 1s linear;transform:translateX(100px)}.b.go{transform:scale(2)}",
                      backend, 500)) {
             DOMRect r = rect(v);
-            assertEquals(90f, r.width(), 0.5f, "幅 60 × 1.5");
-            assertEquals(40f + 50f - 15f, r.x(), 0.5f, "原点（中心）の周りに 1.5 倍して 50px 動く");
+            assertEquals(90f, r.getWidth(), 0.5f, "幅 60 × 1.5");
+            assertEquals(40f + 50f - 15f, r.getX(), 0.5f, "原点（中心）の周りに 1.5 倍して 50px 動く");
         }
     }
 
@@ -125,7 +125,7 @@ class TransformInterpolationTest {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(W, H, 1f);
              StandaloneHost v = run("@keyframes k{0%{transform:translateX(0)}50%{opacity:.9}100%{transform:translateX(100px)}}"
                      + ".go{animation:k 1s linear}", backend, 500)) {
-            assertEquals(90f, rect(v).x(), 0.5f);
+            assertEquals(90f, rect(v).getX(), 0.5f);
         }
     }
 
@@ -136,9 +136,9 @@ class TransformInterpolationTest {
              StandaloneHost v = run("@keyframes k{0%{translate:0px}100%{translate:100px}25%{transform:translateY(20px)}}"
                      + ".go{animation:k 1s linear}", backend, 500)) {
             DOMRect r = rect(v);
-            assertEquals(90f, r.x(), 0.5f, "translate は 0 → 100px の半分");
+            assertEquals(90f, r.getX(), 0.5f, "translate は 0 → 100px の半分");
             // transform は 25%（20px）→ 100%（要素自身の none）: 50% は 3 分の 1 進んで 20 × 2/3
-            assertEquals(60f + 20f * 2f / 3f, r.y(), 0.5f);
+            assertEquals(60f + 20f * 2f / 3f, r.getY(), 0.5f);
         }
     }
 }

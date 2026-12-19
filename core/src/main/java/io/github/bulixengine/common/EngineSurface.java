@@ -5,7 +5,6 @@ import io.github.bulixengine.api.PixelSink;
 import io.github.bulixengine.api.SurfaceClipboard;
 import io.github.bulixengine.api.TextureHandle;
 import io.github.bulixengine.api.TextureKind;
-import io.github.bulixengine.api.WebDocument;
 import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.RenderBackend;
@@ -23,6 +22,9 @@ import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewLifecycleListener;
 import io.github.bulixengine.host.ViewState;
 import io.github.bulixengine.web.Window;
+import io.github.bulixengine.web.FrameRequestCallback;
+import io.github.bulixengine.core.dom.node.DomWindow;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -42,20 +44,32 @@ import org.jetbrains.annotations.ApiStatus;
  * {@link View} の実装: {@link StandaloneHost}（文書・入力・フレーム・論理の実行列）と {@link RenderBackend}（描画先）の組。エンジン
  * （{@link EngineRuntime}）が作り、閉じるとエンジンの一覧から抜ける。
  *
- * <p><b>文書の世代（M6f-2）</b>: 文書を替えるたびに新しい {@link Window}（{@link DocWindow}。世代の番号と文書を持つ）を論理の側で作る。
+ * <p><b>文書の世代（M6f-2・M6f-3A）</b>: 文書を替えるたびに、新しい文書の {@link Window}（{@link DomWindow}。文書が 1 つ持つ）へこのビューの
+ * タイマーの口を差し込んで公開する。前の文書の Window は {@code pagehide} を受けて口を外す。
  * 前の文書のタイマー・{@code requestAnimationFrame}・購読・補間はビューの核が捨て（{@code EngineView#close}）、文書の {@code @font-face}
  * はここで捨てる。閉じた後は寿命の通知・{@link #post} の仕事・フレームを動かさない。</p>
  */
 @ApiStatus.Internal
 public final class EngineSurface implements View {
 
-    /** 文書 1 つの Window（世代の番号つき。{@link #load} のたびに作り直す）。 */
-    private record DocWindow(long generation, io.github.bulixengine.api.dom.Document document) implements Window {
+    /** 文書の Window へ差し込むタイマーの口（論理の側だけ。ビューの時計で動く）。 */
+    private final DomWindow.Host timerHost = new DomWindow.Host() {
+        @Override public int setTimeout(Runnable handler, long timeout) { requireLogic("setTimeout()"); return view.timers().setTimeout(handler, timeout); }
+
+        @Override public void clearTimeout(int id) { requireLogic("clearTimeout()"); view.timers().clearTimeout(id); }
+
+        @Override public int setInterval(Runnable handler, long timeout) { requireLogic("setInterval()"); return view.timers().setInterval(handler, timeout); }
+
+        @Override public void clearInterval(int id) { requireLogic("clearInterval()"); view.timers().clearInterval(id); }
+
         @Override
-        public io.github.bulixengine.api.dom.Document getDocument() {
-            return document;
+        public int requestAnimationFrame(FrameRequestCallback callback) {
+            requireLogic("requestAnimationFrame()");
+            return view.timers().requestAnimationFrame(callback::call);
         }
-    }
+
+        @Override public void cancelAnimationFrame(int handle) { requireLogic("cancelAnimationFrame()"); view.timers().cancelAnimationFrame(handle); }
+    };
 
     private final EngineRuntime engine;
     /** {@link BulixEngine#html} で作った（閉じるとエンジンも閉じる）。 */
@@ -89,7 +103,7 @@ public final class EngineSurface implements View {
     private volatile int w;
     private volatile int h;
     /** 今の文書の Window（論理の側が書く）。 */
-    private volatile DocWindow window;
+    private volatile DomWindow window;
 
     private EngineSurface(EngineRuntime engine, EnginePlatform.ViewSpec s, EngineContext context, WebFonts webFonts, StandaloneHost view,
                           ViewSetup.BackendFactory factory, GpuBackendProvider[] gpuProvider, RenderBackend backend, ImageProvider images,
@@ -151,7 +165,7 @@ public final class EngineSurface implements View {
             EngineSurface surface = new EngineSurface(engine, s, context, registry, view, f, gpuProvider, backend, images, clock);
             ImageProvider.Web web = images instanceof ImageProvider.Web x ? x : images instanceof OverrideImages o ? o.web() : null;
             if (web != null) web.mediaControls(view.ui().interactionState().media()); // 要素の再生の操作（M6i ⑤）
-            loop.post(() -> surface.documentReady(1)); // 最初の文書の後（入れた順に動く）
+            loop.post(surface::documentReady); // 最初の文書の後（入れた順に動く）
             return surface;
         } catch (RuntimeException e) {
             loop.close(1000);
@@ -161,10 +175,13 @@ public final class EngineSurface implements View {
         }
     }
 
-    /** 文書を入れた後の論理の側: 翻訳を当て、新しい Window を公開する。 */
-    private void documentReady(long generation) {
+    /** 文書を入れた後の論理の側: 翻訳を当て、新しい文書の Window にタイマーの口を差し込んで公開する。 */
+    private void documentReady() {
         if (translate) ViewSetup.applyI18n(view);
-        window = new DocWindow(generation, view.document());
+        if (!(view.document() instanceof HtmlDocument doc)) throw new IllegalStateException("ビューの文書が DOM を持たない");
+        DomWindow w = doc.window();
+        w.attach(timerHost);
+        window = w;
     }
 
     /** {@code body} をこのビューの文脈の中で動かす（描画・入力・読み込みは呼び手のスレッドで動く部分があるので、入口ごとに包む）。 */
@@ -343,10 +360,9 @@ public final class EngineSurface implements View {
         Objects.requireNonNull(html, "html");
         offer(() -> view.post(() -> {
             if (closed.get()) return;
-            long next = window == null ? 1 : window.generation() + 1;
             webFonts.close(); // 前の文書の @font-face を終える（読み直す出所も。登録簿は次の文書が使う）
             view.replaceDocument(html); // 前の文書のタイマー・rAF・購読・補間・要素の状態はビューの核が捨てる
-            documentReady(next);
+            documentReady();
             store.markAllDirty();
             store.syncToDom();
             for (ViewLifecycleListener l : listeners) l.onLoaded();
@@ -368,26 +384,10 @@ public final class EngineSurface implements View {
         return a != null ? EngineBudget.api(a.usage()) : new io.github.bulixengine.host.ResourceUsage(0, 0, 0, 0, 0, 0, 0, Map.of());
     }
 
-    @Override public boolean scrollToAnchor(String id) { return in(() -> view.scrollToAnchor(id)); }
     @Override public ViewState state() { return state; }
     @Override public void addLifecycleListener(ViewLifecycleListener l) { if (l != null) listeners.add(l); }
     @Override public void removeLifecycleListener(ViewLifecycleListener l) { listeners.remove(l); }
     @Override public boolean isClosed() { return closed.get(); }
-
-    // ---- タイマー（論理の側） ----
-
-    @Override public int setTimeout(Runnable task, long delayMs) { requireLogic("setTimeout()"); return view.timers().setTimeout(task, delayMs); }
-    @Override public boolean clearTimeout(int id) { requireLogic("clearTimeout()"); return view.timers().clearTimeout(id); }
-    @Override public int setInterval(Runnable task, long intervalMs) { requireLogic("setInterval()"); return view.timers().setInterval(task, intervalMs); }
-    @Override public boolean clearInterval(int id) { requireLogic("clearInterval()"); return view.timers().clearInterval(id); }
-
-    @Override
-    public int requestAnimationFrame(DoubleConsumer cb) {
-        requireLogic("requestAnimationFrame()");
-        return cb == null ? -1 : view.timers().requestAnimationFrame(cb::accept);
-    }
-
-    @Override public boolean cancelAnimationFrame(int id) { requireLogic("cancelAnimationFrame()"); return view.timers().cancelAnimationFrame(id); }
 
     // ---- 入力（どのスレッドからでもよい。論理の側へ入れる） ----
 
@@ -419,12 +419,6 @@ public final class EngineSurface implements View {
     @Override public boolean isPointerOverUi(double x, double y) { return in(() -> view.isPointerOverUi(x, y)); }
     @Override public String focusedId() { String id = in(view::focusedId); return id == null || id.isEmpty() ? null : id; }
     @Override public void onNavigate(Consumer<String> handler) { run(() -> view.onNavigate(handler)); }
-
-    @Override
-    public WebDocument document() {
-        requireLogic("document()");
-        return view.ui().document();
-    }
 
     // ---- 終了 ----
 

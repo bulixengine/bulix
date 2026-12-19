@@ -1,9 +1,11 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.api.dom.DOMException;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.Node;
+import org.jetbrains.annotations.Nullable;
+
+import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Node;
 import io.github.bulixengine.core.dom.node.HtmlDocument.HtmlDocumentFragment;
 
 import java.util.ArrayList;
@@ -357,7 +359,7 @@ final class TreeOps {
 
     /** {@code source} と同じ種類・タグ（文字・コメントは中身も）の、子と属性の無い節（複製の始まり）。 */
     private static HtmlNode blankCopy(HtmlNode source) {
-        if (source instanceof HtmlElement) return new HtmlElement(source.tag);
+        if (source instanceof HtmlElement) return HtmlElement.create(source.tag);
         if (source instanceof HtmlText) return new HtmlText(source.text);
         if (source instanceof HtmlDocument.HtmlComment) return new HtmlDocument.HtmlComment(source.text);
         if (source instanceof HtmlDocument) return new HtmlDocument();
@@ -365,9 +367,22 @@ final class TreeOps {
         return new HtmlNode(source.nodeType, source.tag);
     }
 
+    /** 前（{@code step} が -1）か後（1）の兄弟の要素（{@code previousElementSibling}・{@code nextElementSibling}）。 */
+    @Nullable
+    static io.github.bulixengine.web.Element siblingElement(HtmlNode n, int step) {
+        HtmlNode p = n.parent;
+        if (p == null) return null;
+        int idx = n.indexInParent();
+        if (idx < 0) return null;
+        for (int i = idx + step; i >= 0 && i < p.children.size(); i += step) {
+            if (p.children.get(i) instanceof io.github.bulixengine.web.Element el) return el;
+        }
+        return null;
+    }
+
     static HtmlNode scanById(HtmlNode scope, String targetId, boolean elementOnly) {
         for (HtmlNode child : scope.children) {
-            if (targetId.equals(child.getId()) && (!elementOnly || child instanceof io.github.bulixengine.api.dom.Element)) {
+            if (targetId.equals(child.getId()) && (!elementOnly || child instanceof io.github.bulixengine.web.Element)) {
                 return child;
             }
             HtmlNode found = scanById(child, targetId, elementOnly);

@@ -756,6 +756,19 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **検証**　`ViewOwnershipTest`（9 件）・`SurfaceContextIsolationTest`（同じ名前の資源・i18n・書体・画像の 2 ビューの交互・片方の再読込と終了・3 スレッドのエンジン、書き換えた書体のファイル〈Windows は写像中のファイルを書き換えられず中断。Linux で見る〉）・`ResourceBudgetTest`（エンジンの予算）。台帳の済んだ段の行は面のパッケージにあり移行先が「済み」（`PublicApiMigrationTest`）。構造の番人（`ProductionReachRatchetTest`・`StructurePlanRatchetTest`）は公開の面を全て外への口として外す。
 - **残り**　ビューの間の GPU の装置の共有は M6f-4、MOD のセッションをエンジンの上へ移す 7 行と `EnginePlatform` の非公開化は M6f-7、`Document#getLifetimeSignal` の撤去は M6f-6。`openWindow` はまだエンジンを通らない。
 
+<a id="m6f-3a"></a>
+
+#### M6f-3A　Web IDL と Java の対応、型階層（2026-12-20 完了）
+
+- **型**　`api.dom`・`api.event` をパッケージ `web` へ移し、入れ子の型（`DOMCollections`・`DOMNodes`・`UIEvents`・`AbortSignal.Controller`）を IDL の名前の最上位の型に分けた（71 型）。mixin（`ParentNode`・`ChildNode`・`NonDocumentTypeChildNode`・`NonElementParentNode`）は Java のインターフェースにし、`Text`・`Comment` は `CharacterData` の派生（`CharacterDataOps` が `replaceData` を 1 か所で持ち、範囲・観測者・台帳へ知らせる）。フォーム・メディアの操作は HTML の要素の型（`HtmlElementKinds`）へ分け、`HtmlElement.create(tag)` が定義の種類で実装を選ぶので、作り方に依らず同じ種類は同じ型。
+- **Window**　ビューが文書の世代ごとに作っていた `DocWindow` をやめ、文書が 1 つの `DomWindow` を持つ（`getDefaultView` は null にならない。SVG の画像の文書のようにビューに読み込まない文書は、タイマーの口を差し込まれない）。節のイベントは文書の後に Window へ伝わり（`load` は除く。`composedPath` の末が Window）、文書の終わりに `pagehide` を送る。IDL のコンストラクターは Window の `newX`（`newEvent`・`newCustomEvent`・`newAbortController`・`newMutationObserver`・`newResizeObserver`・`newIntersectionObserver`・`newCSSStyleSheet`）にし、`MutationObserver` の static の `Factory`（プロセスに 1 つの口）とエンジンの `createEvent`・`createAbortController` を消した。
+- **CSSOM**　`Document#adoptStyleRules(owner, …)` と `StyleRule` を、構築したシート（`DomStyleSheet`: `insertRule`・`deleteRule`・`replaceSync`・`disabled`）と `adoptedStyleSheets` に替えた。文書は採用したシートの CSS の文字の参照（`HtmlDocument#adoptedCss`）を返し、`common.Document` が参照の比較で組み直しを決める。`ui` の同名規則の衝突検査は `AdoptedRules` が持つ。
+- **寿命と文字**　`Document#getLifetimeSignal` と `Node#updateTextContent` を消し、`ui` の `Mounts` が Window の `pagehide` で止める `AbortController` と、`CharacterData#setData` で文字の節を使い回す口を持つ（`Prop`・`UI.bindText`・`VNode` が使う）。
+- **対応表**　`web-idl-mapping.txt`（657 行）と `WebIdlMappingTest`。型・メンバーは反射で集め（類の `equals`・`hashCode`・`toString` と record の部品の読み口は Java の約束なので除く。インターフェースが宣言し直す `toString` は IDL の stringifier）、試験の欄は試験のクラスファイルの参照で照らす。IDL の `const` は javac が値を埋めて参照が残らないので、試験のソースの `型.名前` で照らす。`-Dratchet.update=true` は無い行を規約から作り、試験の欄を `web` の試験から探して埋める（期待値・差異は手で直す）。
+- **不具合**　対応表の行ごとに試験を書くと 9 件が出た（どれも回帰カタログに 1 行）: 聞き手の型の照合が大文字小文字を区別しない・HTML の要素の `tagName` が小文字・`wheel` に上が正の目盛りをそのまま入れた（向きが逆で単位が px でない）・`KeyboardEvent#code` が英字・数字で "Key65"・`location` が常に 0・`toggleAttribute(名前, true)` がある属性を空にした・`outerHTML` の設定が親の無い要素で例外・親が文書の要素を消した・`document.title` が空白の並びをまとめない・`select#value` が選択肢から決まらない・検証に加わらない部品の `checkValidity` が false・`reset` の既定の値を最初の `reset` の時に記録したので、それより前の書き換えで既定が失われた・`MutationObserverInit` で `attributes` を省くと `TypeError`（省いたときは true を補う。辞書の欄を「設定していない」と区別して持つ）。
+- **台帳**　`public-api-migration.txt` の `api.dom`・`api.event`・`WebDocument`・`View` の消した 71 行を、`web` の 71 行（「済み（M6f-3A）」）にした。`@ApiStatus.Internal` の宣言は 2 つに減ったので、拾えているかの下限を 2 にした（式は別の試験が見張る）。MOD の台帳の M6f-3A の 16 行は、MOD の画面の入力（要素の種類で IME・キーボードを決める）を M6f-4、動画の復号を M6f-5、サーバーのセッションの内部の木を M6f-7 へ移した。
+- **検証**　`:core:test` 全件・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`・`ci-linux -Full`。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

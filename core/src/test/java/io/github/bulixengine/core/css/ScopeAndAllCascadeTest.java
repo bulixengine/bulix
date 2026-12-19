@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ScopeAndAllCascadeTest {
 
     private static String computed(View s, String id, String property) {
-        return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
+        return s.window().getComputedStyle(s.window().getDocument().getElementById(id)).getPropertyValue(property);
     }
 
     private static View open(String page) {

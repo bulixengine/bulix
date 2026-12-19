@@ -1,11 +1,21 @@
 package io.github.bulixengine.core.dom.node;
 
+import io.github.bulixengine.web.CompositionEvent;
+import io.github.bulixengine.web.CustomEvent;
+import io.github.bulixengine.web.HTMLElement;
+import io.github.bulixengine.web.FocusEvent;
+import io.github.bulixengine.web.FormDataEvent;
+import io.github.bulixengine.web.InputEvent;
+import io.github.bulixengine.web.KeyboardEvent;
+import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.web.PointerEvent;
+import io.github.bulixengine.web.SubmitEvent;
+import io.github.bulixengine.web.WheelEvent;
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.api.event.UIEvents;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.EventTarget;
-import io.github.bulixengine.api.event.Event;
-import io.github.bulixengine.api.dom.FormData;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.EventTarget;
+import io.github.bulixengine.web.Event;
+import io.github.bulixengine.web.FormData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -169,7 +179,7 @@ public class CoreEvent implements Event {
     // UI Events 実装クラス群
     // ==========================================
 
-    public static class CoreMouseEvent extends CoreUIEvent implements UIEvents.Mouse {
+    public static class CoreMouseEvent extends CoreUIEvent implements MouseEvent {
         private final double screenX;
         private final double screenY;
         private final double clientX;
@@ -213,7 +223,7 @@ public class CoreEvent implements Event {
         @Nullable @Override public EventTarget getRelatedTarget() { return relatedTarget; }
     }
 
-    public static class CorePointerEvent extends CoreMouseEvent implements UIEvents.Pointer {
+    public static class CorePointerEvent extends CoreMouseEvent implements PointerEvent {
         private final int pointerId;
         private final double width;
         private final double height;
@@ -245,7 +255,7 @@ public class CoreEvent implements Event {
         @Override public boolean isPrimary() { return primary; }
     }
 
-    public static class CoreWheelEvent extends CoreMouseEvent implements UIEvents.Wheel {
+    public static class CoreWheelEvent extends CoreMouseEvent implements WheelEvent {
         private final double deltaX;
         private final double deltaY;
         private final double deltaZ;
@@ -270,7 +280,7 @@ public class CoreEvent implements Event {
         @Override public int getDeltaMode() { return deltaMode; }
     }
 
-    public static class CoreKeyboardEvent extends CoreUIEvent implements UIEvents.Keyboard {
+    public static class CoreKeyboardEvent extends CoreUIEvent implements KeyboardEvent {
         private final String key;
         private final String code;
         private final int location;
@@ -308,7 +318,7 @@ public class CoreEvent implements Event {
         @Override public boolean isComposing() { return composing; }
     }
 
-    public static class CoreFocusEvent extends CoreUIEvent implements UIEvents.Focus {
+    public static class CoreFocusEvent extends CoreUIEvent implements FocusEvent {
         private final EventTarget relatedTarget;
 
         public CoreFocusEvent(String type, boolean bubbles, boolean cancelable, @Nullable EventTarget relatedTarget) {
@@ -323,7 +333,7 @@ public class CoreEvent implements Event {
         }
     }
 
-    public static class CoreInputEvent extends CoreUIEvent implements UIEvents.Input {
+    public static class CoreInputEvent extends CoreUIEvent implements InputEvent {
         private final String data;
         private final boolean composing;
         private final String inputType;
@@ -341,7 +351,7 @@ public class CoreEvent implements Event {
         @Override public String getInputType() { return inputType; }
     }
 
-    public static class CoreCompositionEvent extends CoreUIEvent implements UIEvents.Composition {
+    public static class CoreCompositionEvent extends CoreUIEvent implements CompositionEvent {
         private final String data;
 
         public CoreCompositionEvent(String type, boolean bubbles, boolean cancelable, String data) {
@@ -355,11 +365,15 @@ public class CoreEvent implements Event {
         }
     }
 
-    public static class CoreCustomEvent extends CoreEvent implements UIEvents.Custom {
+    public static class CoreCustomEvent extends CoreEvent implements CustomEvent {
         private final Object detail;
 
         public CoreCustomEvent(String type, boolean bubbles, boolean cancelable, @Nullable Object detail) {
-            super(type, bubbles, cancelable);
+            this(type, bubbles, cancelable, false, detail);
+        }
+
+        public CoreCustomEvent(String type, boolean bubbles, boolean cancelable, boolean composed, @Nullable Object detail) {
+            super(type, bubbles, cancelable, composed);
             this.detail = detail;
         }
 
@@ -370,7 +384,7 @@ public class CoreEvent implements Event {
         }
     }
 
-    public static class CoreFormDataEvent extends CoreEvent implements UIEvents.FormDataCollect {
+    public static class CoreFormDataEvent extends CoreEvent implements FormDataEvent {
         private final FormData formData;
 
         public CoreFormDataEvent(FormData formData) {
@@ -384,17 +398,17 @@ public class CoreEvent implements Event {
         }
     }
 
-    public static class CoreSubmitEvent extends CoreEvent implements UIEvents.Submit {
-        private final Element submitter;
+    public static class CoreSubmitEvent extends CoreEvent implements SubmitEvent {
+        private final HTMLElement submitter;
 
-        public CoreSubmitEvent(@Nullable Element submitter) {
+        public CoreSubmitEvent(@Nullable HTMLElement submitter) {
             super("submit", true, true);
             this.submitter = submitter;
         }
 
         @Nullable
         @Override
-        public Element getSubmitter() {
+        public HTMLElement getSubmitter() {
             return submitter;
         }
     }
@@ -403,7 +417,7 @@ public class CoreEvent implements Event {
     // イベント生成ファクトリ（旧 UiEvents / DomEvent の統合）
     // ==========================================
 
-    public static UIEvents.Pointer pointer(String type, double clientX, double clientY, int button, int buttons,
+    public static PointerEvent pointer(String type, double clientX, double clientY, int button, int buttons,
                                            boolean ctrlKey, boolean shiftKey, boolean altKey, boolean metaKey,
                                            @Nullable EventTarget relatedTarget) {
         boolean bubbles = !"pointerenter".equals(type) && !"pointerleave".equals(type);
@@ -419,7 +433,7 @@ public class CoreEvent implements Event {
         return ev;
     }
 
-    public static UIEvents.Mouse mouse(String type, double clientX, double clientY, int button, int buttons,
+    public static MouseEvent mouse(String type, double clientX, double clientY, int button, int buttons,
                                        boolean ctrlKey, boolean shiftKey, boolean altKey, boolean metaKey,
                                        @Nullable EventTarget relatedTarget) {
         boolean bubbles = !"mouseenter".equals(type) && !"mouseleave".equals(type);
@@ -435,7 +449,7 @@ public class CoreEvent implements Event {
     }
 
     /** 2 回目のクリックの後に送る {@code dblclick}（{@code detail} は連続回数 2）。 */
-    public static UIEvents.Mouse doubleClick(double clientX, double clientY,
+    public static MouseEvent doubleClick(double clientX, double clientY,
                                              boolean ctrlKey, boolean shiftKey, boolean altKey, boolean metaKey) {
         CoreMouseEvent ev = new CoreMouseEvent(
                 "dblclick", true, true, 2,
@@ -447,20 +461,20 @@ public class CoreEvent implements Event {
         return ev;
     }
 
-    public static UIEvents.Wheel wheel(double clientX, double clientY, double deltaX, double deltaY,
+    public static WheelEvent wheel(double clientX, double clientY, double deltaX, double deltaY,
                                        boolean ctrlKey, boolean shiftKey, boolean altKey, boolean metaKey) {
         CoreWheelEvent ev = new CoreWheelEvent(
                 "wheel", true, true, 0,
                 clientX, clientY, clientX, clientY,
                 ctrlKey, shiftKey, altKey, metaKey,
                 (short) 0, (short) 0, null,
-                deltaX, deltaY, 0.0, UIEvents.Wheel.DOM_DELTA_PIXEL
+                deltaX, deltaY, 0.0, WheelEvent.DOM_DELTA_PIXEL
         );
         ev.markTrusted(true);
         return ev;
     }
 
-    public static UIEvents.Keyboard keyboard(String type, String key, String code, int location,
+    public static KeyboardEvent keyboard(String type, String key, String code, int location,
                                              boolean ctrlKey, boolean shiftKey, boolean altKey, boolean metaKey,
                                              boolean repeat, boolean composing) {
         CoreKeyboardEvent ev = new CoreKeyboardEvent(
@@ -473,14 +487,14 @@ public class CoreEvent implements Event {
         return ev;
     }
 
-    public static UIEvents.Focus focus(String type, @Nullable EventTarget relatedTarget) {
+    public static FocusEvent focus(String type, @Nullable EventTarget relatedTarget) {
         boolean bubbles = "focusin".equals(type) || "focusout".equals(type);
         CoreFocusEvent ev = new CoreFocusEvent(type, bubbles, false, relatedTarget);
         ev.markTrusted(true);
         return ev;
     }
 
-    public static UIEvents.Input input(String type, @Nullable String data, boolean composing, String inputType) {
+    public static InputEvent input(String type, @Nullable String data, boolean composing, String inputType) {
         boolean cancelable = "beforeinput".equals(type);
         CoreInputEvent ev = new CoreInputEvent(
                 type, true, cancelable, data, composing, inputType
@@ -489,11 +503,11 @@ public class CoreEvent implements Event {
         return ev;
     }
 
-    public static UIEvents.Mouse click(int button) {
+    public static MouseEvent click(int button) {
         return click(0, 0, button);
     }
 
-    public static UIEvents.Mouse click(double clientX, double clientY, int button) {
+    public static MouseEvent click(double clientX, double clientY, int button) {
         CoreMouseEvent ev = new CoreMouseEvent(
                 "click", true, true, 1,
                 clientX, clientY, clientX, clientY,
@@ -504,7 +518,7 @@ public class CoreEvent implements Event {
         return ev;
     }
 
-    public static UIEvents.Input input(String value) {
+    public static InputEvent input(String value) {
         return input("input", value, false, "insertText");
     }
 
@@ -524,7 +538,7 @@ public class CoreEvent implements Event {
         return submit(null);
     }
 
-    public static CoreSubmitEvent submit(@Nullable Element submitter) {
+    public static CoreSubmitEvent submit(@Nullable HTMLElement submitter) {
         CoreSubmitEvent ev = new CoreSubmitEvent(submitter);
         ev.markTrusted(true);
         return ev;

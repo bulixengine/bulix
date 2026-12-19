@@ -1,6 +1,6 @@
 package io.github.bulixengine.api.ui;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

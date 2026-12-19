@@ -53,7 +53,6 @@ core/css/StyleProperties.java#GROUP_BITS | IMMUTABLE_TABLE | プロパティ ID 
 core/paint/scene/DrawOps.java#FITS | IMMUTABLE_TABLE | 列挙の values() の写し。静的初期化で作った後は読むだけ（命令の頭の語の番号から列挙へ戻す）
 core/paint/scene/DrawOps.java#TYPES | IMMUTABLE_TABLE | 列挙の values() の写し。静的初期化で作った後は読むだけ（命令の頭の語の番号から列挙へ戻す）
 core/paint/model/PaintParts.java#FIXED | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ（部品の番号の綴りの表）
-api/dom/MutationObserver.java#provider | HOST_CONFIG | MutationObserver の実装を作る口。実装の側（EngineContext の静的初期化）が 1 回だけ書く
 common/CssResources.java#CACHE | PROCESS_RESOURCE | クラスパスの組み込みの CSS（テーマ）の本文の写し。種類は組み込みのテーマの数で決まり、増えない
 common/CustomTagExpander.java#SPI | IMMUTABLE_TABLE | SPI（ServiceLoader）が宣言したタグマクロ。静的初期化で作った後は読むだけ（面ごとの追加は HostServices）
 common/DocumentLoader.java#SHEET_TEMPLATES | PURE_MEMO | 同じ本文・同じ環境のスタイルシートの雛形。synchronized の中でだけ触り、removeEldestEntry で上限つき

@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.api.event.AbortSignal;
-import io.github.bulixengine.api.event.AddEventListenerOptions;
-import io.github.bulixengine.api.event.Event;
-import io.github.bulixengine.api.event.EventListener;
-import io.github.bulixengine.api.event.EventListenerOptions;
+import io.github.bulixengine.web.AbortSignal;
+import io.github.bulixengine.web.AddEventListenerOptions;
+import io.github.bulixengine.web.Event;
+import io.github.bulixengine.web.EventListener;
+import io.github.bulixengine.web.EventListenerOptions;
 import io.github.bulixengine.core.dom.node.EventDispatcher.EventListenerEntry;
 
 import java.util.ArrayList;
@@ -27,7 +27,7 @@ final class NodeEvents {
         // 同一 (type, listener, capture) の重複登録を防止 (§2.7)
         List<EventListenerEntry> listeners = NodeRare.eventListeners(n, true);
         for (EventListenerEntry existing : listeners) {
-            if (existing.type().equalsIgnoreCase(type)
+            if (existing.type().equals(type)
                     && Objects.equals(existing.listener(), listener)
                     && existing.capture() == capture) {
                 return;
@@ -50,7 +50,7 @@ final class NodeEvents {
         for (HtmlNode n = target; n != null; n = n.parent()) {
             List<EventListenerEntry> listeners = NodeRare.eventListeners(n, false);
             if (listeners != null) {
-                for (EventListenerEntry e : listeners) if (e.type().equalsIgnoreCase(type)) return true;
+                for (EventListenerEntry e : listeners) if (e.type().equals(type)) return true;
             }
             Map<String, String> attrs = n.attrs;
             if (attrs == null || attrs.isEmpty()) continue;
@@ -78,7 +78,7 @@ final class NodeEvents {
         boolean capture = options != null && options.isCapture();
         List<EventListenerEntry> listeners = NodeRare.eventListeners(n, false);
         if (listeners == null) return;
-        listeners.removeIf(entry -> entry.type().equalsIgnoreCase(type)
+        listeners.removeIf(entry -> entry.type().equals(type)
                 && Objects.equals(entry.listener(), listener)
                 && entry.capture() == capture);
     }

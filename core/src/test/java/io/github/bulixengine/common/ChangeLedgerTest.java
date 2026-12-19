@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 public class ChangeLedgerTest {
     /** root(div) > [a(section) > b(p)], c(span)。{@code out} に b・c・a を返す。 */
     private static HtmlElement tree(HtmlElement[] out) {
-        HtmlElement root = new HtmlElement("div"), a = new HtmlElement("section"), b = new HtmlElement("p"), c = new HtmlElement("span");
+        HtmlElement root = HtmlElement.create("div"), a = HtmlElement.create("section"), b = HtmlElement.create("p"), c = HtmlElement.create("span");
         root.appendChild(a);
         a.appendChild(b);
         root.appendChild(c);
@@ -72,7 +72,7 @@ public class ChangeLedgerTest {
         assertFalse(l.frozenOverflow());
         assertEquals(2, l.frozenSize(), "節を絞れない変更があっても、個々の変更は読める");
         l.freeze();
-        for (int i = 0; i < ChangeLedger.MIN_CAPACITY + 5; i++) l.append(new HtmlElement("i"), ChangeKind.STYLE);
+        for (int i = 0; i < ChangeLedger.MIN_CAPACITY + 5; i++) l.append(HtmlElement.create("i"), ChangeKind.STYLE);
         assertEquals(Integer.MAX_VALUE, l.pendingCount(), "あふれたら個々を捨てる");
         l.freeze();
         assertTrue(l.touches(n[1]));
@@ -87,15 +87,15 @@ public class ChangeLedgerTest {
         assertEquals(ChangeLedger.MIN_CAPACITY, l.capacity(), "小さな文書は下限のまま");
         l.fitDocument(20_000);
         assertEquals(20_000 * ChangeLedger.ENTRIES_PER_NODE, l.capacity());
-        for (int i = 0; i < 39_999; i++) l.append(new HtmlElement("i"), ChangeKind.STYLE);
+        for (int i = 0; i < 39_999; i++) l.append(HtmlElement.create("i"), ChangeKind.STYLE);
         assertEquals(39_999, l.pendingCount(), "境目までは個々を持つ");
-        l.append(new HtmlElement("i"), ChangeKind.STYLE);
-        l.append(new HtmlElement("i"), ChangeKind.STYLE);
+        l.append(HtmlElement.create("i"), ChangeKind.STYLE);
+        l.append(HtmlElement.create("i"), ChangeKind.STYLE);
         assertEquals(Integer.MAX_VALUE, l.pendingCount(), "境目を超えたらあふれる");
         l.freeze();
         assertTrue(l.frozenOverflow());
         l.fitDocument(100);
-        for (int i = 0; i < ChangeLedger.MIN_CAPACITY + 1; i++) l.append(new HtmlElement("i"), ChangeKind.STYLE);
+        for (int i = 0; i < ChangeLedger.MIN_CAPACITY + 1; i++) l.append(HtmlElement.create("i"), ChangeKind.STYLE);
         assertEquals(Integer.MAX_VALUE, l.pendingCount(), "文書が小さくなれば境目も下がる");
     }
 

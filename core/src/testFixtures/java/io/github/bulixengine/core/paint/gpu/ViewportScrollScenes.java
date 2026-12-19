@@ -53,9 +53,9 @@ public final class ViewportScrollScenes {
     /** 1 フレームごとに 1 つずつ行う手順（減速して動くスクロールは何フレームかに分かれる）。 */
     public static List<Consumer<StandaloneHost>> steps() {
         List<Consumer<StandaloneHost>> s = new ArrayList<>();
-        s.add(h -> h.document().scrollTo(0, 130));
-        s.add(h -> h.document().scrollTo(0, 260));
-        s.add(h -> h.document().scrollBy(0, -45));
+        s.add(h -> h.document().getDefaultView().scrollTo(0, 130));
+        s.add(h -> h.document().getDefaultView().scrollTo(0, 260));
+        s.add(h -> h.document().getDefaultView().scrollBy(0, -45));
         s.add(h -> {
             h.mouseMove(100, 60);
             h.scroll(0, -1);
@@ -67,11 +67,11 @@ public final class ViewportScrollScenes {
         for (int i = 0; i < 6; i++) s.add(h -> { });
         s.add(h -> h.keyDown(io.github.bulixengine.common.Keys.END, 0));
         for (int i = 0; i < 6; i++) s.add(h -> { });
-        s.add(h -> h.document().scrollTo(0, 900));
+        s.add(h -> h.document().getDefaultView().scrollTo(0, 900));
         s.add(h -> h.document().getElementById("abs").setAttribute("style", "background:#a0a"));
         s.add(h -> h.document().getElementById("bar").setAttribute("style", "background:#c22")); // スクロールした所で留まる帯だけが変わる
-        s.add(h -> h.document().scrollBy(0, 37));
-        s.add(h -> h.document().scrollTo(0, 0));
+        s.add(h -> h.document().getDefaultView().scrollBy(0, 37));
+        s.add(h -> h.document().getDefaultView().scrollTo(0, 0));
         return s;
     }
 }

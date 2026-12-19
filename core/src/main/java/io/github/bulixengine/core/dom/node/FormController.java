@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.dom.node;
 
 
-import io.github.bulixengine.api.dom.DOMException;
-import io.github.bulixengine.api.dom.FormData;
+import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.web.FormData;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.CoreUIEvent;
 import org.jetbrains.annotations.Nullable;
@@ -25,7 +25,7 @@ public final class FormController {
         if (control == null) return null;
         String formId = control.getAttribute("form");
         if (formId != null && !formId.isEmpty()) {
-            io.github.bulixengine.api.dom.Document ownerDoc = control.getOwnerDocument();
+            io.github.bulixengine.web.Document ownerDoc = control.getOwnerDocument();
             if (ownerDoc instanceof HtmlDocument doc) {
                 HtmlElement form = (HtmlElement) doc.getElementById(formId);
                 if (form != null && form.is(io.github.bulixengine.core.dom.element.ElementRole.FORM)) {

@@ -1,15 +1,16 @@
 package io.github.bulixengine.core.dom.node;
 
 
-import io.github.bulixengine.api.dom.CSSStyleDeclaration;
-import io.github.bulixengine.api.dom.DOMException;
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.DOMCollections.DOMTokenList;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.DOMCollections.HTMLCollection;
-import io.github.bulixengine.api.dom.Node;
-import io.github.bulixengine.api.dom.DOMCollections.NodeList;
-import io.github.bulixengine.api.dom.ValidityState;
+import io.github.bulixengine.web.CSSStyleDeclaration;
+import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.DOMTokenList;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.HTMLElement;
+import io.github.bulixengine.web.HTMLCollection;
+import io.github.bulixengine.web.Node;
+import io.github.bulixengine.web.NodeList;
+import io.github.bulixengine.web.ValidityState;
 import io.github.bulixengine.core.dom.node.HtmlDocument.HtmlDocumentFragment;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,7 +24,7 @@ import java.util.List;
  * Top Layer の操作は {@link TopLayerOps}、制約の検証とフォームは {@link ConstraintValidator} / {@link FormController}、
  * CSSOM View（箱の位置・大きさ・スクロール）は {@link CssomView} にある（M5-3b で上位クラスから委譲の部品にした）。</p>
  */
-public class HtmlElement extends HtmlNode implements Element {
+public class HtmlElement extends HtmlNode implements HTMLElement {
 
     private HtmlDOMTokenList classList = null;
     private HtmlCSSStyleDeclaration style = null;
@@ -31,8 +32,17 @@ public class HtmlElement extends HtmlNode implements Element {
     /** {@code <template>} の不活性な中身。テンプレート以外では {@code null}。 */
     private HtmlDocumentFragment templateContent = null;
 
-    public HtmlElement(String tag) {
+    /** 種類を決めずに作る（{@link #create} の既定の型と、種類ごとの型の上位）。外からは {@link #create} で作る。 */
+    protected HtmlElement(String tag) {
         super(NodeType.ELEMENT, tag);
+    }
+
+    /**
+     * 名前 {@code tag} の要素を作る（解析・{@code createElement}・複製の共通の入口。M6f-3A）。種類の決まった要素は種類ごとの公開の型
+     * （{@code input} なら {@link io.github.bulixengine.web.HTMLInputElement}）を実装する型で作る。
+     */
+    public static HtmlElement create(String tag) {
+        return HtmlElementKinds.create(tag);
     }
 
     // ---- CSSOM View（CssomView） ----
@@ -63,21 +73,26 @@ public class HtmlElement extends HtmlNode implements Element {
 
     @Override public int getScrollHeight() { return CssomView.metric(this, CssomView.Metric.SCROLL_HEIGHT); }
 
-    @Override public float getScrollLeft() { return CssomView.scroll(this, true); }
+    @Override public double getScrollLeft() { return CssomView.scroll(this, true); }
 
-    @Override public float getScrollTop() { return CssomView.scroll(this, false); }
+    @Override public double getScrollTop() { return CssomView.scroll(this, false); }
 
-    @Override public void setScrollLeft(float x) { CssomView.scrollAxis(this, true, x); }
+    @Override public void setScrollLeft(double x) { CssomView.scrollAxis(this, true, (float) x); }
 
-    @Override public void setScrollTop(float y) { CssomView.scrollAxis(this, false, y); }
+    @Override public void setScrollTop(double y) { CssomView.scrollAxis(this, false, (float) y); }
 
-    @Override public void scrollTo(float x, float y) { CssomView.scrollTo(this, x, y); }
+    @Override public void scrollTo(double x, double y) { CssomView.scrollTo(this, (float) x, (float) y); }
+
+    /** 内部の呼び手向けの float の口（スクロールの箱は float で持つ）。 */
+    public void scrollTo(float x, float y) { CssomView.scrollTo(this, x, y); }
 
     @Override public void scrollIntoView() { CssomView.scrollIntoView(this); }
 
-    @Nullable @Override public DOMRect getContentRect() { return CssomView.contentRect(this); }
+    /** ResizeObserver が読む content box（padding box の左上が原点）。レイアウトされていなければ null（内部の口。M6f-4 で inspect の断片の照会へ）。 */
+    @Nullable public DOMRect contentRect() { return CssomView.contentRect(this); }
 
-    @Override public DOMRect getVisibleClientRect(@Nullable Element root) { return CssomView.visibleClientRect(this, root); }
+    /** IntersectionObserver が読む見えている部分（祖先の切り取りと {@code root}・ビューポートで切る。内部の口。M6f-4 で inspect へ）。 */
+    public DOMRect visibleClientRect(@Nullable HtmlElement root) { return CssomView.visibleClientRect(this, root); }
 
     /** {@code template} 要素か。{@code cloneNode} と直列化が中身の置き場を切り替える。 */
     public boolean isTemplateElement() {
@@ -107,7 +122,20 @@ public class HtmlElement extends HtmlNode implements Element {
 
     @Override
     public String getTagName() {
+        return inForeignContent() ? tag : tag.toUpperCase(java.util.Locale.ROOT); // DOM §4.9: HTML の要素は大文字の修飾名
+    }
+
+    @Override
+    public String getLocalName() {
         return tag;
+    }
+
+    /** 自分か祖先が {@code svg}（名前空間を持たないので、外来の内容の木を要素の定義でたどる。MathML は描かないので HTML の要素として扱う）。 */
+    private boolean inForeignContent() {
+        for (HtmlNode n = this; n != null; n = n.parent) {
+            if (n.nodeType == NodeType.ELEMENT && n.definition().role() == io.github.bulixengine.core.dom.element.ElementRole.SVG) return true;
+        }
+        return false;
     }
 
     @Override
@@ -182,16 +210,19 @@ public class HtmlElement extends HtmlNode implements Element {
 
     @Override
     public void setOuterHTML(String html) {
-        if (this.parent == null) {
-            throw new DOMException("This element has no parent node.", "NoModificationAllowedError");
-        }
+        // DOM Parsing §3.3 の outerHTML の設定: 親が無ければ何もしない、親が文書なら NoModificationAllowedError、親が断片なら body の文脈で解析する
         HtmlNode p = this.parent;
+        if (p == null) return;
+        if (p instanceof HtmlDocument) {
+            throw new DOMException("The element's parent is a document.", "NoModificationAllowedError");
+        }
+        String context = p instanceof HtmlDocument.HtmlDocumentFragment ? "body" : p.tag;
         Node next = this.getNextSibling();
         p.removeChild(this);
         if (html != null && !html.trim().isEmpty()) {
             HtmlNode parsedRoot = DomUtils.innerHtmlParser != null
-                    ? DomUtils.innerHtmlParser.apply(html, p.tag)
-                    : NodeServices.get().parseFragment(html, p.tag);
+                    ? DomUtils.innerHtmlParser.apply(html, context)
+                    : NodeServices.get().parseFragment(html, context);
             if (parsedRoot != null) {
                 for (HtmlNode child : new ArrayList<>(parsedRoot.children)) {
                     p.insertBefore(child, next);
@@ -229,26 +260,18 @@ public class HtmlElement extends HtmlNode implements Element {
     @Nullable
     @Override
     public Element getPreviousElementSibling() {
-        if (parent == null) return null;
-        int idx = indexInParent();
-        for (int i = idx - 1; i >= 0; i--) {
-            HtmlNode node = parent.children.get(i);
-            if (node instanceof Element el) return el;
-        }
-        return null;
+        return TreeOps.siblingElement(this, -1);
     }
 
     @Nullable
     @Override
     public Element getNextElementSibling() {
-        if (parent == null) return null;
-        int idx = indexInParent();
-        if (idx < 0) return null;
-        for (int i = idx + 1; i < parent.children.size(); i++) {
-            HtmlNode node = parent.children.get(i);
-            if (node instanceof Element el) return el;
-        }
-        return null;
+        return TreeOps.siblingElement(this, 1);
+    }
+
+    @Override
+    public void remove() {
+        super.remove();
     }
 
     @Override
@@ -326,6 +349,15 @@ public class HtmlElement extends HtmlNode implements Element {
         return defaultChecked;
     }
 
+    /**
+     * 部品の既定の値・既定のチェック（フォームの {@code reset} が戻す先）を、利用者の操作や {@code value}・{@code checked} の IDL の設定が
+     * 属性を書き換える前に記録する（何度呼んでも最初の記録のまま）。この版は今の値を属性に持つので、書き換えの前に記録しないと既定が失われる。
+     */
+    public void captureFormDefaults() {
+        getDefaultValue();
+        isDefaultChecked();
+    }
+
     // ---- Top Layer（HTML §4.11 dialog / §6.12 popover。中身は TopLayerOps） ----
 
     /** {@code dialog.show()}: モードレスで開く（{@code open} 属性だけ）。 */
@@ -357,7 +389,7 @@ public class HtmlElement extends HtmlNode implements Element {
     @Override
     public void focus() {
         if (hasAttribute("disabled") || isInert()) return;
-        io.github.bulixengine.api.dom.Document ownerDoc = getOwnerDocument();
+        io.github.bulixengine.web.Document ownerDoc = getOwnerDocument();
         if (ownerDoc instanceof HtmlDocument doc) {
             doc.setFocusedElement(this, false);
             return;
@@ -368,7 +400,7 @@ public class HtmlElement extends HtmlNode implements Element {
 
     @Override
     public void blur() {
-        io.github.bulixengine.api.dom.Document ownerDoc = getOwnerDocument();
+        io.github.bulixengine.web.Document ownerDoc = getOwnerDocument();
         if (ownerDoc instanceof HtmlDocument doc) {
             if (doc.getActiveElement() == this) {
                 doc.setFocusedElement(null, false);
@@ -381,16 +413,15 @@ public class HtmlElement extends HtmlNode implements Element {
 
     // ---- フォームと制約の検証（§4.10） ----
 
-    @Override
     public ValidityState getValidity() {
         return ConstraintValidator.computeValidity(this, customValidityMessage);
     }
 
-    @Override
     public boolean checkValidity() {
         if ("form".equalsIgnoreCase(this.tag)) {
             return FormController.checkFormValidity(this);
         }
+        if (!isWillValidate()) return true; // 検証に加わらない部品は常に満たす（HTML §4.10.20.3）
         ValidityState state = getValidity();
         if (!state.isValid()) {
             dispatchEvent(new CoreEvent("invalid", false, true));
@@ -399,7 +430,6 @@ public class HtmlElement extends HtmlNode implements Element {
         return true;
     }
 
-    @Override
     public boolean reportValidity() {
         if ("form".equalsIgnoreCase(this.tag)) {
             return FormController.reportFormValidity(this);
@@ -411,49 +441,55 @@ public class HtmlElement extends HtmlNode implements Element {
         return valid;
     }
 
-    @Override
     public void setCustomValidity(String error) {
         this.customValidityMessage = error != null ? error : "";
     }
 
-    @Override
     public boolean isWillValidate() {
         return ConstraintValidator.willValidate(this);
     }
 
-    @Override
     public String getValidationMessage() {
+        if (!isWillValidate()) return "";
         return ConstraintValidator.getValidationMessage(this, getValidity(), customValidityMessage);
     }
 
-    @Override
-    public void requestSubmit(@Nullable Element submitter) {
+    public void requestSubmit() {
+        FormController.requestSubmit(this, null);
+    }
+
+    public void requestSubmit(@Nullable HTMLElement submitter) {
         HtmlElement sub = submitter instanceof HtmlElement el ? el : null;
         FormController.requestSubmit(this, sub);
     }
 
-    @Override
     public void reset() {
         FormController.resetForm(this);
     }
 
     // ---- 再生の操作（HTMLMediaElement。M6i ⑤。状態はビューの MediaControls） ----
 
-    @Override public void play() { MediaElementOps.play(this); }
+    public java.util.concurrent.CompletionStage<Void> play() {
+        if (getAttribute("src") == null || getAttribute("src").isEmpty()) {
+            return java.util.concurrent.CompletableFuture.failedFuture(new DOMException("The element has no supported source.", "NotSupportedError"));
+        }
+        MediaElementOps.play(this);
+        return java.util.concurrent.CompletableFuture.completedFuture(null);
+    }
 
-    @Override public void pause() { MediaElementOps.pause(this); }
+    public void pause() { MediaElementOps.pause(this); }
 
-    @Override public boolean isPaused() { return MediaElementOps.isPaused(this); }
+    public boolean isPaused() { return MediaElementOps.isPaused(this); }
 
-    @Override public double getCurrentTime() { return MediaElementOps.currentTime(this); }
+    public double getCurrentTime() { return MediaElementOps.currentTime(this); }
 
-    @Override public void setCurrentTime(double seconds) { MediaElementOps.setCurrentTime(this, seconds); }
+    public void setCurrentTime(double seconds) { MediaElementOps.setCurrentTime(this, seconds); }
 
-    @Override public double getDuration() { return MediaElementOps.duration(this); }
+    public double getDuration() { return MediaElementOps.duration(this); }
 
-    @Override public double getPlaybackRate() { return MediaElementOps.playbackRate(this); }
+    public double getPlaybackRate() { return MediaElementOps.playbackRate(this); }
 
-    @Override public void setPlaybackRate(double rate) { MediaElementOps.setPlaybackRate(this, rate); }
+    public void setPlaybackRate(double rate) { MediaElementOps.setPlaybackRate(this, rate); }
 
-    @Override public boolean isEnded() { return MediaElementOps.isEnded(this); }
+    public boolean isEnded() { return MediaElementOps.isEnded(this); }
 }

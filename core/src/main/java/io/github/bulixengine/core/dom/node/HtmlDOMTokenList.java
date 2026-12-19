@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.api.dom.DOMCollections.DOMTokenList;
-import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.web.DOMTokenList;
+import io.github.bulixengine.web.DOMException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashSet;

@@ -1,6 +1,6 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.common.LogicLoop;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.core.diag.PipelineStage;
@@ -130,7 +130,7 @@ public final class AuditLoads {
         try (SoftwareRenderBackend be = new SoftwareRenderBackend(400, 300);
              StandaloneHost h = new StandaloneHost(html, 400, 300, FontResolver.FALLBACK)) {
             h.frame(1000, be, true);
-            left = h.document().getElementById("c").getBoundingClientRect().left();
+            left = h.document().getElementById("c").getBoundingClientRect().getLeft();
         }
         return obs("grid-autofit-empty", "absolute grid-column:2/3", Map.of("childLeftPx", left), Map.of("childLeftPx", 0.0), "M8-11");
     }

@@ -1,10 +1,11 @@
 package io.github.bulixengine.api.testing;
 
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.api.dom.CSSStyleDeclaration;
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.CSSStyleDeclaration;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Window;
+import io.github.bulixengine.web.Element;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -52,9 +53,10 @@ final class UiSnapshot {
     static UiSnapshot capture(View s, boolean keepPixels) {
         int[] px = s.pixels();
         UiSnapshot snap = new UiSnapshot(keepPixels ? px.clone() : null, s.pixelWidth(), s.pixelHeight(), hash(px));
-        Document dom = s.dom();
+        Window window = s.window();
+        Document dom = window.getDocument();
         StringBuilder css = new StringBuilder();
-        if (dom != null && dom.getDocumentElement() != null) snap.walk(dom, dom.getDocumentElement(), "", "", css);
+        if (dom.getDocumentElement() != null) snap.walk(window, dom.getDocumentElement(), "", "", css);
         snap.rules = UiRules.parse(css.toString());
         return snap;
     }
@@ -69,7 +71,7 @@ final class UiSnapshot {
         return h;
     }
 
-    private void walk(Document dom, Element el, String label, String parent, StringBuilder css) {
+    private void walk(Window dom, Element el, String label, String parent, StringBuilder css) {
         if (label.isEmpty()) label = name(el, "", 1, 1);
         labels.add(label);
         parents.put(label, parent);
@@ -177,7 +179,7 @@ final class UiSnapshot {
     }
 
     private static String rect(DOMRect r) {
-        return String.format(Locale.ROOT, "(%s, %s, %s×%s)", num(r.x()), num(r.y()), num(r.width()), num(r.height()));
+        return String.format(Locale.ROOT, "(%s, %s, %s×%s)", num((float) r.getX()), num((float) r.getY()), num((float) r.getWidth()), num((float) r.getHeight()));
     }
 
     private static String num(float v) {

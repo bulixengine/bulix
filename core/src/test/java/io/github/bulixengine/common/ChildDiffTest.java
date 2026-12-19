@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
  */
 public class ChildDiffTest {
     private static HtmlElement el(String tag, String id) {
-        HtmlElement e = new HtmlElement(tag);
+        HtmlElement e = HtmlElement.create(tag);
         e.setAttribute("id", id);
         e.updateTextContent("n " + id);
         return e;

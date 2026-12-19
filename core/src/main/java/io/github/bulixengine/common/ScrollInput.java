@@ -39,6 +39,14 @@ public final class ScrollInput {
         wheelStep = pixelsPerNotch;
     }
 
+    /**
+     * 上・左に回すと正の目盛りを、DOM の {@code WheelEvent} の量（UI Events §6.2: 下・右へ動かす向きが正、単位は {@code DOM_DELTA_PIXEL}）へ写す。
+     * {@code glide} なら窓の 1 目盛り、そうでなければ {@link #wheelStep(float)} の量で掛ける。
+     */
+    double domDelta(double notches, boolean glide) {
+        return notches == 0 ? 0 : -notches * (glide ? GLIDE_PIXELS_PER_NOTCH : wheelStep);
+    }
+
     /** カーソルの下の 1 つのスクロールする箱を動かす（動かしたか）。{@code limitX}・{@code limitY} は動かせる最大量。 */
     private interface Mover {
         boolean move(HtmlNode node, float limitX, float limitY);

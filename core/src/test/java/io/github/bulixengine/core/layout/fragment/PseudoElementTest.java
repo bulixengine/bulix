@@ -130,7 +130,7 @@ class PseudoElementTest {
         assertEquals("1.1 ", text(box(v, "l11").pseudoChild(BoxNode.Pseudo.BEFORE)));
         assertEquals("2 ", text(box(v, "l2").pseudoChild(BoxNode.Pseudo.BEFORE)));
         // 先頭に h2 を足すと後ろの番号が全部ずれる（非局所）: カウンタを使う文書は全体を作り直す
-        HtmlElement h = new HtmlElement("h2");
+        HtmlElement h = HtmlElement.create("h2");
         h.updateTextContent("new");
         v.byId("h1").parent().insertBefore(h, v.byId("h1"));
         List<String> inc = SpikeView.dump(v.frame());

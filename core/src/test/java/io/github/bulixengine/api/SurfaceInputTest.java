@@ -1,11 +1,12 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.web.KeyboardEvent;
+import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.api.event.UIEvents;
 import io.github.bulixengine.common.Keys;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,8 +29,8 @@ class SurfaceInputTest {
     private static List<String> record(View s, String id) {
         List<String> log = new ArrayList<>();
         for (String type : List.of("mousedown", "mouseup", "click", "dblclick", "contextmenu", "auxclick")) {
-            s.dom().getElementById(id).addEventListener(type, ev -> {
-                short b = ev instanceof UIEvents.Mouse m ? m.getButton() : -9;
+            s.window().getDocument().getElementById(id).addEventListener(type, ev -> {
+                short b = ev instanceof MouseEvent m ? m.getButton() : -9;
                 log.add(type + ":" + b);
             });
         }
@@ -149,8 +150,8 @@ class SurfaceInputTest {
     void keyModifiersReachTheDomEvent() {
         try (View s = surface()) {
             List<String> log = new ArrayList<>();
-            s.dom().addEventListener("keydown", ev -> {
-                UIEvents.Keyboard k = (UIEvents.Keyboard) ev;
+            s.window().getDocument().addEventListener("keydown", ev -> {
+                KeyboardEvent k = (KeyboardEvent) ev;
                 log.add(k.getKey() + ":" + k.isCtrlKey() + k.isShiftKey() + k.isAltKey() + k.isMetaKey());
             });
             s.frame(0, true);
@@ -217,7 +218,7 @@ class SurfaceInputTest {
         try (View s = surface()) {
             List<String> log = new ArrayList<>();
             for (String type : List.of("keydown", "keyup")) {
-                s.dom().addEventListener(type, ev -> log.add(type + ":" + ((UIEvents.Keyboard) ev).isShiftKey()));
+                s.window().getDocument().addEventListener(type, ev -> log.add(type + ":" + ((KeyboardEvent) ev).isShiftKey()));
             }
             s.frame(0, true);
             s.keyDown(Keys.A, KeyMods.SHIFT);
@@ -229,7 +230,7 @@ class SurfaceInputTest {
     @Test
     void mouseLeaveEndsTheHoverAndFiresLeaveEvents() {
         try (View s = surface()) {
-            var button = s.dom().getElementById("b");
+            var button = s.window().getDocument().getElementById("b");
             List<String> log = new ArrayList<>();
             for (String type : List.of("mouseout", "mouseleave")) button.addEventListener(type, ev -> log.add(type));
             s.frame(0, true);
@@ -248,7 +249,7 @@ class SurfaceInputTest {
         String page = "<html><body style=\"margin:0\"><div id=\"sc\" style=\"overflow:auto;width:100px;height:50px\">"
                 + "<div style=\"height:400px\"></div></div></body></html>";
         try (View s = BulixEngine.html(page).size(160, 100).build()) {
-            var box = s.dom().getElementById("sc");
+            var box = s.window().getDocument().getElementById("sc");
             List<String> log = new ArrayList<>();
             box.addEventListener("wheel", ev -> log.add(ev.getType()));
             s.frame(0, true);

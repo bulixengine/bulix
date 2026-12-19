@@ -29,8 +29,8 @@ class ManualTimeTest {
     void timersAndAnimationFramesRunOnFrameTime() {
         try (View s = BulixEngine.html(PLAIN).size(100, 50).manualTime().build()) {
             List<String> log = new ArrayList<>();
-            s.setTimeout(() -> log.add("timeout"), 250);
-            s.requestAnimationFrame(t -> log.add("raf@" + (long) t));
+            s.window().setTimeout(() -> log.add("timeout"), 250);
+            s.window().requestAnimationFrame(t -> log.add("raf@" + (long) t));
             s.frame(0, true);
             s.frame(200, false);
             assertEquals(List.of("raf@0"), log, "200 ms ではまだ期限が来ない");
@@ -44,7 +44,7 @@ class ManualTimeTest {
     void defaultSurfaceKeepsTheWallClockForTimers() {
         try (View s = BulixEngine.html(PLAIN).size(100, 50).build()) {
             List<String> log = new ArrayList<>();
-            s.setTimeout(() -> log.add("timeout"), 60_000);
+            s.window().setTimeout(() -> log.add("timeout"), 60_000);
             s.frame(0, true);
             s.frame(120_000, false);
             assertEquals(List.of(), log);

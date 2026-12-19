@@ -108,7 +108,9 @@ class PublicApiMigrationTest {
     void internalMarkedDeclarationsHaveTheirOwnRow() throws IOException {
         Map<String, Row> rows = rows();
         List<String> keys = internalMarked();
-        assertTrue(keys.size() >= 5, "印の付いた宣言を拾えていない: " + keys);
+        // M6f-3A で api.dom・api.event の内部の口（LayoutObserver・MutationObserver.Factory・StyleRule ほか）を消し、残りは 2 つ。
+        // 拾う式そのものは internalMarkFindsTypesAndMembersPastAnnotations が見張る。
+        assertTrue(keys.size() >= 2, "印の付いた宣言を拾えていない: " + keys);
         List<String> bad = new ArrayList<>();
         for (String k : keys) if (!rows.containsKey(k)) bad.add("@ApiStatus.Internal の宣言に自分の行が無い: " + k);
         assertEquals(List.of(), bad, "公開の型に漏れた内部の口（" + TABLE + "）");

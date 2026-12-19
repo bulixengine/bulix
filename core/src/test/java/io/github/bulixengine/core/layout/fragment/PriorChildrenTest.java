@@ -115,7 +115,7 @@ class PriorChildrenTest {
     }
 
     private static HtmlElement child(int i, int top) {
-        HtmlElement e = new HtmlElement("div");
+        HtmlElement e = HtmlElement.create("div");
         e.setAttribute("id", "c" + i);
         e.setAttribute("style", "top:" + top + "px");
         e.updateTextContent(Integer.toString(i));

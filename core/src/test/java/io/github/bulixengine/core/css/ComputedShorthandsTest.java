@@ -64,7 +64,7 @@ class ComputedShorthandsTest {
         String page = "<div id=t style=\"" + property + ": " + value.replace("\"", "&quot;") + "\"></div>";
         try (View s = BulixEngine.html(page).size(200, 100).manualTime().build()) {
             s.frame(0, true);
-            return s.dom().getComputedStyle(s.dom().getElementById("t")).getPropertyValue(property);
+            return s.window().getComputedStyle(s.window().getDocument().getElementById("t")).getPropertyValue(property);
         }
     }
 }

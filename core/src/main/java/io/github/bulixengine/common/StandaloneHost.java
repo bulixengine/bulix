@@ -239,8 +239,8 @@ public final class StandaloneHost implements AutoCloseable {
         return ui.timers();
     }
 
-    /** 文書の DOM（公開 {@link io.github.bulixengine.api.dom.Document} ビュー）。文書が無ければ null。 */
-    public io.github.bulixengine.api.dom.Document document() {
+    /** 文書の DOM（公開 {@link io.github.bulixengine.web.Document} ビュー）。文書が無ければ null。 */
+    public io.github.bulixengine.web.Document document() {
         return ui.domDocument();
     }
 

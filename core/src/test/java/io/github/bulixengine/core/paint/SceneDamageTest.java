@@ -203,7 +203,7 @@ class SceneDamageTest {
         for (int i = 0; i < 200; i++) html.append("<div class=r id=r").append(i).append(" style='background:#").append(i % 2 == 0 ? "c33" : "33c").append("'></div>");
         html.append("</div>");
         check(html.toString(), v -> {
-            var row = new io.github.bulixengine.core.dom.node.HtmlElement("div");
+            var row = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
             row.setAttribute("class", "r");
             row.setAttribute("style", "background:#3c3;height:5px");
             v.root().getElementById("l").insertBefore(row, v.root().getElementById("r0"));
@@ -292,7 +292,7 @@ class SceneDamageTest {
         SceneDamage damage = new SceneDamage();
         double area = check(html.toString(), v -> {
             for (int i = 0; i < 8; i++) {
-                var row = new io.github.bulixengine.core.dom.node.HtmlElement("div");
+                var row = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
                 row.setAttribute("class", "r");
                 row.setAttribute("style", "background:#3c3");
                 v.root().getElementById("s").appendChild(row);

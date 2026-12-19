@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.web.Event;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.DomUtils;
 import io.github.bulixengine.core.dom.node.EventForwardDeclaration;

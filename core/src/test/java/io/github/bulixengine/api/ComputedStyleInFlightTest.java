@@ -5,7 +5,7 @@ import io.github.bulixengine.host.View;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -24,21 +24,21 @@ class ComputedStyleInFlightTest {
     @Test
     void aKeyframeAnimationShowsItsTransformInFlight() {
         try (View s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
-            Element b = s.dom().getElementById("b");
+            Element b = s.window().getDocument().getElementById("b");
             s.frame(0, true);
-            String rest = s.dom().getComputedStyle(b).getPropertyValue("transform");
-            assertEquals("none", s.dom().getComputedStyle(b).getPropertyValue("animation-name"));
+            String rest = s.window().getComputedStyle(b).getPropertyValue("transform");
+            assertEquals("none", s.window().getComputedStyle(b).getPropertyValue("animation-name"));
             b.setAttribute("class", "go");
             s.frame(100, false); // スタイルが変わった後の最初のフレームで始まる
-            assertEquals("grow", s.dom().getComputedStyle(b).getPropertyValue("animation-name"));
-            assertEquals("1s", s.dom().getComputedStyle(b).getPropertyValue("animation-duration"));
-            assertEquals("linear", s.dom().getComputedStyle(b).getPropertyValue("animation-timing-function"));
-            assertEquals("matrix(1, 0, 0, 1, 0, 0)", s.dom().getComputedStyle(b).getPropertyValue("transform"), "始まった時刻は 0% の値");
+            assertEquals("grow", s.window().getComputedStyle(b).getPropertyValue("animation-name"));
+            assertEquals("1s", s.window().getComputedStyle(b).getPropertyValue("animation-duration"));
+            assertEquals("linear", s.window().getComputedStyle(b).getPropertyValue("animation-timing-function"));
+            assertEquals("matrix(1, 0, 0, 1, 0, 0)", s.window().getComputedStyle(b).getPropertyValue("transform"), "始まった時刻は 0% の値");
             s.frame(600, false);
-            assertEquals("matrix(1.5, 0, 0, 1.5, 0, 0)", s.dom().getComputedStyle(b).getPropertyValue("transform"));
-            assertEquals(150.0, b.getBoundingClientRect().width(), 0.01, "境界の矩形と同じ時刻の値");
+            assertEquals("matrix(1.5, 0, 0, 1.5, 0, 0)", s.window().getComputedStyle(b).getPropertyValue("transform"));
+            assertEquals(150.0, b.getBoundingClientRect().getWidth(), 0.01, "境界の矩形と同じ時刻の値");
             s.frame(1200, false);
-            assertEquals(rest, s.dom().getComputedStyle(b).getPropertyValue("transform"), "終われば止まった値");
+            assertEquals(rest, s.window().getComputedStyle(b).getPropertyValue("transform"), "終われば止まった値");
         }
     }
 
@@ -46,16 +46,16 @@ class ComputedStyleInFlightTest {
     @Test
     void aTransitionShowsItsOpacityInFlight() {
         try (View s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
-            Element f = s.dom().getElementById("f");
+            Element f = s.window().getDocument().getElementById("f");
             s.frame(0, true);
-            assertEquals("1", s.dom().getComputedStyle(f).getPropertyValue("opacity"));
+            assertEquals("1", s.window().getComputedStyle(f).getPropertyValue("opacity"));
             f.setAttribute("class", "off");
             s.frame(100, false);
-            assertEquals("1", s.dom().getComputedStyle(f).getPropertyValue("opacity"), "始まった時刻は始点");
+            assertEquals("1", s.window().getComputedStyle(f).getPropertyValue("opacity"), "始まった時刻は始点");
             s.frame(600, false);
-            assertEquals("0.5", s.dom().getComputedStyle(f).getPropertyValue("opacity"));
+            assertEquals("0.5", s.window().getComputedStyle(f).getPropertyValue("opacity"));
             s.frame(1200, false);
-            assertEquals("0", s.dom().getComputedStyle(f).getPropertyValue("opacity"));
+            assertEquals("0", s.window().getComputedStyle(f).getPropertyValue("opacity"));
         }
     }
 }

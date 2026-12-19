@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-import io.github.bulixengine.api.dom.DOMCollections.HTMLCollection;
-import io.github.bulixengine.api.dom.DOMCollections.NodeList;
-import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.web.HTMLCollection;
+import io.github.bulixengine.web.NodeList;
+import io.github.bulixengine.web.Node;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;

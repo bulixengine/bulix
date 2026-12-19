@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
@@ -40,8 +40,8 @@ class SvgImageAppTest {
             Element image = doc.getElementById("play");
             DOMRect svg = doc.getElementById("playsvg").getBoundingClientRect();
             // 400×180 の枠に 3:2 の写真を meet: 幅 270 を中央（x 145..415）に置き、枠の左右（80..145）は背景のまま
-            int[] letterbox = {(int) svg.x() + 100, (int) svg.y() + 130};
-            int[] inside = {(int) svg.x() + 280, (int) svg.y() + 130};
+            int[] letterbox = {(int) svg.getX() + 100, (int) svg.getY() + 130};
+            int[] inside = {(int) svg.getX() + 280, (int) svg.getY() + 130};
             assertEquals(SVG_BG, pixel(cpu, letterbox), "meet の左の余白は背景");
             assertNotEquals(SVG_BG, pixel(cpu, inside), "photo.png を頁のフォルダから読んで描く");
 
@@ -80,18 +80,18 @@ class SvgImageAppTest {
                 clock.advanceMillis(16);
                 view.frame(clock.millis(), cpu, true);
             }
-            assertTrue(view.document().getScrollY() > 0, "下へ動く");
-            assertEquals(view.document().getScrollY(), view.document().getScrollingElement().getScrollTop(), 0.01f, "scrollingElement の量と同じ");
+            assertTrue(view.document().getDefaultView().getScrollY() > 0, "下へ動く");
+            assertEquals(view.document().getDefaultView().getScrollY(), view.document().getScrollingElement().getScrollTop(), 0.01f, "scrollingElement の量と同じ");
         }
     }
 
-    private static Element button(io.github.bulixengine.api.dom.Document doc, String group, String value) {
+    private static Element button(io.github.bulixengine.web.Document doc, String group, String value) {
         return doc.querySelector(group + " button[data-v='" + value + "']");
     }
 
     private static void click(StandaloneHost view, SoftwareRenderBackend cpu, Clock.Manual clock, Element target) {
         DOMRect r = target.getBoundingClientRect();
-        view.mouseMove(r.x() + r.width() / 2, r.y() + r.height() / 2);
+        view.mouseMove(r.getX() + r.getWidth() / 2, r.getY() + r.getHeight() / 2);
         view.mouseButton(true);
         view.mouseButton(false);
         for (int i = 0; i < 2; i++) { // 1 つめのフレームでクリックを配り、書き換えた属性は次のフレームで描く

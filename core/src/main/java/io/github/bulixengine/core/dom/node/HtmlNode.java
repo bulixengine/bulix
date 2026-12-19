@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.Node;
-import io.github.bulixengine.api.dom.DOMCollections.NodeList;
-import io.github.bulixengine.api.event.AddEventListenerOptions;
-import io.github.bulixengine.api.event.Event;
-import io.github.bulixengine.api.event.EventListener;
-import io.github.bulixengine.api.event.EventListenerOptions;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Node;
+import io.github.bulixengine.web.NodeList;
+import io.github.bulixengine.web.AddEventListenerOptions;
+import io.github.bulixengine.web.Event;
+import io.github.bulixengine.web.EventListener;
+import io.github.bulixengine.web.EventListenerOptions;
 import io.github.bulixengine.core.dom.node.EventDispatcher.EventListenerEntry;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,19 +32,30 @@ import java.util.function.ToIntFunction;
  * 替えられるようにするため。欄を公開に戻すと {@code ArchitectureHealthTest#domNodeFieldsStayHidden} が落とす）。</p>
  */
 @org.jetbrains.annotations.ApiStatus.Internal
-public class HtmlNode implements Node {
+public class HtmlNode implements Node, ListenerTarget {
 
     /** 派生鍵の接頭辞。作者の id にまず現れない文字で始める。 */
     public static final char DERIVED_KEY_PREFIX = '~';
     /** テキスト節の派生鍵の接頭辞（{@code ~t番号}）。描画では文字の節だけ位置を持たないので、鍵から区別できるようにする。 */
     public static final String DERIVED_TEXT_KEY_PREFIX = "~t";
 
-    /** タグから種類を決めて作る（{@code #text}・{@code #comment} はその節、ほかは要素）。 */
-    public HtmlNode(String tag) {
-        this("#text".equals(tag) ? NodeType.TEXT : ("#comment".equals(tag) ? NodeType.COMMENT : NodeType.ELEMENT), tag);
+    /**
+     * タグから種類を決めて作る（{@code #text}・{@code #comment} はその節、ほかは要素を {@link HtmlElement#create} で。どの入口で作っても同じ
+     * 種類の節は同じ公開の型を実装する。M6f-3A）。
+     */
+    public static HtmlNode create(String tag) {
+        if ("#text".equals(tag)) return new HtmlText("");
+        if ("#comment".equals(tag)) return new HtmlDocument.HtmlComment("");
+        return HtmlElement.create(tag);
     }
 
+    /**
+     * @throws IllegalArgumentException 要素の種類なのに {@link HtmlElement} でない（要素は {@link HtmlElement#create} で作る）
+     */
     public HtmlNode(NodeType type, String tag) {
+        if (type == NodeType.ELEMENT && !(this instanceof HtmlElement)) {
+            throw new IllegalArgumentException("要素は HtmlElement.create で作る: " + tag);
+        }
         this.nodeType = type;
         this.tag = tag != null ? tag : "";
         boolean leaf = type == NodeType.TEXT || type == NodeType.COMMENT;
@@ -272,7 +283,7 @@ public class HtmlNode implements Node {
 
     @Override public short getNodeType() { return nodeType.domType(); }
 
-    @Override public String getNodeName() { return nodeType.domName(tag); }
+    @Override public String getNodeName() { return this instanceof Element el ? el.getTagName() : nodeType.domName(tag); }
 
     @Nullable @Override public Document getOwnerDocument() { return DocumentLink.ownerDocument(this); }
 
@@ -330,15 +341,15 @@ public class HtmlNode implements Node {
 
     @Override public HtmlNode cloneNode() { return cloneNode(false); }
 
-    @Override public void remove() {
+    public void remove() {
         if (parent != null) parent.removeChild(this);
     }
 
-    @Override public void before(Node... nodes) { TreeOps.before(this, nodes); }
+    public void before(Node... nodes) { TreeOps.before(this, nodes); }
 
-    @Override public void after(Node... nodes) { TreeOps.after(this, nodes); }
+    public void after(Node... nodes) { TreeOps.after(this, nodes); }
 
-    @Override public void replaceWith(Node... nodes) { TreeOps.replaceWith(this, nodes); }
+    public void replaceWith(Node... nodes) { TreeOps.replaceWith(this, nodes); }
 
     // ---- 属性・クラス・スタイル・検索・innerHTML ----
 
@@ -434,7 +445,7 @@ public class HtmlNode implements Node {
         return NodeEvents.dispatch(this, DocumentLink.find(this), event, defaultActions);
     }
 
-    public List<EventListenerEntry> getEventListenersSnapshot() { return NodeEvents.snapshot(this); }
+    @Override public List<EventListenerEntry> getEventListenersSnapshot() { return NodeEvents.snapshot(this); }
 
     /** 自分か祖先が種類 {@code type} の受け手を持つか（既定動作の無い事象を、受け手が無いときに作らずに済ませる。確保しない）。 */
     public boolean isListenedFor(String type) { return NodeEvents.listened(this, type); }

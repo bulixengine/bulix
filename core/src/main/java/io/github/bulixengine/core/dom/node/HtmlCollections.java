@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.dom.node;
 
 
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.DOMCollections.HTMLCollection;
-import io.github.bulixengine.api.dom.Node;
-import io.github.bulixengine.api.dom.DOMCollections.NodeList;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.HTMLCollection;
+import io.github.bulixengine.web.Node;
+import io.github.bulixengine.web.NodeList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

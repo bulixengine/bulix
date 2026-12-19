@@ -125,9 +125,9 @@ class ShorthandGrammarConsistencyTest {
                         + "<body><div id=x></div><div id=y></div><div id=z></div></body></html>")
                 .size(100, 100).manualTime().build()) {
             s.frame(0, true);
-            assertEquals("3px", s.dom().getComputedStyle(s.dom().getElementById("x")).getPropertyValue("border-top-width"), "後に書いた border-width");
-            assertEquals("7px", s.dom().getComputedStyle(s.dom().getElementById("y")).getPropertyValue("border-top-width"), "後に書いた border-top");
-            assertEquals("rgba(0, 0, 0, 0)", s.dom().getComputedStyle(s.dom().getElementById("z")).getPropertyValue("background-color"),
+            assertEquals("3px", s.window().getComputedStyle(s.window().getDocument().getElementById("x")).getPropertyValue("border-top-width"), "後に書いた border-width");
+            assertEquals("7px", s.window().getComputedStyle(s.window().getDocument().getElementById("y")).getPropertyValue("border-top-width"), "後に書いた border-top");
+            assertEquals("rgba(0, 0, 0, 0)", s.window().getComputedStyle(s.window().getDocument().getElementById("z")).getPropertyValue("background-color"),
                     "置き換えた値も文法で読み分ける（画像を色と読まない）");
         }
     }

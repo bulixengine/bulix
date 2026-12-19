@@ -68,7 +68,7 @@ class V3ViewTest {
                     }
                     case 3 -> {
                         HtmlNode list = sv.ui().findNode("list");
-                        HtmlElement li = new HtmlElement("li");
+                        HtmlElement li = HtmlElement.create("li");
                         li.updateTextContent("added " + step);
                         list.insertBefore(li, rnd.nextBoolean() ? list.children().getFirst() : null);
                         op = "insert";
@@ -163,7 +163,7 @@ class V3ViewTest {
             HtmlElement s = (HtmlElement) sv.ui().findNode("s");
             HtmlNode c = sv.ui().findNode("c"), p = sv.ui().findNode("p");
             List<Runnable> steps = List.of(() -> s.setAttribute("class", "on"), () -> s.removeAttribute("class"), () -> {
-                HtmlElement e = new HtmlElement("b");
+                HtmlElement e = HtmlElement.create("b");
                 e.setAttribute("class", "on");
                 c.appendChild(e);
             }, () -> c.removeChild(c.children().getLast()), () -> p.updateTextContent(""), () -> p.updateTextContent("back"));

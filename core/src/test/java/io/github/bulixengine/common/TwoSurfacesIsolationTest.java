@@ -32,7 +32,7 @@ class TwoSurfacesIsolationTest {
     private static EngineContext surface(String color, int maxTokens) {
         EngineContext c = new EngineContext();
         c.updateHost(h -> h.withTagMacro("x-card", src -> {
-            HtmlElement d = new HtmlElement("div");
+            HtmlElement d = HtmlElement.create("div");
             NodeBuild.putAttribute(d, "style", "width:80px;height:40px;background:" + color);
             return List.of(d);
         }).withAttributeAlias("data-iso", "data-if").withParseLimits(new ParseLimits(maxTokens, 256, false)));

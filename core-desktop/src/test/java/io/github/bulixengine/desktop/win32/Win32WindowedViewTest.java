@@ -57,7 +57,7 @@ class Win32WindowedViewTest {
 
             StandaloneHost view = win.view();
             List<String> keys = new ArrayList<>();
-            view.document().addEventListener("keydown", e -> keys.add(((io.github.bulixengine.api.event.UIEvents.Keyboard) e).getKey()));
+            view.document().addEventListener("keydown", e -> keys.add(((io.github.bulixengine.web.KeyboardEvent) e).getKey()));
             long at = Win32Capture.point(Math.round(10 * s), Math.round(60 * s));
             w.post(Win32.WM_MOUSEMOVE, 0, at);
             w.post(Win32.WM_LBUTTONDOWN, 1, at);

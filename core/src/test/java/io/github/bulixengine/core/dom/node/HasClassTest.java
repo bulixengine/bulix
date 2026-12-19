@@ -13,7 +13,7 @@ class HasClassTest {
         Random rnd = new Random(11);
         String[] words = {"a", "ab", "b", "card", "on", "x-1", "ab"};
         String[] seps = {" ", "  ", "\t", "\n", " \t "};
-        HtmlElement e = new HtmlElement("div");
+        HtmlElement e = HtmlElement.create("div");
         for (int t = 0; t < 3000; t++) {
             StringBuilder sb = new StringBuilder(rnd.nextBoolean() ? " " : "");
             int n = rnd.nextInt(5);
@@ -25,7 +25,7 @@ class HasClassTest {
                 assertEquals(!w.trim().isEmpty() && split.contains(w.trim()), e.hasClass(w), "class='" + cls + "' w='" + w + "'");
             }
         }
-        assertFalse(new HtmlElement("p").hasClass("a"));
+        assertFalse(HtmlElement.create("p").hasClass("a"));
         assertFalse(e.hasClass(null));
     }
 
@@ -36,7 +36,7 @@ class HasClassTest {
         String[] words = {"a", "ab", "b", "card", "on", "x-1", "never-seen-before-zq"};
         String[] seps = {" ", "  ", "\t", "\n", " \t "};
         HtmlDocument doc = new HtmlDocument();
-        HtmlElement e = new HtmlElement("div");
+        HtmlElement e = HtmlElement.create("div");
         doc.appendChild(e);
         assertTrue(e.hasNodeId(), "文書に接続した節は番号を持つ");
         for (int t = 0; t < 3000; t++) {

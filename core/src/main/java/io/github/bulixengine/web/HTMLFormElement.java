@@ -1,0 +1,28 @@
+package io.github.bulixengine.web;
+
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
+
+/** {@code <form>}（HTML §4.10.3 HTMLFormElement）。 */
+@ApiStatus.AvailableSince("2.0")
+public interface HTMLFormElement extends HTMLElement {
+
+    /** 中の部品が全て制約を満たすか（{@code checkValidity}）。満たさない部品へ {@code invalid} を送る。 */
+    boolean checkValidity();
+
+    /** {@link #checkValidity} に加え、最初の満たさない部品を利用者へ知らせる（{@code reportValidity}）。 */
+    boolean reportValidity();
+
+    /** 送信を頼む（{@code requestSubmit()}。検証と {@code submit} イベントを経る）。 */
+    void requestSubmit();
+
+    /**
+     * {@code submitter} の送信ボタンで送信を頼む（{@code requestSubmit(submitter)}）。
+     *
+     * @throws DOMException 送信ボタンでない（{@code TypeError} の代わりの {@code NotSupportedError}）・この form のボタンでない（{@code NotFoundError}）
+     */
+    void requestSubmit(@Nullable HTMLElement submitter);
+
+    /** 部品を初めの値に戻す（{@code reset}）。 */
+    void reset();
+}

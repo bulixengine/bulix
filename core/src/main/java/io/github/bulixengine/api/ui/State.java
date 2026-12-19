@@ -1,6 +1,6 @@
 package io.github.bulixengine.api.ui;
 
-import io.github.bulixengine.api.event.AbortSignal;
+import io.github.bulixengine.web.AbortSignal;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -16,7 +16,7 @@ import java.util.function.UnaryOperator;
  * A reactive state holder that notifies registered listeners whenever its value changes.
  *
  * <p><b>Lifetime of subscriptions.</b> A listener registered with {@link #onChange(Consumer, AbortSignal)} is removed when the
- * signal aborts. The UI DSL passes the mount's signal ({@link VNode#mount(io.github.bulixengine.api.dom.Document, AbortSignal)}),
+ * signal aborts. The UI DSL passes the mount's signal ({@link VNode#mount(io.github.bulixengine.web.Document, AbortSignal)}),
  * so bindings made while rendering a subtree go away with that subtree ({@link UI#watch} aborts the previous render's signal
  * before rendering again, and the view aborts the document's signal when it closes or loads another document).</p>
  *

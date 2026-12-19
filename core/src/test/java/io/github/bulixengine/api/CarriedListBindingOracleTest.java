@@ -34,7 +34,7 @@ class CarriedListBindingOracleTest {
         try (View s = surface()) {
             s.state().setList("rows", last);
             s.frame(0, true);
-            return s.dom().getElementById("l").getInnerHTML();
+            return s.window().getDocument().getElementById("l").getInnerHTML();
         }
     }
 
@@ -47,7 +47,7 @@ class CarriedListBindingOracleTest {
             for (List<Map<String, String>> step : steps) {
                 s.state().setList("rows", step);
                 s.frame(t += 16, t == 16);
-                assertEquals(fresh(step), s.dom().getElementById("l").getInnerHTML(), "リスト " + step);
+                assertEquals(fresh(step), s.window().getDocument().getElementById("l").getInnerHTML(), "リスト " + step);
             }
         }
     }
@@ -57,10 +57,10 @@ class CarriedListBindingOracleTest {
         try (View s = surface()) {
             s.state().setList("rows", rows("a", "b"));
             s.frame(0, true);
-            var first = s.dom().getElementById("l").getFirstChild();
+            var first = s.window().getDocument().getElementById("l").getFirstChild();
             s.state().setList("rows", rows("a", "b")); // 値の等しい別の実体
             s.frame(16, false);
-            assertSame(first, s.dom().getElementById("l").getFirstChild(), "値が等しければ DOM を作り直さない");
+            assertSame(first, s.window().getDocument().getElementById("l").getFirstChild(), "値が等しければ DOM を作り直さない");
         }
     }
 }

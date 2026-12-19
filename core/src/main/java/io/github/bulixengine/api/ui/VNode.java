@@ -1,9 +1,9 @@
 package io.github.bulixengine.api.ui;
 
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.Node;
-import io.github.bulixengine.api.event.AbortSignal;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Node;
+import io.github.bulixengine.web.AbortSignal;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>A node is mounted within a scope, an {@link AbortSignal}: the subscriptions it makes ({@link State#onChange(java.util.function.Consumer, AbortSignal)})
  * are removed when the signal aborts. {@link UI#watch} gives each render its own signal and aborts it before the next render;
- * mounting without a signal uses the document's {@link Document#getLifetimeSignal() lifetime}.</p>
+ * mounting without a signal uses the document's lifetime (until the document's {@code Window} receives {@code pagehide}).</p>
  */
 @ApiStatus.AvailableSince("1.0")
 public interface VNode {
@@ -32,7 +32,7 @@ public interface VNode {
      */
     @Nullable
     default Node mount(Document doc) {
-        return mount(doc, doc.getLifetimeSignal());
+        return mount(doc, Mounts.lifetimeOf(doc));
     }
 
     /**
@@ -47,7 +47,7 @@ public interface VNode {
         if (doc == null) {
             throw new IllegalStateException("Parent node has no owner document");
         }
-        return mountInto(parent, doc.getLifetimeSignal());
+        return mountInto(parent, Mounts.lifetimeOf(doc));
     }
 
     /**

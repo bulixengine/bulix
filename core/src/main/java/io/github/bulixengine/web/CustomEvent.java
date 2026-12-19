@@ -1,0 +1,12 @@
+package io.github.bulixengine.web;
+
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
+
+/** Events initialized by an application for any purpose. WHATWG DOM Standard §2.4 Interface CustomEvent. */
+@ApiStatus.AvailableSince("1.0")
+public interface CustomEvent extends Event {
+
+    @Nullable
+    Object getDetail();
+}

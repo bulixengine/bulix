@@ -1,6 +1,6 @@
 package io.github.bulixengine.desktop.wayland;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.common.PresentTarget;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.WindowEvents;
@@ -92,7 +92,7 @@ final class WaylandTitleBar implements AutoCloseable {
 
     private static void listen(Element button, Runnable action) {
         button.addEventListener("click", e -> {
-            if (e instanceof io.github.bulixengine.api.event.UIEvents.Mouse m && m.getButton() != 0) return;
+            if (e instanceof io.github.bulixengine.web.MouseEvent m && m.getButton() != 0) return;
             action.run();
         });
     }

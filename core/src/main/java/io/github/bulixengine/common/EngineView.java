@@ -447,9 +447,9 @@ public final class EngineView implements AutoCloseable {
     /** 文書のルート。文書が無ければ null。 */
     public HtmlNode rootNode() { return document != null ? document.root : null; }
 
-    /** 公開面の {@link io.github.bulixengine.api.dom.Document}。文書が無い・実装でないときは null。 */
-    public io.github.bulixengine.api.dom.Document domDocument() {
-        return document != null && document.root instanceof io.github.bulixengine.api.dom.Document doc ? doc : null;
+    /** 公開面の {@link io.github.bulixengine.web.Document}。文書が無い・実装でないときは null。 */
+    public io.github.bulixengine.web.Document domDocument() {
+        return document != null && document.root instanceof io.github.bulixengine.web.Document doc ? doc : null;
     }
 
     /** 文書を結ぶ（文書の外へ出ていくイベントの送り先・変更の知らせ・CSSOM View の読み口）。続けてホストへ知らせる。 */
@@ -688,7 +688,7 @@ public final class EngineView implements AutoCloseable {
      * （問いの前）の組み立てが始めた補間は次のフレームの時刻に始める（{@link #v3Frame}）。
      */
     private void buildPending() {
-        if (document.adoptedRulesChanged()) { // Java から規則が採用された（HtmlDocument#adoptStyleRules）: シートを作り直して全体を解き直す
+        if (document.adoptedRulesChanged()) { // 採用したシートが変わった（HtmlDocument#adoptedCss）: シートを作り直して全体を解き直す
             document.rebuildSheet(rootW, rootH, devicePixelRatio);
             interactionState.invalidateAll();
             markInvalidation(InvalidationLevel.RELAYOUT);

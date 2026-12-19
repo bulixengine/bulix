@@ -259,7 +259,7 @@ final class TreeBuilder {
     // ---------- 挿入 ----------
 
     HtmlNode createElement(String tag, Map<String, String> attrs) {
-        HtmlNode node = new HtmlElement(tag);
+        HtmlNode node = HtmlElement.create(tag);
         for (var entry : attrs.entrySet()) NodeBuild.putAttribute(node, entry.getKey(), entry.getValue()); // 値は長さで切らない（M6a-6）
         return node;
     }

@@ -188,7 +188,7 @@ class ClockInjectionTest {
                 List<Float> ys = new ArrayList<>();
                 for (int i = 1; i <= 6; i++) { // 原点のフレームの直後から減速が始まる
                     at(v, be, clock, origin + 50L * i);
-                    ys.add(v.document().getElementById("s").getScrollTop());
+                    ys.add((float) v.document().getElementById("s").getScrollTop());
                 }
                 runs.add(ys);
             }

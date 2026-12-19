@@ -171,8 +171,8 @@ class IncrementalOracleTest {
         switch (rnd.nextInt(5)) {
             case 0 -> {
                 if (tb == null) return "skip";
-                HtmlElement tr = new HtmlElement("tr");
-                HtmlElement td = new HtmlElement("td");
+                HtmlElement tr = HtmlElement.create("tr");
+                HtmlElement td = HtmlElement.create("td");
                 td.updateTextContent("new " + step);
                 tr.appendChild(td);
                 List<HtmlNode> rows = new ArrayList<>();
@@ -229,7 +229,7 @@ class IncrementalOracleTest {
         for (HtmlNode c : list.children()) if (c instanceof HtmlElement) items.add(c);
         switch (rnd.nextInt(7)) {
             case 0 -> {
-                HtmlElement e = new HtmlElement("li");
+                HtmlElement e = HtmlElement.create("li");
                 e.updateTextContent("new " + step);
                 list.insertBefore(e, items.isEmpty() ? null : items.get(rnd.nextInt(items.size())));
                 return "insert li";
@@ -275,7 +275,7 @@ class IncrementalOracleTest {
         HtmlNode target = elems.get(rnd.nextInt(elems.size()));
         switch (rnd.nextInt(10)) {
             case 0 -> { // 挿入
-                HtmlElement e = new HtmlElement(target.parent() != null && "ul".equals(target.parent().tag) ? "li" : "div");
+                HtmlElement e = HtmlElement.create(target.parent() != null && "ul".equals(target.parent().tag) ? "li" : "div");
                 e.updateTextContent("inserted " + step + " word word word");
                 if (target.parent() == null) return "skip";
                 target.parent().insertBefore(e, rnd.nextBoolean() ? target : null);
@@ -474,7 +474,7 @@ class IncrementalOracleTest {
                     return "remove i in " + target.tag;
                 }
             }
-            HtmlElement i = new HtmlElement("i");
+            HtmlElement i = HtmlElement.create("i");
             i.updateTextContent("it" + step);
             target.insertBefore(i, target.children().isEmpty() || rnd.nextBoolean() ? null : target.children().get(0));
             return "insert i in " + target.tag;

@@ -1,8 +1,11 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.ResizeObserver;
+import io.github.bulixengine.web.ResizeObserverEntry;
+import io.github.bulixengine.web.HTMLElement;
+
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.ResizeObserver;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -70,8 +73,8 @@ class CssomAfterChangeTest {
             view.frame(t += 16, none, true);
         }
 
-        Element el(String id) {
-            return view.document().getElementById(id);
+        HTMLElement el(String id) {
+            return (HTMLElement) view.document().getElementById(id);
         }
 
         @Override
@@ -84,20 +87,20 @@ class CssomAfterChangeTest {
     @Test
     void heightChangedInATaskIsReadBackInTheSameTask() {
         try (Page p = new Page(DOC)) {
-            float[] got = new float[3];
+            double[] got = new double[3];
             p.view.post(() -> {
                 Element a = p.el("a");
                 a.getStyle().setProperty("height", "70px");
-                got[0] = a.getBoundingClientRect().height();
-                got[1] = a.getOffsetHeight();
-                got[2] = p.el("b").getBoundingClientRect().y();
+                got[0] = (float) a.getBoundingClientRect().getHeight();
+                got[1] = ((HTMLElement) a).getOffsetHeight();
+                got[2] = p.el("b").getBoundingClientRect().getY();
             });
             assertEquals(70f, got[0], "変更の直後の境界の矩形");
             assertEquals(70f, got[1], "変更の直後の offsetHeight");
             assertEquals(70f, got[2], "後ろの兄弟も押し下がる");
             p.draw();
-            assertEquals(got[0], p.el("a").getBoundingClientRect().height(), "次のフレームの後と同じ");
-            assertEquals(got[2], p.el("b").getBoundingClientRect().y());
+            assertEquals(got[0], p.el("a").getBoundingClientRect().getHeight(), "次のフレームの後と同じ");
+            assertEquals(got[2], p.el("b").getBoundingClientRect().getY());
         }
     }
 
@@ -117,11 +120,11 @@ class CssomAfterChangeTest {
                 p.el("p").appendChild(n);
                 got[0] = n.getBoundingClientRect();
             });
-            assertEquals(34f, got[0].width(), "足したばかりの要素の幅");
-            assertEquals(12f, got[0].height(), "足したばかりの要素の高さ");
-            assertEquals(40f, got[0].y(), "#a を外した後の #b（30）と #p の中の #c（10）の下");
-            assertEquals(DOMRect.EMPTY, got[1], "外したばかりの要素は並んでいない");
-            assertEquals(0f, got[2].y(), "#a を外すと #b が上へ詰まる");
+            assertEquals(34f, got[0].getWidth(), "足したばかりの要素の幅");
+            assertEquals(12f, got[0].getHeight(), "足したばかりの要素の高さ");
+            assertEquals(40f, got[0].getY(), "#a を外した後の #b（30）と #p の中の #c（10）の下");
+            assertEquals(new DOMRect(), got[1], "外したばかりの要素は並んでいない");
+            assertEquals(0f, got[2].getY(), "#a を外すと #b が上へ詰まる");
             p.draw();
             assertEquals(got[0], p.el("n").getBoundingClientRect(), "次のフレームの後と同じ");
             assertEquals(got[2], p.el("b").getBoundingClientRect());
@@ -135,20 +138,20 @@ class CssomAfterChangeTest {
             Object[] got = new Object[4];
             p.view.post(() -> {
                 Element c = p.el("c");
-                assertNull(c.getOffsetParent(), "位置指定の祖先が無い（body は offsetParent を返さない規則の外: 根まで無い）");
+                assertNull(((HTMLElement) c).getOffsetParent(), "位置指定の祖先が無い（body は offsetParent を返さない規則の外: 根まで無い）");
                 p.el("p").getStyle().setProperty("position", "relative");
-                got[0] = c.getOffsetParent();
-                got[1] = c.getOffsetLeft();
+                got[0] = ((HTMLElement) c).getOffsetParent();
+                got[1] = ((HTMLElement) c).getOffsetLeft();
                 c.getStyle().setProperty("transform", "translateX(30px)");
                 got[2] = c.getBoundingClientRect();
-                got[3] = c.getOffsetLeft();
+                got[3] = ((HTMLElement) c).getOffsetLeft();
             });
             assertSame(p.el("p"), got[0], "position: relative を付けた直後の offsetParent");
             assertEquals(15, got[1], "包含ブロックの padding の縁から");
-            assertEquals(45f, ((DOMRect) got[2]).x(), "変形を足した直後の境界の矩形");
+            assertEquals(45f, ((DOMRect) got[2]).getX(), "変形を足した直後の境界の矩形");
             assertEquals(15, got[3], "offset* は変形を含めない");
             p.draw();
-            assertSame(got[0], p.el("c").getOffsetParent());
+            assertSame(got[0], ((HTMLElement) p.el("c")).getOffsetParent());
             assertEquals(got[2], p.el("c").getBoundingClientRect(), "次のフレームの後と同じ");
         }
     }
@@ -160,21 +163,21 @@ class CssomAfterChangeTest {
             Object[] got = new Object[5];
             p.view.post(() -> {
                 Element s = p.el("s");
-                float before = p.el("s2").getBoundingClientRect().y();
+                double before = p.el("s2").getBoundingClientRect().getY();
                 s.setScrollTop(60);
                 got[0] = s.getScrollTop();
-                got[1] = p.el("s2").getBoundingClientRect().y() - before;
+                got[1] = p.el("s2").getBoundingClientRect().getY() - before;
                 p.el("s").appendChild(p.view.document().createElement("div")); // 中身を足すと scrollHeight が伸びる
                 got[2] = s.getScrollHeight();
                 p.el("k1").getStyle().setProperty("height", "45px");
                 got[3] = p.el("cols").getBoundingClientRect();
                 got[4] = p.el("k5").getBoundingClientRect();
             });
-            assertEquals(60f, got[0]);
-            assertEquals(-60f, (float) got[1], 0.001f, "スクロールの直後に中身が上へ動く");
+            assertEquals(60.0, got[0]);
+            assertEquals(-60.0, (double) got[1], 0.001, "スクロールの直後に中身が上へ動く");
             assertEquals(250, got[2], "足した中身を含む scrollHeight");
             p.draw();
-            assertEquals(60f, p.el("s").getScrollTop());
+            assertEquals(60.0, p.el("s").getScrollTop());
             assertEquals(got[2], p.el("s").getScrollHeight());
             assertEquals(got[3], p.el("cols").getBoundingClientRect(), "段組の容器");
             assertEquals(got[4], p.el("k5").getBoundingClientRect(), "最後の列の要素");
@@ -187,19 +190,19 @@ class CssomAfterChangeTest {
         try (Page p = new Page(DOC)) {
             EngineView ui = p.view.ui();
             p.el("a").getStyle().setProperty("height", "33px");
-            assertEquals(33f, p.el("a").getBoundingClientRect().height());
+            assertEquals(33f, p.el("a").getBoundingClientRect().getHeight());
             DisplayScene scene = ui.scene();
             long restyled = ui.restyledNodes(), laidOut = ui.laidOutBoxes();
             for (int i = 0; i < 20; i++) {
                 p.el("b").getBoundingClientRect();
-                p.el("c").getOffsetTop();
+                ((HTMLElement) p.el("c")).getOffsetTop();
                 p.el("s").getScrollHeight();
             }
             assertSame(scene, ui.scene(), "シーンを組み直さない");
             assertEquals(restyled, ui.restyledNodes(), "解き直さない");
             assertEquals(laidOut, ui.laidOutBoxes(), "整形し直さない");
             p.el("s").setScrollTop(20); // スクロール量だけの変化も組まない（位置は今のスクロール量の木で読む）
-            assertEquals(30f, p.el("s1").getBoundingClientRect().y() - p.el("s").getBoundingClientRect().y(), 0.001f);
+            assertEquals(30f, p.el("s1").getBoundingClientRect().getY() - p.el("s").getBoundingClientRect().getY(), 0.001f);
             assertSame(scene, ui.scene(), "スクロールの口の後の問いでもシーンは同じ");
         }
     }
@@ -211,24 +214,24 @@ class CssomAfterChangeTest {
     @Test
     void observersAndCommitStayInTheFrame() {
         try (Page p = new Page(DOC)) {
-            List<ResizeObserver.Entry> seen = new ArrayList<>();
-            ResizeObserver ro = new ResizeObserver(seen::addAll);
+            List<ResizeObserverEntry> seen = new ArrayList<>();
+            ResizeObserver ro = p.view.document().getDefaultView().newResizeObserver((entries, o) -> seen.addAll(entries));
             ro.observe(p.el("a"));
             p.draw();
             seen.clear();
             var committed = p.view.committedFrame();
             p.view.post(() -> {
                 p.el("a").getStyle().setProperty("height", "55px");
-                assertEquals(55f, p.el("a").getBoundingClientRect().height());
+                assertEquals(55f, p.el("a").getBoundingClientRect().getHeight());
             });
             assertTrue(seen.isEmpty(), "問いの前の組み立ては観測者へ知らせない");
             assertSame(committed, p.view.committedFrame(), "問いは確定しない");
             assertTrue(p.view.needsFrame(), "組んだ結果を出すフレームが要る");
             p.draw();
             assertEquals(1, seen.size(), "次のフレームで 1 度だけ知らせる");
-            assertEquals(55f, seen.get(0).contentRect().height());
+            assertEquals(55f, seen.get(0).getContentRect().getHeight());
             assertFalse(p.view.committedFrame() == committed, "次のフレームが確定する");
-            assertEquals(55f, p.el("a").getBoundingClientRect().height());
+            assertEquals(55f, p.el("a").getBoundingClientRect().getHeight());
             p.draw();
             assertEquals(1, seen.size(), "2 度知らせない");
             ro.disconnect();
@@ -244,14 +247,14 @@ class CssomAfterChangeTest {
             int[] got = new int[1];
             p.view.post(() -> {
                 p.el("t").getStyle().setProperty("width", "200px");
-                got[0] = p.el("t").getOffsetWidth();
+                got[0] = ((HTMLElement) p.el("t")).getOffsetWidth();
             });
             p.draw();
-            assertEquals(got[0], p.el("t").getOffsetWidth(), "問いの値は次のフレームの後と同じ（遷移の始め）");
+            assertEquals(got[0], ((HTMLElement) p.el("t")).getOffsetWidth(), "問いの値は次のフレームの後と同じ（遷移の始め）");
             assertEquals(100, got[0], "遷移は前の値から始まる");
             p.t += 484; // 次のフレームは始めてから 500 ms
             p.draw();
-            assertEquals(150f, p.el("t").getOffsetWidth(), 2f, "次のフレームの時刻に 1 度だけ始めた遷移の途中");
+            assertEquals(150f, ((HTMLElement) p.el("t")).getOffsetWidth(), 2f, "次のフレームの時刻に 1 度だけ始めた遷移の途中");
         }
     }
 
@@ -263,14 +266,14 @@ class CssomAfterChangeTest {
             float[] inTask = new float[1];
             p.view.post(() -> {
                 p.el("a").getStyle().setProperty("height", "70px");
-                inTask[0] = p.el("a").getBoundingClientRect().height();
+                inTask[0] = (float) p.el("a").getBoundingClientRect().getHeight();
             });
             await(p.view);
             assertEquals(70f, inTask[0], "論理のスレッドの上の問いは組んでから答える");
-            assertEquals(20f, p.el("a").getBoundingClientRect().height(), "ほかのスレッドは確定したフレーム（変更の前）");
+            assertEquals(20f, p.el("a").getBoundingClientRect().getHeight(), "ほかのスレッドは確定したフレーム（変更の前）");
             p.draw();
             await(p.view);
-            assertEquals(70f, p.el("a").getBoundingClientRect().height(), "確定した後は新しい値");
+            assertEquals(70f, p.el("a").getBoundingClientRect().getHeight(), "確定した後は新しい値");
         }
     }
 
@@ -332,8 +335,8 @@ class CssomAfterChangeTest {
 
     private static String describe(Element e) {
         if (e == null) return "null";
-        Element op = e.getOffsetParent();
-        return e.getBoundingClientRect() + " off=" + e.getOffsetLeft() + "," + e.getOffsetTop() + "," + e.getOffsetWidth() + "x" + e.getOffsetHeight()
+        Element op = ((HTMLElement) e).getOffsetParent();
+        return e.getBoundingClientRect() + " off=" + ((HTMLElement) e).getOffsetLeft() + "," + ((HTMLElement) e).getOffsetTop() + "," + ((HTMLElement) e).getOffsetWidth() + "x" + ((HTMLElement) e).getOffsetHeight()
                 + " parent=" + (op != null ? op.getId() : "-");
     }
 
@@ -358,14 +361,14 @@ class CssomAfterChangeTest {
             Element box = p.el("box"), target = p.el("r20");
             int rounds = 40;
             long start = 0;
-            float y0 = target.getBoundingClientRect().y();
+            double y0 = target.getBoundingClientRect().getY();
             for (int i = 0; i < rounds * 2; i++) {
                 if (i == rounds) start = mx.getThreadAllocatedBytes(tid);
                 box.setScrollTop(i % 2 == 0 ? 120 : 140);
                 DOMRect r = target.getBoundingClientRect();
                 assertNotNull(r);
-                assertEquals(y0 - (i % 2 == 0 ? 120 : 140), r.y(), 0.01f, rows + " 行の #r20 の位置（スクロールの口の直後）");
-                target.getOffsetTop();
+                assertEquals(y0 - (i % 2 == 0 ? 120 : 140), r.getY(), 0.01f, rows + " 行の #r20 の位置（スクロールの口の直後）");
+                ((HTMLElement) target).getOffsetTop();
                 p.draw();
             }
             return (mx.getThreadAllocatedBytes(tid) - start) / rounds;

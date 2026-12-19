@@ -60,7 +60,7 @@ public final class PublicFaces {
      * 済んだ段。この段の行は型を面のパッケージへ移し終え（鍵が {@code 面.} で始まる）、移行先は「済み」で始める。済んでいない仕事は後の段の行にする
      * （段を済ませたのに旧い場所の型や残りの仕事を黙って残さない）。
      */
-    static final Set<String> DONE_STAGES = Set.of("M6f-2");
+    static final Set<String> DONE_STAGES = Set.of("M6f-2", "M6f-3A");
 
     /** 道（{@code io/github/bulixengine/host/View.java} の形。区切りは {@code /}）が公開のパッケージの下か（構造の番人が公開の面を外す）。 */
     public static boolean isPublicPath(String path) {

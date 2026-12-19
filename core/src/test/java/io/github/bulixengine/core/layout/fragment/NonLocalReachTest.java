@@ -32,7 +32,7 @@ class NonLocalReachTest {
     void hasOwnerIsRestyledWithoutRebuildingTheList() {
         SpikeView v = view(SpikeView.largeList(ROWS), "li:has(b.hot) { padding-left: 9px } ul:has(> li.sel) { margin-top: 3px }");
         HtmlElement li = (HtmlElement) v.byId("item-1000");
-        HtmlElement b = new HtmlElement("b");
+        HtmlElement b = HtmlElement.create("b");
         b.setAttribute("class", "hot");
         BoxNode old = box(v, li);
         assertTrue(step(v, "b.hot を足す", () -> li.appendChild(b), 12), "持ち主の li に規則が当たる");
@@ -79,7 +79,7 @@ class NonLocalReachTest {
             HtmlNode ul = v.byId("list");
             BoxChildren before = list(v).children;
             BoxNode first = box(v, v.byId("item-1"));
-            HtmlElement added = new HtmlElement("li");
+            HtmlElement added = HtmlElement.create("li");
             added.updateTextContent("appended");
             ul.appendChild(added);
             LayoutFragment inc = v.frame();

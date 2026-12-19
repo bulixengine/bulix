@@ -27,10 +27,10 @@ class NonLocalReachWalkTest {
         int[] sizes = {500, 1000, 2000};
         for (int s = 0; s < 3; s++) {
             int n = sizes[s];
-            HtmlElement body = new HtmlElement("body");
+            HtmlElement body = HtmlElement.create("body");
             List<HtmlNode> kids = new ArrayList<>();
             for (int i = 0; i < n; i++) {
-                HtmlElement e = new HtmlElement("i");
+                HtmlElement e = HtmlElement.create("i");
                 body.appendChild(e);
                 kids.add(e);
                 if (i % 7 == 0) body.appendChild(new HtmlText(" "));
@@ -52,10 +52,10 @@ class NonLocalReachWalkTest {
 
     @Test
     void walksFromTheFrontAlsoReachEverySibling() {
-        HtmlElement body = new HtmlElement("body");
+        HtmlElement body = HtmlElement.create("body");
         List<HtmlNode> kids = new ArrayList<>();
         for (int i = 0; i < 50; i++) {
-            HtmlElement e = new HtmlElement("i");
+            HtmlElement e = HtmlElement.create("i");
             body.appendChild(e);
             kids.add(e);
         }

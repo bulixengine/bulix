@@ -1,8 +1,7 @@
 package io.github.bulixengine.api.ui.style;
 
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.StyleRule;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.api.ui.Prop;
 import io.github.bulixengine.api.ui.State;
 import org.jetbrains.annotations.ApiStatus;
@@ -15,7 +14,7 @@ import java.util.regex.Pattern;
 
 /**
  * Java で定義する再利用可能なスタイル（中身は CSS のクラスと、その規則）。要素に {@link Prop} として渡すと、
- * クラスを付け、規則を初めて使う文書へ採用させる（{@link Document#adoptStyleRules}）。
+ * クラスを付け、規則を初めて使う文書へ構築されたシートとして採用させる（{@link Document#setAdoptedStyleSheets}）。
  *
  * <pre>{@code
  * static final StyleClass BTN = StyleClass.of("btn", padding(px(9), px(16)), border(NONE), cursor(Cursor.POINTER));
@@ -35,12 +34,12 @@ public final class StyleClass implements Prop {
 
     private final String name;
     private final List<StyleClass> bases;
-    private final List<StyleRule> rules;
+    private final AdoptedRules rules;
 
-    private StyleClass(String name, List<StyleClass> bases, List<StyleRule> rules) {
+    private StyleClass(String name, List<StyleClass> bases, List<String> rules) {
         this.name = name;
         this.bases = bases;
-        this.rules = rules;
+        this.rules = new AdoptedRules(name, rules);
     }
 
     /**
@@ -51,25 +50,25 @@ public final class StyleClass implements Prop {
     public static StyleClass of(String name, Object... parts) {
         if (name == null || !NAME.matcher(name).matches()) throw new IllegalArgumentException("スタイル名が不正: " + name);
         List<StyleClass> bases = new ArrayList<>();
-        List<StyleRule.Declaration> own = new ArrayList<>();
-        List<StyleRule> variants = new ArrayList<>();
+        List<String> own = new ArrayList<>();
+        List<String> variants = new ArrayList<>();
         for (Object part : parts) {
             switch (part) {
                 case Declaration d -> own.add(d.toRule(name));
                 case StyleClass base -> bases.add(base);
-                case Variant v -> variants.add(new StyleRule(v.selector(name), toRules(name, v.declarations())));
+                case Variant v -> variants.add(AdoptedRules.rule(v.selector(name), toRules(name, v.declarations())));
                 case null -> throw new NullPointerException("'" + name + "' の部品に null");
                 default -> throw new IllegalArgumentException("'" + name + "' に渡せない部品: " + part.getClass().getName());
             }
         }
-        List<StyleRule> rules = new ArrayList<>();
-        if (!own.isEmpty()) rules.add(new StyleRule("." + name, own));
+        List<String> rules = new ArrayList<>();
+        if (!own.isEmpty()) rules.add(AdoptedRules.rule("." + name, own));
         rules.addAll(variants);
         return new StyleClass(name, List.copyOf(bases), List.copyOf(rules));
     }
 
-    private static List<StyleRule.Declaration> toRules(String owner, List<Declaration> decls) {
-        List<StyleRule.Declaration> out = new ArrayList<>(decls.size());
+    private static List<String> toRules(String owner, List<Declaration> decls) {
+        List<String> out = new ArrayList<>(decls.size());
         for (Declaration d : decls) out.add(d.toRule(owner));
         return out;
     }
@@ -81,11 +80,6 @@ public final class StyleClass implements Prop {
     /** クラス名。 */
     public String className() {
         return name;
-    }
-
-    /** このクラスの規則（土台の規則は含まない）。 */
-    public List<StyleRule> rules() {
-        return rules;
     }
 
     /** 状態 {@code modifier} を、{@code on} が true の間だけ要素に付ける（{@link Css#when} の宣言が効く）。 */
@@ -120,7 +114,7 @@ public final class StyleClass implements Prop {
     public void adopt(Document document) {
         Objects.requireNonNull(document, "document");
         for (StyleClass base : bases) base.adopt(document);
-        document.adoptStyleRules("class:" + name, rules);
+        rules.adopt(document);
     }
 
     @Override

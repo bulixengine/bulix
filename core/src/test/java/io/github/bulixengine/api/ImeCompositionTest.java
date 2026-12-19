@@ -1,11 +1,12 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.web.CompositionEvent;
+import io.github.bulixengine.web.InputEvent;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.api.event.UIEvents;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -39,18 +40,18 @@ class ImeCompositionTest {
             assertEquals("txt", surface.focusedId(), "テキスト欄にフォーカスが当たる");
 
             List<String> eventLog = new ArrayList<>();
-            assertNotNull(surface.document().dom());
-            surface.document().dom().getElementById("txt").addEventListener("compositionstart", ev -> {
-                eventLog.add("start:" + ((UIEvents.Composition) ev).getData());
+            assertNotNull(surface.window().getDocument());
+            surface.window().getDocument().getElementById("txt").addEventListener("compositionstart", ev -> {
+                eventLog.add("start:" + ((CompositionEvent) ev).getData());
             });
-            surface.document().dom().getElementById("txt").addEventListener("compositionupdate", ev -> {
-                eventLog.add("update:" + ((UIEvents.Composition) ev).getData());
+            surface.window().getDocument().getElementById("txt").addEventListener("compositionupdate", ev -> {
+                eventLog.add("update:" + ((CompositionEvent) ev).getData());
             });
-            surface.document().dom().getElementById("txt").addEventListener("compositionend", ev -> {
-                eventLog.add("end:" + ((UIEvents.Composition) ev).getData());
+            surface.window().getDocument().getElementById("txt").addEventListener("compositionend", ev -> {
+                eventLog.add("end:" + ((CompositionEvent) ev).getData());
             });
-            surface.document().dom().getElementById("txt").addEventListener("input", ev -> {
-                eventLog.add("input:" + ((UIEvents.Input) ev).getData());
+            surface.window().getDocument().getElementById("txt").addEventListener("input", ev -> {
+                eventLog.add("input:" + ((InputEvent) ev).getData());
             });
 
             // 1. IME 開始
@@ -78,7 +79,7 @@ class ImeCompositionTest {
             assertTrue(eventLog.stream().anyMatch(e -> e.startsWith("input:")), "input イベントが発火");
 
             // 5. DOM の値が更新されたことを確認（キャレット位置 'a' の直後 (index 1) に挿入される）
-            assertEquals("a日本語bc", surface.document().attributeOf("txt", "value"),
+            assertEquals("a日本語bc", surface.window().getDocument().getElementById("txt").getAttribute("value"),
                     "確定した文字列がキャレット位置の input の値に反映される");
         }
     }

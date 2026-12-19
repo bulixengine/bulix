@@ -1,11 +1,11 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.web.MouseEvent;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import java.util.LinkedHashMap;
@@ -81,8 +81,8 @@ class MouseEventCoordinatesTest {
         }
     }
 
-    private static void record(Map<String, double[]> seen, io.github.bulixengine.api.event.Event e) {
-        if (e instanceof UIEvents.Mouse m) seen.put(e.getType(), new double[] {m.getClientX(), m.getClientY(), m.getScreenX()});
+    private static void record(Map<String, double[]> seen, io.github.bulixengine.web.Event e) {
+        if (e instanceof MouseEvent m) seen.put(e.getType(), new double[] {m.getClientX(), m.getClientY(), m.getScreenX()});
     }
 
     private static void frame(StandaloneHost view, Clock.Manual clock, SoftwareRenderBackend cpu) {

@@ -65,7 +65,7 @@ class WaylandWindowedViewTest {
 
             StandaloneHost view = win.view();
             List<String> keys = new ArrayList<>();
-            view.document().addEventListener("keydown", e -> keys.add(((io.github.bulixengine.api.event.UIEvents.Keyboard) e).getKey()));
+            view.document().addEventListener("keydown", e -> keys.add(((io.github.bulixengine.web.KeyboardEvent) e).getKey()));
             WaylandSeat seat = system.seat();
             seat.useKeymap(Xkb.fromLayout("us"));
             seat.onPointer(0L, WlProtocol.WL_POINTER_EV_ENTER, event(arena, WlProtocol.WL_POINTER, WlProtocol.WL_POINTER_EV_ENTER,

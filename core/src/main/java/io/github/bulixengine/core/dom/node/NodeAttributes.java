@@ -57,11 +57,12 @@ final class NodeAttributes {
         }
     }
 
-    /** {@code force} なら空の値で書き、そうでなければ消す（DOM の {@code toggleAttribute}。名前が null なら何もせず false）。 */
+    /** {@code force} なら無いときだけ空の値で書き（あれば値を変えない）、そうでなければ消す（DOM §4.9 の {@code toggleAttribute}。名前が null なら何もせず false）。 */
     static boolean toggle(HtmlNode n, String name, boolean force) {
         if (name == null) return false;
-        if (force) n.setAttribute(name, "");
-        else n.removeAttribute(name);
+        if (force) {
+            if (!n.hasAttribute(name)) n.setAttribute(name, "");
+        } else n.removeAttribute(name);
         return force;
     }
 

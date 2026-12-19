@@ -35,11 +35,11 @@ class StandaloneFirstFrameAnimationTest {
             view.clock(clock);
             if (clockBeforeLoad) view.load(HTML);
             var doc = view.document();
-            doc.getComputedStyle(doc.getElementById("b")).getPropertyValue("transform"); // 最初のフレームの前に読む
+            doc.getDefaultView().getComputedStyle(doc.getElementById("b")).getPropertyValue("transform"); // 最初のフレームの前に読む
             view.frame(clock.millis(), cpu, true);
             clock.advanceMillis(500);
             view.frame(clock.millis(), cpu, true);
-            String t = doc.getComputedStyle(doc.getElementById("b")).getPropertyValue("transform");
+            String t = doc.getDefaultView().getComputedStyle(doc.getElementById("b")).getPropertyValue("transform");
             String tx = t.startsWith("matrix(") ? String.valueOf(Math.round(Double.parseDouble(t.substring(7, t.length() - 1).split(",")[4].trim()))) : t;
             int left = -1;
             for (int x = 0; x < 140 && left < 0; x++) if ((cpu.pixmap().get(x, 10) & 0xFF) < 128) left = x;

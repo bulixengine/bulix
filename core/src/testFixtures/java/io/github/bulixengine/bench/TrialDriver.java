@@ -1,10 +1,11 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.api.dom.DOMCollections;
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.web.NodeList;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Window;
+import io.github.bulixengine.web.Node;
 import io.github.bulixengine.bench.BenchScenario.Input;
 import io.github.bulixengine.common.LogicLoop;
 import io.github.bulixengine.common.StandaloneHost;
@@ -73,7 +74,7 @@ final class TrialDriver {
 
     /** 窓の始まり: スクロールした量と反映の数を暖機の後から数える（Chrome 側も rAF 0 で読む）。 */
     void windowStart() {
-        if (target != null && s.scrolls()) lastScroll = target.getScrollTop();
+        if (target != null && s.scrolls()) lastScroll = (float) target.getScrollTop();
         lastObserved = observe();
         reflected = 0;
     }
@@ -93,7 +94,7 @@ final class TrialDriver {
                 target.setScrollTop(y);
                 DOMRect r = queried.getBoundingClientRect();
                 queryNanos = System.nanoTime() - t0;
-                sink += r.y();
+                sink += r.getY();
             }
             case WHEEL -> {
                 int notches = s.notchesAt(k);
@@ -130,7 +131,7 @@ final class TrialDriver {
     /** フレームの後: スクロールした量と反映された入力を数える（Chrome 側も毎フレームの始めに同じ読み方をする）。 */
     void track() {
         if (target != null && s.scrolls()) {
-            float y = target.getScrollTop();
+            float y = (float) target.getScrollTop();
             travel += Math.abs(y - lastScroll);
             lastScroll = y;
         }
@@ -147,14 +148,14 @@ final class TrialDriver {
             case TEXT -> target.getFirstChild().getTextContent();
             case STYLE -> String.valueOf(target.getAttribute("style"));
             case CHILD -> String.valueOf(parent.getChildElementCount());
-            case RESIZE -> String.valueOf(doc.getInnerWidth());
+            case RESIZE -> String.valueOf(doc.getDefaultView().getInnerWidth());
             default -> "";
         };
     }
 
     void finish(TrialRecord.Work w) {
         if (s.scrolls()) {
-            w.scrollFinal = target.getScrollTop();
+            w.scrollFinal = (float) target.getScrollTop();
             w.scrollTravel = travel;
         }
         w.reflected = s.input() == Input.IDLE ? -1 : reflected;
@@ -172,9 +173,10 @@ final class TrialDriver {
 
     /** ページから見える寸法と倍率（{@code innerWidth}・{@code innerHeight}・{@code devicePixelRatio}。M6g-1）。 */
     static void view(Document doc, TrialRecord.Work w) {
-        w.width = doc.getInnerWidth();
-        w.height = doc.getInnerHeight();
-        w.dpr = doc.getDevicePixelRatio();
+        Window window = doc.getDefaultView();
+        w.width = window.getInnerWidth();
+        w.height = window.getInnerHeight();
+        w.dpr = (float) window.getDevicePixelRatio();
     }
 
     /** {@code sel} か {@code sel@n}（{@code querySelectorAll(sel)[n]}）、空なら文書の要素。見つからなければ例外。 */
@@ -183,7 +185,7 @@ final class TrialDriver {
         int at = spec.lastIndexOf('@');
         Element e;
         if (at > 0) {
-            DOMCollections.NodeList list = doc.querySelectorAll(spec.substring(0, at));
+            NodeList list = doc.querySelectorAll(spec.substring(0, at));
             Node n = list.item(Integer.parseInt(spec.substring(at + 1)));
             e = n instanceof Element el ? el : null;
         } else {
@@ -195,11 +197,11 @@ final class TrialDriver {
 
     private static double[] center(Element e) {
         DOMRect b = e.getBoundingClientRect();
-        return new double[]{b.x() + b.width() / 2.0, b.y() + b.height() / 2.0};
+        return new double[]{b.getX() + b.getWidth() / 2.0, b.getY() + b.getHeight() / 2.0};
     }
 
     static float[] rect(Element e) {
         DOMRect b = e.getBoundingClientRect();
-        return new float[]{b.x(), b.y(), b.width(), b.height()};
+        return new float[]{(float) b.getX(), (float) b.getY(), (float) b.getWidth(), (float) b.getHeight()};
     }
 }

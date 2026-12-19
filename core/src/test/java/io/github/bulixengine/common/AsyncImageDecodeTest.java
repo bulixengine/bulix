@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.net.HttpPolicy;
@@ -177,17 +177,17 @@ class AsyncImageDecodeTest {
         try (SoftwareRenderBackend a = new SoftwareRenderBackend(W, H, 1f).images(web)) {
             v.clock(new Clock.Manual());
             v.frame(1000, a, true);
-            assertEquals(32, rect(v, "r").width(), 0.01, "取得中のリモートの画像は読み込み中の大きさ");
-            assertEquals(24, rect(v, "d").width(), 0.01, "data: の画像は頭から読んだ固有の大きさ（復号を待たない）");
-            assertEquals(12, rect(v, "d").height(), 0.01);
+            assertEquals(32, rect(v, "r").getWidth(), 0.01, "取得中のリモートの画像は読み込み中の大きさ");
+            assertEquals(24, rect(v, "d").getWidth(), 0.01, "data: の画像は頭から読んだ固有の大きさ（復号を待たない）");
+            assertEquals(12, rect(v, "d").getHeight(), 0.01);
 
             runFetches();
             assertTrue(v.frame(1016, a, false), "取得が済んだら組み直して描く");
-            assertEquals(40, rect(v, "r").width(), 0.01, "取得して復号した固有の大きさ");
-            assertEquals(30, rect(v, "r").height(), 0.01);
-            assertEquals(20, rect(v, "h").width(), 0.01, "2x の候補は画素数の半分");
-            assertEquals(15, rect(v, "h").height(), 0.01);
-            assertEquals(30 + 15, rect(v, "d").y(), 0.01, "後ろの要素も押し下がる");
+            assertEquals(40, rect(v, "r").getWidth(), 0.01, "取得して復号した固有の大きさ");
+            assertEquals(30, rect(v, "r").getHeight(), 0.01);
+            assertEquals(20, rect(v, "h").getWidth(), 0.01, "2x の候補は画素数の半分");
+            assertEquals(15, rect(v, "h").getHeight(), 0.01);
+            assertEquals(30 + 15, rect(v, "d").getY(), 0.01, "後ろの要素も押し下がる");
 
             StandaloneHost fresh = new StandaloneHost(html, W, H, FontResolver.FALLBACK).images(web);
             try (SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f).images(web)) {

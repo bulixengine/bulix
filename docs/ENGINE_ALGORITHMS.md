@@ -967,11 +967,11 @@ card の padding が変わっても、変わるのはチャンクの原点だけ
 
 ## 8. Java から DOM を操作したときの動き
 
-DOM の API（`api/dom`）は Web IDL の形をした Java のインターフェースで、`core/dom/node` の `HtmlNode`・`HtmlElement`・`HtmlDocument` が実装する。
+DOM の API（`web` パッケージ）は Web IDL の形をした Java のインターフェースで（対応表は `core/src/test/resources/web-idl-mapping.txt`）、`core/dom/node` の `HtmlNode`・`HtmlElement`（と種類ごとの `HtmlElementKinds`）・`HtmlDocument` が実装する。
 `View#window()` の `getDocument()` で文書を得る（ワーカー方式は `view.post(window -> …)` の中）。§7 の文書に対する操作の例:
 
 ```java
-Document doc = surface.dom();
+Document doc = view.window().getDocument();
 Element card = doc.getElementById("c");
 
 card.getClassList().add("wide");                 // (a) class の変更
@@ -1011,7 +1011,7 @@ DOM の操作は**同期的に DOM を書き換え、変更台帳へ追記して
 | (b) `setAttribute("style", …)`・style の 1 プロパティの書き込み | インライン style の文字列を書き換える（1 プロパティの書き込みは既存の宣言を読んで組み直す） | `STYLE`(節) ＋ `ATTR`(節, `style`) | $O(\lvert\text{style の文字列}\rvert + d)$ |
 | その他の属性（`value`・`src`・`title`・`data-*`…） | 属性を書く。`checked`・`disabled`・`indeterminate`・`open` は対話状態のビットにも写す（その 4 つのときだけ状態を読む規則の範囲も引く） | 属性セレクタが読む範囲の `STYLE` ＋ `ATTR`(節, 名前) | $O(a + d)$ |
 | (c) 要素の `setTextContent` | 既存の子を全部外し、文字の節を 1 つ足す（子の増減として扱う） | `CHILDREN`(要素)・`STYLE`(要素) | $O(C_p + d)$ |
-| 文字の節の `setData`・`updateTextContent` | 文字の節の文字列だけを書き換える（節を作り直さない） | `TEXT`(文字の節) ＋ `STYLE`(文字の節) | $O(d)$ |
+| 文字の節の `setData`（`CharacterData`） | 文字の節の文字列だけを書き換える（節を作り直さない） | `TEXT`(文字の節) ＋ `STYLE`(文字の節) | $O(d)$ |
 | (d) `appendChild`・`insertBefore` | 事前検証（循環の検査で祖先をたどる）→ 旧い親から外す → 子の並びへ挿入し後ろの位置を付け直す → 部分木を id の索引と番号に載せる | `STYLE`(親) ＋ 兄弟の位置を読む規則があれば兄弟 ＋ `CHILDREN`(親) | $O(d + (C_p - i) + \lvert\text{部分木}\rvert)$ |
 | `removeChild`・`remove` | 子の並びから抜き、部分木を索引から外し、番号を返す | 同上 | 同上 |
 | `setInnerHTML` | 子を全部外し、文脈の要素のタグで断片を解析して足す | `CHILDREN`(要素)・`STYLE`（子孫まで） | $O(C_p + \lvert\text{HTML}\rvert)$ |
@@ -1079,8 +1079,8 @@ DOM の操作は**同期的に DOM を書き換え、変更台帳へ追記して
 `DocumentFragment` を挿入しても、中の子を 1 つずつ挿入する扱いなので件数は減らない。台帳の件数を減らすのは、**1 つの要素にまとめてからつなぐ**形である。
 文書全体を作り直しても結果は増分と同じ（§10）で、失うのは時間だけである。
 
-**毎フレーム変わる文字**（HUD の数値・カウンタ）は、要素の `setTextContent` ではなく、文字の節の文字列だけを替える経路（`updateTextContent`。
-宣言的バインディングもこれを使う）に乗せる。前者は子の増減なので親のチャンクを作り直し、後者は文字の箱 1 つとその段落の行の組み直しで済む。
+**毎フレーム変わる文字**（HUD の数値・カウンタ）は、要素の `setTextContent` ではなく、文字の節の文字列だけを替える経路（`Text`・`CharacterData` の `setData`。
+宣言的バインディング〈`ui` の `Mounts`〉もこれを使う）に乗せる。前者は子の増減なので親のチャンクを作り直し、後者は文字の箱 1 つとその段落の行の組み直しで済む。
 
 ### 8.5 観測とスレッド
 

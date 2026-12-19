@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;

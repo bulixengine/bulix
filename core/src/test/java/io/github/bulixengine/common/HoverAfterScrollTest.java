@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -46,8 +46,8 @@ class HoverAfterScrollTest {
             h.frame(t += 16, be, true);
             assertEquals("r7", hovered(h), "スクロールの後のフレームで、ポインタの下に来た行が :hover になる");
             Element r5 = h.document().getElementById("r5"), r7 = h.document().getElementById("r7");
-            assertEquals("rgb(204, 0, 0)", h.document().getComputedStyle(r7).getPropertyValue("background-color"));
-            assertEquals("rgba(0, 0, 0, 0)", h.document().getComputedStyle(r5).getPropertyValue("background-color"), "外れた行は戻る");
+            assertEquals("rgb(204, 0, 0)", h.document().getDefaultView().getComputedStyle(r7).getPropertyValue("background-color"));
+            assertEquals("rgba(0, 0, 0, 0)", h.document().getDefaultView().getComputedStyle(r5).getPropertyValue("background-color"), "外れた行は戻る");
             // スクロールの量を直に書いても同じ（scrollTop）
             h.document().getElementById("s").setScrollTop(0);
             h.frame(t += 16, be, true);
@@ -72,7 +72,7 @@ class HoverAfterScrollTest {
             float last = -1;
             for (int i = 0; i < 40; i++) {
                 h.frame(t += 16, be, true);
-                float top = scroller.getScrollTop();
+                float top = (float) scroller.getScrollTop();
                 assertEquals("r" + (int) ((y + top) / ROW), hovered(h), "フレーム " + i + "（scrollTop " + top + "）");
                 h.frame(t, be, true); // 同じ時刻の描き直し
                 assertEquals("r" + (int) ((y + top) / ROW), hovered(h), "同じ時刻で描き直すと変わった（フレーム " + i + "）");

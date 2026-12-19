@@ -282,7 +282,7 @@ class OofStackingRoutePaintTest {
             int[] px = cpu.pixmap().pixels();
             int top = -1;
             for (int y = 50; y < H && top < 0; y++) if (px[y * W + 30] != WHITE) top = y;
-            float y = view.document().getElementById(id).getBoundingClientRect().y();
+            float y = (float) view.document().getElementById(id).getBoundingClientRect().getY();
             var hit = view.ui().hitTest(30, top + 35); // 下の端の近く（基準を外した位置とは重ならない）
             assertEquals(0, view.ui().v3.emitter().routeMisses(), "道の上の重ねの文脈に届かなかった層");
             return new int[]{top, Math.round(y), hit != null && id.equals(hit.baseId()) ? 1 : 0, px[(top + 20) * W + 30]};

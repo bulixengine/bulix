@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.api.event.AddEventListenerOptions;
+import io.github.bulixengine.web.AddEventListenerOptions;
 import io.github.bulixengine.core.dom.parser.HtmlParser;
 import org.junit.jupiter.api.Test;
 

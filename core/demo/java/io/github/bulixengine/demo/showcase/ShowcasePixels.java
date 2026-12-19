@@ -1,10 +1,10 @@
 package io.github.bulixengine.demo.showcase;
 
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.IntersectionObserver;
-import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.IntersectionObserver;
 import io.github.bulixengine.common.UiTimers;
 
 import java.util.ArrayList;
@@ -56,10 +56,10 @@ final class ShowcasePixels {
 
     private void wire() {
         grid.addEventListener("mousemove", e -> {
-            if (e instanceof UIEvents.Mouse m) paint(cellAt(m.getClientX(), m.getClientY()));
+            if (e instanceof MouseEvent m) paint(cellAt(m.getClientX(), m.getClientY()));
         });
         grid.addEventListener("click", e -> {
-            if (!(e instanceof UIEvents.Mouse m)) return;
+            if (!(e instanceof MouseEvent m)) return;
             int i = cellAt(m.getClientX(), m.getClientY());
             if (i < 0) return;
             set(i, !alive[i]);
@@ -79,7 +79,7 @@ final class ShowcasePixels {
             generation = 0;
             counts();
         });
-        new IntersectionObserver(entries -> {
+        doc.getDefaultView().newIntersectionObserver((entries, observer) -> {
             for (var en : entries) visible = en.isIntersecting();
             schedule();
         }).observe(grid);
@@ -183,7 +183,7 @@ final class ShowcasePixels {
     /** ビューポートの座標の下の升の番号（盤の外は -1）。 */
     private int cellAt(double x, double y) {
         DOMRect r = grid.getBoundingClientRect();
-        int c = (int) Math.floor((x - r.left()) / PITCH), row = (int) Math.floor((y - r.top()) / PITCH);
+        int c = (int) Math.floor((x - r.getLeft()) / PITCH), row = (int) Math.floor((y - r.getTop()) / PITCH);
         return c < 0 || c >= COLS || row < 0 || row >= ROWS ? -1 : row * COLS + c;
     }
 }

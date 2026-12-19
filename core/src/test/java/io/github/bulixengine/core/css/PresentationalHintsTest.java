@@ -25,11 +25,11 @@ class PresentationalHintsTest {
     }
 
     private static String computed(View s, String id, String property) {
-        return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
+        return s.window().getComputedStyle(s.window().getDocument().getElementById(id)).getPropertyValue(property);
     }
 
     private static double width(View s, String id) {
-        return s.dom().getElementById(id).getBoundingClientRect().width();
+        return s.window().getDocument().getElementById(id).getBoundingClientRect().getWidth();
     }
 
     @Test
@@ -69,8 +69,8 @@ class PresentationalHintsTest {
             assertEquals("rgb(255, 0, 0)", computed(s, "t", "background-color"));
             assertEquals(200, width(s, "t"), 0.01);
             // 祖先の表の属性を書き換えればセルも解き直す
-            s.dom().getElementById("t").setAttribute("cellpadding", "9");
-            s.dom().getElementById("t").setAttribute("border", "0");
+            s.window().getDocument().getElementById("t").setAttribute("cellpadding", "9");
+            s.window().getDocument().getElementById("t").setAttribute("border", "0");
             s.frame(16, true);
             assertEquals("9px", computed(s, "c", "padding-top"));
             assertEquals("none", computed(s, "c", "border-top-style"));

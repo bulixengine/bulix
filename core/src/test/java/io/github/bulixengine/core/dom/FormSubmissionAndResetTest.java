@@ -1,10 +1,11 @@
 package io.github.bulixengine.core.dom;
 
+import io.github.bulixengine.web.FormDataEvent;
+import io.github.bulixengine.web.SubmitEvent;
 import io.github.bulixengine.core.dom.node.*;
 import io.github.bulixengine.core.dom.parser.*;
 
-import io.github.bulixengine.api.event.UIEvents;
-import io.github.bulixengine.api.dom.FormData;
+import io.github.bulixengine.web.FormData;
 import io.github.bulixengine.core.dom.node.FormController;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
@@ -34,28 +35,28 @@ public class FormSubmissionAndResetTest {
     @DisplayName("requestSubmit 成功時: submit イベント発火 -> FormData 構築 -> formdata イベント発火")
     public void testRequestSubmitSuccess() {
         HtmlDocument doc = new HtmlDocument();
-        HtmlElement body = new HtmlElement("body");
-        HtmlElement form = new HtmlElement("form");
+        HtmlElement body = HtmlElement.create("body");
+        HtmlElement form = HtmlElement.create("form");
         doc.appendChild(body);
         body.appendChild(form);
 
-        HtmlElement textInput = new HtmlElement("input");
+        HtmlElement textInput = HtmlElement.create("input");
         textInput.setAttribute("type", "text");
         textInput.setAttribute("name", "username");
         textInput.setAttribute("value", "alice");
 
-        HtmlElement chk1 = new HtmlElement("input");
+        HtmlElement chk1 = HtmlElement.create("input");
         chk1.setAttribute("type", "checkbox");
         chk1.setAttribute("name", "subscribe");
         chk1.setAttribute("value", "yes");
         chk1.setAttribute("checked", "true");
 
-        HtmlElement chk2 = new HtmlElement("input");
+        HtmlElement chk2 = HtmlElement.create("input");
         chk2.setAttribute("type", "checkbox");
         chk2.setAttribute("name", "newsletter");
         chk2.setAttribute("value", "weekly"); // unchecked
 
-        HtmlElement submitBtn = new HtmlElement("button");
+        HtmlElement submitBtn = HtmlElement.create("button");
         submitBtn.setAttribute("type", "submit");
         submitBtn.setAttribute("name", "action");
         submitBtn.setAttribute("value", "save");
@@ -65,15 +66,15 @@ public class FormSubmissionAndResetTest {
         form.appendChild(chk2);
         form.appendChild(submitBtn);
 
-        AtomicReference<UIEvents.Submit> receivedSubmitEvent = new AtomicReference<>();
+        AtomicReference<SubmitEvent> receivedSubmitEvent = new AtomicReference<>();
         AtomicReference<FormData> receivedFormData = new AtomicReference<>();
 
         form.addEventListener("submit", ev -> {
-            receivedSubmitEvent.set((UIEvents.Submit) ev);
+            receivedSubmitEvent.set((SubmitEvent) ev);
         });
 
         form.addEventListener("formdata", ev -> {
-            UIEvents.FormDataCollect fe = (UIEvents.FormDataCollect) ev;
+            FormDataEvent fe = (FormDataEvent) ev;
             receivedFormData.set(fe.getFormData());
         });
 
@@ -96,12 +97,12 @@ public class FormSubmissionAndResetTest {
     @DisplayName("requestSubmit 制約違反時: submit は発火せず違反コントロールにフォーカス")
     public void testRequestSubmitBlockedByConstraint() {
         HtmlDocument doc = new HtmlDocument();
-        HtmlElement body = new HtmlElement("body");
-        HtmlElement form = new HtmlElement("form");
+        HtmlElement body = HtmlElement.create("body");
+        HtmlElement form = HtmlElement.create("form");
         doc.appendChild(body);
         body.appendChild(form);
 
-        HtmlElement invalidInput = new HtmlElement("input");
+        HtmlElement invalidInput = HtmlElement.create("input");
         invalidInput.setAttribute("type", "text");
         invalidInput.setAttribute("required", "true");
         // value は空
@@ -123,7 +124,7 @@ public class FormSubmissionAndResetTest {
     @Test
     @DisplayName("submit ハンドラで preventDefault した場合 formdata は発火しないこと")
     public void testSubmitPreventDefaultCancelsFormData() {
-        HtmlElement form = new HtmlElement("form");
+        HtmlElement form = HtmlElement.create("form");
         AtomicBoolean formdataFired = new AtomicBoolean(false);
 
         form.addEventListener("submit", ev -> {
@@ -142,14 +143,14 @@ public class FormSubmissionAndResetTest {
     @Test
     @DisplayName("form.reset() によるリセットイベント発火とコントロール初期値の復元")
     public void testFormReset() {
-        HtmlElement form = new HtmlElement("form");
+        HtmlElement form = HtmlElement.create("form");
 
-        HtmlElement input = new HtmlElement("input");
+        HtmlElement input = HtmlElement.create("input");
         input.setAttribute("type", "text");
         input.setAttribute("value", "initial");
         input.getDefaultValue(); // 初期値を初期化
 
-        HtmlElement checkbox = new HtmlElement("input");
+        HtmlElement checkbox = HtmlElement.create("input");
         checkbox.setAttribute("type", "checkbox");
         checkbox.setAttribute("checked", "true");
         checkbox.isDefaultChecked(); // 初期状態を初期化
@@ -184,22 +185,22 @@ public class FormSubmissionAndResetTest {
     @DisplayName("form 属性によりフォーム外の要素が正しく紐付くこと")
     public void testExternalControlsLinkedViaFormAttribute() {
         HtmlDocument doc = new HtmlDocument();
-        HtmlElement body = new HtmlElement("body");
+        HtmlElement body = HtmlElement.create("body");
         doc.appendChild(body);
 
-        HtmlElement form = new HtmlElement("form");
+        HtmlElement form = HtmlElement.create("form");
         form.setId("myForm");
         body.appendChild(form);
 
         // form の外側に配置
-        HtmlElement outsideInput = new HtmlElement("input");
+        HtmlElement outsideInput = HtmlElement.create("input");
         outsideInput.setAttribute("type", "text");
         outsideInput.setAttribute("name", "outsideField");
         outsideInput.setAttribute("value", "outsideValue");
         outsideInput.setAttribute("form", "myForm");
         body.appendChild(outsideInput);
 
-        HtmlElement outsideSubmitBtn = new HtmlElement("button");
+        HtmlElement outsideSubmitBtn = HtmlElement.create("button");
         outsideSubmitBtn.setAttribute("type", "submit");
         outsideSubmitBtn.setAttribute("name", "submitBtn");
         outsideSubmitBtn.setAttribute("value", "btnClicked");
@@ -217,7 +218,7 @@ public class FormSubmissionAndResetTest {
         // requestSubmit 実行
         AtomicReference<FormData> receivedFormData = new AtomicReference<>();
         form.addEventListener("formdata", ev -> {
-            receivedFormData.set(((UIEvents.FormDataCollect) ev).getFormData());
+            receivedFormData.set(((FormDataEvent) ev).getFormData());
         });
 
         form.requestSubmit(outsideSubmitBtn);

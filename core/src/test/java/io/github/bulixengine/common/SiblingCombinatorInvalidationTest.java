@@ -27,7 +27,7 @@ public class SiblingCombinatorInvalidationTest {
     }
 
     private static HtmlElement row(String id) {
-        HtmlElement e = new HtmlElement("div");
+        HtmlElement e = HtmlElement.create("div");
         e.setAttribute("class", "row");
         e.setAttribute("id", id);
         e.updateTextContent("new " + id);
@@ -103,7 +103,7 @@ public class SiblingCombinatorInvalidationTest {
                         v.ui().flushInvalidation();
                         HtmlNode sib = v.root().getNodeById("sib");
                         HtmlElement added = row("n" + pos);
-                        added.appendChild(new HtmlElement("span"));
+                        added.appendChild(HtmlElement.create("span"));
                         if (remove) sib.removeChild(sib.children().get(pos));
                         else sib.insertBefore(added, pos < sib.children().size() ? sib.children().get(pos) : null);
                         v.ui().flushInvalidation();
@@ -128,7 +128,7 @@ public class SiblingCombinatorInvalidationTest {
                 try (StandaloneHost v = new StandaloneHost(html, 420, 520, FontResolver.FALLBACK)) {
                     v.ui().flushInvalidation();
                     HtmlNode e = v.root().getNodeById("e");
-                    if (fill) e.appendChild(new HtmlElement("b"));
+                    if (fill) e.appendChild(HtmlElement.create("b"));
                     else e.removeChild(e.children().get(0));
                     v.ui().flushInvalidation();
                     assertNull(FrameOracle.firstDifference(v), rule + (fill ? " / 子を足す" : " / 空にする"));

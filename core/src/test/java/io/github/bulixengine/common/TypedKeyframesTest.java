@@ -90,7 +90,7 @@ class TypedKeyframesTest {
                      + "</body></html>", 100, 60, FontResolver.FALLBACK)) {
             v.frame(0, backend, true);
             HtmlElement b = (HtmlElement) v.root().getNodeById("b");
-            assertEquals("cubic-bezier(0.1, 0.7, 1, 0.1)", ((HtmlDocument) v.root()).getComputedStyle(b).getPropertyValue("transition-timing-function"),
+            assertEquals("cubic-bezier(0.1, 0.7, 1, 0.1)", ((HtmlDocument) v.root()).computedStyle(b).getPropertyValue("transition-timing-function"),
                     "CSSOM は型付きの値が持つ字句を返す");
         }
     }

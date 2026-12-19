@@ -64,7 +64,7 @@ class GridChunkReuseTest {
                 return "text " + any.getAttribute("id");
             }
             case 2 -> {
-                HtmlElement e = new HtmlElement("div");
+                HtmlElement e = HtmlElement.create("div");
                 e.setAttribute("class", "it");
                 e.updateTextContent("new " + step);
                 f.insertBefore(e, any);
@@ -93,13 +93,13 @@ class GridChunkReuseTest {
             }
             case 8 -> {
                 if (any == null) return "skip";
-                HtmlElement d = new HtmlElement("div");
+                HtmlElement d = HtmlElement.create("div");
                 d.setAttribute("class", "oof");
                 any.appendChild(d);
                 return "oof in item";
             }
             default -> {
-                HtmlElement d = new HtmlElement("div");
+                HtmlElement d = HtmlElement.create("div");
                 d.setAttribute("class", "oof");
                 f.insertBefore(d, any);
                 return "oof child";

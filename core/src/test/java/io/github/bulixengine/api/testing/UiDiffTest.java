@@ -17,8 +17,8 @@ class UiDiffTest {
 
     /** 通知はクリックの 250 ms 後（ReplayScenario の頁と同じ配線）。 */
     private static final Consumer<View> WIRE = s -> {
-        var toast = s.dom().getElementById("toast");
-        s.dom().getElementById("btn").addEventListener("click", e -> s.setTimeout(() -> toast.setAttribute("class", "show"), 250));
+        var toast = s.window().getDocument().getElementById("toast");
+        s.window().getDocument().getElementById("btn").addEventListener("click", e -> s.window().setTimeout(() -> toast.setAttribute("class", "show"), 250));
     };
 
     private static final InputScript SCRIPT = InputScript.empty()

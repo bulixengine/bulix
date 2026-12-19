@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -32,12 +32,12 @@ class MulticolSceneTest {
         try (StandaloneHost v = new StandaloneHost(html, 400, 300, FontResolver.FALLBACK)) {
             v.ui().flushInvalidation();
             DOMRect r = ((HtmlElement) v.root().getNodeById("p")).getBoundingClientRect();
-            assertEquals(0, r.x(), 0.01f);
-            assertEquals(0, r.y(), 0.01f);
-            assertEquals(210, r.width(), 0.01f, "断片の全部を合わせた幅");
-            assertEquals(60, r.height(), 0.01f);
+            assertEquals(0, r.getX(), 0.01f);
+            assertEquals(0, r.getY(), 0.01f);
+            assertEquals(210, r.getWidth(), 0.01f, "断片の全部を合わせた幅");
+            assertEquals(60, r.getHeight(), 0.01f);
             DOMRect whole = ((HtmlElement) v.root().getNodeById("m")).getBoundingClientRect();
-            assertEquals(60, whole.height(), 0.01f);
+            assertEquals(60, whole.getHeight(), 0.01f);
         }
     }
 

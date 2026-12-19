@@ -1,7 +1,7 @@
 package io.github.bulixengine.api.ui;
 
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.event.AbortSignal;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.AbortSignal;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
@@ -29,14 +29,14 @@ public interface Prop {
 
     /**
      * A property that subscribes: {@code body} gets the scope it is applied in. Applied without a scope ({@link #apply(Element)}),
-     * it uses the element's document {@link io.github.bulixengine.api.dom.Document#getLifetimeSignal() lifetime}.
+     * it uses the element's document lifetime (until the document's {@code Window} receives {@code pagehide}).
      */
     static Prop bound(java.util.function.BiConsumer<Element, AbortSignal> body) {
         java.util.Objects.requireNonNull(body, "body");
         return new Prop() {
             @Override
             public void apply(@NotNull Element element) {
-                body.accept(element, element.getOwnerDocument().getLifetimeSignal());
+                body.accept(element, Mounts.lifetimeOf(element));
             }
 
             @Override

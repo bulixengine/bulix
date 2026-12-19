@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.core.css.SelectorMatcher.SelectorEngine;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;

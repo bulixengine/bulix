@@ -1,8 +1,10 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.HTMLElement;
+
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.gpu.PartialRepaintCheck;
 import io.github.bulixengine.core.paint.gpu.ViewportScrollScenes;
@@ -74,7 +76,7 @@ class ViewportScrollTest {
         }
 
         float scrollY() {
-            return doc().getScrollY();
+            return (float) doc().getDefaultView().getScrollY();
         }
 
         @Override
@@ -102,7 +104,7 @@ class ViewportScrollTest {
             p.settle();
             assertEquals(230f, p.scrollY(), 0.01f);
             assertEquals(band(240), p.pixel(10, 10));
-            p.doc().scrollTo(0, 99_999);
+            p.doc().getDefaultView().scrollTo(0, 99_999);
             p.draw();
             assertEquals(1800f, p.scrollY(), 0.01f, "範囲は文書の高さ − ビューポートの高さ");
             assertEquals(band(1990), p.pixel(10, 190));
@@ -120,7 +122,7 @@ class ViewportScrollTest {
         try (Page p = new Page("<style>html,body{margin:0} body{overflow:hidden}</style>" + BANDS)) {
             assertFalse(p.view.input().scrolling().wheel(100, 100, 0, -2), "body の hidden はビューポートへ伝わる");
             assertEquals(0f, p.scrollY(), 0.01f);
-            p.doc().scrollTo(0, 300);
+            p.doc().getDefaultView().scrollTo(0, 300);
             p.draw();
             assertEquals(300f, p.scrollY(), 0.01f, "hidden でもスクリプトからは動く");
             assertEquals(band(310), p.pixel(10, 10));
@@ -143,15 +145,15 @@ class ViewportScrollTest {
                 + "<div id=sticky style='position:sticky;top:30px;height:20px;background:#00f'></div>"
                 + "<div style='height:1700px;background:#0f0'></div>";
         try (Page p = new Page(html)) {
-            p.doc().scrollTo(0, 470);
+            p.doc().getDefaultView().scrollTo(0, 470);
             p.draw();
             assertEquals(0xFF000000, p.pixel(5, 5), "fixed は上に留まる");
             assertEquals(0xFF0000FF, p.pixel(5, 35), "sticky はビューポートの上から 30px に貼り付く");
             assertEquals(0xFFFFFFFF, p.pixel(110, 60), "絶対配置は 500 − 470 = 30px へ動く（30〜50px は後に描く sticky の下）");
             assertEquals(0xFF00FF00, p.pixel(110, 80), "絶対配置の下は中身");
-            assertEquals(0f, p.el("fixed").getBoundingClientRect().y(), 0.01f);
-            assertEquals(30f, p.el("abs").getBoundingClientRect().y(), 0.01f);
-            assertEquals(30f, p.el("sticky").getBoundingClientRect().y(), 0.01f);
+            assertEquals(0f, p.el("fixed").getBoundingClientRect().getY(), 0.01f);
+            assertEquals(30f, p.el("abs").getBoundingClientRect().getY(), 0.01f);
+            assertEquals(30f, p.el("sticky").getBoundingClientRect().getY(), 0.01f);
             assertTrue(p.view.input().scrolling().wheel(100, 5, 0, 1), "fixed の上のホイールもビューポートを動かす");
             assertEquals(440f, p.scrollY(), 0.01f);
             assertEquals("fixed", p.view.ui().hitTest(100.5, 5.5).baseId(), "当たり判定も fixed は留まる");
@@ -202,7 +204,7 @@ class ViewportScrollTest {
             assertTrue(p.view.router().scrollToAnchor("b7"));
             p.settle();
             assertEquals(700f, p.scrollY(), 0.01f);
-            assertEquals(0f, p.el("b7").getBoundingClientRect().y(), 0.01f);
+            assertEquals(0f, p.el("b7").getBoundingClientRect().getY(), 0.01f);
             p.el("b3").scrollIntoView();
             p.draw();
             assertEquals(300f, p.scrollY(), 0.01f);
@@ -218,19 +220,19 @@ class ViewportScrollTest {
             assertEquals(2000, root.getScrollHeight());
             assertEquals(H, root.getClientHeight(), "ルート要素の clientHeight はビューポート");
             assertEquals(W, root.getClientWidth());
-            assertEquals(2000, root.getOffsetHeight(), "offsetHeight はルート要素の箱");
+            assertEquals(2000, ((HTMLElement) root).getOffsetHeight(), "offsetHeight はルート要素の箱");
             root.setScrollTop(250);
             p.draw();
             assertEquals(250f, p.scrollY(), 0.01f);
             assertEquals(250f, root.getScrollTop(), 0.01f);
             assertEquals(0f, p.doc().getBody().getScrollTop(), 0.01f, "body はスクロールコンテナでない");
-            p.doc().scrollBy(0, 50);
+            p.doc().getDefaultView().scrollBy(0, 50);
             p.draw();
             assertEquals(300f, p.scrollY(), 0.01f);
-            assertEquals(0f, p.doc().getScrollX(), 0.01f);
+            assertEquals(0f, p.doc().getDefaultView().getScrollX(), 0.01f);
             DOMRect r = p.el("b5").getBoundingClientRect();
-            assertEquals(200f, r.y(), 0.01f, "境界の矩形はビューポートから");
-            assertEquals(500, p.el("b5").getOffsetTop(), "offsetTop は文書から（スクロールに依らない）");
+            assertEquals(200f, r.getY(), 0.01f, "境界の矩形はビューポートから");
+            assertEquals(500, ((HTMLElement) p.el("b5")).getOffsetTop(), "offsetTop は文書から（スクロールに依らない）");
         }
     }
 
@@ -242,7 +244,7 @@ class ViewportScrollTest {
             List<String> seen = new ArrayList<>();
             p.doc().addEventListener("scroll", e -> seen.add("doc:" + (e.getTarget() == p.doc() ? "self" : "other")));
             p.el("box").addEventListener("scroll", e -> seen.add("box"));
-            p.doc().scrollTo(0, 120);
+            p.doc().getDefaultView().scrollTo(0, 120);
             p.draw();
             assertEquals(List.of("doc:self"), seen);
             seen.clear();
@@ -262,16 +264,16 @@ class ViewportScrollTest {
     @Test
     void scrolledFramesMatchAFreshlyBuiltView() {
         try (Page p = new Page("<style>html,body{margin:0}</style>" + BANDS)) {
-            p.doc().scrollTo(0, 640);
+            p.doc().getDefaultView().scrollTo(0, 640);
             p.draw();
             p.el("b9").setAttribute("style", "height:300px;background:#123456");
             p.draw();
             assertEquals(640f, p.scrollY(), 0.01f, "中身が伸びてもスクロール量は保つ");
-            p.doc().scrollTo(0, 750);
+            p.doc().getDefaultView().scrollTo(0, 750);
             p.draw();
             assertEquals(2200, p.doc().getDocumentElement().getScrollHeight());
             assertEquals(0xFF123456, p.pixel(10, 150), "伸びた帯（900〜1,200px）がスクロールした位置（150px〜）に描かれる");
-            p.doc().scrollTo(0, 0);
+            p.doc().getDefaultView().scrollTo(0, 0);
             p.draw();
             assertNull(FrameOracle.firstDifference(p.view), "増分と最初から作った面");
         }
@@ -359,7 +361,7 @@ class ViewportScrollTest {
         try (Page p = new Page("<style>html,body{margin:0}</style><div style='height:2000px;background:#08f'>x</div>" + bar)) {
             int[] clicks = {0};
             p.el("bar").addEventListener("click", e -> clicks[0]++);
-            p.doc().scrollTo(0, 900);
+            p.doc().getDefaultView().scrollTo(0, 900);
             p.draw();
             assertEquals(0xFF222222, p.pixel(W / 2, H - 6), "留まる帯が描かれる");
             p.view.mouseMove(W / 2.0, H - 6);
@@ -367,7 +369,7 @@ class ViewportScrollTest {
             p.view.mouseButton(false);
             p.draw();
             assertEquals(1, clicks[0], "留まる帯を押せる");
-            p.doc().scrollTo(0, 0); // オラクルの面はスクロール量を持たない
+            p.doc().getDefaultView().scrollTo(0, 0); // オラクルの面はスクロール量を持たない
             p.draw();
             assertNull(FrameOracle.firstDifference(p.view), "増分と最初から作った面");
         }
@@ -378,7 +380,7 @@ class ViewportScrollTest {
         String bar = "<div style='position:fixed;left:0;bottom:0;width:100%;height:16px;background:#222;z-index:5'>"
                 + "<span id=label style='color:#fff'>status</span></div>";
         List<java.util.function.Consumer<StandaloneHost>> steps = List.of(
-                h -> h.document().scrollTo(0, 900),
+                h -> h.document().getDefaultView().scrollTo(0, 900),
                 h -> h.document().getElementById("label").setAttribute("style", "color:#f44"));
         for (boolean retain : new boolean[]{false, true}) {
             // 1 つの長い箱の後の帯は根の子に置かれる（帯の多い BANDS の後では body に基準を付けて置かれる）
@@ -414,10 +416,10 @@ class ViewportScrollTest {
         try (Page p = new Page("<style>html{margin:0;background:#fff linear-gradient(#f00,#f00) no-repeat 0 0/60px 60px}"
                 + "body{margin:0;height:2000px}</style>")) {
             assertEquals(0xFFFF0000, p.pixel(10, 10), "前提: 根の要素の左上の赤い正方形");
-            p.doc().scrollTo(0, 100);
+            p.doc().getDefaultView().scrollTo(0, 100);
             p.draw();
             assertEquals(0xFFFFFFFF, p.pixel(10, 10), "正方形は上へ出た");
-            p.doc().scrollTo(0, 30);
+            p.doc().getDefaultView().scrollTo(0, 30);
             p.draw();
             assertEquals(0xFFFF0000, p.pixel(10, 10), "30px だけ動いた正方形");
             assertEquals(0xFFFFFFFF, p.pixel(10, 40));

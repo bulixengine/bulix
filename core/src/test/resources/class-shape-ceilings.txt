@@ -15,7 +15,6 @@ common/TextEditing.java | 4 | 0 | 0 | 0
 core/paint/AnimatedValues.java | 4 | 0 | 0 | 0
 common/Document.java | 3 | 0 | 0 | 0
 core/paint/gpu/RectStream.java | 2 | 0 | 0 | 0
-api/dom/MutationObserver.java | 0 | 0 | 0 | 1
 common/UiPubSub.java | 1 | 0 | 0 | 0
 common/UiTimers.java | 1 | 0 | 0 | 0
 core/dom/InteractionState.java | 1 | 0 | 0 | 0

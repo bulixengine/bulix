@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.dom;
 
-import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.core.css.CssSyntax;
 import io.github.bulixengine.core.css.PropertyRegistry;
 import io.github.bulixengine.core.css.Selector;
@@ -90,5 +90,49 @@ public final class DomNodeServices implements NodeServices {
     @Override
     public boolean acceptsDeclaration(String name, String value) {
         return PropertyRegistry.acceptsDeclaration(name, value);
+    }
+
+    @Override
+    public List<RuleSource> parseRules(String text) {
+        List<RuleSource> out = new ArrayList<>();
+        for (CssSyntax.Rule rule : CssSyntax.parseRuleList(text == null ? "" : text)) {
+            if (!rule.isAtRule()) {
+                if (!rule.hasBlock()) continue;
+                String selector = rule.preludeText().trim();
+                if (selector.isEmpty() || SelectorEngine.parse(selector) == null) continue;
+                List<StyleDeclaration> decls = new ArrayList<>();
+                StringBuilder css = new StringBuilder(selector).append(" {");
+                for (CssSyntax.Item item : CssSyntax.parseBlockContents(rule.block())) {
+                    CssSyntax.Declaration d = item.declaration();
+                    if (d == null) continue;
+                    String name = d.name().startsWith("--") ? d.name() : d.name().toLowerCase(Locale.ROOT);
+                    String value = d.valueText().trim();
+                    if (!acceptsDeclaration(name, value)) continue;
+                    decls.add(new StyleDeclaration(name, value, d.important()));
+                    css.append(' ').append(name).append(": ").append(value).append(d.important() ? " !important;" : ";");
+                }
+                out.add(new RuleSource((short) 1, selector, List.copyOf(decls), css.append(" }").toString()));
+                continue;
+            }
+            short type = switch (rule.atName().toLowerCase(Locale.ROOT)) {
+                case "import" -> 3;
+                case "media" -> 4;
+                case "font-face" -> 5;
+                case "page" -> 6;
+                case "keyframes", "-webkit-keyframes" -> 7;
+                case "namespace" -> 10;
+                case "supports" -> 12;
+                case "layer", "container", "property", "counter-style", "font-feature-values", "scope", "starting-style" -> 0;
+                default -> -1;
+            };
+            if (type < 0) continue;
+            StringBuilder css = new StringBuilder("@").append(rule.atName());
+            String prelude = rule.preludeText().trim();
+            if (!prelude.isEmpty()) css.append(' ').append(prelude);
+            if (rule.hasBlock()) css.append(" { ").append(CssSyntax.serialize(CssSyntax.trim(rule.block()))).append(" }");
+            else css.append(';');
+            out.add(new RuleSource(type, null, List.of(), css.toString()));
+        }
+        return out;
     }
 }

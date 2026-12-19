@@ -30,7 +30,7 @@ final class MotionTestPage implements AutoCloseable {
     }
 
     String computed(String id, String property) {
-        return ((HtmlDocument) view.root()).getComputedStyle(el(id)).getPropertyValue(property);
+        return ((HtmlDocument) view.root()).computedStyle(el(id)).getPropertyValue(property);
     }
 
     float px(String id, String property) {

@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.api.ui.UI;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.core.kernel.Clock;
@@ -110,7 +110,7 @@ class ShowcaseAppTest {
         click(doc.getElementById("lifeToggle"));
         assertEquals("▶ Life", doc.getElementById("lifeToggle").getTextContent(), "止められる");
         DOMRect g = doc.getElementById("grid").getBoundingClientRect();
-        clickAt(g.left() + 25 * 21 + 5, g.top() + 10 * 21 + 5);
+        clickAt(g.getLeft() + 25 * 21 + 5, g.getTop() + 10 * 21 + 5);
         run(120);
         assertTrue(!UI.$$(".px.ring", doc).isEmpty(), "波紋が広がっている");
         run(3000);
@@ -165,7 +165,7 @@ class ShowcaseAppTest {
         run(1500);
         Element card = doc.querySelector(".tilt");
         DOMRect r = card.getBoundingClientRect();
-        view.mouseMove(r.left() + 20, r.top() + 20);
+        view.mouseMove(r.getLeft() + 20, r.getTop() + 20);
         run(32);
         assertTrue(card.getStyle().getPropertyValue("transform").startsWith("perspective(900px) rotateX("), "カードが傾く");
     }
@@ -181,7 +181,7 @@ class ShowcaseAppTest {
 
     private void click(Element el) {
         DOMRect r = el.getBoundingClientRect();
-        clickAt(r.left() + r.width() / 2, r.top() + r.height() / 2);
+        clickAt(r.getLeft() + r.getWidth() / 2, r.getTop() + r.getHeight() / 2);
     }
 
     private void clickAt(double x, double y) {

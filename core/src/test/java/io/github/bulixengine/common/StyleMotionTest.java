@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.scene.MotionFrame;
@@ -54,7 +54,7 @@ class StyleMotionTest {
             StandaloneHost v = run("t", backend, 500);
             try {
                 DOMRect r = ((HtmlElement) v.root().getNodeById("b")).getBoundingClientRect();
-                assertEquals(140f, r.x(), 0.5f, "CSSOM の境界の矩形は補間の途中の位置");
+                assertEquals(140f, r.getX(), 0.5f, "CSSOM の境界の矩形は補間の途中の位置");
                 assertEquals(RED, pixel(backend, 170, 80), "描いた箱は補間の途中の位置");
                 assertNotEquals(RED, pixel(backend, 60, 80), "動く前の位置は描き直された");
                 assertEquals("b", hitAt(v, 170, 80), "当たり判定は補間の途中の位置");
@@ -75,7 +75,7 @@ class StyleMotionTest {
                 assertFalse(motion.isEmpty(), "止まった値を持つ錨は動いている値に残る");
                 assertFalse(motion.activeAt(T0 + 1_000), "終わった後は動いていない");
                 DOMRect r = ((HtmlElement) v.root().getNodeById("b")).getBoundingClientRect();
-                assertEquals(160f, r.x(), 0.5f, "CSSOM は最後のキーフレーム");
+                assertEquals(160f, r.getX(), 0.5f, "CSSOM は最後のキーフレーム");
                 assertEquals(RED, pixel(backend, 190, 80), "描いた箱は最後のキーフレーム");
                 assertEquals("b", hitAt(v, 190, 80), "当たり判定は最後のキーフレーム");
                 assertNull(hitAt(v, 60, 80));
@@ -209,10 +209,10 @@ class StyleMotionTest {
             v.frame(T0, backend, true);
             assertEquals(1, v.ui().motionCurveCount());
             DOMRect r = ((HtmlElement) v.root().getNodeById("far")).getBoundingClientRect();
-            assertEquals(0f, r.x(), 0.5f, "始まった時刻は始点");
+            assertEquals(0f, r.getX(), 0.5f, "始まった時刻は始点");
             v.frame(T0 + 500, backend, true);
             r = ((HtmlElement) v.root().getNodeById("far")).getBoundingClientRect();
-            assertEquals(25f, r.x(), 0.5f, "描いていなくても、スタイルが変わった時刻から進む");
+            assertEquals(25f, r.getX(), 0.5f, "描いていなくても、スタイルが変わった時刻から進む");
         }
     }
 

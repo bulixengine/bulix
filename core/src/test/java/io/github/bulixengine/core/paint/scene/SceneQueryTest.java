@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.paint.scene;
 
-import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.ElementInspector;
 import io.github.bulixengine.common.StandaloneHost;
@@ -122,12 +122,12 @@ class SceneQueryTest {
 
             HtmlElement item = (HtmlElement) v.root().getElementById("item");
             DOMRect r0 = item.getBoundingClientRect();
-            assertEquals(120.0, r0.top(), 0.5);
+            assertEquals(120.0, r0.getTop(), 0.5);
 
             HtmlElement sc = (HtmlElement) v.root().getElementById("sc");
             sc.setScrollTop(60.0f);
             DOMRect r1 = item.getBoundingClientRect();
-            assertEquals(60.0, r1.top(), 0.5, "スクロールだけで getBoundingClientRect が更新される");
+            assertEquals(60.0, r1.getTop(), 0.5, "スクロールだけで getBoundingClientRect が更新される");
             assertSame(sceneBefore, v.ui().scene(), "スクロールだけの問い合わせでは DisplayScene を作り直さない");
         }
     }

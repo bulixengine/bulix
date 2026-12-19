@@ -190,7 +190,7 @@ class Scene3DDeclarativeTest {
         }
         assertNull(v.ui().scene3d().byElementId("late"));
         HtmlNode holder = v.ui().findNode("p").parent();
-        io.github.bulixengine.core.dom.node.HtmlElement scene = new io.github.bulixengine.core.dom.node.HtmlElement("scene-3d");
+        io.github.bulixengine.core.dom.node.HtmlElement scene = io.github.bulixengine.core.dom.node.HtmlElement.create("scene-3d");
         scene.setAttribute("id", "late");
         scene.setAttribute("style", "width:64px;height:64px");
         holder.appendChild(scene);

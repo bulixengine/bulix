@@ -168,9 +168,9 @@ class EngineContextHostSeamsTest {
     void syntaxAndTagMacrosDoNotCrossContextsAcrossThreads() throws Exception {
         EngineContext a = new EngineContext(), b = new EngineContext();
         a.updateHost(h -> h.withAttributeAlias("a-when", "data-if").withMarkdownTag("a-md")
-                .withTagMacro("x-t", src -> List.of(new io.github.bulixengine.core.dom.node.HtmlElement("i"))));
+                .withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.dom.node.HtmlElement.create("i"))));
         b.updateHost(h -> h.withAttributeAlias("b-when", "data-if").withMarkdownTag("b-md")
-                .withTagMacro("x-t", src -> List.of(new io.github.bulixengine.core.dom.node.HtmlElement("b"))));
+                .withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.dom.node.HtmlElement.create("b"))));
         AtomicReference<String> fail = new AtomicReference<>();
         Thread[] ts = new Thread[2];
         for (int t = 0; t < 2; t++) {

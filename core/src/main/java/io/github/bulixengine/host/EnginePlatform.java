@@ -59,12 +59,6 @@ public interface EnginePlatform {
     /** エンジンを作る（{@code owner} は {@link View#engine} が返す公開の型）。 */
     Engine createEngine(EngineSpec spec, BulixEngine owner);
 
-    /** {@link BulixEngine#createEvent} の実体。 */
-    io.github.bulixengine.api.event.Event createEvent(String type, boolean bubbles, boolean cancelable);
-
-    /** {@link BulixEngine#createAbortController} の実体。 */
-    io.github.bulixengine.api.event.AbortSignal.Controller createAbortController();
-
     /** {@link View.Builder#openWindow} の実体（窓を閉じるまで戻らない）。 */
     void openWindow(String html, int width, int height);
 }

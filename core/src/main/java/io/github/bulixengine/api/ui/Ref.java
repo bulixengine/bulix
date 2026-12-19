@@ -6,9 +6,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 
 /**
- * A mutable reference container, typically used to capture a mounted {@link io.github.bulixengine.api.dom.Element}.
+ * A mutable reference container, typically used to capture a mounted {@link io.github.bulixengine.web.Element}.
  *
- * @param <T> the referenced object type (typically {@link io.github.bulixengine.api.dom.Element})
+ * @param <T> the referenced object type (typically {@link io.github.bulixengine.web.Element})
  */
 @ApiStatus.AvailableSince("1.0")
 public final class Ref<T> {

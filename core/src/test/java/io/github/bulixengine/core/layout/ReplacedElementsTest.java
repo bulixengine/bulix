@@ -69,7 +69,7 @@ class ReplacedElementsTest {
     @Test
     void registeredTagBehavesAsInlineReplacedInLayout() {
         reg("x-gauge", ReplacedKind.IMAGE_LIKE);
-        var node = new io.github.bulixengine.core.dom.node.HtmlNode("x-gauge");
+        var node = io.github.bulixengine.core.dom.node.HtmlNode.create("x-gauge");
         var style = new io.github.bulixengine.core.css.ComputedStyle(java.util.Map.of());
         assertEquals(Display.INLINE, Display.of(node, style));
         assertEquals(io.github.bulixengine.core.box.BoxKind.INLINE_BLOCK, io.github.bulixengine.core.box.BoxKind.of(node, style.typed(), false),
