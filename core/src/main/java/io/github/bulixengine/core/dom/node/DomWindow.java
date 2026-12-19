@@ -32,6 +32,9 @@ import java.util.Objects;
  * 文書 1 つの {@link Window}（M6f-3A）。文書が 1 つ持ち（{@link HtmlDocument#window}）、節へ送ったイベントは文書の後にここへ伝わる。
  * タイマーと {@code requestAnimationFrame} はビューが差し込む {@link Host} が持ち、文書をビューに読み込んでいない間（{@link Host} が無い）は
  * {@link IllegalStateException}。寸法・スクロール・算出スタイルは文書のレイアウトの問い合わせ（{@link HtmlDocument#layoutQuery}）を読む。
+ *
+ * <p>マイクロタスクの列（{@link Microtasks}。M6f-3B）もここが持つ。エンジンが利用者のコールバックを呼ぶ口は {@link #runCallback} を
+ * 通り、外側に利用者のコードが無くなったところで checkpoint を行う。タイマー・rAF のコールバックはここで包んでからホストへ渡す。</p>
  */
 public final class DomWindow implements Window, ListenerTarget {
 
@@ -52,10 +55,34 @@ public final class DomWindow implements Window, ListenerTarget {
 
     private final HtmlDocument document;
     private final TargetListeners listeners = new TargetListeners();
+    private final Microtasks microtasks;
     private volatile @Nullable Host host;
 
     DomWindow(HtmlDocument document) {
         this.document = document;
+        this.microtasks = new Microtasks(document);
+    }
+
+    Microtasks microtasks() {
+        return microtasks;
+    }
+
+    /**
+     * 利用者のコールバック（イベントのリスナー・タイマー・rAF・観測者・ホストが入れた仕事）を呼び、外側に利用者のコードが無くなったら
+     * マイクロタスクの checkpoint を行う（HTML §8.1.4.4 clean up after running script）。例外は checkpoint の後で呼び手へ投げ直す。
+     */
+    public void runCallback(Runnable callback) {
+        microtasks.runCallback(callback);
+    }
+
+    /** コールバックの外で入れたマイクロタスク（ホストのスレッドが直に変えた DOM の通知など）を動かす（フレームの初め。HTML §8.1.7.3）。 */
+    public void performMicrotaskCheckpoint() {
+        microtasks.checkpoint();
+    }
+
+    /** まだ動かしていないマイクロタスクがあるか（ホストの起床の条件）。 */
+    public boolean hasPendingMicrotasks() {
+        return microtasks.hasPending();
     }
 
     /** 内部の文書。 */
@@ -74,6 +101,7 @@ public final class DomWindow implements Window, ListenerTarget {
         CoreEvent event = new CoreEvent("pagehide", false, false);
         event.markTrusted(false);
         EventDispatcher.dispatchTo(this, event);
+        microtasks.clear(); // 閉じた文書のマイクロタスクは動かさない（pagehide のリスナーの分は、その終わりの checkpoint で動いた）
     }
 
     private Host host(String what) {
@@ -111,20 +139,32 @@ public final class DomWindow implements Window, ListenerTarget {
 
     // ---- タイマー ----
 
-    @Override public int setTimeout(Runnable handler, long timeout) { return host("setTimeout").setTimeout(Objects.requireNonNull(handler, "handler"), Math.max(0, timeout)); }
+    @Override public int setTimeout(Runnable handler, long timeout) { return host("setTimeout").setTimeout(asTask(handler), Math.max(0, timeout)); }
 
     @Override public void clearTimeout(int id) { host("clearTimeout").clearTimeout(id); }
 
-    @Override public int setInterval(Runnable handler, long timeout) { return host("setInterval").setInterval(Objects.requireNonNull(handler, "handler"), Math.max(0, timeout)); }
+    @Override public int setInterval(Runnable handler, long timeout) { return host("setInterval").setInterval(asTask(handler), Math.max(0, timeout)); }
+
+    /** タイマーのコールバックを 1 つのタスクにする（終わりに checkpoint。HTML §8.6 のタイマーはタスクを入れる）。 */
+    private Runnable asTask(Runnable handler) {
+        Objects.requireNonNull(handler, "handler");
+        return () -> microtasks.runCallback(handler);
+    }
 
     @Override public void clearInterval(int id) { host("clearInterval").clearInterval(id); }
 
     @Override
     public int requestAnimationFrame(FrameRequestCallback callback) {
-        return host("requestAnimationFrame").requestAnimationFrame(Objects.requireNonNull(callback, "callback"));
+        Objects.requireNonNull(callback, "callback");
+        return host("requestAnimationFrame").requestAnimationFrame(t -> microtasks.runCallback(() -> callback.call(t))); // コールバックごとに checkpoint（HTML §8.10）
     }
 
     @Override public void cancelAnimationFrame(int handle) { host("cancelAnimationFrame").cancelAnimationFrame(handle); }
+
+    @Override
+    public void queueMicrotask(Runnable callback) {
+        microtasks.queue(Objects.requireNonNull(callback, "callback"));
+    }
 
     // ---- CSSOM View ----
 

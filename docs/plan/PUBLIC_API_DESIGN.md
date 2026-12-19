@@ -76,7 +76,7 @@ M6a-4 でルート名を `io.github.bulixengine` に変えた直後に着手す�
 
 ## M6f-3　Web の名前と動作をそろえる
 
-M6f-2 の後に [3A](#m6f-3a) → [3B](#m6f-3b) → [3C](#m6f-3c) の順に実施する。初回公開までに、利用者と同じ Java API から WPT の原文を動かせることを示す。GraalJS を使うのは開発用の試験だけとする。
+M6f-2 の後に [3A](#m6f-3a) → [3B](#m6f-3b) → [3C](#m6f-3c) の順に実施する（3A・3B は 2026-12-20 に完了）。初回公開までに、利用者と同じ Java API から WPT の原文を動かせることを示す。GraalJS を使うのは開発用の試験だけとする。
 
 <a id="m6f-3a"></a>
 
@@ -139,6 +139,13 @@ assertEquals(0, children.getLength());
 | CSSOM | 枠と余白のないブロックの幅を 100 → 200 px に変更し、直後と次フレームの `getOffsetWidth()` が 200。変形が矩形とレイアウト幅に与える違いも確認する |
 
 **完了条件**　`EventContractTest`・`DomValueContractTest` と上表を公開 API だけで実行し、3A の対応表の期待値を照合する。既存の `WptDomBehaviorTest` は JUnit 移植として区別し、内部型を直接使った結果を原文実行の証拠にしない。
+
+**完了（2026-12-20）**
+- **試験**　上表の 5 行を `web` の契約の試験で固定した。同一性・構造と例外と副作用は `DomTreeContractTest`（上の例・移動と複製・断片の挿入・失敗した 8 種の変更が `HierarchyRequestError`／`NotFoundError` で木と通知の件数を変えない・挿入する節を前の親から外さない・`CharacterData` と `splitText`）、イベントは `EventContractTest`（Window → 文書 → 対象 → Window の列・`once`・配送の途中の中止と `removeEventListener`・捕捉の途中の `stopPropagation` と取り消し）、非同期は `TaskOrderContractTest`（手動の時計でタスクの終わりのマイクロタスク・`MutationObserver` の通知の順と 1 回へのまとめ・入力のリスナーごとの checkpoint と `dispatchEvent` の中の checkpoint の無さ・次の描画の機会の rAF と取り消し・期限の順のタイマー・閉じた後に何も動かない）、CSSOM は `CssomContractTest`（幅 100 → 200 px の直後と次のフレーム・クラス・構築したシート・親の幅・問いが大きさの観測者へ二重に知らせない・変形は矩形だけを変える）。`WebContractTestsUsePublicApiTest` が、この 5 つ（`DomValueContractTest` を含む）のクラスファイルが公開の面の外の型を名指さないことを見る（内部の型を使う `WptDomBehaviorTest` を見分けることも確かめる）。`WptDomBehaviorTest` の Javadoc に JUnit への移植で原文の実行の証拠でないことを書いた。
+- **対応表の期待値**　`WebIdlMappingTest#expectationsMatchTheJavaSignatures` が、対応表のメンバーの行 584 の期待値を署名と照らす: `→ T` は IDL の型から Java の型への規約（`long` は `int`、`sequence` は `List`、`Promise` は `CompletionStage`、インターフェースは部分型を返してよい）、`= N` は定数の値、「次の読み出しが書いた値を返す」は同じ型の読み出し、`新しい X` ほかは作る型。照らせない形の期待値は落とす。これで `MutationObserverInit#getAttributeFilter` が `Set` を返していた（IDL は `sequence<DOMString>`。書いた順を失う）のを見つけ、`List` にした。
+- **マイクロタスク**　Window に `queueMicrotask(Runnable)`（HTML §8.6）を足した。文書ごとの列（`core.dom.node.Microtasks`）で、エンジンが利用者のコールバック（リスナー・タイマー・rAF・観測者・`View#post` の仕事）を呼ぶ口が入れ子の深さを数え、外側に利用者のコードが無くなったところで checkpoint を行う（HTML §8.1.4.4。Java のコードを JavaScript の役とみる。入力から来たイベントはリスナーごと、タスクの中の `dispatchEvent` はタスクの終わり）。`MutationObserver` の通知はこの列の 1 つのマイクロタスク（DOM §4.3.2）にし、フレームの初めにだけ渡していた経路（`MutationObserverManager#flush`・`hasPending`）を消した。ホストのスレッドから直に入れた分は、フレームの初め（rAF の前）の checkpoint で動く。1 回の checkpoint は 10,000 個までで、残りは次の checkpoint へ（自分の通知の中で観測中の木を変え続ける観測者でホストを止めない）。
+- **直したもの（回帰カタログに 7 行）**　解析で作った節の複製の `ownerDocument` が null（文書の複製の子孫は複製した文書に属する）・同じフレームのタイマーが期限の順でなく表の並びで動いた・先のタイマーが消したタイマーが動いた・同じフレームで取り消した rAF が動き番号の大きい rAF が頼んだ順で動かなかった・配送の途中で外したリスナーが呼ばれた（登録に DOM の removed の印を持たせた）・変更の通知がタスクの終わりでなく次のフレームまで遅れた・`attributeFilter` の型。
+- **残り**　Promise と混ぜた順は [3C](#m6f-3c)（JS の Promise のジョブはこの列に入れる）。タイマーと rAF が同じフレームで両方動くときの先後（今は rAF が先）は仮定せず、決めない。
 
 <a id="m6f-3c"></a>
 

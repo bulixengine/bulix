@@ -189,6 +189,74 @@ class EventContractTest {
         }
     }
 
+    /**
+     * エンジンのイベント（{@code Window#newEvent}）の配送を列で比べる（M6f-3B）: Window → 文書 → … → 対象の捕捉、対象、対象 → … → Window の
+     * 泡立ち。{@code once} は 1 回、{@link AbortController} の中止と {@code removeEventListener} は配送の途中でも後のリスナーを止める
+     * （DOM §2.7 の removed の印）。
+     */
+    @Test
+    void engineEventsTravelTheWholePathAndListenersRemovedMidDispatchDoNotRun() {
+        try (View s = surface()) {
+            Window w = s.window();
+            Document doc = w.getDocument();
+            Element outer = doc.getElementById("outer"), btn = doc.getElementById("btn");
+            List<String> log = new ArrayList<>();
+            AbortController controller = w.newAbortController();
+            EventListener removedByEarlier = ev -> log.add("removed-by-earlier");
+            w.addEventListener("ping", ev -> log.add("window-capture:" + ev.getEventPhase()), true);
+            doc.addEventListener("ping", ev -> log.add("document-capture"), true);
+            outer.addEventListener("ping", ev -> log.add("outer-capture"), true);
+            btn.addEventListener("ping", ev -> log.add("target-once:" + ev.getEventPhase()), AddEventListenerOptions.of(false, true));
+            btn.addEventListener("ping", ev -> {
+                log.add("target-aborts");
+                controller.abort();
+                btn.removeEventListener("ping", removedByEarlier);
+            });
+            btn.addEventListener("ping", ev -> log.add("aborted-mid-dispatch"), AddEventListenerOptions.builder().signal(controller.getSignal()).build());
+            btn.addEventListener("ping", removedByEarlier);
+            outer.addEventListener("ping", ev -> log.add("outer-bubble:" + ev.getEventPhase()));
+            doc.addEventListener("ping", ev -> log.add("document-bubble"));
+            w.addEventListener("ping", ev -> log.add("window-bubble:" + (ev.getCurrentTarget() == w) + ":" + (ev.getTarget() == btn)));
+
+            Event first = w.newEvent("ping", new EventInit().setBubbles(true));
+            assertTrue(btn.dispatchEvent(first));
+            assertEquals(List.of("window-capture:" + Event.CAPTURING_PHASE, "document-capture", "outer-capture",
+                    "target-once:" + Event.AT_TARGET, "target-aborts", "outer-bubble:" + Event.BUBBLING_PHASE, "document-bubble",
+                    "window-bubble:true:true"), log);
+            assertEquals(Event.NONE, first.getEventPhase(), "配送の後は段階 0");
+            assertNull(first.getCurrentTarget(), "配送の後は現在の対象なし");
+
+            log.clear();
+            btn.dispatchEvent(w.newEvent("ping", new EventInit()));
+            assertEquals(List.of("window-capture:" + Event.CAPTURING_PHASE, "document-capture", "outer-capture", "target-aborts"), log,
+                    "once は 1 回目で外れ、泡立たないイベントは祖先の泡立ちのリスナーを呼ばない");
+        }
+    }
+
+    /** 捕捉の途中の {@code stopPropagation} は対象と泡立ちを止め、取り消せるイベントの {@code preventDefault} は {@code dispatchEvent} が false。 */
+    @Test
+    void stopPropagationDuringCaptureAndPreventDefaultAreObservableFromTheResult() {
+        try (View s = surface()) {
+            Window w = s.window();
+            Document doc = w.getDocument();
+            Element btn = doc.getElementById("btn");
+            List<String> log = new ArrayList<>();
+            EventListener stopper = ev -> { log.add("doc-capture"); ev.preventDefault(); ev.stopPropagation(); };
+            doc.addEventListener("ping", stopper, true);
+            btn.addEventListener("ping", ev -> log.add("target"));
+            w.addEventListener("ping", ev -> log.add("window-bubble"));
+            Event e = w.newEvent("ping", new EventInit().setBubbles(true).setCancelable(true));
+            assertFalse(btn.dispatchEvent(e), "取り消した");
+            assertTrue(e.isDefaultPrevented());
+            assertEquals(List.of("doc-capture"), log);
+
+            log.clear();
+            doc.removeEventListener("ping", stopper, true);
+            assertTrue(btn.dispatchEvent(w.newEvent("ping", new EventInit().setBubbles(true).setCancelable(true))));
+            assertEquals(List.of("target", "window-bubble"), log, "同じイベントの種類でも、次の配送は止めない（印はイベントごと）");
+        }
+    }
+
     /** 面への入力から来るイベントは、エンジンが段階・現在の対象・経路を持ち、伝播を止められる。 */
     @Test
     void inputEventsExposePhaseCurrentTargetPathAndStopPropagation() {

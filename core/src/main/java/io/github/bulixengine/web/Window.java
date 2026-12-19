@@ -36,6 +36,14 @@ public interface Window extends EventTarget {
 
     void cancelAnimationFrame(int handle);
 
+    /**
+     * {@code callback} をマイクロタスクとして入れる（{@code queueMicrotask}。HTML §8.6）。今のタスク（エンジンが呼んだ利用者のコールバック:
+     * イベントのリスナー・タイマー・rAF・観測者・{@code View#post} の仕事）が終わったところで、入れた順に動く。{@code MutationObserver} の
+     * 通知も同じ列に入る。コールバックの外（ホストのスレッドから直に）入れた分は、次のタスクの終わりかフレームの初めに動く。例外は報告して
+     * 次のマイクロタスクへ進む。
+     */
+    void queueMicrotask(Runnable callback);
+
     // ---- CSSOM View §4 ----
 
     /** ビューポートの幅（{@code innerWidth}。CSS px）。レイアウト前は 0。 */

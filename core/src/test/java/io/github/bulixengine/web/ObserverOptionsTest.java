@@ -11,7 +11,6 @@ import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,10 +35,11 @@ class ObserverOptionsTest {
         init.setSubtree(true);
         init.setAttributeOldValue(true);
         init.setCharacterDataOldValue(true);
-        init.setAttributeFilter(Set.of("title"));
+        init.setAttributeFilter(List.of("title", "lang"));
         assertTrue(init.isChildList() && init.isAttributes() && init.isCharacterData() && init.isSubtree());
         assertTrue(init.isAttributeOldValue() && init.isCharacterDataOldValue());
-        assertEquals(Set.of("title"), init.getAttributeFilter());
+        assertEquals(List.of("title", "lang"), init.getAttributeFilter(), "IDL の sequence<DOMString>: 書いた順の List");
+        assertEquals(List.of("x", "y"), MutationObserverInit.builder().attributeFilter("x", "y").build().getAttributeFilter());
 
         try (View s = BulixEngine.html(PAGE).size(100, 100).build()) {
             Window w = s.window();

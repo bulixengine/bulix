@@ -57,7 +57,7 @@ public class MutationObserverScopeTest {
         MutationObserverManager.clearAll(doc);
         assertTrue(doc.mutationObservers().isEmpty());
         e.setAttribute("y", "1");
-        MutationObserverManager.flush(doc);
+        doc.window().performMicrotaskCheckpoint();
         assertTrue(got.isEmpty());
     }
 

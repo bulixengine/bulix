@@ -327,7 +327,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         try {
             for (LayoutObserver observer : layoutObservers) {
                 try {
-                    observer.layoutUpdated();
+                    window().runCallback(observer::layoutUpdated); // 観測者のコールバックごとに checkpoint
                 } catch (RuntimeException ignored) {
                     // 利用者のコールバックの例外で他の観測や描画を止めない
                 }

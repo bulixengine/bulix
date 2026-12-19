@@ -8,7 +8,6 @@ import io.github.bulixengine.web.EventListenerOptions;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 節でない EventTarget（{@link DomWindow}・{@link DomAbortSignal}）のリスナーの表。節の {@link NodeEvents} と同じ規則（同じ種類・受け手・
@@ -24,7 +23,7 @@ final class TargetListeners {
         if (signal != null && signal.isAborted()) return;
         if (entries == null) entries = new ArrayList<>(2);
         for (EventListenerEntry e : entries) {
-            if (e.type().equals(type) && Objects.equals(e.listener(), listener) && e.capture() == capture) return;
+            if (e.matches(type, listener, capture)) return;
         }
         entries.add(new EventListenerEntry(type, listener, capture, options != null && options.isOnce(),
                 options != null && options.isPassive(), signal));
@@ -34,7 +33,7 @@ final class TargetListeners {
     void remove(String type, EventListener listener, EventListenerOptions options) {
         if (entries == null || type == null || listener == null) return;
         boolean capture = options != null && options.isCapture();
-        entries.removeIf(e -> e.type().equals(type) && Objects.equals(e.listener(), listener) && e.capture() == capture);
+        entries.removeIf(e -> e.removeIfMatches(type, listener, capture));
     }
 
     List<EventListenerEntry> snapshot() {
@@ -42,6 +41,7 @@ final class TargetListeners {
     }
 
     void clear() {
+        if (entries != null) for (EventListenerEntry e : entries) e.removeIfMatches(e.type(), e.listener(), e.capture());
         entries = null;
     }
 }

@@ -769,6 +769,18 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **台帳**　`public-api-migration.txt` の `api.dom`・`api.event`・`WebDocument`・`View` の消した 71 行を、`web` の 71 行（「済み（M6f-3A）」）にした。`@ApiStatus.Internal` の宣言は 2 つに減ったので、拾えているかの下限を 2 にした（式は別の試験が見張る）。MOD の台帳の M6f-3A の 16 行は、MOD の画面の入力（要素の種類で IME・キーボードを決める）を M6f-4、動画の復号を M6f-5、サーバーのセッションの内部の木を M6f-7 へ移した。
 - **検証**　`:core:test` 全件・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`・`ci-linux -Full`。
 
+<a id="m6f-3b"></a>
+
+#### M6f-3B　公開 Java API で DOM の動作を固定する（2026-12-20 完了）
+
+- **進め方**　設計書の表の 5 行（同一性・構造、例外と副作用、イベント、非同期、CSSOM）を、公開 API だけの契約の試験として先に書いて落ちる所を数え、エンジンを直した。試験が内部の型を名指さないことは `WebContractTestsUsePublicApiTest` がクラスファイルの定数プールで見る（型・欄とメソッドの持ち主・記述子と総称の署名）。
+- **マイクロタスク**　`queueMicrotask` が無く、`MutationObserver` の通知はフレームの初め（`EngineView#flushInvalidation`）にまとめて渡していたので、`post`・タイマー・入力のリスナーの中の変更の通知が次のフレームまで遅れ、ほかのマイクロタスクとの順も決まらなかった。Window ごとの列 `Microtasks`（最初に入れるまで確保しない）を置き、エンジンが利用者のコールバックを呼ぶ口（`EventDispatcher#dispatchToListener` は包みを作らず入口と出口を数える。タイマー・rAF は `DomWindow` で包んでからホストへ渡す。観測者は `HtmlDocument#notifyLayoutObservers`、`post` は `EngineSurface`）が入れ子の深さを数え、0 に戻ったところで checkpoint を行う。checkpoint の中の checkpoint はしない。通知は DOM §4.3.2 のとおり印が立っていなければ 1 つだけ入れる（同じタスクの変更は 1 回の呼び出しにまとまる）。フレームの初めの checkpoint は、ホストのスレッドから直に入れた分のため（`StandaloneHost` のフレームの rAF の前と `flushInvalidation`）。MOD のセッションも同じ `EngineView` と `DomWindow` を通るので、通知はタスクの終わりに早まる。
+- **タイマーと rAF**　`UiTimers` は期限を迎えたタイマーを `ConcurrentHashMap` の並びで動かしていた（番号が表の大きさを越えると登録の順とも違う）。期限の早い順・同じ期限は番号の順に並べ、動かす前に登録簿に残っているかを見る（先のタイマーの `clearTimeout`）。rAF も取り出した後に番号の順に並べ、今のフレームの分を `running` に持って取り消しに印を立てる。複数の登録簿をまとめる口（MOD の `ClientScheduler`）は、全ての登録簿を先に空にしてから登録簿ごとに動かす（中で頼んだ分は次のフレーム）。
+- **イベント**　リスナーの登録を record から印を持つ小さな類（`EventListenerEntry`）にし、表から外すとき（`removeEventListener`・信号の中止・`once`・表を捨てる）に removed の印を立て、配送の始めに取った写しに残っていても呼ばない（DOM §2.9 inner invoke）。
+- **木**　`TreeOps#cloneNode` が複製に元の節の文書を結ぶ（解析で作った節は文書の欄を持たず祖先から引くので、親の無い複製は `ownerDocument` が null だった）。文書の複製では子孫を複製した文書に結ぶ（初めは元の文書に結んで、MOD の型紙の文書の複製のイベントが型紙の文書へ届き、`:mod:test` のサーバーへの転送の 5 本が落ちた。`DomTreeContractTest#clonedAndInsertedNodesBelongToTheirNewDocument`）。失敗した変更の例外と副作用（木・通知の件数・挿入する節の前の親）は既に正しかった。
+- **期待値の照合**　`WebIdlMappingTest#expectationsMatchTheJavaSignatures` は期待値の書き方ごとに規則を持ち、規則の無い形を落とす（照らした行 584）。`IntersectionObserverInit#setThreshold(double[])` は引数の sequence を配列で受けるので、配列と `List` の読み出しの組は通す。`MutationObserverInit#getAttributeFilter` は `Set` から `List`（書いた順・変更できない写し）にした。
+- **検証**　`:core:test` 全件・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`・`ci-linux -Full`。修正前の `UiTimers` に戻すとタイマーと rAF の 3 本が落ちることを確かめた。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

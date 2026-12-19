@@ -2,9 +2,7 @@ package io.github.bulixengine.web;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
-import java.util.Set;
-import java.util.HashSet;
-import java.util.Collections;
+import java.util.List;
 
 /**
  * Options dictionary configuring a {@link MutationObserver}.
@@ -24,7 +22,7 @@ public class MutationObserverInit {
     private boolean subtree;
     private boolean attributeOldValue;
     private boolean characterDataOldValue;
-    private Set<String> attributeFilter;
+    private @Nullable List<String> attributeFilter;
 
     public MutationObserverInit() {}
 
@@ -80,13 +78,15 @@ public class MutationObserverInit {
         this.characterDataOldValue = characterDataOldValue;
     }
 
+    /** 見る属性の名前（IDL の {@code sequence<DOMString>}。変更できない {@code List}、書いた順。省いたら null）。 */
     @Nullable
-    public Set<String> getAttributeFilter() {
+    public List<String> getAttributeFilter() {
         return attributeFilter;
     }
 
-    public void setAttributeFilter(@Nullable Set<String> attributeFilter) {
-        this.attributeFilter = attributeFilter != null ? new HashSet<>(attributeFilter) : null;
+    /** 見る属性の名前を書く（写しを持つ。{@code null} で省く）。 */
+    public void setAttributeFilter(@Nullable List<String> attributeFilter) {
+        this.attributeFilter = attributeFilter != null ? List.copyOf(attributeFilter) : null;
     }
 
     public static class Builder {
@@ -125,9 +125,7 @@ public class MutationObserverInit {
         }
 
         public Builder attributeFilter(String... attributes) {
-            Set<String> set = new HashSet<>();
-            Collections.addAll(set, attributes);
-            init.setAttributeFilter(set);
+            init.setAttributeFilter(List.of(attributes));
             return this;
         }
 

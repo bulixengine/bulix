@@ -256,7 +256,8 @@ public final class EngineSurface implements View {
                     return;
                 }
                 try {
-                    task.accept(window);
+                    DomWindow w = window;
+                    w.runCallback(() -> task.accept(w)); // 1 つのタスク: 終わりにマイクロタスクの checkpoint（M6f-3B）
                     done.complete(null);
                 } catch (RuntimeException | Error e) {
                     done.completeExceptionally(e);

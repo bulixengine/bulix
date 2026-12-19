@@ -172,6 +172,134 @@ class WebIdlMappingTest {
         return javaName.equals("get" + cap) || javaName.equals("is" + cap) || javaName.equals("set" + cap);
     }
 
+    /**
+     * 期待値の欄を Java の署名と照らす（M6f-3B）: {@code → T} は戻り値の型（IDL の型から Java の型への規約）、{@code = N} は定数の値、
+     * {@code 次の読み出しが書いた値を返す} は同じ型の読み出しがあること、{@code 新しい X}・{@code 組み立てた X}・{@code X の値} は作る型、
+     * 組み立て口は自分か {@code Builder} を返すこと。照らせない形の期待値は落とす（書き方を増やすなら規則も足す）。
+     */
+    @Test
+    void expectationsMatchTheJavaSignatures() throws Exception {
+        Map<String, Class<?>> types = webTypes();
+        Map<String, java.lang.reflect.Member> all = new TreeMap<>();
+        types.forEach((k, c) -> all.putAll(members(k, c)));
+        List<String> bad = new ArrayList<>();
+        int checked = 0;
+        for (Row r : rows().values()) {
+            if (!r.key().contains("#")) continue; // 型の行は typeRowsMatchTheJavaHierarchy
+            java.lang.reflect.Member m = all.get(r.key());
+            if (m == null) continue; // everyWebMemberHasAnIdlRow が落とす
+            String problem = expectationProblem(r.expected(), m, types);
+            if (problem != null) bad.add(r.key() + "（" + r.expected() + "）: " + problem);
+            checked++;
+        }
+        System.out.println("WEB_IDL_EXPECTATIONS checked=" + checked);
+        assertTrue(checked >= 550, "照らした行が少なすぎる: " + checked);
+        assertEquals(List.of(), bad, "対応表の期待値と Java の署名（" + TABLE + "）");
+    }
+
+    /** 期待値 {@code expected} がメンバー {@code m} の署名と合わなければ理由、合えば null。 */
+    static @org.jetbrains.annotations.Nullable String expectationProblem(String expected, java.lang.reflect.Member m, Map<String, Class<?>> types) {
+        Class<?> owner = m.getDeclaringClass();
+        if (expected.startsWith("= ")) {
+            if (!(m instanceof Field f) || !Modifier.isStatic(f.getModifiers()) || !Modifier.isFinal(f.getModifiers())) return "定数ではない";
+            try {
+                Object v = f.get(null);
+                String want = expected.substring(2).trim();
+                return v instanceof Number n && Long.toString(n.longValue()).equals(want) || String.valueOf(v).equals(want) ? null : "値は " + v;
+            } catch (IllegalAccessException e) {
+                return "読めない: " + e;
+            }
+        }
+        if (expected.startsWith("→ ")) {
+            if (!(m instanceof Method method)) return "メソッドではない";
+            String t = expected.substring(2);
+            int note = t.indexOf('（');
+            if (note >= 0) t = t.substring(0, note);
+            return idlTypeMatches(t.trim(), method.getReturnType(), types) ? null : "戻り値は " + method.getReturnType().getSimpleName();
+        }
+        if (expected.equals("次の読み出しが書いた値を返す")) {
+            if (!(m instanceof Method setter) || setter.getParameterCount() != 1 || !setter.getName().startsWith("set")) return "1 引数の setX ではない";
+            String attr = setter.getName().substring(3);
+            Class<?> p = setter.getParameterTypes()[0];
+            for (String prefix : List.of("get", "is")) {
+                try {
+                    Method getter = owner.getMethod(prefix + attr);
+                    if (wrap(getter.getReturnType()).isAssignableFrom(wrap(p)) || wrap(p).isAssignableFrom(wrap(getter.getReturnType()))) return null;
+                    if (p.isArray() && List.class.isAssignableFrom(getter.getReturnType())) return null; // 引数の sequence は配列でも受ける
+                    return "読み出し " + getter.getName() + " の型 " + getter.getReturnType().getSimpleName() + " が " + p.getSimpleName() + " と違う";
+                } catch (NoSuchMethodException ignored) {
+                    // 次の接頭辞
+                }
+            }
+            return "読み出し get" + attr + "/is" + attr + " が無い";
+        }
+        String made = expected.startsWith("新しい ") ? expected.substring(4)
+                : expected.startsWith("組み立てた ") ? expected.substring(6)
+                : expected.endsWith(" の値") ? expected.substring(0, expected.length() - 3) : null;
+        if (made != null) {
+            int note = made.indexOf('（');
+            String name = (note >= 0 ? made.substring(0, note) : made).trim();
+            Class<?> produced = m instanceof Constructor<?> ? owner : m instanceof Method method ? method.getReturnType() : null;
+            return produced != null && produced.getSimpleName().equals(name) ? null : "作る型は " + (produced == null ? "無い" : produced.getSimpleName());
+        }
+        if (expected.equals("同じ組み立て口（続けて書ける）")) {
+            return m instanceof Method method && method.getReturnType() == owner ? null : "組み立て口を返さない";
+        }
+        if (expected.equals("空の組み立て口")) {
+            return m instanceof Method method && Modifier.isStatic(method.getModifiers()) && method.getReturnType().getSimpleName().equals("Builder")
+                    ? null : "Builder を返す static の口ではない";
+        }
+        if (expected.equals("名前と値の組を順に")) {
+            return m instanceof Method method && java.util.Iterator.class.isAssignableFrom(method.getReturnType()) ? null : "Iterator を返さない";
+        }
+        if (expected.startsWith("名前・値")) return m instanceof Constructor<?> && owner.isRecord() ? null : "record の作り方ではない";
+        return "照らす規則の無い期待値の形";
+    }
+
+    /** IDL の型 {@code idl} の値を Java の型 {@code java} で返してよいか（差異の欄の規約: long は int、sequence は List、Promise は CompletionStage）。 */
+    static boolean idlTypeMatches(String idl, Class<?> java, Map<String, Class<?>> types) {
+        String t = idl.endsWith("?") ? idl.substring(0, idl.length() - 1) : idl;
+        if (t.startsWith("sequence<") || t.startsWith("FrozenArray<")) return List.class.isAssignableFrom(java);
+        if (t.startsWith("Promise<")) return java.util.concurrent.CompletionStage.class.isAssignableFrom(java);
+        return switch (t) {
+            case "undefined" -> java == void.class;
+            case "boolean" -> java == boolean.class;
+            case "DOMString", "USVString", "CSSOMString" -> java == String.class;
+            case "long", "unsigned long", "long long", "unsigned long long" -> java == int.class || java == long.class;
+            case "short", "unsigned short" -> java == short.class || java == int.class;
+            case "double", "unrestricted double", "DOMHighResTimeStamp" -> java == double.class;
+            case "float", "unrestricted float" -> java == float.class;
+            case "any", "object" -> java == Object.class;
+            case "DOMStringMap" -> Map.class.isAssignableFrom(java);
+            default -> {
+                Class<?> web = types.get(t);
+                yield web != null ? web.isAssignableFrom(java) : java.getSimpleName().equals(t);
+            }
+        };
+    }
+
+    private static Class<?> wrap(Class<?> c) {
+        if (!c.isPrimitive()) return c;
+        if (c == boolean.class) return Boolean.class;
+        if (c == int.class) return Integer.class;
+        if (c == long.class) return Long.class;
+        if (c == double.class) return Double.class;
+        if (c == float.class) return Float.class;
+        if (c == short.class) return Short.class;
+        return c;
+    }
+
+    @Test
+    void idlTypesMapToTheJavaConvention() throws Exception {
+        Map<String, Class<?>> types = webTypes();
+        assertTrue(idlTypeMatches("long", int.class, types));
+        assertTrue(idlTypeMatches("sequence<DOMString>", List.class, types));
+        assertTrue(idlTypeMatches("Element?", types.get("HTMLElement"), types), "部分型を返してよい");
+        assertTrue(!idlTypeMatches("Element", types.get("Node"), types), "上位の型は返せない");
+        assertTrue(!idlTypeMatches("boolean", Boolean.class, types));
+        assertTrue(!idlTypeMatches("DOMString", Object.class, types));
+    }
+
     @Test
     void everyRowNamesATestThatUsesIt() throws Exception {
         Map<String, List<Path>> tests = PublicApiMigrationTest.testClassesBySimpleName();
