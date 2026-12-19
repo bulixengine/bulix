@@ -225,6 +225,58 @@ class InlineBreakingTest {
         assertEquals(l.height(), big.top() + big.height(), 0.51f, "部分木の下端が行の下端");
     }
 
+    /**
+     * 行より高い bottom の部分木は行を上へ伸ばし、ベースラインに揃えた中身は行の下に残る。top は下へ伸ばす（Blink・Gecko と同じ。M8-16 ⑭。
+     * 以前は bottom も下へ伸ばし、中身が行の上端に寄った。WPT CSS2/linebox の vertical-align-121）。
+     */
+    @Test
+    void aTallBottomSubtreeGrowsTheLineUpward() {
+        SpikeView v = view("<div id=b style='font-size:20px;line-height:1'>x<span style='vertical-align:bottom;font-size:60px'>X</span></div>"
+                + "<div id=t style='font-size:20px;line-height:1'>x<span style='vertical-align:top;font-size:60px'>X</span></div>");
+        for (String id : new String[] {"b", "t"}) {
+            LineFragment l = frag(v, id).lines[0];
+            LineFragment.Piece small = null, big = null;
+            for (LineFragment.Piece pc : l.pieces()) {
+                if (pc.string().equals("x")) small = pc;
+                if (pc.string().equals("X")) big = pc;
+            }
+            assertNotNull(small);
+            assertNotNull(big);
+            assertEquals(60, l.height(), 0.51f);
+            if (id.equals("b")) {
+                assertEquals(l.height(), small.top() + small.height(), 0.51f, "bottom: ベースラインの中身は行の下端に");
+                assertEquals(l.height(), big.top() + big.height(), 0.51f);
+            } else {
+                assertEquals(0, small.top(), 0.51f, "top: ベースラインの中身は行の上端に");
+                assertEquals(0, big.top(), 0.51f);
+            }
+        }
+    }
+
+    /**
+     * 空のインライン要素も自分の line-height の箱で行を広げる（CSS 2 §10.8。M8-16 ⑭。以前は中身の無い箱を数えず、行が親の strut の
+     * 高さのまま。WPT CSS2/linebox の empty-inline-003）。中身の無い行は行にならない。
+     */
+    @Test
+    void anEmptyInlineElementGrowsTheLineByItsLineHeight() {
+        SpikeView v = view("<div id=a style='font-size:16px;line-height:1'><span style='line-height:5'></span>X</div>"
+                + "<div id=b style='font-size:16px;line-height:1'>X</div>"
+                + "<div id=c style='font-size:16px;line-height:1'><span style='line-height:5'></span></div>");
+        LineFragment a = frag(v, "a").lines[0], b = frag(v, "b").lines[0];
+        assertEquals(80, a.height(), 0.51f, "空の span の line-height: 5（80px）が行の高さ");
+        assertEquals(b.baseline() + 32, a.baseline(), 0.51f, "半分の行間の分だけベースラインが下がる");
+        assertEquals(0, frag(v, "c").height, 0.01f, "空の span だけの行は行にならない");
+    }
+
+    /** 最初の行の支柱は ::first-line の書体（空の行でも。M8-16 ⑭。WPT css/selectors/old-tests の css3-modsel-179a）。 */
+    @Test
+    void theFirstLineStrutUsesTheFirstLineFont() {
+        SpikeView v = view("<style>#a::first-line{font-size:64px}</style><p id=a style='margin:0;line-height:1'><br>x</p>");
+        LayoutFragment a = frag(v, "a");
+        assertEquals(64, a.lines[0].height(), 0.51f);
+        assertEquals(20, a.lines[1].height(), 0.51f, "2 行目は要素の支柱");
+    }
+
     /** 部分木の項目は行の高さに部分木の高さとして入る（項目ごとの高さの最大ではない）。 */
     @Test
     void subtreeHeightGrowsTheLine() {

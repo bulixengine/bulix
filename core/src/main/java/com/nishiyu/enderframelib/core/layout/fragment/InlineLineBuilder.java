@@ -124,6 +124,9 @@ final class InlineLineBuilder implements TextRun.Sink {
         this.align = LineAlign.of(container);
         this.asc = strutAsc;
         this.desc = strutDesc;
+        // 最初の行の根の箱の支柱は ::first-line の書体と line-height（CSS Pseudo 4 §2.2.1。M8-16 ⑭。以前は要素のままで、空の行が低かった）
+        if (firstLine != null) asc = Baselines.alignBaseline(firstLine, s, s.writingMode());
+        if (firstLine != null) desc = InlineFlow.lineHeight(firstLine, s.face(firstLine)) - asc;
         this.x = segment == 0 ? InlineFlow.textIndent(container, availW, s) : 0; // 最初の行だけの字下げ（% は内容ボックスの幅が基準）
         if (bline != null) bline.fixed(x, null); // 字下げは段落の始め（右から左の段落なら右）
         startLine();
@@ -242,11 +245,15 @@ final class InlineLineBuilder implements TextRun.Sink {
         BoxGeometry g = new BoxGeometry(n.style, availW, s);
         FontFace face = s.face(n.style);
         float a = face.ascent(n.style.facts.fontStyle), d = face.descent(n.style.facts.fontStyle);
-        if (Baselines.central(n.style, s.writingMode())) a = d = (a + d) / 2; // 中央のベースラインは em の箱の真ん中
+        boolean central = Baselines.central(n.style, s.writingMode());
+        if (central) a = d = (a + d) / 2; // 中央のベースラインは em の箱の真ん中
         alignItem(n.style, currentParent(), a + d, a);
         Open ob = new Open(n, item, owner(), open.size(), g, itemAlign, itemRaise, a, d, InlineFlow.lineHeight(n.style, face),
                 OutOfFlow.relativeOffset(n.style, availW, pctH, s)); // % の基準は包含ブロック（行の持ち主の内容ボックス）
-        if (itemAlign != VerticalAlign.BASELINE) ob.alignRoot = itemRoot != null ? itemRoot : ob; // 自分が top / bottom なら自分が根
+        if (itemAlign != VerticalAlign.BASELINE) itemRoot = ob.alignRoot = itemRoot != null ? itemRoot : ob; // 自分が top / bottom なら自分が根
+        // 空の箱も自分の line-height の箱（字と同じ組み方）で行を広げる。中身を置いたことにはしない（CSS 2 §10.8。M8-16 ⑭）
+        float ra = Baselines.alignBaseline(face, n.style.facts.fontStyle, ob.lineHeight, central);
+        growItem(ra, ob.lineHeight - ra, false);
         if (hasContent && pending > 0) {
             if (bline != null) bline.gap(pending, bidi.before(bidi.offset(item)), owner(), true);
             gapCarryAt = x;
@@ -338,7 +345,7 @@ final class InlineLineBuilder implements TextRun.Sink {
     private int currentTree() {
         if (itemAlign == VerticalAlign.BASELINE) return -1;
         if (itemRoot == null) return itemTree;
-        if (itemRoot.lineTree < 0) itemRoot.lineTree = trees().add();
+        if (itemRoot.lineTree < 0) itemRoot.lineTree = trees().add(itemAlign == VerticalAlign.BOTTOM);
         return itemRoot.lineTree;
     }
 
@@ -347,15 +354,19 @@ final class InlineLineBuilder implements TextRun.Sink {
         return trees;
     }
 
-    /** 今の項目（ベースラインより上 {@code a}・下 {@code d}）で行の高さか、top / bottom の項目なら揃えの部分木の広がりを広げる。 */
-    private void growItem(float a, float d) {
+    /**
+     * 今の項目（ベースラインより上 {@code a}・下 {@code d}）で行の高さか、top / bottom の項目なら揃えの部分木の広がりを広げる。{@code content} は
+     * 中身を置いた印（空の箱の line-height の箱は行を広げるが、中身の無い行を行にはしない）。
+     */
+    private void growItem(float a, float d, boolean content) {
         if (itemAlign == VerticalAlign.BASELINE) {
-            grow(a + itemRaise, d - itemRaise);
+            asc = Math.max(asc, a + itemRaise);
+            desc = Math.max(desc, d - itemRaise);
         } else {
             int t = currentTree(); // 部分木を作ってから広げる（trees は最初の部分木で作る）
             trees.grow(t, a + itemRaise, d - itemRaise);
-            hasContent = true;
         }
+        hasContent |= content;
     }
 
     // ---- TextRun.Sink ----
@@ -443,7 +454,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         } else {
             levelRuns(start, end, w, gapAt, gap);
         }
-        growItem(run.ascent(), run.descent());
+        growItem(run.ascent(), run.descent(), true);
         lastChar = run.box().text.codePointBefore(end);
         afterWrapSpace = run.ws().wraps() && lastChar == ' ';
     }
@@ -488,8 +499,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         float tabW = InlineFlow.tabWidth(run.style(), run.face(), run.fs(), s);
         // break-spaces のタブはぶら下がらず、前の保った空白・タブの後ろ（機会）で入らなければ次の行へ（CSS Text 3 §3。M8-16 ⑬。以前は
         // タブの前で割らず、続くタブが全て 1 行目からはみ出した）
-        if (run.ws().breaksSpaces() && boundary('\t')
-                && InlineFlow.tabStop(x + pending, tabW, run.spaceW()) > limit()) newLine(true);
+        if (run.ws().breaksSpaces() && boundary('\t') && InlineFlow.tabStop(x + pending, tabW, run.spaceW()) > limit()) newLine(true);
         float from = x;
         x += hasContent ? pending : 0;
         clearPending();
@@ -499,7 +509,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         trailingSpace = 0;
         gapCarry = false;
         markContent();
-        growItem(run.ascent(), run.descent());
+        growItem(run.ascent(), run.descent(), true);
         lastChar = '\t';
         afterWrapSpace = run.ws().wraps();
     }
@@ -520,12 +530,6 @@ final class InlineLineBuilder implements TextRun.Sink {
     private void clearPending() {
         pending = 0;
         pendingWraps = false;
-    }
-
-    private void grow(float a, float d) {
-        asc = Math.max(asc, a);
-        desc = Math.max(desc, d);
-        hasContent = true;
     }
 
     /**
@@ -611,16 +615,14 @@ final class InlineLineBuilder implements TextRun.Sink {
         float outerH = g.mT + f.height + g.mB;
         float a = Float.isNaN(b) ? Baselines.synthesize(0, outerH, central) : g.mT + b;
         alignItem(cs, currentParent(), outerH, a);
-        if (itemAlign == VerticalAlign.BASELINE) a += itemRaise;
-        else if (itemRoot == null) itemTree = trees().add(); // 自分が top / bottom: 原子 1 つの部分木
+        if (itemAlign != VerticalAlign.BASELINE && itemRoot == null) itemTree = trees().add(itemAlign == VerticalAlign.BOTTOM); // 自分が top / bottom: 原子 1 つの部分木
         if (f.pending != null && f.pending.length > 0) atomOof.add(new InlineSpans.AtomOof(aFrag.size(), oof.size(), owner()));
         aFrag.add(f);
         float[] rel = InlineRelative.atom(owner(), f, s);
-        aPos.add(new float[]{x + g.mL, a, g.mT, itemAlign, outerH, currentTree(), itemAlign == VerticalAlign.BASELINE ? 0 : itemRaise,
+        aPos.add(new float[]{x + g.mL, itemAlign == VerticalAlign.BASELINE ? a + itemRaise : a, g.mT, itemAlign, outerH, currentTree(), itemAlign == VerticalAlign.BASELINE ? 0 : itemRaise,
                 rel == null ? 0 : rel[0], rel == null ? 0 : rel[1]});
         if (bline != null) bline.atom(aFrag.size() - 1, outerW, g.mL, bidi.at(bidi.offset(item)), owner());
-        if (itemAlign == VerticalAlign.BASELINE) grow(a, outerH - a);
-        else growItem(a, outerH - a);
+        growItem(a, outerH - a, true);
         x += outerW;
         lastChar = InlineFlow.ATOM_CHAR;
         afterWrapSpace = false;
@@ -658,6 +660,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             bline.clear();
         }
         float lineH = LayoutUnit.snap(Math.max(asc + desc, trees == null ? 0 : trees.maxHeight()));
+        if (trees != null) asc = trees.ascent(asc, desc); // bottom の高い部分木は行を上へ伸ばす（AlignedSubtrees#ascent）
         LineFragment.Piece[] pieces = pc.build(order, lineH, asc, trees);
         boolean[] mask = null; // 右から左の片の印（無い行は null。片は向きの欄を持たない）
         if (rtl != null) {
