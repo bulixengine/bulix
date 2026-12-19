@@ -1,0 +1,140 @@
+package io.github.bulixengine.api;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Executable;
+import java.lang.reflect.Field;
+import java.lang.reflect.GenericArrayType;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.lang.reflect.TypeVariable;
+import java.lang.reflect.WildcardType;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * 公開面（計画書 PUBLIC_API_DESIGN の M6f-1 の表）と、面の間で許す依存の向き。公開 API の番人（{@link CoreApiBoundaryTest}・
+ * {@link ApiSignatureTest}・{@link PublicApiMigrationTest}・{@link PublicApiLeakTest}）が同じ一覧を見る。
+ *
+ * <p>今の公開の型は全て {@code api} の下にあり、台帳 {@code public-api-migration.txt} が型ごとに移す先の面を決める。M6f-2 以降で型を
+ * 面のパッケージ（{@code io.github.bulixengine.web} ほか）へ移しても、番人は旧・新の両方の根を同じ規則で見る。</p>
+ */
+final class PublicFaces {
+    private PublicFaces() {}
+
+    static final String ROOT = "io.github.bulixengine.";
+
+    /** 公開のパッケージの根（{@code ROOT} からの名前）。{@code api} は移行の前の根、ほかは M6f-1 で決めた面。 */
+    static final List<String> PACKAGES = List.of("api", "web", "ui", "host", "extension", "platform", "inspect", "testing");
+
+    /** 外へ出さない面（起動用の橋など）。公開のどの面もここへ依存しない。 */
+    static final String INTERNAL = "internal";
+
+    /** 面ごとに依存してよい面（自分自身は常に許す）。{@link #INTERNAL} は全てを見てよい。 */
+    static final Map<String, Set<String>> ALLOWED;
+
+    static {
+        Map<String, Set<String>> m = new LinkedHashMap<>();
+        m.put("web", Set.of());
+        m.put("ui", Set.of("web"));
+        m.put("extension", Set.of("web"));
+        m.put("platform", Set.of());
+        m.put("host", Set.of("web", "extension", "platform"));
+        m.put("inspect", Set.of("web", "host"));
+        m.put("testing", Set.of("web", "ui", "host", "extension", "platform", "inspect"));
+        m.put(INTERNAL, Set.of("web", "ui", "host", "extension", "platform", "inspect", "testing"));
+        ALLOWED = java.util.Collections.unmodifiableMap(m);
+    }
+
+    /** 台帳の「段」の欄に書ける値（公開範囲を固めた M6f-1 の後で移す段）。 */
+    static final Set<String> STAGES = Set.of("M6f-2", "M6f-3A", "M6f-4", "M6f-5", "M6f-6", "M6f-7");
+
+    /** 型の名前（{@code a.b.C$D}）が公開のパッケージの下か。 */
+    static boolean isPublic(String className) {
+        for (String p : PACKAGES) if (className.startsWith(ROOT + p + ".")) return true;
+        return false;
+    }
+
+    /** 公開の型の署名に出てよい、エンジンの外の型（JDK だけ。第三者のライブラリの型は出さない）。 */
+    static boolean isPlatformJdk(String className) {
+        return className.startsWith("java.") || className.startsWith("javax.");
+    }
+
+    /** {@code root}（ソースの根）の下にある公開のパッケージの木（無い面は飛ばす）。 */
+    static List<Path> existingPackageDirs(Path root) {
+        List<Path> out = new ArrayList<>();
+        for (String p : PACKAGES) {
+            Path dir = root.resolve((ROOT + p).replace('.', '/'));
+            if (Files.isDirectory(dir)) out.add(dir);
+        }
+        return out;
+    }
+
+    static boolean exposed(int modifiers) {
+        return Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers);
+    }
+
+    /**
+     * 1 つの型の署名の部品ごとに、名指す型（総称の引数・境界・配列の要素・上位の型・throws を辿る）。鍵は {@code ""} が型の宣言
+     * （上位の型・型の引数の境界）、ほかはメンバーの名前（コンストラクタは {@code <init>}）。注釈は署名に数えない。
+     */
+    static Map<String, Set<Class<?>>> signatureParts(Class<?> c) {
+        Map<String, Set<Class<?>>> out = new LinkedHashMap<>();
+        Set<Class<?>> head = new LinkedHashSet<>();
+        if (c.getGenericSuperclass() != null) walk(c.getGenericSuperclass(), head, new LinkedHashSet<>());
+        for (Type t : c.getGenericInterfaces()) walk(t, head, new LinkedHashSet<>());
+        for (TypeVariable<?> v : c.getTypeParameters()) walk(v, head, new LinkedHashSet<>());
+        out.put("", head);
+        for (Constructor<?> k : c.getDeclaredConstructors()) {
+            if (exposed(k.getModifiers()) && !k.isSynthetic()) executable(k, "<init>", out);
+        }
+        for (Method m : c.getDeclaredMethods()) {
+            if (!exposed(m.getModifiers()) || m.isSynthetic() || m.isBridge()) continue;
+            Set<Class<?>> s = executable(m, m.getName(), out);
+            walk(m.getGenericReturnType(), s, new LinkedHashSet<>());
+        }
+        for (Field f : c.getDeclaredFields()) {
+            if (exposed(f.getModifiers()) && !f.isSynthetic()) walk(f.getGenericType(), out.computeIfAbsent(f.getName(), k -> new LinkedHashSet<>()), new LinkedHashSet<>());
+        }
+        return out;
+    }
+
+    private static Set<Class<?>> executable(Executable e, String name, Map<String, Set<Class<?>>> out) {
+        Set<Class<?>> s = out.computeIfAbsent(name, k -> new LinkedHashSet<>());
+        for (Type t : e.getGenericParameterTypes()) walk(t, s, new LinkedHashSet<>());
+        for (Type t : e.getGenericExceptionTypes()) walk(t, s, new LinkedHashSet<>());
+        for (TypeVariable<?> v : e.getTypeParameters()) walk(v, s, new LinkedHashSet<>());
+        return s;
+    }
+
+    /** 型の式を辿って、名指す型（配列はその要素）を集める。型の変数は境界を 1 度だけ辿る（再帰の境界 {@code T extends C<T>}）。 */
+    static void walk(Type t, Set<Class<?>> out, Set<TypeVariable<?>> seen) {
+        if (t instanceof Class<?> c) {
+            while (c.isArray()) c = c.getComponentType();
+            if (!c.isPrimitive()) out.add(c);
+        } else if (t instanceof ParameterizedType p) {
+            walk(p.getRawType(), out, seen);
+            if (p.getOwnerType() != null) walk(p.getOwnerType(), out, seen);
+            for (Type a : p.getActualTypeArguments()) walk(a, out, seen);
+        } else if (t instanceof WildcardType w) {
+            for (Type b : w.getUpperBounds()) walk(b, out, seen);
+            for (Type b : w.getLowerBounds()) walk(b, out, seen);
+        } else if (t instanceof TypeVariable<?> v) {
+            if (seen.add(v)) for (Type b : v.getBounds()) walk(b, out, seen);
+        } else if (t instanceof GenericArrayType g) {
+            walk(g.getGenericComponentType(), out, seen);
+        }
+    }
+
+    /** 表に書く型の名前（{@code ROOT} を除いた {@code api.dom.Element$Inner}）。 */
+    static String key(Class<?> c) {
+        return c.getName().startsWith(ROOT) ? c.getName().substring(ROOT.length()) : c.getName();
+    }
+}

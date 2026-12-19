@@ -13,30 +13,35 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * :core の公開 API（{@code api/} と、宣言の表から生成する型付き API）が実装（core・common ほか）に依存しないことを守る番人。
+ * :core の公開 API（{@code api/} と M6f-1 で決めた面のパッケージ、宣言の表から生成する型付き API）が実装（core・common ほか）に
+ * 依存しないことを守る番人（ソースの字句。署名の型は {@link PublicApiLeakTest} が反射で、本体の参照はクラスファイルで見る）。
  * 以前は MOD の {@code ApiBoundaryTest} が MOD と :core の api を 1 つにして見ていた（M6a-2 で :core の側をここへ移した。MOD の api は
  * MOD の {@code ApiBoundaryTest} が見る）。下流は api だけを見てビルドするので、ここが漏れると内部の変更が全て破壊的変更になる。
  */
 class CoreApiBoundaryTest {
-    private static final List<Path> API_ROOTS = List.of(Path.of("core/src/main/java/io/github/bulixengine/api"),
-            Path.of("core/build/generated/sources/css/java/main/io/github/bulixengine/api"));
+    /** 手書きと宣言の表からの生成物のソースの根。その下の公開のパッケージ（{@link PublicFaces#PACKAGES}。M6f-1）を全て見る。 */
+    private static final List<Path> SOURCE_ROOTS = List.of(ApiSignatureTest.SOURCE_ROOT, ApiSignatureTest.GENERATED_ROOT);
 
     /** api/ から参照してはいけないパッケージ（import でも完全修飾名でも禁止）。 */
     private static final String[] FORBIDDEN = {
             EngineNameRatchetTest.MOD_NAMESPACE, // MOD
             "io.github.bulixengine.common.",
             "io.github.bulixengine.core.",
+            "io.github.bulixengine.internal.", // M6f-1 で決めた外へ出さない面
     };
 
     @Test
     void apiDoesNotDependOnImplementation() throws IOException {
         List<String> violations = new ArrayList<>();
         int files = 0;
-        for (Path root : API_ROOTS) {
-            assertTrue(Files.isDirectory(root), "api の木が無い（作業ディレクトリはリポジトリ直下か。生成物は compileJava の前に作る）: " + root);
-            List<Path> all;
-            try (Stream<Path> w = Files.walk(root)) {
-                all = w.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".java")).toList();
+        for (Path source : SOURCE_ROOTS) {
+            Path api = source.resolve(ApiSignatureTest.API_PACKAGE.replace('.', '/'));
+            assertTrue(Files.isDirectory(api), "api の木が無い（作業ディレクトリはリポジトリ直下か。生成物は compileJava の前に作る）: " + api);
+            List<Path> all = new ArrayList<>();
+            for (Path root : PublicFaces.existingPackageDirs(source)) {
+                try (Stream<Path> w = Files.walk(root)) {
+                    w.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".java")).forEach(all::add);
+                }
             }
             for (Path path : all) {
                 files++;

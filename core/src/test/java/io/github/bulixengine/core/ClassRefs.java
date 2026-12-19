@@ -26,22 +26,25 @@ import java.util.stream.Stream;
  *
  * <p>入れ子のクラス（{@code Outer$Inner.class}）は外側のソースのファイルに数える。</p>
  */
-final class ClassRefs {
+public final class ClassRefs {
     private ClassRefs() {}
 
     /** 定数プールの 1 つの欄・メソッドの参照（{@code owner} は内部名 {@code a/b/C}）。 */
-    record Member(String owner, String name, String descriptor, boolean field) {
+    public record Member(String owner, String name, String descriptor, boolean field) {
         /** {@code C#name}（持ち主の単純名）。 */
         String brief() {
             return owner.substring(owner.lastIndexOf('/') + 1).replace('$', '.') + "#" + name;
         }
     }
 
-    /** 1 つのクラスファイルが参照する欄・メソッドと型。 */
-    record Refs(Set<Member> members, Set<String> classes) {}
+    /**
+     * 1 つのクラスファイルが参照する欄・メソッドと型。{@code strings} は定数プールの全ての UTF-8 の定数（記述子・総称の署名・
+     * ラムダの型の記述子・文字列の定数を含む。M6f-1: 公開 API の型が署名や本体で内部の型を名指すかを、型の参照の外まで見る）。
+     */
+    public record Refs(Set<Member> members, Set<String> classes, Set<String> strings) {}
 
     /** {@code :core} の本体のクラスの出力（クラスの根の場所か jar。{@link #scan} はどちらも読む）。 */
-    static Path mainClasses() {
+    public static Path mainClasses() {
         try {
             return Path.of(EngineContext.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         } catch (URISyntaxException e) {
@@ -53,7 +56,7 @@ final class ClassRefs {
      * {@code pkgDir}（{@code io/github/bulixengine/core/paint} の形。下のパッケージも含む）のクラスを、ソースのファイル
      * （{@code core/paint/X.java} の形。{@code io/github/bulixengine/} からの相対）ごとに集めた参照。
      */
-    static Map<String, Refs> scan(Path classesRoot, String pkgDir) throws IOException {
+    public static Map<String, Refs> scan(Path classesRoot, String pkgDir) throws IOException {
         if (Files.isRegularFile(classesRoot)) {
             // テストは本体を jar で読む（:core の test の classpath）。jar の中を同じ形で歩く
             try (FileSystem jar = FileSystems.newFileSystem(classesRoot)) {
@@ -77,15 +80,16 @@ final class ClassRefs {
             try (InputStream in = Files.newInputStream(f)) {
                 r = read(in);
             }
-            Refs acc = out.computeIfAbsent(source, k -> new Refs(new LinkedHashSet<>(), new LinkedHashSet<>()));
+            Refs acc = out.computeIfAbsent(source, k -> new Refs(new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>()));
             acc.members.addAll(r.members);
             acc.classes.addAll(r.classes);
+            acc.strings.addAll(r.strings);
         }
         return out;
     }
 
     /** 1 つのクラスファイルの定数プールを読む。 */
-    static Refs read(InputStream raw) throws IOException {
+    public static Refs read(InputStream raw) throws IOException {
         DataInputStream in = new DataInputStream(raw);
         if (in.readInt() != 0xCAFEBABE) throw new IOException("クラスファイルでない");
         in.readUnsignedShort();
@@ -122,7 +126,9 @@ final class ClassRefs {
         }
         Set<Member> members = new LinkedHashSet<>();
         Set<String> classes = new LinkedHashSet<>();
+        Set<String> strings = new LinkedHashSet<>();
         for (int i = 1; i < count; i++) {
+            if (utf8[i] != null) strings.add(utf8[i]);
             if (classNameIndex[i] != 0) classes.add(utf8[classNameIndex[i]]);
             if (memberRef[i] != null) {
                 String owner = utf8[classNameIndex[memberRef[i][0]]];
@@ -130,7 +136,7 @@ final class ClassRefs {
                 members.add(new Member(owner, utf8[nt[0]], utf8[nt[1]], isField[i]));
             }
         }
-        return new Refs(members, classes);
+        return new Refs(members, classes, strings);
     }
 
     /** 参照のうち持ち主が {@code ownerPrefixes} のどれかで始まるもの（{@code C#name} の並び）。 */

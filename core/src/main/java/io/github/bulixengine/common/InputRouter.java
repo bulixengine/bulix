@@ -162,10 +162,14 @@ public final class InputRouter {
         input.hover(pointerX, pointerY, hit);
     }
 
-    /** ポインタが窓の外へ出た。 */
+    /**
+     * ポインタが窓の外へ出た。何も無い所へ動いたときと同じ境界の事象（下の要素へ out → leave。UI Events §4.3.4。Chrome は窓を出るときに
+     * 送る）を出た位置で送ってから {@code :hover} を外す（以前は {@code :hover} だけを外し、{@code mouseleave} が届かなかった）。
+     */
     public void mouseLeave() {
+        if (pointerX >= 0 && pointerY >= 0) input.hover(pointerX, pointerY, null);
+        else view.edits().hover("");
         pointerX = pointerY = -1;
-        view.edits().hover("");
     }
 
     /**

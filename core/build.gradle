@@ -24,7 +24,8 @@ tasks.withType(Jar).configureEach {
     from(rootProject.files('LICENSE', 'NOTICE')) { into 'META-INF' }
 }
 
-// JPMS の名前（計画書 M6a-4。明示のモジュールにするのは M6f-1 で公開パッケージを決めた後）
+// JPMS の名前（計画書 M6a-4）。明示のモジュール（公開のパッケージだけを export）は、MOD と公式のモジュールの内部の参照が 0 になる M6f-7 で入れる
+// （M6f-1 で決めた。それまではクラスパスの利用者を PublicApiLeakTest のクラスファイルの検査が守る）
 tasks.named('jar') { manifest.attributes('Automatic-Module-Name': project.ext.jpmsName) }
 
 tasks.withType(Javadoc).configureEach {

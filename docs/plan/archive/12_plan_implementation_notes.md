@@ -731,6 +731,18 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **番人**　`EngineNameRatchetTest`: エンジンの 5 モジュールのファイルの道と文字に旧名 0（数えない木は試験の文書の本文・ゴールデン・見本の頁・WPT の写し。旧型の名前を名指す番人 2 つは理由つきで許す）、`gradle.properties` と各 `build.gradle` の座標。MOD の名前空間を参照しない規則（`ArchitectureHealthTest#coreModuleBoundaryPurity`・`CoreApiBoundaryTest`）は MOD のパッケージを 1 つずつ並べるのをやめ、接頭辞 `EngineNameRatchetTest.MOD_NAMESPACE` 1 つにした。
 - **検証**　`:core:test` 全件・`:mod:test`（411 件）・`runGameTestServer`（5 件）が緑。`ApiSignatureTest` の表は機械的な改名の後で行が同じ（並びだけが変わった）。`:core-desktop:test`・`:core-vulkan:test`・`costGate`・`memoryAndLatencyGate` も緑。`verifyPublishedModules` は 5 つの `bulix-*` を公開し、別のプロジェクトが公開物だけで動いた（CONSUMER-CHECK OK）。`:core:wptTiers` は静的 12,874 → 12,874・crash 545・script 1,291 で落ちた 0・新しい合格 0。旧名の番人は文字と道（`META-INF/services` の名前）の変異 2 つで落ちることを確かめた。
 
+<a id="m6f-1"></a>
+
+#### M6f-1　公開範囲と移行先の台帳（2026-12-19 完了）
+
+- **面と向き**　公開の面を `web`・`ui`・`host`・`extension`・`platform`・`inspect`・`testing` と、外へ出さない `internal` にした（試験の `PublicFaces`。[設計](../PUBLIC_API_DESIGN.md#m6f-1) の表のとおり）。今の型は全て `api.*` にあるので、パッケージでなく台帳の行で型ごとの面を決め、署名の依存（上位の型・メンバーの型）を面の向きで検査する。最初の照合で `ImageSource`（extension）→ `SurfaceImage`（host）の逆向きが出たので、`SurfaceImage` を extension の資源の値型にした（host は extension を見てよい）。それ以外の向きの違反は無かった。
+- **台帳の作り**　型ごとに 1 行、移す先が外側と違う入れ子・メンバーだけ行を足す（`Document$LayoutObserver`・`WebViewSurface#setTimeout` ほか）。メンバーの行は面ごとの依存の検査でもその面で見る。利用例の試験は名前の一致でなく、試験のコンパイルしたクラス（入れ子とラムダの持ち主を含む）の定数プールが型を名指すか、メンバーの行ならそのメンバーを（その型か派生を持ち主に）呼ぶかで見る（`ClassRefs` を公開し、全ての UTF-8 の定数を持たせた）。初めの割り当てでは 26 行が実際には型・メンバーを使わない試験を指していて落ち、試験を選び直すか足した: 公開の面の入力（`keyUp`・`mouseLeave`・ホイール）、`DomMembersToMoveTest`（内容の箱・見えている矩形・内部の購読口・`MutationObserver.Factory`・`reportValidity`・`willValidate`）、`VText`、型付き CSS の時間と生の値（文字列で書いた同じ CSS と算出値が一致）、生成した 6 段の群の継承の順。
+- **漏れの検査**　`CoreApiBoundaryTest` はソースの字句しか見ない。`PublicApiLeakTest` は署名を反射で辿り（総称の引数・ワイルドカードと型の変数の境界・配列の要素・throws）、公開のクラスファイルの定数を見る（本体だけの参照・`Class.forName` の文字列の名前を拾う）。どちらも今の公開 API で 0。`@ApiStatus.Internal`（クラスにしか残らない注釈）はソースで拾い、10 個の宣言の全てに自分の行を持たせた。
+- **MOD の台帳**　`mod-internal-imports.txt` を 5 欄（型・ファイル数・段・移行先・試験）にした。試験は MOD の試験か GameTest で、型・それを使う MOD のクラス・その直の呼び手のどれかを名指す（`ScreenKeyboard` の `ControlKind` は `EnderScreenDelegate` を通す `WebControlInteractionTest`）。試験の無かった利用には `OsVideoDecoderTest`（入れ物の分からないファイルは OS を呼ぶ前に `UnsupportedVideoException`）・`JnaNativeCallTest`（開けない・無いは 0、同じライブラリは同じ番号、確保の読み書き、`strlen` を形 `j:p` で呼ぶ）・`EnderFrameDataPackManagerTest`（データパックの Markdown の頁。変換を `markdownPage` に出した）を足した。
+- **明示の JPMS**　公開パッケージだけを export すると、内部参照の残る MOD（FML はモジュールの境界を守る）と公式のモジュールが読めなくなる。限定公開を MOD の名前へ向けるとエンジンが MOD の名前を持つ。内部参照 0 の M6f-7 で入れることにし、それまでクラスパスの利用者はクラスファイルの検査で守る。
+- **不具合**　`InputRouter#mouseLeave` が `:hover` だけを外し、ポインタの下の要素へ `mouseout`・`mouseleave`（と pointer の対）を送らなかった（Chrome は窓を出るときに送る）。何も無い所への移動と同じ `UiInput#hover` の遷移を出た位置で通すようにした（`SurfaceInputTest#mouseLeaveEndsTheHoverAndFiresLeaveEvents`。回帰カタログに 1 行）。
+- **検証**　台帳の行を 1 つ消す・MOD の行の試験を関係の無い試験に替える変異で、それぞれの番人が落ちることを確かめた。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査
