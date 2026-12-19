@@ -21,6 +21,12 @@ public interface GpuBackendProvider {
     /** 副作用なしの安い確認（必要なクラスがクラスパスにあるか）。作れるかどうかは {@link #create} が決める。 */
     boolean available();
 
+    /**
+     * エンジンが持つ装置を開く（{@link Request#shared} にして描画器を作る。作れなければ例外で、{@code AUTO} は次の実装へ進む）。
+     * 装置はエンジンが閉じる。
+     */
+    GpuDevice openDevice();
+
     /** 描画先を作る。作れなければ例外（{@code AUTO} は次の実装へ進む）。 */
     RenderBackend create(Request request);
 
@@ -30,15 +36,21 @@ public interface GpuBackendProvider {
     /**
      * 作成の指定。
      *
-     * @param host ホストが持つ GPU デバイス。{@code null} なら自前で作る
+     * @param host   ホストが持つ GPU デバイス。{@code null} なら {@code shared} か自前
+     * @param shared エンジンが持つ装置（{@link #openDevice} で開いたもの。描画器は壊さない）。{@code null} なら自前で作る（試験・計測）
      */
     record Request(int widthCss, int heightCss, float devicePixelRatio, FontResolver fonts,
-                   io.github.bulixengine.core.paint.resource.ImageProvider images, HostDevice host) {
+                   io.github.bulixengine.core.paint.resource.ImageProvider images, HostDevice host, GpuDevice shared) {
+
+        public Request(int widthCss, int heightCss, float devicePixelRatio, FontResolver fonts,
+                       io.github.bulixengine.core.paint.resource.ImageProvider images, HostDevice host) {
+            this(widthCss, heightCss, devicePixelRatio, fonts, images, host, null);
+        }
 
         /** ホストデバイスなし。3D ワールドは描画器へ渡さない（フレームの値が写しを持つ。M4-5b）。 */
         public Request(int widthCss, int heightCss, float devicePixelRatio, FontResolver fonts,
                        io.github.bulixengine.core.paint.resource.ImageProvider images) {
-            this(widthCss, heightCss, devicePixelRatio, fonts, images, null);
+            this(widthCss, heightCss, devicePixelRatio, fonts, images, null, null);
         }
     }
 }

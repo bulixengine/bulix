@@ -193,7 +193,7 @@ public final class VkDevice implements GpuDevice {
 
     public void waitIdle() {
         if (closed) return;
-        vk.vkDeviceWaitIdle(ctx.device);
+        ctx.deviceWaitIdle();
         completedSeq = submitSeq;
         for (int s = 0; s < ringSize; s++) {
             fenceSubmitted[s] = false;
@@ -419,7 +419,7 @@ public final class VkDevice implements GpuDevice {
     }
 
     void waitAllFrames() {
-        vk.vkDeviceWaitIdle(ctx.device);
+        ctx.deviceWaitIdle();
         Arrays.fill(fenceSubmitted, false);
         completedSeq = submitSeq;
         drainRetired();

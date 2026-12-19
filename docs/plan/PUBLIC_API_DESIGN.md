@@ -241,6 +241,13 @@ assertEquals(0, children.getLength());
 
 上の箇条の `Inspector.of(view)` と、M6f-2 から回したビューの間の GPU の装置の共有（今は各ビューの描画器が自分の装置を持ち、閉じるときに解放する）。
 
+**完了（2026-12-20）**
+- **診断の口**　`inspect.Inspector.of(view)`（試験中）。`element(handle)`（論理の側）は `ElementReport`: 選択子・border box・margin/border/padding の `BoxEdges`・包含ブロックを作る要素（CSS 2 §10.1 を算出スタイルで辿る）・断片（段組の列ごとの箱。1 つなら `getClientRects`）・掛かった組 `MatchedRule`（UA・ユーザー・作者のオリジン、`@layer`、`!important`、style 属性と表現の属性をカスケードが重ねる順）・宣言の名前ごとに勝った `Declaration`（書いた値と組の添字。後から重ねたショートハンドが消したロングハンドは入らない）・`LayerReport`（描く順の種類・`z-index`・変形・変形後の外接矩形〈`FrameSnapshot#bounds` と同じ〉・切り抜き・`clip-path`）。前の世代・外した要素・箱の無い要素は空、他のビューのハンドルは `IllegalArgumentException`。`profile`・`stages`・`resetStages`（段の時間）、`work`（確定したフレームの数・解き直した節・置き直した箱の合計）、`resources`。
+- **求めたときだけ**　規則は `core.css.CascadeTrace` が照合の結果をカスケードの順に開く（呼んだときだけ。組み立ては読まない）。段の計測器 `StageProfiler` をプロセスに 1 つの static（4 欄）からビューごとの実体にした（既定は無効。標本の輪は最初に記録したときに作る。描画の段はビューが `StandaloneHost#drawFrame` で、GPU の段は描画器へ渡した計測器で測る）。前は 2 つのビューを並べると段の時間が混ざった。MOD は全ての面で 1 つの計測器を分け合う（`InGameProfiler.PROFILER`）。
+- **GPU の装置**　GPU のビューは、エンジンが API ごとに 1 つ開く装置（`GpuBackendProvider#openDevice`。`common.EngineDevices`）の上に描画器を作り、描画器は装置を壊さない。エンジンは子のビューを閉じた後に装置を壊す。GL は見せない 1×1 の根のコンテキストで、ビューはこれと物を共有するコンテキストで描く。Vulkan は `VkContext` がそのまま装置で、キューへの送出・提示・`vkDeviceWaitIdle` を装置の鍵で直列にする（別々のスレッドの 2 つのビューが同じキューを使う）。ホストが渡した装置はこれまでどおりホストのもの。AUTO の後退（GL が開けなければ Vulkan）は装置を開くときに決める。
+- **試験**　`InspectorTest`（7）: カスケードの順と勝った宣言・ショートハンド・層・style 属性・`!important`、包含ブロックと列の断片、層と変形と切り抜き、ビューごとの段の時間と止めた後、組み直した量と資源、空・古い・他のビュー・Bulix の外のビュー、ワーカー方式の論理の側。`PipelineProfilingTest` にビューごとの計測器と包みの計測器。`EngineDevicesTest`（GL 3）: 2 つのビューで装置 1 つ・閉じても残る・エンジンを閉じると壊す・ソフトウェアは開かない。`VkSharedDeviceTest`（2）: 2 つのスレッドから同時に描く・描画器は装置を壊さない。
+- **残り**　行に分かれたインラインの箱の断片は今は外接矩形 1 つ（`getClientRects` と同じ）。保持を断った理由（`RetainRefusal`）はソフトウェアの描画器の内部で、口を出していない。MOD の台帳の 4C の 4 行（F12 の検査の重ね描き・段の時間・DPR）は、MOD のセッションが View になる [M6f-7](#m6f-7) へ移した。
+
 <a id="m6f-5"></a>
 
 ## M6f-5　標準 HTML/CSS の外側に拡張を置く

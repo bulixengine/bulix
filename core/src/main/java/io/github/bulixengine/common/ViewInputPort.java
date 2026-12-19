@@ -153,6 +153,12 @@ final class ViewInputPort implements ViewInput, Invalidation {
         if (!(element instanceof NodeHandle h) || h.view() != handles) throw new IllegalArgumentException("他のビューの要素のハンドル");
     }
 
+    /** 他のビューのハンドルを断り（{@link IllegalArgumentException}）、繋がったままならその節（{@code Inspector}。M6f-4C）。 */
+    HtmlNode liveOrRejectForeign(ElementHandle element) {
+        mine(element);
+        return live(element);
+    }
+
     /** ハンドルの節が今の文書に繋がったままなら、その節（論理の側だけ。{@code ViewElements#resolve} と同じ条件）。 */
     HtmlNode live(ElementHandle element) {
         if (!(element instanceof NodeHandle h) || h.view() != handles || h.documentGeneration() != view.ui().documentGeneration()) return null;

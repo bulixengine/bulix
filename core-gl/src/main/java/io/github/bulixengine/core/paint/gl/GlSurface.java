@@ -33,6 +33,13 @@ final class GlSurface implements GpuSurfaceHost {
     private boolean closed;
 
     /** 作った直後（このコンテキストが現在）の {@code platform} を受け、GL の物を作ってから前のコンテキストへ戻す。 */
+    /** GPU の実行時間を記録する計測器（ビューのもの。M6f-4C）。 */
+    private volatile StageProfiler profiler = StageProfiler.OFF;
+
+    void profiler(StageProfiler p) {
+        this.profiler = java.util.Objects.requireNonNull(p);
+    }
+
     GlSurface(GlPlatform platform) {
         this.platform = platform;
         this.gl = platform.gl();
@@ -95,7 +102,7 @@ final class GlSurface implements GpuSurfaceHost {
             long ns = gl.glGetQueryObjecti64(gpuQueries[i], GL_QUERY_RESULT);
             gpuQueryPending[i] = false;
             lastGpuMs = ns / 1e6;
-            StageProfiler.record(PipelineStage.GPU, ns);
+            profiler.record(PipelineStage.GPU, ns);
         }
     }
 

@@ -811,6 +811,16 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **途中で直したこと**　`paint(handle)` を引数の無い `invalidate()` と同じ論理の側の描き直しにしたら新しいフレームを確定していた（試験の「組み直さない」で落ちた）。描画の側の印だけを立てる `StandaloneHost#repaint` にした。試験の補助が全ての入力の結果を待つ形だったので、ワーカーを止めたまま入力を積む `ViewOwnershipTest` が待ち合って止まった。結果を返す口（ホイール・文字）だけ待つ形にした（旧い口も待たなかった）。
 - **検証**　`ViewInputTest` 10 本・入力の既存の試験・`:core:test` 全件・`:mod:test`・`costGate`・`memoryAndLatencyGate`。
 
+<a id="m6f-4c"></a>
+
+#### M6f-4C　診断と GPU の装置の共有（2026-12-20 完了）
+
+- **計測器**　`StageProfiler` の static の 4 欄（`STATS`・`ALLOC_START`〈`ThreadLocal`〉・`enabled`・`trackAllocations`）を実体の欄にし、`EngineView` が 1 つ持つ。`V3Frame`・`FragmentPipeline` は持ち主の計測器へ記録し、ビューに属さない描画は有効にできない `StageProfiler.OFF`。描画の段は `StandaloneHost#drawFrame` が測るので、`StandaloneHost` に描かせる計測（`CoreTrial`・`MemoryAndLatencyGate`）は包み `ProfilingRenderBackend` を外した（包みはビューを通さない計測の道具に残し、渡した計測器へ記録する）。
+- **規則の診断**　`MatchedRules` の欄は `core.css` の中にしか見えないので、同じパッケージの `CascadeTrace` がカスケードの `apply` と同じ順に組を開く（表現の属性・style 属性の通常と `!important` を挟む位置もカスケードと同じ）。勝った宣言はショートハンドの `subNames` で先のロングハンドを消す。
+- **装置**　`GpuBackends.create` を `openDevice` にし、AUTO の後退は装置を開くときに決める。ホストの装置は `providerFor(api)`。Vulkan の装置の待ちは `VkContext#deviceWaitIdle` 1 か所にまとめた（前は 6 か所が直に呼んでいた）。
+- **途中で直したこと**　`#a { margin-top }` を `.c { margin }` より弱いと思って書いた試験が落ちた（詳細度は `#a` が強い）。弱い `div { margin-top }` で確かめた。行に折り返したインラインの箱は `getClientRects` が外接矩形 1 つで、行ごとの断片は出せない（残りに書いた）。
+- **検証**　`InspectorTest` 7・`EngineDevicesTest` 3（GL の実機）・`VkSharedDeviceTest` 2（Vulkan の実機）・`:core:test` 全件・`:core-vulkan:test`・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

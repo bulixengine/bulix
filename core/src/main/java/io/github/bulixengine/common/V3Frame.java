@@ -37,6 +37,8 @@ import java.util.Objects;
  */
 final class V3Frame {
     private FragmentPipeline pipeline;
+    /** 段の時間の計測器（持ち主のビューのもの。M6f-4C）。 */
+    private StageProfiler profiler = StageProfiler.OFF;
     private SceneEmitter emitter;
     private StyleSheet sheet;
     private Map<String, String> env;
@@ -117,7 +119,7 @@ final class V3Frame {
             fresh.history(history);
             history = null;
             retire();
-            pipeline = new FragmentPipeline(fresh, session);
+            pipeline = new FragmentPipeline(fresh, session).profiler(profiler);
             pipeline.compiler().remembered(remembered);
             pipeline.compiler().stackingMotion(stacking);
             pipeline.compiler().images(images);
@@ -137,14 +139,25 @@ final class V3Frame {
         }
         if (fresh != null) fresh.history(null);
         SceneLayer prevRoot = scene != null ? scene.root : null;
-        long t0 = StageProfiler.begin(PipelineStage.PAINT_TREE);
+        long t0 = profiler.begin(PipelineStage.PAINT_TREE);
         scene = emitter.emit(frag, pipeline.boxRoot(), w, h, scroll != null ? scroll.offsets() : null);
-        StageProfiler.end(PipelineStage.PAINT_TREE, t0);
+        profiler.end(PipelineStage.PAINT_TREE, t0);
         settleAnchors(doc, w, h);
         return ledger == null || resized || scene.root != prevRoot || !onlyRestyleOrScroll(ledger);
     }
 
     /** ビューポートのスクロールバーを描くか（{@link io.github.bulixengine.core.paint.scene.DisplayScene#viewportScrollbars}。M8-23）。 */
+    /** 診断: {@code node} に掛かる規則（まだ組んでいなければ null。{@code Inspector}。M6f-4C）。 */
+    io.github.bulixengine.core.css.MatchedRules matchedRules(HtmlNode node) {
+        return pipeline != null ? pipeline.styles().matchedRules(node) : null;
+    }
+
+    /** 段の時間を {@code p} へ記録する（ビューが作ったときに 1 度）。 */
+    void profiler(StageProfiler p) {
+        this.profiler = java.util.Objects.requireNonNull(p);
+        if (pipeline != null) pipeline.profiler(p);
+    }
+
     private boolean viewportScrollbars = true;
 
     /** ビューポートのスクロールバーを描くかを決める（次にシーンを組むフレームから効く）。 */
@@ -207,10 +220,10 @@ final class V3Frame {
         remembered.putAll(keep);
         if (recalc == null) return;
         recalc.freeze();
-        long t0 = StageProfiler.begin(PipelineStage.PAINT_TREE);
+        long t0 = profiler.begin(PipelineStage.PAINT_TREE);
         LayoutFragment frag = pipeline.frame(doc.root, recalc, w, h);
         scene = emitter.emit(frag, pipeline.boxRoot(), w, h, scroll != null ? scroll.offsets() : null);
-        StageProfiler.end(PipelineStage.PAINT_TREE, t0);
+        profiler.end(PipelineStage.PAINT_TREE, t0);
     }
 
     /**
@@ -224,7 +237,7 @@ final class V3Frame {
         fonts = fontResolver;
         session = new LayoutSession(fontResolver);
         retire();
-        pipeline = new FragmentPipeline(new StyleSource(sheet, new InteractionState(), Map.of(), w, h, fontResolver), session);
+        pipeline = new FragmentPipeline(new StyleSource(sheet, new InteractionState(), Map.of(), w, h, fontResolver), session).profiler(profiler);
         pipeline.compiler().images(images);
         remembered.clear();
         keyframes = sheet != null ? sheet.keyframes : Map.of();

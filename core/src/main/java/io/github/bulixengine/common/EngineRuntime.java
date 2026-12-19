@@ -41,6 +41,8 @@ public final class EngineRuntime implements EnginePlatform.Engine {
     private final LayoutWorkers workers;
     private final EngineBudget budget;
     private final VideoDecoder videoDecoder;
+    /** GPU の装置（ビューの間で分け合う。M6f-4C）。 */
+    private final EngineDevices devices = new EngineDevices();
     /** 開いているビュー（作った順。閉じたビューは自分で抜ける）。 */
     private final List<EngineSurface> views = new ArrayList<>();
     private boolean closed;
@@ -59,6 +61,8 @@ public final class EngineRuntime implements EnginePlatform.Engine {
     ResourcePool pool() { return budget.pool(); }
 
     VideoDecoder videoDecoder() { return videoDecoder; }
+
+    EngineDevices devices() { return devices; }
 
     @Override
     public View createView(EnginePlatform.ViewSpec spec) {
@@ -121,6 +125,11 @@ public final class EngineRuntime implements EnginePlatform.Engine {
             } catch (RuntimeException e) {
                 if (failure == null) failure = e;
             }
+        }
+        try {
+            devices.close(); // 子のビューの描画器を全て閉じた後に、エンジンの装置を壊す
+        } catch (RuntimeException e) {
+            if (failure == null) failure = e;
         }
         workers.close();
         if (failure != null) throw failure;

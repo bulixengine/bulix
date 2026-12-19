@@ -8,7 +8,6 @@ import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.core.diag.PipelineStage;
 import io.github.bulixengine.core.diag.StageProfiler;
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.paint.ProfilingRenderBackend;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 
@@ -57,7 +56,7 @@ public final class CoreTrial {
         w.backend = s.backend().name().toLowerCase();
         w.warmup = s.coreWarmup();
         w.frames = s.frames();
-        RenderBackend profiled = new ProfilingRenderBackend(backend);
+        RenderBackend profiled = backend; // 描画の段はビューの計測器が StandaloneHost#drawFrame で測る（M6f-4C）
         BenchProbes probes = new BenchProbes();
         if (s.input() == Input.OPEN) runOpen(s, html, fonts, profiled, r, probes);
         else runSteady(s, html, fonts, profiled, gpuTimed, r, probes);
@@ -84,13 +83,13 @@ public final class CoreTrial {
         int updated = 0, skipped = 0, inputs = 0;
         for (int k = -s.coreWarmup(); k < n; k++) {
             if (k == 0) {
-                StageProfiler.reset();
-                StageProfiler.enable(true);
+                host.ui().profiler().reset();
+                host.ui().profiler().enable(true);
                 probes.start();
                 d.windowStart();
             }
-            long sl0 = k >= 0 ? StageProfiler.totalNanos(PipelineStage.BOX_TREE) + StageProfiler.totalNanos(PipelineStage.LAYOUT) : 0;
-            long dr0 = k >= 0 ? StageProfiler.totalNanos(PipelineStage.PAINT) : 0;
+            long sl0 = k >= 0 ? host.ui().profiler().totalNanos(PipelineStage.BOX_TREE) + host.ui().profiler().totalNanos(PipelineStage.LAYOUT) : 0;
+            long dr0 = k >= 0 ? host.ui().profiler().totalNanos(PipelineStage.PAINT) : 0;
             long st0 = host.ui().restyledNodes(), lb0 = host.ui().laidOutBoxes();
             clock.advanceMillis(16);
             long t0 = System.nanoTime();
@@ -103,8 +102,8 @@ public final class CoreTrial {
             d.track();
             if (drew) {
                 toSubmit[updated] = (t1 - t0) / 1e6;
-                styleLayout[updated] = (StageProfiler.totalNanos(PipelineStage.BOX_TREE) + StageProfiler.totalNanos(PipelineStage.LAYOUT) - sl0) / 1e6;
-                draw[updated] = (StageProfiler.totalNanos(PipelineStage.PAINT) - dr0) / 1e6;
+                styleLayout[updated] = (host.ui().profiler().totalNanos(PipelineStage.BOX_TREE) + host.ui().profiler().totalNanos(PipelineStage.LAYOUT) - sl0) / 1e6;
+                draw[updated] = (host.ui().profiler().totalNanos(PipelineStage.PAINT) - dr0) / 1e6;
                 styled[updated] = host.ui().restyledNodes() - st0;
                 laid[updated] = host.ui().laidOutBoxes() - lb0;
                 updated++;
@@ -113,9 +112,9 @@ public final class CoreTrial {
             }
         }
         probes.stop(n, r);
-        StageProfiler.enable(false);
+        host.ui().profiler().enable(false);
         if (gpuTimed) {
-            for (StageProfiler.StageStats st : StageProfiler.snapshot()) {
+            for (StageProfiler.StageStats st : host.ui().profiler().snapshot()) {
                 if (st.stage() != PipelineStage.GPU || st.count() == 0) continue;
                 Segment g = Segment.meanOnly(Kinds.GPU, st.meanMs(), (int) st.count());
                 g.p50 = st.p50Ms();

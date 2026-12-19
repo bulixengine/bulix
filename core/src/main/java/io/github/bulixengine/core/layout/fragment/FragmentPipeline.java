@@ -30,8 +30,16 @@ public final class FragmentPipeline {
     private final BoxTreeCompiler compiler;
     private final FragmentLayout layout;
     private BoxNode boxRoot;
+    /** 段の時間の計測器（ビューの。M6f-4C）。 */
+    private StageProfiler profiler = StageProfiler.OFF;
     /** 診断: 解き直した節（要素と文字の節）と、整形し直した箱の数の累計（計測が 1 フレームの差を取る。M8-14）。 */
     private long restyledNodes, laidOutBoxes;
+
+    /** 段の時間を {@code p} へ記録する（ビューの計測器）。 */
+    public FragmentPipeline profiler(StageProfiler p) {
+        this.profiler = java.util.Objects.requireNonNull(p);
+        return this;
+    }
 
     public FragmentPipeline(StyleSource styles, LayoutSession session) {
         this.styles = styles;
@@ -43,6 +51,11 @@ public final class FragmentPipeline {
      * スタイルの解き方を差し替える（ビューポートの大きさの変化）。次のフレームは全ての要素を解き直すが、箱の木は前回と照合して値が同じ箱を
      * 前回の参照のまま使い（{@link BoxTreeCompiler#restyleWith}）、整形は前回の断片木をキャッシュにする（制約が同じ部分木は整形しない）。
      */
+    /** 今のスタイルの出どころ。 */
+    public StyleSource styles() {
+        return styles;
+    }
+
     public void restyleWith(StyleSource styles) {
         this.styles = styles;
         compiler.restyleWith(styles);
@@ -83,12 +96,12 @@ public final class FragmentPipeline {
     /** 1 フレーム。{@code ledger} は凍結済みの台帳（null なら全体を作り直す）。 */
     public LayoutFragment frame(HtmlNode domRoot, ChangeLedger ledger, int viewportW, int viewportH) {
         if (styles.sheet() != null) layout.session().positionTryRules(styles.sheet().positionTryRules);
-        long t0 = StageProfiler.begin(PipelineStage.BOX_TREE);
+        long t0 = profiler.begin(PipelineStage.BOX_TREE);
         boxRoot = compiled(compiler.compile(domRoot, ledger));
-        StageProfiler.end(PipelineStage.BOX_TREE, t0);
-        long t1 = StageProfiler.begin(PipelineStage.LAYOUT);
+        profiler.end(PipelineStage.BOX_TREE, t0);
+        long t1 = profiler.begin(PipelineStage.LAYOUT);
         LayoutFragment f = laidOut(layout.layout(boxRoot, viewportW, viewportH));
-        StageProfiler.end(PipelineStage.LAYOUT, t1);
+        profiler.end(PipelineStage.LAYOUT, t1);
         if (!styles.usesContainers()) return f;
         for (int pass = 0; pass < MAX_CONTAINER_PASSES; pass++) {
             List<HtmlNode> changed = new ArrayList<>();

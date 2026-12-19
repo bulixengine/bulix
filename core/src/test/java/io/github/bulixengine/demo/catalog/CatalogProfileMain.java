@@ -28,6 +28,9 @@ import java.util.Locale;
  * </pre>
  */
 public final class CatalogProfileMain {
+
+    /** 測るビューに渡す計測器（M6f-4C で計測器がビューごとになった。描画の段はビューが StandaloneHost#drawFrame で測るので、包みは記録しない）。 */
+    static final StageProfiler PROFILER = new StageProfiler();
     private CatalogProfileMain() { }
 
     static final int W = 1280, H = 800;
@@ -42,7 +45,7 @@ public final class CatalogProfileMain {
         boolean gl = args.length > 2 && args[2].equals("gl");
         String html = Files.readString(Path.of("core/demo/resources/catalog/catalog.html"), StandardCharsets.UTF_8);
         if (Boolean.getBoolean("catalog.notransition")) html = html.replace(" transition: transform .15s, box-shadow .15s;", "");
-        StageProfiler.enable(true);
+        PROFILER.enable(true);
         if (scenario.equals("open")) {
             open(html, frames);
         } else {
@@ -55,11 +58,12 @@ public final class CatalogProfileMain {
         for (int i = 0; i < rounds; i++) {
             long t0 = System.nanoTime();
             StandaloneHost view = new StandaloneHost(html, W, H);
+            view.ui().useProfiler(PROFILER); // 計測器はビューごと（M6f-4C）
             CatalogApp.wire(view);
             try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f);
-                 RenderBackend backend = new ProfilingRenderBackend(cpu)) {
+                 RenderBackend backend = new ProfilingRenderBackend(cpu, StageProfiler.OFF)) {
                 view.clock(new Clock.Manual(1_000_000_000L));
-                if (i == rounds - 1) StageProfiler.reset();
+                if (i == rounds - 1) PROFILER.reset();
                 view.frame(1000, backend, true);
                 ms[i] = (System.nanoTime() - t0) / 1e6;
             } finally {
@@ -67,18 +71,19 @@ public final class CatalogProfileMain {
             }
             System.out.printf(Locale.ROOT, "open round %d: %.1f ms%n", i, ms[i]);
         }
-        System.out.println(StageProfiler.report());
+        System.out.println(PROFILER.report());
         System.out.printf(Locale.ROOT, "CATALOG open first=%.1f ms median(rest)=%.1f ms%n", ms[0],
                 rounds > 1 ? median(Arrays.copyOfRange(ms, 1, rounds)) : ms[0]);
     }
 
     private static void frames(String html, String scenario, int frames, boolean gl) {
         StandaloneHost view = new StandaloneHost(html, W, H);
+        view.ui().useProfiler(PROFILER); // 計測器はビューごと（M6f-4C）
         CatalogApp.wire(view);
         Clock.Manual clock = new Clock.Manual(1_000_000_000L);
         view.clock(clock);
         try (RenderBackend raw = gl ? io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(W, H, 1f) : new SoftwareRenderBackend(W, H, 1f);
-             RenderBackend backend = new ProfilingRenderBackend(raw)) {
+             RenderBackend backend = new ProfilingRenderBackend(raw, StageProfiler.OFF)) {
             view.frame(clock.millis(), backend, true);
             if (!Boolean.getBoolean("catalog.nopointer")) view.mouseMove(700, 300); // カードの格子の上（ヘッダー・横の欄の外）
             int warm = Math.max(60, frames / 4);
@@ -88,7 +93,7 @@ public final class CatalogProfileMain {
             int[] kinds = new int[3];
             int drawn = 0, rebuilt = 0, animating = 0;
             for (int i = -warm; i < frames; i++) {
-                if (i == 0) StageProfiler.reset();
+                if (i == 0) PROFILER.reset();
                 long before = count(PipelineStage.BOX_TREE);
                 if (scenario.equals("scroll")) {
                     // 端に着いたら先頭へ戻す（デモでホイールを回し続ける形）
@@ -113,7 +118,7 @@ public final class CatalogProfileMain {
             for (double v : ms) sum += v;
             double[] s = ms.clone();
             Arrays.sort(s);
-            System.out.println(StageProfiler.report());
+            System.out.println(PROFILER.report());
             System.out.printf(Locale.ROOT, "CATALOG %s frames=%d drawn=%d rebuilt=%d animating=%d mean=%.2f p50=%.2f p95=%.2f p99=%.2f max=%.2f ms%n",
                     scenario, frames, drawn, rebuilt, animating, sum / frames, s[frames / 2], s[(int) (frames * 0.95)],
                     s[Math.min(frames - 1, (int) Math.ceil(frames * 0.99) - 1)], s[frames - 1]);
@@ -131,7 +136,7 @@ public final class CatalogProfileMain {
     }
 
     private static long count(PipelineStage stage) {
-        for (StageProfiler.StageStats s : StageProfiler.snapshot()) if (s.stage() == stage) return s.count();
+        for (StageProfiler.StageStats s : PROFILER.snapshot()) if (s.stage() == stage) return s.count();
         return 0;
     }
 

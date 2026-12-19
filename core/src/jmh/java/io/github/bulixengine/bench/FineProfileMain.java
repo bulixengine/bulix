@@ -33,6 +33,9 @@ import java.util.List;
  * （標本を仕事の種類に分ける {@link PaintSampleCategories}）。
  */
 public final class FineProfileMain {
+
+    /** 測るビューに渡す計測器（M6f-4C で計測器がビューごとになった。描画の段はビューが StandaloneHost#drawFrame で測るので、包みは記録しない）。 */
+    static final StageProfiler PROFILER = new StageProfiler();
     private FineProfileMain() { }
 
     /**
@@ -116,7 +119,7 @@ public final class FineProfileMain {
             default -> new NullBackend();
         }) {
             // 描画バックエンド呼び出し（CPU 側の描画・GL 送出・索引走査を含む）を PAINT 段として計るため包む。種別判定は raw で行う
-            RenderBackend backend = new io.github.bulixengine.core.paint.ProfilingRenderBackend(raw);
+            RenderBackend backend = new io.github.bulixengine.core.paint.ProfilingRenderBackend(raw, StageProfiler.OFF);
             // -Dprofile.gpuTime=true: GL のタイマークエリで GPU の時間を GPU の段へ記録する（数フレーム遅れて届く。M3d-10）
             if (Boolean.getBoolean("profile.gpuTime")) {
                 boolean on = switch (raw) {
@@ -179,9 +182,9 @@ public final class FineProfileMain {
                         flushes0 = gpuBackend.cpuOverlayFlushCount();
                         draws0 = gpuBackend.drawCallCount();
                     }
-                    StageProfiler.reset();
-                    StageProfiler.trackAllocations(Boolean.getBoolean("profile.stagealloc"));
-                    StageProfiler.enable(true);
+                    PROFILER.reset();
+                    PROFILER.trackAllocations(Boolean.getBoolean("profile.stagealloc"));
+                    PROFILER.enable(true);
                 }
                 long a0 = mx.getThreadAllocatedBytes(tid);
                 long t0 = System.nanoTime();
@@ -204,7 +207,7 @@ public final class FineProfileMain {
                 topHits.entrySet().stream().sorted((a, b) -> b.getValue()[0] - a.getValue()[0]).limit(16).forEach(e -> System.out.println("  TOP " + e.getValue()[0] + " " + e.getKey()));
                 inclHits.entrySet().stream().filter(e -> e.getKey().contains("nishiyu")).sorted((a, b) -> b.getValue()[0] - a.getValue()[0]).limit(45).forEach(e -> System.out.println("  INC " + e.getValue()[0] + " " + e.getKey()));
             }
-            StageProfiler.enable(false);
+            PROFILER.enable(false);
             if (gpuBackend != null) {
                 io.github.bulixengine.core.paint.port.GpuCoverage.enable(false);
                 // GPU 被覆率 = 受理 ÷ 全図形。CPU 層へ落ちた図形は種別ヒストグラムで多い順に出す
@@ -258,9 +261,9 @@ public final class FineProfileMain {
                     throw new IllegalStateException(e);
                 }
             }
-            System.out.print(StageProfiler.report());
+            System.out.print(PROFILER.report());
             double stageTotal = 0;
-            for (StageProfiler.StageStats st : StageProfiler.snapshot()) {
+            for (StageProfiler.StageStats st : PROFILER.snapshot()) {
                 // GPU 段は数フレーム遅れて届くタイマークエリで CPU フレーム時間と重複するため合算しない
                 if (st.stage() != io.github.bulixengine.core.diag.PipelineStage.GPU) stageTotal += st.totalMs();
             }
@@ -279,7 +282,9 @@ public final class FineProfileMain {
     }
 
     private static StandaloneHost newView(String html) {
-        return new StandaloneHost(html, VW, VH, FONTS);
+        StandaloneHost h = new StandaloneHost(html, VW, VH, FONTS);
+        h.ui().useProfiler(PROFILER); // 計測器はビューごと（M6f-4C）。開き直すビューも同じ表へ
+        return h;
     }
 
     /** 1 フレームぶんの変化を起こして、1 フレーム進める。描いたら true。 */

@@ -242,6 +242,32 @@ To route a press between the UI and a game without waiting for the logic side, r
 
 ---
 
+## 🔍 Inspecting a View
+
+`Inspector.of(view)` (package `io.github.bulixengine.inspect`, experimental) reads diagnostics on demand only; nothing is scanned or timed while you do not ask:
+
+```java
+import io.github.bulixengine.inspect.*;
+
+try (View view = BulixEngine.html("<style>p { color: red } .note { color: blue }</style><p class='note' id='n'>hi</p>").size(200, 100).build()) {
+    view.frame(0, true);
+    Inspector inspector = Inspector.of(view);
+    ElementHandle p = view.elements().handle(view.window().getDocument().getElementById("n"));
+    inspector.element(p).ifPresent(r -> {
+        System.out.println(r.selector() + " " + r.borderBox().getWidth());       // p#n.note and the border-box width
+        System.out.println(r.declarations().get("color").value());               // blue (the winning declaration)
+        r.rules().forEach(m -> System.out.println(m.origin() + " " + m.selector())); // the matched rules, in cascade order
+    });
+    inspector.profile(true);   // per-view stage timings from now on
+    view.frame(16, true);
+    inspector.stages().forEach(t -> System.out.println(t.stage() + " " + t.meanMs() + " ms"));
+}
+```
+
+GPU views of one `BulixEngine` share a single device that the engine owns and releases after its views; a device passed with `hostDevice(...)` stays the host's.
+
+---
+
 ## 🎯 Scope and Design Boundaries
 
 Bulix (`:core`) is purpose-built as an **in-process embedded UI engine** (e.g., game HUDs, desktop tool panels, diagnostics dashboards, reactive forms), NOT a full-featured web browser.

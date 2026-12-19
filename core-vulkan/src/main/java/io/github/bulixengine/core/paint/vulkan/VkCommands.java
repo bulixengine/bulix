@@ -17,8 +17,11 @@ final class VkCommands {
     private final VkStack stack;
     private final long device;
     private final long queue;
+    /** 装置のキューの鍵（{@link VkContext#queueLock}）。 */
+    private final Object queueLock;
 
     VkCommands(VkContext ctx, VkStack stack) {
+        this.queueLock = ctx.queueLock;
         this.vk = ctx.vk;
         this.stack = stack;
         this.device = ctx.device;
@@ -73,7 +76,9 @@ final class VkCommands {
             }
             MemorySegment pFence = s.longs(fence);
             vk.vkResetFences(device, 1, pFence.address());
-            VkContext.vkCheck(vk.vkQueueSubmit(queue, 1, si.address(), fence), "vkQueueSubmit");
+            synchronized (queueLock) {
+                VkContext.vkCheck(vk.vkQueueSubmit(queue, 1, si.address(), fence), "vkQueueSubmit");
+            }
         }
     }
 

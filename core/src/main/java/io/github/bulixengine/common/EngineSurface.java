@@ -49,7 +49,7 @@ import org.jetbrains.annotations.ApiStatus;
  * はここで捨てる。閉じた後は寿命の通知・{@link #post} の仕事・フレームを動かさない。</p>
  */
 @ApiStatus.Internal
-public final class EngineSurface implements View {
+public final class EngineSurface implements View, io.github.bulixengine.inspect.InspectableView {
 
     /** 文書の Window へ差し込むタイマーの口（論理の側だけ。ビューの時計で動く）。 */
     private final DomWindow.Host timerHost = new DomWindow.Host() {
@@ -159,7 +159,7 @@ public final class EngineSurface implements View {
         FontResolver fonts = ViewSetup.fonts(s, registry);
         ImageProvider images = ViewSetup.images(s, engine.videoDecoder());
         GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
-        ViewSetup.BackendFactory f = ViewSetup.backends(s, fonts, images, gpuProvider);
+        ViewSetup.BackendFactory f = ViewSetup.backends(s, fonts, images, gpuProvider, engine.devices());
         RenderBackend backend = f.create(s.width(), s.height(), s.devicePixelRatio());
         LogicLoop loop = s.workerThread() ? LogicLoop.worker("bulix-view-logic") : new LogicLoop(LogicLoop.CALLER);
         try {
@@ -169,6 +169,7 @@ public final class EngineSurface implements View {
             // 最初の文書は時計・スクリプトの口・Window の口を結んでから入れる（スクリプトは解析の途中で Window のタイマーを使う。M6f-3C）
             StandaloneHost view = new StandaloneHost(null, s.width(), s.height(), s.devicePixelRatio(), fonts, loop).images(images);
             if (clock != null) view.clock(clock);
+            backend.profiler(view.ui().profiler());
             view.ui().scripts(s.scripts());
             EngineSurface surface = new EngineSurface(engine, s, context, registry, view, f, gpuProvider, backend, images, clock);
             view.onDocumentAttached(surface::documentAttached);
@@ -232,6 +233,35 @@ public final class EngineSurface implements View {
     }
 
     /** 論理の側だけの入口の条件（M6f-2）。 */
+    /** 診断の口（作るのは最初に求めたとき。M6f-4C）。 */
+    private volatile ViewInspector inspector;
+
+    @Override
+    public io.github.bulixengine.inspect.Inspector inspector() {
+        ViewInspector i = inspector;
+        if (i == null) {
+            synchronized (this) {
+                if (inspector == null) inspector = new ViewInspector(this, view, input, this::resourceUsage);
+                i = inspector;
+            }
+        }
+        return i;
+    }
+
+    /** このビューを作ったエンジン（試験が装置の共有を見る）。 */
+    EngineRuntime runtime() {
+        return engine;
+    }
+
+    /** 今の文書の節のハンドル（論理の側。{@code Inspector}）。 */
+    io.github.bulixengine.host.ElementHandle handleOf(io.github.bulixengine.core.dom.node.HtmlNode n) {
+        return new NodeHandle(handles, view.ui().documentGeneration(), n.nodeId(), n);
+    }
+
+    void requireLogicSide(String what) {
+        requireLogic(what);
+    }
+
     private void requireLogic(String what) {
         if (!loop.mayTouchLogic()) {
             throw new IllegalStateException(what + " は論理の側から呼ぶ（ワーカー方式では view.post(window -> …) の中）");
@@ -333,6 +363,7 @@ public final class EngineSurface implements View {
         if (closed.get() || width == w && height == h) return;
         RenderBackend next = in(() -> factory.create(width, height, view.devicePixelRatio()));
         next.account(budget.open("view"));
+        next.profiler(view.ui().profiler());
         RenderBackend old = backend;
         backend = next;
         w = width;

@@ -1,5 +1,7 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.core.diag.StageProfiler;
+
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.ChangeKind;
 import io.github.bulixengine.core.dom.node.ChangeLedger;
@@ -71,6 +73,8 @@ public final class EngineView implements AutoCloseable {
     Document document;
     /** このビューの 1 フレームの組み立て（箱の木 → 断片木 → シーン。状態はこのビューに閉じる）。 */
     final V3Frame v3 = new V3Frame();
+    /** このビューの段の時間の計測器（既定は無効。公開の口は {@code Inspector.of(view)}。M6f-4C）。 */
+    private StageProfiler profiler = new StageProfiler();
     private int rootW = 854;
     private int rootH = 480;
     /** 1 CSS px あたりのデバイスピクセル（{@code @media (resolution)} が見る値）。 */
@@ -157,6 +161,18 @@ public final class EngineView implements AutoCloseable {
         interactionState.bindStyleLookup(v3::styleOf); // CSSOM の算出スタイルは箱の木から
         interactionState.bindClock(() -> clock.millis()); // イベントの時刻もビューの時計で読む（差し替えに追従する）
         v3.images(io.github.bulixengine.core.box.ViewImages.of(this::imageSize, this::svgImage, this::imagePixels));
+        v3.profiler(profiler);
+    }
+
+    /** このビューの段の時間の計測器。 */
+    public StageProfiler profiler() {
+        return profiler;
+    }
+
+    /** 段の時間を {@code p} へ記録する（複数のビューを 1 つの表で見るホストが同じ実体を渡す。作ってすぐ、論理の側から）。 */
+    public void useProfiler(StageProfiler p) {
+        this.profiler = Objects.requireNonNull(p, "profiler");
+        v3.profiler(p);
     }
 
     // 持ち物の読み口: ホストのフック・3D のワールド・DOM を書く口・タイマーの登録簿（requestAnimationFrame / setTimeout）・購読と
@@ -266,6 +282,9 @@ public final class EngineView implements AutoCloseable {
 
     /** 今の文書の世代（文書を入れるたびに 1 つ進む。最初の文書が 1。文書が無ければ 0）。論理の側の値（M6f-4）。 */
     public long documentGeneration() { return documentGeneration; }
+
+    /** 確定したフレームの数（最後に確定したフレームの番号。論理の側。M6f-4C）。 */
+    public long committedFrames() { return committedFrames; }
 
     /** 最後に確定したフレーム（まだ無ければ null）。どのスレッドからでも読める（M3f-6）。 */
     public RenderFrame committedFrame() { return committed; }
@@ -406,6 +425,11 @@ public final class EngineView implements AutoCloseable {
     /** シーン内の要素 {@code node} の解決済み位置・大きさ（無ければ null）。 */
     public SceneLocation locate(HtmlNode node) {
         return BoxLayoutQuery.locate(v3.scene(), propertyTrees(), node);
+    }
+
+    /** 要素の層の全部（段組の列ごとの断片。無ければ空）。 */
+    public java.util.List<SceneLocation> locateAll(HtmlNode node) {
+        return BoxLayoutQuery.locateAll(v3.scene(), propertyTrees(), node);
     }
 
     /** DOM の {@code id} 属性（または節の鍵）が {@code id} の要素の、シーンの上の解決済みの位置・大きさ（無ければ null）。 */

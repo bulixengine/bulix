@@ -124,7 +124,9 @@ public final class VkSwapchain implements AutoCloseable {
             putInt(pi, VkPresentInfoKHR.swapchainCount, 1);
             putPtr(pi, VkPresentInfoKHR.pSwapchains, s.longs(swapchain));
             putPtr(pi, VkPresentInfoKHR.pImageIndices, s.ints(idx));
-            pres = vk.vkQueuePresentKHR(ctx.graphicsQueue, pi.address());
+            synchronized (ctx.queueLock) {
+                pres = vk.vkQueuePresentKHR(ctx.graphicsQueue, pi.address());
+            }
         }
         // blit 用コマンドプールが VkDevice 側リングと共有されるため、presentFence 完了を待機して再利用を安全化
         device.commands().waitFence(presentFence, FENCE_TIMEOUT_NS, "vkWaitForFences(present)");
@@ -191,7 +193,7 @@ public final class VkSwapchain implements AutoCloseable {
 
     private void dropBand() {
         if (band == null) return;
-        vk.vkDeviceWaitIdle(ctx.device); // 前の提示の写しが読み終えてから
+        ctx.deviceWaitIdle(); // 前の提示の写しが読み終えてから
         band.pixels().destroy(ctx);
         band = null;
     }
@@ -199,7 +201,7 @@ public final class VkSwapchain implements AutoCloseable {
     /** 指定サイズに合わせてスワップチェーンを再構築する。 */
     public void recreate(int reqWidth, int reqHeight) {
         if (closed) return;
-        vk.vkDeviceWaitIdle(ctx.device);
+        ctx.deviceWaitIdle();
         destroyRenderFinishedSems();
         long oldSwapchain = swapchain;
         try (VkStack s = stack.push()) {
@@ -346,7 +348,7 @@ public final class VkSwapchain implements AutoCloseable {
     public void close() {
         if (closed) return;
         closed = true;
-        vk.vkDeviceWaitIdle(ctx.device);
+        ctx.deviceWaitIdle();
         destroyRenderFinishedSems();
         dropBand();
         if (captureBuffer != null) captureBuffer.destroy(ctx);

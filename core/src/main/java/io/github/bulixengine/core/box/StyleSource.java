@@ -104,6 +104,11 @@ public final class StyleSource {
     }
 
     public StyleSheet sheet() { return sheet; }
+
+    /** 診断: {@code node} に掛かる規則を、今の状態（ホバー・フォーカス・容器）で照らし直す（{@code Inspector}。フレームは読まない。M6f-4C）。 */
+    public io.github.bulixengine.core.css.MatchedRules matchedRules(HtmlNode node) {
+        return StyleResolver.matchElement(node, sheet, scope);
+    }
     public int viewportW() { return viewportW; }
     public int viewportH() { return viewportH; }
     /** 画像の候補を選ぶ DPR（1 CSS px の画素数。M9-3B ②）。 */

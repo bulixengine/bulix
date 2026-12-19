@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * {@code VK_EXT_debug_utils} でエラー／警告件数を捕捉する。関数は {@link VkLoader} がローダから引いた {@link VkFunctions} で呼ぶ。
  * 窓へ出すときは面の拡張（{@link #win32SurfaceExtensions()}）付きで作り、{@link #createWin32Surface} で窓の面を作る。</p>
  */
-public final class VkContext implements AutoCloseable {
+public final class VkContext implements io.github.bulixengine.core.paint.gpu.GpuDevice {
     private static final String VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation";
     private static final String PORTABILITY_SUBSET = "VK_KHR_portability_subset";
     /** {@code VK_MAKE_API_VERSION(0, 1, 1, 0)}。 */
@@ -69,9 +69,14 @@ public final class VkContext implements AutoCloseable {
     private final AtomicInteger validationErrorCount = new AtomicInteger();
     private final List<String> validationMessages = new CopyOnWriteArrayList<>();
     private final List<Long> surfaces = new ArrayList<>();
-    private boolean closed;
+    private volatile boolean closed;
     /** false: ホストから借りたハンドル（{@link #adopt}）。{@link #close} は破棄しない。 */
     private final boolean ownsHandles;
+    /**
+     * キューへの送出・提示・装置の待ちを直列にする鍵（Vulkan はキューと {@code vkDeviceWaitIdle} に外からの同期を求める。エンジンの
+     * 1 つの装置を複数のビューが別々のスレッドから使う。M6f-4C）。
+     */
+    final Object queueLock = new Object();
 
     /** ホストが作った Vulkan のハンドルを借りる（A14）。インスタンス・デバイスはホストのもので、{@link #close} は破棄しない。 */
     private VkContext(long instanceHandle, long physicalDeviceHandle, long deviceHandle, int queueFamily, long queueHandle) {
@@ -126,6 +131,13 @@ public final class VkContext implements AutoCloseable {
      */
     public static VkContext adopt(long instance, long physicalDevice, long device, int queueFamily, long queue) {
         return new VkContext(instance, physicalDevice, device, queueFamily, queue);
+    }
+
+    /** 装置の全ての仕事を待つ（キューを使う他のスレッドと直列に）。 */
+    void deviceWaitIdle() {
+        synchronized (queueLock) {
+            vk.vkDeviceWaitIdle(device);
+        }
     }
 
     /** ホストへ渡す・テストが比べるためのネイティブハンドル。 */
@@ -506,11 +518,21 @@ public final class VkContext implements AutoCloseable {
     }
 
     @Override
+    public io.github.bulixengine.core.paint.gpu.GpuApiKind api() {
+        return io.github.bulixengine.core.paint.gpu.GpuApiKind.VULKAN;
+    }
+
+    /** 壊したか（{@link #close} の後。エンジンの装置が閉じたかを試験が見る）。 */
+    public boolean isClosed() {
+        return closed;
+    }
+
+    @Override
     public void close() {
         if (closed) return;
         closed = true;
         if (ownsHandles) { // ホストのデバイス・インスタンスは壊さない（待ちも呼び出し側の VkDevice.close が済ませている）
-            vk.vkDeviceWaitIdle(device);
+            deviceWaitIdle();
             vk.vkDestroyDevice(device, 0L);
             for (long s : surfaces) vk.vkDestroySurfaceKHR(instance, s, 0L);
             if (debugMessenger != 0L) vk.vkDestroyDebugUtilsMessengerEXT(instance, debugMessenger, 0L);

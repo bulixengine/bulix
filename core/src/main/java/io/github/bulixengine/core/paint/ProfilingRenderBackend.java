@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * 任意の {@link RenderBackend} を包み、{@link #render} の所要を {@link PipelineStage#PAINT} に記録する。
- * 描画結果には何も足さない（全部を委譲する）。{@link StageProfiler} が無効なら時計も読まない。
+ * 描画結果には何も足さない（全部を委譲する）。渡した {@link StageProfiler} が無効なら時計も読まない。
  *
  * <p>GPU 版では {@code render} は命令の発行までで、GPU の実行時間は含まない。
  * GPU 側は {@code GlRenderBackend#enableGpuTiming} が {@link PipelineStage#GPU} に別に記録する。
@@ -17,9 +17,12 @@ import java.util.List;
 public final class ProfilingRenderBackend implements RenderBackend {
 
     private final RenderBackend delegate;
+    private final StageProfiler profiler;
 
-    public ProfilingRenderBackend(RenderBackend delegate) {
+    /** {@code delegate} の描画の所要を {@code profiler} に記録する。 */
+    public ProfilingRenderBackend(RenderBackend delegate, StageProfiler profiler) {
         this.delegate = java.util.Objects.requireNonNull(delegate);
+        this.profiler = java.util.Objects.requireNonNull(profiler);
     }
 
     /** 包んでいる実体。 */
@@ -34,11 +37,11 @@ public final class ProfilingRenderBackend implements RenderBackend {
 
     @Override
     public void render(PreparedFrame frame) {
-        long t0 = StageProfiler.begin(PipelineStage.PAINT);
+        long t0 = profiler.begin(PipelineStage.PAINT);
         try {
             delegate.render(frame);
         } finally {
-            StageProfiler.end(PipelineStage.PAINT, t0);
+            profiler.end(PipelineStage.PAINT, t0);
         }
     }
 

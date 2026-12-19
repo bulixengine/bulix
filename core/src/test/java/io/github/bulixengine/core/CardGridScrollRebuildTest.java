@@ -11,7 +11,6 @@ import io.github.bulixengine.core.paint.PreparedFrame;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -36,19 +35,12 @@ class CardGridScrollRebuildTest {
     private static final int FLASHED = 6;
     private static String html;
 
-    private boolean profilerWas;
 
     @BeforeEach
     void profileBoxTree() {
-        profilerWas = StageProfiler.enabled();
-        StageProfiler.enable(true);
         if (html == null) html = MemoryAndLatencyGate.cardGrid(3000);
     }
 
-    @AfterEach
-    void restoreProfiler() {
-        StageProfiler.enable(profilerWas);
-    }
 
     /** 60Hz: 補間が動いていないスクロールのフレームは 1 つも作り直さない。作り直すのはタイマーの後の補間の間だけ。 */
     @Test
@@ -95,6 +87,7 @@ class CardGridScrollRebuildTest {
      */
     private static Run scroll(long stepMs, int frames, String doc) {
         StandaloneHost view = new StandaloneHost(doc, W, H, FontResolver.FALLBACK);
+        view.ui().profiler().enable(true);
         Clock.Manual clock = new Clock.Manual(1_000_000_000L);
         view.clock(clock);
         try (RenderBackend backend = new NullBackend()) {
@@ -128,9 +121,9 @@ class CardGridScrollRebuildTest {
                 view.input().scrolling().glide(100, 100, 0, -1); // 窓のホイールと同じ減速するスクロール（ポインタは動かさない）
                 clock.advanceMillis(stepMs);
                 timerRan[0] = false;
-                long before = boxTreeBuilds();
+                long before = boxTreeBuilds(view);
                 view.frame(clock.millis(), backend, true);
-                boolean rebuilt = boxTreeBuilds() > before;
+                boolean rebuilt = boxTreeBuilds(view) > before;
                 boolean caused = runningBefore || timerRan[0];
                 r.frames++;
                 if (timerRan[0]) r.timerFrames++;
@@ -146,8 +139,8 @@ class CardGridScrollRebuildTest {
         }
     }
 
-    private static long boxTreeBuilds() {
-        for (StageProfiler.StageStats s : StageProfiler.snapshot()) if (s.stage() == PipelineStage.BOX_TREE) return s.count();
+    private static long boxTreeBuilds(StandaloneHost view) {
+        for (StageProfiler.StageStats s : view.ui().profiler().snapshot()) if (s.stage() == PipelineStage.BOX_TREE) return s.count();
         return 0;
     }
 
