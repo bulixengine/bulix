@@ -445,7 +445,7 @@ MutationObserverInit#isCharacterData() | MutationObserverInit.characterData | in
 MutationObserverInit#isCharacterDataOldValue() | MutationObserverInit.characterDataOldValue | init.characterDataOldValue | → boolean | ObserverOptionsTest | -
 MutationObserverInit#isChildList() | MutationObserverInit.childList | init.childList | → boolean | ObserverOptionsTest | -
 MutationObserverInit#isSubtree() | MutationObserverInit.subtree | init.subtree | → boolean | ObserverOptionsTest | -
-MutationObserverInit#setAttributeFilter(Set) | MutationObserverInit.attributeFilter | { attributeFilter: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | -
+MutationObserverInit#setAttributeFilter(List) | MutationObserverInit.attributeFilter | { attributeFilter: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | -
 MutationObserverInit#setAttributeOldValue(boolean) | MutationObserverInit.attributeOldValue | { attributeOldValue: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | -
 MutationObserverInit#setAttributes(boolean) | MutationObserverInit.attributes | { attributes: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | -
 MutationObserverInit#setCharacterData(boolean) | MutationObserverInit.characterData | { characterData: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | -
@@ -652,6 +652,7 @@ Window#newIntersectionObserver(IntersectionObserverCallback) | new IntersectionO
 Window#newIntersectionObserver(IntersectionObserverCallback,IntersectionObserverInit) | new IntersectionObserver() | new IntersectionObserver(callback, init) | 新しい IntersectionObserver（この Window の文書に属する） | MovedMemberHomesTest | IDL のコンストラクター new IntersectionObserver() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
 Window#newMutationObserver(MutationCallback) | new MutationObserver() | new MutationObserver(callback) | 新しい MutationObserver（この Window の文書に属する） | MovedMemberHomesTest | IDL のコンストラクター new MutationObserver() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）
 Window#newResizeObserver(ResizeObserverCallback) | new ResizeObserver() | new ResizeObserver(callback) | 新しい ResizeObserver（この Window の文書に属する） | MovedMemberHomesTest | IDL のコンストラクター new ResizeObserver() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）
+Window#queueMicrotask(Runnable) | Window.queueMicrotask() | window.queueMicrotask(callback) | → undefined | TaskOrderContractTest | VoidFunction の関数は Runnable（IDL では WindowOrWorkerGlobalScope の mixin のメンバー。Java の Window は mixin を分けない）
 Window#requestAnimationFrame(FrameRequestCallback) | Window.requestAnimationFrame() | window.requestAnimationFrame(callback) | → long | ManualTimeTest | -
 Window#scrollBy(double,double) | Window.scrollBy() | window.scrollBy(x, x2) | → undefined | ViewportScrollTest | -
 Window#scrollTo(double,double) | Window.scrollTo() | window.scrollTo(x, x2) | → undefined | GlViewportScrollTest | -

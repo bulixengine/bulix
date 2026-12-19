@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.function.BiConsumer;
 
 /**
@@ -193,28 +194,45 @@ public class EventDispatcher {
 
     private static void invokeListeners(ListenerTarget node, Event event, boolean capturePhase) {
         List<EventListenerEntry> listeners = node.getEventListenersSnapshot();
+        Microtasks microtasks = null; // 最初に呼ぶリスナーの前に 1 度だけ引く（節ごとに祖先を辿る）
+        boolean looked = false;
         for (int i = 0, n = listeners.size(); i < n; i++) {
             if (isImmediateStopped(event)) break;
             EventListenerEntry entry = listeners.get(i);
             if (!entry.type().equals(event.getType())) continue; // 種類は大文字小文字を区別する（DOM Standard §2.10）
             if (entry.capture() != capturePhase) continue;
 
-            dispatchToListener(node, entry, event);
+            if (!looked) {
+                microtasks = microtasksOf(node);
+                looked = true;
+            }
+            dispatchToListener(node, entry, event, microtasks);
         }
     }
 
     private static void invokeListenersAtTarget(ListenerTarget target, Event event) {
         List<EventListenerEntry> listeners = target.getEventListenersSnapshot();
+        Microtasks microtasks = null;
+        boolean looked = false;
         for (int i = 0, n = listeners.size(); i < n; i++) {
             if (isImmediateStopped(event)) break;
             EventListenerEntry entry = listeners.get(i);
             if (!entry.type().equals(event.getType())) continue; // 種類は大文字小文字を区別する（DOM Standard §2.10）
 
-            dispatchToListener(target, entry, event);
+            if (!looked) {
+                microtasks = microtasksOf(target);
+                looked = true;
+            }
+            dispatchToListener(target, entry, event, microtasks);
         }
     }
 
-    private static void dispatchToListener(ListenerTarget node, EventListenerEntry entry, Event event) {
+    /**
+     * @param microtasks 相手の Window のマイクロタスクの列（外側に利用者のコードが無ければ、リスナーの終わりに checkpoint。HTML §8.1.4.4。
+     *                   M6f-3B）。文書に属さない相手は null
+     */
+    private static void dispatchToListener(ListenerTarget node, EventListenerEntry entry, Event event, @Nullable Microtasks microtasks) {
+        if (entry.removed()) return; // 配送の途中で外した（先のリスナーの removeEventListener・信号の中止・once）
         if (entry.once()) {
             node.removeEventListener(entry.type(), entry.listener(), EventListenerOptions.of(entry.capture()));
         }
@@ -224,6 +242,7 @@ public class EventDispatcher {
             ce.setInPassiveListener(true);
         }
 
+        if (microtasks != null) microtasks.enter();
         try {
             entry.listener().handleEvent(event);
         } catch (Exception e) {
@@ -233,7 +252,15 @@ public class EventDispatcher {
             if (ce != null && entry.passive()) {
                 ce.setInPassiveListener(false);
             }
+            if (microtasks != null) microtasks.exit();
         }
+    }
+
+    /** リスナーを持つ相手の Window のマイクロタスクの列。文書に属さない相手（利用者が作った信号など）は null。 */
+    private static @Nullable Microtasks microtasksOf(ListenerTarget target) {
+        if (target instanceof DomWindow w) return w.microtasks();
+        if (target instanceof HtmlNode n && DocumentLink.find(n) instanceof HtmlDocument doc) return doc.window().microtasks();
+        return null;
     }
 
     private static void setPhase(Event event, short phase) {
@@ -271,15 +298,54 @@ public class EventDispatcher {
     }
 
     /**
-     * 登録されたイベントリスナーのエントリ。
+     * 登録されたイベントリスナーのエントリ。表から外すと {@link #removed} が立ち（DOM §2.7 remove an event listener）、配送の途中で取った
+     * 写しに残っていても呼ばない（DOM §2.9 inner invoke の 2.1。M6f-3B）。
      */
-    public record EventListenerEntry(
-            String type,
-            EventListener listener,
-            boolean capture,
-            boolean once,
-            boolean passive,
-            @Nullable AbortSignal signal
-    ) {
+    public static final class EventListenerEntry {
+        private final String type;
+        private final EventListener listener;
+        private final boolean capture;
+        private final boolean once;
+        private final boolean passive;
+        private final @Nullable AbortSignal signal;
+        /** 表から外した（論理の側だけが読み書きする）。 */
+        private boolean removed;
+
+        public EventListenerEntry(String type, EventListener listener, boolean capture, boolean once, boolean passive,
+                                  @Nullable AbortSignal signal) {
+            this.type = type;
+            this.listener = listener;
+            this.capture = capture;
+            this.once = once;
+            this.passive = passive;
+            this.signal = signal;
+        }
+
+        public String type() { return type; }
+
+        public EventListener listener() { return listener; }
+
+        public boolean capture() { return capture; }
+
+        public boolean once() { return once; }
+
+        public boolean passive() { return passive; }
+
+        public @Nullable AbortSignal signal() { return signal; }
+
+        /** 表から外したか。 */
+        public boolean removed() { return removed; }
+
+        /** {@code type}・{@code listener}・{@code capture} が同じ登録か（DOM §2.7 の同じリスナーの判定）。 */
+        boolean matches(String type, EventListener listener, boolean capture) {
+            return this.type.equals(type) && Objects.equals(this.listener, listener) && this.capture == capture;
+        }
+
+        /** 表から外す印を立てる（{@code removeIf} の述語の中から呼ぶ。外したら true）。 */
+        boolean removeIfMatches(String type, EventListener listener, boolean capture) {
+            if (!matches(type, listener, capture)) return false;
+            removed = true;
+            return true;
+        }
     }
 }

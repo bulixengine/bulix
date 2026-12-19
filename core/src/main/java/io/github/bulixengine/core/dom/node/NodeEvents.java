@@ -10,7 +10,6 @@ import io.github.bulixengine.core.dom.node.EventDispatcher.EventListenerEntry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /** 節の EventTarget の実装（リスナーの登録と配送の入口）。{@link HtmlNode} から分けた（M5-1）。 */
 final class NodeEvents {
@@ -27,11 +26,7 @@ final class NodeEvents {
         // 同一 (type, listener, capture) の重複登録を防止 (§2.7)
         List<EventListenerEntry> listeners = NodeRare.eventListeners(n, true);
         for (EventListenerEntry existing : listeners) {
-            if (existing.type().equals(type)
-                    && Objects.equals(existing.listener(), listener)
-                    && existing.capture() == capture) {
-                return;
-            }
+            if (existing.matches(type, listener, capture)) return;
         }
         listeners.add(new EventListenerEntry(type, listener, capture, once, passive, signal));
         if (signal != null) {
@@ -78,9 +73,7 @@ final class NodeEvents {
         boolean capture = options != null && options.isCapture();
         List<EventListenerEntry> listeners = NodeRare.eventListeners(n, false);
         if (listeners == null) return;
-        listeners.removeIf(entry -> entry.type().equals(type)
-                && Objects.equals(entry.listener(), listener)
-                && entry.capture() == capture);
+        listeners.removeIf(entry -> entry.removeIfMatches(type, listener, capture));
     }
 
     static List<EventListenerEntry> snapshot(HtmlNode n) {

@@ -24,13 +24,11 @@ import java.util.IdentityHashMap;
  * <p>DOM Standard §4.3 に準拠し、DOM変異（childList, attributes, characterData）を
  * 監視中の各 {@link MutationObserver} へ振り分ける。</p>
  *
- * <p>JavaScript のマイクロタスクを持たないので、記録はビューのフレームの始め（{@code EngineView#flushInvalidation}。再スタイルの前）に
- * {@link #flush} でまとめて渡す: 変更の中では呼ばず、描く前には必ず届く。知らせの中の変更も同じフレームで次の回として渡す。
- * API の {@link MutationObserver#create} の口は {@code EngineContext} の静的初期化が結ぶ。</p>
+ * <p>通知は文書の Window のマイクロタスク（{@link Microtasks}。M6f-3B）: 記録が入ると通知のマイクロタスクを 1 つ入れ（DOM §4.3.2
+ * queue a mutation observer microtask）、利用者のコールバックの終わりかフレームの初めの checkpoint で {@link #notifyObservers} が渡す。
+ * 知らせの中の変更は、同じ checkpoint の次のマイクロタスクで渡す。</p>
  */
 public final class MutationObserverManager {
-    /** 1 フレームで続けて渡す回数の上限（知らせが互いに変更し合う輪で止まらないように。残りは次のフレームで渡す）。 */
-    private static final int MAX_ROUNDS = 32;
 
     /** 節が属する文書。文書に繋がっていない節は null。 */
     @Nullable
@@ -46,9 +44,11 @@ public final class MutationObserverManager {
         if (record == null) return;
         HtmlDocument doc = documentOf(record.getTarget());
         if (doc == null) return;
+        boolean queued = false;
         for (HtmlMutationObserver obs : doc.mutationObservers()) {
-            obs.tryEnqueue(record);
+            queued |= obs.tryEnqueue(record);
         }
+        if (queued) doc.window().microtasks().queueMutationObserverMicrotask();
     }
 
     /**
@@ -109,23 +109,11 @@ public final class MutationObserverManager {
         queue(record);
     }
 
-    /**
-     * 保留中の変異レコードを各 observer のコールバックに配信する。
-     */
-    public static void flush(HtmlDocument doc) {
-        for (int round = 0; round < MAX_ROUNDS && hasPending(doc); round++) {
-            for (HtmlMutationObserver obs : doc.mutationObservers()) {
-                obs.deliver();
-            }
-        }
-    }
-
-    /** まだ渡していない記録があるか。 */
-    public static boolean hasPending(HtmlDocument doc) {
+    /** DOM §4.3.2 notify mutation observers の 1 回: 記録を持つ観測者へ、観測を始めた順に 1 回ずつ渡す（{@link Microtasks} が呼ぶ）。 */
+    static void notifyObservers(HtmlDocument doc) {
         for (HtmlMutationObserver obs : doc.mutationObservers()) {
-            if (!obs.disconnected && !obs.queue.isEmpty()) return true;
+            obs.deliver();
         }
-        return false;
     }
 
     /**
@@ -261,8 +249,9 @@ public final class MutationObserverManager {
             return snapshot;
         }
 
-        void tryEnqueue(MutationRecord record) {
-            if (disconnected || registrations.isEmpty()) return;
+        /** 記録を観測の条件で絞って自分の列へ入れる。入れたら true。 */
+        boolean tryEnqueue(MutationRecord record) {
+            if (disconnected || registrations.isEmpty()) return false;
 
             for (TargetRegistration reg : registrations) {
                 Node regTarget = reg.target();
@@ -276,7 +265,7 @@ public final class MutationObserverManager {
                 String type = record.getType();
                 if ("childList".equals(type) && opts.isChildList()) {
                     queue.add(record);
-                    break;
+                    return true;
                 } else if ("attributes".equals(type) && opts.isAttributes()) {
                     if (opts.getAttributeFilter() != null && !opts.getAttributeFilter().contains(record.getAttributeName())) {
                         continue;
@@ -292,7 +281,7 @@ public final class MutationObserverManager {
                             record.getAttributeName(),
                             oldVal
                     ));
-                    break;
+                    return true;
                 } else if ("characterData".equals(type) && opts.isCharacterData()) {
                     String oldVal = opts.isCharacterDataOldValue() ? record.getOldValue() : null;
                     queue.add(new HtmlMutationRecord(
@@ -305,9 +294,10 @@ public final class MutationObserverManager {
                             null,
                             oldVal
                     ));
-                    break;
+                    return true;
                 }
             }
+            return false;
         }
 
         void deliver() {

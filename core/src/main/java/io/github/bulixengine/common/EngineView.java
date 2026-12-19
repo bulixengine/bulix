@@ -4,7 +4,6 @@ import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.ChangeKind;
 import io.github.bulixengine.core.dom.node.ChangeLedger;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
-import io.github.bulixengine.core.dom.node.MutationObserverManager;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.layout.model.ScrollOffsets;
@@ -653,8 +652,9 @@ public final class EngineView implements AutoCloseable {
     public void flushInvalidation() {
         if (document == null || document.root == null) return;
         HtmlDocument live = document.root instanceof HtmlDocument d ? d : null;
-        // 変更の記録を MutationObserver へ渡す（マイクロタスクの代わり。知らせの中の変更もこのフレームの台帳へ入る）
-        if (live != null) MutationObserverManager.flush(live);
+        // コールバックの外で入れたマイクロタスク（ホストのスレッドが直に変えた DOM の MutationObserver の通知など）を動かす（M6f-3B。
+        // コールバックの中の分はその終わりに動いている）。中の変更もこのフレームの台帳へ入る
+        if (live != null) live.window().performMicrotaskCheckpoint();
         smoothScrolls.advanceTo(nowMs()); // 減速して近づけるスクロールを、補間と同じビューの時刻で進める
         // 量が変わったスクロールの箱へ scroll を送る（ビューポートは文書へ、泡立つ。要素へは泡立たない。CSSOM View §13.1。M8-23）。
         // 受け手の変更はこのフレームの台帳へ入る
@@ -705,10 +705,10 @@ public final class EngineView implements AutoCloseable {
         }
     }
 
-    /** 次のフレームで観測者へ渡すものがあるか（MutationObserver の記録・最初の知らせを待つ交差と大きさの観測者）。 */
+    /** 次のフレームで動かすものがあるか（コールバックの外で入れたマイクロタスク・最初の知らせを待つ交差と大きさの観測者）。 */
     public boolean observersPending() {
         if (document == null || !(document.root instanceof HtmlDocument live)) return false;
-        return live.layoutObserversAdded() || MutationObserverManager.hasPending(live);
+        return live.layoutObserversAdded() || live.window().hasPendingMicrotasks();
     }
 
     /** {@link #flushInvalidation} の、台帳を凍結した後。 */

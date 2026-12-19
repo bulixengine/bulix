@@ -517,6 +517,8 @@ public final class StandaloneHost implements AutoCloseable {
         lastNow = nowMs;
         framed = true;
         ui.interactionState().setAnimationTime(nowMs);
+        // 前の仕事の外（ホストのスレッドが直に）で入れたマイクロタスクを、このフレームのコールバックより先に動かす（M6f-3B）
+        if (ui.document() != null && ui.document().root instanceof io.github.bulixengine.core.dom.node.HtmlDocument d) d.window().performMicrotaskCheckpoint();
         ui.timers().runAnimationFrames((double) nowMs);
         ui.timers().runDueTimers(); // ホイール・アンカー・scroll-behavior: smooth の減速は flushInvalidation がビューの時刻で進める
         long t0 = Clock.SYSTEM.nanos();

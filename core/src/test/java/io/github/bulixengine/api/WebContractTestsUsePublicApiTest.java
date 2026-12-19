@@ -1,0 +1,78 @@
+package io.github.bulixengine.api;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.bulixengine.core.ClassRefs;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+
+/**
+ * M6f-3B の完了条件「DOM の動作の契約は公開 API だけで実行する」の番人。契約の試験のクラスファイル（入れ子・ラムダを含む）の定数プールが
+ * 名指すエンジンの型は、全て公開の面（{@link PublicFaces#PACKAGES}）にあること。内部の型（{@code core}・{@code common}）を直に使った結果を
+ * 公開の動作の証拠にしない（内部の型を使う {@code WptDomBehaviorTest} は JUnit への移植で、ここに入れない）。
+ */
+class WebContractTestsUsePublicApiTest {
+
+    /** 公開 API だけで DOM の動作を固定する試験（PUBLIC_API_DESIGN の M6f-3B の表）。 */
+    static final List<String> CONTRACT_TESTS = List.of(
+            "DomTreeContractTest", "EventContractTest", "TaskOrderContractTest", "CssomContractTest", "DomValueContractTest");
+
+    private static final Pattern ENGINE_TYPE = Pattern.compile("io/github/bulixengine/[\\w/$]+");
+
+    @Test
+    void contractTestsNameOnlyPublicTypes() throws Exception {
+        Map<String, List<Path>> tests = PublicApiMigrationTest.testClassesBySimpleName();
+        List<String> bad = new ArrayList<>();
+        for (String name : CONTRACT_TESTS) {
+            List<Path> files = tests.get(name);
+            assertTrue(files != null && !files.isEmpty(), "試験のクラスが無い: " + name);
+            TreeSet<String> internal = new TreeSet<>();
+            for (Path f : files) internal.addAll(internalNames(f));
+            internal.forEach(t -> bad.add(name + " → " + t));
+        }
+        assertEquals(List.of(), bad, "契約の試験が内部の型を名指す（公開の面の口で書く）");
+    }
+
+    /** クラスファイルの定数プール（型・欄とメソッドの持ち主・記述子と総称の署名）が名指すエンジンの型のうち、公開の面にないもの。 */
+    static List<String> internalNames(Path classFile) throws IOException {
+        ClassRefs.Refs refs;
+        try (InputStream in = Files.newInputStream(classFile)) {
+            refs = ClassRefs.read(in);
+        }
+        String self = classFile.getFileName().toString().replaceAll("\\$.*|\\.class$", "");
+        List<String> out = new ArrayList<>();
+        List<String> names = new ArrayList<>(refs.classes());
+        refs.members().forEach(m -> names.add(m.owner()));
+        names.addAll(refs.strings());
+        for (String s : names) {
+            Matcher m = ENGINE_TYPE.matcher(s);
+            while (m.find()) {
+                String type = m.group();
+                String dotted = type.replace('/', '.');
+                if (PublicFaces.isPublic(dotted)) continue;
+                if (dotted.substring(dotted.lastIndexOf('.') + 1).replaceAll("\\$.*", "").equals(self)) continue; // 試験そのもの
+                out.add(dotted);
+            }
+        }
+        return out;
+    }
+
+    /** 番人そのもの: 内部の型を名指す試験（WptDomBehaviorTest は {@code core.dom.node.HtmlNode} を使う）を見分ける。 */
+    @Test
+    void theGuardSeesInternalTypes() throws Exception {
+        List<Path> files = PublicApiMigrationTest.testClassesBySimpleName().get("WptDomBehaviorTest");
+        List<String> found = new ArrayList<>();
+        for (Path f : files) found.addAll(internalNames(f));
+        assertTrue(found.stream().anyMatch(t -> t.startsWith("io.github.bulixengine.core.dom.node.")), found.toString());
+    }
+}

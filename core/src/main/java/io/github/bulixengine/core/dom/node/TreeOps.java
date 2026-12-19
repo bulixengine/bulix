@@ -392,24 +392,35 @@ final class TreeOps {
     }
 
     static HtmlNode cloneNode(HtmlNode source, boolean deep) {
+        // 複製の節の文書（DOM §4.4 clone a node の document）: 文書の複製なら複製した文書、ほかは元の節の文書。解析で作った節は文書の欄を
+        // 持たず祖先から引くので、親の無い複製へ結ぶ（M6f-3B）
+        return cloneInto(source, deep, source instanceof HtmlDocument ? null : DocumentLink.find(source));
+    }
+
+    /**
+     * {@code document} を節の文書にした複製。文書の複製では {@code document} を渡さず、複製した文書そのものを子孫の文書にする。文書に
+     * 属さない節の複製（{@code document} が null）は文書を結ばない。
+     */
+    private static HtmlNode cloneInto(HtmlNode source, boolean deep, @Nullable HtmlDocument document) {
         HtmlNode copy = blankCopy(source);
         if (!source.attrs.isEmpty()) copy.attrsForWrite().putAll(source.attrs);
         copy.text = source.text;
         copy.isPseudoNode = source.isPseudoNode;
+        HtmlDocument doc = copy instanceof HtmlDocument copiedDocument ? copiedDocument : document;
+        if (copy != doc) copy.ownerDocument = doc;
         if (!deep) return copy;
-        cloneChildren(source, copy);
+        cloneChildren(source, copy, doc);
         // template の中身は子ではなく content にある
         if (source instanceof HtmlElement el && el.isTemplateElement()) {
             HtmlDocumentFragment content = el.peekTemplateContent();
-            if (content != null) cloneChildren(content, ((HtmlElement) copy).getContent());
+            if (content != null) cloneChildren(content, ((HtmlElement) copy).getContent(), doc);
         }
         return copy;
     }
 
-    private static void cloneChildren(HtmlNode from, HtmlNode to) {
+    private static void cloneChildren(HtmlNode from, HtmlNode to, @Nullable HtmlDocument document) {
         for (HtmlNode child : from.children) {
-            HtmlNode childCopy = child.cloneNode(true);
-            NodeBuild.appendChild(to, childCopy);
+            NodeBuild.appendChild(to, cloneInto(child, true, document));
         }
     }
 }

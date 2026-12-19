@@ -27,6 +27,8 @@ public final class UiTimers {
         public final int id;
         public final String sessionId;
         public final Consumer<Double> callback;
+        /** 同じフレームの先のコールバックが取り消した（取り出した後の {@code cancelAnimationFrame}。HTML §8.10 の cancelled）。 */
+        boolean cancelled;
 
         public RafCallback(int id, String sessionId, Consumer<Double> callback) {
             this.id = id;
@@ -54,11 +56,17 @@ public final class UiTimers {
         }
     }
 
+    /** 期限の早い順、同じ期限は登録の順（番号は登録の順に増える）。 */
+    private static final java.util.Comparator<TimerTask> DUE_ORDER =
+            java.util.Comparator.<TimerTask>comparingLong(t -> t.nextExecutionTime).thenComparingInt(t -> t.id);
+
     private final String sessionId;
     /** タイマーの時計（ミリ秒）。持ち主のビューの時計を読む。 */
     private final LongSupplier millis;
     private final Map<Integer, RafCallback> rafCallbacks = new ConcurrentHashMap<>();
     private final Map<Integer, TimerTask> timers = new ConcurrentHashMap<>();
+    /** 今呼んでいるフレームの animation frame コールバック（呼んでいない間は null。論理の側だけが読み書きする）。 */
+    private List<RafCallback> running;
 
     /** このビューのタイマー・{@code requestAnimationFrame} の番号（M4-2b でプロセス共有の数えからビューの欄にした。番号は文書ごとに一意であれば足りる）。 */
     private final AtomicInteger nextId = new AtomicInteger(1);
@@ -105,7 +113,16 @@ public final class UiTimers {
     }
 
     public boolean cancelAnimationFrame(int id) {
-        return rafCallbacks.remove(id) != null;
+        if (rafCallbacks.remove(id) != null) return true;
+        List<RafCallback> batch = running;
+        if (batch == null) return false;
+        for (RafCallback raf : batch) { // 今のフレームで取り出した分（後のコールバックは動かさない）
+            if (raf.id == id && !raf.cancelled) {
+                raf.cancelled = true;
+                return true;
+            }
+        }
+        return false;
     }
 
     public int setTimeout(Runnable runnable, long delayMs) {
@@ -136,28 +153,49 @@ public final class UiTimers {
         timers.clear();
     }
 
-    /** 溜まっている animation frame コールバックを取り出して空にする。 */
+    /** 溜まっている animation frame コールバックを、頼んだ順（番号の順）に取り出して空にする。 */
     public List<RafCallback> drainAnimationFrames() {
         if (rafCallbacks.isEmpty()) return List.of();
         List<RafCallback> batch = new ArrayList<>(rafCallbacks.values());
         rafCallbacks.clear();
+        if (batch.size() > 1) batch.sort(java.util.Comparator.comparingInt(r -> r.id)); // 表の並びは番号の順とは限らない
         return batch;
     }
 
-    /** 溜まっている animation frame コールバックを {@code timestampMs} で呼ぶ。 */
+    /**
+     * 溜まっている animation frame コールバックを {@code timestampMs} で、頼んだ順に呼ぶ（HTML §8.10 run the animation frame callbacks）。
+     * 中で頼んだ分は次のフレーム、中で取り消した同じフレームの後のコールバックは呼ばない。
+     */
     public void runAnimationFrames(double timestampMs) {
-        runBatch(drainAnimationFrames(), timestampMs);
+        runDrained(drainAnimationFrames(), timestampMs);
     }
 
     /** 複数の登録簿の animation frame をまとめて 1 バッチにして呼ぶ（全登録簿を先に空にする）。 */
     public static void runAnimationFrames(Iterable<UiTimers> all, double timestampMs) {
-        List<RafCallback> batch = new ArrayList<>();
-        for (UiTimers t : all) batch.addAll(t.drainAnimationFrames());
-        if (!batch.isEmpty()) runBatch(batch, timestampMs);
+        List<UiTimers> owners = new ArrayList<>();
+        List<List<RafCallback>> batches = new ArrayList<>();
+        for (UiTimers t : all) {
+            List<RafCallback> batch = t.drainAnimationFrames();
+            if (batch.isEmpty()) continue;
+            owners.add(t);
+            batches.add(batch);
+        }
+        for (int i = 0; i < owners.size(); i++) owners.get(i).runDrained(batches.get(i), timestampMs);
+    }
+
+    private void runDrained(List<RafCallback> batch, double timestampMs) {
+        if (batch.isEmpty()) return;
+        running = batch;
+        try {
+            runBatch(batch, timestampMs);
+        } finally {
+            running = null;
+        }
     }
 
     private static void runBatch(List<RafCallback> batch, double timestampMs) {
         for (RafCallback raf : batch) {
+            if (raf.cancelled) continue;
             try {
                 raf.callback.accept(timestampMs);
             } catch (Throwable t) {
@@ -174,12 +212,18 @@ public final class UiTimers {
         for (TimerTask task : timers.values()) task.nextExecutionTime += deltaMs;
     }
 
-    /** 時刻が来たタイマーを実行する（登録簿の時計で読む）。 */
+    /**
+     * 時刻が来たタイマーを、期限の早い順（同じ期限は登録の順）に 1 つずつ実行する（登録簿の時計で読む。HTML §8.6 の timer initialization
+     * steps: 期限の早いタスクが先に入る）。先に動いたタイマーが消したタイマーは、期限を迎えていても動かさない。
+     */
     public void runDueTimers() {
         if (timers.isEmpty()) return;
         long now = millis.getAsLong();
-        for (TimerTask task : new ArrayList<>(timers.values())) {
-            if (now < task.nextExecutionTime) continue;
+        List<TimerTask> due = new ArrayList<>();
+        for (TimerTask task : timers.values()) if (now >= task.nextExecutionTime) due.add(task);
+        if (due.size() > 1) due.sort(DUE_ORDER);
+        for (TimerTask task : due) {
+            if (timers.get(task.id) != task) continue; // 先に動いたタイマーが消した
             if (!task.recurring) {
                 timers.remove(task.id);
             } else {
