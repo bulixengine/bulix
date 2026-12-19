@@ -1,28 +1,28 @@
 # 公開 API の公開範囲と移行先の台帳（計画書 PUBLIC_API_DESIGN の M6f-1。PublicApiMigrationTest が検査する）。
 # 形式: 型（io.github.bulixengine. を除く。入れ子は $）または 型#メンバー | 面 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
 # - 公開の最上位の型は全て行を持つ（未分類 0）。入れ子の型とメンバーは外側の行に従い、移す先が違うものだけ行を足す。
-# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-2・M6f-3A・M6f-3C は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
+# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-4 は 4A〈フレームの写しと分離した駆動〉・4B〈入力と編集の状態・フレームの要求〉・4C〈診断と GPU の装置の共有〉に分けた。M6f-2・M6f-3A・M6f-3C・M6f-4A は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
 # - 利用例の試験は、コンパイルしたクラスがその型（メンバーの行ならそのメンバー）を参照する試験。段で型を移すときはこの試験も移す。
 # - 実装を動かすだけで行や面を変えない。型を面のパッケージへ移したら行の鍵を新しい名前にし、旧い入口は同じ段で消す。
-host.BulixEngine | host | M6f-2 | 済み（M6f-2）: host の BulixEngine。builder() の作業スレッド・総予算・動画の復号の口をエンジンが持ち、createView() でビューを作る。html(html).build() はビューを閉じると専用のエンジンも閉じる。ビューの間で GPU の装置を分け合うのは M6f-4 | ViewOwnershipTest
+host.BulixEngine | host | M6f-2 | 済み（M6f-2）: host の BulixEngine。builder() の作業スレッド・総予算・動画の復号の口をエンジンが持ち、createView() でビューを作る。html(html).build() はビューを閉じると専用のエンジンも閉じる。ビューの間で GPU の装置を分け合うのは M6f-4C | ViewOwnershipTest
 host.BulixEngine$Target | host | M6f-2 | 済み（M6f-2）: host のビューの描画先（SOFTWARE・GPU）。別名 GPU_OFFSCREEN は消し、GPU の API は View.Builder#gpu（platform の GpuApi）で選ぶ | GpuModulesTest
 host.EnginePlatform | internal | M6f-7 | internal の起動用の橋（ServiceLoader の口）。M6f-2 で host へ移した（クラスパスでは公開の型から ServiceLoader で引くので公開のパッケージに置く）。明示の JPMS で出さないパッケージへ移す | BulixEngineTest
 api.GpuApi | platform | M6f-7 | platform の装置の種類 | HostGpuTest
 api.HostGpu | platform | M6f-7 | platform の装置の契約。ホストが渡した装置をエンジンは破棄しない | HostGpuTest
 api.ImageSource | extension | M6f-5 | extension の資源の解決口（ctx.resources().register）。未登録のスキームで外へ取りに行かない | SurfaceResourcesTest
-api.KeyMods | host | M6f-4 | host の view.input() のキーの修飾（key・code と一緒に渡す） | SurfaceInputTest
-api.MouseButton | host | M6f-4 | host の view.input() のポインターのボタン | SurfaceInputTest
-api.PixelSink | host | M6f-4 | host の画素の出力（描画側の render の出力先） | BulixEngineTest
+api.KeyMods | host | M6f-4B | host の view.input() のキーの修飾（key・code と一緒に渡す） | SurfaceInputTest
+api.MouseButton | host | M6f-4B | host の view.input() のポインターのボタン | SurfaceInputTest
+host.PixelSink | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（描画の側の frame・render が描き終えるたびに渡す） | BulixEngineTest
 host.ScriptHost | host | M6f-3C | 済み（M6f-3C）: host の文書の <script> を動かす口（View.Builder#scripts。解析を </script> で止めて Window と本文を渡す。言語の実装は持たず、JS の実行系はホストが差す。GraalJS の WPT の実行器は開発用の :core:wptJsSmoke） | ScriptHostContractTest
 host.ResourceBudget | host | M6f-2 | 済み（M6f-2）: host の資源予算（エンジンが 1 つ持つ総予算。ビューの取り分は上限をビューの数で割った値） | ResourceBudgetTest
 host.ResourceUsage | host | M6f-2 | 済み（M6f-2）: host の資源の使用量（Inspector の資源の使用量と同じ値） | ResourceBudgetTest
-api.SurfaceClipboard | host | M6f-4 | host の入力の口（クリップボード） | SurfaceInputTest
+api.SurfaceClipboard | host | M6f-4B | host の入力の口（クリップボード） | SurfaceInputTest
 host.ViewFont | host | M6f-2 | 済み（M6f-2）: host のビューの書体の登録（旧 SurfaceFont。開いた書体の共有の表の鍵にファイルの版を含める） | SurfaceContextIsolationTest
 api.SurfaceImage | extension | M6f-5 | extension の資源の値型（復号した画像。資源の解決口が返し、ビューへの登録も同じ型で受ける） | SurfaceResourcesTest
 host.ViewLifecycleListener | host | M6f-2 | 済み（M6f-2）: host の View の寿命の通知（旧 SurfaceLifecycleListener。閉じた後は知らせない。文書の終了の pagehide は M6f-3A の Window） | SurfaceLifecycleTest
 host.ViewState | host | M6f-2 | 済み（M6f-2）: host のビューに置くモデル（旧 SurfaceState。文書を替えても残り、新しい文書へ当て直す） | SurfaceLifecycleTest
-api.TextureHandle | host | M6f-4 | host の GPU の共有の不透明なハンドル（安定した署名に装置の実装を出さない） | GpuModulesTest
-api.TextureKind | host | M6f-4 | host の不透明なハンドルの種類 | GpuModulesTest
+host.TextureHandle | host | M6f-4A | 済み（M6f-4A）: host の GPU の共有のハンドル（描いた結果のテクスチャ。安定した署名に装置の実装を出さない） | GpuModulesTest
+host.TextureKind | host | M6f-4A | 済み（M6f-4A）: host の GPU の共有のハンドルの種類 | GpuModulesTest
 web.AbortController | web | M6f-3A | 済み（M6f-3A）: web の AbortController（入れ子の AbortSignal.Controller を独立させた。生成は Window#newAbortController） | WindowEventsTest
 web.AbortSignal | web | M6f-3A | 済み（M6f-3A）: web の AbortSignal（interface AbortSignal : EventTarget） | EventContractTest
 web.AddEventListenerOptions | web | M6f-3A | 済み（M6f-3A）: web の AddEventListenerOptions（dictionary AddEventListenerOptions : EventListenerOptions） | EventContractTest
@@ -42,7 +42,7 @@ web.DOMRect | web | M6f-3A | 済み（M6f-3A）: web の DOMRect（interface DOM
 web.DOMTokenList | web | M6f-3A | 済み（M6f-3A）: web の DOMTokenList（interface DOMTokenList） | InputBacklogTest
 web.Document | web | M6f-3A | 済み（M6f-3A）: web の Document（Node の派生。NonElementParentNode・ParentNode）。ビューポート・matchMedia・getComputedStyle は Window へ、adoptStyleRules は adoptedStyleSheets へ、getLifetimeSignal は Window の pagehide と AbortController へ移した | ConstructedStyleSheetTest
 web.DocumentFragment | web | M6f-3A | 済み（M6f-3A）: web の DocumentFragment（interface DocumentFragment : Node） | WebTypeHierarchyTest
-web.Element | web | M6f-3A | 済み（M6f-3A）: web の Element（Node の派生。ParentNode・ChildNode・NonDocumentTypeChildNode）。フォーム・メディアの操作は HTML の要素の型へ移した。getContentRect・getVisibleClientRect は観測者の実装の内部へ（調べる口は M6f-4 の inspect） | ConstructedStyleSheetTest
+web.Element | web | M6f-3A | 済み（M6f-3A）: web の Element（Node の派生。ParentNode・ChildNode・NonDocumentTypeChildNode）。フォーム・メディアの操作は HTML の要素の型へ移した。getContentRect・getVisibleClientRect は観測者の実装の内部へ（調べる口は M6f-4C の inspect） | ConstructedStyleSheetTest
 web.Event | web | M6f-3A | 済み（M6f-3A）: web の Event（interface Event） | EventContractTest
 web.EventInit | web | M6f-3A | 済み（M6f-3A）: web の EventInit（dictionary EventInit） | WindowEventsTest
 web.EventListener | web | M6f-3A | 済み（M6f-3A）: web の EventListener（callback interface EventListener） | EventContractTest
@@ -96,25 +96,31 @@ web.WheelEvent | web | M6f-3A | 済み（M6f-3A）: web の WheelEvent（interfa
 web.Window | web | M6f-3A | 済み（M6f-3A）: web の Window（Window extends EventTarget）。文書ごとに 1 つ。タイマー・rAF・ビューポート・スクロール・matchMedia・getComputedStyle と、IDL のコンストラクターの口 newEvent・newCustomEvent・newAbortController・newMutationObserver・newResizeObserver・newIntersectionObserver・newCSSStyleSheet を持つ。View の document()・dom()・タイマー・rAF・scrollToAnchor と WebDocument は消した | ConstructedStyleSheetTest
 host.View | host | M6f-2 | 済み（M6f-2）: host の View（旧 WebViewSurface。寸法・DPR・入力・描画先・時計・資源の解決を持ち、論理の実行列 1 本と post(window -> …)・文書の世代・スレッドの条件を持つ。拡張の実体は M6f-5） | ViewOwnershipTest
 host.View#scene3d | extension | M6f-5 | 公式の 3D 拡張のサービス（view.extensions().require）。Surface の scene3d() は消す | Scene3DControllerTest
-host.View#keyDown | host | M6f-4 | host の view.input()（key・code・修飾。GLFW の数値の変換はアダプターへ） | SurfaceInputTest
-host.View#keyUp | host | M6f-4 | host の view.input() | SurfaceInputTest
-host.View#charTyped | host | M6f-4 | host の view.input() の文字 | SurfaceInputTest
-host.View#mouseMove | host | M6f-4 | host の view.input() のポインター | SurfaceInputTest
-host.View#mouseButton | host | M6f-4 | host の view.input() のポインター | SurfaceInputTest
-host.View#mouseLeave | host | M6f-4 | host の view.input() のポインター | SurfaceInputTest
-host.View#scroll | host | M6f-4 | host の view.input() のホイール | SurfaceInputTest
-host.View#compositionStart | host | M6f-4 | host の view.input() の IME の開始 | ImeCompositionTest
-host.View#compositionUpdate | host | M6f-4 | host の view.input() の IME の更新 | ImeCompositionTest
-host.View#compositionEnd | host | M6f-4 | host の view.input() の IME の確定 | ImeCompositionTest
-host.View#imeCursorRect | host | M6f-4 | host の EditState のキャレットの矩形（描画済みの座標） | ImeCompositionTest
-host.View#focusedId | host | M6f-4 | host の FocusInfo（作者の id でなくハンドルで返す） | SurfaceInputTest
-host.View#isPointerOverUi | host | M6f-4 | host の描画済みの HitResult（view.frames().drawn().hitTest） | BulixEngineTest
-host.View#frame | host | M6f-4 | host の view.frame(nowMs, force) と分離駆動の stepLogic・render | BulixEngineTest
-host.View#needsFrame | host | M6f-4 | host のフレームの要求（requestFrame と次の期限） | SurfaceLifecycleTest
-host.View#invalidate | host | M6f-4 | host の invalidate().paint(handle)・layout(handle)（ChangeLedger に合流） | SurfaceLifecycleTest
-host.View#pixels | host | M6f-4 | host の画素の出力 | SurfaceResourcesTest
-host.View#writePng | host | M6f-4 | host の画素の出力 | BulixEngineTest
-host.View#texture | host | M6f-4 | host の GPU の共有の不透明なハンドル | GpuModulesTest
+host.View#keyDown | host | M6f-4B | host の view.input()（key・code・修飾。GLFW の数値の変換はアダプターへ） | SurfaceInputTest
+host.View#keyUp | host | M6f-4B | host の view.input() | SurfaceInputTest
+host.View#charTyped | host | M6f-4B | host の view.input() の文字 | SurfaceInputTest
+host.View#mouseMove | host | M6f-4B | host の view.input() のポインター | SurfaceInputTest
+host.View#mouseButton | host | M6f-4B | host の view.input() のポインター | SurfaceInputTest
+host.View#mouseLeave | host | M6f-4B | host の view.input() のポインター | SurfaceInputTest
+host.View#scroll | host | M6f-4B | host の view.input() のホイール | SurfaceInputTest
+host.View#compositionStart | host | M6f-4B | host の view.input() の IME の開始 | ImeCompositionTest
+host.View#compositionUpdate | host | M6f-4B | host の view.input() の IME の更新 | ImeCompositionTest
+host.View#compositionEnd | host | M6f-4B | host の view.input() の IME の確定 | ImeCompositionTest
+host.View#imeCursorRect | host | M6f-4B | host の EditState のキャレットの矩形（描画済みの座標） | ImeCompositionTest
+host.View#focusedId | host | M6f-4B | host の FocusInfo（作者の id でなくハンドルで返す） | SurfaceInputTest
+host.View#frame | host | M6f-4A | 済み（M6f-4A）: host の view.frame(nowMs, force)（論理の側の stepLogic と確定したフレームの render を続けて行う簡易の入口。分離した駆動と同じ経路） | FrameSnapshotTest
+host.View#needsFrame | host | M6f-4B | host のフレームの要求（requestFrame と次の期限） | SurfaceLifecycleTest
+host.View#invalidate | host | M6f-4B | host の invalidate().paint(handle)・layout(handle)（ChangeLedger に合流） | SurfaceLifecycleTest
+host.View#pixels | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（描画の側。最後に描いた画素） | SurfaceResourcesTest
+host.View#writePng | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（描画の側） | BulixEngineTest
+host.View#texture | host | M6f-4A | 済み（M6f-4A）: host の GPU の共有のハンドル（描画の側。描いた結果をコピーなしで渡す） | GpuModulesTest
+host.FrameSnapshot | host | M6f-4A | 済み（M6f-4A）: host のフレームの不変の写し（番号・文書の世代・時刻・描き直した範囲と bounds・hitTest・localCoords・scrollContainersAt。シーンと変形の木だけを読み、どのスレッドからでも答える）。View#isPointerOverUi は消した（view.frames().drawn() の hitTest） | FrameSnapshotTest
+host.ViewFrames | host | M6f-4A | 済み（M6f-4A）: host の view.frames()（committed は論理の側が確定した写し、drawn は描画の側が描き終えた写し） | FrameSnapshotTest
+host.ElementHandle | host | M6f-4A | 済み（M6f-4A）: host の要素のハンドル（ビュー・文書の世代・節。作者の id は鍵にしない。要素は弱く指す） | FrameSnapshotTest
+host.ViewElements | host | M6f-4A | 済み（M6f-4A）: host の view.elements()（論理の側の handle・resolve。他のビュー・前の文書・外した要素は空） | FrameSnapshotTest
+host.HitResult | host | M6f-4A | 済み（M6f-4A）: host の当たりの答え（要素のハンドルと局所の座標。文字・疑似要素は持ち主の要素。対話の種別は M6f-4B） | FrameSnapshotTest
+host.View#stepLogic | host | M6f-4A | 済み（M6f-4A）: host の分離した駆動の論理の側（時刻まで進めて不変のフレームを確定する。どのスレッドからでもよい） | FrameSnapshotTest
+host.View#render | host | M6f-4A | 済み（M6f-4A）: host の分離した駆動の描画の側（確定した写しを描く時刻の補間で描き、描き終えたら drawn を進める） | FrameSnapshotTest
 api.scene3d.Hit3DResult | extension | M6f-5 | 公式の 3D 拡張の値型（StandardElements の 3D の登録と一緒に拡張へ移す） | Scene3DControllerTest
 api.scene3d.Scene3DController | extension | M6f-5 | 公式の 3D 拡張のサービス（view.extensions().require） | Scene3DControllerTest
 api.spi.ElementPainter | extension | M6f-5 | extension の要素の描画内容（renderer。画像の参照・2D の描画命令・外部テクスチャを HostDrawSlot で渡す） | SpiTestProvider
@@ -123,13 +129,13 @@ api.spi.ReplacedKind | extension | M6f-5 | extension の要素の定義（置換
 api.spi.TagTemplate | extension | M6f-5 | extension の要素の展開（独自の要素を標準の要素の組み合わせへ。値を埋めるときは文脈に合わせてエスケープする。状態を持つ部品は要素を残して behavior で管理する） | SpiTestProvider
 api.spi.VideoDecoder | platform | M6f-7 | platform の動画の復号の契約（装置の実装者向け。版を個別に管理） | VideoDecoderBridgeTest
 api.spi.VideoStream | platform | M6f-7 | platform の動画の復号の契約 | VideoDecoderBridgeTest
-api.testing.InputScript | testing | M6f-4 | testing の入力の台本（host の view.input() の上に組み直す） | UiDiffTest
-api.testing.Sampling | testing | M6f-4 | testing の標本の取り方 | UiDiffTest
-api.testing.UiBaseline | testing | M6f-4 | testing の基準の記録 | UiBaselineTest
-api.testing.UiCase | testing | M6f-4 | testing の場面（BulixEngine.builder() と View で組む） | UiDiffTest
-api.testing.UiDiff | testing | M6f-4 | testing の差分（層は view.frames() の FrameSnapshot から） | UiDiffTest
-api.testing.UiReport | testing | M6f-4 | testing の報告 | UiReportTest
-api.testing.UiSweep | testing | M6f-4 | testing の掃引 | UiSweepTest
+api.testing.InputScript | testing | M6f-4B | testing の入力の台本（host の view.input() の上に組み直す） | UiDiffTest
+api.testing.Sampling | testing | M6f-4B | testing の標本の取り方 | UiDiffTest
+api.testing.UiBaseline | testing | M6f-4B | testing の基準の記録 | UiBaselineTest
+api.testing.UiCase | testing | M6f-4B | testing の場面（BulixEngine.builder() と View で組む） | UiDiffTest
+api.testing.UiDiff | testing | M6f-4B | testing の差分（層は view.frames() の FrameSnapshot から） | UiDiffTest
+api.testing.UiReport | testing | M6f-4B | testing の報告 | UiReportTest
+api.testing.UiSweep | testing | M6f-4B | testing の掃引 | UiSweepTest
 api.ui.Prop | ui | M6f-6 | ui の属性とイベントの関数（className・htmlFor・onClick・key・ref にそろえる。イベントは DOM の Event を渡す） | ReactUiTest
 api.ui.RecordState | ui | M6f-6 | 削除: ui の signal/computed に寄せる（record の欄ごとの購読は computed で表す） | RecordStateTest
 api.ui.Ref | ui | M6f-6 | ui の ref | ReactUiTest

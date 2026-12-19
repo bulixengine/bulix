@@ -1,0 +1,189 @@
+package io.github.bulixengine.common;
+
+import io.github.bulixengine.core.dom.element.ElementRole;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.paint.PreparedFrame;
+import io.github.bulixengine.core.paint.RenderFrame;
+import io.github.bulixengine.core.paint.SceneDamage;
+import io.github.bulixengine.core.paint.scene.DisplayScene;
+import io.github.bulixengine.core.paint.scene.PropertyTrees;
+import io.github.bulixengine.core.paint.scene.SceneChunk;
+import io.github.bulixengine.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.paint.scene.SceneHitTest;
+import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.paint.scene.SceneLocation;
+import io.github.bulixengine.core.paint.scene.SceneQuery;
+import io.github.bulixengine.host.ElementHandle;
+import io.github.bulixengine.host.FrameSnapshot;
+import io.github.bulixengine.host.HitResult;
+import io.github.bulixengine.web.DOMRect;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.jetbrains.annotations.ApiStatus;
+
+/**
+ * 公開の {@link FrameSnapshot} の実装（PUBLIC_API_DESIGN の M6f-4）: 確定した・描いたフレーム {@link RenderFrame} を包む。問いはフレームの
+ * シーンと変形の木だけを読み（当たり判定 {@link SceneHitTest}・位置 {@link SceneQuery}。描画と同じ変形・切り抜き・重なりの順）、DOM は
+ * 読まない（ハンドルの節は不透明な参照として層の節と {@code ==} で照らすだけ）。費用は問いごとに道の深さ × 道の上のチャンクの数で、
+ * フレームごとの全節の写しや索引は作らない。
+ *
+ * <p>作るのは {@link EngineSurface}: 確定したフレームは問われたときに包み、描いたフレームは描き終えたときに描き直した範囲を写して包む
+ * （描画器の範囲は次の準備で書き換わる使い回しの値なので、ここで写す）。</p>
+ */
+@ApiStatus.Internal
+final class ViewFrameSnapshot implements FrameSnapshot {
+
+    private final Object view;
+    private final RenderFrame frame;
+    /** 描き直した範囲（{x0, y0, x1, y1} の並び。null はビュー全体）。 */
+    private final float[] damage;
+    private final SceneHitTest.Context hits;
+
+    private ViewFrameSnapshot(Object view, RenderFrame frame, float[] damage) {
+        this.view = view;
+        this.frame = frame;
+        this.damage = damage;
+        this.hits = frame.scene() != null ? SceneHitTest.Context.of(frame.scene().properties(), null, frame.offsets().isEmpty()) : null;
+    }
+
+    /** 確定したフレームの写し（まだ描いていないので、描き直す範囲はビュー全体）。 */
+    static ViewFrameSnapshot committed(Object view, RenderFrame frame) {
+        return new ViewFrameSnapshot(view, frame, null);
+    }
+
+    /** 描き終えた準備 {@code p} の写し（描いた時刻の値と、描き直した範囲）。 */
+    static ViewFrameSnapshot drawn(Object view, PreparedFrame p) {
+        float[] d;
+        SceneDamage.Rects r = p.damage();
+        if (!p.needsRepaint()) {
+            d = new float[0];
+        } else if (r == null || r.full()) {
+            d = null;
+        } else {
+            d = new float[r.size() * 4];
+            for (int i = 0; i < r.size(); i++) {
+                d[i * 4] = r.x0(i);
+                d[i * 4 + 1] = r.y0(i);
+                d[i * 4 + 2] = r.x1(i);
+                d[i * 4 + 3] = r.y1(i);
+            }
+        }
+        return new ViewFrameSnapshot(view, p.frame(), d);
+    }
+
+    /** 包んだフレーム（描画の側が描く値）。 */
+    RenderFrame frame() {
+        return frame;
+    }
+
+    /** このビュー {@code owner} のフレームか。 */
+    boolean ownedBy(Object owner) {
+        return view == owner;
+    }
+
+    @Override public long frameNumber() { return frame.number(); }
+    @Override public long documentGeneration() { return frame.document(); }
+    @Override public long timeMs() { return frame.nowMs(); }
+
+    @Override
+    public List<DOMRect> damage() {
+        if (damage == null) {
+            PropertyTrees t = trees();
+            return List.of(new DOMRect(0, 0, t != null ? t.viewportW() : 0, t != null ? t.viewportH() : 0));
+        }
+        List<DOMRect> out = new ArrayList<>(damage.length / 4);
+        for (int i = 0; i < damage.length; i += 4) out.add(new DOMRect(damage[i], damage[i + 1], damage[i + 2] - damage[i], damage[i + 3] - damage[i + 1]));
+        return List.copyOf(out);
+    }
+
+    @Override
+    public Optional<DOMRect> bounds(ElementHandle element) {
+        HtmlNode node = mine(element);
+        if (node == null) return Optional.empty();
+        List<SceneLocation> path = SceneQuery.pathTo(scene(), trees(), ((NodeHandle) element).number(), node);
+        if (path.isEmpty() || path.get(path.size() - 1).displayNone()) return Optional.empty();
+        float[] r = SceneQuery.bounds(scene(), trees(), path);
+        return Optional.of(new DOMRect(r[0], r[1], r[2], r[3]));
+    }
+
+    @Override
+    public Optional<HitResult> hitTest(double x, double y) {
+        if (hits == null) return Optional.empty();
+        SceneHit h = SceneHitTest.hitTest(scene(), hits, x, y);
+        NodeHandle owner = h != null ? ownerOf(h.layer()) : null;
+        return owner == null ? Optional.empty() : Optional.of(new HitResult(owner, h.localX(), h.localY()));
+    }
+
+    @Override
+    public Optional<HitResult> localCoords(ElementHandle element, double x, double y) {
+        HtmlNode node = mine(element);
+        if (node == null) return Optional.empty();
+        SceneHit h = SceneHitTest.localCoords(scene(), hits, node, ((NodeHandle) element).number(), x, y);
+        return h == null ? Optional.empty() : Optional.of(new HitResult(element, h.localX(), h.localY()));
+    }
+
+    @Override
+    public List<HitResult> scrollContainersAt(double x, double y) {
+        if (hits == null) return List.of();
+        List<HitResult> out = new ArrayList<>(2);
+        for (SceneHit h : SceneHitTest.scrollContainersAt(scene(), hits, x, y)) {
+            SceneLayer l = h.layer();
+            NodeHandle owner = l.def.role() == ElementRole.DOCUMENT ? viewportElement() : ownerOf(l);
+            if (owner != null) out.add(new HitResult(owner, h.localX(), h.localY()));
+        }
+        return List.copyOf(out);
+    }
+
+    // ---- 要素とハンドル ----
+
+    private DisplayScene scene() {
+        return frame.scene().scene();
+    }
+
+    private PropertyTrees trees() {
+        return frame.scene() != null ? frame.scene().properties() : null;
+    }
+
+    /** このビュー・この文書の世代のハンドルなら、その節（不透明な参照。捨てられていれば null）。他のハンドル・シーンが無ければ null。 */
+    private HtmlNode mine(ElementHandle element) {
+        if (!(element instanceof NodeHandle h) || h.view() != view || h.documentGeneration() != frame.document() || frame.scene() == null) return null;
+        return h.node();
+    }
+
+    /** 層が要素を描くか（文字・使い捨ての節・匿名の箱・文書の根でなく、番号を持つ）。 */
+    private static boolean elementLayer(SceneLayer l) {
+        return !l.anonymous() && l.node != null && !l.isText() && !l.virtualNode() && l.nodeId > 0 && l.def.role() != ElementRole.DOCUMENT;
+    }
+
+    /**
+     * 当たった層 {@code l} の要素（DOM の事象の対象と同じ）のハンドル。要素の層ならその要素、生成した箱（疑似要素とその文字）の層は箱が写した
+     * 持ち主の要素と番号、文字の節・使い捨ての節の層はシーンの道を遡った最も近い要素の層（文字の層は持ち主の要素の層の子に置かれる）。
+     */
+    private NodeHandle ownerOf(SceneLayer l) {
+        if (elementLayer(l)) return handle(l.node, l.nodeId);
+        if (l.node == null) {
+            return l.box != null && l.box.node != null && l.box.number > 0 ? handle(l.box.node, l.box.number) : null;
+        }
+        List<SceneLocation> path = SceneQuery.pathTo(scene(), trees(), l.nodeId, l.node);
+        for (int i = path.size() - 2; i >= 0; i--) {
+            SceneLayer a = path.get(i).layer();
+            if (elementLayer(a)) return handle(a.node, a.nodeId);
+        }
+        return null;
+    }
+
+    /** ビューポートのスクロールの的（文書の根の要素。CSSOM View の {@code scrollingElement}）。 */
+    private NodeHandle viewportElement() {
+        for (SceneChunk c : scene().root.children.chunks) {
+            for (SceneLayer l : c.readLayers(false)) {
+                if (l.def.role() == ElementRole.HTML && elementLayer(l)) return handle(l.node, l.nodeId);
+            }
+        }
+        return null;
+    }
+
+    private NodeHandle handle(HtmlNode node, int number) {
+        return new NodeHandle(view, frame.document(), number, node);
+    }
+}

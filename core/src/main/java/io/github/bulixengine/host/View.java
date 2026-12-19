@@ -5,9 +5,7 @@ import io.github.bulixengine.api.GpuApi;
 import io.github.bulixengine.api.HostGpu;
 import io.github.bulixengine.api.ImageSource;
 import io.github.bulixengine.api.MouseButton;
-import io.github.bulixengine.api.PixelSink;
 import io.github.bulixengine.api.SurfaceClipboard;
-import io.github.bulixengine.api.TextureHandle;
 import io.github.bulixengine.web.Window;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -26,13 +24,18 @@ import org.jetbrains.annotations.Nullable;
  * 順に動く。既定（{@link Builder#workerThread} を呼ばない）は呼び手が直列に駆動し、呼んだスレッドがそのまま論理の側になる。ワーカー方式では
  * 論理の側はビューが持つスレッドで動き、DOM は {@link #post} の中から触る。</p>
  * <ul>
- *   <li><b>どのスレッドからでもよい</b>: {@link #post}・入力（{@link #mouseMove} ほか）・{@link #resize}・{@link #invalidate}・{@link #load}・
- *       {@link #needsFrame}・{@link #state}・寿命の購読・{@link #close}。入れた順に論理の側で動く。</li>
- *   <li><b>論理の側だけ</b>: {@link #window}（と Window の文書・タイマー）・{@link #scene3d}。
+ *   <li><b>どのスレッドからでもよい</b>: {@link #post}・入力（{@link #mouseMove} ほか）・{@link #invalidate}・{@link #load}・
+ *       {@link #stepLogic}・{@link #needsFrame}・{@link #frames}・{@link #state}・寿命の購読・{@link #close}。入れた順に論理の側で動く。</li>
+ *   <li><b>論理の側だけ</b>: {@link #window}（と Window の文書・タイマー）・{@link #elements}・{@link #scene3d}。
  *       呼び手方式では、ほかのスレッドが論理の側を動かしていない間の呼び手も論理の側。違反は {@link IllegalStateException}。</li>
- *   <li><b>描画の側だけ</b>（論理の側から呼ぶと {@link IllegalStateException}）: {@link #frame}・{@link #pixels}・{@link #writePng}・
- *       {@link #texture}・{@link #resize}。</li>
+ *   <li><b>描画の側だけ</b>（論理の側から呼ぶと {@link IllegalStateException}）: {@link #frame}・{@link #render}・{@link #pixels}・
+ *       {@link #writePng}・{@link #texture}・{@link #resize}。</li>
  * </ul>
+ *
+ * <p><b>フレーム（M6f-4）</b>: {@link #frame} は論理の側の 1 フレーム（{@link #stepLogic}）と、確定したフレームを描くこと（{@link #render}）を
+ * 続けて行う簡易の入口。論理と描画を別々に駆動するホストは、論理の側で {@link #stepLogic} を呼んで不変のフレームを確定し、描画の側で
+ * {@code frames().committed()} の最新を {@link #render} で描く（新しい確定を待たず、補間は描く時刻で引く）。どちらも同じ経路で組み・描く。
+ * 確定したフレームと描いたフレームの写しは {@link #frames}、要素とハンドルの行き来は {@link #elements}。</p>
  *
  * <p><b>寿命</b>: {@link #load} は前の文書のタイマー・{@code requestAnimationFrame}・購読・要素の状態・文書の書体（{@code @font-face}）を
  * 終え、新しい {@link Window} と文書に替える。前の文書へ向けた遅れた知らせは届かない。ビューの設定と {@link #state} は残す。{@link #close} は
@@ -92,6 +95,30 @@ public interface View extends AutoCloseable {
      */
     boolean frame(long nowMs, boolean force);
 
+    /**
+     * 論理の側の 1 フレーム: 時刻 {@code nowMs}（ミリ秒、単調増加）まで進め（タイマー・{@code requestAnimationFrame}・補間・再スタイル・
+     * 再レイアウト）、見た目が変わっていれば不変のフレームを確定する（{@code frames().committed()}）。どのスレッドからでもよく、呼び手方式では
+     * 戻る前に確定し、ワーカー方式では論理の側へ頼んで待たずに戻る（まだ組んでいない頼みは時刻を進めて 1 回にまとめる）。
+     * {@link Builder#manualTime} のビューでは、この時刻がビューの時計になる。描かない（描くのは {@link #render}）。
+     */
+    void stepLogic(long nowMs);
+
+    /**
+     * 確定したフレームの写し {@code frame}（このビューの {@code frames().committed()} が返したもの）を、時刻 {@code drawTimeMs} の補間の値で
+     * 描く（描画の側だけ。確定した時刻より前なら確定した時刻で描く）。前に描いたものと同じフレームで、補間も止まっていて、外の事情の描き直しも
+     * 無ければ描かない。描き終えると {@code frames().drawn()} がこの時刻の写しになる（描かなかった・失敗したら進めない）。
+     *
+     * @return 描いたか
+     * @throws IllegalArgumentException 他のビューのフレーム
+     */
+    boolean render(FrameSnapshot frame, long drawTimeMs);
+
+    /** 確定したフレームと描いたフレームの写しの読み口（どのスレッドからでもよい。M6f-4）。 */
+    ViewFrames frames();
+
+    /** 要素とハンドルの行き来（論理の側だけ。M6f-4）。 */
+    ViewElements elements();
+
     // ---- 入力 ----
 
     void mouseMove(double x, double y);
@@ -150,9 +177,6 @@ public interface View extends AutoCloseable {
      */
     @Nullable
     default float[] imeCursorRect() { return null; }
-
-    /** 点が対話要素の上にあるか。ホストが、クリックを UI に渡すか自分で処理するかを決めるのに使う。 */
-    boolean isPointerOverUi(double x, double y);
 
     /** フォーカス中の要素の id。無ければ null。 */
     @Nullable

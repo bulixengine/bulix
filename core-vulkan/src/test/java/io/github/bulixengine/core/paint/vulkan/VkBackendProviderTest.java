@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.api.GpuApi;
-import io.github.bulixengine.api.TextureHandle;
-import io.github.bulixengine.api.TextureKind;
+import io.github.bulixengine.host.TextureHandle;
+import io.github.bulixengine.host.TextureKind;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.core.paint.gpu.GpuApiKind;
 import io.github.bulixengine.core.paint.gpu.GpuBackendProvider;

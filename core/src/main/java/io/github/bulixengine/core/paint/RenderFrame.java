@@ -16,11 +16,18 @@ import io.github.bulixengine.core.paint.scene.DrawOps;
  * @param scene    シーンと動的な値（無ければ null。重ね描きだけを全面に描く）
  * @param exclude  描かない節（無ければ null。M3b-4c-2b-1。ホストは列を絞らずにこれで省く。前のフレームと違えば全面を描く）
  * @param nowMs    描く時刻（ミリ秒。補間の時刻）
+ * @param number   ビューが確定した順の番号（1 から。確定していないフレーム〔試験・ベンチが組むだけのもの・地の色だけのもの〕は 0。M6f-4）
+ * @param document 組んだ文書の世代（ビューが文書を入れるたびに 1 つ進む。文書が無ければ 0。M6f-4）
  */
-public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource scene, ExcludedNodes exclude, long nowMs) {
+public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource scene, ExcludedNodes exclude, long nowMs, long number, long document) {
     public RenderFrame {
         overlays = overlays != null ? overlays : DrawOps.EMPTY;
         offsets = offsets != null ? offsets : PaintOffsets.EMPTY;
+    }
+
+    /** 確定していないフレーム（番号 0・世代 0）。 */
+    public RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource scene, ExcludedNodes exclude, long nowMs) {
+        this(overlays, offsets, scene, exclude, nowMs, 0L, 0L);
     }
 
     /** シーンも重ね描きも無い、何も描かないフレーム（全面を地の色で塗る）。 */
@@ -30,17 +37,17 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
 
     /** 重ね描きを {@code more} に替えたフレーム（ホストがシーンの外の重ね描き〔キャレット〕を足す）。 */
     public RenderFrame withOverlays(DrawOps more) {
-        return new RenderFrame(more, offsets, scene, exclude, nowMs);
+        return new RenderFrame(more, offsets, scene, exclude, nowMs, number, document);
     }
 
     /** 平行移動を {@code o} に替えたフレーム。 */
     public RenderFrame withOffsets(PaintOffsets o) {
-        return new RenderFrame(overlays, o, scene, exclude, nowMs);
+        return new RenderFrame(overlays, o, scene, exclude, nowMs, number, document);
     }
 
     /** 除く節を {@code e} に替えたフレーム（確定したフレームを面ごとに違う除き方で描くホスト用。M3f-9b）。 */
     public RenderFrame withExclude(ExcludedNodes e) {
-        return e == exclude ? this : new RenderFrame(overlays, offsets, scene, e, nowMs);
+        return e == exclude ? this : new RenderFrame(overlays, offsets, scene, e, nowMs, number, document);
     }
 
     /**
@@ -66,7 +73,7 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
      * （{@link #hit}）は描いた姿勢で答える（M9-4 ⑥。決定 DN。以前は時刻だけを替え、当たりは確定した時刻の姿勢のままだった）。
      */
     public RenderFrame at(long ms) {
-        return ms == nowMs ? this : new RenderFrame(overlays, offsets, scene != null ? scene.at(ms) : null, exclude, ms);
+        return ms == nowMs ? this : new RenderFrame(overlays, offsets, scene != null ? scene.at(ms) : null, exclude, ms, number, document);
     }
 
     /**

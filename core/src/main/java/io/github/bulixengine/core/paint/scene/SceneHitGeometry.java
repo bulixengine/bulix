@@ -209,7 +209,7 @@ final class SceneHitGeometry {
 
     static SceneHit findLocalCoords(SceneLayer layer, float lx, float ly, float originX, float originY,
                                     float portX, float portY, float portW, float portH,
-                                    double px, double py, HtmlNode target, HitScratch s) {
+                                    double px, double py, HtmlNode target, int number, HitScratch s) {
         toLayerSpace(layer, lx, ly, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
         if (!layer.anonymous() && layer.node == target) {
@@ -228,9 +228,11 @@ final class SceneHitGeometry {
             for (int k = 0; k < sc.chunks.length; k++) {
                 SceneChunk c = sc.chunks[k];
                 float chx = sc.chunkX[k], chy = sc.chunkY[k];
+                if (number > 0 && !c.unbuiltBelow && !(number >= c.nodeLo && number <= c.nodeHi)) continue; // 番号を含まない部分木へ下りない
                 for (SceneLayer child : c.layers) {
+                    if (number > 0 && !child.children.unbuiltBelow && !(number >= child.nodeLo() && number <= child.nodeHi())) continue;
                     s.scroll.place(layer, lx, ly, cox, coy, npx, npy, npw, nph, chx, chy, child, s.bases, s.res3);
-                    SceneHit hit = findLocalCoords(child, s.res3[0], s.res3[1], cox, coy, npx, npy, npw, nph, cpx, cpy, target, s);
+                    SceneHit hit = findLocalCoords(child, s.res3[0], s.res3[1], cox, coy, npx, npy, npw, nph, cpx, cpy, target, number, s);
                     if (hit != null) return hit;
                 }
             }

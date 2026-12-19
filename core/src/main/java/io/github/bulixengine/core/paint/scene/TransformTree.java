@@ -193,6 +193,13 @@ public final class TransformTree {
         }
     }
 
+    /** 4 隅 {@code xs}・{@code ys}（{@link #forward} で写した後）の外接矩形 {@code {x, y, w, h}}。 */
+    public static float[] hull(double[] xs, double[] ys) {
+        double x0 = Math.min(Math.min(xs[0], xs[1]), Math.min(xs[2], xs[3])), x1 = Math.max(Math.max(xs[0], xs[1]), Math.max(xs[2], xs[3]));
+        double y0 = Math.min(Math.min(ys[0], ys[1]), Math.min(ys[2], ys[3])), y1 = Math.max(Math.max(ys[0], ys[1]), Math.max(ys[2], ys[3]));
+        return new float[] {(float) x0, (float) y0, (float) (x1 - x0), (float) (y1 - y0)};
+    }
+
     /**
      * 点 {@code (px, py)} を {@link #forward} の逆で箱の局所へ戻し、{@code out2 = {x, y}} へ書く。拡大が 0 の軸は割らずにそのまま
      * （潰れた箱でも答えが有限になる）。

@@ -66,6 +66,8 @@ public final class EngineView implements AutoCloseable {
     private volatile RenderFrame drawn;
     /** 描く絵が変わり得た回数（シーンを組み直した・スクロール量が変わった・利用者の平行移動が変わった。ホストが描くかを決める）。 */
     private volatile int paintVersion;
+    /** 確定したフレームの数（{@link #commitFrame} の番号。論理の側だけが書く）と、文書を入れた回数（文書の世代。M6f-4）。 */
+    private long committedFrames, documentGeneration;
     Document document;
     /** このビューの 1 フレームの組み立て（箱の木 → 断片木 → シーン。状態はこのビューに閉じる）。 */
     final V3Frame v3 = new V3Frame();
@@ -242,18 +244,28 @@ public final class EngineView implements AutoCloseable {
      * 論理の側はこの前に済ませておく（{@link #flushInvalidation}。MOD はセッションの {@code prepareFrame}）。</p>
      */
     public RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, long nowMs) {
+        return renderFrame(overlays, exclude, nowMs, 0L);
+    }
+
+    private RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, long nowMs, long number) {
         DisplayScene s = v3.scene();
         SceneSource source = s == null ? null
                 : new SceneSource(s, propertyTrees(), v3.keyframes(), v3.devicePixelRatio(), scene3d.snapshots(s)); // 3D は変わったワールドだけ写し直す
-        return new RenderFrame(overlays, userPaintOffsets, source, exclude, nowMs);
+        return new RenderFrame(overlays, userPaintOffsets, source, exclude, nowMs, number, documentGeneration);
     }
 
-    /** フレームを組んで確定し、このビューの欄 1 つで公開する（M3f-6。§3.5c ①。描画の側は {@link #committedFrame} を読むだけ）。論理の側の口。 */
+    /**
+     * フレームを組んで確定し、このビューの欄 1 つで公開する（M3f-6。§3.5c ①。描画の側は {@link #committedFrame} を読むだけ）。論理の側の口。
+     * 確定したフレームは確定の順の番号（1 から）と組んだ文書の世代を持つ（M6f-4。公開の {@code FrameSnapshot}）。
+     */
     public RenderFrame commitFrame(DrawOps overlays, ExcludedNodes exclude, long nowMs) {
-        RenderFrame f = renderFrame(overlays, exclude, nowMs);
+        RenderFrame f = renderFrame(overlays, exclude, nowMs, ++committedFrames);
         committed = f;
         return f;
     }
+
+    /** 今の文書の世代（文書を入れるたびに 1 つ進む。最初の文書が 1。文書が無ければ 0）。論理の側の値（M6f-4）。 */
+    public long documentGeneration() { return documentGeneration; }
 
     /** 最後に確定したフレーム（まだ無ければ null）。どのスレッドからでも読める（M3f-6）。 */
     public RenderFrame committedFrame() { return committed; }
@@ -388,7 +400,7 @@ public final class EngineView implements AutoCloseable {
 
     public SceneHit localCoords(String elementId, double pixelX, double pixelY) {
         HtmlNode target = findNode(elementId);
-        return target == null ? null : SceneHitTest.localCoords(scene(), hitTestContext(), target, pixelX, pixelY);
+        return target == null ? null : SceneHitTest.localCoords(scene(), hitTestContext(), target, target.hasNodeId() ? target.nodeId() : 0, pixelX, pixelY);
     }
 
     /** シーン内の要素 {@code node} の解決済み位置・大きさ（無ければ null）。 */
@@ -454,6 +466,7 @@ public final class EngineView implements AutoCloseable {
     /** 文書を結ぶ（文書の外へ出ていくイベントの送り先・変更の知らせ・CSSOM View の読み口）。続けてホストへ知らせる。 */
     public void setDocument(Document document) {
         endLifetimeIfReplaced(this.document, document);
+        if (document != null && (this.document == null || this.document.root != document.root)) documentGeneration++;
         this.document = document;
         if (document != null && document.root instanceof HtmlDocument live) {
             live.setInteractionState(interactionState);

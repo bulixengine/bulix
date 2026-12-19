@@ -2,6 +2,7 @@ package io.github.bulixengine.api;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.EnginePlatform;
+import io.github.bulixengine.host.PixelSink;
 import io.github.bulixengine.host.View;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -80,8 +81,9 @@ class BulixEngineTest {
         String html = "<html><body style=\"margin:0\"><input id=\"i\" style=\"position:absolute;left:10px;top:10px;width:120px;height:30px\"></body></html>";
         try (View s = BulixEngine.html(html).size(200, 100).build()) {
             s.frame(0, true);
-            assertTrue(s.isPointerOverUi(20, 20));
-            assertFalse(s.isPointerOverUi(190, 90));
+            var drawn = s.frames().drawn().orElseThrow();
+            assertTrue(drawn.hitTest(20, 20).isPresent(), "描いた入力欄の上");
+            assertFalse(drawn.hitTest(190, 90).isPresent(), "何も無い所");
             assertNull(s.focusedId());
             s.mouseMove(20, 20);
             s.frame(16, false);

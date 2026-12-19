@@ -2,7 +2,7 @@
 
 2026-12-19　[本編の決定 DQ](ENGINE_REARCHITECTURE_PLAN.md#m6f) の実装契約。以下の型とコードは実装後の目標。進捗は [本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#roadmap)、公開条件は [§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga) だけで管理する。
 
-[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3) ｜ [4 入力と描画](#m6f-4) ｜ [5 拡張](#m6f-5) ｜ [6 Java UI](#m6f-6) ｜ [7 配布候補](#m6f-7) ｜ [8 互換性](#m6f-8)
+[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3) ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5) ｜ [6 Java UI](#m6f-6) ｜ [7 配布候補](#m6f-7) ｜ [8 互換性](#m6f-8)
 
 **利用例**　同じエンジン上で、通常の HTML と、ホストの独自要素を含む文書を開く。下例は呼び手が論理処理と描画を駆動する方式。時刻は両面で同じ単調時計のミリ秒を渡す。
 
@@ -70,7 +70,7 @@ M6a-4 でルート名を `io.github.bulixengine` に変えた直後に着手す�
 - **実行順**　論理の実行列は `LogicLoop` の 1 本。既定は呼び手方式、`View.Builder#workerThread` でビューが持つスレッド。`post(window -> …)` はどのスレッドからでもよく、入れた順に動き、`CompletableFuture` で終わり・失敗を返す。DOM（`window`・`document`・タイマー・`scene3d`）は論理の側（`LogicLoop#mayTouchLogic`）、装置（`frame`・`pixels`・`writePng`・`texture`・`resize`・`close`）は描画の側だけで、違反は `IllegalStateException`。手動の時計は論理の側の順で進める（先に入れた入力は前のフレームの時刻に起きる）。
 - **終了**　`close` は何度呼んでもよい。閉じた後は寿命の通知・`post` の仕事（取り消して返す）・頼みのフレーム（タイマー・rAF・観測者）・入力を動かさない。
 - **試験**　`ViewOwnershipTest`（エンジンの池・子のビューを先に閉じる・二重解放 0・専用のエンジン・文書の世代・呼び手とワーカーのイベントの順と時刻の一致・スレッドの条件・終了後の通知 0・実行列の順と失敗）。`SurfaceContextIsolationTest` は公開 API の同じエンジンの 2 つのビューで、翻訳・資源・画像・`@font-face` が同じ名前で違う組を交互・再読込・終了・2 本のスレッドで確かめ、書き換えた書体のファイルの版を見る（Windows は写したファイルを書き換えられないので Linux の CI で見る）。
-- **残り**　ビューの間で GPU の装置を分け合うこと（今は各ビューの描画器が自分の装置を持ち、閉じるときに解放する）は [M6f-4](#m6f-4)。MOD の台帳の M6f-2 の 7 行（`EngineView`・`LogicLoop`・`ViewHost`・`EngineContext`・`Ownership`・`Clock`・`LayoutTaskPool`）は移行先を用意し、MOD のセッションを移す [M6f-7](#m6f-7) の行にした。`Document#getLifetimeSignal` の削除は利用者（`ui` の `Mounts`・`Prop`・`VNode`）と一緒に [M6f-6](#m6f-6)。`EnginePlatform` を出さないパッケージへ移すのは明示の JPMS と一緒に [M6f-7](#m6f-7)。
+- **残り**　ビューの間で GPU の装置を分け合うこと（今は各ビューの描画器が自分の装置を持ち、閉じるときに解放する）は [M6f-4C](#m6f-4c)。MOD の台帳の M6f-2 の 7 行（`EngineView`・`LogicLoop`・`ViewHost`・`EngineContext`・`Ownership`・`Clock`・`LayoutTaskPool`）は移行先を用意し、MOD のセッションを移す [M6f-7](#m6f-7) の行にした。`Document#getLifetimeSignal` の削除は利用者（`ui` の `Mounts`・`Prop`・`VNode`）と一緒に [M6f-6](#m6f-6)。`EnginePlatform` を出さないパッケージへ移すのは明示の JPMS と一緒に [M6f-7](#m6f-7)。
 
 <a id="m6f-3"></a>
 
@@ -101,13 +101,13 @@ Web IDL の操作は同名、属性は `getX/setX`（読取専用は getter の�
 **完了（2026-12-20）**
 - **型**　`api.dom`・`api.event` の全ての型をパッケージ `web` へ移し（71 の最上位の型）、入れ子をやめた: `NodeList`・`HTMLCollection`・`DOMTokenList`、`Text`・`Comment`（`CharacterData` の派生）・`DocumentFragment`、`UIEvent` ほかのイベント（`MouseEvent`・`PointerEvent`・`WheelEvent`・`KeyboardEvent`・`FocusEvent`・`InputEvent`・`CompositionEvent`・`CustomEvent`・`FormDataEvent`・`SubmitEvent`）、`AbortController`、`MutationObserverInit`・`MutationRecord`・`MutationCallback`。mixin は Java のインターフェース（`ParentNode`・`ChildNode`・`NonDocumentTypeChildNode`・`NonElementParentNode`）。フォーム・メディアの操作は `HTMLInputElement`・`HTMLButtonElement`・`HTMLSelectElement`・`HTMLTextAreaElement`・`HTMLOutputElement`・`HTMLFieldSetElement`・`HTMLObjectElement`・`HTMLFormElement`・`HTMLMediaElement`（`HTMLVideoElement`・`HTMLAudioElement`）へ分け、同じ種類の要素は作り方（`createElement`・解析・複製・`innerHTML`）に依らず同じ型（内部の実装 `core.dom.node.HtmlElementKinds`。タグの表は出さない）。
 - **Window**　文書ごとに 1 つ（`HtmlDocument` が持つ `DomWindow`。`document.getDefaultView()` は null にならない）。`Window extends EventTarget` で、節のイベントは文書の後に Window へ伝わる（`load` は除く）。タイマー・rAF（ビューが差し込む口。ビューに読み込まない文書では持たない）・ビューポート・スクロール・`matchMedia`・`getComputedStyle` と、IDL のコンストラクターの口 `newEvent`・`newCustomEvent`・`newAbortController`・`newMutationObserver`・`newResizeObserver`・`newIntersectionObserver`・`newCSSStyleSheet` を持つ。文書の終わりに `pagehide` を送る。
-- **消した入口**　`WebDocument`・`View#document`・`dom`・タイマー・rAF・`scrollToAnchor`、`EnginePlatform`・`BulixEngine` の `createEvent`・`createAbortController`、`MutationObserver` の static の `Factory`（プロセスに 1 つの口）、`Document#getLifetimeSignal`（`ui` の `Mounts` が Window の `pagehide` で止める `AbortController` に替えた）・`adoptStyleRules`・`LayoutObserver`、`Node#updateTextContent`（`ui` が `CharacterData#setData` を使う）、`Element#getContentRect`・`getVisibleClientRect`（観測者の実装の内部へ。調べる口は [M6f-4](#m6f-4) の inspect）、`FormData` の `size`・`isEmpty`（`entries`・`keys`・`values` を IDL の名前に）。
+- **消した入口**　`WebDocument`・`View#document`・`dom`・タイマー・rAF・`scrollToAnchor`、`EnginePlatform`・`BulixEngine` の `createEvent`・`createAbortController`、`MutationObserver` の static の `Factory`（プロセスに 1 つの口）、`Document#getLifetimeSignal`（`ui` の `Mounts` が Window の `pagehide` で止める `AbortController` に替えた）・`adoptStyleRules`・`LayoutObserver`、`Node#updateTextContent`（`ui` が `CharacterData#setData` を使う）、`Element#getContentRect`・`getVisibleClientRect`（観測者の実装の内部へ。調べる口は [M6f-4C](#m6f-4c) の inspect）、`FormData` の `size`・`isEmpty`（`entries`・`keys`・`values` を IDL の名前に）。
 - **CSSOM**　構築したシート `CSSStyleSheet`（`insertRule`・`deleteRule`・`replaceSync`・`disabled`・`cssRules`）と `Document#get/setAdoptedStyleSheets`。採用できるのはシートを作った文書だけ（`NotAllowedError`）。並びの順・共有したシートの更新・無効のシートを動作で固定した。`ui` の型付き CSS（`StyleClass`・`Theme`）は同名の規則の衝突を自分で調べてから構築したシートを採用する（`AdoptedRules`）。
 - **対応表**　`core/src/test/resources/web-idl-mapping.txt`（657 行: 型 74・メンバー 583）が各行に IDL・JS・期待値・試験・差異を持ち、`WebIdlMappingTest` が ① web の公開の型・メンバーが全て行を持つ（IDL に対応の無いホスト専用のメンバー 0。消えたメンバーの行も 0）② 型の行の IDL の上位の型・mixin を Java の型が実装する ③ 名前の規約（属性 `x` は `getX/isX/setX`、操作は同名、定数は同名）から外れる行は差異の欄に理由がある ④ 試験の欄の試験がその型・メンバーを参照する（定数はソースで）を検査する。表に無いメンバーは `-Dratchet.update=true` で規約から行を作る。
 - **Java 固有の表記差（主なもの）**　IDL のコンストラクターは realm を持つ Window の `newX`（Java の `new` では文書・ビューを決められない）。callback の関数型のメソッドは `call`。辞書の字句は組み立て口（`builder()`・`of`）。`DOMRect` は不変の `DOMRectReadOnly`。`DOMException` は非検査例外。`sequence`・`FrozenArray` は変更できない `List`、`DOMStringMap` は生きた `Map`、`Promise` は `CompletionStage`、`any` は `Object`、省略できる引数は多重定義、可変長の引数は Java の可変長引数。`adoptedStyleSheets` は写しの `List`。`CSSStyleRule#getStyle` は読むだけ。`style`・`dataset`・`focus`・`blur` は全ての要素の型が持つので `Element` に置いた。MathML の要素の `tagName` も大文字（MathML の名前空間を持たない）。`HTMLInputElement#value` は `value` 属性を映す（汚れた値の旗を持たない）。`MediaQueryList` は `change` イベントを持たない。`CSSStyleSheet` は `StyleSheet` を継がず、`newCSSStyleSheet` は `CSSStyleSheetInit` を取らない。
 - **動作で直したもの（回帰カタログに 9 行）**　イベントの型の大文字小文字を区別しなかった・HTML の要素の `tagName` が小文字・`wheel` の向きと単位・`KeyboardEvent#code`（"Key65"）と `location`・`toggleAttribute(名前, true)` が値を空にした・`outerHTML` の設定（親が無い・親が文書）・`document.title` の空白・`select#value` が空・検証に加わらない部品の `checkValidity`・`reset` が最初の書き換えの前の既定を失った・`MutationObserverInit` で `attributes` を省くと `TypeError`。
 - **試験**　`WebTypeHierarchyTest`（型の継承と mixin・作り方に依らない要素の型・mixin の操作・`CharacterData`）・`WindowEventsTest`・`ConstructedStyleSheetTest`・`MovedMemberHomesTest`・`ElementGeometryAndDatasetTest`（変形を含む `getBoundingClientRect` と `offset*` の違い・`dataset`）・`UiEventFieldsTest`・`IdlConstantsTest`・`FormControlTypesTest`・`ObserverOptionsTest`・`DomMemberCoverageTest`・`WebIdlMappingTest`。台帳 `public-api-migration.txt` の web の 71 行は「済み（M6f-3A）」（`PublicFaces#DONE_STAGES`）。
-- **残り**　MOD の台帳の M6f-3A の 16 行は、MOD の画面の入力が要素の種類を読む 4 行（`ControlKind`・`ElementDefinition`・`ElementRole`・`StandardElements`）を [M6f-4](#m6f-4)（`view.input()` の `EditState` と描画済みの `HitResult`）、動画の復号の 2 行（`MediaControls`・`VideoPlayer`）を [M6f-5](#m6f-5)、サーバーのセッションが内部の木を読み書きする 10 行（`HtmlNode` ほか・`common.Document`・`ScrollState`・`UiTimers`）をセッションを View へ移す [M6f-7](#m6f-7) へ移した（公開の口は web に済んでいる）。`Element#getContentRect`・`getVisibleClientRect` に当たる調べる口は M6f-4 の inspect。
+- **残り**　MOD の台帳の M6f-3A の 16 行は、MOD の画面の入力が要素の種類を読む 4 行（`ControlKind`・`ElementDefinition`・`ElementRole`・`StandardElements`）を [M6f-4B](#m6f-4b)（`view.input()` の `EditState` と描画済みの `HitResult`）、動画の復号の 2 行（`MediaControls`・`VideoPlayer`）を [M6f-5](#m6f-5)、サーバーのセッションが内部の木を読み書きする 10 行（`HtmlNode` ほか・`common.Document`・`ScrollState`・`UiTimers`）をセッションを View へ移す [M6f-7](#m6f-7) へ移した（公開の口は web に済んでいる）。`Element#getContentRect`・`getVisibleClientRect` に当たる調べる口は M6f-4C の inspect。
 
 <a id="m6f-3b"></a>
 
@@ -197,6 +197,39 @@ assertEquals(0, children.getLength());
 - `Inspector.of(view)` は一致した規則と勝った宣言、包含ブロック・断片、層・変換・クリップ、段別時間、再計算範囲、保持の拒否理由、資源使用量を必要時に読み出す。診断を無効にした状態で全件走査や起床を増やさない。
 
 **完了条件**　移動中のボタンで確定時と描画時の位置を意図的にずらし、画素・ヒット・局所座標の一致を確認する。未描画、フレーム破棄、同じ ID の再読込、DPR 変更、IME、押下中の切断、ワーカー停止中の即時判定を試す。`IdleWakeTest` と `FrameOracle` を維持する。
+
+**分け方（2026-12-20）**　次の 3 段を [4A](#m6f-4a) → [4B](#m6f-4b) → [4C](#m6f-4c) の順に行う。完了条件のうち、入力の行（IME・押下中の切断）は 4B、それ以外は 4A で確かめる。
+
+| 段 | 範囲 |
+| --- | --- |
+| [4A](#m6f-4a) | フレームの写し（`FrameSnapshot`・`view.frames()`）・要素のハンドル（`view.elements()`）・分離した駆動（`stepLogic`・`render`）。画素とテクスチャの出力の型を `host` へ |
+| [4B](#m6f-4b) | `view.input()` と `dispatch` の `InputResult`・`HitResult` の対話の種別・押下の捕捉・`FocusInfo`・`EditState`・`requestFrame()` と `invalidate().paint/layout(handle)`。入力の型（`KeyMods`・`MouseButton`・`SurfaceClipboard`）を `host` へ、GLFW の数値の変換をアダプターへ。`api.testing` を `view.input()` と `FrameSnapshot` の上に組み直して `testing` へ |
+| [4C](#m6f-4c) | `Inspector.of(view)`（`inspect`）と、ビューの間で GPU の装置を分け合うこと（M6f-2 から） |
+
+<a id="m6f-4a"></a>
+
+### M6f-4A　フレームの写しと分離した駆動
+
+**完了（2026-12-20）**
+- **型**　`host` に `FrameSnapshot`（番号・文書の世代・時刻・描き直した範囲 `damage` と `bounds(handle)`・`hitTest(x,y)`・`localCoords(handle,x,y)`・`scrollContainersAt(x,y)`）・`ViewFrames`（`committed()`・`drawn()`）・`ElementHandle`・`ViewElements`（`handle`・`resolve`）・`HitResult`（ハンドルと局所の座標）を置き、`View` に `frames()`・`elements()`・`stepLogic(nowMs)`・`render(frame, drawTimeMs)` を足した。`View#isPointerOverUi` は消した（`frames().drawn()` の `hitTest`）。`api` の `PixelSink`・`TextureHandle`・`TextureKind` を `host` へ移した。
+- **番号と世代**　`RenderFrame` が確定の順の番号と文書の世代を持つ（`EngineView#commitFrame` が数え、文書を入れるたびに世代を進める）。確定していないフレーム（試験・ベンチが組むだけのもの・地の色だけのもの）は 0 で、地の色だけを描いても `drawn()` は空のまま。
+- **駆動**　`frame(nowMs, force)` は `stepLogic` と `render` と同じ 1 つの経路（`EngineSurface#step`・`present`、`StandaloneHost#drawFrame`）。`render` は描き終えた準備から描いたフレームの写しを作り、描き直した範囲をその場で写す（描画器の範囲は次の準備で書き換わる使い回しの値）。描かなかった・失敗したフレームでは `drawn()` を進めない。他のビューの写しは `IllegalArgumentException`。取れた画像の知らせは描画の側（`render` の前）。
+- **照会**　シーンと変形の木だけを読み、どのスレッドからでも答える。`SceneQuery#pathTo` は番号の範囲で部分木を絞って根からの道を返し（層の節をハンドルの節と `==` で照らし、再利用した番号と取り違えない）、`SceneQuery#bounds` は道の上の層の今の姿勢で前向きに写す（当たり判定が点を戻すのと同じ層・同じ姿勢。外接の計算 `TransformTree#hull` は `getBoundingClientRect` と共有）。`localCoords` も番号の範囲で絞る。文字の当たりは道を遡った最も近い要素、疑似要素は箱が写した持ち主の要素（DOM の事象の対象と同じ）。スクロールの的の最後は文書の根の要素（`scrollingElement`）。費用は問いごとに道の深さ × 道の上のチャンクの数で、フレームごとの全節の写し・索引は作らない。`inert` と画像の透明な所は論理の側の入力だけが見る。
+- **ハンドル**　ビューの印・文書の世代・節の番号・節への弱い参照（`common.NodeHandle`）。等しさは番号と節の実体で決め、作者の `id` は鍵にしない。`handle` は論理の側で今の文書に繋がった要素だけ（他のビュー・前の文書・作っただけ・外した要素は `IllegalArgumentException`）、`resolve` は他のビュー・前の世代・外した要素・番号の変わった要素で空。
+- **試験**　`FrameSnapshotTest`（11）: 最初の描画の前は空・移動中のボタンで確定と描画の時刻をずらした位置・画素・当たり・局所の座標・確定して描かなかったフレームを飛ばす・描き直した範囲・同じ id の再読込（世代が進み前のハンドルは空）・ハンドルの条件・文字と疑似要素の持ち主とスクロールの的・DPR 1 と 2 で同じ CSS px・ワーカーが止まっている間の即時の答え・簡易の `frame` と分離した駆動の一致・閉じたビュー。変異: 描く時刻の値を確定した時刻のままにすると移動中のボタンが、文字の層を要素とみなすと持ち主の当たりが落ちる。`IdleWakeTest`・`FrameOracle` は全件で維持。
+- **残り**　入力の完了条件（IME・押下中の切断）と `HitResult` の対話の種別は [4B](#m6f-4b)。MOD の台帳の M6f-4 の 30 行のうち、フレームの写し・当たりの 14 行は公開の口を用意し、MOD の画面が描くセッション（`EngineView`）を View へ移す [M6f-7](#m6f-7) へ、入力の 12 行は 4B、診断の 4 行は 4C へ移した。
+
+<a id="m6f-4b"></a>
+
+### M6f-4B　入力と編集の状態
+
+上の表と箇条の入力・編集・フレームの要求の部分。完了条件の入力の行（IME・押下中の切断）をここで確かめる。
+
+<a id="m6f-4c"></a>
+
+### M6f-4C　診断と GPU の装置の共有
+
+上の箇条の `Inspector.of(view)` と、M6f-2 から回したビューの間の GPU の装置の共有（今は各ビューの描画器が自分の装置を持ち、閉じるときに解放する）。
 
 <a id="m6f-5"></a>
 

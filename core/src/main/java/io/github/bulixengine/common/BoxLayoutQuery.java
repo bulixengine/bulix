@@ -149,10 +149,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
             TransformTree.forward(xs, ys, at.x(), at.y(), layer.w, layer.h, pose);
             transformed = true;
         }
-        if (!transformed) return new float[] {fx0, fy0, fx1 - fx0, fy1 - fy0};
-        double x0 = Math.min(Math.min(xs[0], xs[1]), Math.min(xs[2], xs[3])), x1 = Math.max(Math.max(xs[0], xs[1]), Math.max(xs[2], xs[3]));
-        double y0 = Math.min(Math.min(ys[0], ys[1]), Math.min(ys[2], ys[3])), y1 = Math.max(Math.max(ys[0], ys[1]), Math.max(ys[2], ys[3]));
-        return new float[] {(float) x0, (float) y0, (float) (x1 - x0), (float) (y1 - y0)};
+        return transformed ? TransformTree.hull(xs, ys) : new float[] {fx0, fy0, fx1 - fx0, fy1 - fy0};
     }
 
     /**

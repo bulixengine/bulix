@@ -3,7 +3,6 @@ package io.github.bulixengine.host;
 import io.github.bulixengine.api.GpuApi;
 import io.github.bulixengine.api.HostGpu;
 import io.github.bulixengine.api.ImageSource;
-import io.github.bulixengine.api.PixelSink;
 import io.github.bulixengine.api.spi.VideoDecoder;
 import java.nio.file.Path;
 import java.util.List;
