@@ -1,0 +1,266 @@
+# Bulix 公開 API 設計（M6f）
+
+2026-12-19　[本編の決定 DQ](ENGINE_REARCHITECTURE_PLAN.md#m6f) の実装契約。以下の型とコードは実装後の目標。進捗は [本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#roadmap)、公開条件は [§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga) だけで管理する。
+
+[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3) ｜ [4 入力と描画](#m6f-4) ｜ [5 拡張](#m6f-5) ｜ [6 Java UI](#m6f-6) ｜ [7 配布候補](#m6f-7) ｜ [8 互換性](#m6f-8)
+
+**利用例**　同じエンジン上で、通常の HTML と、ホストの独自要素を含む文書を開く。下例は呼び手が論理処理と描画を駆動する方式。時刻は両面で同じ単調時計のミリ秒を渡す。
+
+```java
+try (var engine = BulixEngine.builder().build();
+     var app = engine.createView().size(800, 600)
+         .html("<button id='save'>保存</button>").build();
+     var game = engine.createView().size(800, 600)
+         .extension(new MinecraftExtension(client))
+         .html("<mc-entity id='avatar'></mc-entity>").build()) {
+    var window = app.window();
+    var button = window.getDocument().querySelector("#save");
+    button.addEventListener("click", e -> button.setTextContent("保存済み"));
+    window.requestAnimationFrame(t -> button.getClassList().add("ready"));
+    app.frame(nowMs, false);
+    game.frame(nowMs, false);
+}
+```
+
+<a id="m6f-1"></a>
+
+## M6f-1　公開範囲と移行先を固定する
+
+M6a-4 でルート名を `io.github.bulixengine` に変えた直後に着手する。以下はルート直下のパッケージ。初回は既定の 5 成果物を維持し、パッケージ境界を先に検査する。型の分割と同時に利用者・生成元・サンプル・試験を移し、同じ段で旧入口を消す。旧名は改名前のソースから探せるように記す。
+
+| 公開面 | 移す型・責務 | 許す依存と安定度 |
+| --- | --- | --- |
+| `web` | `api.dom`・`api.event`、HTML、CSSOM、Window、観測者、メディア操作 | 他の公開面に依存しない。安定 |
+| `ui` | `api.ui`、Signals、部品、生成した型付き CSS | `web` のみ。安定 |
+| `host` | `BulixEngine`・`View`、入力、フレーム、出力、寿命、資源予算 | `web`・`extension`・必要な装置の契約。安定 |
+| `extension` | 要素・振る舞い・描画内容・資源の提供。旧 `api.spi.ElementProvider` の後継 | `web` と自身の値型。安定 |
+| `platform` | 装置、窓、転送、書体・動画の復号。旧 `VideoDecoder` 等 | 低水準の値型と実装者向けの契約。版を個別管理 |
+| `inspect` | スタイル、断片、シーン、計測の読み取り | `web`・`host`。試験中 |
+| `testing` | `api.testing` の入力台本・差分・再生 | 上記の公開面のみ。安定 |
+| `internal` | `core.*`・`common.*` の実装と公開契約への変換 | 外部公開しない。互換性保証外 |
+
+- 公開宣言は内部実装を import しない。実装が公開インターフェースを実装し、既存の起動用の橋で結ぶ。診断は `Inspector.of(view)` から開き、安定した型の署名へ試験中の型や版依存の装置実装を出さない。GPU の共有には安定した不透明ハンドルを使う。
+- `CoreApiBoundaryTest`・`ApiSignatureTest` の対象を手書きと CSS 生成先の全公開パッケージに広げる。移行中も旧・新両方を検査する。後の段で整備する API に移行先がある場合、先に最小限の受け口とその試験を用意する。JPMS の明示モジュールは公開パッケージだけを export し、クラスパスでもバイトコードの参照を検査する。
+- MOD 側で `ModHealthRatchetTest` が改名前後の内部参照を同じ項目として追えるよう、M6a-4 の改名と同時に接頭辞を更新する。検査対象は本番コード。テスト用の内部型を本番に持ち込まない。
+
+**完了条件**　既存の公開署名と MOD 台帳の各行に「移行する段・移行先または削除理由・利用例の試験」を割り当て、未分類 0。内部型を戻り値、総称型、継承元に混ぜた失敗例を検査で落とす。実装の移動だけで許可リストを増やさない。
+
+<a id="m6f-2"></a>
+
+## M6f-2　Engine・View・文書の寿命と実行順
+
+1. `EnderEngine` の静的設定を `BulixEngine.builder()` へ移す。作業スレッド、装置、総予算、共有可能な復号結果をエンジンが所有する。`BulixEngine.html(html).build()` も残し、この入口だけはビューを閉じると専用エンジンも閉じる。
+2. `WebViewSurface` を `View` へ移す。各ビューが寸法、DPR、入力、描画先、時計、予算の配分、拡張の実体、資源解決を持つ。共有キャッシュの鍵に解決元と資源の版を含め、同一性を保証できない入力は共有しない。`EngineSurface.servicesFor` のビュー別の翻訳・資源設定を維持し、全 JVM に効くとする旧 Javadoc を直す。
+3. `view.load(html)` で古い文書のタイマー・rAF・購読・要素状態・文書書体を終了し、新しい Window と Document に切り替える。ビュー設定と明示的にビューに置いたモデルだけを維持する。旧文書の遅延通知は文書世代で破棄する。`close()` は再実行可能。エンジン終了時は子ビューを先に閉じ、GPU の完了待ちを解消し、所有する装置だけを解放する。
+4. 1 面に論理処理の実行列を 1 本置く（既存の `LogicLoop`）。既定は呼び手が直列に駆動し、ワーカー方式では `view.post(window -> …)` から DOM を扱う。外部スレッドが送れるのは仕事・入力・リサイズ・フレーム要求。直接の DOM 操作は論理側、装置操作は描画側に限定し、違反は `IllegalStateException`。各入口にスレッド条件を記す。ホストからの投入とページ内のマイクロタスクは区別する。
+
+**完了条件**　`SurfaceContextIsolationTest` を公開 API で実行する。同名の資源・翻訳・書体が異なる 2 面を交互に描き、片面の再読込・終了後も他面の結果が不変。手動時計で呼び手／ワーカー両方式のイベント順、終了後の通知 0、二重解放 0 を確認する。
+
+<a id="m6f-3"></a>
+
+## M6f-3　Web の名前と動作をそろえる
+
+M6f-2 の後に [3A](#m6f-3a) → [3B](#m6f-3b) → [3C](#m6f-3c) の順に実施する。初回公開までに、利用者と同じ Java API から WPT の原文を動かせることを示す。GraalJS を使うのは開発用の試験だけとする。
+
+<a id="m6f-3a"></a>
+
+### M6f-3A　Web IDL と Java の対応、型階層
+
+Web IDL の操作は同名、属性は `getX/setX`（読取専用は getter のみ）、nullable は `@Nullable`、辞書は Options 型、コールバックは関数型とする。`sequence<T>` は `List<T>`、`NodeList`・`HTMLCollection` は専用型とする。非同期の結果は `CompletionStage<T>` で受け、DOM を扱う継続は論理側に戻す。
+
+型は `EventTarget → Node → Element → HTMLElement → HTMLInputElement` のように継承する。Document、DocumentFragment、CharacterData は Node の派生型、Text と Comment は CharacterData の派生型とする。`createElement("input")`、HTML の解析、複製、検索のいずれから得ても、同種の要素が同じ公開インターフェースを実装する。型判定のために内部のタグ表を外部へ出さない。
+
+| 現在の入口 | 採用する操作と移行方法 |
+| --- | --- |
+| `WebViewSurface.document().dom()`・`WebDocument` | `view.window().getDocument()` に一本化。ID 照会は Document、作者 CSS の調査は inspect |
+| Surface のタイマー・rAF、Document の画面寸法・DPR・スクロール・`matchMedia`・`getComputedStyle` | `Window extends EventTarget` へ移す。要素のスクロールは Element に残す |
+| `Element` に共通化したフォーム・動画操作 | 対応する HTML 要素の型に分ける。汎用の照会結果からは `instanceof` で絞る |
+| `getContentRect`・`getVisibleClientRect`・独自の配置通知 | 内部照会は inspect、標準の変更通知は対応する Observer |
+| `getLifetimeSignal`・`updateTextContent`・`adoptStyleRules(owner, …)` | 文書の終了は host、購読と Text の再利用・同名規則の衝突検査は ui。規則の挿入・削除とシート採用は標準 CSSOM に分ける |
+
+`CustomEvent.detail`、`dataset`、`AbortController` と既存の `AbortSignal`、`CSSStyleSheet` の規則操作と `adoptedStyleSheets` を整備する。名前の置換だけで済ませず、イベント型の大文字小文字、伝播・取消、シートの順序と共有時の更新、変形を含む `getBoundingClientRect()` を動作で固定する。論理側の位置照会は未反映の変更を解決し、通知やフレーム確定を二重に行わない（DP）。
+
+**完了条件**　対応する Web IDL のメンバーごとに JS 表現・Java 署名・期待値・試験名を記録し、全行の署名と型関係を検査する。Java 固有の表記差は理由を残す。Web 型上のホスト専用メンバーは 0。
+
+<a id="m6f-3b"></a>
+
+### M6f-3B　公開 Java API で DOM の動作を固定する
+
+空の `<ul id="list"></ul>` を読み込んだ例。変更前に取得した 2 種類のコレクションと、追加後に取り直した節を比較する。
+
+```java
+var document = view.window().getDocument();
+var list = document.getElementById("list");
+var children = list.getChildren();
+var matches = list.querySelectorAll("li");
+var item = document.createElement("li");
+item.setTextContent("保存");
+list.append(item);
+assertSame(item, list.querySelector("li"));
+assertEquals(1, children.getLength());
+assertEquals(0, matches.getLength());
+item.remove();
+assertEquals(0, children.getLength());
+```
+
+| 検証 | 合格の判定 |
+| --- | --- |
+| 同一性・構造 | 移動・再検索で同じ節、複製で別の節を得る。`children` と `childNodes` は更新され、`querySelectorAll` は取得時の構成を保つ |
+| 例外と副作用 | 自分自身の挿入は `HierarchyRequestError`、存在しない子の削除は `NotFoundError`。例外の前後で木と通知件数が変わらない |
+| イベント | 捕捉→対象→バブリング、取消可能なイベントの `preventDefault`、`stopPropagation`、`once`、AbortSignal による解除を記録した列で比較する |
+| 非同期 | 手動時計でタスク終了時のマイクロタスク、MutationObserver の通知、次の描画機会の rAF、期限を迎えたタイマーを追う。時刻と描画機会を固定し、タイマーと rAF の無条件の先後は仮定しない。Promise と混在する例は 3C で照合する |
+| CSSOM | 枠と余白のないブロックの幅を 100 → 200 px に変更し、直後と次フレームの `getOffsetWidth()` が 200。変形が矩形とレイアウト幅に与える違いも確認する |
+
+**完了条件**　`EventContractTest`・`DomValueContractTest` と上表を公開 API だけで実行し、3A の対応表の期待値を照合する。既存の `WptDomBehaviorTest` は JUnit 移植として区別し、内部型を直接使った結果を原文実行の証拠にしない。
+
+<a id="m6f-3c"></a>
+
+### M6f-3C　GraalJS で少数の WPT を原文のまま実行する
+
+**選定**　実装前に次の 4 区分から最低 1 本ずつ、別々のテストを固定する。候補は `dom/nodes/`・`dom/events/`・`dom/collections/`・`dom/abort/`・`css/cssom/`・`css/cssom-view/`・`html/dom/` 周辺。固定版の実在パスで選び、選定理由と必要な API を残す。
+
+| 必須区分 | 原文で確認する内容 |
+| --- | --- |
+| 同期 DOM | `testharness.js` の `test` で同じ節の JS 参照同一性、型、例外のいずれかを検査 |
+| 非同期 | `promise_test` または `async_test` で Promise と DOM 変更通知の順序を検査し、完了報告まで待つ |
+| CSSOM | JS からスタイルを変更して算出値または配置を読み、Java での同じ操作と一致 |
+| 動的 reftest | JS が DOM を変更し、`reftest-wait` を解除する例。変更がないと参照画像と一致しないものを選ぶ |
+
+**文書の読み込み**　初回は単一の Window で完結する通常の同期スクリプトを含む文書を選ぶ。公開の `host` 側に任意のスクリプト実行コールバックを設け、文書の解析開始前に登録する。実行位置で解析を一時停止し、その時点の Window、スクリプト本文または解決済み URL を論理側で渡す。実行後に解析を再開し、文書のイベントを通常の経路で送る。全文解析後にスクリプトを一括実行すると、後続の要素が早く見えてしまう。未登録時は JS を実行せず、コールバックの型に GraalJS の型を含めない。
+
+1. **入力を固定する。** 夜間検査と同じ [denominator.tsv](../../core/src/test/resources/wpt/tiers/denominator.tsv) の先頭から WPT の SHA を読む。JUnit 移植用の `WptHarness.PINNED_SHA` と混ぜない。専用の一覧に SHA、区分、パス、参照、依存資源、期待するサブテスト名または画像の一致条件を保存する。夜間検査の取得範囲にない DOM 文書・`resources/` も同じ版から用意し、元のテスト・参照・`testharness.js` を改変しない。
+2. **実行環境を分ける。** `dev` のテスト専用ソースセットと新設タスク `:core:wptJsSmoke -Pwpt.root=<WPT の木>` で実行する。文書ごとに新しい JS コンテキストと拡張なしの View を使う。公開の手動時計・フレーム駆動・画素出力を利用し、`internal`、旧 `core/common`、内部試験ヘルパーへの依存を検査で禁止する。テストに任意の Java クラスやファイルへのアクセスを渡さない。
+3. **公開 API へ変換する。** JS の `document.body`、`el.style.width = "200px"`、`el.offsetWidth` を `getBody()`、`getStyle().setProperty("width", "200px")`、`getOffsetWidth()` に対応させる。同一文書の同一節には同じ JS ラッパーを返し、プロトタイプ、例外名、添字、コールバックを変換する。DOM・CSS 計算、イベント伝播、通知順の不足はエンジン側で直す。テスト別の戻り値や JS 側での代替 DOM は禁止する。
+4. **完了を観測する。** 原文のスクリプトを文書内の順に実行し、Promise のジョブと公開のマイクロタスク処理を論理側で連携させる。harness の結果・完了コールバックから全サブテストを回収する。動的 reftest は load・書体・初回描画を待ち、ルートに `TestRendered` を送り、原文が待機を解除した後の描画と参照を比較する。JS を止めた対照が同じ合格にならないことも確かめる。
+
+**完了条件**　CI で固定した全例が完了し、期待するサブテストの欠落・失敗、画像不一致、未実行、タイムアウトが全て 0。失敗を「実行環境・接続層・公開 API 不足・動作差」に分類する。対象を外して合格扱いにしない。[本編 §4.3](ENGINE_REARCHITECTURE_PLAN.md#wpt-gates) に従って別集計し、[P7g](ENGINE_FEATURE_PLAN.md#p7g) に一覧と実行環境を引き継ぐ。全件実行、包括的な `idlharness.js` や `testdriver.js` 対応は alpha の条件に含めない。
+
+<a id="m6f-4"></a>
+
+## M6f-4　描画・入力・診断の時点を決める
+
+`EngineView.committedFrame/drawnFrame/noteDrawn` と `RenderFrame.at` を包む。簡易な `view.frame(nowMs, force)` と分離駆動で論理更新・描画の経路を共有する。分離時は論理側の `stepLogic(nowMs)` が不変の入力を公開し、描画側は最新の確定分を取得して `render(frame, drawTimeMs)` で描く。新しい確定を待たず、補間は描画時刻で評価する。
+
+| 利用者の問い | 入口 | 保証する状態 |
+| --- | --- | --- |
+| 今変更した DOM の位置 | `element.getBoundingClientRect()` | 論理側の現在値（DP） |
+| 最後に確定した配置 | `view.frames().committed()` | 確定時の `FrameSnapshot`。未確定なら空 |
+| 実際に描いた位置・ヒット先 | `view.frames().drawn()` | 描画成功時に公開した `FrameSnapshot`。初回描画前は空。失敗・省略時に進めない |
+
+- `FrameSnapshot` はフレーム番号・文書世代・評価時刻・損傷範囲と `bounds(handle)`、`hitTest(x,y)`、`localCoords`、`scrollContainersAt` を提供する。同じシーンと変換・クリップ・描画順で答える。ビュー内の座標は左上原点の CSS px。装置画素への変換は出力境界で 1 回だけ行う。
+- `view.elements().handle(element)` はビュー、文書世代、節の識別子を含む不透明な値。作者の `id` は鍵にしない。論理側の `resolve(handle)` は他面・旧世代・切断済みなら空。スナップショットは DOM への参照を持たず、描画用資源は使用完了まで別に保持する（DN・DI）。毎フレームの全節コピーや全件索引は作らない。
+- `view.input()` はキーの `key/code`、修飾、ポインター、ホイール、文字、IME の開始・更新・確定を受ける。GLFW の数値変換はアダプターへ移す。ゲームへの即時の振り分けには描画済みの `HitResult`（ハンドル、局所座標、対話種別）と押下の捕捉状態を使う。イベントの処理結果は `dispatch(input)` が返す `CompletionStage<InputResult>` で受け、既定動作の取消とホストへの消費通知を分ける。論理側の応答を描画側で待たない。
+- `FocusInfo` と `EditState` でフォーカス先、選択範囲、変換中の範囲、キャレット矩形を返す。IME の候補窓には描画済みの座標を使う。ホストの再描画要求は `requestFrame()`、外部入力の変更は `invalidate().paint(handle)`／`layout(handle)` から既存の `ChangeLedger` に合流させる。
+- `Inspector.of(view)` は一致した規則と勝った宣言、包含ブロック・断片、層・変換・クリップ、段別時間、再計算範囲、保持の拒否理由、資源使用量を必要時に読み出す。診断を無効にした状態で全件走査や起床を増やさない。
+
+**完了条件**　移動中のボタンで確定時と描画時の位置を意図的にずらし、画素・ヒット・局所座標の一致を確認する。未描画、フレーム破棄、同じ ID の再読込、DPR 変更、IME、押下中の切断、ワーカー停止中の即時判定を試す。`IdleWakeTest` と `FrameOracle` を維持する。
+
+<a id="m6f-5"></a>
+
+## M6f-5　標準 HTML/CSS の外側に拡張を置く
+
+### 登録と寿命
+
+拡張の実装例（コンストラクターと依存するフィールドは省略）。本紙のゲーム用の例は MOD 側で試す。core の試験では同じ契約を使った架空の部品と資源に置き換える。
+
+```java
+public final class MinecraftExtension implements Extension {
+    @Override public void install(ExtensionContext ctx) {
+        ctx.resources().register("item", itemResolver);
+        ctx.styles().addUserSheet(minecraftCss);
+        ctx.behaviors().register("data-mc-tooltip", Tooltip::new);
+        ctx.elements().define("mc-entity")
+            .behavior(EntityBehavior::new)
+            .intrinsicSize(EntitySize::measure)
+            .renderer(EntityRenderer::new)
+            .register();
+        ctx.services().provide(Minecraft.class, minecraft);
+    }
+}
+```
+
+1. エンジンが保持する既定の拡張はファクトリとして登録し、ビュー側で無効化・追加できる。既定は空。ビルド時に既定→ビュー指定の順で 1 面につき 1 回だけ `install` し、初回解析前に登録を確定する。タグ・属性・スキーム・サービス型の重複や標準名の上書きは提供元を示して失敗させ、半端な登録を残さない。
+2. `ElementProvider → ApiSpiBridge → HostElementProvider` の自動登録を、明示登録した宣言から内部の `ElementDefinition` への変換に置き換える。標準の不変表とビューの定義を同じ経路で引く（DM）。ページ拡張は JAR の存在だけで有効にしない。装置等の実装候補の発見には `ServiceLoader` を使える。
+3. サービスは `view.extensions().require(Minecraft.class)` から取得する。要素の可変状態は論理側の要素単位に置き、接続、監視属性の変更、切断、再接続を通知する。切断で購読を外し、文書終了で参照を解放する。標準の Custom Elements 全体や Shadow DOM への対応をこの Java 用契約に含めない。
+
+### 独自機能をどこで実装するか
+
+| 要求 | 実装先と約束 |
+| --- | --- |
+| 属性・イベント・見た目 | `data-*`、`CustomEvent`、標準 CSS と `--mc-rotation` 等のカスタムプロパティ。型変換・不正値の既定値は拡張に置く。既定 CSS は user origin、通常の作者規則と `!important` の優先順はカスケードに従う |
+| Markdown、`{{…}}`、`mc-if`、短縮タグ | 明示した `view.load(source, transform)` だけが解析前に標準 HTML へ変換する。変換失敗時は現文書を維持する。動的な `data-if`・繰り返し・翻訳は文書接続後に拡張が DOM を更新する。通常の `load`・`innerHTML`・断片解析に独自の空要素や構文を持ち込まない |
+| `mc-slot`・`mc-bar` | 標準要素の組み合わせへ展開。値を文字列へ埋める場合は文脈に合わせてエスケープする。参照や状態を保持する部品は要素を残し、behavior で管理する |
+| `mc-item`・`mc-fluid` | 画像の参照先を返す。Markdown 内の `item:` も同じホストの解決口へ通す。未登録スキームで外部アクセスを許さない |
+| `mc-entity`・`mc-scene`・`scene-3d` | 固有寸法と描画内容を提供する。`StandardElements` の 3D 固有登録と Surface の `scene3d()` は公式 3D 拡張へ移す |
+
+### 採寸と描画
+
+- 置換要素の `measure` は不変の属性、必要なスタイル値、利用可能な寸法（未確定を区別）から固有幅・高さ・比率・任意のベースラインを返す。最終寸法、flex/grid への参加、折り返しはエンジンが決める。採寸中の DOM 書き換え・再レイアウトは禁止する。
+- 画像参照、2D の描画命令、外部テクスチャのいずれかを供給する。論理側が値を確定し、描画側へ渡す `HostDrawSlot` はハンドル・内容領域・要求画素寸法・内容の版・不変の描画データを持つ。DOM、ゲームの可変オブジェクト、内部の `PaintItem` は渡さない。
+- ホストは `MinecraftHostTextures.prepare` と同様に要素の中身を用意する。クリップ・角丸・変換・不透明度・フィルター・重なり順の合成はエンジンが 1 回だけ行う。資源の貸出は描画完了まで。再利用中の上書きと解放を防ぐ。外部入力の変更が固有寸法に及ぶ場合だけ配置からやり直す。
+
+**完了条件**　同じクラスパスで拡張なしの WPT、拡張ありの 2 面を同時に動かす。独自タグの終了規則、未登録の属性、CSS の未知の宣言が標準の挙動を保ち、他面のサービス・スタイルが見えない。競合時の失敗、属性変更、再接続、外部画像更新、角丸＋半透明＋変形下の描画とヒット、閉鎖時の GPU 資源回収を検証する。
+
+<a id="m6f-6"></a>
+
+## M6f-6　Java UI と型付き CSS を整理する
+
+```java
+var count = signal(0);
+var doubled = computed(count, n -> n * 2);
+var mount = render(
+    div(style(display(FLEX), gap(px(8))),
+        button(onClick(e -> count.update(n -> n + 1)), "加算"),
+        span(text(doubled, Object::toString))),
+    window.getDocument().getBody());
+```
+
+- `UI.java` の別名と過剰なオーバーロードを整理する。`div`、`className`、`htmlFor`、`onClick`、`key`、`ref`、`Fragment`、`render(vnode, container)` に統一し、イベントは DOM の Event を渡す。検索は DOM に任せる。条件・反復は値から子を作る関数と安定した key で表す。
+- `State` と `watch/each/derive` 等を `signal/computed/effect/batch` と `get/set/update` へ移す。初版は依存を引数で渡す。モデル単体で評価でき、暗黙の可変 static や `ThreadLocal` を増やさない。batch の最外周で変更をまとめ、同じ effect を 1 回だけ実行する。
+- `render` は `AutoCloseable` の Mount を返す。購読はマウント単位で所有し、同じ親への再描画、部分木の削除、文書終了、明示 close で解除する。UI が管理する更新はその場で解除し、外部からの削除は MutationObserver で再接続を判定する。ホストは文書終了時に旧 Window へ `pagehide` を通知し、UI はそこで Mount を閉じる。UI から host への参照は不要。
+- 型付き CSS の 6 段の継承を解消し、`PropertySpec` からプロパティごとの型と許容値を生成する。`Token/Theme/Modifier/StyleClass` はカスタムプロパティ、クラス、複合セレクタ、`cssClass` に移す。文字列でも同じ CSS パーサーを通す。開発時に同名異定義、同詳細度の競合、未定義・未使用、`!important`、生の値を診断する。作者 CSS の有効な宣言は診断だけで棄却しない。
+
+**完了条件**　UI を `web` だけに依存するサンプルで検査する。`SubscriptionLifetimeTest` を拡張し、タブ切替 100 回、同じ親への再描画、削除・再挿入、文書交換で通知の重複 0、購読数と保持ヒープが初回の定常範囲に戻ることを確認する。型付き・文字列・外部シートで同じ算出値を得る。
+
+<a id="m6f-7"></a>
+
+## M6f-7　公式の利用者を移し、初回配布を判定する
+
+M6f-1 で割り当てた移行先を各段で実装し、この段で残りを閉じる。テスト時の便宜のために内部型をそのまま公開しない。
+
+| 利用者・現行の参照例 | 移行先と試験 |
+| --- | --- |
+| MOD の `HtmlNode`、`Bindings`、`DocumentLoader`、`MarkdownParser` | web、文書変換と振る舞い、資源解決。HTML・テンプレート・Markdown の同じ操作を再生 |
+| `EngineView`、`LogicLoop`、入力・選択・フォーカス、`SceneHit` | host の View、入力結果、編集状態、フレーム照会。ドラッグ、ホイール、IME を確認 |
+| `PreparedFrame`、`PaintItem`、`HostTextures`、`OverlayOps`、`ExcludedNodes` | 描画内容の提供と、フレーム単位の重ね描き・表示対象指定。ゴーストアイテム、空間 UI、3D を確認 |
+| 書体、画像、動画、ネットワーク、時計、診断 | 公開の資源・予算・時計・計測 API、装置側の復号、MOD 固有の通信処理に分ける。キャンセルと解放まで確認 |
+| GL・Vulkan・desktop・LWJGL | `platform` の装置・窓・転送契約を実装する。ホストが渡した装置を破棄しない。Java 21 と 25 の境界は本編 §2.4 に従う |
+
+**alpha 公開前の完了条件**　次を同じ配布候補で満たす。結果は本編 §4 に記録する。
+
+1. 公式の別モジュールと MOD 本番コードのエンジン内部参照が 0。`mod-internal-imports.txt` の許可行が 0 でも検査を残す。テスト基盤を含め core と MOD は相手のソースをパスで読まない。
+2. ローカル Maven に候補を組み、POM と JAR だけを使う外部プロジェクトでゲーム依存を除いた基本例、Java UI、自作拡張、分離駆動、画素出力をコンパイル・実行する。MOD も候補を依存にして確認し、jarJar 検証は M6a-5 で行う。既に切り出した場合は候補の版を固定し、両リポジトリの CI で別々に実行する。
+3. `ApiSignatureTest` の差分を人が確認し、公開範囲と生成元の検査、`:core:test`、`:mod:test`、`runGameTestServer`、`scripts/ci-linux.ps1 -Full` と [本編 §4.1](ENGINE_REARCHITECTURE_PLAN.md#checks) を通す。拡張なしの WPT は合格一覧で後退 0。実機でしか確認できない操作は実行環境と結果を別記し、未実行を合格に数えない。
+
+4. [M6f-3C](#m6f-3c) の実行環境からエンジンのソースとテスト用クラスを外し、配布候補の JAR に対して同じ一覧を再実行する。配布用の枝、JAR、POM、利用者の実行時依存に GraalJS・WPT 実行環境が含まれないことを確認する。
+
+<a id="m6f-8"></a>
+
+## M6f-8　配布済み alpha と照合して beta を出す
+
+M6a の公開後、外部利用例を配布済み alpha に対してコンパイルする。候補への差し替えだけで実行する試験と、再コンパイルする試験を分ける。署名・振る舞いの差を調べ、移行例と変更履歴に対応付ける。公開 API の構造変更をこの段まで先送りしない。
+
+**完了条件**　説明のない破壊的差分 0。JS 対応表、Javadoc、安定度、既知の制限を配布物と照合する。GA 後の安定 API は SemVer に従い、廃止予定を少なくとも 1 minor 版で告知してから次の major 版以降で削除する。platform の対応版と inspect の試験的な範囲を明示し、beta を公開する。
+
+<a id="legacy"></a>
+
+## 旧 M6f の引継ぎ
+
+[記録 09](archive/09_plan_v3_through_m3g.md) の丸数字と本紙の段番号は別のもの。実装順は本編に従う。
+
+| 旧項目 | 引継ぎ先 |
+| --- | --- |
+| ① 名前、② 別名、⑥ JS 対応表 | M6f-1・3・6、配布物との照合は 8 |
+| ③ 状態、④ 購読、⑤ 型付き CSS | M6f-6。M6a-0 の分離と寿命の試験を再利用 |
+| ⑦ 互換性 | M6f-1・7・8 |
+| ⑧ スタイルの記憶、⑨ 面ごとの文脈、⑩ 非局所 CSS | M3f-4・M6a-0・旧 M6f ⑩ の実装を維持し、回帰試験を継続 |
