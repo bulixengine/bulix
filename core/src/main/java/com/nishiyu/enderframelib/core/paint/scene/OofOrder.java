@@ -175,6 +175,7 @@ final class OofOrder {
             for (int i = 0; i < m; i++) p[pl + i] = (int) sorted[i];
         }
         int q = 0, visits = 0;
+        for (; q < m && p[p[pl + q]] == SceneNodes.FRONT; q++) p[gp + q] = 0; // 外側のマーカーは生成した箱の項目より前でも先頭
         for (int g = 0; g < base && q < m; g++) {
             int r = rankAt(g);
             visits++;

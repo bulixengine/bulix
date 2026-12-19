@@ -131,9 +131,16 @@ final class SceneNodes {
      * （レイアウトの箱と最新の箱の両方を鍵にする。流れの外の層を差し込む {@link OofOrder} の表。M8-8 ②: 以前は節の
      * {@code compareDocumentPosition} で DOM の順を引いた）。
      */
+    /**
+     * 外側のマーカーの層の番号: 子の並びの先頭（項目の中身のどれより前に描く。マーカーは最初の行の頭のインラインの中身。CSS 2.1 付録 E。
+     * M8-16 ⑯。以前は生成した箱として番号を持たず末尾に置き、中身の inline-block の上に描いた。WPT css-lists の list-marker-paint-order）。
+     * 流れの子の番号はこの次から振る。
+     */
+    static final int FRONT = 0;
+
     static Map<Object, Integer> flowOrder(BoxNode b, BoxNode lb) {
         Map<Object, Integer> out = new IdentityHashMap<>();
-        flowOrder(b, lb, out, new int[1]);
+        flowOrder(b, lb, out, new int[]{FRONT + 1}); // FRONT は外側のマーカーの番号（どの子より前）
         return out;
     }
 
@@ -155,6 +162,7 @@ final class SceneNodes {
      * {@link PlacedFragment#via}、通した主では道の段 {@link OofRoute#next}。生成した箱の層・番号の無い子は -1）。差し込みは {@link OofOrder}。
      */
     static int orderOf(BoxNode via, SceneLayer placed, Map<Object, Integer> order) {
+        if (placed.box != null && placed.box.markerBox()) return FRONT;
         if (placed.box == null || placed.box.generated()) return -1;
         Integer at = order.get(via);
         return at == null ? -1 : at;

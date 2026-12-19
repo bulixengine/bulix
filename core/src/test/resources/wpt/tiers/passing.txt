@@ -8651,6 +8651,7 @@ css/css-lists/list-and-flex-001.html
 css/css-lists/list-and-grid-001.html
 css/css-lists/list-marker-alignment.html
 css/css-lists/list-marker-counter-style-fallback-rtl.html
+css/css-lists/list-marker-paint-order.html
 css/css-lists/list-marker-rtl-string-width.html
 css/css-lists/list-marker-with-lineheight-and-overflow-hidden-001.html
 css/css-lists/list-style-position-001.html
@@ -9496,6 +9497,7 @@ css/css-pseudo/marker-content-023.html
 css/css-pseudo/marker-font-properties.html
 css/css-pseudo/marker-font-variant-numeric-default-ref.html
 css/css-pseudo/marker-font-variant-numeric-normal-ref.html
+css/css-pseudo/marker-hyphens.html
 css/css-pseudo/marker-inherit-line-height.html
 css/css-pseudo/marker-inherit-values.html
 css/css-pseudo/marker-line-height.html
@@ -9507,9 +9509,11 @@ css/css-pseudo/marker-text-combine-upright.html
 css/css-pseudo/marker-text-emphasis.html
 css/css-pseudo/marker-text-shadow.html
 css/css-pseudo/marker-text-transform-default.html
+css/css-pseudo/marker-text-transform-uppercase.html
 css/css-pseudo/marker-unicode-bidi-default-ref.html
 css/css-pseudo/marker-unicode-bidi-normal-ref.html
 css/css-pseudo/marker-variable.html
+css/css-pseudo/outside-marker-paint-order.html
 css/css-pseudo/placeholder-excluded-properties.html
 css/css-pseudo/placeholder-vertical-align.html
 css/css-ruby/abs-in-ruby-base.html

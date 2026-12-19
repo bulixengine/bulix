@@ -102,6 +102,18 @@ class ListMarkerTest {
     }
 
     @Test
+    void theAuthorsMarkerRuleOverridesTheUaWhiteSpaceAndTextTransform() {
+        // UA の ::marker の white-space: pre・text-transform: none は作者の宣言より弱い（CSS Lists 3 付録 A。M8-16 ⑯。以前は作者の値を上書きした。
+        // WPT css-pseudo の marker-text-transform-uppercase・marker-hyphens）
+        LayoutFragment r = view("<style>#u::marker{text-transform:uppercase} #w::marker{white-space:normal}</style>"
+                + "<ol style='list-style-type:lower-roman;padding-left:40px'><li id=u>x</li><li id=p>y</li></ol>"
+                + "<ul style='padding-left:40px;list-style-type:\"aa bb\"'><li id=w style='width:0'>z</li><li id=n style='width:0'>z</li></ul>").frame();
+        assertEquals(List.of("I. ", "ii. "), markers(r, "u", "p"));
+        assertEquals(2, outside(r, "w").frag().lines.length, "作者の white-space: normal で折り返す");
+        assertEquals(1, outside(r, "n").frag().lines.length, "規則の無い項目は UA の pre のまま");
+    }
+
+    @Test
     void anEmptyItemsMarkerLineAvoidsFloats() {
         // 行の無い項目のマーカーの行も float を避ける（Blink と同じ。M8-16 ⑭。CSS2/lists の *-applies-to-017）
         LayoutFragment r = view("<div style='float:left;width:96px;height:96px'></div>"
