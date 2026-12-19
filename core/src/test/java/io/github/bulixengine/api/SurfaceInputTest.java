@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** WebViewSurface の入力: 左・右・中ボタン、修飾キー、クリップボード。 */
+/** WebViewSurface の入力: 左・右・中ボタン、修飾キー、キーの離し、ポインターの退出、ホイール、クリップボード。 */
 class SurfaceInputTest {
 
     private static final String PAGE =
@@ -204,6 +204,57 @@ class SurfaceInputTest {
             assertDoesNotThrow(() -> s.keyDown(Keys.V, KeyMods.CONTROL));
             s.setClipboard(null);
             assertDoesNotThrow(() -> s.keyDown(Keys.V, KeyMods.CONTROL));
+        }
+    }
+
+    // ---- 台帳（M6f-1）の利用例: M6f-4 で view.input() へ移すとき、この試験も移す ----
+
+    @Test
+    void keyUpFollowsKeyDownWithTheSameModifiers() {
+        try (WebViewSurface s = surface()) {
+            List<String> log = new ArrayList<>();
+            for (String type : List.of("keydown", "keyup")) {
+                s.dom().addEventListener(type, ev -> log.add(type + ":" + ((UIEvents.Keyboard) ev).isShiftKey()));
+            }
+            s.frame(0, true);
+            s.keyDown(Keys.A, KeyMods.SHIFT);
+            s.keyUp(Keys.A, KeyMods.SHIFT);
+            assertEquals(List.of("keydown:true", "keyup:true"), log);
+        }
+    }
+
+    @Test
+    void mouseLeaveEndsTheHoverAndFiresLeaveEvents() {
+        try (WebViewSurface s = surface()) {
+            var button = s.dom().getElementById("b");
+            List<String> log = new ArrayList<>();
+            for (String type : List.of("mouseout", "mouseleave")) button.addEventListener(type, ev -> log.add(type));
+            s.frame(0, true);
+            s.mouseMove(10, 10);
+            s.frame(10, false);
+            assertTrue(button.matches(":hover"), "ポインターの下の要素は :hover");
+            s.mouseLeave();
+            s.frame(20, false);
+            assertFalse(button.matches(":hover"), "面から出たら :hover が外れる");
+            assertEquals(List.of("mouseout", "mouseleave"), log);
+        }
+    }
+
+    @Test
+    void wheelReachesTheDocumentAndScrollsTheBoxUnderThePointer() {
+        String page = "<html><body style=\"margin:0\"><div id=\"sc\" style=\"overflow:auto;width:100px;height:50px\">"
+                + "<div style=\"height:400px\"></div></div></body></html>";
+        try (WebViewSurface s = BulixEngine.html(page).size(160, 100).build()) {
+            var box = s.dom().getElementById("sc");
+            List<String> log = new ArrayList<>();
+            box.addEventListener("wheel", ev -> log.add(ev.getType()));
+            s.frame(0, true);
+            s.mouseMove(20, 20);
+            s.frame(10, false);
+            assertTrue(s.scroll(0, -1), "文書が受け取ったホイール");
+            for (long t = 20; t <= 1000; t += 16) s.frame(t, false);
+            assertEquals(List.of("wheel"), log);
+            assertTrue(box.getScrollTop() > 0, "ポインターの下の箱が下へスクロールする: " + box.getScrollTop());
         }
     }
 }

@@ -1,0 +1,160 @@
+# 公開 API の公開範囲と移行先の台帳（計画書 PUBLIC_API_DESIGN の M6f-1。PublicApiMigrationTest が検査する）。
+# 形式: 型（io.github.bulixengine. を除く。入れ子は $）または 型#メンバー | 面 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
+# - 公開の最上位の型は全て行を持つ（未分類 0）。入れ子の型とメンバーは外側の行に従い、移す先が違うものだけ行を足す。
+# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7。
+# - 利用例の試験は、コンパイルしたクラスがその型（メンバーの行ならそのメンバー）を参照する試験。段で型を移すときはこの試験も移す。
+# - 実装を動かすだけで行や面を変えない。型を面のパッケージへ移したら行の鍵を新しい名前にし、旧い入口は同じ段で消す。
+api.BulixEngine | host | M6f-2 | host の BulixEngine。静的な設定を builder() へ移し、作業スレッド・装置・総予算・共有できる復号の結果をエンジンが持つ。BulixEngine.html(html).build() はビューを閉じると専用のエンジンも閉じる | BulixEngineTest
+api.BulixEngine$Target | host | M6f-2 | host の BulixEngine.builder() の描画先（CPU・GPU）。従来の別名 GL は消し、GPU の API は platform の GpuApi で選ぶ | GpuModulesTest
+api.EnginePlatform | internal | M6f-2 | internal の起動用の橋（ServiceLoader の口）。公開しない | BulixEngineTest
+api.GpuApi | platform | M6f-7 | platform の装置の種類 | HostGpuTest
+api.HostGpu | platform | M6f-7 | platform の装置の契約。ホストが渡した装置をエンジンは破棄しない | HostGpuTest
+api.ImageSource | extension | M6f-5 | extension の資源の解決口（ctx.resources().register）。未登録のスキームで外へ取りに行かない | SurfaceResourcesTest
+api.KeyMods | host | M6f-4 | host の view.input() のキーの修飾（key・code と一緒に渡す） | SurfaceInputTest
+api.MouseButton | host | M6f-4 | host の view.input() のポインターのボタン | SurfaceInputTest
+api.PixelSink | host | M6f-4 | host の画素の出力（描画側の render の出力先） | BulixEngineTest
+api.ResourceBudget | host | M6f-2 | host の資源予算（エンジンの総予算とビューへの配分） | ResourceBudgetTest
+api.ResourceUsage | host | M6f-2 | host の資源の使用量（Inspector の資源の使用量と同じ値） | ResourceBudgetTest
+api.SurfaceClipboard | host | M6f-4 | host の入力の口（クリップボード） | SurfaceInputTest
+api.SurfaceFont | host | M6f-2 | host のビューの書体の登録（共有キャッシュの鍵に解決元と版を含める） | SurfaceResourcesTest
+api.SurfaceImage | extension | M6f-5 | extension の資源の値型（復号した画像。資源の解決口が返し、ビューへの登録も同じ型で受ける） | SurfaceResourcesTest
+api.SurfaceLifecycleListener | host | M6f-2 | host の View の寿命の通知（load・close。文書の終了は旧 Window の pagehide） | SurfaceLifecycleTest
+api.SurfaceState | host | M6f-2 | host の View の寿命の状態 | SurfaceLifecycleTest
+api.TextureHandle | host | M6f-4 | host の GPU の共有の不透明なハンドル（安定した署名に装置の実装を出さない） | GpuModulesTest
+api.TextureKind | host | M6f-4 | host の不透明なハンドルの種類 | GpuModulesTest
+api.WebDocument | web | M6f-3A | 削除: view.window().getDocument() に一本化する。ID の照会は Document、作者 CSS の調査は inspect | WebDocumentDomTest
+api.WebViewSurface | host | M6f-2 | host の View（寸法・DPR・入力・描画先・時計・予算の配分・拡張の実体・資源の解決を持つ） | SurfaceLifecycleTest
+api.WebViewSurface#document | web | M6f-3A | 削除: view.window().getDocument() に一本化する | WebDocumentDomTest
+api.WebViewSurface#dom | web | M6f-3A | 削除: view.window().getDocument() に一本化する | EventContractTest
+api.WebViewSurface#setTimeout | web | M6f-3A | web の Window#setTimeout（Window extends EventTarget） | SurfaceLifecycleTest
+api.WebViewSurface#setInterval | web | M6f-3A | web の Window#setInterval | SurfaceLifecycleTest
+api.WebViewSurface#clearTimeout | web | M6f-3A | web の Window#clearTimeout | SurfaceLifecycleTest
+api.WebViewSurface#clearInterval | web | M6f-3A | web の Window#clearInterval | SurfaceLifecycleTest
+api.WebViewSurface#requestAnimationFrame | web | M6f-3A | web の Window#requestAnimationFrame | SurfaceLifecycleTest
+api.WebViewSurface#cancelAnimationFrame | web | M6f-3A | web の Window#cancelAnimationFrame | SurfaceLifecycleTest
+api.WebViewSurface#scrollToAnchor | web | M6f-3A | web の Element#scrollIntoView と Window の location の断片 | SurfaceLifecycleTest
+api.WebViewSurface#scene3d | extension | M6f-5 | 公式の 3D 拡張のサービス（view.extensions().require）。Surface の scene3d() は消す | Scene3DControllerTest
+api.WebViewSurface#keyDown | host | M6f-4 | host の view.input()（key・code・修飾。GLFW の数値の変換はアダプターへ） | SurfaceInputTest
+api.WebViewSurface#keyUp | host | M6f-4 | host の view.input() | SurfaceInputTest
+api.WebViewSurface#charTyped | host | M6f-4 | host の view.input() の文字 | SurfaceInputTest
+api.WebViewSurface#mouseMove | host | M6f-4 | host の view.input() のポインター | SurfaceInputTest
+api.WebViewSurface#mouseButton | host | M6f-4 | host の view.input() のポインター | SurfaceInputTest
+api.WebViewSurface#mouseLeave | host | M6f-4 | host の view.input() のポインター | SurfaceInputTest
+api.WebViewSurface#scroll | host | M6f-4 | host の view.input() のホイール | SurfaceInputTest
+api.WebViewSurface#compositionStart | host | M6f-4 | host の view.input() の IME の開始 | ImeCompositionTest
+api.WebViewSurface#compositionUpdate | host | M6f-4 | host の view.input() の IME の更新 | ImeCompositionTest
+api.WebViewSurface#compositionEnd | host | M6f-4 | host の view.input() の IME の確定 | ImeCompositionTest
+api.WebViewSurface#imeCursorRect | host | M6f-4 | host の EditState のキャレットの矩形（描画済みの座標） | ImeCompositionTest
+api.WebViewSurface#focusedId | host | M6f-4 | host の FocusInfo（作者の id でなくハンドルで返す） | SurfaceInputTest
+api.WebViewSurface#isPointerOverUi | host | M6f-4 | host の描画済みの HitResult（view.frames().drawn().hitTest） | BulixEngineTest
+api.WebViewSurface#frame | host | M6f-4 | host の view.frame(nowMs, force) と分離駆動の stepLogic・render | BulixEngineTest
+api.WebViewSurface#needsFrame | host | M6f-4 | host のフレームの要求（requestFrame と次の期限） | SurfaceLifecycleTest
+api.WebViewSurface#invalidate | host | M6f-4 | host の invalidate().paint(handle)・layout(handle)（ChangeLedger に合流） | SurfaceLifecycleTest
+api.WebViewSurface#pixels | host | M6f-4 | host の画素の出力 | SurfaceResourcesTest
+api.WebViewSurface#writePng | host | M6f-4 | host の画素の出力 | BulixEngineTest
+api.WebViewSurface#texture | host | M6f-4 | host の GPU の共有の不透明なハンドル | GpuModulesTest
+api.dom.CSSStyleDeclaration | web | M6f-3A | web の CSSStyleDeclaration（setProperty・getPropertyValue） | CssValueStrictnessTest
+api.dom.DOMCollections | web | M6f-3A | web の NodeList・HTMLCollection・DOMTokenList（入れ子をやめて別々の型に。children は生きた集まり、querySelectorAll は取得時の構成） | ParentNodeMixinTest
+api.dom.DOMException | web | M6f-3A | web の DOMException（名前と例外の前後で木と通知が変わらないこと） | DomValueContractTest
+api.dom.DOMNodes | web | M6f-3A | web の Text・Comment（CharacterData の派生）と DocumentFragment（Node の派生）。入れ子をやめる | RangeSelectionTest
+api.dom.DOMRect | web | M6f-3A | web の DOMRect | DomValueContractTest
+api.dom.Document | web | M6f-3A | web の Document（Node の派生）。作成・検索・選択・範囲を持つ | DomDepthLimitTest
+api.dom.Document$LayoutObserver | web | M6f-3A | 削除: 観測者の実装のための内部の購読口（@ApiStatus.Internal）。ResizeObserver・IntersectionObserver を web のインターフェースにし、購読は internal の実装が持つ | DomMembersToMoveTest
+api.dom.Document#addLayoutObserver | web | M6f-3A | 削除: 観測者の実装のための内部の購読口（@ApiStatus.Internal）。利用者は標準の ResizeObserver・IntersectionObserver を使う | DomMembersToMoveTest
+api.dom.Document#removeLayoutObserver | web | M6f-3A | 削除: 観測者の実装のための内部の購読口（@ApiStatus.Internal）。利用者は標準の ResizeObserver・IntersectionObserver を使う | DomMembersToMoveTest
+api.dom.Document#getDevicePixelRatio | web | M6f-3A | web の Window#getDevicePixelRatio | BenchScenariosTest
+api.dom.Document#getInnerWidth | web | M6f-3A | web の Window#getInnerWidth | CssomViewTest
+api.dom.Document#getInnerHeight | web | M6f-3A | web の Window#getInnerHeight | CssomViewTest
+api.dom.Document#getScrollX | web | M6f-3A | web の Window#getScrollX（要素のスクロールは Element に残す） | ViewportScrollTest
+api.dom.Document#getScrollY | web | M6f-3A | web の Window#getScrollY | ViewportScrollTest
+api.dom.Document#scrollTo | web | M6f-3A | web の Window#scrollTo | ViewportScrollTest
+api.dom.Document#scrollBy | web | M6f-3A | web の Window#scrollBy | ViewportScrollTest
+api.dom.Document#matchMedia | web | M6f-3A | web の Window#matchMedia | CssomViewTest
+api.dom.Document#getComputedStyle | web | M6f-3A | web の Window#getComputedStyle | ComputedStyleInFlightTest
+api.dom.Document#getLifetimeSignal | host | M6f-2 | 削除: 文書の終了は host（View の寿命と旧 Window の pagehide）。購読は ui の Mount が持つ | SubscriptionLifetimeTest
+api.dom.Document#adoptStyleRules | web | M6f-3A | web の CSSStyleSheet の規則の操作と adoptedStyleSheets。owner の鍵による同名規則の衝突検査は ui（M6f-6） | AdoptedRulesSheetTest
+api.dom.Element | web | M6f-3A | web の Element（Node の派生）と HTMLElement。要素のスクロールは Element に残す | CssomAfterChangeTest
+api.dom.Element#getContentRect | inspect | M6f-4 | inspect の断片の照会（Inspector.of(view)）。ResizeObserver の実装が読む内部の口（@ApiStatus.Internal）は Element から消す | DomMembersToMoveTest
+api.dom.Element#getVisibleClientRect | inspect | M6f-4 | inspect の断片の照会（Inspector.of(view)）。IntersectionObserver の実装が読む内部の口（@ApiStatus.Internal）は Element から消す | DomMembersToMoveTest
+api.dom.Element#play | web | M6f-3A | web の HTMLMediaElement#play（汎用の照会の結果からは instanceof で絞る） | MediaElementApiTest
+api.dom.Element#pause | web | M6f-3A | web の HTMLMediaElement#pause | MediaElementApiTest
+api.dom.Element#isPaused | web | M6f-3A | web の HTMLMediaElement#isPaused | MediaElementApiTest
+api.dom.Element#isEnded | web | M6f-3A | web の HTMLMediaElement#isEnded | MediaElementApiTest
+api.dom.Element#getCurrentTime | web | M6f-3A | web の HTMLMediaElement#getCurrentTime | MediaElementApiTest
+api.dom.Element#setCurrentTime | web | M6f-3A | web の HTMLMediaElement#setCurrentTime | MediaElementApiTest
+api.dom.Element#getDuration | web | M6f-3A | web の HTMLMediaElement#getDuration | MediaElementApiTest
+api.dom.Element#getPlaybackRate | web | M6f-3A | web の HTMLMediaElement#getPlaybackRate | MediaElementApiTest
+api.dom.Element#setPlaybackRate | web | M6f-3A | web の HTMLMediaElement#setPlaybackRate | MediaElementApiTest
+api.dom.Element#checkValidity | web | M6f-3A | web の HTMLInputElement・HTMLFormElement ほかの checkValidity | FormValidationTest
+api.dom.Element#reportValidity | web | M6f-3A | web の HTMLInputElement・HTMLFormElement ほかの reportValidity | DomMembersToMoveTest
+api.dom.Element#getValidity | web | M6f-3A | web のフォームの部品の型の getValidity | FormValidationTest
+api.dom.Element#isWillValidate | web | M6f-3A | web のフォームの部品の型の isWillValidate | DomMembersToMoveTest
+api.dom.Element#getValidationMessage | web | M6f-3A | web のフォームの部品の型の getValidationMessage | FormValidationTest
+api.dom.Element#setCustomValidity | web | M6f-3A | web のフォームの部品の型の setCustomValidity | FormValidationTest
+api.dom.Element#requestSubmit | web | M6f-3A | web の HTMLFormElement#requestSubmit | FormSubmissionAndResetTest
+api.dom.Element#reset | web | M6f-3A | web の HTMLFormElement#reset | FormSubmissionAndResetTest
+api.dom.EventTarget | web | M6f-3A | web の EventTarget（Window・Node の上位） | EventContractTest
+api.dom.FormData | web | M6f-3A | web の FormData | FormSubmissionAndResetTest
+api.dom.IntersectionObserver | web | M6f-3A | web の IntersectionObserver（独自の LayoutObserver を継がない） | ObserverDeliveryTest
+api.dom.MediaQueryList | web | M6f-3A | web の MediaQueryList（Window#matchMedia が返す） | DomValueContractTest
+api.dom.MutationObserver | web | M6f-3A | web の MutationObserver | MutationObserverScopeTest
+api.dom.MutationObserver$Factory | internal | M6f-3A | 削除: 実装を差し込む可変の static（プロセスに 1 つの口。@ApiStatus.Internal）。生成は起動用の橋（ServiceLoader）から文書ごとの実装を引く | DomMembersToMoveTest
+api.dom.Node | web | M6f-3A | web の Node（EventTarget の派生）。同じ節には同じ公開の型・同じ参照を返す | WptDomBehaviorTest
+api.dom.Node#updateTextContent | ui | M6f-6 | 削除: Text の再利用は ui の text(signal) が持つ。DOM の面は標準の setTextContent だけ | FragmentInsertTest
+api.dom.Range | web | M6f-3A | web の Range | RangeSelectionTest
+api.dom.ResizeObserver | web | M6f-3A | web の ResizeObserver（独自の LayoutObserver を継がない） | ObserverDeliveryTest
+api.dom.Selection | web | M6f-3A | web の Selection | RangeSelectionTest
+api.dom.StyleRule | web | M6f-3A | web の CSSStyleRule と CSSStyleSheet（規則の挿入・削除とシートの採用）。今の @ApiStatus.Internal の中間表現は消す | AdoptedRulesSheetTest
+api.dom.ValidityState | web | M6f-3A | web の ValidityState | FormValidationTest
+api.event.AbortSignal | web | M6f-3A | web の AbortSignal と AbortController（入れ子の Controller を AbortController にする） | EventTargetDomStandardTest
+api.event.AddEventListenerOptions | web | M6f-3A | web の AddEventListenerOptions（Web IDL の辞書は Options の型） | EventContractTest
+api.event.Event | web | M6f-3A | web の Event（伝播・取消・型の大文字小文字を動作で固定） | EventContractTest
+api.event.EventListener | web | M6f-3A | web の EventListener（コールバックは関数型） | EventContractTest
+api.event.EventListenerOptions | web | M6f-3A | web の EventListenerOptions | EventContractTest
+api.event.UIEvents | web | M6f-3A | web の UIEvent・MouseEvent・PointerEvent・WheelEvent・KeyboardEvent・InputEvent・FocusEvent・CompositionEvent・SubmitEvent・CustomEvent（入れ子をやめて別々の型に。CustomEvent.detail） | EventDispatcherTest
+api.event.UIEvents$FormDataCollect | web | M6f-3A | web の FormDataEvent（Web IDL の名前にそろえる） | FormSubmissionAndResetTest
+api.scene3d.Hit3DResult | extension | M6f-5 | 公式の 3D 拡張の値型（StandardElements の 3D の登録と一緒に拡張へ移す） | Scene3DControllerTest
+api.scene3d.Scene3DController | extension | M6f-5 | 公式の 3D 拡張のサービス（view.extensions().require） | Scene3DControllerTest
+api.spi.ElementPainter | extension | M6f-5 | extension の要素の描画内容（renderer。画像の参照・2D の描画命令・外部テクスチャを HostDrawSlot で渡す） | SpiTestProvider
+api.spi.ElementProvider | extension | M6f-5 | extension の Extension#install（明示の登録。JAR があるだけで有効にしない。ElementProvider → ApiSpiBridge → HostElementProvider の自動の登録は消す） | SpiTestProvider
+api.spi.ReplacedKind | extension | M6f-5 | extension の要素の定義（置換要素の固有寸法 intrinsicSize） | SpiTestProvider
+api.spi.TagTemplate | extension | M6f-5 | extension の要素の展開（独自の要素を標準の要素の組み合わせへ。値を埋めるときは文脈に合わせてエスケープする。状態を持つ部品は要素を残して behavior で管理する） | SpiTestProvider
+api.spi.VideoDecoder | platform | M6f-7 | platform の動画の復号の契約（装置の実装者向け。版を個別に管理） | VideoDecoderBridgeTest
+api.spi.VideoStream | platform | M6f-7 | platform の動画の復号の契約 | VideoDecoderBridgeTest
+api.testing.InputScript | testing | M6f-4 | testing の入力の台本（host の view.input() の上に組み直す） | UiDiffTest
+api.testing.Sampling | testing | M6f-4 | testing の標本の取り方 | UiDiffTest
+api.testing.UiBaseline | testing | M6f-4 | testing の基準の記録 | UiBaselineTest
+api.testing.UiCase | testing | M6f-4 | testing の場面（BulixEngine.builder() と View で組む） | UiDiffTest
+api.testing.UiDiff | testing | M6f-4 | testing の差分（層は view.frames() の FrameSnapshot から） | UiDiffTest
+api.testing.UiReport | testing | M6f-4 | testing の報告 | UiReportTest
+api.testing.UiSweep | testing | M6f-4 | testing の掃引 | UiSweepTest
+api.ui.Prop | ui | M6f-6 | ui の属性とイベントの関数（className・htmlFor・onClick・key・ref にそろえる。イベントは DOM の Event を渡す） | ReactUiTest
+api.ui.RecordState | ui | M6f-6 | 削除: ui の signal/computed に寄せる（record の欄ごとの購読は computed で表す） | RecordStateTest
+api.ui.Ref | ui | M6f-6 | ui の ref | ReactUiTest
+api.ui.State | ui | M6f-6 | ui の signal/computed/effect/batch と get/set/update（watch・each・derive を移す。暗黙の可変の static と ThreadLocal を足さない） | StateDerivationTest
+api.ui.UI | ui | M6f-6 | ui の div・Fragment・render(vnode, container)。別名と過剰な多重定義を整理し、render は AutoCloseable の Mount を返す | SubscriptionLifetimeTest
+api.ui.VElement | ui | M6f-6 | ui の VNode の実装（公開の型は VNode と Fragment に絞る） | SubscriptionLifetimeTest
+api.ui.VFragment | ui | M6f-6 | ui の Fragment | ReactUiTest
+api.ui.VNode | ui | M6f-6 | ui の VNode | NoHtmlSiteTest
+api.ui.VText | ui | M6f-6 | ui の text(…)（Text の再利用を含む） | ReactUiTest
+api.ui.style.BorderProperties | ui | M6f-6 | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
+api.ui.style.BoxProperties | ui | M6f-6 | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
+api.ui.style.Color | ui | M6f-6 | ui の型付き CSS の値（色） | TypedStyleTest
+api.ui.style.Css | ui | M6f-6 | ui の型付き CSS の入口（文字列でも同じ CSS のパーサーを通す） | TypedCssCoverageTest
+api.ui.style.CssValue | ui | M6f-6 | ui の型付き CSS の値の上位 | TypedCssCoverageTest
+api.ui.style.CssValue#css | ui | M6f-6 | ui の型付き CSS の直列化（@ApiStatus.Internal）。文字列の CSS と同じパーサーへ渡す口として公開の契約にするか、型の生成で internal へ下げる | TypedStyleTest
+api.ui.style.Declaration | ui | M6f-6 | ui の型付き CSS の宣言 | TypedCssCoverageTest
+api.ui.style.FlexGridProperties | ui | M6f-6 | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
+api.ui.style.Keyword | ui | M6f-6 | ui の型付き CSS のキーワード（PropertySpec からプロパティごとの許容値を生成） | TypedCssCoverageTest
+api.ui.style.Length | ui | M6f-6 | ui の型付き CSS の値（長さ） | TypedStyleTest
+api.ui.style.Modifier | ui | M6f-6 | 削除: 複合セレクタと cssClass に移す | TypedStyleTest
+api.ui.style.OtherProperties | ui | M6f-6 | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
+api.ui.style.Raw | ui | M6f-6 | ui の型付き CSS の生の値（開発時に診断する） | TypedStyleTest
+api.ui.style.StyleClass | ui | M6f-6 | ui の cssClass（クラスと複合セレクタ） | TypedStyleTest
+api.ui.style.TextProperties | ui | M6f-6 | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
+api.ui.style.Theme | ui | M6f-6 | 削除: カスタムプロパティとクラスに移す | TypedStyleTest
+api.ui.style.Time | ui | M6f-6 | ui の型付き CSS の値（時間） | TypedStyleTest
+api.ui.style.Token | ui | M6f-6 | 削除: カスタムプロパティに移す | TypedStyleTest
+api.ui.style.Value | ui | M6f-6 | ui の型付き CSS の値の型の引数 | TypedStyleTest
+api.ui.style.Variant | ui | M6f-6 | 削除: 複合セレクタと cssClass に移す | TypedStyleTest
+api.ui.style.VisualProperties | ui | M6f-6 | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest

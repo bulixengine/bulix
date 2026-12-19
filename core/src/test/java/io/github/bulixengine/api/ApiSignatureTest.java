@@ -24,7 +24,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 公開 API の署名のラチェット（ENGINE_REARCHITECTURE_PLAN T4）。{@code api.*} の公開・protected の型と、そのコンストラクタ・メソッド・欄の
+ * 公開 API の署名のラチェット（ENGINE_REARCHITECTURE_PLAN T4）。公開のパッケージ（{@link PublicFaces#PACKAGES}。今は {@code api.*}）の公開・protected の型と、そのコンストラクタ・メソッド・欄の
  * 署名（総称型・throws・修飾子を含む）を {@code api-signatures.txt} と比べ、1 行でも違えば失敗する。
  *
  * <p>{@code ApiBoundaryTest}（内部型が漏れていないか）とは別に、意図しない破壊的変更（引数の型・戻り値・修飾子の変化、型や
@@ -45,20 +45,33 @@ class ApiSignatureTest {
     /** 宣言の表からビルドが生成する本体のソース（M7-1。公開の型付き API の {@code *Properties}・{@code Keyword}）。 */
     static final Path GENERATED_ROOT = Path.of("core/build/generated/sources/css/java/main");
 
-    /** {@code api} パッケージ以下のソース（手書きと生成物）から、最上位の型の完全名を集める。 */
+    /**
+     * 公開のパッケージ（{@link PublicFaces#PACKAGES}。移行の前の {@code api} と M6f-1 で決めた面）のソース（手書きと生成物）から、
+     * 最上位の型の完全名を集める。{@code api} の木は必ずある（無ければ作業ディレクトリか生成の誤り）。
+     */
     static List<String> topLevelTypeNames() throws IOException {
         List<String> out = new java.util.ArrayList<>();
         for (Path root : List.of(SOURCE_ROOT, GENERATED_ROOT)) {
-            Path dir = root.resolve(API_PACKAGE.replace('.', '/'));
-            if (!Files.isDirectory(dir)) throw new IOException("ソースが無い: " + dir);
-            try (Stream<Path> files = Files.walk(dir)) {
-                files.filter(p -> p.toString().endsWith(".java") && !p.getFileName().toString().equals("package-info.java"))
-                        .map(p -> root.relativize(p).toString().replace('\\', '/').replace('/', '.'))
-                        .map(n -> n.substring(0, n.length() - ".java".length()))
-                        .forEach(out::add);
+            Path api = root.resolve(API_PACKAGE.replace('.', '/'));
+            if (!Files.isDirectory(api)) throw new IOException("ソースが無い: " + api);
+            for (Path dir : PublicFaces.existingPackageDirs(root)) {
+                try (Stream<Path> files = Files.walk(dir)) {
+                    files.filter(p -> p.toString().endsWith(".java") && !p.getFileName().toString().equals("package-info.java"))
+                            .map(p -> root.relativize(p).toString().replace('\\', '/').replace('/', '.'))
+                            .map(n -> n.substring(0, n.length() - ".java".length()))
+                            .forEach(out::add);
+                }
             }
         }
         return out.stream().sorted().toList();
+    }
+
+    /** 公開・protected の型（入れ子を含む）を名前順に。鍵は完全名。 */
+    static TreeMap<String, Class<?>> exposedTypes() throws IOException, ClassNotFoundException {
+        TreeMap<String, Class<?>> types = new TreeMap<>();
+        ClassLoader loader = ApiSignatureTest.class.getClassLoader();
+        for (String name : topLevelTypeNames()) collect(Class.forName(name, false, loader), types);
+        return types;
     }
 
     private static boolean exposed(int modifiers) {
@@ -101,9 +114,7 @@ class ApiSignatureTest {
 
     /** 今のコードの署名の表（ヘッダを除く行）。 */
     static List<String> currentSignatures() throws IOException, ClassNotFoundException {
-        TreeMap<String, Class<?>> types = new TreeMap<>();
-        ClassLoader loader = ApiSignatureTest.class.getClassLoader();
-        for (String name : topLevelTypeNames()) collect(Class.forName(name, false, loader), types);
+        TreeMap<String, Class<?>> types = exposedTypes();
         List<String> lines = new ArrayList<>();
         for (Class<?> c : types.values()) for (String l : signatureOf(c)) lines.add(l.replace(PREFIX, ""));
         return lines;

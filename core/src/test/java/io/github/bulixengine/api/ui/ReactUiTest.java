@@ -308,4 +308,23 @@ public class ReactUiTest {
         assertEquals("updated", $(".watched", root).getTextContent());
         assertEquals(3, $$(root, ".chip").size());
     }
+
+    /**
+     * {@code text(state)} の {@link VText} は 1 つの Text を作り、状態の変化でその Text の中身だけを替える（節を作り直さない）。
+     * M6f-1 の台帳の利用例（M6f-6 で {@code text(signal)} へ移すとき、この試験も移す）。
+     */
+    @Test
+    void textFollowsItsStateInTheSameTextNode() {
+        var count = State.of(1);
+        VText label = text(count);
+        mount(root, div(id("counter"), label, " 件"));
+        Element counter = byId(root, "counter");
+        var first = counter.getFirstChild();
+        assertEquals("1 件", counter.getTextContent());
+
+        count.set(42);
+        assertEquals("42 件", counter.getTextContent());
+        assertSame(first, counter.getFirstChild(), "同じ Text の中身だけが替わる");
+        assertEquals("", text(null).mount(root.getOwnerDocument(), null).getTextContent(), "null は空の文字列");
+    }
 }

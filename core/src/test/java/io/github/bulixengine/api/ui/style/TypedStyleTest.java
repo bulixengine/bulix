@@ -100,6 +100,32 @@ class TypedStyleTest {
                 new StyleRule(".card:hover", List.of(new StyleRule.Declaration("opacity", "0.9")))), card.rules());
     }
 
+    /**
+     * 時間（{@link Time}）と生の値（{@link Raw}）の宣言が、同じ CSS を文字列で書いたときと同じ算出値と配置に届く（M6f-1 の台帳の
+     * 利用例。M6f-6 で型の生成を作り直しても、型付き・文字列で同じ算出値を得ることを見る）。
+     */
+    @Test
+    void timeAndRawValuesMatchTheSameCssWrittenAsText() {
+        Time quick = ms(150);
+        Raw tracks = raw("40px 60px");
+        assertEquals("150ms", quick.css());
+        assertEquals("40px 60px", tracks.css());
+        try (WebViewSurface surface = BulixEngine.empty().size(240, 120).build()) {
+            Element body = surface.dom().getBody();
+            render(body,
+                    div(id("typed"), inline(display(Display.GRID), gridTemplateColumns(tracks), transitionDuration(quick)), div(), div()),
+                    div(id("text"), style("display:grid;grid-template-columns:40px 60px;transition-duration:150ms"), div(), div()));
+            surface.frame(0, true);
+            Element typed = $("#typed", body), text = $("#text", body);
+            var typedStyle = surface.dom().getComputedStyle(typed);
+            var textStyle = surface.dom().getComputedStyle(text);
+            for (String p : List.of("transition-duration", "grid-template-columns")) {
+                assertEquals(textStyle.getPropertyValue(p), typedStyle.getPropertyValue(p), p);
+            }
+            assertEquals(60, typed.getChildren().item(1).getBoundingClientRect().width(), 0.5, "生の値のトラックが配置に届く");
+        }
+    }
+
     private static int sample(WebViewSurface surface, Element el) {
         DOMRect r = el.getBoundingClientRect();
         assertFalse(r.isEmpty(), "要素がレイアウトされていること");
