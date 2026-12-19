@@ -43,7 +43,7 @@ class SceneReuseKeyTest {
         run.check("初め");
         assertTrue(run.legendKey().endsWith("l1"), "描画される legend は最初の legend: " + run.legendKey());
 
-        HtmlElement l0 = new HtmlElement("legend");
+        HtmlElement l0 = HtmlElement.create("legend");
         l0.updateTextContent("Zero");
         v.byId("fs").insertBefore(l0, v.byId("l1"));
         run.check("前に legend を入れた");

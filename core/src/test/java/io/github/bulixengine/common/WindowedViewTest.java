@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.text.font.SystemFonts;
 import org.junit.jupiter.api.Test;
@@ -45,7 +45,7 @@ class WindowedViewTest {
 
             StandaloneHost view = win.view();
             List<String> keys = new ArrayList<>();
-            view.document().addEventListener("keydown", e -> keys.add(((UIEvents.Keyboard) e).getKey()));
+            view.document().addEventListener("keydown", e -> keys.add(((KeyboardEvent) e).getKey()));
             w.click(10, 60);
             w.type("hあ");
             w.key(Keys.A, true);
@@ -177,8 +177,8 @@ class WindowedViewTest {
             assertTrue(w1.presents > 0 && w2.presents > 0, "どの窓も描く");
 
             List<String> k1 = new ArrayList<>(), k2 = new ArrayList<>();
-            first.view().document().addEventListener("keydown", e -> k1.add(((UIEvents.Keyboard) e).getKey()));
-            second.view().document().addEventListener("keydown", e -> k2.add(((UIEvents.Keyboard) e).getKey()));
+            first.view().document().addEventListener("keydown", e -> k1.add(((KeyboardEvent) e).getKey()));
+            second.view().document().addEventListener("keydown", e -> k2.add(((KeyboardEvent) e).getKey()));
             w1.key(Keys.A, true);
             w2.key(Keys.A, true);
             app.step();

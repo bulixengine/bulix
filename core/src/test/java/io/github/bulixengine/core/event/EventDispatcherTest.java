@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.event;
 
+import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.core.dom.node.DefaultActionContext;
 import io.github.bulixengine.core.dom.node.EventDispatcher;
 import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.dom.node.CoreEvent;
-import io.github.bulixengine.api.event.UIEvents;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.parser.HtmlParser;
 import org.junit.jupiter.api.Test;
@@ -36,7 +36,7 @@ public class EventDispatcherTest {
         HtmlNode btn = container.children().get(0);
 
         List<String> actions = new ArrayList<>();
-        UIEvents.Mouse clickEvent = CoreEvent.click(10, 10, 0);
+        MouseEvent clickEvent = CoreEvent.click(10, 10, 0);
 
         EventDispatcher.dispatchEvent(btn, clickEvent, (node, action) -> {
             actions.add(node.getId() + ":" + action);
@@ -53,7 +53,7 @@ public class EventDispatcherTest {
         HtmlNode child = parent.children().get(0);
 
         List<String> actions = new ArrayList<>();
-        UIEvents.Mouse clickEvent = CoreEvent.click(10, 10, 0);
+        MouseEvent clickEvent = CoreEvent.click(10, 10, 0);
 
         EventDispatcher.dispatchEvent(child, clickEvent, (node, action) -> {
             actions.add(node.getId() + ":" + action);
@@ -74,11 +74,11 @@ public class EventDispatcherTest {
 
         assertFalse(details.hasAttribute("open"), "初期状態は閉じている");
 
-        UIEvents.Mouse click1 = CoreEvent.click(5, 5, 0);
+        MouseEvent click1 = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(summary, click1, null, ev -> StandardDefaultActions.execute(ev, null));
         assertTrue(details.hasAttribute("open"), "1 回目のクリックで開く");
 
-        UIEvents.Mouse click2 = CoreEvent.click(5, 5, 0);
+        MouseEvent click2 = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(summary, click2, null, ev -> StandardDefaultActions.execute(ev, null));
         assertFalse(details.hasAttribute("open"), "2 回目のクリックで閉じる");
     }
@@ -89,7 +89,7 @@ public class EventDispatcherTest {
         HtmlNode details = root.children().get(0);
         HtmlNode summary = details.children().get(0);
 
-        UIEvents.Mouse click = CoreEvent.click(5, 5, 0);
+        MouseEvent click = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(summary, click, (node, act) -> {
             click.preventDefault();
         }, ev -> StandardDefaultActions.execute(ev, null));
@@ -105,11 +105,11 @@ public class EventDispatcherTest {
 
         assertFalse(cb.hasAttribute("checked"));
 
-        UIEvents.Mouse click1 = CoreEvent.click(5, 5, 0);
+        MouseEvent click1 = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(cb, click1, null, ev -> StandardDefaultActions.execute(ev, null));
         assertTrue(cb.hasAttribute("checked"));
 
-        UIEvents.Mouse click2 = CoreEvent.click(5, 5, 0);
+        MouseEvent click2 = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(cb, click2, null, ev -> StandardDefaultActions.execute(ev, null));
         assertFalse(cb.hasAttribute("checked"));
     }
@@ -127,7 +127,7 @@ public class EventDispatcherTest {
         assertTrue(r1.hasAttribute("checked"));
         assertFalse(r2.hasAttribute("checked"));
 
-        UIEvents.Mouse clickR2 = CoreEvent.click(5, 5, 0);
+        MouseEvent clickR2 = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(r2, clickR2, null, ev -> StandardDefaultActions.execute(ev, null));
 
         assertFalse(r1.hasAttribute("checked"), "r1 は解除される");
@@ -148,7 +148,7 @@ public class EventDispatcherTest {
             @Override public void executeFormAction(HtmlNode form, String eventType) {}
         };
 
-        UIEvents.Mouse click = CoreEvent.click(5, 5, 0);
+        MouseEvent click = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(label, click, null, ev -> StandardDefaultActions.execute(ev, ctx));
 
         assertSame(chk, forwardedNode.get(), "label のクリックが対象の input へ転送される");
@@ -172,7 +172,7 @@ public class EventDispatcherTest {
             }
         };
 
-        UIEvents.Mouse click = CoreEvent.click(5, 5, 0);
+        MouseEvent click = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(btn, click, null, ev -> StandardDefaultActions.execute(ev, ctx));
 
         assertTrue(formSubmitted.get(), "フォームの onsubmit が実行される");

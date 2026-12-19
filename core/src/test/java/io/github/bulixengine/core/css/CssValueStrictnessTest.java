@@ -2,8 +2,8 @@ package io.github.bulixengine.core.css;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.api.dom.CSSStyleDeclaration;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.CSSStyleDeclaration;
+import io.github.bulixengine.web.Element;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CssValueStrictnessTest {
 
     private static String computed(View s, String id, String property) {
-        return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
+        return s.window().getComputedStyle(s.window().getDocument().getElementById(id)).getPropertyValue(property);
     }
 
     @Test
@@ -68,8 +68,8 @@ class CssValueStrictnessTest {
     @Test
     void elementStyleParsesDeclarationsLikeCss() {
         try (View s = BulixEngine.empty().size(100, 100).build()) {
-            Element el = s.dom().createElement("div");
-            s.dom().getBody().appendChild(el);
+            Element el = s.window().getDocument().createElement("div");
+            s.window().getDocument().getBody().appendChild(el);
             el.setAttribute("style", "background-image: url(\"a;b.png\"); --Foo: 1px; width: 10; color: red !important; color: blue");
             CSSStyleDeclaration st = el.getStyle();
             assertEquals("url(\"a;b.png\")", st.getPropertyValue("background-image"), "文字列の中の ; で切らない");
@@ -91,7 +91,7 @@ class CssValueStrictnessTest {
             assertEquals("x", st.getPropertyValue("--Bar"));
             assertTrue(st.getCssText().contains("--Bar: x;") && !st.getCssText().contains("width: 10;"), st.getCssText());
             s.frame(0, true);
-            assertEquals("10px", s.dom().getComputedStyle(el).getPropertyValue("width"));
+            assertEquals("10px", s.window().getComputedStyle(el).getPropertyValue("width"));
         }
     }
 }

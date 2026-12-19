@@ -2,8 +2,8 @@ package io.github.bulixengine.api.ui;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
@@ -28,7 +28,7 @@ class NoHtmlSiteTest {
     @Test
     void buildsAndInteractsWithFullSiteWithoutAnyHtml(@TempDir Path dir) throws Exception {
         try (View surface = BulixEngine.empty().size(960, 640).clearColor(0xFFFFFFFF).build()) {
-            Element body = surface.dom().getBody();
+            Element body = surface.window().getDocument().getBody();
             assertNotNull(body);
             assertEquals(0, body.getChildElementCount(), "初期状態の body は空であること");
 
@@ -94,7 +94,7 @@ class NoHtmlSiteTest {
             Element previewBox = $("#preview-box", body);
             assertNotNull(previewBox);
             DOMRect previewRect = previewBox.getBoundingClientRect();
-            assertFalse(previewRect.isEmpty(), "preview-box がレイアウトされていること");
+            assertFalse((previewRect.getWidth() <= 0 || previewRect.getHeight() <= 0), "preview-box がレイアウトされていること");
 
             int[] pixels = surface.pixels();
             int pxInsidePreview = samplePixel(pixels, surface.pixelWidth(), previewRect);
@@ -192,7 +192,7 @@ class NoHtmlSiteTest {
                 clock.advanceMillis(20);
                 view.frame(20, cpu, false);
                 assertNotEquals("Ticks: 0", $("#ticks", view.root()).getTextContent());
-                assertFalse($("#title", view.root()).getBoundingClientRect().isEmpty());
+                assertFalse($("#title", view.root()).getBoundingClientRect().getWidth() <= 0);
             }
         } finally {
             view.close();
@@ -256,8 +256,8 @@ class NoHtmlSiteTest {
     private static void clickStandaloneElement(StandaloneHost view, SoftwareRenderBackend cpu, Element target, long nowMs) {
         assertNotNull(target);
         DOMRect r = target.getBoundingClientRect();
-        assertFalse(r.isEmpty());
-        view.mouseMove(r.x() + r.width() / 2.0, r.y() + r.height() / 2.0);
+        assertFalse((r.getWidth() <= 0 || r.getHeight() <= 0));
+        view.mouseMove(r.getX() + r.getWidth() / 2.0, r.getY() + r.getHeight() / 2.0);
         view.frame(nowMs, cpu, false);
         view.mouseButton(true);
         view.mouseButton(false);
@@ -378,9 +378,9 @@ class NoHtmlSiteTest {
     private static void clickElement(View surface, Element target, long nowMs) {
         assertNotNull(target, "クリック対象要素が見つかりません");
         DOMRect r = target.getBoundingClientRect();
-        assertFalse(r.isEmpty(), "要素のサイズが 0 です");
-        double cx = r.x() + r.width() / 2.0;
-        double cy = r.y() + r.height() / 2.0;
+        assertFalse((r.getWidth() <= 0 || r.getHeight() <= 0), "要素のサイズが 0 です");
+        double cx = r.getX() + r.getWidth() / 2.0;
+        double cy = r.getY() + r.getHeight() / 2.0;
         surface.mouseMove(cx, cy);
         surface.frame(nowMs, false);
         surface.mouseButton(true);
@@ -389,8 +389,8 @@ class NoHtmlSiteTest {
     }
 
     private static int samplePixel(int[] pixels, int stride, DOMRect rect) {
-        int x = Math.max(0, Math.min(stride - 1, Math.round(rect.x() + rect.width() / 2f)));
-        int y = Math.max(0, Math.round(rect.y() + rect.height() / 2f));
+        int x = Math.max(0, Math.min(stride - 1, (int) Math.round(rect.getX() + rect.getWidth() / 2)));
+        int y = Math.max(0, (int) Math.round(rect.getY() + rect.getHeight() / 2));
         return pixels[y * stride + x];
     }
 }

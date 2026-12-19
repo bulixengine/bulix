@@ -161,7 +161,7 @@ class CounterScopeTest {
                         + "<x style='counter-reset:n 9'><span id=b style='counter-set:n 2'></span></x><span id=z style='counter-increment:n'></span>");
         v.frame();
         assertEquals("3", before(v, "z"));
-        HtmlElement inserted = new HtmlElement("x");
+        HtmlElement inserted = HtmlElement.create("x");
         inserted.setAttribute("style", "counter-reset:n 1");
         v.byId("z").parent().insertBefore(inserted, v.byId("z"));
         List<String> inc = SpikeView.dump(v.frame());

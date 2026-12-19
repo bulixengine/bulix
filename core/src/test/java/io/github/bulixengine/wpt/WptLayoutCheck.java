@@ -1,10 +1,12 @@
 package io.github.bulixengine.wpt;
 
+import io.github.bulixengine.web.HTMLElement;
+
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.api.dom.CSSStyleDeclaration;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.web.CSSStyleDeclaration;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Node;
 import io.github.bulixengine.wpt.WptReftestRatchetTest.Verdict;
 
 import java.io.IOException;
@@ -84,7 +86,7 @@ final class WptLayoutCheck {
         if (Files.isRegularFile(ahem)) b.font("Ahem", ahem);
         try (View surface = b.build()) {
             surface.frame(0, true);
-            var doc = surface.dom();
+            var doc = surface.window().getDocument();
             int count = 0;
             boolean ok = true;
             for (String sel : selectors) {
@@ -100,7 +102,7 @@ final class WptLayoutCheck {
         }
     }
 
-    private static boolean subtree(io.github.bulixengine.api.dom.Document doc, Element e) {
+    private static boolean subtree(io.github.bulixengine.web.Document doc, Element e) {
         boolean ok = check(doc, e);
         var kids = e.getChildNodes();
         for (int i = 0; i < kids.getLength(); i++) {
@@ -111,19 +113,19 @@ final class WptLayoutCheck {
     }
 
     /** {@code checkExpectedValues} と同じ並びで比べる（どれか 1 つでも外れたら false）。 */
-    static boolean check(io.github.bulixengine.api.dom.Document doc, Element e) {
-        boolean ok = near(e, "data-expected-width", e.getOffsetWidth())
-                & near(e, "data-expected-height", e.getOffsetHeight())
-                & near(e, "data-offset-x", e.getOffsetLeft())
-                & near(e, "data-offset-y", e.getOffsetTop())
+    static boolean check(io.github.bulixengine.web.Document doc, Element e) {
+        boolean ok = near(e, "data-expected-width", ((HTMLElement) e).getOffsetWidth())
+                & near(e, "data-expected-height", ((HTMLElement) e).getOffsetHeight())
+                & near(e, "data-offset-x", ((HTMLElement) e).getOffsetLeft())
+                & near(e, "data-offset-y", ((HTMLElement) e).getOffsetTop())
                 & near(e, "data-expected-client-width", e.getClientWidth())
                 & near(e, "data-expected-client-height", e.getClientHeight())
                 & near(e, "data-expected-scroll-width", e.getScrollWidth())
                 & near(e, "data-expected-scroll-height", e.getScrollHeight())
-                & near(e, "data-expected-bounding-client-rect-width", e.getBoundingClientRect().width())
-                & near(e, "data-expected-bounding-client-rect-height", e.getBoundingClientRect().height())
-                & near(e, "data-total-x", e.getClientLeft() + e.getOffsetLeft())
-                & near(e, "data-total-y", e.getClientTop() + e.getOffsetTop());
+                & near(e, "data-expected-bounding-client-rect-width", e.getBoundingClientRect().getWidth())
+                & near(e, "data-expected-bounding-client-rect-height", e.getBoundingClientRect().getHeight())
+                & near(e, "data-total-x", e.getClientLeft() + ((HTMLElement) e).getOffsetLeft())
+                & near(e, "data-total-y", e.getClientTop() + ((HTMLElement) e).getOffsetTop());
         String[][] styles = {{"data-expected-display", "display"},
                 {"data-expected-padding-top", "padding-top"}, {"data-expected-padding-bottom", "padding-bottom"},
                 {"data-expected-padding-left", "padding-left"}, {"data-expected-padding-right", "padding-right"},
@@ -133,7 +135,7 @@ final class WptLayoutCheck {
         for (String[] s : styles) {
             String want = e.getAttribute(s[0]);
             if (want == null || want.isEmpty()) continue;
-            if (cs == null) cs = doc.getComputedStyle(e);
+            if (cs == null) cs = doc.getDefaultView().getComputedStyle(e);
             String got = cs.getPropertyValue(s[1]);
             if (got == null) got = "";
             if (!s[1].equals("display")) got = got.length() >= 2 ? got.substring(0, got.length() - 2) : ""; // "px" を外す

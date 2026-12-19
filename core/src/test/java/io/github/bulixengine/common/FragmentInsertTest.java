@@ -1,13 +1,15 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.web.MutationObserverInit;
+import io.github.bulixengine.web.MutationRecord;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.dom.MutationObserver;
-import io.github.bulixengine.api.dom.Range;
+import io.github.bulixengine.web.MutationObserver;
+import io.github.bulixengine.web.Range;
 import io.github.bulixengine.core.dom.node.ChangeKind;
 import io.github.bulixengine.core.dom.node.ChangeLedger;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
@@ -26,7 +28,7 @@ import org.junit.jupiter.api.Test;
  * {@code MutationRecord} も子の数だけ作り、子ごとに断片の先頭を外して並びを詰め直していた。</p>
  */
 public class FragmentInsertTest {
-    private static final MutationObserver.Init CHILD_LIST = MutationObserver.Init.builder().childList(true).build();
+    private static final MutationObserverInit CHILD_LIST = MutationObserverInit.builder().childList(true).build();
 
     private static String doc(String rule, int rows) {
         StringBuilder sb = new StringBuilder("<style>.row{padding:2px;margin-top:2px;border-bottom:1px solid #ccc} " + rule
@@ -36,10 +38,10 @@ public class FragmentInsertTest {
     }
 
     private static HtmlElement row(String id) {
-        HtmlElement e = new HtmlElement("div");
+        HtmlElement e = HtmlElement.create("div");
         e.setAttribute("class", "row");
         e.setAttribute("id", id);
-        HtmlElement span = new HtmlElement("span");
+        HtmlElement span = HtmlElement.create("span");
         span.setAttribute("class", "leaf " + id);
         span.updateTextContent("new " + id);
         e.appendChild(span);
@@ -99,16 +101,16 @@ public class FragmentInsertTest {
         HtmlNode frag = fragment(document, "m", 50);
         List<HtmlNode> moved = List.copyOf(frag.children());
 
-        MutationObserver onParent = MutationObserver.create((r, o) -> {});
+        MutationObserver onParent = document.getDefaultView().newMutationObserver((r, o) -> {});
         onParent.observe(parent, CHILD_LIST);
-        MutationObserver onFragment = MutationObserver.create((r, o) -> {});
+        MutationObserver onFragment = document.getDefaultView().newMutationObserver((r, o) -> {});
         onFragment.observe(frag, CHILD_LIST);
 
         parent.insertBefore(frag, b);
 
-        List<MutationObserver.Record> records = onParent.takeRecords();
+        List<MutationRecord> records = onParent.takeRecords();
         assertEquals(1, records.size(), "挿入先の記録は 1 つ");
-        MutationObserver.Record r = records.get(0);
+        MutationRecord r = records.get(0);
         assertSame(parent, r.getTarget());
         assertEquals(50, r.getAddedNodes().getLength());
         for (int i = 0; i < 50; i++) assertSame(moved.get(i), r.getAddedNodes().item(i));
@@ -116,7 +118,7 @@ public class FragmentInsertTest {
         assertSame(a, r.getPreviousSibling());
         assertSame(b, r.getNextSibling());
 
-        List<MutationObserver.Record> fromFragment = onFragment.takeRecords();
+        List<MutationRecord> fromFragment = onFragment.takeRecords();
         assertEquals(1, fromFragment.size(), "断片から外した記録は 1 つ");
         assertEquals(50, fromFragment.get(0).getRemovedNodes().getLength());
         assertNull(fromFragment.get(0).getPreviousSibling());

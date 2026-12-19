@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -129,9 +129,9 @@ class InputBacklogTest {
         }
     }
 
-    private static String id(io.github.bulixengine.api.event.Event e) {
-        String key = e instanceof UIEvents.Keyboard k ? " " + k.getKey() : "";
-        return (e.getTarget() instanceof io.github.bulixengine.api.dom.Element el ? el.getId() : "?") + key;
+    private static String id(io.github.bulixengine.web.Event e) {
+        String key = e instanceof KeyboardEvent k ? " " + k.getKey() : "";
+        return (e.getTarget() instanceof io.github.bulixengine.web.Element el ? el.getId() : "?") + key;
     }
 
     private static void settle(StandaloneHost h) {

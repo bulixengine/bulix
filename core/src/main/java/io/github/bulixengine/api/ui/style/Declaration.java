@@ -1,6 +1,5 @@
 package io.github.bulixengine.api.ui.style;
 
-import io.github.bulixengine.api.dom.StyleRule;
 import io.github.bulixengine.api.ui.State;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -54,12 +53,13 @@ public final class Declaration {
         return value != null ? value.css() : dynamic.get().css();
     }
 
-    StyleRule.Declaration toRule(String owner) {
+    /** 規則の宣言 1 つ（{@code prop:value}）。 */
+    String toRule(String owner) {
         if (dynamic != null) {
             throw new IllegalArgumentException("'" + owner + "' の " + property
                     + " は状態に結ばれている。状態で変わる値は Css.inline(...) か Token.bind(...) で要素に与える");
         }
-        return new StyleRule.Declaration(property, value.css());
+        return property + ":" + value.css();
     }
 
     @Override

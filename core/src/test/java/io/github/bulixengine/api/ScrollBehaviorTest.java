@@ -31,14 +31,14 @@ class ScrollBehaviorTest {
     @Test
     void smoothBoxApproachesTheTargetFrameByFrame() {
         try (View s = surface("smooth")) {
-            var box = s.dom().getElementById("s");
-            assertEquals("smooth", s.dom().getComputedStyle(box).getPropertyValue("scroll-behavior"));
+            var box = s.window().getDocument().getElementById("s");
+            assertEquals("smooth", s.window().getComputedStyle(box).getPropertyValue("scroll-behavior"));
             box.setScrollTop(400);
             assertEquals(0f, box.getScrollTop(), "目標を置いただけ");
             List<Float> path = new ArrayList<>();
             for (long t = 16; t <= 1000; t += 16) {
                 s.frame(t, false);
-                path.add(box.getScrollTop());
+                path.add((float) box.getScrollTop());
             }
             assertTrue(path.get(0) > 0f && path.get(0) < 400f, "最初のフレームで途中まで: " + path.get(0));
             for (int i = 1; i < path.size(); i++) assertTrue(path.get(i) >= path.get(i - 1), "戻らない: " + path);
@@ -50,7 +50,7 @@ class ScrollBehaviorTest {
     @Test
     void autoBoxJumpsImmediately() {
         try (View s = surface("auto")) {
-            var box = s.dom().getElementById("s");
+            var box = s.window().getDocument().getElementById("s");
             box.setScrollTop(400);
             assertEquals(400f, box.getScrollTop());
         }
@@ -60,11 +60,11 @@ class ScrollBehaviorTest {
     @Test
     void scrollIntoViewIsSmoothInASmoothBox() {
         try (View s = surface("smooth")) {
-            var box = s.dom().getElementById("s");
-            s.dom().getElementById("t").scrollIntoView();
+            var box = s.window().getDocument().getElementById("s");
+            s.window().getDocument().getElementById("t").scrollIntoView();
             assertEquals(0f, box.getScrollTop());
             s.frame(16, false);
-            float first = box.getScrollTop();
+            float first = (float) box.getScrollTop();
             assertTrue(first > 0f && first < 800f, "途中: " + first);
             for (long t = 32; t <= 1000; t += 16) s.frame(t, false);
             assertEquals(800f, box.getScrollTop());
@@ -75,7 +75,7 @@ class ScrollBehaviorTest {
     @Test
     void anInstantScrollCancelsTheSmoothOne() {
         try (View s = surface("smooth")) {
-            var box = s.dom().getElementById("s");
+            var box = s.window().getDocument().getElementById("s");
             box.setScrollTop(400);
             s.frame(16, false);
             box.setAttribute("style", "overflow:auto;width:100px;height:100px");

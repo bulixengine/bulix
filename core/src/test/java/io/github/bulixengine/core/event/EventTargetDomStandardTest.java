@@ -1,14 +1,15 @@
 package io.github.bulixengine.core.event;
 
+import io.github.bulixengine.web.AbortController;
+import io.github.bulixengine.web.CustomEvent;
 import io.github.bulixengine.core.dom.node.CoreEvent;
-import io.github.bulixengine.core.dom.node.EventDispatcher.DomAbortController;
-import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.core.dom.node.DomAbortController;
 
-import io.github.bulixengine.api.event.AbortSignal;
-import io.github.bulixengine.api.event.AddEventListenerOptions;
-import io.github.bulixengine.api.event.Event;
-import io.github.bulixengine.api.event.EventListener;
-import io.github.bulixengine.api.event.EventListenerOptions;
+import io.github.bulixengine.web.AbortSignal;
+import io.github.bulixengine.web.AddEventListenerOptions;
+import io.github.bulixengine.web.Event;
+import io.github.bulixengine.web.EventListener;
+import io.github.bulixengine.web.EventListenerOptions;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ public class EventTargetDomStandardTest {
     @Test
     @DisplayName("addEventListener と removeEventListener の基本動作")
     public void testAddAndRemoveEventListener() {
-        HtmlElement target = new HtmlElement("div");
+        HtmlElement target = HtmlElement.create("div");
         AtomicInteger count = new AtomicInteger(0);
         EventListener listener = event -> count.incrementAndGet();
 
@@ -51,7 +52,7 @@ public class EventTargetDomStandardTest {
     @Test
     @DisplayName("同一 (type, listener, capture) の重複登録防止 (WHATWG DOM §2.7)")
     public void testDeduplicateIdenticalListener() {
-        HtmlElement target = new HtmlElement("div");
+        HtmlElement target = HtmlElement.create("div");
         AtomicInteger count = new AtomicInteger(0);
         EventListener listener = event -> count.incrementAndGet();
 
@@ -65,8 +66,8 @@ public class EventTargetDomStandardTest {
     @Test
     @DisplayName("イベント伝播フェーズ順序: キャプチャ -> ターゲット -> バブリング")
     public void testCapturingAndBubblingOrder() {
-        HtmlElement parent = new HtmlElement("div");
-        HtmlElement child = new HtmlElement("span");
+        HtmlElement parent = HtmlElement.create("div");
+        HtmlElement child = HtmlElement.create("span");
         parent.appendChild(child);
 
         List<String> order = new ArrayList<>();
@@ -104,8 +105,8 @@ public class EventTargetDomStandardTest {
     @Test
     @DisplayName("stopPropagation による祖先へのバブリング停止")
     public void testStopPropagation() {
-        HtmlElement parent = new HtmlElement("div");
-        HtmlElement child = new HtmlElement("button");
+        HtmlElement parent = HtmlElement.create("div");
+        HtmlElement child = HtmlElement.create("button");
         parent.appendChild(child);
 
         AtomicBoolean parentCalled = new AtomicBoolean(false);
@@ -126,7 +127,7 @@ public class EventTargetDomStandardTest {
     @Test
     @DisplayName("stopImmediatePropagation による同一ノードの後続リスナー停止")
     public void testStopImmediatePropagation() {
-        HtmlElement target = new HtmlElement("button");
+        HtmlElement target = HtmlElement.create("button");
         List<String> executed = new ArrayList<>();
 
         target.addEventListener("click", ev -> {
@@ -146,9 +147,9 @@ public class EventTargetDomStandardTest {
     @Test
     @DisplayName("composedPath のターゲットからルートへの包含")
     public void testComposedPath() {
-        HtmlElement grandParent = new HtmlElement("div");
-        HtmlElement parent = new HtmlElement("div");
-        HtmlElement child = new HtmlElement("span");
+        HtmlElement grandParent = HtmlElement.create("div");
+        HtmlElement parent = HtmlElement.create("div");
+        HtmlElement child = HtmlElement.create("span");
         grandParent.appendChild(parent);
         parent.appendChild(child);
 
@@ -162,7 +163,7 @@ public class EventTargetDomStandardTest {
     @Test
     @DisplayName("once オプションによる自動解除")
     public void testOnceOption() {
-        HtmlElement target = new HtmlElement("button");
+        HtmlElement target = HtmlElement.create("button");
         AtomicInteger count = new AtomicInteger(0);
 
         target.addEventListener("click", ev -> count.incrementAndGet(),
@@ -178,7 +179,7 @@ public class EventTargetDomStandardTest {
     @Test
     @DisplayName("passive: true による preventDefault の抑止")
     public void testPassiveOption() {
-        HtmlElement target = new HtmlElement("div");
+        HtmlElement target = HtmlElement.create("div");
 
         target.addEventListener("wheel", ev -> {
             ev.preventDefault(); // passive なので無効化されるべき
@@ -193,10 +194,10 @@ public class EventTargetDomStandardTest {
     @Test
     @DisplayName("AbortSignal によるリスナー解除と中絶済みシグナル")
     public void testAbortSignal() {
-        HtmlElement target = new HtmlElement("button");
+        HtmlElement target = HtmlElement.create("button");
         AtomicInteger count = new AtomicInteger(0);
 
-        AbortSignal.Controller controller = new DomAbortController();
+        AbortController controller = new DomAbortController();
         target.addEventListener("click", ev -> count.incrementAndGet(),
                 AddEventListenerOptions.builder().signal(controller.getSignal()).build());
 
@@ -222,11 +223,11 @@ public class EventTargetDomStandardTest {
     @Test
     @DisplayName("CustomEvent による detail データの受け渡し")
     public void testCustomEventWithDetail() {
-        HtmlElement target = new HtmlElement("div");
+        HtmlElement target = HtmlElement.create("div");
         List<Object> receivedDetails = new ArrayList<>();
 
         target.addEventListener("item-selected", ev -> {
-            if (ev instanceof UIEvents.Custom ce) {
+            if (ev instanceof CustomEvent ce) {
                 receivedDetails.add(ce.getDetail());
             }
         });

@@ -67,7 +67,7 @@
 ```java
 StandaloneViewer.launch(new String[] {"page.html", "640", "420", "true", "--frameless"}, view -> {
     WindowControls window = view.windowControls();
-    Document doc = view.document();
+    Document doc = view.window().getDocument();
     Element max = doc.getElementById("maximize");
     doc.getElementById("minimize").addEventListener("click", e -> window.minimize());
     max.addEventListener("click", e -> {
@@ -178,7 +178,7 @@ StandaloneHost view = new StandaloneHost(html, 1280, 800);
 try (GlRenderBackend gl = LwjglGl.backend(1280, 800, 1f, true, "demo")) {
     // 入力: view.mouseMove(x, y) / view.mouseButton(down) / view.scroll(dx, dy)（補間の状態はビューが持つので、描画器の名前は渡さない）
     //       view.keyDown(key, mods) / view.keyUp(key, mods) / view.charTyped(codePoint)
-    // タイマー: view.timers().setTimeout(...) / requestAnimationFrame(...)（frame のたびに実行）
+    // タイマー: view.window().setTimeout(...) / requestAnimationFrame(...)（frame のたびに実行。Window は web の型）
     while (!gl.shouldClose()) {
         gl.pollEvents();
         if (view.frame(System.currentTimeMillis(), gl, false)) gl.present();   // 変化が無ければ false

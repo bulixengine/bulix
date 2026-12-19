@@ -149,7 +149,7 @@ final class PseudoBoxes {
      * 画像のマーカー〔{@link MarkerBoxes}〕と {@code content} の {@code url()} が使う）。
      */
     static HtmlNode imageNode(HtmlNode owner, String url, String suffix) {
-        HtmlNode image = new io.github.bulixengine.core.dom.node.HtmlElement("img");
+        HtmlNode image = io.github.bulixengine.core.dom.node.HtmlElement.create("img");
         NodeBuild.markPseudo(image);
         image.setAttribute("src", url); // 親に繋ぐ前に書く（DOM の観測者には見えない節なので、属性の変更を通知させない）
         NodeBuild.linkParent(image, owner);

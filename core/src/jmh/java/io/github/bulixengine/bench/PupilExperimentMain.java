@@ -3,8 +3,8 @@ package io.github.bulixengine.bench;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.api.PupilScenario;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Document;
 import io.github.bulixengine.api.testing.InputScript;
 import io.github.bulixengine.api.testing.Sampling;
 import io.github.bulixengine.api.testing.UiDiff;
@@ -232,7 +232,7 @@ public final class PupilExperimentMain {
     // ---- 1 回の再生 ----
 
     private static String rect(DOMRect r) {
-        return String.format(Locale.ROOT, "%.3f,%.3f,%.3f,%.3f", r.x(), r.y(), r.width(), r.height());
+        return String.format(Locale.ROOT, "%.3f,%.3f,%.3f,%.3f", r.getX(), r.getY(), r.getWidth(), r.getHeight());
     }
 
     /** 1 回の再生の軌跡: 標本ごとの画素のハッシュと状態をまとめた鍵、瞳孔の拡大率（境界の矩形の幅 / 60px）の列。 */
@@ -245,7 +245,7 @@ public final class PupilExperimentMain {
         long h = 0xcbf29ce484222325L;
         try (View s = BulixEngine.html(v.html()).size(800, 600).systemFonts(false).clearColor(0xFFFFFFFF).manualTime().build()) {
             PupilScenario.wire(s, v.latencyMs(), v.cancels());
-            Document dom = s.dom();
+            Document dom = s.window().getDocument();
             int next = 0;
             for (long t = 0; t <= sampling.endMs(); t += sampling.stepMs()) {
                 for (long f = t == 0 ? 0 : t - sampling.stepMs() + sampling.frameMs(); ; f += sampling.frameMs()) {
@@ -259,7 +259,7 @@ public final class PupilExperimentMain {
                                 + "|" + rect(dom.getElementById("lid").getBoundingClientRect())
                                 + "|" + dom.getElementById("iris").getAttribute("style")
                                 + "|" + dom.getElementById("log").getScrollTop();
-                        pupil.add(String.format(Locale.ROOT, "%.4f", pr.width() / 60.0));
+                        pupil.add(String.format(Locale.ROOT, "%.4f", pr.getWidth() / 60.0));
                         h = (h ^ state.hashCode()) * 0x100000001b3L;
                         if (pixels) for (int p : s.pixels()) h = (h ^ p) * 0x100000001b3L;
                     }

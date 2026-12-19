@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.core.css.StyleResolver.PseudoType;
 import io.github.bulixengine.core.css.StyleSheet.CascadeOrigin;
 import io.github.bulixengine.core.dom.node.HtmlDocument;

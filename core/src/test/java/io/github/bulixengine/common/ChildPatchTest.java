@@ -82,11 +82,11 @@ class ChildPatchTest {
 
     private static HtmlElement fresh(String parentId, int step, Random rnd) {
         boolean li = parentId.equals("ul") || parentId.equals("bul") || parentId.equals("ol");
-        HtmlElement e = new HtmlElement(li ? "li" : "div");
+        HtmlElement e = HtmlElement.create(li ? "li" : "div");
         if (!li) e.setAttribute("class", rnd.nextBoolean() ? "row" : "row hot" + (rnd.nextInt(5) == 0 ? " big" : ""));
         e.updateTextContent("new " + step + " " + "word ".repeat(rnd.nextInt(12)));
         if (rnd.nextInt(6) == 0) {
-            HtmlElement inner = new HtmlElement("span");
+            HtmlElement inner = HtmlElement.create("span");
             inner.updateTextContent("in" + step);
             e.appendChild(inner);
         }

@@ -34,7 +34,7 @@ class SurfaceLifecycleTest {
     }
 
     private static String text(View s, String id) {
-        return s.dom().getElementById(id).getInnerHTML();
+        return s.window().getDocument().getElementById(id).getInnerHTML();
     }
 
     // ---- 状態 ----
@@ -61,13 +61,13 @@ class SurfaceLifecycleTest {
             s.state().set("on", "false");
             s.state().setList("rows", List.of(Map.of("label", "a"), Map.of("label", "b")));
             s.frame(0, true);
-            assertTrue(s.dom().getElementById("c").hasAttribute("hidden"));
-            assertEquals(2, s.dom().querySelectorAll("#l li").getLength());
+            assertTrue(s.window().getDocument().getElementById("c").hasAttribute("hidden"));
+            assertEquals(2, s.window().getDocument().querySelectorAll("#l li").getLength());
             s.state().set("on", "true");
             s.state().setList("rows", List.of(Map.of("label", "x")));
             s.frame(16, false);
-            assertFalse(s.dom().getElementById("c").hasAttribute("hidden"));
-            assertEquals(1, s.dom().querySelectorAll("#l li").getLength());
+            assertFalse(s.window().getDocument().getElementById("c").hasAttribute("hidden"));
+            assertEquals(1, s.window().getDocument().querySelectorAll("#l li").getLength());
         }
     }
 
@@ -97,8 +97,8 @@ class SurfaceLifecycleTest {
             s.frame(0, true);
             assertEquals("kept", text(s, "a"));
             s.load("<html><body style=\"margin:0\"><p id=\"b\">{{k}}</p><div id=\"r\" style=\"width:20px;height:20px;background:#ff0000\"></div></body></html>");
-            assertFalse(s.document().hasElement("a"));
-            assertTrue(s.document().hasElement("b"));
+            assertFalse(s.window().getDocument().getElementById("a") != null);
+            assertTrue(s.window().getDocument().getElementById("b") != null);
             assertTrue(s.frame(16, false), "読み込み直後は描く");
             assertEquals("kept", text(s, "b"), "状態は新しい文書へ当て直される");
             assertThrows(NullPointerException.class, () -> s.load(null));
@@ -112,10 +112,11 @@ class SurfaceLifecycleTest {
         try (View s = surface("<html><body></body></html>")) {
             AtomicInteger ran = new AtomicInteger();
             AtomicInteger cancelled = new AtomicInteger();
-            s.setTimeout(ran::incrementAndGet, 0);
-            int id = s.setTimeout(cancelled::incrementAndGet, 0);
-            assertTrue(s.clearTimeout(id));
-            assertFalse(s.clearTimeout(id), "二度目は false");
+            s.window().setTimeout(ran::incrementAndGet, 0);
+            int id = s.window().setTimeout(cancelled::incrementAndGet, 0);
+            s.window().clearTimeout(id);
+            s.window().clearTimeout(id); // 二度目も、知らない番号も何もしない（HTML §8.6）
+            s.window().clearTimeout(12345);
             assertTrue(pump(s, () -> ran.get() > 0));
             for (int i = 0; i < 5; i++) s.frame(1000 + i, false);
             assertEquals(1, ran.get(), "1 回だけ");
@@ -127,9 +128,9 @@ class SurfaceLifecycleTest {
     void intervalRepeatsUntilCleared() throws Exception {
         try (View s = surface("<html><body></body></html>")) {
             AtomicInteger ticks = new AtomicInteger();
-            int id = s.setInterval(ticks::incrementAndGet, 1);
+            int id = s.window().setInterval(ticks::incrementAndGet, 1);
             assertTrue(pump(s, () -> ticks.get() >= 3));
-            assertTrue(s.clearInterval(id));
+            s.window().clearInterval(id);
             int at = ticks.get();
             Thread.sleep(20);
             s.frame(5000, false);
@@ -141,13 +142,13 @@ class SurfaceLifecycleTest {
     void animationFrameCallbackGetsTheFrameTime() {
         try (View s = surface("<html><body></body></html>")) {
             List<Double> stamps = new ArrayList<>();
-            s.requestAnimationFrame(stamps::add);
-            int cancelled = s.requestAnimationFrame(d -> stamps.add(-1.0));
-            assertTrue(s.cancelAnimationFrame(cancelled));
+            s.window().requestAnimationFrame(stamps::add);
+            int cancelled = s.window().requestAnimationFrame(d -> stamps.add(-1.0));
+            s.window().cancelAnimationFrame(cancelled);
             s.frame(1234, true);
             s.frame(1250, true);
             assertEquals(List.of(1234.0), stamps, "次のフレームの直前に 1 回だけ");
-            assertEquals(-1, s.requestAnimationFrame(null));
+            assertThrows(NullPointerException.class, () -> s.window().requestAnimationFrame(null));
         }
     }
 
@@ -157,9 +158,9 @@ class SurfaceLifecycleTest {
             s.frame(0, true);
             s.frame(16, false);
             assertFalse(s.needsFrame(), "何も待っていなければ描き直さなくてよい");
-            int id = s.setTimeout(() -> {}, 60_000);
+            int id = s.window().setTimeout(() -> {}, 60_000);
             assertFalse(s.needsFrame(), "期限の先のタイマーはあるだけではフレームを求めない（M6a-1。期限に起こす）");
-            s.clearTimeout(id);
+            s.window().clearTimeout(id);
             assertFalse(s.needsFrame());
             s.invalidate();
             assertTrue(s.frame(32, false), "invalidate は次のフレームで描き直す");
@@ -206,14 +207,14 @@ class SurfaceLifecycleTest {
     }
 
     @Test
-    void scrollToAnchorFindsOnlyExistingElements() {
+    void scrollIntoViewMovesTheViewportToTheElement() {
+        // 旧 View#scrollToAnchor は消した（M6f-3A）。標準の Element#scrollIntoView で同じことをする
         String html = "<html><body style=\"margin:0\"><div style=\"height:600px\"></div><p id=\"end\">end</p></body></html>";
         try (View s = surface(html)) {
             s.frame(0, true);
-            assertFalse(s.scrollToAnchor("missing"));
-            assertFalse(s.scrollToAnchor(""));
-            // 存在する id はスクロール箱が無くても例外にならない（結果は文書のスクロール可否に依る）
-            assertDoesNotThrow(() -> s.scrollToAnchor("end"));
+            assertEquals(0, s.window().getScrollY());
+            s.window().getDocument().getElementById("end").scrollIntoView();
+            assertTrue(s.window().getScrollY() > 0, "文書のスクロールが動く");
         }
     }
 

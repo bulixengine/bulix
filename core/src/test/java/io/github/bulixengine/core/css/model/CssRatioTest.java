@@ -28,8 +28,8 @@ class CssRatioTest {
         String page = "<div id=r style=\"width: 160px; aspect-ratio: 16 / 9\"></div>";
         try (View s = BulixEngine.html(page).size(300, 200).build()) {
             s.frame(0, true);
-            assertEquals(90.0, s.dom().getElementById("r").getBoundingClientRect().height(), 0.01);
-            assertEquals("16 / 9", s.dom().getComputedStyle(s.dom().getElementById("r")).getPropertyValue("aspect-ratio"));
+            assertEquals(90.0, s.window().getDocument().getElementById("r").getBoundingClientRect().getHeight(), 0.01);
+            assertEquals("16 / 9", s.window().getComputedStyle(s.window().getDocument().getElementById("r")).getPropertyValue("aspect-ratio"));
         }
     }
 }

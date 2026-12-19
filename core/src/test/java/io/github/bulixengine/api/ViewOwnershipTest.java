@@ -135,7 +135,7 @@ class ViewOwnershipTest {
         float plainWidth;
         try (View plain = BulixEngine.html(plainDoc).size(200, 80).manualTime().build()) {
             plain.frame(0, true);
-            plainWidth = plain.window().getDocument().getElementById("w").getBoundingClientRect().width();
+            plainWidth = (float) plain.window().getDocument().getElementById("w").getBoundingClientRect().getWidth();
         }
         List<String> log = new ArrayList<>();
         try (View v = BulixEngine.html(fontDoc).size(200, 80).manualTime().build()) {
@@ -143,9 +143,9 @@ class ViewOwnershipTest {
             v.frame(0, true);
             Window first = v.window();
             var oldDoc = first.getDocument();
-            assertEquals(80f, oldDoc.getElementById("w").getBoundingClientRect().width(), 0.5f, "Ahem は 1 字 1em");
-            v.setTimeout(() -> log.add("old timeout"), 50);
-            v.requestAnimationFrame(t -> log.add("old raf"));
+            assertEquals(80f, oldDoc.getElementById("w").getBoundingClientRect().getWidth(), 0.5f, "Ahem は 1 字 1em");
+            v.window().setTimeout(() -> log.add("old timeout"), 50);
+            v.window().requestAnimationFrame(t -> log.add("old raf"));
             oldDoc.getElementById("b").addEventListener("click", e -> log.add("old click"));
 
             v.load(plainDoc);
@@ -157,7 +157,7 @@ class ViewOwnershipTest {
             click(v, 40, 35); // 新しい文書のボタン（前の文書のハンドラは前のボタンにある）
             v.frame(216, true);
             assertEquals(List.of(), log, "前の文書のタイマー・rAF・ハンドラは動かない");
-            assertEquals(plainWidth, second.getDocument().getElementById("w").getBoundingClientRect().width(), 0.01f,
+            assertEquals(plainWidth, second.getDocument().getElementById("w").getBoundingClientRect().getWidth(), 0.01f,
                     "前の文書の @font-face は次の文書に残らない");
             assertEquals("yes", v.state().get("kept"), "ビューに置いたモデルは残る");
         }
@@ -177,13 +177,13 @@ class ViewOwnershipTest {
                     log.add("click@" + (long) e.getTimeStamp());
                     doc.getElementById("out").setTextContent("clicked");
                 });
-                v.setTimeout(() -> log.add("timeout@" + v.window().getDocument().getElementById("out").getTextContent()), 40);
-                v.requestAnimationFrame(t -> log.add("raf@" + (long) t));
+                v.window().setTimeout(() -> log.add("timeout@" + v.window().getDocument().getElementById("out").getTextContent()), 40);
+                v.window().requestAnimationFrame(t -> log.add("raf@" + (long) t));
                 int[] n = {0};
                 int[] id = {0};
-                id[0] = v.setInterval(() -> {
+                id[0] = v.window().setInterval(() -> {
                     log.add("interval#" + ++n[0]);
-                    if (n[0] == 3) v.clearInterval(id[0]);
+                    if (n[0] == 3) v.window().clearInterval(id[0]);
                 }, 30);
             }));
             long t = 0;
@@ -222,9 +222,8 @@ class ViewOwnershipTest {
     void domIsLogicSideOnlyAndDevicesAreRenderSideOnly() {
         try (View v = BulixEngine.html(PAGE).size(100, 50).workerThread().build()) {
             assertThrows(IllegalStateException.class, v::window, "ワーカー方式の DOM は post の中から");
-            assertThrows(IllegalStateException.class, v::document);
-            assertThrows(IllegalStateException.class, () -> v.setTimeout(() -> { }, 1));
-            assertThrows(IllegalStateException.class, () -> v.requestAnimationFrame(t -> { }));
+            assertThrows(IllegalStateException.class, () -> v.window().setTimeout(() -> { }, 1));
+            assertThrows(IllegalStateException.class, () -> v.window().requestAnimationFrame(t -> { }));
             AtomicReference<String> text = new AtomicReference<>();
             v.post(w -> text.set(w.getDocument().getElementById("b").getTextContent())).join();
             assertEquals("go", text.get(), "post の中は論理の側");
@@ -261,9 +260,9 @@ class ViewOwnershipTest {
             });
             v.post(w -> {
                 w.getDocument().getElementById("b").addEventListener("click", e -> after.incrementAndGet());
-                v.setTimeout(after::incrementAndGet, 0);
-                v.setInterval(after::incrementAndGet, 1);
-                v.requestAnimationFrame(t -> after.incrementAndGet());
+                v.window().setTimeout(after::incrementAndGet, 0);
+                v.window().setInterval(after::incrementAndGet, 1);
+                v.window().requestAnimationFrame(t -> after.incrementAndGet());
             }).join();
             v.close();
             CompletableFuture<Void> late = v.post(w -> after.incrementAndGet());
@@ -294,8 +293,8 @@ class ViewOwnershipTest {
         v.post(w -> { }).join(); // 最初のフレームを組み終える（クリックの当たり判定の面）
         v.post(w -> { // 次のフレーム（16 ms）で動くものを置く
             w.getDocument().getElementById("b").addEventListener("click", e -> { if (v.isClosed()) after.incrementAndGet(); });
-            v.setTimeout(() -> { if (v.isClosed()) after.incrementAndGet(); }, 10);
-            v.requestAnimationFrame(t -> { if (v.isClosed()) after.incrementAndGet(); });
+            v.window().setTimeout(() -> { if (v.isClosed()) after.incrementAndGet(); }, 10);
+            v.window().requestAnimationFrame(t -> { if (v.isClosed()) after.incrementAndGet(); });
         }).join();
         java.util.concurrent.CountDownLatch hold = new java.util.concurrent.CountDownLatch(1);
         v.post(w -> {
@@ -305,7 +304,7 @@ class ViewOwnershipTest {
                 Thread.currentThread().interrupt();
             }
         });
-        assertThrows(IllegalStateException.class, () -> v.setTimeout(() -> { }, 0), "論理の側が他のスレッドで動いている間は断る");
+        assertThrows(IllegalStateException.class, () -> v.window().setTimeout(() -> { }, 0), "論理の側が他のスレッドで動いている間は断る");
         v.frame(16, true);
         click(v, 40, 15);
         Thread release = new Thread(() -> {

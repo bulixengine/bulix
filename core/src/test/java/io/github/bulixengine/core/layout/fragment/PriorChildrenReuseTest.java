@@ -78,7 +78,7 @@ class PriorChildrenReuseTest {
             assertEquals(0, cache.perBox(findBox(v.boxRoot, v.byId(id)))[0], id + " は変わっていないのに組み直した " + cache.stats());
         }
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(v.layout.root()));
-        HtmlElement h = new HtmlElement("h2");
+        HtmlElement h = HtmlElement.create("h2");
         h.updateTextContent("new");
         v.byId("m").insertBefore(h, v.byId("p0"));
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(v.frame()), "先頭にスパナーを挿入");
@@ -87,7 +87,7 @@ class PriorChildrenReuseTest {
     }
 
     private static HtmlElement item(int i, String cls) {
-        HtmlElement e = new HtmlElement("div");
+        HtmlElement e = HtmlElement.create("div");
         e.setAttribute("id", "i" + i);
         e.setAttribute("class", cls);
         e.updateTextContent("item " + i);
@@ -95,7 +95,7 @@ class PriorChildrenReuseTest {
     }
 
     private static HtmlElement abs(int i) {
-        HtmlElement e = new HtmlElement("i");
+        HtmlElement e = HtmlElement.create("i");
         e.setAttribute("id", "a" + i);
         e.setAttribute("class", "a");
         e.setAttribute("style", "top:" + (i * 9) + "px");

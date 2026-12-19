@@ -42,7 +42,7 @@ class DynamicNamesTest {
         }
         assertEquals(before, AtomTable.shared().size(), "文書の中の付け替えで辞書が増えた");
 
-        HtmlElement detached = new HtmlElement("li");
+        HtmlElement detached = HtmlElement.create("li");
         for (int i = 0; i < 10_000_000; i++) {
             if ((i & 1) == 0) detached.setAttribute("class", "c-" + i);
             else detached.setAttribute("id", "n-" + i);

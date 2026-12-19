@@ -1,17 +1,16 @@
 package io.github.bulixengine.core.dom.node;
 
 
-import io.github.bulixengine.api.dom.DOMNodes.Comment;
-import io.github.bulixengine.api.dom.CSSStyleDeclaration;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.MediaQueryList;
-import io.github.bulixengine.api.dom.DOMNodes.DocumentFragment;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.DOMCollections.HTMLCollection;
-import io.github.bulixengine.api.dom.Node;
-import io.github.bulixengine.api.dom.DOMCollections.NodeList;
-import io.github.bulixengine.api.dom.DOMNodes.Text;
-import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.web.Comment;
+import io.github.bulixengine.web.CSSStyleDeclaration;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.DocumentFragment;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.HTMLCollection;
+import io.github.bulixengine.web.Node;
+import io.github.bulixengine.web.NodeList;
+import io.github.bulixengine.web.Text;
+import io.github.bulixengine.web.Event;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -77,17 +76,37 @@ public class HtmlDocument extends HtmlNode implements Document {
         this.ownerDocument = this;
     }
 
-    /** 文書の寿命（M6a-0）。ビューが閉じるか別の文書へ替えるときに {@link #endLifetime} で中断し、範囲を渡さずに作った購読を外す。 */
-    private final EventDispatcher.DomAbortController lifetime = new EventDispatcher.DomAbortController();
+    /** この文書の Window（初めて読まれたときに作る。M6f-3A）。 */
+    private DomWindow window;
+    private boolean ended;
 
-    @Override
-    public io.github.bulixengine.api.event.AbortSignal getLifetimeSignal() {
-        return lifetime.getSignal();
+    /** この文書の Window（{@code document.defaultView}。無ければ作る）。 */
+    public DomWindow window() {
+        DomWindow w = window;
+        if (w == null) window = w = new DomWindow(this);
+        return w;
     }
 
-    /** 文書の寿命を終える（ビューを閉じた・別の文書を読み込んだ）。2 度目からは何もしない。 */
+    /** 作った Window（まだ誰も読んでいなければ null。配送の経路が Window を作らずに済ませる）。 */
+    @Nullable
+    public DomWindow windowIfCreated() {
+        return window;
+    }
+
+    @Override
+    public io.github.bulixengine.web.Window getDefaultView() {
+        return window();
+    }
+
+    /**
+     * 文書の寿命を終える（ビューを閉じた・別の文書を読み込んだ）: Window へ {@code pagehide} を送り、タイマーの口を外す（範囲を渡さずに作った
+     * 購読はこの知らせで外れる）。2 度目からは何もしない。
+     */
     public void endLifetime() {
-        lifetime.abort("The document was closed.");
+        if (ended) return;
+        ended = true;
+        DomWindow w = window;
+        if (w != null) w.firePageHide();
     }
 
     // ---- Range / Selection
@@ -126,12 +145,12 @@ public class HtmlDocument extends HtmlNode implements Document {
     }
 
     @Override
-    public io.github.bulixengine.api.dom.Range createRange() {
+    public io.github.bulixengine.web.Range createRange() {
         return new HtmlRange(this);
     }
 
     @Override
-    public io.github.bulixengine.api.dom.Selection getSelection() {
+    public io.github.bulixengine.web.Selection getSelection() {
         if (selection == null) selection = new HtmlSelection(this);
         return selection;
     }
@@ -171,9 +190,46 @@ public class HtmlDocument extends HtmlNode implements Document {
         this.targetChangeListener = listener;
     }
 
-    private final AdoptedStyleRules adoptedRules = new AdoptedStyleRules();
-    public AdoptedStyleRules adoptedRules() { return adoptedRules; }
-    @Override public void adoptStyleRules(String owner, List<io.github.bulixengine.api.dom.StyleRule> rules) { if (adoptedRules.adopt(owner, rules) && domChangeListener != null) domChangeListener.onDomChanged(this, null); }
+    /** 採用したシート（{@code adoptedStyleSheets}。採用の順。不変の写しを差し替える）。 */
+    private List<DomStyleSheet> adoptedSheets = List.of();
+    /** 採用したシートの CSS を採用順に連ねたもの（不変の値。採用かシートが変わったときだけ作り直す。読み手は {@code ==} で比べてよい）。 */
+    private String adoptedCss = "";
+
+    /** 採用したシートの CSS（作者スタイルの末尾に足す。M3f-2: 変わると別の値になる）。 */
+    public String adoptedCss() { return adoptedCss; }
+
+    @Override
+    public List<io.github.bulixengine.web.CSSStyleSheet> getAdoptedStyleSheets() {
+        return List.copyOf(adoptedSheets);
+    }
+
+    @Override
+    public void setAdoptedStyleSheets(List<io.github.bulixengine.web.CSSStyleSheet> sheets) {
+        List<DomStyleSheet> next = new java.util.ArrayList<>(sheets.size());
+        for (io.github.bulixengine.web.CSSStyleSheet sheet : sheets) {
+            if (!(sheet instanceof DomStyleSheet d) || d.constructorDocument() != this) {
+                throw new io.github.bulixengine.web.DOMException(
+                        "Only stylesheets constructed by this document's window can be adopted.", "NotAllowedError");
+            }
+            next.add(d);
+        }
+        adoptedSheets = List.copyOf(next);
+        rebuildAdoptedCss();
+    }
+
+    /** 採用しているシートの規則・無効の印が変わった（{@link DomStyleSheet}）。 */
+    void adoptedSheetChanged(DomStyleSheet sheet) {
+        if (adoptedSheets.contains(sheet)) rebuildAdoptedCss();
+    }
+
+    private void rebuildAdoptedCss() {
+        StringBuilder sb = new StringBuilder();
+        for (DomStyleSheet sheet : adoptedSheets) sb.append(sheet.cssText());
+        String css = sb.toString();
+        if (css.equals(adoptedCss)) return;
+        adoptedCss = css;
+        if (domChangeListener != null) domChangeListener.onDomChanged(this, null);
+    }
 
     /** ハイフンを含む要素名を、定義済みのカスタム要素として登録する。 */
     public void defineCustomElement(String name) {
@@ -209,7 +265,7 @@ public class HtmlDocument extends HtmlNode implements Document {
     // ==========================================
 
     private LayoutQuery layoutQuery;
-    private final List<Document.LayoutObserver> layoutObservers = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final List<LayoutObserver> layoutObservers = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     /** レイアウト結果の読み口。差し込まれていなければ CSSOM View は 0 を返す。 */
     @Nullable
@@ -221,26 +277,11 @@ public class HtmlDocument extends HtmlNode implements Document {
         this.layoutQuery = layoutQuery;
     }
 
-    @Override
-    public CSSStyleDeclaration getComputedStyle(Element element) {
+    /** 要素の算出スタイル（{@code Window#getComputedStyle} の中身）。 */
+    public CSSStyleDeclaration computedStyle(Element element) {
         HtmlNode node = element instanceof HtmlNode n ? n : null;
         boolean laidOut = node != null && layoutQuery != null;
         return interactionState.computedStyle(node, laidOut ? layoutQuery.metrics(node) : null, laidOut ? layoutQuery.moving(node) : null);
-    }
-
-    @Override
-    public int getInnerWidth() {
-        return layoutQuery != null ? layoutQuery.viewportWidth() : 0;
-    }
-
-    @Override
-    public int getInnerHeight() {
-        return layoutQuery != null ? layoutQuery.viewportHeight() : 0;
-    }
-
-    @Override
-    public float getDevicePixelRatio() {
-        return layoutQuery != null ? layoutQuery.devicePixelRatio() : 1f;
     }
 
     @Nullable
@@ -249,33 +290,11 @@ public class HtmlDocument extends HtmlNode implements Document {
         return getDocumentElement();
     }
 
-    @Override
-    public float getScrollX() {
-        return layoutQuery != null ? layoutQuery.scrollLeft(this) : 0f;
-    }
-
-    @Override
-    public float getScrollY() {
-        return layoutQuery != null ? layoutQuery.scrollTop(this) : 0f;
-    }
-
-    @Override
-    public void scrollTo(float x, float y) {
-        if (getScrollingElement() instanceof HtmlElement root) root.scrollTo(x, y); // ビューポートの箱の口（M8-23）
-    }
-
-    @Override
-    public MediaQueryList matchMedia(String query) {
-        String text = query == null ? "" : query;
-        return new MediaQueryList(text, layoutQuery != null && layoutQuery.matchMedia(text));
-    }
-
     /**
      * 監視を始めた（観測者を足した、または観測者が新しい対象を足した）: 次のフレームで、レイアウトが変わらなくても観測者へ知らせる
      * （監視の最初の 1 回。Intersection Observer §3.2.5・Resize Observer §3.4）。
      */
-    @Override
-    public void addLayoutObserver(Document.LayoutObserver observer) {
+    public void addLayoutObserver(LayoutObserver observer) {
         if (!layoutObservers.contains(observer)) layoutObservers.add(observer);
         layoutObserversAdded = true;
     }
@@ -285,8 +304,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         return layoutObserversAdded;
     }
 
-    @Override
-    public void removeLayoutObserver(Document.LayoutObserver observer) {
+    public void removeLayoutObserver(LayoutObserver observer) {
         layoutObservers.remove(observer);
     }
 
@@ -307,7 +325,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         if (layoutObservers.isEmpty()) return;
         deliveringLayoutObservers = true;
         try {
-            for (Document.LayoutObserver observer : layoutObservers) {
+            for (LayoutObserver observer : layoutObservers) {
                 try {
                     observer.layoutUpdated();
                 } catch (RuntimeException ignored) {
@@ -543,7 +561,7 @@ public class HtmlDocument extends HtmlNode implements Document {
             for (Node child : head.getChildNodes()) {
                 if (child instanceof Element el && "title".equalsIgnoreCase(el.getTagName())) {
                     String text = el.getTextContent();
-                    return text != null ? text.trim() : "";
+                    return text != null ? AsciiWhitespace.stripAndCollapse(text) : "";
                 }
             }
         }
@@ -561,7 +579,7 @@ public class HtmlDocument extends HtmlNode implements Document {
                     return;
                 }
             }
-            HtmlElement titleEl = new HtmlElement("title");
+            HtmlElement titleEl = HtmlElement.create("title");
             titleEl.setTextContent(this.title);
             head.appendChild(titleEl);
         }
@@ -569,7 +587,7 @@ public class HtmlDocument extends HtmlNode implements Document {
 
     @Override
     public Element createElement(String tagName) {
-        HtmlElement el = new HtmlElement(tagName);
+        HtmlElement el = HtmlElement.create(tagName);
         el.ownerDocument = this;
         return el;
     }
@@ -598,6 +616,47 @@ public class HtmlDocument extends HtmlNode implements Document {
     @Nullable
     @Override
     public HtmlElement querySelector(String selectors) {
+        return querySelectorImpl(selectors);
+    }
+
+    @Override
+    public HTMLCollection getChildren() {
+        return HtmlCollections.forChildren(this);
+    }
+
+    @Nullable
+    @Override
+    public Element getFirstElementChild() {
+        return TreeOps.firstElementChild(this);
+    }
+
+    @Nullable
+    @Override
+    public Element getLastElementChild() {
+        return TreeOps.lastElementChild(this);
+    }
+
+    @Override
+    public int getChildElementCount() {
+        return TreeOps.childElementCount(this);
+    }
+
+    @Override
+    public void prepend(Node... nodes) {
+        TreeOps.prepend(this, nodes);
+    }
+
+    @Override
+    public void append(Node... nodes) {
+        TreeOps.append(this, nodes);
+    }
+
+    @Override
+    public void replaceChildren(Node... nodes) {
+        TreeOps.replaceChildren(this, nodes);
+    }
+
+    private HtmlElement querySelectorImpl(String selectors) {
         return HtmlCollections.querySelector(this, selectors);
     }
 
@@ -633,15 +692,54 @@ public class HtmlDocument extends HtmlNode implements Document {
 
         @Override
         public void setData(String data) {
-            String oldVal = this.text;
-            this.text = data != null ? data : "";
-            MutationObserverManager.queueCharacterData(this, oldVal);
-            DocumentLink.nodeChanged(this, null);
+            CharacterDataOps.replaceData(this, 0, text.length(), data);
         }
 
         @Override
         public int getLength() {
             return text.length();
+        }
+
+        @Override
+        public String substringData(int offset, int count) {
+            return CharacterDataOps.substringData(this, offset, count);
+        }
+    
+        @Override
+        public void appendData(String data) {
+            CharacterDataOps.replaceData(this, text.length(), 0, data);
+        }
+    
+        @Override
+        public void insertData(int offset, String data) {
+            CharacterDataOps.replaceData(this, offset, 0, data);
+        }
+    
+        @Override
+        public void deleteData(int offset, int count) {
+            CharacterDataOps.replaceData(this, offset, count, "");
+        }
+    
+        @Override
+        public void replaceData(int offset, int count, String data) {
+            CharacterDataOps.replaceData(this, offset, count, data);
+        }
+    
+        @Override
+        public void remove() {
+            super.remove();
+        }
+    
+        @Nullable
+        @Override
+        public io.github.bulixengine.web.Element getPreviousElementSibling() {
+            return TreeOps.siblingElement(this, -1);
+        }
+    
+        @Nullable
+        @Override
+        public io.github.bulixengine.web.Element getNextElementSibling() {
+            return TreeOps.siblingElement(this, 1);
         }
     }
 

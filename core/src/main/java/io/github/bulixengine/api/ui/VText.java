@@ -1,7 +1,7 @@
 package io.github.bulixengine.api.ui;
 
-import io.github.bulixengine.api.dom.DOMNodes.Text;
-import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.web.Text;
+import io.github.bulixengine.web.Document;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
@@ -21,7 +21,7 @@ public class VText implements VNode {
 
     @Override
     @NotNull
-    public Text mount(Document doc, io.github.bulixengine.api.event.AbortSignal signal) {
+    public Text mount(Document doc, io.github.bulixengine.web.AbortSignal signal) {
         String initial = format(source);
         Text textNode = doc.createTextNode(initial);
         if (source instanceof State<?> state) {

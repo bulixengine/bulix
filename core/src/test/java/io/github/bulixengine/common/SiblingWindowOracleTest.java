@@ -93,9 +93,9 @@ class SiblingWindowOracleTest {
     private static HtmlNode row(Random rnd) {
         int kind = rnd.nextInt(6);
         if (kind == 0) return new HtmlText("t");
-        HtmlElement e = new HtmlElement(kind == 1 ? "p" : "div");
+        HtmlElement e = HtmlElement.create(kind == 1 ? "p" : "div");
         e.setAttribute("class", kind <= 2 ? "r k" : "r");
-        e.appendChild(new HtmlElement("i"));
+        e.appendChild(HtmlElement.create("i"));
         return e;
     }
 }

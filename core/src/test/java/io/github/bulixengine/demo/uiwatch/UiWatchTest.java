@@ -100,7 +100,7 @@ class UiWatchTest {
         String good = Files.readString(src);
         Files.writeString(src, good.replace("var pupil =", "var pupil = undefinedName; var unused ="));
         IllegalStateException e = assertThrows(IllegalStateException.class, watch::check);
-        assertTrue(e.getMessage().contains("今の版の Java をコンパイルできない") && e.getMessage().contains("EyeWiring.java:12:"), e.getMessage());
+        assertTrue(e.getMessage().contains("今の版の Java をコンパイルできない") && e.getMessage().contains("EyeWiring.java:13:"), e.getMessage());
 
         Files.writeString(src, good);
         assertTrue(watch.check().isEmpty(), "直した後は違いなし");

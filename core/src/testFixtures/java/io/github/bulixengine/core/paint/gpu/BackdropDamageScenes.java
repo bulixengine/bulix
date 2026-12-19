@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.paint.gpu;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.common.StandaloneHost;
 
 import java.util.List;

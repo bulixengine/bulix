@@ -1,7 +1,7 @@
 package io.github.bulixengine.api;
 
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;

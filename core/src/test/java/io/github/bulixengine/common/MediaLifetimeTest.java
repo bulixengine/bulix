@@ -1,5 +1,7 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.web.HTMLMediaElement;
+
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.media.VideoFeed;
 import io.github.bulixengine.core.media.VideoSource;
@@ -187,13 +189,13 @@ class MediaLifetimeTest {
             for (int t = 0; t < 3; t++) p.frame(t * 16L);
             assertTrue(p.host.needsFrame(), "再生中は描き続ける");
 
-            p.host.post(() -> p.host.document().getElementById("v").pause());
+            p.host.post(() -> ((HTMLMediaElement) p.host.document().getElementById("v")).pause());
             for (int t = 3; t < 6; t++) p.frame(t * 16L);
             int[] idle = p.idle(200);
             assertEquals(0, idle[0] + idle[1], "一時停止した動画は起こさない");
             assertEquals(1, p.decoder.open(), "一時停止は文書の中なので復号器は残す");
 
-            p.host.post(() -> p.host.document().getElementById("v").play());
+            p.host.post(() -> ((HTMLMediaElement) p.host.document().getElementById("v")).play());
             assertTrue(p.host.needsFrame(), "再生を頼むと、写すために描く");
             p.frame(2000);
             assertTrue(p.web.hasAnimation(), "再び再生中");

@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.web.Document;
 import org.jetbrains.annotations.Nullable;
 
 /**

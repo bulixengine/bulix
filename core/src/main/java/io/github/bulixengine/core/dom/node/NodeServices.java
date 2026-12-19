@@ -39,6 +39,18 @@ public interface NodeServices {
     /** CSSOM の {@code setProperty} が受け取る宣言か（{@code name} は {@code --*} 以外を小文字にしたもの）。 */
     boolean acceptsDeclaration(String name, String value);
 
+    /**
+     * 構築されたスタイルシート（{@code CSSStyleSheet}）の規則 1 つ。{@code type} は {@code CSSRule} の定数。スタイル規則なら
+     * {@code selectorText} と受け取った宣言を持ち、ほかの規則（{@code @media} など）は {@code cssText} だけを持つ。
+     */
+    record RuleSource(short type, @org.jetbrains.annotations.Nullable String selectorText, List<StyleDeclaration> declarations, String cssText) {}
+
+    /**
+     * {@code text} を規則の並びに読む（CSS Syntax 3 §5.4.1・CSSOM §6.1 の規則の解析）。セレクタの読めないスタイル規則と、知らない
+     * アットルールは除く。
+     */
+    List<RuleSource> parseRules(String text);
+
     /** 実装（同梱の実装が無い環境では、使った時点で例外）。 */
     static NodeServices get() {
         return Holder.INSTANCE;

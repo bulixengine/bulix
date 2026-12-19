@@ -5,7 +5,7 @@ import io.github.bulixengine.core.dom.node.EventForwardDeclaration;
 import io.github.bulixengine.core.dom.node.*;
 import io.github.bulixengine.core.dom.parser.*;
 
-import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.web.Event;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +34,7 @@ import io.github.bulixengine.core.css.model.BorderStyle;
 public class EventForwardDeclarationTest {
 
     private static HtmlElement element(String tag, String id) {
-        HtmlElement node = new HtmlElement(tag);
+        HtmlElement node = HtmlElement.create(tag);
         node.setId(id);
         return node;
     }

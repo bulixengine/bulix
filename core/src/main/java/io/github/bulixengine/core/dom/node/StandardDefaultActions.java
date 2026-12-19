@@ -1,7 +1,8 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.api.event.UIEvents;
-import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.web.KeyboardEvent;
+import io.github.bulixengine.web.WheelEvent;
+import io.github.bulixengine.web.Event;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
 import java.util.ArrayList;
@@ -92,6 +93,7 @@ public class StandardDefaultActions {
         // 3. input[type=checkbox] / input[type=radio]
         if (target.is(io.github.bulixengine.core.dom.element.ElementRole.INPUT)) {
             String inputType = target.attrs.getOrDefault("type", "text").toLowerCase(Locale.ROOT);
+            if (target instanceof HtmlElement el) el.captureFormDefaults();
             if ("checkbox".equals(inputType)) {
                 boolean wasChecked = target.attrs.containsKey("checked");
                 if (wasChecked) {
@@ -115,6 +117,7 @@ public class StandardDefaultActions {
                         findRadiosByName(root, name, radios);
                         for (HtmlNode r : radios) {
                             if (r != target && r.attrs.containsKey("checked")) {
+                                if (r instanceof HtmlElement other) other.captureFormDefaults();
                                 r.removeAttribute("checked");
                                 if (ctx != null) ctx.onAttributeChanged(r, "checked", null);
                             }
@@ -139,7 +142,7 @@ public class StandardDefaultActions {
             HtmlNode form = findSelfOrAncestor(target, "form");
             if (form != null) {
                 if ("submit".equals(btnType)) {
-                    if (target instanceof io.github.bulixengine.api.dom.Element el) {
+                    if (target instanceof HtmlElement el) {
                         el.requestSubmit(el);
                     }
                     if (ctx != null) {
@@ -147,7 +150,7 @@ public class StandardDefaultActions {
                     }
                     return;
                 } else if ("reset".equals(btnType)) {
-                    if (form instanceof io.github.bulixengine.api.dom.Element formEl) {
+                    if (form instanceof HtmlElement formEl) {
                         formEl.reset();
                     }
                     if (ctx != null) {
@@ -174,13 +177,13 @@ public class StandardDefaultActions {
     }
 
     private static void handleWheel(Event event, DefaultActionContext ctx) {
-        if (event instanceof UIEvents.Wheel we && ctx != null) {
+        if (event instanceof WheelEvent we && ctx != null) {
             ctx.scroll(we.getDeltaX(), we.getDeltaY());
         }
     }
 
     private static void handleKeyDown(Event event, HtmlNode target, DefaultActionContext ctx) {
-        if (event instanceof UIEvents.Keyboard ke) {
+        if (event instanceof KeyboardEvent ke) {
             String key = ke.getKey();
             if ("Escape".equals(key) || "Esc".equals(key)) {
                 closeTopmostOnEscape(target);
@@ -193,8 +196,8 @@ public class StandardDefaultActions {
                     if ("text".equals(inputType) || "search".equals(inputType) || "url".equals(inputType)
                             || "email".equals(inputType) || "password".equals(inputType)) {
                         HtmlNode form = findSelfOrAncestor(target, "form");
-                        if (form instanceof io.github.bulixengine.api.dom.Element formEl) {
-                            formEl.requestSubmit(null);
+                        if (form instanceof HtmlElement formEl) {
+                            formEl.requestSubmit();
                         }
                     }
                 }

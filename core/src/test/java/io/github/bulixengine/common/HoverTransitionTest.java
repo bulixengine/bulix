@@ -1,7 +1,7 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.event.AddEventListenerOptions;
-import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.web.AddEventListenerOptions;
+import io.github.bulixengine.web.Event;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -25,7 +25,7 @@ class HoverTransitionTest {
             "pointerover", "mouseover", "pointerenter", "mouseenter");
 
     private static String id(Event e) {
-        return e.getTarget() instanceof io.github.bulixengine.api.dom.Element el ? el.getId() : "?";
+        return e.getTarget() instanceof io.github.bulixengine.web.Element el ? el.getId() : "?";
     }
 
     @Test

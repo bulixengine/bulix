@@ -4,7 +4,7 @@ import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 
 import java.util.List;
-import java.util.function.DoubleConsumer;
+import io.github.bulixengine.web.FrameRequestCallback;
 
 /**
  * 記録した入力の列を、{@link View.Builder#manualTime} の面で決まった時刻に流し直す見本（P8f-6。PX の比較実験で
@@ -80,16 +80,17 @@ public final class ReplayScenario {
 
     /** 文書の振る舞いを Java で付ける（Chrome 版の頁の script と同じ: クリックで 250 ms 後に通知・rAF で棒を動かす）。 */
     public static void wire(View s) {
-        var dom = s.dom();
+        var window = s.window();
+        var dom = window.getDocument();
         var toast = dom.getElementById("toast");
-        dom.getElementById("btn").addEventListener("click", e -> s.setTimeout(() -> toast.setAttribute("class", "show"), 250));
+        dom.getElementById("btn").addEventListener("click", e -> window.setTimeout(() -> toast.setAttribute("class", "show"), 250));
         var bar = dom.getElementById("bar");
-        DoubleConsumer[] loop = new DoubleConsumer[1];
+        FrameRequestCallback[] loop = new FrameRequestCallback[1];
         loop[0] = t -> {
             bar.setAttribute("style", "left:" + (400 + (long) (t / 5) % 300) + "px");
-            s.requestAnimationFrame(loop[0]);
+            window.requestAnimationFrame(loop[0]);
         };
-        s.requestAnimationFrame(loop[0]);
+        window.requestAnimationFrame(loop[0]);
     }
 
     /** 入力を面へ渡す。 */
@@ -125,8 +126,8 @@ public final class ReplayScenario {
         try (View s = BulixEngine.html(page).size(800, 600).systemFonts(false).clearColor(0xFFFFFFFF).manualTime().build()) {
             wire(s);
             if (smoothScrollOnClick) {
-                var sc = s.dom().getElementById("scroller");
-                s.dom().getElementById("btn").addEventListener("click", e -> sc.setScrollTop(600));
+                var sc = s.window().getDocument().getElementById("scroller");
+                s.window().getDocument().getElementById("btn").addEventListener("click", e -> sc.setScrollTop(600));
             }
             long[] out = new long[endMs / stepMs + 1];
             String[] states = new String[out.length];
@@ -136,8 +137,8 @@ public final class ReplayScenario {
                 }
                 s.frame(t, true);
                 out[i] = hash(s.pixels());
-                var toast = s.dom().getElementById("toast");
-                states[i] = toast.getAttribute("class") + "|" + s.dom().getElementById("scroller").getScrollTop();
+                var toast = s.window().getDocument().getElementById("toast");
+                states[i] = toast.getAttribute("class") + "|" + s.window().getDocument().getElementById("scroller").getScrollTop();
                 for (Input in : LOG) if (in.t() == t) apply(s, in);
             }
             return new Run(out, states);

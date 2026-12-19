@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.TestItems;
 import io.github.bulixengine.core.dom.node.HtmlNode;

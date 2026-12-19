@@ -1,10 +1,13 @@
 package io.github.bulixengine.core.media;
 
+import io.github.bulixengine.web.HTMLMediaElement;
+import io.github.bulixengine.web.HTMLVideoElement;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.nio.ByteBuffer;
@@ -68,18 +71,18 @@ class MediaElementApiTest {
             Recorder r = new Recorder();
             VideoPlayer p = player(r);
 
-            assertFalse(v.isPaused(), "動画は止めるまで自ずと再生する");
-            assertEquals(1.0, v.getPlaybackRate());
-            assertTrue(Double.isNaN(v.getDuration()), "再生へ繋がる前の長さは分からない");
+            assertFalse(((HTMLMediaElement) v).isPaused(), "動画は止めるまで自ずと再生する");
+            assertEquals(1.0, ((HTMLMediaElement) v).getPlaybackRate());
+            assertTrue(Double.isNaN(((HTMLMediaElement) v).getDuration()), "再生へ繋がる前の長さは分からない");
             controls.sync(SRC, p);
-            assertEquals(10.0, v.getDuration(), "ホストが書き戻した長さ");
+            assertEquals(10.0, ((HTMLMediaElement) v).getDuration(), "ホストが書き戻した長さ");
 
-            v.pause();
-            assertTrue(v.isPaused());
-            assertTrue(w.isPaused(), "同じ src の要素は 1 本の再生を共有する");
-            v.setPlaybackRate(2);
-            v.setCurrentTime(3.5);
-            assertEquals(3.5, v.getCurrentTime(), "代入した位置をすぐに返す");
+            ((HTMLMediaElement) v).pause();
+            assertTrue(((HTMLMediaElement) v).isPaused());
+            assertTrue(((HTMLMediaElement) w).isPaused(), "同じ src の要素は 1 本の再生を共有する");
+            ((HTMLMediaElement) v).setPlaybackRate(2);
+            ((HTMLMediaElement) v).setCurrentTime(3.5);
+            assertEquals(3.5, ((HTMLMediaElement) v).getCurrentTime(), "代入した位置をすぐに返す");
             assertTrue(controls.sync(SRC, p), "位置を動かしたことをホストへ知らせる");
             assertTrue(r.log.containsAll(List.of("paused=true", "speed=2.0", "seek=3500000")), r.log.toString());
             assertFalse(controls.sync(SRC, p), "同じ移動を 2 度は写さない");
@@ -87,25 +90,22 @@ class MediaElementApiTest {
             r.position = 9_000_000;
             r.ended = true;
             controls.sync(SRC, p);
-            assertEquals(9.0, v.getCurrentTime());
-            assertTrue(v.isEnded());
-            v.play();
-            assertFalse(v.isPaused());
-            assertEquals(0.0, v.getCurrentTime(), "終わった再生は頭から");
+            assertEquals(9.0, ((HTMLMediaElement) v).getCurrentTime());
+            assertTrue(((HTMLMediaElement) v).isEnded());
+            ((HTMLMediaElement) v).play();
+            assertFalse(((HTMLMediaElement) v).isPaused());
+            assertEquals(0.0, ((HTMLMediaElement) v).getCurrentTime(), "終わった再生は頭から");
             controls.sync(SRC, p);
             assertTrue(r.log.contains("seek=0"), r.log.toString());
             assertTrue(r.log.contains("paused=false"), r.log.toString());
 
-            v.setPlaybackRate(-1);
-            v.setPlaybackRate(Double.NaN);
-            assertEquals(2.0, v.getPlaybackRate(), "正でない・数でない速さは無視する");
+            ((HTMLMediaElement) v).setPlaybackRate(-1);
+            ((HTMLMediaElement) v).setPlaybackRate(Double.NaN);
+            assertEquals(2.0, ((HTMLMediaElement) v).getPlaybackRate(), "正でない・数でない速さは無視する");
 
             Element d = host.document().getElementById("d");
-            d.play();
-            d.setCurrentTime(5);
-            assertTrue(d.isPaused(), "動画でない要素は何もしない");
-            assertEquals(0.0, d.getCurrentTime());
-            assertTrue(Double.isNaN(d.getDuration()));
+            assertFalse(d instanceof HTMLMediaElement, "動画でない要素は再生の操作を持たない（M6f-3A: HTMLMediaElement の型だけにある）");
+            assertTrue(v instanceof HTMLVideoElement);
             p.close();
         }
     }

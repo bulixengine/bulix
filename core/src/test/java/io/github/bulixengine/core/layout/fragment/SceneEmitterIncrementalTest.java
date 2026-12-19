@@ -72,7 +72,7 @@ class SceneEmitterIncrementalTest {
         DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int total = count(s0.root);
         SceneLayer item200 = find(s0.root, v.byId("item-200"));
-        HtmlElement e = new HtmlElement("li");
+        HtmlElement e = HtmlElement.create("li");
         e.updateTextContent("new first row");
         v.byId("list").insertBefore(e, v.byId("item-1"));
         DisplayScene s1 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
@@ -145,7 +145,7 @@ class SceneEmitterIncrementalTest {
             switch (step % 5) {
                 case 0 -> {
                     op = "insert before " + row.getId();
-                    HtmlElement e = new HtmlElement("li");
+                    HtmlElement e = HtmlElement.create("li");
                     e.updateTextContent("inserted " + step);
                     list.insertBefore(e, row);
                 }
@@ -163,7 +163,7 @@ class SceneEmitterIncrementalTest {
                 }
                 default -> {
                     op = "append";
-                    HtmlElement e = new HtmlElement("li");
+                    HtmlElement e = HtmlElement.create("li");
                     e.updateTextContent("appended " + step);
                     list.appendChild(e);
                 }
@@ -204,7 +204,7 @@ class SceneEmitterIncrementalTest {
             switch (step % 6) {
                 case 0 -> {
                     op = "insert before " + card.getId();
-                    HtmlElement e = new HtmlElement("div");
+                    HtmlElement e = HtmlElement.create("div");
                     e.setAttribute("class", "card");
                     e.updateTextContent("new " + step);
                     grid.insertBefore(e, card);

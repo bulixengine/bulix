@@ -2,7 +2,7 @@ package io.github.bulixengine.core.css;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +31,7 @@ class StartingStyleAndMotionChannelTest {
             + "</style></head><body><div id=f class=hide></div><div id=g class=hide></div><div id=h></div><div id=k></div></body></html>";
 
     private static String computed(View s, String id, String property) {
-        return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
+        return s.window().getComputedStyle(s.window().getDocument().getElementById(id)).getPropertyValue(property);
     }
 
     /** 再現: 以前は {@code @starting-style} を知らないアットルールとして捨て、現れた要素は遷移せずに目標の値だった。 */
@@ -39,8 +39,8 @@ class StartingStyleAndMotionChannelTest {
     void anElementThatAppearsTransitionsFromItsStartingStyle() {
         try (View s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
             s.frame(0, true);
-            Element f = s.dom().getElementById("f");
-            Element g = s.dom().getElementById("g");
+            Element f = s.window().getDocument().getElementById("f");
+            Element g = s.window().getDocument().getElementById("g");
             f.setAttribute("class", "");
             g.setAttribute("class", "");
             s.frame(100, false);
@@ -76,7 +76,7 @@ class StartingStyleAndMotionChannelTest {
     void keyframesReadOpacityPercentagesThroughTheChannelTable() {
         try (View s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
             s.frame(0, true);
-            s.dom().getElementById("k").setAttribute("class", "go");
+            s.window().getDocument().getElementById("k").setAttribute("class", "go");
             s.frame(100, false);
             assertEquals("0", computed(s, "k", "opacity"));
             s.frame(600, false);

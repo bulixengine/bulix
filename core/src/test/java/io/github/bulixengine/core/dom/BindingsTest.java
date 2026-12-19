@@ -111,7 +111,7 @@ public class BindingsTest {
 
     @Test
     public void testApplyI18nAttributes() {
-        HtmlNode node = new HtmlElement("div");
+        HtmlNode node = HtmlElement.create("div");
         NodeBuild.putAttribute(node, "data-i18n", "gui.title");
         NodeBuild.putAttribute(node, "data-i18n-placeholder", "gui.search");
         NodeBuild.putAttribute(node, "data-i18n-title", "gui.tooltip");
@@ -167,14 +167,14 @@ public class BindingsTest {
 
     @Test
     public void testRenderVirtualList() {
-        HtmlNode target = new HtmlElement("div");
+        HtmlNode target = HtmlElement.create("div");
         target.setId("vlist_target");
         NodeBuild.putAttribute(target, "data-scroll-y", "0");
         NodeBuild.putAttribute(target, "data-container-width", "400");
         NodeBuild.putAttribute(target, "data-visible-rows", "5");
 
-        HtmlNode template = new HtmlElement("template");
-        HtmlNode itemTmpl = new HtmlElement("div");
+        HtmlNode template = HtmlElement.create("template");
+        HtmlNode itemTmpl = HtmlElement.create("div");
         NodeBuild.putAttribute(itemTmpl, "id", "row");
         NodeBuild.writeText(itemTmpl, "{{name}} - {{count}}");
         NodeBuild.appendChild(((HtmlElement) template).getContent(), itemTmpl);
@@ -195,16 +195,16 @@ public class BindingsTest {
 
     @Test
     public void testApplyHudTemplateData() {
-        HtmlNode root = new HtmlElement("div");
-        HtmlNode showNode = new HtmlElement("p");
+        HtmlNode root = HtmlElement.create("div");
+        HtmlNode showNode = HtmlElement.create("p");
         NodeBuild.putAttribute(showNode, "data-show", "visible");
         NodeBuild.putAttribute(showNode, "style", "display: flex; color: red;");
         NodeBuild.writeText(showNode, "Hello {{target}}");
         NodeBuild.appendChild(root, showNode);
 
-        HtmlNode listNode = new HtmlElement("div");
+        HtmlNode listNode = HtmlElement.create("div");
         NodeBuild.putAttribute(listNode, "data-list", "['item1', 'item2']");
-        HtmlNode rowTmpl = new HtmlElement("span");
+        HtmlNode rowTmpl = HtmlElement.create("span");
         NodeBuild.writeText(rowTmpl, "Val: {{_value}}");
         NodeBuild.appendChild(listNode, rowTmpl);
         NodeBuild.appendChild(root, listNode);

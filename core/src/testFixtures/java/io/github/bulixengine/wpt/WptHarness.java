@@ -126,11 +126,11 @@ public final class WptHarness {
         String className = caught.getClass().getSimpleName();
         String msg = caught.getMessage() != null ? caught.getMessage() : "";
         boolean matched = className.contains(errorName) || msg.contains(errorName);
-        if (caught instanceof io.github.bulixengine.api.dom.DOMException domEx) {
+        if (caught instanceof io.github.bulixengine.web.DOMException domEx) {
             matched = matched || errorName.equalsIgnoreCase(domEx.getName());
         }
         assertTrue(matched, description + ": expected DOMException [" + errorName + "], but got: " + className
-                + (caught instanceof io.github.bulixengine.api.dom.DOMException domEx ? " (" + domEx.getName() + ": " + msg + ")" : " (" + msg + ")"));
+                + (caught instanceof io.github.bulixengine.web.DOMException domEx ? " (" + domEx.getName() + ": " + msg + ")" : " (" + msg + ")"));
     }
 
     /**

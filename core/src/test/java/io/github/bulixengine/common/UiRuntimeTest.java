@@ -273,7 +273,7 @@ class UiRuntimeTest {
         bus.registerDataBinding(view, "n", "c2", "b", "text");
         assertEquals(1, view.dataBindings().size());
         assertEquals("c2", view.dataBindings().get(0).channel());
-        HtmlNode tpl = new HtmlNode("template");
+        HtmlNode tpl = HtmlNode.create("template");
         bus.registerVirtualList(view, "n", "c", tpl, 10, 10);
         bus.registerVirtualList(view, "n", "c", tpl, 20, 10);
         assertEquals(1, view.virtualListBindings().size());

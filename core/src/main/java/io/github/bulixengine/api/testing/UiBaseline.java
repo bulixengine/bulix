@@ -1,7 +1,7 @@
 package io.github.bulixengine.api.testing;
 
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.web.DOMRect;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -101,8 +101,8 @@ public final class UiBaseline {
                         || !Objects.equals(prev.texts.get(l), cur.texts.get(l))) {
                     DOMRect r = cur.rects.get(l);
                     String text = cur.texts.get(l);
-                    line(sb, "el", l, cur.parents.get(l), Float.toString(r.x()), Float.toString(r.y()), Float.toString(r.width()),
-                            Float.toString(r.height()), text == null ? "-" : "=" + text);
+                    line(sb, "el", l, cur.parents.get(l), Float.toString((float) r.getX()), Float.toString((float) r.getY()), Float.toString((float) r.getWidth()),
+                            Float.toString((float) r.getHeight()), text == null ? "-" : "=" + text);
                 }
                 Map<String, String> ref = isNew ? cur.styles.getOrDefault(cur.parents.get(l), Map.of()) : prev.styles.get(l);
                 Map<String, String> st = cur.styles.get(l);

@@ -1,6 +1,6 @@
 package io.github.bulixengine.demo.scene3d.three;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.EngineView;
 import io.github.bulixengine.common.Scene3DWorlds;

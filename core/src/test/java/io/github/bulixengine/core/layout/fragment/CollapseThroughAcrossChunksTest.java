@@ -45,7 +45,7 @@ class CollapseThroughAcrossChunksTest {
             SpikeView v = new SpikeView(doc, 400, 300);
             v.frame();
             HtmlNode body = bodyOf(v.doc.root);
-            HtmlElement z = new HtmlElement("div");
+            HtmlElement z = HtmlElement.create("div");
             z.setAttribute("id", "z");
             z.updateTextContent("n");
             body.appendChild(z);

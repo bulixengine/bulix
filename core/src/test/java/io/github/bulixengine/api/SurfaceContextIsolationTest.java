@@ -93,11 +93,11 @@ class SurfaceContextIsolationTest {
         /** 交互の更新: 文字を替え、3 歩目で文書を読み直す（@font-face の登録・資源・翻訳をもう一度通す）。 */
         Shot step(int i) {
             if (i == 3) surface.load(doc(config));
-            else if (i > 0) surface.dom().getElementById("n").updateTextContent("n" + i);
+            else if (i > 0) ((io.github.bulixengine.web.Text) surface.window().getDocument().getElementById("n").getFirstChild()).setData("n" + i);
             surface.frame(1000 + i * 16L, true);
-            var dom = surface.dom();
+            var dom = surface.window().getDocument();
             return new Shot(surface.pixels().clone(), dom.getElementById("t").getTextContent(),
-                    dom.getElementById("w").getBoundingClientRect().width());
+                    (float) dom.getElementById("w").getBoundingClientRect().getWidth());
         }
 
         @Override
@@ -143,7 +143,7 @@ class SurfaceContextIsolationTest {
         String html = "<html><body style='margin:0'><span id='w' style=\"font:20px 'Iso File', monospace;white-space:pre\">XXXX</span></body></html>";
         try (View v = BulixEngine.html(html).size(W, H).font(io.github.bulixengine.host.ViewFont.of("Iso File", file)).build()) {
             v.frame(0, true);
-            return v.dom().getElementById("w").getBoundingClientRect().width();
+            return (float) v.window().getDocument().getElementById("w").getBoundingClientRect().getWidth();
         }
     }
 

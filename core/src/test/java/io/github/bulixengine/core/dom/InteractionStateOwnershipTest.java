@@ -67,7 +67,7 @@ class InteractionStateOwnershipTest {
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<div id='host'></div>");
         NodeIds arena = doc.nodeIds();
         int liveBefore = arena.liveCount();
-        HtmlNode virtual = new HtmlNode("span");
+        HtmlNode virtual = HtmlNode.create("span");
         NodeBuild.linkParent(virtual, doc.getElementById("host"));
         assertTrue(virtual.isVirtualNode());
 
@@ -108,7 +108,7 @@ class InteractionStateOwnershipTest {
         assertTrue(viewB.get(s).isFocused());
 
         // 動的ノードの同一文書内移動でも保たれ、削除後の ID 再利用では両ビューとも無効になる
-        HtmlElement dyn = new HtmlElement("li");
+        HtmlElement dyn = HtmlElement.create("li");
         u.appendChild(dyn);
         viewA.setHovered(dyn, true);
         viewB.setChecked(dyn, true);
@@ -121,7 +121,7 @@ class InteractionStateOwnershipTest {
         assertSame(dynFlagsB, viewB.get(dyn));
 
         doc.getElementById("a").removeChild(dyn);
-        HtmlElement recycled = new HtmlElement("li");
+        HtmlElement recycled = HtmlElement.create("li");
         u.appendChild(recycled);
         assertEquals(dynId, recycled.nodeId());
         assertNull(viewA.get(recycled));
@@ -130,7 +130,7 @@ class InteractionStateOwnershipTest {
         assertEquals(0, viewB.stateBitsOf(recycled) & ElementState.INTERACTIVE_MASK);
 
         // 切り離されたノードに付けた状態は、文書接続時に新アリーナへ引き継がれる
-        HtmlElement detached = new HtmlElement("div");
+        HtmlElement detached = HtmlElement.create("div");
         viewA.setHovered(detached, true);
         viewB.setActive(detached, true);
         var detA = viewA.get(detached);
@@ -194,10 +194,10 @@ class InteractionStateOwnershipTest {
 
         List<HtmlNode> texts = new ArrayList<>();
         for (int i = 0; i < 12; i++) {
-            HtmlNode pseudo = new HtmlNode("span");
+            HtmlNode pseudo = HtmlNode.create("span");
             NodeBuild.markPseudo(pseudo);
             NodeBuild.linkParent(pseudo, host);
-            HtmlNode txt = new HtmlNode("#text");
+            HtmlNode txt = HtmlNode.create("#text");
             NodeBuild.appendChild(pseudo, txt);
             assertTrue(txt.isVirtualNode());
 

@@ -1,0 +1,14 @@
+package io.github.bulixengine.web;
+
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
+
+/** 規則の並び（CSSOM §6.4.1 CSSRuleList）。 */
+@ApiStatus.AvailableSince("2.0")
+public interface CSSRuleList extends Iterable<CSSRule> {
+
+    int getLength();
+
+    @Nullable
+    CSSRule item(int index);
+}

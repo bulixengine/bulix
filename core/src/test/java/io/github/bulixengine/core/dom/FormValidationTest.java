@@ -3,7 +3,7 @@ package io.github.bulixengine.core.dom;
 import io.github.bulixengine.core.dom.node.*;
 import io.github.bulixengine.core.dom.parser.*;
 
-import io.github.bulixengine.api.dom.ValidityState;
+import io.github.bulixengine.web.ValidityState;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,7 +30,7 @@ public class FormValidationTest {
     @DisplayName("required 属性による valueMissing の検証 (text, checkbox, radio)")
     public void testRequiredValidation() {
         // 1. Text input
-        HtmlElement textInput = new HtmlElement("input");
+        HtmlElement textInput = HtmlElement.create("input");
         textInput.setAttribute("type", "text");
         textInput.setAttribute("required", "true");
 
@@ -44,7 +44,7 @@ public class FormValidationTest {
         assertTrue(state2.isValid(), "有効であること");
 
         // 2. Checkbox
-        HtmlElement checkbox = new HtmlElement("input");
+        HtmlElement checkbox = HtmlElement.create("input");
         checkbox.setAttribute("type", "checkbox");
         checkbox.setAttribute("required", "true");
 
@@ -53,13 +53,13 @@ public class FormValidationTest {
         assertFalse(checkbox.getValidity().isValueMissing(), "チェック時は valid");
 
         // 3. Radio Group
-        HtmlElement parent = new HtmlElement("div");
-        HtmlElement radio1 = new HtmlElement("input");
+        HtmlElement parent = HtmlElement.create("div");
+        HtmlElement radio1 = HtmlElement.create("input");
         radio1.setAttribute("type", "radio");
         radio1.setAttribute("name", "color");
         radio1.setAttribute("required", "true");
 
-        HtmlElement radio2 = new HtmlElement("input");
+        HtmlElement radio2 = HtmlElement.create("input");
         radio2.setAttribute("type", "radio");
         radio2.setAttribute("name", "color");
 
@@ -76,7 +76,7 @@ public class FormValidationTest {
     @DisplayName("typeMismatch の検証 (email, url, color)")
     public void testTypeMismatch() {
         // Email
-        HtmlElement emailInput = new HtmlElement("input");
+        HtmlElement emailInput = HtmlElement.create("input");
         emailInput.setAttribute("type", "email");
         emailInput.setAttribute("value", "invalid-email");
         assertTrue(emailInput.getValidity().isTypeMismatch());
@@ -93,7 +93,7 @@ public class FormValidationTest {
         assertFalse(emailInput.getValidity().isTypeMismatch());
 
         // URL
-        HtmlElement urlInput = new HtmlElement("input");
+        HtmlElement urlInput = HtmlElement.create("input");
         urlInput.setAttribute("type", "url");
         urlInput.setAttribute("value", "not_a_url");
         assertTrue(urlInput.getValidity().isTypeMismatch());
@@ -102,7 +102,7 @@ public class FormValidationTest {
         assertFalse(urlInput.getValidity().isTypeMismatch());
 
         // Color
-        HtmlElement colorInput = new HtmlElement("input");
+        HtmlElement colorInput = HtmlElement.create("input");
         colorInput.setAttribute("type", "color");
         colorInput.setAttribute("value", "#ff00zz");
         assertTrue(colorInput.getValidity().isTypeMismatch());
@@ -114,7 +114,7 @@ public class FormValidationTest {
     @Test
     @DisplayName("数値範囲とステップの検証 (min, max, step, badInput)")
     public void testNumericRangeAndStep() {
-        HtmlElement numInput = new HtmlElement("input");
+        HtmlElement numInput = HtmlElement.create("input");
         numInput.setAttribute("type", "number");
         numInput.setAttribute("min", "10");
         numInput.setAttribute("max", "20");
@@ -148,7 +148,7 @@ public class FormValidationTest {
     @Test
     @DisplayName("長さ検証 (minlength, maxlength)")
     public void testLengthValidation() {
-        HtmlElement textInput = new HtmlElement("input");
+        HtmlElement textInput = HtmlElement.create("input");
         textInput.setAttribute("type", "text");
         textInput.setAttribute("minlength", "3");
         textInput.setAttribute("maxlength", "5");
@@ -166,7 +166,7 @@ public class FormValidationTest {
     @Test
     @DisplayName("pattern 属性による正規表現検証")
     public void testPatternValidation() {
-        HtmlElement input = new HtmlElement("input");
+        HtmlElement input = HtmlElement.create("input");
         input.setAttribute("type", "text");
         input.setAttribute("pattern", "[0-9]{3}-[0-9]{4}");
 
@@ -181,7 +181,7 @@ public class FormValidationTest {
     @Test
     @DisplayName("setCustomValidity によるカスタムエラーメッセージ")
     public void testCustomValidity() {
-        HtmlElement input = new HtmlElement("input");
+        HtmlElement input = HtmlElement.create("input");
         input.setAttribute("type", "text");
         input.setAttribute("value", "valid");
 
@@ -202,7 +202,7 @@ public class FormValidationTest {
     @Test
     @DisplayName("checkValidity() が制約違反時に invalid イベントを発火すること")
     public void testCheckValidityDispatchesInvalidEvent() {
-        HtmlElement input = new HtmlElement("input");
+        HtmlElement input = HtmlElement.create("input");
         input.setAttribute("type", "text");
         input.setAttribute("required", "true");
 
@@ -220,13 +220,13 @@ public class FormValidationTest {
     @Test
     @DisplayName("form.checkValidity() による全コントロールの検証と invalid 発火")
     public void testFormCheckValidity() {
-        HtmlElement form = new HtmlElement("form");
-        HtmlElement input1 = new HtmlElement("input");
+        HtmlElement form = HtmlElement.create("form");
+        HtmlElement input1 = HtmlElement.create("input");
         input1.setId("f1");
         input1.setAttribute("type", "text");
         input1.setAttribute("required", "true");
 
-        HtmlElement input2 = new HtmlElement("input");
+        HtmlElement input2 = HtmlElement.create("input");
         input2.setId("f2");
         input2.setAttribute("type", "email");
         input2.setAttribute("value", "valid@test.com");

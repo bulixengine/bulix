@@ -1,7 +1,7 @@
 # 公開 API の公開範囲と移行先の台帳（計画書 PUBLIC_API_DESIGN の M6f-1。PublicApiMigrationTest が検査する）。
 # 形式: 型（io.github.bulixengine. を除く。入れ子は $）または 型#メンバー | 面 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
 # - 公開の最上位の型は全て行を持つ（未分類 0）。入れ子の型とメンバーは外側の行に従い、移す先が違うものだけ行を足す。
-# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-2 は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
+# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-2・M6f-3A は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
 # - 利用例の試験は、コンパイルしたクラスがその型（メンバーの行ならそのメンバー）を参照する試験。段で型を移すときはこの試験も移す。
 # - 実装を動かすだけで行や面を変えない。型を面のパッケージへ移したら行の鍵を新しい名前にし、旧い入口は同じ段で消す。
 host.BulixEngine | host | M6f-2 | 済み（M6f-2）: host の BulixEngine。builder() の作業スレッド・総予算・動画の復号の口をエンジンが持ち、createView() でビューを作る。html(html).build() はビューを閉じると専用のエンジンも閉じる。ビューの間で GPU の装置を分け合うのは M6f-4 | ViewOwnershipTest
@@ -22,18 +22,78 @@ host.ViewLifecycleListener | host | M6f-2 | 済み（M6f-2）: host の View の
 host.ViewState | host | M6f-2 | 済み（M6f-2）: host のビューに置くモデル（旧 SurfaceState。文書を替えても残り、新しい文書へ当て直す） | SurfaceLifecycleTest
 api.TextureHandle | host | M6f-4 | host の GPU の共有の不透明なハンドル（安定した署名に装置の実装を出さない） | GpuModulesTest
 api.TextureKind | host | M6f-4 | host の不透明なハンドルの種類 | GpuModulesTest
-api.WebDocument | web | M6f-3A | 削除: view.window().getDocument() に一本化する。ID の照会は Document、作者 CSS の調査は inspect | WebDocumentDomTest
-web.Window | web | M6f-3A | web の Window。M6f-2 で最小の受け口（getDocument。文書の世代ごとに作り直す）を置いた。タイマー・rAF・寸法・スクロール・イベント（Window extends EventTarget）を足す | ViewOwnershipTest
+web.AbortController | web | M6f-3A | 済み（M6f-3A）: web の AbortController（入れ子の AbortSignal.Controller を独立させた。生成は Window#newAbortController） | WindowEventsTest
+web.AbortSignal | web | M6f-3A | 済み（M6f-3A）: web の AbortSignal（interface AbortSignal : EventTarget） | EventContractTest
+web.AddEventListenerOptions | web | M6f-3A | 済み（M6f-3A）: web の AddEventListenerOptions（dictionary AddEventListenerOptions : EventListenerOptions） | EventContractTest
+web.CSSRule | web | M6f-3A | 済み（M6f-3A）: web の CSSRule（interface CSSRule） | ConstructedStyleSheetTest
+web.CSSRuleList | web | M6f-3A | 済み（M6f-3A）: web の CSSRuleList（interface CSSRuleList） | ConstructedStyleSheetTest
+web.CSSStyleDeclaration | web | M6f-3A | 済み（M6f-3A）: web の CSSStyleDeclaration（interface CSSStyleDeclaration） | ConstructedStyleSheetTest
+web.CSSStyleRule | web | M6f-3A | 済み（M6f-3A）: web の CSSStyleRule（interface CSSStyleRule : CSSRule） | ConstructedStyleSheetTest
+web.CSSStyleSheet | web | M6f-3A | 済み（M6f-3A）: web の CSSStyleSheet（構築したシート。insertRule・deleteRule・replaceSync・disabled）。旧 StyleRule と Document#adoptStyleRules を置き換えた | ConstructedStyleSheetTest
+web.CharacterData | web | M6f-3A | 済み（M6f-3A）: web の CharacterData（interface CharacterData : Node） | WebTypeHierarchyTest
+web.ChildNode | web | M6f-3A | 済み（M6f-3A）: web の ChildNode（interface mixin ChildNode） | WebTypeHierarchyTest
+web.Comment | web | M6f-3A | 済み（M6f-3A）: web の Comment（interface Comment : CharacterData） | WebTypeHierarchyTest
+web.CompositionEvent | web | M6f-3A | 済み（M6f-3A）: web の CompositionEvent（interface CompositionEvent : UIEvent） | ImeCompositionTest
+web.CustomEvent | web | M6f-3A | 済み（M6f-3A）: web の CustomEvent（interface CustomEvent : Event） | WebTypeHierarchyTest
+web.CustomEventInit | web | M6f-3A | 済み（M6f-3A）: web の CustomEventInit（dictionary CustomEventInit : EventInit） | WindowEventsTest
+web.DOMException | web | M6f-3A | 済み（M6f-3A）: web の DOMException（interface DOMException） | ConstructedStyleSheetTest
+web.DOMRect | web | M6f-3A | 済み（M6f-3A）: web の DOMRect（interface DOMRectReadOnly） | DomValueContractTest
+web.DOMTokenList | web | M6f-3A | 済み（M6f-3A）: web の DOMTokenList（interface DOMTokenList） | InputBacklogTest
+web.Document | web | M6f-3A | 済み（M6f-3A）: web の Document（Node の派生。NonElementParentNode・ParentNode）。ビューポート・matchMedia・getComputedStyle は Window へ、adoptStyleRules は adoptedStyleSheets へ、getLifetimeSignal は Window の pagehide と AbortController へ移した | ConstructedStyleSheetTest
+web.DocumentFragment | web | M6f-3A | 済み（M6f-3A）: web の DocumentFragment（interface DocumentFragment : Node） | WebTypeHierarchyTest
+web.Element | web | M6f-3A | 済み（M6f-3A）: web の Element（Node の派生。ParentNode・ChildNode・NonDocumentTypeChildNode）。フォーム・メディアの操作は HTML の要素の型へ移した。getContentRect・getVisibleClientRect は観測者の実装の内部へ（調べる口は M6f-4 の inspect） | ConstructedStyleSheetTest
+web.Event | web | M6f-3A | 済み（M6f-3A）: web の Event（interface Event） | EventContractTest
+web.EventInit | web | M6f-3A | 済み（M6f-3A）: web の EventInit（dictionary EventInit） | WindowEventsTest
+web.EventListener | web | M6f-3A | 済み（M6f-3A）: web の EventListener（callback interface EventListener） | EventContractTest
+web.EventListenerOptions | web | M6f-3A | 済み（M6f-3A）: web の EventListenerOptions（dictionary EventListenerOptions） | EventContractTest
+web.EventTarget | web | M6f-3A | 済み（M6f-3A）: web の EventTarget（interface EventTarget） | EventContractTest
+web.FocusEvent | web | M6f-3A | 済み（M6f-3A）: web の FocusEvent（interface FocusEvent : UIEvent） | FocusManagementTest
+web.FormData | web | M6f-3A | 済み（M6f-3A）: web の FormData（interface FormData） | DomValueContractTest
+web.FormDataEvent | web | M6f-3A | 済み（M6f-3A）: web の FormDataEvent（interface FormDataEvent : Event） | FormSubmissionAndResetTest
+web.FrameRequestCallback | web | M6f-3A | 済み（M6f-3A）: web の FrameRequestCallback（callback FrameRequestCallback） | ManualTimeTest
+web.HTMLAudioElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLAudioElement（interface HTMLAudioElement : HTMLMediaElement） | WebTypeHierarchyTest
+web.HTMLButtonElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLButtonElement（interface HTMLButtonElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLCollection | web | M6f-3A | 済み（M6f-3A）: web の HTMLCollection（interface HTMLCollection） | BenchScenariosTest
+web.HTMLElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLElement。作り方（createElement・解析・複製・innerHTML）に依らず同じ種類は同じ型 | ElementGeometryAndDatasetTest
+web.HTMLFieldSetElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLFieldSetElement（interface HTMLFieldSetElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLFormElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLFormElement（interface HTMLFormElement : HTMLElement） | MovedMemberHomesTest
+web.HTMLInputElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLInputElement（interface HTMLInputElement : HTMLElement） | MovedMemberHomesTest
+web.HTMLMediaElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLMediaElement（interface HTMLMediaElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLObjectElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLObjectElement（interface HTMLObjectElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLOutputElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLOutputElement（interface HTMLOutputElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLSelectElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLSelectElement（interface HTMLSelectElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLTextAreaElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLTextAreaElement（interface HTMLTextAreaElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLVideoElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLVideoElement（interface HTMLVideoElement : HTMLMediaElement） | WebTypeHierarchyTest
+web.InputEvent | web | M6f-3A | 済み（M6f-3A）: web の InputEvent（interface InputEvent : UIEvent） | ImeCompositionTest
+web.IntersectionObserver | web | M6f-3A | 済み（M6f-3A）: web の IntersectionObserver（interface IntersectionObserver） | MovedMemberHomesTest
+web.IntersectionObserverCallback | web | M6f-3A | 済み（M6f-3A）: web の IntersectionObserverCallback（callback IntersectionObserverCallback） | MovedMemberHomesTest
+web.IntersectionObserverEntry | web | M6f-3A | 済み（M6f-3A）: web の IntersectionObserverEntry（interface IntersectionObserverEntry） | MovedMemberHomesTest
+web.IntersectionObserverInit | web | M6f-3A | 済み（M6f-3A）: web の IntersectionObserverInit（dictionary IntersectionObserverInit） | ObserverOptionsTest
+web.KeyboardEvent | web | M6f-3A | 済み（M6f-3A）: web の KeyboardEvent（interface KeyboardEvent : UIEvent） | InputBacklogTest
+web.MediaQueryList | web | M6f-3A | 済み（M6f-3A）: web の MediaQueryList（interface MediaQueryList） | DomValueContractTest
+web.MouseEvent | web | M6f-3A | 済み（M6f-3A）: web の MouseEvent（interface MouseEvent : UIEvent） | WebTypeHierarchyTest
+web.MutationCallback | web | M6f-3A | 済み（M6f-3A）: web の MutationCallback（callback MutationCallback） | MovedMemberHomesTest
+web.MutationObserver | web | M6f-3A | 済み（M6f-3A）: web の MutationObserver。生成は Window#newMutationObserver（プロセスに 1 つの Factory の static を消した） | MovedMemberHomesTest
+web.MutationObserverInit | web | M6f-3A | 済み（M6f-3A）: web の MutationObserverInit（dictionary MutationObserverInit） | MovedMemberHomesTest
+web.MutationRecord | web | M6f-3A | 済み（M6f-3A）: web の MutationRecord（interface MutationRecord） | MovedMemberHomesTest
+web.Node | web | M6f-3A | 済み（M6f-3A）: web の Node（EventTarget の派生）。updateTextContent は消し、ui の文字の束縛（Mounts）が CharacterData#setData を使う | MovedMemberHomesTest
+web.NodeList | web | M6f-3A | 済み（M6f-3A）: web の NodeList（interface NodeList） | DatasetTest
+web.NonDocumentTypeChildNode | web | M6f-3A | 済み（M6f-3A）: web の NonDocumentTypeChildNode（interface mixin NonDocumentTypeChildNode） | WebTypeHierarchyTest
+web.NonElementParentNode | web | M6f-3A | 済み（M6f-3A）: web の NonElementParentNode（interface mixin NonElementParentNode） | WebTypeHierarchyTest
+web.ParentNode | web | M6f-3A | 済み（M6f-3A）: web の ParentNode（interface mixin ParentNode） | WebTypeHierarchyTest
+web.PointerEvent | web | M6f-3A | 済み（M6f-3A）: web の PointerEvent（interface PointerEvent : MouseEvent） | WebTypeHierarchyTest
+web.Range | web | M6f-3A | 済み（M6f-3A）: web の Range（interface Range） | FragmentInsertTest
+web.ResizeObserver | web | M6f-3A | 済み（M6f-3A）: web の ResizeObserver（interface ResizeObserver） | MovedMemberHomesTest
+web.ResizeObserverCallback | web | M6f-3A | 済み（M6f-3A）: web の ResizeObserverCallback（callback ResizeObserverCallback） | MovedMemberHomesTest
+web.ResizeObserverEntry | web | M6f-3A | 済み（M6f-3A）: web の ResizeObserverEntry（interface ResizeObserverEntry） | MovedMemberHomesTest
+web.Selection | web | M6f-3A | 済み（M6f-3A）: web の Selection（interface Selection） | RangeSelectionTest
+web.SubmitEvent | web | M6f-3A | 済み（M6f-3A）: web の SubmitEvent（interface SubmitEvent : Event） | FormSubmissionAndResetTest
+web.Text | web | M6f-3A | 済み（M6f-3A）: web の Text（interface Text : CharacterData） | WebTypeHierarchyTest
+web.UIEvent | web | M6f-3A | 済み（M6f-3A）: web の UIEvent（interface UIEvent : Event） | WebTypeHierarchyTest
+web.ValidityState | web | M6f-3A | 済み（M6f-3A）: web の ValidityState（interface ValidityState） | FormValidationTest
+web.WheelEvent | web | M6f-3A | 済み（M6f-3A）: web の WheelEvent（interface WheelEvent : MouseEvent） | WebTypeHierarchyTest
+web.Window | web | M6f-3A | 済み（M6f-3A）: web の Window（Window extends EventTarget）。文書ごとに 1 つ。タイマー・rAF・ビューポート・スクロール・matchMedia・getComputedStyle と、IDL のコンストラクターの口 newEvent・newCustomEvent・newAbortController・newMutationObserver・newResizeObserver・newIntersectionObserver・newCSSStyleSheet を持つ。View の document()・dom()・タイマー・rAF・scrollToAnchor と WebDocument は消した | ConstructedStyleSheetTest
 host.View | host | M6f-2 | 済み（M6f-2）: host の View（旧 WebViewSurface。寸法・DPR・入力・描画先・時計・資源の解決を持ち、論理の実行列 1 本と post(window -> …)・文書の世代・スレッドの条件を持つ。拡張の実体は M6f-5） | ViewOwnershipTest
-host.View#document | web | M6f-3A | 削除: view.window().getDocument() に一本化する | WebDocumentDomTest
-host.View#dom | web | M6f-3A | 削除: view.window().getDocument() に一本化する | EventContractTest
-host.View#setTimeout | web | M6f-3A | web の Window#setTimeout（Window extends EventTarget） | SurfaceLifecycleTest
-host.View#setInterval | web | M6f-3A | web の Window#setInterval | SurfaceLifecycleTest
-host.View#clearTimeout | web | M6f-3A | web の Window#clearTimeout | SurfaceLifecycleTest
-host.View#clearInterval | web | M6f-3A | web の Window#clearInterval | SurfaceLifecycleTest
-host.View#requestAnimationFrame | web | M6f-3A | web の Window#requestAnimationFrame | SurfaceLifecycleTest
-host.View#cancelAnimationFrame | web | M6f-3A | web の Window#cancelAnimationFrame | SurfaceLifecycleTest
-host.View#scrollToAnchor | web | M6f-3A | web の Element#scrollIntoView と Window の location の断片 | SurfaceLifecycleTest
 host.View#scene3d | extension | M6f-5 | 公式の 3D 拡張のサービス（view.extensions().require）。Surface の scene3d() は消す | Scene3DControllerTest
 host.View#keyDown | host | M6f-4 | host の view.input()（key・code・修飾。GLFW の数値の変換はアダプターへ） | SurfaceInputTest
 host.View#keyUp | host | M6f-4 | host の view.input() | SurfaceInputTest
@@ -54,66 +114,6 @@ host.View#invalidate | host | M6f-4 | host の invalidate().paint(handle)・layo
 host.View#pixels | host | M6f-4 | host の画素の出力 | SurfaceResourcesTest
 host.View#writePng | host | M6f-4 | host の画素の出力 | BulixEngineTest
 host.View#texture | host | M6f-4 | host の GPU の共有の不透明なハンドル | GpuModulesTest
-api.dom.CSSStyleDeclaration | web | M6f-3A | web の CSSStyleDeclaration（setProperty・getPropertyValue） | CssValueStrictnessTest
-api.dom.DOMCollections | web | M6f-3A | web の NodeList・HTMLCollection・DOMTokenList（入れ子をやめて別々の型に。children は生きた集まり、querySelectorAll は取得時の構成） | ParentNodeMixinTest
-api.dom.DOMException | web | M6f-3A | web の DOMException（名前と例外の前後で木と通知が変わらないこと） | DomValueContractTest
-api.dom.DOMNodes | web | M6f-3A | web の Text・Comment（CharacterData の派生）と DocumentFragment（Node の派生）。入れ子をやめる | RangeSelectionTest
-api.dom.DOMRect | web | M6f-3A | web の DOMRect | DomValueContractTest
-api.dom.Document | web | M6f-3A | web の Document（Node の派生）。作成・検索・選択・範囲を持つ | DomDepthLimitTest
-api.dom.Document$LayoutObserver | web | M6f-3A | 削除: 観測者の実装のための内部の購読口（@ApiStatus.Internal）。ResizeObserver・IntersectionObserver を web のインターフェースにし、購読は internal の実装が持つ | DomMembersToMoveTest
-api.dom.Document#addLayoutObserver | web | M6f-3A | 削除: 観測者の実装のための内部の購読口（@ApiStatus.Internal）。利用者は標準の ResizeObserver・IntersectionObserver を使う | DomMembersToMoveTest
-api.dom.Document#removeLayoutObserver | web | M6f-3A | 削除: 観測者の実装のための内部の購読口（@ApiStatus.Internal）。利用者は標準の ResizeObserver・IntersectionObserver を使う | DomMembersToMoveTest
-api.dom.Document#getDevicePixelRatio | web | M6f-3A | web の Window#getDevicePixelRatio | BenchScenariosTest
-api.dom.Document#getInnerWidth | web | M6f-3A | web の Window#getInnerWidth | CssomViewTest
-api.dom.Document#getInnerHeight | web | M6f-3A | web の Window#getInnerHeight | CssomViewTest
-api.dom.Document#getScrollX | web | M6f-3A | web の Window#getScrollX（要素のスクロールは Element に残す） | ViewportScrollTest
-api.dom.Document#getScrollY | web | M6f-3A | web の Window#getScrollY | ViewportScrollTest
-api.dom.Document#scrollTo | web | M6f-3A | web の Window#scrollTo | ViewportScrollTest
-api.dom.Document#scrollBy | web | M6f-3A | web の Window#scrollBy | ViewportScrollTest
-api.dom.Document#matchMedia | web | M6f-3A | web の Window#matchMedia | CssomViewTest
-api.dom.Document#getComputedStyle | web | M6f-3A | web の Window#getComputedStyle | ComputedStyleInFlightTest
-api.dom.Document#getLifetimeSignal | host | M6f-6 | 削除: 文書の終了は host（View の寿命と旧 Window の pagehide。Window のイベントは M6f-3A）。購読は ui の Mount が持つ（M6f-6。今の利用者 Mounts・Prop・VNode と一緒に移す） | SubscriptionLifetimeTest
-api.dom.Document#adoptStyleRules | web | M6f-3A | web の CSSStyleSheet の規則の操作と adoptedStyleSheets。owner の鍵による同名規則の衝突検査は ui（M6f-6） | AdoptedRulesSheetTest
-api.dom.Element | web | M6f-3A | web の Element（Node の派生）と HTMLElement。要素のスクロールは Element に残す | CssomAfterChangeTest
-api.dom.Element#getContentRect | inspect | M6f-4 | inspect の断片の照会（Inspector.of(view)）。ResizeObserver の実装が読む内部の口（@ApiStatus.Internal）は Element から消す | DomMembersToMoveTest
-api.dom.Element#getVisibleClientRect | inspect | M6f-4 | inspect の断片の照会（Inspector.of(view)）。IntersectionObserver の実装が読む内部の口（@ApiStatus.Internal）は Element から消す | DomMembersToMoveTest
-api.dom.Element#play | web | M6f-3A | web の HTMLMediaElement#play（汎用の照会の結果からは instanceof で絞る） | MediaElementApiTest
-api.dom.Element#pause | web | M6f-3A | web の HTMLMediaElement#pause | MediaElementApiTest
-api.dom.Element#isPaused | web | M6f-3A | web の HTMLMediaElement#isPaused | MediaElementApiTest
-api.dom.Element#isEnded | web | M6f-3A | web の HTMLMediaElement#isEnded | MediaElementApiTest
-api.dom.Element#getCurrentTime | web | M6f-3A | web の HTMLMediaElement#getCurrentTime | MediaElementApiTest
-api.dom.Element#setCurrentTime | web | M6f-3A | web の HTMLMediaElement#setCurrentTime | MediaElementApiTest
-api.dom.Element#getDuration | web | M6f-3A | web の HTMLMediaElement#getDuration | MediaElementApiTest
-api.dom.Element#getPlaybackRate | web | M6f-3A | web の HTMLMediaElement#getPlaybackRate | MediaElementApiTest
-api.dom.Element#setPlaybackRate | web | M6f-3A | web の HTMLMediaElement#setPlaybackRate | MediaElementApiTest
-api.dom.Element#checkValidity | web | M6f-3A | web の HTMLInputElement・HTMLFormElement ほかの checkValidity | FormValidationTest
-api.dom.Element#reportValidity | web | M6f-3A | web の HTMLInputElement・HTMLFormElement ほかの reportValidity | DomMembersToMoveTest
-api.dom.Element#getValidity | web | M6f-3A | web のフォームの部品の型の getValidity | FormValidationTest
-api.dom.Element#isWillValidate | web | M6f-3A | web のフォームの部品の型の isWillValidate | DomMembersToMoveTest
-api.dom.Element#getValidationMessage | web | M6f-3A | web のフォームの部品の型の getValidationMessage | FormValidationTest
-api.dom.Element#setCustomValidity | web | M6f-3A | web のフォームの部品の型の setCustomValidity | FormValidationTest
-api.dom.Element#requestSubmit | web | M6f-3A | web の HTMLFormElement#requestSubmit | FormSubmissionAndResetTest
-api.dom.Element#reset | web | M6f-3A | web の HTMLFormElement#reset | FormSubmissionAndResetTest
-api.dom.EventTarget | web | M6f-3A | web の EventTarget（Window・Node の上位） | EventContractTest
-api.dom.FormData | web | M6f-3A | web の FormData | FormSubmissionAndResetTest
-api.dom.IntersectionObserver | web | M6f-3A | web の IntersectionObserver（独自の LayoutObserver を継がない） | ObserverDeliveryTest
-api.dom.MediaQueryList | web | M6f-3A | web の MediaQueryList（Window#matchMedia が返す） | DomValueContractTest
-api.dom.MutationObserver | web | M6f-3A | web の MutationObserver | MutationObserverScopeTest
-api.dom.MutationObserver$Factory | internal | M6f-3A | 削除: 実装を差し込む可変の static（プロセスに 1 つの口。@ApiStatus.Internal）。生成は起動用の橋（ServiceLoader）から文書ごとの実装を引く | DomMembersToMoveTest
-api.dom.Node | web | M6f-3A | web の Node（EventTarget の派生）。同じ節には同じ公開の型・同じ参照を返す | WptDomBehaviorTest
-api.dom.Node#updateTextContent | ui | M6f-6 | 削除: Text の再利用は ui の text(signal) が持つ。DOM の面は標準の setTextContent だけ | FragmentInsertTest
-api.dom.Range | web | M6f-3A | web の Range | RangeSelectionTest
-api.dom.ResizeObserver | web | M6f-3A | web の ResizeObserver（独自の LayoutObserver を継がない） | ObserverDeliveryTest
-api.dom.Selection | web | M6f-3A | web の Selection | RangeSelectionTest
-api.dom.StyleRule | web | M6f-3A | web の CSSStyleRule と CSSStyleSheet（規則の挿入・削除とシートの採用）。今の @ApiStatus.Internal の中間表現は消す | AdoptedRulesSheetTest
-api.dom.ValidityState | web | M6f-3A | web の ValidityState | FormValidationTest
-api.event.AbortSignal | web | M6f-3A | web の AbortSignal と AbortController（入れ子の Controller を AbortController にする） | EventTargetDomStandardTest
-api.event.AddEventListenerOptions | web | M6f-3A | web の AddEventListenerOptions（Web IDL の辞書は Options の型） | EventContractTest
-api.event.Event | web | M6f-3A | web の Event（伝播・取消・型の大文字小文字を動作で固定） | EventContractTest
-api.event.EventListener | web | M6f-3A | web の EventListener（コールバックは関数型） | EventContractTest
-api.event.EventListenerOptions | web | M6f-3A | web の EventListenerOptions | EventContractTest
-api.event.UIEvents | web | M6f-3A | web の UIEvent・MouseEvent・PointerEvent・WheelEvent・KeyboardEvent・InputEvent・FocusEvent・CompositionEvent・SubmitEvent・CustomEvent（入れ子をやめて別々の型に。CustomEvent.detail） | EventDispatcherTest
-api.event.UIEvents$FormDataCollect | web | M6f-3A | web の FormDataEvent（Web IDL の名前にそろえる） | FormSubmissionAndResetTest
 api.scene3d.Hit3DResult | extension | M6f-5 | 公式の 3D 拡張の値型（StandardElements の 3D の登録と一緒に拡張へ移す） | Scene3DControllerTest
 api.scene3d.Scene3DController | extension | M6f-5 | 公式の 3D 拡張のサービス（view.extensions().require） | Scene3DControllerTest
 api.spi.ElementPainter | extension | M6f-5 | extension の要素の描画内容（renderer。画像の参照・2D の描画命令・外部テクスチャを HostDrawSlot で渡す） | SpiTestProvider

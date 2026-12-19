@@ -183,9 +183,9 @@ class BenchScenariosTest {
         var host = TrialDriver.host(s, BenchScenarios.documentText(s), FontResolver.FALLBACK);
         try (SoftwareRenderBackend be = new SoftwareRenderBackend(s.width(), s.height(), s.dpr())) {
             host.frame(1000, be, true);
-            assertEquals(2f, host.document().getDevicePixelRatio());
-            assertTrue(host.document().matchMedia("(resolution: 2dppx)").matches());
-            assertEquals(800, host.document().getInnerWidth());
+            assertEquals(2f, host.document().getDefaultView().getDevicePixelRatio());
+            assertTrue(host.document().getDefaultView().matchMedia("(resolution: 2dppx)").isMatches());
+            assertEquals(800, host.document().getDefaultView().getInnerWidth());
         } finally {
             host.close();
         }

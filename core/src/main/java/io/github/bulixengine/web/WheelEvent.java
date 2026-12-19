@@ -1,0 +1,20 @@
+package io.github.bulixengine.web;
+
+import org.jetbrains.annotations.ApiStatus;
+
+/** Mouse wheel or similar device events. W3C UI Events §3 Interface WheelEvent. */
+@ApiStatus.AvailableSince("1.0")
+public interface WheelEvent extends MouseEvent {
+
+    int DOM_DELTA_PIXEL = 0x00;
+    int DOM_DELTA_LINE = 0x01;
+    int DOM_DELTA_PAGE = 0x02;
+
+    double getDeltaX();
+
+    double getDeltaY();
+
+    double getDeltaZ();
+
+    int getDeltaMode();
+}

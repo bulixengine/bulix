@@ -30,11 +30,11 @@ class UnitsAndMathTest {
     }
 
     private static String computed(View s, String id, String property) {
-        return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
+        return s.window().getComputedStyle(s.window().getDocument().getElementById(id)).getPropertyValue(property);
     }
 
     private static double width(View s, String id) {
-        return s.dom().getElementById(id).getBoundingClientRect().width();
+        return s.window().getDocument().getElementById(id).getBoundingClientRect().getWidth();
     }
 
     @Test

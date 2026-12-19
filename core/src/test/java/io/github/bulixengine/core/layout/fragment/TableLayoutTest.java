@@ -228,8 +228,8 @@ class TableLayoutTest {
         SpikeView v = new SpikeView(html, 800, 600);
         v.frame();
         v.layout.session().cache().trackPerBox(true);
-        HtmlElement tr = new HtmlElement("tr");
-        HtmlElement td = new HtmlElement("td");
+        HtmlElement tr = HtmlElement.create("tr");
+        HtmlElement td = HtmlElement.create("td");
         td.setAttribute("style", "width:20px");
         tr.appendChild(td);
         v.byId("tb").appendChild(tr);

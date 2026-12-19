@@ -1,8 +1,8 @@
 package io.github.bulixengine.api.ui;
 
-import io.github.bulixengine.api.dom.DOMNodes.DocumentFragment;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.web.DocumentFragment;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Node;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
@@ -39,7 +39,7 @@ public class VFragment implements VNode {
 
     @Override
     @NotNull
-    public Node mount(Document doc, io.github.bulixengine.api.event.AbortSignal signal) {
+    public Node mount(Document doc, io.github.bulixengine.web.AbortSignal signal) {
         DocumentFragment fragment = doc.createDocumentFragment();
         for (VNode child : children) {
             Node childNode = child.mount(doc, signal);

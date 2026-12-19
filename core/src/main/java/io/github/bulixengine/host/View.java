@@ -8,7 +8,6 @@ import io.github.bulixengine.api.MouseButton;
 import io.github.bulixengine.api.PixelSink;
 import io.github.bulixengine.api.SurfaceClipboard;
 import io.github.bulixengine.api.TextureHandle;
-import io.github.bulixengine.api.WebDocument;
 import io.github.bulixengine.web.Window;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -29,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li><b>どのスレッドからでもよい</b>: {@link #post}・入力（{@link #mouseMove} ほか）・{@link #resize}・{@link #invalidate}・{@link #load}・
  *       {@link #needsFrame}・{@link #state}・寿命の購読・{@link #close}。入れた順に論理の側で動く。</li>
- *   <li><b>論理の側だけ</b>: {@link #window}・{@link #document}・{@link #dom}・タイマー（{@link #setTimeout} ほか）・{@link #scene3d}。
+ *   <li><b>論理の側だけ</b>: {@link #window}（と Window の文書・タイマー）・{@link #scene3d}。
  *       呼び手方式では、ほかのスレッドが論理の側を動かしていない間の呼び手も論理の側。違反は {@link IllegalStateException}。</li>
  *   <li><b>描画の側だけ</b>（論理の側から呼ぶと {@link IllegalStateException}）: {@link #frame}・{@link #pixels}・{@link #writePng}・
  *       {@link #texture}・{@link #resize}。</li>
@@ -106,7 +105,7 @@ public interface View extends AutoCloseable {
 
     /**
      * ボタンの押下／解放。左は {@code click}（と {@code dblclick}・フォーカス・テキスト選択）、右は {@code contextmenu}、
-     * 右と中は {@code auxclick} を押した要素の上で離したときに DOM へ届く（{@code dom().getElementById(..).addEventListener}）。
+     * 右と中は {@code auxclick} を押した要素の上で離したときに DOM へ届く（{@code window().getDocument().getElementById(..).addEventListener}）。
      */
     void mouseButton(MouseButton button, boolean down);
 
@@ -183,9 +182,6 @@ public interface View extends AutoCloseable {
      */
     ResourceUsage resourceUsage();
 
-    /** {@code #id} の要素が見えるよう、囲むスクロール箱を動かす。要素が無ければ false。 */
-    boolean scrollToAnchor(String id);
-
     /** リアクティブな状態。 */
     ViewState state();
 
@@ -197,33 +193,7 @@ public interface View extends AutoCloseable {
     /** {@link #close} 済みか。 */
     boolean isClosed();
 
-    // ---- タイマー（面の時計。既定は実時計、{@link Builder#manualTime} なら {@link #frame} の時刻。{@link #frame} のたびに期限が来たものが実行される） ----
-
-    /** {@code delayMs} ミリ秒後に 1 回実行する。戻り値は取り消し用の id。 */
-    int setTimeout(Runnable task, long delayMs);
-
-    boolean clearTimeout(int id);
-
-    /** {@code intervalMs} ミリ秒ごとに実行する。 */
-    int setInterval(Runnable task, long intervalMs);
-
-    boolean clearInterval(int id);
-
-    /** 次のフレームの直前に 1 回だけ、フレームの時刻（ミリ秒）つきで呼ぶ。 */
-    int requestAnimationFrame(java.util.function.DoubleConsumer callback);
-
-    boolean cancelAnimationFrame(int id);
-
-    // ---- 文書・出力 ----
-
-    /** 読み込まれている文書（簡易な読み取りと、標準 DOM への入口 {@link WebDocument#dom()}。論理の側だけ）。 */
-    WebDocument document();
-
-    /** 標準 DOM の {@code Document}（{@code document().dom()} の近道。論理の側だけ）。無ければ null。 */
-    @Nullable
-    default io.github.bulixengine.api.dom.Document dom() {
-        return document().dom();
-    }
+    // ---- 出力 ----
 
     /** 直近のフレームの画素（事前乗算の ARGB、左上原点、{@link #pixelWidth()} × {@link #pixelHeight()}）。次の {@link #frame} まで有効。 */
     int[] pixels();

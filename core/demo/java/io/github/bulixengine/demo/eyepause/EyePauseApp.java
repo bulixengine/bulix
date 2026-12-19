@@ -1,7 +1,7 @@
 package io.github.bulixengine.demo.eyepause;
 
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.demo.DemoLaunch;
 import java.util.Locale;
@@ -57,7 +57,7 @@ public final class EyePauseApp {
 
         Runnable show = () -> {
             for (int i = 0; i < 2; i++) {
-                var cs = doc.getComputedStyle(pupils[i]);
+                var cs = doc.getDefaultView().getComputedStyle(pupils[i]);
                 String state = cs.getPropertyValue("animation-play-state");
                 states[i].setTextContent("pupil animation-play-state: " + state + "\npupil scale: " + scale(cs.getPropertyValue("transform")));
                 states[i].getClassList().toggle("paused", "paused".equals(state));

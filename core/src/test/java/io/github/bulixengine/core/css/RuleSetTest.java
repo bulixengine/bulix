@@ -107,7 +107,7 @@ class RuleSetTest {
     @Test
     void styleAttributesAreParsedOncePerWrittenValue() {
         // 節は解いた組を属性の値の文字列と一緒に持ち、値の実体が同じ間だけ使う（版の数を持たない）
-        io.github.bulixengine.core.dom.node.HtmlElement el = new io.github.bulixengine.core.dom.node.HtmlElement("div");
+        io.github.bulixengine.core.dom.node.HtmlElement el = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
         DeclarationMemo memo = new StyleSheet().declarationMemo;
         el.setAttribute("style", "color: red; width: 10px !important");
         InlineDeclarations a = InlineDeclarations.of(el, el.getAttribute("style"), memo);

@@ -1,9 +1,9 @@
 package io.github.bulixengine.demo.showcase;
 
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,10 +34,10 @@ final class ShowcaseLab {
     private static void tilt(Element card) {
         Element spot = card.querySelector(".spot");
         card.addEventListener("mousemove", e -> {
-            if (!(e instanceof UIEvents.Mouse m)) return;
+            if (!(e instanceof MouseEvent m)) return;
             DOMRect r = card.getBoundingClientRect();
-            double x = m.getClientX() - r.left(), y = m.getClientY() - r.top();
-            double rx = (0.5 - y / Math.max(1, r.height())) * 12, ry = (x / Math.max(1, r.width()) - 0.5) * 14;
+            double x = m.getClientX() - r.getLeft(), y = m.getClientY() - r.getTop();
+            double rx = (0.5 - y / Math.max(1, r.getHeight())) * 12, ry = (x / Math.max(1, r.getWidth()) - 0.5) * 14;
             card.getStyle().setProperty("transform", "perspective(900px) rotateX(" + fmt(rx) + "deg) rotateY(" + fmt(ry) + "deg) translateY(-6px)");
             if (spot != null) spot.getStyle().setProperty("transform", "translate(" + px(x) + ", " + px(y) + ")");
         });

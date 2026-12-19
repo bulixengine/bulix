@@ -1,14 +1,14 @@
 package io.github.bulixengine.api.ui;
 
-import io.github.bulixengine.api.dom.DOMCollections.DOMTokenList;
-import io.github.bulixengine.api.dom.DOMCollections.NodeList;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.EventTarget;
-import io.github.bulixengine.api.dom.Node;
-import io.github.bulixengine.api.event.AbortSignal;
-import io.github.bulixengine.api.event.Event;
-import io.github.bulixengine.api.event.EventListener;
+import io.github.bulixengine.web.DOMTokenList;
+import io.github.bulixengine.web.NodeList;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.EventTarget;
+import io.github.bulixengine.web.Node;
+import io.github.bulixengine.web.AbortSignal;
+import io.github.bulixengine.web.Event;
+import io.github.bulixengine.web.EventListener;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -769,8 +769,8 @@ public final class UI {
     public static void bindText(Node node, State<?> state) {
         if (node == null) throw new IllegalArgumentException("Cannot bind text: target node is null");
         if (state == null) return;
-        node.updateTextContent(String.valueOf(state.get()));
-        state.onChange(val -> node.updateTextContent(val != null ? String.valueOf(val) : ""), Mounts.lifetimeOf(node));
+        Mounts.updateText(node, String.valueOf(state.get()));
+        state.onChange(val -> Mounts.updateText(node, val != null ? String.valueOf(val) : ""), Mounts.lifetimeOf(node));
     }
 
     /**

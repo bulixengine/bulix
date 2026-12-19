@@ -49,8 +49,8 @@ class KeysTest {
         try {
             a.input().keyNames(code -> code == Keys.A ? "q" : null);
             java.util.List<String> keysA = new java.util.ArrayList<>(), keysB = new java.util.ArrayList<>();
-            a.document().addEventListener("keydown", e -> keysA.add(((io.github.bulixengine.api.event.UIEvents.Keyboard) e).getKey()));
-            b.document().addEventListener("keydown", e -> keysB.add(((io.github.bulixengine.api.event.UIEvents.Keyboard) e).getKey()));
+            a.document().addEventListener("keydown", e -> keysA.add(((io.github.bulixengine.web.KeyboardEvent) e).getKey()));
+            b.document().addEventListener("keydown", e -> keysB.add(((io.github.bulixengine.web.KeyboardEvent) e).getKey()));
             a.keyDown(Keys.A, 0);
             b.keyDown(Keys.A, 0);
             assertEquals(java.util.List.of("q"), keysA);

@@ -199,7 +199,7 @@ class DisplaySceneTest {
         // 先頭に 1 件挿入する（台帳経由）
         ChangeLedger ledger = new ChangeLedger();
         HtmlNode ulNode = doc.root.getElementById("ul");
-        HtmlElement inserted = new HtmlElement("li");
+        HtmlElement inserted = HtmlElement.create("li");
         inserted.updateTextContent("inserted");
         ulNode.insertBefore(inserted, ulNode.children().getFirst());
         ledger.append(ulNode, io.github.bulixengine.core.dom.node.ChangeKind.CHILDREN);

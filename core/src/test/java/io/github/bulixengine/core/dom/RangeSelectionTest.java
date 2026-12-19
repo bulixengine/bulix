@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.dom;
 
-import io.github.bulixengine.api.dom.DOMException;
-import io.github.bulixengine.api.dom.DOMNodes.DocumentFragment;
-import io.github.bulixengine.api.dom.DOMNodes.Text;
-import io.github.bulixengine.api.dom.Range;
-import io.github.bulixengine.api.dom.Selection;
+import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.web.DocumentFragment;
+import io.github.bulixengine.web.Text;
+import io.github.bulixengine.web.Range;
+import io.github.bulixengine.web.Selection;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;

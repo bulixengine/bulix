@@ -1,7 +1,7 @@
 package io.github.bulixengine.common;
 
 import io.github.bulixengine.core.css.model.AnimationSpec;
-import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.core.css.AtRuleProcessor;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.dom.node.LayoutQuery;
@@ -273,28 +273,42 @@ public final class BoxLayoutQuery implements LayoutQuery {
         if (changed) onScrollChanged.run();
     }
 
+    /** 見えている部分（{@code x, y, w, h}。祖先の切り取りと {@code scrollRoot}・ビューポートで切る）。見えなければ幅・高さ 0。並べていなければ null。 */
+    @Nullable
     @Override
-    public DOMRect visibleRect(HtmlNode node, @Nullable HtmlNode scrollRoot) {
+    public float[] visibleRect(HtmlNode node, @Nullable HtmlNode scrollRoot) {
         Frame f = frames.get();
         BoxMetrics m = metrics(f, node);
-        if (m == null) return DOMRect.EMPTY;
-        DOMRect rect = new DOMRect(m.x(), m.y(), m.w(), m.h());
+        if (m == null) return null;
+        float[] rect = {m.x(), m.y(), m.w(), m.h()};
         boolean reachedRoot = scrollRoot == null;
-        for (HtmlNode a = node.parent(); a != null && !rect.isEmpty(); a = a.parent()) {
+        for (HtmlNode a = node.parent(); a != null && !empty(rect); a = a.parent()) {
             BoxMetrics am = metrics(f, a);
             if (am == null) continue;
             if (a == scrollRoot) {
-                rect = rect.intersect(new DOMRect(am.x() + am.bL(), am.y() + am.bT(), am.clientWidth(), am.clientHeight()));
+                intersect(rect, am.x() + am.bL(), am.y() + am.bT(), am.clientWidth(), am.clientHeight());
                 reachedRoot = true;
                 break;
             }
-            if (am.clips()) {
-                rect = rect.intersect(new DOMRect(am.x() + am.bL(), am.y() + am.bT(), am.clientWidth(), am.clientHeight()));
-            }
+            if (am.clips()) intersect(rect, am.x() + am.bL(), am.y() + am.bT(), am.clientWidth(), am.clientHeight());
         }
-        if (!reachedRoot) return DOMRect.EMPTY;
-        if (scrollRoot == null) rect = rect.intersect(new DOMRect(0, 0, f.trees().viewportW(), f.trees().viewportH()));
+        if (!reachedRoot) return null;
+        if (scrollRoot == null) intersect(rect, 0, 0, f.trees().viewportW(), f.trees().viewportH());
         return rect;
+    }
+
+    private static boolean empty(float[] r) {
+        return r[2] <= 0 || r[3] <= 0;
+    }
+
+    /** {@code r} を矩形との交わりにする（交わらなければ幅・高さ 0。左上は交わりの左上）。 */
+    private static void intersect(float[] r, float x, float y, float w, float h) {
+        float l = Math.max(r[0], x), t = Math.max(r[1], y);
+        float rr = Math.min(r[0] + r[2], x + w), b = Math.min(r[1] + r[3], y + h);
+        r[0] = l;
+        r[1] = t;
+        r[2] = rr > l && b > t ? rr - l : 0;
+        r[3] = rr > l && b > t ? b - t : 0;
     }
 
     @Override

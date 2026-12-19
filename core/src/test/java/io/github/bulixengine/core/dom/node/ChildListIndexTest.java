@@ -3,7 +3,7 @@ package io.github.bulixengine.core.dom.node;
 import io.github.bulixengine.core.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.css.SelectorMatcher.SelectorEngine;
 import io.github.bulixengine.core.dom.parser.HtmlParser;
 import java.util.ArrayList;
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 class ChildListIndexTest {
 
     private static HtmlElement el(String tag) {
-        return new HtmlElement(tag);
+        return HtmlElement.create(tag);
     }
 
     private static void assertExact(HtmlNode parent, List<HtmlNode> removed) {
@@ -42,12 +42,12 @@ class ChildListIndexTest {
 
     @Test
     void everyMutationPathKeepsTheIndexExact() {
-        HtmlElement p = new HtmlElement("div");
+        HtmlElement p = HtmlElement.create("div");
         List<HtmlNode> gone = new ArrayList<>();
-        for (int i = 0; i < 5; i++) p.appendChild(new HtmlElement("i"));
+        for (int i = 0; i < 5; i++) p.appendChild(HtmlElement.create("i"));
         assertExact(p, gone);
 
-        p.insertBefore(new HtmlElement("b"), p.children.get(0));                 // 先頭へ挿入
+        p.insertBefore(HtmlElement.create("b"), p.children.get(0));                 // 先頭へ挿入
         assertExact(p, gone);
         NodeBuild.insertChild(p, 3, el("u"));                                           // 途中へ構築の口で
         assertExact(p, gone);
@@ -82,23 +82,23 @@ class ChildListIndexTest {
         NodeBuild.appendChild(p, el("i"));                                              // 空にした後に足す（要素の数も 0 から）
         NodeBuild.appendChild(p, el("i"));                                              // 数え直さない末尾の口でも
         assertExact(p, gone);
-        p.appendChild(new HtmlElement("i"));
+        p.appendChild(HtmlElement.create("i"));
         assertExact(p, gone);
     }
 
     @Test
     void randomMutationsKeepTheIndexExact() {
-        HtmlElement p = new HtmlElement("ul");
+        HtmlElement p = HtmlElement.create("ul");
         List<HtmlNode> gone = new ArrayList<>();
         Random random = new Random(3);
         for (int step = 0; step < 2000; step++) {
             gone.clear(); // この手で外れた子だけを確かめる
             int n = p.children.size();
             switch (random.nextInt(7)) {
-                case 0 -> p.insertBefore(new HtmlElement("li"), n == 0 ? null : p.children.get(random.nextInt(n)));
-                case 6 -> p.insertBefore(random.nextBoolean() ? new HtmlText("t") : new HtmlElement("template"),
+                case 0 -> p.insertBefore(HtmlElement.create("li"), n == 0 ? null : p.children.get(random.nextInt(n)));
+                case 6 -> p.insertBefore(random.nextBoolean() ? new HtmlText("t") : HtmlElement.create("template"),
                         n == 0 ? null : p.children.get(random.nextInt(n))); // 数えない節（要素の位置を進めない）
-                case 1 -> p.appendChild(new HtmlElement("li"));
+                case 1 -> p.appendChild(HtmlElement.create("li"));
                 case 2 -> { if (n > 0) { HtmlNode r = p.children.get(random.nextInt(n)); gone.add(r); p.removeChild(r); } }
                 case 3 -> { if (n > 1) p.insertBefore(p.children.get(random.nextInt(n)), p.children.get(random.nextInt(n))); }
                 case 4 -> NodeBuild.insertChild(p, random.nextInt(n + 1), el("li"));
@@ -120,13 +120,13 @@ class ChildListIndexTest {
      */
     @Test
     void positionsReadAfterManyUnreadMutationsAreExact() {
-        HtmlElement p = new HtmlElement("ul");
+        HtmlElement p = HtmlElement.create("ul");
         Random random = new Random(11);
         for (int round = 0; round < 600; round++) {
             for (int k = 0, moves = 1 + random.nextInt(6); k < moves; k++) {
                 int n = p.children.size();
                 switch (random.nextInt(6)) {
-                    case 0 -> p.insertBefore(new HtmlElement("li"), n == 0 ? null : p.children.get(random.nextInt(n)));
+                    case 0 -> p.insertBefore(HtmlElement.create("li"), n == 0 ? null : p.children.get(random.nextInt(n)));
                     case 1 -> NodeBuild.appendChild(p, random.nextInt(4) == 0 ? new HtmlText("t") : el("li"));
                     case 2, 3 -> { if (n > 0) p.removeChild(p.children.get(random.nextBoolean() ? n - 1 : random.nextInt(n))); }
                     case 4 -> NodeBuild.insertChild(p, random.nextInt(n + 1), random.nextBoolean() ? el("template") : el("li"));
@@ -188,12 +188,12 @@ class ChildListIndexTest {
     /** 前後の要素の兄弟（{@code previousElementSibling} / {@code nextElementSibling}）は子の並びの位置から引き、文字の節を飛ばす。 */
     @Test
     void elementSiblingsFollowTheChildIndex() {
-        HtmlElement p = new HtmlElement("div");
+        HtmlElement p = HtmlElement.create("div");
         Random random = new Random(7);
         for (int step = 0; step < 800; step++) {
             int n = p.children.size();
             switch (random.nextInt(5)) {
-                case 0 -> p.insertBefore(new HtmlElement("i"), n == 0 ? null : p.children.get(random.nextInt(n)));
+                case 0 -> p.insertBefore(HtmlElement.create("i"), n == 0 ? null : p.children.get(random.nextInt(n)));
                 case 1 -> p.insertBefore(new HtmlText("t"), n == 0 ? null : p.children.get(random.nextInt(n)));
                 case 2 -> { if (n > 0) p.removeChild(p.children.get(random.nextInt(n))); }
                 case 3 -> { if (n > 1) p.insertBefore(p.children.get(random.nextInt(n)), p.children.get(random.nextInt(n))); }
@@ -208,7 +208,7 @@ class ChildListIndexTest {
                 assertSame(next, e.getNextElementSibling(), "step " + step + " / " + i);
             }
         }
-        HtmlElement detached = new HtmlElement("i");
+        HtmlElement detached = HtmlElement.create("i");
         assertNull(detached.getPreviousElementSibling());
         assertNull(detached.getNextElementSibling());
     }
@@ -219,16 +219,16 @@ class ChildListIndexTest {
      */
     @Test
     void childrenViewRejectsEveryListMutation() {
-        HtmlElement p = new HtmlElement("ol");
-        for (int i = 0; i < 4; i++) p.appendChild(new HtmlElement("li"));
+        HtmlElement p = HtmlElement.create("ol");
+        for (int i = 0; i < 4; i++) p.appendChild(HtmlElement.create("li"));
         List<HtmlNode> kids = p.children();
         List<HtmlNode> before = new ArrayList<>(kids);
-        HtmlNode extra = new HtmlElement("li");
+        HtmlNode extra = HtmlElement.create("li");
         List<Runnable> mutations = List.of(
                 () -> kids.add(extra),
                 () -> kids.add(0, extra),
                 () -> kids.addAll(List.of(extra)),
-                () -> kids.addAll(1, List.of(extra, new HtmlElement("li"))),
+                () -> kids.addAll(1, List.of(extra, HtmlElement.create("li"))),
                 () -> kids.set(0, extra),
                 () -> kids.remove(0),
                 () -> kids.remove(before.get(1)),

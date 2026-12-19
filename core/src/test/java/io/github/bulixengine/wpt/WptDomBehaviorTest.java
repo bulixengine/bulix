@@ -45,7 +45,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
     )
     public void testNodeNodeType() {
         test("Element nodeType must be 1", () -> {
-            HtmlNode element = new HtmlNode("div");
+            HtmlNode element = HtmlNode.create("div");
             assertEqualsWpt(NodeType.ELEMENT, element.nodeType, "element.nodeType must be ELEMENT");
             short typeNumber = element.nodeType == NodeType.ELEMENT ? ELEMENT_NODE : 0;
             assertEqualsWpt(ELEMENT_NODE, typeNumber, "element.nodeType must match ELEMENT_NODE (1)");
@@ -73,7 +73,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
     )
     public void testNodeNodeName() {
         test("Element nodeName should match its tagName", () -> {
-            HtmlNode el = new HtmlNode("SPAN");
+            HtmlNode el = HtmlNode.create("SPAN");
             assertEqualsWpt("SPAN", el.tag, "Element tag should be preserved");
         });
 
@@ -91,10 +91,10 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "Node.contains returns true for self and descendants, false for others"
     )
     public void testNodeContains() {
-        HtmlNode parent = new HtmlNode("div");
-        HtmlNode child = new HtmlNode("span");
+        HtmlNode parent = HtmlNode.create("div");
+        HtmlNode child = HtmlNode.create("span");
         HtmlNode grandChild = new HtmlText("deep text");
-        HtmlNode sibling = new HtmlNode("p");
+        HtmlNode sibling = HtmlNode.create("p");
 
         parent.appendChild(child);
         child.appendChild(grandChild);
@@ -133,7 +133,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "Element.hasAttribute and getAttribute behavior"
     )
     public void testElementHasAttribute() {
-        HtmlNode el = new HtmlNode("div");
+        HtmlNode el = HtmlNode.create("div");
 
         test("Attributes should not be present initially", () -> {
             assertFalseWpt(el.hasAttribute("title"), "attribute 'title' initially absent");
@@ -166,15 +166,15 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "Child nodes collection, ordering, insertion, and removal"
     )
     public void testNodeChildNodes() {
-        HtmlNode parent = new HtmlNode("div");
+        HtmlNode parent = HtmlNode.create("div");
 
         test("Newly created element has empty childNodes", () -> {
             assertEqualsWpt(0, parent.children().size(), "initial children count is 0");
         });
 
-        HtmlNode first = new HtmlNode("header");
-        HtmlNode second = new HtmlNode("main");
-        HtmlNode third = new HtmlNode("footer");
+        HtmlNode first = HtmlNode.create("header");
+        HtmlNode second = HtmlNode.create("main");
+        HtmlNode third = HtmlNode.create("footer");
 
         test("appendChild adds nodes in order", () -> {
             parent.appendChild(first);
@@ -197,7 +197,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         });
 
         test("prependChild inserts node at the beginning", () -> {
-            HtmlNode pre = new HtmlNode("nav");
+            HtmlNode pre = HtmlNode.create("nav");
             parent.prependChild(pre);
             assertEqualsWpt(3, parent.children().size(), "children count is 3 after prepend");
             assertEqualsWpt(pre, parent.children().get(0), "prepended node is at index 0");
@@ -213,8 +213,8 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "appendChild hierarchy validation, exceptions, and DocumentFragment expansion"
     )
     public void testNodeAppendChild() {
-        io.github.bulixengine.core.dom.node.HtmlElement parent = new io.github.bulixengine.core.dom.node.HtmlElement("div");
-        io.github.bulixengine.core.dom.node.HtmlElement child = new io.github.bulixengine.core.dom.node.HtmlElement("span");
+        io.github.bulixengine.core.dom.node.HtmlElement parent = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+        io.github.bulixengine.core.dom.node.HtmlElement child = io.github.bulixengine.core.dom.node.HtmlElement.create("span");
 
         test("appendChild throws HierarchyRequestError when inserting node into itself", () -> {
             WptHarness.assertThrowsDom("HierarchyRequestError", () -> parent.appendChild(parent),
@@ -229,8 +229,8 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
 
         test("appendChild on Document allows only one element", () -> {
             io.github.bulixengine.core.dom.node.HtmlDocument doc = new io.github.bulixengine.core.dom.node.HtmlDocument();
-            io.github.bulixengine.core.dom.node.HtmlElement html = new io.github.bulixengine.core.dom.node.HtmlElement("html");
-            io.github.bulixengine.core.dom.node.HtmlElement secondHtml = new io.github.bulixengine.core.dom.node.HtmlElement("html");
+            io.github.bulixengine.core.dom.node.HtmlElement html = io.github.bulixengine.core.dom.node.HtmlElement.create("html");
+            io.github.bulixengine.core.dom.node.HtmlElement secondHtml = io.github.bulixengine.core.dom.node.HtmlElement.create("html");
 
             doc.appendChild(html);
             assertEqualsWpt(html, doc.getDocumentElement(), "First element becomes documentElement");
@@ -243,12 +243,12 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
 
         test("appendChild with DocumentFragment unpacks all children", () -> {
             io.github.bulixengine.core.dom.node.HtmlDocument.HtmlDocumentFragment frag = new io.github.bulixengine.core.dom.node.HtmlDocument.HtmlDocumentFragment();
-            io.github.bulixengine.core.dom.node.HtmlElement f1 = new io.github.bulixengine.core.dom.node.HtmlElement("b");
-            io.github.bulixengine.core.dom.node.HtmlElement f2 = new io.github.bulixengine.core.dom.node.HtmlElement("i");
+            io.github.bulixengine.core.dom.node.HtmlElement f1 = io.github.bulixengine.core.dom.node.HtmlElement.create("b");
+            io.github.bulixengine.core.dom.node.HtmlElement f2 = io.github.bulixengine.core.dom.node.HtmlElement.create("i");
             frag.appendChild(f1);
             frag.appendChild(f2);
 
-            io.github.bulixengine.core.dom.node.HtmlElement container = new io.github.bulixengine.core.dom.node.HtmlElement("p");
+            io.github.bulixengine.core.dom.node.HtmlElement container = io.github.bulixengine.core.dom.node.HtmlElement.create("p");
             container.appendChild(frag);
 
             assertEqualsWpt(2, container.getChildNodes().getLength(), "Fragment children unpacked into container");
@@ -266,10 +266,10 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "insertBefore reference child validation and positioning"
     )
     public void testNodeInsertBefore() {
-        io.github.bulixengine.core.dom.node.HtmlElement parent = new io.github.bulixengine.core.dom.node.HtmlElement("div");
-        io.github.bulixengine.core.dom.node.HtmlElement existing = new io.github.bulixengine.core.dom.node.HtmlElement("span");
-        io.github.bulixengine.core.dom.node.HtmlElement unrelated = new io.github.bulixengine.core.dom.node.HtmlElement("p");
-        io.github.bulixengine.core.dom.node.HtmlElement inserted = new io.github.bulixengine.core.dom.node.HtmlElement("b");
+        io.github.bulixengine.core.dom.node.HtmlElement parent = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+        io.github.bulixengine.core.dom.node.HtmlElement existing = io.github.bulixengine.core.dom.node.HtmlElement.create("span");
+        io.github.bulixengine.core.dom.node.HtmlElement unrelated = io.github.bulixengine.core.dom.node.HtmlElement.create("p");
+        io.github.bulixengine.core.dom.node.HtmlElement inserted = io.github.bulixengine.core.dom.node.HtmlElement.create("b");
 
         parent.appendChild(existing);
 
@@ -284,7 +284,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         });
 
         test("insertBefore correctly places node before reference child", () -> {
-            io.github.bulixengine.core.dom.node.HtmlElement head = new io.github.bulixengine.core.dom.node.HtmlElement("h1");
+            io.github.bulixengine.core.dom.node.HtmlElement head = io.github.bulixengine.core.dom.node.HtmlElement.create("h1");
             parent.insertBefore(head, existing);
             assertEqualsWpt(head, parent.getFirstChild(), "Head inserted before existing");
             assertEqualsWpt(existing, head.getNextSibling(), "Head next sibling is existing");
@@ -299,9 +299,9 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "removeChild unlinking and NotFoundError"
     )
     public void testNodeRemoveChild() {
-        io.github.bulixengine.core.dom.node.HtmlElement parent = new io.github.bulixengine.core.dom.node.HtmlElement("div");
-        io.github.bulixengine.core.dom.node.HtmlElement child = new io.github.bulixengine.core.dom.node.HtmlElement("span");
-        io.github.bulixengine.core.dom.node.HtmlElement stranger = new io.github.bulixengine.core.dom.node.HtmlElement("b");
+        io.github.bulixengine.core.dom.node.HtmlElement parent = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+        io.github.bulixengine.core.dom.node.HtmlElement child = io.github.bulixengine.core.dom.node.HtmlElement.create("span");
+        io.github.bulixengine.core.dom.node.HtmlElement stranger = io.github.bulixengine.core.dom.node.HtmlElement.create("b");
 
         parent.appendChild(child);
 
@@ -311,7 +311,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         });
 
         test("removeChild unlinks parent and sibling links", () -> {
-            io.github.bulixengine.api.dom.Node removed = parent.removeChild(child);
+            io.github.bulixengine.web.Node removed = parent.removeChild(child);
             assertEqualsWpt(child, removed, "Returned node is the removed child");
             assertEqualsWpt(null, child.getParentNode(), "Child parent unlinked");
             assertEqualsWpt(0, parent.getChildNodes().getLength(), "Parent childNodes empty");
@@ -326,10 +326,10 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "replaceChild node replacement and hierarchy validation"
     )
     public void testNodeReplaceChild() {
-        io.github.bulixengine.core.dom.node.HtmlElement parent = new io.github.bulixengine.core.dom.node.HtmlElement("div");
-        io.github.bulixengine.core.dom.node.HtmlElement oldChild = new io.github.bulixengine.core.dom.node.HtmlElement("span");
-        io.github.bulixengine.core.dom.node.HtmlElement newChild = new io.github.bulixengine.core.dom.node.HtmlElement("p");
-        io.github.bulixengine.core.dom.node.HtmlElement stranger = new io.github.bulixengine.core.dom.node.HtmlElement("b");
+        io.github.bulixengine.core.dom.node.HtmlElement parent = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+        io.github.bulixengine.core.dom.node.HtmlElement oldChild = io.github.bulixengine.core.dom.node.HtmlElement.create("span");
+        io.github.bulixengine.core.dom.node.HtmlElement newChild = io.github.bulixengine.core.dom.node.HtmlElement.create("p");
+        io.github.bulixengine.core.dom.node.HtmlElement stranger = io.github.bulixengine.core.dom.node.HtmlElement.create("b");
 
         parent.appendChild(oldChild);
 
@@ -339,7 +339,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         });
 
         test("replaceChild replaces oldChild with newChild", () -> {
-            io.github.bulixengine.api.dom.Node replaced = parent.replaceChild(newChild, oldChild);
+            io.github.bulixengine.web.Node replaced = parent.replaceChild(newChild, oldChild);
             assertEqualsWpt(oldChild, replaced, "Returned node is oldChild");
             assertEqualsWpt(null, oldChild.getParentNode(), "OldChild unlinked");
             assertEqualsWpt(newChild, parent.getFirstChild(), "NewChild in parent");
@@ -354,11 +354,11 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "compareDocumentPosition bitmask flags"
     )
     public void testNodeCompareDocumentPosition() {
-        io.github.bulixengine.core.dom.node.HtmlElement root = new io.github.bulixengine.core.dom.node.HtmlElement("div");
-        io.github.bulixengine.core.dom.node.HtmlElement a = new io.github.bulixengine.core.dom.node.HtmlElement("a");
-        io.github.bulixengine.core.dom.node.HtmlElement b = new io.github.bulixengine.core.dom.node.HtmlElement("b");
-        io.github.bulixengine.core.dom.node.HtmlElement c = new io.github.bulixengine.core.dom.node.HtmlElement("c");
-        io.github.bulixengine.core.dom.node.HtmlElement disconnected = new io.github.bulixengine.core.dom.node.HtmlElement("x");
+        io.github.bulixengine.core.dom.node.HtmlElement root = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+        io.github.bulixengine.core.dom.node.HtmlElement a = io.github.bulixengine.core.dom.node.HtmlElement.create("a");
+        io.github.bulixengine.core.dom.node.HtmlElement b = io.github.bulixengine.core.dom.node.HtmlElement.create("b");
+        io.github.bulixengine.core.dom.node.HtmlElement c = io.github.bulixengine.core.dom.node.HtmlElement.create("c");
+        io.github.bulixengine.core.dom.node.HtmlElement disconnected = io.github.bulixengine.core.dom.node.HtmlElement.create("x");
 
         root.appendChild(a);
         a.appendChild(b);
@@ -370,29 +370,29 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
 
         test("Disconnected nodes have DISCONNECTED flag", () -> {
             short pos = a.compareDocumentPosition(disconnected);
-            assertTrueWpt((pos & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_DISCONNECTED) != 0,
+            assertTrueWpt((pos & io.github.bulixengine.web.Node.DOCUMENT_POSITION_DISCONNECTED) != 0,
                     "Must have DOCUMENT_POSITION_DISCONNECTED flag");
         });
 
         test("Ancestor contains descendant", () -> {
             short rootToB = root.compareDocumentPosition(b);
-            assertTrueWpt((rootToB & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_CONTAINED_BY) != 0,
+            assertTrueWpt((rootToB & io.github.bulixengine.web.Node.DOCUMENT_POSITION_CONTAINED_BY) != 0,
                     "Root contained by B direction is CONTAINED_BY | FOLLOWING");
-            assertTrueWpt((rootToB & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_FOLLOWING) != 0,
+            assertTrueWpt((rootToB & io.github.bulixengine.web.Node.DOCUMENT_POSITION_FOLLOWING) != 0,
                     "B follows root");
 
             short bToRoot = b.compareDocumentPosition(root);
-            assertTrueWpt((bToRoot & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_CONTAINS) != 0,
+            assertTrueWpt((bToRoot & io.github.bulixengine.web.Node.DOCUMENT_POSITION_CONTAINS) != 0,
                     "B contains root direction is CONTAINS | PRECEDING");
-            assertTrueWpt((bToRoot & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_PRECEDING) != 0,
+            assertTrueWpt((bToRoot & io.github.bulixengine.web.Node.DOCUMENT_POSITION_PRECEDING) != 0,
                     "Root precedes B");
         });
 
         test("Sibling order", () -> {
             short aToC = a.compareDocumentPosition(c);
-            assertTrueWpt((aToC & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_FOLLOWING) != 0, "C follows A");
+            assertTrueWpt((aToC & io.github.bulixengine.web.Node.DOCUMENT_POSITION_FOLLOWING) != 0, "C follows A");
             short cToA = c.compareDocumentPosition(a);
-            assertTrueWpt((cToA & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_PRECEDING) != 0, "A precedes C");
+            assertTrueWpt((cToA & io.github.bulixengine.web.Node.DOCUMENT_POSITION_PRECEDING) != 0, "A precedes C");
         });
     }
 
@@ -404,11 +404,11 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "cloneNode shallow vs deep duplication and attribute/content copy"
     )
     public void testNodeCloneNode() {
-        io.github.bulixengine.core.dom.node.HtmlElement parent = new io.github.bulixengine.core.dom.node.HtmlElement("div");
+        io.github.bulixengine.core.dom.node.HtmlElement parent = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
         parent.setAttribute("id", "main");
         parent.setAttribute("data-test", "val");
 
-        io.github.bulixengine.core.dom.node.HtmlElement child = new io.github.bulixengine.core.dom.node.HtmlElement("span");
+        io.github.bulixengine.core.dom.node.HtmlElement child = io.github.bulixengine.core.dom.node.HtmlElement.create("span");
         child.setTextContent("inner");
         parent.appendChild(child);
 
@@ -424,7 +424,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         test("Deep clone copies children recursively", () -> {
             io.github.bulixengine.core.dom.node.HtmlNode deep = parent.cloneNode(true);
             assertEqualsWpt(1, deep.getChildNodes().getLength(), "Child cloned in deep clone");
-            io.github.bulixengine.api.dom.Node clonedChild = deep.getFirstChild();
+            io.github.bulixengine.web.Node clonedChild = deep.getFirstChild();
             assertTrueWpt(clonedChild != child, "Child is a new object instance");
             assertEqualsWpt("inner", clonedChild.getTextContent(), "Child text content preserved");
             assertEqualsWpt(deep, clonedChild.getParentNode(), "Cloned child points to cloned parent");
@@ -439,8 +439,8 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "textContent getter and setter on Elements, Text, and Comments"
     )
     public void testNodeTextContent() {
-        io.github.bulixengine.core.dom.node.HtmlElement div = new io.github.bulixengine.core.dom.node.HtmlElement("div");
-        io.github.bulixengine.core.dom.node.HtmlElement p = new io.github.bulixengine.core.dom.node.HtmlElement("p");
+        io.github.bulixengine.core.dom.node.HtmlElement div = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+        io.github.bulixengine.core.dom.node.HtmlElement p = io.github.bulixengine.core.dom.node.HtmlElement.create("p");
         HtmlText t1 = new HtmlText("Hello ");
         HtmlText t2 = new HtmlText("World");
         io.github.bulixengine.core.dom.node.HtmlDocument.HtmlComment comment = new io.github.bulixengine.core.dom.node.HtmlDocument.HtmlComment("a comment");
@@ -458,7 +458,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         test("textContent setter replaces all children with single Text node", () -> {
             div.setTextContent("New Content");
             assertEqualsWpt(1, div.getChildNodes().getLength(), "Replaced with single text node");
-            assertTrueWpt(div.getFirstChild() instanceof io.github.bulixengine.api.dom.DOMNodes.Text, "Child is a Text node");
+            assertTrueWpt(div.getFirstChild() instanceof io.github.bulixengine.web.Text, "Child is a Text node");
             assertEqualsWpt("New Content", div.getTextContent(), "New content reflected");
         });
     }
@@ -471,10 +471,10 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "ChildNode methods: remove, before, after, replaceWith"
     )
     public void testChildNode() {
-        io.github.bulixengine.core.dom.node.HtmlElement parent = new io.github.bulixengine.core.dom.node.HtmlElement("ul");
-        io.github.bulixengine.core.dom.node.HtmlElement item1 = new io.github.bulixengine.core.dom.node.HtmlElement("li");
-        io.github.bulixengine.core.dom.node.HtmlElement item2 = new io.github.bulixengine.core.dom.node.HtmlElement("li");
-        io.github.bulixengine.core.dom.node.HtmlElement item3 = new io.github.bulixengine.core.dom.node.HtmlElement("li");
+        io.github.bulixengine.core.dom.node.HtmlElement parent = io.github.bulixengine.core.dom.node.HtmlElement.create("ul");
+        io.github.bulixengine.core.dom.node.HtmlElement item1 = io.github.bulixengine.core.dom.node.HtmlElement.create("li");
+        io.github.bulixengine.core.dom.node.HtmlElement item2 = io.github.bulixengine.core.dom.node.HtmlElement.create("li");
+        io.github.bulixengine.core.dom.node.HtmlElement item3 = io.github.bulixengine.core.dom.node.HtmlElement.create("li");
 
         parent.appendChild(item1);
         parent.appendChild(item2);
@@ -489,20 +489,20 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         });
 
         test("before() inserts node before this node", () -> {
-            io.github.bulixengine.core.dom.node.HtmlElement itemNew = new io.github.bulixengine.core.dom.node.HtmlElement("li");
+            io.github.bulixengine.core.dom.node.HtmlElement itemNew = io.github.bulixengine.core.dom.node.HtmlElement.create("li");
             item3.before(itemNew);
             assertEqualsWpt(3, parent.getChildNodes().getLength(), "Length after before()");
             assertEqualsWpt(itemNew, item3.getPreviousSibling(), "itemNew is previous sibling of item3");
         });
 
         test("after() inserts node after this node", () -> {
-            io.github.bulixengine.core.dom.node.HtmlElement itemAfter = new io.github.bulixengine.core.dom.node.HtmlElement("li");
+            io.github.bulixengine.core.dom.node.HtmlElement itemAfter = io.github.bulixengine.core.dom.node.HtmlElement.create("li");
             item1.after(itemAfter);
             assertEqualsWpt(itemAfter, item1.getNextSibling(), "itemAfter is next sibling of item1");
         });
 
         test("replaceWith() replaces this node with target nodes", () -> {
-            io.github.bulixengine.core.dom.node.HtmlElement itemRepl = new io.github.bulixengine.core.dom.node.HtmlElement("li");
+            io.github.bulixengine.core.dom.node.HtmlElement itemRepl = io.github.bulixengine.core.dom.node.HtmlElement.create("li");
             item1.replaceWith(itemRepl);
             assertEqualsWpt(itemRepl, parent.getFirstChild(), "itemRepl replaced item1");
             assertEqualsWpt(null, item1.getParentNode(), "item1 is unlinked");
@@ -517,9 +517,9 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "ParentNode methods: append, prepend, replaceChildren, children collection"
     )
     public void testParentNode() {
-        io.github.bulixengine.core.dom.node.HtmlElement container = new io.github.bulixengine.core.dom.node.HtmlElement("div");
-        io.github.bulixengine.core.dom.node.HtmlElement el1 = new io.github.bulixengine.core.dom.node.HtmlElement("p");
-        io.github.bulixengine.core.dom.node.HtmlElement el2 = new io.github.bulixengine.core.dom.node.HtmlElement("span");
+        io.github.bulixengine.core.dom.node.HtmlElement container = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+        io.github.bulixengine.core.dom.node.HtmlElement el1 = io.github.bulixengine.core.dom.node.HtmlElement.create("p");
+        io.github.bulixengine.core.dom.node.HtmlElement el2 = io.github.bulixengine.core.dom.node.HtmlElement.create("span");
 
         test("append() adds multiple nodes at end", () -> {
             container.append(el1, el2);
@@ -529,22 +529,22 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         });
 
         test("prepend() adds nodes at beginning", () -> {
-            io.github.bulixengine.core.dom.node.HtmlElement el0 = new io.github.bulixengine.core.dom.node.HtmlElement("h1");
+            io.github.bulixengine.core.dom.node.HtmlElement el0 = io.github.bulixengine.core.dom.node.HtmlElement.create("h1");
             container.prepend(el0);
             assertEqualsWpt(3, container.getChildElementCount(), "Three element children");
             assertEqualsWpt(el0, container.getFirstElementChild(), "el0 is now first element child");
         });
 
         test("children HTMLCollection is live", () -> {
-            io.github.bulixengine.api.dom.DOMCollections.HTMLCollection children = container.getChildren();
+            io.github.bulixengine.web.HTMLCollection children = container.getChildren();
             assertEqualsWpt(3, children.getLength(), "Initial live collection count");
-            io.github.bulixengine.core.dom.node.HtmlElement extra = new io.github.bulixengine.core.dom.node.HtmlElement("footer");
+            io.github.bulixengine.core.dom.node.HtmlElement extra = io.github.bulixengine.core.dom.node.HtmlElement.create("footer");
             container.appendChild(extra);
             assertEqualsWpt(4, children.getLength(), "Live collection reflects appended element");
         });
 
         test("replaceChildren() replaces all children", () -> {
-            io.github.bulixengine.core.dom.node.HtmlElement only = new io.github.bulixengine.core.dom.node.HtmlElement("main");
+            io.github.bulixengine.core.dom.node.HtmlElement only = io.github.bulixengine.core.dom.node.HtmlElement.create("main");
             container.replaceChildren(only);
             assertEqualsWpt(1, container.getChildElementCount(), "One element child after replaceChildren");
             assertEqualsWpt(only, container.getFirstElementChild(), "Only child is 'only'");
@@ -559,8 +559,8 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "DOMTokenList operations and whitespace validation"
     )
     public void testElementClassList() {
-        io.github.bulixengine.core.dom.node.HtmlElement el = new io.github.bulixengine.core.dom.node.HtmlElement("div");
-        io.github.bulixengine.api.dom.DOMCollections.DOMTokenList list = el.getClassList();
+        io.github.bulixengine.core.dom.node.HtmlElement el = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+        io.github.bulixengine.web.DOMTokenList list = el.getClassList();
 
         test("classList reflects class attribute", () -> {
             el.setAttribute("class", "alpha beta");
@@ -613,8 +613,8 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "CSSStyleDeclaration bidirectional sync with style attribute"
     )
     public void testElementStyle() {
-        io.github.bulixengine.core.dom.node.HtmlElement el = new io.github.bulixengine.core.dom.node.HtmlElement("div");
-        io.github.bulixengine.api.dom.CSSStyleDeclaration style = el.getStyle();
+        io.github.bulixengine.core.dom.node.HtmlElement el = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+        io.github.bulixengine.web.CSSStyleDeclaration style = el.getStyle();
 
         test("style reflects initial attribute", () -> {
             el.setAttribute("style", "color: red; font-size: 14px;");
@@ -649,11 +649,11 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "Element.matches, closest, and querySelector"
     )
     public void testElementMatches() {
-        io.github.bulixengine.core.dom.node.HtmlElement container = new io.github.bulixengine.core.dom.node.HtmlElement("div");
+        io.github.bulixengine.core.dom.node.HtmlElement container = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
         container.setAttribute("class", "card active");
         container.setAttribute("id", "c1");
 
-        io.github.bulixengine.core.dom.node.HtmlElement btn = new io.github.bulixengine.core.dom.node.HtmlElement("button");
+        io.github.bulixengine.core.dom.node.HtmlElement btn = io.github.bulixengine.core.dom.node.HtmlElement.create("button");
         btn.setAttribute("class", "btn primary");
         container.appendChild(btn);
 
@@ -684,9 +684,9 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
     )
     public void testDocumentGetElementById() {
         io.github.bulixengine.core.dom.node.HtmlDocument doc = new io.github.bulixengine.core.dom.node.HtmlDocument();
-        io.github.bulixengine.core.dom.node.HtmlElement html = new io.github.bulixengine.core.dom.node.HtmlElement("html");
-        io.github.bulixengine.core.dom.node.HtmlElement body = new io.github.bulixengine.core.dom.node.HtmlElement("body");
-        io.github.bulixengine.core.dom.node.HtmlElement target = new io.github.bulixengine.core.dom.node.HtmlElement("section");
+        io.github.bulixengine.core.dom.node.HtmlElement html = io.github.bulixengine.core.dom.node.HtmlElement.create("html");
+        io.github.bulixengine.core.dom.node.HtmlElement body = io.github.bulixengine.core.dom.node.HtmlElement.create("body");
+        io.github.bulixengine.core.dom.node.HtmlElement target = io.github.bulixengine.core.dom.node.HtmlElement.create("section");
         target.setAttribute("id", "special");
 
         doc.appendChild(html);
@@ -721,15 +721,16 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             description = "MutationObserver childList, attributes, characterData, and subtree observation"
     )
     public void testMutationObserver() {
-        io.github.bulixengine.core.dom.node.HtmlElement root = new io.github.bulixengine.core.dom.node.HtmlElement("div");
-        NodeBuild.bindDocument(root, new io.github.bulixengine.core.dom.node.HtmlDocument());
-        java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
+        io.github.bulixengine.core.dom.node.HtmlElement root = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+        io.github.bulixengine.core.dom.node.HtmlDocument doc = new io.github.bulixengine.core.dom.node.HtmlDocument();
+        NodeBuild.bindDocument(root, doc);
+        java.util.List<io.github.bulixengine.web.MutationRecord> received = new java.util.ArrayList<>();
 
-        io.github.bulixengine.api.dom.MutationObserver observer = io.github.bulixengine.api.dom.MutationObserver.create(
+        io.github.bulixengine.web.MutationObserver observer = doc.getDefaultView().newMutationObserver(
                 (records, obs) -> received.addAll(records)
         );
 
-        observer.observe(root, io.github.bulixengine.api.dom.MutationObserver.Init.builder()
+        observer.observe(root, io.github.bulixengine.web.MutationObserverInit.builder()
                 .childList(true)
                 .attributes(true)
                 .attributeOldValue(true)
@@ -738,17 +739,17 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
                 .build());
 
         test("childList mutations recorded on append and remove", () -> {
-            io.github.bulixengine.core.dom.node.HtmlElement item = new io.github.bulixengine.core.dom.node.HtmlElement("p");
+            io.github.bulixengine.core.dom.node.HtmlElement item = io.github.bulixengine.core.dom.node.HtmlElement.create("p");
             root.appendChild(item);
 
-            java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> records = observer.takeRecords();
+            java.util.List<io.github.bulixengine.web.MutationRecord> records = observer.takeRecords();
             assertEqualsWpt(1, records.size(), "One mutation record for append");
             assertEqualsWpt("childList", records.get(0).getType(), "Type is childList");
             assertEqualsWpt(1, records.get(0).getAddedNodes().getLength(), "One added node");
             assertEqualsWpt(item, records.get(0).getAddedNodes().item(0), "Added node is item");
 
             root.removeChild(item);
-            java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> removeRecords = observer.takeRecords();
+            java.util.List<io.github.bulixengine.web.MutationRecord> removeRecords = observer.takeRecords();
             assertEqualsWpt(1, removeRecords.size(), "One mutation record for remove");
             assertEqualsWpt(1, removeRecords.get(0).getRemovedNodes().getLength(), "One removed node");
         });
@@ -757,7 +758,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             root.setAttribute("title", "initial");
             root.setAttribute("title", "updated");
 
-            java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> attrRecords = observer.takeRecords();
+            java.util.List<io.github.bulixengine.web.MutationRecord> attrRecords = observer.takeRecords();
             assertEqualsWpt(2, attrRecords.size(), "Two attribute records");
             assertEqualsWpt("attributes", attrRecords.get(1).getType(), "Type is attributes");
             assertEqualsWpt("title", attrRecords.get(1).getAttributeName(), "Attribute is title");
@@ -770,15 +771,15 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             observer.takeRecords(); // clear childList
 
             text.setData("changed");
-            java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> charRecords = observer.takeRecords();
+            java.util.List<io.github.bulixengine.web.MutationRecord> charRecords = observer.takeRecords();
             assertEqualsWpt(1, charRecords.size(), "One characterData record");
             assertEqualsWpt("characterData", charRecords.get(0).getType(), "Type is characterData");
         });
 
         test("disconnect stops observation", () -> {
             observer.disconnect();
-            root.appendChild(new io.github.bulixengine.core.dom.node.HtmlElement("span"));
-            java.util.List<io.github.bulixengine.api.dom.MutationObserver.Record> postDisconnect = observer.takeRecords();
+            root.appendChild(io.github.bulixengine.core.dom.node.HtmlElement.create("span"));
+            java.util.List<io.github.bulixengine.web.MutationRecord> postDisconnect = observer.takeRecords();
             assertEqualsWpt(0, postDisconnect.size(), "No records after disconnect");
         });
     }
@@ -792,9 +793,9 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
     )
     public void testEventTargetAddEventListener() {
         test("addEventListener and removeEventListener basic lifecycle", () -> {
-            io.github.bulixengine.core.dom.node.HtmlElement target = new io.github.bulixengine.core.dom.node.HtmlElement("div");
+            io.github.bulixengine.core.dom.node.HtmlElement target = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
             java.util.concurrent.atomic.AtomicInteger count = new java.util.concurrent.atomic.AtomicInteger(0);
-            io.github.bulixengine.api.event.EventListener listener = ev -> count.incrementAndGet();
+            io.github.bulixengine.web.EventListener listener = ev -> count.incrementAndGet();
 
             target.addEventListener("custom", listener);
             target.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreEvent("custom", false, false));
@@ -806,9 +807,9 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         });
 
         test("duplicate listeners with same type, callback and capture are ignored", () -> {
-            io.github.bulixengine.core.dom.node.HtmlElement target = new io.github.bulixengine.core.dom.node.HtmlElement("div");
+            io.github.bulixengine.core.dom.node.HtmlElement target = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
             java.util.concurrent.atomic.AtomicInteger count = new java.util.concurrent.atomic.AtomicInteger(0);
-            io.github.bulixengine.api.event.EventListener listener = ev -> count.incrementAndGet();
+            io.github.bulixengine.web.EventListener listener = ev -> count.incrementAndGet();
 
             target.addEventListener("click", listener);
             target.addEventListener("click", listener); // duplicate
@@ -827,15 +828,15 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
     )
     public void testEventDispatchOrder() {
         test("3-phase dispatch: CAPTURING -> AT_TARGET -> BUBBLING", () -> {
-            io.github.bulixengine.core.dom.node.HtmlElement parent = new io.github.bulixengine.core.dom.node.HtmlElement("div");
-            io.github.bulixengine.core.dom.node.HtmlElement child = new io.github.bulixengine.core.dom.node.HtmlElement("span");
+            io.github.bulixengine.core.dom.node.HtmlElement parent = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+            io.github.bulixengine.core.dom.node.HtmlElement child = io.github.bulixengine.core.dom.node.HtmlElement.create("span");
             parent.appendChild(child);
 
             java.util.List<String> phases = new java.util.ArrayList<>();
             parent.addEventListener("test", ev -> phases.add("parent:capture"),
-                    io.github.bulixengine.api.event.AddEventListenerOptions.builder().capture(true).build());
+                    io.github.bulixengine.web.AddEventListenerOptions.builder().capture(true).build());
             parent.addEventListener("test", ev -> phases.add("parent:bubble"),
-                    io.github.bulixengine.api.event.AddEventListenerOptions.builder().capture(false).build());
+                    io.github.bulixengine.web.AddEventListenerOptions.builder().capture(false).build());
             child.addEventListener("test", ev -> phases.add("child:target"));
 
             child.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreEvent("test", true, true));
@@ -854,7 +855,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
     )
     public void testEventStopImmediatePropagation() {
         test("stopImmediatePropagation prevents further listener invocations on same target", () -> {
-            io.github.bulixengine.core.dom.node.HtmlElement target = new io.github.bulixengine.core.dom.node.HtmlElement("button");
+            io.github.bulixengine.core.dom.node.HtmlElement target = io.github.bulixengine.core.dom.node.HtmlElement.create("button");
             java.util.List<String> called = new java.util.ArrayList<>();
 
             target.addEventListener("click", ev -> {

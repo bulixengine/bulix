@@ -189,9 +189,9 @@ class MulticolOracleTest {
         int n = kids.size();
         switch (rnd.nextInt(7)) {
             case 0 -> {
-                HtmlElement p = new HtmlElement("p");
+                HtmlElement p = HtmlElement.create("p");
                 for (int i = 0, k = 1 + rnd.nextInt(4); i < k; i++) {
-                    if (i > 0) p.appendChild(new HtmlElement("br"));
+                    if (i > 0) p.appendChild(HtmlElement.create("br"));
                     p.appendChild(new HtmlText("n" + i));
                 }
                 int at = rnd.nextInt(n + 1);
@@ -221,7 +221,7 @@ class MulticolOracleTest {
             case 4 -> { // 子孫の文字の行を増やす
                 HtmlNode p = firstParagraph(m);
                 if (p == null) return "lines-none";
-                p.appendChild(new HtmlElement("br"));
+                p.appendChild(HtmlElement.create("br"));
                 p.appendChild(new HtmlText("x"));
                 return "lines+";
             }

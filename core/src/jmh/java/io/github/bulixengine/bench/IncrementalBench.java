@@ -54,7 +54,7 @@ public class IncrementalBench {
     /** 真ん中に 1 行を挿入して、すぐ削除する（挿入 + 削除で 2 回の更新。1 回あたりは半分）。 */
     @Benchmark
     public Object insertAndRemoveRow() {
-        HtmlNode added = new HtmlElement("li");
+        HtmlNode added = HtmlElement.create("li");
         added.updateTextContent("inserted row " + n++);
         list.insertBefore(added, row);
         view.ui().flushInvalidation();

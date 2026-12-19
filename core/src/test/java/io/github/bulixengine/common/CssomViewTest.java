@@ -1,10 +1,14 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.dom.DOMException;
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.IntersectionObserver;
-import io.github.bulixengine.api.dom.ResizeObserver;
+import io.github.bulixengine.web.ResizeObserverEntry;
+import io.github.bulixengine.web.IntersectionObserverEntry;
+import io.github.bulixengine.web.HTMLElement;
+
+import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.IntersectionObserver;
+import io.github.bulixengine.web.ResizeObserver;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
@@ -81,8 +85,8 @@ public class CssomViewTest {
         Element a = page.el("a");
         assertEquals(new DOMRect(10, 10, 114, 64), a.getBoundingClientRect());
         assertEquals(List.of(a.getBoundingClientRect()), a.getClientRects());
-        assertEquals(114, a.getOffsetWidth());
-        assertEquals(64, a.getOffsetHeight());
+        assertEquals(114, ((HTMLElement) a).getOffsetWidth());
+        assertEquals(64, ((HTMLElement) a).getOffsetHeight());
         assertEquals(110, a.getClientWidth());
         assertEquals(60, a.getClientHeight());
         assertEquals(2, a.getClientLeft());
@@ -96,20 +100,20 @@ public class CssomViewTest {
         Page page = new Page(BOX_HTML);
         Element c = page.el("c");
         Element p = page.el("p");
-        assertSame(p, c.getOffsetParent());
-        assertEquals(7, c.getOffsetLeft());
-        assertEquals(9, c.getOffsetTop());
-        assertNull(page.el("a").getOffsetParent());
-        assertEquals(10, page.el("a").getOffsetLeft());
+        assertSame(p, ((HTMLElement) c).getOffsetParent());
+        assertEquals(7, ((HTMLElement) c).getOffsetLeft());
+        assertEquals(9, ((HTMLElement) c).getOffsetTop());
+        assertNull(((HTMLElement) page.el("a")).getOffsetParent());
+        assertEquals(10, ((HTMLElement) page.el("a")).getOffsetLeft());
     }
 
     @Test
     public void unlaidOutElementsReadZero() {
         Page page = new Page("<html><body><div id=\"n\" style=\"display:none\">x</div></body></html>");
         Element n = page.el("n");
-        assertEquals(DOMRect.EMPTY, n.getBoundingClientRect());
+        assertEquals(new DOMRect(), n.getBoundingClientRect());
         assertTrue(n.getClientRects().isEmpty());
-        assertEquals(0, n.getOffsetWidth());
+        assertEquals(0, ((HTMLElement) n).getOffsetWidth());
         assertEquals(0, n.getScrollHeight());
     }
 
@@ -133,11 +137,11 @@ public class CssomViewTest {
         assertEquals(300, s.getScrollHeight());
         assertEquals(100, s.getClientHeight());
         assertEquals(0f, s.getScrollTop());
-        float rowY = page.el("r2").getBoundingClientRect().y();
+        float rowY = (float) page.el("r2").getBoundingClientRect().getY();
 
         s.setScrollTop(45.5f);
         assertEquals(45.5f, s.getScrollTop(), "小数のスクロール位置を保つ");
-        assertEquals(rowY - 45.5f, page.el("r2").getBoundingClientRect().y(), 0.001f);
+        assertEquals(rowY - 45.5f, page.el("r2").getBoundingClientRect().getY(), 0.001f);
 
         s.setScrollTop(9999);
         assertEquals(200f, s.getScrollTop(), "最大値に丸める");
@@ -165,26 +169,26 @@ public class CssomViewTest {
         page.el("s").setScrollTop(0);
         page.el("r3").scrollIntoView();
         assertEquals(90f, page.el("s").getScrollTop());
-        assertEquals(page.el("s").getBoundingClientRect().y(), page.el("r3").getBoundingClientRect().y(), 0.001f);
+        assertEquals(page.el("s").getBoundingClientRect().getY(), page.el("r3").getBoundingClientRect().getY(), 0.001f);
     }
 
     @Test
     public void intersectionObserverFollowsScrolling() {
         Page page = new Page(SCROLL_HTML);
-        List<IntersectionObserver.Entry> seen = new ArrayList<>();
-        IntersectionObserver observer = new IntersectionObserver(seen::addAll);
+        List<IntersectionObserverEntry> seen = new ArrayList<>();
+        IntersectionObserver observer = page.live.window().newIntersectionObserver((entries, o) -> seen.addAll(entries));
         observer.observe(page.el("r0"));
         observer.observe(page.el("r9"));
         page.reposition();
         assertEquals(2, seen.size(), "最初の評価で両方が通知される");
-        assertTrue(seen.stream().anyMatch(e -> e.target() == page.el("r0") && e.isIntersecting()));
-        assertTrue(seen.stream().anyMatch(e -> e.target() == page.el("r9") && !e.isIntersecting()));
+        assertTrue(seen.stream().anyMatch(e -> e.getTarget() == page.el("r0") && e.isIntersecting()));
+        assertTrue(seen.stream().anyMatch(e -> e.getTarget() == page.el("r9") && !e.isIntersecting()));
 
         seen.clear();
         page.el("s").setScrollTop(9999);
         assertEquals(2, seen.size(), "r0 は外へ、r9 は中へ");
-        assertTrue(seen.stream().anyMatch(e -> e.target() == page.el("r9") && e.isIntersecting() && e.intersectionRatio() == 1f));
-        assertTrue(seen.stream().anyMatch(e -> e.target() == page.el("r0") && !e.isIntersecting()));
+        assertTrue(seen.stream().anyMatch(e -> e.getTarget() == page.el("r9") && e.isIntersecting() && e.getIntersectionRatio() == 1));
+        assertTrue(seen.stream().anyMatch(e -> e.getTarget() == page.el("r0") && !e.isIntersecting()));
 
         seen.clear();
         page.reposition();
@@ -197,12 +201,12 @@ public class CssomViewTest {
     @Test
     public void resizeObserverReportsContentBox() {
         Page page = new Page(BOX_HTML);
-        List<ResizeObserver.Entry> seen = new ArrayList<>();
-        ResizeObserver observer = new ResizeObserver(seen::addAll);
+        List<ResizeObserverEntry> seen = new ArrayList<>();
+        ResizeObserver observer = page.live.window().newResizeObserver((entries, o) -> seen.addAll(entries));
         observer.observe(page.el("a"));
         page.layout();
         assertEquals(1, seen.size());
-        assertEquals(new DOMRect(5, 5, 100, 50), seen.get(0).contentRect());
+        assertEquals(new DOMRect(5, 5, 100, 50), seen.get(0).getContentRect());
 
         seen.clear();
         page.layout();
@@ -211,14 +215,14 @@ public class CssomViewTest {
         page.el("a").setAttribute("style", "width: 140px");
         page.layout();
         assertEquals(1, seen.size());
-        assertEquals(140f, seen.get(0).contentRect().width());
+        assertEquals(140f, seen.get(0).getContentRect().getWidth());
         observer.disconnect();
     }
 
     @Test
     public void computedStyleIsReadOnlyAndUsesUsedValues() {
         Page page = new Page(BOX_HTML);
-        var style = page.live.getComputedStyle(page.el("a"));
+        var style = page.live.getDefaultView().getComputedStyle(page.el("a"));
         assertEquals("100px", style.getPropertyValue("width"));
         assertEquals("50px", style.getPropertyValue("height"));
         assertEquals("5px", style.getPropertyValue("padding-top"));
@@ -231,7 +235,7 @@ public class CssomViewTest {
     @Test
     public void computedStyleHidesUnsupportedDeclarations() {
         Page page = new Page("<html><body><div id=\"a\" style=\"no-such-property: 1px; --x: 2px; color: red\">x</div></body></html>");
-        var style = page.live.getComputedStyle(page.el("a"));
+        var style = page.live.getDefaultView().getComputedStyle(page.el("a"));
         assertEquals("", style.getPropertyValue("no-such-property"));
         assertEquals("2px", style.getPropertyValue("--x").strip());
         assertEquals("rgb(255, 0, 0)", style.getPropertyValue("color"));
@@ -251,14 +255,14 @@ public class CssomViewTest {
         var a = page.el("a");
         // 箱 (10, 0, 100×50) を中心 (60, 25) で 90° 回すと (35, -25, 50×100)。親が原点 (0, 0) で 2 倍にすると (70, -50, 100×200)
         var r = a.getBoundingClientRect();
-        assertEquals(70f, r.x(), 0.01f);
-        assertEquals(-50f, r.y(), 0.01f);
-        assertEquals(100f, r.width(), 0.01f);
-        assertEquals(200f, r.height(), 0.01f);
+        assertEquals(70f, r.getX(), 0.01f);
+        assertEquals(-50f, r.getY(), 0.01f);
+        assertEquals(100f, r.getWidth(), 0.01f);
+        assertEquals(200f, r.getHeight(), 0.01f);
         assertEquals(List.of(r), a.getClientRects());
-        assertEquals(100, a.getOffsetWidth(), "offsetWidth は変形を含めない");
+        assertEquals(100, ((HTMLElement) a).getOffsetWidth(), "offsetWidth は変形を含めない");
         var p = page.el("p").getBoundingClientRect();
-        assertEquals(400f, p.width(), 0.01f);
+        assertEquals(400f, p.getWidth(), 0.01f);
     }
 
     /**
@@ -269,7 +273,7 @@ public class CssomViewTest {
     @Test
     public void computedStyleListsEveryLonghandWithItsValue() {
         Page page = new Page("<html><body><div id=\"a\" style=\"transition: transform 300ms ease, opacity 1s linear 50ms\">x</div></body></html>");
-        var style = page.live.getComputedStyle(page.el("a"));
+        var style = page.live.getDefaultView().getComputedStyle(page.el("a"));
         java.util.List<String> names = new java.util.ArrayList<>();
         for (int i = 0; i < style.getLength(); i++) if (!style.item(i).startsWith("--")) names.add(style.item(i));
         assertEquals(new java.util.TreeSet<>(io.github.bulixengine.core.css.PropertyRegistry.allLonghands()), new java.util.TreeSet<>(names));
@@ -287,11 +291,11 @@ public class CssomViewTest {
     @Test
     public void viewportAndMediaQueries() {
         Page page = new Page(BOX_HTML);
-        assertEquals(W, page.live.getInnerWidth());
-        assertEquals(H, page.live.getInnerHeight());
-        assertTrue(page.live.matchMedia("(min-width: 500px)").matches());
-        assertFalse(page.live.matchMedia("(max-width: 300px)").matches());
-        assertEquals("(min-width: 500px)", page.live.matchMedia("(min-width: 500px)").media());
+        assertEquals(W, page.live.getDefaultView().getInnerWidth());
+        assertEquals(H, page.live.getDefaultView().getInnerHeight());
+        assertTrue(page.live.getDefaultView().matchMedia("(min-width: 500px)").isMatches());
+        assertFalse(page.live.getDefaultView().matchMedia("(max-width: 300px)").isMatches());
+        assertEquals("(min-width: 500px)", page.live.getDefaultView().matchMedia("(min-width: 500px)").getMedia());
     }
 
     @Test
@@ -299,8 +303,8 @@ public class CssomViewTest {
         UiDocumentCompiler compiler = new UiDocumentCompiler();
         Document doc = compiler.parseDocument(BOX_HTML, "", W, H);
         Element a = (Element) ((HtmlDocument) doc.root).getElementById("a");
-        assertEquals(0, a.getOffsetWidth());
-        assertEquals(DOMRect.EMPTY, a.getBoundingClientRect());
-        assertEquals(0, ((HtmlDocument) doc.root).getInnerWidth());
+        assertEquals(0, ((HTMLElement) a).getOffsetWidth());
+        assertEquals(new DOMRect(), a.getBoundingClientRect());
+        assertEquals(0, ((HtmlDocument) doc.root).window().getInnerWidth());
     }
 }

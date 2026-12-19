@@ -1,7 +1,9 @@
 package io.github.bulixengine.core.dom;
 
+import io.github.bulixengine.web.MutationObserverInit;
+import io.github.bulixengine.web.MutationRecord;
 import io.github.bulixengine.core.dom.node.MutationObserverManager;
-import io.github.bulixengine.api.dom.MutationObserver;
+import io.github.bulixengine.web.MutationObserver;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import org.junit.jupiter.api.Test;
@@ -12,20 +14,11 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** MutationObserver が Document 単位に閉じ、static 状態を持たないことの検証。 */
+/** MutationObserver が Document 単位に閉じ、static 状態を持たないことの検証（生成は文書の Window の {@code newMutationObserver}。M6f-3A）。 */
 public class MutationObserverScopeTest {
 
-    /**
-     * API の {@code MutationObserver.create} は実行時（{@code EngineContext} の読み込み）が実装を結ぶ。単独で走らせても、ほかの試験が先に読み込んだ
-     * かどうかに依らないように、ここで実行時を読み込む（以前は実行の振り分けで先に走ると落ちた）。
-     */
-    @org.junit.jupiter.api.BeforeAll
-    static void loadRuntime() {
-        io.github.bulixengine.core.EngineContext.global();
-    }
-
-    private static MutationObserver.Init attrs() {
-        return MutationObserver.Init.builder().attributes(true).subtree(true).build();
+    private static MutationObserverInit attrs() {
+        return MutationObserverInit.builder().attributes(true).subtree(true).build();
     }
 
     @Test
@@ -37,7 +30,7 @@ public class MutationObserverScopeTest {
         a.appendChild(ea);
         b.appendChild(eb);
 
-        MutationObserver obsA = MutationObserver.create((r, o) -> {});
+        MutationObserver obsA = a.getDefaultView().newMutationObserver((r, o) -> {});
         obsA.observe(a, attrs());
 
         eb.setAttribute("x", "1");
@@ -51,15 +44,15 @@ public class MutationObserverScopeTest {
         HtmlDocument doc = new HtmlDocument();
         HtmlElement e = (HtmlElement) doc.createElement("div");
         doc.appendChild(e);
-        List<MutationObserver.Record> got = new ArrayList<>();
-        MutationObserver obs = MutationObserver.create((r, o) -> got.addAll(r));
+        List<MutationRecord> got = new ArrayList<>();
+        MutationObserver obs = doc.getDefaultView().newMutationObserver((r, o) -> got.addAll(r));
         obs.observe(doc, attrs());
         assertEquals(1, doc.mutationObservers().size());
 
         obs.disconnect();
         assertTrue(doc.mutationObservers().isEmpty());
 
-        MutationObserver obs2 = MutationObserver.create((r, o) -> {});
+        MutationObserver obs2 = doc.getDefaultView().newMutationObserver((r, o) -> {});
         obs2.observe(doc, attrs());
         MutationObserverManager.clearAll(doc);
         assertTrue(doc.mutationObservers().isEmpty());
@@ -71,7 +64,7 @@ public class MutationObserverScopeTest {
     @Test
     public void unobservedObserverIsNotRegisteredAnywhere() {
         HtmlDocument doc = new HtmlDocument();
-        MutationObserver.create((r, o) -> {});
+        doc.getDefaultView().newMutationObserver((r, o) -> {});
         assertTrue(doc.mutationObservers().isEmpty());
     }
 }

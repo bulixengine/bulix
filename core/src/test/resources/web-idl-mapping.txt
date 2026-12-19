@@ -1,0 +1,659 @@
+# Web IDL と Java の対応表（PUBLIC_API_DESIGN の M6f-3A。WebIdlMappingTest が検査する）。
+# 形式: Java（型か 型#メンバー(引数の型)）| IDL | JS | 期待値 | 試験 | 差異（規約から外れる Java の表記の理由。無ければ -）
+AbortController | interface AbortController | x instanceof AbortController | Java の型がある | WindowEventsTest | -
+AbortController#abort() | AbortController.abort() | abortController.abort() | → undefined | WindowEventsTest | 省略できる引数・共用体の引数は多重定義で表す
+AbortController#abort(Object) | AbortController.abort() | abortController.abort(value) | → undefined | WindowEventsTest | 省略できる引数・共用体の引数は多重定義で表す
+AbortController#getSignal() | AbortController.signal | abortController.signal | → AbortSignal | WindowEventsTest | -
+AbortSignal | interface AbortSignal : EventTarget | x instanceof AbortSignal | Java の型が IDL の上位の型・mixin を実装する | EventContractTest | -
+AbortSignal#getReason() | AbortSignal.reason | abortSignal.reason | → any | WindowEventsTest | any は Object
+AbortSignal#isAborted() | AbortSignal.aborted | abortSignal.aborted | → boolean | WindowEventsTest | -
+AbortSignal#throwIfAborted() | AbortSignal.throwIfAborted() | abortSignal.throwIfAborted() | → undefined | WindowEventsTest | -
+AddEventListenerOptions | dictionary AddEventListenerOptions : EventListenerOptions | - | Java の型が IDL の上位の型・mixin を実装する | EventContractTest | -
+AddEventListenerOptions#<init>(boolean,boolean,boolean,AbortSignal) | new AddEventListenerOptions() | new AddEventListenerOptions(flag, flag2, flag22, signal) | 新しい AddEventListenerOptions | HoverTransitionTest | -
+AddEventListenerOptions#builder() | dictionary AddEventListenerOptions | { } | 空の組み立て口 | EventContractTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+AddEventListenerOptions#getSignal() | AddEventListenerOptions.signal | init.signal | → AbortSignal | EventContractTest | -
+AddEventListenerOptions#isOnce() | AddEventListenerOptions.once | init.once | → boolean | EventContractTest | -
+AddEventListenerOptions#isPassive() | AddEventListenerOptions.passive | init.passive | → boolean | EventContractTest | -
+AddEventListenerOptions#of(boolean) | dictionary AddEventListenerOptions | { capture: flag } | AddEventListenerOptions の値 | EventContractTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）；省略できる引数・共用体の引数は多重定義で表す
+AddEventListenerOptions#of(boolean,boolean) | dictionary AddEventListenerOptions | { capture: flag, passive: flag } | AddEventListenerOptions の値 | EventContractTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）；省略できる引数・共用体の引数は多重定義で表す
+AddEventListenerOptions$Builder | dictionary AddEventListenerOptions（辞書の字句） | - | Java の型がある | EventContractTest | IDL の辞書の字句 { capture, passive, once, signal } を Java で書く組み立て口（IDL に対応のメンバーは無い）
+AddEventListenerOptions$Builder#build() | dictionary AddEventListenerOptions | { … } | 組み立てた AddEventListenerOptions | EventContractTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+AddEventListenerOptions$Builder#capture(boolean) | dictionary AddEventListenerOptions | { capture: flag } | 同じ組み立て口（続けて書ける） | EventContractTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+AddEventListenerOptions$Builder#once(boolean) | dictionary AddEventListenerOptions | { once: flag } | 同じ組み立て口（続けて書ける） | EventContractTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+AddEventListenerOptions$Builder#passive(boolean) | dictionary AddEventListenerOptions | { passive: flag } | 同じ組み立て口（続けて書ける） | EventContractTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+AddEventListenerOptions$Builder#signal(AbortSignal) | dictionary AddEventListenerOptions | { signal: signal } | 同じ組み立て口（続けて書ける） | EventContractTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+CSSRule | interface CSSRule | x instanceof CSSRule | Java の型がある | ConstructedStyleSheetTest | -
+CSSRule#FONT_FACE_RULE | CSSRule.FONT_FACE_RULE | CSSRule.FONT_FACE_RULE | = 5 | IdlConstantsTest | -
+CSSRule#IMPORT_RULE | CSSRule.IMPORT_RULE | CSSRule.IMPORT_RULE | = 3 | IdlConstantsTest | -
+CSSRule#KEYFRAMES_RULE | CSSRule.KEYFRAMES_RULE | CSSRule.KEYFRAMES_RULE | = 7 | IdlConstantsTest | -
+CSSRule#KEYFRAME_RULE | CSSRule.KEYFRAME_RULE | CSSRule.KEYFRAME_RULE | = 8 | IdlConstantsTest | -
+CSSRule#MEDIA_RULE | CSSRule.MEDIA_RULE | CSSRule.MEDIA_RULE | = 4 | IdlConstantsTest | -
+CSSRule#NAMESPACE_RULE | CSSRule.NAMESPACE_RULE | CSSRule.NAMESPACE_RULE | = 10 | IdlConstantsTest | -
+CSSRule#PAGE_RULE | CSSRule.PAGE_RULE | CSSRule.PAGE_RULE | = 6 | IdlConstantsTest | -
+CSSRule#STYLE_RULE | CSSRule.STYLE_RULE | CSSRule.STYLE_RULE | = 1 | ConstructedStyleSheetTest | -
+CSSRule#SUPPORTS_RULE | CSSRule.SUPPORTS_RULE | CSSRule.SUPPORTS_RULE | = 12 | IdlConstantsTest | -
+CSSRule#getCssText() | CSSRule.cssText | cSSRule.cssText | → DOMString | TypedStyleTest | -
+CSSRule#getParentStyleSheet() | CSSRule.parentStyleSheet | cSSRule.parentStyleSheet | → CSSStyleSheet | ConstructedStyleSheetTest | -
+CSSRule#getType() | CSSRule.type | cSSRule.type | → unsigned short | ConstructedStyleSheetTest | -
+CSSRuleList | interface CSSRuleList | x instanceof CSSRuleList | Java の型がある | ConstructedStyleSheetTest | -
+CSSRuleList#getLength() | CSSRuleList.length | cSSRuleList.length | → long | ConstructedStyleSheetTest | -
+CSSRuleList#item(int) | CSSRuleList.item() | cSSRuleList.item(n) | → CSSRule | ConstructedStyleSheetTest | -
+CSSStyleDeclaration | interface CSSStyleDeclaration | x instanceof CSSStyleDeclaration | Java の型がある | ConstructedStyleSheetTest | -
+CSSStyleDeclaration#getCssText() | CSSStyleDeclaration.cssText | cSSStyleDeclaration.cssText | → DOMString | CssValueStrictnessTest | -
+CSSStyleDeclaration#getLength() | CSSStyleDeclaration.length | cSSStyleDeclaration.length | → long | CssValueStrictnessTest | -
+CSSStyleDeclaration#getPropertyPriority(String) | CSSStyleDeclaration.getPropertyPriority() | cSSStyleDeclaration.getPropertyPriority(s) | → DOMString | CssValueStrictnessTest | -
+CSSStyleDeclaration#getPropertyValue(String) | CSSStyleDeclaration.getPropertyValue() | cSSStyleDeclaration.getPropertyValue(s) | → DOMString | ConstructedStyleSheetTest | -
+CSSStyleDeclaration#item(int) | CSSStyleDeclaration.item() | cSSStyleDeclaration.item(n) | → DOMString | CssomViewTest | -
+CSSStyleDeclaration#removeProperty(String) | CSSStyleDeclaration.removeProperty() | cSSStyleDeclaration.removeProperty(s) | → DOMString | WptDomBehaviorTest | -
+CSSStyleDeclaration#setCssText(String) | CSSStyleDeclaration.cssText | cSSStyleDeclaration.cssText = v | 次の読み出しが書いた値を返す | WptDomBehaviorTest | -
+CSSStyleDeclaration#setProperty(String,String) | CSSStyleDeclaration.setProperty() | cSSStyleDeclaration.setProperty(s, s2) | → undefined | ConstructedStyleSheetTest | 省略できる引数・共用体の引数は多重定義で表す
+CSSStyleDeclaration#setProperty(String,String,String) | CSSStyleDeclaration.setProperty() | cSSStyleDeclaration.setProperty(s, s2, s22) | → undefined | ConstructedStyleSheetTest | 省略できる引数・共用体の引数は多重定義で表す
+CSSStyleRule | interface CSSStyleRule : CSSRule | x instanceof CSSStyleRule | Java の型が IDL の上位の型・mixin を実装する | ConstructedStyleSheetTest | -
+CSSStyleRule#getSelectorText() | CSSStyleRule.selectorText | cSSStyleRule.selectorText | → DOMString | ConstructedStyleSheetTest | -
+CSSStyleRule#getStyle() | CSSStyleRule.style | cSSStyleRule.style | → CSSStyleDeclaration | ConstructedStyleSheetTest | 規則の style は読むだけ（書くと NoModificationAllowedError）。宣言の書き換えは insertRule・replaceSync で行う
+CSSStyleSheet | interface CSSStyleSheet | x instanceof CSSStyleSheet | Java の型がある | ConstructedStyleSheetTest | StyleSheet・LinkStyle を継がない（構築したシートだけを扱い、文書の <style> のシートは公開しない）
+CSSStyleSheet#deleteRule(int) | CSSStyleSheet.deleteRule() | cSSStyleSheet.deleteRule(n) | → undefined | ConstructedStyleSheetTest | -
+CSSStyleSheet#getCssRules() | CSSStyleSheet.cssRules | cSSStyleSheet.cssRules | → CSSRuleList | ConstructedStyleSheetTest | -
+CSSStyleSheet#insertRule(String) | CSSStyleSheet.insertRule() | cSSStyleSheet.insertRule(s) | → long | ConstructedStyleSheetTest | 省略できる引数・共用体の引数は多重定義で表す
+CSSStyleSheet#insertRule(String,int) | CSSStyleSheet.insertRule() | cSSStyleSheet.insertRule(s, n) | → long | ConstructedStyleSheetTest | 省略できる引数・共用体の引数は多重定義で表す
+CSSStyleSheet#isDisabled() | CSSStyleSheet.disabled | cSSStyleSheet.disabled | → boolean | ConstructedStyleSheetTest | -
+CSSStyleSheet#replaceSync(String) | CSSStyleSheet.replaceSync() | cSSStyleSheet.replaceSync(s) | → undefined | ConstructedStyleSheetTest | -
+CSSStyleSheet#setDisabled(boolean) | CSSStyleSheet.disabled | cSSStyleSheet.disabled = v | 次の読み出しが書いた値を返す | ConstructedStyleSheetTest | -
+CharacterData | interface CharacterData : Node; CharacterData includes NonDocumentTypeChildNode, ChildNode | x instanceof CharacterData | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+CharacterData#appendData(String) | CharacterData.appendData() | characterData.appendData(s) | → undefined | WebTypeHierarchyTest | -
+CharacterData#deleteData(int,int) | CharacterData.deleteData() | characterData.deleteData(n, n2) | → undefined | WebTypeHierarchyTest | -
+CharacterData#getData() | CharacterData.data | characterData.data | → DOMString | WebTypeHierarchyTest | -
+CharacterData#getLength() | CharacterData.length | characterData.length | → long | WebTypeHierarchyTest | -
+CharacterData#insertData(int,String) | CharacterData.insertData() | characterData.insertData(n, s) | → undefined | WebTypeHierarchyTest | -
+CharacterData#replaceData(int,int,String) | CharacterData.replaceData() | characterData.replaceData(n, n2, s) | → undefined | WebTypeHierarchyTest | -
+CharacterData#setData(String) | CharacterData.data | characterData.data = v | 次の読み出しが書いた値を返す | BoxTreeCompilerTest | -
+CharacterData#substringData(int,int) | CharacterData.substringData() | characterData.substringData(n, n2) | → DOMString | WebTypeHierarchyTest | -
+ChildNode | interface mixin ChildNode | - | Java の型がある | WebTypeHierarchyTest | IDL の mixin を Java のインターフェースにした（Element・CharacterData が実装する）
+ChildNode#after(Node[]) | ChildNode.after() | childNode.after(...nodes) | → undefined | WptDomBehaviorTest | 可変長の引数（IDL の ...）は Java の可変長引数
+ChildNode#before(Node[]) | ChildNode.before() | childNode.before(...nodes) | → undefined | WebTypeHierarchyTest | 可変長の引数（IDL の ...）は Java の可変長引数
+ChildNode#remove() | ChildNode.remove() | childNode.remove() | → undefined | WebTypeHierarchyTest | -
+ChildNode#replaceWith(Node[]) | ChildNode.replaceWith() | childNode.replaceWith(...nodes) | → undefined | WptDomBehaviorTest | 可変長の引数（IDL の ...）は Java の可変長引数
+Comment | interface Comment : CharacterData | x instanceof Comment | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+CompositionEvent | interface CompositionEvent : UIEvent | x instanceof CompositionEvent | Java の型が IDL の上位の型・mixin を実装する | ImeCompositionTest | -
+CompositionEvent#getData() | CompositionEvent.data | event.data | → DOMString | ImeCompositionTest | -
+CustomEvent | interface CustomEvent : Event | x instanceof CustomEvent | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+CustomEvent#getDetail() | CustomEvent.detail | event.detail | → any | WindowEventsTest | any は Object
+CustomEventInit | dictionary CustomEventInit : EventInit | - | Java の型が IDL の上位の型・mixin を実装する | WindowEventsTest | -
+CustomEventInit#<init>() | new CustomEventInit() | new CustomEventInit() | 新しい CustomEventInit | WindowEventsTest | -
+CustomEventInit#getDetail() | CustomEventInit.detail | init.detail | → any | DomMemberCoverageTest | any は Object
+CustomEventInit#setBubbles(boolean) | CustomEventInit.bubbles | { bubbles: v } | 次の読み出しが書いた値を返す | WindowEventsTest | 辞書の欄の設定は続けて書けるように自分を返す
+CustomEventInit#setCancelable(boolean) | CustomEventInit.cancelable | { cancelable: v } | 次の読み出しが書いた値を返す | DomMemberCoverageTest | 辞書の欄の設定は続けて書けるように自分を返す
+CustomEventInit#setComposed(boolean) | CustomEventInit.composed | { composed: v } | 次の読み出しが書いた値を返す | DomMemberCoverageTest | 辞書の欄の設定は続けて書けるように自分を返す
+CustomEventInit#setDetail(Object) | CustomEventInit.detail | { detail: v } | 次の読み出しが書いた値を返す | WindowEventsTest | 辞書の欄の設定は続けて書けるように自分を返す
+DOMException | interface DOMException | x instanceof DOMException | Java の型がある | ConstructedStyleSheetTest | Java では非検査例外（RuntimeException）として投げる
+DOMException#<init>(String) | new DOMException() | new DOMException(s) | 新しい DOMException | DomValueContractTest | IDL の new DOMException(message, name)。code を直に渡す 3 引数は Java の例外の作り方
+DOMException#<init>(String,String) | new DOMException() | new DOMException(s, s2) | 新しい DOMException | DomValueContractTest | IDL の new DOMException(message, name)。code を直に渡す 3 引数は Java の例外の作り方
+DOMException#<init>(String,String,short) | new DOMException() | new DOMException(s, s2, how) | 新しい DOMException | DomValueContractTest | IDL の new DOMException(message, name)。code を直に渡す 3 引数は Java の例外の作り方
+DOMException#ABORT_ERR | DOMException.ABORT_ERR | DOMException.ABORT_ERR | = 20 | IdlConstantsTest | -
+DOMException#HIERARCHY_REQUEST_ERR | DOMException.HIERARCHY_REQUEST_ERR | DOMException.HIERARCHY_REQUEST_ERR | = 3 | IdlConstantsTest | -
+DOMException#INDEX_SIZE_ERR | DOMException.INDEX_SIZE_ERR | DOMException.INDEX_SIZE_ERR | = 1 | IdlConstantsTest | -
+DOMException#INUSE_ATTRIBUTE_ERR | DOMException.INUSE_ATTRIBUTE_ERR | DOMException.INUSE_ATTRIBUTE_ERR | = 10 | IdlConstantsTest | -
+DOMException#INVALID_ACCESS_ERR | DOMException.INVALID_ACCESS_ERR | DOMException.INVALID_ACCESS_ERR | = 15 | IdlConstantsTest | -
+DOMException#INVALID_CHARACTER_ERR | DOMException.INVALID_CHARACTER_ERR | DOMException.INVALID_CHARACTER_ERR | = 5 | IdlConstantsTest | -
+DOMException#INVALID_MODIFICATION_ERR | DOMException.INVALID_MODIFICATION_ERR | DOMException.INVALID_MODIFICATION_ERR | = 13 | IdlConstantsTest | -
+DOMException#INVALID_STATE_ERR | DOMException.INVALID_STATE_ERR | DOMException.INVALID_STATE_ERR | = 11 | DomValueContractTest | -
+DOMException#NAMESPACE_ERR | DOMException.NAMESPACE_ERR | DOMException.NAMESPACE_ERR | = 14 | IdlConstantsTest | -
+DOMException#NOT_FOUND_ERR | DOMException.NOT_FOUND_ERR | DOMException.NOT_FOUND_ERR | = 8 | DomValueContractTest | -
+DOMException#NOT_SUPPORTED_ERR | DOMException.NOT_SUPPORTED_ERR | DOMException.NOT_SUPPORTED_ERR | = 9 | IdlConstantsTest | -
+DOMException#NO_MODIFICATION_ALLOWED_ERR | DOMException.NO_MODIFICATION_ALLOWED_ERR | DOMException.NO_MODIFICATION_ALLOWED_ERR | = 7 | IdlConstantsTest | -
+DOMException#SYNTAX_ERR | DOMException.SYNTAX_ERR | DOMException.SYNTAX_ERR | = 12 | IdlConstantsTest | -
+DOMException#WRONG_DOCUMENT_ERR | DOMException.WRONG_DOCUMENT_ERR | DOMException.WRONG_DOCUMENT_ERR | = 4 | IdlConstantsTest | -
+DOMException#getCode() | DOMException.code | dOMException.code | → unsigned short | DomValueContractTest | -
+DOMException#getName() | DOMException.name | dOMException.name | → DOMString | ConstructedStyleSheetTest | -
+DOMRect | interface DOMRectReadOnly | x instanceof DOMRect | Java の型がある | DomValueContractTest | DOMRectReadOnly にあたる不変の値の類（可変の DOMRect・DOMRectInit・fromRect は持たない。等しさは 4 つの値）
+DOMRect#<init>() | new DOMRect() | new DOMRect() | 新しい DOMRect | DomValueContractTest | -
+DOMRect#<init>(double,double,double,double) | new DOMRect() | new DOMRect(x, x2, x22, x222) | 新しい DOMRect | DomValueContractTest | -
+DOMRect#getBottom() | DOMRect.bottom | dOMRect.bottom | → double | DomValueContractTest | -
+DOMRect#getHeight() | DOMRect.height | dOMRect.height | → double | ElementGeometryAndDatasetTest | -
+DOMRect#getLeft() | DOMRect.left | dOMRect.left | → double | DomValueContractTest | -
+DOMRect#getRight() | DOMRect.right | dOMRect.right | → double | DomValueContractTest | -
+DOMRect#getTop() | DOMRect.top | dOMRect.top | → double | DomValueContractTest | -
+DOMRect#getWidth() | DOMRect.width | dOMRect.width | → double | ElementGeometryAndDatasetTest | -
+DOMRect#getX() | DOMRect.x | dOMRect.x | → double | ElementGeometryAndDatasetTest | -
+DOMRect#getY() | DOMRect.y | dOMRect.y | → double | ElementGeometryAndDatasetTest | -
+DOMTokenList | interface DOMTokenList | x instanceof DOMTokenList | Java の型がある | InputBacklogTest | -
+DOMTokenList#add(String[]) | DOMTokenList.add() | dOMTokenList.add(...s) | → undefined | PipelineProfilingTest | 可変長の引数（IDL の ...）は Java の可変長引数
+DOMTokenList#contains(String) | DOMTokenList.contains() | dOMTokenList.contains(s) | → boolean | ReactUiTest | -
+DOMTokenList#getLength() | DOMTokenList.length | dOMTokenList.length | → long | WptDomBehaviorTest | -
+DOMTokenList#getValue() | DOMTokenList.value | dOMTokenList.value | → DOMString | DomMemberCoverageTest | -
+DOMTokenList#item(int) | DOMTokenList.item() | dOMTokenList.item(n) | → DOMString | DomMemberCoverageTest | -
+DOMTokenList#remove(String[]) | DOMTokenList.remove() | dOMTokenList.remove(...s) | → undefined | ReactUiTest | 可変長の引数（IDL の ...）は Java の可変長引数
+DOMTokenList#replace(String,String) | DOMTokenList.replace() | dOMTokenList.replace(s, s2) | → boolean | WptDomBehaviorTest | -
+DOMTokenList#setValue(String) | DOMTokenList.value | dOMTokenList.value = v | 次の読み出しが書いた値を返す | DomMemberCoverageTest | -
+DOMTokenList#toggle(String) | DOMTokenList.toggle() | dOMTokenList.toggle(s) | → boolean | InputBacklogTest | 省略できる引数・共用体の引数は多重定義で表す
+DOMTokenList#toggle(String,boolean) | DOMTokenList.toggle() | dOMTokenList.toggle(s, flag) | → boolean | InputBacklogTest | 省略できる引数・共用体の引数は多重定義で表す
+Document | interface Document : Node; Document includes NonElementParentNode, ParentNode | x instanceof Document | Java の型が IDL の上位の型・mixin を実装する | ConstructedStyleSheetTest | -
+Document#createComment(String) | Document.createComment() | document.createComment(s) | → Comment | WebTypeHierarchyTest | -
+Document#createDocumentFragment() | Document.createDocumentFragment() | document.createDocumentFragment() | → DocumentFragment | WebTypeHierarchyTest | -
+Document#createElement(String) | Document.createElement() | document.createElement(s) | → Element | MovedMemberHomesTest | -
+Document#createRange() | Document.createRange() | document.createRange() | → Range | FragmentInsertTest | -
+Document#createTextNode(String) | Document.createTextNode() | document.createTextNode(s) | → Text | WebTypeHierarchyTest | -
+Document#getActiveElement() | Document.activeElement | document.activeElement | → Element | MovedMemberHomesTest | -
+Document#getAdoptedStyleSheets() | Document.adoptedStyleSheets | document.adoptedStyleSheets | → sequence<CSSStyleSheet> | ConstructedStyleSheetTest | sequence・FrozenArray は変更できない List；ObservableArray<CSSStyleSheet> は写しの List（読んだ一覧を変えても採用は変わらない）
+Document#getBody() | Document.body | document.body | → Element | MovedMemberHomesTest | -
+Document#getDefaultView() | Document.defaultView | document.defaultView | → Window | WindowEventsTest | -
+Document#getDocumentElement() | Document.documentElement | document.documentElement | → Element | SelectorTokenParserTest | -
+Document#getElementsByClassName(String) | Document.getElementsByClassName() | document.getElementsByClassName(s) | → HTMLCollection | ParentNodeMixinTest | -
+Document#getElementsByTagName(String) | Document.getElementsByTagName() | document.getElementsByTagName(s) | → HTMLCollection | ParentNodeMixinTest | -
+Document#getHead() | Document.head | document.head | → Element | DomMemberCoverageTest | -
+Document#getScrollingElement() | Document.scrollingElement | document.scrollingElement | → Element | SvgImageAppTest | -
+Document#getSelection() | Document.getSelection() | document.getSelection() | → Selection | RangeSelectionTest | -
+Document#getTitle() | Document.title | document.title | → DOMString | DomMemberCoverageTest | -
+Document#setAdoptedStyleSheets(List) | Document.adoptedStyleSheets | document.adoptedStyleSheets = v | 次の読み出しが書いた値を返す | ConstructedStyleSheetTest | ObservableArray への書き込みは一覧を丸ごと設定し直す
+Document#setTitle(String) | Document.title | document.title = v | 次の読み出しが書いた値を返す | DomMemberCoverageTest | -
+DocumentFragment | interface DocumentFragment : Node; DocumentFragment includes NonElementParentNode, ParentNode | x instanceof DocumentFragment | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+Element | interface Element : Node; Element includes ParentNode, NonDocumentTypeChildNode, ChildNode | x instanceof Element | Java の型が IDL の上位の型・mixin を実装する | ConstructedStyleSheetTest | -
+Element#blur() | Element.blur() | element.blur() | → undefined | DocumentConnectionTest | IDL では HTMLOrSVGElement のメンバー。全ての要素の型が持つので Element に置いた
+Element#closest(String) | Element.closest() | element.closest(s) | → Element | ElementMatchesInteractionStateTest | -
+Element#focus() | Element.focus() | element.focus() | → undefined | DocumentConnectionTest | IDL では HTMLOrSVGElement のメンバー。全ての要素の型が持つので Element に置いた
+Element#getAttribute(String) | Element.getAttribute() | element.getAttribute(s) | → DOMString | ElementGeometryAndDatasetTest | -
+Element#getAttributeNames() | Element.getAttributeNames() | element.getAttributeNames() | → sequence<DOMString> | DomMemberCoverageTest | sequence・FrozenArray は変更できない List
+Element#getBoundingClientRect() | Element.getBoundingClientRect() | element.getBoundingClientRect() | → DOMRect | ElementGeometryAndDatasetTest | -
+Element#getClassList() | Element.classList | element.classList | → DOMTokenList | InputBacklogTest | -
+Element#getClassName() | Element.className | element.className | → DOMString | ReactUiTest | -
+Element#getClientHeight() | Element.clientHeight | element.clientHeight | → long | BenchScenariosTest | -
+Element#getClientLeft() | Element.clientLeft | element.clientLeft | → long | CssomViewTest | -
+Element#getClientRects() | Element.getClientRects() | element.getClientRects() | → sequence<DOMRect> | CssomViewTest | sequence・FrozenArray は変更できない List
+Element#getClientTop() | Element.clientTop | element.clientTop | → long | CssomViewTest | -
+Element#getClientWidth() | Element.clientWidth | element.clientWidth | → long | CssomViewTest | -
+Element#getDataset() | Element.dataset | element.dataset | → DOMStringMap | ElementGeometryAndDatasetTest | DOMStringMap は生きた Map<String, String>（data-* 属性へ読み書きが写る）；IDL では HTMLOrSVGElement のメンバー。全ての要素の型が持つので Element に置いた
+Element#getElementsByClassName(String) | Element.getElementsByClassName() | element.getElementsByClassName(s) | → HTMLCollection | ParentNodeMixinTest | -
+Element#getElementsByTagName(String) | Element.getElementsByTagName() | element.getElementsByTagName(s) | → HTMLCollection | ParentNodeMixinTest | -
+Element#getId() | Element.id | element.id | → DOMString | CssomAfterChangeTest | -
+Element#getInnerHTML() | Element.innerHTML | element.innerHTML | → DOMString | CarriedListBindingOracleTest | -
+Element#getLocalName() | Element.localName | element.localName | → DOMString | WebTypeHierarchyTest | -
+Element#getOuterHTML() | Element.outerHTML | element.outerHTML | → DOMString | InnerHtmlSerializationTest | -
+Element#getScrollHeight() | Element.scrollHeight | element.scrollHeight | → long | BenchScenariosTest | -
+Element#getScrollLeft() | Element.scrollLeft | element.scrollLeft | → double | CssomViewTest | -
+Element#getScrollTop() | Element.scrollTop | element.scrollTop | → double | ClockInjectionTest | -
+Element#getScrollWidth() | Element.scrollWidth | element.scrollWidth | → long | CssomViewTest | -
+Element#getStyle() | Element.style | element.style | → CSSStyleDeclaration | ElementGeometryAndDatasetTest | IDL では ElementCSSInlineStyle（HTMLElement・SVGElement・MathMLElement）のメンバー。この版の全ての要素の型が持つので Element に置いた
+Element#getTagName() | Element.tagName | element.tagName | → DOMString | WebTypeHierarchyTest | MathML の要素も HTML と同じく大文字にする（この版は MathML の名前空間を持たない）
+Element#hasAttribute(String) | Element.hasAttribute() | element.hasAttribute(s) | → boolean | ElementGeometryAndDatasetTest | -
+Element#hasAttributes() | Element.hasAttributes() | element.hasAttributes() | → boolean | DomMemberCoverageTest | -
+Element#matches(String) | Element.matches() | element.matches(s) | → boolean | ElementMatchesInteractionStateTest | -
+Element#removeAttribute(String) | Element.removeAttribute() | element.removeAttribute(s) | → undefined | AnchorScrollFollowTest | -
+Element#scrollBy(double,double) | Element.scrollBy() | element.scrollBy(x, x2) | → undefined | CssomViewTest | -
+Element#scrollIntoView() | Element.scrollIntoView() | element.scrollIntoView() | → undefined | CssomViewTest | -
+Element#scrollTo(double,double) | Element.scrollTo() | element.scrollTo(x, x2) | → undefined | CssomViewTest | -
+Element#setAttribute(String,String) | Element.setAttribute() | element.setAttribute(s, s2) | → undefined | ElementGeometryAndDatasetTest | -
+Element#setClassName(String) | Element.className | element.className = v | 次の読み出しが書いた値を返す | DomMemberCoverageTest | -
+Element#setId(String) | Element.id | element.id = v | 次の読み出しが書いた値を返す | EventForwardDeclarationTest | -
+Element#setInnerHTML(String) | Element.innerHTML | element.innerHTML = v | 次の読み出しが書いた値を返す | WebTypeHierarchyTest | -
+Element#setOuterHTML(String) | Element.outerHTML | element.outerHTML = v | 次の読み出しが書いた値を返す | DomMemberCoverageTest | -
+Element#setScrollLeft(double) | Element.scrollLeft | element.scrollLeft = v | 次の読み出しが書いた値を返す | CssomViewTest | -
+Element#setScrollTop(double) | Element.scrollTop | element.scrollTop = v | 次の読み出しが書いた値を返す | CssomAfterChangeTest | -
+Element#toggleAttribute(String) | Element.toggleAttribute() | element.toggleAttribute(s) | → boolean | DomMemberCoverageTest | 省略できる引数・共用体の引数は多重定義で表す
+Element#toggleAttribute(String,boolean) | Element.toggleAttribute() | element.toggleAttribute(s, flag) | → boolean | DomMemberCoverageTest | 省略できる引数・共用体の引数は多重定義で表す
+Event | interface Event | x instanceof Event | Java の型がある | EventContractTest | -
+Event#AT_TARGET | Event.AT_TARGET | Event.AT_TARGET | = 2 | EventContractTest | -
+Event#BUBBLING_PHASE | Event.BUBBLING_PHASE | Event.BUBBLING_PHASE | = 3 | IdlConstantsTest | -
+Event#CAPTURING_PHASE | Event.CAPTURING_PHASE | Event.CAPTURING_PHASE | = 1 | EventContractTest | -
+Event#NONE | Event.NONE | Event.NONE | = 0 | IdlConstantsTest | -
+Event#composedPath() | Event.composedPath() | event.composedPath() | → sequence<EventTarget> | EventContractTest | sequence・FrozenArray は変更できない List
+Event#getCurrentTarget() | Event.currentTarget | event.currentTarget | → EventTarget | EventContractTest | -
+Event#getEventPhase() | Event.eventPhase | event.eventPhase | → unsigned short | EventContractTest | -
+Event#getTarget() | Event.target | event.target | → EventTarget | EventContractTest | -
+Event#getTimeStamp() | Event.timeStamp | event.timeStamp | → double | ClockInjectionTest | -
+Event#getType() | Event.type | event.type | → DOMString | WindowEventsTest | -
+Event#isBubbles() | Event.bubbles | event.bubbles | → boolean | EventContractTest | -
+Event#isCancelable() | Event.cancelable | event.cancelable | → boolean | WindowEventsTest | -
+Event#isComposed() | Event.composed | event.composed | → boolean | DomMemberCoverageTest | -
+Event#isDefaultPrevented() | Event.defaultPrevented | event.defaultPrevented | → boolean | EventContractTest | -
+Event#isTrusted() | Event.isTrusted | event.isTrusted | → boolean | WindowEventsTest | -
+Event#preventDefault() | Event.preventDefault() | event.preventDefault() | → undefined | EventContractTest | -
+Event#stopImmediatePropagation() | Event.stopImmediatePropagation() | event.stopImmediatePropagation() | → undefined | EventContractTest | -
+Event#stopPropagation() | Event.stopPropagation() | event.stopPropagation() | → undefined | EventContractTest | -
+EventInit | dictionary EventInit | - | Java の型がある | WindowEventsTest | -
+EventInit#<init>() | new EventInit() | new EventInit() | 新しい EventInit | WindowEventsTest | -
+EventInit#isBubbles() | EventInit.bubbles | init.bubbles | → boolean | DomMemberCoverageTest | -
+EventInit#isCancelable() | EventInit.cancelable | init.cancelable | → boolean | DomMemberCoverageTest | -
+EventInit#isComposed() | EventInit.composed | init.composed | → boolean | DomMemberCoverageTest | -
+EventInit#setBubbles(boolean) | EventInit.bubbles | { bubbles: v } | 次の読み出しが書いた値を返す | WindowEventsTest | 辞書の欄の設定は続けて書けるように自分を返す
+EventInit#setCancelable(boolean) | EventInit.cancelable | { cancelable: v } | 次の読み出しが書いた値を返す | WindowEventsTest | 辞書の欄の設定は続けて書けるように自分を返す
+EventInit#setComposed(boolean) | EventInit.composed | { composed: v } | 次の読み出しが書いた値を返す | DomMemberCoverageTest | 辞書の欄の設定は続けて書けるように自分を返す
+EventListener | callback interface EventListener | - | Java の型がある | EventContractTest | Java の関数型（ラムダで書ける）
+EventListener#handleEvent(Event) | EventListener.handleEvent() | eventListener.handleEvent(event) | → undefined | EventContractTest | -
+EventListenerOptions | dictionary EventListenerOptions | - | Java の型がある | EventContractTest | -
+EventListenerOptions#<init>(boolean) | new EventListenerOptions() | new EventListenerOptions(flag) | 新しい EventListenerOptions | EventContractTest | -
+EventListenerOptions#isCapture() | EventListenerOptions.capture | init.capture | → boolean | EventContractTest | -
+EventListenerOptions#of(boolean) | dictionary EventListenerOptions | { capture: flag } | EventListenerOptions の値 | EventContractTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+EventTarget | interface EventTarget | x instanceof EventTarget | Java の型がある | EventContractTest | -
+EventTarget#addEventListener(String,EventListener) | EventTarget.addEventListener() | eventTarget.addEventListener(s, listener) | → undefined | EventContractTest | 省略できる引数・共用体の引数は多重定義で表す
+EventTarget#addEventListener(String,EventListener,AddEventListenerOptions) | EventTarget.addEventListener() | eventTarget.addEventListener(s, listener, options) | → undefined | EventContractTest | 省略できる引数・共用体の引数は多重定義で表す
+EventTarget#addEventListener(String,EventListener,boolean) | EventTarget.addEventListener() | eventTarget.addEventListener(s, listener, flag) | → undefined | EventContractTest | 省略できる引数・共用体の引数は多重定義で表す
+EventTarget#dispatchEvent(Event) | EventTarget.dispatchEvent() | eventTarget.dispatchEvent(event) | → boolean | EventContractTest | -
+EventTarget#removeEventListener(String,EventListener) | EventTarget.removeEventListener() | eventTarget.removeEventListener(s, listener) | → undefined | EventContractTest | 省略できる引数・共用体の引数は多重定義で表す
+EventTarget#removeEventListener(String,EventListener,EventListenerOptions) | EventTarget.removeEventListener() | eventTarget.removeEventListener(s, listener, options) | → undefined | EventContractTest | 省略できる引数・共用体の引数は多重定義で表す
+EventTarget#removeEventListener(String,EventListener,boolean) | EventTarget.removeEventListener() | eventTarget.removeEventListener(s, listener, flag) | → undefined | EventContractTest | 省略できる引数・共用体の引数は多重定義で表す
+FocusEvent | interface FocusEvent : UIEvent | x instanceof FocusEvent | Java の型が IDL の上位の型・mixin を実装する | FocusManagementTest | -
+FocusEvent#getRelatedTarget() | FocusEvent.relatedTarget | event.relatedTarget | → EventTarget | FocusManagementTest | -
+FormData | interface FormData | x instanceof FormData | Java の型がある | DomValueContractTest | Java では Iterable<Entry>。File・Blob の値と form 要素からのコンストラクターは持たない
+FormData#<init>() | new FormData() | new FormData() | 新しい FormData | DomValueContractTest | -
+FormData#<init>(List) | new FormData() | new FormData(list) | 新しい FormData | DomValueContractTest | -
+FormData#append(String,String) | FormData.append() | formData.append(s, s2) | → undefined | DomValueContractTest | 省略できる引数・共用体の引数は多重定義で表す
+FormData#append(String,String,String) | FormData.append() | formData.append(s, s2, s22) | → undefined | DomValueContractTest | 省略できる引数・共用体の引数は多重定義で表す
+FormData#delete(String) | FormData.delete() | formData.delete(s) | → undefined | DomValueContractTest | -
+FormData#entries() | FormData.entries() | formData.entries() | → sequence<Entry> | DomValueContractTest | sequence・FrozenArray は変更できない List
+FormData#get(String) | FormData.get() | formData.get(s) | → DOMString | DomValueContractTest | -
+FormData#getAll(String) | FormData.getAll() | formData.getAll(s) | → sequence<DOMString> | DomValueContractTest | sequence・FrozenArray は変更できない List
+FormData#has(String) | FormData.has() | formData.has(s) | → boolean | DomValueContractTest | -
+FormData#iterator() | iterable<USVString, FormDataEntryValue> | for (const entry of formData) | 名前と値の組を順に | DomValueContractTest | IDL の iterable は Java の Iterable（for-each で回す。entries・keys・values は一覧で返す）
+FormData#keys() | FormData.keys() | formData.keys() | → sequence<DOMString> | DomValueContractTest | sequence・FrozenArray は変更できない List
+FormData#set(String,String) | FormData.set() | formData.set(s, s2) | → undefined | DomValueContractTest | 省略できる引数・共用体の引数は多重定義で表す
+FormData#set(String,String,String) | FormData.set() | formData.set(s, s2, s22) | → undefined | DomValueContractTest | 省略できる引数・共用体の引数は多重定義で表す
+FormData#values() | FormData.values() | formData.values() | → sequence<DOMString> | DomValueContractTest | sequence・FrozenArray は変更できない List
+FormData$Entry | iterable<USVString, FormDataEntryValue> の組 | - | Java の型がある | DomValueContractTest | IDL の iterable の組 [name, value] を Java の record にした（filename は File の名前。この版の値は文字だけ）
+FormData$Entry#<init>(String,String) | new FormData() | formData.append(s, s2) | 名前・値（・ファイル名）の組 | DomMemberCoverageTest | iterable の組を Java の record で作る
+FormData$Entry#<init>(String,String,String) | new FormData() | formData.append(s, s2, s22) | 名前・値（・ファイル名）の組 | DomMemberCoverageTest | iterable の組を Java の record で作る
+FormDataEvent | interface FormDataEvent : Event | x instanceof FormDataEvent | Java の型が IDL の上位の型・mixin を実装する | FormSubmissionAndResetTest | -
+FormDataEvent#getFormData() | FormDataEvent.formData | event.formData | → FormData | FormSubmissionAndResetTest | -
+FrameRequestCallback | callback FrameRequestCallback | - | Java の型がある | ManualTimeTest | Java の関数型（ラムダで書ける）
+FrameRequestCallback#call(double) | callback FrameRequestCallback | callback(x) | → undefined（観測者・フレームが呼ぶ） | ObserverOptionsTest | IDL の callback は名前を持たないので、Java の関数型のメソッド名を call にした
+HTMLAudioElement | interface HTMLAudioElement : HTMLMediaElement | x instanceof HTMLAudioElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+HTMLButtonElement | interface HTMLButtonElement : HTMLElement | x instanceof HTMLButtonElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+HTMLButtonElement#checkValidity() | HTMLButtonElement.checkValidity() | button.checkValidity() | → boolean | FormControlTypesTest | -
+HTMLButtonElement#getForm() | HTMLButtonElement.form | button.form | → HTMLFormElement | FormControlTypesTest | -
+HTMLButtonElement#getName() | HTMLButtonElement.name | button.name | → DOMString | FormControlTypesTest | -
+HTMLButtonElement#getType() | HTMLButtonElement.type | button.type | → DOMString | FormControlTypesTest | -
+HTMLButtonElement#getValidationMessage() | HTMLButtonElement.validationMessage | button.validationMessage | → DOMString | FormControlTypesTest | -
+HTMLButtonElement#getValidity() | HTMLButtonElement.validity | button.validity | → ValidityState | FormControlTypesTest | -
+HTMLButtonElement#isDisabled() | HTMLButtonElement.disabled | button.disabled | → boolean | FormControlTypesTest | -
+HTMLButtonElement#isWillValidate() | HTMLButtonElement.willValidate | button.willValidate | → boolean | FormControlTypesTest | -
+HTMLButtonElement#reportValidity() | HTMLButtonElement.reportValidity() | button.reportValidity() | → boolean | FormControlTypesTest | -
+HTMLButtonElement#setCustomValidity(String) | HTMLButtonElement.setCustomValidity() | button.setCustomValidity(s) | → undefined | FormControlTypesTest | -
+HTMLButtonElement#setDisabled(boolean) | HTMLButtonElement.disabled | button.disabled = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLButtonElement#setName(String) | HTMLButtonElement.name | button.name = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLCollection | interface HTMLCollection | x instanceof HTMLCollection | Java の型がある | BenchScenariosTest | -
+HTMLCollection#getLength() | HTMLCollection.length | hTMLCollection.length | → long | ParentNodeMixinTest | -
+HTMLCollection#item(int) | HTMLCollection.item() | hTMLCollection.item(n) | → Element | BenchScenariosTest | -
+HTMLCollection#namedItem(String) | HTMLCollection.namedItem() | hTMLCollection.namedItem(s) | → Element | DomMemberCoverageTest | -
+HTMLElement | interface HTMLElement : Element | x instanceof HTMLElement | Java の型が IDL の上位の型・mixin を実装する | ElementGeometryAndDatasetTest | -
+HTMLElement#getOffsetHeight() | HTMLElement.offsetHeight | element.offsetHeight | → long | CssomAfterChangeTest | -
+HTMLElement#getOffsetLeft() | HTMLElement.offsetLeft | element.offsetLeft | → long | ElementGeometryAndDatasetTest | -
+HTMLElement#getOffsetParent() | HTMLElement.offsetParent | element.offsetParent | → Element | CssomAfterChangeTest | -
+HTMLElement#getOffsetTop() | HTMLElement.offsetTop | element.offsetTop | → long | CssomAfterChangeTest | -
+HTMLElement#getOffsetWidth() | HTMLElement.offsetWidth | element.offsetWidth | → long | ElementGeometryAndDatasetTest | -
+HTMLFieldSetElement | interface HTMLFieldSetElement : HTMLElement | x instanceof HTMLFieldSetElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+HTMLFieldSetElement#checkValidity() | HTMLFieldSetElement.checkValidity() | fieldSet.checkValidity() | → boolean | FormControlTypesTest | -
+HTMLFieldSetElement#getForm() | HTMLFieldSetElement.form | fieldSet.form | → HTMLFormElement | FormControlTypesTest | -
+HTMLFieldSetElement#getName() | HTMLFieldSetElement.name | fieldSet.name | → DOMString | FormControlTypesTest | -
+HTMLFieldSetElement#getValidationMessage() | HTMLFieldSetElement.validationMessage | fieldSet.validationMessage | → DOMString | FormControlTypesTest | -
+HTMLFieldSetElement#getValidity() | HTMLFieldSetElement.validity | fieldSet.validity | → ValidityState | FormControlTypesTest | -
+HTMLFieldSetElement#isDisabled() | HTMLFieldSetElement.disabled | fieldSet.disabled | → boolean | FormControlTypesTest | -
+HTMLFieldSetElement#isWillValidate() | HTMLFieldSetElement.willValidate | fieldSet.willValidate | → boolean | FormControlTypesTest | -
+HTMLFieldSetElement#reportValidity() | HTMLFieldSetElement.reportValidity() | fieldSet.reportValidity() | → boolean | FormControlTypesTest | -
+HTMLFieldSetElement#setCustomValidity(String) | HTMLFieldSetElement.setCustomValidity() | fieldSet.setCustomValidity(s) | → undefined | FormControlTypesTest | -
+HTMLFieldSetElement#setDisabled(boolean) | HTMLFieldSetElement.disabled | fieldSet.disabled = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLFieldSetElement#setName(String) | HTMLFieldSetElement.name | fieldSet.name = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLFormElement | interface HTMLFormElement : HTMLElement | x instanceof HTMLFormElement | Java の型が IDL の上位の型・mixin を実装する | MovedMemberHomesTest | -
+HTMLFormElement#checkValidity() | HTMLFormElement.checkValidity() | form.checkValidity() | → boolean | MovedMemberHomesTest | -
+HTMLFormElement#reportValidity() | HTMLFormElement.reportValidity() | form.reportValidity() | → boolean | FormControlTypesTest | -
+HTMLFormElement#requestSubmit() | HTMLFormElement.requestSubmit() | form.requestSubmit() | → undefined | FormControlTypesTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLFormElement#requestSubmit(HTMLElement) | HTMLFormElement.requestSubmit() | form.requestSubmit(submitter) | → undefined | FormControlTypesTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLFormElement#reset() | HTMLFormElement.reset() | form.reset() | → undefined | FormControlTypesTest | -
+HTMLInputElement | interface HTMLInputElement : HTMLElement | x instanceof HTMLInputElement | Java の型が IDL の上位の型・mixin を実装する | MovedMemberHomesTest | -
+HTMLInputElement#checkValidity() | HTMLInputElement.checkValidity() | input.checkValidity() | → boolean | FormControlTypesTest | -
+HTMLInputElement#getForm() | HTMLInputElement.form | input.form | → HTMLFormElement | MovedMemberHomesTest | -
+HTMLInputElement#getName() | HTMLInputElement.name | input.name | → DOMString | FormControlTypesTest | -
+HTMLInputElement#getType() | HTMLInputElement.type | input.type | → DOMString | FormControlTypesTest | -
+HTMLInputElement#getValidationMessage() | HTMLInputElement.validationMessage | input.validationMessage | → DOMString | FormControlTypesTest | -
+HTMLInputElement#getValidity() | HTMLInputElement.validity | input.validity | → ValidityState | FormControlTypesTest | -
+HTMLInputElement#getValue() | HTMLInputElement.value | input.value | → DOMString | FormControlTypesTest | value は value 属性を映す（汚れた値の旗を持たず、既定の値は最初の書き換えの前の属性）
+HTMLInputElement#isChecked() | HTMLInputElement.checked | input.checked | → boolean | FormControlTypesTest | -
+HTMLInputElement#isDisabled() | HTMLInputElement.disabled | input.disabled | → boolean | FormControlTypesTest | -
+HTMLInputElement#isWillValidate() | HTMLInputElement.willValidate | input.willValidate | → boolean | MovedMemberHomesTest | -
+HTMLInputElement#reportValidity() | HTMLInputElement.reportValidity() | input.reportValidity() | → boolean | MovedMemberHomesTest | -
+HTMLInputElement#setChecked(boolean) | HTMLInputElement.checked | input.checked = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLInputElement#setCustomValidity(String) | HTMLInputElement.setCustomValidity() | input.setCustomValidity(s) | → undefined | FormControlTypesTest | -
+HTMLInputElement#setDisabled(boolean) | HTMLInputElement.disabled | input.disabled = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLInputElement#setName(String) | HTMLInputElement.name | input.name = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLInputElement#setType(String) | HTMLInputElement.type | input.type = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLInputElement#setValue(String) | HTMLInputElement.value | input.value = v | 次の読み出しが書いた値を返す | MovedMemberHomesTest | value は value 属性を映す（汚れた値の旗を持たず、既定の値は最初の書き換えの前の属性）
+HTMLMediaElement | interface HTMLMediaElement : HTMLElement | x instanceof HTMLMediaElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+HTMLMediaElement#getCurrentTime() | HTMLMediaElement.currentTime | media.currentTime | → double | MediaElementApiTest | -
+HTMLMediaElement#getDuration() | HTMLMediaElement.duration | media.duration | → double | MediaElementApiTest | -
+HTMLMediaElement#getPlaybackRate() | HTMLMediaElement.playbackRate | media.playbackRate | → double | MediaElementApiTest | -
+HTMLMediaElement#isEnded() | HTMLMediaElement.ended | media.ended | → boolean | MediaElementApiTest | -
+HTMLMediaElement#isPaused() | HTMLMediaElement.paused | media.paused | → boolean | MediaElementApiTest | -
+HTMLMediaElement#pause() | HTMLMediaElement.pause() | media.pause() | → undefined | MediaElementApiTest | -
+HTMLMediaElement#play() | HTMLMediaElement.play() | media.play() | → Promise<undefined> | MediaElementApiTest | Promise は CompletionStage<Void>（読み込めない源は失敗で終わる）
+HTMLMediaElement#setCurrentTime(double) | HTMLMediaElement.currentTime | media.currentTime = v | 次の読み出しが書いた値を返す | MediaElementApiTest | -
+HTMLMediaElement#setPlaybackRate(double) | HTMLMediaElement.playbackRate | media.playbackRate = v | 次の読み出しが書いた値を返す | MediaElementApiTest | -
+HTMLObjectElement | interface HTMLObjectElement : HTMLElement | x instanceof HTMLObjectElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+HTMLObjectElement#checkValidity() | HTMLObjectElement.checkValidity() | object.checkValidity() | → boolean | FormControlTypesTest | -
+HTMLObjectElement#getForm() | HTMLObjectElement.form | object.form | → HTMLFormElement | FormControlTypesTest | -
+HTMLObjectElement#getName() | HTMLObjectElement.name | object.name | → DOMString | FormControlTypesTest | -
+HTMLObjectElement#getValidationMessage() | HTMLObjectElement.validationMessage | object.validationMessage | → DOMString | FormControlTypesTest | -
+HTMLObjectElement#getValidity() | HTMLObjectElement.validity | object.validity | → ValidityState | FormControlTypesTest | -
+HTMLObjectElement#isWillValidate() | HTMLObjectElement.willValidate | object.willValidate | → boolean | FormControlTypesTest | -
+HTMLObjectElement#reportValidity() | HTMLObjectElement.reportValidity() | object.reportValidity() | → boolean | FormControlTypesTest | -
+HTMLObjectElement#setCustomValidity(String) | HTMLObjectElement.setCustomValidity() | object.setCustomValidity(s) | → undefined | FormControlTypesTest | -
+HTMLObjectElement#setName(String) | HTMLObjectElement.name | object.name = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLOutputElement | interface HTMLOutputElement : HTMLElement | x instanceof HTMLOutputElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+HTMLOutputElement#checkValidity() | HTMLOutputElement.checkValidity() | output.checkValidity() | → boolean | FormControlTypesTest | -
+HTMLOutputElement#getForm() | HTMLOutputElement.form | output.form | → HTMLFormElement | FormControlTypesTest | -
+HTMLOutputElement#getName() | HTMLOutputElement.name | output.name | → DOMString | FormControlTypesTest | -
+HTMLOutputElement#getValidationMessage() | HTMLOutputElement.validationMessage | output.validationMessage | → DOMString | FormControlTypesTest | -
+HTMLOutputElement#getValidity() | HTMLOutputElement.validity | output.validity | → ValidityState | FormControlTypesTest | -
+HTMLOutputElement#isWillValidate() | HTMLOutputElement.willValidate | output.willValidate | → boolean | FormControlTypesTest | -
+HTMLOutputElement#reportValidity() | HTMLOutputElement.reportValidity() | output.reportValidity() | → boolean | FormControlTypesTest | -
+HTMLOutputElement#setCustomValidity(String) | HTMLOutputElement.setCustomValidity() | output.setCustomValidity(s) | → undefined | FormControlTypesTest | -
+HTMLOutputElement#setName(String) | HTMLOutputElement.name | output.name = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLSelectElement | interface HTMLSelectElement : HTMLElement | x instanceof HTMLSelectElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+HTMLSelectElement#checkValidity() | HTMLSelectElement.checkValidity() | select.checkValidity() | → boolean | FormControlTypesTest | -
+HTMLSelectElement#getForm() | HTMLSelectElement.form | select.form | → HTMLFormElement | FormControlTypesTest | -
+HTMLSelectElement#getName() | HTMLSelectElement.name | select.name | → DOMString | FormControlTypesTest | -
+HTMLSelectElement#getValidationMessage() | HTMLSelectElement.validationMessage | select.validationMessage | → DOMString | FormControlTypesTest | -
+HTMLSelectElement#getValidity() | HTMLSelectElement.validity | select.validity | → ValidityState | FormControlTypesTest | -
+HTMLSelectElement#getValue() | HTMLSelectElement.value | select.value | → DOMString | FormControlTypesTest | -
+HTMLSelectElement#isDisabled() | HTMLSelectElement.disabled | select.disabled | → boolean | FormControlTypesTest | -
+HTMLSelectElement#isWillValidate() | HTMLSelectElement.willValidate | select.willValidate | → boolean | FormControlTypesTest | -
+HTMLSelectElement#reportValidity() | HTMLSelectElement.reportValidity() | select.reportValidity() | → boolean | FormControlTypesTest | -
+HTMLSelectElement#setCustomValidity(String) | HTMLSelectElement.setCustomValidity() | select.setCustomValidity(s) | → undefined | FormControlTypesTest | -
+HTMLSelectElement#setDisabled(boolean) | HTMLSelectElement.disabled | select.disabled = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLSelectElement#setName(String) | HTMLSelectElement.name | select.name = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLSelectElement#setValue(String) | HTMLSelectElement.value | select.value = v | 次の読み出しが書いた値を返す | FormControlTypesTest | 選んだ値を value 属性に持つ（option の selectedness を書き換えない）
+HTMLTextAreaElement | interface HTMLTextAreaElement : HTMLElement | x instanceof HTMLTextAreaElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+HTMLTextAreaElement#checkValidity() | HTMLTextAreaElement.checkValidity() | textArea.checkValidity() | → boolean | FormControlTypesTest | -
+HTMLTextAreaElement#getForm() | HTMLTextAreaElement.form | textArea.form | → HTMLFormElement | FormControlTypesTest | -
+HTMLTextAreaElement#getName() | HTMLTextAreaElement.name | textArea.name | → DOMString | FormControlTypesTest | -
+HTMLTextAreaElement#getValidationMessage() | HTMLTextAreaElement.validationMessage | textArea.validationMessage | → DOMString | FormControlTypesTest | -
+HTMLTextAreaElement#getValidity() | HTMLTextAreaElement.validity | textArea.validity | → ValidityState | FormControlTypesTest | -
+HTMLTextAreaElement#getValue() | HTMLTextAreaElement.value | textArea.value | → DOMString | FormControlTypesTest | value は value 属性を映す（子の文字の既定の値と分けない）
+HTMLTextAreaElement#isDisabled() | HTMLTextAreaElement.disabled | textArea.disabled | → boolean | FormControlTypesTest | -
+HTMLTextAreaElement#isWillValidate() | HTMLTextAreaElement.willValidate | textArea.willValidate | → boolean | FormControlTypesTest | -
+HTMLTextAreaElement#reportValidity() | HTMLTextAreaElement.reportValidity() | textArea.reportValidity() | → boolean | FormControlTypesTest | -
+HTMLTextAreaElement#setCustomValidity(String) | HTMLTextAreaElement.setCustomValidity() | textArea.setCustomValidity(s) | → undefined | FormControlTypesTest | -
+HTMLTextAreaElement#setDisabled(boolean) | HTMLTextAreaElement.disabled | textArea.disabled = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLTextAreaElement#setName(String) | HTMLTextAreaElement.name | textArea.name = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLTextAreaElement#setValue(String) | HTMLTextAreaElement.value | textArea.value = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLVideoElement | interface HTMLVideoElement : HTMLMediaElement | x instanceof HTMLVideoElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+InputEvent | interface InputEvent : UIEvent | x instanceof InputEvent | Java の型が IDL の上位の型・mixin を実装する | ImeCompositionTest | -
+InputEvent#getData() | InputEvent.data | event.data | → DOMString | ImeCompositionTest | -
+InputEvent#getInputType() | InputEvent.inputType | event.inputType | → DOMString | UiEventFieldsTest | -
+InputEvent#isComposing() | InputEvent.isComposing | event.isComposing | → boolean | UiEventFieldsTest | -
+IntersectionObserver | interface IntersectionObserver | x instanceof IntersectionObserver | Java の型がある | MovedMemberHomesTest | -
+IntersectionObserver#disconnect() | IntersectionObserver.disconnect() | intersectionObserver.disconnect() | → undefined | CssomViewTest | -
+IntersectionObserver#getRoot() | IntersectionObserver.root | intersectionObserver.root | → Element | ObserverOptionsTest | -
+IntersectionObserver#getThresholds() | IntersectionObserver.thresholds | intersectionObserver.thresholds | → sequence<Double> | ObserverOptionsTest | sequence・FrozenArray は変更できない List；FrozenArray<double> は変更できない List<Double>
+IntersectionObserver#observe(Element) | IntersectionObserver.observe() | intersectionObserver.observe(element) | → undefined | MovedMemberHomesTest | -
+IntersectionObserver#unobserve(Element) | IntersectionObserver.unobserve() | intersectionObserver.unobserve(element) | → undefined | ObserverOptionsTest | -
+IntersectionObserverCallback | callback IntersectionObserverCallback | - | Java の型がある | MovedMemberHomesTest | Java の関数型（ラムダで書ける）
+IntersectionObserverCallback#call(List,IntersectionObserver) | callback IntersectionObserverCallback | callback(list, intersectionObserver) | → undefined（観測者・フレームが呼ぶ） | ObserverOptionsTest | IDL の callback は名前を持たないので、Java の関数型のメソッド名を call にした
+IntersectionObserverEntry | interface IntersectionObserverEntry | x instanceof IntersectionObserverEntry | Java の型がある | MovedMemberHomesTest | -
+IntersectionObserverEntry#getBoundingClientRect() | IntersectionObserverEntry.getBoundingClientRect() | intersectionObserverEntry.getBoundingClientRect() | → DOMRect | MovedMemberHomesTest | -
+IntersectionObserverEntry#getIntersectionRatio() | IntersectionObserverEntry.intersectionRatio | intersectionObserverEntry.intersectionRatio | → double | MovedMemberHomesTest | -
+IntersectionObserverEntry#getIntersectionRect() | IntersectionObserverEntry.intersectionRect | intersectionObserverEntry.intersectionRect | → DOMRect | MovedMemberHomesTest | -
+IntersectionObserverEntry#getTarget() | IntersectionObserverEntry.target | intersectionObserverEntry.target | → Element | MovedMemberHomesTest | -
+IntersectionObserverEntry#isIntersecting() | IntersectionObserverEntry.intersecting | intersectionObserverEntry.intersecting | → boolean | MovedMemberHomesTest | -
+IntersectionObserverInit | dictionary IntersectionObserverInit | - | Java の型がある | ObserverOptionsTest | -
+IntersectionObserverInit#<init>() | new IntersectionObserverInit() | new IntersectionObserverInit() | 新しい IntersectionObserverInit | ObserverOptionsTest | -
+IntersectionObserverInit#getRoot() | IntersectionObserverInit.root | init.root | → Element | ObserverOptionsTest | -
+IntersectionObserverInit#getThreshold() | IntersectionObserverInit.threshold | init.threshold | → sequence<Double> | ObserverOptionsTest | -
+IntersectionObserverInit#setRoot(Element) | IntersectionObserverInit.root | { root: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | 辞書の欄の設定は続けて書けるように自分を返す
+IntersectionObserverInit#setThreshold(List) | IntersectionObserverInit.threshold | { threshold: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | 辞書の欄の設定は続けて書けるように自分を返す；省略できる引数・共用体の引数は多重定義で表す
+IntersectionObserverInit#setThreshold(double[]) | IntersectionObserverInit.threshold | { threshold: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | 辞書の欄の設定は続けて書けるように自分を返す；可変長の引数（IDL の ...）は Java の可変長引数；省略できる引数・共用体の引数は多重定義で表す
+KeyboardEvent | interface KeyboardEvent : UIEvent | x instanceof KeyboardEvent | Java の型が IDL の上位の型・mixin を実装する | InputBacklogTest | -
+KeyboardEvent#DOM_KEY_LOCATION_LEFT | KeyboardEvent.DOM_KEY_LOCATION_LEFT | KeyboardEvent.DOM_KEY_LOCATION_LEFT | = 1 | IdlConstantsTest | -
+KeyboardEvent#DOM_KEY_LOCATION_NUMPAD | KeyboardEvent.DOM_KEY_LOCATION_NUMPAD | KeyboardEvent.DOM_KEY_LOCATION_NUMPAD | = 3 | IdlConstantsTest | -
+KeyboardEvent#DOM_KEY_LOCATION_RIGHT | KeyboardEvent.DOM_KEY_LOCATION_RIGHT | KeyboardEvent.DOM_KEY_LOCATION_RIGHT | = 2 | IdlConstantsTest | -
+KeyboardEvent#DOM_KEY_LOCATION_STANDARD | KeyboardEvent.DOM_KEY_LOCATION_STANDARD | KeyboardEvent.DOM_KEY_LOCATION_STANDARD | = 0 | IdlConstantsTest | -
+KeyboardEvent#getCode() | KeyboardEvent.code | event.code | → DOMString | UiEventFieldsTest | -
+KeyboardEvent#getKey() | KeyboardEvent.key | event.key | → DOMString | InputBacklogTest | -
+KeyboardEvent#getLocation() | KeyboardEvent.location | event.location | → long | UiEventFieldsTest | -
+KeyboardEvent#isAltKey() | KeyboardEvent.altKey | event.altKey | → boolean | SurfaceInputTest | -
+KeyboardEvent#isComposing() | KeyboardEvent.isComposing | event.isComposing | → boolean | UiEventFieldsTest | -
+KeyboardEvent#isCtrlKey() | KeyboardEvent.ctrlKey | event.ctrlKey | → boolean | SurfaceInputTest | -
+KeyboardEvent#isMetaKey() | KeyboardEvent.metaKey | event.metaKey | → boolean | SurfaceInputTest | -
+KeyboardEvent#isRepeat() | KeyboardEvent.repeat | event.repeat | → boolean | UiEventFieldsTest | -
+KeyboardEvent#isShiftKey() | KeyboardEvent.shiftKey | event.shiftKey | → boolean | SurfaceInputTest | -
+MediaQueryList | interface MediaQueryList | x instanceof MediaQueryList | Java の型がある | DomValueContractTest | EventTarget を継がず change イベントを持たない（matches は読むたびに今の値を返す）
+MediaQueryList#getMedia() | MediaQueryList.media | mediaQueryList.media | → DOMString | DomValueContractTest | -
+MediaQueryList#isMatches() | MediaQueryList.matches | mediaQueryList.matches | → boolean | DomValueContractTest | -
+MouseEvent | interface MouseEvent : UIEvent | x instanceof MouseEvent | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+MouseEvent#getButton() | MouseEvent.button | event.button | → unsigned short | SurfaceInputTest | -
+MouseEvent#getButtons() | MouseEvent.buttons | event.buttons | → unsigned short | UiEventFieldsTest | -
+MouseEvent#getClientX() | MouseEvent.clientX | event.clientX | → double | MouseEventCoordinatesTest | -
+MouseEvent#getClientY() | MouseEvent.clientY | event.clientY | → double | MouseEventCoordinatesTest | -
+MouseEvent#getRelatedTarget() | MouseEvent.relatedTarget | event.relatedTarget | → EventTarget | UiEventFieldsTest | -
+MouseEvent#getScreenX() | MouseEvent.screenX | event.screenX | → double | MouseEventCoordinatesTest | -
+MouseEvent#getScreenY() | MouseEvent.screenY | event.screenY | → double | UiEventFieldsTest | -
+MouseEvent#isAltKey() | MouseEvent.altKey | event.altKey | → boolean | UiEventFieldsTest | -
+MouseEvent#isCtrlKey() | MouseEvent.ctrlKey | event.ctrlKey | → boolean | UiEventFieldsTest | -
+MouseEvent#isMetaKey() | MouseEvent.metaKey | event.metaKey | → boolean | UiEventFieldsTest | -
+MouseEvent#isShiftKey() | MouseEvent.shiftKey | event.shiftKey | → boolean | UiEventFieldsTest | -
+MutationCallback | callback MutationCallback | - | Java の型がある | MovedMemberHomesTest | Java の関数型（ラムダで書ける）
+MutationCallback#call(List,MutationObserver) | callback MutationCallback | callback(list, mutationObserver) | → undefined（観測者・フレームが呼ぶ） | ObserverOptionsTest | IDL の callback は名前を持たないので、Java の関数型のメソッド名を call にした
+MutationObserver | interface MutationObserver | x instanceof MutationObserver | Java の型がある | MovedMemberHomesTest | -
+MutationObserver#disconnect() | MutationObserver.disconnect() | mutationObserver.disconnect() | → undefined | MutationObserverScopeTest | -
+MutationObserver#observe(Node) | MutationObserver.observe() | mutationObserver.observe(node) | → undefined | MovedMemberHomesTest | 省略できる引数・共用体の引数は多重定義で表す
+MutationObserver#observe(Node,MutationObserverInit) | MutationObserver.observe() | mutationObserver.observe(node, init) | → undefined | MovedMemberHomesTest | 省略できる引数・共用体の引数は多重定義で表す
+MutationObserver#takeRecords() | MutationObserver.takeRecords() | mutationObserver.takeRecords() | → sequence<MutationRecord> | MovedMemberHomesTest | sequence・FrozenArray は変更できない List
+MutationObserverInit | dictionary MutationObserverInit | - | Java の型がある | MovedMemberHomesTest | -
+MutationObserverInit#<init>() | new MutationObserverInit() | new MutationObserverInit() | 新しい MutationObserverInit | ObserverOptionsTest | -
+MutationObserverInit#builder() | dictionary MutationObserverInit | { } | 空の組み立て口 | MovedMemberHomesTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+MutationObserverInit#getAttributeFilter() | MutationObserverInit.attributeFilter | init.attributeFilter | → sequence<DOMString> | ObserverOptionsTest | -
+MutationObserverInit#isAttributeOldValue() | MutationObserverInit.attributeOldValue | init.attributeOldValue | → boolean | ObserverOptionsTest | -
+MutationObserverInit#isAttributes() | MutationObserverInit.attributes | init.attributes | → boolean | ObserverOptionsTest | -
+MutationObserverInit#isCharacterData() | MutationObserverInit.characterData | init.characterData | → boolean | ObserverOptionsTest | -
+MutationObserverInit#isCharacterDataOldValue() | MutationObserverInit.characterDataOldValue | init.characterDataOldValue | → boolean | ObserverOptionsTest | -
+MutationObserverInit#isChildList() | MutationObserverInit.childList | init.childList | → boolean | ObserverOptionsTest | -
+MutationObserverInit#isSubtree() | MutationObserverInit.subtree | init.subtree | → boolean | ObserverOptionsTest | -
+MutationObserverInit#setAttributeFilter(Set) | MutationObserverInit.attributeFilter | { attributeFilter: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | -
+MutationObserverInit#setAttributeOldValue(boolean) | MutationObserverInit.attributeOldValue | { attributeOldValue: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | -
+MutationObserverInit#setAttributes(boolean) | MutationObserverInit.attributes | { attributes: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | -
+MutationObserverInit#setCharacterData(boolean) | MutationObserverInit.characterData | { characterData: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | -
+MutationObserverInit#setCharacterDataOldValue(boolean) | MutationObserverInit.characterDataOldValue | { characterDataOldValue: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | -
+MutationObserverInit#setChildList(boolean) | MutationObserverInit.childList | { childList: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | -
+MutationObserverInit#setSubtree(boolean) | MutationObserverInit.subtree | { subtree: v } | 次の読み出しが書いた値を返す | ObserverOptionsTest | -
+MutationObserverInit$Builder | dictionary MutationObserverInit（辞書の字句） | - | Java の型がある | MovedMemberHomesTest | IDL の辞書の字句 { childList, … } を Java で書く組み立て口（IDL に対応のメンバーは無い）
+MutationObserverInit$Builder#attributeFilter(String[]) | dictionary MutationObserverInit | { attributeFilter: ...s } | 同じ組み立て口（続けて書ける） | ObserverOptionsTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+MutationObserverInit$Builder#attributeOldValue(boolean) | dictionary MutationObserverInit | { attributeOldValue: flag } | 同じ組み立て口（続けて書ける） | ObserverDeliveryTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+MutationObserverInit$Builder#attributes(boolean) | dictionary MutationObserverInit | { attributes: flag } | 同じ組み立て口（続けて書ける） | MutationObserverScopeTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+MutationObserverInit$Builder#build() | dictionary MutationObserverInit | { … } | 組み立てた MutationObserverInit | MovedMemberHomesTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+MutationObserverInit$Builder#characterData(boolean) | dictionary MutationObserverInit | { characterData: flag } | 同じ組み立て口（続けて書ける） | WptDomBehaviorTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+MutationObserverInit$Builder#characterDataOldValue(boolean) | dictionary MutationObserverInit | { characterDataOldValue: flag } | 同じ組み立て口（続けて書ける） | ObserverOptionsTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+MutationObserverInit$Builder#childList(boolean) | dictionary MutationObserverInit | { childList: flag } | 同じ組み立て口（続けて書ける） | MovedMemberHomesTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+MutationObserverInit$Builder#subtree(boolean) | dictionary MutationObserverInit | { subtree: flag } | 同じ組み立て口（続けて書ける） | MutationObserverScopeTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+MutationRecord | interface MutationRecord | x instanceof MutationRecord | Java の型がある | MovedMemberHomesTest | -
+MutationRecord#getAddedNodes() | MutationRecord.addedNodes | mutationRecord.addedNodes | → NodeList | FragmentInsertTest | -
+MutationRecord#getAttributeName() | MutationRecord.attributeName | mutationRecord.attributeName | → DOMString | ObserverDeliveryTest | -
+MutationRecord#getNextSibling() | MutationRecord.nextSibling | mutationRecord.nextSibling | → Node | FragmentInsertTest | -
+MutationRecord#getOldValue() | MutationRecord.oldValue | mutationRecord.oldValue | → DOMString | ObserverDeliveryTest | -
+MutationRecord#getPreviousSibling() | MutationRecord.previousSibling | mutationRecord.previousSibling | → Node | FragmentInsertTest | -
+MutationRecord#getRemovedNodes() | MutationRecord.removedNodes | mutationRecord.removedNodes | → NodeList | FragmentInsertTest | -
+MutationRecord#getTarget() | MutationRecord.target | mutationRecord.target | → Node | FragmentInsertTest | -
+MutationRecord#getType() | MutationRecord.type | mutationRecord.type | → DOMString | MovedMemberHomesTest | -
+Node | interface Node : EventTarget | x instanceof Node | Java の型が IDL の上位の型・mixin を実装する | MovedMemberHomesTest | -
+Node#ATTRIBUTE_NODE | Node.ATTRIBUTE_NODE | Node.ATTRIBUTE_NODE | = 2 | IdlConstantsTest | -
+Node#CDATA_SECTION_NODE | Node.CDATA_SECTION_NODE | Node.CDATA_SECTION_NODE | = 4 | IdlConstantsTest | -
+Node#COMMENT_NODE | Node.COMMENT_NODE | Node.COMMENT_NODE | = 8 | IdlConstantsTest | -
+Node#DOCUMENT_FRAGMENT_NODE | Node.DOCUMENT_FRAGMENT_NODE | Node.DOCUMENT_FRAGMENT_NODE | = 11 | IdlConstantsTest | -
+Node#DOCUMENT_NODE | Node.DOCUMENT_NODE | Node.DOCUMENT_NODE | = 9 | IdlConstantsTest | -
+Node#DOCUMENT_POSITION_CONTAINED_BY | Node.DOCUMENT_POSITION_CONTAINED_BY | Node.DOCUMENT_POSITION_CONTAINED_BY | = 16 | IdlConstantsTest | -
+Node#DOCUMENT_POSITION_CONTAINS | Node.DOCUMENT_POSITION_CONTAINS | Node.DOCUMENT_POSITION_CONTAINS | = 8 | IdlConstantsTest | -
+Node#DOCUMENT_POSITION_DISCONNECTED | Node.DOCUMENT_POSITION_DISCONNECTED | Node.DOCUMENT_POSITION_DISCONNECTED | = 1 | IdlConstantsTest | -
+Node#DOCUMENT_POSITION_FOLLOWING | Node.DOCUMENT_POSITION_FOLLOWING | Node.DOCUMENT_POSITION_FOLLOWING | = 4 | IdlConstantsTest | -
+Node#DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC | Node.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC | Node.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC | = 32 | IdlConstantsTest | -
+Node#DOCUMENT_POSITION_PRECEDING | Node.DOCUMENT_POSITION_PRECEDING | Node.DOCUMENT_POSITION_PRECEDING | = 2 | IdlConstantsTest | -
+Node#DOCUMENT_TYPE_NODE | Node.DOCUMENT_TYPE_NODE | Node.DOCUMENT_TYPE_NODE | = 10 | IdlConstantsTest | -
+Node#ELEMENT_NODE | Node.ELEMENT_NODE | Node.ELEMENT_NODE | = 1 | IdlConstantsTest | -
+Node#ENTITY_NODE | Node.ENTITY_NODE | Node.ENTITY_NODE | = 6 | IdlConstantsTest | -
+Node#ENTITY_REFERENCE_NODE | Node.ENTITY_REFERENCE_NODE | Node.ENTITY_REFERENCE_NODE | = 5 | IdlConstantsTest | -
+Node#NOTATION_NODE | Node.NOTATION_NODE | Node.NOTATION_NODE | = 12 | IdlConstantsTest | -
+Node#PROCESSING_INSTRUCTION_NODE | Node.PROCESSING_INSTRUCTION_NODE | Node.PROCESSING_INSTRUCTION_NODE | = 7 | IdlConstantsTest | -
+Node#TEXT_NODE | Node.TEXT_NODE | Node.TEXT_NODE | = 3 | IdlConstantsTest | -
+Node#appendChild(Node) | Node.appendChild() | node.appendChild(node) | → Node | MovedMemberHomesTest | -
+Node#cloneNode() | Node.cloneNode() | node.cloneNode() | → Node | WebTypeHierarchyTest | 省略できる引数・共用体の引数は多重定義で表す
+Node#cloneNode(boolean) | Node.cloneNode() | node.cloneNode(flag) | → Node | WebTypeHierarchyTest | 省略できる引数・共用体の引数は多重定義で表す
+Node#compareDocumentPosition(Node) | Node.compareDocumentPosition() | node.compareDocumentPosition(node) | → unsigned short | WptDomBehaviorTest | -
+Node#contains(Node) | Node.contains() | node.contains(node) | → boolean | NodeIdentityTest | -
+Node#getChildNodes() | Node.childNodes | node.childNodes | → NodeList | RangeSelectionTest | -
+Node#getFirstChild() | Node.firstChild | node.firstChild | → Node | WebTypeHierarchyTest | -
+Node#getLastChild() | Node.lastChild | node.lastChild | → Node | WptDomBehaviorTest | -
+Node#getNextSibling() | Node.nextSibling | node.nextSibling | → Node | WebTypeHierarchyTest | -
+Node#getNodeName() | Node.nodeName | node.nodeName | → DOMString | RangeSelectionTest | -
+Node#getNodeType() | Node.nodeType | node.nodeType | → unsigned short | IdlConstantsTest | -
+Node#getOwnerDocument() | Node.ownerDocument | node.ownerDocument | → Document | FragmentInsertTest | -
+Node#getParentElement() | Node.parentElement | node.parentElement | → Element | DomDepthLimitTest | -
+Node#getParentNode() | Node.parentNode | node.parentNode | → Node | MotionOwnerTest | -
+Node#getPreviousSibling() | Node.previousSibling | node.previousSibling | → Node | WebTypeHierarchyTest | -
+Node#getRootNode() | Node.getRootNode() | node.getRootNode() | → Node | DocumentConnectionTest | GetRootNodeOptions（composed）は取らない（影の木を持たない）
+Node#getTextContent() | Node.textContent | node.textContent | → DOMString | WebTypeHierarchyTest | -
+Node#hasChildNodes() | Node.hasChildNodes() | node.hasChildNodes() | → boolean | IdlConstantsTest | -
+Node#insertBefore(Node,Node) | Node.insertBefore() | node.insertBefore(node, node2) | → Node | BlockificationAndExtrasTest | -
+Node#isConnected() | Node.isConnected | node.isConnected | → boolean | IdlConstantsTest | -
+Node#removeChild(Node) | Node.removeChild() | node.removeChild(node) | → Node | BlockInInlineTest | -
+Node#replaceChild(Node,Node) | Node.replaceChild() | node.replaceChild(node, node2) | → Node | SiblingWindowOracleTest | -
+Node#setTextContent(String) | Node.textContent | node.textContent = v | 次の読み出しが書いた値を返す | BlockInInlineTest | -
+NodeList | interface NodeList | x instanceof NodeList | Java の型がある | DatasetTest | -
+NodeList#getLength() | NodeList.length | nodeList.length | → long | DatasetTest | -
+NodeList#item(int) | NodeList.item() | nodeList.item(n) | → Node | ElementMatchesInteractionStateTest | -
+NonDocumentTypeChildNode | interface mixin NonDocumentTypeChildNode | - | Java の型がある | WebTypeHierarchyTest | IDL の mixin を Java のインターフェースにした（Element・CharacterData が実装する）
+NonDocumentTypeChildNode#getNextElementSibling() | NonDocumentTypeChildNode.nextElementSibling | nonDocumentTypeChildNode.nextElementSibling | → Element | WebTypeHierarchyTest | -
+NonDocumentTypeChildNode#getPreviousElementSibling() | NonDocumentTypeChildNode.previousElementSibling | nonDocumentTypeChildNode.previousElementSibling | → Element | WebTypeHierarchyTest | -
+NonElementParentNode | interface mixin NonElementParentNode | - | Java の型がある | WebTypeHierarchyTest | IDL の mixin を Java のインターフェースにした（Document・DocumentFragment が実装する）
+NonElementParentNode#getElementById(String) | NonElementParentNode.getElementById() | nonElementParentNode.getElementById(s) | → Element | ConstructedStyleSheetTest | -
+ParentNode | interface mixin ParentNode | - | Java の型がある | WebTypeHierarchyTest | IDL の mixin を Java のインターフェースにした（Document・DocumentFragment・Element が実装する）
+ParentNode#append(Node[]) | ParentNode.append() | parentNode.append(...nodes) | → undefined | WebTypeHierarchyTest | 可変長の引数（IDL の ...）は Java の可変長引数
+ParentNode#getChildElementCount() | ParentNode.childElementCount | parentNode.childElementCount | → long | WebTypeHierarchyTest | -
+ParentNode#getChildren() | ParentNode.children | parentNode.children | → HTMLCollection | BenchScenariosTest | -
+ParentNode#getFirstElementChild() | ParentNode.firstElementChild | parentNode.firstElementChild | → Element | WebTypeHierarchyTest | -
+ParentNode#getLastElementChild() | ParentNode.lastElementChild | parentNode.lastElementChild | → Element | ParentNodeMixinTest | -
+ParentNode#prepend(Node[]) | ParentNode.prepend() | parentNode.prepend(...nodes) | → undefined | ParentNodeMixinTest | 可変長の引数（IDL の ...）は Java の可変長引数
+ParentNode#querySelector(String) | ParentNode.querySelector() | parentNode.querySelector(s) | → Element | WebTypeHierarchyTest | -
+ParentNode#querySelectorAll(String) | ParentNode.querySelectorAll() | parentNode.querySelectorAll(s) | → NodeList | DatasetTest | -
+ParentNode#replaceChildren(Node[]) | ParentNode.replaceChildren() | parentNode.replaceChildren(...nodes) | → undefined | WebTypeHierarchyTest | 可変長の引数（IDL の ...）は Java の可変長引数
+PointerEvent | interface PointerEvent : MouseEvent | x instanceof PointerEvent | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+PointerEvent#getHeight() | PointerEvent.height | event.height | → double | UiEventFieldsTest | -
+PointerEvent#getPointerId() | PointerEvent.pointerId | event.pointerId | → long | UiEventFieldsTest | -
+PointerEvent#getPointerType() | PointerEvent.pointerType | event.pointerType | → DOMString | UiEventFieldsTest | -
+PointerEvent#getPressure() | PointerEvent.pressure | event.pressure | → float | UiEventFieldsTest | -
+PointerEvent#getWidth() | PointerEvent.width | event.width | → double | UiEventFieldsTest | -
+PointerEvent#isPrimary() | PointerEvent.primary | event.primary | → boolean | UiEventFieldsTest | -
+Range | interface Range | x instanceof Range | Java の型がある | FragmentInsertTest | -
+Range#END_TO_END | Range.END_TO_END | Range.END_TO_END | = 2 | IdlConstantsTest | -
+Range#END_TO_START | Range.END_TO_START | Range.END_TO_START | = 3 | IdlConstantsTest | -
+Range#START_TO_END | Range.START_TO_END | Range.START_TO_END | = 1 | IdlConstantsTest | -
+Range#START_TO_START | Range.START_TO_START | Range.START_TO_START | = 0 | IdlConstantsTest | -
+Range#cloneContents() | Range.cloneContents() | range.cloneContents() | → DocumentFragment | RangeSelectionTest | -
+Range#cloneRange() | Range.cloneRange() | range.cloneRange() | → Range | RangeSelectionTest | -
+Range#collapse() | Range.collapse() | range.collapse() | → undefined | RangeSelectionTest | 省略できる引数・共用体の引数は多重定義で表す
+Range#collapse(boolean) | Range.collapse() | range.collapse(flag) | → undefined | RangeSelectionTest | 省略できる引数・共用体の引数は多重定義で表す
+Range#compareBoundaryPoints(short,Range) | Range.compareBoundaryPoints() | range.compareBoundaryPoints(how, range) | → unsigned short | RangeSelectionTest | -
+Range#comparePoint(Node,int) | Range.comparePoint() | range.comparePoint(node, n) | → unsigned short | RangeSelectionTest | -
+Range#deleteContents() | Range.deleteContents() | range.deleteContents() | → undefined | RangeSelectionTest | -
+Range#detach() | Range.detach() | range.detach() | → undefined | DomMemberCoverageTest | -
+Range#extractContents() | Range.extractContents() | range.extractContents() | → DocumentFragment | RangeSelectionTest | -
+Range#getCommonAncestorContainer() | Range.commonAncestorContainer | range.commonAncestorContainer | → Node | RangeSelectionTest | -
+Range#getEndContainer() | Range.endContainer | range.endContainer | → Node | RangeSelectionTest | -
+Range#getEndOffset() | Range.endOffset | range.endOffset | → long | FragmentInsertTest | -
+Range#getStartContainer() | Range.startContainer | range.startContainer | → Node | FragmentInsertTest | -
+Range#getStartOffset() | Range.startOffset | range.startOffset | → long | FragmentInsertTest | -
+Range#insertNode(Node) | Range.insertNode() | range.insertNode(node) | → undefined | RangeSelectionTest | -
+Range#intersectsNode(Node) | Range.intersectsNode() | range.intersectsNode(node) | → boolean | RangeSelectionTest | -
+Range#isCollapsed() | Range.collapsed | range.collapsed | → boolean | RangeSelectionTest | -
+Range#isPointInRange(Node,int) | Range.isPointInRange() | range.isPointInRange(node, n) | → boolean | RangeSelectionTest | -
+Range#selectNode(Node) | Range.selectNode() | range.selectNode(node) | → undefined | RangeSelectionTest | -
+Range#selectNodeContents(Node) | Range.selectNodeContents() | range.selectNodeContents(node) | → undefined | RangeSelectionTest | -
+Range#setEnd(Node,int) | Range.setEnd() | range.setEnd(node, n) | → undefined | FragmentInsertTest | -
+Range#setEndAfter(Node) | Range.setEndAfter() | range.setEndAfter(node) | → undefined | DomMemberCoverageTest | -
+Range#setEndBefore(Node) | Range.setEndBefore() | range.setEndBefore(node) | → undefined | DomMemberCoverageTest | -
+Range#setStart(Node,int) | Range.setStart() | range.setStart(node, n) | → undefined | FragmentInsertTest | -
+Range#setStartAfter(Node) | Range.setStartAfter() | range.setStartAfter(node) | → undefined | DomMemberCoverageTest | -
+Range#setStartBefore(Node) | Range.setStartBefore() | range.setStartBefore(node) | → undefined | DomMemberCoverageTest | -
+Range#surroundContents(Node) | Range.surroundContents() | range.surroundContents(node) | → undefined | RangeSelectionTest | -
+Range#toString() | stringifier（Range） | String(range) | → DOMString | RangeSelectionTest | IDL の stringifier は Java の toString
+ResizeObserver | interface ResizeObserver | x instanceof ResizeObserver | Java の型がある | MovedMemberHomesTest | -
+ResizeObserver#disconnect() | ResizeObserver.disconnect() | resizeObserver.disconnect() | → undefined | MovedMemberHomesTest | -
+ResizeObserver#observe(Element) | ResizeObserver.observe() | resizeObserver.observe(element) | → undefined | MovedMemberHomesTest | -
+ResizeObserver#unobserve(Element) | ResizeObserver.unobserve() | resizeObserver.unobserve(element) | → undefined | ObserverOptionsTest | -
+ResizeObserverCallback | callback ResizeObserverCallback | - | Java の型がある | MovedMemberHomesTest | Java の関数型（ラムダで書ける）
+ResizeObserverCallback#call(List,ResizeObserver) | callback ResizeObserverCallback | callback(list, resizeObserver) | → undefined（観測者・フレームが呼ぶ） | ObserverOptionsTest | IDL の callback は名前を持たないので、Java の関数型のメソッド名を call にした
+ResizeObserverEntry | interface ResizeObserverEntry | x instanceof ResizeObserverEntry | Java の型がある | MovedMemberHomesTest | -
+ResizeObserverEntry#getContentRect() | ResizeObserverEntry.contentRect | resizeObserverEntry.contentRect | → DOMRect | MovedMemberHomesTest | -
+ResizeObserverEntry#getTarget() | ResizeObserverEntry.target | resizeObserverEntry.target | → Element | ObserverOptionsTest | -
+Selection | interface Selection | x instanceof Selection | Java の型がある | RangeSelectionTest | -
+Selection#addRange(Range) | Selection.addRange() | selection.addRange(range) | → undefined | RangeSelectionTest | -
+Selection#collapse(Node,int) | Selection.collapse() | selection.collapse(node, n) | → undefined | RangeSelectionTest | -
+Selection#collapseToEnd() | Selection.collapseToEnd() | selection.collapseToEnd() | → undefined | RangeSelectionTest | -
+Selection#collapseToStart() | Selection.collapseToStart() | selection.collapseToStart() | → undefined | RangeSelectionTest | -
+Selection#containsNode(Node,boolean) | Selection.containsNode() | selection.containsNode(node, flag) | → boolean | RangeSelectionTest | -
+Selection#deleteFromDocument() | Selection.deleteFromDocument() | selection.deleteFromDocument() | → undefined | RangeSelectionTest | -
+Selection#empty() | Selection.empty() | selection.empty() | → undefined | DomMemberCoverageTest | -
+Selection#extend(Node,int) | Selection.extend() | selection.extend(node, n) | → undefined | RangeSelectionTest | -
+Selection#getAnchorNode() | Selection.anchorNode | selection.anchorNode | → Node | RangeSelectionTest | -
+Selection#getAnchorOffset() | Selection.anchorOffset | selection.anchorOffset | → long | RangeSelectionTest | -
+Selection#getDirection() | Selection.direction | selection.direction | → DOMString | RangeSelectionTest | -
+Selection#getFocusNode() | Selection.focusNode | selection.focusNode | → Node | RangeSelectionTest | -
+Selection#getFocusOffset() | Selection.focusOffset | selection.focusOffset | → long | RangeSelectionTest | -
+Selection#getRangeAt(int) | Selection.getRangeAt() | selection.getRangeAt(n) | → Range | RangeSelectionTest | -
+Selection#getRangeCount() | Selection.rangeCount | selection.rangeCount | → long | RangeSelectionTest | -
+Selection#getType() | Selection.type | selection.type | → DOMString | RangeSelectionTest | -
+Selection#isCollapsed() | Selection.collapsed | selection.collapsed | → boolean | RangeSelectionTest | -
+Selection#removeAllRanges() | Selection.removeAllRanges() | selection.removeAllRanges() | → undefined | RangeSelectionTest | -
+Selection#removeRange(Range) | Selection.removeRange() | selection.removeRange(range) | → undefined | DomMemberCoverageTest | -
+Selection#selectAllChildren(Node) | Selection.selectAllChildren() | selection.selectAllChildren(node) | → undefined | RangeSelectionTest | -
+Selection#setBaseAndExtent(Node,int,Node,int) | Selection.setBaseAndExtent() | selection.setBaseAndExtent(node, n, node2, n2) | → undefined | RangeSelectionTest | -
+Selection#setPosition(Node,int) | Selection.setPosition() | selection.setPosition(node, n) | → undefined | DomMemberCoverageTest | -
+Selection#toString() | stringifier（Selection） | String(selection) | → DOMString | RangeSelectionTest | IDL の stringifier は Java の toString
+SubmitEvent | interface SubmitEvent : Event | x instanceof SubmitEvent | Java の型が IDL の上位の型・mixin を実装する | FormSubmissionAndResetTest | -
+SubmitEvent#getSubmitter() | SubmitEvent.submitter | event.submitter | → HTMLElement | FormSubmissionAndResetTest | -
+Text | interface Text : CharacterData | x instanceof Text | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+Text#getWholeText() | Text.wholeText | text.wholeText | → DOMString | WebTypeHierarchyTest | -
+Text#splitText(int) | Text.splitText() | text.splitText(n) | → Text | WebTypeHierarchyTest | -
+UIEvent | interface UIEvent : Event | x instanceof UIEvent | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+UIEvent#getDetail() | UIEvent.detail | event.detail | → long | UiEventFieldsTest | -
+ValidityState | interface ValidityState | x instanceof ValidityState | Java の型がある | FormValidationTest | -
+ValidityState#isBadInput() | ValidityState.badInput | validityState.badInput | → boolean | FormValidationTest | -
+ValidityState#isCustomError() | ValidityState.customError | validityState.customError | → boolean | FormValidationTest | -
+ValidityState#isPatternMismatch() | ValidityState.patternMismatch | validityState.patternMismatch | → boolean | FormValidationTest | -
+ValidityState#isRangeOverflow() | ValidityState.rangeOverflow | validityState.rangeOverflow | → boolean | FormValidationTest | -
+ValidityState#isRangeUnderflow() | ValidityState.rangeUnderflow | validityState.rangeUnderflow | → boolean | FormValidationTest | -
+ValidityState#isStepMismatch() | ValidityState.stepMismatch | validityState.stepMismatch | → boolean | FormValidationTest | -
+ValidityState#isTooLong() | ValidityState.tooLong | validityState.tooLong | → boolean | FormValidationTest | -
+ValidityState#isTooShort() | ValidityState.tooShort | validityState.tooShort | → boolean | FormValidationTest | -
+ValidityState#isTypeMismatch() | ValidityState.typeMismatch | validityState.typeMismatch | → boolean | FormValidationTest | -
+ValidityState#isValid() | ValidityState.valid | validityState.valid | → boolean | FormValidationTest | -
+ValidityState#isValueMissing() | ValidityState.valueMissing | validityState.valueMissing | → boolean | FormValidationTest | -
+WheelEvent | interface WheelEvent : MouseEvent | x instanceof WheelEvent | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+WheelEvent#DOM_DELTA_LINE | WheelEvent.DOM_DELTA_LINE | WheelEvent.DOM_DELTA_LINE | = 1 | IdlConstantsTest | -
+WheelEvent#DOM_DELTA_PAGE | WheelEvent.DOM_DELTA_PAGE | WheelEvent.DOM_DELTA_PAGE | = 2 | IdlConstantsTest | -
+WheelEvent#DOM_DELTA_PIXEL | WheelEvent.DOM_DELTA_PIXEL | WheelEvent.DOM_DELTA_PIXEL | = 0 | IdlConstantsTest | -
+WheelEvent#getDeltaMode() | WheelEvent.deltaMode | event.deltaMode | → long | UiEventFieldsTest | -
+WheelEvent#getDeltaX() | WheelEvent.deltaX | event.deltaX | → double | UiEventFieldsTest | -
+WheelEvent#getDeltaY() | WheelEvent.deltaY | event.deltaY | → double | UiEventFieldsTest | -
+WheelEvent#getDeltaZ() | WheelEvent.deltaZ | event.deltaZ | → double | UiEventFieldsTest | -
+Window | interface Window : EventTarget | x instanceof Window | Java の型が IDL の上位の型・mixin を実装する | ConstructedStyleSheetTest | Java の Window は文書・時間・ビューポート・CSSOM・IDL のコンストラクターの口だけを持つ（location・history・navigator ほかは持たない）
+Window#cancelAnimationFrame(int) | Window.cancelAnimationFrame() | window.cancelAnimationFrame(n) | → undefined | SurfaceLifecycleTest | -
+Window#clearInterval(int) | Window.clearInterval() | window.clearInterval(n) | → undefined | SurfaceLifecycleTest | -
+Window#clearTimeout(int) | Window.clearTimeout() | window.clearTimeout(n) | → undefined | SurfaceLifecycleTest | -
+Window#getComputedStyle(Element) | Window.getComputedStyle() | window.getComputedStyle(element) | → CSSStyleDeclaration | ConstructedStyleSheetTest | -
+Window#getDevicePixelRatio() | Window.devicePixelRatio | window.devicePixelRatio | → double | BenchScenariosTest | -
+Window#getDocument() | Window.document | window.document | → Document | ConstructedStyleSheetTest | -
+Window#getInnerHeight() | Window.innerHeight | window.innerHeight | → long | CssomViewTest | -
+Window#getInnerWidth() | Window.innerWidth | window.innerWidth | → long | BenchScenariosTest | long は int
+Window#getScrollX() | Window.scrollX | window.scrollX | → double | ViewportScrollTest | -
+Window#getScrollY() | Window.scrollY | window.scrollY | → double | SurfaceLifecycleTest | -
+Window#matchMedia(String) | Window.matchMedia() | window.matchMedia(s) | → MediaQueryList | DomValueContractTest | -
+Window#newAbortController() | new AbortController() | new AbortController() | 新しい AbortController（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new AbortController() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）
+Window#newCSSStyleSheet() | new CSSStyleSheet() | new CSSStyleSheet() | 新しい CSSStyleSheet（この Window の文書に属する） | ConstructedStyleSheetTest | IDL のコンストラクター new CSSStyleSheet() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；CSSStyleSheetInit（baseURL・media・disabled）は取らない
+Window#newCustomEvent(String) | new CustomEvent() | new CustomEvent(s) | 新しい CustomEvent（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new CustomEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
+Window#newCustomEvent(String,CustomEventInit) | new CustomEvent() | new CustomEvent(s, init) | 新しい CustomEvent（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new CustomEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
+Window#newEvent(String) | new Event() | new Event(s) | 新しい Event（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new Event() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
+Window#newEvent(String,EventInit) | new Event() | new Event(s, init) | 新しい Event（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new Event() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
+Window#newIntersectionObserver(IntersectionObserverCallback) | new IntersectionObserver() | new IntersectionObserver(callback) | 新しい IntersectionObserver（この Window の文書に属する） | MovedMemberHomesTest | IDL のコンストラクター new IntersectionObserver() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
+Window#newIntersectionObserver(IntersectionObserverCallback,IntersectionObserverInit) | new IntersectionObserver() | new IntersectionObserver(callback, init) | 新しい IntersectionObserver（この Window の文書に属する） | MovedMemberHomesTest | IDL のコンストラクター new IntersectionObserver() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
+Window#newMutationObserver(MutationCallback) | new MutationObserver() | new MutationObserver(callback) | 新しい MutationObserver（この Window の文書に属する） | MovedMemberHomesTest | IDL のコンストラクター new MutationObserver() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）
+Window#newResizeObserver(ResizeObserverCallback) | new ResizeObserver() | new ResizeObserver(callback) | 新しい ResizeObserver（この Window の文書に属する） | MovedMemberHomesTest | IDL のコンストラクター new ResizeObserver() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）
+Window#requestAnimationFrame(FrameRequestCallback) | Window.requestAnimationFrame() | window.requestAnimationFrame(callback) | → long | ManualTimeTest | -
+Window#scrollBy(double,double) | Window.scrollBy() | window.scrollBy(x, x2) | → undefined | ViewportScrollTest | -
+Window#scrollTo(double,double) | Window.scrollTo() | window.scrollTo(x, x2) | → undefined | GlViewportScrollTest | -
+Window#setInterval(Runnable,long) | Window.setInterval() | window.setInterval(handler, ms) | → long | SurfaceLifecycleTest | TimerHandler の関数は Runnable、遅れは long のミリ秒（文字の handler と追加の引数は持たない）
+Window#setTimeout(Runnable,long) | Window.setTimeout() | window.setTimeout(handler, ms) | → long | ManualTimeTest | TimerHandler の関数は Runnable、遅れは long のミリ秒（文字の handler と追加の引数は持たない）

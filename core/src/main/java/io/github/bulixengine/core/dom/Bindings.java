@@ -364,11 +364,11 @@ public final class Bindings {
         int topPadding = startRow * itemH;
         int bottomPadding = Math.max(0, totalRows - endRow) * itemH;
 
-        HtmlNode topSpacer = new HtmlElement("div");
+        HtmlNode topSpacer = HtmlElement.create("div");
         topSpacer.setAttribute("style", "width: 100%; height: " + topPadding + "px; flex-shrink: 0;");
         NodeBuild.appendChild(targetNode, topSpacer);
 
-        HtmlNode templateRoot = templateNode != null ? templateNode.cloneNode(true) : new HtmlNode("template");
+        HtmlNode templateRoot = templateNode != null ? templateNode.cloneNode(true) : HtmlNode.create("template");
         int startIndex = startRow * itemsPerRow;
         int endIndex = Math.min(dataList.size(), endRow * itemsPerRow);
 
@@ -381,7 +381,7 @@ public final class Bindings {
             }
         }
 
-        HtmlNode botSpacer = new HtmlElement("div");
+        HtmlNode botSpacer = HtmlElement.create("div");
         botSpacer.setAttribute("style", "width: 100%; height: " + bottomPadding + "px; flex-shrink: 0;");
         NodeBuild.appendChild(targetNode, botSpacer);
 

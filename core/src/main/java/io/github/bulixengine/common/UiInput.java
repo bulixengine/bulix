@@ -1,8 +1,11 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.event.Event;
-import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.web.KeyboardEvent;
+import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.web.WheelEvent;
+import io.github.bulixengine.web.Event;
 import io.github.bulixengine.core.dom.node.EventForwardDeclaration;
+import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.CoreUIEvent;
@@ -328,7 +331,7 @@ public class UiInput {
         try {
             int button = domButton(hostButton);
             if (button == 0) {
-                UIEvents.Mouse click = CoreEvent.click(x, y, 0);
+                MouseEvent click = CoreEvent.click(x, y, 0);
                 target.dispatchEvent(click, event -> StandardDefaultActions.execute(
                         event, createClickDefaults(x, y, clickedHit, hostButton, activeClickSink)));
                 dispatchDoubleClickIfRepeated(target, x, y);
@@ -352,7 +355,8 @@ public class UiInput {
             String baseId = baseIdOf(hit);
             HtmlNode domNode = session.findInteractiveNode(baseId);
             if (domNode != null && !session.interactionState().isInert(domNode)) {
-                var wheelEv = CoreEvent.wheel(pixelX, pixelY, deltaX, deltaY, ctrl, shift, alt, false);
+                var wheelEv = CoreEvent.wheel(pixelX, pixelY,
+                        scrolling.domDelta(deltaX, false), scrolling.domDelta(deltaY, false), ctrl, shift, alt, false);
                 domNode.dispatchEvent(wheelEv);
                 if (wheelEv.isDefaultPrevented()) {
                     return true;
@@ -369,11 +373,11 @@ public class UiInput {
     // キーとテキスト編集
     // ------------------------------------------------------------------
 
-    public UIEvents.Keyboard keyEvent(String type, HtmlNode target, int keyCode,
+    public KeyboardEvent keyEvent(String type, HtmlNode target, int keyCode,
                                       boolean ctrl, boolean shift, boolean alt, boolean meta) {
         if (target == null) return null;
-        UIEvents.Keyboard event = CoreEvent.keyboard(type, Keys.domKey(keyCode, keyNames), Keys.domCode(keyCode),
-                0, ctrl, shift, alt, meta, false, false);
+        KeyboardEvent event = CoreEvent.keyboard(type, Keys.domKey(keyCode, keyNames), Keys.domCode(keyCode),
+                Keys.domLocation(keyCode), ctrl, shift, alt, meta, false, false);
         target.dispatchEvent(event);
         return event;
     }
@@ -398,6 +402,7 @@ public class UiInput {
         }
         if (safeValue.equals(prev)) return;
         state().lastCommittedValues.put(baseId, safeValue);
+        if (control instanceof HtmlElement el) el.captureFormDefaults();
         control.setAttribute("value", safeValue);
         control.dispatchEvent(CoreEvent.input("input", data, false, inputType));
     }
@@ -416,6 +421,7 @@ public class UiInput {
 
         if (control != null) {
             state().lastCommittedValues.put(baseId, safeText);
+            if (control instanceof HtmlElement el) el.captureFormDefaults();
             control.setAttribute("value", safeText);
             if (!isCheckable(control)) {
                 if (valueChanged) {
@@ -483,7 +489,7 @@ public class UiInput {
         return switch (payload) {
             case DEFAULT -> inlinePayload(declaringNode, event);
             case VALUE -> controlValue(target);
-            case KEY -> event instanceof UIEvents.Keyboard keyboard ? keyboard.getKey() : "";
+            case KEY -> event instanceof KeyboardEvent keyboard ? keyboard.getKey() : "";
             case POINT -> pointPayload(event);
             case TARGET -> target.key();
             case NONE -> "";
@@ -491,16 +497,16 @@ public class UiInput {
     }
 
     private static String pointPayload(Event event) {
-        if (event instanceof UIEvents.Wheel wheel) return formatPoint(wheel.getDeltaX(), wheel.getDeltaY());
-        if (event instanceof UIEvents.Mouse mouse) return formatPoint(mouse.getClientX(), mouse.getClientY());
+        if (event instanceof WheelEvent wheel) return formatPoint(wheel.getDeltaX(), wheel.getDeltaY());
+        if (event instanceof MouseEvent mouse) return formatPoint(mouse.getClientX(), mouse.getClientY());
         return "";
     }
 
     public static String inlinePayload(HtmlNode listener, Event event) {
         HtmlNode target = event.getTarget() instanceof HtmlNode node ? node : listener;
         String type = event.getType().toLowerCase(Locale.ROOT);
-        if (event instanceof UIEvents.Wheel wheel) return formatPoint(wheel.getDeltaX(), wheel.getDeltaY());
-        if (event instanceof UIEvents.Mouse mouse) {
+        if (event instanceof WheelEvent wheel) return formatPoint(wheel.getDeltaX(), wheel.getDeltaY());
+        if (event instanceof MouseEvent mouse) {
             return switch (type) {
                 case "mouseleave", "pointerleave" -> "";
                 case "click", "dblclick", "auxclick", "contextmenu" ->
@@ -508,7 +514,7 @@ public class UiInput {
                 default -> formatPoint(mouse.getClientX(), mouse.getClientY());
             };
         }
-        if (event instanceof UIEvents.Keyboard keyboard) return keyboard.getKey();
+        if (event instanceof KeyboardEvent keyboard) return keyboard.getKey();
         if (type.equals("input") || type.equals("change")) return controlValue(target);
         return "";
     }
@@ -651,6 +657,7 @@ public class UiInput {
     private static void dispatchRangeInput(EngineView session, String baseId, String value) {
         HtmlNode slider = session.findNode(baseId);
         if (slider == null) return;
+        if (slider instanceof HtmlElement el) el.captureFormDefaults();
         slider.setAttribute("value", value);
         slider.dispatchEvent(new CoreUIEvent("input", true, false, 0));
     }

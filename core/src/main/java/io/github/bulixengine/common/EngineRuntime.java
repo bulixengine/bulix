@@ -32,16 +32,6 @@ public final class EngineRuntime implements EnginePlatform.Engine {
         }
 
         @Override
-        public io.github.bulixengine.api.event.Event createEvent(String type, boolean bubbles, boolean cancelable) {
-            return new io.github.bulixengine.core.dom.node.CoreEvent(type, bubbles, cancelable);
-        }
-
-        @Override
-        public io.github.bulixengine.api.event.AbortSignal.Controller createAbortController() {
-            return new io.github.bulixengine.core.dom.node.EventDispatcher.DomAbortController();
-        }
-
-        @Override
         public void openWindow(String html, int width, int height) {
             StandaloneViewer.show(html, width, height, view -> {});
         }

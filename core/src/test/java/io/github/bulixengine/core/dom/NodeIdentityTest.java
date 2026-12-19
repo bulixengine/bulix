@@ -140,7 +140,7 @@ class NodeIdentityTest {
             if (target.nodeType == NodeType.TEXT || target == d) continue;
             try {
             switch (random.nextInt(9)) {
-                case 0 -> target.appendChild(new HtmlElement(random.nextBoolean() ? "div" : "span"));
+                case 0 -> target.appendChild(HtmlElement.create(random.nextBoolean() ? "div" : "span"));
                 case 1 -> {
                     if (!target.children().isEmpty() && target != d) {
                         HtmlNode kid = target.children().get(random.nextInt(target.children().size()));
@@ -157,7 +157,7 @@ class NodeIdentityTest {
                 case 4 -> target.setAttribute("class", "m" + random.nextInt(5) + " k" + step);
                 case 5 -> { // 構築の口（パーサ・バインディングの経路）: まとめて足す・条件で外す
                     if (random.nextBoolean()) {
-                        HtmlElement em = new HtmlElement("em"), u = new HtmlElement("u");
+                        HtmlElement em = HtmlElement.create("em"), u = HtmlElement.create("u");
                         NodeBuild.insertChildren(target, random.nextInt(target.children().size() + 1), List.of(em, u));
                     } else {
                         NodeBuild.removeChildrenIf(target, c -> c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0);
@@ -165,7 +165,7 @@ class NodeIdentityTest {
                 }
                 case 6 -> {
                     if (!target.children().isEmpty()) {
-                        HtmlElement s = new HtmlElement("s");
+                        HtmlElement s = HtmlElement.create("s");
                         int at = random.nextInt(target.children().size());
                         HtmlNode old = NodeBuild.removeChild(target, at);
                         NodeBuild.insertChild(target, at, s);
@@ -176,7 +176,7 @@ class NodeIdentityTest {
                 default -> {
                     if (!target.children().isEmpty()) {
                         HtmlNode ref = target.children().get(random.nextInt(target.children().size()));
-                        target.insertBefore(new HtmlElement("i"), ref);
+                        target.insertBefore(HtmlElement.create("i"), ref);
                     }
                 }
             }
@@ -205,12 +205,12 @@ class NodeIdentityTest {
         assertEquals(spanKey, span.key(), "静的な節は移動しても鍵が変わらない");
         assertSame(span, d.getNodeById(spanKey));
 
-        HtmlElement fresh = new HtmlElement("div");
+        HtmlElement fresh = HtmlElement.create("div");
         ul.appendChild(fresh);
         int freshId = fresh.nodeId();
         assertTrue(freshId >= staticCount, "新しい節は動的領域");
         ul.removeChild(fresh);
-        HtmlElement next = new HtmlElement("div");
+        HtmlElement next = HtmlElement.create("div");
         ul.appendChild(next);
         assertEquals(freshId, next.nodeId(), "動的な番号は解放後に再利用される");
         assertNull(d.getNodeById("~9999"), "存在しない番号は引けない");
@@ -233,7 +233,7 @@ class NodeIdentityTest {
         NodeIds a = d.nodeIds();
         int live = a.liveCount();
         HtmlNode owner = d.getElementById("a");
-        HtmlNode pseudo = new HtmlNode("span"); // 描画が作る仮想の節: parent は持つが子の並びには載らない
+        HtmlNode pseudo = HtmlNode.create("span"); // 描画が作る仮想の節: parent は持つが子の並びには載らない
         NodeBuild.linkParent(pseudo, owner);
         pseudo.setId("a_before");
         assertTrue(pseudo.isVirtualNode());
@@ -275,9 +275,9 @@ class NodeIdentityTest {
     /** 番号の無い節（仮想の節・切り離された木）も索引を持つ（以前は番号を振った節だけが Bloom を持っていた）。 */
     @Test
     void selectorIndexDoesNotNeedNumbers() {
-        HtmlElement detached = new HtmlElement("section");
+        HtmlElement detached = HtmlElement.create("section");
         detached.setAttribute("class", "zzz-m5-detached");
-        HtmlElement kid = new HtmlElement("p");
+        HtmlElement kid = HtmlElement.create("p");
         kid.setAttribute("id", "zzz-m5-kid");
         detached.appendChild(kid);
         assertFalse(detached.hasNodeId(), "番号は問われるまで振らない");
@@ -285,7 +285,7 @@ class NodeIdentityTest {
         assertTrue(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(detached), SelectorIndex.nameBits("zzz-m5-kid")));
         assertFalse(detached.hasNodeId(), "索引を読んでも番号を振らない");
 
-        HtmlNode pseudo = new HtmlNode("span");
+        HtmlNode pseudo = HtmlNode.create("span");
         NodeBuild.linkParent(pseudo, detached); // 子の並びに載らない仮想の節
         pseudo.setAttribute("class", "zzz-m5-virtual");
         assertTrue(pseudo.hasClass("zzz-m5-virtual"));
@@ -396,12 +396,12 @@ class NodeIdentityTest {
         assertSame(flags, state.get(b), "移動しても状態は節に付いてくる");
         assertTrue(state.get(b).isHovered());
 
-        HtmlElement temp = new HtmlElement("em");
+        HtmlElement temp = HtmlElement.create("em");
         d.querySelector("ul").appendChild(temp);
         state.setHovered(temp, true);
         int tempId = temp.nodeId();
         d.querySelector("ul").removeChild(temp);
-        HtmlElement other = new HtmlElement("em");
+        HtmlElement other = HtmlElement.create("em");
         d.querySelector("ul").appendChild(other);
         assertEquals(tempId, other.nodeId(), "番号は再利用される");
         assertNull(state.get(other), "再利用された番号に前の持ち主の状態は見えない");

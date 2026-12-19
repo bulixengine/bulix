@@ -26,7 +26,7 @@ public class DocumentSizeNoTruncationTest {
         assertTrue(html.length() > 131072, "前提: 128 KiB を超える入力");
         Document doc = DocumentLoader.parseDocument(html, null, 800, 600);
         assertEquals(5_000, count(doc.root, "li"));
-        assertTrue(doc.hasElement("r4999"), "末尾の行が欠落していない");
+        assertTrue(doc.root.getElementById("r4999") != null, "末尾の行が欠落していない");
     }
 
     @Test
@@ -34,7 +34,7 @@ public class DocumentSizeNoTruncationTest {
         String html = rows(20_000);
         Document doc = DocumentLoader.parseDocument(html, null, 800, 600);
         assertEquals(20_000, count(doc.root, "li"));
-        assertTrue(doc.hasElement("r19999"));
+        assertTrue(doc.root.getElementById("r19999") != null);
     }
 
     @Test

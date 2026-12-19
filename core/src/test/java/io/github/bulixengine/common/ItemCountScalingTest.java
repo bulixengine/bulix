@@ -51,7 +51,7 @@ class ItemCountScalingTest {
             int[] built = new int[rounds];
             for (int i = 0; i < rounds + 3; i++) {
                 long l0 = v.ui().v3.laidOutBoxes(), a0 = mx.getThreadAllocatedBytes(tid);
-                if (hover) v.mouseMove(i % 2 == 0 ? (int) (r.x() + 2) : W - 2, i % 2 == 0 ? (int) (r.y() + r.height() / 2) : H - 2);
+                if (hover) v.mouseMove(i % 2 == 0 ? (int) (r.getX() + 2) : W - 2, i % 2 == 0 ? (int) (r.getY() + r.getHeight() / 2) : H - 2);
                 else target.setTextContent("row x" + i);
                 v.frame(t += 16, none, true);
                 if (i < 3) continue; // 慣らし

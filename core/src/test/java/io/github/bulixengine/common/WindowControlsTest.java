@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.common.WindowState.DisplayState;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -47,7 +47,7 @@ class WindowControlsTest {
     /** 頁のボタンに Java から窓の操作を付ける（見本の窓の作りと同じ形）。 */
     private static void wire(StandaloneHost view, List<String> logicThreads) {
         WindowControls win = view.windowControls();
-        io.github.bulixengine.api.dom.Document doc = view.document();
+        io.github.bulixengine.web.Document doc = view.document();
         doc.getElementById("min").addEventListener("click", e -> win.minimize());
         doc.getElementById("max").addEventListener("click", e -> {
             logicThreads.add(Thread.currentThread().getName());

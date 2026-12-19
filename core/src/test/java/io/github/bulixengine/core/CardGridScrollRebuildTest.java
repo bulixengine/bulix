@@ -2,7 +2,7 @@ package io.github.bulixengine.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.core.diag.PipelineStage;
 import io.github.bulixengine.core.diag.StageProfiler;

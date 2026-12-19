@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.dom;
 
 import io.github.bulixengine.core.css.TransitionTiming;
-import io.github.bulixengine.api.dom.CSSStyleDeclaration;
-import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.web.CSSStyleDeclaration;
+import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.core.css.AnimationParser;
 import io.github.bulixengine.core.css.AnimationTiming;
 import io.github.bulixengine.core.css.ComputedStyle;

@@ -442,7 +442,7 @@ public final class MemoryAndLatencyGate {
             case "inherited" -> ((HtmlElement) t.bodyTarget).setAttribute("style", (i & 1) == 0 ? "color:#112233" : "color:#223344");
             case "child" -> {
                 if ((i & 1) == 0) {
-                    HtmlNode added = new HtmlElement("li");
+                    HtmlNode added = HtmlElement.create("li");
                     added.updateTextContent("inserted " + i);
                     t.parent.insertBefore(added, t.anchor);
                     t.added = added;
@@ -455,7 +455,7 @@ public final class MemoryAndLatencyGate {
                 if ((i & 1) == 0) {
                     HtmlNode fragment = (HtmlNode) t.parent.getOwnerDocument().createDocumentFragment();
                     for (int k = 0; k < FRAGMENT_CHILDREN; k++) {
-                        HtmlNode li = new HtmlElement("li");
+                        HtmlNode li = HtmlElement.create("li");
                         li.updateTextContent("fragment " + i + " row " + k);
                         fragment.appendChild(li);
                     }

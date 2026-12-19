@@ -97,7 +97,7 @@ class SceneNodeSearchTest {
         HtmlNode a = elems.get(rnd.nextInt(elems.size())), b = elems.get(rnd.nextInt(elems.size()));
         if (a.parent() == null || "body".equals(a.tag) || b.parent() == null || isAncestor(a, b)) return "skip";
         a.parent().removeChild(a);
-        HtmlElement fresh = new HtmlElement("div");
+        HtmlElement fresh = HtmlElement.create("div");
         fresh.updateTextContent("moved " + step);
         b.parent().insertBefore(fresh, rnd.nextBoolean() ? b : null);
         return "remove " + a.tag + " + insert near " + b.tag;

@@ -1,8 +1,7 @@
 package io.github.bulixengine.api.ui.style;
 
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.StyleRule;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.api.ui.Prop;
 import io.github.bulixengine.api.ui.State;
 import org.jetbrains.annotations.ApiStatus;
@@ -28,25 +27,25 @@ public final class Theme implements Prop {
     private static final Pattern NAME = Pattern.compile("[a-zA-Z][a-zA-Z0-9_-]*");
 
     private final String className;
-    private final List<StyleRule> rules;
+    private final AdoptedRules rules;
 
-    private Theme(String className, List<StyleRule> rules) {
+    private Theme(String className, List<String> rules) {
         this.className = className;
-        this.rules = rules;
+        this.rules = new AdoptedRules(className, rules);
     }
 
     /** @param values {@link Token#is} で作った、トークンの値の宣言 */
     public static Theme of(String name, Declaration... values) {
         if (name == null || !NAME.matcher(name).matches()) throw new IllegalArgumentException("テーマ名が不正: " + name);
         String cls = "theme-" + name;
-        List<StyleRule.Declaration> decls = new ArrayList<>(values.length);
+        List<String> decls = new ArrayList<>(values.length);
         for (Declaration d : values) {
             if (!d.property().startsWith("--")) {
                 throw new IllegalArgumentException("テーマ '" + name + "' に渡せるのはトークンの値（Token.is）だけ: " + d);
             }
             decls.add(d.toRule(cls));
         }
-        return new Theme(cls, List.of(new StyleRule("." + cls, decls)));
+        return new Theme(cls, List.of(AdoptedRules.rule("." + cls, decls)));
     }
 
     /** 要素に付くクラス名（{@code theme-<name>}）。 */
@@ -55,7 +54,7 @@ public final class Theme implements Prop {
     }
 
     public void adopt(Document document) {
-        Objects.requireNonNull(document, "document").adoptStyleRules("theme:" + className, rules);
+        rules.adopt(Objects.requireNonNull(document, "document"));
     }
 
     @Override

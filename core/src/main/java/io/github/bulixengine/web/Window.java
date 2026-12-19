@@ -1,18 +1,100 @@
 package io.github.bulixengine.web;
 
-import io.github.bulixengine.api.dom.Document;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 文書 1 つの {@code Window}（HTML の Window に当たる。計画書 PUBLIC_API_DESIGN の M6f-2 の最小の受け口）。ビューの {@code load} のたびに
- * 新しい Window と文書に替わり、前の Window は前の文書を指したまま残る（前の文書へ向けた遅れた知らせは届かない）。
- * タイマー・{@code requestAnimationFrame}・寸法・スクロール・イベントは M6f-3A でここへ足す。
+ * 文書 1 つの {@code Window}（HTML §7.2 Window と、CSSOM View §4 の拡張）。文書ごとに 1 つあり、ビューの {@code load} のたびに新しい文書と
+ * Window に替わる。前の Window は前の文書を指したまま残り、替わる時に {@code pagehide} を受ける（前の文書へ向けた遅れた知らせは届かない）。
  *
- * <p>論理の側（ビューの {@code post} の中、または呼び手方式の呼び手）だけから使う。</p>
+ * <p>節へ送ったイベントは文書の後にこの Window へ伝わる（{@code load} を除く）。Web IDL のコンストラクタ（{@code new Event(…)} など）は、その
+ * 型の realm（大域のオブジェクト）である Window の {@code newX} で作る（Web IDL との対応表 {@code web-idl-mapping.txt} の「Java の表記差」）。</p>
+ *
+ * <p>論理の側（ビューの {@code post} の中、または呼び手方式の呼び手）だけから使う。タイマーと {@code requestAnimationFrame} は文書をビューに
+ * 読み込んでいる間だけ使え、それ以外は {@link IllegalStateException}。</p>
  */
 @ApiStatus.AvailableSince("2.0")
-public interface Window {
+public interface Window extends EventTarget {
 
-    /** この Window の文書。 */
+    /** この Window の文書（{@code document}）。 */
     Document getDocument();
+
+    // ---- タイマー（HTML §8.6。ビューの時計のミリ秒） ----
+
+    /** {@code timeout} ミリ秒後に 1 回 {@code handler} を動かす（{@code setTimeout}）。戻り値は取り消し用の番号（1 以上）。 */
+    int setTimeout(Runnable handler, long timeout);
+
+    /** {@code setTimeout} の取り消し（{@code clearTimeout}）。知らない番号は何もしない。 */
+    void clearTimeout(int id);
+
+    /** {@code timeout} ミリ秒ごとに {@code handler} を動かす（{@code setInterval}）。 */
+    int setInterval(Runnable handler, long timeout);
+
+    void clearInterval(int id);
+
+    /** 次の描画の機会の直前に 1 回、フレームの時刻つきで呼ぶ（{@code requestAnimationFrame}。HTML §8.11）。 */
+    int requestAnimationFrame(FrameRequestCallback callback);
+
+    void cancelAnimationFrame(int handle);
+
+    // ---- CSSOM View §4 ----
+
+    /** ビューポートの幅（{@code innerWidth}。CSS px）。レイアウト前は 0。 */
+    int getInnerWidth();
+
+    int getInnerHeight();
+
+    /** 1 CSS px が何画素か（{@code devicePixelRatio}）。メディア特性 {@code resolution} と同じ値。レイアウト前は 1。 */
+    double getDevicePixelRatio();
+
+    /** ビューポートの横のスクロール量（{@code scrollX}。CSS px）。 */
+    double getScrollX();
+
+    double getScrollY();
+
+    /** ビューポートをスクロールする（{@code scrollTo(x, y)}）。範囲は 0 〜 最大値に丸め、ルート要素の {@code scroll-behavior: smooth} なら減速して動く。 */
+    void scrollTo(double x, double y);
+
+    /** ビューポートを今の位置から動かす（{@code scrollBy(x, y)}）。 */
+    void scrollBy(double x, double y);
+
+    /** メディアクエリ（{@code matchMedia}）。結果の {@link MediaQueryList#isMatches()} は読むたびに今の環境で評価する。 */
+    MediaQueryList matchMedia(String query);
+
+    /**
+     * 要素の算出スタイル（{@code getComputedStyle}。読み取り専用）。未反映の変更を解いてから読み、{@code width}・{@code height}・余白は
+     * レイアウト済みなら使用値（px）。
+     */
+    CSSStyleDeclaration getComputedStyle(Element element);
+
+    // ---- この Window の realm のコンストラクタ（Web IDL の constructor） ----
+
+    /** {@code new Event(type)}。 */
+    Event newEvent(String type);
+
+    /** {@code new Event(type, eventInitDict)}。 */
+    Event newEvent(String type, EventInit eventInitDict);
+
+    /** {@code new CustomEvent(type)}（{@code detail} は null）。 */
+    CustomEvent newCustomEvent(String type);
+
+    /** {@code new CustomEvent(type, eventInitDict)}。 */
+    CustomEvent newCustomEvent(String type, CustomEventInit eventInitDict);
+
+    /** {@code new AbortController()}。 */
+    AbortController newAbortController();
+
+    /** {@code new MutationObserver(callback)}。 */
+    MutationObserver newMutationObserver(MutationCallback callback);
+
+    /** {@code new ResizeObserver(callback)}。 */
+    ResizeObserver newResizeObserver(ResizeObserverCallback callback);
+
+    /** {@code new IntersectionObserver(callback)}（根はビューポート、境目は 0）。 */
+    IntersectionObserver newIntersectionObserver(IntersectionObserverCallback callback);
+
+    /** {@code new IntersectionObserver(callback, options)}。 */
+    IntersectionObserver newIntersectionObserver(IntersectionObserverCallback callback, IntersectionObserverInit options);
+
+    /** {@code new CSSStyleSheet()}（空の構築されたシート。{@link Document#setAdoptedStyleSheets} で採用する）。 */
+    CSSStyleSheet newCSSStyleSheet();
 }

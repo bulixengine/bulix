@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.api.dom.DOMRect;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import org.jetbrains.annotations.Nullable;
 
@@ -91,7 +90,8 @@ public interface LayoutQuery {
     void scrollIntoView(HtmlNode node);
 
     /** {@code node} の矩形を、クリップする祖先と {@code root}（null ならビューポート）で切り取った矩形。 */
-    DOMRect visibleRect(HtmlNode node, @Nullable HtmlNode root);
+    @Nullable
+    float[] visibleRect(HtmlNode node, @Nullable HtmlNode root);
 
     /** メディアクエリを、この文書のメディア環境（ビューポート・{@code prefers-*}）で評価する。 */
     boolean matchMedia(String query);

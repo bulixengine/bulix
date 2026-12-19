@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.api.dom.EventTarget;
-import io.github.bulixengine.api.event.AbortSignal;
-import io.github.bulixengine.api.event.Event;
-import io.github.bulixengine.api.event.EventListener;
-import io.github.bulixengine.api.event.EventListenerOptions;
+import io.github.bulixengine.web.EventTarget;
+import io.github.bulixengine.web.AbortSignal;
+import io.github.bulixengine.web.Event;
+import io.github.bulixengine.web.EventListener;
+import io.github.bulixengine.web.EventListenerOptions;
 import io.github.bulixengine.core.dom.node.EventForwardDeclaration;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import org.jetbrains.annotations.Nullable;
@@ -14,8 +14,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BiConsumer;
-import io.github.bulixengine.api.dom.DOMException;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * WHATWG DOM Standard §2.9 に準拠したイベントディスパッチャ。
@@ -52,20 +50,50 @@ public class EventDispatcher {
             DefaultActionHandler defaultHandler
     ) {
         if (target == null || event == null) return false;
+        return dispatch(target, event, inlineCallback, forwardCallback, defaultHandler);
+    }
 
+    /** 節でない的（{@link DomWindow}・{@link DomAbortSignal}）へ配る。経路は的だけで、既定動作は無い。 */
+    public static boolean dispatchTo(ListenerTarget target, Event event) {
+        if (target == null || event == null) return false;
+        return dispatch(target, event, null, null, null);
+    }
+
+    private static boolean dispatch(
+            ListenerTarget target,
+            Event event,
+            @Nullable BiConsumer<HtmlNode, String> inlineCallback,
+            @Nullable BiConsumer<HtmlNode, EventForwardDeclaration> forwardCallback,
+            @Nullable DefaultActionHandler defaultHandler
+    ) {
         CoreEvent coreEvent = event instanceof CoreEvent ce ? ce : null;
         if (coreEvent != null) {
             coreEvent.setTarget(target);
-            Object owner = target instanceof HtmlDocument d ? d : target.getOwnerDocument();
-            if (owner instanceof HtmlDocument doc) coreEvent.stampIfUnset(doc.interactionState().nowMs());
+            if (target instanceof HtmlNode node) {
+                Object owner = node instanceof HtmlDocument d ? d : node.getOwnerDocument();
+                if (owner instanceof HtmlDocument doc) coreEvent.stampIfUnset(doc.interactionState().nowMs());
+            } else if (target instanceof DomWindow w) {
+                coreEvent.stampIfUnset(w.document().interactionState().nowMs());
+            }
         }
 
-        // ターゲットからルートまでのパス（[target, parent, ..., root]。composedPath と伝播の両方で共有）
-        List<HtmlNode> composedPath = new ArrayList<>(8);
-        HtmlNode cur = target;
-        while (cur != null) {
-            composedPath.add(cur);
-            cur = cur.parent;
+        // ターゲットからルートまでのパス（[target, parent, ..., root, window]。composedPath と伝播の両方で共有）。文書の後は
+        // Window（HTML §8.1.8.1 の「親を得る」。load は Window へ伝えない）。節でない的は自分だけ。
+        List<ListenerTarget> composedPath = new ArrayList<>(8);
+        if (target instanceof HtmlNode start) {
+            HtmlNode cur = start;
+            HtmlNode last = start;
+            while (cur != null) {
+                composedPath.add(cur);
+                last = cur;
+                cur = cur.parent;
+            }
+            if (last instanceof HtmlDocument doc && !"load".equals(event.getType())) {
+                DomWindow window = doc.windowIfCreated();
+                if (window != null) composedPath.add(window);
+            }
+        } else {
+            composedPath.add(target);
         }
 
         if (coreEvent != null) {
@@ -81,7 +109,7 @@ public class EventDispatcher {
         // 1. キャプチャフェーズ (root から target の親まで = composedPath の末尾から 1 まで逆順)
         setPhase(event, Event.CAPTURING_PHASE);
         for (int i = pathSize - 1; i >= 1; i--) {
-            HtmlNode node = composedPath.get(i);
+            ListenerTarget node = composedPath.get(i);
             setCurrentTarget(event, node);
 
             invokeListeners(node, event, true);
@@ -96,15 +124,15 @@ public class EventDispatcher {
             invokeListenersAtTarget(target, event);
 
             // インライン on* 属性の実行
-            if (!isImmediateStopped(event) && inlineCallback != null && target.attrs != null && !target.attrs.isEmpty()) {
+            if (target instanceof HtmlNode t && !isImmediateStopped(event) && inlineCallback != null && t.attrs != null && !t.attrs.isEmpty()) {
                 attrName = "on" + eventType.toLowerCase(Locale.ROOT);
-                String action = target.attrs.get(attrName);
+                String action = t.attrs.get(attrName);
                 if (action != null && !action.isEmpty()) {
-                    inlineCallback.accept(target, action);
+                    inlineCallback.accept(t, action);
                 }
             }
-            if (!isImmediateStopped(event)) {
-                forwardDeclared(target, eventType, forwardCallback);
+            if (target instanceof HtmlNode t && !isImmediateStopped(event)) {
+                forwardDeclared(t, eventType, forwardCallback);
             }
         }
 
@@ -112,21 +140,23 @@ public class EventDispatcher {
         if (event.isBubbles() && !isStopped(event)) {
             setPhase(event, Event.BUBBLING_PHASE);
             for (int i = 1; i < pathSize; i++) {
-                HtmlNode node = composedPath.get(i);
-                setCurrentTarget(event, node);
+                ListenerTarget at = composedPath.get(i);
+                setCurrentTarget(event, at);
 
-                invokeListeners(node, event, false);
+                invokeListeners(at, event, false);
 
-                // インライン on* 属性の実行
-                if (!isImmediateStopped(event) && inlineCallback != null && node.attrs != null && !node.attrs.isEmpty()) {
-                    if (attrName == null) attrName = "on" + eventType.toLowerCase(Locale.ROOT);
-                    String action = node.attrs.get(attrName);
-                    if (action != null && !action.isEmpty()) {
-                        inlineCallback.accept(node, action);
+                if (at instanceof HtmlNode node) {
+                    // インライン on* 属性の実行
+                    if (!isImmediateStopped(event) && inlineCallback != null && node.attrs != null && !node.attrs.isEmpty()) {
+                        if (attrName == null) attrName = "on" + eventType.toLowerCase(Locale.ROOT);
+                        String action = node.attrs.get(attrName);
+                        if (action != null && !action.isEmpty()) {
+                            inlineCallback.accept(node, action);
+                        }
                     }
-                }
-                if (!isImmediateStopped(event)) {
-                    forwardDeclared(node, eventType, forwardCallback);
+                    if (!isImmediateStopped(event)) {
+                        forwardDeclared(node, eventType, forwardCallback);
+                    }
                 }
 
                 if (isStopped(event)) break;
@@ -161,30 +191,30 @@ public class EventDispatcher {
         return dispatchEvent(target, event, null, null);
     }
 
-    private static void invokeListeners(HtmlNode node, Event event, boolean capturePhase) {
+    private static void invokeListeners(ListenerTarget node, Event event, boolean capturePhase) {
         List<EventListenerEntry> listeners = node.getEventListenersSnapshot();
         for (int i = 0, n = listeners.size(); i < n; i++) {
             if (isImmediateStopped(event)) break;
             EventListenerEntry entry = listeners.get(i);
-            if (!entry.type().equalsIgnoreCase(event.getType())) continue;
+            if (!entry.type().equals(event.getType())) continue; // 種類は大文字小文字を区別する（DOM Standard §2.10）
             if (entry.capture() != capturePhase) continue;
 
             dispatchToListener(node, entry, event);
         }
     }
 
-    private static void invokeListenersAtTarget(HtmlNode target, Event event) {
+    private static void invokeListenersAtTarget(ListenerTarget target, Event event) {
         List<EventListenerEntry> listeners = target.getEventListenersSnapshot();
         for (int i = 0, n = listeners.size(); i < n; i++) {
             if (isImmediateStopped(event)) break;
             EventListenerEntry entry = listeners.get(i);
-            if (!entry.type().equalsIgnoreCase(event.getType())) continue;
+            if (!entry.type().equals(event.getType())) continue; // 種類は大文字小文字を区別する（DOM Standard §2.10）
 
             dispatchToListener(target, entry, event);
         }
     }
 
-    private static void dispatchToListener(HtmlNode node, EventListenerEntry entry, Event event) {
+    private static void dispatchToListener(ListenerTarget node, EventListenerEntry entry, Event event) {
         if (entry.once()) {
             node.removeEventListener(entry.type(), entry.listener(), EventListenerOptions.of(entry.capture()));
         }
@@ -251,91 +281,5 @@ public class EventDispatcher {
             boolean passive,
             @Nullable AbortSignal signal
     ) {
-    }
-
-    /**
-     * {@link AbortController} および {@link AbortSignal} の具象実装。
-     */
-    public static class DomAbortController implements AbortSignal.Controller {
-
-        private final DomAbortSignal signal = new DomAbortSignal();
-
-        @Override
-        public AbortSignal getSignal() {
-            return signal;
-        }
-
-        @Override
-        public void abort() {
-            abort("The operation was aborted.");
-        }
-
-        @Override
-        public void abort(@Nullable Object reason) {
-            signal.triggerAbort(reason != null ? reason : "The operation was aborted.");
-        }
-
-        public static class DomAbortSignal implements AbortSignal {
-
-            private boolean aborted = false;
-            private Object reason = null;
-            private final List<EventListener> abortListeners = new CopyOnWriteArrayList<>();
-
-            @Override
-            public boolean isAborted() {
-                return aborted;
-            }
-
-            @Nullable
-            @Override
-            public Object getReason() {
-                return reason;
-            }
-
-            @Override
-            public void throwIfAborted() {
-                if (aborted) {
-                    if (reason instanceof RuntimeException re) {
-                        throw re;
-                    }
-                    throw new DOMException(String.valueOf(reason), "AbortError", DOMException.ABORT_ERR);
-                }
-            }
-
-            @Override
-            public void addEventListener(String type, EventListener listener) {
-                if ("abort".equalsIgnoreCase(type) && listener != null) {
-                    if (aborted) {
-                        // すでに abort されている場合は即座に実行
-                        listener.handleEvent(new CoreEvent("abort", false, false));
-                    } else {
-                        abortListeners.add(listener);
-                    }
-                }
-            }
-
-            @Override
-            public void removeEventListener(String type, EventListener listener) {
-                if ("abort".equalsIgnoreCase(type) && listener != null) {
-                    abortListeners.remove(listener);
-                }
-            }
-
-            public void triggerAbort(Object abortReason) {
-                if (aborted) return;
-                this.aborted = true;
-                this.reason = abortReason;
-
-                CoreEvent event = new CoreEvent("abort", false, false);
-                for (EventListener listener : abortListeners) {
-                    try {
-                        listener.handleEvent(event);
-                    } catch (Exception ignored) {
-                    }
-                }
-                abortListeners.clear(); // 中断は 1 度だけ: 受け手（購読を外す口など）を持ち続けない
-
-            }
-        }
     }
 }

@@ -1,6 +1,6 @@
 package io.github.bulixengine.api.ui.style;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.api.ui.Prop;
 import io.github.bulixengine.api.ui.State;
 import org.jetbrains.annotations.ApiStatus;

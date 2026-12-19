@@ -21,9 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.event.AbortSignal;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.AbortSignal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -102,7 +102,7 @@ class SubscriptionLifetimeTest {
     void switchingTabsAHundredTimesKeepsTheSubscriptionCountOfTheFirstSwitch() {
         App app = new App();
         try (View surface = BulixEngine.empty().size(320, 200).clearColor(0xFFFFFFFF).build()) {
-            app.mount(surface.dom().getBody());
+            app.mount(surface.window().getDocument().getBody());
             surface.frame(0, true);
             for (String tab : CYCLE) app.activeTab.set(tab); // 1 回目の一巡（ホームへ戻る）
             int[] afterFirst = app.counts();
@@ -120,7 +120,7 @@ class SubscriptionLifetimeTest {
                 return List.copyOf(next);
             });
             assertEquals(1, app.homeRecomputes.get(), "今のホームのページの 1 つだけ");
-            assertEquals("2 open", surface.dom().getElementById("open").getTextContent());
+            assertEquals("2 open", surface.window().getDocument().getElementById("open").getTextContent());
         }
         assertArrayEquals(new int[6], app.counts(), "面を閉じると全ての購読が外れる");
     }
@@ -129,8 +129,8 @@ class SubscriptionLifetimeTest {
     void aReplacedPageStopsFollowingTheStateAndTheNewOneFollowsIt() {
         App app = new App();
         try (View surface = BulixEngine.empty().size(320, 200).build()) {
-            app.mount(surface.dom().getBody());
-            Element oldOpen = surface.dom().getElementById("open");
+            app.mount(surface.window().getDocument().getBody());
+            Element oldOpen = surface.window().getDocument().getElementById("open");
             Element oldWidth = (Element) oldOpen.getNextSibling().getNextSibling();
             app.activeTab.set("tasks");
             app.activeTab.set("home");
@@ -138,7 +138,7 @@ class SubscriptionLifetimeTest {
             app.tasks.set(List.of());
             assertEquals("1 open", oldOpen.getTextContent(), "外したページの文字は追わない");
             assertEquals("1", oldWidth.getAttribute("data-count"), "外したページの属性は追わない");
-            Element open = surface.dom().getElementById("open");
+            Element open = surface.window().getDocument().getElementById("open");
             assertEquals("0 open", open.getTextContent());
             assertEquals("7", ((Element) open.getNextSibling().getNextSibling()).getAttribute("data-count"));
         }
@@ -148,16 +148,16 @@ class SubscriptionLifetimeTest {
     void loadingAnotherDocumentEndsTheOldDocumentsSubscriptions() {
         App app = new App();
         try (View surface = BulixEngine.empty().size(320, 200).build()) {
-            Document first = surface.dom();
+            Document first = surface.window().getDocument();
             app.mount(first.getBody());
-            AbortSignal lifetime = first.getLifetimeSignal();
-            assertFalse(lifetime.isAborted());
+            boolean[] hidden = {false};
+            first.getDefaultView().addEventListener("pagehide", e -> hidden[0] = true);
             surface.load("<html><body><p>next</p></body></html>");
-            assertTrue(lifetime.isAborted(), "前の文書の寿命が終わる");
+            assertTrue(hidden[0], "前の文書の Window に pagehide が届く（寿命の終わり）");
             assertArrayEquals(new int[6], app.counts(), "前の文書の購読は全て外れる");
-            Document second = surface.dom();
+            Document second = surface.window().getDocument();
             assertNotNull(second);
-            assertFalse(second.getLifetimeSignal().isAborted(), "新しい文書の寿命は続く");
+            assertFalse(second.getDefaultView() == first.getDefaultView(), "新しい文書は新しい Window");
             app.mount(second.getBody());
             assertTrue(app.counts()[0] > 0, "新しい文書には結べる");
         }

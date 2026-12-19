@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.DefaultActionContext;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -248,7 +248,8 @@ public final class InputRouter {
         if (top != null) {
             HtmlNode node = view.findInteractiveNode(top.baseId());
             if (node != null && !view.interactionState().isInert(node)) {
-                var wheel = CoreEvent.wheel(pointerX, pointerY, notchesX, notchesY, false, false, false, false);
+                var wheel = CoreEvent.wheel(pointerX, pointerY,
+                        scrolling.domDelta(notchesX, true), scrolling.domDelta(notchesY, true), false, false, false, false);
                 node.dispatchEvent(wheel);
                 if (wheel.isDefaultPrevented()) return true;
             }
@@ -279,7 +280,7 @@ public final class InputRouter {
         if (focus.key(key, mods, true)) return; // 捕捉している受け手が先（Esc は捕捉を放す）
         HtmlNode focused = focus.focused();
         boolean shift = (mods & Keys.MOD_SHIFT) != 0;
-        UIEvents.Keyboard ev = keyEvent("keydown", focused, key, mods);
+        KeyboardEvent ev = keyEvent("keydown", focused, key, mods);
         if (ev == null || ev.isDefaultPrevented()) return;
         if (key == Keys.F12) {
             setInspectorEnabled(!inspector);
@@ -318,13 +319,13 @@ public final class InputRouter {
         keyEvent("keyup", focus.focused(), key, mods);
     }
 
-    private UIEvents.Keyboard keyEvent(String type, HtmlNode focused, int key, int mods) {
+    private KeyboardEvent keyEvent(String type, HtmlNode focused, int key, int mods) {
         return input.keyEvent(type, focused != null ? focused : view.rootNode(), key, (mods & Keys.MOD_CONTROL) != 0,
                 (mods & Keys.MOD_SHIFT) != 0, (mods & Keys.MOD_ALT) != 0, (mods & Keys.MOD_SUPER) != 0);
     }
 
     /** テキスト欄のキー: 1 行の欄の {@code Enter} は {@code change} と暗黙のフォーム送信、ほかは編集（{@link TextEditController#key}）。 */
-    private void editKey(HtmlNode field, int key, int mods, boolean enter, UIEvents.Keyboard ev) {
+    private void editKey(HtmlNode field, int key, int mods, boolean enter, KeyboardEvent ev) {
         if (enter && !field.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA)) {
             input.submitInput(field.key(), TextEditController.valueOf(field)); // change を送る
             StandardDefaultActions.execute(ev, new DefaultActionContext() { // 暗黙のフォーム送信

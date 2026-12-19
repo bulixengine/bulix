@@ -93,7 +93,7 @@ class SelectorIndexOracleTest {
             try {
                 switch (random.nextInt(10)) {
                     case 0 -> {
-                        HtmlElement e = new HtmlElement(random.nextBoolean() ? "li" : "span");
+                        HtmlElement e = HtmlElement.create(random.nextBoolean() ? "li" : "span");
                         NodeBuild.putAttribute(e, "class", classes[random.nextInt(classes.length)]);
                         t.insertBefore(e, at < t.children().size() ? t.children().get(at) : null);
                     }
@@ -107,7 +107,7 @@ class SelectorIndexOracleTest {
                         }
                     }
                     case 5 -> { // パーサ・バインディングの経路: 構築の口で子の並びへまとめて足す
-                        HtmlElement li = new HtmlElement("li"), em = new HtmlElement("em");
+                        HtmlElement li = HtmlElement.create("li"), em = HtmlElement.create("em");
                         NodeBuild.putAttribute(li, "class", "on");
                         NodeBuild.putAttribute(em, "class", "x zz");
                         NodeBuild.insertChildren(t, at, List.of(li, em));
@@ -115,7 +115,7 @@ class SelectorIndexOracleTest {
                     case 6 -> NodeBuild.removeChildrenIf(t, c -> c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0);
                     case 7 -> t.setInnerHTML("<li class=\"on\">n</li><em class=\"x\">m</em><li>o</li>");
                     case 8 -> NodeBuild.putAttribute(t, "id", random.nextBoolean() ? "a" : "z" + step);
-                    default -> { if (!t.children().isEmpty()) t.insertBefore(new HtmlElement("b"), t.children().get(0)); }
+                    default -> { if (!t.children().isEmpty()) t.insertBefore(HtmlElement.create("b"), t.children().get(0)); }
                 }
             } catch (RuntimeException rejectedByDom) {
                 // DOM が拒否した操作は木を変えない
@@ -132,7 +132,7 @@ class SelectorIndexOracleTest {
     void bulkAddedDescendantsReachHasSelectors() {
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<html><body><div id=\"p\"><i>0</i></div></body></html>");
         HtmlNode p = doc.getElementById("p");
-        HtmlElement a = new HtmlElement("em"), b = new HtmlElement("em");
+        HtmlElement a = HtmlElement.create("em"), b = HtmlElement.create("em");
         NodeBuild.putAttribute(a, "class", "zzz-m5-bulk");
         NodeBuild.appendChildren(p, List.of(a, b));
         assertEquals(List.of(p), qsa(doc, "div:has(.zzz-m5-bulk)"));

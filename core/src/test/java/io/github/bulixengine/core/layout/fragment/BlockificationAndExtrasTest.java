@@ -87,7 +87,7 @@ class BlockificationAndExtrasTest {
     void editingItemsInsideContentsRenumbersLikeAFreshBuild() {
         SpikeView v = view("<ol id=l><li id=a>a</li><div id=w style='display:contents'><li id=b>b</li><li id=c>c</li></div><li id=d>d</li></ol>");
         v.frame();
-        HtmlElement e = new HtmlElement("li");
+        HtmlElement e = HtmlElement.create("li");
         e.setAttribute("id", "n");
         e.updateTextContent("new");
         v.byId("w").insertBefore(e, v.byId("b"));

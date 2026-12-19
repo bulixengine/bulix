@@ -5,7 +5,7 @@ import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.testing.InputScript;
 import io.github.bulixengine.api.testing.UiCase;
 import java.util.Locale;
-import java.util.function.DoubleConsumer;
+import io.github.bulixengine.web.FrameRequestCallback;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -120,7 +120,8 @@ public final class PupilScenario {
      * 反射は止まる。{@code cancels} が偽の版は、待っている反射のタイマーを取り消し忘れる。
      */
     public static void wire(View s, int latencyMs, boolean cancels) {
-        var dom = s.dom();
+        var window = s.window();
+        var dom = window.getDocument();
         var hold = dom.getElementById("hold"); // hold・holdbug の版だけ: 押すたびに目の held を付け外しする
         if (hold != null) {
             var eye = dom.getElementById("eye");
@@ -136,21 +137,21 @@ public final class PupilScenario {
             if (on[0]) {
                 g[2] = -30;
                 g[3] = 15;
-                timer[0] = s.setTimeout(() -> pupil.setAttribute("class", "react"), latencyMs);
+                timer[0] = window.setTimeout(() -> pupil.setAttribute("class", "react"), latencyMs);
             } else {
                 g[2] = 0;
                 g[3] = 0;
-                if (cancels) s.clearTimeout(timer[0]);
+                if (cancels) window.clearTimeout(timer[0]);
                 pupil.setAttribute("class", "");
             }
         });
-        DoubleConsumer[] loop = new DoubleConsumer[1];
+        FrameRequestCallback[] loop = new FrameRequestCallback[1];
         loop[0] = t -> {
             g[0] += (g[2] - g[0]) * 0.2;
             g[1] += (g[3] - g[1]) * 0.2;
             iris.setAttribute("style", String.format(Locale.ROOT, "transform:translate(%.2fpx,%.2fpx)", g[0], g[1]));
-            s.requestAnimationFrame(loop[0]);
+            window.requestAnimationFrame(loop[0]);
         };
-        s.requestAnimationFrame(loop[0]);
+        window.requestAnimationFrame(loop[0]);
     }
 }

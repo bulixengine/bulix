@@ -46,7 +46,7 @@ class VkViewportScrollTest {
     private static Pixmap render(String html, float scrollY, Supplier<RenderBackend> make) {
         try (RenderBackend be = make.get(); StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             v.frame(10_000L, be, true);
-            v.document().scrollTo(0, scrollY);
+            v.document().getDefaultView().scrollTo(0, scrollY);
             v.frame(10_016L, be, true);
             return be.pixmap().copy();
         } catch (Exception e) {

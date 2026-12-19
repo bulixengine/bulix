@@ -28,7 +28,7 @@ class TextNodeFootprintTest {
 
     @Test
     void elementsStillOwnTheirTablesAndTextChildrenWork() {
-        HtmlElement div = new HtmlElement("div");
+        HtmlElement div = HtmlElement.create("div");
         div.setAttribute("class", "a");
         div.updateTextContent("hello");
         assertEquals(1, div.children.size());

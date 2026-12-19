@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.dom.node;
 
 
-import io.github.bulixengine.api.dom.DOMException;
-import io.github.bulixengine.api.dom.MutationObserver.Callback;
-import io.github.bulixengine.api.dom.MutationObserver;
-import io.github.bulixengine.api.dom.MutationObserver.Init;
-import io.github.bulixengine.api.dom.MutationObserver.Record;
-import io.github.bulixengine.api.dom.Node;
-import io.github.bulixengine.api.dom.DOMCollections.NodeList;
+import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.web.MutationCallback;
+import io.github.bulixengine.web.MutationObserver;
+import io.github.bulixengine.web.MutationObserverInit;
+import io.github.bulixengine.web.MutationRecord;
+import io.github.bulixengine.web.Node;
+import io.github.bulixengine.web.NodeList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -42,7 +42,7 @@ public final class MutationObserverManager {
     /**
      * 対象の節が属する文書を監視中の observer へ通知キューイングする。
      */
-    public static void queue(Record record) {
+    public static void queue(MutationRecord record) {
         if (record == null) return;
         HtmlDocument doc = documentOf(record.getTarget());
         if (doc == null) return;
@@ -58,7 +58,7 @@ public final class MutationObserverManager {
                                       @Nullable Node previousSibling, @Nullable Node nextSibling) {
         HtmlDocument doc = documentOf(target);
         if (doc == null || doc.mutationObservers().isEmpty()) return;
-        Record record = new HtmlMutationRecord(
+        MutationRecord record = new HtmlMutationRecord(
                 "childList",
                 target,
                 new HtmlCollections.StaticNodeList(addedNodes),
@@ -77,7 +77,7 @@ public final class MutationObserverManager {
     public static void queueAttributes(Node target, String attributeName, @Nullable String oldValue) {
         HtmlDocument doc = documentOf(target);
         if (doc == null || doc.mutationObservers().isEmpty()) return;
-        Record record = new HtmlMutationRecord(
+        MutationRecord record = new HtmlMutationRecord(
                 "attributes",
                 target,
                 new HtmlCollections.StaticNodeList(Collections.emptyList()),
@@ -96,7 +96,7 @@ public final class MutationObserverManager {
     public static void queueCharacterData(Node target, @Nullable String oldValue) {
         HtmlDocument doc = documentOf(target);
         if (doc == null || doc.mutationObservers().isEmpty()) return;
-        Record record = new HtmlMutationRecord(
+        MutationRecord record = new HtmlMutationRecord(
                 "characterData",
                 target,
                 new HtmlCollections.StaticNodeList(Collections.emptyList()),
@@ -142,7 +142,7 @@ public final class MutationObserverManager {
     // HtmlMutationRecord
     // ==========================================
 
-    public static final class HtmlMutationRecord implements Record {
+    public static final class HtmlMutationRecord implements MutationRecord {
         private final String type;
         private final Node target;
         private final NodeList addedNodes;
@@ -200,15 +200,15 @@ public final class MutationObserverManager {
 
     public static final class HtmlMutationObserver implements MutationObserver {
 
-        private record TargetRegistration(Node target, Init options) {}
+        private record TargetRegistration(Node target, MutationObserverInit options) {}
 
-        private final Callback callback;
+        private final MutationCallback callback;
         private final List<TargetRegistration> registrations = new ArrayList<>();
-        private final Queue<Record> queue = new ArrayDeque<>();
+        private final Queue<MutationRecord> queue = new ArrayDeque<>();
         private final Set<HtmlDocument> documents = Collections.newSetFromMap(new IdentityHashMap<>());
         private boolean disconnected = false;
 
-        public HtmlMutationObserver(Callback callback) {
+        public HtmlMutationObserver(MutationCallback callback) {
             if (callback == null) {
                 throw new IllegalArgumentException("Callback must not be null");
             }
@@ -216,7 +216,7 @@ public final class MutationObserverManager {
         }
 
         @Override
-        public void observe(Node target, Init options) {
+        public void observe(Node target, MutationObserverInit options) {
             if (target == null) throw new IllegalArgumentException("Target node must not be null");
             if (options == null) throw new IllegalArgumentException("Init must not be null");
 
@@ -255,18 +255,18 @@ public final class MutationObserverManager {
         }
 
         @Override
-        public List<Record> takeRecords() {
-            List<Record> snapshot = new ArrayList<>(queue);
+        public List<MutationRecord> takeRecords() {
+            List<MutationRecord> snapshot = new ArrayList<>(queue);
             queue.clear();
             return snapshot;
         }
 
-        void tryEnqueue(Record record) {
+        void tryEnqueue(MutationRecord record) {
             if (disconnected || registrations.isEmpty()) return;
 
             for (TargetRegistration reg : registrations) {
                 Node regTarget = reg.target();
-                Init opts = reg.options();
+                MutationObserverInit opts = reg.options();
 
                 boolean isTarget = (regTarget == record.getTarget());
                 boolean inSubtree = opts.isSubtree() && regTarget.contains(record.getTarget());
@@ -312,10 +312,10 @@ public final class MutationObserverManager {
 
         void deliver() {
             if (disconnected || queue.isEmpty()) return;
-            List<Record> copy = new ArrayList<>(queue);
+            List<MutationRecord> copy = new ArrayList<>(queue);
             queue.clear();
             try {
-                callback.handleMutations(copy, this);
+                callback.call(copy, this);
             } catch (Exception e) {
                 // コールバックのエラーは握りつぶさずにログや標準エラー等に出すが配信処理を継続
                 e.printStackTrace();

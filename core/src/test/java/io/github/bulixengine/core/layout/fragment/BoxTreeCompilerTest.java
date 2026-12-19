@@ -68,7 +68,7 @@ class BoxTreeCompilerTest {
         assertEquals(250, before.chunkCount());
         for (String where : new String[]{"item-1", "item-4000", "item-8000", null}) {
             HtmlNode ul = v.byId("list");
-            HtmlElement li = new HtmlElement("li");
+            HtmlElement li = HtmlElement.create("li");
             li.updateTextContent("inserted");
             ul.insertBefore(li, where == null ? null : v.byId(where));
             v.frame();
@@ -160,7 +160,7 @@ class BoxTreeCompilerTest {
         v.frame();
         HtmlNode ul = v.byId("list"), old = v.byId("item-5"), next = v.byId("item-6");
         ul.removeChild(old);
-        HtmlElement fresh = new HtmlElement("li");
+        HtmlElement fresh = HtmlElement.create("li");
         fresh.updateTextContent("fresh");
         ul.insertBefore(fresh, next);
         v.frame();
@@ -203,7 +203,7 @@ class BoxTreeCompilerTest {
             HtmlNode ul = v.byId("list");
             for (boolean remove : new boolean[]{false, true}) {
                 if (remove) ul.removeChild(ul.children().get(1));
-                else ul.insertBefore(new HtmlElement("li"), ul.children().get(1));
+                else ul.insertBefore(HtmlElement.create("li"), ul.children().get(1));
                 assertTrue(v.ledger().pendingCount() <= 4, rule + ": 台帳は兄弟の数に比例しない " + v.ledger().pendingCount());
                 v.frame();
                 BoxTreeCompiler.Stats st = v.compiler.stats();

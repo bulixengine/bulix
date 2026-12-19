@@ -1,8 +1,9 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.api.event.UIEvents;
+import io.github.bulixengine.web.UIEvent;
 
-public class CoreUIEvent extends CoreEvent implements UIEvents.UI {
+
+public class CoreUIEvent extends CoreEvent implements UIEvent {
     private final int detail;
 
     public CoreUIEvent(String type, boolean bubbles, boolean cancelable, int detail) {

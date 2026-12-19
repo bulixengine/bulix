@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.dom.node;
 
 
-import io.github.bulixengine.api.dom.ValidityState;
+import io.github.bulixengine.web.ValidityState;
 import org.jetbrains.annotations.Nullable;
 
 import java.net.URI;

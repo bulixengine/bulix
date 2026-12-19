@@ -35,8 +35,8 @@ class EyePauseAppTest {
             for (int i = 0; i <= 300; i++) {
                 view.frame(clock.millis(), cpu, false);
                 var doc = view.document();
-                var a = doc.getComputedStyle(doc.getElementById("pupilA"));
-                var b = doc.getComputedStyle(doc.getElementById("pupilB"));
+                var a = doc.getDefaultView().getComputedStyle(doc.getElementById("pupilA"));
+                var b = doc.getDefaultView().getComputedStyle(doc.getElementById("pupilB"));
                 at.put(clock.millis() - t0, new String[] {a.getPropertyValue("animation-play-state"), EyePauseApp.scale(a.getPropertyValue("transform")),
                         b.getPropertyValue("animation-play-state"), EyePauseApp.scale(b.getPropertyValue("transform"))});
                 clock.advanceMillis(16);

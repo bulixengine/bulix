@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.Element;
 
 import java.util.List;
 import java.util.Objects;

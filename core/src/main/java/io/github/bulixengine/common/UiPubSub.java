@@ -47,14 +47,14 @@ public class UiPubSub {
 
     public void registerVirtualList(EngineView view, String targetId, String channel, String templateHtml, int itemW, int itemH) {
         HtmlNode parsed = (templateHtml != null && !templateHtml.isEmpty())
-                ? HtmlParser.parseFragment(templateHtml, "template") : new HtmlNode("template");
+                ? HtmlParser.parseFragment(templateHtml, "template") : HtmlNode.create("template");
         registerVirtualList(view, targetId, channel, parsed, itemW, itemH);
     }
 
     public void registerVirtualList(EngineView view, String targetId, String channel, HtmlNode templateNode, int itemW, int itemH) {
         List<VirtualListBinding> list = view.virtualListBindings();
         VirtualListBinding binding = new VirtualListBinding(targetId, channel,
-                templateNode != null ? templateNode.cloneNode(true) : new HtmlNode("template"), itemW, itemH);
+                templateNode != null ? templateNode.cloneNode(true) : HtmlNode.create("template"), itemW, itemH);
         list.removeIf(b -> b.targetId().equals(targetId));
         list.add(binding);
     }

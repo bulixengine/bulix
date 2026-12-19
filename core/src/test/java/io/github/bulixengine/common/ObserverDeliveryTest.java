@@ -1,14 +1,18 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.web.ResizeObserverEntry;
+import io.github.bulixengine.web.IntersectionObserverEntry;
+import io.github.bulixengine.web.MutationObserverInit;
+import io.github.bulixengine.web.MutationRecord;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.dom.Document;
-import io.github.bulixengine.api.dom.Element;
-import io.github.bulixengine.api.dom.IntersectionObserver;
-import io.github.bulixengine.api.dom.MutationObserver;
-import io.github.bulixengine.api.dom.ResizeObserver;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.IntersectionObserver;
+import io.github.bulixengine.web.MutationObserver;
+import io.github.bulixengine.web.ResizeObserver;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import java.util.ArrayList;
@@ -61,12 +65,12 @@ class ObserverDeliveryTest {
     @Test
     void mutationRecordsReachTheCallbackAfterTheChange() {
         Element box = doc.getElementById("box");
-        List<MutationObserver.Record> seen = new ArrayList<>();
-        MutationObserver mo = MutationObserver.create((records, o) -> {
+        List<MutationRecord> seen = new ArrayList<>();
+        MutationObserver mo = doc.getDefaultView().newMutationObserver((records, o) -> {
             seen.addAll(records);
             if (box.getAttribute("data-echo") == null) box.setAttribute("data-echo", "1"); // 知らせの中の変更も次の回で届く
         });
-        mo.observe(box, MutationObserver.Init.builder().attributes(true).attributeOldValue(true).build());
+        mo.observe(box, MutationObserverInit.builder().attributes(true).attributeOldValue(true).build());
         box.setAttribute("title", "t1");
         box.setAttribute("title", "t2");
         assertTrue(seen.isEmpty(), "変更の中では呼ばない");
@@ -80,16 +84,16 @@ class ObserverDeliveryTest {
 
     @Test
     void observersReportTheirFirstObservationOnAStaticPage() {
-        List<IntersectionObserver.Entry> io = new ArrayList<>();
-        new IntersectionObserver(io::addAll).observe(doc.getElementById("off"));
-        List<ResizeObserver.Entry> ro = new ArrayList<>();
-        new ResizeObserver(ro::addAll).observe(doc.getElementById("box"));
+        List<IntersectionObserverEntry> io = new ArrayList<>();
+        doc.getDefaultView().newIntersectionObserver((entries, o) -> io.addAll(entries)).observe(doc.getElementById("off"));
+        List<ResizeObserverEntry> ro = new ArrayList<>();
+        doc.getDefaultView().newResizeObserver((entries, o) -> ro.addAll(entries)).observe(doc.getElementById("box"));
         assertTrue(view.needsFrame(), "最初の知らせのためにフレームを求める");
         run(2);
         assertEquals(1, io.size(), "見えていない要素も最初に 1 回知らせる");
         assertFalse(io.getFirst().isIntersecting());
         assertEquals(1, ro.size());
-        assertEquals(200f, ro.getFirst().contentRect().width());
+        assertEquals(200, ro.getFirst().getContentRect().getWidth());
         run(3);
         assertEquals(1, io.size(), "変わらなければ二度は知らせない");
         assertEquals(1, ro.size());
@@ -97,8 +101,8 @@ class ObserverDeliveryTest {
 
     @Test
     void scrollingAloneReportsTheNewIntersection() {
-        List<IntersectionObserver.Entry> io = new ArrayList<>();
-        new IntersectionObserver(io::addAll).observe(doc.getElementById("deep"));
+        List<IntersectionObserverEntry> io = new ArrayList<>();
+        doc.getDefaultView().newIntersectionObserver((entries, o) -> io.addAll(entries)).observe(doc.getElementById("deep"));
         run(2);
         assertFalse(io.getLast().isIntersecting(), "最初は箱の下に隠れている");
         doc.getElementById("sc").setScrollTop(380);

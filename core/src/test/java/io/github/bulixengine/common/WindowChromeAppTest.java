@@ -1,7 +1,7 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.dom.DOMRect;
-import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.demo.window.WindowChromeApp;
@@ -24,7 +24,7 @@ class WindowChromeAppTest {
 
     private static double[] center(StandaloneHost view, String id) {
         DOMRect r = view.document().getElementById(id).getBoundingClientRect();
-        return new double[] {r.x() + r.width() / 2, r.y() + r.height() / 2};
+        return new double[] {r.getX() + r.getWidth() / 2, r.getY() + r.getHeight() / 2};
     }
 
     private void click(WindowApp app, FakeWindowSystem.FakeWindow w, double[] at) {

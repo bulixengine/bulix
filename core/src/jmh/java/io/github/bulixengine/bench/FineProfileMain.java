@@ -310,7 +310,7 @@ public final class FineProfileMain {
             case "fontsize" -> ((HtmlElement) t.bodyTarget).setAttribute("style", (i & 1) == 0 ? "font-size:16px" : "font-size:15px");
             case "child" -> {
                 if ((i & 1) == 0) {
-                    HtmlNode added = new HtmlElement("li");
+                    HtmlNode added = HtmlElement.create("li");
                     added.updateTextContent("inserted " + i);
                     t.parent.insertBefore(added, t.anchor);
                     t.added = added;
@@ -323,7 +323,7 @@ public final class FineProfileMain {
             // 平行移動の近道（整数の移動だけ許す）が効くかどうかで、child の place の原因が「小数の移動量」かを確かめる
             case "childfixed" -> {
                 if ((i & 1) == 0) {
-                    HtmlElement added = new HtmlElement("li");
+                    HtmlElement added = HtmlElement.create("li");
                     added.setAttribute("style", "height:20px;overflow:hidden");
                     added.updateTextContent("inserted " + i);
                     t.parent.insertBefore(added, t.anchor);

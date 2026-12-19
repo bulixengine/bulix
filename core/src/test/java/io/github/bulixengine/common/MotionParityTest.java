@@ -39,7 +39,7 @@ class MotionParityTest {
     }
 
     private static String computed(StandaloneHost v, String property) {
-        return ((HtmlDocument) v.root()).getComputedStyle(el(v)).getPropertyValue(property);
+        return ((HtmlDocument) v.root()).computedStyle(el(v)).getPropertyValue(property);
     }
 
     private static float number(StandaloneHost v, String property) {
@@ -161,8 +161,8 @@ class MotionParityTest {
             v.frame(T0, backend, true);
             v.frame(T0 + 500, backend, true);
             HtmlDocument d = (HtmlDocument) v.root();
-            assertEquals("rgb(100, 0, 0)", d.getComputedStyle((HtmlElement) v.root().getNodeById("p")).getPropertyValue("color"));
-            assertEquals("rgb(100, 0, 0)", d.getComputedStyle((HtmlElement) v.root().getNodeById("s")).getPropertyValue("color"),
+            assertEquals("rgb(100, 0, 0)", d.getDefaultView().getComputedStyle((HtmlElement) v.root().getNodeById("p")).getPropertyValue("color"));
+            assertEquals("rgb(100, 0, 0)", d.getDefaultView().getComputedStyle((HtmlElement) v.root().getNodeById("s")).getPropertyValue("color"),
                     "子の要素は親の途中の値を継ぐ");
             assertEquals(java.util.List.of(0x640000), solidColors(backend, 0, 40), "要素と子の要素の文字は 50% の色");
             assertEquals(java.util.List.of(0x000064, 0x0000C8), solidColors(backend, 40, 80),

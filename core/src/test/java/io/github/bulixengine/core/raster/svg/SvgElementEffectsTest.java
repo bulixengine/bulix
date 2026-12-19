@@ -215,7 +215,7 @@ class SvgElementEffectsTest {
 
     /** 要素の CSS の {@code transform} が {@code css}、属性が {@code attribute} の変換（参照の箱は 200×100）。 */
     private static Matrix2D transform(String css, String attribute) {
-        HtmlNode el = new HtmlNode("rect");
+        HtmlNode el = HtmlNode.create("rect");
         if (attribute != null) el.setAttribute("transform", attribute);
         return SvgTransforms.of(el, name -> name.equals("transform") ? css : null, kind -> new double[]{0, 0, 200, 100});
     }

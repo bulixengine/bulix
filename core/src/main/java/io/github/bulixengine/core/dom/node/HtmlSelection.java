@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.api.dom.DOMException;
-import io.github.bulixengine.api.dom.Node;
-import io.github.bulixengine.api.dom.Range;
-import io.github.bulixengine.api.dom.Selection;
+import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.web.Node;
+import io.github.bulixengine.web.Range;
+import io.github.bulixengine.web.Selection;
 import org.jetbrains.annotations.Nullable;
 
 /**
