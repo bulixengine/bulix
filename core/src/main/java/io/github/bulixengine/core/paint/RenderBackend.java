@@ -50,6 +50,10 @@ public interface RenderBackend extends AutoCloseable {
     /**
      * この描画器の資源の勘定（M9-2J。{@code ResourcePool} に開いたもの。作ったときは上限の無い自分だけの予算）。数えない描画器は null。
      */
+    /** GPU の実行時間（タイマーの問い合わせ）を記録する計測器（ビューのもの。既定は何もしない。M6f-4C）。 */
+    default void profiler(io.github.bulixengine.core.diag.StageProfiler profiler) {
+    }
+
     default io.github.bulixengine.core.paint.budget.ResourceAccount account() {
         return null;
     }

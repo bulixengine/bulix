@@ -40,7 +40,8 @@ public final class PaintSampleCategories {
     public static String categoryOf(StackTraceElement[] st) {
         boolean inPaint = false;
         for (StackTraceElement e : st) {
-            if (e.getClassName().endsWith(".ProfilingRenderBackend") && e.getMethodName().equals("render")) {
+            if (e.getClassName().endsWith(".ProfilingRenderBackend") && e.getMethodName().equals("render")
+                    || e.getClassName().endsWith(".StandaloneHost") && e.getMethodName().equals("drawFrame")) { // 描画器の準備と描画（M6f-4C）
                 inPaint = true;
                 break;
             }

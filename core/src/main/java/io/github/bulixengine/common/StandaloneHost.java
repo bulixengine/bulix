@@ -631,8 +631,15 @@ public final class StandaloneHost implements AutoCloseable {
         boolean moving = f == lastDrawn && at != lastDrawnAt && (movingAt(f, lastDrawnAt) || movingAt(f, at));
         if (f == lastDrawn && !force && !again && !moving) return null;
         RenderFrame shown = f.at(at); // 描く時刻の値（変形の木もこの時刻。当たり判定とカーソルが読む。M9-4 ⑥）
-        PreparedFrame prepared = backend.prepare(shown);
-        backend.render(prepared);
+        var profiler = ui.profiler();
+        long t0 = profiler.begin(io.github.bulixengine.core.diag.PipelineStage.PAINT); // 描画器の準備と描画（ビューの計測器。M6f-4C）
+        PreparedFrame prepared;
+        try {
+            prepared = backend.prepare(shown);
+            backend.render(prepared);
+        } finally {
+            profiler.end(io.github.bulixengine.core.diag.PipelineStage.PAINT, t0);
+        }
         ui.noteDrawn(shown);
         lastDrawn = f;
         lastDrawnAt = at;

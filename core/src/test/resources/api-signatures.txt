@@ -1730,6 +1730,112 @@ public abstract interface host.ViewState
     public abstract host.ViewState host.ViewState.watch(java.lang.String,java.util.function.Consumer<java.lang.String>)
     public abstract java.lang.String host.ViewState.get(java.lang.String)
     public abstract void host.ViewState.forceSync()
+public final record inspect.BoxEdges
+    public double inspect.BoxEdges.bottom()
+    public double inspect.BoxEdges.left()
+    public double inspect.BoxEdges.right()
+    public double inspect.BoxEdges.top()
+    public final boolean inspect.BoxEdges.equals(java.lang.Object)
+    public final int inspect.BoxEdges.hashCode()
+    public final java.lang.String inspect.BoxEdges.toString()
+    public inspect.BoxEdges(double,double,double,double)
+public final record inspect.Declaration
+    public final boolean inspect.Declaration.equals(java.lang.Object)
+    public final int inspect.Declaration.hashCode()
+    public final java.lang.String inspect.Declaration.toString()
+    public int inspect.Declaration.rule()
+    public inspect.Declaration(java.lang.String,int)
+    public java.lang.String inspect.Declaration.value()
+public final record inspect.ElementReport
+    public final boolean inspect.ElementReport.equals(java.lang.Object)
+    public final int inspect.ElementReport.hashCode()
+    public final java.lang.String inspect.ElementReport.toString()
+    public host.ElementHandle inspect.ElementReport.containingBlock()
+    public inspect.BoxEdges inspect.ElementReport.border()
+    public inspect.BoxEdges inspect.ElementReport.margin()
+    public inspect.BoxEdges inspect.ElementReport.padding()
+    public inspect.ElementReport(java.lang.String,web.DOMRect,inspect.BoxEdges,inspect.BoxEdges,inspect.BoxEdges,host.ElementHandle,java.util.List<web.DOMRect>,java.util.List<inspect.MatchedRule>,java.util.Map<java.lang.String, inspect.Declaration>,inspect.LayerReport)
+    public inspect.LayerReport inspect.ElementReport.layer()
+    public web.DOMRect inspect.ElementReport.borderBox()
+    public java.lang.String inspect.ElementReport.selector()
+    public java.util.List<inspect.MatchedRule> inspect.ElementReport.rules()
+    public java.util.List<web.DOMRect> inspect.ElementReport.fragments()
+    public java.util.Map<java.lang.String, inspect.Declaration> inspect.ElementReport.declarations()
+public final record inspect.FrameWork
+    public final boolean inspect.FrameWork.equals(java.lang.Object)
+    public final int inspect.FrameWork.hashCode()
+    public final java.lang.String inspect.FrameWork.toString()
+    public inspect.FrameWork(long,long,long)
+    public long inspect.FrameWork.frame()
+    public long inspect.FrameWork.laidOutBoxes()
+    public long inspect.FrameWork.restyledNodes()
+public abstract interface inspect.InspectableView
+    public abstract inspect.Inspector inspect.InspectableView.inspector()
+public abstract interface inspect.Inspector
+    public abstract host.ResourceUsage inspect.Inspector.resources()
+    public abstract inspect.FrameWork inspect.Inspector.work()
+    public abstract java.util.List<inspect.StageTime> inspect.Inspector.stages()
+    public abstract java.util.Optional<inspect.ElementReport> inspect.Inspector.element(host.ElementHandle)
+    public abstract void inspect.Inspector.profile(boolean)
+    public abstract void inspect.Inspector.resetStages()
+    public static inspect.Inspector inspect.Inspector.of(host.View)
+public final record inspect.LayerReport
+    public boolean inspect.LayerReport.clipPath()
+    public boolean inspect.LayerReport.clipsDescendants()
+    public boolean inspect.LayerReport.stackingContext()
+    public boolean inspect.LayerReport.transformed()
+    public final boolean inspect.LayerReport.equals(java.lang.Object)
+    public final int inspect.LayerReport.hashCode()
+    public final java.lang.String inspect.LayerReport.toString()
+    public int inspect.LayerReport.zIndex()
+    public inspect.LayerReport$Stacking inspect.LayerReport.stacking()
+    public inspect.LayerReport(inspect.LayerReport$Stacking,int,boolean,web.DOMRect,boolean,boolean)
+    public web.DOMRect inspect.LayerReport.transformedBounds()
+public static final enum inspect.LayerReport$Stacking
+    public static final inspect.LayerReport$Stacking inspect.LayerReport$Stacking.ATOMIC
+    public static final inspect.LayerReport$Stacking inspect.LayerReport$Stacking.BLOCK
+    public static final inspect.LayerReport$Stacking inspect.LayerReport$Stacking.FLOAT
+    public static final inspect.LayerReport$Stacking inspect.LayerReport$Stacking.INLINE
+    public static final inspect.LayerReport$Stacking inspect.LayerReport$Stacking.POSITIONED
+    public static final inspect.LayerReport$Stacking inspect.LayerReport$Stacking.ROOT
+    public static final inspect.LayerReport$Stacking inspect.LayerReport$Stacking.STACKING
+    public static inspect.LayerReport$Stacking inspect.LayerReport$Stacking.valueOf(java.lang.String)
+    public static inspect.LayerReport$Stacking[] inspect.LayerReport$Stacking.values()
+public final record inspect.MatchedRule
+    public boolean inspect.MatchedRule.important()
+    public final boolean inspect.MatchedRule.equals(java.lang.Object)
+    public final int inspect.MatchedRule.hashCode()
+    public final java.lang.String inspect.MatchedRule.toString()
+    public inspect.MatchedRule$Origin inspect.MatchedRule.origin()
+    public inspect.MatchedRule$Source inspect.MatchedRule.source()
+    public inspect.MatchedRule(inspect.MatchedRule$Source,java.lang.String,inspect.MatchedRule$Origin,java.util.List<java.lang.String>,boolean,java.util.Map<java.lang.String, java.lang.String>)
+    public java.lang.String inspect.MatchedRule.selector()
+    public java.util.List<java.lang.String> inspect.MatchedRule.layer()
+    public java.util.Map<java.lang.String, java.lang.String> inspect.MatchedRule.declarations()
+public static final enum inspect.MatchedRule$Origin
+    public static final inspect.MatchedRule$Origin inspect.MatchedRule$Origin.AUTHOR
+    public static final inspect.MatchedRule$Origin inspect.MatchedRule$Origin.USER
+    public static final inspect.MatchedRule$Origin inspect.MatchedRule$Origin.USER_AGENT
+    public static inspect.MatchedRule$Origin inspect.MatchedRule$Origin.valueOf(java.lang.String)
+    public static inspect.MatchedRule$Origin[] inspect.MatchedRule$Origin.values()
+public static final enum inspect.MatchedRule$Source
+    public static final inspect.MatchedRule$Source inspect.MatchedRule$Source.PRESENTATIONAL_HINTS
+    public static final inspect.MatchedRule$Source inspect.MatchedRule$Source.RULE
+    public static final inspect.MatchedRule$Source inspect.MatchedRule$Source.STYLE_ATTRIBUTE
+    public static inspect.MatchedRule$Source inspect.MatchedRule$Source.valueOf(java.lang.String)
+    public static inspect.MatchedRule$Source[] inspect.MatchedRule$Source.values()
+public final record inspect.StageTime
+    public double inspect.StageTime.maxMs()
+    public double inspect.StageTime.meanMs()
+    public double inspect.StageTime.p50Ms()
+    public double inspect.StageTime.p95Ms()
+    public double inspect.StageTime.totalMs()
+    public final boolean inspect.StageTime.equals(java.lang.Object)
+    public final int inspect.StageTime.hashCode()
+    public final java.lang.String inspect.StageTime.toString()
+    public inspect.StageTime(java.lang.String,long,double,double,double,double,double)
+    public java.lang.String inspect.StageTime.stage()
+    public long inspect.StageTime.count()
 public final class testing.InputScript
     public testing.InputScript testing.InputScript.click(long,double,double)
     public testing.InputScript testing.InputScript.key(long,java.lang.String,java.lang.String,int)

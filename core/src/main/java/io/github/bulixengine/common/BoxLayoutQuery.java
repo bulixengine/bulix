@@ -79,6 +79,12 @@ public final class BoxLayoutQuery implements LayoutQuery {
         return SceneQuery.locate(scene, trees, pathOf(node), numberOf(node));
     }
 
+    /** {@code node} の層の全部（段組の列ごとに切り出した断片。{@code Inspector} の断片。M6f-4C）。 */
+    public static java.util.List<SceneLocation> locateAll(DisplayScene scene, PropertyTrees trees, HtmlNode node) {
+        if (scene == null || node == null) return java.util.List.of();
+        return SceneQuery.locateAll(scene, trees, pathOf(node), numberOf(node));
+    }
+
     /** 節の番号（番号を振らずに読む。無ければ 0: シーンの問いは番号の範囲で絞らない）。 */
     private static int numberOf(HtmlNode node) {
         return node.hasNodeId() ? node.nodeId() : 0;

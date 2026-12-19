@@ -572,7 +572,6 @@ class ArchitectureHealthTest {
     static final List<String> PROCESS_SWITCH_HOLDERS = List.of(
             "core/src/main/java/io/github/bulixengine/core/EngineContext.java",
             "core/src/main/java/io/github/bulixengine/core/css/GlyphUnits.java",
-            "core/src/main/java/io/github/bulixengine/core/diag/StageProfiler.java",
             "core/src/main/java/io/github/bulixengine/core/dom/BindingHooks.java",
             "core/src/main/java/io/github/bulixengine/core/dom/node/DomUtils.java",
             "core/src/main/java/io/github/bulixengine/core/dom/node/HostSyntax.java",

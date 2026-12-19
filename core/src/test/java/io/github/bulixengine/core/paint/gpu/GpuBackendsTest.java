@@ -10,8 +10,6 @@ import org.junit.jupiter.api.Test;
 /** G4: GPU 実装の選択ロジック（ServiceLoader の内側）。偽の実装で、優先順位・絞り込み・フォールバック・失敗の伝え方を確かめる。 */
 class GpuBackendsTest {
 
-    private static final GpuBackendProvider.Request REQ = new GpuBackendProvider.Request(64, 48, 1f, null, null, null);
-
     /** 実際のバックエンドは作らず、作った印の {@link RenderBackend}（プロキシ）を返す偽物。 */
     private static final class Fake implements GpuBackendProvider {
         final String id;
@@ -36,11 +34,18 @@ class GpuBackendsTest {
         @Override public boolean available() { return available; }
 
         @Override
-        public RenderBackend create(Request r) {
+        public GpuDevice openDevice() {
             log.add(id);
             if (failure != null) throw failure;
-            return (RenderBackend) java.lang.reflect.Proxy.newProxyInstance(RenderBackend.class.getClassLoader(),
-                    new Class<?>[]{RenderBackend.class}, (p, m, a) -> null);
+            return new GpuDevice() {
+                @Override public GpuApiKind api() { return api; }
+                @Override public void close() { }
+            };
+        }
+
+        @Override
+        public RenderBackend create(Request r) {
+            throw new AssertionError("選ぶときは装置を開くだけ");
         }
 
         @Override public long colorTexture(RenderBackend backend) { return 7; }
@@ -59,27 +64,27 @@ class GpuBackendsTest {
     @Test
     void autoPicksTheFirstUsableByPriority() {
         List<String> log = new ArrayList<>();
-        var c = GpuBackends.create(null, REQ, List.of(
+        var c = GpuBackends.openDevice(null, List.of(
                 new Fake("gl", GpuApiKind.GL, 10, true, null, log), new Fake("vk", GpuApiKind.VULKAN, 20, true, null, log)));
         assertEquals("gl", c.provider().id());
-        assertEquals(List.of("gl"), log, "使える実装が見つかったら、あとの実装は作らない");
+        assertEquals(List.of("gl"), log, "使える実装が見つかったら、あとの実装の装置は開かない");
     }
 
     @Test
     void autoSkipsUnavailableAndFallsBackWhenCreationFails() {
         List<String> log = new ArrayList<>();
-        var c = GpuBackends.create(null, REQ, List.of(
+        var c = GpuBackends.openDevice(null, List.of(
                 new Fake("gl", GpuApiKind.GL, 10, false, null, log),
                 new Fake("vk1", GpuApiKind.VULKAN, 20, true, new IllegalStateException("no device"), log),
                 new Fake("vk2", GpuApiKind.VULKAN, 30, true, null, log)));
         assertEquals("vk2", c.provider().id());
-        assertEquals(List.of("vk1", "vk2"), log, "使えない実装は create も呼ばない・失敗した実装の次へ進む");
+        assertEquals(List.of("vk1", "vk2"), log, "使えない実装は装置を開かない・失敗した実装の次へ進む");
     }
 
     @Test
     void explicitApiOnlyTriesThatApi() {
         List<String> log = new ArrayList<>();
-        var c = GpuBackends.create(GpuApiKind.VULKAN, REQ, List.of(
+        var c = GpuBackends.openDevice(GpuApiKind.VULKAN, List.of(
                 new Fake("gl", GpuApiKind.GL, 10, true, null, log), new Fake("vk", GpuApiKind.VULKAN, 20, true, null, log)));
         assertEquals("vk", c.provider().id());
         assertEquals(List.of("vk"), log);
@@ -88,7 +93,7 @@ class GpuBackendsTest {
     @Test
     void explicitApiDoesNotFallBackToAnotherApi() {
         List<String> log = new ArrayList<>();
-        var e = assertThrows(IllegalStateException.class, () -> GpuBackends.create(GpuApiKind.VULKAN, REQ, List.of(
+        var e = assertThrows(IllegalStateException.class, () -> GpuBackends.openDevice(GpuApiKind.VULKAN, List.of(
                 new Fake("gl", GpuApiKind.GL, 10, true, null, log),
                 new Fake("vk", GpuApiKind.VULKAN, 20, true, new IllegalStateException("no device"), log))));
         assertEquals(List.of("vk"), log, "Vulkan を頼まれたら GL へ逃げない");
@@ -99,7 +104,7 @@ class GpuBackendsTest {
     @Test
     void failuresAreChainedAsSuppressed() {
         List<String> log = new ArrayList<>();
-        var e = assertThrows(IllegalStateException.class, () -> GpuBackends.create(null, REQ, List.of(
+        var e = assertThrows(IllegalStateException.class, () -> GpuBackends.openDevice(null, List.of(
                 new Fake("a", GpuApiKind.GL, 10, true, new IllegalStateException("first"), log),
                 new Fake("b", GpuApiKind.VULKAN, 20, true, new IllegalStateException("second"), log))));
         assertEquals("first", e.getCause().getMessage());
@@ -109,11 +114,11 @@ class GpuBackendsTest {
 
     @Test
     void missingModuleNamesTheModuleToAdd() {
-        var none = assertThrows(IllegalStateException.class, () -> GpuBackends.create(GpuApiKind.GL, REQ, List.of()));
+        var none = assertThrows(IllegalStateException.class, () -> GpuBackends.openDevice(GpuApiKind.GL, List.of()));
         assertTrue(none.getMessage().contains("core-gl"), none.getMessage());
-        var vk = assertThrows(IllegalStateException.class, () -> GpuBackends.create(GpuApiKind.VULKAN, REQ, List.of()));
+        var vk = assertThrows(IllegalStateException.class, () -> GpuBackends.openDevice(GpuApiKind.VULKAN, List.of()));
         assertTrue(vk.getMessage().contains("core-vulkan"), vk.getMessage());
-        var unavailable = assertThrows(IllegalStateException.class, () -> GpuBackends.create(GpuApiKind.GL, REQ,
+        var unavailable = assertThrows(IllegalStateException.class, () -> GpuBackends.openDevice(GpuApiKind.GL,
                 List.of(new Fake("gl", GpuApiKind.GL, 10, false, null, new ArrayList<>()))));
         assertTrue(unavailable.getMessage().contains("使えません"), unavailable.getMessage());
     }

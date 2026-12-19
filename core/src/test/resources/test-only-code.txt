@@ -210,3 +210,4 @@ core/text/font/LoadedFace.java#releaseIdle | HOST | MOD が呼ぶ口（M6a-2 で
 core/text/font/SystemFonts.java#warmUpAsync | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/text/model/TextSelection.java#startSelection | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/text/model/TextSelection.java#updateWithinNode | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/EngineView.java#useProfiler | HOST | MOD が全ての面の段の時間を 1 つの計測器で見る口（M6f-4C で計測器をビューごとにした。MOD のセッションが View になる M6f-7 で公開の Inspector へ寄せるか消す）

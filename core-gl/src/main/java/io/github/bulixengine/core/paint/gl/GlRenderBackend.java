@@ -35,6 +35,9 @@ public final class GlRenderBackend implements RenderBackend {
     }
 
     public boolean enableGpuTiming() { return gpu.enableGpuTiming(); }
+
+    @Override
+    public void profiler(io.github.bulixengine.core.diag.StageProfiler profiler) { context.profiler(profiler); }
     public double lastGpuMillis() { return gpu.lastGpuMillis(); }
     /** 結果の色テクスチャ（事前乗算。行は上から: v = 0 が面の上の辺。M9-2G で GL も上からにした）。 */
     public int colorTexture() { return (int) gpu.colorTexture(); }

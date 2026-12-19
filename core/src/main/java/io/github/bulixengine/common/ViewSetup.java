@@ -112,8 +112,12 @@ final class ViewSetup {
         return h;
     }
 
-    /** 描画先の作り方。GPU なら最初に作れた実装を {@code gpuProvider[0]} に覚え、作り直すときも同じ実装を使う。 */
-    static BackendFactory backends(EnginePlatform.ViewSpec s, FontResolver fonts, ImageProvider images, GpuBackendProvider[] gpuProvider) {
+    /**
+     * 描画先の作り方。GPU なら、ホストの装置があればその上に、無ければエンジンの装置（{@code devices}。ビューの間で分け合う。M6f-4C）
+     * の上に作る。作った実装を {@code gpuProvider[0]} に覚え、作り直すときも同じ実装を使う。
+     */
+    static BackendFactory backends(EnginePlatform.ViewSpec s, FontResolver fonts, ImageProvider images, GpuBackendProvider[] gpuProvider,
+                                   EngineDevices devices) {
         int clear = s.clearColor();
         return switch (s.target()) {
             case SOFTWARE -> (cw, ch, r) -> new SoftwareRenderBackend(cw, ch, r).clearColor(clear).fonts(fonts).images(images);
@@ -128,12 +132,17 @@ final class ViewSetup {
                     }
                 }
                 final GpuApiKind chosen = api;
+                if (host != null) {
+                    yield (cw, ch, r) -> {
+                        var req = new GpuBackendProvider.Request(cw, ch, r, fonts, images, host);
+                        if (gpuProvider[0] == null) gpuProvider[0] = GpuBackends.providerFor(host.api());
+                        return gpuProvider[0].create(req);
+                    };
+                }
                 yield (cw, ch, r) -> {
-                    var req = new GpuBackendProvider.Request(cw, ch, r, fonts, images, host);
-                    if (gpuProvider[0] != null) return gpuProvider[0].create(req); // 最初に決めた実装を使い続ける
-                    GpuBackends.Created c = GpuBackends.create(chosen, req);
-                    gpuProvider[0] = c.provider();
-                    return c.backend();
+                    GpuBackends.Opened d = devices.device(chosen); // 最初の GPU のビューが開き、後のビューは同じ装置を使う
+                    gpuProvider[0] = d.provider();
+                    return d.provider().create(new GpuBackendProvider.Request(cw, ch, r, fonts, images, null, d.device()));
                 };
             }
         };

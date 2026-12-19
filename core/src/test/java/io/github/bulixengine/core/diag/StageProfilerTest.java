@@ -1,8 +1,6 @@
 package io.github.bulixengine.core.diag;
 
 import io.github.bulixengine.core.diag.StageProfiler.StageStats;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,33 +11,28 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class StageProfilerTest {
 
-    @BeforeEach
-    @AfterEach
-    void clean() {
-        StageProfiler.enable(false);
-        StageProfiler.trackAllocations(false);
-        StageProfiler.reset();
-    }
+    /** 試験ごとの計測器（ビューごとの実体。M6f-4C）。 */
+    private final StageProfiler profiler = new StageProfiler();
 
-    private static StageStats stats(PipelineStage s) {
-        return StageProfiler.snapshot().stream().filter(x -> x.stage() == s).findFirst().orElse(null);
+    private StageStats stats(PipelineStage s) {
+        return profiler.snapshot().stream().filter(x -> x.stage() == s).findFirst().orElse(null);
     }
 
     @Test
     void disabledRecordsNothingAndBeginReturnsZero() {
-        assertEquals(0L, StageProfiler.begin(PipelineStage.PAINT_TREE));
-        StageProfiler.end(PipelineStage.PAINT_TREE, 0L);
-        StageProfiler.record(PipelineStage.PAINT_TREE, 1_000_000);
-        assertTrue(StageProfiler.snapshot().isEmpty());
+        assertEquals(0L, profiler.begin(PipelineStage.PAINT_TREE));
+        profiler.end(PipelineStage.PAINT_TREE, 0L);
+        profiler.record(PipelineStage.PAINT_TREE, 1_000_000);
+        assertTrue(profiler.snapshot().isEmpty());
     }
 
     @Test
     void beginEndRecordsElapsed() throws Exception {
-        StageProfiler.enable(true);
-        long t0 = StageProfiler.begin(PipelineStage.STYLE_BUILD);
+        profiler.enable(true);
+        long t0 = profiler.begin(PipelineStage.STYLE_BUILD);
         assertNotEquals(0L, t0);
         Thread.sleep(5);
-        StageProfiler.end(PipelineStage.STYLE_BUILD, t0);
+        profiler.end(PipelineStage.STYLE_BUILD, t0);
         StageStats s = stats(PipelineStage.STYLE_BUILD);
         assertNotNull(s);
         assertEquals(1, s.count());
@@ -49,16 +42,16 @@ class StageProfilerTest {
 
     @Test
     void endWithZeroStartIsIgnoredEvenWhenEnabledLater() {
-        long t0 = StageProfiler.begin(PipelineStage.BOX_TREE); // 無効の間に開始
-        StageProfiler.enable(true);
-        StageProfiler.end(PipelineStage.BOX_TREE, t0);          // 0 なので無視（途中から有効にしても壊れた値を入れない）
-        assertTrue(StageProfiler.snapshot().isEmpty());
+        long t0 = profiler.begin(PipelineStage.BOX_TREE); // 無効の間に開始
+        profiler.enable(true);
+        profiler.end(PipelineStage.BOX_TREE, t0);          // 0 なので無視（途中から有効にしても壊れた値を入れない）
+        assertTrue(profiler.snapshot().isEmpty());
     }
 
     @Test
     void percentilesMaxAndMean() {
-        StageProfiler.enable(true);
-        for (int ms = 1; ms <= 100; ms++) StageProfiler.record(PipelineStage.PAINT, ms * 1_000_000L);
+        profiler.enable(true);
+        for (int ms = 1; ms <= 100; ms++) profiler.record(PipelineStage.PAINT, ms * 1_000_000L);
         StageStats s = stats(PipelineStage.PAINT);
         assertEquals(100, s.count());
         assertEquals(50.0, s.p50Ms(), 1.0);
@@ -71,9 +64,9 @@ class StageProfilerTest {
 
     @Test
     void ringKeepsOnlyRecentSamplesButCountsAll() {
-        StageProfiler.enable(true);
-        for (int i = 0; i < 1024; i++) StageProfiler.record(PipelineStage.GPU, 1_000_000_000L); // 古い 1000ms
-        for (int i = 0; i < 1024; i++) StageProfiler.record(PipelineStage.GPU, 1_000_000L);     // 新しい 1ms
+        profiler.enable(true);
+        for (int i = 0; i < 1024; i++) profiler.record(PipelineStage.GPU, 1_000_000_000L); // 古い 1000ms
+        for (int i = 0; i < 1024; i++) profiler.record(PipelineStage.GPU, 1_000_000L);     // 新しい 1ms
         StageStats s = stats(PipelineStage.GPU);
         assertEquals(2048, s.count());
         assertEquals(1.0, s.p95Ms(), 1e-9, "輪は新しい標本だけを見る");
@@ -82,21 +75,21 @@ class StageProfilerTest {
 
     @Test
     void negativeNanosAreClampedAndResetClears() {
-        StageProfiler.enable(true);
-        StageProfiler.record(PipelineStage.REPOSITION, -5);
+        profiler.enable(true);
+        profiler.record(PipelineStage.REPOSITION, -5);
         assertEquals(0.0, stats(PipelineStage.REPOSITION).lastMs());
-        StageProfiler.reset();
-        assertTrue(StageProfiler.snapshot().isEmpty());
+        profiler.reset();
+        assertTrue(profiler.snapshot().isEmpty());
     }
 
     @Test
     void allocationTrackingMeasuresBytes() {
-        StageProfiler.enable(true);
-        StageProfiler.trackAllocations(true);
-        long t0 = StageProfiler.begin(PipelineStage.PAINT_TREE);
+        profiler.enable(true);
+        profiler.trackAllocations(true);
+        long t0 = profiler.begin(PipelineStage.PAINT_TREE);
         byte[][] keep = new byte[64][];
         for (int i = 0; i < keep.length; i++) keep[i] = new byte[1024];
-        StageProfiler.end(PipelineStage.PAINT_TREE, t0);
+        profiler.end(PipelineStage.PAINT_TREE, t0);
         assertEquals(1024, keep[63].length);
         double kb = stats(PipelineStage.PAINT_TREE).allocKb();
         assertTrue(kb >= 60.0, "64KB 確保したはず: " + kb);
@@ -104,24 +97,24 @@ class StageProfilerTest {
 
     @Test
     void snapshotIsOrderedByDeclarationAndReportListsStages() {
-        StageProfiler.enable(true);
-        StageProfiler.record(PipelineStage.PAINT, 1);
-        StageProfiler.record(PipelineStage.STYLE_BUILD, 1);
-        List<StageStats> all = StageProfiler.snapshot();
+        profiler.enable(true);
+        profiler.record(PipelineStage.PAINT, 1);
+        profiler.record(PipelineStage.STYLE_BUILD, 1);
+        List<StageStats> all = profiler.snapshot();
         assertEquals(List.of(PipelineStage.STYLE_BUILD, PipelineStage.PAINT), all.stream().map(StageStats::stage).toList());
-        String report = StageProfiler.report();
+        String report = profiler.report();
         assertTrue(report.contains("style+build") && report.contains("paint(cpu)"));
     }
 
     @Test
     void concurrentRecordingLosesNothing() throws Exception {
-        StageProfiler.enable(true);
+        profiler.enable(true);
         int threads = 8, per = 5000;
         var pool = Executors.newFixedThreadPool(threads);
         CountDownLatch done = new CountDownLatch(threads);
         for (int t = 0; t < threads; t++) {
             pool.execute(() -> {
-                for (int i = 0; i < per; i++) StageProfiler.record(PipelineStage.LAYOUT_MEASURE, 10);
+                for (int i = 0; i < per; i++) profiler.record(PipelineStage.LAYOUT_MEASURE, 10);
                 done.countDown();
             });
         }

@@ -28,7 +28,6 @@ core/css/SpecifiedValue.java#KEYWORD_TYPE | IMMUTABLE_TABLE | 静的初期化で
 core/css/SpecifiedValue.java#INITIAL | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/SpecifiedValue.java#KIND | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/ValueComputer.java#OPAQUE_BY_ID | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-core/diag/StageProfiler.java#STATS | DIAGNOSTIC | 計測用。要素ごとの Stats は synchronized
 core/dom/node/HtmlNode.java#NO_ATTRS | IMMUTABLE_TABLE | 不変の空の表（Collections.emptyMap）。テキスト・コメントの節が共有し、書くときは節ごとに作り直す
 core/dom/node/HtmlNode.java#NO_CHILDREN | IMMUTABLE_TABLE | 不変の空の並び（Collections.emptyList）。テキスト・コメントの節が共有する
 core/paint/model/BlendMode.java#BY_KEYWORD | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ（mix-blend-mode の列挙の序数 → 合成の種類）
@@ -60,9 +59,6 @@ common/EnginePrewarm.java#started | PROCESS_RESOURCE | プロセスに 1 回だ�
 core/EngineContext.java#SCOPED | THREAD_SCOPE | このスレッドで走っている面の文脈（runWith の間だけ置く）
 core/css/CssSyntax.java#VALUE_CACHE | PURE_MEMO | 値の文字列 → 字句の木（不変）。上限 VALUE_CACHE_LIMIT（256 件・512 字まで。M8-4 ①で 1,024 から下げた）で空にする。宣言の解析の経路は読んだ値（ParsedValue）を通して使わない（M8-4 ①）。残る読み手は描画・補間が算出値の字句を読み直す所（M9-3 で型付きの値にして消す）
 core/css/GlyphUnits.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
-core/diag/StageProfiler.java#ALLOC_START | THREAD_SCOPE | 段ごとの確保の計測の起点（スレッドごと。計測を入れたときだけ書く）
-core/diag/StageProfiler.java#enabled | DIAGNOSTIC | 段別の計測の入り切り（計測の道具だけが書く。エンジンの判断は読まない）
-core/diag/StageProfiler.java#trackAllocations | DIAGNOSTIC | 段別の確保の計測の入り切り（計測の道具だけが書く）
 core/dom/BindingHooks.java#source | CONTEXT_SEAM | EngineContext が静的初期化で 1 回だけ結ぶ、このスレッドの文脈の翻訳・JSON 解析を引く口（層の逆転）
 core/dom/node/DomUtils.java#innerHtmlParser | HOST_CONFIG | innerHTML の断片の解析器。上位の層（DocumentLoader）が起動のときに 1 回だけ結ぶ
 core/dom/node/HostSyntax.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ

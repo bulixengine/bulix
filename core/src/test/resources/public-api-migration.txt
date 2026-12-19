@@ -1,10 +1,10 @@
 # 公開 API の公開範囲と移行先の台帳（計画書 PUBLIC_API_DESIGN の M6f-1。PublicApiMigrationTest が検査する）。
 # 形式: 型（io.github.bulixengine. を除く。入れ子は $）または 型#メンバー | 面 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
 # - 公開の最上位の型は全て行を持つ（未分類 0）。入れ子の型とメンバーは外側の行に従い、移す先が違うものだけ行を足す。
-# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-4 は 4A〈フレームの写しと分離した駆動〉・4B〈入力と編集の状態・フレームの要求〉・4C〈診断と GPU の装置の共有〉に分けた。M6f-2・M6f-3A・M6f-3C・M6f-4A・M6f-4B は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
+# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-4 は 4A〈フレームの写しと分離した駆動〉・4B〈入力と編集の状態・フレームの要求〉・4C〈診断と GPU の装置の共有〉に分けた。M6f-2・M6f-3A・M6f-3C・M6f-4A・M6f-4B・M6f-4C は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
 # - 利用例の試験は、コンパイルしたクラスがその型（メンバーの行ならそのメンバー）を参照する試験。段で型を移すときはこの試験も移す。
 # - 実装を動かすだけで行や面を変えない。型を面のパッケージへ移したら行の鍵を新しい名前にし、旧い入口は同じ段で消す。
-host.BulixEngine | host | M6f-2 | 済み（M6f-2）: host の BulixEngine。builder() の作業スレッド・総予算・動画の復号の口をエンジンが持ち、createView() でビューを作る。html(html).build() はビューを閉じると専用のエンジンも閉じる。ビューの間で GPU の装置を分け合うのは M6f-4C | ViewOwnershipTest
+host.BulixEngine | host | M6f-2 | 済み（M6f-2）: host の BulixEngine。builder() の作業スレッド・総予算・動画の復号の口をエンジンが持ち、createView() でビューを作る。html(html).build() はビューを閉じると専用のエンジンも閉じる。GPU のビューはエンジンが持つ 1 つの装置を分け合い、エンジンは子のビューを閉じた後に装置を壊す（M6f-4C） | ViewOwnershipTest
 host.BulixEngine$Target | host | M6f-2 | 済み（M6f-2）: host のビューの描画先（SOFTWARE・GPU）。別名 GPU_OFFSCREEN は消し、GPU の API は View.Builder#gpu（platform の GpuApi）で選ぶ | GpuModulesTest
 host.EnginePlatform | internal | M6f-7 | internal の起動用の橋（ServiceLoader の口）。M6f-2 で host へ移した（クラスパスでは公開の型から ServiceLoader で引くので公開のパッケージに置く）。明示の JPMS で出さないパッケージへ移す | BulixEngineTest
 api.GpuApi | platform | M6f-7 | platform の装置の種類 | HostGpuTest
@@ -42,7 +42,7 @@ web.DOMRect | web | M6f-3A | 済み（M6f-3A）: web の DOMRect（interface DOM
 web.DOMTokenList | web | M6f-3A | 済み（M6f-3A）: web の DOMTokenList（interface DOMTokenList） | InputBacklogTest
 web.Document | web | M6f-3A | 済み（M6f-3A）: web の Document（Node の派生。NonElementParentNode・ParentNode）。ビューポート・matchMedia・getComputedStyle は Window へ、adoptStyleRules は adoptedStyleSheets へ、getLifetimeSignal は Window の pagehide と AbortController へ移した | ConstructedStyleSheetTest
 web.DocumentFragment | web | M6f-3A | 済み（M6f-3A）: web の DocumentFragment（interface DocumentFragment : Node） | WebTypeHierarchyTest
-web.Element | web | M6f-3A | 済み（M6f-3A）: web の Element（Node の派生。ParentNode・ChildNode・NonDocumentTypeChildNode）。フォーム・メディアの操作は HTML の要素の型へ移した。getContentRect・getVisibleClientRect は観測者の実装の内部へ（調べる口は M6f-4C の inspect） | ConstructedStyleSheetTest
+web.Element | web | M6f-3A | 済み（M6f-3A）: web の Element（Node の派生。ParentNode・ChildNode・NonDocumentTypeChildNode）。フォーム・メディアの操作は HTML の要素の型へ移した。getContentRect・getVisibleClientRect は観測者の実装の内部へ（調べる口は inspect の Inspector。M6f-4C） | ConstructedStyleSheetTest
 web.Event | web | M6f-3A | 済み（M6f-3A）: web の Event（interface Event） | EventContractTest
 web.EventInit | web | M6f-3A | 済み（M6f-3A）: web の EventInit（dictionary EventInit） | WindowEventsTest
 web.EventListener | web | M6f-3A | 済み（M6f-3A）: web の EventListener（callback interface EventListener） | EventContractTest
@@ -162,3 +162,12 @@ api.ui.style.Token | ui | M6f-6 | 削除: カスタムプロパティに移す |
 api.ui.style.Value | ui | M6f-6 | ui の型付き CSS の値の型の引数 | TypedStyleTest
 api.ui.style.Variant | ui | M6f-6 | 削除: 複合セレクタと cssClass に移す | TypedStyleTest
 api.ui.style.VisualProperties | ui | M6f-6 | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
+inspect.Inspector | inspect | M6f-4C | 済み（M6f-4C）: inspect の診断の口 Inspector.of(view)（要素の規則と勝った宣言・箱・包含ブロック・断片・層、ビューごとの段の時間、組み直した量、資源。求めたときだけ動く） | InspectorTest
+inspect.InspectableView | internal | M6f-7 | internal の起動用の橋（Inspector.of が実装のビューから診断を引く口。公開の型は実装のパッケージを参照しないので inspect に置く）。明示の JPMS で出さないパッケージへ移す | InspectorTest
+inspect.ElementReport | inspect | M6f-4C | 済み（M6f-4C）: inspect の要素の診断（選択子・border box・四辺・包含ブロック・断片・掛かった組・勝った宣言・層） | InspectorTest
+inspect.BoxEdges | inspect | M6f-4C | 済み（M6f-4C）: inspect の箱の四辺の幅 | InspectorTest
+inspect.MatchedRule | inspect | M6f-4C | 済み（M6f-4C）: inspect の掛かった宣言の組（出どころ・選択子・オリジン・層・!important・宣言。カスケードの順） | InspectorTest
+inspect.Declaration | inspect | M6f-4C | 済み（M6f-4C）: inspect の勝った宣言（書いた値と組の添字） | InspectorTest
+inspect.LayerReport | inspect | M6f-4C | 済み（M6f-4C）: inspect の描く層（描く順の種類・z-index・変形・変形後の外接矩形・切り抜き） | InspectorTest
+inspect.StageTime | inspect | M6f-4C | 済み（M6f-4C）: inspect の段の時間（ビューごとの計測器） | InspectorTest
+inspect.FrameWork | inspect | M6f-4C | 済み（M6f-4C）: inspect の確定したフレームの数と組み直した量 | InspectorTest

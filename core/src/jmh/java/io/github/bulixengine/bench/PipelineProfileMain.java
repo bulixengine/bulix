@@ -27,6 +27,9 @@ import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
  */
 public final class PipelineProfileMain {
 
+    /** 測るビューに渡す計測器（M6f-4C で計測器がビューごとになった。描画の段はビューが StandaloneHost#drawFrame で測るので、包みは記録しない）。 */
+    static final StageProfiler PROFILER = new StageProfiler();
+
     private PipelineProfileMain() { }
 
     public static void main(String[] args) {
@@ -45,6 +48,7 @@ public final class PipelineProfileMain {
         int warmup = Math.max(10, Math.min(120, frames / 2));
 
         StandaloneHost view = new StandaloneHost(Workloads.html(doc), Workloads.VIEWPORT_W, Workloads.VIEWPORT_H);
+        view.ui().useProfiler(PROFILER); // 計測器はビューごと（M6f-4C）
         HtmlText target = mode.equals("text") ? findText(view, doc) : null;
         if (mode.equals("text") && target == null) {
             throw new IllegalStateException("変更対象の文字ノードが見つからない: " + doc);
@@ -55,16 +59,16 @@ public final class PipelineProfileMain {
             default -> null;
         };
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, 1f);
-             ProfilingRenderBackend backend = new ProfilingRenderBackend(cpu)) {
+             ProfilingRenderBackend backend = new ProfilingRenderBackend(cpu, StageProfiler.OFF)) {
             long now = 1000;
             view.frame(now, backend, true);
             for (int i = 0; i < warmup; i++) {
                 disturb(view, target, level, "warm " + i);
                 view.frame(now += 16, backend, false);
             }
-            StageProfiler.reset();
-            StageProfiler.trackAllocations(alloc);
-            StageProfiler.enable(true);
+            PROFILER.reset();
+            PROFILER.trackAllocations(alloc);
+            PROFILER.enable(true);
             int rendered = 0;
             long t0 = System.nanoTime();
             for (int i = 0; i < frames; i++) {
@@ -72,10 +76,10 @@ public final class PipelineProfileMain {
                 if (view.frame(now += 16, backend, false)) rendered++;
             }
             double wallMs = (System.nanoTime() - t0) / 1e6;
-            StageProfiler.enable(false);
+            PROFILER.enable(false);
             System.out.printf("document=%s mode=%s frames=%d rendered=%d wall=%.1fms (%.3f ms/frame)%n",
                     doc, mode, frames, rendered, wallMs, wallMs / frames);
-            System.out.print(StageProfiler.report());
+            System.out.print(PROFILER.report());
         }
     }
 

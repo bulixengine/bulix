@@ -41,9 +41,10 @@ class GpuTimingTest {
         try (GlRenderBackend plain = open(); GlRenderBackend timed = open()) {
             Assumptions.assumeTrue(timed.enableGpuTiming(), "タイマークエリ非対応");
             assertTrue(timed.enableGpuTiming(), "2 回呼んでもよい");
-            StageProfiler.enable(true);
-            StageProfiler.reset();
-            try {
+            StageProfiler profiler = new StageProfiler();
+            profiler.enable(true);
+            timed.profiler(profiler);
+            {
                 StandaloneHost a = new StandaloneHost(HTML, 256, 128);
                 StandaloneHost b = new StandaloneHost(HTML, 256, 128);
                 for (int i = 0; i < 40; i++) {
@@ -52,10 +53,7 @@ class GpuTimingTest {
                 }
                 assertArrayEquals(plain.pixmap().pixels(), timed.pixmap().pixels(), "計測は絵を変えない");
                 assertTrue(timed.lastGpuMillis() >= 0, "40 フレーム描けば結果が届く");
-                assertTrue(StageProfiler.snapshot().stream().anyMatch(s -> s.stage() == PipelineStage.GPU));
-            } finally {
-                StageProfiler.enable(false);
-                StageProfiler.reset();
+                assertTrue(profiler.snapshot().stream().anyMatch(s -> s.stage() == PipelineStage.GPU), "描画器に渡した計測器に GPU の段");
             }
         }
     }

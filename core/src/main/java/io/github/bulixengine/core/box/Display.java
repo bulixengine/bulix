@@ -22,6 +22,11 @@ public record Display(Outer outer, Inner inner, boolean listItem) {
     }
 
     public static final Display BLOCK = new Display(Outer.BLOCK, Inner.FLOW, false);
+
+    /** 子孫の流れの箱の包含ブロックを作るか（ブロックの箱か、内側が流れでないインラインの箱。CSS 2 §10.1。{@code Inspector}。M6f-4C）。 */
+    public boolean containsBlocks() {
+        return outer == Outer.BLOCK || outer == Outer.INLINE && inner != Inner.FLOW;
+    }
     public static final Display INLINE = new Display(Outer.INLINE, Inner.FLOW, false);
     public static final Display HIDDEN = new Display(Outer.NONE, Inner.NONE, false);
     public static final Display CONTENTS = new Display(Outer.CONTENTS, Inner.NONE, false);

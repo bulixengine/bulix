@@ -486,6 +486,7 @@ public final class MemoryAndLatencyGate {
             case "open" -> {
                 view[0].close();
                 view[0] = new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK);
+                view[0].ui().useProfiler(GateStages.PROFILER); // 測らないときは無効のまま（段の表は -Pgate.stages のときだけ読む）
                 return view[0].frame(now[0] += 16, backend, true);
             }
             default -> throw new IllegalArgumentException("未知のシナリオ: " + scenario);
@@ -555,8 +556,9 @@ public final class MemoryAndLatencyGate {
         RenderBackend raw = "gl".equals(System.getProperty("gate.backend"))
                 ? io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(VIEWPORT_W, VIEWPORT_H, 1f)
                 : new io.github.bulixengine.core.paint.software.SoftwareRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f);
-        RenderBackend backend = stages ? new io.github.bulixengine.core.paint.ProfilingRenderBackend(raw) : raw;
+        RenderBackend backend = raw; // 描画の段はビューの計測器が StandaloneHost#drawFrame で測る（M6f-4C）
         StandaloneHost[] view = {new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)};
+        if (stages) view[0].ui().useProfiler(GateStages.PROFILER);
         long[] now = {1000};
         view[0].frame(now[0], backend, true);
         ScenarioTarget t = ScenarioTarget.find(view[0], doc);

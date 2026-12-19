@@ -94,24 +94,22 @@ public final class AuditLoads {
         html.append("</div></body></html>");
         double[] layout = new double[frames];
         long alloc = 0;
-        boolean was = StageProfiler.enabled();
-        StageProfiler.enable(true);
         try (SoftwareRenderBackend be = new SoftwareRenderBackend(400, 300);
              StandaloneHost h = new StandaloneHost(html.toString(), 400, 300, FontResolver.FALLBACK)) {
+            StageProfiler profiler = h.ui().profiler();
+            profiler.enable(true);
             long t = 1000;
             h.frame(t, be, true);
             Element g = h.document().getElementById("g");
             for (int k = -warmup; k < frames; k++) {
                 g.setAttribute("style", g.getAttribute("style").replaceAll("width:3[89]0px", (k & 1) == 0 ? "width:390px" : "width:380px"));
-                long l0 = StageProfiler.totalNanos(PipelineStage.LAYOUT), a0 = allocated();
+                long l0 = profiler.totalNanos(PipelineStage.LAYOUT), a0 = allocated();
                 h.frame(t += 16, be, false);
                 if (k >= 0) {
-                    layout[k] = (StageProfiler.totalNanos(PipelineStage.LAYOUT) - l0) / 1e6;
+                    layout[k] = (profiler.totalNanos(PipelineStage.LAYOUT) - l0) / 1e6;
                     alloc += allocated() - a0;
                 }
             }
-        } finally {
-            StageProfiler.enable(was);
         }
         Map<String, Double> v = new LinkedHashMap<>();
         v.put("layoutP50ms", p50(layout));
