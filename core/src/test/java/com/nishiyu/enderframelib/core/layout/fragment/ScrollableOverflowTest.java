@@ -22,6 +22,15 @@ class ScrollableOverflowTest {
         return ScrollableOverflow.of(f, new IdentityHashMap<>(), v.layout.session());
     }
 
+    /** 行末にぶら下がる {@code pre-wrap} の空白はスクロールの幅を広げない（CSS Text 3 §4.1.3。M8-16 ⑬。以前は横のスクロールバーができた）。 */
+    @Test
+    void hangingSpacesDoNotWidenTheScrollableOverflow() {
+        float w = com.nishiyu.enderframelib.core.text.model.FontFace.FALLBACK.advance("XX",
+                com.nishiyu.enderframelib.core.text.model.FontStyle.DEFAULT.withSize(16));
+        float[] r = of("<div id=s style='overflow-x:auto;height:100px;font-size:16px;white-space:pre-wrap;width:" + w + "px'>XX       XX</div>", "s");
+        assertEquals(w, r[0], 0.5f);
+    }
+
     @Test
     void scrollContainerReachesItsTallChildPlusEndPadding() {
         // 内容の幅 100・高さ 50、padding 5。子は 300 x 200 で余白 10: 到達範囲は 5 + 10 + 300 + 10(右の余白) + 5 = 330、

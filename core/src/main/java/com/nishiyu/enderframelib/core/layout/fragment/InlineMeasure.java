@@ -9,7 +9,8 @@ import com.nishiyu.enderframelib.core.text.Graphemes;
  * {@link InlineFlow} の境目の機会）で測る。
  *
  * <ul>
- *   <li>max-content: 強制改行の間を 1 行に並べた幅の最大（行末の畳まれる空白・ぶら下がる空白は数えない）。</li>
+ *   <li>max-content: 強制改行の間を 1 行に並べた幅の最大（行末の畳まれる空白・無条件にぶら下がる空白は数えない。{@code pre-wrap} の
+ *       保った空白は数える）。</li>
  *   <li>min-content: 折り返しの機会で区切った塊の幅の最大（塊の後ろのぶら下がる空白は数えない）。</li>
  * </ul>
  */
@@ -133,6 +134,9 @@ final class InlineMeasure implements TextRun.Sink {
                 run.style().facts.lineBreak));
         if (run.style().facts.overflowWrapAnywhere && run.ws().wraps()) anywhere(start, end, w, hang, breakable);
         else put(w, w, hang, breakable);
+        // max-content の行の末は強制の改行か流れの終わりの前で、保った空白（pre-wrap）はそこでは条件つきでぶら下がるだけ（入るなら
+        // ぶら下がらない）なので幅に数える（CSS Text 3 §4.1.3。M8-16 ⑬）。畳む型のその他の空白は無条件にぶら下がる
+        if (!run.ws().collapses()) lineHang = 0;
         // ハイフンで割れる語: 割ったときに行の末に入るハイフンまでが割れない塊（CSS Text 3 §5.4。M8-6 ②）
         if (run.hyphenAfter(start, end)) min = Math.max(min, chunk - chunkHang + run.hyphenWidth());
         lastChar = t.codePointBefore(end);

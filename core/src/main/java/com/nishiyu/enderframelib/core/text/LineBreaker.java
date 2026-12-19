@@ -59,7 +59,13 @@ public final class LineBreaker {
         Cls base;
         int scan = index;
         while (true) {
-            if (scan <= 0) return false;
+            if (scan <= 0) {
+                // 文字の頭（sot）まで空白だけ: LB2 が止めるのは頭そのものだけで、空白の後ろは LB18 で割れる（保った空白の文字の頭。
+                // M8-16 ⑬。以前は割らず、pre-wrap の "   X" が 1 語になってはみ出した）。結合文字だけなら割らない
+                if (spaceCount == 0) return false;
+                base = null;
+                break;
+            }
             int c = text.codePointBefore(scan);
             Cls k = classify(c, wordBreak, lineBreak);
             int start = scan - Character.charCount(c);

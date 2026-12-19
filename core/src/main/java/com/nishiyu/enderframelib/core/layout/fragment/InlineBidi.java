@@ -43,31 +43,42 @@ final class InlineBidi {
         // ブロックの上書きは内容全体を包む匿名のインラインに効く（埋め込み・分離はブロックが段落を作るので効かない。CSS Writing Modes 3 §2.2）
         String wrap = ub == UnicodeBidi.BIDI_OVERRIDE || ub == UnicodeBidi.ISOLATE_OVERRIDE ? "bidi-override" : "normal";
         sb.append(BidiText.opening(wrap, rtl));
+        Reopen reopen = new Reopen();
+        reopen.push(BidiText.opening(wrap, rtl), BidiText.closing(wrap));
         for (int i = 0; i < items.size; i++) {
             BoxNode n = items.box(i);
             offsets[i] = -1;
             switch (items.kind(i)) {
                 case InlineItems.TEXT -> {
                     offsets[i] = sb.length();
+                    for (int nl = n.text.indexOf('\n'); nl >= 0; nl = n.text.indexOf('\n', nl + 1)) reopen.at(sb.length() + nl);
                     sb.append(n.text);
                 }
                 case InlineItems.SPLIT -> sb.append(' ');
-                case InlineItems.BREAK -> sb.append('\n');
+                case InlineItems.BREAK -> {
+                    reopen.at(sb.length());
+                    sb.append('\n');
+                }
                 case InlineItems.ATOM -> {
                     offsets[i] = sb.length();
                     sb.append(InlineFlow.ATOM_CHAR);
                 }
                 case InlineItems.OPEN -> {
-                    sb.append(BidiText.opening(mode(n), LineAlign.rtl(n.style)));
+                    String open = BidiText.opening(mode(n), LineAlign.rtl(n.style));
+                    sb.append(open);
+                    reopen.push(open, BidiText.closing(mode(n)));
                     offsets[i] = sb.length();
                 }
-                case InlineItems.CLOSE -> sb.append(BidiText.closing(mode(n)));
+                case InlineItems.CLOSE -> {
+                    sb.append(BidiText.closing(mode(n)));
+                    reopen.pop();
+                }
                 default -> { } // 流れの外の箱・<wbr> は段落に字を置かない
             }
         }
         sb.append(BidiText.closing(wrap));
         String text = sb.toString();
-        byte[] levels = BidiText.levels(text, ub == UnicodeBidi.PLAINTEXT ? null : Boolean.valueOf(rtl));
+        byte[] levels = reopen.levels(text, ub == UnicodeBidi.PLAINTEXT ? null : Boolean.valueOf(rtl));
         if (levels == null) {
             if (!rtl || ub == UnicodeBidi.PLAINTEXT) return null;
             // 右から左の段落の中が全て左から右（段 2）: 字の順は変わらないが、字下げ・箱の縁は行の右（始め）から置く
@@ -77,6 +88,67 @@ final class InlineBidi {
         byte base = rtl ? (byte) 1 : 0;
         if (ub == UnicodeBidi.PLAINTEXT) base = firstStrongRtl(text) ? (byte) 1 : 0;
         return new InlineBidi(text, levels, offsets, base);
+    }
+
+    /**
+     * 段落の区切り（保った改行・{@code <br>}）をまたいで続く埋め込み・上書き・分離。UAX #9 は段落の終わりで書式文字の効き目を切る（X8）が、
+     * CSS の要素の {@code unicode-bidi} は要素の内容の全体に効く（CSS Writing Modes 3 §2.4）ので、段を求める文字列では区切りの前で開いている
+     * 書式文字を閉じ、後ろで開き直す（M8-16 ⑬。以前は {@code pre-wrap} の {@code bidi-override} が 2 段落目から効かなかった）。段は元の
+     * 文字列の位置へ写して返す（項目の位置・行の片の位置は元の文字列のまま）。
+     */
+    private static final class Reopen {
+        private final java.util.ArrayList<String> opens = new java.util.ArrayList<>(), closes = new java.util.ArrayList<>();
+        /** 区切りの位置と、その位置で閉じる文字列・開き直す文字列（開いている書式文字が無ければ記録しない）。 */
+        private final java.util.ArrayList<Break> breaks = new java.util.ArrayList<>();
+
+        private record Break(int at, String close, String open) { }
+
+        void push(String open, String close) {
+            opens.add(open);
+            closes.add(close);
+        }
+
+        void pop() {
+            if (opens.isEmpty()) return;
+            opens.remove(opens.size() - 1);
+            closes.remove(closes.size() - 1);
+        }
+
+        /** 段落の文字列の位置 {@code at} に段落の区切りを置く。 */
+        void at(int at) {
+            StringBuilder close = new StringBuilder(), open = new StringBuilder();
+            for (int i = opens.size() - 1; i >= 0; i--) close.append(closes.get(i));
+            for (String o : opens) open.append(o);
+            if (open.length() > 0) breaks.add(new Break(at, close.toString(), open.toString()));
+        }
+
+        byte[] levels(String text, Boolean baseRtl) {
+            if (breaks.isEmpty()) return BidiText.levels(text, baseRtl);
+            StringBuilder sb = new StringBuilder(text.length() + breaks.size() * 8);
+            int[] map = new int[text.length()];
+            int from = 0;
+            for (Break b : breaks) {
+                int at = b.at();
+                for (int i = from; i < at; i++) {
+                    map[i] = sb.length();
+                    sb.append(text.charAt(i));
+                }
+                sb.append(b.close());
+                map[at] = sb.length();
+                sb.append(text.charAt(at));
+                sb.append(b.open());
+                from = at + 1;
+            }
+            for (int i = from; i < text.length(); i++) {
+                map[i] = sb.length();
+                sb.append(text.charAt(i));
+            }
+            byte[] expanded = BidiText.levels(sb.toString(), baseRtl);
+            if (expanded == null) return null;
+            byte[] out = new byte[text.length()];
+            for (int i = 0; i < out.length; i++) out[i] = expanded[map[i]];
+            return out;
+        }
     }
 
     private static String mode(BoxNode n) {

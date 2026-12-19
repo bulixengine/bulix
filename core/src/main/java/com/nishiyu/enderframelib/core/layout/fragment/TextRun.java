@@ -279,13 +279,17 @@ final class TextRun {
             int j;
             if (!wraps) {
                 j = nextTab(t, i, b);
-            } else if (bs && c == ' ') {
+            } else if (bs && breakSpace(c)) {
                 j = i + 1;
             } else {
                 j = Math.min(r.nextBreak(i, b), nextTab(t, i, b));
                 if (bs) { // break-spaces: 割れるのは空白の後ろだけ（空白の間を含む）。最初の空白の手前は割らず、語は最初の空白まで（M8-16）
-                    int sp = t.indexOf(' ', i);
-                    if (sp > i && sp < j) j = sp + 1;
+                    for (int sp = i + 1; sp < j; sp++) {
+                        if (breakSpace(t.charAt(sp))) {
+                            j = sp + 1;
+                            break;
+                        }
+                    }
                 }
             }
             Metrics m = k.metrics(r);
@@ -313,6 +317,14 @@ final class TextRun {
         return r.ws.wraps() && !r.ws.breaksSpaces() ? trailingSpaces(r, a, b, w) : 0;
     }
 
+    /**
+     * {@code break-spaces} で後ろが割れる所になる空白: 保った空白と、その他の空白区切り（U+3000 ほか。CSS Text 3 §3。M8-16 ⑬。以前は
+     * U+0020 だけで、U+3000 の並びが 1 語になって行からはみ出した）。
+     */
+    private static boolean breakSpace(char c) {
+        return c == ' ' || hangingSpace(c);
+    }
+
     private static boolean hangingSpace(char c) {
         return c != ' ' && c != ' ' && c != ' ' && c != ' ' && Character.getType(c) == Character.SPACE_SEPARATOR;
     }
@@ -322,11 +334,14 @@ final class TextRun {
         return i < 0 || i > to ? to : i;
     }
 
-    /** {@code [a, b)}（幅 {@code w}）の後ろの空白の幅（{@code pre-wrap} で行末にぶら下がる）。 */
+    /**
+     * {@code [a, b)}（幅 {@code w}）の後ろの空白の幅（{@code pre-wrap} で行末にぶら下がる）。保った空白とその他の空白区切り（U+3000 ほか。
+     * CSS Text 3 §4.1.3 の段階 II。M8-16 ⑬。以前は U+0020 だけで、U+3000 の後ろで割って次の行へ送った）。
+     */
     private static float trailingSpaces(Metrics r, int a, int b, float w) {
         String t = r.box.text;
         int core = b;
-        while (core > a && t.charAt(core - 1) == ' ') core--;
+        while (core > a && (t.charAt(core - 1) == ' ' || hangingSpace(t.charAt(core - 1)))) core--;
         if (core == b) return 0;
         return core == a ? w : w - r.advance(a, core);
     }

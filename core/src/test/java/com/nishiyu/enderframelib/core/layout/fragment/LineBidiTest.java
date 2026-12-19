@@ -132,6 +132,20 @@ class LineBidiTest {
         assertEquals("dcba", visual(p.lines[0]));
     }
 
+    /**
+     * 上書きは保った改行と {@code <br>} の後ろの段落にも効く（CSS の要素の {@code unicode-bidi} は内容の全体に効く。UAX #9 は段落の終わりで
+     * 書式文字を切るので、区切りの前で閉じて後ろで開き直す。M8-16 ⑬。以前は 2 段落目が論理の順のまま並んだ）。
+     */
+    @Test
+    void overrideContinuesAfterAParagraphSeparator() {
+        LayoutFragment p = frag(view("<div id=p style='direction:rtl;unicode-bidi:bidi-override;white-space:pre'>ab cd\nef gh</div>").frame(), "p");
+        assertEquals("dc ba", visual(p.lines[0]));
+        assertEquals("hg fe", visual(p.lines[1]));
+        LayoutFragment q = frag(view("<div id=p>x<span style='direction:rtl;unicode-bidi:bidi-override'>ab<br>cd</span></div>").frame(), "p");
+        assertEquals("xba", visual(q.lines[0]));
+        assertEquals("dc", visual(q.lines[1]), "インライン要素の上書きも <br> の後ろで続く");
+    }
+
     /** 分離（{@code isolate}）した要素の中は周りの文字の向きに影響しない。 */
     @Test
     void isolatedElementKeepsItsOwnOrder() {

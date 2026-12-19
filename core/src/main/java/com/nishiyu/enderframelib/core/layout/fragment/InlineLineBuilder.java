@@ -398,8 +398,12 @@ final class InlineLineBuilder implements TextRun.Sink {
         float gap = hasContent ? pending : 0;
         float closing = end == t.length() ? trail : 0, more = end == t.length() ? cont : 0; // 最後の語と一緒に行に入る分
         float hy = run.hyphenAfter(start, end) ? run.hyphenWidth() : 0; // ハイフンで割るなら行の末にハイフンも入る（M8-6 ②）
+        // ぶら下がる空白だけの語（U+3000 ほか）は行末にぶら下がるので、前で折り返さない。前の語のぶら下がる空白と間の畳む空白に続くなら
+        // 一緒にぶら下がる（CSS Text 3 §4.1.3。M8-16 ⑬。以前は前の空白の幅を数えて、空白だけの語を次の行へ送った）
+        boolean allHang = hang > 0 && w - hang <= EPS;
+        float carried = hasContent && allHang && x == tailHangX ? tailHang + gap : 0;
         if (!hasContent) dropBelowFloats(x + w - hang + closing);
-        if (breakable && hasContent && x + gap + w - hang + closing + more + hy > limit()) {
+        if (breakable && hasContent && !allHang && x + gap + w - hang + closing + more + hy > limit()) {
             boolean onFirst = firstLine != null;
             newLine(true);
             gap = 0;
@@ -409,7 +413,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             }
         }
         // 語の中で割るのは本来の行の幅に入らないときだけ（text-wrap: balance が判定の幅を狭めた分では割らない）
-        if (run.style().facts.overflowWrapBreaks && run.ws().wraps() && x + gap + w - hang + closing + hy > lineW + EPS) {
+        if (!allHang && run.style().facts.overflowWrapBreaks && run.ws().wraps() && x + gap + w - hang + closing + hy > lineW + EPS) {
             int rest = breakWithin(start, end, closing + hy);
             if (rest != start) {
                 start = rest;
@@ -418,7 +422,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             }
         }
         place(start, end, w, gap);
-        tailHang = hang;
+        tailHang = hang + carried; // ぶら下がる空白だけの語は前で行を閉じないので、carried は同じ行の分
         tailHangX = x;
         tailCollapses = run.ws().collapses();
     }
@@ -481,10 +485,14 @@ final class InlineLineBuilder implements TextRun.Sink {
 
     @Override
     public void tab(int at, boolean first) {
+        float tabW = InlineFlow.tabWidth(run.style(), run.face(), run.fs(), s);
+        // break-spaces のタブはぶら下がらず、前の保った空白・タブの後ろ（機会）で入らなければ次の行へ（CSS Text 3 §3。M8-16 ⑬。以前は
+        // タブの前で割らず、続くタブが全て 1 行目からはみ出した）
+        if (run.ws().breaksSpaces() && boundary('\t')
+                && InlineFlow.tabStop(x + pending, tabW, run.spaceW()) > limit()) newLine(true);
         float from = x;
         x += hasContent ? pending : 0;
         clearPending();
-        float tabW = InlineFlow.tabWidth(run.style(), run.face(), run.fs(), s);
         x = InlineFlow.tabStop(x, tabW, run.spaceW());
         if (bline != null) bline.fixed(x - from, owner());
         textLast = false;
@@ -680,6 +688,9 @@ final class InlineLineBuilder implements TextRun.Sink {
             width = Math.max(width, lineW);
         } else {
             off += align.offset(soft, lineW, width);
+            // 右から左の片の行末の空白は片の左の端にある（行の終わりの側）: 揃えは空白を除いた幅で決め、空白は左の外へぶら下げる
+            // （CSS Text 3 §4.1.3。M8-16 ⑬。以前は中身が空白の幅だけ右へずれた）
+            if (end - width > 0 && rtl != null && k > 0 && rtl[k - 1]) off -= end - width;
         }
         pieces = relative.move(pieces);
         PlacedFragment[] atoms = InlineSpans.atoms(aFrag, aPos, atomX, lineH, asc, trees);
