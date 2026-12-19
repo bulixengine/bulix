@@ -1,8 +1,8 @@
 package io.github.bulixengine.smoke;
 
-import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.api.GpuApi;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 
 /** G4: {@code :core} だけで動くことの確認。失敗したら例外で終了コードが非 0 になる。 */
 public final class CoreOnlySmoke {
@@ -17,7 +17,7 @@ public final class CoreOnlySmoke {
                 // 無いのが正しい
             }
         }
-        try (WebViewSurface s = BulixEngine.html("<body style=\"background:#336699\"><p>core only</p></body>").size(64, 48).build()) {
+        try (View s = BulixEngine.html("<body style=\"background:#336699\"><p>core only</p></body>").size(64, 48).build()) {
             s.frame(0, true);
             if (s.texture().isPresent()) throw new AssertionError("SOFTWARE の面にテクスチャがある");
         }

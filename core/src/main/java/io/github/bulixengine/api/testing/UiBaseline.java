@@ -1,6 +1,6 @@
 package io.github.bulixengine.api.testing;
 
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.dom.DOMRect;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -51,8 +51,8 @@ public final class UiBaseline {
     public static UiBaseline record(UiCase uiCase, InputScript script, Sampling sampling) {
         Objects.requireNonNull(uiCase, "uiCase");
         List<UiSnapshot> out = new ArrayList<>();
-        try (WebViewSurface s = uiCase.open()) {
-            UiReplay.drive(new WebViewSurface[] {s}, script, sampling, false, (t, snaps, last, surfaces) -> out.add(snaps[0]));
+        try (View s = uiCase.open()) {
+            UiReplay.drive(new View[] {s}, script, sampling, false, (t, snaps, last, surfaces) -> out.add(snaps[0]));
         }
         return new UiBaseline(sampling, UiReplay.fingerprint(script), List.copyOf(out));
     }

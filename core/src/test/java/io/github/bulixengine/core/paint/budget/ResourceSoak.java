@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.paint.budget;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.ResourceBudget;
-import io.github.bulixengine.api.ResourceUsage;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.ResourceBudget;
+import io.github.bulixengine.host.ResourceUsage;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.common.EngineSurface;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.core.kernel.gpu.rhi.RecordingGpuDevice;
@@ -76,9 +76,11 @@ public final class ResourceSoak {
         return sb.append("</div></body></html>").toString();
     }
 
-    private final ResourceBudget budget = BulixEngine.resourceBudget(ResourceBudget.UNLIMITED, ResourceBudget.UNLIMITED);
+    /** 面を作るエンジン（予算はエンジンが持つ。M6f-2）。 */
+    private final BulixEngine engine = BulixEngine.builder().build();
+    private final ResourceBudget budget = engine.budget();
     private final RecordingGpuDevice rec = new RecordingGpuDevice();
-    private final List<WebViewSurface> cpu = new ArrayList<>();
+    private final List<View> cpu = new ArrayList<>();
     private GpuRenderBackend gpu;
     private StandaloneHost gpuHost;
     private long now, frames;
@@ -91,9 +93,9 @@ public final class ResourceSoak {
     }
 
     /** 新しい面（毎分同じ大きさ。大きさの変化は区間 1 の変更が受け持つ）。 */
-    private WebViewSurface newSurface() {
+    private View newSurface() {
         created++;
-        return BulixEngine.html(page()).size(600, 400).systemFonts(false).manualTime().resourceBudget(budget).build();
+        return engine.createView().html(page()).size(600, 400).systemFonts(false).manualTime().build();
     }
 
     /**
@@ -102,7 +104,7 @@ public final class ResourceSoak {
      */
     private void tick(boolean scroll) {
         now += frames % 3 == 2 ? 16 : 17;
-        for (WebViewSurface s : cpu) {
+        for (View s : cpu) {
             if (scroll) {
                 s.mouseMove(100, 300);
                 s.scroll(0, (frames / 60) % 2 == 0 ? -1 : 1);
@@ -131,10 +133,10 @@ public final class ResourceSoak {
      * 分ごとの状態はそろったまま。返した後に求めが残れば（起こし続ける）偽。
      */
     private boolean settle() {
-        for (WebViewSurface s : cpu) ((EngineSurface) s).backend().reclaim();
+        for (View s : cpu) ((EngineSurface) s).backend().reclaim();
         gpu.reclaim();
         boolean any = gpu.account().pending();
-        for (WebViewSurface s : cpu) any |= ((EngineSurface) s).backend().account().pending();
+        for (View s : cpu) any |= ((EngineSurface) s).backend().account().pending();
         return !any;
     }
 
@@ -206,7 +208,7 @@ public final class ResourceSoak {
                         u.reclaimedBytes() - rec0, p99(), held));
             }
         } finally {
-            for (WebViewSurface s : cpu) s.close();
+            for (View s : cpu) s.close();
             if (gpu != null) gpu.close();
             if (gpuHost != null) gpuHost.close();
         }

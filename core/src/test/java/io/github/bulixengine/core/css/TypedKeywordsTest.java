@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.core.css.model.CssKeywords;
 import io.github.bulixengine.core.css.model.FontVariant;
 import io.github.bulixengine.core.css.model.PropertyKeywords;
@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TypedKeywordsTest {
 
     private static String computed(String property, String value) {
-        try (WebViewSurface s = BulixEngine.html("<html><body><div id=x style='" + property + ":" + value + "'></div></body></html>")
+        try (View s = BulixEngine.html("<html><body><div id=x style='" + property + ":" + value + "'></div></body></html>")
                 .size(100, 100).manualTime().build()) {
             s.frame(0, true);
             return s.dom().getComputedStyle(s.dom().getElementById("x")).getPropertyValue(property);
@@ -73,7 +73,7 @@ class TypedKeywordsTest {
     /** 再現: 表のセルの height を確定の高さとして中身を溢れさせていた（{@code <td height=10>} のヒントで表に出た。WPT content-081）。 */
     @Test
     void tableCellHeightIsAMinimum() {
-        try (WebViewSurface s = BulixEngine.html("<html><body><table><tr><td id=c height=10 style='font-size:20px;line-height:30px'>10</td>"
+        try (View s = BulixEngine.html("<html><body><table><tr><td id=c height=10 style='font-size:20px;line-height:30px'>10</td>"
                         + "</tr></table></body></html>").size(200, 200).manualTime().build()) {
             s.frame(0, true);
             assertTrue(s.dom().getElementById("c").getBoundingClientRect().height() >= 30, "中身の高さまで伸びる");

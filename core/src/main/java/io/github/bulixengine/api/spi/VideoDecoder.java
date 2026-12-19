@@ -7,7 +7,7 @@ import java.io.IOException;
 /**
  * 動画の復号の口。ホストが {@code BulixEngine.Builder#videoDecoder} で渡し、エンジンは {@code <video>} の {@code src} をここで開く
  * （計画書 §3.8 M6e・決定 AW）。渡す {@code src} は {@code http(s)://} と、ホストがローカルのディレクトリを許した面
- * （{@code BulixEngine.Builder#localImages}・単体アプリが開いたファイルのディレクトリ）のその下の実在のファイルの {@code file:} の URI
+ * （{@code View.Builder#localImages}・単体アプリが開いたファイルのディレクトリ）のその下の実在のファイルの {@code file:} の URI
  * だけ（M6i。基準の外・シンボリックリンクで外へ出るパスは渡さない）。
  *
  * <p>実装は {@link java.util.ServiceLoader} で出してもよく、{@code videoDecoder} を渡さない面はクラスパスにある最初の実装を使う

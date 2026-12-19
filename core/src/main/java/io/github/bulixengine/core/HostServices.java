@@ -35,6 +35,7 @@ import java.util.function.Function;
  * @param webFonts               {@code @font-face} の登録簿（ビューが持つ。M6a-0）。null ならプロセスで共有する登録簿
  * @param fontFaceRules          CSS の解析が見つけた {@code @font-face} の規則の受け手（M6a-0。以前は {@code CssParser.fontFaceCallback}）。
  *                               null なら登録しない
+ * @param workers                エンジンが持つ作業スレッドの池（M6f-2）。null ならプロセスの既定の池
  */
 public record HostServices(
         Function<String, String> i18nResolver,
@@ -59,7 +60,8 @@ public record HostServices(
         Map<String, io.github.bulixengine.core.dom.node.TagMacro> tagMacros,
         io.github.bulixengine.core.raster.ImageDecoder imageDecoder,
         io.github.bulixengine.core.text.font.WebFonts webFonts,
-        java.util.function.Consumer<String> fontFaceRules)
+        java.util.function.Consumer<String> fontFaceRules,
+        io.github.bulixengine.core.layout.LayoutWorkers workers)
         implements io.github.bulixengine.core.paint.PaintServices.Source,
                 io.github.bulixengine.core.raster.svg.SvgSources.Source,
                 io.github.bulixengine.core.text.font.FontFaceRules.Source,
@@ -75,66 +77,66 @@ public record HostServices(
      * を値として持つ（M6g ①。以前はビューを作るたびに文脈へ書き戻し、同じ JVM の別のホストの解決を消していた）。
      */
     public static final HostServices DEFAULTS = new HostServices(key -> key, (key, args) -> key, null, null, null, null, null, null, null,
-            io.github.bulixengine.core.paint.software.ImageSizes.STANDARD, null, null, null, null, null, null, null, null, null, null, null, null, null);
+            io.github.bulixengine.core.paint.software.ImageSizes.STANDARD, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
     public HostServices withI18nResolver(Function<String, String> v) {
-        return new HostServices(v, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(v, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withI18nFormatter(BiFunction<String, Object[], String> v) {
-        return new HostServices(i18nResolver, v, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, v, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withJsonListParser(Function<String, List<Map<String, String>>> v) {
-        return new HostServices(i18nResolver, i18nFormatter, v, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, v, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withIntrinsicSizeResolver(IntrinsicSizeResolver v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, v, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, v, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withResourceTextResolver(Function<String, String> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, v, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, v, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withClientResourceFallback(Function<String, String> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, v, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, v, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withDatapackResourceFallback(Function<String, String> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, v, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, v, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withSvgSource(Function<String, io.github.bulixengine.core.raster.svg.SvgImage> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, v, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, v, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withFontResolver(io.github.bulixengine.core.text.model.FontResolver v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, v, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, v, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withPixelSizeFallback(IntrinsicSizeResolver v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, v, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, v, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withSvgResourceReader(io.github.bulixengine.core.raster.svg.SvgSources.ResourceReader v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, v, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, v, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withSvgHttpSource(Function<String, io.github.bulixengine.core.raster.svg.SvgImage> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, v, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, v, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withFontReader(io.github.bulixengine.core.text.font.FontFaceRules.FontReader v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, v, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, v, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withParseLimits(io.github.bulixengine.core.dom.parser.ParseLimits v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, v, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, v, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withGlyphFontResolver(io.github.bulixengine.core.text.model.FontResolver v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, v, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, v, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     /** ホストの置換要素の表（タグ → 差し込み）を丸ごと差し替える（null・空なら無し。登録のときに要素の定義へ写す）。 */
@@ -143,15 +145,15 @@ public record HostServices(
     }
 
     private HostServices withElements(Map<String, io.github.bulixengine.core.dom.element.ElementDefinition> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, v, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, v, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withLocalEnvBase(java.util.function.Supplier<Map<String, String>> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, v, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, v, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withLocalEnvVariables(Map<String, java.util.function.Supplier<String>> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, v, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, v, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     /** ホスト置換要素を 1 つ足す（同名は上書き。他の面の登録は変えない）。 */
@@ -173,11 +175,11 @@ public record HostServices(
     }
 
     public HostServices withSyntaxExtras(io.github.bulixengine.core.dom.node.HostSyntax.Extras v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, v, tagMacros, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, v, tagMacros, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withTagMacros(Map<String, io.github.bulixengine.core.dom.node.TagMacro> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, v, imageDecoder, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, v, imageDecoder, webFonts, fontFaceRules, workers);
     }
 
     /** タグマクロを 1 つ足す（同名は上書き。タグ名は小文字へ寄せる。他の面の登録は変えない）。 */
@@ -199,14 +201,19 @@ public record HostServices(
     }
 
     public HostServices withImageDecoder(io.github.bulixengine.core.raster.ImageDecoder v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, v, webFonts, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, v, webFonts, fontFaceRules, workers);
     }
 
     public HostServices withWebFonts(io.github.bulixengine.core.text.font.WebFonts v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, v, fontFaceRules);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, v, fontFaceRules, workers);
     }
 
     public HostServices withFontFaceRules(java.util.function.Consumer<String> v) {
-        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, v);
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, v, workers);
+    }
+
+    /** エンジンの作業スレッドの池を差し込む（M6f-2。ビューの文脈はエンジンの池を持つ）。 */
+    public HostServices withWorkers(io.github.bulixengine.core.layout.LayoutWorkers v) {
+        return new HostServices(i18nResolver, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, elements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder, webFonts, fontFaceRules, v);
     }
 }

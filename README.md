@@ -39,7 +39,7 @@ Bulix takes a third path: **a compact, deterministic HTML/CSS layout and renderi
 
 This repository consists of two layers:
 
-1. **The Engine (`:core` + `:core-gl` / `:core-lwjgl` / `:core-vulkan` / `:core-desktop`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`BulixEngine`, `WebViewSurface`, `Document`, `UI` DSL, and `api.spi` host extensions) with no game-specific assumptions.
+1. **The Engine (`:core` + `:core-gl` / `:core-lwjgl` / `:core-vulkan` / `:core-desktop`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`BulixEngine` and its `View`s, `Window`/`Document`, `UI` DSL, and `api.spi` host extensions) with no game-specific assumptions.
 2. **The Minecraft Integration (`mod/`, Gradle project `:mod`)** — A NeoForge 1.21.1 mod built on top of `:core` that showcases what a host application can build with the engine: player screens, HUD overlays, interactive in-world multiblock panels, floating holograms, held-item displays, datapack UIs, and tick-synchronized server/client state.
 
 ---
@@ -84,7 +84,7 @@ Inside `:core`, dependencies are strictly unidirectional across 7 architectural 
 - **Declarative Pure-Java UI DSL (`api.ui.UI`):** Hyperscript-style element builders (`div`, `button`, `p`, etc.) paired with fine-grained reactive `State<T>` / `RecordState` / `Ref` bindings that mutate live DOM nodes directly.
 - **Embedded 3D (`<scene-3d>`):** Declarative and Java-driven 3D scenes (`api.scene3d.Scene3DController`) with GGX PBR lighting, HDR Bloom (RGBA16F + Dual-Kawase + ACES tone mapping), glTF/GLB binary loading, BVH raycasting (`pickScene3d`), and parity across OpenGL, Vulkan, and software 3D rasterization.
 - **Input, Selection & IME:** Mouse, pointer, keyboard, wheel, focus management, text selection, `MutationObserver`, `ResizeObserver`, and multi-language IME composition (`compositionStart` / `compositionUpdate` / `compositionEnd` + `imeCursorRect()`).
-- **Host Extensibility SPI (`api.spi`):** External hosts can register custom replaced elements (`ElementProvider`, `ElementPainter`, `ReplacedKind`), HTML tag templates (`TagTemplate`), i18n dictionaries, and custom resource resolvers per `WebViewSurface` without modifying `:core`.
+- **Host Extensibility SPI (`api.spi`):** External hosts can register custom replaced elements (`ElementProvider`, `ElementPainter`, `ReplacedKind`), HTML tag templates (`TagTemplate`), i18n dictionaries, and custom resource resolvers per `View` without modifying `:core`.
 
 ---
 
@@ -174,8 +174,8 @@ dependencies {
 **1. Headless rendering to PNG (no GPU or display server required):**
 
 ```java
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import java.nio.file.Path;
 
 String html = """
@@ -190,7 +190,7 @@ String html = """
     </div>
     """;
 
-try (WebViewSurface surface = BulixEngine.html(html).size(600, 300).build()) {
+try (View surface = BulixEngine.html(html).size(600, 300).build()) {
     surface.frame(0, true);
     surface.writePng(Path.of("output.png"));
 }
@@ -206,7 +206,7 @@ BulixEngine.html(html)
     .build();
 
 // Or GPU offscreen / shared host device (requires :core-gl or :core-vulkan)
-try (WebViewSurface gpuSurface = BulixEngine.html(html)
+try (View gpuSurface = BulixEngine.html(html)
         .size(800, 600)
         .target(BulixEngine.Target.GPU)
         .gpu(GpuApi.AUTO) // GL, VULKAN, or AUTO; or .hostDevice(HostGpu.openGl(...) / HostGpu.vulkan(...))
@@ -349,7 +349,7 @@ Known gaps are documented here so you do not have to discover them by debugging;
 - **Glyph-relative units & elliptical corners.** `ch`/`ex` measure from the element's font (falling back to `0.5em` without a font); `ic` is `1em` and `cap` is a fixed fraction of font size. Elliptical `border-radius` is drawn as true elliptical arcs on SDF backgrounds, borders, shadows, and clips, while images and non-SDF elements approximate with the smaller radius.
 - **Transforms in full.** 2D matrix plus `skew*` shear are composed; 3D rotations (`rotateX`/`rotateY`/`rotate3d`) project onto the 2D plane without `perspective()` or `translateZ()` depth.
 - **Clipping under rotation or scaling.** Ancestor clips are chained into local space. When an item is rotated or scaled relative to a clipping ancestor, the SDF shader applies one rounded clip exactly and further axis-aligned clips via hardware scissor (skipped if the ancestor is rotated); non-SDF items (text, images) use scissor clipping without rounded corners. In-world surfaces only apply translation-only clips.
-- **Video.** The engine reads video only through the `VideoDecoder` SPI (`BulixEngine.Builder#videoDecoder`); without one, `<video>` draws a "not supported" placeholder (GIF is pure Java on every OS). MP4 / WebM / Ogg / MP3 play with the engine's pure-Java demuxers and the operating system's decoders (Media Foundation on Windows, GStreamer on Linux): standalone apps get them from `:core-desktop` (Java 25, FFM; sound through `javax.sound.sampled`), the Minecraft mod calls them through JNA. No native library is bundled. macOS and formats the OS cannot decode draw the placeholder; there is no hardware decoding yet. YouTube URLs require explicit opt-in (`allowExternalMedia` + `allowYtDlp`); when enabled, the official `yt-dlp` release is downloaded from GitHub, verified via `SHA2-256SUMS`, and invoked without self-updating (see [NOTICE](NOTICE)).
+- **Video.** The engine reads video only through the `VideoDecoder` SPI (`BulixEngine.builder().videoDecoder(…)`); without one, `<video>` draws a "not supported" placeholder (GIF is pure Java on every OS). MP4 / WebM / Ogg / MP3 play with the engine's pure-Java demuxers and the operating system's decoders (Media Foundation on Windows, GStreamer on Linux): standalone apps get them from `:core-desktop` (Java 25, FFM; sound through `javax.sound.sampled`), the Minecraft mod calls them through JNA. No native library is bundled. macOS and formats the OS cannot decode draw the placeholder; there is no hardware decoding yet. YouTube URLs require explicit opt-in (`allowExternalMedia` + `allowYtDlp`); when enabled, the official `yt-dlp` release is downloaded from GitHub, verified via `SHA2-256SUMS`, and invoked without self-updating (see [NOTICE](NOTICE)).
 
 ---
 

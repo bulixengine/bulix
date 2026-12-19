@@ -33,7 +33,8 @@ class ApiSampleTest {
                 for (String line : Files.readAllLines(p)) {
                     String t = line.trim();
                     if (t.startsWith("import ")) {
-                        boolean ok = t.startsWith("import java.") || t.startsWith("import io.github.bulixengine.api.");
+                        String name = t.substring("import ".length()).replace("static ", "");
+                        boolean ok = name.startsWith("java.") || PublicFaces.isPublic(name); // 公開の面（api と M6f-2 からの host・web ほか）
                         if (!ok) offenders.add(p.getFileName() + ": " + t);
                     }
                     if (!t.startsWith("*") && !t.startsWith("//") && !t.startsWith("import ")
@@ -44,7 +45,7 @@ class ApiSampleTest {
             }
         }
         assertTrue(files > 0, "サンプルのソースが無い");
-        assertEquals(List.of(), offenders, "サンプルは api.* と JDK だけを参照する");
+        assertEquals(List.of(), offenders, "サンプルは公開の面と JDK だけを参照する");
     }
 
     @Test

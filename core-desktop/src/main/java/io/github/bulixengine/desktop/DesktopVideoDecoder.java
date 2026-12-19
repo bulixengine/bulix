@@ -14,7 +14,7 @@ import java.io.IOException;
 /**
  * 単体アプリと埋め込みの利用者の動画の復号の口（計画書 §3.8 M6i。決定 CF）: エンジンの Java の分離器（MP4・WebM・Ogg・MP3）と
  * OS のデコーダ（Windows は Media Foundation・Linux は GStreamer）を {@link FfmNativeCall} で呼ぶ。LWJGL・JNA・同梱のネイティブを使わない。
- * {@link java.util.ServiceLoader} で出すので、このモジュールがクラスパスにあれば {@code BulixEngine.Builder} と単体ビューアが既定で使う。
+ * {@link java.util.ServiceLoader} で出すので、このモジュールがクラスパスにあれば {@code BulixEngine.builder()} と単体ビューアが既定で使う。
  *
  * <p>取得は公開のアドレスだけを読む {@link SafeHttpClient#streamRange}（HTTP の範囲取得）、ローカルのファイルはホストが線引きした
  * {@code file:} の URI だけ。1 本の動画で読む位置の上限は既定 512 MiB（MOD の {@code maxVideoDownloadBytes} の既定と同じ）。

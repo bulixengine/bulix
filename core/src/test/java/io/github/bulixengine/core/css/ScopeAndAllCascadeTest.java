@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,12 +15,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ScopeAndAllCascadeTest {
 
-    private static String computed(WebViewSurface s, String id, String property) {
+    private static String computed(View s, String id, String property) {
         return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
     }
 
-    private static WebViewSurface open(String page) {
-        WebViewSurface s = BulixEngine.html(page).size(400, 300).systemFonts(false).build();
+    private static View open(String page) {
+        View s = BulixEngine.html(page).size(400, 300).systemFonts(false).build();
         s.frame(0, true);
         return s;
     }
@@ -41,7 +41,7 @@ class ScopeAndAllCascadeTest {
                 </style>
                 <div id=main><div id=b class=b></div><div id=c class=c></div><div id=d class=d></div></div>
                 """;
-        try (WebViewSurface s = open(page)) {
+        try (View s = open(page)) {
             assertEquals("rgb(0, 128, 0)", computed(s, "b", "color"), ":scope は擬似クラス 1 つ（0,1,0）");
             assertEquals("rgb(0, 128, 0)", computed(s, "c", "color"), "& は :where(:scope)（詳細度 0）");
             assertEquals("rgb(0, 128, 0)", computed(s, "d", "color"), ":where() の中の :scope は 0");
@@ -63,7 +63,7 @@ class ScopeAndAllCascadeTest {
                 </div></div></div></div></div></div>
                 <div class=a><div class=b><span id=s></span></div></div>
                 """;
-        try (WebViewSurface s = open(page)) {
+        try (View s = open(page)) {
             assertEquals("rgb(100, 100, 100)", computed(s, "i1", "border-top-color"));
             assertEquals("rgb(200, 200, 200)", computed(s, "i2", "border-top-color"));
             assertEquals("rgb(100, 100, 100)", computed(s, "i3", "border-top-color"), "近い .light が後の .dark に勝つ");
@@ -84,7 +84,7 @@ class ScopeAndAllCascadeTest {
                 <div class=a><div class=b><span id=s></span></div></div>
                 <div class=x><span id=t></span></div>
                 """;
-        try (WebViewSurface s = open(page)) {
+        try (View s = open(page)) {
             assertEquals("rgb(0, 128, 0)", computed(s, "s", "color"), "詳細度は近さより先に比べる");
             assertEquals("rgb(0, 128, 0)", computed(s, "t", "background-color"), "スコープの外の宣言は近さが無限");
         }
@@ -103,7 +103,7 @@ class ScopeAndAllCascadeTest {
                 <div id=a></div><div id=r></div><div id=x></div>
                 <bdo id=bdo dir=rtl>abc</bdo><bdi id=bdi>abc</bdi><span id=span>abc</span>
                 """;
-        try (WebViewSurface s = open(page)) {
+        try (View s = open(page)) {
             assertEquals("bidi-override", computed(s, "a", "unicode-bidi"), "all は unicode-bidi を書き換えない");
             assertEquals("rtl", computed(s, "a", "direction"), "all は direction を書き換えない");
             assertEquals("0px", computed(s, "a", "margin-left"), "他のプロパティは初期値");

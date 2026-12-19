@@ -56,11 +56,21 @@ M6a-4 でルート名を `io.github.bulixengine` に変えた直後に着手す�
 ## M6f-2　Engine・View・文書の寿命と実行順
 
 1. `BulixEngine`（M6a-4 で `EnderEngine` から改名）の静的設定を `BulixEngine.builder()` へ移す。作業スレッド、装置、総予算、共有可能な復号結果をエンジンが所有する。`BulixEngine.html(html).build()` も残し、この入口だけはビューを閉じると専用エンジンも閉じる。
-2. `WebViewSurface` を `View` へ移す。各ビューが寸法、DPR、入力、描画先、時計、予算の配分、拡張の実体、資源解決を持つ。共有キャッシュの鍵に解決元と資源の版を含め、同一性を保証できない入力は共有しない。`EngineSurface.servicesFor` のビュー別の翻訳・資源設定を維持し、全 JVM に効くとする旧 Javadoc を直す。
+2. `WebViewSurface` を `View` へ移す（済み）。各ビューが寸法、DPR、入力、描画先、時計、予算の配分、拡張の実体、資源解決を持つ。共有キャッシュの鍵に解決元と資源の版を含め、同一性を保証できない入力は共有しない。`EngineSurface.servicesFor` のビュー別の翻訳・資源設定を維持し、全 JVM に効くとする旧 Javadoc を直す。
 3. `view.load(html)` で古い文書のタイマー・rAF・購読・要素状態・文書書体を終了し、新しい Window と Document に切り替える。ビュー設定と明示的にビューに置いたモデルだけを維持する。旧文書の遅延通知は文書世代で破棄する。`close()` は再実行可能。エンジン終了時は子ビューを先に閉じ、GPU の完了待ちを解消し、所有する装置だけを解放する。
 4. 1 面に論理処理の実行列を 1 本置く（既存の `LogicLoop`）。既定は呼び手が直列に駆動し、ワーカー方式では `view.post(window -> …)` から DOM を扱う。外部スレッドが送れるのは仕事・入力・リサイズ・フレーム要求。直接の DOM 操作は論理側、装置操作は描画側に限定し、違反は `IllegalStateException`。各入口にスレッド条件を記す。ホストからの投入とページ内のマイクロタスクは区別する。
 
 **完了条件**　`SurfaceContextIsolationTest` を公開 API で実行する。同名の資源・翻訳・書体が異なる 2 面を交互に描き、片面の再読込・終了後も他面の結果が不変。手動時計で呼び手／ワーカー両方式のイベント順、終了後の通知 0、二重解放 0 を確認する。
+
+**完了（2026-12-19）**
+- **型**　`api` の 8 型を `host` へ移した: `BulixEngine`（インスタンスを持つエンジン）・`View`（旧 `WebViewSurface`）・`ViewFont`・`ViewState`・`ViewLifecycleListener`（旧 `Surface*`）・`ResourceBudget`・`ResourceUsage`・起動用の橋 `EnginePlatform`。`web.Window` に最小の受け口（`getDocument`）を置いた。旧い入口（`api.*` の 8 型・静的な `workerThreads`/`resourceBudget`・ビューの `resourceBudget(budget)`・別名 `GPU_OFFSCREEN`・`hostDevice(long)`）は同じ段で消した。台帳の M6f-2 の行は「済み」にし、済んだ段の行が面のパッケージに無い・「済み」で始まらないと `PublicApiMigrationTest` が落とす。
+- **エンジン**　`BulixEngine.builder()` の作業スレッド・総予算・動画の復号の口をエンジン（`common.EngineRuntime`）が持つ。ビューの文脈（`HostServices#workers`）がエンジンの池を差し込むので、並列の区間（`LayoutTaskPool`。文脈の口は 1 つの `Scope` に畳んだ）はエンジンの池で動き、プロセスの既定の池は global の文脈（MOD・単体の試験）だけが使う。`engine.createView()` でビューを作り、`close()` は子のビューを作った順に閉じてから池を止める。`BulixEngine.html(html).build()` はビューを閉じると専用のエンジンも閉じる。
+- **ビュー**　組み立ては `common.ViewSetup`（書体の目録・画像の読み方・差し込み口・描画器）。開いた書体の共有の表（`LoadedFace`）の鍵にファイルの版（大きさと更新時刻）を入れ、同じパスを書き換えたファイルを前の版で使い回さない。翻訳・資源の Javadoc の「全 JVM に効く」を直した。
+- **文書の世代**　`load` は論理の側の 1 つの仕事で、前の文書の `@font-face`（ビューの登録簿）を捨て、文書を替え（タイマー・rAF・購読・補間・要素の状態はビューの核が捨てる）、新しい `Window`（世代の番号つき）を公開する。前の文書の `@font-face` が次の文書に残る欠陥を見つけて直した（回帰カタログに 1 行）。
+- **実行順**　論理の実行列は `LogicLoop` の 1 本。既定は呼び手方式、`View.Builder#workerThread` でビューが持つスレッド。`post(window -> …)` はどのスレッドからでもよく、入れた順に動き、`CompletableFuture` で終わり・失敗を返す。DOM（`window`・`document`・タイマー・`scene3d`）は論理の側（`LogicLoop#mayTouchLogic`）、装置（`frame`・`pixels`・`writePng`・`texture`・`resize`・`close`）は描画の側だけで、違反は `IllegalStateException`。手動の時計は論理の側の順で進める（先に入れた入力は前のフレームの時刻に起きる）。
+- **終了**　`close` は何度呼んでもよい。閉じた後は寿命の通知・`post` の仕事（取り消して返す）・頼みのフレーム（タイマー・rAF・観測者）・入力を動かさない。
+- **試験**　`ViewOwnershipTest`（エンジンの池・子のビューを先に閉じる・二重解放 0・専用のエンジン・文書の世代・呼び手とワーカーのイベントの順と時刻の一致・スレッドの条件・終了後の通知 0・実行列の順と失敗）。`SurfaceContextIsolationTest` は公開 API の同じエンジンの 2 つのビューで、翻訳・資源・画像・`@font-face` が同じ名前で違う組を交互・再読込・終了・2 本のスレッドで確かめ、書き換えた書体のファイルの版を見る（Windows は写したファイルを書き換えられないので Linux の CI で見る）。
+- **残り**　ビューの間で GPU の装置を分け合うこと（今は各ビューの描画器が自分の装置を持ち、閉じるときに解放する）は [M6f-4](#m6f-4)。MOD の台帳の M6f-2 の 7 行（`EngineView`・`LogicLoop`・`ViewHost`・`EngineContext`・`Ownership`・`Clock`・`LayoutTaskPool`）は移行先を用意し、MOD のセッションを移す [M6f-7](#m6f-7) の行にした。`Document#getLifetimeSignal` の削除は利用者（`ui` の `Mounts`・`Prop`・`VNode`）と一緒に [M6f-6](#m6f-6)。`EnginePlatform` を出さないパッケージへ移すのは明示の JPMS と一緒に [M6f-7](#m6f-7)。
 
 <a id="m6f-3"></a>
 

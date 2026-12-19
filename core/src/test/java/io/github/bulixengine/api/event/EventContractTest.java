@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.api.dom.EventTarget;
 import java.util.ArrayList;
@@ -23,7 +23,7 @@ class EventContractTest {
     private static final String PAGE = "<html><body style=\"margin:0\"><div id=\"outer\"><div id=\"mid\">"
             + "<button id=\"btn\" style=\"display:block;width:80px;height:30px\">x</button></div></div></body></html>";
 
-    private static WebViewSurface surface() {
+    private static View surface() {
         return BulixEngine.html(PAGE).size(120, 60).build();
     }
 
@@ -98,7 +98,7 @@ class EventContractTest {
 
     @Test
     void theSameListenerIsRegisteredOncePerCaptureFlag() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Element btn = s.dom().getElementById("btn");
             List<String> log = new ArrayList<>();
             EventListener l = ev -> log.add("hit");
@@ -122,7 +122,7 @@ class EventContractTest {
 
     @Test
     void onceListenersRunOnlyOnce() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Element btn = s.dom().getElementById("btn");
             List<String> log = new ArrayList<>();
             btn.addEventListener("ping", ev -> log.add("once"), AddEventListenerOptions.of(false, true));
@@ -134,7 +134,7 @@ class EventContractTest {
 
     @Test
     void abortSignalRemovesTheListenerAndAnAbortedSignalAddsNothing() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Element btn = s.dom().getElementById("btn");
             List<String> log = new ArrayList<>();
             UserSignal signal = new UserSignal();
@@ -156,7 +156,7 @@ class EventContractTest {
 
     @Test
     void userEventsTravelCaptureTargetThenBubble() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Element outer = s.dom().getElementById("outer"), btn = s.dom().getElementById("btn");
             List<String> log = new ArrayList<>();
             outer.addEventListener("ping", ev -> log.add("outer-bubble"));
@@ -173,7 +173,7 @@ class EventContractTest {
 
     @Test
     void dispatchReturnsFalseOnlyWhenACancelableEventIsPrevented() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Element btn = s.dom().getElementById("btn");
             btn.addEventListener("ping", Event::preventDefault);
             assertFalse(btn.dispatchEvent(new UserEvent("ping", true, true)), "取り消せるイベントを取り消した");
@@ -184,7 +184,7 @@ class EventContractTest {
     /** 面への入力から来るイベントは、エンジンが段階・現在の対象・経路を持ち、伝播を止められる。 */
     @Test
     void inputEventsExposePhaseCurrentTargetPathAndStopPropagation() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Element outer = s.dom().getElementById("outer"), mid = s.dom().getElementById("mid"), btn = s.dom().getElementById("btn");
             List<String> log = new ArrayList<>();
             outer.addEventListener("click", ev -> {
@@ -209,7 +209,7 @@ class EventContractTest {
 
     @Test
     void stopImmediatePropagationSkipsTheRemainingListenersOnTheSameNode() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Element btn = s.dom().getElementById("btn");
             List<String> log = new ArrayList<>();
             btn.addEventListener("click", ev -> { log.add("first"); ev.stopImmediatePropagation(); });
@@ -225,7 +225,7 @@ class EventContractTest {
 
     @Test
     void preventDefaultInsideAPassiveListenerIsIgnored() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Element btn = s.dom().getElementById("btn");
             List<Boolean> seen = new ArrayList<>();
             btn.addEventListener("click", Event::preventDefault, AddEventListenerOptions.builder().passive(true).build());

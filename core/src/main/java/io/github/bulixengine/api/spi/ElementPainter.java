@@ -13,7 +13,7 @@ public interface ElementPainter {
 
     /**
      * 画像として描くときの参照先を決める。{@code src} は {@code src} スタイル／属性から求めた既定値。
-     * 返す文字列がそのまま画像の解決（{@code BulixEngine.Builder#images}）へ渡る。
+     * 返す文字列がそのまま画像の解決（{@code View.Builder#images}）へ渡る。
      */
     default String resolveSrc(Map<String, String> attrs, String src) {
         return src;

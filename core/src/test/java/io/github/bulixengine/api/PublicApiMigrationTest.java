@@ -85,6 +85,10 @@ class PublicApiMigrationTest {
             if (r.destination().isBlank() || r.destination().equals("PENDING")) bad.add("移行先か削除の理由が無い: " + r.key());
             if (r.destination().startsWith("削除") && !r.destination().startsWith("削除:")) bad.add("削除は「削除: 理由」と書く: " + r.key());
             if (r.test().isBlank()) bad.add("利用例の試験が無い: " + r.key());
+            if (PublicFaces.DONE_STAGES.contains(r.stage())) {
+                if (!r.key().startsWith(r.face() + ".")) bad.add("済んだ段 " + r.stage() + " の型が面 " + r.face() + " のパッケージに無い: " + r.key());
+                if (!r.destination().startsWith("済み")) bad.add("済んだ段 " + r.stage() + " の移行先は「済み」で始める: " + r.key());
+            }
             byStage.merge(r.stage(), 1, Integer::sum);
         }
         System.out.println("PUBLIC_API_MIGRATION rows=" + rows.size() + " types=" + types.size() + " byStage=" + byStage);

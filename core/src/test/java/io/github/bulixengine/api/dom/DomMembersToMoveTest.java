@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -27,14 +27,14 @@ class DomMembersToMoveTest {
             <form id="form"><input id="need" required><input id="off" required disabled></form>
             </body></html>""";
 
-    private static WebViewSurface surface() {
+    private static View surface() {
         return BulixEngine.html(PAGE).size(200, 300).build();
     }
 
     /** {@code getContentRect} は内容の箱（padding box の左上が原点。ResizeObserver の contentRect）。移す先は inspect（M6f-4）。 */
     @Test
     void contentRectIsTheContentBoxFromThePaddingOrigin() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             s.frame(0, true);
             DOMRect r = s.dom().getElementById("box").getContentRect();
             assertNotNull(r, "レイアウトした要素");
@@ -48,7 +48,7 @@ class DomMembersToMoveTest {
     /** {@code getVisibleClientRect} は切り取る祖先で切った見えている部分（IntersectionObserver が読む）。移す先は inspect（M6f-4）。 */
     @Test
     void visibleClientRectIsClippedByTheOverflowAncestor() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             s.frame(0, true);
             Element inner = s.dom().getElementById("inner");
             DOMRect whole = inner.getBoundingClientRect();
@@ -62,7 +62,7 @@ class DomMembersToMoveTest {
     /** 内部の購読口 {@code LayoutObserver} は確定のたびに呼ばれ、外せば呼ばれない。消して標準の観測者に置き換える（M6f-3A）。 */
     @Test
     void layoutObserverRunsAfterEachLayoutUntilRemoved() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Document doc = s.dom();
             List<String> calls = new ArrayList<>();
             Document.LayoutObserver observer = () -> calls.add("layout");
@@ -80,7 +80,7 @@ class DomMembersToMoveTest {
     /** 実装を差し込む可変の static（{@code MutationObserver.Factory}）はエンジンが起動時に入れる。M6f-3A で消す（プロセスに 1 つの口）。 */
     @Test
     void mutationObserverFactoryIsInstalledByTheEngine() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             assertNotNull(MutationObserver.Factory.provider, "エンジンが実装を差し込む");
             assertNotNull(MutationObserver.create((records, observer) -> {}), "公開の生成はその口を通る");
         }
@@ -89,7 +89,7 @@ class DomMembersToMoveTest {
     /** 制約の検証の参加と報告（{@code willValidate}・{@code reportValidity}）。M6f-3A でフォームの部品の型へ移す。 */
     @Test
     void reportValidityFiresInvalidAndFocusesTheFirstProblem() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Document doc = s.dom();
             Element need = doc.getElementById("need");
             Element off = doc.getElementById("off");

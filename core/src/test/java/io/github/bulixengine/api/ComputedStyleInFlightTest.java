@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.api.dom.Element;
@@ -20,7 +23,7 @@ class ComputedStyleInFlightTest {
     /** キーフレームの途中の変形は matrix(…) で返り、終われば止まった値に戻る。境界の矩形も同じ時刻の大きさ。 */
     @Test
     void aKeyframeAnimationShowsItsTransformInFlight() {
-        try (WebViewSurface s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
+        try (View s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
             Element b = s.dom().getElementById("b");
             s.frame(0, true);
             String rest = s.dom().getComputedStyle(b).getPropertyValue("transform");
@@ -42,7 +45,7 @@ class ComputedStyleInFlightTest {
     /** 遷移の途中の不透明度は、始点と目標の間の値。終われば目標。 */
     @Test
     void aTransitionShowsItsOpacityInFlight() {
-        try (WebViewSurface s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
+        try (View s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
             Element f = s.dom().getElementById("f");
             s.frame(0, true);
             assertEquals("1", s.dom().getComputedStyle(f).getPropertyValue("opacity"));

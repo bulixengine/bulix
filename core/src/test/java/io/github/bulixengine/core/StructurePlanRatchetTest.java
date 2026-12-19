@@ -44,7 +44,7 @@ class StructurePlanRatchetTest {
             "core/dom/DeclarativeBindings.java");
     /** M5: 箱の木 → 断片木の段を作る所（V3Frame だけ）。 */
     private static final int M5_MAX_PIPELINE_BUILDERS = 1;
-    /** M7: 2 つ以上のパッケージから参照される入れ子型（api は公開面のまとまりとして除外）。 */
+    /** M7: 2 つ以上のパッケージから参照される入れ子型（公開の面は公開面のまとまりとして除外）。 */
     private static final int M7_MAX_CROSS_PACKAGE_NESTED_TYPES = 0;
     /** M8: CSS 値を文字列で分割する自前の関数（2026-11-03 のコア分離以降の実測 9）。 */
     private static final int M8_MAX_CSS_SPLIT_HELPERS = 9;
@@ -180,7 +180,7 @@ class StructurePlanRatchetTest {
         for (Path path : javaFiles(MAIN)) sources.put(path, read(path));
         for (var e : sources.entrySet()) {
             String pkg = packageOf(e.getValue(), e.getKey());
-            if (pkg.startsWith("io.github.bulixengine.api")) continue;
+            if (io.github.bulixengine.api.PublicFaces.isPublic(pkg + ".X")) continue; // 公開の面（api と M6f-2 からの host・web ほか）
             String owner = e.getKey().getFileName().toString().replace(".java", "");
             Matcher matcher = NESTED_TYPE.matcher(e.getValue());
             while (matcher.find()) {

@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -81,7 +84,7 @@ class ApiSpiProviderTest {
         withRestoredHost(() -> {
             String html = "<html><head><link rel='stylesheet' href='spi-theme.css'><link rel='stylesheet' href='absent.css'></head>"
                     + "<body style='margin:0'><div></div></body></html>";
-            try (WebViewSurface s = BulixEngine.html(html).size(60, 40).clearColor(0xFFFFFFFF)
+            try (View s = BulixEngine.html(html).size(60, 40).clearColor(0xFFFFFFFF)
                     .resources(name -> name.equals("spi-theme.css") ? "div{width:30px;height:20px;background:#0000ff}" : null)
                     .build()) {
                 s.frame(0, true);
@@ -96,7 +99,7 @@ class ApiSpiProviderTest {
         long[] sum = {0};
         withRestoredHost(() -> {
             String html = "<html><body style='margin:0'><div data-i18n='spi.k' style='font-size:20px;color:#000'>key</div></body></html>";
-            try (WebViewSurface s = BulixEngine.html(html).size(200, 40).clearColor(0xFFFFFFFF)
+            try (View s = BulixEngine.html(html).size(200, 40).clearColor(0xFFFFFFFF)
                     .i18n(key -> key.equals("spi.k") ? translation : key)
                     .build()) {
                 s.frame(0, true);
@@ -117,7 +120,7 @@ class ApiSpiProviderTest {
     private static final class BulixEngineHolder {
         static void assertTemplateExpands() {
             String html = "<html><body style='margin:0'><x-spi-box id='b1' color='#ff0000'><i></i></x-spi-box></body></html>";
-            try (WebViewSurface s = BulixEngine.html(html).size(60, 40).clearColor(0xFFFFFFFF).build()) {
+            try (View s = BulixEngine.html(html).size(60, 40).clearColor(0xFFFFFFFF).build()) {
                 s.frame(0, true);
                 int[] px = s.pixels();
                 int inside = px[10 * s.pixelWidth() + 10];

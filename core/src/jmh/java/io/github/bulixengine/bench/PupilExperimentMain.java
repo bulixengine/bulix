@@ -1,8 +1,8 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.api.PupilScenario;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.dom.DOMRect;
 import io.github.bulixengine.api.dom.Document;
 import io.github.bulixengine.api.testing.InputScript;
@@ -243,7 +243,7 @@ public final class PupilExperimentMain {
         List<InputScript.Step> steps = script.steps();
         List<String> pupil = new ArrayList<>();
         long h = 0xcbf29ce484222325L;
-        try (WebViewSurface s = BulixEngine.html(v.html()).size(800, 600).systemFonts(false).clearColor(0xFFFFFFFF).manualTime().build()) {
+        try (View s = BulixEngine.html(v.html()).size(800, 600).systemFonts(false).clearColor(0xFFFFFFFF).manualTime().build()) {
             PupilScenario.wire(s, v.latencyMs(), v.cancels());
             Document dom = s.dom();
             int next = 0;

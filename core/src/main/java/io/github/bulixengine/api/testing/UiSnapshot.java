@@ -1,6 +1,6 @@
 package io.github.bulixengine.api.testing;
 
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.dom.CSSStyleDeclaration;
 import io.github.bulixengine.api.dom.DOMRect;
 import io.github.bulixengine.api.dom.Document;
@@ -49,7 +49,7 @@ final class UiSnapshot {
     }
 
     /** 面の今の標本を採る。{@code keepPixels} が false なら画素はハッシュだけを持つ（基準の記録）。 */
-    static UiSnapshot capture(WebViewSurface s, boolean keepPixels) {
+    static UiSnapshot capture(View s, boolean keepPixels) {
         int[] px = s.pixels();
         UiSnapshot snap = new UiSnapshot(keepPixels ? px.clone() : null, s.pixelWidth(), s.pixelHeight(), hash(px));
         Document dom = s.dom();

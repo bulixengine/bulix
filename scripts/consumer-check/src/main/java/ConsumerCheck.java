@@ -1,6 +1,6 @@
-import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.api.GpuApi;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.common.WindowSystem;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 import java.nio.file.Files;
@@ -14,7 +14,7 @@ public class ConsumerCheck {
     public static void main(String[] args) throws Exception {
         // 1. ヘッドレスで PNG
         Path png = Files.createTempFile("consumer", ".png");
-        try (WebViewSurface s = BulixEngine.html(HTML).size(600, 300).build()) {
+        try (View s = BulixEngine.html(HTML).size(600, 300).build()) {
             s.frame(0, true);
             s.writePng(png);
         }
@@ -22,7 +22,7 @@ public class ConsumerCheck {
 
         // 2. カスタムホスト（画素の受け取り）
         int[] got = new int[2];
-        try (WebViewSurface s = BulixEngine.html(HTML).size(80, 40).sink((px, w, h) -> { got[0] = w; got[1] = h; }).build()) {
+        try (View s = BulixEngine.html(HTML).size(80, 40).sink((px, w, h) -> { got[0] = w; got[1] = h; }).build()) {
             s.frame(0, true);
         }
         check(got[0] == 80 && got[1] == 40, "2: sink が呼ばれていない");
@@ -30,7 +30,7 @@ public class ConsumerCheck {
         // 3. GPU（GL の実装が見つかること。GPU が無い環境では描画だけ省く。Vulkan は Java 25 の利用者が足す）
         var ids = GpuBackends.providers().stream().map(p -> p.id()).toList();
         check(ids.equals(java.util.List.of("gl")), "3: GPU 実装の発見 " + ids);
-        try (WebViewSurface s = BulixEngine.html(HTML).size(64, 48).target(BulixEngine.Target.GPU).gpu(GpuApi.AUTO).build()) {
+        try (View s = BulixEngine.html(HTML).size(64, 48).target(BulixEngine.Target.GPU).gpu(GpuApi.AUTO).build()) {
             s.frame(0, true);
             check(s.texture().isPresent(), "3: texture が無い");
             System.out.println("3: GPU texture " + s.texture().get().kind());

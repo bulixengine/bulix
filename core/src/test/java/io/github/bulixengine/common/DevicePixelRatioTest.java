@@ -1,7 +1,7 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.core.kernel.Clock;
 import org.junit.jupiter.api.Test;
 
@@ -43,14 +43,14 @@ class DevicePixelRatioTest {
     }
 
     /** CSS px {@code (x, y)} の色（0xRRGGBB）。 */
-    private static int at(WebViewSurface s, float dpr, int x, int y) {
+    private static int at(View s, float dpr, int x, int y) {
         return s.pixels()[Math.round(y * dpr) * s.pixelWidth() + Math.round(x * dpr)] & 0xFFFFFF;
     }
 
     @Test
     void thePublicSurfaceAppliesItsRatioToMediaQueriesAndImageCandidates() {
         for (float dpr : new float[] {1f, 2f}) {
-            try (WebViewSurface s = BulixEngine.html(PAGE).size(60, 40).devicePixelRatio(dpr).manualTime().build()) {
+            try (View s = BulixEngine.html(PAGE).size(60, 40).devicePixelRatio(dpr).manualTime().build()) {
                 s.frame(0, true);
                 s.frame(16, true);
                 assertEquals(dpr > 1.5f ? GREEN : RED, at(s, dpr, 40, 30), "DPR " + dpr + " の @media (resolution)");

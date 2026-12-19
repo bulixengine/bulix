@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.core.css.ValueComputer.CssWideKeyword;
 import org.junit.jupiter.api.Test;
 
@@ -119,7 +119,7 @@ class ShorthandGrammarConsistencyTest {
     /** 再現: {@code var()} を含む重なるショートハンドは展開の表の固定の順で、後に書いた方が負けることがあった。 */
     @Test
     void pendingShorthandsExpandInDeclarationOrder() {
-        try (WebViewSurface s = BulixEngine.html("<html><head><style>:root{--a:3px;--b:7px solid red}"
+        try (View s = BulixEngine.html("<html><head><style>:root{--a:3px;--b:7px solid red}"
                         + "#x{border-top:var(--b);border-width:var(--a)}#y{border-width:var(--a);border-top:var(--b)}"
                         + "#z{--g:image-set(url(a.png) 1x);background:var(--g)}</style></head>"
                         + "<body><div id=x></div><div id=y></div><div id=z></div></body></html>")

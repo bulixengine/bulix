@@ -1,0 +1,138 @@
+package io.github.bulixengine.common;
+
+import io.github.bulixengine.api.spi.VideoDecoder;
+import io.github.bulixengine.core.layout.LayoutTaskPool;
+import io.github.bulixengine.core.layout.LayoutWorkers;
+import io.github.bulixengine.core.paint.budget.ResourcePool;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.EnginePlatform;
+import io.github.bulixengine.host.ResourceBudget;
+import io.github.bulixengine.host.View;
+import java.util.ArrayList;
+import java.util.List;
+import org.jetbrains.annotations.ApiStatus;
+
+/**
+ * {@link BulixEngine} の実体（計画書 PUBLIC_API_DESIGN の M6f-2）: 作業スレッドの池・画素の資源の総予算・動画の復号の口と、開いているビューを持つ。
+ * ビューは自分の文脈（翻訳・資源・書体・{@code @font-face} の登録簿）にこのエンジンの池を差し込むので、並列の区間はエンジンの池で動き、
+ * プロセスの既定の池（global の文脈。MOD と単体の試験）を変えない。
+ *
+ * <p>閉じる順: 開いているビューを作った順に閉じ（各ビューは自分の論理の実行列を止め、描画器と画像の取得と {@code @font-face} を捨てる）、
+ * その後に作業スレッドを止める。どのスレッドから呼んでもよく、2 度目からは何もしない。ホストが渡した GPU の装置はビューの描画器が閉じない。</p>
+ */
+@ApiStatus.Internal
+public final class EngineRuntime implements EnginePlatform.Engine {
+
+    /** {@link EnginePlatform} の実装（META-INF/services に登録）。 */
+    @ApiStatus.Internal
+    public static final class Platform implements EnginePlatform {
+        @Override
+        public Engine createEngine(EngineSpec spec, BulixEngine owner) {
+            return new EngineRuntime(spec, owner);
+        }
+
+        @Override
+        public io.github.bulixengine.api.event.Event createEvent(String type, boolean bubbles, boolean cancelable) {
+            return new io.github.bulixengine.core.dom.node.CoreEvent(type, bubbles, cancelable);
+        }
+
+        @Override
+        public io.github.bulixengine.api.event.AbortSignal.Controller createAbortController() {
+            return new io.github.bulixengine.core.dom.node.EventDispatcher.DomAbortController();
+        }
+
+        @Override
+        public void openWindow(String html, int width, int height) {
+            StandaloneViewer.show(html, width, height, view -> {});
+        }
+    }
+
+    private final BulixEngine owner;
+    private final LayoutWorkers workers;
+    private final EngineBudget budget;
+    private final VideoDecoder videoDecoder;
+    /** 開いているビュー（作った順。閉じたビューは自分で抜ける）。 */
+    private final List<EngineSurface> views = new ArrayList<>();
+    private boolean closed;
+
+    private EngineRuntime(EnginePlatform.EngineSpec spec, BulixEngine owner) {
+        this.owner = owner;
+        this.workers = new LayoutWorkers(spec.workerThreads() > 0 ? spec.workerThreads() : LayoutTaskPool.defaultThreads());
+        this.budget = new EngineBudget(new ResourcePool(spec.cpuBytes(), spec.gpuBytes()));
+        this.videoDecoder = spec.videoDecoder();
+    }
+
+    BulixEngine owner() { return owner; }
+
+    LayoutWorkers workers() { return workers; }
+
+    ResourcePool pool() { return budget.pool(); }
+
+    VideoDecoder videoDecoder() { return videoDecoder; }
+
+    @Override
+    public View createView(EnginePlatform.ViewSpec spec) {
+        synchronized (this) {
+            if (closed) throw new IllegalStateException("エンジンは閉じている");
+        }
+        EngineSurface view = EngineSurface.create(spec, this);
+        boolean late;
+        synchronized (this) {
+            late = closed;
+            if (!late) views.add(view);
+        }
+        if (late) { // 作っている間に別のスレッドがエンジンを閉じた
+            view.close();
+            throw new IllegalStateException("エンジンは閉じている");
+        }
+        return view;
+    }
+
+    /** ビューが閉じた（{@link EngineSurface#close} が 1 度だけ呼ぶ）。専用のエンジンなら一緒に閉じる。 */
+    void viewClosed(EngineSurface view, boolean closesEngine) {
+        synchronized (this) {
+            views.remove(view);
+        }
+        if (closesEngine) close();
+    }
+
+    @Override
+    public ResourceBudget budget() {
+        return budget;
+    }
+
+    @Override
+    public int workerThreads() {
+        return workers.count();
+    }
+
+    @Override
+    public synchronized List<View> views() {
+        return List.copyOf(views);
+    }
+
+    @Override
+    public synchronized boolean isClosed() {
+        return closed;
+    }
+
+    @Override
+    public void close() {
+        List<EngineSurface> open;
+        synchronized (this) {
+            if (closed) return;
+            closed = true;
+            open = new ArrayList<>(views);
+        }
+        RuntimeException failure = null;
+        for (EngineSurface v : open) { // 子のビューを先に閉じる（ビューは自分で views から抜ける）。1 つが失敗しても残りを閉じる
+            try {
+                v.close();
+            } catch (RuntimeException e) {
+                if (failure == null) failure = e;
+            }
+        }
+        workers.close();
+        if (failure != null) throw failure;
+    }
+}

@@ -9,10 +9,10 @@ import java.util.function.IntConsumer;
 /**
  * 独立した兄弟部分木（再スタイル・測定・配置・変更マーク・後片付け）を並列実行するための共通プール。
  *
- * <p>ワーカー数はホストが {@link #setWorkerThreads} で決める（1 なら直列。結果はワーカー数に依らない）。エンジンの本体は
- * システムプロパティを読まない: {@code -Dbulix.threads=N} を読むのはホスト（MOD）と計測の入口だけ（M3b-4.31）。
- * ソフトウェア描画のタイル実行（{@link #forEachIndex}）も同じプールを使う。プロセスで共有する池の扱いは M4 の可変の static の
- * 棚卸しで決める。</p>
+ * <p>池は呼んだスレッドの文脈（ビュー）のエンジンが持つ {@link LayoutWorkers}（計画書 PUBLIC_API_DESIGN の M6f-2。{@code BulixEngine.builder()
+ * .workerThreads(n)}）。エンジンの外（global の文脈。MOD と単体の試験）はプロセスの既定の池で、ワーカー数はホストが {@link #setWorkerThreads}
+ * で決める（1 なら直列。結果はワーカー数に依らない）。エンジンの本体はシステムプロパティを読まない: {@code -Dbulix.threads=N} を読むのは
+ * ホスト（MOD）と計測の入口だけ（M3b-4.31）。ソフトウェア描画のタイル実行（{@link #forEachIndex}）も同じ池を使う。</p>
  */
 public final class LayoutTaskPool {
 
@@ -39,6 +39,8 @@ public final class LayoutTaskPool {
     }
 
     private static ForkJoinPool pool() {
+        LayoutWorkers scoped = scope.workers();
+        if (scoped != null) return scoped.pool();
         ForkJoinPool p = pool;
         if (p != null) return p;
         synchronized (LayoutTaskPool.class) {
@@ -47,7 +49,7 @@ public final class LayoutTaskPool {
         }
     }
 
-    private static ForkJoinPool createPool(int threads) {
+    static ForkJoinPool createPool(int threads) {
         return new ForkJoinPool(Math.max(1, threads), Worker::new, null, false);
     }
 
@@ -63,7 +65,7 @@ public final class LayoutTaskPool {
         if (old != null) old.shutdown();
     }
 
-    /** 推奨されるワーカー並列数。 */
+    /** 推奨されるワーカー並列数（呼んだスレッドの文脈のエンジンの池。エンジンの外はプロセスの既定の池）。 */
     public static int workerCount() {
         return Math.max(1, pool().getParallelism());
     }
@@ -111,16 +113,25 @@ public final class LayoutTaskPool {
         runShared(p, count, Math.min(p.getParallelism(), maxThreads - 1), task);
     }
 
-    /** 呼び出したスレッドの文脈（面）を捕まえて、ワーカーでその文脈の中で仕事を実行する包みを返す口。global なら null（包まない）。 */
-    public interface ScopeCapture {
+    /** 呼び出したスレッドの文脈（ビュー）の口。 */
+    public interface Scope {
+        /** 文脈を捕まえて、ワーカーでその文脈の中で仕事を実行する包みを返す。global なら null（包まない）。 */
         Consumer<Runnable> capture();
+
+        /** 文脈のエンジンの作業スレッドの池。エンジンの外（global）なら null（プロセスの既定の池）。 */
+        LayoutWorkers workers();
     }
 
-    private static volatile ScopeCapture scopeCapture = () -> null;
+    private static final Scope NO_SCOPE = new Scope() {
+        @Override public Consumer<Runnable> capture() { return null; }
+        @Override public LayoutWorkers workers() { return null; }
+    };
 
-    /** 文脈の捕まえ口を結ぶ（{@code EngineContext} が 1 回だけ呼ぶ）。 */
-    public static void bindScopeCapture(ScopeCapture capture) {
-        scopeCapture = capture == null ? () -> null : capture;
+    private static volatile Scope scope = NO_SCOPE;
+
+    /** 文脈の口を結ぶ（{@code EngineContext} が 1 回だけ呼ぶ）。 */
+    public static void bindScope(Scope s) {
+        scope = s == null ? NO_SCOPE : s;
     }
 
     /** 並列区間 1 回分の共有状態。仕事の番号を先着で配り、加わったヘルパーが全員抜けるのを呼び出し側が待つ。 */
@@ -188,7 +199,7 @@ public final class LayoutTaskPool {
         PARALLEL_DISPATCHES.incrementAndGet();
         // 呼び出したスレッドの面の文脈をここで捕まえてワーカーへ引き継ぐ（A13。ワーカーが global を見て面の置換要素・書体・解析の上限を
         // 取り違えない）
-        SharedRun run = new SharedRun(chunks, scopeCapture.capture(), chunkBody, Thread.currentThread());
+        SharedRun run = new SharedRun(chunks, scope.capture(), chunkBody, Thread.currentThread());
         int helpers = Math.min(maxHelpers, chunks - 1);
         for (int i = 0; i < helpers; i++) p.execute(run);
         boolean[] flag = CALLER_IN_TASK.get();

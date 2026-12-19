@@ -3,7 +3,7 @@ package io.github.bulixengine.api;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * GPU で描いた結果をコピーなしでホストへ渡すハンドル。ネイティブハンドルの寿命は面（{@link WebViewSurface}）と同じで、
+ * GPU で描いた結果をコピーなしでホストへ渡すハンドル。ネイティブハンドルの寿命は面（{@code View}）と同じで、
  * 面を閉じる・大きさを変えると無効になる。所有権は面にあるので、ホストは破棄しない。行はどの API でも上から並ぶ（v = 0 が面の上の辺。
  * OpenGL のテクスチャも同じ向きで、GL の既定の描画先〈下から上〉へ貼るホストは v を返す）。
  *

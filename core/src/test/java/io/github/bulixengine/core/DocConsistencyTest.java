@@ -127,11 +127,11 @@ class DocConsistencyTest {
         while (im.find()) imports.append(im.group().trim()).append('\n');
         String body = IMPORT_LINE.matcher(block).replaceAll("");
         String name = "ReadmeSnippet" + index;
-        String src = "import io.github.bulixengine.api.*;\n"
+        String src = "import io.github.bulixengine.api.*;\nimport io.github.bulixengine.host.*;\nimport io.github.bulixengine.web.*;\n"
                 + imports
                 + "class " + name + " {\n"
                 // 例が前提にする名前は欄にする（例の中で同じ名前の局所変数を宣言しても、欄なら隠すだけで誤りにならない）
-                + "    String html;\n    WebViewSurface surface;\n    io.github.bulixengine.api.dom.Element rootElement;\n    double x, y;\n"
+                + "    String html;\n    View surface;\n    io.github.bulixengine.api.dom.Element rootElement;\n    double x, y;\n"
                 + "    static void upload(int[] px, int w, int h) {}\n"
                 + "    void run() throws Exception {\n"
                 + body

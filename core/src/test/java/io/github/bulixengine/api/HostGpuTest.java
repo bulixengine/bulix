@@ -1,5 +1,7 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
@@ -46,13 +48,6 @@ class HostGpuTest {
     }
 
     @Test
-    @SuppressWarnings("deprecation")
-    void deprecatedLongOverloadStillValidates() {
-        assertThrows(IllegalArgumentException.class, () -> BulixEngine.html(PAGE).hostDevice(0L));
-        assertDoesNotThrow(() -> BulixEngine.html(PAGE).hostDevice(7L));
-    }
-
-    @Test
     void gpuApiThatContradictsTheHostIsRefusedInsteadOfFallingBack() {
         // ハンドルは偽物。食い違いはデバイスに触れる前に判定されるので、GPU の無い環境でも検査できる
         var vkHost = HostGpu.vulkan(1, 2, 3, 0, 5);
@@ -62,8 +57,5 @@ class HostGpuTest {
         assertTrue(e1.getMessage().contains("VULKAN") && e1.getMessage().contains("GL"), e1.getMessage());
         assertThrows(IllegalStateException.class, () -> BulixEngine.html(PAGE)
                 .target(BulixEngine.Target.GPU).gpu(GpuApi.VULKAN).hostDevice(glHost).build());
-        // GPU_OFFSCREEN は GL の別名なので、Vulkan のホストとは両立しない
-        assertThrows(IllegalStateException.class, () -> BulixEngine.html(PAGE)
-                .target(BulixEngine.Target.GPU_OFFSCREEN).hostDevice(vkHost).build());
     }
 }

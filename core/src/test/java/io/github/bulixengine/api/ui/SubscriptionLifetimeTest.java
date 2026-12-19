@@ -19,8 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.dom.Document;
 import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.api.event.AbortSignal;
@@ -101,7 +101,7 @@ class SubscriptionLifetimeTest {
     @Test
     void switchingTabsAHundredTimesKeepsTheSubscriptionCountOfTheFirstSwitch() {
         App app = new App();
-        try (WebViewSurface surface = BulixEngine.empty().size(320, 200).clearColor(0xFFFFFFFF).build()) {
+        try (View surface = BulixEngine.empty().size(320, 200).clearColor(0xFFFFFFFF).build()) {
             app.mount(surface.dom().getBody());
             surface.frame(0, true);
             for (String tab : CYCLE) app.activeTab.set(tab); // 1 回目の一巡（ホームへ戻る）
@@ -128,7 +128,7 @@ class SubscriptionLifetimeTest {
     @Test
     void aReplacedPageStopsFollowingTheStateAndTheNewOneFollowsIt() {
         App app = new App();
-        try (WebViewSurface surface = BulixEngine.empty().size(320, 200).build()) {
+        try (View surface = BulixEngine.empty().size(320, 200).build()) {
             app.mount(surface.dom().getBody());
             Element oldOpen = surface.dom().getElementById("open");
             Element oldWidth = (Element) oldOpen.getNextSibling().getNextSibling();
@@ -147,7 +147,7 @@ class SubscriptionLifetimeTest {
     @Test
     void loadingAnotherDocumentEndsTheOldDocumentsSubscriptions() {
         App app = new App();
-        try (WebViewSurface surface = BulixEngine.empty().size(320, 200).build()) {
+        try (View surface = BulixEngine.empty().size(320, 200).build()) {
             Document first = surface.dom();
             app.mount(first.getBody());
             AbortSignal lifetime = first.getLifetimeSignal();

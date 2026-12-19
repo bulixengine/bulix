@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -14,12 +14,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class LogicalPropertiesTest {
 
-    private static String computed(WebViewSurface s, String id, String property) {
+    private static String computed(View s, String id, String property) {
         return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
     }
 
-    private static WebViewSurface open(String page) {
-        WebViewSurface s = BulixEngine.html(page).size(400, 300).systemFonts(false).build();
+    private static View open(String page) {
+        View s = BulixEngine.html(page).size(400, 300).systemFonts(false).build();
         s.frame(0, true);
         return s;
     }
@@ -38,7 +38,7 @@ class LogicalPropertiesTest {
                 </style>
                 <div id=a></div><div id=b></div>
                 """;
-        try (WebViewSurface s = open(page)) {
+        try (View s = open(page)) {
             assertEquals("7px", computed(s, "a", "margin-top"), "縦書き（vertical-rl）のインラインの始めは上");
             assertEquals("0px", computed(s, "a", "margin-left"));
             assertEquals("5px", computed(s, "b", "padding-left"), "vertical-lr のブロックの始めは左");
@@ -57,7 +57,7 @@ class LogicalPropertiesTest {
                 </style>
                 <div id=a></div><div id=b></div><div id=c></div><div id=d></div>
                 """;
-        try (WebViewSurface s = open(page)) {
+        try (View s = open(page)) {
             assertEquals("2px", computed(s, "a", "margin-left"), "後の論理が勝つ");
             assertEquals("1px", computed(s, "b", "margin-left"), "後の物理が勝つ");
             assertEquals("3px", computed(s, "c", "margin-left"));
@@ -77,7 +77,7 @@ class LogicalPropertiesTest {
                 </div>
                 <div style="writing-mode: sideways-lr"><div id=c style="position: relative; inset-inline-start: 5px"></div></div>
                 """;
-        try (WebViewSurface s = open(page)) {
+        try (View s = open(page)) {
             assertEquals("4px", computed(s, "a", "padding-right"), "rtl のインラインの始めは右");
             assertEquals("3px", computed(s, "a", "left"), "rtl のインラインの終わりは左");
             // vertical-rl・rtl: ブロックの始め = 右、インラインの終わり = 上
@@ -94,7 +94,7 @@ class LogicalPropertiesTest {
                 <div id=a style="writing-mode: vertical-lr; margin: 1px 2px 3px 4px; border-block-start: 3px solid rgb(1, 2, 3);
                      border-inline-style: dotted dashed; inset-block: 5px auto"></div>
                 """;
-        try (WebViewSurface s = open(page)) {
+        try (View s = open(page)) {
             assertEquals("1px", computed(s, "a", "margin-inline-start"), "vertical-lr のインラインの始めは上");
             assertEquals("4px 2px", computed(s, "a", "margin-block"), "ブロックの軸は左右（始め 左・終わり 右）");
             assertEquals("1px 3px", computed(s, "a", "margin-inline"));
@@ -117,7 +117,7 @@ class LogicalPropertiesTest {
                 </style>
                 <div id=a></div><div id=b></div>
                 """;
-        try (WebViewSurface s = open(page)) {
+        try (View s = open(page)) {
             assertEquals("33px", computed(s, "a", "width"));
             assertFalse(computed(s, "a", "height").equals("44px"), "文法に合わない値の @supports は偽");
             assertEquals("5px", computed(s, "b", "margin-top"), "不正な値の宣言は捨てる（前の宣言が残る）");
@@ -140,7 +140,7 @@ class LogicalPropertiesTest {
                 </style>
                 <div id=a></div><div id=b></div><div id=c></div><div id=d></div><div id=e></div>
                 """;
-        try (WebViewSurface s = open(page)) {
+        try (View s = open(page)) {
             assertEquals("5px", computed(s, "a", "margin-left"), "置き換えた物理の宣言は書いた順のまま（後の論理が勝つ）");
             assertEquals("1px", computed(s, "b", "margin-left"));
             assertEquals("9px", computed(s, "c", "margin-left"), "保留したショートハンドの展開も書いた順のまま");
@@ -160,7 +160,7 @@ class LogicalPropertiesTest {
                 </style>
                 <div id=a></div><div id=b></div>
                 """;
-        try (WebViewSurface s = open(page)) {
+        try (View s = open(page)) {
             assertEquals("0px", computed(s, "a", "margin-left"), "all は先の論理の宣言も書き換える");
             assertEquals("30px", computed(s, "b", "contain-intrinsic-height"), "縦書きのインラインの軸は高さ");
             assertEquals("none", computed(s, "b", "contain-intrinsic-width"));

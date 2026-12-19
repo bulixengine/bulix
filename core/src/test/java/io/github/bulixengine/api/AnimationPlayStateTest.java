@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.api.dom.Element;
@@ -19,7 +22,7 @@ class AnimationPlayStateTest {
 
     @Test
     void pausingHoldsTheValueAndResumingContinuesFromIt() {
-        try (WebViewSurface s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
+        try (View s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
             Element b = s.dom().getElementById("b");
             s.frame(0, true);
             s.frame(300, false);
@@ -41,7 +44,7 @@ class AnimationPlayStateTest {
     @Test
     void theShorthandCarriesThePlayState() {
         String page = PAGE.replace("animation:grow 1000ms linear}", "animation:grow 1000ms linear paused}");
-        try (WebViewSurface s = BulixEngine.html(page).size(400, 300).manualTime().build()) {
+        try (View s = BulixEngine.html(page).size(400, 300).manualTime().build()) {
             Element b = s.dom().getElementById("b");
             s.frame(0, true);
             s.frame(500, false);
@@ -51,7 +54,7 @@ class AnimationPlayStateTest {
         }
     }
 
-    private static String transform(WebViewSurface s, Element e) {
+    private static String transform(View s, Element e) {
         return s.dom().getComputedStyle(e).getPropertyValue("transform");
     }
 }

@@ -1,13 +1,13 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.ResourceBudget;
-import io.github.bulixengine.api.ResourceUsage;
+import io.github.bulixengine.host.ResourceBudget;
+import io.github.bulixengine.host.ResourceUsage;
 import io.github.bulixengine.core.paint.budget.ResourcePool;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
  * 公開 API の {@link ResourceBudget} の実装（M9-2J）: core の予算 {@link ResourcePool} を包むだけ（core は公開 API を参照しない）。
- * {@link io.github.bulixengine.api.BulixEngine#resourceBudget} が作り、面（{@link EngineSurface}）が中の予算に描画器の勘定を開く。
+ * エンジン（{@code BulixEngine.builder().resourceBudget}。実体は {@link EngineRuntime}）が 1 つ作り、ビュー（{@link EngineSurface}）が中の予算に描画器の勘定を開く。
  */
 @ApiStatus.Internal
 public final class EngineBudget implements ResourceBudget {

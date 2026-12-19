@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.api.dom.Document;
@@ -21,17 +24,17 @@ class WebDocumentDomTest {
     private static int green(int argb) { return (argb >> 8) & 0xFF; }
     private static int blue(int argb) { return argb & 0xFF; }
 
-    private static WebViewSurface surface(String html) {
+    private static View surface(String html) {
         return BulixEngine.html(html).size(100, 80).clearColor(0xFFFFFFFF).build();
     }
 
-    private static int pixel(WebViewSurface s, int x, int y) {
+    private static int pixel(View s, int x, int y) {
         return s.pixels()[y * s.pixelWidth() + x];
     }
 
     @Test
     void domIsReachableFromTheDocumentAndTheSurface() {
-        try (WebViewSurface s = surface(PAGE)) {
+        try (View s = surface(PAGE)) {
             Document d = s.document().dom();
             assertNotNull(d);
             assertSame(d, s.dom(), "surface.dom() は document().dom() の近道");
@@ -47,7 +50,7 @@ class WebDocumentDomTest {
 
     @Test
     void convenienceMethodsAgreeWithTheDom() {
-        try (WebViewSurface s = surface(PAGE)) {
+        try (View s = surface(PAGE)) {
             WebDocument w = s.document();
             Element box = w.dom().getElementById("box");
             assertEquals(w.hasElement("box"), box != null);
@@ -60,7 +63,7 @@ class WebDocumentDomTest {
 
     @Test
     void styleChangesThroughTheDomAreRenderedOnTheNextFrame() {
-        try (WebViewSurface s = surface(PAGE)) {
+        try (View s = surface(PAGE)) {
             s.frame(0, true);
             assertEquals(255, red(pixel(s, 10, 10)));
             s.dom().getElementById("box").getStyle().setProperty("background", "#0000ff");
@@ -73,7 +76,7 @@ class WebDocumentDomTest {
 
     @Test
     void attributeAndInnerHtmlChangesRelayout() {
-        try (WebViewSurface s = surface(PAGE)) {
+        try (View s = surface(PAGE)) {
             s.frame(0, true);
             Element box = s.dom().getElementById("box");
             box.setAttribute("style", "width:80px;height:30px;background:#00ff00");
@@ -89,7 +92,7 @@ class WebDocumentDomTest {
 
     @Test
     void createdElementsCanBeAppended() {
-        try (WebViewSurface s = surface("<html><body style=\"margin:0\"></body></html>")) {
+        try (View s = surface("<html><body style=\"margin:0\"></body></html>")) {
             Document d = s.dom();
             Element e = d.createElement("div");
             e.setId("made");
@@ -104,7 +107,7 @@ class WebDocumentDomTest {
     @Test
     void domEventListenersReceiveSurfaceInput() {
         List<String> clicks = new ArrayList<>();
-        try (WebViewSurface s = surface(PAGE)) {
+        try (View s = surface(PAGE)) {
             s.dom().getElementById("btn").addEventListener("click", ev -> clicks.add(ev.getType()));
             s.frame(0, true);
             s.mouseMove(10, 40);
@@ -118,7 +121,7 @@ class WebDocumentDomTest {
 
     @Test
     void domMatchesSelectorsAndWalksTheTree() {
-        try (WebViewSurface s = surface(PAGE)) {
+        try (View s = surface(PAGE)) {
             Element btn = s.dom().querySelector("button");
             assertNotNull(btn);
             assertTrue(btn.matches("#btn"));

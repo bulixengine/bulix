@@ -164,7 +164,9 @@ public final class WebFonts {
         LoadedFace.forget(removed);
     }
 
-    /** ビューを閉じる: 面と読み直す出所の並びを捨てる。 */
+    /**
+     * 文書を替える・ビューを閉じる: 前の文書の {@code @font-face} の面と読み直す出所の並びを捨てる（M6f-2。登録簿はそのまま次の文書が使う）。
+     */
     public void close() {
         clear();
         sources.clear();

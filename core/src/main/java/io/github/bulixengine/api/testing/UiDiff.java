@@ -1,6 +1,6 @@
 package io.github.bulixengine.api.testing;
 
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -85,8 +85,8 @@ public final class UiDiff {
         Map<Layer, Finding> first = new EnumMap<>(Layer.class);
         Map<Layer, List<Long>> times = new EnumMap<>(Layer.class);
         int[] counts = new int[Layer.values().length];
-        try (WebViewSurface a = before.open(); WebViewSurface b = after.open()) {
-            UiReplay.drive(new WebViewSurface[] {a, b}, script, sampling, true,
+        try (View a = before.open(); View b = after.open()) {
+            UiReplay.drive(new View[] {a, b}, script, sampling, true,
                     (t, snaps, last, surfaces) -> mark(times, t, compare(snaps[0], snaps[1], t, first, counts, last)));
         }
         return result(sampling, first, counts, times);
@@ -106,9 +106,9 @@ public final class UiDiff {
         Map<Layer, Finding> first = new EnumMap<>(Layer.class);
         Map<Layer, List<Long>> times = new EnumMap<>(Layer.class);
         int[] counts = new int[Layer.values().length];
-        try (WebViewSurface b = after.open()) {
+        try (View b = after.open()) {
             int[] i = {0};
-            UiReplay.drive(new WebViewSurface[] {b}, script, sampling, false,
+            UiReplay.drive(new View[] {b}, script, sampling, false,
                     (t, snaps, last, surfaces) -> mark(times, t, compare(base.get(i[0]++), snaps[0], t, first, counts, last)));
         }
         return result(sampling, first, counts, times);

@@ -1,5 +1,7 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.View;
+
 import io.github.bulixengine.api.testing.InputScript;
 import io.github.bulixengine.api.testing.UiCase;
 import java.util.Locale;
@@ -109,7 +111,7 @@ public final class PupilScenario {
     }
 
     /** 振る舞い（光を消すときに待っている反射を取り消す版）。 */
-    public static void wire(WebViewSurface s, int latencyMs) {
+    public static void wire(View s, int latencyMs) {
         wire(s, latencyMs, true);
     }
 
@@ -117,7 +119,7 @@ public final class PupilScenario {
      * 振る舞い（Chrome 版の頁の script と同じ）: 点けると目がボタンへ向き、{@code latencyMs} 後に瞳孔が反射する。消すと目は正面へ戻り、
      * 反射は止まる。{@code cancels} が偽の版は、待っている反射のタイマーを取り消し忘れる。
      */
-    public static void wire(WebViewSurface s, int latencyMs, boolean cancels) {
+    public static void wire(View s, int latencyMs, boolean cancels) {
         var dom = s.dom();
         var hold = dom.getElementById("hold"); // hold・holdbug の版だけ: 押すたびに目の held を付け外しする
         if (hold != null) {

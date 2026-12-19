@@ -2,12 +2,12 @@ package io.github.bulixengine.core.paint.vulkan;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.api.GpuApi;
 import io.github.bulixengine.api.HostGpu;
 import io.github.bulixengine.api.TextureHandle;
 import io.github.bulixengine.api.TextureKind;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 import java.util.Arrays;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -35,9 +35,9 @@ class VkHostDeviceTest {
         return HostGpu.vulkan(c.instanceHandle(), c.physicalDeviceHandle(), c.deviceHandle(), c.queueFamily(), c.queueHandle());
     }
 
-    private static int[] capture(BulixEngine.Builder b, int[] size) {
+    private static int[] capture(View.Builder b, int[] size) {
         int[][] out = new int[1][];
-        try (WebViewSurface s = b.sink((px, w, h) -> {
+        try (View s = b.sink((px, w, h) -> {
             out[0] = Arrays.copyOf(px, w * h);
             size[0] = w;
             size[1] = h;
@@ -53,7 +53,7 @@ class VkHostDeviceTest {
         VkContext host = openHost();
         try {
             // AUTO でも、Vulkan のホストデバイスなら GL を先に試さず Vulkan が選ばれる
-            try (WebViewSurface s = BulixEngine.html(PAGE).size(64, 48).devicePixelRatio(2f)
+            try (View s = BulixEngine.html(PAGE).size(64, 48).devicePixelRatio(2f)
                     .target(BulixEngine.Target.GPU).hostDevice(hostGpu(host)).build()) {
                 s.frame(0, true);
                 TextureHandle t = s.texture().orElseThrow();
@@ -88,7 +88,7 @@ class VkHostDeviceTest {
         VkContext host = openHost();
         try {
             for (int round = 0; round < 3; round++) { // 閉じたあと同じデバイスへ繰り返し作れる（ホストのハンドルが生きている）
-                try (WebViewSurface s = BulixEngine.html(PAGE).size(32, 32).target(BulixEngine.Target.GPU)
+                try (View s = BulixEngine.html(PAGE).size(32, 32).target(BulixEngine.Target.GPU)
                         .hostDevice(hostGpu(host)).build()) {
                     s.frame(round, true);
                     assertNotEquals(0L, s.texture().orElseThrow().handle());
@@ -104,8 +104,8 @@ class VkHostDeviceTest {
     @Test
     void twoSurfacesShareOneHostDevice() {
         VkContext host = openHost();
-        try (WebViewSurface a = BulixEngine.html(PAGE).size(32, 32).target(BulixEngine.Target.GPU).hostDevice(hostGpu(host)).build();
-             WebViewSurface b = BulixEngine.html(PAGE).size(48, 24).target(BulixEngine.Target.GPU).hostDevice(hostGpu(host)).build()) {
+        try (View a = BulixEngine.html(PAGE).size(32, 32).target(BulixEngine.Target.GPU).hostDevice(hostGpu(host)).build();
+             View b = BulixEngine.html(PAGE).size(48, 24).target(BulixEngine.Target.GPU).hostDevice(hostGpu(host)).build()) {
             a.frame(0, true);
             b.frame(0, true);
             TextureHandle ta = a.texture().orElseThrow();

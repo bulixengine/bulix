@@ -38,7 +38,7 @@ All numbers come from [BENCHMARK.md](../docs/BENCHMARK.md) (section "公開し�
 
 Where `:core` is behind:
 
-- **Restyling is single-threaded.** A document-wide font-size change on a 2,000-row document whose rows each have a different design takes `28.92 ms` (0.74× Chrome's CPU time per frame, re-measured 2026-12-15 after Phase M8-13), and `BulixEngine.workerThreads(n)` does not change it (parallel restyling is planned after GA). Changing the inherited `color` on `body` of the same document takes `1.93 ms` since Phase M3d (measured 2026-12-03; about half of Chrome's CPU time per frame in the M6g-0 comparison).
+- **Restyling is single-threaded.** A document-wide font-size change on a 2,000-row document whose rows each have a different design takes `28.92 ms` (0.74× Chrome's CPU time per frame, re-measured 2026-12-15 after Phase M8-13), and `BulixEngine.builder().workerThreads(n)` does not change it (parallel restyling is planned after GA). Changing the inherited `color` on `body` of the same document takes `1.93 ms` since Phase M3d (measured 2026-12-03; about half of Chrome's CPU time per frame in the M6g-0 comparison).
 - **Cold start** (process start → first frame, JDK 21, measured 2026-11-30): `438 ms` without system fonts and `543 ms` with them, against `290 ms` for Chrome (see the AOT cache section below).
 - **Retained heap**: about 19.7 MB and 6.8 MB for the 2,000-row benchmark documents. The comparison with Chrome's heap has not been re-measured on the current path.
 
@@ -89,8 +89,8 @@ Without a GPU module on the classpath, `Target.SOFTWARE` works and `Target.GPU` 
 ### 1. Headless Rendering to PNG (No GPU required)
 
 ```java
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import java.nio.file.Path;
 
 public class HeadlessExample {
@@ -107,7 +107,7 @@ public class HeadlessExample {
             </div>
             """;
 
-        try (WebViewSurface surface = BulixEngine.html(html).size(600, 300).build()) {
+        try (View surface = BulixEngine.html(html).size(600, 300).build()) {
             surface.frame(0, true);
             surface.writePng(Path.of("output.png"));
         }
@@ -129,10 +129,10 @@ BulixEngine.html(html)
 ### 3. GPU Offscreen (requires `:core-gl` or `:core-vulkan`)
 
 ```java
-import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.api.GpuApi;
 
-try (WebViewSurface surface = BulixEngine.html(html).size(800, 600)
+try (View surface = BulixEngine.html(html).size(800, 600)
         .target(BulixEngine.Target.GPU).gpu(GpuApi.AUTO) // GL, VULKAN, or AUTO
         .build()) {
     surface.frame(0, true);
@@ -140,21 +140,28 @@ try (WebViewSurface surface = BulixEngine.html(html).size(800, 600)
 }
 ```
 
-### Sharing a Memory Budget Between Surfaces
+### One Engine, Several Views
 
-Each surface keeps retained layer pixels and effect work layers so that scrolling and animation only redraw what changed. A host that runs several surfaces can cap their total and react to memory pressure:
+An engine owns the worker threads, the total pixel budget and the video decoder; each view owns its size, DPR, input, render target, clock, resource and i18n resolvers and fonts. `BulixEngine.html(…)` is a shortcut that builds a private engine and closes it with the view. Closing an engine closes its views first.
 
 ```java
-ResourceBudget budget = BulixEngine.resourceBudget(64L << 20, 256L << 20); // CPU heap pixels, GPU bytes
-WebViewSurface a = BulixEngine.html(html).resourceBudget(budget).build();
-WebViewSurface b = BulixEngine.html(html).resourceBudget(budget).build();
+try (BulixEngine engine = BulixEngine.builder()
+        .workerThreads(2)                           // layout and tile workers for all views of this engine
+        .resourceBudget(64L << 20, 256L << 20)      // CPU heap pixels, GPU bytes, shared by the views
+        .build()) {
+    View a = engine.createView().html(html).size(800, 600).build();
+    View b = engine.createView().html(html).size(400, 300).workerThread().build(); // logic on the view's own thread
 
-budget.limits(16L << 20, 64L << 20); // shrink: surfaces give back work layers, then retained layers
-budget.trim();                       // low-memory signal: drop everything that can be regenerated
-budget.usage();                      // totals, peaks, allocations and reclaimed bytes; a.resourceUsage() per surface
+    // DOM work runs on the view's logic queue; post() works from any thread and returns a future
+    b.post(window -> window.getDocument().getElementById("title").setTextContent("Ready")).join();
+
+    engine.budget().limits(16L << 20, 64L << 20); // shrink: views give back work layers, then retained layers
+    engine.budget().trim();                       // low-memory signal: drop everything that can be regenerated
+    engine.budget().usage();                      // totals, peaks, allocations and reclaimed bytes; a.resourceUsage() per view
+}
 ```
 
-Reclaiming happens on each surface's own render thread at its next `frame(...)`; a surface that has nothing to draw reports `needsFrame() == true` until it has given its share back. The picture does not depend on the budget: a surface short of memory redraws without retaining layers or draws effects on the CPU.
+Reclaiming happens on each view's own render thread at its next `frame(...)`; a view that has nothing to draw reports `needsFrame() == true` until it has given its share back. The picture does not depend on the budget: a view short of memory redraws without retaining layers or draws effects on the CPU. `view.load(html)` ends the old document's timers, animation frames, listeners and `@font-face` rules and gives the view a new `Window`; the view's settings and `state()` are kept. DOM access (`window()`, `document()`, timers) belongs to the logic side and device access (`frame`, `pixels`, `texture`, `resize`) to the render side; calling either from the wrong side throws `IllegalStateException`.
 
 ### 4. Standalone Desktop Window (requires a window system: `:core-desktop` on Windows, `:core-lwjgl` elsewhere)
 
@@ -209,7 +216,7 @@ mount(rootElement, app);
 
 ## ⌨️ Input & IME (Multi-language / Japanese Composition)
 
-`WebViewSurface` takes pointer, keyboard, and IME composition input:
+`View` takes pointer, keyboard, and IME composition input:
 
 ```java
 // Focus & standard inputs

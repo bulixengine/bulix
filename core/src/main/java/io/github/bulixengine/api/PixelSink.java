@@ -3,7 +3,7 @@ package io.github.bulixengine.api;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * カスタムホストが描画結果を受け取る窓口。{@link WebViewSurface#frame} が描くたびに、できあがった画素を渡す。
+ * カスタムホストが描画結果を受け取る窓口。{@code View#frame} が描くたびに、できあがった画素を渡す。
  * ホストはそれをテクスチャ・Swing の {@code BufferedImage}・ゲームのオーバーレイなど好きな先へ転送する。
  */
 @FunctionalInterface

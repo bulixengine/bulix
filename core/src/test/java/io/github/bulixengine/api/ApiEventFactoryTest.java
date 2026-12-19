@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -20,7 +23,7 @@ class ApiEventFactoryTest {
 
     @Test
     void createdEventIsDispatchedThroughCaptureTargetAndBubble() {
-        try (WebViewSurface s = BulixEngine.html(PAGE).size(50, 50).build()) {
+        try (View s = BulixEngine.html(PAGE).size(50, 50).build()) {
             Document d = s.dom();
             Element outer = d.getElementById("outer");
             Element inner = d.getElementById("inner");
@@ -38,7 +41,7 @@ class ApiEventFactoryTest {
 
     @Test
     void stopPropagationAndPreventDefaultWorkOnCreatedEvents() {
-        try (WebViewSurface s = BulixEngine.html(PAGE).size(50, 50).build()) {
+        try (View s = BulixEngine.html(PAGE).size(50, 50).build()) {
             Document d = s.dom();
             Element outer = d.getElementById("outer");
             Element inner = d.getElementById("inner");
@@ -62,7 +65,7 @@ class ApiEventFactoryTest {
 
     @Test
     void abortControllerRemovesAListenerThroughTheSignal() {
-        try (WebViewSurface s = BulixEngine.html(PAGE).size(50, 50).build()) {
+        try (View s = BulixEngine.html(PAGE).size(50, 50).build()) {
             Element inner = s.dom().getElementById("inner");
             AbortSignal.Controller controller = BulixEngine.createAbortController();
             assertFalse(controller.getSignal().isAborted());

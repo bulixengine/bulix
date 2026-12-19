@@ -1,7 +1,7 @@
 package io.github.bulixengine.sample;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.spi.ElementPainter;
 import io.github.bulixengine.api.spi.ElementProvider;
 import io.github.bulixengine.api.spi.ReplacedKind;
@@ -37,7 +37,7 @@ public final class SampleElements implements ElementProvider {
     /** 利用者のコードから面を作る最小の例。翻訳を差し込み、タグを使った文書を描いて画素を返す。 */
     public static int[] renderBadge(String color, int width, int height) {
         String html = "<html><body style='margin:0'><x-badge color='" + TagTemplate.escape(color) + "'></x-badge></body></html>";
-        try (WebViewSurface surface = BulixEngine.html(html)
+        try (View surface = BulixEngine.html(html)
                 .size(width, height)
                 .clearColor(0xFFFFFFFF)
                 .i18n(key -> key)

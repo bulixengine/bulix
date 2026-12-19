@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css.model;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,7 +26,7 @@ class CssRatioTest {
     @Test
     void layoutUsesTheTypedRatio() {
         String page = "<div id=r style=\"width: 160px; aspect-ratio: 16 / 9\"></div>";
-        try (WebViewSurface s = BulixEngine.html(page).size(300, 200).build()) {
+        try (View s = BulixEngine.html(page).size(300, 200).build()) {
             s.frame(0, true);
             assertEquals(90.0, s.dom().getElementById("r").getBoundingClientRect().height(), 0.01);
             assertEquals("16 / 9", s.dom().getComputedStyle(s.dom().getElementById("r")).getPropertyValue("aspect-ratio"));

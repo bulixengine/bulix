@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.core.css.PositionTryRule;
 import org.junit.jupiter.api.Test;
 
@@ -19,14 +19,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class CascadeRepairTest {
 
-    private static WebViewSurface open(String css, String body) {
-        WebViewSurface s = BulixEngine.html("<html><head><style>body{margin:0}" + css + "</style></head><body>" + body + "</body></html>")
+    private static View open(String css, String body) {
+        View s = BulixEngine.html("<html><head><style>body{margin:0}" + css + "</style></head><body>" + body + "</body></html>")
                 .size(400, 300).manualTime().build();
         s.frame(0, true);
         return s;
     }
 
-    private static String computed(WebViewSurface s, String id, String property) {
+    private static String computed(View s, String id, String property) {
         return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
     }
 
@@ -35,14 +35,14 @@ class CascadeRepairTest {
     @Test
     void revertedPhysicalLonghandWinsOverAnEarlierLogicalOne() {
         // margin-left は UA の値が無いので unset（0）へ戻り、後に書いたので先の margin-inline-start に勝つ
-        try (WebViewSurface s = open("#a{margin-inline-start:20px;margin-left:revert}", "<div id=a></div>")) {
+        try (View s = open("#a{margin-inline-start:20px;margin-left:revert}", "<div id=a></div>")) {
             assertEquals("0px", computed(s, "a", "margin-left"));
         }
     }
 
     @Test
     void revertedLogicalLonghandKeepsThePreviousOriginsPhysicalValue() {
-        try (WebViewSurface s = open("#b{border-inline-start-width:revert;border-left-width:revert}",
+        try (View s = open("#b{border-inline-start-width:revert;border-left-width:revert}",
                 "<fieldset id=a></fieldset><fieldset id=b></fieldset>")) {
             // 戻す先（UA）に論理の値は無いが物理の枠線はある。論理の revert が unset を書くと UA の枠線が消えた
             assertEquals(computed(s, "a", "border-left-width"), computed(s, "b", "border-left-width"));
@@ -52,7 +52,7 @@ class CascadeRepairTest {
 
     @Test
     void allRevertLayerKeepsTheLowerLayersDeclarationOrder() {
-        try (WebViewSurface s = open("@layer base, top;@layer base{#a{margin-inline-start:30px;margin-left:10px}#b{margin-left:10px;"
+        try (View s = open("@layer base, top;@layer base{#a{margin-inline-start:30px;margin-left:10px}#b{margin-left:10px;"
                 + "margin-inline-start:30px}}@layer top{#a,#b{all:revert-layer}}", "<div id=a></div><div id=b></div>")) {
             assertEquals("10px", computed(s, "a", "margin-left"), "下の層では margin-left が後なので勝つ（以前は論理を後に写し 30px）");
             assertEquals("30px", computed(s, "b", "margin-left"));
@@ -64,14 +64,14 @@ class CascadeRepairTest {
     @Test
     void blockAxisIntrinsicKeywordsFollowTheWritingMode() {
         String text = "aaa bbb ccc ddd eee";
-        try (WebViewSurface s = open("", "<div id=v style='writing-mode:vertical-rl;height:min-content;font-size:16px'>" + text + "</div>"
+        try (View s = open("", "<div id=v style='writing-mode:vertical-rl;height:min-content;font-size:16px'>" + text + "</div>"
                 + "<div id=w style='writing-mode:vertical-rl;font-size:16px'>" + text + "</div>")) {
             double min = s.dom().getElementById("v").getBoundingClientRect().height();
             double auto = s.dom().getElementById("w").getBoundingClientRect().height();
             // 縦書きの height は行の向きの寸法なので min-content が効く（以前は横書きと同じく auto に戻し、fit-content の長さにした）
             assertTrue(min * 3 < auto, "min-content " + min + " は最も長い語、auto " + auto + " は 1 行に収まる長さ");
         }
-        try (WebViewSurface s = open("", "<div id=h style='height:min-content;width:50px'>a b c d e</div>")) {
+        try (View s = open("", "<div id=h style='height:min-content;width:50px'>a b c d e</div>")) {
             assertTrue(s.dom().getElementById("h").getBoundingClientRect().height() > 30, "横書きの height の min-content は auto と同じ");
         }
     }
@@ -80,7 +80,7 @@ class CascadeRepairTest {
 
     @Test
     void lhInFontSizeAndLineHeightRefersToTheParentsLineHeight() {
-        try (WebViewSurface s = open("#p{font-size:20px;line-height:30px}#c{font-size:2lh;line-height:2lh}",
+        try (View s = open("#p{font-size:20px;line-height:30px}#c{font-size:2lh;line-height:2lh}",
                 "<div id=p><div id=c>x</div></div>")) {
             assertEquals("60px", computed(s, "c", "font-size"));
             assertEquals("60px", computed(s, "c", "line-height"));
@@ -114,7 +114,7 @@ class CascadeRepairTest {
         assertEquals(700, ValueComputer.relativeWeight(900, false));
         assertEquals(400, ValueComputer.relativeWeight(600, false));
         assertEquals(100, ValueComputer.relativeWeight(400, false));
-        try (WebViewSurface s = open("#p{font-weight:900}#q{font-weight:100}#c,#d{font-weight:lighter}#e{font-weight:bolder}",
+        try (View s = open("#p{font-weight:900}#q{font-weight:100}#c,#d{font-weight:lighter}#e{font-weight:bolder}",
                 "<div id=p><span id=c>x</span></div><div id=q><span id=d>x</span><span id=e>x</span></div>")) {
             assertEquals("700", computed(s, "c", "font-weight"), "900 の子の lighter は 700（以前は 100）");
             assertEquals("100", computed(s, "d", "font-weight"));
@@ -126,7 +126,7 @@ class CascadeRepairTest {
 
     @Test
     void shorthandComputedValuesFollowTheirGrammar() {
-        try (WebViewSurface s = open("#a{overflow:hidden;gap:10px;flex-flow:column wrap;place-items:center;list-style:square inside}"
+        try (View s = open("#a{overflow:hidden;gap:10px;flex-flow:column wrap;place-items:center;list-style:square inside}"
                 + "#b{overflow-x:hidden;overflow-y:scroll;row-gap:1px;column-gap:2px;align-content:start;justify-content:end}",
                 "<div id=a></div><div id=b></div>")) {
             assertEquals("hidden", computed(s, "a", "overflow"));

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -62,7 +62,7 @@ class ComputedShorthandsTest {
 
     private static String computed(String property, String value) {
         String page = "<div id=t style=\"" + property + ": " + value.replace("\"", "&quot;") + "\"></div>";
-        try (WebViewSurface s = BulixEngine.html(page).size(200, 100).manualTime().build()) {
+        try (View s = BulixEngine.html(page).size(200, 100).manualTime().build()) {
             s.frame(0, true);
             return s.dom().getComputedStyle(s.dom().getElementById("t")).getPropertyValue(property);
         }

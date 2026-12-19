@@ -1,7 +1,7 @@
 package io.github.bulixengine.api.ui.style;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.css.PropertyRegistry;
 import org.junit.jupiter.api.Test;
@@ -87,7 +87,7 @@ class TypedCssCoverageTest {
             }
         }
         List<String> rejected = new ArrayList<>();
-        try (WebViewSurface surface = BulixEngine.empty().size(200, 200).build()) {
+        try (View surface = BulixEngine.empty().size(200, 200).build()) {
             Element body = surface.dom().getBody();
             for (var e : byProperty.entrySet()) {
                 for (Object c : e.getValue().getEnumConstants()) {

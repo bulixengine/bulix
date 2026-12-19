@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.dom.CSSStyleDeclaration;
 import io.github.bulixengine.api.dom.Element;
 import org.junit.jupiter.api.Test;
@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class CssValueStrictnessTest {
 
-    private static String computed(WebViewSurface s, String id, String property) {
+    private static String computed(View s, String id, String property) {
         return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
     }
 
@@ -25,7 +25,7 @@ class CssValueStrictnessTest {
                 <div id=b style="--e:; width: calc(var(--e, 50px) 30px)"></div>
                 <div id=c style="padding-left: ENV(safe-area-inset-left, 5px); padding-right: env(no-such-variable, 7px)"></div>
                 """;
-        try (WebViewSurface s = BulixEngine.html(page).size(300, 200).build()) {
+        try (View s = BulixEngine.html(page).size(300, 200).build()) {
             s.frame(0, true);
             assertEquals("30px", computed(s, "a", "width"), "VAR() は var() と同じ");
             assertEquals("30px", computed(s, "b", "width"), "空のカスタムプロパティは値で、フォールバックを使わない");
@@ -45,7 +45,7 @@ class CssValueStrictnessTest {
                 </style>
                 <div id=r style="width: var(--c, 40px); height: var(--d, 41px); padding-left: var(--e, 0px)"></div>
                 """;
-        try (WebViewSurface s = BulixEngine.html(page).size(300, 200).build()) {
+        try (View s = BulixEngine.html(page).size(300, 200).build()) {
             s.frame(0, true);
             assertEquals("40px", computed(s, "r", "width"), "当たらない :root 規則の変数は届かない");
             assertEquals("41px", computed(s, "r", "height"), "偽のメディア条件の中の変数は届かない");
@@ -56,7 +56,7 @@ class CssValueStrictnessTest {
     @Test
     void unitlessNonZeroNumbersAreNotLengths() {
         String page = "<div id=u style=\"margin-left: 10; height: 0; font-size: 12; padding-top: calc(4)\"></div>";
-        try (WebViewSurface s = BulixEngine.html(page).size(300, 200).build()) {
+        try (View s = BulixEngine.html(page).size(300, 200).build()) {
             s.frame(0, true);
             assertEquals("0px", computed(s, "u", "margin-left"), "以前は 10px");
             assertEquals("0px", computed(s, "u", "height"), "0 は単位を省ける");
@@ -67,7 +67,7 @@ class CssValueStrictnessTest {
 
     @Test
     void elementStyleParsesDeclarationsLikeCss() {
-        try (WebViewSurface s = BulixEngine.empty().size(100, 100).build()) {
+        try (View s = BulixEngine.empty().size(100, 100).build()) {
             Element el = s.dom().createElement("div");
             s.dom().getBody().appendChild(el);
             el.setAttribute("style", "background-image: url(\"a;b.png\"); --Foo: 1px; width: 10; color: red !important; color: blue");

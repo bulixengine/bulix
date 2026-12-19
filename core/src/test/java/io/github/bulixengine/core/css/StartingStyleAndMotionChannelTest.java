@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import org.junit.jupiter.api.Test;
@@ -30,14 +30,14 @@ class StartingStyleAndMotionChannelTest {
             + "#k{width:10px;height:10px} #k.go{animation:fade 1000ms linear}"
             + "</style></head><body><div id=f class=hide></div><div id=g class=hide></div><div id=h></div><div id=k></div></body></html>";
 
-    private static String computed(WebViewSurface s, String id, String property) {
+    private static String computed(View s, String id, String property) {
         return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
     }
 
     /** 再現: 以前は {@code @starting-style} を知らないアットルールとして捨て、現れた要素は遷移せずに目標の値だった。 */
     @Test
     void anElementThatAppearsTransitionsFromItsStartingStyle() {
-        try (WebViewSurface s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
+        try (View s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
             s.frame(0, true);
             Element f = s.dom().getElementById("f");
             Element g = s.dom().getElementById("g");
@@ -63,7 +63,7 @@ class StartingStyleAndMotionChannelTest {
 
     @Test
     void startingStyleRulesDoNotApplyOutsideTheStartOfATransition() {
-        try (WebViewSurface s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
+        try (View s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
             s.frame(0, true);
             assertEquals("1", computed(s, "h", "opacity"), "遷移を宣言しない要素には掛からない");
             s.frame(500, false);
@@ -74,7 +74,7 @@ class StartingStyleAndMotionChannelTest {
     /** 再現: 以前はキーフレームの {@code opacity} を数としてしか読まず、割合（{@code 0%}）の宣言は捨てていた。 */
     @Test
     void keyframesReadOpacityPercentagesThroughTheChannelTable() {
-        try (WebViewSurface s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
+        try (View s = BulixEngine.html(PAGE).size(400, 300).manualTime().build()) {
             s.frame(0, true);
             s.dom().getElementById("k").setAttribute("class", "go");
             s.frame(100, false);
