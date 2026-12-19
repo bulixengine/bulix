@@ -260,9 +260,14 @@ final class SceneInlineBuilder {
         }
     }
 
-    /** 片 {@code q} が、右の端 {@code right} で終わる同じ節の片 {@code p} の視覚の順の続きか（同じ縦の位置で隙間が無い）。 */
+    /**
+     * 片 {@code q} が、右の端 {@code right} で終わる同じ節の片 {@code p} の視覚の順の続きか（同じ縦の位置で隙間が無い）。{@code word-spacing} の
+     * ある節はまとめない（レイアウトが語ごとに割った片の中の空白に足した幅を、1 つの命令の書体の送りでは描けない。M8-16 ⑰）。
+     */
     private static boolean continues(LineFragment.Piece q, LineFragment.Piece p, float right) {
-        return q.text() == p.text() && Math.abs(q.x() - right) < 0.01f && q.top() == p.top() && q.height() == p.height()
+        long ws = p.text().style.inherited.wordSpacing;
+        boolean spaced = com.nishiyu.enderframelib.core.css.CssLength.isDeclared(ws) && !com.nishiyu.enderframelib.core.css.CssLength.isKeyword(ws);
+        return q.text() == p.text() && !spaced && Math.abs(q.x() - right) < 0.01f && q.top() == p.top() && q.height() == p.height()
                 && q.base() == p.base();
     }
 

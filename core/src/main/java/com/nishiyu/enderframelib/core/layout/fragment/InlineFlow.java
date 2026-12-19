@@ -24,7 +24,7 @@ import java.util.List;
  * {@link LineAlign}。ここには 3 つが共有する文字の規則（折り返しの機会・タブ・行の高さ）を置く（ベースラインは {@link Baselines}）。</p>
  *
  * <p>折り返しの機会（CSS Text 3 §5）: 文字の並びの中は UAX #14（{@link LineBreaker}）。節の境目は、間に畳まれた空白があれば
- * その空白の {@code white-space}、無ければ後ろの節の {@code white-space} が折り返しを許し、かつ 2 文字の間が UAX #14 の機会
+ * その空白の {@code white-space}、無ければ 2 文字の共通の祖先の {@code white-space}（{@link InlineItems#commonWhiteSpace}）が折り返しを許し、かつ 2 文字の間が UAX #14 の機会
  * （{@link #breaksBetween}）のときだけ。インライン水準の原子の前後と {@code <wbr>} の位置は機会になる。</p>
  */
 public final class InlineFlow {
@@ -166,9 +166,11 @@ public final class InlineFlow {
         return new float[]{g.mL + g.bL + g.pL, g.mR + g.bR + g.pR};
     }
 
-    /** タブの間隔（{@code tab-size}。数なら空白の幅の倍数、長さならその px。既定は 8）。 */
-    static float tabWidth(Style st, FontFace face, FontStyle fs, LayoutSession s) {
-        float space = face.advance(" ", fs);
+    /**
+     * タブの間隔（{@code tab-size}。数なら空白の幅の倍数、長さならその px。既定は 8）。空白の幅 {@code space} は {@code letter-spacing}・
+     * {@code word-spacing} を含む（CSS Text 3 §4.2。M8-16 ⑰。以前は書体の送りだけで、{@code word-spacing} のある行のタブが短かった）。
+     */
+    static float tabWidth(Style st, float space, FontStyle fs, LayoutSession s) {
         TabSize ts = st.inherited.tabSize;
         return ts == null ? 8 * space : ts.px(space, s.viewportW(), s.viewportH(), fs.fontSizePx(), st.inherited.rootFontSizePx);
     }

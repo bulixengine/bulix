@@ -12,7 +12,8 @@ import com.nishiyu.enderframelib.core.text.model.WhiteSpace;
  *
  * <p>続く分は、後ろの文字の項目の最初の折り返しの機会までの幅と、間で開く・閉じる箱の開始端・終了端（margin・border・padding。
  * 項目の直後に続けて閉じる箱の終了端は {@code trail} が数える）の和（流れの外の箱は飛ばす）。原子・{@code <br>}・{@code <wbr>}・区間の境目・空白の前後・保った改行とタブ・折り返しの機会のある境目で止まる。境目が割れるかは
- * 行を組む側と同じく後ろの項目のスタイルで決める（{@link InlineFlow#breaksBetween}）。</p>
+ * 行を組む側と同じく共通の祖先の {@code white-space}（{@link InlineItems#commonWhiteSpace}）と後ろの項目の {@code word-break}・{@code line-break}
+ * で決める（{@link InlineFlow#breaksBetween}）。</p>
  */
 final class LineContinuation {
     private LineContinuation() { }
@@ -24,7 +25,7 @@ final class LineContinuation {
     static float width(InlineItems items, int i, int to, Style container, Style firstLine, float availW, InlineBidi bidi, LayoutSession s) {
         String t = items.box(i).text;
         if (t.isEmpty() || space(t.charAt(t.length() - 1)) || !items.whiteSpace(i).wraps()) return 0;
-        int last = t.codePointBefore(t.length());
+        int last = t.codePointBefore(t.length()), lastItem = i;
         float w = 0, hang = 0; // hang: 続く分の末の、行末にぶら下がる空白の幅（入るかの判定に数えない。行を組む側の語と同じ）
         int counted = i + items.closingAfter(i); // ここまでの閉じる箱の終了端は trail が数える
         for (int j = i + 1; j < to; j++) {
@@ -42,7 +43,9 @@ final class LineContinuation {
             Style st = firstLine != null ? FirstLine.of(box.style, container, firstLine) : box.style;
             WhiteSpace ws = items.whiteSpace(j);
             if (space(u.charAt(0))) return w - hang;
-            if (ws.wraps() && InlineFlow.breaksBetween(last, u.codePointAt(0), st.facts.wordBreak, st.facts.lineBreak)) return w - hang;
+            if (items.commonWhiteSpace(lastItem, j).wraps() && InlineFlow.breaksBetween(last, u.codePointAt(0), st.facts.wordBreak, st.facts.lineBreak)) {
+                return w - hang;
+            }
             int end = ws.wraps() ? InlineFlow.nextBreak(u, 0, u.length(), st.facts.wordBreak, st.facts.lineBreak) : u.length();
             int stop = firstStop(u, end); // 保った改行（強制の改行）とタブで止まる
             boolean stops = stop < end;
@@ -58,6 +61,7 @@ final class LineContinuation {
             }
             if (stops || core < u.length()) return w - hang; // 項目の中に機会（空白か割れる所・改行・タブ）がある
             last = u.codePointBefore(u.length());
+            lastItem = j;
         }
         return w - hang;
     }

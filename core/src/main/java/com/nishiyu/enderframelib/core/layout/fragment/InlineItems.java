@@ -88,6 +88,27 @@ final class InlineItems {
         return ws == null ? containerWs : ws[i];
     }
 
+    /**
+     * 項目 {@code from}（文字・原子）と後ろの項目 {@code to} の最も近い共通の祖先の {@code white-space}（CSS Text 3 §5.1: 2 字の境目の
+     * 折り返しの機会は共通の祖先の {@code white-space} が決める。M8-16 ⑰。以前は後ろの節の値で、{@code <span style="white-space:pre">X</span>&#x200B;<span
+     * style="white-space:pre">X</span>} の ZWSP の後ろで割らなかった）。間で閉じる箱のうち最も外の箱の親が共通の祖先。{@code from} が負なら
+     * {@code to} の親の値。
+     */
+    WhiteSpace commonWhiteSpace(int from, int to) {
+        if (from < 0) return whiteSpace(to);
+        WhiteSpace out = whiteSpace(from);
+        if (ws == null) return out; // 親の値が全て容器と同じ
+        for (int j = from + 1, depth = 0, min = 0; j < to; j++) {
+            byte k = kind(j);
+            if (k == OPEN) depth++;
+            else if (k == CLOSE && --depth < min) {
+                min = depth;
+                out = whiteSpace(j); // 閉じた箱の親（項目の親は箱の外）
+            }
+        }
+        return out;
+    }
+
     /** 区間 {@code k} の最初の項目の添字（0 は列の頭、{@code k > 0} は {@code k - 1} 番目の割る箱の後ろ。区間が無ければ {@link #size}）。 */
     int segmentStart(int k) {
         if (k == 0) return 0;

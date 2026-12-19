@@ -217,9 +217,22 @@ public class LineBreakerTest {
         assertEquals(LineBreaker.Cls.ID, LineBreakClasses.of(0x4E00));
         assertEquals(LineBreaker.Cls.ID, LineBreakClasses.of(0x2A6E0)); // 表に無い拡張の表意文字の領域は既定の ID
         assertEquals(LineBreaker.Cls.CJ, LineBreakClasses.of(0x3041));  // 小書きの仮名は line-break で決めるので CJ のまま
-        assertEquals(LineBreaker.Cls.AL, LineBreakClasses.of(0x0E01));  // SA は英字に畳む
+        assertEquals(LineBreaker.Cls.SA, LineBreakClasses.of(0x0E01));  // SA は畳まない（M8-16 ⑰）
+        assertEquals(LineBreaker.Cls.CM, LineBreakClasses.of(0x0E34));  // SA の Mn は結合文字（LB1）
         assertEquals(LineBreaker.Cls.GL, LineBreakClasses.of(0x00A0));
         assertEquals(LineBreaker.Cls.AL, LineBreakClasses.of(0x10FFFF));
+    }
+
+    /**
+     * 複雑な文脈の字（SA。タイ語・クメール語ほか）は辞書を持たない代わりに字のまとまりの間で割る（M8-16 ⑰。CSS Text 3 §5.1。以前は英字と
+     * 同じで、WPT line-breaking-023〜027 の段落が 1 語のまま行からはみ出した）。結合文字は前の字から離さず、英字・数字との間は英字と同じ。
+     */
+    @Test
+    void complexContextScriptsBreakBetweenClustersWithoutADictionary() {
+        assertEquals(List.of("\u0E01", "\u0E01\u0E34", "\u0E02"), seg("\u0E01\u0E01\u0E34\u0E02")); // ก กิ ข（U+0E34 は Mn）
+        assertEquals(List.of("\u0E01 ", "\u0E02"), seg("\u0E01 \u0E02"));
+        assertEquals(List.of("a\u0E01"), seg("a\u0E01"));   // 英字との間は AL × AL
+        assertEquals(List.of("1\u0E01"), seg("1\u0E01"));   // 数字との間も AL と同じ（LB23）
     }
 
     private static List<String> seg(String text, LineBreak lineBreak) {

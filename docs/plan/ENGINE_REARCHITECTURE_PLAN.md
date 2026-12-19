@@ -10,14 +10,14 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M8-16](#m8-16) の残り**（空白〈`textarea`・`text-wrap: balance`・タブ〉・`::marker` の UA の `tabular-nums`・`unicode-bidi`・CSS2/linebox の 5 本）。M8-16 は ①〜⑯ を済ませ（2026-12-19）、WPT 段 1 は 11,288 → **12,119**（+831・後退 0）。段の一覧は [M8-16](#m8-16)、原因と検証は [記録 12](archive/12_plan_implementation_notes.md#m8-16)。その前に [M8-15](#m8-15)（静的位置と縦書きの絶対配置）・[M8-22](#m8-22)（表・flex・grid の塊の使い回し）・[M8-23](#m8-23)（ビューポートのスクロール）・[M6g-1](#m6g-1)（Chrome との照合）を完了した。この段落に積んでいた経過は [記録 12](archive/12_plan_implementation_notes.md#plan-history) へ移した。
+**次は [M8-16](#m8-16) の残り**（文字の中の float が行を割る構造〈行の中に float を置く〉・空白〈`textarea`・`text-wrap: balance`〉・`::marker` の UA の `tabular-nums`・`unicode-bidi`・CSS2/linebox の 5 本）。M8-16 は ①〜⑰ を済ませ（2026-12-19。⑰ は折り返しの機会: ZW・WJ を中身に残す・境目は共通の祖先の `white-space`・SA の代わりの割り方・`word-wrap`・タブと `word-spacing`）、WPT 段 1 は 11,288 → **12,162**（+874・後退 0）。段の一覧は [M8-16](#m8-16)、原因と検証は [記録 12](archive/12_plan_implementation_notes.md#m8-16)。その前に [M8-15](#m8-15)（静的位置と縦書きの絶対配置）・[M8-22](#m8-22)（表・flex・grid の塊の使い回し）・[M8-23](#m8-23)（ビューポートのスクロール）・[M6g-1](#m6g-1)（Chrome との照合）を完了した。この段落に積んでいた経過は [記録 12](archive/12_plan_implementation_notes.md#plan-history) へ移した。
 
 | 項目 | 2026-12-19 時点 |
 | --- | --- |
-| 進行中 | M8-16（WPT の段）。①〜⑯ 済み（2026-12-19。段 1 +831・段 2 +1・後退 0）。段ごとの増減は [M8-16](#m8-16) の表 |
+| 進行中 | M8-16（WPT の段）。①〜⑰ 済み（2026-12-19。段 1 +874・段 2 +1・後退 0）。段ごとの増減は [M8-16](#m8-16) の表 |
 | 重複調査 | [調査報告](../duplication-audit/README.md) の 17 件は [M6a-7](#m6a-7) で全て判定済み（未判定 0）。再集計は 80 組・170 宣言 |
 | 正しさ | [§1.8](#structure-audit) のフレーム確定後の DOM 依存と、変更直後の CSSOM の応答（[M8-21](#m8-21)）は解消。表・flex・grid の部分更新は [M8-22](#m8-22) で済んだ |
-| WPT | 段 1 は **12,119 / 21,018**、段 2 は **1,078 / 3,414**。構文・算出値は 6,524 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
+| WPT | 段 1 は **12,162 / 21,018**、段 2 は **1,078 / 3,414**。構文・算出値は 6,533 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
 | 性能 | §1.6 で実測した P0 は解消。hover、行の前処理、GL の走査などは [M9-5](#m9-5) で扱う。開発機の Chrome 比（[M6g-1](#m6g-1)。71 場面）は 1.15 倍以下 34・超える 32 で、超える場面は [M9-5](#m9-5)。低性能 PC（§4.6）は 1.15 倍以下 59・超える 6 で、60 Hz を割るのは table-2000 の文字・子の挿入（[M8-22](#m8-22) で表の帯を使い回した。実機の取り直しは未実施） |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4、別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
 | 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
@@ -277,7 +277,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 28 | [M6g-1](#m6g-1) | 計測の補強: 実効 DPR・画素・位置の照合、表・grid・flex の場面、低性能 PC での初回の測定 | **完了**（2026-12-18。71 場面の照合が全て一致。低性能 PC は同日に初回の測定、§4.6） |
 | 29 | [M8-22](#m8-22) | flex・grid・表を塊ごとに使い回し、1 件の変更の費用を総数から切り離す（決定 DO） | **完了**（2026-12-19。16,000 件の 1 件の文字の変更は表 2.36 ms・flex 2.91 ms・grid 2.90 ms。`surface_test.html` の 6 行を締めた。低性能 PC の取り直しは実機で） |
 | 30 | [M8-15](#m8-15) | 流れの外の箱の静的位置と縦書きの絶対配置（§1.1 の P1・WPT 548 件） | **完了**（2026-12-19。WPT 段 1 +302・段 2 +6・後退 0。縦書きの abs-pos 207 / 283） |
-| 31 | [M8-16](#m8-16) | 行と文字の整形の不整合（`::first-letter`・改行・空白・行の高さ・生成内容。WPT 1,105 件） | 進行中（①〜⑯ 済み 2026-12-19。WPT 段 1 +831・段 2 +1。残りは空白・マーカー・行の高さ） |
+| 31 | [M8-16](#m8-16) | 行と文字の整形の不整合（`::first-letter`・改行・空白・行の高さ・生成内容。WPT 1,105 件） | 進行中（①〜⑰ 済み 2026-12-19。WPT 段 1 +874・段 2 +1。残りは文字の中の float・空白・マーカー・行の高さ） |
 | 32 | [M8-17](#m8-17) | 表と表の中の display（applies-to・無名の箱。WPT 367 件） | 未着手 |
 | 33 | [M8-18](#m8-18) | ブロックの寸法・比率・直交する書字方向（WPT 886 件） | 未着手 |
 | 34 | [M8-19](#m8-19) | flex と grid の揃えと最小の大きさ（WPT 581 件） | 未着手 |
@@ -403,12 +403,13 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 | ⑭ | 行の無い項目はマーカーの行を高さとベースラインにし、空のインライン要素の line-height・bottom の高い箱・`::first-line` の支柱を直す | +12 |
 | ⑮ | 相対位置のインラインのずれを中のブロック・float にも掛け、スクロールコンテナの子は最後のベースラインを下の margin の縁にする | +9 |
 | ⑯ | 外側のマーカーを描画の子の並びの先頭に置き、UA の `::marker` の値は作者の宣言が無いときだけ足す | +4 |
+| ⑰ | ZW・WJ・ZWJ・BOM を箱の中身に残し、要素の境目の機会を共通の祖先の `white-space` で決め（`LineBoundary`）、SA を字のまとまりの間で割り、`word-wrap` を別名に足し、タブの間隔と保った空白の片に `word-spacing` を入れる | +43 |
 
 偶然の合格の入れ替わりは 3 本（①`first-letter-background-image`・⑥`font-size-adjust-zero-2`・⑪`marker-content-012`。原因は記録 12）。
 **残り（原因つき）**
 
 - **空白**（css-text/white-space の不合格 48 本）　`textarea` 21 本（`textarea-*` 11・`trailing-space-and-text-alignment` 10。中身を行に組まず描画が 1 行の文字として描くので、部品の中身を流れの文字にする変更と合わせる）・`text-wrap: balance` 7・タブ 5（`tab-stop-with-float` 2・`break-spaces-tab-005`・`-006`・`pre-tab-001`）・`trailing-ideographic-space-break-spaces-002`・`-004`・`white-space-intrinsic-size-024`・`-025`（`<img>` の固有の大きさ）・`white-space-pre-wrap-trailing-spaces-021`（ぶら下がる空白を持つインラインの箱の溢れ）。CSS2/text の white-space の 34 本は本文の既定の書体のアセントが 1em を超える書体の環境の差で、不具合ではない。
-- **改行**　`line-break: anywhere` 5・`line-breaking` 24・word-break 32 は未調査。
+- **改行**（⑰ の後）　`line-breaking-012`・`-017`（文字の中の float が行を割る。float を区間の境目〈`InlineItems.SPLIT`〉にして行を分けているので、行を組む側が行の中に float を置く構造に変える。CSS2/floats ほかにも同じ形の不合格がある）・`-023`（ジャワ文字は UAX #14 で AL で書体も無い）・`-atomic-nowrap-002`。`text-wrap: nowrap`（`text-wrap-nowrap-001`。`text-wrap-mode` を `white-space` と別の値に持ち `white-space` がショートハンドでない。[M7-8](#m7-8) で `white-space` を `white-space-collapse`・`text-wrap-mode` のショートハンドにする）。`line-break: anywhere` 5・word-break の残り（多くは `<script>` で幅を決める）は未調査。
 - **行の高さ**（CSS2/linebox 5 本）　`vertical-align-applies-to-008`（見た目は参照と同じで差は未調査）・`-baseline-003`（参照の `colgroup` の無い `<col>` の幅を表が読まない。[M8-17](#m8-17)）・`-negative-leading-001`（負の行間の箱の重なり）・`inline-formatting-context-013`（参照の既定の書体の strut が 20px を超える書体の環境の差）・`-011`（字形の 1 列のはみ出し）。
 - **生成内容とマーカー**　`::marker` の UA の `font-variant-numeric: tabular-nums`・`unicode-bidi: isolate`（`font-variant-numeric` を独立のプロパティとして持たない。`marker-font-variant-numeric-*`・`marker-unicode-bidi-*`）。`::before`・`::after` を `display: list-item` にしたマーカー（`after-`・`before-content-display-003`・`nested-marker`。層の鍵に疑似要素の道を入れる変更と合わせる）。`display: inline flow-root list-item`（`inline-block-list`）。`li-value-reversed-021`（作者の `list-item` の増分を `style` 属性だけに書く）。shadow DOM の slot をまたぐ順 3 本。`list-style-type-string-006`（参照の側の誤りと見る）・`-001a`・`-001b`（数字の字形の副画素のずれ）・`marker-content-012`（inline-block の中の字形の副画素。描画の側）。`text-overflow-string-*` 9 本は未調査。ブロックの `align-content`（css-align/blocks 8 本・`outside-marker-with-align-content`）は揃えの段（[M8-19](#m8-19)）。
 - **`::first-letter`**　`first-letter-with-quote`（`<q>` の引用符を生成しない）・`first-letter-hi-001`・`-002`（デーヴァナーガリーの結合子音のまとまり）・`font-synthesis-*-first-letter` 3 本・`first-letter-exclude-inline-child-marker`・`first-letter-background-image`（背景画像の右端の覆い。M9-3B）。
@@ -780,10 +781,10 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 | 区分 | 合格 / 分母 | 判定 |
 | --- | --- | --- |
-| 段 1（数えられる種類） | **12,119 / 15,754（76.9%）** | reftest 11,402 / 14,224・layout 419 / 902・parsing 298 / 628。GA の目標は M6g ② で、GA 後の目標 90% 以上もこの分母で判定する。JS の要るテストは機能計画の P7g で別に測る |
-| 段 1（全件） | **12,119 / 21,018（57.7%）** | M8-16 ①〜⑯ で +831（11,288 → 12,119）・後退 0。その前の M8-15 で +302、M6g-1 の空白の扱いで +39、M8-23 で +20 ほか。偶然の合格の入れ替わりは M8-16 の表の下の 3 本。`<script>` の印の増減は数えない。段ごとの内訳は [増減の内訳](archive/12_plan_implementation_notes.md#plan-history) |
+| 段 1（数えられる種類） | **12,162 / 15,754（77.2%）** | reftest 11,440 / 14,224・layout 421 / 902・parsing 301 / 628。GA の目標は M6g ② で、GA 後の目標 90% 以上もこの分母で判定する。JS の要るテストは機能計画の P7g で別に測る |
+| 段 1（全件） | **12,162 / 21,018（57.9%）** | M8-16 ①〜⑰ で +874（11,288 → 12,162）・後退 0。その前の M8-15 で +302、M6g-1 の空白の扱いで +39、M8-23 で +20 ほか。偶然の合格の入れ替わりは M8-16 の表の下の 3 本。`<script>` の印の増減は数えない。段ごとの内訳は [増減の内訳](archive/12_plan_implementation_notes.md#plan-history) |
 | 段 2 | **1,078 / 3,414**（数えられる種類では 1,078 / 2,001・53.9%） | M8-16 で +1（① css-ruby +1・③ css-text-decor +1・⑦ `contain-size-011` の偶然の合格の入れ替わり −1）。その前の M8-15 で +6、M8-23 で css-contain +3・css-text-decor −3（波線の mismatch の偶然の合格）。内訳は [増減の内訳](archive/12_plan_implementation_notes.md#plan-history) |
-| 構文・算出値 | 6,524 / 10,637 | `WptParsingRatchetTest` の記録。M8-16 ② の `line-break` で +15。M8-15 で +16（`height`・`min-height`・`max-height`・`block-size` の内在のキーワードを算出値に残した）。M9-3B ② の `image-orientation` で +16。M9-2A で `order-computed` +2（2^24 を超える整数）。文法は全てのプロパティ（314）を維持 |
+| 構文・算出値 | 6,533 / 10,637 | `WptParsingRatchetTest` の記録。M8-16 ⑰ の `word-wrap` で +9、② の `line-break` で +15。M8-15 で +16（`height`・`min-height`・`max-height`・`block-size` の内在のキーワードを算出値に残した）。M9-3B ② の `image-orientation` で +16。M9-2A で `order-computed` +2（2^24 を超える整数）。文法は全てのプロパティ（315。⑰ で `word-wrap` を足した）を維持 |
 | スモーク | 833 件・42 仕様 | 2026-12-16 に選び直した（M9-3B ② で組の `clip-path-shape-002` の偶然の一致が外れたため。一覧の育った分で 756 → 833）。Linux を含む CI で継続 |
 | 夜間の全件 | 一覧と比べた後退 0（Linux の書体で合わない 44 本は `platform-linux.txt` に明示） | M6a-6（2026-12-15）。`full-tests.yml` の `wpt`（容器 `ubuntu:24.04`・書体 4 包み）が `scripts/wpt-nightly.sh` で毎晩。直前の HEAD でなく一覧と比べる |
 
@@ -791,7 +792,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 
 | 主な対象 | 集計 |
 | --- | --- |
-| 段 1・配置とテキスト | CSS2 5,094/6,133、css-pseudo 66/230、css-lists 68/166、css-position 63/329、css-writing-modes 767/1,210、css-text 845/1,476、css-grid 877/1,468、css-flexbox 865/1,315、css-overflow 116/447、css-tables 128/297、css-sizing 329/634、selectors 161/770 |
+| 段 1・配置とテキスト | CSS2 5,115/6,133、css-pseudo 66/230、css-lists 68/166、css-position 63/329、css-writing-modes 767/1,210、css-text 922/1,476、css-grid 877/1,468、css-flexbox 865/1,315、css-overflow 116/447、css-tables 128/297、css-sizing 329/634、selectors 161/770 |
 | 段 1・描画 | compositing 36/67、css-backgrounds 298/490、css-borders 134/274、css-images 216/384、css-masking 293/505、css-transforms 519/915、filter-effects 169/372 |
 | 段 2 | css-break 336/667、css-multicol 328/608、css-anchor-position 29/441、css-will-change 42/53、css-logical 45/89 |
 

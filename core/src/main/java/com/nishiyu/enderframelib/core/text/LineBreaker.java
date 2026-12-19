@@ -12,8 +12,10 @@ import com.nishiyu.enderframelib.core.text.model.WordBreak;
  * {@link LineBreakClasses}（LineBreak.txt から生成。M8-16）で引く。
  *
  * 実装した規則: LB7 / 8 / 8a / 9（結合文字）/ 11〜19 / 21 / 23〜25 / 28〜30a / 31。
- * LIMITATION: タイ語・ラオ語・クメール語などの辞書による分かち書き（LB1 の SA）、ハングルの音節の連結（LB26 / 27）は
- * 持たない。それらは英字と同じ扱い（語の内側では折り返さない）。
+ * タイ語・ラオ語・クメール語・ビルマ語などの複雑な文脈の字（LB1 の SA）は辞書による分かち書きを持たない代わりに、SA の字どうしの間
+ * （結合文字の手前を除く）を機会にする（CSS Text 3 §5.1 の「解析できないなら何らかの代わりの割り方」。以前は英字と同じに扱い、
+ * 長い段落が行からはみ出した。M8-16 ⑰）。他のクラスとの間は英字（AL）として扱う。
+ * LIMITATION: ハングルの音節の連結（LB26 / 27）は持たない（字母は英字と同じ扱いで語の内側では折り返さない）。
  *
  * {@code word-break: keep-all} では表意文字・仮名・ハングルを英字として扱い、語の内側で折り返さない。
  *
@@ -27,6 +29,8 @@ public final class LineBreaker {
     /** 行分割クラス（UAX #14 Table 1 のうち、使い分けるもの）。 */
     enum Cls {
         AL, ID, SP, ZW, WJ, GL, BA, HY, B2, SY, IS, NU, PR, PO, OP, CL, CP, QU, EX, NS, CM, RI,
+        /** 複雑な文脈の字（タイ語ほか。Mn・Mc は CM）。SA どうしの間で割れ、他のクラスとの間は AL と同じ。 */
+        SA,
         /** 小書きの仮名・長音（{@code line-break} で NS か ID に決まる。{@link #classify} は返さない）。 */
         CJ,
         /** リーダー（{@code ‥}・{@code …} ほか。手前で割らない。{@code loose} では IN どうしの間で割れる）。 */
@@ -85,6 +89,10 @@ public final class LineBreaker {
 
         // LB9: 結合文字は直前の文字と同じクラスとして扱う
         if (prevCls == Cls.CM && spaceCount == 0) prevCls = base;
+        // SA の代わりの割り方（辞書を持たない）: SA の字のまとまりの間で割れる。他の規則では AL
+        if (prevCls == Cls.SA && curCls == Cls.SA) return true;
+        if (prevCls == Cls.SA) prevCls = Cls.AL;
+        if (curCls == Cls.SA) curCls = Cls.AL;
 
         // LB8: ZW SP* ÷
         if (base == Cls.ZW) return true;
@@ -160,13 +168,13 @@ public final class LineBreaker {
         return cp >= 0x1F1E6 && cp <= 0x1F1FF;
     }
 
-    /** {@code line-break: anywhere} で {@code cur} が {@code prev} と同じ書記素のまとまりか（結合文字・ZWJ の後ろ・異体字の選択子）。 */
+    /**
+     * {@code line-break: anywhere} で {@code cur} が {@code prev} と同じ書記素のまとまりか（結合文字・ZWJ・異体字の選択子。ZWJ の後ろは
+     * 絵文字だけが続く〔UAX #29 GB11〕。{@code X&zwj;X} の ZWJ の後ろは割れる。M8-16 ⑰）。
+     */
     private static boolean continuesCluster(int prev, int cur) {
-        if (prev == 0x200D || cur == 0x200D) return true;
-        if (Character.isLowSurrogate((char) cur)) return true;
-        int type = Character.getType(cur);
-        return type == Character.NON_SPACING_MARK || type == Character.ENCLOSING_MARK || type == Character.COMBINING_SPACING_MARK
-                || (cur >= 0xFE00 && cur <= 0xFE0F) || (cur >= 0x1F3FB && cur <= 0x1F3FF);
+        if (prev == 0x200D) return Character.isExtendedPictographic(cur);
+        return Character.isLowSurrogate((char) cur) || Graphemes.continuesCluster(cur);
     }
 
     static Cls classify(int cp, WordBreak wordBreak, LineBreak lineBreak) {

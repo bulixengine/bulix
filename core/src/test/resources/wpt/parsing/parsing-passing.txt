@@ -5389,6 +5389,15 @@ css/css-text/parsing/word-spacing-valid.html#5
 css/css-text/parsing/word-spacing-valid.html#6
 css/css-text/parsing/word-spacing-valid.html#7
 css/css-text/parsing/word-spacing-valid.html#8
+css/css-text/parsing/word-wrap-computed.html#0
+css/css-text/parsing/word-wrap-computed.html#1
+css/css-text/parsing/word-wrap-computed.html#2
+css/css-text/parsing/word-wrap-invalid.html#0
+css/css-text/parsing/word-wrap-invalid.html#1
+css/css-text/parsing/word-wrap-invalid.html#2
+css/css-text/parsing/word-wrap-valid.html#0
+css/css-text/parsing/word-wrap-valid.html#1
+css/css-text/parsing/word-wrap-valid.html#2
 css/css-transforms/parsing/perspective-computed.html#0
 css/css-transforms/parsing/perspective-computed.html#1
 css/css-transforms/parsing/perspective-computed.html#2

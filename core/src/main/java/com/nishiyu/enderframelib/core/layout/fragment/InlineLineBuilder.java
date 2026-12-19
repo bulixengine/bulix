@@ -83,8 +83,9 @@ final class InlineLineBuilder implements TextRun.Sink {
     private int itemTree = -1;
     // 今の行の位置と、折り返しの判定に要る直前の内容
     private float x, asc, desc, pending, cursor, lineL, lineW;
-    private boolean hasContent, pendingWraps, afterWrapSpace;
-    private int lastChar = -1;
+    private boolean hasContent, pendingWraps;
+    /** 前の内容との境目の機会（{@link LineBoundary}。測る側と同じ規則）。 */
+    private final LineBoundary seam;
     /** 走査中の節の書式（1 行目なら {@code ::first-line} を掛けたスタイルで測る）。 */
     private TextRun.Metrics run;
     /** {@code ::first-line} のスタイル（無い・1 行目を閉じたら null）。 */
@@ -105,6 +106,7 @@ final class InlineLineBuilder implements TextRun.Sink {
     InlineLineBuilder(Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Space exc, float originY, float shrink,
                       float pctH, InlineItems items, int segment, InlineBidi bidi, LayoutSession s) {
         this.items = items;
+        this.seam = new LineBoundary(items);
         this.segment = segment;
         this.bidi = bidi;
         this.bline = bidi == null ? null : new BidiLine(bidi.base);
@@ -201,7 +203,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             }
             case InlineItems.BREAK -> newLine(false);
             case InlineItems.WBR -> {
-                if (items.whiteSpace(i).wraps()) afterWrapSpace = true;
+                if (items.whiteSpace(i).wraps()) seam.afterWrapSpace = true;
             }
             case InlineItems.OOF -> oof.add(n, x, cursor, OofPath.inOpen(n, open), hasContent); // 今の行の今の位置（持ち主の子は外側で開いている箱）
             default -> { } // 行を割る箱は区間の境目（箱自体は持ち主の流れが置く。CSS 2.1 §9.2.1.1）
@@ -259,7 +261,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             gapCarryAt = x;
             x += pending;
             trailingSpace = pending;
-            afterWrapSpace = pendingWraps;
+            seam.afterWrapSpace = pendingWraps;
             gapCarry = true;
             clearPending();
         }
@@ -299,6 +301,7 @@ final class InlineLineBuilder implements TextRun.Sink {
     private void text(int item) {
         BoxNode box = items.box(item);
         if (box.text.isEmpty()) return;
+        seam.enterText(item);
         run = TextRun.Metrics.of(box, firstLine != null ? FirstLine.of(box.style, container, firstLine) : box.style, bidi,
                 bidi == null ? -1 : bidi.offset(item), s);
         alignItem(null, null, run.ascent() + run.descent(), run.ascent());
@@ -455,8 +458,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             levelRuns(start, end, w, gapAt, gap);
         }
         growItem(run.ascent(), run.descent(), true);
-        lastChar = run.box().text.codePointBefore(end);
-        afterWrapSpace = run.ws().wraps() && lastChar == ' ';
+        seam.placedText(run.box().text.codePointBefore(end), run.ws());
     }
 
     /**
@@ -496,7 +498,7 @@ final class InlineLineBuilder implements TextRun.Sink {
 
     @Override
     public void tab(int at, boolean first) {
-        float tabW = InlineFlow.tabWidth(run.style(), run.face(), run.fs(), s);
+        float tabW = InlineFlow.tabWidth(run.style(), run.spaceW(), run.fs(), s);
         // break-spaces のタブはぶら下がらず、前の保った空白・タブの後ろ（機会）で入らなければ次の行へ（CSS Text 3 §3。M8-16 ⑬。以前は
         // タブの前で割らず、続くタブが全て 1 行目からはみ出した）
         if (run.ws().breaksSpaces() && boundary('\t') && InlineFlow.tabStop(x + pending, tabW, run.spaceW()) > limit()) newLine(true);
@@ -510,8 +512,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         gapCarry = false;
         markContent();
         growItem(run.ascent(), run.descent(), true);
-        lastChar = '\t';
-        afterWrapSpace = run.ws().wraps();
+        seam.placedTab(run.ws());
     }
 
     @Override
@@ -523,8 +524,7 @@ final class InlineLineBuilder implements TextRun.Sink {
     private boolean boundary(int c) {
         if (!hasContent) return false;
         if (pending > 0) return pendingWraps;
-        if (afterWrapSpace) return true;
-        return run.ws().wraps() && InlineFlow.breaksBetween(lastChar, c, run.wb(), run.style().facts.lineBreak);
+        return seam.breaksBefore(c, run.wb(), run.style().facts.lineBreak);
     }
 
     private void clearPending() {
@@ -594,7 +594,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         float outerW = g.mL + f.width + g.mR;
         float gap = hasContent ? pending : 0;
         if (!hasContent) dropBelowFloats(x + outerW);
-        boolean breakable = hasContent && (pending > 0 ? pendingWraps : afterWrapSpace || ws.wraps());
+        boolean breakable = hasContent && (pending > 0 ? pendingWraps : seam.afterWrapSpace || ws.wraps());
         if (breakable && x + gap + outerW + trail > lineW - shrink + EPS) { // 閉じる箱の終了端も同じ行に入る（文字の fits と同じ）
             newLine(true);
             gap = 0;
@@ -624,8 +624,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         if (bline != null) bline.atom(aFrag.size() - 1, outerW, g.mL, bidi.at(bidi.offset(item)), owner());
         growItem(a, outerH - a, true);
         x += outerW;
-        lastChar = InlineFlow.ATOM_CHAR;
-        afterWrapSpace = false;
+        seam.placedAtom(item);
     }
 
     /** 行を閉じる。{@code soft} は折り返した行（揃えは {@code text-align}）、そうでなければ最終行の扱い（{@code text-align-last}）。 */
@@ -715,8 +714,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         startLine();
         clearPending();
         hasContent = false;
-        afterWrapSpace = false;
-        lastChar = -1;
+        seam.reset();
         trailingSpace = 0;
         tailHangX = Float.NaN;
         gapCarry = false;

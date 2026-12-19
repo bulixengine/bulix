@@ -64,7 +64,7 @@ public final class TextContent {
                 case NONE -> text;
             };
         }
-        return stripIgnorable(text);
+        return text;
     }
 
     /** 語（空白で区切った並び）の頭の文字を大文字にする（{@code continues} なら最初の語は前の節の語の続き）。 */
@@ -108,25 +108,5 @@ public final class TextContent {
             if (c >= 0) return c;
         }
         return -1;
-    }
-
-    /** 描かない書式文字を除く（無ければ同じ参照）。 */
-    static String stripIgnorable(String s) {
-        int n = s.length(), i = 0;
-        while (i < n && !ignorable(s.charAt(i))) i++;
-        if (i == n) return s;
-        StringBuilder sb = new StringBuilder(n);
-        sb.append(s, 0, i);
-        for (; i < n; i++) {
-            char c = s.charAt(i);
-            if (!ignorable(c)) sb.append(c);
-        }
-        return sb.toString();
-    }
-
-    private static boolean ignorable(char c) {
-        if (c < 0x200B) return false;
-        // 双方向の書式文字（LRM・RLM・埋め込み・分離）は残す。並べ替えの入力で、描画で除く（M8-6。BidiFormat#is）
-        return c <= 0x200D || (c >= 0x2060 && c <= 0x2064) || c == 0xFEFF;
     }
 }

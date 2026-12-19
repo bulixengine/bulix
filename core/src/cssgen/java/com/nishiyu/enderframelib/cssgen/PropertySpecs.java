@@ -48,7 +48,7 @@ final class PropertySpecs {
             "place-content", "place-items", "place-self", "container", "position-try",
             "contain-intrinsic-size",
             "font", "list-style", "outline", "columns", "column-rule",
-            "-webkit-appearance",
+            "-webkit-appearance", "word-wrap",
             "-webkit-background-clip", // background ショートハンドの background-clip: border-box より先に（先に入ったものが勝つ）
             "background",
             "border", "border-color", "border-width", "border-style",
@@ -313,7 +313,9 @@ final class PropertySpecs {
         keyword("word-break", "PropertyKeywords.WordBreak", "NORMAL").inherited().syntax("normal | break-all | keep-all | manual | auto-phrase | break-word");
         // 折り返しの厳しさ（CSS Text 3 §5.3。M8-16）。auto は strict と同じ（小書きの仮名・長音の手前で割らない）
         keyword("line-break", "PropertyKeywords.LineBreak", "AUTO").inherited().syntax("auto | loose | normal | strict | anywhere");
-        keyword("overflow-wrap", "CssKeywords.OverflowWrap", "NORMAL").inherited();
+        keyword("overflow-wrap", "CssKeywords.OverflowWrap", "NORMAL").inherited().syntax("normal | break-word | anywhere");
+        // word-wrap は overflow-wrap の旧い別名（CSS Text 3 §5.5「互換のため別名として扱う」。M8-16 ⑰。以前は読まず、宣言が効かなかった）
+        shorthand("word-wrap", "v -> Map.of(\"overflow-wrap\", v)", "overflow-wrap").syntax("<'overflow-wrap'>");
         // ハイフンで語を割るか（CSS Text 3 §5.4。M8-6 ②）。auto は辞書を持たないので manual と同じく &shy; の位置だけで割る
         keyword("hyphens", "PropertyKeywords.Hyphens", "MANUAL").inherited().syntax("none | manual | auto");
         // ハイフンで割った行の末に描く文字列（CSS Text 4 §5.5）。auto は書体に U+2010 があればそれ、無ければ U+002D
