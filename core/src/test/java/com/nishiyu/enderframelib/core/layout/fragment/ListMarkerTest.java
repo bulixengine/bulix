@@ -84,6 +84,37 @@ class ListMarkerTest {
     }
 
     @Test
+    void anEmptyItemTakesTheMarkersLineAsItsHeightAndBaseline() {
+        // 行の無い項目はマーカーの行を高さとベースラインにする（Blink・Gecko と同じ。M8-16 ⑭。CSS2/lists の *-applies-to-012・-014）
+        LayoutFragment r = view("<ul style='padding-left:40px'><li id=a></li><li id=b>x</li></ul>"
+                + "<div id=ib style='display:inline-block;list-style:square;margin-left:40px'><span id=c style='display:list-item'></span></div>").frame();
+        LayoutFragment a = InlineTextTest.frag(r, "a"), b = InlineTextTest.frag(r, "b");
+        assertEquals(b.height, a.height, EPS, "空の項目は 1 行の高さ（文字のある項目と同じ）");
+        assertEquals(b.firstBaseline, a.firstBaseline, EPS, "ベースラインはマーカーの行のベースライン");
+        PlacedFragment m = outside(r, "a");
+        assertNotNull(m);
+        assertEquals(0, m.y(), EPS);
+        LayoutFragment ib = InlineTextTest.frag(r, "ib");
+        assertEquals(b.height, ib.height, EPS, "空の項目を持つ inline-block もマーカーの行の高さ");
+        assertEquals(b.firstBaseline, ib.lastBaseline, EPS, "inline-block のベースラインはマーカーの行のベースライン");
+        LayoutFragment tall = InlineTextTest.frag(view("<ul><li id=t><div style='height:50px'></div></li></ul>").frame(), "t");
+        assertEquals(50, tall.height, EPS, "中身がマーカーより高ければ中身の高さのまま");
+    }
+
+    @Test
+    void anEmptyItemsMarkerLineAvoidsFloats() {
+        // 行の無い項目のマーカーの行も float を避ける（Blink と同じ。M8-16 ⑭。CSS2/lists の *-applies-to-017）
+        LayoutFragment r = view("<div style='float:left;width:96px;height:96px'></div>"
+                + "<div id=e style='display:list-item;list-style:square'></div>").frame();
+        PlacedFragment e = outside(r, "e");
+        LayoutFragment ref = view("<div id=f style='display:list-item;list-style:square;margin-left:96px'>&nbsp;</div>").frame();
+        PlacedFragment f = outside(ref, "f");
+        assertNotNull(e);
+        assertNotNull(f);
+        assertEquals(96 + f.x(), e.x(), EPS, "float の右の端が行の始め");
+    }
+
+    @Test
     void theMarkersOwnDirectionDoesNotMoveItsBox() {
         // 向きは項目の direction で決める（css-lists/marker-direction-does-not-move-box）
         LayoutFragment r = view("<style>#a::marker{direction:rtl} #b::marker{direction:ltr}</style>"

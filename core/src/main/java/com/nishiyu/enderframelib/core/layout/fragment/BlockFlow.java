@@ -175,6 +175,13 @@ final class BlockFlow implements FormattingEngine {
         // 外側の ::marker は項目を整形した後で、最初の行のベースラインに揃えて行の始めの側の外（ltr は左、rtl は右）に置く（OutsideMarker）
         PlacedFragment marker = text || node.marker() == null ? null : OutsideMarker.place(node, out, cw, prior, s);
         if (marker == null) return out;
+        float lineless = OutsideMarker.linelessBaseline(out, marker);
+        if (!Float.isNaN(lineless)) { // 行の無い項目: マーカーが 1 行を作り、項目の高さとベースラインになる（OutsideMarker#linelessBaseline）
+            h = BoxSizing.finishHeight(node, space, g, bs, Math.max(a.contentH, marker.frag().height) + g.vdec() + spill, s);
+            through &= h == 0;
+            own = lineless;
+            marker = OutsideMarker.avoidFloats(marker, node, inherited, insetL, cw, s);
+        }
         return new LayoutFragment(node, space, w, h, ml, tp, tn, bp, bn, insetL, insetT, through, flow, lines, up,
                 OutsideMarker.prepend(marker, oof), own, floatsOut, rules);
     }

@@ -14,6 +14,7 @@ css/CSS2/abspos/abspos-containing-block-initial-009e.xht
 css/CSS2/abspos/abspos-containing-block-initial-009f.xht
 css/CSS2/abspos/hypothetical-inline-alone-on-second-line.html
 css/CSS2/abspos/static-fixed-inside-abspos.html
+css/CSS2/abspos/static-inside-float-inside-inline.html
 css/CSS2/abspos/static-inside-inline-001.html
 css/CSS2/abspos/static-inside-inline-block.html
 css/CSS2/abspos/table-caption-is-containing-block-001.html
@@ -1742,6 +1743,7 @@ css/CSS2/linebox/border-padding-bleed-002.xht
 css/CSS2/linebox/border-padding-bleed-003.xht
 css/CSS2/linebox/empty-inline-001.xht
 css/CSS2/linebox/empty-inline-002.xht
+css/CSS2/linebox/empty-inline-003.xht
 css/CSS2/linebox/fractional-line-height.html
 css/CSS2/linebox/iframe-in-block-in-inline.html
 css/CSS2/linebox/iframe-in-wrapped-span.html
@@ -1886,6 +1888,7 @@ css/CSS2/linebox/vertical-align-110.xht
 css/CSS2/linebox/vertical-align-111.xht
 css/CSS2/linebox/vertical-align-117a.xht
 css/CSS2/linebox/vertical-align-118a.xht
+css/CSS2/linebox/vertical-align-121.xht
 css/CSS2/linebox/vertical-align-122.xht
 css/CSS2/linebox/vertical-align-applies-to-001.xht
 css/CSS2/linebox/vertical-align-applies-to-002.xht
@@ -2006,9 +2009,12 @@ css/CSS2/lists/list-style-applies-to-007.xht
 css/CSS2/lists/list-style-applies-to-008.xht
 css/CSS2/lists/list-style-applies-to-009.xht
 css/CSS2/lists/list-style-applies-to-010.xht
+css/CSS2/lists/list-style-applies-to-012.xht
 css/CSS2/lists/list-style-applies-to-013.xht
+css/CSS2/lists/list-style-applies-to-014.xht
 css/CSS2/lists/list-style-applies-to-015.xht
 css/CSS2/lists/list-style-applies-to-016.html
+css/CSS2/lists/list-style-applies-to-017.html
 css/CSS2/lists/list-style-image-004.xht
 css/CSS2/lists/list-style-image-005.xht
 css/CSS2/lists/list-style-image-007.html
@@ -2022,9 +2028,12 @@ css/CSS2/lists/list-style-image-applies-to-007.xht
 css/CSS2/lists/list-style-image-applies-to-008.xht
 css/CSS2/lists/list-style-image-applies-to-009.xht
 css/CSS2/lists/list-style-image-applies-to-010.xht
+css/CSS2/lists/list-style-image-applies-to-012.xht
 css/CSS2/lists/list-style-image-applies-to-013.xht
+css/CSS2/lists/list-style-image-applies-to-014.xht
 css/CSS2/lists/list-style-image-applies-to-015.xht
 css/CSS2/lists/list-style-image-applies-to-016.html
+css/CSS2/lists/list-style-image-applies-to-017.html
 css/CSS2/lists/list-style-position-018.xht
 css/CSS2/lists/list-style-position-023.xht
 css/CSS2/lists/list-style-position-applies-to-001.xht
@@ -2051,9 +2060,12 @@ css/CSS2/lists/list-style-type-applies-to-007.xht
 css/CSS2/lists/list-style-type-applies-to-008.xht
 css/CSS2/lists/list-style-type-applies-to-009.xht
 css/CSS2/lists/list-style-type-applies-to-010.xht
+css/CSS2/lists/list-style-type-applies-to-012.xht
 css/CSS2/lists/list-style-type-applies-to-013.xht
+css/CSS2/lists/list-style-type-applies-to-014.xht
 css/CSS2/lists/list-style-type-applies-to-015.xht
 css/CSS2/lists/list-style-type-applies-to-016.html
+css/CSS2/lists/list-style-type-applies-to-017.html
 css/CSS2/lists/reset-counter-001.xht
 css/CSS2/margin-padding-clear/margin-001.xht
 css/CSS2/margin-padding-clear/margin-002.xht
