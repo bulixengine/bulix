@@ -37,7 +37,7 @@ public interface EnginePlatform {
                     GpuApi gpuApi, @Nullable HostGpu hostGpu,
                     @Nullable Function<String, String> i18n,
                     @Nullable Function<String, String> resources,
-                    boolean manualTime, boolean workerThread, boolean closesEngine) {}
+                    boolean manualTime, boolean workerThread, boolean closesEngine, @Nullable ScriptHost scripts) {}
 
     /** 1 つのエンジンの実体（{@link BulixEngine} が持つ）。 */
     interface Engine {

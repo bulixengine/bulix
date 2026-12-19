@@ -1,7 +1,7 @@
 # 公開 API の公開範囲と移行先の台帳（計画書 PUBLIC_API_DESIGN の M6f-1。PublicApiMigrationTest が検査する）。
 # 形式: 型（io.github.bulixengine. を除く。入れ子は $）または 型#メンバー | 面 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
 # - 公開の最上位の型は全て行を持つ（未分類 0）。入れ子の型とメンバーは外側の行に従い、移す先が違うものだけ行を足す。
-# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-2・M6f-3A は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
+# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-2・M6f-3A・M6f-3C は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
 # - 利用例の試験は、コンパイルしたクラスがその型（メンバーの行ならそのメンバー）を参照する試験。段で型を移すときはこの試験も移す。
 # - 実装を動かすだけで行や面を変えない。型を面のパッケージへ移したら行の鍵を新しい名前にし、旧い入口は同じ段で消す。
 host.BulixEngine | host | M6f-2 | 済み（M6f-2）: host の BulixEngine。builder() の作業スレッド・総予算・動画の復号の口をエンジンが持ち、createView() でビューを作る。html(html).build() はビューを閉じると専用のエンジンも閉じる。ビューの間で GPU の装置を分け合うのは M6f-4 | ViewOwnershipTest
@@ -13,6 +13,7 @@ api.ImageSource | extension | M6f-5 | extension の資源の解決口（ctx.reso
 api.KeyMods | host | M6f-4 | host の view.input() のキーの修飾（key・code と一緒に渡す） | SurfaceInputTest
 api.MouseButton | host | M6f-4 | host の view.input() のポインターのボタン | SurfaceInputTest
 api.PixelSink | host | M6f-4 | host の画素の出力（描画側の render の出力先） | BulixEngineTest
+host.ScriptHost | host | M6f-3C | 済み（M6f-3C）: host の文書の <script> を動かす口（View.Builder#scripts。解析を </script> で止めて Window と本文を渡す。言語の実装は持たず、JS の実行系はホストが差す。GraalJS の WPT の実行器は開発用の :core:wptJsSmoke） | ScriptHostContractTest
 host.ResourceBudget | host | M6f-2 | 済み（M6f-2）: host の資源予算（エンジンが 1 つ持つ総予算。ビューの取り分は上限をビューの数で割った値） | ResourceBudgetTest
 host.ResourceUsage | host | M6f-2 | 済み（M6f-2）: host の資源の使用量（Inspector の資源の使用量と同じ値） | ResourceBudgetTest
 api.SurfaceClipboard | host | M6f-4 | host の入力の口（クリップボード） | SurfaceInputTest

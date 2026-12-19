@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.dom.parser;
 
-import io.github.bulixengine.core.dom.node.NodeBuild;
 import static io.github.bulixengine.core.dom.parser.TagSets.FOSTER_TARGETS;
 import static io.github.bulixengine.core.dom.parser.TagSets.SPECIAL;
 
@@ -163,18 +162,17 @@ final class ActiveFormatting {
                 stack.set(nodeIdx, fresh);
                 node = fresh;
                 if (lastNode == furthestBlock) bookmark = at + 1;
-                detach(lastNode);
-                NodeBuild.appendChild(node, lastNode);
+                b.detachNode(lastNode);
+                b.appendNode(node, lastNode);
                 lastNode = node;
             }
-            detach(lastNode);
+            b.detachNode(lastNode);
             insertAt(commonAncestor, lastNode);
 
             HtmlNode fresh = b.createElement(fe.tag, fe.attrs);
             HtmlNode blockHost = TreeBuilder.childHost(furthestBlock);
-            NodeBuild.appendChildren(fresh, blockHost.children());
-            NodeBuild.clearChildren(blockHost);
-            NodeBuild.appendChild(blockHost, fresh);
+            b.moveChildren(blockHost, fresh);
+            b.appendNode(blockHost, fresh);
 
             formatting.remove(fe);
             bookmark = Math.min(bookmark, formatting.size());
@@ -189,21 +187,16 @@ final class ActiveFormatting {
         return null;
     }
 
-    private static void detach(HtmlNode node) {
-        if (node.parent() != null) NodeBuild.removeChild(node.parent(), node);
-        NodeBuild.linkParent(node, null);
-    }
-
     /** {@code target} の子として入れる。表の部品なら表の前に出す（foster parenting）。 */
     private void insertAt(HtmlNode target, HtmlNode node) {
         if (FOSTER_TARGETS.contains(target.tag)) {
             HtmlNode table = b.lastOpen("table");
             if (table != null && table.parent() != null) {
-                NodeBuild.insertChild(table.parent(), table.parent().children().indexOf(table), node);
+                b.insertNodeAt(table.parent(), table.parent().children().indexOf(table), node);
                 return;
             }
         }
         HtmlNode host = TreeBuilder.childHost(target);
-        NodeBuild.appendChild(host, node);
+        b.appendNode(host, node);
     }
 }

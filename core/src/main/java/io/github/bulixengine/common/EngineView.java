@@ -466,10 +466,28 @@ public final class EngineView implements AutoCloseable {
         host.documentAttached(document);
     }
 
-    /** ローカルの HTML を読み込んで、このビューの文書にする。 */
+    /** 文書の {@code <script>} を動かすホスト（M6f-3C。null なら動かさない）。 */
+    private io.github.bulixengine.host.ScriptHost scripts;
+
+    /** 文書の {@code <script>} を {@code host} で動かす（null で動かさない。次の読み込みから）。 */
+    public void scripts(io.github.bulixengine.host.ScriptHost host) { this.scripts = host; }
+
+    /**
+     * ローカルの HTML を読み込んで、このビューの文書にする。スクリプトのホストがあれば {@code </script>} ごとに解析を止めてスクリプトを動かし、
+     * 最後に {@code DOMContentLoaded}・{@code load} を送る（{@link DocumentScripts}）。
+     */
     public void loadLocalHtml(String html, int width, int height) {
-        Document parsed = new UiDocumentCompiler().parseDocument(html, "", width, height);
-        installDocument(parsed.root, parsed.authorCss, width, height);
+        DocumentScripts.load(this, scripts, html, width, height);
+    }
+
+    /** 解析を進めて増えた作者スタイル（{@code <style>}・{@code <link>}）を当てる（M6f-3C。同じなら何もしない）。 */
+    void parsedStylesChanged(String authorCss) {
+        Document doc = document;
+        if (doc == null || Objects.equals(doc.authorCss, authorCss)) return;
+        doc.authorCss = authorCss;
+        doc.rebuildSheet(rootW, rootH, devicePixelRatio);
+        interactionState.invalidateAll();
+        markInvalidation(InvalidationLevel.RELAYOUT);
     }
 
     /** パース済みのテンプレートから作った {@link Document} を、指定の大きさ（0 以下なら今の大きさ）でこのビューの文書にする。 */

@@ -578,6 +578,41 @@ tasks.register('wptSmokeSelect', JavaExec) {
     if (project.hasProperty('wpt.root')) systemProperty 'wpt.root', project.property('wpt.root').toString()
 }
 
+// M6f-3C: GraalJS で少数の WPT を原文のまま実行する（PUBLIC_API_DESIGN の M6f-3C）。開発用の試験だけのソースセットで、GraalJS は
+// ここにしか載らない（:core の公開物・試験のクラスパス・配布用の枝には入らない。決定 CC）。依存はエンジンの公開の面（main の出力）と
+// GraalJS だけで、試験の補助（test・testFixtures）を見ない（WptJsRunnerUsesPublicApiTest）。固定した一覧は
+// core/src/wptJs/resources/wpt-js/selection.tsv、既定の WPT の木は同じ版から改変せずに写した core/src/wptJs/tree。
+//   ./gradlew :core:wptJsSmoke [-Pwpt.root=<WPT の木>] [-Pwpt.only=<パスの一部>]
+//   ./gradlew :core:wptJsSmoke -Pwpt.root=<WPT の木> -Pwpt.update   一覧のファイルを既定の木へ写し直してから回す
+def graalVersion = '24.2.2'
+sourceSets {
+    wptJs { // ソースは既定の src/wptJs/java・src/wptJs/resources
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    wptJsImplementation.extendsFrom implementation
+    wptJsRuntimeOnly.extendsFrom runtimeOnly
+}
+dependencies {
+    wptJsImplementation "org.graalvm.polyglot:polyglot:${graalVersion}"
+    wptJsRuntimeOnly "org.graalvm.polyglot:js-community:${graalVersion}"
+    wptJsRuntimeOnly 'org.slf4j:slf4j-simple:2.0.9'
+}
+tasks.register('wptJsSmoke', JavaExec) {
+    group = 'verification'
+    description = 'GraalJS で固定した WPT の原文を公開 API の上で実行し、全サブテストと画像の一致を判定する（M6f-3C。WptJsSmoke）'
+    classpath = sourceSets.wptJs.runtimeClasspath
+    mainClass = 'io.github.bulixengine.wptjs.WptJsSmoke'
+    workingDir = rootProject.projectDir
+    jvmArgs '-Xmx1g', '-Dpolyglot.engine.WarnInterpreterOnly=false'
+    ['wpt.root', 'wpt.only', 'wpt.diag'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
+    if (project.hasProperty('wpt.update')) systemProperty 'wpt.update', 'true'
+    inputs.files(sourceSets.wptJs.runtimeClasspath)
+    outputs.upToDateWhen { false }
+}
+
 // M3b-4.27: デモの CatalogApp を窓なしで回し、段ごとの時間を出す（CatalogProfileMain。1280×800・実書体・ビューの時計）。
 //   ./gradlew :core:catalogProfile -Pcatalog.args="scroll 600 [gl]" [-Pcatalog.jfr=build/catalog.jfr] [-Pcatalog.notransition] [-Pcatalog.nopointer] [-Pcatalog.hovermove]
 tasks.register('catalogProfile', JavaExec) {

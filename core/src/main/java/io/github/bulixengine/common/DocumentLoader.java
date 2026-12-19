@@ -237,13 +237,29 @@ public class DocumentLoader {
     }
 
     public static Document parseDocument(String html, String externalCss, int rootW, int rootH) {
+        HtmlParser.DocumentParse parse = startDocument(html);
+        while (parse.nextScript() != null) { } // スクリプトを動かさない解析
+        return finishDocument(parse.root(), externalCss, rootW, rootH);
+    }
+
+    /**
+     * 文書の解析を始める（取り込みと Markdown の前処理の後。{@code script} の終わりごとに止めながら進める。M6f-3C）。組み終えた木（または
+     * スクリプトの前までの木）は {@link #finishDocument} でシートと組みにする。
+     */
+    public static HtmlParser.DocumentParse startDocument(String html) {
         if (html != null) {
             html = resolveIncludes(html, 0);
             html = MarkdownParser.processDocumentOrBlocks(html);
             // 長さでの黙った切り捨ては行わない（タグ途中で切れて欠落する）。上限は ParseLimits（トークン数・深さ）に一本化する。
         }
+        return HtmlParser.startDocument(html == null ? "" : html);
+    }
 
-        HtmlNode htmlRoot = HtmlParser.parseDocument(html == null ? "" : html);
+    /**
+     * 組んだ木（スクリプトで止めた途中の木でもよい）の独自タグを展開し、節の番号を確定し、その時点の {@code <style>}・{@code <link>} から
+     * シートを作る。
+     */
+    public static Document finishDocument(HtmlNode htmlRoot, String externalCss, int rootW, int rootH) {
         CustomTagExpander.expand(htmlRoot);
         if (htmlRoot instanceof io.github.bulixengine.core.dom.node.HtmlDocument) htmlRoot.sealNodeIds(); // 展開後の木で番号を確定する
 
