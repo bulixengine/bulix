@@ -247,9 +247,12 @@ public final class ScrollableOverflow {
     private static void lines(LineFragment[] lines, float ox, float oy, Acc a, Map<LayoutFragment, float[]> memo, LayoutSession s) {
         for (LineFragment l : lines) {
             float lx = ox + l.x(), ly = oy + l.y();
+            // 行末にぶら下がる空白は溢れに数えない（CSS Text 3 §4.1.3。スクロールバーを作らない。M8-16 ⑬）: 行の幅はぶら下がる分を除いた
+            // 中身の幅（入らない語の行はその語まで、両端揃えの行は行の幅）なので、片の右端をそこで止める
+            float lineR = lx + l.width();
             for (LineFragment.Piece p : l.pieces()) {
                 float top = ly + p.top();
-                float r = lx + p.x() + p.width(), b = top + Math.max(p.height(), p.base() + p.descent());
+                float r = Math.min(lx + p.x() + p.width(), lineR), b = top + Math.max(p.height(), p.base() + p.descent());
                 a.ext(r, b);
                 a.desc(r, b);
             }
