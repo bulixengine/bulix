@@ -230,19 +230,25 @@ class Win32WindowTest {
         }
     }
 
-    private static final java.lang.foreign.SymbolLookup USER32 =
-            java.lang.foreign.SymbolLookup.libraryLookup("user32", java.lang.foreign.Arena.global());
-    private static final java.lang.invoke.MethodHandle SET_FOREGROUND = java.lang.foreign.Linker.nativeLinker().downcallHandle(
-            USER32.find("SetForegroundWindow").orElseThrow(),
-            java.lang.foreign.FunctionDescriptor.of(java.lang.foreign.ValueLayout.JAVA_INT, java.lang.foreign.ValueLayout.JAVA_LONG));
-    private static final java.lang.invoke.MethodHandle GET_FOREGROUND = java.lang.foreign.Linker.nativeLinker().downcallHandle(
-            USER32.find("GetForegroundWindow").orElseThrow(), java.lang.foreign.FunctionDescriptor.of(java.lang.foreign.ValueLayout.JAVA_LONG));
+    /**
+     * user32 の手前の窓の関数（試験だけ）。初めて使うときに読む: 試験のクラスの static の欄で読むと、Windows でない OS ではクラスの初期化が
+     * 失敗し、{@code assumeTrue} で飛ばす前に全ての試験が落ちる。
+     */
+    private static final class Foreground {
+        static final java.lang.foreign.SymbolLookup USER32 =
+                java.lang.foreign.SymbolLookup.libraryLookup("user32", java.lang.foreign.Arena.global());
+        static final java.lang.invoke.MethodHandle SET = java.lang.foreign.Linker.nativeLinker().downcallHandle(
+                USER32.find("SetForegroundWindow").orElseThrow(),
+                java.lang.foreign.FunctionDescriptor.of(java.lang.foreign.ValueLayout.JAVA_INT, java.lang.foreign.ValueLayout.JAVA_LONG));
+        static final java.lang.invoke.MethodHandle GET = java.lang.foreign.Linker.nativeLinker().downcallHandle(
+                USER32.find("GetForegroundWindow").orElseThrow(), java.lang.foreign.FunctionDescriptor.of(java.lang.foreign.ValueLayout.JAVA_LONG));
+    }
 
     /** 窓を手前に出すよう頼み、手前に来たか（試験だけ）。 */
     private static boolean bringToFront(long hwnd) {
         try {
-            int ignored = (int) SET_FOREGROUND.invokeExact(hwnd);
-            return (long) GET_FOREGROUND.invokeExact() == hwnd;
+            int ignored = (int) Foreground.SET.invokeExact(hwnd);
+            return (long) Foreground.GET.invokeExact() == hwnd;
         } catch (Throwable t) {
             throw new IllegalStateException(t);
         }
