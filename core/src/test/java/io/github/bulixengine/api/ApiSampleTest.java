@@ -70,4 +70,19 @@ class ApiSampleTest {
             assertEquals(2, v.extensions().require(SampleExtension.Counter.class).connected(), "data-sample-count の要素ごとに振る舞いがつながる");
         }
     }
+
+    @Test
+    void sampleSchemeResolvesTheAvatarElementAndPlainImages() {
+        String html = "<html><body style='margin:0'><x-avatar user='bob' style='display:block'></x-avatar>"
+                + "<img src='avatar:al' style='display:block'></body></html>";
+        try (View v = BulixEngine.html(html).size(40, 40).clearColor(0xFFFFFFFF).extension(new SampleExtension()).build()) {
+            v.frame(0, true);
+            assertEquals(0xFF1565C0, v.pixels()[8 * 40 + 8], "x-avatar の参照先 avatar:bob を拡張のスキームが解く");
+            assertEquals(0xFF2E7D32, v.pixels()[24 * 40 + 8], "<img src=avatar:al> も同じ口");
+        }
+        try (View plain = BulixEngine.html(html).size(40, 40).clearColor(0xFFFFFFFF).build()) {
+            plain.frame(0, true);
+            assertEquals(0xFFFFFFFF, plain.pixels()[24 * 40 + 8], "拡張の無いビューでは avatar: は何も引かない");
+        }
+    }
 }

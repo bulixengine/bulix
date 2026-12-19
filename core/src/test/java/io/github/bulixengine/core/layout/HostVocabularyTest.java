@@ -2,8 +2,6 @@ package io.github.bulixengine.core.layout;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.EngineContext;
-import io.github.bulixengine.core.HostServices;
 import io.github.bulixengine.core.dom.element.StandardElements;
 import io.github.bulixengine.core.dom.node.ElementRegistry;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -16,8 +14,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * ホストの語彙（{@code HostVocabulary}。M6f-5A）: コアは具体名を持たず、独自要素・空要素は文脈へ明示して入れた分だけが効く（以前は
- * ServiceLoader の宣言がクラスパスにあるだけで全ての面に効いた）。
+ * ホストの語彙（{@code HostVocabulary}。M6f-5A）: コアは具体名を持たず、独自要素は文脈へ明示して入れた分だけが効く（以前は
+ * ServiceLoader の宣言がクラスパスにあるだけで全ての面に効いた）。語彙は解析の規則を変えない（M6f-5B で独自の空要素を消した）。
  */
 class HostVocabularyTest {
 
@@ -27,34 +25,20 @@ class HostVocabularyTest {
     void vocabularyIsVisibleOnlyInTheContextThatInstalledIt() {
         McTestHostElements.run(() -> {
             for (String t : List.of("mc-fluid", "mc-entity", "mc-scene")) assertTrue(ElementRegistry.of(t, null).replaced().host(), t);
-            for (String t : List.of("mc-fluid", "mc-entity", "mc-scene", "mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar")) {
-                assertTrue(VoidElements.isVoid(t, HtmlParser.hostVoidElements()), t);
-            }
-            assertTrue(VoidElements.isVoid("MC-SLOT", HtmlParser.hostVoidElements()), "大小文字を区別しない");
-            assertTrue(find(HtmlParser.parse("<div><mc-slot>after</div>"), "mc-slot").children().isEmpty(), "文脈の空要素で解析する");
+            assertFalse(find(HtmlParser.parse("<div><mc-slot>after</div>"), "mc-slot").children().isEmpty(),
+                    "語彙は解析の規則を変えない（独自の空要素は無い。M6f-5B）");
         });
         assertSame(StandardElements.GENERIC, ElementRegistry.of("mc-fluid", null), "global には入れていない");
-        assertFalse(find(HtmlParser.parse("<div><mc-slot>after</div>"), "mc-slot").children().isEmpty(), "global では空要素でない");
-        assertFalse(VoidElements.isVoid("mc-slot"), "直列化は標準の空要素だけ");
+        assertFalse(VoidElements.isVoid("mc-slot"));
         assertFalse(VoidElements.TAGS.contains("mc-slot"), "標準の空要素表にホスト名を入れない");
     }
 
     @Test
-    void hostVoidElementChangesParsing() {
-        var before = find(HtmlParser.parse("<div><x-gap>after</div>"), "x-gap");
-        assertFalse(before.children().isEmpty(), "未登録なら後続の文字は子になる");
-        EngineContext ctx = new EngineContext();
-        ctx.updateHost(h -> h.withVoidElement("X-Gap"));
-        EngineContext.runWith(ctx, () -> {
-            var gap = find(HtmlParser.parse("<div><x-gap>after</div>"), "x-gap");
-            assertTrue(gap.children().isEmpty(), "空要素は子を持たない");
-        });
-    }
-
-    @Test
-    void invalidHostVoidRegistrationIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> HostServices.DEFAULTS.withVoidElement(""));
-        assertThrows(IllegalArgumentException.class, () -> HostServices.DEFAULTS.withVoidElement(null));
+    void selfClosingCustomElementsFollowTheStandardParse() {
+        var x = find(HtmlParser.parse("<div><x-gap/>after</div>"), "x-gap");
+        assertEquals("after", x.getTextContent(), "自己終了の印は無視され、後続の文字は子になる（HTML の標準）");
+        var fragment = HtmlParser.parseFragment("<x-gap/><b>b</b>", "div");
+        assertEquals(1, fragment.children().size(), "断片の解析も同じ");
     }
 
     @Test

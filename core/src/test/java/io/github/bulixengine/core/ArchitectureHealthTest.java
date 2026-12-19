@@ -54,7 +54,7 @@ class ArchitectureHealthTest {
     static final Map<String, String> OVER_1000_ASSIGNED = Map.of(); // M6c ⑤: VkDevice を役割で分けて 1,239 → 545 行。全モジュールで 0
     /** 表の上限より、これを超えて減ったら表を下げる。 */
     static final int LINE_SLACK = 50;
-    static final int MAX_VOLATILE_STATIC = 20; // M6e: 34 → 33。M6c ①: 33 → 32。M7-0: 不変の表（IMMUTABLE_TABLE）を数えなくして 32 → 31。M6a-3: 設定（EnderFrameBuiltInConfig）の 11 欄を MOD へ移して 31 → 20
+    static final int MAX_VOLATILE_STATIC = 14; // M6e: 34 → 33。M6c ①: 33 → 32。M7-0: 不変の表（IMMUTABLE_TABLE）を数えなくして 32 → 31。M6a-3: 設定（EnderFrameBuiltInConfig）の 11 欄を MOD へ移して 31 → 20。M6f-5A・5B: 独自の空要素の表（VoidElements）と構文の引き口（HostSyntax）を消して 20 → 14
     static final int MAX_THREAD_LOCAL_STATIC = 3;
     static final int MAX_ATOMIC_STATIC = 3; // M6e: yt-dlp の取得と動画の中継の番号を MOD へ移して 5 → 3
     static final int MAX_EPOCH_STATIC = 0;
@@ -191,7 +191,7 @@ class ArchitectureHealthTest {
         }
         StaticCounts c = countGlobalMutableStatics(coreMain, immutable);
         System.out.println("STATICS " + c);
-        assertTrue(c.volatileFields() >= 15 && c.atomics() >= 2, "検出器が壊れている: " + c);
+        assertTrue(c.volatileFields() >= 10 && c.atomics() >= 2, "検出器が壊れている: " + c);
         assertTrue(c.volatileFields() <= MAX_VOLATILE_STATIC,
                 "static volatile が増加: " + c.volatileFields() + " > " + MAX_VOLATILE_STATIC);
         assertTrue(c.threadLocals() <= MAX_THREAD_LOCAL_STATIC,
@@ -574,7 +574,6 @@ class ArchitectureHealthTest {
             "core/src/main/java/io/github/bulixengine/core/css/GlyphUnits.java",
             "core/src/main/java/io/github/bulixengine/core/dom/BindingHooks.java",
             "core/src/main/java/io/github/bulixengine/core/dom/node/DomUtils.java",
-            "core/src/main/java/io/github/bulixengine/core/dom/node/HostSyntax.java",
             "core/src/main/java/io/github/bulixengine/core/dom/parser/CharacterReferences.java",
             "core/src/main/java/io/github/bulixengine/core/dom/node/ElementRegistry.java",
             "core/src/main/java/io/github/bulixengine/core/dom/parser/HtmlParser.java",

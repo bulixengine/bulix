@@ -4,17 +4,19 @@ import io.github.bulixengine.extension.ElementBehavior;
 import io.github.bulixengine.extension.ElementTemplate;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.extension.ExtensionContext;
+import io.github.bulixengine.extension.SurfaceImage;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.Element;
 
 /**
- * 外部の利用者が公開の面（{@code extension}・{@code host}・{@code web}）だけで書く拡張のサンプル（M6f-5A）。このファイルは公開の
+ * 外部の利用者が公開の面（{@code extension}・{@code host}・{@code web}）だけで書く拡張のサンプル（M6f-5A・5B）。このファイルは公開の
  * パッケージと JDK しか参照しない。エンジン内部のパッケージに触れずに、独自タグ・振る舞い・既定のスタイル・ホストの値を差し込める。
  *
  * <p>使い方: {@code View.Builder#extension(new SampleExtension())} でビューに入れる（クラスパスにあるだけでは効かない）。文書では
  * {@code <x-badge color="#ff0000">本文</x-badge>} が色つきの箱に展開され、{@code <x-avatar user="bob">} は画像の参照先
- * {@code avatar:bob} の置換要素になり、{@code data-sample-count} を持つ要素は付け外しの回数を数える。</p>
+ * {@code avatar:bob} の置換要素になる（スキーム {@code avatar:} はこの拡張が解決する。{@code <img src="avatar:bob">} も同じ）。
+ * {@code data-sample-count} を持つ要素は付け外しの回数を数える。</p>
  */
 public final class SampleExtension implements Extension {
 
@@ -36,8 +38,16 @@ public final class SampleExtension implements Extension {
                 "<div class=\"x-badge\" style=\"width:30px;height:20px;background:"
                         + ElementTemplate.escape(attrs.getOrDefault("color", "#336699")) + "\">" + inner + "</div>").register();
         ctx.elements().define("x-avatar").image((attrs, src) -> "avatar:" + attrs.getOrDefault("user", "anonymous")).register();
+        ctx.resources().register("avatar", src -> avatar(src.substring("avatar:".length())));
         ctx.behaviors().register("data-sample-count", CountingBehavior::new);
         ctx.services().provide(Counter.class, counter);
+    }
+
+    /** 利用者の名前から作る 16×16 の単色の画像（名前の長さで色を変える）。 */
+    static SurfaceImage avatar(String user) {
+        int[] px = new int[16 * 16];
+        java.util.Arrays.fill(px, user.length() % 2 == 0 ? 0xFF2E7D32 : 0xFF1565C0);
+        return SurfaceImage.of(16, 16, px);
     }
 
     /** 要素の付け外しを数える振る舞い。 */

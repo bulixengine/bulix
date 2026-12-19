@@ -2,8 +2,8 @@ package io.github.bulixengine.common;
 
 import io.github.bulixengine.api.GpuApi;
 import io.github.bulixengine.api.HostGpu;
-import io.github.bulixengine.api.ImageSource;
-import io.github.bulixengine.api.SurfaceImage;
+import io.github.bulixengine.extension.ImageSource;
+import io.github.bulixengine.extension.SurfaceImage;
 import io.github.bulixengine.api.spi.VideoDecoder;
 import io.github.bulixengine.core.HostServices;
 import io.github.bulixengine.core.layout.LayoutWorkers;
@@ -71,18 +71,39 @@ final class ViewSetup {
         }
     }
 
-    /** 画像の読み方。差し込みがあれば先に引き、無ければ既定（HTTP を許すなら取得つき。動画の復号はエンジンの口）。 */
-    static ImageProvider images(EnginePlatform.ViewSpec s, VideoDecoder videoDecoder) {
+    /**
+     * 画像の読み方。拡張が登録したスキームの URL はその口だけが答え（M6f-5B）、ほかはビューの差し込みを先に引き、無ければ既定（HTTP を
+     * 許すなら取得つき。動画の復号はエンジンの口）。既定はクラスパス・{@code data:}・基準のディレクトリの下のファイル・HTTP だけを読むので、
+     * 登録の無いスキームの URL はどこにも届かない（{@code LocalFiles#hasForeignScheme}）。
+     */
+    static ImageProvider images(EnginePlatform.ViewSpec s, VideoDecoder videoDecoder, ExtensionInstaller.Installed extensions) {
         java.nio.file.Path local = s.localImages();
         ImageProvider base = s.webImages()
                 ? (local == null ? ImageProvider.web() : ImageProvider.web(local)).videoSource(VideoDecoderBridge.adapt(videoDecoder))
                 : (local == null ? ImageProvider.standard() : ImageProvider.standard(local));
-        if (s.images() == null) return base;
-        ImageSource src = s.images();
+        ImageSource view = s.images();
+        if (view == null && extensions.images().isEmpty()) return base;
         return new OverrideImages(base, path -> {
-            SurfaceImage img = src.load(path);
+            ImageSource scheme = extensions.imageFor(path);
+            SurfaceImage img = scheme != null ? scheme.load(path) : view != null ? view.load(path) : null;
             return img == null ? null : new OverrideImages.Raw(img.width(), img.height(), img.argb(), img.cssWidth(), img.cssHeight());
         });
+    }
+
+    /**
+     * 解析の前の変換（{@code view.load(source, transform)}。論理の側で 1 回）。例外か {@code null} なら受け手の {@code onLoadFailed} へ知らせて
+     * null（文書を替えない）。
+     */
+    static String transform(String source, io.github.bulixengine.host.DocumentTransform transform,
+                            List<io.github.bulixengine.host.ViewLifecycleListener> listeners) {
+        try {
+            String html = transform.toHtml(source);
+            if (html == null) throw new IllegalStateException("文書の変換が null を返した");
+            return html;
+        } catch (RuntimeException e) {
+            for (var l : listeners) l.onLoadFailed(e);
+            return null;
+        }
     }
 
     static void closeImages(ImageProvider p) {

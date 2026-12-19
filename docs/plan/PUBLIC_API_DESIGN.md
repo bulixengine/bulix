@@ -319,7 +319,16 @@ public final class MinecraftExtension implements Extension {
 
 ### M6f-5B　独自構文と資源の解決
 
-上の表の「Markdown、`{{…}}`、`mc-if`、短縮タグ」と「`mc-item`・`mc-fluid`」の行（未着手）。
+上の表の「Markdown、`{{…}}`、`mc-if`、短縮タグ」と「`mc-item`・`mc-fluid`」の行。
+
+**完了（2026-12-20）**
+- **型**　`host` に `DocumentTransform`（`toHtml(source)`・`andThen(next)`・公式の `markdown()`）と `View#load(source, transform)`、`ViewLifecycleListener#onLoadFailed(error)` を足した。`extension` に `ExtensionResources`（`register(scheme, ImageSource)`）と `ExtensionContext#resources()` を足し、`api.ImageSource`・`api.SurfaceImage` を `extension` へ移した（`View.Builder#images` も同じ型を受ける）。`markdown()` は実装を `host.EnginePlatform#markdownToHtml` の橋で引く（公開の型は内部を参照しない）。
+- **変換**　`view.load(source, transform)` だけが解析の前に変換を掛ける。変換は論理の側で 1 回だけ走り、例外を投げるか null を返したら `onLoadFailed` へ知らせて今の文書を保つ。通常の `load`・最初の文書・`innerHTML`・断片の解析は標準の HTML だけを読み、`<include>` の取り込み・`data-markdown`・`<script type="text/markdown">`・Markdown の要素の下ごしらえ・独自の空要素（`<x/>` は開始タグ）・属性の別名（`mc-if`→`data-if`）を解かない。動的な `data-if`・`data-for`・`{{…}}`・翻訳は今までどおり文書に接続した後の束縛が DOM を更新する（構文の解析ではない）。
+- **資源**　拡張が登録したスキームは、`<img>`・CSS の `url()`・画像の独自要素（`ElementSpec#image`）・Markdown の画像のどれから来てもその解決口だけが答え、ビューの画像の差し込み（`View.Builder#images`）や手元のファイルへ回さない。登録の無いスキームは 2 文字以上なら手元のファイルを読まない（以前は POSIX で `foo:bar.png` が画像の根の下の同名のファイルを読めた。回帰の一覧に 1 行）。標準のスキーム（`http`・`data`・`file` ほか）は登録できず、名前の誤りは `IllegalArgumentException`、重なりは両方の提供元を示す `IllegalStateException`。
+- **消した**　`HostSyntax`（属性の別名・Markdown のタグ）、`HostVocabulary` の `syntax`・`voidElements`、`HostServices#withAttributeAlias`・`withMarkdownTag`・`withVoidElement`、`MarkdownParser#processDocumentOrBlocks` とブロックの機構、`DocumentLoader` の `<include>` の展開と Markdown の下ごしらえ。MOD の `McHostElements` は別名・Markdown のタグ・空要素を置かない（MOD の文書は終了タグを書く。`hud_test` の `<mc-bar/>` と `item_block_test` の `mc-scene` の空白を直した）。MOD の `.md` のページは `DocumentTransform.markdown()` で HTML にする。
+- **費用**　全ての文書の読み込みで走っていた `<include>` と Markdown の正規表現の下ごしらえが無くなり、costGate の `open` の確保が EA を切った A/B で 1.3〜11.5% 減った（`surface_test` −376 KB・`voidwave` −352 KB・`item_block_test` −305 KB）。基準値をその分下げた。
+- **試験**　`DocumentTransformTest`（5）: 通常の読み込みは標準の HTML だけ・公式の Markdown が標準の要素を作り画像がスキームの解決口を通る・変換の連鎖と論理の側で 1 回・失敗で今の文書を保つ・エンジンの源に独自の構文の名前が無い。`ExtensionResourcesTest`（4）: `<img>`・背景・画像の独自要素がビューのスキームを使い他のビューへ漏れない、登録したスキームは他へ回さない、登録の無いスキームが手元のファイルに届かない（POSIX で再現）、名前と重なりの条件。`ApiSampleTest` の見本は `avatar:` のスキームを登録する。
+- **残り**　MOD の `item:` などの資源の解決・書体・画面の変換の台帳の行は公開の口を用意し、MOD の画面が View になる [M6f-7](#m6f-7) へ移した。採寸と描画は [5C](#m6f-5c)。
 
 <a id="m6f-5c"></a>
 

@@ -163,28 +163,22 @@ class EngineContextHostSeamsTest {
         assertEquals("en_us", io.github.bulixengine.common.LocalEnvironment.capture().get("@lang"));
     }
 
-    /** A13 第 4 段: テンプレート構文（属性の別名・Markdown タグ）とタグマクロは面ごと。2 スレッドが同時に自分の面だけを見る。 */
+    /** A13 第 4 段: タグマクロは面ごと。2 スレッドが同時に自分の面だけを見る（属性の別名・Markdown のタグは M6f-5B で消した）。 */
     @Test
-    void syntaxAndTagMacrosDoNotCrossContextsAcrossThreads() throws Exception {
+    void tagMacrosDoNotCrossContextsAcrossThreads() throws Exception {
         EngineContext a = new EngineContext(), b = new EngineContext();
-        a.updateHost(h -> h.withAttributeAlias("a-when", "data-if").withMarkdownTag("a-md")
-                .withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.dom.node.HtmlElement.create("i"))));
-        b.updateHost(h -> h.withAttributeAlias("b-when", "data-if").withMarkdownTag("b-md")
-                .withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.dom.node.HtmlElement.create("b"))));
+        a.updateHost(h -> h.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.dom.node.HtmlElement.create("i"))));
+        b.updateHost(h -> h.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.dom.node.HtmlElement.create("b"))));
         AtomicReference<String> fail = new AtomicReference<>();
         Thread[] ts = new Thread[2];
         for (int t = 0; t < 2; t++) {
             EngineContext mine = t == 0 ? a : b;
-            String my = t == 0 ? "a" : "b", other = t == 0 ? "b" : "a", tag = t == 0 ? "i" : "b";
+            String tag = t == 0 ? "i" : "b";
             ts[t] = new Thread(() -> EngineContext.runWith(mine, () -> {
                 for (int i = 0; i < 3000 && fail.get() == null; i++) {
                     var root = HtmlParser.parse("<div><x-t></x-t></div>");
                     io.github.bulixengine.common.CustomTagExpander.expand(root);
-                    boolean ok = "data-if".equals(io.github.bulixengine.core.dom.node.HostSyntax.canonicalOf(my + "-when"))
-                            && (other + "-when").equals(io.github.bulixengine.core.dom.node.HostSyntax.canonicalOf(other + "-when"))
-                            && io.github.bulixengine.core.dom.node.HostSyntax.isMarkdownTag(my + "-md")
-                            && !io.github.bulixengine.core.dom.node.HostSyntax.isMarkdownTag(other + "-md")
-                            && root.children().get(0).children().size() == 1 && tag.equals(root.children().get(0).children().get(0).tag);
+                    boolean ok = root.children().get(0).children().size() == 1 && tag.equals(root.children().get(0).children().get(0).tag);
                     if (!ok) fail.compareAndSet(null, "混ざった: 反復 " + i);
                 }
             }));
@@ -192,7 +186,9 @@ class EngineContextHostSeamsTest {
         }
         for (Thread t : ts) t.join();
         assertNull(fail.get());
-        assertEquals("a-when", io.github.bulixengine.core.dom.node.HostSyntax.canonicalOf("a-when"), "global には効かない");
+        var root = HtmlParser.parse("<div><x-t></x-t></div>");
+        io.github.bulixengine.common.CustomTagExpander.expand(root);
+        assertEquals("x-t", root.children().get(0).children().get(0).tag, "global には効かない");
     }
 
     /** 番人: 窓口に static の setter と、文脈以外の差し込み口が戻らない。登録表（構文・タグマクロ）にも static の登録口を戻さない。 */
@@ -205,7 +201,7 @@ class EngineContextHostSeamsTest {
             assertEquals(1, src.split("static volatile java.util.function.Supplier<Source>", -1).length - 1, f + ": 文脈の引き口は 1 つだけ");
         }
 
-        for (String f : new String[] {"dom/node/HostSyntax.java", "../common/CustomTagExpander.java"}) {
+        for (String f : new String[] {"../common/CustomTagExpander.java"}) {
             String src = Files.readString(main.resolve(f));
             assertFalse(src.contains("static synchronized void register"), f + " に static の登録口が戻った（HostServices の with… を使う）");
             assertFalse(src.contains("static synchronized void resetToDefaults"), f + " に static の後始末が戻った");

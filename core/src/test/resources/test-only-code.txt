@@ -32,7 +32,6 @@ core/HostServices.java#withParseLimits | HOST | 埋め込み側・道具が呼�
 core/HostServices.java#withPixelSizeFallback | HOST | 埋め込み側・道具が画像の画素数の解決を差し替える口（既定は DEFAULTS が持つ。M6g ①で本番のビューの作成からの書き戻しを消した）
 core/HostServices.java#withReplacedElements | SETUP | テストがホストの要素の表を丸ごと差し替え・空へ戻す口（M9-3C で 1 件足す口は定義を直に足す）
 core/HostServices.java#withReplacedElement | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-core/HostServices.java#withTagMacro | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/box/StyleSource.java#appendAnimating | SETUP | テストが状態を作る・後始末する口
 core/css/ColorParser.java#namedColorCount | PROBE | テストが観測する診断・数・中身
 core/css/ColorParser.java#parseColorSlow | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
@@ -51,8 +50,6 @@ core/dom/node/NodeBuild.java#unlink | SETUP | テストが状態を作る・後�
 core/dom/node/HtmlNode.java#ownerDocumentField | PROBE | テストが観測する診断・数・中身
 core/dom/node/NodeBuild.java#deleteAttribute | SETUP | テストが状態を作る・後始末する口
 core/dom/node/NodeBuild.java#bindDocument | SETUP | テストが状態を作る・後始末する口
-core/dom/node/VoidElements.java#registerHost | SETUP | テストが状態を作る・後始末する口
-core/dom/node/VoidElements.java#resetHost | SETUP | テストが状態を作る・後始末する口
 core/dom/parser/HtmlParser.java#xhtmlToHtml | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/kernel/compiler/BindingPatchTable.java#fieldName | PROBE | テストが観測する診断・数・中身
 core/kernel/compiler/BindingPatchTable.java#hasKey | PROBE | テストが観測する診断・数・中身

@@ -29,19 +29,6 @@ public static final record api.HostGpu$Vulkan implements api.HostGpu
     public long api.HostGpu$Vulkan.instance()
     public long api.HostGpu$Vulkan.physicalDevice()
     public long api.HostGpu$Vulkan.queue()
-public abstract interface api.ImageSource
-    public abstract api.SurfaceImage api.ImageSource.load(java.lang.String)
-public final record api.SurfaceImage
-    public final boolean api.SurfaceImage.equals(java.lang.Object)
-    public final int api.SurfaceImage.hashCode()
-    public final java.lang.String api.SurfaceImage.toString()
-    public float api.SurfaceImage.cssHeight()
-    public float api.SurfaceImage.cssWidth()
-    public int api.SurfaceImage.height()
-    public int api.SurfaceImage.width()
-    public int[] api.SurfaceImage.argb()
-    public api.SurfaceImage(int,int,int[],float,float)
-    public static api.SurfaceImage api.SurfaceImage.of(int,int,int[])
 public final record api.scene3d.Hit3DResult
     public double api.scene3d.Hit3DResult.baryU()
     public double api.scene3d.Hit3DResult.baryV()
@@ -1388,14 +1375,30 @@ public abstract interface extension.Extension
 public abstract interface extension.ExtensionContext
     public abstract extension.AttributeBehaviors extension.ExtensionContext.behaviors()
     public abstract extension.ElementDefinitions extension.ExtensionContext.elements()
+    public abstract extension.ExtensionResources extension.ExtensionContext.resources()
     public abstract extension.ExtensionServices extension.ExtensionContext.services()
     public abstract extension.ExtensionStyles extension.ExtensionContext.styles()
+public abstract interface extension.ExtensionResources
+    public abstract void extension.ExtensionResources.register(java.lang.String,extension.ImageSource)
 public abstract interface extension.ExtensionServices
     public abstract <T> void extension.ExtensionServices.provide(java.lang.Class<T>,T)
 public abstract interface extension.ExtensionStyles
     public abstract void extension.ExtensionStyles.addUserSheet(java.lang.String)
 public abstract interface extension.ImageReference
     public abstract java.lang.String extension.ImageReference.resolve(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
+public abstract interface extension.ImageSource
+    public abstract extension.SurfaceImage extension.ImageSource.load(java.lang.String)
+public final record extension.SurfaceImage
+    public final boolean extension.SurfaceImage.equals(java.lang.Object)
+    public final int extension.SurfaceImage.hashCode()
+    public final java.lang.String extension.SurfaceImage.toString()
+    public float extension.SurfaceImage.cssHeight()
+    public float extension.SurfaceImage.cssWidth()
+    public int extension.SurfaceImage.height()
+    public int extension.SurfaceImage.width()
+    public int[] extension.SurfaceImage.argb()
+    public extension.SurfaceImage(int,int,int[],float,float)
+    public static extension.SurfaceImage extension.SurfaceImage.of(int,int,int[])
 public final class host.BulixEngine implements java.lang.AutoCloseable
     public boolean host.BulixEngine.isClosed()
     public int host.BulixEngine.workerThreads()
@@ -1417,6 +1420,10 @@ public static final enum host.BulixEngine$Target
     public static final host.BulixEngine$Target host.BulixEngine$Target.SOFTWARE
     public static host.BulixEngine$Target host.BulixEngine$Target.valueOf(java.lang.String)
     public static host.BulixEngine$Target[] host.BulixEngine$Target.values()
+public abstract interface host.DocumentTransform
+    public abstract java.lang.String host.DocumentTransform.toHtml(java.lang.String)
+    public default host.DocumentTransform host.DocumentTransform.andThen(host.DocumentTransform)
+    public static host.DocumentTransform host.DocumentTransform.markdown()
 public final record host.EditState
     public boolean host.EditState.backward()
     public boolean host.EditState.composing()
@@ -1434,6 +1441,7 @@ public abstract interface host.ElementHandle
     public abstract long host.ElementHandle.documentGeneration()
 public abstract interface host.EnginePlatform
     public abstract host.EnginePlatform$Engine host.EnginePlatform.createEngine(host.EnginePlatform$EngineSpec,host.BulixEngine)
+    public abstract java.lang.String host.EnginePlatform.markdownToHtml(java.lang.String)
     public abstract void host.EnginePlatform.openWindow(java.lang.String,int,int)
 public abstract static interface host.EnginePlatform$Engine
     public abstract boolean host.EnginePlatform$Engine.isClosed()
@@ -1466,9 +1474,9 @@ public static final record host.EnginePlatform$ViewSpec
     public int host.EnginePlatform$ViewSpec.width()
     public api.GpuApi host.EnginePlatform$ViewSpec.gpuApi()
     public api.HostGpu host.EnginePlatform$ViewSpec.hostGpu()
-    public api.ImageSource host.EnginePlatform$ViewSpec.images()
+    public extension.ImageSource host.EnginePlatform$ViewSpec.images()
     public host.BulixEngine$Target host.EnginePlatform$ViewSpec.target()
-    public host.EnginePlatform$ViewSpec(java.lang.String,int,int,float,int,host.BulixEngine$Target,host.PixelSink,java.util.List<host.ViewFont>,boolean,api.ImageSource,boolean,java.nio.file.Path,api.GpuApi,api.HostGpu,java.util.function.Function<java.lang.String, java.lang.String>,java.util.function.Function<java.lang.String, java.lang.String>,boolean,boolean,boolean,host.ScriptHost,java.util.List<extension.Extension>)
+    public host.EnginePlatform$ViewSpec(java.lang.String,int,int,float,int,host.BulixEngine$Target,host.PixelSink,java.util.List<host.ViewFont>,boolean,extension.ImageSource,boolean,java.nio.file.Path,api.GpuApi,api.HostGpu,java.util.function.Function<java.lang.String, java.lang.String>,java.util.function.Function<java.lang.String, java.lang.String>,boolean,boolean,boolean,host.ScriptHost,java.util.List<extension.Extension>)
     public host.PixelSink host.EnginePlatform$ViewSpec.sink()
     public host.ScriptHost host.EnginePlatform$ViewSpec.scripts()
     public java.lang.String host.EnginePlatform$ViewSpec.html()
@@ -1675,6 +1683,7 @@ public abstract interface host.View extends java.lang.AutoCloseable
     public abstract void host.View.addLifecycleListener(host.ViewLifecycleListener)
     public abstract void host.View.close()
     public abstract void host.View.load(java.lang.String)
+    public abstract void host.View.load(java.lang.String,host.DocumentTransform)
     public abstract void host.View.onNavigate(java.util.function.Consumer<java.lang.String>)
     public abstract void host.View.removeLifecycleListener(host.ViewLifecycleListener)
     public abstract void host.View.requestFrame()
@@ -1695,7 +1704,7 @@ public static final class host.View$Builder
     public host.View$Builder host.View$Builder.hostDevice(api.HostGpu)
     public host.View$Builder host.View$Builder.html(java.lang.String)
     public host.View$Builder host.View$Builder.i18n(java.util.function.Function<java.lang.String, java.lang.String>)
-    public host.View$Builder host.View$Builder.images(api.ImageSource)
+    public host.View$Builder host.View$Builder.images(extension.ImageSource)
     public host.View$Builder host.View$Builder.localImages(java.nio.file.Path)
     public host.View$Builder host.View$Builder.manualTime()
     public host.View$Builder host.View$Builder.resources(java.util.function.Function<java.lang.String, java.lang.String>)
@@ -1741,6 +1750,7 @@ public abstract interface host.ViewInput
 public abstract interface host.ViewLifecycleListener
     public default void host.ViewLifecycleListener.onClosed()
     public default void host.ViewLifecycleListener.onFrame(long,boolean)
+    public default void host.ViewLifecycleListener.onLoadFailed(java.lang.Throwable)
     public default void host.ViewLifecycleListener.onLoaded()
     public default void host.ViewLifecycleListener.onResized(int,int)
 public abstract interface host.ViewState

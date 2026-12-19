@@ -59,7 +59,6 @@ core/css/CssSyntax.java#VALUE_CACHE | PURE_MEMO | 値の文字列 → 字句の�
 core/css/GlyphUnits.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/dom/BindingHooks.java#source | CONTEXT_SEAM | EngineContext が静的初期化で 1 回だけ結ぶ、このスレッドの文脈の翻訳・JSON 解析を引く口（層の逆転）
 core/dom/node/DomUtils.java#innerHtmlParser | HOST_CONFIG | innerHTML の断片の解析器。上位の層（DocumentLoader）が起動のときに 1 回だけ結ぶ
-core/dom/node/HostSyntax.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/dom/parser/CharacterReferences.java#table | IMMUTABLE_TABLE | 名前つき文字参照の表。初めて使うときに 1 回だけ読み込み、その後は読むだけ
 core/dom/parser/HtmlParser.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/layout/LayoutTaskPool.java#CALLER_IN_TASK | THREAD_SCOPE | 並列区間で仕事を取っている呼び出し側の印（スレッドごと）

@@ -828,6 +828,15 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **途中で直したこと**　振る舞いの表の差し替え（同じ要素に 2 つ目の振る舞いを付ける）が古い表を読んで前の振る舞いを消していた（`ElementReactions#slot` が引数の表ではなく要素の今の表を読むように直した）。接続を `live` に入れ忘れて文書の終わりに切断が届かなかった。どちらも `ElementBehaviorLifecycleTest` を書く前に読み直して直した。直列化の空要素は標準だけにした（独自の空要素は `outerHTML` で終了タグを書く。解析だけが文脈の集合を見る）。試験のクラスパスの SPI の宣言（`McTestHostElements`）が :core の全ての試験に Minecraft の語彙と CSS を黙って効かせていた。消した後に落ちた 2 つ（`RealDocumentFramesTest` のゴールデン〈MOD の画面の文書〉・`PaintModelTest` の `--mc-*`）は語彙を明示して入れる形にし、ゴールデンは取り直していない（`costGate` の基準は語彙なしで取ってあり、そのまま通る）。
 - **検証**　`ExtensionRegistrationTest` 8・`ElementBehaviorLifecycleTest` 7・`HostVocabularyTest`・`ApiSampleTest`・`McHostElementsTest`・`:core:test` 全件・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`。
 
+#### M6f-5B　独自構文と資源の解決（2026-12-20 完了）
+
+- **構文は MOD に残さず消した**　MOD とエンジンの文書を全て読み、`mc-if`・`mc-for`・`mc-markdown`・`data-markdown`・`<include>` を使う文書は無く、独自の空要素に頼るのは `hud_test` の `<mc-bar/>` だけだった。MOD の変換を作って持ち越すより、構文そのものを消して文書を標準の書き方（終了タグ）に直した。MOD の `.md` のページだけが Markdown を使い、公開の `DocumentTransform.markdown()` に替えた。
+- **`markdown()` の置き場所**　`extension` に置くと実装（`common`）を参照して `PublicApiLeakTest` に落ちる。読み込みの口なので `host` に置き、起動用の橋 `EnginePlatform#markdownToHtml` から実装を引く。
+- **見つけた穴**　登録の無いスキームの `src`（`foo:bar.png`）は、POSIX では画像の根の下の同名のファイルとして読めた（Windows では `:` がパスに使えず読めない）。`LocalFiles#resolveMedia` が 2 文字以上のスキーム（`file:` を除く）を断るように直し、`ExtensionResourcesTest#unregisteredSchemesNeverReachLocalFiles` が POSIX で再現する。
+- **費用**　全ての読み込みで `<include>` と Markdown の正規表現を文書の全文へ掛けていた。消したら costGate の `open` の確保が EA を切った A/B（HEAD の worktree と交互）で全行減り（−1.3〜−11.5%）、2% を超えて減った 5 行の基準値を差の分だけ下げた。
+- **途中で直したこと**　`EngineSurface` が 600 行を超えたので変換の失敗の扱いを `ViewSetup#transform` へ出した。ワーカー方式の試験で `window()` を論理の側の外から読んでいたので `view.post` の中で読むようにした。`item_block_test` の `<mc-scene …> </mc-scene>` の間の空白が、独自の空要素でなくなって文字の節として残り、ゴールデンが変わった（空白を消して元の絵に戻した）。
+- **検証**　`DocumentTransformTest` 5・`ExtensionResourcesTest` 4・`ApiSampleTest`・`HostVocabularyTest`・`McHostElementsTest`・`:core:test` 全件・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`・ci-linux。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

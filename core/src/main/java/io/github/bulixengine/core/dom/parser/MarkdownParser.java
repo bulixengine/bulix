@@ -1,7 +1,5 @@
 package io.github.bulixengine.core.dom.parser;
 
-import io.github.bulixengine.core.dom.node.HostSyntax;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,12 +20,11 @@ import java.util.regex.Pattern;
  * - 画像・Minecraftアイテム埋め込み: <img src="item:minecraft:diamond" alt="Diamond" />
  * - リンク: <a href="..." onclick="...">...</a>
  * - 水平線: <hr />
+ *
+ * 通常の読み込みと {@code innerHTML} はこの変換を通さない（M6f-5B）。使うのは明示した {@code view.load(source, DocumentTransform.markdown())}
+ * と、それを呼ぶホストだけ。
  */
 public final class MarkdownParser {
-
-    private static final Pattern CLASS_ATTR_PATTERN = Pattern.compile(
-            "(?i)\\bclass\\s*=\\s*([\"'])(.*?)\\1"
-    );
 
     private static final Pattern HEADING_PATTERN = Pattern.compile("^(#{1,6})\\s+(.+?)(?:\\s+#+)?$");
     private static final Pattern HR_PATTERN = Pattern.compile("^(?:\\*\\s*\\*\\s*\\*[\\s*]*|-\\s*-\\s*-[\\s-]*|_\\s*_\\s*_[\\s_]*)$");
@@ -45,221 +42,6 @@ public final class MarkdownParser {
     private static final Pattern ITALIC_AST = Pattern.compile("(?<!\\*)\\*(?!\\*)(.+?)(?<!\\*)\\*(?!\\*)");
 
     private MarkdownParser() {}
-
-    /**
-     * HTML内の <article data-markdown>, <section data-markdown>, <script type="text/markdown">, ホスト宣言の Markdown タグ
-     * または純粋なMarkdownテキスト全体をセマンティックHTML5へ展開する。
-     */
-    public static String processDocumentOrBlocks(String input) {
-        if (input == null || input.isEmpty()) return "";
-        String trimmed = input.trim();
-
-        // ファイル全体がHTMLタグで始まっていない場合は純粋なMarkdownドキュメントとして変換
-        if (looksLikeStandaloneMarkdown(trimmed)) {
-            return "<article class=\"markdown-body\">" + toHtml(trimmed) + "</article>";
-        }
-
-        // C-5 修正: 以前はこの正規表現マッチャがすべての HTML に対して無条件に走っていた。
-        // Markdown ブロックの目印が無ければ入力をそのまま返す。
-        if (!hasMarkdownBlockMarker(input)) return input;
-
-        // HTML内のMarkdownブロック要素を展開（元のclass, style, id等の属性を保持）
-        StringBuilder out = new StringBuilder();
-        int cursor = 0;
-        boolean anyReplaced = false;
-
-        for (MarkdownBlock block = findNextBlock(input, cursor); block != null;
-             block = findNextBlock(input, cursor)) {
-            out.append(input, cursor, block.startIndex);
-            out.append(renderBlock(block));
-            cursor = block.endIndex;
-            anyReplaced = true;
-        }
-
-        if (!anyReplaced) return input;
-        out.append(input, cursor, input.length());
-        return out.toString();
-    }
-
-    /** Markdown ブロックである目印。1 つも無ければブロック探索自体を省略できる。 */
-    private static boolean hasMarkdownBlockMarker(String input) {
-        String lower = input.toLowerCase(Locale.ROOT);
-        return lower.contains("data-markdown") || lower.contains("text/markdown") || containsHostMarkdownTag(lower);
-    }
-
-    private static boolean containsHostMarkdownTag(String lower) {
-        for (String t : HostSyntax.markdownTags()) if (lower.contains(t)) return true;
-        return false;
-    }
-
-    /** 展開対象になり得る標準のタグ。ホスト宣言のタグ（{@link HostSyntax#markdownTags()}）も対象になる。 */
-    private static final String[] MD_BLOCK_TAGS = {"article", "section", "div", "script"};
-
-    /** 見つかった Markdown ブロック 1 つ。 */
-    private record MarkdownBlock(String tag, String rawAttrs, String body, int startIndex, int endIndex) {}
-
-    /**
-     * {@code from} 以降にある最初の Markdown ブロックを探す。
-     *
-     * 以前は {@code <(tag)([^>]*)>(.*?)</>} という正規表現だったため、
-     * 同じタグが入れ子になっていると閉じタグを取り違えていた。ここでは開始タグを走査して
-     * 同名タグの深さを数えながら対応する閉じタグを見つける。
-     */
-    private static MarkdownBlock findNextBlock(String input, int from) {
-        int i = from;
-        while (i < input.length()) {
-            int lt = input.indexOf('<', i);
-            if (lt < 0) return null;
-
-            String matchedTag = matchTagNameAt(input, lt);
-            if (matchedTag == null) {
-                i = lt + 1;
-                continue;
-            }
-
-            int attrsEnd = findTagEnd(input, lt);
-            if (attrsEnd < 0) return null;
-
-            String rawAttrs = input.substring(lt + 1 + matchedTag.length(), attrsEnd);
-            boolean selfClosing = rawAttrs.trim().endsWith("/");
-            String lowerAttrs = rawAttrs.toLowerCase(Locale.ROOT);
-
-            boolean isMdBlock = !selfClosing && (HostSyntax.isMarkdownTag(matchedTag)
-                    || lowerAttrs.contains("data-markdown")
-                    || lowerAttrs.contains("text/markdown"));
-            if (!isMdBlock) {
-                i = attrsEnd + 1;
-                continue;
-            }
-
-            int bodyStart = attrsEnd + 1;
-            int bodyEnd = findMatchingClose(input, matchedTag, bodyStart);
-            if (bodyEnd < 0) {
-                i = attrsEnd + 1;
-                continue;
-            }
-
-            int blockEnd = bodyEnd + matchedTag.length() + 3; // "</" + tag + ">"
-            return new MarkdownBlock(matchedTag, rawAttrs, input.substring(bodyStart, bodyEnd), lt,
-                    Math.min(blockEnd, input.length()));
-        }
-        return null;
-    }
-
-    /** 位置 lt の "<" が MD_BLOCK_TAGS のいずれかの開始タグなら、そのタグ名を返す。 */
-    private static String matchTagNameAt(String input, int lt) {
-        String t = matchTagNameIn(MD_BLOCK_TAGS, input, lt);
-        if (t != null) return t;
-        for (String tag : HostSyntax.markdownTags()) {
-            t = matchTagNameIn(new String[] {tag}, input, lt);
-            if (t != null) return t;
-        }
-        return null;
-    }
-
-    private static String matchTagNameIn(String[] tags, String input, int lt) {
-        for (String tag : tags) {
-            int nameEnd = lt + 1 + tag.length();
-            if (nameEnd > input.length()) continue;
-            if (!input.regionMatches(true, lt + 1, tag, 0, tag.length())) continue;
-            if (nameEnd == input.length()) continue;
-            char after = input.charAt(nameEnd);
-            if (Character.isWhitespace(after) || after == '>' || after == '/') return tag;
-        }
-        return null;
-    }
-
-    /** 開始タグの ">" の位置。引用符の中の ">" は数えない。 */
-    private static int findTagEnd(String input, int lt) {
-        int i = lt + 1;
-        while (i < input.length()) {
-            char c = input.charAt(i);
-            if (c == '"' || c == '\'') {
-                int close = input.indexOf(c, i + 1);
-                if (close < 0) return -1;
-                i = close + 1;
-                continue;
-            }
-            if (c == '>') return i;
-            i++;
-        }
-        return -1;
-    }
-
-    /** 同名タグの入れ子を数えて、対応する閉じタグの "<" の位置を返す。 */
-    private static int findMatchingClose(String input, String tag, int from) {
-        int depth = 1;
-        int i = from;
-        String open = "<" + tag;
-        String close = "</" + tag;
-
-        while (i < input.length()) {
-            int nextOpen = indexOfTag(input, open, i);
-            int nextClose = indexOfTag(input, close, i);
-            if (nextClose < 0) return -1;
-
-            if (nextOpen >= 0 && nextOpen < nextClose) {
-                depth++;
-                i = nextOpen + open.length();
-            } else {
-                depth--;
-                if (depth == 0) return nextClose;
-                i = nextClose + close.length();
-            }
-        }
-        return -1;
-    }
-
-    /** タグ名の直後が区切り文字である出現位置だけを探す（article と articles を区別する）。 */
-    private static int indexOfTag(String input, String needle, int from) {
-        int i = from;
-        while (i < input.length()) {
-            int found = input.toLowerCase(Locale.ROOT).indexOf(needle, i);
-            if (found < 0) return -1;
-            int after = found + needle.length();
-            if (after >= input.length()) return -1;
-            char c = input.charAt(after);
-            if (Character.isWhitespace(c) || c == '>' || c == '/') return found;
-            i = found + 1;
-        }
-        return -1;
-    }
-
-    /** ブロックを Markdown として展開した HTML に変換する。 */
-    private static String renderBlock(MarkdownBlock block) {
-        String outTag = (HostSyntax.isMarkdownTag(block.tag) || "script".equals(block.tag)) ? "article" : block.tag;
-        String cleanedAttrs = block.rawAttrs
-                .replaceAll("(?i)\\bdata-markdown(?:\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s>]+))?", "")
-                .replaceAll("(?i)\\btype\\s*=\\s*[\"']text/markdown[\"']", "")
-                .trim();
-
-        Matcher cm = CLASS_ATTR_PATTERN.matcher(cleanedAttrs);
-        if (cm.find()) {
-            String existingClasses = cm.group(2).trim();
-            String mergedClasses = existingClasses.contains("markdown-body")
-                    ? existingClasses
-                    : (existingClasses + " markdown-body").trim();
-            cleanedAttrs = cm.replaceFirst("class=\"" + Matcher.quoteReplacement(mergedClasses) + "\"");
-        } else {
-            cleanedAttrs = ("class=\"markdown-body\" " + cleanedAttrs).trim();
-        }
-
-        String openTag = "<" + outTag + (cleanedAttrs.isEmpty() ? "" : " " + cleanedAttrs) + ">";
-        return openTag + toHtml(dedent(block.body)) + "</" + outTag + ">";
-    }
-
-    private static boolean looksLikeStandaloneMarkdown(String trimmed) {
-        if (trimmed.isEmpty()) return false;
-        String lower = trimmed.toLowerCase(Locale.ROOT);
-        if (lower.startsWith("<!doctype") || lower.startsWith("<html") || lower.startsWith("<head")
-                || lower.startsWith("<body") || lower.startsWith("<div") || lower.startsWith("<main")
-                || lower.startsWith("<section") || lower.startsWith("<article") || lower.startsWith("<form")
-                || lower.startsWith("<style") || lower.startsWith("<link")) {
-            return false;
-        }
-        return trimmed.startsWith("#") || trimmed.startsWith("> ") || trimmed.startsWith("- ")
-                || trimmed.startsWith("* ") || trimmed.startsWith("```") || trimmed.startsWith("|");
-    }
 
     /**
      * Markdown文字列をW3C標準セマンティックHTML5フラグメントに変換する。
@@ -567,29 +349,6 @@ public final class MarkdownParser {
             s = s.replace("\u0001CODE_" + idx + "\u0001", codeSnippets.get(idx));
         }
         return s;
-    }
-
-    private static String dedent(String raw) {
-        if (raw == null || raw.isEmpty()) return "";
-        String[] lines = raw.replace("\r\n", "\n").split("\n", -1);
-        int minIndent = Integer.MAX_VALUE;
-        for (String line : lines) {
-            if (line.trim().isEmpty()) continue;
-            int indent = 0;
-            while (indent < line.length() && (line.charAt(indent) == ' ' || line.charAt(indent) == '\t')) {
-                indent++;
-            }
-            minIndent = Math.min(minIndent, indent);
-        }
-        if (minIndent == Integer.MAX_VALUE || minIndent == 0) return raw;
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < lines.length; i++) {
-            String l = lines[i];
-            if (l.length() >= minIndent) sb.append(l.substring(minIndent));
-            else sb.append(l.trim());
-            if (i + 1 < lines.length) sb.append('\n');
-        }
-        return sb.toString();
     }
 
     private static String escapeHtml(String s) {

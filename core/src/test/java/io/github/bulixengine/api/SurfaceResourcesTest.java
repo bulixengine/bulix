@@ -1,5 +1,6 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.extension.SurfaceImage;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewFont;

@@ -3,7 +3,6 @@ package io.github.bulixengine.core.dom;
 import static io.github.bulixengine.core.dom.Bindings.FOR_EXPR_PATTERN;
 import static io.github.bulixengine.core.dom.Bindings.splitI18n;
 
-import io.github.bulixengine.core.dom.node.HostSyntax;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import java.util.Collections;
 import java.util.HashSet;
@@ -78,7 +77,7 @@ public final class TemplateDeps {
             addPlaceholderDeps(value, out);
             if (value == null) continue;
 
-            switch (HostSyntax.canonicalOf(name)) {
+            switch (name) {
                 case "data-i18n", "data-i18n-placeholder", "data-i18n-title" -> out.add(ALWAYS);
                 case "data-model", "data-list" -> addKey(value.trim(), out);
                 case "data-bind" -> {

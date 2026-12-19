@@ -165,7 +165,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     private static EngineSurface create(EnginePlatform.ViewSpec s, EngineRuntime engine, EngineContext context, WebFonts registry,
                                         ExtensionInstaller.Installed extensions) {
         FontResolver fonts = ViewSetup.fonts(s, registry);
-        ImageProvider images = ViewSetup.images(s, engine.videoDecoder());
+        ImageProvider images = ViewSetup.images(s, engine.videoDecoder(), extensions);
         GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
         ViewSetup.BackendFactory f = ViewSetup.backends(s, fonts, images, gpuProvider, engine.devices());
         RenderBackend backend = f.create(s.width(), s.height(), s.devicePixelRatio());
@@ -504,15 +504,28 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     @Override
     public void load(String html) {
         Objects.requireNonNull(html, "html");
+        offer(() -> view.post(() -> replace(html)));
+    }
+
+    @Override
+    public void load(String source, io.github.bulixengine.host.DocumentTransform transform) {
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(transform, "transform");
         offer(() -> view.post(() -> {
-            if (closed.get()) return;
-            webFonts.close(); // 前の文書の @font-face を終える（読み直す出所も。登録簿は次の文書が使う）
-            view.replaceDocument(html); // 前の文書のタイマー・rAF・購読・補間・要素の状態はビューの核が捨てる
-            documentReady();
-            store.markAllDirty();
-            store.syncToDom();
-            for (ViewLifecycleListener l : listeners) l.onLoaded();
+            String html = closed.get() ? null : ViewSetup.transform(source, transform, listeners); // 失敗なら今の文書を保つ（M6f-5B）
+            if (html != null) replace(html);
         }));
+    }
+
+    /** 文書を替える（論理の側）。 */
+    private void replace(String html) {
+        if (closed.get()) return;
+        webFonts.close(); // 前の文書の @font-face を終える（読み直す出所も。登録簿は次の文書が使う）
+        view.replaceDocument(html); // 前の文書のタイマー・rAF・購読・補間・要素の状態はビューの核が捨てる
+        documentReady();
+        store.markAllDirty();
+        store.syncToDom();
+        for (ViewLifecycleListener l : listeners) l.onLoaded();
     }
 
     @Override public void requestFrame() { offer(view::invalidate); }

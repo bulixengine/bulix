@@ -19,4 +19,8 @@ public interface ExtensionContext {
 
     /** ビューの利用者と振る舞いへ渡すホストの値（{@code view.extensions().require(type)} で引く）。 */
     ExtensionServices services();
+
+    /** 独自の URL のスキームの資源（{@code item:…} の画像ほか）の解決。 */
+    @ApiStatus.AvailableSince("2.0")
+    ExtensionResources resources();
 }
