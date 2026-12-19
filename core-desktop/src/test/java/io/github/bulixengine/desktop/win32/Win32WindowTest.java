@@ -213,6 +213,9 @@ class Win32WindowTest {
         try (Win32Window w = system.open(WindowSpec.of("test", 80, 40).visible(true).render(WindowSpec.Render.SOFTWARE), events)) {
             self[0] = w;
             system.pollEvents();
+            // メニューのループは手前の窓でだけ動く（手前に無い窓へ SC_KEYMENU を送ると、拍の来ないまま押されるまで待つ）。Windows は裏の
+            // プロセス（Gradle の試験の JVM）が窓を手前に出すのを断ることがあるので、出せなければ前提が満たせないとして飛ばす
+            assumeTrue(bringToFront(w.handle()), "窓を手前に出せない（裏のプロセスからは OS が断る。手前で回す環境でだけ確かめる）");
             long start = System.nanoTime();
             w.post(Win32.WM_SYSCOMMAND, Win32.SC_KEYMENU, 0);
             system.pollEvents();
@@ -224,6 +227,24 @@ class Win32WindowTest {
                 system.pollEvents();
             }
             assertEquals(after, pulses[0], "ループを出たら拍を止める");
+        }
+    }
+
+    private static final java.lang.foreign.SymbolLookup USER32 =
+            java.lang.foreign.SymbolLookup.libraryLookup("user32", java.lang.foreign.Arena.global());
+    private static final java.lang.invoke.MethodHandle SET_FOREGROUND = java.lang.foreign.Linker.nativeLinker().downcallHandle(
+            USER32.find("SetForegroundWindow").orElseThrow(),
+            java.lang.foreign.FunctionDescriptor.of(java.lang.foreign.ValueLayout.JAVA_INT, java.lang.foreign.ValueLayout.JAVA_LONG));
+    private static final java.lang.invoke.MethodHandle GET_FOREGROUND = java.lang.foreign.Linker.nativeLinker().downcallHandle(
+            USER32.find("GetForegroundWindow").orElseThrow(), java.lang.foreign.FunctionDescriptor.of(java.lang.foreign.ValueLayout.JAVA_LONG));
+
+    /** 窓を手前に出すよう頼み、手前に来たか（試験だけ）。 */
+    private static boolean bringToFront(long hwnd) {
+        try {
+            int ignored = (int) SET_FOREGROUND.invokeExact(hwnd);
+            return (long) GET_FOREGROUND.invokeExact() == hwnd;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
         }
     }
 
