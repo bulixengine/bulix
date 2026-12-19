@@ -149,6 +149,9 @@ final class Baselines {
                 LayoutFragment ch = c.frags[i];
                 if (ch.collapseThrough || renderedLegend(box, ch)) continue;
                 float b = first ? ch.firstBaseline : ch.lastBaseline;
+                // 最後の組では、ブロック水準のスクロールコンテナの子は中身の行に依らず下の margin の縁（inline-block 自身がスクロールコンテナの
+                // ときと同じ規則を子へ。直交する子は従来どおり飛ぶ。Blink・Gecko と同じ。M8-16 ⑮。WPT CSS2/linebox の baseline-block-with-overflow-001）
+                if (!first && scrollerEdge(box, ch)) b = ch.height + ch.bottomPos - ch.bottomNeg;
                 if (!Float.isNaN(b)) {
                     return pack(insetTop + flow.y(k, i) + b, ch.box == null ? central : (ch.baselineKinds & bit) != 0);
                 }
@@ -167,6 +170,12 @@ final class Baselines {
 
     private static long pack(float b, boolean central) {
         return (Float.floatToRawIntBits(b) & 0xFFFFFFFFL) | (central ? 1L << 32 : 0);
+    }
+
+    /** 子 {@code ch} が、最後の組で下の margin の縁をベースラインにする、親 {@code parent} と直交しないスクロールコンテナか。 */
+    private static boolean scrollerEdge(BoxNode parent, LayoutFragment ch) {
+        return parent != null && ch.box != null && ch.box.style.facts.scrollContainer
+                && !WritingModes.orthogonal(WritingModes.flowOf(parent.style.inherited.writingMode), WritingModes.flowOf(ch.box.style.inherited.writingMode));
     }
 
     /** fieldset の legend は枠線の上に描く見出しで、fieldset のベースラインにならない（HTML §15.3.13）。 */
