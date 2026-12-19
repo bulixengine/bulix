@@ -3,7 +3,7 @@ package io.github.bulixengine.host;
 
 import io.github.bulixengine.api.GpuApi;
 import io.github.bulixengine.api.HostGpu;
-import io.github.bulixengine.api.ImageSource;
+import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.web.Window;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -140,6 +140,14 @@ public interface View extends AutoCloseable {
      * 文書へ当て直される。
      */
     void load(String html);
+
+    /**
+     * 独自の構文で書いた {@code source} を、解析の前に {@code transform} で標準の HTML へ直してから {@link #load(String)} と同じに差し替える
+     * （Markdown は {@link DocumentTransform#markdown()}）。変換は論理の側で 1 回呼ぶ。変換が例外を投げるか {@code null} を返すと、今の文書を
+     * 保ち {@link ViewLifecycleListener#onLoadFailed} へ知らせる。通常の {@link #load(String)}・{@code innerHTML} は独自の構文を解かない。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    void load(String source, DocumentTransform transform);
 
     /** 変化が無くても次のフレームで描き直す（ホストの事情。どのスレッドからでもよい）。 */
     void requestFrame();

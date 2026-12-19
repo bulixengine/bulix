@@ -35,6 +35,11 @@ public final class EngineRuntime implements EnginePlatform.Engine {
         public void openWindow(String html, int width, int height) {
             StandaloneViewer.show(html, width, height, view -> {});
         }
+
+        @Override
+        public String markdownToHtml(String markdown) {
+            return io.github.bulixengine.core.dom.parser.MarkdownParser.toHtml(markdown);
+        }
     }
 
     private final BulixEngine owner;

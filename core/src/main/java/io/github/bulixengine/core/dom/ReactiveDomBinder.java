@@ -9,7 +9,6 @@ import static io.github.bulixengine.core.dom.Bindings.resolve;
 import static io.github.bulixengine.core.dom.Bindings.uniquifyIds;
 
 import io.github.bulixengine.core.dom.node.DomUtils;
-import io.github.bulixengine.core.dom.node.HostSyntax;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.InlineStyleOverlay;
 import io.github.bulixengine.core.kernel.compiler.BindingPatchTable;
@@ -311,7 +310,7 @@ public final class ReactiveDomBinder {
 
     private boolean applyConditionalVisibility(HtmlNode vNode, Map<String, String> scopeData) {
         boolean changed = false;
-        String ifExpr = HostSyntax.attr(vNode, "data-if");
+        String ifExpr = vNode.getAttribute("data-if");
         if (ifExpr != null && !ifExpr.isBlank()) {
             Boolean evalResult = evaluateCondition(ifExpr.trim(), scopeData);
             if (evalResult != null) {
@@ -376,7 +375,7 @@ public final class ReactiveDomBinder {
         if (vNode.hasAttribute("data-list")) {
             listKey = vNode.getAttribute("data-list").trim();
         } else {
-            String forAttr = HostSyntax.attr(vNode, "data-for");
+            String forAttr = vNode.getAttribute("data-for");
             if (forAttr != null && !forAttr.isBlank()) {
                 Matcher fm = FOR_EXPR_PATTERN.matcher(forAttr.trim());
                 if (fm.matches()) {

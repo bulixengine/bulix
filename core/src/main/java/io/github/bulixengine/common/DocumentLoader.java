@@ -4,7 +4,6 @@ import io.github.bulixengine.core.css.CssParser;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.parser.HtmlParser;
-import io.github.bulixengine.core.dom.parser.MarkdownParser;
 import io.github.bulixengine.core.dom.node.NodeType;
 import org.jetbrains.annotations.ApiStatus;
 import org.slf4j.Logger;
@@ -15,25 +14,22 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.function.BiFunction;
 import java.util.function.Function;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 文書の読み込み（HTML/Markdown のパース・スタイルシート構築・外部CSS収集）。
+ * 文書の読み込み（HTML の解析・スタイルシートの構築・外部の CSS の収集）。
  */
 @ApiStatus.Internal
 public class DocumentLoader {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DocumentLoader.class);
 
-    private static final Pattern INCLUDE_PATTERN = Pattern.compile("(?is)<include\\b[^>]*\\bsrc=[\"']([^\"']+)[\"'][^>]*(?:/>|>\\s*</include>)");
-
     /**
-     * innerHTML 相当のフラグメント解析（引数は HTML と文脈の要素のタグ）。
-     * Markdown は文字列段階、カスタムタグはパース後の DOM 段階で展開する。
+     * innerHTML 相当のフラグメント解析（引数は HTML と文脈の要素のタグ）。標準の断片の解析の後に、ビューの拡張の独自要素を DOM の段で展開する
+     * （独自の構文は解析しない。M6f-5B）。
      */
     public static final BiFunction<String, String, HtmlNode> INNER_HTML_PARSER = (html, contextTag) -> {
-        HtmlNode root = HtmlParser.parseFragment(MarkdownParser.processDocumentOrBlocks(html), contextTag);
+        HtmlNode root = HtmlParser.parseFragment(html, contextTag);
         CustomTagExpander.expand(root);
         return root;
     };
@@ -205,25 +201,6 @@ public class DocumentLoader {
         return sheet;
     }
 
-    public static String resolveIncludes(String html, int depth) {
-        if (html == null || depth > 5 || !html.contains("<include")) return html;
-        Matcher incM = INCLUDE_PATTERN.matcher(html);
-        StringBuilder sb = new StringBuilder();
-        boolean found = false;
-        while (incM.find()) {
-            found = true;
-            String src = incM.group(1);
-            Function<String, String> res = effectiveResourceTextResolver();
-            String loaded = res != null ? res.apply(src) : "";
-            if (loaded != null && src.toLowerCase().endsWith(".md")) {
-                loaded = MarkdownParser.toHtml(loaded);
-            }
-            incM.appendReplacement(sb, Matcher.quoteReplacement(loaded != null ? loaded : ""));
-        }
-        incM.appendTail(sb);
-        return found ? resolveIncludes(sb.toString(), depth + 1) : html;
-    }
-
     public static Document parseDocument(String html, String externalCss, int rootW, int rootH) {
         HtmlParser.DocumentParse parse = startDocument(html);
         while (parse.nextScript() != null) { } // スクリプトを動かさない解析
@@ -231,15 +208,12 @@ public class DocumentLoader {
     }
 
     /**
-     * 文書の解析を始める（取り込みと Markdown の前処理の後。{@code script} の終わりごとに止めながら進める。M6f-3C）。組み終えた木（または
-     * スクリプトの前までの木）は {@link #finishDocument} でシートと組みにする。
+     * 文書の解析を始める（{@code script} の終わりごとに止めながら進める。M6f-3C）。組み終えた木（またはスクリプトの前までの木）は
+     * {@link #finishDocument} でシートと組みにする。入力は標準の HTML としてそのまま解析する: {@code <include>} の取り込みと Markdown の
+     * 前処理は M6f-5B で消した（独自の構文は {@code view.load(source, transform)} の解析前の変換だけが直す）。長さでの黙った切り捨ては
+     * しない（上限は ParseLimits のトークン数・深さ）。
      */
     public static HtmlParser.DocumentParse startDocument(String html) {
-        if (html != null) {
-            html = resolveIncludes(html, 0);
-            html = MarkdownParser.processDocumentOrBlocks(html);
-            // 長さでの黙った切り捨ては行わない（タグ途中で切れて欠落する）。上限は ParseLimits（トークン数・深さ）に一本化する。
-        }
         return HtmlParser.startDocument(html == null ? "" : html);
     }
 

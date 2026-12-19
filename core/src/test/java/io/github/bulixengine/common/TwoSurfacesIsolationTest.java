@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * A13 の通し検証: ホストの差し込み（タグマクロ・属性の別名・解析の上限）が違う 2 つの面を、同じスレッドで交互に・別のスレッドで同時に
+ * A13 の通し検証: ホストの差し込み（タグマクロ・解析の上限）が違う 2 つの面を、同じスレッドで交互に・別のスレッドで同時に
  * 描いても、毎フレームの全画素が、その面を 1 つだけで描いたときと一致する（面の間で状態が漏れない）。
  */
 class TwoSurfacesIsolationTest {
@@ -28,14 +28,14 @@ class TwoSurfacesIsolationTest {
             + "<div id=\"flag\" data-iso=\"1\" style=\"width:30px;height:10px;background:#444\"></div>"
             + "<p id=\"t\" style=\"color:#fff;font-size:12px;margin:4px\">0</p></body>";
 
-    /** 面ごとに違う差し込み: {@code <x-card>} の展開結果（色）・属性の別名・解析の上限。 */
+    /** 面ごとに違う差し込み: {@code <x-card>} の展開結果（色）・解析の上限。 */
     private static EngineContext surface(String color, int maxTokens) {
         EngineContext c = new EngineContext();
         c.updateHost(h -> h.withTagMacro("x-card", src -> {
             HtmlElement d = HtmlElement.create("div");
             NodeBuild.putAttribute(d, "style", "width:80px;height:40px;background:" + color);
             return List.of(d);
-        }).withAttributeAlias("data-iso", "data-if").withParseLimits(new ParseLimits(maxTokens, 256, false)));
+        }).withParseLimits(new ParseLimits(maxTokens, 256, false)));
         return c;
     }
 

@@ -17,9 +17,11 @@ import io.github.bulixengine.extension.ElementSpec;
 import io.github.bulixengine.extension.ElementTemplate;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.extension.ExtensionContext;
+import io.github.bulixengine.extension.ExtensionResources;
 import io.github.bulixengine.extension.ExtensionServices;
 import io.github.bulixengine.extension.ExtensionStyles;
 import io.github.bulixengine.extension.ImageReference;
+import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.host.ViewExtensions;
 import io.github.bulixengine.web.Element;
 import java.util.ArrayList;
@@ -47,16 +49,32 @@ public final class ExtensionInstaller {
     private static final Set<String> RESERVED = Set.of("annotation-xml", "color-profile", "font-face", "font-face-src", "font-face-uri",
             "font-face-format", "font-face-name", "missing-glyph");
 
+    /** エンジンが自分で読むスキーム（拡張は登録できない）。 */
+    private static final Set<String> STANDARD_SCHEMES = Set.of("http", "https", "data", "file", "classpath", "blob", "about",
+            "javascript", "ftp", "ws", "wss", "jar");
+
     /**
-     * 入れた結果: ホストの語彙に拡張の登録を重ねた語彙と、ビューの読み口（{@link ViewExtensions}）。
+     * 入れた結果: ホストの語彙に拡張の登録を重ねた語彙と、スキームの画像の解決（小文字のスキーム → 口。M6f-5B）、ビューの読み口
+     * （{@link ViewExtensions}）。
      */
-    public record Installed(HostVocabulary vocabulary, List<Extension> installed, Map<Class<?>, Object> services)
-            implements ViewExtensions {
-        public static final Installed NONE = new Installed(HostVocabulary.EMPTY, List.of(), Map.of());
+    public record Installed(HostVocabulary vocabulary, List<Extension> installed, Map<Class<?>, Object> services,
+                            Map<String, ImageSource> images) implements ViewExtensions {
+        public static final Installed NONE = new Installed(HostVocabulary.EMPTY, List.of(), Map.of(), Map.of());
 
         public Installed {
             installed = List.copyOf(installed);
             services = Map.copyOf(services);
+            images = Map.copyOf(images);
+        }
+
+        /**
+         * {@code src} のスキームを拡張が登録していればその口（無ければ null）。{@code src} の先頭の {@code 英字 [英数字+-.]* :} をスキームとみる
+         * （1 文字は Windows の駆動の名前とみて外す）。
+         */
+        public ImageSource imageFor(String src) {
+            if (images.isEmpty() || src == null) return null;
+            String scheme = schemeOf(src);
+            return scheme == null ? null : images.get(scheme);
         }
 
         @Override
@@ -70,7 +88,7 @@ public final class ExtensionInstaller {
     /** {@code extensions} を入れる順に入れ、ホストの語彙 {@code base} に重ねる。重なりや拡張の例外ならそのまま投げる（何も残さない）。 */
     public static Installed install(List<Extension> extensions, HostVocabulary base) {
         Objects.requireNonNull(base, "base");
-        if (extensions.isEmpty()) return new Installed(base, List.of(), Map.of());
+        if (extensions.isEmpty()) return new Installed(base, List.of(), Map.of(), Map.of());
         Staging st = new Staging(base);
         for (Extension e : extensions) {
             Context ctx = new Context(st, Objects.requireNonNull(e, "extension"));
@@ -83,7 +101,7 @@ public final class ExtensionInstaller {
                 if (!s.registered) throw new IllegalStateException(ctx.name + " が define(\"" + s.tag + "\") を register() していない");
             }
         }
-        return new Installed(st.build(), extensions, st.services);
+        return new Installed(st.build(), extensions, st.services, st.images);
     }
 
     /** 拡張の名前（重なりの知らせ）。 */
@@ -102,6 +120,8 @@ public final class ExtensionInstaller {
         final Map<String, ElementReactions.Binding> byAttribute = new LinkedHashMap<>();
         final Map<Class<?>, Object> services = new LinkedHashMap<>();
         final Map<Class<?>, String> serviceOrigins = new LinkedHashMap<>();
+        final Map<String, ImageSource> images = new LinkedHashMap<>();
+        final Map<String, String> imageOrigins = new LinkedHashMap<>();
         final StringBuilder sheets = new StringBuilder();
 
         Staging(HostVocabulary base) {
@@ -124,7 +144,8 @@ public final class ExtensionInstaller {
     }
 
     /** 1 つの拡張の {@code install} に渡す口。 */
-    private static final class Context implements ExtensionContext, ElementDefinitions, AttributeBehaviors, ExtensionStyles, ExtensionServices {
+    private static final class Context implements ExtensionContext, ElementDefinitions, AttributeBehaviors, ExtensionStyles, ExtensionServices,
+            ExtensionResources {
         final Staging st;
         final String name;
         final List<Spec> open = new ArrayList<>();
@@ -143,6 +164,22 @@ public final class ExtensionInstaller {
         @Override public AttributeBehaviors behaviors() { live(); return this; }
         @Override public ExtensionStyles styles() { live(); return this; }
         @Override public ExtensionServices services() { live(); return this; }
+        @Override public ExtensionResources resources() { live(); return this; }
+
+        @Override
+        public void register(String scheme, ImageSource source) {
+            live();
+            Objects.requireNonNull(source, "source");
+            String s = Objects.requireNonNull(scheme, "scheme").toLowerCase(Locale.ROOT);
+            if (!validScheme(s) || s.length() < 2) {
+                throw new IllegalArgumentException(name + ": スキームの名前は英字で始まり英数字と + - . だけ（2 文字以上）: " + scheme);
+            }
+            if (STANDARD_SCHEMES.contains(s)) throw new IllegalArgumentException(name + ": エンジンが読むスキーム " + s + " は登録できない");
+            String prior = st.imageOrigins.get(s);
+            if (prior != null) throw conflict("スキーム " + s, prior, name);
+            st.images.put(s, source);
+            st.imageOrigins.put(s, name);
+        }
 
         @Override
         public ElementSpec define(String tag) {
@@ -203,6 +240,24 @@ public final class ExtensionInstaller {
             if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.' || c == '_')) return false;
         }
         return true;
+    }
+
+    /** URL のスキームの形（RFC 3986 §3.1。小文字にした後）。 */
+    static boolean validScheme(String s) {
+        if (s.isEmpty() || s.charAt(0) < 'a' || s.charAt(0) > 'z') return false;
+        for (int i = 1; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.')) return false;
+        }
+        return true;
+    }
+
+    /** {@code src} の先頭のスキーム（小文字。2 文字以上。無ければ null）。 */
+    static String schemeOf(String src) {
+        int colon = src.indexOf(':');
+        if (colon < 2) return null;
+        String s = src.substring(0, colon).toLowerCase(Locale.ROOT);
+        return validScheme(s) ? s : null;
     }
 
     private static IllegalStateException conflict(String what, String prior, String now) {

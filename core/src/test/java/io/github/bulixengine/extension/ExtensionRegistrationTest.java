@@ -244,7 +244,7 @@ class ExtensionRegistrationTest {
         try (View v = BulixEngine.html(html).size(40, 40).clearColor(WHITE).extension(avatars)
                 .images(src -> {
                     asked.add(src);
-                    return src.equals("avatar:bob") ? io.github.bulixengine.api.SurfaceImage.of(16, 16, red) : null;
+                    return src.equals("avatar:bob") ? io.github.bulixengine.extension.SurfaceImage.of(16, 16, red) : null;
                 })
                 .build()) {
             v.frame(0, true);

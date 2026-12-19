@@ -9,6 +9,11 @@ public interface ViewLifecycleListener {
 
     /** 文書を（再）読み込みした直後（最初の読み込みは {@code addLifecycleListener} の前に終わっているので来ない）。 */
     default void onLoaded() {}
+    /**
+     * {@link View#load(String, DocumentTransform)} の変換が失敗し、文書を替えなかった（{@code error} は変換が投げた例外。論理の側で呼ぶ）。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    default void onLoadFailed(Throwable error) {}
 
     /** {@link View#frame} が 1 回終わった。{@code drew} は描いたか。 */
     default void onFrame(long nowMs, boolean drew) {}

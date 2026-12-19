@@ -65,7 +65,6 @@ public record HostServices(
                 io.github.bulixengine.core.dom.parser.HtmlParser.Source,
                 io.github.bulixengine.core.css.GlyphUnits.Source,
                 io.github.bulixengine.core.dom.node.ElementRegistry.Source,
-                io.github.bulixengine.core.dom.node.HostSyntax.Source,
                 io.github.bulixengine.core.raster.ImageDecoder.Source {
 
     /** 何も差し込んでいない既定（翻訳はキーのまま・ほかは無し）。 */
@@ -158,21 +157,9 @@ public record HostServices(
         return vocabulary.elements();
     }
 
-    /** 属性の別名・Markdown ブロックのタグ（{@link io.github.bulixengine.core.dom.node.HostSyntax} が引く）。 */
-    @Override
-    public io.github.bulixengine.core.dom.node.HostSyntax.Extras syntaxExtras() {
-        return vocabulary.syntax();
-    }
-
     /** 展開の規則（{@code CustomTagExpander} が引く）。 */
     public Map<String, io.github.bulixengine.core.dom.node.TagMacro> tagMacros() {
         return vocabulary.tagMacros();
-    }
-
-    /** 独自の空要素（解析器が引く）。 */
-    @Override
-    public java.util.Set<String> hostVoidElements() {
-        return vocabulary.voidElements();
     }
 
     public HostServices withLocalEnvBase(java.util.function.Supplier<Map<String, String>> v) {
@@ -203,21 +190,6 @@ public record HostServices(
     public HostServices withTagMacro(String tag, io.github.bulixengine.core.dom.node.TagMacro macro) {
         if (tag == null || tag.isEmpty() || macro == null) throw new IllegalArgumentException("tag/macro");
         return withVocabulary(vocabulary.withTagMacro(tag, macro));
-    }
-
-    /** 属性の別名を 1 つ足す（他の面の登録は変えない）。 */
-    public HostServices withAttributeAlias(String alias, String canonical) {
-        return withVocabulary(vocabulary.withSyntax(vocabulary.syntax().withAttributeAlias(alias, canonical)));
-    }
-
-    /** Markdown ブロックのタグを 1 つ足す。 */
-    public HostServices withMarkdownTag(String tag) {
-        return withVocabulary(vocabulary.withSyntax(vocabulary.syntax().withMarkdownTag(tag)));
-    }
-
-    /** 独自の空要素を 1 つ足す（MOD の文書の構文。M6f-5B で解析前の変換へ移す）。 */
-    public HostServices withVoidElement(String tag) {
-        return withVocabulary(vocabulary.withVoidElement(tag));
     }
 
     public HostServices withImageDecoder(io.github.bulixengine.core.raster.ImageDecoder v) {

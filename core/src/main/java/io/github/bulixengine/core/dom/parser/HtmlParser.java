@@ -41,21 +41,11 @@ public class HtmlParser {
 
     static final Logger LOGGER = LoggerFactory.getLogger(HtmlParser.class);
 
-    /** 文脈が差し込む既定の上限（A13。null なら {@link ParseLimits#DEFAULT}）と、ホストの独自の空要素（M6f-5A。小文字）。 */
-    public interface Source {
-        ParseLimits parseLimits();
-
-        default java.util.Set<String> hostVoidElements() { return java.util.Set.of(); }
-    }
+    /** 文脈が差し込む既定の上限（A13）。null なら {@link ParseLimits#DEFAULT}。 */
+    public interface Source { ParseLimits parseLimits(); }
     private static volatile java.util.function.Supplier<Source> source = () -> () -> null;
     /** このスレッドの文脈の値を引く口を結ぶ（{@code EngineContext} が呼ぶ）。 */
     public static void bindSource(java.util.function.Supplier<Source> s) { source = s == null ? () -> () -> null : s; }
-
-    /** このスレッドの文脈のホストの独自の空要素（小文字。解析の初めに 1 回引く）。 */
-    public static java.util.Set<String> hostVoidElements() {
-        java.util.Set<String> s = source.get().hostVoidElements();
-        return s != null ? s : java.util.Set.of();
-    }
 
     public static ParseLimits defaultLimits() {
         ParseLimits l = source.get().parseLimits();
@@ -84,7 +74,6 @@ public class HtmlParser {
      * 文書が XHTML かどうかは内容からは決められない（{@code xmlns} 付きの text/html も多い）ので、呼び出し側が種類を知っているときに使う。
      */
     public static String xhtmlToHtml(String xhtml) {
-        java.util.Set<String> hostVoids = hostVoidElements();
         int len = xhtml.length();
         StringBuilder out = new StringBuilder(len + 64);
         int i = 0;
@@ -124,7 +113,7 @@ public class HtmlParser {
             }
             if (k >= len) { out.append(xhtml, i, len); break; }
             boolean selfClosing = xhtml.charAt(k - 1) == '/';
-            if (selfClosing && !VoidElements.isVoid(name, hostVoids)) {
+            if (selfClosing && !VoidElements.isVoid(name)) {
                 out.append(xhtml, i, k - 1).append("></").append(name).append('>');
                 i = k + 1;
                 continue;

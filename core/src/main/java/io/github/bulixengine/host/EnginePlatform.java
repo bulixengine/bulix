@@ -2,7 +2,7 @@ package io.github.bulixengine.host;
 
 import io.github.bulixengine.api.GpuApi;
 import io.github.bulixengine.api.HostGpu;
-import io.github.bulixengine.api.ImageSource;
+import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.api.spi.VideoDecoder;
 import java.nio.file.Path;
 import java.util.List;
@@ -61,4 +61,7 @@ public interface EnginePlatform {
 
     /** {@link View.Builder#openWindow} の実体（窓を閉じるまで戻らない）。 */
     void openWindow(String html, int width, int height);
+
+    /** 公式の Markdown の変換（{@link DocumentTransform#markdown()}）。 */
+    String markdownToHtml(String markdown);
 }

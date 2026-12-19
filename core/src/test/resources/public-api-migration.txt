@@ -1,7 +1,7 @@
 # 公開 API の公開範囲と移行先の台帳（計画書 PUBLIC_API_DESIGN の M6f-1。PublicApiMigrationTest が検査する）。
 # 形式: 型（io.github.bulixengine. を除く。入れ子は $）または 型#メンバー | 面 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
 # - 公開の最上位の型は全て行を持つ（未分類 0）。入れ子の型とメンバーは外側の行に従い、移す先が違うものだけ行を足す。
-# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-4 は 4A〈フレームの写しと分離した駆動〉・4B〈入力と編集の状態・フレームの要求〉・4C〈診断と GPU の装置の共有〉に、M6f-5 は 5A〈拡張の登録と寿命〉・5B〈独自構文と資源の解決〉・5C〈採寸と描画・公式の 3D 拡張〉に分けた。M6f-2・M6f-3A・M6f-3C・M6f-4A・M6f-4B・M6f-4C・M6f-5A は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
+# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-4 は 4A〈フレームの写しと分離した駆動〉・4B〈入力と編集の状態・フレームの要求〉・4C〈診断と GPU の装置の共有〉に、M6f-5 は 5A〈拡張の登録と寿命〉・5B〈独自構文と資源の解決〉・5C〈採寸と描画・公式の 3D 拡張〉に分けた。M6f-2・M6f-3A・M6f-3C・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
 # - 利用例の試験は、コンパイルしたクラスがその型（メンバーの行ならそのメンバー）を参照する試験。段で型を移すときはこの試験も移す。
 # - 実装を動かすだけで行や面を変えない。型を面のパッケージへ移したら行の鍵を新しい名前にし、旧い入口は同じ段で消す。
 host.BulixEngine | host | M6f-2 | 済み（M6f-2）: host の BulixEngine。builder() の作業スレッド・総予算・動画の復号の口をエンジンが持ち、createView() でビューを作る。html(html).build() はビューを閉じると専用のエンジンも閉じる。GPU のビューはエンジンが持つ 1 つの装置を分け合い、エンジンは子のビューを閉じた後に装置を壊す（M6f-4C） | ViewOwnershipTest
@@ -9,7 +9,7 @@ host.BulixEngine$Target | host | M6f-2 | 済み（M6f-2）: host のビューの
 host.EnginePlatform | internal | M6f-7 | internal の起動用の橋（ServiceLoader の口）。M6f-2 で host へ移した（クラスパスでは公開の型から ServiceLoader で引くので公開のパッケージに置く）。明示の JPMS で出さないパッケージへ移す | BulixEngineTest
 api.GpuApi | platform | M6f-7 | platform の装置の種類 | HostGpuTest
 api.HostGpu | platform | M6f-7 | platform の装置の契約。ホストが渡した装置をエンジンは破棄しない | HostGpuTest
-api.ImageSource | extension | M6f-5B | extension の資源の解決口（ctx.resources().register）。未登録のスキームで外へ取りに行かない | SurfaceResourcesTest
+extension.ImageSource | extension | M6f-5B | 済み（M6f-5B）: extension の画像の出所（旧 api.ImageSource。拡張のスキームの解決 ctx.resources().register と、ビューの差し込み View.Builder#images が受ける。登録の無いスキームで外へ取りに行かない） | ExtensionResourcesTest
 host.KeyMods | host | M6f-4B | 済み（M6f-4B）: host の入力の修飾キーのビット（InputEvent.Key の modifiers。SUPER は DOM の metaKey にそろえて META） | ViewInputTest
 host.MouseButton | host | M6f-4B | 済み（M6f-4B）: host のポインターのボタン（DOM の MouseEvent#button の番号の順。GLFW の番号との変換はアダプターへ移し、glfwButton・fromGlfw を消した） | ViewInputTest
 host.PixelSink | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（描画の側の frame・render が描き終えるたびに渡す） | BulixEngineTest
@@ -18,8 +18,8 @@ host.ResourceBudget | host | M6f-2 | 済み（M6f-2）: host の資源予算（�
 host.ResourceUsage | host | M6f-2 | 済み（M6f-2）: host の資源の使用量（Inspector の資源の使用量と同じ値） | ResourceBudgetTest
 host.SurfaceClipboard | host | M6f-4B | 済み（M6f-4B）: host のテキスト欄のクリップボード（view.input().setClipboard） | SurfaceInputTest
 host.ViewFont | host | M6f-2 | 済み（M6f-2）: host のビューの書体の登録（旧 SurfaceFont。開いた書体の共有の表の鍵にファイルの版を含める） | SurfaceContextIsolationTest
-api.SurfaceImage | extension | M6f-5B | extension の資源の値型（復号した画像。資源の解決口が返し、ビューへの登録も同じ型で受ける） | SurfaceResourcesTest
-host.ViewLifecycleListener | host | M6f-2 | 済み（M6f-2）: host の View の寿命の通知（旧 SurfaceLifecycleListener。閉じた後は知らせない。文書の終了の pagehide は M6f-3A の Window） | SurfaceLifecycleTest
+extension.SurfaceImage | extension | M6f-5B | 済み（M6f-5B）: extension の画像の値（旧 api.SurfaceImage。復号した画素。資源の解決口とビューの差し込みが返す） | SurfaceResourcesTest
+host.ViewLifecycleListener | host | M6f-2 | 済み（M6f-2）: host の View の寿命の通知（旧 SurfaceLifecycleListener。閉じた後は知らせない。文書の終了の pagehide は M6f-3A の Window。M6f-5B で変換の失敗 onLoadFailed） | SurfaceLifecycleTest
 host.ViewState | host | M6f-2 | 済み（M6f-2）: host のビューに置くモデル（旧 SurfaceState。文書を替えても残り、新しい文書へ当て直す） | SurfaceLifecycleTest
 host.TextureHandle | host | M6f-4A | 済み（M6f-4A）: host の GPU の共有のハンドル（描いた結果のテクスチャ。安定した署名に装置の実装を出さない） | GpuModulesTest
 host.TextureKind | host | M6f-4A | 済み（M6f-4A）: host の GPU の共有のハンドルの種類 | GpuModulesTest
@@ -94,10 +94,10 @@ web.UIEvent | web | M6f-3A | 済み（M6f-3A）: web の UIEvent（interface UIE
 web.ValidityState | web | M6f-3A | 済み（M6f-3A）: web の ValidityState（interface ValidityState） | FormValidationTest
 web.WheelEvent | web | M6f-3A | 済み（M6f-3A）: web の WheelEvent（interface WheelEvent : MouseEvent） | WebTypeHierarchyTest
 web.Window | web | M6f-3A | 済み（M6f-3A）: web の Window（Window extends EventTarget）。文書ごとに 1 つ。タイマー・rAF・ビューポート・スクロール・matchMedia・getComputedStyle と、IDL のコンストラクターの口 newEvent・newCustomEvent・newAbortController・newMutationObserver・newResizeObserver・newIntersectionObserver・newCSSStyleSheet を持つ。View の document()・dom()・タイマー・rAF・scrollToAnchor と WebDocument は消した | ConstructedStyleSheetTest
-host.View | host | M6f-2 | 済み（M6f-2）: host の View（旧 WebViewSurface。寸法・DPR・入力・描画先・時計・資源の解決を持ち、論理の実行列 1 本と post(window -> …)・文書の世代・スレッドの条件を持つ。拡張の実体は M6f-5A の extensions()〈入れた拡張とホストの値〉） | ViewOwnershipTest
+host.View | host | M6f-2 | 済み（M6f-2）: host の View（旧 WebViewSurface。寸法・DPR・入力・描画先・時計・資源の解決を持ち、論理の実行列 1 本と post(window -> …)・文書の世代・スレッドの条件を持つ。拡張の実体は M6f-5A の extensions()〈入れた拡張とホストの値〉、解析の前の変換は M6f-5B の load(source, transform)） | ViewOwnershipTest
 host.View#scene3d | extension | M6f-5C | 公式の 3D 拡張のサービス（view.extensions().require）。Surface の scene3d() は消す | Scene3DControllerTest
 extension.Extension | extension | M6f-5A | 済み（M6f-5A）: extension の拡張（旧 api.spi.ElementProvider の後継。View.Builder#extension・BulixEngine.Builder#extension で明示して入れ、1 つのビューにつき 1 回 install する。クラスパスにあるだけでは効かない。ElementProvider → ApiSpiBridge → HostElementProvider の自動の登録は消した） | ExtensionRegistrationTest
-extension.ExtensionContext | extension | M6f-5A | 済み（M6f-5A）: extension の登録の口（elements・behaviors・styles・services。install の後に使うと IllegalStateException。資源の解決口 resources は M6f-5B） | ExtensionRegistrationTest
+extension.ExtensionContext | extension | M6f-5A | 済み（M6f-5A）: extension の登録の口（elements・behaviors・styles・services。install の後に使うと IllegalStateException。M6f-5B で資源の解決口 resources） | ExtensionRegistrationTest
 extension.ElementDefinitions | extension | M6f-5A | 済み（M6f-5A）: extension の独自要素の定義の口（define。HTML の valid custom element name・予約名・エンジンの標準の要素を断る） | ExtensionRegistrationTest
 extension.ElementSpec | extension | M6f-5A | 済み（M6f-5A）: extension の独自要素の定義（expand・image・behavior・register。旧 api.spi.ReplacedKind の IMAGE_LIKE は image。採寸 intrinsicSize と描画 renderer は M6f-5C） | ExtensionRegistrationTest
 extension.ElementTemplate | extension | M6f-5A | 済み（M6f-5A）: extension の独自要素の展開（旧 api.spi.TagTemplate。値を埋めるときは escape） | ExtensionRegistrationTest
@@ -108,6 +108,8 @@ extension.AttributeBehaviors | extension | M6f-5A | 済み（M6f-5A）: extensio
 extension.ExtensionStyles | extension | M6f-5A | 済み（M6f-5A）: extension の既定の CSS（利用者の層。旧 api.spi.ElementProvider#styleSheet。そのビューの文書にだけ効く） | ExtensionRegistrationTest
 extension.ExtensionServices | extension | M6f-5A | 済み（M6f-5A）: extension のホストの値（provide。同じ型の重なりは IllegalStateException） | ExtensionRegistrationTest
 host.ViewExtensions | host | M6f-5A | 済み（M6f-5A）: host のビューの拡張の読み口（view.extensions() の find・require・installed。他のビューの値は見えない） | ExtensionRegistrationTest
+extension.ExtensionResources | extension | M6f-5B | 済み（M6f-5B）: extension の独自のスキームの資源の解決口（register(scheme, ImageSource)。<img>・CSS の url()・画像の独自要素・Markdown の画像が同じ口を通り、登録したスキームは他へ回さない。標準のスキームは登録できず、重なりは両方の提供元を示す） | ExtensionResourcesTest
+host.DocumentTransform | host | M6f-5B | 済み（M6f-5B）: host の解析の前の変換（view.load(source, transform) だけが掛ける。公式の Markdown は markdown()〈起動用の橋 EnginePlatform#markdownToHtml〉。通常の load・innerHTML は Markdown・<include>・独自の空要素・属性の別名を解かない。失敗したら今の文書を保つ） | DocumentTransformTest
 host.View#frame | host | M6f-4A | 済み（M6f-4A）: host の view.frame(nowMs, force)（論理の側の stepLogic と確定したフレームの render を続けて行う簡易の入口。分離した駆動と同じ経路） | FrameSnapshotTest
 host.View#pixels | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（描画の側。最後に描いた画素） | SurfaceResourcesTest
 host.View#writePng | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（描画の側） | BulixEngineTest

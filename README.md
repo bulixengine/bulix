@@ -39,7 +39,7 @@ Bulix takes a third path: **a compact, deterministic HTML/CSS layout and renderi
 
 This repository consists of two layers:
 
-1. **The Engine (`:core` + `:core-gl` / `:core-lwjgl` / `:core-vulkan` / `:core-desktop`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`BulixEngine` and its `View`s, `Window`/`Document`, `UI` DSL, and `api.spi` host extensions) with no game-specific assumptions.
+1. **The Engine (`:core` + `:core-gl` / `:core-lwjgl` / `:core-vulkan` / `:core-desktop`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`BulixEngine` and its `View`s, `Window`/`Document`, `UI` DSL, and explicitly registered `extension` packages) with no game-specific assumptions.
 2. **The Minecraft Integration (`mod/`, Gradle project `:mod`)** — A NeoForge 1.21.1 mod built on top of `:core` that showcases what a host application can build with the engine: player screens, HUD overlays, interactive in-world multiblock panels, floating holograms, held-item displays, datapack UIs, and tick-synchronized server/client state.
 
 ---
@@ -296,7 +296,7 @@ side = "BOTH"
 - **Lists & Tables:** `ul` `ol` (`start`) `li` (`value`) `table` `caption` `thead` `tbody` `tfoot` `tr` `th` `td` (`colspan`, `rowspan`) `colgroup` `col` (`span`)
 - **Forms:** `form` `fieldset` `legend` `button` `input` (`text`, `number`, `checkbox`, `radio`, `range`, `color`) `select` `option` `textarea` `progress` `meter`
 - **Media, Grouping & 3D:** `img` `canvas` `video` `svg` `a` `details` `summary` `dialog` `figure` `figcaption` `<scene-3d>`
-- **Markdown:** CommonMark / GFM subset via `data-markdown`, `<script type="text/markdown">`, or `.md` files (headings, emphasis, inline/fenced code, blockquotes, GitHub alerts `> [!NOTE]`, flat lists, task lists, GFM tables, images, links, `<hr>`).
+- **Markdown:** CommonMark / GFM subset, converted to standard HTML before parsing only when asked: `view.load(markdown, DocumentTransform.markdown())` (a plain `load` and `innerHTML` parse standard HTML only) (headings, emphasis, inline/fenced code, blockquotes, GitHub alerts `> [!NOTE]`, flat lists, task lists, GFM tables, images, links, `<hr>`).
 
 **CSS**
 - **Selectors & Nesting:** Type, `.class`, `#id`, `*`, descendant, `>`, `+`, `~`, attribute selectors (`=`, `^=`, `$=`, `*=`, `~=`, `|=`, `i`/`s`), selector lists, CSS escapes, CSS nesting (`&`), and browser-compatible invalid-selector dropping. Selectors are parsed from CSS Syntax 3 tokens (comments, escapes and `An+B` follow the spec) and keep their CSSOM `selectorText` serialization; `:is()`/`:where()` take forgiving lists, `:not()`/`:has()` do not, and `@supports selector()` is false when a forgiving list dropped an argument. `querySelector`, `querySelectorAll`, `matches` and `closest` throw a `SyntaxError` `DOMException` for an invalid selector, as browsers do. 280 of 374 selector parsing cases from WPT pass (the rest are proposals the engine does not parse yet: `::scroll-button()`, `::column`, `:heading`, `:has-slotted()` and class-prefix selectors).
@@ -306,9 +306,9 @@ side = "BOTH"
 - **Built-in Stylesheets:** `ua.css` (HTML standard defaults). A host can add default styles for the elements it brings (`ExtensionStyles#addUserSheet`), applied in the user origin between the UA defaults and the document's CSS.
 
 **Minecraft-Only Extensions (Mod Host)**
-- **Custom Elements:** `<mc-slot>`, `<mc-slot-grid>`, `<mc-inventory>`, `<mc-bar>`, `<mc-energy>`, `<mc-tank>`, `<mc-entity>`, `<mc-scene>`, `<mc-fluid>`, `<mc-markdown>`, `<img src="item:...">`, plus `var(--mc-*)` chat palette variables and `minecraft:default` / `minecraft:uniform` / `minecraft:alt` font families. Their default styles and the palette are the mod's user-origin stylesheet, so a document's own CSS overrides them.
+- **Custom Elements:** `<mc-slot>`, `<mc-slot-grid>`, `<mc-inventory>`, `<mc-bar>`, `<mc-energy>`, `<mc-tank>`, `<mc-entity>`, `<mc-scene>`, `<mc-fluid>`, `<img src="item:...">`, plus `var(--mc-*)` chat palette variables and `minecraft:default` / `minecraft:uniform` / `minecraft:alt` font families. Their default styles and the palette are the mod's user-origin stylesheet, so a document's own CSS overrides them.
 - **Built-in Themes:** `enderframelib:dark.css`, `enderframelib:vanilla.css`, `enderframelib:brass.css`.
-- **Reactive Attributes & i18n:** `data-model`, `data-bind`, `data-if` (`mc-if`), `data-show`, `data-for`, `data-key`, `data-row-key`, `data-class`, `data-channel`, `data-list`, `data-i18n` (`{{i18n:key}}`), `data-item`, `data-tooltip`, `data-sound`, `data-markdown`, `data-syntax`, `data-hud`, `data-tracker`, `data-dropzone`, `data-slot`, `data-owner`, `data-forward`, `data-forward-action`.
+- **Reactive Attributes & i18n:** `data-model`, `data-bind`, `data-if`, `data-show`, `data-for`, `data-key`, `data-row-key`, `data-class`, `data-channel`, `data-list`, `data-i18n` (`{{i18n:key}}`), `data-item`, `data-tooltip`, `data-sound`, `data-syntax`, `data-hud`, `data-tracker`, `data-dropzone`, `data-slot`, `data-owner`, `data-forward`, `data-forward-action`.
 
 ---
 

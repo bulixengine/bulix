@@ -35,10 +35,26 @@ final class LocalFiles {
     }
 
     /**
+     * {@code src} が {@code file:} 以外の URL のスキーム（{@code item:diamond}・{@code avatar:bob} ほか。英字で始まり英数字と {@code + - .}、
+     * 2 文字以上。1 文字は Windows の駆動の名前）で始まるか。そういう名前はファイルの名前として読まない（M6f-5B。拡張が登録していない
+     * スキームの URL が、POSIX では {@code item:diamond} という名前のファイルへ届いていた）。
+     */
+    static boolean hasForeignScheme(String src) {
+        int colon = src.indexOf(':');
+        if (colon < 2) return false;
+        for (int i = 0; i < colon; i++) {
+            char c = src.charAt(i);
+            boolean ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (i > 0 && ((c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.'));
+            if (!ok) return false;
+        }
+        return !src.regionMatches(true, 0, "file:", 0, 5);
+    }
+
+    /**
      * {@link #resolve} と同じ線引きで、大きさの上限を置かない（動画。分離器が塊で読むので丸ごと読まない）。
      */
     static Path resolveMedia(Path root, String src) throws IOException {
-        if (root == null) return null;
+        if (root == null || hasForeignScheme(src)) return null;
         Path p = src.regionMatches(true, 0, "file:", 0, 5) ? Path.of(URI.create(src)) : Path.of(src);
         p = p.isAbsolute() ? p : root.resolve(p);
         if (!Files.isRegularFile(p)) return null;

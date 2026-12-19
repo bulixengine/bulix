@@ -32,7 +32,6 @@ public final class EngineContext implements BindingHooks {
         io.github.bulixengine.core.dom.parser.HtmlParser.bindSource(() -> current().host);
         io.github.bulixengine.core.css.GlyphUnits.bindSource(() -> current().host);
         io.github.bulixengine.core.dom.node.ElementRegistry.bindSource(() -> current().host);
-        io.github.bulixengine.core.dom.node.HostSyntax.bindSource(() -> current().host);
         io.github.bulixengine.core.raster.ImageDecoder.bindSource(() -> current().host);
         // 並列のワーカーが、呼び出したスレッドの面の文脈の中で仕事をするようにする（global の呼び出しは包まない）
         // 作業スレッドの池は呼んだスレッドの文脈のエンジンのもの（M6f-2。global はプロセスの既定の池）

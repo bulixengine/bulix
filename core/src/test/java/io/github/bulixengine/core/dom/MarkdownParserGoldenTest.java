@@ -29,14 +29,6 @@ public class MarkdownParserGoldenTest {
         GoldenFiles.assertMatches("guidebook.html", html);
     }
 
-    @Test
-    public void testGuidebookDocumentWrapping() {
-        // 純粋な Markdown 文書は <article class="markdown-body"> で包まれる
-        String html = MarkdownParser.processDocumentOrBlocks(GoldenFiles.readFixture("guidebook.md"));
-        assertTrue(html.startsWith("<article class=\"markdown-body\">"), html.substring(0, Math.min(80, html.length())));
-        assertTrue(html.endsWith("</article>"));
-    }
-
     /** toHtml は末尾に改行を含むため、比較の前に整える */
     private static String md(String markdown) {
         return MarkdownParser.toHtml(markdown).strip();
@@ -85,6 +77,6 @@ public class MarkdownParserGoldenTest {
     @Test
     public void testEmptyInput() {
         assertEquals("", MarkdownParser.toHtml(""));
-        assertEquals("", MarkdownParser.processDocumentOrBlocks(null));
+        assertEquals("", MarkdownParser.toHtml(null));
     }
 }

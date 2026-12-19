@@ -4,7 +4,6 @@ import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.core.HostServices;
 import io.github.bulixengine.core.dom.element.CustomElementPainter;
 import io.github.bulixengine.core.dom.element.ReplacedKind;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -30,13 +29,7 @@ public final class McTestHostElements {
     public static HostServices install(HostServices h) {
         HostServices next = h.withReplacedElement("mc-fluid", prefixed("fluid:", "fluid", ""))
                 .withReplacedElement("mc-entity", prefixed("entity:", "entity", "@self"))
-                .withReplacedElement("mc-scene", () -> ReplacedKind.SCENE)
-                .withAttributeAlias("mc-if", "data-if")
-                .withAttributeAlias("mc-for", "data-for")
-                .withMarkdownTag("mc-markdown");
-        for (String t : List.of("mc-fluid", "mc-entity", "mc-scene", "mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar")) {
-            next = next.withVoidElement(t);
-        }
+                .withReplacedElement("mc-scene", () -> ReplacedKind.SCENE);
         return next.withVocabulary(next.vocabulary().withUserSheet(styleSheet()));
     }
 
