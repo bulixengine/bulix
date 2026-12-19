@@ -52,6 +52,23 @@ public class CounterStyleTest {
     }
 
     @Test
+    public void armenianAndGeorgianAreAdditiveWithinTheirRanges() {
+        // CSS 2.1 の定義済みで足りなかった 2 つ（CSS Counter Styles 3 §6.1。M8-16 ⑧）
+        CounterStyles styles = CounterStyles.builtins();
+        assertEquals("\u0531", styles.representation(1, "armenian"));
+        assertEquals("\u053A", styles.representation(10, "armenian"));
+        assertEquals("\u0543", styles.representation(100, "upper-armenian"));
+        assertEquals("\u0554\u054B\u0542\u0539", styles.representation(9999, "armenian"));
+        assertEquals("\u056A\u0562", styles.representation(12, "lower-armenian"), "12 は 10 と 2");
+        assertEquals("10000. ", styles.marker("armenian", 10000), "範囲の外は decimal");
+        assertEquals("\u10D0", styles.representation(1, "georgian"));
+        assertEquals("\u10F1", styles.representation(8, "georgian"));
+        assertEquals("\u10F5\u10F0\u10E8\u10DF\u10D7", styles.representation(19999, "georgian"));
+        assertEquals("20000", styles.representation(20000, "georgian"));
+        assertEquals("\u10D8\u10D0. ", styles.marker("Georgian", 11));
+    }
+
+    @Test
     public void testSystems() {
         CounterStyles styles = styles("""
                 @counter-style cyc { system: cyclic; symbols: "A" "B"; suffix: "|"; }

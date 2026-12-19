@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,6 +18,12 @@ import java.util.Set;
  * を当てる（CSS Lists 3 の順）。同名の実体は後から作られたもの（内側）が見え、{@code counters()} は外側から全部を読む。
  * {@code counter-reset} の有効範囲は要素自身・子孫・後続の兄弟とその子孫なので、親の子を数え終えたら {@link #release} で閉じる。
  *
+ * <p>実体を作るとき（{@code counter-reset}・範囲に無い名前の増減と設定）、いちばん内側の同名の実体を作ったのが自分か前の兄弟
+ * （{@link #mark} から後に積んだ実体。親の {@code ::before} を含む）なら、入れ子にせずその実体を置き換える（CSS Lists 3 §4.4.1 の
+ * instantiate a counter）。同じ宣言に同じ名前が並ぶと、{@code counter-increment} は全部を足し、{@code counter-reset}・
+ * {@code counter-set} は最後の 1 つだけを当てる（§4.1〜§4.3）。値は int の範囲に収め、増やすと範囲を超える増減は当てない（Blink と同じ）。
+ * {@code display: contents} の要素は呼び手が当てず、範囲も閉じない（子は親の子の並びの兄弟として数える）。M8-16 ⑧。</p>
+ *
  * <p>1 回のコンパイルの間だけ使う作業域（コンパイラの実例に閉じる）。カウンタを使う文書は全体を作り直すので、
  * 途中の部分木を飛ばして値が狂うことは無い。</p>
  */
@@ -28,6 +35,10 @@ final class Counters {
     private final List<Integer> values = new ArrayList<>();
     /** 逆順に数える {@code list-item}（{@code <ol reversed>}）の実体の位置。 */
     private final Set<Integer> reversed = new HashSet<>();
+    /** 今の子の並びの最初の実体の位置（ここから後は前の兄弟と自分が作った実体）と、外側の並びのその位置の積み上げ。 */
+    private int siblingsFrom;
+    private int[] outerSiblingsFrom = new int[16];
+    private int depth;
 
     /** 引用符の入れ子の深さ（文書順に積み上がる。カウンタの範囲とは別で、子を抜けても戻さない）。 */
     int quoteDepth;
@@ -37,18 +48,26 @@ final class Counters {
         names.clear();
         values.clear();
         reversed.clear();
+        siblingsFrom = 0;
+        depth = 0;
     }
 
+    /** 要素の子の並びに入る（戻り値を {@link #release} に渡す）。 */
     int mark() {
-        return names.size();
+        if (depth == outerSiblingsFrom.length) outerSiblingsFrom = Arrays.copyOf(outerSiblingsFrom, depth * 2);
+        outerSiblingsFrom[depth++] = siblingsFrom;
+        siblingsFrom = names.size();
+        return siblingsFrom;
     }
 
+    /** 子の並びを抜ける: 子と子孫が作った実体を閉じる。 */
     void release(int mark) {
         while (names.size() > mark) {
             names.removeLast();
             values.removeLast();
             reversed.remove(names.size());
         }
+        siblingsFrom = outerSiblingsFrom[--depth];
     }
 
     int value(String name) {
@@ -74,7 +93,7 @@ final class Counters {
             if (v != null) set(LIST_ITEM, v);
             return;
         }
-        Map<String, Integer> resets = parseList(rs, 0);
+        Map<String, Integer> resets = parseList(rs, 0, false);
         boolean ol = node.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.ORDERED_LIST);
         if (resets.containsKey(LIST_ITEM) && ol && node.hasAttribute("start")) {
             Integer start = parseInt(node.getAttribute("start"));
@@ -83,19 +102,19 @@ final class Counters {
         boolean rev = resets.containsKey(LIST_ITEM) && ol && node.hasAttribute("reversed");
         if (rev) {
             Integer start = node.hasAttribute("start") ? parseInt(node.getAttribute("start")) : null;
-            resets.put(LIST_ITEM, (start != null ? start : listItemChildren(node)) + 1);
+            resets.put(LIST_ITEM, clamp((start != null ? (long) start : listItemChildren(node)) + 1));
         }
         for (var r : resets.entrySet()) {
-            reset(r.getKey(), r.getValue());
-            if (rev && r.getKey().equals(LIST_ITEM)) reversed.add(names.size() - 1);
+            int at = reset(r.getKey(), r.getValue());
+            if (rev && r.getKey().equals(LIST_ITEM)) reversed.add(at);
         }
-        Map<String, Integer> increments = parseList(inc, 1);
+        Map<String, Integer> increments = parseList(inc, 1, true);
         if (listItem && !increments.containsKey(LIST_ITEM)) {
             int i = innermost(LIST_ITEM);
             increments.put(LIST_ITEM, i >= 0 && reversed.contains(i) ? -1 : 1);
         }
         increments.forEach(this::increment);
-        Map<String, Integer> sets = parseList(set, 0);
+        Map<String, Integer> sets = parseList(set, 0, false);
         if (listItem && !sets.containsKey(LIST_ITEM) && node.hasAttribute("value")) {
             Integer v = parseInt(node.getAttribute("value"));
             if (v != null) sets.put(LIST_ITEM, v);
@@ -109,15 +128,27 @@ final class Counters {
         return count;
     }
 
-    private void reset(String name, int value) {
+    /** 実体を作る（自分か前の兄弟が作った同名の実体は置き換える）。実体の位置を返す。 */
+    private int reset(String name, int value) {
+        int i = innermost(name);
+        if (i >= siblingsFrom) {
+            values.set(i, value);
+            reversed.remove(i);
+            return i;
+        }
         names.add(name);
         values.add(value);
+        return names.size() - 1;
     }
 
     private void increment(String name, int by) {
         int i = innermost(name);
-        if (i < 0) reset(name, by);
-        else values.set(i, values.get(i) + by);
+        if (i < 0) {
+            reset(name, by);
+            return;
+        }
+        long v = (long) values.get(i) + by;
+        if (v == (int) v) values.set(i, (int) v); // 範囲を超える増減は当てない
     }
 
     private void set(String name, int value) {
@@ -137,30 +168,44 @@ final class Counters {
         return t.isEmpty() || t.equalsIgnoreCase("none");
     }
 
-    /** {@code "a 2 b"} → {@code {a=2, b=既定値}}。 */
-    private static Map<String, Integer> parseList(String value, int dflt) {
+    /**
+     * {@code "a 2 b"} → {@code {a=2, b=既定値}}。同じ名前が並べば {@code sum} なら足し（{@code counter-increment}）、そうでなければ
+     * 最後の値にする（{@code counter-reset}・{@code counter-set}）。
+     */
+    private static Map<String, Integer> parseList(String value, int dflt, boolean sum) {
         Map<String, Integer> out = new LinkedHashMap<>();
         if (none(value)) return out;
         String pending = null;
         for (String token : value.trim().split("\\s+")) {
             Integer n = parseInt(token);
             if (n != null && pending != null) {
-                out.put(pending, n);
+                put(out, pending, n, sum);
                 pending = null;
             } else if (n == null) {
-                if (pending != null) out.put(pending, dflt);
+                if (pending != null) put(out, pending, dflt, sum);
                 pending = token;
             }
         }
-        if (pending != null) out.put(pending, dflt);
+        if (pending != null) put(out, pending, dflt, sum);
         return out;
     }
 
+    private static void put(Map<String, Integer> out, String name, int value, boolean sum) {
+        Integer had = sum ? out.get(name) : null;
+        out.put(name, had == null ? value : clamp((long) had + value));
+    }
+
+    /** 整数（範囲を超えれば int の端に収める）。整数でなければ null。 */
     private static Integer parseInt(String s) {
-        try {
-            return Integer.parseInt(s.trim());
-        } catch (NumberFormatException | NullPointerException e) {
-            return null;
-        }
+        if (s == null) return null;
+        String t = s.trim();
+        if (!t.matches("[+-]?\\d+")) return null;
+        String digits = t.charAt(0) == '+' || t.charAt(0) == '-' ? t.substring(1) : t;
+        if (digits.replaceFirst("^0+", "").length() > 10) return t.charAt(0) == '-' ? Integer.MIN_VALUE : Integer.MAX_VALUE;
+        return clamp(Long.parseLong(t.charAt(0) == '+' ? t.substring(1) : t));
+    }
+
+    private static int clamp(long v) {
+        return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, v));
     }
 }

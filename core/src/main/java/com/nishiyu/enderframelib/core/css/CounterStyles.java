@@ -325,6 +325,10 @@ public final class CounterStyles {
         add(map, alphabetic("lower-greek", LOWER_GREEK));
         add(map, roman("lower-roman", false));
         add(map, roman("upper-roman", true));
+        add(map, armenian("armenian", 0x531));
+        add(map, armenian("upper-armenian", 0x531));
+        add(map, armenian("lower-armenian", 0x561));
+        add(map, georgian());
         add(map, cyclic("disc", "•"));
         add(map, cyclic("circle", "◦"));
         add(map, cyclic("square", "▪"));
@@ -361,6 +365,36 @@ public final class CounterStyles {
         }
         return new Resolved(name, CounterStyle.System.ADDITIVE, 1, List.of(), List.copyOf(symbols),
                 "-", "", "", ". ", List.of(new CounterStyle.Range(1, 3999)), 0, "", "decimal");
+    }
+
+    /** アルメニアの数字（CSS Counter Styles 3 §6.1。{@code first} から続く 36 字が 1〜9・10〜90・100〜900・1000〜9000）。 */
+    private static Resolved armenian(String name, int first) {
+        int[] weights = new int[36];
+        int[] symbols = new int[36];
+        for (int i = 0, w = 1; i < 36; i++) {
+            if (i > 0 && i % 9 == 0) w *= 10;
+            weights[35 - i] = (i % 9 + 1) * w;
+            symbols[35 - i] = first + i;
+        }
+        return additive(name, 9999, weights, symbols);
+    }
+
+    /** ジョージアの数字（CSS Counter Styles 3 §6.1。重みと字は同じ並び）。 */
+    private static Resolved georgian() {
+        int[] weights = {10000, 9000, 8000, 7000, 6000, 5000, 4000, 3000, 2000, 1000, 900, 800, 700, 600, 500,
+                400, 300, 200, 100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1};
+        int[] symbols = {0x10F5, 0x10F0, 0x10EF, 0x10F4, 0x10EE, 0x10ED, 0x10EC, 0x10EB, 0x10EA, 0x10E9, 0x10E8, 0x10E7,
+                0x10E6, 0x10E5, 0x10E4, 0x10F3, 0x10E2, 0x10E1, 0x10E0, 0x10DF, 0x10DE, 0x10DD, 0x10F2, 0x10DC, 0x10DB, 0x10DA, 0x10D9, 0x10D8,
+                0x10D7, 0x10F1, 0x10D6, 0x10D5, 0x10D4, 0x10D3, 0x10D2, 0x10D1, 0x10D0};
+        return additive("georgian", 19999, weights, symbols);
+    }
+
+    /** 加算の定義済みスタイル（範囲は 1〜{@code max}。外は decimal）。 */
+    private static Resolved additive(String name, int max, int[] weights, int[] symbols) {
+        List<CounterStyle.AdditiveSymbol> list = new ArrayList<>();
+        for (int i = 0; i < weights.length; i++) list.add(new CounterStyle.AdditiveSymbol(new String(Character.toChars(symbols[i])), weights[i]));
+        return new Resolved(name, CounterStyle.System.ADDITIVE, 1, List.of(), List.copyOf(list),
+                "-", "", "", ". ", List.of(new CounterStyle.Range(1, max)), 0, "", "decimal");
     }
 
     private static List<String> codePoints(String text) {
