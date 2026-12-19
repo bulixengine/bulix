@@ -257,8 +257,11 @@ class InlineTextTest {
                 + " <span style=\"text-transform:lowercase\">XYZ</span>​</div>", "t");
         LineFragment.Piece[] p = f.lines[0].pieces();
         assertEquals(List.of("ABC", "Hello World", "xyz"), List.of(p[0].string(), p[1].string(), p[2].string()),
-                "uppercase・capitalize・lowercase（ゼロ幅の空白は描かない文字として除く）");
-        assertEquals(3, p.length);
+                "uppercase・capitalize・lowercase");
+        // ゼロ幅の空白は折り返しの機会として中身に残し、幅 0 の片になる（M8-16 ⑰。以前は箱の中身から除いた）
+        assertEquals(4, p.length);
+        assertEquals("\u200B", p[3].string());
+        assertEquals(0f, p[3].width(), 0.001f);
     }
 
     @Test

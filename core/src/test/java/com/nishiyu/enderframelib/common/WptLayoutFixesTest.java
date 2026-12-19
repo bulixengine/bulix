@@ -50,9 +50,15 @@ class WptLayoutFixesTest {
         assertEquals(30, find(r, "d").h(), 0.01f);
     }
 
+    /**
+     * 文書の先頭の BOM は符号化の印で文字でない（Encoding §6 "decode"。字句解析が除く）。文書の途中の U+FEFF は幅 0 の字（ZWNBSP）として
+     * 中身に残る（M8-16 ⑰。以前は箱の木がどこの U+FEFF も除いていたので、先頭でない BOM の試験も通っていた）。
+     */
     @Test
     void leadingByteOrderMarkIsNotText() {
-        TestBoxes.Box r = layout("﻿<div id=a style='height:5px'></div>");
+        UiDocumentCompiler c = new UiDocumentCompiler();
+        Document doc = c.parseDocument("\uFEFF<style>body{margin:0}</style><div id=a style='height:5px'></div>", "", W, H);
+        TestBoxes.Box r = TestBoxes.root(c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
         assertEquals(0, find(r, "a").y(), 0.01f);
     }
 

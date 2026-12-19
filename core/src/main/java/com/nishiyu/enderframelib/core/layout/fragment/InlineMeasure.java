@@ -19,8 +19,9 @@ final class InlineMeasure implements TextRun.Sink {
     /** 原子の内容の内在サイズの文脈（{@link MinMaxContext}。M8-1）。 */
     private final MinMaxContext ctx;
     private float min, max, line, chunk, pending, chunkHang, lineHang;
-    private boolean any, pendingWraps, afterWrapSpace;
-    private int lastChar = -1;
+    private boolean any, pendingWraps;
+    /** 前の内容との境目の機会（{@link LineBoundary}。行を組む側と同じ規則。{@link #measure} が作る）。 */
+    private LineBoundary seam;
     private TextRun.Metrics run;
     /** 段落の双方向の段（右から左の範囲は描く順で測る。行を組む側と同じ幅。M8-6 ①）。無ければ null。 */
     private final InlineBidi bidi;
@@ -33,6 +34,7 @@ final class InlineMeasure implements TextRun.Sink {
 
     /** 項目の列 {@code items} を先頭から測る。 */
     MinMaxSizes measure(InlineItems items) {
+        seam = new LineBoundary(items);
         float[] endEdge = new float[8]; // 開いているインライン要素の終了端の幅（内側が後ろ）
         int depth = 0;
         for (int i = 0; i < items.size; i++) {
@@ -47,14 +49,13 @@ final class InlineMeasure implements TextRun.Sink {
                 }
                 case InlineItems.BREAK -> forcedBreak();
                 case InlineItems.WBR -> {
-                    if (items.whiteSpace(i).wraps()) afterWrapSpace = true;
+                    if (items.whiteSpace(i).wraps()) seam.afterWrapSpace = true;
                 }
                 case InlineItems.ATOM -> { // 割れない塊: 親への寄与（余白込み）
                     MinMaxSizes c = BoxSizing.outerContribution(n, ctx, s);
-                    boolean breakable = any && (pending > 0 ? pendingWraps : afterWrapSpace || items.whiteSpace(i).wraps());
+                    boolean breakable = any && (pending > 0 ? pendingWraps : seam.afterWrapSpace || items.whiteSpace(i).wraps());
                     put(c.max, c.min, 0, breakable);
-                    lastChar = InlineFlow.ATOM_CHAR;
-                    afterWrapSpace = false;
+                    seam.placedAtom(i);
                 }
                 case InlineItems.OPEN -> {
                     float[] e = InlineFlow.edges(n, Float.NaN, s);
@@ -76,6 +77,7 @@ final class InlineMeasure implements TextRun.Sink {
 
     private void text(int item, BoxNode box) {
         if (box.text.isEmpty()) return;
+        seam.enterText(item);
         run = TextRun.Metrics.of(box, box.style, bidi, bidi == null ? -1 : bidi.offset(item), s);
         TextRun.scan(run, this);
         run = null;
@@ -130,17 +132,20 @@ final class InlineMeasure implements TextRun.Sink {
         if (!first) breakable = run.ws().wraps();
         else if (!any) breakable = false;
         else if (pending > 0) breakable = pendingWraps;
-        else breakable = afterWrapSpace || (run.ws().wraps() && InlineFlow.breaksBetween(lastChar, t.codePointAt(start), run.wb(),
-                run.style().facts.lineBreak));
-        if (run.style().facts.overflowWrapAnywhere && run.ws().wraps()) anywhere(start, end, w, hang, breakable);
+        else breakable = seam.breaksBefore(t.codePointAt(start), run.wb(), run.style().facts.lineBreak);
+        if (run.style().facts.overflowWrapAnywhere && run.ws().wraps()) {
+            // 要素の境目も書記素クラスタの境目なら割れる（span-002 の {@code X</span><span>.}。M8-16 ⑰。以前は境目の UAX #14 だけを見て
+            // 前の塊に続けたので、min-content が境目の数だけ広かった）
+            if (first && any && !Graphemes.continuesCluster(t.codePointAt(start))) breakable = true;
+            anywhere(start, end, w, hang, breakable);
+        }
         else put(w, w, hang, breakable);
         // max-content の行の末は強制の改行か流れの終わりの前で、保った空白（pre-wrap）はそこでは条件つきでぶら下がるだけ（入るなら
         // ぶら下がらない）なので幅に数える（CSS Text 3 §4.1.3。M8-16 ⑬）。畳む型のその他の空白は無条件にぶら下がる
         if (!run.ws().collapses()) lineHang = 0;
         // ハイフンで割れる語: 割ったときに行の末に入るハイフンまでが割れない塊（CSS Text 3 §5.4。M8-6 ②）
         if (run.hyphenAfter(start, end)) min = Math.max(min, chunk - chunkHang + run.hyphenWidth());
-        lastChar = t.codePointBefore(end);
-        afterWrapSpace = run.ws().wraps() && lastChar == ' ';
+        seam.placedText(t.codePointBefore(end), run.ws());
     }
 
     /**
@@ -161,7 +166,7 @@ final class InlineMeasure implements TextRun.Sink {
 
     @Override
     public void tab(int at, boolean first) {
-        float tabW = InlineFlow.tabWidth(run.style(), run.face(), run.fs(), s);
+        float tabW = InlineFlow.tabWidth(run.style(), run.spaceW(), run.fs(), s);
         float from = line + (any ? pending : 0);
         float w = InlineFlow.tabStop(from, tabW, run.spaceW()) - line;
         line += w;
@@ -170,8 +175,7 @@ final class InlineMeasure implements TextRun.Sink {
         pendingWraps = false;
         any = true;
         lineHang = chunkHang = 0;
-        lastChar = '\t';
-        afterWrapSpace = run.ws().wraps();
+        seam.placedTab(run.ws());
     }
 
     @Override
@@ -183,8 +187,7 @@ final class InlineMeasure implements TextRun.Sink {
         pending = 0;
         pendingWraps = false;
         any = false;
-        afterWrapSpace = false;
-        lastChar = -1;
+        seam.reset();
     }
 
     private MinMaxSizes result() {

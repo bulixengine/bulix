@@ -261,7 +261,9 @@ final class TextRun {
         String t = r.box.text;
         boolean wraps = r.ws.wraps(), bs = r.ws.breaksSpaces();
         int tab = t.indexOf('\t', a);
-        if ((tab < 0 || tab >= b) && (!wraps || k.triesWhole())) {
+        // word-spacing があれば語ごとに置く（片の中の空白には描く側が word-spacing を足さないので、片を語の後ろの空白で終える。M8-16 ⑰）
+        boolean spaced = r.wordSpacing != 0;
+        if ((tab < 0 || tab >= b) && !spaced && (!wraps || k.triesWhole())) {
             Metrics m = k.metrics(r);
             float whole = m.advance(a, b);
             if (!wraps || k.fits(whole)) {
@@ -279,6 +281,7 @@ final class TextRun {
             int j;
             if (!wraps) {
                 j = nextTab(t, i, b);
+                if (spaced) j = afterSpaces(t, i, j);
             } else if (bs && breakSpace(c)) {
                 j = i + 1;
             } else {
@@ -327,6 +330,14 @@ final class TextRun {
 
     private static boolean hangingSpace(char c) {
         return c != ' ' && c != ' ' && c != ' ' && c != ' ' && Character.getType(c) == Character.SPACE_SEPARATOR;
+    }
+
+    /** {@code from} より後ろで、空白の並びが終わる位置（{@code to} まで。空白が無ければ {@code to}）。 */
+    private static int afterSpaces(String t, int from, int to) {
+        int i = from + 1;
+        while (i < to && t.charAt(i) != ' ') i++;
+        while (i < to && t.charAt(i) == ' ') i++;
+        return i;
     }
 
     private static int nextTab(String t, int from, int to) {

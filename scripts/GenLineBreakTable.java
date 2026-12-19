@@ -16,7 +16,9 @@ import java.util.Map;
  * 実行時の {@code Character}（JDK 21 は Unicode 15.0）に合わせる。生成物は手で直さない（{@code LineBreakClassesTest} が生成し直して比べる）。</p>
  *
  * <p>行分割の実装（{@code LineBreaker}）が使い分けないクラスは、規則が同じに働くクラスへ畳む: 改行（BK・CR・LF・NL）は空白
- * （改行は先に分けてある）、ZWJ と EM は結合文字、AI・BB・CB・HL・SA・SG・XX は英字（辞書による分かち書き・曖昧な幅は持たない）、
+ * （改行は先に分けてある）、ZWJ と EM は結合文字、AI・BB・CB・HL・SG・XX は英字（曖昧な幅は持たない）、SA（タイ語・ラオ語・クメール語・
+ * ビルマ語・ジャワ語ほか）は LB1 のとおり一般カテゴリが Mn・Mc の字を結合文字、残りを SA のまま（辞書による分かち書きを持たない代わりに
+ * {@code LineBreaker} が字のまとまりの間で割る。M8-16 ⑰）、
  * H2・H3・EB は ID、ハングルの字母 JL・JV・JT は英字（音節の連結 LB26・27 を持たない代わりに字母の間で割らない）。CJ（小書きの仮名・
  * 長音）と IN（リーダー）は {@code line-break} の値で扱いが変わるので畳まない。表に無い符号位置は LineBreak.txt の頭書きの既定
  * （CJK の表意文字の領域と絵文字の領域は ID、通貨記号の領域は PR、他は XX）。ASCII は {@code LineBreaker} の表が持つので 0x80 から書く。</p>
@@ -26,13 +28,13 @@ public final class GenLineBreakTable {
     private static final Map<String, String> FOLD = Map.ofEntries(
             Map.entry("BK", "SP"), Map.entry("CR", "SP"), Map.entry("LF", "SP"), Map.entry("NL", "SP"),
             Map.entry("ZWJ", "CM"), Map.entry("EM", "CM"),
-            Map.entry("AI", "AL"), Map.entry("BB", "AL"), Map.entry("CB", "AL"), Map.entry("HL", "AL"), Map.entry("SA", "AL"),
+            Map.entry("AI", "AL"), Map.entry("BB", "AL"), Map.entry("CB", "AL"), Map.entry("HL", "AL"),
             Map.entry("SG", "AL"), Map.entry("XX", "AL"), Map.entry("JL", "AL"), Map.entry("JV", "AL"), Map.entry("JT", "AL"),
             Map.entry("H2", "ID"), Map.entry("H3", "ID"), Map.entry("EB", "ID"));
 
     /** {@code LineBreaker.Cls} の名前（畳んだ後に残るクラス）。 */
     private static final List<String> KEPT = List.of("AL", "ID", "SP", "ZW", "WJ", "GL", "BA", "HY", "B2", "SY", "IS", "NU", "PR", "PO",
-            "OP", "CL", "CP", "QU", "EX", "NS", "CJ", "IN", "CM", "RI");
+            "OP", "CL", "CP", "QU", "EX", "NS", "CJ", "IN", "CM", "RI", "SA");
 
     /** LineBreak.txt の頭書きの、表に無い符号位置の既定（ID と PR の領域）。 */
     private static final int[][] DEFAULT_ID = {{0x3400, 0x4DBF}, {0x4E00, 0x9FFF}, {0xF900, 0xFAFF}, {0x20000, 0x2FFFD}, {0x30000, 0x3FFFD},
@@ -72,6 +74,9 @@ public final class GenLineBreakTable {
         for (int cp = 0x80; cp < 0x110000; cp++) {
             String raw = cls[cp] == null ? "XX" : cls[cp];
             String c = FOLD.getOrDefault(raw, raw);
+            if (c.equals("SA") && (Character.getType(cp) == Character.NON_SPACING_MARK || Character.getType(cp) == Character.COMBINING_SPACING_MARK)) {
+                c = "CM"; // LB1: SA のうち Mn・Mc は結合文字
+            }
             if (!KEPT.contains(c)) throw new IllegalStateException("畳み方の無いクラス " + raw + " (U+" + Integer.toHexString(cp) + ")");
             if (!c.equals(prev)) {
                 out.append(Integer.toHexString(cp).toUpperCase()).append(' ').append(c).append('\n');

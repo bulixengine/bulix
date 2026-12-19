@@ -38,6 +38,17 @@ public final class Graphemes {
         return b.length == 0 ? to : b[0];
     }
 
+    /**
+     * 要素の境目の後ろの最初の字 {@code cp} が、前の字の書記素クラスタに続くか（結合文字・ZWJ・異体字の選択子・肌の色の修飾子。前の字を見ない
+     * 近似で、境目をまたぐ絵文字の ZWJ 連結は割れる側に倒す）。
+     */
+    public static boolean continuesCluster(int cp) {
+        int type = Character.getType(cp);
+        return type == Character.NON_SPACING_MARK || type == Character.ENCLOSING_MARK || type == Character.COMBINING_SPACING_MARK
+                || cp == 0x200D || cp == 0x200C || (cp >= 0xFE00 && cp <= 0xFE0F) || (cp >= 0x1F3FB && cp <= 0x1F3FF)
+                || (cp >= 0xE0020 && cp <= 0xE007F);
+    }
+
     /** 境目が 1 字ごとに決まる字（U+0300 より前の字で、CR を含まない）だけか。 */
     private static boolean simple(String t, int from, int to) {
         for (int i = from; i < to; i++) {

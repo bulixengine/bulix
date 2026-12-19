@@ -45,8 +45,7 @@ core/layout/fragment/FlowChunk | NONE | source space frags x y height leadPos le
 core/layout/fragment/PriorChildren | NONE | src placed chunk stats n next table chain head taken | 1 回の親の整形の間だけの作業域（親の前回の断片が持つ子の並びから、今の子の前回の断片を順の手がかりと鍵の表で引く。再利用の可否は LayoutCache の鍵が決める。親を組み終えたら捨てる。M8-12） | -
 core/layout/fragment/ChunkPriors#prevSegs,prevRuns,prevSegOf,prevCount | NONE | 1 回の flex の容器の整形の間だけの作業域（容器の前回の断片が持つ行の区画と塊ごとの要約から、今の塊の要約・区画・項目の候補を引く。使い回しの可否は区画の鍵〈FlexSegment.Input〉と要約の鍵〈塊 == と文脈〉が決める。容器を組み終えたら捨てる。M8-22） | - | -
 core/layout/fragment/Fragmenter#nestMemo | NONE | 1 回の段組の組みの中だけの、入れ子の段組を器で行に分けた形の記憶（釣り合わせの手と列の数え直しで同じ器を問い直す。歩き手は段組の容器を組むたびに作って捨てる。M8-7 ⑧） | - | -
-core/layout/fragment/InlineLineBuilder#lastChar | NONE | 1 回の行の組み立ての間だけ | - | -
-core/layout/fragment/InlineMeasure#lastChar | NONE | 1 回の測定の間だけ | - | -
+core/layout/fragment/LineBoundary#lastChar,lastItem | NONE | 1 回の行の組み立て・測定の間だけ（前に置いた字とその項目。境目の機会を決める作業域。M8-16 ⑰） | - | -
 core/layout/fragment/LineAlign#last | NONE | text-align-last の値（名前が似ているだけ） | - | -
 core/text/model/TextMemo#slots | RESOURCE | 測った幅・位置 | 文字列の値と書式の値（§2.3 の L1。2 way の組） | TextMemoTest#concurrentMeasurementOfOneFaceAlwaysMatchesTheUncachedValue, TextMemoTest#keyIsTheTextValueAndTheSpecValue
 core/text/model/TextMemo | NONE | bucketMask | 作るときに決まる大きさ | -

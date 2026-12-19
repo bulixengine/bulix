@@ -2179,6 +2179,7 @@ public abstract class api.ui.style.TextProperties extends api.ui.style.FlexGridP
     public static api.ui.style.Declaration api.ui.style.TextProperties.wordBreak(api.ui.style.Keyword$WordBreak)
     public static api.ui.style.Declaration api.ui.style.TextProperties.wordSpacing(api.ui.State<? extends api.ui.style.Value<api.ui.style.Length>>)
     public static api.ui.style.Declaration api.ui.style.TextProperties.wordSpacing(api.ui.style.Value<api.ui.style.Length>)
+    public static api.ui.style.Declaration api.ui.style.TextProperties.wordWrap(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.TextProperties.writingMode(api.ui.style.Keyword$WritingMode)
 public final class api.ui.style.Theme implements api.ui.Prop
     public java.lang.String api.ui.style.Theme.className()
