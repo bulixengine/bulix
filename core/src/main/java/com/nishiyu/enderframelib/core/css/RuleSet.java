@@ -74,7 +74,9 @@ public final class RuleSet implements Iterable<StyleRule> {
     /**
      * CSS のカウンタを使うか（作者の {@code counter-*} の宣言・UA の {@code counter-*} の宣言が list-item 以外の名前を持つ・値に
      * {@code counter()} / {@code counters()}）。UA の暗黙の {@code list-item} だけなら使わない扱い（番号は {@code MarkerBoxes#renumber} が
-     * 数える。作者が {@code list-item} を増減・設定する文書は {@code Counters} が数える。M8-16 ⑧）。
+     * 数える。作者が {@code list-item} を増減・設定する文書は {@code Counters} が数える。M8-16 ⑧）。{@code content} の引用符の語
+     * （{@code open-quote}・{@code close-quote}・{@code no-open-quote}・{@code no-close-quote}）も同じ扱い: 引用符の入れ子の深さは
+     * カウンタと同じく文書順に積み上がる（CSS Generated Content 3 §2.1。M8-16 ⑪。以前は祖先の {@code q} の数で近似した）。
      */
     public boolean usesCounters() { return (derived().facts & USES_COUNTERS) != 0; }
 
@@ -122,11 +124,18 @@ public final class RuleSet implements Iterable<StyleRule> {
         if (value == null) return facts;
         if (ValueComputer.CssWideKeyword.of(value) == ValueComputer.CssWideKeyword.INHERIT) facts |= USES_INHERIT;
         if ((property.startsWith("counter-") && (ua ? namesOtherThanListItem(value) : !value.isBlank() && !value.trim().equalsIgnoreCase("none")))
-                || value.contains("counter(") || value.contains("counters(")) {
+                || value.contains("counter(") || value.contains("counters(")
+                || property.equals(CssProperty.CONTENT) && quoteKeyword(value)) {
             facts |= USES_COUNTERS;
         }
         if (property.equals("text-transform") && value.toLowerCase(Locale.ROOT).contains("capitalize")) facts |= USES_CAPITALIZE;
         return facts;
+    }
+
+    /** 値が引用符の語（{@code open-quote}・{@code close-quote} と {@code no-} の付く形）を含むか。 */
+    private static boolean quoteKeyword(String value) {
+        String v = value.toLowerCase(Locale.ROOT);
+        return v.contains("open-quote") || v.contains("close-quote");
     }
 
     private static boolean namesOtherThanListItem(String value) {

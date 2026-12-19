@@ -614,7 +614,7 @@ public final class BoxTreeCompiler {
     private BoxNode marker(HtmlNode owner, Style style, BoxNode prev) {
         int ordinal = counters != null ? counters.value(Counters.LIST_ITEM)
                 : prev != null && prev.ordinal() != MarkerBoxes.NO_ORDINAL ? prev.ordinal() : 1;
-        BoxNode b = MarkerBoxes.build(owner, style, prev, styles, counters, counterStyles, ordinal);
+        BoxNode b = MarkerBoxes.build(owner, style, prev, styles, counters, counterStyles, ordinal, images);
         if (b != null && b != prev) stats.rebuiltBoxes += 2;
         return b;
     }
@@ -623,7 +623,7 @@ public final class BoxTreeCompiler {
     private BoxNode pseudo(BoxNode.Pseudo which, HtmlNode owner, Style style, BoxNode prevOwner, boolean item) {
         BoxNode prev = prevOwner != null ? prevOwner.pseudoChild(which) : null;
         StyleSource.Resolved resolved = styles.pseudo(owner, style, which == BoxNode.Pseudo.AFTER, prev != null ? prev.style : null);
-        BoxNode b = PseudoBoxes.build(which, owner, resolved, prev, styles, counters, counterStyles, viewportMoved, item);
+        BoxNode b = PseudoBoxes.build(which, owner, resolved, prev, styles, counters, counterStyles, viewportMoved, item, images);
         int kind = which == BoxNode.Pseudo.AFTER ? com.nishiyu.enderframelib.core.css.MotionTable.AFTER
                 : com.nishiyu.enderframelib.core.css.MotionTable.BEFORE;
         // 疑似要素の補間の始まり（M3d-6）。初めて作る疑似要素は @starting-style のスタイルから（M9-4 ④）

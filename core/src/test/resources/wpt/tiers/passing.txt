@@ -1567,7 +1567,10 @@ css/CSS2/generated-content/after-location-001.xht
 css/CSS2/generated-content/before-after-001.xht
 css/CSS2/generated-content/before-after-002.xht
 css/CSS2/generated-content/before-after-011.xht
+css/CSS2/generated-content/before-after-display-types-001.xht
+css/CSS2/generated-content/before-after-floated-001.xht
 css/CSS2/generated-content/before-after-images-001.xht
+css/CSS2/generated-content/before-after-positioned-001.xht
 css/CSS2/generated-content/before-after-positioned-002.html
 css/CSS2/generated-content/before-after-positioned-003.html
 css/CSS2/generated-content/before-after-positioned-004.html
@@ -1596,6 +1599,7 @@ css/CSS2/generated-content/bidi-generated-content-002.xht
 css/CSS2/generated-content/content-001.xht
 css/CSS2/generated-content/content-002.xht
 css/CSS2/generated-content/content-003.xht
+css/CSS2/generated-content/content-004.xht
 css/CSS2/generated-content/content-005.xht
 css/CSS2/generated-content/content-006.xht
 css/CSS2/generated-content/content-007.xht
@@ -1683,6 +1687,9 @@ css/CSS2/generated-content/content-152.xht
 css/CSS2/generated-content/content-153.xht
 css/CSS2/generated-content/content-155.xht
 css/CSS2/generated-content/content-156.xht
+css/CSS2/generated-content/content-157.xht
+css/CSS2/generated-content/content-158.xht
+css/CSS2/generated-content/content-159.xht
 css/CSS2/generated-content/content-171.xht
 css/CSS2/generated-content/content-172.xht
 css/CSS2/generated-content/content-173.xht
@@ -1999,7 +2006,9 @@ css/CSS2/lists/list-style-applies-to-010.xht
 css/CSS2/lists/list-style-applies-to-013.xht
 css/CSS2/lists/list-style-applies-to-015.xht
 css/CSS2/lists/list-style-applies-to-016.html
+css/CSS2/lists/list-style-image-004.xht
 css/CSS2/lists/list-style-image-005.xht
+css/CSS2/lists/list-style-image-007.html
 css/CSS2/lists/list-style-image-applies-to-001.xht
 css/CSS2/lists/list-style-image-applies-to-002.xht
 css/CSS2/lists/list-style-image-applies-to-003.xht
@@ -4705,6 +4714,7 @@ css/CSS2/text/text-indent-111.xht
 css/CSS2/text/text-indent-112.xht
 css/CSS2/text/text-indent-applies-to-001.xht
 css/CSS2/text/text-indent-applies-to-002.xht
+css/CSS2/text/text-indent-applies-to-003.xht
 css/CSS2/text/text-indent-applies-to-005.xht
 css/CSS2/text/text-indent-applies-to-006.xht
 css/CSS2/text/text-indent-applies-to-007.xht
@@ -7983,6 +7993,7 @@ css/css-grid/grid-items/grid-item-percentage-padding-auto-row-001.html
 css/css-grid/grid-items/grid-item-percentage-resolution-writing-modes-001.html
 css/css-grid/grid-items/grid-item-percentage-resolution-writing-modes-quirks-001.html
 css/css-grid/grid-items/grid-item-percentage-size-in-positioned-grid-001.html
+css/css-grid/grid-items/grid-item-replaced-content-url-004.html
 css/css-grid/grid-items/grid-item-text-background-not-interleaved-001.html
 css/css-grid/grid-items/grid-items-001.html
 css/css-grid/grid-items/grid-items-002.html
@@ -8580,6 +8591,7 @@ css/css-lists/list-style-type-string-005b.html
 css/css-lists/list-style-type-string-007.html
 css/css-lists/list-type-none-style-image.html
 css/css-lists/marker-direction-does-not-move-box.html
+css/css-lists/marker-quotes.html
 css/css-lists/outside-marker-after-empty-writing-mode-root.html
 css/css-lists/outside-marker-alignment-with-block-content.html
 css/css-lists/outside-marker-covered-by-relpos-block-link.html
@@ -9388,6 +9400,7 @@ css/css-pseudo/first-line-replaced-001.html
 css/css-pseudo/first-line-single-character-font-size.html
 css/css-pseudo/first-line-with-before-after.html
 css/css-pseudo/first-line-with-inline-block-before.html
+css/css-pseudo/first-line-with-quote.html
 css/css-pseudo/marker-and-other-pseudo-elements.html
 css/css-pseudo/marker-color.html
 css/css-pseudo/marker-content-001.html
@@ -9398,12 +9411,12 @@ css/css-pseudo/marker-content-004.html
 css/css-pseudo/marker-content-005.html
 css/css-pseudo/marker-content-006.html
 css/css-pseudo/marker-content-010.html
-css/css-pseudo/marker-content-012.html
 css/css-pseudo/marker-content-015.html
 css/css-pseudo/marker-content-016.html
 css/css-pseudo/marker-content-017.html
 css/css-pseudo/marker-content-018.html
 css/css-pseudo/marker-content-019.html
+css/css-pseudo/marker-content-023.html
 css/css-pseudo/marker-font-properties.html
 css/css-pseudo/marker-inherit-line-height.html
 css/css-pseudo/marker-inherit-values.html

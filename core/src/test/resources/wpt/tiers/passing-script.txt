@@ -156,6 +156,7 @@ css/css-contain/content-visibility/content-visibility-with-top-layer-004.html
 css/css-contain/content-visibility/content-visibility-with-top-layer-in-auto-subtree-removal.html
 css/css-contain/content-visibility/scrollIntoView-target-with-contents-hidden.html
 css/css-contain/content-visibility/scrollIntoView-with-focus-target-with-contents-hidden.html
+css/css-contain/quote-scoping-invalidation-002.html
 css/css-display/display-contents-dynamic-flex-001-inline.html
 css/css-display/display-contents-dynamic-flex-001-none.html
 css/css-display/display-contents-dynamic-list-001-inline.html
