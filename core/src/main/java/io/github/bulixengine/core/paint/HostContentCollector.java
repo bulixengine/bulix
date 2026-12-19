@@ -1,0 +1,117 @@
+package io.github.bulixengine.core.paint;
+
+import io.github.bulixengine.core.paint.scene.OpItem;
+import io.github.bulixengine.core.paint.scene.DrawOps;
+import io.github.bulixengine.core.css.Keyframes;
+import io.github.bulixengine.core.paint.model.PaintItem;
+import io.github.bulixengine.core.paint.model.HostContent;
+import io.github.bulixengine.core.paint.scene.PropertyTrees;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 描画器の準備（{@link FrameDamage#prepare}）で、ホストが自分の描画系で描く中身（{@link HostContent}）を集める（M3b-4.24b。以前は準備が
+ * 表示項目の列 {@code FrameComposer} を組みながら集めていた。列は無くなり、走査器は描くときにシーンをたどる）。ホストが聞かない描画器
+ * （{@link HostContent.Filter#NONE}）は何もしない。
+ *
+ * <p>描くフレームと同じ見えるチャンクをたどり（{@link SceneTraversal}）、ホストが欲しいと答えた項目だけを値で集める。前に集めた結果は、
+ * フレームの property tree（{@link SceneSource#properties}）が同じ実体で聞く相手も同じなら使い回す（計画書 §2.3 の表の L4c の 1 層メモ。鍵は
+ * 構造の入力の {@code ==}）。property tree はシーンの根・スクロール量・ビューポート・利用者の平行移動〔カリングの有無〕・動いている値のどれかが
+ * 変われば別の実体になる（M3f-6 で、根・カリング・スクロール量を集めたときの値と別々に照らす形を改めた。計画書 §1.16 の外れ 6）。描画器が 1 つ
+ * 持つ。スレッドセーフではない。</p>
+ */
+public final class HostContentCollector {
+    private SceneTraversal traversal;
+    private Map<String, Keyframes> keyframes;
+    private float dpr = Float.NaN;
+    private int width = -1, height = -1;
+    /** 前に集めたときのフレームの property tree（1 層メモの鍵）と聞く相手、その結果。 */
+    private PropertyTrees lastProperties;
+    private HostContent.Filter lastHost = HostContent.Filter.NONE;
+    private List<HostContent> last = List.of();
+    private long builds;
+
+    /** フレーム {@code f} のホストが描く中身（重ね描きの分を含み、描かない節の分を除く。聞く相手が無ければ空）。 */
+    public List<HostContent> collect(RenderFrame f, HostContent.Filter host) {
+        if (host == null || host == HostContent.Filter.NONE) return List.of();
+        SceneSource s = f.scene();
+        List<HostContent> scene = s != null ? fromScene(f, s, host) : List.of();
+        List<HostContent> out = scene;
+        if (f.overlays().count() > 0) out = fromOverlays(f.overlays(), host, new ArrayList<>(scene));
+        if (f.exclude() != null && s != null && !out.isEmpty()) {
+            it.unimi.dsi.fastutil.ints.IntSet gone = f.exclude().nodesIn(s.scene());
+            if (!gone.isEmpty()) {
+                List<HostContent> kept = new ArrayList<>(out.size());
+                for (HostContent c : out) if (!gone.contains(c.owner())) kept.add(c);
+                out = kept;
+            }
+        }
+        return out;
+    }
+
+    private List<HostContent> fromScene(RenderFrame f, SceneSource s, HostContent.Filter host) {
+        PropertyTrees dyn = s.properties();
+        int w = Math.round(dyn.viewportW()), h = Math.round(dyn.viewportH());
+        if (traversal == null || s.keyframes() != keyframes || Float.compare(s.devicePixelRatio(), dpr) != 0) {
+            traversal = new SceneTraversal(w, h, s.keyframes());
+            traversal.setDevicePixelRatio(s.devicePixelRatio());
+            keyframes = s.keyframes();
+            dpr = s.devicePixelRatio();
+            width = w;
+            height = h;
+            lastProperties = null;
+        } else if (w != width || h != height) {
+            traversal.setViewport(w, h);
+            width = w;
+            height = h;
+            lastProperties = null;
+        }
+        boolean cull = f.offsets().isEmpty();
+        if (dyn != lastProperties || host != lastHost) {
+            List<HostContent> got = new ArrayList<>(4);
+            traversal.walk(s.scene(), dyn, cull ? new float[]{0f, 0f, w, h} : null, new SceneTraversal.Visitor() {
+                @Override public void anchor(WalkAnchor a) { }
+
+                @Override
+                public void item(OpItem it, WalkAnchor parent, boolean mask) {
+                    if (wants(it, host)) got.add(HostContent.of(it));
+                }
+            });
+            last = got.isEmpty() ? List.of() : got;
+            lastProperties = dyn;
+            lastHost = host;
+            builds++;
+        }
+        return last;
+    }
+
+    private final ItemComposer overlayComposer = new ItemComposer();
+
+    /** 重ね描き（{@link OverlayOps}）のうちホストが欲しいと答えた項目を値で集める（M3b-4.30b。以前は値の項目の列）。 */
+    private List<HostContent> fromOverlays(DrawOps overlays, HostContent.Filter host, List<HostContent> out) {
+        overlayComposer.composeOverlay(overlays, new SceneTraversal.Visitor() {
+            @Override public void anchor(WalkAnchor a) { }
+
+            @Override
+            public void item(OpItem it, WalkAnchor parent, boolean mask) {
+                if (wants(it, host)) out.add(HostContent.of(it));
+            }
+        });
+        return out;
+    }
+
+    private static boolean wants(PaintItem it, HostContent.Filter host) {
+        return HostContent.asksHost(it) && host.wants(it.type(), it.text(), HostContent.fontFamilyOf(it), it.content());
+    }
+
+    /** シーンから集めた回数の累計（使い回しの確かめ用）。 */
+    public long builds() { return builds; }
+
+    /** 前に集めた結果を捨てる（次は必ず集める）。 */
+    public void reset() {
+        lastProperties = null;
+        last = List.of();
+    }
+}

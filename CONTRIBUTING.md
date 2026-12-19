@@ -245,7 +245,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   確認してからコミットする。** 更新モードで通しただけの差分は受け取らない。
 - **Web 挙動との差はゴールデンではなくブラウザ実測で固定する。**
   `WebFidelityTest` が忠実度コーパス
-  （`core/src/main/resources/assets/enderframelib/preview/fidelity/cases/`）を
+  （`core/src/main/resources/io/github/bulixengine/preview/fidelity/cases/`）を
   エンジンに通し、ブラウザで測った期待値
   （`core/src/test/resources/fidelity/expected/`）と突き合わせる。
   幾何（x / y / w / h）は ±0.5px、描画順の列（z）は完全一致。列の定義と

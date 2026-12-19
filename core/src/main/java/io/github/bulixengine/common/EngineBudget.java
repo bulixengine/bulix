@@ -1,0 +1,37 @@
+package io.github.bulixengine.common;
+
+import io.github.bulixengine.api.ResourceBudget;
+import io.github.bulixengine.api.ResourceUsage;
+import io.github.bulixengine.core.paint.budget.ResourcePool;
+import org.jetbrains.annotations.ApiStatus;
+
+/**
+ * 公開 API の {@link ResourceBudget} の実装（M9-2J）: core の予算 {@link ResourcePool} を包むだけ（core は公開 API を参照しない）。
+ * {@link io.github.bulixengine.api.BulixEngine#resourceBudget} が作り、面（{@link EngineSurface}）が中の予算に描画器の勘定を開く。
+ */
+@ApiStatus.Internal
+public final class EngineBudget implements ResourceBudget {
+    private final ResourcePool pool;
+
+    EngineBudget(ResourcePool pool) {
+        this.pool = pool;
+    }
+
+    /** 中の予算（面と試験が使う）。 */
+    public ResourcePool pool() { return pool; }
+
+    @Override public long cpuLimit() { return pool.cpuLimit(); }
+
+    @Override public long gpuLimit() { return pool.gpuLimit(); }
+
+    @Override public void limits(long cpuBytes, long gpuBytes) { pool.limits(cpuBytes, gpuBytes); }
+
+    @Override public void trim() { pool.trim(); }
+
+    @Override public ResourceUsage usage() { return api(pool.usage()); }
+
+    /** core の使用量の写しを公開 API の形へ。 */
+    static ResourceUsage api(ResourcePool.Usage u) {
+        return new ResourceUsage(u.cpuBytes(), u.gpuBytes(), u.cpuPeak(), u.gpuPeak(), u.allocations(), u.reclaimedBytes(), u.views(), u.categories());
+    }
+}

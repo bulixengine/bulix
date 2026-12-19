@@ -1,0 +1,84 @@
+package io.github.bulixengine.core.paint;
+
+import io.github.bulixengine.core.paint.model.PaintItem;
+import io.github.bulixengine.core.paint.model.PaintOffsets;
+import io.github.bulixengine.core.paint.scene.DrawOps;
+
+/**
+ * 描画器へ渡す 1 つのフレームの値（M3b-4c-2a。計画書 §1.6 決定 V）。ホストはフレームごとにこれを 1 つ作り、描画器は
+ * {@link RenderBackend#prepare}・{@link RenderBackend#render} でこれだけを読む。
+ *
+ * <p>描く中身はシーンと、シーンの後ろに描く重ね描きだけ（M3b-4.30b で列だけのフレームを消した。手で組む絵は重ね描き {@link OverlayOps} で渡す）。</p>
+ *
+ * @param overlays シーンの外の重ね描き（キャレット・選択の一覧・インスペクタ。詰めた命令の列 {@link OverlayOps}。シーンの後ろに描く。前のフレームと
+ *                 今の範囲を描き直す）
+ * @param offsets  節ごとの描画上の平行移動（利用者の移動。{@code EngineView#paintOffsets} の不変の表）
+ * @param scene    シーンと動的な値（無ければ null。重ね描きだけを全面に描く）
+ * @param exclude  描かない節（無ければ null。M3b-4c-2b-1。ホストは列を絞らずにこれで省く。前のフレームと違えば全面を描く）
+ * @param nowMs    描く時刻（ミリ秒。補間の時刻）
+ */
+public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource scene, ExcludedNodes exclude, long nowMs) {
+    public RenderFrame {
+        overlays = overlays != null ? overlays : DrawOps.EMPTY;
+        offsets = offsets != null ? offsets : PaintOffsets.EMPTY;
+    }
+
+    /** シーンも重ね描きも無い、何も描かないフレーム（全面を地の色で塗る）。 */
+    public static RenderFrame empty(long nowMs) {
+        return new RenderFrame(DrawOps.EMPTY, PaintOffsets.EMPTY, null, null, nowMs);
+    }
+
+    /** 重ね描きを {@code more} に替えたフレーム（ホストがシーンの外の重ね描き〔キャレット〕を足す）。 */
+    public RenderFrame withOverlays(DrawOps more) {
+        return new RenderFrame(more, offsets, scene, exclude, nowMs);
+    }
+
+    /** 平行移動を {@code o} に替えたフレーム。 */
+    public RenderFrame withOffsets(PaintOffsets o) {
+        return new RenderFrame(overlays, o, scene, exclude, nowMs);
+    }
+
+    /** 除く節を {@code e} に替えたフレーム（確定したフレームを面ごとに違う除き方で描くホスト用。M3f-9b）。 */
+    public RenderFrame withExclude(ExcludedNodes e) {
+        return e == exclude ? this : new RenderFrame(overlays, offsets, scene, e, nowMs);
+    }
+
+    /**
+     * 根の重ねの文脈に混ぜる子孫があるか（ルートのグループを閉じた群にする: 透明の上に描き、UA の塗りの色は後から下へ敷く。合成 1 §3.1。ほかの
+     * 重ねの文脈が混ぜる子孫を持つときに群になるのと同じ規則。M9-1 ②）。
+     */
+    public boolean isolatesRoot() {
+        return scene != null && (scene.scene().root.flags & io.github.bulixengine.core.paint.scene.SceneLayer.FLAG_BLEND_DESCENDANT) != 0;
+    }
+
+    /**
+     * このフレームのシーンで {@code (x, y)} の下にある要素（シーンが無い・当たらなければ null）。論理のスレッドがすぐ答えられないときに、
+     * ホストが描いたフレームから入力の答えを出す口（M3f-9b。決定 CE ②）。動く箱は {@link #nowMs} の姿勢で当てる（M9-4 ⑥）。
+     */
+    public io.github.bulixengine.core.paint.scene.SceneHit hit(double x, double y) {
+        if (scene == null) return null;
+        return io.github.bulixengine.core.paint.scene.SceneHitTest.hitTest(scene.scene(),
+                io.github.bulixengine.core.paint.scene.SceneHitTest.Context.of(scene.properties()), x, y);
+    }
+
+    /**
+     * 描く時刻を {@code ms} に替えたフレーム（1 回だけ組んだフレームを毎フレーム描くホスト用）。変形の木の時刻も替えるので、この値の当たり判定
+     * （{@link #hit}）は描いた姿勢で答える（M9-4 ⑥。決定 DN。以前は時刻だけを替え、当たりは確定した時刻の姿勢のままだった）。
+     */
+    public RenderFrame at(long ms) {
+        return ms == nowMs ? this : new RenderFrame(overlays, offsets, scene != null ? scene.at(ms) : null, exclude, ms);
+    }
+
+    /**
+     * このフレームで描かない項目の述語（{@link #exclude} の要素が自分で塗る部品。除くものが無い・シーンが無ければ null）。フレームごとに 1 度
+     * 作り、項目ごとに引く。
+     */
+    public java.util.function.Predicate<PaintItem> excluded() {
+        return exclude == null || scene == null ? null : exclude.itemsIn(scene.scene());
+    }
+
+    /** 描くものが無いか（シーンも重ね描きも無い）。 */
+    public boolean isEmpty() {
+        return scene == null && overlays.isEmpty();
+    }
+}

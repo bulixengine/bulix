@@ -1,9 +1,0 @@
-package com.nishiyu.enderframelib.core.media.os;
-
-/** OS のデコーダの試験（{@link OsDecoderContract}）を JNA 版の口で回す（M6i ③。MOD の口と同じ JNA）。 */
-class OsDecoderTest extends OsDecoderContract {
-    @Override
-    protected NativeCall nativeCall() {
-        return new JnaTestCall();
-    }
-}

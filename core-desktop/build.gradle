@@ -9,13 +9,14 @@ plugins {
     id 'java-library'
 }
 
-ext.publishDescription = 'Desktop host for EnderFrameLib core on Java 25: OS calls through FFM (Win32 windows with OpenGL through WGL or Vulkan, video and audio with the OS decoders), no native libraries bundled.'
+ext.publishDescription = 'Desktop host for Bulix core on Java 25: OS calls through FFM (Win32 windows with OpenGL through WGL or Vulkan, video and audio with the OS decoders), no native libraries bundled.'
 
 group = engine_group_id
+ext.jpmsName = 'io.github.bulixengine.desktop'
 version = engine_version
 
 base {
-    archivesName = engine_artifact_prefix + '-core-desktop'
+    archivesName = engine_artifact_prefix + '-desktop'
 }
 
 java {
@@ -95,7 +96,7 @@ tasks.register('runViewer', JavaExec) {
     group = 'application'
     description = 'HTML を窓（Windows は Win32〈FFM。GL は WGL〉・他は GLFW）に表示し、<video> を Java の分離器と OS のデコーダ（FFM）で再生する単体ビューア'
     classpath = sourceSets.main.runtimeClasspath + configurations.viewerRuntime
-    mainClass = 'com.nishiyu.enderframelib.common.StandaloneViewer' // 窓の系は WindowSystem の順で選ぶ（Windows は Win32）
+    mainClass = 'io.github.bulixengine.common.StandaloneViewer' // 窓の系は WindowSystem の順で選ぶ（Windows は Win32）
     workingDir = rootProject.projectDir
     jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8'
 }

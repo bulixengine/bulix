@@ -1,5 +1,5 @@
 /*
- * Minecraft のホストの要素の既定のスタイルと変数（試験用の写し。McTestHostElements#styleSheet が返す。MOD の mod/src/main/resources/assets/enderframelib/css/minecraft.css と同じ内容）。
+ * Minecraft のホストの要素の既定のスタイルと変数（試験用の写し。McTestHostElements#styleSheet が返す。MOD が持つ Minecraft の既定のスタイルと同じ内容）。
  * エンジンはこれをカスケードの利用者の層（user origin）に置く。UA の層（ua.css）より強く、作者の層（文書の CSS）より弱い。
  * 以前は ua.css にあった（エンジンの UA の層に Minecraft の名前を持っていた）。
  */

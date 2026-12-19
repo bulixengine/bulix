@@ -91,7 +91,7 @@ def draw_units(symbols):
     return '・'.join(out) if out else '画素なし（値を決めるだけ）'
 
 
-# ---- 部品（機能の分け方。部品ではない）。検証は core/src/test/java/com/nishiyu/enderframelib/wpt/DeclarationRewriteTest.java（画素の組の族）
+# ---- 部品（機能の分け方。部品ではない）。検証は core/src/test/java/io/github/bulixengine/wpt/DeclarationRewriteTest.java（画素の組の族）
 #
 # 部品は 2 層: 画面の部品（出力の 1 画素を決める演算。ソフトウェア描画の唯一の書き込み
 # paint(pose, 範囲, clip, opacity, shader) と層の合成に当たる）と、規則の部品（入力から画面の部品の引数を決める関数）。

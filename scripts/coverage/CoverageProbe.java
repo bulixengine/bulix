@@ -1,7 +1,7 @@
-import com.nishiyu.enderframelib.core.css.StyleSheet.CascadeOrigin;
-import com.nishiyu.enderframelib.core.css.PropertyRegistry;
-import com.nishiyu.enderframelib.core.css.Selector;
-import com.nishiyu.enderframelib.core.css.SelectorParser;
+import io.github.bulixengine.core.css.StyleSheet.CascadeOrigin;
+import io.github.bulixengine.core.css.PropertyRegistry;
+import io.github.bulixengine.core.css.Selector;
+import io.github.bulixengine.core.css.SelectorParser;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;

@@ -63,7 +63,7 @@ jobs:
       - name: Wayland host tests (headless Weston)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq weston libegl1 libegl-mesa0 libgl1-mesa-dri libwayland-egl1 libvulkan1 mesa-vulkan-drivers
-          bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'com.nishiyu.enderframelib.desktop.wayland.*' -Ptest.excludeTags=timing --stacktrace
+          bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.wayland.*' -Ptest.excludeTags=timing --stacktrace
 
       - name: Summarize test failures
         if: failure()

@@ -1,9 +1,9 @@
-# EnderFrameLib `:core` — High-Performance Pure-Java HTML/CSS Engine
+# Bulix (`:core`) — High-Performance Pure-Java HTML/CSS Engine
 
 [![Java 21+](https://img.shields.io/badge/Java-21%2B-blue.svg)](https://openjdk.org/projects/jdk/21/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](../LICENSE)
 
-EnderFrameLib `:core` is an independent, lightweight HTML/CSS UI rendering engine written in pure Java 21, built for the per-frame budgets of in-process UIs (game HUDs, tool panels).
+Bulix (`:core`) is an independent, lightweight HTML/CSS UI rendering engine written in pure Java 21, built for the per-frame budgets of in-process UIs (game HUDs, tool panels).
 
 It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 21 only: no preview APIs, no JVM flags, no `java.lang.foreign`), Bloom-filter selector rejection, retained incremental patching, an instanced SDF GPU shader behind a thin API-neutral device layer (RHI), and a 64×64 tile-parallel CPU software rasterizer. It has **zero dependencies on Minecraft or game frameworks** and can be embedded into desktop apps, game engines, tools, or run headlessly for automated image generation.
 
@@ -30,7 +30,7 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
   - WHATWG DOM interfaces and UI Events (Mouse, Pointer, Keyboard, Wheel, Focus, and IME Composition) for Java callers. There is no JavaScript engine.
 - **Architectural Rigor**:
   - 7-layer unidirectional architecture (L1–L7) mechanically enforced by `LayerDependencyRatchetTest` (0 upward dependencies).
-  - The public API (`com.nishiyu.enderframelib.api.*`) does not reference implementation packages (`ApiBoundaryTest`).
+  - The public API (`io.github.bulixengine.api.*`) does not reference implementation packages (`ApiBoundaryTest`).
 
 ### Performance notes
 
@@ -38,7 +38,7 @@ All numbers come from [BENCHMARK.md](../docs/BENCHMARK.md) (section "公開し�
 
 Where `:core` is behind:
 
-- **Restyling is single-threaded.** A document-wide font-size change on a 2,000-row document whose rows each have a different design takes `28.92 ms` (0.74× Chrome's CPU time per frame, re-measured 2026-12-15 after Phase M8-13), and `EnderEngine.workerThreads(n)` does not change it (parallel restyling is planned after GA). Changing the inherited `color` on `body` of the same document takes `1.93 ms` since Phase M3d (measured 2026-12-03; about half of Chrome's CPU time per frame in the M6g-0 comparison).
+- **Restyling is single-threaded.** A document-wide font-size change on a 2,000-row document whose rows each have a different design takes `28.92 ms` (0.74× Chrome's CPU time per frame, re-measured 2026-12-15 after Phase M8-13), and `BulixEngine.workerThreads(n)` does not change it (parallel restyling is planned after GA). Changing the inherited `color` on `body` of the same document takes `1.93 ms` since Phase M3d (measured 2026-12-03; about half of Chrome's CPU time per frame in the M6g-0 comparison).
 - **Cold start** (process start → first frame, JDK 21, measured 2026-11-30): `438 ms` without system fonts and `543 ms` with them, against `290 ms` for Chrome (see the AOT cache section below).
 - **Retained heap**: about 19.7 MB and 6.8 MB for the 2,000-row benchmark documents. The comparison with Chrome's heap has not been re-measured on the current path.
 
@@ -60,7 +60,7 @@ Measured 2026-12-04 (median of 5 runs): **resizing** the showcase page takes `1.
 ```kotlin
 repositories {
     mavenCentral()
-    maven { url = uri("path/to/EnderFrameLib/build/repo") }
+    maven { url = uri("path/to/repository/build/repo") }
 }
 
 val lwjglVersion = "3.3.3"
@@ -68,14 +68,14 @@ val lwjglNatives = "natives-windows" // or natives-linux, natives-macos, natives
 
 dependencies {
     // CPU rendering only: this is all you need (fonts are read by the engine's own pure-Java sfnt reader; no native library)
-    implementation("com.nishiyu.enderframelib:enderframelib-core:2.0.0")
+    implementation("io.github.bulixengine:bulix-core:2.0.0")
 
     // GPU rendering or a window: add the modules you use (artifacts of the same version)
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-desktop:2.0.0") Java 25: Win32 window + OpenGL through WGL (FFM, no LWJGL),
+    // implementation("io.github.bulixengine:bulix-desktop:2.0.0") Java 25: Win32 window + OpenGL through WGL (FFM, no LWJGL),
     //                                                                            <video>/<audio> with the OS decoders; run with --enable-native-access=ALL-UNNAMED
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-lwjgl:2.0.0")  OpenGL through LWJGL + GLFW window system
+    // implementation("io.github.bulixengine:bulix-lwjgl:2.0.0")  OpenGL through LWJGL + GLFW window system
     //                                                                            (brings core-gl) + runtimeOnly lwjgl-opengl and lwjgl-glfw natives
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-vulkan:2.0.0") Java 25: Vulkan through FFM and the system Vulkan loader
+    // implementation("io.github.bulixengine:bulix-vulkan:2.0.0") Java 25: Vulkan through FFM and the system Vulkan loader
     //                                                                            (no LWJGL; run with --enable-native-access=ALL-UNNAMED)
 }
 ```
@@ -89,8 +89,8 @@ Without a GPU module on the classpath, `Target.SOFTWARE` works and `Target.GPU` 
 ### 1. Headless Rendering to PNG (No GPU required)
 
 ```java
-import com.nishiyu.enderframelib.api.EnderEngine;
-import com.nishiyu.enderframelib.api.WebViewSurface;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.WebViewSurface;
 import java.nio.file.Path;
 
 public class HeadlessExample {
@@ -102,12 +102,12 @@ public class HeadlessExample {
               h1 { margin: 0 0 8px; color: #38bdf8; }
             </style>
             <div class="card">
-              <h1>Hello EnderFrameLib!</h1>
+              <h1>Hello Bulix!</h1>
               <p>Pure Java HTML/CSS rendering in a few lines of code.</p>
             </div>
             """;
 
-        try (WebViewSurface surface = EnderEngine.html(html).size(600, 300).build()) {
+        try (WebViewSurface surface = BulixEngine.html(html).size(600, 300).build()) {
             surface.frame(0, true);
             surface.writePng(Path.of("output.png"));
         }
@@ -118,7 +118,7 @@ public class HeadlessExample {
 ### 2. Custom Host Embedding (Swing / JavaFX / Game Engines)
 
 ```java
-EnderEngine.html(html)
+BulixEngine.html(html)
     .size(800, 600)
     .sink((int[] pixels, int width, int height) -> {
         // Upload pixels (ARGB) to your game engine texture, Swing BufferedImage, etc.
@@ -129,11 +129,11 @@ EnderEngine.html(html)
 ### 3. GPU Offscreen (requires `:core-gl` or `:core-vulkan`)
 
 ```java
-import com.nishiyu.enderframelib.api.EnderEngine;
-import com.nishiyu.enderframelib.api.GpuApi;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.GpuApi;
 
-try (WebViewSurface surface = EnderEngine.html(html).size(800, 600)
-        .target(EnderEngine.Target.GPU).gpu(GpuApi.AUTO) // GL, VULKAN, or AUTO
+try (WebViewSurface surface = BulixEngine.html(html).size(800, 600)
+        .target(BulixEngine.Target.GPU).gpu(GpuApi.AUTO) // GL, VULKAN, or AUTO
         .build()) {
     surface.frame(0, true);
     surface.texture().ifPresent(tex -> { /* native texture handle, no pixel copy */ });
@@ -145,9 +145,9 @@ try (WebViewSurface surface = EnderEngine.html(html).size(800, 600)
 Each surface keeps retained layer pixels and effect work layers so that scrolling and animation only redraw what changed. A host that runs several surfaces can cap their total and react to memory pressure:
 
 ```java
-ResourceBudget budget = EnderEngine.resourceBudget(64L << 20, 256L << 20); // CPU heap pixels, GPU bytes
-WebViewSurface a = EnderEngine.html(html).resourceBudget(budget).build();
-WebViewSurface b = EnderEngine.html(html).resourceBudget(budget).build();
+ResourceBudget budget = BulixEngine.resourceBudget(64L << 20, 256L << 20); // CPU heap pixels, GPU bytes
+WebViewSurface a = BulixEngine.html(html).resourceBudget(budget).build();
+WebViewSurface b = BulixEngine.html(html).resourceBudget(budget).build();
 
 budget.limits(16L << 20, 64L << 20); // shrink: surfaces give back work layers, then retained layers
 budget.trim();                       // low-memory signal: drop everything that can be regenerated
@@ -160,13 +160,13 @@ Reclaiming happens on each surface's own render thread at its next `frame(...)`;
 
 ```java
 // Blocks until the window is closed. Input and the frame loop are built in.
-EnderEngine.html(html).size(1024, 768).openWindow();
+BulixEngine.html(html).size(1024, 768).openWindow();
 ```
 
 The window is opened by the first available `WindowSystem` on the class path: the Win32 window of `:core-desktop` (Java 25, FFM, no LWJGL; OpenGL through WGL, or the CPU when OpenGL 3.2 is unavailable) on Windows, otherwise the GLFW window of `:core-lwjgl`. To load a file and attach Java callbacks, use `StandaloneViewer` (add `--window win32|glfw` to pick one, `--render auto|software|gpu|vulkan` to choose how it draws; `vulkan` needs the Win32 window and `:core-vulkan`):
 
 ```java
-import com.nishiyu.enderframelib.common.StandaloneViewer;
+import io.github.bulixengine.common.StandaloneViewer;
 
 StandaloneViewer.launch(new String[]{"path/to/page.html", "1024", "768"}, view -> {
     // Optional: attach Java callbacks or inspect the live DOM
@@ -177,18 +177,18 @@ StandaloneViewer.launch(new String[]{"path/to/page.html", "1024", "768"}, view -
 
 ## ⚛️ Declarative UI DSL in Pure Java
 
-`com.nishiyu.enderframelib.api.ui.UI` is a small hyperscript-style builder with reactive `State` bindings. It writes to the live DOM directly: there is no virtual-DOM diffing and no hook lifecycle.
+`io.github.bulixengine.api.ui.UI` is a small hyperscript-style builder with reactive `State` bindings. It writes to the live DOM directly: there is no virtual-DOM diffing and no hook lifecycle.
 
 ```java
-import static com.nishiyu.enderframelib.api.ui.UI.*;
-import com.nishiyu.enderframelib.api.ui.State;
+import static io.github.bulixengine.api.ui.UI.*;
+import io.github.bulixengine.api.ui.State;
 
 // 1. Reactive state
 State<Integer> count = State.of(0);
 
 // 2. Declarative element tree
 var app = div(cls("counter-card"),
-    h1("EnderFrameLib UI DSL"),
+    h1("Bulix UI DSL"),
     p("Count: ", count), // the text node follows the state
     button(cls("btn primary"), onClick(e -> count.update(c -> c + 1)), "Increment"),
     button(cls("btn"), onClick(e -> count.set(0)), "Reset")
@@ -231,7 +231,7 @@ surface.compositionEnd("日本語");
 
 ## 🎯 Scope and Design Boundaries
 
-EnderFrameLib `:core` is purpose-built as an **in-process embedded UI engine** (e.g., game HUDs, desktop tool panels, diagnostics dashboards, reactive forms), NOT a full-featured web browser.
+Bulix (`:core`) is purpose-built as an **in-process embedded UI engine** (e.g., game HUDs, desktop tool panels, diagnostics dashboards, reactive forms), NOT a full-featured web browser.
 
 | Supported | Deliberately Excluded / Out of Scope |
 | :--- | :--- |
@@ -256,7 +256,7 @@ Measured on Windows (`./gradlew :core:coldStartAb`, median of 7 alternating roun
 
 To reproduce in this repository: `./gradlew :core:coldStartAb` trains a cache with a JDK 25 toolchain (only that task uses JDK 25; the engine and the mod still build and run on Java 21) and alternates fresh JVMs on JDK 21, JDK 25, and JDK 25 + cache. With system fonts, the showcase page takes `477 / 421 / 202 ms` open + first frame (`0.42x`). The cache is only used at runtime on the JDK that built it; Minecraft 1.21.1 runs on Java 21, so the mod does not benefit.
 
-System fonts: the first start scans the OS font folders (opening every font file with the pure-Java sfnt reader) and writes a catalog to the per-user cache folder (`%LOCALAPPDATA%\EnderFrame`, `~/Library/Caches/EnderFrame`, or `$XDG_CACHE_HOME/enderframe`). Later starts read the catalog instead (about 25 ms) as long as the font folders' modification times are unchanged; installing or removing a font invalidates it. To control the location, build the resolver yourself with `SystemFonts.load(roots, catalogPath, locale)` (`null` disables the catalog).
+System fonts: the first start scans the OS font folders (opening every font file with the pure-Java sfnt reader) and writes a catalog to the per-user cache folder (`%LOCALAPPDATA%\Bulix`, `~/Library/Caches/Bulix`, or `$XDG_CACHE_HOME/bulix`). Later starts read the catalog instead (about 25 ms) as long as the font folders' modification times are unchanged; installing or removing a font invalidates it. To control the location, build the resolver yourself with `SystemFonts.load(roots, catalogPath, locale)` (`null` disables the catalog).
 
 ---
 

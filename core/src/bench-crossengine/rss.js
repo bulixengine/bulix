@@ -49,7 +49,7 @@ function treeMemory(root) {
 async function measureCore(doc) {
   const args = ['-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8'];
   if (FONT) args.push('-Dprofile.font=' + FONT);
-  args.push('-cp', CORE_CP, 'com.nishiyu.enderframelib.bench.RssProbeMain', doc, 'gl');
+  args.push('-cp', CORE_CP, 'io.github.bulixengine.bench.RssProbeMain', doc, 'gl');
   const child = cp.spawn(JAVA, args, { stdio: ['pipe', 'pipe', 'inherit'] });
   const ready = await new Promise((resolve, reject) => {
     let buf = '';

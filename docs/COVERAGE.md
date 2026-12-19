@@ -1233,7 +1233,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 
 | | |
 |---|---|
-| コーパス | `core/src/main/resources/assets/enderframelib/preview/fidelity/cases/*.html`（索引は `cases.txt`。138 ケース） |
+| コーパス | `core/src/main/resources/io/github/bulixengine/preview/fidelity/cases/*.html`（索引は `cases.txt`。138 ケース） |
 | ブラウザ側の期待値 | `core/src/test/resources/fidelity/expected/*.txt` |
 | 台帳（機械可読） | `core/src/test/resources/fidelity/known-divergences.txt` |
 | 比較 | `WebFidelityTest`（幾何は許容誤差 ±0.5px、描画順は完全一致、計算値は文字列の完全一致） |
@@ -1455,7 +1455,7 @@ TTF / OTF 以外の `@font-face` で登録した書体）だけの話。シス�
   迷ったら、値が変わったときに測り直す範囲（自分だけ・兄弟・包含ブロック・全体）で決める。
 - **新しい種類の相互作用・新しい部品**（§2 の C の段・新部品）を足したら、`classify.KINDS`・`classify.PRIMES` に行を足す。記憶の鍵
   （計画書 §2.3）を増やすことと同じなので、計画書の段として扱う。
-- **描画の式を足す・直す**: 機能の画素の式は `PaintCostFormulaTest`（`core/src/test/java/com/nishiyu/enderframelib/core/paint/software/`）に
+- **描画の式を足す・直す**: 機能の画素の式は `PaintCostFormulaTest`（`core/src/test/java/io/github/bulixengine/core/paint/software/`）に
   式のメソッドと確かめる組を書き、`.\gradlew.bat :core:test --tests '*PaintCostFormulaTest'` で実測と画素 1 つまで一致させてから、
   `classify.DRAW_FORMULAS` に行を足す（式の欄はテストのメソッド名。無いと生成が止まる）。式を探すときは描画器の集計 `PaintTally`
   （`new PaintTally().attach(backend)` で描画器の診断の口に付ける）で寸法と値を変えて測り、結果の表は `build/paint-cost/` に出る。描画の命令や近道を変えて式が外れたら、

@@ -1,0 +1,210 @@
+package io.github.bulixengine.core.box;
+
+import io.github.bulixengine.core.css.ClipPath;
+import io.github.bulixengine.core.css.ImageLayers;
+import io.github.bulixengine.core.css.Style;
+import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.dom.node.ChangeLedger;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.raster.svg.SvgReference;
+import io.github.bulixengine.core.raster.svg.SvgSnapshot;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+/**
+ * 箱の組み立てが文書の中の参照（{@code clip-path: url(#id)}・{@code mask-image: url(#id)}）を解き、参照先が変わったときに参照する要素を
+ * 作り直すための表（M9-3B ②。ビュー 1 つの {@link BoxTreeCompiler} が 1 つ持つ）。inline の {@code <svg>} の部分木が外の要素を引く id も同じ表で
+ * 覚え、引いた要素が変われば {@code <svg>} を写し直させる。
+ *
+ * <p>id ごとに、前回解いた参照先の要素とその写し（{@link SvgReference}。同じ id を引く要素が共有する）と、引く要素の集合を覚える。凍結した台帳の
+ * 変化が参照先の部分木に入るか、id の指す要素が替わったら（挿入・削除・{@code id} の付け替え）、写しを捨てて引く要素を作り直させる
+ * （{@link #stale}）。台帳の節ごとに祖先を辿るので、費用は変化の数 × 深さと参照の id の数に比例し、文書の大きさに依らない。参照の無い文書は
+ * 何もしない。</p>
+ *
+ * <p>写しが参照先の部分木の外から引いた要素（{@link SvgReference#outsideIds}。{@code <mask>} の中の {@code <use href="#icon">} など）も同じく
+ * 見て、その部分木の変化・id の付け替えでも作り直させる。写しの中の要素のマスクの層が引く文書の外の画像はビューの画像の読み方から引き
+ * （{@link #begin} の {@code images}）、画像が届いたら {@link #imageTargets} の参照先を台帳に載せて写し直させる。</p>
+ */
+final class PaintReferences {
+
+    /** id 1 つ: 前回の参照先と写し、引く要素。 */
+    private static final class Entry {
+        HtmlNode target;
+        SvgReference ref;
+        /** 写しが部分木の外から引いた id と、解いたときにその id が指していた要素（変化と付け替えを見る）。 */
+        String[] outsideIds = NO_IDS;
+        HtmlNode[] outside = NO_NODES;
+        boolean resolved;
+        final Set<HtmlNode> referrers = Collections.newSetFromMap(new IdentityHashMap<>());
+    }
+
+    private static final String[] NO_IDS = new String[0];
+    private static final HtmlNode[] NO_NODES = new HtmlNode[0];
+
+    private final Map<String, Entry> byId = new HashMap<>();
+    private final Map<HtmlNode, String[]> byReferrer = new IdentityHashMap<>();
+    private HtmlNode root;
+    private StyleSheet sheet;
+    private ViewImages views;
+    private Function<String, SvgSnapshot.Image> images;
+    /** 引く要素がこの数を超えたら、文書から外れた要素を掃いて次の閾を倍にする（外れた要素を覚え続けない。費用は均して 1 件あたり定数）。 */
+    private int sweepAt = 64;
+
+    /**
+     * 組み立ての始め: 根と文書のスタイルシートとビューの画像の読み方。全体を組む（{@code full}）・シートか画像の読み方が替わったなら写しを全て
+     * 引き直す（内容が同じなら写しは前回の参照。{@link SvgReference#of}）。
+     */
+    void begin(HtmlNode root, StyleSheet sheet, ViewImages views, boolean full) {
+        this.root = root;
+        if (full || sheet != this.sheet || views != this.views) for (Entry e : byId.values()) e.resolved = false;
+        this.sheet = sheet;
+        if (views != this.views || images == null) {
+            this.views = views;
+            this.images = src -> ViewImages.externalImage(views, src);
+        }
+    }
+
+    /**
+     * 要素 {@code n}（スタイル {@code style}）の {@code clip-path} の参照先の写しを返し、{@code n} が引く id を覚え直す（参照を持たなくなった
+     * 要素は外す）。{@code outside} は inline の {@code <svg>} の写しが部分木の外から引いた id（{@link io.github.bulixengine.core.raster.svg.SvgSnapshot#outsideIds}。
+     * 引いた要素が変われば {@code <svg>} を作り直させる。無ければ null か空）。参照でない・{@code <clipPath>} でなければ null。
+     */
+    SvgReference track(HtmlNode n, Style style, String[] outside) {
+        String[] ids = merge(idsOf(style), outside);
+        if (ids == null && byReferrer.isEmpty()) return null; // 参照の無い文書（大半）は表を引かない
+        String[] old = ids == null ? byReferrer.remove(n) : byReferrer.put(n, ids);
+        if (old != null) for (String id : old) if (ids == null || !contains(ids, id)) drop(id, n);
+        if (ids == null) return null;
+        for (String id : ids) entry(id).referrers.add(n);
+        if (byReferrer.size() > sweepAt) sweep();
+        String clip = style.visual.clipPath != null ? style.visual.clipPath.reference() : null;
+        SvgReference r = clip != null ? resolve(clip) : null;
+        return r != null && r.isClipPath() ? r : null;
+    }
+
+    /** id の指す要素の写し（{@code <clipPath>}・{@code <mask>} でなければ null）。同じ組み立ての間と、変わらない間は同じ写しを返す。 */
+    SvgReference resolve(String id) {
+        Entry e = entry(id);
+        if (!e.resolved) {
+            e.target = root != null ? root.getElementById(id) : null;
+            e.ref = SvgReference.of(e.target, sheet, images, e.ref);
+            e.outsideIds = e.ref != null ? e.ref.outsideIds() : NO_IDS;
+            e.outside = new HtmlNode[e.outsideIds.length];
+            for (int i = 0; i < e.outside.length; i++) e.outside[i] = root != null ? root.getElementById(e.outsideIds[i]) : null;
+            e.resolved = true;
+        }
+        return e.ref;
+    }
+
+    /**
+     * 凍結した台帳 {@code ledger} の変化で参照先が変わった id の写しを捨て、引く要素を {@code mark} へ渡す。参照先の部分木（自分を含む）と
+     * 写しが部分木の外から引いた要素の部分木の変化と、それらの id の指す要素の入れ替わりを見る。文書から外れた引く要素は忘れる。
+     */
+    void stale(HtmlNode root, ChangeLedger ledger, Consumer<HtmlNode> mark) {
+        if (byId.isEmpty() || ledger == null || ledger.frozenSize() == 0) return;
+        Map<HtmlNode, List<Entry>> targets = new IdentityHashMap<>();
+        for (Entry e : byId.values()) {
+            if (e.target != null) targets.computeIfAbsent(e.target, k -> new ArrayList<>(1)).add(e);
+            for (HtmlNode o : e.outside) if (o != null) targets.computeIfAbsent(o, k -> new ArrayList<>(1)).add(e);
+        }
+        List<Entry> moved = new ArrayList<>();
+        for (int i = 0, n = ledger.frozenSize(); i < n; i++) {
+            for (HtmlNode cur = ledger.frozenNode(i); cur != null && !targets.isEmpty(); cur = cur.parent()) {
+                List<Entry> hit = targets.remove(cur);
+                if (hit != null) for (Entry e : hit) if (!moved.contains(e)) moved.add(e);
+            }
+        }
+        for (Map.Entry<String, Entry> m : byId.entrySet()) {
+            Entry e = m.getValue();
+            if (!moved.contains(e) && (root.getElementById(m.getKey()) != e.target || outsideMoved(root, e))) moved.add(e);
+        }
+        for (Entry e : moved) {
+            e.resolved = false;
+            for (HtmlNode r : List.copyOf(e.referrers)) {
+                if (under(r, root)) mark.accept(r);
+                else forget(r);
+            }
+        }
+    }
+
+    /** 写しが部分木の外から引いた id のどれかが、解いたときと別の要素を指すか。 */
+    private static boolean outsideMoved(HtmlNode root, Entry e) {
+        for (int i = 0; i < e.outsideIds.length; i++) if (root.getElementById(e.outsideIds[i]) != e.outside[i]) return true;
+        return false;
+    }
+
+    /**
+     * 中の要素のマスクの層が文書の外の画像を引く写しの参照先を {@code out} へ渡す（画像が届いたら台帳に載せ、{@link #stale} で写し直させる。
+     * {@code V3Frame#imageLayerElements}）。
+     */
+    void imageTargets(Consumer<HtmlNode> out) {
+        for (Entry e : byId.values()) if (e.target != null && e.ref != null && e.ref.referencesImages()) out.accept(e.target);
+    }
+
+    private void sweep() {
+        for (HtmlNode r : List.copyOf(byReferrer.keySet())) if (!under(r, root)) forget(r);
+        sweepAt = Math.max(64, byReferrer.size() * 2);
+    }
+
+    private static boolean under(HtmlNode n, HtmlNode root) {
+        for (HtmlNode cur = n; cur != null; cur = cur.parent()) if (cur == root) return true;
+        return false;
+    }
+
+    private void forget(HtmlNode n) {
+        String[] ids = byReferrer.remove(n);
+        if (ids != null) for (String id : ids) drop(id, n);
+    }
+
+    private void drop(String id, HtmlNode n) {
+        Entry e = byId.get(id);
+        if (e != null && e.referrers.remove(n) && e.referrers.isEmpty()) byId.remove(id);
+    }
+
+    private Entry entry(String id) {
+        return byId.computeIfAbsent(id, k -> new Entry());
+    }
+
+    /** スタイルが引く文書の中の id（{@code clip-path} と {@code mask-image} の層）。無ければ null。 */
+    private static String[] idsOf(Style style) {
+        ClipPath clip = style.visual.clipPath;
+        ImageLayers mask = style.visual.maskImage;
+        if (clip == null && mask == null) return null;
+        String c = clip != null ? clip.reference() : null;
+        List<String> out = null;
+        if (c != null) (out = new ArrayList<>(2)).add(c);
+        if (mask != null && LayerImages.hasUrl(mask)) {
+            List<String> urls = new ArrayList<>(mask.size());
+            mask.collectUrls(urls);
+            for (String u : urls) {
+                String id = LayerImages.fragment(u);
+                if (id == null) continue;
+                if (out == null) out = new ArrayList<>(2);
+                if (!out.contains(id)) out.add(id);
+            }
+        }
+        return out == null ? null : out.toArray(String[]::new);
+    }
+
+    /** 2 つの id の並びの和（重複を除く）。どちらも空なら null。 */
+    private static String[] merge(String[] a, String[] b) {
+        if (b == null || b.length == 0) return a;
+        if (a == null) return b;
+        List<String> out = new ArrayList<>(List.of(a));
+        for (String id : b) if (!out.contains(id)) out.add(id);
+        return out.toArray(String[]::new);
+    }
+
+    private static boolean contains(String[] ids, String id) {
+        for (String s : ids) if (s.equals(id)) return true;
+        return false;
+    }
+}

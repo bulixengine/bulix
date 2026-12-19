@@ -4,11 +4,11 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Mod License: MIT](https://img.shields.io/badge/Mod_License-MIT-green.svg)](mod/LICENSE)
 
-**EnderFrameLib** is an **in-process, pure-Java HTML/CSS UI rendering engine** (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`; the core runs on Java 21), accompanied by an **optional Minecraft 1.21.1 (NeoForge) integration mod** built on top of the engine.
+This repository holds **Bulix**, an **in-process, pure-Java HTML/CSS UI rendering engine** (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`; the core runs on Java 21), and **EnderFrameLib**, an **optional Minecraft 1.21.1 (NeoForge) integration mod** built on top of the engine.
 
 The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HTML5 documents, cascades and animates CSS, runs Flexbox / Grid / Block / Table / Multicolumn / Vertical-writing layout, shapes text using OS or `@font-face` fonts, and renders through interchangeable CPU, OpenGL 3.2+, and Vulkan 1.1 backends — suitable for desktop tools, custom game engines, server-side headless image generation, and embedded UI overlays. The `mod/` subproject (`:mod`) adds a full-featured Minecraft mod integration (GUI screens, HUDs, in-world block/hologram/item displays, headless `UIState` networking, and `<mc-*>` elements) as one host implementation of that engine.
 
-> **Status:** Usable, pre-1.0 API evolution in practice (artifact version `2.0.0`). The supported public surface is `com.nishiyu.enderframelib.api.*`; everything outside `api/` is `@ApiStatus.Internal` and subject to change. Before the first public release (alpha → beta → RC → v2.0.0 GA on Maven Central) the engine will be renamed to **Bulix** (group and packages `io.github.bulixengine`, artifacts `bulix-core`, `bulix-gl`, `bulix-lwjgl`, `bulix-vulkan`, `bulix-desktop`, public entry type `BulixEngine`); the Minecraft mod keeps its own name.
+> **Status:** Usable, pre-1.0 API evolution in practice (artifact version `2.0.0`). The supported public surface is `io.github.bulixengine.api.*`; everything outside `api/` is `@ApiStatus.Internal` and subject to change. The engine is published as **Bulix** (group and packages `io.github.bulixengine`, artifacts `bulix-core`, `bulix-gl`, `bulix-lwjgl`, `bulix-vulkan`, `bulix-desktop`, JPMS names `io.github.bulixengine.core` … `.desktop`, public entry type `BulixEngine`) from the first public release on (alpha → beta → RC → v2.0.0 GA on Maven Central); the Minecraft mod keeps its own name, mod id and package `com.nishiyu.enderframelib`.
 
 ---
 
@@ -35,18 +35,18 @@ The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HT
 
 Most Java applications that want modern, flexible interfaces face an awkward choice: either hand-place widgets with ad-hoc coordinate math, or embed an external browser process (CEF / Chromium / WebView2) that brings hundreds of megabytes of native runtime, cross-process IPC, and a JavaScript boundary.
 
-EnderFrameLib takes a third path: **a compact, deterministic HTML/CSS layout and rendering engine written directly in standard Java 21**, paired with a thin, API-neutral GPU abstraction (RHI) and a tile-parallel software rasterizer.
+Bulix takes a third path: **a compact, deterministic HTML/CSS layout and rendering engine written directly in standard Java 21**, paired with a thin, API-neutral GPU abstraction (RHI) and a tile-parallel software rasterizer.
 
-At its heart, EnderFrameLib consists of two layers in one repository:
+This repository consists of two layers:
 
-1. **The Engine (`:core` + `:core-gl` / `:core-lwjgl` / `:core-vulkan` / `:core-desktop`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`EnderEngine`, `WebViewSurface`, `Document`, `UI` DSL, and `api.spi` host extensions) with no game-specific assumptions.
+1. **The Engine (`:core` + `:core-gl` / `:core-lwjgl` / `:core-vulkan` / `:core-desktop`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`BulixEngine`, `WebViewSurface`, `Document`, `UI` DSL, and `api.spi` host extensions) with no game-specific assumptions.
 2. **The Minecraft Integration (`mod/`, Gradle project `:mod`)** — A NeoForge 1.21.1 mod built on top of `:core` that showcases what a host application can build with the engine: player screens, HUD overlays, interactive in-world multiblock panels, floating holograms, held-item displays, datapack UIs, and tick-synchronized server/client state.
 
 ---
 
 ## Why Not a Browser Wrapper or Hand-Coded Widgets?
 
-EnderFrameLib is designed specifically for **in-process, frame-budgeted UIs** (144 Hz overlays, game HUDs, interactive inspectors, diagnostic panels, automated PNG rendering) rather than arbitrary web browsing:
+Bulix is designed specifically for **in-process, frame-budgeted UIs** (144 Hz overlays, game HUDs, interactive inspectors, diagnostic panels, automated PNG rendering) rather than arbitrary web browsing:
 
 - **Zero external browser runtime & zero JVM flags in the core.** `:core` runs on standard JDK 21 (`ByteBuffer` + `VarHandle`) with no preview APIs, no `java.lang.foreign`, no `--add-opens`, no native library (fonts are read by a pure-Java sfnt reader), and no Chromium subprocesses. Only the optional Java 25 modules that talk to the OS (`:core-desktop`, `:core-vulkan`) use FFM and need `--enable-native-access`.
 - **Direct Java-to-DOM ownership.** Application code, declarative UI builders (`api.ui.UI`), and data bindings mutate a single live DOM directly in Java — no JSON serialization over IPC and no virtual-DOM tree diffing.
@@ -63,13 +63,13 @@ EnderFrameLib is designed specifically for **in-process, frame-budgeted UIs** (1
 
 The engine and its backends are cleanly split into six Gradle modules. `:core` does not depend on OpenGL, GLFW, Vulkan, or Minecraft; backends and window hosts are discovered dynamically via `ServiceLoader`.
 
-| Gradle Module | Artifact (`com.nishiyu.enderframelib`) | Responsibility | Dependencies |
+| Gradle Module | Artifact (`io.github.bulixengine`) | Responsibility | Dependencies |
 | :--- | :--- | :--- | :--- |
-| **`:core`** | `enderframelib-core` | HTML5 tree builder, CSS cascade/animations, Flexbox/Grid/Block/Table/Multicol/Vertical layout, text shaping, `<scene-3d>` core, 64×64 tile-parallel CPU rasterizer, RHI, public API & SPI | Pure Java 21 (own sfnt font reader/rasterizer, no LWJGL), JOML, FastUtil, Gson, SLF4J |
-| **`:core-gl`** | `enderframelib-core-gl` | OpenGL 3.2+ Core renderer (instanced SDF renderer, `GlDevice`), written against the GL function port `GlApi` — no LWJGL, no FFM | `:core` only |
-| **`:core-vulkan`** | `enderframelib-core-vulkan` | **Java 25** Vulkan 1.1 `GpuBackendProvider` (headless, swapchain, or borrowed host `VkDevice`). Calls the Vulkan loader through FFM with bindings generated from Khronos `vk.xml` — no LWJGL. Needs `--enable-native-access=ALL-UNNAMED`; not used by the mod or Java 21 consumers | `:core` only |
-| **`:core-lwjgl`** | `enderframelib-core-lwjgl` | LWJGL implementation of `GlApi`, GLFW GL context (offscreen, window, or shared with a host GL context), the GL `GpuBackendProvider` and the GLFW `WindowSystem` (provisional name) | `:core`, `:core-gl`, `lwjgl-opengl`, `lwjgl-glfw` |
-| **`:core-desktop`** | `enderframelib-core-desktop` | **Java 25** desktop module: calls the OS through FFM (`java.lang.foreign`) — `<video>`/`<audio>` playback with the engine's Java demuxers and the OS decoders (Media Foundation / GStreamer), found via `ServiceLoader`, and the Win32 `WindowSystem` (OpenGL through WGL with an FFM `GlApi` generated from Khronos `gl.xml`, falling back to software presentation, or Vulkan through `VK_KHR_win32_surface` with `--render vulkan`; chosen first on Windows by `StandaloneViewer` and `openWindow()`). Needs `--enable-native-access=ALL-UNNAMED` | `:core`, `:core-gl`, `:core-vulkan` (no LWJGL, no JNA, no bundled natives) |
+| **`:core`** | `bulix-core` | HTML5 tree builder, CSS cascade/animations, Flexbox/Grid/Block/Table/Multicol/Vertical layout, text shaping, `<scene-3d>` core, 64×64 tile-parallel CPU rasterizer, RHI, public API & SPI | Pure Java 21 (own sfnt font reader/rasterizer, no LWJGL), FastUtil, SLF4J (Gson at runtime only, for glTF) |
+| **`:core-gl`** | `bulix-gl` | OpenGL 3.2+ Core renderer (instanced SDF renderer, `GlDevice`), written against the GL function port `GlApi` — no LWJGL, no FFM | `:core` only |
+| **`:core-vulkan`** | `bulix-vulkan` | **Java 25** Vulkan 1.1 `GpuBackendProvider` (headless, swapchain, or borrowed host `VkDevice`). Calls the Vulkan loader through FFM with bindings generated from Khronos `vk.xml` — no LWJGL. Needs `--enable-native-access=ALL-UNNAMED`; not used by the mod or Java 21 consumers | `:core` only |
+| **`:core-lwjgl`** | `bulix-lwjgl` | LWJGL implementation of `GlApi`, GLFW GL context (offscreen, window, or shared with a host GL context), the GL `GpuBackendProvider` and the GLFW `WindowSystem` (provisional name) | `:core`, `:core-gl`, `lwjgl-opengl`, `lwjgl-glfw` |
+| **`:core-desktop`** | `bulix-desktop` | **Java 25** desktop module: calls the OS through FFM (`java.lang.foreign`) — `<video>`/`<audio>` playback with the engine's Java demuxers and the OS decoders (Media Foundation / GStreamer), found via `ServiceLoader`, and the Win32 `WindowSystem` (OpenGL through WGL with an FFM `GlApi` generated from Khronos `gl.xml`, falling back to software presentation, or Vulkan through `VK_KHR_win32_surface` with `--render vulkan`; chosen first on Windows by `StandaloneViewer` and `openWindow()`). Needs `--enable-native-access=ALL-UNNAMED` | `:core`, `:core-gl`, `:core-vulkan` (no LWJGL, no JNA, no bundled natives) |
 | **`:mod`** (`mod/`) | `enderframelib` (mod JAR) | **Optional Minecraft 1.21.1 (NeoForge) host:** GUI screens, HUDs, in-world block/hologram/item surfaces, `UIState` sync, `/enderframe` commands, `<mc-*>` tags, DevKit export | `:core*`, NeoForge 21.1.248+, JNA |
 
 Inside `:core`, dependencies are strictly unidirectional across 7 architectural layers (`L1`–`L7`), mechanically enforced in CI by `LayerDependencyRatchetTest`, `PackageCycleRatchetTest`, `ModulePurityRatchetTest`, and `ApiBoundaryTest` (ensuring `api.*` never leaks internal implementation types).
@@ -90,7 +90,7 @@ Inside `:core`, dependencies are strictly unidirectional across 7 architectural 
 
 ## Optional Minecraft Integration (NeoForge Mod)
 
-When installed in Minecraft 1.21.1 (NeoForge), the `:mod` subproject wires EnderFrameLib into the game as a complete mod and host showcase:
+When installed in Minecraft 1.21.1 (NeoForge), the `:mod` subproject wires Bulix into the game as a complete mod and host showcase:
 
 - **Unified Document Surfaces:** Render the exact same HTML/CSS as player GUI screens, persistent HUD overlays, multiblock in-world block screens (`EnderScreenBlockEntity`), floating holograms (including interactive billboard menus), or held-item displays (`EnderScreenItem`).
 - **Headless Server State (`UIState`):** For machine/block UIs, keep HTML templates on the client (`assets/<modid>/enderframe_ui/`) and hold only typed key/value state on the server. Only changed keys are synced per server tick; viewers automatically close when the owner block is removed.
@@ -160,12 +160,12 @@ val lwjglNatives = "natives-windows" // or natives-linux, natives-macos, natives
 
 dependencies {
     // CPU software rendering only (headless / PNG / custom PixelSink)
-    implementation("com.nishiyu.enderframelib:enderframelib-core:2.0.0") // no native library (pure-Java font reader)
+    implementation("io.github.bulixengine:bulix-core:2.0.0") // no native library (pure-Java font reader)
 
     // Optional GPU rendering / desktop windows / media
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-desktop:2.0.0") // Java 25: Win32 window + OpenGL through WGL, <video>/<audio> with the OS decoders (no LWJGL; run with --enable-native-access=ALL-UNNAMED)
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-lwjgl:2.0.0")   // Java 21: OpenGL via LWJGL (brings core-gl) + GLFW window + StandaloneViewer; + lwjgl-opengl & lwjgl-glfw natives
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-vulkan:2.0.0")  // Java 25: Vulkan through FFM (system Vulkan loader; run with --enable-native-access=ALL-UNNAMED)
+    // implementation("io.github.bulixengine:bulix-desktop:2.0.0") // Java 25: Win32 window + OpenGL through WGL, <video>/<audio> with the OS decoders (no LWJGL; run with --enable-native-access=ALL-UNNAMED)
+    // implementation("io.github.bulixengine:bulix-lwjgl:2.0.0")   // Java 21: OpenGL via LWJGL (brings core-gl) + GLFW window + StandaloneViewer; + lwjgl-opengl & lwjgl-glfw natives
+    // implementation("io.github.bulixengine:bulix-vulkan:2.0.0")  // Java 25: Vulkan through FFM (system Vulkan loader; run with --enable-native-access=ALL-UNNAMED)
 }
 ```
 
@@ -174,8 +174,8 @@ dependencies {
 **1. Headless rendering to PNG (no GPU or display server required):**
 
 ```java
-import com.nishiyu.enderframelib.api.EnderEngine;
-import com.nishiyu.enderframelib.api.WebViewSurface;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.WebViewSurface;
 import java.nio.file.Path;
 
 String html = """
@@ -185,12 +185,12 @@ String html = """
       h1 { margin: 0 0 8px; color: #38bdf8; }
     </style>
     <div class="card">
-      <h1>Hello EnderFrameLib!</h1>
+      <h1>Hello Bulix!</h1>
       <p>Pure Java HTML/CSS rendering.</p>
     </div>
     """;
 
-try (WebViewSurface surface = EnderEngine.html(html).size(600, 300).build()) {
+try (WebViewSurface surface = BulixEngine.html(html).size(600, 300).build()) {
     surface.frame(0, true);
     surface.writePng(Path.of("output.png"));
 }
@@ -200,15 +200,15 @@ try (WebViewSurface surface = EnderEngine.html(html).size(600, 300).build()) {
 
 ```java
 // Software pixel buffer callback (ARGB int[])
-EnderEngine.html(html)
+BulixEngine.html(html)
     .size(800, 600)
     .sink((int[] pixels, int width, int height) -> { /* upload to host texture/image */ })
     .build();
 
 // Or GPU offscreen / shared host device (requires :core-gl or :core-vulkan)
-try (WebViewSurface gpuSurface = EnderEngine.html(html)
+try (WebViewSurface gpuSurface = BulixEngine.html(html)
         .size(800, 600)
-        .target(EnderEngine.Target.GPU)
+        .target(BulixEngine.Target.GPU)
         .gpu(GpuApi.AUTO) // GL, VULKAN, or AUTO; or .hostDevice(HostGpu.openGl(...) / HostGpu.vulkan(...))
         .build()) {
     gpuSurface.frame(0, true);
@@ -220,7 +220,7 @@ try (WebViewSurface gpuSurface = EnderEngine.html(html)
 
 ```java
 // Blocks until closed; handles input, timers, and animations
-EnderEngine.html(html).size(1024, 768).openWindow();
+BulixEngine.html(html).size(1024, 768).openWindow();
 ```
 
 ```bash
@@ -235,8 +235,8 @@ EnderEngine.html(html).size(1024, 768).openWindow();
 **4. Pure-Java reactive UI DSL (`api.ui.UI`):**
 
 ```java
-import static com.nishiyu.enderframelib.api.ui.UI.*;
-import com.nishiyu.enderframelib.api.ui.State;
+import static io.github.bulixengine.api.ui.UI.*;
+import io.github.bulixengine.api.ui.State;
 
 State<Integer> count = State.of(0);
 var app = div(cls("counter-card"),
@@ -342,14 +342,14 @@ Known gaps are documented here so you do not have to discover them by debugging;
 - **Borders and outlines in full.** On boxes with `border-radius`, `solid`, `dashed`, and `dotted` borders follow the rounded/elliptical path, while `double`/`groove`/`ridge`/`inset`/`outset` draw solid; where adjacent sides of different colors meet at a rounded corner, color transitions at side width rather than along the diagonal. Outlines do not follow `border-radius` or inline fragment bounds. `inset`/`outset`/`groove`/`ridge` shading is approximated.
 - **Backgrounds in full.** Multiple layers, `url()` images, and `background-size / position / repeat / clip / origin` work on block boxes; inline boxes paint background colors and borders per line fragment without background images. Gradients in non-sRGB color spaces are approximated with 32 linear sRGB segments per stop pair and require the SDF shader. `background-attachment` is always `scroll`.
 - **Box shadows in full.** Blurred `box-shadow` uses a stepped Gaussian-like approximation in the SDF shader (outer shadows, blurred or not, cut out the border box).
-- **Native form controls.** Controls are rendered by EnderFrameLib (styled after Chromium's light theme) rather than OS native widgets.
+- **Native form controls.** Controls are rendered by Bulix (styled after Chromium's light theme) rather than OS native widgets.
 - **Glyph-level fidelity.** Text is shaped in pure Java with OpenType GSUB (ligatures, contextual and stylistic alternates, `locl`, vertical forms) and GPOS mark positioning, controlled by `font-variant-ligatures`, `font-feature-settings`, `font-language-override` and the caps/numeric keywords of `font-variant`; shaping does not yet continue across inline element boundaries, and there is no Arabic joining or Indic reordering. `font-weight: 500` without a 500 face picks Regular per spec. Line breaking follows UAX #14; BiDi text is reordered across the whole inline formatting context (UAX #9). No `contenteditable`; color emoji ignore text `color`.
 - **Media features that need a display.** `color-gamut` is unknown (`false`); `prefers-color-scheme` is `light`; `prefers-reduced-motion` is `no-preference`; `hover` / `pointer` report a mouse; `prefers-contrast` / `forced-colors` report no preference.
 - **Pseudo-elements & selectors beyond supported set.** Unsupported pseudo-elements (`::file-selector-button`, `::highlight()`, etc.) parse for specificity but do not match; unsupported pseudo-classes (`:user-valid`, `:autofill`, `:fullscreen`, etc.) invalidate the selector list per CSS spec; shadow-DOM selectors (`:host`, `::part()`, `::slotted()`, `:state()`) parse but never match; no XML namespaces (`svg|rect`; only `*|` and `|` are accepted).
 - **Glyph-relative units & elliptical corners.** `ch`/`ex` measure from the element's font (falling back to `0.5em` without a font); `ic` is `1em` and `cap` is a fixed fraction of font size. Elliptical `border-radius` is drawn as true elliptical arcs on SDF backgrounds, borders, shadows, and clips, while images and non-SDF elements approximate with the smaller radius.
 - **Transforms in full.** 2D matrix plus `skew*` shear are composed; 3D rotations (`rotateX`/`rotateY`/`rotate3d`) project onto the 2D plane without `perspective()` or `translateZ()` depth.
 - **Clipping under rotation or scaling.** Ancestor clips are chained into local space. When an item is rotated or scaled relative to a clipping ancestor, the SDF shader applies one rounded clip exactly and further axis-aligned clips via hardware scissor (skipped if the ancestor is rotated); non-SDF items (text, images) use scissor clipping without rounded corners. In-world surfaces only apply translation-only clips.
-- **Video.** The engine reads video only through the `VideoDecoder` SPI (`EnderEngine.Builder#videoDecoder`); without one, `<video>` draws a "not supported" placeholder (GIF is pure Java on every OS). MP4 / WebM / Ogg / MP3 play with the engine's pure-Java demuxers and the operating system's decoders (Media Foundation on Windows, GStreamer on Linux): standalone apps get them from `:core-desktop` (Java 25, FFM; sound through `javax.sound.sampled`), the Minecraft mod calls them through JNA. No native library is bundled. macOS and formats the OS cannot decode draw the placeholder; there is no hardware decoding yet. YouTube URLs require explicit opt-in (`allowExternalMedia` + `allowYtDlp`); when enabled, the official `yt-dlp` release is downloaded from GitHub, verified via `SHA2-256SUMS`, and invoked without self-updating (see [NOTICE](NOTICE)).
+- **Video.** The engine reads video only through the `VideoDecoder` SPI (`BulixEngine.Builder#videoDecoder`); without one, `<video>` draws a "not supported" placeholder (GIF is pure Java on every OS). MP4 / WebM / Ogg / MP3 play with the engine's pure-Java demuxers and the operating system's decoders (Media Foundation on Windows, GStreamer on Linux): standalone apps get them from `:core-desktop` (Java 25, FFM; sound through `javax.sound.sampled`), the Minecraft mod calls them through JNA. No native library is bundled. macOS and formats the OS cannot decode draw the placeholder; there is no hardware decoding yet. YouTube URLs require explicit opt-in (`allowExternalMedia` + `allowYtDlp`); when enabled, the official `yt-dlp` release is downloaded from GitHub, verified via `SHA2-256SUMS`, and invoked without self-updating (see [NOTICE](NOTICE)).
 
 ---
 

@@ -1,5 +1,5 @@
 // :core-gl / :core-vulkan / :core-lwjgl の公開設定（A10）。:core と同じ POM・リポジトリ（build/repo/ と MAVEN_REPO_URL）。
-// 適用側は `ext.publishDescription` を先に決める。artifactId は base.archivesName（enderframelib-core-gl など）。
+// 適用側は `ext.publishDescription` を先に決める。artifactId は base.archivesName（bulix-gl など）。JPMS の名前は `ext.jpmsName`。
 apply plugin: 'maven-publish'
 
 java {
@@ -20,13 +20,15 @@ tasks.withType(Jar).configureEach {
     from(rootProject.files('LICENSE', 'NOTICE')) { into 'META-INF' }
 }
 
+tasks.named('jar') { manifest.attributes('Automatic-Module-Name': project.ext.jpmsName) }
+
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
             from components.java
             artifactId = base.archivesName.get()
             pom {
-                name = 'EnderFrameLib ' + project.name
+                name = 'Bulix ' + project.name.replace('core-', '')
                 description = project.ext.publishDescription
                 url = 'https://github.com/nishiyu24/EnderFrameLib'
                 licenses {

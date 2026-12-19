@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Weston をヘッドレスで立て、その中でコマンドを回す（計画書 §3.8 M6j。Wayland のホストの試験は画面の無い CI でもこのコンポジタに繋ぐ）。
 #
-# 使い方: scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'com.nishiyu.enderframelib.desktop.wayland.*'
+# 使い方: scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.wayland.*'
 #
 # Weston は PATH にあればそれを使い（GitHub の CI は apt で入れる）、無ければ sudo なしで Ubuntu の .deb を ~/.cache/efl-weston へ
 # 取って展開する（apt-get download。WSL の開発機）。殻は desktop-shell（パネルなし）で、xdg_toplevel の最大化に画面の大きさで答える。

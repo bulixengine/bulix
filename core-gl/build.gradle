@@ -4,13 +4,14 @@ plugins {
     id 'java-library'
 }
 
-ext.publishDescription = 'OpenGL 3.2 GPU renderer for EnderFrameLib core, written against a GL function port (no native bindings).'
+ext.publishDescription = 'OpenGL 3.2 GPU renderer for Bulix core, written against a GL function port (no native bindings).'
 
 group = engine_group_id
+ext.jpmsName = 'io.github.bulixengine.gl'
 version = engine_version
 
 base {
-    archivesName = engine_artifact_prefix + '-core-gl'
+    archivesName = engine_artifact_prefix + '-gl'
 }
 
 java {

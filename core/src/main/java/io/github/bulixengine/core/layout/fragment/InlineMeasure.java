@@ -1,0 +1,198 @@
+package io.github.bulixengine.core.layout.fragment;
+
+import io.github.bulixengine.core.box.BoxNode;
+import io.github.bulixengine.core.kernel.LayoutUnit;
+import io.github.bulixengine.core.text.Graphemes;
+
+/**
+ * インラインの内容の内在サイズ（Engine v3 M2a・M2b-1）。{@link InlineLineBuilder} と同じ規則（{@link TextRun} の割り方と
+ * {@link InlineFlow} の境目の機会）で測る。
+ *
+ * <ul>
+ *   <li>max-content: 強制改行の間を 1 行に並べた幅の最大（行末の畳まれる空白・無条件にぶら下がる空白は数えない。{@code pre-wrap} の
+ *       保った空白は数える）。</li>
+ *   <li>min-content: 折り返しの機会で区切った塊の幅の最大（塊の後ろのぶら下がる空白は数えない）。</li>
+ * </ul>
+ */
+final class InlineMeasure implements TextRun.Sink {
+    private final LayoutSession s;
+    /** 原子の内容の内在サイズの文脈（{@link MinMaxContext}。M8-1）。 */
+    private final MinMaxContext ctx;
+    private float min, max, line, chunk, pending, chunkHang, lineHang;
+    private boolean any, pendingWraps;
+    /** 前の内容との境目の機会（{@link LineBoundary}。行を組む側と同じ規則。{@link #measure} が作る）。 */
+    private LineBoundary seam;
+    private TextRun.Metrics run;
+    /** 段落の双方向の段（右から左の範囲は描く順で測る。行を組む側と同じ幅。M8-6 ①）。無ければ null。 */
+    private final InlineBidi bidi;
+
+    InlineMeasure(MinMaxContext ctx, InlineBidi bidi, LayoutSession s) {
+        this.ctx = ctx;
+        this.bidi = bidi;
+        this.s = s;
+    }
+
+    /** 項目の列 {@code items} を先頭から測る。 */
+    MinMaxSizes measure(InlineItems items) {
+        seam = new LineBoundary(items);
+        float[] endEdge = new float[8]; // 開いているインライン要素の終了端の幅（内側が後ろ）
+        int depth = 0;
+        for (int i = 0; i < items.size; i++) {
+            BoxNode n = items.box(i);
+            switch (items.kind(i)) {
+                case InlineItems.TEXT -> text(i, n);
+                case InlineItems.SPLIT -> { // インラインの中のブロック・float: 前後で行が割れ、自分は 1 行を占める（CSS 2.1 §9.2.1.1）
+                    forcedBreak();
+                    MinMaxSizes c = BoxSizing.outerContribution(n, ctx, s);
+                    min = Math.max(min, c.min);
+                    max = Math.max(max, c.max);
+                }
+                case InlineItems.BREAK -> forcedBreak();
+                case InlineItems.WBR -> {
+                    if (items.whiteSpace(i).wraps()) seam.afterWrapSpace = true;
+                }
+                case InlineItems.ATOM -> { // 割れない塊: 親への寄与（余白込み）
+                    MinMaxSizes c = BoxSizing.outerContribution(n, ctx, s);
+                    boolean breakable = any && (pending > 0 ? pendingWraps : seam.afterWrapSpace || items.whiteSpace(i).wraps());
+                    put(c.max, c.min, 0, breakable);
+                    seam.placedAtom(i);
+                }
+                case InlineItems.OPEN -> {
+                    float[] e = InlineFlow.edges(n, Float.NaN, s);
+                    line += e[0];
+                    chunk += e[0];
+                    if (depth == endEdge.length) endEdge = java.util.Arrays.copyOf(endEdge, depth * 2);
+                    endEdge[depth++] = e[1];
+                }
+                case InlineItems.CLOSE -> {
+                    float e = endEdge[--depth];
+                    line += e;
+                    chunk += e;
+                }
+                default -> { } // 流れの外の箱は寄与しない
+            }
+        }
+        return result();
+    }
+
+    private void text(int item, BoxNode box) {
+        if (box.text.isEmpty()) return;
+        seam.enterText(item);
+        run = TextRun.Metrics.of(box, box.style, bidi, bidi == null ? -1 : bidi.offset(item), s);
+        TextRun.scan(run, this);
+        run = null;
+    }
+
+    /** 内容を置く（{@code lineW} は 1 行に並べたときの幅、{@code chunkW} は割れない塊への寄与）。 */
+    private void put(float lineW, float chunkW, float hang, boolean breakable) {
+        float gap = any ? pending : 0;
+        if (breakable) {
+            closeChunk();
+            line += gap + lineW;
+            chunk = chunkW;
+        } else {
+            line += gap + lineW;
+            chunk += gap + chunkW;
+        }
+        chunkHang = hang;
+        lineHang = hang;
+        pending = 0;
+        pendingWraps = false;
+        any = true;
+    }
+
+    private void closeChunk() {
+        min = Math.max(min, chunk - chunkHang);
+        chunk = 0;
+        chunkHang = 0;
+    }
+
+    // ---- TextRun.Sink ----
+
+    @Override
+    public boolean triesWhole() {
+        return false;
+    }
+
+    @Override
+    public boolean fits(float w) {
+        return false;
+    }
+
+    @Override
+    public void space(float w, boolean wraps) {
+        pending = Math.max(pending, w);
+        pendingWraps |= wraps;
+    }
+
+    @Override
+    public void word(int start, int end, float w, float hang, boolean first) {
+        String t = run.box().text;
+        boolean breakable;
+        if (!first) breakable = run.ws().wraps();
+        else if (!any) breakable = false;
+        else if (pending > 0) breakable = pendingWraps;
+        else breakable = seam.breaksBefore(t.codePointAt(start), run.wb(), run.style().facts.lineBreak);
+        if (run.style().facts.overflowWrapAnywhere && run.ws().wraps()) {
+            // 要素の境目も書記素クラスタの境目なら割れる（span-002 の {@code X</span><span>.}。M8-16 ⑰。以前は境目の UAX #14 だけを見て
+            // 前の塊に続けたので、min-content が境目の数だけ広かった）
+            if (first && any && !Graphemes.continuesCluster(t.codePointAt(start))) breakable = true;
+            anywhere(start, end, w, hang, breakable);
+        }
+        else put(w, w, hang, breakable);
+        // max-content の行の末は強制の改行か流れの終わりの前で、保った空白（pre-wrap）はそこでは条件つきでぶら下がるだけ（入るなら
+        // ぶら下がらない）なので幅に数える（CSS Text 3 §4.1.3。M8-16 ⑬）。畳む型のその他の空白は無条件にぶら下がる
+        if (!run.ws().collapses()) lineHang = 0;
+        // ハイフンで割れる語: 割ったときに行の末に入るハイフンまでが割れない塊（CSS Text 3 §5.4。M8-6 ②）
+        if (run.hyphenAfter(start, end)) min = Math.max(min, chunk - chunkHang + run.hyphenWidth());
+        seam.placedText(t.codePointBefore(end), run.ws());
+    }
+
+    /**
+     * {@code overflow-wrap: anywhere}（{@code word-break: break-word}）: 書記素クラスタの境目ごとに割れるので、min-content への寄与は最も
+     * 幅の広いクラスタ（最初のクラスタは前の塊に続く。CSS Text 3 §5.5。M8-6 ②）。
+     */
+    private void anywhere(int start, int end, float w, float hang, boolean breakable) {
+        int[] b = Graphemes.boundaries(run.box().text, start, end);
+        float firstW = run.advance(start, b[0]);
+        put(w, firstW, 0, breakable);
+        for (int i = 1; i < b.length; i++) {
+            closeChunk();
+            chunk = run.advance(b[i - 1], b[i]);
+        }
+        chunkHang = Math.min(hang, chunk);
+        lineHang = hang;
+    }
+
+    @Override
+    public void tab(int at, boolean first) {
+        float tabW = InlineFlow.tabWidth(run.style(), run.spaceW(), run.fs(), s);
+        float from = line + (any ? pending : 0);
+        float w = InlineFlow.tabStop(from, tabW, run.spaceW()) - line;
+        line += w;
+        chunk += w;
+        pending = 0;
+        pendingWraps = false;
+        any = true;
+        lineHang = chunkHang = 0;
+        seam.placedTab(run.ws());
+    }
+
+    @Override
+    public void forcedBreak() {
+        closeChunk();
+        max = Math.max(max, line - lineHang);
+        line = 0;
+        lineHang = 0;
+        pending = 0;
+        pendingWraps = false;
+        any = false;
+        seam.reset();
+    }
+
+    private MinMaxSizes result() {
+        closeChunk();
+        max = Math.max(max, line - lineHang);
+        return new MinMaxSizes(LayoutUnit.snap(min), LayoutUnit.snap(Math.max(min, max)));
+    }
+}

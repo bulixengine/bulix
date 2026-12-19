@@ -1,6 +1,6 @@
-# EnderFrameLib アーキテクチャ設計書
+# Bulix と EnderFrameLib のアーキテクチャ設計書
 
-EnderFrameLib は、ブラウザ標準（HTML / CSS / UI Events / WHATWG DOM）に沿ったレイアウト・描画パイプラインを純 Java で実装した**独立の UI レンダリングエンジン**（`:core` 系の 5 つのモジュール）と、その上に載る**任意の Minecraft 1.21.1（NeoForge）統合 Mod** で構成されています。
+エンジン Bulix（`:core` 系。パッケージ `io.github.bulixengine`）は、ブラウザ標準（HTML / CSS / UI Events / WHATWG DOM）に沿ったレイアウト・描画パイプラインを純 Java で実装した**独立の UI レンダリングエンジン**（`:core` 系の 5 つのモジュール）と、その上に載る**任意の Minecraft 1.21.1（NeoForge）統合 Mod** で構成されています。
 
 本書は、Engine v3 の再設計（計画書の Phase M0〜M6。2026-12-06 の時点で配布の段 M6 の途中）を経た**現在の**システムの全体像、
 モジュールとパッケージの構成、責務分担、設計原則、および機械的に守っている管理指標を記述します。型と経路の細かな今の形は
@@ -184,8 +184,8 @@ core/
   `WebFonts` を通して同じ `OutlineFontFace` の経路で測り描きする。`minecraft:*` などの名前と、読めない形式（WOFF2 ほか）の `@font-face`
   だけが Minecraft のビットマップ書体（`BitmapFontFace`）で描かれる。
 - OS の書体の一覧は、全ファイルを純 Java の sfnt の読み手（`core.text.font.sfnt`）で開く走査（`FontScanner`）の結果を
-  利用者のキャッシュのフォルダの目録（`FontCatalog`。Windows は `%LOCALAPPDATA%\EnderFrame`、macOS は `~/Library/Caches/EnderFrame`、
-  それ以外は `$XDG_CACHE_HOME/enderframe`）に書き、次の起動ではフォルダの更新時刻が記録と同じなら目録だけを読む（約 25 ms）。
+  利用者のキャッシュのフォルダの目録（`FontCatalog`。Windows は `%LOCALAPPDATA%\Bulix`、macOS は `~/Library/Caches/Bulix`、
+  それ以外は `$XDG_CACHE_HOME/bulix`）に書き、次の起動ではフォルダの更新時刻が記録と同じなら目録だけを読む（約 25 ms）。
   目録は走査の結果をそのまま写すので、解決の結果は目録の有無で変わらない（`FontCatalogTest`）。
 - **縦書きは論理の座標で組む（M8-2）。** レイアウトの断片は組んだ流れの書字方向の論理の軸（x は行の左から、y はブロックの始めから、
   幅はインラインの寸法）で持ち、箱のスタイルは物理のまま `LogicalBox` が論理の辺・寸法で読む（今の書字方向は `LayoutSession` が持ち、
@@ -286,7 +286,7 @@ flowchart TD
 ## 7. 管理指標とアーキテクチャの番人（ラチェット）
 
 コードの肥大化と責務の重複の再発を防ぐため、次の指標を機械的に検査し、上限を超えたらビルドを落とす。`:core` の側は
-[`StructurePlanRatchetTest`](../core/src/test/java/com/nishiyu/enderframelib/core/StructurePlanRatchetTest.java)（M2・M4・M5・M7・M8・DOM 直書き・R6・入力の合成の置き場・消した型の名前が文書に残らないこと）、
+[`StructurePlanRatchetTest`](../core/src/test/java/io/github/bulixengine/core/StructurePlanRatchetTest.java)（M2・M4・M5・M7・M8・DOM 直書き・R6・入力の合成の置き場・消した型の名前が文書に残らないこと）、
 MOD の側は [`ArchitectureTest`](../mod/src/test/java/com/nishiyu/enderframelib/core/ArchitectureTest.java)（M1・M3・M6・M1 拡張と、MOD の中の M2・M4・M5・M7。M6 の他は上限 0）が数える。上限は下げる方向にだけ動かす（[CONTRIBUTING.md](../CONTRIBUTING.md)）。
 
 | 指標 | 検査対象 | 上限 |

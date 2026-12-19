@@ -6,13 +6,14 @@ plugins {
     id 'java-library'
 }
 
-ext.publishDescription = 'Vulkan 1.1 GPU backend for EnderFrameLib core on Java 25 (FFM, no native libraries bundled; headless, swapchain, or host-owned VkDevice).'
+ext.publishDescription = 'Vulkan 1.1 GPU backend for Bulix core on Java 25 (FFM, no native libraries bundled; headless, swapchain, or host-owned VkDevice).'
 
 group = engine_group_id
+ext.jpmsName = 'io.github.bulixengine.vulkan'
 version = engine_version
 
 base {
-    archivesName = engine_artifact_prefix + '-core-vulkan'
+    archivesName = engine_artifact_prefix + '-vulkan'
 }
 
 java {
