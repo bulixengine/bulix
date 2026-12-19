@@ -87,9 +87,11 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
      * ごとに割り、余り {@code extra} を機会の数で等分してずらした片の列を返す。機会の位置は前に空白があればその始まり、無ければ前の片の
      * 終わり。{@code xs}（原子の左端・インライン要素の箱の端）は、その位置以前の機会の数だけずらす（書き換える）。{@code rightEdge[i]} の
      * 端（箱の終了端）は、その位置より厳密に前の機会だけ（{@code </span> }の後ろの空白は箱の外）。機会が無ければ null（揃えない）。
+     * {@code hangs} の行（行末に {@code pre-wrap} の空白がぶら下がる）は、右の端に続く空白だけの小片の前を機会に数えない（ぶら下がる字は揃えに
+     * 加わらない。CSS Text 3 §4.1.3。M8-16 ⑫）。
      */
-    Justified justify(LineFragment.Piece[] pieces, boolean[] rtl, float[] gapAt, float extra, float[] xs, boolean[] rightEdge,
-                      LayoutSession s) {
+    Justified justify(LineFragment.Piece[] pieces, boolean[] rtl, float[] gapAt, float extra, boolean hangs, float[] xs,
+                      boolean[] rightEdge, LayoutSession s) {
         if (extra <= 0.01f || pieces.length == 0) return null;
         List<LineFragment.Piece> segs = new ArrayList<>(pieces.length * 2);
         List<Float> gap = new ArrayList<>(pieces.length * 2);
@@ -114,6 +116,10 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
                 opp[i] = true;
                 count++;
             }
+        }
+        for (int i = n - 2; hangs && i >= 0 && blank(segs.get(i + 1)); i--) {
+            if (opp[i]) count--;
+            opp[i] = false;
         }
         if (count == 0) return null;
         float each = extra / count;
@@ -142,7 +148,8 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
     record Justified(LineFragment.Piece[] pieces, boolean[] rtl) { }
 
     /**
-     * 片を折り返しの機会（UAX #14）ごとに割る。最後の小片は片の幅の残りで終える（{@code letter-spacing} の差し引きを保つ）。
+     * 片を折り返しの機会（UAX #14）と語の区切りの字（{@link #wordSeparator}。割れない {@code &nbsp;} を含む）の後ろで割る。最後の小片は
+     * 片の幅の残りで終える（{@code letter-spacing} の差し引きを保つ）。
      * 右から左の片（M8-6 ①）は論理の順の最初の語を右の端に置き、小片を左から順に並べ直す（片の前の空白は最も左の小片の前）。
      */
     private static void split(LineFragment.Piece p, boolean rtl, float gapAt, List<LineFragment.Piece> out, List<Float> gap,
@@ -156,6 +163,12 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
         float used = 0;
         for (int i = p.start(); i < p.end(); ) {
             int b = InlineFlow.nextBreak(t, i, p.end(), st.facts.wordBreak, st.facts.lineBreak);
+            for (int j = i; j < b - 1; j++) {
+                if (wordSeparator(t.charAt(j))) { // 割れない語の区切り（&nbsp; ほか）の後ろも揃えの機会（M8-16 ⑫）
+                    b = j + 1;
+                    break;
+                }
+            }
             String sub = t.substring(i, b);
             float w = b == p.end() ? p.width() - used
                     : face.advance(rtl ? BidiText.visualRun(sub, true) : sub, fs);
@@ -168,20 +181,32 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
         if (out.size() > from) gap.set(from, gapAt);
     }
 
+    /** 語の区切りの字だけの小片か。 */
+    private static boolean blank(LineFragment.Piece p) {
+        String t = p.text().text;
+        for (int i = p.start(); i < p.end(); i++) if (!wordSeparator(t.charAt(i))) return false;
+        return true;
+    }
+
     private boolean opportunity(LineFragment.Piece a, LineFragment.Piece b, boolean aRtl, boolean bRtl, boolean spaceBetween) {
         if (mode == Mode.NONE) return false;
         String at = a.text().text, bt = b.text().text;
         // 向き合う字（右から左の片は論理の順の最初の字が左の端・最後の字が右の端。M8-6 ①）と、論理の順で前の語の後ろの空白
         char aEdge = aRtl ? at.charAt(a.start()) : at.charAt(a.end() - 1);
         char bEdge = bRtl ? bt.charAt(b.end() - 1) : bt.charAt(b.start());
-        if (spaceBetween || (aRtl ? bRtl && space(bEdge) : space(aEdge))) return true;
+        if (spaceBetween || (aRtl ? bRtl && wordSeparator(bEdge) : wordSeparator(aEdge))) return true;
         if (mode == Mode.INTER_WORD) return false;
         if (mode == Mode.INTER_CHARACTER) return true;
         return cjk(aEdge) || cjk(bEdge);
     }
 
-    private static boolean space(char c) {
-        return c == ' ' || c == ' ';
+    /**
+     * 両端揃えの語の区切りの字（CSS Text 3 §7.3.1 の word-separator character のうち BMP の U+0020・U+00A0・U+1361）。
+     * {@code &nbsp;} は折り返しの機会ではないが揃えの機会で、以前は機会の判定だけが数えて片を割らなかったので、{@code &nbsp;} で
+     * 語を繋いだ行が両端揃えで伸びなかった（M8-16 ⑫。WPT css-text/text-align の {@code *-last-*} 20 本）。
+     */
+    private static boolean wordSeparator(char c) {
+        return c == ' ' || c == '\u00A0' || c == '\u1361';
     }
 
     private static boolean cjk(char c) {

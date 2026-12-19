@@ -24,6 +24,8 @@ css/CSS2/generated-content/content-118.xht
 css/CSS2/generated-content/content-119.xht
 css/CSS2/generated-content/content-121.xht
 css/CSS2/generated-content/content-122.xht
+css/CSS2/normal-flow/block-in-inline-insert-012.xht
+css/CSS2/normal-flow/block-in-inline-insert-015.xht
 css/CSS2/normal-flow/block-in-inline-insert-017.xht
 css/CSS2/normal-flow/block-in-inline-whitespace-001b.xht
 css/CSS2/normal-flow/canvas-paint-order.html

@@ -673,7 +673,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             rightEdge[na + 2 * i + 1] = true;
         }
         LineAlign.Justified justified = align.justifies(soft) && k > 0
-                ? align.justify(pieces, mask, pc.gaps(order), lineW - width, atomX, rightEdge, s) : null;
+                ? align.justify(pieces, mask, pc.gaps(order), lineW - width, hangs > 0, atomX, rightEdge, s) : null;
         if (justified != null) {
             pieces = justified.pieces();
             mask = justified.rtl();
