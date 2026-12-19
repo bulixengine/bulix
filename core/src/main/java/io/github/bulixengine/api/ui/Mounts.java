@@ -85,7 +85,7 @@ final class Mounts {
                 current = null;
                 return;
             }
-            AbortSignal.Controller next = io.github.bulixengine.api.BulixEngine.createAbortController();
+            AbortSignal.Controller next = io.github.bulixengine.host.BulixEngine.createAbortController();
             current = next;
             link = e -> next.abort();
             parent.addEventListener("abort", link);

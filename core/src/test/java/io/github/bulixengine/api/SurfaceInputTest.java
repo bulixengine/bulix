@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.api.event.UIEvents;
@@ -8,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** WebViewSurface の入力: 左・右・中ボタン、修飾キー、キーの離し、ポインターの退出、ホイール、クリップボード。 */
+/** View の入力: 左・右・中ボタン、修飾キー、キーの離し、ポインターの退出、ホイール、クリップボード。 */
 class SurfaceInputTest {
 
     private static final String PAGE =
@@ -17,12 +20,12 @@ class SurfaceInputTest {
                     + "<input id=\"i\" style=\"position:absolute;left:0px;top:50px;width:100px;height:24px\">"
                     + "</body></html>";
 
-    private static WebViewSurface surface() {
+    private static View surface() {
         return BulixEngine.html(PAGE).size(160, 100).build();
     }
 
     /** 全種類のマウスイベントを 1 つのログへ。"type:button" の形。 */
-    private static List<String> record(WebViewSurface s, String id) {
+    private static List<String> record(View s, String id) {
         List<String> log = new ArrayList<>();
         for (String type : List.of("mousedown", "mouseup", "click", "dblclick", "contextmenu", "auxclick")) {
             s.dom().getElementById(id).addEventListener(type, ev -> {
@@ -33,7 +36,7 @@ class SurfaceInputTest {
         return log;
     }
 
-    private static void click(WebViewSurface s, MouseButton b, double x, double y, long t) {
+    private static void click(View s, MouseButton b, double x, double y, long t) {
         s.mouseMove(x, y);
         s.frame(t, false);
         s.mouseButton(b, true);
@@ -43,7 +46,7 @@ class SurfaceInputTest {
 
     @Test
     void leftClickDeliversClickButSwallowsNoOtherButtons() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             List<String> log = record(s, "b");
             s.frame(0, true);
             click(s, MouseButton.LEFT, 10, 10, 10);
@@ -53,7 +56,7 @@ class SurfaceInputTest {
 
     @Test
     void rightClickDeliversContextmenuAndAuxclick() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             List<String> log = record(s, "b");
             s.frame(0, true);
             click(s, MouseButton.RIGHT, 10, 10, 10);
@@ -63,7 +66,7 @@ class SurfaceInputTest {
 
     @Test
     void middleClickDeliversAuxclickOnly() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             List<String> log = record(s, "b");
             s.frame(0, true);
             click(s, MouseButton.MIDDLE, 10, 10, 10);
@@ -73,7 +76,7 @@ class SurfaceInputTest {
 
     @Test
     void defaultMouseButtonOverloadIsTheLeftButton() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             List<String> log = record(s, "b");
             s.frame(0, true);
             s.mouseMove(10, 10);
@@ -86,7 +89,7 @@ class SurfaceInputTest {
 
     @Test
     void anotherButtonPressedWhileOneIsHeldIsIgnored() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             List<String> log = record(s, "b");
             s.frame(0, true);
             s.mouseMove(10, 10);
@@ -101,7 +104,7 @@ class SurfaceInputTest {
 
     @Test
     void releaseWithoutAPressIsIgnored() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             List<String> log = record(s, "b");
             s.frame(0, true);
             s.mouseMove(10, 10);
@@ -112,7 +115,7 @@ class SurfaceInputTest {
 
     @Test
     void onlyTheLeftButtonMovesFocus() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             s.frame(0, true);
             click(s, MouseButton.RIGHT, 20, 60, 10);
             assertNull(s.focusedId(), "右クリックではフォーカスしない");
@@ -123,7 +126,7 @@ class SurfaceInputTest {
 
     @Test
     void rightClickOutsideAnyInteractiveElementDoesNotThrow() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             s.frame(0, true);
             assertDoesNotThrow(() -> click(s, MouseButton.RIGHT, 150, 95, 10));
         }
@@ -131,7 +134,7 @@ class SurfaceInputTest {
 
     @Test
     void nullButtonIsRejectedAndGlfwNumbersMap() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             assertThrows(NullPointerException.class, () -> s.mouseButton(null, true));
         }
         assertEquals(MouseButton.LEFT, MouseButton.fromGlfw(0));
@@ -144,7 +147,7 @@ class SurfaceInputTest {
 
     @Test
     void keyModifiersReachTheDomEvent() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             List<String> log = new ArrayList<>();
             s.dom().addEventListener("keydown", ev -> {
                 UIEvents.Keyboard k = (UIEvents.Keyboard) ev;
@@ -169,7 +172,7 @@ class SurfaceInputTest {
 
     @Test
     void customClipboardIsUsedByCopyCutAndPaste() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             List<String> writes = new ArrayList<>();
             String[] held = {"pasted"};
             s.setClipboard(new SurfaceClipboard() {
@@ -194,7 +197,7 @@ class SurfaceInputTest {
 
     @Test
     void clipboardCanBeResetAndNullReadsAreEmpty() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             s.setClipboard(new SurfaceClipboard() {
                 @Override public String get() { return null; }
                 @Override public void set(String text) {}
@@ -211,7 +214,7 @@ class SurfaceInputTest {
 
     @Test
     void keyUpFollowsKeyDownWithTheSameModifiers() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             List<String> log = new ArrayList<>();
             for (String type : List.of("keydown", "keyup")) {
                 s.dom().addEventListener(type, ev -> log.add(type + ":" + ((UIEvents.Keyboard) ev).isShiftKey()));
@@ -225,7 +228,7 @@ class SurfaceInputTest {
 
     @Test
     void mouseLeaveEndsTheHoverAndFiresLeaveEvents() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             var button = s.dom().getElementById("b");
             List<String> log = new ArrayList<>();
             for (String type : List.of("mouseout", "mouseleave")) button.addEventListener(type, ev -> log.add(type));
@@ -244,7 +247,7 @@ class SurfaceInputTest {
     void wheelReachesTheDocumentAndScrollsTheBoxUnderThePointer() {
         String page = "<html><body style=\"margin:0\"><div id=\"sc\" style=\"overflow:auto;width:100px;height:50px\">"
                 + "<div style=\"height:400px\"></div></div></body></html>";
-        try (WebViewSurface s = BulixEngine.html(page).size(160, 100).build()) {
+        try (View s = BulixEngine.html(page).size(160, 100).build()) {
             var box = s.dom().getElementById("sc");
             List<String> log = new ArrayList<>();
             box.addEventListener("wheel", ev -> log.add(ev.getType()));

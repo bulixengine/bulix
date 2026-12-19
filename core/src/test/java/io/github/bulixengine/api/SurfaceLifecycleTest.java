@@ -1,5 +1,10 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+import io.github.bulixengine.host.ViewLifecycleListener;
+import io.github.bulixengine.host.ViewState;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
@@ -9,15 +14,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Test;
 
-/** WebViewSurface のライフサイクル API（状態・タイマー・再読み込み・通知・needsFrame）。 */
+/** View のライフサイクル API（状態・タイマー・再読み込み・通知・needsFrame）。 */
 class SurfaceLifecycleTest {
 
-    private static WebViewSurface surface(String html) {
+    private static View surface(String html) {
         return BulixEngine.html(html).size(120, 80).clearColor(0xFFFFFFFF).build();
     }
 
     /** 実時計のタイマーが実行されるまで、フレームを進めながら待つ（最大 3 秒）。 */
-    private static boolean pump(WebViewSurface s, BooleanSupplier until) throws InterruptedException {
+    private static boolean pump(View s, BooleanSupplier until) throws InterruptedException {
         long end = System.currentTimeMillis() + 3000;
         long t = 0;
         while (System.currentTimeMillis() < end) {
@@ -28,7 +33,7 @@ class SurfaceLifecycleTest {
         return until.getAsBoolean();
     }
 
-    private static String text(WebViewSurface s, String id) {
+    private static String text(View s, String id) {
         return s.dom().getElementById(id).getInnerHTML();
     }
 
@@ -36,7 +41,7 @@ class SurfaceLifecycleTest {
 
     @Test
     void stateValuesReachTheDomAndRender() {
-        try (WebViewSurface s = surface("<html><body><p id=\"t\">Hi {{name}}</p></body></html>")) {
+        try (View s = surface("<html><body><p id=\"t\">Hi {{name}}</p></body></html>")) {
             s.state().set("name", "Steve");
             s.frame(0, true);
             assertEquals("Hi Steve", text(s, "t"));
@@ -52,7 +57,7 @@ class SurfaceLifecycleTest {
     void conditionalAndListBindingsFollowState() {
         String html = "<html><body><p id=\"c\" data-if=\"on\">shown</p>"
                 + "<ul id=\"l\" data-for=\"it in rows\"><template><li>{{it.label}}</li></template></ul></body></html>";
-        try (WebViewSurface s = surface(html)) {
+        try (View s = surface(html)) {
             s.state().set("on", "false");
             s.state().setList("rows", List.of(Map.of("label", "a"), Map.of("label", "b")));
             s.frame(0, true);
@@ -68,7 +73,7 @@ class SurfaceLifecycleTest {
 
     @Test
     void watchersAndSuppliersWork() {
-        try (WebViewSurface s = surface("<html><body><p id=\"t\">{{v}}</p></body></html>")) {
+        try (View s = surface("<html><body><p id=\"t\">{{v}}</p></body></html>")) {
             List<String> seen = new ArrayList<>();
             s.state().watch("v", seen::add);
             s.state().set("v", "1").set("v", "1").set("v", "2");
@@ -87,7 +92,7 @@ class SurfaceLifecycleTest {
 
     @Test
     void loadReplacesTheDocumentAndKeepsState() {
-        try (WebViewSurface s = surface("<html><body><p id=\"a\">{{k}}</p></body></html>")) {
+        try (View s = surface("<html><body><p id=\"a\">{{k}}</p></body></html>")) {
             s.state().set("k", "kept");
             s.frame(0, true);
             assertEquals("kept", text(s, "a"));
@@ -104,7 +109,7 @@ class SurfaceLifecycleTest {
 
     @Test
     void timeoutRunsOnceAndCanBeCancelled() throws Exception {
-        try (WebViewSurface s = surface("<html><body></body></html>")) {
+        try (View s = surface("<html><body></body></html>")) {
             AtomicInteger ran = new AtomicInteger();
             AtomicInteger cancelled = new AtomicInteger();
             s.setTimeout(ran::incrementAndGet, 0);
@@ -120,7 +125,7 @@ class SurfaceLifecycleTest {
 
     @Test
     void intervalRepeatsUntilCleared() throws Exception {
-        try (WebViewSurface s = surface("<html><body></body></html>")) {
+        try (View s = surface("<html><body></body></html>")) {
             AtomicInteger ticks = new AtomicInteger();
             int id = s.setInterval(ticks::incrementAndGet, 1);
             assertTrue(pump(s, () -> ticks.get() >= 3));
@@ -134,7 +139,7 @@ class SurfaceLifecycleTest {
 
     @Test
     void animationFrameCallbackGetsTheFrameTime() {
-        try (WebViewSurface s = surface("<html><body></body></html>")) {
+        try (View s = surface("<html><body></body></html>")) {
             List<Double> stamps = new ArrayList<>();
             s.requestAnimationFrame(stamps::add);
             int cancelled = s.requestAnimationFrame(d -> stamps.add(-1.0));
@@ -148,7 +153,7 @@ class SurfaceLifecycleTest {
 
     @Test
     void aFutureTimerDoesNotAskForFramesBeforeItsDeadline() {
-        try (WebViewSurface s = surface("<html><body></body></html>")) {
+        try (View s = surface("<html><body></body></html>")) {
             s.frame(0, true);
             s.frame(16, false);
             assertFalse(s.needsFrame(), "何も待っていなければ描き直さなくてよい");
@@ -166,13 +171,13 @@ class SurfaceLifecycleTest {
     @Test
     void lifecycleListenerSeesFramesResizesLoadsAndClose() {
         List<String> log = new ArrayList<>();
-        SurfaceLifecycleListener l = new SurfaceLifecycleListener() {
+        ViewLifecycleListener l = new ViewLifecycleListener() {
             @Override public void onLoaded() { log.add("loaded"); }
             @Override public void onFrame(long nowMs, boolean drew) { log.add("frame:" + nowMs + ":" + drew); }
             @Override public void onResized(int w, int h) { log.add("resized:" + w + "x" + h); }
             @Override public void onClosed() { log.add("closed"); }
         };
-        WebViewSurface s = surface("<html><body></body></html>");
+        View s = surface("<html><body></body></html>");
         s.addLifecycleListener(l);
         assertFalse(s.isClosed());
         s.frame(0, true);
@@ -188,10 +193,10 @@ class SurfaceLifecycleTest {
     @Test
     void removedListenersAreNotCalled() {
         AtomicInteger n = new AtomicInteger();
-        SurfaceLifecycleListener l = new SurfaceLifecycleListener() {
+        ViewLifecycleListener l = new ViewLifecycleListener() {
             @Override public void onFrame(long nowMs, boolean drew) { n.incrementAndGet(); }
         };
-        try (WebViewSurface s = surface("<html><body></body></html>")) {
+        try (View s = surface("<html><body></body></html>")) {
             s.addLifecycleListener(l);
             s.frame(0, true);
             s.removeLifecycleListener(l);
@@ -203,7 +208,7 @@ class SurfaceLifecycleTest {
     @Test
     void scrollToAnchorFindsOnlyExistingElements() {
         String html = "<html><body style=\"margin:0\"><div style=\"height:600px\"></div><p id=\"end\">end</p></body></html>";
-        try (WebViewSurface s = surface(html)) {
+        try (View s = surface(html)) {
             s.frame(0, true);
             assertFalse(s.scrollToAnchor("missing"));
             assertFalse(s.scrollToAnchor(""));
@@ -214,7 +219,7 @@ class SurfaceLifecycleTest {
 
     @Test
     void lifecycleApiLeaksNoEngineInternals() {
-        for (Class<?> c : List.of(SurfaceState.class, SurfaceLifecycleListener.class, WebViewSurface.class)) {
+        for (Class<?> c : List.of(ViewState.class, ViewLifecycleListener.class, View.class)) {
             for (var m : c.getMethods()) {
                 List<Class<?>> types = new ArrayList<>(List.of(m.getParameterTypes()));
                 types.add(m.getReturnType());

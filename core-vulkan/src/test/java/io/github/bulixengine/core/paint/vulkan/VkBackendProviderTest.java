@@ -2,11 +2,11 @@ package io.github.bulixengine.core.paint.vulkan;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.api.GpuApi;
 import io.github.bulixengine.api.TextureHandle;
 import io.github.bulixengine.api.TextureKind;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.core.paint.gpu.GpuApiKind;
 import io.github.bulixengine.core.paint.gpu.GpuBackendProvider;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
@@ -31,7 +31,7 @@ class VkBackendProviderTest {
 
     @Test
     void gpuTargetWithVulkanGivesAVulkanImage() {
-        WebViewSurface s = buildOrSkip(BulixEngine.html(PAGE).size(64, 48).target(BulixEngine.Target.GPU).gpu(GpuApi.VULKAN));
+        View s = buildOrSkip(BulixEngine.html(PAGE).size(64, 48).target(BulixEngine.Target.GPU).gpu(GpuApi.VULKAN));
         try (s) {
             s.frame(0, true);
             TextureHandle t = s.texture().orElseThrow();
@@ -45,7 +45,7 @@ class VkBackendProviderTest {
     @Test
     void autoFallsThroughToVulkanWhenGlIsUnavailable() {
         Assumptions.assumeFalse(glUsable(), "GL が使える環境では AUTO は GL（:core の GpuModulesTest が見る）");
-        WebViewSurface s = buildOrSkip(BulixEngine.html(PAGE).size(64, 48).target(BulixEngine.Target.GPU));
+        View s = buildOrSkip(BulixEngine.html(PAGE).size(64, 48).target(BulixEngine.Target.GPU));
         try (s) {
             s.frame(0, true);
             assertEquals(TextureKind.VULKAN_IMAGE, s.texture().orElseThrow().kind(), "GL が無ければ AUTO は Vulkan");
@@ -53,14 +53,14 @@ class VkBackendProviderTest {
     }
 
     private static boolean glUsable() {
-        try (WebViewSurface s = BulixEngine.html(PAGE).size(16, 16).target(BulixEngine.Target.GPU).gpu(GpuApi.GL).build()) {
+        try (View s = BulixEngine.html(PAGE).size(16, 16).target(BulixEngine.Target.GPU).gpu(GpuApi.GL).build()) {
             return true;
         } catch (IllegalStateException | LinkageError e) {
             return false;
         }
     }
 
-    private static WebViewSurface buildOrSkip(BulixEngine.Builder b) {
+    private static View buildOrSkip(View.Builder b) {
         try {
             return b.build();
         } catch (IllegalStateException | LinkageError e) {

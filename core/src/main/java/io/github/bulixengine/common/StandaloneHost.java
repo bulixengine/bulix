@@ -127,6 +127,8 @@ public final class StandaloneHost implements AutoCloseable {
     /** 画像の取得の到着の知らせを外す口（{@link #images} で結んだもの）。 */
     private Runnable unhookImages = () -> { };
     private volatile String timings = "";
+    /** {@link #close} を呼んだ（論理の側の頼みのフレームと入力を捨てる）。 */
+    private volatile boolean closing;
 
     // ---- 描画の側（描画のスレッドだけが読み書きする） ----
     /** 前に描いたフレームの値（確定したフレームが同じ実体で、その補間も止まっていれば描かない）と、それを描いた時刻。 */
@@ -189,14 +191,22 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 文書を別の HTML に差し替える（入力中の編集・一覧・スクロール先は捨てる）。 */
     public void load(String html) {
-        loop.post(() -> {
-            router.documentReplaced();
-            ui.loadLocalHtml(html, width, height);
-            lastPaintVersion = -1;
-            lastSceneRoot = null;
-            redraw = true;
-            committedOnce = false;
-        });
+        loop.post(() -> replaceDocument(html));
+    }
+
+    /** {@link #load} の論理の側（論理のスレッドで呼ぶ。ビューの面が文書の世代を替える仕事の中から直に呼ぶ）。 */
+    void replaceDocument(String html) {
+        router.documentReplaced();
+        ui.loadLocalHtml(html, width, height);
+        lastPaintVersion = -1;
+        lastSceneRoot = null;
+        redraw = true;
+        committedOnce = false;
+    }
+
+    /** 論理の実行列（ビューの面がスレッドの条件を確かめる）。 */
+    LogicLoop loop() {
+        return loop;
     }
 
     /** 1 画面の核（DOM・タイマー・状態を直接触りたいとき。論理のスレッドで触る）。 */
@@ -471,7 +481,7 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 取得中の画像が取れた・画像のアニメーションが動いている間は描き直す（描画の側。窓のホストと {@code WebViewSurface} が同じ合図で動く）。
+     * 取得中の画像が取れた・画像のアニメーションが動いている間は描き直す（描画の側。窓のホストと {@code View} が同じ合図で動く）。
      * 取れた画像は取得のスレッドで復号まで済んでいて（M3f-8）、論理の側へ知らせて画像の要素の固有の大きさを引き直す。
      */
     private void noticeFetchedImages() {
@@ -499,6 +509,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** 論理の側の 1 フレーム: {@code requestAnimationFrame} / タイマー → 補間 → 必要な分の再スタイル・再レイアウト・シーン → 確定。 */
     private void tick() {
         tickQueued.set(false);
+        if (closing) return; // 閉じた後はタイマー・rAF・観測者・補間を動かさない（M6f-2）
         long nowMs = tickAt;
         boolean force = tickForced;
         tickForced = false;
@@ -612,12 +623,12 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** ポインタの移動（{@link InputRouter#mouseMove}）。 */
     public void mouseMove(double x, double y) {
-        loop.post(() -> router.mouseMove(x, y));
+        input(() -> router.mouseMove(x, y));
     }
 
     /** ポインタが窓の外へ出た。 */
     public void mouseLeave() {
-        loop.post(router::mouseLeave);
+        input(router::mouseLeave);
     }
 
     /** 左ボタンの押下と解放。 */
@@ -627,7 +638,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** ボタン（GLFW の番号: 0=左・1=右・2=中）の押下と解放（{@link InputRouter#mouseButton}）。 */
     public void mouseButton(boolean down, int hostButton) {
-        loop.post(() -> router.mouseButton(down, hostButton));
+        input(() -> router.mouseButton(down, hostButton));
     }
 
     /**
@@ -635,7 +646,7 @@ public final class StandaloneHost implements AutoCloseable {
      * 下にスクロールする箱があるかで答える。
      */
     public boolean scroll(double notchesX, double notchesY) {
-        return loop.answer(() -> router.scroll(notchesX, notchesY), () -> {
+        return loop.answer(() -> !closing && router.scroll(notchesX, notchesY), () -> {
             RenderFrame f = ui.drawnFrame();
             return f != null && f.scene() != null
                     && !SceneHitTest.scrollContainersAt(f.scene().scene(), frameHitContext(f), router.pointerX(), router.pointerY()).isEmpty();
@@ -644,28 +655,28 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** キーの押下（{@link InputRouter#keyDown}）。 */
     public void keyDown(int key, int mods) {
-        loop.post(() -> router.keyDown(key, mods));
+        input(() -> router.keyDown(key, mods));
     }
 
     public void keyUp(int key, int mods) {
-        loop.post(() -> router.keyUp(key, mods));
+        input(() -> router.keyUp(key, mods));
     }
 
     /** 文字の入力（Unicode のコードポイント）。フォーカス中のテキスト欄に入ったか（まだ答えが無ければ、確定したフレームでテキスト欄にフォーカスがあるか）。 */
     public boolean charTyped(int codePoint) {
-        return loop.answer(() -> router.charTyped(codePoint), () -> facts.imeRect() != null);
+        return loop.answer(() -> !closing && router.charTyped(codePoint), () -> facts.imeRect() != null);
     }
 
     public void compositionStart() {
-        loop.post(router::compositionStart);
+        input(router::compositionStart);
     }
 
     public void compositionUpdate(String data, int cursor) {
-        loop.post(() -> router.compositionUpdate(data, cursor));
+        input(() -> router.compositionUpdate(data, cursor));
     }
 
     public void compositionEnd(String data) {
-        loop.post(() -> router.compositionEnd(data));
+        input(() -> router.compositionEnd(data));
     }
 
     /** フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（CSS px。IME の候補窓の配置用）。 */
@@ -686,9 +697,20 @@ public final class StandaloneHost implements AutoCloseable {
         loop.post(() -> router.onNavigate(handler));
     }
 
-    /** 文書を閉じ、自分で作ったワーカーを止める（入れた仕事を片付けてから。最大 1 秒待つ）。 */
+    /** 入力を論理のスレッドへ入れる（閉じた後に動く入力は捨てる。M6f-2）。 */
+    private void input(Runnable task) {
+        loop.post(() -> {
+            if (!closing) task.run();
+        });
+    }
+
+    /**
+     * 文書を閉じ、自分で作ったワーカーを止める（入れた仕事を片付けてから。最大 1 秒待つ）。閉じた後に動く頼みのフレームと入力は何もしない
+     * （M6f-2。閉じた後にタイマー・{@code requestAnimationFrame}・イベントのハンドラを呼ばない）。
+     */
     @Override
     public void close() {
+        closing = true;
         waker = () -> { };
         unhookImages.run();
         unhookImages = () -> { };

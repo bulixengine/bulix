@@ -3,7 +3,7 @@ package io.github.bulixengine.api.ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.api.event.AbortSignal;
 import java.util.ArrayList;
 import java.util.List;

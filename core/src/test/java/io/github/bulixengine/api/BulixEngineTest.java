@@ -1,5 +1,9 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.EnginePlatform;
+import io.github.bulixengine.host.View;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Method;
@@ -11,7 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 統合エントリーポイント BulixEngine / WebViewSurface（ヘッドレス・カスタムホスト・入力・文書）。 */
+/** 統合エントリーポイント BulixEngine / View（ヘッドレス・カスタムホスト・入力・文書）。 */
 class BulixEngineTest {
 
     private static final String RED_BOX =
@@ -23,7 +27,7 @@ class BulixEngineTest {
 
     @Test
     void headlessSurfaceRendersAFewLinesOfCode() {
-        try (WebViewSurface s = BulixEngine.html(RED_BOX).size(100, 60).clearColor(0xFFFFFFFF).build()) {
+        try (View s = BulixEngine.html(RED_BOX).size(100, 60).clearColor(0xFFFFFFFF).build()) {
             assertEquals(100, s.width());
             assertEquals(60, s.height());
             assertTrue(s.frame(0, true), "最初のフレームは描く");
@@ -40,7 +44,7 @@ class BulixEngineTest {
 
     @Test
     void idleSurfaceDoesNotRedrawUnlessForced() {
-        try (WebViewSurface s = BulixEngine.html(RED_BOX).size(50, 50).build()) {
+        try (View s = BulixEngine.html(RED_BOX).size(50, 50).build()) {
             assertTrue(s.frame(0, false));
             assertFalse(s.frame(16, false), "変化が無ければ描かない");
             assertTrue(s.frame(32, true), "force なら描く");
@@ -49,7 +53,7 @@ class BulixEngineTest {
 
     @Test
     void devicePixelRatioScalesThePixelBuffer() {
-        try (WebViewSurface s = BulixEngine.html(RED_BOX).size(50, 40).devicePixelRatio(2f).build()) {
+        try (View s = BulixEngine.html(RED_BOX).size(50, 40).devicePixelRatio(2f).build()) {
             s.frame(0, true);
             assertEquals(50, s.width());
             assertEquals(100, s.pixelWidth());
@@ -60,7 +64,7 @@ class BulixEngineTest {
 
     @Test
     void documentViewExposesNoNodeTypes() {
-        try (WebViewSurface s = BulixEngine.html(RED_BOX).size(50, 50).build()) {
+        try (View s = BulixEngine.html(RED_BOX).size(50, 50).build()) {
             WebDocument d = s.document();
             assertTrue(d.hasElement("box"));
             assertFalse(d.hasElement("nope"));
@@ -72,7 +76,7 @@ class BulixEngineTest {
 
     @Test
     void writesPng(@TempDir Path dir) throws Exception {
-        try (WebViewSurface s = BulixEngine.html(RED_BOX).size(40, 30).build()) {
+        try (View s = BulixEngine.html(RED_BOX).size(40, 30).build()) {
             s.frame(0, true);
             Path out = dir.resolve("sub/out.png");
             s.writePng(out);
@@ -86,7 +90,7 @@ class BulixEngineTest {
     @Test
     void clickFocusesAnInputAndRoutesCharsThroughTheSurface() {
         String html = "<html><body style=\"margin:0\"><input id=\"i\" style=\"position:absolute;left:10px;top:10px;width:120px;height:30px\"></body></html>";
-        try (WebViewSurface s = BulixEngine.html(html).size(200, 100).build()) {
+        try (View s = BulixEngine.html(html).size(200, 100).build()) {
             s.frame(0, true);
             assertTrue(s.isPointerOverUi(20, 20));
             assertFalse(s.isPointerOverUi(190, 90));
@@ -105,7 +109,7 @@ class BulixEngineTest {
     void linkClickReachesTheNavigationHandler() {
         String html = "<html><body style=\"margin:0\"><a id=\"l\" href=\"next.html\" style=\"display:block;width:100px;height:30px\">go</a></body></html>";
         List<String> navigated = new ArrayList<>();
-        try (WebViewSurface s = BulixEngine.html(html).size(200, 100).build()) {
+        try (View s = BulixEngine.html(html).size(200, 100).build()) {
             s.onNavigate(navigated::add);
             s.frame(0, true);
             s.mouseMove(20, 10);
@@ -120,7 +124,7 @@ class BulixEngineTest {
     @Test
     void resizeChangesTheDeliveredPixelSize() {
         List<int[]> sizes = new ArrayList<>();
-        try (WebViewSurface s = BulixEngine.html(RED_BOX).size(100, 60)
+        try (View s = BulixEngine.html(RED_BOX).size(100, 60)
                 .sink((px, w, h) -> sizes.add(new int[] {w, h, px.length})).build()) {
             s.frame(0, true);
             s.resize(200, 120);
@@ -140,7 +144,7 @@ class BulixEngineTest {
     void customHostSinkReceivesOnlyDrawnFrames() {
         AtomicInteger deliveries = new AtomicInteger();
         int[] firstPixel = new int[1];
-        WebViewSurface s = BulixEngine.html(RED_BOX).size(50, 50).clearColor(0xFF00FF00)
+        View s = BulixEngine.html(RED_BOX).size(50, 50).clearColor(0xFF00FF00)
                 .sink((px, w, h) -> {
                     deliveries.incrementAndGet();
                     firstPixel[0] = px[0];
@@ -159,7 +163,7 @@ class BulixEngineTest {
         for (EnginePlatform p : java.util.ServiceLoader.load(EnginePlatform.class)) {
             found = true;
         }
-        assertTrue(found, "META-INF/services/io.github.bulixengine.api.EnginePlatform が必要");
+        assertTrue(found, "META-INF/services/io.github.bulixengine.host.EnginePlatform が必要");
     }
 
     @Test
@@ -173,7 +177,7 @@ class BulixEngineTest {
     @Test
     void publicSurfaceApiLeaksNoEngineInternals() {
         // api の公開シグネチャに core.* / common.* の型が現れない
-        for (Class<?> c : List.of(WebViewSurface.class, WebDocument.class, PixelSink.class, EnginePlatform.class, BulixEngine.class, BulixEngine.Builder.class)) {
+        for (Class<?> c : List.of(View.class, WebDocument.class, PixelSink.class, EnginePlatform.class, BulixEngine.class, View.Builder.class)) {
             for (Method m : c.getMethods()) {
                 List<Class<?>> types = new ArrayList<>(List.of(m.getParameterTypes()));
                 types.add(m.getReturnType());

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.api.PupilScenario;
 import io.github.bulixengine.api.ReplayScenario;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class UiDiffTest {
 
     /** 通知はクリックの 250 ms 後（ReplayScenario の頁と同じ配線）。 */
-    private static final Consumer<WebViewSurface> WIRE = s -> {
+    private static final Consumer<View> WIRE = s -> {
         var toast = s.dom().getElementById("toast");
         s.dom().getElementById("btn").addEventListener("click", e -> s.setTimeout(() -> toast.setAttribute("class", "show"), 250));
     };

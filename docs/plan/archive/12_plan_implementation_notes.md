@@ -743,6 +743,19 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **不具合**　`InputRouter#mouseLeave` が `:hover` だけを外し、ポインタの下の要素へ `mouseout`・`mouseleave`（と pointer の対）を送らなかった（Chrome は窓を出るときに送る）。何も無い所への移動と同じ `UiInput#hover` の遷移を出た位置で通すようにした（`SurfaceInputTest#mouseLeaveEndsTheHoverAndFiresLeaveEvents`。回帰カタログに 1 行）。
 - **検証**　台帳の行を 1 つ消す・MOD の行の試験を関係の無い試験に替える変異で、それぞれの番人が落ちることを確かめた。
 
+<a id="m6f-2"></a>
+
+#### M6f-2　エンジン・ビュー・文書の寿命と実行順（2026-12-19 完了）
+
+- **型**　`api` の 8 型を `host` へ移した（`BulixEngine`・`WebViewSurface` → `View`・`SurfaceFont` → `ViewFont`・`SurfaceState` → `ViewState`・`SurfaceLifecycleListener` → `ViewLifecycleListener`・`ResourceBudget`・`ResourceUsage`・起動の橋 `EnginePlatform`）。`web.Window`（`getDocument()`）を足した。`api` から `host` への Javadoc だけの import はパッケージの循環になるので `{@code}` にした。
+- **エンジン**　`BulixEngine.builder().workerThreads(n).resourceBudget(cpu, gpu).videoDecoder(d).build()`。実体 `EngineRuntime` が作業スレッドの池 `LayoutWorkers`・総予算・復号の口・開いているビューを持つ。ビューの文脈の差し込み口 `HostServices#workers` から、`LayoutTaskPool` の並列の区間は呼んだ文脈のエンジンの池で動く（プロセスの既定の池は global の文脈だけ）。static の `workerThreads`・`resourceBudget`・`GPU_OFFSCREEN`・`hostDevice(long)` は消した。`BulixEngine.html(html).build()` は専用のエンジンを作り、ビューと一緒に閉じる。
+- **ビュー**　`engine.createView()` の `View.Builder`（`ViewSetup` で組む）。書体のファイルは表示名に大きさと更新時刻を足して、開いた書体の共有の表で旧版と分ける。論理の実行列は 1 本（`LogicLoop`。既定は呼び手、`workerThread()` で専用のスレッド）、`view.post(window -> …)` は論理の側で今の文書の `Window` を渡す。DOM の口は論理の側（`LogicLoop#mayTouchLogic`）、装置の口（`frame`・`pixels`・`texture`・`resize`・`close`）は描画の側だけで、外れは `IllegalStateException`。
+- **文書の世代**　`load` は論理の側の 1 つの仕事で `@font-face` の登録簿を捨て、文書を替え、世代を 1 つ進めた `Window` を公開する。前の世代の `Window` に届く通知は捨てる。手動の時計は論理の側の順で進めるので、呼び手とワーカーで同じ入力の列が同じ順と時刻のイベントになる。
+- **終了**　`close()` は何度呼んでもよい。閉じた印を頼みのフレーム・入力・`post`・`load` の入口で読み、閉じる前に積んだ頼みもタイマー・rAF・ハンドラを動かさない。止まった実行列が断った仕事は閉じたビューでだけ捨てる。エンジンは子のビューを先に閉じ、自分が作った池だけを止める。
+- **不具合**　再読込で前の文書の `@font-face` がビューの登録簿に残った。閉じる前に積んだ頼みのフレームと入力が閉じた後にハンドラを動かせた（`ViewOwnershipTest` の 2 つ。修正を外すと落ちることを確かめた）。
+- **検証**　`ViewOwnershipTest`（9 件）・`SurfaceContextIsolationTest`（同じ名前の資源・i18n・書体・画像の 2 ビューの交互・片方の再読込と終了・3 スレッドのエンジン、書き換えた書体のファイル〈Windows は写像中のファイルを書き換えられず中断。Linux で見る〉）・`ResourceBudgetTest`（エンジンの予算）。台帳の済んだ段の行は面のパッケージにあり移行先が「済み」（`PublicApiMigrationTest`）。構造の番人（`ProductionReachRatchetTest`・`StructurePlanRatchetTest`）は公開の面を全て外への口として外す。
+- **残り**　ビューの間の GPU の装置の共有は M6f-4、MOD のセッションをエンジンの上へ移す 7 行と `EnginePlatform` の非公開化は M6f-7、`Document#getLifetimeSignal` の撤去は M6f-6。`openWindow` はまだエンジンを通らない。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

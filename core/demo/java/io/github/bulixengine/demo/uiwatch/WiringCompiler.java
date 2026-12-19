@@ -1,6 +1,6 @@
 package io.github.bulixengine.demo.uiwatch;
 
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.OutputStream;
@@ -70,11 +70,11 @@ final class WiringCompiler {
         return new FolderLoader(bytes, WiringCompiler.class.getClassLoader());
     }
 
-    /** ローダからクラスを引いて配線を作る（{@code Consumer<WebViewSurface>} を実装し、引数の無い公開のコンストラクタを持つクラス）。 */
+    /** ローダからクラスを引いて配線を作る（{@code Consumer<View>} を実装し、引数の無い公開のコンストラクタを持つクラス）。 */
     @SuppressWarnings("unchecked")
-    static Consumer<WebViewSurface> instantiate(ClassLoader loader, String className) {
+    static Consumer<View> instantiate(ClassLoader loader, String className) {
         try {
-            return (Consumer<WebViewSurface>) Class.forName(className, true, loader).getDeclaredConstructor().newInstance();
+            return (Consumer<View>) Class.forName(className, true, loader).getDeclaredConstructor().newInstance();
         } catch (ReflectiveOperationException | ClassCastException e) {
             throw new IllegalStateException("配線のクラスを作れない: " + className, e);
         }
@@ -83,7 +83,7 @@ final class WiringCompiler {
     /** 今の JVM のクラスパスに、エンジンと道具のクラスの置き場所を足したもの（テストの JVM ではクラスパスが短いことがある）。 */
     private static String classpath() {
         Set<String> entries = new LinkedHashSet<>(List.of(System.getProperty("java.class.path", "").split(File.pathSeparator)));
-        for (Class<?> c : new Class<?>[] {WebViewSurface.class, WiringCompiler.class}) {
+        for (Class<?> c : new Class<?>[] {View.class, WiringCompiler.class}) {
             try {
                 var source = c.getProtectionDomain().getCodeSource();
                 if (source != null) entries.add(new File(source.getLocation().toURI()).getPath());

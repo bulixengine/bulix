@@ -26,13 +26,13 @@ import java.util.Set;
  * <p>今の公開の型は全て {@code api} の下にあり、台帳 {@code public-api-migration.txt} が型ごとに移す先の面を決める。M6f-2 以降で型を
  * 面のパッケージ（{@code io.github.bulixengine.web} ほか）へ移しても、番人は旧・新の両方の根を同じ規則で見る。</p>
  */
-final class PublicFaces {
+public final class PublicFaces {
     private PublicFaces() {}
 
-    static final String ROOT = "io.github.bulixengine.";
+    public static final String ROOT = "io.github.bulixengine.";
 
     /** 公開のパッケージの根（{@code ROOT} からの名前）。{@code api} は移行の前の根、ほかは M6f-1 で決めた面。 */
-    static final List<String> PACKAGES = List.of("api", "web", "ui", "host", "extension", "platform", "inspect", "testing");
+    public static final List<String> PACKAGES = List.of("api", "web", "ui", "host", "extension", "platform", "inspect", "testing");
 
     /** 外へ出さない面（起動用の橋など）。公開のどの面もここへ依存しない。 */
     static final String INTERNAL = "internal";
@@ -56,8 +56,20 @@ final class PublicFaces {
     /** 台帳の「段」の欄に書ける値（公開範囲を固めた M6f-1 の後で移す段）。 */
     static final Set<String> STAGES = Set.of("M6f-2", "M6f-3A", "M6f-4", "M6f-5", "M6f-6", "M6f-7");
 
+    /**
+     * 済んだ段。この段の行は型を面のパッケージへ移し終え（鍵が {@code 面.} で始まる）、移行先は「済み」で始める。済んでいない仕事は後の段の行にする
+     * （段を済ませたのに旧い場所の型や残りの仕事を黙って残さない）。
+     */
+    static final Set<String> DONE_STAGES = Set.of("M6f-2");
+
+    /** 道（{@code io/github/bulixengine/host/View.java} の形。区切りは {@code /}）が公開のパッケージの下か（構造の番人が公開の面を外す）。 */
+    public static boolean isPublicPath(String path) {
+        for (String p : PACKAGES) if (path.contains((ROOT + p).replace('.', '/') + "/")) return true;
+        return false;
+    }
+
     /** 型の名前（{@code a.b.C$D}）が公開のパッケージの下か。 */
-    static boolean isPublic(String className) {
+    public static boolean isPublic(String className) {
         for (String p : PACKAGES) if (className.startsWith(ROOT + p + ".")) return true;
         return false;
     }

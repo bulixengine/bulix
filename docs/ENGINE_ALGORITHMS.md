@@ -968,7 +968,7 @@ card の padding が変わっても、変わるのはチャンクの原点だけ
 ## 8. Java から DOM を操作したときの動き
 
 DOM の API（`api/dom`）は Web IDL の形をした Java のインターフェースで、`core/dom/node` の `HtmlNode`・`HtmlElement`・`HtmlDocument` が実装する。
-`WebViewSurface#dom()` で文書を得る。§7 の文書に対する操作の例:
+`View#window()` の `getDocument()` で文書を得る（ワーカー方式は `view.post(window -> …)` の中）。§7 の文書に対する操作の例:
 
 ```java
 Document doc = surface.dom();
@@ -1089,7 +1089,7 @@ DOM の操作は**同期的に DOM を書き換え、変更台帳へ追記して
   操作の前のフレームの値が返る。操作の結果の寸法が要るときは、次のフレームの後（`requestAnimationFrame` のコールバックなど）で読む。
 - **スレッド**: DOM・番号の空間・対話状態はビューのスレッドのもので、スレッド安全ではない。DOM の操作は、イベントのリスナ・
   `setTimeout`・`setInterval`・`requestAnimationFrame` のコールバック（どれも `frame` の中でビューのスレッドから呼ばれる）か、`frame` を呼ぶのと同じスレッドで行う。
-- **描くかどうか**: 操作は無効化の水準を上げてホストに知らせる（`WebViewSurface#needsFrame` が真になる）。ホストが次に `frame(now, false)` を呼ぶと、
+- **描くかどうか**: 操作は無効化の水準を上げてホストに知らせる（`View#needsFrame` が真になる）。ホストが次に `frame(now, false)` を呼ぶと、
   変更があったフレームだけ描いて `true` を返す。
 
 ---

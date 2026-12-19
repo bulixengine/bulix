@@ -107,6 +107,15 @@ public final class LogicLoop {
         return running == Thread.currentThread();
     }
 
+    /**
+     * 今のスレッドが論理の側として DOM を触ってよいか（M6f-2）: 論理のスレッドとして仕事を動かしている最中か、呼び手のスレッドで回す実行列で
+     * ほかのスレッドが仕事を動かしていない（呼び手がそのまま論理の側）。
+     */
+    public boolean mayTouchLogic() {
+        Thread r = running;
+        return r == Thread.currentThread() || executor == CALLER && r == null;
+    }
+
     /** 片付けていない仕事・フレームの頼みがあるか（動いている最中を含む）。 */
     public boolean busy() {
         return scheduled.get() || !queue.isEmpty();

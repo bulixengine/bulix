@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -33,7 +33,7 @@ class FixedContainingBlockTest {
 
     @Test
     void fixedDescendantOfATranslatedBoxIsPlacedInThatBox() {
-        try (WebViewSurface s = BulixEngine.html("<html><body style='margin:0'><div style='margin-left:50px;translate:0 30px;width:100px;height:100px'>"
+        try (View s = BulixEngine.html("<html><body style='margin:0'><div style='margin-left:50px;translate:0 30px;width:100px;height:100px'>"
                 + "<div id=f style='position:fixed;left:5px;top:7px;width:10px;height:10px'></div></div></body></html>")
                 .size(300, 300).manualTime().build()) {
             s.frame(0, true);

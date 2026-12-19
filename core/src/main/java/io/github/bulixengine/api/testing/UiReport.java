@@ -1,6 +1,6 @@
 package io.github.bulixengine.api.testing;
 
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -66,10 +66,10 @@ public final class UiReport {
         List<Row> rows = new ArrayList<>();
         boolean[][] marks = new boolean[sampling.count()][UiDiff.Layer.values().length];
         IOException[] failure = new IOException[1];
-        try (WebViewSurface a = before.open(); WebViewSurface b = after.open()) {
+        try (View a = before.open(); View b = after.open()) {
             int[] index = {0};
             String[] prevKey = {""};
-            UiReplay.drive(new WebViewSurface[] {a, b}, script, sampling, true, (t, snaps, last, surfaces) -> {
+            UiReplay.drive(new View[] {a, b}, script, sampling, true, (t, snaps, last, surfaces) -> {
                 Map<UiDiff.Layer, List<String>> at = UiDiff.compare(snaps[0], snaps[1], t, first, counts, last);
                 UiDiff.mark(times, t, at);
                 boolean any = false;

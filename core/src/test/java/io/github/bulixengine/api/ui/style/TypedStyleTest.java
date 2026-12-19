@@ -1,8 +1,7 @@
 package io.github.bulixengine.api.ui.style;
 
-
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.dom.DOMRect;
 import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.api.dom.StyleRule;
@@ -37,7 +36,7 @@ class TypedStyleTest {
 
     @Test
     void classesThemesTokensAndModifiersReachThePixels() {
-        try (WebViewSurface surface = BulixEngine.empty().size(320, 200).clearColor(0xFFFFFFFF).build()) {
+        try (View surface = BulixEngine.empty().size(320, 200).clearColor(0xFFFFFFFF).build()) {
             Element body = surface.dom().getBody();
             var dark = State.of(true);
             var accent = State.of(hex(0x38bdf8));
@@ -73,7 +72,7 @@ class TypedStyleTest {
 
     @Test
     void sameNameWithDifferentRulesIsRejected() {
-        try (WebViewSurface surface = BulixEngine.empty().size(100, 100).build()) {
+        try (View surface = BulixEngine.empty().size(100, 100).build()) {
             Element body = surface.dom().getBody();
             StyleClass a = StyleClass.of("dup", width(px(1)));
             StyleClass b = StyleClass.of("dup", width(px(2)));
@@ -110,7 +109,7 @@ class TypedStyleTest {
         Raw tracks = raw("40px 60px");
         assertEquals("150ms", quick.css());
         assertEquals("40px 60px", tracks.css());
-        try (WebViewSurface surface = BulixEngine.empty().size(240, 120).build()) {
+        try (View surface = BulixEngine.empty().size(240, 120).build()) {
             Element body = surface.dom().getBody();
             render(body,
                     div(id("typed"), inline(display(Display.GRID), gridTemplateColumns(tracks), transitionDuration(quick)), div(), div()),
@@ -126,7 +125,7 @@ class TypedStyleTest {
         }
     }
 
-    private static int sample(WebViewSurface surface, Element el) {
+    private static int sample(View surface, Element el) {
         DOMRect r = el.getBoundingClientRect();
         assertFalse(r.isEmpty(), "要素がレイアウトされていること");
         int x = Math.round(r.x() + r.width() / 2f);

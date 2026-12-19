@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.common.WindowSystem;
@@ -44,7 +47,7 @@ class GpuModulesTest {
 
     @Test
     void softwareSurfaceHasNoTexture() {
-        try (WebViewSurface s = BulixEngine.html(PAGE).size(64, 48).build()) {
+        try (View s = BulixEngine.html(PAGE).size(64, 48).build()) {
             s.frame(0, true);
             assertTrue(s.texture().isEmpty());
         }
@@ -52,7 +55,7 @@ class GpuModulesTest {
 
     @Test
     void gpuTargetWithGlGivesAnOpenGlTextureOfThePixelSize() {
-        WebViewSurface s = buildOrSkip(BulixEngine.html(PAGE).size(64, 48).devicePixelRatio(2f)
+        View s = buildOrSkip(BulixEngine.html(PAGE).size(64, 48).devicePixelRatio(2f)
                 .target(BulixEngine.Target.GPU).gpu(GpuApi.GL));
         try (s) {
             s.frame(0, true);
@@ -66,7 +69,7 @@ class GpuModulesTest {
 
     /** GL が実際に使えるか（GL が使えない環境 = ヘッドレスの CI などでは AUTO は Vulkan へ進む）。 */
     private static boolean glUsable() {
-        try (WebViewSurface s = BulixEngine.html(PAGE).size(16, 16).target(BulixEngine.Target.GPU).gpu(GpuApi.GL).build()) {
+        try (View s = BulixEngine.html(PAGE).size(16, 16).target(BulixEngine.Target.GPU).gpu(GpuApi.GL).build()) {
             return true;
         } catch (IllegalStateException | LinkageError e) {
             return false;
@@ -74,22 +77,17 @@ class GpuModulesTest {
     }
 
     @Test
-    void autoPicksGlAndTheOffscreenAliasMeansGl() {
+    void autoPicksGl() {
         Assumptions.assumeTrue(glUsable(), "GL が使えない環境（AUTO は次の実装へ進む）");
-        for (BulixEngine.Builder b : List.of(
-                BulixEngine.html(PAGE).size(64, 48).target(BulixEngine.Target.GPU),
-                BulixEngine.html(PAGE).size(64, 48).target(BulixEngine.Target.GPU_OFFSCREEN).gpu(GpuApi.VULKAN))) {
-            try (WebViewSurface s = buildOrSkip(b)) {
-                s.frame(0, true);
-                assertEquals(TextureKind.OPENGL_TEXTURE, s.texture().orElseThrow().kind(),
-                        "AUTO は GL を先に試す。GPU_OFFSCREEN は gpu() を無視して GL");
-            }
+        try (View s = buildOrSkip(BulixEngine.html(PAGE).size(64, 48).target(BulixEngine.Target.GPU))) {
+            s.frame(0, true);
+            assertEquals(TextureKind.OPENGL_TEXTURE, s.texture().orElseThrow().kind(), "AUTO は GL を先に試す");
         }
     }
 
     @Test
     void resizeKeepsTheSameApiAndRefreshesTheHandleSize() {
-        WebViewSurface s = buildOrSkip(BulixEngine.html(PAGE).size(64, 48).target(BulixEngine.Target.GPU).gpu(GpuApi.GL));
+        View s = buildOrSkip(BulixEngine.html(PAGE).size(64, 48).target(BulixEngine.Target.GPU).gpu(GpuApi.GL));
         try (s) {
             s.frame(0, true);
             s.resize(80, 60);
@@ -103,10 +101,10 @@ class GpuModulesTest {
 
     @Test
     void hostDeviceRejectsNullWindow() {
-        assertThrows(IllegalArgumentException.class, () -> BulixEngine.html(PAGE).hostDevice(0));
+        assertThrows(IllegalArgumentException.class, () -> BulixEngine.html(PAGE).hostDevice(HostGpu.openGl(0)));
     }
 
-    private static WebViewSurface buildOrSkip(BulixEngine.Builder b) {
+    private static View buildOrSkip(View.Builder b) {
         try {
             return b.build();
         } catch (IllegalStateException | LinkageError e) {

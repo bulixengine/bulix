@@ -2,8 +2,8 @@ package io.github.bulixengine.core.css;
 
 import io.github.bulixengine.core.kernel.style.CssUnits;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -22,18 +22,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class UnitsAndMathTest {
 
-    private static WebViewSurface open(String css, String body) {
-        WebViewSurface s = BulixEngine.html("<html><head><style>body{margin:0}" + css + "</style></head><body>" + body + "</body></html>")
+    private static View open(String css, String body) {
+        View s = BulixEngine.html("<html><head><style>body{margin:0}" + css + "</style></head><body>" + body + "</body></html>")
                 .size(400, 300).manualTime().build();
         s.frame(0, true);
         return s;
     }
 
-    private static String computed(WebViewSurface s, String id, String property) {
+    private static String computed(View s, String id, String property) {
         return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
     }
 
-    private static double width(WebViewSurface s, String id) {
+    private static double width(View s, String id) {
         return s.dom().getElementById(id).getBoundingClientRect().width();
     }
 
@@ -100,7 +100,7 @@ class UnitsAndMathTest {
 
     @Test
     void mediaQueriesRejectUnitlessNonZeroLengths() {
-        try (WebViewSurface s = open("#a{width:5px}@media (min-width: 100){#a{width:10px}}@media (min-width: 0){#b{width:20px}}",
+        try (View s = open("#a{width:5px}@media (min-width: 100){#a{width:10px}}@media (min-width: 0){#b{width:20px}}",
                 "<div id=a></div><div id=b></div>")) {
             assertEquals(5.0, width(s, "a"), 0.01, "単位の無い 100 は長さでない（以前は 100px と読んだ）");
             assertEquals(20.0, width(s, "b"), 0.01, "0 だけは単位を省ける");
@@ -109,7 +109,7 @@ class UnitsAndMathTest {
 
     @Test
     void viAndVbFollowTheElementsWritingMode() {
-        try (WebViewSurface s = open("", "<div id=h style='width:10vi;height:10vb'></div>"
+        try (View s = open("", "<div id=h style='width:10vi;height:10vb'></div>"
                 + "<div id=v style='writing-mode:vertical-rl;width:10vb;height:10vi'></div>")) {
             assertEquals("40px", computed(s, "h", "width"));
             assertEquals("30px", computed(s, "h", "height"));
@@ -121,14 +121,14 @@ class UnitsAndMathTest {
 
     @Test
     void fontSizeInViUsesTheWritingModeToo() {
-        try (WebViewSurface s = open("", "<div id=v style='writing-mode:vertical-rl;font-size:10vi'></div>")) {
+        try (View s = open("", "<div id=v style='writing-mode:vertical-rl;font-size:10vi'></div>")) {
             assertEquals("30px", computed(s, "v", "font-size"));
         }
     }
 
     @Test
     void containerQueriesAndUnitsUseTheContainersInlineAxisInVerticalWritingModes() {
-        try (WebViewSurface s = open("#box{writing-mode:vertical-rl;container-type:size;width:100px;height:200px}"
+        try (View s = open("#box{writing-mode:vertical-rl;container-type:size;width:100px;height:200px}"
                         + "#c,#d{width:5px;height:5px}@container (inline-size > 150px){#c{width:7px}}@container (width > 150px){#d{width:9px}}"
                         + "#u{writing-mode:horizontal-tb;width:50cqi;height:5px}#w{writing-mode:horizontal-tb;width:50cqw;height:5px}",
                 "<div id=box><div id=c></div><div id=d></div><div id=u></div><div id=w></div></div>")) {

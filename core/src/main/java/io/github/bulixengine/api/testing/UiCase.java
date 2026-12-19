@@ -1,7 +1,7 @@
 package io.github.bulixengine.api.testing;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
@@ -9,7 +9,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * 比べる 1 つの版: 文書・面の大きさ・Java の配線（イベントの登録・状態の結び付け）・面の組み立ての指定。
- * 面は必ず時刻を注入する面（{@link BulixEngine.Builder#manualTime}）で、既定は OS の書体を配置に使わない（{@code systemFonts(false)}。
+ * 面は必ず時刻を注入する面（{@link View.Builder#manualTime}）で、既定は OS の書体を配置に使わない（{@code systemFonts(false)}。
  * {@code options} で {@code systemFonts(true)} にできる）・白の背景・CPU の描画。
  *
  * <p><b>OS をまたいで画素を比べるなら、{@link #font} で書体を渡す</b>。渡さないと、字は OS の書体で描かれ、文字の画素だけが OS で違う
@@ -22,7 +22,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param options 面の組み立ての指定（書体・画像の出所など）
  */
 @ApiStatus.Experimental
-public record UiCase(String html, int width, int height, Consumer<WebViewSurface> setup, UnaryOperator<BulixEngine.Builder> options) {
+public record UiCase(String html, int width, int height, Consumer<View> setup, UnaryOperator<View.Builder> options) {
 
     public UiCase {
         Objects.requireNonNull(html, "html");
@@ -41,12 +41,12 @@ public record UiCase(String html, int width, int height, Consumer<WebViewSurface
     }
 
     /** 開いた直後の配線を差し替える。 */
-    public UiCase setup(Consumer<WebViewSurface> wiring) {
+    public UiCase setup(Consumer<View> wiring) {
         return new UiCase(html, width, height, wiring, options);
     }
 
     /** 面の組み立ての指定を差し替える。 */
-    public UiCase options(UnaryOperator<BulixEngine.Builder> builderOptions) {
+    public UiCase options(UnaryOperator<View.Builder> builderOptions) {
         return new UiCase(html, width, height, setup, builderOptions);
     }
 
@@ -57,14 +57,14 @@ public record UiCase(String html, int width, int height, Consumer<WebViewSurface
     public UiCase font(String family, java.nio.file.Path file) {
         Objects.requireNonNull(family, "family");
         Objects.requireNonNull(file, "file");
-        UnaryOperator<BulixEngine.Builder> before = options;
+        UnaryOperator<View.Builder> before = options;
         return new UiCase(html, width, height, setup, b -> before.apply(b).font(family, file));
     }
 
     /** 面を開いて配線する（呼び出し側が閉じる）。 */
-    WebViewSurface open() {
-        BulixEngine.Builder b = BulixEngine.html(html).size(width, height).systemFonts(false).clearColor(0xFFFFFFFF);
-        WebViewSurface s = options.apply(b).manualTime().build();
+    View open() {
+        View.Builder b = BulixEngine.html(html).size(width, height).systemFonts(false).clearColor(0xFFFFFFFF);
+        View s = options.apply(b).manualTime().build();
         try {
             setup.accept(s);
             return s;

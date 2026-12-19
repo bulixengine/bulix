@@ -69,7 +69,7 @@ class ProductionReachRatchetTest {
             if (!Files.isDirectory(dir)) continue;
             for (Path f : RatchetSupport.javaFiles(dir)) {
                 String rel = RatchetSupport.rel(dir, f);
-                if (!rel.startsWith(PREFIX) || rel.startsWith(PREFIX + "api/")) continue;
+                if (!rel.startsWith(PREFIX) || io.github.bulixengine.api.PublicFaces.isPublicPath(rel)) continue;
                 String src = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
                 Matcher m = DECL.matcher(src);
                 while (m.find()) {
@@ -84,7 +84,7 @@ class ProductionReachRatchetTest {
             Path dir = root.resolve(r);
             if (!Files.isDirectory(dir)) continue;
             for (Path f : RatchetSupport.javaFiles(dir)) {
-                if (RatchetSupport.rel(dir, f).contains("/api/")) continue; // 公開 API の宣言は外への口: 実装を呼ばれているとみなす
+                if (io.github.bulixengine.api.PublicFaces.isPublicPath(RatchetSupport.rel(dir, f))) continue; // 公開 API の宣言（全ての公開の面）は外への口: 実装を呼ばれているとみなす
                 Matcher m = DECL.matcher(RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
                 while (m.find()) if (!NOT_TYPES.contains(m.group(2))) declCount.merge(m.group(3), 1, Integer::sum);
             }

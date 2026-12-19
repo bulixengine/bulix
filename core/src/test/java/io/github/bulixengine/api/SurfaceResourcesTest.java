@@ -1,5 +1,9 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+import io.github.bulixengine.host.ViewFont;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -12,15 +16,15 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
-/** フォントと画像の差し込み設定（BulixEngine.Builder の font / systemFonts / images / webImages）。 */
+/** フォントと画像の差し込み設定（View.Builder の font / systemFonts / images / webImages）。 */
 class SurfaceResourcesTest {
 
     private static int red(int argb) { return (argb >> 16) & 0xFF; }
     private static int green(int argb) { return (argb >> 8) & 0xFF; }
     private static int blue(int argb) { return argb & 0xFF; }
 
-    private static int[] render(BulixEngine.Builder b) {
-        try (WebViewSurface s = b.build()) {
+    private static int[] render(View.Builder b) {
+        try (View s = b.build()) {
             s.frame(0, true);
             return s.pixels().clone();
         }
@@ -58,7 +62,7 @@ class SurfaceResourcesTest {
     void customImageSourceSuppliesPixels() {
         AtomicInteger asked = new AtomicInteger();
         List<String> srcs = new ArrayList<>();
-        try (WebViewSurface s = BulixEngine.html(imgPage("mem:red")).size(40, 40).clearColor(0xFFFFFFFF)
+        try (View s = BulixEngine.html(imgPage("mem:red")).size(40, 40).clearColor(0xFFFFFFFF)
                 .images(src -> {
                     asked.incrementAndGet();
                     srcs.add(src);
@@ -148,11 +152,11 @@ class SurfaceResourcesTest {
 
     @Test
     void webImagesFlagBuildsAndClosesWithoutTheNetwork() {
-        try (WebViewSurface s = BulixEngine.html("<html><body><p>x</p></body></html>").size(40, 40).webImages(true).build()) {
+        try (View s = BulixEngine.html("<html><body><p>x</p></body></html>").size(40, 40).webImages(true).build()) {
             assertTrue(s.frame(0, true));
             assertDoesNotThrow(() -> s.frame(16, false));
         }
-        try (WebViewSurface s = BulixEngine.html("<html><body><p>x</p></body></html>").size(40, 40)
+        try (View s = BulixEngine.html("<html><body><p>x</p></body></html>").size(40, 40)
                 .webImages(true).images(src -> null).build()) {
             assertTrue(s.frame(0, true));
         }
@@ -194,12 +198,12 @@ class SurfaceResourcesTest {
 
     @Test
     void fontRecordValidatesItsArguments() {
-        assertThrows(IllegalArgumentException.class, () -> SurfaceFont.of(" ", new byte[] {1}));
-        assertThrows(IllegalArgumentException.class, () -> new SurfaceFont("A", null, null, 400, false));
-        assertThrows(IllegalArgumentException.class, () -> new SurfaceFont("A", new byte[] {1}, Path.of("x"), 400, false));
-        assertThrows(IllegalArgumentException.class, () -> new SurfaceFont("A", new byte[] {1}, null, 0, false));
-        assertThrows(NullPointerException.class, () -> SurfaceFont.of("A", (byte[]) null));
-        SurfaceFont bold = SurfaceFont.of("A", new byte[] {1}).withStyle(700, true);
+        assertThrows(IllegalArgumentException.class, () -> ViewFont.of(" ", new byte[] {1}));
+        assertThrows(IllegalArgumentException.class, () -> new ViewFont("A", null, null, 400, false));
+        assertThrows(IllegalArgumentException.class, () -> new ViewFont("A", new byte[] {1}, Path.of("x"), 400, false));
+        assertThrows(IllegalArgumentException.class, () -> new ViewFont("A", new byte[] {1}, null, 0, false));
+        assertThrows(NullPointerException.class, () -> ViewFont.of("A", (byte[]) null));
+        ViewFont bold = ViewFont.of("A", new byte[] {1}).withStyle(700, true);
         assertEquals(700, bold.weight());
         assertTrue(bold.italic());
     }

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -16,12 +16,12 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class CurrentColorAndColorDiffTest {
 
-    private static String computed(WebViewSurface s, String id, String property) {
+    private static String computed(View s, String id, String property) {
         return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
     }
 
-    private static WebViewSurface open(String css, String body) {
-        WebViewSurface s = BulixEngine.html("<html><head><style>body{margin:0}" + css + "</style></head><body>" + body + "</body></html>")
+    private static View open(String css, String body) {
+        View s = BulixEngine.html("<html><head><style>body{margin:0}" + css + "</style></head><body>" + body + "</body></html>")
                 .size(200, 120).manualTime().build();
         s.frame(0, true);
         return s;
@@ -30,7 +30,7 @@ class CurrentColorAndColorDiffTest {
     /** 再現: 以前は親の算出で {@code currentcolor} を親の色の字句に置き換え、継承した子が親の色で描いていた。 */
     @Test
     void inheritedValuesKeepCurrentColorAndResolveWithTheChildsColor() {
-        try (WebViewSurface s = open("#p{color:rgb(255, 0, 0);text-shadow:1px 2px currentcolor;-webkit-text-stroke-color:currentcolor}"
+        try (View s = open("#p{color:rgb(255, 0, 0);text-shadow:1px 2px currentcolor;-webkit-text-stroke-color:currentcolor}"
                 + "#c{color:rgb(0, 0, 255)}", "<div id=p>a<span id=c>b</span></div>")) {
             assertTrue(computed(s, "p", "text-shadow").contains("rgb(255, 0, 0)"), computed(s, "p", "text-shadow"));
             assertTrue(computed(s, "c", "text-shadow").contains("rgb(0, 0, 255)"), "子の色で解く: " + computed(s, "c", "text-shadow"));
@@ -41,7 +41,7 @@ class CurrentColorAndColorDiffTest {
     /** 再現: {@code inherit} は親の算出値（語の {@code currentcolor}）を受けるので、子の色で解く。以前は親の色だった。 */
     @Test
     void explicitInheritOfCurrentColorResolvesWithTheChildsColor() {
-        try (WebViewSurface s = open("#p{color:rgb(255, 0, 0);border-top:4px solid currentcolor;box-shadow:0 0 currentcolor}"
+        try (View s = open("#p{color:rgb(255, 0, 0);border-top:4px solid currentcolor;box-shadow:0 0 currentcolor}"
                 + "#c{color:rgb(0, 0, 255);border-top:4px solid;border-top-color:inherit;box-shadow:inherit}",
                 "<div id=p><div id=c>b</div></div>")) {
             assertEquals("rgb(255, 0, 0)", computed(s, "p", "border-top-color"));
@@ -69,7 +69,7 @@ class CurrentColorAndColorDiffTest {
 
     @Test
     void colorFunctionsAroundCurrentColorAreResolvedWhenComputed() {
-        try (WebViewSurface s = open("#p{color:rgb(255, 0, 0);background-color:color-mix(in srgb, currentcolor 50%, rgb(0, 0, 255))}"
+        try (View s = open("#p{color:rgb(255, 0, 0);background-color:color-mix(in srgb, currentcolor 50%, rgb(0, 0, 255))}"
                 + "#c{color:rgb(0, 255, 0)}", "<div id=p>a</div>")) {
             assertEquals("color(srgb 0.5 0 0.5)", computed(s, "p", "background-color"));
         }
@@ -78,7 +78,7 @@ class CurrentColorAndColorDiffTest {
     /** 再現: 宣言の無い {@code border-*-color}（初期値 {@code currentcolor}）からの遷移が補間されずに終点へ飛んでいた。 */
     @Test
     void transitionsFromCurrentColorInterpolateWithTheElementsColor() {
-        try (WebViewSurface s = open("#t{width:20px;height:20px;color:rgb(255, 0, 0);border-style:solid;border-width:4px;"
+        try (View s = open("#t{width:20px;height:20px;color:rgb(255, 0, 0);border-style:solid;border-width:4px;"
                 + "transition:border-color 1000ms linear}", "<div id=t></div>")) {
             s.dom().getElementById("t").setAttribute("style", "border-color: rgb(0, 0, 255)");
             s.frame(100, false);
@@ -95,7 +95,7 @@ class CurrentColorAndColorDiffTest {
 
     @Test
     void gradientsAndDropShadowsDrawCurrentColorWithTheElementsColor() {
-        try (WebViewSurface s = open("#g{width:20px;height:20px;color:rgb(0, 0, 255);background-image:linear-gradient(currentcolor, currentcolor)}"
+        try (View s = open("#g{width:20px;height:20px;color:rgb(0, 0, 255);background-image:linear-gradient(currentcolor, currentcolor)}"
                 + "#p{color:rgb(0, 0, 255)} #q{position:absolute;left:40px;top:0;width:20px;height:20px;background:#fff;"
                 + "filter:drop-shadow(30px 0 currentcolor)}", "<div id=g></div><div id=p><div id=q></div></div>")) {
             int[] px = s.pixels();

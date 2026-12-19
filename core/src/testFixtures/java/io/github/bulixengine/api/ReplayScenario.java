@@ -1,10 +1,13 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+
 import java.util.List;
 import java.util.function.DoubleConsumer;
 
 /**
- * 記録した入力の列を、{@link BulixEngine.Builder#manualTime} の面で決まった時刻に流し直す見本（P8f-6。PX の比較実験で
+ * 記録した入力の列を、{@link View.Builder#manualTime} の面で決まった時刻に流し直す見本（P8f-6。PX の比較実験で
  * Chrome の {@code --deterministic-mode} と同じ頁・同じ入力の列を流したものの :core 版）。
  *
  * <p>1 枚に、hover で始まる遷移（transform・背景色）・回り続けるキーフレーム・クリックから 250 ms 後にタイマーで出す通知（不透明度の遷移）・
@@ -76,7 +79,7 @@ public final class ReplayScenario {
     }
 
     /** 文書の振る舞いを Java で付ける（Chrome 版の頁の script と同じ: クリックで 250 ms 後に通知・rAF で棒を動かす）。 */
-    public static void wire(WebViewSurface s) {
+    public static void wire(View s) {
         var dom = s.dom();
         var toast = dom.getElementById("toast");
         dom.getElementById("btn").addEventListener("click", e -> s.setTimeout(() -> toast.setAttribute("class", "show"), 250));
@@ -90,7 +93,7 @@ public final class ReplayScenario {
     }
 
     /** 入力を面へ渡す。 */
-    static void apply(WebViewSurface s, Input in) {
+    static void apply(View s, Input in) {
         s.mouseMove(in.x(), in.y());
         switch (in.type()) {
             case "click" -> {
@@ -119,7 +122,7 @@ public final class ReplayScenario {
     }
 
     private static Run run(String page, int stepMs, int endMs, boolean smoothScrollOnClick) {
-        try (WebViewSurface s = BulixEngine.html(page).size(800, 600).systemFonts(false).clearColor(0xFFFFFFFF).manualTime().build()) {
+        try (View s = BulixEngine.html(page).size(800, 600).systemFonts(false).clearColor(0xFFFFFFFF).manualTime().build()) {
             wire(s);
             if (smoothScrollOnClick) {
                 var sc = s.dom().getElementById("scroller");

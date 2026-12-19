@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -14,7 +17,7 @@ import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link BulixEngine.Builder#manualTime}（P8f-6）: 面の時刻は {@code frame(nowMs)} だけで進み、同じ文書・同じ入力の列・同じ時刻の列なら
+ * {@link View.Builder#manualTime}（P8f-6）: 面の時刻は {@code frame(nowMs)} だけで進み、同じ文書・同じ入力の列・同じ時刻の列なら
  * 何度・どのスレッドで動かしても同じ画素になる（見た目のテストと前後の比較の土台）。
  */
 class ManualTimeTest {
@@ -24,7 +27,7 @@ class ManualTimeTest {
     /** タイマーは frame の時刻で期限が来る（実時間を待たない）。rAF は frame の時刻を受け取る。 */
     @Test
     void timersAndAnimationFramesRunOnFrameTime() {
-        try (WebViewSurface s = BulixEngine.html(PLAIN).size(100, 50).manualTime().build()) {
+        try (View s = BulixEngine.html(PLAIN).size(100, 50).manualTime().build()) {
             List<String> log = new ArrayList<>();
             s.setTimeout(() -> log.add("timeout"), 250);
             s.requestAnimationFrame(t -> log.add("raf@" + (long) t));
@@ -39,7 +42,7 @@ class ManualTimeTest {
     /** 実時計の面（既定）は時刻を注入しない: 250 ms 先の frame でも、実時間が経っていなければタイマーは動かない。 */
     @Test
     void defaultSurfaceKeepsTheWallClockForTimers() {
-        try (WebViewSurface s = BulixEngine.html(PLAIN).size(100, 50).build()) {
+        try (View s = BulixEngine.html(PLAIN).size(100, 50).build()) {
             List<String> log = new ArrayList<>();
             s.setTimeout(() -> log.add("timeout"), 60_000);
             s.frame(0, true);

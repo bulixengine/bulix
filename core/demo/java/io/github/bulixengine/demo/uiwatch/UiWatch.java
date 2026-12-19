@@ -1,6 +1,6 @@
 package io.github.bulixengine.demo.uiwatch;
 
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.testing.InputScript;
 import io.github.bulixengine.api.testing.Sampling;
 import io.github.bulixengine.api.testing.UiCase;
@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
  * sampling 50 2500          標本の間隔と終わり（ms）
  * size 800 600              面の大きさ（CSS px）
  * font TestFont font.ttf    書体を渡す（CSS の font-family の名前と、フォルダからのパス。OS をまたいで同じ画素にする）
- * wire com.example.Wiring   Java の配線（{@code Consumer<WebViewSurface>} を実装し、引数の無い公開のコンストラクタを持つクラス。フォルダの *.java かクラスパスから読む）
+ * wire com.example.Wiring   Java の配線（{@code Consumer<View>} を実装し、引数の無い公開のコンストラクタを持つクラス。フォルダの *.java かクラスパスから読む）
  * 200 move 140 100          時刻 ms・操作（move x y / click x y / wheel x y notches / key glfwKey / type 文字）
  * </pre>
  */
@@ -53,14 +53,14 @@ public final class UiWatch {
     record Plan(InputScript script, Sampling sampling, int width, int height, String fontFamily, Path fontFile, String wiring) {}
 
     /** コンストラクタで渡した配線（無ければ null。台本の {@code wire} より先）。 */
-    private final Consumer<WebViewSurface> wiring;
+    private final Consumer<View> wiring;
 
     public UiWatch(Path dir, String page, String scriptFile, Path out, int refreshSeconds) throws IOException {
         this(dir, page, scriptFile, out, refreshSeconds, null);
     }
 
     /** @param wiring 両方の版に同じく掛ける Java の配線（無ければ null） */
-    public UiWatch(Path dir, String page, String scriptFile, Path out, int refreshSeconds, Consumer<WebViewSurface> wiring) throws IOException {
+    public UiWatch(Path dir, String page, String scriptFile, Path out, int refreshSeconds, Consumer<View> wiring) throws IOException {
         this.wiring = wiring;
         this.dir = dir;
         this.page = page;
@@ -100,13 +100,13 @@ public final class UiWatch {
         String html = texts.get(page);
         if (html == null) throw new IllegalStateException("頁が無い: " + dir.resolve(page));
         UiCase c = UiCase.of(inlineStyles(html, texts)).size(plan.width(), plan.height());
-        Consumer<WebViewSurface> wire = wiring != null ? wiring : plan.wiring() != null ? load(texts, plan.wiring(), version) : null;
+        Consumer<View> wire = wiring != null ? wiring : plan.wiring() != null ? load(texts, plan.wiring(), version) : null;
         if (wire != null) c = c.setup(wire);
         return plan.fontFile() != null ? c.font(plan.fontFamily(), plan.fontFile()) : c;
     }
 
     /** 台本の {@code wire} のクラスを作る（フォルダに Java のソースがあれば、その版のソースをコンパイルしたクラス）。 */
-    private Consumer<WebViewSurface> load(Map<String, String> texts, String className, String version) {
+    private Consumer<View> load(Map<String, String> texts, String className, String version) {
         Map<String, String> sources = javaSources(texts);
         if (sources.isEmpty()) return WiringCompiler.instantiate(UiWatch.class.getClassLoader(), className);
         ClassLoader loader = loaders.get(sources);

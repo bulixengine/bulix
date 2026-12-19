@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.gl;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.common.EngineSurface;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
@@ -46,13 +46,13 @@ class Scene3DModeAIntegrationTest {
 
     private static int[] renderViaGpuOffscreen(String html, int width, int height) {
         AtomicReference<int[]> outPixels = new AtomicReference<>();
-        BulixEngine.Builder builder = BulixEngine.html(html)
+        View.Builder builder = BulixEngine.html(html)
                 .size(width, height)
-                .target(BulixEngine.Target.GPU_OFFSCREEN)
+                .target(BulixEngine.Target.GPU).gpu(io.github.bulixengine.api.GpuApi.GL)
                 .clearColor(0xFF05070A)
                 .sink((pixels, pw, ph) -> outPixels.set(pixels.clone()));
 
-        WebViewSurface surface;
+        View surface;
         try {
             surface = builder.build();
         } catch (Throwable t) {
@@ -136,7 +136,7 @@ class Scene3DModeAIntegrationTest {
                 </body></html>
                 """;
         AtomicReference<int[]> swPixels = new AtomicReference<>();
-        try (WebViewSurface sw = BulixEngine.html(html)
+        try (View sw = BulixEngine.html(html)
                 .size(120, 120)
                 .target(BulixEngine.Target.SOFTWARE)
                 .clearColor(0xFF112233)

@@ -1,7 +1,7 @@
 package io.github.bulixengine.api.ui;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.dom.DOMRect;
 import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.common.StandaloneHost;
@@ -27,7 +27,7 @@ class NoHtmlSiteTest {
 
     @Test
     void buildsAndInteractsWithFullSiteWithoutAnyHtml(@TempDir Path dir) throws Exception {
-        try (WebViewSurface surface = BulixEngine.empty().size(960, 640).clearColor(0xFFFFFFFF).build()) {
+        try (View surface = BulixEngine.empty().size(960, 640).clearColor(0xFFFFFFFF).build()) {
             Element body = surface.dom().getBody();
             assertNotNull(body);
             assertEquals(0, body.getChildElementCount(), "初期状態の body は空であること");
@@ -375,7 +375,7 @@ class NoHtmlSiteTest {
         );
     }
 
-    private static void clickElement(WebViewSurface surface, Element target, long nowMs) {
+    private static void clickElement(View surface, Element target, long nowMs) {
         assertNotNull(target, "クリック対象要素が見つかりません");
         DOMRect r = target.getBoundingClientRect();
         assertFalse(r.isEmpty(), "要素のサイズが 0 です");

@@ -71,6 +71,7 @@ core/kernel/memory/AtomTable.java#reservedCount | PROBE | テストが観測す�
 core/kernel/memory/OffHeapFloatColumn.java#isAligned | PROBE | テストが観測する診断・数・中身
 core/kernel/memory/OffHeapIntColumn.java#isAligned | PROBE | テストが観測する診断・数・中身
 core/kernel/style/PackedCssValue.java#isImportant | PROBE | テストが観測する診断・数・中身
+core/layout/LayoutTaskPool.java#setWorkerThreads | HOST | global の文脈（MOD）がプロセスの既定の池の数を決める口（エンジンのビューは BulixEngine.builder().workerThreads。MOD をエンジンの上へ移す M6f-7 で消す）
 core/layout/LayoutTaskPool.java#parallelDispatchCount | PROBE | テストが観測する診断・数・中身
 core/layout/LayoutTaskPool.java#resetParallelDispatchCount | SETUP | テストが状態を作る・後始末する口
 core/layout/fragment/LayoutCache.java#trackPerBox | SETUP | テストが状態を作る・後始末する口

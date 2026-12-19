@@ -2,10 +2,10 @@ package io.github.bulixengine.core.paint.budget;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.ResourceBudget;
-import io.github.bulixengine.api.ResourceUsage;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.ResourceBudget;
+import io.github.bulixengine.host.ResourceUsage;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.core.kernel.gpu.rhi.RecordingGpuDevice;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
@@ -28,15 +28,16 @@ class ResourceBudgetTest {
         return sb.append("</body></html>").toString();
     }
 
-    private static WebViewSurface surface(ResourceBudget budget) {
-        BulixEngine.Builder b = BulixEngine.html(layeredPage(6)).size(600, 400).systemFonts(false).manualTime();
-        return (budget != null ? b.resourceBudget(budget) : b).build();
+    /** {@code engine} の上の面（null なら専用のエンジン。予算はエンジンが持つ。M6f-2）。 */
+    private static View surface(BulixEngine engine) {
+        View.Builder b = engine != null ? engine.createView().html(layeredPage(6)) : BulixEngine.html(layeredPage(6));
+        return b.size(600, 400).systemFonts(false).manualTime().build();
     }
 
     private static long retained(ResourceUsage u) { return u.categories().get("cpu.retained"); }
 
     /** 描く必要が無くなるまで回す（描かない面も予算の求めを返す）。返した後は起こし続けない。 */
-    private static void settle(WebViewSurface s, long[] t) {
+    private static void settle(View s, long[] t) {
         for (int i = 0; i < 4 && s.needsFrame(); i++) s.frame(t[0] += 16, false);
         assertFalse(s.needsFrame(), "返した後に起こし続けない");
     }
@@ -52,7 +53,7 @@ class ResourceBudgetTest {
         long[] t = {0};
         int[] ref;
         long full, fixed;
-        try (WebViewSurface r = surface(null)) {
+        try (View r = surface(null)) {
             for (int f = 0; f < 3; f++) r.frame(t[0] += 16, true);
             ref = r.pixels().clone();
             ResourceUsage u = r.resourceUsage();
@@ -60,8 +61,9 @@ class ResourceBudgetTest {
             fixed = u.cpuBytes() - full;
         }
         assertTrue(full > 0, "上限の無い面は層を保つ");
-        ResourceBudget budget = BulixEngine.resourceBudget(2 * fixed + 3 * full, ResourceBudget.UNLIMITED);
-        WebViewSurface a = surface(budget), b = surface(budget);
+        BulixEngine engine = BulixEngine.builder().resourceBudget(2 * fixed + 3 * full, ResourceBudget.UNLIMITED).build();
+        ResourceBudget budget = engine.budget();
+        View a = surface(engine), b = surface(engine);
         try {
             for (int f = 0; f < 6; f++) { // 初めの 1 巡は後の面の画面（返せない）が先の面の取った空きに入る。先の面は次のフレームで返す
                 a.frame(t[0] += 16, true);
@@ -106,15 +108,17 @@ class ResourceBudgetTest {
         ResourceUsage end = budget.usage();
         assertEquals(0, end.cpuBytes() + end.gpuBytes(), "閉じた後に何も残らない: " + end);
         assertEquals(0, end.views());
+        engine.close();
     }
 
     /** 大きさを 20 回変えても、予算に残る勘定は 1 つで、使用量は同じ大きさで作った面と同じ（作り直した描画器の分が残らない）。 */
     @Test
     void repeatedResizesLeaveOneAccountBehind() {
         long[] t = {0};
-        ResourceBudget budget = BulixEngine.resourceBudget(ResourceBudget.UNLIMITED, ResourceBudget.UNLIMITED);
+        BulixEngine engine = BulixEngine.builder().build();
+        ResourceBudget budget = engine.budget();
         long fresh;
-        try (WebViewSurface s = surface(budget)) {
+        try (engine; View s = surface(engine)) {
             for (int i = 0; i < 20; i++) {
                 s.resize(500 + (i % 5) * 20, 380 + (i % 3) * 10);
                 s.frame(t[0] += 16, true);
@@ -122,13 +126,14 @@ class ResourceBudgetTest {
             s.resize(600, 400);
             for (int f = 0; f < 2; f++) s.frame(t[0] += 16, true);
             assertEquals(1, budget.usage().views());
-            try (WebViewSurface other = surface(BulixEngine.resourceBudget(ResourceBudget.UNLIMITED, ResourceBudget.UNLIMITED))) {
+            try (View other = surface(null)) {
                 for (int f = 0; f < 2; f++) other.frame(t[0] += 16, true);
                 fresh = other.resourceUsage().cpuBytes();
             }
             assertEquals(fresh, budget.usage().cpuBytes(), "作り直した描画器の分が残らない");
+            s.close();
+            assertEquals(0, budget.usage().cpuBytes());
         }
-        assertEquals(0, budget.usage().cpuBytes());
     }
 
     /**

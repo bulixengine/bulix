@@ -1,7 +1,7 @@
 package io.github.bulixengine.api.testing;
 
 import io.github.bulixengine.api.MouseButton;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -12,7 +12,7 @@ import org.jetbrains.annotations.ApiStatus;
 /**
  * 時刻つきの入力の台本（変わらない値）。{@link UiDiff} が、各入力を {@code atMs} 以後の最初のフレームを出した直後
  * （標本の時刻なら標本を採った後）に面へ渡す。同じ時刻の入力は足した順に渡る。時刻は面の時刻
- * （{@code BulixEngine.Builder#manualTime} の {@code frame(nowMs)}。0 から）。
+ * （{@code View.Builder#manualTime} の {@code frame(nowMs)}。0 から）。
  *
  * <pre>{@code
  * InputScript script = InputScript.empty()
@@ -25,7 +25,7 @@ import org.jetbrains.annotations.ApiStatus;
 public final class InputScript {
 
     /** 1 件の入力: 時刻・報告に出す名前・面への操作。 */
-    public record Step(long atMs, String label, Consumer<WebViewSurface> action) {
+    public record Step(long atMs, String label, Consumer<View> action) {
         public Step {
             if (atMs < 0) throw new IllegalArgumentException("atMs must be >= 0");
             Objects.requireNonNull(label, "label");
@@ -81,7 +81,7 @@ public final class InputScript {
     }
 
     /** 任意の操作（DOM の書き換え・面の大きさの変更など）。 */
-    public InputScript then(long atMs, String label, Consumer<WebViewSurface> action) {
+    public InputScript then(long atMs, String label, Consumer<View> action) {
         List<Step> next = new ArrayList<>(steps.size() + 1);
         next.addAll(steps);
         next.add(new Step(atMs, label, action));

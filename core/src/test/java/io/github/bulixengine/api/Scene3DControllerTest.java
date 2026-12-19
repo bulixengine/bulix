@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.api.scene3d.Hit3DResult;
@@ -7,7 +10,7 @@ import io.github.bulixengine.api.scene3d.Scene3DController;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** X3-3: 公開 API {@code WebViewSurface#scene3d(id)}（ヘッドレスの面で、描画・ピック・文書との同居・失敗時の不変性）。 */
+/** X3-3: 公開 API {@code View#scene3d(id)}（ヘッドレスの面で、描画・ピック・文書との同居・失敗時の不変性）。 */
 class Scene3DControllerTest {
 
     private static final String PAGE = "<html><body style='margin:0;background:#202020'>"
@@ -20,15 +23,15 @@ class Scene3DControllerTest {
             + "<div id='cover' style='position:absolute;left:150px;top:10px;width:40px;height:40px;background:#f00'></div>"
             + "</body></html>";
 
-    private static WebViewSurface surface() {
+    private static View surface() {
         return BulixEngine.html(PAGE).size(200, 130).clearColor(0xFF000000).build();
     }
 
-    private static int px(WebViewSurface s, int x, int y) { return s.pixels()[y * s.pixelWidth() + x]; }
+    private static int px(View s, int x, int y) { return s.pixels()[y * s.pixelWidth() + x]; }
 
     @Test
     void noSuchSceneGivesAnEmptyController() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             assertTrue(s.scene3d("nope").isEmpty());
             assertTrue(s.scene3d("cover").isEmpty(), "scene-3d でない要素");
             assertTrue(s.scene3d(null).isEmpty());
@@ -38,7 +41,7 @@ class Scene3DControllerTest {
 
     @Test
     void nodesAddedThroughTheApiAreDrawnNextToTheDocumentsOwn() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Scene3DController c = s.scene3d("view").orElseThrow();
             assertEquals("view", c.elementId());
             c.setDirectionalLight(0, 0, -1, 0xFFFFFFFF, 1.0);
@@ -54,7 +57,7 @@ class Scene3DControllerTest {
 
     @Test
     void raycastReturnsTheNodeTheApiAdded() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Scene3DController c = s.scene3d("view").orElseThrow();
             int box = c.addBox(1.2, 1.2, 1.2, 0xFFFF0000);
             s.frame(0, true); // 一度配置して要素の大きさを確定する
@@ -69,7 +72,7 @@ class Scene3DControllerTest {
 
     @Test
     void pickRespectsTwoDElementsAboveTheScene() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Scene3DController c = s.scene3d("view").orElseThrow();
             c.addBox(1.2, 1.2, 1.2, 0xFFFF0000);
             s.frame(0, true);
@@ -81,7 +84,7 @@ class Scene3DControllerTest {
 
     @Test
     void cameraLightsAndBackgroundCanBeChanged() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Scene3DController c = s.scene3d("view").orElseThrow();
             c.setBackground(0xFF0000FF);
             s.frame(0, true);
@@ -109,7 +112,7 @@ class Scene3DControllerTest {
 
     @Test
     void aBadGltfIsRejectedAndTheSceneIsUntouched() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Scene3DController c = s.scene3d("view").orElseThrow();
             assertThrows(IllegalArgumentException.class, () -> c.loadGltf(new byte[]{1, 2, 3, 4}));
             assertThrows(IllegalArgumentException.class, () -> c.loadGltf("{}".getBytes()));
@@ -120,7 +123,7 @@ class Scene3DControllerTest {
 
     @Test
     void unknownNodesAreRejectedAndRemovedNodesDisappear() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Scene3DController c = s.scene3d("view").orElseThrow();
             assertThrows(IllegalArgumentException.class, () -> c.setPosition(9999, 0, 0, 0));
             int box = c.addBox(1.2, 1.2, 1.2, 0xFFFF0000);
@@ -137,7 +140,7 @@ class Scene3DControllerTest {
 
     @Test
     void aStaticSceneIsNotRedrawnButAnApiChangeIs() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             Scene3DController c = s.scene3d("view").orElseThrow();
             assertTrue(s.frame(0, false));
             assertFalse(s.frame(16, false), "静止した 3D は描き直さない（面の静止判定）");

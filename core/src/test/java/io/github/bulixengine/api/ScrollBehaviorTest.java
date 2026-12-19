@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -18,8 +21,8 @@ class ScrollBehaviorTest {
                 + "<div style=\"height:800px\"></div><div id=\"t\" style=\"height:20px\">t</div><div style=\"height:400px\"></div></div></body></html>";
     }
 
-    private static WebViewSurface surface(String behavior) {
-        WebViewSurface s = BulixEngine.html(page(behavior)).size(120, 120).systemFonts(false).manualTime().build();
+    private static View surface(String behavior) {
+        View s = BulixEngine.html(page(behavior)).size(120, 120).systemFonts(false).manualTime().build();
         s.frame(0, true);
         return s;
     }
@@ -27,7 +30,7 @@ class ScrollBehaviorTest {
     /** smooth の箱は、設定した直後はまだ動かず、16 ms おきのフレームで単調に近づいて目標に着く。算出値は {@code smooth}。 */
     @Test
     void smoothBoxApproachesTheTargetFrameByFrame() {
-        try (WebViewSurface s = surface("smooth")) {
+        try (View s = surface("smooth")) {
             var box = s.dom().getElementById("s");
             assertEquals("smooth", s.dom().getComputedStyle(box).getPropertyValue("scroll-behavior"));
             box.setScrollTop(400);
@@ -46,7 +49,7 @@ class ScrollBehaviorTest {
     /** 指定の無い（auto の）箱は、設定した直後に動く。 */
     @Test
     void autoBoxJumpsImmediately() {
-        try (WebViewSurface s = surface("auto")) {
+        try (View s = surface("auto")) {
             var box = s.dom().getElementById("s");
             box.setScrollTop(400);
             assertEquals(400f, box.getScrollTop());
@@ -56,7 +59,7 @@ class ScrollBehaviorTest {
     /** smooth の箱の中の要素への scrollIntoView も減速して進み、最後に要素が箱の上端に来る。 */
     @Test
     void scrollIntoViewIsSmoothInASmoothBox() {
-        try (WebViewSurface s = surface("smooth")) {
+        try (View s = surface("smooth")) {
             var box = s.dom().getElementById("s");
             s.dom().getElementById("t").scrollIntoView();
             assertEquals(0f, box.getScrollTop());
@@ -71,7 +74,7 @@ class ScrollBehaviorTest {
     /** 減速の最中に、即時に動かす箱へ戻した（auto にした）あとのスクロールは即時で、前の減速を取り消す。 */
     @Test
     void anInstantScrollCancelsTheSmoothOne() {
-        try (WebViewSurface s = surface("smooth")) {
+        try (View s = surface("smooth")) {
             var box = s.dom().getElementById("s");
             box.setScrollTop(400);
             s.frame(16, false);

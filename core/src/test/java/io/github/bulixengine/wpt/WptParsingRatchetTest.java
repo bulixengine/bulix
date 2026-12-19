@@ -1,7 +1,7 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import io.github.bulixengine.api.dom.DOMException;
 import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.css.CssParser;
@@ -104,7 +104,7 @@ class WptParsingRatchetTest {
 
     /** 1 つの文書の {@code #target} に宣言を書いて算出値を読む。同じ宣言の答えは覚えておく（判定のたびに同じ値を何度も解く）。 */
     static final class Probe implements AutoCloseable {
-        private final WebViewSurface surface;
+        private final View surface;
         private final Element target;
         private final String base;
         private final Map<String, String> memo = new HashMap<>();

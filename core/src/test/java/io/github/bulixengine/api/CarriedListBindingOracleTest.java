@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -17,7 +20,7 @@ class CarriedListBindingOracleTest {
     private static final String HTML = "<html><body><ul id=\"l\" data-for=\"it in rows\"><template>"
             + "<li data-key=\"{{it.k}}\">{{it.label}}</li></template></ul></body></html>";
 
-    private static WebViewSurface surface() {
+    private static View surface() {
         return BulixEngine.html(HTML).size(120, 80).clearColor(0xFFFFFFFF).build();
     }
 
@@ -28,7 +31,7 @@ class CarriedListBindingOracleTest {
     }
 
     private static String fresh(List<Map<String, String>> last) {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             s.state().setList("rows", last);
             s.frame(0, true);
             return s.dom().getElementById("l").getInnerHTML();
@@ -39,7 +42,7 @@ class CarriedListBindingOracleTest {
     void carriedListsMatchTheListBuiltFromScratch() {
         List<List<Map<String, String>>> steps = List.of(rows("a", "b"), rows("a", "b"), rows("x"), rows("a", "c", "b"), rows(),
                 rows("b", "a"));
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             long t = 0;
             for (List<Map<String, String>> step : steps) {
                 s.state().setList("rows", step);
@@ -51,7 +54,7 @@ class CarriedListBindingOracleTest {
 
     @Test
     void anEqualListKeepsTheRenderedNodes() {
-        try (WebViewSurface s = surface()) {
+        try (View s = surface()) {
             s.state().setList("rows", rows("a", "b"));
             s.frame(0, true);
             var first = s.dom().getElementById("l").getFirstChild();

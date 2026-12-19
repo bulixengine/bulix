@@ -103,7 +103,7 @@ public class EngineNameRatchetTest {
                 "~/.cache/enderframe", "# EnderFrameLib UiBaseline 2", "META-INF/services/com.nishiyu.enderframelib.api.EnginePlatform")) {
             assertTrue(OLD_NAME.matcher(s).find(), "拾う: " + s);
         }
-        for (String s : List.of("RenderFrame.at(t)", "v.renderFrame()", "import io.github.bulixengine.api.BulixEngine;", "-Dbulix.threads=1",
+        for (String s : List.of("RenderFrame.at(t)", "v.renderFrame()", "import io.github.bulixengine.host.BulixEngine;", "-Dbulix.threads=1",
                 "/data/x/enderframe_ui/", "\"enderframelib:dark.css\"", "https://github.com/" + "nishiyu24/EnderFrameLib")) {
             String stripped = REPOSITORY_URL.matcher(s).replaceAll("");
             assertFalse(OLD_NAME.matcher(stripped).find(), "拾わない: " + s);

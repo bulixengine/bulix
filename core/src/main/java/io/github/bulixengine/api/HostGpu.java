@@ -3,11 +3,11 @@ package io.github.bulixengine.api;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * ホストが既に持っている GPU デバイス（{@link BulixEngine.Builder#hostDevice(HostGpu)}）。エンジンは自前のデバイスを作らず、
- * これの上に描いて、結果を {@link WebViewSurface#texture()} でコピーなしに返す。ハンドルは描画 API のネイティブ値（{@code long}）で、
+ * ホストが既に持っている GPU デバイス（{@code View.Builder#hostDevice(HostGpu)}）。エンジンは自前のデバイスを作らず、
+ * これの上に描いて、結果を {@code View#texture()} でコピーなしに返す。ハンドルは描画 API のネイティブ値（{@code long}）で、
  * ホストが所有し続ける（エンジンは破棄しない。面を閉じた後も使える）。
  *
- * <p>共通の約束: ①エンジンの描画（{@link WebViewSurface#frame}・{@code close}）は、ホストの描画スレッドから呼ぶ。②結果のテクスチャは、
+ * <p>共通の約束: ①エンジンの描画（{@code View#frame}・{@code close}）は、ホストの描画スレッドから呼ぶ。②結果のテクスチャは、
  * 次の {@code frame} までホストが読んでよい。</p>
  */
 @ApiStatus.AvailableSince("1.0")

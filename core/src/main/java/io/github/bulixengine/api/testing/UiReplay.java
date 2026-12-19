@@ -1,6 +1,6 @@
 package io.github.bulixengine.api.testing;
 
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.View;
 import java.util.List;
 
 /**
@@ -12,10 +12,10 @@ final class UiReplay {
 
     /** 標本 1 つ分: 時刻・面ごとの写し・それより前に渡した最後の入力（無ければ null）・その時刻の面（画面を書き出すなら、この呼び出しの中で）。 */
     interface Visitor {
-        void sample(long t, UiSnapshot[] snapshots, String lastInput, WebViewSurface[] surfaces);
+        void sample(long t, UiSnapshot[] snapshots, String lastInput, View[] surfaces);
     }
 
-    static void drive(WebViewSurface[] surfaces, InputScript script, Sampling sampling, boolean keepPixels, Visitor visitor) {
+    static void drive(View[] surfaces, InputScript script, Sampling sampling, boolean keepPixels, Visitor visitor) {
         List<InputScript.Step> steps = script.steps();
         int next = 0;
         String lastInput = null;
@@ -23,7 +23,7 @@ final class UiReplay {
             for (long f = t == 0 ? 0 : t - sampling.stepMs() + sampling.frameMs(); ; f += sampling.frameMs()) {
                 boolean sample = f >= t; // 標本の時刻（刻みが割り切れなくても標本の時刻で必ず 1 枚出す）
                 long now = sample ? t : f;
-                for (WebViewSurface s : surfaces) s.frame(now, sample);
+                for (View s : surfaces) s.frame(now, sample);
                 if (sample) {
                     UiSnapshot[] snaps = new UiSnapshot[surfaces.length];
                     for (int i = 0; i < surfaces.length; i++) snaps[i] = UiSnapshot.capture(surfaces[i], keepPixels);
@@ -31,7 +31,7 @@ final class UiReplay {
                 }
                 while (next < steps.size() && steps.get(next).atMs() <= now) {
                     InputScript.Step step = steps.get(next++);
-                    for (WebViewSurface s : surfaces) step.action().accept(s);
+                    for (View s : surfaces) step.action().accept(s);
                     lastInput = step.atMs() + " ms " + step.label();
                 }
                 if (sample) break;

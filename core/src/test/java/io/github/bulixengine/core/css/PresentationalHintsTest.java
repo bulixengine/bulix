@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -17,24 +17,24 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  */
 class PresentationalHintsTest {
 
-    private static WebViewSurface open(String css, String body) {
-        WebViewSurface s = BulixEngine.html("<html><head><style>body{margin:0}" + css + "</style></head><body>" + body + "</body></html>")
+    private static View open(String css, String body) {
+        View s = BulixEngine.html("<html><head><style>body{margin:0}" + css + "</style></head><body>" + body + "</body></html>")
                 .size(400, 300).manualTime().build();
         s.frame(0, true);
         return s;
     }
 
-    private static String computed(WebViewSurface s, String id, String property) {
+    private static String computed(View s, String id, String property) {
         return s.dom().getComputedStyle(s.dom().getElementById(id)).getPropertyValue(property);
     }
 
-    private static double width(WebViewSurface s, String id) {
+    private static double width(View s, String id) {
         return s.dom().getElementById(id).getBoundingClientRect().width();
     }
 
     @Test
     void imageDimensionAttributesMapToWidthHeightAndAspectRatio() {
-        try (WebViewSurface s = open("", "<img id=a width=60 height=40><img id=b width=\"50%\"><img id=c width=60 height=40 style=\"height:80px\">")) {
+        try (View s = open("", "<img id=a width=60 height=40><img id=b width=\"50%\"><img id=c width=60 height=40 style=\"height:80px\">")) {
             assertEquals("60px", computed(s, "a", "width"));
             assertEquals("40px", computed(s, "a", "height"));
             assertEquals("auto 60 / 40", computed(s, "a", "aspect-ratio"));
@@ -47,7 +47,7 @@ class PresentationalHintsTest {
 
     @Test
     void authorRulesWinOverHintsEvenWithZeroSpecificity() {
-        try (WebViewSurface s = open(":where(img){width:10px}", "<img id=a width=60 height=40>")) {
+        try (View s = open(":where(img){width:10px}", "<img id=a width=60 height=40>")) {
             assertEquals("10px", computed(s, "a", "width"), "作者の詳細度 0 の規則も表現の属性より後");
             assertEquals("40px", computed(s, "a", "height"));
         }
@@ -55,7 +55,7 @@ class PresentationalHintsTest {
 
     @Test
     void tableAttributesReachTheCellsAndFollowChanges() {
-        try (WebViewSurface s = open("", "<table id=t cellpadding=5 cellspacing=3 border=2 width=200 bgcolor=red>"
+        try (View s = open("", "<table id=t cellpadding=5 cellspacing=3 border=2 width=200 bgcolor=red>"
                 + "<tr><td id=c align=right valign=top nowrap>x</td></tr></table>")) {
             assertEquals("5px", computed(s, "c", "padding-top"));
             assertEquals("1px", computed(s, "c", "border-top-width"));
@@ -79,7 +79,7 @@ class PresentationalHintsTest {
 
     @Test
     void fontAndHrAndListAttributes() {
-        try (WebViewSurface s = open("", "<font id=f color=chucknorris size=+2 face=\"Times New Roman, serif\">x</font>"
+        try (View s = open("", "<font id=f color=chucknorris size=+2 face=\"Times New Roman, serif\">x</font>"
                 + "<hr id=h width=100 align=left noshade size=5><ol id=o type=A><li>a</ol><div id=d align=center>c</div>")) {
             assertEquals("rgb(192, 0, 0)", computed(s, "f", "color"));
             assertEquals("x-large", PresentationalHints.legacyFontSize("+2"));
@@ -96,7 +96,7 @@ class PresentationalHintsTest {
     /** 再現: {@code hidden} の要素に作者が {@code display} を書いても {@code none} のままだった。 */
     @Test
     void hiddenIsAUserAgentRuleTheAuthorCanOverride() {
-        try (WebViewSurface s = open("#b{display:block}", "<div id=a hidden>a</div><div id=b hidden>b</div><div id=c hidden=until-found>c</div>")) {
+        try (View s = open("#b{display:block}", "<div id=a hidden>a</div><div id=b hidden>b</div><div id=c hidden=until-found>c</div>")) {
             assertEquals("none", computed(s, "a", "display"));
             assertEquals("block", computed(s, "b", "display"));
             assertEquals("block", computed(s, "c", "display"));

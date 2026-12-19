@@ -38,13 +38,22 @@ public final class EngineContext implements BindingHooks {
         io.github.bulixengine.core.dom.node.HostSyntax.bindSource(() -> current().host);
         io.github.bulixengine.core.raster.ImageDecoder.bindSource(() -> current().host);
         // 並列のワーカーが、呼び出したスレッドの面の文脈の中で仕事をするようにする（global の呼び出しは包まない）
-        io.github.bulixengine.core.layout.LayoutTaskPool.bindScopeCapture(() -> {
-            EngineContext active = current();
-            if (active == GLOBAL) return null;
-            return r -> {
-                if (current() == active) r.run();
-                else runWith(active, r);
-            };
+        // 作業スレッドの池は呼んだスレッドの文脈のエンジンのもの（M6f-2。global はプロセスの既定の池）
+        io.github.bulixengine.core.layout.LayoutTaskPool.bindScope(new io.github.bulixengine.core.layout.LayoutTaskPool.Scope() {
+            @Override
+            public java.util.function.Consumer<Runnable> capture() {
+                EngineContext active = current();
+                if (active == GLOBAL) return null;
+                return r -> {
+                    if (current() == active) r.run();
+                    else runWith(active, r);
+                };
+            }
+
+            @Override
+            public io.github.bulixengine.core.layout.LayoutWorkers workers() {
+                return current().host.workers();
+            }
         });
     }
 

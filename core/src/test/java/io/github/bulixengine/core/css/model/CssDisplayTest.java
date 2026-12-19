@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css.model;
 
-import io.github.bulixengine.api.BulixEngine;
-import io.github.bulixengine.api.WebViewSurface;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -39,7 +39,7 @@ class CssDisplayTest {
                 <div id=a style="display: block flex; width: 200px"><i id=a1 style="width: 50px; height: 10px"></i><i id=a2 style="width: 50px; height: 10px"></i></div>
                 <div id=b style="display: flex; width: 200px"><i id=b1 style="width: 50px; height: 10px"></i><i id=b2 style="width: 50px; height: 10px"></i></div>
                 """;
-        try (WebViewSurface s = BulixEngine.html(page).size(300, 200).build()) {
+        try (View s = BulixEngine.html(page).size(300, 200).build()) {
             s.frame(0, true);
             assertEquals("flex", s.dom().getComputedStyle(s.dom().getElementById("a")).getPropertyValue("display"));
             var a2 = s.dom().getElementById("a2").getBoundingClientRect();

@@ -2,7 +2,7 @@ package io.github.bulixengine.api;
 
 import org.jetbrains.annotations.ApiStatus;
 
-/** {@link WebViewSurface#keyDown} / {@link WebViewSurface#keyUp} の修飾キーのビット（GLFW の {@code GLFW_MOD_*} と同じ値）。 */
+/** {@code View#keyDown} / {@code View#keyUp} の修飾キーのビット（GLFW の {@code GLFW_MOD_*} と同じ値）。 */
 @ApiStatus.AvailableSince("1.0")
 public final class KeyMods {
     private KeyMods() {}

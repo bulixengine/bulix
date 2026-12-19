@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.api.event.UIEvents;
@@ -24,7 +27,7 @@ class ImeCompositionTest {
 
     @Test
     void imeCompositionFlowUpdatesValueAndDispatchesEvents() {
-        try (WebViewSurface surface = BulixEngine.html(PAGE).size(300, 150).build()) {
+        try (View surface = BulixEngine.html(PAGE).size(300, 150).build()) {
             surface.frame(0, true);
 
             // input にフォーカスを当てる（(20, 20) をクリック）
@@ -82,7 +85,7 @@ class ImeCompositionTest {
 
     @Test
     void imeCursorRectReturnsNullWhenNoFocusedControl() {
-        try (WebViewSurface surface = BulixEngine.html("<div>Not editable</div>").size(200, 100).build()) {
+        try (View surface = BulixEngine.html("<div>Not editable</div>").size(200, 100).build()) {
             surface.frame(0, true);
             assertNull(surface.imeCursorRect(), "フォーカスがない場合は null");
         }
