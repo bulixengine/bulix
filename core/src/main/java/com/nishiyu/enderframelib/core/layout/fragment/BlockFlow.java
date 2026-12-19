@@ -172,7 +172,7 @@ final class BlockFlow implements FormattingEngine {
         float own = textareaBaseline(node, space.writingMode, insetT, s);
         LayoutFragment out = new LayoutFragment(node, space, w, h, ml, tp, tn, bp, bn, insetL, insetT, through, flow, lines, up, oof,
                 own, floatsOut, rules);
-        // 外側の ::marker は項目を整形した後で、最初の行のベースラインに揃えて左外に置く（OutsideMarker）
+        // 外側の ::marker は項目を整形した後で、最初の行のベースラインに揃えて行の始めの側の外（ltr は左、rtl は右）に置く（OutsideMarker）
         PlacedFragment marker = text || node.marker() == null ? null : OutsideMarker.place(node, out, cw, prior, s);
         if (marker == null) return out;
         return new LayoutFragment(node, space, w, h, ml, tp, tn, bp, bn, insetL, insetT, through, flow, lines, up,

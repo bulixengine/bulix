@@ -17,7 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * M2b-1: リスト項目の {@code ::marker}（{@code MarkerBoxes}・{@link OutsideMarker}）と閉じた {@code details}。
- * 外側のマーカーは項目の border-box の左外（右の余白の端が項目の左端）に最初の行のベースラインで揃え、内側のマーカーは行の先頭の原子。
+ * 外側のマーカーは項目の border-box の行の始めの側の外（ltr は右の余白の端が項目の左端、rtl は左の余白の端が項目の右端）に最初の行の
+ * ベースラインで揃え、内側のマーカーは行の先頭の原子。
  * 番号は兄弟の順に依るので、子の並びが変わったら数え直し、増分の結果が最初から作った結果と同じであること。
  * 期待値は同じ書体（ヘッドレスの {@link FontFace#FALLBACK}）の {@code advance} から求める。
  */
@@ -64,6 +65,34 @@ class ListMarkerTest {
         assertEquals(-m.frag().width, m.x(), EPS); // 右の端が項目の左端
         assertEquals(0, m.y(), EPS); // 同じ書体・行の高さなのでベースラインが揃うと上端も揃う
         assertEquals(20, InlineTextTest.frag(r, "a").height, EPS); // マーカーは項目の高さに寄与しない
+    }
+
+    @Test
+    void outsideMarkerSitsOnTheInlineStartSideOfARightToLeftItem() {
+        // rtl の項目の行の始めは右: マーカーの左の端が項目の右端に接する（M8-16 ⑩。css-lists/list-style-type-string-005a ほか）
+        LayoutFragment r = view("<ul dir=rtl style='padding-right:40px;width:200px'><li id=a>first line</li>"
+                + "<li id=b style='list-style-type:\"ab\"'>x</li></ul>").frame();
+        LayoutFragment li = InlineTextTest.frag(r, "a");
+        PlacedFragment m = outside(r, "a");
+        assertNotNull(m);
+        assertEquals(li.width, m.x(), EPS);
+        assertEquals(0, m.y(), EPS);
+        PlacedFragment s = outside(r, "b");
+        assertNotNull(s);
+        assertEquals("ab", text(s.frag()));
+        assertEquals(InlineTextTest.frag(r, "b").width, s.x(), EPS);
+    }
+
+    @Test
+    void theMarkersOwnDirectionDoesNotMoveItsBox() {
+        // 向きは項目の direction で決める（css-lists/marker-direction-does-not-move-box）
+        LayoutFragment r = view("<style>#a::marker{direction:rtl} #b::marker{direction:ltr}</style>"
+                + "<ul style='padding-left:40px'><li id=a>x</li></ul><ul dir=rtl style='padding-right:40px'><li id=b>y</li></ul>").frame();
+        PlacedFragment a = outside(r, "a"), b = outside(r, "b");
+        assertNotNull(a);
+        assertNotNull(b);
+        assertEquals(-a.frag().width, a.x(), EPS);
+        assertEquals(InlineTextTest.frag(r, "b").width, b.x(), EPS);
     }
 
     @Test
