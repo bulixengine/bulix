@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.box;
 
 import com.nishiyu.enderframelib.core.css.CssSyntax;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,11 +11,11 @@ import java.util.Locale;
  * 引用符（{@code quotes}・{@code open-quote} / {@code close-quote} / {@code no-open-quote} / {@code no-close-quote}。CSS Generated
  * Content 3 §2.1。Engine v3 M2b-1。旧経路は引用符を出さない）。
  *
- * <p>入れ子の深さは文書順に積み上がる非局所の状態。CSS のカウンタを使う文書（全体を作り直し {@link Counters} を文書順に回す）では
- * {@link Counters#quoteDepth} を使い、それ以外は「祖先の {@code q} の数」で近似する（UA の {@code q::before} / {@code q::after} のように
- * 要素ごとに開いて閉じる使い方では文書順の深さと同じ。UA の {@code q} の規則は置かない〔全ての文書で疑似要素のカスケードを解くことに
- * なり確保が数倍に増える〕ので、{@code q} を引用符で囲むのは文書の規則。前の兄弟の閉じない {@code open-quote} は数えない）。近似の深さは祖先の並びだけに
- * 依るので、疑似要素を持ち主の解き直しで作り直す規則のまま増分の結果は全体と同じになる（入れ子が変わるのは木の形の変化）。</p>
+ * <p>入れ子の深さは文書順に積み上がる非局所の状態（{@link Counters#quoteDepth}）。{@code content} に引用符の語を持つ規則がある文書は
+ * カウンタを使う文書と同じく全体を文書順に作り直す（{@code RuleSet#usesCounters}）ので、深さは要素ごとに {@code ::marker}・
+ * {@code ::before}・子・{@code ::after} の順に読み書きする。語を持つ規則が無い文書は深さを読まない。M8-16 ⑪（以前はカウンタを使わない
+ * 文書で「祖先の {@code q} の数」で近似し、要素をまたいで開いた引用符〔{@code span::before} の中の {@code span}〕の深さと、
+ * {@code no-open-quote} の後の {@code close-quote} を数え違えた）。</p>
  */
 final class Quotes {
     /** {@code quotes: auto} の引用符（英語の既定）。 */
@@ -24,19 +23,17 @@ final class Quotes {
 
     private Quotes() { }
 
-    /**
-     * 疑似要素の {@code content} を評価するときの深さの入れ物（評価で増減する）。{@code after} なら持ち主の {@code ::after}
-     * （近似では、自分が {@code q} なら自分の {@code ::before} が開いた分を足す）。
-     */
-    static int[] depth(HtmlNode owner, boolean after, Counters counters) {
-        if (counters != null) return new int[]{counters.quoteDepth, 1};
-        int d = 0;
-        for (HtmlNode a = owner.parent(); a != null; a = a.parent()) if (a.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.QUOTE)) d++;
-        if (after && owner.is(com.nishiyu.enderframelib.core.dom.element.ElementRole.QUOTE)) d++;
-        return new int[]{d, 0};
+    /** 生成内容を評価するときの深さの入れ物（評価で増減し、呼び手が {@link #store} で文書順の次へ渡す）。 */
+    static int[] depth(Counters counters) {
+        return new int[]{counters != null ? counters.quoteDepth : 0};
     }
 
-    /** 引用符の語の出力（語でなければ空）。{@code depth[0]} を増減し、カウンタの文書なら {@code Counters} にも書き戻す。 */
+    /** 評価し終えた深さを文書順の次の生成内容へ渡す（引用符の語を持つ規則の無い文書では深さを読まないので捨てる）。 */
+    static void store(int[] depth, Counters counters) {
+        if (counters != null) counters.quoteDepth = depth[0];
+    }
+
+    /** 引用符の語の出力（語でなければ空）。{@code depth[0]} を増減する。{@code st} は生成内容の箱のスタイル（{@code quotes}）。 */
     static String keyword(String word, Style st, int[] depth) {
         String w = word.trim().toLowerCase(Locale.ROOT);
         String out;

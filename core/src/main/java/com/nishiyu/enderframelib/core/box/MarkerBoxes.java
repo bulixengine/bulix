@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.box;
 
-import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.CounterStyles;
 import com.nishiyu.enderframelib.core.css.GeneratedContentStyles;
@@ -14,7 +13,8 @@ import java.util.Objects;
 
 /**
  * リスト項目の {@code ::marker} の箱（Engine v3 M2b-1。旧 {@code BoxTreeBuilder.createMarker} の移植）。{@link BoxNode#pseudo} が
- * {@link BoxNode.Pseudo#MARKER} の {@code inline-block}（UA の上書き: 空白を畳まない・{@code text-transform} なし）で、中身は文字の節 1 つ。
+ * {@link BoxNode.Pseudo#MARKER} の {@code inline-block}（UA の上書き: 空白を畳まない・{@code text-transform} なし）で、中身は文字の節 1 つ（{@code list-style-image} は
+ * 画像と空白、画像を含む {@code content} は文字と画像の並び。M8-16 ⑪）。
  * {@code list-style-position: inside} なら {@link BoxNode#flow} の先頭に入り行の中の原子になる。{@code outside} なら流れに入らず、
  * レイアウトがリスト項目の左外へ最初の行のベースラインに揃えて置く。
  *
@@ -41,28 +41,30 @@ final class MarkerBoxes {
 
     /**
      * リスト項目 {@code owner} のマーカーの箱（作らないなら null）。{@code ordinal} は番号（カウンタを使う文書では {@code Counters} の値、
-     * それ以外は仮の値で、親が {@link #renumber} で直す）。{@code prev} は前回のマーカー（同じなら前回の参照を返す）。
+     * それ以外は仮の値で、親が {@link #renumber} で直す）。{@code prev} は前回のマーカー（同じなら前回の参照を返す）。{@code images} は
+     * 画像の読み方（{@code list-style-image} が読めない画像かを引く）。
      */
     static BoxNode build(HtmlNode owner, Style ownerStyle, BoxNode prev, StyleSource styles, Counters counters, CounterStyles cs,
-                         int ordinal) {
+                         int ordinal, ViewImages images) {
         ComputedStyle declared = styles.markerDeclared(owner, ownerStyle);
         String content = declared != null ? declared.typed().rare.content : null;
         String c = content == null ? "" : content.trim();
         if (c.equalsIgnoreCase("none")) return null;
         boolean byType = c.isEmpty() || c.equalsIgnoreCase("normal");
         String image = byType ? imageUrl(ownerStyle.inherited.listStyleImage) : null;
+        if (image != null && PseudoBoxes.broken(image, images)) image = null; // 読めない画像は list-style-type の記号（CSS Lists 3 §3.2。M8-16 ⑪）
         if (image != null) { // list-style-image: content が無ければ記号の代わりに画像（CSS Lists 3 §3.1）
             Style st = new ComputedStyle(ownerStyle).derivedMarker(declared).typed();
             if (prev != null) st = st.shareEqualGroups(prev.style);
             BoxKind kind = BoxKind.of(owner, st, false);
             return kind == BoxKind.NONE || kind == BoxKind.TEXT ? null : makeImage(owner, st, kind, image, prev, styles);
         }
+        if (!byType) return fromContent(owner, ownerStyle, declared, content, prev, styles, counters, cs, images);
         String type = Style.or(ownerStyle.inherited.listStyleType, "disc");
-        String raw = byType ? cs.marker(type, ordinal)
-                : PseudoBoxes.evaluate(content, owner, ownerStyle, Quotes.depth(owner, false, counters), counters, cs);
+        String raw = cs.marker(type, ordinal);
         if (raw == null || raw.isEmpty()) return null;
         // 番号に依るか（1 と 2 で表現が変わる型）。カウンタを使う文書は全体を作り直すので数え直さない
-        int ord = byType && counters == null && !Objects.equals(cs.marker(type, 1), cs.marker(type, 2)) ? ordinal : NO_ORDINAL;
+        int ord = counters == null && !Objects.equals(cs.marker(type, 1), cs.marker(type, 2)) ? ordinal : NO_ORDINAL;
         Style st = new ComputedStyle(ownerStyle).derivedMarker(declared).typed();
         if (prev != null) st = st.shareEqualGroups(prev.style);
         BoxKind kind = BoxKind.of(owner, st, false);
@@ -153,7 +155,8 @@ final class MarkerBoxes {
         BoxNode prevImg = prev != null && prev.sameIdentity(owner) && prev.children.size() == 2 && prev.children.get(0).replaced() != null
                 ? prev.children.get(0) : null;
         BoxNode prevGap = prevImg != null ? prev.children.get(1) : null;
-        HtmlNode img = prevImg != null && url.equals(prevImg.node.getAttribute("src")) ? prevImg.node : imageNode(owner, url);
+        HtmlNode img = prevImg != null && url.equals(prevImg.node.getAttribute("src")) ? prevImg.node
+                : PseudoBoxes.imageNode(owner, url, "_marker_img");
         ReplacedInput r = ReplacedInput.of(img, styles.viewportW(), styles.viewportH(), styles.devicePixelRatio(), null); // 画像のマーカーは既定の大きさ（固有の大きさは引かない）
         if (prevImg != null && prevImg.node == img && Objects.equals(r, prevImg.replaced())) r = prevImg.replaced();
         Style ts = styles.text(st);
@@ -171,13 +174,46 @@ final class MarkerBoxes {
                 prev != null ? prev.layout : null);
     }
 
-    private static HtmlNode imageNode(HtmlNode owner, String url) {
-        HtmlNode image = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("img");
-        NodeBuild.markPseudo(image);
-        image.setAttribute("src", url); // 親に繋ぐ前に書く（DOM の観測者には見えない節なので、属性の変更を通知させない）
-        NodeBuild.linkParent(image, owner);
-        image.setId(owner.key() + "_marker_img");
-        return image;
+    /**
+     * {@code ::marker} の {@code content} のマーカー（番号に依らない）。引用符はマーカー自身の {@code quotes} で、深さは文書順に
+     * {@code ::before} より前（M8-16 ⑪。以前は持ち主の {@code quotes} を読み、深さを書き戻さなかった）。記号の道（{@link #build}）と
+     * 分けるのは、項目ごとに通る記号の道を小さく保つため（大きくするとインライン化が外れ、包みの確保が出た。{@code costGate}）。
+     */
+    private static BoxNode fromContent(HtmlNode owner, Style ownerStyle, ComputedStyle declared, String content, BoxNode prev, StyleSource styles,
+                                       Counters counters, CounterStyles cs, ViewImages images) {
+        Style st = new ComputedStyle(ownerStyle).derivedMarker(declared).typed();
+        int[] qd = Quotes.depth(counters);
+        PseudoBoxes.Content cn = PseudoBoxes.evaluate(content, owner, st, qd, counters, cs);
+        Quotes.store(qd, counters);
+        if (drawsImage(cn, images)) return makeContent(owner, st, cn, prev, styles, images);
+        String raw = cn.text();
+        if (raw.isEmpty()) return null;
+        if (prev != null) st = st.shareEqualGroups(prev.style);
+        BoxKind kind = BoxKind.of(owner, st, false);
+        if (kind == BoxKind.NONE || kind == BoxKind.TEXT) return null;
+        return make(owner, st, kind, raw, NO_ORDINAL, prev, styles);
+    }
+
+    /** {@code content} が描く画像を含むか（読めない画像は描かない）。 */
+    private static boolean drawsImage(PseudoBoxes.Content cn, ViewImages images) {
+        for (String u : cn.images()) if (!PseudoBoxes.broken(u, images)) return true;
+        return false;
+    }
+
+    /**
+     * 画像を含む {@code content} のマーカー（文字と {@code url()} の画像の箱の並び。疑似要素と同じ部品〔{@link PseudoBoxes#children}〕。
+     * M8-16 ⑪。以前は画像を捨て、css-pseudo/marker-content-012 の画像のマーカーが幅を持たなかった）。番号に依らない。
+     */
+    private static BoxNode makeContent(HtmlNode owner, Style st, PseudoBoxes.Content cn, BoxNode prev, StyleSource styles, ViewImages images) {
+        if (prev != null) st = st.shareEqualGroups(prev.style);
+        BoxKind kind = BoxKind.of(owner, st, false);
+        if (kind == BoxKind.NONE || kind == BoxKind.TEXT) return null;
+        BoxChildren pk = prev != null && prev.sameIdentity(owner) ? prev.children : BoxChunk.EMPTY;
+        BoxNode[] kids = PseudoBoxes.children(owner, BoxNode.Pseudo.MARKER, st, cn, pk, styles, images);
+        boolean sameOrd = prev != null && prev.ordinal() == NO_ORDINAL;
+        if (sameOrd && PseudoBoxes.same(kids, pk) && prev.style == st && prev.kind == kind) return prev;
+        return new BoxNode(owner, st, kind, null, new BoxChunk(kids), BoxNode.Pseudo.MARKER, null, null,
+                sameOrd ? prev.extras : BoxExtras.ordinal(NO_ORDINAL), prev != null ? prev.layout : null);
     }
 
     /** {@code list-style-image} の {@code url(...)} の中身。{@code none} や url 以外は null。 */

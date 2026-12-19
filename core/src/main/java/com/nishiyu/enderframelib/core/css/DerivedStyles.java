@@ -19,6 +19,7 @@ final class DerivedStyles {
      * マーカーのスタイル（UA の {@code ::marker} の規則: 外側は {@code inline-block}・{@code white-space: pre}・{@code text-transform: none}）。
      * {@code text-align}・{@code text-align-last} は {@code ::marker} に当たらず（CSS Pseudo 4 §3.5 の表に無い）、持ち主から継がずに初期値にする
      * （WPT css-pseudo/marker-text-align-001。複数行のマーカー〈{@code list-style-type: "[m]\A longtext"}〉の行の揃えが項目の揃えに依らない）。
+     * {@code text-indent} も同じく当たらず継がない（css-pseudo/marker-content-023。M8-16 ⑪。以前は項目の字下げをマーカーの行に当てた）。
      */
     static ComputedStyle markerFromOwner(ComputedStyle parent) {
         StyleTable tbl = CascadeState.start(parent.typed(), null); // 継承する値は ofOwned が親の型付きの群から写す
@@ -27,6 +28,7 @@ final class DerivedStyles {
         tbl.putText(CssPropertyIndex.TEXT_TRANSFORM, "none");
         tbl.putText(CssPropertyIndex.TEXT_ALIGN, "start");
         tbl.putText(CssPropertyIndex.TEXT_ALIGN_LAST, "auto");
+        tbl.putText(CssPropertyIndex.TEXT_INDENT, "0");
         return ComputedStyle.ofOwned(tbl, parent.fontSizePx(), parent.rootFontSizePx(), parent.typed(), false);
     }
 
@@ -38,6 +40,7 @@ final class DerivedStyles {
         m.put(CssProperty.TEXT_TRANSFORM, "none");
         m.put(CssProperty.TEXT_ALIGN, "start");
         m.put(CssProperty.TEXT_ALIGN_LAST, "auto");
+        m.put(CssProperty.TEXT_INDENT, "0");
         return new ComputedStyle(m, declared.fontSizePx(), declared.rootFontSizePx());
     }
 
