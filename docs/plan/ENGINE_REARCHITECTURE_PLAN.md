@@ -2,7 +2,7 @@
 
 **更新日 2026-12-19**　対象は `:core`・`:core-gl`・`:core-vulkan`・`:core-desktop`・`:core-lwjgl`・`:mod`。Bulix v2.0.0 GA までを扱う。
 
-[現在地](#status) ｜ [配置・描画の監査](#audit) ｜ [性能監査](#performance-audit) ｜ [構造の再監査](#structure-audit) ｜ [設計契約](#contracts) ｜ [実装順](#roadmap) ｜ [修正設計](#fixes) ｜ [重複の削除・整理](#m6a-7) ｜ [検証](#gates) ｜ [実測値](#measurements) ｜ [低性能 PC の目標](#targets) ｜ [運用](#rules) ｜ [資料](#references)
+[現在地](#status) ｜ [配置・描画の監査](#audit) ｜ [性能監査](#performance-audit) ｜ [構造の再監査](#structure-audit) ｜ [設計契約](#contracts) ｜ [実装順](#roadmap) ｜ [修正設計](#fixes) ｜ [重複の削除・整理](#m6a-7) ｜ [公開 API](#m6f) ｜ [検証](#gates) ｜ [実測値](#measurements) ｜ [低性能 PC の目標](#targets) ｜ [運用](#rules) ｜ [資料](#references)
 
 <a id="status"></a>
 
@@ -20,6 +20,7 @@
 | WPT | 段 1 は **12,162 / 21,018**、段 2 は **1,078 / 3,414**。構文・算出値は 6,533 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
 | 性能 | §1.6 で実測した P0 は解消。hover、行の前処理、GL の走査などは [M9-5](#m9-5) で扱う。開発機の Chrome 比（[M6g-1](#m6g-1)。71 場面）は 1.15 倍以下 34・超える 32 で、超える場面は [M9-5](#m9-5)。低性能 PC（§4.6）は 1.15 倍以下 59・超える 6 で、60 Hz を割るのは table-2000 の文字・子の挿入（[M8-22](#m8-22) で表の帯を使い回した。実機の取り直しは未実施） |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4、別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
+| 公開 API | **初回の alpha 公開前**に [M6f-1〜7](#m6f) を実施する（決定 DQ、未着手）。改名後に既存の WPT 修正と並行し、[M6f-3C](PUBLIC_API_DESIGN.md#m6f-3c) で JS が必要な WPT の代表例を原文で実行する。実装契約は [公開 API 設計](PUBLIC_API_DESIGN.md) |
 | 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
 
 作業順と進捗は [§3.1](#roadmap)、最新の検証値は [§4](#gates)。完了済みの設計・実測・試験は各段から [記録 12](archive/12_plan_implementation_notes.md) に辿れる。
@@ -66,6 +67,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 | **DN** | 確定したフレームは生きた DOM を読まず、書かない。要素の番号と作者の `id` は箱を作るときに確定して箱とシーンへ写し、`id` だけの変更も箱の変化として伝える。要素へ戻すのは入力を受け取る論理の側だけ。当たり判定は、描いた時刻の変形で答える | M9-3D・M9-4 |
 | **DO** | 増分の費用は変わった量に比例させる。件数を増やした検証は、二次増加だけでなく「1 件の変更で組み直す箱・断片・シーンの層と確保量が総数に比例しない」ことも見る。残してよい総数に比例する処理は、塊ごとに集計した数の足し合わせだけ（決定 DH を補う） | M8-22・全段 |
 | **DP** | 論理のスレッドの上の CSSOM の問い（`getBoundingClientRect`・`offset*`・`scroll*`）は、未反映の変更を確定してから答える（決定 CE ③ のとおり）。1 件の問いのために全体の索引を作らない | M8-21 |
+| **DQ** | Web 標準に対応する型は `web` に限定し、Java UI・ホスト操作・独自拡張・装置実装・内部照会を分ける。標準 HTML/CSS の解釈は拡張の有無で変えない。公式モジュールと MOD も第三者と同じ公開面を使う。旧 M6f の API 刷新を初回公開の前へ移し、公開版との互換性確認を beta 前に残す（2026-12-19） | [M6f-1〜8](#m6f)・M6a |
 
 ### 1.4 CSS 回帰の監査結果（2026-12-08）
 
@@ -196,7 +198,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 経路 | 現行の実装と注意点 |
 | --- | --- |
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21。`:mod` は Java 21・NeoForge 1.21.1。`:core-desktop` と `:core-vulkan` は Java 25 |
-| MOD との境界 | 依存は `:mod` → `:core` 系。互いのファイルをパスで読まない。Minecraft 固有の定義・資源・設定は MOD に置く。内部型の利用は `mod-internal-imports.txt` で追い、M6f で公開 API に移す |
+| MOD との境界 | 依存は `:mod` → `:core` 系。互いのファイルをパスで読まない。Minecraft 固有の定義・資源・設定は MOD に置く。内部型の利用は `mod-internal-imports.txt` で追い、[M6f-7](PUBLIC_API_DESIGN.md#m6f-7) までに 0 にする |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`。ホストは `RenderFrame.at` で描いた値を `EngineView#noteDrawn` で通知し、カーソルと当たり判定がその時刻の変形を読む |
 | 補間 | 持ち手はビューに 1 つ: 書き手 `StyleAnimator`（`core.css`）がスタイルの解決の段で始動を決め（始動判定は `TransitionStarts`）、再スタイルで動かすプロパティの項（要素・疑似要素ごとの遷移とキーフレーム。端は型付きの `MotionValue`）と描画の側のチャネル（不透明度・変形・文字色・背景色）の曲線 `MotionCurve`（`ChannelCurves` が作る）を同じ時刻で 1 つの不変の表 `MotionTable` に載せ、フレームの確定で公開する（`InteractionState#motionTable`。どのスレッドからも読める）。フレームの外の組み立てが始めた補間は次のフレームの時刻に始める（保留の開始）。描画・重ねの文脈は公開した表を時刻で引き（`ViewMotion` → `MotionFrame`・`StackingMotion`）、文書から外れた節の項と曲線は捨てる（M9-4） |
 | 画像・SVG | 取得側が復号し、箱を作るときに `ViewImages` から画像を選び、`ReplacedInput`・`LayerImages`・`SvgSnapshot` に写す。寸法・描画・当たり判定で候補を共有。画像の到着や参照先の変更で参照元を更新する。EXIF の向きは保存寸法と分ける |
@@ -243,7 +245,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 
 ### 3.1 残作業の優先順位
 
-**番号順に実施する。** 「独立」の段は並行可能。M6a-2〜5 は表の順を守り、改名は段の途中に挟まない（決定 DL）。M8-22 は表・flex・grid の WPT 修正に先行する。alpha の前提は [§3.6](#ga) に従い、M6a-7 は追加の公開条件にしない。共通判定は [§4.1](#checks)。
+**番号順に実施する。** 「独立」の段は並行可能。M6a-2〜5 は表の順を守り、改名は段の途中に挟まない（決定 DL）。M8-22 は表・flex・grid の WPT 修正に先行する。M6f-1〜7 は M6a-4・M3f・M9-4 の後に番号順で進める（M6f-3 は 3A → 3B → 3C）。alpha はこの全工程と [§3.6](#ga) の前提がそろい次第、順 37 を待たずに出せる。M6a-7 は追加の公開条件にしない。共通判定は [§4.1](#checks)。
 
 | 順 | 段 | 成果と完了の判定 | 状態 |
 | ---: | --- | --- | --- |
@@ -284,12 +286,21 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 35 | [M7-8](#m7-8) | CSS の構文・値・カスケードの不整合（WPT 323 件） | 未着手 |
 | 36 | [M8-20](#m8-20) | 段 2 の断片化・包含・錨の不整合（WPT 452 件） | 未着手 |
 | 37 | [M9-5](#m9-5) | Chrome 比 1.15 倍を超える残りの場面を内訳から削る（§4.6 の GA の条件） | 未着手 |
-| 38 | [M6a・f・j・g・h](#ga) | alpha の公開・公開 API・Wayland・WPT・安全検証・GA。段ごとの前提は §3.6 | 一部完了 |
+| 38 | [M6a・f・j・g・h](#ga) | 公開工程の残り（alpha → [M6f-8](PUBLIC_API_DESIGN.md#m6f-8)・beta、Wayland・WPT・安全検証・GA）。前倒しした段は繰り返さない | 一部完了 |
 | 独立 | [M6a-0](#views) | ビューごとの資源と寿命を分離。M9 と独立して先行可能。M6a の前提 | 完了（2026-12-13） |
 | 独立 | [M6a-1](#m6a-1) | 静止時の起床、タイマー、入力滞留を改善。M6a-0 と独立して先行可能。M6a の前提 | 完了（2026-12-14） |
 | 独立 | [M6a-2](#m6a-2) | core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を減らすだけの台帳にする | 完了（2026-12-13） |
 | 独立 | [M6a-3](#m6a-3) | Minecraft 固有の要素・CSS・書体・名前空間・設定を MOD へ移す。CSS は MOD が渡す利用者のスタイルシート。前提は M6a-2 | 完了（2026-12-13） |
 | 独立 | [M6a-4](#m6a-4) | Bulix への改名と成果物の構成。M9 を待たず、短く並行作業を止めて 1 組のコミットで行う。前提は M6a-3 | 未着手（並行。段の途中に挟まない） |
+| 独立 | [M6f-1](PUBLIC_API_DESIGN.md#m6f-1) | 公開範囲・依存方向・旧 API の移行先を固定する。全公開署名と MOD 台帳に移行先か廃止理由がある | 未着手 |
+| 独立 | [M6f-2](PUBLIC_API_DESIGN.md#m6f-2) | Engine・View の所有権と実行順を分ける。2 面の分離、再読込・終了、呼び手とワーカーの両方式が一致 | 未着手 |
+| 独立 | [M6f-3A](PUBLIC_API_DESIGN.md#m6f-3a) | Web IDL と Java の対応、Window・DOM・CSSOM の型階層を固定する。対応表の未検査行と Web 型上のホスト専用操作が 0 | 未着手 |
+| 独立 | [M6f-3B](PUBLIC_API_DESIGN.md#m6f-3b) | 公開 Java API で同一性、コレクションの更新、例外、イベント・非同期の順序、変更直後の位置を検証する | 未着手 |
+| 独立 | [M6f-3C](PUBLIC_API_DESIGN.md#m6f-3c) | テスト専用の GraalJS から公開 API を呼び、同期 DOM・非同期・CSSOM・動的 reftest の原文を実行する。4 区分の必須例が全て合格 | 未着手 |
+| 独立 | [M6f-4](PUBLIC_API_DESIGN.md#m6f-4) | フレーム・入力・編集・照会を公開する。補間中の表示位置とヒット先が一致し、入力の即時判定と処理結果が区別できる | 未着手 |
+| 独立 | [M6f-5](PUBLIC_API_DESIGN.md#m6f-5) | 拡張を明示登録し、独自構文・要素・描画を分離する。拡張なしの標準動作、同名競合、独自要素の採寸・合成・解放を確認 | 未着手 |
+| 独立 | [M6f-6](PUBLIC_API_DESIGN.md#m6f-6) | Java UI・Signals・型付き CSS を公開面だけで組む。別名と旧系統を撤去し、100 回の切替で購読と保持量が増えない | 未着手 |
+| 独立 | [M6f-7](PUBLIC_API_DESIGN.md#m6f-7) | 公式モジュールと MOD を移し、公開 JAR を外から試す。内部参照 0、配布候補でサンプルと MOD が動作。**alpha の前提** | 未着手 |
 | 独立 | [M6a-5](#m6a-5) | エンジンを `bulixengine/bulix` へ切り出す。§3.6 の条件がそろったとき（M9・GA を待たない） | 未着手 |
 
 <a id="exceptions"></a>
@@ -694,8 +705,8 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 #### M6a-4　Bulix への改名と成果物の構成（前倒し）
 
-- **構成**　成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}` と JPMS の名前 `io.github.bulixengine.*`（決定済み。記録 09 の「M6a の名前」）に合わせ、POM の依存を整理する（未使用の `joml` を消し、`gson` を `implementation` へ下げる。`verifyPublishedPoms` で固定）。公開の面（`api.*` と SPI。`core.*` は保証外）を決める。
-- **改名**　`:core` 系のパッケージ `com.nishiyu.enderframelib` を `io.github.bulixengine` へ、公開型 `EnderEngine` を `BulixEngine` へ改め、資源・ディスク・スレッドの名前とエンジンの文書を Bulix にする。MOD は import だけ直す（MOD の名前とパッケージは EnderFrameLib のまま）。
+- **構成**　成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}` と JPMS の名前 `io.github.bulixengine.*`（決定済み。記録 09 の「M6a の名前」）に合わせ、POM の依存を整理する（未使用の `joml` を消し、`gson` を `implementation` へ下げる。`verifyPublishedPoms` で固定）。この段ではルート名を変える。公開パッケージの分割と移行は [M6f-1](PUBLIC_API_DESIGN.md#m6f-1) 以降に行う。
+- **改名**　`:core` 系のパッケージ `com.nishiyu.enderframelib` を `io.github.bulixengine` へ、公開型 `EnderEngine` を `BulixEngine` へ改め、資源・ディスク・スレッドの名前とエンジンの文書を Bulix にする。MOD は import と内部参照検査の接頭辞を同時に直す（MOD の名前とパッケージは EnderFrameLib のまま）。
 - **進め方**　M9 を待たない。並行の作業がない時点で短く止め、1 組のコミットで行う。同じ段で旧名の番人を置く。Minecraft 固有のものを改名しないよう、M6a-3 の後に行う。
 
 **完了条件**　エンジンのソースに旧名 0（`ArchitectureHealthTest`）。全件の `:core:test`・`:mod:test`・`runGameTestServer`・`scripts/ci-linux.ps1 -Full` が緑で、WPT の合格の一覧に増減がない。
@@ -704,7 +715,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 #### M6a-5　エンジンを別のリポジトリへ切り出す
 
-- **時期**　段の順ではなく条件で決める。① M6a-2〜4 が済んでいる。② MOD の内部の型の台帳に、M9 で形が変わる `core.paint`・`core.dom` の型が残っていない（残る行は公開に回すか、安定と明記した型だけ。減らすのは M9-3B のホストの中身の型と M6f の公開 API）。③ MOD が組みに使うエンジンの成果物の手段が決まっている。alpha の前なら、MOD の CI はエンジンの決めたコミットを組む（`includeBuild`）か、ローカルに公開した版を使う。
+- **時期**　① M6a-2〜4 が済んでいる。② MOD 台帳の `core.paint`・`core.dom`（改名後の対応先を含む）が 0。その他の内部参照は切り出し後も MOD 側の検査で追い、初回公開前の [M6f-7](PUBLIC_API_DESIGN.md#m6f-7) で全て解消する。③ MOD が組みに使うエンジンの成果物の手段が決まっている。alpha の前なら、MOD の CI はエンジンの決めたコミットを組む（`includeBuild`）か、ローカルに公開した版を使う。
 - **切り出し**　`git filter-repo` で履歴つきに `bulixengine/bulix` へ出す。計画書・エンジンの文書・CI・`ci-linux.ps1`・配布用の枝の生成はエンジン側に、`mod/docs` と MOD の CI は MOD 側に置く。同時に触るときは `includeBuild`。MOD の JAR はクラスの展開をやめ、版のついたエンジンの成果物を jarJar で入れる（別の MOD が同じエンジンを同梱しても重ならない）。
 
 **完了条件**　2 つのリポジトリがそれぞれ単独で全件の試験と CI を通す。MOD の JAR が jarJar でエンジンを入れ、`runGameTestServer` が緑。
@@ -721,15 +732,24 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 **完了（2026-12-18）**　[重複調査の 17 件](../duplication-audit/README.md) を全て統合した。C2（画面の親クラスの違い）・C4（主軸・トラックの決め方）・C5（重なりの段の復元）は一部を理由つきで残した。未判定 0、統合した規則の旧定義・旧呼び出し 0。新しい共通の型は `FilterStage`・`DirtyRanges`・`ContainerBox`・`PlacedItems`、口は `CssSyntax.soleIdent`・`BoxNode#outOfFlowPositioned`・`DomUtils.restylesOnly`・`GpuTexture.check*`・`TreeOps`／`HtmlCollections` の子の操作と検索ほか。同一本体の組は 96 組・207 宣言 → **80 組・170 宣言**。B7 で `:active` を失う不具合を見つけて直した。ID ごとの統合先・削除箇所・確認したテスト・残した理由は [実装・検証記録](archive/12_plan_implementation_notes.md#m6a-7)。
 
+<a id="m6f"></a>
+
+#### M6f　公開 API の整備と互換性の確認（決定 DQ）
+
+**順序と進捗は [§3.1](#roadmap) に集約する。** [公開 API 設計](PUBLIC_API_DESIGN.md) に移行先、呼出例、各段の試験と完了条件を置く。拡張を入れないビューを標準の基準にし、同じエンジンで独自要素を使うビューと共存させる。利用者のコードから内部型への依存は初回配布までに解消する。
+
+- **alpha 前**　M6a-4 の改名後、M6f-1〜2 で公開範囲と所有権、[3A〜3C](PUBLIC_API_DESIGN.md#m6f-3) で Web API と WPT 原文による検証、4〜5 で入力・描画・拡張、6〜7 で Java UI と全利用者の移行を済ませる。M6f-7 でローカルの配布候補に対して 3C を再実行する。M6a の公開と M6a-5 の切り出しを待たない。
+- **alpha 後**　M6f-8 で配布版に対する互換性を確認して beta を出す。旧 M6f ①〜⑦ の引継ぎ先は [対応表](PUBLIC_API_DESIGN.md#legacy)。⑧ は M3f-4、⑨ は M6a-0、⑩ は完了済み。既存の成果を再実装しない。
+
 #### GA までの残作業
 
 | 段 | 内容（残作業のみ） | 前提 | 状態 |
 | :--- | :--- | :---: | :---: |
-| **M6a** | **alpha**: Central Portal への公開・GPG の署名・sources と javadoc の jar を CI から 1 回通し、`dev` → `main` の生成スクリプトで配布用の枝を作って `2.0.0-alpha.1` を出す（手順は記録 09 の「公開の手順」。Minecraft 固有のものの移動は M6a-3、改名は M6a-4 へ前倒しした） | M6a-0〜4・M6a-6・M9-4（WPT の段と M9-5 は待たない） | 未着手 |
-| **M6f** | **公開 API 刷新・beta**: `UI.java`（132 メソッドの別名・過多オーバーロード）を Web 標準＋React/Preact/Signals 名へ整理、`api.ui.style` の 6 段単一継承チェーンを整理する。M6a-0 の寿命テストを公開 API からも実行する。完了後に beta 公開 | M6a・M3f | 一部済（⑩ 済） |
+| **M6a** | **alpha**: Central Portal への公開・GPG の署名・sources と javadoc の jar を CI から 1 回通し、`dev` → `main` の生成スクリプトで配布用の枝を作って `2.0.0-alpha.1` を出す（手順は記録 09 の「公開の手順」。Minecraft 固有のものの移動は M6a-3、改名は M6a-4 へ前倒しした） | M6a-0〜4・M6a-6・M9-4・**M6f-1〜7**（**3A〜3C 必須**。既存の WPT 修正、M9-5、GA 後の P7g は待たない） | 未着手 |
+| **M6f-8** | **beta**　[実際に配布した alpha と次の候補の照合](PUBLIC_API_DESIGN.md#m6f-8)、移行例と互換性方針の確定、beta 公開 | M6a（alpha） | 未着手 |
 | **M6j ④⑤** | **Wayland 仕上げと既定切替**: `fractional-scale-v1`＋`viewporter`・`text-input-v3` IME・`wl_data_device` クリップボードを実装し（`xdg_popup` は Track P へ延期）、Linux 既定 `WindowSystem` を Wayland（未対応環境は GLFW へフォールバック）へ切り替える | M6j ①〜③（済） | 一部済（①〜③ 済） |
 | **M6g ②〜⑥⑧** | **WPT スプリント・安全検証**: M7〜M9 の基盤刷新上で WPT 段 1 を実測し GA 目標合格率を確定・引き上げ（②。引き上げの中身は §1.7 の系統の段 M8-15〜20・M7-8・M9-3B）、対応 CSS 一覧と既知の制限を自動生成（③⑧）、Jazzer ファズ（④）、残り資源上限と `FontSources` パス制限・`SECURITY.md` 整備（⑤⑥）。合わせて M6i ⑤ の MOD 実機操作を確認 | M6g-0・M7〜M9 | 一部済（①⑤一部⑦ 済） |
-| **M6h** | **最終ゲート固定と v2.0.0 GA**: MOD の依存を Maven Central の公開版にする（切り出しは M6a-5）、macOS 窓なし CI（M6d 残）、バイトコード呼び出しグラフによる死蔵メソッド棚卸し、M6g-0・M6g-1 で条件を揃えた Chrome 比の確認（§4.6。下げる仕事は M9-5）と低性能 PC 実機試験、第三者ライセンス・最小文書・長時間安定性を満たし RC → **v2.0.0 GA** 公開 | M6a・M6a-5・f・j・g | 未着手 |
+| **M6h** | **最終ゲート固定と v2.0.0 GA**: MOD の依存を Maven Central の公開版にする（切り出しは M6a-5）、macOS 窓なし CI（M6d 残）、バイトコード呼び出しグラフによる死蔵メソッド棚卸し、M6g-0・M6g-1 で条件を揃えた Chrome 比の確認（§4.6。下げる仕事は M9-5）と低性能 PC 実機試験、第三者ライセンス・最小文書・長時間安定性を満たし RC → **v2.0.0 GA** 公開 | M6a・M6a-5・M6f-8・M6j・M6g | 未着手 |
 
 <a id="gates"></a>
 
@@ -749,6 +769,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 | 性能 | `:core:costGate` と `:core:memoryAndLatencyGate` の既存上限を維持。時間の主張には同一環境の交互 A/B 中央値を使う。初回構築、定常フレーム、差分更新、保持ヒープを分ける |
 | 計算量・資源 | 件数を倍増したときの訪問数、初期容量、確保バイト数を検査する。全体の組みは二次増加 0、1 件の変更は組み直す数と確保量が総数に比例しないことを見る（決定 DO）。GPU は使用中・完了待ち・再利用可能の内訳と回収後の残量を比較する |
 | 境界と所有権 | 再利用の鍵・寿命・全再計算テストを §2.3 と `cross-frame-state.txt` に登録。層の依存、可変 static、削除対象、MOD 統合を確認する |
+| 公開 API | [M6f 各段](PUBLIC_API_DESIGN.md) の対象試験、公開署名と依存方向、JS 対応表、2 面の分離を確認。alpha 前に配布候補のみを参照する外部プロジェクト、beta 前に配布済みバイナリとの互換性を検証する |
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）
 
@@ -775,13 +796,17 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 | 2,000 | 47.45 → 12.01 ms | 23.65 → 15.14 ms・確保 33.55 → 18.52 MB | 29.88 → 7.60 / 45.61 → 10.62 ms |
 | 4,000 | 267.38 → 22.07 ms | 70.83 → 28.57 ms・確保 98.35 → 37.04 MB | 125.58 → 15.21 / 267.24 → 23.53 ms |
 
+<a id="wpt-gates"></a>
+
 ### 4.3 WPT の基準
+
+**JS を実行する試験は別集計。** alpha 前の [M6f-3C](PUBLIC_API_DESIGN.md#m6f-3c) は公開 API で原文を実行できることを固定した少数の例で確認し、GA 後の [P7g](ENGINE_FEATURE_PLAN.md#p7g) で対象を広げる。実行した版、対象、サブテストと画像比較の成否、未実行・タイムアウトを専用の結果に残す。下表の分母・合格一覧、JS 未実行の一致、JUnit 移植分とは合算しない。
 
 [summary.tsv](../../core/src/test/resources/wpt/tiers/summary.tsv) の真合格を使用する。JS 未実行の一致、crashtest、疑いのある結果は別集計。構文テストには別の分母がある。**主の指標は、合格に数えられる種類（reftest・layout・parsing）だけを分母にした率**にする: 段 1 の 21,018 件には数えない script 2,122・reftest-script 2,553・crashtest 589 が入り、全件を分母にすると全部直しても 75.0% が上限になる（2026-12-15）。全件の率も比較のために残す。
 
 | 区分 | 合格 / 分母 | 判定 |
 | --- | --- | --- |
-| 段 1（数えられる種類） | **12,162 / 15,754（77.2%）** | reftest 11,440 / 14,224・layout 421 / 902・parsing 301 / 628。GA の目標は M6g ② で、GA 後の目標 90% 以上もこの分母で判定する。JS の要るテストは機能計画の P7g で別に測る |
+| 段 1（数えられる種類） | **12,162 / 15,754（77.2%）** | reftest 11,440 / 14,224・layout 421 / 902・parsing 301 / 628。GA の目標は M6g ② で、GA 後の目標 90% 以上もこの分母で判定する。JS を実行する結果は上記の別集計に従う |
 | 段 1（全件） | **12,162 / 21,018（57.9%）** | M8-16 ①〜⑰ で +874（11,288 → 12,162）・後退 0。その前の M8-15 で +302、M6g-1 の空白の扱いで +39、M8-23 で +20 ほか。偶然の合格の入れ替わりは M8-16 の表の下の 3 本。`<script>` の印の増減は数えない。段ごとの内訳は [増減の内訳](archive/12_plan_implementation_notes.md#plan-history) |
 | 段 2 | **1,078 / 3,414**（数えられる種類では 1,078 / 2,001・53.9%） | M8-16 で +1（① css-ruby +1・③ css-text-decor +1・⑦ `contain-size-011` の偶然の合格の入れ替わり −1）。その前の M8-15 で +6、M8-23 で css-contain +3・css-text-decor −3（波線の mismatch の偶然の合格）。内訳は [増減の内訳](archive/12_plan_implementation_notes.md#plan-history) |
 | 構文・算出値 | 6,533 / 10,637 | `WptParsingRatchetTest` の記録。M8-16 ⑰ の `word-wrap` で +9、② の `line-break` で +15。M8-15 で +16（`height`・`min-height`・`max-height`・`block-size` の内在のキーワードを算出値に残した）。M9-3B ② の `image-orientation` で +16。M9-2A で `order-computed` +2（2^24 を超える整数）。文法は全てのプロパティ（315。⑰ で `word-wrap` を足した）を維持 |
@@ -842,7 +867,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | **構造** | [M6a-7](#m6a-7) の削除・整理 | **未判定 0 件・統合後の旧実装 0 件**（2026-12-18。17 件を統合、うち 3 件は一部を理由つきで維持）。同一本体は 96 組・207 宣言（調査時 `8954b06d`）→ **80 組・170 宣言** | 未判定 0 件、統合後の旧実装 0 件を維持。機械的な一致数は参考値 |
 | **構造** | 可変 static / `ThreadLocal` / 旧名ファイル | `20`（不変表を除く。M6a-3 で設定の 11 欄を MOD へ移して 31 → 20。分類のうち不変表を除く行は M8-8 ③ で 63 → 59、M6a-3 で設定の 14 行を移して 45。上限も締めた）/ `3` / `1,478` | 可変 static `≤ 20`・分類 `≤ 45`（M7-0 で不変表除外・`<=`。M8-8 ③ で 63 → 59、M6a-3 で 31 → 20・59 → 45）・旧名 `0`（M6a-4） |
 | **境界** | core と MOD から相手のファイルを直接読む箇所 / `:core` 系の Minecraft の名前 | M6a-3 で両方向の参照と固有名はすべて 0 | 0 を維持 |
-| **境界** | MOD が使う core の内部型・パッケージ | `mod-internal-imports.txt` の登録は 101 行、うち `core.paint`・`core.dom` は 47 行（2026-12-17） | 台帳の項目を増やさず、M6a-5 の前に `core.paint`・`core.dom` を 0 にする |
+| **境界** | MOD が使う core の内部型・パッケージ | `mod-internal-imports.txt` の登録は 101 行、うち `core.paint`・`core.dom` は 47 行（2026-12-17） | M6a-5 前に `core.paint`・`core.dom` を 0、 [M6f-7](PUBLIC_API_DESIGN.md#m6f-7) で **全分類 0**。M6a-5 後も MOD 側で検査 |
 | **依存** | `:core`系 `org.lwjgl` / `com.sun.jna` / 同梱ネイティブ | `:core-lwjgl` 4 のみ / `0` / `0`（MOD も `0`） | 現状維持（GA 条件達成済み） |
 
 <a id="measurements"></a>
@@ -958,6 +983,8 @@ CPU 描画の表は `BenchScenarios` の CPU の行を `CORE_JVM="-XX:ActiveProc
 <a id="references"></a>
 
 ## 6. アーカイブおよび他文書との関係
+
+- [公開 API 設計](PUBLIC_API_DESIGN.md) は M6f の実装契約。公開の時期と前提は本書 [§3.6](#ga) に従う。
 
 - [記録 12](archive/12_plan_implementation_notes.md) は 2026-12-17 の整理前の実装・検証記録。M7-7、M8-10〜14、M9-2〜4、M6 の完了分と当時の KPI を収録。
 - [記録 11](archive/11_plan_through_m9-2-1.md) は M9-2 ① までの監査、旧設計、M7・M8 の完了記録、WPT・性能測定の推移。旧手順は履歴として参照する。
