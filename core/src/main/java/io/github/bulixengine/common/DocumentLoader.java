@@ -111,25 +111,13 @@ public class DocumentLoader {
     }
 
     /**
-     * SPI（{@link io.github.bulixengine.core.dom.node.HostElementProvider#styleSheet}）が宣言したホストの要素の既定のスタイル。
-     * 起動後は変わらない。カスケードの利用者の層に置く（計画書 M6a-3）。
+     * 利用者の層の CSS: 文脈の語彙の利用者の層（ホストと拡張の既定のスタイル。{@code ExtensionStyles#addUserSheet}・計画書 M6a-3）の
+     * 後ろに、呼び手が渡した利用者の CSS を重ねる。
      */
-    private static final String HOST_CSS = loadHostCss();
-
-    private static String loadHostCss() {
-        StringBuilder css = new StringBuilder();
-        for (var p : java.util.ServiceLoader.load(io.github.bulixengine.core.dom.node.HostElementProvider.class,
-                io.github.bulixengine.core.dom.node.HostElementProvider.class.getClassLoader())) {
-            String sheet = p.styleSheet();
-            if (sheet != null && !sheet.isBlank()) css.append(sheet).append('\n');
-        }
-        return css.toString();
-    }
-
-    /** 利用者の層の CSS: ホストの要素の既定のスタイル（SPI）の後ろに、呼び手が渡した利用者の CSS を重ねる。 */
     static String userCss(String extra) {
-        if (extra == null || extra.isEmpty()) return HOST_CSS;
-        return HOST_CSS.isEmpty() ? extra : HOST_CSS + extra;
+        String host = io.github.bulixengine.core.EngineContext.current().host().vocabulary().userSheet();
+        if (extra == null || extra.isEmpty()) return host;
+        return host.isEmpty() ? extra : host + extra;
     }
 
     public static StyleSheet buildStyleSheet(String authorCss, int rootW) {
@@ -165,7 +153,7 @@ public class DocumentLoader {
         return false;
     }
 
-    /** {@code userCss} はホストの要素の既定のスタイル（SPI）の後ろに重ねる利用者の層の CSS（無ければ null）。 */
+    /** {@code userCss} は文脈の語彙の利用者の層の後ろに重ねる利用者の層の CSS（無ければ null）。 */
     public static StyleSheet buildStyleSheet(String userCss, String authorCss, int rootW, int rootH) {
         userCss = userCss(userCss);
         String ua = userAgentCss();

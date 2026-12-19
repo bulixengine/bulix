@@ -1,16 +1,19 @@
 package io.github.bulixengine.core.layout;
 
+import io.github.bulixengine.core.EngineContext;
+import io.github.bulixengine.core.HostServices;
 import io.github.bulixengine.core.dom.element.CustomElementPainter;
-import io.github.bulixengine.core.dom.node.HostElementProvider;
 import io.github.bulixengine.core.dom.element.ReplacedKind;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.function.Supplier;
 
 /**
- * テスト用に Minecraft ホスト（ルートモッドの McHostElements）と同じ宣言を再現する。
- * core 単体のテストが {@code mc-*} を使うため、test の ServiceLoader 登録で差し込む。
+ * テスト用に Minecraft ホスト（MOD の {@code McHostElements}）と同じ語彙を再現する。core 単体のテストが {@code mc-*} を使うときに、
+ * 文脈へ明示して入れる（M6f-5A。以前は test の ServiceLoader の登録で全てのテストの global に効いていた）。global は書き換えない。
  */
-public final class McTestHostElements implements HostElementProvider {
+public final class McTestHostElements {
+    private McTestHostElements() {}
 
     /** {@code <mc-fluid fluid="...">} → {@code fluid:...} のように参照先へ接頭辞を付ける画像系の置換要素。 */
     private static CustomElementPainter prefixed(String prefix, String attr, String emptyDefault) {
@@ -23,37 +26,41 @@ public final class McTestHostElements implements HostElementProvider {
         };
     }
 
-    private static final CustomElementPainter SCENE = new CustomElementPainter() {
-        @Override public ReplacedKind kind() { return ReplacedKind.SCENE; }
-    };
-
-    @Override
-    public Map<String, CustomElementPainter> replacedElements() {
-        return Map.of(
-                // 流体は属性が無いときだけ src を使う（空なら空のまま）
-                "mc-fluid", prefixed("fluid:", "fluid", ""),
-                "mc-entity", prefixed("entity:", "entity", "@self"),
-                "mc-scene", SCENE);
+    /** 文脈の値 {@code h} に MOD と同じ語彙を足す。 */
+    public static HostServices install(HostServices h) {
+        HostServices next = h.withReplacedElement("mc-fluid", prefixed("fluid:", "fluid", ""))
+                .withReplacedElement("mc-entity", prefixed("entity:", "entity", "@self"))
+                .withReplacedElement("mc-scene", () -> ReplacedKind.SCENE)
+                .withAttributeAlias("mc-if", "data-if")
+                .withAttributeAlias("mc-for", "data-for")
+                .withMarkdownTag("mc-markdown");
+        for (String t : List.of("mc-fluid", "mc-entity", "mc-scene", "mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar")) {
+            next = next.withVoidElement(t);
+        }
+        return next.withVocabulary(next.vocabulary().withUserSheet(styleSheet()));
     }
 
-    @Override
-    public Map<String, String> attributeAliases() {
-        return Map.of("mc-if", "data-if", "mc-for", "data-for");
+    /** MOD と同じ語彙を持つ新しい文脈（global から独立）。 */
+    public static EngineContext context() {
+        EngineContext ctx = new EngineContext();
+        ctx.updateHost(McTestHostElements::install);
+        return ctx;
     }
 
-    @Override
-    public Set<String> markdownTags() {
-        return Set.of("mc-markdown");
+    /** {@code body} を MOD と同じ語彙を持つ文脈で動かす。 */
+    public static void run(Runnable body) {
+        EngineContext.runWith(context(), body);
     }
 
-    @Override
-    public Set<String> voidElements() {
-        return Set.of("mc-fluid", "mc-entity", "mc-scene", "mc-slot", "mc-slot-grid", "mc-inventory", "mc-bar");
+    public static <T> T call(Supplier<T> body) {
+        Object[] out = new Object[1];
+        run(() -> out[0] = body.get());
+        @SuppressWarnings("unchecked") T t = (T) out[0];
+        return t;
     }
 
     /** MOD の minecraft.css の写し（{@code core/src/test/resources/host/mc-test-host.css}。利用者の層）。 */
-    @Override
-    public String styleSheet() {
+    public static String styleSheet() {
         try (java.io.InputStream is = McTestHostElements.class.getResourceAsStream("/host/mc-test-host.css")) {
             if (is == null) throw new IllegalStateException("/host/mc-test-host.css が無い");
             return new String(is.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);

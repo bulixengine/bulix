@@ -575,7 +575,6 @@ class ArchitectureHealthTest {
             "core/src/main/java/io/github/bulixengine/core/dom/BindingHooks.java",
             "core/src/main/java/io/github/bulixengine/core/dom/node/DomUtils.java",
             "core/src/main/java/io/github/bulixengine/core/dom/node/HostSyntax.java",
-            "core/src/main/java/io/github/bulixengine/core/dom/node/VoidElements.java",
             "core/src/main/java/io/github/bulixengine/core/dom/parser/CharacterReferences.java",
             "core/src/main/java/io/github/bulixengine/core/dom/node/ElementRegistry.java",
             "core/src/main/java/io/github/bulixengine/core/dom/parser/HtmlParser.java",

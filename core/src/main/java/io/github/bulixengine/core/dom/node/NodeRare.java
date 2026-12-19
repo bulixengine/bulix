@@ -17,6 +17,8 @@ final class NodeRare {
     NodeIds rootIds;
     /** {@code style} 属性を解いた宣言の組（解いた字句を持ち、属性の値と {@code ==} で比べる。M3f-2）。 */
     Object inlineStyle;
+    /** 拡張の要素の振る舞い（{@link ElementReactions} が最初の接続で作る。M6f-5A）。 */
+    Object behaviors;
 
     /** {@code n} が根のときの番号の空間（無ければ null）。 */
     static NodeIds rootIds(HtmlNode n) {

@@ -37,13 +37,24 @@ class RealDocumentFramesTest {
 
     // ---- ① ゴールデン ------------------------------------------------------------------------------------
 
+    /**
+     * 実文書は MOD の画面のもの（{@code mc-scene}・{@code mc-bar} ほか）なので、MOD と同じ語彙を明示して入れた文脈で流す（M6f-5A。前は
+     * 試験のクラスパスの SPI の宣言が全ての試験に黙って効いていた。ゴールデンはその語彙で取ったもの）。
+     */
     private static Map<String, String[]> runAll() throws IOException {
         Map<String, String[]> out = new LinkedHashMap<>();
-        for (String doc : DOCS) {
-            try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f)) {
-                RealDocumentScript.script(doc, sw, false, true, f -> out.put(f.name(), new String[]{f.itemsKey(), f.pixelsKey()}));
+        java.io.IOException[] failed = new java.io.IOException[1];
+        io.github.bulixengine.core.layout.McTestHostElements.run(() -> {
+            for (String doc : DOCS) {
+                try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f)) {
+                    RealDocumentScript.script(doc, sw, false, true, f -> out.put(f.name(), new String[]{f.itemsKey(), f.pixelsKey()}));
+                } catch (java.io.IOException e) {
+                    failed[0] = e;
+                    return;
+                }
             }
-        }
+        });
+        if (failed[0] != null) throw failed[0];
         return out;
     }
 

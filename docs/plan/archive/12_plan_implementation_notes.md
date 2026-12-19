@@ -821,6 +821,13 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **途中で直したこと**　`#a { margin-top }` を `.c { margin }` より弱いと思って書いた試験が落ちた（詳細度は `#a` が強い）。弱い `div { margin-top }` で確かめた。行に折り返したインラインの箱は `getClientRects` が外接矩形 1 つで、行ごとの断片は出せない（残りに書いた）。
 - **検証**　`InspectorTest` 7・`EngineDevicesTest` 3（GL の実機）・`VkSharedDeviceTest` 2（Vulkan の実機）・`:core:test` 全件・`:core-vulkan:test`・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`。
 
+#### M6f-5A　拡張の登録と寿命（2026-12-20 完了）
+
+- **分け方**　M6f-5 は未着手だったので 5A（登録と寿命）・5B（独自構文と資源の解決）・5C（採寸と描画・公式の 3D 拡張）に分けた。5A の口に無い `mc-scene`（場面の採寸）・属性の別名・Markdown のタグ・独自の空要素は、MOD の起動が内部の口から置き、5B・5C で拡張の口へ移す。
+- **消したプロセスの状態**　SPI の表は 5 つあった（`ElementRegistry.SPI`・`HostSyntax.SPI`・`CustomTagExpander.SPI`・`VoidElements.host`〈`static volatile`〉・`DocumentLoader.HOST_CSS`）。全てクラスパスにある宣言を読むだけで全てのビューに効き、2 つのビューで別の語彙を持てなかった。文脈の 3 つの成分（要素・構文・展開）と合わせて `HostVocabulary` 1 つにまとめた。
+- **途中で直したこと**　振る舞いの表の差し替え（同じ要素に 2 つ目の振る舞いを付ける）が古い表を読んで前の振る舞いを消していた（`ElementReactions#slot` が引数の表ではなく要素の今の表を読むように直した）。接続を `live` に入れ忘れて文書の終わりに切断が届かなかった。どちらも `ElementBehaviorLifecycleTest` を書く前に読み直して直した。直列化の空要素は標準だけにした（独自の空要素は `outerHTML` で終了タグを書く。解析だけが文脈の集合を見る）。試験のクラスパスの SPI の宣言（`McTestHostElements`）が :core の全ての試験に Minecraft の語彙と CSS を黙って効かせていた。消した後に落ちた 2 つ（`RealDocumentFramesTest` のゴールデン〈MOD の画面の文書〉・`PaintModelTest` の `--mc-*`）は語彙を明示して入れる形にし、ゴールデンは取り直していない（`costGate` の基準は語彙なしで取ってあり、そのまま通る）。
+- **検証**　`ExtensionRegistrationTest` 8・`ElementBehaviorLifecycleTest` 7・`HostVocabularyTest`・`ApiSampleTest`・`McHostElementsTest`・`:core:test` 全件・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

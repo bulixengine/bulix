@@ -543,7 +543,8 @@ public class PaintModelTest {
 
     @Test
     public void testMinecraftPaletteIsAvailableAsVariables() {
-        Rendered r = render("<p style=\"color: var(--mc-red)\">mc</p><p style=\"color: red\">css</p>");
+        Rendered r = io.github.bulixengine.core.layout.McTestHostElements.call(
+                () -> render("<p style=\"color: var(--mc-red)\">mc</p><p style=\"color: red\">css</p>"));
         TestItem mc = r.elements.stream().filter(e -> e.type() == ElementType.TEXT && e.text().contains("mc"))
                 .findFirst().orElseThrow();
         TestItem css = r.elements.stream().filter(e -> e.type() == ElementType.TEXT && e.text().contains("css"))

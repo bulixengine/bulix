@@ -48,6 +48,8 @@ final class TreeBuilder {
     final BodyMode body = new BodyMode(this);
 
     final ParseLimits limits;
+    /** 文脈のホストの独自の空要素（解析の初めに 1 回引く。M6f-5A）。 */
+    final java.util.Set<String> hostVoids = HtmlParser.hostVoidElements();
 
     TreeBuilder(boolean fragment, String context, ParseLimits limits) {
         this.limits = limits;
@@ -217,7 +219,7 @@ final class TreeBuilder {
         if (isText(t) && isWhitespace(t.text) && !t.isRawText) return;
         if (isStart(t, "html")) { mergeAttributes(htmlEl, t.attrs); return; }
         if (t.type == HtmlTokenizer.Token.Type.START_TAG && (HEAD_CONTENT.contains(t.name) || t.name.equals("noscript"))) {
-            insertElement(t.name, t.attrs, VoidElements.isVoid(t.name));
+            insertElement(t.name, t.attrs, VoidElements.isVoid(t.name, hostVoids));
             return;
         }
         if (t.type == HtmlTokenizer.Token.Type.END_TAG && t.name.equals("head")) { popUntil("head"); return; }
@@ -242,7 +244,7 @@ final class TreeBuilder {
             // head の後に書かれた head の要素は head に戻して入れる。中身を持つ要素（style / title）は
             // head ごと開いたままにし、その終了タグの後の in head の「その他」が head を閉じる
             stack.add(headEl);
-            insertElement(t.name, t.attrs, VoidElements.isVoid(t.name));
+            insertElement(t.name, t.attrs, VoidElements.isVoid(t.name, hostVoids));
             if (currentNode() == headEl) stack.removeLast();
             return;
         }

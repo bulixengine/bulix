@@ -2,7 +2,7 @@
 
 2026-12-19　[本編の決定 DQ](ENGINE_REARCHITECTURE_PLAN.md#m6f) の実装契約。以下の型とコードは実装後の目標。進捗は [本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#roadmap)、公開条件は [§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga) だけで管理する。
 
-[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3) ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5) ｜ [6 Java UI](#m6f-6) ｜ [7 配布候補](#m6f-7) ｜ [8 互換性](#m6f-8)
+[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3) ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6) ｜ [7 配布候補](#m6f-7) ｜ [8 互換性](#m6f-8)
 
 **利用例**　同じエンジン上で、通常の HTML と、ホストの独自要素を含む文書を開く。下例は呼び手が論理処理と描画を駆動する方式。時刻は両面で同じ単調時計のミリ秒を渡す。
 
@@ -293,6 +293,39 @@ public final class MinecraftExtension implements Extension {
 - ホストは `MinecraftHostTextures.prepare` と同様に要素の中身を用意する。クリップ・角丸・変換・不透明度・フィルター・重なり順の合成はエンジンが 1 回だけ行う。資源の貸出は描画完了まで。再利用中の上書きと解放を防ぐ。外部入力の変更が固有寸法に及ぶ場合だけ配置からやり直す。
 
 **完了条件**　同じクラスパスで拡張なしの WPT、拡張ありの 2 面を同時に動かす。独自タグの終了規則、未登録の属性、CSS の未知の宣言が標準の挙動を保ち、他面のサービス・スタイルが見えない。競合時の失敗、属性変更、再接続、外部画像更新、角丸＋半透明＋変形下の描画とヒット、閉鎖時の GPU 資源回収を検証する。
+
+**分け方（2026-12-20）**　次の 3 段を [5A](#m6f-5a) → [5B](#m6f-5b) → [5C](#m6f-5c) の順に行う。完了条件のうち、外部画像更新と角丸＋半透明＋変形下の描画とヒット・GPU 資源の回収は 5C、それ以外は 5A で確かめる。
+
+| 段 | 範囲 |
+| --- | --- |
+| [5A](#m6f-5a) | `Extension`・`ExtensionContext` の登録の口（`elements`・`behaviors`・`styles`・`services`）、エンジンの既定とビューの明示の登録、`view.extensions()`、要素の振る舞いの寿命。`api.spi` の自動の登録（`ElementProvider → ApiSpiBridge → HostElementProvider`）と、プロセスに 1 つの SPI の表を消す |
+| [5B](#m6f-5b) | `view.load(source, transform)`（解析前の標準 HTML への変換。Markdown・`{{…}}`・`mc-if`）と `ctx.resources().register(scheme, …)`。`api.ImageSource`・`api.SurfaceImage` を `extension` へ。通常の解析から独自の空要素・属性の別名・Markdown のタグを外す |
+| [5C](#m6f-5c) | 置換要素の `intrinsicSize` と `renderer`（`HostDrawSlot`）、公式の 3D 拡張（`scene-3d`・`View#scene3d`・`api.scene3d.*` を移す）、外部画像の更新、角丸＋半透明＋変形の下の描画と当たり、閉じたときの GPU 資源の回収 |
+
+<a id="m6f-5a"></a>
+
+### M6f-5A　登録と寿命
+
+**完了（2026-12-20）**
+- **型**　`extension` に `Extension`（`install(ExtensionContext)`）・`ExtensionContext`（`elements()`・`behaviors()`・`styles()`・`services()`）・`ElementDefinitions`（`define(tag)`）・`ElementSpec`（`expand`・`image`・`behavior(factory, observedAttributes...)`・`register()`）・`ElementTemplate`（旧 `api.spi.TagTemplate`。`escape`）・`ImageReference`（参照先を返す。旧 `ElementPainter#resolveSrc`）・`ElementBehavior`（`connected`・`attributeChanged`・`disconnected`）・`BehaviorFactory`・`AttributeBehaviors`（`data-*` だけ）・`ExtensionStyles`（`addUserSheet`）・`ExtensionServices`（`provide(type, value)`）を置いた。`host` に `ViewExtensions`（`find`・`require`・`installed`）と `View#extensions()`、`View.Builder#extension`・`withoutDefaultExtension(type)`・`withoutDefaultExtensions()`、`BulixEngine.Builder#extension(Supplier)` を足した。`api.spi` の `ElementProvider`・`ElementPainter`・`ReplacedKind`・`TagTemplate` と `ApiSpiBridge`・`HostElementProvider` を消した（`api.spi` に残るのは装置の候補の `VideoDecoder`・`VideoStream`）。
+- **登録**　エンジンの既定はファクトリで持ち（既定は空）、ビューを組むたびに既定 → ビューの順で 1 回ずつ `install` する（`common.ExtensionInstaller`）。登録は下書きに溜め、全ての拡張が済んでから 1 つの `HostVocabulary`（要素・展開・空要素・利用者の層の CSS・振る舞いの表）として確定し、ビューの文脈に入れる。タグ・属性・サービスの型の重なりは両方の提供元のクラス名を示す `IllegalStateException`、名前の誤り（HTML の valid custom element name でない・予約名・エンジンの標準の要素）・`data-` でない属性・型に合わない値は `IllegalArgumentException`、`expand` と `image`／`behavior` の併用・`register` し忘れ・確定した後の変更・`install` の後の登録の口は `IllegalStateException`。拡張が投げたら、ビューも登録も作らずにそのまま投げる。ビューの語彙は空から始め、global の文脈の語彙を受け継がない。
+- **プロセスの表を消した**　`ElementRegistry`・`HostSyntax`・`CustomTagExpander` の `ServiceLoader` の表、`VoidElements` の `static volatile` の集合、`DocumentLoader` の SPI の CSS を消し、全て文脈の `HostServices#vocabulary()` から引く。空要素は解析の側だけが文脈の集合を見て、直列化（`outerHTML`）は標準の空要素だけを空にする（独自の要素は終了タグを書く）。属性の別名の重なりは `IllegalArgumentException`。
+- **振る舞い**　`core.dom.node.ElementReactions` が文書ごとに、接続・見張る属性の変更・切断を起きた順に溜め、論理の側の文書のマイクロタスクの checkpoint（`view.post` の仕事の終わり・フレームの初め）で届ける。振る舞いは要素の `NodeRare` に置き、要素ごとに最初の接続で 1 回作る（付け直しても同じもの）。つながっていない間の属性の変更は知らせない。文書の終わり（読み込み直し・ビューを閉じる）で、つながっている振る舞いへ切断を知らせて参照を放す。振る舞いの例外は報告して次の知らせへ進む。表が空なら文書に何も結ばない（費用は振る舞いを持つ要素の付け外しに比例）。
+- **MOD**　`McHostElements` を公開の口の `Extension` で書き直した（`mc-fluid`・`mc-entity` は `image`、`mc-slot` ほかは `expand`、`minecraft.css` は利用者の層）。MOD の画面はまだ global の文脈で描くので、MOD の起動（`EnderFrameLib` のコンストラクター）が `McHostElements.installGlobal()` で global の文脈へ明示して入れる。`mc-scene`・属性の別名 `mc-if`/`mc-for`・Markdown のタグ・独自の空要素は 5A の口に無いので、同じ所で内部の口から置く（5B・5C で拡張の口へ移す）。
+- **試験**　`ExtensionRegistrationTest`（8）: 拡張なしで独自タグ・未登録の属性・未知の宣言・自己終了の印が標準のまま、登録しても終了の規則は同じ、同じエンジンの 2 つのビューと拡張なしのビューを交互に描いて要素・利用者の層の CSS・サービスが混ざらない、既定のファクトリとビューでの無効化・順、重なり（タグ・属性・サービス）が両方を示して失敗しビューを残さない、名前と組み合わせの条件、画像の参照先がビューの画像の解決へ届く、展開の値の escape。`ElementBehaviorLifecycleTest`（7）: 接続と見張る属性だけの知らせ、同じ仕事の中の付け外しと付け直し・同じ振る舞い、属性の振る舞いの付け外し、`innerHTML`、読み込み直しと閉じたときの切断、例外の隔離、ワーカー方式で論理の側のスレッド。`ApiSampleTest` の見本は `SampleExtension`（クラスパスにあるだけでは効かない）。MOD は `McHostElementsTest`（明示の登録・2 度目は何もしない・同じ拡張を公開のビューへ入れる）。
+- **残り**　`view.load(source, transform)`・資源の解決口・独自の空要素と構文を通常の解析から外すことは [5B](#m6f-5b)。採寸と描画・公式の 3D 拡張・外部画像の更新・GPU 資源の回収は [5C](#m6f-5c)。MOD の台帳の M6f-5 の行のうち、ホストの値・利用者の層の CSS・振る舞いの 5 行は公開の口を用意し、MOD の画面が View になる [M6f-7](#m6f-7) へ移した。
+
+<a id="m6f-5b"></a>
+
+### M6f-5B　独自構文と資源の解決
+
+上の表の「Markdown、`{{…}}`、`mc-if`、短縮タグ」と「`mc-item`・`mc-fluid`」の行（未着手）。
+
+<a id="m6f-5c"></a>
+
+### M6f-5C　採寸と描画
+
+上の「採寸と描画」の箇条と、表の「`mc-entity`・`mc-scene`・`scene-3d`」の行（未着手）。
 
 <a id="m6f-6"></a>
 

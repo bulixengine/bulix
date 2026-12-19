@@ -1,19 +1,16 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.core.dom.node.HostElementProvider;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.ServiceLoader;
 import java.util.Set;
 
 /**
- * ホストが持ち込むテンプレート構文（属性の別名・Markdown ブロックのタグ）の台帳。{@link HostElementProvider}
- * の宣言（SPI。起動後は変わらない）を {@link ServiceLoader} で集め、面ごとの追加（{@link Extras}。A13）を重ねる。
- * エンジン本体は {@code mc-if} などの具体名を持たない。読み取りは不変スナップショットの参照 1 回（ロック・確保なし）。
- * 以前は static の登録表（{@code registerAttributeAlias} / {@code registerMarkdownTag} / {@code resetToDefaults}）で、面ごとに変えられなかった。
+ * ホストが持ち込むテンプレート構文（属性の別名・Markdown ブロックのタグ）の台帳。面ごとの文脈の語彙（{@link HostVocabulary#syntax}。
+ * A13）だけを読む（M6f-5A で {@code ServiceLoader} のプロセスに 1 つの宣言を消した）。エンジン本体は {@code mc-if} などの具体名を持たない。
+ * 読み取りは不変スナップショットの参照 1 回（ロック・確保なし）。MOD の文書の構文で、M6f-5B で解析前の変換へ移す。
  */
 public final class HostSyntax {
 
@@ -21,10 +18,9 @@ public final class HostSyntax {
 
     private record Snapshot(Map<String, String[]> aliasesByCanonical, Map<String, String> canonicalByAlias, Set<String> markdownTags) {}
 
-    /** SPI（ServiceLoader）が宣言した構文。起動後は変わらない。 */
-    private static final Snapshot SPI = load();
+    private static final Snapshot NONE = build(Map.of(), Set.of());
 
-    /** 文脈が差し込む構文の追加（SPI に足す）。不変で、SPI と合わせた結果を作ったときに持つ（読むたびに合成しない）。 */
+    /** 文脈が差し込む構文。不変で、引く形の表を作ったときに持つ（読むたびに合成しない）。 */
     public static final class Extras {
         /** 追加のない状態。 */
         public static final Extras NONE = new Extras(Map.of(), Set.of());
@@ -36,16 +32,14 @@ public final class HostSyntax {
         private Extras(Map<String, String> aliasToCanonical, Set<String> markdownTags) {
             this.aliasToCanonical = aliasToCanonical;
             this.markdownTags = markdownTags;
-            Map<String, String> a = new HashMap<>(SPI.canonicalByAlias());
-            a.putAll(aliasToCanonical);
-            Set<String> md = new HashSet<>(SPI.markdownTags());
-            md.addAll(markdownTags);
-            this.merged = build(a, md);
+            this.merged = build(aliasToCanonical, markdownTags);
         }
 
         /** 属性の別名を 1 つ足した新しい追加（同名は上書き）。 */
         public Extras withAttributeAlias(String alias, String canonical) {
-            check(null0(), alias, canonical);
+            if (alias == null || alias.isEmpty() || canonical == null || canonical.isEmpty() || alias.equalsIgnoreCase(canonical)) {
+                throw new IllegalArgumentException("属性別名の宣言が不正です: " + alias + " -> " + canonical);
+            }
             Map<String, String> m = new HashMap<>(aliasToCanonical);
             m.put(alias.toLowerCase(Locale.ROOT), canonical.toLowerCase(Locale.ROOT));
             return new Extras(Map.copyOf(m), markdownTags);
@@ -74,32 +68,10 @@ public final class HostSyntax {
 
     private static Snapshot snap() {
         Extras x = source.get().syntaxExtras();
-        return x == null ? SPI : x.merged;
+        return x == null ? NONE : x.merged;
     }
 
     private HostSyntax() {}
-
-    private static Snapshot load() {
-        Map<String, String> aliasToCanonical = new HashMap<>();
-        Set<String> md = new HashSet<>();
-        for (HostElementProvider p : ServiceLoader.load(HostElementProvider.class, HostElementProvider.class.getClassLoader())) {
-            for (Map.Entry<String, String> e : p.attributeAliases().entrySet()) {
-                check(p, e.getKey(), e.getValue());
-                aliasToCanonical.put(e.getKey().toLowerCase(Locale.ROOT), e.getValue().toLowerCase(Locale.ROOT));
-            }
-            for (String t : p.markdownTags()) {
-                if (t == null || t.isEmpty()) throw new IllegalStateException(p.getClass().getName() + " の markdownTags が不正です");
-                md.add(t.toLowerCase(Locale.ROOT));
-            }
-        }
-        return build(aliasToCanonical, md);
-    }
-
-    private static void check(HostElementProvider p, String alias, String canonical) {
-        if (alias == null || alias.isEmpty() || canonical == null || canonical.isEmpty() || alias.equalsIgnoreCase(canonical)) {
-            throw new IllegalStateException(p.getClass().getName() + " の属性別名の宣言が不正です: " + alias + " -> " + canonical);
-        }
-    }
 
     private static Snapshot build(Map<String, String> aliasToCanonical, Set<String> md) {
         Map<String, List<String>> by = new HashMap<>();
@@ -107,10 +79,6 @@ public final class HostSyntax {
         Map<String, String[]> arr = new HashMap<>();
         by.forEach((c, l) -> arr.put(c, l.toArray(new String[0])));
         return new Snapshot(Map.copyOf(arr), Map.copyOf(aliasToCanonical), Set.copyOf(md));
-    }
-
-    private static HostElementProvider null0() {
-        return new HostElementProvider() {};
     }
 
     /** 正規名に対するホストの別名（無ければ空配列）。 */

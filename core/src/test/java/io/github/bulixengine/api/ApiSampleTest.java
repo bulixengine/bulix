@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.dom.node.ElementRegistry;
-import io.github.bulixengine.core.dom.element.ReplacedContent;
-import io.github.bulixengine.sample.SampleElements;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+import io.github.bulixengine.sample.SampleExtension;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,8 +16,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * A9: {@code api} だけをコンパイル依存にした外部の利用者のサンプル（{@code core/src/apiSample}）。
- * ソースが内部のパッケージを参照しないこと・そのまま SOFTWARE で描けること・利用者の宣言が台帳に載ることを固定する。
+ * A9・M6f-5A: 公開の面だけをコンパイル依存にした外部の利用者のサンプル（{@code core/src/apiSample}）。ソースが内部のパッケージを参照しないこと・
+ * そのまま SOFTWARE で描けること・拡張は明示して入れたビューにだけ効くことを固定する。
  */
 class ApiSampleTest {
 
@@ -51,17 +51,23 @@ class ApiSampleTest {
     @Test
     void sampleTagRendersWithTheCustomColorOnTheSoftwareBackend() {
         int w = 60;
-        int[] px = SampleElements.renderBadge("#ff0000", w, 40);
+        int[] px = SampleExtension.renderBadge("#ff0000", w, 40);
         assertEquals(0xFFFF0000, px[10 * w + 10], "展開された箱が描かれる");
         assertEquals(0xFFFFFFFF, px[35 * w + 50], "箱の外は背景");
-        int[] blue = SampleElements.renderBadge("#0000ff", w, 40);
+        int[] blue = SampleExtension.renderBadge("#0000ff", w, 40);
         assertEquals(0xFF0000FF, blue[10 * w + 10]);
     }
 
     @Test
-    void sampleReplacedElementIsRegisteredFromTheServiceFile() {
-        assertTrue((ElementRegistry.of("x-avatar", null).replaced() == ReplacedContent.HOST_IMAGE));
-        assertEquals("avatar:bob", ElementRegistry.of("x-avatar", null).host().resolveSrc(java.util.Map.of("user", "bob"), ""));
-        assertFalse((ElementRegistry.of("x-avatar", null).replaced() == ReplacedContent.HOST_SCENE));
+    void sampleExtensionIsExplicitAndOwnsItsServiceAndBehaviour() {
+        String html = "<x-avatar user='bob' data-sample-count='1'></x-avatar><p data-sample-count='1'></p>";
+        try (View plain = BulixEngine.html(html).size(40, 40).build()) {
+            plain.frame(0, true);
+            assertTrue(plain.extensions().find(SampleExtension.Counter.class).isEmpty(), "クラスパスにあるだけでは入らない");
+        }
+        try (View v = BulixEngine.html(html).size(40, 40).extension(new SampleExtension()).build()) {
+            v.frame(0, true);
+            assertEquals(2, v.extensions().require(SampleExtension.Counter.class).connected(), "data-sample-count の要素ごとに振る舞いがつながる");
+        }
     }
 }

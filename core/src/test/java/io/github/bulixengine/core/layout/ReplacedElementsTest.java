@@ -37,6 +37,10 @@ class ReplacedElementsTest {
 
     @Test
     void defaultsKeepTheExistingBehaviour() {
+        McTestHostElements.run(ReplacedElementsTest::existingBehaviour);
+    }
+
+    private static void existingBehaviour() {
         for (String t : List.of("img", "canvas", "svg", "input", "select", "button", "progress", "mc-fluid", "mc-entity", "mc-scene")) {
             assertTrue(ElementRegistry.of(t, null).atomic(), t);
         }

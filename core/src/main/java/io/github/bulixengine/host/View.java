@@ -23,7 +23,8 @@ import org.jetbrains.annotations.Nullable;
  * 論理の側はビューが持つスレッドで動き、DOM は {@link #post} の中から触る。</p>
  * <ul>
  *   <li><b>どのスレッドからでもよい</b>: {@link #post}・入力（{@link #input}）・{@link #requestFrame}・{@link #invalidate}・{@link #load}・
- *       {@link #stepLogic}・{@link #untilNextFrameMs}・{@link #frames}・{@link #state}・寿命の購読・{@link #close}。入れた順に論理の側で動く。</li>
+ *       {@link #stepLogic}・{@link #untilNextFrameMs}・{@link #frames}・{@link #extensions}・{@link #state}・寿命の購読・{@link #close}。
+ *       入れた順に論理の側で動く。</li>
  *   <li><b>論理の側だけ</b>: {@link #window}（と Window の文書・タイマー）・{@link #elements}・{@link #scene3d}。
  *       呼び手方式では、ほかのスレッドが論理の側を動かしていない間の呼び手も論理の側。違反は {@link IllegalStateException}。</li>
  *   <li><b>描画の側だけ</b>（論理の側から呼ぶと {@link IllegalStateException}）: {@link #frame}・{@link #render}・{@link #pixels}・
@@ -117,6 +118,9 @@ public interface View extends AutoCloseable {
     /** 要素とハンドルの行き来（論理の側だけ。M6f-4）。 */
     ViewElements elements();
 
+    /** 入れた拡張と、拡張が置いたホストの値（どのスレッドからでもよい。M6f-5）。 */
+    ViewExtensions extensions();
+
     // ---- 入力 ----
 
     /**
@@ -206,6 +210,9 @@ public interface View extends AutoCloseable {
         private boolean manualTime;
         private boolean workerThread;
         private ScriptHost scripts;
+        private final java.util.List<io.github.bulixengine.extension.Extension> extensions = new java.util.ArrayList<>();
+        private boolean noDefaultExtensions;
+        private final java.util.Set<Class<?>> withoutDefaults = new java.util.HashSet<>();
 
         Builder(@Nullable BulixEngine engine, String html) {
             this.engine = engine;
@@ -364,13 +371,47 @@ public interface View extends AutoCloseable {
             return this;
         }
 
+        /**
+         * このビューに拡張を入れる（M6f-5。{@link io.github.bulixengine.extension.Extension}）。足した順に、エンジンの既定の拡張
+         * （{@link BulixEngine.Builder#extension}）の後で {@code install} する。重なる登録は {@link #build} が {@link IllegalStateException} にする。
+         */
+        public Builder extension(io.github.bulixengine.extension.Extension extension) {
+            extensions.add(java.util.Objects.requireNonNull(extension, "extension"));
+            return this;
+        }
+
+        /** エンジンの既定の拡張を、このビューには入れない。 */
+        public Builder withoutDefaultExtensions() {
+            this.noDefaultExtensions = true;
+            return this;
+        }
+
+        /** エンジンの既定の拡張のうち、ファクトリが作った拡張のクラスが {@code type} のものを、このビューには入れない。 */
+        public Builder withoutDefaultExtension(Class<? extends io.github.bulixengine.extension.Extension> type) {
+            withoutDefaults.add(java.util.Objects.requireNonNull(type, "type"));
+            return this;
+        }
+
+        /** 入れる拡張（エンジンの既定をファクトリで作り、外すものを除き、ビューで足したものを続ける）。 */
+        private java.util.List<io.github.bulixengine.extension.Extension> extensions(BulixEngine owner) {
+            java.util.List<io.github.bulixengine.extension.Extension> out = new java.util.ArrayList<>();
+            if (!noDefaultExtensions) {
+                for (var factory : owner.defaultExtensions()) {
+                    var e = java.util.Objects.requireNonNull(factory.get(), "既定の拡張のファクトリが null を返した");
+                    if (!withoutDefaults.contains(e.getClass())) out.add(e);
+                }
+            }
+            out.addAll(extensions);
+            return java.util.List.copyOf(out);
+        }
+
         /** ビューを作って最初の文書を読み込む。 */
         public View build() {
             BulixEngine owner = engine != null ? engine : BulixEngine.builder().build();
             try {
                 return owner.impl().createView(new EnginePlatform.ViewSpec(html, width, height, dpr, clearColor, target, sink,
                         java.util.List.copyOf(fonts), systemFonts, images, webImages, localImages, gpuApi, hostGpu, i18n, resources,
-                        manualTime, workerThread, engine == null, scripts));
+                        manualTime, workerThread, engine == null, scripts, extensions(owner)));
             } catch (RuntimeException | Error e) {
                 if (engine == null) owner.close();
                 throw e;

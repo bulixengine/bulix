@@ -4,7 +4,7 @@ import io.github.bulixengine.core.dom.node.HostSyntax;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.dom.parser.MarkdownParser;
-import io.github.bulixengine.core.dom.node.HostElementProvider;
+import io.github.bulixengine.core.layout.McTestHostElements;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,7 +15,7 @@ import io.github.bulixengine.core.HostServices;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 
-/** ホスト構文（属性の別名・Markdown ブロックのタグ）の SPI。コアは具体名を持たない。 */
+/** ホスト構文（属性の別名・Markdown ブロックのタグ）の文脈の語彙。コアは具体名を持たず、文脈へ明示して入れた分だけが効く。 */
 class HostSyntaxTest {
 
     private static final Path CORE = Path.of("core/src/main/java/io/github/bulixengine/core");
@@ -29,6 +29,12 @@ class HostSyntaxTest {
 
     @Test
     void providerAliasesAreDiscovered() {
+        McTestHostElements.run(HostSyntaxTest::minecraftAliases);
+        assertEquals("mc-if", HostSyntax.canonicalOf("mc-if"), "global には入れていない（クラスパスにあるだけでは効かない。M6f-5A）");
+        assertFalse(HostSyntax.isMarkdownTag("mc-markdown"));
+    }
+
+    private static void minecraftAliases() {
         assertArrayEquals(new String[] {"mc-if"}, HostSyntax.aliasesOf("data-if"));
         assertArrayEquals(new String[] {"mc-for"}, HostSyntax.aliasesOf("data-for"));
         assertEquals(0, HostSyntax.aliasesOf("data-show").length);
@@ -40,9 +46,11 @@ class HostSyntaxTest {
 
     @Test
     void attrPrefersCanonicalThenAlias() {
-        assertEquals("a", HostSyntax.attr(Map.of("data-if", "a", "mc-if", "b"), "data-if"));
-        assertEquals("b", HostSyntax.attr(Map.of("mc-if", "b"), "data-if"));
-        assertNull(HostSyntax.attr(Map.of("class", "x"), "data-if"));
+        McTestHostElements.run(() -> {
+            assertEquals("a", HostSyntax.attr(Map.of("data-if", "a", "mc-if", "b"), "data-if"));
+            assertEquals("b", HostSyntax.attr(Map.of("mc-if", "b"), "data-if"));
+            assertNull(HostSyntax.attr(Map.of("class", "x"), "data-if"));
+        });
     }
 
     @Test
@@ -51,24 +59,17 @@ class HostSyntaxTest {
             assertEquals("data-if", HostSyntax.canonicalOf("x-when"));
             assertEquals("v", HostSyntax.attr(Map.of("x-when", "v"), "data-if"));
             assertTrue(HostSyntax.isMarkdownTag("x-md"));
-            assertEquals("data-if", HostSyntax.canonicalOf("mc-if"), "SPI の宣言は追加の上にも残る");
+            assertEquals("mc-if", HostSyntax.canonicalOf("mc-if"), "この文脈に入れていない別名は効かない");
         });
         assertEquals("x-when", HostSyntax.canonicalOf("x-when"), "global には効かない");
         assertFalse(HostSyntax.isMarkdownTag("x-md"));
         assertThrows(IllegalArgumentException.class, () -> HostServices.DEFAULTS.withMarkdownTag(""));
-        assertThrows(IllegalStateException.class, () -> HostServices.DEFAULTS.withAttributeAlias("a", "a"));
-    }
-
-    @Test
-    void providerDefaultsAreEmpty() {
-        HostElementProvider none = new HostElementProvider() {};
-        assertEquals(Map.of(), none.attributeAliases());
-        assertEquals(Set.of(), none.markdownTags());
+        assertThrows(IllegalArgumentException.class, () -> HostServices.DEFAULTS.withAttributeAlias("a", "a"));
     }
 
     @Test
     void hostMarkdownTagIsExpandedAndUnregisteredIsNot() {
-        String out = MarkdownParser.processDocumentOrBlocks("<div><mc-markdown class=\"k\"># Hi</mc-markdown></div>");
+        String out = McTestHostElements.call(() -> MarkdownParser.processDocumentOrBlocks("<div><mc-markdown class=\"k\"># Hi</mc-markdown></div>"));
         assertTrue(out.contains("<h1"), out);
         assertTrue(out.contains("<article"), out);
         assertFalse(out.contains("mc-markdown"), out);
@@ -92,8 +93,8 @@ class HostSyntaxTest {
         Map<String, String> v = Map.of("ready", "true", "off", "false");
         assertTrue(hiddenAfterSync("data-if", "off", v), "data-if が偽なら隠れる（前提）");
         assertFalse(hiddenAfterSync("data-if", "ready", v));
-        assertTrue(hiddenAfterSync("mc-if", "off", v), "別名も同じに隠す");
-        assertFalse(hiddenAfterSync("mc-if", "ready", v));
+        assertTrue(McTestHostElements.call(() -> hiddenAfterSync("mc-if", "off", v)), "別名も同じに隠す");
+        assertFalse(McTestHostElements.call(() -> hiddenAfterSync("mc-if", "ready", v)));
         assertFalse(hiddenAfterSync("x-when", "off", v), "未登録の名前は指令ではない");
         withContext(h -> h.withAttributeAlias("x-when", "data-if"), () -> assertTrue(hiddenAfterSync("x-when", "off", v), "文脈に足した別名も効く"));
     }
@@ -101,7 +102,7 @@ class HostSyntaxTest {
     @Test
     void aliasDependenciesAreIndexedLikeCanonicalOnes() {
         var root = io.github.bulixengine.core.dom.parser.HtmlParser.parse("<div><p mc-if=\"ready\">x</p><p mc-for=\"it in rows\">y</p></div>");
-        Set<String> deps = new TemplateDeps().index(root);
+        Set<String> deps = McTestHostElements.call(() -> new TemplateDeps().index(root));
         assertTrue(deps.contains("ready"), deps.toString());
         assertTrue(deps.contains("rows"), deps.toString());
     }
@@ -111,7 +112,7 @@ class HostSyntaxTest {
         for (String f : new String[] {"dom/Bindings.java", "dom/parser/MarkdownParser.java", "dom/node/HostSyntax.java"}) {
             String s = Files.readString(CORE.resolve(f));
             for (String t : new String[] {"\"mc-if\"", "\"mc-for\"", "\"mc-markdown\""}) {
-                assertFalse(s.contains(t), f + " が " + t + " を直書きしている（HostElementProvider 経由にする）");
+                assertFalse(s.contains(t), f + " が " + t + " を直書きしている（文脈の語彙で入れる）");
             }
         }
     }
