@@ -6,6 +6,7 @@ import io.github.bulixengine.platform.window.WindowEvents;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.core.paint.ExcludedNodes;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.PreparedFrame;
 import io.github.bulixengine.core.paint.RenderBackend;
@@ -136,9 +137,8 @@ public final class StandaloneHost implements AutoCloseable {
     private volatile boolean closing;
 
     // ---- 描画の側（描画のスレッドだけが読み書きする） ----
-    /** 前に描いたフレームの値（確定したフレームが同じ実体で、その補間も止まっていれば描かない）と、それを描いた時刻。 */
-    private RenderFrame lastDrawn;
-    private long lastDrawnAt;
+    /** ビューの描画器が前に描いたもの（追加の出力はそれぞれ自分の {@link DrawTarget} を持つ。M6f-7B）。 */
+    private final DrawTarget mainTarget = new DrawTarget();
     /** 前に描いたフレームのシーンの根と、そのシーンの補間（{@code @keyframes}・層の命令の補間）を描き続ける終わりの時刻（M3f-7）。 */
     private Object drawnSceneRoot;
     private long drawnUntil;
@@ -147,8 +147,29 @@ public final class StandaloneHost implements AutoCloseable {
     private int seenImages = -1;
     /** 確定したフレームがまだ無いときに描く、地の色だけのフレーム。 */
     private final RenderFrame blank = RenderFrame.empty(0L);
-    /** 外の事情（画像の取得・書体）で、同じフレームでも描き直す。 */
-    private final AtomicBoolean drawRedraw = new AtomicBoolean();
+    /** 外の事情（画像の取得・書体）で同じフレームでも描き直す求めの回数（描画先ごとに見た回数と比べる。M6f-7B）。 */
+    private final java.util.concurrent.atomic.AtomicLong redraws = new java.util.concurrent.atomic.AtomicLong();
+
+    /**
+     * 1 つの描画先が前に描いたもの（描画のスレッドだけが読み書きする。M6f-7B）: フレームの値（確定したフレームが同じ実体で、その補間も止まって
+     * いれば描かない）・描いた時刻・除いた要素（変われば同じフレームでも描き直す）・見た描き直しの求めの回数。
+     */
+    static final class DrawTarget {
+        private RenderFrame frame;
+        private long at;
+        private ExcludedNodes exclude;
+        private long redraws;
+        private long fonts;
+    }
+
+    /** ホストが書体の中身を差し替えた回数（公開の {@code invalidate().fonts()}。描画先ごとに見た回数と比べ、違えば全面を描き直す。M6f-7B）。 */
+    private final java.util.concurrent.atomic.AtomicLong fontSwaps = new java.util.concurrent.atomic.AtomicLong();
+
+    /** ホストが書体の中身を差し替えた（同じ名前で字形が変わる）: 測り直して組み直し、全ての描画先が次に全面を描き直す。 */
+    void hostFontsChanged() {
+        fontSwaps.incrementAndGet();
+        fontsChanged();
+    }
 
     /** HTML なしで空の文書（{@code <html><head/><body/>}）から始める。 */
     public StandaloneHost(int width, int height) {
@@ -315,7 +336,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 書体の登録が変わった（{@code @font-face} の取得完了など）。文字の幅が変わりうるので測り直して再レイアウトする。 */
     public void fontsChanged() {
-        drawRedraw.set(true);
+        redraws.incrementAndGet();
         loop.post(() -> {
             ui.markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
             redraw = true;
@@ -324,13 +345,13 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 確定したフレームを組み直さずに描き直す（描画の側だけ。外のテクスチャの中身が変わった。公開の {@code invalidate().paint}。M6f-4B）。 */
     void repaint() {
-        drawRedraw.set(true);
+        redraws.incrementAndGet();
         wake();
     }
 
     /** 外の事情（画像の取得完了など）で描き直したいとき。 */
     public void invalidate() {
-        drawRedraw.set(true);
+        redraws.incrementAndGet();
         loop.post(() -> redraw = true);
     }
 
@@ -439,7 +460,8 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 描画の側にフレームが要るか（まだ描いていない確定したフレーム・外の事情の描き直し・補間・画像の到着と画像のアニメーション）。 */
     private boolean drawSideNeedsFrame() {
-        if (ui.committedFrame() != lastDrawn || drawRedraw.get() || (lastDrawn != null && movingAt(lastDrawn, lastDrawnAt))) return true;
+        DrawTarget m = mainTarget;
+        if (ui.committedFrame() != m.frame || redraws.get() != m.redraws || (m.frame != null && movingAt(m.frame, m.at))) return true;
         ImageProvider.Web web = webImages;
         return web != null && (web.fetcher().completedCount() != seenImages || web.hasAnimation());
     }
@@ -601,7 +623,7 @@ public final class StandaloneHost implements AutoCloseable {
      * @return 描いたか
      */
     public boolean draw(RenderBackend backend, long nowMs, boolean force) {
-        return drawFrame(backend, latestFrame(), nowMs, force) != null;
+        return drawFrame(backend, latestFrame(), null, nowMs, force) != null;
     }
 
     /** 論理の側が最後に確定したフレーム（まだ無ければ地の色だけのフレーム）。描画の側が描くもの。 */
@@ -611,16 +633,25 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 確定したフレーム {@code f} を時刻 {@code nowMs} で描く（{@link #draw} と公開の {@code View#render} の 1 つの経路。M6f-4）。描いたら描いた
-     * 準備（描いた時刻の値 {@link PreparedFrame#frame} と描き直した範囲）、描かなかったら null。
+     * 確定したフレーム {@code f} を、要素 {@code exclude} の塗りを除いて（null なら除かない。公開の {@code View#render} の引数。M6f-7B）時刻
+     * {@code nowMs} で描く（{@link #draw} と公開の {@code View#render} の 1 つの経路。M6f-4）。描いたら描いた準備（描いた時刻の値
+     * {@link PreparedFrame#frame} と描き直した範囲）、描かなかったら null。
      */
-    PreparedFrame drawFrame(RenderBackend backend, RenderFrame f, long nowMs, boolean force) {
-        boolean again = drawRedraw.getAndSet(false);
+    PreparedFrame drawFrame(RenderBackend backend, RenderFrame f, ExcludedNodes exclude, long nowMs, boolean force) {
+        return drawFrame(backend, mainTarget, f, exclude, nowMs, force);
+    }
+
+    /** {@link #drawFrame} を描画先 {@code target}（ビューの描画器か追加の出力。M6f-7B）へ。描いたフレームの写しはビューの描画器の分だけ残す。 */
+    PreparedFrame drawFrame(RenderBackend backend, DrawTarget target, RenderFrame f, ExcludedNodes exclude, long nowMs, boolean force) {
+        long seen = redraws.get(), swaps = fontSwaps.get();
+        boolean again = seen != target.redraws;
+        if (swaps != target.fonts) backend.invalidate(); // 字形が変わった: この描画先は全面を描き直す
         long at = Math.max(nowMs, f.nowMs());
-        if (f != lastDrawn) noteScene(f);
-        boolean moving = f == lastDrawn && at != lastDrawnAt && (movingAt(f, lastDrawnAt) || movingAt(f, at));
-        if (f == lastDrawn && !force && !again && !moving) return null;
-        RenderFrame shown = f.at(at); // 描く時刻の値（変形の木もこの時刻。当たり判定とカーソルが読む。M9-4 ⑥）
+        if (f != target.frame) noteScene(f);
+        boolean moving = f == target.frame && at != target.at && (movingAt(f, target.at) || movingAt(f, at));
+        boolean sameExclude = java.util.Objects.equals(exclude, target.exclude);
+        if (f == target.frame && sameExclude && !force && !again && !moving) return null;
+        RenderFrame shown = f.at(at).withExclude(exclude); // 描く時刻の値（変形の木もこの時刻。当たり判定とカーソルが読む。M9-4 ⑥）
         var profiler = ui.profiler();
         long t0 = profiler.begin(io.github.bulixengine.core.diag.PipelineStage.PAINT); // 描画器の準備と描画（ビューの計測器。M6f-4C）
         PreparedFrame prepared;
@@ -630,9 +661,12 @@ public final class StandaloneHost implements AutoCloseable {
         } finally {
             profiler.end(io.github.bulixengine.core.diag.PipelineStage.PAINT, t0);
         }
-        ui.noteDrawn(shown);
-        lastDrawn = f;
-        lastDrawnAt = at;
+        if (target == mainTarget) ui.noteDrawn(shown);
+        target.frame = f;
+        target.at = at;
+        target.exclude = exclude;
+        target.redraws = seen;
+        target.fonts = swaps;
         return prepared;
     }
 

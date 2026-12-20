@@ -111,9 +111,10 @@ public final class V3HeapBreakdownMain {
      */
     private static long releaseStages(StandaloneHost view, Map<String, Long> stages, long prev) throws Exception {
         EngineView ui = view.ui();
-        // 1. 表示リストとその索引（ビューと窓が持つ出力）。committed は確定したフレーム（シーン・動的状態。M3f-6）、lastDrawn は描画の側が
-        //    前に描いたフレーム、cachedDynRoot は動的状態を作った根の層の覚え、cachedTransform はシーンの層を指す変形の木（M3d-7）
-        set(view, "lastDrawn", null);
+        // 1. 表示リストとその索引（ビューと窓が持つ出力）。committed は確定したフレーム（シーン・動的状態。M3f-6）、mainTarget.frame は描画の
+        //    側が前に描いたフレーム（描画先ごとの DrawTarget。M6f-7B）、cachedDynRoot は動的状態を作った根の層の覚え、cachedTransform はシーンの
+        //    層を指す変形の木（M3d-7）
+        set(get(view, "mainTarget"), "frame", null);
         set(view, "lastSceneRoot", null); // 補間の時刻を求め直すための前回の根の層（シーンを生かす）
         for (String f : new String[]{"cachedDynState", "cachedDynRoot", "cachedTransform", "committed"}) {
             set(ui, f, defaultFor(ui, f));

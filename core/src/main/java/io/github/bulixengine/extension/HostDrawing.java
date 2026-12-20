@@ -21,7 +21,18 @@ public sealed interface HostDrawing permits HostDrawing.Pixels, HostDrawing.Text
      * 何も描かない。テクスチャは描画が終わるまで貸したままにし、上書き・解放しない。
      */
     static HostDrawing texture(long handle, int width, int height) {
-        return new Texture(handle, width, height);
+        return new Texture(handle, width, height, 0L);
+    }
+
+    /**
+     * {@link #texture(long, int, int)} と同じく、ホストが自分の描画の文脈でこのフレームに描いたテクスチャを貼る。エンジンはテクスチャを
+     * 読む前に GPU の側で同期 {@code fence}（GL は {@code glFenceSync} の {@code GLsync}）を待つ（CPU は止めない）。同期はホストが持ち、
+     * このフレームの {@code View#render}・{@code frame} から戻った後に消してよい（エンジンは次のフレームでは待たない）。Vulkan はホストと同じ
+     * キューに出すので同期は要らない（0）。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    static HostDrawing texture(long handle, int width, int height, long fence) {
+        return new Texture(handle, width, height, fence);
     }
 
     /** 画素。 */
@@ -31,8 +42,8 @@ public sealed interface HostDrawing permits HostDrawing.Pixels, HostDrawing.Text
         }
     }
 
-    /** GPU のテクスチャ。 */
-    record Texture(long handle, int width, int height) implements HostDrawing {
+    /** GPU のテクスチャ（{@code fence} は待つ同期。無ければ 0）。 */
+    record Texture(long handle, int width, int height, long fence) implements HostDrawing {
         public Texture {
             if (handle <= 0 || width <= 0 || height <= 0) throw new IllegalArgumentException("テクスチャの持ち手と大きさは正の値");
         }

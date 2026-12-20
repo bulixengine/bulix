@@ -7,8 +7,10 @@ import org.jetbrains.annotations.ApiStatus;
  * これの上に描いて、結果を {@code View#texture()} でコピーなしに返す。ハンドルは描画 API のネイティブ値（{@code long}）で、
  * ホストが所有し続ける（エンジンは破棄しない。面を閉じた後も使える）。
  *
- * <p>共通の約束: ①エンジンの描画（{@code View#frame}・{@code close}）は、ホストの描画スレッドから呼ぶ。②結果のテクスチャは、
- * 次の {@code frame} までホストが読んでよい。</p>
+ * <p>共通の約束: ①エンジンの描画（{@code View#frame}・{@code View#render}・{@code close}）は、ホストの描画スレッドから呼ぶ。
+ * ②描画から戻れば、結果のテクスチャをホストの文脈で読んでよい（GL はエンジンがホストの文脈に GPU の側で描き終えるのを待たせる。CPU は
+ * 止めない。Vulkan は同じキューに後から出した命令が順に読む）。読んでよいのは次の描画まで。③ホストが描いたテクスチャを要素の中身として
+ * 渡すときは、ホストの描き終わりの同期を {@code HostDrawing#texture(long, int, int, long)} で添える。</p>
  */
 @ApiStatus.AvailableSince("1.0")
 public sealed interface HostGpu permits HostGpu.OpenGl, HostGpu.Vulkan {

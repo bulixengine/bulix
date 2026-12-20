@@ -161,6 +161,12 @@ final class ViewInputPort implements ViewInput, Invalidation {
         }));
     }
 
+    @Override
+    public void fonts() {
+        if (closed.get()) return;
+        view.hostFontsChanged();
+    }
+
     /** このビューのハンドルか（他のビューのものは {@link IllegalArgumentException}。前の世代・外した要素は黙って何もしない）。 */
     private void mine(ElementHandle element) {
         Objects.requireNonNull(element, "element");

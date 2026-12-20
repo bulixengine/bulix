@@ -81,7 +81,7 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
      * 作り、項目ごとに引く。
      */
     public java.util.function.Predicate<PaintItem> excluded() {
-        return exclude == null || scene == null ? null : exclude.itemsIn(scene.scene());
+        return exclude == null || scene == null ? null : exclude.items();
     }
 
     /** 描くものが無いか（シーンも重ね描きも無い）。 */

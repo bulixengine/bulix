@@ -335,6 +335,11 @@ final class GpuCanvas implements GpuSink {
         return true;
     }
 
+    @Override
+    public void waitForHost(long fence) {
+        gpu.surface().waitForHost(fence);
+    }
+
     private GpuTexture wrapExternalCached(long handle, int w, int h) {
         GpuTexture t = externalTexCache.get(handle);
         if (t != null && t.width() == w && t.height() == h) return t;

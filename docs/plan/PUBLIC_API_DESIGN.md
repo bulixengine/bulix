@@ -519,19 +519,19 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 
 ### M6f-7B　MOD の画面のための公開の口
 
-7A の後に MOD の画面のセッション（約 30 ファイル。MOD の台帳の約 40 行）を調べた（2026-12-20）。大半は 4A〜4C・5C の口（`stepLogic`・`render`・`input().dispatch`・`FrameSnapshot#hitTest`・`Inspector`・`ElementRenderer`）へそのまま移せる。公開の口の無い次の 9 つを、この段で足すか MOD の側で済ませる（方針は案。実装の前に確かめる）。
+7A の後に MOD の画面のセッション（約 30 ファイル。MOD の台帳の約 40 行）を調べた（2026-12-20）。大半は 4A〜4C・5C の口（`stepLogic`・`render`・`input().dispatch`・`FrameSnapshot#hitTest`・`Inspector`・`ElementRenderer`）へそのまま移せる。公開の口の無い次の 9 つのうち 5 つの口をこの段で足し、4 つは今の口で足りると決めた（**済み 2026-12-20**。試験は `ViewRenderHiddenTest`・`ViewOutputTest`・`ExtensionRenderersGpuTest`・`SharedContextBackendTest`）。
 
-| 足りないもの（MOD の今の使い方） | 方針 |
+| 足りないもの（MOD の今の使い方） | 決めた形 |
 | --- | --- |
-| フレームごとの除外（HUD の `data-mount-entity`。`ExcludedNodes`） | `render` の引数で要素のハンドルの集まりを描かない。独自の CSS・属性は足さない（決定 CH） |
-| フレームごとの重ね描き（ゴーストアイテム。`OverlayOps`） | エンジンの重ね描きをやめ、MOD が Minecraft の描画でテクスチャの上に描く（新しい口は足さない） |
-| GPU の同期（ホストのフェンスを待つ・描き終わる前にテクスチャを読まない） | 「`render` が戻ればテクスチャをホストの文脈で読める」を契約にし、ホストのテクスチャを渡す口がフェンスを受ける |
-| 1 つのセッションを別の DPR の面に映す（GUI と世界のブロック） | 確定したフレームを別の DPR の追加の出力にも描く口。寸法が違う面は別の `View` |
+| フレームごとの除外（HUD の `data-mount-entity`。`ExcludedNodes`） | `View#render(frame, drawTimeMs, hidden)` の 3 つ目の引数に要素のハンドルの集まりを渡す。その要素が自分で塗るもの（背景・枠線・影・文字・置換要素の中身）を描かず、子・兄弟・レイアウト・当たりは変えない。同じ指定なら描き直さず、変われば全面。前の文書のハンドルは無視、他のビューのハンドルは例外。エンジンの内部の `ExcludedNodes` も属性の名前から節の番号の集まりにした（MOD の HUD はシーンが変わったときだけ印の要素を集める）。独自の CSS・属性は足さない（決定 CH） |
+| フレームごとの重ね描き（ゴーストアイテム。`OverlayOps`） | エンジンの重ね描きをやめ、MOD が Minecraft の描画でテクスチャの上に描く（新しい口は足さない。7C で移す） |
+| GPU の同期（ホストのフェンスを待つ・描き終わる前にテクスチャを読まない） | ①ホストの GL の文脈と共有するビューは「`render`・`frame` から戻ればホストの文脈で色のテクスチャを読める」（エンジンが GPU の側で待たせる。CPU は止めない。Vulkan は同じキューで順に読む）。②ホストが描いたテクスチャは `HostDrawing.texture(handle, w, h, fence)` で同期を添え、エンジンは貼る前に GPU の側で待つ（そのフレームだけ。ホストは描画から戻れば同期を消してよい）。`HostGpu` の約束に書いた |
+| 1 つのセッションを別の DPR の面に映す（GUI と世界のブロック） | `View#openOutput(dpr)` → `ViewOutput`（`render`・`texture`・`pixels`・`close`）。大きさはビューに従い、描き直しの要否は出力ごとに比べる。`frames().drawn()` と当たりはビューの描画器の分だけ。寸法が違う面は別の `View` |
 | 切り出した部分木の板（HUD の `FrameRender.subtree`） | 板ごとに小さな `View`（新しい口は足さない） |
 | 論理のスレッドを複数のセッションで共有する（`LogicLoop` の共有の executor） | 呼び手の方式のまま、MOD が自前の共有スレッドから順に `stepLogic` を呼ぶ（新しい口は足さない） |
 | 全ての面の時間を 1 つの計測器で見る（共有の `StageProfiler`・ホストの段） | 各ビューの `Inspector#stages` を MOD が合算し、MOD 固有の段は MOD が持つ（新しい口は足さない） |
-| 書体・外部の資源が変わったときの全体の組み直し | 既存の `invalidate` の種類で足りるか確かめ、足りなければ種類を足す |
-| 当たりの細かい種類（`textarea`・`input`・`range`・`select`、リスナーの有無）・描画側の列挙と id での引き | `HitResult` から要素のハンドルを取り、論理の側で HTML の型（`HTMLInputElement#getType` ほか）と `querySelectorAll` を見て、`drawn().bounds(handle)` で引く |
+| 書体・外部の資源が変わったときの全体の組み直し | `invalidate().fonts()` を足した（ホストが同じ名前の書体の中身を差し替えた: 全ての文字を測り直し、ビューと追加の出力の全てが全面を描き直す）。資源（テンプレート・画像）の差し替えは `view.load` と `invalidate().paint/layout` で足りる |
+| 当たりの細かい種類（`textarea`・`input`・`range`・`select`、リスナーの有無）・描画側の列挙と id での引き | `HitResult` から要素のハンドルを取り、論理の側で HTML の型（`HTMLInputElement#getType` ほか）と `querySelectorAll` を見て、`drawn().bounds(handle)` で引く（新しい口は足さない） |
 
 ホストが字形を描く文字列（`MinecraftHostTextures` の `text`）は要素でないので `ElementRenderer` では扱えず、7D の書体の契約で扱う。Minecraft に固有のもの（GL の転写・ミップマップ・GUI の倍率からの DPR・世界の面の間引き・面の追い出し・アイテムと実体の絵・クリップボード・音・パケット・F12 の札・JEI/EMI の橋）は MOD に残す。
 

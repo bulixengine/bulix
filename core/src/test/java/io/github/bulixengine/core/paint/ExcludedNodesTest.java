@@ -25,7 +25,6 @@ import org.junit.jupiter.api.Test;
  */
 class ExcludedNodesTest {
     private static final int W = 200, H = 120;
-    private static final ExcludedNodes MOUNTED = new ExcludedNodes("data-mount-entity");
     private static final String HTML = "<style>body{margin:0}div{position:absolute}"
             + "#m{left:10px;top:10px;width:80px;height:60px;background:#f00}"
             + "#c{left:20px;top:20px;width:20px;height:20px;background:#0f0}"
@@ -39,6 +38,11 @@ class ExcludedNodesTest {
         }
     }
 
+    /** {@code #m}（エンティティの上に描く要素）の節だけを除く値（呼ぶたびに新しい実体。値で比べる）。 */
+    private static ExcludedNodes mounted(StandaloneHost v) {
+        return ExcludedNodes.of(((io.github.bulixengine.core.dom.node.HtmlNode) v.document().getElementById("m")).nodeId());
+    }
+
     private static int rgb(SoftwareRenderBackend b, int x, int y) {
         return b.pixmap().get(x, y) & 0xFFFFFF;
     }
@@ -47,14 +51,15 @@ class ExcludedNodesTest {
     void excludedNodesPaintNothingOfTheirOwnButKeepTheirDescendantsAndSiblings() {
         try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
+            ExcludedNodes hidden = mounted(v);
             v.frame(1000, b, true);
             assertEquals(0xFF0000, rgb(b, 15, 15), "除かなければ赤い背景");
             EngineView ui = v.ui();
-            b.render(ui.renderFrame(null, MOUNTED, 1016));
+            b.render(ui.renderFrame(null, hidden, 1016));
             assertEquals(b.pixmap().get(195, 115), b.pixmap().get(15, 15), "除いた節の背景は描かない（何も無い所と同じ色）");
             assertEquals(0x00FF00, rgb(b, 10 + 20 + 5, 10 + 20 + 5), "除いた節の子は描き、親の原点の上に置く");
             assertEquals(0x0000FF, rgb(b, 130, 20), "兄弟は描く");
-            assertTrue(new ExcludedNodes("data-mount-entity").equals(MOUNTED), "値で比べる");
+            assertTrue(mounted(v).equals(hidden), "値で比べる");
         }
     }
 
@@ -62,18 +67,19 @@ class ExcludedNodesTest {
     void framesWithExclusionKeepTheSceneSoStaticFramesSkipAndChangesRepaintOnlyTheirRange() {
         try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
+            ExcludedNodes hidden = mounted(v);
             EngineView ui = v.ui();
             v.frame(1000, b, true);
-            RenderFrame first = ui.renderFrame(null, MOUNTED, 1016);
+            RenderFrame first = ui.renderFrame(null, hidden, 1016);
             assertNotNull(first.scene(), "除いてもフレームの値はシーンを持つ（絞った列と違い、前のフレームと比べられる）");
             b.render(first); // 除く節が変わったので全面
-            PreparedFrame still = b.prepare(ui.renderFrame(null, new ExcludedNodes("data-mount-entity"), 1032));
+            PreparedFrame still = b.prepare(ui.renderFrame(null, mounted(v), 1032));
             assertFalse(still.needsRepaint(), "同じ値の除く節で何も変わらなければ描き直しは要らない");
             b.render(still);
 
             ui.edits().hover("s");
             ui.flushInvalidation();
-            RenderFrame hovered = ui.renderFrame(null, MOUNTED, 1048);
+            RenderFrame hovered = ui.renderFrame(null, hidden, 1048);
             long partial = b.partialFrames();
             b.render(hovered);
             assertEquals(partial + 1, b.partialFrames(), "兄弟の色の変化は範囲だけ描き直す");
@@ -86,9 +92,10 @@ class ExcludedNodesTest {
     void changingTheExclusionRepaintsInFull() {
         try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
+            ExcludedNodes hidden = mounted(v);
             EngineView ui = v.ui();
             v.frame(1000, b, true);
-            b.render(ui.renderFrame(null, MOUNTED, 1016));
+            b.render(ui.renderFrame(null, hidden, 1016));
             PreparedFrame back = b.prepare(ui.renderFrame(null, null, 1032));
             assertTrue(back.needsRepaint(), "除く節をやめたら描き直す");
             assertNotNull(back.damage());
@@ -97,7 +104,7 @@ class ExcludedNodesTest {
             b.render(back);
             assertEquals(partial, b.partialFrames());
             assertEquals(0xFF0000, rgb(b, 15, 15), "除くのをやめた節の背景を描く");
-            assertNotEquals(MOUNTED, new ExcludedNodes("data-other"));
+            assertNotEquals(hidden, ExcludedNodes.of(9999));
         }
     }
 }
