@@ -513,3 +513,4 @@ M6f-7D | IdleWakeTest#theDocumentWindowTimersWorkWithoutAnEngineSurface | 単体
 M6f-3G | BlocksDemoTest#blocksAreCopiedReorderedAndDeletedByDragging | ブロックの見本で、並べたブロックをパレット（ごみ箱）へ落として消すと、外した要素には dragend が来ない（ブラウザと同じ）ため「持ち上げ中」の記録が残り、次のパレットからの写しのドラッグを move と判じて受けず、ブロックを置けなくなった（実機で見つけた）。消すとき・新しいドラッグを始めるときに記録を捨てる
 M6f-7D | ClientApiScreenRebindTest#listenersWiredAfterOpenSurviveTheScreenBindingTheSamePage | クライアント API の open で開いた頁へ Java でつないだリスナーが、続く画面の init（同じ HTML での結び直し）で頁ごと読み直されて消えた（ブロックの見本をゲームの中で開いて見つけた）。セッションが自分で読んだ HTML を覚え、同じ頁への結び直しは大きさだけを渡す
 M6f-3G | SessionFileDropTest#filesDroppedOnTheWindowReachTheZoneUnderTheMouse | Minecraft の窓へ OS から落としたファイル（Screen#onFilesDrop）が頁へ届かず、ゲームの中では外からのドロップを受けられなかった。画面がマウスの位置で dragenter・dragover・drop をエンジンへ渡す
+M6f-3H | ElementLanguageFontTest#dynamicLanguageChangesMatchFreshBuild | InvalidationSets が :lang() セレクタに対して lang だけを登録し xml:lang を登録していなかったため、xml:lang 属性を変更しても増分更新で子孫の :lang() 規則が再スタイルされなかった。lang と同じ範囲を xml:lang にも登録する

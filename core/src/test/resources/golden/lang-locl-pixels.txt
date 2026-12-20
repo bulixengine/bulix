@@ -1,0 +1,6 @@
+# ElementLanguageFontTest (M6f-3H): lang-locl-test.ttf による OS 非依存の画素ハッシュ
+ja	c4a2e62d26386d24
+zh-Hans	636c5017fbdcc9e8
+zh-Hant	5cf17671e362687c
+ko	7fb5a9deb632d207
+empty	b95227cae4689206
