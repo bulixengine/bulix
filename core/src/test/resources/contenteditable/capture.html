@@ -1,0 +1,119 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>contenteditable Chrome reference capture (M6f-3E)</title>
+<style>
+  body { margin: 0; font: 16px/1.4 sans-serif; }
+  #host { padding: 8px; outline: none; }
+</style>
+<div id="mount"></div>
+<script>
+window.__ce = (() => {
+  let host = null;
+  let events = [];
+
+  function nodePath(node) {
+    if (!node) return 'null';
+    if (node === host) return '.';
+    const parts = [];
+    let cur = node;
+    while (cur && cur !== host) {
+      const parent = cur.parentNode;
+      if (!parent) return 'detached';
+      parts.push(Array.prototype.indexOf.call(parent.childNodes, cur));
+      cur = parent;
+    }
+    return parts.reverse().join('/');
+  }
+
+  function resolvePath(path) {
+    if (!path || path === '.') return host;
+    let cur = host;
+    for (const seg of path.split('/')) {
+      cur = cur.childNodes[Number(seg)];
+      if (!cur) throw new Error('bad path ' + path + ' in ' + host.innerHTML);
+    }
+    return cur;
+  }
+
+  function fmtSel() {
+    const s = window.getSelection();
+    if (!s || s.rangeCount === 0) return 'none';
+    return `${nodePath(s.anchorNode)}:${s.anchorOffset}->${nodePath(s.focusNode)}:${s.focusOffset}`;
+  }
+
+  function fmtRanges(list) {
+    if (!list || list.length === 0) return '';
+    return '[' + list.map(r =>
+      `${nodePath(r.startContainer)}:${r.startOffset}-${nodePath(r.endContainer)}:${r.endOffset}`
+    ).join(',') + ']';
+  }
+
+  function recordEvent(ev) {
+    if (ev.type === 'beforeinput' || ev.type === 'input') {
+      const ranges = ev.getTargetRanges ? ev.getTargetRanges() : [];
+      events.push({
+        type: ev.type,
+        inputType: ev.inputType || '',
+        data: ev.data === null ? null : String(ev.data),
+        isComposing: !!ev.isComposing,
+        cancelable: !!ev.cancelable,
+        targetRanges: fmtRanges(ranges),
+      });
+    } else if (ev.type.startsWith('composition')) {
+      events.push({
+        type: ev.type,
+        data: ev.data === null ? null : String(ev.data),
+      });
+    }
+  }
+
+  function setup(mode, html, anchorPath, anchorOffset, focusPath, focusOffset, preventBeforeInput) {
+    const mount = document.getElementById('mount');
+    mount.innerHTML = '';
+    host = document.createElement('div');
+    host.id = 'host';
+    host.setAttribute('contenteditable', mode);
+    host.innerHTML = html;
+    mount.appendChild(host);
+    events = [];
+
+    for (const t of ['beforeinput', 'input', 'compositionstart', 'compositionupdate', 'compositionend']) {
+      host.addEventListener(t, ev => {
+        recordEvent(ev);
+        if (preventBeforeInput && ev.type === 'beforeinput') ev.preventDefault();
+      });
+    }
+
+    host.focus();
+    const s = window.getSelection();
+    const aNode = resolvePath(anchorPath);
+    const fNode = resolvePath(focusPath);
+    s.setBaseAndExtent(aNode, anchorOffset, fNode, focusOffset);
+    return { html: host.innerHTML, sel: fmtSel() };
+  }
+
+  function snapshot() {
+    return { html: host.innerHTML, sel: fmtSel(), events: events.slice() };
+  }
+
+  function probeNesting() {
+    const mount = document.getElementById('mount');
+    mount.innerHTML =
+      '<div id="outer" contenteditable="true">a' +
+      '<div id="innerTrue" contenteditable="true">b</div>' +
+      '<div id="island" contenteditable="false">c' +
+      '<span id="innerInFalse" contenteditable="true">d</span>' +
+      '<span id="plainInFalse">e</span></div>' +
+      '<div id="plain" contenteditable="plaintext-only">f<span id="childPlain">g</span></div>' +
+      '<div id="invalid" contenteditable="bogus">h</div>' +
+      '</div>';
+    const ids = ['outer', 'innerTrue', 'island', 'innerInFalse', 'plainInFalse', 'plain', 'childPlain', 'invalid'];
+    return ids.map(id => {
+      const el = document.getElementById(id);
+      return `${id}: ce=${JSON.stringify(el.contentEditable)} is=${el.isContentEditable} tabIndex=${el.tabIndex}`;
+    });
+  }
+
+  return { setup, snapshot, probeNesting };
+})();
+</script>
