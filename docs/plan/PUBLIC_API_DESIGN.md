@@ -2,7 +2,7 @@
 
 2026-12-19　[本編の決定 DQ](ENGINE_REARCHITECTURE_PLAN.md#m6f) の実装契約。以下の型とコードは実装後の目標。進捗は [本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#roadmap)、公開条件は [§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga) だけで管理する。
 
-[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3)（[3D](#m6f-3d)・[3E](#m6f-3e)・[3F](#m6f-3f)・[3G](#m6f-3g)・[3H](#m6f-3h)） ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7)（[7A](#m6f-7a)） ｜ [8 互換性](#m6f-8)
+[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3)（[3D](#m6f-3d)・[3E](#m6f-3e)・[3F](#m6f-3f)・[3G](#m6f-3g)・[3H](#m6f-3h)） ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7)（[7A](#m6f-7a)・[7B](#m6f-7b)） ｜ [8 互換性](#m6f-8)
 
 **利用例**　同じエンジン上で、通常の HTML と、ホストの独自要素を含む文書を開く。下例は呼び手が論理処理と描画を駆動する方式。時刻は両面で同じ単調時計のミリ秒を渡す。
 
@@ -483,7 +483,7 @@ var mount = render(
 
 M6f-1 で割り当てた移行先を各段で実装し、この段で残りを閉じる。テスト時の便宜のために内部型をそのまま公開しない。
 
-1 回で閉じるには大きいので 4 つに分ける（2026-12-20）。**7A** 装置の契約 `platform` を開き、公式のモジュール（`core-gl`・`core-lwjgl`・`core-vulkan`・`core-desktop`）を公開の面だけで書く（下の表の最後の行）。**7B** MOD の画面のセッションを `View` にする（寸法・描画先・入力・当たり・重ね描き。表の 2・3 行目。ゲームの中で確かめる）。**7C** MOD の文書・束縛・サーバーの木・資源（テンプレート・Signals・振る舞い・書体・動画・通信。表の 1・4 行目）。**7D** 明示の JPMS（`host.EnginePlatform`・`inspect.InspectableView` の内部の行を外し、`:core` の試験のうち GL のパッケージのものを `core-gl` へ移す）と配布候補の判定（下の完了条件 1〜4）。
+1 回で閉じるには大きいので 5 つに分ける（2026-12-20。7A の後に MOD の画面を調べ、公開の口の無いものを 7B に分けた）。**7A** 装置の契約 `platform` を開き、公式のモジュール（`core-gl`・`core-lwjgl`・`core-vulkan`・`core-desktop`）を公開の面だけで書く（下の表の最後の行）。**[7B](#m6f-7b)** MOD の画面を `View` に移すために足りない公開の口を core に足し、core の試験で固定する。**7C** MOD の画面のセッションを `View` にする（寸法・描画先・入力・当たり・重ね描き。表の 2・3 行目。MOD 自身の公開の型〈`AbstractEnderScreen` ほか〉の `SceneHit`・`EngineView` を `HitResult`・`View` に替える。ゲームの中で確かめる）。**7D** MOD の文書・束縛・サーバーの木・資源（テンプレート・Signals・振る舞い・書体〈ホストが字形を描く文字列を含む〉・動画・通信。表の 1・4 行目）。**7E** 明示の JPMS（`host.EnginePlatform`・`inspect.InspectableView` の内部の行を外し、`:core` の試験のうち GL のパッケージのものを `core-gl` へ移す）と配布候補の判定（下の完了条件 1〜4）。
 
 | 利用者・現行の参照例 | 移行先と試験 |
 | --- | --- |
@@ -513,7 +513,27 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 - **公式のモジュール**　パッケージを `io.github.bulixengine.gl`・`lwjgl`（旧 `core.paint.gl.lwjgl` と `common.glfw`）・`vulkan` にし、4 つのモジュールの本体からエンジンの内部（`core.*`・`common.*`）の参照を 0 にした（`OfficialModulesUsePublicFacesTest`。注釈と文字列を除き、import・完全修飾名・static import・パッケージ宣言を拾う）。Wayland の題の棒は公開の `View` で描き、OS の動画のデコーダはエンジンが `NativeCall` の上に組む（`core-desktop` は `NativeCall` を ServiceLoader で出すだけ）。Wayland の時刻は注入した `LongSupplier`。
 - **公開の口**　`View#resize(width, height, devicePixelRatio)`・`FrameSnapshot#regionAt(x, y)`（窓の飾りの当たり〈題の棒・最小化・閉じる〉）。
 - **試験**　`PlatformContractTest`: 包みが全ての口を写す・閉じる順を差し替えられる・CPU の描画先の `blit` と GPU の描画先が画素を受けない・キーコードと DOM の名前の対応・クリップボード・窓の求めが内部の型を運ばない・3D の頂点の並び。`GpuBackendsTest`: 面を装置の画素の寸法で求める（101×33 を倍率 1.5 で 152×50）・寸法の検査・描画器を作れないときに面を閉じる・実装が無い/使えないときの知らせ。`DesktopVideoPlaybackTest`: `core-desktop` の `NativeCall` が既定のデコーダになり二重に包まない。台帳の `platform` の 41 行は各型の利用例の試験を名指す。
-- **残り**　MOD はまだ `core.paint.gpu.GpuBackends`・`GpuRenderBackend` で描画器を作る（ゲームの GL の文脈と共有する面は公開の `LwjglGl#sharedWith`）。MOD の画面が `View` になる [7B](#m6f-7) で `View.Builder#hostDevice` と出力のテクスチャへ移す。GPU の自動の選択の失敗の戻り（CPU へ）は面を作るときまでで、面の上に描画器を作れないときは戻らない。
+- **残り**　MOD はまだ `core.paint.gpu.GpuBackends`・`GpuRenderBackend` で描画器を作る（ゲームの GL の文脈と共有する面は公開の `LwjglGl#sharedWith`）。MOD の画面が `View` になる 7C で `View.Builder#hostDevice` と出力のテクスチャへ移す（GPU の同期と別の DPR の出力は [7B](#m6f-7b) で足す）。GPU の自動の選択の失敗の戻り（CPU へ）は面を作るときまでで、面の上に描画器を作れないときは戻らない。
+
+<a id="m6f-7b"></a>
+
+### M6f-7B　MOD の画面のための公開の口
+
+7A の後に MOD の画面のセッション（約 30 ファイル。MOD の台帳の約 40 行）を調べた（2026-12-20）。大半は 4A〜4C・5C の口（`stepLogic`・`render`・`input().dispatch`・`FrameSnapshot#hitTest`・`Inspector`・`ElementRenderer`）へそのまま移せる。公開の口の無い次の 9 つを、この段で足すか MOD の側で済ませる（方針は案。実装の前に確かめる）。
+
+| 足りないもの（MOD の今の使い方） | 方針 |
+| --- | --- |
+| フレームごとの除外（HUD の `data-mount-entity`。`ExcludedNodes`） | `render` の引数で要素のハンドルの集まりを描かない。独自の CSS・属性は足さない（決定 CH） |
+| フレームごとの重ね描き（ゴーストアイテム。`OverlayOps`） | エンジンの重ね描きをやめ、MOD が Minecraft の描画でテクスチャの上に描く（新しい口は足さない） |
+| GPU の同期（ホストのフェンスを待つ・描き終わる前にテクスチャを読まない） | 「`render` が戻ればテクスチャをホストの文脈で読める」を契約にし、ホストのテクスチャを渡す口がフェンスを受ける |
+| 1 つのセッションを別の DPR の面に映す（GUI と世界のブロック） | 確定したフレームを別の DPR の追加の出力にも描く口。寸法が違う面は別の `View` |
+| 切り出した部分木の板（HUD の `FrameRender.subtree`） | 板ごとに小さな `View`（新しい口は足さない） |
+| 論理のスレッドを複数のセッションで共有する（`LogicLoop` の共有の executor） | 呼び手の方式のまま、MOD が自前の共有スレッドから順に `stepLogic` を呼ぶ（新しい口は足さない） |
+| 全ての面の時間を 1 つの計測器で見る（共有の `StageProfiler`・ホストの段） | 各ビューの `Inspector#stages` を MOD が合算し、MOD 固有の段は MOD が持つ（新しい口は足さない） |
+| 書体・外部の資源が変わったときの全体の組み直し | 既存の `invalidate` の種類で足りるか確かめ、足りなければ種類を足す |
+| 当たりの細かい種類（`textarea`・`input`・`range`・`select`、リスナーの有無）・描画側の列挙と id での引き | `HitResult` から要素のハンドルを取り、論理の側で HTML の型（`HTMLInputElement#getType` ほか）と `querySelectorAll` を見て、`drawn().bounds(handle)` で引く |
+
+ホストが字形を描く文字列（`MinecraftHostTextures` の `text`）は要素でないので `ElementRenderer` では扱えず、7D の書体の契約で扱う。Minecraft に固有のもの（GL の転写・ミップマップ・GUI の倍率からの DPR・世界の面の間引き・面の追い出し・アイテムと実体の絵・クリップボード・音・パケット・F12 の札・JEI/EMI の橋）は MOD に残す。
 
 <a id="m6f-8"></a>
 
