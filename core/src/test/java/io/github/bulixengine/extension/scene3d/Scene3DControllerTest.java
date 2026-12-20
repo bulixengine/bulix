@@ -1,16 +1,18 @@
-package io.github.bulixengine.api;
+package io.github.bulixengine.extension.scene3d;
 
 import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.OfficialExtensions;
 import io.github.bulixengine.host.View;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.api.scene3d.Hit3DResult;
-import io.github.bulixengine.api.scene3d.Scene3DController;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** X3-3: 公開 API {@code View#scene3d(id)}（ヘッドレスの面で、描画・ピック・文書との同居・失敗時の不変性）。 */
+/**
+ * X3-3: 公式の 3D 拡張のサービス {@code Scene3D#controller(id)}（ヘッドレスの面で、描画・ピック・文書との同居・失敗時の不変性）。M6f-5C で
+ * {@code View#scene3d} から拡張のサービスへ移し、拡張を入れないビューの {@code <scene-3d>} は 3D の世界を作らない。
+ */
 class Scene3DControllerTest {
 
     private static final String PAGE = "<html><body style='margin:0;background:#202020'>"
@@ -24,25 +26,48 @@ class Scene3DControllerTest {
             + "</body></html>";
 
     private static View surface() {
-        return BulixEngine.html(PAGE).size(200, 130).clearColor(0xFF000000).build();
+        return BulixEngine.html(PAGE).size(200, 130).clearColor(0xFF000000).extension(OfficialExtensions.scene3d()).build();
+    }
+
+    private static Optional<Scene3DController> ctl(View s, String id) {
+        return s.extensions().require(Scene3D.class).controller(id);
     }
 
     private static int px(View s, int x, int y) { return s.pixels()[y * s.pixelWidth() + x]; }
 
+    /**
+     * M6f-5C: 拡張を入れないビューの {@code <scene-3d>} は名前の知られていない要素（置換要素でない・3D の世界を作らない・サービスが無い）。
+     * 同じエンジンで拡張を入れたビューと入れないビューを並べ、入れた方だけが 3D を描く。
+     */
+    @Test
+    void withoutTheOfficialExtensionSceneThreeDIsAnUnknownElement() {
+        try (BulixEngine engine = BulixEngine.builder().build();
+             View plain = engine.createView().html(PAGE).size(200, 130).clearColor(0xFF000000).build();
+             View with = engine.createView().html(PAGE).size(200, 130).clearColor(0xFF000000).extension(OfficialExtensions.scene3d()).build()) {
+            assertTrue(plain.extensions().find(Scene3D.class).isEmpty(), "サービスは拡張を入れたビューだけ");
+            assertTrue(with.extensions().find(Scene3D.class).isPresent());
+            assertTrue(plain.frame(0, true));
+            assertTrue(with.frame(0, true));
+            // 拡張なし: 子の <mesh-3d> ほかは名前の知られていないインラインの要素で、空の文字しか持たない（3D の背景 #101820 を描かない）
+            assertEquals(0xFF202020, px(plain, 30, 15), "拡張なしの scene-3d は場面を描かない（本文の背景のまま）");
+            assertEquals(0xFF101820, px(with, 30, 15), "拡張ありは 3D の背景を描く");
+        }
+    }
+
     @Test
     void noSuchSceneGivesAnEmptyController() {
         try (View s = surface()) {
-            assertTrue(s.scene3d("nope").isEmpty());
-            assertTrue(s.scene3d("cover").isEmpty(), "scene-3d でない要素");
-            assertTrue(s.scene3d(null).isEmpty());
-            assertTrue(s.scene3d("view").isPresent());
+            assertTrue(ctl(s, "nope").isEmpty());
+            assertTrue(ctl(s, "cover").isEmpty(), "scene-3d でない要素");
+            assertTrue(ctl(s, null).isEmpty());
+            assertTrue(ctl(s, "view").isPresent());
         }
     }
 
     @Test
     void nodesAddedThroughTheApiAreDrawnNextToTheDocumentsOwn() {
         try (View s = surface()) {
-            Scene3DController c = s.scene3d("view").orElseThrow();
+            Scene3DController c = ctl(s, "view").orElseThrow();
             assertEquals("view", c.elementId());
             c.setDirectionalLight(0, 0, -1, 0xFFFFFFFF, 1.0);
             int box = c.addBox(1.2, 1.2, 1.2, 0xFFFF0000);
@@ -58,7 +83,7 @@ class Scene3DControllerTest {
     @Test
     void raycastReturnsTheNodeTheApiAdded() {
         try (View s = surface()) {
-            Scene3DController c = s.scene3d("view").orElseThrow();
+            Scene3DController c = ctl(s, "view").orElseThrow();
             int box = c.addBox(1.2, 1.2, 1.2, 0xFFFF0000);
             s.frame(0, true); // 一度配置して要素の大きさを確定する
             Optional<Hit3DResult> hit = c.raycast(60, 50); // 要素の中心
@@ -73,7 +98,7 @@ class Scene3DControllerTest {
     @Test
     void pickRespectsTwoDElementsAboveTheScene() {
         try (View s = surface()) {
-            Scene3DController c = s.scene3d("view").orElseThrow();
+            Scene3DController c = ctl(s, "view").orElseThrow();
             c.addBox(1.2, 1.2, 1.2, 0xFFFF0000);
             s.frame(0, true);
             assertTrue(c.pick(80, 60).isPresent(), "シーンの中心");
@@ -85,7 +110,7 @@ class Scene3DControllerTest {
     @Test
     void cameraLightsAndBackgroundCanBeChanged() {
         try (View s = surface()) {
-            Scene3DController c = s.scene3d("view").orElseThrow();
+            Scene3DController c = ctl(s, "view").orElseThrow();
             c.setBackground(0xFF0000FF);
             s.frame(0, true);
             int blue = px(s, 25, 15);
@@ -113,7 +138,7 @@ class Scene3DControllerTest {
     @Test
     void aBadGltfIsRejectedAndTheSceneIsUntouched() {
         try (View s = surface()) {
-            Scene3DController c = s.scene3d("view").orElseThrow();
+            Scene3DController c = ctl(s, "view").orElseThrow();
             assertThrows(IllegalArgumentException.class, () -> c.loadGltf(new byte[]{1, 2, 3, 4}));
             assertThrows(IllegalArgumentException.class, () -> c.loadGltf("{}".getBytes()));
             s.frame(0, true);
@@ -124,7 +149,7 @@ class Scene3DControllerTest {
     @Test
     void unknownNodesAreRejectedAndRemovedNodesDisappear() {
         try (View s = surface()) {
-            Scene3DController c = s.scene3d("view").orElseThrow();
+            Scene3DController c = ctl(s, "view").orElseThrow();
             assertThrows(IllegalArgumentException.class, () -> c.setPosition(9999, 0, 0, 0));
             int box = c.addBox(1.2, 1.2, 1.2, 0xFFFF0000);
             s.frame(0, true);
@@ -141,7 +166,7 @@ class Scene3DControllerTest {
     @Test
     void aStaticSceneIsNotRedrawnButAnApiChangeIs() {
         try (View s = surface()) {
-            Scene3DController c = s.scene3d("view").orElseThrow();
+            Scene3DController c = ctl(s, "view").orElseThrow();
             assertTrue(s.frame(0, false));
             assertFalse(s.frame(16, false), "静止した 3D は描き直さない（面の静止判定）");
             assertFalse((s.untilNextFrameMs() == 0));

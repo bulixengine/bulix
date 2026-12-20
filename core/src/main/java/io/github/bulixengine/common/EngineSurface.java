@@ -124,7 +124,8 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
         this.images = images;
         this.gpuProvider = gpuProvider;
         this.view = view;
-        this.input = new ViewInputPort(view, handles, context, closed);
+        this.input = new ViewInputPort(view, handles, context, closed, extensions.renderers());
+        Scene3DExtension.bind(extensions, this); // 公式の 3D 拡張のサービスをこのビューへ結ぶ（入れていなければ何もしない。M6f-5C）
         this.loop = view.loop();
         this.factory = factory;
         this.sink = s.sink();
@@ -345,13 +346,12 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
         return view.scene3d().world(nodeId);
     }
 
-    @Override
-    public Optional<io.github.bulixengine.api.scene3d.Scene3DController> scene3d(String elementId) {
-        requireLogic("scene3d()");
+    /** 公式の 3D 拡張のサービスの実体（{@code Scene3D#controller}。M6f-5C。拡張を入れないビューの {@code <scene-3d>} は 3D の役割を持たない）。 */
+    Optional<io.github.bulixengine.extension.scene3d.Scene3DController> scene3dController(String elementId) {
+        requireLogic("Scene3D#controller");
         io.github.bulixengine.core.dom.node.HtmlNode n = elementId == null ? null : view.ui().findNode(elementId);
-        if (n == null || !io.github.bulixengine.core.scene3d.Scene3DTags.isScene(n.tag)) return Optional.empty();
-        long id = n.nodeId();
-        return Optional.of(new Scene3DControllerImpl(view.ui(), elementId, id, view.ui().scene3d().getOrCreate(id)));
+        if (n == null || !n.is(io.github.bulixengine.core.dom.element.ElementRole.SCENE)) return Optional.empty();
+        return Optional.of(new Scene3DControllerImpl(view.ui(), elementId, n.nodeId(), view.ui().scene3d().getOrCreate(n.nodeId())));
     }
 
     public Scene3DWorld getOrCreateScene3dWorld(String elementId) {

@@ -160,10 +160,18 @@ public final class Scene3DDomSync {
         return st;
     }
 
+    /**
+     * {@code n} が 3D のビューポートか: 名前が {@code scene-3d} で、ビューの語彙が公式の 3D 拡張の定義（役割 {@code SCENE}）を持つ（M6f-5C。拡張を
+     * 入れないビューの {@code <scene-3d>} は名前の知られていない要素で、世界を作らない）。
+     */
+    static boolean scene(HtmlNode n) {
+        return Scene3DTags.isScene(n.tag) && n.is(io.github.bulixengine.core.dom.element.ElementRole.SCENE);
+    }
+
     /** {@code n} とその祖先にシーンが無く、{@code root} へ届くか。 */
     private static boolean outsideScenes(HtmlNode n, HtmlNode root) {
         for (HtmlNode cur = n; cur != null; cur = cur.parent()) {
-            if (Scene3DTags.isScene(cur.tag)) return false;
+            if (scene(cur)) return false;
             if (cur == root) return true;
         }
         return false;
@@ -171,7 +179,7 @@ public final class Scene3DDomSync {
 
     /** {@code n} の部分木の、祖先にシーンを持たないシーン（シーンの中と、子孫の Bloom がシーンのタグを含まない部分木へは降りない）。 */
     private static void collect(HtmlNode n, List<HtmlNode> out) {
-        if (Scene3DTags.isScene(n.tag)) {
+        if (scene(n)) {
             out.add(n);
             return;
         }

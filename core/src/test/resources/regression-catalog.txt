@@ -492,5 +492,5 @@ M6f-3B | EventContractTest#engineEventsTravelTheWholePathAndListenersRemovedMidD
 M6f-3B | TaskOrderContractTest#mutationRecordsAreDeliveredAsOneMicrotaskInQueueOrder,TaskOrderContractTest#mutationsInsideTheCallbackAreDeliveredInTheSameCheckpoint,TaskOrderContractTest#inputEventListenersEachEndWithACheckpoint | MutationObserver の通知をフレームの初めにだけ渡したので、タスク（View#post・タイマー・入力のリスナー）の中の変更の通知が次のフレームまで遅れた。文書ごとのマイクロタスクの列にし、利用者のコールバックの終わりに checkpoint を行う
 M6f-3B | WebIdlMappingTest#expectationsMatchTheJavaSignatures | MutationObserverInit#getAttributeFilter が IDL の sequence<DOMString> でなく Set を返し、書いた順を失った。対応表の期待値を署名と照らす番人で見つけ、List にした
 M6f-3C | CssomContractTest#computedStyleDeclarationsAreLive,gradle:wptJsSmoke | getComputedStyle が取った時点の算出値の写しを返し、後のインラインのスタイル・クラス・配置の変更が前に取った宣言に出なかった（CSSOM §9 は生きた宣言）。WPT css/cssom/getComputedStyle-live.html の原文の実行で見つけ、要素と文書だけを持って読むたびに引く宣言にした
-
 M6f-5B | ExtensionResourcesTest#unregisteredSchemesNeverReachLocalFiles | 登録の無いスキームの src（foo:bar.png）が、POSIX では画像の根の下の同名のファイルとして読めた（Windows は : がパスに使えず読めない）。LocalFiles#resolveMedia が 2 文字以上のスキーム（file: を除く）を手元のファイルとして扱わないようにした
+M6f-5C | ElementRendererTest#rendererPixelsFillTheContentBoxAtDevicePixelsOnTheRenderSide | 場面の置換要素（scene-3d・ホストの場面）の中身を枠の内側に置き、padding のある要素は中身と背景が padding の上まで広がった（画像は内容の箱）。箱の背景・枠を既定の箱と同じ形で描き、中身を内容の箱に置くようにした

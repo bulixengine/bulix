@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li><b>どのスレッドからでもよい</b>: {@link #post}・入力（{@link #input}）・{@link #requestFrame}・{@link #invalidate}・{@link #load}・
  *       {@link #stepLogic}・{@link #untilNextFrameMs}・{@link #frames}・{@link #extensions}・{@link #state}・寿命の購読・{@link #close}。
  *       入れた順に論理の側で動く。</li>
- *   <li><b>論理の側だけ</b>: {@link #window}（と Window の文書・タイマー）・{@link #elements}・{@link #scene3d}。
+ *   <li><b>論理の側だけ</b>: {@link #window}（と Window の文書・タイマー）・{@link #elements}・拡張のサービス（{@link #extensions}。公式の 3D 拡張の {@code Scene3D} ほか）。
  *       呼び手方式では、ほかのスレッドが論理の側を動かしていない間の呼び手も論理の側。違反は {@link IllegalStateException}。</li>
  *   <li><b>描画の側だけ</b>（論理の側から呼ぶと {@link IllegalStateException}）: {@link #frame}・{@link #render}・{@link #pixels}・
  *       {@link #writePng}・{@link #texture}・{@link #resize}。</li>
@@ -59,14 +59,6 @@ public interface View extends AutoCloseable {
      * から戻る。
      */
     CompletableFuture<Void> post(Consumer<? super Window> task);
-
-    /**
-     * 文書の {@code <scene-3d id="…">} を Java から操作する取っ手。その id の 3D ビューポートが無ければ空。
-     * 文書に書いた子要素と、ここから足したノードは同じ世界に同居する。
-     */
-    default java.util.Optional<io.github.bulixengine.api.scene3d.Scene3DController> scene3d(String elementId) {
-        return java.util.Optional.empty();
-    }
 
     /**
      * 直近のフレームの結果を GPU のテクスチャのまま返す（コピーなし）。GPU 描画（{@link BulixEngine.Target#GPU}）の面だけ。

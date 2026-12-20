@@ -36,21 +36,30 @@ final class ControlPainter {
         this.decor = decor;
     }
 
-    void drawSceneElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
-                                  ItemProps partsEvents, ItemProps passiveBorderEvents,
-                                  BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
-                                  int transDur, AnimationSpec colorBgAnim) {
-        decor.drawBorder(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
-        float innerX = decor.bounds.px() + border.bwLeft();
-        float innerY = decor.bounds.py() + border.bwTop();
-        float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight());
-        float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
+    /**
+     * 場面（3D のビューポート・ホストと拡張の置換要素）の中身。箱の背景・枠は呼び手が既定の箱と同じ形で先に描き（画像と同じ）、中身の項目は
+     * 内容の箱（padding の内側）に背景色を持たずに置く（M6f-5C。以前は枠と背景をここで描き、背景と中身が padding の上まで広がった）。
+     */
+    void drawSceneElement(OpList elements, SceneLayer box, String id, int color, int fallbackRadius, ItemProps partsEvents,
+                          BorderSpec border, RenderMeta innerMeta, int transDur, AnimationSpec colorBgAnim) {
+        float innerX = decor.bounds.px() + border.bwLeft() + box.pL;
+        float innerY = decor.bounds.py() + border.bwTop() + box.pT;
+        float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight() - box.pL - box.pR);
+        float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom() - box.pT - box.pB);
+        if ((box.pL != 0 || box.pT != 0 || box.pR != 0 || box.pB != 0) && innerMeta.borderRadii() != null && innerMeta.borderRadii().hasRadius()) {
+            innerMeta = new RenderMeta(innerMeta.clipRect(), contentRadii(innerMeta.borderRadii(), box), innerMeta.circleBorder(), innerMeta.fontHeight(),
+                    innerMeta.baseline(), innerMeta.lineHeight(), innerMeta.originX(), innerMeta.originY(), innerMeta.interactiveState(), innerMeta.roundedBorder());
+        }
 
-        // ビルトイン 3D ビューポートは描画器が Scene3DWorld を引く番号（節の番号）、ホストの場面はホストが読む属性の写し（M9-3B ②）
-        ItemProps sceneEvents = partsEvents.copy().content(box.def.role() == ElementRole.SCENE
-                ? new WorldContent(box.nodeId) : new HostSceneContent(box.values().attrs()));
+        // 3D のビューポートは描画器が Scene3DWorld を引く番号（節の番号）、拡張の描き手を持つ要素は描き手と属性の写し（M6f-5C）、
+        // ほかのホストの場面はホストが読む属性の写し（M9-3B ②）
+        // 描き手は定義が目印（core.dom.element.HostDrawer）として持ち、描く口（SceneDrawer）を描画の層へ渡す
+        var drawer = box.def.host() != null && box.def.host().drawer() instanceof io.github.bulixengine.core.paint.model.SceneDrawer d ? d : null;
+        ItemProps sceneEvents = partsEvents.copy().content(box.def.role() == ElementRole.SCENE ? new WorldContent(box.nodeId)
+                : drawer != null ? new io.github.bulixengine.core.paint.model.DrawnSceneContent(box.nodeId, box.values().attrs(), drawer)
+                : new HostSceneContent(box.values().attrs()));
         long sceneKey = PaintSupport.partKey(box, PaintKeys.PART_SCENE);
-        addElement(elements, ElementType.SCENE, innerX, innerY, innerW, innerH, id, color, bgColor, sceneEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, sceneKey);
+        addElement(elements, ElementType.SCENE, innerX, innerY, innerW, innerH, id, color, 0, sceneEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, sceneKey);
     }
 
     /**

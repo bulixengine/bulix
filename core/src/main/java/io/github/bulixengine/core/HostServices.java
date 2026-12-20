@@ -67,6 +67,13 @@ public record HostServices(
                 io.github.bulixengine.core.dom.node.ElementRegistry.Source,
                 io.github.bulixengine.core.raster.ImageDecoder.Source {
 
+    /**
+     * 内部の文脈（global・試験が作る文脈）の既定の語彙: {@code <scene-3d>} だけ（M6f-5C。公開のビューは空から始め、公式の 3D 拡張
+     * {@code host.OfficialExtensions#scene3d} を入れたときだけ持つ。内部の文脈は MOD の画面と内部の試験のもので、M6f-7 で消す）。
+     */
+    public static final io.github.bulixengine.core.dom.node.HostVocabulary INTERNAL_VOCABULARY = io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY
+            .withElement(io.github.bulixengine.core.dom.element.Scene3DElement.NAME, io.github.bulixengine.core.dom.element.Scene3DElement.DEFINITION);
+
     /** 何も差し込んでいない既定（翻訳はキーのまま・ほかは無し）。 */
     /**
      * 既定。画像の画素数の解決（{@code pixelSizeFallback}）は標準の画像の読み方（{@link io.github.bulixengine.core.paint.software.ImageSizes#STANDARD}）
@@ -74,7 +81,7 @@ public record HostServices(
      */
     public static final HostServices DEFAULTS = new HostServices(key -> key, (key, args) -> key, null, null, null, null, null, null, null,
             io.github.bulixengine.core.paint.software.ImageSizes.STANDARD, null, null, null, null, null,
-            io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY, null, null, null, null, null, null);
+            INTERNAL_VOCABULARY, null, null, null, null, null, null);
 
     public HostServices {
         if (vocabulary == null) vocabulary = io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY;
@@ -143,7 +150,10 @@ public record HostServices(
     /** ホストの置換要素の表（タグ → 差し込み）を丸ごと差し替える（null・空なら無し。登録のときに要素の定義へ写す）。 */
     public HostServices withReplacedElements(Map<String, io.github.bulixengine.core.dom.element.CustomElementPainter> v) {
         var defs = io.github.bulixengine.core.dom.node.ElementRegistry.hostDefinitions(v);
-        return withVocabulary(vocabulary.withElements(defs == null ? Map.of() : defs));
+        // 内部の文脈の既定（<scene-3d>）は残す（M6f-5C。消すのは置換要素の表だけ）
+        var all = new java.util.HashMap<>(INTERNAL_VOCABULARY.elements());
+        if (defs != null) all.putAll(defs);
+        return withVocabulary(vocabulary.withElements(Map.copyOf(all)));
     }
 
     /** ホストと拡張の語彙を丸ごと替える（M6f-5A）。 */

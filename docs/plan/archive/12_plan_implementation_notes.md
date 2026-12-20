@@ -837,6 +837,15 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **途中で直したこと**　`EngineSurface` が 600 行を超えたので変換の失敗の扱いを `ViewSetup#transform` へ出した。ワーカー方式の試験で `window()` を論理の側の外から読んでいたので `view.post` の中で読むようにした。`item_block_test` の `<mc-scene …> </mc-scene>` の間の空白が、独自の空要素でなくなって文字の節として残り、ゴールデンが変わった（空白を消して元の絵に戻した）。
 - **検証**　`DocumentTransformTest` 5・`ExtensionResourcesTest` 4・`ApiSampleTest`・`HostVocabularyTest`・`McHostElementsTest`・`:core:test` 全件・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`・ci-linux。
 
+#### M6f-5C　採寸と描画・公式の 3D 拡張（2026-12-20 完了）
+
+- **採寸は箱を作るときだけ**　`intrinsicSize` を配置の途中（利用できる幅）で呼ぶと、配置のメモ化の鍵（計画書 §2.3）に拡張の結果が入る。属性から 1 度だけ測って `ReplacedInput` に持たせ、包含ブロックの幅に合わせる場面は `fillingWidth` の印で配置が広げる（MOD の `mc-scene` の既定 64 x 120 と同じ形）。
+- **層の向き**　最初は描く口（`Pixmap` を返す）を `core.dom.element` に置き、`ModulePurityRatchetTest`（DOM はラスタを読まない）と `ElementTypeClassificationTest`（描画器は要素の定義を読まない）に落ちた。定義には目印の `HostDrawer` だけを持たせ、描く口 `SceneDrawer` を `core.paint.model` に置いて、実装（`common.ExtensionRenderers`）が両方を実装し `ControlPainter` が `instanceof` で渡す形にした。
+- **GPU の資源**　描き手が毎回新しい `SurfaceImage` を返すと `Pixmap` も毎回新しく、GPU の画像の表（`Pixmap` の同一性が鍵。上限 64）が更新のたびにテクスチャを作っていた。同じ大きさなら要素の器へ書き直して版を進め、同じテクスチャへ上げ直す（`ExtensionRenderersGpuTest`: 20 回の更新で作成 0、大きさが変わり続けても上限まで、閉じれば 0 枚）。
+- **見つけた欠陥**　場面の置換要素（`scene-3d`・ホストの場面）の中身と背景が padding の上まで広がっていた（画像は内容の箱。CSS Images 3 §5.5）。描き手の試験の DPR の画素の大きさで再現し、箱の背景・枠を既定の箱と同じ形で描いて中身を内容の箱に置いた。描き手に渡す属性の写しは `DomValues` と同じで `id`・`class`・`style` を含まない（見た目は CSS）と `HostDrawSlot` に書いた。
+- **公式の 3D 拡張**　`scene-3d` を標準の要素の表から外し、`OfficialExtensions.scene3d()`（`EnginePlatform#scene3dExtension` の橋）が `ExtensionInstaller.BuiltIn` で定義する（公開の `define` の名前の検査を通らない組み込みの定義だけの口）。内部の文脈（MOD・内部の試験）は `HostServices#INTERNAL_VOCABULARY` で M6f-7 まで持つ（`withReplacedElements(null)` でも残す）。公開のビューの試験（`Scene3DModeAIntegrationTest`・見本の `Scene3DApiTest` は内部の面）は拡張を明示する。
+- **検証**　`ElementRendererTest` 6・`ExtensionRenderersGpuTest` 1・`Scene3DControllerTest`（拡張なしは未知の要素）・`ExtensionRegistrationTest`（公式の拡張と同名の重なり）・`:core:test` 全件・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

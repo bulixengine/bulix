@@ -43,7 +43,7 @@ class Scene3DConnectionTest {
         assertTrue(ElementRegistry.of("scene-3d", null).atomic());
         assertTrue((ElementRegistry.of("scene-3d", null).replaced() == ReplacedContent.HOST_SCENE));
         assertFalse((ElementRegistry.of("scene-3d", null).replaced() == ReplacedContent.HOST_IMAGE));
-        // ホストの登録を消しても標準の要素として残る
+        // ホストの登録を消しても内部の文脈の既定（公式の 3D 拡張と同じ定義。M6f-5C）として残る
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
         assertTrue((ElementRegistry.of("scene-3d", null).replaced() == ReplacedContent.HOST_SCENE));
         // 記述要素は置換要素ではない

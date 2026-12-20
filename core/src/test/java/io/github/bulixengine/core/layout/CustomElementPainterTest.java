@@ -80,7 +80,9 @@ class CustomElementPainterTest {
     void hostSceneUsesPainterDimensions() {
         reg("x-view", new CustomElementPainter() {
             @Override public ReplacedKind kind() { return ReplacedKind.SCENE; }
-            @Override public int sceneHeight() { return 77; }
+            @Override public io.github.bulixengine.core.dom.element.HostSize sceneSize(java.util.Map<String, String> attributes) {
+                return new io.github.bulixengine.core.dom.element.HostSize(64, 77, Float.NaN, true);
+            }
         });
         TestItem scene = first(render("<div style='width:200px'><x-view></x-view></div>"), ElementType.SCENE);
         assertNotNull(scene, "SCENE として描かれる");

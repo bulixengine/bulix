@@ -2,6 +2,7 @@ package io.github.bulixengine.core.dom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -71,14 +72,19 @@ class ElementDefinitionTest {
         assertEquals(ReplacedContent.NONE, def("audio", null).replaced(), "audio は置換要素でない（操作盤だけ描く）");
         assertEquals(ReplacedContent.NONE, def("button", null).replaced(), "button は中身を持つ");
         assertTrue(def("button", null).atomic(), "button はインライン水準なら原子");
-        for (String t : List.of("img", "input", "select", "progress", "scene-3d")) assertTrue(def(t, null).atomic(), t);
+        for (String t : List.of("img", "input", "select", "progress")) assertTrue(def(t, null).atomic(), t);
         for (String t : List.of("span", "div", "textarea", "a")) assertFalse(def(t, null).atomic(), t);
-        assertEquals(ReplacedContent.HOST_SCENE, def("scene-3d", null).replaced());
-        assertTrue(def("scene-3d", null).host() != null, "scene-3d はビルトインのホストの差し込みを持つ");
+        // scene-3d は標準の要素でなく公式の 3D 拡張の定義（M6f-5C）
+        assertNull(StandardElements.get("scene-3d", null), "scene-3d は標準の表に無い");
+        var d = io.github.bulixengine.core.dom.element.Scene3DElement.DEFINITION;
+        assertTrue(d.atomic());
+        assertEquals(ReplacedContent.HOST_SCENE, d.replaced());
         var scene = io.github.bulixengine.core.scene3d.Scene3DTags.class;
-        assertEquals(io.github.bulixengine.core.scene3d.Scene3DTags.SCENE, StandardElements.SCENE_3D_NAME, scene + " と同じ名前");
-        assertEquals(io.github.bulixengine.core.scene3d.Scene3DTags.DEFAULT_WIDTH, def("scene-3d", null).host().sceneMinWidth());
-        assertEquals(io.github.bulixengine.core.scene3d.Scene3DTags.DEFAULT_HEIGHT, def("scene-3d", null).host().sceneHeight());
+        assertEquals(io.github.bulixengine.core.scene3d.Scene3DTags.SCENE, io.github.bulixengine.core.dom.element.Scene3DElement.NAME, scene + " と同じ名前");
+        var size = d.host().sceneSize(java.util.Map.of());
+        assertEquals(io.github.bulixengine.core.scene3d.Scene3DTags.DEFAULT_WIDTH, size.width());
+        assertEquals(io.github.bulixengine.core.scene3d.Scene3DTags.DEFAULT_HEIGHT, size.height());
+        assertFalse(size.fillsWidth());
     }
 
     @Test
