@@ -294,6 +294,21 @@ class FrameSnapshotTest {
 
     /** 閉じたビューは写しを返さない。 */
     @Test
+    void theSameCommittedFrameIsOneSnapshotUntilTheNextCommit() {
+        try (View v = moving().build()) {
+            v.stepLogic(0);
+            FrameSnapshot a = v.frames().committed().orElseThrow();
+            assertSame(a, v.frames().committed().orElseThrow(), "同じフレームを何度問うても同じ写し（毎回作り直さない。M6f-7C）");
+            v.render(a, 0);
+            v.elements().resolve(a.hitTest(10, 10).orElseThrow().element()).orElseThrow().setAttribute("title", "x");
+            v.stepLogic(16);
+            FrameSnapshot b = v.frames().committed().orElseThrow();
+            assertNotEquals(a.frameNumber(), b.frameNumber(), "次に確定したフレームは新しい写し");
+            assertSame(b, v.frames().committed().orElseThrow());
+        }
+    }
+
+    @Test
     void aClosedViewHasNoFrames() {
         View v = moving().build();
         stepAndRender(v, 0);

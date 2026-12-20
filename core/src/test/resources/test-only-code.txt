@@ -3,6 +3,8 @@
 # 種類: PROBE（テストが観測する診断・数）/ BASELINE（比較の基準を作る切り替え）/ SETUP（テストが状態を作る口）/
 #       HOST（埋め込み側・道具が呼ぶ口）/ UNWIRED（本番に繋がっていない実装。使う段か消す段で 0 にする）
 # どこからも呼ばれないメソッドは載せずに消す。載せずに足すと落ちる。
+common/CanvasSurface.java#adoptSize | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/CanvasSurface.java#context2d | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/CanvasSurface.java#drawArrow | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
 common/CanvasSurface.java#drawCircle | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
 common/CanvasSurface.java#drawNodeLink | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
@@ -11,110 +13,112 @@ common/CanvasSurface.java#fillRoundedRect | HOST | ホストの描き面の図�
 common/DocumentLoader.java#clearSheetTemplates | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 common/EngineSurface.java#getOrCreateScene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/EngineSurface.java#scene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/EngineView.java#activePressedId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/EngineView.java#clearPaintOffset | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/EngineView.java#hasActiveAnimation | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/EngineView.java#motionCurveCount | PROBE | テストが観測する診断・数・中身
 common/EngineView.java#paintOffsets | PROBE | テストが観測する利用者の平行移動の表（M3f-9b からホストは確定したフレームの offsets を読む）
+common/EngineView.java#setPaintOffset | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/EngineView.java#setViewportScrollbars | HOST | 埋め込み側がビューポートのスクロールバーを隠す口（ブラウザのスクロールバーを隠す起動の設定と同じ。M8-23。WPT の撮影は FrameRender の引数で隠す）
+common/HostedViews.java#stateStoreView | HOST | MOD のビューの橋が状態の店に渡す口（M6f-7C。7D で橋ごと消す）
 common/InputFocus.java#capturePointer | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/InputFocus.java#pointerCaptured | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/InputRouter.java#inspectorEnabled | PROBE | テストが観測する診断・数・中身
 common/LocalEnvironment.java#clearCustomVariables | SETUP | テストが状態を作る・後始末する口
+common/LocalEnvironment.java#registerCustomVariable | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/LocalEnvironment.java#useBaseSource | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/SelectController.java#openSelectId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/SelectPopup.java#setHighlightedIndex | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/StandaloneHost.java#lastTimings | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/StandaloneViewer.java#launchEmpty | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/TextEditController.java#placeCaret | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/UiDocumentCompiler.java#layoutDocument | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/UiInput.java#beginDrag | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/UiInput.java#editingInputType | PROBE | テストが観測する診断・数・中身
+common/UiInput.java#setDraggingId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/UiInput.java#setLastCommittedValue | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/UiPubSub.java#addChannelListener | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/UiPubSub.java#getChannelData | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/UiPubSub.java#removeChannelListener | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/UiStateStore.java#clearBindings | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/UiStateStore.java#getBoolean | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/UiStateStore.java#notifyElementModelChanged | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/WindowControls.java#addStateListener | HOST | 埋め込み側が頁の窓の枠に窓の状態を注入する口（M6c ②。見本 WindowChromeApp が使う。公開 API の形は M6f で決める）
+common/WindowControls.java#maximize | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/WindowControls.java#removeStateListener | HOST | 埋め込み側が状態の受け手を外す口（M6c ②。公開 API の形は M6f で決める）
 common/WindowControls.java#setMaximizeButton | HOST | 埋め込み側がスナップの配置を出す最大化のボタンを示す口（M6c ②。HTML と CSS に印を足さない。公開 API の形は M6f で決める）
 core/EngineContext.java#callWith | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/HostServices.java#withClientResourceFallback | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/HostServices.java#withDatapackResourceFallback | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/HostServices.java#withFontResolver | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/HostServices.java#withGlyphFontResolver | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/HostServices.java#withI18nFormatter | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/HostServices.java#withImageDecoder | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/HostServices.java#withIntrinsicSizeResolver | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/HostServices.java#withJsonListParser | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/HostServices.java#withParseLimits | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/HostServices.java#withPixelSizeFallback | HOST | 埋め込み側・道具が画像の画素数の解決を差し替える口（既定は DEFAULTS が持つ。M6g ①で本番のビューの作成からの書き戻しを消した）
-core/HostServices.java#withReplacedElements | SETUP | テストがホストの要素の表を丸ごと差し替え・空へ戻す口（M9-3C で 1 件足す口は定義を直に足す）
 core/HostServices.java#withReplacedElement | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/HostServices.java#withReplacedElements | SETUP | テストがホストの要素の表を丸ごと差し替え・空へ戻す口（M9-3C で 1 件足す口は定義を直に足す）
+core/HostServices.java#withSvgHttpSource | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/HostServices.java#withSvgResourceReader | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/HostServices.java#withSvgSource | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/box/StyleSource.java#appendAnimating | SETUP | テストが状態を作る・後始末する口
 core/css/ColorParser.java#namedColorCount | PROBE | テストが観測する診断・数・中身
 core/css/ColorParser.java#parseColorSlow | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 core/css/ComputedStyle.java#sameDeclarations | PROBE | テストが 2 つの作り方の算出スタイルが同じ宣言かを比べる
 core/css/StyleSheet.java#activeRuleCount | PROBE | テストが観測する診断・数・中身
 core/css/ValueTypes.java#checkProductions | PROBE | 表の検査: 生成規則が参照する名前が分かるか（M7-5 で登録表の静的初期化から ValueGrammarTest へ移した）
+core/diag/StageProfiler.java#totalNanos | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/dom/StateFlags.java#isFocused | PROBE | テストが観測する診断・数・中身
 core/dom/StateFlags.java#isHovered | PROBE | テストが観測する診断・数・中身
 core/dom/node/ChangeLedger.java#pendingCount | PROBE | テストが観測する診断・数・中身（M9-3B ② まで同名の ItemProps の口に紛れて本番から呼ばれると数えていた）
 core/dom/node/ChangeLedger.java#pendingHas | PROBE | テストが観測する診断・数・中身（同上）
 core/dom/node/ChangeLedger.java#pendingKinds | PROBE | テストが観測する診断・数・中身
+core/dom/node/DomUtils.java#selectRadioButton | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/dom/node/EventForwardDeclaration.java#declaredActionNames | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/dom/node/HtmlDocument.java#defineCustomElement | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/dom/node/HtmlDocument.java#indexedNodeCount | PROBE | テストが観測する診断・数・中身
-core/dom/node/HtmlNode.java#prependChild | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-core/dom/node/NodeBuild.java#unlink | SETUP | テストが状態を作る・後始末する口
+core/dom/node/HtmlDocument.java#setDefaultOwnership | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/dom/node/HtmlNode.java#getClasses | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/dom/node/HtmlNode.java#ownerDocumentField | PROBE | テストが観測する診断・数・中身
-core/dom/node/NodeBuild.java#deleteAttribute | SETUP | テストが状態を作る・後始末する口
+core/dom/node/HtmlNode.java#prependChild | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/dom/node/HtmlNode.java#restoreNodeIds | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/dom/node/HtmlNode.java#staticNodeCount | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/dom/node/NodeBuild.java#bindDocument | SETUP | テストが状態を作る・後始末する口
+core/dom/node/NodeBuild.java#deleteAttribute | SETUP | テストが状態を作る・後始末する口
+core/dom/node/NodeBuild.java#unlink | SETUP | テストが状態を作る・後始末する口
 core/dom/parser/HtmlParser.java#xhtmlToHtml | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/kernel/compiler/BindingPatchTable.java#fieldName | PROBE | テストが観測する診断・数・中身
 core/kernel/compiler/BindingPatchTable.java#hasKey | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/DualKawase.java#effectiveSigma | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/PersistentVramBuffer.java#getHalf | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/PersistentVramBuffer.java#isDirty | PROBE | テストが観測する診断・数・中身
-platform/gpu/GpuTexture.java#usedHeight | PROBE | テストが観測する使う範囲（M9-2H。描画器は使う範囲を設定して物理寸法との比で引き、GL・Vulkan の装置は実装の欄を直に読む）
-platform/gpu/GpuTexture.java#usedWidth | PROBE | テストが観測する使う範囲（M9-2H。描画器は使う範囲を設定して物理寸法との比で引き、GL・Vulkan の装置は実装の欄を直に読む）
 core/kernel/gpu/RecordingGpuDevice.java#clearLog | SETUP | テストが状態を作る・後始末する口
 core/kernel/gpu/RecordingGpuDevice.java#commandCount | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/RecordingGpuDevice.java#framesBegun | PROBE | テストが観測する診断・数・中身
-platform/gpu/Glsl.java#vk450 | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/kernel/memory/AtomTable.java#bloomBits | PROBE | テストが観測する診断・数・中身
 core/kernel/memory/AtomTable.java#onNearLimit | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/kernel/memory/AtomTable.java#reservedCount | PROBE | テストが観測する診断・数・中身
 core/kernel/memory/OffHeapFloatColumn.java#isAligned | PROBE | テストが観測する診断・数・中身
 core/kernel/memory/OffHeapIntColumn.java#isAligned | PROBE | テストが観測する診断・数・中身
 core/kernel/style/PackedCssValue.java#isImportant | PROBE | テストが観測する診断・数・中身
-core/layout/LayoutTaskPool.java#setWorkerThreads | HOST | global の文脈（MOD）がプロセスの既定の池の数を決める口（エンジンのビューは BulixEngine.builder().workerThreads。MOD をエンジンの上へ移す M6f-7 で消す）
 core/layout/LayoutTaskPool.java#parallelDispatchCount | PROBE | テストが観測する診断・数・中身
 core/layout/LayoutTaskPool.java#resetParallelDispatchCount | SETUP | テストが状態を作る・後始末する口
+core/layout/LayoutTaskPool.java#setWorkerThreads | HOST | global の文脈（MOD）がプロセスの既定の池の数を決める口（エンジンのビューは BulixEngine.builder().workerThreads。MOD をエンジンの上へ移す M6f-7 で消す）
 core/layout/fragment/LayoutCache.java#trackPerBox | SETUP | テストが状態を作る・後始末する口
 core/layout/model/LayoutMetrics.java#isBold | PROBE | テストが観測する診断・数・中身
+core/media/VideoPlayer.java#isInitialized | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/media/os/DemuxFeed.java#awaitIdle | PROBE | テストが復号のスレッドの一回りの終わりを待つ（手で進める時計で同期を決定的に見る。M6i ③）
-core/paint/BoxAnimation.java#parseTransformProps | BASELINE | テスト（MOD の窓の試験を含む）が変形の期待値を作る基準
+core/net/MediaUrls.java#urlHash | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/net/SafeHttpClient.java#downloadFromTrustedHosts | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/net/SafeHttpClient.java#fetchBytesFromTrustedHosts | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/net/SafeHttpClient.java#isUrlAllowed | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/net/SafeHttpClient.java#matchesDomainRule | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/paint/RenderFrame.java#withOffsets | SETUP | 走査器の試験が平行移動を替えたフレームを作る
+core/paint/RenderFrame.java#withOverlays | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/paint/SceneTraversal.java#stickyCount | PROBE | テストが観測する診断・数・中身
 core/paint/SceneTraversal.java#stickyId | PROBE | テストが観測する診断・数・中身
-gl/GlDevice.java#bindBufferViewForTest | SETUP | テストが状態を作る・後始末する口
-gl/GlDevice.java#fenceWaits | PROBE | テストが観測する診断・数・中身
-gl/GlDevice.java#flushBuffersForTest | SETUP | テストが状態を作る・後始末する口
-gl/GlDevice.java#samplerUniformSets | PROBE | テストが観測する診断・数・中身
-core/paint/model/Corners.java#hasRadius | PROBE | テストが観測する診断・数・中身
-core/paint/port/GpuCoverage.java#declined | PROBE | テストが観測する診断・数・中身
-core/paint/port/GpuCoverage.java#declinedHistogram | PROBE | テストが観測する診断・数・中身
-core/paint/resource/ImageProvider.java#remembers | PROBE | テストが観測する診断・数・中身
-core/paint/scene/DisplayScene.java#layersByNodeId | PROBE | テストが観測する診断・数・中身
-core/paint/scene/DrawOps.java#metaCount | PROBE | テストが観測する診断・数・中身
-core/paint/scene/DrawOps.java#refCount | PROBE | テストが観測する診断・数・中身
-core/paint/scene/DrawOps.java#runList | PROBE | テストが観測する診断・数・中身
-core/paint/scene/SceneEmitter.java#routeMisses | PROBE | テストが道の上の重ねの文脈に届かなかった流れの外の層の数を 0 に固定する（M9-2 ①）
-core/paint/scene/SceneEmitter.java#routeSlots | PROBE | テストが流れの外の層の項の列と表に確保した枠の数が子の数に比例することを見る（M9-2B）
-core/paint/scene/SceneEmitter.java#routeVisits | PROBE | テストが流れの外の層の振り分けと差し込みで比べた回数が子の数に比例することを見る（M9-2B）
-core/paint/scene/SceneHitTest.java#hitTestLinear | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
-core/paint/software/DamageRegion.java#dirtyTileCount | PROBE | テストが観測する診断・数・中身
-core/paint/software/GlyphCache.java#sdfGlyphCount | PROBE | テストが観測する診断・数・中身
-core/paint/software/PixmapPool.java#createdCount | PROBE | テストが観測する診断・数・中身
-core/paint/software/PixmapPool.java#idleCount | PROBE | テストが観測する診断・数・中身
-core/paint/software/SceneRasterizer.java#withCullOffscreen | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
-core/paint/software/SceneRasterizer.java#withFastSolid | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
-core/paint/software/SceneRasterizer.java#withShareClips | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
-core/paint/software/SceneRasterizer.java#withTiled | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
-core/paint/software/SoftwareRenderBackend.java#layerWindows | BASELINE | テストが比較の基準を作る（保つ層を窓に絞らず包含矩形の全部を画素にする: 窓の縁のフィルターを切り分ける。M3g-4）
-core/paint/software/SoftwareRenderBackend.java#promoteByCost | BASELINE | テストが比較の基準を作る（費用に依らず全ての層を保つ: 保つ層の仕組みを安価な小さな箱で確かめる。M3g-5）
-core/paint/software/SoftwareRenderBackend.java#squashSegments | BASELINE | テストが比較の基準を作る（段のタイルを下の段へ併合しない: 併合の丸めと順を切り分ける。M3g-5）
-core/paint/software/SoftwareRenderBackend.java#retainer | PROBE | テストが観測する診断・数・中身（保つ層の部品の上限の判定）
-core/paint/software/SoftwareRenderBackend.java#retainLayers | BASELINE | テストが比較の基準を作る（保つ層を切った全面の描き直し。M3g-10。M6f-7A まで窓の CPU の描き手の包みが写していた）
-core/paint/software/RetainedLayers.java#envelopeAt | PROBE | テストが観測する診断・数・中身（保つ層の動く範囲が画面の全部へ逃げていないか。M3g-5）
-core/paint/software/RetainedLayers.java#heldKeys | PROBE | テストが観測する診断・数・中身（今保っている層の鍵の列。スクロールの中身の層〈負の鍵〉と補間の層を保ったかを見る。M9-2F）
-core/paint/software/CpuLayerStore.java#layerTiles | PROBE | テストが観測する診断・数・中身（保つ層のタイルの面。M3g-5。M3g-10 で CPU の置き場へ移した）
-core/paint/gpu/GpuRenderBackend.java#retainedComposites | PROBE | テストが観測する診断・数・中身（GPU が保つ層の段と層を主の描画先へ重ねた回数。M3g-10）
-core/paint/gpu/GpuRenderBackend.java#retainedLayerBytes | PROBE | テストが観測する診断・数・中身（GPU の保つ層と段のテクスチャのバイト。上限の判定は層割りの見積もりで行う。M3g-10）
-core/paint/gpu/GpuRenderBackend.java#retainedLayerRedraws | PROBE | テストが観測する診断・数・中身（GPU が保つ層の全部を描き直した回数。スクロールの中身の層をスクロールのたびに描き直さないかを見る。M9-2F）
-core/paint/gpu/GpuRenderBackend.java#retainedLayerShifts | PROBE | テストが観測する診断・数・中身（GPU が保つ層のテクスチャをずらして使った回数。M9-2F）
-core/paint/gpu/GpuRenderBackend.java#workLayers | PROBE | テストと監査の負荷が観測する診断・数・中身（作業用の層の置き場が持つテクスチャの数と物理寸法のバイト。M6g-0 の AuditLoads。会計の全部は workLayerStats。M9-2H）
 core/paint/gpu/GpuRenderBackend.java#cpuOverlayFlushCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#drawCallCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#gpuGlyphCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
@@ -128,18 +132,49 @@ core/paint/gpu/GpuRenderBackend.java#rectTreeRejects | PROBE | テストが観�
 core/paint/gpu/GpuRenderBackend.java#rectTreeShapes | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#rectTrees | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#retainLayers | BASELINE | テストが比較の基準を作る（保つ層を切った全面の描き直し。M3g-10）（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#retainedComposites | PROBE | テストが観測する診断・数・中身（GPU が保つ層の段と層を主の描画先へ重ねた回数。M3g-10）
+core/paint/gpu/GpuRenderBackend.java#retainedLayerBytes | PROBE | テストが観測する診断・数・中身（GPU の保つ層と段のテクスチャのバイト。上限の判定は層割りの見積もりで行う。M3g-10）
+core/paint/gpu/GpuRenderBackend.java#retainedLayerRedraws | PROBE | テストが観測する診断・数・中身（GPU が保つ層の全部を描き直した回数。スクロールの中身の層をスクロールのたびに描き直さないかを見る。M9-2F）
+core/paint/gpu/GpuRenderBackend.java#retainedLayerShifts | PROBE | テストが観測する診断・数・中身（GPU が保つ層のテクスチャをずらして使った回数。M9-2F）
 core/paint/gpu/GpuRenderBackend.java#textureHeight | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#textureWidth | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#workLayerBudget | SETUP | テストが状態を作る口（作業用の層の予算。M9-2H）（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#workLayerGrain | BASELINE | テストが比較の基準を作る（作業用の層の物理寸法の刻み。M9-2H）（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#workLayerStats | PROBE | テストが観測する診断・数・中身（作業用の層の会計。M9-2H）（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#workLayers | PROBE | テストと監査の負荷が観測する診断・数・中身（作業用の層の置き場が持つテクスチャの数と物理寸法のバイト。M6g-0 の AuditLoads。会計の全部は workLayerStats。M9-2H）
+core/paint/model/RenderMeta.java#textScale | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/paint/port/GpuCoverage.java#declined | PROBE | テストが観測する診断・数・中身
+core/paint/port/GpuCoverage.java#declinedHistogram | PROBE | テストが観測する診断・数・中身
+core/paint/resource/ImageProvider.java#remembers | PROBE | テストが観測する診断・数・中身
+core/paint/scene/DisplayScene.java#layersByNodeId | PROBE | テストが観測する診断・数・中身
+core/paint/scene/DrawOps.java#metaCount | PROBE | テストが観測する診断・数・中身
+core/paint/scene/DrawOps.java#refCount | PROBE | テストが観測する診断・数・中身
+core/paint/scene/DrawOps.java#runList | PROBE | テストが観測する診断・数・中身
+core/paint/scene/SceneEmitter.java#routeMisses | PROBE | テストが道の上の重ねの文脈に届かなかった流れの外の層の数を 0 に固定する（M9-2 ①）
+core/paint/scene/SceneEmitter.java#routeSlots | PROBE | テストが流れの外の層の項の列と表に確保した枠の数が子の数に比例することを見る（M9-2B）
+core/paint/scene/SceneEmitter.java#routeVisits | PROBE | テストが流れの外の層の振り分けと差し込みで比べた回数が子の数に比例することを見る（M9-2B）
+core/paint/scene/SceneHitTest.java#hitTestLinear | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+core/paint/scene/SceneQuery.java#forEachElement | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/paint/software/CpuLayerStore.java#layerTiles | PROBE | テストが観測する診断・数・中身（保つ層のタイルの面。M3g-5。M3g-10 で CPU の置き場へ移した）
+core/paint/software/DamageRegion.java#dirtyTileCount | PROBE | テストが観測する診断・数・中身
+core/paint/software/GlyphCache.java#sdfGlyphCount | PROBE | テストが観測する診断・数・中身
+core/paint/software/PixmapPool.java#createdCount | PROBE | テストが観測する診断・数・中身
+core/paint/software/PixmapPool.java#idleCount | PROBE | テストが観測する診断・数・中身
+core/paint/software/RetainedLayers.java#envelopeAt | PROBE | テストが観測する診断・数・中身（保つ層の動く範囲が画面の全部へ逃げていないか。M3g-5）
+core/paint/software/RetainedLayers.java#heldKeys | PROBE | テストが観測する診断・数・中身（今保っている層の鍵の列。スクロールの中身の層〈負の鍵〉と補間の層を保ったかを見る。M9-2F）
+core/paint/software/SceneRasterizer.java#withCullOffscreen | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+core/paint/software/SceneRasterizer.java#withFastSolid | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+core/paint/software/SceneRasterizer.java#withShareClips | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+core/paint/software/SceneRasterizer.java#withTiled | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+core/paint/software/SoftwareRenderBackend.java#layerWindows | BASELINE | テストが比較の基準を作る（保つ層を窓に絞らず包含矩形の全部を画素にする: 窓の縁のフィルターを切り分ける。M3g-4）
+core/paint/software/SoftwareRenderBackend.java#promoteByCost | BASELINE | テストが比較の基準を作る（費用に依らず全ての層を保つ: 保つ層の仕組みを安価な小さな箱で確かめる。M3g-5）
+core/paint/software/SoftwareRenderBackend.java#retainLayers | BASELINE | テストが比較の基準を作る（保つ層を切った全面の描き直し。M3g-10。M6f-7A まで窓の CPU の描き手の包みが写していた）
+core/paint/software/SoftwareRenderBackend.java#retainer | PROBE | テストが観測する診断・数・中身（保つ層の部品の上限の判定）
+core/paint/software/SoftwareRenderBackend.java#squashSegments | BASELINE | テストが比較の基準を作る（段のタイルを下の段へ併合しない: 併合の丸めと順を切り分ける。M3g-5）
 core/paint/software/TileSurface.java#copyTo | PROBE | テストが観測する診断・数・中身（タイルの面を 1 枚の画素へ写して素直な計算と比べる。M3g-5）
 core/paint/software/TileSurface.java#filledTiles | PROBE | テストが観測する診断・数・中身（配列を持つタイルの数。M3g-5）
 core/paint/software/TileSurface.java#isClear | PROBE | テストが観測する診断・数・中身（透明なタイルが何も持たない。M3g-5）
 core/paint/software/TileSurface.java#solidTiles | PROBE | テストが観測する診断・数・中身（色の 1 語だけを持つタイルの数。M3g-5。M3g-6 で段を重ねる合成が使わなくなった）
-vulkan/VkContext.java#isCpuDevice | PROBE | テストが観測する診断・数・中身
-vulkan/VkSwapchain.java#imageCount | PROBE | テストが観測する診断・数・中身
-vulkan/VkSwapchain.java#captureNextPresent | PROBE | テストが出す画像（中身と題の棒の帯）を写し取る（M6j ③ の WaylandGpuTest）
 core/raster/canvas/CanvasRenderingContext2D.java#createConicGradient | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
 core/raster/canvas/CanvasRenderingContext2D.java#createImageData | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
 core/raster/canvas/CanvasRenderingContext2D.java#createLinearGradient | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
@@ -155,74 +190,23 @@ core/raster/canvas/CanvasRenderingContext2D.java#measureText | HOST | Canvas 2D 
 core/scene3d/GeometryPool.java#createCube | SETUP | 光線の当たり判定の試験の世界を作る（本番の 3D の形は文書から作る）
 core/scene3d/Scene3DArena.java#setEntityTag | SETUP | 光線の当たり判定の試験で、当たった実体を見分ける印を付ける
 core/scene3d/Scene3DUploadPlan.java#batchCount | PROBE | テストが観測する診断・数・中身
-core/text/font/LoadedFace.java#openHandleCount | PROBE | テストが観測する診断・数・中身
-core/text/font/SystemFonts.java#withLocale | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-core/text/model/TextSelection.java#selectAll | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-desktop/wayland/EglPlatform.java#captureNextSwap | PROBE | テストが表へ出す面（中身と題の棒の帯）を写し取る（M6j ③ の WaylandGpuTest）
-desktop/wayland/Xkb.java#fromLayout | SETUP | テストがキーボードの配列を名前から作る口（ヘッドレスの Weston には席が無く、コンポジタが配列を渡さない。M6j ①）
-core/text/font/sfnt/BrotliDictionary.java#serializedTransforms | PROBE | 変形の表を RFC 7932 付録 B の直列化と照らす（表の写し間違いの番人。M8-6 ③）
-common/CanvasSurface.java#adoptSize | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/CanvasSurface.java#context2d | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/EngineView.java#activePressedId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/EngineView.java#clearPaintOffset | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/EngineView.java#loadTemplateDocument | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/EngineView.java#reloadDocumentInPlace | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/EngineView.java#setPaintOffset | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/InputFocus.java#pointerCaptured | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/LocalEnvironment.java#registerCustomVariable | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/LocalEnvironment.java#useBaseSource | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/SelectController.java#openSelectId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/TextEditController.java#placeCaret | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiInput.java#applyLocalOverrides | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiInput.java#beginDrag | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiInput.java#setDraggingId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiInput.java#setLastCommittedValue | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiInput.java#syncServerValueOverride | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiPubSub.java#addChannelListener | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiPubSub.java#getChannelData | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiPubSub.java#registerDataBinding | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiPubSub.java#removeChannelListener | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiPubSub.java#requestSubscribe | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiStateStore.java#clearBindings | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiStateStore.java#getBoolean | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiStateStore.java#notifyElementModelChanged | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/WindowControls.java#maximize | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/HostServices.java#withClientResourceFallback | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/HostServices.java#withDatapackResourceFallback | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/HostServices.java#withFontResolver | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/HostServices.java#withGlyphFontResolver | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/HostServices.java#withI18nFormatter | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/HostServices.java#withIntrinsicSizeResolver | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/HostServices.java#withJsonListParser | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/HostServices.java#withSvgHttpSource | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/HostServices.java#withSvgResourceReader | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/HostServices.java#withSvgSource | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/diag/StageProfiler.java#enable | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/diag/StageProfiler.java#totalNanos | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/dom/StateFlags.java#isActive | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/dom/StateFlags.java#isFocusVisible | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/dom/node/DomUtils.java#selectRadioButton | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/dom/node/EventForwardDeclaration.java#declaredActionNames | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/dom/node/HtmlDocument.java#setDefaultOwnership | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/dom/node/HtmlNode.java#getClasses | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/dom/node/HtmlNode.java#restoreNodeIds | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/dom/node/HtmlNode.java#staticNodeCount | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/media/VideoPlayer.java#isInitialized | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/net/MediaUrls.java#urlHash | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/net/SafeHttpClient.java#downloadFromTrustedHosts | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/net/SafeHttpClient.java#fetchBytesFromTrustedHosts | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/net/SafeHttpClient.java#isUrlAllowed | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/net/SafeHttpClient.java#matchesDomainRule | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/paint/RenderFrame.java#withExclude | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/paint/RenderFrame.java#withOverlays | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/paint/model/RenderMeta.java#textScale | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/paint/port/GpuCoverage.java#enable | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/paint/scene/SceneQuery.java#forEachElement | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/text/font/FontFaceRules.java#isWebSansSerifFamily | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/text/font/FontFaceRules.java#prefersHostFont | HOST | MOD が呼ぶ口（M6a-3 で Minecraft の書体の名前の表を MOD へ移し、判定をホストから受け取る形にした）
+core/text/font/LoadedFace.java#openHandleCount | PROBE | テストが観測する診断・数・中身
 core/text/font/LoadedFace.java#releaseIdle | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/text/font/SystemFonts.java#warmUpAsync | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/text/font/SystemFonts.java#withLocale | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/text/font/sfnt/BrotliDictionary.java#serializedTransforms | PROBE | 変形の表を RFC 7932 付録 B の直列化と照らす（表の写し間違いの番人。M8-6 ③）
+core/text/model/TextSelection.java#selectAll | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/text/model/TextSelection.java#startSelection | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/text/model/TextSelection.java#updateWithinNode | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/EngineView.java#useProfiler | HOST | MOD が全ての面の段の時間を 1 つの計測器で見る口（M6f-4C で計測器をビューごとにした。MOD のセッションが View になる M6f-7 で公開の Inspector へ寄せるか消す）
+desktop/wayland/EglPlatform.java#captureNextSwap | PROBE | テストが表へ出す面（中身と題の棒の帯）を写し取る（M6j ③ の WaylandGpuTest）
+desktop/wayland/Xkb.java#fromLayout | SETUP | テストがキーボードの配列を名前から作る口（ヘッドレスの Weston には席が無く、コンポジタが配列を渡さない。M6j ①）
+gl/GlDevice.java#bindBufferViewForTest | SETUP | テストが状態を作る・後始末する口
+gl/GlDevice.java#fenceWaits | PROBE | テストが観測する診断・数・中身
+gl/GlDevice.java#flushBuffersForTest | SETUP | テストが状態を作る・後始末する口
+gl/GlDevice.java#samplerUniformSets | PROBE | テストが観測する診断・数・中身
+vulkan/VkContext.java#isCpuDevice | PROBE | テストが観測する診断・数・中身
 vulkan/VkSurfaceHost.java#vkDevice | PROBE | テストが観測する Vulkan の装置（検証層の数・能力。M6f-7A で描画器の包み VkRenderBackend を消し、試験が面から引く）
+vulkan/VkSwapchain.java#captureNextPresent | PROBE | テストが出す画像（中身と題の棒の帯）を写し取る（M6j ③ の WaylandGpuTest）
+vulkan/VkSwapchain.java#imageCount | PROBE | テストが観測する診断・数・中身

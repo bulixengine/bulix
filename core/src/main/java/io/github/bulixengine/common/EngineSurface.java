@@ -171,10 +171,11 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
 
     private static EngineSurface create(EnginePlatform.ViewSpec s, EngineRuntime engine, EngineContext context, WebFonts registry,
                                         ExtensionInstaller.Installed extensions) {
-        FontResolver fonts = ViewSetup.fonts(s, registry);
-        ImageProvider images = ViewSetup.images(s, engine.videoDecoder(), extensions);
+        HostedViews.Hooks hosted = HostedViews.of(extensions); // MOD のビューの橋（7D で消す）
+        FontResolver fonts = hosted != null && hosted.fonts() != null ? hosted.fonts() : ViewSetup.fonts(s, registry);
+        ImageProvider images = hosted != null && hosted.images() != null ? hosted.images() : ViewSetup.images(s, engine.videoDecoder(), extensions);
         GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
-        ViewSetup.BackendFactory f = ViewSetup.backends(s, fonts, images, gpuProvider, engine.devices());
+        ViewSetup.BackendFactory f = ViewSetup.backends(s, fonts, images, gpuProvider, engine.devices(), hosted);
         RenderBackend backend = f.create(s.width(), s.height(), s.devicePixelRatio());
         LogicLoop loop = s.workerThread() ? LogicLoop.worker("bulix-view-logic") : new LogicLoop(LogicLoop.CALLER);
         try {
@@ -182,7 +183,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
             Clock.Manual clock = s.manualTime() ? new Clock.Manual() : null; // 時刻 0 から。読み込み中に積んだタイマーも 0 からの待ちになる
             // ビューの DPR はビューが持ち（M6a-6。@media (resolution)・srcset）、描画器の大きさもビューの値から決める
             // 最初の文書は時計・スクリプトの口・Window の口を結んでから入れる（スクリプトは解析の途中で Window のタイマーを使う。M6f-3C）
-            StandaloneHost view = new StandaloneHost(null, s.width(), s.height(), s.devicePixelRatio(), fonts, loop).images(images);
+            StandaloneHost view = new StandaloneHost(null, s.width(), s.height(), s.devicePixelRatio(), fonts, loop, hosted).images(images);
             if (clock != null) view.clock(clock);
             backend.profiler(view.ui().profiler());
             view.ui().scripts(s.scripts());
@@ -519,10 +520,19 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
 
     /** フレームの写しの読み口（どのスレッドからでもよい。閉じた後は空）。 */
     private final io.github.bulixengine.host.ViewFrames frameReader = new io.github.bulixengine.host.ViewFrames() {
+        /**
+         * 最後に包んだ確定したフレームの写し。確定したフレームが同じ（{@code ==}）なら同じ写しを返す（呼ぶたびに当たりの文脈を組み直さず、
+         * 読み手は写しの同一性で「確定し直したか」を見られる）。
+         */
+        private volatile ViewFrameSnapshot lastCommitted;
+
         @Override
         public Optional<io.github.bulixengine.host.FrameSnapshot> committed() {
             RenderFrame f = closed.get() ? null : view.committedFrame();
-            return f == null ? Optional.empty() : Optional.of(ViewFrameSnapshot.committed(handles, f));
+            if (f == null) return Optional.empty();
+            ViewFrameSnapshot last = lastCommitted;
+            if (last == null || last.frame() != f) lastCommitted = last = ViewFrameSnapshot.committed(handles, f);
+            return Optional.of(last);
         }
 
         @Override

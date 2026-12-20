@@ -492,7 +492,7 @@ public class UiInput {
                 declaredPayload(node, event, declaration.payload()));
     }
 
-    private String declaredPayload(HtmlNode declaringNode, Event event, EventForwardDeclaration.Payload payload) {
+    String declaredPayload(HtmlNode declaringNode, Event event, EventForwardDeclaration.Payload payload) {
         HtmlNode target = event.getTarget() instanceof HtmlNode node ? node : declaringNode;
         return switch (payload) {
             case DEFAULT -> inlinePayload(declaringNode, event);
