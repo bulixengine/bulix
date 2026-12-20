@@ -47,9 +47,11 @@ final class TextRaster {
 
     OutlineFontFace faceFor(PaintItem el) {
         String family = el.fontFamily();
-        FontFace f = backend.resources.fonts().resolve(family);
+        TextProps tp = el.textProps();
+        String lang = tp != null ? tp.language() : null;
+        FontFace f = backend.resources.fonts().resolve(family, lang);
         if (f instanceof OutlineFontFace o) return o;
-        f = SystemFonts.system().resolve(family);
+        f = SystemFonts.system().resolve(family, lang);
         return f instanceof OutlineFontFace o ? o : null;
     }
 

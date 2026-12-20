@@ -136,8 +136,9 @@ public final class FontFeatures {
         return switch (lang) {
             case "ja" -> "JAN ";
             case "ko" -> "KOR ";
-            case "zh" -> "Hant".equals(script) || "TW".equals(country) || "MO".equals(country) ? "ZHT "
-                    : "HK".equals(country) ? "ZHH " : "ZHS ";
+            case "zh" -> "Hans".equals(script) ? "ZHS "
+                    : "HK".equals(country) ? "ZHH "
+                    : "Hant".equals(script) || "TW".equals(country) || "MO".equals(country) ? "ZHT " : "ZHS ";
             case "tr" -> "TRK ";
             case "az" -> "AZE ";
             case "nl" -> "NLD ";
@@ -151,6 +152,12 @@ public final class FontFeatures {
             case "vi" -> "VIT ";
             default -> null;
         };
+    }
+
+    /** BCP 47 言語タグ文字列（{@code null}・空文字は null）から OpenType の言語の札（4 字）を得る（M6f-3H）。 */
+    public static String languageTagOf(String language) {
+        if (language == null || language.isEmpty()) return null;
+        return languageTagOf(java.util.Locale.forLanguageTag(language));
     }
 
     /** 縦書きで正立させる字の機能（{@code vert}。CSS Writing Modes 4 §5.1。{@code vrt2} は横倒しの字形を含むので掛けない）を足した {@link FontStyle#features} の値。 */

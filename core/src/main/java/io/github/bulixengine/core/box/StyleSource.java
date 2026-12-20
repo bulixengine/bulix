@@ -56,15 +56,17 @@ public final class StyleSource {
     public record Resolved(Style style, Style starting, boolean transitionsInherited) {}
 
     /** 共有の鍵（{@link #sharing}）。 */
-    private record SharedStyleKey(Style parent, MatchedRules matched, ContainerBox container) {
+    private record SharedStyleKey(Style parent, MatchedRules matched, ContainerBox container, String language) {
         @Override
         public boolean equals(Object o) {
-            return o instanceof SharedStyleKey k && k.parent == parent && k.container == container && k.matched.equals(matched);
+            return o instanceof SharedStyleKey k && k.parent == parent && k.container == container
+                    && java.util.Objects.equals(k.language, language) && k.matched.equals(matched);
         }
 
         @Override
         public int hashCode() {
-            return (System.identityHashCode(parent) * 31 + matched.hashCode()) * 31 + System.identityHashCode(container);
+            return ((System.identityHashCode(parent) * 31 + matched.hashCode()) * 31 + System.identityHashCode(container)) * 31
+                    + java.util.Objects.hashCode(language);
         }
     }
 
@@ -144,22 +146,23 @@ public final class StyleSource {
         float rootLh = isRoot ? Float.NaN : rootLineHeight;
         MatchedRules matched = StyleResolver.matchElement(node, sheet, scope);
         ContainerBox container = scope.nearestSizeContainer(node.parent()); // cqw などの単位の基準
+        String ownLang = io.github.bulixengine.core.css.ElementLanguage.own(node);
         // hidden 属性は UA の規則（[hidden] { display: none }）が受け持ち、作者の CSS が上書きできる（M8-4 ⑤。以前はカスケードの後に
-        // display: none を強制して作者の値を壊していた）。照合の結果が同じで親・容器が同じ要素は、算出スタイルが同じ（宣言は規則と組の不変の前処理）。ルート要素は rem の基準を決めるので解く
-        SharedStyleKey key = inPass && !isRoot && matched.shareable() ? new SharedStyleKey(p, matched, container) : null;
+        // display: none を強制して作者の値を壊していた）。照合の結果が同じで親・容器・言語が同じ要素は、算出スタイルが同じ（宣言は規則と組の不変の前処理）。ルート要素は rem の基準を決めるので解く
+        SharedStyleKey key = inPass && !isRoot && matched.shareable() ? new SharedStyleKey(p, matched, container, ownLang) : null;
         if (key != null && sharing == null) sharing = new java.util.HashMap<>();
         Style shared = key != null ? sharing.get(key) : null;
         ComputedStyle cs = null;
         if (shared == null) {
             io.github.bulixengine.core.css.StyleTable raw = StyleResolver.cascadeElement(matched, node, p, sheet);
             cs = StyleResolver.finalizeComputedStyleOwned(raw, sheet, env, p, p.inherited.fontSize,
-                    rootFont, rootLh, viewportW, viewportH, container, glyphFonts);
+                    rootFont, rootLh, viewportW, viewportH, container, glyphFonts, ownLang);
         }
         // 前のスタイルが無い（初めて・display: none だった）要素は、@starting-style の規則を加えて解いたスタイルを遷移の始まりにする
         // （CSS Transitions 2 §3.2。M7-3b）。規則が無い・当たらない要素は解き直さない
         Style start = null;
         if (rendered && sheet != null && sheet.usesStartingStyle() && (before == null || before.facts.displayNone) && !node.isPseudoNode()) {
-            start = starting(node, matched, p, rootFont, rootLh, container);
+            start = starting(node, matched, p, rootFont, rootLh, container, ownLang);
             if (start != null) before = start;
         }
         StyleAnimator anim = animator();
@@ -172,7 +175,7 @@ public final class StyleSource {
             Style parentAfter = TransitionStarts.declares(target.typed().visual) ? anim.afterChangeParent(node.parent()) : null;
             if (parentAfter != null) {
                 target = StyleResolver.finalizeComputedStyleOwned(StyleResolver.cascadeElement(matched, node, parentAfter, sheet), sheet, env,
-                        parentAfter, parentAfter.inherited.fontSize, rootFont, rootLh, viewportW, viewportH, container, glyphFonts);
+                        parentAfter, parentAfter.inherited.fontSize, rootFont, rootLh, viewportW, viewportH, container, glyphFonts, ownLang);
             }
             anim.observe(node, before == null ? null : new ComputedStyle(before), target, sheet.keyframes, now);
             Map<String, String> values = anim.sample(node, now);
@@ -193,7 +196,7 @@ public final class StyleSource {
                 derived.forEach(animated::put);
                 values.forEach(animated::put);
                 cs = StyleResolver.finalizeComputedStyleOwned(animated, sheet, env, p, p.inherited.fontSize,
-                        rootFont, rootLh, viewportW, viewportH, container, glyphFonts);
+                        rootFont, rootLh, viewportW, viewportH, container, glyphFonts, ownLang);
                 shared = null;
                 key = null;
             }
@@ -213,12 +216,12 @@ public final class StyleSource {
      * {@code @starting-style} の規則を加えた照合で解いた要素のスタイル（遷移の始まり）。当たる {@code @starting-style} の規則が無ければ null。
      * 照合の結果 {@code matched}（普段の規則）と同じなら当たっていない。
      */
-    private Style starting(HtmlNode node, MatchedRules matched, Style parent, float rootFont, float rootLh, ContainerBox container) {
+    private Style starting(HtmlNode node, MatchedRules matched, Style parent, float rootFont, float rootLh, ContainerBox container, String ownLang) {
         MatchedRules withStarting = StyleResolver.matchStartingStyle(node, sheet, scope);
         if (withStarting.equals(matched)) return null;
         io.github.bulixengine.core.css.StyleTable raw = StyleResolver.cascadeElement(withStarting, node, parent, sheet);
         ComputedStyle cs = StyleResolver.finalizeComputedStyleOwned(raw, sheet, env, parent, parent.inherited.fontSize,
-                rootFont, rootLh, viewportW, viewportH, container, glyphFonts);
+                rootFont, rootLh, viewportW, viewportH, container, glyphFonts, ownLang);
         return cs.facts().displayNone ? null : Style.of(cs, parent);
     }
 
@@ -252,7 +255,7 @@ public final class StyleSource {
      */
     public Style reinherit(HtmlNode node, Style prev, Style parent, int changed) {
         if (prev == null || node.parent() == null || node.parent().parent() == null) return null;
-        Style re = prev.reinherit(parent, changed, rootFontSize);
+        Style re = prev.reinherit(parent, changed, rootFontSize, io.github.bulixengine.core.css.ElementLanguage.own(node));
         return re == null || !(lookup instanceof InteractionState) ? re : reinheritMoving(node, prev, re);
     }
 

@@ -61,7 +61,12 @@ public final class ComputedStyle {
     public ComputedStyle(Style style) { this.style = Objects.requireNonNull(style); }
     public ComputedStyle(Map<String, String> properties) { this(properties, DEFAULT_FONT_SIZE, DEFAULT_FONT_SIZE); }
     public ComputedStyle(Map<String, String> source, float elementFontSize, float rootFontSize) {
-        this.style = styleFromMap(source, elementFontSize, rootFontSize, null);
+        this.style = styleFromMap(source, elementFontSize, rootFontSize, null, null);
+    }
+
+    /** 要素の言語（{@link InheritedStyle#language}）を引き継いでマップから再構成する版（{@link DerivedStyles} 用）。 */
+    ComputedStyle(Map<String, String> source, float elementFontSize, float rootFontSize, String language) {
+        this.style = styleFromMap(source, elementFontSize, rootFontSize, null, language);
     }
 
     public static ComputedStyle of(Map<String, String> properties, float parentFontSize, float rootFontSize) {
@@ -80,30 +85,37 @@ public final class ComputedStyle {
     /** {@code recipe} は継承し直しの手がかり（要素のカスケードから作るときだけ。M5-10）。 */
     static ComputedStyle ofOwned(StyleTable owned, float parentFontSize, float rootFontSize, Style parent, boolean readViewport,
                                  InheritanceRecipe recipe) {
+        return ofOwned(owned, parentFontSize, rootFontSize, parent, readViewport, recipe, null);
+    }
+
+    /** {@link #ofOwned(StyleTable, float, float, Style, boolean, InheritanceRecipe)} に要素自身の言語を渡す版（M6f-3H）。 */
+    static ComputedStyle ofOwned(StyleTable owned, float parentFontSize, float rootFontSize, Style parent, boolean readViewport,
+                                 InheritanceRecipe recipe, String ownLanguage) {
         float own = parentFontSize;
         SpecifiedValue fontSize = owned.value(CssPropertyIndex.FONT_SIZE);
         if (fontSize != null) {
             own = ValueComputer.resolveFontSize(fontSize, new ValueComputer.Context(Style.DEFAULT, parentFontSize, rootFontSize, 0, 0));
         }
-        return new ComputedStyle(Style.fromSource(source(owned, own, rootFontSize), owned.extras,
+        return new ComputedStyle(Style.fromSource(source(owned, own, rootFontSize, ownLanguage), owned.extras,
                 readViewport || owned.anyValueDependsOnViewport(), parent, owned.groupMask, recipe));
     }
 
-    private static StyleReader.Source source(StyleTable table, float elFont, float rootFont) {
+    private static StyleReader.Source source(StyleTable table, float elFont, float rootFont, String ownLanguage) {
         return new StyleReader.Source() {
             @Override public SpecifiedValue value(int id) { return table.value(id); }
             @Override public float fontSizePx() { return elFont; }
             @Override public float rootFontSizePx() { return rootFont; }
+            @Override public String language() { return ownLanguage; }
         };
     }
 
-    private static Style styleFromMap(Map<String, String> source, float elFont, float rootFont, Style parent) {
+    private static Style styleFromMap(Map<String, String> source, float elFont, float rootFont, Style parent, String language) {
         if ((source == null || source.isEmpty()) && Float.compare(elFont, DEFAULT_FONT_SIZE) == 0
-                && Float.compare(rootFont, DEFAULT_FONT_SIZE) == 0 && parent == null) {
+                && Float.compare(rootFont, DEFAULT_FONT_SIZE) == 0 && parent == null && language == null) {
             return Style.DEFAULT;
         }
         StyleTable table = StyleTable.fromMap(source);
-        return Style.fromSource(source(table, elFont, rootFont), table.extras, table.anyValueDependsOnViewport(), parent,
+        return Style.fromSource(source(table, elFont, rootFont, language), table.extras, table.anyValueDependsOnViewport(), parent,
                 table.groupMask);
     }
 
