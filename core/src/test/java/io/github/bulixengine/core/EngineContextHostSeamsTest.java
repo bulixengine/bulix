@@ -14,7 +14,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
@@ -139,28 +138,6 @@ class EngineContextHostSeamsTest {
         assertFalse(ElementRegistry.of("x-iso", null).replaced().host());
         assertTrue(ElementRegistry.of("scene-3d", null).replaced().host(), "ビルトインはどの面でも見える");
         assertThrows(IllegalArgumentException.class, () -> a.updateHost(h -> h.withReplacedElement("", p)));
-    }
-
-    @Test
-    void localEnvironmentVariablesAndSnapshotsDoNotCrossContexts() {
-        EngineContext a = new EngineContext(), b = new EngineContext();
-        EngineContext.runWith(a, () -> {
-            io.github.bulixengine.common.LocalEnvironment.useBaseSource(() -> Map.of("@lang", "ja_jp"));
-            io.github.bulixengine.common.LocalEnvironment.registerCustomVariable("@mana", () -> "7");
-        });
-        for (int i = 0; i < 3; i++) { // 写しの覚えを挟んでも混ざらない
-            EngineContext.runWith(a, () -> {
-                Map<String, String> env = io.github.bulixengine.common.LocalEnvironment.capture();
-                assertEquals("ja_jp", env.get("@lang"));
-                assertEquals("7", env.get("@mana"));
-            });
-            EngineContext.runWith(b, () -> {
-                Map<String, String> env = io.github.bulixengine.common.LocalEnvironment.capture();
-                assertEquals("en_us", env.get("@lang"));
-                assertNull(env.get("@mana"));
-            });
-        }
-        assertEquals("en_us", io.github.bulixengine.common.LocalEnvironment.capture().get("@lang"));
     }
 
     /** A13 第 4 段: タグマクロは面ごと。2 スレッドが同時に自分の面だけを見る（属性の別名・Markdown のタグは M6f-5B で消した）。 */

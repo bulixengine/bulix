@@ -95,10 +95,11 @@ flowchart LR
 - 単一のライブ DOM を直接変える。以前の 3 コピー（テンプレート木・仮想木・実体木）と仮想 diff エンジンは無い。
 - サーバーの更新は `DomMutationRecord`（子の挿入・削除、属性、文字データ、style）の列。全木の再同期は
   セッションのサーバー同期 `ServerSync#applySync`（`SessionContext#sync()`）が受け、文書のハンドルは変えずに中身を差し替える。
-- 部分木ごとにサーバー所有 / クライアント所有を持つ（`core/dom/node/Ownership`、`data-owner`）。
+- 部分木ごとにサーバー所有 / クライアント所有を持つ（MOD の `dom.Ownership`、`data-owner`）。
   クライアント所有の部分木へのサーバー変異は適用しない。
-- イベントのサーバー転送は宣言で行う（`core/dom/EventForwardDeclaration`：`data-forward` / `data-forward-action`、
-  `onclick="server:…"` はその糖衣）。サーバーは送出した DOM が宣言したアクション名だけを受け付ける（`WebSession.declaresAction`）。
+- イベントのサーバー転送は宣言で行う（MOD の `dom.ForwardDeclarations`：`data-forward` / `data-forward-action`、
+  `onclick="server:…"` はその糖衣）。インラインの動作名・転送・押下は MOD の `dom.DocumentActions` が公開の DOM の
+  イベントを文書で受けて行う（エンジンは `on*` の属性を特別に扱わない。M6f-7D）。サーバーは送出した DOM が宣言したアクション名だけを受け付ける（`WebSession.declaresAction`）。
 
 ---
 
@@ -218,10 +219,13 @@ GUI 画面（`AbstractEnderScreen` / `AbstractEnderContainerScreen`。共通部�
 - ヒットテスト、`pointerdown` / `mousedown`、解放時の `click` 合成、打鍵（`beforeinput` → 編集 → `input` / `change`）、
   ホイール、サーバーへの転送（互換モードは `WebActionC2SPacket`、Headless State は `UiActionC2SPacket`）はすべてここを通る。
 
-### 宣言的バインディング（`core/dom/Bindings`）
-`{{key}}`、`data-model` / `data-bind` / `data-if` / `data-show` / `data-for` / `data-list` / `data-class` / `data-i18n` などの評価は
-`Bindings` の 1 箇所で行う。`ReactiveStateStore`（Headless State の状態もここに入る）と `ClientPubSubManager` は値を提供するスコープ。
-`data-for` の行は鍵（`data-row-key` か添字）で既存ノードを再利用する。
+### 宣言的バインディング
+画面の状態の `{{key}}`、`data-model` / `data-bind` / `data-if` / `data-show` / `data-for` / `data-class` / `data-i18n` の評価はエンジンの
+公開の状態 `View#state()`（中は `core/dom/Bindings`・`ReactiveDomBinder`）で行う。MOD の `ReactiveStateStore`（Headless State の状態もここに入る）は
+値を持ってセッションのビューの `View#state()` へ渡す。`data-for` の行は鍵（`data-row-key` か添字）で既存ノードを再利用する。
+MOD に固有の宣言（`data-channel` のある `data-bind`・仮想リストの `data-list`・HUD と追跡表示の `data-hud` / `data-tracker`・テンプレート変数
+`{{@…}}`）は、MOD の `dom` パッケージ（`Declarations`・`VirtualList`・`HudTemplate`・`TemplateVariables`）が公開の DOM で解き、セッションの
+`SessionBindings` が文書を結んだときと `MutationObserver` で足された節を読む。値は `ClientPubSubManager` と `ClientLocalEnvProvider` が出す（M6f-7D）。
 
 ### 描画（`client/renderer`）
 MOD の面（GUI・コンテナ・HUD・ビルボード・ブロック・ホログラム・アイテム・地図）は、`SurfaceRenderer` を入口に
@@ -294,7 +298,7 @@ MOD の側は [`ArchitectureTest`](../mod/src/test/java/com/nishiyu/enderframeli
 | **M1** | セッション ID をキーにした static な状態を持つクラス | 1（`ClientWebManager` の登録簿） |
 | **M2** | フォーカス状態の持ち場 | 1（`InteractionState`） |
 | **M3** | `ClientWebManager` の public static メソッド | 8 |
-| **M4** | テンプレート・バインディング（`{{…}}` / `data-*`）を解釈するクラス | 1（`Bindings`） |
+| **M4** | テンプレート・バインディング（`{{…}}` / `data-*`）を解釈するクラス（MOD の `client`） | 0（画面の状態は `View#state()`、MOD の宣言は `dom` パッケージ） |
 | **M5** | スタイル → ボックス → レイアウト → ディスプレイリストを組み立てる場所 | 1（`V3Frame`） |
 | **M6** | 入力をイベントに変える経路 | 1（`SessionInput`） |
 | **M7** | 2 つ以上のパッケージから参照される入れ子型（`api` は除く） | 0（トップレベルへ出す） |

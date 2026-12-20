@@ -1,8 +1,6 @@
 package io.github.bulixengine.core;
 
 import io.github.bulixengine.core.dom.BindingHooks;
-import java.util.List;
-import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -66,7 +64,6 @@ public final class EngineContext implements BindingHooks {
 
     @Override public BiFunction<String, Object[], String> i18nFormatter() { return host.i18nFormatter(); }
 
-    @Override public Function<String, List<Map<String, String>>> jsonListParser() { return host.jsonListParser(); }
 
     /** 既定値で始まる新しい文脈（global とは独立）。 */
     public EngineContext() {}

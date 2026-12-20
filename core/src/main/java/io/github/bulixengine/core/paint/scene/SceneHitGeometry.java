@@ -152,7 +152,7 @@ final class SceneHitGeometry {
         if (l.def.hitTarget()) return true;
         DomValues values = l.values();
         if (l.def.forwardsClick() && values.has("for")) return true;
-        if (values.has("title") || values.has("data-tooltip") || values.has("draggable") || values.hasEventHandlers()) return true;
+        if (values.has("title") || values.has("draggable") || values.hasEventHandlers()) return true;
         if (l.interactive()) return true;
         if (st != null) {
             if ((st.backgroundColor() & 0xFF000000) != 0) return true;

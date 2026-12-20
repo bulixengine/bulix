@@ -66,7 +66,7 @@ class ChildListIndexTest {
         gone.add(NodeBuild.removeChild(p, 2));                                          // 位置で外して置き換える
         NodeBuild.insertChild(p, 2, el("em"));
         assertExact(p, gone);
-        NodeBuild.removeChildrenIf(p, n -> n.tag.equals("s"));                          // 条件で外す
+        for (HtmlNode n : List.copyOf(p.children)) if (n.tag.equals("s")) NodeBuild.removeChild(p, n); // 条件で外す
         assertExact(p, gone);
         HtmlNode moved = p.children.get(0);
         p.appendChild(moved);                                                     // 同じ親の中で末尾へ移す

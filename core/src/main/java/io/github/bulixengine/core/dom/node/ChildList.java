@@ -136,22 +136,6 @@ final class ChildList extends CompactList<HtmlNode> {
         return true;
     }
 
-    boolean removeWhere(Predicate<? super HtmlNode> filter) {
-        List<HtmlNode> removed = new ArrayList<>();
-        int first = -1;
-        for (int i = size() - 1; i >= 0; i--) {
-            HtmlNode n = get(i);
-            if (!filter.test(n)) continue;
-            super.remove(i);
-            removed.add(n);
-            first = i;
-        }
-        if (removed.isEmpty()) return false;
-        reindexFrom(first);
-        for (int i = removed.size() - 1; i >= 0; i--) detach(removed.get(i)); // 文書順に外す
-        return true;
-    }
-
     void removeEvery() {
         List<HtmlNode> removed = new ArrayList<>(this);
         super.clear();

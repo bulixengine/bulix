@@ -160,7 +160,7 @@ class NodeIdentityTest {
                         HtmlElement em = HtmlElement.create("em"), u = HtmlElement.create("u");
                         NodeBuild.insertChildren(target, random.nextInt(target.children().size() + 1), List.of(em, u));
                     } else {
-                        NodeBuild.removeChildrenIf(target, c -> c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0);
+                        for (HtmlNode c : List.copyOf(target.children())) if (c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0) NodeBuild.removeChild(target, c);
                     }
                 }
                 case 6 -> {

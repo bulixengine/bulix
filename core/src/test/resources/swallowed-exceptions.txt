@@ -1,7 +1,3 @@
 # SwallowedExceptionRatchetTest の表（ENGINE_REARCHITECTURE_PLAN T1 ⑤）: ソースの相対パス | 本体が空の広い catch の数
 # 増やさない。直したら下げる（-Dratchet.update=true で現在値へ書き直す）。握りつぶしてよいなら本体に理由のコメントを書く。
-common/LocalEnvironment.java | 2
-common/UiPubSub.java | 1
-core/dom/Bindings.java | 4
-core/dom/DeclarativeBindings.java | 4
 core/text/font/FontFaceRules.java | 2

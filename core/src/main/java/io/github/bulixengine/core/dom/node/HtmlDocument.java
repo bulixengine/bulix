@@ -33,21 +33,18 @@ public class HtmlDocument extends HtmlNode implements Document {
     private String title = "";
     private DocumentState interactionState = NodeServices.get().newDocumentState();
     private InlineActionSink inlineActionSink = null;
-    private Ownership defaultOwnership = Ownership.CLIENT;
     /** 文書内に {@code inert} 属性を持つ要素がいくつあるか（0 なら不活性判定の高速経路を通れる）。 */
     private int inertAttrCount = 0;
 
     /**
      * 文書の外へ出ていく入口。イベントの伝播が終わり、{@code preventDefault} されていなければ、
-     * 伝播経路の節が持つ {@code on*} 属性のアクション名と {@link EventForwardDeclaration} の宣言が、順にここへ渡る。
+     * 伝播経路の節が持つ {@code on*} 属性のアクション名が、順にここへ渡る。
      * 文書の外（描画やネットワーク）がアクション名の意味を決めるので、DOM 側は名前と宣言を渡すだけにする。
      */
+    @FunctionalInterface
     public interface InlineActionSink {
         /** {@code onclick="アクション名"} のような属性ハンドラ。 */
         void run(HtmlNode node, Event event, String action);
-
-        /** {@code data-forward} で宣言された、サーバーへ転送するイベント。 */
-        default void forward(HtmlNode node, Event event, EventForwardDeclaration declaration) {}
     }
 
     public void setInlineActionSink(@Nullable InlineActionSink sink) {
@@ -57,15 +54,6 @@ public class HtmlDocument extends HtmlNode implements Document {
     @Nullable
     public InlineActionSink inlineActionSink() {
         return inlineActionSink;
-    }
-
-    /** 属性で所有者を宣言していない部分木の所有者。サーバーと同期する文書だけ {@link Ownership#SERVER}。 */
-    public Ownership getDefaultOwnership() {
-        return defaultOwnership;
-    }
-
-    public void setDefaultOwnership(Ownership ownership) {
-        this.defaultOwnership = Objects.requireNonNull(ownership, "ownership must not be null");
     }
 
     /** 文書のスタイルシート（{@code css.StyleSheet}。インライン svg の描画が読む。ノードの型はスタイルシートの型を知らない）。 */

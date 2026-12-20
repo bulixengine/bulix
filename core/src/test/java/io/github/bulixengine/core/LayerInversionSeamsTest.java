@@ -56,7 +56,6 @@ class LayerInversionSeamsTest {
     void identityHooksAreHarmless() {
         assertEquals("k", BindingHooks.IDENTITY.i18nResolver().apply("k"));
         assertEquals("k", BindingHooks.IDENTITY.i18nFormatter().apply("k", new Object[] {1}));
-        assertNull(BindingHooks.IDENTITY.jsonListParser());
     }
 
     @Test

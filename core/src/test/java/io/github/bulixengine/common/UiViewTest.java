@@ -88,11 +88,6 @@ class UiViewTest {
             }
 
             @Override
-            public void tickLocalVariables(HtmlNode root) {
-                calls.add("tickLocalVariables");
-            }
-
-            @Override
             public void documentAttached(Document document) {
                 calls.add("documentAttached");
             }
@@ -103,7 +98,7 @@ class UiViewTest {
             }
         })) {
             view.loadLocalHtml(HTML, 320, 240);
-            assertEquals(List.of("closed", "documentAttached", "tickLocalVariables"), calls.stream()
+            assertEquals(List.of("closed", "documentAttached"), calls.stream()
                     .filter(c -> !c.equals("invalidated")).toList(), "前の文書を捨て、結んでから組む");
             calls.clear();
 

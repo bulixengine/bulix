@@ -69,18 +69,9 @@ public final class StandaloneHost implements AutoCloseable {
         }
 
         // MOD のビューのフック（7D で消す橋。{@link HostedViews}）。無ければ既定の何もしない動作
-        @Override public void initializeBindings(HtmlNode target) { if (hosted != null) hosted.initializeBindings(target); }
-
-        @Override public void tickLocalVariables(HtmlNode root) { if (hosted != null) hosted.tickLocalVariables(root); }
-
         @Override public void closed() { if (hosted != null) hosted.closed(); }
 
         @Override public void runInlineAction(HtmlNode node, io.github.bulixengine.web.Event event, String action) { input.runInlineAction(node, event, action); }
-
-        @Override
-        public void forwardDeclared(HtmlNode node, io.github.bulixengine.web.Event event, io.github.bulixengine.core.dom.node.EventForwardDeclaration declaration) {
-            input.forwardDeclared(node, event, declaration);
-        }
     }
 
     /** MOD のビューのフック（{@link HostedViews}。7D で消す。無ければ null）。 */
@@ -223,7 +214,7 @@ public final class StandaloneHost implements AutoCloseable {
         this.loop = loop;
         this.ui = new EngineView("standalone", new Hooks());
         ui.logicLoop(loop); // CSSOM の問いは論理のスレッドの上なら組んでから、ほかなら確定したフレームから答える（M8-21）
-        this.input = hosted != null ? new HostedInput(ui, hosted) : new UiInput(ui);
+        this.input = new UiInput(ui);
         if (hosted != null && hosted.profiler() != null) ui.useProfiler(hosted.profiler());
         this.router = input.router();
         loop.afterDrain(this::afterDrain);

@@ -41,6 +41,7 @@ final class HtmlElementKinds {
             case "style" -> new Style(name);
             case "link" -> new Link(name);
             case "dialog" -> new Dialog(name);
+            case "template" -> new Template(name);
             default -> new HtmlElement(name);
         };
     }
@@ -246,6 +247,13 @@ final class HtmlElementKinds {
     }
 
     /** {@code <dialog>}（M6f-3D。開閉と Top Layer は {@link TopLayerOps}）。 */
+    /** {@code <template>}（中身の置き場は {@link HtmlElement#getContent}）。 */
+    static final class Template extends HtmlElement implements io.github.bulixengine.web.HTMLTemplateElement {
+        Template(String tag) { super(tag); }
+
+        @Override public HtmlDocument.HtmlDocumentFragment getContent() { return super.getContent(); }
+    }
+
     static final class Dialog extends HtmlElement implements io.github.bulixengine.web.HTMLDialogElement {
         private String returnValue = "";
 

@@ -17,13 +17,13 @@ import java.util.regex.Pattern;
  * 国際化属性、モデル同期、属性・スタイル・条件付き表示、繰り返しリスト、仮想リスト構築など）の
  * 解釈をこの 1 クラスに集約する。</p>
  *
- * <p>状態の値の DOM への同期は {@link ReactiveDomBinder}、キー単位の依存追跡は {@link TemplateDeps}、宣言的バインディングの走査
- * （{@code data-bind}・{@code data-list}・{@code data-hud}・{@code data-tracker}）は {@link DeclarativeBindings} にある。</p>
+ * <p>状態の値の DOM への同期は {@link ReactiveDomBinder}、キー単位の依存追跡は {@link TemplateDeps} にある。MOD の宣言
+ * （pub/sub の {@code data-bind}・{@code data-list}・{@code data-hud}・{@code data-tracker}）とテンプレート変数 {@code {{@…}}} は M6f-7D で
+ * MOD へ移した（エンジンは解かない）。</p>
  */
 public final class Bindings {
 
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{\\{([^}]+)}}");
-    private static final Pattern LOCAL_PLACEHOLDER = Pattern.compile("\\{\\{@([a-zA-Z0-9_.:-]+)}}");
     static final Pattern FOR_EXPR_PATTERN = Pattern.compile("^([a-zA-Z0-9_]+)\\s+in\\s+([a-zA-Z0-9_.-]+)$");
     private static final Pattern COMPARE_EXPR_PATTERN = Pattern.compile("^([a-zA-Z0-9_.-]+)\\s*(==|!=|>=|<=|>|<)\\s*(.+)$");
 
@@ -173,82 +173,6 @@ public final class Bindings {
     }
 
     // ------------------------------------------------------------------
-    // ローカル環境変数の収集と適用
-    // ------------------------------------------------------------------
-
-    public static void collectLocalVariableKeys(HtmlNode node, Set<String> keys) {
-        if (node == null || keys == null) return;
-        if (node.text() != null && node.text().contains("{{@")) {
-            Matcher m = LOCAL_PLACEHOLDER.matcher(node.text());
-            while (m.find()) {
-                String rawKey = m.group(1);
-                if (rawKey.startsWith("i18n:")) keys.add("@lang");
-                else keys.add("@" + rawKey);
-            }
-        }
-        if (node.hasAttribute("data-i18n")
-                || node.hasAttribute("data-i18n-placeholder")
-                || node.hasAttribute("data-i18n-title")) {
-            keys.add("@lang");
-        }
-        for (int ai = 0, ac = node.attributeCount(); ai < ac; ai++) {
-            String val = node.attributeValue(ai);
-            if (val != null && val.contains("{{@")) {
-                Matcher m = LOCAL_PLACEHOLDER.matcher(val);
-                while (m.find()) {
-                    String rawKey = m.group(1);
-                    if (rawKey.startsWith("i18n:")) keys.add("@lang");
-                    else keys.add("@" + rawKey);
-                }
-            }
-        }
-        for (HtmlNode child : node.children()) {
-            collectLocalVariableKeys(child, keys);
-        }
-    }
-
-    /**
-     * 生きている文書の文字の節を書き換える（{@code CharacterData#setData} と同じく変異として記録し、変更台帳に載せる。黙って書くと
-     * ビューは組み直さず、前のフレームの文字のまま描く）。
-     */
-    private static void writeTextData(HtmlNode node, String text) {
-        if (node instanceof io.github.bulixengine.core.dom.node.HtmlText t) t.setData(text);
-        else NodeBuild.writeText(node, text);
-    }
-
-    public static boolean applyLocalVariables(HtmlNode origNode, HtmlNode vNode, Map<String, String> env) {
-        if (origNode == null || vNode == null) return false;
-        boolean changed = applyI18nAttributes(vNode);
-
-        if (origNode.text() != null && (origNode.text().contains("{{@") || origNode.text().contains("{{i18n:"))) {
-            String resolved = resolve(origNode.text(), null, env);
-            if (!resolved.equals(vNode.text())) {
-                writeTextData(vNode, resolved);
-                changed = true;
-            }
-        }
-
-        for (String key : origNode.getAttributeNames()) {
-            String origVal = origNode.getAttribute(key);
-            if (origVal != null && (origVal.contains("{{@") || origVal.contains("{{i18n:"))) {
-                String resolved = resolve(origVal, null, env);
-                if (!resolved.equals(vNode.getAttribute(key))) {
-                    vNode.setAttribute(key, resolved);
-                    changed = true;
-                }
-            }
-        }
-
-        int min = Math.min(origNode.children().size(), vNode.children().size());
-        for (int i = 0; i < min; i++) {
-            if (applyLocalVariables(origNode.children().get(i), vNode.children().get(i), env)) {
-                changed = true;
-            }
-        }
-        return changed;
-    }
-
-    // ------------------------------------------------------------------
     // 条件評価（旧 ReactiveStateStore.evaluateCondition）
     // ------------------------------------------------------------------
 
@@ -325,12 +249,6 @@ public final class Bindings {
         return Collections.emptyList();
     }
 
-    /** 仮想リストが1行ごとに複製する雛形。template なら content の中身、そうでなければ子。 */
-    private static List<HtmlNode> templateChildrenForRender(HtmlNode template) {
-        if (template instanceof HtmlElement el && el.isTemplateElement()) return templateContentChildren(template);
-        return template.children();
-    }
-
     public static void uniquifyIds(HtmlNode node, int index, String rowKey) {
         if (node == null) return;
         if (!node.getId().isEmpty()) {
@@ -338,131 +256,5 @@ public final class Bindings {
             node.setId(node.getId() + suffix);
         }
         for (HtmlNode child : node.children()) uniquifyIds(child, index, rowKey);
-    }
-
-    // ------------------------------------------------------------------
-    // 仮想リスト構築（旧 ClientPubSubManager.applyBindingsToDOM）
-    // ------------------------------------------------------------------
-
-    public static boolean renderVirtualList(HtmlNode targetNode, HtmlNode templateNode,
-                                            List<Map<String, String>> dataList,
-                                            int itemW, int itemH,
-                                            int defaultContainerWidth, int defaultVisibleRows) {
-        if (targetNode == null) return false;
-
-        NodeBuild.removeChildrenIf(targetNode, node -> !"template".equalsIgnoreCase(node.tag));
-        if (dataList == null) return true;
-
-        int scrollY = 0;
-        try { scrollY = (int) Float.parseFloat(targetNode.getAttributeOr("data-scroll-y", "0")); } catch (Exception ignored) {}
-
-        int estimatedContainerW = defaultContainerWidth;
-        if (targetNode.hasAttribute("data-container-width")) {
-            try { estimatedContainerW = Integer.parseInt(targetNode.getAttribute("data-container-width")); } catch (Exception ignored) {}
-        }
-        int itemsPerRow = Math.max(1, estimatedContainerW / Math.max(1, itemW));
-        int totalRows = (int) Math.ceil((double) dataList.size() / itemsPerRow);
-
-        int visibleRows = defaultVisibleRows;
-        if (targetNode.hasAttribute("data-visible-rows")) {
-            try { visibleRows = Integer.parseInt(targetNode.getAttribute("data-visible-rows")); } catch (Exception ignored) {}
-        }
-        int startRow = Math.max(0, scrollY / Math.max(1, itemH));
-        int endRow = Math.min(totalRows, startRow + visibleRows);
-
-        int topPadding = startRow * itemH;
-        int bottomPadding = Math.max(0, totalRows - endRow) * itemH;
-
-        HtmlNode topSpacer = HtmlElement.create("div");
-        topSpacer.setAttribute("style", "width: 100%; height: " + topPadding + "px; flex-shrink: 0;");
-        NodeBuild.appendChild(targetNode, topSpacer);
-
-        HtmlNode templateRoot = templateNode != null ? templateNode.cloneNode(true) : HtmlNode.create("template");
-        int startIndex = startRow * itemsPerRow;
-        int endIndex = Math.min(dataList.size(), endRow * itemsPerRow);
-
-        for (int i = startIndex; i < endIndex; i++) {
-            Map<String, String> localData = dataList.get(i);
-            for (HtmlNode tmpl : templateChildrenForRender(templateRoot)) {
-                HtmlNode itemNode = tmpl.cloneNode(true);
-                applyTemplate(itemNode, text -> resolve(text, localData, null));
-                NodeBuild.appendChild(targetNode, itemNode);
-            }
-        }
-
-        HtmlNode botSpacer = HtmlElement.create("div");
-        botSpacer.setAttribute("style", "width: 100%; height: " + bottomPadding + "px; flex-shrink: 0;");
-        NodeBuild.appendChild(targetNode, botSpacer);
-
-        String scrollH = String.valueOf(totalRows * itemH);
-        if (!scrollH.equals(targetNode.getAttribute("data-scroll-h"))) targetNode.setAttribute("data-scroll-h", scrollH);
-        return true;
-    }
-
-    // ------------------------------------------------------------------
-    // 単一データバインディング適用
-    // ------------------------------------------------------------------
-
-    // ------------------------------------------------------------------
-    // HUD / トラッカー用テンプレートデータ適用（旧 WebHudRenderer.applyTemplateData）
-    // ------------------------------------------------------------------
-
-    public static void applyHudTemplateData(HtmlNode node, Map<String, String> data, Map<String, String> localEnv) {
-        if (node == null) return;
-        applyI18nAttributes(node);
-        applyTemplate(node, text -> resolve(text, data, localEnv));
-
-        if (node.hasAttribute("data-show")) {
-            String showVal = node.getAttribute("data-show").trim();
-            Boolean condResult = evaluateCondition(showVal, data);
-            boolean hide = (condResult != null) ? !condResult
-                    : (showVal.isEmpty() || "false".equalsIgnoreCase(showVal) || "0".equals(showVal) || showVal.contains("{{"));
-            if (hide) node.setStyleProperty("display", "none");
-            node.removeAttribute("data-show");
-        }
-
-        if (node.hasAttribute("data-list")) {
-            String jsonStr = node.getAttribute("data-list");
-            node.removeAttribute("data-list");
-            List<HtmlNode> templateChildren = extractTemplateChildren(node);
-            NodeBuild.clearChildren(node);
-
-            if (jsonStr != null && !jsonStr.isEmpty() && !jsonStr.contains("{{") && BindingHooks.current().jsonListParser() != null) {
-                try {
-                    List<Map<String, String>> parsedItems = BindingHooks.current().jsonListParser().apply(jsonStr);
-                    if (parsedItems != null) {
-                        for (Map<String, String> itemMap : parsedItems) {
-                            Map<String, String> localData = new HashMap<>(data);
-                            localData.putAll(itemMap);
-                            appendClonedTemplateItems(node, templateChildren, localData, localEnv);
-                        }
-                    }
-                } catch (Exception ignored) {}
-            }
-            return;
-        }
-
-        for (HtmlNode child : node.children()) {
-            applyHudTemplateData(child, data, localEnv);
-        }
-    }
-
-    private static void appendClonedTemplateItems(HtmlNode parent, List<HtmlNode> templateChildren,
-                                                  Map<String, String> localData, Map<String, String> localEnv) {
-        for (HtmlNode tmplChild : templateChildren) {
-            HtmlNode clonedChild = tmplChild.cloneNode();
-            applyHudTemplateData(clonedChild, localData, localEnv);
-            NodeBuild.appendChild(parent, clonedChild);
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // モデルキー判定用ヘルパー
-    // ------------------------------------------------------------------
-
-    public static String getModelKey(HtmlNode node) {
-        if (node == null || !node.hasAttribute("data-model")) return null;
-        String key = node.getAttribute("data-model").trim();
-        return key.isEmpty() ? null : key;
     }
 }

@@ -3,7 +3,6 @@ package io.github.bulixengine.core.dom.node;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.function.Predicate;
 
 /**
  * 知らせない構築の口（解析・複製・バインディング・描画の仮想の節。M5-4 ① で節の欄を隠したときに作った口を、M5-3b で {@link HtmlNode}
@@ -50,11 +49,6 @@ public final class NodeBuild {
     /** {@code child} を並びから外す（載っていなければ false）。子の親は残す。 */
     public static boolean removeChild(HtmlNode parent, HtmlNode child) {
         return parent.children instanceof ChildList c && c.removeNode(child);
-    }
-
-    /** {@code filter} に当たる子を並びから外す。 */
-    public static boolean removeChildrenIf(HtmlNode parent, Predicate<? super HtmlNode> filter) {
-        return parent.children instanceof ChildList c && c.removeWhere(filter);
     }
 
     /** 子を全て並びから外す。 */

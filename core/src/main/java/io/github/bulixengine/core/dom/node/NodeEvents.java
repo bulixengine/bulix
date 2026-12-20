@@ -36,12 +36,9 @@ final class NodeEvents {
 
     /**
      * 節 {@code target} か祖先が種類 {@code type} の受け手を持つか（捕捉の受け手は泡立たない事象も受けるので、泡立つかに依らず祖先まで見る）。
-     * 受け手は {@link EventDispatcher} が呼ぶ 3 つ全て: 登録したリスナー・インラインの {@code on<type>} 属性・転送の宣言（{@code data-forward}。
-     * 中身を読まずに、宣言があれば受け手とみなす）。受け手が無ければ配送は見えない（既定動作の無い事象だけに使う）。費用は深さに比例し、確保しない。
+     * 受け手は {@link EventDispatcher} が呼ぶ 2 つ: 登録したリスナーとインラインの {@code on<type>} 属性。受け手が無ければ配送は見えない（既定動作の無い事象だけに使う）。費用は深さに比例し、確保しない。
      */
     static boolean listened(HtmlNode target, String type) {
-        // 値の部品は宣言が無くても input・change を転送する（EventForwardDeclaration の暗黙の宣言）ので、その 2 つは常に受け手があるとみなす
-        if ("input".equalsIgnoreCase(type) || "change".equalsIgnoreCase(type)) return true;
         for (HtmlNode n = target; n != null; n = n.parent()) {
             List<EventListenerEntry> listeners = NodeRare.eventListeners(n, false);
             if (listeners != null) {
@@ -58,7 +55,6 @@ final class NodeEvents {
     private static boolean attributeReceives(AttributeMap attrs, String type) {
         for (int i = 0, c = attrs.size(); i < c; i++) {
             String name = attrs.nameAt(i);
-            if (name.equals(EventForwardDeclaration.ATTRIBUTE)) return true;
             if (name.length() == type.length() + 2 && name.regionMatches(true, 0, "on", 0, 2)
                     && name.regionMatches(true, 2, type, 0, type.length())) {
                 String v = attrs.valueAt(i);
@@ -82,8 +78,8 @@ final class NodeEvents {
     }
 
     /**
-     * 既定動作を {@code defaultActions} に差し替えて配送する。{@code on*} 属性のアクション名と
-     * {@link EventForwardDeclaration} の宣言は、文書の {@link HtmlDocument.InlineActionSink} へ渡る。ただし渡るのは
+     * 既定動作を {@code defaultActions} に差し替えて配送する。{@code on*} 属性のアクション名は、文書の
+     * {@link HtmlDocument.InlineActionSink} へ渡る。ただし渡るのは
      * 伝播がすべて終わってからで、どこかのリスナーが {@code preventDefault} していれば渡らない
      * （クライアントのリスナーが先に走り、取り消されなければ文書の外へ出す）。
      */
@@ -95,7 +91,6 @@ final class NodeEvents {
         DeferredRunnables deferredOutbound = new DeferredRunnables();
         return EventDispatcher.dispatchEvent(n, event,
                 (node, action) -> deferredOutbound.add(() -> sink.run(node, event, action)),
-                (node, declaration) -> deferredOutbound.add(() -> sink.forward(node, event, declaration)),
                 ev -> {
                     deferredOutbound.runAll();
                     if (defaultActions != null) defaultActions.executeDefaultAction(ev);

@@ -261,7 +261,7 @@ Element#scrollIntoView() | Element.scrollIntoView() | element.scrollIntoView() |
 Element#scrollTo(double,double) | Element.scrollTo() | element.scrollTo(x, x2) | → undefined | CssomViewTest | -
 Element#setAttribute(String,String) | Element.setAttribute() | element.setAttribute(s, s2) | → undefined | ElementGeometryAndDatasetTest | -
 Element#setClassName(String) | Element.className | element.className = v | 次の読み出しが書いた値を返す | DomMemberCoverageTest | -
-Element#setId(String) | Element.id | element.id = v | 次の読み出しが書いた値を返す | EventForwardDeclarationTest | -
+Element#setId(String) | Element.id | element.id = v | 次の読み出しが書いた値を返す | DomMemberCoverageTest | -
 Element#setInnerHTML(String) | Element.innerHTML | element.innerHTML = v | 次の読み出しが書いた値を返す | WebTypeHierarchyTest | -
 Element#setOuterHTML(String) | Element.outerHTML | element.outerHTML = v | 次の読み出しが書いた値を返す | DomMemberCoverageTest | -
 Element#setScrollLeft(double) | Element.scrollLeft | element.scrollLeft = v | 次の読み出しが書いた値を返す | CssomViewTest | -
@@ -524,6 +524,8 @@ HTMLStyleElement#getSheet() | HTMLStyleElement.sheet | h.sheet | → CSSStyleShe
 HTMLStyleElement#isDisabled() | HTMLStyleElement.disabled | h.disabled | → boolean | GlobalAttributeBehaviorTest | -
 HTMLStyleElement#setDisabled(boolean) | HTMLStyleElement.disabled | h.disabled = v | 次の読み出しが書いた値を返す | GlobalAttributeBehaviorTest | -
 HTMLStyleElement#setMedia(String) | HTMLStyleElement.media | h.media = v | 次の読み出しが書いた値を返す | GlobalAttributeBehaviorTest | -
+HTMLTemplateElement | interface HTMLTemplateElement : HTMLElement | x instanceof HTMLTemplateElement | Java の型が IDL の上位の型・mixin を実装する | TemplateContentTest | -
+HTMLTemplateElement#getContent() | HTMLTemplateElement.content | template.content | → DocumentFragment | TemplateContentTest | -
 HTMLTextAreaElement | interface HTMLTextAreaElement : HTMLElement | x instanceof HTMLTextAreaElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
 HTMLTextAreaElement#checkValidity() | HTMLTextAreaElement.checkValidity() | textArea.checkValidity() | → boolean | FormControlTypesTest | -
 HTMLTextAreaElement#getForm() | HTMLTextAreaElement.form | textArea.form | → HTMLFormElement | FormControlTypesTest | -

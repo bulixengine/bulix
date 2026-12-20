@@ -11,7 +11,7 @@ import org.jetbrains.annotations.ApiStatus;
  * public final class GameExtension implements Extension {
  *     @Override public void install(ExtensionContext ctx) {
  *         ctx.styles().addUserSheet("game-avatar { width: 32px; height: 32px }");
- *         ctx.behaviors().register("data-tooltip", Tooltip::new);
+ *         ctx.behaviors().register("data-countdown", Countdown::new);
  *         ctx.elements().define("game-avatar").image((attrs, src) -> "avatar:" + attrs.getOrDefault("user", "")).register();
  *         ctx.services().provide(Game.class, game);
  *     }
