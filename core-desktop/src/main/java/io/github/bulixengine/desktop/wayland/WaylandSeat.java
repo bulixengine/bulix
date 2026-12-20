@@ -1,7 +1,7 @@
 package io.github.bulixengine.desktop.wayland;
 
-import io.github.bulixengine.common.CursorShape;
-import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.platform.window.CursorShape;
+import java.util.function.LongSupplier;
 
 import java.lang.foreign.MemorySegment;
 import java.util.function.LongFunction;
@@ -11,7 +11,7 @@ import java.util.function.LongFunction;
  * 窓の {@code WindowEvents} へ写す。座標は面の座標（論理 px）× 窓の倍率の画素。ホイールは 1 ノッチが 1（{@code axis_value120}・
  * {@code axis_discrete} があればその数、無ければ面の座標の 10 で 1。上・左が正）。キーは evdev の番号を {@link WaylandKeys} で写し、
  * 文字と修飾キーは配列 {@link Xkb} から引く。押しっぱなしの繰り返しはクライアントの仕事なので（{@code repeat_info} の速さと遅れ）、
- * 時計 {@link Clock} で {@link #repeat} が送る。窓の系のスレッドだけが触る。
+ * 注入した時計（単調増加のナノ秒）で {@link #repeat} が送る。窓の系のスレッドだけが触る。
  */
 final class WaylandSeat implements AutoCloseable {
     /** {@code linux/input-event-codes.h} の BTN_LEFT・BTN_RIGHT・BTN_MIDDLE。 */
@@ -20,7 +20,7 @@ final class WaylandSeat implements AutoCloseable {
     private final WlConnection connection;
     private final WaylandGlobals globals;
     private final LongFunction<WaylandWindow> windows;
-    private final Clock clock;
+    private final LongSupplier clock;
     private long pointer, keyboard;
     /** ポインタの版（版 5 から出来事の区切り frame がある）。 */
     private int pointerVersion;
@@ -39,7 +39,7 @@ final class WaylandSeat implements AutoCloseable {
     private int repeatRate = 25, repeatDelay = 600, repeatKey = -1;
     private long repeatAt;
 
-    WaylandSeat(WlConnection connection, WaylandGlobals globals, LongFunction<WaylandWindow> windows, Clock clock) {
+    WaylandSeat(WlConnection connection, WaylandGlobals globals, LongFunction<WaylandWindow> windows, LongSupplier clock) {
         this.connection = connection;
         this.globals = globals;
         this.windows = windows;
@@ -207,7 +207,7 @@ final class WaylandSeat implements AutoCloseable {
         character(w, evdev);
         if (repeatRate > 0 && xkb != null && xkb.repeats(evdev)) {
             repeatKey = evdev;
-            repeatAt = clock.nanos() + repeatDelay * 1_000_000L;
+            repeatAt = clock.getAsLong() + repeatDelay * 1_000_000L;
         }
     }
 
@@ -220,7 +220,7 @@ final class WaylandSeat implements AutoCloseable {
     void repeat() {
         WaylandWindow w = keyboardFocus;
         if (repeatKey < 0 || w == null) return;
-        long now = clock.nanos();
+        long now = clock.getAsLong();
         if (now < repeatAt) return;
         int key = WaylandKeys.toKey(repeatKey);
         if (key >= 0) w.events().key(key, xkb != null ? xkb.mods() : 0, true);
@@ -232,7 +232,7 @@ final class WaylandSeat implements AutoCloseable {
     /** 次の繰り返しまでの ms（繰り返していなければ {@code Long.MAX_VALUE}）。 */
     long untilRepeatMs() {
         if (repeatKey < 0 || keyboardFocus == null) return Long.MAX_VALUE;
-        return Math.max(0, (repeatAt - clock.nanos() + 999_999) / 1_000_000L);
+        return Math.max(0, (repeatAt - clock.getAsLong() + 999_999) / 1_000_000L);
     }
 
     /** 窓が閉じた: その窓へ向けていた入力を外す。 */

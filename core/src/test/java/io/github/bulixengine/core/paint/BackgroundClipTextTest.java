@@ -1,4 +1,6 @@
 package io.github.bulixengine.core.paint;
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -93,9 +95,9 @@ class BackgroundClipTextTest {
     /** GPU の描画器も背景だけを文字の形で切り、同じ色の字を GPU で直に描いたものと同じ形になる（層とマスクの層を GPU が持つ）。 */
     @Test
     void theGpuRendererClipsTheBackgroundToTheText() {
-        io.github.bulixengine.core.paint.gl.GlRenderBackend gl;
+        io.github.bulixengine.core.paint.gpu.GpuRenderBackend gl;
         try {
-            gl = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(W, H, 1f);
+            gl = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(W, H, 1f);
         } catch (Throwable t) {
             org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
             return;

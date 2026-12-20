@@ -168,7 +168,7 @@ class LayerDependencyRatchetTest {
         assertEquals(2, layerOf("core.raster").getAsInt());
         assertEquals(3, layerOf("core.css.model").getAsInt());
         assertEquals(4, layerOf("core.layout.model").getAsInt());
-        assertEquals(5, layerOf("core.paint.gl").getAsInt());
+        assertEquals(5, layerOf("core.paint.gpu").getAsInt());
         assertEquals(2, layerOf("core.scene3d").getAsInt(), "3D シーンは L2 相当（計画書 §3.1）");
         assertEquals(2, layerOf("core.scene3d.anything").getAsInt());
         assertEquals(6, layerOf("core").getAsInt());

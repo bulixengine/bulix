@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.media.os;
 
+import io.github.bulixengine.platform.media.NativeCall;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;

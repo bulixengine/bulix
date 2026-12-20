@@ -1,12 +1,12 @@
 package io.github.bulixengine.desktop.win32;
+import io.github.bulixengine.common.TestWindowRenderer;
 
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.WindowApp;
-import io.github.bulixengine.common.WindowSpec;
-import io.github.bulixengine.common.WindowSystem;
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowSystem;
 import io.github.bulixengine.common.WindowedView;
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.paint.resource.ImageProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +34,7 @@ class Win32WindowedViewTest {
 
     private static WindowSpec spec() {
         // 窓の描き直しの経路（WM_PRINTCLIENT）で写すので CPU の描画先。GPU の描画先は Win32GlTest
-        return WindowSpec.of("test", 160, 100).visible(false).images(ImageProvider.web()).render(WindowSpec.Render.SOFTWARE);
+        return WindowSpec.of("test", 160, 100).visible(false).render(WindowSpec.Render.SOFTWARE);
     }
 
     @Test
@@ -86,8 +86,8 @@ class Win32WindowedViewTest {
             w.post(Win32.WM_SIZE, 0, Win32Capture.point(300, 200));
             app.system().pollEvents();
             float scale = w.contentScale(); // 窓の画素の大きさ ÷ 倍率が CSS px（画面の DPI に依らない試験）
-            assertEquals(300, w.target().backend().pixmap().width(), 1, "描画先を窓の大きさで作り直す");
-            assertEquals(200, w.target().backend().pixmap().height(), 1);
+            assertEquals(300, TestWindowRenderer.backendOf(win).pixmap().width(), 1, "描画器を窓の大きさで作り直す");
+            assertEquals(200, TestWindowRenderer.backendOf(win).pixmap().height(), 1);
             assertEquals(Math.round(300 / scale), win.view().width(), "ビューも窓の大きさを追う");
             assertEquals(Math.round(200 / scale), win.view().height());
         }

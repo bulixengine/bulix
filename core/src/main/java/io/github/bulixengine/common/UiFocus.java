@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.element.ElementDefinition;
@@ -134,17 +135,17 @@ public final class UiFocus {
         if (cur == null) return cands.get(0).node();
 
         double cx = centerX(cur.located()), cy = centerY(cur.located());
-        boolean vertical = key == Keys.UP || key == Keys.DOWN;
+        boolean vertical = key == KeyCodes.UP || key == KeyCodes.DOWN;
         Candidate best = null;
         double bestScore = Double.MAX_VALUE;
         for (Candidate c : cands) {
             if (c == cur) continue;
             double dx = centerX(c.located()) - cx, dy = centerY(c.located()) - cy;
             boolean ahead = switch (key) {
-                case Keys.UP -> dy < -2;
-                case Keys.DOWN -> dy > 2;
-                case Keys.LEFT -> dx < -2;
-                case Keys.RIGHT -> dx > 2;
+                case KeyCodes.UP -> dy < -2;
+                case KeyCodes.DOWN -> dy > 2;
+                case KeyCodes.LEFT -> dx < -2;
+                case KeyCodes.RIGHT -> dx > 2;
                 default -> false;
             };
             if (!ahead) continue;

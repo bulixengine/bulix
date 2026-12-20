@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
@@ -117,7 +118,7 @@ public final class InputFocus {
     /** キー。捕捉していれば、{@code Esc} の押下は捕捉を放し、ほかは受け手へ先に渡す。使ったか。 */
     public boolean key(int key, int mods, boolean down) {
         if (capture == null) return false;
-        if (key == Keys.ESCAPE) {
+        if (key == KeyCodes.ESCAPE) {
             if (down) releasePointer();
             return true;
         }

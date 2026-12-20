@@ -1,4 +1,5 @@
 package io.github.bulixengine.core;
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -696,7 +697,7 @@ class ArchitectureHealthTest {
     /**
      * M6e・M6g ⑦: エンジンのモジュール（{@code :mod} を除く）は、ネイティブの橋（JNA）・外部のプログラムの起動・
      * ローカルの HTTP サーバーを持たない。動画の DLL・ループバックの中継・yt-dlp は MOD の実装（{@code client.media}）だけにあり、
-     * エンジンは復号の口 {@code api.spi.VideoDecoder} だけを読む（計画書 §3.8 M6e）。注釈と文字列は数えない。
+     * エンジンは復号の口 {@code platform.media.VideoDecoder} だけを読む（計画書 §3.8 M6e）。注釈と文字列は数えない。
      */
     static final Pattern NATIVE_BRIDGE_OR_PROCESS = Pattern.compile(
             "\\bcom\\s*\\.\\s*sun\\s*\\.\\s*(jna|net\\s*\\.\\s*httpserver)\\b|\\bProcessBuilder\\b|\\bRuntime\\s*\\.\\s*getRuntime\\s*\\(\\s*\\)\\s*\\.\\s*exec\\b");
@@ -1158,7 +1159,7 @@ class ArchitectureHealthTest {
 
         Class<?> sink = Class.forName("io.github.bulixengine.core.paint.port.GpuSink");
         for (String backend : List.of("io.github.bulixengine.core.paint.gpu.GpuRenderBackend",
-                "io.github.bulixengine.core.paint.gl.GlRenderBackend")) {
+                "io.github.bulixengine.core.paint.gpu.GpuRenderBackend")) {
             // 初期化はしない（GL の窓口は静的初期化で何も作らないが、読むだけにとどめる）
             if (sink.isAssignableFrom(Class.forName(backend, false, getClass().getClassLoader()))) bad.add(backend + " が GpuSink を実装している");
         }
@@ -1487,6 +1488,10 @@ class ArchitectureHealthTest {
     /** M9-3B ②（2026-12-16）: エンジン独自の属性 {@code <img data-hit-alpha>} の透過の当たり判定（決定 CH。要るなら利用者の Java の側で持つ）。 */
     static final List<String> M9_3B_DELETED_HIT_ALPHA_TYPES = List.of("AlphaMask", "AlphaMaskProvider", "AlphaMasks", "AlphaHitTest");
 
+    /** M6f-7A で消した型（装置の実装は文脈と面だけを作り、窓は描画先だけを返す。クリップボードは platform.window.Clipboard の 1 つ）。 */
+    static final List<String> M6F_7A_DELETED_TYPES = List.of("GlRenderBackend", "VkRenderBackend", "GpuApiKind", "HostDevice",
+            "SoftwarePresent", "DesktopVideoDecoder", "SurfaceClipboard", "GpuSurfaceHost");
+
     /**
      * 消した型の表（M7-0: 段ごとに同じ形で散っていた 9 本の番人〔{@code legacy*StaysGone}・{@code domArenaCopyStaysGone}・
      * {@code unwiredAndRemovedTypesStayGone}〕を 1 つにした）。鍵は消した段と行き先、値は識別子として戻ってはならない型の名前。
@@ -1506,7 +1511,8 @@ class ArchitectureHealthTest {
             Map.entry("窓の方式の段組（M8-7 ⑧。上から組む断片化へ）", M8_7_DELETED_WINDOW_TYPES),
             Map.entry("要素の名前の判定（M9-3C・決定 DM。要素定義の登録表 ElementRegistry と StandardElements へ）", M9_3C_DELETED_ELEMENT_TYPES),
             Map.entry("画像の透過の当たり判定 data-hit-alpha（M9-3B ②・決定 CH。独自の属性を撤去）", M9_3B_DELETED_HIT_ALPHA_TYPES),
-            Map.entry("補間の 2 本目の持ち手（M9-4 ⑦。書き手 StyleAnimator と表 MotionTable の 1 つへ）", M9_4_DELETED_MOTION_TYPES));
+            Map.entry("補間の 2 本目の持ち手（M9-4 ⑦。書き手 StyleAnimator と表 MotionTable の 1 つへ）", M9_4_DELETED_MOTION_TYPES),
+            Map.entry("GL・Vulkan の描画器の包みと装置・窓・動画の内部の写し（M6f-7A。装置の契約 platform へ。描画器はエンジンが面の上に作る）", M6F_7A_DELETED_TYPES));
 
     /** 全モジュールの本体とテスト・ベンチ・見本のソースの根。 */
     static List<String> allSourceRoots() {

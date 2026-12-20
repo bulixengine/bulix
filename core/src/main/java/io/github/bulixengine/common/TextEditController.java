@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.Clipboard;
 
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -29,7 +30,7 @@ public final class TextEditController {
     private final EngineView view;
     private final UiInput input;
     private final Map<HtmlNode, TextEditing.State> states = new WeakHashMap<>();
-    private TextEditing.Clipboard clipboard = TextEditing.Clipboard.inMemory();
+    private Clipboard clipboard = Clipboard.inMemory();
     /** キャレット・選択・未確定文字列・値のどれかが変わるたびに増える（ホストが描き直すかを決める）。 */
     private int version;
 
@@ -70,8 +71,8 @@ public final class TextEditController {
     }
 
     /** クリップボード（ホストの接続。null なら部品の中だけのクリップボード）。 */
-    public void clipboard(TextEditing.Clipboard clipboard) {
-        this.clipboard = clipboard != null ? clipboard : TextEditing.Clipboard.inMemory();
+    public void clipboard(Clipboard clipboard) {
+        this.clipboard = clipboard != null ? clipboard : Clipboard.inMemory();
     }
 
     /** 連続した押下を数える時計（テストは手で進める時計を渡す）。 */

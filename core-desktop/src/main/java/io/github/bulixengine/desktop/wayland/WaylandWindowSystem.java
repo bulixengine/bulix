@@ -1,11 +1,11 @@
 package io.github.bulixengine.desktop.wayland;
+import io.github.bulixengine.platform.window.Clipboard;
 
-import io.github.bulixengine.common.PlatformWindow;
-import io.github.bulixengine.common.TextEditing;
-import io.github.bulixengine.common.WindowEvents;
-import io.github.bulixengine.common.WindowSpec;
-import io.github.bulixengine.common.WindowSystem;
-import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.platform.window.PlatformWindow;
+import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowSystem;
+import java.util.function.LongSupplier;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,7 +27,7 @@ import java.util.Locale;
  */
 public final class WaylandWindowSystem implements WindowSystem {
     private final String displayName;
-    private final Clock clock;
+    private final LongSupplier clock;
     /** コンポジタへの接続（{@link #wakeUp} がほかのスレッドから読む）。 */
     private volatile WlConnection connection;
     private WaylandGlobals globals;
@@ -36,15 +36,15 @@ public final class WaylandWindowSystem implements WindowSystem {
     /** 接続の EGL の画面（GL の窓を最初に開いたときに作り、窓の系と一緒に閉じる。作れなければ GL の窓を開かない）。 */
     private Egl egl;
     /** 窓の間で共有するクリップボード（OS のクリップボードとの受け渡しは後の段の {@code wl_data_device}）。 */
-    private final TextEditing.Clipboard clipboard = TextEditing.Clipboard.inMemory();
+    private final Clipboard clipboard = Clipboard.inMemory();
 
     /** {@code WAYLAND_DISPLAY} のコンポジタへ繋ぎ、実時計で押しっぱなしを繰り返す窓の系（{@code ServiceLoader} が使う）。 */
     public WaylandWindowSystem() {
-        this(null, Clock.SYSTEM);
+        this(null, System::nanoTime);
     }
 
-    /** コンポジタ {@code displayName}（null なら {@code WAYLAND_DISPLAY}）と時計を選ぶ（試験: ヘッドレスの Weston と {@link Clock.Manual}）。 */
-    public WaylandWindowSystem(String displayName, Clock clock) {
+    /** コンポジタ {@code displayName}（null なら {@code WAYLAND_DISPLAY}）と時計（単調増加のナノ秒）を選ぶ（試験: ヘッドレスの Weston と手で進める時計）。 */
+    public WaylandWindowSystem(String displayName, LongSupplier clock) {
         this.displayName = displayName;
         this.clock = clock;
     }
@@ -113,7 +113,7 @@ public final class WaylandWindowSystem implements WindowSystem {
         return seat;
     }
 
-    Clock clock() {
+    LongSupplier clock() {
         return clock;
     }
 
@@ -123,7 +123,7 @@ public final class WaylandWindowSystem implements WindowSystem {
         return egl;
     }
 
-    TextEditing.Clipboard clipboard() {
+    Clipboard clipboard() {
         return clipboard;
     }
 

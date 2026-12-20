@@ -1,4 +1,13 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.Clipboard;
+
+import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.PlatformWindow;
+import io.github.bulixengine.platform.window.PresentTarget;
+import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowState;
+import io.github.bulixengine.platform.window.WindowSystem;
 
 import io.github.bulixengine.core.kernel.Clock;
 
@@ -70,7 +79,7 @@ final class FakeWindowSystem implements WindowSystem {
     final class FakeWindow implements PlatformWindow {
         final WindowEvents events;
         final IntFunction<String> names;
-        final TextEditing.Clipboard clipboard = TextEditing.Clipboard.inMemory();
+        final Clipboard clipboard = Clipboard.inMemory();
         final PresentTarget target;
         int pixelW, pixelH;
         float scale;
@@ -94,8 +103,8 @@ final class FakeWindowSystem implements WindowSystem {
             this.scale = scale;
             this.pixelW = Math.round(spec.width() * scale);
             this.pixelH = Math.round(spec.height() * scale);
-            // 実の窓（GLFW）と同じく、描画先は倍率を知る前の等倍で作る。倍率は受け手が開いた後に合わせる
-            this.target = PresentTarget.software(spec.width(), spec.height(), 1f, spec, (argb, w, h) -> {
+            // 描画器はエンジンが作り、受け手が開いた後に窓の倍率へ合わせる（M6f-7A）
+            this.target = PresentTarget.software((argb, w, h) -> {
                 presents++;
                 lastPixels = argb.clone();
                 lastW = w;
@@ -205,7 +214,7 @@ final class FakeWindowSystem implements WindowSystem {
         @Override public boolean closeRequested() { return closeRequested; }
         @Override public PresentTarget target() { return target; }
         @Override public IntFunction<String> keyNames() { return names; }
-        @Override public TextEditing.Clipboard clipboard() { return clipboard; }
+        @Override public Clipboard clipboard() { return clipboard; }
 
         @Override
         public void cursor(CursorShape shape) {

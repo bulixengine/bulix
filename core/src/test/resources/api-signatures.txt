@@ -1,55 +1,6 @@
 # 公開 API の署名（ENGINE_REARCHITECTURE_PLAN T4。ApiSignatureTest が生成・検査する）。手で書き換えない。
 # 更新: ./gradlew :core:test --tests '*ApiSignatureTest' -Papi.update（差分を目で見てからコミット）。
 # 形式: 型の行（総称の宣言・上位の型）の下に、字下げしてメンバーの行（Java の toGenericString。名前の io.github.bulixengine. は省く）。型もメンバーも名前順。
-public final enum api.GpuApi
-    public static final api.GpuApi api.GpuApi.AUTO
-    public static final api.GpuApi api.GpuApi.GL
-    public static final api.GpuApi api.GpuApi.VULKAN
-    public static api.GpuApi api.GpuApi.valueOf(java.lang.String)
-    public static api.GpuApi[] api.GpuApi.values()
-public abstract interface api.HostGpu
-    public abstract api.GpuApi api.HostGpu.api()
-    public static api.HostGpu api.HostGpu.openGl(long)
-    public static api.HostGpu api.HostGpu.vulkan(long,long,long,int,long)
-public static final record api.HostGpu$OpenGl implements api.HostGpu
-    public final boolean api.HostGpu$OpenGl.equals(java.lang.Object)
-    public final int api.HostGpu$OpenGl.hashCode()
-    public final java.lang.String api.HostGpu$OpenGl.toString()
-    public api.GpuApi api.HostGpu$OpenGl.api()
-    public api.HostGpu$OpenGl(long)
-    public long api.HostGpu$OpenGl.window()
-public static final record api.HostGpu$Vulkan implements api.HostGpu
-    public final boolean api.HostGpu$Vulkan.equals(java.lang.Object)
-    public final int api.HostGpu$Vulkan.hashCode()
-    public final java.lang.String api.HostGpu$Vulkan.toString()
-    public int api.HostGpu$Vulkan.queueFamily()
-    public api.GpuApi api.HostGpu$Vulkan.api()
-    public api.HostGpu$Vulkan(long,long,long,int,long)
-    public long api.HostGpu$Vulkan.device()
-    public long api.HostGpu$Vulkan.instance()
-    public long api.HostGpu$Vulkan.physicalDevice()
-    public long api.HostGpu$Vulkan.queue()
-public abstract interface api.spi.VideoDecoder
-    public abstract api.spi.VideoStream api.spi.VideoDecoder.open(java.lang.String) throws java.io.IOException
-    public default boolean api.spi.VideoDecoder.supported()
-    public static final api.spi.VideoDecoder api.spi.VideoDecoder.UNSUPPORTED
-public abstract interface api.spi.VideoStream extends java.lang.AutoCloseable
-    public abstract boolean api.spi.VideoStream.readFrame(int[])
-    public abstract int api.spi.VideoStream.height()
-    public abstract int api.spi.VideoStream.width()
-    public abstract void api.spi.VideoStream.close()
-    public default boolean api.spi.VideoStream.hasAudio()
-    public default boolean api.spi.VideoStream.isEnded()
-    public default int api.spi.VideoStream.audioChannels()
-    public default int api.spi.VideoStream.audioSampleRate()
-    public default int api.spi.VideoStream.readAudio(java.nio.ByteBuffer,int)
-    public default long api.spi.VideoStream.durationMicros()
-    public default long api.spi.VideoStream.positionMicros()
-    public default void api.spi.VideoStream.clearAudio()
-    public default void api.spi.VideoStream.seek(long)
-    public default void api.spi.VideoStream.setLoop(boolean)
-    public default void api.spi.VideoStream.setPaused(boolean)
-    public default void api.spi.VideoStream.setSpeed(double)
 public abstract interface extension.AttributeBehaviors
     public abstract void extension.AttributeBehaviors.register(java.lang.String,extension.BehaviorFactory)
 public abstract interface extension.BehaviorFactory
@@ -194,7 +145,7 @@ public static final class host.BulixEngine$Builder
     public host.BulixEngine host.BulixEngine$Builder.build()
     public host.BulixEngine$Builder host.BulixEngine$Builder.extension(java.util.function.Supplier<? extends extension.Extension>)
     public host.BulixEngine$Builder host.BulixEngine$Builder.resourceBudget(long,long)
-    public host.BulixEngine$Builder host.BulixEngine$Builder.videoDecoder(api.spi.VideoDecoder)
+    public host.BulixEngine$Builder host.BulixEngine$Builder.videoDecoder(platform.media.VideoDecoder)
     public host.BulixEngine$Builder host.BulixEngine$Builder.workerThreads(int)
 public static final enum host.BulixEngine$Target
     public static final host.BulixEngine$Target host.BulixEngine$Target.GPU
@@ -237,8 +188,8 @@ public static final record host.EnginePlatform$EngineSpec
     public final int host.EnginePlatform$EngineSpec.hashCode()
     public final java.lang.String host.EnginePlatform$EngineSpec.toString()
     public int host.EnginePlatform$EngineSpec.workerThreads()
-    public api.spi.VideoDecoder host.EnginePlatform$EngineSpec.videoDecoder()
-    public host.EnginePlatform$EngineSpec(int,long,long,api.spi.VideoDecoder)
+    public host.EnginePlatform$EngineSpec(int,long,long,platform.media.VideoDecoder)
+    public platform.media.VideoDecoder host.EnginePlatform$EngineSpec.videoDecoder()
     public long host.EnginePlatform$EngineSpec.cpuBytes()
     public long host.EnginePlatform$EngineSpec.gpuBytes()
 public static final record host.EnginePlatform$ViewSpec
@@ -254,13 +205,13 @@ public static final record host.EnginePlatform$ViewSpec
     public int host.EnginePlatform$ViewSpec.clearColor()
     public int host.EnginePlatform$ViewSpec.height()
     public int host.EnginePlatform$ViewSpec.width()
-    public api.GpuApi host.EnginePlatform$ViewSpec.gpuApi()
-    public api.HostGpu host.EnginePlatform$ViewSpec.hostGpu()
     public extension.ImageSource host.EnginePlatform$ViewSpec.images()
     public host.BulixEngine$Target host.EnginePlatform$ViewSpec.target()
-    public host.EnginePlatform$ViewSpec(java.lang.String,int,int,float,int,host.BulixEngine$Target,host.PixelSink,java.util.List<host.ViewFont>,boolean,extension.ImageSource,boolean,java.nio.file.Path,api.GpuApi,api.HostGpu,java.util.function.Function<java.lang.String, java.lang.String>,java.util.function.Function<java.lang.String, java.lang.String>,boolean,boolean,boolean,host.ScriptHost,java.util.List<extension.Extension>)
+    public host.EnginePlatform$ViewSpec(java.lang.String,int,int,float,int,host.BulixEngine$Target,host.PixelSink,java.util.List<host.ViewFont>,boolean,extension.ImageSource,boolean,java.nio.file.Path,platform.GpuApi,platform.HostGpu,java.util.function.Function<java.lang.String, java.lang.String>,java.util.function.Function<java.lang.String, java.lang.String>,boolean,boolean,boolean,host.ScriptHost,java.util.List<extension.Extension>)
     public host.PixelSink host.EnginePlatform$ViewSpec.sink()
     public host.ScriptHost host.EnginePlatform$ViewSpec.scripts()
+    public platform.GpuApi host.EnginePlatform$ViewSpec.gpuApi()
+    public platform.HostGpu host.EnginePlatform$ViewSpec.hostGpu()
     public java.lang.String host.EnginePlatform$ViewSpec.html()
     public java.nio.file.Path host.EnginePlatform$ViewSpec.localImages()
     public java.util.List<extension.Extension> host.EnginePlatform$ViewSpec.extensions()
@@ -277,6 +228,7 @@ public final record host.FocusInfo
     public host.FocusInfo(host.ElementHandle,boolean,boolean,host.TextInputHints)
     public host.TextInputHints host.FocusInfo.hints()
 public abstract interface host.FrameSnapshot
+    public abstract platform.window.WindowEvents$Region host.FrameSnapshot.regionAt(double,double)
     public abstract java.util.List<host.HitResult> host.FrameSnapshot.scrollContainersAt(double,double)
     public abstract java.util.List<web.DOMRect> host.FrameSnapshot.damage()
     public abstract java.util.Optional<host.HitResult> host.FrameSnapshot.hitTest(double,double)
@@ -428,9 +380,6 @@ public static final record host.ScriptHost$Script
     public web.Element host.ScriptHost$Script.element()
     public java.lang.String host.ScriptHost$Script.src()
     public java.lang.String host.ScriptHost$Script.text()
-public abstract interface host.SurfaceClipboard
-    public abstract java.lang.String host.SurfaceClipboard.get()
-    public abstract void host.SurfaceClipboard.set(java.lang.String)
 public final record host.TextInputHints
     public boolean host.TextInputHints.autocorrect()
     public boolean host.TextInputHints.spellcheck()
@@ -492,6 +441,7 @@ public abstract interface host.View extends java.lang.AutoCloseable
     public abstract void host.View.removeLifecycleListener(host.ViewLifecycleListener)
     public abstract void host.View.requestFrame()
     public abstract void host.View.resize(int,int)
+    public abstract void host.View.resize(int,int,float)
     public abstract void host.View.stepLogic(long)
     public abstract void host.View.writePng(java.nio.file.Path) throws java.io.IOException
     public default java.util.Optional<host.TextureHandle> host.View.texture()
@@ -503,8 +453,8 @@ public static final class host.View$Builder
     public host.View$Builder host.View$Builder.font(host.ViewFont)
     public host.View$Builder host.View$Builder.font(java.lang.String,byte[])
     public host.View$Builder host.View$Builder.font(java.lang.String,java.nio.file.Path)
-    public host.View$Builder host.View$Builder.gpu(api.GpuApi)
-    public host.View$Builder host.View$Builder.hostDevice(api.HostGpu)
+    public host.View$Builder host.View$Builder.gpu(platform.GpuApi)
+    public host.View$Builder host.View$Builder.hostDevice(platform.HostGpu)
     public host.View$Builder host.View$Builder.html(java.lang.String)
     public host.View$Builder host.View$Builder.i18n(java.util.function.Function<java.lang.String, java.lang.String>)
     public host.View$Builder host.View$Builder.images(extension.ImageSource)
@@ -550,7 +500,7 @@ public abstract interface host.ViewInput
     public abstract java.util.Optional<host.FocusInfo> host.ViewInput.focus()
     public abstract java.util.Optional<host.Tooltip> host.ViewInput.tooltip()
     public abstract java.util.concurrent.CompletionStage<host.InputResult> host.ViewInput.dispatch(host.HostInput)
-    public abstract void host.ViewInput.setClipboard(host.SurfaceClipboard)
+    public abstract void host.ViewInput.setClipboard(platform.window.Clipboard)
 public abstract interface host.ViewLifecycleListener
     public default void host.ViewLifecycleListener.onClosed()
     public default void host.ViewLifecycleListener.onFrame(long,boolean)
@@ -670,6 +620,517 @@ public final record inspect.StageTime
     public inspect.StageTime(java.lang.String,long,double,double,double,double,double)
     public java.lang.String inspect.StageTime.stage()
     public long inspect.StageTime.count()
+public final enum platform.GpuApi
+    public static final platform.GpuApi platform.GpuApi.AUTO
+    public static final platform.GpuApi platform.GpuApi.GL
+    public static final platform.GpuApi platform.GpuApi.VULKAN
+    public static platform.GpuApi platform.GpuApi.valueOf(java.lang.String)
+    public static platform.GpuApi[] platform.GpuApi.values()
+public abstract interface platform.HostGpu
+    public abstract platform.GpuApi platform.HostGpu.api()
+    public static platform.HostGpu platform.HostGpu.openGl(long)
+    public static platform.HostGpu platform.HostGpu.vulkan(long,long,long,int,long)
+public static final record platform.HostGpu$OpenGl implements platform.HostGpu
+    public final boolean platform.HostGpu$OpenGl.equals(java.lang.Object)
+    public final int platform.HostGpu$OpenGl.hashCode()
+    public final java.lang.String platform.HostGpu$OpenGl.toString()
+    public platform.GpuApi platform.HostGpu$OpenGl.api()
+    public platform.HostGpu$OpenGl(long)
+    public long platform.HostGpu$OpenGl.window()
+public static final record platform.HostGpu$Vulkan implements platform.HostGpu
+    public final boolean platform.HostGpu$Vulkan.equals(java.lang.Object)
+    public final int platform.HostGpu$Vulkan.hashCode()
+    public final java.lang.String platform.HostGpu$Vulkan.toString()
+    public int platform.HostGpu$Vulkan.queueFamily()
+    public platform.GpuApi platform.HostGpu$Vulkan.api()
+    public platform.HostGpu$Vulkan(long,long,long,int,long)
+    public long platform.HostGpu$Vulkan.device()
+    public long platform.HostGpu$Vulkan.instance()
+    public long platform.HostGpu$Vulkan.physicalDevice()
+    public long platform.HostGpu$Vulkan.queue()
+public final record platform.gpu.BufferDesc
+    public final boolean platform.gpu.BufferDesc.equals(java.lang.Object)
+    public final int platform.gpu.BufferDesc.hashCode()
+    public final java.lang.String platform.gpu.BufferDesc.toString()
+    public platform.gpu.BufferDesc(long,platform.gpu.BufferUsage)
+    public platform.gpu.BufferUsage platform.gpu.BufferDesc.usage()
+    public long platform.gpu.BufferDesc.size()
+public final enum platform.gpu.BufferUsage
+    public static final platform.gpu.BufferUsage platform.gpu.BufferUsage.INDEX
+    public static final platform.gpu.BufferUsage platform.gpu.BufferUsage.RECORD
+    public static final platform.gpu.BufferUsage platform.gpu.BufferUsage.STAGING
+    public static final platform.gpu.BufferUsage platform.gpu.BufferUsage.UNIFORM
+    public static final platform.gpu.BufferUsage platform.gpu.BufferUsage.VERTEX
+    public static platform.gpu.BufferUsage platform.gpu.BufferUsage.valueOf(java.lang.String)
+    public static platform.gpu.BufferUsage[] platform.gpu.BufferUsage.values()
+public final enum platform.gpu.CullMode
+    public static final platform.gpu.CullMode platform.gpu.CullMode.BACK
+    public static final platform.gpu.CullMode platform.gpu.CullMode.NONE
+    public static platform.gpu.CullMode platform.gpu.CullMode.valueOf(java.lang.String)
+    public static platform.gpu.CullMode[] platform.gpu.CullMode.values()
+public final class platform.gpu.DirtyRanges
+    public platform.gpu.DirtyRanges(int,long)
+    public long platform.gpu.DirtyRanges.pending(int)
+    public static int platform.gpu.DirtyRanges.length(long)
+    public static int platform.gpu.DirtyRanges.offset(long)
+    public void platform.gpu.DirtyRanges.flushed(int)
+    public void platform.gpu.DirtyRanges.mark(long,long)
+public final enum platform.gpu.FilterMode
+    public static final platform.gpu.FilterMode platform.gpu.FilterMode.LINEAR
+    public static final platform.gpu.FilterMode platform.gpu.FilterMode.NEAREST
+    public static platform.gpu.FilterMode platform.gpu.FilterMode.valueOf(java.lang.String)
+    public static platform.gpu.FilterMode[] platform.gpu.FilterMode.values()
+public abstract class platform.gpu.ForwardingGpuSurface implements platform.gpu.GpuSurface
+    protected final platform.gpu.GpuSurface platform.gpu.ForwardingGpuSurface.delegate()
+    protected platform.gpu.ForwardingGpuSurface(platform.gpu.GpuSurface)
+    public boolean platform.gpu.ForwardingGpuSurface.enableGpuTiming()
+    public boolean platform.gpu.ForwardingGpuSurface.shouldClose()
+    public double platform.gpu.ForwardingGpuSurface.lastGpuMillis()
+    public platform.gpu.GpuDevice platform.gpu.ForwardingGpuSurface.device()
+    public long platform.gpu.ForwardingGpuSurface.windowHandle()
+    public void platform.gpu.ForwardingGpuSurface.beginTiming()
+    public void platform.gpu.ForwardingGpuSurface.close()
+    public void platform.gpu.ForwardingGpuSurface.endTiming()
+    public void platform.gpu.ForwardingGpuSurface.enter()
+    public void platform.gpu.ForwardingGpuSurface.exit()
+    public void platform.gpu.ForwardingGpuSurface.finish()
+    public void platform.gpu.ForwardingGpuSurface.onGpuTime(java.util.function.LongConsumer)
+    public void platform.gpu.ForwardingGpuSurface.pollEvents()
+    public void platform.gpu.ForwardingGpuSurface.present(platform.gpu.GpuTexture,int,int)
+    public void platform.gpu.ForwardingGpuSurface.publishFrame()
+    public void platform.gpu.ForwardingGpuSurface.waitForHost(long)
+    public void platform.gpu.ForwardingGpuSurface.waitForRender()
+public final class platform.gpu.Glsl
+    public static java.lang.String platform.gpu.Glsl.gl150(java.lang.String)
+    public static java.lang.String platform.gpu.Glsl.vk450(java.lang.String)
+public abstract interface platform.gpu.GpuBackendProvider
+    public abstract boolean platform.gpu.GpuBackendProvider.available()
+    public abstract int platform.gpu.GpuBackendProvider.priority()
+    public abstract platform.GpuApi platform.gpu.GpuBackendProvider.api()
+    public abstract platform.gpu.GpuContext platform.gpu.GpuBackendProvider.openContext()
+    public abstract platform.gpu.GpuSurface platform.gpu.GpuBackendProvider.openSurface(platform.gpu.GpuBackendProvider$SurfaceRequest)
+    public abstract java.lang.String platform.gpu.GpuBackendProvider.id()
+public static final record platform.gpu.GpuBackendProvider$SurfaceRequest
+    public final boolean platform.gpu.GpuBackendProvider$SurfaceRequest.equals(java.lang.Object)
+    public final int platform.gpu.GpuBackendProvider$SurfaceRequest.hashCode()
+    public final java.lang.String platform.gpu.GpuBackendProvider$SurfaceRequest.toString()
+    public int platform.gpu.GpuBackendProvider$SurfaceRequest.pixelHeight()
+    public int platform.gpu.GpuBackendProvider$SurfaceRequest.pixelWidth()
+    public platform.HostGpu platform.gpu.GpuBackendProvider$SurfaceRequest.host()
+    public platform.gpu.GpuBackendProvider$SurfaceRequest(int,int,platform.HostGpu,platform.gpu.GpuContext)
+    public platform.gpu.GpuContext platform.gpu.GpuBackendProvider$SurfaceRequest.shared()
+public final record platform.gpu.GpuBindings
+    public final boolean platform.gpu.GpuBindings.equals(java.lang.Object)
+    public final int platform.gpu.GpuBindings.hashCode()
+    public final java.lang.String platform.gpu.GpuBindings.toString()
+    public platform.gpu.GpuBindings(platform.gpu.GpuBuffer[],platform.gpu.GpuTexture[],java.nio.ByteBuffer)
+    public platform.gpu.GpuBuffer[] platform.gpu.GpuBindings.records()
+    public platform.gpu.GpuTexture[] platform.gpu.GpuBindings.textures()
+    public java.nio.ByteBuffer platform.gpu.GpuBindings.uniforms()
+    public static final platform.gpu.GpuBindings platform.gpu.GpuBindings.NONE
+public abstract interface platform.gpu.GpuBuffer extends java.lang.AutoCloseable
+    public abstract platform.gpu.BufferUsage platform.gpu.GpuBuffer.usage()
+    public abstract java.nio.ByteBuffer platform.gpu.GpuBuffer.map()
+    public abstract long platform.gpu.GpuBuffer.size()
+    public abstract void platform.gpu.GpuBuffer.close()
+    public default void platform.gpu.GpuBuffer.markDirty(long,long)
+public final record platform.gpu.GpuCaps
+    public boolean platform.gpu.GpuCaps.compute()
+    public boolean platform.gpu.GpuCaps.msaa()
+    public boolean platform.gpu.GpuCaps.persistentMap()
+    public boolean platform.gpu.GpuCaps.storageBuffer()
+    public boolean platform.gpu.GpuCaps.timestampQuery()
+    public boolean platform.gpu.GpuCaps.zeroToOneDepth()
+    public final boolean platform.gpu.GpuCaps.equals(java.lang.Object)
+    public final int platform.gpu.GpuCaps.hashCode()
+    public final java.lang.String platform.gpu.GpuCaps.toString()
+    public int platform.gpu.GpuCaps.maxSamples()
+    public int platform.gpu.GpuCaps.maxTextureSize()
+    public platform.gpu.GpuCaps(boolean,boolean,boolean,boolean,int,boolean)
+    public platform.gpu.GpuCaps(boolean,boolean,boolean,boolean,int,boolean,int)
+    public platform.gpu.GpuCaps(boolean,boolean,boolean,boolean,int,boolean,int,boolean)
+public abstract interface platform.gpu.GpuContext extends java.lang.AutoCloseable
+    public abstract platform.GpuApi platform.gpu.GpuContext.api()
+    public abstract void platform.gpu.GpuContext.close()
+public abstract interface platform.gpu.GpuDevice extends java.lang.AutoCloseable
+    public abstract platform.gpu.GpuBuffer platform.gpu.GpuDevice.createBuffer(platform.gpu.BufferDesc)
+    public abstract platform.gpu.GpuCaps platform.gpu.GpuDevice.caps()
+    public abstract platform.gpu.GpuFrame platform.gpu.GpuDevice.beginFrame()
+    public abstract platform.gpu.GpuPipeline platform.gpu.GpuDevice.createPipeline(platform.gpu.PipelineDesc)
+    public abstract platform.gpu.GpuTexture platform.gpu.GpuDevice.createTexture(platform.gpu.TextureDesc)
+    public abstract platform.gpu.GpuTexture platform.gpu.GpuDevice.wrapExternal(long,int,int)
+    public abstract long platform.gpu.GpuDevice.nativeHandle(platform.gpu.GpuTexture)
+    public abstract void platform.gpu.GpuDevice.close()
+    public default int platform.gpu.GpuDevice.framesInFlight()
+    public default long platform.gpu.GpuDevice.maxBufferBytes()
+public abstract interface platform.gpu.GpuFrame
+    public abstract platform.gpu.GpuPass platform.gpu.GpuFrame.beginPass(platform.gpu.GpuTexture,platform.gpu.LoadOp,int,int[])
+    public abstract void platform.gpu.GpuFrame.copy(platform.gpu.GpuTexture,platform.gpu.GpuTexture,int[])
+    public abstract void platform.gpu.GpuFrame.end()
+    public abstract void platform.gpu.GpuFrame.readback(platform.gpu.GpuTexture,int[],java.nio.ByteBuffer)
+    public abstract void platform.gpu.GpuFrame.upload(platform.gpu.GpuTexture,int,int,int,int,java.nio.ByteBuffer)
+    public default platform.gpu.GpuPass platform.gpu.GpuFrame.beginPass(platform.gpu.GpuTexture,platform.gpu.GpuTexture,platform.gpu.LoadOp,int,float,int[])
+    public static final int platform.gpu.GpuFrame.MAX_SCISSOR_RECTS
+    public static int platform.gpu.GpuFrame.scissorRects(int[],int,int)
+public abstract interface platform.gpu.GpuPass
+    public abstract void platform.gpu.GpuPass.bind(platform.gpu.GpuPipeline,platform.gpu.GpuBindings)
+    public abstract void platform.gpu.GpuPass.drawInstanced(int,int,int)
+    public abstract void platform.gpu.GpuPass.end()
+    public default void platform.gpu.GpuPass.bindMesh(platform.gpu.GpuBuffer,platform.gpu.GpuBuffer)
+    public default void platform.gpu.GpuPass.drawIndexedInstanced(int,long,int,int,int)
+public abstract interface platform.gpu.GpuPipeline extends java.lang.AutoCloseable
+    public abstract platform.gpu.PipelineDesc platform.gpu.GpuPipeline.desc()
+    public abstract void platform.gpu.GpuPipeline.close()
+public abstract interface platform.gpu.GpuSurface extends java.lang.AutoCloseable
+    public abstract platform.gpu.GpuDevice platform.gpu.GpuSurface.device()
+    public default boolean platform.gpu.GpuSurface.enableGpuTiming()
+    public default boolean platform.gpu.GpuSurface.shouldClose()
+    public default double platform.gpu.GpuSurface.lastGpuMillis()
+    public default long platform.gpu.GpuSurface.windowHandle()
+    public default void platform.gpu.GpuSurface.beginTiming()
+    public default void platform.gpu.GpuSurface.close()
+    public default void platform.gpu.GpuSurface.endTiming()
+    public default void platform.gpu.GpuSurface.enter()
+    public default void platform.gpu.GpuSurface.exit()
+    public default void platform.gpu.GpuSurface.finish()
+    public default void platform.gpu.GpuSurface.onGpuTime(java.util.function.LongConsumer)
+    public default void platform.gpu.GpuSurface.pollEvents()
+    public default void platform.gpu.GpuSurface.present(platform.gpu.GpuTexture,int,int)
+    public default void platform.gpu.GpuSurface.publishFrame()
+    public default void platform.gpu.GpuSurface.waitForHost(long)
+    public default void platform.gpu.GpuSurface.waitForRender()
+public abstract interface platform.gpu.GpuTexture extends java.lang.AutoCloseable
+    public abstract int platform.gpu.GpuTexture.height()
+    public abstract int platform.gpu.GpuTexture.width()
+    public abstract platform.gpu.TextureFormat platform.gpu.GpuTexture.format()
+    public abstract void platform.gpu.GpuTexture.close()
+    public default int platform.gpu.GpuTexture.usedHeight()
+    public default int platform.gpu.GpuTexture.usedWidth()
+    public default void platform.gpu.GpuTexture.use(int,int)
+    public static void platform.gpu.GpuTexture.checkContent(platform.gpu.GpuTexture,int)
+    public static void platform.gpu.GpuTexture.checkCopyable(platform.gpu.GpuTexture)
+    public static void platform.gpu.GpuTexture.checkRegion(platform.gpu.GpuTexture,int,int,int,int)
+    public static void platform.gpu.GpuTexture.checkUse(platform.gpu.GpuTexture,int,int)
+public final enum platform.gpu.LoadOp
+    public static final platform.gpu.LoadOp platform.gpu.LoadOp.CLEAR
+    public static final platform.gpu.LoadOp platform.gpu.LoadOp.LOAD
+    public static platform.gpu.LoadOp platform.gpu.LoadOp.valueOf(java.lang.String)
+    public static platform.gpu.LoadOp[] platform.gpu.LoadOp.values()
+public final record platform.gpu.PipelineDesc
+    public boolean platform.gpu.PipelineDesc.depthTest()
+    public boolean platform.gpu.PipelineDesc.depthWrite()
+    public boolean platform.gpu.PipelineDesc.premultipliedBlend()
+    public final boolean platform.gpu.PipelineDesc.equals(java.lang.Object)
+    public final int platform.gpu.PipelineDesc.hashCode()
+    public final java.lang.String platform.gpu.PipelineDesc.toString()
+    public platform.gpu.CullMode platform.gpu.PipelineDesc.cullMode()
+    public platform.gpu.PipelineDesc(platform.gpu.ShaderProgram,boolean,boolean)
+    public platform.gpu.PipelineDesc(platform.gpu.ShaderProgram,boolean,boolean,boolean,platform.gpu.CullMode,platform.gpu.VertexLayout)
+    public platform.gpu.ShaderProgram platform.gpu.PipelineDesc.shader()
+    public platform.gpu.VertexLayout platform.gpu.PipelineDesc.vertexLayout()
+public final record platform.gpu.RecordView
+    public final boolean platform.gpu.RecordView.equals(java.lang.Object)
+    public final int platform.gpu.RecordView.hashCode()
+    public final java.lang.String platform.gpu.RecordView.toString()
+    public int platform.gpu.RecordView.bufferIndex()
+    public int platform.gpu.RecordView.unit()
+    public platform.gpu.RecordView(java.lang.String,int,platform.gpu.ViewFormat,int)
+    public platform.gpu.ViewFormat platform.gpu.RecordView.format()
+    public java.lang.String platform.gpu.RecordView.sampler()
+public final record platform.gpu.ShaderProgram
+    public byte[] platform.gpu.ShaderProgram.spirv(java.lang.String)
+    public final boolean platform.gpu.ShaderProgram.equals(java.lang.Object)
+    public final int platform.gpu.ShaderProgram.hashCode()
+    public final java.lang.String platform.gpu.ShaderProgram.toString()
+    public int platform.gpu.ShaderProgram.firstTextureUnit()
+    public int platform.gpu.ShaderProgram.recordBuffers()
+    public int platform.gpu.ShaderProgram.uniformBlockBytes()
+    public int platform.gpu.ShaderProgram.uniformBytes()
+    public int[] platform.gpu.ShaderProgram.std140Offsets()
+    public platform.gpu.ShaderProgram(java.lang.String,java.lang.String,java.lang.String,java.util.List<platform.gpu.ShaderProgram$Uniform>,java.util.List<java.lang.String>)
+    public platform.gpu.ShaderProgram(java.lang.String,java.lang.String,java.lang.String,java.util.List<platform.gpu.ShaderProgram$Uniform>,java.util.List<java.lang.String>,int,java.util.List<platform.gpu.RecordView>)
+    public java.lang.String platform.gpu.ShaderProgram.fragmentBody()
+    public java.lang.String platform.gpu.ShaderProgram.id()
+    public java.lang.String platform.gpu.ShaderProgram.vertexBody()
+    public java.util.List<platform.gpu.RecordView> platform.gpu.ShaderProgram.records()
+    public java.util.List<platform.gpu.ShaderProgram$Uniform> platform.gpu.ShaderProgram.uniforms()
+    public java.util.List<java.lang.String> platform.gpu.ShaderProgram.samplers()
+public static final record platform.gpu.ShaderProgram$Uniform
+    public final boolean platform.gpu.ShaderProgram$Uniform.equals(java.lang.Object)
+    public final int platform.gpu.ShaderProgram$Uniform.hashCode()
+    public final java.lang.String platform.gpu.ShaderProgram$Uniform.toString()
+    public int platform.gpu.ShaderProgram$Uniform.bytes()
+    public int platform.gpu.ShaderProgram$Uniform.count()
+    public platform.gpu.ShaderProgram$Uniform(java.lang.String,platform.gpu.ShaderProgram$UniformType)
+    public platform.gpu.ShaderProgram$Uniform(java.lang.String,platform.gpu.ShaderProgram$UniformType,int)
+    public platform.gpu.ShaderProgram$UniformType platform.gpu.ShaderProgram$Uniform.type()
+    public java.lang.String platform.gpu.ShaderProgram$Uniform.name()
+public static final enum platform.gpu.ShaderProgram$UniformType
+    public final int platform.gpu.ShaderProgram$UniformType.bytes
+    public final int platform.gpu.ShaderProgram$UniformType.std140Align
+    public static final platform.gpu.ShaderProgram$UniformType platform.gpu.ShaderProgram$UniformType.FLOAT
+    public static final platform.gpu.ShaderProgram$UniformType platform.gpu.ShaderProgram$UniformType.INT
+    public static final platform.gpu.ShaderProgram$UniformType platform.gpu.ShaderProgram$UniformType.MAT4
+    public static final platform.gpu.ShaderProgram$UniformType platform.gpu.ShaderProgram$UniformType.VEC2
+    public static final platform.gpu.ShaderProgram$UniformType platform.gpu.ShaderProgram$UniformType.VEC3
+    public static final platform.gpu.ShaderProgram$UniformType platform.gpu.ShaderProgram$UniformType.VEC4
+    public static final platform.gpu.ShaderProgram$UniformType platform.gpu.ShaderProgram$UniformType.VEC4_ARRAY
+    public static platform.gpu.ShaderProgram$UniformType platform.gpu.ShaderProgram$UniformType.valueOf(java.lang.String)
+    public static platform.gpu.ShaderProgram$UniformType[] platform.gpu.ShaderProgram$UniformType.values()
+public final record platform.gpu.TextureDesc
+    public boolean platform.gpu.TextureDesc.renderTarget()
+    public final boolean platform.gpu.TextureDesc.equals(java.lang.Object)
+    public final int platform.gpu.TextureDesc.hashCode()
+    public final java.lang.String platform.gpu.TextureDesc.toString()
+    public int platform.gpu.TextureDesc.height()
+    public int platform.gpu.TextureDesc.samples()
+    public int platform.gpu.TextureDesc.width()
+    public platform.gpu.FilterMode platform.gpu.TextureDesc.filter()
+    public platform.gpu.TextureDesc(int,int,platform.gpu.TextureFormat,boolean,int)
+    public platform.gpu.TextureDesc(int,int,platform.gpu.TextureFormat,boolean,int,platform.gpu.FilterMode)
+    public platform.gpu.TextureFormat platform.gpu.TextureDesc.format()
+    public static platform.gpu.TextureDesc platform.gpu.TextureDesc.r8(int,int)
+    public static platform.gpu.TextureDesc platform.gpu.TextureDesc.rgba8(int,int,boolean)
+    public static platform.gpu.TextureDesc platform.gpu.TextureDesc.rgba8Linear(int,int,boolean)
+public final enum platform.gpu.TextureFormat
+    public final int platform.gpu.TextureFormat.bytesPerPixel
+    public static final platform.gpu.TextureFormat platform.gpu.TextureFormat.DEPTH24
+    public static final platform.gpu.TextureFormat platform.gpu.TextureFormat.R8
+    public static final platform.gpu.TextureFormat platform.gpu.TextureFormat.RGBA16F
+    public static final platform.gpu.TextureFormat platform.gpu.TextureFormat.RGBA8
+    public static platform.gpu.TextureFormat platform.gpu.TextureFormat.valueOf(java.lang.String)
+    public static platform.gpu.TextureFormat[] platform.gpu.TextureFormat.values()
+public final record platform.gpu.VertexAttr
+    public final boolean platform.gpu.VertexAttr.equals(java.lang.Object)
+    public final int platform.gpu.VertexAttr.hashCode()
+    public final java.lang.String platform.gpu.VertexAttr.toString()
+    public int platform.gpu.VertexAttr.components()
+    public int platform.gpu.VertexAttr.location()
+    public int platform.gpu.VertexAttr.offsetBytes()
+    public platform.gpu.VertexAttr(int,java.lang.String,int,int)
+    public java.lang.String platform.gpu.VertexAttr.name()
+public final record platform.gpu.VertexLayout
+    public final boolean platform.gpu.VertexLayout.equals(java.lang.Object)
+    public final int platform.gpu.VertexLayout.hashCode()
+    public final java.lang.String platform.gpu.VertexLayout.toString()
+    public int platform.gpu.VertexLayout.strideBytes()
+    public platform.gpu.VertexAttr[] platform.gpu.VertexLayout.attrs()
+    public platform.gpu.VertexLayout(int,platform.gpu.VertexAttr...)
+    public static final platform.gpu.VertexLayout platform.gpu.VertexLayout.NONE
+    public static final platform.gpu.VertexLayout platform.gpu.VertexLayout.SCENE3D
+public final enum platform.gpu.ViewFormat
+    public static final platform.gpu.ViewFormat platform.gpu.ViewFormat.FLOAT32
+    public static final platform.gpu.ViewFormat platform.gpu.ViewFormat.HALF16
+    public static final platform.gpu.ViewFormat platform.gpu.ViewFormat.INT32
+    public static final platform.gpu.ViewFormat platform.gpu.ViewFormat.RGBA_FLOAT32
+    public static final platform.gpu.ViewFormat platform.gpu.ViewFormat.RGBA_INT32
+    public static platform.gpu.ViewFormat platform.gpu.ViewFormat.valueOf(java.lang.String)
+    public static platform.gpu.ViewFormat[] platform.gpu.ViewFormat.values()
+public abstract interface platform.media.NativeCall
+    public abstract int platform.media.NativeCall.getInt(long)
+    public abstract long platform.media.NativeCall.call(long,java.lang.String,long...)
+    public abstract long platform.media.NativeCall.find(long,java.lang.String)
+    public abstract long platform.media.NativeCall.getLong(long)
+    public abstract long platform.media.NativeCall.malloc(long)
+    public abstract long platform.media.NativeCall.open(java.lang.String)
+    public abstract void platform.media.NativeCall.free(long)
+    public abstract void platform.media.NativeCall.putInt(long,int)
+    public abstract void platform.media.NativeCall.putLong(long,long)
+    public abstract void platform.media.NativeCall.read(long,byte[],int,int)
+    public abstract void platform.media.NativeCall.write(long,byte[],int,int)
+    public default java.lang.String platform.media.NativeCall.readCString(long,int)
+    public default long platform.media.NativeCall.cString(java.lang.String)
+    public default long platform.media.NativeCall.getAddress(long)
+    public default short platform.media.NativeCall.getShort(long)
+public abstract interface platform.media.VideoDecoder
+    public abstract platform.media.VideoStream platform.media.VideoDecoder.open(java.lang.String) throws java.io.IOException
+    public default boolean platform.media.VideoDecoder.supported()
+    public static final platform.media.VideoDecoder platform.media.VideoDecoder.UNSUPPORTED
+public abstract interface platform.media.VideoStream extends java.lang.AutoCloseable
+    public abstract boolean platform.media.VideoStream.readFrame(int[])
+    public abstract int platform.media.VideoStream.height()
+    public abstract int platform.media.VideoStream.width()
+    public abstract void platform.media.VideoStream.close()
+    public default boolean platform.media.VideoStream.hasAudio()
+    public default boolean platform.media.VideoStream.isEnded()
+    public default int platform.media.VideoStream.audioChannels()
+    public default int platform.media.VideoStream.audioSampleRate()
+    public default int platform.media.VideoStream.readAudio(java.nio.ByteBuffer,int)
+    public default long platform.media.VideoStream.durationMicros()
+    public default long platform.media.VideoStream.positionMicros()
+    public default void platform.media.VideoStream.clearAudio()
+    public default void platform.media.VideoStream.seek(long)
+    public default void platform.media.VideoStream.setLoop(boolean)
+    public default void platform.media.VideoStream.setPaused(boolean)
+    public default void platform.media.VideoStream.setSpeed(double)
+public abstract interface platform.window.Clipboard
+    public abstract java.lang.String platform.window.Clipboard.get()
+    public abstract void platform.window.Clipboard.set(java.lang.String)
+    public static platform.window.Clipboard platform.window.Clipboard.inMemory()
+public final enum platform.window.CursorShape
+    public static final platform.window.CursorShape platform.window.CursorShape.ALIAS
+    public static final platform.window.CursorShape platform.window.CursorShape.ALL_SCROLL
+    public static final platform.window.CursorShape platform.window.CursorShape.CELL
+    public static final platform.window.CursorShape platform.window.CursorShape.COL_RESIZE
+    public static final platform.window.CursorShape platform.window.CursorShape.CONTEXT_MENU
+    public static final platform.window.CursorShape platform.window.CursorShape.COPY
+    public static final platform.window.CursorShape platform.window.CursorShape.CROSSHAIR
+    public static final platform.window.CursorShape platform.window.CursorShape.DEFAULT
+    public static final platform.window.CursorShape platform.window.CursorShape.EW_RESIZE
+    public static final platform.window.CursorShape platform.window.CursorShape.GRAB
+    public static final platform.window.CursorShape platform.window.CursorShape.GRABBING
+    public static final platform.window.CursorShape platform.window.CursorShape.HELP
+    public static final platform.window.CursorShape platform.window.CursorShape.MOVE
+    public static final platform.window.CursorShape platform.window.CursorShape.NESW_RESIZE
+    public static final platform.window.CursorShape platform.window.CursorShape.NONE
+    public static final platform.window.CursorShape platform.window.CursorShape.NOT_ALLOWED
+    public static final platform.window.CursorShape platform.window.CursorShape.NO_DROP
+    public static final platform.window.CursorShape platform.window.CursorShape.NS_RESIZE
+    public static final platform.window.CursorShape platform.window.CursorShape.NWSE_RESIZE
+    public static final platform.window.CursorShape platform.window.CursorShape.POINTER
+    public static final platform.window.CursorShape platform.window.CursorShape.PROGRESS
+    public static final platform.window.CursorShape platform.window.CursorShape.ROW_RESIZE
+    public static final platform.window.CursorShape platform.window.CursorShape.TEXT
+    public static final platform.window.CursorShape platform.window.CursorShape.VERTICAL_TEXT
+    public static final platform.window.CursorShape platform.window.CursorShape.WAIT
+    public static final platform.window.CursorShape platform.window.CursorShape.ZOOM_IN
+    public static final platform.window.CursorShape platform.window.CursorShape.ZOOM_OUT
+    public static platform.window.CursorShape platform.window.CursorShape.valueOf(java.lang.String)
+    public static platform.window.CursorShape[] platform.window.CursorShape.values()
+public final class platform.window.KeyCodes
+    public static final int platform.window.KeyCodes.A
+    public static final int platform.window.KeyCodes.BACKSPACE
+    public static final int platform.window.KeyCodes.C
+    public static final int platform.window.KeyCodes.DELETE
+    public static final int platform.window.KeyCodes.DOWN
+    public static final int platform.window.KeyCodes.END
+    public static final int platform.window.KeyCodes.ENTER
+    public static final int platform.window.KeyCodes.ESCAPE
+    public static final int platform.window.KeyCodes.F12
+    public static final int platform.window.KeyCodes.HOME
+    public static final int platform.window.KeyCodes.KP_ENTER
+    public static final int platform.window.KeyCodes.LEFT
+    public static final int platform.window.KeyCodes.MOD_ALT
+    public static final int platform.window.KeyCodes.MOD_CONTROL
+    public static final int platform.window.KeyCodes.MOD_SHIFT
+    public static final int platform.window.KeyCodes.MOD_SUPER
+    public static final int platform.window.KeyCodes.PAGE_DOWN
+    public static final int platform.window.KeyCodes.PAGE_UP
+    public static final int platform.window.KeyCodes.RIGHT
+    public static final int platform.window.KeyCodes.SPACE
+    public static final int platform.window.KeyCodes.TAB
+    public static final int platform.window.KeyCodes.UP
+    public static final int platform.window.KeyCodes.V
+    public static final int platform.window.KeyCodes.X
+public abstract interface platform.window.PlatformWindow extends java.lang.AutoCloseable
+    public abstract boolean platform.window.PlatformWindow.closeRequested()
+    public abstract float platform.window.PlatformWindow.contentScale()
+    public abstract int platform.window.PlatformWindow.pixelHeight()
+    public abstract int platform.window.PlatformWindow.pixelWidth()
+    public abstract platform.window.Clipboard platform.window.PlatformWindow.clipboard()
+    public abstract platform.window.PresentTarget platform.window.PlatformWindow.target()
+    public abstract java.util.function.IntFunction<java.lang.String> platform.window.PlatformWindow.keyNames()
+    public abstract void platform.window.PlatformWindow.close()
+    public default boolean platform.window.PlatformWindow.frameReady()
+    public default void platform.window.PlatformWindow.cursor(platform.window.CursorShape)
+    public default void platform.window.PlatformWindow.perform(platform.window.PlatformWindow$Command)
+    public default void platform.window.PlatformWindow.textInputRect(float[])
+public static final enum platform.window.PlatformWindow$Command
+    public static final platform.window.PlatformWindow$Command platform.window.PlatformWindow$Command.CLOSE
+    public static final platform.window.PlatformWindow$Command platform.window.PlatformWindow$Command.MAXIMIZE
+    public static final platform.window.PlatformWindow$Command platform.window.PlatformWindow$Command.MINIMIZE
+    public static final platform.window.PlatformWindow$Command platform.window.PlatformWindow$Command.RESTORE
+    public static platform.window.PlatformWindow$Command platform.window.PlatformWindow$Command.valueOf(java.lang.String)
+    public static platform.window.PlatformWindow$Command[] platform.window.PlatformWindow$Command.values()
+public abstract interface platform.window.PresentTarget extends java.lang.AutoCloseable
+    public abstract platform.gpu.GpuSurface platform.window.PresentTarget.surface()
+    public abstract platform.window.PresentTarget$Kind platform.window.PresentTarget.kind()
+    public abstract void platform.window.PresentTarget.close()
+    public default void platform.window.PresentTarget.blit(int[],int,int)
+    public static platform.window.PresentTarget platform.window.PresentTarget.software(platform.window.PresentTarget$Blit)
+public abstract static interface platform.window.PresentTarget$Blit
+    public abstract void platform.window.PresentTarget$Blit.blit(int[],int,int)
+public static final enum platform.window.PresentTarget$Kind
+    public static final platform.window.PresentTarget$Kind platform.window.PresentTarget$Kind.GPU
+    public static final platform.window.PresentTarget$Kind platform.window.PresentTarget$Kind.SOFTWARE
+    public static platform.window.PresentTarget$Kind platform.window.PresentTarget$Kind.valueOf(java.lang.String)
+    public static platform.window.PresentTarget$Kind[] platform.window.PresentTarget$Kind.values()
+public abstract interface platform.window.WindowEvents
+    public default platform.window.WindowEvents$Region platform.window.WindowEvents.regionAt(double,double)
+    public default void platform.window.WindowEvents.character(int)
+    public default void platform.window.WindowEvents.compositionEnd(java.lang.String)
+    public default void platform.window.WindowEvents.compositionStart()
+    public default void platform.window.WindowEvents.compositionUpdate(java.lang.String,int)
+    public default void platform.window.WindowEvents.displayStateChanged(platform.window.WindowState$DisplayState)
+    public default void platform.window.WindowEvents.focusChanged(boolean)
+    public default void platform.window.WindowEvents.key(int,int,boolean)
+    public default void platform.window.WindowEvents.mouseButton(int,boolean)
+    public default void platform.window.WindowEvents.mouseLeft()
+    public default void platform.window.WindowEvents.mouseMoved(double,double)
+    public default void platform.window.WindowEvents.pulse()
+    public default void platform.window.WindowEvents.refresh()
+    public default void platform.window.WindowEvents.resized(int,int)
+    public default void platform.window.WindowEvents.scaleChanged(float)
+    public default void platform.window.WindowEvents.wheel(double,double)
+public static final enum platform.window.WindowEvents$Region
+    public static final platform.window.WindowEvents$Region platform.window.WindowEvents$Region.CAPTION
+    public static final platform.window.WindowEvents$Region platform.window.WindowEvents$Region.CLIENT
+    public static final platform.window.WindowEvents$Region platform.window.WindowEvents$Region.MAXIMIZE_BUTTON
+    public static platform.window.WindowEvents$Region platform.window.WindowEvents$Region.valueOf(java.lang.String)
+    public static platform.window.WindowEvents$Region[] platform.window.WindowEvents$Region.values()
+public final record platform.window.WindowSpec
+    public boolean platform.window.WindowSpec.decorated()
+    public boolean platform.window.WindowSpec.resizable()
+    public boolean platform.window.WindowSpec.visible()
+    public final boolean platform.window.WindowSpec.equals(java.lang.Object)
+    public final int platform.window.WindowSpec.hashCode()
+    public final java.lang.String platform.window.WindowSpec.toString()
+    public int platform.window.WindowSpec.clearColor()
+    public int platform.window.WindowSpec.height()
+    public int platform.window.WindowSpec.width()
+    public platform.window.WindowSpec platform.window.WindowSpec.clearColor(int)
+    public platform.window.WindowSpec platform.window.WindowSpec.decorated(boolean)
+    public platform.window.WindowSpec platform.window.WindowSpec.render(platform.window.WindowSpec$Render)
+    public platform.window.WindowSpec platform.window.WindowSpec.resizable(boolean)
+    public platform.window.WindowSpec platform.window.WindowSpec.visible(boolean)
+    public platform.window.WindowSpec$Render platform.window.WindowSpec.render()
+    public platform.window.WindowSpec(java.lang.String,int,int,boolean,boolean,int,platform.window.WindowSpec$Render,boolean)
+    public java.lang.String platform.window.WindowSpec.title()
+    public static platform.window.WindowSpec platform.window.WindowSpec.of(java.lang.String,int,int)
+public static final enum platform.window.WindowSpec$Render
+    public static final platform.window.WindowSpec$Render platform.window.WindowSpec$Render.AUTO
+    public static final platform.window.WindowSpec$Render platform.window.WindowSpec$Render.GPU
+    public static final platform.window.WindowSpec$Render platform.window.WindowSpec$Render.SOFTWARE
+    public static final platform.window.WindowSpec$Render platform.window.WindowSpec$Render.VULKAN
+    public static platform.window.WindowSpec$Render platform.window.WindowSpec$Render.valueOf(java.lang.String)
+    public static platform.window.WindowSpec$Render[] platform.window.WindowSpec$Render.values()
+public final record platform.window.WindowState
+    public boolean platform.window.WindowState.focused()
+    public final boolean platform.window.WindowState.equals(java.lang.Object)
+    public final int platform.window.WindowState.hashCode()
+    public final java.lang.String platform.window.WindowState.toString()
+    public platform.window.WindowState platform.window.WindowState.withDisplayState(platform.window.WindowState$DisplayState)
+    public platform.window.WindowState platform.window.WindowState.withFocused(boolean)
+    public platform.window.WindowState$DisplayState platform.window.WindowState.displayState()
+    public platform.window.WindowState(platform.window.WindowState$DisplayState,boolean)
+    public static final platform.window.WindowState platform.window.WindowState.INITIAL
+public static final enum platform.window.WindowState$DisplayState
+    public static final platform.window.WindowState$DisplayState platform.window.WindowState$DisplayState.MAXIMIZED
+    public static final platform.window.WindowState$DisplayState platform.window.WindowState$DisplayState.MINIMIZED
+    public static final platform.window.WindowState$DisplayState platform.window.WindowState$DisplayState.NORMAL
+    public static platform.window.WindowState$DisplayState platform.window.WindowState$DisplayState.valueOf(java.lang.String)
+    public static platform.window.WindowState$DisplayState[] platform.window.WindowState$DisplayState.values()
+public abstract interface platform.window.WindowSystem extends java.lang.AutoCloseable
+    public abstract boolean platform.window.WindowSystem.available()
+    public abstract platform.window.PlatformWindow platform.window.WindowSystem.open(platform.window.WindowSpec,platform.window.WindowEvents)
+    public abstract java.lang.String platform.window.WindowSystem.name()
+    public abstract void platform.window.WindowSystem.pollEvents()
+    public abstract void platform.window.WindowSystem.waitEvents(long)
+    public default int platform.window.WindowSystem.priority()
+    public default void platform.window.WindowSystem.close()
+    public default void platform.window.WindowSystem.wakeUp()
+    public static platform.window.WindowSystem platform.window.WindowSystem.choose(java.lang.Iterable<platform.window.WindowSystem>,java.lang.String)
+    public static platform.window.WindowSystem platform.window.WindowSystem.load(java.lang.String)
 public final class testing.InputScript
     public testing.InputScript testing.InputScript.click(long,double,double)
     public testing.InputScript testing.InputScript.key(long,java.lang.String,java.lang.String,int)

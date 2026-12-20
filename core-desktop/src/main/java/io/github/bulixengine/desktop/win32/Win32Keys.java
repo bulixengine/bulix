@@ -1,6 +1,6 @@
 package io.github.bulixengine.desktop.win32;
+import io.github.bulixengine.platform.window.KeyCodes;
 
-import io.github.bulixengine.common.Keys;
 import java.util.function.IntFunction;
 
 /**
@@ -29,21 +29,21 @@ final class Win32Keys {
         if (vk >= VK_F1 && vk <= VK_F12) return F1 + (vk - VK_F1);
         for (int[] o : OEM) if (o[0] == vk) return o[1];
         return switch (vk) {
-            case VK_SPACE -> Keys.SPACE;
-            case VK_RETURN -> extended ? Keys.KP_ENTER : Keys.ENTER;
-            case VK_ESCAPE -> Keys.ESCAPE;
-            case VK_TAB -> Keys.TAB;
-            case VK_BACK -> Keys.BACKSPACE;
-            case VK_DELETE -> Keys.DELETE;
+            case VK_SPACE -> KeyCodes.SPACE;
+            case VK_RETURN -> extended ? KeyCodes.KP_ENTER : KeyCodes.ENTER;
+            case VK_ESCAPE -> KeyCodes.ESCAPE;
+            case VK_TAB -> KeyCodes.TAB;
+            case VK_BACK -> KeyCodes.BACKSPACE;
+            case VK_DELETE -> KeyCodes.DELETE;
             case VK_INSERT -> INSERT;
-            case VK_LEFT -> Keys.LEFT;
-            case VK_RIGHT -> Keys.RIGHT;
-            case VK_UP -> Keys.UP;
-            case VK_DOWN -> Keys.DOWN;
-            case VK_PRIOR -> Keys.PAGE_UP;
-            case VK_NEXT -> Keys.PAGE_DOWN;
-            case VK_HOME -> Keys.HOME;
-            case VK_END -> Keys.END;
+            case VK_LEFT -> KeyCodes.LEFT;
+            case VK_RIGHT -> KeyCodes.RIGHT;
+            case VK_UP -> KeyCodes.UP;
+            case VK_DOWN -> KeyCodes.DOWN;
+            case VK_PRIOR -> KeyCodes.PAGE_UP;
+            case VK_NEXT -> KeyCodes.PAGE_DOWN;
+            case VK_HOME -> KeyCodes.HOME;
+            case VK_END -> KeyCodes.END;
             case VK_SHIFT -> LEFT_SHIFT;
             case VK_CONTROL -> LEFT_CONTROL;
             case VK_MENU -> LEFT_ALT;
@@ -62,10 +62,10 @@ final class Win32Keys {
     /** 押されている修飾キー（{@code GetKeyState} の最上位ビット）の {@link Keys#MOD_SHIFT} ほか。 */
     static int mods() {
         int m = 0;
-        if (down(VK_SHIFT)) m |= Keys.MOD_SHIFT;
-        if (down(VK_CONTROL)) m |= Keys.MOD_CONTROL;
-        if (down(VK_MENU)) m |= Keys.MOD_ALT;
-        if (down(VK_LWIN) || down(VK_RWIN)) m |= Keys.MOD_SUPER;
+        if (down(VK_SHIFT)) m |= KeyCodes.MOD_SHIFT;
+        if (down(VK_CONTROL)) m |= KeyCodes.MOD_CONTROL;
+        if (down(VK_MENU)) m |= KeyCodes.MOD_ALT;
+        if (down(VK_LWIN) || down(VK_RWIN)) m |= KeyCodes.MOD_SUPER;
         return m;
     }
 

@@ -1,9 +1,9 @@
 package io.github.bulixengine.desktop.win32;
 
-import io.github.bulixengine.common.PlatformWindow;
-import io.github.bulixengine.common.WindowEvents;
-import io.github.bulixengine.common.WindowSpec;
-import io.github.bulixengine.common.WindowSystem;
+import io.github.bulixengine.platform.window.PlatformWindow;
+import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowSystem;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;

@@ -1,12 +1,11 @@
 package io.github.bulixengine.desktop.wayland;
 
-import io.github.bulixengine.common.CursorShape;
+import io.github.bulixengine.platform.window.CursorShape;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.WindowApp;
-import io.github.bulixengine.common.WindowSpec;
+import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.common.WindowedView;
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.desktop.wayland.WaylandGrabs.Grab;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +38,7 @@ class WaylandFrameTest {
     private static final int T = WaylandTitleBar.HEIGHT;
 
     private static WindowSpec spec() {
-        return WindowSpec.of("frame", 160, 100).images(ImageProvider.web()).render(WindowSpec.Render.SOFTWARE);
+        return WindowSpec.of("frame", 160, 100).render(WindowSpec.Render.SOFTWARE);
     }
 
     private static void compositor() {
@@ -74,7 +73,7 @@ class WaylandFrameTest {
     @Test
     void decoratedWindowsComposeTheTitleBarAndContentIntoOneSurfaceAndResizeFromItsEdges() {
         compositor();
-        try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, new Clock.Manual()), new Clock.Manual())) {
+        try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, new Clock.Manual()::nanos), new Clock.Manual())) {
             WindowedView win = app.open(spec(), new StandaloneHost(PAGE, 160, 100), null);
             app.step();
             WaylandWindow w = (WaylandWindow) win.window();
@@ -119,7 +118,7 @@ class WaylandFrameTest {
     void titleButtonsMaximizeRestoreAndCloseAndTheContentLeavesRoomForTheBar() {
         compositor();
         int framelessMaxHeight;
-        try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, new Clock.Manual()), new Clock.Manual())) {
+        try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, new Clock.Manual()::nanos), new Clock.Manual())) {
             WindowedView win = app.open(spec().decorated(false), new StandaloneHost(PAGE, 160, 100), null);
             app.step();
             assertNull(((WaylandWindow) win.window()).frame(), "枠なしの窓に枠は付かない");
@@ -127,7 +126,7 @@ class WaylandFrameTest {
             until(app, () -> win.cssWidth() > 160);
             framelessMaxHeight = win.cssHeight();
         }
-        try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, new Clock.Manual()), new Clock.Manual())) {
+        try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, new Clock.Manual()::nanos), new Clock.Manual())) {
             WindowedView win = app.open(spec(), new StandaloneHost(PAGE, 160, 100), null);
             app.step();
             WaylandWindow w = (WaylandWindow) win.window();
@@ -155,7 +154,7 @@ class WaylandFrameTest {
     void theCaptionMovesTheWindowDoubleClickMaximizesAndRightClickOpensTheMenu() {
         compositor();
         Clock.Manual clock = new Clock.Manual();
-        try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, clock), clock)) {
+        try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, clock::nanos), clock)) {
             WindowedView win = app.open(spec(), new StandaloneHost(PAGE, 160, 100), null);
             app.step();
             WaylandWindow w = (WaylandWindow) win.window();
@@ -199,7 +198,7 @@ class WaylandFrameTest {
     @Test
     void framelessResizableWindowsResizeFromTheirOwnEdges() {
         compositor();
-        try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, new Clock.Manual()), new Clock.Manual())) {
+        try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, new Clock.Manual()::nanos), new Clock.Manual())) {
             WindowedView win = app.open(spec().decorated(false), new StandaloneHost(PAGE, 160, 100), null);
             app.step();
             WaylandWindow w = (WaylandWindow) win.window();
@@ -222,7 +221,7 @@ class WaylandFrameTest {
     void fixedSizeWindowsHaveNoEdgesAndNoMaximizeButton() {
         compositor();
         Clock.Manual clock = new Clock.Manual();
-        try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, clock), clock)) {
+        try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, clock::nanos), clock)) {
             WindowedView win = app.open(spec().resizable(false), new StandaloneHost(PAGE, 160, 100), null);
             app.step();
             WaylandWindow w = (WaylandWindow) win.window();

@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.dom.node.ChangeKind;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -10,7 +11,7 @@ import io.github.bulixengine.host.HostInput;
 import io.github.bulixengine.host.InputResult;
 import io.github.bulixengine.host.Invalidation;
 import io.github.bulixengine.host.MouseButton;
-import io.github.bulixengine.host.SurfaceClipboard;
+import io.github.bulixengine.platform.window.Clipboard;
 import io.github.bulixengine.host.ViewInput;
 import io.github.bulixengine.web.DOMRect;
 import java.util.Objects;
@@ -66,7 +67,7 @@ final class ViewInputPort implements ViewInput, Invalidation {
         return switch (event) {
             case HostInput.Key k -> {
                 int code = Keys.fromDom(k.key(), k.code());
-                int mods = k.modifiers() & (Keys.MOD_SHIFT | Keys.MOD_CONTROL | Keys.MOD_ALT | Keys.MOD_SUPER);
+                int mods = k.modifiers() & (KeyCodes.MOD_SHIFT | KeyCodes.MOD_CONTROL | KeyCodes.MOD_ALT | KeyCodes.MOD_SUPER);
                 yield k.down() ? r -> r.keyDown(code, mods, k.key(), k.code(), k.repeat()) : r -> r.keyUp(code, mods, k.key(), k.code());
             }
             case HostInput.Text t -> r -> t.text().codePoints().forEach(r::charTyped);
@@ -118,8 +119,8 @@ final class ViewInputPort implements ViewInput, Invalidation {
     }
 
     @Override
-    public void setClipboard(SurfaceClipboard clipboard) {
-        view.setClipboard(clipboard == null ? null : new TextEditing.Clipboard() {
+    public void setClipboard(Clipboard clipboard) {
+        view.setClipboard(clipboard == null ? null : new Clipboard() {
             @Override public String get() { String t = clipboard.get(); return t == null ? "" : t; }
             @Override public void set(String text) { clipboard.set(text); }
         });

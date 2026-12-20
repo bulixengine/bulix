@@ -1,22 +1,22 @@
 package io.github.bulixengine.core.paint.gpu;
-import io.github.bulixengine.core.kernel.gpu.rhi.BufferDesc;
-import io.github.bulixengine.core.kernel.gpu.rhi.BufferUsage;
-import io.github.bulixengine.core.kernel.gpu.rhi.CullMode;
-import io.github.bulixengine.core.kernel.gpu.rhi.FilterMode;
-import io.github.bulixengine.core.kernel.gpu.rhi.LoadOp;
-import io.github.bulixengine.core.kernel.gpu.rhi.PipelineDesc;
-import io.github.bulixengine.core.kernel.gpu.rhi.TextureDesc;
-import io.github.bulixengine.core.kernel.gpu.rhi.TextureFormat;
-import io.github.bulixengine.core.kernel.gpu.rhi.VertexLayout;
+import io.github.bulixengine.platform.gpu.BufferDesc;
+import io.github.bulixengine.platform.gpu.BufferUsage;
+import io.github.bulixengine.platform.gpu.CullMode;
+import io.github.bulixengine.platform.gpu.FilterMode;
+import io.github.bulixengine.platform.gpu.LoadOp;
+import io.github.bulixengine.platform.gpu.PipelineDesc;
+import io.github.bulixengine.platform.gpu.TextureDesc;
+import io.github.bulixengine.platform.gpu.TextureFormat;
+import io.github.bulixengine.platform.gpu.VertexLayout;
 
 import io.github.bulixengine.core.kernel.gpu.PersistentVramBuffer;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuBindings;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuBuffer;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuDevice;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuFrame;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuPass;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuPipeline;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuTexture;
+import io.github.bulixengine.platform.gpu.GpuBindings;
+import io.github.bulixengine.platform.gpu.GpuBuffer;
+import io.github.bulixengine.platform.gpu.GpuDevice;
+import io.github.bulixengine.platform.gpu.GpuFrame;
+import io.github.bulixengine.platform.gpu.GpuPass;
+import io.github.bulixengine.platform.gpu.GpuPipeline;
+import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
 import io.github.bulixengine.core.scene3d.BlendMode3D;
 import io.github.bulixengine.core.scene3d.Bloom3D;
@@ -144,16 +144,16 @@ public final class Scene3DRenderer implements AutoCloseable {
                 boolean depthWrite = !premul;
                 CullMode cull = dbl == 1 ? CullMode.NONE : CullMode.BACK;
                 pipelines[(blend << 1) | dbl] = device.createPipeline(new PipelineDesc(
-                        "scene3d", premul, true, depthWrite, cull, VertexLayout.SCENE3D));
+                        ShaderPrograms.SCENE3D, premul, true, depthWrite, cull, VertexLayout.SCENE3D));
             }
         }
         for (int blend = 0; blend <= 1; blend++) {
             for (int dbl = 0; dbl <= 1; dbl++) {
                 pipelinesHdr[(blend << 1) | dbl] = device.createPipeline(new PipelineDesc(
-                        "scene3d_hdr", blend == 1, true, blend == 0, dbl == 1 ? CullMode.NONE : CullMode.BACK, VertexLayout.SCENE3D));
+                        ShaderPrograms.SCENE3D_HDR, blend == 1, true, blend == 0, dbl == 1 ? CullMode.NONE : CullMode.BACK, VertexLayout.SCENE3D));
             }
         }
-        bloomPipeline = device.createPipeline(new PipelineDesc("bloom", false, false));
+        bloomPipeline = device.createPipeline(new PipelineDesc(ShaderPrograms.BLOOM, false, false));
         allocateInstanceBuffer(INITIAL_INSTANCE_CAPACITY);
     }
 

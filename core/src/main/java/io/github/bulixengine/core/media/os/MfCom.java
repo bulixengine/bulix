@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.media.os;
 
+import io.github.bulixengine.platform.media.NativeCall;
+
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;

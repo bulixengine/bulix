@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.kernel.gpu.shader;
 
+import io.github.bulixengine.platform.gpu.Glsl;
+
 /**
  * GLSL シェーダーの源を 1 か所（このパッケージ）に集めたもの（ENGINE_REARCHITECTURE_PLAN G2）。ここは記録の表の読み口と矩形（SDF 図形）。
  * 層の合成は {@link LayerShaderSources}、3D と Bloom は {@link Scene3DShaderSources}（M5-9 で分けた）。版の行（{@code #version}）は付けない: 実行時に

@@ -2,9 +2,9 @@ package io.github.bulixengine.core.paint.gpu;
 
 import io.github.bulixengine.core.paint.port.GpuClip;
 import io.github.bulixengine.core.kernel.gpu.GpuRecords;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuDevice;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuPass;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuTexture;
+import io.github.bulixengine.platform.gpu.GpuDevice;
+import io.github.bulixengine.platform.gpu.GpuPass;
+import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.core.paint.model.ShaderGradient;
 import io.github.bulixengine.core.paint.model.Tiling;
 import io.github.bulixengine.core.raster.Matrix2D;

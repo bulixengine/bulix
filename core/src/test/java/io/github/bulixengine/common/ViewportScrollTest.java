@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.web.HTMLElement;
 
@@ -164,19 +165,19 @@ class ViewportScrollTest {
     @Test
     void keysScrollTheViewport() {
         try (Page p = new Page("<style>html,body{margin:0}</style>" + BANDS)) {
-            p.view.keyDown(Keys.PAGE_DOWN, 0);
+            p.view.keyDown(KeyCodes.PAGE_DOWN, 0);
             p.settle();
             assertEquals(175f, p.scrollY(), 0.01f, "ページ送りはビューポートの 87.5%");
-            p.view.keyDown(Keys.DOWN, 0);
+            p.view.keyDown(KeyCodes.DOWN, 0);
             p.settle();
             assertEquals(215f, p.scrollY(), 0.01f, "矢印は 40px");
-            p.view.keyDown(Keys.END, 0);
+            p.view.keyDown(KeyCodes.END, 0);
             p.settle();
             assertEquals(1800f, p.scrollY(), 0.01f);
-            p.view.keyDown(Keys.SPACE, Keys.MOD_SHIFT);
+            p.view.keyDown(KeyCodes.SPACE, KeyCodes.MOD_SHIFT);
             p.settle();
             assertEquals(1625f, p.scrollY(), 0.01f, "Shift+Space は上へ 1 ページ");
-            p.view.keyDown(Keys.HOME, 0);
+            p.view.keyDown(KeyCodes.HOME, 0);
             p.settle();
             assertEquals(0f, p.scrollY(), 0.01f);
             assertEquals(band(10), p.pixel(10, 10));
@@ -190,7 +191,7 @@ class ViewportScrollTest {
                 + "<button id=btn>b</button><div style='height:600px'></div></div>" + BANDS;
         try (Page p = new Page(html)) {
             ((io.github.bulixengine.core.dom.node.HtmlElement) p.el("btn")).focus();
-            p.view.keyDown(Keys.PAGE_DOWN, 0);
+            p.view.keyDown(KeyCodes.PAGE_DOWN, 0);
             p.settle();
             assertTrue(p.el("box").getScrollTop() > 0f, "内側の箱が動く");
             assertEquals(0f, p.scrollY(), 0.01f);

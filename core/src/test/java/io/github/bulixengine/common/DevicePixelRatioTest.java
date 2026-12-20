@@ -1,5 +1,7 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.platform.window.WindowSpec;
+
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.core.kernel.Clock;

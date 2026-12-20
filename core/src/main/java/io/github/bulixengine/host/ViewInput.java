@@ -1,4 +1,5 @@
 package io.github.bulixengine.host;
+import io.github.bulixengine.platform.window.Clipboard;
 
 import java.util.Optional;
 import java.util.concurrent.CompletionStage;
@@ -40,5 +41,5 @@ public interface ViewInput {
     Optional<EditState> edit();
 
     /** テキスト欄の Ctrl+C / X / V が使うクリップボードを差し替える（{@code null} でビューごとのメモリ内へ戻す）。 */
-    void setClipboard(@Nullable SurfaceClipboard clipboard);
+    void setClipboard(@Nullable Clipboard clipboard);
 }

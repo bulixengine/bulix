@@ -1,5 +1,8 @@
 package io.github.bulixengine.core.kernel.gpu.shader;
 
+import io.github.bulixengine.platform.gpu.RecordView;
+import io.github.bulixengine.platform.gpu.ShaderProgram;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;

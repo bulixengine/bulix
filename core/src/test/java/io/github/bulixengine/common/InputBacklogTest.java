@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -97,8 +98,8 @@ class InputBacklogTest {
                     h.mouseMove(240, 50);
                     h.mouseButton(true);
                     h.mouseButton(false);
-                    h.keyDown(Keys.A, 0);
-                    h.keyUp(Keys.A, 0);
+                    h.keyDown(KeyCodes.A, 0);
+                    h.keyUp(KeyCodes.A, 0);
                     h.charTyped('a');
                     h.charTyped('b');
                     h.compositionStart();

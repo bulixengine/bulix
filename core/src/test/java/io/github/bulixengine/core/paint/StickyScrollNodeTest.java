@@ -1,4 +1,5 @@
 package io.github.bulixengine.core.paint;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -97,15 +98,15 @@ class StickyScrollNodeTest {
     @Test
     void stickyInsideNodeScrollMatchesRebuildOnGl() {
         try {
-            io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(8, 8).close();
+            io.github.bulixengine.core.paint.gpu.GpuBackends.gl(8, 8).close();
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
         }
         Run rebuild, node;
-        try (var gl = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(W, H)) {
+        try (var gl = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(W, H)) {
             rebuild = run(false, gl);
         }
-        try (var gl = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(W, H)) {
+        try (var gl = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(W, H)) {
             node = run(true, gl);
         }
         assertTrue(node.translated() > rebuild.translated(), "GL でも節の移動で済ませた");

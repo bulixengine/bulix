@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.media.os;
 
+import io.github.bulixengine.platform.media.NativeCall;
+
 import io.github.bulixengine.desktop.FfmNativeCall;
 
 /** 本番の経路の試験（{@link OsVideoSourceContract}。HTTP とローカルのファイル・同期・繰り返し）を FFM 版の口で回す（M6i）。 */

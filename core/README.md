@@ -130,7 +130,7 @@ BulixEngine.html(html)
 
 ```java
 import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.api.GpuApi;
+import io.github.bulixengine.platform.GpuApi;
 
 try (View surface = BulixEngine.html(html).size(800, 600)
         .target(BulixEngine.Target.GPU).gpu(GpuApi.AUTO) // GL, VULKAN, or AUTO

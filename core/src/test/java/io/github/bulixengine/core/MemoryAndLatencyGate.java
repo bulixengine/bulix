@@ -1,4 +1,5 @@
 package io.github.bulixengine.core;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.EngineView;
@@ -554,7 +555,7 @@ public final class MemoryAndLatencyGate {
         boolean stages = Boolean.getBoolean("gate.stages");
         // 描画まで含めた 1 フレーム（M3b-4c-2b-2a。CPU の描画器で差分描画する。-Pgate.backend=gl は内訳を見るときだけ）
         RenderBackend raw = "gl".equals(System.getProperty("gate.backend"))
-                ? io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(VIEWPORT_W, VIEWPORT_H, 1f)
+                ? io.github.bulixengine.core.paint.gpu.GpuBackends.gl(VIEWPORT_W, VIEWPORT_H, 1f)
                 : new io.github.bulixengine.core.paint.software.SoftwareRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f);
         RenderBackend backend = raw; // 描画の段はビューの計測器が StandaloneHost#drawFrame で測る（M6f-4C）
         StandaloneHost[] view = {new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)};

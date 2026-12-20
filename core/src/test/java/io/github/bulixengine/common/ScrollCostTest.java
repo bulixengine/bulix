@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -58,7 +59,7 @@ class ScrollCostTest {
     @Test
     @Tag("timing") // 実時間で合否を決める（共有ランナーの CI では外す）
     void measureScrollWithTheGlBackend() {
-        try (var probe = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(8, 8)) {
+        try (var probe = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(8, 8)) {
             // GL を使える環境だけ
         } catch (Throwable t) {
             org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
@@ -67,7 +68,7 @@ class ScrollCostTest {
         double[] cpuMs = new double[2];
         for (boolean trees : new boolean[]{false, true}) {
             StandaloneHost view = new StandaloneHost(html(), W, H, FontResolver.FALLBACK);
-            try (var backend = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(W, H).rectTrees(trees)) {
+            try (var backend = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(W, H).rectTrees(trees)) {
                 long now = 1000;
                 view.frame(now, backend, true);
                 view.mouseMove(100, 100);
@@ -97,7 +98,7 @@ class ScrollCostTest {
     @Test
     @Tag("timing")
     void measureScrollWithRetainedLayers() {
-        try (var probe = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(8, 8)) {
+        try (var probe = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(8, 8)) {
         } catch (Throwable t) {
             org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
         }
@@ -111,7 +112,7 @@ class ScrollCostTest {
         for (int mode = 0; mode < 2; mode++) {
             boolean retain = mode == 1;
             StandaloneHost view = new StandaloneHost(html, 520, 520, FontResolver.FALLBACK);
-            try (var backend = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(520, 520).retainLayers(retain)) {
+            try (var backend = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(520, 520).retainLayers(retain)) {
                 long now = 1000;
                 view.frame(now, backend, true);
                 view.mouseMove(200, 250);
@@ -130,7 +131,7 @@ class ScrollCostTest {
                     view.frame(now, backend, true);
                 }
                 cpuMs[mode] = (mx.getThreadCpuTime(tid) - cpu0) / 1e6 / n;
-                var gpu = backend.gpuBackend();
+                var gpu = backend;
                 if (retain) {
                     assertTrue(gpu.retainedComposites() > 0 && gpu.retainedLayerRedraws() * 10 < warm + n,
                             "中身の層が使われていない（毎フレーム描き直している）: redraws " + gpu.retainedLayerRedraws());
@@ -152,7 +153,7 @@ class ScrollCostTest {
     @Test
     @Tag("timing")
     void measureScrollWithRetainedLayersWhenTheGpuKeepsUp() throws Exception {
-        try (var probe = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(8, 8)) {
+        try (var probe = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(8, 8)) {
         } catch (Throwable t) {
             org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
         }
@@ -162,7 +163,7 @@ class ScrollCostTest {
                 + "#outer{position:absolute;left:100px;top:150px;width:300px;height:230px;overflow-y:auto;border:2px solid #333;border-radius:8px}</style>"
                 + "<div id=\"outer\">" + rows + "</div>";
         StandaloneHost view = new StandaloneHost(html, 520, 520, FontResolver.FALLBACK);
-        try (var backend = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(520, 520)) {
+        try (var backend = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(520, 520)) {
             long now = 1000;
             view.frame(now, backend, true);
             view.mouseMove(200, 250);
@@ -202,7 +203,7 @@ class ScrollCostTest {
             double scrollMedianMs = scrollNs[n / 2] / 1e6;
             double medianMs = frameNs[n / 2] / 1e6, p90Ms = frameNs[n * 9 / 10] / 1e6;
             double kb = (mx.getThreadAllocatedBytes(tid) - alloc0) / 1024.0 / n;
-            assertTrue(backend.gpuBackend().retainedLayerRedraws() * 10 < warm + n, "中身の層が使われていない");
+            assertTrue(backend.retainedLayerRedraws() * 10 < warm + n, "中身の層が使われていない");
             System.out.println(String.format("SCROLL-PACED idle-frame median %.3f ms; (scroll %.3f ms + frame) median %.3f ms, p90 %.3f ms, alloc %.1f KB per scroll+frame (GPU が追いついた状態・壁時計)", idleMs, scrollMedianMs, medianMs, p90Ms, kb));
             assertTrue(medianMs < 3.0, "休みを入れたスクロール 1 回の中央値が大きすぎる: " + medianMs);
         } finally {

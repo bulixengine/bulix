@@ -1,4 +1,8 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.Clipboard;
+
+import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.WindowEvents;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.Clock;
@@ -7,11 +11,8 @@ import io.github.bulixengine.core.paint.PreparedFrame;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
-import io.github.bulixengine.core.css.model.CssKeywords;
 import io.github.bulixengine.core.paint.scene.SceneAnimations;
-import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.core.paint.scene.SceneHitTest;
-import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.text.font.SystemFonts;
 import io.github.bulixengine.core.text.model.FontResolver;
 
@@ -290,8 +291,13 @@ public final class StandaloneHost implements AutoCloseable {
     // ------------------------------------------------------------------
 
     /** クリップボードの実体（窓では GLFW のクリップボードにつなぐ）。既定はこのビューの中だけのメモリ。 */
-    public void setClipboard(TextEditing.Clipboard clipboard) {
+    public void setClipboard(Clipboard clipboard) {
         loop.post(() -> input.textEdit().clipboard(clipboard));
+    }
+
+    /** {@link #images} で渡した Web の画像の読み方（無ければ {@code null}。窓の描画器が同じ読み方で描く）。 */
+    ImageProvider.Web webImages() {
+        return webImages;
     }
 
     /** 画像の読み方（描画とレイアウトが同じ読み方で引く）。既定は {@link ImageProvider#standard()}。 */
@@ -376,7 +382,7 @@ public final class StandaloneHost implements AutoCloseable {
     public CursorShape cursorAt(double x, double y) {
         RenderFrame f = ui.drawnFrame();
         if (f == null || f.scene() == null) return CursorShape.DEFAULT;
-        return CursorShape.at(SceneHitTest.hitTest(f.scene().scene(), frameHitContext(f), x, y));
+        return Cursors.at(SceneHitTest.hitTest(f.scene().scene(), frameHitContext(f), x, y));
     }
 
     /** 頁から窓を操作する口（閉じる・最小化・最大化・元に戻すの求めと窓の状態。M6c ②）。 */
@@ -390,23 +396,7 @@ public final class StandaloneHost implements AutoCloseable {
      * ので、ボタンの中の文字や子の箱もボタン。窓の系が OS の当たり判定（{@code WM_NCHITTEST}）の中で同期で聞くので、確定したフレームから答える。
      */
     public WindowEvents.Region regionAt(double x, double y) {
-        RenderFrame f = ui.drawnFrame();
-        if (f == null || f.scene() == null) return WindowEvents.Region.CLIENT;
-        SceneHitTest.Context regions = SceneHitTest.Context.of(f.scene().properties(),
-                l -> windowControls.isMaximizeButton(l.node) || declaresAppRegion(l), f.offsets().isEmpty());
-        SceneHit hit = SceneHitTest.hitTest(f.scene().scene(), regions, x, y);
-        if (hit == null) return WindowEvents.Region.CLIENT;
-        if (windowControls.isMaximizeButton(hit.layer().node)) return WindowEvents.Region.MAXIMIZE_BUTTON;
-        return appRegion(hit.layer()) == CssKeywords.AppRegion.DRAG ? WindowEvents.Region.CAPTION : WindowEvents.Region.CLIENT;
-    }
-
-    private static boolean declaresAppRegion(SceneLayer l) {
-        return appRegion(l) != CssKeywords.AppRegion.NONE;
-    }
-
-    private static CssKeywords.AppRegion appRegion(SceneLayer l) {
-        CssKeywords.AppRegion r = l.style != null ? l.style.typed().visual.appRegion : null;
-        return r != null ? r : CssKeywords.AppRegion.NONE;
+        return AppRegions.regionAt(ui.drawnFrame(), l -> windowControls.isMaximizeButton(l.node), x, y);
     }
 
     /** 確定したフレームの当たり判定の文脈（描画のスレッドの答え。inert と画像の透過は論理の側でだけ見る）。 */

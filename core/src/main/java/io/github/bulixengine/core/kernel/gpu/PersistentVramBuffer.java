@@ -51,7 +51,7 @@ public final class PersistentVramBuffer {
     private final int stride;
     private final int capacity;
     private final Device device;
-    private final io.github.bulixengine.core.kernel.gpu.rhi.GpuBuffer backing;
+    private final io.github.bulixengine.platform.gpu.GpuBuffer backing;
     /** CPU 側の影。変更の検出と読み出しはここで行う（永続マップの GPU メモリはライトコンバインで、読むと桁違いに遅い）。 */
     private final ByteBuffer data;
     /** 永続マップした GPU メモリ。書き込み専用（読んではならない）。マップしていなければ null。 */
@@ -71,8 +71,8 @@ public final class PersistentVramBuffer {
     /** 値が実際に変わった書き込みの累計（同じ値の書き込みは数えない）。退行検出・計測用。 */
     private long changedWrites;
 
-    /** RHI {@link io.github.bulixengine.core.kernel.gpu.rhi.GpuBuffer} を背後に使う版。リング同期はデバイス側（{@code markDirty}）が担う。 */
-    public PersistentVramBuffer(int stride, int capacity, io.github.bulixengine.core.kernel.gpu.rhi.GpuBuffer backing) {
+    /** RHI {@link io.github.bulixengine.platform.gpu.GpuBuffer} を背後に使う版。リング同期はデバイス側（{@code markDirty}）が担う。 */
+    public PersistentVramBuffer(int stride, int capacity, io.github.bulixengine.platform.gpu.GpuBuffer backing) {
         if (stride <= 0 || (stride & 3) != 0) throw new IllegalArgumentException("stride: " + stride);
         if (capacity <= 0 || (long) stride * capacity > Integer.MAX_VALUE - 64) throw new IllegalArgumentException("capacity: " + capacity);
         long bytes = (long) stride * capacity;

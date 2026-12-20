@@ -1,4 +1,6 @@
 package io.github.bulixengine.core.paint;
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -63,9 +65,9 @@ class MaskCompositeTest {
     @Test
     void theGpuRendererDrawsTheSameComposedMask() {
         String body = "<div style='width:100px;height:100px;background:red;mask-image:" + TOP + ", " + LEFT + ";mask-composite:exclude'></div>";
-        io.github.bulixengine.core.paint.gl.GlRenderBackend gl;
+        io.github.bulixengine.core.paint.gpu.GpuRenderBackend gl;
         try {
-            gl = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(W, H, 1f);
+            gl = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(W, H, 1f);
         } catch (Throwable t) {
             org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
             return;

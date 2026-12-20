@@ -5,7 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-import io.github.bulixengine.core.paint.gl.GlApi;
+import io.github.bulixengine.gl.GlApi;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;

@@ -110,8 +110,8 @@ core/paint/gpu/GpuRenderBackend#lastPrepared | NONE | 準備と描画の受け�
 core/paint/gpu/GpuDamagePass | NONE | gpu keeps main | 1 フレームの間だけ（keeps は GpuRenderBackend#paintedClear から決める） | -
 core/paint/gpu/GpuWorkLayers#slots,retiring,liveBytes,retiringBytes,frame | RESOURCE | 効果の作業用の層のテクスチャ（使用中と空き）と、捨てて GPU の完了を待つ層のバイト・最後に使ったフレーム（M9-2H） | 物理寸法（使う範囲を刻みで切り上げた値。中身はグループを開くたびに消して描くので前の中身に依らない）。空きは IDLE_FRAMES 使わなければ閉じ、完了待ちは framesInFlight のフレームの後に会計から外す | GpuWorkLayersTest#aWidthSweepReusesThePhysicalSizesAndReclaimsAfterItStops, GpuWorkLayersTest#aDeviceThatStopsCreatingTexturesLeavesNoLeakOrDoubleClose, GlWorkLayerExtentTest#aWidthSweepMatchesExactLayersEveryFrame, GlWorkLayerExtentTest#roundedUpLayersMatchExactLayersForEveryEffect
 core/paint/gpu/GpuWorkLayers | NONE | device clearNew budget grain created evicted refused overBudget reclaimed failed | 部品・設定（予算と刻み）・診断の数 | -
-core/kernel/gpu/rhi/DirtyRanges#lo,hi,explicit | CARRY | GPU バッファの面（リングの 1 枚）ごとの、CPU 側の写しのまだ写していない範囲（M6a-7 C3。GL と Vulkan のバッファが共有） | 面へ写すとき範囲だけを写し、写したその面の範囲だけを消す。印を 1 度も付けない使い手には毎回全体を写す | DirtyRangesTest#randomWritesThroughTheRingMatchAFullCopyOnEverySegment
-core/kernel/gpu/rhi/DirtyRanges | NONE | size | バッファの大きさ（不変） | -
+platform/gpu/DirtyRanges#lo,hi,explicit | CARRY | GPU バッファの面（リングの 1 枚）ごとの、CPU 側の写しのまだ写していない範囲（M6a-7 C3。GL と Vulkan のバッファが共有） | 面へ写すとき範囲だけを写し、写したその面の範囲だけを消す。印を 1 度も付けない使い手には毎回全体を写す | DirtyRangesTest#randomWritesThroughTheRingMatchAFullCopyOnEverySegment
+platform/gpu/DirtyRanges | NONE | size | バッファの大きさ（不変） | -
 core/paint/gpu/ImageTextureCache#map | RESOURCE | 画像のテクスチャ | 画像の実体（同一性）と版 | ImageTextureCacheTest#keysCompareByIdentity, ImageTextureCacheTest#versionIsMutableAndClearReturnsTextures
 core/paint/gpu/ImageTextureCache | NONE | limit clock | 上限と LRU の時計 | -
 core/paint/budget/ResourceAccount#seenTrims | NONE | 予算の低メモリの知らせの数のうち、この勘定が見た数（M9-2J。知らせを 1 回だけ返す求めにする。描く作業を飛ばさない） | - | -
@@ -124,10 +124,10 @@ core/media/os/DemuxFeed#lastShown | NONE | 最後に見せたフレームの時�
 core/paint/gpu/RectStream#lastClips,lastA,lastB,lastC,lastD | NONE | 1 フレームの間だけ（begin で空にする。続く同じ切り抜きを 1 度だけ引く） | - | -
 core/paint/gpu/AtlasPacker#lastNew,lastGrew | NONE | 直前の詰め込みの結果（呼び手が同じフレームで読む） | - | -
 core/paint/gpu/Scene3DRenderer#lastDrawCalls,lastInstanceCount | NONE | 診断 | - | -
-core/paint/gl/lwjgl/GlfwGlPlatform#prevContext,prevCaps | NONE | 1 回の呼び出しの間だけ（前の GL の文脈を戻す） | - | -
-core/paint/gl/GlSurface#lastGpuMs | NONE | 計測 | - | -
-core/paint/gl/GlHostState#prevFbo,prevReadFbo,prevDrawFbo,prevViewport,prevScissorTest,prevScissor,prevTex,prevAlign,prevPackAlign,prevUnpackRow,prevPackRow,prevClear,prevMask,prevProgram,prevVao,prevArrayBuf,prevElementBuf,prevUniformBuf,prevUniformBuf0,prevBlend,prevBlendFunc,prevDepthTest,prevDepthMask,prevCullFace,prevCullMode,prevFrontFace,prevActiveTexture,prevUnitTex,prevUnitBufTex | NONE | 呼び出し元の GL の状態。フレームの始まりに覚え、そのフレームの終わりに戻すだけ（描く結果に効かない。旧 GlDevice のフレームの欄） | - | -
-core/paint/vulkan/VkDevice#lastGpuMillis | NONE | 計測 | - | -
+lwjgl/GlfwGlPlatform#prevContext,prevCaps | NONE | 1 回の呼び出しの間だけ（前の GL の文脈を戻す） | - | -
+gl/GlSurface#lastGpuMs | NONE | 計測 | - | -
+gl/GlHostState#prevFbo,prevReadFbo,prevDrawFbo,prevViewport,prevScissorTest,prevScissor,prevTex,prevAlign,prevPackAlign,prevUnpackRow,prevPackRow,prevClear,prevMask,prevProgram,prevVao,prevArrayBuf,prevElementBuf,prevUniformBuf,prevUniformBuf0,prevBlend,prevBlendFunc,prevDepthTest,prevDepthMask,prevCullFace,prevCullMode,prevFrontFace,prevActiveTexture,prevUnitTex,prevUnitBufTex | NONE | 呼び出し元の GL の状態。フレームの始まりに覚え、そのフレームの終わりに戻すだけ（描く結果に効かない。旧 GlDevice のフレームの欄） | - | -
+vulkan/VkDevice#lastGpuMillis | NONE | 計測 | - | -
 core/raster/Path2D#lastClose | NONE | 形の値（名前が似ているだけ） | - | -
 core/scene3d/Transform3DSystem#lastGeometryVersion | GENERATION | 3D の形（API が書き換えるメッシュの表）の世代 | 変形の系が形の範囲を求め直す所だけで読む（決定 CA） | -
 #

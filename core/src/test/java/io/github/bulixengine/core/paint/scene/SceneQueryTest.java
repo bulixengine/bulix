@@ -1,4 +1,5 @@
 package io.github.bulixengine.core.paint.scene;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.common.Document;
@@ -155,10 +156,10 @@ class SceneQueryTest {
             assertSame(b1, UiFocus.next(v.ui(), b0, 1));
             assertSame(b0, UiFocus.next(v.ui(), b1, -1));
 
-            assertSame(b1, UiFocus.spatial(v.ui(), b2, Keys.RIGHT));
-            assertSame(b2, UiFocus.spatial(v.ui(), b1, Keys.LEFT));
-            assertSame(b0, UiFocus.spatial(v.ui(), b2, Keys.DOWN));
-            assertSame(b2, UiFocus.spatial(v.ui(), b0, Keys.UP));
+            assertSame(b1, UiFocus.spatial(v.ui(), b2, KeyCodes.RIGHT));
+            assertSame(b2, UiFocus.spatial(v.ui(), b1, KeyCodes.LEFT));
+            assertSame(b0, UiFocus.spatial(v.ui(), b2, KeyCodes.DOWN));
+            assertSame(b2, UiFocus.spatial(v.ui(), b0, KeyCodes.UP));
         }
     }
 

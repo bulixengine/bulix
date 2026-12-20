@@ -1,9 +1,15 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.spi.VideoDecoder;
-import io.github.bulixengine.api.spi.VideoStream;
+import io.github.bulixengine.platform.media.VideoDecoder;
+import io.github.bulixengine.platform.media.VideoStream;
 import io.github.bulixengine.core.media.VideoFeed;
 import io.github.bulixengine.core.media.VideoSource;
+
+import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.core.media.os.OsVideoSource;
+import io.github.bulixengine.core.net.HttpPolicy;
+import io.github.bulixengine.core.net.SafeHttpClient;
+import io.github.bulixengine.platform.media.NativeCall;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -30,7 +36,19 @@ public final class VideoDecoderBridge {
      */
     public static VideoDecoder installed() {
         for (VideoDecoder d : ServiceLoader.load(VideoDecoder.class, VideoDecoder.class.getClassLoader())) return d;
+        for (NativeCall n : ServiceLoader.load(NativeCall.class, NativeCall.class.getClassLoader())) return os(n, new SafeHttpClient(HttpPolicy.publicOnly()), Clock.SYSTEM, DEFAULT_MAX_BYTES);
         return VideoDecoder.UNSUPPORTED;
+    }
+
+    /** OS のデコーダの既定の取り込みの上限（1 本の動画を取り込むバイト。M6i ④）。 */
+    public static final long DEFAULT_MAX_BYTES = 512L << 20;
+
+    /**
+     * OS の関数を呼ぶ口 {@code nativeCall}（装置の契約。デスクトップのモジュールが FFM で、MOD が JNA で出す）の上に、OS のデコーダで
+     * 動画を復号する口を組む（M6f-7A: 前はデスクトップのモジュールが内部の型で組んでいた）。取り込みは {@code http}、時刻は {@code clock}。
+     */
+    public static VideoDecoder os(NativeCall nativeCall, SafeHttpClient http, Clock clock, long maxBytes) {
+        return publish(new OsVideoSource(nativeCall, http::streamRange, clock, () -> maxBytes));
     }
 
     /**

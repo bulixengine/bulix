@@ -1,0 +1,81 @@
+package io.github.bulixengine.api;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.bulixengine.core.RatchetSupport;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+
+/**
+ * M6f-7A: 公式のモジュール（GL・LWJGL・Vulkan・デスクトップ）の本体は、外の利用者と同じく公開の面（{@link PublicFaces#PACKAGES}。
+ * 装置の契約は {@code platform}）だけで書く。エンジンの内部（{@code core.*}・{@code common.*}）の型を import・完全名・静的 import で
+ * 参照しない・内部のパッケージに型を置かない（同じパッケージの名前で内部へ届かない）。注釈と文字列の中の名前は数えない。
+ *
+ * <p>エンジンの描画器・窓の描画器・動画の復号器はエンジンが装置の契約の上に組み（{@code GpuBackends}・{@code WindowRenderer}・
+ * {@code VideoDecoderBridge#os}）、公式のモジュールは装置（面・窓・OS の呼び出し）だけを出す。MOD は移行の台帳
+ * （{@code mod-internal-imports.txt}）で M6f-7B・7C に移す。</p>
+ */
+class OfficialModulesUsePublicFacesTest {
+
+    /** 公式のモジュールの本体のソースの根（リポジトリの直下から）。 */
+    static final List<String> OFFICIAL_MAIN_ROOTS = List.of(
+            "core-gl/src/main/java", "core-lwjgl/src/main/java", "core-vulkan/src/main/java", "core-desktop/src/main/java");
+
+    private static final Pattern INTERNAL_REF = Pattern.compile("\\bio\\.github\\.bulixengine\\.(core|common)\\b(\\.\\w+)*");
+    private static final Pattern PACKAGE_DECL = Pattern.compile("^\\s*package\\s+([\\w.]+)\\s*;", Pattern.MULTILINE);
+
+    @Test
+    void officialModulesReferenceOnlyPublicFaces() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (String root : OFFICIAL_MAIN_ROOTS) {
+            Path dir = Path.of(root);
+            assertTrue(Files.isDirectory(dir), "公式のモジュールのソースが無い: " + root);
+            bad.addAll(internalReferences(dir, root));
+        }
+        assertEquals(List.of(), bad, "公式のモジュールがエンジンの内部を参照している（装置の契約 platform か、公開の面へ移す）");
+    }
+
+    @Test
+    void guardCatchesImportsQualifiedNamesStaticImportsAndInternalPackages() throws IOException {
+        RatchetSupport.withTempSources(Map.of(
+                "a/A.java", "package io.github.bulixengine.gl;\nimport io.github.bulixengine.core.paint.RenderBackend;\nclass A {}",
+                "b/B.java", "package io.github.bulixengine.vulkan;\nclass B { Object o = new io.github.bulixengine.common.StandaloneHost(\"\", 1, 1); }",
+                "c/C.java", "package io.github.bulixengine.desktop;\nimport static io.github.bulixengine.common.Keys.*;\nclass C {}",
+                "d/D.java", "package io.github.bulixengine.core.paint.gl;\nclass D {}",
+                "e/E.java", "package io.github.bulixengine.lwjgl;\n/** {@link io.github.bulixengine.core.paint.gpu.GpuRenderBackend} */\n"
+                        + "class E { String s = \"io.github.bulixengine.common.Keys\"; io.github.bulixengine.platform.gpu.GpuSurface ok; }"),
+                dir -> {
+                    List<String> found = internalReferences(dir, "x");
+                    assertEquals(4, found.size(), found.toString());
+                    assertTrue(found.stream().noneMatch(f -> f.contains("E.java")), "注釈・文字列・公開の面は数えない: " + found);
+                    assertTrue(found.stream().anyMatch(f -> f.contains("D.java") && f.contains("package")), "内部のパッケージに置いた型も数える: " + found);
+                });
+    }
+
+    /** {@code dir} の下の .java がエンジンの内部を参照している所（{@code 根/相対パス: 何}）。 */
+    static List<String> internalReferences(Path dir, String label) throws IOException {
+        List<String> out = new ArrayList<>();
+        for (Path f : RatchetSupport.javaFiles(dir)) {
+            String rel = label + "/" + RatchetSupport.rel(dir, f);
+            String code = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
+            Matcher pkg = PACKAGE_DECL.matcher(code);
+            if (pkg.find() && INTERNAL_REF.matcher(pkg.group(1)).lookingAt()) out.add(rel + ": package " + pkg.group(1));
+            Matcher m = INTERNAL_REF.matcher(code);
+            int from = pkg.find(0) ? pkg.end() : 0;
+            while (m.find(from)) {
+                out.add(rel + ": " + m.group());
+                from = m.end();
+            }
+        }
+        return out;
+    }
+}

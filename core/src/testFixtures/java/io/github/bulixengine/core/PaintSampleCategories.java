@@ -70,7 +70,7 @@ public final class PaintSampleCategories {
         int dollar = simple.indexOf('$');
         if (dollar > 0) simple = simple.substring(0, dollar);
         if (POSE.contains(simple)) return "paint.pose";
-        if (c.startsWith("org.lwjgl.") || c.contains(".core.paint.gl.") || c.contains(".core.paint.vulkan.") || c.contains(".core.kernel.gpu.rhi.")) {
+        if (c.startsWith("org.lwjgl.") || c.contains(".bulixengine.gl.") || c.contains(".bulixengine.lwjgl.") || c.contains(".bulixengine.vulkan.") || c.contains(".bulixengine.platform.gpu.")) {
             return "paint.gpu-api";
         }
         if (c.contains(".core.paint.gpu.") || c.contains(".core.paint.port.") || c.contains(".core.kernel.gpu.")) return "paint.gpu-record";

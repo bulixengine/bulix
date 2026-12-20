@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.gpu;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.core.kernel.gpu.rhi.RecordingGpuDevice;
+import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;

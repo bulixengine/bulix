@@ -2,7 +2,7 @@
 
 2026-12-19　[本編の決定 DQ](ENGINE_REARCHITECTURE_PLAN.md#m6f) の実装契約。以下の型とコードは実装後の目標。進捗は [本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#roadmap)、公開条件は [§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga) だけで管理する。
 
-[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3)（[3D](#m6f-3d)・[3E](#m6f-3e)・[3F](#m6f-3f)・[3G](#m6f-3g)・[3H](#m6f-3h)） ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7) ｜ [8 互換性](#m6f-8)
+[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3)（[3D](#m6f-3d)・[3E](#m6f-3e)・[3F](#m6f-3f)・[3G](#m6f-3g)・[3H](#m6f-3h)） ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7)（[7A](#m6f-7a)） ｜ [8 互換性](#m6f-8)
 
 **利用例**　同じエンジン上で、通常の HTML と、ホストの独自要素を含む文書を開く。下例は呼び手が論理処理と描画を駆動する方式。時刻は両面で同じ単調時計のミリ秒を渡す。
 
@@ -483,6 +483,8 @@ var mount = render(
 
 M6f-1 で割り当てた移行先を各段で実装し、この段で残りを閉じる。テスト時の便宜のために内部型をそのまま公開しない。
 
+1 回で閉じるには大きいので 4 つに分ける（2026-12-20）。**7A** 装置の契約 `platform` を開き、公式のモジュール（`core-gl`・`core-lwjgl`・`core-vulkan`・`core-desktop`）を公開の面だけで書く（下の表の最後の行）。**7B** MOD の画面のセッションを `View` にする（寸法・描画先・入力・当たり・重ね描き。表の 2・3 行目。ゲームの中で確かめる）。**7C** MOD の文書・束縛・サーバーの木・資源（テンプレート・Signals・振る舞い・書体・動画・通信。表の 1・4 行目）。**7D** 明示の JPMS（`host.EnginePlatform`・`inspect.InspectableView` の内部の行を外し、`:core` の試験のうち GL のパッケージのものを `core-gl` へ移す）と配布候補の判定（下の完了条件 1〜4）。
+
 | 利用者・現行の参照例 | 移行先と試験 |
 | --- | --- |
 | MOD の `HtmlNode`、`Bindings`、`DocumentLoader`、`MarkdownParser` | web、文書変換と振る舞い、資源解決。HTML・テンプレート・Markdown の同じ操作を再生 |
@@ -498,6 +500,20 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 3. `ApiSignatureTest` の差分を人が確認し、公開範囲と生成元の検査、`:core:test`、`:mod:test`、`runGameTestServer`、`scripts/ci-linux.ps1 -Full` と [本編 §4.1](ENGINE_REARCHITECTURE_PLAN.md#checks) を通す。拡張なしの WPT は合格一覧で後退 0。実機でしか確認できない操作は実行環境と結果を別記し、未実行を合格に数えない。
 
 4. [M6f-3C](#m6f-3c) の実行環境からエンジンのソースとテスト用クラスを外し、配布候補の JAR に対して同じ一覧を再実行する。配布用の枝、JAR、POM、利用者の実行時依存に GraalJS・WPT 実行環境が含まれないことを確認する。
+
+<a id="m6f-7a"></a>
+
+### M6f-7A　装置の契約 platform と公式のモジュール
+
+上の表の最後の行。
+
+**完了（2026-12-20）**
+- **面**　`platform` に 41 型（`@ApiStatus.AvailableSince("2.0")`。何にも依存しない）: GPU の API とホストの装置 `GpuApi`・`HostGpu`（旧 `api`）、描画の命令の層 `platform.gpu`（旧 `core.kernel.gpu.rhi` の 19 型とシェーダの `ShaderProgram`・`RecordView`・`ViewFormat`・`Glsl`。SPIR-V は `ShaderProgram#spirv(stage)` が自分のパッケージの資源から読む）、装置の実装の口 `GpuBackendProvider`・文脈 `GpuContext`（旧 `core.paint.gpu.GpuDevice`）・面 `GpuSurface`（旧 `GpuSurfaceHost`）・包み `ForwardingGpuSurface`、動画 `platform.media`（`VideoDecoder`・`VideoStream`〈旧 `api.spi`〉・OS の関数の口 `NativeCall`）、窓 `platform.window`（`WindowSystem`・`PlatformWindow`・`WindowSpec`・`WindowEvents`・`WindowState`・`PresentTarget`・`CursorShape`〈旧 `common`〉、`Clipboard`〈旧 `host.SurfaceClipboard` と内部の `TextEditing.Clipboard` を 1 つにした〉、キーコードと修飾のビット `KeyCodes`〈旧 `common.Keys` の値。DOM の名前との対応は内部に残す〉）。
+- **描画器はエンジンが作る**　装置の実装は文脈 `openContext()` と面 `openSurface(SurfaceRequest)`（装置の画素の寸法・ホストの装置・分け合う文脈）だけを作り、描画器 `GpuRenderBackend` はエンジンの `GpuBackends` が面の上に組む。窓の実装は描画器を持たず、描画先 `PresentTarget`（GPU の面か、CPU の画素を受ける `blit`）だけを返し、エンジンの `WindowRenderer` が描画器を作って寸法の変化・提示・後始末をする。GPU の時間は面が `onGpuTime` で渡し、エンジンの計測器を見ない。消した型: `GlRenderBackend`・`VkRenderBackend`（GL・Vulkan の描画器の包み）・`GpuApiKind`・`HostDevice`（内部の写し）・`SoftwarePresent`・`DesktopVideoDecoder`。
+- **公式のモジュール**　パッケージを `io.github.bulixengine.gl`・`lwjgl`（旧 `core.paint.gl.lwjgl` と `common.glfw`）・`vulkan` にし、4 つのモジュールの本体からエンジンの内部（`core.*`・`common.*`）の参照を 0 にした（`OfficialModulesUsePublicFacesTest`。注釈と文字列を除き、import・完全修飾名・static import・パッケージ宣言を拾う）。Wayland の題の棒は公開の `View` で描き、OS の動画のデコーダはエンジンが `NativeCall` の上に組む（`core-desktop` は `NativeCall` を ServiceLoader で出すだけ）。Wayland の時刻は注入した `LongSupplier`。
+- **公開の口**　`View#resize(width, height, devicePixelRatio)`・`FrameSnapshot#regionAt(x, y)`（窓の飾りの当たり〈題の棒・最小化・閉じる〉）。
+- **試験**　`PlatformContractTest`: 包みが全ての口を写す・閉じる順を差し替えられる・CPU の描画先の `blit` と GPU の描画先が画素を受けない・キーコードと DOM の名前の対応・クリップボード・窓の求めが内部の型を運ばない・3D の頂点の並び。`GpuBackendsTest`: 面を装置の画素の寸法で求める（101×33 を倍率 1.5 で 152×50）・寸法の検査・描画器を作れないときに面を閉じる・実装が無い/使えないときの知らせ。`DesktopVideoPlaybackTest`: `core-desktop` の `NativeCall` が既定のデコーダになり二重に包まない。台帳の `platform` の 41 行は各型の利用例の試験を名指す。
+- **残り**　MOD はまだ `core.paint.gpu.GpuBackends`・`GpuRenderBackend` で描画器を作る（ゲームの GL の文脈と共有する面は公開の `LwjglGl#sharedWith`）。MOD の画面が `View` になる [7B](#m6f-7) で `View.Builder#hostDevice` と出力のテクスチャへ移す。GPU の自動の選択の失敗の戻り（CPU へ）は面を作るときまでで、面の上に描画器を作れないときは戻らない。
 
 <a id="m6f-8"></a>
 

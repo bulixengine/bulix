@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.platform.GpuApi;
+import io.github.bulixengine.platform.HostGpu;
+
 import io.github.bulixengine.host.BulixEngine;
 
 import static org.junit.jupiter.api.Assertions.*;

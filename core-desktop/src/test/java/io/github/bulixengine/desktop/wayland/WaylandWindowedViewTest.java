@@ -2,12 +2,11 @@ package io.github.bulixengine.desktop.wayland;
 
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.WindowApp;
-import io.github.bulixengine.common.WindowSpec;
-import io.github.bulixengine.common.WindowState;
-import io.github.bulixengine.common.WindowSystem;
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowState;
+import io.github.bulixengine.platform.window.WindowSystem;
 import io.github.bulixengine.common.WindowedView;
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.paint.resource.ImageProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +39,7 @@ class WaylandWindowedViewTest {
 
     private static WindowSpec spec() {
         // 枠なし: 窓の面がそのまま中身（自前の枠は WaylandFrameTest）
-        return WindowSpec.of("test", 160, 100).images(ImageProvider.web()).render(WindowSpec.Render.SOFTWARE).decorated(false);
+        return WindowSpec.of("test", 160, 100).render(WindowSpec.Render.SOFTWARE).decorated(false);
     }
 
     @Test
@@ -51,7 +50,7 @@ class WaylandWindowedViewTest {
 
     @Test
     void framesReachTheWindowAndInputReachesTheDocument() {
-        WaylandWindowSystem system = new WaylandWindowSystem(null, new Clock.Manual());
+        WaylandWindowSystem system = new WaylandWindowSystem(null, new Clock.Manual()::nanos);
         try (WindowApp app = new WindowApp(system, new Clock.Manual()); Arena arena = Arena.ofConfined()) {
             WindowedView win = app.open(spec(), new StandaloneHost(PAGE, 160, 100), null);
             assertTrue(app.step(), "最初のフレームを描く");
@@ -88,7 +87,7 @@ class WaylandWindowedViewTest {
 
     @Test
     void pageMaximizesAndRestoresThroughTheJavaApiAndCloses() {
-        WaylandWindowSystem system = new WaylandWindowSystem(null, new Clock.Manual());
+        WaylandWindowSystem system = new WaylandWindowSystem(null, new Clock.Manual()::nanos);
         try (WindowApp app = new WindowApp(system, new Clock.Manual())) {
             StandaloneHost host = new StandaloneHost(PAGE, 160, 100);
             List<WindowState.DisplayState> states = new CopyOnWriteArrayList<>();

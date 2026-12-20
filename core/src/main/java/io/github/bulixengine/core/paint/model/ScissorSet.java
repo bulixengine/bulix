@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.paint.model;
 
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuFrame;
+import io.github.bulixengine.platform.gpu.GpuFrame;
 
 /**
  * 描き直す範囲を、互いに重ならない {@link #MAX} 個までの矩形（GPU の鋏）にまとめる（M3e-8。計画書 §3.5b）。以前は範囲の外接矩形 1 つで描いたので、

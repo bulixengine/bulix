@@ -1,13 +1,14 @@
 package io.github.bulixengine.desktop.wayland;
+import io.github.bulixengine.common.TestWindowRenderer;
 
-import io.github.bulixengine.common.PresentTarget;
+import io.github.bulixengine.platform.window.PresentTarget;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.WindowApp;
-import io.github.bulixengine.common.WindowSpec;
+import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.common.WindowedView;
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.paint.vulkan.VkContext;
-import io.github.bulixengine.core.paint.vulkan.VkSwapchain;
+import io.github.bulixengine.vulkan.VkContext;
+import io.github.bulixengine.vulkan.VkSwapchain;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -47,7 +48,7 @@ class WaylandGpuTest {
     }
 
     private static WindowApp app() {
-        return new WindowApp(new WaylandWindowSystem(null, new Clock.Manual()), new Clock.Manual());
+        return new WindowApp(new WaylandWindowSystem(null, new Clock.Manual()::nanos), new Clock.Manual());
     }
 
     @Test
@@ -65,7 +66,7 @@ class WaylandGpuTest {
                     assertEquals(render == WindowSpec.Render.VULKAN, gpu.vulkan() != null, "VULKAN は Vulkan・GPU は EGL の GL");
                 }
                 assertTrue(app.step(), render + ": 最初のフレームを描いて出す");
-                drawn.put(render, target.backend().pixmap().pixels().clone());
+                drawn.put(render, TestWindowRenderer.backendOf(win).pixmap().pixels().clone());
                 WaylandWindow window = (WaylandWindow) win.window();
                 until(app, window::frameReady); // コンポジタが絵を受け取って拍を返す
                 ((WaylandWindowSystem) app.system()).connection().checkError();
@@ -109,7 +110,7 @@ class WaylandGpuTest {
                     assertEquals(bh, sc.height(), "スワップチェーンの画像は中身＋題の棒の高さ");
                 }
                 assertBand(render.name(), w.frame().title(), surface, bw);
-                int[] content = target.backend().pixmap().pixels();
+                int[] content = TestWindowRenderer.backendOf(win).pixmap().pixels();
                 int top = T * s, worst = 0;
                 for (int y = 0; y < 100 * s; y++) {
                     for (int x = 0; x < bw; x++) worst = Math.max(worst, maxDiff(surface[(top + y) * bw + x], content[y * bw + x]));

@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.OverlayOps;
@@ -92,16 +93,16 @@ public final class SelectController {
     public boolean key(int key, BiConsumer<HtmlNode, String> onChosen) {
         if (!popup.isOpen()) return false;
         switch (key) {
-            case Keys.ESCAPE -> close();
-            case Keys.UP -> moveHighlight(-1);
-            case Keys.DOWN -> moveHighlight(1);
-            case Keys.ENTER, Keys.KP_ENTER, Keys.SPACE -> {
+            case KeyCodes.ESCAPE -> close();
+            case KeyCodes.UP -> moveHighlight(-1);
+            case KeyCodes.DOWN -> moveHighlight(1);
+            case KeyCodes.ENTER, KeyCodes.KP_ENTER, KeyCodes.SPACE -> {
                 HtmlNode owner = popup.select();
                 String value = popup.highlightedValue();
                 close();
                 if (value != null) commit(owner, value, onChosen);
             }
-            case Keys.TAB -> {
+            case KeyCodes.TAB -> {
                 close();
                 return false;
             }

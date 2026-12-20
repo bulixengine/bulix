@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.web.MouseEvent;
@@ -745,12 +746,12 @@ public class UiInput {
     }
 
     public static String editingInputType(int keyCode, int modifiers, boolean multiLine) {
-        boolean ctrl = (modifiers & Keys.MOD_CONTROL) != 0;
-        if (keyCode == Keys.BACKSPACE) return ctrl ? "deleteWordBackward" : "deleteContentBackward";
-        if (keyCode == Keys.DELETE) return ctrl ? "deleteWordForward" : "deleteContentForward";
-        if (ctrl && keyCode == Keys.V) return "insertFromPaste";
-        if (ctrl && keyCode == Keys.X) return "deleteByCut";
-        if (multiLine && (keyCode == Keys.ENTER || keyCode == Keys.KP_ENTER)) return "insertLineBreak";
+        boolean ctrl = (modifiers & KeyCodes.MOD_CONTROL) != 0;
+        if (keyCode == KeyCodes.BACKSPACE) return ctrl ? "deleteWordBackward" : "deleteContentBackward";
+        if (keyCode == KeyCodes.DELETE) return ctrl ? "deleteWordForward" : "deleteContentForward";
+        if (ctrl && keyCode == KeyCodes.V) return "insertFromPaste";
+        if (ctrl && keyCode == KeyCodes.X) return "deleteByCut";
+        if (multiLine && (keyCode == KeyCodes.ENTER || keyCode == KeyCodes.KP_ENTER)) return "insertLineBreak";
         return null;
     }
 }

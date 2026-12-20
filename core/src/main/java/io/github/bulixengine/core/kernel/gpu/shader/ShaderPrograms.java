@@ -1,7 +1,11 @@
 package io.github.bulixengine.core.kernel.gpu.shader;
 
-import io.github.bulixengine.core.kernel.gpu.shader.ShaderProgram.Uniform;
-import io.github.bulixengine.core.kernel.gpu.shader.ShaderProgram.UniformType;
+import io.github.bulixengine.platform.gpu.RecordView;
+import io.github.bulixengine.platform.gpu.ShaderProgram;
+import io.github.bulixengine.platform.gpu.ViewFormat;
+
+import io.github.bulixengine.platform.gpu.ShaderProgram.Uniform;
+import io.github.bulixengine.platform.gpu.ShaderProgram.UniformType;
 import java.util.List;
 
 /** 名前（{@code PipelineDesc#shaderId}）で引けるシェーダープログラムの一覧。段ごとに増やす。 */

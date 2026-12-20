@@ -1,6 +1,7 @@
 package io.github.bulixengine.api;
+import io.github.bulixengine.platform.window.KeyCodes;
 
-import io.github.bulixengine.host.SurfaceClipboard;
+import io.github.bulixengine.platform.window.Clipboard;
 
 import io.github.bulixengine.host.KeyMods;
 
@@ -168,10 +169,10 @@ class SurfaceInputTest {
 
     @Test
     void keyModConstantsMatchTheEngineValues() {
-        assertEquals(Keys.MOD_SHIFT, KeyMods.SHIFT);
-        assertEquals(Keys.MOD_CONTROL, KeyMods.CONTROL);
-        assertEquals(Keys.MOD_ALT, KeyMods.ALT);
-        assertEquals(Keys.MOD_SUPER, KeyMods.META);
+        assertEquals(KeyCodes.MOD_SHIFT, KeyMods.SHIFT);
+        assertEquals(KeyCodes.MOD_CONTROL, KeyMods.CONTROL);
+        assertEquals(KeyCodes.MOD_ALT, KeyMods.ALT);
+        assertEquals(KeyCodes.MOD_SUPER, KeyMods.META);
     }
 
     @Test
@@ -179,7 +180,7 @@ class SurfaceInputTest {
         try (View s = surface()) {
             List<String> writes = new ArrayList<>();
             String[] held = {"pasted"};
-            s.input().setClipboard(new SurfaceClipboard() {
+            s.input().setClipboard(new Clipboard() {
                 @Override public String get() { return held[0]; }
                 @Override public void set(String text) { writes.add(text); held[0] = text; }
             });
@@ -202,7 +203,7 @@ class SurfaceInputTest {
     @Test
     void clipboardCanBeResetAndNullReadsAreEmpty() {
         try (View s = surface()) {
-            s.input().setClipboard(new SurfaceClipboard() {
+            s.input().setClipboard(new Clipboard() {
                 @Override public String get() { return null; }
                 @Override public void set(String text) {}
             });

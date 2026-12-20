@@ -1,5 +1,8 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowSystem;
+
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
@@ -165,7 +168,7 @@ public final class StandaloneViewer {
         }
         try (WindowApp app = new WindowApp(system, Clock.SYSTEM)) {
             StandaloneHost view = new StandaloneHost(html, w, h, SystemFonts.system(), LogicLoop.worker("bulix-logic")).images(images);
-            app.open(WindowSpec.of("Bulix", w, h).resizable(resizable).decorated(decorated).images(images).render(render),
+            app.open(WindowSpec.of("Bulix", w, h).resizable(resizable).decorated(decorated).render(render),
                     view, fonts);
             ViewerPage.playVideos(images, view);
             view.post(() -> setup.accept(view));

@@ -1,6 +1,6 @@
 package io.github.bulixengine.desktop.win32;
 
-import io.github.bulixengine.common.CursorShape;
+import io.github.bulixengine.platform.window.CursorShape;
 
 /**
  * Win32 の窓 1 つのポインタの形（計画書 §3.8 M6c ②）: CSS の {@code cursor}（{@link CursorShape}）を OS の標準の形（{@code IDC_*}）に

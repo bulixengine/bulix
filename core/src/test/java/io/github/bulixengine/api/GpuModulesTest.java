@@ -1,5 +1,8 @@
 package io.github.bulixengine.api;
 
+import io.github.bulixengine.platform.GpuApi;
+import io.github.bulixengine.platform.HostGpu;
+
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.TextureHandle;
 import io.github.bulixengine.host.TextureKind;
@@ -7,9 +10,9 @@ import io.github.bulixengine.host.View;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.WindowSystem;
-import io.github.bulixengine.core.paint.gpu.GpuApiKind;
-import io.github.bulixengine.core.paint.gpu.GpuBackendProvider;
+import io.github.bulixengine.platform.window.WindowSystem;
+import io.github.bulixengine.platform.GpuApi;
+import io.github.bulixengine.platform.gpu.GpuBackendProvider;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 import java.util.List;
 import java.util.ServiceLoader;
@@ -30,7 +33,7 @@ class GpuModulesTest {
     void providersAreDiscoveredInPriorityOrder() {
         List<GpuBackendProvider> found = GpuBackends.providers();
         assertEquals(List.of("gl"), found.stream().map(GpuBackendProvider::id).toList());
-        assertEquals(List.of(GpuApiKind.GL), found.stream().map(GpuBackendProvider::api).toList());
+        assertEquals(List.of(GpuApi.GL), found.stream().map(GpuBackendProvider::api).toList());
     }
 
     @Test

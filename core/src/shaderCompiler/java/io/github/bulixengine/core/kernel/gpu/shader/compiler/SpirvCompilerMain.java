@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.kernel.gpu.shader.compiler;
 
-import io.github.bulixengine.core.kernel.gpu.shader.Glsl;
-import io.github.bulixengine.core.kernel.gpu.shader.ShaderProgram;
+import io.github.bulixengine.platform.gpu.Glsl;
+import io.github.bulixengine.platform.gpu.ShaderProgram;
 import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -17,7 +17,7 @@ import org.lwjgl.util.shaderc.Shaderc;
  * リソースディレクトリへ出力する。{@code lwjgl-shaderc} はビルド時のみ使用し、{@code :core} の実行時依存には含めない。
  */
 public final class SpirvCompilerMain {
-    private static final String RESOURCE_SUBDIR = "io/github/bulixengine/core/kernel/gpu/shader/spirv";
+    private static final String RESOURCE_SUBDIR = "io/github/bulixengine/platform/gpu/spirv";
     private static final int SPIRV_MAGIC = 0x07230203;
 
     private SpirvCompilerMain() {}

@@ -1,5 +1,6 @@
 package io.github.bulixengine.host;
 
+import io.github.bulixengine.platform.window.WindowEvents;
 import io.github.bulixengine.web.DOMRect;
 import java.util.List;
 import java.util.Optional;
@@ -45,4 +46,13 @@ public interface FrameSnapshot {
 
     /** 点の下のスクロールできる箱を手前から順に（最後はビューポートで、要素は文書の根の要素）。 */
     List<HitResult> scrollContainersAt(double x, double y);
+
+    /**
+     * 点の下の窓の役（CSS の {@code app-region}。M6f-7A）: 点の下で {@code app-region} を持つ最も手前の箱が {@code drag} なら
+     * {@link WindowEvents.Region#CAPTION}、{@code no-drag} か持つ箱が無ければ {@link WindowEvents.Region#CLIENT}。値を持たない箱は
+     * 通り抜けるので、ボタンの中の文字や子の箱もボタンの役。窓の枠を自前で描くホストが OS の当たり判定に使う（最大化のボタンの役は窓の
+     * 操作の口が示すもので、ここでは答えない）。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    WindowEvents.Region regionAt(double x, double y);
 }

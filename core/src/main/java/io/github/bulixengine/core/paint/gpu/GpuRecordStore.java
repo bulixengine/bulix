@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.paint.gpu;
 
 import io.github.bulixengine.core.kernel.gpu.GpuRecords;
-import io.github.bulixengine.core.kernel.gpu.rhi.BufferDesc;
-import io.github.bulixengine.core.kernel.gpu.rhi.BufferUsage;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuBuffer;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuDevice;
+import io.github.bulixengine.platform.gpu.BufferDesc;
+import io.github.bulixengine.platform.gpu.BufferUsage;
+import io.github.bulixengine.platform.gpu.GpuBuffer;
+import io.github.bulixengine.platform.gpu.GpuDevice;
 import java.util.ArrayList;
 import java.util.List;
 

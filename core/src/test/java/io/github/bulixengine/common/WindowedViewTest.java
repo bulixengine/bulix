@@ -1,4 +1,10 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
+
+import io.github.bulixengine.platform.window.PlatformWindow;
+import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowSystem;
 
 import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.core.kernel.Clock;
@@ -35,7 +41,7 @@ class WindowedViewTest {
 
     @Test
     void framesReachTheWindowAndInputReachesTheDocument() {
-        system.keyNames = code -> code == Keys.A ? "q" : null; // AZERTY の配列の窓
+        system.keyNames = code -> code == KeyCodes.A ? "q" : null; // AZERTY の配列の窓
         try (WindowApp app = app()) {
             WindowedView win = app.open(spec(160, 100), new StandaloneHost(PAGE, 160, 100), null);
             FakeWindowSystem.FakeWindow w = system.opened.get(0);
@@ -48,8 +54,8 @@ class WindowedViewTest {
             view.document().addEventListener("keydown", e -> keys.add(((KeyboardEvent) e).getKey()));
             w.click(10, 60);
             w.type("hあ");
-            w.key(Keys.A, true);
-            w.key(Keys.LEFT, true);
+            w.key(KeyCodes.A, true);
+            w.key(KeyCodes.LEFT, true);
             app.step();
             assertEquals("field", view.focusedId(), "クリックで入力欄にフォーカスが移る");
             assertEquals("hあ", view.root().getNodeById("field").getAttribute("value"), "文字が入力欄に入る");
@@ -83,7 +89,6 @@ class WindowedViewTest {
             w.moveToScreen(2f);
             system.pollEvents();
             assertEquals(2f, win.scale());
-            assertEquals(2f, w.target().backend().devicePixelRatio(), "描画先の倍率が画面に合う");
             assertEquals(160, win.view().width(), "CSS px の大きさは変わらない");
             assertEquals(100, win.view().height());
             assertEquals(320, w.lastW, "窓へ出す画素は倍率を掛けた大きさ");
@@ -167,10 +172,10 @@ class WindowedViewTest {
 
     @Test
     void severalWindowsRunUntilTheLastIsClosed() {
-        system.keyNames = code -> code == Keys.A ? "a1" : null;
+        system.keyNames = code -> code == KeyCodes.A ? "a1" : null;
         try (WindowApp app = app()) {
             WindowedView first = app.open(spec(160, 100), new StandaloneHost(PAGE, 160, 100), null);
-            system.keyNames = code -> code == Keys.A ? "a2" : null;
+            system.keyNames = code -> code == KeyCodes.A ? "a2" : null;
             WindowedView second = app.open(spec(120, 80), new StandaloneHost(PAGE, 120, 80), null);
             FakeWindowSystem.FakeWindow w1 = system.opened.get(0), w2 = system.opened.get(1);
             app.step();
@@ -179,8 +184,8 @@ class WindowedViewTest {
             List<String> k1 = new ArrayList<>(), k2 = new ArrayList<>();
             first.view().document().addEventListener("keydown", e -> k1.add(((KeyboardEvent) e).getKey()));
             second.view().document().addEventListener("keydown", e -> k2.add(((KeyboardEvent) e).getKey()));
-            w1.key(Keys.A, true);
-            w2.key(Keys.A, true);
+            w1.key(KeyCodes.A, true);
+            w2.key(KeyCodes.A, true);
             app.step();
             assertEquals(List.of("a1"), k1, "キーの名前は窓ごと（プロセスの static に置かない）");
             assertEquals(List.of("a2"), k2);

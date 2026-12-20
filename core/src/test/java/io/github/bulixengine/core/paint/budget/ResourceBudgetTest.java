@@ -7,7 +7,7 @@ import io.github.bulixengine.host.ResourceBudget;
 import io.github.bulixengine.host.ResourceUsage;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.core.kernel.gpu.rhi.RecordingGpuDevice;
+import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
