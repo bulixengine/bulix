@@ -32,16 +32,18 @@ public final class GlyphUnits {
     private final Style parent;
     /** ビューの書体の解決（ホストが入れた解決が無いときに使う。M8-6 ②）。 */
     private final FontResolver fonts;
+    private final String language;
     private final float fontSizePx;
     private String fontFamily;
     private FontStyle style;
     private float ch = Float.NaN;
     private float ex = Float.NaN;
 
-    private GlyphUnits(StyleTable declared, Style parent, float fontSizePx, FontResolver fonts) {
+    private GlyphUnits(StyleTable declared, Style parent, float fontSizePx, FontResolver fonts, String language) {
         this.declared = declared;
         this.parent = parent;
         this.fonts = fonts;
+        this.language = language;
         this.fontSizePx = fontSizePx;
     }
 
@@ -58,9 +60,14 @@ public final class GlyphUnits {
      * 入れていないホスト〔単体の窓・WPT〕でいつも 0.5em になり、{@code 10ch} の箱が字の 10 個より狭かった）。
      */
     static GlyphUnits of(StyleTable style, Style parent, float fontSizePx, FontResolver viewFonts) {
+        return of(style, parent, fontSizePx, viewFonts, parent != null ? parent.inherited.language : null);
+    }
+
+    /** {@code language} を書体解決の鍵に載せる版（{@code ch}・{@code ex} が要素の言語の書体で測る。M6f-3H）。 */
+    static GlyphUnits of(StyleTable style, Style parent, float fontSizePx, FontResolver viewFonts, String language) {
         FontResolver installed = source.get().glyphFontResolver();
         FontResolver r = installed != null ? installed : viewFonts;
-        return r == null ? null : new GlyphUnits(style, parent, fontSizePx, r);
+        return r == null ? null : new GlyphUnits(style, parent, fontSizePx, r, language);
     }
 
     static GlyphUnits of(Map<String, String> style, Map<String, String> parent, float fontSizePx) {
@@ -98,7 +105,7 @@ public final class GlyphUnits {
 
     private FontFace face() {
         fontStyle();
-        return fonts.resolve(fontFamily);
+        return fonts.resolve(fontFamily, language);
     }
 
     /** 「0」の送り幅（px）。測れなければ 0.5em。 */

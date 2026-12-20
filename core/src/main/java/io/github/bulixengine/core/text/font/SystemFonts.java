@@ -111,7 +111,7 @@ public final class SystemFonts implements FontResolver {
     private static volatile SystemFonts system;
 
     private final Map<String, List<Face>> byFamily;
-    private final boolean japanese;
+    private final FontLocales.ScriptLang scriptLang;
     /** 成形の既定の言語の札（言語環境から。{@code FontFeatures#languageTagOf}。M8-6 ③）。無ければ null。 */
     private final String otLanguage;
     /**
@@ -130,7 +130,7 @@ public final class SystemFonts implements FontResolver {
         this.web = java.util.Objects.requireNonNull(web, "web");
         this.cachedWebVersion = web.version();
         this.byFamily = byFamily;
-        this.japanese = locale != null && "ja".equals(locale.getLanguage());
+        this.scriptLang = FontLocales.of(locale);
         this.otLanguage = io.github.bulixengine.core.text.model.FontFeatures.languageTagOf(locale);
         this.locale = locale;
     }
@@ -240,12 +240,30 @@ public final class SystemFonts implements FontResolver {
 
     @Override
     public FontFace resolve(String fontFamily) {
+        return resolve(fontFamily, null);
+    }
+
+    @Override
+    public FontFace resolve(String fontFamily, String language) {
         int webVersion = web.version();
         if (webVersion != cachedWebVersion) {
             cache.clear();
             cachedWebVersion = webVersion;
         }
-        return cache.computeIfAbsent(fontFamily == null ? "" : fontFamily, this::create);
+        String fam = fontFamily == null ? "" : fontFamily;
+        if (language == null) {
+            FontFace hit = cache.get(fam);
+            return hit != null ? hit : cache.computeIfAbsent(fam, k -> create(fam, scriptLang, otLanguage));
+        }
+        Locale loc = FontLocales.parse(language, locale);
+        FontLocales.ScriptLang sl = FontLocales.resolveScriptLang(language, scriptLang);
+        String ot = io.github.bulixengine.core.text.model.FontFeatures.languageTagOf(loc);
+        // 既定の地域設定と同じ言語区分・OpenType 札なら fam のまま引いて確保を増やさない
+        String key = sl == scriptLang && java.util.Objects.equals(ot, otLanguage)
+                ? fam
+                : fam + "\0" + sl.ordinal() + "\0" + (ot != null ? ot : "");
+        FontFace hit = cache.get(key);
+        return hit != null ? hit : cache.computeIfAbsent(key, k -> create(fam, sl, ot));
     }
 
     /** {@code font-family} の名前（総称ファミリを含む）がこの環境で使えるか。 */
@@ -257,23 +275,23 @@ public final class SystemFonts implements FontResolver {
         return hasFamily(entry.name());
     }
 
-    private FontFace create(String fontFamily) {
+    private FontFace create(String fontFamily, FontLocales.ScriptLang sl, String ot) {
         if (byFamily.isEmpty() && !web.any()) return FontFace.FALLBACK;
         List<String> families = new ArrayList<>();
         for (FamilyEntry e : parseFamilyList(fontFamily)) {
             if (e.generic()) {
-                addFirstInstalled(families, genericCandidates(e.name()));
+                addFirstInstalled(families, FontLocales.genericCandidates(sl, e.name()));
             } else if (hasFamily(e.name())) {
                 families.add(e.name());
             }
         }
         // 並びのどれも無いときは標準フォント（CSS Fonts 4 §5.2 の手順 6: UA の既定）
-        if (families.isEmpty()) addFirstInstalled(families, genericCandidates(STANDARD));
+        if (families.isEmpty()) addFirstInstalled(families, FontLocales.genericCandidates(sl, STANDARD));
 
         List<String> fallbacks = new ArrayList<>();
-        for (List<String> group : fallbackGroups()) addFirstInstalled(fallbacks, group);
+        for (List<String> group : FontLocales.fallbackGroups(sl)) addFirstInstalled(fallbacks, group);
         if (families.isEmpty() && fallbacks.isEmpty()) return FontFace.FALLBACK;
-        return new OutlineFontFace(this, families, fallbacks);
+        return new OutlineFontFace(this, families, fallbacks, ot);
     }
 
     private void addFirstInstalled(List<String> out, List<String> candidates) {
@@ -442,78 +460,15 @@ public final class SystemFonts implements FontResolver {
         return out;
     }
 
-    // ---- 総称ファミリ
-    //
-    // 値は Chrome（Windows）の既定の設定に合わせ、言語ごとに持つ。候補を順に試し、インストールされている最初のものを使う
-    // （Windows 以外の書体も後ろに並べてある）。日本語の値は Chrome の DevTools（CSS.getPlatformFontsForNode）で
-    // 確かめた実際の書体: 標準と sans-serif が Noto Sans JP、serif が Noto Serif JP、monospace が BIZ UDGothic、
-    // system-ui が Yu Gothic UI、収録の無い字の代替は Noto Sans JP → Segoe UI Symbol。
-
-    private static final List<String> SANS_TAIL = List.of("Helvetica", "Liberation Sans", "DejaVu Sans", "Noto Sans");
-    private static final List<String> SERIF_TAIL = List.of("Times", "Liberation Serif", "DejaVu Serif", "Noto Serif");
-    private static final List<String> MONO_TAIL = List.of("Courier New", "Menlo", "Liberation Mono", "DejaVu Sans Mono", "Noto Sans Mono");
-    private static final List<String> SYSTEM_TAIL = List.of("Segoe UI", "Helvetica Neue", "Cantarell", "Ubuntu", "Noto Sans");
-
-    private static final Map<String, List<String>> JAPANESE = Map.of(
-            STANDARD, join(List.of("Noto Sans JP", "Meiryo", "Yu Gothic", "MS PGothic", "Hiragino Sans"), SANS_TAIL),
-            "sans-serif", join(List.of("Noto Sans JP", "Meiryo", "Yu Gothic", "MS PGothic", "Hiragino Sans"), SANS_TAIL),
-            "serif", join(List.of("Noto Serif JP", "Yu Mincho", "MS PMincho", "Hiragino Mincho ProN"), SERIF_TAIL),
-            "monospace", join(List.of("BIZ UDGothic", "MS Gothic", "Osaka-Mono"), MONO_TAIL),
-            "system-ui", join(List.of("Yu Gothic UI", "Meiryo UI"), SYSTEM_TAIL));
-
-    private static final Map<String, List<String>> DEFAULT = Map.of(
-            STANDARD, join(List.of("Times New Roman"), SERIF_TAIL),
-            "sans-serif", join(List.of("Arial"), SANS_TAIL),
-            "serif", join(List.of("Times New Roman"), SERIF_TAIL),
-            "monospace", join(List.of("Consolas"), MONO_TAIL),
-            "system-ui", join(List.of("Segoe UI"), SYSTEM_TAIL));
-
-    private static final Map<String, List<String>> COMMON = Map.of(
-            "cursive", List.of("Comic Sans MS", "Apple Chancery", "URW Chancery L"),
-            "fantasy", List.of("Impact", "Papyrus"),
-            "emoji", List.of("Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Noto Emoji"),
-            "math", List.of("Cambria Math", "STIX Two Math", "Latin Modern Math"),
-            "fangsong", List.of("FangSong", "STFangsong"));
-
-    /** 日本語の字の代替。Chrome と同じく、インストールされている最初の 1 つだけを使う。 */
-    private static final List<String> JAPANESE_FALLBACK = List.of(
-            "Noto Sans JP", "Meiryo", "Yu Gothic", "MS Gothic", "Hiragino Sans", "Noto Sans CJK JP");
-    /** 記号・他の言語の字の代替。字形を持つものを順に試す。 */
-    private static final List<String> COMMON_FALLBACK = List.of(
-            "Segoe UI Symbol", "Segoe UI Emoji", "Segoe UI", "Microsoft YaHei", "Microsoft JhengHei", "Malgun Gothic",
-            "Nirmala UI", "Leelawadee UI", "Ebrima", "Gadugi", "Segoe UI Historic", "Arial Unicode MS",
-            "Noto Sans", "Noto Sans Symbols", "Noto Sans Symbols 2", "DejaVu Sans", "Apple Symbols", "Arial");
+    // ---- 総称ファミリ（言語別の候補表と代替順は FontLocales）
 
     /** 総称ファミリ（または {@link #STANDARD}）の候補。知らない名前は空。 */
     List<String> genericCandidates(String generic) {
-        String key = switch (generic) {
-            case "ui-sans-serif" -> "sans-serif";
-            case "ui-serif" -> "serif";
-            case "ui-monospace" -> "monospace";
-            case "ui-rounded" -> "system-ui";
-            default -> generic;
-        };
-        List<String> byLocale = (japanese ? JAPANESE : DEFAULT).get(key);
-        if (byLocale != null) return byLocale;
-        return COMMON.getOrDefault(key, List.of());
+        return FontLocales.genericCandidates(scriptLang, generic);
     }
 
-    /**
-     * 指定のファミリに字形が無いときに試す書体（システムの代替書体）。グループの並びで、
-     * 各グループからはインストールされている最初の 1 つだけを使う。
-     * 日本語環境の Chrome は Noto Sans JP → Segoe UI Symbol の順に探す（☺ や ⚿ は Segoe UI Symbol になる）。
-     */
+    /** 指定のファミリに字形が無いときに試す書体（システムの代替書体）。 */
     List<List<String>> fallbackGroups() {
-        List<List<String>> groups = new ArrayList<>();
-        if (japanese) groups.add(JAPANESE_FALLBACK);
-        for (String f : COMMON_FALLBACK) groups.add(List.of(f));
-        if (!japanese) groups.add(JAPANESE_FALLBACK);
-        return groups;
-    }
-
-    private static List<String> join(List<String> a, List<String> b) {
-        List<String> out = new ArrayList<>(a);
-        for (String s : b) if (!out.contains(s)) out.add(s);
-        return List.copyOf(out);
+        return FontLocales.fallbackGroups(scriptLang);
     }
 }

@@ -432,9 +432,21 @@ public class StyleResolver {
                                                            int viewportW, int viewportH,
                                                            ContainerBox container,
                                                            io.github.bulixengine.core.text.model.FontResolver glyphFonts) {
+        return finalizeComputedStyleOwned(rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize, rootLineHeight,
+                viewportW, viewportH, container, glyphFonts, null);
+    }
+
+    /** {@code ownLanguage} は要素自身が宣言した言語（{@link ElementLanguage#own}。未指定は null、空文字は不明の明示。M6f-3H）。 */
+    public static ComputedStyle finalizeComputedStyleOwned(StyleTable rawStyle, StyleSheet sheet,
+                                                           Map<String, String> env, Style parentStyle,
+                                                           float parentFontSize, float rootFontSize, float rootLineHeight,
+                                                           int viewportW, int viewportH,
+                                                           ContainerBox container,
+                                                           io.github.bulixengine.core.text.model.FontResolver glyphFonts,
+                                                           String ownLanguage) {
         // --* を持つ表は写す（置き換えの参照先 rawStyle を、置き換えながら書き換えない）
         StyleTable style = rawStyle.extras == null ? rawStyle : rawStyle.copy();
         return StyleFinalizer.finish(style, rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize,
-                rootLineHeight, viewportW, viewportH, container, glyphFonts);
+                rootLineHeight, viewportW, viewportH, container, glyphFonts, ownLanguage);
     }
 }
