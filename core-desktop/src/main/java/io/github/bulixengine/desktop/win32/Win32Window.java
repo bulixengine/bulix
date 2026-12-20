@@ -5,6 +5,8 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.PlatformWindow;
 import io.github.bulixengine.platform.window.PresentTarget;
 import io.github.bulixengine.platform.window.WindowEvents;
@@ -90,6 +92,7 @@ public final class Win32Window implements PlatformWindow {
     private final Win32Cursors cursors = new Win32Cursors();
     private final Win32Ime ime;
     private final Win32Frame frame;
+    private Win32DropTarget dropTarget;
     /** OS がメッセージの回しを握っている入れ子の深さ（0 でなければ拍のタイマーが立っている）。 */
     private int modalDepth;
 
@@ -140,6 +143,8 @@ public final class Win32Window implements PlatformWindow {
             clientSize(size);
             this.target = openTarget(spec, Math.max(1, size[0]), Math.max(1, size[1]));
             this.clipboard = new Win32Clipboard(hwnd);
+            this.dropTarget = Win32DropTarget.register(hwnd, events, t -> { if (failure == null) failure = t; });
+            if (!dropTarget.isRegistered()) LOGGER.warn("RegisterDragDrop failed for hwnd={}", hwnd);
             if (visible) {
                 int shown = (int) Win32.ShowWindow.invokeExact(hwnd, Win32.SW_SHOW);
             }
@@ -214,41 +219,26 @@ public final class Win32Window implements PlatformWindow {
         ime.area(hwnd, caret);
     }
 
-    /** この窓の IME（試験が文字列の読み方を差し替える）。 */
-    Win32Ime ime() {
-        return ime;
-    }
+    Win32Ime ime() { return ime; }
+    Win32DropTarget dropTarget() { return dropTarget; }
 
-    /** 窓へメッセージを送って答えを待つ（試験: {@code WM_NCHITTEST} ほか）。 */
-    long send(int message, long wParam, long lParam) {
+    @Override
+    public boolean startDrag(DragData data, java.util.function.Consumer<DropEffect> onComplete) {
         try {
-            return (long) Win32.SendMessageW.invokeExact(hwnd, message, wParam, lParam);
-        } catch (Throwable t) {
-            throw Win32.rethrow(t);
-        }
+            if (buttonsDown > 0) { buttonsDown = 0; int r = (int) Win32.ReleaseCapture.invokeExact(); }
+            onComplete.accept(Win32DragSource.doDragDrop(data));
+            return true;
+        } catch (Throwable t) { throw Win32.rethrow(t); }
     }
 
-
-
-    @Override
-    public boolean closeRequested() {
-        return closeRequested;
+    long send(int message, long wParam, long lParam) {
+        try { return (long) Win32.SendMessageW.invokeExact(hwnd, message, wParam, lParam); }
+        catch (Throwable t) { throw Win32.rethrow(t); }
     }
-
-    @Override
-    public PresentTarget target() {
-        return target;
-    }
-
-    @Override
-    public IntFunction<String> keyNames() {
-        return keyNames;
-    }
-
-    @Override
-    public Clipboard clipboard() {
-        return clipboard;
-    }
+    @Override public boolean closeRequested() { return closeRequested; }
+    @Override public PresentTarget target() { return target; }
+    @Override public IntFunction<String> keyNames() { return keyNames; }
+    @Override public Clipboard clipboard() { return clipboard; }
 
     /** 頁の求めを {@code WM_SYSCOMMAND} で積む（OS のボタンと同じ道。大きさを変えられない窓は最大化しない）。 */
     @Override
@@ -572,6 +562,7 @@ public final class Win32Window implements PlatformWindow {
         system.closed(this);
         try {
             if (target != null) target.close();
+            if (dropTarget != null) { dropTarget.close(); dropTarget = null; }
             if (hwnd != 0L) {
                 long h = hwnd;
                 hwnd = 0L;

@@ -2,6 +2,9 @@ package io.github.bulixengine.lwjgl;
 import io.github.bulixengine.platform.window.Clipboard;
 
 import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.platform.window.DragFile;
+import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.PlatformWindow;
 import io.github.bulixengine.platform.window.PresentTarget;
 import io.github.bulixengine.platform.window.WindowEvents;
@@ -10,8 +13,12 @@ import io.github.bulixengine.platform.window.WindowState;
 import io.github.bulixengine.gl.GlSurface;
 import io.github.bulixengine.platform.gpu.ForwardingGpuSurface;
 import io.github.bulixengine.platform.gpu.GpuSurface;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.lwjgl.glfw.Callbacks;
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWDropCallback;
 
 import java.util.function.IntFunction;
 
@@ -21,6 +28,9 @@ import java.util.function.IntFunction;
  * content scale（macOS の Retina は画素の面が倍率で拡がり、Windows・Linux は窓を倍率で拡げて開く）。描画先は GPU（GL）。頁の求め
  * （{@link #perform}）は GLFW の窓の関数で行い、最大化・最小化・前面かは GLFW のコールバックで知らせる（最大化のボタンを OS へ示す口は
  * GLFW に無いので、スナップの配置は出ない）。
+ * <p>制限（M6f-3G）: GLFW は {@code glfwSetDropCallback}（ドロップ時のファイルパス通知）だけを提供するため、
+ * ドロップ時に {@code dragenter → dragover → drop}（拒否時は {@code dragleave}）を合成する。
+ * ビューから OS へのドラッグ開始（{@link #startDrag}）は持たない（既定で {@code false} を返す）。</p>
  */
 final class GlfwWindow implements PlatformWindow {
     private final GlfwWindowSystem system;
@@ -76,7 +86,37 @@ final class GlfwWindow implements PlatformWindow {
                 : GLFW.glfwGetWindowAttrib(win, GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE
                         ? WindowState.DisplayState.MAXIMIZED : WindowState.DisplayState.NORMAL));
         GLFW.glfwSetWindowFocusCallback(handle, (win, focused) -> events.focusChanged(focused));
+        GLFW.glfwSetDropCallback(handle, (win, count, names) -> {
+            List<Path> paths = new ArrayList<>(Math.max(0, count));
+            for (int i = 0; i < count; i++) {
+                String p = GLFWDropCallback.getName(names, i);
+                if (p != null && !p.isEmpty()) paths.add(Path.of(p));
+            }
+            if (paths.isEmpty()) return;
+            double[] cx = new double[1], cy = new double[1];
+            GLFW.glfwGetCursorPos(win, cx, cy);
+            GLFW.glfwGetWindowSize(win, ww, wh);
+            GLFW.glfwGetFramebufferSize(win, fw, fh);
+            double px = cx[0] * fw[0] / Math.max(1, ww[0]);
+            double py = cy[0] * fh[0] / Math.max(1, wh[0]);
+            dispatchDropPaths(events, px, py, paths);
+        });
         this.resizable = spec.resizable();
+    }
+
+    /** GLFW のドロップ通知から {@code enter → over → drop}（または {@code leave}）を合成する（M6f-3G）。 */
+    static DropEffect dispatchDropPaths(WindowEvents events, double x, double y, List<Path> paths) {
+        if (paths == null || paths.isEmpty()) return DropEffect.NONE;
+        List<DragFile> files = new ArrayList<>(paths.size());
+        for (Path p : paths) files.add(DragFile.ofPath(p));
+        DragData data = DragData.ofFiles(files);
+        events.dragEnter(x, y, 0, data);
+        DropEffect over = events.dragOver(x, y, 0, data);
+        if (over != DropEffect.NONE) {
+            return events.dragDrop(x, y, 0, data);
+        }
+        events.dragLeave();
+        return DropEffect.NONE;
     }
 
     /** 頁の求めを GLFW の窓の関数で行う（閉じるは閉じる求めの印。大きさを変えられない窓は最大化しない）。 */
