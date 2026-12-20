@@ -578,6 +578,11 @@ public final class SceneLayer {
         return node != null && box != null ? box.key() : generatedKey != null ? generatedKey : "";
     }
 
+    /** 作者の {@code id}（箱を作るときに写した値。節の無い層・id の無い要素は空。拡張の描き手へ渡す。M6f-7F）。 */
+    public String authorId() {
+        return node != null && box != null ? box.authorId() : "";
+    }
+
     /** 層の節が DOM に無い使い捨ての節（画像のマーカーの {@code img}）か（{@code BoxNode#virtualNode}。M9-3D）。 */
     public boolean virtualNode() {
         return node != null && box != null && box.virtualNode();

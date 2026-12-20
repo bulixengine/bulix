@@ -139,43 +139,49 @@ class ImageAttemptTest {
         assertArrayEquals(cpu(html(uri), null), with);
     }
 
-    /** ホストのテクスチャの口が {@code t} を返す描画器（M9-3B ② で文書の {@code src} に GPU の番号を書く {@code texture:} の形を消した）。 */
-    private static OverPainter hosted(TextureRef t) {
-        return new OverPainter(60, 40, 1f, new io.github.bulixengine.core.paint.resource.PaintResources().hostTextures((item, w, h) -> t));
+    /** 字形をホストが描く書体（{@code tex}）: 文字の片ごとに {@code t} を返す。 */
+    private static final class TextureFace extends io.github.bulixengine.core.text.model.BitmapFontFace
+            implements io.github.bulixengine.core.paint.model.HostTextFace {
+        final io.github.bulixengine.core.paint.model.SceneDrawer.Texture t;
+
+        TextureFace(io.github.bulixengine.core.paint.model.SceneDrawer.Texture t) {
+            this.t = t;
+        }
+
+        @Override protected float naturalAdvance(String text, boolean bold) { return 5f * text.length(); }
+
+        @Override
+        public io.github.bulixengine.core.paint.model.SceneDrawer.Drawn drawText(io.github.bulixengine.core.paint.model.PaintItem item, int pw, int ph) {
+            return t;
+        }
     }
 
+    /** 書体 {@code tex} の文字の片に {@code t} を貼る描画器（M6f-7F。以前は内部の {@code HostTextures} の口が項目ごとに参照を返した）。 */
+    private static OverPainter hosted(io.github.bulixengine.core.paint.model.SceneDrawer.Texture t) {
+        TextureFace face = new TextureFace(t);
+        io.github.bulixengine.core.text.model.FontResolver fonts = family -> family != null && family.contains("tex") ? face
+                : io.github.bulixengine.core.text.model.FontResolver.FALLBACK.resolve(family);
+        return new OverPainter(60, 40, 1f, new io.github.bulixengine.core.paint.resource.PaintResources().fonts(fonts));
+    }
+
+    private static final String TEXT = "<html><body style='margin:0'><span style='font:20px tex'>abcd</span></body></html>";
+
     @Test
-    void externalTextureMapsRegionAndFlipIntoTheDrawTextureCall() {
+    void aHostTextTextureIsDrawnAndBottomUpFlips() {
         ImageSink s = new ImageSink(true);
-        TextureRef plain = new TextureRef(7, 16, 16, 0.5f, 0f, 1f, 1f, false);
-        io.github.bulixengine.core.paint.RenderFrame items = TestItems.sceneFrame(html("host.png"), 60, 40);
-        try (OverPainter b = hosted(plain)) {
-            b.paintOver(items.at(0), s);
-            assertNull(b.dirtyBounds());
+        try (OverPainter b = hosted(new io.github.bulixengine.core.paint.model.SceneDrawer.Texture(7, 16, 16, 0L, false))) {
+            b.paintOver(TestItems.sceneFrame(TEXT, 60, 40).at(0), s);
         }
         assertEquals(1, s.textures);
         assertEquals(0, s.images, "受け取られた外部テクスチャは画像として読み込まない");
         assertEquals(7L, s.handle);
         assertEquals(16, s.texW);
-        assertEquals(16, s.texH);
         assertTrue(s.tSy > 0f);
-        assertEquals(-8f / s.tSx, s.tPx0, 1e-4f, "範囲の左上（u0 × 幅 = 8 画素）を貼る位置の左上に合わせる");
         ImageSink f = new ImageSink(true);
-        TextureRef flipped = new TextureRef(7, 16, 16, 0f, 0f, 1f, 1f, true);
-        try (OverPainter b = hosted(flipped)) {
-            b.paintOver(TestItems.sceneFrame(html("host.png"), 60, 40).at(0), f);
+        try (OverPainter b = hosted(new io.github.bulixengine.core.paint.model.SceneDrawer.Texture(7, 16, 16, 0L, true))) {
+            b.paintOver(TestItems.sceneFrame(TEXT, 60, 40).at(0), f);
         }
-        assertTrue(f.tSy < 0f, "上下反転は sy が負");
+        assertTrue(f.tSy < 0f, "行が下から上へ並ぶテクスチャ（bottomUp）は sy が負");
         assertEquals(16f / f.tSy * -1f, f.tPy0 - 0f, 1e-3f, "反転では上端を行 height から数える");
-    }
-
-    @Test
-    void refusedTextureFallsBackToTheImageResolution() {
-        ImageSink s = new ImageSink(false);
-        io.github.bulixengine.core.paint.RenderFrame items = TestItems.sceneFrame(html("host.png"), 60, 40);
-        try (OverPainter b = hosted(new TextureRef(9, 8, 8))) {
-            b.paintOver(items.at(0), s);
-        }
-        assertEquals(1, s.textures, "まずテクスチャとして聞く");
     }
 }

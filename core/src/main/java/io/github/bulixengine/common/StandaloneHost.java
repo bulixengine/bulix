@@ -180,6 +180,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** ホストが書体の中身を差し替えた（同じ名前で字形が変わる）: 測り直して組み直し、全ての描画先が次に全面を描き直す。 */
     void hostFontsChanged() {
+        if (fonts instanceof HostFonts h) h.clear(); // 拡張の書体の答えと送り幅を忘れる（M6f-7F）
         fontSwaps.incrementAndGet();
         fontsChanged();
     }
@@ -219,7 +220,6 @@ public final class StandaloneHost implements AutoCloseable {
         this.ui = new EngineView("standalone", new Hooks());
         ui.logicLoop(loop); // CSSOM の問いは論理のスレッドの上なら組んでから、ほかなら確定したフレームから答える（M8-21）
         this.input = new UiInput(ui);
-        if (hosted != null && hosted.profiler() != null) ui.useProfiler(hosted.profiler());
         this.router = input.router();
         loop.afterDrain(this::afterDrain);
         loop.post(() -> {
@@ -679,7 +679,7 @@ public final class StandaloneHost implements AutoCloseable {
         PreparedFrame prepared;
         try {
             prepared = backend.prepare(shown);
-            HostedViews.render(hosted, backend, prepared); // ホストが描く中身を用意してから描く（MOD のビューだけ。7D で消す）
+            backend.render(prepared);
         } finally {
             profiler.end(io.github.bulixengine.core.diag.PipelineStage.PAINT, t0);
         }

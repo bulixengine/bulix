@@ -68,7 +68,7 @@ core/paint/SceneDamage#prevScene,prevDyn,prevScroll | CARRY | 前に描いたシ
 core/paint/SceneDamage | NONE | result out scrolled chain cursor dynA dynB depth visitedPairs skippedChunks trackScratch | 1 回の比較の間だけの作業用と診断 | -
 core/paint/DamageChain | NONE | e n | 1 回の比較の間だけ積む祖先の変形とフィルターの広がり（呼び手が積んだ数を戻す。M9-2I で SceneDamage から分けた部品） | -
 core/paint/FrameDamage#prevClear,prevUserOffsets,prevExclude | CARRY | 前のフレームの塗りの色・利用者の平行移動の版・描かない節 | 違えば全面を描き直す | PartialRepaintRealDocumentsTest#partialRepaintMatchesAFreshFullRepaintOnEveryFrame, PartialRepaintOutsideSceneTest#userPaintOffsetChangesRepaintTheMovedElement
-core/paint/FrameDamage | NONE | scene hosts last partial | 部品（SceneDamage・HostContentCollector の行）・準備と描画の受け渡し（last は 1 度使えば捨てる）・切り替え | -
+core/paint/FrameDamage | NONE | scene last partial | 部品（SceneDamage）・準備と描画の受け渡し（last は 1 度使えば捨てる）・切り替え | -
 core/paint/SceneWalker#lastNow,prevOverlay | CARRY | 前に描いた時刻・重ね描き（シーンの外）の範囲 | 時刻と外の記録が違えば描き直す。前の重ね描きの範囲は消すために描き直す | RepaintSkipTest#animationsArePaintedUntilTheFirstFrameAfterTheyStop, RepaintSkipTest#overlaysOutsideTheSceneArePaintedWhileShownAndWhenRemoved, MotionPartialRepaintTest#transitionStartMiddleAndEndRepaintBothPlaces, GpuPartialRepaintTest#animationLabMatchesAFullRepaintEveryFrame
 core/paint/SceneWalker#recordedMotion,recordedNow | CARRY | 前の走査の記録（OutsideSceneRecord）を書いた走査の動いている値と時刻（M9-2K） | 今の時刻に止まっていて記録の時刻に動いていた曲線（MotionFrame#endedBetween）の節を描く前の走査がたどり、止まった後の範囲を足す。記録を捨てると捨てる | MotionPartialRepaintTest#framesAfterAnAnimationEndsStayPartial, MotionPartialRepaintTest#anAnimationEndingInsideAHintedLayerRedrawsItsRestingPlace, ScrollLayerParityTest#hoverTransitionsEndingInsideTheLayerRedrawOnlyTheirArea
 core/paint/SceneWalker#motionDamage,overlayDamage,layerDamage,backdrops | NONE | 部品（1 フレームの間だけ使う。backdrops の中身は BackdropRecord の行） | - | -
@@ -80,7 +80,6 @@ core/paint/BackdropRecord | NONE | nextIds nextBoxes nextN replace taken last sc
 core/paint/MotionDamage | NONE | poses scratch now damage exclude layers since settled | 描く前の走査（begin〜end）の間だけ | -
 core/paint/WalkMotion | NONE | layers settled reach | 1 フレームの間だけ（変形の木が持つ不変の外す層の列。M3d-7。止まった曲線の節の道と層割りが持つ保つ層の錨への道。M9-2K） | -
 core/paint/LayerFrames | NONE | - | 欄を持たない（関数だけ） | -
-core/paint/HostContentCollector#lastProperties,lastHost,last | CARRY | 前に集めたホストの中身の一覧（§2.3 の L4c） | フレームの property tree の実体と聞く相手が == なら前の一覧を返す（根・スクロール量・平行移動・動いている値が変われば木が替わる。M3f-6） | HostContentTest#memoizedContentsMatchAFreshCollectorOnEveryFrame
 core/paint/BoxDecorationPainter#lastInner | RESOURCE | 直前の内側の角 | 角の値（同じなら同じ実体を返す） | -
 core/paint/software/SceneRasterizer#frameDamage,glyphCache | NONE | 部品（中身は FrameDamage・GlyphCache の行） | - | -
 core/paint/software/DamageRegion | NONE | width height tilesX tilesY tiles x0 y0 x1 y1 blocks split bounded sx0 sy0 sx1 sy1 | 1 フレームの描き直す範囲と、それを分けた塊・塊へ描く間に退けた外接矩形（フレームの始めに空にする） | -

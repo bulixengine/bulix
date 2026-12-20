@@ -5,7 +5,6 @@ import io.github.bulixengine.core.paint.emit.SoftShapes;
 import io.github.bulixengine.core.paint.emit.Clip;
 import io.github.bulixengine.core.paint.emit.GpuAttempt;
 import io.github.bulixengine.core.paint.emit.ShapeGeometry;
-import io.github.bulixengine.core.paint.resource.HostTextures;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 
 import io.github.bulixengine.core.paint.model.WorldContent;
@@ -22,7 +21,9 @@ import io.github.bulixengine.core.paint.resource.CropImages;
 import io.github.bulixengine.core.paint.BorderPath;
 import io.github.bulixengine.core.paint.BoxDecorationPainter;
 import io.github.bulixengine.core.paint.SceneWalker.Resolved;
-import io.github.bulixengine.core.paint.model.HostContent;
+import io.github.bulixengine.core.paint.model.HostTextFace;
+import io.github.bulixengine.core.paint.model.TextBlock;
+import io.github.bulixengine.core.paint.model.TextProps;
 import io.github.bulixengine.core.paint.model.ItemFigure;
 import io.github.bulixengine.core.paint.model.RoundedBorderSpec;
 import io.github.bulixengine.core.paint.model.ShaderGradient;
@@ -42,19 +43,20 @@ final class ItemRaster {
     }
 
     /**
-     * ホストが自分の描画系で描いた中身（{@link HostTextures}。ゲームのモデル・ホストのシーン・ビットマップ書体の文字）を貼る。
-     * 聞くのは GPU の受け口があり、中身を持つ種類（画像・シーン・文字）の項目だけ。貼ったら true。
-     * ホストが渡さない・受け口が断る（せん断した姿勢など）ときは false で、普段の描き方に任せる。
+     * 字形をホストが描く書体（{@link HostTextFace}。拡張の {@code HostFont}。M6f-7F）の文書の文字を、書体が返した中身で貼る。文書の文字
+     * （1 行の欄・複数行の欄の文字は除く〈欄の内側の余白とキャレットは輪郭の書体で決まる〉）で、書体の解決がその書体を返した項目だけ。
+     * 貼ったら（何も描かなかったときも）true、ほかは false で普段の描き方に任せる。
      */
-    boolean drawHostTexture(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
-        var sink = backend.route.current();
-        if (sink == null) return false;
-        if (!HostContent.asksHost(el)) return false;
-        HostTextures host = backend.resources.hostTextures();
-        if (host == HostTextures.NONE) return false;
+    boolean drawHostText(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
+        if (el.type().rasterRoute() != io.github.bulixengine.core.paint.model.ElementType.RasterRoute.TEXT_IF_ANY) return false;
+        if (el.text() == null || el.text().isEmpty() || TextProps.blockOf(el.textProps()) != TextBlock.FLOW) return false;
+        if (!(backend.resources.fonts().resolve(el.fontFamily()) instanceof HostTextFace face)) return false;
+        float w = el.width(), h = el.height();
+        if (!(w > 0f) || !(h > 0f) || opacity <= 0f) return true;
         float scale = (float) res.pose().meanScale();
-        TextureRef t = host.texture(el, Math.max(1, (int) Math.ceil(el.width() * scale)), Math.max(1, (int) Math.ceil(el.height() * scale)));
-        return t != null && t.isValid() && GpuAttempt.externalTexture(sink, el, t, rx, ry, res.pose(), clip, opacity, scale);
+        int pw = Math.max(1, (int) Math.ceil(w * scale)), ph = Math.max(1, (int) Math.ceil(h * scale));
+        paintDrawn(el, face.drawText(el, pw, ph), rx, ry, res, clip, opacity);
+        return true;
     }
 
     void drawScene3d(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
@@ -107,7 +109,15 @@ final class ItemRaster {
         if (!(w > 0f) || !(h > 0f) || opacity <= 0f) return;
         float scale = (float) res.pose().meanScale();
         int pw = Math.max(1, (int) Math.ceil(w * scale)), ph = Math.max(1, (int) Math.ceil(h * scale));
-        switch (dc.drawer().draw(dc.element(), dc.attributes(), w, h, pw, ph)) {
+        paintDrawn(el, dc.drawer().draw(dc.element(), dc.id(), dc.attributes(), w, h, pw, ph), rx, ry, res, clip, opacity);
+    }
+
+    /** 描き手の中身 {@code drawn} を項目の矩形へ貼る（画素は画像と同じ経路、テクスチャは GPU の受け口だけ）。 */
+    private void paintDrawn(PaintItem el, io.github.bulixengine.core.paint.model.SceneDrawer.Drawn drawn, float[] rx, float[] ry, Resolved res,
+                            Clip clip, float opacity) {
+        float w = el.width(), h = el.height();
+        float scale = (float) res.pose().meanScale();
+        switch (drawn) {
             case null -> { }
             case io.github.bulixengine.core.paint.model.SceneDrawer.Pixels p -> {
                 Pixmap pm = p.pixmap();
@@ -116,7 +126,7 @@ final class ItemRaster {
                 if (gi != null) paintImage(pm, gi, Tiling.NONE, el.x(), el.y(), w, h, rx, ry, res, clip, opacity, scale);
             }
             case io.github.bulixengine.core.paint.model.SceneDrawer.Texture t -> {
-                TextureRef ref = new TextureRef(t.handle(), t.width(), t.height());
+                TextureRef ref = new TextureRef(t.handle(), t.width(), t.height(), 0f, 0f, 1f, 1f, t.flipY());
                 var sink = backend.route.current();
                 if (!ref.isValid() || sink == null) return;
                 if (t.fence() != 0L) sink.waitForHost(t.fence()); // ホストが描き終えるまで GPU の側で待ってから貼る（M6f-7B）

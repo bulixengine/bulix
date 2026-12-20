@@ -1,9 +1,7 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.core.paint.model.HostContent;
 import io.github.bulixengine.core.paint.model.PaintOffsets;
 
-import java.util.List;
 
 /**
  * 1 つの描画先で、前に描いたフレームから描き直す範囲のうちシーンから決まる分（M3b-4b-4b）。シーンの違い（{@link SceneDamage}）に、
@@ -16,8 +14,6 @@ import java.util.List;
  */
 public final class FrameDamage {
     private final SceneDamage scene = new SceneDamage();
-    /** ホストが描く中身を集める（M3b-4.24b。準備で 1 フレームに 1 度。ホストが聞かなければ何もしない）。 */
-    private final HostContentCollector hosts = new HostContentCollector();
     private int prevClear;
     /** 前のフレームの利用者の平行移動の表（不変の値。実体が違えば全面。M3f-6 で版の数を比べる形から改めた）。 */
     private PaintOffsets prevUserOffsets;
@@ -51,35 +47,31 @@ public final class FrameDamage {
     }
 
     /**
-     * 描画器の準備（{@link RenderBackend#prepare}）: ホストが描く中身を集め（{@link HostContentCollector}）、シーンの違いの範囲を求め、描き直しが要るかを
+     * 描画器の準備（{@link RenderBackend#prepare}）: シーンの違いの範囲を求め、描き直しが要るかを
      * その範囲と {@code outside}（走査器のシーンの外の変化。{@link SceneWalker#changesOutsideScene}）で答える。シーンが無ければ全面。
      */
-    public PreparedFrame prepare(RenderFrame f, int clearColor, java.util.function.Predicate<PreparedFrame> outside,
-                                 HostContent.Filter host) {
-        List<HostContent> c = hosts.collect(f, host);
+    public PreparedFrame prepare(RenderFrame f, int clearColor, java.util.function.Predicate<PreparedFrame> outside) {
         SceneDamage.Rects rects = f.isEmpty() ? null : next(f, clearColor);
-        PreparedFrame p = new PreparedFrame(f, c, rects, true, null);
-        return last = rects == null || !rects.isEmpty() || outside.test(p) ? p : new PreparedFrame(f, c, rects, false, null);
+        PreparedFrame p = new PreparedFrame(f, rects, true, null);
+        return last = rects == null || !rects.isEmpty() || outside.test(p) ? p : new PreparedFrame(f, rects, false, null);
     }
 
     /**
-     * 描く準備した値: 最後に準備した値ならそのまま、そうでなければホストの中身を集め直し、比べる相手を今のフレームへ進めて全面にした値（1 度使ったら捨てる）。
+     * 描く準備した値: 最後に準備した値ならそのまま、そうでなければ比べる相手を今のフレームへ進めて全面にした値（1 度使ったら捨てる）。
      */
-    public PreparedFrame take(PreparedFrame p, int clearColor, HostContent.Filter host) {
+    public PreparedFrame take(PreparedFrame p, int clearColor) {
         boolean mine = p == last;
         last = null;
         if (mine) return p;
         RenderFrame f = p.frame();
-        List<HostContent> c = hosts.collect(f, host);
         SceneDamage.Rects r = f.isEmpty() ? null : next(f, clearColor);
         if (r != null) r.setEverything("not-prepared");
-        return new PreparedFrame(f, c, r, true, null);
+        return new PreparedFrame(f, r, true, null);
     }
 
     /** 比べる相手を捨てる（次は全面）。描画先が不定になったとき（例外・別の描画先・シーンの無いフレーム）。 */
     public void reset() {
         scene.reset();
-        hosts.reset();
         prevUserOffsets = null;
     }
 }

@@ -809,8 +809,7 @@ class ArchitectureHealthTest {
     /**
      * 1 つの子しか継がない抽象の上位クラスを許す型と理由（型付き CSS の生成物の 6 段の鎖は M6f-6B で 1 つの {@code Css} にして外した）。
      */
-    static final Map<String, String> SINGLE_CHILD_SUPERCLASS_ALLOWED = Map.of(
-            "BitmapFontFace", "ホストが継ぐ書体の拡張点（:core の中の子は FontFace.FALLBACK だけ、MOD の McFontResolver がもう 1 つ。M6a-2 で MOD を走査しなくなった）");
+    static final Map<String, String> SINGLE_CHILD_SUPERCLASS_ALLOWED = Map.of(); // BitmapFontFace は M6f-7F でホストの書体（HostFonts.Face）が 2 つ目の子になった
 
     /** 抽象の上位クラスのうち、継ぐ型（名前のある子と匿名の子）がちょうど 1 つのもの（{@code 型名 ← 子}）。源は注釈と文字列を除いた本文。 */
     static List<String> singleChildSuperclasses(Map<String, String> codeByFile) {
@@ -1199,7 +1198,7 @@ class ArchitectureHealthTest {
         List<String> bad = new ArrayList<>();
         Pattern metaObjects = Pattern.compile("\\.(meta|hints)\\(\\)");
         for (String f : List.of("SceneWalker", "WalkPoses", "ItemComposer", "SceneTraversal",
-                "OutsideSceneRecord", "SceneDamage", "HostContentCollector", "software/SceneRasterizer", "software/ItemRaster",
+                "OutsideSceneRecord", "SceneDamage", "software/SceneRasterizer", "software/ItemRaster",
                 "software/TextRaster", "software/ItemClips", "emit/ShapeGeometry", "emit/GpuAttempt", "gpu/GpuCanvas")) {
             bad.addAll(checkCodeLines(repoRoot().resolve(paint + f + ".java"), metaObjects));
         }
@@ -1324,7 +1323,7 @@ class ArchitectureHealthTest {
             bad.add("core/src/testFixtures/java/" + hit);
         }
         String model = "core/src/main/java/io/github/bulixengine/core/paint/";
-        for (String f : List.of("model/PaintItem", "model/HostContent", "scene/OpItem", "scene/DrawOps")) {
+        for (String f : List.of("model/PaintItem", "scene/OpItem", "scene/DrawOps")) {
             bad.addAll(checkCodeLines(repoRoot().resolve(model + f + ".java"), Pattern.compile("\\bmetaValue\\(|\\bRenderMeta\\s+meta\\b")));
         }
         assertEquals(List.of(), bad, "値の項目かその道具が戻った、またはテストの道具・MOD がメタのオブジェクトを読む（計画書 §3.4 M3b-4.30c）");
@@ -1359,8 +1358,8 @@ class ArchitectureHealthTest {
         List<String> bad = new ArrayList<>();
         String paint = "core/src/main/java/io/github/bulixengine/core/paint/";
         Pattern table = Pattern.compile("Map<String,\\s*String>|\\bHAS_EVENTS\\b|\\bevents\\(\\)");
-        for (String f : List.of("model/PaintItem.java", "model/HostContent.java", "scene/OpItem.java", "scene/DrawOps.java",
-                "scene/DrawOpsBuilder.java", "OpList.java", "ItemProps.java", "OverlayOps.java", "resource/HostTextures.java")) {
+        for (String f : List.of("model/PaintItem.java", "scene/OpItem.java", "scene/DrawOps.java",
+                "scene/DrawOpsBuilder.java", "OpList.java", "ItemProps.java", "OverlayOps.java")) {
             bad.addAll(checkCodeLines(repoRoot().resolve(paint + f), table));
         }
         // 生成器は要素の属性の写し（DomValues）を読んでよいが、項目へ写す口は持たない

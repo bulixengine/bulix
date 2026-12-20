@@ -115,6 +115,7 @@ class ElementRendererTest {
             assertEquals(60, slot.pixelHeight());
             assertEquals("ff2244cc", slot.attributes().get("data-c"), "属性の写し: " + slot.attributes());
             assertFalse(slot.attributes().containsKey("id") || slot.attributes().containsKey("style"), "id・class・style は写さない（見た目は CSS）");
+            assertEquals("s", slot.id(), "作者の id は属性と別に渡す（描き手が利用者の状態と結ぶ鍵。M6f-7F）");
             assertThrows(UnsupportedOperationException.class, () -> slot.attributes().put("x", "y"), "写しは変更不可");
             assertFalse(threads.contains(logic[0]), "描き手は論理の側のスレッドで呼ばない: " + threads + " / " + logic[0]);
             // 内容の矩形（margin 10 + border 5 + padding 5 = 20 から 40 x 30）だけに貼り、padding は背景、border は黒
@@ -158,6 +159,10 @@ class ElementRendererTest {
             v.frame(48, true);
             assertEquals(70, rect(v, "l").getWidth(), 0.01, "layout の知らせで測り直す");
             near(0xFF0000CC, px(v, 65, 10), 1, "広がった矩形にも貼る");
+            long beforeRename = lastVersion[0];
+            v.post(w -> w.getDocument().getElementById("l").setAttribute("id", "m")).get(10, TimeUnit.SECONDS);
+            v.frame(64, true);
+            assertTrue(lastVersion[0] > beforeRename, "作者の id が変われば版が進む（描き手が id で結ぶ状態を引き直す。M6f-7F）");
             assertTrue(calls.get() >= 4);
         }
     }

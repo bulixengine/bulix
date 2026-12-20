@@ -974,6 +974,18 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **独自要素**　`McHostElements#installGlobal` はビューの外で解析する文書（サーバーのセッション・テンプレート）のためにあった。`DOMParser` で外の文書も拡張の表で展開できるので、MOD のエンジンの既定の拡張にして消した。MOD の試験のうち内部の部品を直に動かすもの（`McTagMacrosTest`・`MinecraftHostSurfaceTest`）は、拡張を入れた文脈を呼び出しの間だけ使う補助 `McTestContext` で動かす。
 - **検証**　新しい試験は core の `DomParserContractTest`（6。別の木・スクリプトを動かさない・型・ビューとエンジンの拡張の展開と後の innerHTML・ほかの文書への挿入）と MOD の `ServerTreeAdoptionTest`（6）、書き直した `HtmlNodeSerializerTest`（5）・`DomMutationRecordTest`（11）・`ClientTemplateManagerTest`・`McHostElementsTest`（global に入らないこと・既定の拡張で全てのビューに届くこと）。変異 2 件（文書の展開の表を innerHTML で使わない・島を移さない）で落ちることを確かめた。`:core:test`・`:mod:test`・`:mod:runGameTestServer`（6/6）・`:core:costGate`・`:core:memoryAndLatencyGate` は緑（ゲートの 1 回目は Antigravity の 3H と並行して `page-card-grid-3000:scroll` が比 1.622 で落ち、負荷を除いた 2 回目は 0.334。7E はスクロールの経路に触れない）。コアの公開の可変の static は 0 になった（`ClassShapeRatchetTest` が保つ）。
 
+<a id="m6f-7f"></a>
+
+#### M6f-7F　MOD の書体と Minecraft が描く中身（2026-12-21 完了）
+
+- **段の分け方**　未着手の 7F（書体・画像・動画・通信・計測器・描画内容）は 1 回で閉じるには大きいので、書体と Minecraft が描く中身・計測器を 7F、画像（HTTP・流体・効果・資源・キャンバス）と動画・通信・時計・文書の結びのフックを 7G に分け、旧 7G（JPMS と配布の判定）を 7H にした。
+- **書体**　以前は MOD の `McFontResolver` がビューの書体の解決を丸ごと替え（エンジンの内部の `BitmapFontFace`・`SystemFonts`）、MOD の起動が global の文脈へ書体の解決・`ch`/`ex` の書体・`@font-face` の受け手・書体の読み手を入れ、描く文字は内部の口 `HostTextures` でフレームごとに集めてテクスチャへ描き置いた。公開の `HostFont`（単位・送り幅・`draw(HostTextRun)`）を足し、エンジンの `HostFonts` が `font-family` の並びを前から見て、`@font-face` で読めた名前は輪郭の書体、拡張が答えた名前はホストの書体（`BitmapFontFace` を継ぐ内部の面。採寸と描画で同じ）、システムにある名前は輪郭の書体を選ぶ。答えは `invalidate().fonts()` まで覚える（`StandaloneHost#hostFontsChanged` が捨てる）。`<b>` の太字は UA の `font-weight` で届くが、試験の `font` の一括指定は太さを戻すので、太字の試験は `font-family`・`font-size` で書いた。
+- **描き手のテクスチャ**　`HostDrawing.texture(…, fence, bottomUp)`（GL の描画先は下から上）と `HostDrawSlot#id`（`<mc-scene>` のカメラを id で引く。属性の写しは全ての要素で作るので id は入れず、描き手を持つ要素の箱だけが作者の id を `DrawnSceneContent` に載せる。id が変われば版が進む）を足した。
+- **Minecraft が描く中身**　MOD の `McDrawing` が、ビューが描く途中に呼ばれた描き手の中で Minecraft の GL の文脈へ切り替え（`glfwMakeContextCurrent` と LWJGL の能力の差し替え。Minecraft の文脈と能力は面を描く前に覚える）、鍵ごとのテクスチャへ描いて同期を添えて返し、元の文脈へ戻す。同期はビューの `render` から戻った後に消す。`item:`・`player:` は画像の口で、描画スレッドで読み戻した画素を覚えて同じ配列で返す（論理の側の採寸には透明の仮の画素）。`<mc-entity>` は画像から描き手を持つ置換要素（48 x 48）にし、試験の頁の `<img src="entity:…">` を書き換えた。`WebSceneContext` は変更の回数を数え、`LiveHostContent` が Java の口で変えた場面を `invalidate().paint` で描き直させる。エンジンの `HostTextures`・`HostContent`・`HostContentCollector`・`HostSceneContent`・`PreparedFrame#hostContents`・`FrameDamage` の集めと `PaintResources#hostTextures` を消した。
+- **見つけた不具合**　拡張の画像の口が同じ画素の配列を返しても、`OverrideImages` が描くたびに事前乗算の画素へ変換し直し、GPU へ上げ直していた。配列の同一性で変換した画像を覚える（512 枚まで）。回帰カタログに 1 行。
+- **global の口と計測器**　翻訳は公開の `View.Builder#i18n` で渡し、引数つきの翻訳も同じ差し込みで訳文の書式へ引数を入れる（以前は MOD が global の文脈へ書式を入れていた）。MOD の計測器は全てのビューの `Inspector#profile`・`stages` を足し、MOD の段は `HostStageTimes` で持つ。`EngineView#useProfiler` は計測の道具だけが使う口として `test-only-code.txt` に載せた。
+- **検証**　core: `HostFontContractTest`（7。公開 API だけ）・`HostFontGpuTest`（3。同期を待つ・CPU は描かない・同じ画像を上げ直さない）・`I18nFormatTest`（2）、`ElementRendererTest` に id と id の変更の版、`LwjglGlRenderBackendTest#externalTextureIsBoundDirectlyAndBottomUpIsFlipped`（実の GL）。変異で落ちることを確かめた（id の変更で版を進めない・画像の覚えを外す）。MOD: `MinecraftHostSurfaceTest` を公開の口の経路の試験に書き直し（品物・頭の固有の大きさ・`<mc-entity>` の置換要素・Minecraft の書体の採寸）、`McFontsFamilyTest`。MOD の static の上限を 121 → 118 に下げた。全件の `:core:test` 4,956 件（失敗は台帳 3 つと GL の試験の文脈の取り違えで、直して回し直した）・`:mod:test` 459 件・`:mod:runGameTestServer` 6/6・`:core:costGate` OK（62 場面）・`:core:memoryAndLatencyGate` OK。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

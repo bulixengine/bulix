@@ -13,6 +13,7 @@ public interface SceneDrawer {
 
     /**
      * @param element     要素の番号（文書の中で変わらない。描き直しの版の鍵）
+     * @param id          作者の {@code id}（無ければ空）
      * @param attributes  箱を作るときに写した属性（変更不可）
      * @param cssWidth    内容の矩形の幅（CSS px）
      * @param cssHeight   内容の矩形の高さ（CSS px）
@@ -20,7 +21,7 @@ public interface SceneDrawer {
      * @param pixelHeight 求める画素の高さ
      * @return 貼る中身（何も描かなければ null）
      */
-    Drawn draw(long element, Map<String, String> attributes, float cssWidth, float cssHeight, int pixelWidth, int pixelHeight);
+    Drawn draw(long element, String id, Map<String, String> attributes, float cssWidth, float cssHeight, int pixelWidth, int pixelHeight);
 
     /** 貼る中身。 */
     sealed interface Drawn permits Pixels, Texture {}
@@ -30,7 +31,7 @@ public interface SceneDrawer {
 
     /**
      * ホストが持つ GPU のテクスチャ（GPU の描画器だけが貼る。CPU の描画器では何も描かない）。{@code fence} はホストの文脈が置いた同期で、
-     * 貼る前に GPU の側で待つ（無ければ 0）。
+     * 貼る前に GPU の側で待つ（無ければ 0）。{@code flipY} は行が下から上へ並ぶ（GL の描画先へ描いたもの）。
      */
-    record Texture(long handle, int width, int height, long fence) implements Drawn {}
+    record Texture(long handle, int width, int height, long fence, boolean flipY) implements Drawn {}
 }

@@ -8,11 +8,13 @@ import java.util.Objects;
  * {@link #drawer} を呼び、返した画素かテクスチャを内容の矩形へ貼る。
  *
  * @param element    要素の番号（文書の中で変わらない）
+ * @param id         作者の {@code id}（無ければ空）
  * @param attributes 箱を作るときに写した属性（変更不可）
  * @param drawer     描き手（定義ごとに 1 つ。同じ定義の要素は同じ参照）
  */
-public record DrawnSceneContent(long element, Map<String, String> attributes, SceneDrawer drawer) implements ItemContent {
+public record DrawnSceneContent(long element, String id, Map<String, String> attributes, SceneDrawer drawer) implements ItemContent {
     public DrawnSceneContent {
+        Objects.requireNonNull(id, "id");
         Objects.requireNonNull(attributes, "attributes");
         Objects.requireNonNull(drawer, "drawer");
     }

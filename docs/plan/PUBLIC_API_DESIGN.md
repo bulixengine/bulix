@@ -506,7 +506,7 @@ var mount = render(
 
 M6f-1 で割り当てた移行先を各段で実装し、この段で残りを閉じる。テスト時の便宜のために内部型をそのまま公開しない。
 
-1 回で閉じるには大きいので 7 つに分ける（2026-12-20。7A の後に MOD の画面を調べ、公開の口の無いものを 7B に分けた。2026-12-21 に旧 7D を 7D〜7F に分け、旧 7E を 7G にした）。**7A** 装置の契約 `platform` を開き、公式のモジュール（`core-gl`・`core-lwjgl`・`core-vulkan`・`core-desktop`）を公開の面だけで書く（下の表の最後の行）。**[7B](#m6f-7b)** MOD の画面を `View` に移すために足りない公開の口を core に足し、core の試験で固定する。**7C** MOD の画面のセッションを `View` にする（寸法・描画先・入力・当たり・重ね描き。表の 2・3 行目。MOD 自身の公開の型〈`AbstractEnderScreen` ほか〉の `SceneHit`・`EngineView` を `HitResult`・`View` に替える。ゲームの中で確かめる）。**[7D](#m6f-7d)** MOD の束縛と操作（状態の店・宣言の束縛〈pub/sub・HUD・テンプレート変数〉・インラインの動作名・宣言した転送・所有者・ツールチップ・MOD 独自のドラッグを 3F のドラッグ＆ドロップへ。表の 1 行目のうち束縛と、[7C の完了](#m6f-7c)の「7D へ回した穴」の①②⑤⑥）。**[7E](#m6f-7e)** MOD の文書とサーバーの木（サーバーの DOM を公開の `web` で持つ・直列化と変異・取り込み・テンプレート・`DocumentLoader`/`UiDocumentCompiler`・`installGlobal`〈穴④〉。表の 1 行目の残り）。**7F** MOD の資源と描画内容（書体〈ホストが字形を描く文字列を含む〉・画像と `HostTextures`・動画・通信・計測器・`mc-scene`/`mc-entity` の描画内容の提供〈穴③〉。表の 3・4 行目。橋 `HostedViews` をここで 0 にする）。**7G** 明示の JPMS（`host.EnginePlatform`・`inspect.InspectableView` の内部の行を外し、`:core` の試験のうち GL のパッケージのものを `core-gl` へ移す）と配布候補の判定（下の完了条件 1〜4）。
+1 回で閉じるには大きいので 8 つに分ける（2026-12-20。7A の後に MOD の画面を調べ、公開の口の無いものを 7B に分けた。2026-12-21 に旧 7D を 7D〜7F に分け、旧 7E を 7G にした。同日、未着手の 7F を 7F・7G に分け、旧 7G を 7H にした）。**7A** 装置の契約 `platform` を開き、公式のモジュール（`core-gl`・`core-lwjgl`・`core-vulkan`・`core-desktop`）を公開の面だけで書く（下の表の最後の行）。**[7B](#m6f-7b)** MOD の画面を `View` に移すために足りない公開の口を core に足し、core の試験で固定する。**7C** MOD の画面のセッションを `View` にする（寸法・描画先・入力・当たり・重ね描き。表の 2・3 行目。MOD 自身の公開の型〈`AbstractEnderScreen` ほか〉の `SceneHit`・`EngineView` を `HitResult`・`View` に替える。ゲームの中で確かめる）。**[7D](#m6f-7d)** MOD の束縛と操作（状態の店・宣言の束縛〈pub/sub・HUD・テンプレート変数〉・インラインの動作名・宣言した転送・所有者・ツールチップ・MOD 独自のドラッグを 3F のドラッグ＆ドロップへ。表の 1 行目のうち束縛と、[7C の完了](#m6f-7c)の「7D へ回した穴」の①②⑤⑥）。**[7E](#m6f-7e)** MOD の文書とサーバーの木（サーバーの DOM を公開の `web` で持つ・直列化と変異・取り込み・テンプレート・`DocumentLoader`/`UiDocumentCompiler`・`installGlobal`〈穴④〉。表の 1 行目の残り）。**[7F](#m6f-7f)** MOD の書体と Minecraft が描く中身（書体〈ホストが字形を描く文字列〉・`mc-scene`/`mc-entity` と `item:`・`player:` の描画内容の提供〈穴③〉と `HostTextures` の削除・計測器・書体と翻訳の global の差し込み口。表の 3 行目と 4 行目の書体・診断）。**7G** MOD の画像と動画（HTTP・流体・効果・資源の画像・キャンバス・動画・通信・時計と、文書の結び・閉じのフック。表の 4 行目の残り。橋 `HostedViews` をここで 0 にする）。**7H** 明示の JPMS（`host.EnginePlatform`・`inspect.InspectableView` の内部の行を外し、`:core` の試験のうち GL のパッケージのものを `core-gl` へ移す）と配布候補の判定（下の完了条件 1〜4）。
 
 | 利用者・現行の参照例 | 移行先と試験 |
 | --- | --- |
@@ -632,6 +632,25 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 - **コアの公開の可変の static**　最後の `DomUtils.innerHtmlParser` を消して 0 になった。`ClassShapeRatchetTest#totalsAreReported` は 0 を保つ番人にした。
 - **試験**　core: `DomParserContractTest`（6。別の木・スクリプトを動かさない・型・ビューとエンジンの拡張の展開と後の innerHTML・ほかの文書への挿入）。MOD: `ServerTreeAdoptionTest`（6）、書き直した `HtmlNodeSerializerTest`（5）・`DomMutationRecordTest`（11）・`ClientTemplateManagerTest`・`McHostElementsTest`（global に入らないこと・既定の拡張が全てのビューに届くこと）。変異で落ちることを確かめた（文書の展開の表を innerHTML で使わない・島を移さない）。`:mod:runGameTestServer` 6/6。
 - **ゲームの中**　未実行（実際のクライアントでのサーバーの画面の再同期・テンプレートの画面・データパックの頁。7D の確認と合わせて行う）。
+
+<a id="m6f-7f"></a>
+
+### M6f-7F　MOD の書体と Minecraft が描く中身
+
+[7C](#m6f-7c) の橋 `common.HostedViews` のうち、書体・Minecraft が描く中身（`HostTextures`）・計測器の口と、7C で回した穴の③（`mc-scene`/`mc-entity` の描画内容）。
+
+| 面 | 決めた形 |
+| --- | --- |
+| 字形をホストが描く書体 | 公開の `extension.HostFont`（単位 `unitsPerEm`・`ascent`・`descent`、送り幅 `advance(text, bold)`、文字の並びを描く `draw(HostTextRun)`）と `HostTextRun`（文字・書体の名前・大きさ・ベースライン・色・太字ほかの飾り・CSS px と画素の大きさ）を足し、`ExtensionResources#fonts(byFamily)` で書体の名前から引く。エンジンは `font-family` の並びを前から見て、`@font-face` で読めた名前は輪郭の書体、拡張が答えた名前はホストの書体（採寸も描画も同じ書体）、システムにある名前は輪郭の書体を選ぶ（`common.HostFonts`。答えは `invalidate().fonts()` まで覚える）。入力欄の文字はキャレットの計算と同じ輪郭の書体のまま。書体の例外はその要素の文字を描かないだけにする |
+| 描き手のテクスチャ | `HostDrawing.texture(handle, w, h, fence, bottomUp)` を足した（GL の描画先は下から上に並ぶ）。CPU の描画先はテクスチャを描かない。描き手の枠 `HostDrawSlot` に作者の `id` を足した（利用者の状態〈場面のカメラ〉と結ぶ鍵。id が変われば版が進む。属性の写しには入れない） |
+| Minecraft が描く中身（穴③） | MOD は `McHostElements(ClientContent)` で `<mc-scene>`・`<mc-entity>` を描き手を持つ置換要素にし（`<mc-entity>` は 48 x 48。以前は `entity:` の画像）、`item:`・`player:` を画像のスキーム（固有の大きさ 16・8）、Minecraft の書体の名前を `HostFont` にする（`McContent`・`McHostFont`）。描き手はビューが描く途中に呼ばれ、MOD の `McDrawing` が Minecraft の GL の文脈へ切り替えてテクスチャへ描き、同期を添えて返す。セッションのビューはセッションを持つ拡張に替える（`withoutDefaultExtension`）。Java の口で変えた場面は MOD の `LiveHostContent` が `invalidate().paint` で描き直させる。`<img src="entity:…">` の頁は `<mc-entity>` に書き換えた。エンジンの `HostTextures`・`HostContent`・`HostContentCollector`・`HostSceneContent` と描く前の集め（`PreparedFrame#hostContents`）を消した |
+| 計測器 | MOD は全てのビューの `Inspector#profile`・`stages` を足し合わせ、MOD の段は MOD の `HostStageTimes` で持つ（`HostedViews.Hooks#profiler` を消した） |
+| global の口 | MOD の起動が入れていた書体の解決（`withFontResolver`・`withGlyphFontResolver`）・`@font-face` の受け手（`withFontFaceRules`）・書体の読み手（`withFontReader`）・翻訳（`withI18nResolver`・`withI18nFormatter`）を消した。翻訳は公開の `View.Builder#i18n` で渡し、引数つきの翻訳も同じ差し込みで訳文の書式へ引数を入れる |
+
+**完了（2026-12-21）**　MOD の台帳 43 → 32 行（`core.paint.model` の `HostContent`・`HostSceneContent`・`ItemContent`・`TextProps`・`TextureRef`、`core.paint.resource.HostTextures`、`core.diag.PipelineStage`・`StageProfiler`、`core.text.font.FontFaceRules`・`OutlineFontFace`・`WebFonts` を外した。残りの書体の型〈`BitmapFontFace`・`FontFace`・`FontResolver`・`FontStyle`・`SystemFonts`〉はキャンバスの文字だけで、7G でキャンバスを描き手へ移すと消える）。橋 `HostedViews` 93 → 55 行（画像の読み方の基・文書の結び・閉じ・動画の操作だけ）。経緯は [記録 12](archive/12_plan_implementation_notes.md#m6f-7f)。
+- **直した穴**　拡張の画像の口が同じ画素の配列を返しても、描くたびに変換し直して GPU へ上げ直していた（回帰カタログに 1 行）。
+- **試験**　core: `HostFontContractTest`（7）・`HostFontGpuTest`（3）・`I18nFormatTest`（2）・`ElementRendererTest` の id、実の GL の `LwjglGlRenderBackendTest#externalTextureIsBoundDirectlyAndBottomUpIsFlipped`。MOD: `MinecraftHostSurfaceTest`（公開の口の経路）・`McFontsFamilyTest`・`McHostElementsTest`。`:mod:runGameTestServer` 6/6。
+- **ゲームの中**　未実行（Minecraft の書体の文字・品物・頭・実体・場面の見た目と、場面のドラッグでの回転。7D・7E の確認と合わせて行う）。
 
 <a id="m6f-8"></a>
 

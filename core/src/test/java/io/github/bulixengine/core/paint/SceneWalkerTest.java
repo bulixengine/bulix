@@ -179,7 +179,7 @@ public class SceneWalkerTest {
             assertTrue(!walker.changesOutsideScene(p), "描いていない走査器がシーンを先にたどって動く項目を見つけた");
             SceneDamage scene = new SceneDamage();
             SceneWalkAccess.damage(v, scene, walker, 1000L, new Recorder());
-            assertTrue(walker.changesOutsideScene(new PreparedFrame(f.at(1050L), null, null, true, p)),
+            assertTrue(walker.changesOutsideScene(new PreparedFrame(f.at(1050L), null, true, p)),
                     "前の走査で描いた補間の項目が動いているのに描かない");
             SceneDamage.Rects r = SceneWalkAccess.damage(v, scene, walker, 1050L, new Recorder());
             assertTrue(!r.full(), "色だけの補間で全面になった: " + r.fullReason());

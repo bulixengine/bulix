@@ -20,6 +20,7 @@ common/EngineView.java#motionCurveCount | PROBE | テストが観測する診断
 common/EngineView.java#paintOffsets | PROBE | テストが観測する利用者の平行移動の表（M3f-9b からホストは確定したフレームの offsets を読む）
 common/EngineView.java#setPaintOffset | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/EngineView.java#setViewportScrollbars | HOST | 埋め込み側がビューポートのスクロールバーを隠す口（ブラウザのスクロールバーを隠す起動の設定と同じ。M8-23。WPT の撮影は FrameRender の引数で隠す）
+common/EngineView.java#useProfiler | HOST | 計測の道具（ゲート・JMH の段の表）が複数のビューを 1 つの表で見る口（M6f-7F で MOD は全てのビューの Inspector#stages を足す形にした）
 common/InputFocus.java#capturePointer | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/InputFocus.java#pointerCaptured | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/InputRouter.java#inspectorEnabled | PROBE | テストが観測する診断・数・中身

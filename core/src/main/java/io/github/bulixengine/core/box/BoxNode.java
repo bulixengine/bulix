@@ -271,6 +271,11 @@ public final class BoxNode {
      * 層の鍵（M9-3D。箱を作るときに写した値から: 作者の {@code id} があればそれ、無ければ番号から導いた {@code ~番号}〔文字の節は {@code ~t番号}〕。
      * 疑似要素・匿名の箱は持ち主の鍵。節の無い箱は空）。
      */
+    /** 作者の {@code id}（箱を作るときに写した値。無ければ空）。 */
+    public String authorId() {
+        return key != null ? key : "";
+    }
+
     public String key() {
         if (key != null) return key;
         return node == null ? "" : HtmlNode.DERIVED_TEXT_KEY_PREFIX + number;

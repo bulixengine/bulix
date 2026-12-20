@@ -171,11 +171,11 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
 
     private static EngineSurface create(EnginePlatform.ViewSpec s, EngineRuntime engine, EngineContext context, WebFonts registry,
                                         ExtensionInstaller.Installed extensions) {
-        HostedViews.Hooks hosted = HostedViews.of(extensions); // MOD のビューの橋（7D で消す）
-        FontResolver fonts = hosted != null && hosted.fonts() != null ? hosted.fonts() : ViewSetup.fonts(s, registry);
-        ImageProvider images = hosted != null && hosted.images() != null ? hosted.images() : ViewSetup.images(s, engine.videoDecoder(), extensions);
+        HostedViews.Hooks hosted = HostedViews.of(extensions); // MOD のビューの橋（7G で消す）
+        FontResolver fonts = HostFonts.over(ViewSetup.fonts(s, registry), extensions.fonts()); // 拡張の字形をホストが描く書体（M6f-7F）
+        ImageProvider images = ViewSetup.images(s, engine.videoDecoder(), extensions, hosted != null ? hosted.images() : null);
         GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
-        ViewSetup.BackendFactory f = ViewSetup.backends(s, fonts, images, gpuProvider, engine.devices(), hosted);
+        ViewSetup.BackendFactory f = ViewSetup.backends(s, fonts, images, gpuProvider, engine.devices());
         RenderBackend backend = f.create(s.width(), s.height(), s.devicePixelRatio());
         LogicLoop loop = s.workerThread() ? LogicLoop.worker("bulix-view-logic") : new LogicLoop(LogicLoop.CALLER);
         try {
