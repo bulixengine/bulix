@@ -1,4 +1,4 @@
-package io.github.bulixengine.api.ui.style;
+package io.github.bulixengine.ui.css;
 
 import org.jetbrains.annotations.ApiStatus;
 
@@ -10,7 +10,7 @@ import java.util.Objects;
  *
  * <p>使った箇所は {@code raw(} で検索できる。型を足したら置き換えて減らしていく。</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public record Raw(String css) implements CssValue {
 
     public Raw {

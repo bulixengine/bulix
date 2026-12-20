@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 
 /**
  * エンジンのキーワードの列挙（{@code core.css.model}）の定数を、ソースから読む。列挙は振る舞い（{@code Overflow#clips} など）を持つので
- * 手書きのまま残し、公開 API の列挙（{@code api.ui.style.Keyword}）はその定数から作る（値の出所を 1 つにする）。読めた定数が実際の
+ * 手書きのまま残し、公開 API の列挙（{@code ui.css.Keyword}）はその定数から作る（値の出所を 1 つにする）。読めた定数が実際の
  * 列挙と同じことは {@code TypedCssCoverageTest#keywordEnumsMatchTheEngineEnums} が実行時に確かめる。
  */
 final class EnumSources {

@@ -1,4 +1,4 @@
-package io.github.bulixengine.api.ui.style;
+package io.github.bulixengine.ui.css;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
@@ -19,7 +19,7 @@ import java.util.TreeMap;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 型付きスタイルの生成物（{@code Keyword}・{@code *Properties}。宣言の表 {@code PropertySpecs} からビルドが作る。M7-1）が {@code PropertyRegistry} と揃っていること。
+ * 型付き CSS の生成物（{@code Keyword}・{@code Css}。宣言の表 {@code PropertySpecs} からビルドが作る。M7-1・M6f-6B）が {@code PropertyRegistry} と揃っていること。
  * 生成器が関数や列挙子を落とすと、ここで落ちる（エンジンの列挙の定数はソースから読むので、読み誤りもここで分かる）。
  */
 class TypedCssCoverageTest {
@@ -57,17 +57,32 @@ class TypedCssCoverageTest {
     void keywordEnumsMatchTheEngineEnums() throws ReflectiveOperationException {
         for (PropertyRegistry.Property p : PropertyRegistry.all()) {
             if (p.keywords() == null || p.name().startsWith("-")) continue;
-            Class<?> api = Class.forName(Keyword.class.getName() + "$" + p.keywords().getSimpleName());
             List<String> expected = new ArrayList<>();
             for (Object c : p.keywords().getEnumConstants()) {
                 expected.add(io.github.bulixengine.core.css.model.CssKeywords.cssText(((Enum<?>) c).name()));
             }
-            List<String> actual = new ArrayList<>();
-            for (Object c : api.getEnumConstants()) actual.add(((CssValue) c).css());
-            assertEquals(expected, actual, p.name() + " の列挙（生成器 core/src/cssgen の TypedApiGen）");
-            Method m = Css.class.getMethod(method(p.name()), api);
+            Method m = keywordFunction(p.name());
             assertEquals(Declaration.class, m.getReturnType(), p.name());
+            List<String> actual = new ArrayList<>();
+            for (Object c : m.getParameterTypes()[0].getEnumConstants()) actual.add(((CssValue) c).css());
+            // 公開の列挙はエンジンの列挙のうち、そのプロパティの文法が受ける値ちょうど（共有する列挙をプロパティごとに絞った。M6f-6B）
+            assertTrue(expected.containsAll(actual), p.name() + " の列挙にエンジンに無い値: " + actual);
+            for (String v : expected) {
+                boolean accepted = p.grammar() == null || p.grammar().matches(v);
+                assertEquals(accepted, actual.contains(v), p.name() + " の " + v + "（文法が受けるなら公開の列挙に入れ、受けないなら入れない）");
+            }
         }
+    }
+
+    /** プロパティのキーワードの列挙を受ける関数（{@code Keyword} の列挙を 1 つ受けるもの。None は除く）。 */
+    private static Method keywordFunction(String property) {
+        for (Method m : Css.class.getMethods()) {
+            if (m.getName().equals(method(property)) && m.getParameterCount() == 1 && m.getParameterTypes()[0].getEnclosingClass() == Keyword.class
+                    && m.getParameterTypes()[0] != Keyword.None.class) {
+                return m;
+            }
+        }
+        throw new AssertionError("キーワードの関数が無い: " + property);
     }
 
     /** 算出値が書いた値と違って正しいもの（相対の値は親から解決される。親は既定の 400・text-align: start・ltr）。 */
@@ -95,10 +110,9 @@ class TypedCssCoverageTest {
                     if (d.property().equals("font-family")) continue; // 総称名は UA が実フォントへ解決する
                     PropertyRegistry.Property prop = PropertyRegistry.get(d.property());
                     if (prop != null && prop.isShorthand()) continue; // ショートハンドは算出スタイルに残らない（ロングハンド側で確かめる）
-                    // 複数のプロパティが共有する列挙（揃えの Alignment）は、プロパティごとの文法の外の値も持つ（align-items: space-between。
-                    // 宣言の表の文法が解析のときに捨てる。M7-2a）。列挙をプロパティごとに分けるのは公開 API の刷新（M6f）
-                    if (shared(byProperty, e.getValue()) && prop != null && prop.grammar() != null
-                            && !prop.grammar().matches(d.currentCss())) {
+                    // 公開の列挙はプロパティの文法の中の値だけを持つ（揃えの列挙は M6f-6B でプロパティごとに分けた）
+                    if (prop != null && prop.grammar() != null && !prop.grammar().matches(d.currentCss())) {
+                        rejected.add(d.property() + ": " + d.currentCss() + " は文法の外");
                         continue;
                     }
                     Element el = surface.window().getDocument().createElement("div");
@@ -115,14 +129,10 @@ class TypedCssCoverageTest {
         assertTrue(rejected.isEmpty(), "エンジンが受け付けない（算出値が違う）キーワード:\n  " + String.join("\n  ", rejected));
     }
 
-    private static boolean shared(Map<String, Class<?>> byProperty, Class<?> type) {
-        return byProperty.values().stream().filter(t -> t == type).count() > 1;
-    }
-
-    /** 生成物（宣言の表からビルドが作る。M7-1）の行数は ArchitectureHealthTest#classLineCountsAreBounded が 1,000 行まで見る。 */
+    /** 生成物（宣言の表からビルドが作る。M7-1）は {@code Keyword} と継承の無い 1 つの {@code Css}（M6f-6B で 6 段の継承をやめた）。 */
     @Test
-    void cssInheritsEveryGeneratedPropertyGroup() throws java.io.IOException {
-        Path dir = Path.of("core/build/generated/sources/css/java/main/io/github/bulixengine/api/ui/style");
+    void cssIsOneGeneratedClassWithoutInheritance() throws java.io.IOException {
+        Path dir = Path.of("core/build/generated/sources/css/java/main/io/github/bulixengine/ui/css");
         List<String> generated = new ArrayList<>();
         try (var files = Files.list(dir)) {
             for (Path src : files.toList()) {
@@ -130,17 +140,8 @@ class TypedCssCoverageTest {
                 if (lines.getFirst().startsWith("// 生成物")) generated.add(src.getFileName().toString());
             }
         }
-        assertTrue(generated.contains("Keyword.java") && generated.contains("BoxProperties.java"), "生成物が見つからない: " + generated);
-        // 継承の鎖の末尾を Css が継承している（群を足したら Css の親も付け替える）
-        Class<?> c = Css.class.getSuperclass();
-        List<String> chain = new ArrayList<>();
-        for (; c != Object.class; c = c.getSuperclass()) chain.add(c.getSimpleName() + ".java");
-        assertEquals(generated.stream().filter(n -> n.endsWith("Properties.java")).sorted().toList(),
-                chain.stream().sorted().toList(), "Css が全ての群を継承していること");
-        // 今の 6 段の継承の順を型で固定する（M6f-1 の台帳の利用例。M6f-6B でプロパティごとの型の生成に替えるとき、この試験も移す）
-        List<Class<?>> types = new ArrayList<>();
-        for (Class<?> t = Css.class.getSuperclass(); t != Object.class; t = t.getSuperclass()) types.add(t);
-        assertEquals(List.of(OtherProperties.class, TextProperties.class, FlexGridProperties.class, VisualProperties.class,
-                BorderProperties.class, BoxProperties.class), types, "Css の上位の群の順");
+        assertEquals(List.of("Css.java", "Keyword.java"), generated.stream().sorted().toList(), "生成物");
+        assertEquals(Object.class, Css.class.getSuperclass(), "Css は何も継承しない");
+        assertTrue(java.lang.reflect.Modifier.isFinal(Css.class.getModifiers()));
     }
 }

@@ -69,7 +69,9 @@ public final class CssSourceGen {
             if (p.engineEnum != null && p.initial != null && !enums.cssValues(p.engineEnum).contains(p.initial)) {
                 bad.add(p.name + ": 初期値 " + p.initial + " が " + p.engineEnum + " に無い");
             }
-            if (p.engineEnum != null && p.apiEnum != null) bad.add(p.name + ": エンジンの列挙と公開の列挙を両方持つ");
+            if (p.engineEnum != null && p.apiEnum != null && !enums.cssValues(p.engineEnum).containsAll(p.apiKeywords)) {
+                bad.add(p.name + ": 公開の列挙 " + p.apiEnum + " がエンジンの列挙 " + p.engineEnum + " に無い値を持つ（公開の列挙はプロパティの文法で絞った部分集合）");
+            }
             if (p.engineEnum != null && p.animatable) bad.add(p.name + ": キーワードだけのプロパティは補間しない");
             if (p.syntax == null) bad.add(p.name + ": 値の文法（.syntax）が無い（解析のときに値を確かめられない）");
             if (p.channel != null && (!p.animatable || p.isShorthand() || p.logicalRange)) {

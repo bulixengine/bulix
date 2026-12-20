@@ -341,7 +341,7 @@ tasks.register('profile', JavaExec) {
 }
 
 // M7-1（計画書 §1.3 決定 CQ）: CSS プロパティの知識は宣言の表（src/cssgen の PropertySpecs）だけに書き、登録表の中身・名前と添字の
-// 定数・型付きスタイル群・公開の型付き API（api.ui.style の Keyword と *Properties）はコンパイルの前にここで生成する。手で走らせる
+// 定数・型付きスタイル群・公開の型付き API（ui.css の Keyword と Css）はコンパイルの前にここで生成する。手で走らせる
 // スクリプトは無く、生成物はリポジトリに置かない（build/generated/sources/css。宣言の誤りは生成とそのコンパイルで落ちる）
 sourceSets {
     cssgen {

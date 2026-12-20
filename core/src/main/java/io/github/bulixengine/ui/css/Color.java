@@ -1,11 +1,11 @@
-package io.github.bulixengine.api.ui.style;
+package io.github.bulixengine.ui.css;
 
 import org.jetbrains.annotations.ApiStatus;
 
 /**
  * sRGB の色（不透明度つき）。{@code Color.hex(0x38bdf8)} や {@code Color.rgba(56, 189, 248, 0.5)} で作る。
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public final class Color implements Value<Color> {
 
     public static final Color TRANSPARENT = new Color(0, 0, 0, 0);

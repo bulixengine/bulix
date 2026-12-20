@@ -6,9 +6,8 @@ import io.github.bulixengine.ui.Prop;
 import io.github.bulixengine.ui.Signal;
 import io.github.bulixengine.ui.VNode;
 import io.github.bulixengine.ui.WritableSignal;
-import io.github.bulixengine.api.ui.style.Color;
-import io.github.bulixengine.api.ui.style.Length;
-import io.github.bulixengine.api.ui.style.Theme;
+import io.github.bulixengine.ui.css.Color;
+import io.github.bulixengine.ui.css.Length;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.StandaloneViewer;
 
@@ -23,14 +22,14 @@ import static io.github.bulixengine.ui.Signals.computed;
 import static io.github.bulixengine.ui.Signals.effect;
 import static io.github.bulixengine.ui.Signals.signal;
 import static io.github.bulixengine.ui.UI.*;
-import static io.github.bulixengine.api.ui.style.Css.hex;
-import static io.github.bulixengine.api.ui.style.Css.inline;
-import static io.github.bulixengine.api.ui.style.Css.width;
+import static io.github.bulixengine.ui.css.Css.hex;
+import static io.github.bulixengine.ui.css.Css.inline;
+import static io.github.bulixengine.ui.css.Css.width;
 import static io.github.bulixengine.demo.nohtml.NoHtmlSiteStyles.*;
 
 /**
  * HTML ファイルも HTML 文字列も CSS 文字列も一切使わず、Java UI（{@link io.github.bulixengine.ui.UI}・{@link io.github.bulixengine.ui.Signals}）
- * と型付きスタイル ({@link io.github.bulixengine.api.ui.style}) だけで 1 から Web サイトを構築するデモアプリ。
+ * と型付きスタイル ({@link io.github.bulixengine.ui.css.CssClass}) だけで 1 から Web サイトを構築するデモアプリ。
  *
  * <p>見た目は {@link NoHtmlSiteStyles} に集め、ここは構造と状態だけを書く。テーマはトークン（CSS 変数）の組で、
  * 切り替えは body のクラス 1 つ、アクセント色は {@code ACCENT} トークン 1 つを変えるだけで全体に及ぶ。</p>
@@ -112,7 +111,7 @@ public final class NoHtmlSiteApp {
             body.getClassList().remove((d ? LIGHT : DARK).className());
             (d ? DARK : LIGHT).apply(body);
         });
-        effect(accent, c -> body.getStyle().setProperty(ACCENT.property(), c.css()));
+        effect(accent, c -> body.getStyle().setProperty(ACCENT.name(), c.css()));
 
         // 1 秒ごとに時計とライブメトリクスを更新
         view.timers().setInterval(() -> {
@@ -162,7 +161,7 @@ public final class NoHtmlSiteApp {
     }
 
     private static VNode NavButton(String label, String key, WritableSignal<String> activeTab) {
-        return button(attr("type", "button"), NAV_BTN, NAV_BTN.is(ACTIVE, computed(activeTab, key::equals)),
+        return button(attr("type", "button"), NAV_BTN, toggleClass(ACTIVE, computed(activeTab, key::equals)),
                 onClick(e -> activeTab.set(key)),
                 label);
     }
@@ -194,7 +193,7 @@ public final class NoHtmlSiteApp {
     }
 
     private static VNode SidebarLink(String label, String key, WritableSignal<String> activeTab) {
-        return button(attr("type", "button"), SIDE_LINK, SIDE_LINK.is(ACTIVE, computed(activeTab, key::equals)),
+        return button(attr("type", "button"), SIDE_LINK, toggleClass(ACTIVE, computed(activeTab, key::equals)),
                 onClick(e -> activeTab.set(key)),
                 label);
     }
@@ -215,7 +214,7 @@ public final class NoHtmlSiteApp {
                                 button(attr("type", "button"), BTN_GHOST,
                                         onClick(e -> counter.set(1)),
                                         "Reset Scale"),
-                                button(attr("type", "button"), BTN_TOGGLE, BTN_TOGGLE.is(ON, autoTick),
+                                button(attr("type", "button"), BTN_TOGGLE, toggleClass(ON, autoTick),
                                         onClick(e -> autoTick.update(v -> !Boolean.TRUE.equals(v))),
                                         text(autoTick, v -> v ? "Live Pulse: ON" : "Live Pulse: PAUSED"))
                         )
@@ -293,13 +292,13 @@ public final class NoHtmlSiteApp {
                 // タスク一覧 (each)
                 div(column(10),
                         dynamic(filteredTasks, shown -> shown.stream().map(item -> div(key(item), TASK_ROW,
-                                button(attr("type", "button"), BTN_STATUS, BTN_STATUS.is(DONE, item.done()),
+                                button(attr("type", "button"), BTN_STATUS, item.done() ? className(DONE) : null,
                                         onClick(e -> tasks.update(list -> list.stream()
                                                 .map(t -> t.id() == item.id() ? t.toggle() : t)
                                                 .toList())),
                                         item.done() ? "DONE" : "OPEN"),
                                 div(column(2), GROW,
-                                        span(TASK_TITLE, TASK_TITLE.is(DONE, item.done()), item.title()),
+                                        span(TASK_TITLE, item.done() ? className(DONE) : null, item.title()),
                                         small(CAPTION, "#" + item.id() + "  [" + item.tag() + "]")
                                 ),
                                 button(attr("type", "button"), BTN_DANGER,
@@ -323,7 +322,7 @@ public final class NoHtmlSiteApp {
     }
 
     private static VNode FilterChip(String label, String key, WritableSignal<String> statusFilter) {
-        return button(attr("type", "button"), FILTER_CHIP, FILTER_CHIP.is(ACTIVE, computed(statusFilter, key::equals)),
+        return button(attr("type", "button"), FILTER_CHIP, toggleClass(ACTIVE, computed(statusFilter, key::equals)),
                 onClick(e -> statusFilter.set(key)),
                 label);
     }
@@ -335,7 +334,7 @@ public final class NoHtmlSiteApp {
                 div(row(14), WRAP,
                         IntStream.range(0, PALETTE.size()).mapToObj(idx -> {
                             PaletteCard card = PALETTE.get(idx);
-                            return div(SWATCH_CARD, SWATCH_CARD.is(ACTIVE, computed(selectedPalette, s -> s == idx)),
+                            return div(SWATCH_CARD, toggleClass(ACTIVE, computed(selectedPalette, s -> s == idx)),
                                     inline(SWATCH.is(card.color())),
                                     onClick(e -> {
                                         selectedPalette.set(idx);
@@ -367,7 +366,7 @@ public final class NoHtmlSiteApp {
                                 span(STRONG, "Realtime Signal Timer"),
                                 small(CAPTION, "Controls 1-second setInterval signal pulse updates")
                         ),
-                        button(attr("type", "button"), BTN_TOGGLE, BTN_TOGGLE.is(ON, autoTick),
+                        button(attr("type", "button"), BTN_TOGGLE, toggleClass(ON, autoTick),
                                 onClick(e -> autoTick.update(v -> !Boolean.TRUE.equals(v))),
                                 text(autoTick, v -> v ? "Pause Timer" : "Resume Timer"))
                 )

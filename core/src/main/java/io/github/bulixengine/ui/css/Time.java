@@ -1,9 +1,9 @@
-package io.github.bulixengine.api.ui.style;
+package io.github.bulixengine.ui.css;
 
 import org.jetbrains.annotations.ApiStatus;
 
 /** 時間（{@code ms}・{@code s}）。{@link Css#ms}・{@link Css#sec} で作る。 */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public final class Time implements Value<Time> {
 
     private final String css;

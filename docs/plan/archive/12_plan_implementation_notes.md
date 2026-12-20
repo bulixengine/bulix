@@ -858,6 +858,17 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **body に結ぶ値**　`NoHtmlSiteApp` は `Theme.select(state).apply(body)` で描く範囲の外の入れ物に値を結んでいた。結ぶ指定は Mount の範囲の中だけで掛けられるようにし（外では例外）、入れ物そのものは `effect` で書く（アプリと同じ寿命）。
 - **検証**　`SignalsTest` 10・`UiTest` 7・`SubscriptionLifetimeTest` 4・`NoHtmlSiteTest` 2・`TypedStyleTest`・`ShowcaseAppTest`・`ApiSignatureTest`（`-Papi.update`）・`PublicApiMigrationTest`・`DocConsistencyTest`（README の例）・`:core:test` 全件・`:mod:test`・`costGate`・`memoryAndLatencyGate`。
 
+<a id="m6f-6b"></a>
+
+#### M6f-6B　型付き CSS（2026-12-20 完了）
+
+- **継承をやめる**　6 段の `*Properties` は生成物を 1 つ 1,000 行に収めるためだけの鎖で、1 つの子しか継がない上位クラスの許可の一覧に 6 行を持っていた。生成物は 600 行の外なので 1 つの `Css` にし、プロパティごとの注釈の行（1 件 1 行）を落として 485 行にした（注釈を残すと 500 件の見積もりで 1,383 行になり、上限の試験 `fiveHundredPropertiesStillFitTheLineLimitOfEveryGeneratedFile` に落ちた）。許可の一覧は書体の 1 行だけになった。
+- **列挙をプロパティの文法で絞る**　揃えの `Alignment` は 6 つのプロパティが共有し、`align-items: space-between` のように文法の外の値も公開していた（試験は共有する列挙を読み飛ばしていた）。宣言の表に Box Alignment の生成規則を写して公開の列挙を絞り、試験は「公開の列挙 = エンジンの列挙のうち文法が受ける値ちょうど」にした。同じ照合で、border の辺の style に文法が無く `auto` を受ける欠陥が見つかった（`outline-style` とエンジンの列挙を共有していた）。直して WPT の解析が 4 本増えた（後退 0）。
+- **長さの許容値**　宣言の表の値の型 `LENGTH` は文法と食い違う所がある（`letter-spacing` は `LENGTH` だが文法は `<length-percentage>`）。型でなく文法の文字列から、割合（`percentage` を含むか）と負（`[0,∞]`・`<line-width>`）を決めた。
+- **作者のシート**　文書を読み込んだ後に DOM で足した `<style>` は当たらない（作者の CSS は読み込みのときに集める）。3 通りの一致の試験と診断の試験は、`<style>` を持つ HTML を読み込む形にした。
+- **診断の範囲**　デモの診断で、パレットの画面のクラスが読む `--swatch`（カードのインラインで与える）を未定義と知らせた。今の画面で使っていないクラスの読みまで数えると、画面を開く前に誤りになるので、カスタムプロパティは文書が採用したクラスだけから数える。
+- **検証**　`TypedStyleTest` 6・`CssCheckTest` 3・`TypedCssCoverageTest`・`NoHtmlSiteStylesTest`・`LineStyleGrammarTest`・`CssSourceGenTest`・`ApiSignatureTest`（`-Papi.update`）・`:core:test` 全件・`:mod:test`・`costGate`・`memoryAndLatencyGate`。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

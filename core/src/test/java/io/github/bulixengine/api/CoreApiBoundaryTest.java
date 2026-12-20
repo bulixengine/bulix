@@ -1,5 +1,6 @@
 package io.github.bulixengine.api;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -35,10 +36,10 @@ class CoreApiBoundaryTest {
         List<String> violations = new ArrayList<>();
         int files = 0;
         for (Path source : SOURCE_ROOTS) {
-            Path api = source.resolve(ApiSignatureTest.API_PACKAGE.replace('.', '/'));
-            assertTrue(Files.isDirectory(api), "api の木が無い（作業ディレクトリはリポジトリ直下か。生成物は compileJava の前に作る）: " + api);
+            List<Path> dirs = PublicFaces.existingPackageDirs(source);
+            assertFalse(dirs.isEmpty(), "公開のパッケージの木が無い（作業ディレクトリはリポジトリ直下か。生成物は compileJava の前に作る）: " + source);
             List<Path> all = new ArrayList<>();
-            for (Path root : PublicFaces.existingPackageDirs(source)) {
+            for (Path root : dirs) {
                 try (Stream<Path> w = Files.walk(root)) {
                     w.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".java")).forEach(all::add);
                 }
