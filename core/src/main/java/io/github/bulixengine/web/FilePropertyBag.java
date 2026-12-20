@@ -1,0 +1,33 @@
+package io.github.bulixengine.web;
+
+import org.jetbrains.annotations.ApiStatus;
+
+/** {@link Window#newFile} の設定（File API §4 {@code dictionary FilePropertyBag}。M6f-3F）。 */
+@ApiStatus.AvailableSince("2.0")
+public class FilePropertyBag extends BlobPropertyBag {
+
+    private long lastModified;
+
+    public FilePropertyBag() {}
+
+    @Override
+    public FilePropertyBag setType(String type) {
+        super.setType(type);
+        return this;
+    }
+
+    @Override
+    public FilePropertyBag setEndings(String endings) {
+        super.setEndings(endings);
+        return this;
+    }
+
+    public long getLastModified() {
+        return lastModified;
+    }
+
+    public FilePropertyBag setLastModified(long lastModified) {
+        this.lastModified = lastModified;
+        return this;
+    }
+}

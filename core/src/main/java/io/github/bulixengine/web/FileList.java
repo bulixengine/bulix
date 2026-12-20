@@ -1,0 +1,16 @@
+package io.github.bulixengine.web;
+
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
+
+/** {@link File} の順序付き一覧（File API §5 Interface FileList。M6f-3F）。 */
+@ApiStatus.AvailableSince("2.0")
+public interface FileList extends Iterable<File> {
+
+    /** 件数（{@code length}）。 */
+    int getLength();
+
+    /** {@code index} 番目の {@link File}（範囲外は null）。 */
+    @Nullable
+    File item(int index);
+}
