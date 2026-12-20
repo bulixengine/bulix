@@ -506,7 +506,7 @@ var mount = render(
 
 M6f-1 で割り当てた移行先を各段で実装し、この段で残りを閉じる。テスト時の便宜のために内部型をそのまま公開しない。
 
-1 回で閉じるには大きいので 7 つに分ける（2026-12-20。7A の後に MOD の画面を調べ、公開の口の無いものを 7B に分けた。2026-12-21 に旧 7D を 7D〜7F に分け、旧 7E を 7G にした）。**7A** 装置の契約 `platform` を開き、公式のモジュール（`core-gl`・`core-lwjgl`・`core-vulkan`・`core-desktop`）を公開の面だけで書く（下の表の最後の行）。**[7B](#m6f-7b)** MOD の画面を `View` に移すために足りない公開の口を core に足し、core の試験で固定する。**7C** MOD の画面のセッションを `View` にする（寸法・描画先・入力・当たり・重ね描き。表の 2・3 行目。MOD 自身の公開の型〈`AbstractEnderScreen` ほか〉の `SceneHit`・`EngineView` を `HitResult`・`View` に替える。ゲームの中で確かめる）。**[7D](#m6f-7d)** MOD の束縛と操作（状態の店・宣言の束縛〈pub/sub・HUD・テンプレート変数〉・インラインの動作名・宣言した転送・所有者・ツールチップ・MOD 独自のドラッグを 3F のドラッグ＆ドロップへ。表の 1 行目のうち束縛と、[7C の完了](#m6f-7c)の「7D へ回した穴」の①②⑤⑥）。**7E** MOD の文書とサーバーの木（サーバーの DOM を公開の `web` で持つ・直列化と変異・取り込み・テンプレート・`DocumentLoader`/`UiDocumentCompiler`・`installGlobal`〈穴④〉。表の 1 行目の残り）。**7F** MOD の資源と描画内容（書体〈ホストが字形を描く文字列を含む〉・画像と `HostTextures`・動画・通信・計測器・`mc-scene`/`mc-entity` の描画内容の提供〈穴③〉。表の 3・4 行目。橋 `HostedViews` をここで 0 にする）。**7G** 明示の JPMS（`host.EnginePlatform`・`inspect.InspectableView` の内部の行を外し、`:core` の試験のうち GL のパッケージのものを `core-gl` へ移す）と配布候補の判定（下の完了条件 1〜4）。
+1 回で閉じるには大きいので 7 つに分ける（2026-12-20。7A の後に MOD の画面を調べ、公開の口の無いものを 7B に分けた。2026-12-21 に旧 7D を 7D〜7F に分け、旧 7E を 7G にした）。**7A** 装置の契約 `platform` を開き、公式のモジュール（`core-gl`・`core-lwjgl`・`core-vulkan`・`core-desktop`）を公開の面だけで書く（下の表の最後の行）。**[7B](#m6f-7b)** MOD の画面を `View` に移すために足りない公開の口を core に足し、core の試験で固定する。**7C** MOD の画面のセッションを `View` にする（寸法・描画先・入力・当たり・重ね描き。表の 2・3 行目。MOD 自身の公開の型〈`AbstractEnderScreen` ほか〉の `SceneHit`・`EngineView` を `HitResult`・`View` に替える。ゲームの中で確かめる）。**[7D](#m6f-7d)** MOD の束縛と操作（状態の店・宣言の束縛〈pub/sub・HUD・テンプレート変数〉・インラインの動作名・宣言した転送・所有者・ツールチップ・MOD 独自のドラッグを 3F のドラッグ＆ドロップへ。表の 1 行目のうち束縛と、[7C の完了](#m6f-7c)の「7D へ回した穴」の①②⑤⑥）。**[7E](#m6f-7e)** MOD の文書とサーバーの木（サーバーの DOM を公開の `web` で持つ・直列化と変異・取り込み・テンプレート・`DocumentLoader`/`UiDocumentCompiler`・`installGlobal`〈穴④〉。表の 1 行目の残り）。**7F** MOD の資源と描画内容（書体〈ホストが字形を描く文字列を含む〉・画像と `HostTextures`・動画・通信・計測器・`mc-scene`/`mc-entity` の描画内容の提供〈穴③〉。表の 3・4 行目。橋 `HostedViews` をここで 0 にする）。**7G** 明示の JPMS（`host.EnginePlatform`・`inspect.InspectableView` の内部の行を外し、`:core` の試験のうち GL のパッケージのものを `core-gl` へ移す）と配布候補の判定（下の完了条件 1〜4）。
 
 | 利用者・現行の参照例 | 移行先と試験 |
 | --- | --- |
@@ -610,6 +610,28 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 - **MOD の static の欄**　pub/sub の値の写しと自前のテンプレート変数はエンジンの文脈から MOD の static へ移した（台帳に分類）。上限は上げず、設定の写しだった `enableDefaultUiSounds` とチャンネルの受け手の表（`ar_sync` の 1 つだけ。パケットの受け口で直に渡す）を消した。
 - **試験**　MOD: `dom.DocumentActionsTest`（6。順・取り消し・転送・押下・所有者による暗黙の値の転送・泡立たないイベントの順）・`DocumentDragDropTest`（3。公開のビューにポインタの動きだけを入れる）・`ImageTitlesTest`（2）・`DeclarationsTest`（4。宣言の読み取り・仮想リスト・HUD の雛形・テンプレート変数の 2 回目）、`HudTemplateTest` に 2 回目以降の値と写す間隔を足した。core: `TemplateContentTest`（2）。変異で落ちることを確かめた（穴②の再導入・泡立たないイベントの順・祖先の `data-channel`・`preventDefault` の無視）。
 - **ゲームの中**　未実行（ツールチップ・`onWebDrop`・HUD の変数。7E のゲームの中の確認と合わせて行う）。
+
+<a id="m6f-7e"></a>
+
+### M6f-7E　MOD の文書とサーバーの木
+
+[7C](#m6f-7c) の橋 `common.HostedViews` のうち、サーバーの木の取り込み・テンプレートの文書・文書の読み込みの口と、7C で回した穴の④（`installGlobal`）。
+
+| 面 | 決めた形 |
+| --- | --- |
+| サーバーの文書 | 公開の `web.DOMParser`（DOM Parsing and Serialization の `parseFromString`。`text/html` だけを受け、XML の型は `NotSupportedError`）を足した。作る口は IDL のコンストラクターの規則どおり `Window#newDOMParser()`（ビューの拡張）と、ビューの外の文書のための `BulixEngine#newDOMParser()`（エンジンの既定の拡張）。解析した文書はスクリプトを動かさず、独自要素の展開の表を覚えて後の `innerHTML` も同じ表で展開する。MOD のサーバーのセッション（`WebSession`）は MOD の拡張を入れた解析器（`McHostElements#documentParser`。作業スレッド 1 本の一時のエンジンから作ってすぐ閉じる）で `web.Document` を持ち、パッチ・索引・値の書き戻しを公開の DOM で行う。`DocumentLoader`・`UiDocumentCompiler` の文書の解析と、innerHTML の解析を替える global の差し込み口 `DomUtils.innerHtmlParser` を消した |
+| 直列化と変異 | `HtmlNodeSerializer` は公開の DOM の木（要素の局所名・属性を文書の順の名前と値の並びで・文字・`<template>` の中身）だけを運ぶ。節の番号（`nid`・`nstatic`）と鍵の一致をやめ、変異の記録（`DomMutationRecord`）は要素を id で指して `web.Document` に当てる。根の印は要素の名前と重ならない `#document`。受け手の文書の入れ子の上限を超える子は運ばない |
+| 取り込み | `ServerTreeAdoption` は届いた木を生きている文書へ公開の DOM で写す（子を id と局所名、無ければ位置と種類で突き合わせ、合った要素は残して属性・文字・子だけを直す）。要素を作り直さないので、スクロール・フォーカス・ホバー・補間・キャンバスは要素が持ち続け、以前の id による控えと戻し（`ScrollState`・`InteractionState` の写し）と全体の組み直し（`EngineView#reloadDocumentInPlace`）を消した。クライアント所有の島（`data-owner="client"` と id）は中身に触らず届いた位置へ移す。サーバーの CSS は `<head>` の先頭の `<style data-server-css>`（`<style>` は木の中で運び、`<link>` の先はサーバーが読んで CSS に足す） |
+| 打った値 | エンジンの入力欄の値は `value` の属性そのものなので、サーバーの木や変異が打った文字を消さないよう、MOD の `LocalInputValues` が `input` で覚えて写した後と毎フレームに戻す（サーバーが同じ欄に書けばサーバーの値が正）。エンジンの `UiInput#applyLocalOverrides`・`syncServerValueOverride` と `localInputCache`・送った値の控えを消した |
+| テンプレート | `ClientTemplateManager` は HTML の文字列（`ClientTemplate`）だけを持ち、セッションは `view.load` で読み込む（クライアント所有）。解析した木の写し（`ParsedTemplate`）と `EngineView#loadTemplateDocument` を消した |
+| 資源 | Minecraft のデータパック・資源パックの読み口は MOD の `resource.McResourceText`（データパック → クライアント → `/assets/<ns>/<path>`）。ビューへは公開の `View.Builder#resources` で渡す。`HostServices` の 2 つの欄（`clientResourceFallback`・`datapackResourceFallback`）を消した。開発キットはエンジンの UA の CSS と比較の頁を書き出さない |
+| 独自要素（穴④） | `McHostElements#installGlobal`（global の文脈へ拡張を入れる）を消し、MOD のエンジンの既定の拡張（`BulixEngine.builder().extension(McHostElements::new)`）にした。ビューごとに足すのもやめた。作業スレッドの数はエンジンの `workerThreads` で渡す（`LayoutTaskPool.setWorkerThreads` を呼ばない） |
+
+**完了（2026-12-21）**　MOD の台帳 60 → 43 行（`common.Document`・`DocumentLoader`・`UiDocumentCompiler`・`ScrollState`・`ExtensionInstaller`・`FidelityDumpPage`、`core.dom.node` の 7 型〈`HtmlNode` ほか〉、`core.dom.Bindings`・`InteractionState`、`core.css.StyleSheet`、`core.layout.LayoutTaskPool` を外し、`HostedViews` 5 → 4・`EngineContext` 5 → 3 ファイル）。橋 `HostedViews` 152 → 93 行（7E の口を外し、フック `documentAttached` は公開の `web.Document` を渡す）。経緯は [記録 12](archive/12_plan_implementation_notes.md#m6f-7e)。
+- **直した穴**　直列化が属性を順を持たない `CompoundTag` に入れていた（往復で属性の順が変わる）。根の印 `"root"` が利用者の `<root>` 要素と重なり、その要素が落ちた。写す経路で別の親へ移ったクライアント所有の島が外れた（回帰カタログに 3 行）。
+- **コアの公開の可変の static**　最後の `DomUtils.innerHtmlParser` を消して 0 になった。`ClassShapeRatchetTest#totalsAreReported` は 0 を保つ番人にした。
+- **試験**　core: `DomParserContractTest`（6。別の木・スクリプトを動かさない・型・ビューとエンジンの拡張の展開と後の innerHTML・ほかの文書への挿入）。MOD: `ServerTreeAdoptionTest`（6）、書き直した `HtmlNodeSerializerTest`（5）・`DomMutationRecordTest`（11）・`ClientTemplateManagerTest`・`McHostElementsTest`（global に入らないこと・既定の拡張が全てのビューに届くこと）。変異で落ちることを確かめた（文書の展開の表を innerHTML で使わない・島を移さない）。`:mod:runGameTestServer` 6/6。
+- **ゲームの中**　未実行（実際のクライアントでのサーバーの画面の再同期・テンプレートの画面・データパックの頁。7D の確認と合わせて行う）。
 
 <a id="m6f-8"></a>
 

@@ -26,34 +26,12 @@ public class DocumentLoader {
     private static final Logger LOGGER = LoggerFactory.getLogger(DocumentLoader.class);
 
     /**
-     * innerHTML 相当のフラグメント解析（引数は HTML と文脈の要素のタグ）。標準の断片の解析の後に、ビューの拡張の独自要素を DOM の段で展開する
-     * （独自の構文は解析しない。M6f-5B）。
-     */
-    public static final BiFunction<String, String, HtmlNode> INNER_HTML_PARSER = (html, contextTag) -> {
-        HtmlNode root = HtmlParser.parseFragment(html, contextTag);
-        CustomTagExpander.expand(root);
-        return root;
-    };
-
-    /**
-     * 既定の資源の解決: ホストの代替の読み口（データパック → クライアント）の後に、{@code ns:path} をクラスパスの
-     * {@code /assets/<ns>/<path>} から引く。テーマとホストの名前空間の解決はホストが代替の読み口で持つ（計画書 M6a-3）。
+     * 既定の資源の解決: {@code ns:path} をクラスパスの {@code /assets/<ns>/<path>} から引く。ホストの資源（Minecraft のデータパック・
+     * 資源パックほか）はビューの資源の解決口（{@code View.Builder#resources}）で渡す（M6f-7E。以前は文脈の代わりの読み口を先に引いた）。
      */
     public static final Function<String, String> DEFAULT_RESOURCE_TEXT_RESOLVER = path -> {
         if (path == null) return "";
         String clean = path.trim();
-        Function<String, String> dpFallback = io.github.bulixengine.core.EngineContext.current().host().datapackResourceFallback();
-        if (dpFallback != null) {
-            String fromDatapack = dpFallback.apply(clean);
-            if (fromDatapack != null && !fromDatapack.isEmpty()) return fromDatapack;
-        }
-
-        Function<String, String> clFallback = io.github.bulixengine.core.EngineContext.current().host().clientResourceFallback();
-        if (clFallback != null) {
-            String fromClient = clFallback.apply(clean);
-            if (fromClient != null && !fromClient.isEmpty()) return fromClient;
-        }
-
         if (clean.contains(":")) {
             String[] sp = clean.split(":", 2);
             String namespace = sanitizeNamespace(sp[0]);
@@ -223,8 +201,12 @@ public class DocumentLoader {
      * シートを作る。
      */
     public static Document finishDocument(HtmlNode htmlRoot, String externalCss, int rootW, int rootH) {
-        CustomTagExpander.expand(htmlRoot);
-        if (htmlRoot instanceof io.github.bulixengine.core.dom.node.HtmlDocument) htmlRoot.sealNodeIds(); // 展開後の木で番号を確定する
+        var macros = io.github.bulixengine.core.EngineContext.current().host().tagMacros();
+        io.github.bulixengine.core.dom.node.CustomTagExpander.expand(htmlRoot, macros);
+        if (htmlRoot instanceof io.github.bulixengine.core.dom.node.HtmlDocument hd) {
+            hd.tagMacros(macros); // 後の innerHTML・DOMParser も同じ規則で展開する（M6f-7E）
+            htmlRoot.sealNodeIds(); // 展開後の木で番号を確定する
+        }
 
         String external = externalCss != null && !externalCss.isEmpty() ? externalCss + "\n" : "";
         // 文書の木なら持ち主のシートの CSS は文書が 1 回だけ集めて控える（シートを作る元と、後から変わったシートを差し替えるときの控えが

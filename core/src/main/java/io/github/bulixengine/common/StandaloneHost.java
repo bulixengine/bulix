@@ -69,7 +69,7 @@ public final class StandaloneHost implements AutoCloseable {
             // 文書の Window のタイマーをこのビューの登録簿へ（公開の View は onDocument で自分の口に差し替える）
             if (document.root instanceof io.github.bulixengine.core.dom.node.HtmlDocument d) d.window().attach(new WindowTimers(ui.timers()));
             onDocument.accept(document);
-            if (hosted != null) hosted.documentAttached(document);
+            if (hosted != null) hosted.documentAttached(document.dom());
         }
 
         // MOD のビューのフック（7D で消す橋。{@link HostedViews}）。無ければ既定の何もしない動作

@@ -1,9 +1,4 @@
-package io.github.bulixengine.common;
-
-import io.github.bulixengine.core.dom.node.NodeBuild;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.NodeType;
-import io.github.bulixengine.core.dom.node.TagMacro;
+package io.github.bulixengine.core.dom.node;
 
 import java.util.HashMap;
 import java.util.List;
@@ -13,7 +8,8 @@ import java.util.Map;
 /**
  * ホストが登録したカスタムタグ（{@link TagMacro}）を、パース後の DOM の部分木差し替えで素の HTML 要素に展開する。
  * エンジン本体は具体的なタグ名を持たない。マクロは面ごとの文脈の語彙（{@code HostVocabulary#tagMacros}。拡張の
- * {@code ElementSpec#expand} を明示して登録したもの。M6f-5A）が持つ。
+ * {@code ElementSpec#expand} を明示して登録したもの。M6f-5A）が持ち、文書はそれを {@link HtmlDocument#tagMacros} に控えて
+ * {@code innerHTML}・{@code outerHTML} の断片にも使う（M6f-7E。以前は断片の解析をプロセスに 1 つの static の口で差し替えていた）。
  *
  * 以前は HTML 文字列に対する正規表現置換で、パースより前に行われていた。
  * そのため属性値の中の {@code >} や入れ子で壊れ、生成した HTML を再度パースし直していた。
@@ -25,18 +21,16 @@ public final class CustomTagExpander {
 
     private CustomTagExpander() {}
 
-    /** このスレッドの文脈のタグマクロ。 */
-    private static Map<String, TagMacro> table() {
-        Map<String, TagMacro> m = io.github.bulixengine.core.EngineContext.current().host().tagMacros();
-        return m == null ? Map.of() : m;
-    }
-
-    /** 文書全体のカスタムタグを展開する。先に文書内の {@code <template component>}、次にホストのタグマクロ。 */
-    public static void expand(HtmlNode root) {
+    /** 文書全体のカスタムタグを展開する。先に文書内の {@code <template component>}、次にタグマクロ {@code table}。 */
+    public static void expand(HtmlNode root, Map<String, TagMacro> table) {
         if (root == null) return;
         expandComponents(root);
-        Map<String, TagMacro> table = table();
-        if (table.isEmpty()) return;
+        expandMacros(root, table);
+    }
+
+    /** 断片（{@code innerHTML}・{@code outerHTML}）の独自要素をタグマクロ {@code table} で展開する（部品の定義は文書の解析だけが集める）。 */
+    public static void expandMacros(HtmlNode root, Map<String, TagMacro> table) {
+        if (root == null || table == null || table.isEmpty()) return;
         for (int pass = 0; pass < MAX_PASSES; pass++) {
             if (!expandOnce(root, table)) return;
         }

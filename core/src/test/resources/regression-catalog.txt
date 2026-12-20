@@ -513,3 +513,6 @@ M6f-7D | IdleWakeTest#theDocumentWindowTimersWorkWithoutAnEngineSurface | 単体
 M6f-3G | BlocksDemoTest#blocksAreCopiedReorderedAndDeletedByDragging | ブロックの見本で、並べたブロックをパレット（ごみ箱）へ落として消すと、外した要素には dragend が来ない（ブラウザと同じ）ため「持ち上げ中」の記録が残り、次のパレットからの写しのドラッグを move と判じて受けず、ブロックを置けなくなった（実機で見つけた）。消すとき・新しいドラッグを始めるときに記録を捨てる
 M6f-7D | ClientApiScreenRebindTest#listenersWiredAfterOpenSurviveTheScreenBindingTheSamePage | クライアント API の open で開いた頁へ Java でつないだリスナーが、続く画面の init（同じ HTML での結び直し）で頁ごと読み直されて消えた（ブロックの見本をゲームの中で開いて見つけた）。セッションが自分で読んだ HTML を覚え、同じ頁への結び直しは大きさだけを渡す
 M6f-3G | SessionFileDropTest#filesDroppedOnTheWindowReachTheZoneUnderTheMouse | Minecraft の窓へ OS から落としたファイル（Screen#onFilesDrop）が頁へ届かず、ゲームの中では外からのドロップを受けられなかった。画面がマウスの位置で dragenter・dragover・drop をエンジンへ渡す
+M6f-7E | HtmlNodeSerializerTest#showcaseRoundTripsToTheSameMarkup,HtmlNodeSerializerTest#onlyStandardTreeTravels | サーバーの木の直列化が属性を CompoundTag（順を持たない）に入れていて、クライアントで属性の順が変わった（showcase.html の往復で id と class が入れ替わる）
+M6f-7E | HtmlNodeSerializerTest#anElementNamedRootSurvives | サーバーの木の直列化の根の印 "root" が利用者の <root> 要素と重なり、その要素がクライアントで落ちた
+M6f-7E | ServerTreeAdoptionTest#clientIslandsKeepTheirContentAndMoveWhereTheServerPutsThem,ServerOwnershipAndForwardingTest#resyncRebuildsServerTreeAndKeepsClientOwnedIslands | サーバーの木を同じ文書へ写すとき、別の親の下へ移ったクライアント所有の島が外れて中身が消えた

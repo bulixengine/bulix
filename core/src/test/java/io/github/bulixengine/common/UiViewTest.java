@@ -116,12 +116,12 @@ class UiViewTest {
     @Test
     void closeDropsDocumentAndState() {
         EngineView view = load();
-        view.inputState().localInputCache.put("x", "1");
+        view.inputState().lastCommittedValues.put("x", "1");
         view.close();
         assertNull(view.document());
         assertNull(view.scene());
         assertTrue(TestItems.of(view).isEmpty());
         assertFalse(view.renderFrame(null, null, 0L).scene() != null, "閉じたビューには描くフレームが無い");
-        assertTrue(view.inputState().localInputCache.isEmpty());
+        assertTrue(view.inputState().lastCommittedValues.isEmpty());
     }
 }

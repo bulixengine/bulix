@@ -56,6 +56,17 @@ public class HtmlDocument extends HtmlNode implements Document {
         return inlineActionSink;
     }
 
+    /**
+     * この文書の独自要素の展開の規則（{@link CustomTagExpander}。{@code innerHTML}・{@code outerHTML} の断片と、この文書の Window の
+     * {@code DOMParser} が読む）。ビューは自分の拡張の、エンジンの {@code DOMParser} は既定の拡張の規則を結ぶ（M6f-7E。以前は断片の解析を
+     * プロセスに 1 つの static の口で差し替えていた）。
+     */
+    private Map<String, TagMacro> tagMacros = Map.of();
+
+    public Map<String, TagMacro> tagMacros() { return tagMacros; }
+
+    public void tagMacros(Map<String, TagMacro> macros) { this.tagMacros = Map.copyOf(macros); }
+
     /** 文書のスタイルシート（{@code css.StyleSheet}。インライン svg の描画が読む。ノードの型はスタイルシートの型を知らない）。 */
     public volatile Object authorSheet;
 

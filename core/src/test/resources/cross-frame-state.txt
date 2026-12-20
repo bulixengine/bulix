@@ -145,7 +145,7 @@ common/Scene3DWorlds#lastSnapshots | CARRY | 直近にフレームへ渡した 3
 core/dom/ReactiveDomBinder#lastRenderedLists | CARRY | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | CarriedListBindingOracleTest#carriedListsMatchTheListBuiltFromScratch
 common/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -
 common/InputFocus#lastX,lastY | NONE | 入力（ポインタの位置） | - | -
-common/InputSessionState#lastClickNode,lastClickTime,lastCommittedValues,lastEventTime,lastRangeText,lastRatio,lastSentX,lastSentY,lastSubmitTime,lastSubmittedId,lastSubmittedText,localInputCache | NONE | 入力の途中経過（ダブルクリック・ドラッグ・送信の重複の判定）と入力欄の値 | - | -
+common/InputSessionState#lastClickNode,lastClickTime,lastCommittedValues,lastEventTime,lastRangeText,lastRatio,lastSentX,lastSentY | NONE | 入力の途中経過（ダブルクリック・ドラッグの判定）と確定した値 | - | -
 common/SmoothScrolls#lastMs | NONE | なめらかなスクロールの時刻の歩み（動きの状態そのもの） | - | -
 common/TextEditController#lastClickAt,lastClickField,lastClickX,lastClickY | NONE | 入力（ダブルクリックの判定） | - | -
 ui/Mount#last | NONE | 描いた部分木の範囲の端（外からの削除の判定に読む。フレームの作業を飛ばすのに使わない。M6f-6A） | - | -

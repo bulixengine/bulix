@@ -65,6 +65,9 @@ public interface EnginePlatform {
     /** 公式の Markdown の変換（{@link DocumentTransform#markdown()}）。 */
     String markdownToHtml(String markdown);
 
+    /** 拡張 {@code extensions} の独自要素を展開する {@code DOMParser}（{@link BulixEngine#newDOMParser}）。 */
+    io.github.bulixengine.web.DOMParser newDOMParser(List<io.github.bulixengine.extension.Extension> extensions);
+
     /** 公式の 3D 拡張（{@link OfficialExtensions#scene3d}。呼ぶたびに新しいもの）。 */
     io.github.bulixengine.extension.Extension scene3dExtension();
 }

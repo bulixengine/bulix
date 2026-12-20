@@ -513,12 +513,6 @@ public final class EngineView implements AutoCloseable {
         DocumentScripts.load(this, scripts, html, width, height);
     }
 
-    /** パース済みのテンプレートから作った {@link Document} を、指定の大きさ（0 以下なら今の大きさ）でこのビューの文書にする。 */
-    public void loadTemplateDocument(Document parsedDoc, int width, int height) {
-        if (parsedDoc == null) return;
-        installDocument(parsedDoc.root, parsedDoc.authorCss, width > 0 ? width : (rootW > 0 ? rootW : 854), height > 0 ? height : (rootH > 0 ? rootH : 480));
-    }
-
     /** 新しい文書を入れる（前の文書の状態は {@link #close()} で全て捨てる）。 */
     public void installDocument(HtmlNode rootNode, String authorCss, int width, int height) {
         close();
@@ -529,25 +523,7 @@ public final class EngineView implements AutoCloseable {
         startDocument(doc);
     }
 
-    /**
-     * ホストが生きている文書の木を中身ごと差し替えた後で（同じ文書のハンドルのまま。採用と節の状態の持ち越しは呼ぶ側）、スタイルシートと全体を
-     * 組み直す。{@link #close()} しないので、補間の状態・キャンバスの画素・タイマーは残る。文書が無ければ何もしない。
-     */
-    public void reloadDocumentInPlace(String authorCss, int width, int height) {
-        Document doc = document;
-        if (doc == null) return;
-        boolean resized = rootW != width || rootH != height;
-        setRootSize(width, height);
-        if (!Objects.equals(doc.authorCss, authorCss) || doc.sheet == null) {
-            doc.authorCss = authorCss;
-            doc.rebuildSheet(width, height, devicePixelRatio);
-        } else if (resized) { // ビューポートだけが変わったときは CSS を読み直さず、@media の条件だけ評価し直す
-            doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(width, height));
-        }
-        startDocument(doc);
-    }
-
-    /** 入れた（中身を差し替えた）文書を結び、全体を 1 フレーム組む。 */
+    /** 入れた文書を結び、全体を 1 フレーム組む。 */
     private void startDocument(Document doc) {
         interactionState.invalidateAll();
         v3.reset();

@@ -42,6 +42,12 @@ public final class EngineRuntime implements EnginePlatform.Engine {
         }
 
         @Override
+        public io.github.bulixengine.web.DOMParser newDOMParser(List<io.github.bulixengine.extension.Extension> extensions) {
+            var vocabulary = ExtensionInstaller.install(extensions, io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY).vocabulary();
+            return new io.github.bulixengine.core.dom.node.InertDocumentParser(vocabulary.tagMacros());
+        }
+
+        @Override
         public io.github.bulixengine.extension.Extension scene3dExtension() {
             return new Scene3DExtension();
         }

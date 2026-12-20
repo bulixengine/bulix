@@ -21,8 +21,6 @@ import java.util.function.Function;
 @ApiStatus.Internal
 public class UiDocumentCompiler {
 
-    public static final BiFunction<String, String, HtmlNode> INNER_HTML_PARSER = DocumentLoader.INNER_HTML_PARSER;
-
     public UiDocumentCompiler() {}
 
     public static String userAgentCss() {

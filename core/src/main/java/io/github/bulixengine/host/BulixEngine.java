@@ -76,6 +76,16 @@ public final class BulixEngine implements AutoCloseable {
         return new View.Builder(this, "");
     }
 
+    /**
+     * ビューに属さない文書を作る {@code DOMParser}（{@link io.github.bulixengine.web.DOMParser}）。エンジンの既定の拡張
+     * （{@link Builder#extension}）の独自要素を展開する。閉じたエンジンでも作れる（文書はエンジンの資源を使わない）。M6f-7E
+     */
+    public io.github.bulixengine.web.DOMParser newDOMParser() {
+        List<io.github.bulixengine.extension.Extension> extensions = new java.util.ArrayList<>();
+        for (var factory : defaultExtensions) extensions.add(java.util.Objects.requireNonNull(factory.get(), "既定の拡張のファクトリが null を返した"));
+        return platform().newDOMParser(List.copyOf(extensions));
+    }
+
     /** このエンジンの全てのビューが分け合う画素の資源の予算（{@link Builder#resourceBudget}。既定は上限なし）。 */
     public ResourceBudget budget() {
         return impl.budget();

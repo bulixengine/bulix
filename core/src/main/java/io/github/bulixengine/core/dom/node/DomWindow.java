@@ -321,6 +321,11 @@ public final class DomWindow implements Window, ListenerTarget {
     }
 
     @Override
+    public io.github.bulixengine.web.DOMParser newDOMParser() {
+        return new InertDocumentParser(document.tagMacros());
+    }
+
+    @Override
     public Blob newBlob() {
         return CoreBlob.create(List.of(), null);
     }

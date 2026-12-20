@@ -126,6 +126,8 @@ DOMException#SYNTAX_ERR | DOMException.SYNTAX_ERR | DOMException.SYNTAX_ERR | = 
 DOMException#WRONG_DOCUMENT_ERR | DOMException.WRONG_DOCUMENT_ERR | DOMException.WRONG_DOCUMENT_ERR | = 4 | IdlConstantsTest | -
 DOMException#getCode() | DOMException.code | dOMException.code | → unsigned short | DomValueContractTest | -
 DOMException#getName() | DOMException.name | dOMException.name | → DOMString | ConstructedStyleSheetTest | -
+DOMParser | interface DOMParser | x instanceof DOMParser | Java の型がある | DomParserContractTest | -
+DOMParser#parseFromString(String,String) | DOMParser.parseFromString() | parser.parseFromString(string, type) | → Document | DomParserContractTest | DOMParserSupportedType は文字列で、text/html だけを受ける（XML の型は NotSupportedError。エンジンは XML の解析器を持たない）
 DOMRect | interface DOMRectReadOnly | x instanceof DOMRect | Java の型がある | DomValueContractTest | DOMRectReadOnly にあたる不変の値の類（可変の DOMRect・DOMRectInit・fromRect は持たない。等しさは 4 つの値）
 DOMRect#<init>() | new DOMRect() | new DOMRect() | 新しい DOMRect | DomValueContractTest | -
 DOMRect#<init>(double,double,double,double) | new DOMRect() | new DOMRect(x, x2, x22, x222) | 新しい DOMRect | DomValueContractTest | -
@@ -816,6 +818,7 @@ Window#newBlob(List,BlobPropertyBag) | new Blob() | new Blob(parts, options) | �
 Window#newCSSStyleSheet() | new CSSStyleSheet() | new CSSStyleSheet() | 新しい CSSStyleSheet（この Window の文書に属する） | ConstructedStyleSheetTest | IDL のコンストラクター new CSSStyleSheet() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；CSSStyleSheetInit（baseURL・media・disabled）は取らない
 Window#newCustomEvent(String) | new CustomEvent() | new CustomEvent(s) | 新しい CustomEvent（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new CustomEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
 Window#newCustomEvent(String,CustomEventInit) | new CustomEvent() | new CustomEvent(s, init) | 新しい CustomEvent（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new CustomEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
+Window#newDOMParser() | new DOMParser() | new DOMParser() | 新しい DOMParser（この Window のビューの拡張で独自要素を展開する） | DomParserContractTest | IDL のコンストラクター new DOMParser() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）
 Window#newDataTransfer() | new DataTransfer() | new DataTransfer() | 新しい DataTransfer（この Window の文書に属する） | DragAndDropChromeParityTest | IDL のコンストラクター new DataTransfer() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）
 Window#newDragEvent(String) | new DragEvent() | new DragEvent(type) | 新しい DragEvent（この Window の文書に属する） | DragAndDropContractTest | IDL のコンストラクター new DragEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数は多重定義で表す
 Window#newDragEvent(String,DragEventInit) | new DragEvent() | new DragEvent(type, init) | 新しい DragEvent（この Window の文書に属する） | DragAndDropContractTest | IDL のコンストラクター new DragEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数は多重定義で表す

@@ -9,9 +9,15 @@ import java.util.function.BiFunction;
 public class DomUtils {
 
     /**
-     * UIParserへの依存を切り離すためのフック。引数は (HTML, 文脈の要素のタグ)。
+     * {@code html} を文脈の要素 {@code contextTag} の断片として読み（{@code innerHTML}・{@code outerHTML}）、{@code owner} の文書の独自要素
+     * （{@link HtmlDocument#tagMacros}）を展開する。以前はプロセスに 1 つの static の口で、MOD の起動が展開する解析器を結んでいた（M6f-7E）。
      */
-    public static volatile BiFunction<String, String, HtmlNode> innerHtmlParser = null;
+    static HtmlNode parseFragment(HtmlNode owner, String html, String contextTag) {
+        HtmlNode root = NodeServices.get().parseFragment(html, contextTag);
+        HtmlDocument doc = owner instanceof HtmlDocument d ? d : owner.getOwnerDocument() instanceof HtmlDocument d ? d : null;
+        if (doc != null) CustomTagExpander.expandMacros(root, doc.tagMacros());
+        return root;
+    }
 
     /**
      * 書き換えても再スタイルだけで済む属性か（{@code style}・{@code class}・{@code hidden}。カスケードの入力にしかならず、箱の木の形を変えない）。
@@ -73,7 +79,7 @@ public class DomUtils {
         // template の中身は要素の子ではなく content の子
         HtmlNode container = target instanceof HtmlElement el && el.isTemplateElement() ? el.getContent() : target;
         if (container == null) return;
-        HtmlNode parsedRoot = html == null || html.trim().isEmpty() || innerHtmlParser == null ? null : innerHtmlParser.apply(html, target.tag);
+        HtmlNode parsedRoot = html == null || html.trim().isEmpty() ? null : parseFragment(target, html, target.tag);
         if (parsedRoot != null) TreeOps.ensureDepth(container, parsedRoot.children); // 断るなら今の子を残す（M6a-6）
         NodeBuild.clearChildren(container);
         if (parsedRoot != null) {
