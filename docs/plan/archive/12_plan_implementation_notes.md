@@ -903,7 +903,7 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **残る危険**　GPU の自動の選択は面を作る所までで、面の上に描画器を作れないときは CPU へ戻らない（以前は描画器ごと作り直していた）。Wayland の出し直しは前のテクスチャが生きている間だけ（寸法の変化の直後に描画器が描き直すので今は届く）。
 - **検証**　`PlatformContractTest`・`GpuBackendsTest`（面の寸法・描画器を作れないときの後始末）・`OfficialModulesUsePublicFacesTest`（負の見本 4 件）・`DesktopVideoPlaybackTest`、台帳の `platform` 41 行、`ApiSignatureTest`（`-Papi.update`。消えたのは移した型だけ）、`ArchitectureHealthTest`・番人の表のパスの付け替え。
 
-<a id="m6a-6"></a>
+<a id="m6f-7b"></a>
 
 #### M6f-7B　MOD の画面のための公開の口（2026-12-20 完了）
 
@@ -912,6 +912,19 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **描画先ごとに前に描いたものを持つ**　描き直しの要否（同じフレーム・同じ時刻・同じ除外・外の事情の描き直し）はビューの描画器 1 つの欄だった。追加の出力も同じ判断をするよう `StandaloneHost.DrawTarget` に分け、外の事情の描き直しは真偽の印を消費する形から回数を比べる形にした（描画先ごとに見た回数を覚える。ビューに閉じた数で、プロセスの共有ではない）。書体の差し替えも回数で数え、見ていない描画先は `RenderBackend#invalidate` で全面を描き直す。
 - **ホストのテクスチャの同期**　描き手が返したテクスチャの同期は、描画の側がそのテクスチャを貼る直前に GPU の受け口（`GpuSink#waitForHost` → `GpuSurface#waitForHost`。GL は `glWaitSync`）で待つ。そのフレームだけで、同期を覚えない。
 - **検証**　`ViewRenderHiddenTest`（3）・`ViewOutputTest`（4）・`ExtensionRenderersGpuTest`（同期を待ってから描画の命令。記録の装置）・`SharedContextBackendTest`（実際の GL で、公開の `View` と追加の出力をホストの文脈で `render` 直後に読む）・既存の `ExcludedNodesTest`・`HostContentTest` を節の番号で書き直し、MOD の `SurfaceStyleTest` に印の要素の集め方を足した。
+
+<a id="m6f-7c"></a>
+
+#### M6f-7C　MOD の画面のセッションを View にする（2026-12-20 完了）
+
+- **論理と描画の口の向き**　公開の `View` は `resize` を描画の側の口にし、`load` を次の `stepLogic` で効かせる。MOD は論理の側の作業（サーバーの文書の取り込み・画面の初期化）の中で大きさを変え、読み込んだ直後に文書を読んでいた。セッションが大きさを預かって次のフレームの始めに渡し、文書が届いたかを自分で持つ形にした（空の初期文書を返さない）。論理の列が忙しいときの問い合わせ（`answer`）は値の代わりに変更を `post` する。
+- **描き直しの知らせ**　内部の `EngineView` の頃はホストが毎フレーム組み直しを頼んでいたので、黙った書き換えが隠れていた。`View#render` は同じフレームなら描かないので、3 つが表に出た: (1) テンプレート変数の文字の書き換え（`NodeBuild#writeText`）が変更台帳に載らない → `setData` と同じ変異に、(2) HUD の照準の先の器の中身を `NodeBuild` で差し替えていた → 公開の `replaceChildren` に、(3) 時刻で動く `mc-scene`・`mc-entity` → MOD の `LiveHostContent` が `invalidate().paint(handle)`。どれも頭の無い試験は DOM を見て通っていたので、試験は描いた画素で見る形に直した。
+- **環境の値の文脈**　`LocalEnvironment` の値の元と登録は `EngineContext.current()` に書く。ビューの論理の側（ビューの文脈）から呼ぶと global に届かず、ゲームのスレッドの HUD が 2 つの値しか見なかった。MOD は global の文脈で登録・読み出しする（7D で環境の値ごと公開の口へ）。
+- **前からの欠陥**　M9-3B で `mc-scene` の属性の写しを MOD へ移したとき `auto-rotate` しか読まなくなり、見本の頁（`data-auto-rotate`）の場面が回っていなかった。`cloneNode()` は DOM の作法どおり浅いので HUD のテンプレートの写しが空になっていた（`cloneNode(true)` に）。
+- **ゲームの中の確かめ方**　`runClient` を `--quickPlaySingleplayer` で起こし、窓を `PrintWindow` で写し、入力は窓への `PostMessage`（`WM_CHAR`・`WM_MOUSEWHEEL`・ドラッグは押下と移動の列）。デスクトップの入力欄は高さ 14 px で、1 px 下を押して「入力できない」と見誤った（頭の無い試験で矩形を測って分かった）。IME は `PostMessage` で変換を起こせないので未実行。
+- **検証**　`:mod:test` 427・`:mod:runGameTestServer` 5・`:core:test` 全件・`costGate`・`memoryAndLatencyGate`。新しい試験は `SessionViewSmokeTest`・`HudTemplateTest`・`LiveHostContentTest`・`FrameSnapshotTest#theSameCommittedFrameIsOneSnapshotUntilTheNextCommit`・`LocalVariablesRedrawTest`。回帰カタログに 4 行。
+
+<a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査
 
