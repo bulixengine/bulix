@@ -1,10 +1,14 @@
 package io.github.bulixengine.api.ui.style;
 
-import io.github.bulixengine.api.ui.Prop;
-import io.github.bulixengine.api.ui.State;
+import io.github.bulixengine.ui.Prop;
+import io.github.bulixengine.ui.Signal;
+import io.github.bulixengine.ui.Signals;
+import io.github.bulixengine.ui.UI;
 import io.github.bulixengine.api.ui.style.Keyword.None;
 import org.jetbrains.annotations.ApiStatus;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -67,16 +71,19 @@ public final class Css extends OtherProperties {
     // ---- 要素ごとのインライン
 
     /**
-     * 要素のインラインスタイル。状態に結んだ宣言（{@code width(percent.map(Length::pct))} など）は値が変わるたびに書き換える。
+     * 要素のインラインスタイル。状態に結んだ宣言（{@code width(computed(percent, Length::pct))} など）は値が変わるたびに書き換える。
      * 繰り返し使う見た目は {@link StyleClass} に、本当に要素ごとに違う値だけをここに書く。
      */
     public static Prop inline(Declaration... declarations) {
-        return Prop.bound((el, signal) -> {
-            for (Declaration d : declarations) {
-                el.getStyle().setProperty(d.property(), d.currentCss());
-                State<? extends CssValue> s = d.dynamicValue();
-                if (s != null) s.onChange(v -> el.getStyle().setProperty(d.property(), v.css()), signal);
-            }
+        List<Declaration> all = List.of(declarations);
+        List<Signal<?>> dynamic = new ArrayList<>();
+        for (Declaration d : all) if (d.dynamicValue() != null) dynamic.add(d.dynamicValue());
+        if (dynamic.isEmpty()) return el -> all.forEach(d -> el.getStyle().setProperty(d.property(), d.currentCss()));
+        // 動的な宣言の今の値の並び（どれかが変わったら全体を書き直す。値は宣言の数だけで、文書の大きさに比例しない）
+        Signal<List<String>> current = Signals.computed(() -> all.stream().map(Declaration::currentCss).toList(),
+                dynamic.toArray(Signal<?>[]::new));
+        return UI.bind(current, (el, css) -> {
+            for (int i = 0; i < all.size(); i++) el.getStyle().setProperty(all.get(i).property(), css.get(i));
         });
     }
 }

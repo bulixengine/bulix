@@ -118,11 +118,11 @@ DOMRect#getX() | DOMRect.x | dOMRect.x | → double | ElementGeometryAndDatasetT
 DOMRect#getY() | DOMRect.y | dOMRect.y | → double | ElementGeometryAndDatasetTest | -
 DOMTokenList | interface DOMTokenList | x instanceof DOMTokenList | Java の型がある | InputBacklogTest | -
 DOMTokenList#add(String[]) | DOMTokenList.add() | dOMTokenList.add(...s) | → undefined | PipelineProfilingTest | 可変長の引数（IDL の ...）は Java の可変長引数
-DOMTokenList#contains(String) | DOMTokenList.contains() | dOMTokenList.contains(s) | → boolean | ReactUiTest | -
+DOMTokenList#contains(String) | DOMTokenList.contains() | dOMTokenList.contains(s) | → boolean | UiTest | -
 DOMTokenList#getLength() | DOMTokenList.length | dOMTokenList.length | → long | WptDomBehaviorTest | -
 DOMTokenList#getValue() | DOMTokenList.value | dOMTokenList.value | → DOMString | DomMemberCoverageTest | -
 DOMTokenList#item(int) | DOMTokenList.item() | dOMTokenList.item(n) | → DOMString | DomMemberCoverageTest | -
-DOMTokenList#remove(String[]) | DOMTokenList.remove() | dOMTokenList.remove(...s) | → undefined | ReactUiTest | 可変長の引数（IDL の ...）は Java の可変長引数
+DOMTokenList#remove(String[]) | DOMTokenList.remove() | dOMTokenList.remove(...s) | → undefined | UiTest | 可変長の引数（IDL の ...）は Java の可変長引数
 DOMTokenList#replace(String,String) | DOMTokenList.replace() | dOMTokenList.replace(s, s2) | → boolean | WptDomBehaviorTest | -
 DOMTokenList#setValue(String) | DOMTokenList.value | dOMTokenList.value = v | 次の読み出しが書いた値を返す | DomMemberCoverageTest | -
 DOMTokenList#toggle(String) | DOMTokenList.toggle() | dOMTokenList.toggle(s) | → boolean | InputBacklogTest | 省略できる引数・共用体の引数は多重定義で表す
@@ -155,7 +155,7 @@ Element#getAttribute(String) | Element.getAttribute() | element.getAttribute(s) 
 Element#getAttributeNames() | Element.getAttributeNames() | element.getAttributeNames() | → sequence<DOMString> | DomMemberCoverageTest | sequence・FrozenArray は変更できない List
 Element#getBoundingClientRect() | Element.getBoundingClientRect() | element.getBoundingClientRect() | → DOMRect | ElementGeometryAndDatasetTest | -
 Element#getClassList() | Element.classList | element.classList | → DOMTokenList | InputBacklogTest | -
-Element#getClassName() | Element.className | element.className | → DOMString | ReactUiTest | -
+Element#getClassName() | Element.className | element.className | → DOMString | UiTest | -
 Element#getClientHeight() | Element.clientHeight | element.clientHeight | → long | BenchScenariosTest | -
 Element#getClientLeft() | Element.clientLeft | element.clientLeft | → long | CssomViewTest | -
 Element#getClientRects() | Element.getClientRects() | element.getClientRects() | → sequence<DOMRect> | CssomViewTest | sequence・FrozenArray は変更できない List

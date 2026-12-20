@@ -1,7 +1,7 @@
 # 公開 API の公開範囲と移行先の台帳（計画書 PUBLIC_API_DESIGN の M6f-1。PublicApiMigrationTest が検査する）。
 # 形式: 型（io.github.bulixengine. を除く。入れ子は $）または 型#メンバー | 面 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
 # - 公開の最上位の型は全て行を持つ（未分類 0）。入れ子の型とメンバーは外側の行に従い、移す先が違うものだけ行を足す。
-# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-4 は 4A〈フレームの写しと分離した駆動〉・4B〈入力と編集の状態・フレームの要求〉・4C〈診断と GPU の装置の共有〉に、M6f-5 は 5A〈拡張の登録と寿命〉・5B〈独自構文と資源の解決〉・5C〈採寸と描画・公式の 3D 拡張〉に分けた。M6f-2・M6f-3A・M6f-3C・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B・M6f-5C は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
+# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-4 は 4A〈フレームの写しと分離した駆動〉・4B〈入力と編集の状態・フレームの要求〉・4C〈診断と GPU の装置の共有〉に、M6f-5 は 5A〈拡張の登録と寿命〉・5B〈独自構文と資源の解決〉・5C〈採寸と描画・公式の 3D 拡張〉に、M6f-6 は 6A〈Signals・Java UI・Mount の寿命〉・6B〈型付き CSS〉に分けた。M6f-2・M6f-3A・M6f-3C・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B・M6f-5C・M6f-6A は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
 # - 利用例の試験は、コンパイルしたクラスがその型（メンバーの行ならそのメンバー）を参照する試験。段で型を移すときはこの試験も移す。
 # - 実装を動かすだけで行や面を変えない。型を面のパッケージへ移したら行の鍵を新しい名前にし、旧い入口は同じ段で消す。
 host.BulixEngine | host | M6f-2 | 済み（M6f-2）: host の BulixEngine。builder() の作業スレッド・総予算・動画の復号の口をエンジンが持ち、createView() でビューを作る。html(html).build() はビューを閉じると専用のエンジンも閉じる。GPU のビューはエンジンが持つ 1 つの装置を分け合い、エンジンは子のビューを閉じた後に装置を壊す（M6f-4C） | ViewOwnershipTest
@@ -148,36 +148,37 @@ testing.UiCase | testing | M6f-4B | 済み（M6f-4B）: testing の場面（Buli
 testing.UiDiff | testing | M6f-4B | 済み（M6f-4B）: testing の差分（層は view.frames() の FrameSnapshot から） | UiDiffTest
 testing.UiReport | testing | M6f-4B | 済み（M6f-4B）: testing の報告 | UiReportTest
 testing.UiSweep | testing | M6f-4B | 済み（M6f-4B）: testing の掃引 | UiSweepTest
-api.ui.Prop | ui | M6f-6 | ui の属性とイベントの関数（className・htmlFor・onClick・key・ref にそろえる。イベントは DOM の Event を渡す） | ReactUiTest
-api.ui.RecordState | ui | M6f-6 | 削除: ui の signal/computed に寄せる（record の欄ごとの購読は computed で表す） | RecordStateTest
-api.ui.Ref | ui | M6f-6 | ui の ref | ReactUiTest
-api.ui.State | ui | M6f-6 | ui の signal/computed/effect/batch と get/set/update（watch・each・derive を移す。暗黙の可変の static と ThreadLocal を足さない） | StateDerivationTest
-api.ui.UI | ui | M6f-6 | ui の div・Fragment・render(vnode, container)。別名と過剰な多重定義を整理し、render は AutoCloseable の Mount を返す | SubscriptionLifetimeTest
-api.ui.VElement | ui | M6f-6 | ui の VNode の実装（公開の型は VNode と Fragment に絞る） | SubscriptionLifetimeTest
-api.ui.VFragment | ui | M6f-6 | ui の Fragment | ReactUiTest
-api.ui.VNode | ui | M6f-6 | ui の VNode | NoHtmlSiteTest
-api.ui.VText | ui | M6f-6 | ui の text(…)（Text の再利用を含む） | ReactUiTest
-api.ui.style.BorderProperties | ui | M6f-6 | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
-api.ui.style.BoxProperties | ui | M6f-6 | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
-api.ui.style.Color | ui | M6f-6 | ui の型付き CSS の値（色） | TypedStyleTest
-api.ui.style.Css | ui | M6f-6 | ui の型付き CSS の入口（文字列でも同じ CSS のパーサーを通す） | TypedCssCoverageTest
-api.ui.style.CssValue | ui | M6f-6 | ui の型付き CSS の値の上位 | TypedCssCoverageTest
-api.ui.style.CssValue#css | ui | M6f-6 | ui の型付き CSS の直列化（@ApiStatus.Internal）。文字列の CSS と同じパーサーへ渡す口として公開の契約にするか、型の生成で internal へ下げる | TypedStyleTest
-api.ui.style.Declaration | ui | M6f-6 | ui の型付き CSS の宣言 | TypedCssCoverageTest
-api.ui.style.FlexGridProperties | ui | M6f-6 | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
-api.ui.style.Keyword | ui | M6f-6 | ui の型付き CSS のキーワード（PropertySpec からプロパティごとの許容値を生成） | TypedCssCoverageTest
-api.ui.style.Length | ui | M6f-6 | ui の型付き CSS の値（長さ） | TypedStyleTest
-api.ui.style.Modifier | ui | M6f-6 | 削除: 複合セレクタと cssClass に移す | TypedStyleTest
-api.ui.style.OtherProperties | ui | M6f-6 | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
-api.ui.style.Raw | ui | M6f-6 | ui の型付き CSS の生の値（開発時に診断する） | TypedStyleTest
-api.ui.style.StyleClass | ui | M6f-6 | ui の cssClass（クラスと複合セレクタ） | TypedStyleTest
-api.ui.style.TextProperties | ui | M6f-6 | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
-api.ui.style.Theme | ui | M6f-6 | 削除: カスタムプロパティとクラスに移す | TypedStyleTest
-api.ui.style.Time | ui | M6f-6 | ui の型付き CSS の値（時間） | TypedStyleTest
-api.ui.style.Token | ui | M6f-6 | 削除: カスタムプロパティに移す | TypedStyleTest
-api.ui.style.Value | ui | M6f-6 | ui の型付き CSS の値の型の引数 | TypedStyleTest
-api.ui.style.Variant | ui | M6f-6 | 削除: 複合セレクタと cssClass に移す | TypedStyleTest
-api.ui.style.VisualProperties | ui | M6f-6 | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
+ui.Batch | ui | M6f-6A | 済み（M6f-6A）: ui のまとめた変更（Signals.batch の中で set・update。効果は最も外の batch の終わりに 1 回ずつ。入れ子は同じ Batch を渡す。プロセスに 1 つの状態を持たない） | SignalsTest
+ui.Effect | ui | M6f-6A | 済み（M6f-6A）: ui の効果（Signals.effect。作るとすぐ 1 回、依存の変化ごとに 1 回。close で購読を外す。UI の中の効果は Mount が持つ） | SignalsTest
+ui.Mount | ui | M6f-6A | 済み（M6f-6A）: ui の描いた部分木と購読の持ち主（UI.render が返す AutoCloseable。同じ親への render・close はその場で、外からの削除は MutationObserver で checkpoint に、文書の終わりは前の Window の pagehide で外す。UI は host を参照しない） | SubscriptionLifetimeTest
+ui.Prop | ui | M6f-6A | 済み（M6f-6A）: ui の要素への指定（旧 api.ui.Prop。値に結ぶ指定は UI.bind が作り、購読は描いた Mount が持つ。範囲の外で掛けると IllegalStateException。Prop.bound と AbortSignal の範囲は消した） | UiTest
+ui.Ref | ui | M6f-6A | 済み（M6f-6A）: ui の ref の入れ物（旧 api.ui.Ref。Consumer なので UI.ref へそのまま渡す。別名 current・create・of・asOptional を消した） | UiTest
+ui.Signal | ui | M6f-6A | 済み（M6f-6A）: ui の読める値（sealed。書ける値と導いた値の 2 種類。旧 api.ui.State の読み口。依存は引数で渡し、導いた値は購読者がいる間だけ元を購読する） | SignalsTest
+ui.Signals | ui | M6f-6A | 済み（M6f-6A）: ui の signal・computed・effect・batch（旧 State.of・map・derive・combine・onChange を移した。lens と RecordState は消した。暗黙の可変の static と ThreadLocal を持たない） | SignalsTest
+ui.UI | ui | M6f-6A | 済み（M6f-6A）: ui の要素の関数・fragment・text・dynamic（条件と key の繰り返し）・id・className・htmlFor・attr・style・bind・key・ref・on*・render(vnode, container)。別名（h・cls・cx・sx・mainTag・when・show・hidden・watch・each・map・mount）と DOM の検索（$・$$・byId・classList）・命令の結び（bindText・bindValue・on(target, …)・targetValue）を消した | UiTest
+ui.VNode | ui | M6f-6A | 済み（M6f-6A）: ui の描く前の部分木（sealed で公開のメンバーを持たない。旧 VElement・VFragment・VText は内部の実装へ下げた） | SubscriptionLifetimeTest
+ui.WritableSignal | ui | M6f-6A | 済み（M6f-6A）: ui の書ける値（get・set・update。同じ値では知らせない） | SignalsTest
+api.ui.style.BorderProperties | ui | M6f-6B | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
+api.ui.style.BoxProperties | ui | M6f-6B | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
+api.ui.style.Color | ui | M6f-6B | ui の型付き CSS の値（色） | TypedStyleTest
+api.ui.style.Css | ui | M6f-6B | ui の型付き CSS の入口（文字列でも同じ CSS のパーサーを通す） | TypedCssCoverageTest
+api.ui.style.CssValue | ui | M6f-6B | ui の型付き CSS の値の上位 | TypedCssCoverageTest
+api.ui.style.CssValue#css | ui | M6f-6B | ui の型付き CSS の直列化（@ApiStatus.Internal）。文字列の CSS と同じパーサーへ渡す口として公開の契約にするか、型の生成で internal へ下げる | TypedStyleTest
+api.ui.style.Declaration | ui | M6f-6B | ui の型付き CSS の宣言 | TypedCssCoverageTest
+api.ui.style.FlexGridProperties | ui | M6f-6B | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
+api.ui.style.Keyword | ui | M6f-6B | ui の型付き CSS のキーワード（PropertySpec からプロパティごとの許容値を生成） | TypedCssCoverageTest
+api.ui.style.Length | ui | M6f-6B | ui の型付き CSS の値（長さ） | TypedStyleTest
+api.ui.style.Modifier | ui | M6f-6B | 削除: 複合セレクタと cssClass に移す | TypedStyleTest
+api.ui.style.OtherProperties | ui | M6f-6B | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
+api.ui.style.Raw | ui | M6f-6B | ui の型付き CSS の生の値（開発時に診断する） | TypedStyleTest
+api.ui.style.StyleClass | ui | M6f-6B | ui の cssClass（クラスと複合セレクタ） | TypedStyleTest
+api.ui.style.TextProperties | ui | M6f-6B | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
+api.ui.style.Theme | ui | M6f-6B | 削除: カスタムプロパティとクラスに移す | TypedStyleTest
+api.ui.style.Time | ui | M6f-6B | ui の型付き CSS の値（時間） | TypedStyleTest
+api.ui.style.Token | ui | M6f-6B | 削除: カスタムプロパティに移す | TypedStyleTest
+api.ui.style.Value | ui | M6f-6B | ui の型付き CSS の値の型の引数 | TypedStyleTest
+api.ui.style.Variant | ui | M6f-6B | 削除: 複合セレクタと cssClass に移す | TypedStyleTest
+api.ui.style.VisualProperties | ui | M6f-6B | 削除: 型付き CSS の 6 段の継承を解き、PropertySpec からプロパティごとの型と許容値を生成する | TypedCssCoverageTest
 inspect.Inspector | inspect | M6f-4C | 済み（M6f-4C）: inspect の診断の口 Inspector.of(view)（要素の規則と勝った宣言・箱・包含ブロック・断片・層、ビューごとの段の時間、組み直した量、資源。求めたときだけ動く） | InspectorTest
 inspect.InspectableView | internal | M6f-7 | internal の起動用の橋（Inspector.of が実装のビューから診断を引く口。公開の型は実装のパッケージを参照しないので inspect に置く）。明示の JPMS で出さないパッケージへ移す | InspectorTest
 inspect.ElementReport | inspect | M6f-4C | 済み（M6f-4C）: inspect の要素の診断（選択子・border box・四辺・包含ブロック・断片・掛かった組・勝った宣言・層） | InspectorTest

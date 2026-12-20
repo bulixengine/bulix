@@ -137,7 +137,7 @@ class TypedCssCoverageTest {
         for (; c != Object.class; c = c.getSuperclass()) chain.add(c.getSimpleName() + ".java");
         assertEquals(generated.stream().filter(n -> n.endsWith("Properties.java")).sorted().toList(),
                 chain.stream().sorted().toList(), "Css が全ての群を継承していること");
-        // 今の 6 段の継承の順を型で固定する（M6f-1 の台帳の利用例。M6f-6 でプロパティごとの型の生成に替えるとき、この試験も移す）
+        // 今の 6 段の継承の順を型で固定する（M6f-1 の台帳の利用例。M6f-6B でプロパティごとの型の生成に替えるとき、この試験も移す）
         List<Class<?>> types = new ArrayList<>();
         for (Class<?> t = Css.class.getSuperclass(); t != Object.class; t = t.getSuperclass()) types.add(t);
         assertEquals(List.of(OtherProperties.class, TextProperties.class, FlexGridProperties.class, VisualProperties.class,

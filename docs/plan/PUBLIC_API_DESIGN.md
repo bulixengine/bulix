@@ -2,7 +2,7 @@
 
 2026-12-19　[本編の決定 DQ](ENGINE_REARCHITECTURE_PLAN.md#m6f) の実装契約。以下の型とコードは実装後の目標。進捗は [本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#roadmap)、公開条件は [§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga) だけで管理する。
 
-[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3) ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6) ｜ [7 配布候補](#m6f-7) ｜ [8 互換性](#m6f-8)
+[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3) ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7) ｜ [8 互換性](#m6f-8)
 
 **利用例**　同じエンジン上で、通常の HTML と、ホストの独自要素を含む文書を開く。下例は呼び手が論理処理と描画を駆動する方式。時刻は両面で同じ単調時計のミリ秒を渡す。
 
@@ -70,7 +70,7 @@ M6a-4 でルート名を `io.github.bulixengine` に変えた直後に着手す�
 - **実行順**　論理の実行列は `LogicLoop` の 1 本。既定は呼び手方式、`View.Builder#workerThread` でビューが持つスレッド。`post(window -> …)` はどのスレッドからでもよく、入れた順に動き、`CompletableFuture` で終わり・失敗を返す。DOM（`window`・`document`・タイマー・`scene3d`）は論理の側（`LogicLoop#mayTouchLogic`）、装置（`frame`・`pixels`・`writePng`・`texture`・`resize`・`close`）は描画の側だけで、違反は `IllegalStateException`。手動の時計は論理の側の順で進める（先に入れた入力は前のフレームの時刻に起きる）。
 - **終了**　`close` は何度呼んでもよい。閉じた後は寿命の通知・`post` の仕事（取り消して返す）・頼みのフレーム（タイマー・rAF・観測者）・入力を動かさない。
 - **試験**　`ViewOwnershipTest`（エンジンの池・子のビューを先に閉じる・二重解放 0・専用のエンジン・文書の世代・呼び手とワーカーのイベントの順と時刻の一致・スレッドの条件・終了後の通知 0・実行列の順と失敗）。`SurfaceContextIsolationTest` は公開 API の同じエンジンの 2 つのビューで、翻訳・資源・画像・`@font-face` が同じ名前で違う組を交互・再読込・終了・2 本のスレッドで確かめ、書き換えた書体のファイルの版を見る（Windows は写したファイルを書き換えられないので Linux の CI で見る）。
-- **残り**　ビューの間で GPU の装置を分け合うこと（今は各ビューの描画器が自分の装置を持ち、閉じるときに解放する）は [M6f-4C](#m6f-4c)。MOD の台帳の M6f-2 の 7 行（`EngineView`・`LogicLoop`・`ViewHost`・`EngineContext`・`Ownership`・`Clock`・`LayoutTaskPool`）は移行先を用意し、MOD のセッションを移す [M6f-7](#m6f-7) の行にした。`Document#getLifetimeSignal` の削除は利用者（`ui` の `Mounts`・`Prop`・`VNode`）と一緒に [M6f-6](#m6f-6)。`EnginePlatform` を出さないパッケージへ移すのは明示の JPMS と一緒に [M6f-7](#m6f-7)。
+- **残り**　ビューの間で GPU の装置を分け合うこと（今は各ビューの描画器が自分の装置を持ち、閉じるときに解放する）は [M6f-4C](#m6f-4c)。MOD の台帳の M6f-2 の 7 行（`EngineView`・`LogicLoop`・`ViewHost`・`EngineContext`・`Ownership`・`Clock`・`LayoutTaskPool`）は移行先を用意し、MOD のセッションを移す [M6f-7](#m6f-7) の行にした。`Document#getLifetimeSignal` の削除は M6f-3A で済み、文書の終わりは Window の `pagehide` で知らせる（Java UI の Mount は [M6f-6A](#m6f-6a) でそこで閉じる）。`EnginePlatform` を出さないパッケージへ移すのは明示の JPMS と一緒に [M6f-7](#m6f-7)。
 
 <a id="m6f-3"></a>
 
@@ -365,6 +365,31 @@ var mount = render(
 - 型付き CSS の 6 段の継承を解消し、`PropertySpec` からプロパティごとの型と許容値を生成する。`Token/Theme/Modifier/StyleClass` はカスタムプロパティ、クラス、複合セレクタ、`cssClass` に移す。文字列でも同じ CSS パーサーを通す。開発時に同名異定義、同詳細度の競合、未定義・未使用、`!important`、生の値を診断する。作者 CSS の有効な宣言は診断だけで棄却しない。
 
 **完了条件**　UI を `web` だけに依存するサンプルで検査する。`SubscriptionLifetimeTest` を拡張し、タブ切替 100 回、同じ親への再描画、削除・再挿入、文書交換で通知の重複 0、購読数と保持ヒープが初回の定常範囲に戻ることを確認する。型付き・文字列・外部シートで同じ算出値を得る。
+
+**分け方（2026-12-20）**　次の 2 段を [6A](#m6f-6a) → [6B](#m6f-6b) の順に行う。完了条件のうち、`web` だけに依存するサンプルと切替・再描画・削除と再挿入・文書交換の寿命は 6A、型付き・文字列・外部シートの算出値の一致は 6B で確かめる。
+
+| 段 | 内容 |
+|---|---|
+| [6A](#m6f-6a) | 上の 1〜3 項目。`signal`・`computed`・`effect`・`batch`、`ui` の要素の関数と `render`・`Mount`、別名と旧 `api.ui` の 10 型の削除 |
+| [6B](#m6f-6b) | 上の 4 項目目。プロパティごとの型の生成、`Token`・`Theme`・`Modifier`・`Variant`・`StyleClass` と 6 段の継承の削除、診断。`api.ui.style` を `ui` の下へ移す |
+
+<a id="m6f-6a"></a>
+
+### M6f-6A　Signals・Java UI・Mount の寿命
+
+**完了（2026-12-20）**
+- **型**　新しい面のパッケージ `io.github.bulixengine.ui`（`web` だけに依存）に 10 型: `Signal`（sealed。書ける値と導いた値の 2 種類）・`WritableSignal`（`get`・`set`・`update`。同じ値では知らせない）・`Signals`（`signal`・`computed`〈元 1・2 つは関数、それ以上は `Supplier` と元の列〉・`effect`・`batch`）・`Effect`・`Batch`・`UI`・`VNode`（sealed で公開のメンバー無し）・`Prop`・`Ref`・`Mount`。旧 `api.ui` の 10 型（`State`・`RecordState`・`UI`・`Mounts`・`Prop`・`Ref`・`VNode`・`VElement`・`VFragment`・`VText`）と別名（`h`・`cls`・`cx`・`sx`・`mainTag`・`when`・`show`・`watch`・`each`・`map`・`mount`・`$`・`$$`・`byId`・`bindText`・`bindValue`・`lens` ほか）を消した。
+- **値の伝わり方**　変更は印を付けて回り（導いた値は古いと覚えるだけ）、読むときに版を比べて計算し直す。導いた値は購読者がいる間だけ元を購読し、購読者の無い値は読むたびに元の版を見る。菱形の依存でも効果は 1 回の変化（1 つの `batch`）で 1 回だけ動き、値が変わらない導出の先の効果は動かない。`batch` は明示の取引の物（`Batch`）で、プロセスに 1 つの状態を持たない（入れ子は同じ `Batch` を渡す）。効果が自分の依存へ書いた分は続けて動かし、100 回を超えたら止めて例外にする。循環した導出は例外。1 つの効果の失敗は他の効果を止めない（最初の例外へ残りを抑止で付けて投げる）。
+- **描画と寿命**　`render(vnode, container)` は入れ物の子を置き換えて `Mount`（`AutoCloseable`）を返し、そこで作った効果・子の範囲を全て持つ。`mount.render(vnode)` と `close()` はその場で前の部分木の購読を外す。外からの削除は入れ物の根の `MutationObserver` がマイクロタスクの checkpoint で判定し、同じタスクの中で付け直した部分木はそのまま生かす。文書の終わりはビューが前の Window へ知らせる `pagehide` で閉じる（UI は host を参照しない）。`dynamic(signal, fn)` は条件と繰り返しを包みの要素なしの目印のコメントの間に描き、同じ `key` の子は節と購読を使い回し、他は子の範囲ごと外す（重なる `key` は例外）。値に結ぶ指定（`className`・`attr`・`style` の `Signal` 版と `bind`）は `render` の中でだけ掛けられる。
+- **利用者**　`api.ui.style` は `Signal` を受ける形に替え（`Css.inline`・`Declaration`・`StyleClass#is`・`Theme#select`・`Token#bind`。生成器 `TypedApiGen` も）、残りは 6B。デモ（`NoHtmlSiteApp`・`CatalogApp`・Showcase の 4 つ・`Scene3DApp`）を移し、DOM の検索はデモの補助 `Dom` と DOM の `querySelectorAll` にした。MOD の台帳の M6f-6 の 3 行（ホストのデータの配信・状態の店・テンプレートの依存）は公開の口を用意し、MOD の画面が View になる [M6f-7](#m6f-7) へ移した。
+- **試験**　`SignalsTest`（10）: 購読の無い導出は購読を持たず新しい値を読む・購読中だけ追う・変わらない導出の先は動かない・菱形で 1 回・`batch` の最後に 1 回ずつ（外へ逃げた `Batch` は使えない・投げた `batch` でも効果は動く）・自分へ書く効果と無限の書き込み・失敗の分離・循環。`UiTest`（7）: 要素・指定・子の組み立て、`Signal` の文字は同じ `Text` を書き換える、結んだ指定（外から外したクラスがあっても付け替えが壊れない）、DOM の `Event`、`dynamic` の包み無しとその場の解放、`key` の使い回し・並べ替え・重なり、誤用。`SubscriptionLifetimeTest`（4）: `NoHtmlSiteApp` の形でタブ切替 100 回の後も購読数と Mount の持ち物が 1 回目と同じ・1 回の変更で計算し直しと書き込みが 1 回・最初のページが GC で回収される、同じ親への再描画 100 回、外からの削除と同じタスクでの付け直し・祖先の削除・直接の削除、別の文書の読み込み。`NoHtmlSiteTest`（2）: HTML なしのサイトをクリックと入力で動かす、ビューの時計のタイマーで値を進める。
+- **残り**　型付き CSS の整理と `api.ui.style` の移動は [6B](#m6f-6b)。MOD の状態の店と配信を `ui` の `Signals` へ移すのは [M6f-7](#m6f-7)。
+
+<a id="m6f-6b"></a>
+
+### M6f-6B　型付き CSS
+
+上の 4 項目目。未着手。完了条件は「型付き・文字列・外部シートで同じ算出値を得る」と、`Token`・`Theme`・`Modifier`・`Variant`・`StyleClass` と 6 段の継承（`*Properties`）の型が 0。
 
 <a id="m6f-7"></a>
 

@@ -2,8 +2,9 @@ package io.github.bulixengine.api.ui.style;
 
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.api.ui.Prop;
-import io.github.bulixengine.api.ui.State;
+import io.github.bulixengine.ui.Prop;
+import io.github.bulixengine.ui.Signal;
+import io.github.bulixengine.ui.UI;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
@@ -83,13 +84,10 @@ public final class StyleClass implements Prop {
     }
 
     /** 状態 {@code modifier} を、{@code on} が true の間だけ要素に付ける（{@link Css#when} の宣言が効く）。 */
-    public Prop is(Modifier modifier, State<Boolean> on) {
+    public Prop is(Modifier modifier, Signal<Boolean> on) {
         Objects.requireNonNull(on, "on");
         String token = modifierClass(name, Objects.requireNonNull(modifier, "modifier"));
-        return Prop.bound((el, signal) -> {
-            el.getClassList().toggle(token, Boolean.TRUE.equals(on.get()));
-            on.onChange(v -> el.getClassList().toggle(token, Boolean.TRUE.equals(v)), signal);
-        });
+        return UI.bind(on, (el, v) -> el.getClassList().toggle(token, Boolean.TRUE.equals(v)));
     }
 
     /** 状態 {@code modifier} を固定で付ける・付けない。 */

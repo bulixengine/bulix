@@ -85,12 +85,12 @@ final class TypedApiGen {
         switch (p.type) {
             case LENGTH, LENGTH_PERCENTAGE -> {
                 out.add(sig(p, "Value<Length> v", "v"));
-                out.add(sig(p, "State<? extends Value<Length>> v", "v"));
+                out.add(sig(p, "Signal<? extends Value<Length>> v", "v"));
                 if ("none".equals(p.initial)) out.add(sig(p, "None v", "v"));
             }
             case COLOR -> {
                 out.add(sig(p, "Value<Color> v", "v"));
-                out.add(sig(p, "State<? extends Value<Color>> v", "v"));
+                out.add(sig(p, "Signal<? extends Value<Color>> v", "v"));
             }
             case NUMBER -> out.add(sig(p, "double v", "CssValues.num(v)"));
             case INTEGER -> out.add(sig(p, "int v", "CssValues.integer(v)"));
@@ -160,7 +160,7 @@ final class TypedApiGen {
     private static String renderProperties(String name, String parent, List<String> methods, List<String> raw) {
         StringBuilder s = new StringBuilder(HEADER);
         s.append("package ").append(PKG).append(";\n\n");
-        s.append("import io.github.bulixengine.api.ui.State;\n");
+        s.append("import io.github.bulixengine.ui.Signal;\n");
         s.append("import org.jetbrains.annotations.ApiStatus;\n\n");
         s.append("import static ").append(PKG).append(".Keyword.*;\n\n");
         s.append("/**\n * プロパティ関数の群（宣言の表 {@code PropertySpecs} から生成）。{@link Css} が全群を継承するので {@code import static ...style.Css.*} で使う。\n");
@@ -171,7 +171,7 @@ final class TypedApiGen {
         if (parent != null) s.append(" extends ").append(parent);
         s.append(" {\n\n    ").append(name).append("() {}\n\n");
         s.append("    private static Declaration d(String property, CssValue value) { return Declaration.of(property, value); }\n\n");
-        s.append("    private static Declaration d(String property, State<? extends CssValue> value) { return Declaration.of(property, value); }\n\n");
+        s.append("    private static Declaration d(String property, Signal<? extends CssValue> value) { return Declaration.of(property, value); }\n\n");
         for (String m : methods) s.append(m).append('\n');
         return s.append("}\n").toString();
     }

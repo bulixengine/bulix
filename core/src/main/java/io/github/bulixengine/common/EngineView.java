@@ -866,8 +866,8 @@ public final class EngineView implements AutoCloseable {
     public long idleFrames() { return idleFrames; }
 
     /**
-     * 文書の DOM が替わる（別の文書を読み込んだ・ビューを閉じた）なら、前の DOM の寿命を終える: 範囲を渡さずに作った購読
-     * （{@code Document#getLifetimeSignal}）を外す（M6a-0）。同じ DOM を包み直すだけなら何もしない。
+     * 文書の DOM が替わる（別の文書を読み込んだ・ビューを閉じた）なら、前の DOM の寿命を終える: 前の Window へ {@code pagehide} を
+     * 知らせ（Java UI の Mount はここで閉じる。M6f-6A）、要素の振る舞いを切る。同じ DOM を包み直すだけなら何もしない。
      */
     private static void endLifetimeIfReplaced(Document previous, Document next) {
         if (previous == null || !(previous.root instanceof HtmlDocument old)) return;

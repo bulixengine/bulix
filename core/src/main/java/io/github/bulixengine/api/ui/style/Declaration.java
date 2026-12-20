@@ -1,6 +1,6 @@
 package io.github.bulixengine.api.ui.style;
 
-import io.github.bulixengine.api.ui.State;
+import io.github.bulixengine.ui.Signal;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -9,7 +9,7 @@ import java.util.Objects;
 /**
  * 1 つのスタイル宣言（プロパティと型付きの値）。{@link Css} のプロパティ関数が作る。
  *
- * <p>値が {@link State} の宣言（動的な宣言）は要素ごとのインラインスタイルにしか使えない（{@link Css#inline}）。
+ * <p>値が {@link Signal} の宣言（動的な宣言）は要素ごとのインラインスタイルにしか使えない（{@link Css#inline}）。
  * {@link StyleClass} に渡すと例外になる。</p>
  */
 @ApiStatus.AvailableSince("1.0")
@@ -17,9 +17,9 @@ public final class Declaration {
 
     private final String property;
     private final @Nullable CssValue value;
-    private final @Nullable State<? extends CssValue> dynamic;
+    private final @Nullable Signal<? extends CssValue> dynamic;
 
-    private Declaration(String property, @Nullable CssValue value, @Nullable State<? extends CssValue> dynamic) {
+    private Declaration(String property, @Nullable CssValue value, @Nullable Signal<? extends CssValue> dynamic) {
         this.property = property;
         this.value = value;
         this.dynamic = dynamic;
@@ -29,7 +29,7 @@ public final class Declaration {
         return new Declaration(property, Objects.requireNonNull(value, property), null);
     }
 
-    static Declaration of(String property, State<? extends CssValue> value) {
+    static Declaration of(String property, Signal<? extends CssValue> value) {
         return new Declaration(property, null, Objects.requireNonNull(value, property));
     }
 
@@ -44,7 +44,7 @@ public final class Declaration {
     }
 
     @Nullable
-    State<? extends CssValue> dynamicValue() {
+    Signal<? extends CssValue> dynamicValue() {
         return dynamic;
     }
 

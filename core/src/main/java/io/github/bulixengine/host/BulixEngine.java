@@ -65,7 +65,7 @@ public final class BulixEngine implements AutoCloseable {
         return new View.Builder(null, Objects.requireNonNull(html, "html"));
     }
 
-    /** {@link #html} の空の文書（{@code <html><head/><body/>}）版。{@link io.github.bulixengine.api.ui.UI} 等で 1 から画面を組む用途向け。 */
+    /** {@link #html} の空の文書（{@code <html><head/><body/>}）版。{@code io.github.bulixengine.ui.UI} 等で 1 から画面を組む用途向け。 */
     public static View.Builder empty() {
         return new View.Builder(null, "");
     }

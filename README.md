@@ -49,7 +49,7 @@ This repository consists of two layers:
 Bulix is designed specifically for **in-process, frame-budgeted UIs** (144 Hz overlays, game HUDs, interactive inspectors, diagnostic panels, automated PNG rendering) rather than arbitrary web browsing:
 
 - **Zero external browser runtime & zero JVM flags in the core.** `:core` runs on standard JDK 21 (`ByteBuffer` + `VarHandle`) with no preview APIs, no `java.lang.foreign`, no `--add-opens`, no native library (fonts are read by a pure-Java sfnt reader), and no Chromium subprocesses. Only the optional Java 25 modules that talk to the OS (`:core-desktop`, `:core-vulkan`) use FFM and need `--enable-native-access`.
-- **Direct Java-to-DOM ownership.** Application code, declarative UI builders (`api.ui.UI`), and data bindings mutate a single live DOM directly in Java — no JSON serialization over IPC and no virtual-DOM tree diffing.
+- **Direct Java-to-DOM ownership.** Application code, declarative UI builders (`ui.UI`), and data bindings mutate a single live DOM directly in Java — no JSON serialization over IPC and no virtual-DOM tree diffing.
 - **Frame-budget engineering.**
   - **Idle-frame skipping:** When nothing changes, frames cost nothing (no restyle, no relayout, no draw).
   - **Off-heap columnar arena & Bloom selector filtering:** Node flags and properties are packed for cache locality, and selector matching skips non-matching subtrees early.
@@ -81,7 +81,7 @@ Inside `:core`, dependencies are strictly unidirectional across 7 architectural 
 - **Standards-Compliant HTML & Markdown:** WHATWG-style HTML tree construction (implied `html`/`head`/`body`, adoption agency for misnested formatting tags, fragment `innerHTML` context parsing, all 2,231 named character references) plus CommonMark/GFM subset Markdown (`data-markdown`, `<script type="text/markdown">`).
 - **Rich CSS Engine:** CSS nesting (`&`), `@layer`, `@container` (size & `style()` queries), `@media`, `@supports`, `@property`, `@scope` (with scoping proximity), `@starting-style`, `@counter-style`, `@keyframes`, `transition`, CSS Color 4 (`oklab`, `oklch`, `lab`, `lch`, `color()`, `color-mix()`, relative colors), math/trigonometric functions (`calc()`, `min()`, `max()`, `clamp()`, `round()`, `sin()`, etc.), Flexbox, CSS Grid (including `subgrid`), Tables, Multicolumn, Anchor Positioning (`anchor()`, `position-area`, `position-try`), Top Layer (`<dialog>.showModal()`, `popover`), and Writing Modes (`vertical-rl`, `vertical-lr`, `sideways-*`).
 - **Typography & Color Emoji:** OS outline font matching, `@font-face` (TTF/OTF), UAX #14 line breaking, UAX #9 BiDi reordering, and color emoji via `COLR v1`, `COLR v0/CPAL`, and `CBDT`/`CBLC`/`sbix` bitmap strikes.
-- **Declarative Pure-Java UI DSL (`api.ui.UI`):** Hyperscript-style element builders (`div`, `button`, `p`, etc.) paired with fine-grained reactive `State<T>` / `RecordState` / `Ref` bindings that mutate live DOM nodes directly.
+- **Declarative Pure-Java UI DSL (`ui.UI`):** Element functions (`div`, `button`, `p`, etc.) paired with signals (`signal` / `computed` / `effect` / `batch`), keyed `dynamic(...)` children and an `AutoCloseable` `Mount` that owns every subscription, mutating live DOM nodes directly.
 - **Embedded 3D (`<scene-3d>`):** Declarative and Java-driven 3D scenes, opt-in per view with `.extension(OfficialExtensions.scene3d())` and driven through `view.extensions().require(Scene3D.class).controller(id)` (`extension.scene3d.Scene3DController`) with GGX PBR lighting, HDR Bloom (RGBA16F + Dual-Kawase + ACES tone mapping), glTF/GLB binary loading, BVH raycasting (`pickScene3d`), and parity across OpenGL, Vulkan, and software 3D rasterization.
 - **Input, Selection & IME:** Mouse, pointer, keyboard, wheel, focus management, text selection, `MutationObserver`, `ResizeObserver`, and multi-language IME composition (`compositionStart` / `compositionUpdate` / `compositionEnd` + `imeCursorRect()`).
 - **Explicit extensions (`extension`):** A host registers its extensions on the engine (as factories) or on one `View` — custom elements that expand to standard HTML (`ElementTemplate`) or resolve to an image (`ImageReference`), element and `data-*` attribute behaviors with connected / attribute-changed / disconnected callbacks, user-origin default styles and typed services read back via `view.extensions()`. Nothing is activated just by being on the classpath; conflicting tags, attributes or services fail the build naming both extensions. i18n dictionaries and resource resolvers are set per `View` without modifying `:core`.
@@ -233,19 +233,19 @@ BulixEngine.html(html).size(1024, 768).openWindow();
 ./gradlew :core-desktop:runViewer --args="path/to/page.html 1280 800"
 ```
 
-**4. Pure-Java reactive UI DSL (`api.ui.UI`):**
+**4. Pure-Java reactive UI DSL (`ui.UI` and `ui.Signals`):**
 
 ```java
-import static io.github.bulixengine.api.ui.UI.*;
-import io.github.bulixengine.api.ui.State;
+import static io.github.bulixengine.ui.Signals.*;
+import static io.github.bulixengine.ui.UI.*;
 
-State<Integer> count = State.of(0);
-var app = div(cls("counter-card"),
+var count = signal(0);
+var app = div(className("counter-card"),
     h1("Counter"),
     p("Count: ", count),
-    button(cls("btn"), onClick(e -> count.update(c -> c + 1)), "Increment")
+    button(className("btn"), onClick(e -> count.update(c -> c + 1)), "Increment")
 );
-mount(rootElement, app);
+var mount = render(app, rootElement); // the Mount owns the subscriptions; close() or a re-render ends them
 ```
 
 ---
