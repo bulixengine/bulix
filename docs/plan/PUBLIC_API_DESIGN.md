@@ -228,6 +228,11 @@ assertEquals(0, children.getLength());
 
 **完了条件**　操作ごとの期待する DOM・選択・イベントの列を Chrome で取って人が確かめた表と照合する（文字の入力・削除・段落の分割・改行・IME・取り消し・またがる選択の削除・貼り付け、`true` と `plaintext-only`）。キャレットの位置と描画は画素のゴールデン。`beforeinput` の取り消しで DOM が変わらない。入力欄の既存の試験は後退 0。
 
+**完了（2026-12-20）**
+- **公開 API と編集の根**　`web.AbstractRange`・`web.StaticRange`（`Range extends AbstractRange`）・`InputEvent#getTargetRanges()`・`HTMLElement#getContentEditable()` / `setContentEditable(String)`（不正値は `SyntaxError`）/ `isContentEditable()` を置いた。判定の唯一の元を `core.dom.node.EditableDom` に集約し、`GlobalAttributes`・`SelectorMatcher`（`:read-write`）・`UiFocus`（Tab 順は編集の根だけ、`false` の島を除く）・`Cursors` と `ViewFrameSnapshot`（箱の写し `DomValues` だけから `EDIT` / `TEXT`）を同じ規則へ揃えた。`host.EditState` に `textBefore` / `textAfter`（上限 256 単位）を足した。
+- **編集の共有部品**　既存の `TextEditController` を広げ、入力欄（`TextEditing`）と `contenteditable`（`DomSelectionNav`・`DomCaretGeometry`・`DomMutations`・`DomDelete`）で点滅（`CaretBlink`。注入した時計の 530 ms タイマー）・履歴（`EditHistory`。100 件上限）・多重クリック／ドラッグ選択・クリップボード・IME の窓口・`EditState` を共有した。`beforeinput`（`plaintext-only` 以外は不変の `StaticRange` を添え、変換中以外は取り消せる）→ 履歴 → DOM と `HtmlSelection` の更新 → `input` の順で進める。
+- **検証**　実機の Chrome/159.0.8154.112 で取った参照表（`core/src/test/resources/contenteditable/chrome-reference.txt`。27 場面 × `true`/`plaintext-only` の 54 行）と `ContentEditableChromeParityTest` が DOM（`innerHTML`）・選択・イベント列まで全行一致。`ContentEditableContractTest`（8）・`ContentEditableCaretGoldenTest`（空の点滅 ON/OFF・途中・Enter 後・IME 未確定・複数ノード選択。`golden/contenteditable-caret*.txt`）。対応表 736 行、台帳 220 行。`ArchitectureHealthTest`・`CrossFrameStateRatchetTest`（`unguarded=0`）および既存の入力欄の試験が緑。
+
 <a id="m6f-3f"></a>
 
 ### M6f-3F　ドラッグ＆ドロップ（ビューの中）
