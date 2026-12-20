@@ -40,6 +40,7 @@ final class BlockEditor {
         this.log = doc.getElementById("log");
         this.onChange = onChange;
         for (Node n : palette.querySelectorAll(".block")) wirePaletteBlock((Element) n);
+        doc.addEventListener("drop", e -> droppedInside = true, true); // 捕捉の段: 頁の中のどの受け手でも
         wireScript();
         wireTrash();
         wireExport();
@@ -60,6 +61,7 @@ final class BlockEditor {
     }
 
     void clear() {
+        lifted = null;
         script.replaceChildren();
         changed();
     }
@@ -74,6 +76,7 @@ final class BlockEditor {
         b.addEventListener("dragstart", e -> {
             DataTransfer dt = dataTransfer(e);
             Program.Command c = commandOf(b);
+            lifted = null; // 置き場からのコピー
             dt.setEffectAllowed("copy");
             dt.setData(BLOCK_TYPE, "new:" + c.op() + ":" + c.arg());
             dt.setData("text/plain", c.text());
@@ -93,7 +96,8 @@ final class BlockEditor {
             palette.getClassList().remove("trash-over");
             if (lifted == null) return;
             say("「" + commandOf(lifted).label() + "」を消した");
-            lifted.remove();
+            lifted.remove(); // 文書から外れた元の要素には dragend が来ない（HTML の作法）ので、ここで持ち上げを終える
+            lifted = null;
             e.preventDefault();
             changed();
         });
@@ -115,7 +119,7 @@ final class BlockEditor {
             dt.setData(BLOCK_TYPE, "move:" + b.getId());
             dt.setData("text/plain", commandOf(b).text());
             lifted = b;
-            dropTargetOfLastDrop = null;
+            droppedInside = false;
             b.getClassList().add("dragging");
         });
         b.addEventListener("dragend", e -> {
@@ -123,15 +127,15 @@ final class BlockEditor {
             lifted = null;
             clearMarkers();
             String effect = dataTransfer(e).getDropEffect();
-            if (b.isConnected() && !effect.equals("none") && dropTargetOfLastDrop != script) {
+            if (b.isConnected() && !effect.equals("none") && !droppedInside) {
                 say("「" + commandOf(b).label() + "」を外へ渡した（" + effect + "）");
             }
         });
         return b;
     }
 
-    /** 最後の {@code drop} を受けた要素（{@code dragend} が外へ落ちたかを見分ける）。 */
-    private Node dropTargetOfLastDrop;
+    /** 今のドラッグがこの文書の中のどこかで受け取られたか（{@code drop} は受けた所にだけ来る。{@code dragend} が外へ落ちたかを見分ける）。 */
+    private boolean droppedInside;
 
     private void wireScript() {
         script.addEventListener("dragenter", this::acceptOnScript);
@@ -140,7 +144,6 @@ final class BlockEditor {
             if (e.getTarget() == script) clearMarkers();
         });
         script.addEventListener("drop", e -> {
-            dropTargetOfLastDrop = script;
             Element before = blockUnder(e);
             clearMarkers();
             DataTransfer dt = dataTransfer(e);
@@ -208,11 +211,12 @@ final class BlockEditor {
             DataTransfer dt = dataTransfer(e);
             dt.setEffectAllowed("copy");
             dt.setData("text/plain", Program.format(commands()));
-            dropTargetOfLastDrop = null;
+            lifted = null;
+            droppedInside = false;
         });
         export.addEventListener("dragend", e -> {
             String effect = dataTransfer(e).getDropEffect();
-            if (dropTargetOfLastDrop == script) return; // 自分のスクリプトへ落とした（読み込みの知らせが出ている）
+            if (droppedInside) return; // この頁の中へ落とした（読み込みの知らせが出ている）
             say(effect.equals("none") ? "書き出しは受け取られなかった"
                     : commands().size() + " 個の命令を文字で外へ渡した（" + effect + "）");
         });
