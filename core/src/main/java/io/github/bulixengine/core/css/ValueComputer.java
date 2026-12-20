@@ -49,11 +49,16 @@ final class ValueComputer {
      */
     record Context(Style parent, float parentFontSize, float rootFontSize,
                    int viewportW, int viewportH, float containerW, float containerH, float rootLineHeight,
-                   boolean containerVertical, FontResolver glyphFonts) {
+                   boolean containerVertical, FontResolver glyphFonts, String language) {
+
+        Context(Style parent, float parentFontSize, float rootFontSize, int viewportW, int viewportH, float containerW, float containerH,
+                float rootLineHeight, boolean containerVertical, FontResolver glyphFonts) {
+            this(parent, parentFontSize, rootFontSize, viewportW, viewportH, containerW, containerH, rootLineHeight, containerVertical, glyphFonts, null);
+        }
 
         Context(Style parent, float parentFontSize, float rootFontSize, int viewportW, int viewportH, float containerW, float containerH,
                 float rootLineHeight, boolean containerVertical) {
-            this(parent, parentFontSize, rootFontSize, viewportW, viewportH, containerW, containerH, rootLineHeight, containerVertical, null);
+            this(parent, parentFontSize, rootFontSize, viewportW, viewportH, containerW, containerH, rootLineHeight, containerVertical, null, null);
         }
 
         /** 横書きの問い合わせコンテナ（か、コンテナが無い）文脈。 */
@@ -225,7 +230,7 @@ final class ValueComputer {
         boolean hasContainer = !Float.isNaN(ctx.containerW()) || !Float.isNaN(ctx.containerH());
         return new Metrics(0, ctx.viewportW(), ctx.viewportH(), ownFontSize, ctx.rootFontSize(), lineHeight,
                 ctx.rootLineHeightPx(), ctx.containerW(), ctx.containerH(),
-                GlyphUnits.of(style, ctx.parent(), ownFontSize, ctx.glyphFonts()), vertical, hasContainer ? ctx.containerVertical() : vertical);
+                GlyphUnits.of(style, ctx.parent(), ownFontSize, ctx.glyphFonts(), ctx.language()), vertical, hasContainer ? ctx.containerVertical() : vertical);
     }
 
     /** 要素の書字方向が縦か（宣言が無ければ親から継承した値。{@code vi}・{@code vb} の軸。M8-4 ①）。 */
@@ -445,7 +450,7 @@ final class ValueComputer {
         boolean hasContainer = !Float.isNaN(ctx.containerW()) || !Float.isNaN(ctx.containerH());
         Metrics metrics = new Metrics(parent, ctx.viewportW(), ctx.viewportH(), parent, ctx.rootFontSize(),
                 parentLineHeightPx(ctx), ctx.rootLineHeightPx(),
-                ctx.containerW(), ctx.containerH(), GlyphUnits.of(null, ctx.parent(), parent, ctx.glyphFonts()),
+                ctx.containerW(), ctx.containerH(), GlyphUnits.of(null, ctx.parent(), parent, ctx.glyphFonts(), ctx.language()),
                 vertical, hasContainer ? ctx.containerVertical() : vertical);
         List<ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(value));
         if (values.size() != 1) return parent;

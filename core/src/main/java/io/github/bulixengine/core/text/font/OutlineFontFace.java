@@ -29,6 +29,7 @@ public final class OutlineFontFace implements FontFace {
     private final SystemFonts catalog;
     private final List<String> families;
     private final List<String> fallbacks;
+    private final String otLanguage;
     private final String key;
     private record ChainHit(int key, StyleChain chain) {}
 
@@ -40,9 +41,17 @@ public final class OutlineFontFace implements FontFace {
      * @param fallbacks 並びのどれにも字形が無いときに試す書体
      */
     public OutlineFontFace(SystemFonts catalog, List<String> families, List<String> fallbacks) {
+        this(catalog, families, fallbacks, catalog.otLanguage());
+    }
+
+    /**
+     * @param otLanguage 成形の既定の OpenType 言語の札（4 字。{@link io.github.bulixengine.core.text.model.FontFeatures#languageTagOf}。無ければ null）
+     */
+    public OutlineFontFace(SystemFonts catalog, List<String> families, List<String> fallbacks, String otLanguage) {
         this.catalog = catalog;
         this.families = List.copyOf(families);
         this.fallbacks = List.copyOf(fallbacks);
+        this.otLanguage = otLanguage;
         this.key = String.join(",", this.families);
     }
 
@@ -243,9 +252,9 @@ public final class OutlineFontFace implements FontFace {
         StyleChain chain = chainFor(style);
         float size = style.fontSizePx(), spacing = style.letterSpacingPx();
         int n = text.length();
-        // 言語の札: font-language-override が無ければ言語環境の言語（Chrome が内容の言語を既定にするのと同じ）
+        // 言語の札: font-language-override が無ければ要素の言語（無ければ言語環境の言語。M6f-3H）
         String features = style.features();
-        String lang = catalog.otLanguage();
+        String lang = this.otLanguage;
         if (lang != null && (features == null || !features.contains(io.github.bulixengine.core.text.model.FontFeatures.LANGUAGE + "="))) {
             String item = io.github.bulixengine.core.text.model.FontFeatures.LANGUAGE + "=" + lang;
             features = features == null ? item : features + "," + item;

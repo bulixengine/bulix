@@ -50,7 +50,7 @@ final class ItemRaster {
     boolean drawHostText(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
         if (el.type().rasterRoute() != io.github.bulixengine.core.paint.model.ElementType.RasterRoute.TEXT_IF_ANY) return false;
         if (el.text() == null || el.text().isEmpty() || TextProps.blockOf(el.textProps()) != TextBlock.FLOW) return false;
-        if (!(backend.resources.fonts().resolve(el.fontFamily()) instanceof HostTextFace face)) return false;
+        if (!(backend.resources.fonts().resolve(el.fontFamily(), el.textProps() != null ? el.textProps().language() : null) instanceof HostTextFace face)) return false;
         float w = el.width(), h = el.height();
         if (!(w > 0f) || !(h > 0f) || opacity <= 0f) return true;
         float scale = (float) res.pose().meanScale();

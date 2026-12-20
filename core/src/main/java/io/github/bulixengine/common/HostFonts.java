@@ -59,13 +59,19 @@ final class HostFonts implements FontResolver {
 
     @Override
     public FontFace resolve(String fontFamily) {
+        return resolve(fontFamily, null);
+    }
+
+    /** 要素の言語 {@code language} つきの解決（M6f-3H）。ホストの書体は言語に依らず、輪郭の書体は言語ごとの候補と {@code locl} で引く。 */
+    @Override
+    public FontFace resolve(String fontFamily, String language) {
         int v = base.webFonts().version();
         if (v != webVersion) { // @font-face の登録が変わった
             webVersion = v;
             chosen.clear();
         }
         Optional<Face> host = chosen.computeIfAbsent(fontFamily == null ? "" : fontFamily, this::choose);
-        return host.isPresent() ? host.get() : base.resolve(fontFamily);
+        return host.isPresent() ? host.get() : base.resolve(fontFamily, language);
     }
 
     private Optional<Face> choose(String fontFamily) {

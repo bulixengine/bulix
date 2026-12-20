@@ -87,7 +87,7 @@ final class TextRunPainter {
             upright.add(curUpright);
         }
         io.github.bulixengine.core.text.model.FontFace face =
-                PaintServices.fontResolver().resolve(effStyle.typed().inherited.fontFamily);
+                PaintServices.fontResolver().resolve(effStyle.typed().inherited.fontFamily, effStyle.typed().inherited.language);
         io.github.bulixengine.core.text.model.FontStyle font = effStyle.facts().fontStyle;
         float[] adv = new float[runs.size()];
         float total = 0;

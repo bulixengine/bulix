@@ -464,6 +464,8 @@ final class StyleGroupGen {
         if (inherited) {
             s.append("    /** 文書のルートのフォントサイズ（px）。{@code rem} の基準で、ルートから子孫へ受け継がれる。 */\n");
             s.append("    public final float rootFontSizePx;\n");
+            s.append("    /** 要素の言語（{@code lang} / {@code xml:lang}。不明の明示は {@code \"\"}、未指定は null）。CSS のプロパティではない内部の値（M6f-3H）。 */\n");
+            s.append("    public final String language;\n");
             s.append("    /** 書体と字間の不変指定（継承群と同一寿命）。 */\n");
             s.append("    public final io.github.bulixengine.core.text.model.FontStyle fontStyleSpec;\n");
         }
@@ -519,6 +521,8 @@ final class StyleGroupGen {
         }
         if (group == Group.INHERITED) {
             s.append("        this.rootFontSizePx = cs != null ? cs.rootFontSizePx() : ComputedStyle.DEFAULT_FONT_SIZE;\n");
+            s.append("        String ownLang = cs != null ? cs.language() : null;\n");
+            s.append("        this.language = ownLang != null ? ownLang : p != null ? p.language : null;\n");
         }
         if (hasLength) s.append("        this.exprs = ex.build();\n");
         if (inheritable) {
@@ -580,7 +584,10 @@ final class StyleGroupGen {
             terms.add("currentColors == o.currentColors");
             terms.add("keywordColors == o.keywordColors");
         }
-        if (group == Group.INHERITED) terms.add("Float.floatToIntBits(rootFontSizePx) == Float.floatToIntBits(o.rootFontSizePx)");
+        if (group == Group.INHERITED) {
+            terms.add("Float.floatToIntBits(rootFontSizePx) == Float.floatToIntBits(o.rootFontSizePx)");
+            terms.add("java.util.Objects.equals(language, o.language)");
+        }
         s.append(String.join("\n                && ", terms)).append(";\n    }\n\n");
         s.append("    @Override\n    public int hashCode() {\n        int h = ").append(fields.size()).append(";\n");
         // equals() と同じ欄を全て混ぜる（M8-4 ④。以前は exprs・lineHeightKind・*Safe・rootFontSizePx の 4 欄を落としていた）
@@ -590,7 +597,10 @@ final class StyleGroupGen {
             if (f.kind == Kind.LINE_HEIGHT) s.append("        h = h * 31 + lineHeightKind;\n");
             if (safeAlignment(f)) s.append("        h = h * 31 + ").append(f.name).append("Overflow.ordinal();\n");
         }
-        if (group == Group.INHERITED) s.append("        h = h * 31 + Float.floatToIntBits(rootFontSizePx);\n");
+        if (group == Group.INHERITED) {
+            s.append("        h = h * 31 + Float.floatToIntBits(rootFontSizePx);\n");
+            s.append("        h = h * 31 + java.util.Objects.hashCode(language);\n");
+        }
         if (!colorFields(fields).isEmpty()) {
             s.append("        h = h * 31 + java.util.Arrays.hashCode(colorSpaces);\n");
             s.append("        h = (h * 31 + declaredColors) * 31 + currentColors * 7 + keywordColors;\n");

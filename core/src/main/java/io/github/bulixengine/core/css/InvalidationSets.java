@@ -197,7 +197,11 @@ public final class InvalidationSets {
         if (token.has(Condition.EMPTY)) childListReach |= reachFromParent(scope);
         if ((token.conditions & Condition.FORM_STATE) != 0) formState = InvalidationScope.union(formState, scope.recorded());
         if ((token.conditions & Condition.DOCUMENT_STATE) != 0) add(byAttribute, "id", scope);
-        if (!token.langRanges.isEmpty()) add(byAttribute, "lang", scope.withSubtree());
+        if (!token.langRanges.isEmpty()) {
+            InvalidationScope sub = scope.withSubtree();
+            add(byAttribute, "lang", sub);
+            add(byAttribute, "xml:lang", sub);
+        }
         if (!token.directions.isEmpty()) add(byAttribute, "dir", scope.withSubtree());
         if (token.has(Condition.LINK)) add(byAttribute, "href", scope);
         if (token.has(Condition.REQUIRED) || token.has(Condition.OPTIONAL)) add(byAttribute, "required", scope);

@@ -44,7 +44,7 @@ final class DerivedStyles {
         m.put(CssProperty.TEXT_ALIGN, "start");
         m.put(CssProperty.TEXT_ALIGN_LAST, "auto");
         m.put(CssProperty.TEXT_INDENT, "0");
-        return new ComputedStyle(m, declared.fontSizePx(), declared.rootFontSizePx());
+        return new ComputedStyle(m, declared.fontSizePx(), declared.rootFontSizePx(), declared.typed().inherited.language);
     }
 
     static ComputedStyle firstLineChild(ComputedStyle base, ComputedStyle ownerStyle, ComputedStyle firstLineStyle) {
@@ -63,7 +63,7 @@ final class DerivedStyles {
         }
         if (m == null) return base;
         float fs = fontChanged ? firstLineStyle.fontSizePx() : base.fontSizePx();
-        return new ComputedStyle(m, fs, base.rootFontSizePx());
+        return new ComputedStyle(m, fs, base.rootFontSizePx(), baseTyped.inherited.language);
     }
 
     static ComputedStyle withSizingOverrides(ComputedStyle base, String w, String h, String minW, String maxW, String minH, String maxH) {
@@ -71,6 +71,6 @@ final class DerivedStyles {
         if (w != null) m.put(CssProperty.WIDTH, w); if (h != null) m.put(CssProperty.HEIGHT, h);
         if (minW != null) m.put(CssProperty.MIN_WIDTH, minW); if (maxW != null) m.put(CssProperty.MAX_WIDTH, maxW);
         if (minH != null) m.put(CssProperty.MIN_HEIGHT, minH); if (maxH != null) m.put(CssProperty.MAX_HEIGHT, maxH);
-        return new ComputedStyle(m, base.fontSizePx(), base.rootFontSizePx());
+        return new ComputedStyle(m, base.fontSizePx(), base.rootFontSizePx(), base.typed().inherited.language);
     }
 }
