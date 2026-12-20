@@ -120,6 +120,11 @@ public final class SystemFonts implements FontResolver {
      */
     private final WebFonts web;
     private final Map<String, FontFace> cache = new ConcurrentHashMap<>();
+    /**
+     * 言語つきの解決の答え（要素の言語 → {@code font-family} → 書体。M6f-3H）。描くたびに文字の項目ごとに引かれるので、当たりは言語の札を
+     * 解かず確保もしない。外れのときだけ札を解いて {@link #cache} の書体を引く（同じ言語区分の言語は同じ書体を分け合う）。
+     */
+    private final Map<String, Map<String, FontFace>> byLanguage = new ConcurrentHashMap<>();
     private volatile int cachedWebVersion;
 
     public SystemFonts(List<Face> faces, Locale locale) {
@@ -248,6 +253,7 @@ public final class SystemFonts implements FontResolver {
         int webVersion = web.version();
         if (webVersion != cachedWebVersion) {
             cache.clear();
+            byLanguage.clear();
             cachedWebVersion = webVersion;
         }
         String fam = fontFamily == null ? "" : fontFamily;
@@ -255,6 +261,17 @@ public final class SystemFonts implements FontResolver {
             FontFace hit = cache.get(fam);
             return hit != null ? hit : cache.computeIfAbsent(fam, k -> create(fam, scriptLang, otLanguage));
         }
+        Map<String, FontFace> forLanguage = byLanguage.get(language);
+        if (forLanguage == null) forLanguage = byLanguage.computeIfAbsent(language, k -> new ConcurrentHashMap<>());
+        FontFace known = forLanguage.get(fam);
+        if (known != null) return known;
+        FontFace face = byScript(fam, language);
+        FontFace raced = forLanguage.putIfAbsent(fam, face);
+        return raced != null ? raced : face;
+    }
+
+    /** 言語 {@code language} の札を解いて、言語区分と OpenType の札ごとの書体を引く（{@link #resolve(String, String)} の外れのときだけ）。 */
+    private FontFace byScript(String fam, String language) {
         Locale loc = FontLocales.parse(language, locale);
         FontLocales.ScriptLang sl = FontLocales.resolveScriptLang(language, scriptLang);
         String ot = io.github.bulixengine.core.text.model.FontFeatures.languageTagOf(loc);
