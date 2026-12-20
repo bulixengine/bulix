@@ -1,0 +1,26 @@
+# HTML Drag and Drop Chrome reference capture (M6f-3F)
+# Browser: Chrome/159.0.8154.112
+# Platform: Windows_NT 10.0.26300 x64
+# Date: 2026-12-20T13:15:58.922Z
+# Format: section<TAB>key<TAB>value
+
+draggable	imgDefault	true
+draggable	imgFalse	false
+draggable	imgNonAscii	true
+draggable	linkHref	true
+draggable	linkNoHref	false
+draggable	plain	false
+draggable	src	true
+store	init_dropEffect	none
+store	init_effectAllowed	none
+store	set_effectAllowed	none
+store	reject_uninit	none
+store	text_alias	hello
+store	url_alias	https://example.test/a
+store	types	text/plain,text/uri-list
+store	dup_add	NotSupportedError
+store	types_with_file	text/plain,text/uri-list,Files
+store	after_clear_url	text/plain,Files
+store	after_clear_all_types	Files_files=1
+cdp_events	drop_copy	dragenter:cancel=true:get=:types=text/plain ; dragover:cancel=true:get=:drop=copy ; dragover:cancel=true:get=:drop=copy ; drop:cancel=true:get=payload:drop=copy
+cdp_events	uncanceled_cancel	dragenter:cancel=true:get=:types=text/plain ; dragover:cancel=true:get=:drop=move

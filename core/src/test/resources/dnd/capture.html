@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; font: 14px sans-serif; }
+  #src { position: absolute; left: 10px; top: 10px; width: 80px; height: 40px; background: #36c; }
+  #dst { position: absolute; left: 140px; top: 10px; width: 80px; height: 40px; background: #ddd; }
+</style>
+<div id="src" draggable="true">src</div>
+<div id="dst">dst</div>
+<img id="imgDefault" width="20" height="20">
+<img id="imgFalse" width="20" height="20" draggable="FaLsE">
+<img id="imgNonAscii" width="20" height="20" draggable="fal&#383;e">
+<a id="linkHref" href="https://example.test">link</a>
+<a id="linkNoHref">nolink</a>
+<div id="plain">plain</div>
+<script>
+window.__dnd = {
+  probeDraggable() {
+    const ids = ['imgDefault', 'imgFalse', 'imgNonAscii', 'linkHref', 'linkNoHref', 'plain', 'src'];
+    return ids.map(id => `${id}=${document.getElementById(id).draggable}`);
+  },
+  probeSyntheticStore() {
+    const dt = new DataTransfer();
+    const out = [];
+    out.push(`init_dropEffect=${dt.dropEffect}`);
+    out.push(`init_effectAllowed=${dt.effectAllowed}`);
+    dt.effectAllowed = 'copyMove';
+    out.push(`set_effectAllowed=${dt.effectAllowed}`);
+    dt.effectAllowed = 'uninitialized';
+    out.push(`reject_uninit=${dt.effectAllowed}`);
+    dt.setData('text', 'hello');
+    out.push(`text_alias=${dt.getData('text/plain')}`);
+    dt.setData('URL', '# comment\nhttps://example.test/a\n');
+    out.push(`url_alias=${dt.getData('url')}`);
+    out.push(`types=${dt.types.join(',')}`);
+    let dupErr = 'none';
+    try { dt.items.add('dup', 'text/plain'); } catch (e) { dupErr = e.name; }
+    out.push(`dup_add=${dupErr}`);
+    dt.items.add(new File(['abc'], 'a.txt', { type: 'text/plain', lastModified: 100 }));
+    out.push(`types_with_file=${dt.types.join(',')}`);
+    dt.clearData('text/uri-list');
+    out.push(`after_clear_url=${dt.types.join(',')}`);
+    dt.clearData();
+    out.push(`after_clear_all_types=${dt.types.join(',')}_files=${dt.files.length}`);
+    return out;
+  },
+  setupEvents(effectAllowed, overDropEffect, cancelOver) {
+    const events = [];
+    const src = document.getElementById('src');
+    const dst = document.getElementById('dst');
+    src.ondragstart = e => {
+      e.dataTransfer.effectAllowed = effectAllowed;
+      e.dataTransfer.setData('text/plain', 'payload');
+      events.push(`dragstart:cancel=${e.cancelable}:get=${e.dataTransfer.getData('text/plain')}:eff=${e.dataTransfer.effectAllowed}`);
+    };
+    dst.ondragenter = e => {
+      events.push(`dragenter:cancel=${e.cancelable}:get=${e.dataTransfer.getData('text/plain')}:types=${e.dataTransfer.types.join(',')}`);
+      if (cancelOver) e.preventDefault();
+    };
+    dst.ondragover = e => {
+      if (overDropEffect) e.dataTransfer.dropEffect = overDropEffect;
+      events.push(`dragover:cancel=${e.cancelable}:get=${e.dataTransfer.getData('text/plain')}:drop=${e.dataTransfer.dropEffect}`);
+      if (cancelOver) e.preventDefault();
+    };
+    dst.ondragleave = e => {
+      events.push(`dragleave:cancel=${e.cancelable}:get=${e.dataTransfer.getData('text/plain')}`);
+    };
+    dst.ondrop = e => {
+      events.push(`drop:cancel=${e.cancelable}:get=${e.dataTransfer.getData('text/plain')}:drop=${e.dataTransfer.dropEffect}`);
+      e.preventDefault();
+    };
+    src.ondragend = e => {
+      events.push(`dragend:cancel=${e.cancelable}:get=${e.dataTransfer.getData('text/plain')}:drop=${e.dataTransfer.dropEffect}`);
+    };
+    window.__dndEvents = events;
+    return true;
+  },
+  getEvents() {
+    return window.__dndEvents || [];
+  }
+};
+</script>
