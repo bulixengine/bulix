@@ -167,10 +167,12 @@ public final record host.EditState
     public int host.EditState.compositionCursor()
     public int host.EditState.selectionEnd()
     public int host.EditState.selectionStart()
-    public host.EditState(host.ElementHandle,int,int,boolean,java.lang.String,int,web.DOMRect)
+    public host.EditState(host.ElementHandle,int,int,boolean,java.lang.String,int,web.DOMRect,java.lang.String,java.lang.String)
     public host.ElementHandle host.EditState.element()
     public web.DOMRect host.EditState.caret()
     public java.lang.String host.EditState.composition()
+    public java.lang.String host.EditState.textAfter()
+    public java.lang.String host.EditState.textBefore()
 public abstract interface host.ElementHandle
     public abstract long host.ElementHandle.documentGeneration()
 public abstract interface host.EnginePlatform
@@ -2537,6 +2539,12 @@ public abstract interface web.AbortSignal extends web.EventTarget
     public abstract boolean web.AbortSignal.isAborted()
     public abstract java.lang.Object web.AbortSignal.getReason()
     public abstract void web.AbortSignal.throwIfAborted()
+public abstract interface web.AbstractRange
+    public abstract boolean web.AbstractRange.isCollapsed()
+    public abstract int web.AbstractRange.getEndOffset()
+    public abstract int web.AbstractRange.getStartOffset()
+    public abstract web.Node web.AbstractRange.getEndContainer()
+    public abstract web.Node web.AbstractRange.getStartContainer()
 public class web.AddEventListenerOptions extends web.EventListenerOptions
     public boolean web.AddEventListenerOptions.isOnce()
     public boolean web.AddEventListenerOptions.isPassive()
@@ -2825,6 +2833,7 @@ public abstract interface web.HTMLDialogElement extends web.HTMLElement
 public abstract interface web.HTMLElement extends web.Element
     public abstract boolean web.HTMLElement.isAutocorrect()
     public abstract boolean web.HTMLElement.isAutofocus()
+    public abstract boolean web.HTMLElement.isContentEditable()
     public abstract boolean web.HTMLElement.isInert()
     public abstract boolean web.HTMLElement.isSpellcheck()
     public abstract boolean web.HTMLElement.isTranslate()
@@ -2840,6 +2849,7 @@ public abstract interface web.HTMLElement extends web.Element
     public abstract java.lang.String web.HTMLElement.getAccessKey()
     public abstract java.lang.String web.HTMLElement.getAccessKeyLabel()
     public abstract java.lang.String web.HTMLElement.getAutocapitalize()
+    public abstract java.lang.String web.HTMLElement.getContentEditable()
     public abstract java.lang.String web.HTMLElement.getDir()
     public abstract java.lang.String web.HTMLElement.getEnterKeyHint()
     public abstract java.lang.String web.HTMLElement.getInnerText()
@@ -2855,6 +2865,7 @@ public abstract interface web.HTMLElement extends web.Element
     public abstract void web.HTMLElement.setAutocapitalize(java.lang.String)
     public abstract void web.HTMLElement.setAutocorrect(boolean)
     public abstract void web.HTMLElement.setAutofocus(boolean)
+    public abstract void web.HTMLElement.setContentEditable(java.lang.String)
     public abstract void web.HTMLElement.setDir(java.lang.String)
     public abstract void web.HTMLElement.setEnterKeyHint(java.lang.String)
     public abstract void web.HTMLElement.setHidden(boolean)
@@ -2986,6 +2997,7 @@ public abstract interface web.InputEvent extends web.UIEvent
     public abstract boolean web.InputEvent.isComposing()
     public abstract java.lang.String web.InputEvent.getData()
     public abstract java.lang.String web.InputEvent.getInputType()
+    public abstract java.util.List<web.StaticRange> web.InputEvent.getTargetRanges()
 public abstract interface web.IntersectionObserver
     public abstract web.Element web.IntersectionObserver.getRoot()
     public abstract java.util.List<java.lang.Double> web.IntersectionObserver.getThresholds()
@@ -3145,17 +3157,12 @@ public abstract interface web.PointerEvent extends web.MouseEvent
     public abstract float web.PointerEvent.getPressure()
     public abstract int web.PointerEvent.getPointerId()
     public abstract java.lang.String web.PointerEvent.getPointerType()
-public abstract interface web.Range
+public abstract interface web.Range extends web.AbstractRange
     public abstract boolean web.Range.intersectsNode(web.Node)
-    public abstract boolean web.Range.isCollapsed()
     public abstract boolean web.Range.isPointInRange(web.Node,int)
-    public abstract int web.Range.getEndOffset()
-    public abstract int web.Range.getStartOffset()
     public abstract web.DocumentFragment web.Range.cloneContents()
     public abstract web.DocumentFragment web.Range.extractContents()
     public abstract web.Node web.Range.getCommonAncestorContainer()
-    public abstract web.Node web.Range.getEndContainer()
-    public abstract web.Node web.Range.getStartContainer()
     public abstract web.Range web.Range.cloneRange()
     public abstract java.lang.String web.Range.toString()
     public abstract short web.Range.compareBoundaryPoints(short,web.Range)
@@ -3211,6 +3218,7 @@ public abstract interface web.Selection
     public abstract void web.Selection.selectAllChildren(web.Node)
     public abstract void web.Selection.setBaseAndExtent(web.Node,int,web.Node,int)
     public default void web.Selection.setPosition(web.Node,int)
+public abstract interface web.StaticRange extends web.AbstractRange
 public abstract interface web.StyleSheetList extends java.lang.Iterable<web.CSSStyleSheet>
     public abstract int web.StyleSheetList.getLength()
     public abstract web.CSSStyleSheet web.StyleSheetList.item(int)

@@ -9,6 +9,7 @@ import io.github.bulixengine.web.InputEvent;
 import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.web.PointerEvent;
+import io.github.bulixengine.web.StaticRange;
 import io.github.bulixengine.web.SubmitEvent;
 import io.github.bulixengine.web.WheelEvent;
 import io.github.bulixengine.core.kernel.Clock;
@@ -337,18 +338,27 @@ public class CoreEvent implements Event {
         private final String data;
         private final boolean composing;
         private final String inputType;
+        private final List<StaticRange> targetRanges;
 
         public CoreInputEvent(String type, boolean bubbles, boolean cancelable,
                               @Nullable String data, boolean composing, String inputType) {
+            this(type, bubbles, cancelable, data, composing, inputType, List.of());
+        }
+
+        public CoreInputEvent(String type, boolean bubbles, boolean cancelable,
+                              @Nullable String data, boolean composing, String inputType,
+                              List<StaticRange> targetRanges) {
             super(type, bubbles, cancelable, 0);
             this.data = data;
             this.composing = composing;
             this.inputType = inputType != null ? inputType : "";
+            this.targetRanges = targetRanges == null || targetRanges.isEmpty() ? List.of() : List.copyOf(targetRanges);
         }
 
         @Nullable @Override public String getData() { return data; }
         @Override public boolean isComposing() { return composing; }
         @Override public String getInputType() { return inputType; }
+        @Override public List<StaticRange> getTargetRanges() { return targetRanges; }
     }
 
     public static class CoreCompositionEvent extends CoreUIEvent implements CompositionEvent {
@@ -495,9 +505,14 @@ public class CoreEvent implements Event {
     }
 
     public static InputEvent input(String type, @Nullable String data, boolean composing, String inputType) {
-        boolean cancelable = "beforeinput".equals(type);
+        return input(type, data, composing, inputType, List.of());
+    }
+
+    public static InputEvent input(String type, @Nullable String data, boolean composing, String inputType,
+                                   List<StaticRange> targetRanges) {
+        boolean cancelable = "beforeinput".equals(type) && !composing;
         CoreInputEvent ev = new CoreInputEvent(
-                type, true, cancelable, data, composing, inputType
+                type, true, cancelable, data, composing, inputType, targetRanges
         );
         ev.markTrusted(true);
         return ev;

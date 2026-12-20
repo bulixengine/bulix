@@ -94,7 +94,11 @@ final class Cursors {
     private static boolean editable(SceneLayer layer) {
         DomValues v = layer.values();
         String ce = v.attr("contenteditable");
-        if (ce != null && !"false".equalsIgnoreCase(ce.trim())) return true;
+        if (ce != null) {
+            String lower = ce.toLowerCase(Locale.ROOT);
+            if (lower.isEmpty() || lower.equals("true") || lower.equals("plaintext-only")) return true;
+            if (lower.equals("false")) return false;
+        }
         return layer.node != null && layer.def.textEntry();
     }
 }

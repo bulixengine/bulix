@@ -162,12 +162,9 @@ final class GlobalAttributes {
         return el.definition().naturallyFocusable(el.hasAttribute("href")) || isEditingHost(el) ? 0 : -1;
     }
 
-    /** 編集の根（{@code contenteditable} が true・空・plaintext-only で、親が編集できない要素）。3E で本体を置く。 */
+    /** 編集の根（{@code contenteditable} が true・空・plaintext-only で、親が編集できない要素。HTML §6.6.1。M6f-3E）。 */
     static boolean isEditingHost(HtmlElement el) {
-        String v = el.getAttribute("contenteditable");
-        if (v == null) return false;
-        String lower = v.toLowerCase(Locale.ROOT);
-        return lower.isEmpty() || lower.equals("true") || lower.equals("plaintext-only");
+        return EditableDom.isEditingHost(el);
     }
 
     /**

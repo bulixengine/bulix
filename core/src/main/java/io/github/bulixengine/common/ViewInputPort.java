@@ -115,7 +115,7 @@ final class ViewInputPort implements ViewInput, Invalidation {
         if (f == null || !f.textEntry() || f.caret() == null || f.focusedNumber() == 0) return Optional.empty();
         float[] c = f.caret();
         return Optional.of(new EditState(handle(f, f.focused(), f.focusedNumber()), f.selectionStart(), f.selectionEnd(), f.backward(),
-                f.composition(), f.compositionCursor(), new DOMRect(c[0], c[1], c[2], c[3])));
+                f.composition(), f.compositionCursor(), new DOMRect(c[0], c[1], c[2], c[3]), f.textBefore(), f.textAfter()));
     }
 
     @Override
