@@ -226,15 +226,18 @@ public class DocumentLoader {
         CustomTagExpander.expand(htmlRoot);
         if (htmlRoot instanceof io.github.bulixengine.core.dom.node.HtmlDocument) htmlRoot.sealNodeIds(); // 展開後の木で番号を確定する
 
-        StringBuilder combinedCss = new StringBuilder();
-        if (externalCss != null && !externalCss.isEmpty()) {
-            combinedCss.append(externalCss).append("\n");
+        String external = externalCss != null && !externalCss.isEmpty() ? externalCss + "\n" : "";
+        // 文書の木なら持ち主のシートの CSS は文書が 1 回だけ集めて控える（シートを作る元と、後から変わったシートを差し替えるときの控えが
+        // 同じ値。<link> の中身を 2 回読まず、外部の CSS が無ければ写さない）。断片の木は控えを持たないので、同じ集め方で足すだけ
+        if (htmlRoot instanceof io.github.bulixengine.core.dom.node.HtmlDocument hd) {
+            String ownerCss = hd.ownerSheetsCss(effectiveResourceTextResolver());
+            String authorCss = external.isEmpty() ? ownerCss : external + ownerCss;
+            return new Document(htmlRoot, buildStyleSheet(authorCss, rootW, rootH), authorCss, ownerCss);
         }
+        StringBuilder combinedCss = new StringBuilder(external);
         collectStyleSheets(htmlRoot, combinedCss);
-
         String authorCss = combinedCss.toString();
-        StyleSheet sheet = buildStyleSheet(authorCss, rootW, rootH);
-        return new Document(htmlRoot, sheet, authorCss);
+        return new Document(htmlRoot, buildStyleSheet(authorCss, rootW, rootH), authorCss);
     }
 
     /** {@code node} の下の {@code <style>}・{@code <link>} の CSS を文書順に足す（{@link DocumentSheets#collect}。木の変化の後と同じ集め方）。 */

@@ -878,6 +878,7 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **`dir=auto`**　`:dir()` の判定だけが中身を見て、`direction` は UA の CSS の `[dir=rtl]` だけだった。判定を `Directionality` にまとめ、UA の CSS を `[dir]:dir(rtl)` で書くと、`text-align` の `start`/`end`/`justify` の 6 本が合格した。中身が変わると、変わった節からいちばん近い `dir=auto`（固定の `dir` が先にあればそこで止める）を `NonLocalReach` が再スタイルする。
 - **`hidden=until-found`**　ホストのリンクの経路（`ScrollInput#scrollToAnchor`）にだけ置いた最初の形は、スクリプトの `click()` で通らなかった（既定動作は `setTargetFragment` だけ）。文書の断片が変わる所で見せるようにした。`content-visibility: hidden` に大きさの封じ込めが無く、隠れた中身の高さが残る（Chrome は 0）のは 3D の外。
 - **`lang`**　書体の解決はファミリの文字列だけを鍵にし、採寸・描画・ラスタの 3 か所が同じ文字列で引く。要素の言語を渡すには算出スタイルの内部の値・解決の鍵・描画の命令の文字列の表・ラスタの引き方を変える必要があり、3D の中で済む量でないので [3H](../PUBLIC_API_DESIGN.md#m6f-3h) に分けた。辞書によるハイフネーションはエンジンに無い。
+- **開く時の確保の後退（2026-12-20 に直した）**　読み込みで持ち主のシートを `collectStyleSheets` と `Document` の控え（`ownerSheetsCss`）の 2 回集め、`<link>` の中身を 2 回読み、控えの文字列を外部の CSS のバッファへ写し直していた。Windows の costGate の `hud_test.html open` が 684 KB → 766 KB（WSL は値が低く、ci-linux では許容の中）。文書が 1 回だけ集めた値をシートの元と控えで共有し、外部の CSS が無ければ写さない（680 KB。エスケープ解析を切った真の差は 3D の前から +7 KB）。
 - **検証**　`GlobalAttributesContractTest` 12・`GlobalAttributeBehaviorTest` 9（公開の契約の試験の一覧に足した）・`HtmlParserGoldenTest`（空要素の直列化）・`WebIdlMappingTest`（730 行）・`PublicApiMigrationTest`（182 行）・`ApiSignatureTest`（`-Papi.update`）・`ProcessMemoryRatchetTest`（`DocumentSheets#owned` を分類）・`:core:wptJsSmoke` 6 / 6・`:core:wptTiers`（+6・後退 0）・`:core:test` 全件・`:mod:test`・`costGate`・`memoryAndLatencyGate`。
 
 <a id="m6f-7a"></a>
