@@ -263,10 +263,6 @@ public class UiInput {
                     }
                 }
             } else if (now - state.lastEventTime > DRAG_EVENT_INTERVAL_MS) {
-                HtmlNode dragged = session.findInteractiveNode(state.draggingId);
-                if (dragged != null) {
-                    dragged.dispatchEvent(CoreEvent.mouse("drag", pixelX, pixelY, 0, 1, false, false, false, false, null));
-                }
                 state.lastEventTime = now;
             }
         }
@@ -613,8 +609,7 @@ public class UiInput {
     // ------------------------------------------------------------------
 
     private void startDragInteraction(EngineView session, SceneHit hit, HtmlNode pressed, double pixelX, double pixelY) {
-        boolean isRange = isRangeNode(hit.node(), hit.layer());
-        if (!isRange && !hasDragHandler(hit.layer(), pressed)) return;
+        if (!isRangeNode(hit.node(), hit.layer())) return;
 
         InputSessionState state = state();
         state.draggingId = hit.baseId();
@@ -622,14 +617,10 @@ public class UiInput {
         state.lastSentX = pixelX;
         state.lastSentY = pixelY;
 
-        if (isRange) {
-            state.lastRatio = rangeRatio(hit.localX(), hit.width());
-            state.lastRangeText = generateRangeText(rangeMinMaxText(hit.node(), hit.layer()), state.lastRatio);
-            updateInputLocally(state.draggingId, state.lastRangeText);
-            dispatchRangeInput(session, state.draggingId, rangeValue(state.lastRangeText));
-        } else if (pressed != null) {
-            pressed.dispatchEvent(CoreEvent.mouse("dragstart", pixelX, pixelY, 0, 1, false, false, false, false, null));
-        }
+        state.lastRatio = rangeRatio(hit.localX(), hit.width());
+        state.lastRangeText = generateRangeText(rangeMinMaxText(hit.node(), hit.layer()), state.lastRatio);
+        updateInputLocally(state.draggingId, state.lastRangeText);
+        dispatchRangeInput(session, state.draggingId, rangeValue(state.lastRangeText));
     }
 
     private static boolean isRangeNode(HtmlNode node, SceneLayer layer) {
@@ -645,21 +636,6 @@ public class UiInput {
         String max = layer != null ? layer.values().attr("max", "") : "";
         if (max.isEmpty() && node != null) max = node.getAttributeOr("max", "100");
         return "0:" + (min.isEmpty() ? "0" : min) + ":" + (max.isEmpty() ? "100" : max);
-    }
-
-    private static boolean hasDragHandler(SceneLayer layer, HtmlNode pressed) {
-        if (layer != null && layer.values().hasEventHandlers() && hasEvent(layer.values().attrs().keySet(), "ondrag")) return true;
-        if (pressed != null && hasEvent(pressed.getAttributeNames(), "ondrag")) return true;
-        var custom = layer != null && layer.style != null ? layer.style.typed().custom : null;
-        return custom != null && hasEvent(custom.asMap().keySet(), "ondrag");
-    }
-
-    private static boolean hasEvent(java.util.Collection<String> names, String eventName) {
-        if (names == null || names.isEmpty()) return false;
-        for (String key : names) {
-            if (key.equalsIgnoreCase(eventName)) return true;
-        }
-        return false;
     }
 
     private static void dispatchRangeInput(EngineView session, String baseId, String value) {
@@ -700,9 +676,6 @@ public class UiInput {
             state.lastSubmittedId = state.draggingId;
             state.lastSubmittedText = state.lastRangeText;
             state.lastSubmitTime = session.clock().millis();
-        }
-        if (dragged != null) {
-            dragged.dispatchEvent(CoreEvent.mouse("dragend", state.lastSentX, state.lastSentY, 0, 0, false, false, false, false, null));
         }
         state.draggingId = "";
         state.lastRatio = -1.0f;

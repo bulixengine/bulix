@@ -8,6 +8,12 @@ AbortSignal | interface AbortSignal : EventTarget | x instanceof AbortSignal | J
 AbortSignal#getReason() | AbortSignal.reason | abortSignal.reason | → any | WindowEventsTest | any は Object
 AbortSignal#isAborted() | AbortSignal.aborted | abortSignal.aborted | → boolean | WindowEventsTest | -
 AbortSignal#throwIfAborted() | AbortSignal.throwIfAborted() | abortSignal.throwIfAborted() | → undefined | WindowEventsTest | -
+AbstractRange | interface AbstractRange | x instanceof AbstractRange | Java の型がある | ContentEditableContractTest | -
+AbstractRange#getEndContainer() | AbstractRange.endContainer | range.endContainer | → Node | RangeSelectionTest | -
+AbstractRange#getEndOffset() | AbstractRange.endOffset | range.endOffset | → long | FragmentInsertTest | -
+AbstractRange#getStartContainer() | AbstractRange.startContainer | range.startContainer | → Node | FragmentInsertTest | -
+AbstractRange#getStartOffset() | AbstractRange.startOffset | range.startOffset | → long | FragmentInsertTest | -
+AbstractRange#isCollapsed() | AbstractRange.collapsed | range.collapsed | → boolean | RangeSelectionTest | -
 AddEventListenerOptions | dictionary AddEventListenerOptions : EventListenerOptions | - | Java の型が IDL の上位の型・mixin を実装する | EventContractTest | -
 AddEventListenerOptions#<init>(boolean,boolean,boolean,AbortSignal) | new AddEventListenerOptions() | new AddEventListenerOptions(flag, flag2, flag22, signal) | 新しい AddEventListenerOptions | HoverTransitionTest | -
 AddEventListenerOptions#builder() | dictionary AddEventListenerOptions | { } | 空の組み立て口 | EventContractTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
@@ -22,6 +28,21 @@ AddEventListenerOptions$Builder#capture(boolean) | dictionary AddEventListenerOp
 AddEventListenerOptions$Builder#once(boolean) | dictionary AddEventListenerOptions | { once: flag } | 同じ組み立て口（続けて書ける） | EventContractTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
 AddEventListenerOptions$Builder#passive(boolean) | dictionary AddEventListenerOptions | { passive: flag } | 同じ組み立て口（続けて書ける） | EventContractTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
 AddEventListenerOptions$Builder#signal(AbortSignal) | dictionary AddEventListenerOptions | { signal: signal } | 同じ組み立て口（続けて書ける） | EventContractTest | IDL の辞書の字句を Java で書く口（IDL に対応のメンバーは無い）
+Blob | interface Blob | x instanceof Blob | Java の型がある | DragAndDropContractTest | -
+Blob#bytes() | Blob.bytes() | blob.bytes() | → Promise<Uint8Array> | DragAndDropContractTest | -
+Blob#getSize() | Blob.size | blob.size | → unsigned long long | DragAndDropContractTest | -
+Blob#getType() | Blob.type | blob.type | → DOMString | DragAndDropContractTest | -
+Blob#slice() | Blob.slice() | blob.slice() | → Blob | DragAndDropContractTest | 省略できる引数は多重定義で表す
+Blob#slice(long) | Blob.slice() | blob.slice(start) | → Blob | DragAndDropContractTest | 省略できる引数は多重定義で表す
+Blob#slice(long,long) | Blob.slice() | blob.slice(start, end) | → Blob | DragAndDropContractTest | 省略できる引数は多重定義で表す
+Blob#slice(long,long,String) | Blob.slice() | blob.slice(start, end, type) | → Blob | DragAndDropContractTest | 省略できる引数は多重定義で表す
+Blob#text() | Blob.text() | blob.text() | → Promise<USVString> | DragAndDropContractTest | -
+BlobPropertyBag | dictionary BlobPropertyBag | - | Java の型がある | DragAndDropContractTest | -
+BlobPropertyBag#<init>() | new BlobPropertyBag() | new BlobPropertyBag() | 新しい BlobPropertyBag | DragAndDropChromeParityTest | -
+BlobPropertyBag#getEndings() | BlobPropertyBag.endings | init.endings | → DOMString | DragAndDropContractTest | -
+BlobPropertyBag#getType() | BlobPropertyBag.type | init.type | → DOMString | DragAndDropContractTest | -
+BlobPropertyBag#setEndings(String) | BlobPropertyBag.endings | { endings: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+BlobPropertyBag#setType(String) | BlobPropertyBag.type | { type: v } | 次の読み出しが書いた値を返す | DragAndDropChromeParityTest | 辞書の欄の設定は続けて書けるように自分を返す
 CSSRule | interface CSSRule | x instanceof CSSRule | Java の型がある | ConstructedStyleSheetTest | -
 CSSRule#FONT_FACE_RULE | CSSRule.FONT_FACE_RULE | CSSRule.FONT_FACE_RULE | = 5 | IdlConstantsTest | -
 CSSRule#IMPORT_RULE | CSSRule.IMPORT_RULE | CSSRule.IMPORT_RULE | = 3 | IdlConstantsTest | -
@@ -127,6 +148,31 @@ DOMTokenList#replace(String,String) | DOMTokenList.replace() | dOMTokenList.repl
 DOMTokenList#setValue(String) | DOMTokenList.value | dOMTokenList.value = v | 次の読み出しが書いた値を返す | DomMemberCoverageTest | -
 DOMTokenList#toggle(String) | DOMTokenList.toggle() | dOMTokenList.toggle(s) | → boolean | InputBacklogTest | 省略できる引数・共用体の引数は多重定義で表す
 DOMTokenList#toggle(String,boolean) | DOMTokenList.toggle() | dOMTokenList.toggle(s, flag) | → boolean | InputBacklogTest | 省略できる引数・共用体の引数は多重定義で表す
+DataTransfer | interface DataTransfer | x instanceof DataTransfer | Java の型がある | DragAndDropChromeParityTest | -
+DataTransfer#clearData() | DataTransfer.clearData() | dt.clearData() | → undefined | DragAndDropChromeParityTest | 省略できる引数は多重定義で表す
+DataTransfer#clearData(String) | DataTransfer.clearData() | dt.clearData(format) | → undefined | DragAndDropChromeParityTest | 省略できる引数は多重定義で表す
+DataTransfer#getData(String) | DataTransfer.getData() | dt.getData(format) | → DOMString | DragAndDropChromeParityTest | -
+DataTransfer#getDropEffect() | DataTransfer.dropEffect | dt.dropEffect | → DOMString | DragAndDropChromeParityTest | -
+DataTransfer#getEffectAllowed() | DataTransfer.effectAllowed | dt.effectAllowed | → DOMString | DragAndDropChromeParityTest | -
+DataTransfer#getFiles() | DataTransfer.files | dt.files | → FileList | DragAndDropChromeParityTest | -
+DataTransfer#getItems() | DataTransfer.items | dt.items | → DataTransferItemList | DragAndDropChromeParityTest | -
+DataTransfer#getTypes() | DataTransfer.types | dt.types | → FrozenArray<DOMString> | DragAndDropChromeParityTest | -
+DataTransfer#setData(String,String) | DataTransfer.setData() | dt.setData(format, data) | → undefined | DragAndDropChromeParityTest | -
+DataTransfer#setDragImage(Element,int,int) | DataTransfer.setDragImage() | dt.setDragImage(image, x, y) | → undefined | DragAndDropContractTest | -
+DataTransfer#setDropEffect(String) | DataTransfer.dropEffect | dt.dropEffect = v | 次の読み出しが書いた値を返す | DragAndDropChromeParityTest | -
+DataTransfer#setEffectAllowed(String) | DataTransfer.effectAllowed | dt.effectAllowed = v | 次の読み出しが書いた値を返す | DragAndDropChromeParityTest | -
+DataTransferItem | interface DataTransferItem | x instanceof DataTransferItem | Java の型がある | DragAndDropChromeParityTest | -
+DataTransferItem#getAsFile() | DataTransferItem.getAsFile() | item.getAsFile() | → File? | DragAndDropContractTest | -
+DataTransferItem#getAsString(FunctionStringCallback) | DataTransferItem.getAsString() | item.getAsString(cb) | → undefined | DragAndDropContractTest | -
+DataTransferItem#getKind() | DataTransferItem.kind | item.kind | → DOMString | DragAndDropContractTest | -
+DataTransferItem#getType() | DataTransferItem.type | item.type | → DOMString | DragAndDropContractTest | -
+DataTransferItemList | interface DataTransferItemList | x instanceof DataTransferItemList | Java の型がある | DragAndDropChromeParityTest | -
+DataTransferItemList#add(File) | DataTransferItemList.add() | items.add(file) | → DataTransferItem? | DragAndDropChromeParityTest | 省略できる引数・共用体の引数は多重定義で表す
+DataTransferItemList#add(String,String) | DataTransferItemList.add() | items.add(data, type) | → DataTransferItem? | DragAndDropChromeParityTest | 省略できる引数・共用体の引数は多重定義で表す
+DataTransferItemList#clear() | DataTransferItemList.clear() | items.clear() | → undefined | DragAndDropContractTest | -
+DataTransferItemList#getLength() | DataTransferItemList.length | items.length | → unsigned long | DragAndDropContractTest | -
+DataTransferItemList#item(int) | DataTransferItemList.item() | items[i] | → DataTransferItem? | DragAndDropContractTest | Web IDL の添字取得を item(int) として表す
+DataTransferItemList#remove(int) | DataTransferItemList.remove() | items.remove(i) | → undefined | DragAndDropContractTest | -
 Document | interface Document : Node; Document includes NonElementParentNode, ParentNode | x instanceof Document | Java の型が IDL の上位の型・mixin を実装する | ConstructedStyleSheetTest | -
 Document#createComment(String) | Document.createComment() | document.createComment(s) | → Comment | WebTypeHierarchyTest | -
 Document#createDocumentFragment() | Document.createDocumentFragment() | document.createDocumentFragment() | → DocumentFragment | WebTypeHierarchyTest | -
@@ -148,6 +194,37 @@ Document#getTitle() | Document.title | document.title | → DOMString | DomMembe
 Document#setAdoptedStyleSheets(List) | Document.adoptedStyleSheets | document.adoptedStyleSheets = v | 次の読み出しが書いた値を返す | ConstructedStyleSheetTest | ObservableArray への書き込みは一覧を丸ごと設定し直す
 Document#setTitle(String) | Document.title | document.title = v | 次の読み出しが書いた値を返す | DomMemberCoverageTest | -
 DocumentFragment | interface DocumentFragment : Node; DocumentFragment includes NonElementParentNode, ParentNode | x instanceof DocumentFragment | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
+DragEvent | interface DragEvent : MouseEvent | x instanceof DragEvent | Java の型が IDL の上位の型・mixin を実装する | DragAndDropChromeParityTest | -
+DragEvent#getDataTransfer() | DragEvent.dataTransfer | event.dataTransfer | → DataTransfer? | DragAndDropChromeParityTest | -
+DragEventInit | dictionary DragEventInit : EventInit | - | Java の型が IDL の上位の型・mixin を実装する | DragAndDropContractTest | -
+DragEventInit#<init>() | new DragEventInit() | new DragEventInit() | 新しい DragEventInit | DragAndDropContractTest | -
+DragEventInit#getButton() | DragEventInit.button | init.button | → short | DragAndDropContractTest | -
+DragEventInit#getButtons() | DragEventInit.buttons | init.buttons | → unsigned short | DragAndDropContractTest | -
+DragEventInit#getClientX() | DragEventInit.clientX | init.clientX | → double | DragAndDropContractTest | -
+DragEventInit#getClientY() | DragEventInit.clientY | init.clientY | → double | DragAndDropContractTest | -
+DragEventInit#getDataTransfer() | DragEventInit.dataTransfer | init.dataTransfer | → DataTransfer? | DragAndDropContractTest | -
+DragEventInit#getRelatedTarget() | DragEventInit.relatedTarget | init.relatedTarget | → EventTarget? | DragAndDropContractTest | -
+DragEventInit#getScreenX() | DragEventInit.screenX | init.screenX | → double | DragAndDropContractTest | -
+DragEventInit#getScreenY() | DragEventInit.screenY | init.screenY | → double | DragAndDropContractTest | -
+DragEventInit#isAltKey() | DragEventInit.altKey | init.altKey | → boolean | DragAndDropContractTest | -
+DragEventInit#isCtrlKey() | DragEventInit.ctrlKey | init.ctrlKey | → boolean | DragAndDropContractTest | -
+DragEventInit#isMetaKey() | DragEventInit.metaKey | init.metaKey | → boolean | DragAndDropContractTest | -
+DragEventInit#isShiftKey() | DragEventInit.shiftKey | init.shiftKey | → boolean | DragAndDropContractTest | -
+DragEventInit#setAltKey(boolean) | DragEventInit.altKey | { altKey: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setBubbles(boolean) | DragEventInit.bubbles | { bubbles: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setButton(short) | DragEventInit.button | { button: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setButtons(short) | DragEventInit.buttons | { buttons: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setCancelable(boolean) | DragEventInit.cancelable | { cancelable: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setClientX(double) | DragEventInit.clientX | { clientX: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setClientY(double) | DragEventInit.clientY | { clientY: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setComposed(boolean) | DragEventInit.composed | { composed: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setCtrlKey(boolean) | DragEventInit.ctrlKey | { ctrlKey: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setDataTransfer(DataTransfer) | DragEventInit.dataTransfer | { dataTransfer: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setMetaKey(boolean) | DragEventInit.metaKey | { metaKey: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setRelatedTarget(EventTarget) | DragEventInit.relatedTarget | { relatedTarget: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setScreenX(double) | DragEventInit.screenX | { screenX: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setScreenY(double) | DragEventInit.screenY | { screenY: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+DragEventInit#setShiftKey(boolean) | DragEventInit.shiftKey | { shiftKey: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
 Element | interface Element : Node; Element includes ParentNode, NonDocumentTypeChildNode, ChildNode | x instanceof Element | Java の型が IDL の上位の型・mixin を実装する | ConstructedStyleSheetTest | -
 Element#blur() | Element.blur() | element.blur() | → undefined | DocumentConnectionTest | IDL では HTMLOrSVGElement のメンバー。全ての要素の型が持つので Element に置いた
 Element#closest(String) | Element.closest() | element.closest(s) | → Element | ElementMatchesInteractionStateTest | -
@@ -232,6 +309,18 @@ EventTarget#dispatchEvent(Event) | EventTarget.dispatchEvent() | eventTarget.dis
 EventTarget#removeEventListener(String,EventListener) | EventTarget.removeEventListener() | eventTarget.removeEventListener(s, listener) | → undefined | EventContractTest | 省略できる引数・共用体の引数は多重定義で表す
 EventTarget#removeEventListener(String,EventListener,EventListenerOptions) | EventTarget.removeEventListener() | eventTarget.removeEventListener(s, listener, options) | → undefined | EventContractTest | 省略できる引数・共用体の引数は多重定義で表す
 EventTarget#removeEventListener(String,EventListener,boolean) | EventTarget.removeEventListener() | eventTarget.removeEventListener(s, listener, flag) | → undefined | EventContractTest | 省略できる引数・共用体の引数は多重定義で表す
+File | interface File : Blob | x instanceof File | Java の型が IDL の上位の型・mixin を実装する | DragAndDropChromeParityTest | -
+File#getLastModified() | File.lastModified | f.lastModified | → long long | DragAndDropContractTest | -
+File#getName() | File.name | f.name | → DOMString | DragAndDropContractTest | -
+FileList | interface FileList | x instanceof FileList | Java の型がある | DragAndDropChromeParityTest | -
+FileList#getLength() | FileList.length | f.length | → unsigned long | DragAndDropChromeParityTest | -
+FileList#item(int) | FileList.item() | f.item(i) | → File? | DragAndDropContractTest | -
+FilePropertyBag | dictionary FilePropertyBag : BlobPropertyBag | - | Java の型が IDL の上位の型・mixin を実装する | DragAndDropChromeParityTest | -
+FilePropertyBag#<init>() | new FilePropertyBag() | new FilePropertyBag() | 新しい FilePropertyBag | DragAndDropChromeParityTest | -
+FilePropertyBag#getLastModified() | FilePropertyBag.lastModified | init.lastModified | → long long | DragAndDropContractTest | -
+FilePropertyBag#setEndings(String) | FilePropertyBag.endings | { endings: v } | 次の読み出しが書いた値を返す | DragAndDropContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+FilePropertyBag#setLastModified(long) | FilePropertyBag.lastModified | { lastModified: v } | 次の読み出しが書いた値を返す | DragAndDropChromeParityTest | 辞書の欄の設定は続けて書けるように自分を返す
+FilePropertyBag#setType(String) | FilePropertyBag.type | { type: v } | 次の読み出しが書いた値を返す | DragAndDropChromeParityTest | 辞書の欄の設定は続けて書けるように自分を返す
 FocusEvent | interface FocusEvent : UIEvent | x instanceof FocusEvent | Java の型が IDL の上位の型・mixin を実装する | FocusManagementTest | -
 FocusEvent#getRelatedTarget() | FocusEvent.relatedTarget | event.relatedTarget | → EventTarget | FocusManagementTest | -
 FormData | interface FormData | x instanceof FormData | Java の型がある | DomValueContractTest | Java では Iterable<Entry>。File・Blob の値と form 要素からのコンストラクターは持たない
@@ -256,6 +345,8 @@ FormDataEvent | interface FormDataEvent : Event | x instanceof FormDataEvent | J
 FormDataEvent#getFormData() | FormDataEvent.formData | event.formData | → FormData | FormSubmissionAndResetTest | -
 FrameRequestCallback | callback FrameRequestCallback | - | Java の型がある | ManualTimeTest | Java の関数型（ラムダで書ける）
 FrameRequestCallback#call(double) | callback FrameRequestCallback | callback(x) | → undefined（観測者・フレームが呼ぶ） | ObserverOptionsTest | IDL の callback は名前を持たないので、Java の関数型のメソッド名を call にした
+FunctionStringCallback | callback FunctionStringCallback | - | Java の型がある | DragAndDropContractTest | -
+FunctionStringCallback#call(String) | FunctionStringCallback.call() | cb(data) | → undefined | DragAndDropContractTest | -
 HTMLAudioElement | interface HTMLAudioElement : HTMLMediaElement | x instanceof HTMLAudioElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
 HTMLButtonElement | interface HTMLButtonElement : HTMLElement | x instanceof HTMLButtonElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
 HTMLButtonElement#checkValidity() | HTMLButtonElement.checkValidity() | button.checkValidity() | → boolean | FormControlTypesTest | -
@@ -309,15 +400,17 @@ HTMLElement#hidePopover() | HTMLElement.hidePopover() | h.hidePopover() | → un
 HTMLElement#isAutocorrect() | HTMLElement.autocorrect | h.autocorrect | → boolean | GlobalAttributesContractTest | -
 HTMLElement#isAutofocus() | HTMLElement.autofocus | h.autofocus | → boolean | GlobalAttributesContractTest | -
 HTMLElement#isContentEditable() | HTMLElement.isContentEditable | h.isContentEditable | → boolean | ContentEditableContractTest | -
+HTMLElement#isDraggable() | HTMLElement.draggable | h.draggable | → boolean | DragAndDropChromeParityTest | -
 HTMLElement#isInert() | HTMLElement.inert | h.inert | → boolean | GlobalAttributesContractTest | -
 HTMLElement#isSpellcheck() | HTMLElement.spellcheck | h.spellcheck | → boolean | GlobalAttributesContractTest | -
 HTMLElement#isTranslate() | HTMLElement.translate | h.translate | → boolean | GlobalAttributesContractTest | -
 HTMLElement#setAccessKey(String) | HTMLElement.accessKey | h.accessKey = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
 HTMLElement#setAutocapitalize(String) | HTMLElement.autocapitalize | h.autocapitalize = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
 HTMLElement#setAutocorrect(boolean) | HTMLElement.autocorrect | h.autocorrect = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
-HTMLElement#setContentEditable(String) | HTMLElement.contentEditable | h.contentEditable = v | 次の読み出しが書いた値を返す | ContentEditableContractTest | -
 HTMLElement#setAutofocus(boolean) | HTMLElement.autofocus | h.autofocus = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setContentEditable(String) | HTMLElement.contentEditable | h.contentEditable = v | 次の読み出しが書いた値を返す | ContentEditableContractTest | -
 HTMLElement#setDir(String) | HTMLElement.dir | h.dir = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setDraggable(boolean) | HTMLElement.draggable | h.draggable = v | 次の読み出しが書いた値を返す | DragAndDropContractTest | -
 HTMLElement#setEnterKeyHint(String) | HTMLElement.enterKeyHint | h.enterKeyHint = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
 HTMLElement#setHidden(String) | HTMLElement.hidden | h.hidden = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | 共用体の引数は多重定義で表す（"until-found" 以外の文字列は true）
 HTMLElement#setHidden(boolean) | HTMLElement.hidden | h.hidden = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | 共用体の引数は多重定義で表す
@@ -610,14 +703,7 @@ PointerEvent#getPointerType() | PointerEvent.pointerType | event.pointerType | �
 PointerEvent#getPressure() | PointerEvent.pressure | event.pressure | → float | UiEventFieldsTest | -
 PointerEvent#getWidth() | PointerEvent.width | event.width | → double | UiEventFieldsTest | -
 PointerEvent#isPrimary() | PointerEvent.primary | event.primary | → boolean | UiEventFieldsTest | -
-AbstractRange | interface AbstractRange | x instanceof AbstractRange | Java の型がある | ContentEditableContractTest | -
-AbstractRange#getEndContainer() | AbstractRange.endContainer | range.endContainer | → Node | RangeSelectionTest | -
-AbstractRange#getEndOffset() | AbstractRange.endOffset | range.endOffset | → long | FragmentInsertTest | -
-AbstractRange#getStartContainer() | AbstractRange.startContainer | range.startContainer | → Node | FragmentInsertTest | -
-AbstractRange#getStartOffset() | AbstractRange.startOffset | range.startOffset | → long | FragmentInsertTest | -
-AbstractRange#isCollapsed() | AbstractRange.collapsed | range.collapsed | → boolean | RangeSelectionTest | -
 Range | interface Range : AbstractRange | x instanceof Range | Java の型が IDL の上位の型・mixin を実装する | FragmentInsertTest | -
-StaticRange | interface StaticRange : AbstractRange | x instanceof StaticRange | Java の型が IDL の上位の型・mixin を実装する | ContentEditableContractTest | -
 Range#END_TO_END | Range.END_TO_END | Range.END_TO_END | = 2 | IdlConstantsTest | -
 Range#END_TO_START | Range.END_TO_START | Range.END_TO_START | = 3 | IdlConstantsTest | -
 Range#START_TO_END | Range.START_TO_END | Range.START_TO_END | = 1 | IdlConstantsTest | -
@@ -678,6 +764,7 @@ Selection#selectAllChildren(Node) | Selection.selectAllChildren() | selection.se
 Selection#setBaseAndExtent(Node,int,Node,int) | Selection.setBaseAndExtent() | selection.setBaseAndExtent(node, n, node2, n2) | → undefined | RangeSelectionTest | -
 Selection#setPosition(Node,int) | Selection.setPosition() | selection.setPosition(node, n) | → undefined | DomMemberCoverageTest | -
 Selection#toString() | stringifier（Selection） | String(selection) | → DOMString | RangeSelectionTest | IDL の stringifier は Java の toString
+StaticRange | interface StaticRange : AbstractRange | x instanceof StaticRange | Java の型が IDL の上位の型・mixin を実装する | ContentEditableContractTest | -
 StyleSheetList | interface StyleSheetList | x instanceof StyleSheetList | Java の型がある | GlobalAttributeBehaviorTest | -
 StyleSheetList#getLength() | StyleSheetList.length | styleSheetList.length | → long | GlobalAttributeBehaviorTest | -
 StyleSheetList#item(int) | StyleSheetList.item() | styleSheetList.item(n) | → CSSStyleSheet | GlobalAttributeBehaviorTest | -
@@ -721,11 +808,19 @@ Window#getScrollX() | Window.scrollX | window.scrollX | → double | ViewportScr
 Window#getScrollY() | Window.scrollY | window.scrollY | → double | SurfaceLifecycleTest | -
 Window#matchMedia(String) | Window.matchMedia() | window.matchMedia(s) | → MediaQueryList | DomValueContractTest | -
 Window#newAbortController() | new AbortController() | new AbortController() | 新しい AbortController（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new AbortController() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）
+Window#newBlob() | new Blob() | new Blob() | 新しい Blob（この Window の文書に属する） | DragAndDropContractTest | IDL のコンストラクター new Blob() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数は多重定義で表す
+Window#newBlob(List) | new Blob() | new Blob(parts) | 新しい Blob（この Window の文書に属する） | DragAndDropContractTest | IDL のコンストラクター new Blob() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数は多重定義で表す
+Window#newBlob(List,BlobPropertyBag) | new Blob() | new Blob(parts, options) | 新しい Blob（この Window の文書に属する） | DragAndDropContractTest | IDL のコンストラクター new Blob() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数は多重定義で表す
 Window#newCSSStyleSheet() | new CSSStyleSheet() | new CSSStyleSheet() | 新しい CSSStyleSheet（この Window の文書に属する） | ConstructedStyleSheetTest | IDL のコンストラクター new CSSStyleSheet() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；CSSStyleSheetInit（baseURL・media・disabled）は取らない
 Window#newCustomEvent(String) | new CustomEvent() | new CustomEvent(s) | 新しい CustomEvent（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new CustomEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
 Window#newCustomEvent(String,CustomEventInit) | new CustomEvent() | new CustomEvent(s, init) | 新しい CustomEvent（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new CustomEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
+Window#newDataTransfer() | new DataTransfer() | new DataTransfer() | 新しい DataTransfer（この Window の文書に属する） | DragAndDropChromeParityTest | IDL のコンストラクター new DataTransfer() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）
+Window#newDragEvent(String) | new DragEvent() | new DragEvent(type) | 新しい DragEvent（この Window の文書に属する） | DragAndDropContractTest | IDL のコンストラクター new DragEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数は多重定義で表す
+Window#newDragEvent(String,DragEventInit) | new DragEvent() | new DragEvent(type, init) | 新しい DragEvent（この Window の文書に属する） | DragAndDropContractTest | IDL のコンストラクター new DragEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数は多重定義で表す
 Window#newEvent(String) | new Event() | new Event(s) | 新しい Event（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new Event() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
 Window#newEvent(String,EventInit) | new Event() | new Event(s, init) | 新しい Event（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new Event() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
+Window#newFile(List,String) | new File() | new File(bits, name) | 新しい File（この Window の文書に属する） | DragAndDropChromeParityTest | IDL のコンストラクター new File() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数は多重定義で表す
+Window#newFile(List,String,FilePropertyBag) | new File() | new File(bits, name, options) | 新しい File（この Window の文書に属する） | DragAndDropChromeParityTest | IDL のコンストラクター new File() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数は多重定義で表す
 Window#newIntersectionObserver(IntersectionObserverCallback) | new IntersectionObserver() | new IntersectionObserver(callback) | 新しい IntersectionObserver（この Window の文書に属する） | MovedMemberHomesTest | IDL のコンストラクター new IntersectionObserver() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
 Window#newIntersectionObserver(IntersectionObserverCallback,IntersectionObserverInit) | new IntersectionObserver() | new IntersectionObserver(callback, init) | 新しい IntersectionObserver（この Window の文書に属する） | MovedMemberHomesTest | IDL のコンストラクター new IntersectionObserver() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
 Window#newMutationObserver(MutationCallback) | new MutationObserver() | new MutationObserver(callback) | 新しい MutationObserver（この Window の文書に属する） | MovedMemberHomesTest | IDL のコンストラクター new MutationObserver() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）

@@ -5,6 +5,7 @@ import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.model.ItemContent;
 import io.github.bulixengine.core.paint.model.PaintKeys;
 import io.github.bulixengine.core.paint.model.PaintParts;
+import io.github.bulixengine.core.paint.model.RasterImage;
 import io.github.bulixengine.core.paint.model.RenderMeta;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 
@@ -60,6 +61,14 @@ public final class OverlayOps {
      */
     public OverlayOps image(String id, int x, int y, int w, int h, String src, float opacity) {
         PaintSupport.addElement(ops(), ElementType.IMAGE, x, y, w, h, src, 0, 0, new ItemProps(), 0, opacity,
+                0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, PaintKeys.keyOf(id));
+        return this;
+    }
+
+    /** エンジンが描いた画素（{@link RasterImage}）を矩形いっぱいに不透明度 {@code opacity} で描く項目（M6f-3F のドラッグ像）。 */
+    public OverlayOps raster(String id, int x, int y, int w, int h, RasterImage content, float opacity) {
+        ItemProps props = new ItemProps().content(content);
+        PaintSupport.addElement(ops(), ElementType.IMAGE, x, y, w, h, "", 0, 0, props, 0, opacity,
                 0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, PaintKeys.keyOf(id));
         return this;
     }

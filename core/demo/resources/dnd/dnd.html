@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font: 14px sans-serif;
+    background: #f4f6f9;
+    color: #1e293b;
+  }
+  h1 {
+    margin: 0 0 12px 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .layout {
+    display: flex;
+    gap: 16px;
+  }
+  .panel {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 12px;
+    width: 240px;
+  }
+  .panel h2 {
+    margin: 0 0 8px 0;
+    font-size: 13px;
+    color: #475569;
+  }
+  .item {
+    height: 36px;
+    line-height: 36px;
+    padding: 0 10px;
+    margin-bottom: 6px;
+    background: #e2e8f0;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .item.drag-over {
+    background: #dbeafe;
+    border-color: #2563eb;
+  }
+  .file-chip {
+    height: 32px;
+    line-height: 32px;
+    padding: 0 10px;
+    margin-bottom: 8px;
+    background: #fef3c7;
+    border: 1px solid #d97706;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+  #drop-zone {
+    min-height: 88px;
+    padding: 10px;
+    border: 2px dashed #64748b;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 12px;
+  }
+  #drop-zone.drag-over {
+    border-color: #16a34a;
+    background: #dcfce7;
+    color: #166534;
+  }
+  #dropped-files {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #0f172a;
+  }
+  .dropped-entry {
+    padding: 4px 6px;
+    margin-top: 4px;
+    background: #ecfdf5;
+    border: 1px solid #6ee7b7;
+    border-radius: 3px;
+  }
+</style>
+</head>
+<body>
+  <h1>Drag and Drop Demo</h1>
+  <div class="layout">
+    <section class="panel">
+      <h2>Reorder List</h2>
+      <div id="list">
+        <div id="item-a" class="item" draggable="true">Alpha</div>
+        <div id="item-b" class="item" draggable="true">Beta</div>
+        <div id="item-c" class="item" draggable="true">Gamma</div>
+        <div id="item-d" class="item" draggable="true">Delta</div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>File Drop Zone</h2>
+      <div id="sample-file" class="file-chip" draggable="true">report.txt (12 B)</div>
+      <div id="drop-zone">Drop files here</div>
+      <div id="dropped-files"></div>
+    </section>
+  </div>
+</body>
+</html>

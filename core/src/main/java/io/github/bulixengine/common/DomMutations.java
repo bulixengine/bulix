@@ -144,6 +144,30 @@ final class DomMutations {
         return true;
     }
 
+    /** ドロップによる文字の挿入（{@code beforeinput("insertFromDrop")} → 履歴 → DOM → {@code input}。M6f-3F）。 */
+    static boolean insertFromDrop(HtmlNode host, EditHistory history, DomPoint at, String raw) {
+        if (raw == null || raw.isEmpty() || !(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
+        boolean plain = EditableDom.isPlaintextOnly(host);
+        String normalized = raw.replace("\r\n", "\n").replace('\r', '\n');
+        HtmlSelection sel = ensureSelection(host, doc);
+        String eventData = plain ? normalized : null;
+        if (!fireBeforeInput(host, sel, "insertFromDrop", eventData, false, targetRange(host, at, at))) return false;
+        history.recordBefore(EditHistory.DomEntry.capture(host, sel));
+        DomPoint cur = at;
+        if (plain) {
+            cur = insertPlainAt(host, doc, cur, normalized);
+        } else {
+            String[] lines = normalized.split("\n", -1);
+            for (int i = 0; i < lines.length; i++) {
+                if (!lines[i].isEmpty()) cur = insertPlainAt(host, doc, cur, lines[i]);
+                if (i < lines.length - 1) cur = insertBrElement(host, doc, cur, false);
+            }
+        }
+        sel.collapse(cur.node(), cur.offset());
+        fireInput(host, sel, "insertFromDrop", eventData, false);
+        return true;
+    }
+
     private static DomPoint insertPlainAt(HtmlNode host, HtmlDocument doc, DomPoint at, String text) {
         if (at.node() instanceof HtmlText t) {
             int off = Math.max(0, Math.min(at.offset(), t.getLength()));

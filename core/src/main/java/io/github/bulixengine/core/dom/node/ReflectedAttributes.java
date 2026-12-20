@@ -87,6 +87,10 @@ interface ReflectedAttributes extends HTMLElement {
 
     @Override default boolean isContentEditable() { return EditableDom.isContentEditable(self()); }
 
+    @Override default boolean isDraggable() { return GlobalAttributes.draggable(self()); }
+
+    @Override default void setDraggable(boolean on) { GlobalAttributes.setDraggable(self(), on); }
+
     @Override default String getInnerText() { return RenderedText.innerText(self()); }
 
     @Override default void setInnerText(String text) { RenderedText.setInnerText(self(), text); }

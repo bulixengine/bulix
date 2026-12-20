@@ -150,6 +150,7 @@ common/SmoothScrolls#lastMs | NONE | なめらかなスクロールの時刻の�
 common/TextEditController#lastClickAt,lastClickField,lastClickX,lastClickY | NONE | 入力（ダブルクリックの判定） | - | -
 common/UiPubSub#clientCache | NONE | アプリの状態（購読した値） | - | -
 ui/Mount#last | NONE | 描いた部分木の範囲の端（外からの削除の判定に読む。フレームの作業を飛ばすのに使わない。M6f-6A） | - | -
+web/FilePropertyBag#lastModified | NONE | File API の辞書 FilePropertyBag.lastModified（名前が last* だがフレームを持ち越さない。M6f-3F） | - | -
 
 # ---- 外の資源の世代（M3f-3。決定 CA）----
 core/raster/Pixmap#version | GENERATION | 画像と canvas の画素の世代（書き換えるたびに進む） | GPU の画布の画像のテクスチャの表（GpuCanvas）が、写し直すかを決める所だけ | -

@@ -40,6 +40,9 @@ public interface ViewInput {
     /** フォーカスのあるテキスト欄の編集の状態（テキスト欄にフォーカスが無ければ空。キャレットは描いたフレームの座標）。 */
     Optional<EditState> edit();
 
+    /** 進行中のドラッグ＆ドロップの状態（ドラッグしていなければ空。M6f-3F）。 */
+    Optional<DragState> drag();
+
     /** テキスト欄の Ctrl+C / X / V が使うクリップボードを差し替える（{@code null} でビューごとのメモリ内へ戻す）。 */
     void setClipboard(@Nullable Clipboard clipboard);
 }
