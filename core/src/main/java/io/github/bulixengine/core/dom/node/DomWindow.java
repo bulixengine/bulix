@@ -3,16 +3,23 @@ package io.github.bulixengine.core.dom.node;
 import io.github.bulixengine.core.dom.node.EventDispatcher.EventListenerEntry;
 import io.github.bulixengine.web.AbortController;
 import io.github.bulixengine.web.AddEventListenerOptions;
+import io.github.bulixengine.web.Blob;
+import io.github.bulixengine.web.BlobPropertyBag;
 import io.github.bulixengine.web.CSSStyleDeclaration;
 import io.github.bulixengine.web.CSSStyleSheet;
 import io.github.bulixengine.web.CustomEvent;
 import io.github.bulixengine.web.CustomEventInit;
+import io.github.bulixengine.web.DataTransfer;
 import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.DragEvent;
+import io.github.bulixengine.web.DragEventInit;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.EventInit;
 import io.github.bulixengine.web.EventListener;
 import io.github.bulixengine.web.EventListenerOptions;
+import io.github.bulixengine.web.File;
+import io.github.bulixengine.web.FilePropertyBag;
 import io.github.bulixengine.web.FrameRequestCallback;
 import io.github.bulixengine.web.IntersectionObserver;
 import io.github.bulixengine.web.IntersectionObserverCallback;
@@ -295,5 +302,47 @@ public final class DomWindow implements Window, ListenerTarget {
     @Override
     public CSSStyleSheet newCSSStyleSheet() {
         return new DomStyleSheet(document);
+    }
+
+    @Override
+    public DataTransfer newDataTransfer() {
+        return new CoreDataTransfer(this);
+    }
+
+    @Override
+    public DragEvent newDragEvent(String type) {
+        return newDragEvent(type, new DragEventInit());
+    }
+
+    @Override
+    public DragEvent newDragEvent(String type, DragEventInit init) {
+        Objects.requireNonNull(type, "type");
+        return new CoreDragEvent(type, init != null ? init : new DragEventInit());
+    }
+
+    @Override
+    public Blob newBlob() {
+        return CoreBlob.create(List.of(), null);
+    }
+
+    @Override
+    public Blob newBlob(List<Object> blobParts) {
+        return CoreBlob.create(blobParts, null);
+    }
+
+    @Override
+    public Blob newBlob(List<Object> blobParts, BlobPropertyBag options) {
+        return CoreBlob.create(blobParts, options);
+    }
+
+    @Override
+    public File newFile(List<Object> fileBits, String fileName) {
+        return newFile(fileBits, fileName, null);
+    }
+
+    @Override
+    public File newFile(List<Object> fileBits, String fileName, FilePropertyBag options) {
+        Objects.requireNonNull(fileName, "fileName");
+        return CoreBlob.createFile(fileBits, fileName, options, 0L);
     }
 }

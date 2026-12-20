@@ -401,9 +401,11 @@ public final class StandaloneHost implements AutoCloseable {
      * 描いたフレーム（描いた時刻の姿勢。M9-4 ⑥）から答える（Chrome もポインタの形は描いた結果から決めてホストへ送る）。
      */
     public CursorShape cursorAt(double x, double y) {
-        RenderFrame f = ui.drawnFrame();
-        if (f == null || f.scene() == null) return CursorShape.DEFAULT;
-        return Cursors.at(SceneHitTest.hitTest(f.scene().scene(), frameHitContext(f), x, y));
+        InputFacts f = inputFacts();
+        if (f.dragging()) return f.dragCursor();
+        RenderFrame rf = ui.drawnFrame();
+        if (rf == null || rf.scene() == null) return CursorShape.DEFAULT;
+        return Cursors.at(SceneHitTest.hitTest(rf.scene().scene(), frameHitContext(rf), x, y));
     }
 
     /** 頁から窓を操作する口（閉じる・最小化・最大化・元に戻すの求めと窓の状態。M6c ②）。 */

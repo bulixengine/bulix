@@ -167,6 +167,36 @@ final class GlobalAttributes {
         return EditableDom.isEditingHost(el);
     }
 
+    // ---- draggable（HTML §6.11.4。M6f-3F） ----
+
+    /** {@code draggable}: ASCII の大小を無視して {@code true}/{@code false} を判定し、省略・不正値（auto）は {@code img} と {@code href} 付き {@code a} が真。 */
+    static boolean draggable(HtmlElement el) {
+        String v = el.getAttribute("draggable");
+        if (v != null) {
+            if (equalsAsciiIgnoreCase(v, "true")) return true;
+            if (equalsAsciiIgnoreCase(v, "false")) return false;
+        }
+        return el.is(ElementRole.IMG) || (el.is(ElementRole.LINK) && el.hasAttribute("href"));
+    }
+
+    static void setDraggable(HtmlElement el, boolean on) {
+        el.setAttribute("draggable", on ? "true" : "false");
+    }
+
+    /** ASCII 文字（A-Z / a-z）だけを区別しない一致判定（HTML §2.3）。 */
+    static boolean equalsAsciiIgnoreCase(String a, String b) {
+        int n = a.length();
+        if (n != b.length()) return false;
+        for (int i = 0; i < n; i++) {
+            char ca = a.charAt(i), cb = b.charAt(i);
+            if (ca == cb) continue;
+            if (ca >= 'A' && ca <= 'Z') ca = (char) (ca + 32);
+            if (cb >= 'A' && cb <= 'Z') cb = (char) (cb + 32);
+            if (ca != cb) return false;
+        }
+        return true;
+    }
+
     /**
      * HTML の整数の解析（§2.3.4.1）: 先頭の ASCII の空白を飛ばし、符号の後に 1 桁以上の数字。続く文字は無視する。int の外・数字が無ければ null。
      */
