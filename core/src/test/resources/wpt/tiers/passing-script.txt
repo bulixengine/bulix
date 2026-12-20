@@ -430,6 +430,8 @@ css/css-pseudo/highlight-painting-currentcolor-005.html
 css/css-pseudo/highlight-styling-001.html
 css/css-pseudo/highlight-styling-002.html
 css/css-pseudo/highlight-styling-005.html
+css/css-pseudo/highlight-z-index-001.html
+css/css-pseudo/highlight-z-index-002.html
 css/css-pseudo/marker-content-021.html
 css/css-pseudo/marker-content-024.html
 css/css-pseudo/marker-display-dynamic-001.html
@@ -512,9 +514,9 @@ css/css-text/text-spacing-trim/text-spacing-trim-start-001.html?class=halt,htb
 css/css-text/text-spacing-trim/text-spacing-trim-start-001.html?class=halt,vrl
 css/css-text/text-transform/text-transform-uppercase-dynamic.html
 css/css-text/text-transform/text-transform-upperlower-105.html
+css/css-text/text-transform/text-transform-upperlower-106.html
 css/css-text/word-break/word-break-break-all-005.html
 css/css-text/word-break/word-break-keep-all-010.html
-css/css-text/word-break/word-break-normal-ar-000.html
 css/css-text/wrap-inside/wrap-inside-avoid-removed-dynamic.html
 css/css-transforms/animation/rotate-explicit-and-implicit-keyframes.html
 css/css-transforms/animation/rotate-transform-equivalent.html
