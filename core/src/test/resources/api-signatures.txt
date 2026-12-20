@@ -138,6 +138,7 @@ public final class host.BulixEngine implements java.lang.AutoCloseable
     public int host.BulixEngine.workerThreads()
     public host.ResourceBudget host.BulixEngine.budget()
     public host.View$Builder host.BulixEngine.createView()
+    public web.DOMParser host.BulixEngine.newDOMParser()
     public java.util.List<host.View> host.BulixEngine.views()
     public static host.BulixEngine$Builder host.BulixEngine.builder()
     public static host.View$Builder host.BulixEngine.empty()
@@ -188,6 +189,7 @@ public abstract interface host.ElementHandle
 public abstract interface host.EnginePlatform
     public abstract extension.Extension host.EnginePlatform.scene3dExtension()
     public abstract host.EnginePlatform$Engine host.EnginePlatform.createEngine(host.EnginePlatform$EngineSpec,host.BulixEngine)
+    public abstract web.DOMParser host.EnginePlatform.newDOMParser(java.util.List<extension.Extension>)
     public abstract java.lang.String host.EnginePlatform.markdownToHtml(java.lang.String)
     public abstract void host.EnginePlatform.openWindow(java.lang.String,int,int)
 public abstract static interface host.EnginePlatform$Engine
@@ -2757,6 +2759,8 @@ public class web.DOMException extends java.lang.RuntimeException
     public static final short web.DOMException.NO_MODIFICATION_ALLOWED_ERR
     public static final short web.DOMException.SYNTAX_ERR
     public static final short web.DOMException.WRONG_DOCUMENT_ERR
+public abstract interface web.DOMParser
+    public abstract web.Document web.DOMParser.parseFromString(java.lang.String,java.lang.String)
 public final class web.DOMRect
     public boolean web.DOMRect.equals(java.lang.Object)
     public double web.DOMRect.getBottom()
@@ -3455,6 +3459,7 @@ public abstract interface web.Window extends web.EventTarget
     public abstract web.CSSStyleSheet web.Window.newCSSStyleSheet()
     public abstract web.CustomEvent web.Window.newCustomEvent(java.lang.String)
     public abstract web.CustomEvent web.Window.newCustomEvent(java.lang.String,web.CustomEventInit)
+    public abstract web.DOMParser web.Window.newDOMParser()
     public abstract web.DataTransfer web.Window.newDataTransfer()
     public abstract web.Document web.Window.getDocument()
     public abstract web.DragEvent web.Window.newDragEvent(java.lang.String)

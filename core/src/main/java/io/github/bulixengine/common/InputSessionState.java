@@ -24,10 +24,6 @@ public final class InputSessionState {
     public int pressedButton = 0;
     /** 押下時にヒットした描画層の結果。click のアクション名を GUI へ返すときに使う。 */
     public SceneHit pressedHit = null;
-    public String lastSubmittedId = "";
-    public String lastSubmittedText = "";
-    public long lastSubmitTime = 0;
-    public final Map<String, String> localInputCache = new ConcurrentHashMap<>();
     public final Map<String, String> lastCommittedValues = new ConcurrentHashMap<>();
 
     /** ダブルクリック判定（旧 ClientDomEventDispatcher.ClickState）。 */
@@ -40,8 +36,7 @@ public final class InputSessionState {
         lastSentX = -1; lastSentY = -1; lastEventTime = 0;
         hoverX = -1; hoverY = -1;
         pressedButton = 0; pressedHit = null;
-        lastSubmittedId = ""; lastSubmittedText = ""; lastSubmitTime = 0;
-        localInputCache.clear(); lastCommittedValues.clear();
+        lastCommittedValues.clear();
         lastClickNode = null; lastClickTime = 0;
     }
 }

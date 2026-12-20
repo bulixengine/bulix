@@ -962,6 +962,18 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **使われなくなった口**　`ProductionReachRatchetTest` が、MOD が呼ばなくなった `UiInput#controlValue`・`formatPoint`・`hoveredId` と、仮想リストが使っていた `NodeBuild#removeChildrenIf`（`ChildList#removeWhere`）を見つけたので消した（試験は節ごとに外す口に寄せた）。
 - **検証**　新しい試験は MOD の `dom.DocumentActionsTest`（6）・`DocumentDragDropTest`（3）・`ImageTitlesTest`（2）・`DeclarationsTest`（4）と core の `TemplateContentTest`（2）。変異 4 件（穴②の再導入・泡立たないイベントの順・祖先の `data-channel` を読まない・`preventDefault` を無視）がそれぞれの試験で落ちることを確かめて戻した。回帰カタログに 3 行（7C の `LocalVariablesRedrawTest` の行は消した試験に替えて `HudTemplateTest` を指す）。3G の統合の後の `dev` で回した（Windows）: `:core:test` 4,950 件（0 失敗・6 スキップ）・`:core-desktop:test` 86 件（19 スキップ）・`:core-lwjgl:test` 2 件・`:mod:test` 442 件・`:mod:runGameTestServer` 5/5・`:core:costGate`（62 場面）・`:core:memoryAndLatencyGate` OK・`:core:wptJsSmoke` 7/7。WSL の `ci-linux.ps1 -Full`（`46245792`）は 5,499 件 0 失敗（Wayland の 28 件は頭の無い Weston の上・GameTest 5/5・2 つのゲート OK）。ゲームの中の確認（ツールチップ・`onWebDrop`・HUD の変数）は未実行。
 
+<a id="m6f-7e"></a>
+
+#### M6f-7E　MOD の文書とサーバーの木（2026-12-21 完了）
+
+- **サーバーの文書の作り方**　MOD のサーバーのセッションは `UiDocumentCompiler` で内部の木（`common.Document`）を作り、innerHTML の解析をプロセスに 1 つの差し込み口（`DomUtils.innerHtmlParser`。MOD の起動が `mc-*` の展開つきの解析へ替えた）で替えていた。Web の標準の名前の `DOMParser#parseFromString` を公開し（作る口は IDL のコンストラクターの規則どおり `Window#newDOMParser`。ビューの外の文書のために `BulixEngine#newDOMParser`）、展開の表は解析した文書（`HtmlDocument#tagMacros`）が覚える。展開の部品 `CustomTagExpander` は `common` から節の層（`core.dom.node`）へ移し、文脈の表を読む引数なしの `expand` を消した（表は文書を作る側が渡す）。
+- **木の取り込み**　以前はサーバーの木で文書の子を丸ごと入れ替え、スクロール・フォーカス・ホバーを id で控えて戻し、スタイルシートと全体を組み直していた（`EngineView#reloadDocumentInPlace`）。公開の DOM で同じ文書へ写す形（id と局所名、無ければ位置と種類で突き合わせ、合った要素は残す）にすると、状態は要素が持ち続けるので控えと戻しが要らなくなった。試験の「木は作り直されている」は「要素は作り直さない」に替えた。節の番号を運ぶ理由（変異が合成の鍵で節を指す）も無くなり、変異は id で指す。最初の dom_sync の帯域は 4,807 → 3,650 バイト（`PacketBandwidthTest`）。
+- **見つけた不具合**　① 直列化が属性を `CompoundTag` に入れていて、属性の順が往復で変わった（`showcase.html` の往復で `id` と `class` が入れ替わる）。名前と値の並びにした。② 根の印 `"root"` が利用者の `<root>` 要素と重なり、その要素が落ちた。`#document` にした。③ 入れ子の上限を超える子を挿すとエンジンの `DOMException` で取り込み全体が止まった。超える子は運ばない。④ セッションの入力の部品をビューの後に作っていたので、ビューが作る途中で入れる最初の空の文書にリスナーが付かず、サーバーの木を同じ文書へ写す新しい経路でサーバー所有の欄の値が送られなかった（以前は木の入れ替えのたびに付け直していた）。部品を先に作る。⑤ クライアント所有の島がサーバーの木の別の親の下へ移ると、写す経路では島が外れて中身が消えた。届いた位置へ島そのものを移す。
+- **打った値**　エンジンの入力欄は値を `value` の属性だけで持つ（打った値に別の印が無い）ので、サーバーの木が属性を書くと打った文字が消える。エンジンの `UiInput` の覚え（`localInputCache`・送った値の控え・`applyLocalOverrides`）は MOD だけが使っていたので MOD の `LocalInputValues`（`input` で覚え、写した後と毎フレームに戻す）へ移した。
+- **資源**　コアの既定の資源の解決がデータパック・資源パックの代わりの読み口（`HostServices` の 2 欄。MOD が global の文脈へ入れた）を先に引いていた。MOD の `McResourceText` にまとめ、ビューへは `View.Builder#resources` で渡す。
+- **独自要素**　`McHostElements#installGlobal` はビューの外で解析する文書（サーバーのセッション・テンプレート）のためにあった。`DOMParser` で外の文書も拡張の表で展開できるので、MOD のエンジンの既定の拡張にして消した。MOD の試験のうち内部の部品を直に動かすもの（`McTagMacrosTest`・`MinecraftHostSurfaceTest`）は、拡張を入れた文脈を呼び出しの間だけ使う補助 `McTestContext` で動かす。
+- **検証**　新しい試験は core の `DomParserContractTest`（6。別の木・スクリプトを動かさない・型・ビューとエンジンの拡張の展開と後の innerHTML・ほかの文書への挿入）と MOD の `ServerTreeAdoptionTest`（6）、書き直した `HtmlNodeSerializerTest`（5）・`DomMutationRecordTest`（11）・`ClientTemplateManagerTest`・`McHostElementsTest`（global に入らないこと・既定の拡張で全てのビューに届くこと）。変異 2 件（文書の展開の表を innerHTML で使わない・島を移さない）で落ちることを確かめた。`:core:test`・`:mod:test`・`:mod:runGameTestServer`（6/6）・`:core:costGate`・`:core:memoryAndLatencyGate` は緑（ゲートの 1 回目は Antigravity の 3H と並行して `page-card-grid-3000:scroll` が比 1.622 で落ち、負荷を除いた 2 回目は 0.334。7E はスクロールの経路に触れない）。コアの公開の可変の static は 0 になった（`ClassShapeRatchetTest` が保つ）。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

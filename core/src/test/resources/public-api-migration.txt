@@ -77,6 +77,7 @@ web.CompositionEvent | web | M6f-3A | 済み（M6f-3A）: web の CompositionEve
 web.CustomEvent | web | M6f-3A | 済み（M6f-3A）: web の CustomEvent（interface CustomEvent : Event） | WebTypeHierarchyTest
 web.CustomEventInit | web | M6f-3A | 済み（M6f-3A）: web の CustomEventInit（dictionary CustomEventInit : EventInit） | WindowEventsTest
 web.DOMException | web | M6f-3A | 済み（M6f-3A）: web の DOMException（interface DOMException） | ConstructedStyleSheetTest
+web.DOMParser | web | M6f-7E | 済み（M6f-7E）: web の DOMParser（parseFromString。text/html だけ）。Window#newDOMParser（ビューの拡張）と BulixEngine#newDOMParser（エンジンの既定の拡張。ビューの外の文書。MOD のサーバーのセッション）で作る。解析した文書は独自要素の展開の表を覚え、後の innerHTML も同じ表で展開する（innerHTML の解析を替える global の差し込み口 DomUtils.innerHtmlParser を消した） | DomParserContractTest
 web.DOMRect | web | M6f-3A | 済み（M6f-3A）: web の DOMRect（interface DOMRectReadOnly） | DomValueContractTest
 web.DOMTokenList | web | M6f-3A | 済み（M6f-3A）: web の DOMTokenList（interface DOMTokenList） | InputBacklogTest
 web.Document | web | M6f-3A | 済み（M6f-3A）: web の Document（Node の派生。NonElementParentNode・ParentNode）。ビューポート・matchMedia・getComputedStyle は Window へ、adoptStyleRules は adoptedStyleSheets へ、getLifetimeSignal は Window の pagehide と AbortController へ移した | ConstructedStyleSheetTest

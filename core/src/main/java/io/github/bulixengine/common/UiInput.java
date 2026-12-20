@@ -402,10 +402,6 @@ public class UiInput {
                 control.dispatchEvent(new CoreUIEvent("change", true, false, 0));
             }
         }
-        InputSessionState state = state();
-        state.lastSubmittedId = baseId;
-        state.lastSubmittedText = safeText;
-        state.lastSubmitTime = session.clock().millis();
     }
 
     public void setLastCommittedValue(String elementId, String value) {
@@ -417,7 +413,6 @@ public class UiInput {
         if (elementId == null || elementId.isEmpty()) return;
         String baseId = elementId;
         String safeText = text != null ? text : "";
-        state().localInputCache.put(baseId, safeText);
         session.edits().value(baseId, safeText);
     }
 
@@ -579,40 +574,10 @@ public class UiInput {
                 dispatchRangeInput(session, state.draggingId, value);
                 dragged.dispatchEvent(new CoreUIEvent("change", true, false, 0));
             }
-            state.lastSubmittedId = state.draggingId;
-            state.lastSubmittedText = state.lastRangeText;
-            state.lastSubmitTime = session.clock().millis();
         }
         state.draggingId = "";
         state.lastRatio = -1.0f;
         state.lastRangeText = "";
-    }
-
-    // ------------------------------------------------------------------
-    // ローカル上書き・サーバー値の保持
-    // ------------------------------------------------------------------
-
-    public void applyLocalOverrides() {
-        InputSessionState state = state();
-        for (Map.Entry<String, String> entry : state.localInputCache.entrySet()) {
-            session.edits().value(entry.getKey(), entry.getValue());
-        }
-        if (!state.draggingId.isEmpty() && !state.lastRangeText.isEmpty()) {
-            session.edits().value(state.draggingId, state.lastRangeText);
-        }
-        if (session.clock().millis() - state.lastSubmitTime < 1500 && !state.lastSubmittedId.isEmpty()) {
-            session.edits().value(state.lastSubmittedId, state.lastSubmittedText);
-        }
-        // 編集中の欄の文字は TextEditController が打つたびに localInputCache へ書くので、上の繰り返しが戻す（M4-3a）
-    }
-
-    public void syncServerValueOverride(String elementId, String newValue) {
-        if (elementId == null) return;
-        String baseId = elementId;
-        InputSessionState state = state();
-        if (state.localInputCache.containsKey(baseId)) {
-            state.localInputCache.put(baseId, newValue != null ? newValue : "");
-        }
     }
 
     public static String editingInputType(int keyCode, int modifiers, boolean multiLine) {

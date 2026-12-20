@@ -85,18 +85,12 @@ public class HtmlParserRecoveryTest {
 
     @Test
     public void testInnerHtmlUsesTheTargetAsContext() {
-        var previous = DomUtils.innerHtmlParser;
-        DomUtils.innerHtmlParser = HtmlParser::parseFragment;
-        try {
-            HtmlNode root = HtmlParser.parse("<table><tbody id=\"body\"></tbody></table>");
-            HtmlNode tbody = root.getElementById("body");
-            tbody.setInnerHTML("<tr><td>a</td></tr>");
-            // body の文脈で解析すると表の外の <tr> / <td> は捨てられ、"a" だけが残る
-            assertEquals("tr", tbody.children().getFirst().tag);
-            assertEquals("td", tbody.children().getFirst().children().getFirst().tag);
-        } finally {
-            DomUtils.innerHtmlParser = previous;
-        }
+        HtmlNode root = HtmlParser.parse("<table><tbody id=\"body\"></tbody></table>");
+        HtmlNode tbody = root.getElementById("body");
+        tbody.setInnerHTML("<tr><td>a</td></tr>");
+        // body の文脈で解析すると表の外の <tr> / <td> は捨てられ、"a" だけが残る
+        assertEquals("tr", tbody.children().getFirst().tag);
+        assertEquals("td", tbody.children().getFirst().children().getFirst().tag);
     }
 
     @Test

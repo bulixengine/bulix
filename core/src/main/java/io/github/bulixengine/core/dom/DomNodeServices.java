@@ -77,6 +77,11 @@ public final class DomNodeServices implements NodeServices {
     }
 
     @Override
+    public HtmlNode parseDocument(String html) {
+        return HtmlParser.parseDocument(html);
+    }
+
+    @Override
     public List<StyleDeclaration> parseStyleDeclarations(String styleText) {
         List<StyleDeclaration> out = new ArrayList<>();
         for (CssSyntax.Declaration d : CssSyntax.parseDeclarationList(styleText)) {

@@ -24,6 +24,9 @@ public interface NodeServices {
     /** HTML の断片を、文脈の要素 {@code contextTag} の下の木として解析する（{@code innerHTML} の既定）。 */
     HtmlNode parseFragment(String html, String contextTag);
 
+    /** HTML の文書を解析する（スクリプトを動かさない。根は文書。{@code DOMParser} の既定）。 */
+    HtmlNode parseDocument(String html);
+
     /** 要素の入れ子の深さの上限（解析と同じ {@code ParseLimits#maxDepth}。DOM API の挿入もこの値で断る。M6a-6）。 */
     int maxDepth();
 

@@ -123,7 +123,7 @@ final class ViewSetup {
         if (s.resources() != null) {
             var fromHost = s.resources();
             var fallback = base.resourceTextResolver() != null ? base.resourceTextResolver() : DocumentLoader.DEFAULT_RESOURCE_TEXT_RESOLVER;
-            // 差し込みが null を返した名前はホストの既定の解決（無ければ組み込みテーマ → データパック → クラスパス）へ回す
+            // 差し込みが null を返した名前はホストの既定の解決（無ければクラスパスの /assets/<ns>/<path>）へ回す
             h = h.withResourceTextResolver(name -> {
                 String text = fromHost.apply(name);
                 return text != null ? text : fallback.apply(name);

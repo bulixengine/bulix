@@ -92,6 +92,9 @@ public interface Window extends EventTarget {
     /** {@code new AbortController()}。 */
     AbortController newAbortController();
 
+    /** {@code new DOMParser()}（このビューの拡張の独自要素を展開する。M6f-7E）。 */
+    DOMParser newDOMParser();
+
     /** {@code new MutationObserver(callback)}。 */
     MutationObserver newMutationObserver(MutationCallback callback);
 

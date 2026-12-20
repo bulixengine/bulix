@@ -22,7 +22,7 @@ class Milestone1GateTest {
         assertFalse(parser.contains("\"gen_\""), "HtmlParser が gen_ を作っている");
         assertFalse(parser.contains("\"txt_\""), "HtmlParser が txt_ を作っている");
         assertFalse(parser.contains("class NodeId"), "文字列 id のカウンタ（NodeId）が残っている");
-        assertFalse(read("common/CustomTagExpander.java").contains("NodeId"), "CustomTagExpander が合成 id を振っている");
+        assertFalse(read("core/dom/node/CustomTagExpander.java").contains("NodeId"), "CustomTagExpander が合成 id を振っている");
     }
 
     @Test

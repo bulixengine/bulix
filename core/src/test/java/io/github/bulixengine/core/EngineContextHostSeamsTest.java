@@ -154,7 +154,7 @@ class EngineContextHostSeamsTest {
             ts[t] = new Thread(() -> EngineContext.runWith(mine, () -> {
                 for (int i = 0; i < 3000 && fail.get() == null; i++) {
                     var root = HtmlParser.parse("<div><x-t></x-t></div>");
-                    io.github.bulixengine.common.CustomTagExpander.expand(root);
+                    io.github.bulixengine.core.dom.node.CustomTagExpander.expand(root, EngineContext.current().host().tagMacros());
                     boolean ok = root.children().get(0).children().size() == 1 && tag.equals(root.children().get(0).children().get(0).tag);
                     if (!ok) fail.compareAndSet(null, "混ざった: 反復 " + i);
                 }
@@ -164,7 +164,7 @@ class EngineContextHostSeamsTest {
         for (Thread t : ts) t.join();
         assertNull(fail.get());
         var root = HtmlParser.parse("<div><x-t></x-t></div>");
-        io.github.bulixengine.common.CustomTagExpander.expand(root);
+        io.github.bulixengine.core.dom.node.CustomTagExpander.expand(root, EngineContext.current().host().tagMacros());
         assertEquals("x-t", root.children().get(0).children().get(0).tag, "global には効かない");
     }
 
@@ -178,7 +178,7 @@ class EngineContextHostSeamsTest {
             assertEquals(1, src.split("static volatile java.util.function.Supplier<Source>", -1).length - 1, f + ": 文脈の引き口は 1 つだけ");
         }
 
-        for (String f : new String[] {"../common/CustomTagExpander.java"}) {
+        for (String f : new String[] {"dom/node/CustomTagExpander.java"}) {
             String src = Files.readString(main.resolve(f));
             assertFalse(src.contains("static synchronized void register"), f + " に static の登録口が戻った（HostServices の with… を使う）");
             assertFalse(src.contains("static synchronized void resetToDefaults"), f + " に static の後始末が戻った");

@@ -574,7 +574,6 @@ class ArchitectureHealthTest {
             "core/src/main/java/io/github/bulixengine/core/EngineContext.java",
             "core/src/main/java/io/github/bulixengine/core/css/GlyphUnits.java",
             "core/src/main/java/io/github/bulixengine/core/dom/BindingHooks.java",
-            "core/src/main/java/io/github/bulixengine/core/dom/node/DomUtils.java",
             "core/src/main/java/io/github/bulixengine/core/dom/parser/CharacterReferences.java",
             "core/src/main/java/io/github/bulixengine/core/dom/node/ElementRegistry.java",
             "core/src/main/java/io/github/bulixengine/core/dom/parser/HtmlParser.java",
@@ -867,7 +866,8 @@ class ArchitectureHealthTest {
     /**
      * M4-1 で {@code UiView} から MOD の {@code SessionContext} へ移した、Minecraft のサーバー同期の状態と口（サーバー所有か・ヘッドレスか・
      * 受けた木の要約・同期要求の間隔・画面の大きさを誰が決めるか・ホストの上書きのフック・再同期の木の採用）。コアのビューは文書を入れる
-     * {@code installDocument} と、ホストが中身を差し替えた文書を組み直す {@code reloadDocumentInPlace} だけを持つ。
+     * {@code installDocument} だけを持つ（ホストが中身を差し替えた文書を組み直す {@code reloadDocumentInPlace} は M6f-7E で消した。MOD は
+     * 公開の DOM で同じ文書へ写す）。
      */
     static final Pattern MINECRAFT_SYNC_STATE = Pattern.compile(
             "\\b(serverManaged|ServerManaged|headlessState|HeadlessState|lastSyncRequestTime|shouldRequestSync|domHash|DomHash"

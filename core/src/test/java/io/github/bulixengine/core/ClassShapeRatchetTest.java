@@ -162,7 +162,9 @@ class ClassShapeRatchetTest {
             if (s.methods > METHODS_FREE) godClasses++;
         }
         System.out.println("CLASSSHAPE pubMut=" + pubMut + " setters=" + setters + " pubStatic=" + pubStatic + " methodsOver" + METHODS_FREE + "=" + godClasses);
-        assertTrue(pubMut > 0 && pubStatic > 0, "検査器の故障（0 は既知の実態と合わない）");
+        assertTrue(pubMut > 0, "検査器の故障（0 は既知の実態と合わない）");
+        // 公開の可変の static は M6f-7E で 0 になった（最後の DomUtils.innerHtmlParser を消した）。検査器が数えることは下の Sample で確かめる
+        assertEquals(0, pubStatic, "公開の可変の static を戻さない");
     }
 
     // ------------------------------------------------------------------ 検査器自身の検証
