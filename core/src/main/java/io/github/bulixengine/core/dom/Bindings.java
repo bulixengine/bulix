@@ -207,6 +207,15 @@ public final class Bindings {
         }
     }
 
+    /**
+     * 生きている文書の文字の節を書き換える（{@code CharacterData#setData} と同じく変異として記録し、変更台帳に載せる。黙って書くと
+     * ビューは組み直さず、前のフレームの文字のまま描く）。
+     */
+    private static void writeTextData(HtmlNode node, String text) {
+        if (node instanceof io.github.bulixengine.core.dom.node.HtmlText t) t.setData(text);
+        else NodeBuild.writeText(node, text);
+    }
+
     public static boolean applyLocalVariables(HtmlNode origNode, HtmlNode vNode, Map<String, String> env) {
         if (origNode == null || vNode == null) return false;
         boolean changed = applyI18nAttributes(vNode);
@@ -214,7 +223,7 @@ public final class Bindings {
         if (origNode.text() != null && (origNode.text().contains("{{@") || origNode.text().contains("{{i18n:"))) {
             String resolved = resolve(origNode.text(), null, env);
             if (!resolved.equals(vNode.text())) {
-                NodeBuild.writeText(vNode, resolved);
+                writeTextData(vNode, resolved);
                 changed = true;
             }
         }

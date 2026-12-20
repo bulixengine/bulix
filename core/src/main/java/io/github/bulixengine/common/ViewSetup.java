@@ -137,7 +137,7 @@ final class ViewSetup {
      * の上に作る。作った実装を {@code gpuProvider[0]} に覚え、作り直すときも同じ実装を使う。
      */
     static BackendFactory backends(EnginePlatform.ViewSpec s, FontResolver fonts, ImageProvider images, GpuBackendProvider[] gpuProvider,
-                                   EngineDevices devices) {
+                                   EngineDevices devices, HostedViews.Hooks hosted) {
         int clear = s.clearColor();
         return switch (s.target()) {
             case SOFTWARE -> (cw, ch, r) -> new SoftwareRenderBackend(cw, ch, r).clearColor(clear).fonts(fonts).images(images);
@@ -155,22 +155,24 @@ final class ViewSetup {
                 if (host != null) {
                     yield (cw, ch, r) -> {
                         if (gpuProvider[0] == null) gpuProvider[0] = GpuBackends.providerFor(host.api());
-                        return gpu(GpuBackends.open(gpuProvider[0], cw, ch, r, host, null), fonts, images);
+                        return gpu(GpuBackends.open(gpuProvider[0], cw, ch, r, host, null), fonts, images, hosted);
                     };
                 }
                 yield (cw, ch, r) -> {
                     GpuBackends.Opened d = devices.device(chosen); // 最初の GPU のビューが開き、後のビューは同じ装置を使う
                     gpuProvider[0] = d.provider();
-                    return gpu(GpuBackends.open(d.provider(), cw, ch, r, null, d.context()), fonts, images);
+                    return gpu(GpuBackends.open(d.provider(), cw, ch, r, null, d.context()), fonts, images, hosted);
                 };
             }
         };
     }
 
-    /** 装置の実装の面に載せたエンジンの描画器へ、ビューの書体と画像の読み方を渡す。 */
-    private static RenderBackend gpu(io.github.bulixengine.core.paint.gpu.GpuRenderBackend b, FontResolver fonts, ImageProvider images) {
+    /** 装置の実装の面に載せたエンジンの描画器へ、ビューの書体と画像の読み方（MOD のビューはホストが描く中身も。7D で消す）を渡す。 */
+    private static RenderBackend gpu(io.github.bulixengine.core.paint.gpu.GpuRenderBackend b, FontResolver fonts, ImageProvider images,
+                                     HostedViews.Hooks hosted) {
         b.fonts(fonts);
         b.resources().images(images);
+        if (hosted != null && hosted.hostTextures() != null) b.resources().hostTextures(hosted.hostTextures());
         return b;
     }
 

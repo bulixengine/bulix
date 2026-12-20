@@ -41,6 +41,12 @@ public final class TestItems {
         return f.scene() != null ? of(f.scene()) : List.of();
     }
 
+    /** エンジンが作った公開のビュー {@code v} の直近のシーンの列（論理の側から呼ぶ）。 */
+    public static List<TestItem> of(io.github.bulixengine.host.View v) {
+        if (!(v instanceof EngineSurface s)) throw new IllegalArgumentException("エンジンが作ったビューでない");
+        return of(s.view());
+    }
+
     /** スタンドアロンのビュー {@code v} の直近のシーンの列。 */
     public static List<TestItem> of(StandaloneHost v) {
         return of(v.ui());

@@ -65,8 +65,26 @@ public final class StandaloneHost implements AutoCloseable {
         @Override
         public void documentAttached(Document document) {
             onDocument.accept(document);
+            if (hosted != null) hosted.documentAttached(document);
+        }
+
+        // MOD のビューのフック（7D で消す橋。{@link HostedViews}）。無ければ既定の何もしない動作
+        @Override public void initializeBindings(HtmlNode target) { if (hosted != null) hosted.initializeBindings(target); }
+
+        @Override public void tickLocalVariables(HtmlNode root) { if (hosted != null) hosted.tickLocalVariables(root); }
+
+        @Override public void closed() { if (hosted != null) hosted.closed(); }
+
+        @Override public void runInlineAction(HtmlNode node, io.github.bulixengine.web.Event event, String action) { input.runInlineAction(node, event, action); }
+
+        @Override
+        public void forwardDeclared(HtmlNode node, io.github.bulixengine.web.Event event, io.github.bulixengine.core.dom.node.EventForwardDeclaration declaration) {
+            input.forwardDeclared(node, event, declaration);
         }
     }
+
+    /** MOD のビューのフック（{@link HostedViews}。7D で消す。無ければ null）。 */
+    private final HostedViews.Hooks hosted;
 
     /** 文書を入れた直後（スクリプトの前。ビューの面が新しい文書の Window にタイマーの口を差し込む。M6f-3C）。 */
     private volatile Consumer<Document> onDocument = d -> { };
@@ -191,6 +209,12 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 面の DPR {@code devicePixelRatio} で始める（最初の文書をその DPR で組む。後から変えるのは {@link #resize(int, int, float)}）。 */
     public StandaloneHost(String html, int width, int height, float devicePixelRatio, FontResolver fonts, LogicLoop loop) {
+        this(html, width, height, devicePixelRatio, fonts, loop, null);
+    }
+
+    /** MOD のビューのフック {@code hosted}（null なら無し。{@link HostedViews}）を持って始める。 */
+    StandaloneHost(String html, int width, int height, float devicePixelRatio, FontResolver fonts, LogicLoop loop, HostedViews.Hooks hosted) {
+        this.hosted = hosted;
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         this.width = width;
         this.height = height;
@@ -199,7 +223,8 @@ public final class StandaloneHost implements AutoCloseable {
         this.loop = loop;
         this.ui = new EngineView("standalone", new Hooks());
         ui.logicLoop(loop); // CSSOM の問いは論理のスレッドの上なら組んでから、ほかなら確定したフレームから答える（M8-21）
-        this.input = new UiInput(ui);
+        this.input = hosted != null ? new HostedInput(ui, hosted) : new UiInput(ui);
+        if (hosted != null && hosted.profiler() != null) ui.useProfiler(hosted.profiler());
         this.router = input.router();
         loop.afterDrain(this::afterDrain);
         loop.post(() -> {
@@ -657,7 +682,7 @@ public final class StandaloneHost implements AutoCloseable {
         PreparedFrame prepared;
         try {
             prepared = backend.prepare(shown);
-            backend.render(prepared);
+            HostedViews.render(hosted, backend, prepared); // ホストが描く中身を用意してから描く（MOD のビューだけ。7D で消す）
         } finally {
             profiler.end(io.github.bulixengine.core.diag.PipelineStage.PAINT, t0);
         }
