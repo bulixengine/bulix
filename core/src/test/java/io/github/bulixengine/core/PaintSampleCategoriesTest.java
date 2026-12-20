@@ -47,9 +47,9 @@ class PaintSampleCategoriesTest {
         assertEquals("paint.gpu-record", PaintSampleCategories.categoryOf(stack(
                 P + "core.kernel.gpu.GpuRecords.put", RENDER)));
         assertEquals("paint.gpu-api", PaintSampleCategories.categoryOf(stack(
-                "org.lwjgl.opengl.GL11C.nglDrawArrays", P + "core.paint.gl.GlDevice.draw", P + "core.paint.gpu.GpuRenderBackend.render", RENDER)));
+                "org.lwjgl.opengl.GL11C.nglDrawArrays", P + "gl.GlDevice.draw", P + "core.paint.gpu.GpuRenderBackend.render", RENDER)));
         assertEquals("paint.gpu-api", PaintSampleCategories.categoryOf(stack(
-                P + "core.kernel.gpu.rhi.GpuFrame.beginPass", RENDER)));
+                P + "platform.gpu.GpuFrame.beginPass", RENDER)));
         assertEquals("paint.damage", PaintSampleCategories.categoryOf(stack(
                 P + "core.paint.MotionDamage.add", P + "core.paint.software.SceneRasterizer.paint", RENDER)));
         assertEquals("paint.damage", PaintSampleCategories.categoryOf(stack(

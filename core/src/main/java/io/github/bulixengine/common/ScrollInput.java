@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.scene.SceneHit;
@@ -133,9 +134,9 @@ public final class ScrollInput {
      * （ビューポート）が最後の候補（M8-23）。スクロールのキーでない・動かす箱が無いなら false。
      */
     public boolean key(HtmlNode from, int key, boolean shift) {
-        boolean vertical = key == Keys.PAGE_UP || key == Keys.PAGE_DOWN || key == Keys.SPACE || key == Keys.HOME || key == Keys.END
-                || key == Keys.UP || key == Keys.DOWN;
-        if (!vertical && key != Keys.LEFT && key != Keys.RIGHT) return false;
+        boolean vertical = key == KeyCodes.PAGE_UP || key == KeyCodes.PAGE_DOWN || key == KeyCodes.SPACE || key == KeyCodes.HOME || key == KeyCodes.END
+                || key == KeyCodes.UP || key == KeyCodes.DOWN;
+        if (!vertical && key != KeyCodes.LEFT && key != KeyCodes.RIGHT) return false;
         ScrollState state = view.scrollState();
         for (HtmlNode p = from != null ? from : view.rootNode(); p != null; p = p.parent()) {
             SceneLocation box = view.locate(p);
@@ -148,12 +149,12 @@ public final class ScrollInput {
             float page = Math.max(portH * 0.875f, portH - 40f);
             float cur = vertical ? y : x;
             float next = switch (key) {
-                case Keys.PAGE_UP -> cur - page;
-                case Keys.PAGE_DOWN -> cur + page;
-                case Keys.SPACE -> shift ? cur - page : cur + page;
-                case Keys.HOME -> 0f;
-                case Keys.END -> limit;
-                case Keys.UP, Keys.LEFT -> cur - ARROW_STEP;
+                case KeyCodes.PAGE_UP -> cur - page;
+                case KeyCodes.PAGE_DOWN -> cur + page;
+                case KeyCodes.SPACE -> shift ? cur - page : cur + page;
+                case KeyCodes.HOME -> 0f;
+                case KeyCodes.END -> limit;
+                case KeyCodes.UP, KeyCodes.LEFT -> cur - ARROW_STEP;
                 default -> cur + ARROW_STEP;
             };
             next = Math.clamp(next, 0f, limit);

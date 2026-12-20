@@ -1,4 +1,5 @@
 package io.github.bulixengine.core.paint.gpu;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.common.StandaloneHost;
 import java.util.ArrayList;
@@ -61,11 +62,11 @@ public final class ViewportScrollScenes {
             h.scroll(0, -1);
         });
         for (int i = 0; i < 6; i++) s.add(h -> { });
-        s.add(h -> h.keyDown(io.github.bulixengine.common.Keys.PAGE_DOWN, 0));
+        s.add(h -> h.keyDown(io.github.bulixengine.platform.window.KeyCodes.PAGE_DOWN, 0));
         for (int i = 0; i < 6; i++) s.add(h -> { });
         s.add(h -> h.document().getElementById("target").scrollIntoView());
         for (int i = 0; i < 6; i++) s.add(h -> { });
-        s.add(h -> h.keyDown(io.github.bulixengine.common.Keys.END, 0));
+        s.add(h -> h.keyDown(io.github.bulixengine.platform.window.KeyCodes.END, 0));
         for (int i = 0; i < 6; i++) s.add(h -> { });
         s.add(h -> h.document().getDefaultView().scrollTo(0, 900));
         s.add(h -> h.document().getElementById("abs").setAttribute("style", "background:#a0a"));

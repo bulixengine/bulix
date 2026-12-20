@@ -1,7 +1,7 @@
 import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.api.GpuApi;
+import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.common.WindowSystem;
+import io.github.bulixengine.platform.window.WindowSystem;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 import java.nio.file.Files;
 import java.nio.file.Path;

@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.paint.gpu;
 
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuTexture;
+import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.core.paint.model.FilterOp;
 import io.github.bulixengine.core.paint.port.GpuLayerSink;
 import io.github.bulixengine.core.paint.software.SceneRasterizer;

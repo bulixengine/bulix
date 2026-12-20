@@ -1,7 +1,12 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.platform.window.PlatformWindow;
+import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowState;
+
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.common.WindowState.DisplayState;
+import io.github.bulixengine.platform.window.WindowState.DisplayState;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;

@@ -1,97 +1,75 @@
 package io.github.bulixengine.desktop.wayland;
 
-import io.github.bulixengine.common.PresentTarget;
-import io.github.bulixengine.common.WindowSpec;
-import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.core.paint.gl.GlRenderBackend;
-import io.github.bulixengine.core.paint.vulkan.VkContext;
-import io.github.bulixengine.core.paint.vulkan.VkRenderBackend;
-import io.github.bulixengine.core.paint.vulkan.VkSurfaceHost;
+import io.github.bulixengine.gl.GlSurface;
+import io.github.bulixengine.platform.gpu.ForwardingGpuSurface;
+import io.github.bulixengine.platform.gpu.GpuSurface;
+import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.platform.window.PresentTarget;
+import io.github.bulixengine.vulkan.VkContext;
+import io.github.bulixengine.vulkan.VkSurfaceHost;
 
 /**
- * Wayland の窓の GPU の描画先（計画書 §3.8 M6j ③）: GL（{@link EglPlatform} の上の {@link GlRenderBackend}）か Vulkan（窓の面の
- * {@code VK_KHR_wayland_surface} のスワップチェーンへ出す {@link VkRenderBackend}）で窓の面へ直に描く。LWJGL を使わない。どちらも窓の面の
- * 大きさは中身＋自前の枠の題の棒で、題の棒の画素は表へ出す前に上の帯へ写す（GL は {@link EglPlatform}、Vulkan はスワップチェーンの
- * {@code topBand}）。表へ出す commit には窓の倍率と描く拍の求めを載せる（{@link WaylandWindow#beforeCommit()}）。窓と一緒に閉じる。
+ * Wayland の窓の GPU の描画先（計画書 §3.8 M6j ③）: EGL の OpenGL か Vulkan のスワップチェーンの面をエンジンへ渡す（M6f-7A: 描画器はエンジンが面の上に
+ * 組む）。提示の前に窓の飾り（Vulkan は題の棒の帯。GL は {@link EglPlatform#swapBuffers}）と commit の前の求めを済ませ、見えない窓は
+ * 面に絵を渡さない（渡すと窓が出る。描いた画素は描画器から読める）。窓の面は {@link WaylandWindow} が消す。
  */
 final class WaylandGpuTarget implements PresentTarget {
     private final WaylandWindow window;
-    private final RenderBackend backend;
-    private final VkRenderBackend vulkan;
+    private final VkSurfaceHost vulkan;
     private final EglPlatform egl;
-    /** Vulkan の帯へ最後に送った題の棒の描いた回。 */
+    private final GpuSurface surface;
     private long bandDrawn = -1;
+    /** 最後に出した中身（{@link #represent} が枠だけを替えて出し直す。描画器は大きさを変えると同じ流れで描いて出し直す）。 */
+    private GpuTexture lastTarget;
+    private int lastW, lastH;
 
-    private WaylandGpuTarget(WaylandWindow window, RenderBackend backend, VkRenderBackend vulkan, EglPlatform egl) {
+    private WaylandGpuTarget(WaylandWindow window, GpuSurface inner, VkSurfaceHost vulkan, EglPlatform egl) {
         this.window = window;
-        this.backend = backend;
         this.vulkan = vulkan;
         this.egl = egl;
+        this.surface = new ForwardingGpuSurface(inner) {
+            @Override
+            public void present(GpuTexture colorTarget, int width, int height) {
+                lastTarget = colorTarget;
+                lastW = width;
+                lastH = height;
+                if (!WaylandGpuTarget.this.window.shown()) return;
+                if (WaylandGpuTarget.this.vulkan != null) beforeVulkanPresent();
+                super.present(colorTarget, width, height);
+            }
+
+            @Override
+            public void close() {
+                lastTarget = null; // 描画器が閉じた後は出し直さない
+                super.close();
+            }
+        };
     }
 
-    /** {@code window}（中は {@code cssW × cssH} CSS px・倍率 {@code scale}）に GL の描画先を作る。作れなければ投げる（作りかけの物は消す）。 */
-    static WaylandGpuTarget gl(WaylandWindow window, Egl egl, WindowSpec spec, int cssW, int cssH, float scale) {
+    static WaylandGpuTarget gl(WaylandWindow window, Egl egl) {
         EglPlatform platform = new EglPlatform(window, egl);
-        GlRenderBackend gl;
         try {
-            gl = new GlRenderBackend(platform, cssW, cssH, scale);
+            return new WaylandGpuTarget(window, new GlSurface(platform), null, platform);
         } catch (RuntimeException | Error e) {
             platform.close();
             throw e;
         }
-        gl.clearColor(spec.clearColor());
-        if (spec.images() != null) gl.images(spec.images());
-        return new WaylandGpuTarget(window, gl, null, platform);
     }
 
-    /** {@code window} に Vulkan の描画先を作る。作れなければ投げる（作りかけの物は消す）。 */
-    static WaylandGpuTarget vulkan(WaylandWindow window, long wlDisplay, WindowSpec spec, int cssW, int cssH, float scale) {
+    static WaylandGpuTarget vulkan(WaylandWindow window, long wlDisplay, int widthPx, int heightPx) {
         VkContext ctx = VkContext.createForSurface(false, VkContext.waylandSurfaceExtensions());
         try {
-            long surface = ctx.createWaylandSurface(wlDisplay, window.surface()); // 面はコンテキストが持ち、閉じるときに消す
-            VkRenderBackend vk = VkRenderBackend.forSurface(ctx, true, surface, cssW, cssH, scale, VkSurfaceHost.WindowCallbacks.NONE);
-            vk.clearColor(spec.clearColor());
-            if (spec.images() != null) vk.images(spec.images());
-            return new WaylandGpuTarget(window, vk, vk, null);
+            long vkSurface = ctx.createWaylandSurface(wlDisplay, window.surface()); // 面はコンテキストが持ち、閉じるときに消す
+            VkSurfaceHost host = new VkSurfaceHost(ctx, true, vkSurface, widthPx, heightPx, VkSurfaceHost.WindowCallbacks.NONE);
+            return new WaylandGpuTarget(window, host, host, null);
         } catch (RuntimeException | Error e) {
             ctx.close();
             throw e;
         }
     }
 
-    /** Vulkan の描画器（Vulkan の描画先でなければ null。試験と診断用）。 */
-    VkRenderBackend vulkan() {
-        return vulkan;
-    }
-
-    /** GL の窓の口（GL の描画先でなければ null。試験と診断用）。 */
-    EglPlatform egl() {
-        return egl;
-    }
-
-    @Override
-    public Kind kind() {
-        return Kind.GPU;
-    }
-
-    @Override
-    public RenderBackend backend() {
-        return backend;
-    }
-
-    @Override
-    public void resize(int cssW, int cssH, float scale) {
-        if (backend instanceof GlRenderBackend gl) gl.resize(cssW, cssH, scale);
-        else vulkan.resize(cssW, cssH, scale);
-    }
-
-    @Override
-    public void present() {
-        if (!window.shown()) return; // 見えない窓は面に絵を渡さない（渡すと窓が出る。描いた画素は描画器から読める）
-        if (backend instanceof GlRenderBackend gl) {
-            gl.present(); // 帯と commit の前の求めは EglPlatform#swapBuffers
-            return;
-        }
+    /** 題の棒の帯をスワップチェーンへ渡し、commit の前の求めを済ませる。 */
+    private void beforeVulkanPresent() {
         WaylandFrame frame = window.frame();
         WaylandTitleBar title = frame != null ? frame.title() : null;
         if (title == null || title.pixels() == null) {
@@ -102,12 +80,33 @@ final class WaylandGpuTarget implements PresentTarget {
             bandDrawn = title.drawn();
         }
         window.beforeCommit();
-        vulkan.present();
+    }
+
+    /** 中身を描き替えずに、最後の中身と今の枠を出し直す（まだ出していなければ何もしない）。 */
+    void represent() {
+        if (lastTarget != null) surface.present(lastTarget, lastW, lastH);
+    }
+
+    VkSurfaceHost vulkan() {
+        return vulkan;
+    }
+
+    EglPlatform egl() {
+        return egl;
+    }
+
+    @Override
+    public Kind kind() {
+        return Kind.GPU;
+    }
+
+    @Override
+    public GpuSurface surface() {
+        return surface;
     }
 
     @Override
     public void close() {
-        if (backend instanceof GlRenderBackend gl) gl.close(); // GL の物・コンテキスト・EGL の窓の面を消す
-        else vulkan.close(); // スワップチェーン・デバイス・面・インスタンスを消す（窓の面は WaylandWindow が消す）
+        surface.close(); // GL の物・コンテキスト・EGL の窓の面か、スワップチェーン・デバイス・面・インスタンスを消す（2 度目は何もしない）
     }
 }

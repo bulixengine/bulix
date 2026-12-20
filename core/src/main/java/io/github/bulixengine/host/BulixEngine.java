@@ -1,6 +1,6 @@
 package io.github.bulixengine.host;
 
-import io.github.bulixengine.api.spi.VideoDecoder;
+import io.github.bulixengine.platform.media.VideoDecoder;
 import java.util.List;
 import java.util.Objects;
 import java.util.ServiceLoader;
@@ -26,7 +26,7 @@ import org.jetbrains.annotations.ApiStatus;
  * }</pre>
  *
  * <p>{@link #close} は開いているビューを先に閉じてから作業スレッドを止める。どのスレッドから呼んでもよく、2 度目からは何もしない。
- * エンジンを閉じた後は {@link #createView} できない。ホストが渡した GPU の装置（{@link io.github.bulixengine.api.HostGpu}）は閉じない。</p>
+ * エンジンを閉じた後は {@link #createView} できない。ホストが渡した GPU の装置（{@link io.github.bulixengine.platform.HostGpu}）は閉じない。</p>
  */
 @ApiStatus.AvailableSince("2.0")
 public final class BulixEngine implements AutoCloseable {
@@ -36,7 +36,7 @@ public final class BulixEngine implements AutoCloseable {
         /** CPU のソフトウェア描画（ヘッドレス。GPU 不要。既定）。 */
         SOFTWARE,
         /**
-         * GPU 描画。使う API は {@link View.Builder#gpu}（既定 {@link io.github.bulixengine.api.GpuApi#AUTO}）。実装モジュール
+         * GPU 描画。使う API は {@link View.Builder#gpu}（既定 {@link io.github.bulixengine.platform.GpuApi#AUTO}）。実装モジュール
          * （{@code core-gl} / {@code core-vulkan}）がクラスパスに無ければ {@link View.Builder#build} が例外にする。
          */
         GPU
@@ -152,8 +152,9 @@ public final class BulixEngine implements AutoCloseable {
 
         /**
          * {@code <video>} の復号の口（全てのビューで共有する。{@link View.Builder#webImages} のときに {@code http(s)://} の動画と、
-         * {@link View.Builder#localImages} の下のローカルの動画を開く）。既定はクラスパスにある口（{@link ServiceLoader}。デスクトップの
-         * モジュールが Java の分離器と OS のデコーダの口を出す）で、無ければ {@link VideoDecoder#UNSUPPORTED}（要素に「この環境では再生
+         * {@link View.Builder#localImages} の下のローカルの動画を開く）。既定はクラスパスにある口（{@link ServiceLoader}）、それも無ければ
+         * OS の関数を呼ぶ口 {@link io.github.bulixengine.platform.media.NativeCall}（デスクトップのモジュールが FFM で出す）の上にエンジンが組む
+         * Java の分離器と OS のデコーダで、どちらも無ければ {@link VideoDecoder#UNSUPPORTED}（要素に「この環境では再生
          * できない」と描く）。GIF はこの口を通らず、エンジンが全ての環境で動かす。
          */
         public Builder videoDecoder(VideoDecoder decoder) {
@@ -171,13 +172,7 @@ public final class BulixEngine implements AutoCloseable {
         }
 
         public BulixEngine build() {
-            return new BulixEngine(new EnginePlatform.EngineSpec(workerThreads, cpuBytes, gpuBytes,
-                    videoDecoder != null ? videoDecoder : installedVideoDecoder()), List.copyOf(extensions));
-        }
-
-        private static VideoDecoder installedVideoDecoder() {
-            for (VideoDecoder d : ServiceLoader.load(VideoDecoder.class, VideoDecoder.class.getClassLoader())) return d;
-            return VideoDecoder.UNSUPPORTED;
+            return new BulixEngine(new EnginePlatform.EngineSpec(workerThreads, cpuBytes, gpuBytes, videoDecoder), List.copyOf(extensions));
         }
     }
 }

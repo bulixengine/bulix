@@ -1,4 +1,5 @@
 package io.github.bulixengine.core.paint.software;
+import io.github.bulixengine.platform.window.Clipboard;
 
 import io.github.bulixengine.common.SelectPopup;
 import io.github.bulixengine.common.StandaloneHost;
@@ -20,7 +21,7 @@ class StandaloneEditingTest {
 
     // ---- TextEditing（純粋な編集規則） ----
 
-    private static String apply(TextEditing.State s, String text, int key, int mods, boolean multi, TextEditing.Clipboard cb) {
+    private static String apply(TextEditing.State s, String text, int key, int mods, boolean multi, Clipboard cb) {
         TextEditing.Result r = TextEditing.key(s, text, key, mods, multi, cb);
         if (r.changed()) {
             s.caret = r.caret();
@@ -86,7 +87,7 @@ class StandaloneEditingTest {
 
     @Test
     void clipboardCopyCutPasteAndSelectAll() {
-        TextEditing.Clipboard cb = TextEditing.Clipboard.inMemory();
+        Clipboard cb = Clipboard.inMemory();
         TextEditing.State s = new TextEditing.State(0);
         String t = "hello world";
         apply(s, t, GLFW.GLFW_KEY_A, CTRL, false, cb);
@@ -202,7 +203,7 @@ class StandaloneEditingTest {
     @Test
     void viewEditsAtTheCaretWithSelectionAndClipboard() {
         StandaloneHost v = new StandaloneHost(FIELDS, 200, 200);
-        TextEditing.Clipboard cb = TextEditing.Clipboard.inMemory();
+        Clipboard cb = Clipboard.inMemory();
         v.setClipboard(cb);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);

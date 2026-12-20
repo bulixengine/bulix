@@ -1,4 +1,5 @@
 package io.github.bulixengine.core.paint;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.common.TestItems;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,8 +35,8 @@ class PartialRepaintOutsideSceneTest {
             v.frame(t += 16, twin, true);
             long partialBefore = twin.partialBackend.partialFrames();
             for (int i = 0; i < 8; i++) {
-                v.keyDown(Keys.LEFT, 0);
-                v.keyUp(Keys.LEFT, 0);
+                v.keyDown(KeyCodes.LEFT, 0);
+                v.keyUp(KeyCodes.LEFT, 0);
                 v.frame(t += 16, twin, true);
             }
             check(twin, 8);

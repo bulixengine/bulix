@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.core.kernel.gpu.rhi.LoadOp;
-import io.github.bulixengine.core.kernel.gpu.rhi.RecordingGpuDevice;
-import io.github.bulixengine.core.kernel.gpu.rhi.RecordingGpuDevice.Command;
+import io.github.bulixengine.platform.gpu.LoadOp;
+import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice;
+import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice.Command;
 import io.github.bulixengine.core.paint.model.ScissorSet;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.util.ArrayList;

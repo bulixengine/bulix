@@ -500,3 +500,4 @@ M6f-3D | GlobalAttributeBehaviorTest#styleMediaAttributeIsHonouredAtLoad | <styl
 M6f-3D | GlobalAttributeBehaviorTest#linkStylesheetsFollowTheirAttributes | rel の無い <link href=x.css> もシートとして読み、rel="alternate stylesheet" も当てていた（拡張子で判断していた）。rel の字句に stylesheet があり alternate が無いときだけ読む（HTML §4.6.7.20）
 M6f-3D | GlobalAttributeBehaviorTest#dirAutoTakesTheDirectionOfTheFirstStrongCharacter | dir=auto と dir の無い bdi が中身の最初の強い文字で向きを決めず、direction がいつも ltr だった（:dir() の判定だけが中身を見ていた）。向きの判定を Directionality にまとめ、UA の CSS を :dir() で書き、中身の変化で dir=auto の根を再スタイルするようにした
 M6f-3D | HtmlParserGoldenTest#testVoidElements | innerHTML・outerHTML が空要素を <br /> と書いていた（HTML §13.3 の直列化は <br>）。空要素の閉じを書かないようにした
+M6f-7A | gradle:runCoreOnlySmoke, GpuBackendsTest#missingModuleNamesTheModuleToAdd | GPU の実装が無いときの知らせが core-gl を足すよう勧めていたが、GL の装置の実装（ServiceLoader の口）は core-lwjgl にあり core-gl だけでは直らない。知らせを core-lwjgl に直し、core だけのクラスパスの検査で見張る

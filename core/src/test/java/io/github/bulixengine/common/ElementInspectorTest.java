@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,7 @@ public class ElementInspectorTest {
         try {
             assertFalse(view.router().inspectorEnabled());
             assertNull(view.router().inspected(), "閉じていれば何も見ない");
-            view.keyDown(Keys.F12, 0);
+            view.keyDown(KeyCodes.F12, 0);
             assertTrue(view.router().inspectorEnabled());
             view.mouseMove(100, 80);
             ElementInspector.Info info = view.router().inspected();
@@ -37,7 +38,7 @@ public class ElementInspectorTest {
             assertEquals(124f, info.w(), 0.5f, "content 100 + padding 16 + border 8");
             assertEquals("#112233", info.style().get("color"));
             assertEquals("hi", info.text());
-            view.keyDown(Keys.F12, 0);
+            view.keyDown(KeyCodes.F12, 0);
             assertFalse(view.router().inspectorEnabled());
             assertNull(view.router().inspected());
         } finally {

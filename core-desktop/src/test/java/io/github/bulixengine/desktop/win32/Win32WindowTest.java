@@ -1,8 +1,9 @@
 package io.github.bulixengine.desktop.win32;
+import io.github.bulixengine.common.TestWindowRenderer;
 
-import io.github.bulixengine.common.PresentTarget;
-import io.github.bulixengine.common.WindowEvents;
-import io.github.bulixengine.common.WindowSpec;
+import io.github.bulixengine.platform.window.PresentTarget;
+import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.platform.window.WindowSpec;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -94,7 +95,6 @@ class Win32WindowTest {
             assertEquals(Math.round(321 * scale), w.pixelWidth(), "枠を除いた窓の中が求めた CSS px に倍率を掛けた大きさ");
             assertEquals(Math.round(123 * scale), w.pixelHeight());
             assertEquals(PresentTarget.Kind.SOFTWARE, w.target().kind(), "求めた描画先は CPU");
-            assertEquals(w.pixelWidth(), w.target().backend().pixmap().width(), 1, "描画先は窓の中の大きさで作る");
         }
     }
 

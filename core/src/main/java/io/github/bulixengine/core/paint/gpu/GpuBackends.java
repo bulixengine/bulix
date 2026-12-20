@@ -1,16 +1,25 @@
 package io.github.bulixengine.core.paint.gpu;
 
+import io.github.bulixengine.platform.GpuApi;
+import io.github.bulixengine.platform.HostGpu;
+import io.github.bulixengine.platform.gpu.GpuBackendProvider;
+import io.github.bulixengine.platform.gpu.GpuContext;
+import io.github.bulixengine.platform.gpu.GpuSurface;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.ServiceLoader;
 
-/** クラスパスにある {@link GpuBackendProvider} から、要求に合う描画先を作る。 */
+/**
+ * クラスパスにある装置の実装（{@link GpuBackendProvider}）から面を開き、その上にエンジンの描画器 {@link GpuRenderBackend} を載せる
+ * （M6f-7A: 実装は装置と面だけを作り、描画器はここで組む）。
+ */
 public final class GpuBackends {
     private GpuBackends() {}
 
-    /** 開いた装置と、それを開いた実装（エンジンが持つ。M6f-4C）。 */
-    public record Opened(GpuDevice device, GpuBackendProvider provider) {}
+    /** 開いた文脈と、それを開いた実装（エンジンが持つ。M6f-4C）。 */
+    public record Opened(GpuContext context, GpuBackendProvider provider) {}
 
     /** 見つかった実装（優先度順）。 */
     public static List<GpuBackendProvider> providers() {
@@ -25,45 +34,83 @@ public final class GpuBackends {
     }
 
     /**
-     * @param api {@code null} は自動（優先度順に、使える最初のもの）。指定したときはその API だけを試す
+     * @param api {@code null} か {@link GpuApi#AUTO} は自動（優先度順に、使える最初のもの）。指定したときはその API だけを試す
      * @throws IllegalStateException 実装が無い・全て作れなかった（原因は suppressed に積む）
      */
-    public static Opened openDevice(GpuApiKind api) {
-        return openDevice(api, providers());
+    public static Opened openContext(GpuApi api) {
+        return openContext(api, providers());
     }
 
-    /** ホストの装置（{@code api} が決まっている）に描く実装: その API の使える最初の実装。無ければ {@link IllegalStateException}。 */
-    public static GpuBackendProvider providerFor(GpuApiKind api) {
+    /** {@code api}（{@code null} か {@link GpuApi#AUTO} は優先度順）の使える最初の実装。無ければ {@link IllegalStateException}。 */
+    public static GpuBackendProvider providerFor(GpuApi api) {
+        GpuApi want = api == GpuApi.AUTO ? null : api;
         boolean any = false;
         for (GpuBackendProvider p : providers()) {
-            if (p.api() != api) continue;
+            if (want != null && p.api() != want) continue;
             any = true;
             if (p.available()) return p;
         }
-        throw missing(api, any);
+        throw missing(want, any);
     }
 
-    static Opened openDevice(GpuApiKind api, List<GpuBackendProvider> candidates) {
+    static Opened openContext(GpuApi api, List<GpuBackendProvider> candidates) {
+        GpuApi want = api == GpuApi.AUTO ? null : api;
         IllegalStateException failure = null;
         boolean anyForApi = false;
         for (GpuBackendProvider p : candidates) {
-            if (api != null && p.api() != api) continue;
+            if (want != null && p.api() != want) continue;
             anyForApi = true;
             if (!p.available()) continue;
             try {
-                return new Opened(p.openDevice(), p);
+                return new Opened(p.openContext(), p);
             } catch (RuntimeException | LinkageError e) {
                 if (failure == null) failure = new IllegalStateException("GPU の装置を開けませんでした: " + p.id(), e);
                 else failure.addSuppressed(e);
             }
         }
         if (failure != null) throw failure;
-        throw missing(api, anyForApi);
+        throw missing(want, anyForApi);
     }
 
-    private static IllegalStateException missing(GpuApiKind api, boolean anyForApi) {
+    private static IllegalStateException missing(GpuApi api, boolean anyForApi) {
         return new IllegalStateException(anyForApi
                 ? "GPU 実装は見つかりましたが、この環境では使えません（" + (api == null ? "AUTO" : api) + "）"
-                : "GPU 実装がクラスパスにありません（" + (api == null ? "core-gl か core-vulkan" : api == GpuApiKind.GL ? "core-gl" : "core-vulkan") + " を足してください）");
+                : "GPU 実装がクラスパスにありません（" + (api == null ? "core-lwjgl か core-vulkan" : api == GpuApi.GL ? "core-lwjgl" : "core-vulkan") + " を足してください）");
+    }
+
+    /** 面 {@code surface} に描画器を載せる（作れなければ面を閉じて投げる）。 */
+    public static GpuRenderBackend renderer(GpuSurface surface, int cssW, int cssH, float devicePixelRatio) {
+        try {
+            return new GpuRenderBackend(surface, cssW, cssH, devicePixelRatio);
+        } catch (RuntimeException | Error e) {
+            surface.close();
+            throw e;
+        }
+    }
+
+    /** 実装 {@code provider} の面（{@code host}・{@code shared} は {@link GpuBackendProvider.SurfaceRequest} と同じ）に描画器を載せる。 */
+    public static GpuRenderBackend open(GpuBackendProvider provider, int cssW, int cssH, float devicePixelRatio, HostGpu host, GpuContext shared) {
+        if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
+        var request = new GpuBackendProvider.SurfaceRequest(px(cssW, devicePixelRatio), px(cssH, devicePixelRatio), host, shared);
+        return renderer(provider.openSurface(request), cssW, cssH, devicePixelRatio);
+    }
+
+    /** {@code api} の実装で、自前の文脈の窓の無い描画器を作る（試験・計測・PNG の書き出し）。 */
+    public static GpuRenderBackend offscreen(GpuApi api, int cssW, int cssH, float devicePixelRatio) {
+        return open(providerFor(api), cssW, cssH, devicePixelRatio, null, null);
+    }
+
+    /** OpenGL の自前の文脈の窓の無い描画器（倍率 1）。 */
+    public static GpuRenderBackend gl(int cssW, int cssH) {
+        return gl(cssW, cssH, 1f);
+    }
+
+    /** OpenGL の自前の文脈の窓の無い描画器。 */
+    public static GpuRenderBackend gl(int cssW, int cssH, float devicePixelRatio) {
+        return offscreen(GpuApi.GL, cssW, cssH, devicePixelRatio);
+    }
+
+    private static int px(int css, float dpr) {
+        return Math.max(1, Math.round(css * dpr));
     }
 }

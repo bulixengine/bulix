@@ -1,0 +1,43 @@
+package io.github.bulixengine.common;
+
+import io.github.bulixengine.core.paint.RenderBackend;
+import io.github.bulixengine.platform.window.PresentTarget;
+
+/**
+ * 窓の系の試験の描画器（M6f-7A）: 窓の描画先 {@link PresentTarget} に、{@link WindowedView} と同じエンジンの描画器
+ * （{@link WindowRenderer}）を載せる。ビューを通さずに窓を開く試験が、描いて出す・大きさを変えるのに使う。
+ */
+public final class TestWindowRenderer implements AutoCloseable {
+    private final WindowRenderer renderer;
+
+    private TestWindowRenderer(WindowRenderer renderer) {
+        this.renderer = renderer;
+    }
+
+    /** {@code target} に {@code cssW × cssH} CSS px・倍率 {@code scale}・白の地の描画器を載せる。 */
+    public static TestWindowRenderer open(PresentTarget target, int cssW, int cssH, float scale) {
+        return new TestWindowRenderer(new WindowRenderer(target, cssW, cssH, scale, 0xFFFFFFFF, null));
+    }
+
+    /** 窓のビュー {@code view} が窓の描画先に載せた描画器（描いた画素を読む）。 */
+    public static RenderBackend backendOf(WindowedView view) {
+        return view.renderer().backend();
+    }
+
+    public RenderBackend backend() {
+        return renderer.backend();
+    }
+
+    public void resize(int cssW, int cssH, float scale) {
+        renderer.resize(cssW, cssH, scale);
+    }
+
+    public void present() {
+        renderer.present();
+    }
+
+    @Override
+    public void close() {
+        renderer.close();
+    }
+}

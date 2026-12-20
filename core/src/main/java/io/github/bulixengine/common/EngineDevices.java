@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.core.paint.gpu.GpuApiKind;
+import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import java.util.ArrayList;
@@ -17,10 +17,10 @@ final class EngineDevices {
     private boolean closed;
 
     /** {@code api}（null は自動）の装置。開いていれば同じものを、無ければ開く。 */
-    synchronized GpuBackends.Opened device(GpuApiKind api) {
+    synchronized GpuBackends.Opened device(GpuApi api) {
         if (closed) throw new IllegalStateException("エンジンは閉じている");
-        for (GpuBackends.Opened o : open) if (api == null || o.device().api() == api) return o;
-        GpuBackends.Opened o = GpuBackends.openDevice(api);
+        for (GpuBackends.Opened o : open) if (api == null || o.context().api() == api) return o;
+        GpuBackends.Opened o = GpuBackends.openContext(api);
         open.add(o);
         return o;
     }
@@ -42,7 +42,7 @@ final class EngineDevices {
         RuntimeException failure = null;
         for (int i = devices.size() - 1; i >= 0; i--) {
             try {
-                devices.get(i).device().close();
+                devices.get(i).context().close();
             } catch (RuntimeException e) {
                 if (failure == null) failure = e;
                 else failure.addSuppressed(e);

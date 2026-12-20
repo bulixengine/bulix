@@ -1,8 +1,8 @@
 package io.github.bulixengine.desktop.win32;
+import io.github.bulixengine.platform.window.Clipboard;
 
 import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 
-import io.github.bulixengine.common.TextEditing;
 import java.lang.foreign.MemorySegment;
 import java.nio.charset.StandardCharsets;
 
@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
  * Windows のクリップボードの文字（{@code CF_UNICODETEXT}。FFM。計画書 §3.8 M6c ②）。窓 {@code owner} を持ち主にして開き、
  * 開けない（他のアプリが開いている）ときは空の文字・書かない、として扱う。
  */
-public final class Win32Clipboard implements TextEditing.Clipboard {
+public final class Win32Clipboard implements Clipboard {
     private static final int MAX_CHARS = 16 << 20;
     private final long owner;
 

@@ -3,7 +3,7 @@ package io.github.bulixengine.desktop.wayland;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-import io.github.bulixengine.common.CursorShape;
+import io.github.bulixengine.platform.window.CursorShape;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;

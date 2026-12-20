@@ -880,6 +880,19 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **`lang`**　書体の解決はファミリの文字列だけを鍵にし、採寸・描画・ラスタの 3 か所が同じ文字列で引く。要素の言語を渡すには算出スタイルの内部の値・解決の鍵・描画の命令の文字列の表・ラスタの引き方を変える必要があり、3D の中で済む量でないので [3H](../PUBLIC_API_DESIGN.md#m6f-3h) に分けた。辞書によるハイフネーションはエンジンに無い。
 - **検証**　`GlobalAttributesContractTest` 12・`GlobalAttributeBehaviorTest` 9（公開の契約の試験の一覧に足した）・`HtmlParserGoldenTest`（空要素の直列化）・`WebIdlMappingTest`（730 行）・`PublicApiMigrationTest`（182 行）・`ApiSignatureTest`（`-Papi.update`）・`ProcessMemoryRatchetTest`（`DocumentSheets#owned` を分類）・`:core:wptJsSmoke` 6 / 6・`:core:wptTiers`（+6・後退 0）・`:core:test` 全件・`:mod:test`・`costGate`・`memoryAndLatencyGate`。
 
+<a id="m6f-7a"></a>
+
+#### M6f-7A　装置の契約 platform と公式のモジュール（2026-12-20 完了）
+
+- **分け方**　M6f-7 は公式のモジュール・MOD の画面・MOD の文書と資源・JPMS と配布の判定の 4 つで、互いの順の縛りが弱い。7A〜7D に分け、ゲームの中の確かめが要る MOD の画面（7B）を他から離した。7A は MOD の行を減らさない（MOD は `core.paint.gpu` の 2 行で描画器を作るまま）。
+- **RHI を公開の契約にした**　公式の GL・Vulkan の実装はエンジンの描画の命令の層（旧 `core.kernel.gpu.rhi`）を実装しているので、内部参照 0 にするには命令の層を出すか、描画器ごと実装へ渡すかの 2 択。後者は描画器を装置ごとに持たせることになり、消した `GlRenderBackend`・`VkRenderBackend` の包みが戻る。前者を選び、命令の層の 19 型とシェーダの 4 型を `platform.gpu` に置いた（JavaFX の Prism と同じ形: 装置の口は公開、描画器は内部）。装置の実装は文脈と面だけを作る。
+- **窓も同じ形**　窓の系は描画器を持っていた（`GlfwWindow` が `GlRenderBackend` を、Win32 は `SoftwarePresent` を）。描画先 `PresentTarget`（GPU の面か CPU の `blit`）だけを返させ、エンジンの `WindowRenderer` が描画器を作る。画像の読み方は窓の求め `WindowSpec` から外した（窓の系はエンジンの型を運ばない）。Wayland は提示の前に題の棒の帯を描き、窓の寸法の変化の後に前の画を出し直すので、包み `ForwardingGpuSurface` を公開した。
+- **クリップボードとキーコード**　公開の `host.SurfaceClipboard` と内部の `TextEditing.Clipboard` は同じ 2 つの口だったので 1 つにして `platform.window.Clipboard` へ。窓の系が渡すキーコードは GLFW の値で、公開の口が無かった（`common.Keys` の定数）。値を `KeyCodes` に出し、DOM の `key`・`code` の名前との対応は内部に残した。
+- **Wayland の題の棒**　内部の `StandaloneHost` で描いていた。公開の `View`（`manualTime`・`post`・`input().dispatch`・`frames().drawn().regionAt`）で書き直し、足りなかった `View#resize(w, h, dpr)` と `FrameSnapshot#regionAt` を足した。時刻はエンジンの `Clock` でなく注入した `LongSupplier`。
+- **動画**　`core-desktop` の `DesktopVideoDecoder` はエンジンの OS のデコーダを包むだけだった。デスクトップのモジュールは `NativeCall` を出すだけにし、エンジンの `VideoDecoderBridge.installed()` が `NativeCall` の上に組む（MOD の JNA 版と同じ形）。
+- **残る危険**　GPU の自動の選択は面を作る所までで、面の上に描画器を作れないときは CPU へ戻らない（以前は描画器ごと作り直していた）。Wayland の出し直しは前のテクスチャが生きている間だけ（寸法の変化の直後に描画器が描き直すので今は届く）。
+- **検証**　`PlatformContractTest`・`GpuBackendsTest`（面の寸法・描画器を作れないときの後始末）・`OfficialModulesUsePublicFacesTest`（負の見本 4 件）・`DesktopVideoPlaybackTest`、台帳の `platform` 41 行、`ApiSignatureTest`（`-Papi.update`。消えたのは移した型だけ）、`ArchitectureHealthTest`・番人の表のパスの付け替え。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

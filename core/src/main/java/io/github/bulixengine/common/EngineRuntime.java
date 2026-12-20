@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.spi.VideoDecoder;
+import io.github.bulixengine.platform.media.VideoDecoder;
 import io.github.bulixengine.core.layout.LayoutTaskPool;
 import io.github.bulixengine.core.layout.LayoutWorkers;
 import io.github.bulixengine.core.paint.budget.ResourcePool;
@@ -61,7 +61,7 @@ public final class EngineRuntime implements EnginePlatform.Engine {
         this.owner = owner;
         this.workers = new LayoutWorkers(spec.workerThreads() > 0 ? spec.workerThreads() : LayoutTaskPool.defaultThreads());
         this.budget = new EngineBudget(new ResourcePool(spec.cpuBytes(), spec.gpuBytes()));
-        this.videoDecoder = spec.videoDecoder();
+        this.videoDecoder = spec.videoDecoder() != null ? spec.videoDecoder() : VideoDecoderBridge.installed();
     }
 
     BulixEngine owner() { return owner; }

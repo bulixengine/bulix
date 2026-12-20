@@ -1,0 +1,135 @@
+package io.github.bulixengine.platform;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import io.github.bulixengine.common.Keys;
+import io.github.bulixengine.platform.gpu.ForwardingGpuSurface;
+import io.github.bulixengine.platform.gpu.GpuDevice;
+import io.github.bulixengine.platform.gpu.GpuSurface;
+import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.platform.gpu.VertexAttr;
+import io.github.bulixengine.platform.gpu.VertexLayout;
+import io.github.bulixengine.platform.window.Clipboard;
+import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.platform.window.PresentTarget;
+import io.github.bulixengine.platform.window.WindowSpec;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/**
+ * M6f-7A: 装置の契約（{@code platform}）の振る舞い。公式のモジュールと外の実装者が頼る既定の動き（面の包み・CPU の描画先・キーの値・
+ * クリップボード）と、窓の求めがエンジンの内部を運ばないこと。
+ */
+class PlatformContractTest {
+
+    @Test
+    void forwardingSurfaceHandsEveryCallToItsDelegate() {
+        List<String> calls = new ArrayList<>();
+        GpuSurface inner = (GpuSurface) Proxy.newProxyInstance(GpuSurface.class.getClassLoader(), new Class<?>[]{GpuSurface.class},
+                (proxy, m, args) -> {
+                    calls.add(m.getName());
+                    return switch (m.getReturnType().getName()) {
+                        case "boolean" -> true;
+                        case "double" -> 2.5;
+                        case "long" -> 42L;
+                        default -> null;
+                    };
+                });
+        GpuSurface f = new ForwardingGpuSurface(inner) {};
+        f.device();
+        f.enter();
+        f.exit();
+        assertTrue(f.enableGpuTiming());
+        assertEquals(2.5, f.lastGpuMillis());
+        f.onGpuTime(ns -> {});
+        f.beginTiming();
+        f.endTiming();
+        f.publishFrame();
+        f.waitForRender();
+        f.waitForHost(7L);
+        f.finish();
+        f.present(null, 1, 1);
+        assertTrue(f.shouldClose());
+        f.pollEvents();
+        assertEquals(42L, f.windowHandle());
+        f.close();
+        List<String> all = Arrays.stream(GpuSurface.class.getMethods()).map(java.lang.reflect.Method::getName).distinct().sorted().toList();
+        assertEquals(all, calls.stream().distinct().sorted().toList(), "契約の全ての口を中の面へ渡す（足した口を包みが落とさない）");
+        assertThrows(IllegalArgumentException.class, () -> new ForwardingGpuSurface(null) {});
+    }
+
+    @Test
+    void forwardingSurfaceOverridesOnlyWhatItChanges() {
+        List<String> closed = new ArrayList<>();
+        GpuSurface inner = new GpuSurface() {
+            @Override public GpuDevice device() { return null; }
+            @Override public void close() { closed.add("inner"); }
+        };
+        GpuSurface window = new ForwardingGpuSurface(inner) {
+            @Override public void close() {
+                closed.add("window");
+                super.close();
+            }
+        };
+        window.close();
+        assertEquals(List.of("window", "inner"), closed);
+    }
+
+    @Test
+    void softwareTargetBlitsAndHasNoSurface() {
+        int[][] got = new int[1][];
+        PresentTarget t = PresentTarget.software((argb, w, h) -> got[0] = new int[]{argb[0], w, h});
+        assertEquals(PresentTarget.Kind.SOFTWARE, t.kind());
+        assertNull(t.surface(), "CPU の描画先は GPU の面を持たない");
+        t.blit(new int[]{0xFF00FF00}, 1, 1);
+        assertArrayEquals(new int[]{0xFF00FF00, 1, 1}, got[0]);
+        t.close();
+    }
+
+    @Test
+    void gpuTargetsDoNotAcceptPixels() {
+        PresentTarget gpu = new PresentTarget() {
+            @Override public Kind kind() { return Kind.GPU; }
+            @Override public GpuSurface surface() { return null; }
+            @Override public void close() { }
+        };
+        assertThrows(UnsupportedOperationException.class, () -> gpu.blit(new int[1], 1, 1));
+    }
+
+    @Test
+    void keyCodesAreTheValuesTheEngineMapsToDomKeys() {
+        assertEquals("Enter", Keys.domKey(KeyCodes.ENTER, k -> null));
+        assertEquals("ArrowLeft", Keys.domKey(KeyCodes.LEFT, k -> null));
+        assertEquals("NumpadEnter", Keys.domCode(KeyCodes.KP_ENTER));
+        assertEquals(KeyCodes.PAGE_DOWN, Keys.fromDom("PageDown", "PageDown"));
+        assertEquals(15, KeyCodes.MOD_SHIFT | KeyCodes.MOD_CONTROL | KeyCodes.MOD_ALT | KeyCodes.MOD_SUPER, "修飾は別々のビット");
+    }
+
+    @Test
+    void inMemoryClipboardKeepsTheLastText() {
+        Clipboard c = Clipboard.inMemory();
+        assertEquals("", c.get());
+        c.set("こんにちは");
+        assertEquals("こんにちは", c.get());
+    }
+
+    @Test
+    void windowRequestsCarryNoEngineTypes() {
+        for (var rc : WindowSpec.class.getRecordComponents()) {
+            String type = rc.getType().getName();
+            assertFalse(type.startsWith("io.github.bulixengine.core.") || type.startsWith("io.github.bulixengine.common."),
+                    "窓の求めはエンジンの内部を運ばない（画像の読み方はビューのもの。M6f-7A）: " + rc.getName() + " " + type);
+        }
+    }
+
+    @Test
+    void vertexLayoutsDescribeTheirAttributes() {
+        VertexAttr pos = VertexLayout.SCENE3D.attrs()[0];
+        assertEquals(new VertexAttr(0, "aPos", 3, 0), pos);
+        assertEquals(48, VertexLayout.SCENE3D.strideBytes());
+        assertEquals(0, VertexLayout.NONE.attrs().length);
+    }
+}

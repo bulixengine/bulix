@@ -1,7 +1,7 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.spi.VideoDecoder;
-import io.github.bulixengine.api.spi.VideoStream;
+import io.github.bulixengine.platform.media.VideoDecoder;
+import io.github.bulixengine.platform.media.VideoStream;
 import io.github.bulixengine.core.media.VideoFeed;
 import io.github.bulixengine.core.media.VideoSource;
 import org.junit.jupiter.api.Test;

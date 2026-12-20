@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.media.os;
 
+import io.github.bulixengine.platform.media.NativeCall;
+
 import com.sun.jna.Function;
 import com.sun.jna.Native;
 import com.sun.jna.NativeLibrary;

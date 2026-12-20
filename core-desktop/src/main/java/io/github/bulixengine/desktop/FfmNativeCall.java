@@ -1,6 +1,6 @@
 package io.github.bulixengine.desktop;
 
-import io.github.bulixengine.core.media.os.NativeCall;
+import io.github.bulixengine.platform.media.NativeCall;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;

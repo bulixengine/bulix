@@ -96,16 +96,20 @@ class PortabilityRatchetTest {
             "core/kernel/gpu/shader/Scene3DShaderSources.java", 3);
 
     /** 版の行（GLSL の {@code #version N}）を書いてよいファイル（行頭または文字列の先頭。Javadoc の言及は数えない）。 */
-    private static final Set<String> GLSL_VERSION_FILES = Set.of("core/kernel/gpu/shader/Glsl.java");
+    private static final Set<String> GLSL_VERSION_FILES = Set.of("platform/gpu/Glsl.java"); // M6f-7A: 前置きは装置の契約（GL の実装が本体に付ける）
 
     /**
-     * {@code core.paint.gl} の外から、その型を import しているファイル（エンジンのモジュールの main。{@code :core-gl} 自身
-     * は除く）。{@code :core} は G4 の {@code ServiceLoader}（{@code GpuBackendProvider}）で見つけるので 1 つも持たない。残るのは、
-     * GL で描く窓の口の実装 {@code GlfwWindow}（{@code :core-lwjgl}。M6c ①）と FFM の GL の口。MOD の側（{@code MinecraftHostSurface}
+     * GL のパッケージ（{@code io.github.bulixengine.gl}。M6f-7A で {@code core.paint.gl} から移した）の外から、その型を参照しているファイル
+     * （エンジンのモジュールの main。{@code :core-gl} 自身は除く）。{@code :core} は G4 の {@code ServiceLoader}（{@code GpuBackendProvider}）で
+     * 見つけるので 1 つも持たない。残るのは、GL の口と面を作る LWJGL の実装（{@code :core-lwjgl}。M6f-7A で {@code core.paint.gl.lwjgl} と
+     * {@code common.glfw} を {@code lwjgl} へ移したので、パッケージの外になった）と FFM の GL の口。MOD の側（{@code MinecraftHostSurface}
      * だけ）は MOD の {@code ModHealthRatchetTest} が見る（M6a-2）。
      */
     private static final Set<String> GL_PACKAGE_IMPORTERS = Set.of(
-            "core-lwjgl/src/main/java/io/github/bulixengine/common/glfw/GlfwWindow.java",
+            "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/GlfwGlPlatform.java",
+            "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/GlfwWindow.java",
+            "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/LwjglGl.java",
+            "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/LwjglGlApi.java",
             // M6c ③: FFM 版の GL の口（生成した呼び出しの部品の上）と、Win32 の窓の DC に作る WGL のコンテキストと GPU の描画先
             "core-desktop/src/main/java/io/github/bulixengine/desktop/gl/FfmGlApi.java",
             "core-desktop/src/main/java/io/github/bulixengine/desktop/win32/WglPlatform.java",
@@ -116,7 +120,7 @@ class PortabilityRatchetTest {
 
     private static final Pattern MAIN_FUNCTION = Pattern.compile("void\\s+main\\s*\\(\\s*\\)");
     private static final Pattern VERSION_LINE = Pattern.compile("(?m)(^[ \\t]*|\")#version[ \\t]+\\d+");
-    private static final Pattern GL_PACKAGE_REF = Pattern.compile("io[.]github[.]bulixengine[.]core[.]paint[.]gl[.]");
+    private static final Pattern GL_PACKAGE_REF = Pattern.compile("io[.]github[.]bulixengine[.]gl[.]");
 
     @Test
     void glslSourcesOnlyShrinkOrMove() throws IOException {
@@ -153,12 +157,12 @@ class PortabilityRatchetTest {
             try (Stream<Path> files = Files.walk(root)) {
                 for (Path p : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".java"))::iterator) {
                     String rel = p.toString().replace(java.io.File.separatorChar, '/');
-                    if (rel.contains("/core/paint/gl/")) continue; // パッケージの内側
+                    if (rel.contains("/bulixengine/gl/")) continue; // パッケージの内側
                     if (GL_PACKAGE_REF.matcher(Files.readString(p)).find()) found.add(rel);
                 }
             }
         }
         assertEquals(new TreeSet<>(GL_PACKAGE_IMPORTERS), found,
-                "core.paint.gl を外から参照するファイルが一覧と違う（増やさない。外したら一覧から外す）");
+                "GL のパッケージを外から参照するファイルが一覧と違う（増やさない。外したら一覧から外す）");
     }
 }

@@ -1,9 +1,9 @@
 package io.github.bulixengine.desktop.wayland;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-import io.github.bulixengine.common.Keys;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
@@ -116,10 +116,10 @@ final class Xkb implements AutoCloseable {
         }
     }
 
-    /** 今の修飾キー（{@link Keys#MOD_SHIFT} ほかの和）。 */
+    /** 今の修飾キー（{@link KeyCodes#MOD_SHIFT} ほかの和）。 */
     int mods() {
-        return (active(shift) ? Keys.MOD_SHIFT : 0) | (active(control) ? Keys.MOD_CONTROL : 0)
-                | (active(alt) ? Keys.MOD_ALT : 0) | (active(superMod) ? Keys.MOD_SUPER : 0);
+        return (active(shift) ? KeyCodes.MOD_SHIFT : 0) | (active(control) ? KeyCodes.MOD_CONTROL : 0)
+                | (active(alt) ? KeyCodes.MOD_ALT : 0) | (active(superMod) ? KeyCodes.MOD_SUPER : 0);
     }
 
     private boolean active(int index) {

@@ -56,12 +56,12 @@ core/kernel/compiler/BindingPatchTable.java#hasKey | PROBE | テストが観測�
 core/kernel/gpu/DualKawase.java#effectiveSigma | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/PersistentVramBuffer.java#getHalf | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/PersistentVramBuffer.java#isDirty | PROBE | テストが観測する診断・数・中身
-core/kernel/gpu/rhi/GpuTexture.java#usedHeight | PROBE | テストが観測する使う範囲（M9-2H。描画器は使う範囲を設定して物理寸法との比で引き、GL・Vulkan の装置は実装の欄を直に読む）
-core/kernel/gpu/rhi/GpuTexture.java#usedWidth | PROBE | テストが観測する使う範囲（M9-2H。描画器は使う範囲を設定して物理寸法との比で引き、GL・Vulkan の装置は実装の欄を直に読む）
-core/kernel/gpu/rhi/RecordingGpuDevice.java#clearLog | SETUP | テストが状態を作る・後始末する口
-core/kernel/gpu/rhi/RecordingGpuDevice.java#commandCount | PROBE | テストが観測する診断・数・中身
-core/kernel/gpu/rhi/RecordingGpuDevice.java#framesBegun | PROBE | テストが観測する診断・数・中身
-core/kernel/gpu/shader/Glsl.java#vk450 | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+platform/gpu/GpuTexture.java#usedHeight | PROBE | テストが観測する使う範囲（M9-2H。描画器は使う範囲を設定して物理寸法との比で引き、GL・Vulkan の装置は実装の欄を直に読む）
+platform/gpu/GpuTexture.java#usedWidth | PROBE | テストが観測する使う範囲（M9-2H。描画器は使う範囲を設定して物理寸法との比で引き、GL・Vulkan の装置は実装の欄を直に読む）
+core/kernel/gpu/RecordingGpuDevice.java#clearLog | SETUP | テストが状態を作る・後始末する口
+core/kernel/gpu/RecordingGpuDevice.java#commandCount | PROBE | テストが観測する診断・数・中身
+core/kernel/gpu/RecordingGpuDevice.java#framesBegun | PROBE | テストが観測する診断・数・中身
+platform/gpu/Glsl.java#vk450 | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/kernel/memory/AtomTable.java#bloomBits | PROBE | テストが観測する診断・数・中身
 core/kernel/memory/AtomTable.java#onNearLimit | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/kernel/memory/AtomTable.java#reservedCount | PROBE | テストが観測する診断・数・中身
@@ -78,11 +78,10 @@ core/paint/BoxAnimation.java#parseTransformProps | BASELINE | テスト（MOD �
 core/paint/RenderFrame.java#withOffsets | SETUP | 走査器の試験が平行移動を替えたフレームを作る
 core/paint/SceneTraversal.java#stickyCount | PROBE | テストが観測する診断・数・中身
 core/paint/SceneTraversal.java#stickyId | PROBE | テストが観測する診断・数・中身
-core/paint/gl/GlDevice.java#bindBufferViewForTest | SETUP | テストが状態を作る・後始末する口
-core/paint/gl/GlDevice.java#fenceWaits | PROBE | テストが観測する診断・数・中身
-core/paint/gl/GlDevice.java#flushBuffersForTest | SETUP | テストが状態を作る・後始末する口
-core/paint/gl/GlDevice.java#samplerUniformSets | PROBE | テストが観測する診断・数・中身
-core/paint/gl/GlRenderBackend.java#gpuBackend | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+gl/GlDevice.java#bindBufferViewForTest | SETUP | テストが状態を作る・後始末する口
+gl/GlDevice.java#fenceWaits | PROBE | テストが観測する診断・数・中身
+gl/GlDevice.java#flushBuffersForTest | SETUP | テストが状態を作る・後始末する口
+gl/GlDevice.java#samplerUniformSets | PROBE | テストが観測する診断・数・中身
 core/paint/model/Corners.java#hasRadius | PROBE | テストが観測する診断・数・中身
 core/paint/port/GpuCoverage.java#declined | PROBE | テストが観測する診断・数・中身
 core/paint/port/GpuCoverage.java#declinedHistogram | PROBE | テストが観測する診断・数・中身
@@ -107,6 +106,7 @@ core/paint/software/SoftwareRenderBackend.java#layerWindows | BASELINE | テス�
 core/paint/software/SoftwareRenderBackend.java#promoteByCost | BASELINE | テストが比較の基準を作る（費用に依らず全ての層を保つ: 保つ層の仕組みを安価な小さな箱で確かめる。M3g-5）
 core/paint/software/SoftwareRenderBackend.java#squashSegments | BASELINE | テストが比較の基準を作る（段のタイルを下の段へ併合しない: 併合の丸めと順を切り分ける。M3g-5）
 core/paint/software/SoftwareRenderBackend.java#retainer | PROBE | テストが観測する診断・数・中身（保つ層の部品の上限の判定）
+core/paint/software/SoftwareRenderBackend.java#retainLayers | BASELINE | テストが比較の基準を作る（保つ層を切った全面の描き直し。M3g-10。M6f-7A まで窓の CPU の描き手の包みが写していた）
 core/paint/software/RetainedLayers.java#envelopeAt | PROBE | テストが観測する診断・数・中身（保つ層の動く範囲が画面の全部へ逃げていないか。M3g-5）
 core/paint/software/RetainedLayers.java#heldKeys | PROBE | テストが観測する診断・数・中身（今保っている層の鍵の列。スクロールの中身の層〈負の鍵〉と補間の層を保ったかを見る。M9-2F）
 core/paint/software/CpuLayerStore.java#layerTiles | PROBE | テストが観測する診断・数・中身（保つ層のタイルの面。M3g-5。M3g-10 で CPU の置き場へ移した）
@@ -115,14 +115,31 @@ core/paint/gpu/GpuRenderBackend.java#retainedLayerBytes | PROBE | テストが�
 core/paint/gpu/GpuRenderBackend.java#retainedLayerRedraws | PROBE | テストが観測する診断・数・中身（GPU が保つ層の全部を描き直した回数。スクロールの中身の層をスクロールのたびに描き直さないかを見る。M9-2F）
 core/paint/gpu/GpuRenderBackend.java#retainedLayerShifts | PROBE | テストが観測する診断・数・中身（GPU が保つ層のテクスチャをずらして使った回数。M9-2F）
 core/paint/gpu/GpuRenderBackend.java#workLayers | PROBE | テストと監査の負荷が観測する診断・数・中身（作業用の層の置き場が持つテクスチャの数と物理寸法のバイト。M6g-0 の AuditLoads。会計の全部は workLayerStats。M9-2H）
+core/paint/gpu/GpuRenderBackend.java#cpuOverlayFlushCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#drawCallCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#gpuGlyphCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#gpuImageCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#gpuShapeCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#overlayTextureAllocated | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#readbackCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#rectTreeChangedWrites | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#rectTreeDrawCalls | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#rectTreeRejects | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#rectTreeShapes | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#rectTrees | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#retainLayers | BASELINE | テストが比較の基準を作る（保つ層を切った全面の描き直し。M3g-10）（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#textureHeight | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#textureWidth | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#workLayerBudget | SETUP | テストが状態を作る口（作業用の層の予算。M9-2H）（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#workLayerGrain | BASELINE | テストが比較の基準を作る（作業用の層の物理寸法の刻み。M9-2H）（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#workLayerStats | PROBE | テストが観測する診断・数・中身（作業用の層の会計。M9-2H）（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/software/TileSurface.java#copyTo | PROBE | テストが観測する診断・数・中身（タイルの面を 1 枚の画素へ写して素直な計算と比べる。M3g-5）
 core/paint/software/TileSurface.java#filledTiles | PROBE | テストが観測する診断・数・中身（配列を持つタイルの数。M3g-5）
 core/paint/software/TileSurface.java#isClear | PROBE | テストが観測する診断・数・中身（透明なタイルが何も持たない。M3g-5）
 core/paint/software/TileSurface.java#solidTiles | PROBE | テストが観測する診断・数・中身（色の 1 語だけを持つタイルの数。M3g-5。M3g-6 で段を重ねる合成が使わなくなった）
-core/paint/vulkan/VkContext.java#isCpuDevice | PROBE | テストが観測する診断・数・中身
-core/paint/vulkan/VkRenderBackend.java#gpuBackend | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-core/paint/vulkan/VkSwapchain.java#imageCount | PROBE | テストが観測する診断・数・中身
-core/paint/vulkan/VkSwapchain.java#captureNextPresent | PROBE | テストが出す画像（中身と題の棒の帯）を写し取る（M6j ③ の WaylandGpuTest）
+vulkan/VkContext.java#isCpuDevice | PROBE | テストが観測する診断・数・中身
+vulkan/VkSwapchain.java#imageCount | PROBE | テストが観測する診断・数・中身
+vulkan/VkSwapchain.java#captureNextPresent | PROBE | テストが出す画像（中身と題の棒の帯）を写し取る（M6j ③ の WaylandGpuTest）
 core/raster/canvas/CanvasRenderingContext2D.java#createConicGradient | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
 core/raster/canvas/CanvasRenderingContext2D.java#createImageData | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
 core/raster/canvas/CanvasRenderingContext2D.java#createLinearGradient | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
@@ -208,3 +225,4 @@ core/text/font/SystemFonts.java#warmUpAsync | HOST | MOD が呼ぶ口（M6a-2 �
 core/text/model/TextSelection.java#startSelection | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/text/model/TextSelection.java#updateWithinNode | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/EngineView.java#useProfiler | HOST | MOD が全ての面の段の時間を 1 つの計測器で見る口（M6f-4C で計測器をビューごとにした。MOD のセッションが View になる M6f-7 で公開の Inspector へ寄せるか消す）
+vulkan/VkSurfaceHost.java#vkDevice | PROBE | テストが観測する Vulkan の装置（検証層の数・能力。M6f-7A で描画器の包み VkRenderBackend を消し、試験が面から引く）

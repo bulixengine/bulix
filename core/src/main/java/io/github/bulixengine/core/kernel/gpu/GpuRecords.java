@@ -60,11 +60,11 @@ public final class GpuRecords {
     public final PersistentVramBuffer order;
 
     /**
-     * RHI の {@link io.github.bulixengine.core.kernel.gpu.rhi.GpuBuffer} を使って 5 本の表を作る。
+     * RHI の {@link io.github.bulixengine.platform.gpu.GpuBuffer} を使って 5 本の表を作る。
      * 引数には必要なバイト長が渡る（transforms, clips, effects, primitives, order の順）。
      */
     public GpuRecords(int transformCap, int clipCap, int effectCap, int primitiveCap,
-                      java.util.function.LongFunction<io.github.bulixengine.core.kernel.gpu.rhi.GpuBuffer> buffers) {
+                      java.util.function.LongFunction<io.github.bulixengine.platform.gpu.GpuBuffer> buffers) {
         this.transforms = new PersistentVramBuffer(TRANSFORM_STRIDE, transformCap, buffers.apply((long) TRANSFORM_STRIDE * transformCap));
         this.clips = new PersistentVramBuffer(CLIP_STRIDE, clipCap, buffers.apply((long) CLIP_STRIDE * clipCap));
         this.effects = new PersistentVramBuffer(EFFECT_STRIDE, effectCap, buffers.apply((long) EFFECT_STRIDE * effectCap));

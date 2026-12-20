@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.OverlayOps;
@@ -49,7 +50,7 @@ class InputPartsTest {
             assertEquals(List.of("s=b"), chosen);
 
             assertTrue(select.open(s));
-            assertTrue(select.key(Keys.ENTER, (owner, value) -> chosen.add("again")), "同じ値を選び直す");
+            assertTrue(select.key(KeyCodes.ENTER, (owner, value) -> chosen.add("again")), "同じ値を選び直す");
             assertEquals(List.of("change"), events, "値が変わらなければ change を送らない");
             assertEquals(List.of("s=b"), chosen);
         }
@@ -66,9 +67,9 @@ class InputPartsTest {
             assertNotEquals(0, out.build().count(), "開いている一覧を重ね描きに足す");
 
             int before = select.popup().highlightedIndex();
-            assertTrue(select.key(Keys.DOWN, null));
+            assertTrue(select.key(KeyCodes.DOWN, null));
             assertNotEquals(before, select.popup().highlightedIndex());
-            assertFalse(select.key(Keys.TAB, null), "Tab は閉じるだけで、続けてフォーカスを移す");
+            assertFalse(select.key(KeyCodes.TAB, null), "Tab は閉じるだけで、続けてフォーカスを移す");
             assertFalse(select.isOpen());
 
             assertTrue(select.open(s));
@@ -90,7 +91,7 @@ class InputPartsTest {
             assertNull(focus.focused());
             assertEquals("s", focus.next(1).key());
             assertEquals("b1", focus.next(1).key());
-            assertEquals("b2", focus.spatial(Keys.RIGHT).key(), "十字キーの右の候補へ");
+            assertEquals("b2", focus.spatial(KeyCodes.RIGHT).key(), "十字キーの右の候補へ");
             assertEquals("b1", focus.next(-1).key());
             assertSame(v.findNode("b2"), focus.press(v.findNode("b2")));
             assertNull(focus.press(v.rootNode()), "フォーカスできない所を押すとフォーカスを外す");
@@ -107,18 +108,18 @@ class InputPartsTest {
             focus.capturePointer(new InputFocus.PointerCapture() {
                 @Override public void moved(double dx, double dy) { log.add("move " + (int) dx + "," + (int) dy); }
                 @Override public void button(int b, boolean down) { log.add("button " + b + " " + down); }
-                @Override public boolean key(int key, int mods, boolean down) { log.add("key " + key); return key == Keys.A; }
+                @Override public boolean key(int key, int mods, boolean down) { log.add("key " + key); return key == KeyCodes.A; }
                 @Override public void released() { log.add("released"); }
             });
             assertTrue(focus.pointerCaptured());
             assertTrue(focus.pointerMoved(100, 50));
             assertTrue(focus.pointerMoved(110, 45));
             assertTrue(focus.pointerButton(0, true));
-            assertTrue(focus.key(Keys.A, 0, true), "受け手が使ったキー");
-            assertFalse(focus.key(Keys.F12, 0, true), "受け手が使わないキーは文書へ");
-            assertTrue(focus.key(Keys.ESCAPE, 0, true), "Esc は捕捉を放す");
+            assertTrue(focus.key(KeyCodes.A, 0, true), "受け手が使ったキー");
+            assertFalse(focus.key(KeyCodes.F12, 0, true), "受け手が使わないキーは文書へ");
+            assertTrue(focus.key(KeyCodes.ESCAPE, 0, true), "Esc は捕捉を放す");
             assertFalse(focus.pointerCaptured());
-            assertEquals(List.of("move 0,0", "move 10,-5", "button 0 true", "key " + Keys.A, "key " + Keys.F12, "released"), log);
+            assertEquals(List.of("move 0,0", "move 10,-5", "button 0 true", "key " + KeyCodes.A, "key " + KeyCodes.F12, "released"), log);
         }
     }
 
@@ -139,7 +140,7 @@ class InputPartsTest {
             assertTrue(clicks.isEmpty(), "捕捉している間は文書の押下・クリックへ渡さない");
             assertEquals(1, moves.size());
 
-            v.keyDown(Keys.ESCAPE, 0); // 捕捉を放す
+            v.keyDown(KeyCodes.ESCAPE, 0); // 捕捉を放す
             v.mouseMove(20, 21);
             v.mouseButton(true);
             v.mouseButton(false);

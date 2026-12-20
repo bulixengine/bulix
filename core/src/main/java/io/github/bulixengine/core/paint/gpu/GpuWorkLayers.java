@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.paint.gpu;
 
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuDevice;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuTexture;
-import io.github.bulixengine.core.kernel.gpu.rhi.TextureDesc;
+import io.github.bulixengine.platform.gpu.GpuDevice;
+import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.platform.gpu.TextureDesc;
 import java.util.ArrayList;
 import java.util.function.Consumer;
 

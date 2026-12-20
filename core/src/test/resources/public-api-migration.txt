@@ -1,14 +1,50 @@
 # 公開 API の公開範囲と移行先の台帳（計画書 PUBLIC_API_DESIGN の M6f-1。PublicApiMigrationTest が検査する）。
 # 形式: 型（io.github.bulixengine. を除く。入れ子は $）または 型#メンバー | 面 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
 # - 公開の最上位の型は全て行を持つ（未分類 0）。入れ子の型とメンバーは外側の行に従い、移す先が違うものだけ行を足す。
-# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-4 は 4A〈フレームの写しと分離した駆動〉・4B〈入力と編集の状態・フレームの要求〉・4C〈診断と GPU の装置の共有〉に、M6f-5 は 5A〈拡張の登録と寿命〉・5B〈独自構文と資源の解決〉・5C〈採寸と描画・公式の 3D 拡張〉に、M6f-6 は 6A〈Signals・Java UI・Mount の寿命〉・6B〈型付き CSS〉に分けた。M6f-2・M6f-3A・M6f-3C・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B・M6f-5C・M6f-6A・M6f-6B は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
+# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-4 は 4A〈フレームの写しと分離した駆動〉・4B〈入力と編集の状態・フレームの要求〉・4C〈診断と GPU の装置の共有〉に、M6f-5 は 5A〈拡張の登録と寿命〉・5B〈独自構文と資源の解決〉・5C〈採寸と描画・公式の 3D 拡張〉に、M6f-6 は 6A〈Signals・Java UI・Mount の寿命〉・6B〈型付き CSS〉に、M6f-7 は 7A〈装置の契約 platform と公式のモジュール〉と残り（M6f-7。MOD・明示の JPMS・配布の判定）に分けた。M6f-2・M6f-3A・M6f-3C・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B・M6f-5C・M6f-6A・M6f-6B・M6f-7A は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
 # - 利用例の試験は、コンパイルしたクラスがその型（メンバーの行ならそのメンバー）を参照する試験。段で型を移すときはこの試験も移す。
 # - 実装を動かすだけで行や面を変えない。型を面のパッケージへ移したら行の鍵を新しい名前にし、旧い入口は同じ段で消す。
 host.BulixEngine | host | M6f-2 | 済み（M6f-2）: host の BulixEngine。builder() の作業スレッド・総予算・動画の復号の口をエンジンが持ち、createView() でビューを作る。html(html).build() はビューを閉じると専用のエンジンも閉じる。GPU のビューはエンジンが持つ 1 つの装置を分け合い、エンジンは子のビューを閉じた後に装置を壊す（M6f-4C） | ViewOwnershipTest
 host.BulixEngine$Target | host | M6f-2 | 済み（M6f-2）: host のビューの描画先（SOFTWARE・GPU）。別名 GPU_OFFSCREEN は消し、GPU の API は View.Builder#gpu（platform の GpuApi）で選ぶ | GpuModulesTest
 host.EnginePlatform | internal | M6f-7 | internal の起動用の橋（ServiceLoader の口）。M6f-2 で host へ移した（クラスパスでは公開の型から ServiceLoader で引くので公開のパッケージに置く）。明示の JPMS で出さないパッケージへ移す | BulixEngineTest
-api.GpuApi | platform | M6f-7 | platform の装置の種類 | HostGpuTest
-api.HostGpu | platform | M6f-7 | platform の装置の契約。ホストが渡した装置をエンジンは破棄しない | HostGpuTest
+platform.GpuApi | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の API の種類（旧 api.GpuApi。View.Builder#gpu と装置の実装が使う。core の重複した GpuApiKind を消した） | HostGpuTest
+platform.HostGpu | platform | M6f-7A | 済み（M6f-7A）: platform のホストの装置（旧 api.HostGpu。ホストが渡した装置をエンジンは破棄しない。内部の写し HostDevice を消し、実装の面の求めへそのまま渡す） | HostGpuTest
+platform.gpu.BufferDesc | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファの記述（旧 core.kernel.gpu.rhi。描画の命令の層 RHI を装置の契約として出した） | RecordingGpuDeviceTest
+platform.gpu.BufferUsage | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファの用途 | RecordingGpuDeviceTest
+platform.gpu.CullMode | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の面の裏の捨て方 | GlDeviceContractTest
+platform.gpu.DirtyRanges | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファの書き換えた範囲 | DirtyRangesTest
+platform.gpu.FilterMode | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のテクスチャの引き方 | GpuWorkLayersTest
+platform.gpu.ForwardingGpuSurface | platform | M6f-7A | 済み（M6f-7A）: platform の面の包み（窓の系が提示の前の窓の飾り・閉じるときの窓の後始末だけを足す。Wayland と GLFW の窓が使う） | PlatformContractTest
+platform.gpu.Glsl | platform | M6f-7A | 済み（M6f-7A）: platform の GLSL の前置き（API ごとの違いを吸収するマクロ。GL の実装がシェーダの本体に付ける） | ShaderSourcesTest
+platform.gpu.GpuBackendProvider | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の装置の実装（ServiceLoader）。文脈 openContext と面 openSurface だけを作り、描画器はエンジンが面の上に組む（旧 core.paint.gpu.GpuBackendProvider の create・colorTexture・Request を消した） | GpuBackendsTest
+platform.gpu.GpuBindings | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の束縛（バッファ・テクスチャ・定数） | RecordingGpuDeviceTest
+platform.gpu.GpuBuffer | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファ | RecordingGpuDeviceTest
+platform.gpu.GpuCaps | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の能力 | GpuWorkLayersTest
+platform.gpu.GpuContext | platform | M6f-7A | 済み（M6f-7A）: platform のエンジンが持つ GPU の文脈（旧 core.paint.gpu.GpuDevice。API ごとに 1 つ開き、そのエンジンの面が分け合う） | GpuBackendsTest
+platform.gpu.GpuDevice | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の装置（描画の命令を受ける口。旧 core.kernel.gpu.rhi.GpuDevice） | RecordingGpuDeviceTest
+platform.gpu.GpuFrame | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の 1 フレームの命令 | RecordingGpuDeviceTest
+platform.gpu.GpuPass | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の描画先 1 つへの命令の列 | RecordingGpuDeviceTest
+platform.gpu.GpuPipeline | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のパイプライン | RecordingGpuDeviceTest
+platform.gpu.GpuSurface | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の面（旧 core.paint.gpu.GpuSurfaceHost。装置の所有・コンテキストの切り替え・提示・共有のフェンス。GPU の時間は onGpuTime で渡し、エンジンの計測器を見ない） | GpuBackendsTest
+platform.gpu.GpuTexture | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のテクスチャ | RecordingGpuDeviceTest
+platform.gpu.LoadOp | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の描画先の始め方 | RecordingGpuDeviceTest
+platform.gpu.PipelineDesc | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のパイプラインの記述（シェーダは名前でなく ShaderProgram を運ぶ） | RecordingGpuDeviceTest
+platform.gpu.RecordView | platform | M6f-7A | 済み（M6f-7A）: platform のシェーダのレコードの見え方 | ShaderBindingConsistencyTest
+platform.gpu.ShaderProgram | platform | M6f-7A | 済み（M6f-7A）: platform のシェーダ（GLSL の本体と SPIR-V。SPIR-V は自分のパッケージの資源から spirv(stage) で読む） | ShaderSourcesTest
+platform.gpu.TextureDesc | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のテクスチャの記述 | RecordingGpuDeviceTest
+platform.gpu.TextureFormat | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のテクスチャの形式 | GlDeviceContractTest
+platform.gpu.VertexAttr | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の頂点の属性 | PlatformContractTest
+platform.gpu.VertexLayout | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の頂点の並び | GlDeviceContractTest
+platform.gpu.ViewFormat | platform | M6f-7A | 済み（M6f-7A）: platform のシェーダのレコードの形式 | GlVramDeviceTest
+platform.media.NativeCall | platform | M6f-7A | 済み（M6f-7A）: platform の OS の関数を呼ぶ口（旧 core.media.os.NativeCall。デスクトップのモジュールが FFM で ServiceLoader に、MOD が JNA で出し、エンジンが OS のデコーダを組む） | OsVideoSourceTest
+platform.window.CursorShape | platform | M6f-7A | 済み（M6f-7A）: platform の窓のポインタの形（箱から形を決める処理は内部の Cursors へ分けた） | WindowChromeTest
+platform.window.KeyCodes | platform | M6f-7A | 済み（M6f-7A）: platform の窓の系が渡すキーコードと修飾のビット（旧 common.Keys の値。DOM の名前との対応は内部に残す） | PlatformContractTest
+platform.window.PlatformWindow | platform | M6f-7A | 済み（M6f-7A）: platform の窓 1 つ（旧 common.PlatformWindow） | WindowedViewTest
+platform.window.PresentTarget | platform | M6f-7A | 済み（M6f-7A）: platform の窓の描画先（GPU の面 surface か、CPU の画素を受ける blit。描画器はエンジンが作り、窓の実装は持たない） | PlatformContractTest
+platform.window.WindowEvents | platform | M6f-7A | 済み（M6f-7A）: platform の窓の出来事の受け手（旧 common.WindowEvents） | WindowedViewTest
+platform.window.WindowSpec | platform | M6f-7A | 済み（M6f-7A）: platform の窓の求め（旧 common.WindowSpec。画像の読み方を外し、エンジンの型を運ばない） | WindowChromeTest
+platform.window.WindowState | platform | M6f-7A | 済み（M6f-7A）: platform の窓の状態 | WindowControlsTest
+platform.window.WindowSystem | platform | M6f-7A | 済み（M6f-7A）: platform の窓の系（ServiceLoader。旧 common.WindowSystem） | WindowedViewTest
 extension.ImageSource | extension | M6f-5B | 済み（M6f-5B）: extension の画像の出所（旧 api.ImageSource。拡張のスキームの解決 ctx.resources().register と、ビューの差し込み View.Builder#images が受ける。登録の無いスキームで外へ取りに行かない） | ExtensionResourcesTest
 host.KeyMods | host | M6f-4B | 済み（M6f-4B）: host の入力の修飾キーのビット（InputEvent.Key の modifiers。SUPER は DOM の metaKey にそろえて META） | ViewInputTest
 host.MouseButton | host | M6f-4B | 済み（M6f-4B）: host のポインターのボタン（DOM の MouseEvent#button の番号の順。GLFW の番号との変換はアダプターへ移し、glfwButton・fromGlfw を消した） | ViewInputTest
@@ -16,7 +52,7 @@ host.PixelSink | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（�
 host.ScriptHost | host | M6f-3C | 済み（M6f-3C）: host の文書の <script> を動かす口（View.Builder#scripts。解析を </script> で止めて Window と本文を渡す。言語の実装は持たず、JS の実行系はホストが差す。GraalJS の WPT の実行器は開発用の :core:wptJsSmoke） | ScriptHostContractTest
 host.ResourceBudget | host | M6f-2 | 済み（M6f-2）: host の資源予算（エンジンが 1 つ持つ総予算。ビューの取り分は上限をビューの数で割った値） | ResourceBudgetTest
 host.ResourceUsage | host | M6f-2 | 済み（M6f-2）: host の資源の使用量（Inspector の資源の使用量と同じ値） | ResourceBudgetTest
-host.SurfaceClipboard | host | M6f-4B | 済み（M6f-4B）: host のテキスト欄のクリップボード（view.input().setClipboard） | SurfaceInputTest
+platform.window.Clipboard | platform | M6f-7A | 済み（M6f-7A）: platform のクリップボード（旧 host.SurfaceClipboard と内部の TextEditing.Clipboard を 1 つにした。窓の系の PlatformWindow#clipboard と view.input().setClipboard が受ける） | SurfaceInputTest
 host.ViewFont | host | M6f-2 | 済み（M6f-2）: host のビューの書体の登録（旧 SurfaceFont。開いた書体の共有の表の鍵にファイルの版を含める） | SurfaceContextIsolationTest
 extension.SurfaceImage | extension | M6f-5B | 済み（M6f-5B）: extension の画像の値（旧 api.SurfaceImage。復号した画素。資源の解決口とビューの差し込みが返す） | SurfaceResourcesTest
 host.ViewLifecycleListener | host | M6f-2 | 済み（M6f-2）: host の View の寿命の通知（旧 SurfaceLifecycleListener。閉じた後は知らせない。文書の終了の pagehide は M6f-3A の Window。M6f-5B で変換の失敗 onLoadFailed） | SurfaceLifecycleTest
@@ -145,8 +181,8 @@ host.Invalidation | host | M6f-4B | 済み（M6f-4B）: host の外の入力の�
 extension.scene3d.Hit3DResult | extension | M6f-5C | 済み（M6f-5C）: 公式の 3D 拡張の当たりの値（旧 api.scene3d.Hit3DResult） | Scene3DControllerTest
 extension.scene3d.Scene3DController | extension | M6f-5C | 済み（M6f-5C）: 公式の 3D 拡張の 1 つの <scene-3d> の操作（旧 api.scene3d.Scene3DController。旧 View#scene3d(id) は view.extensions().require(Scene3D.class).controller(id)） | Scene3DControllerTest
 extension.scene3d.Scene3D | extension | M6f-5C | 済み（M6f-5C）: 公式の 3D 拡張のサービス（controller(id)。拡張を入れたビューだけが持つ） | Scene3DControllerTest
-api.spi.VideoDecoder | platform | M6f-7 | platform の動画の復号の契約（装置の実装者向け。版を個別に管理） | VideoDecoderBridgeTest
-api.spi.VideoStream | platform | M6f-7 | platform の動画の復号の契約 | VideoDecoderBridgeTest
+platform.media.VideoDecoder | platform | M6f-7A | 済み（M6f-7A）: platform の動画の復号の契約（旧 api.spi.VideoDecoder。既定はクラスパスの口、無ければ NativeCall の上にエンジンが組む OS のデコーダ） | VideoDecoderBridgeTest
+platform.media.VideoStream | platform | M6f-7A | 済み（M6f-7A）: platform の動画の復号の流れ（旧 api.spi.VideoStream） | VideoDecoderBridgeTest
 testing.InputScript | testing | M6f-4B | 済み（M6f-4B）: testing の入力の台本（host の view.input() の上に組み直す） | UiDiffTest
 testing.Sampling | testing | M6f-4B | 済み（M6f-4B）: testing の標本の取り方 | UiDiffTest
 testing.UiBaseline | testing | M6f-4B | 済み（M6f-4B）: testing の基準の記録 | UiBaselineTest

@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.paint.gpu;
 
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuPass;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuTexture;
-import io.github.bulixengine.core.kernel.gpu.rhi.TextureDesc;
+import io.github.bulixengine.platform.gpu.GpuPass;
+import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.platform.gpu.TextureDesc;
 import io.github.bulixengine.core.paint.model.BlendMode;
 import io.github.bulixengine.core.paint.model.FilterOp;
 import io.github.bulixengine.core.paint.model.ShaderGradient;

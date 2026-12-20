@@ -4,16 +4,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.core.kernel.gpu.rhi.BufferDesc;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuBuffer;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuCaps;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuDevice;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuFrame;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuPipeline;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuTexture;
-import io.github.bulixengine.core.kernel.gpu.rhi.PipelineDesc;
-import io.github.bulixengine.core.kernel.gpu.rhi.RecordingGpuDevice;
-import io.github.bulixengine.core.kernel.gpu.rhi.TextureDesc;
+import io.github.bulixengine.platform.gpu.BufferDesc;
+import io.github.bulixengine.platform.gpu.GpuBuffer;
+import io.github.bulixengine.platform.gpu.GpuCaps;
+import io.github.bulixengine.platform.gpu.GpuDevice;
+import io.github.bulixengine.platform.gpu.GpuFrame;
+import io.github.bulixengine.platform.gpu.GpuPipeline;
+import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.platform.gpu.PipelineDesc;
+import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice;
+import io.github.bulixengine.platform.gpu.TextureDesc;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.util.ArrayList;
 import java.util.List;
@@ -254,7 +254,7 @@ class GpuWorkLayersTest {
 
         @Override
         public GpuTexture createTexture(TextureDesc desc) {
-            if (desc.renderTarget() && desc.filter() == io.github.bulixengine.core.kernel.gpu.rhi.FilterMode.LINEAR) {
+            if (desc.renderTarget() && desc.filter() == io.github.bulixengine.platform.gpu.FilterMode.LINEAR) {
                 if (created >= failAfter) throw new IllegalStateException("作れない（試験）");
                 created++;
             }

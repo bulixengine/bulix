@@ -1,11 +1,12 @@
 package io.github.bulixengine.desktop.wayland;
+import io.github.bulixengine.common.TestWindowRenderer;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.common.Keys;
-import io.github.bulixengine.common.WindowEvents;
-import io.github.bulixengine.common.WindowSpec;
-import io.github.bulixengine.common.WindowState;
+import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowState;
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.paint.resource.ImageProvider;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,7 @@ class WaylandWindowTest {
     @BeforeEach
     void compositor() {
         assumeTrue(new WaylandWindowSystem().available(), "Wayland のコンポジタが無い（scripts/wayland-headless.sh で回す）");
-        system = new WaylandWindowSystem(null, clock);
+        system = new WaylandWindowSystem(null, clock::nanos);
         arena = Arena.ofConfined();
     }
 
@@ -60,7 +61,7 @@ class WaylandWindowTest {
 
     private static WindowSpec spec() {
         // 枠なし: 窓の面がそのまま中身（自前の枠は WaylandFrameTest）
-        return WindowSpec.of("wayland-test", 160, 100).images(ImageProvider.web()).render(WindowSpec.Render.SOFTWARE).decorated(false);
+        return WindowSpec.of("wayland-test", 160, 100).render(WindowSpec.Render.SOFTWARE).decorated(false);
     }
 
     /** {@code union wl_argument} の配列（整数・番地はそのまま、固定小数は {@link #fx}）。 */
@@ -132,7 +133,7 @@ class WaylandWindowTest {
         system.seat().useKeymap(Xkb.fromLayout("us"));
         assertEquals("a", w.keyNames().apply('A'), "印字キーの名前は配列から（修飾なし）");
         assertEquals("1", w.keyNames().apply('1'));
-        assertNull(w.keyNames().apply(Keys.ENTER));
+        assertNull(w.keyNames().apply(KeyCodes.ENTER));
         keyboard(WlProtocol.WL_KEYBOARD_EV_REPEAT_INFO, 25, 500);
         keyboard(WlProtocol.WL_KEYBOARD_EV_ENTER, 1, w.surface(), 0L);
         r.log.clear();
@@ -181,18 +182,18 @@ class WaylandWindowTest {
         lastLog = r.log;
         WaylandWindow w = (WaylandWindow) system.open(spec(), r);
         int s = w.bufferScale();
-        w.target().present(); // バッファを渡して窓を出す（出ていない窓は最大化されない）
-        w.perform(io.github.bulixengine.common.PlatformWindow.Command.MAXIMIZE);
+        TestWindowRenderer.open(w.target(), 160, 100, s).present(); // バッファを渡して窓を出す（出ていない窓は最大化されない）
+        w.perform(io.github.bulixengine.platform.window.PlatformWindow.Command.MAXIMIZE);
         waitFor(() -> r.log.contains("state MAXIMIZED"));
         assertTrue(w.pixelWidth() > 160 * s, "最大化で画面の大きさになる: " + w.pixelWidth());
         assertTrue(r.log.contains("resized " + w.pixelWidth() + "x" + w.pixelHeight()), r.log.toString());
         draw(w); // 受け手（WindowedView）は resized の中で新しい大きさを描いて commit する。コンポジタは次の configure をその後に送る
-        w.perform(io.github.bulixengine.common.PlatformWindow.Command.RESTORE);
+        w.perform(io.github.bulixengine.platform.window.PlatformWindow.Command.RESTORE);
         waitFor(() -> r.log.contains("state NORMAL"));
         waitFor(() -> w.pixelWidth() == 160 * s);
         draw(w);
         assertEquals(100 * s, w.pixelHeight(), "元の大きさに戻る");
-        w.perform(io.github.bulixengine.common.PlatformWindow.Command.CLOSE);
+        w.perform(io.github.bulixengine.platform.window.PlatformWindow.Command.CLOSE);
         assertTrue(w.closeRequested(), "閉じるは閉じる求めの印");
         system.connection().checkError();
     }
@@ -208,9 +209,9 @@ class WaylandWindowTest {
         deliver(w.surface(), WlProtocol.WL_SURFACE_EV_PREFERRED_BUFFER_SCALE, next);
         assertEquals(List.of("scale " + (float) next), r.log);
         assertEquals(160 * next, w.pixelWidth(), "CSS px は変わらず画素が増える");
-        w.target().resize(160, 100, next); // 受け手（WindowedView）が倍率の知らせで行うこと
-        assertEquals(160 * next, w.target().backend().pixmap().width());
-        w.target().present();
+        TestWindowRenderer renderer = TestWindowRenderer.open(w.target(), 160, 100, next); // 受け手（WindowedView）が倍率の知らせで行うこと
+        assertEquals(160 * next, renderer.backend().pixmap().width());
+        renderer.present();
         assertEquals(next, w.appliedScale(), "バッファの倍率をコンポジタへ渡した（渡さないと窓が倍の大きさに出る）");
         system.connection().roundtrip(); // バッファの大きさが倍率で割り切れ、set_buffer_scale を送った（誤りなら接続が切れる）
         system.connection().checkError();
@@ -220,8 +221,7 @@ class WaylandWindowTest {
     /** 受け手がするように、窓の今の大きさで描画先を作り直して出す。 */
     private static void draw(WaylandWindow w) {
         int s = w.bufferScale();
-        w.target().resize(w.pixelWidth() / s, w.pixelHeight() / s, s);
-        w.target().present();
+        TestWindowRenderer.open(w.target(), w.pixelWidth() / s, w.pixelHeight() / s, s).present();
     }
 
     private void deliver(long proxy, int opcode, long... values) {

@@ -1,10 +1,10 @@
 package io.github.bulixengine.desktop.wayland;
 
-import static io.github.bulixengine.core.paint.gl.Gl.*;
+import static io.github.bulixengine.gl.Gl.*;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
-import io.github.bulixengine.core.paint.gl.GlApi;
-import io.github.bulixengine.core.paint.gl.GlPlatform;
+import io.github.bulixengine.gl.GlApi;
+import io.github.bulixengine.gl.GlPlatform;
 import io.github.bulixengine.desktop.gl.FfmGlApi;
 import io.github.bulixengine.desktop.gl.GlFunctions;
 

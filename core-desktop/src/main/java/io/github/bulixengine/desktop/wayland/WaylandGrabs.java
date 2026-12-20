@@ -1,6 +1,6 @@
 package io.github.bulixengine.desktop.wayland;
 
-import io.github.bulixengine.core.kernel.Clock;
+import java.util.function.LongSupplier;
 
 /**
  * 窓をコンポジタに動かさせる求め（計画書 §3.8 M6j ②）: 題の棒と頁の {@code app-region: drag} の押下は {@code xdg_toplevel.move}
@@ -24,11 +24,11 @@ final class WaylandGrabs {
     private final WlConnection connection;
     private final WaylandGlobals globals;
     private final long toplevel;
-    private final Clock clock;
+    private final LongSupplier clock;
     private long lastPress = Long.MIN_VALUE;
     private double lastX, lastY;
 
-    WaylandGrabs(WlConnection connection, WaylandGlobals globals, long toplevel, Clock clock) {
+    WaylandGrabs(WlConnection connection, WaylandGlobals globals, long toplevel, LongSupplier clock) {
         this.connection = connection;
         this.globals = globals;
         this.toplevel = toplevel;
@@ -37,7 +37,7 @@ final class WaylandGrabs {
 
     /** 題の棒の左の押下: 窓を動かす。続けて近くを押したら {@code toggle}（最大化できない窓は {@code null}。何もしない）。 */
     Grab caption(int serial, double x, double y, Runnable toggle) {
-        long now = clock.millis();
+        long now = clock.getAsLong() / 1_000_000L;
         boolean second = lastPress != Long.MIN_VALUE && now - lastPress <= DOUBLE_CLICK_MS
                 && Math.abs(x - lastX) <= DOUBLE_CLICK_SLOP && Math.abs(y - lastY) <= DOUBLE_CLICK_SLOP;
         if (second) {

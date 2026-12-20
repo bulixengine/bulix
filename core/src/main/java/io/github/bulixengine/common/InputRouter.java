@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.core.dom.node.AccessKeys;
@@ -384,8 +385,8 @@ public final class InputRouter {
 
     /** キーの既定動作。動いたか（フォーカスを移した・編集した・一覧を開いた・押した・スクロールした）。 */
     private boolean keyDefault(HtmlNode focused, int key, int mods, KeyboardEvent ev) {
-        boolean shift = (mods & Keys.MOD_SHIFT) != 0;
-        if (key == Keys.F12) {
+        boolean shift = (mods & KeyCodes.MOD_SHIFT) != 0;
+        if (key == KeyCodes.F12) {
             setInspectorEnabled(!inspector);
             return true;
         }
@@ -394,7 +395,7 @@ public final class InputRouter {
             if (select.key(key, null)) return true;
         }
         if (accessKey(ev)) return true;
-        if (key == Keys.TAB) {
+        if (key == KeyCodes.TAB) {
             focus.next(shift ? -1 : 1);
             return true;
         }
@@ -403,19 +404,19 @@ public final class InputRouter {
             if (scrolled) redraw = true;
             return scrolled;
         }
-        boolean enter = key == Keys.ENTER || key == Keys.KP_ENTER;
+        boolean enter = key == KeyCodes.ENTER || key == KeyCodes.KP_ENTER;
         if (focused.definition().textEntry()) {
             editKey(focused, key, mods, enter, ev);
             return true;
         }
         if (focused.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT)) {
-            boolean opened = (enter || key == Keys.SPACE || key == Keys.UP || key == Keys.DOWN) && select.open(focused);
+            boolean opened = (enter || key == KeyCodes.SPACE || key == KeyCodes.UP || key == KeyCodes.DOWN) && select.open(focused);
             if (opened) redraw = true;
             return opened;
         }
-        if (key == Keys.UP || key == Keys.DOWN || key == Keys.LEFT || key == Keys.RIGHT) return focus.spatial(key) != null;
+        if (key == KeyCodes.UP || key == KeyCodes.DOWN || key == KeyCodes.LEFT || key == KeyCodes.RIGHT) return focus.spatial(key) != null;
         boolean activates = focused.is(io.github.bulixengine.core.dom.element.ElementRole.LINK) ? enter
-                : (focused.is(io.github.bulixengine.core.dom.element.ElementRole.BUTTON) || focused.definition().checkable()) && (enter || key == Keys.SPACE);
+                : (focused.is(io.github.bulixengine.core.dom.element.ElementRole.BUTTON) || focused.definition().checkable()) && (enter || key == KeyCodes.SPACE);
         if (activates && !focused.hasAttribute("disabled")) {
             input.dispatchClick(focused, 0, 0, 0, null, linkSink);
             return true;
@@ -456,8 +457,8 @@ public final class InputRouter {
     }
 
     private KeyboardEvent keyEvent(String type, HtmlNode focused, int key, int mods, String domKey, String domCode, boolean repeat) {
-        return input.keyEvent(type, focused != null ? focused : view.rootNode(), key, domKey, domCode, repeat, (mods & Keys.MOD_CONTROL) != 0,
-                (mods & Keys.MOD_SHIFT) != 0, (mods & Keys.MOD_ALT) != 0, (mods & Keys.MOD_SUPER) != 0);
+        return input.keyEvent(type, focused != null ? focused : view.rootNode(), key, domKey, domCode, repeat, (mods & KeyCodes.MOD_CONTROL) != 0,
+                (mods & KeyCodes.MOD_SHIFT) != 0, (mods & KeyCodes.MOD_ALT) != 0, (mods & KeyCodes.MOD_SUPER) != 0);
     }
 
     /** テキスト欄のキー: 1 行の欄の {@code Enter} は {@code change} と暗黙のフォーム送信、ほかは編集（{@link TextEditController#key}）。 */

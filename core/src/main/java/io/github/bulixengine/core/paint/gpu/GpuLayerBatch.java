@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.gpu;
 
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuTexture;
-import io.github.bulixengine.core.kernel.gpu.rhi.LoadOp;
+import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.platform.gpu.LoadOp;
 import io.github.bulixengine.core.paint.model.BlendMode;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend.Entry;
 

@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.kernel.gpu.shader;
 
+import io.github.bulixengine.platform.gpu.Glsl;
+
 /**
  * 3D（モード A）と HDR の Bloom の GLSL の源。{@link ShaderSources} から分けた（M5-9）。版の行は付けない（{@link Glsl} が API ごとの前置きを付ける）。
  */

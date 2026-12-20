@@ -1,5 +1,8 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.platform.window.PlatformWindow;
+import io.github.bulixengine.platform.window.WindowState;
+
 import io.github.bulixengine.web.Element;
 
 import java.util.List;

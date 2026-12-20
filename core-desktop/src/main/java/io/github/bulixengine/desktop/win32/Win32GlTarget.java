@@ -1,33 +1,32 @@
 package io.github.bulixengine.desktop.win32;
 
-import io.github.bulixengine.common.PresentTarget;
-import io.github.bulixengine.common.WindowSpec;
-import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.core.paint.gl.GlRenderBackend;
+import io.github.bulixengine.gl.GlSurface;
+import io.github.bulixengine.platform.gpu.GpuSurface;
+import io.github.bulixengine.platform.window.PresentTarget;
 
 /**
- * Win32 の窓の GPU の描画先（計画書 §3.8 M6c ③）: 窓の DC に作った WGL のコンテキスト（{@link WglPlatform}）の上の GL の描画器
- * {@link GlRenderBackend} で窓の面へ直に描き、{@code SwapBuffers} で出す。LWJGL を使わない。窓と一緒に閉じる。
+ * Win32 の窓の WGL の面（M6c ④）: 窓の DC に OpenGL のコンテキストを作り、その上の GL の面をエンジンへ渡す（M6f-7A: 描画器は
+ * エンジンが面の上に組む）。窓は {@link Win32Window} が消す。
  */
 final class Win32GlTarget implements PresentTarget {
     private final WglPlatform platform;
-    private final GlRenderBackend gl;
+    private final GlSurface surface;
 
-    private Win32GlTarget(WglPlatform platform, GlRenderBackend gl) {
+    private Win32GlTarget(WglPlatform platform, GlSurface surface) {
         this.platform = platform;
-        this.gl = gl;
+        this.surface = surface;
     }
 
-    /** {@code window}（中は {@code cssW × cssH} CSS px・倍率 {@code scale}）に GL の描画先を作る。作れなければ投げる（作りかけの物は消す）。 */
-    static PresentTarget open(Win32Window window, WindowSpec spec, int cssW, int cssH, float scale) {
+    static PresentTarget open(Win32Window window) {
         WglPlatform platform = new WglPlatform(window);
-        GlRenderBackend gl = new GlRenderBackend(platform, cssW, cssH, scale);
-        gl.clearColor(spec.clearColor());
-        if (spec.images() != null) gl.images(spec.images());
-        return new Win32GlTarget(platform, gl);
+        try {
+            return new Win32GlTarget(platform, new GlSurface(platform));
+        } catch (RuntimeException | Error e) {
+            platform.close();
+            throw e;
+        }
     }
 
-    /** 窓の WGL のコンテキスト（試験と診断用）。 */
     WglPlatform platform() {
         return platform;
     }
@@ -38,22 +37,12 @@ final class Win32GlTarget implements PresentTarget {
     }
 
     @Override
-    public RenderBackend backend() {
-        return gl;
-    }
-
-    @Override
-    public void resize(int cssW, int cssH, float scale) {
-        gl.resize(cssW, cssH, scale);
-    }
-
-    @Override
-    public void present() {
-        gl.present();
+    public GpuSurface surface() {
+        return surface;
     }
 
     @Override
     public void close() {
-        gl.close(); // GL の物・コンテキストを消し、窓の DC を返す（窓は Win32Window が消す）
+        surface.close(); // GL の物・コンテキストを消し、窓の DC を返す（描画器が先に閉じていれば何もしない）
     }
 }

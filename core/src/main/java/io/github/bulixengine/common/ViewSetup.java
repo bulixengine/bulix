@@ -1,17 +1,16 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.GpuApi;
-import io.github.bulixengine.api.HostGpu;
+import io.github.bulixengine.platform.GpuApi;
+import io.github.bulixengine.platform.HostGpu;
 import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.extension.SurfaceImage;
-import io.github.bulixengine.api.spi.VideoDecoder;
+import io.github.bulixengine.platform.media.VideoDecoder;
 import io.github.bulixengine.core.HostServices;
 import io.github.bulixengine.core.layout.LayoutWorkers;
 import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.core.paint.gpu.GpuApiKind;
-import io.github.bulixengine.core.paint.gpu.GpuBackendProvider;
+import io.github.bulixengine.platform.GpuApi;
+import io.github.bulixengine.platform.gpu.GpuBackendProvider;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
-import io.github.bulixengine.core.paint.gpu.HostDevice;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.software.OverrideImages;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
@@ -143,8 +142,8 @@ final class ViewSetup {
         return switch (s.target()) {
             case SOFTWARE -> (cw, ch, r) -> new SoftwareRenderBackend(cw, ch, r).clearColor(clear).fonts(fonts).images(images);
             case GPU -> {
-                HostDevice host = hostDevice(s.hostGpu());
-                GpuApiKind api = kind(s.gpuApi());
+                HostGpu host = s.hostGpu();
+                GpuApi api = s.gpuApi() == GpuApi.AUTO ? null : s.gpuApi();
                 if (host != null) {
                     // ホストのデバイスは API が決まっている。AUTO ならそれに合わせ、食い違う指定は黙って別 API へ逃がさず断る
                     if (api == null) api = host.api();
@@ -152,39 +151,27 @@ final class ViewSetup {
                         throw new IllegalStateException("hostDevice(" + host.api() + ") と gpu(" + api + ") が食い違っている");
                     }
                 }
-                final GpuApiKind chosen = api;
+                final GpuApi chosen = api;
                 if (host != null) {
                     yield (cw, ch, r) -> {
-                        var req = new GpuBackendProvider.Request(cw, ch, r, fonts, images, host);
                         if (gpuProvider[0] == null) gpuProvider[0] = GpuBackends.providerFor(host.api());
-                        return gpuProvider[0].create(req);
+                        return gpu(GpuBackends.open(gpuProvider[0], cw, ch, r, host, null), fonts, images);
                     };
                 }
                 yield (cw, ch, r) -> {
                     GpuBackends.Opened d = devices.device(chosen); // 最初の GPU のビューが開き、後のビューは同じ装置を使う
                     gpuProvider[0] = d.provider();
-                    return d.provider().create(new GpuBackendProvider.Request(cw, ch, r, fonts, images, null, d.device()));
+                    return gpu(GpuBackends.open(d.provider(), cw, ch, r, null, d.context()), fonts, images);
                 };
             }
         };
     }
 
-    /** 公開 API の {@link HostGpu} を、core の中立な {@link HostDevice} へ。 */
-    private static HostDevice hostDevice(HostGpu h) {
-        if (h == null) return null;
-        return switch (h) {
-            case HostGpu.OpenGl g -> HostDevice.openGl(g.window());
-            case HostGpu.Vulkan v -> HostDevice.vulkan(v.instance(), v.physicalDevice(), v.device(), v.queueFamily(), v.queue());
-        };
-    }
-
-    /** 公開 API の選択を、実装の種類へ（AUTO は絞り込まない = null）。 */
-    private static GpuApiKind kind(GpuApi api) {
-        return switch (api) {
-            case AUTO -> null;
-            case GL -> GpuApiKind.GL;
-            case VULKAN -> GpuApiKind.VULKAN;
-        };
+    /** 装置の実装の面に載せたエンジンの描画器へ、ビューの書体と画像の読み方を渡す。 */
+    private static RenderBackend gpu(io.github.bulixengine.core.paint.gpu.GpuRenderBackend b, FontResolver fonts, ImageProvider images) {
+        b.fonts(fonts);
+        b.resources().images(images);
+        return b;
     }
 
     /**

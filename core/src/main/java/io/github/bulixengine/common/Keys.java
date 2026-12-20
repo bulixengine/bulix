@@ -2,8 +2,10 @@ package io.github.bulixengine.common;
 
 import java.util.function.IntFunction;
 
+import static io.github.bulixengine.platform.window.KeyCodes.*;
+
 /**
- * 入力キーと修飾キーの、ウィンドウ API に依存しない定数。
+ * 窓の系のキーコード（{@link io.github.bulixengine.platform.window.KeyCodes}）と DOM の {@code key}・{@code code}・{@code location} の対応。
  *
  * <p>値は GLFW / USB HID 風の事実上の標準（英字・数字は ASCII の大文字、特殊キーは 256 以降、修飾は 1 / 2 / 4 / 8 のビット）に
  * 意図して揃えてある。GLFW を使うウィンドウ（OpenGL でも Vulkan でも）は受け取ったコードをそのまま渡せ、
@@ -13,15 +15,7 @@ import java.util.function.IntFunction;
 public final class Keys {
     private Keys() {}
 
-    public static final int SPACE = 32;
-    public static final int A = 65, C = 67, V = 86, X = 88;
-    public static final int ESCAPE = 256, ENTER = 257, TAB = 258, BACKSPACE = 259, DELETE = 261;
-    public static final int RIGHT = 262, LEFT = 263, DOWN = 264, UP = 265;
-    public static final int PAGE_UP = 266, PAGE_DOWN = 267, HOME = 268, END = 269;
-    public static final int KP_ENTER = 335;
-    public static final int F12 = 301;
-
-    public static final int MOD_SHIFT = 1, MOD_CONTROL = 2, MOD_ALT = 4, MOD_SUPER = 8;
+    // 値は窓の系の契約 {@link KeyCodes}（M6f-7A で移した）。ここは DOM の名前との対応だけを持つ
 
     /** キーコードの DOM の {@code key}。印字キーは {@code printableNames} に聞き、無ければ {@code Unidentified}。 */
     public static String domKey(int keyCode, IntFunction<String> printableNames) {

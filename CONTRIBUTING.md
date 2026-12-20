@@ -345,7 +345,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   （`SHA2-256SUMS` による SHA-256 検証）は MOD の `client.media` の `YtDlpProvisioner` / `YtDlpResolver` の 1 箇所だけ。
   自己更新（`-U`）はしない。増やす場合は `NOTICE` の第三者表記も更新する。
 - **エンジン（`:core` 系）は JNA・外部プロセス・ローカルの HTTP サーバーを持たない。** 動画の復号はホストが
-  `api.spi.VideoDecoder` で渡し（単体アプリは `:core-desktop` が FFM で OS のデコーダを呼ぶ）、JNA と yt-dlp は MOD の実装だけにある
+  `platform.media.VideoDecoder` で渡し（単体アプリは `:core-desktop` が FFM で OS のデコーダを呼ぶ）、JNA と yt-dlp は MOD の実装だけにある
   （同梱の DLL とループバックの中継は M6i で消した）
   （`ArchitectureHealthTest#engineModulesHaveNoNativeBridgeProcessesOrHttpServer`）。
 

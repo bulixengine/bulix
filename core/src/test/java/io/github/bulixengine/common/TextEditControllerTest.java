@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.Clock;
@@ -37,11 +38,11 @@ class TextEditControllerTest {
             assertEquals(12, edit.state(a).caret);
             assertTrue(edit.version() > before, "描き直しの合図が増える");
 
-            assertTrue(edit.key(a, Keys.HOME, 0));
+            assertTrue(edit.key(a, KeyCodes.HOME, 0));
             assertEquals(0, edit.state(a).caret);
-            assertTrue(edit.key(a, Keys.DELETE, 0));
+            assertTrue(edit.key(a, KeyCodes.DELETE, 0));
             assertEquals("ello world!", a.getAttribute("value"));
-            assertFalse(edit.key(a, Keys.F12, 0), "編集のキーでなければ使わない");
+            assertFalse(edit.key(a, KeyCodes.F12, 0), "編集のキーでなければ使わない");
             assertFalse(edit.typeCodePoint(a, 0x07), "制御文字は入れない");
         }
     }

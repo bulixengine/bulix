@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.kernel.gpu.shader;
 
+import io.github.bulixengine.platform.gpu.Glsl;
+
 /**
  * 層の合成の GLSL の源（CPU 層・外部テクスチャを写す {@code TEX} と、色の行列・ぼかし・影・マスク・不透明度の {@code FX}）。
  * {@link ShaderSources} から分けた（M5-9）。版の行は付けない（{@link Glsl} が API ごとの前置きを付ける）。

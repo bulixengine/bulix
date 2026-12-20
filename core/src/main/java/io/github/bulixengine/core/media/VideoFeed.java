@@ -3,7 +3,7 @@ package io.github.bulixengine.core.media;
 import java.nio.ByteBuffer;
 
 /**
- * {@link VideoSource#open} が開いた 1 本の動画（内側の形。公開の形は {@code api.spi.VideoStream}）。呼び出しは
+ * {@link VideoSource#open} が開いた 1 本の動画（内側の形。公開の形は {@code platform.media.VideoStream}）。呼び出しは
  * {@link VideoPlayer} が 1 つのロックで直列にし、{@link #close} の後は呼ばない。
  */
 public interface VideoFeed extends AutoCloseable {

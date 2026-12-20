@@ -2,13 +2,13 @@ package io.github.bulixengine.desktop.win32;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
-import io.github.bulixengine.common.CursorShape;
+import io.github.bulixengine.platform.window.CursorShape;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.WindowApp;
-import io.github.bulixengine.common.WindowEvents;
-import io.github.bulixengine.common.PlatformWindow;
-import io.github.bulixengine.common.WindowSpec;
-import io.github.bulixengine.common.WindowState;
+import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.platform.window.PlatformWindow;
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowState;
 import io.github.bulixengine.common.WindowedView;
 import io.github.bulixengine.core.kernel.Clock;
 import org.junit.jupiter.api.AfterEach;

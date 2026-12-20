@@ -1,6 +1,6 @@
 package io.github.bulixengine.desktop;
 
-import io.github.bulixengine.api.spi.VideoDecoder;
+import io.github.bulixengine.platform.media.VideoDecoder;
 import io.github.bulixengine.common.TestItem;
 import io.github.bulixengine.common.VideoDecoderBridge;
 import io.github.bulixengine.core.kernel.Clock;
@@ -81,17 +81,20 @@ class DesktopVideoPlaybackTest {
     }
 
     @Test
-    void theDesktopModuleIsTheInstalledDecoderAndIsNotWrappedTwice() {
+    void theDesktopModulesNativeCallBecomesTheInstalledDecoderAndIsNotWrappedTwice() {
+        // M6f-7A: デスクトップのモジュールは OS の関数を呼ぶ口（装置の契約）だけを出し、復号器はエンジンがその上に組む
+        assertInstanceOf(FfmNativeCall.class, java.util.ServiceLoader.load(io.github.bulixengine.platform.media.NativeCall.class).findFirst().orElseThrow(),
+                "ServiceLoader でデスクトップのモジュールの FFM の口が見つかる");
         VideoDecoder installed = VideoDecoderBridge.installed();
-        assertInstanceOf(DesktopVideoDecoder.class, installed, "ServiceLoader でデスクトップのモジュールの口が見つかる");
-        assertSame(((DesktopVideoDecoder) installed).source(), VideoDecoderBridge.adapt(installed), "内側の口へ写しを挟まずに戻る");
+        assertInstanceOf(VideoDecoderBridge.Backed.class, installed, "エンジンが組んだ OS のデコーダ");
+        assertSame(((VideoDecoderBridge.Backed) installed).source(), VideoDecoderBridge.adapt(installed), "内側の口へ写しを挟まずに戻る");
     }
 
     @Test
     void localVideoPlaysEveryFrameAndItsSoundInTheWindow(@TempDir Path dir) throws Exception {
         Files.copy(MediaSamples.path("h264_aac.mp4"), dir.resolve("clip.mp4"));
         Clock.Manual clock = new Clock.Manual();
-        DesktopVideoDecoder decoder = new DesktopVideoDecoder(new SafeHttpClient(HttpPolicy.publicOnly()), clock, DesktopVideoDecoder.DEFAULT_MAX_BYTES);
+        VideoDecoder decoder = VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(HttpPolicy.publicOnly()), clock, VideoDecoderBridge.DEFAULT_MAX_BYTES);
         assumeTrue(decoder.supported(), "この OS に呼び方を書いたデコーダが無い");
         CapturingSink sink = new CapturingSink();
         ImageProvider.Web web = ImageProvider.web(dir).videoSource(VideoDecoderBridge.adapt(decoder), Runnable::run).audio(() -> sink);
@@ -134,7 +137,7 @@ class DesktopVideoPlaybackTest {
     void pageControlsReachTheAudioSink(@TempDir Path dir) throws Exception {
         Files.copy(MediaSamples.path("vp9_opus.webm"), dir.resolve("clip.webm"));
         Clock.Manual clock = new Clock.Manual();
-        DesktopVideoDecoder decoder = new DesktopVideoDecoder(new SafeHttpClient(HttpPolicy.publicOnly()), clock, DesktopVideoDecoder.DEFAULT_MAX_BYTES);
+        VideoDecoder decoder = VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(HttpPolicy.publicOnly()), clock, VideoDecoderBridge.DEFAULT_MAX_BYTES);
         assumeTrue(decoder.supported(), "この OS に呼び方を書いたデコーダが無い");
         CapturingSink sink = new CapturingSink();
         MediaControls controls = new MediaControls();

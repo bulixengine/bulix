@@ -1,14 +1,14 @@
 package io.github.bulixengine.desktop.wayland;
+import io.github.bulixengine.platform.window.Clipboard;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
-import io.github.bulixengine.common.CursorShape;
-import io.github.bulixengine.common.PlatformWindow;
-import io.github.bulixengine.common.PresentTarget;
-import io.github.bulixengine.common.TextEditing;
-import io.github.bulixengine.common.WindowEvents;
-import io.github.bulixengine.common.WindowSpec;
-import io.github.bulixengine.common.WindowState;
+import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.PlatformWindow;
+import io.github.bulixengine.platform.window.PresentTarget;
+import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowState;
 import io.github.bulixengine.desktop.wayland.WaylandGrabs.Grab;
 
 import java.lang.foreign.MemorySegment;
@@ -140,14 +140,16 @@ final class WaylandWindow implements PlatformWindow {
     /** 描き方の描画先を作る（{@link WindowSpec.Render#AUTO} は GL を作れなければ CPU。GL・Vulkan と名指しなら作れなければ開かない）。 */
     private PresentTarget openTarget() {
         WindowSpec.Render render = spec.render();
-        if (render == WindowSpec.Render.SOFTWARE) return new WaylandShmTarget(this, connection, globals.shm, spec, width, height, scale);
-        if (render == WindowSpec.Render.VULKAN) return WaylandGpuTarget.vulkan(this, connection.display(), spec, width, height, scale);
+        if (render == WindowSpec.Render.SOFTWARE) return new WaylandShmTarget(this, connection, globals.shm, spec);
+        if (render == WindowSpec.Render.VULKAN) {
+            return WaylandGpuTarget.vulkan(this, connection.display(), Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
+        }
         try {
-            return WaylandGpuTarget.gl(this, system.egl(), spec, width, height, scale);
+            return WaylandGpuTarget.gl(this, system.egl());
         } catch (RuntimeException | LinkageError e) {
             if (render == WindowSpec.Render.GPU) throw e;
             LOGGER.warn("GPU（OpenGL 3.2）で描けないので CPU で描く: {}", e.toString());
-            return new WaylandShmTarget(this, connection, globals.shm, spec, width, height, scale);
+            return new WaylandShmTarget(this, connection, globals.shm, spec);
         }
     }
 
@@ -251,7 +253,7 @@ final class WaylandWindow implements PlatformWindow {
     private void represent() {
         if (!presented || closed || target == null) return;
         if (target instanceof WaylandShmTarget shm) shm.represent();
-        else target.present();
+        else if (target instanceof WaylandGpuTarget gpu) gpu.represent();
     }
 
     /** 入っている画面か求められた倍率が変わったら、画素を作り直させる。 */
@@ -541,7 +543,7 @@ final class WaylandWindow implements PlatformWindow {
     }
 
     @Override
-    public TextEditing.Clipboard clipboard() {
+    public Clipboard clipboard() {
         return system.clipboard();
     }
 

@@ -1,15 +1,15 @@
 package io.github.bulixengine.desktop.win32;
+import io.github.bulixengine.platform.window.Clipboard;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-import io.github.bulixengine.common.CursorShape;
-import io.github.bulixengine.common.TextEditing;
-import io.github.bulixengine.common.PlatformWindow;
-import io.github.bulixengine.common.PresentTarget;
-import io.github.bulixengine.common.WindowEvents;
-import io.github.bulixengine.common.WindowSpec;
-import io.github.bulixengine.common.WindowState;
+import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.PlatformWindow;
+import io.github.bulixengine.platform.window.PresentTarget;
+import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowState;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
@@ -48,10 +48,10 @@ public final class Win32Window implements PlatformWindow {
 
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(Win32Window.class);
 
-    /** GPU の描画先の作り方（窓・求め・窓の中の画素の大きさ。作れなければ投げる）。 */
+    /** GPU（OpenGL）の描画先の作り方（作れなければ投げる）。 */
     @FunctionalInterface
     interface GpuTargets {
-        PresentTarget open(Win32Window window, WindowSpec spec, int cssW, int cssH, float scale);
+        PresentTarget open(Win32Window window);
     }
 
     /** 窓の手続きの形（upcall の的。この窓の {@link #windowProc} に結ぶ）。 */
@@ -138,8 +138,7 @@ public final class Win32Window implements PlatformWindow {
             frame.fit(hwnd, width, height);
             int[] size = new int[2];
             clientSize(size);
-            float s = contentScale();
-            this.target = openTarget(spec, Math.max(1, Math.round(size[0] / s)), Math.max(1, Math.round(size[1] / s)), s);
+            this.target = openTarget(spec, Math.max(1, size[0]), Math.max(1, size[1]));
             this.clipboard = new Win32Clipboard(hwnd);
             if (visible) {
                 int shown = (int) Win32.ShowWindow.invokeExact(hwnd, Win32.SW_SHOW);
@@ -152,16 +151,16 @@ public final class Win32Window implements PlatformWindow {
         rethrowFailure();
     }
 
-    /** {@code spec} の描き方の描画先を作る（{@link WindowSpec.Render#AUTO} は GPU を作れなければ CPU）。 */
-    private PresentTarget openTarget(WindowSpec spec, int cssW, int cssH, float scale) {
-        if (spec.render() == WindowSpec.Render.SOFTWARE) return PresentTarget.software(cssW, cssH, scale, spec, this::present);
-        if (spec.render() == WindowSpec.Render.VULKAN) return Win32VkTarget.open(this, spec, cssW, cssH, scale); // 作れなければ開かない
+    /** {@code spec} の描き方の描画先を作る（{@link WindowSpec.Render#AUTO} は GPU を作れなければ CPU。大きさは窓の中の画素）。 */
+    private PresentTarget openTarget(WindowSpec spec, int widthPx, int heightPx) {
+        if (spec.render() == WindowSpec.Render.SOFTWARE) return PresentTarget.software(this::present);
+        if (spec.render() == WindowSpec.Render.VULKAN) return Win32VkTarget.open(this, widthPx, heightPx); // 作れなければ開かない
         try {
-            return system.gpuTargets().open(this, spec, cssW, cssH, scale);
+            return system.gpuTargets().open(this);
         } catch (RuntimeException | LinkageError e) {
             if (spec.render() == WindowSpec.Render.GPU) throw e;
             LOGGER.warn("GPU（OpenGL 3.2）で描けないので CPU で描く: {}", e.toString());
-            return PresentTarget.software(cssW, cssH, scale, spec, this::present);
+            return PresentTarget.software(this::present);
         }
     }
 
@@ -247,7 +246,7 @@ public final class Win32Window implements PlatformWindow {
     }
 
     @Override
-    public TextEditing.Clipboard clipboard() {
+    public Clipboard clipboard() {
         return clipboard;
     }
 

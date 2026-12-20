@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.paint.gpu;
-import io.github.bulixengine.core.kernel.gpu.rhi.PipelineDesc;
+import io.github.bulixengine.platform.gpu.PipelineDesc;
 
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuBindings;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuDevice;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuPass;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuPipeline;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuTexture;
+import io.github.bulixengine.platform.gpu.GpuBindings;
+import io.github.bulixengine.platform.gpu.GpuDevice;
+import io.github.bulixengine.platform.gpu.GpuPass;
+import io.github.bulixengine.platform.gpu.GpuPipeline;
+import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -23,7 +23,7 @@ public final class RectRenderer implements AutoCloseable {
     private GpuBindings cachedBindings;
 
     public RectRenderer(GpuDevice device) {
-        this.pipeline = device.createPipeline(new PipelineDesc("rects", true, false));
+        this.pipeline = device.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.RECTS, true, false));
     }
 
     /** テスト・診断用。 */

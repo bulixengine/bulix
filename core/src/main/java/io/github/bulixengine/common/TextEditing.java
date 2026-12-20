@@ -1,4 +1,7 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
+
+import io.github.bulixengine.platform.window.Clipboard;
 
 
 /**
@@ -10,29 +13,6 @@ package io.github.bulixengine.common;
  */
 public final class TextEditing {
     private TextEditing() {}
-
-    /** クリップボードの受け口。窓では GLFW、テストではメモリ上の実装を渡す。 */
-    public interface Clipboard {
-        String get();
-
-        void set(String text);
-
-        static Clipboard inMemory() {
-            return new Clipboard() {
-                private String held = "";
-
-                @Override
-                public String get() {
-                    return held;
-                }
-
-                @Override
-                public void set(String text) {
-                    held = text != null ? text : "";
-                }
-            };
-        }
-    }
 
     /** 1 つの欄のキャレット（{@code caret}）と選択の反対端（{@code anchor}）。両者が等しければ選択なし。 */
     public static final class State {
@@ -127,27 +107,27 @@ public final class TextEditing {
      */
     public static Result key(State s, String text, int key, int mods, boolean multiline, Clipboard clipboard) {
         s.clampTo(text);
-        boolean shift = (mods & Keys.MOD_SHIFT) != 0;
-        boolean word = (mods & (Keys.MOD_CONTROL | Keys.MOD_ALT)) != 0;
-        boolean ctrl = (mods & (Keys.MOD_CONTROL | Keys.MOD_SUPER)) != 0;
+        boolean shift = (mods & KeyCodes.MOD_SHIFT) != 0;
+        boolean word = (mods & (KeyCodes.MOD_CONTROL | KeyCodes.MOD_ALT)) != 0;
+        boolean ctrl = (mods & (KeyCodes.MOD_CONTROL | KeyCodes.MOD_SUPER)) != 0;
 
         if (ctrl) {
             switch (key) {
-                case Keys.A -> {
+                case KeyCodes.A -> {
                     s.anchor = 0;
                     s.caret = text.length();
                     return Result.moved(s);
                 }
-                case Keys.C -> {
+                case KeyCodes.C -> {
                     if (s.hasSelection() && clipboard != null) clipboard.set(s.selected(text));
                     return Result.moved(s);
                 }
-                case Keys.X -> {
+                case KeyCodes.X -> {
                     if (!s.hasSelection()) return Result.moved(s);
                     if (clipboard != null) clipboard.set(s.selected(text));
                     return replace(s, text, "", "deleteByCut");
                 }
-                case Keys.V -> {
+                case KeyCodes.V -> {
                     String clip = clipboard != null ? clipboard.get() : null;
                     if (clip == null || clip.isEmpty()) return Result.moved(s);
                     clip = clip.replace("\r\n", "\n").replace('\r', '\n');
@@ -159,34 +139,34 @@ public final class TextEditing {
         }
 
         switch (key) {
-            case Keys.LEFT -> {
+            case KeyCodes.LEFT -> {
                 if (s.hasSelection() && !shift) s.set(s.start(), false);
                 else s.set(word ? wordStart(text, s.caret) : step(text, s.caret, -1), shift);
                 return Result.moved(s);
             }
-            case Keys.RIGHT -> {
+            case KeyCodes.RIGHT -> {
                 if (s.hasSelection() && !shift) s.set(s.end(), false);
                 else s.set(word ? wordEnd(text, s.caret) : step(text, s.caret, 1), shift);
                 return Result.moved(s);
             }
-            case Keys.HOME -> {
+            case KeyCodes.HOME -> {
                 s.set(word || !multiline ? 0 : lineStart(text, s.caret), shift);
                 return Result.moved(s);
             }
-            case Keys.END -> {
+            case KeyCodes.END -> {
                 s.set(word || !multiline ? text.length() : lineEnd(text, s.caret), shift);
                 return Result.moved(s);
             }
-            case Keys.UP, Keys.DOWN -> {
+            case KeyCodes.UP, KeyCodes.DOWN -> {
                 if (!multiline) {
-                    s.set(key == Keys.UP ? 0 : text.length(), shift);
+                    s.set(key == KeyCodes.UP ? 0 : text.length(), shift);
                     return Result.moved(s);
                 }
-                s.set(verticalMove(text, s.caret, key == Keys.UP ? -1 : 1), shift);
+                s.set(verticalMove(text, s.caret, key == KeyCodes.UP ? -1 : 1), shift);
                 return Result.moved(s);
             }
-            case Keys.BACKSPACE, Keys.DELETE -> {
-                boolean back = key == Keys.BACKSPACE;
+            case KeyCodes.BACKSPACE, KeyCodes.DELETE -> {
+                boolean back = key == KeyCodes.BACKSPACE;
                 String type = back ? "deleteContentBackward" : "deleteContentForward";
                 if (s.hasSelection()) return replace(s, text, "", type);
                 int target = back ? (word ? wordStart(text, s.caret) : step(text, s.caret, -1))
@@ -195,7 +175,7 @@ public final class TextEditing {
                 s.anchor = target;
                 return replace(s, text, "", type);
             }
-            case Keys.ENTER, Keys.KP_ENTER -> {
+            case KeyCodes.ENTER, KeyCodes.KP_ENTER -> {
                 return multiline ? replace(s, text, "\n", "insertLineBreak") : Result.IGNORED;
             }
             default -> {

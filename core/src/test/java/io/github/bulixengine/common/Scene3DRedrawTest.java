@@ -1,11 +1,11 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
-import io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.core.paint.gl.GlRenderBackend;
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
@@ -80,7 +80,7 @@ class Scene3DRedrawTest {
     void glRedrawsOnlyWhenTheSceneChanges() {
         Supplier<RenderBackend> f = () -> {
             try {
-                return LwjglGl.backend(100, 100, 1f);
+                return GpuBackends.gl(100, 100, 1f);
             } catch (Throwable t) {
                 Assumptions.abort("GL unavailable: " + t);
                 return null;

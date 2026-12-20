@@ -5,7 +5,7 @@ import org.jetbrains.annotations.Nullable;
 import java.io.IOException;
 
 /**
- * エンジンの内側の動画の復号の口（計画書 §3.8 M6e）。{@code core} は公開 SPI（{@code api.spi.VideoDecoder}）を知らないので、
+ * エンジンの内側の動画の復号の口（計画書 §3.8 M6e）。{@code core} は公開 SPI（{@code platform.media.VideoDecoder}）を知らないので、
  * ホストの実装は {@code common.VideoDecoderBridge} がこの形へ写す（A9 と同じ層の向き）。
  */
 public interface VideoSource {

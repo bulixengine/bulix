@@ -1,5 +1,8 @@
 package io.github.bulixengine.core.kernel.gpu.shader;
 
+import io.github.bulixengine.platform.gpu.Glsl;
+import io.github.bulixengine.platform.gpu.ShaderProgram;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.InputStream;
@@ -14,7 +17,7 @@ class ShaderSourcesTest {
     /** GLSL の源を持つ型（M5-9 で ShaderSources を役割で 3 つに分けた）。 */
     private static final java.util.List<Class<?>> SOURCES = java.util.List.of(ShaderSources.class, LayerShaderSources.class, Scene3DShaderSources.class);
 
-    private static final String SPIRV_DIR = "io/github/bulixengine/core/kernel/gpu/shader/spirv/";
+    private static final String SPIRV_DIR = "io/github/bulixengine/platform/gpu/spirv/";
 
     @Test
     void sourcesCarryNoVersionLineAndThePreambleAddsExactlyOne() throws Exception {

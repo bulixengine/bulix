@@ -1,5 +1,8 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.WindowSpec;
+
 import io.github.bulixengine.core.kernel.Clock;
 import org.junit.jupiter.api.Test;
 
@@ -170,13 +173,13 @@ class WindowChromeTest {
 
     @Test
     void cursorValuesParseTheFallbackKeyword() {
-        assertEquals(CursorShape.POINTER, CursorShape.parse("url(a,b.cur) 1 2, pointer"));
-        assertEquals(CursorShape.TEXT, CursorShape.parse("url('x,y.png'), url(\"z\"), text"));
-        assertEquals(CursorShape.EW_RESIZE, CursorShape.parse("e-resize"));
-        assertEquals(CursorShape.NWSE_RESIZE, CursorShape.parse("SE-RESIZE"));
-        assertEquals(CursorShape.NONE, CursorShape.parse("none"));
-        assertNull(CursorShape.parse("auto"), "auto は箱で決める");
-        assertNull(CursorShape.parse("bogus"));
-        assertNull(CursorShape.parse(null));
+        assertEquals(CursorShape.POINTER, Cursors.parse("url(a,b.cur) 1 2, pointer"));
+        assertEquals(CursorShape.TEXT, Cursors.parse("url('x,y.png'), url(\"z\"), text"));
+        assertEquals(CursorShape.EW_RESIZE, Cursors.parse("e-resize"));
+        assertEquals(CursorShape.NWSE_RESIZE, Cursors.parse("SE-RESIZE"));
+        assertEquals(CursorShape.NONE, Cursors.parse("none"));
+        assertNull(Cursors.parse("auto"), "auto は箱で決める");
+        assertNull(Cursors.parse("bogus"));
+        assertNull(Cursors.parse(null));
     }
 }

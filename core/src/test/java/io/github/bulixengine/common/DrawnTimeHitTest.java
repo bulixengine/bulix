@@ -1,5 +1,7 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.platform.window.CursorShape;
+
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.scene.SceneHit;

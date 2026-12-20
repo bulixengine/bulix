@@ -1,6 +1,6 @@
 package io.github.bulixengine.desktop.wayland;
+import io.github.bulixengine.platform.window.KeyCodes;
 
-import io.github.bulixengine.common.Keys;
 
 /**
  * Wayland のキー（Linux の evdev の番号。{@code wl_keyboard.key}）→ エンジンのキー（{@link Keys}。GLFW と同じ番号）の表
@@ -14,19 +14,19 @@ final class WaylandKeys {
     static {
         java.util.Arrays.fill(TABLE, -1);
         int[][] pairs = {
-                {1, Keys.ESCAPE}, {14, Keys.BACKSPACE}, {15, Keys.TAB}, {28, Keys.ENTER}, {57, Keys.SPACE},
+                {1, KeyCodes.ESCAPE}, {14, KeyCodes.BACKSPACE}, {15, KeyCodes.TAB}, {28, KeyCodes.ENTER}, {57, KeyCodes.SPACE},
                 {12, 45 /* - */}, {13, 61 /* = */}, {26, 91 /* [ */}, {27, 93 /* ] */}, {39, 59 /* ; */}, {40, 39 /* ' */},
                 {41, 96 /* ` */}, {43, 92 /* \ */}, {51, 44 /* , */}, {52, 46 /* . */}, {53, 47 /* / */}, {86, 162 /* WORLD_2 */},
                 {29, 341 /* LEFT_CONTROL */}, {42, 340 /* LEFT_SHIFT */}, {54, 344 /* RIGHT_SHIFT */}, {56, 342 /* LEFT_ALT */},
                 {97, 345 /* RIGHT_CONTROL */}, {100, 346 /* RIGHT_ALT */}, {125, 343 /* LEFT_SUPER */}, {126, 347 /* RIGHT_SUPER */},
                 {127, 348 /* MENU */}, {58, 280 /* CAPS_LOCK */}, {69, 282 /* NUM_LOCK */}, {70, 281 /* SCROLL_LOCK */},
                 {99, 283 /* PRINT_SCREEN */}, {119, 284 /* PAUSE */},
-                {102, Keys.HOME}, {103, Keys.UP}, {104, Keys.PAGE_UP}, {105, Keys.LEFT}, {106, Keys.RIGHT}, {107, Keys.END},
-                {108, Keys.DOWN}, {109, Keys.PAGE_DOWN}, {110, 260 /* INSERT */}, {111, Keys.DELETE},
-                {87, 300 /* F11 */}, {88, Keys.F12},
+                {102, KeyCodes.HOME}, {103, KeyCodes.UP}, {104, KeyCodes.PAGE_UP}, {105, KeyCodes.LEFT}, {106, KeyCodes.RIGHT}, {107, KeyCodes.END},
+                {108, KeyCodes.DOWN}, {109, KeyCodes.PAGE_DOWN}, {110, 260 /* INSERT */}, {111, KeyCodes.DELETE},
+                {87, 300 /* F11 */}, {88, KeyCodes.F12},
                 {71, 327}, {72, 328}, {73, 329}, {75, 324}, {76, 325}, {77, 326}, {79, 321}, {80, 322}, {81, 323}, {82, 320}, // テンキーの数字
                 {83, 330 /* KP_DECIMAL */}, {98, 331 /* KP_DIVIDE */}, {55, 332 /* KP_MULTIPLY */}, {74, 333 /* KP_SUBTRACT */},
-                {78, 334 /* KP_ADD */}, {96, Keys.KP_ENTER}, {117, 336 /* KP_EQUAL */}};
+                {78, 334 /* KP_ADD */}, {96, KeyCodes.KP_ENTER}, {117, 336 /* KP_EQUAL */}};
         for (int[] p : pairs) TABLE[p[0]] = p[1];
         int[] digits = {11, 2, 3, 4, 5, 6, 7, 8, 9, 10}; // KEY_0, KEY_1..KEY_9
         for (int d = 0; d < 10; d++) TABLE[digits[d]] = '0' + d;

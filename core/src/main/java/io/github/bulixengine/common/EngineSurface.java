@@ -8,8 +8,8 @@ import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.budget.ResourcePool;
-import io.github.bulixengine.core.paint.gpu.GpuApiKind;
-import io.github.bulixengine.core.paint.gpu.GpuBackendProvider;
+import io.github.bulixengine.platform.GpuApi;
+import io.github.bulixengine.platform.gpu.GpuBackendProvider;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.software.OverrideImages;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
@@ -334,8 +334,8 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
         requireRender("texture()");
         GpuBackendProvider p = gpuProvider[0];
         if (p == null || closed.get()) return Optional.empty();
-        TextureKind kind = p.api() == GpuApiKind.GL ? TextureKind.OPENGL_TEXTURE : TextureKind.VULKAN_IMAGE;
-        return Optional.of(new TextureHandle(kind, p.colorTexture(backend),
+        TextureKind kind = p.api() == GpuApi.GL ? TextureKind.OPENGL_TEXTURE : TextureKind.VULKAN_IMAGE;
+        return Optional.of(new TextureHandle(kind, ((io.github.bulixengine.core.paint.gpu.GpuRenderBackend) backend).colorTexture(),
                 Math.max(1, Math.round(w * view.devicePixelRatio())), Math.max(1, Math.round(h * view.devicePixelRatio()))));
     }
 
@@ -368,17 +368,23 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
 
     @Override
     public void resize(int width, int height) {
+        resize(width, height, view.devicePixelRatio());
+    }
+
+    @Override
+    public void resize(int width, int height, float devicePixelRatio) {
         if (width <= 0 || height <= 0) throw new IllegalArgumentException("size must be positive");
+        if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         requireRender("resize()");
-        if (closed.get() || width == w && height == h) return;
-        RenderBackend next = in(() -> factory.create(width, height, view.devicePixelRatio()));
+        if (closed.get() || width == w && height == h && devicePixelRatio == view.devicePixelRatio()) return;
+        RenderBackend next = in(() -> factory.create(width, height, devicePixelRatio));
         next.account(budget.open("view"));
         next.profiler(view.ui().profiler());
         RenderBackend old = backend;
         backend = next;
         w = width;
         h = height;
-        run(() -> view.resize(width, height));
+        run(() -> view.resize(width, height, devicePixelRatio));
         old.close();
         for (ViewLifecycleListener l : listeners) l.onResized(width, height);
     }

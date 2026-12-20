@@ -1,7 +1,7 @@
 package io.github.bulixengine.smoke;
 
 import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.api.GpuApi;
+import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.host.View;
 
 /** G4: {@code :core} だけで動くことの確認。失敗したら例外で終了コードが非 0 になる。 */
@@ -21,11 +21,11 @@ public final class CoreOnlySmoke {
             s.frame(0, true);
             if (s.texture().isPresent()) throw new AssertionError("SOFTWARE の面にテクスチャがある");
         }
-        expectFailure("GPU + GL", "core-gl", () -> BulixEngine.html("<p>x</p>").size(8, 8)
+        expectFailure("GPU + GL", "core-lwjgl", () -> BulixEngine.html("<p>x</p>").size(8, 8)
                 .target(BulixEngine.Target.GPU).gpu(GpuApi.GL).build());
         expectFailure("GPU + VULKAN", "core-vulkan", () -> BulixEngine.html("<p>x</p>").size(8, 8)
                 .target(BulixEngine.Target.GPU).gpu(GpuApi.VULKAN).build());
-        expectFailure("GPU + AUTO", "core-gl", () -> BulixEngine.html("<p>x</p>").size(8, 8)
+        expectFailure("GPU + AUTO", "core-lwjgl", () -> BulixEngine.html("<p>x</p>").size(8, 8)
                 .target(BulixEngine.Target.GPU).build());
         expectFailure("openWindow", "core-lwjgl", () -> BulixEngine.html("<p>x</p>").size(8, 8).openWindow());
         System.out.println("CORE-ONLY-SMOKE ok");

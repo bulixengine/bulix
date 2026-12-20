@@ -1,8 +1,8 @@
 package io.github.bulixengine.host;
 
 
-import io.github.bulixengine.api.GpuApi;
-import io.github.bulixengine.api.HostGpu;
+import io.github.bulixengine.platform.GpuApi;
+import io.github.bulixengine.platform.HostGpu;
 import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.web.Window;
 import java.io.IOException;
@@ -76,6 +76,13 @@ public interface View extends AutoCloseable {
 
     /** 大きさを変える（次の {@link #frame} で再レイアウトされる）。 */
     void resize(int width, int height);
+
+    /**
+     * 大きさと DPR を変える（描画の側だけ。次の {@link #frame} で再レイアウトし、DPR が変われば {@code @media (resolution)}・
+     * {@code srcset} を解き直して、その倍率の画素で描く）。窓が別の DPI の画面へ移ったとき・ホストの UI の倍率が変わったときに使う（M6f-7A）。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    void resize(int width, int height, float devicePixelRatio);
 
     /**
      * 時刻 {@code nowMs}（ミリ秒、単調増加）まで進めて、必要なら面へ描く。タイマー・アニメーション・再レイアウトもここで進む。

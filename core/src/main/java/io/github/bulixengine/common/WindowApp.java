@@ -1,5 +1,8 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowSystem;
+
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.text.font.FontSources;
 

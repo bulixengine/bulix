@@ -1,7 +1,7 @@
 package io.github.bulixengine.desktop.wayland;
 
-import io.github.bulixengine.common.CursorShape;
-import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.platform.window.CursorShape;
+import java.util.function.LongSupplier;
 
 /**
  * 自前の枠（計画書 §3.8 M6j ②）: コンポジタが枠を描かない（{@code xdg-decoration} が無い・クライアントが描けと答えた）とき、枠つきの窓の
@@ -27,7 +27,7 @@ final class WaylandFrame implements AutoCloseable {
     private boolean edgeResize;
     private int[] composed = new int[0];
 
-    WaylandFrame(String text, boolean resizable, int width, int scale, Clock clock, WaylandTitleBar.Actions actions) {
+    WaylandFrame(String text, boolean resizable, int width, int scale, LongSupplier clock, WaylandTitleBar.Actions actions) {
         this.resizable = resizable;
         this.title = new WaylandTitleBar(text, width, scale, clock, actions);
     }

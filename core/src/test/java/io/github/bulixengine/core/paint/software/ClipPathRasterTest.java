@@ -1,4 +1,6 @@
 package io.github.bulixengine.core.paint.software;
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -164,9 +166,9 @@ class ClipPathRasterTest {
     /** GPU の描画器は uniform に収まらない図形の層を CPU の層で描き、CPU の描画器と同じ画素になる。 */
     @Test
     void theGpuRendererDrawsTheSameRasterClip() {
-        io.github.bulixengine.core.paint.gl.GlRenderBackend gl;
+        io.github.bulixengine.core.paint.gpu.GpuRenderBackend gl;
         try {
-            gl = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(W, H, 1f);
+            gl = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(W, H, 1f);
         } catch (Throwable t) {
             org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
             return;

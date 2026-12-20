@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.media.os;
 
+import io.github.bulixengine.platform.media.NativeCall;
+
 /** OS のデコーダの試験（{@link OsDecoderContract}）を JNA 版の口で回す（M6i ③。MOD の口と同じ JNA）。 */
 class OsDecoderTest extends OsDecoderContract {
     @Override

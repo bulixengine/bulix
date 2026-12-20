@@ -2,7 +2,7 @@ package io.github.bulixengine.desktop.win32;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
-import io.github.bulixengine.common.WindowEvents;
+import io.github.bulixengine.platform.window.WindowEvents;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;

@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.media.os;
 
+import io.github.bulixengine.platform.media.NativeCall;
+
 import io.github.bulixengine.desktop.FfmNativeCall;
 
 /** OS のデコーダの試験（{@link OsDecoderContract}。ffmpeg とビットまで一致・正弦波）を FFM 版の口で回す（M6i。単体アプリの口）。 */

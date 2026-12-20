@@ -1,17 +1,19 @@
 package io.github.bulixengine.desktop.wayland;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.HostInput;
+import io.github.bulixengine.host.MouseButton;
+import io.github.bulixengine.host.View;
+import io.github.bulixengine.platform.window.WindowEvents;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.common.PresentTarget;
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.WindowEvents;
-import io.github.bulixengine.common.WindowSpec;
-import io.github.bulixengine.core.kernel.Clock;
+
+import java.util.function.LongSupplier;
 
 /**
  * 自前の枠の題の棒（計画書 §3.8 M6j ②）: エンジン自身が小さな文書として描く。棒は {@code app-region: drag}・ボタンは {@code no-drag}
- * で、どこを掴むと窓が動くかは頁と同じ当たり判定（{@link StandaloneHost#regionAt}）で決め、ボタンの押下は文書の {@code click} を
+ * で、どこを掴むと窓が動くかは頁と同じ当たり判定（公開のフレームの {@code regionAt}）で決め、ボタンの押下は文書の {@code click} を
  * Java から受けて窓の操作にする（HTML と CSS には何も足さない。決定 CH）。最大化・前面か・使えるボタンは {@code body} の class で
- * 見た目を替える。CPU で描いた画素（{@link #pixels()}）を枠が窓の面の画素へ合成する。窓の系のスレッドだけが触る（論理の側も呼び手の
+ * 見た目を替える。公開のビュー（M6f-7A）が CPU で描いた画素（{@link #pixels()}）を枠が窓の面の画素へ合成する。窓の系のスレッドだけが触る（論理の側も呼び手の
  * スレッドで回す）。
  */
 final class WaylandTitleBar implements AutoCloseable {
@@ -59,35 +61,27 @@ final class WaylandTitleBar implements AutoCloseable {
         void close();
     }
 
-    private final Clock clock;
-    private final StandaloneHost host;
-    private final PresentTarget target;
+    private final LongSupplier clock;
+    private final View view;
     private int width, scale;
     private String classes;
-    /** 最後に描いた画素（事前乗算 ARGB。{@code pixelWidth × pixelHeight}。次に描くまで変わらない）。 */
     private int[] pixels;
     private int pixelWidth, pixelHeight;
-    /** 描いた回（GPU の描画先が題の棒の画素を送り直すかを決める）。 */
     private long drawn;
 
-    WaylandTitleBar(String title, int width, int scale, Clock clock, Actions actions) {
+    WaylandTitleBar(String title, int width, int scale, LongSupplier clock, Actions actions) {
         this.clock = clock;
         this.width = width;
         this.scale = scale;
-        this.host = new StandaloneHost(PAGE, width, HEIGHT);
-        host.clock(clock);
-        this.target = PresentTarget.software(width, HEIGHT, scale, WindowSpec.of(title, width, HEIGHT).clearColor(0),
-                (argb, w, h) -> {
-                    pixels = argb;
-                    pixelWidth = w;
-                    pixelHeight = h;
-                    drawn++;
-                });
-        var doc = host.document();
-        doc.getElementById("title").setTextContent(title);
-        listen(doc.getElementById("minimize"), actions::minimize);
-        listen(doc.getElementById("maximize"), actions::toggleMaximize);
-        listen(doc.getElementById("close"), actions::close);
+        // 公開のビュー（M6f-7A。前は内部の StandaloneHost と CPU の描画先）: 呼び手方式・手で進める時計で、窓の系のスレッドが論理も描画も回す
+        this.view = BulixEngine.html(PAGE).size(width, HEIGHT).devicePixelRatio(scale).clearColor(0).manualTime().build();
+        view.post(w -> {
+            var doc = w.getDocument();
+            doc.getElementById("title").setTextContent(title);
+            listen(doc.getElementById("minimize"), actions::minimize);
+            listen(doc.getElementById("maximize"), actions::toggleMaximize);
+            listen(doc.getElementById("close"), actions::close);
+        }).join();
     }
 
     private static void listen(Element button, Runnable action) {
@@ -104,37 +98,39 @@ final class WaylandTitleBar implements AutoCloseable {
         if (!changed && pixels != null) return false;
         if (!next.equals(classes)) {
             classes = next;
-            host.document().getBody().setClassName(next.trim());
+            view.post(w -> w.getDocument().getBody().setClassName(next.trim())).join();
         }
-        if (width != this.width) host.resize(width, HEIGHT);
         this.width = width;
         this.scale = scale;
-        target.resize(width, HEIGHT, scale);
+        view.resize(width, HEIGHT, scale); // 同じ大きさと倍率なら何もしない
         return draw(true);
     }
 
     /** 変わった物があれば描いて出す（ポインタの移動の後に呼ぶ）。描いたか。 */
     boolean draw(boolean force) {
-        if (!host.frame(clock.millis(), target.backend(), force)) return false;
-        target.present();
+        if (!view.frame(clock.getAsLong() / 1_000_000L, force)) return false;
+        pixels = view.pixels(); // 次に描くまで有効（描くのは窓の系のスレッドだけ）
+        pixelWidth = view.pixelWidth();
+        pixelHeight = view.pixelHeight();
+        drawn++;
         return true;
     }
 
     void mouseMoved(double x, double y) {
-        host.mouseMove(x, y);
+        view.input().dispatch(HostInput.pointerMove(x, y));
     }
 
     void mouseLeft() {
-        host.mouseLeave();
+        view.input().dispatch(HostInput.pointerLeave());
     }
 
     void mouseButton(int button, boolean down) {
-        host.mouseButton(down, button);
+        if (button >= 0 && button < MouseButton.values().length) view.input().dispatch(HostInput.pointerButton(MouseButton.values()[button], down));
     }
 
     /** 点（論理 px）が掴んで窓を動かす所か（ボタンの上でなければそう）。 */
     boolean caption(double x, double y) {
-        return host.regionAt(x, y) == WindowEvents.Region.CAPTION;
+        return view.frames().drawn().map(f -> f.regionAt(x, y)).orElse(WindowEvents.Region.CLIENT) == WindowEvents.Region.CAPTION;
     }
 
     int[] pixels() {
@@ -156,10 +152,6 @@ final class WaylandTitleBar implements AutoCloseable {
 
     @Override
     public void close() {
-        try {
-            target.close();
-        } finally {
-            host.close();
-        }
+        view.close(); // 専用のエンジンも閉じる
     }
 }

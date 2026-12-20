@@ -1,0 +1,43 @@
+package io.github.bulixengine.vulkan;
+
+import io.github.bulixengine.platform.GpuApi;
+import io.github.bulixengine.platform.HostGpu;
+import io.github.bulixengine.platform.gpu.GpuBackendProvider;
+import io.github.bulixengine.platform.gpu.GpuContext;
+import io.github.bulixengine.platform.gpu.GpuSurface;
+
+/**
+ * Vulkan 1.3（FFM）の {@link GpuBackendProvider}（{@code META-INF/services} に登録）。エンジンの文脈は窓なしの {@link VkContext} で、
+ * 面はそれを共有するか、ホストの装置を借りるか、自前の文脈を持つ（M6f-4C・M6f-7A: 面だけを作り、描画器はエンジンが組む）。
+ */
+public final class VkBackendProvider implements GpuBackendProvider {
+    @Override public String id() { return "vulkan"; }
+    @Override public GpuApi api() { return GpuApi.VULKAN; }
+    @Override public int priority() { return 20; }
+
+    @Override
+    public boolean available() {
+        return VkContext.loaderAvailable(); // Vulkan のローダ（OS・ドライバが入れる）を FFM で開けるか
+    }
+
+    @Override
+    public GpuContext openContext() {
+        return VkContext.createHeadless(false);
+    }
+
+    @Override
+    public GpuSurface openSurface(SurfaceRequest r) {
+        if (r.host() != null) {
+            if (!(r.host() instanceof HostGpu.Vulkan h)) {
+                throw new IllegalArgumentException("Vulkan 実装へ " + r.host().api() + " のホストデバイスは渡せない");
+            }
+            VkContext ctx = VkContext.adopt(h.instance(), h.physicalDevice(), h.device(), h.queueFamily(), h.queue());
+            return new VkSurfaceHost(ctx, true, 0L, r.pixelWidth(), r.pixelHeight(), null); // 借りた装置の包みは面が閉じる（装置は壊さない）
+        }
+        if (r.shared() != null) {
+            if (!(r.shared() instanceof VkContext ctx)) throw new IllegalArgumentException("Vulkan 実装へ " + r.shared().api() + " の装置は渡せない");
+            return new VkSurfaceHost(ctx, false, 0L, r.pixelWidth(), r.pixelHeight(), null);
+        }
+        return new VkSurfaceHost(false);
+    }
+}

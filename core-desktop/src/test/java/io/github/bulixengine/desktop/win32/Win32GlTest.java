@@ -1,16 +1,17 @@
 package io.github.bulixengine.desktop.win32;
+import io.github.bulixengine.common.TestWindowRenderer;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import io.github.bulixengine.core.TestDocuments;
-import io.github.bulixengine.common.PresentTarget;
+import io.github.bulixengine.platform.window.PresentTarget;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.WindowApp;
-import io.github.bulixengine.common.WindowEvents;
-import io.github.bulixengine.common.WindowSpec;
+import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.common.WindowedView;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.core.paint.gl.GlRenderBackend;
-import io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl;
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.desktop.gl.FfmGlApi;
 import org.junit.jupiter.api.BeforeEach;
@@ -73,7 +74,7 @@ class Win32GlTest {
 
     /** LWJGL 版（GLFW の見えない窓）で描いた画素。FFM 版のコンテキストと交互にせず、作って描いて消す（GLFW は現在のコンテキストを自分で覚える）。 */
     private static int[] drawWithLwjgl(String html, int w, int h) {
-        try (GlRenderBackend gl = LwjglGl.backend(w, h)) {
+        try (GpuRenderBackend gl = GpuBackends.gl(w, h)) {
             return draw(html, w, h, gl);
         }
     }
@@ -82,7 +83,9 @@ class Win32GlTest {
         Win32WindowSystem system = new Win32WindowSystem();
         try (Win32Window win = system.open(spec(w, h).render(WindowSpec.Render.GPU), new WindowEvents() {})) {
             assertEquals(PresentTarget.Kind.GPU, win.target().kind());
-            return draw(html, w, h, win.target().backend());
+            try (TestWindowRenderer r = TestWindowRenderer.open(win.target(), w, h, 1f)) {
+                return draw(html, w, h, r.backend());
+            }
         } finally {
             system.close();
         }
@@ -142,12 +145,12 @@ class Win32GlTest {
             WindowedView win = app.open(spec(160, 100), new StandaloneHost(BOXES, 160, 100), null);
             assertEquals(PresentTarget.Kind.GPU, win.window().target().kind(), "既定（AUTO）は GPU で描く");
             assertTrue(app.step(), "最初のフレームを描く");
-            assertEquals(0xFFFF0000, win.window().target().backend().pixmap().pixels()[10 * 160 + 10]);
+            assertEquals(0xFFFF0000, TestWindowRenderer.backendOf(win).pixmap().pixels()[10 * 160 + 10]);
 
             Win32Window w = (Win32Window) win.window();
             w.post(Win32.WM_SIZE, 0, Win32Capture.point(300, 200));
             system.pollEvents();
-            GlRenderBackend gl = (GlRenderBackend) win.window().target().backend();
+            GpuRenderBackend gl = (GpuRenderBackend) TestWindowRenderer.backendOf(win);
             assertEquals(300, gl.textureWidth(), "GL の描画先を窓の大きさにする");
             assertEquals(200, gl.textureHeight());
             assertEquals(300, win.view().width(), "ビューも窓の大きさを追う");
@@ -166,14 +169,14 @@ class Win32GlTest {
             WindowedView b = app.open(spec(120, 80), new StandaloneHost(blue, 120, 80), null);
             assertTrue(app.step());
             // b が最後に描いたので b のコンテキストが現在のまま。a の読み戻しは a のコンテキストへ切り替えて読む
-            assertEquals(0xFFFF0000, a.window().target().backend().pixmap().pixels()[10 * 120 + 10], "窓 a は赤");
-            assertEquals(0xFF0000FF, b.window().target().backend().pixmap().pixels()[10 * 120 + 10], "窓 b は青");
+            assertEquals(0xFFFF0000, TestWindowRenderer.backendOf(a).pixmap().pixels()[10 * 120 + 10], "窓 a は赤");
+            assertEquals(0xFF0000FF, TestWindowRenderer.backendOf(b).pixmap().pixels()[10 * 120 + 10], "窓 b は青");
         }
     }
 
     @Test
     void autoFallsBackToTheCpuWhenTheGpuTargetCannotBeMade() {
-        Win32WindowSystem system = new Win32WindowSystem((window, spec, w, h, s) -> {
+        Win32WindowSystem system = new Win32WindowSystem(window -> {
             throw new IllegalStateException("GL の無い環境");
         });
         try (WindowApp app = new WindowApp(system, new Clock.Manual())) {
@@ -186,7 +189,7 @@ class Win32GlTest {
 
     @Test
     void gpuRequestDoesNotOpenWithoutTheGpuTarget() {
-        Win32WindowSystem system = new Win32WindowSystem((window, spec, w, h, s) -> {
+        Win32WindowSystem system = new Win32WindowSystem(window -> {
             throw new IllegalStateException("GL の無い環境");
         });
         try {
@@ -201,7 +204,7 @@ class Win32GlTest {
 
     @Test
     void softwareRequestNeverMakesAGlContext() {
-        Win32WindowSystem system = new Win32WindowSystem((window, spec, w, h, s) -> {
+        Win32WindowSystem system = new Win32WindowSystem(window -> {
             throw new AssertionError("CPU を求めたのに GPU の描画先を作ろうとした");
         });
         try (Win32Window w = system.open(spec(40, 40).render(WindowSpec.Render.SOFTWARE), new WindowEvents() {})) {

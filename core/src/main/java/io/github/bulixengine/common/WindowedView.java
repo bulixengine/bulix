@@ -1,5 +1,12 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.PlatformWindow;
+import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.platform.window.WindowState;
+import io.github.bulixengine.platform.window.WindowSystem;
+
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.text.font.FontFaceRules;
@@ -23,6 +30,8 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
 
     private final StandaloneHost view;
     private final ImageProvider.Web images;
+    /** 窓の描画先に載せたエンジンの描画器（M6f-7A。窓を開いた後に作る）。 */
+    private WindowRenderer renderer;
     private final FontSources fonts;
     private final Clock clock;
     private final PlatformWindow window;
@@ -45,13 +54,13 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
 
     /**
      * {@code system} に窓 {@code spec} を開き、{@code view}（大きさは {@code spec} の CSS px で作ってあること）を出す。{@code fonts}
-     * （{@code null} 可）は {@code @font-face} の取れた書体を見て測り直すのに使う。{@code spec.images()}（{@code null} 可）は {@code view} にも渡しておくこと
+     * （{@code null} 可）は {@code @font-face} の取れた書体を見て測り直すのに使う。画像の読み方は {@code view} に渡したもの（{@link StandaloneHost#images}）を描画器にも使い、窓と一緒に閉じる
      * （取れた画像での描き直しは {@link StandaloneHost} が見る）。
      * キーの名前とクリップボードをこの窓のものにする。開けなければ受け取った物を閉じて投げる。
      */
     public WindowedView(WindowSystem system, WindowSpec spec, StandaloneHost view, FontSources fonts, Clock clock) {
         this.view = view;
-        this.images = spec.images();
+        this.images = view.webImages();
         this.fonts = fonts;
         this.clock = clock;
         this.cssW = spec.width();
@@ -64,6 +73,18 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
             throw e;
         }
         this.window = w;
+        try {
+            // 描画器は窓の今の大きさと倍率で作る（下の sync はビューへ写すだけになる。分からなければ求めた大きさとビューの倍率）
+            int pxW = w.pixelWidth(), pxH = w.pixelHeight();
+            float s0 = w.contentScale();
+            boolean known = pxW > 0 && pxH > 0 && s0 > 0f;
+            this.renderer = new WindowRenderer(w.target(), known ? Math.max(1, Math.round(pxW / s0)) : cssW,
+                    known ? Math.max(1, Math.round(pxH / s0)) : cssH, known ? s0 : view.devicePixelRatio(), spec.clearColor(), images);
+        } catch (RuntimeException | Error e) {
+            w.close();
+            closeResources();
+            throw e;
+        }
         this.scale = view.devicePixelRatio(); // ビューが知る倍率から始め、下の sync が窓の倍率との違いを描画先とビューへ渡す（M6a-6）
         view.clock(clock);
         view.input().keyNames(w.keyNames());
@@ -115,7 +136,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         cssW = w;
         cssH = h;
         scale = s;
-        window.target().resize(w, h, s); // 描画先は自分の大きさと比べて、同じなら作り直さない
+        renderer.resize(w, h, s); // 描画器は自分の大きさと比べて、同じなら作り直さない
         if (same) return false;
         view.resize(w, h, s); // 倍率は DPR としてビューへも渡す（@media (resolution)・srcset。M6a-6）
         return true;
@@ -146,7 +167,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
      */
     public long untilWakeMs() {
         if (!drawn || (fonts != null && fonts.hasLoaded())) return 0;
-        var a = window.target().backend().account();
+        var a = renderer.backend().account();
         if (a != null && a.pending()) return 0;
         return view.untilWakeMs();
     }
@@ -155,7 +176,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
      * 資源の予算が返すよう求めていれば、描かずに返す（M9-2J。描画器は大きさを変えると作り直すので、起こす口も毎回今の描画器の勘定へ渡す）。
      */
     private void reclaim() {
-        io.github.bulixengine.core.paint.RenderBackend b = window.target().backend();
+        io.github.bulixengine.core.paint.RenderBackend b = renderer.backend();
         var a = b.account();
         if (a == null) return;
         a.onPending(wake);
@@ -164,9 +185,8 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
 
     /** ビューのフレームを描いて窓へ出す。描いたか。 */
     public boolean frame(long nowMs, boolean force) {
-        PresentTarget target = window.target();
-        if (!view.frame(nowMs, target.backend(), force)) return false;
-        target.present();
+        if (!view.frame(nowMs, renderer.backend(), force)) return false;
+        renderer.present();
         drawn = true;
         updateCursor();
         updateTextInput();
@@ -292,10 +312,19 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     @Override
     public void close() {
         try {
-            if (window != null) window.close();
+            try {
+                if (renderer != null) renderer.close(); // 描画器（GPU なら窓の面も）を窓より先に閉じる
+            } finally {
+                if (window != null) window.close();
+            }
         } finally {
             closeResources();
         }
+    }
+
+    /** 窓の描画先に載せた描画器（開く途中は {@code null}）。 */
+    WindowRenderer renderer() {
+        return renderer;
     }
 
     private void closeResources() {

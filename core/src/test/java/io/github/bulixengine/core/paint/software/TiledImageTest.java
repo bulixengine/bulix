@@ -1,10 +1,11 @@
 package io.github.bulixengine.core.paint.software;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.common.SoftwareRendering;
-import io.github.bulixengine.core.paint.gl.GlRenderBackend;
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.model.Tiling;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.raster.PngEncoder;
@@ -162,9 +163,9 @@ class TiledImageTest {
      */
     @Test
     void theGpuRendererFoldsTheSameWay() {
-        GlRenderBackend gl;
+        GpuRenderBackend gl;
         try {
-            gl = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(W, H, 1f);
+            gl = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(W, H, 1f);
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
             return;

@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuFrame;
+import io.github.bulixengine.platform.gpu.GpuFrame;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.Test;
 

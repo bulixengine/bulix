@@ -1,4 +1,5 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.OverlayOps;
@@ -55,12 +56,12 @@ class InputRouterTest {
             assertEquals("hi", v.findNode("t").getAttribute("value"), "文字はフォーカス中の欄の編集（TextEditController）へ届く");
             assertNotNull(r.imeCursorRect(), "テキスト欄ならキャレットの矩形がある");
 
-            r.keyDown(Keys.TAB, 0);
+            r.keyDown(KeyCodes.TAB, 0);
             assertEquals("b", v.interactionState().focusedNode().key(), "Tab で次のフォーカスへ");
             assertNull(r.imeCursorRect());
-            r.keyDown(Keys.ENTER, 0);
+            r.keyDown(KeyCodes.ENTER, 0);
             assertEquals(List.of("click"), clicks, "ボタンの Enter は click");
-            r.keyDown(Keys.SPACE, 0);
+            r.keyDown(KeyCodes.SPACE, 0);
             assertEquals(List.of("click", "click"), clicks, "ボタンの Space も click");
         }
     }
@@ -146,7 +147,7 @@ class InputRouterTest {
             InputRouter r = new UiInput(v).router();
             r.mouseMove(20, 55);
             assertNull(r.inspected());
-            r.keyDown(Keys.F12, 0);
+            r.keyDown(KeyCodes.F12, 0);
             assertTrue(r.inspectorEnabled());
             assertTrue(r.takeRedraw());
             assertNotNull(r.inspected(), "ポインタの下の要素を見る");
@@ -158,7 +159,7 @@ class InputRouterTest {
             r.mouseLeave();
             assertNull(r.inspected(), "窓の外ではポインタの下が無い");
             assertEquals(-1, r.pointerX());
-            r.keyDown(Keys.F12, 0);
+            r.keyDown(KeyCodes.F12, 0);
             assertFalse(r.inspectorEnabled());
         }
     }

@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.core.dom.element.ElementDefinition;
-import io.github.bulixengine.core.kernel.gpu.rhi.RecordingGpuDevice;
+import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.extension.HostDrawing;

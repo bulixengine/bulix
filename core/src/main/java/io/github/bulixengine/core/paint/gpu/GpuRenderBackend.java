@@ -1,15 +1,16 @@
 package io.github.bulixengine.core.paint.gpu;
+import io.github.bulixengine.platform.gpu.GpuSurface;
 import io.github.bulixengine.core.paint.model.*;
 import io.github.bulixengine.core.paint.port.*;
-import io.github.bulixengine.core.kernel.gpu.rhi.LoadOp;
-import io.github.bulixengine.core.kernel.gpu.rhi.PipelineDesc;
-import io.github.bulixengine.core.kernel.gpu.rhi.TextureDesc;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuBindings;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuDevice;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuFrame;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuPass;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuPipeline;
-import io.github.bulixengine.core.kernel.gpu.rhi.GpuTexture;
+import io.github.bulixengine.platform.gpu.LoadOp;
+import io.github.bulixengine.platform.gpu.PipelineDesc;
+import io.github.bulixengine.platform.gpu.TextureDesc;
+import io.github.bulixengine.platform.gpu.GpuBindings;
+import io.github.bulixengine.platform.gpu.GpuDevice;
+import io.github.bulixengine.platform.gpu.GpuFrame;
+import io.github.bulixengine.platform.gpu.GpuPass;
+import io.github.bulixengine.platform.gpu.GpuPipeline;
+import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.PreparedFrame;
@@ -32,7 +33,7 @@ import java.util.Map;
 
 /**
  * RHI ({@link GpuDevice}) 上だけで動く API 非依存の GPU 描画バックエンド。
- * GL・GLFW・OS ウィンドウの型を一切持たず、コンテキスト制御と表示は {@link GpuSurfaceHost} を通じて行う。
+ * GL・GLFW・OS ウィンドウの型を一切持たず、コンテキスト制御と表示は {@link GpuSurface} を通じて行う。
  *
  * <p>フレームは自分で回す（M3b-4.28）: 自分の {@link SceneRasterizer} が走査器を回して項目を図形にし、図形・層をまず自分の画布
  * （{@link GpuCanvas}）へ渡す。画布が受け取らなかった図形だけを {@link SceneRasterizer} が CPU の画素へ描き、ここがその範囲を
@@ -40,14 +41,14 @@ import java.util.Map;
  * このクラスは描画先・層のスタック（グループ・マスク・スクロールの保持層）・CPU の画素の重ね・読み戻しを持つ。
  */
 public final class GpuRenderBackend implements RenderBackend {
-    static final io.github.bulixengine.core.kernel.gpu.rhi.GpuBuffer[] NO_BUFFERS = new io.github.bulixengine.core.kernel.gpu.rhi.GpuBuffer[0];
+    static final io.github.bulixengine.platform.gpu.GpuBuffer[] NO_BUFFERS = new io.github.bulixengine.platform.gpu.GpuBuffer[0];
 
     public static final int DEFAULT_MAX_LAYER_DEPTH = 32; // 層の深さの上限の既定（{@link #maxLayerDepth(int)}）
 
     /** fx のシェーダーの {@code uClipD} の vec4 の数（多角形の辺 1 本が 1 つ）。{@link ClipShape#MAX_EDGES} と同じ境で CPU もラスタへ切り替える。 */
     static final int MAX_CLIP_VEC = ClipShape.MAX_EDGES;
 
-    final GpuSurfaceHost host;
+    final GpuSurface host;
     final GpuDevice device;
     /** フィルタの効果の段（{@link GpuEffects}）。 */
     final GpuEffects fx = new GpuEffects(this);
@@ -169,7 +170,7 @@ public final class GpuRenderBackend implements RenderBackend {
     }
 
 
-    public GpuRenderBackend(GpuSurfaceHost host, int cssW, int cssH, float devicePixelRatio) {
+    public GpuRenderBackend(GpuSurface host, int cssW, int cssH, float devicePixelRatio) {
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         this.host = host;
         this.device = host.device();
@@ -201,10 +202,10 @@ public final class GpuRenderBackend implements RenderBackend {
         initFrame.upload(dummyTex, 0, 0, 1, 1, zero);
         initFrame.end();
 
-        this.texBlendPipeline = device.createPipeline(new PipelineDesc("tex", true, false));
-        this.texCopyPipeline = device.createPipeline(new PipelineDesc("tex", false, false));
-        this.fxBlendPipeline = device.createPipeline(new PipelineDesc("fx", true, false));
-        this.fxCopyPipeline = device.createPipeline(new PipelineDesc("fx", false, false));
+        this.texBlendPipeline = device.createPipeline(new PipelineDesc(ShaderPrograms.TEX, true, false));
+        this.texCopyPipeline = device.createPipeline(new PipelineDesc(ShaderPrograms.TEX, false, false));
+        this.fxBlendPipeline = device.createPipeline(new PipelineDesc(ShaderPrograms.FX, true, false));
+        this.fxCopyPipeline = device.createPipeline(new PipelineDesc(ShaderPrograms.FX, false, false));
 
         this.rects = RectStream.open(device);
     }
@@ -753,14 +754,13 @@ public final class GpuRenderBackend implements RenderBackend {
         return readback;
     }
 
-    public boolean enableGpuTiming() { return host.enableGpuTiming(); }
-    public double lastGpuMillis() { return host.lastGpuMillis(); }
     public void finish() { host.finish(); }
     public void waitForRender() { host.waitForRender(); }
     public void present() { host.present(mainTarget, width, height); }
-    public boolean shouldClose() { return host.shouldClose(); }
-    public void pollEvents() { host.pollEvents(); }
-    public long windowHandle() { return host.windowHandle(); }
+    /** 描いている面（GPU の時間の問い合わせ・ホストのフェンスの待ち・窓の手番は面へ直に。M6f-7A）。 */
+    public GpuSurface surface() { return host; }
+    /** GPU の時間はビューの計測器へ（M6f-7A: 面はエンジンの計測器を知らず、{@link GpuSurface#onGpuTime} で渡す）。 */
+    @Override public void profiler(io.github.bulixengine.core.diag.StageProfiler p) { host.onGpuTime(ns -> p.record(io.github.bulixengine.core.diag.PipelineStage.GPU, ns)); }
 
     @Override
     public void close() {

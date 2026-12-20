@@ -1,6 +1,6 @@
 package io.github.bulixengine.desktop.gl;
 
-import io.github.bulixengine.core.paint.gl.GlApi;
+import io.github.bulixengine.gl.GlApi;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

@@ -1,4 +1,6 @@
 package io.github.bulixengine.bench;
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import io.github.bulixengine.common.TestItems;
 import io.github.bulixengine.common.StandaloneHost;
@@ -115,7 +117,7 @@ public final class FineProfileMain {
 
         try (RenderBackend raw = switch (backendName) {
             case "cpu" -> { var b = new SoftwareRenderBackend(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
-            case "gl" -> { var b = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
+            case "gl" -> { var b = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
             default -> new NullBackend();
         }) {
             // 描画バックエンド呼び出し（CPU 側の描画・GL 送出・索引走査を含む）を PAINT 段として計るため包む。種別判定は raw で行う
@@ -123,7 +125,7 @@ public final class FineProfileMain {
             // -Dprofile.gpuTime=true: GL のタイマークエリで GPU の時間を GPU の段へ記録する（数フレーム遅れて届く。M3d-10）
             if (Boolean.getBoolean("profile.gpuTime")) {
                 boolean on = switch (raw) {
-                    case io.github.bulixengine.core.paint.gl.GlRenderBackend g -> g.enableGpuTiming();
+                    case io.github.bulixengine.core.paint.gpu.GpuRenderBackend g -> g.surface().enableGpuTiming();
                     default -> false;
                 };
                 System.out.println("GPUTIME " + (on ? "on" : "unsupported"));
@@ -170,7 +172,7 @@ public final class FineProfileMain {
             int rendered = 0;
 
             io.github.bulixengine.core.paint.gpu.GpuRenderBackend gpuBackend = switch (raw) {
-                case io.github.bulixengine.core.paint.gl.GlRenderBackend g0 -> g0.gpuBackend();
+                case io.github.bulixengine.core.paint.gpu.GpuRenderBackend g0 -> g0;
                 default -> null;
             };
             long flushes0 = 0, draws0 = 0;

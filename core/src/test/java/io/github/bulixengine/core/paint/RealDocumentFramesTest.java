@@ -1,4 +1,5 @@
 package io.github.bulixengine.core.paint;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -218,14 +219,14 @@ class RealDocumentFramesTest {
 
     @Test
     void glMatchesSoftwareEveryFrame() throws Exception {
-        try (var probe = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(8, 8)) {
+        try (var probe = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(8, 8)) {
             // 作れれば良い
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない（CI）: " + t);
         }
         List<String> bad = new ArrayList<>();
         Map<String, Integer> worst = new LinkedHashMap<>();
-        RealDocumentScript.gpuVsSoftware("GL", () -> io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(W, H), bad, worst);
+        RealDocumentScript.gpuVsSoftware("GL", () -> io.github.bulixengine.core.paint.gpu.GpuBackends.gl(W, H), bad, worst);
         System.out.println("T2 GL vs SOFTWARE max diff per doc: " + worst);
         assertEquals(List.of(), bad);
     }

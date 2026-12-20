@@ -1,4 +1,6 @@
 package io.github.bulixengine.core.paint;
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -293,9 +295,9 @@ class SvgReferenceTest {
                 + BOX.formatted("left:120px;mask-image:url(#m)").replace("id='d'", "id='e'")
                 + "<svg height='0'><clipPath id='c'><circle cx='50' cy='50' r='40'/></clipPath>"
                 + "<mask id='m'><rect width='50' height='100' fill='white'/></mask></svg></body></html>";
-        io.github.bulixengine.core.paint.gl.GlRenderBackend gl;
+        io.github.bulixengine.core.paint.gpu.GpuRenderBackend gl;
         try {
-            gl = io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl.backend(W + 60, H, 1f);
+            gl = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(W + 60, H, 1f);
         } catch (Throwable t) {
             org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
             return;

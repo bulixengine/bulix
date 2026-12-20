@@ -116,6 +116,11 @@ final class ViewFrameSnapshot implements FrameSnapshot {
     }
 
     @Override
+    public io.github.bulixengine.platform.window.WindowEvents.Region regionAt(double x, double y) {
+        return AppRegions.regionAt(frame, null, x, y);
+    }
+
+    @Override
     public Optional<HitResult> localCoords(ElementHandle element, double x, double y) {
         HtmlNode node = mine(element);
         if (node == null) return Optional.empty();

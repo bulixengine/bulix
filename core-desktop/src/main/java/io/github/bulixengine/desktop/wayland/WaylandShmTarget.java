@@ -1,8 +1,8 @@
 package io.github.bulixengine.desktop.wayland;
 
-import io.github.bulixengine.common.PresentTarget;
-import io.github.bulixengine.common.WindowSpec;
-import io.github.bulixengine.core.paint.RenderBackend;
+import io.github.bulixengine.platform.gpu.GpuSurface;
+import io.github.bulixengine.platform.window.PresentTarget;
+import io.github.bulixengine.platform.window.WindowSpec;
 
 /**
  * Wayland の窓の CPU の描画先（計画書 §3.8 M6j ①②）: CPU の描画器の画素を {@code wl_shm} のバッファ（{@link WaylandShm}）に書いて窓の面へ
@@ -13,21 +13,20 @@ final class WaylandShmTarget implements PresentTarget {
     private final WaylandWindow window;
     private final WlConnection connection;
     private final WaylandShm shm;
-    private final PresentTarget software;
     private int[] hiddenPixels;
     /** 最後に描いた中身の画素（描画器の画素の配列。次に描くまで変わらない）。枠だけ変わったときに合成し直す。 */
     private int[] lastContent;
     private int lastContentW, lastContentH;
 
-    WaylandShmTarget(WaylandWindow window, WlConnection connection, long shmGlobal, WindowSpec spec, int cssW, int cssH, float scale) {
+    WaylandShmTarget(WaylandWindow window, WlConnection connection, long shmGlobal, WindowSpec spec) {
         this.window = window;
         this.connection = connection;
         this.shm = new WaylandShm(connection, shmGlobal, (spec.clearColor() >>> 24) == 0xFF);
-        this.software = PresentTarget.software(cssW, cssH, scale, spec, this::present);
     }
 
     /** 事前乗算の ARGB の画素（{@code width × height}。行は上から）を窓へ出す。 */
-    private void present(int[] argb, int w, int h) {
+    @Override
+    public void blit(int[] argb, int w, int h) {
         if (!window.shown()) {
             hiddenPixels = argb.clone();
             return;
@@ -75,26 +74,12 @@ final class WaylandShmTarget implements PresentTarget {
     }
 
     @Override
-    public RenderBackend backend() {
-        return software.backend();
-    }
-
-    @Override
-    public void resize(int cssW, int cssH, float scale) {
-        software.resize(cssW, cssH, scale);
-    }
-
-    @Override
-    public void present() {
-        software.present();
+    public GpuSurface surface() {
+        return null;
     }
 
     @Override
     public void close() {
-        try {
-            software.close();
-        } finally {
-            shm.close();
-        }
+        shm.close();
     }
 }

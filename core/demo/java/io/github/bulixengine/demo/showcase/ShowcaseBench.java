@@ -1,7 +1,7 @@
 package io.github.bulixengine.demo.showcase;
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.core.paint.gl.lwjgl.LwjglGl;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 
@@ -61,7 +61,7 @@ final class ShowcaseBench {
     /** 範囲の限定などの切り替えで、絵が変わらないことを見る。 */
     private static void gpuPng(Path html, Path out) throws Exception {
         StandaloneHost v = wired(Files.readString(html));
-        try (var gl = LwjglGl.backend(1280, 800, 1f)) {
+        try (var gl = GpuBackends.gl(1280, 800, 1f)) {
             v.frame(0, gl, true);
             v.frame(Long.getLong("gpupng.now", 2500L), gl, true);
             gl.writePng(out);
@@ -93,7 +93,7 @@ final class ShowcaseBench {
         String page = Files.readString(html);
         var tmx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
         StandaloneHost view = new StandaloneHost(page, 1280, 800);
-        try (var gl = LwjglGl.backend(1280, 800, 1f)) {
+        try (var gl = GpuBackends.gl(1280, 800, 1f)) {
             for (int i = 0; i < 60; i++) view.frame(i * 16L, gl, false);
             int n = Integer.getInteger("hover.frames", 2000), warm = 400;
             double[][] pts = {{140, 520}, {700, 640}, {1100, 620}, {200, 120}};
@@ -123,7 +123,7 @@ final class ShowcaseBench {
     private static void bench(Path html) throws Exception {
         String src = Files.readString(html).replace("</style>", System.getProperty("showcase.inject", "") + "</style>");
         StandaloneHost view = wired(src);
-        try (var gl = LwjglGl.backend(1280, 800, 1f)) {
+        try (var gl = GpuBackends.gl(1280, 800, 1f)) {
             int n = Integer.getInteger("showcase.frames", 400), warm = n / 2;
             long[] ms = new long[n - warm];
             int drawn = 0, rebuilt = 0;
@@ -161,7 +161,7 @@ final class ShowcaseBench {
     private static void scrollBench(Path html) throws Exception {
         StandaloneHost view = wired(Files.readString(html));
         var mx = java.lang.management.ManagementFactory.getThreadMXBean();
-        try (var gl = LwjglGl.backend(1280, 800, 1f)) {
+        try (var gl = GpuBackends.gl(1280, 800, 1f)) {
             for (int i = 0; i < 60; i++) {
                 view.frame(System.currentTimeMillis(), gl, false);
                 Thread.sleep(8);
@@ -195,7 +195,7 @@ final class ShowcaseBench {
         String page = Files.readString(html).replace("</style>", System.getProperty("showcase.inject", "") + "</style>");
         StandaloneHost view = wired(page);
         var mx = java.lang.management.ManagementFactory.getThreadMXBean();
-        try (var gl = LwjglGl.backend(1280, 800, 1f)) {
+        try (var gl = GpuBackends.gl(1280, 800, 1f)) {
             System.out.println("GL_RENDERER=" + org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER) + " / " + org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VERSION));
             view.frame(0, gl, true);
             var frame0 = view.ui().renderFrame(null, null, 0L); // シーンのフレーム（列は描画器が準備で組む）
