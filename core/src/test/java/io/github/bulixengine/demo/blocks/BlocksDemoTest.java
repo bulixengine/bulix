@@ -104,6 +104,9 @@ class BlocksDemoTest {
             drag(v, el(v, "#s2"), center(el(v, "#palette"))); // 置き場へ戻すと消す
             assertEquals("repeat 4\nmove 60\nend\n", text(app.get()));
             assertEquals("「右へ 90° まわる」を消した", el(v, "#log").getTextContent());
+
+            drag(v, el(v, palette("pen", 0)), scriptEnd(v)); // 消した後も置ける
+            assertEquals("repeat 4\nmove 60\nend\npen\n", text(app.get()));
         }
     }
 
@@ -190,6 +193,9 @@ class BlocksDemoTest {
             assertEquals(0, t.heading(), 1e-6);
             assertEquals("8 手を動かした（線 4 本）", el(v, "#log").getTextContent());
             assertTrue(!el(v, "#run").hasAttribute("disabled"));
+
+            drag(v, el(v, palette("pen", 0)), scriptEnd(v)); // 動かした後もブロックを置ける
+            assertEquals("repeat 4\nmove 60\nright 90\nend\npen\n", text(app.get()));
         }
     }
 
