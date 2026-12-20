@@ -288,6 +288,7 @@ HTMLElement#click() | HTMLElement.click() | h.click() | → undefined | GlobalAt
 HTMLElement#getAccessKey() | HTMLElement.accessKey | h.accessKey | → DOMString | GlobalAttributesContractTest | -
 HTMLElement#getAccessKeyLabel() | HTMLElement.accessKeyLabel | h.accessKeyLabel | → DOMString | GlobalAttributesContractTest | -
 HTMLElement#getAutocapitalize() | HTMLElement.autocapitalize | h.autocapitalize | → DOMString | GlobalAttributesContractTest | -
+HTMLElement#getContentEditable() | HTMLElement.contentEditable | h.contentEditable | → DOMString | ContentEditableContractTest | -
 HTMLElement#getDir() | HTMLElement.dir | h.dir | → DOMString | GlobalAttributesContractTest | -
 HTMLElement#getEnterKeyHint() | HTMLElement.enterKeyHint | h.enterKeyHint | → DOMString | GlobalAttributesContractTest | -
 HTMLElement#getHidden() | HTMLElement.hidden | h.hidden | → any | GlobalAttributesContractTest | (boolean or unrestricted double or DOMString)? の共用体は Object（Boolean か "until-found"）
@@ -307,12 +308,14 @@ HTMLElement#getTitle() | HTMLElement.title | h.title | → DOMString | GlobalAtt
 HTMLElement#hidePopover() | HTMLElement.hidePopover() | h.hidePopover() | → undefined | GlobalAttributesContractTest | -
 HTMLElement#isAutocorrect() | HTMLElement.autocorrect | h.autocorrect | → boolean | GlobalAttributesContractTest | -
 HTMLElement#isAutofocus() | HTMLElement.autofocus | h.autofocus | → boolean | GlobalAttributesContractTest | -
+HTMLElement#isContentEditable() | HTMLElement.isContentEditable | h.isContentEditable | → boolean | ContentEditableContractTest | -
 HTMLElement#isInert() | HTMLElement.inert | h.inert | → boolean | GlobalAttributesContractTest | -
 HTMLElement#isSpellcheck() | HTMLElement.spellcheck | h.spellcheck | → boolean | GlobalAttributesContractTest | -
 HTMLElement#isTranslate() | HTMLElement.translate | h.translate | → boolean | GlobalAttributesContractTest | -
 HTMLElement#setAccessKey(String) | HTMLElement.accessKey | h.accessKey = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
 HTMLElement#setAutocapitalize(String) | HTMLElement.autocapitalize | h.autocapitalize = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
 HTMLElement#setAutocorrect(boolean) | HTMLElement.autocorrect | h.autocorrect = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setContentEditable(String) | HTMLElement.contentEditable | h.contentEditable = v | 次の読み出しが書いた値を返す | ContentEditableContractTest | -
 HTMLElement#setAutofocus(boolean) | HTMLElement.autofocus | h.autofocus = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
 HTMLElement#setDir(String) | HTMLElement.dir | h.dir = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
 HTMLElement#setEnterKeyHint(String) | HTMLElement.enterKeyHint | h.enterKeyHint = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
@@ -446,6 +449,7 @@ HTMLVideoElement | interface HTMLVideoElement : HTMLMediaElement | x instanceof 
 InputEvent | interface InputEvent : UIEvent | x instanceof InputEvent | Java の型が IDL の上位の型・mixin を実装する | ImeCompositionTest | -
 InputEvent#getData() | InputEvent.data | event.data | → DOMString | ImeCompositionTest | -
 InputEvent#getInputType() | InputEvent.inputType | event.inputType | → DOMString | UiEventFieldsTest | -
+InputEvent#getTargetRanges() | InputEvent.getTargetRanges() | event.getTargetRanges() | → sequence<StaticRange> | ContentEditableContractTest | sequence・FrozenArray は変更できない List
 InputEvent#isComposing() | InputEvent.isComposing | event.isComposing | → boolean | UiEventFieldsTest | -
 IntersectionObserver | interface IntersectionObserver | x instanceof IntersectionObserver | Java の型がある | MovedMemberHomesTest | -
 IntersectionObserver#disconnect() | IntersectionObserver.disconnect() | intersectionObserver.disconnect() | → undefined | CssomViewTest | -
@@ -606,7 +610,14 @@ PointerEvent#getPointerType() | PointerEvent.pointerType | event.pointerType | �
 PointerEvent#getPressure() | PointerEvent.pressure | event.pressure | → float | UiEventFieldsTest | -
 PointerEvent#getWidth() | PointerEvent.width | event.width | → double | UiEventFieldsTest | -
 PointerEvent#isPrimary() | PointerEvent.primary | event.primary | → boolean | UiEventFieldsTest | -
-Range | interface Range | x instanceof Range | Java の型がある | FragmentInsertTest | -
+AbstractRange | interface AbstractRange | x instanceof AbstractRange | Java の型がある | ContentEditableContractTest | -
+AbstractRange#getEndContainer() | AbstractRange.endContainer | range.endContainer | → Node | RangeSelectionTest | -
+AbstractRange#getEndOffset() | AbstractRange.endOffset | range.endOffset | → long | FragmentInsertTest | -
+AbstractRange#getStartContainer() | AbstractRange.startContainer | range.startContainer | → Node | FragmentInsertTest | -
+AbstractRange#getStartOffset() | AbstractRange.startOffset | range.startOffset | → long | FragmentInsertTest | -
+AbstractRange#isCollapsed() | AbstractRange.collapsed | range.collapsed | → boolean | RangeSelectionTest | -
+Range | interface Range : AbstractRange | x instanceof Range | Java の型が IDL の上位の型・mixin を実装する | FragmentInsertTest | -
+StaticRange | interface StaticRange : AbstractRange | x instanceof StaticRange | Java の型が IDL の上位の型・mixin を実装する | ContentEditableContractTest | -
 Range#END_TO_END | Range.END_TO_END | Range.END_TO_END | = 2 | IdlConstantsTest | -
 Range#END_TO_START | Range.END_TO_START | Range.END_TO_START | = 3 | IdlConstantsTest | -
 Range#START_TO_END | Range.START_TO_END | Range.START_TO_END | = 1 | IdlConstantsTest | -
@@ -621,13 +632,8 @@ Range#deleteContents() | Range.deleteContents() | range.deleteContents() | → u
 Range#detach() | Range.detach() | range.detach() | → undefined | DomMemberCoverageTest | -
 Range#extractContents() | Range.extractContents() | range.extractContents() | → DocumentFragment | RangeSelectionTest | -
 Range#getCommonAncestorContainer() | Range.commonAncestorContainer | range.commonAncestorContainer | → Node | RangeSelectionTest | -
-Range#getEndContainer() | Range.endContainer | range.endContainer | → Node | RangeSelectionTest | -
-Range#getEndOffset() | Range.endOffset | range.endOffset | → long | FragmentInsertTest | -
-Range#getStartContainer() | Range.startContainer | range.startContainer | → Node | FragmentInsertTest | -
-Range#getStartOffset() | Range.startOffset | range.startOffset | → long | FragmentInsertTest | -
 Range#insertNode(Node) | Range.insertNode() | range.insertNode(node) | → undefined | RangeSelectionTest | -
 Range#intersectsNode(Node) | Range.intersectsNode() | range.intersectsNode(node) | → boolean | RangeSelectionTest | -
-Range#isCollapsed() | Range.collapsed | range.collapsed | → boolean | RangeSelectionTest | -
 Range#isPointInRange(Node,int) | Range.isPointInRange() | range.isPointInRange(node, n) | → boolean | RangeSelectionTest | -
 Range#selectNode(Node) | Range.selectNode() | range.selectNode(node) | → undefined | RangeSelectionTest | -
 Range#selectNodeContents(Node) | Range.selectNodeContents() | range.selectNodeContents(node) | → undefined | RangeSelectionTest | -

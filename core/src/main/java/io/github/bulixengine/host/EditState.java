@@ -5,24 +5,28 @@ import java.util.Objects;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * フォーカスのあるテキスト欄の編集の状態（{@link ViewInput#edit}）。位置は欄の値の UTF-16 の単位（DOM の {@code selectionStart}・
- * {@code selectionEnd} と同じ）。
+ * フォーカスのある編集対象（テキスト欄・{@code contenteditable} の編集の根）の編集の状態（{@link ViewInput#edit}）。
+ * 位置は欄の値（編集の根では根の中の平文）の UTF-16 の単位（DOM の {@code selectionStart}・{@code selectionEnd} と同じ）。
  *
- * @param element           欄
+ * @param element           欄または編集の根
  * @param selectionStart    選択の始め（選択が無ければキャレットの位置）
  * @param selectionEnd      選択の終わり
  * @param backward          選択の向きが後ろ向き（キャレットが始めの側。DOM の {@code selectionDirection} の {@code "backward"}）
  * @param composition       IME の未確定の文字列（変換中でなければ空）
  * @param compositionCursor 未確定の文字列の中のカーソル
  * @param caret             キャレット（変換中は未確定の文字列の始め）の矩形。描いたフレームの座標（CSS px）で、IME の候補窓をここへ置く
+ * @param textBefore        選択の前の周辺の平文（IME の surrounding text 用。上限あり）
+ * @param textAfter         選択の後の周辺の平文（IME の surrounding text 用。上限あり）
  */
 @ApiStatus.AvailableSince("1.0")
 public record EditState(ElementHandle element, int selectionStart, int selectionEnd, boolean backward, String composition,
-        int compositionCursor, DOMRect caret) {
+        int compositionCursor, DOMRect caret, String textBefore, String textAfter) {
     public EditState {
         Objects.requireNonNull(element, "element");
         Objects.requireNonNull(composition, "composition");
         Objects.requireNonNull(caret, "caret");
+        Objects.requireNonNull(textBefore, "textBefore");
+        Objects.requireNonNull(textAfter, "textAfter");
         if (selectionStart < 0 || selectionEnd < selectionStart) throw new IllegalArgumentException("bad selection " + selectionStart + ".." + selectionEnd);
     }
 

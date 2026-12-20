@@ -193,7 +193,11 @@ final class ViewFrameSnapshot implements FrameSnapshot {
         List<SceneLocation> path = SceneQuery.pathTo(scene(), trees(), number, node);
         for (int i = path.size() - 1; i >= 0; i--) {
             k = kindOf(path.get(i).layer());
-            if (k != null) return k;
+            if (k != null) {
+                if (k == HitResult.Interaction.EDIT && isContentEditableFalse(path.get(i).layer())) continue;
+                return k;
+            }
+            if (isContentEditableFalse(path.get(i).layer())) return HitResult.Interaction.NONE;
         }
         return HitResult.Interaction.NONE;
     }
@@ -201,13 +205,25 @@ final class ViewFrameSnapshot implements FrameSnapshot {
     /** 要素の層の種類の対話（押せる・編集できる。ほかは null）。 */
     private static HitResult.Interaction kindOf(SceneLayer l) {
         if (!elementLayer(l) || l.def == null) return null;
-        if (l.def.textEntry()) return HitResult.Interaction.EDIT;
+        if (l.def.textEntry() || isContentEditableOn(l)) return HitResult.Interaction.EDIT;
         ElementRole r = l.def.role();
         if (l.def.formControl() || r == ElementRole.LINK || r == ElementRole.BUTTON || r == ElementRole.SELECT || r == ElementRole.SUMMARY
                 || r == ElementRole.LABEL) {
             return HitResult.Interaction.ACTIVATE;
         }
         return null;
+    }
+
+    private static boolean isContentEditableOn(SceneLayer l) {
+        String ce = l.values().attr("contenteditable");
+        if (ce == null) return false;
+        String lower = ce.toLowerCase(java.util.Locale.ROOT);
+        return lower.isEmpty() || lower.equals("true") || lower.equals("plaintext-only");
+    }
+
+    private static boolean isContentEditableFalse(SceneLayer l) {
+        String ce = l.values().attr("contenteditable");
+        return ce != null && ce.equalsIgnoreCase("false");
     }
 
     /** ビューポートのスクロールの的（文書の根の要素。CSSOM View の {@code scrollingElement}）。 */

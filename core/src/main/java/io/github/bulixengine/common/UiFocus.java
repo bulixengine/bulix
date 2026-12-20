@@ -64,7 +64,8 @@ public final class UiFocus {
     }
 
     private static boolean isNaturallyFocusable(HtmlNode node) {
-        return node.definition().naturallyFocusable(node.hasAttribute("href"));
+        return node.definition().naturallyFocusable(node.hasAttribute("href"))
+                || io.github.bulixengine.core.dom.node.EditableDom.isEditingHost(node);
     }
 
     /** {@code Tab} で巡る順の候補。箱の無い（{@code display:none}）要素・無効・{@code hidden}・負の {@code tabindex} は含めない。 */

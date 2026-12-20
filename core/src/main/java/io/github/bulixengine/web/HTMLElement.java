@@ -129,6 +129,17 @@ public interface HTMLElement extends Element {
 
     void setNonce(String nonce);
 
+    // ---- 編集可能性（HTML §6.6。M6f-3E） ----
+
+    /** 編集モード（{@code contentEditable}: {@code "true"} / {@code "false"} / {@code "plaintext-only"} / {@code "inherit"}）。 */
+    String getContentEditable();
+
+    /** 編集モードを設定する（不正な値は {@code SyntaxError} の {@link DOMException}）。 */
+    void setContentEditable(String contentEditable);
+
+    /** 継承を含めて編集できる状態か（{@code isContentEditable}）。 */
+    boolean isContentEditable();
+
     /** 描画に沿った文字列（{@code innerText}）。描かれていなければ {@code textContent}。 */
     String getInnerText();
 

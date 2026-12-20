@@ -101,6 +101,8 @@ web.HTMLOutputElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLOutputEle
 web.HTMLStyleElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLStyleElement（media・disabled・sheet。挿入・削除・中身の変更を次のフレームで当てる） | GlobalAttributeBehaviorTest
 web.HTMLLinkElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLLinkElement（href・rel・media・disabled・sheet。rel=stylesheet の中身はビューの資源の解決で読む） | GlobalAttributeBehaviorTest
 web.HTMLDialogElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLDialogElement（open・returnValue・show・showModal・close） | GlobalAttributeBehaviorTest
+web.AbstractRange | web | M6f-3E | 済み（M6f-3E）: web の AbstractRange（interface AbstractRange。Range と StaticRange の共通の型） | ContentEditableContractTest
+web.StaticRange | web | M6f-3E | 済み（M6f-3E）: web の StaticRange（interface StaticRange : AbstractRange。beforeinput の getTargetRanges） | ContentEditableContractTest
 web.StyleSheetList | web | M6f-3D | 済み（M6f-3D）: web の StyleSheetList（document.styleSheets の生きた一覧。length・item。文書ごとに同じ一覧） | GlobalAttributeBehaviorTest
 web.HTMLSelectElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLSelectElement（interface HTMLSelectElement : HTMLElement） | WebTypeHierarchyTest
 web.HTMLTextAreaElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLTextAreaElement（interface HTMLTextAreaElement : HTMLElement） | WebTypeHierarchyTest

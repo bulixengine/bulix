@@ -18,35 +18,28 @@ import java.util.Objects;
  */
 record InputFacts(long document, String focusedId, HtmlNode focused, int focusedNumber, boolean focusVisible, boolean textEntry,
         HtmlNode held, int heldNumber, int selectionStart, int selectionEnd, boolean backward, String composition, int compositionCursor,
-        float[] caret, TextInputHints hints, io.github.bulixengine.host.Tooltip tooltip) {
+        float[] caret, String textBefore, String textAfter, TextInputHints hints, io.github.bulixengine.host.Tooltip tooltip) {
 
-    static final InputFacts NONE = new InputFacts(0, "", null, 0, false, false, null, 0, 0, 0, false, "", 0, null, TextInputHints.DEFAULT, null);
+    static final InputFacts NONE = new InputFacts(0, "", null, 0, false, false, null, 0, 0, 0, false, "", 0, null, "", "", TextInputHints.DEFAULT, null);
 
     /** 論理の側の今の値（論理の側だけ）。 */
     static InputFacts of(EngineView ui, InputRouter router) {
         HtmlNode f = ui.interactionState().focusedNode();
         HtmlNode held = router.heldNode();
         HtmlNode field = router.focusedTextField();
-        float[] caret = field != null ? router.imeCursorRect() : null;
-        int start = 0, end = 0, cursor = 0;
-        boolean backward = false;
-        String composition = "";
-        if (field != null && caret != null) {
-            TextEditing.State s = router.editState(field);
-            start = Math.min(s.caret, s.anchor);
-            end = Math.max(s.caret, s.anchor);
-            backward = s.caret < s.anchor;
-            if (s.isComposing() && s.compositionText != null) {
-                composition = s.compositionText;
-                cursor = Math.max(0, Math.min(s.compositionCursor, composition.length()));
-            }
-        } else {
-            caret = null;
-        }
+        TextEditController.EditSnapshot snap = field != null ? router.editSnapshot(field) : null;
+        float[] caret = snap != null ? snap.caret() : null;
+        int start = snap != null ? snap.selectionStart() : 0;
+        int end = snap != null ? snap.selectionEnd() : 0;
+        boolean backward = snap != null && snap.backward();
+        String composition = snap != null ? snap.composition() : "";
+        int cursor = snap != null ? snap.compositionCursor() : 0;
+        String textBefore = snap != null ? snap.textBefore() : "";
+        String textAfter = snap != null ? snap.textAfter() : "";
         return new InputFacts(ui.documentGeneration(), f != null ? f.key() : "", f, number(f),
                 f != null && ui.interactionState().getOrCreate(f).isFocusVisible(), field != null && field == f,
                 held != null && held.isConnected() ? held : null, held != null && held.isConnected() ? number(held) : 0,
-                start, end, backward, composition, cursor, caret, hints(f), tooltip(router.tooltips()));
+                start, end, backward, composition, cursor, caret, textBefore, textAfter, hints(f), tooltip(router.tooltips()));
     }
 
     private static io.github.bulixengine.host.Tooltip tooltip(Tooltips t) {
@@ -70,6 +63,7 @@ record InputFacts(long document, String focusedId, HtmlNode focused, int focused
                 && textEntry == o.textEntry && held == o.held && heldNumber == o.heldNumber && selectionStart == o.selectionStart
                 && selectionEnd == o.selectionEnd && backward == o.backward && compositionCursor == o.compositionCursor
                 && Objects.equals(focusedId, o.focusedId) && composition.equals(o.composition) && Arrays.equals(caret, o.caret)
+                && textBefore.equals(o.textBefore) && textAfter.equals(o.textAfter)
                 && hints.equals(o.hints) && Objects.equals(tooltip, o.tooltip);
     }
 }

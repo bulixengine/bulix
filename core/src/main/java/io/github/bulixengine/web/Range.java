@@ -10,22 +10,12 @@ import org.jetbrains.annotations.ApiStatus;
  * {@link Document#createRange()} で作る。
  */
 @ApiStatus.AvailableSince("1.0")
-public interface Range {
+public interface Range extends AbstractRange {
 
     short START_TO_START = 0;
     short START_TO_END = 1;
     short END_TO_END = 2;
     short END_TO_START = 3;
-
-    Node getStartContainer();
-
-    int getStartOffset();
-
-    Node getEndContainer();
-
-    int getEndOffset();
-
-    boolean isCollapsed();
 
     Node getCommonAncestorContainer();
 

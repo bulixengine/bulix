@@ -1,5 +1,6 @@
 package io.github.bulixengine.web;
 
+import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -13,4 +14,7 @@ public interface InputEvent extends UIEvent {
     boolean isComposing();
 
     String getInputType();
+
+    /** 編集の対象の範囲（{@code beforeinput} のみ。{@code input} や対象外の入力では空）。 */
+    List<StaticRange> getTargetRanges();
 }

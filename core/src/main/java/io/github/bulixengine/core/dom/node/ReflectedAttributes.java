@@ -81,6 +81,12 @@ interface ReflectedAttributes extends HTMLElement {
 
     @Override default void setNonce(String nonce) { GlobalAttributes.setString(self(), "nonce", nonce); }
 
+    @Override default String getContentEditable() { return EditableDom.contentEditable(self()); }
+
+    @Override default void setContentEditable(String value) { EditableDom.setContentEditable(self(), value); }
+
+    @Override default boolean isContentEditable() { return EditableDom.isContentEditable(self()); }
+
     @Override default String getInnerText() { return RenderedText.innerText(self()); }
 
     @Override default void setInnerText(String text) { RenderedText.setInnerText(self(), text); }

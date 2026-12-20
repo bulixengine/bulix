@@ -428,16 +428,8 @@ public final class SelectorMatcher {
         if (editableControl) {
             return !node.hasAttribute("readonly") && !node.hasAttribute("disabled");
         }
-        // contenteditable は編集ホストとその子孫
-        for (HtmlNode cur = node; cur != null; cur = cur.parent()) {
-            String value = cur.getAttribute("contenteditable");
-            if (value != null) {
-                String v = value.trim().toLowerCase(Locale.ROOT);
-                if (v.isEmpty() || v.equals("true") || v.equals("plaintext-only")) return true;
-                if (v.equals("false")) return false;
-            }
-        }
-        return false;
+        // contenteditable は編集ホストとその子孫（false の島は除く。M6f-3E）
+        return io.github.bulixengine.core.dom.node.EditableDom.isContentEditable(node);
     }
 
     /**
