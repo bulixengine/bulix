@@ -302,7 +302,9 @@ public final class WptTierRun {
         private final boolean webFonts;
 
         Resources(Path root) {
-            this(root, withAhem(root.toAbsolutePath().normalize(), SystemFonts.system()), io.github.bulixengine.core.EngineContext.current(), true);
+            // 文書の既定の言語は英語（WPT の走らせ手と同じ環境。M6f-3H で要素の言語が書体の候補と locl へ届くようになり、日本語の Windows では
+            // lang の無い文書だけが日本語の字形になって lang="en" の参照と食い違った）
+            this(root, withAhem(root.toAbsolutePath().normalize(), SystemFonts.system().withLocale(Locale.ENGLISH)), io.github.bulixengine.core.EngineContext.current(), true);
             io.github.bulixengine.core.EngineContext.current().updateHost(h -> h.withFontFaceRules(css -> FontFaceRules.extractAndRegister(css, null)));
         }
 
