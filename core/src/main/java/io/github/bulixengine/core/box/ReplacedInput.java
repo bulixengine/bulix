@@ -47,9 +47,12 @@ import java.util.List;
  * @param orientation ラスタの画像のファイルが持つ向き（EXIF の値 1〜8。{@code ExifOrientation}。他は 1）。{@link #width}・{@link #height} は
  *                 保存された向きの寸法で、{@code image-orientation: from-image} の要素はレイアウトが 5〜8 の向きで幅と高さを入れ替える
  *                 （{@link #naturalWidth}。向きの指定は継承されるので、写しには入れない。M9-3B ②）
+ * @param fills    ホストの場面の要素の幅が auto なら包含ブロックの幅いっぱいに広がるか（{@link #width} は最小の幅。拡張の固有の大きさ
+ *                 {@code HostSize#fillsWidth}。M6f-5C）。他は偽
  */
 public record ReplacedInput(ElementDefinition def, int size, float width, float height, float ratio, boolean pending, List<String> labels,
-                            String source, double density, boolean gif, SvgImage svg, boolean poster, int orientation) {
+                            String source, double density, boolean gif, SvgImage svg, boolean poster, int orientation,
+                            boolean fills) {
 
     /** 要素の {@code image-orientation} が向きに従う（{@code from-image}）とき、ファイルの向きで幅と高さが入れ替わるか。 */
     public boolean turned(io.github.bulixengine.core.css.Style style) {
@@ -171,6 +174,14 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
                 }
             }
         }
+        boolean fills = false;
+        if (kind == ReplacedContent.HOST_SCENE) { // 場面の固有の大きさは拡張が属性から決める（箱を作るときに 1 度だけ。属性が変われば作り直す。M6f-5C）
+            io.github.bulixengine.core.dom.element.HostSize hs = def.host().sceneSize(java.util.Collections.unmodifiableMap(n.attributesCopy()));
+            w = hs.width();
+            h = hs.height();
+            ratio = hs.ratio();
+            fills = hs.fillsWidth();
+        }
         boolean gif = kind == ReplacedContent.IMAGE && isRemoteGif(source);
         List<String> labels = List.of();
         if (kind == ReplacedContent.SELECT) {
@@ -184,8 +195,8 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             }
             labels = List.copyOf(out);
         }
-        if (kind != ReplacedContent.SVG && svg == null && w > 0 && h > 0) ratio = w / h; // canvas・ラスタの画像は大きさの比
-        return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, svg, poster, orientation);
+        if (kind != ReplacedContent.SVG && kind != ReplacedContent.HOST_SCENE && svg == null && w > 0 && h > 0) ratio = w / h; // canvas・ラスタの画像は大きさの比
+        return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, svg, poster, orientation, fills);
     }
 
     /**

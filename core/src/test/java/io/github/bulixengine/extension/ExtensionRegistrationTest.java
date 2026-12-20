@@ -179,6 +179,14 @@ class ExtensionRegistrationTest {
                         "両方の提供元を示す: " + e.getMessage());
                 assertEquals(List.of(), engine.views(), "ビューを作らない（半端な登録を残さない）");
             }
+            // 公式の 3D 拡張の <scene-3d> も同じ規則で重なる（M6f-5C。標準の要素でなくなったので、拡張なしのビューでは定義できる）
+            Extension scene = ctx -> ctx.elements().define("scene-3d").register();
+            IllegalStateException clash = assertThrows(IllegalStateException.class,
+                    () -> engine.createView().size(20, 20).extension(io.github.bulixengine.host.OfficialExtensions.scene3d()).extension(scene).build());
+            assertTrue(clash.getMessage().contains("Scene3DExtension") && clash.getMessage().contains(scene.getClass().getName()), clash.getMessage());
+            try (View own = engine.createView().size(20, 20).extension(scene).build()) {
+                assertEquals(1, own.extensions().installed().size());
+            }
             RuntimeException boom = new RuntimeException("boom");
             Extension failing = ctx -> {
                 ctx.elements().define("x-half").register();
@@ -204,7 +212,6 @@ class ExtensionRegistrationTest {
                 ctx -> ctx.elements().define("X-Up"),                    // 大文字
                 ctx -> ctx.elements().define("1-x"),                     // 小文字で始まらない
                 ctx -> ctx.elements().define("font-face"),               // 予約された名前
-                ctx -> ctx.elements().define("scene-3d"),                // エンジンの標準の要素
                 ctx -> ctx.behaviors().register("title", e -> new ElementBehavior() {}), // data- でない（標準の属性の意味を変えない）
                 ctx -> ctx.behaviors().register("data-", e -> new ElementBehavior() {}),
                 ctx -> ctx.services().provide((Class) Integer.class, "not an integer"));

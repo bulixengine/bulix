@@ -47,6 +47,7 @@ class Scene3DModeAIntegrationTest {
     private static int[] renderViaGpuOffscreen(String html, int width, int height) {
         AtomicReference<int[]> outPixels = new AtomicReference<>();
         View.Builder builder = BulixEngine.html(html)
+                .extension(io.github.bulixengine.host.OfficialExtensions.scene3d())
                 .size(width, height)
                 .target(BulixEngine.Target.GPU).gpu(io.github.bulixengine.api.GpuApi.GL)
                 .clearColor(0xFF05070A)
@@ -137,6 +138,7 @@ class Scene3DModeAIntegrationTest {
                 """;
         AtomicReference<int[]> swPixels = new AtomicReference<>();
         try (View sw = BulixEngine.html(html)
+                .extension(io.github.bulixengine.host.OfficialExtensions.scene3d())
                 .size(120, 120)
                 .target(BulixEngine.Target.SOFTWARE)
                 .clearColor(0xFF112233)

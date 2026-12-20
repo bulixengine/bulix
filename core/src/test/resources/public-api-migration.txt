@@ -1,7 +1,7 @@
 # 公開 API の公開範囲と移行先の台帳（計画書 PUBLIC_API_DESIGN の M6f-1。PublicApiMigrationTest が検査する）。
 # 形式: 型（io.github.bulixengine. を除く。入れ子は $）または 型#メンバー | 面 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
 # - 公開の最上位の型は全て行を持つ（未分類 0）。入れ子の型とメンバーは外側の行に従い、移す先が違うものだけ行を足す。
-# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-4 は 4A〈フレームの写しと分離した駆動〉・4B〈入力と編集の状態・フレームの要求〉・4C〈診断と GPU の装置の共有〉に、M6f-5 は 5A〈拡張の登録と寿命〉・5B〈独自構文と資源の解決〉・5C〈採寸と描画・公式の 3D 拡張〉に分けた。M6f-2・M6f-3A・M6f-3C・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
+# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-4 は 4A〈フレームの写しと分離した駆動〉・4B〈入力と編集の状態・フレームの要求〉・4C〈診断と GPU の装置の共有〉に、M6f-5 は 5A〈拡張の登録と寿命〉・5B〈独自構文と資源の解決〉・5C〈採寸と描画・公式の 3D 拡張〉に分けた。M6f-2・M6f-3A・M6f-3C・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B・M6f-5C は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
 # - 利用例の試験は、コンパイルしたクラスがその型（メンバーの行ならそのメンバー）を参照する試験。段で型を移すときはこの試験も移す。
 # - 実装を動かすだけで行や面を変えない。型を面のパッケージへ移したら行の鍵を新しい名前にし、旧い入口は同じ段で消す。
 host.BulixEngine | host | M6f-2 | 済み（M6f-2）: host の BulixEngine。builder() の作業スレッド・総予算・動画の復号の口をエンジンが持ち、createView() でビューを作る。html(html).build() はビューを閉じると専用のエンジンも閉じる。GPU のビューはエンジンが持つ 1 つの装置を分け合い、エンジンは子のビューを閉じた後に装置を壊す（M6f-4C） | ViewOwnershipTest
@@ -95,11 +95,10 @@ web.ValidityState | web | M6f-3A | 済み（M6f-3A）: web の ValidityState（i
 web.WheelEvent | web | M6f-3A | 済み（M6f-3A）: web の WheelEvent（interface WheelEvent : MouseEvent） | WebTypeHierarchyTest
 web.Window | web | M6f-3A | 済み（M6f-3A）: web の Window（Window extends EventTarget）。文書ごとに 1 つ。タイマー・rAF・ビューポート・スクロール・matchMedia・getComputedStyle と、IDL のコンストラクターの口 newEvent・newCustomEvent・newAbortController・newMutationObserver・newResizeObserver・newIntersectionObserver・newCSSStyleSheet を持つ。View の document()・dom()・タイマー・rAF・scrollToAnchor と WebDocument は消した | ConstructedStyleSheetTest
 host.View | host | M6f-2 | 済み（M6f-2）: host の View（旧 WebViewSurface。寸法・DPR・入力・描画先・時計・資源の解決を持ち、論理の実行列 1 本と post(window -> …)・文書の世代・スレッドの条件を持つ。拡張の実体は M6f-5A の extensions()〈入れた拡張とホストの値〉、解析の前の変換は M6f-5B の load(source, transform)） | ViewOwnershipTest
-host.View#scene3d | extension | M6f-5C | 公式の 3D 拡張のサービス（view.extensions().require）。Surface の scene3d() は消す | Scene3DControllerTest
 extension.Extension | extension | M6f-5A | 済み（M6f-5A）: extension の拡張（旧 api.spi.ElementProvider の後継。View.Builder#extension・BulixEngine.Builder#extension で明示して入れ、1 つのビューにつき 1 回 install する。クラスパスにあるだけでは効かない。ElementProvider → ApiSpiBridge → HostElementProvider の自動の登録は消した） | ExtensionRegistrationTest
 extension.ExtensionContext | extension | M6f-5A | 済み（M6f-5A）: extension の登録の口（elements・behaviors・styles・services。install の後に使うと IllegalStateException。M6f-5B で資源の解決口 resources） | ExtensionRegistrationTest
 extension.ElementDefinitions | extension | M6f-5A | 済み（M6f-5A）: extension の独自要素の定義の口（define。HTML の valid custom element name・予約名・エンジンの標準の要素を断る） | ExtensionRegistrationTest
-extension.ElementSpec | extension | M6f-5A | 済み（M6f-5A）: extension の独自要素の定義（expand・image・behavior・register。旧 api.spi.ReplacedKind の IMAGE_LIKE は image。採寸 intrinsicSize と描画 renderer は M6f-5C） | ExtensionRegistrationTest
+extension.ElementSpec | extension | M6f-5A | 済み（M6f-5A）: extension の独自要素の定義（expand・image・behavior・register。旧 api.spi.ReplacedKind の IMAGE_LIKE は image。採寸 intrinsicSize と描画 renderer は M6f-5C で足した。expand・image と採寸・描画は組み合わせない） | ExtensionRegistrationTest
 extension.ElementTemplate | extension | M6f-5A | 済み（M6f-5A）: extension の独自要素の展開（旧 api.spi.TagTemplate。値を埋めるときは escape） | ExtensionRegistrationTest
 extension.ImageReference | extension | M6f-5A | 済み（M6f-5A）: extension の画像として描く独自要素の参照先（旧 api.spi.ElementPainter#resolveSrc。参照先はビューの画像の解決へ渡す） | ExtensionRegistrationTest
 extension.ElementBehavior | extension | M6f-5A | 済み（M6f-5A）: extension の要素の振る舞い（接続・見張る属性の変更・切断。論理の側のマイクロタスクの checkpoint に起きた順で届き、文書の終わりに切断する） | ElementBehaviorLifecycleTest
@@ -109,6 +108,12 @@ extension.ExtensionStyles | extension | M6f-5A | 済み（M6f-5A）: extension �
 extension.ExtensionServices | extension | M6f-5A | 済み（M6f-5A）: extension のホストの値（provide。同じ型の重なりは IllegalStateException） | ExtensionRegistrationTest
 host.ViewExtensions | host | M6f-5A | 済み（M6f-5A）: host のビューの拡張の読み口（view.extensions() の find・require・installed。他のビューの値は見えない） | ExtensionRegistrationTest
 extension.ExtensionResources | extension | M6f-5B | 済み（M6f-5B）: extension の独自のスキームの資源の解決口（register(scheme, ImageSource)。<img>・CSS の url()・画像の独自要素・Markdown の画像が同じ口を通り、登録したスキームは他へ回さない。標準のスキームは登録できず、重なりは両方の提供元を示す） | ExtensionResourcesTest
+extension.IntrinsicSize | extension | M6f-5C | 済み（M6f-5C）: extension の独自の置換要素の固有の大きさ（幅・高さ・比・包含ブロックの幅いっぱいか。of・fillingWidth） | ElementRendererTest
+extension.IntrinsicSizer | extension | M6f-5C | 済み（M6f-5C）: extension の採寸（属性から箱を作るときに 1 度。配置の途中では呼ばない。null は canvas と同じ 300 x 150） | ElementRendererTest
+extension.ElementRenderer | extension | M6f-5C | 済み（M6f-5C）: extension の描き手（描画の側で描くたびに呼ぶ。画素は内容の箱へ貼り、角の丸み・変形・不透明度・切り抜きはエンジンが合わせる。旧 CustomElementPainter の場面の描画） | ElementRendererTest
+extension.HostDrawSlot | extension | M6f-5C | 済み（M6f-5C）: extension の描く枠（内容の箱の CSS px・求める画素・版・属性の写し。版は属性の変化と invalidate().paint で進む） | ElementRendererTest
+extension.HostDrawing | extension | M6f-5C | 済み（M6f-5C）: extension の描いた中身（pixels〈SurfaceImage〉・texture〈GPU のハンドル。GPU の描画先だけ〉） | ElementRendererTest
+host.OfficialExtensions | host | M6f-5C | 済み（M6f-5C）: host の公式の拡張の入口（scene3d()。<scene-3d> の定義と Scene3D のサービス。標準の要素から外した） | Scene3DControllerTest
 host.DocumentTransform | host | M6f-5B | 済み（M6f-5B）: host の解析の前の変換（view.load(source, transform) だけが掛ける。公式の Markdown は markdown()〈起動用の橋 EnginePlatform#markdownToHtml〉。通常の load・innerHTML は Markdown・<include>・独自の空要素・属性の別名を解かない。失敗したら今の文書を保つ） | DocumentTransformTest
 host.View#frame | host | M6f-4A | 済み（M6f-4A）: host の view.frame(nowMs, force)（論理の側の stepLogic と確定したフレームの render を続けて行う簡易の入口。分離した駆動と同じ経路） | FrameSnapshotTest
 host.View#pixels | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（描画の側。最後に描いた画素） | SurfaceResourcesTest
@@ -131,8 +136,9 @@ host.InputResult | host | M6f-4B | 済み（M6f-4B）: host の入力の結果�
 host.FocusInfo | host | M6f-4B | 済み（M6f-4B）: host のフォーカスの答え（作者の id でなくハンドル。:focus-visible とテキスト欄か） | ViewInputTest
 host.EditState | host | M6f-4B | 済み（M6f-4B）: host のテキスト欄の編集の状態（UTF-16 の選択の範囲と向き・変換中の文字列・キャレットの矩形） | ImeCompositionTest
 host.Invalidation | host | M6f-4B | 済み（M6f-4B）: host の外の入力の変化の知らせ | ViewInputTest
-api.scene3d.Hit3DResult | extension | M6f-5C | 公式の 3D 拡張の値型（StandardElements の 3D の登録と一緒に拡張へ移す） | Scene3DControllerTest
-api.scene3d.Scene3DController | extension | M6f-5C | 公式の 3D 拡張のサービス（view.extensions().require） | Scene3DControllerTest
+extension.scene3d.Hit3DResult | extension | M6f-5C | 済み（M6f-5C）: 公式の 3D 拡張の当たりの値（旧 api.scene3d.Hit3DResult） | Scene3DControllerTest
+extension.scene3d.Scene3DController | extension | M6f-5C | 済み（M6f-5C）: 公式の 3D 拡張の 1 つの <scene-3d> の操作（旧 api.scene3d.Scene3DController。旧 View#scene3d(id) は view.extensions().require(Scene3D.class).controller(id)） | Scene3DControllerTest
+extension.scene3d.Scene3D | extension | M6f-5C | 済み（M6f-5C）: 公式の 3D 拡張のサービス（controller(id)。拡張を入れたビューだけが持つ） | Scene3DControllerTest
 api.spi.VideoDecoder | platform | M6f-7 | platform の動画の復号の契約（装置の実装者向け。版を個別に管理） | VideoDecoderBridgeTest
 api.spi.VideoStream | platform | M6f-7 | platform の動画の復号の契約 | VideoDecoderBridgeTest
 testing.InputScript | testing | M6f-4B | 済み（M6f-4B）: testing の入力の台本（host の view.input() の上に組み直す） | UiDiffTest

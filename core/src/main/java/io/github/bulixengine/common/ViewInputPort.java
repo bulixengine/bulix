@@ -37,8 +37,12 @@ final class ViewInputPort implements ViewInput, Invalidation {
     private final EngineContext context;
     private final AtomicBoolean closed;
 
-    ViewInputPort(StandaloneHost view, Object handles, EngineContext context, AtomicBoolean closed) {
+    /** このビューの拡張の描き手の版（{@link #paint} が進める。M6f-5C）。 */
+    private final ExtensionRenderers renderers;
+
+    ViewInputPort(StandaloneHost view, Object handles, EngineContext context, AtomicBoolean closed, ExtensionRenderers renderers) {
         this.view = view;
+        this.renderers = renderers;
         this.handles = handles;
         this.context = context;
         this.closed = closed;
@@ -134,7 +138,10 @@ final class ViewInputPort implements ViewInput, Invalidation {
     public void paint(ElementHandle element) {
         mine(element);
         offer(() -> view.post(() -> {
-            if (live(element) != null) view.repaint();
+            HtmlNode n = live(element);
+            if (n == null) return;
+            renderers.bump(n.nodeId()); // 拡張の描き手の内容の版を進める（M6f-5C）
+            view.repaint();
         }));
     }
 

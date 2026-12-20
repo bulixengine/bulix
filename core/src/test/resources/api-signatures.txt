@@ -29,41 +29,6 @@ public static final record api.HostGpu$Vulkan implements api.HostGpu
     public long api.HostGpu$Vulkan.instance()
     public long api.HostGpu$Vulkan.physicalDevice()
     public long api.HostGpu$Vulkan.queue()
-public final record api.scene3d.Hit3DResult
-    public double api.scene3d.Hit3DResult.baryU()
-    public double api.scene3d.Hit3DResult.baryV()
-    public double api.scene3d.Hit3DResult.distance()
-    public double api.scene3d.Hit3DResult.x()
-    public double api.scene3d.Hit3DResult.y()
-    public double api.scene3d.Hit3DResult.z()
-    public final boolean api.scene3d.Hit3DResult.equals(java.lang.Object)
-    public final int api.scene3d.Hit3DResult.hashCode()
-    public final java.lang.String api.scene3d.Hit3DResult.toString()
-    public int api.scene3d.Hit3DResult.entityTag()
-    public int api.scene3d.Hit3DResult.nodeId()
-    public api.scene3d.Hit3DResult(int,int,double,double,double,double,double,double)
-public abstract interface api.scene3d.Scene3DController
-    public abstract boolean api.scene3d.Scene3DController.addPointLight(double,double,double,int,double,double)
-    public abstract boolean api.scene3d.Scene3DController.addSpotLight(double,double,double,double,double,double,int,double,double,double,double)
-    public abstract int api.scene3d.Scene3DController.addBox(double,double,double,int)
-    public abstract int api.scene3d.Scene3DController.addSphere(double,int)
-    public abstract int[] api.scene3d.Scene3DController.loadGltf(byte[])
-    public abstract java.lang.String api.scene3d.Scene3DController.elementId()
-    public abstract java.util.Optional<api.scene3d.Hit3DResult> api.scene3d.Scene3DController.pick(double,double)
-    public abstract java.util.Optional<api.scene3d.Hit3DResult> api.scene3d.Scene3DController.raycast(double,double)
-    public abstract void api.scene3d.Scene3DController.clearExtraLights()
-    public abstract void api.scene3d.Scene3DController.orbit(double,double)
-    public abstract void api.scene3d.Scene3DController.removeNode(int)
-    public abstract void api.scene3d.Scene3DController.setAmbientLight(int,double)
-    public abstract void api.scene3d.Scene3DController.setBackground(int)
-    public abstract void api.scene3d.Scene3DController.setBloom(boolean,double,double,double)
-    public abstract void api.scene3d.Scene3DController.setCamera(double,double,double,double,double,double,double)
-    public abstract void api.scene3d.Scene3DController.setDirectionalLight(double,double,double,int,double)
-    public abstract void api.scene3d.Scene3DController.setPosition(int,double,double,double)
-    public abstract void api.scene3d.Scene3DController.setRotationDegrees(int,double,double,double)
-    public abstract void api.scene3d.Scene3DController.setScale(int,double,double,double)
-    public abstract void api.scene3d.Scene3DController.setVisible(int,boolean)
-    public abstract void api.scene3d.Scene3DController.zoom(double)
 public abstract interface api.spi.VideoDecoder
     public abstract api.spi.VideoStream api.spi.VideoDecoder.open(java.lang.String) throws java.io.IOException
     public default boolean api.spi.VideoDecoder.supported()
@@ -1362,10 +1327,14 @@ public abstract interface extension.ElementBehavior
     public default void extension.ElementBehavior.disconnected()
 public abstract interface extension.ElementDefinitions
     public abstract extension.ElementSpec extension.ElementDefinitions.define(java.lang.String)
+public abstract interface extension.ElementRenderer
+    public abstract extension.HostDrawing extension.ElementRenderer.draw(extension.HostDrawSlot)
 public abstract interface extension.ElementSpec
     public abstract extension.ElementSpec extension.ElementSpec.behavior(extension.BehaviorFactory,java.lang.String...)
     public abstract extension.ElementSpec extension.ElementSpec.expand(extension.ElementTemplate)
     public abstract extension.ElementSpec extension.ElementSpec.image(extension.ImageReference)
+    public abstract extension.ElementSpec extension.ElementSpec.intrinsicSize(extension.IntrinsicSizer)
+    public abstract extension.ElementSpec extension.ElementSpec.renderer(extension.ElementRenderer)
     public abstract void extension.ElementSpec.register()
 public abstract interface extension.ElementTemplate
     public abstract java.lang.String extension.ElementTemplate.expand(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
@@ -1384,10 +1353,52 @@ public abstract interface extension.ExtensionServices
     public abstract <T> void extension.ExtensionServices.provide(java.lang.Class<T>,T)
 public abstract interface extension.ExtensionStyles
     public abstract void extension.ExtensionStyles.addUserSheet(java.lang.String)
+public final record extension.HostDrawSlot
+    public final boolean extension.HostDrawSlot.equals(java.lang.Object)
+    public final int extension.HostDrawSlot.hashCode()
+    public final java.lang.String extension.HostDrawSlot.toString()
+    public float extension.HostDrawSlot.contentHeight()
+    public float extension.HostDrawSlot.contentWidth()
+    public int extension.HostDrawSlot.pixelHeight()
+    public int extension.HostDrawSlot.pixelWidth()
+    public extension.HostDrawSlot(long,float,float,int,int,long,java.util.Map<java.lang.String, java.lang.String>)
+    public java.util.Map<java.lang.String, java.lang.String> extension.HostDrawSlot.attributes()
+    public long extension.HostDrawSlot.element()
+    public long extension.HostDrawSlot.version()
+public abstract interface extension.HostDrawing
+    public static extension.HostDrawing extension.HostDrawing.pixels(extension.SurfaceImage)
+    public static extension.HostDrawing extension.HostDrawing.texture(long,int,int)
+public static final record extension.HostDrawing$Pixels implements extension.HostDrawing
+    public final boolean extension.HostDrawing$Pixels.equals(java.lang.Object)
+    public final int extension.HostDrawing$Pixels.hashCode()
+    public final java.lang.String extension.HostDrawing$Pixels.toString()
+    public extension.HostDrawing$Pixels(extension.SurfaceImage)
+    public extension.SurfaceImage extension.HostDrawing$Pixels.image()
+public static final record extension.HostDrawing$Texture implements extension.HostDrawing
+    public final boolean extension.HostDrawing$Texture.equals(java.lang.Object)
+    public final int extension.HostDrawing$Texture.hashCode()
+    public final java.lang.String extension.HostDrawing$Texture.toString()
+    public int extension.HostDrawing$Texture.height()
+    public int extension.HostDrawing$Texture.width()
+    public extension.HostDrawing$Texture(long,int,int)
+    public long extension.HostDrawing$Texture.handle()
 public abstract interface extension.ImageReference
     public abstract java.lang.String extension.ImageReference.resolve(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
 public abstract interface extension.ImageSource
     public abstract extension.SurfaceImage extension.ImageSource.load(java.lang.String)
+public final record extension.IntrinsicSize
+    public boolean extension.IntrinsicSize.fillsAvailableWidth()
+    public final boolean extension.IntrinsicSize.equals(java.lang.Object)
+    public final int extension.IntrinsicSize.hashCode()
+    public final java.lang.String extension.IntrinsicSize.toString()
+    public float extension.IntrinsicSize.aspectRatio()
+    public float extension.IntrinsicSize.height()
+    public float extension.IntrinsicSize.width()
+    public extension.IntrinsicSize(float,float,float,boolean)
+    public static extension.IntrinsicSize extension.IntrinsicSize.fillingWidth(float,float)
+    public static extension.IntrinsicSize extension.IntrinsicSize.of(float,float)
+public abstract interface extension.IntrinsicSizer
+    public abstract extension.IntrinsicSize extension.IntrinsicSizer.measure(java.util.Map<java.lang.String, java.lang.String>)
 public final record extension.SurfaceImage
     public final boolean extension.SurfaceImage.equals(java.lang.Object)
     public final int extension.SurfaceImage.hashCode()
@@ -1399,6 +1410,43 @@ public final record extension.SurfaceImage
     public int[] extension.SurfaceImage.argb()
     public extension.SurfaceImage(int,int,int[],float,float)
     public static extension.SurfaceImage extension.SurfaceImage.of(int,int,int[])
+public final record extension.scene3d.Hit3DResult
+    public double extension.scene3d.Hit3DResult.baryU()
+    public double extension.scene3d.Hit3DResult.baryV()
+    public double extension.scene3d.Hit3DResult.distance()
+    public double extension.scene3d.Hit3DResult.x()
+    public double extension.scene3d.Hit3DResult.y()
+    public double extension.scene3d.Hit3DResult.z()
+    public final boolean extension.scene3d.Hit3DResult.equals(java.lang.Object)
+    public final int extension.scene3d.Hit3DResult.hashCode()
+    public final java.lang.String extension.scene3d.Hit3DResult.toString()
+    public int extension.scene3d.Hit3DResult.entityTag()
+    public int extension.scene3d.Hit3DResult.nodeId()
+    public extension.scene3d.Hit3DResult(int,int,double,double,double,double,double,double)
+public abstract interface extension.scene3d.Scene3D
+    public abstract java.util.Optional<extension.scene3d.Scene3DController> extension.scene3d.Scene3D.controller(java.lang.String)
+public abstract interface extension.scene3d.Scene3DController
+    public abstract boolean extension.scene3d.Scene3DController.addPointLight(double,double,double,int,double,double)
+    public abstract boolean extension.scene3d.Scene3DController.addSpotLight(double,double,double,double,double,double,int,double,double,double,double)
+    public abstract int extension.scene3d.Scene3DController.addBox(double,double,double,int)
+    public abstract int extension.scene3d.Scene3DController.addSphere(double,int)
+    public abstract int[] extension.scene3d.Scene3DController.loadGltf(byte[])
+    public abstract java.lang.String extension.scene3d.Scene3DController.elementId()
+    public abstract java.util.Optional<extension.scene3d.Hit3DResult> extension.scene3d.Scene3DController.pick(double,double)
+    public abstract java.util.Optional<extension.scene3d.Hit3DResult> extension.scene3d.Scene3DController.raycast(double,double)
+    public abstract void extension.scene3d.Scene3DController.clearExtraLights()
+    public abstract void extension.scene3d.Scene3DController.orbit(double,double)
+    public abstract void extension.scene3d.Scene3DController.removeNode(int)
+    public abstract void extension.scene3d.Scene3DController.setAmbientLight(int,double)
+    public abstract void extension.scene3d.Scene3DController.setBackground(int)
+    public abstract void extension.scene3d.Scene3DController.setBloom(boolean,double,double,double)
+    public abstract void extension.scene3d.Scene3DController.setCamera(double,double,double,double,double,double,double)
+    public abstract void extension.scene3d.Scene3DController.setDirectionalLight(double,double,double,int,double)
+    public abstract void extension.scene3d.Scene3DController.setPosition(int,double,double,double)
+    public abstract void extension.scene3d.Scene3DController.setRotationDegrees(int,double,double,double)
+    public abstract void extension.scene3d.Scene3DController.setScale(int,double,double,double)
+    public abstract void extension.scene3d.Scene3DController.setVisible(int,boolean)
+    public abstract void extension.scene3d.Scene3DController.zoom(double)
 public final class host.BulixEngine implements java.lang.AutoCloseable
     public boolean host.BulixEngine.isClosed()
     public int host.BulixEngine.workerThreads()
@@ -1440,6 +1488,7 @@ public final record host.EditState
 public abstract interface host.ElementHandle
     public abstract long host.ElementHandle.documentGeneration()
 public abstract interface host.EnginePlatform
+    public abstract extension.Extension host.EnginePlatform.scene3dExtension()
     public abstract host.EnginePlatform$Engine host.EnginePlatform.createEngine(host.EnginePlatform$EngineSpec,host.BulixEngine)
     public abstract java.lang.String host.EnginePlatform.markdownToHtml(java.lang.String)
     public abstract void host.EnginePlatform.openWindow(java.lang.String,int,int)
@@ -1610,6 +1659,8 @@ public final enum host.MouseButton
     public static final host.MouseButton host.MouseButton.RIGHT
     public static host.MouseButton host.MouseButton.valueOf(java.lang.String)
     public static host.MouseButton[] host.MouseButton.values()
+public final class host.OfficialExtensions
+    public static extension.Extension host.OfficialExtensions.scene3d()
 public abstract interface host.PixelSink
     public abstract void host.PixelSink.accept(int[],int,int)
 public abstract interface host.ResourceBudget
@@ -1690,7 +1741,6 @@ public abstract interface host.View extends java.lang.AutoCloseable
     public abstract void host.View.resize(int,int)
     public abstract void host.View.stepLogic(long)
     public abstract void host.View.writePng(java.nio.file.Path) throws java.io.IOException
-    public default java.util.Optional<api.scene3d.Scene3DController> host.View.scene3d(java.lang.String)
     public default java.util.Optional<host.TextureHandle> host.View.texture()
 public static final class host.View$Builder
     public host.View host.View$Builder.build()

@@ -13,6 +13,7 @@ import io.github.bulixengine.extension.AttributeBehaviors;
 import io.github.bulixengine.extension.BehaviorFactory;
 import io.github.bulixengine.extension.ElementBehavior;
 import io.github.bulixengine.extension.ElementDefinitions;
+import io.github.bulixengine.extension.ElementRenderer;
 import io.github.bulixengine.extension.ElementSpec;
 import io.github.bulixengine.extension.ElementTemplate;
 import io.github.bulixengine.extension.Extension;
@@ -22,6 +23,7 @@ import io.github.bulixengine.extension.ExtensionServices;
 import io.github.bulixengine.extension.ExtensionStyles;
 import io.github.bulixengine.extension.ImageReference;
 import io.github.bulixengine.extension.ImageSource;
+import io.github.bulixengine.extension.IntrinsicSizer;
 import io.github.bulixengine.host.ViewExtensions;
 import io.github.bulixengine.web.Element;
 import java.util.ArrayList;
@@ -58,8 +60,8 @@ public final class ExtensionInstaller {
      * （{@link ViewExtensions}）。
      */
     public record Installed(HostVocabulary vocabulary, List<Extension> installed, Map<Class<?>, Object> services,
-                            Map<String, ImageSource> images) implements ViewExtensions {
-        public static final Installed NONE = new Installed(HostVocabulary.EMPTY, List.of(), Map.of(), Map.of());
+                            Map<String, ImageSource> images, ExtensionRenderers renderers) implements ViewExtensions {
+        public static final Installed NONE = new Installed(HostVocabulary.EMPTY, List.of(), Map.of(), Map.of(), new ExtensionRenderers());
 
         public Installed {
             installed = List.copyOf(installed);
@@ -88,7 +90,7 @@ public final class ExtensionInstaller {
     /** {@code extensions} を入れる順に入れ、ホストの語彙 {@code base} に重ねる。重なりや拡張の例外ならそのまま投げる（何も残さない）。 */
     public static Installed install(List<Extension> extensions, HostVocabulary base) {
         Objects.requireNonNull(base, "base");
-        if (extensions.isEmpty()) return new Installed(base, List.of(), Map.of(), Map.of());
+        if (extensions.isEmpty()) return new Installed(base, List.of(), Map.of(), Map.of(), new ExtensionRenderers());
         Staging st = new Staging(base);
         for (Extension e : extensions) {
             Context ctx = new Context(st, Objects.requireNonNull(e, "extension"));
@@ -101,7 +103,7 @@ public final class ExtensionInstaller {
                 if (!s.registered) throw new IllegalStateException(ctx.name + " が define(\"" + s.tag + "\") を register() していない");
             }
         }
-        return new Installed(st.build(), extensions, st.services, st.images);
+        return new Installed(st.build(), extensions, st.services, st.images, st.renderers);
     }
 
     /** 拡張の名前（重なりの知らせ）。 */
@@ -123,6 +125,8 @@ public final class ExtensionInstaller {
         final Map<String, ImageSource> images = new LinkedHashMap<>();
         final Map<String, String> imageOrigins = new LinkedHashMap<>();
         final StringBuilder sheets = new StringBuilder();
+        /** このビューの描き手の版（M6f-5C）。 */
+        final ExtensionRenderers renderers = new ExtensionRenderers();
 
         Staging(HostVocabulary base) {
             this.base = base;
@@ -143,9 +147,14 @@ public final class ExtensionInstaller {
         }
     }
 
+    /** エンジンの公式の拡張だけが使う登録の口（公開の {@code ElementSpec} で書けない役割の定義。M6f-5C の {@code <scene-3d>}）。 */
+    interface BuiltIn {
+        void defineBuiltIn(String tag, ElementDefinition definition);
+    }
+
     /** 1 つの拡張の {@code install} に渡す口。 */
     private static final class Context implements ExtensionContext, ElementDefinitions, AttributeBehaviors, ExtensionStyles, ExtensionServices,
-            ExtensionResources {
+            ExtensionResources, BuiltIn {
         final Staging st;
         final String name;
         final List<Spec> open = new ArrayList<>();
@@ -179,6 +188,15 @@ public final class ExtensionInstaller {
             if (prior != null) throw conflict("スキーム " + s, prior, name);
             st.images.put(s, source);
             st.imageOrigins.put(s, name);
+        }
+
+        @Override
+        public void defineBuiltIn(String tag, ElementDefinition definition) {
+            live();
+            String prior = st.tags.get(tag);
+            if (prior != null) throw conflict("タグ " + tag, prior, name);
+            st.tags.put(tag, name);
+            st.elements.put(tag, Objects.requireNonNull(definition, "definition"));
         }
 
         @Override
@@ -270,6 +288,8 @@ public final class ExtensionInstaller {
         final String tag;
         ElementTemplate template;
         ImageReference image;
+        IntrinsicSizer sizer;
+        ElementRenderer renderer;
         BehaviorFactory behavior;
         Set<String> observed = Set.of();
         boolean registered;
@@ -284,10 +304,17 @@ public final class ExtensionInstaller {
             if (registered) throw new IllegalStateException(ctx.name + ": " + tag + " は register() 済み");
         }
 
+        /** 展開・画像・採寸と描画（M6f-5C）のうち、{@code kind} 以外がもう選ばれていれば断る。 */
+        private void only(String kind) {
+            String other = template != null && !kind.equals("expand") ? "expand" : image != null && !kind.equals("image") ? "image"
+                    : (sizer != null || renderer != null) && !kind.equals("scene") ? "intrinsicSize・renderer" : null;
+            if (other != null) throw new IllegalStateException(ctx.name + ": " + tag + " に " + other + " と " + kind + " は同時に使えない");
+        }
+
         @Override
         public ElementSpec expand(ElementTemplate template) {
             open();
-            if (image != null) throw new IllegalStateException(ctx.name + ": " + tag + " に expand と image は同時に使えない");
+            only("expand");
             this.template = Objects.requireNonNull(template, "template");
             return this;
         }
@@ -295,8 +322,24 @@ public final class ExtensionInstaller {
         @Override
         public ElementSpec image(ImageReference reference) {
             open();
-            if (template != null) throw new IllegalStateException(ctx.name + ": " + tag + " に expand と image は同時に使えない");
+            only("image");
             this.image = Objects.requireNonNull(reference, "reference");
+            return this;
+        }
+
+        @Override
+        public ElementSpec intrinsicSize(IntrinsicSizer sizer) {
+            open();
+            only("scene");
+            this.sizer = Objects.requireNonNull(sizer, "sizer");
+            return this;
+        }
+
+        @Override
+        public ElementSpec renderer(ElementRenderer renderer) {
+            open();
+            only("scene");
+            this.renderer = Objects.requireNonNull(renderer, "renderer");
             return this;
         }
 
@@ -321,6 +364,7 @@ public final class ExtensionInstaller {
             if (prior != null) throw conflict("タグ " + tag, prior, ctx.name);
             st.tags.put(tag, ctx.name);
             if (image != null) st.elements.put(tag, ElementDefinition.host(tag, imagePainter(image)));
+            if (sizer != null || renderer != null) st.elements.put(tag, ElementDefinition.host(tag, st.renderers.painter(ctx.name, sizer, renderer)));
             if (template != null) st.macros.put(tag, macro(template));
             if (behavior != null) st.byTag.put(tag, new ElementReactions.Binding(adapt(behavior), observed, ctx.name));
             registered = true;

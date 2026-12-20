@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.layout.fragment;
 
-import io.github.bulixengine.core.dom.element.CustomElementPainter;
 import io.github.bulixengine.core.dom.element.ReplacedContent;
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.box.ReplacedInput;
@@ -50,13 +49,13 @@ final class ReplacedFlow implements FormattingEngine {
     static boolean fillsWidth(BoxNode n) {
         if (!is(n)) return false;
         ReplacedInput r = n.replaced();
-        return r.kind() == ReplacedContent.HOST_SCENE ? r.def().host().sceneFillsWidth() : ratioOnly(r);
+        return r.kind() == ReplacedContent.HOST_SCENE ? r.fills() : ratioOnly(r);
     }
 
     /** {@link #fillsWidth} の箱の幅（使える幅 {@code avail}。3D の場面は最小の幅より狭くしない）。 */
     private static float fill(BoxNode n, float avail) {
         ReplacedInput r = n.replaced();
-        return r.kind() == ReplacedContent.HOST_SCENE ? Math.max(r.def().host().sceneMinWidth(), avail) : avail;
+        return r.kind() == ReplacedContent.HOST_SCENE ? Math.max(r.width(), avail) : avail;
     }
 
     /** 固有の寸法を部分的に持ち得る画像（文書の中の {@code svg} と画像としての SVG。読めた文書）か。 */
@@ -84,10 +83,7 @@ final class ReplacedFlow implements FormattingEngine {
 
     private static Intrinsic physicalIntrinsic(BoxNode n, LayoutSession s) {
         ReplacedInput r = n.replaced();
-        if (r.kind() == ReplacedContent.HOST_SCENE) {
-            CustomElementPainter p = r.def().host();
-            return new Intrinsic(p.sceneMinWidth(), p.sceneHeight(), Float.NaN, p.sceneFillsWidth());
-        }
+        if (r.kind() == ReplacedContent.HOST_SCENE) return new Intrinsic(r.width(), r.height(), r.ratio(), r.fills()); // 拡張が属性から決めた（M6f-5C）
         if (r.kind() == ReplacedContent.EMBED) return new Intrinsic(r.width(), r.height(), Float.NaN, false); // 読み込み前の既定の大きさ
         if (r.kind().image() || r.kind() == ReplacedContent.HOST_IMAGE) {
             // ラスタの画像は image-orientation: from-image ならファイルの向き（EXIF）で幅と高さを入れ替える（CSS Images 3 §5.4。M9-3B ②）

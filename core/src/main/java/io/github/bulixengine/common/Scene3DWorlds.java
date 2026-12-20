@@ -5,7 +5,6 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.scene3d.Raycaster3D;
-import io.github.bulixengine.core.scene3d.Scene3DTags;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
@@ -62,7 +61,7 @@ public final class Scene3DWorlds {
      */
     public Pick pick(double pixelX, double pixelY) {
         SceneHit r = view.hitTest(pixelX, pixelY);
-        if (r == null || r.node() == null || !Scene3DTags.isScene(r.node().tag)) return null;
+        if (r == null || r.node() == null || !Scene3DDomSync.scene(r.node())) return null;
         long worldId = r.node().nodeId();
         Scene3DWorld world = worlds.get(worldId);
         SceneLayer l = r.layer();
@@ -85,7 +84,7 @@ public final class Scene3DWorlds {
      * {@link Scene3DWorld#orbitControls()}）なら、その世界（M4-4b で {@code StandaloneView} から移した。回すのは {@link InputRouter}）。
      */
     public Scene3DWorld orbitTarget(SceneHit hit) {
-        if (hit == null || hit.node() == null || !Scene3DTags.isScene(hit.node().tag)) return null;
+        if (hit == null || hit.node() == null || !Scene3DDomSync.scene(hit.node())) return null;
         Scene3DWorld w = world(hit.node().nodeId()); // nodeId は int なので、long の口で引く（Map#get へ直接渡すと Integer になり当たらない）
         String orbit = hit.layer().values().attr("data-orbit");
         return w != null && ("true".equalsIgnoreCase(orbit) || "1".equals(orbit) || w.orbitControls()) ? w : null;

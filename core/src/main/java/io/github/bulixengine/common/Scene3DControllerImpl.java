@@ -1,7 +1,7 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.api.scene3d.Hit3DResult;
-import io.github.bulixengine.api.scene3d.Scene3DController;
+import io.github.bulixengine.extension.scene3d.Hit3DResult;
+import io.github.bulixengine.extension.scene3d.Scene3DController;
 import io.github.bulixengine.core.paint.scene.SceneQuery;
 import io.github.bulixengine.core.scene3d.CameraOrbit;
 import io.github.bulixengine.core.scene3d.GltfBinaryLoader;

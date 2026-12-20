@@ -28,18 +28,6 @@ public final class StandardElements {
     /** 文書の根（親の無い節。初期包含ブロックの箱）。 */
     public static final ElementDefinition DOCUMENT = plain("root", ElementRole.DOCUMENT);
 
-    /**
-     * 3D のビューポート {@code <scene-3d>}: 固有サイズ 300×150 の場面（幅は親へ広がらない）。名前と大きさは {@code Scene3DTags} と同じ値
-     * （{@code core.dom} は 3D の層へ依存しないので写して持つ。一致は {@code ElementDefinitionTest} が確かめる）。
-     */
-    public static final String SCENE_3D_NAME = "scene-3d";
-    private static final CustomElementPainter SCENE_3D = new CustomElementPainter() {
-        @Override public ReplacedKind kind() { return ReplacedKind.SCENE; }
-        @Override public boolean sceneFillsWidth() { return false; }
-        @Override public int sceneMinWidth() { return 300; }
-        @Override public int sceneHeight() { return 150; }
-    };
-
     private static final Map<String, ElementDefinition> BY_NAME;
     private static final Map<String, ElementDefinition> INPUT_BY_TYPE;
     /** {@code type} が省略・文字の入力の {@code input}。 */
@@ -82,8 +70,6 @@ public final class StandardElements {
         put(m, replaced("svg", ElementRole.SVG, ReplacedContent.SVG, ElementPart.SVG));
         put(m, replaced("video", ElementRole.VIDEO, ReplacedContent.EMBED, ElementPart.MEDIA));
         put(m, replaced("iframe", ElementRole.IFRAME, ReplacedContent.EMBED, ElementPart.NONE));
-        put(m, new ElementDefinition(SCENE_3D_NAME, ElementRole.SCENE, ReplacedContent.HOST_SCENE, true, false, true, false, Focus.NONE, false, false,
-                ControlKind.NONE, true, true, ElementPart.SCENE, SCENE_3D));
         BY_NAME = Map.copyOf(m);
 
         Map<String, ElementDefinition> in = new HashMap<>();

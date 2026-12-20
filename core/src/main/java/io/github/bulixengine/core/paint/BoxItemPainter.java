@@ -355,7 +355,10 @@ final class BoxItemPainter {
                     }
                 }
                 case FIELDSET -> controls.drawFieldsetElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, rOff, transDur, colorBgAnim, shadows);
-                case SCENE -> controls.drawSceneElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
+                case SCENE -> { // 箱の背景・枠は既定の箱と同じ、中身（場面）は内容の箱（画像と同じ。M6f-5C）
+                    decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, rOff, transDur, colorBgAnim, shadows);
+                    controls.drawSceneElement(elements, box, id, color, fallbackRadius, partsEvents, border, innerMeta, transDur, colorBgAnim);
+                }
                 case NONE -> {
                     if (TablePartBackground.cells(box) instanceof float[] cells) { // 行・行グループの背景はセルの中だけ（M8-9 ④）
                         TablePartBackground.draw(decor, elements, box, id, color, bgColor, normalizedClip, radii, border, fontHVal, ox, oy, partsEvents,

@@ -1,10 +1,11 @@
-package io.github.bulixengine.api.scene3d;
+package io.github.bulixengine.extension.scene3d;
 
 import java.util.Optional;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 文書の {@code <scene-3d>} 1 つを Java から操作する取っ手（{@code View#scene3d(String)} で得る）。
+ * 文書の {@code <scene-3d>} 1 つを Java から操作する取っ手（公式の 3D 拡張のサービス {@link Scene3D#controller} で得る。M6f-5C で
+ * {@code api.scene3d} から移した）。
  * 文書に書いた子要素（{@code <mesh-3d>} など）と、ここから足したノードは同じ世界に同居する（文書の更新はここで足したノードに触れない）。
  * 角度は度、色は ARGB（非事前乗算）、座標はワールド単位。スレッドセーフではない（面と同じスレッドから使う）。
  */

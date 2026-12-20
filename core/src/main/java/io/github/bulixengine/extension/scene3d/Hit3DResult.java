@@ -1,4 +1,4 @@
-package io.github.bulixengine.api.scene3d;
+package io.github.bulixengine.extension.scene3d;
 
 import org.jetbrains.annotations.ApiStatus;
 

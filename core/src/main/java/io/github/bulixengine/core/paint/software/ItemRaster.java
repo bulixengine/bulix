@@ -58,6 +58,10 @@ final class ItemRaster {
     }
 
     void drawScene3d(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
+        if (el.content() instanceof io.github.bulixengine.core.paint.model.DrawnSceneContent dc) {
+            drawDrawnScene(el, dc, rx, ry, res, clip, opacity);
+            return;
+        }
         if (!(el.content() instanceof WorldContent wc)) return; // ホストの場面はホストが描く
         Scene3DSnapshot world = backend.scene3d(wc.world()); // 描いているフレームの写し（M4-5b）
         if (world == null) {
@@ -91,6 +95,31 @@ final class ItemRaster {
             int sample = LayerComposite.bilinear(pm, u - 0.5f, v - 0.5f);
             return cov >= 1f ? sample : SoftShapes.scalePremul(sample, cov);
         }, Ring.PURE);
+    }
+
+    /**
+     * 拡張の描き手が用意した中身（M6f-5C）を内容の矩形へ貼る: 画素は画像と同じ経路（GPU は画素のテクスチャ・CPU は角の丸み・変形・切り抜き・
+     * 不透明度を合わせて貼る）、テクスチャは GPU の受け口だけが貼る。求める画素の大きさは矩形の大きさにデバイスの拡大を掛けたもの。
+     */
+    private void drawDrawnScene(PaintItem el, io.github.bulixengine.core.paint.model.DrawnSceneContent dc, float[] rx, float[] ry, Resolved res,
+                                Clip clip, float opacity) {
+        float w = el.width(), h = el.height();
+        if (!(w > 0f) || !(h > 0f) || opacity <= 0f) return;
+        float scale = (float) res.pose().meanScale();
+        int pw = Math.max(1, (int) Math.ceil(w * scale)), ph = Math.max(1, (int) Math.ceil(h * scale));
+        switch (dc.drawer().draw(dc.element(), dc.attributes(), w, h, pw, ph)) {
+            case null -> { }
+            case io.github.bulixengine.core.paint.model.SceneDrawer.Pixels p -> {
+                Pixmap pm = p.pixmap();
+                if (pm.width() <= 0 || pm.height() <= 0) return;
+                ShapeGeometry.Image gi = ShapeGeometry.image(el, w, h, pm.width(), pm.height(), scale);
+                if (gi != null) paintImage(pm, gi, Tiling.NONE, el.x(), el.y(), w, h, rx, ry, res, clip, opacity, scale);
+            }
+            case io.github.bulixengine.core.paint.model.SceneDrawer.Texture t -> {
+                TextureRef ref = new TextureRef(t.handle(), t.width(), t.height());
+                if (ref.isValid()) GpuAttempt.externalTexture(backend.route.current(), el, ref, rx, ry, res.pose(), clip, opacity, scale);
+            }
+        }
     }
 
     /** 箱の塗りの種類。項目はどれか 1 つで、{@link #fillOf} だけが決める（影は影の形 {@code ShadowShape} を持つ項目だけ）。 */

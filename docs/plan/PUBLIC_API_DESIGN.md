@@ -334,7 +334,16 @@ public final class MinecraftExtension implements Extension {
 
 ### M6f-5C　採寸と描画
 
-上の「採寸と描画」の箇条と、表の「`mc-entity`・`mc-scene`・`scene-3d`」の行（未着手）。
+上の「採寸と描画」の箇条と、表の「`mc-entity`・`mc-scene`・`scene-3d`」の行。
+
+**完了（2026-12-20）**
+- **型**　`extension` に `IntrinsicSize`（幅・高さ・比・包含ブロックの幅いっぱいか。`of`・`fillingWidth`）・`IntrinsicSizer`・`ElementRenderer`・`HostDrawSlot`（内容の箱の CSS px・求める画素・版・属性の写し）・`HostDrawing`（`pixels(SurfaceImage)`・`texture(handle, w, h)`）を足し、`ElementSpec` に `intrinsicSize`・`renderer` を足した（`expand`・`image` とは組み合わせない）。公式の 3D 拡張は `host.OfficialExtensions.scene3d()` で、`extension.scene3d` に `Scene3D`（`controller(id)`）を置き、`api.scene3d` の 2 型をそこへ移した。`View#scene3d` は消した（`view.extensions().require(Scene3D.class).controller(id)`）。
+- **採寸**　固有の大きさは箱を作るときに属性から 1 度だけ求め、属性が変わるか `view.invalidate().layout(handle)` で求め直す（配置の途中では呼ばない: 配置のメモ化の鍵〈計画書 §2.3〉を増やさない。包含ブロックの幅に合わせるときは `fillingWidth`）。採寸の無い描き手の要素は `<canvas>` と同じ 300 x 150。
+- **描画**　描き手は描画の側で描くたびに呼ばれ（論理のスレッドではない）、求める画素は内容の箱 × DPR × 変形の倍率。画素は画像と同じ経路で内容の箱へ貼り、角の丸み・変形・不透明度・切り抜きはエンジンが 1 回で合わせ、当たりも同じ形で決まる。版は属性の写しが変わるか `view.invalidate().paint(handle)` で進む。同じ大きさの新しい画像は要素ごとの画素の器へ書き直し、GPU は同じテクスチャへ上げ直す（更新ごとにテクスチャを作らない）。描き手の例外は最初の 1 度を知らせ、その要素は CSS の箱だけを描く。
+- **内部**　要素の定義は描き手の目印（`core.dom.element.HostDrawer`）だけを持ち、描く口（`core.paint.model.SceneDrawer`）は描画の層が持つ（DOM はラスタを、描画器は要素の定義を読まない）。`scene-3d` は標準の要素の表から外して `Scene3DElement` にし、公開のビューは公式の拡張で入れる。内部の文脈（MOD・内部の試験）は M6f-7 まで既定の語彙として持つ。
+- **直した**　場面の置換要素（`scene-3d`・ホストの場面）が中身と背景を padding の上まで広げていた（画像は内容の箱）。箱の背景・枠は既定の箱と同じ形で描き、中身は内容の箱に置く（回帰の一覧に 1 行）。
+- **MOD**　`mc-scene` は公開の `intrinsicSize(attributes -> IntrinsicSize.fillingWidth(64, 120))` で定義し、`CustomElementPainter`・`ReplacedKind`・`Scene3DTags` の参照を消した。描画内容の提供・動画の 16 行は公開の口を用意し、MOD の画面が View になる [M6f-7](#m6f-7) へ移した。
+- **試験**　`ElementRendererTest`（6）: 属性からの採寸と属性の変化だけでの採寸し直し・`fillingWidth`・描画の側で DPR の画素を内容の箱へ・`invalidate().paint` で版が進み `layout` で採寸し直す・回転と角丸＋半透明の下の描画と当たり・描き手の失敗と null・組み合わせの条件。`ExtensionRenderersGpuTest`: 毎回新しい画像を返す描き手でも 20 回の更新でテクスチャ 0 枚作成・大きさが変わり続けても表の上限まで・閉じれば 0 枚。`Scene3DControllerTest#withoutTheOfficialExtensionSceneThreeDIsAnUnknownElement`。
 
 <a id="m6f-6"></a>
 

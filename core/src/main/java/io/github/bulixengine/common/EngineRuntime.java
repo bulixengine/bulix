@@ -40,6 +40,11 @@ public final class EngineRuntime implements EnginePlatform.Engine {
         public String markdownToHtml(String markdown) {
             return io.github.bulixengine.core.dom.parser.MarkdownParser.toHtml(markdown);
         }
+
+        @Override
+        public io.github.bulixengine.extension.Extension scene3dExtension() {
+            return new Scene3DExtension();
+        }
     }
 
     private final BulixEngine owner;
