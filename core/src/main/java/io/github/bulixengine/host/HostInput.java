@@ -1,5 +1,7 @@
 package io.github.bulixengine.host;
 
+import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.platform.window.DropEffect;
 import java.util.Objects;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -120,6 +122,77 @@ public sealed interface HostInput {
     record CompositionEnd(String data) implements HostInput {
         public CompositionEnd {
             Objects.requireNonNull(data, "data");
+        }
+    }
+
+    /** 外からビューへドラッグが入った（{@code dragenter}。M6f-3G）。 */
+    @ApiStatus.AvailableSince("2.0")
+    static DragEnter dragEnter(double x, double y, int modifiers, DragData data) {
+        return new DragEnter(x, y, modifiers, data);
+    }
+
+    /** 外から入ったドラッグがビューの上を動いた（{@code dragover}。M6f-3G）。 */
+    @ApiStatus.AvailableSince("2.0")
+    static DragOver dragOver(double x, double y, int modifiers, DragData data) {
+        return new DragOver(x, y, modifiers, data);
+    }
+
+    /** 外から入ったドラッグがビューから出た（{@code dragleave}。M6f-3G）。 */
+    @ApiStatus.AvailableSince("2.0")
+    static DragLeave dragLeave() {
+        return DragLeave.INSTANCE;
+    }
+
+    /** 外から入ったドラッグがビューの上で落とされた（{@code drop}。M6f-3G）。 */
+    @ApiStatus.AvailableSince("2.0")
+    static DragDrop dragDrop(double x, double y, int modifiers, DragData data) {
+        return new DragDrop(x, y, modifiers, data);
+    }
+
+    /** ビューから外へ渡したドラッグが終わった（{@code dragend} の {@code dropEffect} を決める。M6f-3G）。 */
+    @ApiStatus.AvailableSince("2.0")
+    static DragComplete dragComplete(DropEffect effect) {
+        return new DragComplete(effect);
+    }
+
+    /** 外からビューへ入ったドラッグ（保護段階。{@code data} の中身は読まない。M6f-3G）。 */
+    @ApiStatus.AvailableSince("2.0")
+    record DragEnter(double x, double y, int modifiers, DragData data) implements HostInput {
+        public DragEnter {
+            if (!Double.isFinite(x) || !Double.isFinite(y)) throw new IllegalArgumentException("coordinates must be finite");
+            Objects.requireNonNull(data, "data");
+        }
+    }
+
+    /** 外から入ったドラッグの移動（保護段階。{@code data} の中身は読まない。M6f-3G）。 */
+    @ApiStatus.AvailableSince("2.0")
+    record DragOver(double x, double y, int modifiers, DragData data) implements HostInput {
+        public DragOver {
+            if (!Double.isFinite(x) || !Double.isFinite(y)) throw new IllegalArgumentException("coordinates must be finite");
+            Objects.requireNonNull(data, "data");
+        }
+    }
+
+    /** 外から入ったドラッグがビューから出た（M6f-3G）。 */
+    @ApiStatus.AvailableSince("2.0")
+    record DragLeave() implements HostInput {
+        static final DragLeave INSTANCE = new DragLeave();
+    }
+
+    /** 外から入ったドラッグのドロップ（受け入れる場合のみ {@code data} の中身を読む。M6f-3G）。 */
+    @ApiStatus.AvailableSince("2.0")
+    record DragDrop(double x, double y, int modifiers, DragData data) implements HostInput {
+        public DragDrop {
+            if (!Double.isFinite(x) || !Double.isFinite(y)) throw new IllegalArgumentException("coordinates must be finite");
+            Objects.requireNonNull(data, "data");
+        }
+    }
+
+    /** ビューから外へ渡したドラッグの完了通知（M6f-3G）。 */
+    @ApiStatus.AvailableSince("2.0")
+    record DragComplete(DropEffect effect) implements HostInput {
+        public DragComplete {
+            Objects.requireNonNull(effect, "effect");
         }
     }
 }

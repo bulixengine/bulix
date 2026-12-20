@@ -4,6 +4,8 @@ import io.github.bulixengine.platform.window.Clipboard;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
 import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.PlatformWindow;
 import io.github.bulixengine.platform.window.PresentTarget;
 import io.github.bulixengine.platform.window.WindowEvents;
@@ -375,7 +377,7 @@ final class WaylandWindow implements PlatformWindow {
     }
 
     /** 中身の上の端（窓の面の座標。枠が無ければ 0）。 */
-    private int contentY() {
+    int contentY() {
         return frame == null ? 0 : frame.top();
     }
 
@@ -551,6 +553,11 @@ final class WaylandWindow implements PlatformWindow {
     public void cursor(CursorShape shape) {
         pageCursor = shape;
         refreshCursor();
+    }
+
+    @Override
+    public boolean startDrag(DragData data, java.util.function.Consumer<DropEffect> onComplete) {
+        return system.startDrag(this, data, onComplete);
     }
 
     @Override

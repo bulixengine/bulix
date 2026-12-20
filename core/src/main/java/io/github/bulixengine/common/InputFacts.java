@@ -2,6 +2,7 @@ package io.github.bulixengine.common;
 
 import io.github.bulixengine.host.TextInputHints;
 import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.web.HTMLElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import java.util.Arrays;
@@ -22,10 +23,10 @@ record InputFacts(long document, String focusedId, HtmlNode focused, int focused
         HtmlNode held, int heldNumber, int selectionStart, int selectionEnd, boolean backward, String composition, int compositionCursor,
         float[] caret, String textBefore, String textAfter, TextInputHints hints, io.github.bulixengine.host.Tooltip tooltip,
         boolean dragging, HtmlNode dragSource, int dragSourceNumber, List<String> dragTypes,
-        String dropEffect, String effectAllowed, CursorShape dragCursor) {
+        String dropEffect, String effectAllowed, CursorShape dragCursor, DropEffect dropOutcome) {
 
     static final InputFacts NONE = new InputFacts(0, "", null, 0, false, false, null, 0, 0, 0, false, "", 0, null, "", "",
-            TextInputHints.DEFAULT, null, false, null, 0, List.of(), "none", "uninitialized", CursorShape.DEFAULT);
+            TextInputHints.DEFAULT, null, false, null, 0, List.of(), "none", "uninitialized", CursorShape.DEFAULT, DropEffect.NONE);
 
     /** 論理の側の今の値（論理の側だけ）。 */
     static InputFacts of(EngineView ui, InputRouter router) {
@@ -47,7 +48,7 @@ record InputFacts(long document, String focusedId, HtmlNode focused, int focused
                 f != null && ui.interactionState().getOrCreate(f).isFocusVisible(), field != null && field == f,
                 held != null && held.isConnected() ? held : null, held != null && held.isConnected() ? number(held) : 0,
                 start, end, backward, composition, cursor, caret, textBefore, textAfter, hints(f), tooltip(router.tooltips()),
-                ds.active(), dragSrc, number(dragSrc), ds.types(), ds.dropEffect(), ds.effectAllowed(), ds.cursor());
+                ds.active(), dragSrc, number(dragSrc), ds.types(), ds.dropEffect(), ds.effectAllowed(), ds.cursor(), router.dropOutcome());
     }
 
     private static io.github.bulixengine.host.Tooltip tooltip(Tooltips t) {
@@ -75,6 +76,6 @@ record InputFacts(long document, String focusedId, HtmlNode focused, int focused
                 && hints.equals(o.hints) && Objects.equals(tooltip, o.tooltip)
                 && dragging == o.dragging && dragSource == o.dragSource && dragSourceNumber == o.dragSourceNumber
                 && dragTypes.equals(o.dragTypes) && dropEffect.equals(o.dropEffect)
-                && effectAllowed.equals(o.effectAllowed) && dragCursor == o.dragCursor;
+                && effectAllowed.equals(o.effectAllowed) && dragCursor == o.dragCursor && dropOutcome == o.dropOutcome;
     }
 }

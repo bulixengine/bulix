@@ -39,6 +39,24 @@ public final class DragDataStore {
         void disable() {
             this.disabled = true;
         }
+
+        public String kind() {
+            return kind;
+        }
+
+        public String type() {
+            return type;
+        }
+
+        @Nullable
+        public String stringData() {
+            return stringData;
+        }
+
+        @Nullable
+        public File fileData() {
+            return fileData;
+        }
     }
 
     private Mode mode;
@@ -122,6 +140,27 @@ public final class DragDataStore {
         Entry entry = new Entry("file", type, null, file);
         entries.add(entry);
         return entry;
+    }
+
+    /** 保護段階用の文字列プレースホルダを追加する（形式名だけを保持し、実体はドロップ直前に埋める）。 */
+    public void addPlaceholderString(String rawFormat) {
+        String format = normalizeFormat(rawFormat);
+        for (Entry e : entries) {
+            if ("string".equals(e.kind) && e.type.equals(format)) return;
+        }
+        entries.add(new Entry("string", format, "", null));
+    }
+
+    /** 保護段階用のファイルプレースホルダを追加する（{@code types} に {@code "Files"}、{@code items} に型だけを公開）。 */
+    public void addPlaceholderFile(@Nullable String mimeType) {
+        String type = mimeType != null ? mimeType.toLowerCase(Locale.ROOT) : "";
+        entries.add(new Entry("file", type, null, null));
+    }
+
+    /** すべての項目を無効化して取り除く（ドロップ直前の実体化用）。 */
+    public void clearAllEntries() {
+        for (Entry e : entries) e.disable();
+        entries.clear();
     }
 
     /** 形式名の正規化（HTML §6.11.3: ASCII 小文字化、{@code text}→{@code text/plain}、{@code url}→{@code text/uri-list}）。 */

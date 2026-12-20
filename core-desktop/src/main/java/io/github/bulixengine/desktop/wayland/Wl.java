@@ -68,6 +68,7 @@ final class Wl {
     static final MethodHandle eventfd = fn(LIBC, "eventfd", i(JAVA_INT, JAVA_INT));
     static final MethodHandle read = fn(LIBC, "read", j(JAVA_INT, JAVA_LONG, JAVA_LONG));
     static final MethodHandle write = fn(LIBC, "write", j(JAVA_INT, JAVA_LONG, JAVA_LONG));
+    static final MethodHandle pipe = fn(LIBC, "pipe", i(JAVA_LONG));
     /** {@code eventfd} の旗: {@code EFD_CLOEXEC | EFD_NONBLOCK}。 */
     static final int EFD_FLAGS = 0x80000 | 0x800;
 

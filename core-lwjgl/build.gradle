@@ -31,10 +31,18 @@ dependencies {
     api "org.lwjgl:lwjgl:${lwjglVersion}" // :core は LWJGL を持たない（M6b）ので、ここで持つ
     api "org.lwjgl:lwjgl-opengl:${lwjglVersion}"
     api "org.lwjgl:lwjgl-glfw:${lwjglVersion}"
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    workingDir = rootProject.projectDir
 }
 
 // 公開設定（A10）は archivesName の後で読む
