@@ -216,7 +216,7 @@ final class PaintSupport {
             letterSpacing = CssLength.resolve(inh.letterSpacing, inh.exprs, inh.fontSize, inh.fontSize, inh.rootFontSizePx, 0, 0);
         }
         float stretch = io.github.bulixengine.core.text.model.FontStyle.stretchPercent(inh.fontStretch);
-        return TextProps.font(inh.fontWeight, inh.fontStyle != CssKeywords.FontStyle.NORMAL, letterSpacing, features, stretch);
+        return TextProps.font(inh.fontWeight, inh.fontStyle != CssKeywords.FontStyle.NORMAL, letterSpacing, features, stretch, inh.language);
     }
 
     /** text-align が行に与える水平方向のずれ。 */

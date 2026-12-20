@@ -183,10 +183,14 @@ public final class Style {
                             InheritanceRecipe recipe) {
         InheritedStyle inh;
         float elFont = src.fontSizePx(), rFont = src.rootFontSizePx();
-        if ((groupMask & StyleProperties.GROUP_INHERITED) == 0 && parent != null && Float.floatToIntBits(elFont) == Float.floatToIntBits(parent.inherited.fontSize)
+        String ownLang = src.language();
+        boolean sameLang = parent != null ? ownLang == null || ownLang.equals(parent.inherited.language) : ownLang == null;
+        if ((groupMask & StyleProperties.GROUP_INHERITED) == 0 && parent != null && sameLang
+                && Float.floatToIntBits(elFont) == Float.floatToIntBits(parent.inherited.fontSize)
                 && Float.floatToIntBits(rFont) == Float.floatToIntBits(parent.inherited.rootFontSizePx)) {
             inh = parent.inherited;
-        } else if ((groupMask & StyleProperties.GROUP_INHERITED) == 0 && parent == null && Float.floatToIntBits(elFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)
+        } else if ((groupMask & StyleProperties.GROUP_INHERITED) == 0 && parent == null && sameLang
+                && Float.floatToIntBits(elFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)
                 && Float.floatToIntBits(rFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)) {
             inh = InheritedStyle.DEFAULT;
         } else {
@@ -261,14 +265,21 @@ public final class Style {
      * 変わったときは導出値 {@link StyleFacts} を共有する（{@link #withPaint}）。</p>
      */
     public Style reinherit(Style parent, int changed, float rootFontSizePx) {
+        return reinherit(parent, changed, rootFontSizePx, null);
+    }
+
+    /** {@link #reinherit(Style, int, float)} に要素自身の言語（{@link ElementLanguage#own}。無ければ null）を渡す版（M6f-3H）。 */
+    public Style reinherit(Style parent, int changed, float rootFontSizePx, String ownLanguage) {
         InheritanceRecipe r = recipe;
         if (r == null || parent == null || !r.allows(changed) || Float.compare(inherited.rootFontSizePx, rootFontSizePx) != 0) return null;
         float font = r.declaresFontSize ? inherited.fontSize : parent.inherited.fontSize;
-        StyleReader.Source src = r.source(font, rootFontSizePx);
+        StyleReader.Source src = r.source(font, rootFontSizePx, ownLanguage);
+        boolean sameLang = ownLanguage == null || ownLanguage.equals(parent.inherited.language);
         InheritedStyle inh;
         if ((changed & InheritanceRecipe.FONT) == 0) {
             inh = inherited;
-        } else if ((r.groupMask & StyleProperties.GROUP_INHERITED) == 0 && Float.compare(font, parent.inherited.fontSize) == 0
+        } else if ((r.groupMask & StyleProperties.GROUP_INHERITED) == 0 && sameLang
+                && Float.compare(font, parent.inherited.fontSize) == 0
                 && Float.compare(rootFontSizePx, parent.inherited.rootFontSizePx) == 0) {
             inh = parent.inherited;
         } else {

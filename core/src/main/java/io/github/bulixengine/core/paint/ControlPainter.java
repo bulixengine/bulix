@@ -245,6 +245,10 @@ final class ControlPainter {
                     float phX = decor.bounds.px() + border.bwLeft() + 4;
                     ItemProps phEvents = passiveBorderEvents.copy();
                     phEvents.pointerEventsNone();
+                    String phLang = box.style.typed().inherited.language;
+                    if (phLang != null) {
+                        phEvents.text(TextProps.font(400, false, 0f, null, io.github.bulixengine.core.text.model.FontStyle.NORMAL_STRETCH, phLang));
+                    }
                     // UA の既定の色（#aaa）。LIMITATION(制約): ::placeholder の color は描画に届いていない（M2c で箱の木が
                     // ::placeholder の算出スタイルを持たなくなってから既定の色だけ。4c-1a で読まない口を消した）
                     int placeholderColor = DEFAULT_PLACEHOLDER_COLOR;

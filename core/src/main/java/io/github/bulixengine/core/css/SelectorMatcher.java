@@ -475,12 +475,7 @@ public final class SelectorMatcher {
 
     /** 要素の言語。自分か最も近い祖先の {@code lang}（{@code xml:lang}）。無ければ空。 */
     private static String languageOf(HtmlNode node) {
-        for (HtmlNode cur = node; cur != null; cur = cur.parent()) {
-            String lang = cur.getAttribute("lang");
-            if (lang == null) lang = cur.getAttribute("xml:lang");
-            if (lang != null) return lang.trim().toLowerCase(Locale.ROOT);
-        }
-        return "";
+        return ElementLanguage.of(node);
     }
 
     private static boolean matchesLanguage(List<String> ranges, String language) {

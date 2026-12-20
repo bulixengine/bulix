@@ -18,6 +18,11 @@ final class StyleReader {
         float fontSizePx();
         float rootFontSizePx();
 
+        /** 要素自身が宣言した言語（{@link ElementLanguage#own}。未指定は null、空文字は不明の明示）。 */
+        default String language() {
+            return null;
+        }
+
         default String get(int id) {
             SpecifiedValue v = value(id);
             return v != null ? v.text : null;

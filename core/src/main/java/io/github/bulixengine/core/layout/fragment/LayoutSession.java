@@ -16,6 +16,8 @@ public final class LayoutSession {
     private final FontResolver fonts;
     private final LayoutCache cache = new LayoutCache();
     private final Map<String, FontFace> faces = new HashMap<>();
+    /** 要素の言語が指定されている（非 null）ときの書体表（2 段引きで鍵の文字列を作らない。ビューの寿命に閉じる。M6f-3H）。 */
+    private final Map<String, Map<String, FontFace>> langFaces = new HashMap<>();
     private float viewportW, viewportH;
     private Map<String, io.github.bulixengine.core.css.PositionTryRule> positionTryRules = Map.of();
     /**
@@ -50,14 +52,24 @@ public final class LayoutSession {
         positionTryRules = rules != null ? rules : Map.of();
     }
 
-    /** {@code font-family} の書体（ファミリ名ごとに 1 度だけ引く）。 */
+    /** {@code font-family} と言語（{@link io.github.bulixengine.core.css.InheritedStyle#language}）の書体（組ごとに 1 度だけ引く。M6f-3H）。 */
     public FontFace face(Style st) {
         String family = st.inherited.fontFamily;
+        String lang = st.inherited.language;
         String key = family != null ? family : "";
-        FontFace f = faces.get(key);
+        if (lang == null) {
+            FontFace f = faces.get(key);
+            if (f == null) {
+                f = fonts.resolve(family, null);
+                faces.put(key, f);
+            }
+            return f;
+        }
+        Map<String, FontFace> byFamily = langFaces.computeIfAbsent(lang, k -> new HashMap<>());
+        FontFace f = byFamily.get(key);
         if (f == null) {
-            f = fonts.resolve(family);
-            faces.put(key, f);
+            f = fonts.resolve(family, lang);
+            byFamily.put(key, f);
         }
         return f;
     }

@@ -517,3 +517,5 @@ M6f-7E | HtmlNodeSerializerTest#showcaseRoundTripsToTheSameMarkup,HtmlNodeSerial
 M6f-7E | HtmlNodeSerializerTest#anElementNamedRootSurvives | サーバーの木の直列化の根の印 "root" が利用者の <root> 要素と重なり、その要素がクライアントで落ちた
 M6f-7E | ServerTreeAdoptionTest#clientIslandsKeepTheirContentAndMoveWhereTheServerPutsThem,ServerOwnershipAndForwardingTest#resyncRebuildsServerTreeAndKeepsClientOwnedIslands | サーバーの木を同じ文書へ写すとき、別の親の下へ移ったクライアント所有の島が外れて中身が消えた
 M6f-7F | HostFontGpuTest#anExtensionImageReturnedAgainIsNotConvertedOrUploadedAgain | 拡張の画像の口（ImageSource）が同じ画素の配列を返しても、描くたびに事前乗算の画素へ変換し直し、GPU へ上げ直していた（品物・頭の画像を毎フレーム上げ直す）
+M6f-3H | ElementLanguageFontTest#dynamicLanguageChangesMatchFreshBuild | InvalidationSets が :lang() セレクタに対して lang だけを登録し xml:lang を登録していなかったため、xml:lang 属性を変更しても増分更新で子孫の :lang() 規則が再スタイルされなかった。lang と同じ範囲を xml:lang にも登録する
+M6f-3H | HostFontContractTest#theElementLanguageStillReachesOutlineFontsWhenAHostFontIsInstalled | 7F のホストの書体の解決（HostFonts）が 3H の言語つきの解決を受け継がず、拡張の書体を入れたビュー（MOD の全てのビュー）では要素の言語が輪郭の書体の locl・候補へ届かなかった（統合で見つけた）

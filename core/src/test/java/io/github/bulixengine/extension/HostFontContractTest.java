@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -120,6 +121,20 @@ class HostFontContractTest {
             assertEquals(48.0, rect(v, "b").getWidth(), 0.01, "前にあるホストの書体");
             assertTrue(font.runs.stream().allMatch(r -> r.fontSize() == 20f) && !font.runs.isEmpty());
             assertEquals(1, font.runs.stream().map(HostTextRun::text).distinct().count(), "描かせたのは b の片だけ");
+        }
+    }
+
+    @Test
+    void theElementLanguageStillReachesOutlineFontsWhenAHostFontIsInstalled() throws IOException {
+        // M6f-3H: 要素の言語は輪郭の書体の locl へ届く。ホストの書体の拡張を入れたビューでも、ホストが答えない名前は言語つきで解決する
+        byte[] locl = Files.readAllBytes(Path.of("core/src/test/resources/fonts/shaping/lang-locl-test.ttf"));
+        String body = "<span id='ja' lang='ja' style='font-family:\"LangLocl Test\";font-size:100px'>漢</span><br>"
+                + "<span id='ko' lang='ko' style='font-family:\"LangLocl Test\";font-size:100px'>漢</span>";
+        try (View v = BulixEngine.html("<html><body style='margin:0'>" + body + "</body></html>").size(W, H).font("LangLocl Test", locl)
+                .extension(ctx -> ctx.resources().fonts(name -> name.equals("box") ? new BoxFont() : null)).build()) {
+            v.frame(0, true);
+            assertNotEquals(rect(v, "ja").getWidth(), rect(v, "ko").getWidth(), 0.5,
+                    "言語ごとの locl の字形の送り幅（ja " + rect(v, "ja").getWidth() + " / ko " + rect(v, "ko").getWidth() + "）");
         }
     }
 
