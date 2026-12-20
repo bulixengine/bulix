@@ -160,6 +160,9 @@ public final class SceneRasterizer {
     /** 差分描画を切り替える（既定は入。切ると毎フレーム全面で描く）。 */
     public void partialRepaint(boolean on) { frameDamage.partialRepaint(on); }
 
+    /** 比べる相手を捨てる（次の準備は全面。{@link io.github.bulixengine.core.paint.RenderBackend#invalidate}）。 */
+    public void invalidate() { frameDamage.reset(); }
+
     /** 描く前の準備（シーンの違いと走査器のシーンの外の変化。{@link FrameDamage#prepare}）。描くなら返した値を {@link #paint} / {@link #paintOver} へ。 */
     public PreparedFrame prepare(RenderFrame f) { return frameDamage.prepare(f, clearColor, walker::changesOutsideScene, hostFilter()); }
 

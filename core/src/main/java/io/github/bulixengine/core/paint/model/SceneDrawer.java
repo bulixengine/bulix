@@ -28,6 +28,9 @@ public interface SceneDrawer {
     /** 画素（前乗算の ARGB。CPU と GPU のどちらの描画器でも貼る。同じ画素は同じ参照で返すと描画器が使い回す）。 */
     record Pixels(Pixmap pixmap) implements Drawn {}
 
-    /** ホストが持つ GPU のテクスチャ（GPU の描画器だけが貼る。CPU の描画器では何も描かない）。 */
-    record Texture(long handle, int width, int height) implements Drawn {}
+    /**
+     * ホストが持つ GPU のテクスチャ（GPU の描画器だけが貼る。CPU の描画器では何も描かない）。{@code fence} はホストの文脈が置いた同期で、
+     * 貼る前に GPU の側で待つ（無ければ 0）。
+     */
+    record Texture(long handle, int width, int height, long fence) implements Drawn {}
 }

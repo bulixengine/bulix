@@ -79,7 +79,8 @@ public class HostContentTest {
     public void excludedNodesAreLeftOutButOverlaysAreIn() {
         try (StandaloneHost v = view("<img src='item:minecraft:stone' data-hide style='width:16px;height:16px'>"
                 + "<img src='item:minecraft:dirt' style='width:16px;height:16px'>")) {
-            RenderFrame f = v.ui().renderFrame(null, new ExcludedNodes("data-hide"), 1000L);
+            ExcludedNodes hide = ExcludedNodes.of(((io.github.bulixengine.core.dom.node.HtmlNode) v.document().querySelector("[data-hide]")).nodeId());
+            RenderFrame f = v.ui().renderFrame(null, hide, 1000L);
             List<HostContent> kept = backend().prepare(f).hostContents();
             assertEquals(1, kept.size(), "描かない節の中身は用意しない: " + kept);
             assertEquals("item:minecraft:dirt", kept.getFirst().text());

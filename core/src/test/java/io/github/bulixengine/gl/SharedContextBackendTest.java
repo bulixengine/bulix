@@ -59,6 +59,45 @@ class SharedContextBackendTest {
         return GL.getCapabilities();
     }
 
+    /**
+     * 公開の {@code View} をホストの GL の文脈の上に作ると、{@code render} から戻った時点でホストの文脈が色のテクスチャを読める（エンジンが
+     * GPU の側で描き終えるのを待たせる。ホストは待ちの口を呼ばない。M6f-7B の GPU の同期の契約）。
+     */
+    @Test
+    void aPublicViewOnTheHostContextIsReadableAsSoonAsRenderReturns() {
+        requireGl();
+        GLCapabilities hostCaps = makeHostCurrent();
+        try (io.github.bulixengine.host.View v = io.github.bulixengine.host.BulixEngine.html(HTML).size(8, 16).manualTime()
+                .target(io.github.bulixengine.host.BulixEngine.Target.GPU)
+                .hostDevice(io.github.bulixengine.platform.HostGpu.openGl(host.surface().windowHandle())).build()) {
+            v.stepLogic(0);
+            assertTrue(v.render(v.frames().committed().orElseThrow(), 0));
+            assertEquals(host.surface().windowHandle(), GLFW.glfwGetCurrentContext(), "描画後もホストのコンテキストが現在");
+            assertSame(hostCaps, GL.getCapabilities());
+            var tex = v.texture().orElseThrow();
+            int[] raw = new int[tex.width() * tex.height()];
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, (int) tex.handle());
+            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, raw);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+            assertEquals(0xFFFF0000, raw[0 * 8 + 4], "上は赤");
+            assertEquals(0xFF0000FF, raw[15 * 8 + 4], "下は青");
+
+            // 別の細かさの追加の出力も、戻った時点で読める（大きさは CSS px × 細かさ）
+            io.github.bulixengine.host.ViewOutput out = v.openOutput(2f);
+            assertTrue(out.render(v.frames().committed().orElseThrow(), 0));
+            var t2 = out.texture().orElseThrow();
+            assertEquals(16, t2.width());
+            assertEquals(32, t2.height());
+            int[] raw2 = new int[16 * 32];
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, (int) t2.handle());
+            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, raw2);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+            assertEquals(0xFFFF0000, raw2[0 * 16 + 8], "出力の上は赤");
+            assertEquals(0xFF0000FF, raw2[31 * 16 + 8], "出力の下は青");
+            assertEquals(host.surface().windowHandle(), GLFW.glfwGetCurrentContext(), "出力の描画後もホストのコンテキストが現在");
+        }
+    }
+
     @Test
     void rendersIntoATextureTheHostCanSampleAndRestoresHostState() {
         requireGl();

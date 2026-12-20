@@ -896,6 +896,14 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 <a id="m6a-6"></a>
 
+#### M6f-7B　MOD の画面のための公開の口（2026-12-20 完了）
+
+- **足した口**　①`View#render(frame, drawTimeMs, hidden)`（描かない要素のハンドルの集まり）②`View#openOutput(dpr)` → `ViewOutput`（別の細かさの追加の出力）③`HostDrawing.texture(handle, w, h, fence)`（ホストの描き終わりの同期）④ホストの GL の文脈と共有するビューは描画から戻ればホストの文脈で読める（`HostGpu` の約束）⑤`Invalidation#fonts()`（ホストの書体の差し替え）。残り 4 つ（重ね描き・部分木の板・論理のスレッドの共有・計測器の合算）は新しい口を足さず MOD の側で済ませる（7C）。
+- **描かない節を節の番号の集まりにした**　`ExcludedNodes` は属性の名前を持ち、描くフレームごとにシーンの全ての層を見ていた（文書の大きさに比例）。公開の口は要素のハンドルなので、エンジンの側は節の番号の並び（整列した `int[]`。値で比べる）だけを持つ形に一本化した。MOD の HUD はシーンの根が変わったときだけ印の要素を集める（`SessionFrame#mountedIn`。前の確定したフレームの値を使い回す）。
+- **描画先ごとに前に描いたものを持つ**　描き直しの要否（同じフレーム・同じ時刻・同じ除外・外の事情の描き直し）はビューの描画器 1 つの欄だった。追加の出力も同じ判断をするよう `StandaloneHost.DrawTarget` に分け、外の事情の描き直しは真偽の印を消費する形から回数を比べる形にした（描画先ごとに見た回数を覚える。ビューに閉じた数で、プロセスの共有ではない）。書体の差し替えも回数で数え、見ていない描画先は `RenderBackend#invalidate` で全面を描き直す。
+- **ホストのテクスチャの同期**　描き手が返したテクスチャの同期は、描画の側がそのテクスチャを貼る直前に GPU の受け口（`GpuSink#waitForHost` → `GpuSurface#waitForHost`。GL は `glWaitSync`）で待つ。そのフレームだけで、同期を覚えない。
+- **検証**　`ViewRenderHiddenTest`（3）・`ViewOutputTest`（4）・`ExtensionRenderersGpuTest`（同期を待ってから描画の命令。記録の装置）・`SharedContextBackendTest`（実際の GL で、公開の `View` と追加の出力をホストの文脈で `render` 直後に読む）・既存の `ExcludedNodesTest`・`HostContentTest` を節の番号で書き直し、MOD の `SurfaceStyleTest` に印の要素の集め方を足した。
+
 #### M6a-6　公開の面の欠陥と夜間の検査
 
 [§1.8](../ENGINE_REARCHITECTURE_PLAN.md#structure-audit) のうち、ほかの段に依らない小さな修正をまとめる。どれも先に再現テストを書く。

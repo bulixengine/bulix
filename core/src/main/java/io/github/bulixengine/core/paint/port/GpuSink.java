@@ -103,6 +103,13 @@ public interface GpuSink extends GpuLayerSink {
     }
 
     /**
+     * ホストの文脈が置いた同期 {@code fence}（GL は {@code GLsync}）を、以後に出す命令に待たせる（CPU は止めない。外部テクスチャを貼る前。M6f-7B）。
+     * 対応しない受け口は何もしない。
+     */
+    default void waitForHost(long fence) {
+    }
+
+    /**
      * 外部（ホストが持つ）テクスチャをそのまま貼る（画素の複製・読み戻しなし）。引数の意味は {@link #drawImage} と同じで、
      * {@code (px0,py0)} と {@code sx/sy} は <b>テクスチャ全体の左上・画素</b>を基準にした写像（範囲指定・上下反転は呼び出し側が織り込み済み。
      * {@code sy} が負なら上下反転）。{@code (imgW,imgH)} はテクスチャの画素数。非対応なら {@code false}（画像の項目として従来の解決へ退く）。

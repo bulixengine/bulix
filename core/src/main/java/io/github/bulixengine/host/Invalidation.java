@@ -15,4 +15,12 @@ public interface Invalidation {
 
     /** 要素の固有の大きさが変わりうる。次のフレームで、その要素の箱を作り直して配置を解き直す（変更台帳に入る）。 */
     void layout(ElementHandle element);
+
+    /**
+     * ホストが渡した書体の中身を差し替えた（同じ名前のまま字形や幅が変わる。例: ゲームの資源の切り替え。M6f-7B）。次のフレームで全ての文字を
+     * 測り直して組み直し、ビューと追加の出力の全てが全面を描き直す。{@code @font-face} の読み込みと OS の書体はエンジンが自分で知るので要らない。
+     * どのスレッドから呼んでもよい。
+     */
+    @org.jetbrains.annotations.ApiStatus.AvailableSince("2.0")
+    void fonts();
 }

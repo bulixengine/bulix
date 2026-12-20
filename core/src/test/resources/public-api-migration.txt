@@ -160,6 +160,7 @@ host.View#pixels | host | M6f-4A | 済み（M6f-4A）: host の画素の出力�
 host.View#writePng | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（描画の側） | BulixEngineTest
 host.View#texture | host | M6f-4A | 済み（M6f-4A）: host の GPU の共有のハンドル（描画の側。描いた結果をコピーなしで渡す） | GpuModulesTest
 host.FrameSnapshot | host | M6f-4A | 済み（M6f-4A）: host のフレームの不変の写し（番号・文書の世代・時刻・描き直した範囲と bounds・hitTest・localCoords・scrollContainersAt。シーンと変形の木だけを読み、どのスレッドからでも答える）。View#isPointerOverUi は消した（view.frames().drawn() の hitTest） | FrameSnapshotTest
+host.ViewOutput | host | M6f-7B | 済み（M6f-7B）: host の追加の出力（view.openOutput(dpr)。確定したフレームを別の細かさで描く。MOD が同じセッションを GUI と世界の板へ違う解像度で映す口。大きさはビューに従う） | ViewOutputTest
 host.ViewFrames | host | M6f-4A | 済み（M6f-4A）: host の view.frames()（committed は論理の側が確定した写し、drawn は描画の側が描き終えた写し） | FrameSnapshotTest
 host.ElementHandle | host | M6f-4A | 済み（M6f-4A）: host の要素のハンドル（ビュー・文書の世代・節。作者の id は鍵にしない。要素は弱く指す） | FrameSnapshotTest
 host.ViewElements | host | M6f-4A | 済み（M6f-4A）: host の view.elements()（論理の側の handle・resolve。他のビュー・前の文書・外した要素は空） | FrameSnapshotTest

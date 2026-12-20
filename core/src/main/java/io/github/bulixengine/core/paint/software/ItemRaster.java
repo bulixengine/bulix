@@ -117,7 +117,10 @@ final class ItemRaster {
             }
             case io.github.bulixengine.core.paint.model.SceneDrawer.Texture t -> {
                 TextureRef ref = new TextureRef(t.handle(), t.width(), t.height());
-                if (ref.isValid()) GpuAttempt.externalTexture(backend.route.current(), el, ref, rx, ry, res.pose(), clip, opacity, scale);
+                var sink = backend.route.current();
+                if (!ref.isValid() || sink == null) return;
+                if (t.fence() != 0L) sink.waitForHost(t.fence()); // ホストが描き終えるまで GPU の側で待ってから貼る（M6f-7B）
+                GpuAttempt.externalTexture(sink, el, ref, rx, ry, res.pose(), clip, opacity, scale);
             }
         }
     }

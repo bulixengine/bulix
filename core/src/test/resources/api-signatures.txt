@@ -52,6 +52,7 @@ public final record extension.HostDrawSlot
 public abstract interface extension.HostDrawing
     public static extension.HostDrawing extension.HostDrawing.pixels(extension.SurfaceImage)
     public static extension.HostDrawing extension.HostDrawing.texture(long,int,int)
+    public static extension.HostDrawing extension.HostDrawing.texture(long,int,int,long)
 public static final record extension.HostDrawing$Pixels implements extension.HostDrawing
     public final boolean extension.HostDrawing$Pixels.equals(java.lang.Object)
     public final int extension.HostDrawing$Pixels.hashCode()
@@ -64,7 +65,8 @@ public static final record extension.HostDrawing$Texture implements extension.Ho
     public final java.lang.String extension.HostDrawing$Texture.toString()
     public int extension.HostDrawing$Texture.height()
     public int extension.HostDrawing$Texture.width()
-    public extension.HostDrawing$Texture(long,int,int)
+    public extension.HostDrawing$Texture(long,int,int,long)
+    public long extension.HostDrawing$Texture.fence()
     public long extension.HostDrawing$Texture.handle()
 public abstract interface extension.ImageReference
     public abstract java.lang.String extension.ImageReference.resolve(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
@@ -331,6 +333,7 @@ public final record host.InputResult
     public host.InputResult(boolean,boolean)
     public static final host.InputResult host.InputResult.IGNORED
 public abstract interface host.Invalidation
+    public abstract void host.Invalidation.fonts()
     public abstract void host.Invalidation.layout(host.ElementHandle)
     public abstract void host.Invalidation.paint(host.ElementHandle)
 public final class host.KeyMods
@@ -416,7 +419,7 @@ public final record host.Tooltip
 public abstract interface host.View extends java.lang.AutoCloseable
     public abstract boolean host.View.frame(long,boolean)
     public abstract boolean host.View.isClosed()
-    public abstract boolean host.View.render(host.FrameSnapshot,long)
+    public abstract boolean host.View.render(host.FrameSnapshot,long,java.util.Collection<? extends host.ElementHandle>)
     public abstract int host.View.height()
     public abstract int host.View.pixelHeight()
     public abstract int host.View.pixelWidth()
@@ -429,6 +432,7 @@ public abstract interface host.View extends java.lang.AutoCloseable
     public abstract host.ViewExtensions host.View.extensions()
     public abstract host.ViewFrames host.View.frames()
     public abstract host.ViewInput host.View.input()
+    public abstract host.ViewOutput host.View.openOutput(float)
     public abstract host.ViewState host.View.state()
     public abstract web.Window host.View.window()
     public abstract java.util.concurrent.CompletableFuture<java.lang.Void> host.View.post(java.util.function.Consumer<? super web.Window>)
@@ -444,6 +448,7 @@ public abstract interface host.View extends java.lang.AutoCloseable
     public abstract void host.View.resize(int,int,float)
     public abstract void host.View.stepLogic(long)
     public abstract void host.View.writePng(java.nio.file.Path) throws java.io.IOException
+    public default boolean host.View.render(host.FrameSnapshot,long)
     public default java.util.Optional<host.TextureHandle> host.View.texture()
 public static final class host.View$Builder
     public host.View host.View$Builder.build()
@@ -507,6 +512,16 @@ public abstract interface host.ViewLifecycleListener
     public default void host.ViewLifecycleListener.onLoadFailed(java.lang.Throwable)
     public default void host.ViewLifecycleListener.onLoaded()
     public default void host.ViewLifecycleListener.onResized(int,int)
+public abstract interface host.ViewOutput extends java.lang.AutoCloseable
+    public abstract boolean host.ViewOutput.isClosed()
+    public abstract boolean host.ViewOutput.render(host.FrameSnapshot,long,java.util.Collection<? extends host.ElementHandle>)
+    public abstract float host.ViewOutput.devicePixelRatio()
+    public abstract int host.ViewOutput.pixelHeight()
+    public abstract int host.ViewOutput.pixelWidth()
+    public abstract int[] host.ViewOutput.pixels()
+    public abstract java.util.Optional<host.TextureHandle> host.ViewOutput.texture()
+    public abstract void host.ViewOutput.close()
+    public default boolean host.ViewOutput.render(host.FrameSnapshot,long)
 public abstract interface host.ViewState
     public abstract host.ViewState host.ViewState.bind(java.lang.String,java.util.function.Supplier<?>)
     public abstract host.ViewState host.ViewState.set(java.lang.String,java.lang.Object)

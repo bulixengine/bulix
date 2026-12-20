@@ -41,12 +41,10 @@ public final class HostContentCollector {
         List<HostContent> out = scene;
         if (f.overlays().count() > 0) out = fromOverlays(f.overlays(), host, new ArrayList<>(scene));
         if (f.exclude() != null && s != null && !out.isEmpty()) {
-            it.unimi.dsi.fastutil.ints.IntSet gone = f.exclude().nodesIn(s.scene());
-            if (!gone.isEmpty()) {
-                List<HostContent> kept = new ArrayList<>(out.size());
-                for (HostContent c : out) if (!gone.contains(c.owner())) kept.add(c);
-                out = kept;
-            }
+            ExcludedNodes gone = f.exclude();
+            List<HostContent> kept = new ArrayList<>(out.size());
+            for (HostContent c : out) if (!gone.contains(c.owner())) kept.add(c);
+            out = kept;
         }
         return out;
     }

@@ -109,10 +109,34 @@ public interface View extends AutoCloseable {
      * @return 描いたか
      * @throws IllegalArgumentException 他のビューのフレーム
      */
-    boolean render(FrameSnapshot frame, long drawTimeMs);
+    default boolean render(FrameSnapshot frame, long drawTimeMs) {
+        return render(frame, drawTimeMs, java.util.Set.of());
+    }
+
+    /**
+     * {@link #render(FrameSnapshot, long)} と同じく描き、要素 {@code hidden} が自分で塗るもの（背景・枠線・影・文字・置換要素の中身）は
+     * 描かない。子の要素と兄弟は描き、レイアウトも当たり判定も変えない（ホストが同じ要素を別の場所に描くとき。例: ゲームの HUD の要素を世界の
+     * 中の実体の上に描く）。フレームごとに違ってよく、前に描いたときと違えば全面を描き直す（同じなら変わった範囲だけ）。前の文書の世代の
+     * ハンドルは無視する。
+     *
+     * @return 描いたか
+     * @throws IllegalArgumentException 他のビューのフレームか、他のビューの要素のハンドル
+     */
+    @ApiStatus.AvailableSince("2.0")
+    boolean render(FrameSnapshot frame, long drawTimeMs, java.util.Collection<? extends ElementHandle> hidden);
 
     /** 確定したフレームと描いたフレームの写しの読み口（どのスレッドからでもよい。M6f-4）。 */
     ViewFrames frames();
+
+    /**
+     * 確定したフレームを、ビューとは別の細かさ {@code devicePixelRatio} で描く追加の出力を開く（M6f-7B）。大きさはビューに従い、ビューを閉じれば
+     * 閉じる。描画の側から呼ぶ。
+     *
+     * @throws IllegalArgumentException {@code devicePixelRatio} が 0 以下
+     * @throws IllegalStateException 閉じたビュー
+     */
+    @ApiStatus.AvailableSince("2.0")
+    ViewOutput openOutput(float devicePixelRatio);
 
     /** 要素とハンドルの行き来（論理の側だけ。M6f-4）。 */
     ViewElements elements();

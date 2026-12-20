@@ -69,6 +69,10 @@ public interface RenderBackend extends AutoCloseable {
     default void reclaim() {
     }
 
+    /** 次の準備で全面を描き直す（ホストが書体の中身を差し替えたなど、描画器の外の事情で絵が変わったとき。M6f-7B）。既定は何もしない。 */
+    default void invalidate() {
+    }
+
     /** 保持している資源を解放する。既定は何もしない。 */
     @Override
     default void close() {

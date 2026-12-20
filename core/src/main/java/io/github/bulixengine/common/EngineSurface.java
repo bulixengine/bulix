@@ -5,6 +5,7 @@ import io.github.bulixengine.host.TextureHandle;
 import io.github.bulixengine.host.TextureKind;
 import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.core.paint.ExcludedNodes;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.budget.ResourcePool;
@@ -111,12 +112,17 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     private final ViewInputPort input;
     /** 入れた拡張とホストの値（M6f-5A。作るときに確定する）。 */
     private final ExtensionInstaller.Installed extensions;
+    /** ホストの GL の文脈と共有して描くか（描き終えたら、ホストの文脈が結果を読めるよう GPU の側で待たせる。M6f-7B）。 */
+    private final boolean onHostGl;
+    /** 別の細かさで描く追加の出力（{@link #openOutput}。M6f-7B）。 */
+    private final ViewOutputs outputs = new ViewOutputs(this);
 
     private EngineSurface(EngineRuntime engine, EnginePlatform.ViewSpec s, EngineContext context, WebFonts webFonts, StandaloneHost view,
                           ViewSetup.BackendFactory factory, GpuBackendProvider[] gpuProvider, RenderBackend backend, ImageProvider images,
                           Clock.Manual frameClock, ExtensionInstaller.Installed extensions) {
         this.engine = engine;
         this.extensions = extensions;
+        this.onHostGl = s.hostGpu() instanceof io.github.bulixengine.platform.HostGpu.OpenGl;
         this.closesEngine = s.closesEngine();
         this.context = context;
         this.budget = engine.pool();
@@ -332,11 +338,31 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     @Override
     public Optional<TextureHandle> texture() {
         requireRender("texture()");
+        return textureOf(backend, view.devicePixelRatio());
+    }
+
+    /** 描画器 {@code b}（細かさ {@code dpr}）の色のテクスチャ（GPU でなければ・閉じていれば空。ビューと追加の出力の 1 つの経路）。 */
+    Optional<TextureHandle> textureOf(RenderBackend b, float dpr) {
         GpuBackendProvider p = gpuProvider[0];
         if (p == null || closed.get()) return Optional.empty();
         TextureKind kind = p.api() == GpuApi.GL ? TextureKind.OPENGL_TEXTURE : TextureKind.VULKAN_IMAGE;
-        return Optional.of(new TextureHandle(kind, ((io.github.bulixengine.core.paint.gpu.GpuRenderBackend) backend).colorTexture(),
-                Math.max(1, Math.round(w * view.devicePixelRatio())), Math.max(1, Math.round(h * view.devicePixelRatio()))));
+        return Optional.of(new TextureHandle(kind, ((io.github.bulixengine.core.paint.gpu.GpuRenderBackend) b).colorTexture(),
+                Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr))));
+    }
+
+    @Override
+    public io.github.bulixengine.host.ViewOutput openOutput(float devicePixelRatio) {
+        requireRender("openOutput()");
+        if (closed.get()) throw new IllegalStateException("閉じたビュー");
+        return outputs.open(devicePixelRatio, w, h);
+    }
+
+    /** このビューの大きさ {@code width × height}・細かさ {@code dpr} の描画器（ビューの資源の会計と計測器につなぐ。ビューと追加の出力が使う）。 */
+    RenderBackend createBackend(int width, int height, float dpr) {
+        RenderBackend next = in(() -> factory.create(width, height, dpr));
+        next.account(budget.open("view"));
+        next.profiler(view.ui().profiler());
+        return next;
     }
 
     @Override public int width() { return w; }
@@ -377,15 +403,14 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         requireRender("resize()");
         if (closed.get() || width == w && height == h && devicePixelRatio == view.devicePixelRatio()) return;
-        RenderBackend next = in(() -> factory.create(width, height, devicePixelRatio));
-        next.account(budget.open("view"));
-        next.profiler(view.ui().profiler());
+        RenderBackend next = createBackend(width, height, devicePixelRatio);
         RenderBackend old = backend;
         backend = next;
         w = width;
         h = height;
         run(() -> view.resize(width, height, devicePixelRatio));
         old.close();
+        outputs.resize(width, height);
         for (ViewLifecycleListener l : listeners) l.onResized(width, height);
     }
 
@@ -395,7 +420,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
         if (closed.get()) return false;
         run(view::noticeImages); // 取れた画像を論理の側へ知らせてから組む（描画の側の値。render と同じ）
         step(nowMs, force);
-        return present(null, nowMs, force);
+        return present(null, nowMs, force, null);
     }
 
     @Override
@@ -419,25 +444,51 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     }
 
     @Override
-    public boolean render(io.github.bulixengine.host.FrameSnapshot frame, long drawTimeMs) {
+    public boolean render(io.github.bulixengine.host.FrameSnapshot frame, long drawTimeMs,
+                          java.util.Collection<? extends io.github.bulixengine.host.ElementHandle> hidden) {
         Objects.requireNonNull(frame, "frame");
         requireRender("render()");
         if (!(frame instanceof ViewFrameSnapshot s) || !s.ownedBy(handles)) throw new IllegalArgumentException("他のビューのフレーム");
+        ExcludedNodes exclude = NodeHandle.nodes(handles, s.frame().document(), hidden);
         if (closed.get()) return false;
         run(view::noticeImages);
-        return present(s.frame(), drawTimeMs, false);
+        return present(s.frame(), drawTimeMs, false, exclude);
+    }
+
+    /** 追加の出力の描画器 {@code b} へ、出力が前に描いたもの {@code target} と比べて描く（{@link ViewOutputs}。M6f-7B）。 */
+    boolean drawOn(RenderBackend b, StandaloneHost.DrawTarget target, io.github.bulixengine.host.FrameSnapshot frame, long drawTimeMs,
+                   java.util.Collection<? extends io.github.bulixengine.host.ElementHandle> hidden) {
+        Objects.requireNonNull(frame, "frame");
+        requireRender("render()");
+        if (!(frame instanceof ViewFrameSnapshot s) || !s.ownedBy(handles)) throw new IllegalArgumentException("他のビューのフレーム");
+        ExcludedNodes exclude = NodeHandle.nodes(handles, s.frame().document(), hidden);
+        if (closed.get()) return false;
+        run(view::noticeImages);
+        return in(() -> {
+            b.reclaim();
+            if (view.drawFrame(b, target, s.frame(), exclude, drawTimeMs, false) == null) return false;
+            waitForHostRead(b);
+            return true;
+        });
+    }
+
+    /** ホストの GL の文脈と共有するなら、戻った後にホストの文脈が色のテクスチャを読めるよう GPU の側で描き終えるのを待たせる（M6f-7B）。 */
+    private void waitForHostRead(RenderBackend b) {
+        // CPU は止めない。Vulkan はホストと同じキューに出すので、ホストが後から出す命令は順に読む
+        if (onHostGl && b instanceof io.github.bulixengine.core.paint.gpu.GpuRenderBackend g) g.waitForRender();
     }
 
     /**
      * 描画の側: フレーム {@code f}（null なら最後に確定したもの）を時刻 {@code nowMs} で描き、描き終えたら描いたフレームの写しを公開して画素の
      * 受け手・寿命の購読へ知らせる（{@link #frame}・{@link #render} の 1 つの経路）。
      */
-    private boolean present(RenderFrame f, long nowMs, boolean force) {
+    private boolean present(RenderFrame f, long nowMs, boolean force, ExcludedNodes exclude) {
         boolean drew = in(() -> {
             backend.reclaim(); // 予算の求めがあれば、描く前に返す（描かないフレームでも。M9-2J）
-            var p = view.drawFrame(backend, f != null ? f : view.latestFrame(), nowMs, force);
+            var p = view.drawFrame(backend, f != null ? f : view.latestFrame(), exclude, nowMs, force);
             if (p == null) return false;
             if (p.frame().number() > 0) drawn = ViewFrameSnapshot.drawn(handles, p); // 地の色だけのフレームは写さない（まだ確定していない）
+            waitForHostRead(backend);
             return true;
         });
         if (closed.get()) return false; // フレームの間に別のスレッドが閉じた: 知らせない
@@ -592,6 +643,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
             failure = e;
         }
         try {
+            outputs.closeAll();
             backend.close();
         } catch (RuntimeException | Error e) {
             if (failure == null) failure = e;

@@ -63,4 +63,42 @@ class ExtensionRenderersGpuTest {
             return null;
         });
     }
+
+    /**
+     * ホストのテクスチャの同期（M6f-7B）: 描き手がフェンスつきで返したフレームでは、テクスチャを貼る描画の命令より前に GPU の側で待ち、
+     * 同期を返さないフレームでは待たない（ホストは描き終えたら同期を消してよい）。
+     */
+    @Test
+    void aHostTextureFenceIsWaitedOnBeforeTheDrawThatSamplesItAndOnlyInItsFrame() throws Exception {
+        AtomicInteger frame = new AtomicInteger();
+        ExtensionRenderers renderers = new ExtensionRenderers();
+        var painter = renderers.painter("test", a -> IntrinsicSize.of(40, 20),
+                slot -> HostDrawing.texture(77, 40, 20, frame.get() == 1 ? 1001L : 0L));
+        EngineContext ctx = new EngineContext();
+        ctx.updateHost(h -> h.withVocabulary(h.vocabulary().withElement("x-tex", ElementDefinition.host("x-tex", painter))));
+        RecordingGpuDevice rec = new RecordingGpuDevice();
+        java.util.List<long[]> waits = new java.util.ArrayList<>(); // {同期, 待った時点までの描画の命令の数}
+        io.github.bulixengine.platform.gpu.GpuSurface surface = new io.github.bulixengine.platform.gpu.GpuSurface() {
+            @Override public io.github.bulixengine.platform.gpu.GpuDevice device() { return rec; }
+            @Override public void waitForHost(long fence) { waits.add(new long[]{fence, draws(rec)}); }
+        };
+        EngineContext.callWith(ctx, () -> {
+            try (StandaloneHost view = new StandaloneHost("<body style='margin:0'><x-tex></x-tex></body>", 100, 60, FontResolver.FALLBACK);
+                 GpuRenderBackend backend = new GpuRenderBackend(surface, 100, 60, 1f)) {
+                frame.set(1);
+                view.frame(0L, backend, true);
+                assertEquals(1, waits.size(), "同期つきのフレームで 1 度待つ");
+                assertEquals(1001L, waits.getFirst()[0]);
+                assertTrue(draws(rec) > waits.getFirst()[1], "待った後にテクスチャを貼る描画の命令を出す");
+                frame.set(2);
+                view.frame(16L, backend, true);
+                assertEquals(1, waits.size(), "同期を返さないフレームでは待たない（前の同期は消えていてよい）");
+            }
+            return null;
+        });
+    }
+
+    private static long draws(RecordingGpuDevice rec) {
+        return rec.count(RecordingGpuDevice.Command.Draw.class) + rec.count(RecordingGpuDevice.Command.DrawIndexed.class);
+    }
 }

@@ -121,7 +121,7 @@ public final class ExtensionRenderers {
                     }
                     yield new Pixels(st.pixmap);
                 }
-                case HostDrawing.Texture t -> new Texture(t.handle(), t.width(), t.height());
+                case HostDrawing.Texture t -> new Texture(t.handle(), t.width(), t.height(), t.fence());
             };
         }
     }

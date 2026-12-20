@@ -263,7 +263,7 @@ public final class GpuRenderBackend implements RenderBackend {
         return lastPrepared = new PreparedFrame(f, null, null, closed || c.needsRepaint() || paintedClear != Integer.toUnsignedLong(clearPremul), c);
     }
     /** 次の準備で描き直しを要るにする（書体の登録など、描画器の外の事情で絵が変わるとホストが知ったとき）。 */
-    public void invalidate() { paintedClear = -1L; }
+    @Override public void invalidate() { paintedClear = -1L; }
     public long gpuShapeCount() { return rects != null ? rects.accepted() - canvas.gpuGlyphs - canvas.gpuImages : 0; }
     public long rectTreeDrawCalls() { return rects != null ? rects.drawCalls() : 0; }
     public long rectTreeChangedWrites() { return rects != null ? rects.changedWrites() : 0; }

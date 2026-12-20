@@ -141,6 +141,8 @@ public final class SoftwareRenderBackend implements RenderBackend {
     /** 描く前の準備（シーンの違いと走査器のシーンの外の変化）。 */
     @Override public PreparedFrame prepare(RenderFrame f) { return raster.prepare(f); }
 
+    @Override public void invalidate() { raster.invalidate(); }
+
     /** 描画先を塗り直し、準備したフレームを描く（{@link SceneRasterizer#paint}）。 */
     @Override
     public void render(PreparedFrame p) {
