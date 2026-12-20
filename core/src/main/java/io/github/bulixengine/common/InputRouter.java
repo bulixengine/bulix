@@ -275,7 +275,7 @@ public final class InputRouter {
         hold(pressed);
         HtmlNode focusable = focus.press(pressed != null ? pressed.pressedNode() : null);
         edit.release();
-        if (focusable != null && (focusable != null && focusable.definition().textEntry())) {
+        if (focusable != null && TextEditController.isEditableTarget(focusable)) {
             edit.press(focusable, pointerX, pointerY); // キャレット・単語・行の選択
             redraw = true;
         } else if (focusable != null && focusable.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) && select.open(focusable)) {
@@ -405,7 +405,7 @@ public final class InputRouter {
             return scrolled;
         }
         boolean enter = key == KeyCodes.ENTER || key == KeyCodes.KP_ENTER;
-        if (focused.definition().textEntry()) {
+        if (TextEditController.isEditableTarget(focused)) {
             editKey(focused, key, mods, enter, ev);
             return true;
         }
@@ -461,9 +461,9 @@ public final class InputRouter {
                 (mods & KeyCodes.MOD_SHIFT) != 0, (mods & KeyCodes.MOD_ALT) != 0, (mods & KeyCodes.MOD_SUPER) != 0);
     }
 
-    /** テキスト欄のキー: 1 行の欄の {@code Enter} は {@code change} と暗黙のフォーム送信、ほかは編集（{@link TextEditController#key}）。 */
+    /** 編集対象のキー: 1 行の入力欄の {@code Enter} は {@code change} と暗黙のフォーム送信、ほかは編集（{@link TextEditController#key}）。 */
     private void editKey(HtmlNode field, int key, int mods, boolean enter, KeyboardEvent ev) {
-        if (enter && !field.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA)) {
+        if (enter && field.definition().textEntry() && !field.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA)) {
             input.submitInput(field.key(), TextEditController.valueOf(field)); // change を送る
             StandardDefaultActions.execute(ev, new DefaultActionContext() { // 暗黙のフォーム送信
                 @Override
@@ -530,14 +530,14 @@ public final class InputRouter {
         return focusedTextControl();
     }
 
-    /** テキスト欄 {@code field} の編集の状態（キャレット・選択・変換中の文字列）。 */
-    public TextEditing.State editState(HtmlNode field) {
-        return edit.state(field);
-    }
-
     private HtmlNode focusedTextControl() {
         HtmlNode f = focus.focused();
-        return f != null && (f != null && f.definition().textEntry()) ? f : null;
+        return TextEditController.isEditableTarget(f) ? f : null;
+    }
+
+    /** 編集対象 {@code target} の編集状態の写し（{@code InputFacts} 用）。 */
+    TextEditController.EditSnapshot editSnapshot(HtmlNode target) {
+        return edit.snapshot(target);
     }
 
     // ------------------------------------------------------------------
@@ -568,6 +568,7 @@ public final class InputRouter {
     public void overlay(OverlayOps out, int viewW, int viewH) {
         HtmlNode field = focusedTextControl();
         if (field != null && !select.isOpen()) edit.overlay(out, field);
+        else edit.syncFocus(null);
         select.overlay(out);
         if (inspector) ElementInspector.overlay(out, inspected(), viewW, viewH);
         tooltips.overlay(out, viewW, viewH);

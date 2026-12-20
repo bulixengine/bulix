@@ -96,6 +96,12 @@ public final class TextFieldOverlay {
      */
     public static void build(OverlayOps out, String key, SceneLocation loc, OutlineFontFace face, String text, boolean multiline,
                              TextEditing.State st) {
+        build(out, key, loc, face, text, multiline, st, true);
+    }
+
+    /** {@code showCaret} が false ならキャレットだけ描かない（点滅の消灯時）。 */
+    public static void build(OverlayOps out, String key, SceneLocation loc, OutlineFontFace face, String text, boolean multiline,
+                             TextEditing.State st, boolean showCaret) {
         FontStyle style = style(loc);
         float rx = loc.x() + loc.bL(), ry = loc.y() + loc.bT();
         float rw = Math.max(0f, loc.w() - loc.bL() - loc.bR());
@@ -104,12 +110,13 @@ public final class TextFieldOverlay {
         int color = css != null ? css.inheritedPaint.color : 0xFF000000;
         int bgColor = css != null ? css.backgroundColor() : 0;
         float lineH = multiline ? lineHeight(loc, style) : rh;
-        buildRect(out, key, style, rx, ry, rw, rh, glyphTop(loc, face, style), lineH, color, bgColor, face, text, multiline, st);
+        buildRect(out, key, style, rx, ry, rw, rh, glyphTop(loc, face, style), lineH, color, bgColor, face, text, multiline, st, showCaret);
     }
 
     /** {@code top0} は最初の行の字の上端（{@link #glyphTop}）。行は行の高さずつ下。 */
     private static void buildRect(OverlayOps out, String key, FontStyle style, float rx, float ry, float rw, float rh, float top0, float lineH,
-                                  int fgColor, int bgColor, OutlineFontFace face, String text, boolean multiline, TextEditing.State st) {
+                                  int fgColor, int bgColor, OutlineFontFace face, String text, boolean multiline, TextEditing.State st,
+                                  boolean showCaret) {
         float glyphH = face.ascent(style) + face.descent(style);
         float left = rx + PAD, right = rx + rw - PAD;
         int caretColor = (fgColor >>> 24) == 0 ? 0xFF000000 : (fgColor | 0xFF000000);
@@ -134,7 +141,7 @@ public final class TextFieldOverlay {
                 if (st.isComposing() && st.compositionText != null && !st.compositionText.isEmpty()) {
                     caretX = composition(out, key, fgColor, bgColor, st, line, rel, caretX, top, glyphH, right, style, face, lineH);
                 }
-                rect(out, key, "_caret", caretX, top, 1f, glyphH, caretColor);
+                if (showCaret) rect(out, key, "_caret", caretX, top, 1f, glyphH, caretColor);
             }
             offset += line.length() + 1;
         }
