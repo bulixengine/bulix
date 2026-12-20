@@ -70,7 +70,9 @@ final class HostFonts implements FontResolver {
             webVersion = v;
             chosen.clear();
         }
-        Optional<Face> host = chosen.computeIfAbsent(fontFamily == null ? "" : fontFamily, this::choose);
+        String key = fontFamily == null ? "" : fontFamily;
+        Optional<Face> host = chosen.get(key); // 当たりは確保しない（描くたびに文字の項目ごとに引かれる）
+        if (host == null) host = chosen.computeIfAbsent(key, this::choose);
         return host.isPresent() ? host.get() : base.resolve(fontFamily, language);
     }
 

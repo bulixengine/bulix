@@ -240,6 +240,17 @@ class ElementLanguageFontTest {
         assertEquals(List.of("Arial"), unknown.families(), "英語ホスト上で lang=\"\" は Arial を使う");
     }
 
+    @Test
+    @DisplayName("言語つきの解決は答えを覚え、同じ言語区分の言語は同じ書体を分け合う（描くたびに札を解かない）")
+    void languageAnswersAreRememberedAndShareFacesAcrossTagsOfOneScript() {
+        SystemFonts cat = cjkFamilyCatalog(Locale.ENGLISH);
+        FontFace ja = cat.resolve("sans-serif", "ja");
+        assertSame(ja, cat.resolve("sans-serif", "ja"), "同じ (ファミリ, 言語) は同じ答え");
+        assertSame(ja, cat.resolve("sans-serif", "ja-JP"), "同じ言語区分と OpenType の札の言語は同じ書体を分け合う");
+        assertSame(cat.resolve("sans-serif"), cat.resolve("sans-serif", "en"), "既定の地域設定と同じ区分の言語は言語なしと同じ書体");
+        assertNotSame(ja, cat.resolve("sans-serif", "ko"), "違う言語区分は別の書体");
+    }
+
     // ---- 2. 継承・xml:lang・空・既定・:lang()・HTMLElement#getLang・font-language-override ----
 
     @Test
