@@ -16,8 +16,8 @@ import static io.github.bulixengine.cssgen.PropertySpec.ValueType.*;
 /**
  * CSS プロパティの知識の唯一の出所（M7-1。計画書 §1.3 決定 CQ）。プロパティを足すときに手で直すのはこの表だけで、ビルド
  * （{@code :core:generateCssSources}）が登録表 {@code PropertyTable}・名前の定数 {@code CssProperty}・添字の定数 {@code CssPropertyIndex}・
- * 型付きスタイル群（{@code InheritedStyle} ほか）・{@code StyleProperties}・{@code StyleDiff}・公開の型付き API（{@code api.ui.style} の
- * {@code Keyword} と {@code *Properties}）を生成する。
+ * 型付きスタイル群（{@code InheritedStyle} ほか）・{@code StyleProperties}・{@code StyleDiff}・公開の型付き API（{@code ui.css} の
+ * {@code Keyword} と {@code Css}）を生成する。
  *
  * <p>宣言する知識: 初期値・継承・値の型・補間できるか・無効化（レイアウト / 描画）・ショートハンドの展開・キーワードの列挙・
  * 算出値を持つ群・公開 API の群と関数の形・算出で長さとして解かないか・解析のときの受理。登録の順が添字の順になる。</p>
@@ -119,7 +119,8 @@ final class PropertySpecs {
         for (String side : SIDES) {
             layout("border-" + side + "-width", "medium", LENGTH).animatable().syntax("<line-width>");
             // border-style が none なら幅は 0 になるので、スタイルの変化も寸法に効く
-            keyword("border-" + side + "-style", "BorderStyle", "NONE");
+            keyword("border-" + side + "-style", "BorderStyle", "NONE").apiKeywords("BorderStyle", alternatives(LINE_STYLE))
+                    .syntax("<line-style>");
             paint("border-" + side + "-color", "currentcolor", COLOR).animatable().syntax("<color>");
             shorthand("border-" + side, "ShorthandExpanders.borderSide(\"" + side + "\")",
                     "border-" + side + "-width", "border-" + side + "-style", "border-" + side + "-color")
@@ -155,13 +156,13 @@ final class PropertySpecs {
         paintShorthand("border-radius", "ShorthandExpanders::borderRadius", "border-top-left-radius", "border-top-right-radius",
                 "border-bottom-right-radius", "border-bottom-left-radius").apiSides("Value<Length>").syntax("<border-radius-value>");
         paint("outline-color", "currentcolor", COLOR).animatable().colorKeyword("auto").syntax("auto | <color>");
-        paintKeyword("outline-style", "BorderStyle", "NONE")
-                .syntax("auto | none | dotted | dashed | solid | double | groove | ridge | inset | outset");
+        paintKeyword("outline-style", "BorderStyle", "NONE").apiKeywords("OutlineStyle", alternatives(OUTLINE_STYLE))
+                .syntax(OUTLINE_STYLE);
         paint("outline-width", "medium", LENGTH).animatable().syntax("<line-width>");
         paint("outline-offset", "0", LENGTH).animatable().syntax("<length> | inset");
         paintShorthand("outline", "ShorthandExpanders::outline", "outline-width", "outline-style", "outline-color")
                 .syntax("<'outline-width'> || <'outline-style'> || <'outline-color'>")
-                .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v");
+                .apiFn("Value<Length> width, OutlineStyle style, Value<Color> color", BORDER_TRIO_VALUE).apiFn("None v", "v");
 
         section("overflow", Api.BOX, Group.BOX_GEOM);
         keyword("overflow-x", "Overflow", "VISIBLE");
@@ -187,16 +188,30 @@ final class PropertySpecs {
         layout("order", "0", INTEGER).animatable().syntax("<integer>");
 
         section("揃え（box alignment）", Api.FLEX_GRID, Group.FLEX_GRID);
-        keyword("justify-content", "CssKeywords.Alignment", "NORMAL").syntax("normal | <content-distribution> | <overflow-position>? [ <content-position> | left | right ]");
-        keyword("align-content", "CssKeywords.Alignment", "NORMAL").syntax("normal | <baseline-position> | <content-distribution> | <overflow-position>? <content-position>");
-        keyword("justify-items", "CssKeywords.Alignment", "LEGACY").syntax("stretch | <baseline-position> | <overflow-position>? [ normal | <self-position> | left | right ] | legacy | legacy && [ left | right | center ] | anchor-center");
-        keyword("align-items", "CssKeywords.Alignment", "NORMAL").syntax("stretch | <baseline-position> | <overflow-position>? [ normal | <self-position> ] | anchor-center");
-        keyword("justify-self", "CssKeywords.Alignment", "AUTO").syntax("auto | stretch | <baseline-position> | <overflow-position>? [ normal | <self-position> | left | right ] | anchor-center");
-        keyword("align-self", "CssKeywords.Alignment", "AUTO").syntax("auto | stretch | <baseline-position> | <overflow-position>? [ normal | <self-position> ] | anchor-center");
+        keyword("justify-content", "CssKeywords.Alignment", "NORMAL")
+                .apiKeywords("JustifyContent", alternatives("normal | " + CONTENT_DISTRIBUTION + " | " + CONTENT_POSITION + " | left | right"))
+                .syntax("normal | <content-distribution> | <overflow-position>? [ <content-position> | left | right ]");
+        keyword("align-content", "CssKeywords.Alignment", "NORMAL")
+                .apiKeywords("AlignContent", alternatives("normal | " + BASELINE_POSITION + " | " + CONTENT_DISTRIBUTION + " | " + CONTENT_POSITION))
+                .syntax("normal | <baseline-position> | <content-distribution> | <overflow-position>? <content-position>");
+        keyword("justify-items", "CssKeywords.Alignment", "LEGACY")
+                .apiKeywords("JustifyItems", alternatives("stretch | " + BASELINE_POSITION + " | normal | " + SELF_POSITION + " | left | right | legacy | legacy left | legacy right | legacy center"))
+                .syntax("stretch | <baseline-position> | <overflow-position>? [ normal | <self-position> | left | right ] | legacy | legacy && [ left | right | center ] | anchor-center");
+        keyword("align-items", "CssKeywords.Alignment", "NORMAL")
+                .apiKeywords("AlignItems", alternatives("stretch | " + BASELINE_POSITION + " | normal | " + SELF_POSITION))
+                .syntax("stretch | <baseline-position> | <overflow-position>? [ normal | <self-position> ] | anchor-center");
+        keyword("justify-self", "CssKeywords.Alignment", "AUTO")
+                .apiKeywords("JustifySelf", alternatives("auto | stretch | " + BASELINE_POSITION + " | normal | " + SELF_POSITION + " | left | right"))
+                .syntax("auto | stretch | <baseline-position> | <overflow-position>? [ normal | <self-position> | left | right ] | anchor-center");
+        keyword("align-self", "CssKeywords.Alignment", "AUTO")
+                .apiKeywords("AlignSelf", alternatives("auto | stretch | " + BASELINE_POSITION + " | normal | " + SELF_POSITION))
+                .syntax("auto | stretch | <baseline-position> | <overflow-position>? [ normal | <self-position> ] | anchor-center");
         for (String place : List.of("content", "items", "self")) {
+            String cap = "Align" + place.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + place.substring(1);
             shorthand("place-" + place, "v -> AlignShorthands.pair(\"align-" + place + "\", \"justify-" + place + "\", v)",
                     "align-" + place, "justify-" + place)
-                    .apiFn("Alignment both", "both").apiFn("Alignment align, Alignment justify", "CssValues.join(align, justify)")
+                    .apiFn(cap + " both", "both").apiFn(cap + " align, Justify" + place.substring(0, 1).toUpperCase(java.util.Locale.ROOT)
+                            + place.substring(1) + " justify", "CssValues.join(align, justify)")
                     .syntax("<'align-" + place + "'> <'justify-" + place + "'>?");
         }
         layout("row-gap", "normal", LENGTH_PERCENTAGE).animatable().syntax("normal | <length-percentage [0,∞]>");
@@ -216,7 +231,7 @@ final class PropertySpecs {
         keyword("column-fill", "PropertyKeywords.ColumnFill", "BALANCE").syntax("auto | balance | balance-all");
         keyword("column-span", "PropertyKeywords.ColumnSpan", "NONE").syntax("none | all | auto");
         paint("column-rule-color", "currentcolor", COLOR).animatable().syntax("<color>");
-        keyword("column-rule-style", "BorderStyle", "NONE").syntax("<line-style>");
+        keyword("column-rule-style", "BorderStyle", "NONE").apiKeywords("BorderStyle", alternatives(LINE_STYLE)).syntax("<line-style>");
         layout("column-rule-width", "medium", LENGTH).animatable().syntax("<line-width>");
         // 断片化の制御（CSS Fragmentation 3。M8-7）: 段組の列の境で効く
         keyword("break-before", "PropertyKeywords.BreakBetween", "AUTO").api(Api.OTHER).syntax("auto | avoid | always | all | avoid-page | page | left | right | recto | verso | avoid-column | column | avoid-region | region");
@@ -609,6 +624,22 @@ final class PropertySpecs {
      * キーワードだけを値に取るロングハンド。値の型はエンジンの列挙（{@code core.css.model} からの名前）で、初期値はその定数名。
      * 公開 API の列挙は、エンジンの列挙の定数から作る。
      */
+    // 線の種類（CSS Backgrounds 3 §3.2 の <line-style>。outline-style は hidden を受けず auto を受ける〈CSS UI 4 §4.2〉）
+    private static final String LINE_STYLE = "none | hidden | dotted | dashed | solid | double | groove | ridge | inset | outset";
+    private static final String OUTLINE_STYLE = "auto | none | dotted | dashed | solid | double | groove | ridge | inset | outset";
+
+    // 揃えのキーワードの生成規則（CSS Box Alignment 3 §4。公開の列挙をプロパティの文法で絞るのに使う。エンジンの文法の
+    // ValueTypes と同じ定義で、型付き CSS に出さない <overflow-position> と flow-start・flow-end は除く）
+    private static final String BASELINE_POSITION = "baseline | first baseline | last baseline";
+    private static final String SELF_POSITION = "center | start | end | self-start | self-end | flex-start | flex-end";
+    private static final String CONTENT_POSITION = "center | start | end | flex-start | flex-end";
+    private static final String CONTENT_DISTRIBUTION = "space-between | space-around | space-evenly | stretch";
+
+    /** {@code a | b | c} の選択肢の並び。 */
+    private static String[] alternatives(String grammar) {
+        return grammar.split(" \\| ");
+    }
+
     private PropertySpec keyword(String name, String engineEnum, String initialConstant) {
         PropertySpec s = layout(name, initialConstant.toLowerCase(java.util.Locale.ROOT).replace('_', '-'), KEYWORD);
         s.engineEnum = engineEnum;

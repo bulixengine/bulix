@@ -3892,8 +3892,10 @@ css/css-logical/parsing/border-block-style-computed.html#6
 css/css-logical/parsing/border-block-style-computed.html#7
 css/css-logical/parsing/border-block-style-computed.html#8
 css/css-logical/parsing/border-block-style-computed.html#9
+css/css-logical/parsing/border-block-style-invalid.html#0
 css/css-logical/parsing/border-block-style-invalid.html#1
 css/css-logical/parsing/border-block-style-invalid.html#2
+css/css-logical/parsing/border-block-style-invalid.html#3
 css/css-logical/parsing/border-block-style-invalid.html#4
 css/css-logical/parsing/border-block-style-invalid.html#5
 css/css-logical/parsing/border-block-style-valid.html#0
@@ -3972,8 +3974,10 @@ css/css-logical/parsing/border-inline-style-computed.html#6
 css/css-logical/parsing/border-inline-style-computed.html#7
 css/css-logical/parsing/border-inline-style-computed.html#8
 css/css-logical/parsing/border-inline-style-computed.html#9
+css/css-logical/parsing/border-inline-style-invalid.html#0
 css/css-logical/parsing/border-inline-style-invalid.html#1
 css/css-logical/parsing/border-inline-style-invalid.html#2
+css/css-logical/parsing/border-inline-style-invalid.html#3
 css/css-logical/parsing/border-inline-style-invalid.html#4
 css/css-logical/parsing/border-inline-style-invalid.html#5
 css/css-logical/parsing/border-inline-style-valid.html#0

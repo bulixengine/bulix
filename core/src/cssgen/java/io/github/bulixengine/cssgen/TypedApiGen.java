@@ -10,14 +10,15 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 型付きスタイルの公開 API（{@code api.ui.style} の {@code Keyword} と {@code *Properties} の群）を生成する（M1 の
- * {@code scripts/GenTypedCss.java} を M7-1 で宣言の表から読む形へ移した）。関数の形は宣言の明示（{@link PropertySpec#apiFn}）が
- * あればそれ、無ければ値の型から決め、決まらないものは {@code Raw}（逃げ道）を受ける。ベンダー接頭辞のプロパティは公開しない。
+ * 型付き CSS の公開 API（{@code ui.css} の {@code Keyword} と {@code Css}）を生成する（M7-1 で宣言の表から読む形にし、M6f-6B で
+ * 6 段の継承の群を 1 つの {@code Css} にした）。関数の形は宣言の明示（{@link PropertySpec#apiFn}）があればそれ、無ければ値の型から決め、
+ * 決まらないものは {@code Raw}（逃げ道）を受ける。長さの関数は宣言の文法（{@link PropertySpec#syntax}）から割合と負の値を受けるかを決めて
+ * 確かめる。ベンダー接頭辞のプロパティは公開しない。
  */
 final class TypedApiGen {
     private TypedApiGen() {}
 
-    static final String PKG = "io.github.bulixengine.api.ui.style";
+    static final String PKG = "io.github.bulixengine.ui.css";
     private static final String HEADER = "// 生成物（core/src/cssgen の PropertySpecs から :core:generateCssSources が作る）。手で直さない。\n";
 
     static void generate(List<PropertySpec> specs, EnumSources enums, Map<String, String> out) {
@@ -28,12 +29,12 @@ final class TypedApiGen {
             if (isHidden(p)) continue;
             String name;
             List<String> values;
-            if (p.engineEnum != null) {
-                name = EnumSources.simpleName(p.engineEnum);
-                values = enums.cssValues(p.engineEnum);
-            } else if (p.apiEnum != null) {
+            if (p.apiEnum != null) { // プロパティの文法で絞った列挙（エンジンの列挙を共有するプロパティの許容値）
                 name = p.apiEnum;
                 values = p.apiKeywords;
+            } else if (p.engineEnum != null) {
+                name = EnumSources.simpleName(p.engineEnum);
+                values = enums.cssValues(p.engineEnum);
             } else {
                 continue;
             }
@@ -55,15 +56,10 @@ final class TypedApiGen {
                 m = List.of(sig(p, "Raw v", "v"));
                 raw.get(p.api).add(p.name);
             }
-            methods.get(p.api).add("    // " + p.name + (p.isShorthand() ? "（ショートハンド）" : ""));
             methods.get(p.api).addAll(m);
         }
         out.put("Keyword", renderKeywords(keywordEnums));
-        String parent = null;
-        for (Api a : Api.values()) {
-            out.put(a.cls, renderProperties(a.cls, parent, methods.get(a), raw.get(a)));
-            parent = a.cls;
-        }
+        out.put("Css", renderCss(methods, raw));
     }
 
     /** ベンダー接頭辞は公開しない。 */
@@ -84,7 +80,7 @@ final class TypedApiGen {
         List<String> out = new ArrayList<>();
         switch (p.type) {
             case LENGTH, LENGTH_PERCENTAGE -> {
-                out.add(sig(p, "Value<Length> v", "v"));
+                out.add(sig(p, "Value<Length> v", lengthCheck(p)));
                 out.add(sig(p, "Signal<? extends Value<Length>> v", "v"));
                 if ("none".equals(p.initial)) out.add(sig(p, "None v", "v"));
             }
@@ -100,6 +96,15 @@ final class TypedApiGen {
             }
         }
         return out;
+    }
+
+    /** 長さの許容値の確かめ（文法に割合が無ければ割合を、{@code [0,∞]}・{@code <line-width>} なら負を断る。文法の無いものは確かめない）。 */
+    private static String lengthCheck(PropertySpec p) {
+        if (p.syntax == null) return "v";
+        boolean percent = p.syntax.contains("percentage");
+        boolean nonNegative = p.syntax.contains("[0,∞]") || p.syntax.contains("<line-width>");
+        if (percent && !nonNegative) return "v";
+        return "CssValues.length(\"" + p.name + "\", v, " + percent + ", " + nonNegative + ")";
     }
 
     private static String sides(PropertySpec p, String type) {
@@ -157,22 +162,69 @@ final class TypedApiGen {
         return s.append("}\n").toString();
     }
 
-    private static String renderProperties(String name, String parent, List<String> methods, List<String> raw) {
+    private static String renderCss(Map<Api, List<String>> methods, Map<Api, List<String>> raw) {
         StringBuilder s = new StringBuilder(HEADER);
         s.append("package ").append(PKG).append(";\n\n");
+        s.append("import io.github.bulixengine.ui.Prop;\n");
         s.append("import io.github.bulixengine.ui.Signal;\n");
         s.append("import org.jetbrains.annotations.ApiStatus;\n\n");
         s.append("import static ").append(PKG).append(".Keyword.*;\n\n");
-        s.append("/**\n * プロパティ関数の群（宣言の表 {@code PropertySpecs} から生成）。{@link Css} が全群を継承するので {@code import static ...style.Css.*} で使う。\n");
-        if (!raw.isEmpty()) {
-            s.append(" *\n * <p>まだ型の無いもの（{@link Raw} を受ける）: ").append(String.join(", ", raw)).append("。</p>\n");
+        s.append("""
+                /**
+                 * 型付き CSS の入口（宣言の表 {@code PropertySpecs} から生成）。{@code import static ...css.Css.*} すると、値（{@link #px}・{@link #hex}
+                 * など）、入れ子の規則（{@link #nested}）、インライン（{@link #inline}）と、全プロパティの関数が使える。
+                 *
+                 * <pre>{@code
+                 * CssClass.of("card", padding(px(20)), borderRadius(px(14)), background(SURFACE), display(Display.FLEX));
+                 * }</pre>
+                """);
+        List<String> untyped = new ArrayList<>();
+        for (List<String> r : raw.values()) untyped.addAll(r);
+        if (!untyped.isEmpty()) {
+            s.append(" *\n * <p>まだ型の無いもの（{@link Raw} を受ける）: ").append(String.join(", ", untyped)).append("。</p>\n");
         }
-        s.append(" */\n@ApiStatus.AvailableSince(\"1.0\")\npublic abstract class ").append(name);
-        if (parent != null) s.append(" extends ").append(parent);
-        s.append(" {\n\n    ").append(name).append("() {}\n\n");
-        s.append("    private static Declaration d(String property, CssValue value) { return Declaration.of(property, value); }\n\n");
-        s.append("    private static Declaration d(String property, Signal<? extends CssValue> value) { return Declaration.of(property, value); }\n\n");
-        for (String m : methods) s.append(m).append('\n');
+        s.append("""
+                 */
+                @ApiStatus.AvailableSince("2.0")
+                public final class Css {
+
+                    private Css() {}
+
+                    /** {@code none}（{@code border(NONE)}・{@code flex(NONE)}・{@code maxWidth(NONE)}）。 */
+                    public static final None NONE = None.NONE;
+                    public static final Length ZERO = Length.ZERO;
+                    public static final Length AUTO = Length.AUTO;
+
+                    public static Length px(double v) { return Length.px(v); }
+                    public static Length pct(double v) { return Length.pct(v); }
+                    public static Length em(double v) { return Length.em(v); }
+                    public static Length rem(double v) { return Length.rem(v); }
+                    public static Length vw(double v) { return Length.vw(v); }
+                    public static Length vh(double v) { return Length.vh(v); }
+                    public static Time ms(double v) { return Time.ms(v); }
+                    public static Time sec(double v) { return Time.sec(v); }
+                    public static Color hex(int rgb) { return Color.hex(rgb); }
+
+                    /** まだ型の無い値を CSS の書き方のまま渡す逃げ道（{@link Raw}。{@link CssCheck} が知らせる）。 */
+                    public static Raw raw(String css) { return new Raw(css); }
+
+                    /** {@link CssClass} の中の入れ子の規則（{@code &} がクラスのセレクタ）。部品は {@link Declaration} と宣言の文字列。 */
+                    public static NestedRule nested(String selector, Object... parts) { return new NestedRule(selector, parts); }
+
+                    /**
+                     * 要素のインラインスタイル。{@link Signal} に結んだ宣言は値が変わるたびに書き換える。繰り返し使う見た目は {@link CssClass} に、
+                     * 要素ごとに違う値だけをここに書く。
+                     */
+                    public static Prop inline(Declaration... declarations) { return Declaration.inline(declarations); }
+
+                    private static Declaration d(String property, CssValue value) { return Declaration.of(property, value); }
+
+                    private static Declaration d(String property, Signal<? extends CssValue> value) { return Declaration.of(property, value); }
+                """);
+        for (Api a : Api.values()) {
+            s.append("\n    // ---- ").append(a.heading).append('\n');
+            for (String m : methods.get(a)) s.append(m).append('\n');
+        }
         return s.append("}\n").toString();
     }
 }

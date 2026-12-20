@@ -155,6 +155,12 @@ public final class UI {
         };
     }
 
+    /** {@code force} が true の間だけクラス {@code token} を付ける（{@code classList.toggle(token, force)}。状態のクラスに使う）。 */
+    public static Prop toggleClass(String token, Signal<Boolean> force) {
+        Objects.requireNonNull(token, "token");
+        return bind(force, (el, on) -> el.getClassList().toggle(token, Boolean.TRUE.equals(on)));
+    }
+
     /** {@code label} の {@code for}（DOM の {@code htmlFor}）。 */
     public static Prop htmlFor(String id) {
         return attr("for", id);

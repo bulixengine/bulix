@@ -62,7 +62,7 @@ public final class PublicFaces {
      * （段を済ませたのに旧い場所の型や残りの仕事を黙って残さない）。
      */
     static final Set<String> DONE_STAGES = Set.of("M6f-2", "M6f-3A", "M6f-3C", "M6f-4A", "M6f-4B", "M6f-4C", "M6f-5A", "M6f-5B", "M6f-5C",
-            "M6f-6A");
+            "M6f-6A", "M6f-6B");
 
     /** 道（{@code io/github/bulixengine/host/View.java} の形。区切りは {@code /}）が公開のパッケージの下か（構造の番人が公開の面を外す）。 */
     public static boolean isPublicPath(String path) {

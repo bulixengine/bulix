@@ -24,7 +24,7 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
   - **OpenGL 3.2+ Core** (`:core-gl`) and **Vulkan 1.1** (`:core-vulkan`): an SDF shader batches rounded rectangles, borders, shadows, gradients, and glyphs into instanced draws. Shapes the GPU path refuses fall back to a CPU layer.
   - `:core` itself has no compile or runtime dependency on OpenGL, GLFW, Vulkan, or LWJGL, and no native library (fonts are read and rasterized by a pure-Java sfnt reader). GPU backends and window systems (`:core-desktop`'s Win32 window, `:core-lwjgl`'s GLFW window) are discovered through `ServiceLoader`.
 - **A subset of web standards** (this is not a browser; see [COVERAGE.md](../docs/COVERAGE.md) for supported elements and properties and known divergences):
-  - Layout: Block, Inline, Flexbox, Grid, Table, and Container Queries (`@container`). Multicolumn layout splits lines, blocks, floats, nested multicol, and flex / grid / table containers into per-column box fragments (see the root README for its limits). Coverage is partial (see the root README for the WPT tier-1 numbers); an always-on WPT smoke set of **833 tests** drawn from every targeted spec runs with the unit tests (`WptSmokeTest`). For parsing and computed values, 6,533 of 10,637 cases extracted from WPT's `css/*/parsing/` tests pass (`WptParsingRatchetTest`; all 304 properties, including the CSS Logical 1 properties, are validated at parse time against a value grammar, including math-function type checking).
+  - Layout: Block, Inline, Flexbox, Grid, Table, and Container Queries (`@container`). Multicolumn layout splits lines, blocks, floats, nested multicol, and flex / grid / table containers into per-column box fragments (see the root README for its limits). Coverage is partial (see the root README for the WPT tier-1 numbers); an always-on WPT smoke set of **833 tests** drawn from every targeted spec runs with the unit tests (`WptSmokeTest`). For parsing and computed values, 6,537 of 10,637 cases extracted from WPT's `css/*/parsing/` tests pass (`WptParsingRatchetTest`; all 304 properties, including the CSS Logical 1 properties, are validated at parse time against a value grammar, including math-function type checking).
   - Colors: RGB, HSL, `oklch`, `display-p3`, and gradients.
   - CSS `@keyframes` and `transition` animations.
   - WHATWG DOM interfaces and UI Events (Mouse, Pointer, Keyboard, Wheel, Focus, and IME Composition) for Java callers. There is no JavaScript engine.
@@ -214,6 +214,34 @@ mount.close(); // or render again into the same node: mount.render(...)
 - **Element functions**: `div(...)`, `span(...)`, `button(...)`, `element(tag, ...)` and more, with props `id`, `className`, `htmlFor`, `attr`, `style`, `on(...)` / `onClick(...)`, `key`, `ref` and `bind(signal, (el, value) -> ...)`. Event listeners receive the DOM `Event`. Finding elements is left to the DOM (`querySelector`, `getElementById`).
 - **Conditions and lists**: `dynamic(signal, value -> children)` re-renders its children when the value changes. Children with the same `key(...)` keep their nodes and subscriptions; other children are disposed in place. No wrapper element is added.
 - **Subscription lifetime**: `render(vnode, container)` returns an `AutoCloseable` `Mount`. Its subscriptions end when it renders again into the same container, when it is closed, when its nodes are removed from the document from outside (checked by a `MutationObserver` at the microtask checkpoint, so nodes moved elsewhere in the same task stay live), or when the document ends (the view fires `pagehide` at the old `Window` when it closes or loads another document).
+
+### Typed CSS (`ui.css`)
+
+`io.github.bulixengine.ui.css` writes stylesheets in Java with CSS's own concepts: classes (`CssClass`), custom properties (`CustomProperty`) and nested compound selectors (`nested("&.active", ...)`). Property functions are generated from the engine's property table, so keyword enums hold only the values each property's grammar accepts, and length functions reject percentages or negative values where the grammar does. Declarations can also be written as strings; both go through the same CSS parser as the document's stylesheets.
+
+```java
+import static io.github.bulixengine.ui.Signals.*;
+import static io.github.bulixengine.ui.UI.*;
+import static io.github.bulixengine.ui.css.Css.*;
+import io.github.bulixengine.ui.css.Color;
+import io.github.bulixengine.ui.css.CssCheck;
+import io.github.bulixengine.ui.css.CssClass;
+import io.github.bulixengine.ui.css.CustomProperty;
+import io.github.bulixengine.ui.css.Keyword.Display;
+
+CustomProperty<Color> accent = CustomProperty.of("accent");
+CssClass dark = CssClass.of("theme-dark", accent.is(hex(0x38bdf8)));          // a theme is a class that declares custom properties
+CssClass chip = CssClass.of("chip", display(Display.INLINE_BLOCK), padding(px(6), px(12)), borderRadius(px(999)),
+    "cursor: pointer",                                                        // string declarations use the same parser
+    nested("&.active", background(accent)), nested("&:hover", opacity(0.9)));
+
+var active = signal(false);
+render(div(dark, span(chip, toggleClass("active", active), onClick(e -> active.update(a -> !a)), "Chip")), rootElement);
+
+// Development-time diagnostics, run on demand: same-name definitions, equal-specificity conflicts,
+// undefined/unused custom properties, !important, raw values and declarations the parser dropped.
+CssCheck.run(rootElement.getOwnerDocument(), dark, chip).forEach(System.err::println);
+```
 
 ---
 

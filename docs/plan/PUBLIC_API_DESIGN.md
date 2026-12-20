@@ -389,7 +389,16 @@ var mount = render(
 
 ### M6f-6B　型付き CSS
 
-上の 4 項目目。未着手。完了条件は「型付き・文字列・外部シートで同じ算出値を得る」と、`Token`・`Theme`・`Modifier`・`Variant`・`StyleClass` と 6 段の継承（`*Properties`）の型が 0。
+上の 4 項目目。
+
+**完了（2026-12-20）**
+- **型**　`api.ui.style` を `io.github.bulixengine.ui.css` へ移し、13 型にした: 値 `CssValue`（`css()` を公開の契約に）・`Value`・`Length`・`Color`・`Time`・`Raw`、宣言 `Declaration`、生成する `Keyword` と `Css`、`CustomProperty`（旧 `Token`）・`CssClass`（旧 `StyleClass`）・`NestedRule`（`Css.nested`）・診断 `CssCheck`。`Theme`・`Modifier`・`Variant`・`when`・`hover`・`pressed`・`focusVisible` と 6 段の継承（`BoxProperties` ほか 6 型）を消した。`ui.UI` に `toggleClass(token, signal)`（`classList.toggle`）を足した。
+- **CSS の概念へ**　テーマはカスタムプロパティを宣言するクラス（`CssClass.of("theme-dark", SURFACE.is(...))`）、状態は普通のクラスと入れ子の複合セレクタ（`nested("&.active", ...)`・`nested("&:hover", ...)`。`&` はクラスのセレクタに展開し、構築したシートへ平らな規則で入れる）、値に結ぶカスタムプロパティはインライン（`inline(ACCENT.is(signal))`）。宣言は型付きでも文字列（`"gap: 8px; color: red"`）でも書け、どちらも `insertRule` で文書のシートと同じパーサーを通る。
+- **生成**　`Css` は継承の無い 1 つの生成クラス（485 行。プロパティが 500 件でも生成物の上限 1,000 行に収まる）。共有するエンジンの列挙はプロパティの文法で絞った公開の列挙に分けた（`JustifyContent`・`AlignContent`・`JustifyItems`・`AlignItems`・`JustifySelf`・`AlignSelf`、`BorderStyle`〈`<line-style>`〉と `OutlineStyle`）。長さの関数は文法から割合と負を受けるかを決めて確かめる（`borderTopWidth(pct(10))`・`width(px(-5))` は例外。`var()` は確かめない）。
+- **診断**　`CssCheck.run(document, classes...)` は呼んだときだけ調べ、一覧を返す（描くフレームの費用は増えない。作者の有効な宣言を棄却しない）: 同名の別定義（Java のクラスどうし・作者の `<style>` と）、同じ詳細度の 2 つのクラスが 1 つの要素で同じプロパティに違う値を宣言する所（土台と派生は除く）、代わりの値なしで読む未定義のカスタムプロパティと未使用のもの（作者の CSS・インライン・文書が採用したクラスから数える）、`!important`、生の値、パーサーが捨てた宣言。外部の `<link>` の中身は読まない。
+- **直した**　border の辺の style に宣言の表の文法が無く、`border-top-style: auto` を受けていた（`<line-style>` は `auto` を受けない）。列挙をプロパティの文法で絞る試験が見つけ、`LineStyleGrammarTest` で再現して表に文法を足した（回帰の一覧に 1 行。WPT の解析の `border-block-style-invalid`・`border-inline-style-invalid` の 4 本が新しく通った）。
+- **試験**　`TypedStyleTest`（6）: クラス・テーマ・カスタムプロパティ・状態のクラスが画素に届く、同名の別規則は例外、誤用、長さの許容値、構築したシート 1 枚、型付き・文字列・読み込んだ `<style>` の 3 通りで 14 のプロパティの算出値と高さが同じ。`CssCheckTest`（3）: 7 種類の知らせと作者の宣言を残すこと・整ったクラスの組は 0 件・詳細度。`TypedCssCoverageTest`: 公開の列挙はエンジンの列挙のうち文法が受ける値ちょうど・生成物は `Css` と `Keyword` だけで `Css` は何も継承しない。`NoHtmlSiteStylesTest`: デモの 55 のクラスとテーマを診断に掛けて 0 件。`CssSourceGenTest`: 文法から長さの確かめを生成する。
+- **残り**　文書を読み込んだ後に DOM で足した `<style>` は作者のシートに入らない（読み込みのときに集める。`document.styleSheets` と合わせて Web の口を足すのは後の段）。
 
 <a id="m6f-7"></a>
 

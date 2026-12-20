@@ -42,19 +42,19 @@ class ApiSignatureTest {
             + "# 更新: ./gradlew :core:test --tests '*ApiSignatureTest' -Papi.update（差分を目で見てからコミット）。\n"
             + "# 形式: 型の行（総称の宣言・上位の型）の下に、字下げしてメンバーの行（Java の toGenericString。名前の io.github.bulixengine. は省く）。型もメンバーも名前順。";
 
-    /** 宣言の表からビルドが生成する本体のソース（M7-1。公開の型付き API の {@code *Properties}・{@code Keyword}）。 */
+    /** 宣言の表からビルドが生成する本体のソース（M7-1。公開の型付き CSS の {@code ui.css.Css}・{@code Keyword}。M6f-6B）。 */
     static final Path GENERATED_ROOT = Path.of("core/build/generated/sources/css/java/main");
 
     /**
      * 公開のパッケージ（{@link PublicFaces#PACKAGES}。移行の前の {@code api} と M6f-1 で決めた面）のソース（手書きと生成物）から、
-     * 最上位の型の完全名を集める。{@code api} の木は必ずある（無ければ作業ディレクトリか生成の誤り）。
+     * 最上位の型の完全名を集める。どちらの根にも公開のパッケージの木が必ずある（無ければ作業ディレクトリか生成の誤り）。
      */
     static List<String> topLevelTypeNames() throws IOException {
         List<String> out = new java.util.ArrayList<>();
         for (Path root : List.of(SOURCE_ROOT, GENERATED_ROOT)) {
-            Path api = root.resolve(API_PACKAGE.replace('.', '/'));
-            if (!Files.isDirectory(api)) throw new IOException("ソースが無い: " + api);
-            for (Path dir : PublicFaces.existingPackageDirs(root)) {
+            List<Path> dirs = PublicFaces.existingPackageDirs(root);
+            if (dirs.isEmpty()) throw new IOException("公開のパッケージのソースが無い: " + root);
+            for (Path dir : dirs) {
                 try (Stream<Path> files = Files.walk(dir)) {
                     files.filter(p -> p.toString().endsWith(".java") && !p.getFileName().toString().equals("package-info.java"))
                             .map(p -> root.relativize(p).toString().replace('\\', '/').replace('/', '.'))

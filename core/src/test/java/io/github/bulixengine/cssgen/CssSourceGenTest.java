@@ -40,6 +40,17 @@ class CssSourceGenTest {
         return s.animatable();
     }
 
+    /** 長さの関数の許容値は宣言の文法から決まる（割合が無い・{@code [0,∞]} なら確かめる。M6f-6B）。 */
+    @Test
+    void lengthFunctionsCheckTheRangeOfTheDeclaredGrammar() {
+        List<PropertySpec> specs = PropertySpecs.all();
+        specs.add(lengthProperty("x-probe-width").syntax("<length [0,∞]>"));
+        specs.add(lengthProperty("x-probe-offset").syntax("<length-percentage>"));
+        String css = generate(specs).get("Css");
+        assertTrue(css.contains("return d(\"x-probe-width\", CssValues.length(\"x-probe-width\", v, false, true)); }"), "割合も負も断る");
+        assertTrue(css.contains("public static Declaration xProbeOffset(Value<Length> v) { return d(\"x-probe-offset\", v); }"), "どちらも受ける");
+    }
+
     @Test
     void addingAPropertyToTheSpecTableGeneratesEveryPieceOfPlumbing() {
         List<PropertySpec> specs = PropertySpecs.all();
@@ -63,8 +74,9 @@ class CssSourceGenTest {
         String props = out.get("StyleProperties");
         assertTrue(props.contains("\"x-probe-gap\""), "getComputedStyle の列挙");
         assertTrue(props.contains("b[CssPropertyIndex.X_PROBE_GAP] = 32;"), "群のビット（RareStyle）");
-        assertTrue(out.get("OtherProperties").contains("public static Declaration xProbeGap(Value<Length> v) { return d(\"x-probe-gap\", v); }"),
-                "公開の型付き API");
+        assertTrue(out.get("Css").contains("public static Declaration xProbeGap(Value<Length> v) { return d(\"x-probe-gap\", v); }"),
+                "公開の型付き API（文法の無いものは長さを確かめない）");
+        assertFalse(out.containsKey("OtherProperties"), "型付き CSS は継承の群に分けない（M6f-6B）");
         for (String other : List.of("InheritedStyle", "BoxGeomStyle", "VisualStyle", "FlexGridStyle", "TableStyle", "InheritedPaintStyle")) {
             assertFalse(out.get(other).contains("xProbeGap"), other + " に入らない");
         }

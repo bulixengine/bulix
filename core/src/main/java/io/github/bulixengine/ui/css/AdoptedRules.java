@@ -1,4 +1,4 @@
-package io.github.bulixengine.api.ui.style;
+package io.github.bulixengine.ui.css;
 
 import io.github.bulixengine.web.CSSRuleList;
 import io.github.bulixengine.web.CSSStyleRule;
@@ -10,9 +10,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 型付きスタイル（{@link StyleClass}・{@link Theme}）の規則を、文書の {@code adoptedStyleSheets} へ 1 枚の構築されたシートとして採用する
- * （M6f-3A。標準の CSSOM だけを使う）。文書が同じ規則のシートを採用済みなら何もせず、同じ先頭のセレクタで別の規則のシートを採用済みなら
- * 名前の衝突として {@link IllegalStateException}。所有者の鍵による衝突の検査の置き場は M6f-6B で ui の Mount へ移す。
+ * {@link CssClass} の規則を、文書の {@code adoptedStyleSheets} へ 1 枚の構築したシートとして採用する（標準の CSSOM だけを使う）。
+ * 文書が同じ規則のシートを採用済みなら何もせず、同じ先頭のセレクタで別の規則のシートを採用済みなら名前の衝突として
+ * {@link IllegalStateException}（Java で定義したクラスどうしの衝突。作者の CSS との重なりは棄却せず {@link CssCheck} が知らせる）。
  */
 final class AdoptedRules {
 

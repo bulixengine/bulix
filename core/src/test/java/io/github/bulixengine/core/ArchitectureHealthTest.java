@@ -807,13 +807,9 @@ class ArchitectureHealthTest {
     // ---- 9c. 1 つの子しか継がない上位クラスで行数を合わせない（M5-3b。計画書 §1.4 決定 L） ----
 
     /**
-     * 1 つの子しか継がない抽象の上位クラスを許す型と理由。生成物の {@code Css} の群は静的メソッドだけの鎖で、インスタンスを作らず
-     * （{@code import static ...style.Css.*} の入口を 1 つにするため。宣言の表から生成する。M7-1）、欄も {@code self()} の下向きのキャストも無い。
+     * 1 つの子しか継がない抽象の上位クラスを許す型と理由（型付き CSS の生成物の 6 段の鎖は M6f-6B で 1 つの {@code Css} にして外した）。
      */
     static final Map<String, String> SINGLE_CHILD_SUPERCLASS_ALLOWED = Map.of(
-            "BoxProperties", "生成物の静的メソッドの群（Css の鎖）", "BorderProperties", "生成物の静的メソッドの群（Css の鎖）",
-            "VisualProperties", "生成物の静的メソッドの群（Css の鎖）", "FlexGridProperties", "生成物の静的メソッドの群（Css の鎖）",
-            "TextProperties", "生成物の静的メソッドの群（Css の鎖）", "OtherProperties", "生成物の静的メソッドの群（Css の鎖）",
             "BitmapFontFace", "ホストが継ぐ書体の拡張点（:core の中の子は FontFace.FALLBACK だけ、MOD の McFontResolver がもう 1 つ。M6a-2 で MOD を走査しなくなった）");
 
     /** 抽象の上位クラスのうち、継ぐ型（名前のある子と匿名の子）がちょうど 1 つのもの（{@code 型名 ← 子}）。源は注釈と文字列を除いた本文。 */

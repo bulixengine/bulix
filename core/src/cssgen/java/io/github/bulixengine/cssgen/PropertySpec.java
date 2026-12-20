@@ -35,15 +35,14 @@ final class PropertySpec {
         }
     }
 
-    /** 公開の型付き API（{@code api.ui.style}）の関数の群（{@code Css} が継承する鎖の順）。 */
+    /** 公開の型付き API（{@code ui.css.Css}）の中の関数の節（生成した {@code Css} の見出しの順）。 */
     enum Api {
-        BOX("BoxProperties"), BORDER("BorderProperties"), VISUAL("VisualProperties"), FLEX_GRID("FlexGridProperties"),
-        TEXT("TextProperties"), OTHER("OtherProperties");
+        BOX("箱"), BORDER("ボーダー"), VISUAL("見た目"), FLEX_GRID("flex・grid"), TEXT("文字"), OTHER("その他");
 
-        final String cls;
+        final String heading;
 
-        Api(String cls) {
-            this.cls = cls;
+        Api(String heading) {
+            this.heading = heading;
         }
     }
 
