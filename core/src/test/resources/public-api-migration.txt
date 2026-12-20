@@ -103,6 +103,18 @@ web.HTMLLinkElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLLinkElement
 web.HTMLDialogElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLDialogElement（open・returnValue・show・showModal・close） | GlobalAttributeBehaviorTest
 web.AbstractRange | web | M6f-3E | 済み（M6f-3E）: web の AbstractRange（interface AbstractRange。Range と StaticRange の共通の型） | ContentEditableContractTest
 web.StaticRange | web | M6f-3E | 済み（M6f-3E）: web の StaticRange（interface StaticRange : AbstractRange。beforeinput の getTargetRanges） | ContentEditableContractTest
+web.Blob | web | M6f-3F | 済み（M6f-3F）: web の Blob（interface Blob。不変バイト列と slice・text・bytes） | DragAndDropContractTest
+web.BlobPropertyBag | web | M6f-3F | 済み（M6f-3F）: web の BlobPropertyBag（dictionary BlobPropertyBag） | DragAndDropContractTest
+web.DataTransfer | web | M6f-3F | 済み（M6f-3F）: web の DataTransfer（interface DataTransfer。ドラッグデータストアと効果） | DragAndDropContractTest
+web.DataTransferItem | web | M6f-3F | 済み（M6f-3F）: web の DataTransferItem（interface DataTransferItem） | DragAndDropContractTest
+web.DataTransferItemList | web | M6f-3F | 済み（M6f-3F）: web の DataTransferItemList（interface DataTransferItemList） | DragAndDropContractTest
+web.DragEvent | web | M6f-3F | 済み（M6f-3F）: web の DragEvent（interface DragEvent : MouseEvent） | DragAndDropContractTest
+web.DragEventInit | web | M6f-3F | 済み（M6f-3F）: web の DragEventInit（dictionary DragEventInit : EventInit） | DragAndDropContractTest
+web.File | web | M6f-3F | 済み（M6f-3F）: web の File（interface File : Blob） | DragAndDropContractTest
+web.FileList | web | M6f-3F | 済み（M6f-3F）: web の FileList（interface FileList） | DragAndDropContractTest
+web.FilePropertyBag | web | M6f-3F | 済み（M6f-3F）: web の FilePropertyBag（dictionary FilePropertyBag : BlobPropertyBag） | DragAndDropContractTest
+web.FunctionStringCallback | web | M6f-3F | 済み（M6f-3F）: web の FunctionStringCallback（callback FunctionStringCallback） | DragAndDropContractTest
+host.DragState | host | M6f-3F | 済み（M6f-3F）: host の DragState（view.input().drag() が返すドラッグ状態・形式・効果・カーソル） | DragAndDropContractTest
 web.StyleSheetList | web | M6f-3D | 済み（M6f-3D）: web の StyleSheetList（document.styleSheets の生きた一覧。length・item。文書ごとに同じ一覧） | GlobalAttributeBehaviorTest
 web.HTMLSelectElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLSelectElement（interface HTMLSelectElement : HTMLElement） | WebTypeHierarchyTest
 web.HTMLTextAreaElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLTextAreaElement（interface HTMLTextAreaElement : HTMLElement） | WebTypeHierarchyTest
