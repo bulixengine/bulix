@@ -2,7 +2,7 @@
 
 2026-12-19　[本編の決定 DQ](ENGINE_REARCHITECTURE_PLAN.md#m6f) の実装契約。以下の型とコードは実装後の目標。進捗は [本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#roadmap)、公開条件は [§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga) だけで管理する。
 
-[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3) ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7) ｜ [8 互換性](#m6f-8)
+[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3)（[3D](#m6f-3d)・[3E](#m6f-3e)・[3F](#m6f-3f)・[3G](#m6f-3g)） ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7) ｜ [8 互換性](#m6f-8)
 
 **利用例**　同じエンジン上で、通常の HTML と、ホストの独自要素を含む文書を開く。下例は呼び手が論理処理と描画を駆動する方式。時刻は両面で同じ単調時計のミリ秒を渡す。
 
@@ -76,7 +76,7 @@ M6a-4 でルート名を `io.github.bulixengine` に変えた直後に着手す�
 
 ## M6f-3　Web の名前と動作をそろえる
 
-M6f-2 の後に [3A](#m6f-3a) → [3B](#m6f-3b) → [3C](#m6f-3c) の順に実施する（3A・3B は 2026-12-20 に完了）。初回公開までに、利用者と同じ Java API から WPT の原文を動かせることを示す。GraalJS を使うのは開発用の試験だけとする。
+M6f-2 の後に [3A](#m6f-3a) → [3B](#m6f-3b) → [3C](#m6f-3c) の順に実施する（3A〜3C は 2026-12-20 に完了）。2026-12-20 に、Web で普通に使う属性と編集・ドラッグ＆ドロップの欠けを埋める [3D](#m6f-3d) → [3E](#m6f-3e) → [3F](#m6f-3f) → [3G](#m6f-3g) を足した。alpha と MOD の切り出しの前に済ませ、M6f-7 と並行してよい（3G は M6f-7A の窓の契約の後）。初回公開までに、利用者と同じ Java API から WPT の原文を動かせることを示す。GraalJS を使うのは開発用の試験だけとする。
 
 <a id="m6f-3a"></a>
 
@@ -177,6 +177,66 @@ assertEquals(0, children.getLength());
 - **試験と番人**　`ScriptHostContractTest`（9。解析の一時停止・`head` のスクリプト・解析器の挿入の通知・`defer` と文書のイベント・古典的なスクリプトだけと例外の後の続行・登録なし・スクリプトごとの checkpoint・実行系のジョブの列・文書の入れ替え）を公開の契約の試験に加えた（`WebContractTestsUsePublicApiTest`）。`WptJsRunnerUsesPublicApiTest` が、実行器のソースが公開の面の外の型を名指さないこと・ソースセットが試験の補助に依らないこと・JS の文脈の制限・一覧の版と 4 区分と写しの木を見る。
 - **直したもの（回帰カタログに 1 行）**　`getComputedStyle` が取った時点の写しを返し、後の変更が前に取った宣言に出なかった（CSSOM §9 の生きた宣言。`core.dom.node.LiveComputedStyle`）。失敗の分類: 動作差 1（これ）、実行環境 1（参照の地が透明でブラウザの画面の白と違った。実行器の地の色を白にした）、接続層・公開 API 不足は束縛を作る間に直し、固定した例には残っていない。
 - **残り（P7g へ）**　`document.write`・モジュール・`readyState`・`iframe`・`testdriver.js`・`idlharness.js` は無い。`load` は画像と書体を待たない。最初のスクリプトの後は文書のマクロ（`CustomTagExpander`）を展開しない。対象を広げるときは同じ実行器と一覧の形を使い、§4.3 の別集計に足す。
+
+<a id="m6f-3d"></a>
+
+### M6f-3D　一般的な属性と HTMLElement のプロパティ
+
+2026-12-20 に足した段（3D〜3G）。Web で普通に書く属性と、それを Java から読み書きする口が欠けていた。配布用の枝の生成（alpha）と MOD の切り出し（[M6a-5](ENGINE_REARCHITECTURE_PLAN.md#m6a-5)）の前に済ませる。属性は HTML の仕様どおりに動かし、エンジン独自の属性・値を足さない（決定 CH）。
+
+| 属性・口 | 今 | この段で |
+| --- | --- | --- |
+| `hidden`（`until-found`）・`inert`・`tabindex`・`popover`・`dir="ltr"/"rtl"` | UA の CSS とフォーカスで動く | `dir="auto"`（最初の強い文字・入力欄は値）、`until-found` の `beforematch` と表示（断片へのスクロール） |
+| `title` | 何も出ない | ツールチップ: 最も近い祖先の `title`、注入した時計で遅延、動かす・押す・スクロールで消す。エンジンが状態を決め、`view.input()` の口で文字列と位置を公開し、標準の窓はエンジンが描く |
+| `autofocus` | dialog の中だけ | 読み込み後に文書で最初の `autofocus` へフォーカス（1 回だけ・ユーザーの操作の後はしない） |
+| `accesskey` | 無い | Alt（macOS は Ctrl+Option）＋キーで、押せる要素は押し、ほかはフォーカス。`accessKeyLabel` |
+| `lang` | セレクタの `:lang()` だけ | 書体の選択・ハイフネーション・行分割へ要素の言語を渡す（文書の既定は今の地域設定） |
+| `spellcheck`・`autocapitalize`・`autocorrect`・`inputmode`・`enterkeyhint` | 無い | 対応するプロパティと、`FocusInfo` で IME へのヒントとしてホストへ渡す（綴りの検査器は持たない） |
+| `HTMLElement` | `offset*` だけ | `title`・`lang`・`translate`・`dir`・`hidden`・`inert`・`accessKey`・`accessKeyLabel`・`autofocus`・`tabIndex`・`spellcheck`・`autocapitalize`・`autocorrect`・`inputMode`・`enterKeyHint`・`popover`・`nonce`・`innerText`/`outerText`・`click()`・`showPopover()`/`hidePopover()`/`togglePopover()`。`contentEditable` は 3E、`draggable` は 3F |
+| `<style>`・`<link rel=stylesheet>` | 読み込みの時に集めるだけ（後で DOM に足すと当たらない） | 挿入・削除・中身の変更・`media`・`disabled` を作者のシートへ反映。`document.styleSheets`（`StyleSheetList`）・`HTMLStyleElement#sheet`・`HTMLLinkElement#sheet` |
+
+**完了条件**　各行を公開 API だけの契約の試験で確かめる（反映するプロパティは属性との往復と既定値・不正な値。HTML §2.6.1 の反映の規則）。WPT は `html/dom/elements/global-attributes`・`html/editing/the-hidden-attribute`・`css/cssom` の静的な reftest の合格を一覧に足し、後退 0。JS の固定例（[3C](#m6f-3c)）に反映と動的な `<style>` の 1 本ずつを足して合格。`web-idl-mapping.txt` の行を足す。
+
+<a id="m6f-3e"></a>
+
+### M6f-3E　contenteditable
+
+`contenteditable` は `:read-write` の判定とカーソルの形しか無く、編集できない。入力欄の編集（`TextEditController`。値の文字列の上の編集）を、DOM の木の上の編集へ広げる。
+
+- **範囲**　`true`（`""`）・`plaintext-only`・`false` と継承（編集の根 editing host）、`contentEditable`・`isContentEditable`、編集の根のフォーカスと Tab。
+- **キャレットと選択**　文書の `Selection`・`Range` を正とし、点から DOM の位置への当たり、キャレットの描画と点滅（注入した時計）、十字キー・Home/End・単語の移動と Shift の伸長、押下・ダブル/トリプルクリック・ドラッグの選択、複数のノードにまたがる選択。
+- **編集**　文字の挿入・後方/前方の削除・単語の削除、Enter は段落の分割（Chrome と同じく既定は `div`）、Shift+Enter は `<br>`。`plaintext-only` は書式の要素を作らない。IME の変換を文字の節の中で行い、`EditState` に編集の根の中の位置と前後の文字を出す。
+- **イベントと履歴**　`beforeinput`（取り消せる・`inputType`・`getTargetRanges()`）→ DOM の変更 → `input`。編集の根ごとの取り消し・やり直し（Ctrl+Z/Y・`historyUndo`/`historyRedo`）。切り取り・コピー・貼り付けは平文（貼り付けた HTML は取り込まない）。
+- **書式**　`execCommand` は置かない（廃止予定）。太字などは利用者が Java から `Selection`・`Range` と DOM の操作で行う。
+
+**完了条件**　操作ごとの期待する DOM・選択・イベントの列を Chrome で取って人が確かめた表と照合する（文字の入力・削除・段落の分割・改行・IME・取り消し・またがる選択の削除・貼り付け、`true` と `plaintext-only`）。キャレットの位置と描画は画素のゴールデン。`beforeinput` の取り消しで DOM が変わらない。入力欄の既存の試験は後退 0。
+
+<a id="m6f-3f"></a>
+
+### M6f-3F　ドラッグ＆ドロップ（ビューの中）
+
+今は押したまま動かすと `dragstart` をマウスのイベントとして送るだけで、`DragEvent`・`DataTransfer`・`drop` が無い。HTML §6.11 のドラッグ＆ドロップの処理モデルを実装する。
+
+- **始まり**　`draggable`（既定で `img` と `href` のある `a` と選択した文字が真）、閾値を超えた押下の移動で `dragstart`（取り消せる）。始まった後はマウスのイベントを送らず `pointercancel`。
+- **イベントの列**　`drag`（移動ごと・止まっていても 350ms ごと。注入した時計）・`dragenter`/`dragover`（取り消すと受ける）・`dragleave`・`drop`・`dragend`。ドロップの効果 `dropEffect`/`effectAllowed` の決め方とカーソルの形。
+- **DataTransfer**　`setData`/`getData`/`clearData`・`types`・`items`（`DataTransferItemList`・`DataTransferItem`）・`files`（`FileList`・`File`・`Blob`）・`setDragImage`。データの保管の読み書き・読み取り専用・保護の段階を仕様どおりに切り替える。
+- **ドラッグの像**　既定はドラッグした要素（選択した文字）の描画を半透明でポインターに付ける。`setDragImage` の要素と位置。描くフレームの費用は見えている像に比例させる。
+- **編集との連携**　入力欄と [3E](#m6f-3e) の編集の根の間で文字を動かす（`insertFromDrop`・`deleteByDrag`）。
+- **ホストの口**　`view.input()` にドラッグの状態（運んでいるデータの種類・効果）を公開する。
+
+**完了条件**　公開 API の契約の試験でイベントの列・データの保管の段階・効果とカーソル・取り消し・`dragend` の効果を確かめる。並べ替えのリストとファイルの置き場の見本を `core/demo` に置き、操作の台本（`InputScript`）で画素のゴールデンと DOM を確かめる。WPT `html/editing/dnd` のうち手動でないもの（JS の固定例に 1 本）。
+
+<a id="m6f-3g"></a>
+
+### M6f-3G　ドラッグ＆ドロップ（OS との間）
+
+[3F](#m6f-3f) の列を窓の外とつなぐ。窓の契約は [M6f-7](#m6f-7) の `platform` へ移した後に足す（M6f-7A の後）。
+
+- **OS からビューへ**　ファイル・文字・URI のドロップを、窓の外から入った `dragenter`/`dragover`/`dragleave`/`drop` にする（`DataTransfer#files` は保護の段階では名前と種類だけ、`drop` で中身）。OS へ受けるか・効果を返す。Win32 は OLE の `IDropTarget`（FFM）、Wayland は `wl_data_device`、GLFW はドロップの知らせだけなので `drop` の時に列を合成する（制限として記す）。
+- **ビューから OS へ**　`DataTransfer` の文字・URI・ファイルを OS のドラッグにする（Win32 は `DoDragDrop` と `IDataObject`・`IDropSource`、Wayland は `wl_data_source`）。窓の外での結果を `dragend` の `dropEffect` に返す。GLFW は持たない（制限として記す）。
+- **埋め込むホスト**　`HostInput` にドラッグの入出力を足し、MOD など窓を持たないホストも同じ列を渡せる。
+
+**完了条件**　窓の契約の偽物（`FakeWindowSystem`）で両方向の列を試験し、Win32 と Wayland は実機で確かめて実行環境と結果を別記する（未実行を合格に数えない）。
 
 <a id="m6f-4"></a>
 
