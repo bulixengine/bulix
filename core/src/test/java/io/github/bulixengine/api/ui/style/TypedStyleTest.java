@@ -7,14 +7,15 @@ import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.CSSRuleList;
 import io.github.bulixengine.web.CSSStyleSheet;
 import io.github.bulixengine.web.Document;
-import io.github.bulixengine.api.ui.State;
 import io.github.bulixengine.api.ui.style.Keyword.BorderStyle;
 import io.github.bulixengine.api.ui.style.Keyword.Display;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static io.github.bulixengine.api.ui.UI.*;
+import static io.github.bulixengine.ui.Signals.computed;
+import static io.github.bulixengine.ui.Signals.signal;
+import static io.github.bulixengine.ui.UI.*;
 import static io.github.bulixengine.api.ui.style.Css.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,18 +41,17 @@ class TypedStyleTest {
     void classesThemesTokensAndModifiersReachThePixels() {
         try (View surface = BulixEngine.empty().size(320, 200).clearColor(0xFFFFFFFF).build()) {
             Element body = surface.window().getDocument().getBody();
-            var dark = State.of(true);
-            var accent = State.of(hex(0x38bdf8));
-            var active = State.of(false);
+            var dark = signal(true);
+            var accent = signal(hex(0x38bdf8));
+            var active = signal(false);
 
-            render(body,
-                    div(Theme.select(dark.map(d -> d ? DARK : LIGHT)), ACCENT.bind(accent), inline(margin(ZERO)),
-                            div(id("panel"), PANEL),
-                            div(id("chip"), CHIP, CHIP.is(ACTIVE, active))));
+            render(div(Theme.select(computed(dark, d -> d ? DARK : LIGHT)), ACCENT.bind(accent), inline(margin(ZERO)),
+                    div(id("panel"), PANEL),
+                    div(id("chip"), CHIP, CHIP.is(ACTIVE, active))), body);
             surface.frame(0, true);
 
-            Element panel = $("#panel", body);
-            Element chip = $("#chip", body);
+            Element panel = surface.window().getDocument().getElementById("panel");
+            Element chip = surface.window().getDocument().getElementById("chip");
             assertEquals("box panel", panel.getClassName(), "土台のクラスも付く");
             assertEquals(100, panel.getBoundingClientRect().getWidth(), 0.5, "土台の宣言（width）が効く");
             assertRgb(0x102030, sample(surface, panel), "テーマのトークン（ダーク）");
@@ -78,14 +78,14 @@ class TypedStyleTest {
             Element body = surface.window().getDocument().getBody();
             StyleClass a = StyleClass.of("dup", width(px(1)));
             StyleClass b = StyleClass.of("dup", width(px(2)));
-            render(body, div(a), div(a));
-            assertThrows(IllegalStateException.class, () -> render(body, div(b)));
+            render(fragment(div(a), div(a)), body);
+            assertThrows(IllegalStateException.class, () -> render(div(b), body));
         }
     }
 
     @Test
     void dynamicDeclarationsAreInlineOnly() {
-        var w = State.of(px(10));
+        var w = signal(px(10));
         assertThrows(IllegalArgumentException.class, () -> StyleClass.of("bad", width(w)));
         assertThrows(IllegalArgumentException.class, () -> Theme.of("bad", width(px(1))));
     }
@@ -98,21 +98,21 @@ class TypedStyleTest {
         try (View surface = BulixEngine.empty().size(100, 100).build()) {
             Document doc = surface.window().getDocument();
             Element body = doc.getBody();
-            render(body, div(card), div(card));
+            render(fragment(div(card), div(card)), body);
             List<CSSStyleSheet> sheets = doc.getAdoptedStyleSheets();
             assertEquals(1, sheets.size(), "同じクラスを何度使ってもシートは 1 枚");
             CSSRuleList rules = sheets.get(0).getCssRules();
             assertEquals(2, rules.getLength());
             assertEquals(".card { padding: 9px 16px; border: 1px solid var(--surface); }", rules.item(0).getCssText());
             assertEquals(".card:hover { opacity: 0.9; }", rules.item(1).getCssText());
-            render(body, div(card));
+            render(div(card), body);
             assertEquals(1, doc.getAdoptedStyleSheets().size(), "描き直しても足さない");
         }
     }
 
     /**
      * 時間（{@link Time}）と生の値（{@link Raw}）の宣言が、同じ CSS を文字列で書いたときと同じ算出値と配置に届く（M6f-1 の台帳の
-     * 利用例。M6f-6 で型の生成を作り直しても、型付き・文字列で同じ算出値を得ることを見る）。
+     * 利用例。M6f-6B で型の生成を作り直しても、型付き・文字列で同じ算出値を得ることを見る）。
      */
     @Test
     void timeAndRawValuesMatchTheSameCssWrittenAsText() {
@@ -122,11 +122,12 @@ class TypedStyleTest {
         assertEquals("40px 60px", tracks.css());
         try (View surface = BulixEngine.empty().size(240, 120).build()) {
             Element body = surface.window().getDocument().getBody();
-            render(body,
+            render(fragment(
                     div(id("typed"), inline(display(Display.GRID), gridTemplateColumns(tracks), transitionDuration(quick)), div(), div()),
-                    div(id("text"), style("display:grid;grid-template-columns:40px 60px;transition-duration:150ms"), div(), div()));
+                    div(id("text"), style("display:grid;grid-template-columns:40px 60px;transition-duration:150ms"), div(), div())), body);
             surface.frame(0, true);
-            Element typed = $("#typed", body), text = $("#text", body);
+            Element typed = surface.window().getDocument().getElementById("typed");
+            Element text = surface.window().getDocument().getElementById("text");
             var typedStyle = surface.window().getComputedStyle(typed);
             var textStyle = surface.window().getComputedStyle(text);
             for (String p : List.of("transition-duration", "grid-template-columns")) {

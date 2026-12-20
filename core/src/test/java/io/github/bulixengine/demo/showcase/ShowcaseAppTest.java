@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.api.ui.UI;
+import io.github.bulixengine.demo.Dom;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
@@ -52,8 +52,8 @@ class ShowcaseAppTest {
 
     @Test
     void theJavaSideBuildsThePieces() {
-        assertEquals(1000, UI.$$(".px", doc.getElementById("grid")).size(), "升は 1 000 個");
-        assertEquals(12, UI.$$(".mcard.down", doc).size(), "神経衰弱の札は 12 枚、伏せてある");
+        assertEquals(1000, Dom.all(doc.getElementById("grid"), ".px").size(), "升は 1 000 個");
+        assertEquals(12, Dom.all(doc, ".mcard.down").size(), "神経衰弱の札は 12 枚、伏せてある");
         assertTrue(doc.getElementById("labCode").getTextContent().contains("border-radius: 24%"));
         assertNotEquals("--:--:--", doc.getElementById("clock").getTextContent());
         String word = doc.getElementById("typed").getTextContent();
@@ -69,7 +69,7 @@ class ShowcaseAppTest {
         assertTrue(glow.getClassList().contains("on"));
         assertTrue(glow.getStyle().getPropertyValue("transform").startsWith("translate(300"), glow.getStyle().getPropertyValue("transform"));
         assertEquals("x 300 · y 300", doc.getElementById("pointer").getTextContent());
-        for (Element layer : UI.$$(".par", doc)) assertTrue(layer.getStyle().getPropertyValue("transform").startsWith("translate("), "視差の層が動く");
+        for (Element layer : Dom.all(doc, ".par")) assertTrue(layer.getStyle().getPropertyValue("transform").startsWith("translate("), "視差の層が動く");
     }
 
     @Test
@@ -112,9 +112,9 @@ class ShowcaseAppTest {
         DOMRect g = doc.getElementById("grid").getBoundingClientRect();
         clickAt(g.getLeft() + 25 * 21 + 5, g.getTop() + 10 * 21 + 5);
         run(120);
-        assertTrue(!UI.$$(".px.ring", doc).isEmpty(), "波紋が広がっている");
+        assertTrue(!Dom.all(doc, ".px.ring").isEmpty(), "波紋が広がっている");
         run(3000);
-        assertTrue(UI.$$(".px.ring", doc).isEmpty(), "波紋は消える");
+        assertTrue(Dom.all(doc, ".px.ring").isEmpty(), "波紋は消える");
     }
 
     @Test
@@ -122,7 +122,7 @@ class ShowcaseAppTest {
         doc.getElementById("play").scrollIntoView();
         run(1500);
         Map<String, List<Element>> pairs = new HashMap<>();
-        for (Element card : UI.$$(".mcard", doc)) {
+        for (Element card : Dom.all(doc, ".mcard")) {
             pairs.computeIfAbsent(card.getFirstElementChild().getClassName(), k -> new ArrayList<>()).add(card);
         }
         assertEquals(6, pairs.size());
@@ -141,7 +141,7 @@ class ShowcaseAppTest {
             click(pair.get(1));
             run(500);
         }
-        assertEquals(12, UI.$$(".mcard.matched", doc).size());
+        assertEquals(12, Dom.all(doc, ".mcard.matched").size());
         assertEquals("7", doc.getElementById("moves").getTextContent());
         assertTrue(doc.getElementById("mwin").getClassList().contains("on"));
         assertTrue(doc.getElementById("confetti").getChildElementCount() > 0, "紙吹雪");

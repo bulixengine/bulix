@@ -846,6 +846,18 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **公式の 3D 拡張**　`scene-3d` を標準の要素の表から外し、`OfficialExtensions.scene3d()`（`EnginePlatform#scene3dExtension` の橋）が `ExtensionInstaller.BuiltIn` で定義する（公開の `define` の名前の検査を通らない組み込みの定義だけの口）。内部の文脈（MOD・内部の試験）は `HostServices#INTERNAL_VOCABULARY` で M6f-7 まで持つ（`withReplacedElements(null)` でも残す）。公開のビューの試験（`Scene3DModeAIntegrationTest`・見本の `Scene3DApiTest` は内部の面）は拡張を明示する。
 - **検証**　`ElementRendererTest` 6・`ExtensionRenderersGpuTest` 1・`Scene3DControllerTest`（拡張なしは未知の要素）・`ExtensionRegistrationTest`（公式の拡張と同名の重なり）・`:core:test` 全件・`:mod:test`・`runGameTestServer`・`costGate`・`memoryAndLatencyGate`。
 
+<a id="m6f-6a"></a>
+
+#### M6f-6A　Signals・Java UI・Mount の寿命（2026-12-20 完了）
+
+- **分け方**　M6f-6 は Java UI と型付き CSS の 2 つの独立した系統なので、M6f-4・5 にならって 6A（Signals・UI・寿命）と 6B（型付き CSS）に分けた。`api.ui.style` は 6A では `State` を `Signal` に替えるだけにし、移動と 6 段の継承の削除は 6B でまとめて行う。
+- **印と引き**　旧 `State` は変更をその場で全ての購読者へ押し出し、菱形の依存で同じ効果が 2 回動き、途中の値も見えた。新しい形は変更で印だけを付けて回り（導いた値は古いと覚えるだけ）、効果は 1 回の変化の終わりに引いて計算し直す。導いた値は元の版の写しを持ち、購読者の無いときは読むたびに版を比べる（購読を持たないので外したページが元に残らない）。
+- **batch の波**　最初の形は 1 回の `batch` で訪れた導出を 1 つの表で覚え、`batch` の途中で導出を読んで（計算し直して古くないと覚えて）から同じ元をまた書くと、2 回目の印が付かずに古い値が残った。`Batch#set` ごとに訪れた表を空ける波に分け、効果の重なりの表は `batch` の全体で 1 つにした（試験 `aBatchRunsEachEffectOnceAfterTheOutermostBodyAndReadsSeeNewValues`）。
+- **状態を持たない batch**　「最も外の batch」をプロセスかスレッドに 1 つの深さで覚えると、`static`・`ThreadLocal` の禁止に当たる。`batch(tx -> …)` が明示の `Batch` を渡し、入れ子は同じ `Batch` を渡す形にした（外へ逃げた `Batch` は使えない）。
+- **同じ親への再描画**　旧 `Mounts` は文書の弱い表で入れ物ごとの前の範囲を覚えていた。`render` が返す `Mount` が持ち、`mount.render` で描き直す。2 つ目の `render` を同じ入れ物へ掛けたときは前の部分木が外れるので、外からの削除と同じく `MutationObserver` で checkpoint に閉じる。同じタスクの中で別の場所へ付け直した部分木は文書に残っているので閉じない。
+- **body に結ぶ値**　`NoHtmlSiteApp` は `Theme.select(state).apply(body)` で描く範囲の外の入れ物に値を結んでいた。結ぶ指定は Mount の範囲の中だけで掛けられるようにし（外では例外）、入れ物そのものは `effect` で書く（アプリと同じ寿命）。
+- **検証**　`SignalsTest` 10・`UiTest` 7・`SubscriptionLifetimeTest` 4・`NoHtmlSiteTest` 2・`TypedStyleTest`・`ShowcaseAppTest`・`ApiSignatureTest`（`-Papi.update`）・`PublicApiMigrationTest`・`DocConsistencyTest`（README の例）・`:core:test` 全件・`:mod:test`・`costGate`・`memoryAndLatencyGate`。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

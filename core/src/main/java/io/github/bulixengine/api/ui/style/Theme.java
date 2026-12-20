@@ -2,8 +2,9 @@ package io.github.bulixengine.api.ui.style;
 
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.api.ui.Prop;
-import io.github.bulixengine.api.ui.State;
+import io.github.bulixengine.ui.Prop;
+import io.github.bulixengine.ui.Signal;
+import io.github.bulixengine.ui.UI;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
@@ -64,20 +65,17 @@ public final class Theme implements Prop {
     }
 
     /** 状態が指すテーマを要素に付ける（変わったら前のテーマのクラスを外して付け替える）。 */
-    public static Prop select(State<Theme> theme) {
+    public static Prop select(Signal<Theme> theme) {
         Objects.requireNonNull(theme, "theme");
-        return Prop.bound((el, signal) -> {
-            Theme[] current = {null};
-            Runnable sync = () -> {
-                Theme next = Objects.requireNonNull(theme.get(), "theme");
-                if (next == current[0]) return;
-                next.adopt(el.getOwnerDocument());
-                if (current[0] != null) el.getClassList().remove(current[0].className);
-                el.getClassList().add(next.className);
-                current[0] = next;
-            };
-            sync.run();
-            theme.onChange(v -> sync.run(), signal);
+        return UI.bind(theme, (el, next) -> {
+            Objects.requireNonNull(next, "theme");
+            next.adopt(el.getOwnerDocument());
+            var classes = el.getClassList();
+            for (int i = classes.getLength() - 1; i >= 0; i--) { // 前のテーマのクラス（theme-*）を外して付け替える
+                String c = classes.item(i);
+                if (c.startsWith("theme-") && !c.equals(next.className)) classes.remove(c);
+            }
+            classes.add(next.className);
         });
     }
 

@@ -402,7 +402,7 @@ final class PropertySpecs {
         paintShorthand("background", "ShorthandExpanders::background",
                 "background-color", "background-image", "background-position", "background-size",
                 "background-repeat", "background-clip", "background-origin", "background-attachment")
-                .apiFn("Value<Color> v", "v").apiFn("State<? extends Value<Color>> v", "v").apiFn("Raw v", "v")
+                .apiFn("Value<Color> v", "v").apiFn("Signal<? extends Value<Color>> v", "v").apiFn("Raw v", "v")
                 .syntax("[ <bg-layer> , ]* <final-bg-layer>");
         paint("box-shadow", "none", LIST).animatable().typed("css.ShadowList").syntax("none | <shadow>#");
         paint("opacity", "1", NUMBER).animatable().channel("CH_OPACITY").syntax("<number> | <percentage> | auto"); // auto は草案（WPT opacity-auto-valid.tentative）

@@ -184,33 +184,36 @@ StandaloneViewer.launch(new String[]{"path/to/page.html", "1024", "768"}, view -
 
 ## ⚛️ Declarative UI DSL in Pure Java
 
-`io.github.bulixengine.api.ui.UI` is a small hyperscript-style builder with reactive `State` bindings. It writes to the live DOM directly: there is no virtual-DOM diffing and no hook lifecycle.
+`io.github.bulixengine.ui` builds pages from Java with signals (`Signals`) and element functions (`UI`). It depends only on the `web` DOM types and writes to the live DOM directly: there is no virtual-DOM diffing and no hook lifecycle.
 
 ```java
-import static io.github.bulixengine.api.ui.UI.*;
-import io.github.bulixengine.api.ui.State;
+import static io.github.bulixengine.ui.Signals.*;
+import static io.github.bulixengine.ui.UI.*;
+import io.github.bulixengine.ui.Mount;
 
-// 1. Reactive state
-State<Integer> count = State.of(0);
+// 1. Signals: a writable value and a value derived from it (dependencies are passed explicitly)
+var count = signal(0);
+var doubled = computed(count, n -> n * 2);
 
 // 2. Declarative element tree
-var app = div(cls("counter-card"),
+var app = div(className("counter-card"),
     h1("Bulix UI DSL"),
-    p("Count: ", count), // the text node follows the state
-    button(cls("btn primary"), onClick(e -> count.update(c -> c + 1)), "Increment"),
-    button(cls("btn"), onClick(e -> count.set(0)), "Reset")
+    p("Count: ", count), // the text node follows the signal
+    p(text(doubled, n -> "Doubled: " + n)),
+    button(className("btn primary"), onClick(e -> count.update(c -> c + 1)), "Increment"),
+    button(className("btn"), onClick(e -> count.set(0)), "Reset")
 );
 
-// 3. Mount into a DOM node
-mount(rootElement, app);
+// 3. Render into a DOM node; the Mount owns every subscription made for it
+Mount mount = render(app, rootElement);
+mount.close(); // or render again into the same node: mount.render(...)
 ```
 
 ### Highlights:
-- **Element builders**: `div(...)`, `span(...)`, `h1(...)`, `p(...)`, `button(...)`, and more, with props `cls(...)`, `style(...)`, `sx(...)`, `attr(...)`, `on(...)`.
-- **Reactive bindings**: `State.of(initial)`, `State.derive(...)`, `state.onChange(...)`, `bindText`, `bindValue`, and the reactive slots `watch(state, renderer)` / `each(listState, itemRenderer)`. `Ref` with `ref(...)` gives typed element references.
-- **DOM helpers**: `$(selector, root)`, `$$(selector, root)`, `byId(id, root)`, and `classList(el)`.
-- **Batched insertion**: `mount` builds into a `DocumentFragment` and inserts once.
-- **Subscription lifetime**: every subtree is mounted within a scope, an `AbortSignal` (`VNode#mount(Document, AbortSignal)`, `Prop#apply(Element, AbortSignal)`). Bindings made for it are removed when the scope aborts: `watch` aborts the previous render's scope before rendering again, and a subtree mounted without a scope lives until the document's `Window` fires `pagehide` (when the view closes or loads another document); the scope is an `AbortController` made by `window.newAbortController()`. Derived states (`map`, `derive`, `combine`, `lens`) listen to their sources only while they have listeners. A custom prop that subscribes should use `Prop.bound((el, signal) -> state.onChange(listener, signal))`.
+- **Signals**: `signal(initial)` (`get` / `set` / `update`), `computed(...)`, `effect(...)` and `batch(tx -> ...)`. A computed value listens to its sources only while something listens to it; each change (and each batch) runs an effect once, even through diamond-shaped dependencies. There is no process-wide state, so a model works without a document or a view.
+- **Element functions**: `div(...)`, `span(...)`, `button(...)`, `element(tag, ...)` and more, with props `id`, `className`, `htmlFor`, `attr`, `style`, `on(...)` / `onClick(...)`, `key`, `ref` and `bind(signal, (el, value) -> ...)`. Event listeners receive the DOM `Event`. Finding elements is left to the DOM (`querySelector`, `getElementById`).
+- **Conditions and lists**: `dynamic(signal, value -> children)` re-renders its children when the value changes. Children with the same `key(...)` keep their nodes and subscriptions; other children are disposed in place. No wrapper element is added.
+- **Subscription lifetime**: `render(vnode, container)` returns an `AutoCloseable` `Mount`. Its subscriptions end when it renders again into the same container, when it is closed, when its nodes are removed from the document from outside (checked by a `MutationObserver` at the microtask checkpoint, so nodes moved elsewhere in the same task stay live), or when the document ends (the view fires `pagehide` at the old `Window` when it closes or loads another document).
 
 ---
 

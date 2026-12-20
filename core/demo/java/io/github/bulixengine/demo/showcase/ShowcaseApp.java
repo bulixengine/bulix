@@ -18,10 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 
-import static io.github.bulixengine.api.ui.UI.$$;
-import static io.github.bulixengine.api.ui.UI.className;
-import static io.github.bulixengine.api.ui.UI.div;
-import static io.github.bulixengine.api.ui.UI.mount;
+import static io.github.bulixengine.demo.Dom.all;
 
 /**
  * VOIDWAVE 調のギミックサイト（MOD の {@code voidwave.html} と同じ色と部品）。見た目は Web の標準の HTML と CSS だけで、仕掛けは全部 Java が
@@ -73,7 +70,7 @@ public final class ShowcaseApp {
         this.scroller = doc.getElementById("scroller");
         this.glow = doc.getElementById("cursorGlow");
         this.hero = doc.getElementById("top");
-        this.parallax = $$(".par", doc);
+        this.parallax = all(doc, ".par");
     }
 
     public static void main(String[] args) throws Exception {
@@ -110,14 +107,14 @@ public final class ShowcaseApp {
         });
 
         // data-go を持つリンクとボタンはその節へスクロールする（.scroller の scroll-behavior: smooth）
-        for (Element el : $$("[data-go]", doc)) {
+        for (Element el : all(doc, "[data-go]")) {
             el.addEventListener("click", e -> {
                 Element target = doc.getElementById(el.getDataset().get("go"));
                 if (target != null) target.scrollIntoView();
             });
         }
-        for (Element b : $$(".magnetic", doc)) magnetic(b);
-        for (Element sw : $$(".sw", doc)) sw.addEventListener("click", e -> theme(sw));
+        for (Element b : all(doc, ".magnetic")) magnetic(b);
+        for (Element sw : all(doc, ".sw")) sw.addEventListener("click", e -> theme(sw));
 
         // 時計と、打ち込まれる見出し
         var fmt = DateTimeFormatter.ofPattern("HH:mm:ss");
@@ -137,7 +134,7 @@ public final class ShowcaseApp {
             }
             first[0] = false;
         });
-        for (Element el : $$(".reveal", doc)) reveal.observe(el);
+        for (Element el : all(doc, ".reveal")) reveal.observe(el);
         boolean[] counted = {false};
         IntersectionObserver stats = doc.getDefaultView().newIntersectionObserver((entries, observer) -> {
             for (var en : entries) {
@@ -193,7 +190,7 @@ public final class ShowcaseApp {
         }
         if (current.equals(activeSection)) return;
         activeSection = current;
-        for (Element link : $$(".link", doc)) link.getClassList().toggle("active", current.equals(link.getDataset().get("go")));
+        for (Element link : all(doc, ".link")) link.getClassList().toggle("active", current.equals(link.getDataset().get("go")));
     }
 
     /** hero の図の層を、ポインタと反対へ層ごとの深さだけずらす（ポインタが hero の上にいる間。外れると戻る）。 */
@@ -228,7 +225,7 @@ public final class ShowcaseApp {
         String[] values = THEMES.get(name);
         var root = doc.getDocumentElement().getStyle();
         for (int i = 0; i < THEME_PROPS.length; i++) root.setProperty(THEME_PROPS[i], values[i]);
-        for (Element other : $$(".sw", doc)) other.getClassList().toggle("on", other == sw);
+        for (Element other : all(doc, ".sw")) other.getClassList().toggle("on", other == sw);
         log.add("theme", name);
     }
 
@@ -243,7 +240,7 @@ public final class ShowcaseApp {
 
     /** 数字の欄を 0 から目標まで数え上げ（ease-out）、帯を伸ばす（{@code instant} なら一度に目標へ）。 */
     private void countUp(boolean instant) {
-        List<Element> counts = $$(".count", doc);
+        List<Element> counts = all(doc, ".count");
         int[] to = counts.stream().mapToInt(c -> Integer.parseInt(c.getDataset().get("to"))).toArray();
         int steps = instant ? 1 : 40;
         int[] step = {0}, id = {0};
@@ -255,7 +252,7 @@ public final class ShowcaseApp {
             }
             if (step[0] >= steps) timers.clearInterval(id[0]);
         }, 35);
-        for (Element f : $$(".stat-fill[data-fill]", doc)) f.getStyle().setProperty("transform", "scaleX(" + f.getDataset().get("fill") + ")");
+        for (Element f : all(doc, ".stat-fill[data-fill]")) f.getStyle().setProperty("transform", "scaleX(" + f.getDataset().get("fill") + ")");
         log.add("observe", "#stats entered the viewport");
     }
 
@@ -271,7 +268,7 @@ public final class ShowcaseApp {
             default -> key.length() == 1 ? key.toUpperCase(Locale.ROOT) : key;
         };
         Element keys = doc.getElementById("keys");
-        mount(keys, div(className("cap"), label));
+        keys.appendChild(io.github.bulixengine.demo.Dom.element(doc, "div", "cap", label));
         while (keys.getChildElementCount() > KEY_CAPS) keys.removeChild(keys.getFirstElementChild());
         log.add("keydown", "'" + key + "'");
         if (key.length() != 1) return;

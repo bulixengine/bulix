@@ -9,10 +9,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-import static io.github.bulixengine.api.ui.UI.$$;
-import static io.github.bulixengine.api.ui.UI.className;
-import static io.github.bulixengine.api.ui.UI.div;
-import static io.github.bulixengine.api.ui.UI.render;
+import static io.github.bulixengine.demo.Dom.all;
+import static io.github.bulixengine.ui.UI.className;
+import static io.github.bulixengine.ui.UI.div;
+import static io.github.bulixengine.ui.UI.fragment;
+import static io.github.bulixengine.ui.UI.render;
 import static io.github.bulixengine.demo.showcase.ShowcaseApp.fmt;
 
 /**
@@ -29,6 +30,7 @@ final class ShowcaseMemory {
     private final ShowcaseLog log;
     private final Random rnd;
     private final Element board;
+    private io.github.bulixengine.ui.Mount mount;
     private Element first;
     private boolean locked;
     private int moves, pairs, seconds, best = -1, clock = -1;
@@ -55,8 +57,9 @@ final class ShowcaseMemory {
             deck.add(g);
         }
         Collections.shuffle(deck, rnd);
-        render(board, deck.stream().map(g -> div(className("mcard", "down"), div(className("glyph", g)))).toArray());
-        for (Element card : $$(".mcard", board)) card.addEventListener("click", e -> pick(card));
+        if (mount != null) mount.close();
+        mount = render(fragment(deck.stream().map(g -> div(className("mcard down"), div(className("glyph " + g)))).toList()), board);
+        for (Element card : all(board, ".mcard")) card.addEventListener("click", e -> pick(card));
         if (clock >= 0) timers.clearInterval(clock);
         clock = -1;
         first = null;

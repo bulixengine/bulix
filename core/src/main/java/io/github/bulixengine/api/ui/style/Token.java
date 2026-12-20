@@ -1,8 +1,9 @@
 package io.github.bulixengine.api.ui.style;
 
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.api.ui.Prop;
-import io.github.bulixengine.api.ui.State;
+import io.github.bulixengine.ui.Prop;
+import io.github.bulixengine.ui.Signal;
+import io.github.bulixengine.ui.UI;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.Objects;
@@ -47,12 +48,9 @@ public final class Token<T extends CssValue> implements Value<T> {
     }
 
     /** 要素のインラインスタイルでこのトークンの値を状態に結ぶ（子孫へ継承される）。 */
-    public Prop bind(State<? extends T> value) {
+    public Prop bind(Signal<? extends T> value) {
         Objects.requireNonNull(value, "value");
-        return Prop.bound((el, signal) -> {
-            el.getStyle().setProperty(property(), value.get().css());
-            value.onChange(v -> el.getStyle().setProperty(property(), v.css()), signal);
-        });
+        return UI.bind(value, (el, v) -> el.getStyle().setProperty(property(), v.css()));
     }
 
     @Override

@@ -1,6 +1,5 @@
 package io.github.bulixengine.demo.scene3d;
 
-import static io.github.bulixengine.api.ui.UI.onClick;
 
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.common.StandaloneHost;
@@ -43,13 +42,13 @@ public final class Scene3DApp {
         Object3D pyramid = buildModel(model, doc);
 
         boolean[] spinning = {true};
-        onClick(doc.getElementById("bloom"), e -> {
+        doc.getElementById("bloom").addEventListener("click", e -> {
             boolean on = !model.bloomEnabled();
             model.bloom(on);
             grid.bloom(on);
             doc.getElementById("bloomState").setTextContent(on ? "Bloom ON" : "Bloom OFF");
         });
-        onClick(doc.getElementById("spin"), e -> {
+        doc.getElementById("spin").addEventListener("click", e -> {
             spinning[0] = !spinning[0];
             doc.getElementById("state").setTextContent(spinning[0] ? "回転中" : "停止中");
         });

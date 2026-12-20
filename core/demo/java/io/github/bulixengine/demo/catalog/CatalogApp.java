@@ -2,26 +2,31 @@ package io.github.bulixengine.demo.catalog;
 
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.api.ui.State;
-import io.github.bulixengine.api.ui.VNode;
+import io.github.bulixengine.web.HTMLInputElement;
+import io.github.bulixengine.ui.Signal;
+import io.github.bulixengine.ui.VNode;
+import io.github.bulixengine.ui.WritableSignal;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.demo.DemoLaunch;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.function.IntConsumer;
+import java.util.stream.IntStream;
 
-import static io.github.bulixengine.api.ui.UI.*;
+import static io.github.bulixengine.ui.Signals.computed;
+import static io.github.bulixengine.ui.Signals.signal;
+import static io.github.bulixengine.ui.UI.*;
 
 /**
  * Showcase とは別の、測定向けのテストサイト。アニメーション主体の Showcase に対し、こちらは
  * 「長いスクロール・多数のカード（flex-wrap）・文字の多い箱・毎秒の一部書き換え」というレイアウト／文字寄りの負荷。
  *
- * <p>軽量な pure-Java DOM ビルダーと {@link State} バインディング ({@link io.github.bulixengine.api.ui.UI})
- * で記述されています。</p>
+ * <p>Java UI（{@link io.github.bulixengine.ui.UI} と {@link io.github.bulixengine.ui.Signals}）で記述されています。</p>
  *
  * <pre>
  * ./gradlew :core-desktop:runCatalog                         窓で表示（-Dcatalog.items=N で件数、既定 3000）
@@ -42,10 +47,10 @@ public final class CatalogApp {
             String kind,
             String category,
             String hue,
-            State<Integer> price,
-            State<Integer> stock,
-            State<Boolean> flashed,
-            State<Boolean> visible
+            WritableSignal<Integer> price,
+            WritableSignal<Integer> stock,
+            WritableSignal<Boolean> flashed,
+            WritableSignal<Boolean> visible
     ) {}
 
     /**
@@ -76,19 +81,18 @@ public final class CatalogApp {
 
     private static VNode Card(int index, CardProps props, IntConsumer onOpen) {
         var desc = shortDesc(index, props);
-        var isLow = props.stock().map(s -> s < 8);
-
         return div(
-                className("card", when("flash", props.flashed())),
-                show(props.visible()),
+                className("card"), className(computed(props.flashed(), f -> f ? "flash" : "")),
+                style("display", computed(props.visible(), v -> v ? "" : "none")),
                 onClick(e -> onOpen.accept(index)),
                 div(className("thumb"), style("background", props.hue())),
                 div(className("body"),
                         div(className("name"), props.name()),
                         div(className("desc"), desc),
                         div(className("row"),
-                                span(className("price"), props.price().map(p -> "$" + p)),
-                                span(className("badge", when("low", isLow)), props.stock().map(s -> "stock " + s))
+                                span(className("price"), text(props.price(), p -> "$" + p)),
+                                span(className("badge"), className(computed(props.stock(), s -> s < 8 ? "low" : "")),
+                                        text(props.stock(), s -> "stock " + s))
                         )
                 )
         );
@@ -103,40 +107,40 @@ public final class CatalogApp {
         Document doc = view.document();
 
         // 1. リアクティブな状態と DOM バインド
-        var count = State.of(n);
-        var clock = State.of("--:--:--");
-        var updates = State.of(0);
-        var ticker = State.of("");
+        var count = signal(n);
+        var clock = signal("--:--:--");
+        var updates = signal(0);
+        var ticker = signal("");
 
-        bindText(byId(doc, "count"), count);
-        bindText(byId(doc, "clock"), clock);
-        bindText(byId(doc, "updates"), updates);
-        bindText(byId(doc, "ticker"), ticker);
+        render(text(count, String::valueOf), doc.getElementById("count"));
+        render(text(clock, String::valueOf), doc.getElementById("clock"));
+        render(text(updates, String::valueOf), doc.getElementById("updates"));
+        render(text(ticker, String::valueOf), doc.getElementById("ticker"));
 
         // 2. カード状態モデルの生成と #list への描画
-        var cards = map(n, i -> {
+        List<CardProps> cards = IntStream.range(0, n).mapToObj(i -> {
             String kind = kinds[i % kinds.length];
             return new CardProps(
                     kind + " #" + (1000 + i),
                     kind,
                     CATEGORY.get(kind),
                     hues[i % hues.length],
-                    State.of(5 + rnd.nextInt(995)),
-                    State.of(rnd.nextInt(50)),
-                    State.of(false),
-                    State.of(true)
+                    signal(5 + rnd.nextInt(995)),
+                    signal(rnd.nextInt(50)),
+                    signal(false),
+                    signal(true)
             );
-        });
+        }).toList();
 
         // 2b. 商品説明のモーダル。開いている間は選んだカードの値をモーダル用の状態へ写す
-        var modalOpen = State.of(false);
+        var modalOpen = signal(false);
         var selected = new int[]{-1};
-        var mName = State.of("");
-        var mCategory = State.of("");
-        var mHue = State.of("#e5e7eb");
-        var mDesc = State.of("");
-        var mPrice = State.of(0);
-        var mStock = State.of(0);
+        var mName = signal("");
+        var mCategory = signal("");
+        var mHue = signal("#e5e7eb");
+        var mDesc = signal("");
+        var mPrice = signal(0);
+        var mStock = signal(0);
         Runnable syncModal = () -> {
             if (selected[0] < 0) return;
             var c = cards.get(selected[0]);
@@ -158,16 +162,16 @@ public final class CatalogApp {
             modalOpen.set(false);
         };
 
-        render(byId(doc, "list"),
-                map(n, i -> Card(i, cards.get(i), openModal))
-        );
+        render(fragment(IntStream.range(0, n).mapToObj(i -> Card(i, cards.get(i), openModal)).toList()), doc.getElementById("list"));
 
         // 背景のクリックで閉じる。中身のクリックは先に（バブリングの内側で）印を立て、背景では閉じない。
         // display で消さずに .open の有無で切り替え、opacity と transform のトランジションでイージングして出し入れする
         // （閉じている間は透明で pointer-events: none なので、下のカードのクリックを妨げない）
         var insideClick = new boolean[]{false};
-        mount(doc.getBody(),
-                div(className("modal-backdrop", when("open", modalOpen)),
+        Element modalHost = doc.createElement("div");
+        doc.getBody().appendChild(modalHost);
+        render(
+                div(className("modal-backdrop"), className(computed(modalOpen, o -> o ? "open" : "")),
                         onClick(e -> {
                             if (!insideClick[0]) closeModal.run();
                             insideClick[0] = false;
@@ -182,15 +186,14 @@ public final class CatalogApp {
                                         ),
                                         p(className("desc"), mDesc),
                                         div(className("row"),
-                                                span(className("price"), mPrice.map(v -> "$" + v)),
-                                                span(className("badge", when("low", mStock.map(v -> v < 8))),
-                                                        mStock.map(v -> "stock " + v)),
+                                                span(className("price"), text(mPrice, v -> "$" + v)),
+                                                span(className("badge"), className(computed(mStock, v -> v < 8 ? "low" : "")),
+                                                        text(mStock, v -> "stock " + v)),
                                                 button(onClick(e -> closeModal.run()), "Close")
                                         )
                                 )
                         )
-                )
-        );
+                ), modalHost);
 
         // 3. タイマー更新ループ (毎秒クロック更新 + ランダム 10 枚の価格/在庫更新 + 6 枚フラッシュ)
         var timeFmt = DateTimeFormatter.ofPattern("HH:mm:ss");
@@ -218,10 +221,10 @@ public final class CatalogApp {
         // 4. 絞り込み: 検索窓（名前）とカテゴリーのチェックボックスの両方を満たすカードだけを出す
         var query = new String[]{""};
         Map<String, Element> categoryBoxes = Map.of(
-                "Tools", byId(doc, "cat-tools"),
-                "Blocks", byId(doc, "cat-blocks"),
-                "Food", byId(doc, "cat-food"),
-                "Rare", byId(doc, "cat-rare"));
+                "Tools", doc.getElementById("cat-tools"),
+                "Blocks", doc.getElementById("cat-blocks"),
+                "Food", doc.getElementById("cat-food"),
+                "Rare", doc.getElementById("cat-rare"));
         Runnable applyFilter = () -> {
             String lower = query[0];
             int shown = 0;
@@ -235,12 +238,12 @@ public final class CatalogApp {
             ticker.set(shown + " / " + n + " match");
             count.set(shown);
         };
-        onInputValue(byId(doc, "q"), input -> {
-            query[0] = input.trim().toLowerCase();
+        doc.getElementById("q").addEventListener("input", e -> {
+            query[0] = ((HTMLInputElement) e.getTarget()).getValue().trim().toLowerCase();
             applyFilter.run();
         });
         for (var box : categoryBoxes.values()) {
-            onChange(box, e -> applyFilter.run());
+            box.addEventListener("change", e -> applyFilter.run());
         }
         applyFilter.run();
     }

@@ -1,8 +1,11 @@
 package io.github.bulixengine.demo.nohtml;
 
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.api.ui.State;
-import io.github.bulixengine.api.ui.VNode;
+import io.github.bulixengine.web.HTMLInputElement;
+import io.github.bulixengine.ui.Prop;
+import io.github.bulixengine.ui.Signal;
+import io.github.bulixengine.ui.VNode;
+import io.github.bulixengine.ui.WritableSignal;
 import io.github.bulixengine.api.ui.style.Color;
 import io.github.bulixengine.api.ui.style.Length;
 import io.github.bulixengine.api.ui.style.Theme;
@@ -14,15 +17,19 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 
-import static io.github.bulixengine.api.ui.UI.*;
+import static io.github.bulixengine.ui.Signals.computed;
+import static io.github.bulixengine.ui.Signals.effect;
+import static io.github.bulixengine.ui.Signals.signal;
+import static io.github.bulixengine.ui.UI.*;
 import static io.github.bulixengine.api.ui.style.Css.hex;
 import static io.github.bulixengine.api.ui.style.Css.inline;
 import static io.github.bulixengine.api.ui.style.Css.width;
 import static io.github.bulixengine.demo.nohtml.NoHtmlSiteStyles.*;
 
 /**
- * HTML ファイルも HTML 文字列も CSS 文字列も一切使わず、Java の軽量 DOM ビルダー ({@link io.github.bulixengine.api.ui.UI})
+ * HTML ファイルも HTML 文字列も CSS 文字列も一切使わず、Java UI（{@link io.github.bulixengine.ui.UI}・{@link io.github.bulixengine.ui.Signals}）
  * と型付きスタイル ({@link io.github.bulixengine.api.ui.style}) だけで 1 から Web サイトを構築するデモアプリ。
  *
  * <p>見た目は {@link NoHtmlSiteStyles} に集め、ここは構造と状態だけを書く。テーマはトークン（CSS 変数）の組で、
@@ -60,36 +67,30 @@ public final class NoHtmlSiteApp {
     static void wire(StandaloneHost view) {
         Element body = view.document().getBody();
 
-        var activeTab = State.of("dashboard");
-        var darkMode = State.of(true);
-        var accent = State.of(PALETTE.getFirst().color());
-        var autoTick = State.of(true);
-        var ticks = State.of(0);
-        var counter = State.of(3);
-        var clock = State.of(LocalTime.now().format(CLOCK_FMT));
+        var activeTab = signal("dashboard");
+        var darkMode = signal(true);
+        var accent = signal(PALETTE.getFirst().color());
+        var autoTick = signal(true);
+        var ticks = signal(0);
+        var counter = signal(3);
+        var clock = signal(LocalTime.now().format(CLOCK_FMT));
 
         var nextTaskId = new AtomicInteger(5);
-        var draftTitle = State.of("");
-        var filterQuery = State.of("");
-        var statusFilter = State.of("all"); // all | open | done
-        var tasks = State.of(List.of(
+        var draftTitle = signal("");
+        var filterQuery = signal("");
+        var statusFilter = signal("all"); // all | open | done
+        var tasks = signal(List.of(
                 new TaskItem(1, "HTML レス DOM 構築を確認", "Core", true),
-                new TaskItem(2, "watch / each で動的タブとリストを実装", "UI DSL", true),
+                new TaskItem(2, "dynamic と key で動的タブとリストを実装", "UI DSL", true),
                 new TaskItem(3, "ダーク／ライトテーマとアクセントカラーを切替", "UI", false),
                 new TaskItem(4, "ウィンドウリサイズとスクロール挙動を確認", "Layout", false)
         ));
 
-        var selectedPalette = State.of(0);
+        var selectedPalette = signal(0);
 
-        var openCount = State.derive(
-                () -> (int) tasks.get().stream().filter(t -> !t.done()).count(),
-                tasks
-        );
-        var doneCount = State.derive(
-                () -> (int) tasks.get().stream().filter(TaskItem::done).count(),
-                tasks
-        );
-        var filteredTasks = State.derive(() -> {
+        var openCount = computed(tasks, l -> (int) l.stream().filter(t -> !t.done()).count());
+        var doneCount = computed(tasks, l -> (int) l.stream().filter(TaskItem::done).count());
+        var filteredTasks = computed(() -> {
             String q = filterQuery.get().trim().toLowerCase();
             String status = statusFilter.get();
             return tasks.get().stream()
@@ -105,9 +106,13 @@ public final class NoHtmlSiteApp {
         }, tasks, filterQuery, statusFilter);
 
         // テーマ（トークンの組）とアクセント色を body に付ける。子孫はトークン経由で色を受け取る
+        // body は描く入れ物なので、値に結ぶのは効果で（アプリと同じ寿命）
         PAGE.apply(body);
-        Theme.select(darkMode.map(d -> d ? DARK : LIGHT)).apply(body);
-        ACCENT.bind(accent).apply(body);
+        effect(darkMode, d -> {
+            body.getClassList().remove((d ? LIGHT : DARK).className());
+            (d ? DARK : LIGHT).apply(body);
+        });
+        effect(accent, c -> body.getStyle().setProperty(ACCENT.property(), c.css()));
 
         // 1 秒ごとに時計とライブメトリクスを更新
         view.timers().setInterval(() -> {
@@ -117,13 +122,13 @@ public final class NoHtmlSiteApp {
             }
         }, 1000);
 
-        render(body,
+        render(
                 div(id("app-shell"),
                         Header(activeTab, darkMode, clock, openCount),
                         div(id("workspace"), WORKSPACE,
                                 Sidebar(activeTab, tasks, openCount, doneCount),
-                                mainTag(id("content-scroll"), CONTENT,
-                                        watch(activeTab, tab -> switch (tab) {
+                                element("main", id("content-scroll"), CONTENT,
+                                        dynamic(activeTab, tab -> switch (tab) {
                                             case "tasks" -> TasksPage(tasks, filteredTasks, draftTitle, filterQuery, statusFilter, nextTaskId);
                                             case "palette" -> PalettePage(selectedPalette, accent);
                                             case "settings" -> SettingsPage(darkMode, autoTick);
@@ -132,18 +137,17 @@ public final class NoHtmlSiteApp {
                                 )
                         ),
                         Footer(activeTab, ticks, darkMode, accent)
-                )
-        );
+                ), body);
     }
 
-    private static VNode Header(State<String> activeTab, State<Boolean> darkMode, State<String> clock, State<Integer> openCount) {
+    private static VNode Header(WritableSignal<String> activeTab, WritableSignal<Boolean> darkMode, Signal<String> clock, Signal<Integer> openCount) {
         return header(HEADER,
                 div(DOT),
                 div(column(0), GROW,
                         span(BRAND_TITLE, "Bulix Pure-Java Site"),
                         small(BRAND_SUB, "0 HTML files / 0 HTML strings / 0 CSS strings — built 100% from Java DSL")
                 ),
-                span(PILL, openCount.map(n -> n + " open tasks")),
+                span(PILL, text(openCount, n -> n + " open tasks")),
                 span(CLOCK, clock),
                 nav(row(8),
                         NavButton("Dashboard", "dashboard", activeTab),
@@ -151,26 +155,26 @@ public final class NoHtmlSiteApp {
                         NavButton("Palette", "palette", activeTab),
                         NavButton("Settings", "settings", activeTab)
                 ),
-                button(type("button"), THEME_BTN,
+                button(attr("type", "button"), THEME_BTN,
                         onClick(e -> darkMode.update(d -> !Boolean.TRUE.equals(d))),
-                        darkMode.when("Light Mode", "Dark Mode"))
+                        text(darkMode, v -> v ? "Light Mode" : "Dark Mode"))
         );
     }
 
-    private static VNode NavButton(String label, String key, State<String> activeTab) {
-        return button(type("button"), NAV_BTN, NAV_BTN.is(ACTIVE, activeTab.map(key::equals)),
+    private static VNode NavButton(String label, String key, WritableSignal<String> activeTab) {
+        return button(attr("type", "button"), NAV_BTN, NAV_BTN.is(ACTIVE, computed(activeTab, key::equals)),
                 onClick(e -> activeTab.set(key)),
                 label);
     }
 
-    private static VNode Sidebar(State<String> activeTab, State<List<TaskItem>> tasks,
-                                 State<Integer> openCount, State<Integer> doneCount) {
+    private static VNode Sidebar(WritableSignal<String> activeTab, WritableSignal<List<TaskItem>> tasks,
+                                 Signal<Integer> openCount, Signal<Integer> doneCount) {
         return aside(SIDEBAR,
                 div(SECTION_LABEL, "WORKSPACE SUMMARY"),
                 div(column(8),
-                        StatRow("Total tasks", tasks.map(l -> String.valueOf(l.size()))),
-                        StatRow("Remaining", openCount.map(String::valueOf)),
-                        StatRow("Completed", doneCount.map(String::valueOf))
+                        StatRow("Total tasks", computed(tasks, l -> String.valueOf(l.size()))),
+                        StatRow("Remaining", computed(openCount, String::valueOf)),
+                        StatRow("Completed", computed(doneCount, String::valueOf))
                 ),
                 div(DIVIDER),
                 div(SECTION_LABEL, "QUICK JUMP"),
@@ -183,87 +187,83 @@ public final class NoHtmlSiteApp {
         );
     }
 
-    private static VNode StatRow(String label, State<String> value) {
+    private static VNode StatRow(String label, Signal<String> value) {
         return div(STAT_ROW,
                 span(LABEL, label),
                 span(STAT_VALUE, value));
     }
 
-    private static VNode SidebarLink(String label, String key, State<String> activeTab) {
-        return button(type("button"), SIDE_LINK, SIDE_LINK.is(ACTIVE, activeTab.map(key::equals)),
+    private static VNode SidebarLink(String label, String key, WritableSignal<String> activeTab) {
+        return button(attr("type", "button"), SIDE_LINK, SIDE_LINK.is(ACTIVE, computed(activeTab, key::equals)),
                 onClick(e -> activeTab.set(key)),
                 label);
     }
 
-    private static VNode DashboardPage(State<Integer> ticks, State<Integer> counter, State<Integer> openCount,
-                                       State<Integer> doneCount, State<Boolean> autoTick) {
+    private static VNode DashboardPage(Signal<Integer> ticks, WritableSignal<Integer> counter, Signal<Integer> openCount,
+                                       Signal<Integer> doneCount, WritableSignal<Boolean> autoTick) {
         return section(column(18),
                 // Hero panel
                 div(CARD,
                         h1(TITLE, "Built Entirely Without HTML"),
-                        p(LEAD, "This entire web interface is composed from pure-Java UI builders, State / State.derive, "
-                                + "typed style classes and theme tokens, reactive watch() routing, and each() list rendering "
+                        p(LEAD, "This entire web interface is composed from pure-Java UI builders, signal / computed, "
+                                + "typed style classes and theme tokens, dynamic() routing, and keyed list rendering "
                                 + "starting from an empty document."),
                         div(row(10),
-                                button(type("button"), BTN_PRIMARY,
+                                button(attr("type", "button"), BTN_PRIMARY,
                                         onClick(e -> counter.update(c -> c + 1)),
                                         "Boost Scale (+1)"),
-                                button(type("button"), BTN_GHOST,
+                                button(attr("type", "button"), BTN_GHOST,
                                         onClick(e -> counter.set(1)),
                                         "Reset Scale"),
-                                button(type("button"), BTN_TOGGLE, BTN_TOGGLE.is(ON, autoTick),
+                                button(attr("type", "button"), BTN_TOGGLE, BTN_TOGGLE.is(ON, autoTick),
                                         onClick(e -> autoTick.update(v -> !Boolean.TRUE.equals(v))),
-                                        autoTick.when("Live Pulse: ON", "Live Pulse: PAUSED"))
+                                        text(autoTick, v -> v ? "Live Pulse: ON" : "Live Pulse: PAUSED"))
                         )
                 ),
                 // KPI Cards
                 div(row(14), WRAP,
-                        KpiCard("Live Timer Ticks", ticks.map(t -> t + "s"), "setInterval(1000ms)"),
-                        KpiCard("Interactive Scale", counter.map(c -> "x" + c), "State<Integer> binding"),
-                        KpiCard("Open Tasks", openCount.map(String::valueOf), "Derived via State.derive"),
-                        KpiCard("Completed Tasks", doneCount.map(String::valueOf), "Derived via State.derive")
+                        KpiCard("Live Timer Ticks", computed(ticks, t -> t + "s"), "setInterval(1000ms)"),
+                        KpiCard("Interactive Scale", computed(counter, c -> "x" + c), "Signal<Integer> binding"),
+                        KpiCard("Open Tasks", computed(openCount, String::valueOf), "Derived via computed"),
+                        KpiCard("Completed Tasks", computed(doneCount, String::valueOf), "Derived via computed")
                 ),
                 // Live signal bars
                 div(CARD,
                         h2(HEADING, "Reactive Signal Channels"),
-                        map(4, idx -> SignalBar("Channel " + (idx + 1), idx, ticks, counter))
+                        IntStream.range(0, 4).mapToObj(idx -> SignalBar("Channel " + (idx + 1), idx, ticks, counter)).toList()
                 )
         );
     }
 
-    private static VNode KpiCard(String title, State<String> value, String subtitle) {
+    private static VNode KpiCard(String title, Signal<String> value, String subtitle) {
         return div(KPI,
                 span(KPI_LABEL, title),
                 span(KPI_VALUE, value),
                 small(CAPTION, subtitle));
     }
 
-    private static VNode SignalBar(String label, int channel, State<Integer> ticks, State<Integer> counter) {
-        var percent = State.derive(
-                () -> 20 + ((ticks.get() * (channel + 2) * 11 + counter.get() * 17 + channel * 13) % 75),
-                ticks, counter
-        );
+    private static VNode SignalBar(String label, int channel, Signal<Integer> ticks, WritableSignal<Integer> counter) {
+        var percent = computed(ticks, counter, (t, c) -> 20 + ((t * (channel + 2) * 11 + c * 17 + channel * 13) % 75));
         return div(row(12),
                 span(SIGNAL_LABEL, label),
                 div(TRACK,
-                        div(TRACK_FILL, inline(width(percent.map(Length::pct))))),
-                span(SIGNAL_VALUE, percent.map(p -> p + "%"))
+                        div(TRACK_FILL, inline(width(computed(percent, p -> Length.pct(p)))))),
+                span(SIGNAL_VALUE, text(percent, p -> p + "%"))
         );
     }
 
-    private static VNode TasksPage(State<List<TaskItem>> tasks, State<List<TaskItem>> filteredTasks,
-                                   State<String> draftTitle, State<String> filterQuery, State<String> statusFilter,
+    private static VNode TasksPage(WritableSignal<List<TaskItem>> tasks, Signal<List<TaskItem>> filteredTasks,
+                                   WritableSignal<String> draftTitle, WritableSignal<String> filterQuery, WritableSignal<String> statusFilter,
                                    AtomicInteger nextTaskId) {
         return section(column(16),
                 div(CARD,
                         h2(HEADING, "Reactive Task Board"),
                         // 新規タスク追加フォーム
                         div(row(10),
-                                input(id("new-task-input"), type("text"), INPUT, GROW,
-                                        placeholder("新しいタスク名を入力..."),
-                                        value(draftTitle),
-                                        onInputValue(draftTitle::set)),
-                                button(type("button"), BTN_PRIMARY,
+                                input(id("new-task-input"), attr("type", "text"), INPUT, GROW,
+                                        attr("placeholder", "新しいタスク名を入力..."),
+                                        valueOf(draftTitle)),
+                                button(attr("type", "button"), BTN_PRIMARY,
                                         onClick(e -> {
                                             String title = draftTitle.get().trim();
                                             if (title.isEmpty()) {
@@ -282,10 +282,9 @@ public final class NoHtmlSiteApp {
                         ),
                         // 検索 & ステータスフィルタ
                         div(row(10), WRAP,
-                                input(id("task-search"), type("text"), SEARCH,
-                                        placeholder("キーワードで絞り込み..."),
-                                        value(filterQuery),
-                                        onInputValue(filterQuery::set)),
+                                input(id("task-search"), attr("type", "text"), SEARCH,
+                                        attr("placeholder", "キーワードで絞り込み..."),
+                                        valueOf(filterQuery)),
                                 FilterChip("All", "all", statusFilter),
                                 FilterChip("Open", "open", statusFilter),
                                 FilterChip("Done", "done", statusFilter)
@@ -293,8 +292,8 @@ public final class NoHtmlSiteApp {
                 ),
                 // タスク一覧 (each)
                 div(column(10),
-                        each(filteredTasks, item -> div(TASK_ROW,
-                                button(type("button"), BTN_STATUS, BTN_STATUS.is(DONE, item.done()),
+                        dynamic(filteredTasks, shown -> shown.stream().map(item -> div(key(item), TASK_ROW,
+                                button(attr("type", "button"), BTN_STATUS, BTN_STATUS.is(DONE, item.done()),
                                         onClick(e -> tasks.update(list -> list.stream()
                                                 .map(t -> t.id() == item.id() ? t.toggle() : t)
                                                 .toList())),
@@ -303,30 +302,40 @@ public final class NoHtmlSiteApp {
                                         span(TASK_TITLE, TASK_TITLE.is(DONE, item.done()), item.title()),
                                         small(CAPTION, "#" + item.id() + "  [" + item.tag() + "]")
                                 ),
-                                button(type("button"), BTN_DANGER,
+                                button(attr("type", "button"), BTN_DANGER,
                                         onClick(e -> tasks.update(list -> list.stream()
                                                 .filter(t -> t.id() != item.id())
                                                 .toList())),
                                         "Delete")
-                        ))
+                        )).toList())
                 )
         );
     }
 
-    private static VNode FilterChip(String label, String key, State<String> statusFilter) {
-        return button(type("button"), FILTER_CHIP, FILTER_CHIP.is(ACTIVE, statusFilter.map(key::equals)),
+    /** 入力欄の値と文字の値を両向きに結ぶ（打った値を書き、外から変えた値を欄へ戻す）。 */
+    private static List<Prop> valueOf(WritableSignal<String> value) {
+        return List.of(
+                bind(value, (el, v) -> {
+                    var input = (HTMLInputElement) el;
+                    if (!input.getValue().equals(v)) input.setValue(v);
+                }),
+                onInput(e -> value.set(((HTMLInputElement) e.getTarget()).getValue())));
+    }
+
+    private static VNode FilterChip(String label, String key, WritableSignal<String> statusFilter) {
+        return button(attr("type", "button"), FILTER_CHIP, FILTER_CHIP.is(ACTIVE, computed(statusFilter, key::equals)),
                 onClick(e -> statusFilter.set(key)),
                 label);
     }
 
-    private static VNode PalettePage(State<Integer> selectedPalette, State<Color> accent) {
+    private static VNode PalettePage(WritableSignal<Integer> selectedPalette, WritableSignal<Color> accent) {
         return section(column(16),
                 h2(HEADING, "Interactive Accent Palette"),
                 p(NOTE, "カードをクリックするとサイト全体のアクセントカラーが即座に切り替わります。"),
                 div(row(14), WRAP,
-                        map(PALETTE.size(), idx -> {
+                        IntStream.range(0, PALETTE.size()).mapToObj(idx -> {
                             PaletteCard card = PALETTE.get(idx);
-                            return div(SWATCH_CARD, SWATCH_CARD.is(ACTIVE, selectedPalette.map(s -> s == idx)),
+                            return div(SWATCH_CARD, SWATCH_CARD.is(ACTIVE, computed(selectedPalette, s -> s == idx)),
                                     inline(SWATCH.is(card.color())),
                                     onClick(e -> {
                                         selectedPalette.set(idx);
@@ -336,12 +345,12 @@ public final class NoHtmlSiteApp {
                                     span(SWATCH_NAME, card.name()),
                                     code(SWATCH_CODE, card.color().hexString() + " — " + card.role())
                             );
-                        })
+                        }).toList()
                 )
         );
     }
 
-    private static VNode SettingsPage(State<Boolean> darkMode, State<Boolean> autoTick) {
+    private static VNode SettingsPage(WritableSignal<Boolean> darkMode, WritableSignal<Boolean> autoTick) {
         return section(CARD,
                 h2(HEADING, "Preferences"),
                 div(SPREAD,
@@ -349,24 +358,24 @@ public final class NoHtmlSiteApp {
                                 span(STRONG, "Appearance Theme"),
                                 small(CAPTION, "Toggle dark/light theme tokens on <body>")
                         ),
-                        button(type("button"), BTN_PRIMARY,
+                        button(attr("type", "button"), BTN_PRIMARY,
                                 onClick(e -> darkMode.update(d -> !Boolean.TRUE.equals(d))),
-                                darkMode.when("Switch to Light Theme", "Switch to Dark Theme"))
+                                text(darkMode, v -> v ? "Switch to Light Theme" : "Switch to Dark Theme"))
                 ),
                 div(SPREAD,
                         div(column(2),
                                 span(STRONG, "Realtime Signal Timer"),
                                 small(CAPTION, "Controls 1-second setInterval signal pulse updates")
                         ),
-                        button(type("button"), BTN_TOGGLE, BTN_TOGGLE.is(ON, autoTick),
+                        button(attr("type", "button"), BTN_TOGGLE, BTN_TOGGLE.is(ON, autoTick),
                                 onClick(e -> autoTick.update(v -> !Boolean.TRUE.equals(v))),
-                                autoTick.when("Pause Timer", "Resume Timer"))
+                                text(autoTick, v -> v ? "Pause Timer" : "Resume Timer"))
                 )
         );
     }
 
-    private static VNode Footer(State<String> activeTab, State<Integer> ticks, State<Boolean> darkMode, State<Color> accent) {
-        var status = State.derive(
+    private static VNode Footer(WritableSignal<String> activeTab, Signal<Integer> ticks, WritableSignal<Boolean> darkMode, WritableSignal<Color> accent) {
+        var status = computed(
                 () -> "tab=" + activeTab.get()
                         + " | ticks=" + ticks.get()
                         + " | theme=" + (Boolean.TRUE.equals(darkMode.get()) ? "dark" : "light")

@@ -11,11 +11,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import static io.github.bulixengine.api.ui.UI.$$;
-import static io.github.bulixengine.api.ui.UI.className;
-import static io.github.bulixengine.api.ui.UI.div;
-import static io.github.bulixengine.api.ui.UI.map;
-import static io.github.bulixengine.api.ui.UI.render;
+import static io.github.bulixengine.demo.Dom.all;
+import static io.github.bulixengine.ui.UI.className;
+import static io.github.bulixengine.ui.UI.div;
+import static io.github.bulixengine.ui.UI.fragment;
+import static io.github.bulixengine.ui.UI.render;
 
 /**
  * Showcase の 1 000 個の升（50 × 20 の要素）: なぞると光の跡が残り、クリックで升が生まれて波紋が広がり、ライフゲームが世代を進める。
@@ -46,8 +46,8 @@ final class ShowcasePixels {
         this.log = log;
         this.rnd = rnd;
         this.grid = doc.getElementById("grid");
-        render(grid, map(COLS * ROWS, i -> div(className("px"))));
-        this.cells = $$(".px", grid);
+        render(fragment(java.util.stream.IntStream.range(0, COLS * ROWS).mapToObj(i -> div(className("px"))).toList()), grid);
+        this.cells = all(grid, ".px");
     }
 
     static void wire(Document doc, UiTimers timers, ShowcaseLog log, Random rnd) {

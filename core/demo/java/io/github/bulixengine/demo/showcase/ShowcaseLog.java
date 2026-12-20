@@ -6,9 +6,7 @@ import io.github.bulixengine.core.kernel.Clock;
 
 import java.util.Locale;
 
-import static io.github.bulixengine.api.ui.UI.className;
-import static io.github.bulixengine.api.ui.UI.mount;
-import static io.github.bulixengine.api.ui.UI.span;
+import static io.github.bulixengine.demo.Dom.element;
 
 /**
  * Showcase の「events.log」の欄と、Java が受けたイベントの数（hero の chip）。各節の仕掛けが {@link #add} で書き足す。
@@ -38,9 +36,9 @@ final class ShowcaseLog {
         count++;
         double s = (Clock.SYSTEM.millis() - t0) / 1000.0;
         String time = String.format(Locale.ROOT, "%02d:%05.2f", (int) (s / 60), s % 60);
-        mount(box, span(className("row"),
-                span(className("t"), time), "  ",
-                span(className(warn ? "w" : "e"), String.format(Locale.ROOT, "%-8s", kind)), "  " + detail));
+        box.appendChild(element(box, "span", "row",
+                element(box, "span", "t", time), "  ",
+                element(box, "span", warn ? "w" : "e", String.format(Locale.ROOT, "%-8s", kind)), "  " + detail));
         while (box.getChildElementCount() > ROWS) box.removeChild(box.getFirstElementChild());
     }
 
