@@ -2,6 +2,8 @@ package io.github.bulixengine.common;
 import io.github.bulixengine.platform.window.Clipboard;
 
 import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.PlatformWindow;
 import io.github.bulixengine.platform.window.PresentTarget;
 import io.github.bulixengine.platform.window.WindowEvents;
@@ -96,6 +98,12 @@ final class FakeWindowSystem implements WindowSystem {
         /** 頁から窓への求め（M6c ②）と、それを行ったスレッド。 */
         final List<Command> performed = new ArrayList<>();
         final List<Thread> performedOn = new ArrayList<>();
+        /** ドラッグ入出力の記録（M6f-3G）。 */
+        boolean supportOutgoingDrag = true;
+        DragData startedDrag;
+        int startDragCount;
+        Consumer<DropEffect> dragCallback;
+        final List<DropEffect> dragResponses = new ArrayList<>();
 
         FakeWindow(WindowSpec spec, WindowEvents events, float scale, IntFunction<String> names) {
             this.events = events;
@@ -127,6 +135,10 @@ final class FakeWindowSystem implements WindowSystem {
 
         void leave() {
             post(WindowEvents::mouseLeft);
+        }
+
+        void button(int button, boolean down) {
+            post(e -> e.mouseButton(button, down));
         }
 
         /** IME の未確定の文字列（入力の始まりも送る）。 */
@@ -197,6 +209,43 @@ final class FakeWindowSystem implements WindowSystem {
         /** OS が描き直しを求めた（窓の移動の間）。 */
         void osRefresh() {
             post(WindowEvents::refresh);
+        }
+
+        DropEffect osDragEnter(double x, double y, int mods, DragData data) {
+            DropEffect eff = events.dragEnter(x, y, mods, data);
+            dragResponses.add(eff);
+            return eff;
+        }
+
+        DropEffect osDragOver(double x, double y, int mods, DragData data) {
+            DropEffect eff = events.dragOver(x, y, mods, data);
+            dragResponses.add(eff);
+            return eff;
+        }
+
+        void osDragLeave() {
+            events.dragLeave();
+        }
+
+        DropEffect osDragDrop(double x, double y, int mods, DragData data) {
+            DropEffect eff = events.dragDrop(x, y, mods, data);
+            dragResponses.add(eff);
+            return eff;
+        }
+
+        void finishOsDrag(DropEffect effect) {
+            Consumer<DropEffect> cb = dragCallback;
+            dragCallback = null;
+            if (cb != null) cb.accept(effect);
+        }
+
+        @Override
+        public boolean startDrag(DragData data, Consumer<DropEffect> onComplete) {
+            if (!supportOutgoingDrag) return false;
+            startDragCount++;
+            startedDrag = data;
+            dragCallback = onComplete;
+            return true;
         }
 
         /** OS がメッセージの回しを握っている間の拍（窓を動かしている・題の棒を押している間）。 */

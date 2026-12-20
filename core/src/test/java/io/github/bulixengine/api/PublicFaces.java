@@ -55,14 +55,14 @@ public final class PublicFaces {
 
     /** 台帳の「段」の欄に書ける値（公開範囲を固めた M6f-1 の後で移す段）。 */
     static final Set<String> STAGES = Set.of("M6f-2", "M6f-3A", "M6f-3C", "M6f-4A", "M6f-4B", "M6f-4C", "M6f-5A", "M6f-5B", "M6f-5C",
-            "M6f-6A", "M6f-6B", "M6f-3D", "M6f-3E", "M6f-3F", "M6f-7A", "M6f-7B", "M6f-7");
+            "M6f-6A", "M6f-6B", "M6f-3D", "M6f-3E", "M6f-3F", "M6f-3G", "M6f-7A", "M6f-7B", "M6f-7");
 
     /**
      * 済んだ段。この段の行は型を面のパッケージへ移し終え（鍵が {@code 面.} で始まる）、移行先は「済み」で始める。済んでいない仕事は後の段の行にする
      * （段を済ませたのに旧い場所の型や残りの仕事を黙って残さない）。
      */
     static final Set<String> DONE_STAGES = Set.of("M6f-2", "M6f-3A", "M6f-3C", "M6f-4A", "M6f-4B", "M6f-4C", "M6f-5A", "M6f-5B", "M6f-5C",
-            "M6f-6A", "M6f-6B", "M6f-3D", "M6f-3E", "M6f-3F", "M6f-7A", "M6f-7B");
+            "M6f-6A", "M6f-6B", "M6f-3D", "M6f-3E", "M6f-3F", "M6f-3G", "M6f-7A", "M6f-7B");
 
     /** 道（{@code io/github/bulixengine/host/View.java} の形。区切りは {@code /}）が公開のパッケージの下か（構造の番人が公開の面を外す）。 */
     public static boolean isPublicPath(String path) {
