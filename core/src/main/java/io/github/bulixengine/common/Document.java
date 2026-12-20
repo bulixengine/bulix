@@ -15,8 +15,17 @@ public class Document {
         this.root = root;
         this.sheet = sheet;
         this.authorCss = authorCss;
+        if (root instanceof HtmlDocument hd) {
+            ownerCss = hd.ownerSheetsCss(DocumentLoader.effectiveResourceTextResolver());
+        }
         syncSheet();
     }
+
+    /**
+     * {@link #authorCss} の末尾の、文書の {@code <style>}・{@code <link>} から集めた部分（{@link HtmlDocument#ownerSheetsCss} の値。{@code ==}
+     * で比べる）。木が変わって集め直した値が違えば、この部分だけを替える（前にある部分はホストが渡した CSS。M6f-3D）。
+     */
+    private String ownerCss = "";
 
     /** {@link #sheet} を文書の木（インライン svg の描画が読む）へ反映する。シートを差し替えたら呼ぶ。 */
     public void syncSheet() {
@@ -41,9 +50,29 @@ public class Document {
         syncSheet();
     }
 
-    /** 採用したシートが変わり、{@link #sheet} が古くなったら true。 */
-    public boolean adoptedRulesChanged() {
-        return root instanceof HtmlDocument hd && hd.adoptedCss() != adoptedCss;
+    /** 採用したシートか文書の {@code <style>}・{@code <link>} が変わり、{@link #sheet} が古くなったら true。 */
+    public boolean sheetSourcesChanged() {
+        return root instanceof HtmlDocument hd && (hd.adoptedCss() != adoptedCss || hd.ownerSheetsCss(DocumentLoader.effectiveResourceTextResolver()) != ownerCss);
+    }
+
+    /**
+     * 変わったシートの源を取り込んでシートを作り直す（{@link #sheetSourcesChanged} のとき。文書の {@code <style>}・{@code <link>} の部分は集め直して
+     * {@link #authorCss} の末尾を替える）。CSS が変わらなければ作り直さず false。
+     */
+    public boolean refreshSheetSources(int width, int height, float dppx) {
+        if (!(root instanceof HtmlDocument hd)) return false;
+        String before = authorCss();
+        String now = hd.ownerSheetsCss(DocumentLoader.effectiveResourceTextResolver());
+        if (now != ownerCss) {
+            if (!now.equals(ownerCss)) {
+                String base = before.endsWith(ownerCss) ? before.substring(0, before.length() - ownerCss.length()) : before;
+                authorCss = base + now;
+            }
+            ownerCss = now;
+        }
+        if (authorCss().equals(before) && hd.adoptedCss() == adoptedCss) return false;
+        rebuildSheet(width, height, dppx);
+        return true;
     }
 
     public String authorCss() {

@@ -76,4 +76,10 @@ public interface Document extends Node, NonElementParentNode, ParentNode {
      * @throws DOMException この文書の Window で作ったシートでない（{@code NotAllowedError}）
      */
     void setAdoptedStyleSheets(List<CSSStyleSheet> sheets);
+
+    /**
+     * 文書の {@code <style>}・{@code <link rel=stylesheet>} のシート（{@code styleSheets}。木の順。CSSOM §6.1.4）。後から DOM に足した・外した
+     * 要素と中身の変化は次のフレームで当たる。シートの規則を変えると、要素の中身の代わりにその規則を描く。
+     */
+    StyleSheetList getStyleSheets();
 }

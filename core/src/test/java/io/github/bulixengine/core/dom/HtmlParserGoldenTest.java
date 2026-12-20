@@ -42,10 +42,10 @@ public class HtmlParserGoldenTest {
 
     @Test
     public void testVoidElements() {
-        // br, img, input などが正しく " />" で閉じられること
+        // br, img, input などの空要素は終わりの印を書かない（HTML §13.3 の直列化。"<br />" ではない）
         assertHtmlOuter(
                 "<input type=\"text\"><br><img src=\"a.png\">",
-                "<input type=\"text\" /><br /><img src=\"a.png\" />"
+                "<input type=\"text\"><br><img src=\"a.png\">"
         );
     }
 

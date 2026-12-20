@@ -99,7 +99,13 @@ final class ViewInputPort implements ViewInput, Invalidation {
     public Optional<FocusInfo> focus() {
         InputFacts f = facts();
         if (f == null || f.focused() == null || f.focusedNumber() == 0) return Optional.empty();
-        return Optional.of(new FocusInfo(handle(f, f.focused(), f.focusedNumber()), f.focusVisible(), f.textEntry()));
+        return Optional.of(new FocusInfo(handle(f, f.focused(), f.focusedNumber()), f.focusVisible(), f.textEntry(), f.hints()));
+    }
+
+    @Override
+    public Optional<io.github.bulixengine.host.Tooltip> tooltip() {
+        InputFacts f = facts();
+        return f == null ? Optional.empty() : Optional.ofNullable(f.tooltip());
     }
 
     @Override

@@ -869,6 +869,17 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **診断の範囲**　デモの診断で、パレットの画面のクラスが読む `--swatch`（カードのインラインで与える）を未定義と知らせた。今の画面で使っていないクラスの読みまで数えると、画面を開く前に誤りになるので、カスタムプロパティは文書が採用したクラスだけから数える。
 - **検証**　`TypedStyleTest` 6・`CssCheckTest` 3・`TypedCssCoverageTest`・`NoHtmlSiteStylesTest`・`LineStyleGrammarTest`・`CssSourceGenTest`・`ApiSignatureTest`（`-Papi.update`）・`:core:test` 全件・`:mod:test`・`costGate`・`memoryAndLatencyGate`。
 
+<a id="m6f-3d"></a>
+
+#### M6f-3D　一般的な属性と HTMLElement のプロパティ（2026-12-20 完了）
+
+- **動的なシートの経路**　前は作者の CSS を読み込みで 1 度集め、解析器が `<script>` の後に足す `<style>` だけを `DocumentScripts` の別の口（`parsedStylesChanged`）で足していた。DOM の API で足した・外した・中身を変えた `<style>`・`<link>` は当たらず、M6f-6B の試験は `<style>` を読み込みの HTML に書いて避けていた。文書の `DocumentSheets` が持ち主のシートを集め、読み込みと木の変化と解析器の挿入を 1 本の集め方にした。最初は木の変化で進む版の数で比べたが、`ArchitectureHealthTest#ruleSetsAndDomCarryNoVersionCounters` が落とした（計画書 §1.16）。採用したシートの `adoptedCss` と同じく、集めた不変の文字列を `==` で比べる形にした（変化で捨て、問われたときに集め直す）。
+- **`media` と `rel`**　集め方を 1 つにしたら、読み込みの集め方が `media` を見ず（`<style media=print>` が画面に当たる）、`rel` の無い `<link href=x.css>` と `alternate stylesheet` も読んでいたと分かった。仕様どおりにすると `css-cascade/layer-media-toggle.html`（`<script>` の印の合格）が外れる。JS で `media` を `all` にする例で、前は `media` を見ないことで合っていた。
+- **`dir=auto`**　`:dir()` の判定だけが中身を見て、`direction` は UA の CSS の `[dir=rtl]` だけだった。判定を `Directionality` にまとめ、UA の CSS を `[dir]:dir(rtl)` で書くと、`text-align` の `start`/`end`/`justify` の 6 本が合格した。中身が変わると、変わった節からいちばん近い `dir=auto`（固定の `dir` が先にあればそこで止める）を `NonLocalReach` が再スタイルする。
+- **`hidden=until-found`**　ホストのリンクの経路（`ScrollInput#scrollToAnchor`）にだけ置いた最初の形は、スクリプトの `click()` で通らなかった（既定動作は `setTargetFragment` だけ）。文書の断片が変わる所で見せるようにした。`content-visibility: hidden` に大きさの封じ込めが無く、隠れた中身の高さが残る（Chrome は 0）のは 3D の外。
+- **`lang`**　書体の解決はファミリの文字列だけを鍵にし、採寸・描画・ラスタの 3 か所が同じ文字列で引く。要素の言語を渡すには算出スタイルの内部の値・解決の鍵・描画の命令の文字列の表・ラスタの引き方を変える必要があり、3D の中で済む量でないので [3H](../PUBLIC_API_DESIGN.md#m6f-3h) に分けた。辞書によるハイフネーションはエンジンに無い。
+- **検証**　`GlobalAttributesContractTest` 12・`GlobalAttributeBehaviorTest` 9（公開の契約の試験の一覧に足した）・`HtmlParserGoldenTest`（空要素の直列化）・`WebIdlMappingTest`（730 行）・`PublicApiMigrationTest`（182 行）・`ApiSignatureTest`（`-Papi.update`）・`ProcessMemoryRatchetTest`（`DocumentSheets#owned` を分類）・`:core:wptJsSmoke` 6 / 6・`:core:wptTiers`（+6・後退 0）・`:core:test` 全件・`:mod:test`・`costGate`・`memoryAndLatencyGate`。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

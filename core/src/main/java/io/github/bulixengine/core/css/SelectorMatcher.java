@@ -233,7 +233,7 @@ public final class SelectorMatcher {
             if (!matchesLanguage(token.langRanges.get(i), languageOf(node))) return false;
         }
         for (int i = 0, n = token.directions.size(); i < n; i++) {
-            if (!token.directions.get(i).equals(directionOf(node))) return false;
+            if (!token.directions.get(i).equals(Directionality.of(node))) return false;
         }
         if (!matchesStructuralPosition(token, node, lookup)) return false;
         if (evaluateHas) {
@@ -522,40 +522,6 @@ public final class SelectorMatcher {
             }
         }
         return true;
-    }
-
-    /**
-     * 要素の向き（HTML §3.2.6）。{@code dir} は自分か最も近い祖先のもの（{@code auto} は本文の最初の強い文字で決める）、
-     * どこにも無ければ {@code ltr}。
-     */
-    private static String directionOf(HtmlNode node) {
-        for (HtmlNode cur = node; cur != null; cur = cur.parent()) {
-            String dir = cur.getAttribute("dir");
-            if (dir != null) {
-                String d = dir.trim().toLowerCase(Locale.ROOT);
-                if (d.equals("ltr") || d.equals("rtl")) return d;
-                if (d.equals("auto")) return directionFromText(cur);
-            } else if ("bdi".equals(cur.tag)) {
-                return directionFromText(cur);
-            }
-        }
-        return "ltr";
-    }
-
-    private static String directionFromText(HtmlNode node) {
-        String text = node.getTextContent();
-        if (text != null) {
-            for (int i = 0; i < text.length(); ) {
-                int cp = text.codePointAt(i);
-                byte type = Character.getDirectionality(cp);
-                if (type == Character.DIRECTIONALITY_RIGHT_TO_LEFT || type == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) {
-                    return "rtl";
-                }
-                if (type == Character.DIRECTIONALITY_LEFT_TO_RIGHT) return "ltr";
-                i += Character.charCount(cp);
-            }
-        }
-        return "ltr";
     }
 
     private static boolean hasFocusedDescendant(HtmlNode node, StateLookup stateLookup) {

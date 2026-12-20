@@ -33,6 +33,9 @@ public interface ViewInput {
     /** フォーカスのある要素（論理の側が処理し終えた入力までの値。無ければ空）。 */
     Optional<FocusInfo> focus();
 
+    /** 出ている {@code title} のツールチップ（ポインターが同じ要素の上に留まると出る。出ていなければ空。M6f-3D）。 */
+    Optional<Tooltip> tooltip();
+
     /** フォーカスのあるテキスト欄の編集の状態（テキスト欄にフォーカスが無ければ空。キャレットは描いたフレームの座標）。 */
     Optional<EditState> edit();
 

@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.box;
 
+import io.github.bulixengine.core.css.Directionality;
 import io.github.bulixengine.core.css.InvalidationSets;
 import io.github.bulixengine.core.css.RuleSet;
 import io.github.bulixengine.core.css.StyleSheet;
@@ -25,6 +26,8 @@ import java.util.function.Consumer;
  *       中で開く書式の要素の中をたどって届く文字の節を、文字のある兄弟に当たるまで挙げる（それより後ろはその兄弟の文字を読む）。
  *       スタイルの変化は前の文字を変えないので届かない。</li>
  * </ul>
+ * {@code dir=auto} と {@code bdi} の向き（{@link Directionality}）は中身の最初の強い文字で決まるので、中身が変わった節から最も近いその要素を
+ * 解き直す（向きを固定する {@code dir} が間にあれば届かない。祖先を 1 回たどるだけ）。
  * カウンタは文書順に値を積むので、呼び出し側が全体を解き直す（前回の箱の参照は保つ）。規則の事実は規則の集合（{@link RuleSet}）の
  * 値の一部で、集合を作り直したときだけ変わる（M3f-2。以前は規則の版を覚えて比べていた）。
  */
@@ -67,6 +70,10 @@ final class NonLocalReach {
     void reach(HtmlNode n, boolean childList, boolean textChanged, Consumer<HtmlNode> restyle, Consumer<HtmlNode> text) {
         if (has != 0) hasOwners(n, childList, (has & InvalidationSets.HAS_SIBLINGS) != 0, restyle);
         if (capitalize && (childList || textChanged)) wordFollowers(n, childList, text);
+        if (childList || textChanged) {
+            HtmlNode auto = Directionality.autoRoot(n); // 中身で向きを決める要素（dir=auto・bdi）の向きは中身の変化で変わる（M6f-3D）
+            if (auto != null) restyle.accept(auto);
+        }
     }
 
     private void hasOwners(HtmlNode n, boolean childList, boolean siblings, Consumer<HtmlNode> restyle) {

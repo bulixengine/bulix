@@ -130,7 +130,7 @@ public class DomUtils {
                     sb.append('"');
                 }
                 if (VoidElements.isVoid(node.tag)) {
-                    sb.append(" />");
+                    sb.append('>'); // 空要素は終わりの印を書かない（HTML §13.3。前は "<br />" と書いていた）
                     return;
                 }
                 sb.append('>');

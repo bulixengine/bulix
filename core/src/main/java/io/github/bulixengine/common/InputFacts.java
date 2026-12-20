@@ -1,5 +1,7 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.host.TextInputHints;
+import io.github.bulixengine.web.HTMLElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import java.util.Arrays;
 import java.util.Objects;
@@ -16,9 +18,9 @@ import java.util.Objects;
  */
 record InputFacts(long document, String focusedId, HtmlNode focused, int focusedNumber, boolean focusVisible, boolean textEntry,
         HtmlNode held, int heldNumber, int selectionStart, int selectionEnd, boolean backward, String composition, int compositionCursor,
-        float[] caret) {
+        float[] caret, TextInputHints hints, io.github.bulixengine.host.Tooltip tooltip) {
 
-    static final InputFacts NONE = new InputFacts(0, "", null, 0, false, false, null, 0, 0, 0, false, "", 0, null);
+    static final InputFacts NONE = new InputFacts(0, "", null, 0, false, false, null, 0, 0, 0, false, "", 0, null, TextInputHints.DEFAULT, null);
 
     /** 論理の側の今の値（論理の側だけ）。 */
     static InputFacts of(EngineView ui, InputRouter router) {
@@ -44,7 +46,18 @@ record InputFacts(long document, String focusedId, HtmlNode focused, int focused
         return new InputFacts(ui.documentGeneration(), f != null ? f.key() : "", f, number(f),
                 f != null && ui.interactionState().getOrCreate(f).isFocusVisible(), field != null && field == f,
                 held != null && held.isConnected() ? held : null, held != null && held.isConnected() ? number(held) : 0,
-                start, end, backward, composition, cursor, caret);
+                start, end, backward, composition, cursor, caret, hints(f), tooltip(router.tooltips()));
+    }
+
+    private static io.github.bulixengine.host.Tooltip tooltip(Tooltips t) {
+        String text = t.text();
+        return text == null ? null : new io.github.bulixengine.host.Tooltip(text, t.x(), t.y());
+    }
+
+    /** フォーカスのある要素の IME への助言（論理の側で属性から読む。M6f-3D）。 */
+    private static TextInputHints hints(HtmlNode f) {
+        if (!(f instanceof HTMLElement e)) return TextInputHints.DEFAULT;
+        return new TextInputHints(e.getInputMode(), e.getEnterKeyHint(), e.getAutocapitalize(), e.isAutocorrect(), e.isSpellcheck());
     }
 
     private static int number(HtmlNode n) {
@@ -56,6 +69,7 @@ record InputFacts(long document, String focusedId, HtmlNode focused, int focused
         return document == o.document && focused == o.focused && focusedNumber == o.focusedNumber && focusVisible == o.focusVisible
                 && textEntry == o.textEntry && held == o.held && heldNumber == o.heldNumber && selectionStart == o.selectionStart
                 && selectionEnd == o.selectionEnd && backward == o.backward && compositionCursor == o.compositionCursor
-                && Objects.equals(focusedId, o.focusedId) && composition.equals(o.composition) && Arrays.equals(caret, o.caret);
+                && Objects.equals(focusedId, o.focusedId) && composition.equals(o.composition) && Arrays.equals(caret, o.caret)
+                && hints.equals(o.hints) && Objects.equals(tooltip, o.tooltip);
     }
 }

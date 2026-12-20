@@ -143,6 +143,7 @@ Document#getElementsByTagName(String) | Document.getElementsByTagName() | docume
 Document#getHead() | Document.head | document.head | → Element | DomMemberCoverageTest | -
 Document#getScrollingElement() | Document.scrollingElement | document.scrollingElement | → Element | SvgImageAppTest | -
 Document#getSelection() | Document.getSelection() | document.getSelection() | → Selection | RangeSelectionTest | -
+Document#getStyleSheets() | Document.styleSheets | d.styleSheets | → StyleSheetList | GlobalAttributeBehaviorTest | -
 Document#getTitle() | Document.title | document.title | → DOMString | DomMemberCoverageTest | -
 Document#setAdoptedStyleSheets(List) | Document.adoptedStyleSheets | document.adoptedStyleSheets = v | 次の読み出しが書いた値を返す | ConstructedStyleSheetTest | ObservableArray への書き込みは一覧を丸ごと設定し直す
 Document#setTitle(String) | Document.title | document.title = v | 次の読み出しが書いた値を返す | DomMemberCoverageTest | -
@@ -273,12 +274,64 @@ HTMLCollection | interface HTMLCollection | x instanceof HTMLCollection | Java �
 HTMLCollection#getLength() | HTMLCollection.length | hTMLCollection.length | → long | ParentNodeMixinTest | -
 HTMLCollection#item(int) | HTMLCollection.item() | hTMLCollection.item(n) | → Element | BenchScenariosTest | -
 HTMLCollection#namedItem(String) | HTMLCollection.namedItem() | hTMLCollection.namedItem(s) | → Element | DomMemberCoverageTest | -
+HTMLDialogElement | interface HTMLDialogElement : HTMLElement | x instanceof HTMLDialogElement | Java の型が IDL の上位の型・mixin を実装する | GlobalAttributeBehaviorTest | -
+HTMLDialogElement#close() | HTMLDialogElement.close() | h.close() | → undefined | GlobalAttributeBehaviorTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLDialogElement#close(String) | HTMLDialogElement.close() | h.close(a) | → undefined | GlobalAttributeBehaviorTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLDialogElement#getReturnValue() | HTMLDialogElement.returnValue | h.returnValue | → DOMString | GlobalAttributeBehaviorTest | -
+HTMLDialogElement#isOpen() | HTMLDialogElement.open | h.open | → boolean | GlobalAttributeBehaviorTest | -
+HTMLDialogElement#setOpen(boolean) | HTMLDialogElement.open | h.open = v | 次の読み出しが書いた値を返す | GlobalAttributeBehaviorTest | -
+HTMLDialogElement#setReturnValue(String) | HTMLDialogElement.returnValue | h.returnValue = v | 次の読み出しが書いた値を返す | GlobalAttributeBehaviorTest | -
+HTMLDialogElement#show() | HTMLDialogElement.show() | h.show() | → undefined | GlobalAttributeBehaviorTest | -
+HTMLDialogElement#showModal() | HTMLDialogElement.showModal() | h.showModal() | → undefined | GlobalAttributeBehaviorTest | -
 HTMLElement | interface HTMLElement : Element | x instanceof HTMLElement | Java の型が IDL の上位の型・mixin を実装する | ElementGeometryAndDatasetTest | -
+HTMLElement#click() | HTMLElement.click() | h.click() | → undefined | GlobalAttributeBehaviorTest | -
+HTMLElement#getAccessKey() | HTMLElement.accessKey | h.accessKey | → DOMString | GlobalAttributesContractTest | -
+HTMLElement#getAccessKeyLabel() | HTMLElement.accessKeyLabel | h.accessKeyLabel | → DOMString | GlobalAttributesContractTest | -
+HTMLElement#getAutocapitalize() | HTMLElement.autocapitalize | h.autocapitalize | → DOMString | GlobalAttributesContractTest | -
+HTMLElement#getDir() | HTMLElement.dir | h.dir | → DOMString | GlobalAttributesContractTest | -
+HTMLElement#getEnterKeyHint() | HTMLElement.enterKeyHint | h.enterKeyHint | → DOMString | GlobalAttributesContractTest | -
+HTMLElement#getHidden() | HTMLElement.hidden | h.hidden | → any | GlobalAttributesContractTest | (boolean or unrestricted double or DOMString)? の共用体は Object（Boolean か "until-found"）
+HTMLElement#getInnerText() | HTMLElement.innerText | h.innerText | → DOMString | GlobalAttributesContractTest | -
+HTMLElement#getInputMode() | HTMLElement.inputMode | h.inputMode | → DOMString | GlobalAttributesContractTest | -
+HTMLElement#getLang() | HTMLElement.lang | h.lang | → DOMString | GlobalAttributesContractTest | -
+HTMLElement#getNonce() | HTMLElement.nonce | h.nonce | → DOMString | GlobalAttributesContractTest | -
 HTMLElement#getOffsetHeight() | HTMLElement.offsetHeight | element.offsetHeight | → long | CssomAfterChangeTest | -
 HTMLElement#getOffsetLeft() | HTMLElement.offsetLeft | element.offsetLeft | → long | ElementGeometryAndDatasetTest | -
 HTMLElement#getOffsetParent() | HTMLElement.offsetParent | element.offsetParent | → Element | CssomAfterChangeTest | -
 HTMLElement#getOffsetTop() | HTMLElement.offsetTop | element.offsetTop | → long | CssomAfterChangeTest | -
 HTMLElement#getOffsetWidth() | HTMLElement.offsetWidth | element.offsetWidth | → long | ElementGeometryAndDatasetTest | -
+HTMLElement#getOuterText() | HTMLElement.outerText | h.outerText | → DOMString | GlobalAttributesContractTest | -
+HTMLElement#getPopover() | HTMLElement.popover | h.popover | → DOMString? | GlobalAttributesContractTest | -
+HTMLElement#getTabIndex() | HTMLElement.tabIndex | h.tabIndex | → long | GlobalAttributesContractTest | -
+HTMLElement#getTitle() | HTMLElement.title | h.title | → DOMString | GlobalAttributesContractTest | -
+HTMLElement#hidePopover() | HTMLElement.hidePopover() | h.hidePopover() | → undefined | GlobalAttributesContractTest | -
+HTMLElement#isAutocorrect() | HTMLElement.autocorrect | h.autocorrect | → boolean | GlobalAttributesContractTest | -
+HTMLElement#isAutofocus() | HTMLElement.autofocus | h.autofocus | → boolean | GlobalAttributesContractTest | -
+HTMLElement#isInert() | HTMLElement.inert | h.inert | → boolean | GlobalAttributesContractTest | -
+HTMLElement#isSpellcheck() | HTMLElement.spellcheck | h.spellcheck | → boolean | GlobalAttributesContractTest | -
+HTMLElement#isTranslate() | HTMLElement.translate | h.translate | → boolean | GlobalAttributesContractTest | -
+HTMLElement#setAccessKey(String) | HTMLElement.accessKey | h.accessKey = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setAutocapitalize(String) | HTMLElement.autocapitalize | h.autocapitalize = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setAutocorrect(boolean) | HTMLElement.autocorrect | h.autocorrect = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setAutofocus(boolean) | HTMLElement.autofocus | h.autofocus = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setDir(String) | HTMLElement.dir | h.dir = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setEnterKeyHint(String) | HTMLElement.enterKeyHint | h.enterKeyHint = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setHidden(String) | HTMLElement.hidden | h.hidden = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | 共用体の引数は多重定義で表す（"until-found" 以外の文字列は true）
+HTMLElement#setHidden(boolean) | HTMLElement.hidden | h.hidden = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | 共用体の引数は多重定義で表す
+HTMLElement#setInert(boolean) | HTMLElement.inert | h.inert = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setInnerText(String) | HTMLElement.innerText | h.innerText = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setInputMode(String) | HTMLElement.inputMode | h.inputMode = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setLang(String) | HTMLElement.lang | h.lang = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setNonce(String) | HTMLElement.nonce | h.nonce = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setOuterText(String) | HTMLElement.outerText | h.outerText = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setPopover(String) | HTMLElement.popover | h.popover = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setSpellcheck(boolean) | HTMLElement.spellcheck | h.spellcheck = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setTabIndex(int) | HTMLElement.tabIndex | h.tabIndex = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setTitle(String) | HTMLElement.title | h.title = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#setTranslate(boolean) | HTMLElement.translate | h.translate = v | 次の読み出しが書いた値を返す | GlobalAttributesContractTest | -
+HTMLElement#showPopover() | HTMLElement.showPopover() | h.showPopover() | → undefined | GlobalAttributesContractTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLElement#togglePopover() | HTMLElement.togglePopover() | h.togglePopover() | → boolean | GlobalAttributesContractTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLElement#togglePopover(boolean) | HTMLElement.togglePopover() | h.togglePopover(a) | → boolean | GlobalAttributesContractTest | 省略できる引数・共用体の引数は多重定義で表す
 HTMLFieldSetElement | interface HTMLFieldSetElement : HTMLElement | x instanceof HTMLFieldSetElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
 HTMLFieldSetElement#checkValidity() | HTMLFieldSetElement.checkValidity() | fieldSet.checkValidity() | → boolean | FormControlTypesTest | -
 HTMLFieldSetElement#getForm() | HTMLFieldSetElement.form | fieldSet.form | → HTMLFormElement | FormControlTypesTest | -
@@ -315,6 +368,16 @@ HTMLInputElement#setDisabled(boolean) | HTMLInputElement.disabled | input.disabl
 HTMLInputElement#setName(String) | HTMLInputElement.name | input.name = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
 HTMLInputElement#setType(String) | HTMLInputElement.type | input.type = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
 HTMLInputElement#setValue(String) | HTMLInputElement.value | input.value = v | 次の読み出しが書いた値を返す | MovedMemberHomesTest | value は value 属性を映す（汚れた値の旗を持たず、既定の値は最初の書き換えの前の属性）
+HTMLLinkElement | interface HTMLLinkElement : HTMLElement | x instanceof HTMLLinkElement | Java の型が IDL の上位の型・mixin を実装する | GlobalAttributeBehaviorTest | -
+HTMLLinkElement#getHref() | HTMLLinkElement.href | h.href | → DOMString | GlobalAttributeBehaviorTest | -
+HTMLLinkElement#getMedia() | HTMLLinkElement.media | h.media | → DOMString | GlobalAttributeBehaviorTest | -
+HTMLLinkElement#getRel() | HTMLLinkElement.rel | h.rel | → DOMString | GlobalAttributeBehaviorTest | -
+HTMLLinkElement#getSheet() | HTMLLinkElement.sheet | h.sheet | → CSSStyleSheet? | GlobalAttributeBehaviorTest | -
+HTMLLinkElement#isDisabled() | HTMLLinkElement.disabled | h.disabled | → boolean | GlobalAttributeBehaviorTest | -
+HTMLLinkElement#setDisabled(boolean) | HTMLLinkElement.disabled | h.disabled = v | 次の読み出しが書いた値を返す | GlobalAttributeBehaviorTest | -
+HTMLLinkElement#setHref(String) | HTMLLinkElement.href | h.href = v | 次の読み出しが書いた値を返す | GlobalAttributeBehaviorTest | -
+HTMLLinkElement#setMedia(String) | HTMLLinkElement.media | h.media = v | 次の読み出しが書いた値を返す | GlobalAttributeBehaviorTest | -
+HTMLLinkElement#setRel(String) | HTMLLinkElement.rel | h.rel = v | 次の読み出しが書いた値を返す | GlobalAttributeBehaviorTest | -
 HTMLMediaElement | interface HTMLMediaElement : HTMLElement | x instanceof HTMLMediaElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
 HTMLMediaElement#getCurrentTime() | HTMLMediaElement.currentTime | media.currentTime | → double | MediaElementApiTest | -
 HTMLMediaElement#getDuration() | HTMLMediaElement.duration | media.duration | → double | MediaElementApiTest | -
@@ -359,6 +422,12 @@ HTMLSelectElement#setCustomValidity(String) | HTMLSelectElement.setCustomValidit
 HTMLSelectElement#setDisabled(boolean) | HTMLSelectElement.disabled | select.disabled = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
 HTMLSelectElement#setName(String) | HTMLSelectElement.name | select.name = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
 HTMLSelectElement#setValue(String) | HTMLSelectElement.value | select.value = v | 次の読み出しが書いた値を返す | FormControlTypesTest | 選んだ値を value 属性に持つ（option の selectedness を書き換えない）
+HTMLStyleElement | interface HTMLStyleElement : HTMLElement | x instanceof HTMLStyleElement | Java の型が IDL の上位の型・mixin を実装する | GlobalAttributeBehaviorTest | -
+HTMLStyleElement#getMedia() | HTMLStyleElement.media | h.media | → DOMString | GlobalAttributeBehaviorTest | -
+HTMLStyleElement#getSheet() | HTMLStyleElement.sheet | h.sheet | → CSSStyleSheet? | GlobalAttributeBehaviorTest | -
+HTMLStyleElement#isDisabled() | HTMLStyleElement.disabled | h.disabled | → boolean | GlobalAttributeBehaviorTest | -
+HTMLStyleElement#setDisabled(boolean) | HTMLStyleElement.disabled | h.disabled = v | 次の読み出しが書いた値を返す | GlobalAttributeBehaviorTest | -
+HTMLStyleElement#setMedia(String) | HTMLStyleElement.media | h.media = v | 次の読み出しが書いた値を返す | GlobalAttributeBehaviorTest | -
 HTMLTextAreaElement | interface HTMLTextAreaElement : HTMLElement | x instanceof HTMLTextAreaElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
 HTMLTextAreaElement#checkValidity() | HTMLTextAreaElement.checkValidity() | textArea.checkValidity() | → boolean | FormControlTypesTest | -
 HTMLTextAreaElement#getForm() | HTMLTextAreaElement.form | textArea.form | → HTMLFormElement | FormControlTypesTest | -
@@ -603,6 +672,9 @@ Selection#selectAllChildren(Node) | Selection.selectAllChildren() | selection.se
 Selection#setBaseAndExtent(Node,int,Node,int) | Selection.setBaseAndExtent() | selection.setBaseAndExtent(node, n, node2, n2) | → undefined | RangeSelectionTest | -
 Selection#setPosition(Node,int) | Selection.setPosition() | selection.setPosition(node, n) | → undefined | DomMemberCoverageTest | -
 Selection#toString() | stringifier（Selection） | String(selection) | → DOMString | RangeSelectionTest | IDL の stringifier は Java の toString
+StyleSheetList | interface StyleSheetList | x instanceof StyleSheetList | Java の型がある | GlobalAttributeBehaviorTest | -
+StyleSheetList#getLength() | StyleSheetList.length | styleSheetList.length | → long | GlobalAttributeBehaviorTest | -
+StyleSheetList#item(int) | StyleSheetList.item() | styleSheetList.item(n) | → CSSStyleSheet | GlobalAttributeBehaviorTest | -
 SubmitEvent | interface SubmitEvent : Event | x instanceof SubmitEvent | Java の型が IDL の上位の型・mixin を実装する | FormSubmissionAndResetTest | -
 SubmitEvent#getSubmitter() | SubmitEvent.submitter | event.submitter | → HTMLElement | FormSubmissionAndResetTest | -
 Text | interface Text : CharacterData | x instanceof Text | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -

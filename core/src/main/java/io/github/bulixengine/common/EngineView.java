@@ -517,16 +517,6 @@ public final class EngineView implements AutoCloseable {
         DocumentScripts.load(this, scripts, html, width, height);
     }
 
-    /** 解析を進めて増えた作者スタイル（{@code <style>}・{@code <link>}）を当てる（M6f-3C。同じなら何もしない）。 */
-    void parsedStylesChanged(String authorCss) {
-        Document doc = document;
-        if (doc == null || Objects.equals(doc.authorCss, authorCss)) return;
-        doc.authorCss = authorCss;
-        doc.rebuildSheet(rootW, rootH, devicePixelRatio);
-        interactionState.invalidateAll();
-        markInvalidation(InvalidationLevel.RELAYOUT);
-    }
-
     /** パース済みのテンプレートから作った {@link Document} を、指定の大きさ（0 以下なら今の大きさ）でこのビューの文書にする。 */
     public void loadTemplateDocument(Document parsedDoc, int width, int height) {
         if (parsedDoc == null) return;
@@ -568,6 +558,7 @@ public final class EngineView implements AutoCloseable {
         interactionState.invalidateAll();
         v3.reset();
         v3Frame(true);
+        if (doc.root instanceof HtmlDocument hd) hd.focusAutofocus(); // 最初のフレームの後（箱のある要素だけがフォーカスを受ける）
     }
 
     /**
@@ -622,7 +613,7 @@ public final class EngineView implements AutoCloseable {
      */
     private boolean changedForQuery(Document doc) {
         return requests.level().ordinal() > InvalidationLevel.REPOSITION.ordinal()
-                || interactionState.changeLedger().pendingOtherThan(ChangeKind.SCROLL) || doc.adoptedRulesChanged();
+                || interactionState.changeLedger().pendingOtherThan(ChangeKind.SCROLL) || doc.sheetSourcesChanged();
     }
 
     /** ほかのスレッドの問いの面: 最後に確定したフレーム（まだ無ければ null）。 */
@@ -743,8 +734,8 @@ public final class EngineView implements AutoCloseable {
      * （問いの前）の組み立てが始めた補間は次のフレームの時刻に始める（{@link #v3Frame}）。
      */
     private void buildPending() {
-        if (document.adoptedRulesChanged()) { // 採用したシートが変わった（HtmlDocument#adoptedCss）: シートを作り直して全体を解き直す
-            document.rebuildSheet(rootW, rootH, devicePixelRatio);
+        // 採用したシートか文書の <style>・<link> が変わった（DocumentSheets。M6f-3D）: シートを作り直して全体を解き直す
+        if (document.sheetSourcesChanged() && document.refreshSheetSources(rootW, rootH, devicePixelRatio)) {
             interactionState.invalidateAll();
             markInvalidation(InvalidationLevel.RELAYOUT);
         }

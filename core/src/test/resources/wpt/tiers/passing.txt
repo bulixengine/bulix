@@ -10501,6 +10501,8 @@ css/css-text/text-align/text-align-end-005.html
 css/css-text/text-align/text-align-end-006.html
 css/css-text/text-align/text-align-end-007.html
 css/css-text/text-align/text-align-end-008.html
+css/css-text/text-align/text-align-end-009.html
+css/css-text/text-align/text-align-end-010.html
 css/css-text/text-align/text-align-end-014.html
 css/css-text/text-align/text-align-end-015.html
 css/css-text/text-align/text-align-end-017.html
@@ -10513,6 +10515,8 @@ css/css-text/text-align/text-align-justify-001.html
 css/css-text/text-align/text-align-justify-002.html
 css/css-text/text-align/text-align-justify-003.html
 css/css-text/text-align/text-align-justify-004.html
+css/css-text/text-align/text-align-justify-005.html
+css/css-text/text-align/text-align-justify-006.html
 css/css-text/text-align/text-align-justify-bidi-control.html
 css/css-text/text-align/text-align-justify-block-in-inline.html
 css/css-text/text-align/text-align-justify-last-center.html
@@ -10544,6 +10548,8 @@ css/css-text/text-align/text-align-start-005.html
 css/css-text/text-align/text-align-start-006.html
 css/css-text/text-align/text-align-start-007.html
 css/css-text/text-align/text-align-start-008.html
+css/css-text/text-align/text-align-start-009.html
+css/css-text/text-align/text-align-start-010.html
 css/css-text/text-align/text-align-start-014.html
 css/css-text/text-align/text-align-start-015.html
 css/css-text/text-align/text-align-start-017.html

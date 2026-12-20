@@ -2,7 +2,7 @@
 
 2026-12-19　[本編の決定 DQ](ENGINE_REARCHITECTURE_PLAN.md#m6f) の実装契約。以下の型とコードは実装後の目標。進捗は [本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#roadmap)、公開条件は [§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga) だけで管理する。
 
-[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3)（[3D](#m6f-3d)・[3E](#m6f-3e)・[3F](#m6f-3f)・[3G](#m6f-3g)） ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7) ｜ [8 互換性](#m6f-8)
+[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3)（[3D](#m6f-3d)・[3E](#m6f-3e)・[3F](#m6f-3f)・[3G](#m6f-3g)・[3H](#m6f-3h)） ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7) ｜ [8 互換性](#m6f-8)
 
 **利用例**　同じエンジン上で、通常の HTML と、ホストの独自要素を含む文書を開く。下例は呼び手が論理処理と描画を駆動する方式。時刻は両面で同じ単調時計のミリ秒を渡す。
 
@@ -76,7 +76,7 @@ M6a-4 でルート名を `io.github.bulixengine` に変えた直後に着手す�
 
 ## M6f-3　Web の名前と動作をそろえる
 
-M6f-2 の後に [3A](#m6f-3a) → [3B](#m6f-3b) → [3C](#m6f-3c) の順に実施する（3A〜3C は 2026-12-20 に完了）。2026-12-20 に、Web で普通に使う属性と編集・ドラッグ＆ドロップの欠けを埋める [3D](#m6f-3d) → [3E](#m6f-3e) → [3F](#m6f-3f) → [3G](#m6f-3g) を足した。alpha と MOD の切り出しの前に済ませ、M6f-7 と並行してよい（3G は M6f-7A の窓の契約の後）。初回公開までに、利用者と同じ Java API から WPT の原文を動かせることを示す。GraalJS を使うのは開発用の試験だけとする。
+M6f-2 の後に [3A](#m6f-3a) → [3B](#m6f-3b) → [3C](#m6f-3c) の順に実施する（3A〜3C は 2026-12-20 に完了）。2026-12-20 に、Web で普通に使う属性と編集・ドラッグ＆ドロップの欠けを埋める [3D](#m6f-3d) → [3E](#m6f-3e) → [3F](#m6f-3f) → [3G](#m6f-3g) を足し、3D の中から要素の言語を [3H](#m6f-3h) に分けた（3D は 2026-12-20 に完了）。alpha と MOD の切り出しの前に済ませ、M6f-7 と並行してよい（3G は M6f-7A の窓の契約の後）。初回公開までに、利用者と同じ Java API から WPT の原文を動かせることを示す。GraalJS を使うのは開発用の試験だけとする。
 
 <a id="m6f-3a"></a>
 
@@ -190,12 +190,29 @@ assertEquals(0, children.getLength());
 | `title` | 何も出ない | ツールチップ: 最も近い祖先の `title`、注入した時計で遅延、動かす・押す・スクロールで消す。エンジンが状態を決め、`view.input()` の口で文字列と位置を公開し、標準の窓はエンジンが描く |
 | `autofocus` | dialog の中だけ | 読み込み後に文書で最初の `autofocus` へフォーカス（1 回だけ・ユーザーの操作の後はしない） |
 | `accesskey` | 無い | Alt（macOS は Ctrl+Option）＋キーで、押せる要素は押し、ほかはフォーカス。`accessKeyLabel` |
-| `lang` | セレクタの `:lang()` だけ | 書体の選択・ハイフネーション・行分割へ要素の言語を渡す（文書の既定は今の地域設定） |
+| `lang` | セレクタの `:lang()` だけ | プロパティ `lang` だけ。書体の選択と字形は [3H](#m6f-3h) へ分けた（エンジンに辞書によるハイフネーションは無く、`hyphens: auto` は `&shy;` だけで割る） |
 | `spellcheck`・`autocapitalize`・`autocorrect`・`inputmode`・`enterkeyhint` | 無い | 対応するプロパティと、`FocusInfo` で IME へのヒントとしてホストへ渡す（綴りの検査器は持たない） |
 | `HTMLElement` | `offset*` だけ | `title`・`lang`・`translate`・`dir`・`hidden`・`inert`・`accessKey`・`accessKeyLabel`・`autofocus`・`tabIndex`・`spellcheck`・`autocapitalize`・`autocorrect`・`inputMode`・`enterKeyHint`・`popover`・`nonce`・`innerText`/`outerText`・`click()`・`showPopover()`/`hidePopover()`/`togglePopover()`。`contentEditable` は 3E、`draggable` は 3F |
 | `<style>`・`<link rel=stylesheet>` | 読み込みの時に集めるだけ（後で DOM に足すと当たらない） | 挿入・削除・中身の変更・`media`・`disabled` を作者のシートへ反映。`document.styleSheets`（`StyleSheetList`）・`HTMLStyleElement#sheet`・`HTMLLinkElement#sheet` |
 
 **完了条件**　各行を公開 API だけの契約の試験で確かめる（反映するプロパティは属性との往復と既定値・不正な値。HTML §2.6.1 の反映の規則）。WPT は `html/dom/elements/global-attributes`・`html/editing/the-hidden-attribute`・`css/cssom` の静的な reftest の合格を一覧に足し、後退 0。JS の固定例（[3C](#m6f-3c)）に反映と動的な `<style>` の 1 本ずつを足して合格。`web-idl-mapping.txt` の行を足す。
+
+**完了（2026-12-20）**
+- **反映するプロパティ**　`web.HTMLElement` に表の全プロパティと `click()`・`togglePopover(force)` を置いた。属性の読み書きは `core.dom.node.ReflectedAttributes`（`HTMLElement` を継ぐ既定のメソッドの部品）と `GlobalAttributes`（HTML §2.6.1 の既知の値に限る列挙・整数の解析・継承する `translate`/`spellcheck`・フォームの持ち主へ戻る `autocapitalize`/`autocorrect`・`tabIndex` の既定）。内部の不活性の判定は `isInertState()` に改名し、`isInert()` は属性を映す。`click()` は信頼されない `click` を送り（無効なフォームの部品と再入はしない）、`innerText`/`outerText` は描いた文字の集め方（HTML §3.2.7.1。`display`・`visibility`・`white-space`・`text-transform`・`<br>`・段落・表のセル）で読み、`<br>` で書く。空要素の直列化を `<br>` にした（HTML §13.3。前は `<br />`）。
+- **動作**　`dir=auto` と `dir` の無い `bdi` は最初の強い文字（入力欄は値）で決め、UA の CSS を `:dir()` で書いた（`core.css.Directionality`。中身の変化は `NonLocalReach` が `dir=auto` の根を再スタイルする）。`accesskey` は Alt＋キーで探し、押せる要素はホストの押下と同じ経路で押し、ほかはフォーカスする（`AccessKeys`・`InputRouter`）。読み込みの最初のフレームの後に最初の使える `autofocus` へフォーカスする。`title` は `common.Tooltips` がポインターの下の最も近い `title`（空はそこで止める）を 500 ms（ビューのタイマー＝注入した時計）で出し、押す・キー・スクロール・窓の外で消し、重ね描きで描いて `ViewInput#tooltip`（`host.Tooltip`）へ公開する。IME への助言は `FocusInfo#hints`（`host.TextInputHints`）。`hidden=until-found` は断片へのスクロール（`:target` を変えたとき・ホストのリンク）で根に近い順に `beforematch` を送って外す。
+- **シート**　文書が持ち主のシートの源 `core.dom.node.DocumentSheets` を持つ（採用したシートもここへ移した）。`<style>`・`<link>` の挿入・削除・中身と属性の変化で集めた CSS を捨て、ビューは次の問いかフレームで集め直した値（`==` で比べる不変の文字列）を作者のシートの末尾に替える。読み込みも同じ集め方（`DocumentSheets.collect`。`media` を `@media` に包む・`<link disabled>` と `rel` に `stylesheet` の字句の無いもの・`alternate` を除く）。解析器が後から足す `<style>` の別の口は消した。`document.styleSheets` は文書ごとに 1 つの生きた `StyleSheetList`、`HTMLStyleElement#sheet`・`HTMLLinkElement#sheet` は同じ中身の間は同じシートで、CSSOM で変えた規則が当たる。`<dialog>` に `HTMLDialogElement` を置いた。
+- **試験**　`GlobalAttributesContractTest`（12）・`GlobalAttributeBehaviorTest`（9）を公開の契約の試験に加えた。JS の固定例に `css/cssom/StyleSheetList.html`（解析の後の `<style>` と `item()`・同じシート）を足して 6 / 6。反映の原文（`html/dom/reflection-*`）は WPT の手元の木に `html/` が無いので 3E と一緒に足す。対応表は 730 行、台帳は 182 行。WPT 段 1 は 12,162 → 12,168（`text-align` の `dir=auto` 6）・後退 0。`<script>` の印の合格が 1 本外れた（`css-cascade/layer-media-toggle.html`。`media=print` を JS で `all` にする例で、前は `media` を見ずに合っていた）。回帰カタログに 5 行。
+
+<a id="m6f-3h"></a>
+
+### M6f-3H　要素の言語を書体と字形へ渡す
+
+3D から分けた段。`lang`（と `xml:lang`。無ければ文書の既定＝ホストの地域設定）は `:lang()` と `HTMLElement#getLang()` にしか効かず、総称ファミリの候補（日本語・中国語・韓国語で違う書体）と代替の順、OpenType の言語の系（`locl`）は文書全体で 1 つの地域設定から決まる。
+
+- **範囲**　要素の言語を算出スタイルの内部の値（CSS のプロパティにしない。決定 CH）として継承し、書体の解決の鍵（ファミリと言語）にする。採寸（`LayoutSession`）・描画（`TextRunPainter`）・ラスタ（`TextRaster`）・テキスト欄の重ね描きが同じ鍵で同じ書体を引く。字形は言語から OpenType の言語の系を選ぶ。
+- **入れないもの**　辞書によるハイフネーション（`hyphens: auto` は今どおり `&shy;` だけ）。言語ごとの行分割の厳しさ（`line-break` は今どおり）。
+
+**完了条件**　`lang=ja` と `lang=zh-Hans` の同じ漢字が別の書体（または `locl` で別の字形）で描かれる画素のゴールデン。`lang` の変更で再スタイルと再採寸が走り、変更の無い文書のフレームの費用が増えない（`ab-inc-vs-full`）。WPT 段 1 の後退 0。
 
 <a id="m6f-3e"></a>
 

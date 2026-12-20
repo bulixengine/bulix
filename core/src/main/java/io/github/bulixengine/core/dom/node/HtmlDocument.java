@@ -179,8 +179,13 @@ public class HtmlDocument extends HtmlNode implements Document {
         if (next.equals(targetFragment)) return;
         HtmlNode before = getTargetElement();
         targetFragment = next;
+        HtmlNode target = getTargetElement();
+        if (target != null) revealUntilFound(target); // 見つけるまで隠した祖先を見せてから :target を当てる
         if (targetChangeListener != null) targetChangeListener.accept(before, getTargetElement());
     }
+
+    /** {@code node} の祖先の {@code hidden=until-found} を見せる（{@code beforematch} を送る。見せたら true。M6f-3D）。 */
+    public boolean revealUntilFound(HtmlNode node) { return GlobalAttributes.revealUntilFound(node); }
 
     /** フラグメント識別子に一致する id を持つ最初の要素。無ければ null。 */
     @Nullable
@@ -194,44 +199,27 @@ public class HtmlDocument extends HtmlNode implements Document {
         this.targetChangeListener = listener;
     }
 
-    /** 採用したシート（{@code adoptedStyleSheets}。採用の順。不変の写しを差し替える）。 */
-    private List<DomStyleSheet> adoptedSheets = List.of();
-    /** 採用したシートの CSS を採用順に連ねたもの（不変の値。採用かシートが変わったときだけ作り直す。読み手は {@code ==} で比べてよい）。 */
-    private String adoptedCss = "";
+    /** 文書のスタイルシートの源（採用したシートと {@code <style>}・{@code <link>}。M6f-3D）。 */
+    private final DocumentSheets sheets = new DocumentSheets(this);
+
+    DocumentSheets sheets() { return sheets; }
 
     /** 採用したシートの CSS（作者スタイルの末尾に足す。M3f-2: 変わると別の値になる）。 */
-    public String adoptedCss() { return adoptedCss; }
+    public String adoptedCss() { return sheets.adoptedCss(); }
 
-    @Override
-    public List<io.github.bulixengine.web.CSSStyleSheet> getAdoptedStyleSheets() {
-        return List.copyOf(adoptedSheets);
-    }
+    public String ownerSheetsCss(@Nullable java.util.function.Function<String, String> resolver) { return sheets.ownerCss(resolver); }
 
-    @Override
-    public void setAdoptedStyleSheets(List<io.github.bulixengine.web.CSSStyleSheet> sheets) {
-        List<DomStyleSheet> next = new java.util.ArrayList<>(sheets.size());
-        for (io.github.bulixengine.web.CSSStyleSheet sheet : sheets) {
-            if (!(sheet instanceof DomStyleSheet d) || d.constructorDocument() != this) {
-                throw new io.github.bulixengine.web.DOMException(
-                        "Only stylesheets constructed by this document's window can be adopted.", "NotAllowedError");
-            }
-            next.add(d);
-        }
-        adoptedSheets = List.copyOf(next);
-        rebuildAdoptedCss();
-    }
+    @Override public List<io.github.bulixengine.web.CSSStyleSheet> getAdoptedStyleSheets() { return sheets.adopted(); }
 
-    /** 採用しているシートの規則・無効の印が変わった（{@link DomStyleSheet}）。 */
-    void adoptedSheetChanged(DomStyleSheet sheet) {
-        if (adoptedSheets.contains(sheet)) rebuildAdoptedCss();
-    }
+    @Override public void setAdoptedStyleSheets(List<io.github.bulixengine.web.CSSStyleSheet> s) { sheets.setAdopted(s); }
 
-    private void rebuildAdoptedCss() {
-        StringBuilder sb = new StringBuilder();
-        for (DomStyleSheet sheet : adoptedSheets) sb.append(sheet.cssText());
-        String css = sb.toString();
-        if (css.equals(adoptedCss)) return;
-        adoptedCss = css;
+    @Override public io.github.bulixengine.web.StyleSheetList getStyleSheets() { return sheets.styleSheets(); }
+
+    /** 読み込んだ文書の最初の {@code autofocus} へフォーカスする（何もフォーカスしていなければ。M6f-3D）。 */
+    public void focusAutofocus() { TopLayerOps.focusAutofocus(this); }
+
+    /** シートの源が変わった（持ち主に次のフレームを頼む）。 */
+    void sheetSourcesChanged() {
         if (domChangeListener != null) domChangeListener.onDomChanged(this, null);
     }
 
@@ -377,6 +365,7 @@ public class HtmlDocument extends HtmlNode implements Document {
     /** 属性が変わった。規則が読む範囲だけを汚して、持ち主に知らせる。 */
     void attributeChanged(HtmlNode node, String name, @Nullable String oldValue, @Nullable String newValue) {
         if (reactions != null) reactions.attributeChanged(node, name, oldValue, newValue);
+        sheets.nodeChanged(node);
         if ("inert".equals(name)) {
             if (oldValue == null && newValue != null) {
                 inertAttrCount++;
@@ -394,6 +383,7 @@ public class HtmlDocument extends HtmlNode implements Document {
     /** 子が増減した。兄弟の並びを読む規則が及ぶ範囲だけを汚して、持ち主に知らせる。 */
     void childListChanged(HtmlNode parent) {
         interactionState.invalidateChildList(parent);
+        sheets.nodeChanged(parent);
         interactionState.changeLedger().append(parent, ChangeKind.CHILDREN);
         DomChangeListener listener = domChangeListener;
         if (listener != null) listener.onDomChanged(parent, null);
@@ -402,6 +392,7 @@ public class HtmlDocument extends HtmlNode implements Document {
     /** {@link DocumentLink#nodeChanged} から呼ばれる。再スタイルを台帳へ書き（算出スタイルを使い回させない）、持ち主に知らせる。 */
     void nodeChanged(HtmlNode node, @Nullable String attributeName) {
         interactionState.invalidateNode(node);
+        sheets.nodeChanged(node);
         // 文字の節 → TEXT。属性名の無い要素の変更（内容の差し替え）は、箱の木には子の増減として効く → CHILDREN
         interactionState.changeLedger().append(node, node.nodeType == NodeType.TEXT ? ChangeKind.TEXT
                 : attributeName == null ? ChangeKind.CHILDREN : ChangeKind.ATTR, attributeName);
@@ -461,23 +452,33 @@ public class HtmlDocument extends HtmlNode implements Document {
 
     /** {@code subtree} の根と子孫を索引に載せる。 */
     void indexSubtree(HtmlNode subtree) {
+        indexTree(subtree);
+        if (DocumentSheets.containsOwner(subtree)) sheets.ownerChanged();
+    }
+
+    private void indexTree(HtmlNode subtree) {
         if (reactions != null) reactions.attached(subtree);
         if (subtree.attrs != null && subtree.attrs.containsKey("inert")) inertAttrCount++;
         index(subtree.getId(), subtree);
         for (HtmlNode child : subtree.children) {
-            indexSubtree(child);
+            indexTree(child);
         }
     }
 
     /** {@code subtree} の根と子孫を索引から外す。 */
     void unindexSubtree(HtmlNode subtree) {
+        unindexTree(subtree);
+        if (DocumentSheets.containsOwner(subtree)) sheets.ownerChanged();
+    }
+
+    private void unindexTree(HtmlNode subtree) {
         if (reactions != null) reactions.detached(subtree);
         if (subtree.attrs != null && subtree.attrs.containsKey("inert")) {
             inertAttrCount = Math.max(0, inertAttrCount - 1);
         }
         unindex(subtree.getId(), subtree);
         for (HtmlNode child : subtree.children) {
-            unindexSubtree(child);
+            unindexTree(child);
         }
     }
 

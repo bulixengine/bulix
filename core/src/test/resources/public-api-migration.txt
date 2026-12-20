@@ -62,6 +62,10 @@ web.HTMLInputElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLInputEleme
 web.HTMLMediaElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLMediaElement（interface HTMLMediaElement : HTMLElement） | WebTypeHierarchyTest
 web.HTMLObjectElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLObjectElement（interface HTMLObjectElement : HTMLElement） | WebTypeHierarchyTest
 web.HTMLOutputElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLOutputElement（interface HTMLOutputElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLStyleElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLStyleElement（media・disabled・sheet。挿入・削除・中身の変更を次のフレームで当てる） | GlobalAttributeBehaviorTest
+web.HTMLLinkElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLLinkElement（href・rel・media・disabled・sheet。rel=stylesheet の中身はビューの資源の解決で読む） | GlobalAttributeBehaviorTest
+web.HTMLDialogElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLDialogElement（open・returnValue・show・showModal・close） | GlobalAttributeBehaviorTest
+web.StyleSheetList | web | M6f-3D | 済み（M6f-3D）: web の StyleSheetList（document.styleSheets の生きた一覧。length・item。文書ごとに同じ一覧） | GlobalAttributeBehaviorTest
 web.HTMLSelectElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLSelectElement（interface HTMLSelectElement : HTMLElement） | WebTypeHierarchyTest
 web.HTMLTextAreaElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLTextAreaElement（interface HTMLTextAreaElement : HTMLElement） | WebTypeHierarchyTest
 web.HTMLVideoElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLVideoElement（interface HTMLVideoElement : HTMLMediaElement） | WebTypeHierarchyTest
@@ -134,6 +138,8 @@ host.ViewInput | host | M6f-4B | 済み（M6f-4B）: host の入力の口（disp
 host.HostInput | host | M6f-4B | 済み（M6f-4B）: host の入力の値（DOM の web.InputEvent と名前がぶつからないよう HostInput。キーの key・code・修飾・繰り返し、文字、ポインター、ホイール、IME の開始・更新・確定） | ViewInputTest
 host.InputResult | host | M6f-4B | 済み（M6f-4B）: host の入力の結果（既定動作の取り消しとホストへの消費を分ける） | ViewInputTest
 host.FocusInfo | host | M6f-4B | 済み（M6f-4B）: host のフォーカスの答え（作者の id でなくハンドル。:focus-visible とテキスト欄か） | ViewInputTest
+host.TextInputHints | host | M6f-3D | 済み（M6f-3D）: host の IME・仮想キーボードへの助言（inputmode・enterkeyhint・autocapitalize・autocorrect・spellcheck。FocusInfo#hints） | GlobalAttributeBehaviorTest
+host.Tooltip | host | M6f-3D | 済み（M6f-3D）: host の title のツールチップ（文字と位置。ViewInput#tooltip。注入した時計で遅延） | GlobalAttributeBehaviorTest
 host.EditState | host | M6f-4B | 済み（M6f-4B）: host のテキスト欄の編集の状態（UTF-16 の選択の範囲と向き・変換中の文字列・キャレットの矩形） | ImeCompositionTest
 host.Invalidation | host | M6f-4B | 済み（M6f-4B）: host の外の入力の変化の知らせ | ViewInputTest
 extension.scene3d.Hit3DResult | extension | M6f-5C | 済み（M6f-5C）: 公式の 3D 拡張の当たりの値（旧 api.scene3d.Hit3DResult） | Scene3DControllerTest

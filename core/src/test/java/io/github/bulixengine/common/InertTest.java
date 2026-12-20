@@ -45,7 +45,7 @@ public class InertTest {
             AtomicInteger bClicks = new AtomicInteger();
             b.addEventListener("click", e -> bClicks.incrementAndGet());
 
-            assertTrue(b.isInert());
+            assertTrue(b.isInertState());
             assertFalse(UiFocus.isMouseFocusable(b));
             assertNull(UiFocus.nearestFocusable(b));
             assertEquals(List.of("a", "c"), tabIds(v), "inert な要素は Tab 順から除外");
@@ -72,7 +72,7 @@ public class InertTest {
             // inert を外せば操作可能に戻る
             ((HtmlElement) v.ui().rootNode().getElementById("wrap")).removeAttribute("inert");
             v.frame(16, cpu, true);
-            assertFalse(b.isInert());
+            assertFalse(b.isInertState());
             assertEquals(List.of("a", "b", "c"), tabIds(v));
             clickAt(v, 20, 50);
             assertEquals(1, bClicks.get());
@@ -141,8 +141,8 @@ public class InertTest {
             dlg.showModal();
             v.frame(16, cpu, true);
 
-            assertTrue(bg.isInert());
-            assertFalse(dlg.isInert());
+            assertTrue(bg.isInertState());
+            assertFalse(dlg.isInertState());
             assertEquals("in2", v.focusedId(), "autofocus がモーダル内でフォーカスされる");
             assertEquals(List.of("in1", "in2"), tabIds(v), "Tab 順はモーダル内に閉じ込められる");
 
@@ -167,7 +167,7 @@ public class InertTest {
             // 閉じれば背面の操作性が戻る
             dlg.close();
             v.frame(32, cpu, true);
-            assertFalse(bg.isInert());
+            assertFalse(bg.isInertState());
             assertEquals(List.of("bg"), tabIds(v));
             clickAt(v, 30, 20);
             assertEquals(1, bgClicks.get());
@@ -202,15 +202,15 @@ public class InertTest {
             // 2 つ目のモーダルを開くと 1 つ目も不活性になる
             d2.showModal();
             v.frame(32, cpu, true);
-            assertTrue(bg.isInert());
-            assertTrue(b1.isInert());
-            assertFalse(b2.isInert());
+            assertTrue(bg.isInertState());
+            assertTrue(b1.isInertState());
+            assertFalse(b2.isInertState());
             assertEquals(List.of("b2"), tabIds(v));
 
             // モーダル上で popover を開けば、その popover 内も操作可能
             p.showPopover();
             v.frame(48, cpu, true);
-            assertFalse(bp.isInert());
+            assertFalse(bp.isInertState());
             assertEquals(List.of("b2", "bp"), tabIds(v));
 
             // Esc で手前の popover -> d2 -> d1 の順に閉じる
@@ -221,7 +221,7 @@ public class InertTest {
             assertFalse(d2.isModalOpen());
             assertTrue(d1.isModalOpen());
             v.frame(64, cpu, true);
-            assertFalse(b1.isInert());
+            assertFalse(b1.isInertState());
             assertEquals(List.of("b1"), tabIds(v));
         }
     }

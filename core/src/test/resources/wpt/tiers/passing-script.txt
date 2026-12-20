@@ -98,7 +98,6 @@ css/css-borders/border-top-right-radius-011.xht
 css/css-borders/border-top-right-radius-014.xht
 css/css-borders/corner-shape/corner-shape-ancestor-clip-dynamic.html
 css/css-borders/corner-shape/corner-shape-backdrop-filter-video-overflow.html
-css/css-cascade/layer-media-toggle.html
 css/css-cascade/scope-slotted.html
 css/css-color/light-dark-image-none-interpolation.html
 css/css-color/system-color-hightlights-vs-getSelection-001.html

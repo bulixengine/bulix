@@ -228,7 +228,7 @@ public class StandardDefaultActions {
 
     /** 文書順に、閉じられる（不活性でない、表示中の auto popover とモーダルの dialog）を集める。 */
     private static void collectDismissable(HtmlNode node, List<io.github.bulixengine.core.dom.node.HtmlElement> out) {
-        if (node instanceof io.github.bulixengine.core.dom.node.HtmlElement el && !el.isInert()) {
+        if (node instanceof io.github.bulixengine.core.dom.node.HtmlElement el && !el.isInertState()) {
             if ((isAutoPopover(el) && el.isPopoverOpen())
                     || ("dialog".equalsIgnoreCase(el.tag) && el.isModalOpen())) out.add(el);
         }

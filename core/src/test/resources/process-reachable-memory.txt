@@ -25,6 +25,7 @@ core.css.KeyframeBlock#declarations | READ_ONLY | 雛形のシートの @keyfram
 core.dom.node.ElementReactions$Table#byAttribute | READ_ONLY | data: の画像の SVG の文書の Window が引く文脈の語彙（HostVocabulary）の振る舞いの表（SvgImage#DATA_CACHE。拡張を入れたときに Map.copyOf で作った後は読むだけ）
 core.dom.node.ElementReactions$Table#byTag | READ_ONLY | data: の画像の SVG の文書の Window が引く文脈の語彙（HostVocabulary）の振る舞いの表（SvgImage#DATA_CACHE。拡張を入れたときに Map.copyOf で作った後は読むだけ）
 core.dom.node.DomWindow#host | READ_ONLY | data: の画像の SVG の文書の Window の欄（SvgImage#DATA_CACHE。ビューに読み込まない文書なのでタイマーの口は差し込まれず null のまま）
+core.dom.node.DocumentSheets#owned | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。CSSOM の styleSheets・sheet で問われたときだけ埋める。描くだけの SVG では空）
 core.dom.node.HtmlDocument#authorSheet | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
 core.dom.node.HtmlDocument#nodesById | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
 core.dom.node.HtmlNode#attrs | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
