@@ -268,6 +268,11 @@ public static final enum host.HitResult$Interaction
     public static host.HitResult$Interaction host.HitResult$Interaction.valueOf(java.lang.String)
     public static host.HitResult$Interaction[] host.HitResult$Interaction.values()
 public abstract interface host.HostInput
+    public static host.HostInput$DragComplete host.HostInput.dragComplete(platform.window.DropEffect)
+    public static host.HostInput$DragDrop host.HostInput.dragDrop(double,double,int,platform.window.DragData)
+    public static host.HostInput$DragEnter host.HostInput.dragEnter(double,double,int,platform.window.DragData)
+    public static host.HostInput$DragLeave host.HostInput.dragLeave()
+    public static host.HostInput$DragOver host.HostInput.dragOver(double,double,int,platform.window.DragData)
     public static host.HostInput$Key host.HostInput.keyDown(java.lang.String,java.lang.String,int)
     public static host.HostInput$Key host.HostInput.keyUp(java.lang.String,java.lang.String,int)
     public static host.HostInput$PointerButton host.HostInput.pointerButton(host.MouseButton,boolean)
@@ -293,6 +298,44 @@ public static final record host.HostInput$CompositionUpdate implements host.Host
     public int host.HostInput$CompositionUpdate.cursor()
     public host.HostInput$CompositionUpdate(java.lang.String,int)
     public java.lang.String host.HostInput$CompositionUpdate.data()
+public static final record host.HostInput$DragComplete implements host.HostInput
+    public final boolean host.HostInput$DragComplete.equals(java.lang.Object)
+    public final int host.HostInput$DragComplete.hashCode()
+    public final java.lang.String host.HostInput$DragComplete.toString()
+    public host.HostInput$DragComplete(platform.window.DropEffect)
+    public platform.window.DropEffect host.HostInput$DragComplete.effect()
+public static final record host.HostInput$DragDrop implements host.HostInput
+    public double host.HostInput$DragDrop.x()
+    public double host.HostInput$DragDrop.y()
+    public final boolean host.HostInput$DragDrop.equals(java.lang.Object)
+    public final int host.HostInput$DragDrop.hashCode()
+    public final java.lang.String host.HostInput$DragDrop.toString()
+    public int host.HostInput$DragDrop.modifiers()
+    public host.HostInput$DragDrop(double,double,int,platform.window.DragData)
+    public platform.window.DragData host.HostInput$DragDrop.data()
+public static final record host.HostInput$DragEnter implements host.HostInput
+    public double host.HostInput$DragEnter.x()
+    public double host.HostInput$DragEnter.y()
+    public final boolean host.HostInput$DragEnter.equals(java.lang.Object)
+    public final int host.HostInput$DragEnter.hashCode()
+    public final java.lang.String host.HostInput$DragEnter.toString()
+    public int host.HostInput$DragEnter.modifiers()
+    public host.HostInput$DragEnter(double,double,int,platform.window.DragData)
+    public platform.window.DragData host.HostInput$DragEnter.data()
+public static final record host.HostInput$DragLeave implements host.HostInput
+    public final boolean host.HostInput$DragLeave.equals(java.lang.Object)
+    public final int host.HostInput$DragLeave.hashCode()
+    public final java.lang.String host.HostInput$DragLeave.toString()
+    public host.HostInput$DragLeave()
+public static final record host.HostInput$DragOver implements host.HostInput
+    public double host.HostInput$DragOver.x()
+    public double host.HostInput$DragOver.y()
+    public final boolean host.HostInput$DragOver.equals(java.lang.Object)
+    public final int host.HostInput$DragOver.hashCode()
+    public final java.lang.String host.HostInput$DragOver.toString()
+    public int host.HostInput$DragOver.modifiers()
+    public host.HostInput$DragOver(double,double,int,platform.window.DragData)
+    public platform.window.DragData host.HostInput$DragOver.data()
 public static final record host.HostInput$Key implements host.HostInput
     public boolean host.HostInput$Key.down()
     public boolean host.HostInput$Key.has(int)
@@ -512,6 +555,7 @@ public abstract interface host.ViewFrames
     public abstract java.util.Optional<host.FrameSnapshot> host.ViewFrames.committed()
     public abstract java.util.Optional<host.FrameSnapshot> host.ViewFrames.drawn()
 public abstract interface host.ViewInput
+    public abstract platform.window.DropEffect host.ViewInput.dropOutcome()
     public abstract java.util.Optional<host.DragState> host.ViewInput.drag()
     public abstract java.util.Optional<host.EditState> host.ViewInput.edit()
     public abstract java.util.Optional<host.ElementHandle> host.ViewInput.pointerCapture()
@@ -519,6 +563,7 @@ public abstract interface host.ViewInput
     public abstract java.util.Optional<host.Tooltip> host.ViewInput.tooltip()
     public abstract java.util.concurrent.CompletionStage<host.InputResult> host.ViewInput.dispatch(host.HostInput)
     public abstract void host.ViewInput.setClipboard(platform.window.Clipboard)
+    public abstract void host.ViewInput.setExternalDragHandler(java.util.function.Predicate<platform.window.DragData>)
 public abstract interface host.ViewLifecycleListener
     public default void host.ViewLifecycleListener.onClosed()
     public default void host.ViewLifecycleListener.onFrame(long,boolean)
@@ -1025,6 +1070,45 @@ public final enum platform.window.CursorShape
     public static final platform.window.CursorShape platform.window.CursorShape.ZOOM_OUT
     public static platform.window.CursorShape platform.window.CursorShape.valueOf(java.lang.String)
     public static platform.window.CursorShape[] platform.window.CursorShape.values()
+public final class platform.window.DragData
+    public boolean platform.window.DragData.hasFormat(java.lang.String)
+    public boolean platform.window.DragData.isEmpty()
+    public java.lang.String platform.window.DragData.effectAllowedDomName()
+    public java.lang.String platform.window.DragData.readString(java.lang.String)
+    public java.util.List<platform.window.DragFile> platform.window.DragData.files()
+    public java.util.List<java.lang.String> platform.window.DragData.formats()
+    public java.util.Set<platform.window.DropEffect> platform.window.DragData.allowedEffects()
+    public static platform.window.DragData platform.window.DragData.ofFiles(java.util.List<platform.window.DragFile>)
+    public static platform.window.DragData platform.window.DragData.ofText(java.lang.String)
+    public static platform.window.DragData platform.window.DragData.ofUri(java.lang.String)
+    public static platform.window.DragData$Builder platform.window.DragData.builder()
+    public static java.util.Set<platform.window.DropEffect> platform.window.DragData.parseEffectAllowed(java.lang.String)
+public static final class platform.window.DragData$Builder
+    public platform.window.DragData platform.window.DragData$Builder.build()
+    public platform.window.DragData$Builder platform.window.DragData$Builder.allowedEffects(java.util.Set<platform.window.DropEffect>)
+    public platform.window.DragData$Builder platform.window.DragData$Builder.file(platform.window.DragFile)
+    public platform.window.DragData$Builder platform.window.DragData$Builder.files(java.util.List<platform.window.DragFile>)
+    public platform.window.DragData$Builder platform.window.DragData$Builder.lazyString(java.lang.String,java.util.function.Supplier<java.lang.String>)
+    public platform.window.DragData$Builder platform.window.DragData$Builder.string(java.lang.String,java.lang.String)
+public final class platform.window.DragFile
+    public byte[] platform.window.DragFile.readBytes()
+    public java.lang.String platform.window.DragFile.mimeType()
+    public java.lang.String platform.window.DragFile.name()
+    public java.nio.file.Path platform.window.DragFile.path()
+    public long platform.window.DragFile.modifiedMillis()
+    public static platform.window.DragFile platform.window.DragFile.ofBytes(java.lang.String,java.lang.String,long,byte[])
+    public static platform.window.DragFile platform.window.DragFile.ofPath(java.nio.file.Path)
+    public static platform.window.DragFile platform.window.DragFile.ofSupplier(java.lang.String,java.lang.String,long,java.nio.file.Path,java.util.function.Supplier<byte[]>)
+    public static platform.window.DragFile platform.window.DragFile.ofSupplier(java.lang.String,java.lang.String,long,java.util.function.Supplier<byte[]>)
+public final enum platform.window.DropEffect
+    public java.lang.String platform.window.DropEffect.domName()
+    public static final platform.window.DropEffect platform.window.DropEffect.COPY
+    public static final platform.window.DropEffect platform.window.DropEffect.LINK
+    public static final platform.window.DropEffect platform.window.DropEffect.MOVE
+    public static final platform.window.DropEffect platform.window.DropEffect.NONE
+    public static platform.window.DropEffect platform.window.DropEffect.fromDomName(java.lang.String)
+    public static platform.window.DropEffect platform.window.DropEffect.valueOf(java.lang.String)
+    public static platform.window.DropEffect[] platform.window.DropEffect.values()
 public final class platform.window.KeyCodes
     public static final int platform.window.KeyCodes.A
     public static final int platform.window.KeyCodes.BACKSPACE
@@ -1060,6 +1144,7 @@ public abstract interface platform.window.PlatformWindow extends java.lang.AutoC
     public abstract java.util.function.IntFunction<java.lang.String> platform.window.PlatformWindow.keyNames()
     public abstract void platform.window.PlatformWindow.close()
     public default boolean platform.window.PlatformWindow.frameReady()
+    public default boolean platform.window.PlatformWindow.startDrag(platform.window.DragData,java.util.function.Consumer<platform.window.DropEffect>)
     public default void platform.window.PlatformWindow.cursor(platform.window.CursorShape)
     public default void platform.window.PlatformWindow.perform(platform.window.PlatformWindow$Command)
     public default void platform.window.PlatformWindow.textInputRect(float[])
@@ -1084,12 +1169,16 @@ public static final enum platform.window.PresentTarget$Kind
     public static platform.window.PresentTarget$Kind platform.window.PresentTarget$Kind.valueOf(java.lang.String)
     public static platform.window.PresentTarget$Kind[] platform.window.PresentTarget$Kind.values()
 public abstract interface platform.window.WindowEvents
+    public default platform.window.DropEffect platform.window.WindowEvents.dragDrop(double,double,int,platform.window.DragData)
+    public default platform.window.DropEffect platform.window.WindowEvents.dragEnter(double,double,int,platform.window.DragData)
+    public default platform.window.DropEffect platform.window.WindowEvents.dragOver(double,double,int,platform.window.DragData)
     public default platform.window.WindowEvents$Region platform.window.WindowEvents.regionAt(double,double)
     public default void platform.window.WindowEvents.character(int)
     public default void platform.window.WindowEvents.compositionEnd(java.lang.String)
     public default void platform.window.WindowEvents.compositionStart()
     public default void platform.window.WindowEvents.compositionUpdate(java.lang.String,int)
     public default void platform.window.WindowEvents.displayStateChanged(platform.window.WindowState$DisplayState)
+    public default void platform.window.WindowEvents.dragLeave()
     public default void platform.window.WindowEvents.focusChanged(boolean)
     public default void platform.window.WindowEvents.key(int,int,boolean)
     public default void platform.window.WindowEvents.mouseButton(int,boolean)
