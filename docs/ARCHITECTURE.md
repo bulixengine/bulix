@@ -238,11 +238,11 @@ MOD の面（GUI・コンテナ・HUD・ビルボード・ブロック・ホロ�
 `GpuRenderBackend`（コアの GPU 描画。スタンドアロンと同じコード。ホストの GL のコンテキストと共有する面は `LwjglGl.sharedWith`）で面のテクスチャへ描き、1 枚の板として貼る。
 角丸・グラデーション・影・フィルター・クリップ・文字はすべてコアが描く。
 
-Minecraft だけが描ける中身（`item:`・`entity:`・`player:` の画像、`<mc-scene>`、ビットマップ書体の文字）は、
-`MinecraftHostTextures` が面を描く前に Minecraft の描画で項目ごとのテクスチャ（FBO）へ描き、コアの差し込み口
-`HostTextures` で項目の中身として渡す。コアは背景・枠線・クリップ・不透明度・重なりの順を自分で描き、その中身の矩形にテクスチャを貼るので、
-後から重ねる形と違ってポップアップがアイテムを正しく隠す。共有コンテキストの同期は Minecraft 側のフェンスをコアが待つ（`waitForHost`）。
-画像・動画・キャンバス・流体・効果のアイコンの画素は `MinecraftMediaBridge`（`ImageProvider`）、書体は `WebFontManager.McFontResolver` が渡す。
+Minecraft だけが描ける中身は、エンジンの公開の拡張の口で渡す（M6f-7F）: `<mc-scene>`・`<mc-entity>` は要素の描き手（`ElementRenderer`）、
+`item:`・`player:` の画像は画像の口（`ImageSource`）、Minecraft の書体の文字は書体の口（`HostFont`。`McHostFont`）。描き手はビューが描く途中に呼ばれ、
+`McDrawing` が Minecraft の GL の文脈へ切り替えて項目ごとのテクスチャ（FBO）へ描き、描き終わりの同期（`GLsync`）を添えて返す（エンジンが待つ）。
+コアは背景・枠線・クリップ・不透明度・重なりの順を自分で描き、その中身の矩形にテクスチャを貼るので、後から重ねる形と違ってポップアップがアイテムを
+正しく隠す。画像・動画・キャンバス・流体・効果のアイコンの画素は `MinecraftMediaBridge`（M6f-7G で公開の口へ移す）が渡す。
 セッションの論理（DOM・タイマー・入力の振り分け・組み立て）は、セッションごとの直列の仕事の列 `LogicLoop` を共有のワーカー（`ClientLogicThreads`。`enderframe-logic-N` 2 本）で動かし、論理の側の 1 フレーム（`SessionContext#tick`）が確定した `SessionFrame` だけを Minecraft の描画スレッドが描く。サーバーから届く変更・入力・テンプレート変数は論理のスレッドへ仕事として入れ、すぐ答えが要る問い（クリックの当たり・キーを使ったか）は確定したフレームから答える。論理の側から Minecraft に触る仕事（パケット・音・画面・クリップボード・利用者の受け皿）は `ClientLogicThreads#toGame`・`#fromGame` で Minecraft のスレッドへ戻し、Minecraft の書体の測りは Minecraft のスレッドで写した送り幅の表（`McGlyphAdvances`）を足す（M3f-9b）。
 編集中の欄のキャレットは論理の側の `SessionOverlay` が確定のときに、スタンドアロンと同じ計算（`TextFieldOverlay`）で組み、確定したフレーム（`SessionFrame#overlay`）に添える。MOD のゴーストの品物（要素の `data-ghost-item`）も同じ重ね描きの下の段に描く（`GhostItems` が MutationObserver で要素を覚える。M9-3B ② でエンジンの箱の描画から移した）。
 `title` のツールチップ（`SurfaceTooltip`）と遠距離の 1 色の塗りだけは、ホストの飾りとして板の上に Minecraft の描画で重ねる。

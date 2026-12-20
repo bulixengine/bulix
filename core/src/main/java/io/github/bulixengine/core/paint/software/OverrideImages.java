@@ -4,6 +4,8 @@ import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.model.PaintItem;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.raster.Pixmap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Function;
 
 /**
@@ -23,14 +25,35 @@ public final class OverrideImages implements ImageProvider {
         this.override = java.util.Objects.requireNonNull(override, "override");
     }
 
+    /**
+     * 差し替え側が返した画素（{@code argb} の配列の参照）→ 変換した画像。差し替え側は描くたびに呼ばれ、同じ中身は同じ配列で返す
+     * （{@code ImageSource} の約束）ので、同じ配列なら前に変換した画素を使う（描くたびに変換して GPU へ上げ直さない。M6f-7F）。
+     * 画像の数で上限を切る（古いものから忘れる）。描画の側と論理の側（固有の大きさ）のどちらからも引く。
+     */
+    private final Map<String, Image> converted = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Image> e) { return size() > MAX_CONVERTED; }
+    };
+    private final Map<String, int[]> convertedFrom = new java.util.HashMap<>();
+    private static final int MAX_CONVERTED = 512;
+
     private Image custom(String src) {
         if (src == null || src.isEmpty()) return null;
         Raw r = override.apply(src);
         if (r == null) return null;
+        synchronized (converted) {
+            Image hit = converted.get(src);
+            if (hit != null && convertedFrom.get(src) == r.argb() && hit.cssW() == r.cssWidth() && hit.cssH() == r.cssHeight()) return hit;
+        }
         Pixmap pm = new Pixmap(r.width(), r.height());
         int[] px = pm.pixels();
         for (int i = 0; i < px.length; i++) px[i] = Pixmap.premultiply(r.argb()[i]);
-        return new Image(pm, r.cssWidth(), r.cssHeight());
+        Image img = new Image(pm, r.cssWidth(), r.cssHeight());
+        synchronized (converted) {
+            converted.put(src, img);
+            convertedFrom.put(src, r.argb());
+            convertedFrom.keySet().retainAll(converted.keySet());
+        }
+        return img;
     }
 
     @Override

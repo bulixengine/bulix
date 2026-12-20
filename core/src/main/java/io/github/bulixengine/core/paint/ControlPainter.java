@@ -51,13 +51,13 @@ final class ControlPainter {
                     innerMeta.baseline(), innerMeta.lineHeight(), innerMeta.originX(), innerMeta.originY(), innerMeta.interactiveState(), innerMeta.roundedBorder());
         }
 
-        // 3D のビューポートは描画器が Scene3DWorld を引く番号（節の番号）、拡張の描き手を持つ要素は描き手と属性の写し（M6f-5C）、
-        // ほかのホストの場面はホストが読む属性の写し（M9-3B ②）
+        // 3D のビューポートは描画器が Scene3DWorld を引く番号（節の番号）、拡張の描き手を持つ要素は描き手と属性の写し（M6f-5C）。
+        // 固有の大きさだけの要素は中身を持たない（M6f-7F。以前はホストが読む属性の写し HostSceneContent を載せ、MOD がフレームごとに描いた）
         // 描き手は定義が目印（core.dom.element.HostDrawer）として持ち、描く口（SceneDrawer）を描画の層へ渡す
         var drawer = box.def.host() != null && box.def.host().drawer() instanceof io.github.bulixengine.core.paint.model.SceneDrawer d ? d : null;
         ItemProps sceneEvents = partsEvents.copy().content(box.def.role() == ElementRole.SCENE ? new WorldContent(box.nodeId)
-                : drawer != null ? new io.github.bulixengine.core.paint.model.DrawnSceneContent(box.nodeId, box.values().attrs(), drawer)
-                : new HostSceneContent(box.values().attrs()));
+                : drawer != null ? new io.github.bulixengine.core.paint.model.DrawnSceneContent(box.nodeId, box.authorId(), box.values().attrs(), drawer)
+                : null);
         long sceneKey = PaintSupport.partKey(box, PaintKeys.PART_SCENE);
         addElement(elements, ElementType.SCENE, innerX, innerY, innerW, innerH, id, color, 0, sceneEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, sceneKey);
     }

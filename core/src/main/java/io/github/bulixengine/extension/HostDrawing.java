@@ -21,7 +21,7 @@ public sealed interface HostDrawing permits HostDrawing.Pixels, HostDrawing.Text
      * 何も描かない。テクスチャは描画が終わるまで貸したままにし、上書き・解放しない。
      */
     static HostDrawing texture(long handle, int width, int height) {
-        return new Texture(handle, width, height, 0L);
+        return new Texture(handle, width, height, 0L, false);
     }
 
     /**
@@ -32,7 +32,16 @@ public sealed interface HostDrawing permits HostDrawing.Pixels, HostDrawing.Text
      */
     @ApiStatus.AvailableSince("2.0")
     static HostDrawing texture(long handle, int width, int height, long fence) {
-        return new Texture(handle, width, height, fence);
+        return new Texture(handle, width, height, fence, false);
+    }
+
+    /**
+     * {@link #texture(long, int, int, long)} と同じく、ホストがこのフレームに描いたテクスチャを貼る。{@code bottomUp} なら行が下から上へ
+     * 並んでいる（GL の描画先〈フレームバッファ〉へ描いたテクスチャ）とみて上下を返して貼る（M6f-7F）。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    static HostDrawing texture(long handle, int width, int height, long fence, boolean bottomUp) {
+        return new Texture(handle, width, height, fence, bottomUp);
     }
 
     /** 画素。 */
@@ -42,8 +51,8 @@ public sealed interface HostDrawing permits HostDrawing.Pixels, HostDrawing.Text
         }
     }
 
-    /** GPU のテクスチャ（{@code fence} は待つ同期。無ければ 0）。 */
-    record Texture(long handle, int width, int height, long fence) implements HostDrawing {
+    /** GPU のテクスチャ（{@code fence} は待つ同期。無ければ 0。{@code bottomUp} は行が下から上へ並ぶ）。 */
+    record Texture(long handle, int width, int height, long fence, boolean bottomUp) implements HostDrawing {
         public Texture {
             if (handle <= 0 || width <= 0 || height <= 0) throw new IllegalArgumentException("テクスチャの持ち手と大きさは正の値");
         }

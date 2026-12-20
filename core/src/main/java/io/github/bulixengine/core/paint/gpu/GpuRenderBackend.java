@@ -260,7 +260,7 @@ public final class GpuRenderBackend implements RenderBackend {
     @Override public PreparedFrame prepare(RenderFrame f) {
         if (lastPrepared != null && lastPrepared.needsRepaint()) paintedClear = -1L; // 描き直しの要る準備を描かなかった: 範囲が抜けるので次は全面
         PreparedFrame c = cpu.prepare(f);
-        return lastPrepared = new PreparedFrame(f, null, null, closed || c.needsRepaint() || paintedClear != Integer.toUnsignedLong(clearPremul), c);
+        return lastPrepared = new PreparedFrame(f, null, closed || c.needsRepaint() || paintedClear != Integer.toUnsignedLong(clearPremul), c);
     }
     /** 次の準備で描き直しを要るにする（書体の登録など、描画器の外の事情で絵が変わるとホストが知ったとき）。 */
     @Override public void invalidate() { paintedClear = -1L; }

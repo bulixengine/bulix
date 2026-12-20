@@ -61,6 +61,7 @@ public final class ExtensionRenderers {
 
     /** 要素 1 つの描いた状態（描画の側だけが読み書きする）。 */
     private static final class State {
+        String id;
         Map<String, String> attributes;
         long bumps;
         long version;
@@ -81,21 +82,22 @@ public final class ExtensionRenderers {
         }
 
         @Override
-        public synchronized Drawn draw(long element, Map<String, String> attributes, float cssWidth, float cssHeight, int pixelWidth, int pixelHeight) {
+        public synchronized Drawn draw(long element, String id, Map<String, String> attributes, float cssWidth, float cssHeight, int pixelWidth, int pixelHeight) {
             State st = states.get(element);
             if (st == null) {
                 if (states.size() >= MAX_STATES) states.clear();
                 states.put(element, st = new State());
             }
             long b = bumps.getOrDefault(element, 0L);
-            if (st.attributes == null || st.bumps != b || !st.attributes.equals(attributes)) {
+            if (st.attributes == null || st.bumps != b || !st.attributes.equals(attributes) || !st.id.equals(id)) {
+                st.id = id;
                 st.attributes = attributes;
                 st.bumps = b;
                 st.version = versions.incrementAndGet();
             }
             HostDrawing d;
             try {
-                d = renderer.draw(new HostDrawSlot(element, cssWidth, cssHeight, pixelWidth, pixelHeight, st.version, attributes));
+                d = renderer.draw(new HostDrawSlot(element, id, cssWidth, cssHeight, pixelWidth, pixelHeight, st.version, attributes));
             } catch (RuntimeException e) {
                 if (!reported) { // 毎フレーム呼ぶので、知らせるのは描き手ごとに最初の 1 度だけ
                     reported = true;
@@ -121,7 +123,7 @@ public final class ExtensionRenderers {
                     }
                     yield new Pixels(st.pixmap);
                 }
-                case HostDrawing.Texture t -> new Texture(t.handle(), t.width(), t.height(), t.fence());
+                case HostDrawing.Texture t -> new Texture(t.handle(), t.width(), t.height(), t.fence(), t.bottomUp());
             };
         }
     }

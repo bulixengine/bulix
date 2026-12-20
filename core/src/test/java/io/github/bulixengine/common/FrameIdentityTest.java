@@ -2,12 +2,8 @@ package io.github.bulixengine.common;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.paint.HostContentCollector;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.model.ElementType;
-import io.github.bulixengine.core.paint.model.HostContent;
-import io.github.bulixengine.core.paint.model.TextureRef;
-import io.github.bulixengine.core.paint.resource.HostTextures;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.core.paint.scene.SceneHitTest;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
@@ -110,34 +106,18 @@ class FrameIdentityTest {
         checkFrameSurvives("切り離しと論理の 1 歩", HtmlNode::remove, true);
     }
 
-    /** {@code item:} の画像だけを自分で描くホスト。 */
-    private static final HostTextures ITEMS = new HostTextures() {
-        @Override public TextureRef texture(io.github.bulixengine.core.paint.model.PaintItem item, int deviceW, int deviceH) { return null; }
-        @Override public boolean wants(ElementType type, String text, String fontFamily, io.github.bulixengine.core.paint.model.ItemContent content) {
-            return type == ElementType.IMAGE && text != null && text.startsWith("item:");
-        }
-    };
-
-    private static String onlyBaseId(HostContentCollector c, RenderFrame f) {
-        List<HostContent> got = c.collect(f, ITEMS);
-        assertEquals(1, got.size(), "ホストの中身は画像 1 つ: " + got);
-        return got.getFirst().baseId();
-    }
-
     /**
-     * {@code id} だけの変更（スタイルも寸法も変わらない）も箱の変化としてシーンの根まで届き、当たり判定・使い回したホストの中身の集め手・新しく作った
-     * 集め手が同じ新しい {@code id} を答える。
+     * {@code id} だけの変更（スタイルも寸法も変わらない）も箱の変化としてシーンの根まで届き、当たり判定が新しい {@code id} を答える
+     * （M6f-7F でホストの中身の集め手〈{@code HostContentCollector}〉を消した）。
      */
     @Test
-    void anIdOnlyChangeReachesTheSceneHitTestAndHostContents() {
+    void anIdOnlyChangeReachesTheSceneAndHitTest() {
         String html = "<html><body style='margin:0'><img id='first' src='item:minecraft:stone' style='width:16px;height:16px'></body></html>";
         try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             v.clock(new Clock.Manual());
-            HostContentCollector reused = new HostContentCollector();
             try (SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
                 v.frame(1000, b, true);
                 RenderFrame before = v.ui().renderFrame(null, null, 1000L);
-                assertEquals("first", onlyBaseId(reused, before));
                 assertEquals("first", v.ui().hitTest(8, 8).baseId());
 
                 v.root().getNodeById("first").setAttribute("id", "second");
@@ -145,9 +125,6 @@ class FrameIdentityTest {
                 RenderFrame after = v.ui().renderFrame(null, null, 1016L);
                 assertNotSame(before.scene().scene().root, after.scene().scene().root, "id だけの変更もシーンの根まで届く");
                 assertEquals("second", v.ui().hitTest(8, 8).baseId(), "当たり判定は新しい id");
-                assertEquals("second", onlyBaseId(reused, after), "使い回したホストの中身の集め手も新しい id");
-                assertEquals("second", onlyBaseId(new HostContentCollector(), after), "新しく作った集め手と同じ");
-                assertEquals("first", onlyBaseId(new HostContentCollector(), before), "前のフレームは前の id のまま");
             }
         }
     }

@@ -170,8 +170,10 @@ extension.ExtensionResources | extension | M6f-5B | 済み（M6f-5B）: extensio
 extension.IntrinsicSize | extension | M6f-5C | 済み（M6f-5C）: extension の独自の置換要素の固有の大きさ（幅・高さ・比・包含ブロックの幅いっぱいか。of・fillingWidth） | ElementRendererTest
 extension.IntrinsicSizer | extension | M6f-5C | 済み（M6f-5C）: extension の採寸（属性から箱を作るときに 1 度。配置の途中では呼ばない。null は canvas と同じ 300 x 150） | ElementRendererTest
 extension.ElementRenderer | extension | M6f-5C | 済み（M6f-5C）: extension の描き手（描画の側で描くたびに呼ぶ。画素は内容の箱へ貼り、角の丸み・変形・不透明度・切り抜きはエンジンが合わせる。旧 CustomElementPainter の場面の描画） | ElementRendererTest
-extension.HostDrawSlot | extension | M6f-5C | 済み（M6f-5C）: extension の描く枠（内容の箱の CSS px・求める画素・版・属性の写し。版は属性の変化と invalidate().paint で進む） | ElementRendererTest
-extension.HostDrawing | extension | M6f-5C | 済み（M6f-5C）: extension の描いた中身（pixels〈SurfaceImage〉・texture〈GPU のハンドル。GPU の描画先だけ〉） | ElementRendererTest
+extension.HostDrawSlot | extension | M6f-5C | 済み（M6f-5C）: extension の描く枠（内容の箱の CSS px・求める画素・版・属性の写し。版は属性の変化と invalidate().paint で進む。M6f-7F で作者の id〈利用者の状態と結ぶ鍵〉） | ElementRendererTest
+extension.HostDrawing | extension | M6f-5C | 済み（M6f-5C）: extension の描いた中身（pixels〈SurfaceImage〉・texture〈GPU のハンドル。GPU の描画先だけ。M6f-7F で同期〈fence〉と下から上の並び〈bottomUp〉〉） | ElementRendererTest
+extension.HostFont | extension | M6f-7F | 済み（M6f-7F）: extension の字形をホストが描く書体（ctx.resources().fonts で書体の名前から引く。単位・送り幅を答え、文字の並びを画素かテクスチャで描く。旧 MOD の McFontResolver と内部の HostTextures の文字） | HostFontContractTest
+extension.HostTextRun | extension | M6f-7F | 済み（M6f-7F）: extension の書体へ渡す文字の並び（文字・書体の名前・大きさ・ベースライン・色・太字ほかの飾り・CSS px と画素の大きさ。エンジンの内部の型は含まない） | HostFontContractTest
 host.OfficialExtensions | host | M6f-5C | 済み（M6f-5C）: host の公式の拡張の入口（scene3d()。<scene-3d> の定義と Scene3D のサービス。標準の要素から外した） | Scene3DControllerTest
 host.DocumentTransform | host | M6f-5B | 済み（M6f-5B）: host の解析の前の変換（view.load(source, transform) だけが掛ける。公式の Markdown は markdown()〈起動用の橋 EnginePlatform#markdownToHtml〉。通常の load・innerHTML は Markdown・<include>・独自の空要素・属性の別名を解かない。失敗したら今の文書を保つ） | DocumentTransformTest
 host.View#frame | host | M6f-4A | 済み（M6f-4A）: host の view.frame(nowMs, force)（論理の側の stepLogic と確定したフレームの render を続けて行う簡易の入口。分離した駆動と同じ経路） | FrameSnapshotTest

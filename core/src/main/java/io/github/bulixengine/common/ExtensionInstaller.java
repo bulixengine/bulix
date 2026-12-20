@@ -19,6 +19,7 @@ import io.github.bulixengine.extension.ElementTemplate;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.extension.ExtensionContext;
 import io.github.bulixengine.extension.ExtensionResources;
+import io.github.bulixengine.extension.HostFont;
 import io.github.bulixengine.extension.ExtensionServices;
 import io.github.bulixengine.extension.ExtensionStyles;
 import io.github.bulixengine.extension.ImageReference;
@@ -34,6 +35,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * 拡張（{@link Extension}）を明示して入れる（計画書 PUBLIC_API_DESIGN の M6f-5A）: 拡張の {@code install} を入れる順に 1 回ずつ呼び、登録を
@@ -60,13 +62,15 @@ public final class ExtensionInstaller {
      * （{@link ViewExtensions}）。
      */
     public record Installed(HostVocabulary vocabulary, List<Extension> installed, Map<Class<?>, Object> services,
-                            Map<String, ImageSource> images, ExtensionRenderers renderers) implements ViewExtensions {
-        public static final Installed NONE = new Installed(HostVocabulary.EMPTY, List.of(), Map.of(), Map.of(), new ExtensionRenderers());
+                            Map<String, ImageSource> images, ExtensionRenderers renderers,
+                            List<Function<String, ? extends HostFont>> fonts) implements ViewExtensions {
+        public static final Installed NONE = new Installed(HostVocabulary.EMPTY, List.of(), Map.of(), Map.of(), new ExtensionRenderers(), List.of());
 
         public Installed {
             installed = List.copyOf(installed);
             services = Map.copyOf(services);
             images = Map.copyOf(images);
+            fonts = List.copyOf(fonts);
         }
 
         /**
@@ -90,7 +94,7 @@ public final class ExtensionInstaller {
     /** {@code extensions} を入れる順に入れ、ホストの語彙 {@code base} に重ねる。重なりや拡張の例外ならそのまま投げる（何も残さない）。 */
     public static Installed install(List<Extension> extensions, HostVocabulary base) {
         Objects.requireNonNull(base, "base");
-        if (extensions.isEmpty()) return new Installed(base, List.of(), Map.of(), Map.of(), new ExtensionRenderers());
+        if (extensions.isEmpty()) return new Installed(base, List.of(), Map.of(), Map.of(), new ExtensionRenderers(), List.of());
         Staging st = new Staging(base);
         for (Extension e : extensions) {
             Context ctx = new Context(st, Objects.requireNonNull(e, "extension"));
@@ -103,7 +107,7 @@ public final class ExtensionInstaller {
                 if (!s.registered) throw new IllegalStateException(ctx.name + " が define(\"" + s.tag + "\") を register() していない");
             }
         }
-        return new Installed(st.build(), extensions, st.services, st.images, st.renderers);
+        return new Installed(st.build(), extensions, st.services, st.images, st.renderers, st.fonts);
     }
 
     /** 拡張の名前（重なりの知らせ）。 */
@@ -124,6 +128,8 @@ public final class ExtensionInstaller {
         final Map<Class<?>, String> serviceOrigins = new LinkedHashMap<>();
         final Map<String, ImageSource> images = new LinkedHashMap<>();
         final Map<String, String> imageOrigins = new LinkedHashMap<>();
+        /** 字形をホストが描く書体の口（入れた順。M6f-7F）。 */
+        final List<Function<String, ? extends HostFont>> fonts = new ArrayList<>();
         final StringBuilder sheets = new StringBuilder();
         /** このビューの描き手の版（M6f-5C）。 */
         final ExtensionRenderers renderers = new ExtensionRenderers();
@@ -188,6 +194,12 @@ public final class ExtensionInstaller {
             if (prior != null) throw conflict("スキーム " + s, prior, name);
             st.images.put(s, source);
             st.imageOrigins.put(s, name);
+        }
+
+        @Override
+        public void fonts(Function<String, ? extends HostFont> byFamily) {
+            live();
+            st.fonts.add(Objects.requireNonNull(byFamily, "byFamily"));
         }
 
         @Override

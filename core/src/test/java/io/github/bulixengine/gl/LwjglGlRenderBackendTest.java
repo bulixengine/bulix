@@ -929,58 +929,40 @@ class LwjglGlRenderBackendTest {
     }
 
     /**
-     * ホストのテクスチャ（{@code HostTextures} の口が返す参照）を複製・読み戻しなしでそのまま貼る。範囲（uv）と上下反転も効く
-     * （M9-3B ② で文書の {@code src} に GPU の番号を書く {@code texture:} の形を消した。参照はホストの口だけが渡す）。
+     * ホストのテクスチャ（拡張の描き手の {@code HostDrawing.texture}）を複製・読み戻しなしでそのまま貼る。行が下から上へ並ぶ（GL の描画先へ
+     * 描いた）テクスチャは上下を返す（M6f-7F。以前は内部の {@code HostTextures} の口が範囲と向きの参照を渡した）。
      */
     @Test
-    void externalTextureIsBoundDirectlyWithUvRegionAndFlip() {
+    void externalTextureIsBoundDirectlyAndBottomUpIsFlipped() throws Exception {
         requireGl();
-        try (GpuRenderBackend g = GpuBackends.gl(40, 40, 1f)) {
-            int tex = makeTexture4x4();
-            try {
-                TextureRef[] refs = {new TextureRef(tex, 4, 4), new TextureRef(tex, 4, 4, 0.5f, 0f, 1f, 0.5f, false),
-                        new TextureRef(tex, 4, 4, 0f, 0f, 1f, 1f, true), new TextureRef(tex, 4, 4, 0f, 0.5f, 1f, 1f, true)};
-                String[] srcs = {"plain", "uv", "flip", "uv+flip"};
-                for (int k = 0; k < srcs.length; k++) {
-                    TextureRef ref = refs[k];
-                    g.resources().hostTextures((item, w, h) -> ref);
-                    String body = "<img src=\"" + srcs[k] + ".png\" style=\"display:block;width:40px;height:40px\">";
-                    SoftwareRendering.renderHtml(page(body), 40, 40, T0, g);
-                    Pixmap p = g.pixmap();
-                    assertTrue(g.gpuImageCount() > 0, "GPU が外部テクスチャを描いていない: " + srcs[k]);
-                    for (int j = 0; j < 4; j++) {
-                        for (int i = 0; i < 4; i++) {
-                            int px = i * 10 + 5, py = j * 10 + 5;
-                            switch (k) {
-                                case 0 -> assertTexel(p, px, py, i, j, "plain");
-                                case 1 -> assertTexel(p, px, py, 2 + i / 2, j / 2, "uv"); // 右上の 2×2 を 40×40 へ
-                                case 2 -> assertTexel(p, px, py, i, 3 - j, "flip");
-                                default -> assertTexel(p, px, py, i, 1 - j / 2, "uv+flip"); // 見た目の下半分（行 2,3）→ 行 1,0
+        for (boolean bottomUp : new boolean[]{false, true}) {
+            try (GpuRenderBackend g = GpuBackends.gl(40, 40, 1f)) {
+                int tex = makeTexture4x4(); // 描画器の文脈で作る（ホストは共有の文脈で作ったテクスチャを渡す）
+                try {
+                    var renderers = new io.github.bulixengine.common.ExtensionRenderers();
+                    var painter = io.github.bulixengine.common.ExtensionRenderersAccess.painter(renderers, a -> io.github.bulixengine.extension.IntrinsicSize.of(40, 40),
+                            slot -> io.github.bulixengine.extension.HostDrawing.texture(tex, 4, 4, 0L, bottomUp));
+                    var ctx = new io.github.bulixengine.core.EngineContext();
+                    ctx.updateHost(h -> h.withVocabulary(h.vocabulary().withElement("x-tex",
+                            io.github.bulixengine.core.dom.element.ElementDefinition.host("x-tex", painter))));
+                    io.github.bulixengine.core.EngineContext.callWith(ctx, () -> {
+                        try (var view = new io.github.bulixengine.common.StandaloneHost("<body style='margin:0'><x-tex style='display:block'></x-tex></body>",
+                                40, 40, io.github.bulixengine.core.text.model.FontResolver.FALLBACK)) {
+                            view.frame(T0, g, true);
+                            Pixmap p = g.pixmap();
+                            for (int j = 0; j < 4; j++) {
+                                for (int i = 0; i < 4; i++) {
+                                    assertTexel(p, i * 10 + 5, j * 10 + 5, i, bottomUp ? 3 - j : j, bottomUp ? "bottomUp" : "plain");
+                                }
                             }
+                            assertEquals(0L, g.readbackCount(), "外部テクスチャの描画で読み戻しが起きた");
                         }
-                    }
+                        return null;
+                    });
+                } finally {
+                    org.lwjgl.opengl.GL11.glDeleteTextures(tex);
                 }
-                assertEquals(0L, g.readbackCount(), "外部テクスチャの描画で読み戻しが起きた");
-            } finally {
-                org.lwjgl.opengl.GL11.glDeleteTextures(tex);
             }
-        }
-    }
-
-    /** ホストの口が返す不正な参照（ハンドル 0・範囲外）は描かず、他の描画を壊さない。 */
-    @Test
-    void invalidTextureReferencesAreIgnored() {
-        requireGl();
-        String body = "<div style='width:20px;height:20px;background:#f00'></div>"
-                + "<img src=\"zero.png\" style=\"display:block;width:20px;height:20px\">"
-                + "<img src=\"wide.png\" style=\"display:block;width:20px;height:20px\">";
-        try (GpuRenderBackend g = GpuBackends.gl(40, 80, 1f)) {
-            g.resources().hostTextures((item, w, h) -> "zero.png".equals(item.text()) ? new TextureRef(0, 4, 4)
-                    : new TextureRef(5, 4, 4, 0f, 0f, 3f, 1f, false));
-            SoftwareRendering.renderHtml(page(body), 40, 80, T0, g);
-            assertEquals(0xFFFF0000, g.pixmap().getStraight(5, 5));
-            assertEquals(0, g.pixmap().getStraight(5, 30) >>> 24);
-            assertEquals(0, g.pixmap().getStraight(5, 50) >>> 24);
         }
     }
 

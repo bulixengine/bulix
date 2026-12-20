@@ -42,7 +42,10 @@ public final class ExcludedNodes {
 
     /** 項目 {@code it} の持ち主の節の番号（節の鍵から。文字列の鍵なら親の節の鍵から。分からなければ 0）。 */
     static int ownerOf(PaintItem it) {
-        return io.github.bulixengine.core.paint.model.HostContent.ownerOf(it);
+        long k = it.key();
+        if (k == 0L || (k & io.github.bulixengine.core.paint.model.PaintKeys.STRING_KEY_BIT) != 0L) k = it.parentKey();
+        return k == 0L || (k & io.github.bulixengine.core.paint.model.PaintKeys.STRING_KEY_BIT) != 0L ? 0
+                : io.github.bulixengine.core.paint.model.PaintKeys.nodeHandleOf(k);
     }
 
     @Override

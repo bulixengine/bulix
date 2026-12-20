@@ -75,9 +75,11 @@ final class ViewSetup {
      * 許すなら取得つき。動画の復号はエンジンの口）。既定はクラスパス・{@code data:}・基準のディレクトリの下のファイル・HTTP だけを読むので、
      * 登録の無いスキームの URL はどこにも届かない（{@code LocalFiles#hasForeignScheme}）。
      */
-    static ImageProvider images(EnginePlatform.ViewSpec s, VideoDecoder videoDecoder, ExtensionInstaller.Installed extensions) {
+    static ImageProvider images(EnginePlatform.ViewSpec s, VideoDecoder videoDecoder, ExtensionInstaller.Installed extensions,
+                                ImageProvider hosted) {
         java.nio.file.Path local = s.localImages();
-        ImageProvider base = s.webImages()
+        ImageProvider base = hosted != null ? hosted // MOD の画像の読み方（HTTP・動画・キャンバス。7G で消す）
+                : s.webImages()
                 ? (local == null ? ImageProvider.web() : ImageProvider.web(local)).videoSource(VideoDecoderBridge.adapt(videoDecoder))
                 : (local == null ? ImageProvider.standard() : ImageProvider.standard(local));
         ImageSource view = s.images();
@@ -110,6 +112,16 @@ final class ViewSetup {
         else if (p instanceof OverrideImages o) o.close();
     }
 
+    /** 訳文 {@code text} の書式へ {@code args} を入れる（書式が合わなければ訳文のまま）。 */
+    static String formatI18n(String text, Object[] args) {
+        if (text == null || args == null || args.length == 0 || text.indexOf('%') < 0) return text;
+        try {
+            return String.format(java.util.Locale.ROOT, text, args);
+        } catch (java.util.IllegalFormatException e) {
+            return text;
+        }
+    }
+
     /**
      * ビューの差し込み口（M6a-0・M6f-2）: ホストの既定 {@code base}（global）に、ビューの翻訳・資源と {@code @font-face} の登録簿・規則の受け手・
      * 読み手、エンジンの作業スレッドの池を足す。global は書き換えない。読み手はホストのものが無ければ {@code data:} の URL だけ（ファイルと
@@ -119,7 +131,12 @@ final class ViewSetup {
         var h = base.withWebFonts(registry).withWorkers(workers);
         if (h.fontFaceRules() == null) h = h.withFontFaceRules(css -> io.github.bulixengine.core.text.font.FontFaceRules.extractAndRegister(css, null));
         if (h.fontReader() == null) h = h.withFontReader(io.github.bulixengine.core.text.font.FontSources.dataUrls());
-        if (s.i18n() != null) h = h.withI18nResolver(s.i18n());
+        if (s.i18n() != null) {
+            // 引数つきの翻訳（{@code {{i18n:key, arg…}}}）も同じ解決で訳し、訳文の書式（{@code %s}・{@code %1$s}）へ引数を入れる（M6f-7F。
+            // 以前は MOD がプロセスに 1 つの文脈の欄へ書式を差し込んでいた）
+            var resolver = s.i18n();
+            h = h.withI18nResolver(resolver).withI18nFormatter((key, args) -> formatI18n(resolver.apply(key), args));
+        }
         if (s.resources() != null) {
             var fromHost = s.resources();
             var fallback = base.resourceTextResolver() != null ? base.resourceTextResolver() : DocumentLoader.DEFAULT_RESOURCE_TEXT_RESOLVER;
@@ -137,7 +154,7 @@ final class ViewSetup {
      * の上に作る。作った実装を {@code gpuProvider[0]} に覚え、作り直すときも同じ実装を使う。
      */
     static BackendFactory backends(EnginePlatform.ViewSpec s, FontResolver fonts, ImageProvider images, GpuBackendProvider[] gpuProvider,
-                                   EngineDevices devices, HostedViews.Hooks hosted) {
+                                   EngineDevices devices) {
         int clear = s.clearColor();
         return switch (s.target()) {
             case SOFTWARE -> (cw, ch, r) -> new SoftwareRenderBackend(cw, ch, r).clearColor(clear).fonts(fonts).images(images);
@@ -155,24 +172,22 @@ final class ViewSetup {
                 if (host != null) {
                     yield (cw, ch, r) -> {
                         if (gpuProvider[0] == null) gpuProvider[0] = GpuBackends.providerFor(host.api());
-                        return gpu(GpuBackends.open(gpuProvider[0], cw, ch, r, host, null), fonts, images, hosted);
+                        return gpu(GpuBackends.open(gpuProvider[0], cw, ch, r, host, null), fonts, images);
                     };
                 }
                 yield (cw, ch, r) -> {
                     GpuBackends.Opened d = devices.device(chosen); // 最初の GPU のビューが開き、後のビューは同じ装置を使う
                     gpuProvider[0] = d.provider();
-                    return gpu(GpuBackends.open(d.provider(), cw, ch, r, null, d.context()), fonts, images, hosted);
+                    return gpu(GpuBackends.open(d.provider(), cw, ch, r, null, d.context()), fonts, images);
                 };
             }
         };
     }
 
-    /** 装置の実装の面に載せたエンジンの描画器へ、ビューの書体と画像の読み方（MOD のビューはホストが描く中身も。7D で消す）を渡す。 */
-    private static RenderBackend gpu(io.github.bulixengine.core.paint.gpu.GpuRenderBackend b, FontResolver fonts, ImageProvider images,
-                                     HostedViews.Hooks hosted) {
+    /** 装置の実装の面に載せたエンジンの描画器へ、ビューの書体と画像の読み方を渡す。 */
+    private static RenderBackend gpu(io.github.bulixengine.core.paint.gpu.GpuRenderBackend b, FontResolver fonts, ImageProvider images) {
         b.fonts(fonts);
         b.resources().images(images);
-        if (hosted != null && hosted.hostTextures() != null) b.resources().hostTextures(hosted.hostTextures());
         return b;
     }
 

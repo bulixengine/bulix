@@ -25,14 +25,12 @@ import io.github.bulixengine.core.paint.model.ScissorSet;
 import io.github.bulixengine.core.paint.model.PaintItem;
 import io.github.bulixengine.core.paint.model.Corners;
 import io.github.bulixengine.core.paint.model.ElementType;
-import io.github.bulixengine.core.paint.model.HostContent;
 import io.github.bulixengine.core.paint.model.RoundedBorderSpec;
 import io.github.bulixengine.core.paint.model.ShaderGradient;
 import io.github.bulixengine.core.paint.model.TextBlock;
 import io.github.bulixengine.core.paint.model.TextProps;
 import io.github.bulixengine.core.paint.port.GpuSink;
 import io.github.bulixengine.core.paint.port.LayerStore;
-import io.github.bulixengine.core.paint.resource.HostTextures;
 import io.github.bulixengine.core.paint.resource.PaintResources;
 import io.github.bulixengine.core.raster.Matrix2D;
 import io.github.bulixengine.core.raster.Pixmap;
@@ -164,17 +162,14 @@ public final class SceneRasterizer {
     public void invalidate() { frameDamage.reset(); }
 
     /** 描く前の準備（シーンの違いと走査器のシーンの外の変化。{@link FrameDamage#prepare}）。描くなら返した値を {@link #paint} / {@link #paintOver} へ。 */
-    public PreparedFrame prepare(RenderFrame f) { return frameDamage.prepare(f, clearColor, walker::changesOutsideScene, hostFilter()); }
-
-    /** ホストが描く中身を聞く相手（ホストが無ければ {@code Filter.NONE}。同じ相手は同じ実体で、組んだ列の使い回しの鍵になる）。 */
-    private HostContent.Filter hostFilter() { return resources.hostTextures() == HostTextures.NONE ? HostContent.Filter.NONE : resources.hostTextures(); }
+    public PreparedFrame prepare(RenderFrame f) { return frameDamage.prepare(f, clearColor, walker::changesOutsideScene); }
 
     /**
      * 準備したフレームを CPU の画素だけで描く。シーンがあれば、前のフレームとの違いと走査器が決めた範囲だけを 64×64 タイルで塗り直し、
      * 塗りをその外接矩形に収める。初回・塗りの色が変わったフレーム・シーンの無いフレームは全面。
      */
     public void paint(PreparedFrame p) {
-        PreparedFrame q = frameDamage.take(p, clearColor, hostFilter()); // 最後に準備した値でなければ組み直して全面
+        PreparedFrame q = frameDamage.take(p, clearColor); // 最後に準備した値でなければ組み直して全面
         if (q.frame().isEmpty()) { // 描くものが無い: 塗りの色だけ
             raster.clearAll(clearColor);
             frameDamage.reset();
@@ -189,7 +184,7 @@ public final class SceneRasterizer {
      * 走査も CPU の塗りも範囲に収める。範囲が空なら何も開かず描かない。描くものが無いフレームは全面で開く（塗りの色だけ）。
      */
     public void paintOver(PreparedFrame p, GpuSink gpu, OverTarget target) {
-        PreparedFrame q = frameDamage.take(p, clearColor, hostFilter());
+        PreparedFrame q = frameDamage.take(p, clearColor);
         if (q.frame().isEmpty()) {
             frameDamage.reset();
             target.open(null);
@@ -570,7 +565,7 @@ public final class SceneRasterizer {
             return;
         }
         itemRaster.drawBackground(el, anim, rx, ry, res, clip, opacity);
-        if (itemRaster.drawHostTexture(el, rx, ry, res, clip, opacity)) return; // ホストが描いた中身（HostTextures）
+        if (itemRaster.drawHostText(el, rx, ry, res, clip, opacity)) return; // 字形をホストが描く書体の文字（HostTextFace。M6f-7F）
         // 部品の図形（項目の箱に相対の矩形・線分。描画器は部品の種類を知らない。M9-3C ②）
         if (el.figure() != null) itemRaster.drawFigure(el, anim, rx, ry, res, clip, opacity);
 

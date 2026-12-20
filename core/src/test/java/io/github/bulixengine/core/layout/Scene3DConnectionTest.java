@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.layout;
 
 import io.github.bulixengine.core.paint.model.ItemContent;
-import io.github.bulixengine.core.paint.model.HostSceneContent;
 import io.github.bulixengine.core.paint.model.WorldContent;
 import io.github.bulixengine.common.TestItems;
 import io.github.bulixengine.core.dom.node.ElementRegistry;
@@ -118,9 +117,7 @@ class Scene3DConnectionTest {
         TestItem s = McTestHostElements.call(() -> scene(render("<div><mc-scene data-blocks='0,0,0:stone' slice-y='2'></mc-scene></div>")));
         assertNotNull(s);
         assertFalse(s.content() instanceof WorldContent, "ホストの場面はコアの世界を持たない");
-        HostSceneContent host = assertInstanceOf(HostSceneContent.class, s.content(), "ホストの場面は属性の写しを持つ（意味はホストが読む）");
-        assertEquals("0,0,0:stone", host.attribute("data-blocks"));
-        assertEquals("2", host.attribute("slice-y"), "属性の名前を写し直さない（data-slice-y への読み替えは MOD）");
+        assertNull(s.content(), "固有の大きさだけの要素は中身を持たない（描き手を持つ要素だけが描き手と属性の写しを持つ。M6f-7F）");
     }
 
     @Test
