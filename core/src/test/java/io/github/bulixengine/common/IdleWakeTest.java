@@ -105,6 +105,38 @@ class IdleWakeTest {
         aTimerWakesAtItsDeadlineNotBeforeAndRunsOnce(true);
     }
 
+    /** 単体の窓（StandaloneViewer・デモ）でも、文書の公開の Window のタイマーがビューの時計で動く（ブロックの見本で見つけた）。 */
+    @Test
+    void theDocumentWindowTimersWorkWithoutAnEngineSurface() {
+        Host x = host(false, IDLE);
+        StandaloneHost h = x.h();
+        Clock.Manual clock = new Clock.Manual();
+        AtomicInteger fired = new AtomicInteger();
+        List<Throwable> errors = new ArrayList<>();
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(120, 80)) {
+            h.clock(clock);
+            long t = calm(x, be, 1000);
+            h.post(() -> {
+                try {
+                    int id = h.document().getDefaultView().setInterval(fired::incrementAndGet, 100);
+                    h.document().getDefaultView().setTimeout(() -> h.document().getDefaultView().clearInterval(id), 250);
+                } catch (RuntimeException e) {
+                    errors.add(e);
+                }
+            });
+            settle(x);
+            assertEquals(List.of(), errors);
+            for (int i = 0; i < 5; i++) {
+                clock.advanceMillis(100);
+                h.frame(t += 16, be, false);
+                settle(x);
+            }
+            assertEquals(2, fired.get(), "100 ms ごとに 2 回動き、250 ms で止まる");
+        } finally {
+            h.close();
+        }
+    }
+
     private static void aTimerWakesAtItsDeadlineNotBeforeAndRunsOnce(boolean worker) {
         Host x = host(worker, IDLE);
         StandaloneHost h = x.h();

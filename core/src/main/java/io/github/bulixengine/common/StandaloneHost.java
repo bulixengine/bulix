@@ -66,6 +66,8 @@ public final class StandaloneHost implements AutoCloseable {
 
         @Override
         public void documentAttached(Document document) {
+            // 文書の Window のタイマーをこのビューの登録簿へ（公開の View は onDocument で自分の口に差し替える）
+            if (document.root instanceof io.github.bulixengine.core.dom.node.HtmlDocument d) d.window().attach(new WindowTimers(ui.timers()));
             onDocument.accept(document);
             if (hosted != null) hosted.documentAttached(document);
         }

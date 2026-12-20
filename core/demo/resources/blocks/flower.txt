@@ -1,0 +1,9 @@
+# 花びら
+repeat 12
+pen
+repeat 4
+move 60
+right 90
+end
+right 30
+end

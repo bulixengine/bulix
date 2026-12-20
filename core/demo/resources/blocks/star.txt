@@ -1,0 +1,6 @@
+# 星
+pen
+repeat 5
+move 120
+right 144
+end
