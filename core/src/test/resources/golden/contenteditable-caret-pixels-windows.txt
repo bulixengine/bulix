@@ -1,0 +1,7 @@
+# fonts 5556652e-538
+empty/blink_on	334a93c
+empty/blink_off	2935b6b6
+text/caret_mid	30a9cff7
+text/after_enter	89b1ac33
+text/ime_preedit	f1c89d97
+selection/across_nodes	c43d4531
