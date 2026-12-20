@@ -140,6 +140,14 @@ public interface HTMLElement extends Element {
     /** 継承を含めて編集できる状態か（{@code isContentEditable}）。 */
     boolean isContentEditable();
 
+    // ---- ドラッグ可能性（HTML §6.11.4。M6f-3F） ----
+
+    /** ドラッグできるか（{@code draggable}。既定で {@code img} と {@code href} を持つ {@code a} は真）。 */
+    boolean isDraggable();
+
+    /** {@code draggable} 属性を {@code "true"} または {@code "false"} に設定する。 */
+    void setDraggable(boolean draggable);
+
     /** 描画に沿った文字列（{@code innerText}）。描かれていなければ {@code textContent}。 */
     String getInnerText();
 

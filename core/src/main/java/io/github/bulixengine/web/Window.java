@@ -1,5 +1,6 @@
 package io.github.bulixengine.web;
 
+import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -105,4 +106,28 @@ public interface Window extends EventTarget {
 
     /** {@code new CSSStyleSheet()}（空の構築されたシート。{@link Document#setAdoptedStyleSheets} で採用する）。 */
     CSSStyleSheet newCSSStyleSheet();
+
+    /** {@code new DataTransfer()}（読み書き可能で空の {@link DataTransfer}。M6f-3F）。 */
+    DataTransfer newDataTransfer();
+
+    /** {@code new DragEvent(type)}。 */
+    DragEvent newDragEvent(String type);
+
+    /** {@code new DragEvent(type, eventInitDict)}。 */
+    DragEvent newDragEvent(String type, DragEventInit eventInitDict);
+
+    /** {@code new Blob()}（空の {@link Blob}）。 */
+    Blob newBlob();
+
+    /** {@code new Blob(blobParts)}。 */
+    Blob newBlob(List<Object> blobParts);
+
+    /** {@code new Blob(blobParts, options)}。 */
+    Blob newBlob(List<Object> blobParts, BlobPropertyBag options);
+
+    /** {@code new File(fileBits, fileName)}。 */
+    File newFile(List<Object> fileBits, String fileName);
+
+    /** {@code new File(fileBits, fileName, options)}。 */
+    File newFile(List<Object> fileBits, String fileName, FilePropertyBag options);
 }

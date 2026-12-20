@@ -88,6 +88,56 @@ public final class TextEditController {
         return histories.computeIfAbsent(target, t -> new EditHistory());
     }
 
+    EditHistory historyOf(HtmlNode target) {
+        return history(target);
+    }
+
+    /** 入力欄の {@code index} へ文字列を挿入する（{@code beforeinput} → 履歴 → 値 → {@code input}。M6f-3F）。 */
+    boolean insertAt(HtmlNode field, int index, String text, String inputType) {
+        if (!isTextField(field) || text == null || text.isEmpty()) return false;
+        if (field.hasAttribute("readonly") || field.hasAttribute("disabled")) return false;
+        String prevVal = valueOf(field);
+        TextEditing.State st = state(field);
+        int prevAnchor = st.anchor, prevCaret = st.caret;
+        int at = Math.max(0, Math.min(index, prevVal.length()));
+        String inserted = field.is(ElementRole.TEXTAREA) ? text.replace("\r\n", "\n").replace('\r', '\n')
+                : text.replace("\r\n", " ").replace('\r', ' ').replace('\n', ' ');
+        String next = prevVal.substring(0, at) + inserted + prevVal.substring(at);
+        if (!replaceValue(field, next, inserted, inputType)) return false;
+        history(field).recordBefore(new EditHistory.ValueEntry(prevVal, prevAnchor, prevCaret));
+        int len = valueOf(field).length();
+        int end = Math.min(at + inserted.length(), len);
+        st.anchor = end;
+        st.caret = end;
+        afterMutation(field);
+        return true;
+    }
+
+    /** 入力欄の {@code start..end} を削除する（{@code beforeinput} → 履歴 → 値 → {@code input}。M6f-3F）。 */
+    boolean deleteRange(HtmlNode field, int start, int end, String inputType) {
+        if (!isTextField(field)) return false;
+        if (field.hasAttribute("readonly") || field.hasAttribute("disabled")) return false;
+        String prevVal = valueOf(field);
+        int s = Math.max(0, Math.min(Math.min(start, end), prevVal.length()));
+        int e = Math.max(0, Math.min(Math.max(start, end), prevVal.length()));
+        if (s == e) return false;
+        TextEditing.State st = state(field);
+        int prevAnchor = st.anchor, prevCaret = st.caret;
+        String next = prevVal.substring(0, s) + prevVal.substring(e);
+        if (!replaceValue(field, next, null, inputType)) return false;
+        history(field).recordBefore(new EditHistory.ValueEntry(prevVal, prevAnchor, prevCaret));
+        int caret = Math.min(s, valueOf(field).length());
+        st.anchor = caret;
+        st.caret = caret;
+        afterMutation(field);
+        return true;
+    }
+
+    /** contenteditable の変更後に点滅・版を更新する。 */
+    void notifyMutation(HtmlNode target) {
+        afterMutation(target);
+    }
+
     private DomMutations.Composition composition(HtmlNode host) {
         return compositions.computeIfAbsent(host, h -> new DomMutations.Composition());
     }

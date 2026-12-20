@@ -40,6 +40,8 @@ public final class InputRouter {
     private final ScrollInput scrolling;
     /** {@code title} のツールチップ（M6f-3D）。 */
     private final Tooltips tooltips;
+    /** ビュー内のドラッグ＆ドロップ（HTML §6.11。M6f-3F）。 */
+    private final DragController drag;
 
     private double pointerX = -1, pointerY = -1;
     /** 前に {@link #hoverAfterScroll} が見たスクロールの版。 */
@@ -81,6 +83,12 @@ public final class InputRouter {
         this.focus = input.focus();
         this.scrolling = input.scrolling();
         this.tooltips = new Tooltips(view, () -> redraw = true);
+        this.drag = new DragController(view, input, edit, focus, () -> redraw = true);
+    }
+
+    /** 進行中のドラッグ＆ドロップの状態（{@link InputFacts} 用。M6f-3F）。 */
+    DragController.Snapshot dragSnapshot() {
+        return drag.snapshot();
     }
 
     /** 出ているツールチップ（文字と位置。出ていなければ null。M6f-3D）。 */
@@ -150,6 +158,7 @@ public final class InputRouter {
         select.close();
         view.smoothScrolls().clear();
         edit.clear();
+        drag.clear();
         swallowRelease = false;
         orbitWorld = null;
         redraw = true;
@@ -186,6 +195,10 @@ public final class InputRouter {
                 return;
             }
         }
+        if (leftDown && drag.onMove(x, y)) { // HTML5 ドラッグ中はホバー・マウス移動・テキスト選択を抑止（M6f-3F）
+            consumed();
+            return;
+        }
         if (!input.hover(x, y).isEmpty() || heldConsumed) consumed(); // 描いた所の上か、UI で押した押下のドラッグ
         tooltips.pointerAt(view.interactionState().hoveredNode(), x, y);
         if (!leftDown) return;
@@ -220,6 +233,11 @@ public final class InputRouter {
      */
     public void mouseLeave() {
         tooltips.leave();
+        if (drag.isActive()) {
+            drag.onMouseLeave();
+            pointerX = pointerY = -1;
+            return;
+        }
         if (pointerX >= 0 && pointerY >= 0) input.hover(pointerX, pointerY, null);
         else view.edits().hover("");
         pointerX = pointerY = -1;
@@ -247,10 +265,19 @@ public final class InputRouter {
             leftDown = false;
             orbitWorld = null;
             edit.release();
-            if (!takeSwallowedRelease()) input.release(pointerX, pointerY, 0, true, linkSink);
+            boolean dropped = drag.onLeftRelease(pointerX, pointerY);
+            if (!takeSwallowedRelease() && !dropped) input.release(pointerX, pointerY, 0, true, linkSink);
+            else if (dropped) {
+                view.edits().press("");
+                inputStateClearPressed();
+            }
             held = null;
             heldConsumed = false;
         }
+    }
+
+    private void inputStateClearPressed() {
+        view.inputState().pressedHit = null;
     }
 
     /** 押下 {@code pressed} を握る（文書の描いた所の上なら使った押下）。 */
@@ -275,7 +302,12 @@ public final class InputRouter {
         hold(pressed);
         HtmlNode focusable = focus.press(pressed != null ? pressed.pressedNode() : null);
         edit.release();
-        if (focusable != null && TextEditController.isEditableTarget(focusable)) {
+        boolean isScrollbar = pressed != null && pressed.hit() != null && pressed.hit().isScrollbar();
+        DragController.ArmResult arm = (isScrollbar || orbitWorld != null)
+                ? DragController.ArmResult.NONE
+                : drag.onLeftPress(pressed != null ? pressed.pressedNode() : null, focusable, pointerX, pointerY);
+        if (arm != DragController.ArmResult.DEFERRED_SELECTION
+                && focusable != null && TextEditController.isEditableTarget(focusable)) {
             edit.press(focusable, pointerX, pointerY); // キャレット・単語・行の選択
             redraw = true;
         } else if (focusable != null && focusable.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) && select.open(focusable)) {
@@ -363,6 +395,10 @@ public final class InputRouter {
     /** {@link #keyDown(int, int)} の DOM の {@code key}・{@code code} を渡す形（null ならキーコードから。公開の {@code View#input}）。 */
     public void keyDown(int key, int mods, String domKey, String domCode, boolean repeat) {
         tooltips.dismiss();
+        if (drag.onKeyDown(key, mods)) { // ドラッグ中の Escape はキャンセル（M6f-3F）
+            keyUsed(key);
+            return;
+        }
         if (focus.key(key, mods, true)) { // 捕捉している受け手が先（Esc は捕捉を放す）
             keyUsed(key);
             return;
@@ -446,6 +482,7 @@ public final class InputRouter {
     }
 
     public void keyUp(int key, int mods, String domKey, String domCode) {
+        drag.onKeyUp(key, mods);
         boolean pressUsed = consumedKeys.remove(key);
         if (focus.key(key, mods, false)) {
             consumed();
@@ -572,5 +609,6 @@ public final class InputRouter {
         select.overlay(out);
         if (inspector) ElementInspector.overlay(out, inspected(), viewW, viewH);
         tooltips.overlay(out, viewW, viewH);
+        drag.overlay(out);
     }
 }

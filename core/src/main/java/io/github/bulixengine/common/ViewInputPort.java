@@ -4,6 +4,7 @@ import io.github.bulixengine.platform.window.KeyCodes;
 import io.github.bulixengine.core.dom.node.ChangeKind;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.EngineContext;
+import io.github.bulixengine.host.DragState;
 import io.github.bulixengine.host.EditState;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.FocusInfo;
@@ -116,6 +117,15 @@ final class ViewInputPort implements ViewInput, Invalidation {
         float[] c = f.caret();
         return Optional.of(new EditState(handle(f, f.focused(), f.focusedNumber()), f.selectionStart(), f.selectionEnd(), f.backward(),
                 f.composition(), f.compositionCursor(), new DOMRect(c[0], c[1], c[2], c[3]), f.textBefore(), f.textAfter()));
+    }
+
+    @Override
+    public Optional<DragState> drag() {
+        InputFacts f = facts();
+        if (f == null || !f.dragging()) return Optional.empty();
+        ElementHandle src = f.dragSource() != null && f.dragSourceNumber() != 0
+                ? handle(f, f.dragSource(), f.dragSourceNumber()) : null;
+        return Optional.of(new DragState(src, f.dragTypes(), f.dropEffect(), f.effectAllowed(), f.dragCursor()));
     }
 
     @Override

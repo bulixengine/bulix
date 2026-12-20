@@ -54,6 +54,21 @@ final class DomDelete {
         return true;
     }
 
+    /** ドラッグ移動による元範囲の削除（{@code beforeinput("deleteByDrag")} → 履歴 → DOM → {@code input}。M6f-3F）。 */
+    static boolean deleteByDrag(HtmlNode host, EditHistory history, DomPoint s, DomPoint e) {
+        if (!(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
+        HtmlSelection sel = DomMutations.ensureSelection(host, doc);
+        if (DomSelectionNav.compare(s, e) == 0) return false;
+        if (!DomMutations.fireBeforeInput(host, sel, "deleteByDrag", null, false, DomMutations.targetRange(host, s, e))) {
+            return false;
+        }
+        history.recordBefore(EditHistory.DomEntry.capture(host, sel));
+        DomPoint caret = deleteSpan(host, doc, s, e);
+        sel.collapse(caret.node(), caret.offset());
+        DomMutations.fireInput(host, sel, "deleteByDrag", null, false);
+        return true;
+    }
+
     private static boolean deleteSingle(HtmlNode host, EditHistory history, boolean back, String inputType) {
         if (!(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
         HtmlSelection sel = DomMutations.ensureSelection(host, doc);

@@ -338,6 +338,10 @@ public final class EngineView implements AutoCloseable {
         imagesArrived();
     }
 
+    ImageProvider images() {
+        return images;
+    }
+
     /**
      * 画像の取得と復号が済んだ（M3f-8・決定 BZ）: 画像の要素と、背景かマスクが画像を引く要素（M9-3B）を台帳の {@link ChangeKind#REPLACED} で
      * 知らせ、箱の木がその要素の固有の大きさを引き直す（スタイルは解き直さない）。取得の済んだ回ごとに 1 度呼ぶ（文書の要素と箱の木を 1 度
