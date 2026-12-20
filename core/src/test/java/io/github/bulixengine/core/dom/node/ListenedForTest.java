@@ -38,10 +38,11 @@ class ListenedForTest {
     }
 
     @Test
-    void aForwardDeclarationIsAReceiver() {
+    void dataAttributesAreNotReceivers() {
+        // M6f-7D: 転送の宣言（data-forward）は MOD の側の受け手になった。エンジンは data-* を受け手と数えない（決定 CH）
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument(
                 "<ul data-forward='mouseenter' data-forward-action='row'><li id=b>t</li></ul>");
-        assertTrue(byId(doc, "b").isListenedFor("mouseenter"));
+        assertFalse(byId(doc, "b").isListenedFor("mouseenter"));
     }
 
     @Test
@@ -54,9 +55,12 @@ class ListenedForTest {
     }
 
     @Test
-    void valueEventsAlwaysCountBecauseControlsForwardThemImplicitly() {
+    void valueEventsNeedAReceiverLikeAnyOtherEvent() {
+        // M6f-7D: 値の部品の input・change を暗黙に転送する宣言を MOD へ移したので、受け手が無ければ数えない
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<input id=i>");
+        assertFalse(byId(doc, "i").isListenedFor("input"));
+        assertFalse(byId(doc, "i").isListenedFor("change"));
+        doc.addEventListener("input", e -> {});
         assertTrue(byId(doc, "i").isListenedFor("input"));
-        assertTrue(byId(doc, "i").isListenedFor("change"));
     }
 }

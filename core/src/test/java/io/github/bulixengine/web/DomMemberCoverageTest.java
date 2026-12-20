@@ -56,6 +56,9 @@ class DomMemberCoverageTest {
             assertFalse(d.hasAttribute("title"));
             d.setClassName("x  y");
             assertEquals("x  y", d.getAttribute("class"));
+            d.setId("renamed");
+            assertEquals("renamed", d.getId());
+            assertEquals("renamed", d.getAttribute("id"));
             assertEquals(2, d.getClassList().getLength());
 
             Element p2 = doc.getElementById("p2");

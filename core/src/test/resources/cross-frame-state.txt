@@ -148,7 +148,6 @@ common/InputFocus#lastX,lastY | NONE | 入力（ポインタの位置） | - | -
 common/InputSessionState#lastClickNode,lastClickTime,lastCommittedValues,lastEventTime,lastRangeText,lastRatio,lastSentX,lastSentY,lastSubmitTime,lastSubmittedId,lastSubmittedText,localInputCache | NONE | 入力の途中経過（ダブルクリック・ドラッグ・送信の重複の判定）と入力欄の値 | - | -
 common/SmoothScrolls#lastMs | NONE | なめらかなスクロールの時刻の歩み（動きの状態そのもの） | - | -
 common/TextEditController#lastClickAt,lastClickField,lastClickX,lastClickY | NONE | 入力（ダブルクリックの判定） | - | -
-common/UiPubSub#clientCache | NONE | アプリの状態（購読した値） | - | -
 ui/Mount#last | NONE | 描いた部分木の範囲の端（外からの削除の判定に読む。フレームの作業を飛ばすのに使わない。M6f-6A） | - | -
 web/FilePropertyBag#lastModified | NONE | File API の辞書 FilePropertyBag.lastModified（名前が last* だがフレームを持ち越さない。M6f-3F） | - | -
 

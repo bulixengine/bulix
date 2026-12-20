@@ -57,32 +57,8 @@ public final class HostedViews {
         /** 文書を結んだ（論理の側。最初のスクリプトの前）。 */
         default void documentAttached(Document document) {}
 
-        /** 文書の宣言的な束縛を部分木 {@code target} から探して結ぶ（論理の側）。 */
-        default void initializeBindings(HtmlNode target) {}
-
-        /** テンプレート変数を文書の根 {@code root} へ写す（論理の側）。 */
-        default void tickLocalVariables(HtmlNode root) {}
-
         /** 文書の状態を全て捨てた（論理の側）。 */
         default void closed() {}
-
-        /**
-         * インラインの動作名（{@code on*} 属性の文字列。スクリプトではない）を持つ要素がイベントを受けた（論理の側）。
-         *
-         * @param target    動作名を持つ要素（無ければ null）
-         * @param eventName {@code on} を付けたイベントの名前（{@code onclick} ほか）
-         * @param button    マウスのボタン（DOM の番号。マウスのイベントでなければ 0）
-         */
-        default void inlineAction(@Nullable Element target, String eventName, String action, String payload, int button) {}
-
-        /** 宣言した転送（{@code data-forward-*}）のイベントを外へ送る（論理の側）。 */
-        default void forwardDeclared(@Nullable Element target, String eventName, String action, String payload) {}
-
-        /** 要素を押した（効果音。論理の側）。 */
-        default void pressed(@Nullable Element element) {}
-
-        /** ホバー中の要素へ {@code hover} 属性を書き込むか（論理の側）。 */
-        default boolean mutateDomOnHover() { return false; }
     }
 
     /** フック {@code hooks} を 1 つのビューへ渡す拡張（{@code View.Builder#extension} に入れる）。 */
@@ -119,36 +95,6 @@ public final class HostedViews {
 
     private static EngineView core(View view) {
         return host(view).ui();
-    }
-
-    /** 状態の店（{@link UiStateStore}）が読むビューの核（7D の状態の店の口。{@code view} が null を返せば null）。 */
-    public static java.util.function.Supplier<EngineView> stateStoreView(java.util.function.Supplier<View> view) {
-        return () -> {
-            View v = view.get();
-            return v instanceof EngineSurface s && !s.isClosed() ? s.view().ui() : null;
-        };
-    }
-
-    // ---- ホストのデータの配信（7D。{@link UiPubSub} の口をビューで呼ぶ） ----
-
-    public static void requestSubscribe(UiPubSub pubSub, View view, String channel) {
-        pubSub.requestSubscribe(core(view), channel);
-    }
-
-    public static void registerDataBinding(UiPubSub pubSub, View view, String targetId, String channel, String path, String targetAttr) {
-        pubSub.registerDataBinding(core(view), targetId, channel, path, targetAttr);
-    }
-
-    public static void registerVirtualList(UiPubSub pubSub, View view, String targetId, String channel, String templateHtml, int itemW, int itemH) {
-        pubSub.registerVirtualList(core(view), targetId, channel, templateHtml, itemW, itemH);
-    }
-
-    public static void registerVirtualList(UiPubSub pubSub, View view, String targetId, String channel, HtmlNode template, int itemW, int itemH) {
-        pubSub.registerVirtualList(core(view), targetId, channel, template, itemW, itemH);
-    }
-
-    public static void refresh(UiPubSub pubSub, View view, String channel) {
-        pubSub.refresh(core(view), channel);
     }
 
     // ---- サーバーの木の取り込みと、まだ送っていない入力の値（7D） ----

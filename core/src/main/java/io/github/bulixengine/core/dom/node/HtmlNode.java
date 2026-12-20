@@ -23,8 +23,8 @@ import java.util.function.ToIntFunction;
  * <p>木の形の正本は子の並び（{@link #children}）と {@link #parent} だけ。節に付く他の情報は役割ごとに分けた（M5-1）:
  * 番号は {@link NodeNumbering}（空間は {@link NodeIds}）、セレクタの足切りは {@link SelectorIndex}、
  * 属性の上の便利な操作は {@link NodeAttributes}、イベントは {@link NodeEvents}、木の変更（挿入・削除・ChildNode）・文書順・複製は {@link TreeOps}。
- * つながっている文書への変化の知らせと子の付け外しの手入れは {@link DocumentLink}、まれにしか使わない欄は {@link NodeRare}、所有者は
- * {@link Ownership#of}。知らせない構築の口は {@link NodeBuild}。このクラスは節の欄（木の形・番号と鍵・セレクタの足切り・属性の版）と、
+ * つながっている文書への変化の知らせと子の付け外しの手入れは {@link DocumentLink}、まれにしか使わない欄は {@link NodeRare}。
+ * 知らせない構築の口は {@link NodeBuild}。このクラスは節の欄（木の形・番号と鍵・セレクタの足切り・属性の版）と、
  * それを読む口・DOM の API の入口だけを持つ（M5-3b: M5-3a で行数を合わせるために挟んだ上位の {@code NodeState} を戻し、振る舞いを部品へ出した。
  * 計画書 §1.4 決定 L）。</p>
  *
@@ -179,8 +179,6 @@ public class HtmlNode implements Node, ListenerTarget {
 
     // ---- 木の中の位置・番号と鍵・属性の版 ----
 
-    /** この節が属する部分木の所有者（{@link Ownership#of}）。 */
-    public Ownership ownership() { return Ownership.of(this); }
 
     /** 子の並びを根へ向かって辿った先。仮想の節は自分が根。 */
     HtmlNode treeTop() {

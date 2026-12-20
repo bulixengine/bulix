@@ -148,11 +148,9 @@ class UiRuntimeTest {
         EngineView view = load("<div id='x'></div>");
         view.timers().setInterval(() -> {}, 10);
         view.timers().requestAnimationFrame(t -> {});
-        view.dataBindings().add(new UiPubSub.DataBinding("x", "c", "p", "text"));
         assertFalse(view.timers().isEmpty());
         view.close();
         assertTrue(view.timers().isEmpty());
-        assertTrue(view.dataBindings().isEmpty());
     }
 
     // ---------------------------------------------------------------- UiStateStore
@@ -189,7 +187,7 @@ class UiRuntimeTest {
 
         store.set("count", 2);
         assertEquals("Hello Alice, count is 2", view.rootNode().getElementById("msg").getTextContent());
-        assertEquals(2, store.getInt("count", -1));
+        assertEquals("2", store.get("count"));
     }
 
     @Test
@@ -214,70 +212,6 @@ class UiRuntimeTest {
         store.set("a", 1);
         store.syncToDom();
         assertEquals("1", store.get("a"));
-    }
-
-    // ---------------------------------------------------------------- UiPubSub
-
-    @Test
-    void pubSubUpdatesSubscribedViewsOnly() {
-        EngineView sub = load("<div><span id='n'>0</span></div>");
-        EngineView other = load("<div><span id='n'>0</span></div>");
-        UiPubSub bus = new UiPubSub();
-        List<String> sent = new ArrayList<>();
-        bus.subscriptionSender = sent::add;
-
-        bus.registerDataBinding(sub, "n", "stats", "hp", "text");
-        bus.requestSubscribe(sub, "stats");
-        bus.registerDataBinding(other, "n", "stats", "hp", "text");
-        assertEquals(List.of("stats"), sent);
-
-        assertTrue(bus.receive("stats", true, Map.of("hp", 20)));
-        bus.refresh(sub, "stats");
-        bus.refresh(other, "stats");
-        assertEquals("20", sub.rootNode().getElementById("n").getTextContent());
-        assertEquals("0", other.rootNode().getElementById("n").getTextContent(), "購読していないビューは触らない");
-        assertEquals(20, bus.getChannelData("stats").get("hp"));
-
-        // 差分更新・削除
-        assertTrue(bus.receive("stats", false, Map.of("hp", 15)));
-        bus.refresh(sub, "stats");
-        assertEquals("15", sub.rootNode().getElementById("n").getTextContent());
-        Map<String, Object> removal = new java.util.HashMap<>();
-        removal.put("hp", null);
-        assertTrue(bus.receive("stats", false, removal));
-        bus.refresh(sub, "stats");
-        assertFalse(bus.getChannelData("stats").containsKey("hp"));
-    }
-
-    @Test
-    void pubSubChannelListenersAreCalledEvenWithoutChange() {
-        UiPubSub bus = new UiPubSub();
-        AtomicInteger calls = new AtomicInteger();
-        java.util.function.Consumer<Map<String, Object>> l = m -> calls.incrementAndGet();
-        bus.addChannelListener("c", l);
-        assertTrue(bus.receive("c", true, Map.of("k", 1)));
-        assertFalse(bus.receive("c", true, Map.of("k", 1)), "同じ値は変化ではない");
-        assertEquals(2, calls.get());
-        bus.removeChannelListener("c", l);
-        bus.receive("c", true, Map.of("k", 2));
-        assertEquals(2, calls.get());
-        bus.clearAll();
-        assertTrue(bus.getChannelData("c").isEmpty());
-    }
-
-    @Test
-    void pubSubReregisteringReplacesTheBinding() {
-        EngineView view = load("<span id='n'></span>");
-        UiPubSub bus = new UiPubSub();
-        bus.registerDataBinding(view, "n", "c1", "a", "text");
-        bus.registerDataBinding(view, "n", "c2", "b", "text");
-        assertEquals(1, view.dataBindings().size());
-        assertEquals("c2", view.dataBindings().get(0).channel());
-        HtmlNode tpl = HtmlNode.create("template");
-        bus.registerVirtualList(view, "n", "c", tpl, 10, 10);
-        bus.registerVirtualList(view, "n", "c", tpl, 20, 10);
-        assertEquals(1, view.virtualListBindings().size());
-        assertEquals(20, view.virtualListBindings().get(0).itemW());
     }
 
     // ---------------------------------------------------------------- CanvasSurface

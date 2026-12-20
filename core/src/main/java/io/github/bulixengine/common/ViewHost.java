@@ -1,7 +1,6 @@
 package io.github.bulixengine.common;
 
 import io.github.bulixengine.web.Event;
-import io.github.bulixengine.core.dom.node.EventForwardDeclaration;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.text.font.SystemFonts;
@@ -17,14 +16,6 @@ public interface ViewHost {
 
     /** 再計算が要求された（描画キューへの通知先）。 */
     default void invalidated() {
-    }
-
-    /** 環境変数を使うテンプレート変数を更新する（文書を入れたとき）。 */
-    default void tickLocalVariables(HtmlNode root) {
-    }
-
-    /** 宣言的バインディング（{@code data-bind} など）を節の部分木から探して結ぶ。 */
-    default void initializeBindings(HtmlNode target) {
     }
 
     /** 文書を結んだ直後（全体を組む前。文書の既定の所有者を決めるなど）。 */
@@ -43,10 +34,6 @@ public interface ViewHost {
 
     /** インラインのイベント属性（{@code onclick="..."}）のアクションを実行する。 */
     default void runInlineAction(HtmlNode node, Event event, String action) {
-    }
-
-    /** 宣言的に転送するイベント（サーバーへ送るなど）を処理する。 */
-    default void forwardDeclared(HtmlNode node, Event event, EventForwardDeclaration declaration) {
     }
 
     /**

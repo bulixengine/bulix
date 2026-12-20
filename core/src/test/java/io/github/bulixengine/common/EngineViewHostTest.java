@@ -33,8 +33,6 @@ class EngineViewHostTest {
         boolean sceneWhenAttached = true;
 
         @Override public void invalidated() { calls.add("invalidated"); }
-        @Override public void tickLocalVariables(HtmlNode root) { calls.add("tick"); }
-        @Override public void initializeBindings(HtmlNode target) { calls.add("bind"); }
 
         @Override
         public void documentAttached(Document document) {
@@ -72,8 +70,8 @@ class EngineViewHostTest {
     void installingADocumentDropsTheOldStateAttachesThenBuildsTheFirstFrame() {
         RecordingHost host = new RecordingHost();
         try (EngineView v = view(host)) {
-            assertEquals(List.of("closed", "attached", "bind", "tick"), host.withoutInvalidated(),
-                    "前の文書を捨て、結んで知らせ、バインディング・テンプレート変数の順に組む");
+            assertEquals(List.of("closed", "attached"), host.withoutInvalidated(),
+                    "前の文書を捨て、結んで知らせてから組む（宣言の束縛とテンプレート変数は M6f-7D で MOD へ移した）");
             assertFalse(host.sceneWhenAttached, "知らせは最初のフレームを組む前");
             assertNotNull(v.scene(), "最初のフレームを組んだ");
             assertTrue(host.fontLookups > 0, "文字の測定はホストのフォントで");

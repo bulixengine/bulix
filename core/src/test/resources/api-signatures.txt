@@ -3076,6 +3076,8 @@ public abstract interface web.HTMLStyleElement extends web.HTMLElement
     public abstract java.lang.String web.HTMLStyleElement.getMedia()
     public abstract void web.HTMLStyleElement.setDisabled(boolean)
     public abstract void web.HTMLStyleElement.setMedia(java.lang.String)
+public abstract interface web.HTMLTemplateElement extends web.HTMLElement
+    public abstract web.DocumentFragment web.HTMLTemplateElement.getContent()
 public abstract interface web.HTMLTextAreaElement extends web.HTMLElement
     public abstract boolean web.HTMLTextAreaElement.checkValidity()
     public abstract boolean web.HTMLTextAreaElement.isDisabled()

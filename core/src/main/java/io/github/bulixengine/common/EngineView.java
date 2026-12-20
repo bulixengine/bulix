@@ -29,9 +29,7 @@ import io.github.bulixengine.core.paint.scene.TransformTree;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Minecraft に依存しない 1 つの「生きた画面」の核（M4-4a。計画書 §3.6）: DOM・スタイルシート・変更台帳・箱の木とレイアウトの記憶（{@link V3Frame}）・
@@ -116,9 +114,6 @@ public final class EngineView implements AutoCloseable {
     private final java.util.function.Supplier<io.github.bulixengine.core.box.StackingMotion> stackingSource = () ->
             viewMotion.stacking(interactionState.animator().table(), interactionState.animationTimeMs());
     private final UiTimers timers;
-    private final Set<String> subscriptions = ConcurrentHashMap.newKeySet();
-    private final List<UiPubSub.DataBinding> dataBindings = new CopyOnWriteArrayList<>();
-    private final List<UiPubSub.VirtualListBinding> virtualListBindings = new CopyOnWriteArrayList<>();
 
     private PropertyTrees cachedDynState;
     /** スクロール量とビューポートだけの木（錨の目標を渡す走査が読む）。 */
@@ -182,9 +177,6 @@ public final class EngineView implements AutoCloseable {
     public Scene3DWorlds scene3d() { return scene3d; }
     public DomEdits edits() { return edits; }
     public UiTimers timers() { return timers; }
-    public Set<String> subscriptions() { return subscriptions; }
-    public List<UiPubSub.DataBinding> dataBindings() { return dataBindings; }
-    public List<UiPubSub.VirtualListBinding> virtualListBindings() { return virtualListBindings; }
     public InputSessionState inputState() { return inputState; }
     /** 補間の表の描画の側のチャネルの曲線の数（診断・テスト用）。 */
     public int motionCurveCount() { return interactionState.motionTable().channelCount(); }
@@ -557,8 +549,6 @@ public final class EngineView implements AutoCloseable {
 
     /** 入れた（中身を差し替えた）文書を結び、全体を 1 フレーム組む。 */
     private void startDocument(Document doc) {
-        host.initializeBindings(doc.root);
-        host.tickLocalVariables(doc.root);
         interactionState.invalidateAll();
         v3.reset();
         v3Frame(true);
@@ -891,9 +881,6 @@ public final class EngineView implements AutoCloseable {
         cachedDynState = null;
         cachedScrollTrees = null;
         cachedTransform = null;
-        subscriptions.clear();
-        dataBindings.clear();
-        virtualListBindings.clear();
         timers.clear();
         scene3d.clear();
         host.closed();

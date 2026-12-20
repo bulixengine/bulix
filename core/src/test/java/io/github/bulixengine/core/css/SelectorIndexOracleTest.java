@@ -112,7 +112,7 @@ class SelectorIndexOracleTest {
                         NodeBuild.putAttribute(em, "class", "x zz");
                         NodeBuild.insertChildren(t, at, List.of(li, em));
                     }
-                    case 6 -> NodeBuild.removeChildrenIf(t, c -> c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0);
+                    case 6 -> { for (HtmlNode c : List.copyOf(t.children())) if (c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0) NodeBuild.removeChild(t, c); }
                     case 7 -> t.setInnerHTML("<li class=\"on\">n</li><em class=\"x\">m</em><li>o</li>");
                     case 8 -> NodeBuild.putAttribute(t, "id", random.nextBoolean() ? "a" : "z" + step);
                     default -> { if (!t.children().isEmpty()) t.insertBefore(HtmlElement.create("b"), t.children().get(0)); }

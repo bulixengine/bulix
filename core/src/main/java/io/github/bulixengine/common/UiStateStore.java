@@ -107,43 +107,7 @@ public class UiStateStore {
         return this;
     }
 
-    public void clearBindings() {
-        boundSuppliers.clear();
-        watchers.clear();
-        binder.clear();
-    }
-
-    public void notifyElementModelChanged(String elementId, String newValue) {
-        EngineView session = viewSupplier.get();
-        HtmlNode vRoot = session != null ? session.rootNode() : null;
-        if (vRoot == null || elementId == null) return;
-        HtmlNode node = vRoot.getNodeById(elementId);
-        if (node != null) {
-            String modelKey = Bindings.getModelKey(node);
-            if (modelKey != null && !modelKey.isEmpty()) {
-                setInternal(modelKey, newValue, true);
-            }
-        }
-    }
-
     public String get(String key) { return values.getOrDefault(key, ""); }
-
-    public int getInt(String key, int defaultVal) {
-        try {
-            return Integer.parseInt(values.getOrDefault(key, String.valueOf(defaultVal)).trim());
-        } catch (NumberFormatException e) { return defaultVal; }
-    }
-
-    public float getFloat(String key, float defaultVal) {
-        try {
-            return Float.parseFloat(values.getOrDefault(key, String.valueOf(defaultVal)).trim());
-        } catch (NumberFormatException e) { return defaultVal; }
-    }
-
-    public boolean getBoolean(String key) {
-        String v = values.getOrDefault(key, "false").trim();
-        return "true".equalsIgnoreCase(v) || "1".equals(v);
-    }
 
     public UiStateStore setList(String key, List<Map<String, String>> items) {
         List<Map<String, String>> copy = copyListItems(items);

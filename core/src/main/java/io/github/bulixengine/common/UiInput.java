@@ -5,7 +5,6 @@ import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.web.WheelEvent;
 import io.github.bulixengine.web.Event;
-import io.github.bulixengine.core.dom.node.EventForwardDeclaration;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.CoreEvent;
@@ -15,7 +14,6 @@ import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.IntFunction;
 
@@ -71,27 +69,6 @@ public class UiInput {
     /** 印字キーの表示名を引く口を替える（null で「名前なし」。窓の側が作る不変の表を渡す）。 */
     public void keyNames(IntFunction<String> names) {
         this.keyNames = names != null ? names : code -> null;
-    }
-
-    // ------------------------------------------------------------------
-    // ホストが差し込むフック（既定は何もしない）
-    // ------------------------------------------------------------------
-
-    /** 要素を押したときの効果音。 */
-    protected void playElementSound(SceneHit clicked) {
-    }
-
-    /** ホバー中の要素へ {@code hover} 属性を書き込む設定か。 */
-    protected boolean mutateDomOnHover() {
-        return false;
-    }
-
-    /** アクション名を持つ DOM イベントをホストへ渡す（GUI のルータ・グローバルハンドラ・サーバー送信など）。 */
-    protected void triggerLocalEvent(String elementId, String eventName, String actionName, String value) {
-    }
-
-    /** 宣言的に転送するイベントをサーバーなどへ送る。 */
-    protected void sendUiEvent(String elementId, String eventName, String actionName, String value) {
     }
 
     /** {@code <input type=range>} のつまみの幅（CSS px）。 */
@@ -168,14 +145,6 @@ public class UiInput {
         boolean enteredNewTarget = previous != next;
         if (enteredNewTarget) {
             HoverTransition.dispatch(previous, next, pixelX, pixelY);
-            if (mutateDomOnHover()) {
-                if (previous != null && !previous.key().isEmpty()) {
-                    session.edits().attribute(previous.key(), "hover", null, true);
-                }
-                if (next != null && !next.key().isEmpty()) {
-                    session.edits().attribute(next.key(), "hover", "true", false);
-                }
-            }
             session.edits().hover(next != null ? next.key() : "");
         }
 
@@ -226,7 +195,6 @@ public class UiInput {
         }
         session.edits().press(baseId);
         state.pressedHit = hit;
-        playElementSound(hit);
 
         if (pressed != null) {
             dispatchPress(pressed, pixelX, pixelY, hostButton);
@@ -453,17 +421,6 @@ public class UiInput {
         session.edits().value(baseId, safeText);
     }
 
-    public void setDraggingId(String draggingId) {
-        state().draggingId = (draggingId != null) ? draggingId : "";
-    }
-
-    public void beginDrag(double pixelX, double pixelY) {
-        SceneHit hit = session.hitTest(pixelX, pixelY);
-        if (hit == null) return;
-        HtmlNode pressed = session.findInteractiveNode(baseIdOf(hit));
-        startDragInteraction(session, hit, pressed, pixelX, pixelY);
-    }
-
     /** ヒットした描画層の基底ノード ID。テキスト片やパーツでも持ち主の節へ戻れる。 */
     private static String baseIdOf(SceneHit hit) {
         return hit == null ? "" : hit.baseId();
@@ -478,61 +435,10 @@ public class UiInput {
         if (sink != null && sink != ClickSink.NONE) {
             sink.action(action, activeClickedHit, activeClickButton);
         }
-        if (action == null || action.isEmpty()) return;
-        triggerLocalEvent(node != null ? node.key() : "",
-                "on" + event.getType().toLowerCase(Locale.ROOT), action, inlinePayload(node, event));
-    }
-
-    public void forwardDeclared(HtmlNode node, Event event, EventForwardDeclaration declaration) {
-        sendUiEvent(node != null ? node.key() : "", "on" + declaration.eventType(), declaration.action(),
-                declaredPayload(node, event, declaration.payload()));
-    }
-
-    String declaredPayload(HtmlNode declaringNode, Event event, EventForwardDeclaration.Payload payload) {
-        HtmlNode target = event.getTarget() instanceof HtmlNode node ? node : declaringNode;
-        return switch (payload) {
-            case DEFAULT -> inlinePayload(declaringNode, event);
-            case VALUE -> controlValue(target);
-            case KEY -> event instanceof KeyboardEvent keyboard ? keyboard.getKey() : "";
-            case POINT -> pointPayload(event);
-            case TARGET -> target.key();
-            case NONE -> "";
-        };
-    }
-
-    private static String pointPayload(Event event) {
-        if (event instanceof WheelEvent wheel) return formatPoint(wheel.getDeltaX(), wheel.getDeltaY());
-        if (event instanceof MouseEvent mouse) return formatPoint(mouse.getClientX(), mouse.getClientY());
-        return "";
-    }
-
-    public static String inlinePayload(HtmlNode listener, Event event) {
-        HtmlNode target = event.getTarget() instanceof HtmlNode node ? node : listener;
-        String type = event.getType().toLowerCase(Locale.ROOT);
-        if (event instanceof WheelEvent wheel) return formatPoint(wheel.getDeltaX(), wheel.getDeltaY());
-        if (event instanceof MouseEvent mouse) {
-            return switch (type) {
-                case "mouseleave", "pointerleave" -> "";
-                case "click", "dblclick", "auxclick", "contextmenu" ->
-                        target.key() + "|" + formatPoint(mouse.getClientX(), mouse.getClientY());
-                default -> formatPoint(mouse.getClientX(), mouse.getClientY());
-            };
-        }
-        if (event instanceof KeyboardEvent keyboard) return keyboard.getKey();
-        if (type.equals("input") || type.equals("change")) return controlValue(target);
-        return "";
-    }
-
-    public static String controlValue(HtmlNode control) {
-        return isCheckable(control) ? Boolean.toString(control.hasAttribute("checked")) : control.getAttributeOr("value", "");
     }
 
     public static boolean isCheckable(HtmlNode node) {
         return (node != null && node.definition().checkable());
-    }
-
-    public static String formatPoint(double x, double y) {
-        return String.format(Locale.US, "%.1f,%.1f", x, y);
     }
 
     public static int domButton(int hostButton) {
@@ -697,10 +603,6 @@ public class UiInput {
         if (session.clock().millis() - state.lastSubmitTime < 1500 && !state.lastSubmittedId.isEmpty()) {
             session.edits().value(state.lastSubmittedId, state.lastSubmittedText);
         }
-        String hoveredId = hoveredId();
-        if (mutateDomOnHover() && !hoveredId.isEmpty()) {
-            session.edits().attribute(hoveredId, "hover", "true", false);
-        }
         // 編集中の欄の文字は TextEditController が打つたびに localInputCache へ書くので、上の繰り返しが戻す（M4-3a）
     }
 
@@ -711,11 +613,6 @@ public class UiInput {
         if (state.localInputCache.containsKey(baseId)) {
             state.localInputCache.put(baseId, newValue != null ? newValue : "");
         }
-    }
-
-    public String hoveredId() {
-        HtmlNode hovered = session.interactionState().hoveredNode();
-        return hovered != null ? hovered.key() : "";
     }
 
     public static String editingInputType(int keyCode, int modifiers, boolean multiLine) {

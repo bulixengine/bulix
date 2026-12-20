@@ -119,7 +119,6 @@ class EngineContextTest {
         EngineContext c = new EngineContext();
         assertEquals("x", c.host().i18nResolver().apply("x"));
         assertEquals("x", c.host().i18nFormatter().apply("x", new Object[0]));
-        assertNull(c.host().jsonListParser());
         assertNull(c.host().intrinsicSizeResolver());
     }
 

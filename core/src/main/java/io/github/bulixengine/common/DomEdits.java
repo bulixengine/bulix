@@ -3,7 +3,6 @@ package io.github.bulixengine.common;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.DomUtils;
-import io.github.bulixengine.core.dom.node.EventForwardDeclaration;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -47,17 +46,7 @@ public final class DomEdits {
             interaction.invalidateAll();
             view.requestRestyle();
         });
-        live.setInlineActionSink(new HtmlDocument.InlineActionSink() {
-            @Override
-            public void run(HtmlNode node, Event event, String action) {
-                host.runInlineAction(node, event, action);
-            }
-
-            @Override
-            public void forward(HtmlNode node, Event event, EventForwardDeclaration declaration) {
-                host.forwardDeclared(node, event, declaration);
-            }
-        });
+        live.setInlineActionSink(host::runInlineAction);
     }
 
     /** 押下中（:active）の要素を ID で書く（擬似要素は持ち主の要素へ。inert なら外す）。変化があれば再スタイルを要求する。 */
@@ -107,12 +96,11 @@ public final class DomEdits {
         view.requestRender();
     }
 
-    /** 要素の中身を HTML で差し替え、宣言的バインディングを結び直す。 */
+    /** 要素の中身を HTML で差し替える。 */
     public void innerHtml(String elementId, String html) {
         HtmlNode target = view.findNode(elementId);
         if (target == null) return;
         target.setInnerHTML(html);
-        view.host().initializeBindings(target);
         interaction.invalidateNode(target);
         view.requestRender();
     }

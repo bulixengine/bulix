@@ -5,7 +5,6 @@ import io.github.bulixengine.web.AbortSignal;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.EventListener;
 import io.github.bulixengine.web.EventListenerOptions;
-import io.github.bulixengine.core.dom.node.EventForwardDeclaration;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,35 +35,20 @@ public class EventDispatcher {
             BiConsumer<HtmlNode, String> inlineCallback,
             DefaultActionHandler defaultHandler
     ) {
-        return dispatchEvent(target, event, inlineCallback, null, defaultHandler);
-    }
-
-    /**
-     * @param forwardCallback 伝播経路の節が持つ {@link EventForwardDeclaration} のうち、このイベントの種別に
-     *                        合うものを、{@code on*} 属性と同じ位置（各節のリスナーの後）で受け取る。{@code null} で無効
-     */
-    public static boolean dispatchEvent(
-            HtmlNode target,
-            Event event,
-            BiConsumer<HtmlNode, String> inlineCallback,
-            BiConsumer<HtmlNode, EventForwardDeclaration> forwardCallback,
-            DefaultActionHandler defaultHandler
-    ) {
         if (target == null || event == null) return false;
-        return dispatch(target, event, inlineCallback, forwardCallback, defaultHandler);
+        return dispatch(target, event, inlineCallback, defaultHandler);
     }
 
     /** 節でない的（{@link DomWindow}・{@link DomAbortSignal}）へ配る。経路は的だけで、既定動作は無い。 */
     public static boolean dispatchTo(ListenerTarget target, Event event) {
         if (target == null || event == null) return false;
-        return dispatch(target, event, null, null, null);
+        return dispatch(target, event, null, null);
     }
 
     private static boolean dispatch(
             ListenerTarget target,
             Event event,
             @Nullable BiConsumer<HtmlNode, String> inlineCallback,
-            @Nullable BiConsumer<HtmlNode, EventForwardDeclaration> forwardCallback,
             @Nullable DefaultActionHandler defaultHandler
     ) {
         CoreEvent coreEvent = event instanceof CoreEvent ce ? ce : null;
@@ -132,9 +116,6 @@ public class EventDispatcher {
                     inlineCallback.accept(t, action);
                 }
             }
-            if (target instanceof HtmlNode t && !isImmediateStopped(event)) {
-                forwardDeclared(t, eventType, forwardCallback);
-            }
         }
 
         // 3. バブリングフェーズ (target の親から root まで = composedPath の 1 から末尾まで正順)
@@ -155,9 +136,6 @@ public class EventDispatcher {
                             inlineCallback.accept(node, action);
                         }
                     }
-                    if (!isImmediateStopped(event)) {
-                        forwardDeclared(node, eventType, forwardCallback);
-                    }
                 }
 
                 if (isStopped(event)) break;
@@ -174,18 +152,6 @@ public class EventDispatcher {
         }
 
         return !event.isDefaultPrevented();
-    }
-
-    private static void forwardDeclared(
-            HtmlNode node,
-            String eventType,
-            BiConsumer<HtmlNode, EventForwardDeclaration> forwardCallback
-    ) {
-        if (forwardCallback == null) return;
-        List<EventForwardDeclaration> decls = EventForwardDeclaration.declaredOn(node, eventType);
-        for (int i = 0, n = decls.size(); i < n; i++) {
-            forwardCallback.accept(node, decls.get(i));
-        }
     }
 
     public static boolean dispatchEvent(HtmlNode target, Event event) {
