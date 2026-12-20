@@ -137,9 +137,14 @@ final class WaylandSeat implements AutoCloseable {
         cursors.set(enterSerial, shape == null ? CursorShape.DEFAULT : shape, pointerFocus.bufferScale());
     }
 
-    /** 最後のボタンの押下の番号（窓の移動・大きさの変更の求めに要る）。 */
+    /** 最後のボタンの押下の番号（窓の移動・大きさの変更・ドラッグ開始の求めに要る）。 */
     int buttonSerial() {
         return buttonSerial;
+    }
+
+    /** 現在の修飾キービット（{@code wl_data_device} のドラッグ通知へ渡す。M6f-3G）。 */
+    int mods() {
+        return xkb != null ? xkb.mods() : 0;
     }
 
     // ------------------------------------------------------------------ キーボード

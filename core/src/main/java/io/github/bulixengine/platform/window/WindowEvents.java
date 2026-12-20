@@ -76,4 +76,29 @@ public interface WindowEvents {
      * 握っていない間は送らない。
      */
     default void pulse() {}
+
+    /**
+     * OS から窓へドラッグが入ってきた（M6f-3G）。座標は窓の画素、{@code mods} は {@link KeyCodes} の修飾ビット。
+     * {@code data} は保護段階のメタデータだけを読み、中身はこの呼び出しの中で読まない。返した効果を OS へ返す。
+     */
+    default DropEffect dragEnter(double x, double y, int mods, DragData data) {
+        return DropEffect.NONE;
+    }
+
+    /**
+     * OS から入ったドラッグが窓の上を動いた（M6f-3G）。返した効果を OS へ返す（{@link DropEffect#NONE} なら受けない）。
+     */
+    default DropEffect dragOver(double x, double y, int mods, DragData data) {
+        return DropEffect.NONE;
+    }
+
+    /** OS から入ったドラッグが窓から出た（M6f-3G）。 */
+    default void dragLeave() {}
+
+    /**
+     * OS から入ったドラッグが窓の上で落とされた（M6f-3G）。受け入れるときだけ {@code data} の中身を読み、実際に適用した効果を返す。
+     */
+    default DropEffect dragDrop(double x, double y, int mods, DragData data) {
+        return DropEffect.NONE;
+    }
 }

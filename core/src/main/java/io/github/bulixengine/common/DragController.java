@@ -13,9 +13,12 @@ import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.KeyCodes;
 import io.github.bulixengine.web.HTMLElement;
 import java.util.List;
+import java.util.function.Predicate;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -45,6 +48,7 @@ final class DragController {
     private final InputFocus focus;
     private final DragImageRenderer imageRenderer;
     private final Runnable redraw;
+    private final ExternalDragBridge ext;
 
     // 待機中のドラッグ候補
     private CandidateKind candidate = CandidateKind.NONE;
@@ -54,8 +58,9 @@ final class DragController {
     private @Nullable SourceSelection sourceSelection;
     private @Nullable HtmlNode deferredEditTarget;
 
-    // 進行中のドラッグ
+    // 進行中のドラッグ（ビュー内）
     private boolean active;
+    private boolean osDragHandoff;
     private @Nullable DragDataStore store;
     private @Nullable HtmlNode sourceNode;
     private @Nullable HtmlNode currentTarget;
@@ -75,6 +80,7 @@ final class DragController {
         this.focus = focus;
         this.imageRenderer = new DragImageRenderer(view);
         this.redraw = redraw;
+        this.ext = new ExternalDragBridge(view, edit, focus, redraw, this::hitElement, this::docWindow);
     }
 
     boolean isActive() {
@@ -82,8 +88,42 @@ final class DragController {
     }
 
     Snapshot snapshot() {
+        Snapshot extSnap = ext.snapshotIfActive();
+        if (extSnap != null) return extSnap;
         if (!active || store == null) return Snapshot.NONE;
         return new Snapshot(true, sourceNode, store.typesList(), currentDropEffect, store.effectAllowed(), currentCursor);
+    }
+
+    DropEffect dropOutcome() { return ext.dropOutcome(); }
+    void setWindowAttached(boolean attached) { ext.setWindowAttached(attached); }
+    void setExternalDragHandler(@Nullable Predicate<DragData> handler) { ext.setExternalDragHandler(handler); }
+    @Nullable DragData takeOutgoingDrag() { return ext.takeOutgoingDrag(); }
+    void rejectOutgoingDrag() { osDragHandoff = false; }
+
+    DropEffect onExternalEnter(double x, double y, int mods, DragData data) {
+        applyModifiers(mods);
+        return ext.onEnter(x, y, mods, data);
+    }
+
+    DropEffect onExternalOver(double x, double y, int mods, DragData data) {
+        applyModifiers(mods);
+        return ext.onOver(x, y, mods, data);
+    }
+
+    void onExternalLeave() { ext.onLeave(ctrl, shift, alt, meta); }
+
+    DropEffect onExternalDrop(double x, double y, int mods, DragData data) {
+        applyModifiers(mods);
+        return ext.onDrop(x, y, mods, data);
+    }
+
+    void completeExternalDrag(DropEffect effect) {
+        if (!active || store == null) return;
+        DropEffect resolved = effect != null ? effect : DropEffect.NONE;
+        if (sourceNode != null && sourceNode.isConnected()) {
+            dispatchDrag("dragend", sourceNode, dragX, dragY, null, resolved.domName(), DragDataStore.Mode.PROTECTED);
+        }
+        resetActive();
     }
 
     // ------------------------------------------------------------------
@@ -132,7 +172,11 @@ final class DragController {
 
     boolean onMove(double x, double y) {
         if (active) {
-            stepDrag(x, y);
+            if (!osDragHandoff && ext.canHandoffToOs() && (x < 0 || y < 0 || x >= view.rootW() || y >= view.rootH())) {
+                handoffToOs();
+                return true;
+            }
+            if (!osDragHandoff) stepDrag(x, y);
             return true;
         }
         if (candidate == CandidateKind.NONE) return false;
@@ -177,12 +221,33 @@ final class DragController {
             dispatchDrag("dragleave", prev, dragX, dragY, null, "none", DragDataStore.Mode.PROTECTED);
             redraw.run();
         }
+        if (!osDragHandoff && ext.canHandoffToOs()) {
+            handoffToOs();
+        }
+    }
+
+    private void handoffToOs() {
+        if (store == null) return;
+        stopTimer();
+        visual = null;
+        osDragHandoff = true;
+        redraw.run();
+        if (!ext.handoff(store)) osDragHandoff = false;
+    }
+
+    private void applyModifiers(int mods) {
+        ctrl = (mods & KeyCodes.MOD_CONTROL) != 0;
+        shift = (mods & KeyCodes.MOD_SHIFT) != 0;
+        alt = (mods & KeyCodes.MOD_ALT) != 0;
+        meta = (mods & KeyCodes.MOD_SUPER) != 0;
     }
 
     void clear() {
         stopTimer();
         disarm();
+        ext.clear();
         active = false;
+        osDragHandoff = false;
         store = null;
         sourceNode = null;
         currentTarget = null;
@@ -359,6 +424,8 @@ final class DragController {
     private void resetActive() {
         stopTimer();
         active = false;
+        osDragHandoff = false;
+        ext.clearPendingOutgoing();
         store = null;
         sourceNode = null;
         currentTarget = null;
@@ -410,13 +477,13 @@ final class DragController {
     }
 
     private String defaultEditableEffect() {
-        if (store == null) return "none";
-        boolean fromEditable = sourceSelection != null && sourceSelection.isEditableSource();
-        if (fromEditable && !ctrl && DragDataStore.isEffectAllowed(store.effectAllowed(), "move")) {
-            return "move";
-        }
-        if (DragDataStore.isEffectAllowed(store.effectAllowed(), "copy")) return "copy";
-        if (DragDataStore.isEffectAllowed(store.effectAllowed(), "move")) return "move";
+        return store == null ? "none" : editableDefaultFor(store, sourceSelection != null && sourceSelection.isEditableSource(), ctrl);
+    }
+
+    static String editableDefaultFor(DragDataStore st, boolean fromEditable, boolean ctrlDown) {
+        if (fromEditable && !ctrlDown && DragDataStore.isEffectAllowed(st.effectAllowed(), "move")) return "move";
+        if (DragDataStore.isEffectAllowed(st.effectAllowed(), "copy")) return "copy";
+        if (DragDataStore.isEffectAllowed(st.effectAllowed(), "move")) return "move";
         return "none";
     }
 

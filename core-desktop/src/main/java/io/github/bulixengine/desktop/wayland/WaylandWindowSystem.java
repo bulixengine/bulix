@@ -1,10 +1,13 @@
 package io.github.bulixengine.desktop.wayland;
 import io.github.bulixengine.platform.window.Clipboard;
 
+import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.PlatformWindow;
 import io.github.bulixengine.platform.window.WindowEvents;
 import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.platform.window.WindowSystem;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 import java.nio.file.Files;
@@ -32,6 +35,7 @@ public final class WaylandWindowSystem implements WindowSystem {
     private volatile WlConnection connection;
     private WaylandGlobals globals;
     private WaylandSeat seat;
+    private WaylandDataDevice dataDevice;
     private final List<WaylandWindow> windows = new ArrayList<>();
     /** 接続の EGL の画面（GL の窓を最初に開いたときに作り、窓の系と一緒に閉じる。作れなければ GL の窓を開かない）。 */
     private Egl egl;
@@ -95,6 +99,7 @@ public final class WaylandWindowSystem implements WindowSystem {
             if (globals.shm == 0L) missing.add("wl_shm");
             if (globals.wmBase == 0L) missing.add("xdg_wm_base");
             if (!missing.isEmpty()) throw new IllegalStateException("コンポジタに無いグローバル: " + missing);
+            dataDevice = WaylandDataDevice.attach(c, globals, seat, this::windowFor);
         } catch (RuntimeException e) {
             close();
             throw e;
@@ -141,6 +146,11 @@ public final class WaylandWindowSystem implements WindowSystem {
     void closed(WaylandWindow w) {
         windows.remove(w);
         if (seat != null) seat.windowClosed(w);
+        if (dataDevice != null) dataDevice.windowClosed(w);
+    }
+
+    boolean startDrag(WaylandWindow origin, DragData data, Consumer<DropEffect> onComplete) {
+        return dataDevice != null && dataDevice.startDrag(origin, data, onComplete);
     }
 
     @Override
@@ -174,8 +184,10 @@ public final class WaylandWindowSystem implements WindowSystem {
         try {
             if (egl != null) egl.close(); // 窓のコンテキストと面は消えている
             egl = null;
+            if (dataDevice != null) dataDevice.close();
             if (seat != null) seat.close();
         } finally {
+            dataDevice = null;
             seat = null;
             globals = null;
             if (connection != null) connection.close(); // 結んだグローバルは接続と一緒に消える

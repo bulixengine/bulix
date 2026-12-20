@@ -13,6 +13,8 @@ import io.github.bulixengine.host.InputResult;
 import io.github.bulixengine.host.Invalidation;
 import io.github.bulixengine.host.MouseButton;
 import io.github.bulixengine.platform.window.Clipboard;
+import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.host.ViewInput;
 import io.github.bulixengine.web.DOMRect;
 import java.util.Objects;
@@ -22,6 +24,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -79,6 +82,11 @@ final class ViewInputPort implements ViewInput, Invalidation {
             case HostInput.CompositionStart c -> InputRouter::compositionStart;
             case HostInput.CompositionUpdate u -> r -> r.compositionUpdate(u.data(), u.cursor());
             case HostInput.CompositionEnd c -> r -> r.compositionEnd(c.data());
+            case HostInput.DragEnter d -> r -> r.dragEnter(d.x(), d.y(), d.modifiers(), d.data());
+            case HostInput.DragOver d -> r -> r.dragOver(d.x(), d.y(), d.modifiers(), d.data());
+            case HostInput.DragLeave d -> InputRouter::dragLeave;
+            case HostInput.DragDrop d -> r -> r.dragDrop(d.x(), d.y(), d.modifiers(), d.data());
+            case HostInput.DragComplete d -> r -> r.completeExternalDrag(d.effect());
         };
     }
 
@@ -134,6 +142,17 @@ final class ViewInputPort implements ViewInput, Invalidation {
             @Override public String get() { String t = clipboard.get(); return t == null ? "" : t; }
             @Override public void set(String text) { clipboard.set(text); }
         });
+    }
+
+    @Override
+    public void setExternalDragHandler(Predicate<DragData> handler) {
+        offer(() -> view.setExternalDragHandler(handler));
+    }
+
+    @Override
+    public DropEffect dropOutcome() {
+        InputFacts f = facts();
+        return f == null ? DropEffect.NONE : f.dropOutcome();
     }
 
     /** 公開した入力の状態（閉じたビューは null）。 */

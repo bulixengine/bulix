@@ -2,6 +2,8 @@ package io.github.bulixengine.common;
 import io.github.bulixengine.platform.window.Clipboard;
 
 import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.WindowEvents;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -775,6 +777,43 @@ public final class StandaloneHost implements AutoCloseable {
 
     public void compositionEnd(String data) {
         input(() -> router.compositionEnd(data));
+    }
+
+    /** 窓からの外部ドラッグ入出力（M6f-3G）。 */
+    public DropEffect dragEnter(double x, double y, int mods, DragData data) {
+        return loop.answer(() -> !closing ? router.dragEnter(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
+    }
+
+    public DropEffect dragOver(double x, double y, int mods, DragData data) {
+        return loop.answer(() -> !closing ? router.dragOver(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
+    }
+
+    public void dragLeave() {
+        input(router::dragLeave);
+    }
+
+    public DropEffect dragDrop(double x, double y, int mods, DragData data) {
+        return loop.answer(() -> !closing ? router.dragDrop(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
+    }
+
+    public void completeExternalDrag(DropEffect effect) {
+        input(() -> router.completeExternalDrag(effect));
+    }
+
+    void setExternalDragHandler(java.util.function.Predicate<DragData> handler) {
+        loop.post(() -> router.setExternalDragHandler(handler));
+    }
+
+    void attachWindowDrag(boolean attached) {
+        loop.post(() -> router.setWindowAttached(attached));
+    }
+
+    DragData takeOutgoingDrag() {
+        return router.takeOutgoingDrag();
+    }
+
+    void rejectOutgoingDrag() {
+        loop.post(router::rejectOutgoingDrag);
     }
 
     /** フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（CSS px。IME の候補窓の配置用）。 */

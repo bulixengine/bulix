@@ -38,6 +38,9 @@ platform.gpu.VertexLayout | platform | M6f-7A | 済み（M6f-7A）: platform の
 platform.gpu.ViewFormat | platform | M6f-7A | 済み（M6f-7A）: platform のシェーダのレコードの形式 | GlVramDeviceTest
 platform.media.NativeCall | platform | M6f-7A | 済み（M6f-7A）: platform の OS の関数を呼ぶ口（旧 core.media.os.NativeCall。デスクトップのモジュールが FFM で ServiceLoader に、MOD が JNA で出し、エンジンが OS のデコーダを組む） | OsVideoSourceTest
 platform.window.CursorShape | platform | M6f-7A | 済み（M6f-7A）: platform の窓のポインタの形（箱から形を決める処理は内部の Cursors へ分けた） | WindowChromeTest
+platform.window.DragData | platform | M6f-3G | 済み（M6f-3G）: platform の OS との間のドラッグデータ（遅延読み取りと許可効果） | HostDragAndDropTest
+platform.window.DragFile | platform | M6f-3G | 済み（M6f-3G）: platform の OS との間のドラッグファイル（名前・MIME・更新時刻・遅延バイト読み取り） | HostDragAndDropTest
+platform.window.DropEffect | platform | M6f-3G | 済み（M6f-3G）: platform のドロップ効果（none・copy・move・link） | HostDragAndDropTest
 platform.window.KeyCodes | platform | M6f-7A | 済み（M6f-7A）: platform の窓の系が渡すキーコードと修飾のビット（旧 common.Keys の値。DOM の名前との対応は内部に残す） | PlatformContractTest
 platform.window.PlatformWindow | platform | M6f-7A | 済み（M6f-7A）: platform の窓 1 つ（旧 common.PlatformWindow） | WindowedViewTest
 platform.window.PresentTarget | platform | M6f-7A | 済み（M6f-7A）: platform の窓の描画先（GPU の面 surface か、CPU の画素を受ける blit。描画器はエンジンが作り、窓の実装は持たない） | PlatformContractTest
