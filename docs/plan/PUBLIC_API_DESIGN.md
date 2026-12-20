@@ -2,7 +2,7 @@
 
 2026-12-19　[本編の決定 DQ](ENGINE_REARCHITECTURE_PLAN.md#m6f) の実装契約。以下の型とコードは実装後の目標。進捗は [本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#roadmap)、公開条件は [§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga) だけで管理する。
 
-[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3)（[3D](#m6f-3d)・[3E](#m6f-3e)・[3F](#m6f-3f)・[3G](#m6f-3g)・[3H](#m6f-3h)） ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7)（[7A](#m6f-7a)・[7B](#m6f-7b)） ｜ [8 互換性](#m6f-8)
+[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3)（[3D](#m6f-3d)・[3E](#m6f-3e)・[3F](#m6f-3f)・[3G](#m6f-3g)・[3H](#m6f-3h)） ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7)（[7A](#m6f-7a)・[7B](#m6f-7b)・[7C](#m6f-7c)） ｜ [8 互換性](#m6f-8)
 
 **利用例**　同じエンジン上で、通常の HTML と、ホストの独自要素を含む文書を開く。下例は呼び手が論理処理と描画を駆動する方式。時刻は両面で同じ単調時計のミリ秒を渡す。
 
@@ -539,6 +539,38 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 | 当たりの細かい種類（`textarea`・`input`・`range`・`select`、リスナーの有無）・描画側の列挙と id での引き | `HitResult` から要素のハンドルを取り、論理の側で HTML の型（`HTMLInputElement#getType` ほか）と `querySelectorAll` を見て、`drawn().bounds(handle)` で引く（新しい口は足さない） |
 
 ホストが字形を描く文字列（`MinecraftHostTextures` の `text`）は要素でないので `ElementRenderer` では扱えず、7D の書体の契約で扱う。Minecraft に固有のもの（GL の転写・ミップマップ・GUI の倍率からの DPR・世界の面の間引き・面の追い出し・アイテムと実体の絵・クリップボード・音・パケット・F12 の札・JEI/EMI の橋）は MOD に残す。
+
+<a id="m6f-7c"></a>
+
+### M6f-7C　MOD の画面のセッションを View にする
+
+上の表の 2・3 行目。MOD の画面のセッション（`SessionContext`）が内部の `EngineView` を持ち、描画器 `GpuRenderBackend` を自分で作り、入力を `UiInput` の下位クラスで受けている形をやめ、1 つの公開の `View` にする。7D の範囲（文書・束縛・サーバーの木・書体・画像・動画・通信・診断）は、この段では内部の橋 1 つ（下の「橋」）に集めて残し、7D で 0 にする。
+
+| 面 | 決めた形 |
+| --- | --- |
+| ビューの作り方 | MOD に 1 つの `BulixEngine`（`ClientViews`）。セッションは `createView()` に `manualTime()`（時刻は MOD が渡すゲームの時刻）・`extension(new McHostElements())`（global の文脈へ入れるのをやめる）・ゲームの中では `hostDevice(HostGpu.openGl(Minecraft の窓))`、試験とゲームの外は CPU。論理のスレッドは呼び手の方式のまま、MOD のセッションごとの直列の列（`SessionLoop`。共有の実行器の上）から `stepLogic`・`view.post` を呼ぶ。`LogicLoop`・`UiTimers`・`ViewHost` を MOD から消す |
+| 寸法と描画先 | 大きさは `view.resize(w, h, dpr)`。`MinecraftHostSurface` は面ごとの描画器をやめ、ビューの細かさの面は `view.render(frame, t, hidden)`、別の細かさ（GUI の倍率と世界の 2 倍が同時に見えるとき）は `view.openOutput(dpr)` に描き、`texture()` を Minecraft の描画で貼る。描かない要素（`data-mount-entity`）は確定したフレームが変わったときだけ論理の側で集めたハンドル。`GpuBackends`・`GpuRenderBackend`・`PreparedFrame`・`RenderFrame`・`ExcludedNodes`・`DrawOps` を MOD から消す |
+| 描画内容の提供 | `mc-scene` と `mc-entity`（動くもの）は `ElementSpec#renderer` の描き手で、Minecraft の描画スレッドで描いたテクスチャを `HostDrawing.texture(…, fence)` で返す。`<img src="entity:…">` は `<mc-entity>` に書き換える。品物・流体・頭の画像（`item:` ほか）とビットマップ書体の文字は画像と書体の契約なので 7D（橋の `HostTextures`） |
+| 入力と当たり | `SessionInput extends UiInput` をやめ、`view.input().dispatch(HostInput)` に渡す。ゲームへの振り分けは `frames().drawn().hitTest` と `input().pointerCapture()`、キーと文字を画面が消費するかは `input().focus()`・`edit()`。キャレット・選択・`<select>` の一覧・`title` のツールチップはエンジンが描く（MOD の重ね描きをやめる）。クリップボードは `input().setClipboard`。MOD の公開の型（`AbstractEnderScreen` ほか）の `SceneHit`・`EngineView`・`SessionFrame` を `HitResult`・`Window`・`FrameSnapshot` に替える |
+| 重ね描き | ゴーストの品物（`data-ghost-item`）は MOD が貼ったテクスチャの上に Minecraft の描画で描く（位置は `frames().drawn().bounds(handle)`）。`OverlayOps`・`SessionOverlay` を消す |
+| HUD の追跡表示 | `FrameRender.subtree` をやめ、板ごとに小さな `View`（文書の CSS とテンプレートの写しの HTML） |
+| 橋（7D で消す） | 内部の `common.HostedViews` 1 つ: 文書の CSS の宣言的な束縛・インラインの動作名・宣言した転送・テンプレート変数・サーバーの木の取り込み（`ViewHost` の残りと `UiInput` の 4 つのフック）、MOD の書体の解決（`FontResolver`）、画像の読み方と `HostTextures`（品物・文字）、計測器。セッションの `View` を受けて内部の操作を行い、`EngineView` は MOD に見せない |
+
+**完了条件**　MOD の本番コードから `common.EngineView`・`LogicLoop`・`UiInput`・`InputFocus`・`InputSessionState`・`TextEditController`・`TextEditing`・`SelectController`・`UiTimers`・`ViewHost`・`FrameRender` と `core.paint`（`PreparedFrame`・`RenderFrame`・`OverlayOps`・`ExcludedNodes`・`GpuBackends`・`GpuRenderBackend`・`scene.*`）の参照が 0（`mod-internal-imports.txt` から外す）。橋の行は 7D の段で載せる。`:mod:test`・`:mod:runGameTestServer`・`ApiBoundaryTest` が緑。ゲームの中で GUI の画面・コンテナの画面・世界のブロックの面・HUD で、描画・クリック・文字の入力（IME を含む）・スクロール・`<select>`・ゴーストの品物・`mc-scene`・ツールチップを確かめ、実行環境と結果を別記する（未実行を合格に数えない）。
+
+**完了（2026-12-20）**　完了条件の型の参照は 0（MOD の台帳 99 → 67 行。`core.paint` 29 → 13・`core.dom` 17 → 13・`common` 22 → 11〈うち橋 `HostedViews` 1〉）。上の表との違いと、実際に置いた形（経緯は [記録 12](archive/12_plan_implementation_notes.md#m6f-7c)）:
+- **ビュー**　`ClientViews` が MOD に 1 つの `BulixEngine` を持ち、セッション（`SessionContext`）と HUD の追跡の板（`TrackerBoard`）ごとに `createView()`（`manualTime`・`extension(new McHostElements())`・橋の `HostedViews.extension(hooks)`。ゲームの中は `hostDevice(HostGpu.openGl(窓))`）。論理の側はセッションごとの直列の列 `SessionLoop`（共有の実行器の上）から `stepLogic`・`post`。`McHostElements.installGlobal()` はビューの外で文書を読む所（サーバーのテンプレート・試験）のために残る（7D）。
+- **寸法と文書の到着**　`resize` は描画の側の口なので、論理の側の作業の中で来た大きさは `SessionContext` が預かり、次のフレームの始め（`requestTick`）か描画の側で渡す。`width()`・`height()` は預かった値を先に返す。`view.load` は次の `stepLogic` で効くので、セッションは文書が届いたこと（`documentLoaded`）を自分で持ち、空の初期文書を返さない。
+- **描画**　`MinecraftHostSurface` は面ごとの描画器をやめ、ビューの細かさの面は `view.render(frame, t, hidden)`、別の細かさは `openOutput(dpr)` に描いてテクスチャを貼る。`render` は確定したフレーム・時刻・除外が同じなら描かないので、時刻で動く Minecraft の中身（自動で回る `mc-scene`〈`auto-rotate`・`data-auto-rotate`〉と `mc-entity`）は MOD の `LiveHostContent` が毎フレーム `invalidate().paint(handle)` で知らせ、ドラッグ・ホイールで場面を動かしたときは `SceneGestures` が知らせる。確定したフレームの写しは確定ごとに 1 つ（`frames().committed()` を同じフレームの間は同じ写しで返す）。
+- **描画内容の提供は 7D へ回した**　`mc-scene`・`mc-entity` を `ElementSpec#renderer` と `HostDrawing.texture(…, fence)` へ移すのは、品物・流体・頭の画像と同じ `HostTextures` の橋で描いているので、画像の契約と一緒に 7D で行う（表の 3 行目のうち、この段は置き場所を橋へ集めただけ）。
+- **入力**　`SessionInput` は `view.input().dispatch(HostInput)` に渡し、キーは GLFW の値から DOM の名前へ（`GlfwKeys`）。消費の判断は `InputResult`・`input().focus()`・`edit()`。キャレット・選択・`<select>` の一覧・`title` のツールチップはエンジンが描く。編集中の入力欄はエンジンが全てのキーを消費する（F5 などの画面のキーは編集の外で効く）。デスクトップの窓のドラッグは CSS の `translate` を書く。
+- **重ね描きとゴーストの品物**　`data-ghost-item` は `MarkedElements`（印の要素を確定したフレームが変わったときだけ集める）と `frames().drawn().bounds(handle)` で、貼ったテクスチャの上に Minecraft の描画で描く。要素の中心と四隅が要素自身に当たるときだけ描く（上に重なった要素の下では描かない）。
+- **HUD**　テンプレートは深い写し（`cloneNode(true)`。`cloneNode()` は DOM の作法どおり浅い）。照準の先の器の中身は公開の `Element#replaceChildren` で差し替える（内部の `NodeBuild` は変更台帳に載らず、ビューが組み直さない）。テンプレート変数（`{{@…}}`）を写す `Bindings` の文字の書き換えも `setData` と同じ変異にした。
+- **橋 `common.HostedViews`（206 行）と `HostedInput`（49 行）**　文書の CSS の宣言的な束縛・インラインの動作名・宣言した転送・テンプレート変数・サーバーの木・MOD の書体・画像と `HostTextures`・計測器・状態の店。7D で 0 にする。
+- **7D へ回した穴**　①MOD の `data-tooltip` と品物の名前のツールチップ（エンジンは `title` だけを描く）②テンプレート変数は 2 回目から写らない（テンプレートと表示の木が同じ節。前からの穴）③上の描画内容の提供 ④`installGlobal`。
+- **試験**　MOD: `SessionViewSmokeTest`・`HudTemplateTest`（4。描いた画素で見る）・`LiveHostContentTest`（4）・`MarkedElementsTest`、`LinuxDesktopScreenInputTest#typingIntoTheTerminalRunsTheCommand`（出力の欄の画素が替わる）ほか 31 本を公開の口へ書き換え、`SessionOverlayTest` を消した。core: `FrameSnapshotTest#theSameCommittedFrameIsOneSnapshotUntilTheNextCommit`・`LocalVariablesRedrawTest`。変異で落ちることを確かめた（環境の値の文脈・`NodeBuild` の差し替え・`writeText`・`data-auto-rotate`）。`:mod:test` 427・`:mod:runGameTestServer` 5。
+- **ゲームの中（Windows 11・NeoForge 1.21.1・GL。窓は `PrintWindow` で写し、入力は窓への `PostMessage`。2026-12-20）**　確かめた: GUI の画面（`showcase`。文字の入力とキャレット・`title` のツールチップ・`<select>` の一覧と選択・チェックボックス・Esc で閉じる）、品物の画面（`item_block_test`。品物の描画・ホイールのスクロール・`mc-scene` の描画と自動の回転とドラッグの回転）、デスクトップ（描画・左の一覧の移動・ターミナルへの入力と命令の実行）、世界のブロックの面（描画と動き）、HUD（FPS・HP・時刻の変数、照準の先のブロックの名前・種類・硬さ、何も見ていないときに隠れる）。**未実行**: IME（窓への `PostMessage` では変換を起こせない）、コンテナの画面とゴーストの品物（MOD にコンテナの画面の見本が無い。頭の無い試験 `HeadlessContainerScreenTest` だけ）、`mc-entity`。7D のゲームの中の確認で行う。
+- **前からある挙動（直していない）**　フォーカスが無いときの PageDown はルートのスクロールだけを見るので、内側の箱がスクロールする頁（デスクトップの文書の窓）では動かない。
 
 <a id="m6f-8"></a>
 
