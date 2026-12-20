@@ -28,6 +28,8 @@ public final class Win32WindowSystem implements WindowSystem {
     private MemorySegment wakeHandles;
     private final List<Win32Window> windows = new ArrayList<>();
     private final Win32Window.GpuTargets gpu;
+    /** OLE（STA）はスレッドに付く OS の状態なので、窓スレッド専有のインスタンス欄で開閉する（M6f-3G）。 */
+    private boolean oleInitialized;
 
     /** GPU の描画先を WGL で作る窓の系（{@code ServiceLoader} が使う）。 */
     public Win32WindowSystem() {
@@ -78,6 +80,8 @@ public final class Win32WindowSystem implements WindowSystem {
         arena = Arena.ofConfined();
         msg = arena.allocate(Win32.MSG_SIZE, 8);
         try {
+            int hr = (int) Win32Ole.OleInitialize.invokeExact(0L);
+            if (hr == Win32Ole.S_OK || hr == Win32Ole.S_FALSE) oleInitialized = true;
             long ev = (long) Win32.CreateEventW.invokeExact(0L, 0, 0, 0L); // 自動で戻る・初めは立っていない
             if (ev != 0L) {
                 wakeHandles = arena.allocate(8, 8);
@@ -158,6 +162,14 @@ public final class Win32WindowSystem implements WindowSystem {
             arena.close();
             arena = null;
             msg = null;
+        }
+        if (oleInitialized) {
+            oleInitialized = false;
+            try {
+                Win32Ole.OleUninitialize.invokeExact();
+            } catch (Throwable t) {
+                throw Win32.rethrow(t);
+            }
         }
     }
 }

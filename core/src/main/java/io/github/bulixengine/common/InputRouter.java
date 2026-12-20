@@ -1,4 +1,6 @@
 package io.github.bulixengine.common;
+import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.web.KeyboardEvent;
@@ -89,6 +91,56 @@ public final class InputRouter {
     /** 進行中のドラッグ＆ドロップの状態（{@link InputFacts} 用。M6f-3F）。 */
     DragController.Snapshot dragSnapshot() {
         return drag.snapshot();
+    }
+
+    /** 直近の外部ドラッグのドロップ効果（M6f-3G）。 */
+    DropEffect dropOutcome() {
+        return drag.dropOutcome();
+    }
+
+    /** 窓からのドラッグ入出力を委譲する（M6f-3G）。 */
+    DropEffect dragEnter(double x, double y, int mods, DragData data) {
+        DropEffect eff = drag.onExternalEnter(x, y, mods, data);
+        if (eff != DropEffect.NONE) { outPrevented = true; outConsumed = true; }
+        return eff;
+    }
+
+    DropEffect dragOver(double x, double y, int mods, DragData data) {
+        DropEffect eff = drag.onExternalOver(x, y, mods, data);
+        if (eff != DropEffect.NONE) { outPrevented = true; outConsumed = true; }
+        return eff;
+    }
+
+    void dragLeave() {
+        drag.onExternalLeave();
+        consumed();
+    }
+
+    DropEffect dragDrop(double x, double y, int mods, DragData data) {
+        DropEffect eff = drag.onExternalDrop(x, y, mods, data);
+        if (eff != DropEffect.NONE) { outPrevented = true; outConsumed = true; }
+        return eff;
+    }
+
+    void completeExternalDrag(DropEffect effect) {
+        drag.completeExternalDrag(effect);
+        consumed();
+    }
+
+    void setExternalDragHandler(java.util.function.Predicate<DragData> handler) {
+        drag.setExternalDragHandler(handler);
+    }
+
+    void setWindowAttached(boolean attached) {
+        drag.setWindowAttached(attached);
+    }
+
+    DragData takeOutgoingDrag() {
+        return drag.takeOutgoingDrag();
+    }
+
+    void rejectOutgoingDrag() {
+        drag.rejectOutgoingDrag();
     }
 
     /** 出ているツールチップ（文字と位置。出ていなければ null。M6f-3D）。 */

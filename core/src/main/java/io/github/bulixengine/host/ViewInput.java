@@ -1,8 +1,11 @@
 package io.github.bulixengine.host;
 import io.github.bulixengine.platform.window.Clipboard;
+import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.platform.window.DropEffect;
 
 import java.util.Optional;
 import java.util.concurrent.CompletionStage;
+import java.util.function.Predicate;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -45,4 +48,18 @@ public interface ViewInput {
 
     /** テキスト欄の Ctrl+C / X / V が使うクリップボードを差し替える（{@code null} でビューごとのメモリ内へ戻す）。 */
     void setClipboard(@Nullable Clipboard clipboard);
+
+    /**
+     * ビューの中で始まったドラッグが外へ出たときに呼ぶ受け手を登録する（窓を持たないホスト向け。M6f-3G）。
+     * 受け手が真を返したら外側のドラッグとして引き継いだものとみなし、完了時は {@link HostInput#dragComplete} を送る。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    void setExternalDragHandler(@Nullable Predicate<DragData> handler);
+
+    /**
+     * 直近の外部ドラッグ入力（{@code dragEnter}・{@code dragOver}・{@code dragDrop}）で決まったドロップ効果（M6f-3G）。
+     * 窓を持たないホストが OS や上位層へ効果を返すときに読む。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    DropEffect dropOutcome();
 }

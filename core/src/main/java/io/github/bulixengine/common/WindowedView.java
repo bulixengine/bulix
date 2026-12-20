@@ -1,6 +1,8 @@
 package io.github.bulixengine.common;
 
 import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.PlatformWindow;
 import io.github.bulixengine.platform.window.WindowEvents;
 import io.github.bulixengine.platform.window.WindowSpec;
@@ -89,6 +91,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         view.clock(clock);
         view.input().keyNames(w.keyNames());
         view.setClipboard(w.clipboard());
+        view.attachWindowDrag(true);
         view.windowControls().attach(true);
         Runnable wake = () -> { // 論理のスレッド・画像と書体の取得のスレッド・資源の予算から: 眠っている窓の系を起こす（M6a-1・M9-2J）
             if (Thread.currentThread() != windowThread) system.wakeUp();
@@ -148,6 +151,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
      * （{@link PlatformWindow#frameReady()} が偽）は描かない。要らなければ論理のスレッドに頼まない（静止した画面を起こさない。M6a-1）。
      */
     public boolean tick(long nowMs) {
+        drainOutgoingDrag();
         view.windowControls().drain(window::perform); // 頁の求めは窓のスレッドで行う（論理のスレッドは窓の系を呼ばない）
         if (fonts != null && fonts.consumeLoaded()) {
             view.post(FontFaceRules::reloadOutlineFonts); // 書体の登録はレイアウトが読むので論理のスレッドで替える
@@ -219,6 +223,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         pointerX = x;
         pointerY = y;
         view.mouseMove(x / scale, y / scale);
+        drainOutgoingDrag();
         updateCursor();
     }
 
@@ -228,6 +233,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         pointerX = pointerY = Double.NaN;
         shownCursor = null; // 戻ってきたら形を渡し直す（外では OS の形）
         view.mouseLeave();
+        drainOutgoingDrag();
     }
 
     @Override
@@ -265,6 +271,35 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     @Override
     public void compositionEnd(String committed) {
         if (window != null) view.compositionEnd(committed);
+    }
+
+    @Override
+    public DropEffect dragEnter(double x, double y, int mods, DragData data) {
+        return window != null ? view.dragEnter(x / scale, y / scale, mods, data) : DropEffect.NONE;
+    }
+
+    @Override
+    public DropEffect dragOver(double x, double y, int mods, DragData data) {
+        return window != null ? view.dragOver(x / scale, y / scale, mods, data) : DropEffect.NONE;
+    }
+
+    @Override
+    public void dragLeave() {
+        if (window != null) view.dragLeave();
+    }
+
+    @Override
+    public DropEffect dragDrop(double x, double y, int mods, DragData data) {
+        return window != null ? view.dragDrop(x / scale, y / scale, mods, data) : DropEffect.NONE;
+    }
+
+    private void drainOutgoingDrag() {
+        if (window == null) return;
+        DragData out = view.takeOutgoingDrag();
+        if (out == null) return;
+        if (!window.startDrag(out, view::completeExternalDrag)) {
+            view.rejectOutgoingDrag();
+        }
     }
 
     @Override
@@ -328,6 +363,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     }
 
     private void closeResources() {
+        view.attachWindowDrag(false);
         view.windowControls().attach(false);
         view.onWake(null);
         if (fonts != null) fonts.onLoaded(null);

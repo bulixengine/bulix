@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 
 
+import java.util.function.Consumer;
 import java.util.function.IntFunction;
 
 /**
@@ -60,6 +61,14 @@ public interface PlatformWindow extends AutoCloseable {
 
     /** 頁から窓への求め。 */
     enum Command { CLOSE, MINIMIZE, MAXIMIZE, RESTORE }
+
+    /**
+     * ビューから OS へのドラッグを始める（M6f-3G）。始めたら真を返し、OS のドラッグが終わったときに（取り消しは
+     * {@link DropEffect#NONE}）{@code onComplete} を呼ぶ。外へのドラッグを持たない窓の系（GLFW など）は偽を返す。
+     */
+    default boolean startDrag(DragData data, Consumer<DropEffect> onComplete) {
+        return false;
+    }
 
     /** 窓と描画先を消す。 */
     @Override
