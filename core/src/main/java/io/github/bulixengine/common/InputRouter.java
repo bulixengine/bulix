@@ -1,6 +1,8 @@
 package io.github.bulixengine.common;
 
 import io.github.bulixengine.web.KeyboardEvent;
+import io.github.bulixengine.core.dom.node.AccessKeys;
+import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.DefaultActionContext;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -35,6 +37,8 @@ public final class InputRouter {
     private final SelectController select;
     private final InputFocus focus;
     private final ScrollInput scrolling;
+    /** {@code title} のツールチップ（M6f-3D）。 */
+    private final Tooltips tooltips;
 
     private double pointerX = -1, pointerY = -1;
     /** 前に {@link #hoverAfterScroll} が見たスクロールの版。 */
@@ -75,6 +79,12 @@ public final class InputRouter {
         this.select = input.select();
         this.focus = input.focus();
         this.scrolling = input.scrolling();
+        this.tooltips = new Tooltips(view, () -> redraw = true);
+    }
+
+    /** 出ているツールチップ（文字と位置。出ていなければ null。M6f-3D）。 */
+    Tooltips tooltips() {
+        return tooltips;
     }
 
     // ------------------------------------------------------------------
@@ -176,6 +186,7 @@ public final class InputRouter {
             }
         }
         if (!input.hover(x, y).isEmpty() || heldConsumed) consumed(); // 描いた所の上か、UI で押した押下のドラッグ
+        tooltips.pointerAt(view.interactionState().hoveredNode(), x, y);
         if (!leftDown) return;
         input.drag(x, y);
         int before = edit.version();
@@ -207,6 +218,7 @@ public final class InputRouter {
      * 送る）を出た位置で送ってから {@code :hover} を外す（以前は {@code :hover} だけを外し、{@code mouseleave} が届かなかった）。
      */
     public void mouseLeave() {
+        tooltips.leave();
         if (pointerX >= 0 && pointerY >= 0) input.hover(pointerX, pointerY, null);
         else view.edits().hover("");
         pointerX = pointerY = -1;
@@ -219,6 +231,7 @@ public final class InputRouter {
      * 一覧が開いている間の押下は選ぶか閉じるかだけで、その解放は文書へ渡さない。
      */
     public void mouseButton(boolean down, int hostButton) {
+        tooltips.dismiss();
         if (focus.pointerButton(hostButton, down)) {
             consumed();
             return;
@@ -302,6 +315,7 @@ public final class InputRouter {
      * ズームし、そうでなければポインタの下のスクロールする箱を減速して動かす（{@link ScrollInput#glide}）。使ったか。
      */
     public boolean scroll(double notchesX, double notchesY) {
+        tooltips.dismiss();
         SceneHit top = view.hitTest(pointerX, pointerY);
         if (top != null) {
             HtmlNode node = view.findInteractiveNode(top.baseId());
@@ -347,6 +361,7 @@ public final class InputRouter {
 
     /** {@link #keyDown(int, int)} の DOM の {@code key}・{@code code} を渡す形（null ならキーコードから。公開の {@code View#input}）。 */
     public void keyDown(int key, int mods, String domKey, String domCode, boolean repeat) {
+        tooltips.dismiss();
         if (focus.key(key, mods, true)) { // 捕捉している受け手が先（Esc は捕捉を放す）
             keyUsed(key);
             return;
@@ -378,6 +393,7 @@ public final class InputRouter {
             redraw = true;
             if (select.key(key, null)) return true;
         }
+        if (accessKey(ev)) return true;
         if (key == Keys.TAB) {
             focus.next(shift ? -1 : 1);
             return true;
@@ -409,6 +425,18 @@ public final class InputRouter {
             return true;
         }
         return false;
+    }
+
+    /** {@code accesskey}（HTML §6.7.2）: 割り当てた要素をフォーカスし、押す動作があれば押す（リンクの移動はキーの Enter と同じ経路）。 */
+    private boolean accessKey(KeyboardEvent ev) {
+        int access = AccessKeys.pressedKey(ev);
+        if (access < 0) return false;
+        HtmlElement assigned = AccessKeys.find(view.rootNode(), access);
+        if (assigned == null) return false;
+        assigned.focus();
+        if (AccessKeys.hasActivationBehavior(assigned)) input.dispatchClick(assigned, 0, 0, 0, null, linkSink);
+        redraw = true;
+        return true;
     }
 
     /** キーの解放。{@code keyup} をフォーカス中の要素（無ければ文書）へ送る。 */
@@ -541,5 +569,6 @@ public final class InputRouter {
         if (field != null && !select.isOpen()) edit.overlay(out, field);
         select.overlay(out);
         if (inspector) ElementInspector.overlay(out, inspected(), viewW, viewH);
+        tooltips.overlay(out, viewW, viewH);
     }
 }

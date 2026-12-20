@@ -38,6 +38,9 @@ final class HtmlElementKinds {
             case "form" -> new Form(name);
             case "video" -> new Video(name);
             case "audio" -> new Audio(name);
+            case "style" -> new Style(name);
+            case "link" -> new Link(name);
+            case "dialog" -> new Dialog(name);
             default -> new HtmlElement(name);
         };
     }
@@ -197,5 +200,70 @@ final class HtmlElementKinds {
 
     static final class Audio extends HtmlElement implements HTMLAudioElement {
         Audio(String tag) { super(tag); }
+    }
+
+    /** {@code <style>}（M6f-3D）。シートは文書のシートの源（{@link DocumentSheets}）が持つ。 */
+    static final class Style extends HtmlElement implements io.github.bulixengine.web.HTMLStyleElement {
+        Style(String tag) { super(tag); }
+
+        @Override public String getMedia() { return reflect(this, "media"); }
+
+        @Override public void setMedia(String media) { setAttribute("media", media == null ? "" : media); }
+
+        @Override public boolean isDisabled() { return getSheet() != null && getSheet().isDisabled(); }
+
+        @Override public void setDisabled(boolean disabled) { if (getSheet() != null) getSheet().setDisabled(disabled); }
+
+        @Nullable @Override public io.github.bulixengine.web.CSSStyleSheet getSheet() { return sheetOf(this); }
+    }
+
+    /** {@code <link>}（M6f-3D）。 */
+    static final class Link extends HtmlElement implements io.github.bulixengine.web.HTMLLinkElement {
+        Link(String tag) { super(tag); }
+
+        @Override public String getHref() { return reflect(this, "href"); }
+
+        @Override public void setHref(String href) { setAttribute("href", href == null ? "" : href); }
+
+        @Override public String getRel() { return reflect(this, "rel"); }
+
+        @Override public void setRel(String rel) { setAttribute("rel", rel == null ? "" : rel); }
+
+        @Override public String getMedia() { return reflect(this, "media"); }
+
+        @Override public void setMedia(String media) { setAttribute("media", media == null ? "" : media); }
+
+        @Override public boolean isDisabled() { return hasAttribute("disabled"); }
+
+        @Override public void setDisabled(boolean disabled) { reflectBoolean(this, "disabled", disabled); }
+
+        @Nullable @Override public io.github.bulixengine.web.CSSStyleSheet getSheet() { return hasAttribute("disabled") ? null : sheetOf(this); }
+    }
+
+    @Nullable
+    private static io.github.bulixengine.web.CSSStyleSheet sheetOf(HtmlElement el) {
+        return el.getOwnerDocument() instanceof HtmlDocument doc ? doc.sheets().sheetOf(el) : null;
+    }
+
+    /** {@code <dialog>}（M6f-3D。開閉と Top Layer は {@link TopLayerOps}）。 */
+    static final class Dialog extends HtmlElement implements io.github.bulixengine.web.HTMLDialogElement {
+        private String returnValue = "";
+
+        Dialog(String tag) { super(tag); }
+
+        @Override public boolean isOpen() { return hasAttribute("open"); }
+
+        @Override public void setOpen(boolean open) { reflectBoolean(this, "open", open); }
+
+        @Override public String getReturnValue() { return returnValue; }
+
+        @Override public void setReturnValue(String value) { returnValue = value == null ? "" : value; }
+
+        @Override
+        public void close(String value) {
+            if (!hasAttribute("open")) return;
+            setReturnValue(value);
+            close();
+        }
     }
 }

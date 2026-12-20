@@ -26,7 +26,8 @@ class WebContractTestsUsePublicApiTest {
     /** 公開 API だけで DOM の動作を固定する試験（PUBLIC_API_DESIGN の M6f-3B の表）。 */
     static final List<String> CONTRACT_TESTS = List.of(
             "DomTreeContractTest", "EventContractTest", "TaskOrderContractTest", "CssomContractTest", "DomValueContractTest",
-            "ScriptHostContractTest"); // M6f-3C: 文書の <script> の口
+            "ScriptHostContractTest", // M6f-3C: 文書の <script> の口
+            "GlobalAttributesContractTest", "GlobalAttributeBehaviorTest"); // M6f-3D: グローバル属性・動的なシート・ツールチップ
 
     private static final Pattern ENGINE_TYPE = Pattern.compile("io/github/bulixengine/[\\w/$]+");
 

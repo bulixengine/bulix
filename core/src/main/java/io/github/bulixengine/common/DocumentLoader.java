@@ -2,6 +2,7 @@ package io.github.bulixengine.common;
 
 import io.github.bulixengine.core.css.CssParser;
 import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.dom.node.DocumentSheets;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.parser.HtmlParser;
 import io.github.bulixengine.core.dom.node.NodeType;
@@ -236,21 +237,8 @@ public class DocumentLoader {
         return new Document(htmlRoot, sheet, authorCss);
     }
 
+    /** {@code node} の下の {@code <style>}・{@code <link>} の CSS を文書順に足す（{@link DocumentSheets#collect}。木の変化の後と同じ集め方）。 */
     public static void collectStyleSheets(HtmlNode node, StringBuilder css) {
-        for (HtmlNode child : node.children()) {
-            if (child.nodeType != NodeType.ELEMENT || "template".equals(child.tag)) continue;
-            if ("style".equals(child.tag)) {
-                css.append(child.getTextContent().trim()).append("\n");
-            } else if ("link".equals(child.tag)) {
-                String href = child.getAttribute("href");
-                String rel = child.getAttributeOr("rel", "").toLowerCase(Locale.ROOT);
-                if (href != null && (rel.contains("stylesheet") || href.endsWith(".css"))) {
-                    Function<String, String> res = effectiveResourceTextResolver();
-                    String loadedCss = res != null ? res.apply(href) : "";
-                    if (loadedCss != null && !loadedCss.isEmpty()) css.append(loadedCss).append("\n");
-                }
-            }
-            collectStyleSheets(child, css);
-        }
+        DocumentSheets.collect(node, css, effectiveResourceTextResolver(), null);
     }
 }

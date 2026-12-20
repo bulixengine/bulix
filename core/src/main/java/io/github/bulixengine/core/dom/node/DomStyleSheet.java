@@ -17,19 +17,45 @@ import java.util.Objects;
 
 /**
  * 構築されたスタイルシート（{@link CSSStyleSheet}。{@code Window#newCSSStyleSheet}）。作った文書（構築の文書）だけが採用でき
- * （CSSOM §6.1.2。ほかの文書は {@code NotAllowedError}）、規則を変えると、採用している文書へ知らせる（{@link HtmlDocument#adoptedSheetChanged}）。
+ * （CSSOM §6.1.2。ほかの文書は {@code NotAllowedError}）、規則を変えると、採用している文書へ知らせる（{@link DocumentSheets#sheetChanged}）。
+ * 文書の {@code <style>}・{@code <link>} のシート（持ち主のある、M6f-3D）も同じ型で、規則を変えると要素の中身の代わりにその規則を描く。
  * 文書へ渡す CSS（{@link #cssText()}）は変更のたびに 1 度だけ作る不変の文字列。
  */
 public final class DomStyleSheet implements CSSStyleSheet {
 
     private final HtmlDocument constructorDocument;
+    /** 持ち主の要素（{@code <style>}・{@code <link>} のシート。構築されたシートは null）。 */
+    private final @Nullable HtmlNode ownerNode;
+    /** 持ち主のシートを CSSOM（規則の挿入・削除・{@code replaceSync}）で変えたか（変えたら要素の中身でなくこの規則を描く）。 */
+    private boolean modified;
     private final List<Rule> rules = new ArrayList<>();
     private final RuleList list = new RuleList();
     private boolean disabled;
     private @Nullable String cssText = "";
 
     DomStyleSheet(HtmlDocument constructorDocument) {
-        this.constructorDocument = Objects.requireNonNull(constructorDocument, "constructorDocument");
+        this(constructorDocument, null);
+    }
+
+    /** 要素 {@code ownerNode} のシート（{@link DocumentSheets#sheetOf}）。 */
+    DomStyleSheet(HtmlDocument document, @Nullable HtmlNode ownerNode) {
+        this.constructorDocument = Objects.requireNonNull(document, "document");
+        this.ownerNode = ownerNode;
+    }
+
+    @Nullable
+    HtmlNode ownerNode() {
+        return ownerNode;
+    }
+
+    boolean modified() {
+        return modified;
+    }
+
+    /** 要素の中身から規則を読む（知らせず、変えた印も付けない）。 */
+    void load(String text) {
+        for (RuleSource src : NodeServices.get().parseRules(text)) rules.add(new Rule(this, src));
+        cssText = null;
     }
 
     HtmlDocument constructorDocument() {
@@ -61,7 +87,7 @@ public final class DomStyleSheet implements CSSStyleSheet {
         List<RuleSource> parsed = NodeServices.get().parseRules(rule);
         if (parsed.size() != 1) throw new DOMException("'" + rule + "' is not a single CSS rule.", "SyntaxError");
         RuleSource src = parsed.get(0);
-        if (src.type() == CSSRule.IMPORT_RULE) throw new DOMException("@import is not allowed in a constructed stylesheet.", "SyntaxError");
+        if (src.type() == CSSRule.IMPORT_RULE && ownerNode == null) throw new DOMException("@import is not allowed in a constructed stylesheet.", "SyntaxError");
         rules.add(index, new Rule(this, src));
         changed();
         return index;
@@ -95,12 +121,13 @@ public final class DomStyleSheet implements CSSStyleSheet {
     public void setDisabled(boolean disabled) {
         if (this.disabled == disabled) return;
         this.disabled = disabled;
-        constructorDocument.adoptedSheetChanged(this);
+        constructorDocument.sheets().sheetChanged(this);
     }
 
     private void changed() {
         cssText = null;
-        constructorDocument.adoptedSheetChanged(this);
+        modified = true;
+        constructorDocument.sheets().sheetChanged(this);
     }
 
     private final class RuleList implements CSSRuleList {

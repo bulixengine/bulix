@@ -19,26 +19,26 @@ class AdoptedRulesSheetTest {
     void adoptingSheetsMakesTheStyleSheetStaleUntilItIsRebuilt() {
         Document doc = DocumentLoader.parseDocument("<p class=x>x</p>", null, 400, 300);
         HtmlDocument hd = (HtmlDocument) doc.root;
-        assertFalse(doc.adoptedRulesChanged(), "採用が無ければシートは新しい");
+        assertFalse(doc.sheetSourcesChanged(), "採用が無ければシートは新しい");
 
         CSSStyleSheet sheet = hd.window().newCSSStyleSheet();
         sheet.replaceSync(".x { color: red; }");
-        assertFalse(doc.adoptedRulesChanged(), "採用していないシートの中身は文書に効かない");
+        assertFalse(doc.sheetSourcesChanged(), "採用していないシートの中身は文書に効かない");
         hd.setAdoptedStyleSheets(List.of(sheet));
-        assertTrue(doc.adoptedRulesChanged(), "採用したらシートが古い");
+        assertTrue(doc.sheetSourcesChanged(), "採用したらシートが古い");
         var before = doc.sheet.rules();
         doc.rebuildSheet(400, 300, 1f);
-        assertFalse(doc.adoptedRulesChanged(), "作り直したら新しい");
+        assertFalse(doc.sheetSourcesChanged(), "作り直したら新しい");
         assertNotSame(before, doc.sheet.rules());
         assertTrue(doc.sheet.rules().stream().anyMatch(r -> r.selector.equals(".x")), "採用した規則がシートに入る");
 
         hd.setAdoptedStyleSheets(List.of(sheet));
-        assertFalse(doc.adoptedRulesChanged(), "同じ中身の採用し直しは古くしない");
+        assertFalse(doc.sheetSourcesChanged(), "同じ中身の採用し直しは古くしない");
         sheet.insertRule(".y { color: blue; }", 1);
-        assertTrue(doc.adoptedRulesChanged(), "採用したシートの中身を変えると古い");
+        assertTrue(doc.sheetSourcesChanged(), "採用したシートの中身を変えると古い");
         doc.rebuildSheet(400, 300, 1f);
         sheet.setDisabled(true);
-        assertTrue(doc.adoptedRulesChanged(), "無効にしたシートは外れる");
+        assertTrue(doc.sheetSourcesChanged(), "無効にしたシートは外れる");
         doc.rebuildSheet(400, 300, 1f);
         assertFalse(doc.sheet.rules().stream().anyMatch(r -> r.selector.equals(".x")), "無効にしたシートの規則は効かない");
     }

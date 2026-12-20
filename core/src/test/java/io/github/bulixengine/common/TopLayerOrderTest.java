@@ -44,9 +44,9 @@ class TopLayerOrderTest {
                 String what = order[0] + " → " + order[1];
                 assertEquals(colorOf(top), r.center(), what + ": 中央の色");
                 assertEquals(top, r.hitId(W / 2.0, H / 2.0), what + ": 中央の当たり判定");
-                assertFalse(r.el(top).isInert(), what + ": 最前面は操作できる");
-                assertTrue(r.el(under).isInert(), what + ": 下のモーダルは不活性");
-                assertTrue(r.el("under").isInert(), what + ": 文書の内容は不活性");
+                assertFalse(r.el(top).isInertState(), what + ": 最前面は操作できる");
+                assertTrue(r.el(under).isInertState(), what + ": 下のモーダルは不活性");
+                assertTrue(r.el("under").isInertState(), what + ": 文書の内容は不活性");
                 r.assertMatchesFresh(what);
             }
         }
@@ -67,12 +67,12 @@ class TopLayerOrderTest {
             });
             assertEquals(RED, r.center(), "閉じて開き直した A が最前面");
             assertEquals("a", r.hitId(W / 2.0, H / 2.0));
-            assertTrue(r.el("b").isInert());
+            assertTrue(r.el("b").isInertState());
             r.assertMatchesFresh("A を開き直した後");
             r.change(v -> el(v, "a").close());
             assertEquals(BLUE, r.center(), "A を閉じると B");
             assertEquals("b", r.hitId(W / 2.0, H / 2.0));
-            assertFalse(r.el("b").isInert());
+            assertFalse(r.el("b").isInertState());
             r.assertMatchesFresh("A を閉じた後");
             r.change(v -> el(v, "b").close());
             assertTrue(r.center() != RED && r.center() != BLUE, "両方閉じると下の内容（全面のボタン）");
@@ -91,12 +91,12 @@ class TopLayerOrderTest {
             });
             assertEquals(GREEN, r.center(), "モーダルの後の popover");
             assertEquals("p", r.hitId(W / 2.0, H / 2.0));
-            assertFalse(r.el("p").isInert());
+            assertFalse(r.el("p").isInertState());
             assertEquals(RED, r.pixel(W / 2 - 30, H / 2), "popover の外はモーダル");
             r.assertMatchesFresh("A → P");
             r.change(v -> el(v, "b").showModal());
             assertEquals(BLUE, r.center(), "後から開いたモーダルは popover の上");
-            assertTrue(r.el("p").isInert(), "最前面のモーダルより下の popover は不活性");
+            assertTrue(r.el("p").isInertState(), "最前面のモーダルより下の popover は不活性");
             r.assertMatchesFresh("A → P → B");
         }
     }
@@ -159,12 +159,12 @@ class TopLayerOrderTest {
             r.change(v -> el(v, "a").parent().removeChild(el(v, "a")));
             assertFalse(a.isModalOpen(), "外したモーダルは :modal でない");
             assertEquals(BLUE, r.center(), "外すと B");
-            assertFalse(r.el("b").isInert(), "B が最前面のモーダル");
+            assertFalse(r.el("b").isInertState(), "B が最前面のモーダル");
             r.change(v -> body(v).appendChild(detached(v, "a")));
             assertFalse(a.isModalOpen(), "戻しても :modal でない");
             assertEquals(BLUE, r.center(), "戻した A は Top Layer に入らない");
             assertEquals("b", r.hitId(W / 2.0, H / 2.0));
-            assertTrue(a.isInert(), "戻した A は B の外");
+            assertTrue(a.isInertState(), "戻した A は B の外");
             r.assertMatchesFresh("A を外して戻した後");
         }
     }

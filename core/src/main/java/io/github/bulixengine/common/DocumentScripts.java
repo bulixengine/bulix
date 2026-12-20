@@ -63,10 +63,8 @@ final class DocumentScripts {
                     deferred.add(script);
                     continue;
                 }
-                view.parsedStylesChanged(authorCss(doc));
-                run(host, window, script);
+                run(host, window, script); // 解析器が足した <style>・<link> は木の変化として次の問い・フレームで当たる（DocumentSheets）
             }
-            view.parsedStylesChanged(authorCss(doc));
             for (HtmlNode d : deferred) run(host, window, d);
         }
         doc.dispatchEvent(trusted("DOMContentLoaded", true));
@@ -111,10 +109,4 @@ final class DocumentScripts {
         }
     }
 
-    /** 今の木の作者スタイル（{@code <style>}・{@code <link rel=stylesheet>}。読み込みと同じ集め方）。 */
-    private static String authorCss(HtmlDocument doc) {
-        StringBuilder css = new StringBuilder();
-        DocumentLoader.collectStyleSheets(doc, css);
-        return css.toString();
-    }
 }

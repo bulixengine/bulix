@@ -24,7 +24,7 @@ import java.util.List;
  * Top Layer の操作は {@link TopLayerOps}、制約の検証とフォームは {@link ConstraintValidator} / {@link FormController}、
  * CSSOM View（箱の位置・大きさ・スクロール）は {@link CssomView} にある（M5-3b で上位クラスから委譲の部品にした）。</p>
  */
-public class HtmlElement extends HtmlNode implements HTMLElement {
+public class HtmlElement extends HtmlNode implements ReflectedAttributes {
 
     private HtmlDOMTokenList classList = null;
     private HtmlCSSStyleDeclaration style = null;
@@ -366,8 +366,11 @@ public class HtmlElement extends HtmlNode implements HTMLElement {
     /** {@code dialog.showModal()}: Top Layer に載せて開く（{@code :modal}）。すでに開いていれば何もしない。 */
     public void showModal() { TopLayerOps.showModal(this); }
 
-    /** この要素が不活性（{@code inert} 属性の配下、またはモーダル {@code <dialog>} の外側）か。 */
-    public boolean isInert() { return TopLayerOps.isInert(this); }
+    /**
+     * この要素が今、不活性（{@code inert} 属性の配下、またはモーダル {@code <dialog>} の外側）か。IDL の {@code inert}（{@link #isInert()}）は
+     * 属性の有無を映すだけで、こちらは状態。
+     */
+    public boolean isInertState() { return TopLayerOps.isInert(this); }
 
     /** {@code dialog.close()}。閉じたら {@code close} イベントを送る。 */
     public void close() { TopLayerOps.close(this); }
@@ -378,17 +381,36 @@ public class HtmlElement extends HtmlNode implements HTMLElement {
     /** {@code popover} 属性を持ち、表示中か（{@code :popover-open}）。 */
     public boolean isPopoverOpen() { return TopLayerOps.isPopoverOpen(this); }
 
-    /** {@code popover} 属性を持つ要素を表示する（Top Layer に載る）。 */
-    public void showPopover() { TopLayerOps.setPopoverOpen(this, true); }
+    @Override public void showPopover() { TopLayerOps.setPopoverOpen(this, true); }
 
-    public void hidePopover() { TopLayerOps.setPopoverOpen(this, false); }
+    @Override public void hidePopover() { TopLayerOps.setPopoverOpen(this, false); }
 
-    /** @return 呼び出し後に表示中か */
-    public boolean togglePopover() { return TopLayerOps.togglePopover(this); }
+    @Override public boolean togglePopover() { return TopLayerOps.togglePopover(this); }
+
+    @Override
+    public boolean togglePopover(boolean force) {
+        if (force != isPopoverOpen()) TopLayerOps.setPopoverOpen(this, force);
+        return isPopoverOpen();
+    }
+
+    /** {@code click()} の途中か（自分への再帰の {@code click()} を止める。HTML §6.4.4 の click in progress flag）。 */
+    private boolean clickInProgress;
+
+    @Override
+    public void click() {
+        if (definition().formControl() && hasAttribute("disabled") || clickInProgress) return;
+        clickInProgress = true;
+        try {
+            dispatchEvent(new CoreEvent.CoreMouseEvent("click", true, true, 0, 0, 0, 0, 0,
+                    false, false, false, false, (short) 0, (short) 0, null));
+        } finally {
+            clickInProgress = false;
+        }
+    }
 
     @Override
     public void focus() {
-        if (hasAttribute("disabled") || isInert()) return;
+        if (hasAttribute("disabled") || isInertState()) return;
         io.github.bulixengine.web.Document ownerDoc = getOwnerDocument();
         if (ownerDoc instanceof HtmlDocument doc) {
             doc.setFocusedElement(this, false);

@@ -35,6 +35,17 @@ final class TopLayerOps {
         }
     }
 
+    /**
+     * 読み込んだ文書の {@code autofocus}（HTML §6.6.7。M6f-3D）: まだ何もフォーカスしていなければ、文書で最初の使える {@code autofocus} の要素へ
+     * フォーカスする（文書を入れて最初のフレームを組んだ後に 1 回。後から足した要素の {@code autofocus} は見ない）。
+     */
+    static void focusAutofocus(HtmlDocument doc) {
+        DocumentState st = doc.interactionState();
+        if (st == null || st.focusedNode() != null) return;
+        HtmlElement af = findAutofocus(doc, st);
+        if (af != null) af.focus();
+    }
+
     private static HtmlElement findAutofocus(HtmlNode node, DocumentState st) {
         for (HtmlNode child : node.children) {
             if (child instanceof HtmlElement el) {
