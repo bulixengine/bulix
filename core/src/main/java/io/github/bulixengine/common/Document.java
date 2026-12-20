@@ -12,12 +12,15 @@ public class Document {
     public String authorCss;
 
     public Document(HtmlNode root, StyleSheet sheet, String authorCss) {
+        this(root, sheet, authorCss, root instanceof HtmlDocument hd ? hd.ownerSheetsCss(DocumentLoader.effectiveResourceTextResolver()) : "");
+    }
+
+    /** {@code ownerCss} は {@code authorCss} の末尾にある、文書が集めた持ち主のシートの CSS（{@link HtmlDocument#ownerSheetsCss} が返した値そのもの）。 */
+    Document(HtmlNode root, StyleSheet sheet, String authorCss, String ownerCss) {
         this.root = root;
         this.sheet = sheet;
         this.authorCss = authorCss;
-        if (root instanceof HtmlDocument hd) {
-            ownerCss = hd.ownerSheetsCss(DocumentLoader.effectiveResourceTextResolver());
-        }
+        this.ownerCss = ownerCss;
         syncSheet();
     }
 

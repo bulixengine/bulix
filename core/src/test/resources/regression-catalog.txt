@@ -501,3 +501,4 @@ M6f-3D | GlobalAttributeBehaviorTest#linkStylesheetsFollowTheirAttributes | rel 
 M6f-3D | GlobalAttributeBehaviorTest#dirAutoTakesTheDirectionOfTheFirstStrongCharacter | dir=auto と dir の無い bdi が中身の最初の強い文字で向きを決めず、direction がいつも ltr だった（:dir() の判定だけが中身を見ていた）。向きの判定を Directionality にまとめ、UA の CSS を :dir() で書き、中身の変化で dir=auto の根を再スタイルするようにした
 M6f-3D | HtmlParserGoldenTest#testVoidElements | innerHTML・outerHTML が空要素を <br /> と書いていた（HTML §13.3 の直列化は <br>）。空要素の閉じを書かないようにした
 M6f-7A | gradle:runCoreOnlySmoke, GpuBackendsTest#missingModuleNamesTheModuleToAdd | GPU の実装が無いときの知らせが core-gl を足すよう勧めていたが、GL の装置の実装（ServiceLoader の口）は core-lwjgl にあり core-gl だけでは直らない。知らせを core-lwjgl に直し、core だけのクラスパスの検査で見張る
+M6f-3D | GlobalAttributeBehaviorTest#loadingReadsEachLinkedStylesheetOnce, gradle:costGate | 読み込みで持ち主のシート（<style>・<link>）の CSS を 2 回集め（<link> の中身を 2 回読む）、外部の CSS のバッファへ写し直していた（costGate の hud_test.html open が 684 KB → 766 KB）。文書が 1 回だけ集めた値をシートの元と控えで共有し、外部の CSS が無ければ写さない

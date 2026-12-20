@@ -88,6 +88,23 @@ class GlobalAttributeBehaviorTest {
     }
 
     @Test
+    void loadingReadsEachLinkedStylesheetOnce() {
+        // 読み込みで持ち主のシートを集めるのは 1 回（シートを作る CSS と、後から変わったシートを差し替えるための控えは同じ値。M6f-3D の後退）
+        java.util.concurrent.atomic.AtomicInteger reads = new java.util.concurrent.atomic.AtomicInteger();
+        try (View v = BulixEngine.html("<html><head><link rel=stylesheet href=a.css><style>#t { width: 10px }</style></head>"
+                        + "<body><div id=t>x</div></body></html>")
+                .resources(name -> {
+                    if (name.equals("a.css")) { reads.incrementAndGet(); return "#t { color: rgb(1, 2, 3) }"; }
+                    return null;
+                }).size(300, 200).manualTime().build()) {
+            v.frame(0, true);
+            v.frame(16, true);
+            assertEquals("rgb(1, 2, 3)", computed(v, "t", "color"));
+            assertEquals(1, reads.get(), "読み込みと描画で <link> の中身を読んだ回数");
+        }
+    }
+
+    @Test
     void linkStylesheetsFollowTheirAttributes() {
         try (View v = BulixEngine.html("<html><head><link id=l rel=stylesheet href=a.css></head><body><div id=t>x</div></body></html>")
                 .resources(name -> switch (name) {
