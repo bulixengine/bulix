@@ -1,0 +1,50 @@
+// 公開物（JAR・sources・javadoc・POM）を、同じコミットからどの OS・作業木でも同じバイト列にする（M6f-7H-8）。:core と
+// gradle/publish-core-module.gradle が適用する。正はリポジトリの中身（index は LF）。揺れの元は 4 つあった:
+//   1. 作業木の改行: Windows の core.autocrlf では資源・ソースが CRLF、Linux の CI のチェックアウトでは LF。JAR を作るときにテキストの
+//      項目の改行を LF にそろえる（MANIFEST.MF は JAR の仕様の CRLF のまま）。javadoc が OS の改行で書く頁と、JDK から写す legal/ も同じ
+//   2. javadoc: 見出しの言語の既定は動かした OS の言語なので、これまでの候補と同じ日本語に固める。JDK から写す legal/ の告知は、Windows の
+//      JDK 21 では java.base の告知を指す 1 行（Please see ..\java.base\LICENSE）で、JAR の中では指す先が無い。指す先の本文に置き換える
+//      （Linux の JDK ではシンボリックリンクで本文が写る）
+//   3. POM: Gradle が OS の改行で書く。書いた後で LF にそろえる
+//   4. 作業木に残った空のディレクトリ（改名前の com/ など。git は持たない）を JAR に入れない
+// 残る差は JDK の版だけ（javac が記述子に java.base の版を書く）。候補の記録はその版を書く（CandidateInspector）。拡張子の表から漏れた
+// テキストは候補の検査が CR の残りとして落とす。MOD（mod/。単独のビルド）は 1. の決まりを mod/build.gradle に持つ
+import org.apache.tools.ant.filters.FixCrLfFilter
+
+def lfTextEntries = ['**/*.java', '**/*.html', '**/*.css', '**/*.js', '**/*.json', '**/*.txt', '**/*.svg', '**/*.xml', '**/*.md',
+                     '**/*.properties', '**/element-list', 'legal/**', '**/META-INF/services/**', '**/LICENSE', '**/NOTICE']
+
+tasks.withType(Jar).configureEach {
+    includeEmptyDirs = false
+    filteringCharset = 'UTF-8'
+    // 形は写す元からの相対の道に当てる（into 'META-INF' で足した LICENSE は LICENSE）。Gradle は filter の変更を最新の判定に数えないので、
+    // 決まりを入力にする（変えたら組み直す）
+    inputs.property('lfTextEntries', lfTextEntries.join(','))
+    filesMatching(lfTextEntries) {
+        // 既定の値は OS ごとに違うので全て明示する（改行だけを LF に。末尾の改行・Ctrl-Z・タブは触らない）
+        filter(FixCrLfFilter, eol: FixCrLfFilter.CrLf.newInstance('lf'), eof: FixCrLfFilter.AddAsisRemove.newInstance('asis'),
+                tab: FixCrLfFilter.AddAsisRemove.newInstance('asis'), fixlast: false, javafiles: false)
+    }
+}
+
+tasks.withType(Javadoc).configureEach { t ->
+    options.locale = 'ja'
+    t.doLast {
+        def jdkLegal = new File(t.javadocTool.get().metadata.installationPath.asFile, 'legal/jdk.javadoc')
+        new File(t.destinationDir, 'legal').listFiles()?.each { f ->
+            def m = f.getText('UTF-8').trim() =~ /^Please see (\S+)$/
+            if (!m.matches()) return
+            def target = new File(jdkLegal, m.group(1).replace('\\', '/')).canonicalFile
+            if (!target.isFile()) throw new GradleException("javadoc の告知 ${f.name} が指す ${target} が無い")
+            f.bytes = target.bytes
+        }
+    }
+}
+
+tasks.withType(GenerateMavenPom).configureEach { t ->
+    t.doLast {
+        def pom = t.destination
+        def text = pom.getText('UTF-8')
+        if (text.contains('\r')) pom.setText(text.replace('\r\n', '\n').replace('\r', '\n'), 'UTF-8')
+    }
+}

@@ -23,6 +23,8 @@ java {
 tasks.withType(Jar).configureEach {
     from(rootProject.files('LICENSE', 'NOTICE')) { into 'META-INF' }
 }
+// 公開物を作業木と OS に依らず同じバイト列にする（改行・javadoc の言語・POM。M6f-7H-8）
+apply from: rootProject.file('gradle/reproducible-publication.gradle')
 
 // JPMS の名前（計画書 M6a-4）。明示のモジュール src/main/java/module-info.java が公開の面のパッケージだけを export する（M6f-7H-4）。
 // 試験・計測・デモのソースの組は module-info を持たないので、本体をクラスパスに載せて内部の型も使う（本番の export は増やさない）。

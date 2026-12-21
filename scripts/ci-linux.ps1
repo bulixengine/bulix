@@ -32,7 +32,8 @@ try {
     if ($LASTEXITCODE) { throw "git add failed" }
     $tree = (git -C $root write-tree).Trim()
     if ($LASTEXITCODE -or !$tree) { throw "git write-tree failed" }
-    git -C $root archive --format=tar -o $tar $tree
+    # git archive applies core.autocrlf (CRLF on Windows); turn it off so the snapshot keeps the LF blobs a CI checkout gets.
+    git -C $root -c core.autocrlf=false archive --format=tar -o $tar $tree
     if ($LASTEXITCODE) { throw "git archive failed" }
     $env:GIT_INDEX_FILE = $originalIndex
     $wslTar = (& wsl -d $Distro -- wslpath -a ($tar.Replace('\', '/'))).Trim()

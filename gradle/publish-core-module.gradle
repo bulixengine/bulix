@@ -20,6 +20,8 @@ tasks.withType(Javadoc).configureEach {
 tasks.withType(Jar).configureEach {
     from(rootProject.files('LICENSE', 'NOTICE')) { into 'META-INF' }
 }
+// 公開物を作業木と OS に依らず同じバイト列にする（改行・javadoc の言語・POM。M6f-7H-8）
+apply from: rootProject.file('gradle/reproducible-publication.gradle')
 
 // 明示のモジュールの公開先を限った exports（例 bulix-gl → bulix-lwjgl・bulix-desktop）は、相手のモジュールがコンパイル時に無いので
 // javac が「モジュールが見つかりません」と警告する。意図した形なので、その警告だけを止める

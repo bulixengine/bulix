@@ -55,8 +55,13 @@ class CandidateInspectorTest {
 
     /** モジュールの記述子（{@code version} が null なら版を持たない。rc.3 までの JAR の形）。 */
     static byte[] descriptor(String name, String version) {
+        return descriptor(name, version, null);
+    }
+
+    /** {@code javaBase} は javac が書く java.base の版（組んだ JDK の版。null なら書かない）。 */
+    static byte[] descriptor(String name, String version, String javaBase) {
         return ClassFile.of().buildModule(ModuleAttribute.of(ModuleDesc.of(name), m -> {
-            m.requires(ModuleDesc.of("java.base"), ClassFile.ACC_MANDATED, null);
+            m.requires(ModuleDesc.of("java.base"), ClassFile.ACC_MANDATED, javaBase);
             if (version != null) m.moduleVersion(version);
         }));
     }
@@ -198,11 +203,51 @@ class CandidateInspectorTest {
                 withJdeps.toString());
     }
 
+    /**
+     * 7H-8: テキストの項目の改行は LF だけ（作業木の改行や javadoc を動かした OS に依らず、同じコミットからどの OS でも同じバイト列に
+     * なる）。本体・sources・javadoc の CR を名指しで落とし、{@code MANIFEST.MF}（JAR の仕様の CRLF）と画像などのバイナリは見ない。
+     */
+    @Test
+    void aCarriageReturnInATextEntryOfAnyJarIsReported(@TempDir Path tmp) throws IOException {
+        byte[] crlf = "a\r\nb\r\n".getBytes(StandardCharsets.UTF_8);
+        Path root = repo(tmp, j -> {
+            j.get("gl").put("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+            j.get("gl").put("io/github/bulixengine/gl/shader.spv", new byte[]{3, 2, 0x23, 7, '\r', '\n', 0, 0});
+            j.get("core").put("META-INF/LICENSE", crlf);
+            j.get("core").put("io/github/bulixengine/core/text/line-break.txt", "x\ry\n".getBytes(StandardCharsets.UTF_8));
+        });
+        Files.write(CandidateInspector.files(root, "vulkan", V).sources(), zip(Map.of("x.java", crlf, "y.java", "ok\n".getBytes(StandardCharsets.UTF_8))));
+        Files.write(CandidateInspector.files(root, "desktop", V).javadoc(), zip(Map.of("index.html", crlf, "logo.png",
+                new byte[]{(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0})));
+        Path pom = CandidateInspector.files(root, "gl", V).pom();
+        Files.writeString(pom, Files.readString(pom).replace("<dependencies>", "\r\n<dependencies>"));
+        List<String> p = problems(root);
+        assertEquals(4, p.size(), p.toString());
+        assertTrue(p.contains("bulix-gl-" + V + ".pom: 改行に CR がある"), p.toString());
+        assertTrue(p.contains("bulix-core: CR を含むテキストの項目 2 件（META-INF/LICENSE, io/github/bulixengine/core/text/line-break.txt）"), p.toString());
+        assertTrue(p.contains("bulix-vulkan-" + V + "-sources.jar: CR を含むテキストの項目 1 件（x.java）"), p.toString());
+        assertTrue(p.contains("bulix-desktop-" + V + "-javadoc.jar: CR を含むテキストの項目 1 件（index.html）"), p.toString());
+    }
+
+    /** 7H-8: Windows の JDK 21 の javadoc は legal/ に java.base の告知を指す 1 行だけを写す（JAR の中では指す先が無い）。 */
+    @Test
+    void aLegalNoticeThatOnlyPointsIntoTheJdkIsReported(@TempDir Path tmp) throws IOException {
+        Path root = repo(tmp, j -> { });
+        Files.write(CandidateInspector.files(root, "gl", V).javadoc(), zip(Map.of("legal/LICENSE",
+                "Please see ..\\java.base\\LICENSE\n".getBytes(StandardCharsets.UTF_8), "legal/jquery.md", "## jQuery\n".getBytes(StandardCharsets.UTF_8))));
+        assertOneProblem(problems(root), "bulix-gl-" + V + "-javadoc.jar: 告知が本文でなく JDK の中を指す legal/LICENSE");
+    }
+
     @Test
     void theManifestListsEveryFileWithItsHash(@TempDir Path tmp) throws IOException {
-        Path root = repo(tmp, j -> { });
+        Path root = repo(tmp, j -> {
+            for (String a : List.of("core", "gl", "lwjgl")) j.get(a).put("module-info.class", descriptor("io.github.bulixengine." + a, V, "21.0.12"));
+            j.get("vulkan").put("module-info.class", descriptor("io.github.bulixengine.vulkan", V, "25.0.5"));
+        });
         String m = CandidateInspector.manifest(root, V, "abc1234");
         assertTrue(m.contains("# commit abc1234"), m);
+        // 再現の手がかり: javac が記述子に書いた java.base の版（JDK の版。違う JDK で組むと記述子が違う。M6f-7H-8）
+        assertTrue(m.contains("# 記述子の java.base の版\tcore 21.0.12\tgl 21.0.12\tlwjgl 21.0.12\tvulkan 25.0.5\tdesktop (なし)"), m);
         assertEquals(25, m.lines().filter(l -> !l.startsWith("#")).count(), m);
         String jarHash = CandidateInspector.sha256(CandidateInspector.files(root, "core", V).jar());
         assertTrue(m.contains("bulix-core-" + V + ".jar\t") && m.contains(jarHash), m);
