@@ -33,6 +33,8 @@ final class FakeWindowSystem implements WindowSystem {
     IntFunction<String> keyNames = code -> null;
     /** 眠るたびに呼ぶ（試験が利用者の操作を差し込む）。 */
     Runnable onWait = () -> {};
+    /** 窓が画素を出すたびに呼ぶ（M6f-7W。出した画素を全て見る試験）。 */
+    Consumer<FakeWindow> onPresent = w -> {};
 
     FakeWindowSystem(Clock.Manual clock) {
         this.clock = clock;
@@ -117,6 +119,7 @@ final class FakeWindowSystem implements WindowSystem {
                 lastPixels = argb.clone();
                 lastW = w;
                 lastH = h;
+                onPresent.accept(this);
             });
         }
 

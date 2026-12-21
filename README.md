@@ -222,7 +222,20 @@ try (View gpuSurface = BulixEngine.html(html)
 ```java
 // Blocks until closed; handles input, timers, and animations
 BulixEngine.html(html).size(1024, 768).openWindow();
+
+// With a setup that runs once on the logic side, before the first frame and the first input
+BulixEngine.html("<button id='power'>OFF</button>")
+    .size(400, 300)
+    .openWindow(view -> {
+        var button = view.window().getDocument().querySelector("#power");
+        button.addEventListener("click", event -> {
+            boolean on = button.getClassList().toggle("active");
+            button.setTextContent(on ? "ON" : "OFF");
+        });
+    });
 ```
+
+`openWindow(setup)` takes the same fonts, images, translations, extensions and engine as `build()`; the window decides the size after opening, the device pixel ratio, how it draws and the clock, and the logic always runs on its own thread (`manualTime()`, `sink(...)` and `hostDevice(...)` are rejected). The setup is not run again on resize or `view.load(...)` (register again in `ViewLifecycleListener#onLoaded`). Closing the window, failing to open it or a setup that throws closes the view (and an engine made by `BulixEngine.html`/`empty`); an exception from the setup is rethrown.
 
 ```bash
 # GLFW window (:core-lwjgl, Java 21)

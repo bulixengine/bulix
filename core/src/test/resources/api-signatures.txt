@@ -228,7 +228,7 @@ public abstract interface host.EnginePlatform
     public abstract host.EnginePlatform$Engine host.EnginePlatform.createEngine(host.EnginePlatform$EngineSpec,host.BulixEngine)
     public abstract web.DOMParser host.EnginePlatform.newDOMParser(java.util.List<extension.Extension>)
     public abstract java.lang.String host.EnginePlatform.markdownToHtml(java.lang.String)
-    public abstract void host.EnginePlatform.openWindow(java.lang.String,int,int)
+    public abstract void host.EnginePlatform.openWindow(host.EnginePlatform$Engine,host.EnginePlatform$ViewSpec,java.util.function.Consumer<? super host.View>)
 public abstract static interface host.EnginePlatform$Engine
     public abstract boolean host.EnginePlatform$Engine.isClosed()
     public abstract int host.EnginePlatform$Engine.workerThreads()
@@ -571,6 +571,7 @@ public static final class host.View$Builder
     public host.View$Builder host.View$Builder.withoutDefaultExtensions()
     public host.View$Builder host.View$Builder.workerThread()
     public void host.View$Builder.openWindow()
+    public void host.View$Builder.openWindow(java.util.function.Consumer<? super host.View>)
 public abstract interface host.ViewElements
     public abstract host.ElementHandle host.ViewElements.handle(web.Element)
     public abstract java.util.Optional<web.Element> host.ViewElements.resolve(host.ElementHandle)

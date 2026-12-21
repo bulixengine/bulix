@@ -157,6 +157,8 @@ public final class StandaloneHost implements AutoCloseable {
     private long drawnUntil;
     /** 画像の取得の口（{@link #images} で渡した読み方の Web の部分。無ければ null）と、前に見た取れた画像の数（画像の取得の世代。決定 CA）。 */
     private volatile ImageProvider.Web webImages;
+    /** {@link #images} で渡した画像の読み方そのもの（窓の描画器へ渡す）。 */
+    private volatile ImageProvider paintImages;
     private int seenImages = -1;
     /** 確定したフレームがまだ無いときに描く、地の色だけのフレーム。 */
     private final RenderFrame blank = RenderFrame.empty(0L);
@@ -192,6 +194,11 @@ public final class StandaloneHost implements AutoCloseable {
 
     public StandaloneHost(String html, int width, int height) {
         this(html, width, height, SystemFonts.system());
+    }
+
+    /** このビューの書体の解決（窓の描画器が同じ書体で描く。M6f-7W）。 */
+    FontResolver fontResolver() {
+        return fonts;
     }
 
     public StandaloneHost(String html, int width, int height, FontResolver fonts) {
@@ -336,13 +343,19 @@ public final class StandaloneHost implements AutoCloseable {
         loop.post(() -> input.textEdit().clipboard(clipboard));
     }
 
-    /** {@link #images} で渡した Web の画像の読み方（無ければ {@code null}。窓の描画器が同じ読み方で描く）。 */
+    /** {@link #images} で渡した Web の画像の読み方（無ければ {@code null}。取れた画像の知らせと、窓と一緒に閉じる物）。 */
     ImageProvider.Web webImages() {
         return webImages;
     }
 
+    /** {@link #images} で渡した画像の読み方（無ければ {@code null}。窓の描画器が同じ読み方で描く。M6f-7W）。 */
+    ImageProvider paintImages() {
+        return paintImages;
+    }
+
     /** 画像の読み方（描画とレイアウトが同じ読み方で引く）。既定は {@link ImageProvider#standard()}。 */
     public StandaloneHost images(ImageProvider provider) {
+        paintImages = provider;
         webImages = provider instanceof ImageProvider.Web w ? w
                 : provider instanceof io.github.bulixengine.core.paint.software.OverrideImages o ? o.web() : null;
         unhookImages.run();

@@ -31,6 +31,11 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     private static final long REFRESH_INTERVAL_MS = 8;
 
     private final StandaloneHost view;
+    /**
+     * ビューと画像の読み方と書体の出所を窓と一緒に閉じるか（単体のビューア）。公開の {@code View} を窓に出すとき（{@link ViewWindow}。M6f-7W）は
+     * ビューが自分の物を閉じるので、窓は結びを外すだけ。
+     */
+    private final boolean ownsView;
     private final ImageProvider.Web images;
     /** 窓の描画先に載せたエンジンの描画器（M6f-7A。窓を開いた後に作る）。 */
     private WindowRenderer renderer;
@@ -61,7 +66,13 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
      * キーの名前とクリップボードをこの窓のものにする。開けなければ受け取った物を閉じて投げる。
      */
     public WindowedView(WindowSystem system, WindowSpec spec, StandaloneHost view, FontSources fonts, Clock clock) {
+        this(system, spec, view, fonts, clock, true);
+    }
+
+    /** {@code ownsView} が偽なら、窓を閉じてもビュー・画像の読み方・書体の出所は閉じない（{@link #ownsView}）。 */
+    WindowedView(WindowSystem system, WindowSpec spec, StandaloneHost view, FontSources fonts, Clock clock, boolean ownsView) {
         this.view = view;
+        this.ownsView = ownsView;
         this.images = view.webImages();
         this.fonts = fonts;
         this.clock = clock;
@@ -81,7 +92,8 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
             float s0 = w.contentScale();
             boolean known = pxW > 0 && pxH > 0 && s0 > 0f;
             this.renderer = new WindowRenderer(w.target(), known ? Math.max(1, Math.round(pxW / s0)) : cssW,
-                    known ? Math.max(1, Math.round(pxH / s0)) : cssH, known ? s0 : view.devicePixelRatio(), spec.clearColor(), images);
+                    known ? Math.max(1, Math.round(pxH / s0)) : cssH, known ? s0 : view.devicePixelRatio(), spec.clearColor(), view.paintImages(),
+                    view.fontResolver());
         } catch (RuntimeException | Error e) {
             w.close();
             closeResources();
@@ -367,6 +379,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         view.windowControls().attach(false);
         view.onWake(null);
         if (fonts != null) fonts.onLoaded(null);
+        if (!ownsView) return; // 公開の View はビューが自分で閉じる（M6f-7W）
         try {
             view.close(); // 文書を閉じ、論理のワーカーを止める
         } finally {

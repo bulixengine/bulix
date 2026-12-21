@@ -20,7 +20,7 @@
 | WPT | 段 1 は **12,316 / 21,018**、段 2 は **1,075 / 3,414**。構文・算出値は 6,537 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
 | 性能 | §1.6 で実測した P0 は解消。hover、行の前処理、GL の走査などは [M9-5](#m9-5) で扱う。開発機の Chrome 比（[M6g-1](#m6g-1)。71 場面）は 1.15 倍以下 34・超える 32 で、超える場面は [M9-5](#m9-5)。低性能 PC（§4.6）は 1.15 倍以下 59・超える 6 で、60 Hz を割るのは table-2000 の文字・子の挿入（[M8-22](#m8-22) で表の帯を使い回した。実機の取り直しは未実施） |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`、JPMS の名前 `io.github.bulixengine.{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4 で済んだ（2026-12-19。MOD は名前とパッケージ `com.nishiyu.enderframelib` のまま）。別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
-| 公開 API | [M6f](#m6f) は 3H・7F・7G-1（画像・SVG）・7L（fastutil 撤去。依存込みの JAR 27.62 → 5.26 MiB）まで実装済み。公式 4 モジュールの本番内部参照は 0。MOD は 27 行・16 ファイル、橋 `HostedViews` は 55 行。次は [7G](PUBLIC_API_DESIGN.md#m6f-7g) の 7G-2（Canvas・書体）→ 7G-3 → 7G-4 で本番の内部参照を解消し、並行して [7T](PUBLIC_API_DESIGN.md#m6f-7t) でテスト・開発環境を独立させる。Bulix の [7W](PUBLIC_API_DESIGN.md#m6f-7w)（対話型デスクトップ起動）も終えてから、実機確認を含む [7H](PUBLIC_API_DESIGN.md#m6f-7h) の配布候補の検証 → [M6a-5](#m6a-5) の分割・jarJar・独立 CI → alpha → [M6f-8](PUBLIC_API_DESIGN.md#m6f-8) の互換性確認・beta |
+| 公開 API | [M6f](#m6f) は 3H・7F・7G-1（画像・SVG）・7L（fastutil 撤去。依存込みの JAR 27.62 → 5.26 MiB）・7W（公開の `openWindow(view -> …)`）まで実装済み。公式 4 モジュールの本番内部参照は 0。MOD は 27 行・16 ファイル、橋 `HostedViews` は 55 行。次は [7G](PUBLIC_API_DESIGN.md#m6f-7g) の 7G-2（Canvas・書体）→ 7G-3 → 7G-4 で本番の内部参照を解消し、並行して [7T](PUBLIC_API_DESIGN.md#m6f-7t) でテスト・開発環境を独立させてから、実機確認を含む [7H](PUBLIC_API_DESIGN.md#m6f-7h) の配布候補の検証 → [M6a-5](#m6a-5) の分割・jarJar・独立 CI → alpha → [M6f-8](PUBLIC_API_DESIGN.md#m6f-8) の互換性確認・beta |
 | 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
 
 作業順と進捗は [§3.1](#roadmap)、最新の検証値は [§4](#gates)。完了済みの設計・実測・試験は各段から [記録 12](archive/12_plan_implementation_notes.md) に辿れる。
@@ -313,7 +313,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 独立 | [M6f-5C](PUBLIC_API_DESIGN.md#m6f-5c) | 置換要素の採寸と描画（`HostDrawSlot`）・公式の 3D 拡張。外部画像の更新、角丸＋半透明＋変形の下の描画と当たり、閉じたときの GPU 資源の回収 | **完了**（2026-12-20。`extension` の 5 型と `extension.scene3d.Scene3D`・`host.OfficialExtensions`、`api.scene3d` の 2 型を拡張へ。`View#scene3d` と標準の要素の `scene-3d` を消した。同じ大きさの 20 回の更新でテクスチャの作成 0・閉じれば 0 枚。場面の中身が padding へ広がる欠陥を直した。MOD の 5C の 16 行は M6f-7 へ、3 行は消えた） |
 | 独立 | [M6f-6A](PUBLIC_API_DESIGN.md#m6f-6a) | Signals・Java UI・Mount の寿命を公開面 `ui` だけで組む。別名と旧系統を撤去し、100 回の切替・同じ親への再描画・削除と再挿入・文書交換で購読と保持量が増えない | **完了**（2026-12-20。`ui` の 10 型。旧 `api.ui` の 10 型と別名を消した。100 回の切替で購読数と Mount の持ち物が 1 回目と同じ・1 回の変更で計算し直し 1 回・最初のページは GC で回収。MOD の 6 の 3 行は M6f-7 へ） |
 | 独立 | [M6f-6B](PUBLIC_API_DESIGN.md#m6f-6b) | 型付き CSS を `PropertySpec` からプロパティごとの型で生成し、`Token`・`Theme`・`Modifier`・`StyleClass` と 6 段の継承を撤去する。型付き・文字列・外部シートで同じ算出値、診断 | **完了**（2026-12-20。`ui.css` の 13 型。`api.ui.style` の 11 型を消した。`Css` は継承の無い生成物 485 行、揃えと線の列挙を文法で絞った 8 つの列挙、長さの許容値。3 通りで 14 のプロパティの算出値が一致、診断 7 種類、デモの 55 クラスで 0 件。border の辺の style が `auto` を受ける欠陥を直し、WPT の解析 +4） |
-| 独立 | [M6f-7](PUBLIC_API_DESIGN.md#m6f-7) | 公式モジュールと MOD を公開 API へ移し、同一の配布候補で検証する。**M6a-5 の前提** | 7A〜7F・7G-1・7L 実装済み。7G-2〜4・7T・7W・7H と実機確認は[下表](#mod-progress) |
+| 独立 | [M6f-7](PUBLIC_API_DESIGN.md#m6f-7) | 公式モジュールと MOD を公開 API へ移し、同一の配布候補で検証する。**M6a-5 の前提** | 7A〜7F・7G-1・7L・7W 実装済み。7G-2〜4・7T・7H と実機確認は[下表](#mod-progress) |
 | 独立 | [M6a-5](#m6a-5) | 7H 合格後に `bulixengine/bulix` へ切り出す。jarJar・独立 CI を確認する。**alpha の前提** | 未着手 |
 
 <a id="mod-progress"></a>
@@ -333,8 +333,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | [7G](PUBLIC_API_DESIGN.md#m6f-7g) 本番依存 | 7G-1 画像・SVG は済み（32 → 27）。7G-2 Canvas・書体 → 7G-3 動画 → 7G-4 通信・時計・フックは未着手 | 7G-1 は済み（2 ビューの別の資源・到着・失敗・閉じた後）。残りは段ごとに検証 | 資源パックの PNG・SVG、`http(s)` の画像の到着、流体・効果のアイコンは未実行。動画・キャンバスの更新と画面を閉じた後の解放 |
 | [7T](PUBLIC_API_DESIGN.md#m6f-7t) テスト・開発環境 | 未着手（7G と並行可） | 内部参照と他プロジェクトの出力への直接依存を検査 | MOD 単独で試験と開発用サンプルを実行 |
 | [7L](PUBLIC_API_DESIGN.md#m6f-7l) fastutil 撤去 | 済み（2026-12-21）。補間の公開した表は詰めた列の二分探索・下書きは `IntKeyedTable`、カラー字形は `LongKeyedCache`、CPU の 3D 描画は 1 本の `int[]`。JDK の表は hover の確保が +7.5 KB/フレームで採らなかった | 済み（3D の画素が同じ・確保とフレームの時間を HEAD と交互 A/B・番人 `PortabilityRatchetTest#bulixDoesNotDependOnFastutil`。全件・costGate・memgate 緑） | Bulix 単独の `jdeps` の参照 0・POM の依存 0・依存込み 5.26 MiB・4 つの JAR だけで DOM・Signals・クリック・再描画は確認済み。7H で候補に対して再確認 |
-| [7W](PUBLIC_API_DESIGN.md#m6f-7w) 対話型デスクトップアプリの起動 | 未着手。公開の `openWindow(view -> …)` で DOM を操作する | 初回表示前の初期化、入力、設定の継承、失敗時と終了時の解放 | 外部利用例で窓を開き、ボタン操作と表示更新、終了を確認 |
-| [7H](PUBLIC_API_DESIGN.md#m6f-7h) 配布候補 | 未着手（7G・7T・7L・7W の後） | JPMS、外部利用例、候補を使う MOD 全件、3C、Linux CI | 7L の依存検査、7W の窓、7C〜7G のゲーム内操作を同じ候補で確認し、分割可否を判定 |
+| [7W](PUBLIC_API_DESIGN.md#m6f-7w) 対話型デスクトップアプリの起動 | 済み（2026-12-21）。`View.Builder#openWindow(Consumer<? super View>)`。窓用の `EngineSurface`（自分の描画器なし）の中身を既存の窓の回しに貸す。旧い `EnginePlatform#openWindow(String,int,int)`・`StandaloneViewer.show` は削除 | 済み（`ViewWindowTest` 10: 初回の画素・画像・翻訳・拡張の書体・クリック・リサイズ・文書交換・例外・閉じた後の通知 0・再起動・拒否・見本 2 つ。`View#post` の検査例外の不具合を修正。全件・costGate・memgate 緑） | Win32（Java 25）の実際の窓で、初期化が初回表示に出る・押すたびに ON と OFF が替わる・閉じると戻るを確認。GLFW（Java 21）と候補の JAR からの起動は 7H |
+| [7H](PUBLIC_API_DESIGN.md#m6f-7h) 配布候補 | 未着手（7G・7T の後。7L・7W は済み） | JPMS、外部利用例、候補を使う MOD 全件、3C、Linux CI | 7L の依存検査、7W の窓、7C〜7G のゲーム内操作を同じ候補で確認し、分割可否を判定 |
 
 <a id="exceptions"></a>
 
@@ -909,7 +909,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | **構造** | 可変 static / `ThreadLocal` / 旧名ファイル | `20`（不変表を除く。M6a-3 で設定の 11 欄を MOD へ移して 31 → 20。分類のうち不変表を除く行は M8-8 ③ で 63 → 59、M6a-3 で設定の 14 行を移して 45。上限も締めた）/ `3` / **`0`**（M6a-4 で 1,478 → 0。`EngineNameRatchetTest`） | 可変 static `≤ 20`・分類 `≤ 45`（M7-0 で不変表除外・`<=`。M8-8 ③ で 63 → 59、M6a-3 で 31 → 20・59 → 45）・旧名 `0` を維持 |
 | **境界** | core と MOD から相手のファイルを直接読む箇所 / `:core` 系の Minecraft の名前 | M6a-3 で両方向の参照と固有名はすべて 0 | 0 を維持 |
 | **配布** | Bulix 単独の fastutil 依存 | **0**（[7L](PUBLIC_API_DESIGN.md#m6f-7l)・2026-12-21。原文・ビルドの設定・`jdeps`・POM・試験の実行時のクラスパス）。`bulix-core` と POM の依存 JAR（`annotations`・`slf4j-api`・`gson`）の合計は 27.62 MiB → **5.26 MiB**（5,512,313 B、ローカルビルド）。性能は `voidwave.html hover` の確保 −193 B/フレーム（EA を切った A/B）、3D の CPU 描画の確保 −12〜−50 KB/描画、時間は揺れの内 | 0 を維持（`PortabilityRatchetTest#bulixDoesNotDependOnFastutil`）。7H で候補の容量を再計測。Minecraft 側の依存は別集計 |
-| **公開 API** | 対話型の窓 | `View.Builder.openWindow()` は HTML と寸法だけを渡す。初期化用のコールバックは内部の `StandaloneHost` を受け取る | [7W](PUBLIC_API_DESIGN.md#m6f-7w) で初期化に公開の `View` を渡す。7H で候補の JAR から起動し、初期化 1 回・クリック 1 回につき更新 1 回を確認 |
+| **公開 API** | 対話型の窓 | **`openWindow(view -> …)`**（[7W](PUBLIC_API_DESIGN.md#m6f-7w)・2026-12-21）。初期化は公開の `View` を受け、ビルダーの書体・画像・翻訳・拡張・エンジンを使う。試験の窓で初期化 1 回・クリック 1 回につき更新 1 回、Win32 の実際の窓で操作と終了を確認 | 7H で候補の JAR から GLFW（Java 21）と Win32（Java 25）で起動し、同じ点を確認 |
 | **境界** | MOD 本番の内部参照 | 7G-1 時点で `mod-internal-imports.txt` は 27 行・16 ファイル（7F の 32 行・18 ファイルから `EngineContext`・`IntrinsicSizeResolver`・`LayoutMetrics`・`SvgImage`・`SvgSources` を外した。`core.paint` 7 行、`core.dom` 0 行）。`HostedViews` は 55 行 | 7G で全分類 0、橋を廃止。空の台帳でも `ModHealthRatchetTest` を維持 |
 | **境界** | MOD のテスト・開発環境 | 7F 時点で MOD テストのトップレベル 44 クラスから `core`・`common` への参照あり（試験補助を含む）。本番の台帳とは別集計 | [7T](PUBLIC_API_DESIGN.md#m6f-7t) で内部参照・エンジン側のテストやデモの出力への直接依存を各 0 にする |
 | **境界** | 公開 API の未分類・署名の内部型・本体の内部参照 | 7G-1 時点で検査対象 344 型（入れ子を含む）、台帳 242 行（`HostImage`・`EncodedImage` を足した）。未分類・依存方向違反・署名の内部型・公開クラスの内部参照・完了した段の未移行は各 0。Web IDL 対応表 836 行。公式 4 モジュールの本番内部参照 0 | 各 0 を維持。IDL の未検査・未登録・理由のない表記差・署名の不一致と DOM 契約試験の内部参照も 0。7H で `EnginePlatform`・`InspectableView` の内部用 2 行を解消 |

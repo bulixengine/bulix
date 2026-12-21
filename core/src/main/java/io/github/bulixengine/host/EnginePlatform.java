@@ -59,8 +59,11 @@ public interface EnginePlatform {
     /** エンジンを作る（{@code owner} は {@link View#engine} が返す公開の型）。 */
     Engine createEngine(EngineSpec spec, BulixEngine owner);
 
-    /** {@link View.Builder#openWindow} の実体（窓を閉じるまで戻らない）。 */
-    void openWindow(String html, int width, int height);
+    /**
+     * {@link View.Builder#openWindow(java.util.function.Consumer)} の実体: エンジン {@code engine} に {@code spec} のビューを作って窓に出し、
+     * 最初の文書の後・初めて描く前・入力の前に論理の側で {@code setup} を 1 度呼び、窓を閉じるまで戻らない（M6f-7W）。
+     */
+    void openWindow(Engine engine, ViewSpec spec, java.util.function.Consumer<? super View> setup);
 
     /** 公式の Markdown の変換（{@link DocumentTransform#markdown()}）。 */
     String markdownToHtml(String markdown);

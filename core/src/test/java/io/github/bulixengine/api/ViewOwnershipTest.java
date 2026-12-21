@@ -340,6 +340,24 @@ class ViewOwnershipTest {
         }
     }
 
+    /** 検査例外をすり抜けて投げる仕事（Kotlin・@SneakyThrows）でも結果は失敗で終わる（前は結果が出ないまま残った。M6f-7W）。 */
+    @Test
+    void postedWorkThatSneaksACheckedExceptionStillCompletes() {
+        try (View v = BulixEngine.html(PAGE).size(100, 50).workerThread().build()) {
+            var failed = v.post(w -> sneaky(new java.io.IOException("io")));
+            var e = assertThrows(CompletionException.class, () -> failed.orTimeout(10, java.util.concurrent.TimeUnit.SECONDS).join());
+            assertInstanceOf(java.io.IOException.class, e.getCause());
+            AtomicReference<String> after = new AtomicReference<>();
+            v.post(w -> after.set("still running")).join();
+            assertEquals("still running", after.get(), "仕事の失敗で実行列は止まらない");
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> void sneaky(Throwable t) throws T {
+        throw (T) t;
+    }
+
     private static String threadOf(View v) {
         AtomicReference<String> name = new AtomicReference<>();
         v.post(w -> name.set(Thread.currentThread().getName())).join();

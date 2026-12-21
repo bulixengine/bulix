@@ -1,0 +1,48 @@
+package io.github.bulixengine.host;
+
+import java.util.function.Consumer;
+
+/**
+ * 試験の口: {@link View.Builder#openWindow(Consumer)} を、窓の系と時計を差し込んだ開き方 {@code opener} で開く（M6f-7W）。ビューの仕様の組み立て・
+ * 併用できない指定の拒否・専用のエンジンの片付けは公開の口と同じ道を通る。
+ */
+public final class WindowOpening {
+    /** エンジンとビューの仕様と初期化を受けて窓を開き、閉じるまで戻らない。 */
+    @FunctionalInterface
+    public interface Opener {
+        void open(EnginePlatform.Engine engine, EnginePlatform.ViewSpec spec, Consumer<? super View> setup);
+    }
+
+    private WindowOpening() {
+    }
+
+    public static void open(View.Builder builder, Consumer<? super View> setup, Opener opener) {
+        EnginePlatform real = BulixEngine.platform();
+        builder.openWindow(setup, new EnginePlatform() {
+            @Override
+            public Engine createEngine(EngineSpec spec, BulixEngine owner) {
+                return real.createEngine(spec, owner);
+            }
+
+            @Override
+            public void openWindow(Engine engine, ViewSpec spec, Consumer<? super View> s) {
+                opener.open(engine, spec, s);
+            }
+
+            @Override
+            public String markdownToHtml(String markdown) {
+                return real.markdownToHtml(markdown);
+            }
+
+            @Override
+            public io.github.bulixengine.web.DOMParser newDOMParser(java.util.List<io.github.bulixengine.extension.Extension> extensions) {
+                return real.newDOMParser(extensions);
+            }
+
+            @Override
+            public io.github.bulixengine.extension.Extension scene3dExtension() {
+                return real.scene3dExtension();
+            }
+        });
+    }
+}
