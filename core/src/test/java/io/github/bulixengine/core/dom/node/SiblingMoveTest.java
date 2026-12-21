@@ -94,4 +94,39 @@ class SiblingMoveTest {
         assertThrows(DOMException.class, () -> a.replaceWith(parent));
         assertEquals("ab", order(parent));
     }
+
+    /** 文書の子の入れ替えは、先に外れる今の子を数えずに検証する（DOM §4.2.6 replaceChildren の 2。WPT の pre-insertion-validation-hierarchy.js）。 */
+    @Test
+    void aDocumentsRootCanBeReplaced() {
+        HtmlDocument doc = new HtmlDocument();
+        HtmlElement first = HtmlElement.create("html"), second = HtmlElement.create("html"), third = HtmlElement.create("html");
+        doc.appendChild(first);
+        doc.replaceChildren(second);
+        assertEquals(List.of(second), doc.children());
+        HtmlNode fragment = (HtmlNode) doc.createDocumentFragment();
+        fragment.appendChild(third);
+        doc.replaceChildren(fragment);
+        assertEquals(List.of(third), doc.children());
+        third.replaceWith(first);
+        assertEquals(List.of(first), doc.children());
+        assertThrows(DOMException.class, () -> doc.appendChild(second), "2 つ目の根は足せない");
+    }
+
+    /** 渡した節の要素は合わせて数える（1 つずつなら入る 2 つの根を、今の根を外す前に断る）。 */
+    @Test
+    void twoRootsAreRefusedBeforeTheCurrentRootIsRemoved() {
+        HtmlDocument doc = new HtmlDocument();
+        HtmlElement root = HtmlElement.create("html"), a = HtmlElement.create("html"), b = HtmlElement.create("html");
+        doc.appendChild(root);
+        assertThrows(DOMException.class, () -> doc.replaceChildren(a, b));
+        assertEquals(List.of(root), doc.children());
+        assertThrows(DOMException.class, () -> root.replaceWith(a, b));
+        assertEquals(List.of(root), doc.children());
+        HtmlNode fragment = (HtmlNode) doc.createDocumentFragment();
+        fragment.appendChild(a);
+        fragment.appendChild(b);
+        assertThrows(DOMException.class, () -> doc.replaceChildren(fragment));
+        assertEquals(List.of(root), doc.children());
+        assertEquals(List.of(a, b), fragment.children(), "断られた断片も元のまま");
+    }
 }

@@ -175,7 +175,7 @@ final class TreeOps {
 
     /** 今の子を先頭から 1 つずつ外し（外すたびに変更を知らせる）、{@code nodes} を順に足す。入れられない節があれば外す前に断る。 */
     static void replaceChildren(HtmlNode parent, Node... nodes) {
-        ensureEachCanInsert(parent, nodes, null);
+        ensureEachCanInsert(parent, nodes, parent.children);
         List<HtmlNode> current = new ArrayList<>(parent.children);
         for (HtmlNode child : current) parent.removeChild(child);
         append(parent, nodes);
@@ -202,7 +202,7 @@ final class TreeOps {
     static void replaceWith(HtmlNode self, Node... nodes) {
         if (self.parent == null) return;
         HtmlNode p = self.parent;
-        ensureEachCanInsert(p, nodes, self);
+        ensureEachCanInsert(p, nodes, List.of(self));
         Node next = firstOutside(self.getNextSibling(), nodes);
         p.removeChild(self);
         if (nodes != null) {
@@ -221,17 +221,34 @@ final class TreeOps {
         return n;
     }
 
-    /** {@code nodes} のどれも {@code parent} に入れられるか（{@code replaced} は入れ替わりに外す子）。だめなら木を変える前に断る。 */
-    private static void ensureEachCanInsert(HtmlNode parent, @Nullable Node[] nodes, @Nullable HtmlNode replaced) {
+    /**
+     * {@code nodes} を合わせて {@code parent} に入れられるか。だめなら木を変える前に断る。{@code removed} は入れ替わりに外す子で、文書の要素の数に
+     * 数えない（DOM Standard §4.2.6 の replaceChildren は今の子の全て、§4.2.8 の replaceWith は自分）。
+     */
+    private static void ensureEachCanInsert(HtmlNode parent, @Nullable Node[] nodes, List<HtmlNode> removed) {
         if (nodes == null) return;
+        int elements = 0;
         for (Node n : nodes) {
             if (!(n instanceof HtmlNode h)) throw new IllegalArgumentException("Node must be an instance of HtmlNode");
-            ensureCanInsert(parent, h, replaced);
+            elements += documentElementsOf(parent, h, null);
         }
+        if (elements > 0) ensureOneDocumentElement(parent, elements, removed);
     }
 
     /** DOM Standard §4.2.3 事前検証アルゴリズム。 */
     static void ensureCanInsert(HtmlNode parent, HtmlNode newChild, HtmlNode refChild) {
+        int elements = documentElementsOf(parent, newChild, refChild);
+        if (elements > 0) ensureOneDocumentElement(parent, elements, refChild == null ? List.of() : List.of(refChild));
+    }
+
+    /** 文書に {@code elements} 個の要素を足しても、{@code removed} を除いた子と合わせて 1 つ以下か。 */
+    private static void ensureOneDocumentElement(HtmlNode parent, int elements, List<HtmlNode> removed) {
+        for (HtmlNode c : parent.children) if (c.nodeType == NodeType.ELEMENT && !removed.contains(c)) elements++;
+        if (elements > 1) throw new DOMException("Document can have at most one Element child.", "HierarchyRequestError");
+    }
+
+    /** {@code newChild} だけで決まる検証。{@code parent} が文書なら、足すことになる要素の数を返す（文書でなければ 0）。 */
+    private static int documentElementsOf(HtmlNode parent, HtmlNode newChild, @Nullable HtmlNode refChild) {
         if (parent.nodeType != NodeType.ELEMENT && parent.nodeType != NodeType.DOCUMENT_FRAGMENT
                 && parent.nodeType != NodeType.ROOT) {
             throw new DOMException("This node cannot have children.", "HierarchyRequestError");
@@ -246,7 +263,7 @@ final class TreeOps {
             throw new DOMException("Cannot insert a Document as a child.", "HierarchyRequestError");
         }
         ensureDepth(parent, newChild.nodeType == NodeType.DOCUMENT_FRAGMENT ? newChild.children : List.of(newChild));
-        if (parent.nodeType != NodeType.ROOT && !(parent instanceof Document)) return;
+        if (parent.nodeType != NodeType.ROOT && !(parent instanceof Document)) return 0;
 
         // Document への挿入規則
         if (newChild.nodeType == NodeType.TEXT) {
@@ -266,13 +283,7 @@ final class TreeOps {
                 throw new DOMException("DocumentFragment has multiple Element children.", "HierarchyRequestError");
             }
         }
-        if (elements == 1) {
-            for (HtmlNode c : parent.children) {
-                if (c.nodeType == NodeType.ELEMENT && c != refChild) {
-                    throw new DOMException("Document can have at most one Element child.", "HierarchyRequestError");
-                }
-            }
-        }
+        return elements;
     }
 
     /**
