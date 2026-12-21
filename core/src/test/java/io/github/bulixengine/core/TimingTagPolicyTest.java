@@ -33,8 +33,11 @@ class TimingTagPolicyTest {
     static final Pattern TIME_ASSERT = Pattern.compile(
             "assert\\w*\\([^;]*?(?:\\b(?:ms|ns|nanos|millis)|\\b\\w*(?:Ms|Ns|Nanos|Millis))\\b(?:\\[\\d+\\])?\\s*[<>]");
 
-    /** 本文の位置 {@code pos} を含むテストメソッドの注釈（直前の {@code @Test} からメソッド名まで）。無ければ null。 */
-    static String annotationsOfEnclosingTest(String src, int pos) {
+    /**
+     * 本文の位置 {@code pos} を含むテストメソッドの注釈（直前の {@code @Test} からメソッド名まで。{@code original} から切り出す）。
+     * 無ければ null。構造は文字列を空白にした写し {@code src}（{@link #maskLiterals}）で読む。
+     */
+    static String annotationsOfEnclosingTest(String src, String original, int pos) {
         int at = src.lastIndexOf("@Test", pos);
         if (at < 0) return null;
         int open = src.indexOf('(', src.indexOf("void ", at));
@@ -47,14 +50,48 @@ class TimingTagPolicyTest {
             if (c == '{') depth++;
             else if (c == '}' && --depth == 0) return null;
         }
-        return src.substring(at, open);
+        return original.substring(at, open);
     }
 
-    static List<String> untaggedTimeAsserts(String file, String src) {
+    /**
+     * 文字列・文字・テキストブロックの中身を空白に替えた写し（長さと改行は保つ）。文字列の中の「ms」と「&lt;」や波括弧を、比較や
+     * 本文の区切りと取り違えない。
+     */
+    static String maskLiterals(String src) {
+        char[] out = src.toCharArray();
+        int i = 0;
+        while (i < out.length) {
+            char c = out[i];
+            if (c == '/' && i + 1 < out.length && out[i + 1] == '/') {
+                while (i < out.length && out[i] != '\n') i++;
+            } else if (c == '/' && i + 1 < out.length && out[i + 1] == '*') {
+                int end = src.indexOf("*/", i + 2);
+                i = end < 0 ? out.length : end + 2;
+            } else if (src.startsWith("\"\"\"", i)) {
+                int end = src.indexOf("\"\"\"", i + 3);
+                int stop = end < 0 ? out.length : end;
+                for (int k = i + 3; k < stop; k++) if (out[k] != '\n') out[k] = ' ';
+                i = stop + 3;
+            } else if (c == '"' || c == '\'') {
+                int k = i + 1;
+                while (k < out.length && out[k] != c && out[k] != '\n') {
+                    if (out[k] == '\\') out[k++] = ' ';
+                    if (k < out.length && out[k] != '\n') out[k++] = ' ';
+                }
+                i = k + 1;
+            } else {
+                i++;
+            }
+        }
+        return new String(out);
+    }
+
+    static List<String> untaggedTimeAsserts(String file, String original) {
+        String src = maskLiterals(original);
         List<String> bad = new ArrayList<>();
         Matcher m = TIME_ASSERT.matcher(src);
         while (m.find()) {
-            String ann = annotationsOfEnclosingTest(src, m.start());
+            String ann = annotationsOfEnclosingTest(src, original, m.start());
             if (ann == null || !ann.contains("@Tag(\"timing\")")) {
                 int line = 1;
                 for (int i = 0; i < m.start(); i++) if (src.charAt(i) == '\n') line++;
@@ -73,7 +110,7 @@ class TimingTagPolicyTest {
                 // このファイル自身は検出の式を試す見本の文字列を持つので除く
                 for (Path p : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".java") && !f.endsWith("TimingTagPolicyTest.java"))::iterator) {
                     String src = Files.readString(p, StandardCharsets.UTF_8);
-                    Matcher m = TIME_ASSERT.matcher(src);
+                    Matcher m = TIME_ASSERT.matcher(maskLiterals(src));
                     while (m.find()) found++;
                     bad.addAll(untaggedTimeAsserts(p.toString().replace('\\', '/'), src));
                 }
@@ -93,6 +130,18 @@ class TimingTagPolicyTest {
         assertEquals(List.of("A:5"), untaggedTimeAsserts("A", untagged));
         assertEquals(List.of(), untaggedTimeAsserts("A", notTime));
         assertEquals(List.of("A:6"), untaggedTimeAsserts("A", inHelper), "@Test の付かないメソッドの中の時間の assert は外せない");
+    }
+
+    /** 文字列の中の「ms」と「<」（HTML の {@code <code>1.00 ms</code>} など）は比較でない。文字列の後ろの本物の比較は拾う（M6f-7H-8）。 */
+    @Test
+    void textInsideStringLiteralsIsNotAComparison() {
+        String html = "class A {\n  @Test\n  void a() {\n    assertTrue(s.contains(\"<code>1.00 ms</code>\"));\n"
+                + "    assertFalse(s.contains(\"9.99 ms\") || s.contains(\"2.00 ms\"), \"a \\\" ms< b\");\n  }\n}\n";
+        String afterText = "class A {\n  @Test\n  void a() {\n    assertTrue(t.equals(\"ms\") && elapsedMs < 3, \"x\");\n  }\n}\n";
+        String charLiteral = "class A {\n  @Test\n  void a() {\n    assertTrue(c == '\"' && medianMs > 1);\n  }\n}\n";
+        assertEquals(List.of(), untaggedTimeAsserts("A", html));
+        assertEquals(List.of("A:4"), untaggedTimeAsserts("A", afterText));
+        assertEquals(List.of("A:4"), untaggedTimeAsserts("A", charLiteral), "文字の '\"' を文字列の始まりと取り違えない");
     }
 
     @Test
