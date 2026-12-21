@@ -1,4 +1,4 @@
-"""docs/COVERAGE.md の §1〜§4（HTML・CSS の対応状況・描画の素因数・部品への分け方）を作り直す。
+"""docs/COVERAGE.html の §1〜§4（HTML・CSS の対応状況・描画の素因数・部品への分け方）を作り直す。
 
 実行（リポジトリ直下。先に .\\gradlew.bat :core:compileJava）:
     python scripts/gen-coverage.py            # 分母は build/coverage-data にあれば使い、無ければ取る
@@ -14,10 +14,12 @@ import sys
 
 sys.dont_write_bytecode = True  # scripts/coverage に __pycache__ を残さない
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'coverage'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'docs-site'))
+from render import coverage_sections  # noqa: E402
 import classify as C  # noqa: E402
 import detect as D  # noqa: E402
 
-DOC = os.path.join(D.ROOT, 'docs', 'COVERAGE.md')
+DOC = os.path.join(D.ROOT, 'docs', 'COVERAGE.html')
 BEGIN, END = '<!-- coverage:begin -->', '<!-- coverage:end -->'
 PRESENT = {p[0] for p in C.PRIMES if p[4]}
 STAGES = ['合成', '素', '積', '余り', '新部品']
@@ -425,9 +427,9 @@ def input_types():
 
 # ---------------------------------------------------------------- 素因数・部品・まとめ
 
-TEST = os.path.join(D.ROOT, 'core', 'src', 'test', 'java', 'com', 'nishiyu', 'enderframelib', 'wpt', 'DeclarationRewriteTest.java')
-COST_TEST = os.path.join(D.ROOT, 'core', 'src', 'test', 'java', 'com', 'nishiyu', 'enderframelib', 'core', 'paint', 'software',
-                         'PaintCostFormulaTest.java')
+TEST_ROOT = os.path.join(D.ROOT, 'core', 'src', 'test', 'java', 'io', 'github', 'bulixengine')
+TEST = os.path.join(TEST_ROOT, 'wpt', 'DeclarationRewriteTest.java')
+COST_TEST = os.path.join(TEST_ROOT, 'core', 'paint', 'software', 'PaintCostFormulaTest.java')
 VERDICT = {'REDUCES': '割れる', 'DIFFERS': '割れない（部品か余りの証拠）', 'DEVIATES': '仕様では割れる。エンジンの専用の経路がずれる（不具合）'}
 OLD_NAMES = {
     'D1': '色の塗り', 'D2': '画像の塗り', 'D3': '線（枠線・輪郭線・飾り線）', 'D4': '形（角丸・円・パス）', 'D5': 'ぼかし（影）',
@@ -598,14 +600,15 @@ def main():
     parts += [css, sel, at, fn, un]
     parts.append('## 4. HTML\n')
     parts += [el, at2, ev, it]
-    body = '\n'.join(parts).rstrip() + '\n'
+    body = coverage_sections('\n'.join(parts))
 
     doc = open(DOC, encoding='utf-8').read()
     if BEGIN not in doc or END not in doc:
         raise SystemExit(f'{DOC} に {BEGIN} / {END} が無い')
     pre, rest = doc.split(BEGIN, 1)
     _, post = rest.split(END, 1)
-    open(DOC, 'w', encoding='utf-8', newline='\n').write(pre + BEGIN + '\n\n' + body + '\n' + END + post)
+    with open(DOC, 'w', encoding='utf-8', newline='\n') as output:
+        output.write(pre + BEGIN + '\n' + body + END + post)
     for a in AXES:
         print(f'{a.name}: {a.total()} ✅{a.status["✅"]} 部分{a.status["部分"]} {dict(a.stage)}')
 

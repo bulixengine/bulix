@@ -7,14 +7,14 @@
 - MOD（`mod/`）だけ: Minecraft 1.21.1 / NeoForge 21.1.248 / ModDevGradle 2.0.148
 
 リポジトリの主役は Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-lwjgl`・`:core-vulkan`・`:core-desktop`。
-各モジュールの中身は [ARCHITECTURE.md](docs/ARCHITECTURE.md) §1）で、ルートは
+各モジュールの中身は [ARCHITECTURE.html](docs/ARCHITECTURE.html) §1）で、ルートは
 プラグインを持たない素の Gradle。NeoForge の MOD は利用者の 1 つとして `mod/` にあり、エンジンのビルドに含めない**単独の Gradle のビルド**
 （`mod/settings.gradle`・自分の wrapper。M6f-7H-5）。MOD はエンジンのチェックアウトを参照せず、公開したエンジンの成果物
 `bulix-{core,gl,lwjgl}` を版（`mod/gradle.properties` の `bulix_version`）だけで引き、配布 JAR には jarJar で JAR ごと内包する。
 エンジンのタスクは NeoForge・Minecraft の準備を走らせない（`ModIsolationTest#theEngineBuildDoesNotIncludeTheMod` が番をする）。
 
 リポジトリ直下で実行する（Windows では `./gradlew` を `gradlew.bat` に読み替えてよい。オフラインでは `--offline` を付ける）。
-単体ビューアとデモの実行は [docs/standalone-viewer.md](docs/standalone-viewer.md)。
+単体ビューアとデモの実行は [docs/standalone-viewer.html](docs/standalone-viewer.html)。
 
 ```bash
 # テスト
@@ -70,7 +70,7 @@ GL / Vulkan を作れない環境では GPU に依るテストは飛ばされる
 | 公開 API（`api/` パッケージ）の Javadoc | **英語** |
 | 内部実装のコメント・Javadoc | **日本語**（既存コードに合わせる） |
 | `README.md`・`NOTICE`・公開されるドキュメント | **英語** |
-| `CONTRIBUTING.md` と `docs/` の開発ドキュメント（`ARCHITECTURE.md`・`BENCHMARK.md`・`COVERAGE.md`・計画書） | **日本語** |
+| `CONTRIBUTING.md` と `docs/` の開発ドキュメント（`ARCHITECTURE.html`・`BENCHMARK.html`・`COVERAGE.html`・計画書） | **日本語** |
 | コミットメッセージ | 日本語（件名は `type(scope): 要約 (計画書の ID)`。下の「コミットとプルリクエスト」） |
 
 `api/` を英語にしているのは、このライブラリに対してコンパイルする他 Mod の
@@ -132,7 +132,7 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 `::first-line` などの疑似要素は照合しない、未対応の擬似クラス（`:user-valid` など）はセレクタごと無効、
 `ch` / `ex` / `cap` / `ic` の近似と楕円の角は小さい方の半径の円弧、transform は translate / scale / rotate だけを
 固定の順で、動画は Windows と Linux だけ（OS のデコーダ。macOS は「再生できない」の画）。
-忠実度コーパスで測れる差は COVERAGE.md の §5「既知の差異」がフェーズ別に持つ。
+忠実度コーパスで測れる差は COVERAGE.html の §5「既知の差異」がフェーズ別に持つ。
 
 ---
 
@@ -146,7 +146,7 @@ client/, server/  →  core/, api/, common/, network/
 network/  →  core/, api/（ペイロードの登録で server のハンドラを参照する）
 ```
 
-図と各層の責務は [ARCHITECTURE.md](docs/ARCHITECTURE.md) §1。
+図と各層の責務は [ARCHITECTURE.html](docs/ARCHITECTURE.html) §1。
 
 **`core/` は純 Java のリーフである。** `net.minecraft` / `net.neoforged` /
 `com.mojang` / 上位パッケージを import してはならない（完全修飾名での参照も禁止）。
@@ -259,7 +259,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   MOD の試験とビルドは `core/` を指さない（`ModHealthRatchetTest`）。両方が読む資料は `core/src/testFixtures/resources` に置いてクラスパスで読む。
   MOD が :core の内部の型（`core.*`・`common.*`）を新しく使うと `mod/src/test/resources/mod-internal-imports.txt` の番人が落ちる（公開 API で書く）。
 - **管理指標の上限は下げる方向にだけ動かす。** M1〜M8 は
-  構造整理（T0）で記録した実測値から始めたもので（現在の上限は [ARCHITECTURE.md](docs/ARCHITECTURE.md) §7）、フェーズの作業で数を減らしたら
+  構造整理（T0）で記録した実測値から始めたもので（現在の上限は [ARCHITECTURE.html](docs/ARCHITECTURE.html) §7）、フェーズの作業で数を減らしたら
   同じコミットで上限も下げる。上げる変更は、なぜ増やしたかをレビューで説明する。
 - パーサ・レイアウトの挙動はゴールデンファイルで固定している。
   意図して出力を変えたときは:
@@ -276,7 +276,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   エンジンに通し、ブラウザで測った期待値
   （`core/src/test/resources/fidelity/expected/`）と突き合わせる。
   幾何（x / y / w / h）は ±0.5px、描画順の列（z）は完全一致。列の定義と
-  コーパスを書くときの約束は [COVERAGE.md](docs/COVERAGE.md) の §5「仕組み」にある。
+  コーパスを書くときの約束は [COVERAGE.html](docs/COVERAGE.html) の §5「仕組み」にある。
   計算値の列（`opacity` / `transform` / `color` など）はケースの
   `data-fidelity-properties` か `<meta name="fidelity-properties" content="...">` で宣言する。
   空白を含む値はダンプで二重引用符に包む（`color="rgb(10, 20, 30)"`）。
@@ -302,7 +302,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   （`DOMParser` と innerHTML）が組んだ木を書き出したもの。パーサの出力を期待値にしない。
 
   一致しない差異は `core/src/test/resources/fidelity/known-divergences.txt` と
-  [COVERAGE.md](docs/COVERAGE.md) の §5 の**両方**に同じキー（`case#id.field`）で書く
+  [COVERAGE.html](docs/COVERAGE.html) の §5 の**両方**に同じキー（`case#id.field`）で書く
   （前者に書いて後者に書き忘れるとテストが落ちる）。
   **台帳に無い差異は回帰として落ち、台帳にあるのに一致した差異も「台帳が古い」として
   落ちる。** 差異を 1 つ埋めたら、同じコミットで台帳の行・コードの `LIMITATION`・
@@ -323,7 +323,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   ラスタの実測 `RasterBenchmarkTest` は `-Dbenchmark.enforce=true` のときだけ閾値で落とす。
   サーバー側の基準値（互換モードのパケット量）は `mod/src/test/resources/benchmark/server_baseline.txt` にあり、
   `PacketBandwidthTest` が完全一致で、`HeadlessStateBandwidthAndMemoryTest` が
-  Headless State との削減率で使う。実測と経緯は [BENCHMARK.md](docs/BENCHMARK.md)。
+  Headless State との削減率で使う。実測と経緯は [BENCHMARK.html](docs/BENCHMARK.html)。
 - **UA の既定値は `ua.css` が唯一の出所。** ブラウザプレビューは
   `ua.css` と組み込みテーマをそのまま同梱して読む。
   `enderframe-devkit.css` に要素セレクタを書かないこと（`CssResourcesTest` が検査する）。
@@ -341,7 +341,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   描画時に丸めてはいけない（送り幅が変わって測定と合わなくなる）。
 - **Chrome の実測と比べるテスト**（`ChromeTextMetricsParityTest`・`ShowcaseChromeParityTest`・`ToggleBaselineTest`・
   `FieldsetLegendChromeParityTest`）はシステムの書体で組むので Windows でだけ走る。期待値は Chrome（Windows）で採った値で、
-  エンジンの出力を期待値にしない。一覧は [COVERAGE.md](docs/COVERAGE.md) の §5「コーパスの外でブラウザと突き合わせているもの」。
+  エンジンの出力を期待値にしない。一覧は [COVERAGE.html](docs/COVERAGE.html) の §5「コーパスの外でブラウザと突き合わせているもの」。
 - サーバー側のライフサイクル（ログアウト・ディメンション移動・サーバー停止で
   static マップが空に戻るか）は `gametest/WebScreenGameTest` が
   `mod/` の `./gradlew runGameTestServer`（配布 JAR では `runPackagedGameTestServer`）で検証する。
@@ -382,7 +382,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
 
 | 枝 | 役割 |
 | :--- | :--- |
-| `dev` | **既定の枝。** 開発・テスト・計測・計画書の全て。依存の要る検証（他エンジンとの比較〔Node・Chrome・Firefox・JavaFX・Playwright〕・`docs/COVERAGE.md` の生成〔Python〕・これから足すファズ〔Jazzer〕・JS が要る WPT〔GraalJS〕・macOS の CI・見本の動画）もここに置く。コミットと push はこの枝へ |
+| `dev` | **既定の枝。** 開発・テスト・計測・計画書の全て。依存の要る検証（他エンジンとの比較〔Node・Chrome・Firefox・JavaFX・Playwright〕・`docs/COVERAGE.html` の生成〔Python〕・これから足すファズ〔Jazzer〕・JS が要る WPT〔GraalJS〕・macOS の CI・見本の動画）もここに置く。コミットと push はこの枝へ |
 | `main` | **配布用の枝。** テストと道具を外し、エンジンと MOD の源・ビルドの設定・LICENSE・利用者向けの文書だけを持つ。M6a の alpha から、`dev` の全件緑のコミットを許す一覧で写して JDK だけのスクリプトで生成する（生成したコミットに元のコミットを記す）。直接コミットしない。それまでは `33a84756` で止める |
 
 配布物（Maven Central と MOD の jar・POM）に依存を出さないことは、枝の形ではなくビルドの設定で守る（`verifyPublishedPoms`）。

@@ -1,10 +1,10 @@
 # Bulix 公開 API 設計（M6f）
 
-2026-12-19 作成・2026-12-21 改訂。公開 API の契約と試験方法を定める。実施順と進捗は[本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#mod-progress)、分割と公開の条件は[§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga)、候補ごとの結果は[§4.1](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)で管理する。
+2026-12-19 作成・2026-12-22 改訂。公開 API の契約と試験方法を定める。実施順と進捗は[本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#mod-progress)、分割と公開の条件は[§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga)、候補ごとの結果は[§4.1](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)で管理する。
 
 [公開範囲](#m6f-1) ｜ [所有権](#m6f-2) ｜ [Web](#m6f-3) ｜ [描画と入力](#m6f-4) ｜ [拡張](#m6f-5) ｜ [Java UI](#m6f-6) ｜ [公式利用者](#m6f-7) ｜ **[分割前の検証 7H](#m6f-7h)** ｜ [alpha 後の互換性](#m6f-8)
 
-実装済みの段の移行手順、旧型の対応、実装例と試験結果は[記録 13](archive/13_public_api_through_7g4.md)に移した。以下の契約と実装に差がある箇所は [7H-1](#m6f-7h-1)〜[7H-4](#m6f-7h-4) で解消する。
+実装済みの段の移行手順、旧型の対応、実装例と試験結果は[記録 13](archive/13_public_api_through_7g4.md)に移した。契約と実装の差は [7H-1](#m6f-7h-1)〜[7H-4](#m6f-7h-4) で解消した。
 
 **利用例**　同じエンジン上で、通常の HTML と、ホストの独自要素を含む文書を開く。下例は呼び手が論理処理と描画を駆動する方式。時刻は両面で同じ単調時計のミリ秒を渡す。
 
@@ -108,7 +108,7 @@ try (var engine = BulixEngine.builder().build();
 
 ### M6f-7H　公開契約の修正と分割前の配布検証
 
-**前提**　7G・7T・7L・7W の実装と、公式 4 モジュールの本番、MOD の本番・テスト・開発用コードの内部参照 0 を確認する。[事前レビュー](../M6f-7H/README.md) の再現例は既存のビルド済み JAR で得た。クリーンビルドで再現し、修正前に失敗する試験を残す。試作の結果と配布候補の合否は分ける。
+**前提**　7G・7T・7L・7W の実装と、公式 4 モジュールの本番、MOD の本番・テスト・開発用コードの内部参照 0 を確認する。事前レビュー（分割前の `2a6b3aa9`） の再現例は既存のビルド済み JAR で得た。クリーンビルドで再現し、修正前に失敗する試験を残す。試作の結果と配布候補の合否は分ける。
 
 [1 終了](#m6f-7h-1) → [2 動画](#m6f-7h-2) → [3 公開契約](#m6f-7h-3) → [4 JPMS](#m6f-7h-4) → [5 MOD 単独](#m6f-7h-5) → [6 候補固定](#m6f-7h-6) → [7 実機](#m6f-7h-7) → [8 分割判定](#m6f-7h-8)
 
@@ -203,7 +203,7 @@ try (var engine = BulixEngine.builder().build();
 | サービス | `ServiceLoader.load` の呼び元 10 種を全て `uses` にした（起動・Canvas・DOM・色・画像・字形・GPU・窓・動画復号・OS 呼び出し）。core の 6 つの実装と装置の 6 つの実装の `provides` はクラスパス用の `META-INF/services` と一致する。モジュールパスの子 JVM で描画し、core だけ（任意の動画デコーダ・装置が無い構成）でも描けること、装置を足すと窓の系 3 つが見つかることを確かめる。`#everyServiceLoaderCallIsDeclaredAsUses`・`#providesMatchTheClasspathRegistrations`・`#theEngineDrawsOnTheModulePathAndBindsTheDeviceServices` |
 | GL 試験 | 35 ファイルを全て `core-gl/src/test` へ移した（core に残したものは無い）。試験同士で借りる `DecorationCorpus`・`FontEnvironment`・`ExtensionRenderersAccess` と、border-image の見本 `BorderImageSamples` は core の testFixtures に置いた。`GoldenFrameTest` は基準画像をクラスパスでなくリポジトリのパスから読む。試験はクラスパスで回り、本番の export は増やしていない。移設の前後で試験名 259 件が一致し、スキップ 0・失敗 0。CI に `:core-gl:test` と `JpmsDescriptorTest` の手順を足した。走査の番人（`ArchitectureHealthTest`・`CrossFrameStateRatchetTest`・`ProductionReachRatchetTest`・`TimingTagPolicyTest`）は `core-gl/src/test/java` も見る。`PortabilityRatchetTest` は元から全モジュールの `src` を見る |
 | MOD | （7H-4 の時点）MOD の JAR は core を展開するので `module-info.class` を除き、`verifyModJarServices` が混入を落とした。[7H-5](#m6f-7h-5) で jarJar の内包に置き換えた。開発起動は `core/build/classes` をそのまま読むが、`runGameTestServer` 6 件は合格 |
-| 残したこと | 名前のあるモジュールでは `Class.getResourceAsStream` が自分のモジュールしか探さないので、利用者の JAR の `classpath:`・`/assets/<ns>/` が見えない（[事前レビュー B4](../M6f-7H/claude_report.md#b4)）。→ [7H-6](#m6f-7h-6) で `View.Builder#classpathResources` を足して直した。`--enable-native-access` はモジュールパスでは `io.github.bulixengine.desktop`・`io.github.bulixengine.vulkan` を名指しする |
+| 残したこと | 名前のあるモジュールでは `Class.getResourceAsStream` が自分のモジュールしか探さないので、利用者の JAR の `classpath:`・`/assets/<ns>/` が見えない。→ [7H-6](#m6f-7h-6) で `View.Builder#classpathResources` を足して直した。`--enable-native-access` はモジュールパスでは `io.github.bulixengine.desktop`・`io.github.bulixengine.vulkan` を名指しする |
 
 <a id="m6f-7h-5"></a>
 
@@ -270,7 +270,7 @@ try (var engine = BulixEngine.builder().build();
 
 #### M6f-7H-7　同じ候補での MOD 全件・サーバー・クライアント
 
-7H-5 の単独環境で 7H-6 の版を固定し、MOD の JAR 作成、サービス検査、全件試験、開発用サンプル、`runGameTestServer` を再実行する。MOD のコミットと配布 JAR の SHA-256、内包した 3 JAR の照合結果を残す。クライアントは完成した MOD JAR で以下を確認する。開発起動にしかない見本は実行経路を明記して別に記録する。
+[本編 7H-7A〜D](ENGINE_REARCHITECTURE_PLAN.md#pre-split) に沿って実行する。通常版の `publishForMod` で組んだ結果は候補の判定に使わない。7H-5 の単独環境で 7H-6 の版を固定し、MOD の JAR 作成、サービス検査、全件試験、開発用サンプル、`runGameTestServer`・`runPackagedGameTestServer` を再実行する。MOD のコミットと配布 JAR の SHA-256、内包した 3 JAR の照合結果を残す。クライアントは完成した MOD JAR で以下を確認する。開発起動にしかない見本は実行経路を明記して別に記録する。
 
 | 対象 | 操作と期待結果 |
 | --- | --- |
@@ -290,7 +290,7 @@ try (var engine = BulixEngine.builder().build();
 | 決めたこと | 実装と試験・影響 |
 | --- | --- |
 | 候補での MOD の検査 | `EFL_BULIX_CANDIDATE=<版> bash scripts/mod-standalone.sh` が候補の `manifest.tsv` と 3 成果物の JAR・POM・GMM の SHA-256 を照合し、版の置き場所ごと（jarJar の版の範囲の解決に要る `maven-metadata.xml` を含む）写して `-Pbulix_version=<版>` で組む。MOD の JAR と `META-INF/jarjar/` の 3 JAR の大きさと SHA-256 を `mod-candidate.tsv` に残す |
-| コンテナの見本 | 開発の起動だけの `/efdev container`（`devtest/container`。9 マスの箱・選別の 3 マスのゴースト・`data-item` の品物・IME の欄）。サーバーは箱の中身の変化をログに出し、閉じると中身を持ち主へ返す。手順は `mod/docs/TEST_SPEC_CONTAINER_IME.md` |
+| コンテナの見本 | 開発の起動だけの `/efdev container`（`devtest/container`。9 マスの箱・選別の 3 マスのゴースト・`data-item` の品物・IME の欄）。サーバーは箱の中身の変化をログに出し、閉じると中身を持ち主へ返す。手順は `mod/docs/TEST_SPEC_CONTAINER_IME.html` |
 | レシピビューア | JEI の連携（ゴーストの的・除外領域・ポインターの下の品物）は `devtest/jei` に置き、`-PefJei` の開発の起動だけで JEI を載せる。配布の MOD は JEI に依存しない（API も devTest の `compileOnly`）。配布の MOD に連携を入れるかは未決 |
 | コンテナ画面の座標 | `AbstractEnderContainerScreen` の `leftPos`・`topPos`・`imageWidth`・`imageHeight` を頁の原点と CSS px に合わせ、頁を同じ倍率で描く（品物の枠が頁の枠からずれ、押下とゴーストの的もずれていた）。大きさの決まった画面は頁の全体をレシピビューアの除外領域にする。`SampleContainerScreenTest` の 2 件 |
 | 押下の振り分け | 押した点に品物の枠があれば押下・ドラッグ・離しをバニラの枠へ渡し、頁へは渡さない（全面を塗る頁が押下を全て使い、品物を動かせなかった）。`#aPressOnASlotGoesToTheSlotAndNotToThePage` |
@@ -298,13 +298,13 @@ try (var engine = BulixEngine.builder().build();
 | ポインターの的（エンジン） | `EngineView#findInteractiveNode` が文字の節を持つ要素へ上る（文字の上の `pointerdown`〜`click`・`wheel` の `target` が `Text` だった。ドラッグだけは上っていた）。`PointerTargetContractTest`。rc.2 |
 | 遠くの GIF（エンジン） | 取得をホストに任せた面では遠くの GIF が復号の口へ動画として渡るので、公式の OS のデコーダが先頭で GIF を見分けて純 Java の `GifFeed` で流す（MOD では「再生できない」の画だった。`VideoDecoder` の Javadoc の矛盾も直した）。macOS は口が「再生できない」と答えるので残る。`OsVideoSourceGifTest`。rc.3 |
 | 窓へ送る入力の限り | `PostMessage` では Shift の状態とホイールが画面に届かない（素のインベントリとクリエイティブの一覧も同じ）。Shift＋クリックとホイールは人の手で確かめ、画面のホイールの経路は `PageWheelScrollTest` で見る |
-| 残したこと | 人の手の操作: IME の実変換、音（位置・2D・画面外から戻った時の音ずれ）、YouTube（yt-dlp の同意）、Shift＋クリック、ホイール、ツールチップ、`onWebDrop`、7E（サーバーの画面の再同期・テンプレート・データパックの頁）、7G-2 Canvas、同じ URL の 2 画面、7G-4（再オープン・資源パックの読み直し）。macOS の GIF。手順は `mod/docs/TEST_SPEC_*.md` |
+| 残したこと | 人の手の操作: IME の実変換、音（位置・2D・画面外から戻った時の音ずれ）、YouTube（yt-dlp の同意）、Shift＋クリック、ホイール、ツールチップ、`onWebDrop`、7E（サーバーの画面の再同期・テンプレート・データパックの頁）、7G-2 Canvas、同じ URL の 2 画面、7G-4（再オープン・資源パックの読み直し）。macOS の GIF。手順は `mod/docs/TEST_SPEC_*.html` |
 
 <a id="m6f-7h-8"></a>
 
 #### M6f-7H-8　共通回帰と分割判定
 
-1. 候補の元コミットで公開範囲・生成元・署名・Web IDL 対応表、`:core:test`・`:core-gl:test`・`:mod:test`、`scripts/ci-linux.ps1 -Full` と[本編 §4.1](ENGINE_REARCHITECTURE_PLAN.md#checks) の共通判定を通す。CPU・GL・Vulkan の画素、増分と全面の比較、`:core:costGate`・`:core:memoryAndLatencyGate` を含める。
+1. 候補の元コミットで公開範囲・生成元・署名・Web IDL 対応表、`:core:test`・`:core-gl:test`・候補を指定した MOD 単独の `test`、`scripts/ci-linux.ps1 -Full` と[本編 §4.1](ENGINE_REARCHITECTURE_PLAN.md#checks) の共通判定を通す。CPU・GL・Vulkan の画素、増分と全面の比較、`:core:costGate`・`:core:memoryAndLatencyGate` を含める。
 2. 拡張なしの WPT は同じ条件の合格一覧と突き合わせ、新規合格と後退を別集計し、後退を 0 にする。候補による 3C の結果と区別する。
 3. [候補記録と再判定規則](ENGINE_REARCHITECTURE_PLAN.md#candidate-results) に従い、7H-1〜7 の結果と共通回帰が同一候補に対応することを照合する。`:core:verifyPublishedModules` 単独では合格としない。
 

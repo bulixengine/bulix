@@ -261,7 +261,7 @@ final class ItemRaster {
 
     /**
      * ぼかしの無い外側の影: 影の形 {@code q}（角丸 {@code rx, ry}）から穴（箱そのもの）を抜いた輪。辺は被覆率で滑らかにする（GPU も同じ。σ = 0）。
-     * 描くときの単位（docs/COVERAGE.md §2）: 形の値（{@link Ring#ring}）の区間。穴の被覆率 1 の内側は飛ばし、影の形の被覆率 1 の内側のうち
+     * 描くときの単位（docs/COVERAGE.html §2）: 形の値（{@link Ring#ring}）の区間。穴の被覆率 1 の内側は飛ばし、影の形の被覆率 1 の内側のうち
      * 穴の縁が届かない所は行ごとに埋め、残り（影の縁と穴の縁）だけを画素ごとに評価する。
      */
     private void drawHardShadow(float qx0, float qy0, float qx1, float qy1, float[] rx, float[] ry, ShadowShape shape, float sdx, float sdy,

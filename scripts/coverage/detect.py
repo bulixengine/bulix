@@ -10,7 +10,7 @@ import urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CACHE = os.path.join(ROOT, 'build', 'coverage-data')
-MAIN = os.path.join(ROOT, 'core', 'src', 'main', 'java', 'com', 'nishiyu', 'enderframelib')
+MAIN = os.path.join(ROOT, 'core', 'src', 'main', 'java', 'io', 'github', 'bulixengine')
 
 SOURCES = {
     **{f'mdn-{n}.json': f'https://raw.githubusercontent.com/mdn/data/main/css/{n}.json'
@@ -130,6 +130,8 @@ def sources(*packages):
                     if f.endswith('.java'):
                         p = os.path.join(dp, f)
                         out[os.path.relpath(p, MAIN).replace(os.sep, '/')] = open(p, encoding='utf-8').read()
+        if packages and not out:
+            raise SystemExit(f'Java の探索結果が 0 件です: {MAIN} {packages}')
         _SRC_CACHE[key] = out
     return _SRC_CACHE[key]
 

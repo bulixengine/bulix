@@ -14,7 +14,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * 描画の素因数（{@code docs/COVERAGE.md} §2）: CSS の機能が画面に載るときに書く画素の数を、描く前に px から式で求められることを確かめる。
+ * 描画の素因数（{@code docs/COVERAGE.html} §2）: CSS の機能が画面に載るときに書く画素の数を、描く前に px から式で求められることを確かめる。
  *
  * <p>各機能について、箱の寸法 {@code w × h}（整数の px・整数の位置・等倍）と値から、描くときの単位（{@link Unit}）ごとの画素の数を
  * 式で予測し、ソフトウェア描画で数えた値（{@link PaintTally}。何も無い文書の分を引く）と<b>完全に</b>一致することを見る。寸法と値は
@@ -305,7 +305,7 @@ class PaintCostFormulaTest {
         Path out = Path.of("build/paint-cost/formulas.tsv");
         Files.createDirectories(out.getParent());
         Files.writeString(out, tsv);
-        assertEquals(List.of(), bad, "式と描画の画素の数が違う（docs/COVERAGE.md §2 の式を直す）");
+        assertEquals(List.of(), bad, "式と描画の画素の数が違う（docs/COVERAGE.html §2 の式を直す）");
     }
 
     @Test

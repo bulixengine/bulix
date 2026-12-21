@@ -60,7 +60,7 @@ class StructurePlanRatchetTest {
             "TemplateEngine", "core.model", "DomEvent", "UiEvents");
 
     private static final List<Path> DOCUMENTS = List.of(Path.of("README.md"), Path.of("CONTRIBUTING.md"),
-            Path.of("docs/COVERAGE.md"), Path.of("docs/ARCHITECTURE.md"), Path.of("docs/BENCHMARK.md"));
+            Path.of("docs/COVERAGE.html"), Path.of("docs/ARCHITECTURE.html"), Path.of("docs/BENCHMARK.html"));
 
     private static final Pattern PACKAGE = Pattern.compile("(?m)^\\s*package\\s+([\\w.]+)\\s*;");
     private static final Pattern FOCUS_STATE_FIELD =
