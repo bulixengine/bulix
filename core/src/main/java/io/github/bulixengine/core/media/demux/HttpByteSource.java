@@ -15,7 +15,7 @@ public final class HttpByteSource implements ByteSource {
     /** 範囲を指して本文を流す口（本番は {@code SafeHttpClient::streamRange}〔M6i ③ で繋ぐ。塊は 1 MiB × 8〕。テストは偽の応答）。 */
     @FunctionalInterface
     public interface RangeStreamer {
-        void streamRange(String url, long maxBytes, String rangeHeader, SafeHttpClient.StreamConsumer consumer) throws IOException;
+        void streamRange(String url, long maxBytes, String rangeHeader, io.github.bulixengine.host.HttpFetcher.StreamConsumer consumer) throws IOException;
     }
 
     private final String url;

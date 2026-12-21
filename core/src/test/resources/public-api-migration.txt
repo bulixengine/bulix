@@ -58,7 +58,7 @@ host.ResourceUsage | host | M6f-2 | 済み（M6f-2）: host の資源の使用�
 platform.window.Clipboard | platform | M6f-7A | 済み（M6f-7A）: platform のクリップボード（旧 host.SurfaceClipboard と内部の TextEditing.Clipboard を 1 つにした。窓の系の PlatformWindow#clipboard と view.input().setClipboard が受ける） | SurfaceInputTest
 host.ViewFont | host | M6f-2 | 済み（M6f-2）: host のビューの書体の登録（旧 SurfaceFont。開いた書体の共有の表の鍵にファイルの版を含める） | SurfaceContextIsolationTest
 extension.SurfaceImage | extension | M6f-5B | 済み（M6f-5B）: extension の画像の値（旧 api.SurfaceImage。復号した画素。資源の解決口とビューの差し込みが返す） | SurfaceResourcesTest
-host.ViewLifecycleListener | host | M6f-2 | 済み（M6f-2）: host の View の寿命の通知（旧 SurfaceLifecycleListener。閉じた後は知らせない。文書の終了の pagehide は M6f-3A の Window。M6f-5B で変換の失敗 onLoadFailed） | SurfaceLifecycleTest
+host.ViewLifecycleListener | host | M6f-2 | 済み（M6f-2）: host の View の寿命の通知（旧 SurfaceLifecycleListener。閉じた後は知らせない。文書の終了の pagehide は M6f-3A の Window。M6f-5B で変換の失敗 onLoadFailed。M6f-7G-4 で文書を結ぶ・外す onDocumentAttached・onDocumentDetached と View.Builder#lifecycleListener〈内部の橋 HostedViews を消した〉） | SurfaceLifecycleTest
 host.ViewState | host | M6f-2 | 済み（M6f-2）: host のビューに置くモデル（旧 SurfaceState。文書を替えても残り、新しい文書へ当て直す） | SurfaceLifecycleTest
 host.TextureHandle | host | M6f-4A | 済み（M6f-4A）: host の GPU の共有のハンドル（描いた結果のテクスチャ。安定した署名に装置の実装を出さない） | GpuModulesTest
 host.TextureKind | host | M6f-4A | 済み（M6f-4A）: host の GPU の共有のハンドルの種類 | GpuModulesTest
@@ -212,6 +212,10 @@ extension.scene3d.Scene3D | extension | M6f-5C | 済み（M6f-5C）: 公式の 3
 platform.media.VideoDecoder | platform | M6f-7A | 済み（M6f-7A）: platform の動画の復号の契約（旧 api.spi.VideoDecoder。既定はクラスパスの口、無ければ NativeCall の上にエンジンが組む OS のデコーダ） | VideoDecoderBridgeTest
 platform.media.VideoStream | platform | M6f-7A | 済み（M6f-7A）: platform の動画の復号の流れ（旧 api.spi.VideoStream） | VideoDecoderBridgeTest
 platform.media.AudioOutput | platform | M6f-7G-3 | 済み（M6f-7G-3）: platform の動画の音の出口（旧 core.media.AudioSink。View.Builder#audio で要素ごとに作る。単体は JavaSound、MOD は OpenAL） | VideoAudioContractTest
+platform.media.UnsupportedVideoException | platform | M6f-7G-4 | 済み（M6f-7G-4）: platform の「この環境では解けない形式」（旧 core.media.UnsupportedVideoException。VideoDecoder#open が投げると要素に「再生できない」と描き、取得の失敗と分ける。ホストの復号の口も伝えられる） | OfficialDecodersContractTest
+host.NetworkPolicy | host | M6f-7G-4 | 済み（M6f-7G-4）: host の通信の規則（旧 core.net.HttpPolicy。外部の許可・公開でないアドレスの遮断・許すホスト。取得のたびに読む。matchesDomain は旧 SafeHttpClient#matchesDomainRule） | HttpFetcherContractTest
+host.HttpFetcher | host | M6f-7G-4 | 済み（M6f-7G-4）: host の取得の口（実体は内部の SafeHttpClient。確かめたアドレスへ直に繋ぎ、転送を 1 段ごとに確かめ、本文の上限で打ち切る。範囲取得・信頼するホストからの取得。MOD の画像・動画・yt-dlp の取得） | HttpFetcherContractTest
+host.OfficialDecoders | host | M6f-7G-4 | 済み（M6f-7G-4）: host の公式の OS のデコーダの作り手（osVideo。NativeCall と HttpFetcher の上にエンジンが Java の分離器と OS のデコーダを組む。旧 core.media.os.OsVideoSource・VideoFeed・Clock を MOD から外した） | OfficialDecodersContractTest
 testing.InputScript | testing | M6f-4B | 済み（M6f-4B）: testing の入力の台本（host の view.input() の上に組み直す） | UiDiffTest
 testing.Sampling | testing | M6f-4B | 済み（M6f-4B）: testing の標本の取り方 | UiDiffTest
 testing.UiBaseline | testing | M6f-4B | 済み（M6f-4B）: testing の基準の記録 | UiBaselineTest

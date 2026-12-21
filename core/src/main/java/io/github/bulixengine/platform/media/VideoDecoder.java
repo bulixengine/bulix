@@ -37,6 +37,7 @@ public interface VideoDecoder {
      * {@code src} を開く。取得と復号の準備（ネットワークの I/O）を含むので、エンジンは描画と論理のスレッドの外で呼ぶ。
      *
      * @return 開いた流れ。開けなければ null（要素は何も描かない）
+     * @throws UnsupportedVideoException 取得できたがこの環境で解けない形式（要素に「再生できない」と描く）
      * @throws IOException 取得・復号の失敗（null と同じ扱い）
      */
     @Nullable VideoStream open(String src) throws IOException;

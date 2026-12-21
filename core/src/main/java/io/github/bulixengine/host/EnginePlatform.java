@@ -28,7 +28,10 @@ public interface EnginePlatform {
      */
     record EngineSpec(int workerThreads, long cpuBytes, long gpuBytes, VideoDecoder videoDecoder) {}
 
-    /** ビューの作り方（{@link View.Builder} の値。{@code extensions} は入れる順の拡張〈エンジンの既定 → ビューで足したもの〉）。 */
+    /**
+     * ビューの作り方（{@link View.Builder} の値。{@code extensions} は入れる順の拡張〈エンジンの既定 → ビューで足したもの〉、{@code lifecycle} は
+     * 最初の文書より前に登録する寿命の知らせ）。
+     */
     record ViewSpec(String html, int width, int height, float devicePixelRatio, int clearColor,
                     BulixEngine.Target target, @Nullable PixelSink sink,
                     List<ViewFont> fonts, boolean systemFonts,
@@ -38,7 +41,7 @@ public interface EnginePlatform {
                     @Nullable Function<String, String> i18n,
                     @Nullable Function<String, String> resources,
                     boolean manualTime, boolean workerThread, boolean closesEngine, @Nullable ScriptHost scripts,
-                    List<io.github.bulixengine.extension.Extension> extensions) {}
+                    List<io.github.bulixengine.extension.Extension> extensions, List<ViewLifecycleListener> lifecycle) {}
 
     /** 1 つのエンジンの実体（{@link BulixEngine} が持つ）。 */
     interface Engine {
@@ -74,4 +77,14 @@ public interface EnginePlatform {
 
     /** 公式の 3D 拡張（{@link OfficialExtensions#scene3d}。呼ぶたびに新しいもの）。 */
     io.github.bulixengine.extension.Extension scene3dExtension();
+
+    /** {@link HttpFetcher#create} の実体（エンジンの取得と同じ実装）。 */
+    HttpFetcher httpFetcher(NetworkPolicy policy);
+
+    /** {@link OfficialDecoders#osVideo} の実体。 */
+    VideoDecoder osVideoDecoder(io.github.bulixengine.platform.media.NativeCall nativeCall, HttpFetcher http,
+                                java.util.function.LongSupplier maxBytes);
+
+    /** {@link BulixEngine#preloadSystemFonts} の実体（プロセスに 1 つの書体の目録を裏で読み始める。2 度目からは何もしない）。 */
+    void preloadSystemFonts();
 }

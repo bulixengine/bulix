@@ -1,6 +1,8 @@
 package io.github.bulixengine.core.net;
 
 import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.host.HttpFetcher;
+import io.github.bulixengine.host.NetworkPolicy;
 import javax.net.ssl.SNIHostName;
 import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
@@ -44,8 +46,10 @@ import java.util.zip.InflaterInputStream;
  *
  * <p>TLS では元のホスト名を SNI と証明書のホスト名検証に使うため、IP へ直接接続しても
  * 証明書検証は省略されない。リダイレクトは自動追従せず、各ホップを同じ経路で検証・解決する。</p>
+ *
+ * <p>公開の口 {@link HttpFetcher#create} の実体（M6f-7G-4。エンジンの画像・書体・動画の取得も同じ実装を使う）。</p>
  */
-public final class SafeHttpClient {
+public final class SafeHttpClient implements HttpFetcher {
 
     private static final int CONNECT_TIMEOUT_MS = 5_000;
     private static final int READ_TIMEOUT_MS = 15_000;
@@ -53,10 +57,10 @@ public final class SafeHttpClient {
     private static final int MAX_HEADER_BYTES = 64 * 1024;
     private static final int MAX_LINE_BYTES = 8 * 1024;
 
-    private final HttpPolicy policy;
+    private final NetworkPolicy policy;
 
     /** @param policy 許可・私設網遮断・許可ドメインの判定（呼び出しのたびに読むので、実行中に変えてよい） */
-    public SafeHttpClient(HttpPolicy policy) {
+    public SafeHttpClient(NetworkPolicy policy) {
         this.policy = java.util.Objects.requireNonNull(policy, "policy");
     }
 
@@ -65,19 +69,8 @@ public final class SafeHttpClient {
         void accept(InputStream body, long contentLength) throws IOException;
     }
 
-    /**
-     * ストリーミング応答のヘッダー。動画リレーが Range / Content-Range をそのまま
-     * クライアントへ返せるように、必要な値だけを公開する。
-     */
-    public record StreamHead(int status, long contentLength, String contentRange,
-                      String contentType, String acceptRanges) {}
-
-    @FunctionalInterface
-    public interface StreamConsumer {
-        void accept(StreamHead head, InputStream body) throws IOException;
-    }
-
     /** URL の形式・許可ドメイン・解決先アドレスを検査する（実際の取得は行わない）。 */
+    @Override
     public boolean isUrlAllowed(String urlString) {
         if (!policy.allowExternal() || urlString == null || urlString.isBlank()) return false;
         try {
@@ -92,6 +85,7 @@ public final class SafeHttpClient {
     }
 
     /** 上限付きで本文をメモリへ取得する。画像・SVG など小さいリソース用。 */
+    @Override
     public byte[] fetchBytes(String urlString, long maxBytes) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         fetch(urlString, maxBytes, (body, contentLength) -> {
@@ -111,6 +105,7 @@ public final class SafeHttpClient {
      * ダウンロードにだけ使う。スキーム・リダイレクト・SSRF の検査は通常経路と
      * 同じで、許可するホストだけを完全一致の集合で差し替える。</p>
      */
+    @Override
     public byte[] fetchBytesFromTrustedHosts(String urlString, long maxBytes, Set<String> trustedHosts)
             throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -126,6 +121,7 @@ public final class SafeHttpClient {
     }
 
     /** 信頼済みホストからストリーミングでファイルへ書き出す。 */
+    @Override
     public void downloadFromTrustedHosts(String urlString, long maxBytes, Set<String> trustedHosts, Path target)
             throws IOException {
         Predicate<String> hostValidator = host -> isTrustedHost(trustedHosts, host);
@@ -202,6 +198,7 @@ public final class SafeHttpClient {
      * 上流が Range を無視して 200 を返した場合の切り出しは呼び出し側が行う。
      * 416 もコールバックへ渡すので、リレーは Content-Range をそのまま返せる。</p>
      */
+    @Override
     public void streamRange(String urlString, long maxBytes, String rangeHeader, StreamConsumer consumer)
             throws IOException {
         if (!policy.allowExternal()) throw new IOException("External media is disabled");
@@ -404,24 +401,6 @@ public final class SafeHttpClient {
             if (!rule.isEmpty() && host.equals(rule)) return true;
         }
         return false;
-    }
-
-    /** ドメイン規則（{@code *.example.com} / {@code example.com}）への一致。サブドメインも通す。 */
-    public static boolean matchesDomainRule(String rawRule, String host) {
-        if (rawRule == null) return false;
-        String rule = rawRule.trim().toLowerCase(Locale.ROOT);
-        while (rule.startsWith("*.")) rule = rule.substring(2);
-        while (rule.startsWith(".")) rule = rule.substring(1);
-        while (rule.endsWith(".")) rule = rule.substring(0, rule.length() - 1);
-        if (rule.isEmpty()) return false;
-        if (!isAscii(rule)) {
-            try {
-                rule = IDN.toASCII(rule, IDN.ALLOW_UNASSIGNED).toLowerCase(Locale.ROOT);
-            } catch (IllegalArgumentException e) {
-                return false;
-            }
-        }
-        return host.equals(rule) || host.endsWith("." + rule);
     }
 
     /** ホスト名を解決し、検査が必要なら全アドレスが公開アドレスであることを確認する。 */

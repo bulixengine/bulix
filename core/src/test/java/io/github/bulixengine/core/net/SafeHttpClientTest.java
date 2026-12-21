@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 
+import io.github.bulixengine.host.NetworkPolicy;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -13,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** core 単体の {@link SafeHttpClient}：注入した {@link HttpPolicy} が画像・メディア共通の検査になり、リダイレクト・chunked・信頼するホストを 1 ホップずつ検査する。 */
+/** core 単体の {@link SafeHttpClient}：注入した {@link NetworkPolicy} が画像・メディア共通の検査になり、リダイレクト・chunked・信頼するホストを 1 ホップずつ検査する。 */
 class SafeHttpClientTest {
 
     @Test
@@ -21,7 +22,7 @@ class SafeHttpClientTest {
         HttpServer server = serve("hi");
         try {
             String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/a";
-            SafeHttpClient client = new SafeHttpClient(HttpPolicy.publicOnly());
+            SafeHttpClient client = new SafeHttpClient(NetworkPolicy.publicOnly());
             assertFalse(client.isUrlAllowed(url));
             assertThrows(IOException.class, () -> client.fetchBytes(url, 1024));
         } finally {
@@ -34,7 +35,7 @@ class SafeHttpClientTest {
         HttpServer server = serve("hello");
         try {
             String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/a";
-            SafeHttpClient client = new SafeHttpClient(HttpPolicy.permissive());
+            SafeHttpClient client = new SafeHttpClient(NetworkPolicy.permissive());
             assertArrayEquals("hello".getBytes(), client.fetchBytes(url, 1024));
             assertThrows(IOException.class, () -> client.fetchBytes(url, 2));
         } finally {
@@ -48,7 +49,7 @@ class SafeHttpClientTest {
         try {
             String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/a";
             AtomicBoolean external = new AtomicBoolean(true);
-            SafeHttpClient client = new SafeHttpClient(new HttpPolicy() {
+            SafeHttpClient client = new SafeHttpClient(new NetworkPolicy() {
                 @Override public boolean allowExternal() { return external.get(); }
                 @Override public boolean blockPrivate() { return false; }
                 @Override public boolean isHostAllowed(String host) { return true; }
@@ -63,8 +64,8 @@ class SafeHttpClientTest {
 
     @Test
     void domainRulesAndAddressClassification() throws Exception {
-        assertTrue(SafeHttpClient.matchesDomainRule("example.com", "example.com"));
-        assertFalse(SafeHttpClient.matchesDomainRule("example.com", "evil.org"));
+        assertTrue(io.github.bulixengine.host.NetworkPolicy.matchesDomain("example.com", "example.com"));
+        assertFalse(io.github.bulixengine.host.NetworkPolicy.matchesDomain("example.com", "evil.org"));
         assertFalse(SafeHttpClient.isPublicAddress(InetAddress.getByName("127.0.0.1")));
         assertFalse(SafeHttpClient.isPublicAddress(InetAddress.getByName("192.168.1.1")));
         assertTrue(SafeHttpClient.isPublicAddress(InetAddress.getByName("8.8.8.8")));
@@ -73,8 +74,8 @@ class SafeHttpClientTest {
     // ---- 転送の振る舞い（実際の HTTP サーバーに対して。以前は MOD の包み越しの client.renderer.SafeHttpClientTest が見ていた） ----
 
     /** 外部を許し、私設網の遮断とホストの許可を指定した方針。 */
-    private static HttpPolicy policy(boolean blockPrivate, Set<String> allowedHosts) {
-        return new HttpPolicy() {
+    private static NetworkPolicy policy(boolean blockPrivate, Set<String> allowedHosts) {
+        return new NetworkPolicy() {
             @Override public boolean allowExternal() { return true; }
             @Override public boolean blockPrivate() { return blockPrivate; }
             @Override public boolean isHostAllowed(String host) { return allowedHosts == null || allowedHosts.contains(host); }

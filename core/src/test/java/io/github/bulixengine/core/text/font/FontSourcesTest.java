@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.text.font;
 
-import io.github.bulixengine.core.net.HttpPolicy;
+import io.github.bulixengine.host.NetworkPolicy;
 import io.github.bulixengine.core.net.SafeHttpClient;
 import io.github.bulixengine.core.text.model.FontStyle;
 import com.sun.net.httpserver.HttpServer;
@@ -107,7 +107,7 @@ class FontSourcesTest {
             ex.close();
         });
         server.start();
-        FontSources src = new FontSources(new SafeHttpClient(HttpPolicy.permissive()));
+        FontSources src = new FontSources(new SafeHttpClient(NetworkPolicy.permissive()));
         try {
             io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withFontReader(src));
             String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/f/web.ttf?v=1";
@@ -134,7 +134,7 @@ class FontSourcesTest {
             ex.close();
         });
         server.start();
-        FontSources src = new FontSources(new SafeHttpClient(HttpPolicy.permissive()));
+        FontSources src = new FontSources(new SafeHttpClient(NetworkPolicy.permissive()));
         try {
             String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/none.ttf";
             assertNull(src.read(url));

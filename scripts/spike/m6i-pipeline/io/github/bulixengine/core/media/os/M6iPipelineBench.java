@@ -5,7 +5,7 @@ import io.github.bulixengine.core.media.VideoFeed;
 import io.github.bulixengine.core.media.demux.ByteSource;
 import io.github.bulixengine.core.media.demux.Demuxers;
 import io.github.bulixengine.core.media.demux.MediaReader;
-import io.github.bulixengine.core.net.HttpPolicy;
+import io.github.bulixengine.host.NetworkPolicy;
 import io.github.bulixengine.core.net.SafeHttpClient;
 import java.lang.management.ManagementFactory;
 import java.nio.ByteBuffer;
@@ -64,7 +64,7 @@ public final class M6iPipelineBench {
 
     /** {@code url} を本番の取得（公開のアドレスだけ）で開き、{@code seconds} 秒流す。 */
     static void net(String url, int seconds) throws Exception {
-        SafeHttpClient http = new SafeHttpClient(HttpPolicy.publicOnly());
+        SafeHttpClient http = new SafeHttpClient(NetworkPolicy.publicOnly());
         long t0 = System.nanoTime();
         VideoFeed f = new OsVideoSource(new JnaTestCall(), http::streamRange, Clock.SYSTEM).open(url);
         System.out.printf("開く %.0f ms  %dx%d  音 %b %d Hz %d ch%n", (System.nanoTime() - t0) / 1e6, f.width(), f.height(), f.hasAudio(),

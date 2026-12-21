@@ -3,7 +3,7 @@ package io.github.bulixengine.common;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.net.HttpPolicy;
+import io.github.bulixengine.host.NetworkPolicy;
 import io.github.bulixengine.core.net.SafeHttpClient;
 import io.github.bulixengine.core.paint.resource.HttpImageFetcher;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
@@ -74,7 +74,7 @@ class AsyncImageDecodeTest {
 
     /** 取得をためる実行器の Web の読み方（ループバックへの接続を許す）。 */
     private ImageProvider.Web web() {
-        return new ImageProvider.Web(new HttpImageFetcher(new SafeHttpClient(HttpPolicy.permissive()), queue::add), null);
+        return new ImageProvider.Web(new HttpImageFetcher(new SafeHttpClient(NetworkPolicy.permissive()), queue::add), null);
     }
 
     private void runFetches() {

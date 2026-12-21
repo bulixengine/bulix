@@ -116,6 +116,8 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     private volatile int h;
     /** 今の文書の Window（論理の側が書く）。 */
     private volatile DomWindow window;
+    /** 寿命の知らせに結んだと伝えた文書（論理の側だけが読み書きする。外したと 1 度だけ伝えて null に戻す。M6f-7G-4）。 */
+    private io.github.bulixengine.web.Document attached;
     /** 入力と外の入力の変化の口（M6f-4B）。 */
     private final ViewInputPort input;
     /** 入れた拡張とホストの値（M6f-5A。作るときに確定する）。 */
@@ -152,6 +154,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
         this.frameClock = frameClock;
         this.store = new UiStateStore("view", view::ui, view::post); // 値はどのスレッドから変えてもよく、DOM へ写すのは論理の側
         this.state = new State(store);
+        listeners.addAll(s.lifecycle()); // 最初の文書より前に登録した寿命の知らせ（View.Builder#lifecycleListener。M6f-7G-4）
     }
 
     /** {@link UiStateStore} を公開の {@link ViewState} に見せるだけの薄い皮。 */
@@ -186,7 +189,6 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
 
     private static EngineSurface create(EnginePlatform.ViewSpec s, EngineRuntime engine, EngineContext context, WebFonts registry,
                                         ExtensionInstaller.Installed extensions, boolean windowed) {
-        HostedViews.Hooks hosted = HostedViews.of(extensions); // MOD のビューの橋（7G で消す）
         FontResolver fonts = HostFonts.over(ViewSetup.fonts(s, registry), extensions.fonts()); // 拡張の字形をホストが描く書体（M6f-7F）
         ImageProvider images = ViewSetup.images(s, engine.videoDecoder(), extensions);
         GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
@@ -198,13 +200,14 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
             Clock.Manual clock = s.manualTime() ? new Clock.Manual() : null; // 時刻 0 から。読み込み中に積んだタイマーも 0 からの待ちになる
             // ビューの DPR はビューが持ち（M6a-6。@media (resolution)・srcset）、描画器の大きさもビューの値から決める
             // 最初の文書は時計・スクリプトの口・Window の口を結んでから入れる（スクリプトは解析の途中で Window のタイマーを使う。M6f-3C）
-            StandaloneHost view = new StandaloneHost(null, s.width(), s.height(), s.devicePixelRatio(), fonts, loop, hosted).images(images);
+            StandaloneHost view = new StandaloneHost(null, s.width(), s.height(), s.devicePixelRatio(), fonts, loop).images(images);
             if (clock != null) view.clock(clock);
             backend.profiler(view.ui().profiler());
             view.ui().scripts(s.scripts());
             EngineSurface surface = new EngineSurface(engine, s, context, registry, view, f, gpuProvider, backend, images, clock,
                     extensions, fonts, windowed);
             view.onDocumentAttached(surface::documentAttached);
+            view.onDocumentClosed(surface::documentDetached);
             ImageProvider.Web web = images instanceof ImageProvider.Web x ? x : images instanceof OverrideImages o ? o.web() : null;
             if (web != null) web.mediaControls(view.ui().interactionState().media()); // 要素の再生の操作（M6i ⑤）
             loop.post(() -> {
@@ -227,6 +230,16 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
         DomWindow w = doc.window();
         w.attach(timerHost);
         window = w;
+        attached = doc;
+        for (ViewLifecycleListener l : listeners) l.onDocumentAttached(doc); // 最初のスクリプトの前（M6f-7G-4）
+    }
+
+    /** 文書の状態を全て捨てた後の論理の側（次の文書の前と閉じるとき）: 結んだと伝えた文書を外したと 1 度だけ伝える（M6f-7G-4）。 */
+    private void documentDetached() {
+        io.github.bulixengine.web.Document doc = attached;
+        if (doc == null) return; // 最初の文書の前・同じ文書を 2 度は外さない
+        attached = null;
+        for (ViewLifecycleListener l : listeners) l.onDocumentDetached(doc);
     }
 
     /** 文書を読み終えた後の論理の側（スクリプトと {@code load} の後）: 翻訳を当てる。 */
@@ -696,13 +709,13 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
                 // 通知の失敗で資源の解放を止めない
             }
         }
-        listeners.clear(); // 閉じた後は知らせない
         drawn = null;
         try {
-            run(view::close);
+            run(view::close); // 論理の側が文書を外す（寿命の知らせの onDocumentDetached はここで 1 度。M6f-7G-4）
         } catch (RuntimeException | Error e) {
             failure = e;
         }
+        listeners.clear(); // 閉じた後は知らせない
         try {
             outputs.closeAll();
             backend.close();

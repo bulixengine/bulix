@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.paint.resource;
 
-import io.github.bulixengine.core.net.HttpPolicy;
+import io.github.bulixengine.host.NetworkPolicy;
 import io.github.bulixengine.core.net.SafeHttpClient;
 import io.github.bulixengine.core.raster.DecodedBitmap;
 import io.github.bulixengine.core.raster.GifAnimation;
@@ -53,16 +53,16 @@ public final class HttpImageFetcher {
     private final CopyOnWriteArrayList<Runnable> arrivals = new CopyOnWriteArrayList<>();
 
     public HttpImageFetcher() {
-        this(HttpPolicy.publicOnly());
+        this(NetworkPolicy.publicOnly());
     }
 
     /** テスト用: true なら LAN／ループバックへも接続する。 */
     HttpImageFetcher(boolean allowPrivate) {
-        this(allowPrivate ? HttpPolicy.permissive() : HttpPolicy.publicOnly());
+        this(allowPrivate ? NetworkPolicy.permissive() : NetworkPolicy.publicOnly());
     }
 
     /** 設定値（許可・私設網の遮断・許可ドメイン）を {@code policy} から読む。Minecraft 側と同じ検査を通せる。 */
-    public HttpImageFetcher(HttpPolicy policy) {
+    public HttpImageFetcher(NetworkPolicy policy) {
         this(new SafeHttpClient(policy));
     }
 

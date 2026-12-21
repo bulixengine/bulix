@@ -26,7 +26,11 @@ public final class EngineBudget implements ResourceBudget {
 
     @Override public void limits(long cpuBytes, long gpuBytes) { pool.limits(cpuBytes, gpuBytes); }
 
-    @Override public void trim() { pool.trim(); }
+    @Override
+    public void trim() {
+        pool.trim();
+        io.github.bulixengine.core.text.font.LoadedFace.releaseIdle(0); // 使っていない書体のファイル（使うと開き直す。M6f-7G-4）
+    }
 
     @Override public ResourceUsage usage() { return api(pool.usage()); }
 

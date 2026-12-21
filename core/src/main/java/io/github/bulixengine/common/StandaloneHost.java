@@ -69,17 +69,12 @@ public final class StandaloneHost implements AutoCloseable {
             // 文書の Window のタイマーをこのビューの登録簿へ（公開の View は onDocument で自分の口に差し替える）
             if (document.root instanceof io.github.bulixengine.core.dom.node.HtmlDocument d) d.window().attach(new WindowTimers(ui.timers()));
             onDocument.accept(document);
-            if (hosted != null) hosted.documentAttached(document.dom());
         }
 
-        // MOD のビューのフック（7D で消す橋。{@link HostedViews}）。無ければ既定の何もしない動作
-        @Override public void closed() { if (hosted != null) hosted.closed(); }
+        @Override public void closed() { onClosed.run(); }
 
         @Override public void runInlineAction(HtmlNode node, io.github.bulixengine.web.Event event, String action) { input.runInlineAction(node, event, action); }
     }
-
-    /** MOD のビューのフック（{@link HostedViews}。7D で消す。無ければ null）。 */
-    private final HostedViews.Hooks hosted;
 
     /** 文書を入れた直後（スクリプトの前。ビューの面が新しい文書の Window にタイマーの口を差し込む。M6f-3C）。 */
     private volatile Consumer<Document> onDocument = d -> { };
@@ -87,6 +82,14 @@ public final class StandaloneHost implements AutoCloseable {
     /** {@code action} を文書を入れた直後に呼ぶ（最初のスクリプトより前。ビューの面の口）。 */
     void onDocumentAttached(Consumer<Document> action) {
         onDocument = action;
+    }
+
+    /** 文書の状態を全て捨てた後（次の文書の前と閉じるとき。論理の側。最初の文書の前にも 1 度来る）。 */
+    private volatile Runnable onClosed = () -> { };
+
+    /** {@code action} を文書の状態を全て捨てた後に呼ぶ（ビューの面の口。M6f-7G-4）。 */
+    void onDocumentClosed(Runnable action) {
+        onClosed = action;
     }
 
     /**
@@ -212,12 +215,6 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 面の DPR {@code devicePixelRatio} で始める（最初の文書をその DPR で組む。後から変えるのは {@link #resize(int, int, float)}）。 */
     public StandaloneHost(String html, int width, int height, float devicePixelRatio, FontResolver fonts, LogicLoop loop) {
-        this(html, width, height, devicePixelRatio, fonts, loop, null);
-    }
-
-    /** MOD のビューのフック {@code hosted}（null なら無し。{@link HostedViews}）を持って始める。 */
-    StandaloneHost(String html, int width, int height, float devicePixelRatio, FontResolver fonts, LogicLoop loop, HostedViews.Hooks hosted) {
-        this.hosted = hosted;
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         this.width = width;
         this.height = height;

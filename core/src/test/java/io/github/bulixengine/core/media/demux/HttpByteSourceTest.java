@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.net.SafeHttpClient.StreamHead;
+import io.github.bulixengine.host.HttpFetcher.StreamHead;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;

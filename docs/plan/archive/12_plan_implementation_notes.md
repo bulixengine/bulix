@@ -1031,6 +1031,16 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **MOD**　`OsVideoDecoder` を公開の `VideoDecoder` にしてエンジンへ渡す（外部メディアを許さない間は開かない。YouTube は yt-dlp。OS のデコーダの内部の流れを公開の流れへ写す包みは、OS のデコーダの公開の作り手を足す 7G-4 で消す）。`McAudioOutput` は OpenAL の出口で、セッションが最後に描かれた場所 `AudioPlace`（描き手が描くたびに写す）に合わせて 2D か、結んだスピーカー（`ScreenSpeakers`）か画面の位置で鳴らし、届く距離で弱める。yt-dlp の古い答えは解くときに忘れる（以前は毎ティック）。
 - **検証**　core: `VideoAudioContractTest`（6。公開 API だけ。`WebContractTestsUsePublicApiTest` の対象に足した。画像を引かない面の映像と音の出口・消音と一時停止・文書の交換で流れを止めて出口を閉じる・`videos` の無い面は開かない・出口が無くても読み捨てる・遠くの GIF）。消音を無視する変異・ビューの出口を渡さない変異・到着の数の初めの値の変異で落ちることを確かめた。MOD: `McVideoTest`（4）。ゲームの中は未実行（7H）。
 
+<a id="m6f-7g-4"></a>
+
+#### M6f-7G-4　通信・時計・文書の寿命・OS のデコーダ・書体を公開の口へ（2026-12-21 実装）
+
+- **以前の形**　MOD の画面のセッションは、文書を結ぶ・外す知らせを内部の橋 `common.HostedViews`（`Hooks` を拡張の口 `services().provide` で 1 つのビューへ渡し、`EngineSurface` が `StandaloneHost` のフックの欄へ写す）で受けた。外す知らせは文書が無い最初の片付けでも来た。MOD の通信は内部の `core.net.SafeHttpClient`・`HttpPolicy`・`MediaUrls`、OS のデコーダは内部の `OsVideoSource` を `Clock.SYSTEM` で組み、内部の `VideoFeed` を公開の流れへ写す包みを持った。yt-dlp の答えの寿命も `Clock.SYSTEM`。起動と資源の読み直しは内部の `SystemFonts#warmUpAsync`・`LoadedFace#releaseIdle` を直に呼んだ。`WebSceneContext`・`WebHudRenderer`・`EnderFrameClientInit` の `core.paint.model.*`・`core.text.model.*` は使っていない import だった（台帳の 3 行はこれだけで残っていた）。
+- **公開の形**　PUBLIC_API_DESIGN の「7G-4 で決めた形」。`ViewLifecycleListener#onDocumentAttached`・`#onDocumentDetached` と `View.Builder#lifecycleListener`、`host.NetworkPolicy`・`host.HttpFetcher`（実体は `SafeHttpClient`）、`host.OfficialDecoders#osVideo`、`platform.media.UnsupportedVideoException`（内部から移した）、`BulixEngine.preloadSystemFonts()`、`ResourceBudget#trim` が使っていない書体のファイルも閉じる。
+- **内部の形**　`EngineSurface` は結んだ文書を 1 つ覚え（論理の側）、`StandaloneHost#onDocumentClosed` の知らせで覚えがあるときだけ外したと伝えて忘れる。`close` は寿命の知らせの一覧を論理の側が文書を外した後に空にする（先に空にすると閉じるときの外す知らせが届かない）。`VideoDecoderBridge#os` は `HttpFetcher` と上限の `LongSupplier` を受ける。`HttpByteSource.RangeStreamer` は公開の `HttpFetcher.StreamConsumer` を受ける。
+- **消したもの**　`common.HostedViews`、`StandaloneHost` のフックの欄と 7 引数の作り方、`core.net.HttpPolicy`、`SafeHttpClient` の `StreamHead`・`StreamConsumer`・`matchesDomainRule`、`core.media.UnsupportedVideoException`（公開へ移した）、MOD の `OsVideoDecoder.Stream`（内部の流れの包み）・`MediaHttp` の写しの型と使わない口。MOD の台帳 `mod-internal-imports.txt` 12 行・9 ファイル → 0、`mod-test-internal-imports.txt` 3 ファイル → 0。`test-only-code.txt` の 6 行（本番から呼ばれるようになった）。
+- **検証**　core: `DocumentLifecycleContractTest`（4）・`HttpFetcherContractTest`（6）・`OfficialDecodersContractTest`（3）は公開 API だけ（`com.sun.net.httpserver` の手元の口と、OS を呼ぶと落ちる `NativeCall`）。`FontLifecycleTest#theBudgetTrimClosesFontFilesAndTheyReopenOnUse`。MOD: `YtDlpResolverTest#failuresAreRememberedForAMinuteOnTheInjectedClock`（失敗し続ける公開の `HttpFetcher` を自分で実装して渡す）。変異 5 つで落ちる。解く側の時計を読まない変異は、初めの試験では用意する側の 60 秒の抑止が同じ結果を出して落ちなかったので、許可の問い（解く側 1 回・用意する側 2 回）の回数で解く側の覚えを見るよう直した。`PublicApiLeakTest` の「検査例外の漏れ」の見本は、公開へ移した `UnsupportedVideoException` の代わりに内部の `MediaFormatException` を使う。全件の `:core:test` 5,063 件（失敗 0）・`:mod:test` 424 件・GameTest 6/6・`:core:costGate`・`:core:memoryAndLatencyGate` 緑。ゲームの中は未実行（7H）。
+
 <a id="m6f-7t"></a>
 
 #### M6f-7T　MOD のテストと開発環境を独立させる（2026-12-21。Antigravity が実施し取り込んだ）

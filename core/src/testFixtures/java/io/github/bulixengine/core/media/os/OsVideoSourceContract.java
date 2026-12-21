@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.media.demux.HttpByteSource;
-import io.github.bulixengine.core.net.SafeHttpClient.StreamHead;
+import io.github.bulixengine.host.HttpFetcher.StreamHead;
 import java.io.ByteArrayInputStream;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -62,7 +62,7 @@ public abstract class OsVideoSourceContract {
                 feed = (DemuxFeed) new OsVideoSource(nativeCall(), (u, m, r, c) -> {
                     throw new AssertionError("ローカルのファイルは HTTP を通らない: " + u);
                 }, clock).open(uri);
-            } catch (io.github.bulixengine.core.media.UnsupportedVideoException e) {
+            } catch (io.github.bulixengine.platform.media.UnsupportedVideoException e) {
                 System.out.println("OS-DECODER なし: " + file + " " + e.getMessage());
                 continue;
             }
@@ -97,7 +97,7 @@ public abstract class OsVideoSourceContract {
     protected void unknownContainersAreUnsupportedNotFailures() {
         byte[] page = "<!DOCTYPE html><html><body>not a video</body></html>".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         var source = new OsVideoSource(nativeCall(), server(page), new Clock.Manual());
-        org.junit.jupiter.api.Assertions.assertThrows(io.github.bulixengine.core.media.UnsupportedVideoException.class,
+        org.junit.jupiter.api.Assertions.assertThrows(io.github.bulixengine.platform.media.UnsupportedVideoException.class,
                 () -> source.open("https://example.test/page.html"), "動画でない応答は「この環境では再生できない」（取得の失敗と分ける）");
     }
 
@@ -124,7 +124,7 @@ public abstract class OsVideoSourceContract {
         byte[] data = MediaSamples.bytes(file);
         try {
             return (DemuxFeed) new OsVideoSource(nativeCall(), server(data), clock).open("https://example.test/" + file);
-        } catch (io.github.bulixengine.core.media.UnsupportedVideoException e) {
+        } catch (io.github.bulixengine.platform.media.UnsupportedVideoException e) {
             System.out.println("OS-DECODER なし: " + file + " " + e.getMessage());
             return null;
         }

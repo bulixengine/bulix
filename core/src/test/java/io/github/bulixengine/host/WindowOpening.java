@@ -43,6 +43,22 @@ public final class WindowOpening {
             public io.github.bulixengine.extension.Extension scene3dExtension() {
                 return real.scene3dExtension();
             }
+
+            @Override
+            public HttpFetcher httpFetcher(NetworkPolicy policy) {
+                return real.httpFetcher(policy);
+            }
+
+            @Override
+            public io.github.bulixengine.platform.media.VideoDecoder osVideoDecoder(io.github.bulixengine.platform.media.NativeCall nativeCall,
+                                                                                    HttpFetcher http, java.util.function.LongSupplier maxBytes) {
+                return real.osVideoDecoder(nativeCall, http, maxBytes);
+            }
+
+            @Override
+            public void preloadSystemFonts() {
+                real.preloadSystemFonts();
+            }
         });
     }
 }
