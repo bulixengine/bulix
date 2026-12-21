@@ -36,7 +36,7 @@ if [ "${EFL_PREPUSH_LINUX:-0}" = "1" ]; then
       exit 1
     }
   else
-    sh scripts/ci-linux.sh || exit 1
+    bash scripts/ci-linux.sh || exit 1
   fi
 fi
 exit 0

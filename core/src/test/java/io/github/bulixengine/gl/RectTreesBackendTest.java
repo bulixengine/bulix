@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Assumptions;
 import io.github.bulixengine.core.paint.gpu.RectStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -243,6 +244,7 @@ class RectTreesBackendTest {
 
     /** 定常状態のフレーム（同じ文書を描き直す）の CPU 時間と GPU への転送量を、CPU 経路と GPU 経路で比べて出す（診断。数値は環境による）。 */
     @Test
+    @Tag("slow") // CPU・GPU の両経路で計 260 フレームを描く診断。
     void steadyFrameCostComparedWithTheCpuPath() throws Exception {
         requireGl();
         String html = showcase();

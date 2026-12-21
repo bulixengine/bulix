@@ -14,7 +14,6 @@ import io.github.bulixengine.core.css.TransformList;
 import io.github.bulixengine.core.dom.node.LayoutQuery;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -33,12 +32,19 @@ import java.util.Locale;
  */
 final class ComputedStyleDeclaration implements CSSStyleDeclaration {
 
+    // LiveComputedStyle は item ごとに宣言を取り直す。登録表で決まる名前の順だけは全要素で共有する。
+    private static final List<String> LONGHANDS = List.copyOf(sortedLonghands());
+
+    private static List<String> sortedLonghands() {
+        List<String> names = PropertyRegistry.allLonghands();
+        names.sort(null);
+        return names;
+    }
+
     @Nullable
     private final ComputedStyle computed;
     @Nullable
     private final Style style;
-    @Nullable
-    private List<String> lazyNames;
     @Nullable
     private List<TransitionTiming> lazyTransitions;
     @Nullable
@@ -56,27 +62,11 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
         this.moving = style != null ? moving : null;
     }
 
-    /** 列挙する名前: 対応する全部のロングハンド（名前の順）と、カスタムプロパティ（宣言の順）。 */
-    private List<String> names() {
-        List<String> n = lazyNames;
-        if (n == null) {
-            List<String> out = new ArrayList<>();
-            if (style != null) {
-                out.addAll(PropertyRegistry.allLonghands());
-                java.util.Collections.sort(out);
-                // 対応しないプロパティ（登録表に無い名前）は列挙にも出さない（getPropertyValue と同じ。StyleProperties#getCssom）
-                for (String name : style.toCssMap().keySet()) if (name.startsWith("--")) out.add(name);
-            }
-            lazyNames = n = List.copyOf(out);
-        }
-        return n;
-    }
-
     @Override
     public String getCssText() {
+        if (style == null) return "";
         StringBuilder sb = new StringBuilder();
-        for (String name : names()) {
-            if (name.startsWith("--")) continue;
+        for (String name : LONGHANDS) {
             sb.append(name).append(": ").append(getPropertyValue(name)).append("; ");
         }
         return sb.toString().trim();
@@ -89,14 +79,26 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
 
     @Override
     public int getLength() {
-        return names().size();
+        if (style == null) return 0;
+        int length = LONGHANDS.size();
+        if (style.custom == null) return length;
+        if (style.custom.hasOnlyCustom()) return length + style.custom.size();
+        for (String name : style.custom.asMap().keySet()) if (name.startsWith("--")) length++;
+        return length;
     }
 
     @Nullable
     @Override
     public String item(int index) {
-        List<String> names = names();
-        return index >= 0 && index < names.size() ? names.get(index) : null;
+        if (style == null || index < 0) return null;
+        if (index < LONGHANDS.size()) return LONGHANDS.get(index);
+        // ロングハンドの後に、その時点のカスタムプロパティだけを宣言順で返す。
+        if (style.custom == null) return null;
+        int offset = index - LONGHANDS.size();
+        for (String name : style.custom.asMap().keySet()) {
+            if (name.startsWith("--") && offset-- == 0) return name;
+        }
+        return null;
     }
 
     @Override
