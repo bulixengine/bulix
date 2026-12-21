@@ -249,7 +249,7 @@ try (var engine = BulixEngine.builder().build();
 
 **完了条件**　4 通りの外部利用例と実窓で起動・操作・終了に合格し、3C の期待サブテストの欠落・失敗、画像不一致、未実行、タイムアウトが各 0。配布枝の生成結果・JAR・POM・利用者の実行時依存に GraalJS と WPT 実行環境が含まれない。
 
-**実装（2026-12-21）**　外部利用例と検査の道具を先に作り、開発版の公開物に当てて欠陥を 4 件見つけた（下表の資源・シェーダー・GLFW・窓の `onFrame`）。エンジンの 3 件は修正前のコードで落ちる試験を先に書いてから直した（資源は `ViewResourceLoaderTest` の既定の 2 件、GLFW は `GlfwWindowOpenTest`、窓の `onFrame` は `ViewWindowTest` の追加 1 件。知らせを外す変異でも落ちる）。候補の発行と記録は[候補の記録](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)。
+**実装（2026-12-21・完了）**　外部利用例と検査の道具を先に作り、開発版の公開物に当てて欠陥を 4 件見つけた（下表の資源・シェーダー・GLFW・窓の `onFrame`）。エンジンの 3 件は修正前のコードで落ちる試験を先に書いてから直した（資源は `ViewResourceLoaderTest` の既定の 2 件、GLFW は `GlfwWindowOpenTest`、窓の `onFrame` は `ViewWindowTest` の追加 1 件。知らせを外す変異でも落ちる）。候補 `2.0.0-rc.1`（`49a030a8`）を発行し、窓なし 6 通り・実窓 4 通り・配布物の検査・3C 7 本が合格した。SHA-256 と結果は[候補の記録](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)。
 
 | 決めたこと | 実装と試験・影響 |
 | --- | --- |
@@ -259,12 +259,12 @@ try (var engine = BulixEngine.builder().build();
 | 配布物の検査 | `scripts/consumer-check` の `inspectCandidate`（`CandidateInspector`。Java 25）が 5 成果物の JAR・ソース・Javadoc・POM・GMM の在不在、旧名の資源、試験の資料（クラスは名前でなく定数プールの `org/junit/`・`org/opentest4j/` で見る。`SceneHitTest` などは本番の型）、GraalJS と fastutil の項目、重複の項目、記述子の有無、POM と GMM の禁じた依存と版を検査し、jdeps（別プロセス。`--multi-release`）で fastutil・GraalJS への参照を探す。自己試験 10 件（`inspectTest`。欠陥を 1 つずつ入れた JAR が落ちる） |
 | 外部利用例 | 名前のあるパッケージ `example.consumer` と `module-info.java`（`requires io.github.bulixengine.core`、`uses GpuBackendProvider`・`WindowSystem`）。依存は POM と JAR だけで解く（`metadataSources { mavenPom(); artifact(); ignoreGradleMetadataRedirection() }`、エンジンの群は `exclusiveContent`）。JDK 21 の core 単独・core＋gl＋lwjgl、JDK 25 の core＋gl＋vulkan＋desktop を、それぞれクラスパスとモジュールパスで動かす（6 通り。`consumerChecks`、`:core:verifyPublishedModules` から回る） |
 | 利用例の確認 | `GpuBackends` と `Class.forName("…StandaloneViewer")` は撤去し、公開の `ServiceLoader` で装置と窓の系を発見する。装置の無い環境は SKIP、初期化の失敗は FAIL と分ける。利用者の JAR の文書・画像（SVG）・書体（Ahem）を読み、既定の探索はクラスパスで見え・モジュールパスで見えず、明示の口は両方で見えることを確かめる。分離駆動の確認は実時間に依らない形（`stepLogic` を頼み、後に入れた空の `post` を待つ）にした |
-| 実窓 | `windowChecks`（Windows）が GLFW（Java 21）と Win32（Java 25）を両方式で開き、`window-drive.ps1` が窓へ OS の通知（`PostMessage`）だけを送る（画面とカーソルに触れない）。初回表示・クリック・更新・終了の印を見る。窓は移動の通知で `TrackMouseEvent` を頼み、本物のカーソルが窓の外なので `WM_MOUSELEAVE` が来る。移動・押下・離しは間を空けずに送り、届かなければ同じクリックを最大 5 回まで送り直して回数を残す。駆動はどう終わっても起動した Java を止める |
+| 実窓 | `windowChecks`（Windows）が GLFW（Java 21）と Win32（Java 25）を両方式で開き、`window-drive.ps1` が窓へ OS の通知（`PostMessage`）だけを送る（画面とカーソルに触れない）。初回表示・クリック・更新・終了の印を見る。窓は移動の通知で `TrackMouseEvent` を頼み、本物のカーソルが窓の外なので `WM_MOUSELEAVE` が来る。移動・押下・離しは間を空けずに送り、届かなければ同じクリックを最大 5 回まで送り直して回数を残す。駆動はどう終わっても起動した Java を止める。利用例は論理の側が受けた出来事（`pointerdown`・`click` など）を印に出し、届かない入力と、届いてもクリックにならない入力を分ける |
 | GLFW の窓 | 窓の描画先をフィールドの初期化子で作り、まだ代入していない GL の面を包んでいたので、M6f-7A 以降 GLFW の窓が 1 度も開けなかった（模擬の窓の系の試験では出ない）。面を作った後に作る。`GlfwWindowOpenTest`（隠した窓を開いて閉じる。GLFW を初期化できない環境では飛ばす）。`:core-lwjgl` の試験に LWJGL のネイティブを足した |
 | 窓のフレームの知らせ | 窓に出したビューには `View#frame` が無いので、寿命の購読の `onFrame` が 1 度も届かなかった。窓が 1 回描こうとするたびに窓のスレッドで知らせ（`nowMs` は窓の実時計）、閉じた後は知らせない。Javadoc に書いた。`ViewWindowTest#theWindowReportsEachFrameItDrawsToTheLifecycleListeners` |
 | 3C | 実行器を単独のビルド `scripts/wpt-js` へ移した。エンジンは公開物の `bulix-core` を版で引き（POM と JAR だけ）、エンジンのソース・`sourceSets.main.output`・試験のクラス・testFixtures・`project()`・`includeBuild` を見ない。分母の版と IDL の対応表はビルドが資源へ写す。GraalJS はこのビルドにだけ載る。`:core:wptJsSmoke` は開発版を `build/repo` へ公開してからこのビルドを回す `GradleBuild`（CI と回帰の一覧の名前は保つ）。`WptJsRunnerUsesPublicApiTest#theRunnerIsASeparateBuildThatReadsOnlyThePublishedEngine`（`project(":core")` を足す変異で落ちる） |
 | 試験の入力 | `repoFilesReadByTests` から Office の鍵のファイル（`~$*`）と、`scripts` の下の単独のビルドの `.gradle`・`build` を除いた（使っている間は読めず、ハッシュで試験が始まらなかった） |
-| 残したこと | macOS・Linux（Wayland）の実窓、3G の Win32 OLE と Wayland の OS からの実ドロップは、この機械（Windows）では回せない。外部利用例の実窓は Windows だけ |
+| 残したこと | macOS・Linux（Wayland）の実窓、3G の Win32 OLE と Wayland の OS からの実ドロップは、この機械（Windows）では回せない。外部利用例の実窓は Windows だけ。候補での実窓の 1 回目に GLFW・クラスパスでクリックが 5 回とも届かなかった失敗は、続く 23 回で再現せず原因不明（出来事の印を足した後の 20 回を含む） |
 
 <a id="m6f-7h-7"></a>
 

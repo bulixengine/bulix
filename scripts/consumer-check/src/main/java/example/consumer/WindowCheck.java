@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * WINDOW-CLICKED              ボタンのクリックを論理の側で受けた
  * WINDOW-UPDATED-FRAME        クリックの後に描いたフレーム
  * WINDOW-CLOSED               窓を閉じて openWindow から戻った（ビューの onClosed の後）
+ * WINDOW-EVENT &lt;種類&gt; x y    論理の側が受けた入力の出来事（診断。届かない入力と、届いてもクリックにならない入力を分ける）
  * </pre>
  */
 public final class WindowCheck {
@@ -51,6 +52,11 @@ public final class WindowCheck {
                     }
                 })
                 .openWindow(view -> {
+                    var doc = view.window().getDocument();
+                    for (String type : new String[] {"pointerover", "pointerdown", "pointerup", "pointerleave", "click"}) {
+                        doc.addEventListener(type, e -> say("WINDOW-EVENT " + e.getType()
+                                + (e instanceof io.github.bulixengine.web.MouseEvent m ? " " + m.getClientX() + " " + m.getClientY() : "")), true);
+                    }
                     var count = signal(0);
                     render(button(style("position:fixed;inset:0;width:100%;height:100%;border:0;font-size:24px"),
                             style("background", computed(count, n -> n == 0 ? "#cc2222" : "#22aa22")),
