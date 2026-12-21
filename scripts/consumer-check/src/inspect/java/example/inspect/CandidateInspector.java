@@ -28,7 +28,10 @@ import java.util.zip.ZipInputStream;
  *   <li>揃い: 各成果物に JAR・sources・javadoc・POM・{@code .module} があり、POM と {@code .module} の版が {@code version}。</li>
  *   <li>JAR の中身: 根に {@code module-info.class}（名前 {@code io.github.bulixengine.<成果物>}、版 {@code version}。7H-7C）、重複する項目 0、改名前の名前（{@code com/nishiyu}・{@code enderframe}。古いシェーダーの
  *       出力を含む）・試験の資料（JUnit を参照するクラス・{@code golden/}・{@code wpt/}）・GraalJS・fastutil の項目 0。</li>
- *   <li>依存のメタデータ: POM と {@code .module} に fastutil・GraalJS・JUnit が無い。</li>
+ *   <li>改行: 本体・sources・javadoc の JAR のテキストの項目（NUL を含まない UTF-8。{@code MANIFEST.MF} と画像などのバイナリを除く）に
+ *       CR が無い（7H-8。作業木の改行や javadoc を動かした OS に依らず、同じコミットから同じバイト列になる）。</li>
+ *   <li>javadoc の {@code legal/} の告知が本文を持つ（JDK の中を指す 1 行でない。7H-8）。</li>
+ *   <li>依存のメタデータ: POM と {@code .module} に fastutil・GraalJS・JUnit が無く、改行に CR が無い。</li>
  *   <li>クラスの参照: {@code jdeps} で fastutil（{@code it.unimi.dsi.fastutil}）と GraalJS の参照 0（7L）。</li>
  * </ul>
  * 問題の一覧を返し、{@link #main} は記録（{@code manifest.tsv}）を書いて、問題があれば終了コード 1 で止まる。
@@ -95,9 +98,13 @@ public final class CandidateInspector {
             if (!complete) continue;
             engineJars.add(f.jar());
             problems.addAll(jarProblems("bulix-" + a, f.jar(), MODULE_PREFIX + a, version));
+            problems.addAll(lineEndingProblems(f.sources().getFileName().toString(), f.sources()));
+            problems.addAll(lineEndingProblems(f.javadoc().getFileName().toString(), f.javadoc()));
+            problems.addAll(legalNoticeProblems(f.javadoc().getFileName().toString(), f.javadoc()));
             for (Path meta : List.of(f.pom(), f.module())) {
                 String text = Files.readString(meta, StandardCharsets.UTF_8);
                 if (!text.contains(version)) problems.add(meta.getFileName() + ": 版 " + version + " が無い");
+                if (text.indexOf('\r') >= 0) problems.add(meta.getFileName() + ": 改行に CR がある");
                 for (String bad : FORBIDDEN_DEPENDENCIES) {
                     if (text.contains(bad)) problems.add(meta.getFileName() + ": 依存のメタデータに " + bad + " がある");
                 }
@@ -129,7 +136,60 @@ public final class CandidateInspector {
             }
         }
         if (!descriptor) problems.add(name + ": 根に module-info.class が無い");
+        problems.addAll(lineEndingProblems(name, jar));
         return problems;
+    }
+
+    /** 改行を見ないバイナリの拡張子（中身の判定より先に除く。SPIR-V・Brotli の辞書は偶然 UTF-8 に読めることがある）。 */
+    static final Set<String> BINARY_EXTENSIONS = Set.of("class", "bin", "spv", "png", "jpg", "jpeg", "gif", "webp", "ico", "ttf", "otf",
+            "woff", "woff2", "jar", "zip", "br", "mp4", "webm", "ogg", "nbt");
+
+    /** テキストの項目のうち CR を含むもの（1 件の問題にまとめ、名前は先頭の 5 件まで）。 */
+    static List<String> lineEndingProblems(String name, Path jar) throws IOException {
+        List<String> withCr = new ArrayList<>();
+        try (ZipInputStream in = new ZipInputStream(Files.newInputStream(jar))) {
+            for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
+                String entry = e.getName();
+                if (e.isDirectory() || entry.equals("META-INF/MANIFEST.MF")) continue;
+                int dot = entry.lastIndexOf('.');
+                if (dot > entry.lastIndexOf('/') && BINARY_EXTENSIONS.contains(entry.substring(dot + 1).toLowerCase(java.util.Locale.ROOT))) continue;
+                byte[] bytes = in.readAllBytes();
+                if (isText(bytes) && indexOf(bytes, (byte) '\r') >= 0) withCr.add(entry);
+            }
+        }
+        if (withCr.isEmpty()) return List.of();
+        return List.of(name + ": CR を含むテキストの項目 " + withCr.size() + " 件（" + String.join(", ", withCr.subList(0, Math.min(5, withCr.size())))
+                + (withCr.size() > 5 ? " ほか" : "") + "）");
+    }
+
+    /** javadoc の legal/ の告知が本文を持つか（Windows の JDK 21 は java.base の告知を指す 1 行だけを写す。JAR の中では指す先が無い）。 */
+    static List<String> legalNoticeProblems(String name, Path javadoc) throws IOException {
+        List<String> problems = new ArrayList<>();
+        try (ZipInputStream in = new ZipInputStream(Files.newInputStream(javadoc))) {
+            for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
+                if (e.isDirectory() || !e.getName().startsWith("legal/")) continue;
+                if (new String(in.readAllBytes(), StandardCharsets.UTF_8).strip().matches("Please see \\S+")) {
+                    problems.add(name + ": 告知が本文でなく JDK の中を指す " + e.getName());
+                }
+            }
+        }
+        return problems;
+    }
+
+    /** NUL を含まず、UTF-8 として正しく読めるか。 */
+    static boolean isText(byte[] bytes) {
+        if (indexOf(bytes, (byte) 0) >= 0) return false;
+        try {
+            StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes));
+            return true;
+        } catch (java.nio.charset.CharacterCodingException e) {
+            return false;
+        }
+    }
+
+    private static int indexOf(byte[] bytes, byte b) {
+        for (int i = 0; i < bytes.length; i++) if (bytes[i] == b) return i;
+        return -1;
     }
 
     /** 根の記述子の名前と版。 */
@@ -214,11 +274,31 @@ public final class CandidateInspector {
         }
     }
 
+    /** JAR の根の記述子が requires する java.base の版（無い・読めなければ {@code (なし)}）。 */
+    static String javaBaseVersion(Path jar) throws IOException {
+        if (!Files.isRegularFile(jar)) return "(なし)";
+        try (ZipInputStream in = new ZipInputStream(Files.newInputStream(jar))) {
+            for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
+                if (!e.getName().equals("module-info.class")) continue;
+                ModuleDescriptor d = ModuleDescriptor.read(ByteBuffer.wrap(in.readAllBytes()));
+                return d.requires().stream().filter(r -> r.name().equals("java.base")).findFirst()
+                        .flatMap(ModuleDescriptor.Requires::rawCompiledVersion).orElse("(なし)");
+            }
+        } catch (RuntimeException e) {
+            return "(なし)";
+        }
+        return "(なし)";
+    }
+
     /** 記録: 座標・ファイル・大きさ・SHA-256 の表（{@code # } の行は見出し）。 */
     public static String manifest(Path repo, String version, String commit) throws IOException {
         StringBuilder sb = new StringBuilder();
         sb.append("# Bulix の配布候補 ").append(version).append("（M6f-7H-6。CandidateInspector が公開物から書く）\n");
         sb.append("# commit ").append(commit).append('\n');
+        // 再現の手がかり（M6f-7H-8）: javac は記述子に java.base の版（組んだ JDK の版）を書くので、同じバイト列を組み直すには同じ JDK が要る
+        sb.append("# 記述子の java.base の版");
+        for (String a : ARTIFACTS) sb.append('\t').append(a).append(' ').append(javaBaseVersion(files(repo, a, version).jar()));
+        sb.append('\n');
         sb.append("# 座標\tファイル\tバイト\tSHA-256\n");
         long jarBytes = 0;
         for (String a : ARTIFACTS) {
