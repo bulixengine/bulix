@@ -19,6 +19,7 @@ import io.github.bulixengine.core.paint.scene.SceneHitTest;
 import io.github.bulixengine.core.text.font.SystemFonts;
 import io.github.bulixengine.core.text.model.FontResolver;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
@@ -151,6 +152,8 @@ public final class StandaloneHost implements AutoCloseable {
     private volatile String timings = "";
     /** {@link #close} を呼んだ（論理の側の頼みのフレームと入力を捨てる）。 */
     private volatile boolean closing;
+    /** 文書を外し終えたら完了する結果（{@link #beginClose}。閉じ始める前は null）。 */
+    private CompletableFuture<Void> closed;
 
     // ---- 描画の側（描画のスレッドだけが読み書きする） ----
     /** ビューの描画器が前に描いたもの（追加の出力はそれぞれ自分の {@link DrawTarget} を持つ。M6f-7B）。 */
@@ -869,16 +872,61 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 文書を閉じ、自分で作ったワーカーを止める（入れた仕事を片付けてから。最大 1 秒待つ）。閉じた後に動く頼みのフレームと入力は何もしない
-     * （M6f-2。閉じた後にタイマー・{@code requestAnimationFrame}・イベントのハンドラを呼ばない）。
+     * 文書を閉じ、自分で作ったワーカーを止める: {@link #beginClose} の後、論理の側が文書を外し終えるまで待ち（割り込まれても待ち続ける）、
+     * {@link #finishClose} する。文書を外す仕事の失敗と、待つ間に呼び手のスレッドで片付けた別の仕事の失敗は、全て待った後に投げる。
      */
     @Override
     public void close() {
+        CloseFailures failures = new CloseFailures();
+        CompletableFuture<Void> done = beginClose(failures::add);
+        try {
+            loop.await(done, failures::add, false);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e); // 割り込みで戻らない待ち方なので来ない
+        }
+        closeFailure(done, failures);
+        failures.attempt(this::finishClose);
+        failures.throwIfAny();
+    }
+
+    /** 結果の出た {@code done}（{@link #beginClose}）が失敗なら、その原因を {@code failures} へ足す。 */
+    static void closeFailure(CompletableFuture<Void> done, CloseFailures failures) {
+        done.whenComplete((v, e) -> { // 結果は出ているので、このスレッドでその場で呼ぶ
+            if (e != null) failures.add(e instanceof java.util.concurrent.CompletionException c && c.getCause() != null ? c.getCause() : e);
+        });
+    }
+
+    /**
+     * 閉じ始める（M6f-7H-1。どのスレッドからでもよく、2 度目からは同じ結果を返す）: 以後に動く頼みのフレームと入力は何もしない（閉じた後に
+     * タイマー・{@code requestAnimationFrame}・イベントのハンドラを呼ばない。M6f-2）。論理の側の実行列の終わりに文書を外す仕事を入れ、
+     * 外し終えたら完了する結果を返す。今動いている仕事は止めない（外す仕事はその後に動く）。呼び手方式で入れた呼び手がそのまま片付けた
+     * 別の仕事の失敗は {@code failures} へ渡す（外す仕事は実行列に残り、待つ呼び手が片付ける）。
+     */
+    synchronized CompletableFuture<Void> beginClose(Consumer<Throwable> failures) {
+        if (closed != null) return closed;
+        CompletableFuture<Void> done = new CompletableFuture<>();
+        closed = done;
         closing = true;
         waker = () -> { };
         unhookImages.run();
         unhookImages = () -> { };
-        loop.post(ui::close);
+        try {
+            loop.post(() -> {
+                try {
+                    ui.close(); // 文書の寿命の知らせ（onDocumentDetached）はここで 1 度
+                    done.complete(null);
+                } catch (Throwable e) {
+                    done.completeExceptionally(e); // 失敗は待つ呼び手へ渡す（呼び手のスレッドの片付けを止めない）
+                }
+            });
+        } catch (RuntimeException | Error e) {
+            failures.accept(e);
+        }
+        return done;
+    }
+
+    /** 閉じ終える（{@link #beginClose} の結果が出た後に）: 自分で作ったワーカーを止める（残った仕事は動かしても何もしない）。 */
+    void finishClose() {
         loop.close(1000);
     }
 }

@@ -18,7 +18,8 @@ import org.jetbrains.annotations.ApiStatus;
  * プロセスの既定の池（global の文脈。MOD と単体の試験）を変えない。
  *
  * <p>閉じる順: 開いているビューを作った順に閉じ（各ビューは自分の論理の実行列を止め、描画器と画像の取得と {@code @font-face} を捨てる）、
- * その後に作業スレッドを止める。どのスレッドから呼んでもよく、2 度目からは何もしない。ホストが渡した GPU の装置はビューの描画器が閉じない。</p>
+ * 全てが一覧から抜けた後に装置と作業スレッドを止める。子のビューの論理の側の仕事の中からは呼ばない（断って何も変えない）。閉じ終えた後の
+ * 2 度目からは何もしない（{@link #close}）。ホストが渡した GPU の装置はビューの描画器が閉じない。</p>
  */
 @ApiStatus.Internal
 public final class EngineRuntime implements EnginePlatform.Engine {
@@ -78,7 +79,10 @@ public final class EngineRuntime implements EnginePlatform.Engine {
     private final EngineDevices devices = new EngineDevices();
     /** 開いているビュー（作った順。閉じたビューは自分で抜ける）。 */
     private final List<EngineSurface> views = new ArrayList<>();
+    /** 閉じ始めた（{@link #createView} を断る）。 */
     private boolean closed;
+    /** 子のビューを全て閉じ、装置と作業スレッドを止めた（2 度目からの {@link #close} は何もしない）。 */
+    private boolean finished;
 
     private EngineRuntime(EnginePlatform.EngineSpec spec, BulixEngine owner) {
         this.owner = owner;
@@ -148,28 +152,38 @@ public final class EngineRuntime implements EnginePlatform.Engine {
         return closed;
     }
 
+    /**
+     * 閉じる（M6f-7H-1）: 子のビューの論理の側の仕事の中から呼んだら、親と子の状態を何も変えずに {@link IllegalStateException} で断る。
+     * それ以外は閉じた印を立て（以後 {@link #createView} を断る）、開いているビューを作った順に閉じ（1 つが投げても残りを閉じる）、全てが一覧から
+     * 抜けたら装置と作業スレッドを止める。閉じ終えていないビュー（待つ間に割り込まれた）が残れば装置を止めずに投げ、呼び直すと続きを閉じる。
+     */
     @Override
     public void close() {
         List<EngineSurface> open;
         synchronized (this) {
-            if (closed) return;
+            if (finished) return;
+            for (EngineSurface v : views) {
+                if (v.onLogicThread()) {
+                    throw new IllegalStateException("BulixEngine#close はビューの論理の側の仕事の中からは呼ばない（エンジンとビューは開いたまま）");
+                }
+            }
             closed = true;
             open = new ArrayList<>(views);
         }
-        RuntimeException failure = null;
-        for (EngineSurface v : open) { // 子のビューを先に閉じる（ビューは自分で views から抜ける）。1 つが失敗しても残りを閉じる
-            try {
-                v.close();
-            } catch (RuntimeException e) {
-                if (failure == null) failure = e;
+        CloseFailures failures = new CloseFailures();
+        for (EngineSurface v : open) failures.attempt(v::close); // 子のビューを先に閉じる（ビューは自分で views から抜ける）
+        boolean last;
+        synchronized (this) {
+            if (finished) { // 専用のエンジンのビューが抜けるときに、入れ子の close が閉じ終えた
+                failures.throwIfAny();
+                return;
             }
+            last = views.isEmpty();
+            if (last) finished = true;
         }
-        try {
-            devices.close(); // 子のビューの描画器を全て閉じた後に、エンジンの装置を壊す
-        } catch (RuntimeException e) {
-            if (failure == null) failure = e;
-        }
-        workers.close();
-        if (failure != null) throw failure;
+        if (!last) failures.throwAfter(new IllegalStateException("閉じ終えていないビューが残る（装置と作業スレッドは止めていない）。close() を呼び直す"));
+        failures.attempt(devices::close); // 子のビューの描画器を全て閉じた後に、エンジンの装置を壊す
+        failures.attempt(workers::close);
+        failures.throwIfAny();
     }
 }

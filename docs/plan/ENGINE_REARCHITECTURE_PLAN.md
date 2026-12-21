@@ -2,7 +2,7 @@
 
 **更新日 2026-12-21**　対象は `:core`・`:core-gl`・`:core-vulkan`・`:core-desktop`・`:core-lwjgl`・`:mod`。Bulix v2.0.0 GA までを扱う。
 
-[現在地](#status) ｜ [配置・描画の監査](#audit) ｜ [性能監査](#performance-audit) ｜ [構造の再監査](#structure-audit) ｜ [設計契約](#contracts) ｜ [実装順](#roadmap) ｜ [修正設計](#fixes) ｜ [重複の削除・整理](#m6a-7) ｜ [公開 API](#m6f) ｜ [検証](#gates) ｜ [実測値](#measurements) ｜ [低性能 PC の目標](#targets) ｜ [運用](#rules) ｜ [資料](#references)
+[現在地](#status) ｜ [配置・描画の監査](#audit) ｜ [性能監査](#performance-audit) ｜ [構造の再監査](#structure-audit) ｜ [設計契約](#contracts) ｜ [実装順](#roadmap) ｜ [7H の進捗](#mod-progress) ｜ [候補の記録](#candidate-results) ｜ [修正設計](#fixes) ｜ [重複の削除・整理](#m6a-7) ｜ [公開 API](#m6f) ｜ [検証](#gates) ｜ [実測値](#measurements) ｜ [低性能 PC の目標](#targets) ｜ [運用](#rules) ｜ [資料](#references)
 
 <a id="status"></a>
 
@@ -10,20 +10,22 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M8-16](#m8-16) の残り**（文字の中の float が行を割る構造〈行の中に float を置く〉・空白〈`textarea`・`text-wrap: balance`〉・`::marker` の UA の `tabular-nums`・`unicode-bidi`・CSS2/linebox の 5 本）。M8-16 は ①〜⑰ を済ませ（2026-12-19。⑰ は折り返しの機会: ZW・WJ を中身に残す・境目は共通の祖先の `white-space`・SA の代わりの割り方・`word-wrap`・タブと `word-spacing`）、WPT 段 1 は 11,288 → **12,162**（+874・後退 0。その後 M6f-3D で 12,168、M6f-3H で走らせ手の既定の言語を英語にして 12,316）。段の一覧は [M8-16](#m8-16)、原因と検証は [記録 12](archive/12_plan_implementation_notes.md#m8-16)。その前に [M8-15](#m8-15)（静的位置と縦書きの絶対配置）・[M8-22](#m8-22)（表・flex・grid の塊の使い回し）・[M8-23](#m8-23)（ビューポートのスクロール）・[M6g-1](#m6g-1)（Chrome との照合）を完了した。この段落に積んでいた経過は [記録 12](archive/12_plan_implementation_notes.md#plan-history) へ移した。公開 API と MOD 分離の次の段は [7G・7T と実機確認](#mod-progress)。WPT の修正と並行して進める。
+**公開 API は [M6f-7H-2](PUBLIC_API_DESIGN.md#m6f-7h-2) に進む。** [7H-1](PUBLIC_API_DESIGN.md#m6f-7h-1) で終了・通知・解放・窓の初期化の失敗を回帰試験にして直した。次は同じ URL の動画を要素ごとに独立させる。配布形態での MOD 起動を先に試し、同じ候補で[全 8 段](#mod-progress)を通すまでリポジトリの分割は保留する。
+
+**WPT の本流は [M8-16](#m8-16) を継続する。** 文字の途中の float、空白、マーカー、行の高さなどが残る。公開 API の作業と並行してよい。
 
 | 項目 | 2026-12-21 時点 |
 | --- | --- |
-| 進行中 | M8-16（WPT の段）。①〜⑰ 済み（2026-12-19。段 1 +874・段 2 +1・後退 0）。段ごとの増減は [M8-16](#m8-16) の表 |
+| 進行中 | M8-16 の①〜⑰を完了。段 1 +874、段 2 +1、後退 0。[段ごとの増減](archive/14_roadmap_through_7g4.md#part-4) |
 | 重複調査 | [調査報告](../duplication-audit/README.md) の 17 件は [M6a-7](#m6a-7) で全て判定済み（未判定 0）。再集計は 80 組・170 宣言 |
 | 正しさ | [§1.8](#structure-audit) のフレーム確定後の DOM 依存と、変更直後の CSSOM の応答（[M8-21](#m8-21)）は解消。表・flex・grid の部分更新は [M8-22](#m8-22) で済んだ |
 | WPT | 段 1 は **12,316 / 21,018**、段 2 は **1,075 / 3,414**。構文・算出値は 6,537 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
 | 性能 | §1.6 で実測した P0 は解消。hover、行の前処理、GL の走査などは [M9-5](#m9-5) で扱う。開発機の Chrome 比（[M6g-1](#m6g-1)。71 場面）は 1.15 倍以下 34・超える 32 で、超える場面は [M9-5](#m9-5)。低性能 PC（§4.6）は 1.15 倍以下 59・超える 6 で、60 Hz を割るのは table-2000 の文字・子の挿入（[M8-22](#m8-22) で表の帯を使い回した。実機の取り直しは未実施） |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`、JPMS の名前 `io.github.bulixengine.{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4 で済んだ（2026-12-19。MOD は名前とパッケージ `com.nishiyu.enderframelib` のまま）。別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
-| 公開 API | [M6f](#m6f) は 3H・7F・7G-1（画像・SVG）・7G-2（標準の `<canvas>` と 2D の文脈。`web` に 4 型）・7G-3（標準の `<video>` の再生をエンジンが持ち、ホストは復号の口と公開の音の出口 `AudioOutput` だけを渡す）・7L（fastutil 撤去。依存込みの JAR 27.62 → 5.26 MiB）・7W（公開の `openWindow(view -> …)`）・7G-4（文書の寿命の知らせ・通信の規則と取得の口・OS のデコーダの作り手・書体の温めと解放を公開し、橋 `HostedViews` を消した）まで実装済み。公式 4 モジュールと MOD の本番・テスト・開発用コードの内部参照は 0（[7T](PUBLIC_API_DESIGN.md#m6f-7t) のテスト・開発環境の独立は Antigravity が別の作業木で行い取り込んだ）。次は実機確認を含む [7H](PUBLIC_API_DESIGN.md#m6f-7h) の配布候補の検証 → [M6a-5](#m6a-5) の分割・jarJar・独立 CI → alpha → [M6f-8](PUBLIC_API_DESIGN.md#m6f-8) の互換性確認・beta |
-| 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
+| 公開 API | 公式 4 モジュールの本番、MOD の本番・テスト・開発用コードの内部参照は 0。7H-1（終了と解放）は完了、次は 7H-2。候補検証は未着手。[進捗](#mod-progress) → [分割](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8) |
+| 配布時の依存 | Java 25 の Windows・Wayland 単体は LWJGL・JNA・同梱ネイティブへの依存 0 を保つ。Java 21 の GLFW は `:core-lwjgl` に隔離する。MOD ではゲーム提供の LWJGL 等を二重に同梱しない |
 
-作業順と進捗は [§3.1](#roadmap)、最新の検証値は [§4](#gates)。完了済みの設計・実測・試験は各段から [記録 12](archive/12_plan_implementation_notes.md) に辿れる。
+作業順と進捗は [§3.1](#roadmap)、検証値は [§4](#gates)。実装済みの段の資料は [§6](#references) から参照できる。
 
 <a id="audit"></a>
 
@@ -62,7 +64,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 | **DI** | GPU の物理確保寸法と使用領域を分け、資源の作成・再利用・回収を実バイト数と処理完了で管理する | M9-2H/J |
 | **DJ** | 背景を読む効果は読み取り範囲・書き込み範囲・合成順を持つ。依存がない変更は局所描画で完結させる | M9-2C/I |
 | **DK** | フレーム要否の照会で仕事を作らない。同じ操作・表示結果・計測区間で Chrome と比較し、低性能実機で評価する | M6a-1・M6g-0・M6h |
-| **DL** | MOD の分離は境界を先に断ち、本番・テスト・開発用サンプルが同じ配布候補だけで動くことを分割前に確認する。リポジトリの分割と両側の独立 CI は alpha の前に済ませる。core のテスト・計測は `mod/` を読まず、MOD が使う core の内部の型は台帳の上限で減らすだけにする。Minecraft 固有の CSS は MOD がカスケードの利用者の層（user origin）として渡し、書体・資源の名前空間・設定はホストの口で渡す。改名は M9 を待たず、短く並行作業を止めて行う。旧決定 AN の「切り出しは GA で」を置き換える | M6a-2〜5・M6a・M6h |
+| **DL** | core の試験・計測は `mod/` を読まない。Minecraft 固有の CSS は利用者の層、書体・資源の名前空間・設定はホストの API から渡す。MOD の内部参照を 0 に保ち、分割前に版指定した候補だけで単独ビルド、jarJar の先行検証、全件試験と実機確認を行う。7H 合格後に分割し、独立 CI と配布 JAR での再確認を経て alpha を出す。旧決定 AN の分割時期を置き換える | M6f-7H・M6a-5・M6a・M6h |
 | **DM** | 要素の扱いは要素定義の登録表 1 つから引く。標準の要素もホストの要素（`ElementProvider`）と同じ形で 1 件ずつ登録する（役割・置換・既定の操作・フォーム・見た目の部品）。定義は箱を作るときに 1 度だけ引いて箱に写し、レイアウト・描画・当たり判定は要素の名前を読まない。部品は原始的な描画命令だけを出し、描画命令と描画器は部品を知らない。CSS の既定は `ua.css` に置く。登録表にしないものは、CSS の値とレイアウト（仕様が整形文脈ごとのアルゴリズムで、プロパティどうしが読み合う。プロパティの定義は決定 CQ）、HTML の木の組み立てと表現の属性（仕様の表の写し）。部品を影の木と `ua.css` で作るのは GA の後（機能計画 P5g） | M9-3C・M9-3B |
 | **DN** | 確定したフレームは生きた DOM を読まず、書かない。要素の番号と作者の `id` は箱を作るときに確定して箱とシーンへ写し、`id` だけの変更も箱の変化として伝える。要素へ戻すのは入力を受け取る論理の側だけ。当たり判定は、描いた時刻の変形で答える | M9-3D・M9-4 |
 | **DO** | 増分の費用は変わった量に比例させる。件数を増やした検証は、二次増加だけでなく「1 件の変更で組み直す箱・断片・シーンの層と確保量が総数に比例しない」ことも見る。残してよい総数に比例する処理は、塊ごとに集計した数の足し合わせだけ（決定 DH を補う） | M8-22・全段 |
@@ -198,8 +200,9 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 経路 | 現行の実装と注意点 |
 | --- | --- |
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21。`:mod` は Java 21・NeoForge 1.21.1。`:core-desktop` と `:core-vulkan` は Java 25。エンジンのパッケージは `io.github.bulixengine`（モジュールをまたぐ分割パッケージ 0）、MOD は `com.nishiyu.enderframelib`。起動引数は `bulix.*`（エンジンの本体は読まない） |
-| MOD との境界 | 依存は `:mod` → `:core` 系。Minecraft 固有の定義・資源・設定は MOD に置く。本番の内部参照は `mod-internal-imports.txt` で追う（M6f-7G-4 で 0 行。MOD は公開の面だけを使う）。テスト・開発用の `sourceSets.demo`・`testFixtures` への依存は [7T](PUBLIC_API_DESIGN.md#m6f-7t) で別に追う。分割前に双方が相手のソースやビルド出力を直接読まずに組めることを確かめる |
-| 公開 API の境界 | 公開の型は `api.*` と、M6f-2 で移した `host.*`（`BulixEngine`・`View`・`ViewFont`・`ViewState`・`ViewLifecycleListener`〈M6f-7G-4 で文書を結ぶ・外す知らせ。`EngineSurface` が結んだ文書を 1 つ覚えて 1 度だけ外す〉・`ResourceBudget`・`ResourceUsage`・起動用の橋 `EnginePlatform`。M6f-7G-4 でホストの通信の `NetworkPolicy`・`HttpFetcher`〈実体はエンジンの取得と同じ `core.net.SafeHttpClient`〉と公式の OS のデコーダの作り手 `OfficialDecoders`。M6f-3C で文書の `<script>` の口 `ScriptHost`。M6f-4A でフレームの写し `FrameSnapshot`・`ViewFrames`・`ElementHandle`・`ViewElements`・`HitResult` と、`api` から移した出力の `PixelSink`・`TextureHandle`・`TextureKind`。M6f-4B で入力の口 `ViewInput`・`HostInput`・`InputResult`・`FocusInfo`・`EditState`・`Invalidation` と、`api` から移した `KeyMods`・`MouseButton`〈`SurfaceClipboard` は M6f-7A で `platform.window.Clipboard` へ〉。入力は `common.ViewInputPort` が DOM の `key`・`code` の名前のまま `InputRouter` へ渡し〈既定動作の判定のキーコードは `Keys#fromDom`〉、処理の結果のビットとフォーカス・押下・編集の状態は論理の側が `InputFacts` に公開する）と、M6f-4B で `api.testing` から移した `testing.*`、M6f-7A で開いた装置の契約の `platform.*`〈何にも依存しない 41 型。GPU の命令の層 `platform.gpu`・装置の実装の口 `GpuBackendProvider`〈文脈と面だけを作り、描画器はエンジンが作る〉・窓 `platform.window`〈窓の実装は描画先 `PresentTarget` を返し、エンジンの `common.WindowRenderer` が描画器を作る〉・動画 `platform.media`。公式のモジュールは `io.github.bulixengine.gl`・`lwjgl`・`vulkan`・`desktop` に置き、本体からエンジンの内部を参照しない〈`OfficialModulesUsePublicFacesTest`〉〉、M6f-5A で開いた拡張の `extension.*`〈`Extension` をエンジンの既定〈ファクトリ〉→ ビューの順に 1 回ずつ `common.ExtensionInstaller` が入れ、1 つの `core.dom.node.HostVocabulary`〈要素・展開・利用者の層の CSS・振る舞いの表。M6f-5B で空要素と構文を外した〉にしてビューの `HostServices#vocabulary()` に置く。拡張が登録したスキームの画像の解決口は `ExtensionInstaller.Installed#images` に置き、`ViewSetup#images` がビューの画像の差し込みより先に引く〈登録したスキームは他へ回さない〉。答えは `extension.HostImage`〈画素か、エンジンが復号するファイルの中身 `EncodedImage`。復号・SVG のラスタライズ・固有の大きさは `OverrideImages`。遅れて届く画像は `Invalidation#images` で画像の要素だけ組み直す。M6f-7G-1〉。解析の前の変換は `host.DocumentTransform`〈`EngineSurface#load(source, transform)` が論理の側で `ViewSetup#transform` を 1 回掛け、失敗は `onLoadFailed`〉。振る舞いは文書ごとの `ElementReactions` がマイクロタスクの checkpoint で届ける。読み口は `host.ViewExtensions`。M6f-5C の採寸と描き手はビューごとの `common.ExtensionRenderers` が `CustomElementPainter` の場面の大きさ〈`core.dom.element.HostSize`。`ReplacedInput` が箱を作るときに 1 度〉と描き手に写す。定義は描き手の目印 `core.dom.element.HostDrawer` だけを持ち、項目の組み立て〈`ControlPainter`〉が描く口 `core.paint.model.SceneDrawer` を `DrawnSceneContent` に載せ、`ItemRaster` が描くたびに呼んで画像の経路〈GPU は `Pixmap` ごとのテクスチャ〉で貼る。版は `ViewInputPort#paint` の知らせと属性の写しで進む。公式の 3D 拡張 `common.Scene3DExtension` は `ExtensionInstaller.BuiltIn` で `Scene3DElement` を定義し、`Scene3D` のサービスを `EngineSurface` に結ぶ。内部の文脈は M6f-7 まで `HostServices#INTERNAL_VOCABULARY` で `scene-3d` を持つ〉、M6f-4C で開いた診断の `inspect.*`〈`Inspector.of(view)` は実装のビューが持つ橋 `InspectableView` から引く。規則は `core.css.CascadeTrace` がカスケードの順に開き、段の時間はビューごとの `StageProfiler`。GPU のビューはエンジンの `common.EngineDevices` が API ごとに 1 つ開く文脈〈`platform.gpu.GpuBackendProvider#openContext`。GL は見せない根のコンテキスト、Vulkan は `VkContext` で送出・提示・待ちを `queueLock` で直列〉を分け合う面〈`openSurface`〉の上に `core.paint.gpu.GpuBackends` が描画器を作り、エンジンは子のビューの後に文脈を壊す〉、M6f-3A で `api.dom`・`api.event` から移した `web.*`（71 型。M6f-7G-2 で `<canvas>` の 4 型〈`HTMLCanvasElement`・`CanvasRenderingContext2D`・`CanvasGradient`・`TextMetrics`〉を足した。画素は要素ごとの `core.box.CanvasContext2D` が持ち〈`core.dom` からは SPI `CanvasBacking.Factory`〉、箱の組み立てが確定した写し `CanvasPixels` を `ReplacedInput` に載せる。M6f-7G-3 で `<video>` の音の出口を公開の `platform.media.AudioOutput` にし〈ビューごとに `View.Builder#audio`〉、`View.Builder#videos` で画像を引かずに動画だけを再生する面〈`ImageProvider.media`〉を足した。Web IDL との対応表 `web-idl-mapping.txt` を `WebIdlMappingTest` が検査: 全メンバーが行を持つ・型の継承と mixin・規約から外れる名前の理由・試験の参照・期待値と署名〈M6f-3B〉）。DOM の動作は公開 API だけを使う契約の試験（`DomTreeContractTest`・`EventContractTest`・`TaskOrderContractTest`・`CssomContractTest`・`DomValueContractTest`。内部の型を名指さないことは `WebContractTestsUsePublicApiTest`）で固定する。台帳 `public-api-migration.txt` が型ごとに面（`web`・`ui`・`host`・`extension`・`platform`・`inspect`・`testing`・`internal`）・移す段・移行先・利用例の試験を持つ（M6f-1）。番人は `PublicApiMigrationTest`（未分類 0・面の依存の向き `PublicFaces#ALLOWED`・`@ApiStatus.Internal` の宣言は自分の行・済んだ段の行は面のパッケージにあり移行先が「済み」）・`PublicApiLeakTest`（署名の内部型を反射で、本体の参照をクラスファイルで）・`CoreApiBoundaryTest`・`ApiSignatureTest`。JAR は `Automatic-Module-Name`（明示のモジュールは M6f-7） |
+| MOD との境界 | Minecraft 固有の定義・資源・設定は MOD に置く。Java の内部参照は本番・テスト・開発用とも 0。現状の `mod/build.gradle` はエンジンのソースセット・出力・サービス定義を直接使う。[7H-5](PUBLIC_API_DESIGN.md#m6f-7h-5) で版指定だけの組み立てを検証する |
+| 公開 API の境界 | [7 つの公開面](PUBLIC_API_DESIGN.md#m6f-1) を依存方向と安定度で区別する。`core.*`・`common.*` は内部実装。起動用の `EnginePlatform` と診断用の `InspectableView` は [7H-4](PUBLIC_API_DESIGN.md#m6f-7h-4) で非公開パッケージへ移す。公開署名に内部型を含めず、実装からの接続は必要な型に限定する |
+| 寿命と再生 | ビューの終了は `ViewLifecycle` が要求（閉じた印・`onClosed`・文書を外す仕事を入れる）→ 待ち（`LogicLoop#await`。動いている論理の仕事と `onDocumentDetached` の後。上限なし、割り込みで未完了を投げて呼び直しで続ける）→ 解放（描画の側の錠 `renderLock` の中で出力・描画器・画像と音を閉じ、各段を `CloseFailures` で個別に試す）の順。エンジンは子が全て一覧から抜けてから共有装置を解放し、子の論理の側からの終了は状態を変えずに断る（[7H-1](PUBLIC_API_DESIGN.md#m6f-7h-1)）。動画の再生状態・音声出力を文書と要素で識別するのは [7H-2](PUBLIC_API_DESIGN.md#m6f-7h-2) |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`（確定の順の番号と文書の世代を持つ。確定していないものは 0）。ホストは `RenderFrame.at` で描いた値を `EngineView#noteDrawn` で通知し、カーソルと当たり判定がその時刻の変形を読む。公開の `View` は `frame` も `stepLogic`＋`render` も同じ経路（`EngineSurface#step`・`present` → `StandaloneHost#drawFrame`）で、確定したフレームと描き終えたフレームを `FrameSnapshot`（`common.ViewFrameSnapshot`。シーンと変形の木だけを読む。要素はハンドル `common.NodeHandle` の番号と節の実体で `SceneQuery#pathTo` が引く）として出す |
 | 補間 | 持ち手はビューに 1 つ: 書き手 `StyleAnimator`（`core.css`）がスタイルの解決の段で始動を決め（始動判定は `TransitionStarts`）、再スタイルで動かすプロパティの項（要素・疑似要素ごとの遷移とキーフレーム。端は型付きの `MotionValue`）と描画の側のチャネル（不透明度・変形・文字色・背景色）の曲線 `MotionCurve`（`ChannelCurves` が作る）を同じ時刻で 1 つの不変の表 `MotionTable` に載せ、フレームの確定で公開する（`InteractionState#motionTable`。どのスレッドからも読める）。フレームの外の組み立てが始めた補間は次のフレームの時刻に始める（保留の開始）。描画・重ねの文脈は公開した表を時刻で引き（`ViewMotion` → `MotionFrame`・`StackingMotion`）、文書から外れた節の項と曲線は捨てる（M9-4） |
 | 画像・SVG | 取得側が復号し、箱を作るときに `ViewImages` から画像を選び、`ReplacedInput`・`LayerImages`・`SvgSnapshot` に写す。寸法・描画・当たり判定で候補を共有。画像の到着や参照先の変更で参照元を更新する。EXIF の向きは保存寸法と分ける |
@@ -243,45 +246,19 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | **M3f 残・M7-0** | 補間継続、取得側での画像復号、GC と構造ゲートの適正化 | 記録 11 |
 | **M7・M8-1〜9** | CSS 生成・無効化、論理座標、行・書体、段組、グリッド・表。2026-12-11 に当時の M8 ゲート通過 | 記録 11 |
 | **M9-1・M9-2 ①** | 祖先クリップ、根の合成、影、カリング、差分、GPU での兄弟の合成、OOF を途中の重ねの文脈へ渡す処理 | 記録 11・§2.4 |
+| **順 1〜22・24〜30** | 測定基盤、CSS・配置・描画の是正、増分処理、補間、文書スクロールを実装。順 23 の残りは [M9-3B](#m9-3b) | [記録 14](archive/14_roadmap_through_7g4.md#part-2) |
+| **M6a-0〜4・6・7** | ビューの分離、起床、MOD 固有機能の移動、改名、公開面の修正、重複整理 | [記録 12](archive/12_plan_implementation_notes.md)・[記録 14](archive/14_roadmap_through_7g4.md#part-5) |
+| **M6f-1〜6・7A〜7G・7T・7L・7W** | 公開面の移行と自動試験。配布形態での検証と残る実機操作は [7H](#mod-progress) に引き継ぐ | [記録 13](archive/13_public_api_through_7g4.md)・[移行時の結果](archive/14_roadmap_through_7g4.md#part-3) |
 
 <a id="roadmap"></a>
 
 ### 3.1 残作業の優先順位
 
-**番号順に実施する。** 「独立」の段は並行可能。M6a-2〜5 は表の順を守り、改名は段の途中に挟まない（決定 DL）。M8-22 は表・flex・grid の WPT 修正に先行する。M6f-1〜7 は M6a-4・M3f・M9-4 の後に番号順で進める（M6f-3 は 3A → 3B → 3C → 3D → 3E → 3F → 3G → 3H。3D〜3H は M6f-7 と並行してよく、3G は M6f-7A の後）。7G・7T・7L・7W は並行可能。実機確認も進め、4 段がそろったら 7H で同じ候補を検証してから M6a-5 で分割する。alpha は分割後に [§3.6](#ga) の前提がそろい次第、順 37 を待たずに出せる。M6a-7 は追加の公開条件にしない。共通判定は [§4.1](#checks)。
+完了した行を元の順番号のまま [記録 14](archive/14_roadmap_through_7g4.md#part-2) に移した。順 23 の未解決分を追いながら、進行中の順 31 以降を番号順に進める。「独立」の配布工程は並行可能。alpha は [§3.6](#ga) の前提がそろい次第、順 37 を待たずに出せる。M6a-7 は追加の公開条件にしない。共通判定は [§4.1](#checks)。
 
 | 順 | 段 | 成果と完了の判定 | 状態 |
 | ---: | --- | --- | --- |
-| 1 | [M6g-0](#m6g-0) | 比較条件・再現文書・測定区間を固定し、開発機で初期値を採る | 完了（2026-12-13） |
-| 2 | [M8-10](#m8-10) | 子断片の配置情報を親に渡す。対象の消失・重複が 0 | 完了（2026-12-13） |
-| 3 | [M9-2A](#m9-2a) | Top Layer の所属・順序を一元化。CSS 整数の精度を保持 | 完了（2026-12-13） |
-| 4 | [M9-2H](#m9-2h) | GPU 作業層の寸法別再利用・予算判定・回収を一元化 | 完了（2026-12-13） |
-| 5 | [M8-11](#m8-11) | Grid の dense 探索を改善し、空の auto-fit 列とグリッド線を修正 | 完了（2026-12-13） |
-| 6 | [M7-7](#m7-7) | 兄弟を対象にする `:has()` の無効化と候補探索を改善 | 完了（2026-12-13） |
-| 7 | [M8-12](#m8-12) | 前回断片との照合を共通化。順序変更時も先頭からの再探索を解消 | 完了（2026-12-13） |
-| 8 | [M9-2B](#m9-2b) | 経路の振り分けと計測。兄弟数に対する二次探索・二次確保を解消 | 完了（2026-12-13） |
-| 9 | [M9-2C](#m9-2c) | 位置・効果と描画順を分離。深い OOF、インライン、sticky の欠落を修正 | 完了（2026-12-13） |
-| 10 | [M9-3A](#m9-3a) | 合成と費用判定に必要な視覚値を型付きにする | 完了（2026-12-13） |
-| 11 | [M9-2D](#m9-2d) | 描画・ヒット・ホイールで順序とクリップの決定元を共有 | 完了（2026-12-13） |
-| 12 | [M9-2I](#m9-2i) | 背景効果の依存範囲を伝播し、無関係な全面再描画を解消 | 完了（2026-12-13） |
-| 13 | [M9-2E](#m9-2e) | CPU/GPU の保持拒否と再評価を共通化。入力の履歴による誤った拒否を解消 | 完了（2026-12-13） |
-| 14 | [M9-2F](#m9-2f) | スクロールを共通の保持層に移し、旧 2 型を削除 | 完了（2026-12-14） |
-| 15 | [M9-2J](#m9-2j) | CPU・GPU と複数ビューの資源予算、低メモリ時の回収を統合 | 完了（2026-12-14） |
-| 16 | [M9-2G](#m9-2g) | 重複走査を削減。CPU/GPU 別の費用モデルと座標境界を確定 | 完了（2026-12-14） |
-| 17 | [M9-3C](#m9-3c) | 要素定義の登録表を作り、標準とホストの要素を同じ形で登録する。描画・当たり判定・レイアウトの要素の名前の読みと、描画命令の部品の種類を 0 にする（決定 DM） | 完了（2026-12-14） |
-| 18 | [M9-2K](#m9-2k) | スクロール・補間・字形の描く費用（Chrome 比の draw）を内訳から削り、`scrolllive` の退行を戻す | 完了（2026-12-14） |
-| 19 | [M8-13](#m8-13) | 文字サイズ変更の一時確保と計算を測定し、支配的な箇所を削減 | 完了（2026-12-15） |
-| 20 | [M8-14](#m8-14) | hover・幅・文字の変更で解き直す要素と組み直す箱を減らす（Chrome 比の styleLayout） | 完了（2026-12-15） |
-| 21 | [M9-3D](#m9-3d) | 確定したフレームから DOM への参照をなくす。番号と `id` を箱で確定し、`id` だけの変更も伝える（決定 DN） | 完了（2026-12-15） |
-| 22 | [M6a-6](#m6a-6) | 公開の面の欠陥: DPR の伝播、動画の寿命と起床、文字の切り捨て、夜間の WPT 全件 | 完了（2026-12-15） |
 | 23 | [M9-3B](#m9-3b) | 視覚値と描画命令を型付きにし、画像の選択を一元化する | ほぼ完了。HTML の `transform-box` と異なる出所の画像の向きが残る |
-| 24 | [M9-4](#m9-4) | 補間をビューに集約し、描画時の CSS 再解析を解消する | **完了**（2026-12-17。①〜⑦。描画の再解析 0・補間の所有者 1） |
-| 25 | [M8-23](#m8-23) | 窓より長い文書の全体（ビューポート）をスクロールする。ルート・body の `overflow` をビューポートへ伝え、ホイール・キー・アンカー・`scrollTo` で動かし、`fixed` を留め `sticky` を貼る。内側のスクロールの箱と同じ保持層・当たり判定の道に乗せる | **完了**（2026-12-18。①〜⑤。中身の保持層で `page-card-grid-3000` 5.92 → 1.84 ms） |
-| 26 | [M6a-7](#m6a-7) | 重複実装を削除・整理する。17 件の採否を記録し、統合した処理の旧定義と呼び出しを残さない | **完了**（2026-12-18。17 件を統合、うち 3 件は一部を理由つきで維持。96 組 → 80 組） |
-| 27 | [M8-21](#m8-21) | CSSOM の問いが未反映の変更を確定してから答え、全体の索引を作らない（決定 DP） | **完了**（2026-12-18。表 16,000 行の `setScrollTop` と問いと 1 フレーム 17.8 → 0.066 ms） |
-| 28 | [M6g-1](#m6g-1) | 計測の補強: 実効 DPR・画素・位置の照合、表・grid・flex の場面、低性能 PC での初回の測定 | **完了**（2026-12-18。71 場面の照合が全て一致。低性能 PC は同日に初回の測定、§4.6） |
-| 29 | [M8-22](#m8-22) | flex・grid・表を塊ごとに使い回し、1 件の変更の費用を総数から切り離す（決定 DO） | **完了**（2026-12-19。16,000 件の 1 件の文字の変更は表 2.36 ms・flex 2.91 ms・grid 2.90 ms。`surface_test.html` の 6 行を締めた。低性能 PC の取り直しは実機で） |
-| 30 | [M8-15](#m8-15) | 流れの外の箱の静的位置と縦書きの絶対配置（§1.1 の P1・WPT 548 件） | **完了**（2026-12-19。WPT 段 1 +302・段 2 +6・後退 0。縦書きの abs-pos 207 / 283） |
 | 31 | [M8-16](#m8-16) | 行と文字の整形の不整合（`::first-letter`・改行・空白・行の高さ・生成内容。WPT 1,105 件） | 進行中（①〜⑰ 済み 2026-12-19。WPT 段 1 +874・段 2 +1。残りは文字の中の float・空白・マーカー・行の高さ） |
 | 32 | [M8-17](#m8-17) | 表と表の中の display（applies-to・無名の箱。WPT 367 件） | 未着手 |
 | 33 | [M8-18](#m8-18) | ブロックの寸法・比率・直交する書字方向（WPT 886 件） | 未着手 |
@@ -290,51 +267,29 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 36 | [M8-20](#m8-20) | 段 2 の断片化・包含・錨の不整合（WPT 452 件） | 未着手 |
 | 37 | [M9-5](#m9-5) | Chrome 比 1.15 倍を超える残りの場面を内訳から削る（§4.6 の GA の条件） | 未着手 |
 | 38 | [M6a・f・j・g・h](#ga) | 公開工程の残り（alpha → [M6f-8](PUBLIC_API_DESIGN.md#m6f-8)・beta、Wayland・WPT・安全検証・GA）。前倒しした段は繰り返さない | 一部完了 |
-| 独立 | [M6a-0](#views) | ビューごとの資源と寿命を分離。M9 と独立して先行可能。M6a の前提 | 完了（2026-12-13） |
-| 独立 | [M6a-1](#m6a-1) | 静止時の起床、タイマー、入力滞留を改善。M6a-0 と独立して先行可能。M6a の前提 | 完了（2026-12-14） |
-| 独立 | [M6a-2](#m6a-2) | core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を減らすだけの台帳にする | 完了（2026-12-13） |
-| 独立 | [M6a-3](#m6a-3) | Minecraft 固有の要素・CSS・書体・名前空間・設定を MOD へ移す。CSS は MOD が渡す利用者のスタイルシート。前提は M6a-2 | 完了（2026-12-13） |
-| 独立 | [M6a-4](#m6a-4) | Bulix への改名と成果物の構成。M9 を待たず、短く並行作業を止めて 1 組のコミットで行う。前提は M6a-3 | **完了**（2026-12-19。エンジンの旧名 0・公開署名は改名だけ・WPT の増減 0） |
-| 独立 | [M6f-1](PUBLIC_API_DESIGN.md#m6f-1) | 公開範囲・依存方向・旧 API の移行先を固定する。全公開署名と MOD 台帳に移行先か廃止理由がある | **完了**（2026-12-19。公開の型 184・台帳 154 行・MOD 101 行の未分類 0。台帳の試験で `mouseleave` の欠落を見つけて直した） |
-| 独立 | [M6f-2](PUBLIC_API_DESIGN.md#m6f-2) | Engine・View の所有権と実行順を分ける。2 面の分離、再読込・終了、呼び手とワーカーの両方式が一致 | **完了**（2026-12-19。`api` の 8 型を `host` へ。2 つのビューの分離・再読込・終了・呼び手とワーカーの順と時刻の一致・終了後の通知 0・二重解放 0。再読込で前の文書の `@font-face` が残る欠陥を直した。GPU の装置の共有は M6f-4、MOD の 7 行は M6f-7） |
-| 独立 | [M6f-3A](PUBLIC_API_DESIGN.md#m6f-3a) | Web IDL と Java の対応、Window・DOM・CSSOM の型階層を固定する。対応表の未検査行と Web 型上のホスト専用操作が 0 | **完了**（2026-12-20。`api.dom`・`api.event` を `web` の 71 型へ。対応表 657 行の未検査 0・ホスト専用 0。試験で見つけた 9 件〈イベントの型の大文字小文字・`tagName`・`wheel` の向き・`code`・`toggleAttribute`・`outerHTML`・`title`・`select` の値・`reset` の既定〉を直した。MOD の 16 行は M6f-4・5・7 へ） |
-| 独立 | [M6f-3B](PUBLIC_API_DESIGN.md#m6f-3b) | 公開 Java API で同一性、コレクションの更新、例外、イベント・非同期の順序、変更直後の位置を検証する | **完了**（2026-12-20。契約の試験 5 つを公開 API だけで〈番人 `WebContractTestsUsePublicApiTest`〉、対応表の期待値 584 行を署名と照合。`queueMicrotask` と文書ごとのマイクロタスクの列を足し、変更の通知をタスクの終わりへ。見つけた 7 件〈複製の `ownerDocument`・タイマーの順と取り消し・rAF の取り消しと順・配送の途中で外したリスナー・通知の遅れ・`attributeFilter` の型〉を直した） |
-| 独立 | [M6f-3C](PUBLIC_API_DESIGN.md#m6f-3c) | テスト専用の GraalJS から公開 API を呼び、同期 DOM・非同期・CSSOM・動的 reftest の原文を実行する。4 区分の必須例が全て合格 | **完了**（2026-12-20。公開の口 `host.ScriptHost`〈解析を `</script>` で止める・`defer`・`DOMContentLoaded`/`load`・実行系のジョブの列とマイクロタスクの 1 本の列〉と `:core:wptJsSmoke`。5 本・4 区分でサブテスト 25 PASS・画像 1 一致・欠落と未実行 0、JS なしの対照は全て不合格。`getComputedStyle` が生きた宣言でない欠陥を直した） |
-| 独立 | [M6f-3D](PUBLIC_API_DESIGN.md#m6f-3d) | 一般的な属性（`title` のツールチップ・`accesskey`・`autofocus`・`dir="auto"`・IME のヒント）と `HTMLElement` のプロパティ、後から足した `<style>`・`<link>` と `document.styleSheets`。alpha と MOD の切り出しの前 | **完了**（2026-12-20。`web` に 4 型〈`HTMLStyleElement`・`HTMLLinkElement`・`HTMLDialogElement`・`StyleSheetList`〉、`host` に 2 型〈`TextInputHints`・`Tooltip`〉。持ち主のシートを文書の `DocumentSheets` が集め、読み込みと木の変化を 1 本の経路にした。契約の試験 2 つ〈21〉、JS の固定例に `StyleSheetList.html` を足し 6 / 6、WPT 段 1 は +6・後退 0。`lang` の書体は 3H へ分けた） |
-| 独立 | [M6f-3E](PUBLIC_API_DESIGN.md#m6f-3e) | `contenteditable`（`true`・`plaintext-only`）。DOM の上のキャレット・選択・編集・IME・`beforeinput`/`input`・取り消し・平文の貼り付け。Chrome で取った操作ごとの DOM と一致 | **完了**（2026-12-20。`web` に 2 型〈`AbstractRange`・`StaticRange`〉と `getTargetRanges`・`contentEditable`・`isContentEditable`、`EditState` に前後の平文。判定は `EditableDom` の 1 か所、編集は入力欄と同じ `TextEditController`〈点滅 530 ms は注入した時計・取り消し 100 件〉。Chrome 159 で取った 27 場面 × 2 モードの 54 行が DOM・選択・イベントの列で一致、キャレットの画素のゴールデン 6 つは人が確かめた。WPT 段 1 は後退 0） |
-| 独立 | [M6f-3F](PUBLIC_API_DESIGN.md#m6f-3f) | ビューの中のドラッグ＆ドロップ（`draggable`・`DragEvent` の列・`DataTransfer`・ドラッグの像・編集との連携） | **完了**（2026-12-20。`web` の 11 型・`HTMLElement#draggable`・`ViewInput#drag()`。4 px の閾値・`pointercancel`・注入した時計の 350 ms の `drag`・保管の 3 段階と配送後の切断・効果とカーソル・`dragend`。ドラッグの像は始まりに 1 度だけ画素にし毎フレームは重ね描きの 1 項目。契約の試験 11・Chrome/159 の 26 行と一致〈`new DataTransfer()` の `effectAllowed` は仕様どおりで Chrome と違う〉・見本 `core/demo` の 5 枚のゴールデン・WPT JS 1 本。Antigravity〈Orchestrator Neon〉が 7C と並行に別の作業木で実装し、統合後に `:mod:test`・GameTest・`ci-linux -Full` を回した。残り: 見本の画素は Windows だけ・MOD 独自のドラッグとの重なり〈7D〉。OS との間は 3G） |
-| 独立 | [M6f-3G](PUBLIC_API_DESIGN.md#m6f-3g) | OS との間のドラッグ＆ドロップ（Win32・Wayland は両方向、GLFW は受けるだけ）。M6f-7A の窓の契約の後 | **完了**（2026-12-21。Antigravity が 7D と並行して実施。`platform.window` の 3 型〈`DragData`・`DragFile`・`DropEffect`〉と窓の口・`HostInput` のドラッグの 5 つ・`ViewInput#setExternalDragHandler`。保護の段階では中身を読まない。Win32 は OLE、Wayland は `wl_data_device`、GLFW は受けるだけ。ゲームの中では MOD の試験用サイト `enderframelib:blocks_test`〈開発の起動だけ。[手順](../../mod/docs/TEST_SPEC_DRAG_DROP.md)〉で画面と世界の面のドラッグを手で確かめた。Wayland の実機と OS からの実のドロップ操作は未実行） |
-| 独立 | [M6f-3H](PUBLIC_API_DESIGN.md#m6f-3h) | 要素の言語（`lang`・`xml:lang`。無ければ文書の既定）を書体の選択（総称ファミリの候補・代替）と字形（OpenType の `locl`）へ渡す。採寸・描画・ラスタで同じ書体を引く | **実装・自動試験済み**（2026-12-21。Antigravity が 7F と並行して実施。要素の言語を算出スタイルの内部の値〈CSS のプロパティにしない〉として継承し、書体の解決の鍵を〈ファミリ・言語〉にして採寸・描画・ラスタ・縦書き・`ch` 単位・入力欄の重ね描きで同じ書体を引く。総称ファミリの候補・代替と OpenType の `locl` が言語で替わる。`xml:lang` の変更で子孫の `:lang()` が再スタイルされない穴を直した。統合で 7F のホストの書体の解決へ言語を通した。WPT の走らせ手の既定の言語を英語にして段 1 は +148。[統合確認](#mod-progress) を別に追う） |
-| 独立 | [M6f-4A](PUBLIC_API_DESIGN.md#m6f-4a) | フレームの写し・要素のハンドル・論理と描画を分けた駆動を公開する。補間中の表示位置とヒット先・画素が一致し、未描画・破棄したフレーム・再読込・DPR・ワーカー停止中の即時判定を確かめる | **完了**（2026-12-20。`FrameSnapshot`・`ViewFrames`・`ElementHandle`・`ViewElements`・`HitResult` と `stepLogic`・`render`。`isPointerOverUi` を消し、出力の 3 型を `host` へ。MOD の 4A の 14 行は M6f-7 へ） |
-| 独立 | [M6f-4B](PUBLIC_API_DESIGN.md#m6f-4b) | 入力・編集の状態・フレームの要求を公開する。入力の即時判定と処理結果が区別でき、IME と押下中の切断を確かめる。`api.testing` を `testing` へ | **完了**（2026-12-20。`view.input()` の `dispatch`・`InputResult`・`FocusInfo`・`EditState`・`pointerCapture`、`HitResult` の対話の種別、`requestFrame`・`invalidate()`・`untilNextFrameMs`。View の入力の 13 の口と `needsFrame` を消した。MOD の 4B の 12 行は M6f-7 へ） |
-| 独立 | [M6f-4C](PUBLIC_API_DESIGN.md#m6f-4c) | `Inspector.of(view)` とビューの間の GPU の装置の共有。診断を切った状態で走査・起床が増えない | **完了**（2026-12-20。`inspect` の 9 型〈うち橋 1〉、`core.css.CascadeTrace`、ビューごとの `StageProfiler`〈static の 4 欄を消した〉、`EngineDevices`〈GL は見せない根のコンテキスト、Vulkan は `VkContext` とキューの鍵〉。MOD の 4C の 4 行は M6f-7 へ） |
-| 独立 | [M6f-5A](PUBLIC_API_DESIGN.md#m6f-5a) | 拡張の明示の登録と寿命。拡張なしの標準の動作、2 つのビューの分離、同名の重なり、振る舞いの接続・属性・切断・付け直し | **完了**（2026-12-20。`extension` の 12 型と `host.ViewExtensions`、`ExtensionInstaller`・`HostVocabulary`・`ElementReactions`。`api.spi` の 4 型・`ApiSpiBridge`・`HostElementProvider` と `ServiceLoader` の表 3 つ・`VoidElements` の `static volatile` を消した。MOD は `McHostElements.installGlobal()` で明示して入れる） |
-| 独立 | [M6f-5B](PUBLIC_API_DESIGN.md#m6f-5b) | `view.load(source, transform)` と `ctx.resources()`。`api.ImageSource`・`api.SurfaceImage` を `extension` へ。通常の解析から独自の空要素・属性の別名・Markdown のタグを外す | **完了**（2026-12-20。`host.DocumentTransform`・`View#load(source, transform)`・`onLoadFailed`、`extension.ExtensionResources`。`HostSyntax`・`<include>` と Markdown の下ごしらえ・独自の空要素を消した。登録の無いスキームが手元のファイルを読む穴を塞いだ。costGate の `open` の確保 −1.3〜−11.5%） |
-| 独立 | [M6f-5C](PUBLIC_API_DESIGN.md#m6f-5c) | 置換要素の採寸と描画（`HostDrawSlot`）・公式の 3D 拡張。外部画像の更新、角丸＋半透明＋変形の下の描画と当たり、閉じたときの GPU 資源の回収 | **完了**（2026-12-20。`extension` の 5 型と `extension.scene3d.Scene3D`・`host.OfficialExtensions`、`api.scene3d` の 2 型を拡張へ。`View#scene3d` と標準の要素の `scene-3d` を消した。同じ大きさの 20 回の更新でテクスチャの作成 0・閉じれば 0 枚。場面の中身が padding へ広がる欠陥を直した。MOD の 5C の 16 行は M6f-7 へ、3 行は消えた） |
-| 独立 | [M6f-6A](PUBLIC_API_DESIGN.md#m6f-6a) | Signals・Java UI・Mount の寿命を公開面 `ui` だけで組む。別名と旧系統を撤去し、100 回の切替・同じ親への再描画・削除と再挿入・文書交換で購読と保持量が増えない | **完了**（2026-12-20。`ui` の 10 型。旧 `api.ui` の 10 型と別名を消した。100 回の切替で購読数と Mount の持ち物が 1 回目と同じ・1 回の変更で計算し直し 1 回・最初のページは GC で回収。MOD の 6 の 3 行は M6f-7 へ） |
-| 独立 | [M6f-6B](PUBLIC_API_DESIGN.md#m6f-6b) | 型付き CSS を `PropertySpec` からプロパティごとの型で生成し、`Token`・`Theme`・`Modifier`・`StyleClass` と 6 段の継承を撤去する。型付き・文字列・外部シートで同じ算出値、診断 | **完了**（2026-12-20。`ui.css` の 13 型。`api.ui.style` の 11 型を消した。`Css` は継承の無い生成物 485 行、揃えと線の列挙を文法で絞った 8 つの列挙、長さの許容値。3 通りで 14 のプロパティの算出値が一致、診断 7 種類、デモの 55 クラスで 0 件。border の辺の style が `auto` を受ける欠陥を直し、WPT の解析 +4） |
-| 独立 | [M6f-7](PUBLIC_API_DESIGN.md#m6f-7) | 公式モジュールと MOD を公開 API へ移し、同一の配布候補で検証する。**M6a-5 の前提** | 7A〜7G・7T・7L・7W 実装済み（MOD の本番・テストの内部参照 0。2026-12-21 の 7G-4 で橋 `HostedViews` を消した）。7H と実機確認は[下表](#mod-progress) |
-| 独立 | [M6a-5](#m6a-5) | 7H 合格後に `bulixengine/bulix` へ切り出す。jarJar・独立 CI を確認する。**alpha の前提** | 未着手 |
+| 独立 | [M6f-7H](#mod-progress) | 公開契約を補強し、明示モジュール・外部利用例・MOD 単独・jarJar・実機・共通回帰を同じ候補で判定する | 7H-1 済み（2026-12-21）。次は 7H-2 |
+| 独立 | [M6a-5](#m6a-5) | 7H 合格後に履歴付きで切り出し、jarJar の正式移行と両側の独立 CI を確認する | 分割保留。alpha の前提 |
 
 <a id="mod-progress"></a>
 
 #### 公開 API と MOD 分離の進捗
 
-実装・自動試験・統合確認を分けて記録する。各段の「済み」はその欄の範囲。ゲーム内の操作は環境・候補の版・確認した画面と結果を残し、未実行は合格に含めない。
+**開始時点**　`ead50693` で 7G-4 までの移行と 7T・7L・7W の実装を確認した。`HostedViews` は廃止済み。移行時の自動試験や一部の実機確認は[記録 14](archive/14_roadmap_through_7g4.md#part-3)に残す。[事前レビュー](../M6f-7H/README.md) では、既存の関連試験 58 件が合格した一方、別の実行例で終了・通知・動画・音声・窓の問題が報告された。既存 JAR の結果を新しい候補の合格に数えない。
 
-| 段 | 実装 | 自動試験 | 統合・実機で確認すること |
-| --- | --- | --- | --- |
-| [3H](PUBLIC_API_DESIGN.md#m6f-3h) 要素の言語 | 済み | 書体・画素・動的変更・性能は済み | [§4.3](#wpt-gates) の言語条件と合格一覧で Linux CI の差分を確認 |
-| [7A](PUBLIC_API_DESIGN.md#m6f-7a)・[7B](PUBLIC_API_DESIGN.md#m6f-7b) 装置・画面の契約 | 済み | 公式 4 モジュールの本番内部参照 0、画面の契約を確認 | 7H で配布した JAR から装置を発見・起動 |
-| [7C](PUBLIC_API_DESIGN.md#m6f-7c) 画面を `View` へ | 済み（台帳 99 → 67） | 済み | GUI・品物・デスクトップ・世界の面・HUD は確認済み。IME、コンテナ、ゴーストアイテムが残る |
-| [7D](PUBLIC_API_DESIGN.md#m6f-7d) 束縛・操作 | 済み（67 → 60） | 済み | ツールチップ、`onWebDrop`、HUD の変数は未実行 |
-| [7E](PUBLIC_API_DESIGN.md#m6f-7e) 文書・サーバー DOM | 済み（60 → 43） | 済み | 再同期、テンプレート、データパックの頁は未実行 |
-| [7F](PUBLIC_API_DESIGN.md#m6f-7f) 書体・Minecraft 描画 | 済み（43 → 32） | 済み | 書体、品物、頭、`mc-entity`、`mc-scene` の描画・回転は移行後未実行 |
-| [7G](PUBLIC_API_DESIGN.md#m6f-7g) 本番依存 | 7G-1 画像・SVG は済み（32 → 27）。7G-2 Canvas・書体は済み（27 → 21 行・16 → 14 ファイル。標準の `<canvas>` をエンジンが持ち、MOD の `Canvas2DContext` は公開の 2D の文脈へ描く仕事を渡すだけ）。7G-3 動画は済み（21 → 12 行・14 → 9 ファイル。再生はエンジンの標準の `<video>`、MOD は復号の口と OpenAL の出口だけ）。7G-4 通信・時計・文書の寿命は済み（12 → 0 行・9 → 0 ファイル。文書の寿命は公開の寿命の知らせ、通信は `NetworkPolicy`・`HttpFetcher`、OS のデコーダは `OfficialDecoders#osVideo`、書体は `preloadSystemFonts`・`ResourceBudget#trim`。橋 `HostedViews` を消した） | 7G-1〜4 は済み（7G-3: 公開 API だけの契約 6〈音の出口・消音・一時停止・文書の交換・画像を引かない面・遠くの GIF〉、MOD 4。変異 3 つで落ちる。7G-4: 公開 API だけの契約 13〈文書の寿命 4・取得の口 6・OS のデコーダ 3〉、書体の trim 1、MOD の時計で yt-dlp の答えの寿命 1） | 資源パックの PNG・SVG、`http(s)` の画像の到着、流体・効果のアイコンは未実行。キャンバスは画面の上の補助関数の描画・文書の切り替えで消えること・画面を閉じた後の解放、動画は画面・手・ブロックの画面とスピーカーの音の位置、外部メディアの設定、YouTube、画面の外から戻ったときの音のずれが未実行 |
-| [7T](PUBLIC_API_DESIGN.md#m6f-7t) テスト・開発環境 | 済み（Antigravity が実施し取り込んだ。テストの内部参照 44 → 3 ファイル・devTest 1 → 0、`testFixtures`・`sourceSets.demo` への依存 0。残った 3 ファイルは 7G-4 で MOD 本体の口を公開の型にして 0） | 内部参照の台帳 `mod-test-internal-imports.txt` を番人が検査（ソースとクラスファイル）、配布 JAR への見本の混入を `verifyModJarServices` が検査 | MOD 単独で試験と開発用サンプルを実行（エンジンのチェックアウトが見えない作業ディレクトリでの実行は 7H の候補で確かめる） |
-| [7L](PUBLIC_API_DESIGN.md#m6f-7l) fastutil 撤去 | 済み（2026-12-21）。補間の公開した表は詰めた列の二分探索・下書きは `IntKeyedTable`、カラー字形は `LongKeyedCache`、CPU の 3D 描画は 1 本の `int[]`。JDK の表は hover の確保が +7.5 KB/フレームで採らなかった | 済み（3D の画素が同じ・確保とフレームの時間を HEAD と交互 A/B・番人 `PortabilityRatchetTest#bulixDoesNotDependOnFastutil`。全件・costGate・memgate 緑） | Bulix 単独の `jdeps` の参照 0・POM の依存 0・依存込み 5.26 MiB・4 つの JAR だけで DOM・Signals・クリック・再描画は確認済み。7H で候補に対して再確認 |
-| [7W](PUBLIC_API_DESIGN.md#m6f-7w) 対話型デスクトップアプリの起動 | 済み（2026-12-21）。`View.Builder#openWindow(Consumer<? super View>)`。窓用の `EngineSurface`（自分の描画器なし）の中身を既存の窓の回しに貸す。旧い `EnginePlatform#openWindow(String,int,int)`・`StandaloneViewer.show` は削除 | 済み（`ViewWindowTest` 10: 初回の画素・画像・翻訳・拡張の書体・クリック・リサイズ・文書交換・例外・閉じた後の通知 0・再起動・拒否・見本 2 つ。`View#post` の検査例外の不具合を修正。全件・costGate・memgate 緑） | Win32（Java 25）の実際の窓で、初期化が初回表示に出る・押すたびに ON と OFF が替わる・閉じると戻るを確認。GLFW（Java 21）と候補の JAR からの起動は 7H |
-| [7H](PUBLIC_API_DESIGN.md#m6f-7h) 配布候補 | 未着手（7G・7T の後。7L・7W は済み） | JPMS、外部利用例、候補を使う MOD 全件、3C、Linux CI | 7L の依存検査、7W の窓、7C〜7G のゲーム内操作を同じ候補で確認し、分割可否を判定 |
+**進め方**　7H-1〜4 を順に進める。7H-5 の試作と実機用の見本の準備は 7H-1〜3 と並行できる。7H-4 の明示モジュールで 7H-5 を通してから候補を固定する。各段の手順と合格条件は下表のリンク先、実測と未実行の項目は[候補の記録](#candidate-results)に置く。
+
+| 段 | 成果と判定 | 状態 |
+| --- | --- | --- |
+| [7H-1 終了と解放](PUBLIC_API_DESIGN.md#m6f-7h-1) | 親子の終了、文書通知、音声・出力の解放、窓の初期化失敗を両実行方式で検証する | 完了（2026-12-21。追加 9 件は修正前に失敗） |
+| [7H-2 動画](PUBLIC_API_DESIGN.md#m6f-7h-2) | 同じ URL の要素が独立して動き、文書交換で旧再生が終了する | 未着手・次に実施 |
+| [7H-3 公開契約](PUBLIC_API_DESIGN.md#m6f-7h-3) | 実装者、record の宣言順、値の制約、優先度、安定度を署名と照合する | 未着手 |
+| [7H-4 JPMS](PUBLIC_API_DESIGN.md#m6f-7h-4) | 5 成果物を明示モジュール化し、内部用 2 型・サービス登録・GL 試験の移設を検査する | 未着手 |
+| [7H-5 MOD 単独](PUBLIC_API_DESIGN.md#m6f-7h-5) | エンジンのソースと出力を参照せず、jarJar で組んだ MOD を NeoForge で起動・描画する | 未着手 |
+| [7H-6 候補固定](PUBLIC_API_DESIGN.md#m6f-7h-6) | 5 成果物を固有版で固定し、Java 21・25 の両経路、7L・7W・3C と外部資源を検証する | 未発行・未実行 |
+| [7H-7 MOD 実機](PUBLIC_API_DESIGN.md#m6f-7h-7) | 候補で MOD を単独ビルドし、全件・開発用サンプル・GameTest・7C〜7G の操作を経路別に記録する | 未実行 |
+| [7H-8 分割判定](PUBLIC_API_DESIGN.md#m6f-7h-8) | Linux Full、WPT、性能・メモリを含む共通判定と全記録を照合する | 保留 |
+
+**持ち越した確認**　3G の OS からの実ドロップ・Wayland、7W の GLFW・Win32 実窓は 7H-6、IME・コンテナ・ゴーストアイテムを含む[ゲーム内の操作一覧](PUBLIC_API_DESIGN.md#m6f-7h-7)は 7H-7、3H の言語条件を合わせた Linux の合格一覧は 7H-8 で確認する。
 
 <a id="exceptions"></a>
 
@@ -417,8 +372,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 #### M8-15　流れの外の箱の静的位置と縦書きの絶対配置
 
-- **系統（548 件）**　css-writing-modes の abs-pos-non-replaced-vlr / vrl 224・-icb- 28、CSS2/positioning（absolute-replaced-width / height 36・absolute-non-replaced-width 10 ほか）、css-align/abspos、css-grid/abspos、css-flexbox/abspos、css-position（行の中の箱 11・static-position 9）。
-- **完了（2026-12-19）**　縦書きの系統の多くは静的位置の誤りでなく、UA の余白が物理のプロパティだったことと、宣言した `height:auto` を inset の間に伸ばさなかったことだった。静的位置を行の揃え・float を避けた端・文字の後ろ・rtl で決め（`LineOof`・`OutOfFlow.Pending#at`）、`height:auto` を伸ばし、UA の余白を論理プロパティにした。WPT 段 1 +302（css-writing-modes +241）・段 2 +6・後退 0。[記録](archive/12_plan_implementation_notes.md#m8-15)
+- **完了分**　静的位置、縦書きの UA 余白と寸法を修正した。WPT 段 1 +302・段 2 +6・後退 0。[実装記録](archive/14_roadmap_through_7g4.md#m8-15)
 - **残り（原因つきで回す）**　縦書きの abs-pos は 76 件が残る: `-icb-` 24 件は `<object>` で HTML の文書を埋め込む（未実装の要素。機能計画）、ルートが vertical-rl の約 25 件は初期の包含ブロックが横書きのまま（ルートの書字方向をビューポートへ伝え、スクロールの原点を右にする。[M8-18](#m8-18) の書字方向の伝播）、`orthogonal-root-resize-icb` 7 件はリサイズの後の直交するルート。css-align/abspos（`justify-self`・`align-self` を inset のある箱に効かせる）と flex・grid の静的位置の揃え（`flex-abspos-staticpos-align-self` ほか）は [M8-19](#m8-19)。`OutOfFlow.layout` の rtl は包含ブロックでなく箱の `direction` で判断する近似が残る。
 
 <a id="m8-16"></a>
@@ -427,27 +381,8 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 - **系統（1,105 件）**　`::first-letter` の句読点 303（Unicode の Ps・Pe・Pi・Pf・Po を最初の文字の前後に含める）、改行の規則（css-text/i18n の line-break の開き・閉じ括弧類 117、line-breaking 23、word-break、hyphens）、空白の処理（css-text/white-space 96・CSS2/text 21）、text-align・text-transform・shaping、行の高さ（CSS2/linebox 46）、生成内容・カウンタ・マーカー（CSS2/generated-content・lists・css-lists・css-pseudo）。css-overflow/line-clamp の 24 件は `-webkit-line-clamp` を使う。`-webkit-` の互換は段に入れない方針（tiers.txt）なので、分母から外すかは M6g ② で決め、この段では直さない。
 - 行分割が変わると画素のゴールデンが変わる。書き直しは人が確かめる。
-**済んだ段（2026-12-19）**　原因・直した境界・試験は [記録 12](archive/12_plan_implementation_notes.md#m8-16)。
 
-| 段 | 直したこと（境界） | WPT 段 1 |
-| --- | --- | ---: |
-| ① | `::first-letter` を描く（`FirstLetterBoxes` が流れで最初の文字を文字の箱と残りに分ける。浮かせた頭文字も組む） | +340（段 2 +1） |
-| ② | 行分割クラスを LineBreak.txt から生成した全表で引き、`line-break` を足す | +168 |
-| ③ | 要素の境目をまたぐ割れない並びを一緒に次の行へ送る（`LineContinuation`） | +25（段 2 +1） |
-| ④ | 行末にぶら下がる空白を揃えの幅から外す | +11 |
-| ⑤ | `break-spaces` の割れる所を空白の後ろだけにする | +13 |
-| ⑥ | 行の高さ 0 の行の字形を描く | +34 |
-| ⑦ | 入らない行を始めに揃えて終わりの側へはみ出させ、表の幅がキャプションの最小内容幅を下回らない | +9（段 2 −1） |
-| ⑧ | カウンタの実体と範囲を CSS Lists 3 に合わせ、`armenian`・`georgian` を足す | +28 |
-| ⑨ | 生成内容の文字列のエスケープを字句の読み手で解き、マーカーに `text-align` を継がせない | +23 |
-| ⑩ | 外側のマーカーを rtl の項目では右外に置く | +4 |
-| ⑪ | 引用符の深さを文書順に数え、生成内容の `url()` の画像を描く | +13 |
-| ⑫ | 両端揃えで `&nbsp;` を語の区切りに数え、WPT の判定器が参照の輪を断つ | +100 |
-| ⑬ | 保った空白の行の端（文字の頭の空白・U+3000 のぶら下がり・rtl・段落をまたぐ上書き・溢れ） | +38 |
-| ⑭ | 行の無い項目はマーカーの行を高さとベースラインにし、空のインライン要素の line-height・bottom の高い箱・`::first-line` の支柱を直す | +12 |
-| ⑮ | 相対位置のインラインのずれを中のブロック・float にも掛け、スクロールコンテナの子は最後のベースラインを下の margin の縁にする | +9 |
-| ⑯ | 外側のマーカーを描画の子の並びの先頭に置き、UA の `::marker` の値は作者の宣言が無いときだけ足す | +4 |
-| ⑰ | ZW・WJ・ZWJ・BOM を箱の中身に残し、要素の境目の機会を共通の祖先の `white-space` で決め（`LineBoundary`）、SA を字のまとまりの間で割り、`word-wrap` を別名に足し、タブの間隔と保った空白の片に `word-spacing` を入れる | +43 |
+**完了分**　①〜⑰で WPT 段 1 は 11,288 → 12,162（+874）、段 2 は +1、後退 0。[段ごとの増減](archive/14_roadmap_through_7g4.md#part-4)・[原因と検証](archive/12_plan_implementation_notes.md#m8-16)
 
 偶然の合格の入れ替わりは 3 本（①`first-letter-background-image`・⑥`font-size-adjust-zero-2`・⑪`marker-content-012`。原因は記録 12）。
 **残り（原因つき）**
@@ -491,49 +426,19 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 #### M8-21　変更の直後の位置の問い
 
-[§1.8](#structure-audit) の CSSOM の 2 件を直す（決定 DP）。
-
-1. **確定してから答える**　論理のスレッドの上の問いは、台帳に変更があれば再スタイルとレイアウトを済ませてから答える。フレームの初めと同じ 1 本の経路を使い、問いのための別の経路を作らない。補間の開始・観測者への知らせ・確定（`commitFrame`）はフレームに残し、2 度起こさない。シーンまで組むか断片から答えるかは、初めにスパイクで決める。
-2. **変更が無ければ仕事をしない**　続けて読む問いで再スタイル・レイアウトが 0。ほかのスレッドからの問いは、今までどおり確定したフレームから答える。
-3. **道で引く**　要素 1 件の位置は `SceneQuery.locate` と同じく親からの道で求め、全層の索引 `BoxLayoutQuery#index` を消す。段組などで 1 つの要素が複数の断片になる場合も同じ答えにする。
-
-**完了条件**　ハンドラ・タイマー・仕事の中で、変更・追加・削除・スクロールの直後の値が次のフレームの後の値と一致する（`offset*`・`scroll*`・`offsetParent`・変形・段組を含む）。読みと書きを交互に並べても全組みと一致する（`FrameOracle`）。`setScrollTop`・`getBoundingClientRect` の 1 件の費用と確保が、行の総数に比例しない。
-
-**到達点（2026-12-18。完了）**　論理のスレッドの問いはフレームと同じ 1 本の経路でシーンまで組んでから答え（`EngineView#buildPending`）、変更が無ければ組まず、要素の位置は道で引く（全層の索引を消した）。16,000 行の表の `setScrollTop`・`getBoundingClientRect`・1 フレームは 17.77 → **0.066 ms**・9.57 MB → **2.6 KB**（交互 A/B）。試験は `CssomAfterChangeTest`。[実装の記録](archive/12_plan_implementation_notes.md#m8-21)
+**完了**　論理スレッドの問いは未反映の変更を確定してから答え、変更がなければ組み直さない。要素の位置は全層の索引を作らず親からの道で引く。[実装・検証記録](archive/14_roadmap_through_7g4.md#m8-21)
 
 <a id="m8-22"></a>
 
 #### M8-22　flex・grid・表を塊ごとに使い回す
 
-[§1.8](#structure-audit) の増分の費用を直す（決定 DO）。ブロックの流れの `BoxChunk`・`FlowChunk ==` と同じ仕組みに載せ、整形ごとの新しいキャッシュや使い回せるかの述語を足さない（§5 の 2・3）。
-
-1. **塊の境界**　表は行、折り返す flex は行、grid は行の帯、折り返さない flex は項目の連なり。`rowspan`・複数の行にまたがる項目は境界をまたがせない。境界と鍵を §2.3 に書いてから実装する。
-2. **全体の結果を分ける**　列の幅・行の高さ・伸縮・揃えの結果を不変の値にし、塊の入力にする。塊ごとの寄与（列ごとの最小・最大、伸縮の基準の和）は塊の箱が同じなら前の値を使い、全体ではその足し合わせだけを行う。結果が変わらなければ他の塊の断片をそのまま使う。位置だけがずれる塊は、置く位置だけを替える。
-3. **描画**　`SceneEmitter` は断片の塊を鍵にシーンの塊を使い回し、見える範囲の塊だけを組む（今は flex・grid・表の塊に鍵が無く、窓も効かない）。表の行・列の背景（`TablePartBackground`）も見える行だけをたどる。
-4. 列の幅が変わる、`border-collapse` の隣の枠が変わるなど、全体に効く変更は従来どおり全てを組み直す。表の差が最も大きいので表から始める。時間の目標は内訳を測って決める。
-5. **補間する寸法**　`surface_test.html` の進み具合の帯（`@keyframes` で `width` を動かす flex の項目。M9-4 ⑦ で読み込み時に始まるようになった）は、1 本の補間で flex の列を毎フレーム組み直し、レイアウト 78 KB・描画の木 37 KB/フレームを確保する（`costGate` の `surface_test.html` の 6 行。2026-12-17 の基準はこの費用を含む）。塊の使い回しで動いた項目の塊だけを組み、終えたら 6 行を締める。
-
-**完了条件**　1,000・4,000・16,000 件の表・grid・flex で、1 件の文字の変更と hover のときに組み直す箱・断片・シーンの層の数と確保量が総数に比例しない。件数の番人と `costGate` の行を足し、変異で落ちることを確かめる。挿入・削除・並べ替え・`rowspan`・`border-collapse`・幅の変更・書字方向で `FrameOracle` と一致する。`memoryAndLatencyGate` の保持ヒープの上限内。WPT の後退 0。
-
-**到達点（2026-12-19。完了）**　表は行の帯の要約（`TableBand`）、flex は箱の塊ごとの項目の要約（`FlexRun`）と行の区画（`FlexSegment`）、grid は塊ごとの要約・配置・列の寄与（`GridRun`・`GridPlaced`・`GridCols`）を鍵で使い回し、窓の外の塊は組まない。560px の容器の 16,000 件で 1 件の文字の変更の 1 フレームは、表 55.9 → 2.36 ms・縦の flex 9.72 → 2.91 ms・折り返す flex 9.20 → 2.63 ms・4 列の grid 16.3 → 2.90 ms（交互 3 回の中央値）。補間する幅（`surface_test.html`）は高さの確定した column の項目を 1 度だけ組み（`FlexLines#columnBase`）、レイアウトの確保 77 → 38 KB/フレーム。低性能 PC の取り直しは実機で行う。[実装の記録](archive/12_plan_implementation_notes.md#m8-22)
+**完了**　表・flex・grid は塊ごとに配置結果を使い回し、画面外の塊を組まない。低性能 PC での再測定は [§4.6](#targets) に残る。[実装・検証記録](archive/14_roadmap_through_7g4.md#m8-22)
 
 <a id="m8-23"></a>
 
 #### M8-23　文書の全体（ビューポート）をスクロールする
 
-2026-12-17 に見本 `runSvgImage` で見つけた。窓より長い文書は、`html { overflow: auto }` を書いてもホイールで動かない。スクロールするのは `overflow: auto | scroll` の箱だけで、見本は窓を覆う箱（`.scroller`）を置いて避けている。ふつうの HTML をそのまま読むと必ずぶつかる。仕様は CSS Overflow 3 §3.3（ルート、無ければ body の `overflow` をビューポートへ伝える）と CSSOM View（`scrollingElement`・ビューポートのスクロールの口と `scroll` イベント）。
-
-1. **ビューポートをスクロールの箱にする**　ルートまたは body の `overflow` をビューポートへ伝え（`visible` は `auto` として扱う）、伝えた要素自身はスクロールしない。根の箱のはみ出す範囲をビューポートのスクロールの範囲にする。スクロール量は `ScrollState` にビューポートの 1 項目として持ち、内側の箱と同じ保持層（M9-2F）と描画・当たり判定・ホイールの順（M9-2D）に載せる。ビューポートだけの経路を横に置かない（§5 の 7）。
-2. **位置**　`position: fixed` はビューポートに留め、`sticky` はビューポートを最も近いスクロールの祖先として扱う。キャンバスの背景はスクロールに従う。
-3. **口と入力**　`document.scrollingElement`、根の要素の `scrollTop`・`scrollTo`、窓のスクロールの口（Web API の名前の `scrollX`・`scrollY`・`scrollTo`・`scrollBy`）、`scroll` イベントを出す。アンカーへの移動・`scrollIntoView`・キー（PageUp/PageDown・Space・Home/End・矢印）もビューポートを動かす。スクロールバーの描画とつまみの操作は内側の箱と同じ部品を使う。
-4. **費用**　スクロールの 1 フレームは保持層の平行移動で、文書の大きさに比例しない（決定 Y）。
-5. 見本の `.scroller` のうち、避けるためだけに置いたもの（`runSvgImage`）を外す。
-
-**完了条件**　窓より長い文書がホイール・キー・アンカー・`scrollTo` で動き、`fixed` が留まり `sticky` が貼り付く。これを `FrameOracle` と CPU・GL・Vulkan の画素の一致で確かめる。`costGate` と `ab-inc-vs-full` に文書全体のスクロールの行を足し、内側の箱のスクロールと同じ桁にする（目標の値は内訳を測って決める）。WPT の css-overflow のビューポートへの伝播・cssom-view のスクロールの系統は後退 0 とし、合格の増分を §4.3 に書く。
-
-**到達点（①〜⑤ 2026-12-18。完了）**　ルートか body の `overflow` をビューポートへ伝え、根の箱をビューポートの大きさのスクロールコンテナにした。スクロール量・描画・当たり判定・ホイール・キー・スクロールバーは内側の箱と同じ部品を通り（ビューポートだけの経路は無い）、`fixed` は留まり `sticky` は貼り付く。中身は内側の箱と同じ保持層（`ViewportContent#eligible` が値で決める）で、`page-card-grid-3000` は 5.92 → **1.84 ms**。試験は `ViewportScrollTest`・`ScrollLayerParityTest`・`GlViewportScrollTest`・`VkViewportScrollTest`。[実装の記録](archive/12_plan_implementation_notes.md#m8-23)
-
-**④ の制限**　軽い頁は遅くなった: `page-list-8000` は 0.23 → 0.63 ms（描く段 0.16 → 0.49 ms）。層が動くと、根の段（キャンバスの背景）を画面の全部で消して描き直し、その上に層を重ねるため（内側の箱の `large-list-8000` の 1.1 ms と同じ床。上限 0.63 は保つ）。不透明な層が画面を覆う所の根の段を描かない（Chrome の遮蔽の判定）のは後の段で扱う。**既知の制限**　変形した箱ははみ出す範囲に入らない（ビューポートも内側の箱と同じ）。窓の帯の外から変形で入ってくる絵は、帯に入るまで描かない（`MotionCullingTest`）。
+**完了**　ルート・body の `overflow` をビューポートへ伝え、内部のスクロールと同じ経路に統合した。軽い頁での根の再描画費用、変形した箱のはみ出し範囲と窓外からの描画には制限が残る。[測定と制限](archive/14_roadmap_through_7g4.md#m8-23)
 
 ### 3.5 M9　描画・シーン・合成・補間
 
@@ -639,7 +544,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 2. **旧形式の撤去**　（`transition` の欄は M9-4 ③ で削除済み。描画の再解析は 0）[§3.2](#exceptions) の `CssSyntax#VALUE_CACHE` は利用元ごとに字句の木を渡し、最後の読み手を移してから削除する。
 3. **異なる出所の画像**　画像の取得元と文書の出所を区別できる情報がエンジンと試験側の両方に必要。情報を持てるようになったら、異なる出所での `image-orientation: none` を無視し、同じ出所では指定を尊重する。WPT の `image-orientation-none-cross-origin*` 4 本と同一出所の対照例で、向きと固有寸法を確認する。出所を判定できるまでは未解決として残す。
 
-**検証範囲**　MOD の `data-ghost-item` は重ね描きへ移したが、ゲーム内の目視は未実施。ホスト画像（`item:` など）の敷き詰めは格子の範囲に 1 枚を描く制限がある。MOD の内部型の削減は M6f と M6a-5 の条件 ② でも追う。
+**検証範囲**　MOD の `data-ghost-item` の目視と流体の敷き詰めは [7H-7](PUBLIC_API_DESIGN.md#m6f-7h-7) で確認する。ホスト画像（`item:` など）の敷き詰めは格子の範囲に 1 枚を描く制限がある。
 
 - **WPT の系統（2026-12-14 追加。[§1.7](#wpt-audit)、736 件）**　CSS2/backgrounds 218（background-position 105・background 39）、css-backgrounds の background-size 100（vector 系）、css-masking の mask-image 63、CSS2/borders・css-borders（border-image・幅）、css-images のグラデーション 36・image-set 21、css-transforms・filter-effects・compositing の実装済みの名前だけの不合格。型に移すときに値の解決（位置の %・`background-size` の比率・繰り返し）の決定元を 1 つにし、[M8-15〜20 の共通](#m8-wpt) の手順で確かめる。
 
@@ -649,25 +554,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 #### M9-4　補間の所有者をビューごとに一つにする
 
-**実装済み（①〜⑦。2026-12-17 に完了）**　遷移の始動を `TransitionStarts` に集約し、論理と描画の 7 つの差をテストで固定した。変形は関数ごとに補間し、当たり判定は描いた時刻の変形を使う。影は種類ごとの長さの数・省いた色・`calc()` を、`inset()` は片側の `round` を補間する。`@starting-style` は疑似要素にも効き、閉じた `details` の子は補間を始めない。継ぐ値は親の遷移を除いた値で比べ、`currentcolor` を使う値は動いている文字色で解く。キーフレームの段の値と緩急は規則・スタイルを読むときに 1 度だけ型付きで読み、描画命令の遷移の文字列の欄を外した（描画の `css-parse`・`css-helper` は 0）。論理の側の補間は書き手 `StyleAnimator` がフレームの変更を下書きに積み、確定で不変の表 `MotionTable`（端は型付きの `MotionValue`）として公開する。文書から外した要素の補間は捨てる。描画の側のチャネルの曲線も同じ書き手が同じ始動の時点に作って同じ表に載せ、補間の所有者は 1 つ（⑦）。[実装・検証記録](archive/12_plan_implementation_notes.md#m9-4)・[③④ の記録](archive/12_plan_implementation_notes.md#m9-4-3-4)・[⑦ の記録](archive/12_plan_implementation_notes.md#m9-4-7)
-
-**③　複合値と補間表**
-
-1. **（実装済み。`MotionTableTest`）** `StyleAnimator` に残る可変の表から、ビュー単位で不変の補間表を公開する。要素・疑似要素、プロパティ、両端の型付き値、開始時刻、長さ、遅延、時間関数を保持する。論理と描画は同じ始動判定を使い、描画側は動く対象だけを時刻で評価する。
-2. **（実装済み。`clip-path` は `inset()` の `round` まで）** `CompoundInterpolator` で影の長さの個数、色の省略、`calc()`、`clip-path` を型に沿って扱う。寸法に依存する値は基準の箱が確定してから解く。[M9-3B](#m9-3b) の HTML の `transform-box` も同じ基準を使う。
-3. **（実装済み。`TypedKeyframesTest`）** `BoxAnimation` のキーフレームの字句解析を型付き値の読み取りに移し、補助関数も含めて §4.4 の件数を取り直す。移行済みの文字列の欄と旧経路は同じ段で削除する。
-4. **（実装済み。`CompoundTransitionTest`）** 始点・中間・終点で `drop-shadow()` と文字の影が消えず、クリップ形状と変形の基準が全面描画と増分更新で一致することを調べる。遅延中や途中の再指定も含める。
-
-**④　開始時のスタイルと色の継承**（実装済み。`StartingStyleInheritanceTest`・`CurrentColorMotionTest`。疑似要素・`background-color`・`var()` の中の `currentcolor` は追わない）
-
-1. `@starting-style` を疑似要素にも適用し、閉じた `details` での開始値の記録順を直す。初回表示、開閉、再表示の順で、開始値と遷移を始める回数を確認する。
-2. 親の変更後に子が実際に継承する値を決める。「変更後の値が親と同じなら始めない」という推定を外す。継承した子と同じ値を明示した子を並べ、親の変更と子の指定の切替を検証する。
-3. 枠・影・縁取り・キーフレーム・色関数（混色、相対色、明暗）で `currentcolor` を追従させる。補間途中の画素と同じ時刻の算出値を照合し、事前乗算の混色と疑似要素の独立性を保つ。
-
-**⑦　補間の所有者の統合**（実装済み。`MotionOwnerTest`。2026-12-17）
-
-1. 描画の側のチャネルの曲線（`StyleMotion` → `MotionFrame`）を、論理の側の `MotionTable` と同じ書き手が同じ始動の時点で作り、ビューの補間の持ち手を 1 つにする。描画の側は公開された表から動く節だけを時刻で評価し、`StyleMotionLog` の引き取りの 2 本目の経路を残さない（同じコミットで旧経路を消す）。
-2. `MotionParityTest`・`MotionTableTest`・`TransformInterpolationTest` と補間途中の `FrameOracle`・`memoryAndLatencyGate` の `animate` で、画素・算出値・当たり判定が同じ時刻の値を答えることを確かめる。
+**完了**　補間の所有者をビューに 1 つに統合し、描画時の CSS 再解析を解消した。論理と描画が同じ補間表を参照し、当たり判定は描画時刻に合わせる。[①〜⑦ の実装と検証](archive/14_roadmap_through_7g4.md#m9-4)
 
 **M9 完了条件**　§4 の共通判定と各段のテストに合格し、保持プロトコルと補間の所有者は各 1 つ。旧スクロール保持、旧命令の不要な欄、描画時の CSS 再解析、確定したフレームから DOM への読み書き、描画・当たり判定の要素の名前の読みと描画命令の部品の種類、既知の差分漏れ、§3.2 の例外をゼロにする。補間途中の `FrameOracle` と `memoryAndLatencyGate` の `animate` も確認する。 M9-2H/I/J の資源回収・背景効果の局所描画・長時間試験の結果も揃える。
 
@@ -699,14 +586,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 #### M6g-1　計測の補強と低性能 PC の初回の測定
 
-- **実効の条件**　`CoreTrial` は指定された DPR を記録するだけでビューに渡さない。M6a-6 で通した口から渡し、ページから見える DPR とビューポートを両側で照合する。
-- **同じ表示**　時間の測りとは別に、同じ文書と入力の列で、複数の要素の矩形・代表のフレームの画素・補間の途中の位置・反映された入力の数を Chrome と照らす。書体の描き方など避けられない差は、許す範囲を場面ごとに書く。違えば組を外す（今は見本の 1 つの矩形とホイールの移動量が印だけ）。
-- **場面**　大きな表・grid・flex の 1 件の変更・hover・行の挿入と削除・スクロール、`setScrollTop` と `getBoundingClientRect` を足し、§4.6 の GA の対象に含める。足す前の `pair` の値と混ぜない。
-- **低性能 PC**　内蔵 GPU の実機 1 台で、M6g-0 の一式と §4.6 の暫定目標の場面を CPU・GPU の両方で測り、M8-22・M9-5 の優先順位に使う。実機が無ければ未測定と書いて先へ進む（最終の判定は M6h）。
-
-**完了条件**　DPR・位置・画素をわざとずらした組が外れる。全ての場面が両側で比較でき、開発機の値を §4.4 に、実機の値を環境つきで残す。
-
-**完了**（2026-12-18）　照合の走り（:core は `CompareRunMain check`、Chrome は `chrome-check.js`）が k=23・47 の矩形と升の色を両側で記録し、場面ごとの許す差（矩形 1px、varied-list は 4px・升の色の差 32 超が 1% 以下）を超えた場面の比を取らない（`DisplayCheckTest`・`PairSummaryTest`）。:core はビューへ DPR を渡し、両側がページの `devicePixelRatio`・ビューポートを記録する（schema 2）。71 場面の照合は全て「同じ」、時間は 70 場面が比較可（table-2000 の hover の GL は Chrome が計測の走りで hover を 3〜5 回反映せず未判定）。照合で直した :core の欠陥はパーサの先頭の空白と、スクロールの後の `:hover`（`ViewHost#afterScrollSteps`。下の要素が同じなら何もしない）。低性能 PC は `scripts/lowend-measure.ps1`（機械の記録・CPU と GPU の両方・zip）と [手順書](../LOW_END_PC_MEASUREMENT.md) で同日に初回を測った（§4.6）。[実装・検証記録](archive/12_plan_implementation_notes.md#m6g-1)
+**完了**　DPR・矩形・画素を照合してから比較する。開発機 71 場面と低性能 PC の初回測定を実施した。[実装・検証記録](archive/14_roadmap_through_7g4.md#m6g-1)・[再測定と判定](#targets)
 
 <a id="views"></a>
 
@@ -714,7 +594,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 **完了**　サービスと書体登録をビューごとに分離し、購読の寿命をマウントまたは文書に結び付けた。2 面間の混入は 0。 [実装・検証記録](archive/12_plan_implementation_notes.md#m6a-0)
 
-- **残り**　範囲を渡さずに同じ親へ `UI.render` を繰り返すと、前の描画の購読は文書の寿命まで残る（`watch` を使う）。利用者が `State#onChange(listener)` で直に結んだ購読は利用者が外す。名前の整理は M6f。
+- `Mount` と購読の現行の寿命は [M6f-6A](PUBLIC_API_DESIGN.md#m6f-6a) に従う。
 
 <a id="m6a-1"></a>
 
@@ -726,35 +606,31 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 #### M6a-2　core と MOD の結合を断つ（前倒し）
 
-**完了**　テスト資料と検査の責務を分け、相手側のファイルの直接参照を双方 0 にした。内部型は台帳で管理し、JAR の同梱方法は M6a-5 で切り替える。 [実装・検証記録](archive/12_plan_implementation_notes.md#m6a-2)
+**完了**　双方の試験資料と検査を分離した。Gradle のプロジェクト依存と同梱の検証は [7H-5](PUBLIC_API_DESIGN.md#m6f-7h-5) で行う。[実装記録](archive/12_plan_implementation_notes.md#m6a-2)
 
 <a id="m6a-3"></a>
 
 #### M6a-3　Minecraft 固有のものを MOD へ移す（前倒し）
 
-**完了**　Minecraft の要素・スタイル・書体・設定を MOD に移した。Markdown の `item:` は M6f で公開 API に移す。ゲーム内の目視は未実施。 [実装・検証記録](archive/12_plan_implementation_notes.md#m6a-3)
+**完了**　Minecraft の要素・スタイル・書体・設定を MOD に移した。ゲーム内の操作は [7H-7](PUBLIC_API_DESIGN.md#m6f-7h-7) で確認する。[実装記録](archive/12_plan_implementation_notes.md#m6a-3)
 
 <a id="m6a-4"></a>
 
 #### M6a-4　Bulix への改名と成果物の構成（前倒し）
 
-- **構成**　成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}` と JPMS の名前 `io.github.bulixengine.*`（決定済み。記録 09 の「M6a の名前」）に合わせ、POM の依存を整理する（未使用の `joml` を消し、`gson` を `implementation` へ下げる。`verifyPublishedPoms` で固定）。この段ではルート名を変える。公開パッケージの分割と移行は [M6f-1](PUBLIC_API_DESIGN.md#m6f-1) 以降に行う。
-- **改名**　`:core` 系のパッケージ `com.nishiyu.enderframelib` を `io.github.bulixengine` へ、公開型 `EnderEngine` を `BulixEngine` へ改め、資源・ディスク・スレッドの名前とエンジンの文書を Bulix にする。MOD は import と内部参照検査の接頭辞を同時に直す（MOD の名前とパッケージは EnderFrameLib のまま）。
-- **進め方**　M9 を待たない。並行の作業がない時点で短く止め、1 組のコミットで行う。同じ段で旧名の番人を置く。Minecraft 固有のものを改名しないよう、M6a-3 の後に行う。
-
-**完了条件**　エンジンのソースに旧名 0（`EngineNameRatchetTest`）。全件の `:core:test`・`:mod:test`・`runGameTestServer`・`scripts/ci-linux.ps1 -Full` が緑で、WPT の合格の一覧に増減がない。
-
-**完了（2026-12-19）**　エンジンの 5 モジュールの全ソースセット（1,994 ファイル）を `io.github.bulixengine` へ移し、`EnderEngine` を `BulixEngine` に、成果物を `bulix-{core,gl,lwjgl,vulkan,desktop}`（JAR に `Automatic-Module-Name`）に、起動引数を `bulix.*` に、スレッド・窓・書体の目録の置き場の名前を Bulix にした。エンジンの資源 `ua.css`・`preview/` は MOD の名前空間 `assets/enderframelib/` から `io/github/bulixengine/` へ出した。POM から未使用の `joml` を消し、`gson` を `runtime` に下げた（`verifyPublishedPoms` が JPMS の名前と併せて固定）。公開署名は改名と並びだけが変わった（`api-signatures.txt` の行は改名の後で同じ）。MOD は名前・パッケージを変えず、同じパッケージで import なしに使っていたエンジンの型に import を足した。番人は `EngineNameRatchetTest`（旧名 0・座標）。[実装・検証記録](archive/12_plan_implementation_notes.md#m6a-4)
+**完了**　エンジンの 5 成果物を Bulix に改名し、座標とモジュール名を固定した。MOD の名前とパッケージは維持する。[改名と検証](archive/14_roadmap_through_7g4.md#m6a-4)
 
 <a id="m6a-5"></a>
 
 #### M6a-5　エンジンを別のリポジトリへ切り出す
 
-- **開始条件**　① M6a-2〜4 と M6f-1〜6（3D〜3H を含む）が済んでいる。② [7G](PUBLIC_API_DESIGN.md#m6f-7g)・[7T](PUBLIC_API_DESIGN.md#m6f-7t) で MOD の本番・テスト・開発用コードの内部参照が全分類 0、`HostedViews` は廃止済み。③ [7L](PUBLIC_API_DESIGN.md#m6f-7l) で Bulix の fastutil 依存を解消し、[7W](PUBLIC_API_DESIGN.md#m6f-7w) で公開 API だけで対話型の窓を起動できる。④ [7H](PUBLIC_API_DESIGN.md#m6f-7h) で明示の JPMS と外部利用例を確認し、同じリポジトリ内で先に、ローカル Maven の候補だけをエンジン依存として MOD を単独で組み、全件試験と実機確認を通した。候補の版・コミットと結果を記録する。
-- **切り出し**　`git filter-repo` で履歴つきに `bulixengine/bulix` へ出す。計画書・エンジンの文書・CI・`ci-linux.ps1`・配布用の枝の生成はエンジン側に、`mod/docs` と MOD の CI は MOD 側に置く。MOD の JAR はクラスの展開をやめ、版のついたエンジンの成果物を jarJar で入れる。
-- **版の固定**　alpha 前の MOD の CI は 7H で確認した版の成果物を取得するか、固定したエンジンのコミットをローカル Maven に公開して使う。両方を同時に開発するときは `includeBuild` も使える。独立 CI ではプロジェクト依存への置換を切る。
+**開始条件**　M6a-2〜4、M6f-1〜6（3D〜3H を含む）、7G・7T・7L・7W が済み、[7H-8 の分割判定](#candidate-results) が合格していること。内部参照 0、`HostedViews` 廃止、fastutil 依存 0、公開 API の窓、明示 JPMS、外部利用例、候補だけを使う MOD 単独の全件試験・実機確認を含む。
 
-**完了条件**　両リポジトリがそれぞれ単独で全件の試験と CI を通す。MOD の配布 JAR で jarJar の版・同梱先・サービスの発見を確認し、エンジンのクラスの二重収録がなく、`:mod:runGameTestServer` が通る。分割後も MOD 側で内部参照 0 を検査する。
+1. **履歴と配置**　`git filter-repo` でエンジンを履歴付きで `bulixengine/bulix` へ切り出す。旧 `src/` 時代と改名前の履歴を追えることを検査する。計画書、エンジン文書、`ci-linux.ps1`、配布枝の生成はエンジン側に、MOD の文書と CI は MOD 側に置く。リンク、POM の URL・SCM、共用していた Gradle 設定と CI を整理する。
+2. **正式な同梱**　7H-5 で試した jarJar 構成を MOD 側の正式な配布経路とし、旧クラス展開とサービス結合を残さない。alpha 前は 7H の固定成果物を取得するか、固定コミットから版を識別できる形で発行し、[再判定規則](#candidate-results)に従う。共同開発の `includeBuild` は独立 CI で無効にする。
+3. **切り出し後の確認**　各リポジトリを相手のチェックアウトなしでビルドする。MOD の配布 JAR で同梱先、版、サービスの発見、資源の読み込み、二重収録 0 を再確認する。分割前と依存・同梱・起動条件が変わった場合は影響する実機操作を再試験する。
+
+**完了条件**　両リポジトリが単独で全件試験と CI を通し、MOD 側で本番・テスト・開発用コードの内部参照 0、配布 JAR の jarJar 検査と `:mod:runGameTestServer` 相当の試験に合格する。7H の先行検証と分割後の結果を別に残す。
 
 <a id="m6a-6"></a>
 
@@ -766,17 +642,16 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 #### M6a-7　本番 Java の重複実装を削除・整理する
 
-**完了（2026-12-18）**　[重複調査の 17 件](../duplication-audit/README.md) を全て統合した。C2（画面の親クラスの違い）・C4（主軸・トラックの決め方）・C5（重なりの段の復元）は一部を理由つきで残した。未判定 0、統合した規則の旧定義・旧呼び出し 0。新しい共通の型は `FilterStage`・`DirtyRanges`・`ContainerBox`・`PlacedItems`、口は `CssSyntax.soleIdent`・`BoxNode#outOfFlowPositioned`・`DomUtils.restylesOnly`・`GpuTexture.check*`・`TreeOps`／`HtmlCollections` の子の操作と検索ほか。同一本体の組は 96 組・207 宣言 → **80 組・170 宣言**。B7 で `:active` を失う不具合を見つけて直した。ID ごとの統合先・削除箇所・確認したテスト・残した理由は [実装・検証記録](archive/12_plan_implementation_notes.md#m6a-7)。
+**完了**　[重複調査](../duplication-audit/README.md)の 17 件を統合し、3 件は一部を理由付きで維持した。未判定・統合後の旧実装は 0。[採否と記録](archive/14_roadmap_through_7g4.md#m6a-7)
 
 <a id="m6f"></a>
 
 #### M6f　公開 API の整備と互換性の確認（決定 DQ）
 
-**順序と進捗は [§3.1](#roadmap) に集約する。** [公開 API 設計](PUBLIC_API_DESIGN.md) に移行先、呼出例、各段の試験と完了条件を置く。拡張を入れないビューを標準の基準にし、同じエンジンで独自要素を使うビューと共存させる。利用者のコードから内部型への依存は初回配布までに解消する。
+[公開 API 設計](PUBLIC_API_DESIGN.md) に公開範囲・契約と試験を、[§3.1](#mod-progress) に進捗を置く。拡張なしの標準動作と、同じエンジン上の独自要素を使うビューの分離を維持する。
 
-- **alpha 前**　M6a-4 の改名後、M6f-1〜2 で公開範囲と所有権、[3A〜3C](PUBLIC_API_DESIGN.md#m6f-3) で Web API と WPT 原文による検証、3D〜3H で一般的な属性・編集・ドラッグ＆ドロップ・要素の言語、4〜5 で入力・描画・拡張、6〜7 で Java UI と全利用者の移行を済ませる。M6f-7 でローカルの配布候補に対して 3C を再実行する。7H の合格後に [M6a-5](#m6a-5) で分割し、独立 CI と jarJar の検証を終えてから M6a で公開する。
-- **済み**　[M6f-1](PUBLIC_API_DESIGN.md#m6f-1)（2026-12-19）: 公開の面と依存の向き、公開の型と MOD の内部参照の全行の移行先・段・利用例の試験を台帳にし、番人で固定した。明示の JPMS は M6f-7 へ回した。[実装・検証記録](archive/12_plan_implementation_notes.md#m6f-1)。[M6f-2](PUBLIC_API_DESIGN.md#m6f-2)（2026-12-19）・[M6f-3A](PUBLIC_API_DESIGN.md#m6f-3a)（2026-12-20。[記録](archive/12_plan_implementation_notes.md#m6f-3a)）・[M6f-3B](PUBLIC_API_DESIGN.md#m6f-3b)（2026-12-20。[記録](archive/12_plan_implementation_notes.md#m6f-3b)）
-- **alpha 後**　M6f-8 で配布版に対する互換性を確認して beta を出す。旧 M6f ①〜⑦ の引継ぎ先は [対応表](PUBLIC_API_DESIGN.md#legacy)。⑧ は M3f-4、⑨ は M6a-0、⑩ は完了済み。既存の成果を再実装しない。
+- **alpha 前**　[7H](PUBLIC_API_DESIGN.md#m6f-7h) で初回公開に必要な変更を終え、同じ候補で分割可否を判定する。[M6a-5](#m6a-5) で独立 CI と正式な jarJar 同梱を再確認する。
+- **alpha 後**　[M6f-8](PUBLIC_API_DESIGN.md#m6f-8) で配布済み alpha に対するバイナリ互換性とソース互換性を別々に確認して beta を出す。[旧 M6f の対応表](archive/13_public_api_through_7g4.md#legacy)
 
 #### GA までの残作業
 
@@ -806,7 +681,33 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 | 性能 | `:core:costGate` と `:core:memoryAndLatencyGate` の既存上限を維持。時間の主張には同一環境の交互 A/B 中央値を使う。初回構築、定常フレーム、差分更新、保持ヒープを分ける |
 | 計算量・資源 | 件数を倍増したときの訪問数、初期容量、確保バイト数を検査する。全体の組みは二次増加 0、1 件の変更は組み直す数と確保量が総数に比例しないことを見る（決定 DO）。GPU は使用中・完了待ち・再利用可能の内訳と回収後の残量を比較する |
 | 境界と所有権 | 再利用の鍵・寿命・全再計算テストを §2.3 と `cross-frame-state.txt` に登録。層の依存、可変 static、削除対象、MOD 統合を確認する |
-| 公開 API | [M6f 各段](PUBLIC_API_DESIGN.md) の対象試験、公開署名と依存方向、JS 対応表、2 面の分離を確認。[7H](PUBLIC_API_DESIGN.md#m6f-7h) で互換性の設計レビューと外部利用例のクラスパス・モジュールパス両方の実行、MOD 単独の全件試験と実機確認を記録。分割後は独立 CI と jarJar、beta 前は配布済み alpha でコンパイルしたバイナリの実行と再コンパイルを別々に検証する |
+| 公開 API | [M6f](PUBLIC_API_DESIGN.md) の契約試験、署名・依存方向・JS 対応表・2 面の分離を確認する。7H は[下の記録](#candidate-results)で分割を判定する。分割後は独立 CI と jarJar、beta 前は配布済み alpha でコンパイルしたバイナリの実行と再コンパイルを別々に検証する |
+
+<a id="candidate-results"></a>
+
+#### M6f-7H　候補ごとの検証記録と再判定
+
+**分割判定は保留。** 候補は未発行。事前調査で同名の `bulix-core-2.0.0.jar` に `ImageSource.load` の戻り値が異なる 2 版があり、古い公開先の POM には fastutil が残っていた。既存の出力を候補に使わない。
+
+候補ごとに下表を作り、各結果に実行日、OS、JDK、描画装置・ドライバー、コマンドまたは操作、合格・失敗・スキップ数、未実行の理由と記録先を付ける。ソースでの回帰試験には候補の元コミット、配布物を使う試験には解決した版とハッシュを対応付ける。
+
+| 記録する単位 | 必要な証跡 | 今回の結果 |
+| --- | --- | --- |
+| 7H-1〜4 | 修正前後の契約試験、署名レビュー、5 モジュールの境界とサービス、GL 試験の移設前後 | 7H-1 のみ（2026-12-21、Windows・Temurin 21・CPU 描画、ソースの回帰試験）: 追加 9 件を `ead50693` に当てて 9 件とも失敗、修正後は対象 4 クラス 39 件が合格（並行試験は 4 回連続で合格）。候補の上での再実行は 7H-6。7H-2〜4 は未実行 |
+| 7H-5 | 単独環境と jarJar 試作の起動・描画、確認用画面 | 未実行 |
+| 7H-6 エンジン候補 | 版・コミット・公開先・5 座標、JAR・POM・Gradle Module Metadata の SHA-256、解決結果 | 未発行 |
+| 7H-6 外部利用例 | Java 21・25 × クラスパス・モジュールパス、実窓と窓なし、装置発見・資源・入力・終了、fastutil と容量、3C 全件、配布物検査 | 未実行 |
+| 7H-7 MOD 候補 | MOD の版・コミット・JAR の SHA-256、内包した 3 JAR とエンジン候補の一致、サービス登録・単独全件・開発用サンプル | 未発行 |
+| 7H-7 サーバー | `runGameTestServer` の実行結果 | 未実行 |
+| 7H-7 クライアント | [7C〜7G の各操作](PUBLIC_API_DESIGN.md#m6f-7h-7)の画面・入力・期待値・観測結果。配布 JAR と開発起動を区別する | 未実行 |
+| 7H-8 共通回帰 | §4.1、Linux Full、WPT の合格一覧と後退数、CPU・GL・Vulkan、性能・メモリ上限 | 未実行 |
+| 7H-8 判定 | 全必須項目の合格、候補の同一性、未実行項目と理由 | 保留 |
+
+**変更時の扱い**
+
+- エンジンの版・成果物・依存メタデータを差し替えたら新しい固有版を発行し、元コミットの回帰試験を含めて 7H 全体を再判定する。古い版の結果は旧記録に残す。
+- MOD だけを変更した場合は 5 成果物と依存の同一性を照合し、MOD の識別情報を更新する。MOD 単独の組み立て、同梱・全件・開発用サンプル・GameTest、影響する実機操作と共通 CI を再実行する。エンジン単独の結果を引き継ぐ場合は根拠を記す。
+- 試験環境や試験手順を変更したら対象の結果を取り直す。判定対象の未実行、版の不一致、説明のない試験の欠落があれば保留する。全条件がそろったら [§3.1](#mod-progress) と本欄を更新し、[M6a-5](#m6a-5) へ進む。
 
 ### 4.2 大量の OOF に対する確保量（M9-2B）
 
@@ -841,7 +742,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 | JS を実行する試験（`:core:wptJsSmoke`。一覧 `core/src/wptJs/resources/wpt-js/selection.tsv`） | 結果 |
 | --- | --- |
-| M6f-3C の固定例（WPT `76f161b`。同期 DOM 2・非同期 1・CSSOM 1・動的 reftest 1） | **5 / 5 本**。サブテスト 25 PASS・画像 1 一致、欠落・失敗・未実行・タイムアウト 0（2026-12-20）。JS を止めた対照は 5 本とも不合格 |
+| [M6f-3C](PUBLIC_API_DESIGN.md#m6f-3c) の固定例（WPT `76f161b`） | [現行一覧](../../core/src/wptJs/resources/wpt-js/selection.tsv)は同期 DOM 3・非同期 1・CSSOM 2・動的 reftest 1 の計 7 本。3C 当初の[5 本の結果](archive/13_public_api_through_7g4.md#m6f-3c)に続き、3D・3F で追加し、[統合時に 7 / 7](archive/13_public_api_through_7g4.md#m6f-3f)。7H-6 の候補では一覧全件を再実行する。候補の結果は未記録 |
 
 [summary.tsv](../../core/src/test/resources/wpt/tiers/summary.tsv) の真合格を使用する。JS 未実行の一致、crashtest、疑いのある結果は別集計。構文テストには別の分母がある。**主の指標は、合格に数えられる種類（reftest・layout・parsing）だけを分母にした率**にする: 段 1 の 21,018 件には数えない script 2,122・reftest-script 2,553・crashtest 589 が入り、全件を分母にすると全部直しても 75.0% が上限になる（2026-12-15）。全件の率も比較のために残す。
 
@@ -907,12 +808,11 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | **構造** | 経路数 / 中間表現段数 / 1,000 行超クラス / `UNGUARDED` 状態 | **`1` / `3 段` / `0` / `0`** | 全項目現状維持（`1` / `3` / `0` / `0`） |
 | **構造** | [M6a-7](#m6a-7) の削除・整理 | **未判定 0 件・統合後の旧実装 0 件**（2026-12-18。17 件を統合、うち 3 件は一部を理由つきで維持）。同一本体は 96 組・207 宣言（調査時 `8954b06d`）→ **80 組・170 宣言** | 未判定 0 件、統合後の旧実装 0 件を維持。機械的な一致数は参考値 |
 | **構造** | 可変 static / `ThreadLocal` / 旧名ファイル | `20`（不変表を除く。M6a-3 で設定の 11 欄を MOD へ移して 31 → 20。分類のうち不変表を除く行は M8-8 ③ で 63 → 59、M6a-3 で設定の 14 行を移して 45。上限も締めた）/ `3` / **`0`**（M6a-4 で 1,478 → 0。`EngineNameRatchetTest`） | 可変 static `≤ 20`・分類 `≤ 45`（M7-0 で不変表除外・`<=`。M8-8 ③ で 63 → 59、M6a-3 で 31 → 20・59 → 45）・旧名 `0` を維持 |
-| **境界** | core と MOD から相手のファイルを直接読む箇所 / `:core` 系の Minecraft の名前 | M6a-3 で両方向の参照と固有名はすべて 0 | 0 を維持 |
-| **配布** | Bulix 単独の fastutil 依存 | **0**（[7L](PUBLIC_API_DESIGN.md#m6f-7l)・2026-12-21。原文・ビルドの設定・`jdeps`・POM・試験の実行時のクラスパス）。`bulix-core` と POM の依存 JAR（`annotations`・`slf4j-api`・`gson`）の合計は 27.62 MiB → **5.26 MiB**（5,512,313 B、ローカルビルド）。性能は `voidwave.html hover` の確保 −193 B/フレーム（EA を切った A/B）、3D の CPU 描画の確保 −12〜−50 KB/描画、時間は揺れの内 | 0 を維持（`PortabilityRatchetTest#bulixDoesNotDependOnFastutil`）。7H で候補の容量を再計測。Minecraft 側の依存は別集計 |
-| **公開 API** | 対話型の窓 | **`openWindow(view -> …)`**（[7W](PUBLIC_API_DESIGN.md#m6f-7w)・2026-12-21）。初期化は公開の `View` を受け、ビルダーの書体・画像・翻訳・拡張・エンジンを使う。試験の窓で初期化 1 回・クリック 1 回につき更新 1 回、Win32 の実際の窓で操作と終了を確認 | 7H で候補の JAR から GLFW（Java 21）と Win32（Java 25）で起動し、同じ点を確認 |
-| **境界** | MOD 本番の内部参照 | 7G-2 時点で `mod-internal-imports.txt` は 21 行・14 ファイル（7G-1 の 27 行・16 ファイルから `CanvasSurface`・`CanvasContent`・`core.text.model` の 4 型を外した。7G-1 は 32 → 27）。`core.paint` 6 行（動画の橋。7G-3 で消す）、`core.media` 6 行、`core.dom` 0 行。7G-3 で 12 行・9 ファイル（動画の橋と再生の 9 行を外した。`core.paint` は場面の 1 行だけ、`core.media` は OS のデコーダの 3 行）。`HostedViews` は 43 行。**7G-4 で 0 行・0 ファイル**（文書の寿命・通信・時計・OS のデコーダ・書体を公開の口へ。使っていない `core.paint.model.*`・`core.text.model.*` の import 3 つを消した。橋 `HostedViews` を消した） | 7G で全分類 0、橋を廃止（済み）。空の台帳でも `ModHealthRatchetTest` を維持 |
-| **境界** | MOD のテスト・開発環境 | 7T の後: テストの内部参照 3 ファイル（7F 時点の 44 クラスから）・devTest 0。**7G-4 で 0 ファイル**（MOD 本体の口が公開の `HttpFetcher`・`UnsupportedVideoException` を受けるようにした）。`testFixtures(project(':core'))`・`sourceSets.demo` への依存 0。台帳 `mod-test-internal-imports.txt`（本番の台帳とは別集計）。MOD のパッケージ循環は 2 組（7G-3 で `client.media` が抜けた） | [7T](PUBLIC_API_DESIGN.md#m6f-7t) で内部参照・エンジン側のテストやデモの出力への直接依存を各 0 にする |
-| **境界** | 公開 API の未分類・署名の内部型・本体の内部参照 | 7G-1 時点で検査対象 344 型（入れ子を含む）、台帳 242 行（`HostImage`・`EncodedImage` を足した）。未分類・依存方向違反・署名の内部型・公開クラスの内部参照・完了した段の未移行は各 0。Web IDL 対応表 836 行。公式 4 モジュールの本番内部参照 0 | 各 0 を維持。IDL の未検査・未登録・理由のない表記差・署名の不一致と DOM 契約試験の内部参照も 0。7H で `EnginePlatform`・`InspectableView` の内部用 2 行を解消 |
+| **境界** | core と MOD の試験資料・ソースの相互参照、エンジン側の Minecraft 固有名 | M6a-3 で 0。Gradle による出力の直接取得は残る | 7H-5 の単独検証でビルドの直接参照も 0 |
+| **配布** | Bulix 単独の fastutil 依存 | [7L](archive/13_public_api_through_7g4.md#m6f-7l) の検証で 0。依存込み 5.26 MiB（5,512,313 B） | 7H-6 で候補を再検査・再計測。Minecraft 側の依存は別集計 |
+| **公開 API** | 対話型の窓 | [7W](archive/13_public_api_through_7g4.md#m6f-7w) で模擬窓と Win32 の実窓を検証 | 7H-1 で初期化失敗、7H-6 で候補の GLFW・Win32 を再確認 |
+| **境界** | MOD の内部参照 | 本番・テスト・開発用コードが各 0。`HostedViews` 廃止。[旧台帳の推移](archive/14_roadmap_through_7g4.md#part-6) | ソースとクラスファイルで各 0 を維持し、未配布の試験補助を使わない |
+| **境界** | 公開署名・依存方向・Web IDL | 公式 4 モジュールの本番内部参照 0。起動・診断の内部用 2 型が公開パッケージに残る | 7H-4 で 2 型を移し、台帳の内部用の行、署名への内部型混入、許可外の参照、IDL の未登録・未検査・理由のない差を各 0 にする |
 | **依存** | `:core`系 `org.lwjgl` / `com.sun.jna` / 同梱ネイティブ | `:core-lwjgl` 4 のみ / `0` / `0`（MOD も `0`） | 現状維持（GA 条件達成済み） |
 
 <a id="measurements"></a>
@@ -1031,7 +931,9 @@ CPU 描画の表は `BenchScenarios` の CPU の行を `CORE_JVM="-XX:ActiveProc
 
 - [公開 API 設計](PUBLIC_API_DESIGN.md) は M6f の実装契約。公開の時期と前提は本書 [§3.6](#ga) に従う。
 
-- [記録 12](archive/12_plan_implementation_notes.md) は 2026-12-17 の整理前の実装・検証記録。M7-7、M8-10〜14、M9-2〜4、M6 の完了分と当時の KPI を収録。
+- [記録 14](archive/14_roadmap_through_7g4.md) は 7H 着手前の完了行、移行結果、M8-16 の①〜⑰、配置・補間・測定・改名等の実装記録と当時の検証値。
+- [記録 13](archive/13_public_api_through_7g4.md) は M6f-1〜6、7A〜7G、7T・7L・7W の移行設計・実装例・試験記録と旧 M6f の対応表。
+- [記録 12](archive/12_plan_implementation_notes.md) は M7-7、M8-10〜16、M9-2〜4、M6 の完了分と当時の KPI、実装・検証の経緯。
 - [記録 11](archive/11_plan_through_m9-2-1.md) は M9-2 ① までの監査、旧設計、M7・M8 の完了記録、WPT・性能測定の推移。旧手順は履歴として参照する。
 - [記録 10](archive/10_plan_section0_history_through_m8-6a.md) は M8-6 前半までの現在地欄の履歴。
 - 2026-12-07（M3g 完了直後）までの本編全文（決定 A〜CP、M3e・M3f・M3g・M6b〜M6j の作業記録、§4.1 の旧内訳）は [`archive/09_plan_v3_through_m3g.md`](archive/09_plan_v3_through_m3g.md) に原文のまま退避した。

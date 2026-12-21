@@ -25,7 +25,8 @@ import org.jetbrains.annotations.ApiStatus;
  * BulixEngine.html(page).size(1024, 768).openWindow();
  * }</pre>
  *
- * <p>{@link #close} は開いているビューを先に閉じてから作業スレッドを止める。どのスレッドから呼んでもよく、2 度目からは何もしない。
+ * <p>{@link #close} は開いているビューを先に閉じてから作業スレッドを止める。どのスレッドから呼んでもよく（ビューの論理の側の仕事の中を除く）、
+ * 閉じ終えた後の 2 度目からは何もしない。
  * エンジンを閉じた後は {@link #createView} できない。ホストが渡した GPU の装置（{@link io.github.bulixengine.platform.HostGpu}）は閉じない。</p>
  */
 @ApiStatus.AvailableSince("2.0")
@@ -109,12 +110,19 @@ public final class BulixEngine implements AutoCloseable {
         return impl.views();
     }
 
-    /** {@link #close} 済みか。 */
+    /** {@link #close} を呼んだか（子のビューを閉じ終える前から true。以後 {@link #createView} できない）。 */
     public boolean isClosed() {
         return impl.isClosed();
     }
 
-    /** 開いているビューを閉じてから、作業スレッドを止める。2 度目からは何もしない。 */
+    /**
+     * 開いているビューを閉じてから、作業スレッドを止める。閉じ終えた後の 2 度目からは何もしない。
+     *
+     * <p>どのビューの論理の側の仕事（{@link View#post} の中・寿命の通知）の中から呼んでも {@link IllegalStateException} で断り、エンジンと
+     * ビューは開いたまま（論理の側の外から呼び直せば全てを閉じる）。ビューは作った順に {@link View#close} の規則で閉じ、1 つが投げても残りを
+     * 閉じる。全てのビューが閉じ終えてから装置と作業スレッドを止める。ビューを閉じる待ちが割り込まれて閉じ終えていないビューが残れば、装置を
+     * 止めずに {@link IllegalStateException} を投げ、呼び直すと続きを閉じる。失敗は全て試した後に、最初の例外へ後続を添えて投げる。</p>
+     */
     @Override
     public void close() {
         impl.close();

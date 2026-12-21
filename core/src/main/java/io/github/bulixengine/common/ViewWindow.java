@@ -106,7 +106,7 @@ final class ViewWindow {
         } catch (CompletionException e) {
             return e.getCause() != null ? e.getCause() : e;
         } catch (CancellationException e) {
-            return null; // ビューを閉じて取り消した仕事
+            return null; // ビューを閉じて取り消した仕事（初期化が投げた取り消しは post が CompletionException で包む。M6f-7H-1）
         }
     }
 }

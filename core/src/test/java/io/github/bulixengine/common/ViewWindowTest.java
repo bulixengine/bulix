@@ -338,6 +338,27 @@ class ViewWindowTest {
         assertTrue(wrapped.getCause() instanceof java.io.IOException, String.valueOf(wrapped.getCause()));
     }
 
+    /**
+     * 初期化が投げた {@link java.util.concurrent.CancellationException} も呼び手へ返す（M6f-7H-1。前はビューを閉じて取り消した仕事と
+     * 区別できず、openWindow が正常に戻った）。初期化の前に窓を閉じた取り消しは、これまでどおり例外にしない。
+     */
+    @Test
+    void aCancellationThrownBySetupReachesTheCallerAndIsNotMistakenForClosing() {
+        java.util.concurrent.CancellationException stop = new java.util.concurrent.CancellationException("stop");
+        AtomicReference<View> shown = new AtomicReference<>();
+        var thrown = assertThrows(java.util.concurrent.CancellationException.class, () -> open(BulixEngine.html(PAGE), v -> {
+            shown.set(v);
+            throw stop;
+        }, (v, w) -> true));
+        assertSame(stop, thrown, "利用者の初期化が投げた取り消しはそのまま");
+        assertTrue(shown.get().isClosed(), "ビューを閉じた");
+        assertTrue(shown.get().engine().isClosed(), "専用のエンジンを閉じた");
+
+        AtomicInteger setups = new AtomicInteger();
+        open(BulixEngine.html(PAGE), v -> setups.incrementAndGet(), (v, w) -> false); // 窓を閉じて終わる: 例外にしない
+        assertEquals(1, setups.get());
+    }
+
     @SuppressWarnings("unchecked")
     private static <T extends Throwable> void sneaky(Throwable t) throws T {
         throw (T) t;

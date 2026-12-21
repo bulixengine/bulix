@@ -66,6 +66,9 @@ public final class LogicLoop {
     private final Consumer<Throwable> errors;
     /** 仕事を片付け終えるたびに論理のスレッドで呼ぶ（ホストが「まだ組むものがあるか」と次の期限を描画の側へ公開する。どちらの実行器でも呼ぶ）。 */
     private volatile Runnable afterDrain = () -> { };
+    /** 結果を待っている呼び手の数（{@link #await}。0 なら片付け終えても知らせない）と、待つ合図の錠。 */
+    private final AtomicInteger awaiting = new AtomicInteger();
+    private final Object idle = new Object();
 
     public LogicLoop(Executor executor) {
         this(executor, null);
@@ -162,6 +165,7 @@ public final class LogicLoop {
             } finally {
                 running = null;
                 scheduled.set(false);
+                wakeAwaiters();
                 if (!queue.isEmpty()) schedule();
             }
         }
@@ -203,6 +207,7 @@ public final class LogicLoop {
             } finally {
                 running = null;
                 scheduled.set(false);
+                wakeAwaiters(); // 答えが投げて、入った仕事を誰も片付けないまま戻るときも、待つ呼び手が片付ける
             }
             if (!queue.isEmpty()) schedule(); // 答えの中から入れた仕事
             return out;
@@ -227,6 +232,7 @@ public final class LogicLoop {
             else executor.execute(() -> drain(caller));
         } catch (RuntimeException e) {
             scheduled.set(false);
+            wakeAwaiters();
             throw e;
         }
     }
@@ -262,6 +268,7 @@ public final class LogicLoop {
         } finally {
             running = null;
             scheduled.set(false);
+            wakeAwaiters(); // 呼び手のスレッドの片付けが仕事の失敗で途中で戻ったら、残りは待つ呼び手が片付ける
         }
         if (failed != null) {
             if (failed instanceof RuntimeException r) throw r;
@@ -269,6 +276,58 @@ public final class LogicLoop {
             throw new IllegalStateException(failed);
         }
         if (!queue.isEmpty()) schedule(); // 片付け終えてから印を下ろすまでの間に入った仕事
+    }
+
+    /**
+     * 論理のスレッドの外から、入れた仕事の結果 {@code done} が出るまで待つ（M6f-7H-1。ビューの終了が文書を外し終えるのを待つ）。呼び手の
+     * スレッドで回す実行列で片付けるスレッドが居ない（前の片付けが仕事の失敗で途中で戻った）なら、待つ呼び手が論理のスレッドになって残りを
+     * 片付ける。そのとき仕事が投げた例外は {@code failures} へ渡して待ち続ける。時間の上限は持たない（実時計を読まない）。
+     *
+     * @param interruptible 割り込まれたら待つのをやめて {@link InterruptedException} を投げるか（false なら待ち続け、戻る前に割り込みの印を戻す）
+     * @throws IllegalStateException 論理のスレッドの上から呼んだ（自分の仕事を待つと終わらない）
+     */
+    public void await(CompletableFuture<?> done, Consumer<Throwable> failures, boolean interruptible) throws InterruptedException {
+        if (onLogicThread()) throw new IllegalStateException("論理の側の仕事の中からは、論理の側の仕事を待たない");
+        awaiting.incrementAndGet();
+        boolean interrupted = false;
+        try {
+            done.whenComplete((v, e) -> wakeAwaiters());
+            while (!done.isDone()) {
+                boolean help;
+                synchronized (idle) {
+                    if (done.isDone()) break;
+                    help = !scheduled.get() && !queue.isEmpty();
+                    if (!help) {
+                        try {
+                            idle.wait();
+                        } catch (InterruptedException e) {
+                            if (interruptible) throw e;
+                            interrupted = true;
+                        }
+                    }
+                }
+                if (help) {
+                    try {
+                        schedule();
+                    } catch (java.util.concurrent.RejectedExecutionException e) {
+                        throw new IllegalStateException("論理の実行列は止まっていて、待つ仕事を動かせない", e);
+                    } catch (RuntimeException | Error e) {
+                        failures.accept(e); // 呼び手のスレッドで片付けた別の仕事の失敗（待つ仕事はまだ残る）
+                    }
+                }
+            }
+        } finally {
+            awaiting.decrementAndGet();
+            if (interrupted) Thread.currentThread().interrupt();
+        }
+    }
+
+    /** 待っている呼び手（{@link #await}）を起こす（片付けを終えた・待つ結果が出た）。待つ呼び手が居なければ錠を取らない。 */
+    private void wakeAwaiters() {
+        if (awaiting.get() == 0) return;
+        synchronized (idle) {
+            idle.notifyAll();
+        }
     }
 
     private <T> T inContext(Supplier<T> logic) {
