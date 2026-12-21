@@ -53,7 +53,7 @@ def lwjglNatives = {
 dependencies {
     api 'org.jetbrains:annotations:24.1.0'
     api 'org.slf4j:slf4j-api:2.0.9'
-    api 'it.unimi.dsi:fastutil:8.5.12'
+    // fastutil は持たない（M6f-7L。補間の表は詰めた列と JDK の表、カラー字形の覚えは LongKeyedCache、3D のタイルは 1 本の int[]）
     // glTF の読み込みだけが使う内部の依存（公開の型に出さない。M6a-4 で api から implementation へ下げた）。Minecraft 1.21.1 が持つ版と同じ
     implementation 'com.google.code.gson:gson:2.10.1'
     testFixturesImplementation 'com.google.code.gson:gson:2.10.1' // 計測の記録（BenchScenarios・TrialRecord）

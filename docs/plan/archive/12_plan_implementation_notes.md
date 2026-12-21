@@ -1007,6 +1007,17 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **MOD**　`McImages`（ビューごと。`ClientViews#create` が資源パックの読み手 `resourceBytes` を渡し、ビューを作った後に `attach`）。資源パックのラスタは MOD が `NativeImage` で復号した `SurfaceImage`（Minecraft の読み方のまま）、SVG は `EncodedImage`。HTTP は `WebImages#get(url, onArrival)` が 1 度だけ取り（待つビューの口を集め、届いたら知らせて外す）、失敗も覚える。遠くの GIF は動画の再生のまま（`null`）。`fluid:`・`effect:` は `McContent` の画像のスキームにし、Minecraft の描画スレッドでスプライトの最初の 1 枚を読んで（流体は色を掛けて）覚える（`SpritePixels`）。資源パックの読み直しは、以前は橋の覚えを捨てていたので、`ClientViews` がビューごとの口を覚えて `resourcesReloaded` で捨てて `invalidate().images()` を送り、効果・流体はスプライトの個体を覚えの印にした（再読込でスプライトが替われば描画スレッドで読み直す）。流体は 16 CSS px の 1 枚になったので、試験の頁の敷き詰めは `background: url(fluid:…) 0 0 / 16px 16px repeat` に書き換えた（決定 CH。以前は橋が角丸の無い箱でだけ独自に敷き詰め、角丸の試験の頁では引き伸ばしていた）。動画の固有の大きさは `WebVideos#videoSize` に移し、分かったら全てのビューに `invalidate().images()`（7G-3 で動画を公開の口へ移すときに見直す）。
 - **検証**　core: `HostImageSourceTest`（6。公開 API だけ）、`EngineContextHostSeamsTest#imageSourcesAreNotInTheContext`、`EngineContextPaintServicesTest` を書体の解決だけに書き直し。MOD: `McImagesTest`（5。資源パックの読み直し、`com.sun.net.httpserver` の手元の口で取得 1 回・届く前に閉じたビュー・失敗の覚え）。`invalidate().images()` を何もしない変異で core・MOD の到着の試験が、読み直しで覚えを捨てない変異で読み直しの試験が落ちることを確かめた。MOD の static の上限 118 → 115。`MediaRedirectTest` の取得の検査を 1 つの取得（`fetch`）に合わせた。MOD の static の分類を差し替え（`WebImages` の `CACHE`・`WAITING`、`WebVideos#VIDEO_SIZES`。`ClientImageRegistry` の 2 行を消した）。公開 API の署名・台帳に `HostImage`・`EncodedImage`（段 `M6f-7G-1`）を足した。全件の `:core:test` 4,963 件（失敗 0。途中の 1 回は台帳 3 つ〈回帰カタログの段の記号・3H の覚えの分類〉で、直して回し直した）・`:mod:test` 465 件・`:mod:runGameTestServer` 6/6・`:core:costGate` OK（62 場面）・`:core:memoryAndLatencyGate` OK。
 
+<a id="m6f-7l"></a>
+
+#### M6f-7L　Bulix の fastutil 依存をなくす（2026-12-21 完了）
+
+- **以前の形**　`:core` の本番 4 ファイル（`MotionTable`・`StyleAnimator` の `Int2ObjectOpenHashMap`、`ColorGlyphs` の `Long2ObjectOpenHashMap`、`SoftwareScene3DRasterizer` の `IntArrayList`）が fastutil を使い、`core/build.gradle` が `api` で出していた。`MotionTable.EMPTY` の初期化にも要るので、JAR を外すと通常の画面も開けなかった。依存込みの JAR 27.62 MiB のうち 22.25 MiB が fastutil。
+- **補間の表**　公開した表は前から鍵の昇順の詰めた列（`channelKeys`・`channelValues`）を持っていたので、1 つの鍵もそこから二分探索で引き、表そのものを持たない。曲線を変えていない下書きの表（`StyleAnimator#view`）は公開した表の列を共有する（以前は公開した表の fastutil の表を渡し、読むたびに鍵を並べ直した）。曲線を変えた下書きと保留の開始は計画どおりまず JDK の `HashMap<Integer, Channel>` で測った: 3 回の交互の probe で遷移を始める・終えるフレームの確保が +0.7〜1.2%、`:core:costGate` の `voidwave.html hover` が +6.4%・CPU の行 +5.1%（EA を切った A/B で +7.5 KB/フレーム。hover のたびに公開した表の曲線を写す下書きで、項ごとに `Integer` と `HashMap.Node` を作る）。`int[]` と値の配列の表 `IntKeyedTable`（開番地法・消すときに後ろの項を詰め直す）に替え、さらに器の大きさを 2 の冪 1 つ分大きく取っていたのを直して、HEAD より −193 B/フレーム。
+- **カラー字形**　当たりは描くたびに引くので、鍵を箱に詰めない `LongKeyedCache`（上限 4,097 件を超えて足すときに全てを捨てる。以前の「4,096 件を超えたら空にしてから置く」と同じ）。当たりの確保は HEAD と同じ 32 B/回で、これは覚えの外（`LoadedFace#colorBitmap` の前段）。
+- **3D のタイル**　タイルごとの `IntArrayList` をやめ、数えてから 1 本の `int[]` に詰める（始まりの列と番号の列の 2 本）。画素は HEAD と同じハッシュ、確保 −12〜−50 KB/描画。
+- **番人**　`PortabilityRatchetTest#bulixDoesNotDependOnFastutil`。`ProcessMemoryRatchetTest` の記憶の欄は `volatile`・`Map`・`java.util.concurrent` だけを見ていたので、`Map` でない本体の表に替えると `ColorGlyphs#colorBitmapCache` が分類から外れた。`OWN_TABLE_TYPES`（`LongKeyedCache`・`IntKeyedTable`）を記憶の欄として見るようにした。`CrossFrameStateRatchetTest` は名前に Cache を含む型に型の行を求めるので、`LongKeyedCache` を部品の行で載せた。
+- **ついでに見たこと**　最初の全件の `:core:test` で `DemuxFeedTest#seekShowsTheTargetFrameAndAudioFromTheTarget` が 1 度落ち、単独と次の全件では通った（変更の外の動画の復号。負荷で揺れる）。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

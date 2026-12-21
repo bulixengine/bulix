@@ -55,6 +55,7 @@ core/text/font/OutlineFontFace#positionMemo,lastChain | RESOURCE | 送り位置�
 core/text/font/OtShaper$FaceLayout#lookups | RESOURCE | 面の GSUB・GPOS の lookup の並び（M8-8 ③） | 解いた機能の要求 OtShaper.Request（文字体系・言語の札・札と値の列。値等価。§2.3 の L1）。面ごと 64 件を超えたら空にする | OtShaperTest#lookupMemoKeyIsTheResolvedRequest, OtShaperTest#lookupMemoIsBounded
 core/text/font/LoadedFace#outlineCache | RESOURCE | 字形の輪郭 | 字形番号（書体の実例が持つ） | -
 core/text/font/ColorGlyphs#colorBitmapCache,foregroundBitmapCache,strikeBitmapCache,colorCache | RESOURCE | カラー字形・ビットマップ | 字形番号・大きさ・前景色・ストライク（書体の実例が持つ） | -
+core/text/font/LongKeyedCache | NONE | limit keys values size | 部品（long の鍵の表の器。中身は持ち主 ColorGlyphs#colorBitmapCache の RESOURCE の行。M6f-7L） | -
 core/text/font/LoadedFace#lastUseNanos | NONE | 使った時刻（使われない書体を手放す目安） | - | -
 #
 # ---- シーン ----

@@ -44,10 +44,16 @@ class ProcessMemoryRatchetTest {
     static final int MAX_FROZEN = 0;
     private static final String PKG = "io.github.bulixengine.";
 
-    /** 記憶の欄: {@code volatile}・{@code Map}・{@code java.util.concurrent}（{@code atomic} を含む）の型。 */
+    /**
+     * 本体の鍵つきの表のうち {@code Map} を実装しないもの（M6f-7L で fastutil の表から替えた。替えても記憶の欄として見張る）。
+     */
+    static final Set<String> OWN_TABLE_TYPES = Set.of(PKG + "core.text.font.LongKeyedCache", PKG + "core.css.IntKeyedTable");
+
+    /** 記憶の欄: {@code volatile}・{@code Map}・{@code java.util.concurrent}（{@code atomic} を含む）・本体の表（{@link #OWN_TABLE_TYPES}）の型。 */
     static boolean memory(Field f) {
         Class<?> t = f.getType();
-        return Modifier.isVolatile(f.getModifiers()) || Map.class.isAssignableFrom(t) || t.getName().startsWith("java.util.concurrent");
+        return Modifier.isVolatile(f.getModifiers()) || Map.class.isAssignableFrom(t) || t.getName().startsWith("java.util.concurrent")
+                || OWN_TABLE_TYPES.contains(t.getName());
     }
 
     /** 届く実例の記憶の欄（{@code パッケージからの名前$入れ子#欄} → 最初に届いた static の欄）。 */

@@ -7,9 +7,6 @@ import io.github.bulixengine.core.css.MotionTable.MovingColor;
 import io.github.bulixengine.core.css.MotionTable.Stop;
 import io.github.bulixengine.core.css.MotionTable.Transition;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -46,7 +43,7 @@ public final class StyleAnimator {
      * 読む表（書き手だけが読む。公開しない）。
      */
     private Map<HtmlNode, Element>[] draft;
-    private Int2ObjectOpenHashMap<Channel> draftChannels;
+    private IntKeyedTable<Channel> draftChannels;
     private MotionTable draftView;
     /** 文字色の遷移・キーフレームを持つ要素があるか（{@link #tracksColor}。{@link #observe} が立て、{@link #advance} が数え直す）。 */
     private boolean tracksColor;
@@ -59,7 +56,7 @@ public final class StyleAnimator {
      */
     private boolean pending;
     private final List<PendingStart> pendingElements = new ArrayList<>();
-    private final Int2ObjectOpenHashMap<PendingCurve> pendingChannels = new Int2ObjectOpenHashMap<>();
+    private final IntKeyedTable<PendingCurve> pendingChannels = new IntKeyedTable<>();
 
     /** 保留の開始の 1 件（節 {@code node} の疑似要素 {@code pseudo} の項を時刻 {@code at} に書いた。書く前の項は {@code prior}。無ければ null）。 */
     private record PendingStart(HtmlNode node, int pseudo, long at, Element prior) { }
@@ -158,7 +155,7 @@ public final class StyleAnimator {
     }
 
     /** 描画の側のチャネルの曲線の下書きの表（無ければ公開中の表を写して始める）。 */
-    private Int2ObjectOpenHashMap<Channel> editChannels() {
+    private IntKeyedTable<Channel> editChannels() {
         if (draftChannels == null) {
             draftChannels = MotionTable.copyChannels(published);
             draftView = view();
@@ -168,7 +165,7 @@ public final class StyleAnimator {
 
     /** 下書きを読む表（下書きの無い部分は公開中の表のまま）。 */
     private MotionTable view() {
-        return new MotionTable(draft != null ? draft : published.tables(), draftChannels != null ? draftChannels : published.channels(), false, true);
+        return MotionTable.draft(draft != null ? draft : published.tables(), draftChannels, published);
     }
 
     /**
@@ -182,8 +179,7 @@ public final class StyleAnimator {
                 colors = false;
                 if (!draft[MotionTable.ELEMENT].isEmpty()) for (Element e : draft[MotionTable.ELEMENT].values()) colors |= e.tracksColor();
             }
-            MotionTable next = new MotionTable(draft != null ? draft : published.tables(),
-                    draftChannels != null ? draftChannels : published.channels(), colors, false);
+            MotionTable next = MotionTable.publish(draft != null ? draft : published.tables(), draftChannels, published, colors);
             published = next.isEmpty() ? MotionTable.EMPTY : next;
             draft = null;
             draftChannels = null;
@@ -289,11 +285,12 @@ public final class StyleAnimator {
             }
         }
         pendingElements.clear();
-        for (Int2ObjectMap.Entry<PendingCurve> p : Int2ObjectMaps.fastIterable(pendingChannels)) {
-            Channel c = current().channel(p.getIntKey());
+        for (int key : pendingChannels.sortedKeys()) { // 読み込み・大きさの変更の後だけ（毎フレームではない）
+            PendingCurve p = pendingChannels.get(key);
+            Channel c = current().channel(key);
             if (c == null) continue;
-            MotionCurve moved = c.curve().rebased(p.getValue().at(), now, p.getValue().prior());
-            if (moved != c.curve()) editChannels().put(p.getIntKey(), new Channel(c.node(), moved, c.keyframesStack()));
+            MotionCurve moved = c.curve().rebased(p.at(), now, p.prior());
+            if (moved != c.curve()) editChannels().put(key, new Channel(c.node(), moved, c.keyframesStack()));
         }
         pendingChannels.clear();
     }

@@ -715,6 +715,18 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 
 **完了条件**　Bulix の配布物から fastutil への参照・依存が 0。公開 API を変えずに上記の試験、`:core:test`、`:core:costGate`、`:core:memoryAndLatencyGate` が既存の基準で通る。単独の `bulix-core` で DOM・Signals・クリック・再描画を確認し、[本編 §4.4](ENGINE_REARCHITECTURE_PLAN.md#structure-kpi) に依存込みの JAR 容量と性能の差を別々に記録する。
 
+**実装・自動試験（2026-12-21）**　本番 4 ファイルから fastutil を外し、`core/build.gradle` の `api 'it.unimi.dsi:fastutil:8.5.12'` を消した。公開 API は変えていない。経緯は [記録 12](archive/12_plan_implementation_notes.md#m6f-7l)。
+
+| 対象 | 置き換えた形 |
+| --- | --- |
+| `MotionTable`・`StyleAnimator` | 公開した表は鍵の昇順の `channelKeys`・`channelValues` だけを持ち、1 つの鍵は `Arrays.binarySearch` で引く。曲線を変えていない下書きの表は公開した表の列を共有する（以前は読むたびに並べ直した）。曲線を変えた下書きと保留の開始は `core.css.IntKeyedTable`（`int` の鍵の開番地法。消すときは後ろの項を詰め直す。引く・置く・消すときに確保しない）。先に JDK の `HashMap<Integer, …>` で測ると、`:core:costGate` の `voidwave.html hover` が +6.4%（EA を切った A/B で +7.5 KB/フレーム。遷移を始めるたびの写しの箱詰め）だったので替えた |
+| `ColorGlyphs.colorBitmapCache` | `core.text.font.LongKeyedCache`（`long` の鍵の開番地法、上限 4,097 件を超えて足すときに全てを捨てる。既存のロック・`NO_BITMAP`・前景色別の覚えはそのまま） |
+| `SoftwareScene3DRasterizer` | 1 回目の走査でタイルごとの三角形の数を数えて始まりの位置を決め、2 回目で 1 本の `int[]` に番号の昇順で詰める（タイルごとのリストを作らない） |
+
+- **試験**　`IntKeyedTableTest`（5。20 万回の置く・消すを JDK の表と照合・器の端をまたぐ詰め直し・確保 0）、`LongKeyedCacheTest`（5）、`MotionTableTest#channelCurvesAreFoundBySparseKeysAndPublishedTablesKeepThemAfterLaterEdits`（疑似要素の印を足した疎な鍵・後の変更で先に公開した表が変わらない・空の表）、`PortabilityRatchetTest#bulixDoesNotDependOnFastutil`（Bulix の 5 モジュールの原文とビルドの設定に fastutil が無く、`:core` の試験の実行時のクラスパスにも無い）。`ProcessMemoryRatchetTest` は `Map` でない本体の表の型も記憶の欄として見張る（替えたことで色の字の覚えが番人から外れないように）。公開した表の二分探索を 1 つずらす変異で `MotionTableTest` が落ちる。全件の `:core:test` 4,975 件・`:core:costGate`（62 場面）・`:core:memoryAndLatencyGate` は緑。
+- **交互 A/B**（HEAD `539a427e` の作業木と 3 回ずつ交互・中央値。開発機）　3D の CPU 描画は画素が同じハッシュで、確保は密な場面（400 個・640×480）−50 KB/描画・疎な場面（3 個・1280×960）−12 KB/描画、時間は 6.95 → 6.75 ms・1.58 → 1.40 ms（揺れの内）。カラー字形の覚えの当たりは確保が同じ（32 B/回は覚えの外）で、時間は揺れの内。600 要素の遷移とキーフレームは定常のフレームが同じ。`voidwave.html hover` は EA を切った A/B で HEAD 130,948 B → 130,755 B（−193 B/フレーム）、CPU の行 734,859 → 734,666 B。
+- **配布物**　`bulix-core-2.0.0.jar` を `jdeps` で調べると `it.unimi` への参照 0、POM・Gradle Module Metadata の依存は `annotations`・`slf4j-api`・`gson` だけ。JAR と POM の依存の合計は 27.62 MiB → **5.26 MiB**（5,512,313 B。本体 5,133,797 B）。この 4 つの JAR だけのクラスパスで、外のプログラムが公開 API だけで DOM の取得・クリックのリスナー・Signals の `effect`・補間つきの再描画を動かした（使い捨ての確認。外部利用例としての固定は [7H](#m6f-7h)）。
+
 <a id="m6f-7w"></a>
 
 ### M6f-7W　公開 API で対話型デスクトップアプリを起動する

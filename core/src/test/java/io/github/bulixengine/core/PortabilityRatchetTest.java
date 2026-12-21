@@ -64,6 +64,43 @@ class PortabilityRatchetTest {
         assertFalse(Files.isDirectory(Path.of("core-glfw")), ":core-glfw は LWJGL のモジュールへ移して消した（M6d）");
     }
 
+    /**
+     * M6f-7L: Bulix（{@code :core}・{@code :core-gl}・{@code :core-lwjgl}・{@code :core-vulkan}・{@code :core-desktop}）は fastutil に依らない。
+     * 本番・試験の原文に {@code it.unimi.dsi} が無く、ビルドの設定に依存が無く、:core の試験の実行時のクラスパスにも無い（MOD は Minecraft が
+     * 持つ fastutil を使うので対象の外）。以前は {@code MotionTable.EMPTY} の初期化にも要り、JAR を外すと画面を開けなかった。
+     */
+    @Test
+    void bulixDoesNotDependOnFastutil() throws IOException {
+        Set<String> found = new TreeSet<>();
+        for (String module : new String[] {"core", "core-gl", "core-lwjgl", "core-vulkan", "core-desktop"}) {
+            Path build = Path.of(module, "build.gradle");
+            if (Files.exists(build) && Files.readAllLines(build).stream().anyMatch(l -> !l.strip().startsWith("//") && l.contains("fastutil"))) {
+                found.add(build.toString().replace(java.io.File.separatorChar, '/'));
+            }
+            Path src = Path.of(module, "src");
+            if (!Files.isDirectory(src)) continue;
+            try (Stream<Path> files = Files.walk(src)) {
+                for (Path p : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".java"))::iterator) {
+                    if (Files.readString(p).contains(FASTUTIL)) found.add(p.toString().replace(java.io.File.separatorChar, '/'));
+                }
+            }
+        }
+        assertEquals(Set.of(), found, "Bulix は fastutil に依らない（M6f-7L）");
+        assertFalse(isOnClasspath(FASTUTIL + ".ints.IntArrayList"), ":core の試験の実行時のクラスパスに fastutil が無い");
+    }
+
+    /** fastutil のパッケージ（この試験の原文に続けて書かない）。 */
+    private static final String FASTUTIL = "it.unimi." + "dsi.fastutil";
+
+    private static boolean isOnClasspath(String className) {
+        try {
+            Class.forName(className, false, PortabilityRatchetTest.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
+
     @Test
     void platformDependenciesOnlyShrink() throws IOException {
         Path root = Path.of("core/src/main/java/io/github/bulixengine");

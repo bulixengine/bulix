@@ -2,9 +2,6 @@ package io.github.bulixengine.core.css;
 
 import io.github.bulixengine.core.css.model.EasingFunction;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -41,7 +38,7 @@ public final class MotionTable {
     private static final Channel[] NO_CHANNELS = new Channel[0];
 
     /** 何も動いていない表。 */
-    public static final MotionTable EMPTY = new MotionTable(newTables(), Int2ObjectMaps.emptyMap(), false, false);
+    public static final MotionTable EMPTY = new MotionTable(newTables(), null, NO_KEYS, NO_CHANNELS, false, false);
 
     /**
      * 要素 {@code handle}（節の番号 {@code HtmlNode#paintHandle}）の疑似要素 {@code pseudo} の鍵（要素は番号、疑似要素は番号に印を足した数。
@@ -243,11 +240,16 @@ public final class MotionTable {
 
     /** 疑似要素の種類ごとの、節 → 補間（同一性で引く）。公開した後は変えない。 */
     private final Map<HtmlNode, Element>[] tables;
-    /** 鍵 → 描画の側のチャネルの曲線（{@link #keyOf}。1 つの鍵を引く）。公開した後は変えない。 */
-    private final Int2ObjectMap<Channel> channels;
     /**
-     * 同じ曲線を鍵の昇順に詰めた列（決定 O・P。毎フレーム回る走査が反復子を作らず、並べ替えも要らない）。公開した表は作るときに 1 度だけ詰め、
-     * 下書きの表は null（読むたびに詰める。{@link #packed}）。
+     * 書き手の下書きの曲線の表（鍵 {@link #keyOf} → 曲線。書き手が後で変える）。下書きの表で曲線を変えたときだけ持ち、公開した表と、曲線を
+     * 変えていない下書きの表は null（詰めた列 {@link #channelKeys} を読む）。M6f-7L で fastutil の表を {@link IntKeyedTable} へ替えた
+     * （JDK の表は鍵を箱に詰め、hover で遷移を始めるフレームの確保が増えた）。
+     */
+    private final IntKeyedTable<Channel> draftChannels;
+    /**
+     * 描画の側のチャネルの曲線を鍵の昇順に詰めた列（決定 O・P。毎フレーム回る走査が反復子を作らず、並べ替えも要らない。1 つの鍵は
+     * {@link Arrays#binarySearch} で引く）。公開した表は作るときに 1 度だけ詰め、後で変えない（曲線を変えていない下書きの表は公開した表の列を
+     * そのまま共有する）。{@link #draftChannels} を持つ下書きの表は null（読むたびに詰める）。
      */
     private final int[] channelKeys;
     private final Channel[] channelValues;
@@ -255,42 +257,49 @@ public final class MotionTable {
     /** 書き手の下書きを読む表か（中身が後の変更で変わる。{@link #draft}）。 */
     private final boolean draft;
 
-    MotionTable(Map<HtmlNode, Element>[] tables, Int2ObjectMap<Channel> channels, boolean tracksColor, boolean draft) {
+    /**
+     * 書き手の下書きを読む表（{@link StyleAnimator}。中身が後の変更で変わる）。{@code channels} が null なら曲線は {@code published} のまま。
+     */
+    static MotionTable draft(Map<HtmlNode, Element>[] tables, IntKeyedTable<Channel> channels, MotionTable published) {
+        return channels != null ? new MotionTable(tables, channels, null, null, false, true)
+                : new MotionTable(tables, null, published.channelKeys, published.channelValues, false, true);
+    }
+
+    /**
+     * 公開する不変の表（{@link StyleAnimator#commit}）。{@code channels} が null なら曲線は {@code published} の詰めた列を共有し、そうでなければ
+     * ここで 1 度だけ鍵の昇順に詰める（下書きの表は後で書き手が変えるので持たない）。
+     */
+    static MotionTable publish(Map<HtmlNode, Element>[] tables, IntKeyedTable<Channel> channels, MotionTable published, boolean tracksColor) {
+        if (channels == null) return new MotionTable(tables, null, published.channelKeys, published.channelValues, tracksColor, false);
+        int[] keys = channels.sortedKeys();
+        return new MotionTable(tables, null, keys, valuesOf(channels, keys), tracksColor, false);
+    }
+
+    private MotionTable(Map<HtmlNode, Element>[] tables, IntKeyedTable<Channel> draftChannels, int[] channelKeys, Channel[] channelValues,
+                        boolean tracksColor, boolean draft) {
         this.tables = tables;
-        this.channels = channels;
+        this.draftChannels = draftChannels;
+        this.channelKeys = channelKeys;
+        this.channelValues = channelValues;
         this.tracksColor = tracksColor;
         this.draft = draft;
-        if (draft) {
-            channelKeys = null;
-            channelValues = null;
-        } else {
-            channelKeys = sortedKeys(channels);
-            channelValues = valuesOf(channels, channelKeys);
-        }
     }
 
-    private static int[] sortedKeys(Int2ObjectMap<Channel> channels) {
-        if (channels.isEmpty()) return NO_KEYS;
-        int[] keys = channels.keySet().toIntArray();
-        Arrays.sort(keys);
-        return keys;
-    }
-
-    private static Channel[] valuesOf(Int2ObjectMap<Channel> channels, int[] keys) {
+    private static Channel[] valuesOf(IntKeyedTable<Channel> channels, int[] keys) {
         if (keys.length == 0) return NO_CHANNELS;
         Channel[] out = new Channel[keys.length];
         for (int i = 0; i < keys.length; i++) out[i] = channels.get(keys[i]);
         return out;
     }
 
-    /** 鍵の昇順の鍵の列（公開した表は詰めた列。下書きの表はこの呼び出しで詰める）。 */
+    /** 鍵の昇順の鍵の列（詰めた列。曲線を変えた下書きの表はこの呼び出しで詰める）。 */
     private int[] keys() {
-        return channelKeys != null ? channelKeys : sortedKeys(channels);
+        return draftChannels == null ? channelKeys : draftChannels.sortedKeys();
     }
 
     /** {@link #keys} の順の曲線の列。 */
     private Channel[] values(int[] keys) {
-        return channelValues != null && keys == channelKeys ? channelValues : valuesOf(channels, keys);
+        return draftChannels == null ? channelValues : valuesOf(draftChannels, keys);
     }
 
     /**
@@ -321,10 +330,10 @@ public final class MotionTable {
     }
 
     /** 書き手が新しい表を作るための、描画の側のチャネルの曲線の写し（無ければ空の表）。 */
-    static Int2ObjectOpenHashMap<Channel> copyChannels(MotionTable from) {
+    static IntKeyedTable<Channel> copyChannels(MotionTable from) {
         int[] keys = from.keys();
         Channel[] values = from.values(keys);
-        Int2ObjectOpenHashMap<Channel> out = new Int2ObjectOpenHashMap<>(Math.max(4, keys.length));
+        IntKeyedTable<Channel> out = new IntKeyedTable<>(keys.length);
         for (int i = 0; i < keys.length; i++) out.put(keys[i], values[i]); // 詰めた列から写す（反復子を作らない）
         return out;
     }
@@ -337,11 +346,6 @@ public final class MotionTable {
     /** 種類 {@code pseudo} の表（書き手が読む。変えない）。 */
     Map<HtmlNode, Element> table(int pseudo) {
         return tables[pseudo];
-    }
-
-    /** 描画の側のチャネルの曲線の表（書き手が読む。変えない）。 */
-    Int2ObjectMap<Channel> channels() {
-        return channels;
     }
 
     /**
@@ -364,7 +368,7 @@ public final class MotionTable {
 
     /** 何も持たないか（再スタイルで動かすプロパティの補間も、描画の側のチャネルの曲線も無い）。 */
     public boolean isEmpty() {
-        return size() == 0 && channels.isEmpty();
+        return size() == 0 && channelCount() == 0;
     }
 
     /** 再スタイルで動かすプロパティの補間を持つ節と疑似要素の数（描画の側のチャネルの曲線は {@link #channelCount}）。 */
@@ -376,17 +380,19 @@ public final class MotionTable {
 
     /** 描画の側のチャネルの曲線の数（終わってもキーフレームの宣言が残る節を含む）。 */
     public int channelCount() {
-        return channels.size();
+        return draftChannels != null ? draftChannels.size() : channelKeys.length;
     }
 
-    /** 鍵 {@code key} の描画の側のチャネルの曲線（無ければ null）。 */
+    /** 鍵 {@code key} の描画の側のチャネルの曲線（無ければ null。公開した表は詰めた列を二分探索で引く）。 */
     public Channel channel(int key) {
-        return channels.isEmpty() ? null : channels.get(key);
+        if (draftChannels != null) return draftChannels.isEmpty() ? null : draftChannels.get(key);
+        int i = channelKeys.length == 0 ? -1 : Arrays.binarySearch(channelKeys, key);
+        return i >= 0 ? channelValues[i] : null;
     }
 
     /** 時刻 {@code now} に動いている描画の側のチャネルの曲線があるか（遅延の間を含む。ホストが次のフレームを描くかを決める）。 */
     public boolean channelsActiveAt(long now) {
-        if (channels.isEmpty()) return false;
+        if (channelCount() == 0) return false;
         for (Channel c : values(keys())) if (c.curve.activeAt(now)) return true;
         return false;
     }
@@ -397,7 +403,7 @@ public final class MotionTable {
      * （論理のスレッドから呼ぶ。property tree の動いている値を作る）。
      */
     public int channelsAt(long now, int[] keys, MotionCurve[] curves) {
-        if (channels.isEmpty()) return 0;
+        if (channelCount() == 0) return 0;
         int[] all = keys();
         Channel[] values = values(all);
         int n = 0;
@@ -414,7 +420,7 @@ public final class MotionTable {
     /** {@link #channelsAt} の答えが {@code now} の後に変わりうる最初の時刻（曲線のいちばん早い止まる時刻。無ければ {@link Long#MAX_VALUE}）。 */
     public long channelsChangeAfter(long now) {
         long next = Long.MAX_VALUE;
-        if (channels.isEmpty()) return next;
+        if (channelCount() == 0) return next;
         for (Channel c : values(keys())) {
             long u = c.curve.until();
             if (u > now && u < next) next = u;
@@ -428,7 +434,7 @@ public final class MotionTable {
      * 以上）の先頭へ書き、数を返す（論理のスレッドから呼ぶ）。
      */
     public int stackingAt(long now, int[] keys, HtmlNode[] nodes) {
-        if (channels.isEmpty()) return 0;
+        if (channelCount() == 0) return 0;
         int[] all = keys();
         Channel[] values = values(all);
         int n = 0;
@@ -445,7 +451,7 @@ public final class MotionTable {
     /** {@link #stackingAt} の答えが {@code now} の後に変わりうる最初の時刻（無ければ {@link Long#MAX_VALUE}）。 */
     public long stackingChangeAfter(long now) {
         long next = Long.MAX_VALUE;
-        if (channels.isEmpty()) return next;
+        if (channelCount() == 0) return next;
         for (Channel c : values(keys())) next = Math.min(next, c.curve.stackingChangeAfter(now));
         return next;
     }
