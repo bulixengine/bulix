@@ -698,6 +698,7 @@ public final class StandaloneHost implements AutoCloseable {
         if (swaps != target.fonts) backend.invalidate(); // 字形が変わった: この描画先は全面を描き直す
         long at = Math.max(nowMs, f.nowMs());
         if (f != target.frame) noteScene(f);
+        HostMedia.pump(webImages); // 画面の外の動画も音を流す（描く拍ごと。描き直さない拍も。7H-7D）
         boolean moving = f == target.frame && at != target.at && (movingAt(f, target.at) || movingAt(f, at));
         boolean sameExclude = java.util.Objects.equals(exclude, target.exclude);
         if (f == target.frame && sameExclude && !force && !again && !moving) return null;
@@ -726,19 +727,7 @@ public final class StandaloneHost implements AutoCloseable {
         if (root == drawnSceneRoot) return;
         drawnSceneRoot = root;
         drawnUntil = f.scene() != null ? SceneAnimations.until(f.scene().scene(), f.nowMs()) : f.nowMs();
-        retainMedia(f);
-    }
-
-    /**
-     * 組み直したシーンが使わなくなった動画・GIF の再生を閉じる（M6a-6。文書の差し替え・要素の削除で復号器を放し、起こし続けない）。
-     * 再生を持っているときだけ、シーンの動画の命令を読む（費用はシーンが変わったときの層の数で、描くフレームごとではない）。
-     */
-    private void retainMedia(RenderFrame f) {
-        ImageProvider.Web web = webImages;
-        if (web == null || !web.holdsMedia()) return;
-        java.util.Set<Object> keys = new java.util.HashSet<>(); // 要素の再生の状態の参照（GIF の画像は中身の指定。M6f-7H-2）
-        if (f.scene() != null) for (var v : io.github.bulixengine.core.paint.scene.SceneMedia.videos(f.scene().scene())) keys.add(v.key());
-        web.retainMedia(keys);
+        HostMedia.retain(webImages, f);
     }
 
     /** 確定したフレーム {@code f} の補間が時刻 {@code t} に動いているか（シーンの補間の窓の中か、property tree の曲線が動いている）。 */

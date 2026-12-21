@@ -212,7 +212,8 @@ public final class ReactiveDomBinder {
         if (rawText.contains("{{") && !rawText.contains("{{@")) {
             String resolved = resolve(rawText, scopeData, null);
             if (!Objects.equals(resolved, vNode.text())) {
-                NodeBuild.writeText(vNode, resolved);
+                // 変更の台帳に載る口で書く（欄へ直に書くと、描いた後に届いた値が組み直されず字句のまま描かれた。7H-7D の E-3）
+                vNode.updateTextContent(resolved);
                 return true;
             }
         }

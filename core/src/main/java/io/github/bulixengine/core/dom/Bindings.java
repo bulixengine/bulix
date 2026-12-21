@@ -1,12 +1,10 @@
 package io.github.bulixengine.core.dom;
 
-import io.github.bulixengine.core.dom.node.NodeBuild;
 
 import io.github.bulixengine.core.dom.node.*;
 import io.github.bulixengine.core.dom.node.HtmlDocument.HtmlDocumentFragment;
 
 import java.util.*;
-import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -33,32 +31,6 @@ public final class Bindings {
     // ------------------------------------------------------------------
     // プレースホルダ解決（旧 TemplateEngine）
     // ------------------------------------------------------------------
-
-    /**
-     * テンプレート走査の共通実装。
-     */
-    public static void applyTemplate(HtmlNode node, Function<String, String> replacer) {
-        if (node == null || replacer == null) return;
-
-        if (node.text() != null && node.text().contains("{{")) {
-            NodeBuild.writeText(node, replacer.apply(node.text()));
-        }
-
-        for (String key : node.getAttributeNames()) {
-            String val = node.getAttribute(key);
-            if (val != null && val.contains("{{")) {
-                DomUtils.updateAttribute(node, key, replacer.apply(val), false);
-            }
-        }
-
-        if (node.hasAttribute("id")) {
-            node.setId(node.getAttribute("id"));
-        }
-
-        for (HtmlNode child : node.children()) {
-            applyTemplate(child, replacer);
-        }
-    }
 
     /** {@code key, arg1, arg2} を分ける。引用符で囲んだ引数の中のカンマは区切りにしない。 */
     static List<String> splitI18n(String body) {

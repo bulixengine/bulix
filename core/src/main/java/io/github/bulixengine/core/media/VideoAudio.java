@@ -7,7 +7,9 @@ import java.nio.ByteOrder;
 import java.util.function.Supplier;
 
 /**
- * 1 本の再生（{@link VideoPlayer}）の音をホストの出口（公開の {@link AudioOutput}。M6f-7G-3）へ流す。描く拍ごとに {@link #pump} を呼ぶ:
+ * 1 本の再生（{@link VideoPlayer}）の音をホストの出口（公開の {@link AudioOutput}。M6f-7G-3）へ流す。ビューの描く拍ごとに、動画の箱が
+ * 見えているかに依らず {@link #pump} を呼ぶ（頁を開いている間は画面の外の動画も鳴り続ける。Chrome と同じ。7H-7D）。箱を描いた拍は
+ * {@link #note} で要素の {@code muted} と位置の移動を知らせる:
  * 音の形が分かったら出口を開き、ページの一時停止を出口の停止に、位置の移動を出口の音の捨てに写し、出口が待たずに受ける分だけを読んで渡す。
  * 出口を開けない・{@code muted} の間は、復号が音の空きを待って止まらないよう読み捨てる。長く描かれなかった後（画面の外・閉じた画面）は
  * 溜まった古い音を捨ててから続ける（映像だけが先へ進んで音が遅れないように。以前は MOD の {@code WebVideo} が持っていた規則）。
@@ -26,18 +28,34 @@ public final class VideoAudio implements AutoCloseable {
     private ByteBuffer buffer;
     private byte[] bytes;
     private long lastPump = Long.MIN_VALUE;
+    /** 要素の {@code muted}（箱を描いた拍・シーンが変わった拍に知らせる。描くスレッドが違ってもよい）。 */
+    private volatile boolean muteAttr;
+    /** 箱を描いた拍が位置を動かした（次の {@link #pump} で前に渡した音を捨てる）。 */
+    private final java.util.concurrent.atomic.AtomicBoolean movedPending = new java.util.concurrent.atomic.AtomicBoolean();
 
     /** @param outputs 出口を作る（音を持つ動画が開いたときに 1 度だけ呼ぶ。null を返せば鳴らさない） */
     public VideoAudio(Supplier<? extends AudioOutput> outputs) {
         this.outputs = outputs;
     }
 
+    /** 箱を描いた拍の知らせ: 位置を動かしたか（{@code MediaPlayback#sync} の戻り値）と要素の {@code muted}。 */
+    public void note(boolean moved, boolean mute) {
+        muteAttr = mute;
+        if (moved) movedPending.set(true);
+    }
+
+    /** 要素の {@code muted}（画面の外の要素の値はシーンから。{@link #note} と同じ欄）。 */
+    public void mute(boolean mute) {
+        muteAttr = mute;
+    }
+
     /**
-     * @param moved {@code player} の位置を今の拍で動かしたか（{@code MediaPlayback#sync} の戻り値）
-     * @param mute  要素の {@code muted}（鳴らさずに読み捨てる）
-     * @param now   描く拍の時刻（ms。前の拍から {@link #STALL_MS} より空いたら溜まった音を捨てる）
+     * @param moved {@code player} の位置を今の拍で動かしたか（{@code MediaPlayback#sync} の戻り値。{@link #note} の知らせと合わせる）
+     * @param now   描く拍の時刻（ms。前の拍から {@link #STALL_MS} より空いたら溜まった音を捨てる。ビューが描かれなかった間）
      */
-    public void pump(VideoPlayer player, boolean moved, boolean mute, long now) {
+    public void pump(VideoPlayer player, boolean moved, long now) {
+        moved |= movedPending.getAndSet(false);
+        boolean mute = muteAttr;
         if (!player.hasAudio()) return;
         boolean stalled = lastPump != Long.MIN_VALUE && now - lastPump > STALL_MS;
         lastPump = now;

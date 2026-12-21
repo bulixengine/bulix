@@ -38,6 +38,22 @@ public final class MediaUrls {
         return src.substring(0, end).toLowerCase(java.util.Locale.ROOT).endsWith(".gif");
     }
 
+    /** エンジンが自分で扱う形のスキーム（ホストの名前として口へ渡さない）。 */
+    private static final java.util.Set<String> ENGINE_SCHEMES = java.util.Set.of(
+            "http", "https", "file", "data", "blob", "javascript", "about", "mailto", "ws", "wss", "ftp");
+    private static final java.util.regex.Pattern HOST_NAME = java.util.regex.Pattern.compile("([a-zA-Z][a-zA-Z0-9+.-]+):(?!//)\\S+");
+
+    /**
+     * ホストの資源の名前か（{@code 名前空間:パス}。例 {@code mymod:media/intro.mp4}）: 2 字以上のスキームの後に {@code //} の無い道が続き、
+     * スキームがエンジンの扱う形（{@code http}・{@code file}・{@code data}・{@code javascript} ほか）でないもの。エンジンは解かず、ホストの
+     * 復号の口へそのまま渡す（ホストが開くかを決める。7H-7D）。1 字のスキーム（Windows の {@code C:}）は名前にしない。
+     */
+    public static boolean isHostName(String src) {
+        if (src == null) return false;
+        java.util.regex.Matcher m = HOST_NAME.matcher(src);
+        return m.matches() && !ENGINE_SCHEMES.contains(m.group(1).toLowerCase(java.util.Locale.ROOT));
+    }
+
     /** Google Drive の共有リンクを直接ダウンロードの URL にする。それ以外はそのまま。 */
     public static String convertToDirectLink(String urlString) {
         if (urlString.contains("drive.google.com/file/d/")) {

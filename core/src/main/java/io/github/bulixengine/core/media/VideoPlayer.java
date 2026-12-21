@@ -289,17 +289,27 @@ public final class VideoPlayer implements AutoCloseable {
     public Pixmap update() {
         synchronized (lock) {
             if (closed || stream == null) return null;
-            if (drainAudio && hasAudio) {
-                if (drain == null) drain = ByteBuffer.allocateDirect(DRAIN_BYTES).order(ByteOrder.nativeOrder());
-                // 音声は鳴らさないが、復号器が音声の空きを待って止まらないよう読み捨てる
-                while (true) {
-                    drain.clear();
-                    if (stream.readAudio(drain, DRAIN_BYTES) <= 0) break;
-                }
-            }
+            drainLocked();
             if (!initialized) return null;
             if (stream.readFrame(frame.pixels())) frame.markChanged();
             return frame;
+        }
+    }
+
+    /** 出口の無い再生の音を読み捨てる（箱を描かない拍も。復号器が音の空きを待って止まらないように）。出口があれば何もしない。 */
+    public void drainAudio() {
+        synchronized (lock) {
+            if (!closed && stream != null) drainLocked();
+        }
+    }
+
+    private void drainLocked() {
+        if (!drainAudio || !hasAudio) return;
+        if (drain == null) drain = ByteBuffer.allocateDirect(DRAIN_BYTES).order(ByteOrder.nativeOrder());
+        // 音声は鳴らさないが、復号器が音声の空きを待って止まらないよう読み捨てる
+        while (true) {
+            drain.clear();
+            if (stream.readAudio(drain, DRAIN_BYTES) <= 0) break;
         }
     }
 

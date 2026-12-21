@@ -304,4 +304,30 @@ class VideoAudioContractTest {
             }
         }
     }
+
+    /**
+     * 頁を開いている間は、画面の外へスクロールした動画も音を流し続け、頁の一時停止もそのまま届く（Chrome と同じ。7H-7D）。以前は音を
+     * 描く拍にだけ送っていたので、動画の箱が描かれない間は音が止まり、戻したときに溜まった音を捨てていた。
+     */
+    @Test
+    void aVideoScrolledOutOfViewKeepsSoundingAndObeysThePage() {
+        Decoder dec = new Decoder();
+        Output out = new Output();
+        long[] t = {0};
+        String html = "<html><body style='margin:0;background:#fff'><video id='v' src='" + SRC + "'"
+                + " style='display:block;width:40px;height:40px'></video><div style='height:5000px'></div></body></html>";
+        try (BulixEngine engine = BulixEngine.builder().videoDecoder(dec).build();
+             View v = engine.createView().html(html).size(60, 60).clearColor(0xFFFFFFFF).videos(true).audio(() -> out).build()) {
+            until(v, t, () -> v.pixels()[20 * v.pixelWidth() + 20] == RED && out.written.get() > 0, "見えている動画の映像と音");
+            v.post(w -> w.scrollTo(0, 3000)).join();
+            until(v, t, () -> v.pixels()[20 * v.pixelWidth() + 20] != RED, "動画が画面の外へ出る");
+            int before = out.written.get();
+            for (int i = 0; i < 20; i++) v.frame(t[0] += 16, true);
+            assertTrue(out.written.get() > before, "画面の外でも音を流し続ける: " + before + " → " + out.written.get());
+
+            v.post(w -> ((HTMLMediaElement) w.getDocument().getElementById("v")).pause()).join();
+            until(v, t, () -> out.calls.contains("pause true"), "画面の外の動画にも一時停止が届く");
+            assertFalse(out.calls.contains("flush"), "溜まった音を捨てない: " + out.calls);
+        }
+    }
 }

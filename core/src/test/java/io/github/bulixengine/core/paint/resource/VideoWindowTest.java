@@ -249,6 +249,7 @@ class VideoWindowTest {
         try {
             TestItem item = video(src, VideoContent.of(false, false, controls)); // 要素の再生の状態が描画の命令に載って届く（M6f-7H-2）
             web.load(item, 2, 2);
+            web.pumpMedia(); // 音は描いた後の拍ごとに流す（7H-7D）
             assertEquals(List.of("open 48000x2"), sink.calls, "音の形で出口を開く");
             assertEquals(300, sink.bytes, "音を出口へ流す");
             assertEquals(0, decoder.stream.audioChunks.get());
@@ -256,12 +257,14 @@ class VideoWindowTest {
             controls.setPaused(true);
             decoder.stream.audioChunks.set(2);
             web.load(item, 2, 2);
+            web.pumpMedia(); // 音は描いた後の拍ごとに流す（7H-7D）
             assertEquals(List.of("open 48000x2", "pause"), sink.calls);
             assertEquals(2, decoder.stream.audioChunks.get(), "止めている間は音を読まない");
 
             controls.seek(500_000);
             controls.setPaused(false);
             web.load(item, 2, 2);
+            web.pumpMedia(); // 音は描いた後の拍ごとに流す（7H-7D）
             assertEquals(List.of("open 48000x2", "pause", "flush", "resume"), sink.calls, "位置の移動で渡した音を捨て、再生で動かす");
             assertEquals(500, sink.bytes);
         } finally {
@@ -277,6 +280,7 @@ class VideoWindowTest {
         ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run).audio(() -> sink);
         try {
             assertNotNull(web.load(video("http://127.0.0.1:9/clip.mp4", VideoContent.PLAIN), 2, 2));
+            web.pumpMedia();
             assertEquals(List.of("open 48000x2", "close"), sink.calls, "開けない出口は閉じる");
             assertEquals(0, decoder.stream.audioChunks.get(), "鳴らせなければ読み捨てる（復号が音の空きを待って止まらない）");
         } finally {
