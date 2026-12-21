@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>低性能 PC での計測の手順（M6g-1） · Bulix</title>
+<link rel="stylesheet" href="reader.css" />
+<script defer="defer" src="table-filter.js"></script>
+</head>
+<body id="top">
+<header><strong>Bulix</strong> / ドキュメント</header>
+<main>
+<nav aria-label="目次"><details open=""><summary>目次</summary>
+<a href="#section-1">1. 用意するもの</a>
+<a href="#section-2">2. 測る前の準備（値の揺れを減らす）</a>
+<a href="#section-3">3. 動作の確認（約 5 分。初回はビルドで +数分）</a>
+<a href="#section-4">4. 本番の計測</a>
+<a href="#section-5">5. 持ち帰るもの</a>
+<a href="#section-6">6. 困ったとき</a>
+</details></nav>
+<article>
+<h1>低性能 PC での計測の手順（M6g-1）</h1>
+<p class="intro">短い動作確認から本番の測定、結果の保存まで、順番に進めてください。</p>
+<p>内蔵 GPU の低性能 PC で、エンジン（:core）と Chrome を同じ文書・同じ入力で交互に測り、CPU 描画と GPU 描画の両方の値と機械の記録を持ち帰るための手順。結果は計画書 §4.6 の低性能 PC の行と、M8-22・M9-5 の優先順位に使う（計画書 <a href="plan/ENGINE_REARCHITECTURE_PLAN.md#m6g-1">M6g-1</a>）。比べ方の詳細は <a href="../core/src/bench-crossengine/README.md">比較手順</a>。</p>
+<p>測るのは 1 本のスクリプト <code>scripts/lowend-measure.ps1</code> で、次を自動で行う。</p>
+<ol>
+<li>機械の記録（CPU・コア数・メモリと各モジュール・GPU とドライバ・解像度とリフレッシュレート・画面の拡大率・電源・OS・Java/Node/Chrome の版・リポジトリの版）を <code>env.txt</code> と <code>env.json</code> に書く。</li>
+<li>計測用のクラスパスを作る（<code>gradlew :core:profileClasspath</code>）。</li>
+<li>全場面の<strong>表示の照合</strong>（時間を測らない別の実行。要素の矩形と画面の升の色を両側で比べ、違う場面は比べない）。</li>
+<li><strong>時間の計測</strong>（場面ごとに :core と Chrome を交互に 3 回ずつ）。GL の全場面に CPU 描画の写し（<code>…/cpu</code>）を足し、CPU・GPU の両方を測る。</li>
+<li>結果を 1 つの zip にまとめる。</li>
+</ol>
+<p>計測中は PC がスリープしないようにする（終わると元に戻す）。</p>
+<h2 id="section-1">1. 用意するもの</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">もの</th>
+<th scope="col">版・条件</th>
+<th scope="col">確かめ方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows 10 / 11</td>
+<td>64 bit</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Git for Windows</td>
+<td>Git Bash が <code>C:\Program Files\Git\bin\bash.exe</code> に入る（別の場所なら <code>-Bash &lt;bash.exe のパス&gt;</code>）</td>
+<td><code>git --version</code></td>
+</tr>
+<tr>
+<td>JDK</td>
+<td>21 以上（<code>java</code> が PATH にある）</td>
+<td><code>java -version</code></td>
+</tr>
+<tr>
+<td>Node.js</td>
+<td>22 以上（Chrome の側が組み込みの WebSocket を使う）</td>
+<td><code>node --version</code></td>
+</tr>
+<tr>
+<td>Google Chrome</td>
+<td>安定版。<code>C:\Program Files</code>・<code>C:\Program Files (x86)</code>・ユーザー単位（<code>%LOCALAPPDATA%\Google\Chrome\Application</code>）の順に探す。別の場所なら環境変数 <code>CHROME_BIN</code></td>
+<td><code>chrome://version</code></td>
+</tr>
+<tr>
+<td>ディスク</td>
+<td>空き 5 GB 程度（Gradle の取得とビルド）</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ネットワーク</td>
+<td>初回の Gradle の取得だけ</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p>リポジトリは <code>dev</code> の枝を取得する（<code>git clone</code> の後に <code>git checkout dev</code>。既に取得済みなら <code>git pull</code>）。</p>
+<h2 id="section-2">2. 測る前の準備（値の揺れを減らす）</h2>
+<ul>
+<li><strong>AC 電源につなぐ</strong>（ノート PC）。電源プランは既定のまま（「バランス」など。変えたら記録に残るので、そのままでよい）。</li>
+<li>外付けのモニターは外し、内蔵の画面 1 枚にする（GPU の値が変わる）。画面の拡大率は既定のまま。</li>
+<li>他のアプリ（ブラウザー・チャット・クラウド同期・ゲームのランチャー）を閉じる。</li>
+<li>Windows Update を一時停止する（設定 → Windows Update → 更新の一時停止）。ウイルス対策の定期スキャンが走っていないこと。</li>
+<li>計測中は <strong>PC を触らない</strong>（マウスも動かさない）。Chrome の窓が開いては閉じるが正常。</li>
+</ul>
+<h2 id="section-3">3. 動作の確認（約 5 分。初回はビルドで +数分）</h2>
+<p>PowerShell をリポジトリの直下で開き、次を走らせる。</p>
+<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File scripts\lowend-measure.ps1 -Smoke
+</code></pre>
+<p><code>showcase/hover/gl</code> と <code>showcase/hover/cpu</code> の 2 場面だけを測る。最後に <code>Send this file back: …\build\lowend-&lt;日時&gt;.zip</code> と出れば成功。</p>
+<ul>
+<li><code>NG: …</code> と出たら、その行の前提（Java・Node・Git Bash・Chrome）を入れ直す。</li>
+<li>初回は Gradle の取得とビルドで数分余計にかかる。</li>
+</ul>
+<h2 id="section-4">4. 本番の計測</h2>
+<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File scripts\lowend-measure.ps1
+</code></pre>
+<ul>
+<li>
+<p>所要時間の目安: 開発機（Core i9-12900K・71 場面）で <strong>約 48 分</strong>（表示の照合 4 分＋交互の計測 1 回 15 分 × 3）。低性能 PC ではその 1.5〜3 倍（1〜2.5 時間）を見込む（2026-12-18 の Surface Pro 8〔i7-1185G7・Iris Xe〕は 72 分）。途中で止めずに待つ。</p>
+</li>
+<li>
+<p>進み具合は出力のディレクトリの <code>progress.txt</code> に追記される（<code>pair check done</code>＝表示の照合の終わり、<code>pair rep N done</code>＝N 回目の終わり、<code>all done</code>＝全部の終わり）。</p>
+</li>
+<li>
+<p>時間が足りないときは、GPU 描画だけに絞れる（CPU 描画の写しを省く。40 場面で所要は 6 割ほど）:</p>
+<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File scripts\lowend-measure.ps1 -GpuOnly
+</code></pre>
+</li>
+</ul>
+<p>その他の引数:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">引数</th>
+<th scope="col">意味</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-Out &lt;dir&gt;</code></td>
+<td>出力のディレクトリ（既定 <code>build\lowend-&lt;日時&gt;</code>）</td>
+</tr>
+<tr>
+<td><code>-Reps &lt;n&gt;</code></td>
+<td>交互の回数（既定 3。減らすと比の中央値が揺れる）</td>
+</tr>
+<tr>
+<td><code>-Scenarios &quot;&lt;場面 …&gt;&quot;</code></td>
+<td>場面を空白区切りで絞る（一覧は <code>CompareRunMain list</code>）</td>
+</tr>
+<tr>
+<td><code>-Audit</code></td>
+<td>続けて <code>CompareRunMain audit</code>（Grid・兄弟セレクタ・GPU 作業層・差分描画・静止の負荷）も回す</td>
+</tr>
+<tr>
+<td><code>-Bash &lt;path&gt;</code></td>
+<td>Git Bash の場所</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="section-5">5. 持ち帰るもの</h2>
+<p>最後に表示される <strong><code>build\lowend-&lt;日時&gt;.zip</code></strong> を 1 つ持ち帰る（数 MB）。中身:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ファイル</th>
+<th scope="col">中身</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>env.txt</code> / <code>env.json</code></td>
+<td>機械の記録</td>
+</tr>
+<tr>
+<td><code>pair.md</code></td>
+<td>場面ごとの Chrome 比（全スレッドの CPU 時間・壁時計・確保）と表示の照合の表</td>
+</tr>
+<tr>
+<td><code>pair.jsonl</code></td>
+<td>全ての試行と照合の生の記録（後で集計し直せる）</td>
+</tr>
+<tr>
+<td><code>pair-png/</code></td>
+<td>照合に使った代表のフレームの画面写し（両側）</td>
+</tr>
+<tr>
+<td><code>progress.txt</code> / <code>lowend.log</code> / <code>pair-err.log</code></td>
+<td>進み具合とエラーの記録</td>
+</tr>
+</tbody>
+</table></div>
+<p>zip には個人の情報は入らない（機械の型番・OS の版・ドライバの版・リポジトリの版だけ）。</p>
+<h2 id="section-6">6. 困ったとき</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">症状</th>
+<th scope="col">対処</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>スクリプトの実行が無効</code> と出る</td>
+<td><code>-ExecutionPolicy Bypass</code> を付けて走らせる（上のとおり）</td>
+</tr>
+<tr>
+<td><code>gradlew :core:profileClasspath failed</code></td>
+<td>ネットワークにつないで再実行。JDK が 21 以上か確かめる</td>
+</tr>
+<tr>
+<td><code>pair.md was not written</code></td>
+<td><code>pair-err.log</code> を見る。Chrome が起動しないなら <code>CHROME_BIN</code> に chrome.exe のパスを入れる</td>
+</tr>
+<tr>
+<td>途中で止まった・止めた</td>
+<td>同じ <code>-Out</code> を付けて再実行すると、クラスパスの写しを使い回して最初から測り直す（途中から再開はしない）</td>
+</tr>
+<tr>
+<td><code>WARNING: not on AC power</code></td>
+<td>充電器をつないで測り直す（値は残るが、記録に「電池」と残る）</td>
+</tr>
+<tr>
+<td>表示の照合の表で「違う」になった場面</td>
+<td>そのまま持ち帰る（その場面は比べない。原因を開発側で調べる）</td>
+</tr>
+</tbody>
+</table></div>
+</article>
+</main>
+<footer><a href="#top">↑ 先頭に戻る</a></footer>
+</body>
+</html>

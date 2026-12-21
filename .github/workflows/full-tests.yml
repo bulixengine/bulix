@@ -4,6 +4,9 @@ name: full-tests
 # 手動（Actions → full-tests → Run workflow）と、毎日 1 回（UTC 18:00 = 日本時間 3:00）。
 # GPU が無い環境なので GL / Vulkan のテストは中断（skip）になる。実時間で合否を決めるテスト（@Tag("timing")）は共有ランナーでは揺れるので外す（開発機では流す）。書体などの環境差で落ちたテストは、失敗サマリーに出る。
 # 開発機での全件確認は scripts/ci-linux.ps1（WSL の Linux で同じ手順）と pre-push フックが担う。
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
     inputs:
@@ -16,21 +19,26 @@ on:
 
 jobs:
   tests:
+    if: >-
+      github.repository_id == '1418302315' && github.actor_id == '183931123' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
@@ -52,7 +60,7 @@ jobs:
 
       - name: Upload test report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: test-results
           path: |
@@ -68,10 +76,12 @@ jobs:
   # 明示する。書体を開発機の WSL（Ubuntu 24.04）と同じ 4 つの包みだけにするため容器で走らせ、指紋が記録と違えば比べずに落ちる。
   # 一覧の取り直しは Run workflow の wpt_update（成果物の platform-linux.txt を取り込む）か、WSL で bash scripts/wpt-nightly.sh -Pwpt.update。
   wpt:
+    if: >-
+      github.repository_id == '1418302315' && github.actor_id == '183931123' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 90
     container: ubuntu:24.04
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     env:
       WPT_DIR: ${{ github.workspace }}/.wpt-tree
 
@@ -83,15 +93,17 @@ jobs:
             fonts-dejavu-core fonts-dejavu-mono fonts-freefont-ttf fonts-ubuntu
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Cache the WPT tree
-        uses: actions/cache@v4
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: .wpt-tree
           key: wpt-${{ hashFiles('core/src/test/resources/wpt/tiers/denominator.tsv') }}
@@ -101,7 +113,7 @@ jobs:
 
       - name: Upload the WPT results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: wpt-tiers
           path: |
@@ -113,24 +125,28 @@ jobs:
   # 時間の推移（A1③）。時間は共有ランナーで ±10〜15% 揺れるので合否には使わない（合否は build.yml の costGate）。
   # JMH の結果（JSON）を毎晩の成果物に残し、後から推移を比べる。
   timing:
+    if: >-
+      github.repository_id == '1418302315' && github.actor_id == '183931123' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
 
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - run: chmod +x ./gradlew
 
       - name: JMH (pipeline stages, 5 forks)
         run: ./gradlew :core:jmh -Pjmh.args="PipelineBench -p doc=showcase -f 5 -wi 3 -i 5 -rf json -rff core/build/jmh-nightly.json" --stacktrace
 
       - name: Upload timing
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: jmh-nightly
           path: core/build/jmh-nightly.json
