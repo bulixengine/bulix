@@ -729,6 +729,12 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 
 **完了条件**　テスト・開発用コードの内部参照をそれぞれ 0 にする。相手のソースパス、`sourceSets`、テスト出力、未配布の試験補助に直接依存しない。エンジンのチェックアウトが見えない作業ディレクトリで MOD のテストと開発用サンプルを組めるようにし、7H で候補の版に固定して再実行する。
 
+**7T 実装・自動試験（2026-12-21。Antigravity が実施）**　別の作業木 `D:\Dev\Personal\efl-7t`（枝 `m6f-7t`、起点 `963ddb05`）で、Antigravity CLI（`agy`、モデル `gemini-pro-orchestrator-neon`、`--mode auto`）が依頼書に沿って行い、5 コミットを作った。依頼の範囲の外（MOD 本体・`core/src/main`・計画書・7G-2 で触るキャンバスの試験）は触らなかった。7G-2・7G-3 の後に枝を載せ替えて dev へ早送りで取り込み（`67ad622e`・`34e55d4e`・`e8f51bd2`・`123cc474`・`605248b2`）、取り込みの後片付けを 1 コミットで行った。経緯は [記録 12](archive/12_plan_implementation_notes.md#m6f-7t)。
+- **やったこと**　①`core/demo` の見本（ブロックの見本）を MOD の `devTest` へ移し、`sourceSets.demo` への依存と処理を外した。②MOD にあった純エンジンの試験（`EngineScrollClipRotationTest`・`StateStyleTest` の 15 件・UI イベントの WPT・`TemplateElementTest` ほか）を core へ移した。③MOD の試験の補助（台帳の読み・パッケージの図・static の走査・文書のリンク・クラスファイルの参照）と資料を MOD 側に持ち、MOD の試験を公開 API で書き直した。④テスト・開発用コードの内部参照の台帳 `mod-test-internal-imports.txt` と番人（ソースとクラスファイルの両方を見る）、配布 JAR への見本の混入の検査を足した。MOD のパッケージ循環の番人が空の図を見ていた穴も直した（既存の循環 2 組を一覧にした）。
+- **取り込みの後片付け**　7G-2・7G-3 の後に残った `MinecraftHostSurfaceTest` の 2 件（場面の空の枠・ホバーの見た目）をセッションのビューの画素で書き直し、`McTestContext` と `testImplementation testFixtures(project(':core'))` を消した。台帳の 3 行（キャンバスと面の試験）を外し、`OsVideoDecoderTest` を 2 → 1 型・7G-4 待ちに直した。7G-3 で `client.media` がパッケージ循環から抜けたので一覧を縮めた。
+- **検証（取り込んだ後に再実行）**　core 5,049 件（既知の揺らぎ以外 0 失敗）・MOD 423 件・GameTest 6・`:mod:jar :mod:verifyModJarServices` 緑。番人の数: テスト 3 ファイル・devTest 0、本番 12 型・9 ファイル。報告の数（MOD 423・GameTest 6）は再実行と一致した。
+- **残り**　テストの 3 ファイルは MOD 本体の口が内部の型（`UnsupportedVideoException`・`SafeHttpClient`）を受けるため 7G-4 で外す。エンジンのチェックアウトが見えない作業ディレクトリでの実行は 7H の候補で確かめる。
+
 <a id="m6f-7l"></a>
 
 ### M6f-7L　Bulix の fastutil 依存をなくす

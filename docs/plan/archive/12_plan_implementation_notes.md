@@ -1031,6 +1031,15 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **MOD**　`OsVideoDecoder` を公開の `VideoDecoder` にしてエンジンへ渡す（外部メディアを許さない間は開かない。YouTube は yt-dlp。OS のデコーダの内部の流れを公開の流れへ写す包みは、OS のデコーダの公開の作り手を足す 7G-4 で消す）。`McAudioOutput` は OpenAL の出口で、セッションが最後に描かれた場所 `AudioPlace`（描き手が描くたびに写す）に合わせて 2D か、結んだスピーカー（`ScreenSpeakers`）か画面の位置で鳴らし、届く距離で弱める。yt-dlp の古い答えは解くときに忘れる（以前は毎ティック）。
 - **検証**　core: `VideoAudioContractTest`（6。公開 API だけ。`WebContractTestsUsePublicApiTest` の対象に足した。画像を引かない面の映像と音の出口・消音と一時停止・文書の交換で流れを止めて出口を閉じる・`videos` の無い面は開かない・出口が無くても読み捨てる・遠くの GIF）。消音を無視する変異・ビューの出口を渡さない変異・到着の数の初めの値の変異で落ちることを確かめた。MOD: `McVideoTest`（4）。ゲームの中は未実行（7H）。
 
+<a id="m6f-7t"></a>
+
+#### M6f-7T　MOD のテストと開発環境を独立させる（2026-12-21。Antigravity が実施し取り込んだ）
+
+- **進め方**　7G-2 と並行して、別の作業木 `D:\Dev\Personal\efl-7t`（枝 `m6f-7t`、起点 `963ddb05`）で Antigravity CLI（`agy --mode auto --model gemini-pro-orchestrator-neon`）に依頼書（範囲・触らないファイル〈MOD 本体・`core/src/main`・計画書・キャンバスの試験〉・利用者の名義でのコミット・push と dev へのコミットの禁止・Gradle の daemon を止めない）を渡した。Antigravity は 5 コミットと報告を残した。報告の数（MOD 423・GameTest 6・core 5,036〈起点の時点〉）は取り込んだ後の再実行で確かめた。
+- **作業の中身**　見本を MOD の `devTest` へ（`sourceSets.demo` を外す）、純エンジンの試験を core へ、MOD の試験の補助と資料を MOD 側へ、MOD の試験を公開 API で書き直し、テスト・開発用コードの内部参照の台帳と番人・配布 JAR への見本の混入の検査を足した。MOD のパッケージ循環の番人が core の図の作り（`io.github.bulixengine.` だけを見る）で空の図を見ていた穴を直し、既存の循環 2 組を一覧にした。
+- **取り込み**　7G-2（`efbd7ca3`）・7G-3（`4a5637ec`）の後に枝を載せ替え（衝突なし。回帰カタログと `ModHealthRatchetTest` は自動で合わさった）、dev へ早送りした（`67ad622e`〜`605248b2`）。後片付け: `MinecraftHostSurfaceTest` の 2 件を公開の画素で書き直し、`McTestContext`・`testFixtures` の依存・台帳の 3 行を消した。`SystemFonts` の行の試験の列は、7G-2 で `McFonts` が `SystemFonts` を使わなくなり `LinuxDesktopHtmlTest` の `McFonts` の呼び出しでは名指せなくなったので、使う型 `EnderFrameClientInit` を呼ぶ `HeadlessClientStateSyncTest` に直した。
+- **残り**　`OsVideoDecoderTest`（1 型）・`YtDlpProvisionerTest`（2）・`YtDlpResolverTest`（1）は MOD 本体の口が内部の型を受けるため 7G-4 で外す。
+
 <a id="m6f-7l"></a>
 
 #### M6f-7L　Bulix の fastutil 依存をなくす（2026-12-21 完了）
