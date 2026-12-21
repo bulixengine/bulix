@@ -31,6 +31,7 @@ class VideoAudioContractTest {
     /** 4×4 の赤を何度でも届け、音を 4,096 バイトずつ返す流れ。 */
     static final class Stream implements VideoStream {
         final AtomicInteger audioReads = new AtomicInteger();
+        final AtomicInteger framesRead = new AtomicInteger();
         final AtomicBoolean closed = new AtomicBoolean();
         final List<Boolean> paused = new CopyOnWriteArrayList<>();
 
@@ -42,6 +43,7 @@ class VideoAudioContractTest {
 
         @Override
         public boolean readFrame(int[] argb) {
+            framesRead.incrementAndGet();
             java.util.Arrays.fill(argb, RED);
             return true;
         }
@@ -328,6 +330,27 @@ class VideoAudioContractTest {
             v.post(w -> ((HTMLMediaElement) w.getDocument().getElementById("v")).pause()).join();
             until(v, t, () -> out.calls.contains("pause true"), "画面の外の動画にも一時停止が届く");
             assertFalse(out.calls.contains("flush"), "溜まった音を捨てない: " + out.calls);
+        }
+    }
+
+    /** 面を描かないホスト（背を向けた世界の画面）が音だけを進める口（M6f-7H-7）。 */
+    @Test
+    void theSoundGoesOnWithoutDrawingAndStopsWhenTheVideoLeavesTheDocument() {
+        Decoder dec = new Decoder();
+        Output out = new Output();
+        long[] t = {0};
+        try (BulixEngine engine = BulixEngine.builder().videoDecoder(dec).build();
+             View v = engine.createView().html(page("")).size(60, 60).videos(true).audio(() -> out).build()) {
+            until(v, t, () -> out.written.get() > 0, "出口への音");
+            int written = out.written.get(), drawn = dec.stream.framesRead.get();
+            for (int i = 0; i < 10; i++) v.stepMedia();
+            assertTrue(out.written.get() > written, "描かなくても音が進む");
+            assertEquals(drawn, dec.stream.framesRead.get(), "絵は読まない");
+
+            v.load("<html><body><p>no video</p></body></html>");
+            v.stepLogic(t[0] += 16);
+            v.stepMedia();
+            assertTrue(out.closed && dec.stream.closed.get(), "文書から外れた動画は、描かなくても止める");
         }
     }
 }

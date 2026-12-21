@@ -9,6 +9,7 @@ import java.io.InputStream;
  * HTTP の範囲取得で読む入力（計画書 §3.8 M6i ②）。取得は {@link SafeHttpClient#streamRange}（許可の判定・公開のアドレスだけ・
  * リダイレクトの先を覚える）に任せ、ここは応答の読み方だけを持つ: 206 は {@code Content-Range} の位置と全体の長さを確かめて読む。
  * 200（範囲を無視するサーバー）は先頭から読み飛ばして読む。416 は終わり。塊の大きさは {@link MediaReader} が決める（1 回の読みが 1 回の要求）。
+ * 読みは何本のスレッドから重ねてもよい（{@link ReadAheadSource}）。
  */
 public final class HttpByteSource implements ByteSource {
 
@@ -21,8 +22,8 @@ public final class HttpByteSource implements ByteSource {
     private final String url;
     private final RangeStreamer streamer;
     private final long maxBytes;
-    private long length = UNKNOWN;
-    private boolean rangesIgnored;
+    private volatile long length = UNKNOWN;
+    private volatile boolean rangesIgnored;
 
     public HttpByteSource(String url, RangeStreamer streamer) {
         this(url, streamer, Long.MAX_VALUE);
