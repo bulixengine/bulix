@@ -1,10 +1,10 @@
 package io.github.bulixengine.desktop;
 
+import io.github.bulixengine.platform.media.AudioOutput;
 import io.github.bulixengine.platform.media.VideoDecoder;
 import io.github.bulixengine.common.TestItem;
 import io.github.bulixengine.common.VideoDecoderBridge;
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.media.AudioSink;
 import io.github.bulixengine.core.media.MediaControls;
 import io.github.bulixengine.core.media.os.MediaSamples;
 import io.github.bulixengine.core.media.os.OsDecoderContract;
@@ -31,14 +31,14 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /**
  * 単体アプリの動画の再生を通しで確かめる（計画書 §3.8 M6i。決定 CF）: クラスパスのデスクトップのモジュールが復号の口として見つかり、
  * 開いた HTML のディレクトリの下のローカルの {@code <video>} が、Java の分離器 → FFM で呼ぶ OS のデコーダ → 窓の画像
- * （{@link ImageProvider.Web}）→ 音の出口（{@link AudioSink}）と流れて、全てのフレームと時刻 0 からの音が届く。ページの一時停止と
+ * （{@link ImageProvider.Web}）→ 公開の音の出口（{@link AudioOutput}）と流れて、全てのフレームと時刻 0 からの音が届く。ページの一時停止と
  * 位置の移動が音の出口の停止と捨てに写る。時計は手で進める（{@link Clock.Manual}）。
  */
 class DesktopVideoPlaybackTest {
     private static final long FRAME = 1_000_000_000L / 15; // 見本は 15 fps・30 枚・2 秒
 
     /** 書かれた音を全て覚える出口。 */
-    static final class CapturingSink implements AudioSink {
+    static final class CapturingSink implements AudioOutput {
         final ByteArrayOutputStream pcm = new ByteArrayOutputStream();
         int rate, channels, flushes, pauses, resumes;
         boolean closed;
