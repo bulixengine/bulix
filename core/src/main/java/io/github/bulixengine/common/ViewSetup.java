@@ -3,6 +3,8 @@ package io.github.bulixengine.common;
 import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.HostGpu;
 import io.github.bulixengine.extension.ImageSource;
+import io.github.bulixengine.extension.EncodedImage;
+import io.github.bulixengine.extension.HostImage;
 import io.github.bulixengine.extension.SurfaceImage;
 import io.github.bulixengine.platform.media.VideoDecoder;
 import io.github.bulixengine.core.HostServices;
@@ -86,8 +88,12 @@ final class ViewSetup {
         if (view == null && extensions.images().isEmpty()) return base;
         return new OverrideImages(base, path -> {
             ImageSource scheme = extensions.imageFor(path);
-            SurfaceImage img = scheme != null ? scheme.load(path) : view != null ? view.load(path) : null;
-            return img == null ? null : new OverrideImages.Raw(img.width(), img.height(), img.argb(), img.cssWidth(), img.cssHeight());
+            HostImage img = scheme != null ? scheme.load(path) : view != null ? view.load(path) : null;
+            return switch (img) {
+                case null -> null;
+                case SurfaceImage raw -> new OverrideImages.Raw(raw.width(), raw.height(), raw.argb(), raw.cssWidth(), raw.cssHeight());
+                case EncodedImage e -> new OverrideImages.Encoded(e.data()); // エンジンが復号する（M6f-7G）
+            };
         });
     }
 

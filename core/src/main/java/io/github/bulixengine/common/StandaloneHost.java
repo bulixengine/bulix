@@ -363,6 +363,18 @@ public final class StandaloneHost implements AutoCloseable {
         });
     }
 
+    /**
+     * ホストの画像の出所の答えが変わった（公開の {@code invalidate().images()}。非同期の取得が届いた。M6f-7G）: 画像を引く要素の固有の大きさを
+     * 引き直して組み直し（{@link EngineView#imagesArrived}。文字は測り直さない）、描き直す。
+     */
+    void hostImagesChanged() {
+        redraws.incrementAndGet();
+        loop.post(() -> {
+            ui.imagesArrived();
+            redraw = true;
+        });
+    }
+
     /** 確定したフレームを組み直さずに描き直す（描画の側だけ。外のテクスチャの中身が変わった。公開の {@code invalidate().paint}。M6f-4B）。 */
     void repaint() {
         redraws.incrementAndGet();

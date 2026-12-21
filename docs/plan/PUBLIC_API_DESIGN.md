@@ -2,7 +2,7 @@
 
 2026-12-19 作成・2026-12-21 改訂　[本編の決定 DQ](ENGINE_REARCHITECTURE_PLAN.md#m6f) の実装契約。以下の型とコードは実装後の目標。進捗は [本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#roadmap)、公開条件は [§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga) だけで管理する。
 
-[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3)（[3D](#m6f-3d)・[3E](#m6f-3e)・[3F](#m6f-3f)・[3G](#m6f-3g)・[3H](#m6f-3h)） ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7)（[7A](#m6f-7a)・[7B](#m6f-7b)・[7C](#m6f-7c)・[7D](#m6f-7d)・[7E](#m6f-7e)・[7F](#m6f-7f)・[7G](#m6f-7g)・[7T](#m6f-7t)・[7H](#m6f-7h)） ｜ [8 互換性](#m6f-8)
+[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3)（[3D](#m6f-3d)・[3E](#m6f-3e)・[3F](#m6f-3f)・[3G](#m6f-3g)・[3H](#m6f-3h)） ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7)（[7A](#m6f-7a)・[7B](#m6f-7b)・[7C](#m6f-7c)・[7D](#m6f-7d)・[7E](#m6f-7e)・[7F](#m6f-7f)・[7G](#m6f-7g)・[7T](#m6f-7t)・[7L](#m6f-7l)・[7W](#m6f-7w)・[7H](#m6f-7h)） ｜ [8 互換性](#m6f-8)
 
 **利用例**　同じエンジン上で、通常の HTML と、ホストの独自要素を含む文書を開く。下例は呼び手が論理処理と描画を駆動する方式。時刻は両面で同じ単調時計のミリ秒を渡す。
 
@@ -515,7 +515,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 
 [7A](#m6f-7a) で公式モジュールを移し、[7B](#m6f-7b) で画面に必要な公開契約を固める。MOD は [7C](#m6f-7c) の画面、[7D](#m6f-7d) の束縛と操作、[7E](#m6f-7e) の文書、[7F](#m6f-7f) の書体と Minecraft 描画、[7G](#m6f-7g) の画像・動画などの順に移す。
 
-[7T](#m6f-7t) はテストと開発環境を独立させる並行工程。7G・7T の両方を終えてから、[7H](#m6f-7h) で明示の JPMS と配布候補を検証する。実機確認は移行中から進め、候補での確認結果を [本編の進捗表](ENGINE_REARCHITECTURE_PLAN.md#mod-progress) に反映する。
+7G と並行して [7T](#m6f-7t) で MOD のテストと開発環境を独立させ、[7L](#m6f-7l) で Bulix から fastutil を外し、[7W](#m6f-7w) で対話型アプリの起動を公開 API に移す。4 段を終えてから、[7H](#m6f-7h) で明示の JPMS と配布候補を検証する。実機確認は移行中から進め、候補での確認結果を [本編の進捗表](ENGINE_REARCHITECTURE_PLAN.md#mod-progress) に反映する。
 
 | 利用者・現行の参照例 | 移行先と試験 |
 | --- | --- |
@@ -670,6 +670,20 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 
 **完了条件**　MOD 本番の全分類で内部参照 0。`mod-internal-imports.txt` の許可行を空にし、`ModHealthRatchetTest` は残す。クラスファイルの依存とソース中の完全修飾名も検査する。ゲーム内では画像・キャンバス・動画のある画面を開き直し、表示・操作・終了を確かめる。
 
+**7G-1 で決めた形**
+
+| 面 | 決めた形 |
+| --- | --- |
+| 画像の口の答え | `ImageSource#load` は sealed の `extension.HostImage` を返す: 復号した画素の `SurfaceImage` か、ファイルの中身の `EncodedImage`（PNG・JPEG・GIF の最初の 1 枚・EXIF の向き・SVG。上限 20 MiB）。復号と SVG のラスタライズはエンジンが行う。SVG は URL の道が `.svg` で終わる名前だけで、描く箱の大きさでラスタライズし、固有の大きさは文書の `width`・`height`・`viewBox`。同じ配列は 1 度だけ復号する。`View.Builder#images` と `ctx.resources().register(scheme, …)` が同じ形を受ける |
+| 遅れて届く画像 | 取得中は `null` を返し、届いたらホストが `view.invalidate().images()` を呼ぶ（どのスレッドからでも。閉じたビューでは何もしない）。ビューは `<img>`・ポスターつきの `<video>`・背景・マスクの画像の要素だけ固有の大きさを求め直し、組み直して描き直す（書体の変化の `fonts()` と違い、文字は測り直さない） |
+| 消した global の口 | `HostServices` の `intrinsicSizeResolver`・`svgSource`・`svgResourceReader`・`svgHttpSource` と `with*`、`PaintServices` の `intrinsicSize`・`svg`、`core.raster.svg.SvgSources`、`LayoutMetrics.DeviceViewport` を消した。画像の固有の大きさと SVG はビューの画像の口からだけ引く |
+| MOD | ビューごとの `McImages`（`ClientViews` が資源パックの読み手を渡す）: 資源パックの SVG は `EncodedImage`、ラスタは `NativeImage` で復号した `SurfaceImage`。`http(s)` は `WebImages` が MOD の通信の規則で 1 度だけ取り、失敗も覚え、届いたら待っていた開いているビューだけに `invalidate().images()`。遠くの GIF は動画の再生（7G-3）。`fluid:`・`effect:` は `McContent` の画像のスキーム（流体は 16 CSS px の 1 枚で、敷き詰めは CSS の `background-repeat`。試験の頁を書き換えた）。動画の固有の大きさは `WebVideos#videoSize`（橋の `intrinsicSize`。7G-3 で移す）。`WebViewport` は DPR と CSS の寸法を自分で求める。資源パックを読み直したら `ClientViews#resourcesReloaded` が開いている全てのビューの口の覚えを捨てて `invalidate().images()`、効果・流体はスプライトの個体を印に覚え直す。`ClientImageRegistry` と起動の global の SVG・固有サイズの登録を消した |
+
+**7G-1 実装・自動試験（2026-12-21）**　MOD の台帳 32 → 27 行・18 → 16 ファイル（`core.EngineContext`・`core.layout.model.IntrinsicSizeResolver`・`LayoutMetrics`・`core.raster.svg.SvgImage`・`SvgSources` を外した）。公開 API に `HostImage`・`EncodedImage`・`Invalidation#images` を足し、`ImageSource#load` の戻りを `HostImage` にした（破壊的変更）。経緯は [記録 12](archive/12_plan_implementation_notes.md#m6f-7g)。
+- **直した穴**　①画像の固有の大きさと SVG の取得元が global の文脈にあり、全てのビューが同じ名前を同じ資源に解き、画像が届くたびに全てのセッションを書体の変化として全面組み直した。②MOD の HTTP の画像が失敗すると何も覚えず、描くたびに取り直した。回帰カタログに 2 行。
+- **試験**　core: `HostImageSourceTest`（6。2 ビューで同じ名前を別の画像に・遅れて届く画像の採寸と描画・ラスタと SVG の復号・拡張のスキームのファイルの中身・再読込と閉じた後の遅い答え・空の中身）、`EngineContextHostSeamsTest#imageSourcesAreNotInTheContext`。MOD: `McImagesTest`（5。ビューごとの資源の読み手・資源パックの読み直し・手元の HTTP の口で取得は 1 度・閉じたビューに届かない・失敗を取り直さない）、`WebViewportDprTest`、`VideoSizePublishThreadTest`。`invalidate().images()` を何もしない変異で core と MOD の到着の試験が、読み直しで覚えを捨てない変異で読み直しの試験が落ちることを確かめた。MOD の static の上限を 118 → 115 に下げた。全件の `:core:test` 4,963 件・`:mod:test` 465 件・`:mod:runGameTestServer` 6/6・`:core:costGate`・`:core:memoryAndLatencyGate` は緑。
+- **ゲームの中**　未実行（資源パックの PNG・SVG、`http(s)` の画像の到着、流体・効果のアイコン、流体の敷き詰め）。[7H](#m6f-7h) の候補で確認する。
+
 <a id="m6f-7t"></a>
 
 ### M6f-7T　MOD のテストと開発環境を独立させる
@@ -684,15 +698,59 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 
 **完了条件**　テスト・開発用コードの内部参照をそれぞれ 0 にする。相手のソースパス、`sourceSets`、テスト出力、未配布の試験補助に直接依存しない。エンジンのチェックアウトが見えない作業ディレクトリで MOD のテストと開発用サンプルを組めるようにし、7H で候補の版に固定して再実行する。
 
+<a id="m6f-7l"></a>
+
+### M6f-7L　Bulix の fastutil 依存をなくす
+
+`:core` の本番 4 ファイルが使う整数のマップとリストを用途ごとに置き換える。現在は `MotionTable.EMPTY` の初期化にも fastutil が要るため、JAR を外すだけでは通常の画面も開けない。公開署名に fastutil の型はない。Minecraft が持つ依存を使わず、Java 21 の Bulix 単独で検証する。
+
+| 対象 | 置換案と選択の基準 | 回帰を防ぐ試験 |
+| --- | --- | --- |
+| `MotionTable`・`StyleAnimator` | 確定した表の単一キーの検索は既存の整列済み `channelKeys` を `Arrays.binarySearch` で引き、同じ位置の `channelValues` を返す。全件走査は配列のまま。変更中・開始待ちの表はまず `HashMap<Integer, …>` で測る。確定時に一度だけ整列し、変更中の検索で毎回並べ直さない。検索回数やボクシングの費用が大きければ、補間専用の `int[]` と値配列によるハッシュ表と比較する | `MotionTableTest`・`MotionParityTest`・`StyleAnimatorTest`。空・大量・疑似要素の疎な鍵、遷移の差し替え・停止・削除、開始待ちの処理順を確認。確定後に下書きを変えても以前の表と画素は変わらない |
+| `ColorGlyphs.colorBitmapCache` | `HashMap<Long, ColorBitmap>` に替え、字形番号とサイズのビット列を組にした鍵、既存のロック、`NO_BITMAP`、4,096 件を超えたときの破棄条件、前景色別のキャッシュを維持。反復検索の確保量が増える場合は `long[]` と値配列を使う案も測る | `ColorEmojiTest`・`ColrV1EmojiTest`・`BitmapEmojiTest`。同じ字形で寸法・前景色を変え、未収録、繰り返し参照、破棄後の再生成と並行アクセスを確認 |
+| `SoftwareScene3DRasterizer` | タイルごとに三角形番号を `int[]` に保持する。最初の追加時に確保し、満杯なら容量を倍にする。操作は末尾追加と順次読み取りに限定。配列の確保が重い場合は、1 回目の走査でタイルごとの件数と開始位置を求め、2 回目で 1 本の `int[]` に順に詰める案と比較する | `SoftwareScene3DRasterizerTest`・`Scene3DSoftwareParityTest`。空のタイル、境界をまたぐ三角形、大量の重なり、不透明・半透明の描画順と画素を確認 |
+
+1. 置換前に上の試験と、補間の開始・定常・終了、字形の初回と再利用、3D の疎な場面と密な場面の負荷を固定する。件数を増やし、[本編 §4.1](ENGINE_REARCHITECTURE_PLAN.md#checks) に従い同一環境の交互 A/B で時間と確保量を比較する。検索の計算量と保持量を分けて記録し、必要な箇所だけ代替案を採る。
+2. 4 ファイルの置換と同じ段で `core/build.gradle` の `api 'it.unimi.dsi:fastutil:8.5.12'` を削除する。クリーンビルド後、ソース、JAR のクラス参照（`jdeps`）、POM・Gradle Module Metadata、外部利用例のコンパイル時・実行時の依存グラフを検査する。MOD のクラスパスからの混入を避ける。
+
+**完了条件**　Bulix の配布物から fastutil への参照・依存が 0。公開 API を変えずに上記の試験、`:core:test`、`:core:costGate`、`:core:memoryAndLatencyGate` が既存の基準で通る。単独の `bulix-core` で DOM・Signals・クリック・再描画を確認し、[本編 §4.4](ENGINE_REARCHITECTURE_PLAN.md#structure-kpi) に依存込みの JAR 容量と性能の差を別々に記録する。
+
+<a id="m6f-7w"></a>
+
+### M6f-7W　公開 API で対話型デスクトップアプリを起動する
+
+`View.Builder.openWindow()` は現在、HTML と寸法だけを `EnginePlatform` に渡す。Java の初期化処理を渡せる `common.StandaloneViewer` は内部型の `StandaloneHost` を受け取る。公開の `View` を使い、窓を開くコードからリスナーや Java UI を登録できるようにする。
+
+```java
+BulixEngine.html("<button id='power'>OFF</button>")
+    .size(400, 300)
+    .openWindow(view -> {
+        var document = view.window().getDocument();
+        var button = document.querySelector("#power");
+        button.addEventListener("click", event -> {
+            boolean on = button.getClassList().toggle("active");
+            button.setTextContent(on ? "ON" : "OFF");
+        });
+    });
+```
+
+- **入口と実行順**　`View.Builder` に `public void openWindow(Consumer<? super View> setup)` を追加する。引数なしの `openWindow()` は空の初期化処理で同じ経路を使う。いずれも窓を閉じるまで呼び出し元に戻らない。最初の文書の構築後、初回表示と入力の配送より前に、論理スレッドで実際に表示するビューに対し 1 回だけ `setup` を呼ぶ。最初の表示に変更を反映し、リサイズ・再描画・`view.load` では再実行しない。文書交換時の再登録には `ViewLifecycleListener.onLoaded()` を使う。
+- **設定と所有権**　`build()` とビューの設定を共有し、書体・画像・翻訳・拡張・既存エンジンの指定を引き継ぐ。窓の DPR、描画先、時刻、スレッドについては窓側の既定と明示指定の優先順を定め、併用できない設定は起動前に理由を示して拒む。`WindowSystem` と既存の入力・描画ループを共有し、内部のビューを二重に作らない。コールバックに内部型を公開しない。
+- **終了と失敗**　通常終了、窓の作成失敗、初期化中の例外で、起動側が確保した窓・ビュー・購読・ワーカー・描画資源を解放する。専用エンジンは閉じ、呼び手から渡されたエンジンと他のビューは残す。初期化の失敗は呼び出し元へ伝え、初期化待ちで窓の処理が止まらないことを確かめる。
+
+**完了条件**　`FakeWindowSystem` で初期化で変更した要素の初回の画素、書体・画像・拡張の反映、クリックごとの更新、リサイズ、文書交換、例外、終了後の通知 0 と再起動を検証する。引数なしの起動と既存の CLI も確認する。公開署名・Javadoc・README・単体ビューアのガイドを更新し、上例と `BulixEngine.empty()` から Signals でカウンターを作る例を公開 API だけで組む。実際の窓で操作・終了を確認し、[7H](#m6f-7h) で配布候補に対して再実行する。
+
 <a id="m6f-7h"></a>
 
 ### M6f-7H　公開契約のレビューと分割前の配布検証
 
-**前提**　7G・7T を終え、公式 4 モジュールの本番と MOD の本番・テスト・開発用コードで内部参照が 0。分割前に次の手順を通す。候補の版とコミット、JDK、OS、描画環境、実行した試験と未実行の項目を [本編 §4](ENGINE_REARCHITECTURE_PLAN.md#gates) に記録する。
+**前提**　7G・7T・[7L](#m6f-7l)・[7W](#m6f-7w) を終え、公式 4 モジュールの本番と MOD の本番・テスト・開発用コードで内部参照が 0。分割前に次の手順を通す。候補の版とコミット、JDK、OS、描画環境、実行した試験と未実行の項目を [本編 §4](ENGINE_REARCHITECTURE_PLAN.md#gates) に記録する。
 
 1. **公開契約をレビューする。** `ApiSignatureTest` の差分を人が確認する。利用者が実装するインターフェースに抽象メソッドを足す場合の影響と、`HostTextRun` などの公開 `record` の要素追加・並べ替えがコンストラクタや値の意味に及ぼす影響を確認する。呼び出せるスレッド、資源の所有者・寿命、解放、失敗・例外時の動作を Javadoc と契約試験で照合する。`platform` の対応版と `inspect` の試験的な範囲を明示する。
 2. **5 成果物を明示の JPMS モジュールにする。** `host.EnginePlatform` と `inspect.InspectableView` を非公開の実装側へ移し、台帳の内部用 2 行を解消する。公開パッケージだけを export し、分割パッケージ 0 を保つ。GL のパッケージにある core の試験を `core-gl` へ移す。サービスの `uses`・`provides` とクラスパス用の登録を両方確かめる。
 3. **外部利用例を二通りで動かす。** ローカル Maven の POM と JAR だけから依存を解決し、通常のクラスパスと `module-info.java` を持つモジュールパスの両方で同じ例をコンパイル・実行する。`scripts/consumer-check` の内部の `GpuBackends` と `Class.forName` による `common.StandaloneViewer` の照会を、公開の `GpuBackendProvider`・`WindowSystem` の発見と動作確認へ移す。基本例・Java UI・自作拡張・分離駆動・画素出力を含める。Java 21 の組み合わせと Java 25 の装置モジュールを区別し、GPU の実行を省いた環境は別記する。
+   - [7L](#m6f-7l) の依存検査を同じ候補で再実行し、Bulix 単独の例が fastutil なしで動くことを確認する。
+   - [7W](#m6f-7w) の対話例を Java 21（LWJGL・GLFW）と Java 25（desktop・Win32）で確認する。窓なし CI の代替試験と実際の窓の起動・入力・終了の結果を分けて残す。
 4. **MOD を単独で組む。** 同じ候補を版指定し、エンジンへのプロジェクト依存、`includeBuild` による置換、ビルド出力の直接取得を切る。JAR の組み立てとサービス登録の検証も候補の JAR を入力にする。MOD の JAR 作成、全件試験、`runGameTestServer`、開発用サンプルを実行する。[7C〜7G の実機項目](ENGINE_REARCHITECTURE_PLAN.md#mod-progress) をクライアントで確認する。サーバー試験と実機の結果を別々に残す。
 5. **共通の回帰試験を通す。** 公開範囲・生成元・Web IDL 対応表、`:core:test`・`:mod:test`・`scripts/ci-linux.ps1 -Full` と [本編 §4.1](ENGINE_REARCHITECTURE_PLAN.md#checks) を確認する。拡張なしの WPT は合格一覧で後退 0。[3C](#m6f-3c) はエンジンのソースとテスト用クラスを外し、候補の JAR で同じ一覧を再実行する。配布用の枝・JAR・POM・利用者の実行時依存に GraalJS と WPT 実行環境を含めない。
 

@@ -23,4 +23,12 @@ public interface Invalidation {
      */
     @org.jetbrains.annotations.ApiStatus.AvailableSince("2.0")
     void fonts();
+
+    /**
+     * ホストの画像の出所（{@code View.Builder#images}・拡張のスキーム {@code ExtensionResources#register}）の答えが変わった（非同期の取得が
+     * 届いた・中身を差し替えた。M6f-7G）。次のフレームで、画像を引く要素（{@code <img>}・ポスターの {@code <video>}・背景とマスクの画像）の
+     * 固有の大きさを引き直して組み直し、描き直す。文字は測り直さない。どのスレッドから呼んでもよく、閉じたビューでは何もしない。
+     */
+    @org.jetbrains.annotations.ApiStatus.AvailableSince("2.0")
+    void images();
 }

@@ -357,10 +357,9 @@ public final class EngineView implements AutoCloseable {
         v3.imageLayerElements(n -> ledger.append(n, ChangeKind.REPLACED));
     }
 
-    /** 画像の固有の画素数: ホストの解決（{@code PaintServices#intrinsicSize}。MOD の画像の登録簿）が先、無ければこのビューの画像の読み方。 */
+    /** 画像の固有の画素数: このビューの画像の読み方（ホストの画像は公開の {@code View.Builder#images}・拡張のスキーム。M6f-7G）。 */
     private int[] imageSize(String src) {
-        int[] s = io.github.bulixengine.core.paint.PaintServices.intrinsicSize(src);
-        return s != null ? s : images.intrinsicSize(src);
+        return images.intrinsicSize(src);
     }
 
     /**
@@ -372,10 +371,9 @@ public final class EngineView implements AutoCloseable {
         return img == null ? null : img.pixmap();
     }
 
-    /** 画像としての SVG の文書: ホストの取得元（{@code PaintServices#svg}。MOD の資源）が先、無ければこのビューの画像の読み方（M9-3B ②）。 */
+    /** 画像としての SVG の文書: このビューの画像の読み方（M9-3B ②。ホストの SVG は公開の {@code EncodedImage}。M6f-7G）。 */
     private io.github.bulixengine.core.raster.svg.SvgImage svgImage(String src) {
-        var s = io.github.bulixengine.core.paint.PaintServices.svg(src);
-        return s != null ? s : images.svg(src);
+        return images.svg(src);
     }
 
     /**

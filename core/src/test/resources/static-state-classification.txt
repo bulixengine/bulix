@@ -69,8 +69,6 @@ core/paint/port/GpuCoverage.java#ACCEPTED | DIAGNOSTIC | GPU が受け取った�
 core/paint/port/GpuCoverage.java#DECLINED | DIAGNOSTIC | GPU が受け取らなかった図形の種類の数え（計測を入れたときだけ書く）
 core/paint/port/GpuCoverage.java#enabled | DIAGNOSTIC | 図形の種類の計測の入り切り（計測の道具だけが書く）
 core/raster/ImageDecoder.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
-core/raster/svg/SvgSources.java#CACHES | PURE_MEMO | SVG の読み手ごとの解析結果（弱参照の鍵・読み手ごとに removeEldestEntry で上限つき）
-core/raster/svg/SvgSources.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/dom/node/ElementRegistry.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/text/font/FontFaceRules.java#CLEAN_FAMILY_CACHE | PURE_MEMO | 書体の名前の正規化。1,024 件を超えたら空にする
 core/text/font/FontFaceRules.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ

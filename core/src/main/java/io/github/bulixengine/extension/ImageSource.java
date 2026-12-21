@@ -13,7 +13,11 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.AvailableSince("1.0")
 public interface ImageSource {
 
-    /** {@code src} 属性（または CSS の {@code url()}）の文字列から画像を引く。 */
+    /**
+     * {@code src} 属性（または CSS の {@code url()}）の文字列から画像を引く: 復号済みの画素（{@link SurfaceImage}）か、エンジンが復号する
+     * ファイルの中身（{@link EncodedImage}。M6f-7G）。まだ取り寄せていない（非同期の取得の途中）なら {@code null} を返し、届いたら
+     * {@code view.invalidate().images()} で知らせる（エンジンは画像を引く要素の固有の大きさを引き直して描き直す）。
+     */
     @Nullable
-    SurfaceImage load(String src);
+    HostImage load(String src);
 }

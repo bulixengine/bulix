@@ -48,33 +48,4 @@ public final class LayoutMetrics {
             default -> LayoutUnit.snap(face.normalLineHeight(font));
         };
     }
-
-    /**
-     * 画面の実ピクセルとデバイスピクセル比から決まる CSS のビューポート。
-     *
-     * ブラウザと同じく、ビューポートの大きさ（CSS px）は「実ピクセル ÷ デバイスピクセル比」。
-     * デバイスピクセル比は OS の拡大率 × ページのズームで、画面が大きいほど多くの CSS px が入る。
-     * 以前は 16:9 の画面なら常に 854×480 に固定し、それを画面いっぱいに引き伸ばしていたので、
-     * 大きな画面でも一度に表示できる量が増えず、1 CSS px が 2〜4 実ピクセルの粗い表示になっていた。
-     *
-     * @param devicePixelRatio 1 CSS px あたりの実ピクセル（{@code window.devicePixelRatio}、{@code @media (resolution)} の dppx）
-     */
-    public record DeviceViewport(int cssWidth, int cssHeight, float devicePixelRatio) {
-
-        /** デバイスピクセル比の下限。0 や負の値（取得の失敗）から守る。 */
-        public static final float MIN_DEVICE_PIXEL_RATIO = 0.25f;
-
-        public static DeviceViewport of(int framebufferWidth, int framebufferHeight, float devicePixelRatio) {
-            float dpr = Float.isFinite(devicePixelRatio) ? Math.max(MIN_DEVICE_PIXEL_RATIO, devicePixelRatio) : 1.0f;
-            int w = Math.max(1, Math.round(framebufferWidth / dpr));
-            int h = Math.max(1, Math.round(framebufferHeight / dpr));
-            return new DeviceViewport(w, h, dpr);
-        }
-
-        /** OS の拡大率とズーム（%）からデバイスピクセル比を求める。 */
-        public static float devicePixelRatio(float osContentScale, int zoomPercent) {
-            float os = Float.isFinite(osContentScale) && osContentScale > 0 ? osContentScale : 1.0f;
-            return Math.max(MIN_DEVICE_PIXEL_RATIO, os * Math.max(1, zoomPercent) / 100f);
-        }
-    }
 }
