@@ -68,7 +68,7 @@ fi
 
 echo "[mod-standalone] mod/ を $WORK/mod へ写す"
 mkdir -p "$WORK/mod"
-find "$WORK/mod" -mindepth 1 -maxdepth 1 ! -name build ! -name .gradle ! -name run -exec rm -rf {} +
+find "$WORK/mod" -mindepth 1 -maxdepth 1 ! -name build ! -name .gradle ! -name run ! -name .idea -exec rm -rf {} + # .idea: IntelliJ で開いた設定を残す
 (cd "$ROOT/mod" && tar cf - --exclude=./build --exclude=./.gradle --exclude=./run --exclude=./src/generated .) | (cd "$WORK/mod" && tar xf -)
 chmod +x "$WORK/mod/gradlew"
 
