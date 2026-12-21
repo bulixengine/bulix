@@ -2,7 +2,7 @@
 
 2026-12-19 作成・2026-12-22 改訂。公開 API の契約と試験方法を定める。実施順と進捗は[本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#mod-progress)、分割と公開の条件は[§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga)、候補ごとの結果は[§4.1](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)で管理する。
 
-[公開範囲](#m6f-1) ｜ [所有権](#m6f-2) ｜ [Web](#m6f-3) ｜ [描画と入力](#m6f-4) ｜ [拡張](#m6f-5) ｜ [Java UI](#m6f-6) ｜ [公式利用者](#m6f-7) ｜ **[分割前の検証 7H](#m6f-7h)** ｜ [alpha 後の互換性](#m6f-8)
+[公開範囲](#m6f-1) ｜ [所有権](#m6f-2) ｜ [Web](#m6f-3) ｜ [描画と入力](#m6f-4) ｜ [拡張](#m6f-5) ｜ [Java UI](#m6f-6) ｜ [公式利用者](#m6f-7) ｜ **[分割前の検証 7H](#m6f-7h)** ｜ [alpha の前に決める形](#m6f-9) ｜ [alpha 後の互換性](#m6f-8)
 
 実装済みの段の移行手順、旧型の対応、実装例と試験結果は[記録 13](archive/13_public_api_through_7g4.md)に移した。契約と実装の差は [7H-1](#m6f-7h-1)〜[7H-4](#m6f-7h-4) で解消した。
 
@@ -334,6 +334,23 @@ try (var engine = BulixEngine.builder().build();
 | 試験 | `CandidateInspector` が本体・sources・javadoc のテキスト（NUL を含まない UTF-8。画像などは拡張子で除く）の CR、POM・`.module` の CR、指すだけの告知を落とす（`CandidateInspectorTest` に 3 件。rc.4 に当てると 15 件の問題）。記録（`manifest.tsv`）に記述子の `java.base` の版を書く。`ModJarInspector` が MOD の配布 JAR の根のテキストの CR を落とす（`ModJarPackagingTest#aCarriageReturnInATextEntryIsCaught`。修正前は実物の検査とともに落ちた） |
 | 確認 | 同じ JDK（Temurin 21.0.12.1・25.0.5）で、Windows の CRLF の作業木と WSL の LF の写しからクリーンに組んだ 25 ファイルと MOD の配布 JAR が全てバイト一致する。rc.5 も WSL で組み直して manifest と 25 / 25 一致。違う JDK（21.0.13）では記述子の `java.base` の版だけが違う |
 | 残る制約 | 同じバイト列には同じ JDK の版が要る（Gradle の toolchain は長版だけを選ぶ）。CI で候補を組むときは記録の `java.base` の版と同じ JDK を使う。MOD のゲームの JAR（NeoForge の組み直し）は OS をまたいだ照合をしていない |
+
+<a id="m6f-9"></a>
+
+## M6f-9　alpha の前に、後から変えられない形を決める
+
+[構造の再監査](ENGINE_REARCHITECTURE_PLAN.md#scaling-audit) で見つけた、公開した後では互換を壊さずに直せない形を直す。エンジンの署名が変わるので、分割（M6a-5）の後に出す alpha の候補へ入れる。今の候補（rc.6）と 7H の判定には入れない。
+
+| 件 | 今の形と問題 | 決めること（案） |
+| --- | --- | --- |
+| 時刻 | `View#frame`・`#stepLogic`・`#render`・`ViewLifecycleListener#onFrame`・`FrameSnapshot#timeMs` が整数のミリ秒。144 Hz の 6.94 ms を表せず、補間の 1 歩が 6 ms と 7 ms に揺れる。窓は壁時計（`System.currentTimeMillis`）で進み、時計合わせで戻りうる | 単調な時計の `double` のミリ秒（`requestAnimationFrame` と同じ `DOMHighResTimeStamp`）か `long` のナノ秒に統一する。JS の時刻と同じ単位の前者を案とする。窓は `Clock` の単調な時計から渡す。`ImageProvider` の既定の時計もビューの時計から渡す |
+| ポインタの入力 | `HostInput.PointerMove`・`PointerButton`・`Wheel` に修飾キー・押しているボタン・時刻・種別（マウス・ペン・タッチ）・識別子が無い。record なので、公開した後に項目を足すとコンストラクタと分解のパターンが壊れる | `HostTextRun` と同じ final の値クラスと `builder` にする（7H-3 の決め方）。省いたときの値を決め、UI Events・Pointer Events の `ctrlKey`・`buttons`・`pointerType`・`timeStamp` へ写す |
+| 利用者のコードの例外 | リスナーの例外は `printStackTrace()`、文書の通知の例外は捨てる。`requestAnimationFrame` とタイマーはログ（報告）。ホストが受け取る口が無い | ビューに報告の口を 1 つ置く（例外・起きた場所・イベントの種類）。既定はログ。全ての呼び出しの口がそこを通る。HTML §8.1.4.3 の報告と同じく、残りのリスナーは続ける |
+| 画像の無効化 | 描き直しの知らせに画像の名前が無い（報告） | 名前を渡す形は後から足せる。形だけを決め、実装は後でもよい |
+
+**手順**　先に利用例（144 Hz の補間の歩み、Ctrl＋クリックと Ctrl＋ホイール、例外を投げるリスナー）を外部利用例として書き、今の形で書けないことを示してから署名を変える。MOD・`:core-desktop`・`:core-lwjgl` の呼び手を同じコミットで替え、古い形を残さない。
+
+**完了条件**　144 Hz の時計で補間の歩みが 6.94 ms ± 0.01 ms。実窓と MOD の両方で修飾キーが届く。例外の報告が全ての口から 1 度ずつ届く。`ApiSignatureTest` の差分を人が確認し、7H の検査を新しい候補で取り直す。
 
 <a id="m6f-8"></a>
 
