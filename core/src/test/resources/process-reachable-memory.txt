@@ -50,6 +50,7 @@ core.text.font.LoadedFace#outlineCache | RESOURCE | 開いた書体の字の輪�
 core.text.font.OtShaper$FaceLayout#lookups | MEMO | 面ごとの lookup の並び。§2.3 L1 の OtShaper（解いた機能の要求 OtShaper.Request 値等価。LIMIT 64 件で空にする。M8-8 ③）
 core.text.font.SystemFonts#byFamily | RESOURCE | システムの書体の目録（作るときに埋める）
 core.text.font.SystemFonts#cache | RESOURCE | 目録の族の名前から開いた面の組（族の名前が鍵。目録と Web フォントの登録の数で上限）
+core.text.font.SystemFonts#byLanguage | RESOURCE | 要素の言語ごとの族の名前から引いた面（M6f-3H。言語の札と族の名前が鍵。面は cache と同じく言語区分と OpenType の札ごとに共有。Web フォントの登録の版が変われば捨てる）
 core.text.font.SystemFonts#cachedWebVersion | RESOURCE | Web フォントの登録の版（変われば族の組を引き直す）
 core.text.font.WebFonts#byFamily | RESOURCE | 共有の登録簿（WebFonts#shared。MOD・窓のビューア・素のビューの @font-face）の族の名前 → 面。面ごとの登録簿は面が持ち、閉じるときに捨てる（M6a-0）
 core.text.font.WebFonts#version | RESOURCE | 共有の登録簿の版（登録が変わると増え、目録が族の組を引き直す）
