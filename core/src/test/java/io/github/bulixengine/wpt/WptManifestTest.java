@@ -23,16 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * WPT 採用ケースマニフェスト（wpt/manifest.json）の整合性テスト。
@@ -74,9 +64,8 @@ public class WptManifestTest {
                     "Adopted WPT test path '" + path + "' must be listed in manifest.json");
         }
 
-        // 逆方向: manifest にだけ残った「採用していないケース」も落とす（uievents/ は MOD の WptUiEventsManifestTest が照合する）
+        // 逆方向: manifest にだけ残った「採用していないケース」も落とす
         for (String path : manifestCases.keySet()) {
-            if (path.startsWith(HOST_INPUT_PREFIX)) continue;
             assertTrue(portedPaths.contains(path),
                     "manifest.json の '" + path + "' に対応する @WptCase テストが無い（削除し忘れ）");
         }
@@ -129,16 +118,10 @@ public class WptManifestTest {
         }
     }
 
-    /**
-     * uievents/ の移植は MOD の入力の層（{@code ClientScreenInteractionManager}）を通すので :mod のテスト（{@code WptUiEventsBehaviorTest}）
-     * にあり、manifest との照合も MOD の {@code WptUiEventsManifestTest} が行う（:core の試験は MOD のソースを読まない。M6a-2）。
-     */
-    static final String HOST_INPUT_PREFIX = "uievents/";
-
-    /** :core の移植クラス（dom/・css/css-syntax/）の @WptCase パスを集める。 */
+    /** :core の移植クラス（dom/・css/css-syntax/・uievents/）の @WptCase パスを集める。 */
     private static Set<String> adoptedPaths() {
         Set<String> paths = new HashSet<>();
-        for (Class<?> portedClass : List.of(WptDomBehaviorTest.class, WptCssSyntaxBehaviorTest.class)) {
+        for (Class<?> portedClass : List.of(WptDomBehaviorTest.class, WptCssSyntaxBehaviorTest.class, WptUiEventsBehaviorTest.class)) {
             for (Method method : portedClass.getDeclaredMethods()) {
                 WptCase wptCase = method.getAnnotation(WptCase.class);
                 if (wptCase != null) {
@@ -146,7 +129,6 @@ public class WptManifestTest {
                             "同じ WPT パスが複数のテストメソッドにある: " + wptCase.path());
                     assertEquals(WptHarness.PINNED_SHA, wptCase.sha(),
                             "Test method " + method.getName() + " must use pinned SHA");
-                    assertFalse(wptCase.path().startsWith(HOST_INPUT_PREFIX), "uievents/ の移植は MOD に置く: " + wptCase.path());
                 }
             }
         }
