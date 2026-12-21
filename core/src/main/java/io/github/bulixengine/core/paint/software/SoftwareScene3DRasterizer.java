@@ -8,7 +8,6 @@ import io.github.bulixengine.core.scene3d.LightDesc;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -253,7 +252,7 @@ public final class SoftwareScene3DRasterizer {
         void raster(int[] px, float[] hdr) {
             int tx = (w + TILE - 1) / TILE, ty = (h + TILE - 1) / TILE;
             int tiles = tx * ty;
-            IntArrayList[] opaqueBins = bin(opaque, tx, ty), blendBins = bin(blend, tx, ty);
+            Bins opaqueBins = bin(opaque, tx, ty), blendBins = bin(blend, tx, ty);
             LightDesc light = world.light();
             float[] eye = {cam.eyeX(), cam.eyeY(), cam.eyeZ()};
             Shader shader = new Shader(light, eye);
@@ -262,35 +261,62 @@ public final class SoftwareScene3DRasterizer {
                 int x1 = Math.min(w, x0 + TILE), y1 = Math.min(h, y0 + TILE);
                 float[] depth = new float[TILE * TILE];
                 Arrays.fill(depth, 1f);
-                drawBin(opaque, opaqueBins[t], px, hdr, depth, x0, y0, x1, y1, shader, false);
-                drawBin(blend, blendBins[t], px, hdr, depth, x0, y0, x1, y1, shader, true);
+                drawBin(opaque, opaqueBins, t, px, hdr, depth, x0, y0, x1, y1, shader, false);
+                drawBin(blend, blendBins, t, px, hdr, depth, x0, y0, x1, y1, shader, true);
             };
             // ワーカー数はホストの設定（LayoutTaskPool#setWorkerThreads）に従う
             if (tiles >= PARALLEL_TILES) Rows.forEachIndex(tiles, tile);
             else for (int t = 0; t < tiles; t++) tile.accept(t);
         }
 
-        private IntArrayList[] bin(Tris tris, int tx, int ty) {
-            IntArrayList[] bins = new IntArrayList[tx * ty];
-            for (int i = 0; i < bins.length; i++) bins[i] = new IntArrayList();
+        /**
+         * タイルごとの三角形の番号を 1 本の列に詰めたもの（M6f-7L。以前はタイルごとの可変長の整数のリスト）。タイル {@code t} の三角形は
+         * {@code tris[start[t]] 〜 tris[start[t + 1] - 1]} で、番号の昇順（描く順）。
+         */
+        private record Bins(int[] start, int[] tris) { }
+
+        /**
+         * 三角形をタイルへ振り分ける。1 回目の走査でタイルごとの数を数えて始まりの位置を決め、2 回目で同じ範囲の判定のまま番号を順に詰める
+         * （確保は始まりの列と番号の列の 2 本だけ）。
+         */
+        private Bins bin(Tris tris, int tx, int ty) {
+            int tiles = tx * ty;
+            int[] start = new int[tiles + 1];
+            int[] range = new int[4];
             for (int i = 0; i < tris.count; i++) {
-                int o = i * 3;
-                float minX = Math.min(tris.sx[o], Math.min(tris.sx[o + 1], tris.sx[o + 2]));
-                float maxX = Math.max(tris.sx[o], Math.max(tris.sx[o + 1], tris.sx[o + 2]));
-                float minY = Math.min(tris.sy[o], Math.min(tris.sy[o + 1], tris.sy[o + 2]));
-                float maxY = Math.max(tris.sy[o], Math.max(tris.sy[o + 1], tris.sy[o + 2]));
-                if (maxX < 0 || maxY < 0 || minX >= w || minY >= h) continue;
-                int bx0 = Math.max(0, (int) Math.floor(minX) / TILE), bx1 = Math.min(tx - 1, (int) Math.floor(maxX) / TILE);
-                int by0 = Math.max(0, (int) Math.floor(minY) / TILE), by1 = Math.min(ty - 1, (int) Math.floor(maxY) / TILE);
-                for (int by = by0; by <= by1; by++) for (int bx = bx0; bx <= bx1; bx++) bins[by * tx + bx].add(i);
+                if (!tileRange(tris, i, tx, ty, range)) continue;
+                for (int by = range[2]; by <= range[3]; by++) for (int bx = range[0]; bx <= range[1]; bx++) start[by * tx + bx + 1]++;
             }
-            return bins;
+            for (int t = 0; t < tiles; t++) start[t + 1] += start[t];
+            int[] out = new int[start[tiles]];
+            int[] fill = java.util.Arrays.copyOf(start, tiles);
+            for (int i = 0; i < tris.count; i++) {
+                if (!tileRange(tris, i, tx, ty, range)) continue;
+                for (int by = range[2]; by <= range[3]; by++) for (int bx = range[0]; bx <= range[1]; bx++) out[fill[by * tx + bx]++] = i;
+            }
+            return new Bins(start, out);
         }
 
-        private void drawBin(Tris tris, IntArrayList bin, int[] px, float[] hdr, float[] depth, int x0, int y0, int x1, int y1,
+        /** 三角形 {@code i} の外接矩形が重なるタイルの範囲（{@code bx0, bx1, by0, by1}）を {@code range} へ書く。画面の外なら偽。 */
+        private boolean tileRange(Tris tris, int i, int tx, int ty, int[] range) {
+            int o = i * 3;
+            float minX = Math.min(tris.sx[o], Math.min(tris.sx[o + 1], tris.sx[o + 2]));
+            float maxX = Math.max(tris.sx[o], Math.max(tris.sx[o + 1], tris.sx[o + 2]));
+            float minY = Math.min(tris.sy[o], Math.min(tris.sy[o + 1], tris.sy[o + 2]));
+            float maxY = Math.max(tris.sy[o], Math.max(tris.sy[o + 1], tris.sy[o + 2]));
+            if (maxX < 0 || maxY < 0 || minX >= w || minY >= h) return false;
+            range[0] = Math.max(0, (int) Math.floor(minX) / TILE);
+            range[1] = Math.min(tx - 1, (int) Math.floor(maxX) / TILE);
+            range[2] = Math.max(0, (int) Math.floor(minY) / TILE);
+            range[3] = Math.min(ty - 1, (int) Math.floor(maxY) / TILE);
+            return true;
+        }
+
+        private void drawBin(Tris tris, Bins bins, int tile, int[] px, float[] hdr, float[] depth, int x0, int y0, int x1, int y1,
                              Shader shader, boolean blending) {
-            for (int bi = 0, bn = bin.size(); bi < bn; bi++) {
-                int i = bin.getInt(bi);
+            int[] order = bins.tris();
+            for (int bi = bins.start()[tile], bn = bins.start()[tile + 1]; bi < bn; bi++) {
+                int i = order[bi];
                 int o = i * 3;
                 double ax = tris.sx[o], ay = tris.sy[o], bx = tris.sx[o + 1], by = tris.sy[o + 1], cx = tris.sx[o + 2], cy = tris.sy[o + 2];
                 double area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);

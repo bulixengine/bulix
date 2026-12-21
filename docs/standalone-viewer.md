@@ -140,7 +140,7 @@ StandaloneViewer.launch(new String[] {"page.html", "640", "420", "true", "--fram
 
 jar には窓の系も LWJGL のネイティブも含まれません。利用側が窓の系のモジュール（`:core-desktop` か `:core-lwjgl`）と、
 `:core-lwjgl` を使うときだけ LWJGL のネイティブを追加してください（`lwjgl` / `lwjgl-glfw` / `lwjgl-opengl` の `3.3.3`、OS に合う `natives-*`）。書体は純 Java で読むので FreeType は要りません。
-そのほかの依存は `slf4j-api`・`fastutil`・`annotations` です。
+そのほかの依存は `slf4j-api`・`annotations`・`gson`（glTF の読み込みだけが使う）です。fastutil は使いません（M6f-7L）。
 
 ```bash
 java -cp "bulix-core.jar:bulix-lwjgl.jar:bulix-gl.jar:lwjgl-*.jar:..." \

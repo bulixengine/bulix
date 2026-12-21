@@ -6,7 +6,6 @@ import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.font.sfnt.BitmapStrikes;
 import io.github.bulixengine.core.text.font.sfnt.ColorTables;
 import io.github.bulixengine.core.text.font.sfnt.SfntFont;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 import java.io.IOException;
 import java.util.Map;
@@ -20,6 +19,8 @@ final class ColorGlyphs {
 
     private static final ColorLayers NO_COLOR = new ColorLayers(new int[0], new int[0], new boolean[0]);
     private static final ColorBitmap NO_BITMAP = new ColorBitmap(new Pixmap(1, 1), 0, 0);
+    /** {@link #colorBitmapCache} の上限（4,096 件を超えたら捨てる）。 */
+    private static final int MAX_COLOR_BITMAPS = 4097;
     private static final StrikeBitmap NO_STRIKE = new StrikeBitmap(new Pixmap(1, 1), 0, 0, 1f);
 
     private record StrikeBitmap(Pixmap pixmap, int left, int top, float strikeEm) {}
@@ -27,7 +28,7 @@ final class ColorGlyphs {
     private record ForegroundKey(int glyphId, int sizeBits, int foregroundArgb) {}
 
     /** (字形番号, 大きさ) → 前景色を使わない v1 / ビットマップ絵文字（描けない・持たない字形は {@link #NO_BITMAP}）。 */
-    private final Long2ObjectOpenHashMap<ColorBitmap> colorBitmapCache = new Long2ObjectOpenHashMap<>();
+    private final LongKeyedCache<ColorBitmap> colorBitmapCache = new LongKeyedCache<>(MAX_COLOR_BITMAPS);
     private final Object colorBitmapLock = new Object();
     /** (字形番号, 大きさ, 前景色 ARGB) → COLR v1 で {@code 0xFFFF} を参照したビットマップ絵文字。 */
     private final Map<ForegroundKey, ColorBitmap> foregroundBitmapCache = new ConcurrentHashMap<>();
@@ -60,8 +61,7 @@ final class ColorGlyphs {
         if (rendered == null && layers(font, gid) == null) rendered = bitmapStrike(font, gid, pixelSize);
         c = rendered != null ? rendered : NO_BITMAP;
         synchronized (colorBitmapLock) {
-            if (colorBitmapCache.size() > 4096) colorBitmapCache.clear();
-            colorBitmapCache.put(key, c);
+            colorBitmapCache.put(key, c); // 4,096 件を超えて足すときは先に全てを捨てる
         }
         return c == NO_BITMAP ? null : c;
     }

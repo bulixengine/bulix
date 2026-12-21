@@ -155,4 +155,67 @@ class MotionTableTest {
             assertTrue(table(page).isEmpty());
         }
     }
+
+    /**
+     * M6f-7L: 描画の側のチャネルの曲線は、公開した表では鍵の昇順に詰めた列を二分探索で引き、下書きの表では書き手の表を引く（fastutil の表を
+     * 外した）。疎な鍵（要素の番号と、疑似要素の印 {@code KEY_BEFORE}・{@code KEY_AFTER} を足した鍵）を全て引け、無い鍵は null。公開した表は
+     * 後で曲線を足す・消すフレームの後も同じ曲線を返し、空になった表は共有の空の表になる。
+     */
+    @Test
+    void channelCurvesAreFoundBySparseKeysAndPublishedTablesKeepThemAfterLaterEdits() {
+        StringBuilder html = new StringBuilder();
+        for (int i = 0; i < 40; i++) html.append("<div id='e").append(i).append("' class='b'></div>");
+        String css = ".b{width:4px;height:2px;opacity:0.2;transition:opacity 1s linear}.b.go{opacity:1}"
+                + ".b.go::before{content:'';display:block;height:1px;animation:fade 1s linear infinite}"
+                + ".b.go::after{content:'';display:block;height:1px;animation:fade 2s linear infinite}"
+                + "@keyframes fade{from{opacity:0}to{opacity:1}}";
+        try (MotionTestPage page = new MotionTestPage(css, html.toString(), T0 - 100)) {
+            for (int i = 0; i < 40; i += 3) page.el("e" + i).setAttribute("class", "b go"); // 疎に選ぶ
+            page.frame(T0);
+            MotionTable first = table(page);
+            assertFalse(first.draft());
+            int found = 0;
+            Map<Integer, MotionTable.Channel> seen = new java.util.HashMap<>();
+            for (int i = 0; i < 40; i++) {
+                HtmlElement e = page.el("e" + i);
+                boolean moving = i % 3 == 0;
+                for (int pseudo : new int[] {MotionTable.ELEMENT, MotionTable.BEFORE, MotionTable.AFTER}) {
+                    int key = MotionTable.keyOf(e.paintHandle(), pseudo);
+                    MotionTable.Channel c = first.channel(key);
+                    if (moving) {
+                        assertNotNull(c, "e" + i + " の疑似要素 " + pseudo + " の曲線");
+                        assertSame(e, c.node(), "曲線は持ち主の節を持つ");
+                        seen.put(key, c);
+                        found++;
+                    } else {
+                        assertNull(c, "動いていない e" + i + " は曲線を持たない");
+                    }
+                }
+            }
+            assertEquals(14 * 3, found);
+            assertEquals(found, first.channelCount());
+            assertNull(first.channel(Integer.MAX_VALUE), "範囲の外の鍵");
+            assertNull(first.channel(0));
+
+            // 後のフレームで一部を止め（遷移は戻りの曲線に替わり、疑似要素の曲線は消える）、別の要素を動かす（曲線を足す）
+            for (int i = 0; i < 40; i += 6) page.el("e" + i).setAttribute("class", "b");
+            page.el("e1").setAttribute("class", "b go");
+            page.frame(T0 + 100);
+            MotionTable second = table(page);
+            assertNotSame(first, second);
+            assertNotNull(second.channel(MotionTable.keyOf(page.el("e1").paintHandle(), MotionTable.AFTER)), "足した曲線");
+            for (Map.Entry<Integer, MotionTable.Channel> s : seen.entrySet()) {
+                assertSame(s.getValue(), first.channel(s.getKey()), "先に公開した表は後の変更で変わらない");
+            }
+            assertEquals(found, first.channelCount());
+
+            // 全てを止めて遷移を終えれば、空の表
+            for (int i = 0; i < 40; i++) page.el("e" + i).setAttribute("class", "b");
+            page.frame(T0 + 200);
+            page.frame(T0 + 1_400);
+            page.frame(T0 + 1_500);
+            assertSame(MotionTable.EMPTY, table(page), "空になった表は共有の空の表");
+            assertNull(table(page).channel(MotionTable.keyOf(page.el("e0").paintHandle(), MotionTable.ELEMENT)));
+        }
+    }
 }
