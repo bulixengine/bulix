@@ -36,7 +36,7 @@ cd mod
 ./gradlew test                     # MOD のテスト（Minecraft を起動しないヘッドレスのテスト。配布 JAR の検査 ModJarPackagingTest を含む）
 ./gradlew runGameTestServer        # サーバー側ライフサイクルのゲームテスト（ソース）
 ./gradlew runPackagedGameTestServer   # 同じゲームテストを配布 JAR（jarJar）を mods/ から読んで
-./gradlew runClient                # 開発クライアント（IDE では「mod - Client」）
+./gradlew runClient                # 開発クライアント（IDE では「Client」。IntelliJ では mod/ を Gradle のプロジェクトとして繋ぐ）
 ./gradlew runPackagedClient        # 配布 JAR だけを mods/ から読むクライアント
 ./gradlew runProfileClient -PefQuickPlay=<ワールド名> -PefProfile=3   # 計測用。30 秒ごとに FPS と段ごとの表をログへ出す
                                    # （-PefProfile=N は N 回目の表でゲームを閉じる、-PefJvm=k=v,k=v は描画のスイッチ）
