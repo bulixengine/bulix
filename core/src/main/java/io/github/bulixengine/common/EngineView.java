@@ -7,6 +7,7 @@ import io.github.bulixengine.core.dom.node.ChangeKind;
 import io.github.bulixengine.core.dom.node.ChangeLedger;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.layout.model.ScrollOffsets;
 import io.github.bulixengine.core.paint.ExcludedNodes;
@@ -441,11 +442,17 @@ public final class EngineView implements AutoCloseable {
         return root != null ? root.getNodeById(nodeId) : null;
     }
 
-    /** 対話状態（hover / active / focus）の持ち主になる節。擬似要素（{@code x_before}）とその中の文字は DOM に無いので、要素（{@code x}）へ読み替える。 */
+    /**
+     * 当てた所のポインターのイベントの的で、対話状態（hover / active）の持ち主になる要素。擬似要素（{@code x_before}）とその中の文字は DOM に
+     * 無いので要素（{@code x}）へ読み替え、文字の節は文字を持つ要素へ上る（UI Events の的は要素。M6f-7H-7 まで文字の上の押下・ホバー・
+     * ホイールの的が {@code Text} だった）。
+     */
     public HtmlNode findInteractiveNode(String baseId) {
         if (baseId == null || baseId.isEmpty()) return null;
         HtmlNode node = findNode(baseId);
-        return node != null ? node : findNode(generatedContentOwnerId(baseId));
+        if (node == null) node = findNode(generatedContentOwnerId(baseId));
+        while (node != null && node.nodeType != NodeType.ELEMENT) node = node.parent();
+        return node;
     }
 
     private static String generatedContentOwnerId(String id) {

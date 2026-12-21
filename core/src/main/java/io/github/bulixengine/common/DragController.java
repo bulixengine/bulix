@@ -9,7 +9,6 @@ import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.DragDataStore;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.platform.window.CursorShape;
@@ -501,11 +500,8 @@ final class DragController {
     private HtmlNode hitElement(double x, double y) {
         SceneHit hit = view.hitTest(x, y);
         if (hit != null) {
-            HtmlNode n = view.findInteractiveNode(hit.baseId());
-            if (n != null && !view.interactionState().isInert(n)) {
-                while (n != null && n.nodeType != NodeType.ELEMENT) n = n.parent();
-                if (n != null) return n;
-            }
+            HtmlNode n = view.findInteractiveNode(hit.baseId()); // 文字は持つ要素へ上ってある
+            if (n != null && !view.interactionState().isInert(n)) return n;
         }
         return fallbackTarget();
     }

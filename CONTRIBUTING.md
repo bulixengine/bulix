@@ -28,6 +28,7 @@
 ./gradlew :core:costGate           # 確保量と描画経路の回数の回帰ゲート（直列）
 ./gradlew :core:memoryAndLatencyGate   # 保持ヒープ（MB）と交互 A/B の遅延（ms）の回帰ゲート（直列）
 bash scripts/mod-standalone.sh     # MOD をチェックアウトの外へ写し、公開したエンジンだけで build（試験込み）と両方の GameTest サーバー
+EFL_BULIX_CANDIDATE=2.0.0-rc.2 bash scripts/mod-standalone.sh   # 同じことを発行済みの候補で（manifest.tsv と SHA-256 を照合。MOD の JAR と内包の SHA-256 を mod-candidate.tsv へ）
 
 # Minecraft（NeoForge）: MOD は mod/ で自分の wrapper を使う。エンジンは先にローカル Maven へ公開する
 ./gradlew publishForMod            # bulix-{core,gl,lwjgl} を ~/.m2 へ（エンジンを直したら毎回。別の置き場所は MOD に -Pbulix.repo=<ディレクトリか URL>）
