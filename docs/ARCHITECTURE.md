@@ -15,16 +15,16 @@
 
 ## 1. 層と依存の向き
 
-Gradle のモジュールは 6 つ。ルートはプラグインを持たない素の Gradle で、パッケージ名はモジュールをまたいでも同じ。依存は `:mod` → `:core` 系の一方向。
+エンジンの Gradle のモジュールは 5 つで、ルートはプラグインを持たない素の Gradle。MOD（`mod/`）はルートに含めない単独のビルドで、公開したエンジンの成果物を版で引く（M6f-7H-5）。パッケージ名はモジュールをまたいでも同じ。依存は MOD → エンジンの公開 API の一方向。
 
 | モジュール | Java | 中身 |
 | :--- | :---: | :--- |
 | `:core`（`core/`） | 21 | エンジン本体。Minecraft に依存しない `core`・`common`・`api` のパッケージ（HTML・CSS・DOM・レイアウト・描画シーン・CPU の描画器・純 Java の書体〈`core.text.font.sfnt`〉・動画の分離器・ホストの層〈`EngineView`・`StandaloneHost`・窓の口 `WindowSystem`〉・公開 API と SPI）。OpenGL・GLFW・Vulkan・LWJGL に依存しない |
 | `:core-gl` | 21 | OpenGL 3.2 の装置と面（`io.github.bulixengine.gl`。装置の契約 `platform.gpu` の実装で、描画器はエンジンが面の上に作る）。GL は口 `GlApi` だけで呼び、LWJGL にも FFM にも依らない |
-| `:core-lwjgl` | 21 | `GlApi` の LWJGL 版・GLFW のコンテキストと窓の系・単体ビューア（仮の名前。`io.github.bulixengine.lwjgl`）。MOD と Java 21 の利用者が使う。LWJGL はこのモジュールにだけある |
+| `:core-lwjgl` | 21 | `GlApi` の LWJGL 版・GLFW のコンテキストと窓の系・単体ビューア（仮の名前。`io.github.bulixengine.lwjgl`）。MOD と Java 21 の利用者が使う。LWJGL はこのモジュールにだけあり、実行時は任意（`requires static`。LWJGL の無い層では GL と GLFW が「使えない」と答える） |
 | `:core-vulkan` | 25 | Vulkan 1.1 の装置と面（`io.github.bulixengine.vulkan`）。Vulkan のローダを FFM で呼び、呼び出しの部品は Khronos の `vk.xml` から生成する。MOD は使わない |
 | `:core-desktop` | 25 | OS を FFM で呼ぶデスクトップのモジュール: Win32 の窓の系（GL は WGL と `gl.xml` から生成した FFM 版の `GlApi`、`--render vulkan` で Vulkan）・Wayland の窓の系（作っている途中。`wl_shm` の CPU・EGL の GL・`VK_KHR_wayland_surface` の Vulkan で描き、枠を描かないコンポジタではエンジンが描く題の棒を窓の面の上の帯に載せる。描く拍は `wl_surface.frame`。M6j）と、動画と音の OS のデコーダ（Media Foundation・GStreamer）。LWJGL・JNA・同梱のネイティブを持たない |
-| `:mod`（`mod/`） | 21 | NeoForge 1.21.1 の MOD。`:core`・`:core-gl`・`:core-lwjgl` を取り込んで MOD の JAR に同梱する。OS のデコーダは JNA で呼ぶ |
+| MOD（`mod/`。単独のビルド） | 21 | NeoForge 1.21.1 の MOD。`bulix-core`・`bulix-gl`・`bulix-lwjgl` を版で引き、jarJar で JAR ごと MOD の JAR に内包する（NeoForge は PLUGIN 層に載せる）。OS のデコーダは JNA で呼ぶ |
 
 `:core` は他のモジュールを `ServiceLoader` で見つける（無ければソフトウェア描画だけが動く。`:core:verifyCoreDependencyGraph` と
 `:core:runCoreOnlySmoke` が検査する）。構造の番人は持ち場で分かれ、`:core` 系は `ArchitectureHealthTest`・`StructurePlanRatchetTest`・`CoreApiBoundaryTest`、

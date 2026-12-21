@@ -79,7 +79,7 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.9'
 
-    // テストの補助（src/testFixtures）。:core のテストと :mod のテストが共有する（GoldenFiles・TestBoxes・UiEventFixture）
+    // テストの補助（src/testFixtures）。:core 系のテストが共有する（GoldenFiles・TestBoxes・UiEventFixture。MOD は借りない）
     testFixturesImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
 }
 

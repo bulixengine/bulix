@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # GitHub Actions の Linux 環境をローカルに再現する。build.yml（検査）と full-tests.yml（全テスト）の両方を合わせた手順
-# （build test + runGameTestServer）なので、CI より厳しい。全テストの確認はここが担う。
+# （build test + MOD の単独ビルド・試験・GameTest サーバー）なので、CI より厳しい。全テストの確認はここが担う。
 #
 # なぜ要るか: 開発は Windows で行うが、CI は ubuntu-latest。書体・GPU(OpenGL/Vulkan の有無)・パス・ファイルの実行ビットが
 # 違うため、Windows で全件緑でも CI だけ赤くなる（MOD の JAR のサービスファイル重複、書体幅に依るテスト、OS 別の合格一覧など）。
@@ -78,7 +78,7 @@ tar xf "$archive" -C "$snapshot/src" || { echo "[ci-linux] スナップショッ
 [ -f "$snapshot/src/gradlew" ] && [ -f "$snapshot/src/settings.gradle" ] || exit 1
 chmod +x "$snapshot/src/gradlew" || exit 1
 rsync -rlpc --delete --exclude='/.gradle/' --exclude='/build/' --exclude='/core/build/' \
-  --exclude='/core-*/build/' --exclude='/mod/build/' "$snapshot/src/" "$WORK/" || exit 1
+  --exclude='/core-*/build/' --exclude='/mod/build/' --exclude='/mod/.gradle/' "$snapshot/src/" "$WORK/" || exit 1
 
 cd "$WORK" || exit 1
 # 成功したテストの出力は Gradle が入力と照合して再利用する。失敗・中断後の古い XML は次の集計に混ぜない。
@@ -120,13 +120,14 @@ else
   echo "[ci-linux] 性能検査は省略（-CiGates または -Full で実行）"
 fi
 
-if [ "$status" = 0 ]; then
-  run_step "${headless[@]}" :mod:runGameTestServer
-fi
+# MOD は単独のビルド（M6f-7H-5）: 作業ディレクトリの外（隣の mod-standalone/）へ写し、公開したエンジンの成果物だけで組み・試験し、
+# 開発起動と配布 JAR の GameTest サーバーを回す
+run_step env -u DISPLAY -u WAYLAND_DISPLAY -u XDG_RUNTIME_DIR EFL_MOD_WORK="$WORK/../mod-standalone" bash scripts/mod-standalone.sh
 
 echo "[ci-linux] 合計 ${SECONDS}s" | tee -a "$log"
 echo "[ci-linux] ===== 失敗したテスト ====="
 java scripts/CiSummarizeTests.java --plain "$WORK" || true
+[ -d "$WORK/../mod-standalone/mod" ] && java scripts/CiSummarizeTests.java --plain "$WORK/../mod-standalone/mod" || true
 if [ "$status" = 0 ]; then
   echo "[ci-linux] OK（CI と同じ手順で全て成功）"
 else

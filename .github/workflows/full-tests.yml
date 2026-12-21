@@ -38,6 +38,13 @@ jobs:
       - name: Build and test
         run: ./gradlew build test -Ptest.excludeTags=timing --stacktrace --continue
 
+      # MOD（単独のビルド。M6f-7H-5）: チェックアウトの外で、公開したエンジンの成果物だけで組み・試験する
+      - name: MOD standalone build and tests
+        if: always()
+        env:
+          EFL_MOD_WORK: ${{ runner.temp }}/efl-mod
+        run: bash scripts/mod-standalone.sh build
+
       # 失敗したテストを注釈（::error）とジョブのサマリーへ出す。ログの取得に権限が要らない形で原因が読める
       - name: Summarize test failures
         if: always()
@@ -49,8 +56,8 @@ jobs:
         with:
           name: test-results
           path: |
-            mod/build/reports/tests/test
-            mod/build/test-results/test
+            ${{ runner.temp }}/efl-mod/mod/build/reports/tests/test
+            ${{ runner.temp }}/efl-mod/mod/build/test-results/test
             core/build/reports/tests/test
             core/build/test-results/test
           if-no-files-found: ignore

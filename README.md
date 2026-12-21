@@ -6,7 +6,7 @@
 
 This repository holds **Bulix**, an **in-process, pure-Java HTML/CSS UI rendering engine** (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`; the core runs on Java 21), and **EnderFrameLib**, an **optional Minecraft 1.21.1 (NeoForge) integration mod** built on top of the engine.
 
-The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HTML5 documents, cascades and animates CSS, runs Flexbox / Grid / Block / Table / Multicolumn / Vertical-writing layout, shapes text using OS or `@font-face` fonts, and renders through interchangeable CPU, OpenGL 3.2+, and Vulkan 1.1 backends — suitable for desktop tools, custom game engines, server-side headless image generation, and embedded UI overlays. The `mod/` subproject (`:mod`) adds a full-featured Minecraft mod integration (GUI screens, HUDs, in-world block/hologram/item displays, headless `UIState` networking, and `<mc-*>` elements) as one host implementation of that engine.
+The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HTML5 documents, cascades and animates CSS, runs Flexbox / Grid / Block / Table / Multicolumn / Vertical-writing layout, shapes text using OS or `@font-face` fonts, and renders through interchangeable CPU, OpenGL 3.2+, and Vulkan 1.1 backends — suitable for desktop tools, custom game engines, server-side headless image generation, and embedded UI overlays. The `mod/` build adds a full-featured Minecraft mod integration (GUI screens, HUDs, in-world block/hologram/item displays, headless `UIState` networking, and `<mc-*>` elements) as one host implementation of that engine.
 
 > **Status:** Usable, pre-1.0 API evolution in practice (artifact version `2.0.0`). The supported public surface is the set of packages the `io.github.bulixengine.core` module exports (`web`, `ui`, `ui.css`, `host`, `extension`, `platform`, `inspect`, `testing` and their listed sub-packages); every artifact is an explicit JPMS module, so the implementation packages are not readable on the module path and are subject to change. The engine is published as **Bulix** (group and packages `io.github.bulixengine`, artifacts `bulix-core`, `bulix-gl`, `bulix-lwjgl`, `bulix-vulkan`, `bulix-desktop`, JPMS names `io.github.bulixengine.core` … `.desktop`, public entry type `BulixEngine`) from the first public release on (alpha → beta → RC → v2.0.0 GA on Maven Central); the Minecraft mod keeps its own name, mod id and package `com.nishiyu.enderframelib`.
 
@@ -40,7 +40,7 @@ Bulix takes a third path: **a compact, deterministic HTML/CSS layout and renderi
 This repository consists of two layers:
 
 1. **The Engine (`:core` + `:core-gl` / `:core-lwjgl` / `:core-vulkan` / `:core-desktop`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`BulixEngine` and its `View`s, `Window`/`Document`, `UI` DSL, and explicitly registered `extension` packages) with no game-specific assumptions.
-2. **The Minecraft Integration (`mod/`, Gradle project `:mod`)** — A NeoForge 1.21.1 mod built on top of `:core` that showcases what a host application can build with the engine: player screens, HUD overlays, interactive in-world multiblock panels, floating holograms, held-item displays, datapack UIs, and tick-synchronized server/client state.
+2. **The Minecraft Integration (`mod/`, a separate Gradle build)** — A NeoForge 1.21.1 mod built on top of the published engine artifacts that showcases what a host application can build with the engine: player screens, HUD overlays, interactive in-world multiblock panels, floating holograms, held-item displays, datapack UIs, and tick-synchronized server/client state.
 
 ---
 
@@ -70,7 +70,7 @@ The engine and its backends are cleanly split into six Gradle modules. `:core` d
 | **`:core-vulkan`** | `bulix-vulkan` | **Java 25** Vulkan 1.1 `GpuBackendProvider` (headless, swapchain, or borrowed host `VkDevice`). Calls the Vulkan loader through FFM with bindings generated from Khronos `vk.xml` — no LWJGL. Needs `--enable-native-access=ALL-UNNAMED`; not used by the mod or Java 21 consumers | `:core` only |
 | **`:core-lwjgl`** | `bulix-lwjgl` | LWJGL implementation of `GlApi`, GLFW GL context (offscreen, window, or shared with a host GL context), the GL `GpuBackendProvider` and the GLFW `WindowSystem` (provisional name) | `:core`, `:core-gl`, `lwjgl-opengl`, `lwjgl-glfw` |
 | **`:core-desktop`** | `bulix-desktop` | **Java 25** desktop module: calls the OS through FFM (`java.lang.foreign`) — `<video>`/`<audio>` playback with the engine's Java demuxers and the OS decoders (Media Foundation / GStreamer), found via `ServiceLoader`, and the Win32 `WindowSystem` (OpenGL through WGL with an FFM `GlApi` generated from Khronos `gl.xml`, falling back to software presentation, or Vulkan through `VK_KHR_win32_surface` with `--render vulkan`; chosen first on Windows by `StandaloneViewer` and `openWindow()`). Needs `--enable-native-access=ALL-UNNAMED` | `:core`, `:core-gl`, `:core-vulkan` (no LWJGL, no JNA, no bundled natives) |
-| **`:mod`** (`mod/`) | `enderframelib` (mod JAR) | **Optional Minecraft 1.21.1 (NeoForge) host:** GUI screens, HUDs, in-world block/hologram/item surfaces, `UIState` sync, `/enderframe` commands, `<mc-*>` tags, DevKit export | `:core*`, NeoForge 21.1.248+, JNA |
+| **mod** (`mod/`, separate build) | `enderframelib` (mod JAR) | **Optional Minecraft 1.21.1 (NeoForge) host:** GUI screens, HUDs, in-world block/hologram/item surfaces, `UIState` sync, `/enderframe` commands, `<mc-*>` tags, DevKit export | `bulix-core`, `bulix-gl`, `bulix-lwjgl` (embedded via Jar-in-Jar), NeoForge 21.1.248+, JNA |
 
 Inside `:core`, dependencies are strictly unidirectional across 7 architectural layers (`L1`–`L7`), mechanically enforced in CI by `LayerDependencyRatchetTest`, `PackageCycleRatchetTest`, `ModulePurityRatchetTest`, and `ApiBoundaryTest` (ensuring `api.*` never leaks internal implementation types).
 
@@ -90,7 +90,7 @@ Inside `:core`, dependencies are strictly unidirectional across 7 architectural 
 
 ## Optional Minecraft Integration (NeoForge Mod)
 
-When installed in Minecraft 1.21.1 (NeoForge), the `:mod` subproject wires Bulix into the game as a complete mod and host showcase:
+When installed in Minecraft 1.21.1 (NeoForge), the mod (`mod/`) wires Bulix into the game as a complete mod and host showcase:
 
 - **Unified Document Surfaces:** Render the exact same HTML/CSS as player GUI screens, persistent HUD overlays, multiblock in-world block screens (`EnderScreenBlockEntity`), floating holograms (including interactive billboard menus), or held-item displays (`EnderScreenItem`).
 - **Headless Server State (`UIState`):** For machine/block UIs, keep HTML templates on the client (`assets/<modid>/enderframe_ui/`) and hold only typed key/value state on the server. Only changed keys are synced per server tick; viewers automatically close when the owner block is removed.
@@ -169,6 +169,11 @@ dependencies {
     // implementation("io.github.bulixengine:bulix-vulkan:2.0.0")  // Java 25: Vulkan through FFM (system Vulkan loader; run with --enable-native-access=ALL-UNNAMED)
 }
 ```
+
+On the module path, `bulix-lwjgl` uses LWJGL only when LWJGL is resolved (`requires static`): add `requires org.lwjgl.glfw;` and
+`requires org.lwjgl.opengl;` to your `module-info.java` (or `--add-modules org.lwjgl.glfw,org.lwjgl.opengl`). Otherwise its GL backend
+and GLFW window report themselves unavailable. The dependency is optional so that one mod JAR embedding `bulix-lwjgl` also loads on a
+Minecraft dedicated server, which has no LWJGL. On the class path nothing changes.
 
 ### Quick Examples
 
@@ -370,19 +375,21 @@ Known gaps are documented here so you do not have to discover them by debugging;
 ## Building from Source & Project Layout
 
 ```bash
-./gradlew build test                                        # compile all projects + run the full test suite (engine + mod)
+./gradlew build test                                        # compile all engine projects + run the full engine test suite
 ./gradlew :core:quickTest                                   # fast :core check (~2 min, skips slow & timing tags)
 ./gradlew :core:test                                        # full Minecraft-free :core suite
 ./gradlew :core:costGate                                    # allocation & fast-path regression gate
 ./gradlew :core:verifyPublishedModules                      # publish engine modules to ./build/repo & verify standalone consumer
 ./gradlew :core:runViewer --args="page.html 1280 800"       # standalone viewer in a GLFW window (Java 21)
 ./gradlew :core-desktop:runViewer --args="page.html 1280 800"   # Win32 window without LWJGL, with <video> (Java 25)
-./gradlew :mod:test                                         # headless tests of the Minecraft mod
-./gradlew :mod:runClient                                    # launch Minecraft 1.21.1 client with the mod
-./gradlew :mod:runGameTestServer                            # run server-side lifecycle GameTests
+./gradlew publishForMod                                     # publish bulix-{core,gl,lwjgl} to ~/.m2 for the mod
+(cd mod && ./gradlew test)                                  # headless tests of the Minecraft mod (incl. the packaged-JAR check)
+(cd mod && ./gradlew runClient)                             # launch Minecraft 1.21.1 client with the mod
+(cd mod && ./gradlew runGameTestServer)                     # run server-side lifecycle GameTests
+bash scripts/mod-standalone.sh                              # the mod outside the checkout: build, tests, GameTests on sources and on the packaged JAR
 ```
 
-The root is a plain Gradle build with no plugins. Engine-only tasks (`:core:*`, `:core-gl:*`, …) never configure `:mod`, so they run without NeoForge or Minecraft setup (configure-on-demand in `gradle.properties`; CI checks this). Dependencies point one way: `:mod` → `:core*`.
+The root is a plain Gradle build with no plugins and does not include the mod. The mod (`mod/`) is a separate Gradle build with its own wrapper: it resolves the engine artifacts `bulix-{core,gl,lwjgl}` by version from a Maven repository and embeds them unchanged with NeoForge Jar-in-Jar, so engine tasks never set up NeoForge or Minecraft. Dependencies point one way: the mod → the engine's public API.
 
 ```text
 README.md, CONTRIBUTING.md, LICENSE, NOTICE    Entry points, conventions, licenses
@@ -392,7 +399,7 @@ core-lwjgl/   (:core-lwjgl) LWJGL GlApi, GLFW context/window, GpuBackendProvider
 core-vulkan/  (:core-vulkan) Vulkan 1.1 GPU backend (Java 25, FFM)
 core-desktop/ (:core-desktop) Java 25 desktop module: OS calls through FFM (Win32 window, WGL OpenGL, video/audio with the OS decoders)
 docs/         Engine documentation: guides, architecture, benchmarks, fidelity ledger, and the plan (docs/plan/)
-mod/          (:mod) Optional NeoForge mod for Minecraft 1.21.1 — one host of the engine (see mod/README.md):
+mod/          Optional NeoForge mod for Minecraft 1.21.1, a separate Gradle build — one host of the engine (see mod/README.md):
                 src/.../api/      Mod-facing API (EnderFrameAPI, EnderFrameClientAPI, UIState, EnderScreenBlockEntity)
                 src/.../content/  Blocks, <mc-*> custom elements and tag templates
                 src/.../server/   Headless UIState, HTML sessions, pub/sub, commands, datapacks, ACL
@@ -413,8 +420,8 @@ Build outputs stay under each project's `build/`; the published engine modules g
   - [core/README.md](core/README.md) — Installation, Gradle setup, AOT cache, and compilable Java quick starts (English).
   - [docs/standalone-viewer.md](docs/standalone-viewer.md) — Running HTML in a desktop window (Win32 / GLFW) or as a headless PNG without Minecraft, the demos, and hosting the engine yourself (Japanese).
   - [docs/migration.md](docs/migration.md) — Migration notes and breaking changes (English).
-- **Using the Minecraft mod (`:mod`):**
-  - [mod/README.md](mod/README.md) — The `:mod` subproject: layout, Gradle tasks, and the index of mod documents.
+- **Using the Minecraft mod (`mod/`):**
+  - [mod/README.md](mod/README.md) — The mod build: layout, Gradle tasks, engine artifacts, and the index of mod documents.
   - [mod/docs/getting-started.md](mod/docs/getting-started.md) — Mod installation and first server-driven UI (English).
   - [mod/docs/headless-state.md](mod/docs/headless-state.md) — Machine UIs and in-world screens with `UIState` (English).
   - [mod/docs/client-and-hybrid.md](mod/docs/client-and-hybrid.md) — Client-driven UIs and hybrid server/client DOM ownership (English).
@@ -433,6 +440,6 @@ Build outputs stay under each project's `build/`; the published engine modules g
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for code conventions, test suites, and how known limitations are recorded across code, `docs/COVERAGE.md`, and this README.
 
-**License:** Core engine (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`) is licensed under `Apache-2.0` (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); the optional Minecraft mod (`:mod`) is licensed under `MIT` (see [mod/LICENSE](mod/LICENSE)).
+**License:** Core engine (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`) is licensed under `Apache-2.0` (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); the optional Minecraft mod (`mod/`) is licensed under `MIT` (see [mod/LICENSE](mod/LICENSE)).
 
 Third-party components — on-demand `yt-dlp`, JNA, and NeoForge MDK template files — are attributed in [NOTICE](NOTICE).
