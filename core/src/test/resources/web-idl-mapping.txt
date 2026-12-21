@@ -933,6 +933,6 @@ Window#newResizeObserver(ResizeObserverCallback) | new ResizeObserver() | new Re
 Window#queueMicrotask(Runnable) | Window.queueMicrotask() | window.queueMicrotask(callback) | → undefined | TaskOrderContractTest | VoidFunction の関数は Runnable（IDL では WindowOrWorkerGlobalScope の mixin のメンバー。Java の Window は mixin を分けない）
 Window#requestAnimationFrame(FrameRequestCallback) | Window.requestAnimationFrame() | window.requestAnimationFrame(callback) | → long | ManualTimeTest | -
 Window#scrollBy(double,double) | Window.scrollBy() | window.scrollBy(x, x2) | → undefined | ViewportScrollTest | -
-Window#scrollTo(double,double) | Window.scrollTo() | window.scrollTo(x, x2) | → undefined | GlViewportScrollTest | -
+Window#scrollTo(double,double) | Window.scrollTo() | window.scrollTo(x, x2) | → undefined | ViewportScrollTest | -
 Window#setInterval(Runnable,long) | Window.setInterval() | window.setInterval(handler, ms) | → long | SurfaceLifecycleTest | TimerHandler の関数は Runnable、遅れは long のミリ秒（文字の handler と追加の引数は持たない）
 Window#setTimeout(Runnable,long) | Window.setTimeout() | window.setTimeout(handler, ms) | → long | ManualTimeTest | TimerHandler の関数は Runnable、遅れは long のミリ秒（文字の handler と追加の引数は持たない）

@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.View;
+import io.github.bulixengine.internal.InspectableView;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
 import java.lang.reflect.Proxy;

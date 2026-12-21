@@ -34,7 +34,11 @@ public final class PublicFaces {
     /** 公開のパッケージの根（{@code ROOT} からの名前）。{@code api} は移行の前の根、ほかは M6f-1 で決めた面。 */
     public static final List<String> PACKAGES = List.of("api", "web", "ui", "host", "extension", "platform", "inspect", "testing");
 
-    /** 外へ出さない面（起動用の橋など）。公開のどの面もここへ依存しない。 */
+    /**
+     * 外へ出さない面（起動用の橋 {@code EnginePlatform}・{@code InspectableView} と、橋が受け渡す {@code EngineInstance}・{@code EngineSpec}・{@code ViewSpec}。M6f-7H-4 でモジュールが export しないパッケージ
+     * {@code io.github.bulixengine.internal} へ移した）。公開のどの面の署名もここを名指さない。公開の型の本体からの参照は
+     * {@link PublicApiLeakTest#BRIDGE_REFERENCES} の組だけ。
+     */
     static final String INTERNAL = "internal";
 
     /** 面ごとに依存してよい面（自分自身は常に許す）。{@link #INTERNAL} は全てを見てよい。 */
@@ -55,7 +59,7 @@ public final class PublicFaces {
 
     /** 台帳の「段」の欄に書ける値（公開範囲を固めた M6f-1 の後で移す段）。 */
     static final Set<String> STAGES = Set.of("M6f-2", "M6f-3A", "M6f-3C", "M6f-4A", "M6f-4B", "M6f-4C", "M6f-5A", "M6f-5B", "M6f-5C",
-            "M6f-6A", "M6f-6B", "M6f-3D", "M6f-3E", "M6f-3F", "M6f-3G", "M6f-7A", "M6f-7B", "M6f-7D", "M6f-7E", "M6f-7F", "M6f-7G-1", "M6f-7G-2", "M6f-7G-3", "M6f-7G-4", "M6f-7");
+            "M6f-6A", "M6f-6B", "M6f-3D", "M6f-3E", "M6f-3F", "M6f-3G", "M6f-7A", "M6f-7B", "M6f-7D", "M6f-7E", "M6f-7F", "M6f-7G-1", "M6f-7G-2", "M6f-7G-3", "M6f-7G-4");
 
     /**
      * 済んだ段。この段の行は型を面のパッケージへ移し終え（鍵が {@code 面.} で始まる）、移行先は「済み」で始める。済んでいない仕事は後の段の行にする

@@ -1,11 +1,14 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.internal.EngineInstance;
+import io.github.bulixengine.internal.EnginePlatform;
+import io.github.bulixengine.internal.EngineSpec;
+import io.github.bulixengine.internal.ViewSpec;
 import io.github.bulixengine.platform.media.VideoDecoder;
 import io.github.bulixengine.core.layout.LayoutTaskPool;
 import io.github.bulixengine.core.layout.LayoutWorkers;
 import io.github.bulixengine.core.paint.budget.ResourcePool;
 import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.EnginePlatform;
 import io.github.bulixengine.host.ResourceBudget;
 import io.github.bulixengine.host.View;
 import java.util.ArrayList;
@@ -22,18 +25,18 @@ import org.jetbrains.annotations.ApiStatus;
  * 2 度目からは何もしない（{@link #close}）。ホストが渡した GPU の装置はビューの描画器が閉じない。</p>
  */
 @ApiStatus.Internal
-public final class EngineRuntime implements EnginePlatform.Engine {
+public final class EngineRuntime implements EngineInstance {
 
     /** {@link EnginePlatform} の実装（META-INF/services に登録）。 */
     @ApiStatus.Internal
     public static final class Platform implements EnginePlatform {
         @Override
-        public Engine createEngine(EngineSpec spec, BulixEngine owner) {
+        public EngineInstance createEngine(EngineSpec spec, BulixEngine owner) {
             return new EngineRuntime(spec, owner);
         }
 
         @Override
-        public void openWindow(Engine engine, ViewSpec spec, java.util.function.Consumer<? super View> setup) {
+        public void openWindow(EngineInstance engine, ViewSpec spec, java.util.function.Consumer<? super View> setup) {
             ViewWindow.open(io.github.bulixengine.platform.window.WindowSystem.load(null), io.github.bulixengine.core.kernel.Clock.SYSTEM,
                     (EngineRuntime) engine, spec, setup);
         }
@@ -84,7 +87,7 @@ public final class EngineRuntime implements EnginePlatform.Engine {
     /** 子のビューを全て閉じ、装置と作業スレッドを止めた（2 度目からの {@link #close} は何もしない）。 */
     private boolean finished;
 
-    private EngineRuntime(EnginePlatform.EngineSpec spec, BulixEngine owner) {
+    private EngineRuntime(EngineSpec spec, BulixEngine owner) {
         this.owner = owner;
         this.workers = new LayoutWorkers(spec.workerThreads() > 0 ? spec.workerThreads() : LayoutTaskPool.defaultThreads());
         this.budget = new EngineBudget(new ResourcePool(spec.cpuBytes(), spec.gpuBytes()));
@@ -102,12 +105,12 @@ public final class EngineRuntime implements EnginePlatform.Engine {
     EngineDevices devices() { return devices; }
 
     @Override
-    public View createView(EnginePlatform.ViewSpec spec) {
+    public View createView(ViewSpec spec) {
         return createView(spec, false);
     }
 
     /** 窓に出すビュー（{@code View.Builder#openWindow}。M6f-7W）か、自分の描画器へ描くビューを作って一覧に入れる。 */
-    EngineSurface createView(EnginePlatform.ViewSpec spec, boolean windowed) {
+    EngineSurface createView(ViewSpec spec, boolean windowed) {
         synchronized (this) {
             if (closed) throw new IllegalStateException("エンジンは閉じている");
         }

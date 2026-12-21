@@ -894,7 +894,7 @@ class ArchitectureHealthTest {
     void textEditingHasOneImplementation() throws IOException {
         List<String> bad = new ArrayList<>();
         List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java"));
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core-gl/src/test/java"));
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M4_3A_DELETED_TYPES));
         // MOD の側（EditBox・SelectPopup・UiFocus を直接持たない）は MOD の ModHealthRatchetTest が見る（M6a-2）
         for (String hit : checkCodeLines(repoRoot().resolve("core/src/main/java/io/github/bulixengine/common"),
@@ -1515,7 +1515,8 @@ class ArchitectureHealthTest {
     /** 全モジュールの本体とテスト・ベンチ・見本のソースの根。 */
     static List<String> allSourceRoots() {
         List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java"));
+        // GL の描画器の試験は :core-gl に置く（M6f-7H-4）
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "core-gl/src/test/java"));
         return roots;
     }
 

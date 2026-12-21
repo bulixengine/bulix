@@ -1,8 +1,8 @@
 package io.github.bulixengine.common;
 
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.host.EnginePlatform;
 import io.github.bulixengine.host.View;
+import io.github.bulixengine.internal.ViewSpec;
 import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.platform.window.WindowSystem;
 
@@ -32,7 +32,7 @@ final class ViewWindow {
      * {@code engine} に {@code spec}（論理はワーカー）のビューを作り、窓の系 {@code system} の窓に出して、時計 {@code clock} で閉じるまで回す。
      * {@code setup} は論理の側で 1 度だけ呼ぶ。
      */
-    static void open(WindowSystem system, Clock clock, EngineRuntime engine, EnginePlatform.ViewSpec spec, Consumer<? super View> setup) {
+    static void open(WindowSystem system, Clock clock, EngineRuntime engine, ViewSpec spec, Consumer<? super View> setup) {
         EngineSurface surface;
         try {
             surface = engine.createView(spec, true);
@@ -70,7 +70,7 @@ final class ViewWindow {
     }
 
     /** 窓を開いて、閉じるか初期化が投げるまで回す（ビューの文脈の中で呼ぶ）。窓と窓の系は戻る前に閉じる。 */
-    private static void run(WindowSystem system, Clock clock, EngineSurface surface, EnginePlatform.ViewSpec spec,
+    private static void run(WindowSystem system, Clock clock, EngineSurface surface, ViewSpec spec,
                             CompletableFuture<Void> ready) {
         try (WindowApp app = new WindowApp(system, clock)) {
             WindowedView window = app.openBorrowed(WindowSpec.of(TITLE, spec.width(), spec.height()).resizable(false)

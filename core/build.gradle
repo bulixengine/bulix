@@ -24,9 +24,9 @@ tasks.withType(Jar).configureEach {
     from(rootProject.files('LICENSE', 'NOTICE')) { into 'META-INF' }
 }
 
-// JPMS の名前（計画書 M6a-4）。明示のモジュール（公開のパッケージだけを export）は、MOD と公式のモジュールの内部の参照が 0 になる M6f-7 で入れる
-// （M6f-1 で決めた。それまではクラスパスの利用者を PublicApiLeakTest のクラスファイルの検査が守る）
-tasks.named('jar') { manifest.attributes('Automatic-Module-Name': project.ext.jpmsName) }
+// JPMS の名前（計画書 M6a-4）。明示のモジュール src/main/java/module-info.java が公開の面のパッケージだけを export する（M6f-7H-4）。
+// 試験・計測・デモのソースの組は module-info を持たないので、本体をクラスパスに載せて内部の型も使う（本番の export は増やさない）。
+// クラスパスの利用者は PublicApiLeakTest のクラスファイルの検査が守る
 
 tasks.withType(Javadoc).configureEach {
     options.encoding = 'UTF-8'
@@ -122,7 +122,8 @@ ext.repoFilesReadByTests = files(
         { new File(rootDir, 'core').listFiles().findAll { it.isFile() && it.name.endsWith('.md') } },
         ['core/src/main/java', 'core-gl/src/main/java', 'core-vulkan/src/main/java', 'core-lwjgl/src/main/java', 'core-desktop/src/main/java',
          'core/demo/resources', 'core/src/bench-crossengine',
-         'core/src/test/java', 'core/src/testFixtures/java', '.github/workflows', 'scripts', 'core/baseline', 'docs']
+         'core/src/test/java', 'core-gl/src/test/java', 'core-lwjgl/src/test/java', 'core-vulkan/src/test/java', 'core-desktop/src/test/java',
+         'core/src/testFixtures/java', '.github/workflows', 'scripts', 'core/baseline', 'docs']
                 .collect { new File(rootDir, it) }.findAll { it.exists() })
 def configureCoreTest = { Test t, List<String> includeTagList, List<String> excludeTagList, int forks ->
     t.inputs.files(repoFilesReadByTests).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('repoFilesReadByTests')
@@ -702,11 +703,13 @@ def verifyPoms = tasks.register('verifyPublishedPoms') {
             ['', '-sources', '-javadoc'].each { suffix ->
                 if (!new File(dir, "${artifact}-${ver}${suffix}.jar").isFile()) throw new GradleException("${artifact}${suffix}.jar が無い")
             }
+            // 明示のモジュール（M6f-7H-4）: 根に module-info.class を持ち、自動モジュールの名前を併記しない。名前・export・サービスの
+            // 照合は Java 25 で読む :core-desktop の JpmsDescriptorTest（Java 25 の記述子は Gradle を動かす JDK 21 では読めない）
             def jar = new java.util.jar.JarFile(new File(dir, "${artifact}-${ver}.jar"))
             try {
-                def moduleName = jar.manifest?.mainAttributes?.getValue('Automatic-Module-Name')
-                def expectedModule = "io.github.bulixengine.${jpmsNames[artifact]}".toString()
-                if (moduleName != expectedModule) throw new GradleException("${artifact}.jar の Automatic-Module-Name が ${moduleName}（期待は ${expectedModule}）")
+                if (jar.getEntry('module-info.class') == null) throw new GradleException("${artifact}.jar に module-info.class が無い（io.github.bulixengine.${jpmsNames[artifact]}）")
+                def automatic = jar.manifest?.mainAttributes?.getValue('Automatic-Module-Name')
+                if (automatic != null) throw new GradleException("${artifact}.jar に Automatic-Module-Name ${automatic} が残っている（明示のモジュールと二重）")
             } finally {
                 jar.close()
             }

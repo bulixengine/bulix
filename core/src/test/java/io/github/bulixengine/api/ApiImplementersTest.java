@@ -68,15 +68,7 @@ class ApiImplementersTest {
         String[] row = ledger.get(c.getName());
         if (row != null) return " [実装: " + row[0] + "]";
         ApiMarks.Marks m = marks.getOrDefault(c.getName(), ApiMarks.Marks.NONE);
-        return m.nonExtendable() ? " [実装: エンジン]" : internal(c, marks) ? " [内部]" : " [実装: 未分類]";
-    }
-
-    /** {@code @ApiStatus.Internal} の型か、その入れ子か（公開の面に漏れた内部の口。PublicApiMigrationTest の台帳で 7H-4 に外へ移す）。 */
-    static boolean internal(Class<?> c, Map<String, ApiMarks.Marks> marks) {
-        for (Class<?> t = c; t != null; t = t.getEnclosingClass()) {
-            if (marks.getOrDefault(t.getName(), ApiMarks.Marks.NONE).internal()) return true;
-        }
-        return false;
+        return m.nonExtendable() ? " [実装: エンジン]" : " [実装: 未分類]";
     }
 
     @Test
@@ -87,7 +79,6 @@ class ApiImplementersTest {
         for (Class<?> c : ApiSignatureTest.exposedTypes().values()) {
             ApiMarks.Marks m = marks.getOrDefault(c.getName(), ApiMarks.Marks.NONE);
             boolean listed = rows.containsKey(c.getName());
-            if (internal(c, marks)) continue;
             if (!extendable(c)) {
                 if (listed) bad.add("実装できない型が台帳にある: " + c.getName());
                 if (m.nonExtendable()) bad.add("実装できない型に @ApiStatus.NonExtendable は要らない（sealed・final・record で足りる）: " + c.getName());
@@ -118,7 +109,6 @@ class ApiImplementersTest {
         Map<String, ApiMarks.Marks> marks = ApiMarks.all();
         List<String> bad = new ArrayList<>();
         for (Class<?> c : ApiSignatureTest.exposedTypes().values()) {
-            if (internal(c, marks)) continue;
             ApiMarks.Marks m = marks.getOrDefault(c.getName(), ApiMarks.Marks.NONE);
             String face = c.getName().substring(PublicFaces.ROOT.length()).split("\\.")[0];
             boolean topLevel = c.getEnclosingClass() == null;
@@ -147,7 +137,7 @@ class ApiImplementersTest {
         for (Class<?> c : ApiSignatureTest.exposedTypes().values()) {
             if (c.getEnclosingClass() != null) continue;
             ApiMarks.Marks m = marks.getOrDefault(c.getName(), ApiMarks.Marks.NONE);
-            if (m.availableSince() == null && !m.internal()) bad.add("最上位の公開の型に @ApiStatus.AvailableSince が無い: " + c.getName());
+            if (m.availableSince() == null) bad.add("最上位の公開の型に @ApiStatus.AvailableSince が無い: " + c.getName());
         }
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }

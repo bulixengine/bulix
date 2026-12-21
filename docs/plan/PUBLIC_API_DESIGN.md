@@ -41,7 +41,7 @@ try (var engine = BulixEngine.builder().build();
 | `testing` | 入力台本・差分・再生（M6f-4B で `api.testing` から移した） | 上記の公開面のみ。試験中（基準と報告の書式を初回の公開では固めない。[7H-3](#m6f-7h-3)） |
 | `internal` | `core.*`・`common.*` の実装と公開契約への変換 | 外部公開しない。互換性保証外 |
 
-公開署名に内部型を出さない。安定した型の署名には試験中の診断型や装置の実装型を含めない。公開クラスの実装から起動・診断に必要な参照だけを [7H-4](#m6f-7h-4) で指定する。公開面の依存方向はクラスパスでも検査する。
+公開署名に内部型を出さない。安定した型の署名には試験中の診断型や装置の実装型を含めない。公開クラスの実装から起動・診断に必要な参照だけを、export しない橋 `io.github.bulixengine.internal` への呼び元と型の組で指定する（[7H-4](#m6f-7h-4)）。5 成果物は明示の JPMS のモジュールで、export は上表の公開面だけ。公開面の依存方向はクラスパスでも検査する。
 
 <a id="m6f-2"></a>
 
@@ -192,6 +192,18 @@ try (var engine = BulixEngine.builder().build();
 - **検査の継続**　`CrossFrameStateRatchetTest`・`PortabilityRatchetTest` の探索先、状態台帳、Gradle の入力、CI の `:core-gl:test` と時間計測試験の扱いを更新する。移設前後で試験名、実行・スキップ件数と理由を照合する。
 
 **完了条件**　5 JAR の実際のモジュール記述子と公開範囲を検査し、外部モジュールからの内部型参照はコンパイルに失敗する。提供側の登録と利用側の宣言に漏れがなく、クラスパスでも境界違反 0、移設に伴う試験の欠落 0。候補での公開 API の実行は [7H-6](#m6f-7h-6) で行う。
+
+**実装（2026-12-21・完了）**　先に `JpmsDescriptorTest`（`:core-desktop`。Java 25 で 5 JAR の記述子を読む）と橋の番人を書き、記述子への変異（`uses` を 1 つ消す・`common` を export する・使わない `requires` を足す）で 5 件が落ちることを確かめた。候補 JAR での再確認は [7H-6](#m6f-7h-6)。
+
+| 決めたこと | 実装と試験・影響 |
+| --- | --- |
+| 起動・診断の橋 | export しない `io.github.bulixengine.internal` に `EnginePlatform`・`InspectableView` を移し、入れ子だった `EngineSpec`・`ViewSpec`・`Engine`（→ `EngineInstance`）を最上位の型にした（2 つのパッケージから使う入れ子は最上位に置く規則）。橋は 5 ファイルだけ。公開の型の本体から呼ぶ組は `PublicApiLeakTest#BRIDGE_REFERENCES` に呼び元のファイルと型の組で書き（7 ファイル）、パッケージ全体は許さない。台帳の内部用 2 行は消し、`PublicApiMigrationTest#publicFacesDeclareNothingInternal` が公開の面の `@ApiStatus.Internal` の宣言 0 を見張る。`CoreApiBoundaryTest#bridgeImportsArePerCallerAndPerType`・`PublicApiLeakTest#bridgeReferencesArePairsOfCallerAndTypeNotAPackage` |
+| 橋の循環 | 公開の型が橋を呼び、橋が公開の値型を名指しするので `host`↔`internal` の循環は避けられない。`PackageCycleRatchetTest` は橋から出る辺だけを数えず、代わりに橋が 5 ファイルだけで公開の 6 パッケージ（`host`・`inspect`・`web`・`extension`・`platform`・`platform.media`）しか名指ししないこと、全ての循環が橋を通ることを見張る（`theBridgePackageHoldsOnlyTheBridgeAndNamesOnlyPublicFaces`） |
+| モジュール | 5 成果物に `module-info.java` を置き、`Automatic-Module-Name` を消した。core は公開の 12 パッケージだけを export する。`gl` は `lwjgl`・`desktop` へ、`vulkan` は `desktop` へ限定して export する。`requires` は jdeps の `--check` の提案と一致させた（core は注釈を `requires static transitive`）。分割パッケージ 0。`JpmsDescriptorTest#eachArtifactIsAnExplicitModuleWithItsFixedName`・`#onlyThePublicFacesAreExportedToEveryone`・`#requiresMatchWhatTheClassesActuallyUse`・`#theModulesResolveTogetherWithoutSplitPackages`・`#theClassFilesNameOnlyPackagesTheirModuleCanRead`。外のモジュールから `internal`・`common`・`core.kernel`・`gl`・`vulkan`・`lwjgl`・`desktop` の型を名指しするとコンパイルが `package.not.visible` で落ちる（`#anOutsideModuleCannotCompileAgainstInternalPackages`） |
+| サービス | `ServiceLoader.load` の呼び元 10 種を全て `uses` にした（起動・Canvas・DOM・色・画像・字形・GPU・窓・動画復号・OS 呼び出し）。core の 6 つの実装と装置の 6 つの実装の `provides` はクラスパス用の `META-INF/services` と一致する。モジュールパスの子 JVM で描画し、core だけ（任意の動画デコーダ・装置が無い構成）でも描けること、装置を足すと窓の系 3 つが見つかることを確かめる。`#everyServiceLoaderCallIsDeclaredAsUses`・`#providesMatchTheClasspathRegistrations`・`#theEngineDrawsOnTheModulePathAndBindsTheDeviceServices` |
+| GL 試験 | 35 ファイルを全て `core-gl/src/test` へ移した（core に残したものは無い）。試験同士で借りる `DecorationCorpus`・`FontEnvironment`・`ExtensionRenderersAccess` と、border-image の見本 `BorderImageSamples` は core の testFixtures に置いた。`GoldenFrameTest` は基準画像をクラスパスでなくリポジトリのパスから読む。試験はクラスパスで回り、本番の export は増やしていない。移設の前後で試験名 259 件が一致し、スキップ 0・失敗 0。CI に `:core-gl:test` と `JpmsDescriptorTest` の手順を足した。走査の番人（`ArchitectureHealthTest`・`CrossFrameStateRatchetTest`・`ProductionReachRatchetTest`・`TimingTagPolicyTest`）は `core-gl/src/test/java` も見る。`PortabilityRatchetTest` は元から全モジュールの `src` を見る |
+| MOD | MOD の JAR は core を展開するので `module-info.class` を除き、`verifyModJarServices` が混入を落とす（jarJar への切り替えは [7H-5](#m6f-7h-5)）。開発起動は `core/build/classes` をそのまま読むが、`runGameTestServer` 6 件は合格 |
+| 残したこと | 名前のあるモジュールでは `Class.getResourceAsStream` が自分のモジュールしか探さないので、利用者の JAR の `classpath:`・`/assets/<ns>/` が見えない（[事前レビュー B4](../M6f-7H/claude_report.md#b4)）。既定の探索範囲とホストから渡す口は [7H-6](#m6f-7h-6) の外部利用例で両方式を照合して決める。`--enable-native-access` はモジュールパスでは `io.github.bulixengine.desktop`・`io.github.bulixengine.vulkan` を名指しする |
 
 <a id="m6f-7h-5"></a>
 

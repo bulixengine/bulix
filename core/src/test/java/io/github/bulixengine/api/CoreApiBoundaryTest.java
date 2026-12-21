@@ -28,7 +28,7 @@ class CoreApiBoundaryTest {
             EngineNameRatchetTest.MOD_NAMESPACE, // MOD
             "io.github.bulixengine.common.",
             "io.github.bulixengine.core.",
-            "io.github.bulixengine.internal.", // M6f-1 で決めた外へ出さない面
+            "io.github.bulixengine.internal.", // M6f-1 で決めた外へ出さない面（起動用の橋。呼ぶ側と型の組だけ許す）
     };
 
     @Test
@@ -48,7 +48,11 @@ class CoreApiBoundaryTest {
                 files++;
                 // Javadoc は実装クラスに言及して良い（下流に「ここが基底クラス」と伝える必要がある）
                 String content = stripComments(Files.readString(path));
-                for (String forbidden : FORBIDDEN) if (content.contains(forbidden)) violations.add(path.getFileName() + " → " + forbidden);
+                String rel = source.relativize(path).toString().replace('\\', '/').substring(PublicFaces.ROOT.length());
+                for (String forbidden : FORBIDDEN) {
+                    if (forbidden.equals(BRIDGE)) violations.addAll(bridgeViolations(rel, content));
+                    else if (content.contains(forbidden)) violations.add(path.getFileName() + " → " + forbidden);
+                }
             }
         }
         assertTrue(files > 50, "走査した api のファイルが少なすぎる: " + files);
@@ -56,6 +60,31 @@ class CoreApiBoundaryTest {
             fail("【API 境界違反】 api/ が実装パッケージに依存しています:\n  " + String.join("\n  ", violations)
                     + "\napi 側にインターフェースを定義し、実装から注入してください。");
         }
+    }
+
+    private static final String BRIDGE = "io.github.bulixengine.internal.";
+
+    /**
+     * 起動用の橋のパッケージ {@code internal} の名指し: 呼ぶ側 {@code rel}（{@code host/View.java}）に {@link PublicApiLeakTest#BRIDGE_REFERENCES}
+     * が許した最上位の型だけを通す（M6f-7H-4。パッケージ全体の import {@code internal.*} は許さない）。
+     */
+    static List<String> bridgeViolations(String rel, String content) {
+        List<String> out = new ArrayList<>();
+        java.util.Set<String> allowed = PublicApiLeakTest.BRIDGE_REFERENCES.getOrDefault(rel, java.util.Set.of());
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(BRIDGE) + "(\\*|\\w+)").matcher(content);
+        while (m.find()) {
+            String type = "internal." + m.group(1);
+            if (!allowed.contains(type)) out.add(rel + " → " + BRIDGE + m.group(1));
+        }
+        return out;
+    }
+
+    @org.junit.jupiter.api.Test
+    void bridgeImportsArePerCallerAndPerType() {
+        assertTrue(bridgeViolations("host/View.java", "import io.github.bulixengine.internal.EnginePlatform;").isEmpty());
+        assertFalse(bridgeViolations("host/View.java", "import io.github.bulixengine.internal.*;").isEmpty(), "パッケージ全体");
+        assertFalse(bridgeViolations("host/View.java", "import io.github.bulixengine.internal.InspectableView;").isEmpty(), "許していない型");
+        assertFalse(bridgeViolations("web/Element.java", "import io.github.bulixengine.internal.EnginePlatform;").isEmpty(), "許していない呼ぶ側");
     }
 
     /** ブロックコメントと行コメントを落とす（文字列リテラル中の "//" は対象外でも実害が無い）。 */

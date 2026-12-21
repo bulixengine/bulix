@@ -56,6 +56,14 @@ jobs:
       - name: Core tests
         run: ./gradlew :core:test -Ptest.excludeTags=timing --stacktrace --continue
 
+      # M6f-7H-4: GL の描画器の試験（:core から :core-gl へ移した。GPU の無い機械では自分で中断する）
+      - name: GL renderer tests
+        run: ./gradlew :core-gl:test -Ptest.excludeTags=timing --stacktrace --continue
+
+      # M6f-7H-4: 5 成果物の明示の JPMS（記述子・export・requires・サービス・外のモジュールからのコンパイル・モジュールパスでの描画）
+      - name: JPMS descriptors
+        run: ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.JpmsDescriptorTest' -Ptest.excludeTags=timing --stacktrace
+
       # M6j: Wayland のホストの試験（core-desktop の desktop.wayland）を、ヘッドレスの Weston に繋いで回す（画面の無い CI でも
       # xdg_toplevel の窓・wl_shm の画素・最大化の configure までコンポジタと通す。入力の機器は無いので入力は出来事を組み立てて渡す）。
       # 窓 × 描画 {SOFTWARE, GL, VULKAN} の直交の試験（M6j ③）は GPU の無い機械でも Mesa の llvmpipe（EGL）と lavapipe（Vulkan）が

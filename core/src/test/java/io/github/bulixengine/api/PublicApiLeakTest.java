@@ -23,8 +23,9 @@ import org.junit.jupiter.api.Test;
  *   <li><b>署名</b>（反射）: 公開・protected の型の上位の型・型の引数の境界と、メンバーの戻り値・引数・総称の引数・throws・欄の型が、
  *       JDK か公開のパッケージ（{@link PublicFaces#PACKAGES}）の型だけを名指す。第三者のライブラリの型も出さない。</li>
  *   <li><b>クラスファイル</b>: 公開のパッケージのクラス（生成物を含む）の定数プール（型の参照・記述子・総称の署名・文字列）が
- *       {@code core}・{@code common}・{@code internal} と MOD を名指さない。JPMS の明示のモジュールは内部の参照が 0 になる M6f-7 で入れる
- *       （それまでは {@code Automatic-Module-Name} で、クラスパスの利用者はこの検査が守る）。</li>
+ *       {@code core}・{@code common}・{@code internal} と MOD を名指さない。例外は起動用の橋（{@code internal} の 2 型）を本体で使う
+ *       呼ぶ側と型の組 {@link #BRIDGE_REFERENCES} だけ。モジュールパスでは明示のモジュール（M6f-7H-4）が export しないパッケージを
+ *       コンパイルで拒み、クラスパスの利用者はこの検査が守る。</li>
  * </ol>
  */
 class PublicApiLeakTest {
@@ -60,32 +61,76 @@ class PublicApiLeakTest {
             "io.github.bulixengine.core.", "io.github.bulixengine.common.", "io.github.bulixengine.internal.",
             EngineNameRatchetTest.MOD_NAMESPACE, EngineNameRatchetTest.MOD_NAMESPACE.replace('.', '/'));
 
-    static List<String> bytecodeLeaks(ClassRefs.Refs refs) {
+    /**
+     * 公開の型の本体が参照してよい起動用の橋（M6f-7H-4）。鍵は呼ぶ側のソース（{@code host/View.java}。入れ子とラムダの持ち主を含む）、値は
+     * 名指してよい型（{@code ROOT} を除いた内部名の点の形。入れ子は 1 つずつ書き、パッケージ全体を許さない）。橋はモジュールが export しない
+     * パッケージ {@code internal} にあり、署名には出せない（{@link #signaturesNameNoInternalType}）。名前の文字列で引く参照は許さない。
+     */
+    static final Map<String, Set<String>> BRIDGE_REFERENCES = Map.of(
+            "host/BulixEngine.java", Set.of("internal.EnginePlatform", "internal.EngineInstance", "internal.EngineSpec"),
+            "host/View.java", Set.of("internal.EnginePlatform", "internal.EngineInstance", "internal.ViewSpec"),
+            "host/DocumentTransform.java", Set.of("internal.EnginePlatform"),
+            "host/HttpFetcher.java", Set.of("internal.EnginePlatform"),
+            "host/OfficialDecoders.java", Set.of("internal.EnginePlatform"),
+            "host/OfficialExtensions.java", Set.of("internal.EnginePlatform"),
+            "inspect/Inspector.java", Set.of("internal.InspectableView"));
+
+    private static final java.util.regex.Pattern INTERNAL_TYPE = java.util.regex.Pattern.compile("io/github/bulixengine/internal/[\\w/$]+");
+
+    /** {@code source}（{@code host/View.java}）のクラスファイルの定数のうち、公開の型が名指してはいけないもの。 */
+    static List<String> bytecodeLeaks(String source, ClassRefs.Refs refs) {
+        Set<String> allowed = BRIDGE_REFERENCES.getOrDefault(source, Set.of());
         List<String> out = new ArrayList<>();
         for (String s : refs.strings()) {
-            for (String f : FORBIDDEN) {
-                if (s.contains(f)) {
-                    out.add(s.length() > 160 ? s.substring(0, 160) + "…" : s);
-                    break;
-                }
-            }
+            if (!forbidden(s, allowed)) continue;
+            out.add(s.length() > 160 ? s.substring(0, 160) + "…" : s);
         }
         return out;
+    }
+
+    static List<String> bytecodeLeaks(ClassRefs.Refs refs) {
+        return bytecodeLeaks("", refs);
+    }
+
+    private static boolean forbidden(String s, Set<String> allowedBridges) {
+        for (String f : FORBIDDEN) {
+            if (!s.contains(f)) continue;
+            if (!f.equals("io/github/bulixengine/internal/")) return true;
+            // 内部名の橋の参照は、呼ぶ側に許した型だけ（記述子・総称の署名の中の全ての出現を見る）
+            java.util.regex.Matcher m = INTERNAL_TYPE.matcher(s);
+            while (m.find()) {
+                String type = m.group().substring(PublicFaces.ROOT.length()).replace('/', '.');
+                if (!allowedBridges.contains(type)) return true;
+            }
+        }
+        return false;
     }
 
     @Test
     void compiledPublicClassesReferenceNoInternalPackage() throws IOException {
         List<String> bad = new ArrayList<>();
+        Map<String, Set<String>> bridgesSeen = new java.util.TreeMap<>();
         int files = 0;
         for (String p : PublicFaces.PACKAGES) {
             Map<String, ClassRefs.Refs> scanned = ClassRefs.scan(ClassRefs.mainClasses(), (PublicFaces.ROOT + p).replace('.', '/'));
             for (var e : scanned.entrySet()) {
                 files++;
-                for (String leak : bytecodeLeaks(e.getValue())) bad.add(e.getKey() + " → " + leak);
+                for (String leak : bytecodeLeaks(e.getKey(), e.getValue())) bad.add(e.getKey() + " → " + leak);
+                for (String s : e.getValue().strings()) {
+                    java.util.regex.Matcher m = INTERNAL_TYPE.matcher(s);
+                    while (m.find()) {
+                        bridgesSeen.computeIfAbsent(e.getKey(), k -> new java.util.TreeSet<>())
+                                .add(m.group().substring(PublicFaces.ROOT.length()).replace('/', '.'));
+                    }
+                }
             }
         }
         assertTrue(files > 80, "公開のソースのファイルが少なすぎる（場所の誤り）: " + files);
         assertEquals(List.of(), bad, "公開のパッケージのクラスファイルが内部のパッケージを参照する（起動用の橋 ServiceLoader で結ぶ）");
+        // 許した組は全て実際に使う（使わなくなった組を残して、後から別の参照を黙って通さない）
+        Map<String, Set<String>> declared = new java.util.TreeMap<>();
+        BRIDGE_REFERENCES.forEach((k, v) -> declared.put(k, new java.util.TreeSet<>(v)));
+        assertEquals(declared, bridgesSeen, "BRIDGE_REFERENCES と実際の橋の参照");
     }
 
     // ---- 検査そのものの検査: わざと内部の型を混ぜた見本が落ちる ----
@@ -160,5 +205,23 @@ class PublicApiLeakTest {
         assertTrue(!bytecodeLeaks(compiled(BodyLeak.class)).isEmpty(), "本体だけで内部の型を使う");
         assertTrue(!bytecodeLeaks(compiled(ReflectiveLeak.class)).isEmpty(), "文字列の名前で内部の型を引く");
         assertEquals(List.of(), bytecodeLeaks(compiled(BodyClean.class)));
+    }
+
+    static final class BridgeUse {
+        static Object spec(io.github.bulixengine.internal.EnginePlatform p) { return (io.github.bulixengine.internal.ViewSpec) null; }
+    }
+
+    static final class BridgeByName {
+        static String name() { return "io.github.bulixengine.internal.EnginePlatform"; }
+    }
+
+    @Test
+    void bridgeReferencesArePairsOfCallerAndTypeNotAPackage() throws IOException {
+        ClassRefs.Refs use = compiled(BridgeUse.class);
+        assertEquals(List.of(), bytecodeLeaks("host/View.java", use), "View は橋と ViewSpec を使ってよい");
+        assertTrue(!bytecodeLeaks("host/DocumentTransform.java", use).isEmpty(), "DocumentTransform には ViewSpec を許していない");
+        assertTrue(!bytecodeLeaks("inspect/Inspector.java", use).isEmpty(), "Inspector には EnginePlatform を許していない");
+        assertTrue(!bytecodeLeaks("web/Element.java", use).isEmpty(), "表に無い呼ぶ側");
+        assertTrue(!bytecodeLeaks("host/View.java", compiled(BridgeByName.class)).isEmpty(), "名前の文字列で橋を引かない");
     }
 }

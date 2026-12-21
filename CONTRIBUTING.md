@@ -22,6 +22,8 @@
 ./gradlew :core:test               # Minecraft 非依存の :core の全件。slow を含み、timing は後から直列
 ./gradlew :core:test --tests '*StandaloneMultiClickTest'       # クラス名・パターンで絞る（--tests は重ねられる）
 ./gradlew :core:test --tests '*ArchitectureHealthTest'         # 構造の番人（行数・可変の static・循環・純度・消した型が戻らないこと）
+./gradlew :core-gl:test            # GL の描画器の試験（GoldenFrameTest・GpuBaselineTest ほか。GPU の無い機械では自分で中断する）
+./gradlew :core-desktop:test --tests '*JpmsDescriptorTest'    # 5 成果物の明示の JPMS（記述子・export・requires・サービス・モジュールパスでの描画）
 ./gradlew :core:costGate           # 確保量と描画経路の回数の回帰ゲート（直列）
 ./gradlew :core:memoryAndLatencyGate   # 保持ヒープ（MB）と交互 A/B の遅延（ms）の回帰ゲート（直列）
 ./gradlew :mod:test                # MOD のテスト（Minecraft を起動しないヘッドレスのテスト）
@@ -140,9 +142,14 @@ network/  →  core/, api/（ペイロードの登録で server のハンドラ�
 これは `ArchitectureHealthTest`（`:core`）が CI で強制する。逃げ道を作るのではなく、
 依存を反転させるか、値型を `core/layout` などの純 Java パッケージに置いて境界で変換する。
 
-`api/` パッケージは公開面である。ここに内部型を漏らさない。
-`api/` 以外の public 型には `@ApiStatus.Internal` を付ける。
-`api/` の破壊的変更は、`@ApiStatus.AvailableSince` の表記と合わせて扱う。
+公開面は `:core` のモジュール `io.github.bulixengine.core` が export するパッケージ（`web`・`ui`・`ui.css`・`host`・`extension`・
+`extension.scene3d`・`platform`・`platform.gpu`・`platform.media`・`platform.window`・`inspect`・`testing`）だけである
+（`core/src/main/java/module-info.java`。5 成果物はどれも明示の JPMS のモジュール。M6f-7H-4）。公開の型の署名に内部型を漏らさない。
+公開の面に `@ApiStatus.Internal` の宣言を置かない: 起動用の橋は export しない `internal` に置き、公開の型の本体から呼ぶ組を
+`PublicApiLeakTest#BRIDGE_REFERENCES` に書く。公開のパッケージを足すときは `module-info.java` の `exports`・`PublicFaces.PACKAGES`・
+`JpmsDescriptorTest#PUBLIC_PACKAGES` を同じコミットで直す。`ServiceLoader.load` を足すときは呼ぶモジュールの `uses` に、実装を足すときは
+`provides` とクラスパス用の `META-INF/services` の両方に書く（`JpmsDescriptorTest` が照合する）。
+公開の型の破壊的変更は、`@ApiStatus.AvailableSince` の表記と合わせて扱う。
 
 ### ファイルの分け方
 
@@ -178,7 +185,7 @@ M1〜M8 の上限値は `:core` の側を `StructurePlanRatchetTest`、MOD の�
 
 CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 
-- `build`（毎回の push / PR）: **テストを除く**全て。`./gradlew build -x test`（全モジュールのコンパイル・MOD の JAR・ビルド時 SPIR-V 検証・`:core` の依存グラフ検査・`:core` 単独のスモーク）、`:core` 系だけのビルドが `:mod` を設定しないことの検査、`:core:test` と `:mod:runGameTestServer`。環境差で赤くならない検査だけにしてある。
+- `build`（毎回の push / PR）: **テストを除く**全て。`./gradlew build -x test`（全モジュールのコンパイル・MOD の JAR・ビルド時 SPIR-V 検証・`:core` の依存グラフ検査・`:core` 単独のスモーク）、`:core` 系だけのビルドが `:mod` を設定しないことの検査、`:core:test`・`:core-gl:test`・`JpmsDescriptorTest` と `:mod:runGameTestServer`。環境差で赤くならない検査だけにしてある。
 - `full-tests`（手動 + 毎日 1 回）: 全テスト。書体・GPU が開発機と違うので環境差で落ちうる。毎回は回さず、失敗は注釈とサマリーに出す。同じ流れの `wpt` の仕事が WPT の段の全件を版を固定した木で走らせ、合格の一覧と比べて後退で赤になる（`scripts/wpt-nightly.sh`。容器 `ubuntu:24.04` で書体を 4 つの包みに固定。Linux の書体で合わない分は `tiers/platform-linux.txt` に指紋つきで明示し、取り直しは WSL で `bash scripts/wpt-nightly.sh -Pwpt.update` か Run workflow の `wpt_update`）。
 
 全テストの責任は開発機が持つ（下の `ci-linux.ps1` と pre-push フック）。開発は Windows が中心なので、
@@ -227,7 +234,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   | :-- | :-- | :-- |
   | 1 つのクラス・パッケージを直している間 | `./gradlew :core:test --tests '*FooTest'`（timing のメソッドも同じ絞り込みで後に続く） | 数十秒 |
   | 作業の区切り | `./gradlew :core:quickTest`（`@Tag("slow")`・`@Tag("timing")` を外す。すぐ全件を回すときは省ける） | 数分 |
-  | 項目の完了（計画書の運用ルール 6） | `./gradlew :core:test`・`./gradlew :core:costGate`・`./gradlew :core:memoryAndLatencyGate` | 全件で数分、性能計測で約 10〜13 分 |
+  | 項目の完了（計画書の運用ルール 6） | `./gradlew :core:test :core-gl:test`・`./gradlew :core:costGate`・`./gradlew :core:memoryAndLatencyGate` | 全件で数分、性能計測で約 10〜13 分 |
   | push の前（運用ルール 6） | `powershell -File scripts/ci-linux.ps1`（性能検査の選び方は上の表） | 前回の結果を再利用できる範囲による |
 
   - テストのクラスは JVM 4 本へ振り分けて並列に流す（1 つの JVM の中は直列。static な状態を書き換えるテストがあるので、JUnit のスレッド並列は使わない）。本数は `-Ptest.forks=N`、`-Ptest.forks=1` で従来と同じ直列。

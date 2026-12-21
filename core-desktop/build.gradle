@@ -73,6 +73,40 @@ tasks.named('test', Test) {
     testLogging { showStandardStreams = true }
 }
 
+// 明示の JPMS（M6f-7H-4）: 5 成果物の JAR とその依存の JAR だけを並べたモジュールパスを JpmsDescriptorTest に渡す。試験は記述子を
+// 読み、外のモジュールからの内部の参照がコンパイルで落ちること・モジュールパスで動くことを確かめる（試験そのものはクラスパスで動く）。
+// Java 25 の記述子は Java 21 では読めないので、Java 25 のこのモジュールに置く
+configurations {
+    jpmsModulePath {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = true
+        attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME)) }
+    }
+}
+dependencies {
+    jpmsModulePath project(':core')
+    jpmsModulePath project(':core-gl')
+    jpmsModulePath project(':core-lwjgl')
+    jpmsModulePath project(':core-vulkan')
+    jpmsModulePath 'org.slf4j:slf4j-api:2.0.9'
+}
+tasks.named('test', Test) {
+    def ownJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    def libraries = configurations.jpmsModulePath
+    dependsOn tasks.named('jar')
+    inputs.files(libraries).withNormalizer(ClasspathNormalizer).withPropertyName('jpmsModulePath')
+    inputs.file(ownJar).withPropertyName('jpmsOwnJar')
+    // 試験が読む各モジュールのソース（ServiceLoader の呼び出し箇所と uses の照合）
+    ['core', 'core-gl', 'core-lwjgl', 'core-vulkan', 'core-desktop'].each { m ->
+        inputs.dir(rootProject.file("${m}/src/main")).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("jpmsSources-${m}")
+    }
+    doFirst {
+        systemProperty 'bulix.jpms.modulePath', (libraries.files.findAll { it.name.endsWith('.jar') } + [ownJar.get().asFile])
+                .collect { it.absolutePath }.join(File.pathSeparator)
+    }
+}
+
 // 単体ビューアで動画と音を再生する: ./gradlew :core-desktop:runViewer --args="page.html 1280 800"
 // Windows は Win32 の窓（FFM。M6c ②）に GPU（WGL と FFM 版の GlApi。M6c ③）で描き、LWJGL を使わない（書体は :core が純 Java で
 // 読む。M6b）。--render software で CPU で描く。
