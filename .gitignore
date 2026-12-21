@@ -7,6 +7,8 @@
 /core-lwjgl/build/
 /core-desktop/build/
 /mod/build/
+/mod/.gradle/
+/mod/logs/
 /out/
 /bin/
 # 公開物の検査用プロジェクト（scripts/consumer-check）の生成物

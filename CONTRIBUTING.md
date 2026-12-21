@@ -2,15 +2,16 @@
 
 ## 開発環境
 
-- JDK 21 と JDK 25（モジュールごとに `java.toolchain` で固定。`:core`・`:core-gl`・`:core-lwjgl`・`:mod` は 21、FFM を使う
+- JDK 21 と JDK 25（モジュールごとに `java.toolchain` で固定。`:core`・`:core-gl`・`:core-lwjgl` と MOD は 21、FFM を使う
   `:core-vulkan`・`:core-desktop` は 25。入っていなければ Gradle が取得する）
-- MOD（`:mod`）だけ: Minecraft 1.21.1 / NeoForge 21.1.248 / ModDevGradle 2.0.148
+- MOD（`mod/`）だけ: Minecraft 1.21.1 / NeoForge 21.1.248 / ModDevGradle 2.0.148
 
 リポジトリの主役は Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-lwjgl`・`:core-vulkan`・`:core-desktop`。
 各モジュールの中身は [ARCHITECTURE.md](docs/ARCHITECTURE.md) §1）で、ルートは
-プラグインを持たない素の Gradle。NeoForge の MOD は利用者の 1 つとして `mod/`（`:mod`）にある（依存は `:mod` → `:core` 系の一方向）。
-`:core` 系だけのタスク（`:core:test` など）は `:mod` を設定しないので、NeoForge・Minecraft の準備は走らない
-（`gradle.properties` の configure-on-demand。CI の build が番をする）。
+プラグインを持たない素の Gradle。NeoForge の MOD は利用者の 1 つとして `mod/` にあり、エンジンのビルドに含めない**単独の Gradle のビルド**
+（`mod/settings.gradle`・自分の wrapper。M6f-7H-5）。MOD はエンジンのチェックアウトを参照せず、公開したエンジンの成果物
+`bulix-{core,gl,lwjgl}` を版（`mod/gradle.properties` の `bulix_version`）だけで引き、配布 JAR には jarJar で JAR ごと内包する。
+エンジンのタスクは NeoForge・Minecraft の準備を走らせない（`ModIsolationTest#theEngineBuildDoesNotIncludeTheMod` が番をする）。
 
 リポジトリ直下で実行する（Windows では `./gradlew` を `gradlew.bat` に読み替えてよい。オフラインでは `--offline` を付ける）。
 単体ビューアとデモの実行は [docs/standalone-viewer.md](docs/standalone-viewer.md)。
@@ -26,23 +27,29 @@
 ./gradlew :core-desktop:test --tests '*JpmsDescriptorTest'    # 5 成果物の明示の JPMS（記述子・export・requires・サービス・モジュールパスでの描画）
 ./gradlew :core:costGate           # 確保量と描画経路の回数の回帰ゲート（直列）
 ./gradlew :core:memoryAndLatencyGate   # 保持ヒープ（MB）と交互 A/B の遅延（ms）の回帰ゲート（直列）
-./gradlew :mod:test                # MOD のテスト（Minecraft を起動しないヘッドレスのテスト）
-./gradlew :mod:runGameTestServer   # サーバー側ライフサイクルのゲームテスト
+bash scripts/mod-standalone.sh     # MOD をチェックアウトの外へ写し、公開したエンジンだけで build（試験込み）と両方の GameTest サーバー
 
-# Minecraft（NeoForge）
-./gradlew :mod:runClient           # 開発クライアント（IDE では「mod - Client」）
-./gradlew :mod:runProfileClient -PefQuickPlay=<ワールド名> -PefProfile=3   # 計測用。30 秒ごとに FPS と段ごとの表をログへ出す
+# Minecraft（NeoForge）: MOD は mod/ で自分の wrapper を使う。エンジンは先にローカル Maven へ公開する
+./gradlew publishForMod            # bulix-{core,gl,lwjgl} を ~/.m2 へ（エンジンを直したら毎回。別の置き場所は MOD に -Pbulix.repo=<ディレクトリか URL>）
+cd mod
+./gradlew test                     # MOD のテスト（Minecraft を起動しないヘッドレスのテスト。配布 JAR の検査 ModJarPackagingTest を含む）
+./gradlew runGameTestServer        # サーバー側ライフサイクルのゲームテスト（ソース）
+./gradlew runPackagedGameTestServer   # 同じゲームテストを配布 JAR（jarJar）を mods/ から読んで
+./gradlew runClient                # 開発クライアント（IDE では「mod - Client」）
+./gradlew runPackagedClient        # 配布 JAR だけを mods/ から読むクライアント
+./gradlew runProfileClient -PefQuickPlay=<ワールド名> -PefProfile=3   # 計測用。30 秒ごとに FPS と段ごとの表をログへ出す
                                    # （-PefProfile=N は N 回目の表でゲームを閉じる、-PefJvm=k=v,k=v は描画のスイッチ）
-./gradlew :mod:runServer
+./gradlew runServer
+./gradlew build                    # エンジンの 3 JAR を jarJar で内包した MOD の JAR（mod/build/libs）
+cd ..
 
 # ビルド・配布
 ./gradlew :core:jar                # core 単体の jar（core/build/libs）
 ./gradlew publishMavenJavaPublicationToLocalRepoRepository   # エンジンのモジュールを ./build/repo へ
 ./gradlew :core:verifyPublishedModules   # 公開物の POM と、build/repo だけを見る独立の利用者のプロジェクトの検査
-./gradlew :mod:build               # エンジンのクラスを同梱した MOD の JAR（mod/build/libs）
 ```
 
-テスト結果の XML は `core/build/test-results/`・`mod/build/test-results/`、HTML のレポートは各プロジェクトの `build/reports/tests/` に出る。
+テスト結果の XML は `core/build/test-results/`・`mod/build/test-results/`（`scripts/mod-standalone.sh` では作業場所の `mod/build/`）、HTML のレポートは各プロジェクトの `build/reports/tests/` に出る。
 GL / Vulkan を作れない環境では GPU に依るテストは飛ばされる。
 
 `mod/run/`・`.idea/`・`build/`（公開物の出力先 `build/repo/` を含む）・`mod/src/generated/` は追跡しない。
@@ -185,7 +192,7 @@ M1〜M8 の上限値は `:core` の側を `StructurePlanRatchetTest`、MOD の�
 
 CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 
-- `build`（毎回の push / PR）: **テストを除く**全て。`./gradlew build -x test`（全モジュールのコンパイル・MOD の JAR・ビルド時 SPIR-V 検証・`:core` の依存グラフ検査・`:core` 単独のスモーク）、`:core` 系だけのビルドが `:mod` を設定しないことの検査、`:core:test`・`:core-gl:test`・`JpmsDescriptorTest` と `:mod:runGameTestServer`。環境差で赤くならない検査だけにしてある。
+- `build`（毎回の push / PR）: **テストを除く**全て。`./gradlew build -x test`（エンジンの全モジュールのコンパイル・ビルド時 SPIR-V 検証・`:core` の依存グラフ検査・`:core` 単独のスモーク）、`:core:test`・`:core-gl:test`・`JpmsDescriptorTest`、`scripts/mod-standalone.sh`（MOD をチェックアウトの外で公開物だけから組み、試験・`runGameTestServer`・`runPackagedGameTestServer`）。環境差で赤くならない検査だけにしてある。
 - `full-tests`（手動 + 毎日 1 回）: 全テスト。書体・GPU が開発機と違うので環境差で落ちうる。毎回は回さず、失敗は注釈とサマリーに出す。同じ流れの `wpt` の仕事が WPT の段の全件を版を固定した木で走らせ、合格の一覧と比べて後退で赤になる（`scripts/wpt-nightly.sh`。容器 `ubuntu:24.04` で書体を 4 つの包みに固定。Linux の書体で合わない分は `tiers/platform-linux.txt` に指紋つきで明示し、取り直しは WSL で `bash scripts/wpt-nightly.sh -Pwpt.update` か Run workflow の `wpt_update`）。
 
 全テストの責任は開発機が持つ（下の `ci-linux.ps1` と pre-push フック）。開発は Windows が中心なので、
@@ -193,7 +200,8 @@ CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 
 | 過去の原因 | 防ぐもの |
 | :-- | :-- |
-| MOD の JAR が複数モジュールの同名 `META-INF/services/*` を重ねて `jar` が落ちた（`test` だけ回して `build` を回していなかった） | `mod/build.gradle` がサービスファイルを結合する。`verifyModJarServices`（`check` に含まれる）が JAR の登録を検査する。pre-push が `build -x test` を回す |
+| MOD の JAR が複数モジュールの同名 `META-INF/services/*` を重ねて `jar` が落ちた（`test` だけ回して `build` を回していなかった） | MOD はエンジンを jarJar で JAR ごと内包し、サービスの登録を結合しない（M6f-7H-5）。`ModJarPackagingTest` が内包した JAR と入力の一致・記述子と登録の一致を検査する |
+| MOD の配布 JAR が専用サーバー（LWJGL なし）で起動しない（内包した `bulix-lwjgl` が LWJGL を必須にしていた） | `bulix-lwjgl` の LWJGL は `requires static`。`JpmsDescriptorTest#theLwjglModuleResolvesWhereNoLwjglExists`、`runPackagedGameTestServer` |
 | 書体の幅・種類に依るテスト（OS の書体が内蔵書体と同じ見た目になる、文字の位置が環境で違うなど） | テストは書体・OS に依存した値を断定しない（座標は文字を避ける、環境ごとに違う差を比較しない）。`scripts/ci-linux.ps1` で Linux の結果を先に見る |
 | OS ごとに通る・通らないが違う合格一覧（WPT の reftest） | 常時回す WPT のスモークの組（`WptSmokeTest`。M8-3）は、テストと依存するファイルを `core/src/test/resources/wpt/smoke` に複製し、木の書体（Ahem・CSSTest）だけで描くので、どの OS でも同じ判定になり、Linux の CI でも強制する。段の全件（`:core:wptTiers`）は OS の書体を使うので Windows で更新し、Linux で合わない分は夜間の検査の `platform-linux.txt` に明示する |
 | GPU が無い環境（CI）でだけ起きる差 | `scripts/ci-linux.sh` は `DISPLAY` を外して実行する（GL・Vulkan のテストは中断になる。CI と同じ） |
@@ -202,7 +210,7 @@ CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 
   | PowerShell の引数 | 実行内容 |
   | :-- | :-- |
-  | なし | 全モジュールの `build test`、ヘッドレス Wayland、JS WPT、GameTestServer |
+  | なし | 全モジュールの `build test`、ヘッドレス Wayland、JS WPT、MOD の単独ビルド（試験・両方の GameTestServer） |
   | `-CiGates` | 既定の内容と、push 時の CI が見る確保量・経路の回数・保持ヒープ。確保量の許容幅は手元の既定を使う |
   | `-Full` | 上記に加えて増分と全再計算の交互 A/B、遅延の全件。描画器の切り替え・確保量・ヒープ・計測の基準値に触れた変更で使う |
 
@@ -214,19 +222,18 @@ CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 
 ```
 core/src/test/java/.../             :core モジュールのテスト（core/・common/・WPT の移植。Minecraft を使わない）
-core/src/testFixtures/java/.../     :core と :mod のテストが共有する補助（GoldenFiles・TestBoxes・WptHarness ほか。公開物には載せない）
+core/src/testFixtures/java/.../     :core 系のテストが共有する補助（GoldenFiles・TestBoxes・WptHarness ほか。公開物には載せない。MOD は借りない）
 core/src/test/resources/golden/     :core の期待出力（フレーム・実文書・スタイル・パーサ・描く項目）
 core/src/test/resources/fidelity/   ブラウザ実測の期待値と既知差分の台帳
-core/src/testFixtures/resources/    :core 系と MOD のテストが読む実文書（documents/。TestDocuments）と WPT の manifest
-mod/src/test/java/.../             ModHealthRatchetTest（MOD の構造の番人と、MOD が使う :core の内部の型の台帳）
+core/src/testFixtures/resources/    :core 系のテストが読む実文書（documents/。TestDocuments）と WPT の manifest
+mod/src/test/java/.../             ModHealthRatchetTest（MOD の構造の番人・ビルドの独立）、ModJarPackagingTest（配布 JAR の jarJar）
 mod/src/test/java/.../core/         ArchitectureTest（MOD の側の M1〜M7。:core の側は StructurePlanRatchetTest）
 mod/src/test/java/.../api/          API 境界テスト（内部型が漏れていないか）
 ```
 
 - `core/` に手を入れる変更には、素の JUnit テストを付ける。MOD の型（`client`・`server`・`content` など）にも MOD の登録（SPI）にも触れないテストは `:core` に置く。`./gradlew :core:test` で Minecraft なしに単体実行できる
-  （作業ディレクトリはリポジトリ直下。`:mod` のテストも同じで、パスはリポジトリ直下から書く）。
-  ソースは `core/src/main/java`、Minecraft に触れる側は `mod/src/main/java`。
-  `:mod` のテストが使う補助は `core/src/testFixtures` に置き、`testFixtures(project(':core'))` で借りる（`:core` のテスト出力そのものは借りない）。
+  （作業ディレクトリはリポジトリ直下）。MOD のテストの作業ディレクトリは `mod/` で、パスは `src/...` と書き、エンジンのファイルを読まない。
+  ソースは `core/src/main/java`、Minecraft に触れる側は `mod/src/main/java`。MOD のテストはエンジンの公開 API だけを使い、試験の補助は MOD の中に持つ。
   Minecraft の起動が要らないので、ここが唯一安く速く検証できる層。
 - **テストの回し方**（24 コアの開発機での目安。2 コアの CI では並列にならず、従来と同じ直列）:
 
@@ -332,7 +339,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   エンジンの出力を期待値にしない。一覧は [COVERAGE.md](docs/COVERAGE.md) の §5「コーパスの外でブラウザと突き合わせているもの」。
 - サーバー側のライフサイクル（ログアウト・ディメンション移動・サーバー停止で
   static マップが空に戻るか）は `gametest/WebScreenGameTest` が
-  `./gradlew :mod:runGameTestServer` で検証する。
+  `mod/` の `./gradlew runGameTestServer`（配布 JAR では `runPackagedGameTestServer`）で検証する。
   サーバー側に状態を持つマップを追加したら、`EnderFrameServerState.isEmpty()`
   と `describeState()` にも足すこと。破棄の経路は
   `EnderFrameServerState` の 1 箇所に集める（Headless State の `UIStateManager` もここから
@@ -384,4 +391,4 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
 - 1 コミット 1 関心事。整形だけの変更を実装の変更と混ぜない。
 - 不具合を直したコミットは、同じコミットで `core/src/test/resources/regression-catalog.txt` に 1 行足す（先に `FrameOracle` か既知欠陥の変異で再現する）。
 - `./gradlew build test` が通らないものは出さない。CI も同じコマンドを走らせる。
-- ライセンスは、エンジン本体（`:core` 系）が `Apache-2.0`、Minecraft MOD（`:mod`）が `MIT`。貢献はそれぞれのライセンスで配布されることに同意したものとして扱う。
+- ライセンスは、エンジン本体（`:core` 系）が `Apache-2.0`、Minecraft MOD（`mod/`）が `MIT`。貢献はそれぞれのライセンスで配布されることに同意したものとして扱う。

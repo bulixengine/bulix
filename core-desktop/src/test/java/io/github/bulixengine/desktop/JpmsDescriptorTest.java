@@ -394,7 +394,14 @@ class JpmsDescriptorTest {
                 } catch (IllegalStateException e) {
                     systems = e.getMessage();
                 }
-                System.out.println("MODULE-PATH-SMOKE ok " + systems);
+                String glfw;
+                try {
+                    io.github.bulixengine.platform.window.WindowSystem.load("glfw");
+                    glfw = "glfw-usable";
+                } catch (IllegalStateException e) {
+                    glfw = "glfw-unusable";
+                }
+                System.out.println("MODULE-PATH-SMOKE ok " + systems + " " + glfw);
             }""";
 
     @Test
@@ -409,14 +416,62 @@ class JpmsDescriptorTest {
         String all = runConsumer(tmp, modulePath);
         assertTrue(all.contains("MODULE-PATH-SMOKE ok"), all);
         for (String name : List.of("win32", "wayland", "glfw")) assertTrue(all.contains(name), name + " の窓の系を結び付けた\n" + all);
+        // LWJGL は bulix-lwjgl の任意の依存（requires static。M6f-7H-5）: 解決の根に足さなければ GLFW は「使えない」と答える
+        // （投げずに選択から外れる）。利用者が LWJGL を解決すれば使える
+        assertTrue(all.contains("glfw-unusable"), "LWJGL を解決していないので GLFW は使えない\n" + all);
+        String withLwjgl = runConsumer(tmp, modulePath, "--add-modules", "org.lwjgl.glfw,org.lwjgl.opengl");
+        assertTrue(withLwjgl.contains("glfw-usable"), "LWJGL を解決すれば GLFW を選べる\n" + withLwjgl);
     }
 
-    private static String runConsumer(Path dir, List<Path> engine) throws Exception {
+    /**
+     * Minecraft の専用サーバーのように LWJGL が無い層でも、bulix-lwjgl は解決できる（M6f-7H-5。MOD は 1 つの JAR に 3 成果物を
+     * jarJar で内包し、NeoForge はクライアントとサーバーの両方で全てを層に載せる）。LWJGL への依存は任意（{@code requires static}）で、
+     * それ以外の依存は必須のまま。
+     */
+    @Test
+    void theLwjglModuleResolvesWhereNoLwjglExists() {
+        List<Path> noLwjgl = modulePath.stream().filter(p -> !p.getFileName().toString().startsWith("lwjgl")).toList();
+        ModuleFinder finder = ModuleFinder.of(noLwjgl.toArray(Path[]::new));
+        Configuration cf = Configuration.resolveAndBind(finder, List.of(java.lang.ModuleLayer.boot().configuration()), ModuleFinder.of(),
+                Set.of(ROOT + "core", ROOT + "gl", ROOT + "lwjgl"));
+        Set<String> resolved = cf.modules().stream().map(m -> m.name()).collect(Collectors.toSet());
+        assertTrue(resolved.contains(ROOT + "lwjgl"), "解決したモジュール: " + resolved);
+        assertFalse(resolved.stream().anyMatch(n -> n.startsWith("org.lwjgl")), "LWJGL は無い: " + resolved);
+
+        Map<String, Boolean> lwjglRequires = new TreeMap<>();
+        for (ModuleDescriptor.Requires r : descriptors.get(ROOT + "lwjgl").requires()) {
+            if (r.name().startsWith("java.")) continue;
+            lwjglRequires.put(r.name(), r.modifiers().contains(ModuleDescriptor.Requires.Modifier.STATIC));
+        }
+        assertEquals(Map.of(ROOT + "core", false, ROOT + "gl", false, "org.lwjgl", true, "org.lwjgl.glfw", true, "org.lwjgl.opengl", true),
+                lwjglRequires, "bulix-lwjgl の requires（true は static）");
+    }
+
+    /** {@code requires static} を許すのはここに書いた組だけ（注釈と、LWJGL の無い層でも解決させる bulix-lwjgl の LWJGL。M6f-7H-5）。 */
+    static final Map<String, Set<String>> STATIC_REQUIRES = Map.of(
+            ROOT + "core", Set.of("org.jetbrains.annotations"),
+            ROOT + "lwjgl", Set.of("org.lwjgl", "org.lwjgl.glfw", "org.lwjgl.opengl"));
+
+    @Test
+    void staticRequiresAreOnlyTheListedOnes() {
+        Map<String, Set<String>> actual = new TreeMap<>();
+        for (ModuleDescriptor d : descriptors.values()) {
+            for (ModuleDescriptor.Requires r : d.requires()) {
+                if (r.modifiers().contains(ModuleDescriptor.Requires.Modifier.STATIC)) actual.computeIfAbsent(d.name(), k -> new TreeSet<>()).add(r.name());
+            }
+        }
+        assertEquals(new TreeMap<>(STATIC_REQUIRES), actual.entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> Set.copyOf(e.getValue()), (a, b) -> a, TreeMap::new)), "requires static の許可リスト");
+    }
+
+    private static String runConsumer(Path dir, List<Path> engine, String... extra) throws Exception {
         String java = ProcessHandle.current().info().command().orElseThrow();
         List<Path> mp = new ArrayList<>(engine);
         mp.add(dir.resolve("out"));
-        List<String> cmd = List.of(java, "--enable-native-access=io.github.bulixengine.desktop,io.github.bulixengine.vulkan",
-                "--module-path", joined(mp), "--module", "consumer.check/check.Main");
+        List<String> cmd = new ArrayList<>(List.of(java, "--enable-native-access=io.github.bulixengine.desktop,io.github.bulixengine.vulkan",
+                "--module-path", joined(mp)));
+        cmd.addAll(List.of(extra));
+        cmd.addAll(List.of("--module", "consumer.check/check.Main"));
         Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
         byte[] out = p.getInputStream().readAllBytes();
         assertTrue(p.waitFor(120, TimeUnit.SECONDS), "子の JVM が終わらない");

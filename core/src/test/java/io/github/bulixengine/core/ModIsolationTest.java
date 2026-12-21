@@ -61,6 +61,14 @@ class ModIsolationTest {
         return dot >= 0 && TEXT_EXTENSIONS.contains(name.substring(dot));
     }
 
+    /** MOD は単独のビルド（M6f-7H-5）: エンジンのビルドは MOD をプロジェクトにも合成ビルドにも含めない。 */
+    @Test
+    void theEngineBuildDoesNotIncludeTheMod() throws IOException {
+        String settings = Files.readString(Path.of("settings.gradle"), StandardCharsets.UTF_8).replaceAll("//[^\n]*", "");
+        assertFalse(Pattern.compile("include(Build)?\\s*\\(?\\s*['\"]:?mod['\"]").matcher(settings).find(), "settings.gradle が mod を含めている");
+        assertTrue(Files.isRegularFile(Path.of("mod/settings.gradle")), "MOD は自分の settings.gradle を持つ単独のビルド");
+    }
+
     @Test
     void guardCatchesEachForm() {
         for (String s : List.of("Path.of(\"mod/src/main/resources/x.html\")", "'mod/docs/a.md'", "ROOT.resolve(\"mod\")", "readString(Path.of(\"mod/build.gradle\"))")) {

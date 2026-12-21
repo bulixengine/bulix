@@ -21,7 +21,9 @@ public final class GlfwWindowSystem implements WindowSystem {
 
     @Override
     public boolean available() {
-        return true; // 開けない環境（ディスプレイが無い）は open が投げる
+        // LWJGL が読めない層（専用サーバー・LWJGL を解決していないモジュールパス）では使えない（M6f-7H-5）。
+        // 読めても開けない環境（ディスプレイが無い）は open が投げる
+        return LwjglGlBackendProvider.lwjglReadable();
     }
 
     @Override

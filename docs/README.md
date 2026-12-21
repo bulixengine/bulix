@@ -1,6 +1,6 @@
 # docs 目次
 
-エンジン（`:core` 系）の文書はこのディレクトリ、Minecraft の MOD（`:mod`）の文書は [../mod/docs/](../mod/README.md) にある。
+エンジン（`:core` 系）の文書はこのディレクトリ、Minecraft の MOD（`mod/`。単独のビルド）の文書は [../mod/docs/](../mod/README.md) にある。
 
 ## 使う人向け
 
@@ -42,7 +42,7 @@ core-gl/      (:core-gl)     OpenGL 3.2 の描画器（GL の口 GlApi だけを
 core-lwjgl/   (:core-lwjgl)  LWJGL 版の GL の口・GLFW のコンテキストと窓・StandaloneViewer（仮の名前。MOD と Java 21 の利用者向け）
 core-vulkan/  (:core-vulkan) Vulkan 1.1 の描画器（Java 25。Vulkan のローダを FFM で呼ぶ）
 core-desktop/ (:core-desktop) Java 25 のデスクトップのモジュール（OS を FFM で呼ぶ。Win32 の窓と WGL・動画と音の OS のデコーダ）
-mod/          (:mod)         NeoForge 1.21.1 の MOD（エンジンの利用者の 1 つ）。文書は mod/docs/
+mod/                         NeoForge 1.21.1 の MOD（エンジンの利用者の 1 つ。単独の Gradle のビルド）。文書は mod/docs/
 docs/                        エンジンの文書（このディレクトリ）。計画書は docs/plan/
 scripts/                     CI・計測・コード生成の補助（ci-linux.ps1・ab-gate.ps1・GenGlBindings.java ほか。CSS プロパティの生成は core/src/cssgen と Gradle）
 gradle/                      wrapper と、モジュール間で共有する適用スクリプト

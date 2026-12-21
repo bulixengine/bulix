@@ -17,11 +17,20 @@ public final class LwjglGlBackendProvider implements GpuBackendProvider {
 
     @Override
     public boolean available() {
+        return lwjglReadable();
+    }
+
+    /**
+     * LWJGL の GL と GLFW をこのモジュールから使えるか（M6f-7H-5）。LWJGL は {@code requires static} なので、無い層（Minecraft の
+     * 専用サーバー）や、モジュールパスで解決の根に入っていないときは使えない。GLFW の窓の系も同じ判定を使う。
+     */
+    static boolean lwjglReadable() {
         try {
-            Class.forName("org.lwjgl.opengl.GL", false, LwjglGlBackendProvider.class.getClassLoader());
-            Class.forName("org.lwjgl.glfw.GLFW", false, LwjglGlBackendProvider.class.getClassLoader());
-            return true;
-        } catch (ClassNotFoundException e) {
+            Class<?> gl = Class.forName("org.lwjgl.opengl.GL", false, LwjglGlBackendProvider.class.getClassLoader());
+            Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW", false, LwjglGlBackendProvider.class.getClassLoader());
+            Module self = LwjglGlBackendProvider.class.getModule();
+            return self.canRead(gl.getModule()) && self.canRead(glfw.getModule());
+        } catch (ClassNotFoundException | LinkageError e) {
             return false;
         }
     }
