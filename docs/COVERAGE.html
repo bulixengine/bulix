@@ -1,0 +1,7922 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>対応範囲 — HTML・CSS の対応状況と素因数分解 · Bulix</title>
+<link rel="stylesheet" href="reader.css" />
+<script defer="defer" src="table-filter.js"></script>
+</head>
+<body id="top">
+<header><strong>Bulix</strong> / ドキュメント</header>
+<main>
+<nav aria-label="目次"><details open=""><summary>目次</summary>
+<a href="#section-1">1. まとめ</a>
+<a href="#section-2">2. 素因数（描くときの単位: px の矩形と画素）</a>
+<a href="#section-3">3. CSS</a>
+<a href="#section-4">4. HTML</a>
+<a href="#section-5">5. ブラウザとの差異の台帳</a>
+<a href="#section-6">6. 更新のしかた</a>
+</details></nav>
+<article>
+<h1>対応範囲 — HTML・CSS の対応状況と素因数分解</h1>
+<p class="intro">使いたい機能は第3節の CSS・第4節の HTML で探せます。ブラウザとの既知の違いは第5節にまとめています。</p>
+<p>このエンジンは、HTML の要素（分子）を、画面に乗る最小要素とその間の相互作用（原子）に分解して組む。この文書は、HTML と CSS の
+全ての機能（プロパティ・キーワード値・セレクタ・@ 規則・関数・単位・要素・属性・<code>input</code> の種類）について、対応しているかと、
+画面に載るときの素因数（レイアウトが決める px の矩形と、描画が書く画素）へどう割れるか、その画素の数を px から式で求められるかを数える。</p>
+<ul>
+<li>§1 まとめ（軸ごとの拡充率と、割り切れる率）</li>
+<li>§2 素因数（px の矩形と画素の単位）・機能ごとの画素の式（<code>PaintCostFormulaTest</code>）・速さと予測について分かったこと・部品（機能の分け方。
+<code>DeclarationRewriteTest</code>）・段・相互作用の種類・描画の語彙の点検</li>
+<li>§3 CSS（プロパティ・ショートハンド・未登録の標準プロパティ・キーワード値・セレクタ・@ 規則・関数・単位）</li>
+<li>§4 HTML（要素・属性・イベント属性・<code>input</code> の種類）</li>
+<li>§5 ブラウザとの差異の台帳（<code>WebFidelityTest</code> が読む。旧 <code>FIDELITY.md</code>）</li>
+<li>§6 更新のしかた</li>
+</ul>
+<p>§1〜§4 は <code>scripts/gen-coverage.py</code> の生成物（下の印の間を書き換える。手で直さない）。生成の道具（Python）は配布用の枝 <code>main</code> には入れない（計画書 §1.17 決定 CC）。§5・§6 は手で書く。</p>
+<!-- coverage:begin -->
+<h2 id="section-1">1. まとめ</h2>
+<p>数えた時点: 2026-12-02（分母の取得日）、エンジンは <code>1c0792cf</code>。<code>python scripts/gen-coverage.py</code> で作り直す（§6）。</p>
+<ul>
+<li><strong>拡充率</strong> = ✅ / 分母。部分（読めるが一部だけ効く・近似）と ✖（未対応・登録のみ・一時的に無い）は数えない。</li>
+<li><strong>段</strong>は §2.9（部品で割れるか。素因数は §2.1）。対応していない機能にも、足すときの見込みとして付ける。<strong>割り切れる率</strong> = （合成＋素＋積）/ 段を付けた数。残りは余り（エンジンが名前で特別扱いする）と新部品（今の部品で表せない）。</li>
+<li>キーワード値と、画面の外の属性には段を付けない。</li>
+</ul>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">軸</th>
+<th scope="col">分母</th>
+<th scope="col">数</th>
+<th scope="col">✅</th>
+<th scope="col">部分</th>
+<th scope="col">✖</th>
+<th scope="col">拡充率</th>
+<th scope="col">合成</th>
+<th scope="col">素</th>
+<th scope="col">積</th>
+<th scope="col">余り</th>
+<th scope="col">新部品</th>
+<th scope="col">割り切れる率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CSS プロパティ</td>
+<td>MDN の標準（接頭辞なし）</td>
+<td>493</td>
+<td>282</td>
+<td>16</td>
+<td>195</td>
+<td><strong>57.2%</strong></td>
+<td>60</td>
+<td>206</td>
+<td>216</td>
+<td>2</td>
+<td>9</td>
+<td>97.8%</td>
+</tr>
+<tr>
+<td>CSS のキーワード値</td>
+<td>登録済みのプロパティの、MDN の構文に出るキーワード</td>
+<td>967</td>
+<td>853</td>
+<td>0</td>
+<td>114</td>
+<td><strong>88.2%</strong></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS セレクタ</td>
+<td>MDN の標準</td>
+<td>109</td>
+<td>66</td>
+<td>13</td>
+<td>30</td>
+<td><strong>60.6%</strong></td>
+<td>7</td>
+<td>23</td>
+<td>64</td>
+<td>5</td>
+<td>10</td>
+<td>86.2%</td>
+</tr>
+<tr>
+<td>CSS の @ 規則</td>
+<td>MDN の標準</td>
+<td>17</td>
+<td>12</td>
+<td>0</td>
+<td>5</td>
+<td><strong>70.6%</strong></td>
+<td>2</td>
+<td>8</td>
+<td>6</td>
+<td>0</td>
+<td>1</td>
+<td>94.1%</td>
+</tr>
+<tr>
+<td>CSS の関数</td>
+<td>MDN の標準</td>
+<td>95</td>
+<td>83</td>
+<td>0</td>
+<td>12</td>
+<td><strong>87.4%</strong></td>
+<td>11</td>
+<td>62</td>
+<td>22</td>
+<td>0</td>
+<td>0</td>
+<td>100.0%</td>
+</tr>
+<tr>
+<td>CSS の単位</td>
+<td>MDN の標準（30）＋ CSS Values 4・Contain 3 の単位</td>
+<td>62</td>
+<td>62</td>
+<td>0</td>
+<td>0</td>
+<td><strong>100.0%</strong></td>
+<td>62</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>100.0%</td>
+</tr>
+<tr>
+<td>HTML 要素</td>
+<td>WHATWG HTML の要素の一覧</td>
+<td>115</td>
+<td>100</td>
+<td>6</td>
+<td>9</td>
+<td><strong>87.0%</strong></td>
+<td>75</td>
+<td>2</td>
+<td>8</td>
+<td>24</td>
+<td>6</td>
+<td>73.9%</td>
+</tr>
+<tr>
+<td>HTML 属性</td>
+<td>WHATWG HTML の属性の一覧（イベント属性を除く）</td>
+<td>146</td>
+<td>50</td>
+<td>0</td>
+<td>96</td>
+<td><strong>34.2%</strong></td>
+<td>5</td>
+<td>15</td>
+<td>33</td>
+<td>18</td>
+<td>7</td>
+<td>67.9%</td>
+</tr>
+<tr>
+<td>HTML のイベント属性</td>
+<td>WHATWG HTML（<code>on*</code>）</td>
+<td>89</td>
+<td>0</td>
+<td>89</td>
+<td>0</td>
+<td><strong>0.0%</strong></td>
+<td>89</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>100.0%</td>
+</tr>
+<tr>
+<td>input の種類</td>
+<td>WHATWG HTML（<code>type</code> の値）</td>
+<td>22</td>
+<td>14</td>
+<td>1</td>
+<td>7</td>
+<td><strong>63.6%</strong></td>
+<td>1</td>
+<td>0</td>
+<td>2</td>
+<td>19</td>
+<td>0</td>
+<td>13.6%</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="section-2">2. 素因数（描くときの単位: px の矩形と画素）</h2>
+<p>HTML・CSS の機能の素因数は、画面に載るときの要素そのもの: レイアウトが決める <strong>px の矩形</strong>と、描画が書く<strong>画素の単位</strong>。どちらも数なので、機能ごとに px の入力から式で求まる。式が求まれば、1 フレームの費用（どの重さの仕事を何画素するか）と結果を、描く前に予測できる（速さと予測可能性）。</p>
+<h3>2.1 素因数の 2 段</h3>
+<ol>
+<li><strong>px の矩形</strong>（レイアウトの出力）: 箱・行・断片ごとの <code>x, y, w, h</code> と、余白・枠・内側の余白の幅（<code>LayoutFragment</code>）。CSS の配置・寸法の機能（§3 の「描くときの単位」が「px の矩形」のもの）は、全てこの数を決めるだけ。</li>
+<li><strong>画素の単位</strong>（描画の出力）: 描画の命令が device px の範囲に書く画素を、1 画素の仕事の重さで分けたもの（下の表）。ソフトウェア描画が画素を書く命令は塗り・グラデーション・字形の 3 つと、層の処理（重ねる・フィルタ・切り抜き・マスク・背景のぼかし）だけで、塗りの命令は行ごとに「埋める・飛ばす・画素ごとに評価する」区間に分かれる。</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">画素の単位</th>
+<th scope="col">1 画素の仕事</th>
+<th scope="col">重さの目安</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FILL_ROW</code></td>
+<td>色を行ごとに埋める（被覆が 1 と分かっている内側。距離を測らない）</td>
+<td>最も軽い（配列を埋めるだけ）</td>
+</tr>
+<tr>
+<td><code>FILL_SHADED</code></td>
+<td>画素ごとに形の距離・色の関数・切り抜きの被覆を評価して重ねる（縁・角・影・回転）</td>
+<td>重い（1 画素ごとに逆変換と距離）</td>
+</tr>
+<tr>
+<td><code>FILL_SKIPPED</code></td>
+<td>命令の範囲の中で何も書かないと分かっている画素（影や角丸の枠の穴・斜めの姿勢で描く範囲に触れない外接矩形の隅）</td>
+<td>無し（飛ばすだけ）</td>
+</tr>
+<tr>
+<td><code>GRADIENT</code></td>
+<td>グラデーションの色を画素ごとに求めて重ねる（斜めの姿勢では描く範囲に触れる画素だけ）</td>
+<td>中（行ごとに色が決まる向きは軽い）</td>
+</tr>
+<tr>
+<td><code>GLYPH</code></td>
+<td>字形の画像の被覆を色に変えて重ねる</td>
+<td>軽い（表を引くだけ）</td>
+</tr>
+<tr>
+<td><code>LAYER</code></td>
+<td>層（別の画素の板）に描いた範囲を親へ重ねる（不透明度・混合）</td>
+<td>中（1 画素を読んで重ねる）</td>
+</tr>
+<tr>
+<td><code>FILTER</code></td>
+<td>層にフィルタを掛ける（ぼかしは 2 回の通過 × (2⌈3σ⌉+1) 個の重み × 4 色）</td>
+<td>ぼかしは σ に比例して重い</td>
+</tr>
+<tr>
+<td><code>CLIP</code></td>
+<td>層を形で切り抜く</td>
+<td>中</td>
+</tr>
+<tr>
+<td><code>MASK</code></td>
+<td>層にマスクの α を掛ける</td>
+<td>中</td>
+</tr>
+<tr>
+<td><code>BACKDROP</code></td>
+<td>背景を読んでぼかす（backdrop-filter）</td>
+<td>重い</td>
+</tr>
+</tbody>
+</table></div>
+<p>数え方: テストの側の集計 <code>PaintTally</code> を描画器の診断の口 <code>RasterProbe</code>（状態は OFF と ON の 2 つ。命令を受け付けた時点と層を閉じる時点に渡す。OFF では何もしない）に付けて数える。塗りの区間は描くのと同じ <code>PaintOp.rowSpans</code> で分けるので、数えた画素と描いた画素は同じ。重さの目安は 1 画素の仕事の種類で、時間の主張ではない（時間は交互 A/B で測る）。</p>
+<h3>2.2 機能の式</h3>
+<p><code>PaintCostFormulaTest</code> が、固定の種の乱数で選んだ寸法・値の 15 種 × 6 組で、式の予測と描画の実測が<strong>画素 1 つまで</strong>一致することを確かめる（式が外れたら、式か描画のどちらかが変わった）。w・h は箱（border-box）の device px、位置は整数、等倍。角丸の四隅の欠けは d(r) = 4 · Σ_{j=1}^{⌈r−1.5⌉} (⌈r − √((r−0.503)² − (r−j−0.5)²) − 0.499⌉ − 1)（形の値 <code>Ring</code> の円の角の行ごとの区間の規則を閉じた式にしたもの）。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">機能</th>
+<th scope="col">CSS</th>
+<th scope="col">命令</th>
+<th scope="col">画素の式</th>
+<th scope="col">式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>背景（単色）</td>
+<td><code>background-color</code></td>
+<td>塗り 1</td>
+<td>FILL_ROW = (w−2)(h−2)、FILL_SHADED = (w+2)(h+2) − FILL_ROW（縁の 2px の帯だけ評価）</td>
+<td><code>fill</code></td>
+</tr>
+<tr>
+<td>角丸の背景</td>
+<td><code>border-radius: r</code>（円の角）</td>
+<td>塗り 1</td>
+<td>背景の FILL_ROW から四隅の d(r) を評価へ移す（d(r) は r だけで決まる: r=4 で 4、12 で 76、15 で 136）</td>
+<td><code>cornerLoss</code></td>
+</tr>
+<tr>
+<td>グラデーション</td>
+<td><code>background-image: linear-gradient()</code></td>
+<td>グラデーション 1</td>
+<td>GRADIENT = (w+2)(h+2)</td>
+<td><code>checks</code></td>
+</tr>
+<tr>
+<td>実線の枠線</td>
+<td><code>border: b solid</code></td>
+<td>塗り 4（辺ごと）</td>
+<td>外形 W = w+2b・H = h+2b として、全体 2(W+2)(b+2) + 2(b+2)(H+2)。幅 3px 以上の辺は FILL_ROW = 2(b−2)(W−2 + H−2)、残りは評価</td>
+<td><code>border</code></td>
+</tr>
+<tr>
+<td>輪郭線</td>
+<td><code>outline: o solid</code></td>
+<td>塗り 4</td>
+<td>実線の枠線の式で b = o（箱の外側に出る）</td>
+<td><code>border</code></td>
+</tr>
+<tr>
+<td>角丸の枠線</td>
+<td><code>border: b solid; border-radius: r</code></td>
+<td>塗り 1</td>
+<td>全体 (w+2b+2)(h+2b+2)。FILL_ROW = 輪の行ごとの区間の和（外の角丸の被覆率 1 の内側から穴の縁が届く範囲を抜いた所。4 辺が同じ色なので単色の輪。M3e-3）、FILL_SKIPPED = (w−2)(h−2) − d(r−b)（内側の穴）、残りは評価</td>
+<td><code>ring</code></td>
+</tr>
+<tr>
+<td>影（ぼかし）</td>
+<td><code>box-shadow: 0 0 s</code></td>
+<td>塗り 1（＋背景）</td>
+<td>範囲 (w+2⌈1.5s⌉)(h+2⌈1.5s⌉)。箱の内側 (w−2)(h−2) は FILL_SKIPPED、残りは全て評価</td>
+<td><code>shadow</code></td>
+</tr>
+<tr>
+<td>影（広がりだけ）</td>
+<td><code>box-shadow: 0 0 0 sp</code></td>
+<td>塗り 1（＋背景）</td>
+<td>外形 W = w+2sp・H = h+2sp として全体 (W+2)(H+2)。箱の内側 (w−2)(h−2) は FILL_SKIPPED、FILL_ROW = 2(sp−2)(W + h)（上下と左右の帯）、残りは評価</td>
+<td><code>spread</code></td>
+</tr>
+<tr>
+<td>単体の不透明度</td>
+<td><code>opacity</code>（子の無い箱）</td>
+<td>0（塗りの命令の不透明度に畳む）</td>
+<td>層を作らない。背景の式のまま</td>
+<td><code>checks</code></td>
+</tr>
+<tr>
+<td>ぼかしのフィルタ</td>
+<td><code>filter: blur(σ)</code>（σ &lt; 12）</td>
+<td>層 1・フィルタ 1</td>
+<td>FILTER = (w+2)(h+2)（入る範囲）、LAYER = (w+4+6σ)(h+4+6σ)（3σ+1 広がって重なる）</td>
+<td><code>blur</code></td>
+</tr>
+<tr>
+<td>切り抜き</td>
+<td><code>clip-path</code></td>
+<td>層 1</td>
+<td>LAYER = CLIP = (w+2)(h+2)</td>
+<td><code>layered</code></td>
+</tr>
+<tr>
+<td>混合</td>
+<td><code>mix-blend-mode</code></td>
+<td>層 1</td>
+<td>LAYER = (w+2)(h+2)</td>
+<td><code>layered</code></td>
+</tr>
+<tr>
+<td>マスク</td>
+<td><code>mask-image</code></td>
+<td>層 2（中身とマスク）</td>
+<td>LAYER = MASK = (w+2)(h+2)、マスクの画像の分（グラデーションなら GRADIENT = (w+2)(h+2)）</td>
+<td><code>layered</code></td>
+</tr>
+<tr>
+<td>回転</td>
+<td><code>transform: rotate(θ)</code></td>
+<td>塗り 1</td>
+<td>範囲は (w+2)×(h+2) を回した外接矩形。画素の正方形が (w+2)×(h+2) を回した四角形（描く範囲）に触れない隅は FILL_SKIPPED。内側の矩形 [e, w−e]×[e, h−e]（e = 0.503）を回した四角形に中心が入る画素は FILL_ROW（≈ (w−1)(h−1)）、残り（縁の帯。周 × 約 2.2px）は評価</td>
+<td><code>rotated</code></td>
+</tr>
+<tr>
+<td>回転したグラデーション</td>
+<td><code>linear-gradient()</code> ＋ <code>rotate(θ)</code></td>
+<td>グラデーション 1</td>
+<td>回転と同じ描く範囲に触れる画素が GRADIENT、外接矩形の隅は FILL_SKIPPED</td>
+<td><code>rotatedGradient</code></td>
+</tr>
+<tr>
+<td>文字</td>
+<td>文字の節</td>
+<td>字形 1 / 見える字</td>
+<td>GLYPH = 字形の画像の面積の和（書体のデータで決まる）</td>
+<td><code>textCostsOneGlyphCommandPerVisibleCharacter</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3>2.3 速さと予測について分かったこと</h3>
+<ul>
+<li><strong>単体の <code>opacity</code> は 0 画素</strong>: 子の無い箱の不透明度は塗りの命令に畳み、層を作らない。層ができるのは子を持つ箱の不透明度・フィルタ・切り抜き・マスク・混合だけ。</li>
+<li><strong>回転も内側は行ごとに埋める</strong>（M3e-1 で直した）: 前は軸に平行でない姿勢で近道が効かず、外接矩形の全画素で距離を測っていた（90° でも）。今は近道の領域を画面へ写した四角形と行の交点で区間を求め、評価は縁の帯だけ（式は <code>rotated</code>）。</li>
+<li><strong>斜めの姿勢は外接矩形の隅を触らない</strong>（M3e-2）: 命令の範囲は、画素の正方形が局所の範囲を写した四角形に触れる画素（軸平行の姿勢の外接矩形と同じ規則）。前は外接矩形の全画素でシェーダーを呼び、30° の箱では範囲の約半分（隅）が 0 を返す評価だった。199×116 の箱を 39° 回した塗りの評価は 28,050 → 1,396 画素（周 × 約 2.2px）。拡大した画像は貼った範囲の外へ半テクセルにじむので、斜めの姿勢でだけ余白に端の色の帯が出ていた（不具合。範囲が切るので直った）。</li>
+<li><strong>広がりだけの影は箱の内側を描かない</strong>（M3e-1 で直した）: 前はぼかしの無い外側の影を箱を広げた矩形の塗りで描き、箱の下 (w−2)(h−2) を重ね塗りしていた。背景が透明・半透明の箱では影が箱の内側に見えていた（仕様は枠線ボックスの外だけ）。今はぼかした影と同じく箱を穴として飛ばす。</li>
+<li><strong>ぼかしは面積 × σ</strong>: <code>filter: blur(σ)</code> の層は 3σ+1 広がり、計算は 2 回の通過で 1 画素あたり 2⌈3σ⌉+1 個の重み（σ ≥ 12 は箱ぼかし 3 回で σ に依らない）。<code>box-shadow</code> のぼかしは層を作らず、1.5s 広げた範囲を 1 回評価するだけで軽い。</li>
+<li><strong>層の効果は描いた範囲をもう一度触る</strong>: <code>clip-path</code>・<code>mix-blend-mode</code>・<code>mask-image</code> は中身を層に描き、効果で 1 回、親へ重ねるので 1 回、同じ範囲の画素を触る。</li>
+<li><strong>角丸の費用は半径だけで決まる</strong>: 四隅の d(r) 画素が評価に回るだけで、箱の大きさに依らない（r=15 で 136 画素）。</li>
+<li><strong>細い枠線は全画素が評価</strong>: 幅 2px 以下の辺は内側が無いので、4 命令の全画素で距離を測る（費用は周の長さ × (b+2)）。</li>
+</ul>
+<h3>2.4 まだ式にしていないもの</h3>
+<ul>
+<li>式から見つけた残りの近道（形を輪の値にして枠線の命令をまとめる・層の効果の通過をまとめる・費用の見積もりを画素を変えない判断に使う）は計画書 §3.5b の M3e-3・M3e-5・M3e-6、下の式の範囲の広げ方は機能拡張の計画書の P8f-9（GA の後）</li>
+<li>px の矩形（段 1）を px の入力から求める式: レイアウトそのもの（<code>(BoxNode, ConstraintSpace) → LayoutFragment</code>）が式で、結果は既に px。機能ごとの「何個の矩形を作るか」（無名の箱・行の箱・断片の数）はまだ数えていない</li>
+<li>点線・破線の枠線（点の数が周の長さで決まる）、画像（拡大縮小の標本化）、<code>backdrop-filter</code>、σ ≥ 12 のぼかし</li>
+<li>回転以外の変形・3D・小数の位置・等倍でない表示（device px が CSS px の倍数でないとき）</li>
+<li>GPU の描画器（命令は同じ単位に割れるが、画素の仕事は GPU が持つ）</li>
+</ul>
+<h3>2.5 部品（機能の分け方。素因数ではない）</h3>
+<p>素因数（画素と px）へ至る道筋を、機能の側から名前で呼ぶのが<strong>部品</strong>。前の版はこれを「素数」と呼んでいたが、部品はタグ・プロパティの組み合わせで確かめた分け方で、画面に載る単位ではない。§3・§4 の表の「部品」の欄と段（§2.9）はこの分け方で数える。</p>
+<p>確かめ方: <code>DeclarationRewriteTest</code> が、機能 A と、他の部品だけで書いた宣言 B を描いて画素で比べる。B は宣言と DOM だけから決まる書き換えで書き（レイアウトの結果を見ない）、幅や値を変えた族の全てで一致したときだけ「割れる」とする。一致は書き換えの存在を示すが、不一致はその書き換えが成り立たないことしか示さないので、部品には根拠（証拠か論証）を付ける。今は 38 組で、割れる 33・割れない 4・エンジンがずれる 1。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">記号</th>
+<th scope="col">層</th>
+<th scope="col">部品</th>
+<th scope="col">このエンジンでの型</th>
+<th scope="col">ある</th>
+<th scope="col">根拠</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td>画面</td>
+<td>被覆（形: 塗る範囲の割合）</td>
+<td><code>PaintOp</code> のシェーダーの被覆・<code>SoftShapes</code>・<code>Clip.coverage</code>・<code>GlyphOp</code></td>
+<td>✅</td>
+<td>論証: 矩形・角丸・円・パス・字形・切り抜きはどれも「点が内側にある割合」。円 = 角丸（<code>CIRCLE=ROUNDED</code>）、枠線 = 矩形 4 枚（<code>D3=D1x4</code>）</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>画面</td>
+<td>色の源（局所座標 → 色）</td>
+<td><code>Shader</code>・<code>ShaderGradient</code>・画像の標本化</td>
+<td>✅</td>
+<td>論証: 単色・グラデーション・画像は全て座標から色を返す関数（<code>D1&lt;D2</code>、<code>D7=D2</code>）</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>画面</td>
+<td>姿勢（変形の行列）</td>
+<td><code>Matrix2D</code>（<code>pose</code>）</td>
+<td>✅</td>
+<td>論証: 回転・拡大は他の部品で書けない（平行移動だけは相対配置と一致: <code>Y1translate=L6</code>）</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>画面</td>
+<td>ぼかし（畳み込み）</td>
+<td><code>LayerFx</code> の blur</td>
+<td>✅</td>
+<td>論証: 近傍の画素を混ぜる演算は 1 画素ごとの演算で書けない</td>
+</tr>
+<tr>
+<td>S5</td>
+<td>画面</td>
+<td>色の行列（画素ごとの色の写像）</td>
+<td><code>FilterOp</code> の色の関数</td>
+<td>✅</td>
+<td>論証: opacity()・grayscale・saturate などは全て 1 画素の色の 1 次の写像（<code>Y2=Y3</code>、<code>Y3gray=Y3sat</code>）</td>
+</tr>
+<tr>
+<td>S6</td>
+<td>画面</td>
+<td>まとめて合成（層を括って演算子で重ねる）</td>
+<td><code>CpuRaster</code> の層・<code>BlendMode</code></td>
+<td>✅</td>
+<td>証拠: 層の opacity ≠ 子ごとの opacity（<code>S6group!=each</code>）</td>
+</tr>
+<tr>
+<td>B1</td>
+<td>規則</td>
+<td>箱の幾何（寸法・余白・枠の幅・内側の余白）</td>
+<td><code>ConstraintSpace</code>・<code>LayoutFragment</code></td>
+<td>✅</td>
+<td>論証: 全ての書式文脈の入出力の単位。置換要素の内在の寸法もこれに割れる（<code>L8=B1</code>）</td>
+</tr>
+<tr>
+<td>A1</td>
+<td>規則</td>
+<td>軸の分配（並べて残りを配る）</td>
+<td><code>BlockFlow</code>・<code>FlexFlow</code>・<code>GridTracks</code>・<code>TableColumns</code> の共通の部分</td>
+<td>✅</td>
+<td>論証: ブロック = 縦の flex（<code>L1=L3col</code>）、flex: 1 = 1fr（<code>L3=L4</code>）、固定の表 = 等分の grid（<code>L5fixed=L4</code>）で、4 つの書式文脈に共通する</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>規則</td>
+<td>伸縮と折り返し（flex の反復）</td>
+<td><code>FlexLines</code></td>
+<td>✅</td>
+<td>証拠: 折り返す flex ≠ grid の自動配置（<code>L3wrap!=L4</code>）。行の切れ目が測った寸法に依る</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>規則</td>
+<td>トラックの大きさ決めと配置（grid）</td>
+<td><code>GridTracks</code>・<code>GridPlacement</code></td>
+<td>✅</td>
+<td>論証: 2 次元の配置と、内容に依るトラックの寸法の反復</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>規則</td>
+<td>表の列幅（自動）</td>
+<td><code>TableColumns</code></td>
+<td>✅</td>
+<td>証拠: 自動の表 ≠ auto の grid（<code>L5auto!=L4</code>）</td>
+</tr>
+<tr>
+<td>L6</td>
+<td>規則</td>
+<td>流れの外の配置（包含ブロック・アンカー）</td>
+<td><code>OutOfFlow</code>・<code>Anchors</code></td>
+<td>✅</td>
+<td>論証: 祖先（親とは限らない）の箱へ飛ぶ</td>
+</tr>
+<tr>
+<td>L7</td>
+<td>規則</td>
+<td>float の除外</td>
+<td><code>Floats</code></td>
+<td>✅</td>
+<td>論証: 除外の領域が後ろの箱の行の幅を変える。位置がレイアウトの結果なので静的に書き換えられない</td>
+</tr>
+<tr>
+<td>L9</td>
+<td>規則</td>
+<td>断片化（multicol。改ページは無い）</td>
+<td><code>Multicol</code>（列ごとの断片。M3c）</td>
+<td>✅</td>
+<td>論証: 箱を途中で切って次の断片へ続ける。他の部品はどれも箱を割らない（1 つの箱に断片が複数）</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>規則</td>
+<td>字形の整形（書体・字送り）</td>
+<td><code>TextRun</code>・<code>text.font</code></td>
+<td>✅</td>
+<td>論証: 文字列 → 字形の列は書体のデータに依る</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>規則</td>
+<td>行分割（改行の機会）</td>
+<td><code>InlineLineBuilder</code></td>
+<td>✅</td>
+<td>論証: 切れ目が測った字の幅に依る（A2 と同じ理由で静的に書き換えられない）</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>規則</td>
+<td>双方向（bidi）</td>
+<td><code>InlineFlow</code> の向き</td>
+<td>✅</td>
+<td>論証: Unicode の双方向のアルゴリズムで並びを入れ替える</td>
+</tr>
+<tr>
+<td>G1</td>
+<td>規則</td>
+<td>箱の木の書き換え（要素・無名の箱・疑似要素・重なりの木）</td>
+<td><code>BoxTreeCompiler</code>・<code>PseudoBoxes</code>・<code>StackingKind</code></td>
+<td>✅</td>
+<td>論証: DOM → 箱の木の写像。無名の箱 = 明示の要素（<code>G2=G1</code>）、::before = 要素の文字（<code>G3=G1</code>）、z-index = 文書順の入れ替え（<code>Y7=G1order</code>）</td>
+</tr>
+<tr>
+<td>G4</td>
+<td>規則</td>
+<td>文書順の畳み込み（カウンタ・引用符）</td>
+<td><code>Counters</code>・<code>Quotes</code></td>
+<td>✅</td>
+<td>論証: 前の全ての要素に依る値（<code>G3counter=G1</code> で、残るのは数える畳み込みだけ）</td>
+</tr>
+<tr>
+<td>C1</td>
+<td>規則</td>
+<td>木の照合（型・クラス・ID・属性・位置・関係）</td>
+<td><code>SelectorMatcher</code></td>
+<td>✅</td>
+<td>論証: 照合の基本（:only-child = :first-child:last-child: <code>C1only=C1first*last</code>）</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>規則</td>
+<td>条件（メディア・コンテナ・対応）</td>
+<td><code>AtRuleProcessor</code></td>
+<td>✅</td>
+<td>論証: 環境（表示領域・コンテナの寸法）への問い</td>
+</tr>
+<tr>
+<td>C4</td>
+<td>規則</td>
+<td>カスケードの順（層・スコープ・詳細度）</td>
+<td><code>CascadeState</code></td>
+<td>✅</td>
+<td>論証: 宣言の並べ替え</td>
+</tr>
+<tr>
+<td>V1</td>
+<td>規則</td>
+<td>数式</td>
+<td><code>LengthResolver</code></td>
+<td>✅</td>
+<td>論証: 単位 = px の定数倍（<code>V3=V1</code>）、色の関数 = sRGB の値（<code>V2=V1</code>）</td>
+</tr>
+<tr>
+<td>V4</td>
+<td>規則</td>
+<td>置換（<code>var()</code> など）</td>
+<td><code>CompiledDeclarations</code></td>
+<td>✅</td>
+<td>論証: 文字列の差し込み</td>
+</tr>
+<tr>
+<td>M1</td>
+<td>規則</td>
+<td>補間（値を時間で動かす）</td>
+<td><code>SceneAnimations</code>・<code>AnimationTiming</code></td>
+<td>✅</td>
+<td>論証: 時刻の関数</td>
+</tr>
+<tr>
+<td>E1</td>
+<td>規則</td>
+<td>外の状態（ポインタ・フォーカス・スクロール量・再生の状態・時刻）</td>
+<td><code>InteractionState</code>・<code>ScrollState</code>・<code>Clock</code></td>
+<td>✅</td>
+<td>論証: 文書の外から来る入力。スクロール = 切り抜き＋ずらし＋この状態（<code>Y6=Y4*L6</code>）</td>
+</tr>
+<tr>
+<td>I2</td>
+<td>規則</td>
+<td>フォーカスの移動</td>
+<td><code>UiFocus</code></td>
+<td>✅</td>
+<td>論証: 外の状態を書き換える状態機械</td>
+</tr>
+<tr>
+<td>I3</td>
+<td>規則</td>
+<td>文字の編集（キャレット・選択）</td>
+<td><code>TextEditing</code></td>
+<td>✅</td>
+<td>論証: 外の状態を書き換える状態機械</td>
+</tr>
+</tbody>
+</table></div>
+<h3>2.6 部品に割れた記号（前の版の「素数」）</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">記号</th>
+<th scope="col">前の名前</th>
+<th scope="col">部品</th>
+<th scope="col">検証の組</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>色の塗り</td>
+<td>S1 S2</td>
+<td><code>D1&lt;D2</code></td>
+<td>単色 = 1 色のグラデーション（色の源の特例）</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>画像の塗り</td>
+<td>S1 S2</td>
+<td><code>D1&lt;D2</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>線（枠線・輪郭線・飾り線）</td>
+<td>S1 S2</td>
+<td><code>D3=D1x4</code>・<code>D4ring=D4-D4</code></td>
+<td>枠線 = 矩形の塗り、角丸の枠 = 外の塗り − 内の塗り（±1 の丸め）</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>形（角丸・円・パス）</td>
+<td>S1</td>
+<td><code>CIRCLE=ROUNDED</code>・<code>Y4round=clip-path</code></td>
+<td>形は被覆そのもの</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>ぼかし（影）</td>
+<td>S1 S2 S4</td>
+<td><code>D5=D1*Y3</code>・<code>drop-shadow=D1*Y3</code></td>
+<td>仕様では塗り＋ぼかし。エンジンの影の専用の経路は角が濃い（最大 61 段。不具合）</td>
+</tr>
+<tr>
+<td>D6</td>
+<td>グリフの列</td>
+<td>S1 S2</td>
+<td>—（論証のみ）</td>
+<td>字形の被覆 × 文字の色（<code>GlyphOp</code>）</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>外部の画素</td>
+<td>S2</td>
+<td><code>D7=D2</code></td>
+<td>画像の要素 = 背景画像</td>
+</tr>
+<tr>
+<td>Y1</td>
+<td>変形</td>
+<td>S3</td>
+<td><code>Y1translate=L6</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Y2</td>
+<td>合成（不透明度）</td>
+<td>S5 S6</td>
+<td><code>Y2=Y3</code>・<code>Y2=Y5</code></td>
+<td>opacity = filter: opacity() = 一様なマスク（±1）</td>
+</tr>
+<tr>
+<td>Y3</td>
+<td>フィルタ</td>
+<td>S4 S5 S6</td>
+<td><code>Y3gray=Y3sat</code>・<code>drop-shadow=D1*Y3</code></td>
+<td>drop-shadow = ぼかし＋ずらし＋色＋合成</td>
+</tr>
+<tr>
+<td>Y4</td>
+<td>切り抜き</td>
+<td>S1</td>
+<td><code>Y4=clip-path</code>・<code>Y4=Y5</code>・<code>Y4round=clip-path</code></td>
+<td>切り抜き = 被覆を掛けること</td>
+</tr>
+<tr>
+<td>Y5</td>
+<td>マスク</td>
+<td>S1 S2</td>
+<td><code>Y4=Y5</code>・<code>Y2=Y5</code></td>
+<td>マスク = 画像を被覆として掛けること</td>
+</tr>
+<tr>
+<td>Y6</td>
+<td>スクロール</td>
+<td>S1 S3 E1</td>
+<td><code>Y6=Y4*L6</code></td>
+<td>スクロール = 切り抜き＋ずらし＋スクロール量</td>
+</tr>
+<tr>
+<td>Y7</td>
+<td>重なりの順</td>
+<td>G1</td>
+<td><code>Y7=G1order</code></td>
+<td>重なりの順 = 重なりの木への書き換え</td>
+</tr>
+<tr>
+<td>L1</td>
+<td>ブロックの流れ</td>
+<td>A1</td>
+<td><code>L1=L3col</code>・<code>L1!=L3col+margin</code>・<code>L1=L3col+collapse</code></td>
+<td>余白の相殺は宣言の書き換え（ロジック）で済む</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>行</td>
+<td>A1 T2</td>
+<td>—（論証のみ）</td>
+<td>行の箱を積む（A1）＋行分割（T2）</td>
+</tr>
+<tr>
+<td>L3</td>
+<td>flex</td>
+<td>A1 A2</td>
+<td><code>L3=L4</code>・<code>L3wrap!=L4</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>L4</td>
+<td>grid</td>
+<td>A1 A3</td>
+<td><code>L3=L4</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>L5</td>
+<td>表</td>
+<td>A1 A4</td>
+<td><code>L5fixed=L4</code>・<code>L5auto!=L4</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>L8</td>
+<td>置換要素の内在の寸法</td>
+<td>B1</td>
+<td><code>L8=B1</code></td>
+<td>内在の寸法 = 箱の寸法＋aspect-ratio</td>
+</tr>
+<tr>
+<td>G2</td>
+<td>無名の箱</td>
+<td>G1</td>
+<td><code>G2=G1</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>G3</td>
+<td>生成内容</td>
+<td>G1 G4</td>
+<td><code>G3=G1</code>・<code>G3counter=G1</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>状態</td>
+<td>C1 E1</td>
+<td>—（論証のみ）</td>
+<td>状態 = 外の状態を属性のように照合する</td>
+</tr>
+<tr>
+<td>V2</td>
+<td>色空間</td>
+<td>V1</td>
+<td><code>V2=V1</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>V3</td>
+<td>長さの基準</td>
+<td>V1 E1</td>
+<td><code>V3=V1</code></td>
+<td>単位 = 基準の量（表示領域・書体の寸法）× 数</td>
+</tr>
+<tr>
+<td>I1</td>
+<td>ヒットテスト</td>
+<td>S1 S3 G1</td>
+<td>—（論証のみ）</td>
+<td>ヒットテスト = 描く順の逆に、逆の姿勢で点を戻して被覆を問う（<code>SceneHitTest.toLayerSpace</code>）</td>
+</tr>
+</tbody>
+</table></div>
+<h3>2.7 宣言の書き換えの検証の組</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">組</th>
+<th scope="col">主張</th>
+<th scope="col">結果</th>
+<th scope="col">族</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>D1&lt;D2</code></td>
+<td>単色の塗り = 1 色のグラデーションの塗り</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>D3=D1x4</code></td>
+<td>実線の枠線 = 4 つの矩形の塗り</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>D4ring=D4-D4</code></td>
+<td>角丸の枠線 = 外の角丸の塗り − 内の角丸の塗り</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>CIRCLE=ROUNDED</code></td>
+<td>円の枠線（50%）= 角丸の枠線（半径を px で）</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>D5=D1*Y3</code></td>
+<td>箱の影 = 箱の塗り＋ぼかしのフィルタ（影は形を 2 次元でガウスぼかしした絵。M9-1 ③）</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>D5round=D4*Y3</code></td>
+<td>角丸の箱の影 = 角丸の塗り＋ぼかしのフィルタ（角は 2 次元のガウス。楕円の角を含む。M9-1 ③）</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>drop-shadow=D1*Y3</code></td>
+<td>drop-shadow()（3 つ目は標準偏差）= 塗り＋ぼかしのフィルタ</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>D5spread=D4ring</code></td>
+<td>ぼかしの無い広がりの影 = 枠線（影は枠線ボックスの外だけ。透明な箱の内側には描かない）</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>D7=D2</code></td>
+<td>画像の要素 = 背景画像の塗り</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>Y2=Y3</code></td>
+<td>opacity = filter: opacity()</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>S6group!=each</code></td>
+<td>まとめて合成（層の opacity）≠ 子ごとの opacity（重なりで違う）</td>
+<td>割れない（部品か余りの証拠）</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>Y2=Y5</code></td>
+<td>opacity = 一様なマスク</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>Y4=clip-path</code></td>
+<td>overflow: hidden = clip-path: inset(0)</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>Y4=Y5</code></td>
+<td>overflow: hidden = 不透明な一様なマスク</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>Y4round=clip-path</code></td>
+<td>角丸の切り抜き = clip-path: inset(0 round r)</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>Y3gray=Y3sat</code></td>
+<td>grayscale(1) = saturate(0)（どちらも色の行列）</td>
+<td>割れる</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>Y1translate=L6</code></td>
+<td>translate() = 相対配置のずらし</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>Y6=Y4*L6</code></td>
+<td>スクロール = 切り抜き＋中身のずらし（ずれの量はスクロールの状態）</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>Y7=G1order</code></td>
+<td>z-index による重なりの順 = 文書順の入れ替え</td>
+<td>割れる</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>L1=L3col</code></td>
+<td>ブロックの流れ = 縦向きの flex（余白なし）</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>L1!=L3col+margin</code></td>
+<td>ブロックの流れ ≠ 縦向きの flex（余白の相殺がある）</td>
+<td>割れない（部品か余りの証拠）</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>L1=L3col+collapse</code></td>
+<td>ブロックの流れ = 縦向きの flex＋余白の相殺を宣言で済ませる書き換え</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>L3=L4</code></td>
+<td>flex: 1 の並び = 1fr の列</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>L3wrap!=L4</code></td>
+<td>折り返す flex ≠ grid の自動配置（行の切れ目がレイアウトの結果に依る）</td>
+<td>割れない（部品か余りの証拠）</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>L5fixed=L4</code></td>
+<td>固定の表 = 等分の grid</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>L5auto!=L4</code></td>
+<td>自動の表 ≠ auto の grid（列幅の配り方が違う）</td>
+<td>割れない（部品か余りの証拠）</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>L8=B1</code></td>
+<td>置換要素の内在の寸法 = 箱の寸法＋aspect-ratio</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>G2=G1</code></td>
+<td>無名の箱 = 明示の要素で包む</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>G3=G1</code></td>
+<td>::before の文字列 = 要素の文字</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>G3counter=G1</code></td>
+<td>カウンタ = 文書順に数えた番号の文字（数える畳み込みが残る）</td>
+<td>割れる</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>C1only=C1first*last</code></td>
+<td>:only-child = :first-child:last-child</td>
+<td>割れる</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>V3=V1</code></td>
+<td>単位 = px の定数倍（in・vw・em）</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>V2=V1</code></td>
+<td>色の関数 = sRGB の値</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>logical=physical</code></td>
+<td>論理プロパティ = 物理プロパティ（横書き・左から右）</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>b=span</code></td>
+<td><code>&lt;b&gt;</code> = font-weight: bold の span（UA スタイルだけ）</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>span-name-residue</code></td>
+<td>語の続き（capitalize）は要素の名前に依らない（span と strong。名前を見る余りで違う）</td>
+<td>仕様では割れる。エンジンの専用の経路がずれる（不具合）</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>PROGRESS=D1*D4</code></td>
+<td><code>&lt;progress&gt;</code> = 角丸の塗り 2 枚</td>
+<td>割れる</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>BUTTON=NODE</code></td>
+<td><code>&lt;button&gt;</code> = UA スタイルの箱と文字</td>
+<td>割れる</td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>エンジンがずれる組</strong>（直す候補。直したら <code>DeclarationRewriteTest</code> の期待を REDUCES へ移し、<code>regression-catalog.txt</code> に 1 行足す）:</p>
+<ul>
+<li><code>D5=D1*Y3</code>: <code>box-shadow</code> を専用の式（角丸の距離場の外側を 1 次元の誤差関数でぼかす）で描くので、角が仕様（2 次元のガウスの畳み込み。<code>filter: blur()</code> と <code>drop-shadow()</code> は一致する）より濃い。白い地で最大 61 段（角から 1px 外で、仕様の α 59 に対して 120）。辺の上は一致する。</li>
+<li><code>span-name-residue</code>: <code>text-transform: capitalize</code> の語の続きを、前の兄弟の文字と「語の中の書式の要素」の名前（<code>a</code>・<code>b</code>・<code>i</code>・<code>em</code>・<code>span</code>。<code>ElementTraits.isWordInlineFormatting</code>）で決めるので、<code>foo&lt;strong&gt;bar&lt;/strong&gt;</code> の <code>bar</code> を新しい語として大文字にする（仕様は要素の境で語を切らない）。</li>
+</ul>
+<h3>2.8 新しい部品が要るもの</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">記号</th>
+<th scope="col">新しい部品</th>
+<th scope="col">それが要るもの</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N1</td>
+<td>ルビの書式文脈</td>
+<td><code>ruby</code>・<code>rt</code>・<code>ruby-*</code></td>
+</tr>
+<tr>
+<td>N2</td>
+<td>MathML の書式文脈</td>
+<td><code>math</code>・<code>math-*</code></td>
+</tr>
+<tr>
+<td>N3</td>
+<td>3D の平面の並べ替え</td>
+<td><code>transform-style: preserve-3d</code>・<code>backface-visibility</code></td>
+</tr>
+<tr>
+<td>N4</td>
+<td>影の木（shadow DOM）</td>
+<td><code>:host</code>・<code>::part()</code>・<code>::slotted()</code>・<code>slot</code> 属性・<code>shadowrootmode</code></td>
+</tr>
+<tr>
+<td>N5</td>
+<td>入れ子の文書</td>
+<td><code>iframe</code> の中身・<code>embed</code>・<code>object</code></td>
+</tr>
+<tr>
+<td>N6</td>
+<td>頭文字の書式</td>
+<td><code>initial-letter</code> の描画</td>
+</tr>
+</tbody>
+</table></div>
+<h3>2.9 段（部品でどこまで割れるか）</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">段</th>
+<th scope="col">意味</th>
+<th scope="col">足すときの費用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>合成</td>
+<td>他の機能の組み合わせだけで書ける（ショートハンド・別名・単位・UA スタイルの要素・提示属性）</td>
+<td>書き換えの規則を足すだけ</td>
+</tr>
+<tr>
+<td>素</td>
+<td>1 つの部品の引数</td>
+<td>その部品に値を 1 つ足すだけ</td>
+</tr>
+<tr>
+<td>積</td>
+<td>2 つ以上の部品の組み合わせ（§2.10 の相互作用の道を通る）</td>
+<td>道が既にあれば値を足すだけ</td>
+</tr>
+<tr>
+<td>余り</td>
+<td>割り切れない余りが残る（エンジンが要素やプロパティの名前で特別扱いするコード）</td>
+<td>余りを部品の組み合わせへ割り直す仕事が要る</td>
+</tr>
+<tr>
+<td>新部品</td>
+<td>今の部品では表せない</td>
+<td>部品（書式文脈・描画の命令・層）を新しく足す</td>
+</tr>
+</tbody>
+</table></div>
+<p>素・積は §2.6 で記号を部品へ展開した数で決める。合成・素・積は「割り切れる」、余りは「割り切れるはずなのに割り切っていない」、新部品は「今の部品では割り切れない」。未対応の機能にも段を付ける（足すときの見込み）。</p>
+<h3>2.10 相互作用の種類（部品どうしを掛け合わせる道）</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">記号</th>
+<th scope="col">種類</th>
+<th scope="col">何に効くか</th>
+<th scope="col">このエンジンでの道</th>
+<th scope="col">費用の段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>糖</td>
+<td>書き換え</td>
+<td>他のプロパティの値になるだけ</td>
+<td><code>ShorthandExpanders</code>・<code>LogicalProperties</code></td>
+<td>A</td>
+</tr>
+<tr>
+<td>描</td>
+<td>描画の値</td>
+<td>その箱の描画の原子の引数</td>
+<td><code>SceneLayer.values()</code> → <code>DrawOps</code></td>
+<td>A</td>
+</tr>
+<tr>
+<td>字</td>
+<td>文字の原子の引数</td>
+<td>字形の整形と行分割。継承で子孫へ流れる</td>
+<td><code>InlineFlow</code>・<code>TextRun</code></td>
+<td>A</td>
+</tr>
+<tr>
+<td>寸</td>
+<td>箱の寸法</td>
+<td>親→子の制約と子→親の結果で伝わる</td>
+<td><code>ConstraintSpace</code>・<code>LayoutFragment</code></td>
+<td>A</td>
+</tr>
+<tr>
+<td>並</td>
+<td>並べ方</td>
+<td>書式文脈の中で兄弟を畳む・複数パスで解く</td>
+<td><code>BlockFlow</code>・<code>FlexFlow</code>・<code>GridTracks</code>・<code>TableFlow</code></td>
+<td>A</td>
+</tr>
+<tr>
+<td>生</td>
+<td>箱の生成</td>
+<td>要素を箱へ分解する規則</td>
+<td><code>BoxTreeCompiler</code></td>
+<td>B</td>
+</tr>
+<tr>
+<td>時</td>
+<td>時間</td>
+<td>フレームごとの入力</td>
+<td><code>SceneAnimations</code></td>
+<td>B</td>
+</tr>
+<tr>
+<td>外</td>
+<td>画面の外</td>
+<td>ヒットテスト・入力・ホスト</td>
+<td><code>SceneHitTest</code>・<code>InputRouter</code></td>
+<td>B</td>
+</tr>
+<tr>
+<td>親</td>
+<td>描画の親を作る</td>
+<td>重なり・変形・効果・切り抜き・スクロールの親</td>
+<td><code>SceneLayer</code></td>
+<td>C</td>
+</tr>
+<tr>
+<td>飛</td>
+<td>木を飛び越える</td>
+<td>親でない箱に効く</td>
+<td><code>Floats</code>・<code>OutOfFlow</code>・<code>Anchors</code>・コンテナクエリ</td>
+<td>C</td>
+</tr>
+<tr>
+<td>横</td>
+<td>全体を横断</td>
+<td>全ての書式文脈の係数</td>
+<td>全アルゴリズム</td>
+<td>C</td>
+</tr>
+</tbody>
+</table></div>
+<p>副の欄の <strong>輪</strong> は複数パスで決まる（自分の寸法と中身が往復する）こと。費用の段 A は既存の道に値を足すだけ、B は 1 つの段に閉じる、C は相互作用の種類そのものを増やし、<code>ConstraintSpace</code> の欄・<code>SceneLayer</code> の層・記憶の鍵（計画書 §2.3）に手が入る。</p>
+<h3>2.11 描画の語彙の点検（<code>ElementType</code>、9 種）</h3>
+<p>描画の命令の種類は全て §2.1 の画素の単位（塗り・字形）に割れる。部品の種類の命令は 0 種。フォーム部品とリンクは要素定義の部品の関数（<code>NativeControls</code>・<code>ControlPainter</code>）が <code>RECT</code> と箱に相対の図形（<code>ItemFigure</code>。角丸の塗りと線）・欄の並べ方を持つ <code>TEXT</code>（<code>TextBlock</code>）を出し、描画器は部品を知らない（M9-3C ②）。<code>&lt;progress&gt;</code> と <code>&lt;button&gt;</code> はUA スタイルの箱で画素まで一致する（検証の組は <code>RECT</code> の行）。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">種類</th>
+<th scope="col">部品</th>
+<th scope="col">描くときの単位</th>
+<th scope="col">余りか</th>
+<th scope="col">検証の組</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NODE</code></td>
+<td>S1 S2 S4（D1 D2 D3 D5）</td>
+<td>FILL・GRADIENT・FILL・FILL（辺ごと）・FILL（影）</td>
+<td>—</td>
+<td>—（論証のみ）</td>
+</tr>
+<tr>
+<td><code>RECT</code></td>
+<td>S1 S2（D1）</td>
+<td>FILL</td>
+<td>—</td>
+<td><code>D1&lt;D2</code>・<code>PROGRESS=D1*D4</code>・<code>BUTTON=NODE</code></td>
+</tr>
+<tr>
+<td><code>TEXT</code></td>
+<td>S1 S2（D6）</td>
+<td>GLYPH</td>
+<td>—</td>
+<td>—（論証のみ）</td>
+</tr>
+<tr>
+<td><code>IMAGE</code></td>
+<td>S2（D7）</td>
+<td>FILL_SHADED（画像の標本化）</td>
+<td>—</td>
+<td><code>D7=D2</code></td>
+</tr>
+<tr>
+<td><code>VIDEO</code></td>
+<td>S2（D7）</td>
+<td>FILL_SHADED（画像の標本化）</td>
+<td>—</td>
+<td>—（論証のみ）</td>
+</tr>
+<tr>
+<td><code>CANVAS</code></td>
+<td>S2（D7）</td>
+<td>FILL_SHADED（画像の標本化）</td>
+<td>—</td>
+<td>—（論証のみ）</td>
+</tr>
+<tr>
+<td><code>SCENE</code></td>
+<td>S2（D7）</td>
+<td>FILL_SHADED（画像の標本化）</td>
+<td>—</td>
+<td>—（論証のみ）</td>
+</tr>
+<tr>
+<td><code>CIRCLE_BORDER</code></td>
+<td>S1 S2（D3 D4）</td>
+<td>FILL（辺ごと）・FILL_SHADED（角）</td>
+<td>—</td>
+<td><code>CIRCLE=ROUNDED</code></td>
+</tr>
+<tr>
+<td><code>ROUNDED_BORDER</code></td>
+<td>S1 S2（D3 D4）</td>
+<td>FILL（辺ごと）・FILL_SHADED（角）</td>
+<td>—</td>
+<td><code>D4ring=D4-D4</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="section-3">3. CSS</h2>
+<h3>3.1 登録済みのロングハンド（244 件）</h3>
+<p><code>PropertyRegistry</code> の全ロングハンド。<strong>種類</strong>は §2.10 の相互作用、<strong>部品</strong>は §2.5 の部品（括弧の中は §2.6 の記号）、<strong>段</strong>は §2.9、<strong>描くときの単位</strong>は §2.1 の素因数（式は §2.2）。<strong>無効化</strong>は <code>PropertyRegistry.Invalidation</code>。状態: ✅ 効く／✖ 登録のみ（読み手が無い）／⏸ G3 一時的に無い（計画書 §3.2 の穴。今は無い）。</p>
+<h4>糖（36 件、うち効くもの 36 件）</h4>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">プロパティ</th>
+<th scope="col">副</th>
+<th scope="col">部品</th>
+<th scope="col">描くときの単位</th>
+<th scope="col">段</th>
+<th scope="col">無効化</th>
+<th scope="col">状態</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>inline-size</code> <code>min-inline-size</code> <code>max-inline-size</code> <code>block-size</code> <code>min-block-size</code> <code>max-block-size</code> <code>contain-intrinsic-inline-size</code> <code>contain-intrinsic-block-size</code></td>
+<td>寸</td>
+<td>B1</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>書字方向で幅・高さへ写す（<code>LogicalProperties</code>）</td>
+</tr>
+<tr>
+<td><code>margin-inline-start</code> <code>margin-inline-end</code> <code>margin-block-start</code> <code>margin-block-end</code> <code>padding-inline-start</code> <code>padding-inline-end</code> <code>padding-block-start</code> <code>padding-block-end</code> <code>inset-inline-start</code> <code>inset-inline-end</code> <code>inset-block-start</code> <code>inset-block-end</code></td>
+<td>寸</td>
+<td>B1</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>書字方向で辺へ写す（<code>LogicalProperties</code>）</td>
+</tr>
+<tr>
+<td><code>border-inline-start-width</code> <code>border-inline-start-style</code></td>
+<td>描</td>
+<td>S1 S2 B1（B1 D3）</td>
+<td>px の矩形・FILL（辺ごと）</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>書字方向で辺の枠線へ写す（<code>LogicalProperties</code>）</td>
+</tr>
+<tr>
+<td><code>border-inline-start-color</code></td>
+<td>描</td>
+<td>S1 S2 B1（B1 D3）</td>
+<td>px の矩形・FILL（辺ごと）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>書字方向で辺の枠線へ写す（<code>LogicalProperties</code>）</td>
+</tr>
+<tr>
+<td><code>border-inline-end-width</code> <code>border-inline-end-style</code></td>
+<td>描</td>
+<td>S1 S2 B1（B1 D3）</td>
+<td>px の矩形・FILL（辺ごと）</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>書字方向で辺の枠線へ写す（<code>LogicalProperties</code>）</td>
+</tr>
+<tr>
+<td><code>border-inline-end-color</code></td>
+<td>描</td>
+<td>S1 S2 B1（B1 D3）</td>
+<td>px の矩形・FILL（辺ごと）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>書字方向で辺の枠線へ写す（<code>LogicalProperties</code>）</td>
+</tr>
+<tr>
+<td><code>border-block-start-width</code> <code>border-block-start-style</code></td>
+<td>描</td>
+<td>S1 S2 B1（B1 D3）</td>
+<td>px の矩形・FILL（辺ごと）</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>書字方向で辺の枠線へ写す（<code>LogicalProperties</code>）</td>
+</tr>
+<tr>
+<td><code>border-block-start-color</code></td>
+<td>描</td>
+<td>S1 S2 B1（B1 D3）</td>
+<td>px の矩形・FILL（辺ごと）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>書字方向で辺の枠線へ写す（<code>LogicalProperties</code>）</td>
+</tr>
+<tr>
+<td><code>border-block-end-width</code> <code>border-block-end-style</code></td>
+<td>描</td>
+<td>S1 S2 B1（B1 D3）</td>
+<td>px の矩形・FILL（辺ごと）</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>書字方向で辺の枠線へ写す（<code>LogicalProperties</code>）</td>
+</tr>
+<tr>
+<td><code>border-block-end-color</code></td>
+<td>描</td>
+<td>S1 S2 B1（B1 D3）</td>
+<td>px の矩形・FILL（辺ごと）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>書字方向で辺の枠線へ写す（<code>LogicalProperties</code>）</td>
+</tr>
+<tr>
+<td><code>border-start-start-radius</code> <code>border-start-end-radius</code> <code>border-end-start-radius</code> <code>border-end-end-radius</code></td>
+<td>描</td>
+<td>S1（D4）</td>
+<td>FILL_SHADED（角）</td>
+<td>素</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>書字方向で角へ写す（<code>LogicalProperties</code>）</td>
+</tr>
+</tbody>
+</table></div>
+<h4>描（38 件、うち効くもの 37 件）</h4>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">プロパティ</th>
+<th scope="col">副</th>
+<th scope="col">部品</th>
+<th scope="col">描くときの単位</th>
+<th scope="col">段</th>
+<th scope="col">無効化</th>
+<th scope="col">状態</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>column-rule-color</code></td>
+<td>—</td>
+<td>S1 S2 L9（L9 D3）</td>
+<td>px の矩形・FILL（辺ごと）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>multicol の列の間の線</td>
+</tr>
+<tr>
+<td><code>color</code></td>
+<td>—</td>
+<td>S1 S2（D1 D6）</td>
+<td>FILL・GLYPH</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td><code>currentcolor</code> で他の描画の値にも効く</td>
+</tr>
+<tr>
+<td><code>accent-color</code></td>
+<td>—</td>
+<td>S1 S2（D1）</td>
+<td>FILL</td>
+<td>余り</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>部品（<code>ControlPainter</code>）だけが読む</td>
+</tr>
+<tr>
+<td><code>visibility</code></td>
+<td>並</td>
+<td>S1 S2 A1 A2 A4（D1 L3 L5）</td>
+<td>FILL・px の矩形</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td><code>collapse</code> は表の行・列と flex の項目を畳む</td>
+</tr>
+<tr>
+<td><code>empty-cells</code></td>
+<td>—</td>
+<td>S1 S2 A1 A4（L5 D1）</td>
+<td>px の矩形・FILL</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-top-color</code> <code>border-right-color</code> <code>border-bottom-color</code> <code>border-left-color</code></td>
+<td>—</td>
+<td>S1 S2（D3）</td>
+<td>FILL（辺ごと）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-top-left-radius</code> <code>border-top-right-radius</code> <code>border-bottom-right-radius</code> <code>border-bottom-left-radius</code></td>
+<td>親</td>
+<td>S1（D4 Y4）</td>
+<td>FILL_SHADED（角）・CLIP</td>
+<td>素</td>
+<td>PAINT</td>
+<td>✅</td>
+<td><code>overflow</code> の切り抜きの形にもなる</td>
+</tr>
+<tr>
+<td><code>outline-color</code> <code>outline-style</code> <code>outline-width</code> <code>outline-offset</code></td>
+<td>—</td>
+<td>S1 S2（D3）</td>
+<td>FILL（辺ごと）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>background-color</code></td>
+<td>—</td>
+<td>S1 S2（D1）</td>
+<td>FILL</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>background-image</code> <code>background-position</code> <code>background-size</code> <code>background-repeat</code> <code>background-clip</code> <code>background-origin</code></td>
+<td>—</td>
+<td>S1 S2（D2）</td>
+<td>GRADIENT・FILL</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>background-attachment</code></td>
+<td>親</td>
+<td>S1 S2 S3 E1（D2 Y6）</td>
+<td>GRADIENT・FILL・範囲のずらし</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✖</td>
+<td><code>fixed</code>/<code>local</code> はスクロールの親を変える</td>
+</tr>
+<tr>
+<td><code>box-shadow</code></td>
+<td>—</td>
+<td>S1 S2 S4（D5 D4）</td>
+<td>FILL（影）・FILL_SHADED（角）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>text-shadow</code></td>
+<td>—</td>
+<td>S1 S2 S4（D5 D6）</td>
+<td>FILL（影）・GLYPH</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>text-decoration</code></td>
+<td>—</td>
+<td>S1 S2（D3 D6）</td>
+<td>FILL（辺ごと）・GLYPH</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>-webkit-text-stroke-width</code> <code>-webkit-text-stroke-color</code></td>
+<td>—</td>
+<td>S1 S2（D6 D3）</td>
+<td>GLYPH・FILL（辺ごと）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-image-source</code> <code>border-image-slice</code> <code>border-image-width</code> <code>border-image-outset</code> <code>border-image-repeat</code></td>
+<td>—</td>
+<td>S1 S2（D2 D3）</td>
+<td>GRADIENT・FILL・FILL（辺ごと）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>object-fit</code></td>
+<td>—</td>
+<td>S2 B1（D7 L8）</td>
+<td>FILL_SHADED（画像の標本化）・px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>置換要素の中身の置き方</td>
+</tr>
+<tr>
+<td><code>object-position</code></td>
+<td>—</td>
+<td>S2（D7）</td>
+<td>FILL_SHADED（画像の標本化）</td>
+<td>素</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>image-orientation</code></td>
+<td>—</td>
+<td>S2 B1（D7 L8）</td>
+<td>FILL_SHADED（画像の標本化）・px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>画像のファイルの向き（EXIF）。5〜8 の向きは固有の大きさの幅と高さも入れ替える</td>
+</tr>
+</tbody>
+</table></div>
+<h4>字（29 件、うち効くもの 28 件）</h4>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">プロパティ</th>
+<th scope="col">副</th>
+<th scope="col">部品</th>
+<th scope="col">描くときの単位</th>
+<th scope="col">段</th>
+<th scope="col">無効化</th>
+<th scope="col">状態</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>font-family</code> <code>font-size</code> <code>font-weight</code> <code>font-style</code></td>
+<td>—</td>
+<td>T1</td>
+<td>GLYPH・px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>font-variant</code></td>
+<td>—</td>
+<td>T1</td>
+<td>GLYPH・px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✖</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>font-kerning</code></td>
+<td>—</td>
+<td>T1</td>
+<td>GLYPH・px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>font-stretch</code></td>
+<td>—</td>
+<td>T1</td>
+<td>GLYPH・px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>幅の違う面を選ぶ（M8-6 ③。可変フォントの wdth 軸は使わない）</td>
+</tr>
+<tr>
+<td><code>font-variant-ligatures</code> <code>font-feature-settings</code> <code>font-language-override</code></td>
+<td>—</td>
+<td>T1</td>
+<td>GLYPH・px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>OpenType の成形の機能と LangSys（M8-6 ③。要素の境をまたいだ成形はしない）</td>
+</tr>
+<tr>
+<td><code>line-height</code></td>
+<td>寸</td>
+<td>A1 T1 T2（T1 L2）</td>
+<td>GLYPH・px の矩形・px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>行の箱の高さになる</td>
+</tr>
+<tr>
+<td><code>letter-spacing</code> <code>word-spacing</code> <code>text-transform</code> <code>tab-size</code></td>
+<td>—</td>
+<td>T1</td>
+<td>GLYPH・px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>white-space</code> <code>word-break</code> <code>line-break</code> <code>overflow-wrap</code> <code>text-wrap</code> <code>text-wrap-style</code></td>
+<td>—</td>
+<td>T2</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>hyphens</code> <code>hyphenate-character</code></td>
+<td>—</td>
+<td>T2</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td><code>&amp;shy;</code> の後ろで割り、行の末にハイフンを描く（M8-6 ②。<code>auto</code> は辞書を持たず <code>manual</code> と同じ）</td>
+</tr>
+<tr>
+<td><code>text-indent</code> <code>text-align</code> <code>text-align-last</code> <code>text-justify</code></td>
+<td>—</td>
+<td>A1 T2（L2）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>text-overflow</code></td>
+<td>描</td>
+<td>S1 S2 A1 T2（L2 D6）</td>
+<td>px の矩形・GLYPH</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>行の末尾の省略記号</td>
+</tr>
+<tr>
+<td><code>unicode-bidi</code></td>
+<td>—</td>
+<td>T3</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>段落の書式文字にして IFC 全体の行レベルの Bidi が並べ替える（M8-6 ①。<code>InlineBidi</code>・<code>BidiLine</code>。分離は埋め込みで近似。<code>all</code> は書き換えない）</td>
+</tr>
+</tbody>
+</table></div>
+<h4>寸（27 件、うち効くもの 27 件）</h4>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">プロパティ</th>
+<th scope="col">副</th>
+<th scope="col">部品</th>
+<th scope="col">描くときの単位</th>
+<th scope="col">段</th>
+<th scope="col">無効化</th>
+<th scope="col">状態</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>width</code> <code>height</code> <code>min-width</code> <code>min-height</code> <code>max-width</code> <code>max-height</code> <code>box-sizing</code></td>
+<td>—</td>
+<td>B1</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>aspect-ratio</code></td>
+<td>輪</td>
+<td>B1（B1 L8）</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>内在の寸法と往復する</td>
+</tr>
+<tr>
+<td><code>margin-top</code> <code>margin-bottom</code></td>
+<td>並</td>
+<td>B1 A1（B1 L1）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>ブロックの流れで相殺する</td>
+</tr>
+<tr>
+<td><code>margin-left</code> <code>margin-right</code></td>
+<td>—</td>
+<td>B1</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td><code>auto</code> は残りの幅を配る</td>
+</tr>
+<tr>
+<td><code>padding-top</code> <code>padding-right</code> <code>padding-bottom</code> <code>padding-left</code> <code>border-top-width</code> <code>border-right-width</code> <code>border-bottom-width</code> <code>border-left-width</code></td>
+<td>—</td>
+<td>B1</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-top-style</code> <code>border-right-style</code> <code>border-bottom-style</code> <code>border-left-style</code></td>
+<td>描</td>
+<td>S1 S2 B1（B1 D3）</td>
+<td>px の矩形・FILL（辺ごと）</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td><code>none</code>/<code>hidden</code> は幅を 0 にする</td>
+</tr>
+<tr>
+<td><code>scrollbar-width</code></td>
+<td>輪</td>
+<td>S1 S3 B1 E1（B1 Y6）</td>
+<td>px の矩形・範囲のずらし</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>スクロールバーの出現で使える幅が減る</td>
+</tr>
+<tr>
+<td><code>contain-intrinsic-width</code> <code>contain-intrinsic-height</code></td>
+<td>—</td>
+<td>B1</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h4>並（43 件、うち効くもの 43 件）</h4>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">プロパティ</th>
+<th scope="col">副</th>
+<th scope="col">部品</th>
+<th scope="col">描くときの単位</th>
+<th scope="col">段</th>
+<th scope="col">無効化</th>
+<th scope="col">状態</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>flex-direction</code> <code>flex-wrap</code> <code>flex-grow</code> <code>flex-shrink</code> <code>flex-basis</code></td>
+<td>輪</td>
+<td>A1 A2（L3）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>order</code></td>
+<td>—</td>
+<td>A1 A2 A3（L3 L4）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>justify-content</code> <code>align-content</code> <code>justify-items</code> <code>align-items</code> <code>justify-self</code> <code>align-self</code></td>
+<td>—</td>
+<td>A1 A2 A3 L6（L1 L3 L4 L6）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>揃えは書式文脈ごとに意味が違う</td>
+</tr>
+<tr>
+<td><code>row-gap</code> <code>column-gap</code></td>
+<td>—</td>
+<td>A1 A2 A3（L3 L4）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-template-columns</code> <code>grid-template-rows</code> <code>grid-template-areas</code> <code>grid-auto-columns</code> <code>grid-auto-rows</code></td>
+<td>輪</td>
+<td>A1 A3（L4）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-auto-flow</code> <code>grid-column-start</code> <code>grid-column-end</code> <code>grid-row-start</code> <code>grid-row-end</code> <code>grid-column</code> <code>grid-row</code> <code>grid-area</code></td>
+<td>—</td>
+<td>A1 A3（L4）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>table-layout</code> <code>border-spacing</code> <code>caption-side</code></td>
+<td>輪</td>
+<td>A1 A4（L5）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-collapse</code></td>
+<td>輪</td>
+<td>S1 S2 A1 A4（L5 D3）</td>
+<td>px の矩形・FILL（辺ごと）</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>隣のセルと枠線を重ねる</td>
+</tr>
+<tr>
+<td><code>vertical-align</code></td>
+<td>—</td>
+<td>A1 A4 T2（L2 L5）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>行の箱の中・表のセルの中の縦位置</td>
+</tr>
+<tr>
+<td><code>column-count</code> <code>column-width</code> <code>column-fill</code> <code>column-span</code></td>
+<td>輪</td>
+<td>L9</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>multicol</td>
+</tr>
+<tr>
+<td><code>column-rule-style</code> <code>column-rule-width</code></td>
+<td>描</td>
+<td>S1 S2 L9（L9 D3）</td>
+<td>px の矩形・FILL（辺ごと）</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>multicol の列の間の線</td>
+</tr>
+<tr>
+<td><code>break-inside</code></td>
+<td>—</td>
+<td>L9</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>断片化</td>
+</tr>
+<tr>
+<td><code>break-before</code> <code>break-after</code> <code>orphans</code> <code>widows</code></td>
+<td>—</td>
+<td>L9</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>断片化（強制の区切りと孤立・未亡の行の数）</td>
+</tr>
+</tbody>
+</table></div>
+<h4>生（11 件、うち効くもの 11 件）</h4>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">プロパティ</th>
+<th scope="col">副</th>
+<th scope="col">部品</th>
+<th scope="col">描くときの単位</th>
+<th scope="col">段</th>
+<th scope="col">無効化</th>
+<th scope="col">状態</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>display</code></td>
+<td>並</td>
+<td>A1 A2 A3 A4 T2 G1（G1 G2 L1 L2 L3 L4 L5）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>箱の種類と書式文脈を選ぶ。<code>ruby</code>・<code>math</code> の値は無い（N1・N2）</td>
+</tr>
+<tr>
+<td><code>content</code></td>
+<td>—</td>
+<td>G1 G4（G3）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>疑似要素の中身</td>
+</tr>
+<tr>
+<td><code>quotes</code></td>
+<td>並</td>
+<td>G1 G4（G3）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>引用符の深さを文書順に畳む</td>
+</tr>
+<tr>
+<td><code>counter-reset</code> <code>counter-increment</code> <code>counter-set</code></td>
+<td>並</td>
+<td>G1 G4（G3）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>カウンタを文書順に畳む</td>
+</tr>
+<tr>
+<td><code>list-style-type</code> <code>list-style-image</code></td>
+<td>—</td>
+<td>G1 G4（G2 G3）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>マーカーの箱</td>
+</tr>
+<tr>
+<td><code>list-style-position</code></td>
+<td>並</td>
+<td>A1 T2 G1（G2 L2）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td><code>inside</code> は行の中、<code>outside</code> は行の外</td>
+</tr>
+<tr>
+<td><code>appearance</code></td>
+<td>—</td>
+<td>G1</td>
+<td>px の矩形</td>
+<td>余り</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>部品の特例の入り切り</td>
+</tr>
+<tr>
+<td><code>src</code></td>
+<td>—</td>
+<td>S2 B1（D7 L8）</td>
+<td>FILL_SHADED（画像の標本化）・px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>ホスト登録の置換要素の中身（標準外）</td>
+</tr>
+</tbody>
+</table></div>
+<h4>時（13 件、うち効くもの 13 件）</h4>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">プロパティ</th>
+<th scope="col">副</th>
+<th scope="col">部品</th>
+<th scope="col">描くときの単位</th>
+<th scope="col">段</th>
+<th scope="col">無効化</th>
+<th scope="col">状態</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>transition-property</code> <code>transition-duration</code> <code>transition-delay</code> <code>transition-timing-function</code> <code>animation-name</code> <code>animation-duration</code> <code>animation-delay</code> <code>animation-timing-function</code> <code>animation-iteration-count</code> <code>animation-direction</code> <code>animation-fill-mode</code> <code>animation-play-state</code></td>
+<td>—</td>
+<td>M1</td>
+<td>画素なし（値を決めるだけ）</td>
+<td>素</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>scroll-behavior</code></td>
+<td>外</td>
+<td>S1 S3 M1 E1（Y6 M1）</td>
+<td>範囲のずらし</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h4>外（4 件、うち効くもの 4 件）</h4>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">プロパティ</th>
+<th scope="col">副</th>
+<th scope="col">部品</th>
+<th scope="col">描くときの単位</th>
+<th scope="col">段</th>
+<th scope="col">無効化</th>
+<th scope="col">状態</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cursor</code></td>
+<td>—</td>
+<td>S1 S3 G1（I1）</td>
+<td>画素なし（値を決めるだけ）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>ホストへ渡すポインタの形</td>
+</tr>
+<tr>
+<td><code>pointer-events</code></td>
+<td>—</td>
+<td>S1 S3 G1（I1）</td>
+<td>画素なし（値を決めるだけ）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>app-region</code></td>
+<td>—</td>
+<td>S1 S3 G1（I1）</td>
+<td>画素なし（値を決めるだけ）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>窓のホストへ渡す掴んで動かす領域</td>
+</tr>
+<tr>
+<td><code>user-select</code></td>
+<td>—</td>
+<td>I3</td>
+<td>画素なし（値を決めるだけ）</td>
+<td>素</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h4>親（24 件、うち効くもの 24 件）</h4>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">プロパティ</th>
+<th scope="col">副</th>
+<th scope="col">部品</th>
+<th scope="col">描くときの単位</th>
+<th scope="col">段</th>
+<th scope="col">無効化</th>
+<th scope="col">状態</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>z-index</code></td>
+<td>—</td>
+<td>G1（Y7）</td>
+<td>順序だけ</td>
+<td>素</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>重なりの親（スタッキング文脈）</td>
+</tr>
+<tr>
+<td><code>overflow-x</code> <code>overflow-y</code></td>
+<td>並</td>
+<td>S1 S3 A1 E1（Y4 Y6 L1）</td>
+<td>CLIP・範囲のずらし・px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>切り抜き・スクロールの親。BFC を作る</td>
+</tr>
+<tr>
+<td><code>opacity</code></td>
+<td>—</td>
+<td>S5 S6（Y2）</td>
+<td>LAYER（子があるとき）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>filter</code></td>
+<td>—</td>
+<td>S4 S5 S6（Y3）</td>
+<td>LAYER・FILTER</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mix-blend-mode</code></td>
+<td>—</td>
+<td>S5 S6（Y2）</td>
+<td>LAYER（子があるとき）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>isolation</code></td>
+<td>—</td>
+<td>S5 S6 G1（Y2 Y7）</td>
+<td>LAYER（子があるとき）・順序だけ</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>backdrop-filter</code></td>
+<td>—</td>
+<td>S4 S5 S6（Y3 Y2）</td>
+<td>LAYER・FILTER・LAYER（子があるとき）</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>clip-path</code></td>
+<td>—</td>
+<td>S1（Y4 D4）</td>
+<td>CLIP・FILL_SHADED（角）</td>
+<td>素</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mask-image</code> <code>mask-position</code> <code>mask-size</code> <code>mask-repeat</code> <code>mask-origin</code> <code>mask-clip</code> <code>mask-mode</code> <code>mask-composite</code></td>
+<td>—</td>
+<td>S1 S2（Y5 D2）</td>
+<td>LAYER・MASK・GRADIENT・FILL</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>transform</code> <code>transform-origin</code></td>
+<td>飛</td>
+<td>S3 L6（Y1 L6）</td>
+<td>FILL_SHADED（回転）・px の矩形</td>
+<td>積</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>absolute・fixed の包含ブロックにもなる</td>
+</tr>
+<tr>
+<td><code>rotate</code> <code>translate</code> <code>scale</code> <code>perspective</code></td>
+<td>飛</td>
+<td>S3 L6（Y1 L6）</td>
+<td>FILL_SHADED（回転）・px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>absolute・fixed の包含ブロックにもなる</td>
+</tr>
+<tr>
+<td><code>will-change</code></td>
+<td>—</td>
+<td>S5 S6 G1（Y2 Y7）</td>
+<td>LAYER（子があるとき）・順序だけ</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>保つ層の手がかり（重ねの文脈を作る値は作る）</td>
+</tr>
+</tbody>
+</table></div>
+<h4>飛（14 件、うち効くもの 14 件）</h4>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">プロパティ</th>
+<th scope="col">副</th>
+<th scope="col">部品</th>
+<th scope="col">描くときの単位</th>
+<th scope="col">段</th>
+<th scope="col">無効化</th>
+<th scope="col">状態</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>position</code></td>
+<td>親</td>
+<td>S1 S3 L6 G1 E1（L6 Y6 Y7）</td>
+<td>px の矩形・範囲のずらし・順序だけ</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>absolute/fixed は包含ブロックへ、sticky はスクロールの親に効く</td>
+</tr>
+<tr>
+<td><code>top</code> <code>right</code> <code>bottom</code> <code>left</code></td>
+<td>—</td>
+<td>L6</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>float</code> <code>clear</code></td>
+<td>並</td>
+<td>L7</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>同じ BFC の後ろの箱（いとこを含む）に効く</td>
+</tr>
+<tr>
+<td><code>anchor-name</code> <code>position-anchor</code> <code>position-area</code> <code>position-try-fallbacks</code> <code>position-try-order</code></td>
+<td>—</td>
+<td>L6</td>
+<td>px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>任意の箱どうし</td>
+</tr>
+<tr>
+<td><code>container-type</code> <code>container-name</code></td>
+<td>横</td>
+<td>B1 C3（C3 B1）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>子孫のスタイルが祖先の寸法に依る</td>
+</tr>
+</tbody>
+</table></div>
+<h4>横（5 件、うち効くもの 5 件）</h4>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">プロパティ</th>
+<th scope="col">副</th>
+<th scope="col">部品</th>
+<th scope="col">描くときの単位</th>
+<th scope="col">段</th>
+<th scope="col">無効化</th>
+<th scope="col">状態</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>writing-mode</code></td>
+<td>字</td>
+<td>A1 A2 A3 A4 T1 T2（L1 L2 L3 L4 L5 T1）</td>
+<td>px の矩形・GLYPH・px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>全ての書式文脈の軸を入れ替える</td>
+</tr>
+<tr>
+<td><code>text-orientation</code></td>
+<td>字</td>
+<td>T1</td>
+<td>GLYPH・px の矩形</td>
+<td>素</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>縦書きの字の向き</td>
+</tr>
+<tr>
+<td><code>direction</code></td>
+<td>字</td>
+<td>A1 A2 A3 T2 T3（T3 L2 L3 L4）</td>
+<td>px の矩形</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>行の向き・揃え・<code>left</code>/<code>right</code> の意味</td>
+</tr>
+<tr>
+<td><code>contain</code></td>
+<td>—</td>
+<td>S1 B1 L6 G1（B1 L6 Y4 Y7）</td>
+<td>px の矩形・CLIP・順序だけ</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>相互作用の道を切る（size は子→親、layout は木を飛ぶ道、paint は親を作る）</td>
+</tr>
+<tr>
+<td><code>content-visibility</code></td>
+<td>—</td>
+<td>S1 G1（G1 Y4）</td>
+<td>px の矩形・CLIP</td>
+<td>積</td>
+<td>LAYOUT</td>
+<td>✅</td>
+<td>中身を測らない・描かない</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.2 ショートハンド・別名（71 件。段はすべて合成、種類はすべて糖）</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">ショートハンド・別名</th>
+<th scope="col">展開先</th>
+<th scope="col">状態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>inset</code></td>
+<td><code>top</code>, <code>right</code>, <code>bottom</code>, <code>left</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>margin</code></td>
+<td><code>margin-top</code>, <code>margin-right</code>, <code>margin-bottom</code>, <code>margin-left</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>padding</code></td>
+<td><code>padding-top</code>, <code>padding-right</code>, <code>padding-bottom</code>, <code>padding-left</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-top</code></td>
+<td><code>border-top-width</code>, <code>border-top-style</code>, <code>border-top-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-right</code></td>
+<td><code>border-right-width</code>, <code>border-right-style</code>, <code>border-right-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-bottom</code></td>
+<td><code>border-bottom-width</code>, <code>border-bottom-style</code>, <code>border-bottom-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-left</code></td>
+<td><code>border-left-width</code>, <code>border-left-style</code>, <code>border-left-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-width</code></td>
+<td><code>border-top-width</code>, <code>border-right-width</code>, <code>border-bottom-width</code>, <code>border-left-width</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-style</code></td>
+<td><code>border-top-style</code>, <code>border-right-style</code>, <code>border-bottom-style</code>, <code>border-left-style</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-color</code></td>
+<td><code>border-top-color</code>, <code>border-right-color</code>, <code>border-bottom-color</code>, <code>border-left-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-image</code></td>
+<td><code>border-image-source</code>, <code>border-image-slice</code>, <code>border-image-width</code>, <code>border-image-outset</code>, <code>border-image-repeat</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-border-image</code></td>
+<td><code>border-image-source</code>, <code>border-image-slice</code>, <code>border-image-width</code>, <code>border-image-outset</code>, <code>border-image-repeat</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border</code></td>
+<td><code>border-top</code>, <code>border-right</code>, <code>border-bottom</code>, <code>border-left</code>, <code>border-width</code>, <code>border-style</code>, <code>border-color</code>, <code>border-image</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-radius</code></td>
+<td><code>border-top-left-radius</code>, <code>border-top-right-radius</code>, <code>border-bottom-right-radius</code>, <code>border-bottom-left-radius</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>outline</code></td>
+<td><code>outline-width</code>, <code>outline-style</code>, <code>outline-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>overflow</code></td>
+<td><code>overflow-x</code>, <code>overflow-y</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>flex-flow</code></td>
+<td><code>flex-direction</code>, <code>flex-wrap</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>flex</code></td>
+<td><code>flex-grow</code>, <code>flex-shrink</code>, <code>flex-basis</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>place-content</code></td>
+<td><code>align-content</code>, <code>justify-content</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>place-items</code></td>
+<td><code>align-items</code>, <code>justify-items</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>place-self</code></td>
+<td><code>align-self</code>, <code>justify-self</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>gap</code></td>
+<td><code>row-gap</code>, <code>column-gap</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>grid-gap</code></td>
+<td><code>row-gap</code>, <code>column-gap</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>grid-row-gap</code></td>
+<td><code>row-gap</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>grid-column-gap</code></td>
+<td><code>column-gap</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>columns</code></td>
+<td><code>column-width</code>, <code>column-count</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>column-rule</code></td>
+<td><code>column-rule-width</code>, <code>column-rule-style</code>, <code>column-rule-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>grid-template</code></td>
+<td><code>grid-template-rows</code>, <code>grid-template-columns</code>, <code>grid-template-areas</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>grid</code></td>
+<td><code>grid-template-rows</code>, <code>grid-template-columns</code>, <code>grid-template-areas</code>, <code>grid-auto-rows</code>, <code>grid-auto-columns</code>, <code>grid-auto-flow</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>list-style</code></td>
+<td><code>list-style-type</code>, <code>list-style-position</code>, <code>list-style-image</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>font</code></td>
+<td><code>font-style</code>, <code>font-variant</code>, <code>font-weight</code>, <code>font-stretch</code>, <code>font-variant-ligatures</code>, <code>font-language-override</code>, <code>font-size</code>, <code>line-height</code>, <code>font-family</code></td>
+<td>一部 ✖</td>
+</tr>
+<tr>
+<td><code>-webkit-appearance</code></td>
+<td><code>appearance</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-text-stroke</code></td>
+<td><code>-webkit-text-stroke-width</code>, <code>-webkit-text-stroke-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>contain-intrinsic-size</code></td>
+<td><code>contain-intrinsic-width</code>, <code>contain-intrinsic-height</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>position-try</code></td>
+<td><code>position-try-order</code>, <code>position-try-fallbacks</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>container</code></td>
+<td><code>container-name</code>, <code>container-type</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>background</code></td>
+<td><code>background-color</code>, <code>background-image</code>, <code>background-position</code>, <code>background-size</code>, <code>background-repeat</code>, <code>background-clip</code>, <code>background-origin</code>, <code>background-attachment</code></td>
+<td>一部 ✖</td>
+</tr>
+<tr>
+<td><code>mask</code></td>
+<td><code>mask-image</code>, <code>mask-position</code>, <code>mask-size</code>, <code>mask-repeat</code>, <code>mask-origin</code>, <code>mask-clip</code>, <code>mask-composite</code>, <code>mask-mode</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-background-clip</code></td>
+<td><code>background-clip</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-clip-path</code></td>
+<td><code>clip-path</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-backdrop-filter</code></td>
+<td><code>backdrop-filter</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-mask</code></td>
+<td><code>mask-image</code>, <code>mask-position</code>, <code>mask-size</code>, <code>mask-repeat</code>, <code>mask-origin</code>, <code>mask-clip</code>, <code>mask-composite</code>, <code>mask-mode</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-mask-image</code></td>
+<td><code>mask-image</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-mask-position</code></td>
+<td><code>mask-position</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-mask-size</code></td>
+<td><code>mask-size</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-mask-repeat</code></td>
+<td><code>mask-repeat</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-mask-origin</code></td>
+<td><code>mask-origin</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-mask-clip</code></td>
+<td><code>mask-clip</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-mask-composite</code></td>
+<td><code>mask-composite</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-mask-mode</code></td>
+<td><code>mask-mode</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>-webkit-app-region</code></td>
+<td><code>app-region</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>transition</code></td>
+<td><code>transition-property</code>, <code>transition-duration</code>, <code>transition-delay</code>, <code>transition-timing-function</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>animation</code></td>
+<td><code>animation-name</code>, <code>animation-duration</code>, <code>animation-delay</code>, <code>animation-timing-function</code>, <code>animation-iteration-count</code>, <code>animation-direction</code>, <code>animation-fill-mode</code>, <code>animation-play-state</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>margin-inline</code></td>
+<td><code>margin-inline-start</code>, <code>margin-inline-end</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>margin-block</code></td>
+<td><code>margin-block-start</code>, <code>margin-block-end</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>padding-inline</code></td>
+<td><code>padding-inline-start</code>, <code>padding-inline-end</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>padding-block</code></td>
+<td><code>padding-block-start</code>, <code>padding-block-end</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>inset-inline</code></td>
+<td><code>inset-inline-start</code>, <code>inset-inline-end</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>inset-block</code></td>
+<td><code>inset-block-start</code>, <code>inset-block-end</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-inline-start</code></td>
+<td><code>border-inline-start-width</code>, <code>border-inline-start-style</code>, <code>border-inline-start-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-inline-end</code></td>
+<td><code>border-inline-end-width</code>, <code>border-inline-end-style</code>, <code>border-inline-end-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-inline-width</code></td>
+<td><code>border-inline-start-width</code>, <code>border-inline-end-width</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-inline-style</code></td>
+<td><code>border-inline-start-style</code>, <code>border-inline-end-style</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-inline-color</code></td>
+<td><code>border-inline-start-color</code>, <code>border-inline-end-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-inline</code></td>
+<td><code>border-inline-start</code>, <code>border-inline-end</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-block-start</code></td>
+<td><code>border-block-start-width</code>, <code>border-block-start-style</code>, <code>border-block-start-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-block-end</code></td>
+<td><code>border-block-end-width</code>, <code>border-block-end-style</code>, <code>border-block-end-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-block-width</code></td>
+<td><code>border-block-start-width</code>, <code>border-block-end-width</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-block-style</code></td>
+<td><code>border-block-start-style</code>, <code>border-block-end-style</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-block-color</code></td>
+<td><code>border-block-start-color</code>, <code>border-block-end-color</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>border-block</code></td>
+<td><code>border-block-start</code>, <code>border-block-end</code></td>
+<td>✅</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.3 未登録の標準プロパティ（208 件、仕様の群ごと）</h3>
+<p><code>PropertyRegistry</code> に無いもの（論理プロパティは M7-3a で登録した。<code>overflow-inline</code> などの残りの論理プロパティは写さないので ✖）。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">仕様の群</th>
+<th scope="col">プロパティ</th>
+<th scope="col">状態</th>
+<th scope="col">種類</th>
+<th scope="col">部品</th>
+<th scope="col">段</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scalable Vector Graphics</td>
+<td><code>color-interpolation</code> <code>cx</code> <code>cy</code> <code>d</code> <code>marker</code> <code>marker-end</code> <code>marker-mid</code> <code>marker-start</code> <code>paint-order</code> <code>path-length</code> <code>r</code> <code>rx</code> <code>ry</code> <code>shape-rendering</code> <code>text-rendering</code> <code>vector-effect</code> <code>x</code> <code>y</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td>SVG の描画器の中だけで効く（§3.1 の注）</td>
+</tr>
+<tr>
+<td>Scalable Vector Graphics</td>
+<td><code>fill</code> <code>fill-opacity</code> <code>fill-rule</code> <code>stop-color</code> <code>stop-opacity</code> <code>stroke</code> <code>stroke-dasharray</code> <code>stroke-dashoffset</code> <code>stroke-linecap</code> <code>stroke-linejoin</code> <code>stroke-miterlimit</code> <code>stroke-opacity</code> <code>stroke-width</code> <code>text-anchor</code></td>
+<td>部分</td>
+<td>描</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td>SVG の描画器の中だけで効く（§3.1 の注）</td>
+</tr>
+<tr>
+<td>CSS Scroll Snap</td>
+<td><code>scroll-margin</code> <code>scroll-margin-block</code> <code>scroll-margin-block-end</code> <code>scroll-margin-block-start</code> <code>scroll-margin-bottom</code> <code>scroll-margin-inline</code> <code>scroll-margin-inline-end</code> <code>scroll-margin-inline-start</code> <code>scroll-margin-left</code> <code>scroll-margin-right</code> <code>scroll-margin-top</code> <code>scroll-padding</code> <code>scroll-padding-block</code> <code>scroll-padding-block-end</code> <code>scroll-padding-block-start</code> <code>scroll-padding-bottom</code> <code>scroll-padding-inline</code> <code>scroll-padding-inline-end</code> <code>scroll-padding-inline-start</code> <code>scroll-padding-left</code> <code>scroll-padding-right</code> <code>scroll-padding-top</code> <code>scroll-snap-align</code> <code>scroll-snap-stop</code> <code>scroll-snap-type</code></td>
+<td>✖</td>
+<td>飛</td>
+<td>S1 S3 M1 E1（Y6 M1）</td>
+<td>積</td>
+<td>スクロールの止まる位置（子孫が祖先のスクロールに効く）</td>
+</tr>
+<tr>
+<td>CSS Backgrounds and Borders</td>
+<td><code>background-position-x</code> <code>background-position-y</code></td>
+<td>✖</td>
+<td>糖</td>
+<td>—</td>
+<td>合成</td>
+<td><code>background-position</code> の片方</td>
+</tr>
+<tr>
+<td>CSS Backgrounds and Borders</td>
+<td><code>border-shape</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S1 S2（D4 D3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Backgrounds and Borders</td>
+<td><code>corner-block-end-shape</code> <code>corner-block-start-shape</code> <code>corner-bottom-left-shape</code> <code>corner-bottom-right-shape</code> <code>corner-bottom-shape</code> <code>corner-end-end-shape</code> <code>corner-end-start-shape</code> <code>corner-inline-end-shape</code> <code>corner-inline-start-shape</code> <code>corner-left-shape</code> <code>corner-right-shape</code> <code>corner-shape</code> <code>corner-start-end-shape</code> <code>corner-start-start-shape</code> <code>corner-top-left-shape</code> <code>corner-top-right-shape</code> <code>corner-top-shape</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S1（D4）</td>
+<td>素</td>
+<td>角の形</td>
+</tr>
+<tr>
+<td>CSS Fonts</td>
+<td><code>font-optical-sizing</code> <code>font-palette</code> <code>font-size-adjust</code> <code>font-synthesis</code> <code>font-synthesis-small-caps</code> <code>font-synthesis-style</code> <code>font-synthesis-weight</code> <code>font-variant-alternates</code> <code>font-variant-caps</code> <code>font-variant-east-asian</code> <code>font-variant-emoji</code> <code>font-variant-numeric</code> <code>font-variant-position</code> <code>font-variation-settings</code></td>
+<td>✖</td>
+<td>字</td>
+<td>T1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Animations</td>
+<td><code>animation-composition</code> <code>animation-trigger</code> <code>timeline-trigger</code> <code>timeline-trigger-activation-range</code> <code>timeline-trigger-activation-range-end</code> <code>timeline-trigger-activation-range-start</code> <code>timeline-trigger-active-range</code> <code>timeline-trigger-active-range-end</code> <code>timeline-trigger-active-range-start</code> <code>timeline-trigger-name</code> <code>timeline-trigger-source</code> <code>trigger-scope</code></td>
+<td>✖</td>
+<td>時</td>
+<td>M1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Text Decoration</td>
+<td><code>text-decoration-color</code> <code>text-decoration-inset</code> <code>text-decoration-line</code> <code>text-decoration-skip-ink</code> <code>text-decoration-style</code> <code>text-decoration-thickness</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S1 S2（D3 D6）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Text Decoration</td>
+<td><code>text-emphasis</code> <code>text-emphasis-position</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S1 S2 A1 T2（D6 L2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Text Decoration</td>
+<td><code>text-emphasis-color</code> <code>text-emphasis-style</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S1 S2（D6）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Text Decoration</td>
+<td><code>text-underline-offset</code> <code>text-underline-position</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S1 S2（D3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Basic User Interface</td>
+<td><code>caret</code></td>
+<td>✖</td>
+<td>糖</td>
+<td>—</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Basic User Interface</td>
+<td><code>caret-animation</code> <code>caret-color</code> <code>caret-shape</code> <code>interest-delay</code> <code>interest-delay-end</code> <code>interest-delay-start</code></td>
+<td>✖</td>
+<td>外</td>
+<td>I3</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Basic User Interface</td>
+<td><code>interactivity</code></td>
+<td>✖</td>
+<td>外</td>
+<td>S1 S3 G1 I2（I1 I2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Basic User Interface</td>
+<td><code>resize</code></td>
+<td>✖</td>
+<td>外</td>
+<td>S1 S3 B1 G1（I1 B1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Basic User Interface</td>
+<td><code>window-drag</code></td>
+<td>✖</td>
+<td>外</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Masking</td>
+<td><code>clip-rule</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td>SVG</td>
+</tr>
+<tr>
+<td>CSS Masking</td>
+<td><code>mask-border</code> <code>mask-border-mode</code> <code>mask-border-outset</code> <code>mask-border-repeat</code> <code>mask-border-slice</code> <code>mask-border-source</code> <code>mask-border-width</code></td>
+<td>✖</td>
+<td>親</td>
+<td>S1 S2（Y5 D2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Masking</td>
+<td><code>mask-type</code></td>
+<td>✖</td>
+<td>親</td>
+<td>S1 S2（Y5）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Inline</td>
+<td><code>alignment-baseline</code> <code>baseline-shift</code> <code>dominant-baseline</code></td>
+<td>✖</td>
+<td>並</td>
+<td>A1 T2（L2）</td>
+<td>積</td>
+<td>行の箱の中の縦位置</td>
+</tr>
+<tr>
+<td>CSS Inline</td>
+<td><code>baseline-source</code></td>
+<td>✖</td>
+<td>並</td>
+<td>A1 A2 A3 T2（L2 L3 L4）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Inline</td>
+<td><code>initial-letter</code></td>
+<td>✖</td>
+<td>並</td>
+<td>N6</td>
+<td>新部品</td>
+<td>頭文字</td>
+</tr>
+<tr>
+<td>CSS Inline</td>
+<td><code>text-box</code> <code>text-box-edge</code> <code>text-box-trim</code></td>
+<td>✖</td>
+<td>並</td>
+<td>A1 T2（L2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Overflow</td>
+<td><code>line-clamp</code></td>
+<td>✖</td>
+<td>字</td>
+<td>B1 A1 T2（L2 B1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Overflow</td>
+<td><code>overflow-block</code> <code>overflow-inline</code></td>
+<td>✖</td>
+<td>糖</td>
+<td>—</td>
+<td>合成</td>
+<td><code>overflow-x</code>/<code>-y</code> の論理版</td>
+</tr>
+<tr>
+<td>CSS Overflow</td>
+<td><code>overflow-clip-margin</code></td>
+<td>✖</td>
+<td>親</td>
+<td>S1（Y4）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Overflow</td>
+<td><code>scroll-axis-lock</code></td>
+<td>✖</td>
+<td>外</td>
+<td>S1 S3 E1（Y6）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Overflow</td>
+<td><code>scroll-marker-group</code></td>
+<td>✖</td>
+<td>生</td>
+<td>G1 I2（G2 I2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Overflow</td>
+<td><code>scroll-target-group</code></td>
+<td>✖</td>
+<td>生</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Overflow</td>
+<td><code>scrollbar-gutter</code></td>
+<td>✖</td>
+<td>寸</td>
+<td>S1 S3 B1 E1（B1 Y6）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Text</td>
+<td><code>hanging-punctuation</code></td>
+<td>✖</td>
+<td>字</td>
+<td>A1 T2（T2 L2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Text</td>
+<td><code>hyphenate-limit-chars</code></td>
+<td>✖</td>
+<td>字</td>
+<td>T2</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Text</td>
+<td><code>text-autospace</code></td>
+<td>✖</td>
+<td>字</td>
+<td>T1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Text</td>
+<td><code>text-fit</code></td>
+<td>✖</td>
+<td>字</td>
+<td>B1 T1（T1 B1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Text</td>
+<td><code>text-wrap-mode</code> <code>white-space-collapse</code></td>
+<td>✖</td>
+<td>糖</td>
+<td>—</td>
+<td>合成</td>
+<td><code>white-space</code> の片方</td>
+</tr>
+<tr>
+<td>CSS Text</td>
+<td><code>word-wrap</code></td>
+<td>✖</td>
+<td>糖</td>
+<td>—</td>
+<td>合成</td>
+<td><code>overflow-wrap</code> の旧名</td>
+</tr>
+<tr>
+<td>Motion Path</td>
+<td><code>offset</code> <code>offset-anchor</code> <code>offset-distance</code> <code>offset-path</code> <code>offset-position</code> <code>offset-rotate</code></td>
+<td>✖</td>
+<td>親</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>経路に沿う変形</td>
+</tr>
+<tr>
+<td>CSS Overscroll Behavior</td>
+<td><code>overscroll-behavior</code> <code>overscroll-behavior-block</code> <code>overscroll-behavior-inline</code> <code>overscroll-behavior-x</code> <code>overscroll-behavior-y</code></td>
+<td>✖</td>
+<td>外</td>
+<td>S1 S3 E1（Y6）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Color</td>
+<td><code>color-scheme</code></td>
+<td>✖</td>
+<td>横</td>
+<td>S1 S2 V1（D1 V2）</td>
+<td>積</td>
+<td>UA の既定の色を切り替える</td>
+</tr>
+<tr>
+<td>CSS Color</td>
+<td><code>dynamic-range-limit</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Color</td>
+<td><code>forced-color-adjust</code> <code>print-color-adjust</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S1 S2（D1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Transforms</td>
+<td><code>backface-visibility</code> <code>transform-style</code></td>
+<td>✖</td>
+<td>親</td>
+<td>N3</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Transforms</td>
+<td><code>perspective-origin</code></td>
+<td>✖</td>
+<td>親</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>補間の表にだけ名前がある</td>
+</tr>
+<tr>
+<td>CSS Transforms</td>
+<td><code>transform-box</code></td>
+<td>✖</td>
+<td>親</td>
+<td>S3 B1（Y1 B1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Filter Effects</td>
+<td><code>color-interpolation-filters</code> <code>flood-color</code> <code>flood-opacity</code> <code>lighting-color</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td>SVG のフィルタの原始</td>
+</tr>
+<tr>
+<td>CSS Box Sizing</td>
+<td><code>column-height</code> <code>column-wrap</code></td>
+<td>✖</td>
+<td>並</td>
+<td>L9</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Box Sizing</td>
+<td><code>frame-sizing</code></td>
+<td>✖</td>
+<td>寸</td>
+<td>B1 N5</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Ruby</td>
+<td><code>ruby-align</code> <code>ruby-overhang</code> <code>ruby-position</code></td>
+<td>✖</td>
+<td>並</td>
+<td>N1</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Shapes</td>
+<td><code>shape-image-threshold</code> <code>shape-margin</code> <code>shape-outside</code></td>
+<td>✖</td>
+<td>飛</td>
+<td>S1 L7（L7 D4）</td>
+<td>積</td>
+<td>float の除外領域の形</td>
+</tr>
+<tr>
+<td>CSS View Transitions</td>
+<td><code>view-transition-class</code> <code>view-transition-name</code> <code>view-transition-scope</code></td>
+<td>✖</td>
+<td>時</td>
+<td>S2 S3 S5 S6 M1（M1 Y1 Y2 D7）</td>
+<td>積</td>
+<td>前後の画面の写しを動かす</td>
+</tr>
+<tr>
+<td>CSS Display</td>
+<td><code>reading-flow</code> <code>reading-order</code></td>
+<td>✖</td>
+<td>外</td>
+<td>I2</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>MathML</td>
+<td><code>math-depth</code> <code>math-style</code></td>
+<td>✖</td>
+<td>並</td>
+<td>N2</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Cascading and Inheritance</td>
+<td><code>all</code></td>
+<td>✅</td>
+<td>糖</td>
+<td>C4</td>
+<td>合成</td>
+<td>全プロパティへの CSS 全域キーワード</td>
+</tr>
+<tr>
+<td>CSS Flexible Box Layout</td>
+<td><code>flex-line-count</code></td>
+<td>✖</td>
+<td>並</td>
+<td>A1 A2（L3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Fragmentation</td>
+<td><code>box-decoration-break</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S1 S2 L9（L9 D3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Images</td>
+<td><code>image-rendering</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Paged Media</td>
+<td><code>page</code></td>
+<td>✖</td>
+<td>並</td>
+<td>L9</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Scroll Anchoring</td>
+<td><code>overflow-anchor</code></td>
+<td>✖</td>
+<td>時</td>
+<td>S1 S3 E1（Y6）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Scrollbars Styling</td>
+<td><code>scrollbar-color</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S1 S2（D1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Transitions</td>
+<td><code>transition-behavior</code></td>
+<td>✖</td>
+<td>時</td>
+<td>M1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Viewport</td>
+<td><code>zoom</code></td>
+<td>✖</td>
+<td>横</td>
+<td>B1 T1 V1 E1（V3 B1 T1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Writing Modes</td>
+<td><code>text-combine-upright</code></td>
+<td>✖</td>
+<td>字</td>
+<td>A1 T1 T2（T1 L2）</td>
+<td>積</td>
+<td>縦中横</td>
+</tr>
+<tr>
+<td>Compositing and Blending</td>
+<td><code>background-blend-mode</code></td>
+<td>✖</td>
+<td>描</td>
+<td>S1 S2 S5 S6（D2 Y2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Pointer Events</td>
+<td><code>touch-action</code></td>
+<td>✖</td>
+<td>外</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.4 キーワード値（967 件中 853 件）</h3>
+<p>登録済みのロングハンドについて、MDN の構文（<code>syntax</code> と、そこから参照する型の構文）に出るキーワードを数えた。色の名前・書体の名前・数値の型は数えない。値を列挙型で持つプロパティは列挙型の定数と照らした（確か）。文字列のまま持つプロパティは、キーワードの文字列を読むコードがあるかで判定した（推定。<code>auto</code>・<code>none</code> のようなありふれた語は別の意味の参照でも当たる）。CSS 全域キーワード（<code>inherit</code>・<code>initial</code>・<code>unset</code>・<code>revert</code>・<code>revert-layer</code>）は全プロパティで効くので数えない。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">プロパティ</th>
+<th scope="col">対応</th>
+<th scope="col">判定</th>
+<th scope="col">無いもの</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>display</code></td>
+<td>28/29</td>
+<td>文字列（推定）</td>
+<td><code>inline-list-item</code></td>
+</tr>
+<tr>
+<td><code>position</code></td>
+<td>5/5</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>top</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>right</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>bottom</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>left</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>float</code></td>
+<td>5/5</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>clear</code></td>
+<td>6/6</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>z-index</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>visibility</code></td>
+<td>3/3</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>width</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>height</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>min-width</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>min-height</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>max-width</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>max-height</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>box-sizing</code></td>
+<td>2/2</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>aspect-ratio</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>margin-top</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>margin-right</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>margin-bottom</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>margin-left</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-top-width</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-top-style</code></td>
+<td>10/10</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-right-width</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-right-style</code></td>
+<td>10/10</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-bottom-width</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-bottom-style</code></td>
+<td>10/10</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-left-width</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-left-style</code></td>
+<td>10/10</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-image-source</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-image-slice</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-image-width</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-image-repeat</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>outline-color</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>outline-style</code></td>
+<td>10/10</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>outline-width</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>overflow-x</code></td>
+<td>5/5</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>overflow-y</code></td>
+<td>5/5</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>scrollbar-width</code></td>
+<td>3/3</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>flex-direction</code></td>
+<td>4/4</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>flex-wrap</code></td>
+<td>4/4</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>flex-basis</code></td>
+<td>5/5</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>justify-content</code></td>
+<td>12/14</td>
+<td>列挙型</td>
+<td><code>safe</code> <code>unsafe</code></td>
+</tr>
+<tr>
+<td><code>align-content</code></td>
+<td>11/15</td>
+<td>列挙型</td>
+<td><code>first</code> <code>last</code> <code>safe</code> <code>unsafe</code></td>
+</tr>
+<tr>
+<td><code>justify-items</code></td>
+<td>13/18</td>
+<td>列挙型</td>
+<td><code>anchor-center</code> <code>first</code> <code>last</code> <code>safe</code> <code>unsafe</code></td>
+</tr>
+<tr>
+<td><code>align-items</code></td>
+<td>10/15</td>
+<td>列挙型</td>
+<td><code>anchor-center</code> <code>first</code> <code>last</code> <code>safe</code> <code>unsafe</code></td>
+</tr>
+<tr>
+<td><code>justify-self</code></td>
+<td>13/18</td>
+<td>列挙型</td>
+<td><code>anchor-center</code> <code>first</code> <code>last</code> <code>safe</code> <code>unsafe</code></td>
+</tr>
+<tr>
+<td><code>align-self</code></td>
+<td>11/16</td>
+<td>列挙型</td>
+<td><code>anchor-center</code> <code>first</code> <code>last</code> <code>safe</code> <code>unsafe</code></td>
+</tr>
+<tr>
+<td><code>row-gap</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>column-gap</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>column-count</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>column-width</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>column-fill</code></td>
+<td>2/2</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>column-span</code></td>
+<td>2/2</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>column-rule-style</code></td>
+<td>10/10</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>column-rule-width</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>break-before</code></td>
+<td>14/14</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>break-after</code></td>
+<td>14/14</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-template-columns</code></td>
+<td>7/7</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-template-rows</code></td>
+<td>7/7</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-template-areas</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-auto-columns</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-auto-rows</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-auto-flow</code></td>
+<td>3/3</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-column-start</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-column-end</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-row-start</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-row-end</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-column</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-row</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grid-area</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>table-layout</code></td>
+<td>2/2</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-collapse</code></td>
+<td>2/2</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>caption-side</code></td>
+<td>2/2</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>empty-cells</code></td>
+<td>2/2</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>list-style-type</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>list-style-position</code></td>
+<td>2/2</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>list-style-image</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>font-size</code></td>
+<td>11/11</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>font-weight</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>font-style</code></td>
+<td>3/3</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>font-stretch</code></td>
+<td>9/9</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>font-variant-ligatures</code></td>
+<td>10/10</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>font-feature-settings</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>font-language-override</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>font-variant</code></td>
+<td>34/34</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>font-kerning</code></td>
+<td>3/3</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>line-height</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>letter-spacing</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>word-spacing</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>text-indent</code></td>
+<td>0/2</td>
+<td>文字列（推定）</td>
+<td><code>each-line</code> <code>hanging</code></td>
+</tr>
+<tr>
+<td><code>text-align</code></td>
+<td>7/7</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>text-align-last</code></td>
+<td>7/7</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>text-justify</code></td>
+<td>4/4</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>text-wrap</code></td>
+<td>4/6</td>
+<td>文字列（推定）</td>
+<td><code>pretty</code> <code>stable</code></td>
+</tr>
+<tr>
+<td><code>text-wrap-style</code></td>
+<td>4/4</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>text-transform</code></td>
+<td>4/7</td>
+<td>列挙型</td>
+<td><code>full-size-kana</code> <code>full-width</code> <code>math-auto</code></td>
+</tr>
+<tr>
+<td><code>white-space</code></td>
+<td>6/11</td>
+<td>列挙型</td>
+<td><code>collapse</code> <code>preserve</code> <code>preserve-breaks</code> <code>preserve-spaces</code> <code>wrap</code></td>
+</tr>
+<tr>
+<td><code>word-break</code></td>
+<td>5/5</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>line-break</code></td>
+<td>5/5</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>overflow-wrap</code></td>
+<td>3/3</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>hyphens</code></td>
+<td>3/3</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>hyphenate-character</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>direction</code></td>
+<td>2/2</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>unicode-bidi</code></td>
+<td>6/6</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>vertical-align</code></td>
+<td>8/8</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>text-overflow</code></td>
+<td>2/2</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>accent-color</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>appearance</code></td>
+<td>13/13</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>text-decoration</code></td>
+<td>7/14</td>
+<td>文字列（推定）</td>
+<td><code>blink</code> <code>dashed</code> <code>dotted</code> <code>double</code> <code>from-font</code> <code>overline</code> <code>wavy</code></td>
+</tr>
+<tr>
+<td><code>text-shadow</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>contain</code></td>
+<td>8/8</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>content-visibility</code></td>
+<td>3/3</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>contain-intrinsic-width</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>contain-intrinsic-height</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>will-change</code></td>
+<td>2/3</td>
+<td>文字列（推定）</td>
+<td><code>scroll-position</code></td>
+</tr>
+<tr>
+<td><code>container-type</code></td>
+<td>3/4</td>
+<td>列挙型</td>
+<td><code>scroll-state</code></td>
+</tr>
+<tr>
+<td><code>container-name</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>anchor-name</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>position-anchor</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>position-area</code></td>
+<td>23/51</td>
+<td>文字列（推定）</td>
+<td><code>self-block-end</code> <code>self-block-start</code> <code>self-inline-end</code> <code>self-inline-start</code> <code>span-block-end</code> <code>span-block-start</code> <code>span-end</code> <code>span-inline-end</code> <code>span-inline-start</code> <code>span-self-block-end</code> <code>span-self-block-start</code> <code>span-self-end</code> <code>span-self-inline-end</code> <code>span-self-inline-start</code> ほか 14 件</td>
+</tr>
+<tr>
+<td><code>position-try-fallbacks</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>position-try-order</code></td>
+<td>5/5</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>content</code></td>
+<td>6/6</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>quotes</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>counter-reset</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>counter-increment</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>counter-set</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>object-fit</code></td>
+<td>5/5</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>object-position</code></td>
+<td>5/5</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>image-orientation</code></td>
+<td>1/2</td>
+<td>列挙型</td>
+<td><code>flip</code></td>
+</tr>
+<tr>
+<td><code>background-image</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>background-position</code></td>
+<td>5/5</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>background-size</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>background-repeat</code></td>
+<td>6/6</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>background-clip</code></td>
+<td>4/5</td>
+<td>文字列（推定）</td>
+<td><code>border-area</code></td>
+</tr>
+<tr>
+<td><code>background-origin</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>background-attachment</code></td>
+<td>2/3</td>
+<td>文字列（推定）</td>
+<td><code>local</code></td>
+</tr>
+<tr>
+<td><code>box-shadow</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>transform</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>transform-origin</code></td>
+<td>5/5</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>rotate</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>translate</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>scale</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>writing-mode</code></td>
+<td>5/5</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>text-orientation</code></td>
+<td>3/3</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>break-inside</code></td>
+<td>5/5</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>perspective</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>filter</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mix-blend-mode</code></td>
+<td>18/18</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>isolation</code></td>
+<td>2/2</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>clip-path</code></td>
+<td>8/8</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>backdrop-filter</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mask-image</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mask-position</code></td>
+<td>5/5</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mask-size</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mask-repeat</code></td>
+<td>6/6</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mask-origin</code></td>
+<td>6/6</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mask-clip</code></td>
+<td>7/7</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mask-mode</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mask-composite</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>cursor</code></td>
+<td>6/36</td>
+<td>文字列（推定）</td>
+<td><code>alias</code> <code>all-scroll</code> <code>cell</code> <code>col-resize</code> <code>context-menu</code> <code>copy</code> <code>crosshair</code> <code>e-resize</code> <code>ew-resize</code> <code>grab</code> <code>grabbing</code> <code>help</code> <code>n-resize</code> <code>ne-resize</code> ほか 16 件</td>
+</tr>
+<tr>
+<td><code>pointer-events</code></td>
+<td>2/7</td>
+<td>列挙型</td>
+<td><code>all</code> <code>fill</code> <code>painted</code> <code>stroke</code> <code>visible</code></td>
+</tr>
+<tr>
+<td><code>user-select</code></td>
+<td>4/4</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>scroll-behavior</code></td>
+<td>2/2</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>transition-property</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>transition-timing-function</code></td>
+<td>7/7</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>animation-name</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>animation-duration</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>animation-timing-function</code></td>
+<td>7/7</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>animation-iteration-count</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>animation-direction</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>animation-fill-mode</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>animation-play-state</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>inline-size</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>min-inline-size</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>max-inline-size</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>contain-intrinsic-inline-size</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>block-size</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>min-block-size</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>max-block-size</code></td>
+<td>4/4</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>contain-intrinsic-block-size</code></td>
+<td>2/2</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>margin-inline-start</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>margin-inline-end</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>margin-block-start</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>margin-block-end</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>inset-inline-start</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>inset-inline-end</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>inset-block-start</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>inset-block-end</code></td>
+<td>1/1</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-inline-start-width</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-inline-start-style</code></td>
+<td>10/10</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-inline-end-width</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-inline-end-style</code></td>
+<td>10/10</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-block-start-width</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-block-start-style</code></td>
+<td>10/10</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-block-end-width</code></td>
+<td>3/3</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>border-block-end-style</code></td>
+<td>10/10</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.5 セレクタ</h3>
+<p>状態は見本を <code>SelectorParser</code> に通した結果（読めれば ✅、読めるが意味が近似・描かない疑似要素は部分）。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">セレクタ</th>
+<th scope="col">見本</th>
+<th scope="col">状態</th>
+<th scope="col">部品</th>
+<th scope="col">段</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>::after</code></td>
+<td><code>::after</code></td>
+<td>✅</td>
+<td>G1 G4（G2 G3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::backdrop</code></td>
+<td><code>::backdrop</code></td>
+<td>✅</td>
+<td>G1（G2 Y7）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::before</code></td>
+<td><code>::before</code></td>
+<td>✅</td>
+<td>G1 G4（G2 G3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::checkmark</code></td>
+<td><code>::checkmark</code></td>
+<td>部分</td>
+<td>G1 G4（G2 G3）</td>
+<td>余り</td>
+<td>部品の中の部分。部品を無名の箱へ分解すれば擬似要素として素直に割れる</td>
+</tr>
+<tr>
+<td><code>::cue</code></td>
+<td><code>::cue</code></td>
+<td>部分</td>
+<td>S2 C1 E1（C2 D7）</td>
+<td>積</td>
+<td>読めるが描かない</td>
+</tr>
+<tr>
+<td><code>::cue()</code></td>
+<td><code>::cue(b)</code></td>
+<td>✖</td>
+<td>S2 C1 E1（C2 D7）</td>
+<td>積</td>
+<td>字幕（WebVTT）</td>
+</tr>
+<tr>
+<td><code>::details-content</code></td>
+<td><code>::details-content</code></td>
+<td>部分</td>
+<td>G1（G2）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::file-selector-button</code></td>
+<td><code>::file-selector-button</code></td>
+<td>部分</td>
+<td>G1 G4（G2 G3）</td>
+<td>余り</td>
+<td>読めるが描かない</td>
+</tr>
+<tr>
+<td><code>::first-letter</code></td>
+<td><code>::first-letter</code></td>
+<td>✅</td>
+<td>A1 T2 G1（L2 G2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::first-line</code></td>
+<td><code>::first-line</code></td>
+<td>✅</td>
+<td>A1 T2 G1（L2 G2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::grammar-error</code></td>
+<td><code>::grammar-error</code></td>
+<td>部分</td>
+<td>S1 S2（D1 D3）</td>
+<td>積</td>
+<td>読めるが描かない</td>
+</tr>
+<tr>
+<td><code>::highlight()</code></td>
+<td><code>::highlight(x)</code></td>
+<td>部分</td>
+<td>S1 S2（D1 D3）</td>
+<td>積</td>
+<td>読めるが描かない</td>
+</tr>
+<tr>
+<td><code>::marker</code></td>
+<td><code>::marker</code></td>
+<td>✅</td>
+<td>G1 G4（G2 G3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::part()</code></td>
+<td><code>::part(x)</code></td>
+<td>部分</td>
+<td>N4</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::picker()</code></td>
+<td><code>::picker(select)</code></td>
+<td>✖</td>
+<td>G1 G4（G2 G3）</td>
+<td>余り</td>
+<td>部品の中の部分。部品を無名の箱へ分解すれば擬似要素として素直に割れる</td>
+</tr>
+<tr>
+<td><code>::picker-icon</code></td>
+<td><code>::picker-icon</code></td>
+<td>部分</td>
+<td>G1 G4（G2 G3）</td>
+<td>余り</td>
+<td>部品の中の部分。部品を無名の箱へ分解すれば擬似要素として素直に割れる</td>
+</tr>
+<tr>
+<td><code>::placeholder</code></td>
+<td><code>::placeholder</code></td>
+<td>✅</td>
+<td>G1 G4（G2 G3）</td>
+<td>余り</td>
+<td>部品の中の部分。部品を無名の箱へ分解すれば擬似要素として素直に割れる</td>
+</tr>
+<tr>
+<td><code>::selection</code></td>
+<td><code>::selection</code></td>
+<td>✅</td>
+<td>S1 S2 I3（I3 D1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::slotted()</code></td>
+<td><code>::slotted(a)</code></td>
+<td>部分</td>
+<td>N4</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::spelling-error</code></td>
+<td><code>::spelling-error</code></td>
+<td>部分</td>
+<td>S1 S2（D1 D3）</td>
+<td>積</td>
+<td>読めるが描かない</td>
+</tr>
+<tr>
+<td><code>::target-text</code></td>
+<td><code>::target-text</code></td>
+<td>部分</td>
+<td>S1 S2（D1 D3）</td>
+<td>積</td>
+<td>読めるが描かない</td>
+</tr>
+<tr>
+<td><code>::view-transition</code></td>
+<td><code>::view-transition</code></td>
+<td>✖</td>
+<td>S2 S3 M1（M1 Y1 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::view-transition-group()</code></td>
+<td><code>::view-transition-group(x)</code></td>
+<td>✖</td>
+<td>S2 S3 M1（M1 Y1 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::view-transition-image-pair()</code></td>
+<td><code>::view-transition-image-pair(x)</code></td>
+<td>✖</td>
+<td>S2 S3 M1（M1 Y1 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::view-transition-new()</code></td>
+<td><code>::view-transition-new(x)</code></td>
+<td>✖</td>
+<td>S2 S3 M1（M1 Y1 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>::view-transition-old()</code></td>
+<td><code>::view-transition-old(x)</code></td>
+<td>✖</td>
+<td>S2 S3 M1（M1 Y1 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:active</code></td>
+<td><code>:active</code></td>
+<td>✅</td>
+<td>S1 S3 G1 C1 E1（C2 I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:active-view-transition</code></td>
+<td><code>:active-view-transition</code></td>
+<td>✖</td>
+<td>S2 S3 M1（M1 Y1 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:active-view-transition-type()</code></td>
+<td><code>:active-view-transition-type(x)</code></td>
+<td>✖</td>
+<td>S2 S3 M1（M1 Y1 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:any-link</code></td>
+<td><code>:any-link</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:autofill</code></td>
+<td><code>:autofill</code></td>
+<td>✖</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:buffering</code></td>
+<td><code>:buffering</code></td>
+<td>✖</td>
+<td>S2 C1 E1（C2 D7）</td>
+<td>積</td>
+<td>再生・全画面の状態</td>
+</tr>
+<tr>
+<td><code>:checked</code></td>
+<td><code>:checked</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:default</code></td>
+<td><code>:default</code></td>
+<td>✖</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:defined</code></td>
+<td><code>:defined</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:dir()</code></td>
+<td><code>:dir(ltr)</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:disabled</code></td>
+<td><code>:disabled</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:empty</code></td>
+<td><code>:empty</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:enabled</code></td>
+<td><code>:enabled</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:first</code></td>
+<td><code>:first</code></td>
+<td>✖</td>
+<td>L9</td>
+<td>新部品</td>
+<td>改ページ（<code>@page</code>）</td>
+</tr>
+<tr>
+<td><code>:first-child</code></td>
+<td><code>:first-child</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:first-of-type</code></td>
+<td><code>:first-of-type</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:focus</code></td>
+<td><code>:focus</code></td>
+<td>✅</td>
+<td>C1 E1 I2（C2 I2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:focus-visible</code></td>
+<td><code>:focus-visible</code></td>
+<td>✅</td>
+<td>C1 E1 I2（C2 I2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:focus-within</code></td>
+<td><code>:focus-within</code></td>
+<td>✅</td>
+<td>C1 E1 I2（C2 I2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:fullscreen</code></td>
+<td><code>:fullscreen</code></td>
+<td>✖</td>
+<td>S2 C1 E1（C2 D7）</td>
+<td>積</td>
+<td>再生・全画面の状態</td>
+</tr>
+<tr>
+<td><code>:future</code></td>
+<td><code>:future</code></td>
+<td>✖</td>
+<td>S2 C1 E1（C2 D7）</td>
+<td>積</td>
+<td>字幕（WebVTT）</td>
+</tr>
+<tr>
+<td><code>:has()</code></td>
+<td><code>:has(&gt; a)</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>子孫・後の兄弟から自分へ逆向きに効く（無効化の道が要る）</td>
+</tr>
+<tr>
+<td><code>:has-slotted</code></td>
+<td><code>:has-slotted</code></td>
+<td>✖</td>
+<td>N4</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:host</code></td>
+<td><code>:host</code></td>
+<td>✅</td>
+<td>N4</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:host()</code></td>
+<td><code>:host(.a)</code></td>
+<td>✅</td>
+<td>N4</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:host-context()</code></td>
+<td><code>:host-context(.a)</code></td>
+<td>✅</td>
+<td>N4</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:hover</code></td>
+<td><code>:hover</code></td>
+<td>✅</td>
+<td>S1 S3 G1 C1 E1（C2 I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:in-range</code></td>
+<td><code>:in-range</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:indeterminate</code></td>
+<td><code>:indeterminate</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:invalid</code></td>
+<td><code>:invalid</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:is()</code></td>
+<td><code>:is(a)</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>合成</td>
+<td>他のセレクタの組み合わせ</td>
+</tr>
+<tr>
+<td><code>:lang()</code></td>
+<td><code>:lang(en)</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:last-child</code></td>
+<td><code>:last-child</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:last-of-type</code></td>
+<td><code>:last-of-type</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:left</code></td>
+<td><code>:left</code></td>
+<td>✖</td>
+<td>L9</td>
+<td>新部品</td>
+<td>改ページ（<code>@page</code>）</td>
+</tr>
+<tr>
+<td><code>:link</code></td>
+<td><code>:link</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:modal</code></td>
+<td><code>:modal</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:muted</code></td>
+<td><code>:muted</code></td>
+<td>✖</td>
+<td>S2 C1 E1（C2 D7）</td>
+<td>積</td>
+<td>再生・全画面の状態</td>
+</tr>
+<tr>
+<td><code>:not()</code></td>
+<td><code>:not(a)</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>合成</td>
+<td>他のセレクタの組み合わせ</td>
+</tr>
+<tr>
+<td><code>:nth-child()</code></td>
+<td><code>:nth-child(2n+1)</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:nth-last-child()</code></td>
+<td><code>:nth-last-child(2)</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:nth-last-of-type()</code></td>
+<td><code>:nth-last-of-type(2)</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:nth-of-type()</code></td>
+<td><code>:nth-of-type(2)</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:only-child</code></td>
+<td><code>:only-child</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>合成</td>
+<td><code>:first-*</code> と <code>:last-*</code> の両方（エンジンも 2 つの条件に割る）</td>
+</tr>
+<tr>
+<td><code>:only-of-type</code></td>
+<td><code>:only-of-type</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>合成</td>
+<td><code>:first-*</code> と <code>:last-*</code> の両方（エンジンも 2 つの条件に割る）</td>
+</tr>
+<tr>
+<td><code>:open</code></td>
+<td><code>:open</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:optional</code></td>
+<td><code>:optional</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:out-of-range</code></td>
+<td><code>:out-of-range</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:past</code></td>
+<td><code>:past</code></td>
+<td>✖</td>
+<td>S2 C1 E1（C2 D7）</td>
+<td>積</td>
+<td>字幕（WebVTT）</td>
+</tr>
+<tr>
+<td><code>:paused</code></td>
+<td><code>:paused</code></td>
+<td>✖</td>
+<td>S2 C1 E1（C2 D7）</td>
+<td>積</td>
+<td>再生・全画面の状態</td>
+</tr>
+<tr>
+<td><code>:picture-in-picture</code></td>
+<td><code>:picture-in-picture</code></td>
+<td>✖</td>
+<td>S2 C1 E1（C2 D7）</td>
+<td>積</td>
+<td>再生・全画面の状態</td>
+</tr>
+<tr>
+<td><code>:placeholder-shown</code></td>
+<td><code>:placeholder-shown</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:playing</code></td>
+<td><code>:playing</code></td>
+<td>✖</td>
+<td>S2 C1 E1（C2 D7）</td>
+<td>積</td>
+<td>再生・全画面の状態</td>
+</tr>
+<tr>
+<td><code>:popover-open</code></td>
+<td><code>:popover-open</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:read-only</code></td>
+<td><code>:read-only</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:read-write</code></td>
+<td><code>:read-write</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:required</code></td>
+<td><code>:required</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:right</code></td>
+<td><code>:right</code></td>
+<td>✖</td>
+<td>L9</td>
+<td>新部品</td>
+<td>改ページ（<code>@page</code>）</td>
+</tr>
+<tr>
+<td><code>:root</code></td>
+<td><code>:root</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:scope</code></td>
+<td><code>:scope</code></td>
+<td>部分</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td><code>:root</code> として扱う</td>
+</tr>
+<tr>
+<td><code>:seeking</code></td>
+<td><code>:seeking</code></td>
+<td>✖</td>
+<td>S2 C1 E1（C2 D7）</td>
+<td>積</td>
+<td>再生・全画面の状態</td>
+</tr>
+<tr>
+<td><code>:stalled</code></td>
+<td><code>:stalled</code></td>
+<td>✖</td>
+<td>S2 C1 E1（C2 D7）</td>
+<td>積</td>
+<td>再生・全画面の状態</td>
+</tr>
+<tr>
+<td><code>:state()</code></td>
+<td><code>:state(x)</code></td>
+<td>✅</td>
+<td>N4</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:target</code></td>
+<td><code>:target</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:user-invalid</code></td>
+<td><code>:user-invalid</code></td>
+<td>✖</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:user-valid</code></td>
+<td><code>:user-valid</code></td>
+<td>✖</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:valid</code></td>
+<td><code>:valid</code></td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>:visited</code></td>
+<td><code>:visited</code></td>
+<td>部分</td>
+<td>C1 E1（C2）</td>
+<td>積</td>
+<td>履歴を持たないので常に未訪問</td>
+</tr>
+<tr>
+<td><code>:volume-locked</code></td>
+<td><code>:volume-locked</code></td>
+<td>✖</td>
+<td>S2 C1 E1（C2 D7）</td>
+<td>積</td>
+<td>再生・全画面の状態</td>
+</tr>
+<tr>
+<td><code>:where()</code></td>
+<td><code>:where(a)</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>合成</td>
+<td>他のセレクタの組み合わせ</td>
+</tr>
+<tr>
+<td><code>Attribute selectors</code></td>
+<td><code>[a=&quot;b&quot;]</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Child combinator</code></td>
+<td><code>a &gt; b</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Class selectors</code></td>
+<td><code>.a</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Column combinator</code></td>
+<td><code>col || td</code></td>
+<td>✖</td>
+<td>A1 A4 C1（C1 L5）</td>
+<td>積</td>
+<td>表の列と要素の対応</td>
+</tr>
+<tr>
+<td><code>Descendant combinator</code></td>
+<td><code>a b</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ID selectors</code></td>
+<td><code>#a</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Namespace separator</code></td>
+<td><code>svg|a</code></td>
+<td>✖</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Nesting selector</code></td>
+<td><code>&amp; a</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>合成</td>
+<td>他のセレクタの組み合わせ</td>
+</tr>
+<tr>
+<td><code>Next-sibling combinator</code></td>
+<td><code>a + b</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Selector list</code></td>
+<td><code>a</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>合成</td>
+<td>他のセレクタの組み合わせ</td>
+</tr>
+<tr>
+<td><code>Subsequent-sibling combinator</code></td>
+<td><code>a ~ b</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Type selectors</code></td>
+<td><code>a</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Universal selectors</code></td>
+<td><code>*</code></td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.6 @ 規則</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">@ 規則</th>
+<th scope="col">状態</th>
+<th scope="col">部品</th>
+<th scope="col">段</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@charset</code></td>
+<td>✅</td>
+<td>—</td>
+<td>合成</td>
+<td>UTF-8 だけを読むので宣言は捨てる</td>
+</tr>
+<tr>
+<td><code>@container</code></td>
+<td>✅</td>
+<td>B1 C3（C3 B1）</td>
+<td>積</td>
+<td>子孫のスタイルが祖先の寸法に依る</td>
+</tr>
+<tr>
+<td><code>@counter-style</code></td>
+<td>✅</td>
+<td>G1 G4（G3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>@font-face</code></td>
+<td>✅</td>
+<td>T1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>@font-feature-values</code></td>
+<td>✖</td>
+<td>T1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>@font-palette-values</code></td>
+<td>✖</td>
+<td>S1 S2 T1（T1 D6）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>@import</code></td>
+<td>✅</td>
+<td>C4</td>
+<td>合成</td>
+<td>読み込み先をホストが渡すときだけ</td>
+</tr>
+<tr>
+<td><code>@keyframes</code></td>
+<td>✅</td>
+<td>M1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>@layer</code></td>
+<td>✅</td>
+<td>C4</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>@media</code></td>
+<td>✅</td>
+<td>C3</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>@namespace</code></td>
+<td>✖</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>@page</code></td>
+<td>✖</td>
+<td>L9</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>@property</code></td>
+<td>✅</td>
+<td>V4</td>
+<td>素</td>
+<td>型付きのカスタムプロパティ</td>
+</tr>
+<tr>
+<td><code>@scope</code></td>
+<td>✅</td>
+<td>C1 C4（C4 C1）</td>
+<td>積</td>
+<td><code>:scope</code> の詳細度・根からの近さ（M7-3b）</td>
+</tr>
+<tr>
+<td><code>@starting-style</code></td>
+<td>✅</td>
+<td>C1 M1 E1（M1 C2）</td>
+<td>積</td>
+<td>出現したときの遷移の始点（前のスタイルの無い要素だけ解き直す。M7-3b）</td>
+</tr>
+<tr>
+<td><code>@supports</code></td>
+<td>✅</td>
+<td>C3</td>
+<td>素</td>
+<td>宣言は解析と同じ判定（値の文法・数式の型。M7-2a）</td>
+</tr>
+<tr>
+<td><code>@view-transition</code></td>
+<td>✖</td>
+<td>S2 S3 M1（M1 Y1 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>@position-try</code></td>
+<td>✅</td>
+<td>L6</td>
+<td>素</td>
+<td>MDN の標準に無い（Anchor Positioning）</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.7 関数</h3>
+<p>状態は関数名を読むコード（<code>case</code>・<code>is(&quot;…&quot;)</code>・<code>&quot;…(&quot;</code> など）の有無。名前を小文字にして読むもの・<code>repeating-</code> を外して読むものは手で確かめた（<code>classify.FUNC_STATUS</code>）。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">関数</th>
+<th scope="col">状態</th>
+<th scope="col">部品</th>
+<th scope="col">段</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>abs()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>acos()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>alpha()</code></td>
+<td>✖</td>
+<td>V1（V2）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asin()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>atan()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>atan2()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>attr()</code></td>
+<td>✅</td>
+<td>V4</td>
+<td>合成</td>
+<td><code>content</code> の中だけ</td>
+</tr>
+<tr>
+<td><code>blur()</code></td>
+<td>✅</td>
+<td>S4 S5 S6（Y3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>brightness()</code></td>
+<td>✅</td>
+<td>S4 S5 S6（Y3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>calc()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>circle()</code></td>
+<td>✅</td>
+<td>S1（D4 Y4）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>clamp()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>color()</code></td>
+<td>✅</td>
+<td>V1（V2）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>color-mix()</code></td>
+<td>✅</td>
+<td>V1（V2）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>conic-gradient()</code></td>
+<td>✅</td>
+<td>S1 S2（D2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>contrast()</code></td>
+<td>✅</td>
+<td>S4 S5 S6（Y3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>cos()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>counter()</code></td>
+<td>✅</td>
+<td>G1 G4（G3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>counters()</code></td>
+<td>✅</td>
+<td>G1 G4（G3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>cross-fade()</code></td>
+<td>✖</td>
+<td>S1 S2（D2 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>cubic-bezier()</code></td>
+<td>✅</td>
+<td>M1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>drop-shadow()</code></td>
+<td>✅</td>
+<td>S4 S5 S6（Y3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ellipse()</code></td>
+<td>✅</td>
+<td>S1（D4 Y4）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>env()</code></td>
+<td>✅</td>
+<td>V4</td>
+<td>合成</td>
+<td>UA の既定（<code>safe-area-inset-*</code> などは 0）と埋め込み側の値</td>
+</tr>
+<tr>
+<td><code>exp()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>fit-content()</code></td>
+<td>✅</td>
+<td>B1 A1 A3（L4 B1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>grayscale()</code></td>
+<td>✅</td>
+<td>S4 S5 S6（Y3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>hsl()</code></td>
+<td>✅</td>
+<td>V1（V2）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>hue-rotate()</code></td>
+<td>✅</td>
+<td>S4 S5 S6（Y3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>hwb()</code></td>
+<td>✅</td>
+<td>V1（V2）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>hypot()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>image()</code></td>
+<td>✖</td>
+<td>S1 S2（D2 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>image-set()</code></td>
+<td>✅</td>
+<td>S1 S2（D2 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>inset()</code></td>
+<td>✅</td>
+<td>S1（D4 Y4）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>invert()</code></td>
+<td>✅</td>
+<td>S4 S5 S6（Y3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>lab()</code></td>
+<td>✅</td>
+<td>V1（V2）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>layer()</code></td>
+<td>✅</td>
+<td>C4</td>
+<td>素</td>
+<td><code>@import</code> の中</td>
+</tr>
+<tr>
+<td><code>lch()</code></td>
+<td>✅</td>
+<td>V1（V2）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>light-dark()</code></td>
+<td>✅</td>
+<td>V1（V2）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>linear()</code></td>
+<td>✅</td>
+<td>M1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>linear-gradient()</code></td>
+<td>✅</td>
+<td>S1 S2（D2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>log()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>matrix()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>matrix3d()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>max()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>min()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>minmax()</code></td>
+<td>✅</td>
+<td>B1 A1 A3（L4 B1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mod()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>oklab()</code></td>
+<td>✅</td>
+<td>V1（V2）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>oklch()</code></td>
+<td>✅</td>
+<td>V1（V2）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>opacity()</code></td>
+<td>✅</td>
+<td>S4 S5 S6（Y3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>paint()</code></td>
+<td>✖</td>
+<td>S1 S2（D2 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>palette-mix()</code></td>
+<td>✖</td>
+<td>V1（V2）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>param()</code></td>
+<td>✖</td>
+<td>V4</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>path()</code></td>
+<td>✅</td>
+<td>S1（D4 Y4）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>perspective()</code></td>
+<td>✖</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>polygon()</code></td>
+<td>✅</td>
+<td>S1（D4 Y4）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>pow()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>radial-gradient()</code></td>
+<td>✅</td>
+<td>S1 S2（D2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ray()</code></td>
+<td>✖</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>rect()</code></td>
+<td>✖</td>
+<td>S1（D4 Y4）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>rem()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>repeating-conic-gradient()</code></td>
+<td>✅</td>
+<td>S1 S2（D2）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>repeating-linear-gradient()</code></td>
+<td>✅</td>
+<td>S1 S2（D2）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>repeating-radial-gradient()</code></td>
+<td>✅</td>
+<td>S1 S2（D2）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>rgb()</code></td>
+<td>✅</td>
+<td>V1（V2）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>rotate()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>rotate3d()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>rotateX()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>平面へ射影する（3D の並べ替えは N3）</td>
+</tr>
+<tr>
+<td><code>rotateY()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>平面へ射影する（3D の並べ替えは N3）</td>
+</tr>
+<tr>
+<td><code>rotateZ()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>round()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>saturate()</code></td>
+<td>✅</td>
+<td>S4 S5 S6（Y3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>scale()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>scale3d()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>scaleX()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>scaleY()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>scaleZ()</code></td>
+<td>✖</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>sepia()</code></td>
+<td>✅</td>
+<td>S4 S5 S6（Y3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>sign()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>sin()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>skew()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>skewX()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>skewY()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>sqrt()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>steps()</code></td>
+<td>✅</td>
+<td>M1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>symbols()</code></td>
+<td>✅</td>
+<td>G1 G4（G3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>tan()</code></td>
+<td>✅</td>
+<td>V1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>translate()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>translate3d()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>translateX()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>translateY()</code></td>
+<td>✅</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>translateZ()</code></td>
+<td>✖</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>var()</code></td>
+<td>✅</td>
+<td>V4</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>xywh()</code></td>
+<td>✖</td>
+<td>S1（D4 Y4）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.8 単位</h3>
+<p>単位はどれも「基準の量 × 数」で px などへ解ける合成（段は全て合成）。部品は基準を決める部品。MDN の一覧に無い新しい単位は CSS Values 4・CSS Contain 3 から足した。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">基準</th>
+<th scope="col">単位</th>
+<th scope="col">状態</th>
+<th scope="col">部品</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>文字の寸法が基準</td>
+<td><code>cap</code> <code>ch</code> <code>em</code> <code>ex</code> <code>ic</code> <code>rem</code> <code>lh</code> <code>rlh</code> <code>rcap</code> <code>rch</code> <code>rex</code> <code>ric</code></td>
+<td>✅</td>
+<td>T1 V1 E1（V3 T1）</td>
+</tr>
+<tr>
+<td>絶対（px の定数倍）</td>
+<td><code>cm</code> <code>in</code> <code>mm</code> <code>pc</code> <code>pt</code> <code>px</code> <code>q</code></td>
+<td>✅</td>
+<td>V1 E1（V3）</td>
+</tr>
+<tr>
+<td>角度</td>
+<td><code>deg</code> <code>grad</code> <code>rad</code> <code>turn</code></td>
+<td>✅</td>
+<td>V1 E1（V3）</td>
+</tr>
+<tr>
+<td>解像度</td>
+<td><code>dpcm</code> <code>dpi</code> <code>dppx</code> <code>x</code></td>
+<td>✅</td>
+<td>S2 C3（C3 D7）</td>
+</tr>
+<tr>
+<td>grid の余りの配分</td>
+<td><code>fr</code></td>
+<td>✅</td>
+<td>A1 A3（L4）</td>
+</tr>
+<tr>
+<td>周波数（音声）</td>
+<td><code>hz</code> <code>khz</code></td>
+<td>✅</td>
+<td>V1 E1（V3）</td>
+</tr>
+<tr>
+<td>時間</td>
+<td><code>ms</code> <code>s</code></td>
+<td>✅</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>表示領域が基準</td>
+<td><code>vh</code> <code>vmax</code> <code>vmin</code> <code>vw</code> <code>vi</code> <code>vb</code> <code>svw</code> <code>svh</code> <code>svi</code> <code>svb</code> <code>svmin</code> <code>svmax</code> <code>lvw</code> <code>lvh</code> <code>lvi</code> <code>lvb</code> <code>lvmin</code> <code>lvmax</code> <code>dvw</code> <code>dvh</code> <code>dvi</code> <code>dvb</code> <code>dvmin</code> <code>dvmax</code></td>
+<td>✅</td>
+<td>V1 E1（V3）</td>
+</tr>
+<tr>
+<td>コンテナが基準</td>
+<td><code>cqw</code> <code>cqh</code> <code>cqi</code> <code>cqb</code> <code>cqmin</code> <code>cqmax</code></td>
+<td>✅</td>
+<td>C3 V1 E1（V3 C3）</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="section-4">4. HTML</h2>
+<h3>4.1 要素（115 件）</h3>
+<p><strong>分子</strong>は UA スタイル（<code>ua.css</code>）の宣言だけで CSS の機能へ割れ、エンジンのコードに要素の名前が出てこない（段は合成）。<strong>非表示</strong>は箱を作らない。<strong>箱の特例</strong>は箱の木を組む段かレイアウトが要素の名前を見る（余り）。<strong>原子</strong>は自前の中身と内在の寸法を持つ置換要素で、画像・動画・canvas・SVG は外から来る画素を色の源（S2）として塗るだけで割り切れる。フォーム部品は要素定義の部品の関数が原始的な命令（矩形と箱に相対の図形・文字）を出す（§2.11）。<strong>未分類</strong>は <code>ua.css</code> に無く、<code>display</code> の宣言が無いとエンジンが名前からブロックと推測する（<code>Display.of</code>。ブラウザの既定はインライン）。部品は UA スタイルが割った先の部品。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">分け方</th>
+<th scope="col">要素</th>
+<th scope="col">状態</th>
+<th scope="col">部品</th>
+<th scope="col">段</th>
+<th scope="col">名前を見る場所・足りないもの</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分子</td>
+<td><code>abbr</code> <code>cite</code> <code>code</code> <code>data</code> <code>dfn</code> <code>kbd</code> <code>label</code> <code>output</code> <code>samp</code> <code>small</code> <code>strong</code> <code>time</code> <code>var</code></td>
+<td>✅</td>
+<td>A1 T1 T2 G1（G1 L2 T1）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td>分子</td>
+<td><code>address</code> <code>article</code> <code>aside</code> <code>blockquote</code> <code>dd</code> <code>div</code> <code>dl</code> <code>dt</code> <code>figcaption</code> <code>figure</code> <code>footer</code> <code>form</code> <code>header</code> <code>hgroup</code> <code>main</code> <code>menu</code> <code>nav</code> <code>p</code> <code>pre</code> <code>search</code> <code>section</code></td>
+<td>✅</td>
+<td>A1 G1（G1 L1）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td>分子</td>
+<td><code>caption</code> <code>col</code> <code>colgroup</code> <code>table</code> <code>tbody</code> <code>td</code> <code>tfoot</code> <code>th</code> <code>thead</code> <code>tr</code></td>
+<td>✅</td>
+<td>A1 A4 G1（G1 L5）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td>分子</td>
+<td><code>del</code> <code>ins</code> <code>s</code> <code>u</code></td>
+<td>✅</td>
+<td>S1 S2 A1 T2 G1（G1 L2 D3）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td>分子</td>
+<td><code>h1</code> <code>h2</code> <code>h3</code> <code>h4</code> <code>h5</code> <code>h6</code></td>
+<td>✅</td>
+<td>A1 T1 G1（G1 L1 T1）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td>分子</td>
+<td><code>hr</code></td>
+<td>✅</td>
+<td>S1 S2 A1 G1（G1 L1 D3）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td>分子</td>
+<td><code>mark</code></td>
+<td>✅</td>
+<td>S1 S2 A1 T2 G1（G1 L2 D1）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td>分子</td>
+<td><code>sub</code> <code>sup</code></td>
+<td>✅</td>
+<td>A1 T2 G1（G1 L2）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td>分子</td>
+<td><code>ul</code></td>
+<td>✅</td>
+<td>A1 G1 G4（G1 L1 G2 G3）</td>
+<td>合成</td>
+<td>—</td>
+</tr>
+<tr>
+<td>非表示</td>
+<td><code>area</code> <code>base</code> <code>datalist</code> <code>head</code> <code>link</code> <code>meta</code> <code>rp</code> <code>script</code> <code>style</code> <code>template</code> <code>title</code></td>
+<td>✅</td>
+<td>—</td>
+<td>合成</td>
+<td><code>display: none</code></td>
+</tr>
+<tr>
+<td>非表示</td>
+<td><code>slot</code></td>
+<td>✅</td>
+<td>G1</td>
+<td>合成</td>
+<td><code>display: contents</code>（影の木は N4）</td>
+</tr>
+<tr>
+<td>箱の特例</td>
+<td><code>a</code> <code>b</code> <code>em</code> <code>i</code> <code>span</code></td>
+<td>✅</td>
+<td>A1 T1 T2 G1（G1 L2 T1）</td>
+<td>余り</td>
+<td>語の続きの判定がこの 5 つの名前だけを見る（<code>TextContent.continuesWord</code>）。<code>display: inline</code> で判定すれば <code>strong</code> などとの差が消える</td>
+</tr>
+<tr>
+<td>箱の特例</td>
+<td><code>body</code> <code>html</code></td>
+<td>✅</td>
+<td>S1 S2 S3 A1 G1 E1（G1 L1 D1 Y6）</td>
+<td>積</td>
+<td>背景の伝播・ルートのスクロール（仕様がルート要素・body 要素として定める）</td>
+</tr>
+<tr>
+<td>箱の特例</td>
+<td><code>br</code> <code>wbr</code></td>
+<td>✅</td>
+<td>A1 T2（L2 T2）</td>
+<td>余り</td>
+<td>強制改行・改行機会（<code>InlineFlow</code>）。箱の木の段で原子に変えればレイアウトが名前を見ない</td>
+</tr>
+<tr>
+<td>箱の特例</td>
+<td><code>details</code> <code>summary</code></td>
+<td>✅</td>
+<td>A1 G1（G1 L1 G2）</td>
+<td>余り</td>
+<td>閉じた <code>details</code> の子を隠す（<code>BoxTreeCompiler</code>）。<code>::details-content</code> を UA スタイルで隠せば名前が要らない</td>
+</tr>
+<tr>
+<td>箱の特例</td>
+<td><code>dialog</code></td>
+<td>✅</td>
+<td>L6 G1（G1 L6 Y7 G2）</td>
+<td>余り</td>
+<td><code>::backdrop</code> を持てるか（<code>BoxTreeCompiler.topLayerCapable</code>）</td>
+</tr>
+<tr>
+<td>箱の特例</td>
+<td><code>fieldset</code> <code>legend</code></td>
+<td>✅</td>
+<td>S1 S2 A1 G1（G1 L1 D3）</td>
+<td>余り</td>
+<td>枠線に <code>legend</code> を重ねる（<code>FieldsetLegend</code>・<code>InlineFlow</code>。仕様も CSS で書けない振る舞いとする）</td>
+</tr>
+<tr>
+<td>箱の特例</td>
+<td><code>li</code> <code>ol</code></td>
+<td>✅</td>
+<td>A1 G1 G4（G1 L1 G2 G3）</td>
+<td>余り</td>
+<td>番号の数え方（<code>Counters</code>・<code>MarkerBoxes</code>）。<code>reversed</code>・<code>start</code> を UA の <code>counter-reset</code> に写せば名前が要らない</td>
+</tr>
+<tr>
+<td>箱の特例</td>
+<td><code>optgroup</code> <code>option</code></td>
+<td>✅</td>
+<td>G1 G4（G3）</td>
+<td>余り</td>
+<td><code>select</code> の中身として読む（<code>ReplacedInput</code>）</td>
+</tr>
+<tr>
+<td>箱の特例</td>
+<td><code>q</code></td>
+<td>部分</td>
+<td>A1 T2 G1 G4（G1 L2 G3）</td>
+<td>余り</td>
+<td>引用符の深さを祖先の <code>q</code> で数える（<code>Quotes</code>）。<code>ua.css</code> に <code>q::before { content: open-quote }</code> が無く引用符が出ない</td>
+</tr>
+<tr>
+<td>原子</td>
+<td><code>audio</code> <code>video</code></td>
+<td>✅</td>
+<td>S2 B1 M1（D7 L8 M1）</td>
+<td>積</td>
+<td>描画（<code>drawMediaElement</code>）・再生（<code>SceneVideo</code>）</td>
+</tr>
+<tr>
+<td>原子</td>
+<td><code>button</code></td>
+<td>✅</td>
+<td>S1 S2 B1（D1 D3 D6 L8）</td>
+<td>余り</td>
+<td>余り: 置換要素の一覧・描画の種類 <code>BUTTON</code>。ブラウザでは中身を普通に組む箱</td>
+</tr>
+<tr>
+<td>原子</td>
+<td><code>canvas</code></td>
+<td>✅</td>
+<td>S2 B1（D7 L8）</td>
+<td>積</td>
+<td>描画（<code>drawCanvasElement</code>）</td>
+</tr>
+<tr>
+<td>原子</td>
+<td><code>iframe</code></td>
+<td>部分</td>
+<td>B1 N5（N5 L8）</td>
+<td>新部品</td>
+<td>既定の寸法（300×150）の箱だけで、中の文書を組まない</td>
+</tr>
+<tr>
+<td>原子</td>
+<td><code>img</code></td>
+<td>✅</td>
+<td>S2 B1（D7 L8）</td>
+<td>積</td>
+<td>描画（<code>drawMediaElement</code>）・内在の寸法（<code>ReplacedInput</code>）</td>
+</tr>
+<tr>
+<td>原子</td>
+<td><code>input</code> <code>select</code></td>
+<td>✅</td>
+<td>S1 S2 B1 I3（D1 D3 D4 D6 I3 L8）</td>
+<td>余り</td>
+<td>余り: 描画（<code>ControlPainter</code>）・重なりの走査（<code>SceneTraversal</code> の <code>isValueControl</code>）・ヒットテスト・内在の寸法（<code>ReplacedFlow</code>）</td>
+</tr>
+<tr>
+<td>原子</td>
+<td><code>meter</code> <code>progress</code></td>
+<td>✅</td>
+<td>S1 S2 B1（D1 D4 L8）</td>
+<td>余り</td>
+<td>余り: 描画（<code>BoxItemPainter</code>）・内在の寸法（<code>ReplacedFlow.isGauge</code>）</td>
+</tr>
+<tr>
+<td>原子</td>
+<td><code>svg</code></td>
+<td>✅</td>
+<td>S2 B1（D7 L8）</td>
+<td>積</td>
+<td>中は別の描画器（<code>SvgRenderer</code>）</td>
+</tr>
+<tr>
+<td>原子</td>
+<td><code>textarea</code></td>
+<td>✅</td>
+<td>S1 S2 S3 B1 E1 I3（D1 D3 D6 Y6 I3 L8）</td>
+<td>余り</td>
+<td>余り: 同上と、中身の文字を値として読む（<code>DomValues</code>）</td>
+</tr>
+<tr>
+<td>未分類</td>
+<td><code>bdi</code> <code>bdo</code></td>
+<td>部分</td>
+<td>A1 T2 T3 G1（G1 L2 T3）</td>
+<td>合成</td>
+<td>上書き・埋め込みは行レベルの Bidi（M8-6 ①）で並ぶ。隔離は埋め込みで近似（<code>java.text.Bidi</code> が分離を持たない）</td>
+</tr>
+<tr>
+<td>未分類</td>
+<td><code>embed</code> <code>object</code></td>
+<td>✖</td>
+<td>N5</td>
+<td>新部品</td>
+<td>外部の中身を埋め込まない</td>
+</tr>
+<tr>
+<td>未分類</td>
+<td><code>map</code></td>
+<td>✖</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>イメージマップ（<code>area</code> は隠すだけ）</td>
+</tr>
+<tr>
+<td>未分類</td>
+<td><code>math</code></td>
+<td>✖</td>
+<td>N2</td>
+<td>新部品</td>
+<td>MathML の書式文脈が無い</td>
+</tr>
+<tr>
+<td>未分類</td>
+<td><code>noscript</code></td>
+<td>部分</td>
+<td>G1</td>
+<td>合成</td>
+<td>中身を出すのは正しいが、既定がブロックの推測</td>
+</tr>
+<tr>
+<td>未分類</td>
+<td><code>picture</code></td>
+<td>部分</td>
+<td>S2 B1（D7 L8）</td>
+<td>合成</td>
+<td>中の <code>img</code> は描くが <code>source</code> から候補を選ばない。既定がブロックの推測</td>
+</tr>
+<tr>
+<td>未分類</td>
+<td><code>rt</code> <code>ruby</code></td>
+<td>✖</td>
+<td>N1</td>
+<td>新部品</td>
+<td>ルビの書式文脈が無い（<code>rt</code> は別の行のブロックになる）</td>
+</tr>
+<tr>
+<td>未分類</td>
+<td><code>selectedcontent</code></td>
+<td>✖</td>
+<td>G1 G4（G3）</td>
+<td>余り</td>
+<td>新しい <code>select</code> の中身の写し</td>
+</tr>
+<tr>
+<td>未分類</td>
+<td><code>source</code> <code>track</code></td>
+<td>✖</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td><code>video</code>・<code>audio</code>・<code>picture</code> の候補と字幕を読まない</td>
+</tr>
+</tbody>
+</table></div>
+<h3>4.2 属性（146 件）</h3>
+<p>状態は、属性を読むコード（<code>getAttribute(&quot;…&quot;)</code>・<code>attr(&quot;…&quot;)</code>・<code>has(&quot;…&quot;)</code> など）の有無（推定。<code>name</code>・<code>type</code>・<code>value</code> のようなありふれた名前は別の意味の参照でも当たる）。画面に効く属性だけ部品を付ける。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">属性</th>
+<th scope="col">持つ要素</th>
+<th scope="col">状態</th>
+<th scope="col">部品</th>
+<th scope="col">段</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>accesskey</code></td>
+<td>HTML elements</td>
+<td>✖</td>
+<td>I2</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>alpha</code></td>
+<td>input</td>
+<td>✖</td>
+<td>S1 S2（D1）</td>
+<td>余り</td>
+<td><code>input type=color</code></td>
+</tr>
+<tr>
+<td><code>alt</code></td>
+<td>area; img; input</td>
+<td>✖</td>
+<td>G1 G4（G3）</td>
+<td>積</td>
+<td>代わりの文字</td>
+</tr>
+<tr>
+<td><code>autofocus</code></td>
+<td>HTML elements</td>
+<td>✅</td>
+<td>I2</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>autoplay</code></td>
+<td>audio; video</td>
+<td>✖</td>
+<td>S2 M1（M1 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>checked</code></td>
+<td>input</td>
+<td>✅</td>
+<td>C1 E1（C2）</td>
+<td>余り</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>class</code></td>
+<td>HTML elements</td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>closedby</code></td>
+<td>dialog</td>
+<td>✖</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td><code>dialog</code></td>
+</tr>
+<tr>
+<td><code>colorspace</code></td>
+<td>input</td>
+<td>✖</td>
+<td>V1（V2）</td>
+<td>余り</td>
+<td><code>input type=color</code></td>
+</tr>
+<tr>
+<td><code>cols</code></td>
+<td>textarea</td>
+<td>✖</td>
+<td>B1（L8）</td>
+<td>余り</td>
+<td><code>textarea</code></td>
+</tr>
+<tr>
+<td><code>colspan</code></td>
+<td>td; th</td>
+<td>✅</td>
+<td>A1 A4（L5）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>command</code></td>
+<td>button</td>
+<td>✖</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>commandfor</code></td>
+<td>button</td>
+<td>✖</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>contenteditable</code></td>
+<td>HTML elements</td>
+<td>✅</td>
+<td>I3</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>controls</code></td>
+<td>audio; video img;</td>
+<td>✖</td>
+<td>S1 S2 S3 G1（D7 I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>coords</code></td>
+<td>area</td>
+<td>✖</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>crossorigin</code></td>
+<td>audio; img; link; script; video</td>
+<td>✖</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td>資源の取得</td>
+</tr>
+<tr>
+<td><code>decoding</code></td>
+<td>img</td>
+<td>✖</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>default</code></td>
+<td>track</td>
+<td>✖</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td><code>track</code></td>
+</tr>
+<tr>
+<td><code>dir</code></td>
+<td>HTML elements・bdo</td>
+<td>✅</td>
+<td>T3</td>
+<td>合成</td>
+<td><code>direction</code>（<code>ua.css</code> の <code>[dir]</code>）</td>
+</tr>
+<tr>
+<td><code>disabled</code></td>
+<td>button; input; optgroup; option; select; textarea; form-associated custom elemen</td>
+<td>✅</td>
+<td>S1 S3 G1 C1 E1（C2 I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>draggable</code></td>
+<td>HTML elements</td>
+<td>✅</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>for</code></td>
+<td>label・output・template</td>
+<td>✅</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td><code>label</code> の関連づけ</td>
+</tr>
+<tr>
+<td><code>height</code></td>
+<td>canvas; embed; iframe; img; input; object; source (in picture); video</td>
+<td>✅</td>
+<td>B1（L8 B1）</td>
+<td>合成</td>
+<td>寸法の提示</td>
+</tr>
+<tr>
+<td><code>hidden</code></td>
+<td>HTML elements</td>
+<td>✅</td>
+<td>G1</td>
+<td>合成</td>
+<td><code>display: none</code></td>
+</tr>
+<tr>
+<td><code>high</code></td>
+<td>meter</td>
+<td>✖</td>
+<td>S1 S2（D1 D4）</td>
+<td>余り</td>
+<td><code>meter</code></td>
+</tr>
+<tr>
+<td><code>href</code></td>
+<td>a; area・base・link</td>
+<td>✅</td>
+<td>S1 S3 G1 C1 E1（C2 I1）</td>
+<td>積</td>
+<td><code>:link</code>・移動</td>
+</tr>
+<tr>
+<td><code>id</code></td>
+<td>HTML elements</td>
+<td>✅</td>
+<td>C1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>inert</code></td>
+<td>HTML elements</td>
+<td>✅</td>
+<td>S1 S3 G1 I2（I1 I2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ismap</code></td>
+<td>img</td>
+<td>✖</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>track</td>
+<td>✖</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td><code>track</code></td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>optgroup; option; track</td>
+<td>✅</td>
+<td>G1 G4（G3）</td>
+<td>余り</td>
+<td><code>option</code> の表示名</td>
+</tr>
+<tr>
+<td><code>lang</code></td>
+<td>HTML elements</td>
+<td>✅</td>
+<td>T1 C1 E1（C2 T1）</td>
+<td>積</td>
+<td><code>:lang()</code></td>
+</tr>
+<tr>
+<td><code>loading</code></td>
+<td>iframe; img; audio; video</td>
+<td>✖</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td>遅延読み込み</td>
+</tr>
+<tr>
+<td><code>loop</code></td>
+<td>audio; video</td>
+<td>✅</td>
+<td>S2 M1（M1 D7）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>low</code></td>
+<td>meter</td>
+<td>✖</td>
+<td>S1 S2（D1 D4）</td>
+<td>余り</td>
+<td><code>meter</code></td>
+</tr>
+<tr>
+<td><code>max</code></td>
+<td>input・meter; progress</td>
+<td>✅</td>
+<td>S1 S2（D1 D4）</td>
+<td>余り</td>
+<td><code>progress</code>・<code>meter</code>・<code>input</code></td>
+</tr>
+<tr>
+<td><code>media</code></td>
+<td>link; meta; source; style</td>
+<td>✖</td>
+<td>C3</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>min</code></td>
+<td>input・meter</td>
+<td>✅</td>
+<td>S1 S2（D1 D4）</td>
+<td>余り</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>multiple</code></td>
+<td>input; select</td>
+<td>✅</td>
+<td>B1（L8）</td>
+<td>余り</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>muted</code></td>
+<td>audio; video</td>
+<td>✅</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>open</code></td>
+<td>details・dialog</td>
+<td>✅</td>
+<td>G1 C1 E1（G1 C2）</td>
+<td>積</td>
+<td><code>details</code>・<code>dialog</code></td>
+</tr>
+<tr>
+<td><code>optimum</code></td>
+<td>meter</td>
+<td>✖</td>
+<td>S1 S2（D1 D4）</td>
+<td>余り</td>
+<td><code>meter</code></td>
+</tr>
+<tr>
+<td><code>placeholder</code></td>
+<td>input; textarea</td>
+<td>✅</td>
+<td>G1 G4（G3）</td>
+<td>余り</td>
+<td>部品が描く</td>
+</tr>
+<tr>
+<td><code>popover</code></td>
+<td>HTML elements</td>
+<td>✅</td>
+<td>L6 G1 C1 E1（L6 Y7 C2）</td>
+<td>積</td>
+<td>Top Layer</td>
+</tr>
+<tr>
+<td><code>popovertarget</code></td>
+<td>button; input</td>
+<td>✅</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>popovertargetaction</code></td>
+<td>button; input</td>
+<td>✖</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>poster</code></td>
+<td>video</td>
+<td>✅</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>readonly</code></td>
+<td>form-associated custom elements・input; textarea</td>
+<td>✅</td>
+<td>C1 E1 I3（C2 I3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>reversed</code></td>
+<td>ol</td>
+<td>✅</td>
+<td>G1 G4（G3）</td>
+<td>積</td>
+<td><code>ol</code></td>
+</tr>
+<tr>
+<td><code>rows</code></td>
+<td>textarea</td>
+<td>✖</td>
+<td>B1（L8）</td>
+<td>余り</td>
+<td><code>textarea</code></td>
+</tr>
+<tr>
+<td><code>rowspan</code></td>
+<td>td; th</td>
+<td>✅</td>
+<td>A1 A4（L5）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>selected</code></td>
+<td>option</td>
+<td>✖</td>
+<td>C1 E1（C2）</td>
+<td>余り</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>shadowrootclonable</code></td>
+<td>template</td>
+<td>✖</td>
+<td>N4</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>shadowrootcustomelementregistry</code></td>
+<td>template</td>
+<td>✖</td>
+<td>N4</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>shadowrootdelegatesfocus</code></td>
+<td>template</td>
+<td>✖</td>
+<td>N4</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>shadowrootmode</code></td>
+<td>template</td>
+<td>✖</td>
+<td>N4</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>shadowrootserializable</code></td>
+<td>template</td>
+<td>✖</td>
+<td>N4</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>shape</code></td>
+<td>area</td>
+<td>✖</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td>input; select</td>
+<td>✅</td>
+<td>B1（L8）</td>
+<td>余り</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>sizes</code></td>
+<td>img; source・link</td>
+<td>✅</td>
+<td>S2 C3（D7 C3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>slot</code></td>
+<td>HTML elements</td>
+<td>✖</td>
+<td>N4</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>span</code></td>
+<td>col; colgroup</td>
+<td>✅</td>
+<td>A1 A4（L5）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>spellcheck</code></td>
+<td>HTML elements</td>
+<td>✖</td>
+<td>S1 S2 I3（I3 D3）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>src</code></td>
+<td>audio; embed; iframe; img; input; script; source (in video or audio); track; vid</td>
+<td>✅</td>
+<td>S2 B1（D7 L8）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>srcdoc</code></td>
+<td>iframe</td>
+<td>✖</td>
+<td>N5</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>srclang</code></td>
+<td>track</td>
+<td>✖</td>
+<td>S2（D7）</td>
+<td>素</td>
+<td><code>track</code></td>
+</tr>
+<tr>
+<td><code>srcset</code></td>
+<td>img; source</td>
+<td>✅</td>
+<td>S2 C3（D7 C3）</td>
+<td>積</td>
+<td>候補選び</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td>ol</td>
+<td>✅</td>
+<td>G1 G4（G3）</td>
+<td>積</td>
+<td><code>ol</code></td>
+</tr>
+<tr>
+<td><code>step</code></td>
+<td>input</td>
+<td>✅</td>
+<td>S1 S2（D1 D4）</td>
+<td>余り</td>
+<td><code>range</code></td>
+</tr>
+<tr>
+<td><code>style</code></td>
+<td>HTML elements</td>
+<td>✅</td>
+<td>C4</td>
+<td>合成</td>
+<td>要素の宣言</td>
+</tr>
+<tr>
+<td><code>tabindex</code></td>
+<td>HTML elements</td>
+<td>✅</td>
+<td>I2</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>HTML elements・abbr; dfn・input・link・link; style</td>
+<td>✅</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>ツールチップ</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>a; link・button・embed; object; source・input・ol・script</td>
+<td>✅</td>
+<td>G1 G4（G3）</td>
+<td>積</td>
+<td><code>ol</code> の番号の型・<code>input</code> の種類（§4.3）</td>
+</tr>
+<tr>
+<td><code>usemap</code></td>
+<td>img</td>
+<td>✖</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>イメージマップ</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>button; option・data・input・li・meter; progress</td>
+<td>✅</td>
+<td>G1 G4（G3）</td>
+<td>余り</td>
+<td><code>li</code> の番号・部品の値（部品の描画）</td>
+</tr>
+<tr>
+<td><code>width</code></td>
+<td>canvas; embed; iframe; img; input; object; source (in picture); video</td>
+<td>✅</td>
+<td>B1（L8 B1）</td>
+<td>合成</td>
+<td>寸法の提示（<code>img</code>・<code>canvas</code>・<code>video</code> など）</td>
+</tr>
+<tr>
+<td><code>wrap</code></td>
+<td>textarea</td>
+<td>✅</td>
+<td>T2</td>
+<td>余り</td>
+<td><code>textarea</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>画面の外の属性（振る舞い・資源・メタ、68 件）</strong>: 読むコードがあるもの 7 件（<code>color</code> <code>form</code> <code>maxlength</code> <code>minlength</code> <code>name</code> <code>pattern</code> <code>required</code>）、無いもの 61 件（<code>abbr</code> <code>accept</code> <code>accept-charset</code> <code>action</code> <code>allow</code> <code>allowfullscreen</code> <code>as</code> <code>async</code> <code>autocapitalize</code> <code>autocomplete</code> <code>autocorrect</code> <code>blocking</code> <code>charset</code> <code>cite</code> <code>content</code> <code>customelementregistry</code> <code>data</code> <code>datetime</code> <code>defer</code> <code>dirname</code> <code>download</code> <code>enctype</code> <code>enterkeyhint</code> <code>fetchpriority</code> <code>formaction</code> <code>formenctype</code> <code>formmethod</code> <code>formnovalidate</code> <code>formtarget</code> <code>headers</code> <code>headingoffset</code> <code>headingreset</code> <code>hreflang</code> <code>http-equiv</code> <code>imagesizes</code> <code>imagesrcset</code> <code>inputmode</code> <code>integrity</code> <code>is</code> <code>itemid</code> <code>itemprop</code> <code>itemref</code> <code>itemscope</code> <code>itemtype</code> <code>list</code> <code>method</code> <code>nomodule</code> <code>nonce</code> <code>novalidate</code> <code>ping</code> <code>playsinline</code> <code>preload</code> <code>referrerpolicy</code> <code>rel</code> <code>sandbox</code> <code>scope</code> <code>shadowrootslotassignment</code> <code>switch</code> <code>target</code> <code>translate</code> <code>writingsuggestions</code>）。</p>
+<h3>4.3 イベント属性（89 件）</h3>
+<p><code>on*</code> の属性は名前ごとのコードを持たず、まとめて受ける（<code>DomValues.hasEventHandlers</code>）。その要素をヒットテストの対象にし、値をホストへ渡す名前として扱う。JavaScript は実行しないので、全件を部分とする（素因数 I1、段は合成）。</p>
+<p><code>onafterprint</code> <code>onauxclick</code> <code>onbeforeinput</code> <code>onbeforematch</code> <code>onbeforeprint</code> <code>onbeforetoggle</code> <code>onbeforeunload</code> <code>onblur</code> <code>oncancel</code> <code>oncanplay</code> <code>oncanplaythrough</code> <code>onchange</code> <code>onclick</code> <code>onclose</code> <code>oncommand</code> <code>oncontextlost</code> <code>oncontextmenu</code> <code>oncontextrestored</code> <code>oncopy</code> <code>oncuechange</code> <code>oncut</code> <code>ondblclick</code> <code>ondrag</code> <code>ondragend</code> <code>ondragenter</code> <code>ondragleave</code> <code>ondragover</code> <code>ondragstart</code> <code>ondrop</code> <code>ondurationchange</code> <code>onemptied</code> <code>onended</code> <code>onerror</code> <code>onfocus</code> <code>onformdata</code> <code>onhashchange</code> <code>oninput</code> <code>oninvalid</code> <code>onkeydown</code> <code>onkeypress</code> <code>onkeyup</code> <code>onlanguagechange</code> <code>onload</code> <code>onloadeddata</code> <code>onloadedmetadata</code> <code>onloadstart</code> <code>onmessage</code> <code>onmessageerror</code> <code>onmousedown</code> <code>onmouseenter</code> <code>onmouseleave</code> <code>onmousemove</code> <code>onmouseout</code> <code>onmouseover</code> <code>onmouseup</code> <code>onoffline</code> <code>ononline</code> <code>onpagehide</code> <code>onpagereveal</code> <code>onpageshow</code> <code>onpageswap</code> <code>onpaste</code> <code>onpause</code> <code>onplay</code> <code>onplaying</code> <code>onpopstate</code> <code>onprogress</code> <code>onratechange</code> <code>onrejectionhandled</code> <code>onreset</code> <code>onresize</code> <code>onscroll</code> <code>onscrollend</code> <code>onsecuritypolicyviolation</code> <code>onseeked</code> <code>onseeking</code> <code>onselect</code> <code>onslotchange</code> <code>onstalled</code> <code>onstorage</code> <code>onsubmit</code> <code>onsuspend</code> <code>ontimeupdate</code> <code>ontoggle</code> <code>onunhandledrejection</code> <code>onunload</code> <code>onvolumechange</code> <code>onwaiting</code> <code>onwheel</code></p>
+<h3>4.4 <code>input</code> の種類（22 件）</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col"><code>type</code></th>
+<th scope="col">状態</th>
+<th scope="col">部品</th>
+<th scope="col">段</th>
+<th scope="col">備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>button</code></td>
+<td>✅</td>
+<td>S1 S2（D1 D3 D6）</td>
+<td>余り</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>checkbox</code></td>
+<td>✅</td>
+<td>S1 S2（D3 D4）</td>
+<td>余り</td>
+<td>描画の種類 <code>CHECKBOX</code>・<code>TOGGLE</code></td>
+</tr>
+<tr>
+<td><code>color</code></td>
+<td>✅</td>
+<td>S1 S2（D1 D3）</td>
+<td>余り</td>
+<td>色の見本</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>✖</td>
+<td>S1 S2 I3（D6 I3）</td>
+<td>余り</td>
+<td>文字の欄になる</td>
+</tr>
+<tr>
+<td><code>datetime-local</code></td>
+<td>✖</td>
+<td>S1 S2 I3（D6 I3）</td>
+<td>余り</td>
+<td>文字の欄になる</td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td>✅</td>
+<td>S1 S2 I3（D6 I3）</td>
+<td>余り</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>file</code></td>
+<td>✖</td>
+<td>S1 S3 G1（I1）</td>
+<td>積</td>
+<td>選ぶ部品が無い（検証だけ）</td>
+</tr>
+<tr>
+<td><code>hidden</code></td>
+<td>✅</td>
+<td>G1</td>
+<td>合成</td>
+<td><code>display: none</code></td>
+</tr>
+<tr>
+<td><code>image</code></td>
+<td>✖</td>
+<td>S1 S2 S3 G1（D7 I1）</td>
+<td>積</td>
+<td>画像のボタンとして描かない</td>
+</tr>
+<tr>
+<td><code>month</code></td>
+<td>✖</td>
+<td>S1 S2 I3（D6 I3）</td>
+<td>余り</td>
+<td>文字の欄になる</td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td>部分</td>
+<td>S1 S2 I3（D6 I3）</td>
+<td>余り</td>
+<td>文字の欄と検証だけ（増減のボタンが無い）</td>
+</tr>
+<tr>
+<td><code>password</code></td>
+<td>✅</td>
+<td>S1 S2 I3（D6 I3）</td>
+<td>余り</td>
+<td>伏せ字</td>
+</tr>
+<tr>
+<td><code>radio</code></td>
+<td>✅</td>
+<td>S1 S2（D3 D4）</td>
+<td>余り</td>
+<td>描画の種類 <code>RADIO</code></td>
+</tr>
+<tr>
+<td><code>range</code></td>
+<td>✅</td>
+<td>S1 S2 S3 G1（D1 D4 I1）</td>
+<td>余り</td>
+<td>描画の種類 <code>RANGE</code></td>
+</tr>
+<tr>
+<td><code>reset</code></td>
+<td>✅</td>
+<td>S1 S2（D1 D3 D6）</td>
+<td>余り</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>search</code></td>
+<td>✅</td>
+<td>S1 S2 I3（D6 I3）</td>
+<td>余り</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>submit</code></td>
+<td>✅</td>
+<td>S1 S2（D1 D3 D6）</td>
+<td>余り</td>
+<td>描画の種類 <code>BUTTON</code></td>
+</tr>
+<tr>
+<td><code>tel</code></td>
+<td>✅</td>
+<td>S1 S2 I3（D6 I3）</td>
+<td>余り</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>✅</td>
+<td>S1 S2 I3（D6 I3）</td>
+<td>余り</td>
+<td><code>INPUT</code> の描画</td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>✖</td>
+<td>S1 S2 I3（D6 I3）</td>
+<td>余り</td>
+<td>文字の欄になる</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td>✅</td>
+<td>S1 S2 I3（D6 I3）</td>
+<td>余り</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>week</code></td>
+<td>✖</td>
+<td>S1 S2 I3（D6 I3）</td>
+<td>余り</td>
+<td>文字の欄になる</td>
+</tr>
+</tbody>
+</table></div>
+<!-- coverage:end -->
+<h2 id="section-5">5. ブラウザとの差異の台帳</h2>
+<p>ブラウザ（Chrome / Edge / Firefox）の実測値と EnderFrameLib のレイアウト結果が一致しないと分かっている差異の一覧。
+§1〜§4 が「何に対応しているか」を数えるのに対して、ここは「対応しているものがブラウザと同じ結果になるか」を数える。</p>
+<p>この台帳は 3 点セットの 1 つで、1 件の差異は</p>
+<ol>
+<li>ここ（ケース単位の実測値つき）</li>
+<li>該当コードの <code>LIMITATION(制約)</code> コメント</li>
+<li>README の &quot;Not supported&quot;（利用者から見える差異のみ）</li>
+</ol>
+<p>の 3 箇所に同じ内容で載る。規約は <a href="../CONTRIBUTING.md">CONTRIBUTING.md</a> を参照。</p>
+<h3>仕組み</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col"></th>
+<th scope="col"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>コーパス</td>
+<td><code>core/src/main/resources/io/github/bulixengine/preview/fidelity/cases/*.html</code>（索引は <code>cases.txt</code>。138 ケース）</td>
+</tr>
+<tr>
+<td>ブラウザ側の期待値</td>
+<td><code>core/src/test/resources/fidelity/expected/*.txt</code></td>
+</tr>
+<tr>
+<td>台帳（機械可読）</td>
+<td><code>core/src/test/resources/fidelity/known-divergences.txt</code></td>
+</tr>
+<tr>
+<td>比較</td>
+<td><code>WebFidelityTest</code>（幾何は許容誤差 ±0.5px、描画順は完全一致、計算値は文字列の完全一致）</td>
+</tr>
+<tr>
+<td>ブラウザ側の採取</td>
+<td><code>/enderframe devkit</code> が出す <code>fidelity-dump.html</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>ダンプ形式は 1 行 1 要素の <code>&lt;id&gt; &lt;x&gt; &lt;y&gt; &lt;w&gt; &lt;h&gt; &lt;z&gt; sw=… sh=… cw=… ch=… &lt;計算値&gt;…</code>。
+著者が <code>id</code> 属性を書いた要素だけを文書順に並べる。ビューポートは全ケース 320×200。
+ブラウザ側は各値を <code>Math.round</code> した整数、エンジン側は丸める前の float（整数なら小数点なし）を出す。
+幾何が同じなら差は 0.5px 以内に収まる。</p>
+<p>計算値の列は、ケース全体の <code>&lt;meta name=&quot;fidelity-properties&quot;&gt;</code> / コメントか、要素ごとの
+<code>data-fidelity-properties</code> で宣言する。<code>display</code> / <code>position</code> / <code>box-sizing</code> / <code>overflow</code> は常に出る。
+<code>opacity</code> / <code>transform</code> / <code>color</code> のような値は空白を含む（<code>rgb(10, 20, 30)</code> /
+<code>matrix(1, 0, 0, 1, 0, 0)</code>）ため、空白・引用符・バックスラッシュを含む値は二重引用符で包む。
+ブラウザ側（<code>fidelity-dump.html</code> の <code>formatValue</code>）とエンジン側（<code>FidelityDumper.quoteValue</code>）は
+同じ規則で、<code>FidelityDumper.splitFields</code> が引用符の内側の空白を保ったまま列に分ける。
+宣言した列が期待値に 1 つも無い場合は、比較が空回りするので <code>WebFidelityTest</code> が落とす。</p>
+<p><code>z</code> は描画順の列で、要素の矩形の<strong>中心</strong>で、その要素より上に描かれている id 付き要素の数
+（0 = 最前面）。中心が自分に当たらない（大きさ 0・ビューポート外・祖先の <code>overflow</code> で
+切られている）ときは -1。ブラウザ側は同じ点の <code>elementsFromPoint</code>、エンジン側は
+<code>FidelityDumper.paintOrder</code>（描画と同じ並べ替え）から数える。大域的な順位にしないのは、
+重ならない要素どうしの前後がブラウザから観測できないため。
+行に分かれたインラインボックスは、矩形が断片を囲む矩形（<code>getBoundingClientRect</code> と同じ）で、点には断片で
+当たる（断片の間の隙間には当たらない）。</p>
+<p>台帳に無い差異が出ればテストは<strong>回帰</strong>として落ち、台帳にあるのに一致した差異も
+<strong>台帳が古い</strong>として落ちる。後者が各フェーズの完了条件になる。</p>
+<pre><code class="language-bash">./gradlew :core:test --tests '*WebFidelityTest'
+./gradlew :core:test --tests '*WebFidelityTest' -Dfidelity.dump=true   # 現状の出力を build/fidelity へ
+</code></pre>
+<p>ブラウザ側は <code>fidelity-dump.html</code> を開いて「測定する」を押すか、ヘッドレスで採る
+（<code>?auto=1</code> で自動実行し、結果は <code>&lt;pre id=&quot;efl_result&quot;&gt;</code> にも入る）:</p>
+<pre><code class="language-bash">chrome --headless --disable-gpu --hide-scrollbars --virtual-time-budget=8000   --dump-dom &quot;file:///&lt;gameDir&gt;/enderframe_devkit/fidelity-dump.html?auto=1&quot;
+</code></pre>
+<p>現在の期待値は Chromium の実測（Edge 155 ヘッドレス。F1 時点で Chrome と Edge が同値であることを確認済み）。
+W6 で ua.css を HTML 標準の既定値に置き換えたときに全ケースを採り直した（<code>body</code> の margin 8px で 112 ケースが動いた）。</p>
+<p>コーパスを書くときの約束:</p>
+<ul>
+<li><strong>字幅に依存させない。</strong> 寸法は明示し、インラインブロックを並べる行は <code>font-size: 0</code> にして
+字幅と strut を消す（<code>font-size: 0</code> の行で strut の高さを測るケースだけは例外）。</li>
+<li><strong>ケースは <code>body</code> の中身として書く。</strong> ブラウザ側は <code>&lt;html&gt;&lt;head&gt;&lt;style&gt;ua.css&lt;/style&gt;&lt;/head&gt;&lt;body&gt;</code> で包み、
+エンジン側はパーサが html / head / body を暗黙に補う（W7。W6 では <code>FidelityDumper</code> が包んでいた）ので、
+両側とも ua.css の <code>body { margin: 8px }</code> が効く。ua.css はブラウザ側では作者スタイルとして当たるが、
+W6 以降は HTML 標準の既定値と同じなので、ブラウザ自身の UA と食い違わない。</li>
+<li><strong>表の行に id を付けない。</strong> Chromium は <code>table-row</code> をヒットテストしないので、行の <code>z</code> が
+常に -1 になる（行の幾何はセルから分かる）。</li>
+<li><strong>インラインボックスには縦の padding か border を付ける。</strong> <code>font-size: 0</code> の行では内容領域の高さが 0 で、断片が
+すべて高さ 0 だと <code>getBoundingClientRect</code> は断片の和ではなく最初の断片を返す（CSSOM View）。</li>
+<li><strong>インラインボックスの装飾を次のブロックにはみ出させない。</strong> Chromium の <code>elementsFromPoint</code> は、後のブロックの
+背景を前のブロックのインライン内容より上として返す（描画の順とは逆）ので、重なると <code>z</code> が描画順と食い違う。
+行の間に余白を入れる。中心が行ボックスの境目にちょうど乗るケースも避ける。</li>
+</ul>
+<h3>測れていること / 測れていないもの</h3>
+<p>F2 で<strong>フォント指標に依存しないテキストの幾何</strong>が入った。
+行送り（<code>line-height</code> が長さ指定のとき）・強制改行の行数・<code>white-space: pre</code> の
+行分割は、グリフの送り幅に左右されないのでブラウザと直接突き合わせられる。
+コーパスはいまも字幅に依存しない書き方を守る（下の「コーパスを書くときの約束」）。</p>
+<h4>描画（ピクセル）の差で、コーパスでは測っていないもの</h4>
+<p>コーパスは矩形・描画順・計算値を比べるので、塗りそのものの差は載らない。次は実機（ゲーム内）で確かめている既知の差で、
+<code>known-divergences.txt</code> には載せない（測れていない）。README の &quot;Not supported&quot;（Clipping under rotation or scaling）と同じ内容。</p>
+<ul>
+<li><strong>回転・拡縮した項目に掛かる、回転・拡縮の違いを持つクリップの祖先。</strong> クリップは祖先ごとの連鎖（<code>ClipRect.chain</code>）で持ち、
+変形のある項目だけ描画器（<code>ItemClips</code>）が持ち主の姿勢で 1 つずつ項目の空間へ直して当てる。平行移動だけの違い（動くレールの中の
+<code>overflow</code>、同じ向きで動く持ち主）は矩形のずらしで正確。回転・拡縮の違いは、シェーダーが正確に当てるのは <strong>1 つ</strong>
+（角丸のあるものを優先し、内側）だけ。残りは、持ち主が回っていなければシザー（軸平行の矩形。角丸は落ちる）、回っていれば当てない。</li>
+<li><strong>シェーダーを通らないもの（文字・画像・3D など）。</strong> 上の違いのクリップは、軸平行ならシザーの矩形だけで切る（角丸の祖先の角が丸くならない）。</li>
+<li><strong>世界の中の面（ブロック・ホログラム・手持ち）。</strong> シザーを使えないので、連鎖のうち平行移動だけの違いの部分だけが当たる。</li>
+<li>直すには、文字・画像もシェーダーで描くか、ステンシルでクリップする必要がある。</li>
+</ul>
+<h4>コーパスの外でブラウザと突き合わせているもの</h4>
+<p>コーパス（id 付き要素の矩形・描画順・計算値）とは別に、次のテストが Chrome（Windows）の実測を期待値に持つ。
+システムの書体で組むものは Windows でだけ走り、Chrome が使った書体が無い環境では該当の行を飛ばす。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th scope="col">テスト</th>
+<th scope="col">期待値</th>
+<th scope="col">比べるもの</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ChromeTextMetricsParityTest</code></td>
+<td><code>core/src/test/resources/fonts/chrome-win-ja-text-metrics*.txt</code></td>
+<td>システムの書体での文字列の幅と縦の寸法（書体・太さ 100〜900・斜体・16 / 13px・総称ファミリ・字単位の代替、詰めの有無）</td>
+</tr>
+<tr>
+<td><code>ShowcaseChromeParityTest</code></td>
+<td><code>core/src/test/resources/showcase-chrome/showcase-*.txt</code></td>
+<td><code>showcase.html</code> の要素の矩形（854×480・1366×768・1920×1080・2560×1440）</td>
+</tr>
+<tr>
+<td><code>ShowcaseWebComparisonTest</code></td>
+<td>テスト内の実測値</td>
+<td>854×480 の字幅に依存しない幾何と、字幅の違う書体での重なり・はみ出しの無さ</td>
+</tr>
+<tr>
+<td><code>ToggleBaselineTest</code></td>
+<td><code>core/src/test/resources/inline-chrome/</code></td>
+<td>チェックボックス・ラジオ・range を含む行の高さと位置</td>
+</tr>
+<tr>
+<td><code>FieldsetLegendChromeParityTest</code></td>
+<td><code>core/src/test/resources/fieldset-chrome/</code></td>
+<td><code>legend</code> を枠線に重ねる配置</td>
+</tr>
+<tr>
+<td><code>HtmlTreeConstructionTest</code></td>
+<td>テスト内の木</td>
+<td>HTML のツリー構築（下記）</td>
+</tr>
+<tr>
+<td>WPT の採用ケース</td>
+<td><code>core/src/test/resources/wpt/manifest.json</code></td>
+<td>DOM・UI Events・CSS の振る舞い（38 ケース。dom 22・uievents 4・css 12、台帳 0 行）</td>
+</tr>
+</tbody>
+</table></div>
+<p>矩形のコーパスの外で、<strong>HTML のツリー構築</strong>もブラウザと突き合わせている（W7）。
+<code>HtmlTreeConstructionTest</code> の各ケースは、入力を Edge 155 の <code>DOMParser</code>（文書）と innerHTML（断片。文脈は
+<code>body</code> / <code>tbody</code> / <code>tr</code> / <code>template</code>）に通して書き出した木を期待値にしている（暗黙の html / head / body・
+暗黙終了・暗黙の <code>tbody</code> / <code>tr</code> / <code>colgroup</code>・表の前に出される要素と文字・文字参照）。
+書式要素の再構築（<code>&lt;p&gt;&lt;b&gt;x&lt;/p&gt;y</code> の 2 つ目の <code>b</code>）と adoption agency も同じテストで固定する。
+<code>&lt;template&gt;</code> は content の子を書き出す（要素の子ではない）。
+属性値の中の <code>;</code> の無い文字参照は仕様に従う。Chromium は同じ属性に <code>&amp;amp;</code> があると <code>&amp;copy=</code> のような
+名前も解く（仕様では <code>=</code> が続けば解かない）ので、そのケースは期待値にしていない。</p>
+<p>測れていないのは次の 2 つ。</p>
+<ul>
+<li><strong>コーパスでのグリフの送り幅に依存する幾何。</strong> テキストは既定でシステムの書体（<code>SystemFonts</code>）と <code>@font-face</code> の TTF / OTF
+（<code>WebFonts</code>）で組むので、Windows では上の表のテストが Chrome と同じ書体で比べている。ただしコーパスは OS をまたいで回すため
+字幅に依存させず、Minecraft のビットマップ書体（<code>minecraft:*</code> と TTF / OTF 以外の <code>@font-face</code>）で組む文字はブラウザと原理的に一致しない
+（下の「意図的に違うもの」）。</li>
+<li><strong>操作感。</strong> 状態・入力・アニメーションは別の軸で、ここでは測っていない（<code>AnimationTestSiteParityTest</code> は
+幾何・スタイルの読み込み・アニメーションの指定の解決までを見る）。</li>
+</ul>
+<h3>意図的に違うもの（台帳に載せない差）</h3>
+<p>以下は <code>font-family</code> が Minecraft のビットマップ書体に解決されたとき（<code>minecraft:default</code> などを指定したときと、
+TTF / OTF 以外の <code>@font-face</code> で登録した書体）だけの話。システムの書体と <code>@font-face</code> の TTF / OTF で組む文字には当てはまらない。</p>
+<ul>
+<li><strong><code>font-size</code> の意味。</strong> Minecraft のフォントは素のサイズで ascent 7px /
+descent 2px（行高 9px）。これを <strong>1em = 9px</strong> と見なしている
+（<code>BitmapFontFace.DEFAULT_UNITS_PER_EM</code>）。<code>font-size: 16px</code> でキャップハイト 12.4px /
+x ハイト 8.9px になり、ブラウザの一般的な UI フォント（16px でそれぞれ約
+11.5px / 8.3px）とほぼ重なる。F2 以前は 1em = 12px 相当（測定の <code>16/12</code> と
+描画の <code>/12</code>）で、同じ <code>font-size</code> でもブラウザより 3 割小さく出ていた。
+グリフの形が違うので文字幅そのものは一致しない。</li>
+<li><strong><code>line-height: normal</code>。</strong> ブラウザは書体の指標から決める（UI フォントで 1.15 前後）。
+Minecraft のフォントは行間を持たないため、UA 水準の行間 0.15em を
+<code>BitmapFontFace.DEFAULT_LINE_GAP_RATIO</code> として与え、<code>normal</code> = 1.15 にしている。
+F2 以前は 1.375 の固定値だった。</li>
+</ul>
+<h3>既知の差異（19 件）</h3>
+<p>ほとんどは R0 で測定を拡張し、計算値の列（<code>display</code> / <code>position</code> / <code>box-sizing</code> / <code>overflow</code> と、
+ケースが宣言した <code>opacity</code> / <code>transform</code> / <code>color</code> など）と
+スクロール量（<code>scrollWidth</code> / <code>scrollHeight</code> / <code>clientWidth</code> / <code>clientHeight</code>）を
+ブラウザ実測と突き合わせるようにしたことで、新たに観測された差異。
+計算値はいずれも完全一致しており（<code>computed-values</code> が <code>opacity</code> / <code>transform</code> / <code>color</code> を固定する）、
+差はスクロールバーの有無によるクライアント幅とリストマーカーの行高に由来する。
+相殺されたマージンの scrollHeight への算入は R5（Phase 2）で一致させた（<code>margin-collapse-bottom</code>）。
+<code>pseudo-lang-dir-defined#e.x</code> だけは R4 で足したケースで見えた差（<code>direction</code> が未対応）だったが、Phase 4（2026-10-26）で <code>direction</code> に対応して解消した。</p>
+<h4>R5（CSSOM / CSSOM View・スクロール）</h4>
+<ul>
+<li><code>flex-column-overflow#scroller.scrollWidth</code>: ブラウザ 85 / エンジン 100（スクロールバー表示による clientWidth/scrollWidth の縮小）</li>
+<li><code>flex-column-overflow#scroller.clientWidth</code>: ブラウザ 85 / エンジン 100（スクロールバー表示による clientWidth の縮小）</li>
+<li><code>flex-column-overflow#content.w</code>: ブラウザ 85 / エンジン 100（スクロールバーの内側での子の % 幅縮小）</li>
+<li><code>flex-column-overflow#content.scrollWidth</code>: ブラウザ 85 / エンジン 100（スクロールバーの内側での子の % 幅縮小）</li>
+<li><code>flex-column-overflow#content.clientWidth</code>: ブラウザ 85 / エンジン 100（スクロールバーの内側での子の % 幅縮小）</li>
+<li><code>overflow-size#scroller.scrollWidth</code>: ブラウザ 85 / エンジン 100（スクロールバー表示による clientWidth/scrollWidth の縮小）</li>
+<li><code>overflow-size#scroller.clientWidth</code>: ブラウザ 85 / エンジン 100（スクロールバー表示による clientWidth の縮小）</li>
+<li><code>overflow-size#content.w</code>: ブラウザ 85 / エンジン 100（スクロールバーの内側での子の % 幅縮小）</li>
+<li><code>overflow-size#content.scrollWidth</code>: ブラウザ 85 / エンジン 100（スクロールバーの内側での子の % 幅縮小）</li>
+<li><code>overflow-size#content.clientWidth</code>: ブラウザ 85 / エンジン 100（スクロールバーの内側での子の % 幅縮小）</li>
+</ul>
+<h4>R4（セレクタ・リストマーカー）</h4>
+<ul>
+<li><code>list-basic#list.scrollHeight</code>: ブラウザ 44 / エンジン 40（::marker の配置と行高によるリストの scrollHeight の差）</li>
+<li><code>list-basic#a.scrollHeight</code>: ブラウザ 24 / エンジン 20（::marker の配置と行高による項目の scrollHeight の差）</li>
+<li><code>list-basic#b.scrollHeight</code>: ブラウザ 24 / エンジン 20（::marker の配置と行高による項目の scrollHeight の差）</li>
+<li><code>list-nested#outer.scrollHeight</code>: ブラウザ 44 / エンジン 40（::marker の配置と行高によるリストの scrollHeight の差）</li>
+<li><code>list-nested#a.scrollHeight</code>: ブラウザ 44 / エンジン 40（::marker の配置と行高による項目の scrollHeight の差）</li>
+<li><code>list-nested#inner.scrollHeight</code>: ブラウザ 24 / エンジン 20（::marker の配置と行高によるリストの scrollHeight の差）</li>
+<li><code>list-nested#b.scrollHeight</code>: ブラウザ 24 / エンジン 20（::marker の配置と行高による項目の scrollHeight の差）</li>
+<li><code>list-ordered#a.scrollHeight</code>: ブラウザ 24 / エンジン 20（::marker の配置と行高による項目の scrollHeight の差）</li>
+</ul>
+<h4>R7（テキストと国際化）</h4>
+<ul>
+<li><code>forced-line-breaks#box.scrollHeight</code>: ブラウザ 62 / エンジン 60（強制改行の末尾行送り・ベースラインの 2px の差。原因は、行の高さ 20px より高い書体の内容領域（Noto Sans JP の ascent + descent = 24px）の下端がスクロール範囲に入ること。エンジンは Phase 4 で内容領域を算入するようにしたが、このコーパスの測定は書体を持たない <code>FontResolver.FALLBACK</code> なので 60 のまま。システムの書体では <code>DirectionLayoutTest</code> が固定している）</li>
+</ul>
+<h3>一致しているもの（回帰の番人）</h3>
+<p>次のケースは現状ブラウザと一致しており、台帳に行が無い。崩すとテストが落ちる。</p>
+<ul>
+<li><strong>block</strong>: 縦積みと <code>margin-top</code>（<code>block-stacking</code>）、<code>box-sizing</code>、隣接兄弟と末子の
+マージン相殺（<code>margin-collapse</code> / <code>margin-collapse-bottom</code>）、空の箱を貫通する相殺、
+float（左右・折り返し・<code>clear</code>・BFC による包含と回避・通常フローより上に描かれること）、BFC（<code>display: flow-root</code>・
+<code>overflow: hidden</code>）が子のマージン貫通を止めること、インラインとブロックが混ざったときの
+匿名ブロック、負のマージン、
+<code>margin: auto</code> の水平中央寄せ、<code>min-*</code> / <code>max-*</code>、% height・% 余白・% padding、
+stretch された flex / grid アイテムの中の % height、
+<code>calc()</code>、<code>rem</code>、<code>vw</code> / <code>vh</code>、<code>em</code> の継承（算出値の px を継承する）、<code>font-size</code> の <code>vw</code>、
+<code>inherit</code> / <code>initial</code></li>
+<li><strong>inline</strong>: インラインブロックの横並びと折り返し・ベースライン揃え、<code>text-align</code>、
+長さ指定の <code>line-height</code>、<code>&lt;br&gt;</code> の強制改行、<code>white-space: pre</code>、<code>inline-flex</code> が
+前のインライン内容と同じ行に並ぶこと、インラインブロックのマージン、<code>text-indent</code>、
+<code>vertical-align</code>（top / bottom / middle / 長さ）、行の strut、<code>nowrap</code>、インラインボックスの
+開始端・終了端の装飾と行をまたぐ断片、上下の装飾が行を広げないこと、<code>&lt;br&gt;</code> で区切る shrink-to-fit の幅</li>
+<li><strong>flex</strong>: <code>flex: 1</code> の等分と <code>flex-grow</code> の比、<code>flex-basis</code>（固定・%）、
+<code>justify-content</code>（5 種）、<code>align-items</code> / <code>align-self</code>（<code>baseline</code> を含む）、<code>flex-wrap</code> /
+<code>wrap-reverse</code>、<code>align-content</code>、<code>gap</code>、縦 flex の stretch と <code>justify-content</code>、<code>order</code>、
+<code>*-reverse</code>、<code>*-reverse</code> でも反転しない <code>left</code> / <code>right</code> / <code>start</code> / <code>end</code>、<code>column</code> + <code>wrap</code> の列と幅、auto マージン、縮小と <code>max-width</code> での停止、<code>min-width: auto</code>、スクロールコンテナの
+最小高さ 0、<code>display: contents</code> の子が祖父の flex アイテムになること</li>
+<li><strong>grid</strong>: <code>fr</code>、<code>minmax()</code>、<code>gap</code>、自動配置と暗黙の行・列、<code>span</code>、負の線番号、名前付きの線、
+<code>grid-template-areas</code>、<code>repeat(auto-fill)</code>、<code>grid-auto-flow: column</code> / <code>dense</code>、<code>auto</code> トラック、
+<code>justify-items</code> / <code>align-items</code> / <code>*-self</code>、<code>justify-content</code></li>
+<li><strong>table</strong>: <code>display: table-*</code> の列幅（セルの幅の最大と、表の幅の余りの配分）、行の高さを
+セルの最大に揃えること、<code>table-cell</code> だけの並びに補われる匿名の表と行、<code>table-layout: fixed</code>、
+<code>colspan</code> / <code>rowspan</code>、<code>border-collapse</code></li>
+<li><strong>list</strong>: <code>ul</code> / <code>ol</code> の字下げと <code>li</code> の積み方、入れ子、<code>dl</code> / <code>dt</code> / <code>dd</code>（ua.css の HTML 標準の既定値）</li>
+<li><strong>position / overflow</strong>: 絶対配置の包含ブロックと shrink-to-fit、静的位置、両側の inset による
+寸法と、それが子の % height の基準になること、padding box 基準の %、<code>position: relative</code> が後続を動かさないこと、<code>position: sticky</code>、<code>position: fixed</code>、
+<code>overflow: hidden</code> のクリップ、スクロールコンテナの寸法</li>
+<li><strong>z-order</strong>: 文書順、位置指定要素どうしの <code>z-index</code>、flex アイテムの <code>z-index</code>、
+通常フローのブロックより下に描かれる負の <code>z-index</code>、後続の通常フローのブロックより上に描かれる位置指定要素、
+スタッキングコンテキストが中の <code>z-index</code> を閉じ込めること、コンテキストの中の負の <code>z-index</code> が親の背景より
+上に描かれること、位置指定されていないブロックの <code>z-index</code> が効かないこと、<code>opacity</code> / <code>transform</code> が
+コンテキストを作ること、<code>transform</code> を持つ箱が絶対配置の包含ブロックになること</li>
+<li><strong>computed / modern-css</strong>: 計算値の <code>opacity</code> / <code>transform</code> / <code>color</code>、<code>@layer</code> の順序と <code>!important</code> の反転・
+入れ子と無名の層、CSS ネストとその詳細度、<code>@container</code> の幅の問い合わせと名前付きコンテナ・コンテナ単位、
+<code>:has()</code>、<code>:nth-child(An+B of S)</code>、フォームの状態の擬似クラス、<code>:lang()</code> / <code>:dir()</code> / <code>:defined</code> の照合、
+<code>round()</code> / <code>mod()</code> / 三角関数、<code>lh</code> / <code>rlh</code> / <code>cap</code> / <code>svh</code> などの単位、<code>@property</code> で登録した型付きの
+カスタムプロパティ</li>
+</ul>
+<h2 id="section-6">6. 更新のしかた</h2>
+<ul>
+<li><strong>作り直す</strong>: <code>.\gradlew.bat :core:compileJava</code> の後に <code>python -m pip install -r scripts/docs-site/requirements.txt</code> で生成用ライブラリを入れ、<code>python scripts/gen-coverage.py</code>。分母（mdn/data の <code>css/*.json</code>・WHATWG HTML の
+索引と <code>input</code> の節）は <code>build/coverage-data</code> に置き、無ければ取る。取り直すときは <code>--refresh</code>。</li>
+<li><strong>分類を直す</strong>: 部品・描画の単位と式・相互作用の種類・機械で判定できない状態は <code>scripts/coverage/classify.py</code> に書く。登録済みのロングハンド・
+標準のセレクタ・関数・要素のどれかが分類に無いと、生成は止まる（足し忘れを見つけるため）。<code>classify.UNREAD</code>（読み手が無い）に挙げた
+プロパティを読むコードが現れたときも止まる。</li>
+<li><strong>プロパティを足したら</strong>: 宣言の表（<code>core/src/cssgen</code> の <code>PropertySpecs</code>。登録表・定数・スタイル群・公開 API はビルドが生成する）へ足し、<code>classify.PROPS</code> に種類・部品を書いて作り直す。種類は「主に効く道」で決める。
+迷ったら、値が変わったときに測り直す範囲（自分だけ・兄弟・包含ブロック・全体）で決める。</li>
+<li><strong>新しい種類の相互作用・新しい部品</strong>（§2 の C の段・新部品）を足したら、<code>classify.KINDS</code>・<code>classify.PRIMES</code> に行を足す。記憶の鍵
+（計画書 §2.3）を増やすことと同じなので、計画書の段として扱う。</li>
+<li><strong>描画の式を足す・直す</strong>: 機能の画素の式は <code>PaintCostFormulaTest</code>（<code>core/src/test/java/io/github/bulixengine/core/paint/software/</code>）に
+式のメソッドと確かめる組を書き、<code>.\gradlew.bat :core:test --tests '*PaintCostFormulaTest'</code> で実測と画素 1 つまで一致させてから、
+<code>classify.DRAW_FORMULAS</code> に行を足す（式の欄はテストのメソッド名。無いと生成が止まる）。式を探すときは描画器の集計 <code>PaintTally</code>
+（<code>new PaintTally().attach(backend)</code> で描画器の診断の口に付ける）で寸法と値を変えて測り、結果の表は <code>build/paint-cost/</code> に出る。描画の命令や近道を変えて式が外れたら、
+式と §2.3 を直す（式が外れたこと自体が、費用の形が変わった知らせ）。</li>
+<li><strong>部品の分け方を確かめる</strong>: 部品を足す・割るときは、先に <code>DeclarationRewriteTest</code> に組（A: 調べる機能、B: 他の部品だけで書いた文書、
+寸法や値を変えた族）を足して確かめてから <code>classify.PRIMES</code>・<code>classify.COMPOSITE_SYMBOLS</code> を直す。§2.7 の表はテストの組を読んで作る。
+B はレイアウトの結果を見ずに書く（見て書いた値は 1 枚を真似るだけで、割れることを示さない）。結果は <code>build/declaration-rewrite/</code> に出る。</li>
+<li><strong>判定の限界</strong>: 「効く」は読むコードの有無で、値ごとの正しさは見ていない。正しさは WPT（常時回すスモークの組 <code>WptSmokeTest</code> と段の全件 <code>:core:wptTiers</code>）と §5 で見る。
+名前を組み立てて読むもの（論理プロパティ・小文字にして読む関数）は検索で当たらないので、<code>classify.py</code> に規則か上書きとして書く。</li>
+</ul>
+</article>
+</main>
+<footer><a href="#top">↑ 先頭に戻る</a></footer>
+</body>
+</html>

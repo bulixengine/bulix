@@ -1,0 +1,48 @@
+:root { --accent: #006c60; --wash: #eaf6f2 }
+
+* { box-sizing: border-box }
+body { margin: auto; max-width: 1360px; padding: 0 4vw; color: #203640; font: 16px/1.85 system-ui, "Yu Gothic UI", sans-serif; overflow-wrap: anywhere }
+header, footer { padding: 18px 0; color: #586e76; font-size: 14px; border-block-end: 1px solid #dce7e5 }
+header strong { font-size: 20px; color: var(--accent) }
+main { display: grid; grid-template-columns: minmax(190px, 22%) minmax(0, 1fr); gap: 5%; margin: 36px auto }
+nav { position: sticky; align-self: start; top: 16px; max-height: 90vh; overflow: auto }
+nav a { display: block; font-size: 14px; text-decoration: none; padding: 7px 10px; line-height: 1.6 }
+nav a:hover, tr:hover { background: var(--wash) }
+summary { padding: 8px 10px; cursor: pointer; font-weight: 700 }
+a { color: var(--accent); text-underline-offset: 4px }
+h1,h2,h3,h4 { line-height: 1.45; text-wrap: pretty; scroll-margin-top: 16px }
+h1 { margin: 0; font-size: clamp(26px, 3vw, 40px); letter-spacing: -.03em }
+h2 { margin-top: 2em; padding-top: .8em; border-top: 1px solid #dce7e5; font-size: 24px }
+h3 { margin-top: 1.8em }
+.intro { color: #48616c; font-size: 18px }
+blockquote { margin: 1.5em 0; padding: 1px 18px; background: var(--wash); border-left: 3px solid var(--accent) }
+hr { border: 0; border-top: 1px solid #dce7e5 }
+ul, ol { padding-left: 24px }
+code, pre { font: 14px/1.65 Consolas, monospace }
+code { color: var(--accent); background: var(--wash); padding: 2px 4px; border-radius: 4px }
+pre { overflow: auto; background: #132f3a; color: #f6faf9; border-radius: 10px; padding: 18px }
+pre code { color: inherit; background: none; padding: 0 }
+.table { overflow: auto; max-height: 76vh; margin: 1.3em 0; border: 1px solid #dce7e5; border-radius: 8px }
+table { border-collapse: separate; border-spacing: 0; width: 100%; text-align: left; font-size: 14px; line-height: 1.7 }
+th,td { min-width: 96px; padding: 10px; vertical-align: top; border-bottom: 1px solid #dce7e5 }
+th { position: sticky; top: 0; background: var(--wash); white-space: nowrap }
+th:first-child,td:first-child { min-width: 132px }
+@media(max-width: 800px) {
+  main { display: block; margin: 18px auto }
+  nav { position: static; max-height: 36vh; margin-bottom: 20px; background: var(--wash); border-radius: 10px }
+  h2 { font-size: 21px }
+}
+@media print {
+  nav, footer { display: none }
+  main { display: block }
+  .table, pre { max-height: none; overflow: visible; white-space: pre-wrap }
+  th,td { min-width: 0; white-space: normal }
+}
+
+.flow { padding: 0; list-style-position: inside }
+.flow li { border-left: 3px solid var(--accent); padding: 12px 16px; margin: 6px 0; background: var(--wash) }
+.flow li::marker { font-weight: bold; color: var(--accent) }
+
+.filter { display: flex; align-items: center; gap: 14px; margin: 20px 0 8px }
+.filter input { min-width: 0; width: min(350px, 72%); font: inherit; font-size: 15px; border: 1px solid #a5bcb8; border-radius: 7px; padding: 8px 12px }
+.filter output { color: #496461; white-space: nowrap; font: 14px/1.5 monospace }
