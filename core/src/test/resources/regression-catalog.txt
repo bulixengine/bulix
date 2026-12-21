@@ -76,7 +76,7 @@ K4, §6-185 | SceneEmitterIncrementalTest#adapterOutputMatchesAFreshScene | 親�
 be95cfe, A6b | IncrementalVsFullTest#canvasBackgroundFollowsBodyHoverStyleInTheSameFrame, IncrementalVsFullTest#damageRepaintMatchesFullRepaintEveryStep | キャンバスへ渡る body の背景が 1 フレーム古い色のまま・遷移中の項目を止まっていると記録して差分描画に途中の色が残った
 61644d2 | RealDocumentFramesTest#framesMatchGolden, V3ViewTest#interactionsMatchAFreshV3Render | 窓で省いた親の下に残る動く子の座標が崩れた（M2c-3: 旧経路の物差しを消し、同じ種類を新経路で守るテストへ付け替えた）
 159eec5 | V3ViewTest#ancestorHoverRestylesDescendantsThroughTheLedger | 前に箱が現れると部品の id がずれてアニメーションが別の項目へ移った（M2c-3: 旧経路の物差しを消し、同じ種類を新経路で守るテストへ付け替えた）
-3766e66 | AnimationTestSiteParityTest#testRunnerGradientClipFollowsRunner | ランナーのグラデーション層のクリップが動きに付いて行かなかった
+3766e66 | InteractionPipelineTest#testRunnerGradientClipFollowsRunner | ランナーのグラデーション層のクリップが動きに付いて行かなかった
 e626eb7 | CpuFallbackOfRareShapesTest#cpuFallbackShapeKeepsTheDrawingOrderBetweenGpuShapes | CPU へ回した稀な図形が GPU の図形との描画順を崩した
 §6-103, T2b | BoxBlurEdgeTest#largeBlurBackdropAtTheScreenEdgeHasNoHalo, BoxBlurEdgeTest#smallBlurBackdropAtTheScreenEdgeHasNoHalo | CPU の大きなぼかし（ボックス 3 回）だけが画面の端を透明として扱い、端が薄くなった
 
