@@ -101,6 +101,9 @@ tasks.named('test', Test) {
     ['core', 'core-gl', 'core-lwjgl', 'core-vulkan', 'core-desktop'].each { m ->
         inputs.dir(rootProject.file("${m}/src/main")).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("jpmsSources-${m}")
     }
+    def engineVersion = project.version.toString()
+    inputs.property('jpmsVersion', engineVersion)
+    systemProperty 'bulix.jpms.version', engineVersion
     doFirst {
         systemProperty 'bulix.jpms.modulePath', (libraries.files.findAll { it.name.endsWith('.jar') } + [ownJar.get().asFile])
                 .collect { it.absolutePath }.join(File.pathSeparator)

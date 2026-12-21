@@ -36,7 +36,7 @@ try (var engine = BulixEngine.builder().build();
 | `ui` | Signals、部品、生成した型付き CSS | `web` のみ。安定 |
 | `host` | `BulixEngine`・`View`、入力、フレーム、出力、寿命、資源予算 | `web`・`extension`・必要な装置の契約。安定 |
 | `extension` | 要素・振る舞い・描画内容・資源の提供。旧 `api.spi.ElementProvider` の後継 | `web` と自身の値型。安定 |
-| `platform` | 装置、窓、転送、書体・動画の復号。旧 `VideoDecoder` 等 | 低水準の値型と実装者向けの契約。版は `bulix-core` と同じで、公式の装置は同じ版とだけ組む。外の実装者には小版で既定の実装を持つメソッドだけを足す（[7H-3](#m6f-7h-3)） |
+| `platform` | 装置、窓、転送、書体・動画の復号。旧 `VideoDecoder` 等 | 低水準の値型と実装者向けの契約。版は `bulix-core` と同じで、公式の装置は同じ版とだけ組む（5 成果物の記述子が版を持ち、利用者が実行時に照合できる。[7H-7B](#m6f-7h-7)）。外の実装者には小版で既定の実装を持つメソッドだけを足す（[7H-3](#m6f-7h-3)） |
 | `inspect` | スタイル、断片、シーン、計測の読み取り | `web`・`host`。試験中 |
 | `testing` | 入力台本・差分・再生（M6f-4B で `api.testing` から移した） | 上記の公開面のみ。試験中（基準と報告の書式を初回の公開では固めない。[7H-3](#m6f-7h-3)） |
 | `internal` | `core.*`・`common.*` の実装と公開契約への変換 | 外部公開しない。互換性保証外 |
@@ -225,7 +225,7 @@ try (var engine = BulixEngine.builder().build();
 | 専用サーバーと LWJGL | 内包した `bulix-lwjgl` が `requires org.lwjgl.glfw` などを持つため、LWJGL の無い専用サーバーで NeoForge が層を組めず `FindException` で止まった（開発起動・配布 JAR とも。クラスを展開していた間は表に出なかった）。NeoForge 1.21.1 の jarJar は側ごとに分けられないので、`bulix-lwjgl` の LWJGL 3 つを `requires static` にし、`LwjglGlBackendProvider#available`・`GlfwWindowSystem#available` は LWJGL が読めないと「使えない」と答える。クラスパスと Minecraft のクライアントは変わらない。モジュールパスの利用者は LWJGL を解決する（`requires org.lwjgl.glfw` などか `--add-modules`。README に記載）。`JpmsDescriptorTest#theLwjglModuleResolvesWhereNoLwjglExists`・`#staticRequiresAreOnlyTheListedOnes`（許可リスト）・`#theEngineDrawsOnTheModulePathAndBindsTheDeviceServices`（解決しなければ GLFW は使えず、`--add-modules` で使える） |
 | 単独のビルド | `mod/` に `settings.gradle`・Gradle の wrapper・Gradle の設定を置き、ルートの `settings.gradle` から外した。`evaluationDependsOn`・`project(':core')`・`sourceSets`・出力とサービス定義の取得・`rootProject.file` を消し、`bulix-{core,gl,lwjgl}` を `bulix_version` で引く。置き場所は既定がローカル Maven（ルートの `publishForMod`）、`-Pbulix.repo=<ディレクトリか URL>` で差し替え、どちらも `exclusiveContent` でエンジンの群だけを受け持つ。`ModHealthRatchetTest#theBuildResolvesTheEngineOnlyByVersion`（つなぐ書き方の番人と自己試験）、`ModIsolationTest#theEngineBuildDoesNotIncludeTheMod` |
 | 試験と文書の道 | MOD の試験の作業ディレクトリを `mod/` にし、道を `src/...`・`docs/...` に直した（行数の台帳の鍵も）。MOD の文書からエンジンの文書へのリンクは URL にし、`ModDocLinks` は MOD のディレクトリの外への相対リンクを落とす。ライセンスは `mod/LICENSE`（MIT）と新しい `mod/NOTICE`（内包物と不同梱の依存）、MDK の雛形の許諾 `mod/TEMPLATE_LICENSE.txt` |
-| jarJar | 3 成果物を `jarJar` で内包する（範囲 `[bulix_version, 次の長版)`、推移しないのでゲームが持つ LWJGL・Gson・SLF4J は入らない）。`ModJarPackagingTest`（`ModJarInspector`）が完成した JAR を検査する: 内包の一覧と実物の過不足・版・範囲、入力 JAR とのバイト一致（SHA-256）、各 JAR の明示のモジュール名と `provides`・`META-INF/services` の一致、根にエンジン・記述子・エンジンのサービス登録・LWJGL・Gson・SLF4J・JNA・開発用の見本が無いこと、MOD の LICENSE と NOTICE。実物に欠陥を 1 つずつ入れた写し（12 通り）がそれぞれ落ちることも試す |
+| jarJar | 3 成果物を `jarJar` で内包する（範囲 `[bulix_version, 次の長版)`。プレリリースは `[bulix_version]`。[7H-7B](#m6f-7h-7)、推移しないのでゲームが持つ LWJGL・Gson・SLF4J は入らない）。`ModJarPackagingTest`（`ModJarInspector`）が完成した JAR を検査する: 内包の一覧と実物の過不足・版・範囲、入力 JAR とのバイト一致（SHA-256）、各 JAR の明示のモジュール名と `provides`・`META-INF/services` の一致、根にエンジン・記述子・エンジンのサービス登録・LWJGL・Gson・SLF4J・JNA・開発用の見本が無いこと、MOD の LICENSE と NOTICE。実物に欠陥を 1 つずつ入れた写し（12 通り）がそれぞれ落ちることも試す |
 | 起動 | 開発の起動（`runClient`・`runServer`・`runGameTestServer`）は 3 JAR を run ごとの `additionalRuntimeClasspath`（推移なし）で起動の層に載せる。配布 JAR は `runPackagedGameTestServer`・`runPackagedClient`（`loadedMods` を空にし、JAR を `build/packagedRun/*/mods/` に置く）で読む。GameTest の `PackagingProbe` が、エンジンが MOD と別の名前付きモジュールに載ること・試験用サイトの有無が devTest のクラスの有無と一致すること（配布 JAR に入らない）を見て、読み込み元をログに残す |
 | 外での検査 | `scripts/mod-standalone.sh` がエンジンの 3 成果物を空の置き場所へ写し、`mod/` をチェックアウトの外へ写して、MOD 自身の wrapper で `build`（試験込み）・`runGameTestServer`・`runPackagedGameTestServer` を回す。GitHub の `build`・`full-tests` と `scripts/ci-linux.sh` は `:mod:*` の代わりにこれを使う |
 | 残したこと | コンテナとゴーストアイテムの見本（レシピビューアの連携を含む）と IME の手順は [7H-7](#m6f-7h-7) で作った。正式な切り出しと MOD 側の独立 CI は [M6a-5](ENGINE_REARCHITECTURE_PLAN.md#m6a-5) |
@@ -299,6 +299,17 @@ try (var engine = BulixEngine.builder().build();
 | 遠くの GIF（エンジン） | 取得をホストに任せた面では遠くの GIF が復号の口へ動画として渡るので、公式の OS のデコーダが先頭で GIF を見分けて純 Java の `GifFeed` で流す（MOD では「再生できない」の画だった。`VideoDecoder` の Javadoc の矛盾も直した）。macOS は口が「再生できない」と答えるので残る。`OsVideoSourceGifTest`。rc.3 |
 | 窓へ送る入力の限り | `PostMessage` では Shift の状態とホイールが画面に届かない（素のインベントリとクリエイティブの一覧も同じ）。Shift＋クリックとホイールは人の手で確かめ、画面のホイールの経路は `PageWheelScrollTest` で見る |
 | 残したこと | 人の手の操作: IME の実変換、音（位置・2D・画面外から戻った時の音ずれ）、YouTube（yt-dlp の同意）、Shift＋クリック、ホイール、ツールチップ、`onWebDrop`、7E（サーバーの画面の再同期・テンプレート・データパックの頁）、7G-2 Canvas、同じ URL の 2 画面、7G-4（再オープン・資源パックの読み直し）。macOS の GIF。手順は `mod/docs/TEST_SPEC_*.html` |
+
+**7H-7B 連携の検査（2026-12-22・済み）**　動画・終了・同梱版を、修正前に落ちる試験を先に書いてから直した（回帰カタログに 4 行）。エンジンの変更（記述子の版）を含むので、候補は 7H-7C で `2.0.0-rc.4` として出し直す。
+
+| 項目 | 決めたことと試験 |
+| --- | --- |
+| 動画の見本 | 3 本（`h264_aac.mp4`・`vp9_opus.webm`・`vp8_vorbis.webm`。`scripts/spike/make-demux-fixtures.sh` の自作の試験信号、160×90・2 秒）を MOD の資源 `assets/enderframelib/media/` へ移し、`media_test.html` と確認用の `video.html` は `enderframelib:media/…` を指す。外部の取得の可否は 1 枚の札（版を固定した URL）だけで見る。MOD の動画の口は `名前空間:パス` を外部の許可なしに `<ゲーム>/enderframelib/media-cache/` へ取り出して OS のデコーダで開き（内容の SHA-256 の名前で使い回す。上限は動画の取得の上限）、頁からの `file:` は開かない。`OsVideoDecoderTest`（7 件。修正前に 5 件が落ちる）。配布 JAR の頁は資源か 40 桁のコミットに固定した URL だけを指す（`MediaReferences`。`ModJarPackagingTest#aMissingVideoSampleOrABranchUrlIsCaught`）。確認用パックの参照は MOD がチェックアウトの外を読めないので、M6a-5B でパックを MOD へ移すまで試験しない |
+| エンジンの終了 | `ClientViews.shutdown()` は閉じる相手を錠の中で決め、錠の外で閉じる（錠を持ったまま `engine.close()` で論理の仕事の終わりを待ち、その仕事が `live()`・`create()` で錠を待つと止まった）。閉じている間の `create()` は新しいエンジンで作る。割り込まれた終了は投げ、次の呼び出しが続きを閉じる。ゲームの終了（`GameShuttingDownEvent`。GL の文脈が有効な描画スレッド）で全てのセッションとエンジンを閉じる（以前は誰も閉じなかった）。`ClientViewsShutdownTest`（4 件。修正前に 2 件が落ちる） |
+| ワールドを離れる | `LoggingOut` の `ClientWorld.leave()` がワールドのセッション（ビュー・動画・音の出口・GPU の資源）を閉じ、チャンネルの値・追跡と照準の値・追跡の板・鍵の表・ホログラム・画面とスピーカーの結びを捨てる。クライアントの API（`open`・`hud`）が開いたセッションは持ち主が閉じるまで残し、時計も止めない（以前は時計だけ止めた）。`ClientWorldLeaveTest`（4 件。修正前に 2 件が落ちる。同じ ID で入り直すと前のワールドの文書を使い回していた） |
+| 同梱版 | NeoForge の jarJar（`JarSelector`）は成果物ごとに範囲の重なりに入る版を選ぶ（最も高い版ではない）。別の MOD が新しい core だけを内包すると core だけ新しい版になり、「公式の装置は core と同じ版とだけ組む」（[M6f-1](#m6f-1)）が破れる。プレリリースは範囲を `[版]` に固め（違う版を持つ MOD とは NeoForge が理由を出して止める）、正式の版は `[版, 次の長版)` のまま、エンジンの 5 成果物の記述子に版を入れ（`options.javaModuleVersion`。`JpmsDescriptorTest#eachArtifactRecordsTheEngineVersion`）、MOD を作る最初に `EngineVersions.check()` が 3 成果物の版を照合して止める。`BundledEngineSelectionTest` が実物の選び手で、単独・同じ版 3 本・新しい core だけ・新しい版 3 本を比べる（rc.3 では新しい版を黙って選び 2 件が落ちた）。`ModJarInspector` は範囲を版の種類ごとに照合する |
+| 第三者の MOD | 公開する POM は 3 成果物をコンパイルの範囲で名指す。POM が名指す JAR と配布 JAR だけで、`ClientSession#document()` から `Document` を使うコードがコンパイルできる。配布 JAR だけでは `io.github.bulixengine.web` が見えない（根に展開しない）。`ThirdPartyModCompileTest` |
+| 残る制約 | 正式の版で、一部の成果物だけ新しい版を内包した MOD と組むと起動時に止まる（自動では揃わない。利用者には 3 成果物を同じ版で内包するよう求める）。rc.3 までの JAR は版を持たないので照合しない。ログアウトと終了の解放、別のワールドへの入り直しの実機の確認は 7H-7D |
 
 <a id="m6f-7h-8"></a>
 

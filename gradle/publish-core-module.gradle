@@ -23,7 +23,11 @@ tasks.withType(Jar).configureEach {
 
 // 明示のモジュールの公開先を限った exports（例 bulix-gl → bulix-lwjgl・bulix-desktop）は、相手のモジュールがコンパイル時に無いので
 // javac が「モジュールが見つかりません」と警告する。意図した形なので、その警告だけを止める
-tasks.named('compileJava', JavaCompile) { options.compilerArgs << '-Xlint:-module' }
+tasks.named('compileJava', JavaCompile) {
+    options.compilerArgs << '-Xlint:-module'
+    // 記述子はエンジンの版を持つ（M6f-7H-7B。公式の装置は core と同じ版とだけ組む。利用者が実行時に照合する。JpmsDescriptorTest）
+    options.javaModuleVersion = provider { project.version.toString() }
+}
 
 publishing {
     publications {
