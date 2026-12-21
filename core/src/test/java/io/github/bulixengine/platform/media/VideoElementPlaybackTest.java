@@ -463,4 +463,38 @@ class VideoElementPlaybackTest {
             assertEquals(List.of(at), dec.opened());
         }
     }
+
+    /**
+     * エンジンが定めない形の {@code src}（ホストの資源の名前。例 {@code mymod:media/clip.mp4}）は、そのままホストの復号の口へ渡す。以前は
+     * {@code http(s)} とローカルの線引きの中のファイルだけを渡し、名前は口へ届く前に捨てていたので、MOD の同梱の動画が全て黒いままだった
+     * （7H-7D の V-1〜V-4。MOD の口は名前を開けるが、頁から一度も呼ばれなかった）。
+     */
+    @Test
+    void aHostNamedSourceReachesTheHostDecoder() {
+        Decoder dec = new Decoder();
+        long[] t = {0};
+        try (BulixEngine engine = BulixEngine.builder().videoDecoder(dec).build();
+             View v = view(engine, one("a", "mymod:media/clip.mp4"), new CopyOnWriteArrayList<>())) {
+            until(v, t, () -> pixel(v, 20, 20) == RED, "名前の動画の映像");
+            assertEquals(List.of("mymod:media/clip.mp4"), dec.opened(), "名前をそのまま渡す");
+        }
+    }
+
+    /** エンジンが自分で扱う形（{@code data:}・線引きの無い {@code file:}・{@code javascript:}）は、復号の口へ渡さない。 */
+    @Test
+    void formsTheEngineOwnsDoNotReachTheDecoder() {
+        Decoder dec = new Decoder();
+        long[] t = {0};
+        String html = "<html><body style='margin:0'>"
+                + "<video src='data:video/mp4;base64,AAAA' style='display:block;width:10px;height:10px'></video>"
+                + "<video src='file:///C:/secret.mp4' style='display:block;width:10px;height:10px'></video>"
+                + "<video src='javascript:alert(1)' style='display:block;width:10px;height:10px'></video>"
+                + "<video src='" + SRC + "' style='display:block;width:10px;height:10px'></video></body></html>";
+        try (BulixEngine engine = BulixEngine.builder().videoDecoder(dec).build();
+             View v = view(engine, html, new CopyOnWriteArrayList<>())) {
+            until(v, t, () -> !dec.opened().isEmpty(), "http の動画");
+            frames(v, t, 5);
+            assertEquals(List.of(SRC), dec.opened());
+        }
+    }
 }

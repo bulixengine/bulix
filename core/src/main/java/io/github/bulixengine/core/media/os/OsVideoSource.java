@@ -61,6 +61,8 @@ public final class OsVideoSource implements VideoSource {
      */
     @Override
     public VideoFeed open(String src) throws IOException {
+        // 読むのは http(s) とローカルのファイルだけ（ホストの資源の名前などは取得へ回さない。ホストが自分の口で開く）
+        if (!isFile(src) && !io.github.bulixengine.core.net.MediaUrls.isSupportedExternalVideoUrl(src)) return null;
         Demuxer demux;
         ByteSource input = isFile(src) ? new FileByteSource(Path.of(URI.create(src)))
                 : new HttpByteSource(src, http, maxBytes.getAsLong());

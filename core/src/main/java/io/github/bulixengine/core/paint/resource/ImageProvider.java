@@ -220,10 +220,19 @@ public interface ImageProvider {
         /**
          * 今の文書（確定したシーンの動画の命令。{@code SceneMedia#videos}）が使う再生の鍵 {@code keys}（{@code SceneVideo#key}: 要素の再生の
          * 状態か、GIF の画像は中身の指定）に無い動画・GIF の再生を閉じて忘れる（M6a-6・M6f-7H-2。文書の差し替え・要素の削除・{@code src} の
-         * 変更で復号器と音の出口を放す。同じ URL でも別の要素・別の文書の再生は鍵が違うので閉じる）。描画のスレッドで呼ぶ。
+         * 変更で復号器と音の出口を放す。同じ URL でも別の要素・別の文書の再生は鍵が違うので閉じる）。{@code mutedKeys} は {@code muted} の
+         * 要素の鍵（画面の外の要素の値。描かれる要素は描く拍にも知らせる）。描画のスレッドで呼ぶ。
          */
-        public void retainMedia(java.util.Set<?> keys) {
-            delegate.retainMedia(keys);
+        public void retainMedia(java.util.Set<?> keys, java.util.Set<?> mutedKeys) {
+            delegate.retainMedia(keys, mutedKeys);
+        }
+
+        /**
+         * 開いている再生の音を流す（ビューの描く拍ごとに、動画の箱が見えているかに依らず。頁を開いている間は画面の外の動画も鳴り、ページの
+         * 一時停止・位置の移動も届く。Chrome と同じ。7H-7D）。費用は開いている再生の数。描画のスレッドで、その拍の描画の前に呼ぶ。
+         */
+        public void pumpMedia() {
+            delegate.pumpMedia();
         }
 
         /**
@@ -340,7 +349,8 @@ public interface ImageProvider {
             return !videos.isEmpty() || !gifs.isEmpty();
         }
 
-        void retainMedia(java.util.Set<?> keys) {
+        void retainMedia(java.util.Set<?> keys, java.util.Set<?> mutedKeys) {
+            for (Map.Entry<Object, VideoAudio> e : sounds.entrySet()) e.getValue().mute(mutedKeys.contains(e.getKey()));
             videos.entrySet().removeIf(e -> {
                 if (keys.contains(e.getKey())) return false;
                 e.getValue().close();
@@ -349,6 +359,22 @@ public interface ImageProvider {
                 return true;
             });
             gifs.keySet().removeIf(src -> !keys.contains(src));
+        }
+
+        void pumpMedia() {
+            if (videos.isEmpty()) return;
+            long now = clock.getAsLong();
+            for (Map.Entry<Object, VideoPlayer> e : videos.entrySet()) {
+                VideoPlayer v = e.getValue();
+                if (v.isFailed() || v.isClosed() || v.isUnsupported()) continue;
+                VideoAudio a = sounds.get(e.getKey());
+                if (a == null) {
+                    v.drainAudio(); // 出口の無い面
+                    continue;
+                }
+                boolean moved = e.getKey() instanceof io.github.bulixengine.core.media.MediaPlayback p && p.sync(v);
+                a.pump(v, moved, now);
+            }
         }
 
         void closeVideos() {
@@ -360,15 +386,16 @@ public interface ImageProvider {
 
         /**
          * 動画（{@link Web} だけ）。復号の口へ渡すのは {@code http(s)} と、ホストがローカルのディレクトリを渡したときのその下の実在のファイル
-         * （{@code file:} の URI。{@link LocalFiles} の線引き）だけ。音の出口（{@link Web#audio}）があれば音を流し、無ければ読み捨てる。
+         * （{@code file:} の URI。{@link LocalFiles} の線引き）と、エンジンが定めない形のホストの資源の名前（{@link MediaUrls#isHostName}。
+         * そのまま渡し、開くかはホストが決める。7H-7D）だけ。音の出口（{@link Web#audio}）があれば音を流し、無ければ読み捨てる。
          * 口が再生できない環境なら「再生できない」の画を描く（M6e）。再生は要素の再生の状態ごとに 1 本（同じ URL の要素も別々に開く）で、
          * ページの操作をそこから写す。要素の再生を持たない項目（GIF の画像）は中身の指定ごとに 1 本を分け合う（M6f-7H-2）。
          */
         private Image video(io.github.bulixengine.core.paint.model.PaintItem item, int boxW, int boxH) {
             String src = item.text();
             if (!playsVideo) return null;
-            boolean external = MediaUrls.isSupportedExternalVideoUrl(src);
-            if (!external && (localRoot == null || ResourceUrls.isHttp(src) || DataUri.is(src))) return null;
+            boolean external = MediaUrls.isSupportedExternalVideoUrl(src), named = !external && MediaUrls.isHostName(src);
+            if (!external && !named && (localRoot == null || ResourceUrls.isHttp(src) || DataUri.is(src))) return null;
             VideoSource decoder = videoSource;
             if (!decoder.supported()) return unsupportedVideo.at(boxW, boxH);
             java.util.function.Supplier<? extends AudioOutput> sinks = audio;
@@ -378,7 +405,7 @@ public interface ImageProvider {
             if (v == null) {
                 if (videos.size() >= MAX_PLAYERS) return unsupportedVideo.at(boxW, boxH);
                 java.util.concurrent.Executor ex = videoExecutor;
-                String target = external ? src : localVideo(src);
+                String target = external || named ? src : localVideo(src);
                 // 読めないローカルのパスは開かない再生（失敗）として覚え、拍ごとにファイルを引き直さない
                 v = new VideoPlayer(target == null ? null : decoder, target == null ? src : target, sinks == null, ex == null ? VIDEO_IO : ex);
                 videos.put(key, v);
@@ -394,7 +421,8 @@ public interface ImageProvider {
                     if (sized.add(v)) videoSizes.incrementAndGet(); // 遠くの GIF の <img> が固有の大きさを引き直す
                 }
             }
-            if (sinks != null) sounds.computeIfAbsent(key, k -> new VideoAudio(sinks)).pump(v, moved, muted(item), clock.getAsLong());
+            // 音は描く拍ごとに見えているかに依らず流す（pumpMedia）。ここでは要素の muted と位置の移動を知らせるだけ
+            if (sinks != null) sounds.computeIfAbsent(key, k -> new VideoAudio(sinks)).note(moved, muted(item));
             return frame == null ? null : new Image(frame, v.width(), v.height());
         }
 
