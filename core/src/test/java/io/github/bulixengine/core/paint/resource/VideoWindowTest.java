@@ -210,7 +210,7 @@ class VideoWindowTest {
     }
 
     /** 書かれた音と呼ばれた操作を覚える出口。 */
-    static final class RecordingSink implements io.github.bulixengine.core.media.AudioSink {
+    static final class RecordingSink implements io.github.bulixengine.platform.media.AudioOutput {
         final List<String> calls = new ArrayList<>();
         final boolean opens;
         int bytes;

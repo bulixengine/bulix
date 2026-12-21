@@ -665,7 +665,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 | --- | --- | --- |
 | **7G-1** 画像・SVG | HTTP・流体・効果・資源パックの画像と固有サイズの解決をビューの資源・拡張の登録へ移す。`EnderFrameClientInit` の SVG と固有サイズの `EngineContext.global().updateHost` を撤去。`WebViewport` の寸法・DPR は `LayoutMetrics` に依存せず `View` に渡す | 同じ名前を別々の資源に解決する 2 ビューを開く。画像の到着で該当するビューの採寸と描画が更新され、失敗・再読込・終了後の遅い応答が別の文書に届かない |
 | **7G-2** Canvas・書体 | 標準の `<canvas>` と 2D の描く文脈（`HTMLCanvasElement#getContext("2d")`）をエンジンが持ち、MOD はその公開の口で描く（下の「7G-2 で決めた形」。当初の「MOD が状態を持ち描き手へ渡す」案から替えた）。`CanvasSurface`・`CanvasContent`・`McFontResolver` 経由の内部書体依存を解消。書体の事前読み込みと未使用資源の解放はエンジン側で扱う | 文字の採寸と描画、DPR 変更、差分更新、同じ内容の再描画、画面を閉じた後の資源解放を確認 |
-| **7G-3** 動画 | 再生操作と復号の責務を分ける。装置の復号は `platform.media`、ゲーム内の音源位置・再生対象は MOD が扱う。`HostedViews.media` と `MinecraftMediaBridge` の `PaintItem`・`VideoContent` 依存を解消 | 再生・停止・シーク・ミュート・非対応時の表示を確認。別ビューの操作が混ざらず、文書交換・終了時に復号を止め、最後のフレームと音声資源を解放 |
+| **7G-3** 動画 | 再生操作と復号の責務を分ける。装置の復号は `platform.media`、ゲーム内の音源位置・再生対象は MOD が扱う（下の「7G-3 で決めた形」: 再生はエンジンの標準の `<video>`、MOD は復号の口と音の出口だけを渡す）。`HostedViews.media` と `MinecraftMediaBridge` の `PaintItem`・`VideoContent` 依存を解消 | 再生・停止・シーク・ミュート・非対応時の表示を確認。別ビューの操作が混ざらず、文書交換・終了時に復号を止め、最後のフレームと音声資源を解放 |
 | **7G-4** 通信・時計・文書の寿命 | MOD の通信規則と時刻の供給を内部の `core.net`・`Clock` から分離。残る画像の登録、最初のスクリプトの前の文書接続、終了通知を公開契約で扱い、`HostedViews` と旧フックを削除 | 通信先の制限、転送先の再判定、上限、キャンセルを維持。制御した時刻で再現でき、再読込ごとの接続順、終了通知の重複 0、解放後の通知 0 を確認 |
 
 **完了条件**　MOD 本番の全分類で内部参照 0。`mod-internal-imports.txt` の許可行を空にし、`ModHealthRatchetTest` は残す。クラスファイルの依存とソース中の完全修飾名も検査する。ゲーム内では画像・キャンバス・動画のある画面を開き直し、表示・操作・終了を確かめる。
@@ -699,6 +699,21 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 - **直した穴**　①ホスト無しの `<canvas>` は何も描かず、公開の Web API も無かった。②MOD の描画の橋は毎フレーム描きかけの画素を同じ器のまま渡しえた（今は箱の組み立てが確定した写しを作る）。回帰カタログに 1 行。
 - **試験**　core: `CanvasContractTest`（8。公開 API だけ）、`CanvasSnapshotTest`。MOD: `Canvas2DContextTest`（5）。台帳へ書かない変異・写しを使い回さない変異で落ちる。全件の結果は下の記録と本編 §4 に残す。
 - **ゲームの中**　未実行（画面の上の補助関数の描画・文書の切り替えで消えること・画面を閉じた後の解放）。[7H](#m6f-7h) の候補で確認する。
+
+**7G-3 で決めた形**
+
+| 面 | 決めた形 |
+| --- | --- |
+| 持ち主 | `<video>` の再生（開く・フレーム・ページの操作・`loop`・`muted`・文書の交換と終了での停止）はエンジンの標準の要素が要素ごとに持つ（7G-2 の `<canvas>` と同じ考え）。ホストは復号の口（`BulixEngine.Builder#videoDecoder`）と音の出口（`View.Builder#audio`）だけを渡す。MOD が URL ごとに 1 本の再生を世界の全ての画面で共有していた形（`WebVideos`）はやめ、同じ URL の画面でも要素ごとに再生する（Web と同じ。同期は保証しない） |
+| 公開の型 | `platform.media.AudioOutput`（`open`・`available`・`write`・`pause`・`flush`・`close`。内部の `core.media.AudioSink` を置き換えた）。`View.Builder#videos(boolean)`（HTTP の画像は引かずに動画だけを再生する面。`webImages(true)` は動画も含む）・`#audio(Supplier<? extends AudioOutput>)`（音を持つ動画ごとに 1 つ、描画の側で作る） |
+| 動画だけの面 | 画像の取得をホストが受け持つ面（MOD は自分の通信の規則で画像を取る）のための形。エンジンは画像を取得しないので、遠くの GIF（`<img src="https://….gif">`）は復号の口へ動画として渡し、開いた映像の大きさを固有の大きさにする（以前は MOD が大きさを覚えて全てのビューへ知らせた） |
+| 音の規則 | エンジンが決める: `muted` は読み捨てる（標準の再生も以前は鳴らしていた）・一時停止は出口の停止・位置の移動と長く描かれなかった後（500 ms）は溜まった音を捨てる（以前は MOD の `WebVideo` だけが持っていた規則）。出口を渡さない・開けない面も復号が止まらないよう読み捨てる |
+| MOD | 復号の口 `OsVideoDecoder`（公開の `VideoDecoder`。外部メディアを許さない間は開かない。YouTube は yt-dlp）と OpenAL の出口 `McAudioOutput`（セッションが最後に描かれた場所: 画面・手は 2D、ブロックの画面は結んだスピーカー〈`ScreenSpeakers`〉か画面の位置で、届く距離で弱める）。消した: `WebVideo`・`WebVideos`（毎ティックの一覧・URL ごとの共有・取り直しの待ち・大きさの登録簿）・描画の橋 `MinecraftMediaBridge`・`SessionPaint`・セッションのフレームの動画の一覧・`HostedViews.media`・`HostedViews.Hooks#images`。OS のデコーダの公開の作り手は通信の口と一緒に 7G-4 で足す（それまで `OsVideoSource` など 3 行が残る） |
+
+**7G-3 実装・自動試験（2026-12-21）**　MOD の台帳 21 → 12 行・14 → 9 ファイル（動画の橋と再生の 9 型を外し、`HostedViews` 4 → 1・`MediaUrls` 4 → 2）。公開 API に `AudioOutput`・`View.Builder#videos`・`#audio` を足し、内部の `AudioSink` を消した。経緯は [記録 12](archive/12_plan_implementation_notes.md#m6f-7g-3)。
+- **直した穴**　①標準の再生が `muted` を見ず、消音の動画が鳴った。②画像の取得の口を持つビューが、何も届いていないのに最初の描画の後に 1 度描き直した。回帰カタログに 2 行。
+- **試験**　core: `VideoAudioContractTest`（6。公開 API だけ）。MOD: `McVideoTest`（4）。消音・出口・到着の数の 3 つの変異で落ちる。
+- **ゲームの中**　未実行（画面・手・ブロックの画面とスピーカーの音の位置、外部メディアの設定、YouTube、画面の外から戻ったときの音、同じ URL の 2 つの画面がそれぞれ再生すること）。[7H](#m6f-7h) の候補で確認する。
 
 <a id="m6f-7t"></a>
 

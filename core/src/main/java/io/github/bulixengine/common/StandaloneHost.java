@@ -356,11 +356,14 @@ public final class StandaloneHost implements AutoCloseable {
     /** 画像の読み方（描画とレイアウトが同じ読み方で引く）。既定は {@link ImageProvider#standard()}。 */
     public StandaloneHost images(ImageProvider provider) {
         paintImages = provider;
-        webImages = provider instanceof ImageProvider.Web w ? w
+        ImageProvider.Web w = provider instanceof ImageProvider.Web x ? x
                 : provider instanceof io.github.bulixengine.core.paint.software.OverrideImages o ? o.web() : null;
+        // 読み方を替えた時点までの到着は数えない（数えると、何も届いていないのに最初の描画の後に 1 度組み直して描き直していた。M6f-7G-3）
+        if (w != null) seenImages = w.arrivals();
+        webImages = w;
         unhookImages.run();
         ImageProvider.Web web = webImages;
-        unhookImages = web != null ? web.fetcher().onArrival(this::wake) : () -> { };
+        unhookImages = web != null ? web.onArrival(this::wake) : () -> { };
         loop.post(() -> {
             ui.imageProvider(provider); // レイアウトも同じ読み方で <img> の固有の大きさを引く（M3f-8）
         });
@@ -510,7 +513,7 @@ public final class StandaloneHost implements AutoCloseable {
         DrawTarget m = mainTarget;
         if (ui.committedFrame() != m.frame || redraws.get() != m.redraws || (m.frame != null && movingAt(m.frame, m.at))) return true;
         ImageProvider.Web web = webImages;
-        return web != null && (web.fetcher().completedCount() != seenImages || web.hasAnimation());
+        return web != null && (web.arrivals() != seenImages || web.hasAnimation());
     }
 
     /**
@@ -557,7 +560,7 @@ public final class StandaloneHost implements AutoCloseable {
     void noticeImages() {
         ImageProvider.Web web = webImages;
         if (web == null) return;
-        int done = web.fetcher().completedCount();
+        int done = web.arrivals();
         boolean arrived = done != seenImages;
         if (arrived || web.hasAnimation()) {
             seenImages = done;

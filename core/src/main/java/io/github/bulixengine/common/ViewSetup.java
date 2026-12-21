@@ -74,16 +74,18 @@ final class ViewSetup {
 
     /**
      * 画像の読み方。拡張が登録したスキームの URL はその口だけが答え（M6f-5B）、ほかはビューの差し込みを先に引き、無ければ既定（HTTP を
-     * 許すなら取得つき。動画の復号はエンジンの口）。既定はクラスパス・{@code data:}・基準のディレクトリの下のファイル・HTTP だけを読むので、
+     * 許すなら取得つき。動画だけを許すなら取得なし〈M6f-7G-3〉。動画の復号はエンジンの口、音はビューの出口）。既定はクラスパス・{@code data:}・基準のディレクトリの下のファイル・HTTP だけを読むので、
      * 登録の無いスキームの URL はどこにも届かない（{@code LocalFiles#hasForeignScheme}）。
      */
-    static ImageProvider images(EnginePlatform.ViewSpec s, VideoDecoder videoDecoder, ExtensionInstaller.Installed extensions,
-                                ImageProvider hosted) {
+    static ImageProvider images(EnginePlatform.ViewSpec s, VideoDecoder videoDecoder, ExtensionInstaller.Installed extensions) {
         java.nio.file.Path local = s.localImages();
-        ImageProvider base = hosted != null ? hosted // MOD の画像の読み方（HTTP・動画・キャンバス。7G で消す）
-                : s.webImages()
-                ? (local == null ? ImageProvider.web() : ImageProvider.web(local)).videoSource(VideoDecoderBridge.adapt(videoDecoder))
-                : (local == null ? ImageProvider.standard() : ImageProvider.standard(local));
+        ImageProvider.Web web = s.webImages() ? (local == null ? ImageProvider.web() : ImageProvider.web(local))
+                : s.videos() ? ImageProvider.media(local) : null;
+        if (web != null) {
+            web.videoSource(VideoDecoderBridge.adapt(videoDecoder));
+            if (s.audio() != null) web.audio(s.audio());
+        }
+        ImageProvider base = web != null ? web : local == null ? ImageProvider.standard() : ImageProvider.standard(local);
         ImageSource view = s.images();
         if (view == null && extensions.images().isEmpty()) return base;
         return new OverrideImages(base, path -> {

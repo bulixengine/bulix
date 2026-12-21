@@ -188,7 +188,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
                                         ExtensionInstaller.Installed extensions, boolean windowed) {
         HostedViews.Hooks hosted = HostedViews.of(extensions); // MOD のビューの橋（7G で消す）
         FontResolver fonts = HostFonts.over(ViewSetup.fonts(s, registry), extensions.fonts()); // 拡張の字形をホストが描く書体（M6f-7F）
-        ImageProvider images = ViewSetup.images(s, engine.videoDecoder(), extensions, hosted != null ? hosted.images() : null);
+        ImageProvider images = ViewSetup.images(s, engine.videoDecoder(), extensions);
         GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
         ViewSetup.BackendFactory f = ViewSetup.backends(s, fonts, images, gpuProvider, engine.devices());
         RenderBackend backend = windowed ? new SoftwareRenderBackend(1, 1, 1f) : f.create(s.width(), s.height(), s.devicePixelRatio());

@@ -1,6 +1,6 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.core.media.AudioSink;
+import io.github.bulixengine.platform.media.AudioOutput;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
@@ -13,7 +13,7 @@ import java.nio.ByteOrder;
  * 足さない）。列の深さは {@link #BUFFER_MILLIS}（音は再生の時刻の 200 ms 先まで渡されるので、それより深くする）。出力の機器が無い環境
  * （窓の無い CI ほか）では開けず、呼び手は音を読み捨てる。
  */
-public final class JavaSoundSink implements AudioSink {
+public final class JavaSoundSink implements AudioOutput {
     static final int BUFFER_MILLIS = 500;
 
     private SourceDataLine line;

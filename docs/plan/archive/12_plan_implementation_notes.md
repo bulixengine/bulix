@@ -1019,6 +1019,18 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **MOD**　`Canvas2DContext` は MOD の口のまま（`EnderScreenHost#getCanvas`）、セッションの論理の側へ描く仕事を渡す薄い型（補助関数・`draw(Consumer)`・`context2d()`）。中身は要素のもので文書を替えれば消える。要素の無い間の描画は捨てる。
 - **検証**　core: `CanvasContractTest`（8。公開 API だけ。`WebContractTestsUsePublicApiTest` の対象に足した。ホスト無しで描いた画素が次のフレームに出る・描かなければフレームを作らない・大きさの属性で中身と状態が戻る・色の直列化とグラデーション・ビューの書体の幅がレイアウトと同じ・パスと状態・DPR・2 つのビューと文書の交換）、`CanvasSnapshotTest`（写しの使い回しと器の版）。台帳へ書かない変異で契約の試験 6 件が、写しを使い回さない変異で写しの試験が落ちることを確かめた。古い試験 2 つ（`SoftwareRenderBackendTest`・`PaintResourcesTest`）はホストが canvas の画素を渡す前提だったので、ホストの読み手を使わないこと・画像の共有に書き直した。MOD: `Canvas2DContextTest`（5。公開の文脈の上の補助関数がセッションのビューのフレームに出る・文書の交換・要素の無い間）。回帰カタログに 1 行。
 
+<a id="m6f-7g-3"></a>
+
+#### M6f-7G-3　`<video>` の再生をエンジンの標準の要素へ、音を公開の出口へ（2026-12-21 完了）
+
+- **以前の形**　MOD は自前の再生（`WebVideos`・`WebVideo`）を URL ごとに 1 本持ち、毎ティック開いている頁・ホットバー・ブロックの画面のセッションのフレームの動画の一覧（`SessionFrame.Video`）を回して続け、描画の橋 `MinecraftMediaBridge`（内部の `ImageProvider`）が CANVAS・VIDEO の項目に画素を渡した。ページの操作は `HostedViews.media` でビューの内部の表を読み、遠くの GIF の大きさは MOD の登録簿に覚えて全てのビューへ知らせた。エンジンの標準の再生は `webImages(true)` の面だけで、音の出口は内部の `AudioSink`（単体のアプリだけ）、`muted` を見なかった。
+- **決めたこと**　計画の「再生操作と復号の責務を分ける」を、再生（開く・フレーム・操作・`loop`・`muted`・文書の交換と終了での停止）をエンジンの標準の要素が持ち、ホストは復号の口と音の出口だけを渡す形にした（7G-2 の `<canvas>` と同じ）。同じ URL を世界の全ての画面で 1 本の再生に共有する形はやめた（要素ごと。Web と同じ）。
+- **公開の形**　`platform.media.AudioOutput`（内部の `AudioSink` を置き換えた）、`View.Builder#videos(boolean)`・`#audio(Supplier<? extends AudioOutput>)`。動画だけの面（`ImageProvider.media`）は画像を取得しないので、遠くの GIF は復号の口へ動画として渡し、開いた映像の大きさを固有の大きさにする（`Web#arrivals` に動画の大きさの数を足した）。音の規則（`muted` は読み捨て・一時停止・位置の移動と 500 ms より長く描かれなかった後は溜まった音を捨てる）は `VideoAudio` に置いた。
+- **見つけた不具合**　①標準の再生が `muted` を見ず、単体のアプリで消音の動画が鳴った。②画像の取得の口を持つビューは到着の数の初めの値が -1 で、何も届いていないのに最初の描画の後に 1 度組み直して描き直していた（MOD のビューを動画だけの面にしたとき `LiveHostContentTest`・`ClientFrameBoundaryTest` が落ちて表に出た）。回帰カタログに 2 行。
+- **消したもの**　内部の `core.media.AudioSink`、`HostedViews.media`・`Hooks#images`（と `ViewSetup` のホストの読み方の引数）、MOD の `WebVideo`・`WebVideos`・`MinecraftMediaBridge`・`SessionPaint`・`SessionFrame.Video` とセッションの動画の一覧・`ClientViews#imagesChanged`・`VideoSizePublishThreadTest`。MOD の台帳 21 → 12 行・14 → 9 ファイル（`MediaControls`・`VideoPlayer`・`VideoSource`・`ElementType`・`PaintItem`・`VideoContent`・`ImageProvider`・`VideoPlaceholder`・`Pixmap` を外し、`HostedViews` 4 → 1・`MediaUrls` 4 → 2）。MOD の static は `WebVideos` の 6 欄が消え、`ScreenSpeakers#LINKS`・`OsVideoDecoder#YT_DLP_PREFETCH` の 2 欄に移した。
+- **MOD**　`OsVideoDecoder` を公開の `VideoDecoder` にしてエンジンへ渡す（外部メディアを許さない間は開かない。YouTube は yt-dlp。OS のデコーダの内部の流れを公開の流れへ写す包みは、OS のデコーダの公開の作り手を足す 7G-4 で消す）。`McAudioOutput` は OpenAL の出口で、セッションが最後に描かれた場所 `AudioPlace`（描き手が描くたびに写す）に合わせて 2D か、結んだスピーカー（`ScreenSpeakers`）か画面の位置で鳴らし、届く距離で弱める。yt-dlp の古い答えは解くときに忘れる（以前は毎ティック）。
+- **検証**　core: `VideoAudioContractTest`（6。公開 API だけ。`WebContractTestsUsePublicApiTest` の対象に足した。画像を引かない面の映像と音の出口・消音と一時停止・文書の交換で流れを止めて出口を閉じる・`videos` の無い面は開かない・出口が無くても読み捨てる・遠くの GIF）。消音を無視する変異・ビューの出口を渡さない変異・到着の数の初めの値の変異で落ちることを確かめた。MOD: `McVideoTest`（4）。ゲームの中は未実行（7H）。
+
 <a id="m6f-7l"></a>
 
 #### M6f-7L　Bulix の fastutil 依存をなくす（2026-12-21 完了）

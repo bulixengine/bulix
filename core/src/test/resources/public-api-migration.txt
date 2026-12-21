@@ -211,6 +211,7 @@ extension.scene3d.Scene3DController | extension | M6f-5C | 済み（M6f-5C）: �
 extension.scene3d.Scene3D | extension | M6f-5C | 済み（M6f-5C）: 公式の 3D 拡張のサービス（controller(id)。拡張を入れたビューだけが持つ） | Scene3DControllerTest
 platform.media.VideoDecoder | platform | M6f-7A | 済み（M6f-7A）: platform の動画の復号の契約（旧 api.spi.VideoDecoder。既定はクラスパスの口、無ければ NativeCall の上にエンジンが組む OS のデコーダ） | VideoDecoderBridgeTest
 platform.media.VideoStream | platform | M6f-7A | 済み（M6f-7A）: platform の動画の復号の流れ（旧 api.spi.VideoStream） | VideoDecoderBridgeTest
+platform.media.AudioOutput | platform | M6f-7G-3 | 済み（M6f-7G-3）: platform の動画の音の出口（旧 core.media.AudioSink。View.Builder#audio で要素ごとに作る。単体は JavaSound、MOD は OpenAL） | VideoAudioContractTest
 testing.InputScript | testing | M6f-4B | 済み（M6f-4B）: testing の入力の台本（host の view.input() の上に組み直す） | UiDiffTest
 testing.Sampling | testing | M6f-4B | 済み（M6f-4B）: testing の標本の取り方 | UiDiffTest
 testing.UiBaseline | testing | M6f-4B | 済み（M6f-4B）: testing の基準の記録 | UiBaselineTest
