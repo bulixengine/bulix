@@ -311,7 +311,7 @@ try (var engine = BulixEngine.builder().build();
 | 第三者の MOD | 公開する POM は 3 成果物をコンパイルの範囲で名指す。POM が名指す JAR と配布 JAR だけで、`ClientSession#document()` から `Document` を使うコードがコンパイルできる。配布 JAR だけでは `io.github.bulixengine.web` が見えない（根に展開しない）。`ThirdPartyModCompileTest` |
 | 残る制約 | 正式の版で、一部の成果物だけ新しい版を内包した MOD と組むと起動時に止まる（自動では揃わない。利用者には 3 成果物を同じ版で内包するよう求める）。rc.3 までの JAR は版を持たないので照合しない。ログアウトと終了の解放、別のワールドへの入り直しの実機の確認は 7H-7D |
 
-**7H-7C 候補の確定（2026-12-22・済み）**　エンジンの記述子に版を入れたので `2.0.0-rc.4`（`822e5123`）を発行した。発行の前に検査器 `CandidateInspector` が根の `module-info.class` の名前 `io.github.bulixengine.<成果物>` と版を候補の版と照合するようにした（`CandidateInspectorTest` の 3 件は修正前に落ちた。MOD の `EngineVersions.check()` が読む唯一の手がかりを発行の時点で確かめる）。7H-8 の初回で見つけた試験の偽の検出（`TimingTagPolicyTest`）は試験だけを直し（`e0ec6286`）、同じ版で組み直した 25 ファイルが rc.4 とバイト一致することで同じ候補とみなした。MOD 単独 475 件・開発と配布の GameTest 6＋6 が合格し、両方の起動で記述子の版 `2.0.0-rc.4` を読んだ。結果は[候補の記録](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)。7H-7A の起動確認と 7H-7D の人の手の操作は rc.4 で行う。
+**7H-7C 候補の確定（2026-12-22・済み）**　エンジンの記述子に版を入れたので `2.0.0-rc.4`（`822e5123`）を発行した。発行の前に検査器 `CandidateInspector` が根の `module-info.class` の名前 `io.github.bulixengine.<成果物>` と版を候補の版と照合するようにした（`CandidateInspectorTest` の 3 件は修正前に落ちた。MOD の `EngineVersions.check()` が読む唯一の手がかりを発行の時点で確かめる）。7H-8 の初回で見つけた試験の偽の検出（`TimingTagPolicyTest`）は試験だけを直し（`e0ec6286`）、同じ版で組み直した 25 ファイルが rc.4 とバイト一致することで同じ候補とみなした。MOD 単独 475 件・開発と配布の GameTest 6＋6 が合格し、両方の起動で記述子の版 `2.0.0-rc.4` を読んだ。結果は[候補の記録](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)。7H-7A の起動確認と 7H-7D の人の手の操作は、成果物の再現性を直した rc.5 で行う（[7H-8](#m6f-7h-8)）。
 
 <a id="m6f-7h-8"></a>
 
@@ -322,6 +322,18 @@ try (var engine = BulixEngine.builder().build();
 3. [候補記録と再判定規則](ENGINE_REARCHITECTURE_PLAN.md#candidate-results) に従い、7H-1〜7 の結果と共通回帰が同一候補に対応することを照合する。`:core:verifyPublishedModules` 単独では合格としない。
 
 **完了条件**　同じ候補で全必須項目に合格し、環境・結果・未実行の範囲を残してから [M6a-5](ENGINE_REARCHITECTURE_PLAN.md#m6a-5) へ進む。分割後の独立 CI と jarJar の確認を完了してから、本編 §3.6 に従って alpha を公開する。
+
+**公開物の再現性（2026-12-22・済み）**　rc.4 の共通回帰で、同じ MOD を Windows と WSL で組むと配布 JAR の SHA-256 が違った。調べると、エンジンの rc.4 も 15 本の JAR 全てが組んだ OS と作業木に依っていた。分割後の独立 CI（Linux）と alpha は CI で組むので、候補で確かめたバイト列を CI が再現できることを判定の条件に足し、`2.0.0-rc.5`（`5289c91d`）で 7H を取り直した。結果は[候補の記録](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)。
+
+| 揺れの元 | 決めたことと試験 |
+| --- | --- |
+| 作業木の改行 | Windows の `core.autocrlf` では資源・ソース・`LICENSE` が CRLF、Linux の CI のチェックアウトでは LF。正はリポジトリの中身（index は LF）。JAR（本体・sources・javadoc）を作るときにテキストの項目の改行を LF にそろえる（`FixCrLfFilter`。既定は OS ごとに違うので全て明示。形は写す元からの相対の道に当てる。Gradle は filter の変更を最新の判定に数えないので、決まりを入力にする）。`MANIFEST.MF` は JAR の仕様の CRLF のまま。`ci-linux.ps1` の写しも `git archive` が autocrlf で CRLF に変えていたので切った |
+| OS の改行・言語 | javadoc の頁・POM・NeoForge の jarJar の一覧（`metadata.json`）は OS の改行で書かれる。javadoc の見出しは OS の言語（Windows は日本語、Linux は英語）なので、これまでの候補と同じ `ja` に固めた |
+| JDK の告知 | Windows の JDK 21 は javadoc の `legal/` に `Please see ..\java.base\LICENSE` の 1 行だけを写す（JAR の中では指す先が無い。Linux の JDK はシンボリックリンクで本文）。javadoc の後で JDK の本文に置き換える |
+| 空のディレクトリ | 改名前の `com/` などが作業木に空で残り、sources の JAR に入った（git は持たない）。JAR に空のディレクトリを入れない |
+| 試験 | `CandidateInspector` が本体・sources・javadoc のテキスト（NUL を含まない UTF-8。画像などは拡張子で除く）の CR、POM・`.module` の CR、指すだけの告知を落とす（`CandidateInspectorTest` に 3 件。rc.4 に当てると 15 件の問題）。記録（`manifest.tsv`）に記述子の `java.base` の版を書く。`ModJarInspector` が MOD の配布 JAR の根のテキストの CR を落とす（`ModJarPackagingTest#aCarriageReturnInATextEntryIsCaught`。修正前は実物の検査とともに落ちた） |
+| 確認 | 同じ JDK（Temurin 21.0.12.1・25.0.5）で、Windows の CRLF の作業木と WSL の LF の写しからクリーンに組んだ 25 ファイルと MOD の配布 JAR が全てバイト一致する。rc.5 も WSL で組み直して manifest と 25 / 25 一致。違う JDK（21.0.13）では記述子の `java.base` の版だけが違う |
+| 残る制約 | 同じバイト列には同じ JDK の版が要る（Gradle の toolchain は長版だけを選ぶ）。CI で候補を組むときは記録の `java.base` の版と同じ JDK を使う。MOD のゲームの JAR（NeoForge の組み直し）は OS をまたいだ照合をしていない |
 
 <a id="m6f-8"></a>
 
