@@ -4,7 +4,6 @@ import io.github.bulixengine.core.net.ResourceUrls;
 
 import io.github.bulixengine.core.paint.model.PaintItem;
 
-import io.github.bulixengine.core.media.AudioSink;
 import io.github.bulixengine.core.media.VideoAudio;
 import io.github.bulixengine.core.media.VideoSource;
 import io.github.bulixengine.core.media.VideoPlayer;
@@ -18,6 +17,7 @@ import io.github.bulixengine.core.raster.ImageHeader;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.raster.svg.SvgImage;
 import io.github.bulixengine.core.text.font.SystemFonts;
+import io.github.bulixengine.platform.media.AudioOutput;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -114,7 +114,7 @@ public interface ImageProvider {
      * @throws IllegalArgumentException {@code directory} がディレクトリでない
      */
     static ImageProvider standard(Path directory) {
-        return new Standard(null, LocalFiles.root(directory));
+        return new Standard(null, LocalFiles.root(directory), false);
     }
 
     /**
@@ -131,7 +131,15 @@ public interface ImageProvider {
         return new Web(false, directory);
     }
 
-    /** {@link #web()} の実体。{@link #fetcher()} で取得の進み具合を見られる。 */
+    /**
+     * {@code <video>} を復号の口で再生するが、{@code http(s)://} の画像は引かない（{@code View.Builder#videos}。M6f-7G-3）。画像の取得を
+     * ホストが自分の規則で受け持つ面（Minecraft の MOD）のための入口。遠くの GIF はエンジンが取得しないので、復号の口へ動画として渡す。
+     */
+    static Web media(Path directory) {
+        return new Web(null, directory);
+    }
+
+    /** {@link #web()}・{@link #media} の実体。{@link #arrivals()} で取得の進み具合を見られる。 */
     final class Web implements ImageProvider {
         private final HttpImageFetcher fetcher;
         private final Standard delegate;
@@ -145,14 +153,30 @@ public interface ImageProvider {
             this(new HttpImageFetcher(allowPrivate), localDirectory);
         }
 
-        /** 取得（と取得のスレッドでの復号）を {@code fetcher} に任せる（テストは呼び手のスレッドで走らせる取得を渡して決定的にする）。 */
+        /**
+         * 取得（と取得のスレッドでの復号）を {@code fetcher} に任せる（テストは呼び手のスレッドで走らせる取得を渡して決定的にする）。
+         * null なら {@code http(s)://} の画像を引かず、動画だけを再生する（{@link ImageProvider#media}）。
+         */
         public Web(HttpImageFetcher fetcher, Path localDirectory) {
             this.fetcher = fetcher;
-            delegate = new Standard(fetcher, localDirectory == null ? null : LocalFiles.root(localDirectory));
+            delegate = new Standard(fetcher, localDirectory == null ? null : LocalFiles.root(localDirectory), true);
         }
 
+        /** 画像の取得（{@link ImageProvider#media} は null）。 */
         public HttpImageFetcher fetcher() {
             return fetcher;
+        }
+
+        /**
+         * 固有の大きさが新しく分かった数（取れた画像と、映像の大きさが分かった動画の和。増えたら論理の側が画像の要素の大きさを引き直す）。
+         */
+        public int arrivals() {
+            return (fetcher == null ? 0 : fetcher.completedCount()) + delegate.videoSizes.get();
+        }
+
+        /** 画像が取れたら {@code wake} を呼ぶ（取得の無い面は何もしない）。戻り値で外す。 */
+        public Runnable onArrival(Runnable wake) {
+            return fetcher == null ? () -> { } : fetcher.onArrival(wake);
         }
 
         /** GIF アニメーションの時計（テスト用に差し替えられる。既定は現在時刻）。 */
@@ -202,7 +226,7 @@ public interface ImageProvider {
          * 動画の音の出口（単体アプリ。M6i）。渡すと音を読み捨てず、動画ごとに 1 つ作った出口へ流す。null なら読み捨てる（既定）。
          * 再生中の動画は閉じる（次の描画で開き直す）。
          */
-        public Web audio(java.util.function.Supplier<AudioSink> sinks) {
+        public Web audio(java.util.function.Supplier<? extends AudioOutput> sinks) {
             delegate.closeVideos();
             delegate.audio = sinks;
             return this;
@@ -217,7 +241,7 @@ public interface ImageProvider {
         /** 再生中の動画を閉じ、取得を止める。 */
         public void close() {
             delegate.closeVideos();
-            fetcher.close();
+            if (fetcher != null) fetcher.close();
         }
 
         @Override
@@ -242,7 +266,7 @@ public interface ImageProvider {
     }
 
     final class Standard implements ImageProvider {
-        static final Standard INSTANCE = new Standard(null, null);
+        static final Standard INSTANCE = new Standard(null, null, false);
         private static final int MAX_CACHE = 128;
         private static final Image MISSING = new Image(new Pixmap(0, 0), 0, 0);
         private final Map<String, Image> decoded = new ConcurrentHashMap<>();
@@ -257,7 +281,12 @@ public interface ImageProvider {
         volatile VideoSource videoSource = VideoSource.NONE;
         volatile java.util.concurrent.Executor videoExecutor;
         volatile io.github.bulixengine.core.media.MediaControls media;
-        volatile java.util.function.Supplier<AudioSink> audio;
+        volatile java.util.function.Supplier<? extends AudioOutput> audio;
+        /** {@code <video>} を再生する面か（{@link Web}。{@link #standard()} は再生しない）。 */
+        private final boolean playsVideo;
+        /** 映像の大きさが分かった動画の数（{@link Web#arrivals}）と、数えた動画。 */
+        final java.util.concurrent.atomic.AtomicInteger videoSizes = new java.util.concurrent.atomic.AtomicInteger();
+        private final java.util.Set<VideoPlayer> sized = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
         private final Map<String, VideoPlayer> videos = new ConcurrentHashMap<>();
         private final Map<String, VideoAudio> sounds = new ConcurrentHashMap<>();
         private final VideoPlaceholder unsupportedVideo = new VideoPlaceholder();
@@ -268,9 +297,10 @@ public interface ImageProvider {
         });
         private static final GifAnimation.Player NOT_GIF = new GifAnimation.Player(GifAnimation.single());
 
-        private Standard(HttpImageFetcher remote, Path localRoot) {
+        private Standard(HttpImageFetcher remote, Path localRoot, boolean playsVideo) {
             this.remote = remote;
             this.localRoot = localRoot;
+            this.playsVideo = playsVideo;
         }
 
         boolean hasAnimation() {
@@ -313,12 +343,12 @@ public interface ImageProvider {
          */
         private Image video(io.github.bulixengine.core.paint.model.PaintItem item, int boxW, int boxH) {
             String src = item.text();
-            if (remote == null) return null;
+            if (!playsVideo) return null;
             boolean external = MediaUrls.isSupportedExternalVideoUrl(src);
             if (!external && (localRoot == null || ResourceUrls.isHttp(src) || DataUri.is(src))) return null;
             VideoSource decoder = videoSource;
             if (!decoder.supported()) return unsupportedVideo.at(boxW, boxH);
-            java.util.function.Supplier<AudioSink> sinks = audio;
+            java.util.function.Supplier<? extends AudioOutput> sinks = audio;
             VideoPlayer v = videos.get(src);
             if (v == null) {
                 if (videos.size() >= 8) closeVideos();
@@ -334,8 +364,18 @@ public interface ImageProvider {
             io.github.bulixengine.core.media.MediaControls m = media;
             boolean moved = m != null && m.sync(src, v);
             Pixmap frame = v.update();
-            if (sinks != null) sounds.computeIfAbsent(src, k -> new VideoAudio(sinks)).pump(v, moved);
+            if (v.isInitialized() && v.width() > 0) {
+                synchronized (sized) {
+                    if (sized.add(v)) videoSizes.incrementAndGet(); // 遠くの GIF の <img> が固有の大きさを引き直す
+                }
+            }
+            if (sinks != null) sounds.computeIfAbsent(src, k -> new VideoAudio(sinks)).pump(v, moved, muted(item), clock.getAsLong());
             return frame == null ? null : new Image(frame, v.width(), v.height());
+        }
+
+        /** 動画の項目の音を鳴らさないか（{@code muted} 属性。M6f-7G-3）。 */
+        private static boolean muted(io.github.bulixengine.core.paint.model.PaintItem item) {
+            return item.content() instanceof io.github.bulixengine.core.paint.model.VideoContent v && v.muted();
         }
 
         /** 動画の項目が最後まで進んだら頭から繰り返すか（{@code loop} 属性。GIF は常に。M9-3B ②）。 */
@@ -368,10 +408,15 @@ public interface ImageProvider {
                 }
             }
             if (item.type() == io.github.bulixengine.core.paint.model.ElementType.VIDEO && item.text() != null
-                    && !MediaUrls.mayBeGif(item.text())) {
+                    && (!MediaUrls.mayBeGif(item.text()) || gifByDecoder(item.text()))) {
                 return video(item, boxW, boxH);
             }
             return ImageProvider.super.load(item, boxW, boxH);
+        }
+
+        /** 遠くの GIF を復号の口へ動画として渡すか（動画だけの面はエンジンが取得しない。{@link ImageProvider#media}）。 */
+        private boolean gifByDecoder(String src) {
+            return playsVideo && remote == null && ResourceUrls.isHttp(src);
         }
 
         private GifAnimation.Player gifPlayer(String src) {
@@ -439,6 +484,10 @@ public interface ImageProvider {
             if (src == null || src.isBlank() || SvgImage.looksLikeSvg(src)) return null;
             try {
                 if (ResourceUrls.isHttp(src)) {
+                    if (gifByDecoder(src) && MediaUrls.mayBeGif(src)) { // 復号の口が開いた GIF の映像の大きさ（開くまでは null）
+                        VideoPlayer v = videos.get(src);
+                        return v != null && v.isInitialized() && v.width() > 0 ? new int[]{v.width(), v.height()} : null;
+                    }
                     HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
                     return f != null ? f.size() : null;
                 }

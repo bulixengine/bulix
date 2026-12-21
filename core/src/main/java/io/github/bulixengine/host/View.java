@@ -233,6 +233,8 @@ public interface View extends AutoCloseable {
         private boolean systemFonts = true;
         private ImageSource images;
         private boolean webImages;
+        private boolean videos;
+        private java.util.function.Supplier<? extends io.github.bulixengine.platform.media.AudioOutput> audio;
         private Path localImages;
         private GpuApi gpuApi = GpuApi.AUTO;
         private HostGpu hostGpu;
@@ -337,9 +339,31 @@ public interface View extends AutoCloseable {
             return this;
         }
 
-        /** {@code http(s)://} の画像も取得するか（背景スレッドで取得し、取れたら自動で描き直す。ローカル／LAN は断る）。既定 false。 */
+        /**
+         * {@code http(s)://} の画像も取得するか（背景スレッドで取得し、取れたら自動で描き直す。ローカル／LAN は断る）。既定 false。
+         * true なら {@code <video>} も再生する（{@link #videos}）。
+         */
         public Builder webImages(boolean allow) {
             this.webImages = allow;
+            return this;
+        }
+
+        /**
+         * {@code <video>} をエンジンの復号の口（{@link BulixEngine.Builder#videoDecoder}）で再生するか（M6f-7G-3）。既定 false
+         * （{@link #webImages} が true なら再生する）。{@code http(s)://} の画像は引かないので、画像の取得をホストが {@link #images} で受け持つ
+         * 面に使う。このとき遠くの GIF（{@code <img src="https://….gif">}）もエンジンは取得せず、復号の口へ動画として渡す。
+         */
+        public Builder videos(boolean play) {
+            this.videos = play;
+            return this;
+        }
+
+        /**
+         * 動画の音の出口の作り手（M6f-7G-3。{@link io.github.bulixengine.platform.media.AudioOutput}）。音を持つ {@code <video>} ごとに 1 度、
+         * ビューの描画の側のスレッドで呼ぶ（null を返せばその動画は鳴らさない）。渡さなければ音を読み捨てる（既定）。
+         */
+        public Builder audio(java.util.function.Supplier<? extends io.github.bulixengine.platform.media.AudioOutput> outputs) {
+            this.audio = java.util.Objects.requireNonNull(outputs, "outputs");
             return this;
         }
 
@@ -441,7 +465,7 @@ public interface View extends AutoCloseable {
             BulixEngine owner = engine != null ? engine : BulixEngine.builder().build();
             try {
                 return owner.impl().createView(new EnginePlatform.ViewSpec(html, width, height, dpr, clearColor, target, sink,
-                        java.util.List.copyOf(fonts), systemFonts, images, webImages, localImages, gpuApi, hostGpu, i18n, resources,
+                        java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages, gpuApi, hostGpu, i18n, resources,
                         manualTime, workerThread, engine == null, scripts, extensions(owner)));
             } catch (RuntimeException | Error e) {
                 if (engine == null) owner.close();
@@ -491,7 +515,7 @@ public interface View extends AutoCloseable {
             BulixEngine owner = engine != null ? engine : BulixEngine.builder().build();
             try {
                 platform.openWindow(owner.impl(), new EnginePlatform.ViewSpec(html, width, height, dpr, clearColor,
-                        BulixEngine.Target.SOFTWARE, null, java.util.List.copyOf(fonts), systemFonts, images, webImages, localImages,
+                        BulixEngine.Target.SOFTWARE, null, java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages,
                         GpuApi.AUTO, null, i18n, resources, false, true, engine == null, scripts, extensions(owner)), setup);
             } finally {
                 if (engine == null) owner.close();
