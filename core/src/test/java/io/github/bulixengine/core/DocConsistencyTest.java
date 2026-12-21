@@ -35,9 +35,9 @@ import org.junit.jupiter.api.Test;
  * 設計書が存在しないファイル（{@code core/MEASUREMENT.md}・{@code STANDALONE_RENDERING.md}）へリンクし、性能値が文書ごとに
  * 食い違っていた。どれも利用者が「無いものを探す」ことになるので、次の 3 つを検査する。</p>
  * <ol>
- *   <li>追跡している {@code .md} の相対リンクが実在し、追跡対象外（{@code .gitignore}）の文書を指していない</li>
+ *   <li>追跡している Markdown と HTML の相対リンクが実在し、追跡対象外（{@code .gitignore}）の文書を指していない</li>
  *   <li>{@code core/README.md} の {@code java} のコード例がコンパイルできる</li>
- *   <li>README（リポジトリ直下と {@code core/}）に書いた性能値（{@code `… ms`}）が、出所である {@code BENCHMARK.md} の
+ *   <li>README（リポジトリ直下と {@code core/}）に書いた性能値（{@code `… ms`}）が、出所である {@code BENCHMARK.html} の
  *   「今の経路」の節にある（計画書 §1.8 決定 Z）。WPT の合格数がラチェットの一覧の実数と一致する</li>
  * </ol>
  * 作業ディレクトリはリポジトリ直下（{@code core/build.gradle} の {@code test} が設定する）。
@@ -46,7 +46,7 @@ class DocConsistencyTest {
 
     private static final Path ROOT = Path.of("").toAbsolutePath();
     private static final Path CORE_README = ROOT.resolve("core/README.md");
-    private static final Path BENCHMARK = ROOT.resolve("docs/BENCHMARK.md");
+    private static final Path BENCHMARK = ROOT.resolve("docs/BENCHMARK.html");
     private static final Path ARCHIVED_PLANS = ROOT.resolve("docs/plan/archive");
 
     /**
@@ -57,10 +57,10 @@ class DocConsistencyTest {
     private static List<Path> trackedDocs() throws IOException {
         List<Path> out = new ArrayList<>();
         try (Stream<Path> s = Files.list(ROOT)) {
-            s.filter(p -> p.getFileName().toString().endsWith(".md")).sorted().forEach(out::add);
+            s.filter(p -> p.toString().endsWith(".md")).sorted().forEach(out::add);
         }
         try (Stream<Path> s = Files.walk(ROOT.resolve("docs"))) {
-            s.filter(p -> p.getFileName().toString().endsWith(".md"))
+            s.filter(p -> p.toString().endsWith(".md") || (p.getParent().equals(ROOT.resolve("docs")) && p.toString().endsWith(".html")))
                     .filter(p -> !p.startsWith(ARCHIVED_PLANS))
                     .sorted().forEach(out::add);
         }
@@ -101,6 +101,18 @@ class DocConsistencyTest {
         assertFalse(untrackedCoreDoc(ROOT.resolve("docs/plan/ENGINE_REARCHITECTURE_PLAN.md")));
         assertTrue(bad.stream().noneMatch(s -> s.contains("../README.md")), bad.toString());
         assertTrue(bad.stream().noneMatch(s -> s.contains("x.md")), "コードの中はリンクとして数えない: " + bad);
+    }
+
+    @Test
+    void htmlCheckerFindsMissingPagesAndStylesWithoutParsingCodeSamples() {
+        List<String> bad = brokenLinks(BENCHMARK, """
+                <link rel="stylesheet" href="missing.css" />
+                <a href='missing.html#chapter'>section</a>
+                <a href="COVERAGE.html#section-5">coverage</a>
+                <code>&lt;a href="example.html"&gt;</code>
+                """);
+        assertEquals(2, bad.size(), bad.toString());
+        assertTrue(bad.get(0).contains("missing.css") && bad.get(1).contains("missing.html"));
     }
 
     // ---- README のコード例 ----
@@ -206,42 +218,43 @@ class DocConsistencyTest {
     /** 公開する README（性能値と WPT の合格数を書く文書）。 */
     private static final List<Path> PUBLIC_READMES = List.of(ROOT.resolve("README.md"), CORE_README);
 
-    /** BENCHMARK.md の中で公開してよい値の節の見出し（計画書 §1.8 決定 Z: 今の経路で測った値だけを公開する）。 */
-    static final String CURRENT_SECTION = "## 公開している性能値（今の経路";
+    /** BENCHMARK.html の中で公開してよい値の節の見出し（計画書 §1.8 決定 Z: 今の経路で測った値だけを公開する）。 */
+    static final String CURRENT_SECTION = "<h2 id=\"section-1\">公開している性能値（今の経路";
 
-    /** {@code ## 公開している性能値（今の経路…} から次の {@code ## } の見出しまで。無ければ空。 */
+    /** 今の経路の見出しから次の h2 の直前まで。無ければ空。 */
     static String currentPathSection(String bench) {
         int s = bench.indexOf(CURRENT_SECTION);
         if (s < 0) return "";
-        int e = bench.indexOf("\n## ", s + CURRENT_SECTION.length());
+        int e = bench.indexOf("<h2", s + CURRENT_SECTION.length());
         return bench.substring(s, e < 0 ? bench.length() : e);
     }
 
     /**
-     * README の性能値（{@code `… ms`}）は、BENCHMARK.md の「今の経路」の節にある値だけにする。旧経路の節（記録）にしか無い値を
+     * README の性能値（{@code `… ms`}）は、BENCHMARK.html の「今の経路」の節にある値だけにする。旧経路の節（記録）にしか無い値を
      * 公開しない（決定 Z。2026-11-30 までは旧経路の 2026-11-17 の値が README に残っていた）。
      */
     @Test
     void readmePerformanceNumbersComeFromTheCurrentPathSection() throws IOException {
         String section = currentPathSection(Files.readString(BENCHMARK, StandardCharsets.UTF_8));
-        assertFalse(section.isEmpty(), "BENCHMARK.md に「" + CURRENT_SECTION + "」の節が無い");
+        assertFalse(section.isEmpty(), "BENCHMARK.html に「" + CURRENT_SECTION + "」の節が無い");
         for (Path readme : PUBLIC_READMES) {
             Set<String> values = msValues(Files.readString(readme, StandardCharsets.UTF_8));
             assertTrue(values.size() >= 3, ROOT.relativize(readme) + " の性能値（`… ms`）が見つからない");
             List<String> missing = new ArrayList<>();
-            for (String v : values) if (!section.contains("`" + v + "`")) missing.add(v);
-            assertTrue(missing.isEmpty(), ROOT.relativize(readme) + " の性能値が BENCHMARK.md の「今の経路」の節（出所）に無い。"
+            for (String v : values) if (!section.contains("<code>" + v + "</code>")) missing.add(v);
+            assertTrue(missing.isEmpty(), ROOT.relativize(readme) + " の性能値が BENCHMARK.html の「今の経路」の節（出所）に無い。"
                     + "測り直したら両方を同じ値にする（旧経路の節の値は公開しない）: " + missing);
         }
     }
 
     @Test
     void currentPathSectionCheckerIgnoresLegacySections() {
-        String bench = "## 旧経路の記録\n`9.99 ms`\n" + CURRENT_SECTION + "。2026-11-30）\n`1.00 ms`\n## 次の節\n`2.00 ms`\n";
+        String bench = "<h2>旧経路</h2><code>9.99 ms</code>" + CURRENT_SECTION
+                + "。2026-11-30）</h2><code>1.00 ms</code><h2>次の節</h2><code>2.00 ms</code>";
         String section = currentPathSection(bench);
-        assertTrue(section.contains("`1.00 ms`"));
-        assertFalse(section.contains("`9.99 ms`") || section.contains("`2.00 ms`"), section);
-        assertTrue(currentPathSection("## 別の節\n`1.00 ms`").isEmpty());
+        assertTrue(section.contains("<code>1.00 ms</code>"));
+        assertFalse(section.contains("9.99 ms") || section.contains("2.00 ms"));
+        assertTrue(currentPathSection("<h2>別の節</h2><code>1.00 ms</code>").isEmpty());
     }
 
     // ---- README の WPT の合格数 ----

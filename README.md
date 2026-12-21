@@ -67,14 +67,14 @@ The engine and its backends are cleanly split into six Gradle modules. `:core` d
 
 | Gradle Module | Artifact (`io.github.bulixengine`) | Responsibility | Dependencies |
 | :--- | :--- | :--- | :--- |
-| **`:core`** | `bulix-core` | HTML5 tree builder, CSS cascade/animations, Flexbox/Grid/Block/Table/Multicol/Vertical layout, text shaping, `<scene-3d>` core, 64×64 tile-parallel CPU rasterizer, RHI, public API & SPI | Pure Java 21 (own sfnt font reader/rasterizer, no LWJGL), FastUtil, SLF4J (Gson at runtime only, for glTF) |
+| **`:core`** | `bulix-core` | HTML5 tree builder, CSS cascade/animations, Flexbox/Grid/Block/Table/Multicol/Vertical layout, text shaping, `<scene-3d>` core, 64×64 tile-parallel CPU rasterizer, RHI, public API & SPI | Pure Java 21 (own sfnt font reader/rasterizer, no LWJGL), SLF4J (Gson at runtime only, for glTF) |
 | **`:core-gl`** | `bulix-gl` | OpenGL 3.2+ Core renderer (instanced SDF renderer, `GlDevice`), written against the GL function port `GlApi` — no LWJGL, no FFM | `:core` only |
 | **`:core-vulkan`** | `bulix-vulkan` | **Java 25** Vulkan 1.1 `GpuBackendProvider` (headless, swapchain, or borrowed host `VkDevice`). Calls the Vulkan loader through FFM with bindings generated from Khronos `vk.xml` — no LWJGL. Needs `--enable-native-access=ALL-UNNAMED`; not used by the mod or Java 21 consumers | `:core` only |
 | **`:core-lwjgl`** | `bulix-lwjgl` | LWJGL implementation of `GlApi`, GLFW GL context (offscreen, window, or shared with a host GL context), the GL `GpuBackendProvider` and the GLFW `WindowSystem` (provisional name) | `:core`, `:core-gl`, `lwjgl-opengl`, `lwjgl-glfw` |
 | **`:core-desktop`** | `bulix-desktop` | **Java 25** desktop module: calls the OS through FFM (`java.lang.foreign`) — `<video>`/`<audio>` playback with the engine's Java demuxers and the OS decoders (Media Foundation / GStreamer), found via `ServiceLoader`, and the Win32 `WindowSystem` (OpenGL through WGL with an FFM `GlApi` generated from Khronos `gl.xml`, falling back to software presentation, or Vulkan through `VK_KHR_win32_surface` with `--render vulkan`; chosen first on Windows by `StandaloneViewer` and `openWindow()`). Needs `--enable-native-access=ALL-UNNAMED` | `:core`, `:core-gl`, `:core-vulkan` (no LWJGL, no JNA, no bundled natives) |
 | **mod** (`mod/`, separate build) | `enderframelib` (mod JAR) | **Optional Minecraft 1.21.1 (NeoForge) host:** GUI screens, HUDs, in-world block/hologram/item surfaces, `UIState` sync, `/enderframe` commands, `<mc-*>` tags, DevKit export | `bulix-core`, `bulix-gl`, `bulix-lwjgl` (embedded via Jar-in-Jar), NeoForge 21.1.248+, JNA |
 
-Inside `:core`, dependencies are strictly unidirectional across 7 architectural layers (`L1`–`L7`), mechanically enforced in CI by `LayerDependencyRatchetTest`, `PackageCycleRatchetTest`, `ModulePurityRatchetTest`, and `ApiBoundaryTest` (ensuring `api.*` never leaks internal implementation types).
+Inside `:core`, dependencies are strictly unidirectional across 7 architectural layers (`L1`–`L7`), mechanically enforced in CI by `LayerDependencyRatchetTest`, `PackageCycleRatchetTest`, `ModulePurityRatchetTest`, and `ApiBoundaryTest` (ensuring the public API never leaks internal implementation types).
 
 ---
 
@@ -115,13 +115,13 @@ When installed in Minecraft 1.21.1 (NeoForge), the mod (`mod/`) wires Bulix into
 
 ### Performance Highlights & Honest Caveats
 
-Numbers below come from the current-path section of [BENCHMARK.md](docs/BENCHMARK.md) (measured 2026-12-02 on Windows, JDK 21, 24 hardware threads, 800×600, warm JVM, OpenGL backend, Arial forced; ±10–15% run-to-run variance). Figures published before 2026-11-30 came from the old layout path that was removed in Phase M2c and are kept there only as a record. Chrome figures published until 2026-12-12 compared `:core`'s wall-clock frame with the sum of Chrome's parallel tasks and have been withdrawn; the comparison below uses the Phase M6g-0 procedure.
+Numbers below come from the current-path section of [BENCHMARK.html](docs/BENCHMARK.html) (measured 2026-12-02 on Windows, JDK 21, 24 hardware threads, 800×600, warm JVM, OpenGL backend, Arial forced; ±10–15% run-to-run variance). Figures published before 2026-11-30 came from the old layout path that was removed in Phase M2c and are kept there only as a record. Chrome figures published until 2026-12-12 compared `:core`'s wall-clock frame with the sum of Chrome's parallel tasks and have been withdrawn; the comparison below uses the Phase M6g-0 procedure.
 
 - **Idle frames:** Skipped completely (no restyle, layout, or draw).
 - **Incremental updates (OpenGL, real frame including drawing):** `:hover` toggle on the showcase page takes `0.753 ms`; text update `0.665 ms`; one scroll step on a 2,000-row list `0.214 ms`; inserting/removing a row in a 2,000-row list `0.586 ms`; opening the showcase page in a warm JVM `3.63 ms`.
 - **Document-wide `font-size` change** (measured 2026-12-15 after Phase M8-13): across 2,000 rows that each have a different design it takes `28.92 ms`; a 2,000-row list `4.20 ms`. Restyling is not parallel on the current path, so the worker count does not help.
 - **Inherited style changes** (measured 2026-12-03, median of 5 alternating runs): changing the inherited `color` on `body` of the same 2,000-row document takes `1.93 ms`; before Phase M3d it took `13.29 ms` because off-screen scene layers were rebuilt.
-- **Compared with Chrome** (Phase M6g-0, 2026-12-13: the same document bytes, the same inputs checked for the same work, CPU time per frame across all threads of both engines, median of the per-pair ratios over 3 alternating pairs; Chrome 158 headless with tracing on; details in [BENCHMARK.md](docs/BENCHMARK.md)):
+- **Compared with Chrome** (Phase M6g-0, 2026-12-13: the same document bytes, the same inputs checked for the same work, CPU time per frame across all threads of both engines, median of the per-pair ratios over 3 alternating pairs; Chrome 158 headless with tracing on; details in [BENCHMARK.html](docs/BENCHMARK.html)):
   - **`:core` uses less CPU** for inherited `color` changes (0.52×), resizing a 2,000-row list (0.35×) and a 2,000-row list with a different design per row (0.78×), document-wide `font-size` changes (0.37–0.77×, re-measured 2026-12-15), and is about even (0.9–1.15×) for hover and scrolling on a 2,000-row list, inserting rows, and style attribute changes.
   - **`:core` uses more CPU** for wheel scrolling (2.1–3.7×), resizing the showcase page (2.7×), and hover on the showcase page (1.5× with OpenGL, 2.8–3.7× with the CPU renderer; style and layout alone are about 19× Chrome's). Opening a page is about even (cold 0.79–1.02×, warm 0.95–1.05×). These are the targets of the plan's remaining phases; see [the plan §4](docs/plan/ENGINE_REARCHITECTURE_PLAN.md).
   - **Cold start** (measured 2026-11-30): process start to first frame takes `438 ms` on JDK 21 without system fonts (`543 ms` with them) vs `290 ms` for Chrome. An optional AOT cache (JEP 483, JDK 24+) cuts it to `219 ms`; see [core/README.md](core/README.md).
@@ -131,17 +131,17 @@ Numbers below come from the current-path section of [BENCHMARK.md](docs/BENCHMAR
 
 ### Browser Fidelity Status
 
-Layout and rendering differences against real browsers are tracked mechanically by `WebFidelityTest`, `WptSmokeTest` and `:core:wptTiers` (see [COVERAGE.md](docs/COVERAGE.md)):
+Layout and rendering differences against real browsers are tracked mechanically by `WebFidelityTest`, `WptSmokeTest` and `:core:wptTiers` (see [COVERAGE.html](docs/COVERAGE.html)):
 - Across WPT tier 1 (the CSS specs the engine targets, counting only tests that both Chrome and Firefox pass at the same WPT revision), **12,316 of 21,018 tests pass (59%)**, measured from the WPT tree with `:core:wptTiers`. Tests that need JavaScript are counted as failures: script tests are not run, and `check-layout-th.js` tests are judged without JavaScript only when the script just calls `checkLayout`. Only results the engine earns without running scripts are counted: reftests that contain `<script>` (1,186 of them match their references with the script skipped) and crashtests (290 do not crash) are tracked in separate lists and left out of the total, and a match where the reference did not paint the boxes it asks for is flagged as suspect rather than passed.
 - An always-on WPT smoke set of **833 tests** drawn from the tier-1 passes of every targeted spec (with their resources and a fixed test font, so the result is the same on every OS) runs with the ordinary test suite (`WptSmokeTest`).
-- Tests that need JavaScript are measured separately and never added to the tier totals: the engine has no script language of its own, but a host can register one through `View.Builder#scripts` (`ScriptHost`; parsing pauses at each `</script>`). A development-only GraalJS runner (`:core:wptJsSmoke`) drives a fixed set of 5 unmodified WPT tests through the public Java API — synchronous DOM, Promise and mutation-observer ordering, live `getComputedStyle`, and a `reftest-wait` reftest — and all of them pass, while the same run with scripts disabled fails.
-- CSS parsing and computed values: 6,537 of 10,637 cases extracted from WPT's `css/*/parsing/` tests pass when run directly against the Java engine without JavaScript (`WptParsingRatchetTest`). Declarations are validated at parse time against a value grammar written in the CSS value definition syntax for all 304 properties (with type checking of `calc()` and the other math functions and a backtracking budget proportional to the value size, so a long ambiguous invalid value cannot stall the parser; 2,049 of 3,047 invalid-value cases are dropped as required). Logical properties (`margin-inline`, `inset-block-start`, `border-inline`, `inline-size` and the rest of CSS Logical 1) are real properties: they keep their place in the cascade and are mapped to the physical sides once the element's `writing-mode` and `direction` are known, and `getComputedStyle` reads them and the box shorthands (`margin`, `border-top`, `inset-block`). Unitless non-zero numbers are not lengths. Computed values keep the color space of `color()`, `lab()`, `oklch()` and similar colors, simplify `calc()` with absolute units symbolically on the calculation tree (`calc(10px + 5%)` stays a mix of a percentage and a length, and `min(100%, 500px)` or `clamp(0px, 50%, 500px)` stay comparisons until the percentage basis is known), and write `display` and `aspect-ratio` in their shortest form. Syntax the engine does not support (for example `alpha()`, system colors, `text-transform: full-width`) is rejected.
+- Tests that need JavaScript are measured separately and never added to the tier totals: the engine has no script language of its own, but a host can register one through `View.Builder#scripts` (`ScriptHost`; parsing pauses at each `</script>`). A development-only GraalJS runner (`:core:wptJsSmoke`) drives a fixed set of 7 unmodified WPT tests through the public Java API — synchronous DOM, Promise and mutation-observer ordering, live `getComputedStyle`, and a `reftest-wait` reftest — and all of them pass, and the dynamic reftest mismatches with scripts disabled.
+- CSS parsing and computed values: 6,537 of 10,637 cases extracted from WPT's `css/*/parsing/` tests pass when run directly against the Java engine without JavaScript (`WptParsingRatchetTest`). Declarations are validated at parse time against a value grammar written in the CSS value definition syntax for registered properties (with type checking of `calc()` and the other math functions and a backtracking budget proportional to the value size, so a long ambiguous invalid value cannot stall the parser; 2,049 of 3,047 invalid-value cases are dropped as required). Logical properties (`margin-inline`, `inset-block-start`, `border-inline`, `inline-size` and the rest of CSS Logical 1) are real properties: they keep their place in the cascade and are mapped to the physical sides once the element's `writing-mode` and `direction` are known, and `getComputedStyle` reads them and the box shorthands (`margin`, `border-top`, `inset-block`). Unitless non-zero numbers are not lengths. Computed values keep the color space of `color()`, `lab()`, `oklch()` and similar colors, simplify `calc()` with absolute units symbolically on the calculation tree (`calc(10px + 5%)` stays a mix of a percentage and a length, and `min(100%, 500px)` or `clamp(0px, 50%, 500px)` stay comparisons until the percentage basis is known), and write `display` and `aspect-ratio` in their shortest form. Syntax the engine does not support (for example `alpha()`, system colors, `text-transform: full-width`) is rejected.
 
 ---
 
 ## Using the Standalone Engine (`:core`)
 
-For the full engine guide, AOT cache instructions, and verified runnable snippets, see [core/README.md](core/README.md) and [docs/standalone-viewer.md](docs/standalone-viewer.md).
+For the full engine guide, AOT cache instructions, and verified runnable snippets, see [core/README.md](core/README.md) and [docs/standalone-viewer.html](docs/standalone-viewer.html).
 
 ### Publishing & Gradle Dependencies
 
@@ -272,7 +272,7 @@ var mount = render(app, rootElement); // the Mount owns the subscriptions; close
 
 ## Using the Minecraft 1.21.1 Integration
 
-> This section applies only if you are using EnderFrameLib as a **Minecraft 1.21.1 (NeoForge) mod**. Detailed guides live in [mod/docs/](mod/README.md): [getting-started.md](mod/docs/getting-started.md), [headless-state.md](mod/docs/headless-state.md), [client-and-hybrid.md](mod/docs/client-and-hybrid.md), and [commands-and-devkit.md](mod/docs/commands-and-devkit.md).
+> This section applies only if you are using EnderFrameLib as a **Minecraft 1.21.1 (NeoForge) mod**. Detailed guides live in [mod/docs/](mod/README.md): [getting-started.html](mod/docs/getting-started.html), [headless-state.html](mod/docs/headless-state.html), [client-and-hybrid.html](mod/docs/client-and-hybrid.html), and [commands-and-devkit.html](mod/docs/commands-and-devkit.html).
 
 ### Mod Installation
 
@@ -304,7 +304,7 @@ side = "BOTH"
 1. **Server-driven HTML & HUDs (`EnderFrameAPI`)** — Open ad-hoc HTML strings (`Ui.html(...)`) or datapack UIs (`Ui.datapack("mymod:menu")`), attach persistent HUDs (`hud(...)`), and push live updates via pub/sub channels (`publish(...)`) with ACL checks (`addSubscriptionCheck(...)`).
 2. **Machine UIs & In-World Surfaces with Headless `UIState` (Recommended)** — Ship the HTML template on the client (`assets/<modid>/enderframe_ui/<name>.html`), hold only key/value `UIState` on the server (`EnderFrameAPI.get().stateOf(blockEntity, "mymod:crusher")`), and bind values declaratively with `data-bind="key"` / `{{key}}` / `data-if`. The exact same model powers multiblock `EnderScreenBlockEntity` screens, interactive billboards (`Surfaces.hologram(...)`), and `EnderScreenItem` displays.
 3. **Client-Driven UI & Hybrid Ownership (`EnderFrameClientAPI`)** — Open client-only documents with `ClientSession`, mutate the live `Document` directly, schedule `requestAnimationFrame` / `setTimeout` / `setInterval`, and combine client-owned and server-owned subtrees (`data-owner="server|client"`, `data-forward`, `onclick="server:name"`).
-4. **In-Game Commands & Browser DevKit** — Use `/enderframe open`, `/enderframe hud`, `/enderframe patch`, `/enderframe publish`, `/enderframe desktop`, and `/enderframe devkit` (exports `<gameDir>/enderframe_devkit/` for live authoring in a regular browser). See [COMMAND_GUIDE.md](mod/docs/COMMAND_GUIDE.md).
+4. **In-Game Commands & Browser DevKit** — Use `/enderframe open`, `/enderframe hud`, `/enderframe patch`, `/enderframe publish`, `/enderframe desktop`, and `/enderframe devkit` (exports `<gameDir>/enderframe_devkit/` for live authoring in a regular browser). See [COMMAND_GUIDE.html](mod/docs/COMMAND_GUIDE.html).
 
 ---
 
@@ -341,13 +341,13 @@ Compared to pre-1.0 / early Minecraft-only builds, the engine now follows standa
 - **Standard box tree, formatting contexts & stacking:** Anonymous block wrapping, true CSS tables (`<table>` is no longer a flex column), CSS 2.2 Appendix E paint order, sub-pixel layout snapped at paint time, and standard CSS color names (`red` = `#ff0000`, `#rrggbbaa` RGBA order).
 - **Live DOM & Headless State:** Virtual-DOM diffing and `setForwardEventsToServer` were replaced by single-DOM mutation records, declared forwarding (`data-forward` / `server:`), and `UIState` for machine/block UIs.
 
-Full details and upgrade steps are in [docs/migration.md](docs/migration.md).
+Full details and upgrade steps are in [docs/migration.html](docs/migration.html).
 
 ---
 
 ## Not Supported
 
-Known gaps are documented here so you do not have to discover them by debugging; code-level `LIMITATION` markers and browser-measured differences are tracked in [COVERAGE.md](docs/COVERAGE.md).
+Known gaps are documented here so you do not have to discover them by debugging; code-level `LIMITATION` markers and browser-measured differences are tracked in [COVERAGE.html](docs/COVERAGE.html).
 
 - **Scripting & `MutationObserver` timing.** No JavaScript anywhere. Behaviour is driven from Java (or server-side / reactive `data-*` attributes in the mod). `onclick` is read only as an action name in the mod host, never evaluated as JS. A Java-side `MutationObserver` API is available, with notifications batched and dispatched on tick/frame or manual flush rather than JS microtasks.
 - **HTML parsing in full.** Formatting elements are reconstructed by the adoption agency algorithm, but SVG and MathML elements are parsed without XML namespaces (tag and attribute names stay lower-case, e.g., `viewBox` becomes `viewbox`). Rules from `<style>` and an SVG's own `<style>` apply to presentation properties (`fill`, `stroke`, `opacity`, …), not `:hover`, pseudo-elements, `@container`, or `var()`.
@@ -420,27 +420,27 @@ Build outputs stay under each project's `build/`; the published engine modules g
 
 - **Using the engine (`:core`, no Minecraft):**
   - [core/README.md](core/README.md) — Installation, Gradle setup, AOT cache, and compilable Java quick starts (English).
-  - [docs/standalone-viewer.md](docs/standalone-viewer.md) — Running HTML in a desktop window (Win32 / GLFW) or as a headless PNG without Minecraft, the demos, and hosting the engine yourself (Japanese).
-  - [docs/migration.md](docs/migration.md) — Migration notes and breaking changes (English).
+  - [docs/standalone-viewer.html](docs/standalone-viewer.html) — Running HTML in a desktop window (Win32 / GLFW) or as a headless PNG without Minecraft, the demos, and hosting the engine yourself (Japanese).
+  - [docs/migration.html](docs/migration.html) — Migration notes and breaking changes (English).
 - **Using the Minecraft mod (`mod/`):**
   - [mod/README.md](mod/README.md) — The mod build: layout, Gradle tasks, engine artifacts, and the index of mod documents.
-  - [mod/docs/getting-started.md](mod/docs/getting-started.md) — Mod installation and first server-driven UI (English).
-  - [mod/docs/headless-state.md](mod/docs/headless-state.md) — Machine UIs and in-world screens with `UIState` (English).
-  - [mod/docs/client-and-hybrid.md](mod/docs/client-and-hybrid.md) — Client-driven UIs and hybrid server/client DOM ownership (English).
-  - [mod/docs/commands-and-devkit.md](mod/docs/commands-and-devkit.md) & [mod/docs/COMMAND_GUIDE.md](mod/docs/COMMAND_GUIDE.md) — `/enderframe` commands and DevKit browser preview.
+  - [mod/docs/getting-started.html](mod/docs/getting-started.html) — Mod installation and first server-driven UI (English).
+  - [mod/docs/headless-state.html](mod/docs/headless-state.html) — Machine UIs and in-world screens with `UIState` (English).
+  - [mod/docs/client-and-hybrid.html](mod/docs/client-and-hybrid.html) — Client-driven UIs and hybrid server/client DOM ownership (English).
+  - [mod/docs/commands-and-devkit.html](mod/docs/commands-and-devkit.html) & [mod/docs/COMMAND_GUIDE.html](mod/docs/COMMAND_GUIDE.html) — `/enderframe` commands and DevKit browser preview.
 - **Developing the engine:**
   - [docs/README.md](docs/README.md) — Index of all engine documents and reading order (Japanese).
   - [CONTRIBUTING.md](CONTRIBUTING.md) — Development setup and the Gradle command reference, language, comment, limitation, and testing conventions, branches, and commit format (Japanese).
   - [docs/plan/ENGINE_REARCHITECTURE_PLAN.md](docs/plan/ENGINE_REARCHITECTURE_PLAN.md) — The current plan: status, priorities, KPIs, and operating rules (Japanese).
-  - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Module layout, layer dependency rules, and architectural ratchets (Japanese).
-  - [docs/BENCHMARK.md](docs/BENCHMARK.md) — Benchmark methodology and measured numbers (Japanese).
-  - [docs/COVERAGE.md](docs/COVERAGE.md) — Supported HTML elements and CSS properties classified by on-screen interaction, plus the browser-measured fidelity corpus and divergence ledger (Japanese).
+  - [docs/ARCHITECTURE.html](docs/ARCHITECTURE.html) — Module layout, layer dependency rules, and architectural ratchets (Japanese).
+  - [docs/BENCHMARK.html](docs/BENCHMARK.html) — Benchmark methodology and measured numbers (Japanese).
+  - [docs/COVERAGE.html](docs/COVERAGE.html) — Supported HTML elements and CSS properties classified by on-screen interaction, plus the browser-measured fidelity corpus and divergence ledger (Japanese).
 
 ---
 
 ## Contributing & License
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for code conventions, test suites, and how known limitations are recorded across code, `docs/COVERAGE.md`, and this README.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for code conventions, test suites, and how known limitations are recorded across code, `docs/COVERAGE.html`, and this README.
 
 **License:** Core engine (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`) is licensed under `Apache-2.0` (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); the optional Minecraft mod (`mod/`) is licensed under `MIT` (see [mod/LICENSE](mod/LICENSE)).
 

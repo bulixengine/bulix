@@ -64,7 +64,7 @@ Node・Chrome・JavaFX・Playwright が要るので、この場所は配布用�
 - **場面**（M6g-1）: 大きな表・grid・flex（`table-N`・`grid-N`・`flex-N`）の 1 件の変更・hover・行の挿入と削除・スクロールと、
   `setScrollTop` と `getBoundingClientRect`（`query`。区間 `query` に両側の問いの時間を記録する）を足した。一覧は `CompareRunMain list`。
 - **CPU 描画の写し**: `PAIR_CPU=all` で GL の全場面に CPU 描画の写し（`…/cpu`。Chrome は `--disable-gpu`）を足す。低性能 PC の
-  計測（`scripts/lowend-measure.ps1`。手順は [低性能 PC での計測の手順](../../../docs/LOW_END_PC_MEASUREMENT.md)）が使う。
+  計測（`scripts/lowend-measure.ps1`。手順は [低性能 PC での計測の手順](../../../docs/LOW_END_PC_MEASUREMENT.html)）が使う。
 
 ```bash
 ./gradlew :core:profileClasspath

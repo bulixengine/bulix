@@ -321,7 +321,7 @@ tasks.register('runUiWatch', JavaExec) {
     args((project.findProperty('uiWatch.args') ?: 'core/demo/resources/uiwatch card.html card.script build/ui-watch').toString().split(' ').findAll { !it.isEmpty() })
 }
 
-// ---- 計測（docs/BENCHMARK.md）----
+// ---- 計測（docs/BENCHMARK.html）----
 // JMH のマイクロベンチと、本番の経路の段別プロファイル。公開物には入れない。
 //   ./gradlew :core:jmh                                   全部（遅い。数分）
 //   ./gradlew :core:jmh -Pjmh.args="PipelineBench.restyle -p doc=showcase -f 1 -wi 2 -i 3 -prof gc"

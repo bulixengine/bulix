@@ -2,7 +2,7 @@ package io.github.bulixengine.core.paint.software;
 
 /**
  * 診断用: 1 つの描画器が書いた画素を、描くときの単位（素因数）ごとに数える。CSS の機能が画面に載るときに何を何画素触るかを、
- * 描く前に px から計算できる式にするための材料（{@code docs/COVERAGE.md} §2。式は {@code PaintCostFormulaTest} が確かめる）。
+ * 描く前に px から計算できる式にするための材料（{@code docs/COVERAGE.html} §2。式は {@code PaintCostFormulaTest} が確かめる）。
  *
  * <p>描画器の診断の口 {@link RasterProbe}（状態は OFF と ON。命令を受け付けた時点と層を閉じる時点に渡す）に {@link #attach} で付けて
  * 数える。画素の繰り返しの中では数えない。エンジンの側は OFF では何もしない口を持つだけで、集計はテストの側にある。

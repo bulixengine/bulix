@@ -9,11 +9,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Markdown の文書の相対リンクの検査（実在しない・追跡対象外を指すリンク）。:core の {@code DocConsistencyTest} と MOD の
+ * Markdown・HTML 文書の相対リンクの検査（実在しない・追跡対象外を指すリンク）。:core の {@code DocConsistencyTest} と MOD の
  * {@code ModDocLinksTest} がそれぞれ自分の文書に掛ける（M6a-2）。コードの中（囲みと {@code `…`}）はリンクとして数えない。
  */
 public final class DocLinks {
     private static final Pattern LINK = Pattern.compile("(?<!!)\\[[^\\]\\n]*\\]\\(([^)\\s]+)\\)");
+    private static final Pattern HTML_LINK = Pattern.compile("(?i)<(?:a|link|img)\\b[^>]*?\\s(?:href|src)\\s*=\\s*[\"']([^\"']+)[\"']");
     private static final Pattern FENCE = Pattern.compile("(?m)^```.*?^```[ \\t]*$", Pattern.DOTALL);
     private static final Pattern INLINE_CODE = Pattern.compile("`[^`\\n]*`");
 
@@ -27,8 +28,9 @@ public final class DocLinks {
     /** 文書のリンク切れ（実在しない・追跡対象外を指す）を「文書: リンク（理由）」の一覧で返す。 */
     public static List<String> broken(Path root, Path doc, String text) {
         List<String> bad = new ArrayList<>();
-        String prose = INLINE_CODE.matcher(FENCE.matcher(text).replaceAll("")).replaceAll("");
-        Matcher m = LINK.matcher(prose);
+        boolean html = doc.toString().endsWith(".html");
+        Matcher m = html ? HTML_LINK.matcher(text)
+                : LINK.matcher(INLINE_CODE.matcher(FENCE.matcher(text).replaceAll("")).replaceAll(""));
         while (m.find()) {
             String href = m.group(1);
             String lower = href.toLowerCase(Locale.ROOT);

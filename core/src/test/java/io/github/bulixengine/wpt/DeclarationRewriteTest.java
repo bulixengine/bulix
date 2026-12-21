@@ -14,7 +14,7 @@ import java.util.function.IntFunction;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code docs/COVERAGE.md} §2 の部品の検証: 機能（宣言・要素）が、他の部品だけで書いた宣言へ書き直せるか（割れるか）を画素で確かめる。
+ * {@code docs/COVERAGE.html} §2 の部品の検証: 機能（宣言・要素）が、他の部品だけで書いた宣言へ書き直せるか（割れるか）を画素で確かめる。
  * 素因数（描くときの画素の単位と式）は {@code core.paint.software.PaintCostFormulaTest} が確かめる。
  *
  * <p>各組は A（調べる機能を使った文書）と B（同じ結果を他の部品だけで書いた文書）。書き直しは宣言と DOM だけから決まる静的な規則で、
@@ -273,6 +273,6 @@ class DeclarationRewriteTest {
         }
         Files.writeString(OUT.resolve("report.tsv"), tsv, StandardCharsets.UTF_8);
         System.out.print(tsv);
-        assertEquals(List.of(), wrong, "文書（COVERAGE.md §2）の主張と結果が違う組");
+        assertEquals(List.of(), wrong, "文書（COVERAGE.html §2）の主張と結果が違う組");
     }
 }
