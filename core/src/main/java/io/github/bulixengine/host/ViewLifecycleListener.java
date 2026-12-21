@@ -26,7 +26,8 @@ public interface ViewLifecycleListener {
     /**
      * 結んでいた文書 {@code document} を外した（論理の側。次の文書を結ぶ前と、{@link View#close} で {@link #onClosed} の後に 1 度ずつ。M6f-7G-4）。
      * 文書のタイマー・{@code requestAnimationFrame}・購読・要素の状態はもう捨ててある。{@link #onDocumentAttached} で作った状態を捨てる所。
-     * 同じ文書について 2 度は来ず、{@link View#close} が戻った後は来ない。
+     * 同じ文書について 2 度は来ず、{@link View#close} が戻った後は来ない。{@link View#close} の最中に論理の側の仕事が動いていても、その仕事が
+     * 終わった後・{@code close} が戻る前に来る。
      */
     @ApiStatus.AvailableSince("2.0")
     default void onDocumentDetached(io.github.bulixengine.web.Document document) {}
@@ -37,6 +38,13 @@ public interface ViewLifecycleListener {
     /** 大きさが変わった（CSS px）。 */
     default void onResized(int width, int height) {}
 
-    /** {@link View#close} が呼ばれた（資源を解放する直前。文書はこの後に {@link #onDocumentDetached} で外す）。 */
+    /**
+     * {@link View#close} が呼ばれた（閉じるスレッドで 1 度。資源を解放する前。文書はこの後に {@link #onDocumentDetached} で外す）。
+     *
+     * <p>文書と終了の通知（{@code onClosed}・{@code onDocumentAttached}・{@code onDocumentDetached}・{@code onLoaded}）では、1 つの購読が
+     * 投げた例外は後続の購読への通知と文書の入れ替え・解放を止めない。閉じるときの例外は {@link View#close} が解放を終えた後に投げ、
+     * 文書を替えるときの例外は替え終えた後にその仕事（{@link View#load}。呼び手方式では呼び手、ワーカー方式ではスレッドの既定の受け手）へ
+     * 投げる。</p>
+     */
     default void onClosed() {}
 }

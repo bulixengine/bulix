@@ -40,9 +40,9 @@ final class ViewOutputs {
         }
     }
 
-    /** ビューを閉じる: 全ての出力を閉じる。 */
-    void closeAll() {
-        for (Output o : open) o.close();
+    /** ビューを閉じる: 全ての出力を閉じる（1 つが投げても残りを閉じ、失敗は {@code failures} へ足す。M6f-7H-1）。 */
+    void closeAll(CloseFailures failures) {
+        for (Output o : open) failures.attempt(o::close);
     }
 
     /** 出力 1 つ。 */

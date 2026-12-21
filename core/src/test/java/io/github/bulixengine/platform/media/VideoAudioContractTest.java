@@ -14,6 +14,8 @@ import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -72,7 +74,7 @@ class VideoAudioContractTest {
     }
 
     /** 書かれた量と知らせを覚える出口。 */
-    static final class Output implements AudioOutput {
+    static class Output implements AudioOutput {
         final List<String> calls = new CopyOnWriteArrayList<>();
         final AtomicInteger written = new AtomicInteger();
         volatile boolean closed;
@@ -113,6 +115,15 @@ class VideoAudioContractTest {
         while (!done.getAsBoolean()) {
             assertTrue(System.nanoTime() < end, "届かない: " + what);
             v.frame(t[0] += 16, true);
+            Thread.onSpinWait();
+        }
+    }
+
+    /** {@code done} になるまで待つ（動画の実行器のスレッドの仕事。フレームは回さない。時刻の主張はしない）。 */
+    private static void eventually(BooleanSupplier done, String what) {
+        long end = System.nanoTime() + 10_000_000_000L;
+        while (!done.getAsBoolean()) {
+            assertTrue(System.nanoTime() < end, "届かない: " + what);
             Thread.onSpinWait();
         }
     }
@@ -204,6 +215,93 @@ class VideoAudioContractTest {
              View v = engine.createView().html(page("")).size(60, 60).videos(true).build()) {
             until(v, t, () -> dec.stream.audioReads.get() > 4, "出口が無くても音を読む");
             assertFalse(dec.stream.closed.get());
+        }
+    }
+
+    /**
+     * 音の出口の close が投げても、復号の流れ・描画器・書体の解放とエンジンの一覧からの登録解除は止まらず、close は解放を終えた後に投げる。
+     * 呼び直しても何もしない（M6f-7H-1。前は画像・動画の解放の失敗で書体の解放と登録解除に届かず、ビューが一覧に残った）。
+     */
+    @Test
+    void aThrowingAudioOutputDoesNotStopTheRestOfTheRelease() {
+        Decoder dec = new Decoder();
+        RuntimeException boom = new IllegalStateException("audio-close");
+        Output out = new Output() {
+            @Override
+            public void close() {
+                super.close();
+                throw boom;
+            }
+        };
+        long[] t = {0};
+        try (BulixEngine engine = BulixEngine.builder().videoDecoder(dec).build()) {
+            View v = engine.createView().html(page("")).size(60, 60).videos(true).audio(() -> out).build();
+            until(v, t, () -> out.written.get() > 0, "出口への音");
+            assertSame(boom, assertThrows(RuntimeException.class, v::close), "解放を終えた後に投げる");
+            assertTrue(out.closed, "出口を閉じた");
+            eventually(() -> dec.stream.closed.get(), "復号の流れを閉じる（閉じる仕事は動画の実行器で動く）");
+            assertTrue(v.isClosed());
+            assertEquals(List.of(), engine.views(), "出口の失敗でも一覧から抜ける");
+            v.close(); // 解放を終えた後は何もしない
+            assertFalse(engine.isClosed());
+        }
+    }
+
+    /**
+     * 出口は描画の側の仕事と同時には呼ばない（M6f-7H-1）: 描画の側のスレッドで閉じればそのスレッドで、別のスレッドから閉じれば、描いている
+     * フレーム（出口へ音を書いている最中）が終わってから閉じるスレッドで閉じる。
+     */
+    @Test
+    void theOutputIsClosedOnTheClosingThreadAndNeverDuringAFrame() throws Exception {
+        long[] t = {0};
+        for (boolean fromRenderThread : new boolean[]{true, false}) {
+            Decoder dec = new Decoder();
+            List<String> events = new CopyOnWriteArrayList<>();
+            java.util.concurrent.CountDownLatch writing = new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+            AtomicBoolean holdNextWrite = new AtomicBoolean();
+            Output out = new Output() {
+                @Override
+                public int write(byte[] pcm, int off, int len) {
+                    if (holdNextWrite.compareAndSet(true, false)) {
+                        events.add("write-start");
+                        writing.countDown();
+                        io.github.bulixengine.api.ThreadWaits.awaitUninterruptibly(release);
+                        events.add("write-end");
+                    }
+                    return super.write(pcm, off, len);
+                }
+
+                @Override
+                public void close() {
+                    events.add("close@" + Thread.currentThread().getName());
+                    super.close();
+                }
+            };
+            try (BulixEngine engine = BulixEngine.builder().videoDecoder(dec).build()) {
+                View v = engine.createView().html(page("")).size(60, 60).videos(true).audio(() -> out).build();
+                until(v, t, () -> out.written.get() > 0, "出口への音");
+                if (fromRenderThread) {
+                    v.close();
+                    assertEquals(List.of("close@" + Thread.currentThread().getName()), events, "描画の側で閉じればそのスレッド");
+                    continue;
+                }
+                holdNextWrite.set(true);
+                Thread render = new Thread(() -> {
+                    while (holdNextWrite.get()) v.frame(t[0] += 16, true); // 次に音を書くフレームで止まる
+                }, "render");
+                render.start();
+                writing.await();
+                Thread closer = new Thread(v::close, "closer");
+                closer.start();
+                io.github.bulixengine.api.ThreadWaits.waitUntilParked(closer);
+                assertEquals(List.of("write-start"), events, "描いている間は閉じない");
+                release.countDown();
+                closer.join();
+                render.join();
+                assertEquals(List.of("write-start", "write-end", "close@closer"), events, "フレームが終わってから閉じるスレッドで閉じる");
+                assertEquals(List.of(), engine.views());
+            }
         }
     }
 }

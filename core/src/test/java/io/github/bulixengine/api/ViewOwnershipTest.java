@@ -317,6 +317,98 @@ class ViewOwnershipTest {
         assertEquals(0, after.get(), "閉じる前に積んだ頼みのフレームと入力が、閉じた後にタイマー・rAF・ハンドラを動かした");
     }
 
+    /**
+     * 複数のビューのうち 1 面の論理の側の仕事の中から、自分・親のエンジンを閉じると断り、親と子の状態を何も変えない（M6f-7H-1。前はエンジンが
+     * 先に閉じた印を立てて装置を止め、断られた子が一覧に残り、外から呼び直しても何もしなかった）。別のビューは閉じてよい。外から呼び直すと
+     * 全てを閉じる。呼び手方式とワーカー方式の両方。
+     */
+    @Test
+    void closingFromALogicTaskIsRefusedWithoutChangingStateAndARetryFromOutsideClosesEverything() {
+        for (boolean worker : new boolean[]{false, true}) {
+            String mode = worker ? "ワーカー方式: " : "呼び手方式: ";
+            BulixEngine engine = BulixEngine.builder().build();
+            View a = build(engine.createView().html(PAGE).size(60, 30), worker);
+            View b = build(engine.createView().html(PAGE).size(60, 30), worker);
+            View c = build(engine.createView().html(PAGE).size(60, 30), worker);
+            List<String> refused = Collections.synchronizedList(new ArrayList<>());
+            a.post(w -> {
+                for (Runnable close : List.<Runnable>of(a::close, engine::close)) {
+                    try {
+                        close.run();
+                    } catch (IllegalStateException e) {
+                        refused.add(e.getMessage());
+                    }
+                }
+                c.close(); // 別のビューは閉じてよい（自分の論理の側ではない）
+            }).join();
+            assertEquals(2, refused.size(), mode + "自分と親の終了を断る: " + refused);
+            assertFalse(engine.isClosed(), mode + "親の閉じた印は立てない");
+            assertFalse(a.isClosed() || b.isClosed(), mode + "他の子も開いたまま");
+            assertTrue(c.isClosed());
+            assertEquals(List.of(a, b), engine.views(), mode + "閉じたビューだけが抜ける");
+            AtomicReference<String> still = new AtomicReference<>();
+            b.post(w -> still.set(w.getDocument().getElementById("b").getTextContent())).join();
+            assertEquals("go", still.get(), mode + "断った後も子は動く");
+            a.frame(0, true); // 描画の側も使える
+
+            engine.close(); // 論理の側の外から呼び直す
+            assertTrue(engine.isClosed() && a.isClosed() && b.isClosed(), mode + "外からは全て閉じる");
+            assertEquals(List.of(), engine.views(), mode + "子は一覧に残らない");
+            assertThrows(IllegalStateException.class, () -> engine.createView().html(PAGE).build());
+            engine.close(); // 閉じ終えた後は何もしない
+        }
+    }
+
+    /**
+     * エンジンの終了が、子の論理の側の仕事を待つ間に割り込まれたら、装置と作業スレッドを止めずに投げ、子は一覧に残る（M6f-7H-1）。仕事が
+     * 終わった後に呼び直すと続きを閉じ、文書を外す知らせは 1 度だけ来る。
+     */
+    @Test
+    void anEngineCloseInterruptedWhileAChildIsBusyKeepsItsDevicesAndARetryFinishes() throws Exception {
+        BulixEngine engine = BulixEngine.builder().build();
+        AtomicInteger detached = new AtomicInteger();
+        View v = engine.createView().html(PAGE).size(60, 30).workerThread().lifecycleListener(new ViewLifecycleListener() {
+            @Override public void onDocumentDetached(io.github.bulixengine.web.Document d) { detached.incrementAndGet(); }
+        }).build();
+        java.util.concurrent.CountDownLatch running = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch hold = new java.util.concurrent.CountDownLatch(1);
+        CompletableFuture<Void> busy = v.post(w -> {
+            running.countDown();
+            ThreadWaits.awaitUninterruptibly(hold);
+        });
+        running.await();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Thread closer = new Thread(() -> {
+            try {
+                engine.close();
+            } catch (Throwable e) {
+                failure.set(e);
+            }
+        }, "closer");
+        closer.start();
+        while (!v.isClosed()) Thread.onSpinWait(); // 閉じる要求を出した
+        ThreadWaits.waitUntilParked(closer);
+        closer.interrupt();
+        closer.join();
+        assertInstanceOf(IllegalStateException.class, failure.get(), "閉じ終えていないことを投げる");
+        assertTrue(engine.isClosed() && v.isClosed(), "閉じた印は立てたまま");
+        assertEquals(List.of(v), engine.views(), "閉じ終えていない子は一覧に残る");
+        assertEquals(0, detached.get(), "動いている仕事の前に文書を外さない");
+
+        hold.countDown();
+        busy.join();
+        engine.close();
+        assertEquals(List.of(), engine.views(), "呼び直すと子を閉じ終える");
+        assertEquals(1, detached.get(), "文書を外す知らせは 1 度");
+        engine.close();
+        assertEquals(1, detached.get());
+    }
+
+    private static View build(View.Builder b, boolean worker) {
+        if (worker) b.workerThread();
+        return b.build();
+    }
+
     @Test
     void postedWorkRunsInOrderAndReportsFailures() {
         try (View v = BulixEngine.html(PAGE).size(100, 50).workerThread().build()) {

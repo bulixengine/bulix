@@ -55,8 +55,9 @@ public interface View extends AutoCloseable {
 
     /**
      * 論理の側で {@code task} を動かす（どのスレッドからでもよい。入れた順に、その時の {@link #window} を渡して動く）。戻り値は仕事が
-     * 終わると完了し、仕事の例外で失敗する。閉じたビューへ入れた仕事は動かさず、取り消して返す。呼び手方式では呼び手がそのまま動かして
-     * から戻る。
+     * 終わると完了し、仕事の例外で失敗する（仕事が投げた {@link java.util.concurrent.CancellationException} も失敗として
+     * {@link java.util.concurrent.CompletionException} で包む）。取り消して返すのは、閉じたビューへ入れて動かさなかった仕事だけ。呼び手方式では
+     * 呼び手がそのまま動かしてから戻る。
      */
     CompletableFuture<Void> post(Consumer<? super Window> task);
 
@@ -199,7 +200,7 @@ public interface View extends AutoCloseable {
 
     void removeLifecycleListener(ViewLifecycleListener listener);
 
-    /** {@link #close} 済みか。 */
+    /** {@link #close} を呼んだか（解放を終える前から true。以後の仕事・入力・フレームは動かない）。 */
     boolean isClosed();
 
     // ---- 出力 ----
@@ -214,7 +215,20 @@ public interface View extends AutoCloseable {
     /** 直近のフレームを PNG として書き出す（親のフォルダは作る）。 */
     void writePng(Path file) throws IOException;
 
-    /** 保持している資源を解放する（何度呼んでもよい。{@link BulixEngine#html} で作ったビューなら専用のエンジンも閉じる）。 */
+    /**
+     * 閉じて保持している資源を解放する（何度呼んでもよい。{@link BulixEngine#html} で作ったビューなら専用のエンジンも閉じる）。
+     *
+     * <p>どのスレッドからでもよいが、このビューの論理の側の仕事（{@link #post} の中・寿命の通知・イベントのハンドラ）の中からは呼ばない
+     * （自分の仕事が終わるのを待てないので {@link IllegalStateException} で断り、何も変えない）。順は {@link ViewLifecycleListener#onClosed}
+     * → 今動いている論理の側の仕事の終わり → {@link ViewLifecycleListener#onDocumentDetached}（1 度）→ 描画器・画像・動画と音の出口・
+     * 書体・論理のスレッドの解放 → 戻る。戻った後に通知は来ない。描画の側の仕事（{@link #frame}・{@link #render}）が動いていれば、それが
+     * 終わってから解放する。</p>
+     *
+     * <p>論理の側の仕事が終わるのを待つ時間に上限は無い。待つ間にこのスレッドが割り込まれたら、資源を解放せずに
+     * {@link IllegalStateException} を投げる（割り込みの印は戻す。{@link #isClosed} は true のまま）。その後に呼び直すと続きを待って解放を
+     * 終える。通知先と各資源の解放が投げた例外は残りの通知と解放を止めず、全て試した後に最初の例外へ後続を
+     * {@linkplain Throwable#getSuppressed() 添えて} 投げる。</p>
+     */
     @Override
     void close();
 
