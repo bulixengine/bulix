@@ -107,6 +107,11 @@ final class LinePieces {
         return pieces;
     }
 
+    /** 片 {@code k} の最後の字が {@code &shy;} か。 */
+    boolean endsWithSoftHyphen(int k) {
+        return end[k] > start[k] && box.get(k).text.charAt(end[k] - 1) == TextRun.SOFT_HYPHEN;
+    }
+
     /** 片 {@code k} が {@code &shy;} の後ろで終わるなら、行の末に描くハイフンを付けて広げ、足した幅を返す（付けなければ 0。M8-6 ②）。 */
     float hyphenate(int k, TextRun.Metrics m) {
         if (!m.hyphenAfter(start[k], end[k])) return 0;

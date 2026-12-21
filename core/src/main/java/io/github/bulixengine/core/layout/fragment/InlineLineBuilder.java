@@ -737,11 +737,11 @@ final class InlineLineBuilder implements TextRun.Sink {
 
     /**
      * 折り返した行が {@code &shy;} の後ろで終わる（最後に置いたのがその文字の片）なら、ハイフン（{@code hyphenate-character}）を片の末に足す
-     * （CSS Text 3 §5.4。幅は行の幅に入る。M8-6 ②）。
+     * （CSS Text 3 §5.4。幅は行の幅に入る。M8-6 ②）。書式は節の全文を読むので、その文字で終わる行だけで作る（行ごとに作ると二乗になる）。
      */
     private void hyphenate() {
         int k = pc.size() - 1;
-        if (!textLast || k < 0) return;
+        if (!textLast || k < 0 || !pc.endsWithSoftHyphen(k)) return;
         BoxNode box = pc.box.get(k);
         Style st = firstLine != null ? FirstLine.of(box.style, container, firstLine) : box.style;
         x += pc.hyphenate(k, TextRun.Metrics.of(box, st, null, -1, s));

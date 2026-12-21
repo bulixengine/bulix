@@ -9,6 +9,8 @@ import io.github.bulixengine.core.raster.ImageHeader;
 import io.github.bulixengine.core.raster.Pixmap;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -28,7 +30,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class HttpImageFetcher {
     public static final int MAX_BYTES = 20 * 1024 * 1024;
-    private static final int MAX_ENTRIES = 256;
+    /** 使われていない画像を覚えておく数の上限（{@link #releaseUnasked}）。使っている画像と取得中の画像は、これを超えても手放さない。 */
+    static final int MAX_ENTRIES = 256;
     private static final Object PENDING = new Object();
     private static final Object FAILED = new Object();
 
@@ -42,11 +45,19 @@ public final class HttpImageFetcher {
      */
     public record Fetched(ImageProvider.Image image, GifAnimation gif, int[] size, byte[] bytes) {}
 
+    /** 1 つの URL の結果（{@link #PENDING}・{@link #FAILED}・{@link Fetched}）と、最後に聞かれた区切り（{@link #round}）。 */
+    private static final class Entry {
+        volatile Object result = PENDING;
+        volatile int asked;
+    }
+
     private final SafeHttpClient http;
     private final Executor executor;
     /** 自分で作った取得のスレッド（{@link #close} で止める。差し込んだ実行器なら null）。 */
     private final ExecutorService ownPool;
-    private final Map<String, Object> entries = new ConcurrentHashMap<>();
+    private final Map<String, Entry> entries = new ConcurrentHashMap<>();
+    /** {@link #releaseUnasked} を呼んだ回数（書くのは論理のスレッドだけ。描画のスレッドも読む）。 */
+    private volatile int round;
     private final AtomicInteger inFlight = new AtomicInteger();
     private final AtomicInteger completed = new AtomicInteger();
     /** 取得が終わるたびに（取得のスレッドで）呼ぶ口（眠っている窓を起こす。M6a-1）。 */
@@ -96,20 +107,49 @@ public final class HttpImageFetcher {
      * 取得中・失敗なら null。
      */
     public Fetched fetched(String url) {
-        Object e = entries.get(url);
-        if (e instanceof Fetched f) return f;
-        if (e == null) start(url);
-        return null;
+        Entry e = entries.get(url);
+        if (e == null) {
+            start(url);
+            return null;
+        }
+        e.asked = round;
+        return e.result instanceof Fetched f ? f : null;
+    }
+
+    /** {@code url} を使っていると知らせる（結果を自分で覚えて {@link #fetched} を聞き直さない読み手。取得は始めない）。 */
+    void touch(String url) {
+        Entry e = entries.get(url);
+        if (e != null) e.asked = round;
+    }
+
+    /**
+     * 文書が使う画像を全て聞き直した後に呼ぶ: 前に呼んでから 1 度も聞かれていない画像を、覚えている数が {@link #MAX_ENTRIES} に収まるまで
+     * 古い順に手放す。画像が届くたびに使っている画像の全てが聞き直されるので、使っているものを手放すと同じ画像をまた取り始めて終わらない。
+     */
+    void releaseUnasked() {
+        int now = round;
+        round = now + 1;
+        int over = entries.size() - MAX_ENTRIES;
+        if (over <= 0) return;
+        List<Map.Entry<String, Integer>> unasked = new ArrayList<>(); // 並べる間に描画のスレッドが聞いても順が崩れないよう、値を写す
+        for (Map.Entry<String, Entry> e : entries.entrySet()) {
+            int asked = e.getValue().asked;
+            if (asked < now && e.getValue().result != PENDING) unasked.add(Map.entry(e.getKey(), asked));
+        }
+        unasked.sort(Map.Entry.comparingByValue());
+        for (int i = 0, n = Math.min(over, unasked.size()); i < n; i++) entries.remove(unasked.get(i).getKey());
     }
 
     /** {@code url} の取得が済んだ画像の画素の寸法 {@code [w, h]}（取得を始めない。取得中・失敗・分からなければ null）。 */
     public int[] size(String url) {
-        return entries.get(url) instanceof Fetched f ? f.size() : null;
+        Entry e = entries.get(url);
+        return e != null && e.result instanceof Fetched f ? f.size() : null;
     }
 
     private void start(String url) {
-        if (entries.size() >= MAX_ENTRIES) entries.clear();
-        if (entries.putIfAbsent(url, PENDING) != null) return;
+        Entry entry = new Entry();
+        entry.asked = round;
+        if (entries.putIfAbsent(url, entry) != null) return;
         ImageDecoder decoder = ImageDecoder.standard();
         inFlight.incrementAndGet();
         executor.execute(() -> {
@@ -120,7 +160,7 @@ public final class HttpImageFetcher {
             } catch (IOException | RuntimeException ex) {
                 // 失敗は FAILED のまま
             } finally {
-                entries.put(url, result);
+                entry.result = result;
                 completed.incrementAndGet();
                 inFlight.decrementAndGet();
                 for (Runnable r : arrivals) r.run();

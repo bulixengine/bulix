@@ -176,6 +176,11 @@ public final class OverrideImages implements ImageProvider {
         return base.svg(src);
     }
 
+    @Override
+    public void releaseUnasked() {
+        base.releaseUnasked();
+    }
+
     /** 基底が HTTP 取得つきなら、その取得の進み具合を見るために返す。 */
     public ImageProvider.Web web() {
         return base instanceof ImageProvider.Web w ? w : null;

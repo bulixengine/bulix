@@ -99,6 +99,9 @@ public interface ImageProvider {
         return SvgImage.isSvgDataUri(src) ? SvgImage.cachedFromDataUri(src) : null;
     }
 
+    /** 文書が使う画像の大きさを全て引き直した後の知らせ: 使われなくなった画像を手放してよい（{@link HttpImageFetcher#releaseUnasked}）。 */
+    default void releaseUnasked() { }
+
     /**
      * 既定の解決。次を引く: {@code data:} の SVG と PNG/JPEG/GIF・
      * クラスパス（{@code classpath:} か先頭 {@code /}）。ローカルのファイル（{@code file:}・絶対パス・相対パス）は読まない
@@ -285,6 +288,11 @@ public interface ImageProvider {
         @Override
         public SvgImage svg(String src) {
             return delegate.svg(src);
+        }
+
+        @Override
+        public void releaseUnasked() {
+            if (fetcher != null) fetcher.releaseUnasked();
         }
     }
 
@@ -586,7 +594,10 @@ public interface ImageProvider {
             if (src == null || src.isBlank() || !SvgImage.looksLikeSvg(src)) return null;
             if (SvgImage.isSvgDataUri(src)) return SvgImage.cachedFromDataUri(src);
             Object cached = svgs.get(src);
-            if (cached != null) return cached instanceof SvgImage s ? s : null;
+            if (cached != null) {
+                if (remote != null) remote.touch(src); // 文書はここが覚えていて取得した本文を聞き直さない
+                return cached instanceof SvgImage s ? s : null;
+            }
             SvgImage svg = null;
             try {
                 byte[] bytes = readBytes(src);
