@@ -103,6 +103,7 @@ public final class Gl {
     public static final int GL_VERTEX_ARRAY_BINDING = 0x85B5;
     public static final int GL_VERTEX_SHADER = 0x8B31;
     public static final int GL_VIEWPORT = 0xBA2;
+    public static final int GL_WAIT_FAILED = 0x911D;
     /** {@code glWaitSync} の待ち時間（64 ビットの全ビット 1）。 */
     public static final long GL_TIMEOUT_IGNORED = 0xFFFF_FFFF_FFFF_FFFFL;
 }

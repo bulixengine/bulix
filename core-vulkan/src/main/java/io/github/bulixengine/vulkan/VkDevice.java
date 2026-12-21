@@ -277,7 +277,6 @@ public final class VkDevice implements GpuDevice {
     public GpuFrame beginFrame() {
         if (closed) throw new IllegalStateException("closed");
         if (inFrame) throw new IllegalStateException("フレームが開いたまま");
-        inFrame = true;
         int seg = currentSeg;
         if (fenceSubmitted[seg]) {
             commands.waitFence(fences[seg], FENCE_TIMEOUT_NS, "vkWaitForFences");
@@ -285,6 +284,7 @@ public final class VkDevice implements GpuDevice {
             completedSeq = Math.max(completedSeq, fenceSubmitSeq[seg]);
             harvestTimestamp(seg);
         }
+        inFrame = true; // 待ちに失敗したフレームは開かない（次の呼び出しでまた待てる）
         drainRetired();
         long cmd = commandBuffers[seg];
         restartSegment(seg, cmd);

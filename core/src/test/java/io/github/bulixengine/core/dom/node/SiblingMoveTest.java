@@ -1,0 +1,97 @@
+package io.github.bulixengine.core.dom.node;
+
+import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.web.Node;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiConsumer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/**
+ * 既に同じ親の子である節を渡す木の操作（DOM Standard §4.2.3 の replace・pre-insert の「参照が node なら node の次の兄弟」と、§4.2.8 の
+ * viable な兄弟）。どの操作も、渡した節が基準の節になっても残りの並びを変えない。
+ */
+class SiblingMoveTest {
+    /** 子 a〜e を持つ親に {@code op} を掛けた後の並び（{@code op} は親と、名前で引いた子の配列を受け取る）。 */
+    private static String after(BiConsumer<HtmlElement, HtmlElement[]> op) {
+        HtmlElement parent = HtmlElement.create("div");
+        HtmlElement[] c = new HtmlElement[5];
+        for (int i = 0; i < c.length; i++) {
+            c[i] = HtmlElement.create("i");
+            c[i].setAttribute("id", String.valueOf((char) ('a' + i)));
+            parent.appendChild(c[i]);
+        }
+        op.accept(parent, c);
+        return order(parent);
+    }
+
+    private static String order(HtmlNode parent) {
+        StringBuilder sb = new StringBuilder();
+        for (HtmlNode n : parent.children()) {
+            sb.append(n.getAttribute("id"));
+            assertEquals(parent, n.getParentNode());
+        }
+        return sb.toString();
+    }
+
+    @Test
+    void afterWithTheNextSiblingsKeepsTheOrder() {
+        assertEquals("abcde", after((p, c) -> c[0].after(c[1])));
+        assertEquals("abcde", after((p, c) -> c[0].after(c[1], c[2])));
+        assertEquals("acbde", after((p, c) -> c[0].after(c[2], c[1])));
+        assertEquals("bcade", after((p, c) -> c[2].after(c[0])));
+        assertEquals("acbde", after((p, c) -> c[0].after(c[0], c[2])), "自分も渡せる");
+    }
+
+    @Test
+    void beforeWithSiblingsKeepsTheOrder() {
+        assertEquals("abcde", after((p, c) -> c[1].before(c[0])));
+        assertEquals("abcde", after((p, c) -> c[1].before(c[0], c[1])));
+        assertEquals("bacde", after((p, c) -> c[1].before(c[1], c[0])));
+        assertEquals("abdce", after((p, c) -> c[2].before(c[3])));
+    }
+
+    @Test
+    void replaceWithSiblingsPutsThemInThePlaceOfTheNode() {
+        assertEquals("bcde", after((p, c) -> c[0].replaceWith(c[1])));
+        assertEquals("cbde", after((p, c) -> c[0].replaceWith(c[2], c[1])));
+        assertEquals("abcde", after((p, c) -> c[1].replaceWith(c[1], c[2])));
+        assertEquals("acde", after((p, c) -> c[1].replaceWith()));
+        assertEquals("acbde", after((p, c) -> c[1].replaceWith(c[2], c[1])));
+    }
+
+    @Test
+    void insertBeforeAndReplaceChildSkipTheMovedNode() {
+        assertEquals("abcde", after((p, c) -> p.insertBefore(c[1], c[1])));
+        assertEquals("bcde", after((p, c) -> p.replaceChild(c[1], c[0])));
+        assertEquals("acde", after((p, c) -> p.replaceChild(c[0], c[1])));
+        assertEquals("abcde", after((p, c) -> p.replaceChild(c[1], c[1])));
+    }
+
+    @Test
+    void prependAndReplaceChildrenAcceptTheirOwnChildren() {
+        assertEquals("abcde", after((p, c) -> p.prepend(c[0], c[1])));
+        assertEquals("bacde", after((p, c) -> p.prepend(c[1], c[0])));
+        assertEquals("cab", after((p, c) -> p.replaceChildren(c[2], c[0], c[1])));
+    }
+
+    /** 入れられない節を渡した操作は、今の子を外す前に断る。 */
+    @Test
+    void aRefusedReplacementLeavesTheChildrenInPlace() {
+        HtmlElement parent = HtmlElement.create("div");
+        HtmlElement a = HtmlElement.create("i"), b = HtmlElement.create("i");
+        a.setAttribute("id", "a");
+        b.setAttribute("id", "b");
+        parent.appendChild(a);
+        parent.appendChild(b);
+        List<Node> refused = new ArrayList<>(List.of(parent));
+        assertThrows(DOMException.class, () -> parent.replaceChildren(refused.toArray(new Node[0])));
+        assertEquals("ab", order(parent));
+        assertThrows(DOMException.class, () -> a.replaceWith(parent));
+        assertEquals("ab", order(parent));
+    }
+}

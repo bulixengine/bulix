@@ -357,7 +357,11 @@ public final class EngineView implements AutoCloseable {
             for (HtmlNode c : n.children()) stack.push(c);
         }
         v3.imageLayerElements(n -> ledger.append(n, ChangeKind.REPLACED));
+        imagesReasked = true;
     }
+
+    /** {@link #imagesArrived} の後、まだ組み直していないか（次のフレームが使う画像の大きさを全て引き直す）。 */
+    private boolean imagesReasked;
 
     /** 画像の固有の画素数: このビューの画像の読み方（ホストの画像は公開の {@code View.Builder#images}・拡張のスキーム。M6f-7G）。 */
     private int[] imageSize(String src) {
@@ -698,6 +702,10 @@ public final class EngineView implements AutoCloseable {
             buildPending();
         } finally {
             framing = false;
+        }
+        if (imagesReasked) { // 使う画像を全て引き直した。ここで聞かれていない画像だけを手放せる
+            imagesReasked = false;
+            images.releaseUnasked();
         }
         builtAhead = false;
         // 監視を始めた観測者へ最初の 1 回と、CSSOM の問いの前に組んだシーンの知らせを渡す（このフレームで組み直したなら notifyLayout が渡し済み）

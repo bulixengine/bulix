@@ -154,8 +154,8 @@ public final class GlDevice implements GpuDevice {
     public GpuFrame beginFrame() {
         if (closed) throw new IllegalStateException("closed");
         if (inFrame) throw new IllegalStateException("フレームが開いたまま");
+        fences.await(fences.current()); // 待ちに失敗したフレームは開かない（次の呼び出しでまた待てる）
         inFrame = true;
-        fences.await(fences.current());
         if (reusableFrame == null) {
             reusableFrame = new Frame();
         } else {
@@ -241,6 +241,7 @@ public final class GlDevice implements GpuDevice {
             if (r == GL_TIMEOUT_EXPIRED) throw new IllegalStateException("GPU が 1 秒以内に前フレームを読み終えない");
             gl.glDeleteSync(fences[i]);
             fences[i] = 0L;
+            if (r == GL_WAIT_FAILED) throw new IllegalStateException("前フレームのフェンスを待てない"); // 捨てたので次のフレームは始められる
             waits++;
         }
 

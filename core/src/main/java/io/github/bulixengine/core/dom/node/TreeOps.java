@@ -9,7 +9,10 @@ import io.github.bulixengine.web.Node;
 import io.github.bulixengine.core.dom.node.HtmlDocument.HtmlDocumentFragment;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 木の変更と形の規則（挿入・削除・置き換えと事前検証・ChildNode ミックスイン・文書順の比較・複製）。
@@ -26,6 +29,8 @@ final class TreeOps {
         ensureCanInsert(parent, newChild, refChild);
 
         if (newChild.nodeType == NodeType.DOCUMENT_FRAGMENT) return insertFragment(parent, newChild, refChild);
+        // 自分の前へ入れるなら、外した後に残る次の兄弟の前（DOM §4.2.3 pre-insert の 2・3）
+        if (refChild == newChild) refChild = (HtmlNode) newChild.getNextSibling();
 
         Node prevSibling = refChild != null ? refChild.getPreviousSibling() : parent.getLastChild();
         // すでに親がある場合は旧親から取り外す（挿入先にも番号の空間があるなら番号と状態を保つ）
@@ -112,6 +117,7 @@ final class TreeOps {
             throw new DOMException("The node to be replaced is not a child of this node.", "NotFoundError");
         }
         Node next = oldChild.getNextSibling();
+        if (next == newChild) next = newChild.getNextSibling(); // 入れる節は先に外れる（DOM §4.2.3 replace の 8）
         ensureCanInsert(parent, newChild, oldChild);
         parent.removeChild(oldChild);
         parent.insertBefore(newChild, next);
@@ -155,10 +161,10 @@ final class TreeOps {
         return count;
     }
 
-    /** 先頭の子の前へ順に入れる（入れる前の最初の子を基準にするので、並びは引数の順）。 */
+    /** 先頭の子の前へ順に入れる（渡した節でない最初の子を基準にするので、並びは引数の順）。 */
     static void prepend(HtmlNode parent, Node... nodes) {
         if (nodes == null) return;
-        Node first = parent.getFirstChild();
+        Node first = firstOutside(parent.getFirstChild(), nodes);
         for (Node n : nodes) parent.insertBefore(n, first);
     }
 
@@ -167,8 +173,9 @@ final class TreeOps {
         for (Node n : nodes) parent.appendChild(n);
     }
 
-    /** 今の子を先頭から 1 つずつ外し（外すたびに変更を知らせる）、{@code nodes} を順に足す。 */
+    /** 今の子を先頭から 1 つずつ外し（外すたびに変更を知らせる）、{@code nodes} を順に足す。入れられない節があれば外す前に断る。 */
     static void replaceChildren(HtmlNode parent, Node... nodes) {
+        ensureEachCanInsert(parent, nodes, null);
         List<HtmlNode> current = new ArrayList<>(parent.children);
         for (HtmlNode child : current) parent.removeChild(child);
         append(parent, nodes);
@@ -176,24 +183,50 @@ final class TreeOps {
 
     // ---- ChildNode ミックスイン ----
 
+    // 渡した節が兄弟でも並びが狂わないよう、渡した節に含まれない兄弟を基準にする（DOM §4.2.8 の viable next / previous sibling）
+
     static void before(HtmlNode self, Node... nodes) {
         if (self.parent == null || nodes == null) return;
-        for (Node n : nodes) self.parent.insertBefore(n, self);
+        HtmlNode p = self.parent;
+        Node ref = firstOutside(self, nodes);
+        for (Node n : nodes) p.insertBefore(n, ref);
     }
 
     static void after(HtmlNode self, Node... nodes) {
         if (self.parent == null || nodes == null) return;
-        Node next = self.getNextSibling();
-        for (Node n : nodes) self.parent.insertBefore(n, next);
+        HtmlNode p = self.parent;
+        Node ref = firstOutside(self.getNextSibling(), nodes);
+        for (Node n : nodes) p.insertBefore(n, ref);
     }
 
     static void replaceWith(HtmlNode self, Node... nodes) {
         if (self.parent == null) return;
         HtmlNode p = self.parent;
-        Node next = self.getNextSibling();
+        ensureEachCanInsert(p, nodes, self);
+        Node next = firstOutside(self.getNextSibling(), nodes);
         p.removeChild(self);
         if (nodes != null) {
             for (Node n : nodes) p.insertBefore(n, next);
+        }
+    }
+
+    /** {@code from} から後ろの兄弟で、{@code nodes} に含まれない最初の節（無ければ null = 末尾）。 */
+    @Nullable
+    private static Node firstOutside(@Nullable Node from, @Nullable Node[] nodes) {
+        if (from == null || nodes == null || nodes.length == 0) return from;
+        Set<Node> moved = Collections.newSetFromMap(new IdentityHashMap<>());
+        Collections.addAll(moved, nodes);
+        Node n = from;
+        while (n != null && moved.contains(n)) n = n.getNextSibling();
+        return n;
+    }
+
+    /** {@code nodes} のどれも {@code parent} に入れられるか（{@code replaced} は入れ替わりに外す子）。だめなら木を変える前に断る。 */
+    private static void ensureEachCanInsert(HtmlNode parent, @Nullable Node[] nodes, @Nullable HtmlNode replaced) {
+        if (nodes == null) return;
+        for (Node n : nodes) {
+            if (!(n instanceof HtmlNode h)) throw new IllegalArgumentException("Node must be an instance of HtmlNode");
+            ensureCanInsert(parent, h, replaced);
         }
     }
 
