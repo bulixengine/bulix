@@ -3,6 +3,7 @@ package io.github.bulixengine.core.media.os;
 import io.github.bulixengine.platform.media.NativeCall;
 
 import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.core.media.GifFeed;
 import io.github.bulixengine.platform.media.UnsupportedVideoException;
 import io.github.bulixengine.core.media.VideoFeed;
 import io.github.bulixengine.core.media.VideoSource;
@@ -55,7 +56,8 @@ public final class OsVideoSource implements VideoSource {
     /**
      * {@code src} は {@code http(s)://} か、ホストが読んでよいと決めたローカルのファイルの {@code file:} の URI（単体アプリ。
      * {@code ImageProvider} は基準のディレクトリの下の実在のファイルだけを渡す）。入れ物の形式が分からない・どのトラックもこの OS で
-     * 解けなければ {@link UnsupportedVideoException}（取得の失敗と分ける）。
+     * 解けなければ {@link UnsupportedVideoException}（取得の失敗と分ける）。先頭が GIF なら OS のデコーダを呼ばず {@link GifFeed} で流す
+     * （取得をホストに任せた面では遠くの GIF もここへ来る。M6f-7H-7）。
      */
     @Override
     public VideoFeed open(String src) throws IOException {
@@ -63,7 +65,15 @@ public final class OsVideoSource implements VideoSource {
         ByteSource input = isFile(src) ? new FileByteSource(Path.of(URI.create(src)))
                 : new HttpByteSource(src, http, maxBytes.getAsLong());
         try {
-            demux = Demuxers.open(new MediaReader(input, CHUNK_BYTES, CHUNKS));
+            MediaReader reader = new MediaReader(input, CHUNK_BYTES, CHUNKS);
+            if (GifFeed.isGif(reader)) {
+                try {
+                    return GifFeed.open(reader, clock); // 全体を読んで復号したので、流れはもう要らない
+                } finally {
+                    input.close();
+                }
+            }
+            demux = Demuxers.open(reader);
         } catch (MediaFormatException e) {
             input.close();
             throw new UnsupportedVideoException("解けない入れ物: " + e.getMessage(), e);

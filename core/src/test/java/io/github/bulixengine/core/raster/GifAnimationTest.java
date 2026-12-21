@@ -23,10 +23,10 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class GifAnimationTest {
+public class GifAnimationTest {
 
     /** 赤→緑→青の単色 3 枚（各 delayCs センチ秒）。 */
-    static byte[] gif(int w, int h, int delayCs) throws Exception {
+    public static byte[] gif(int w, int h, int delayCs) throws Exception {
         ImageWriter writer = ImageIO.getImageWritersByFormatName("gif").next();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (ImageOutputStream ios = ImageIO.createImageOutputStream(out)) {

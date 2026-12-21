@@ -7,7 +7,7 @@
 #   bash scripts/publish-candidate.sh 2.0.0-rc.1-dryrun --dry-run 汚れた作業ツリーで手順だけ試す（候補に数えない。記録に dirty と書く）
 #
 # 実窓（Windows の GLFW と Win32）は画面に窓を出すので別に回す:
-#   ./gradlew -p scripts/consumer-check windowChecks -Pbulix.version=<版> -Pbulix.repo=build/candidates/<版>/repo
+#   ./gradlew -p scripts/consumer-check windowChecks -Pbulix.version=<版> -Pbulix.repo="$PWD/build/candidates/<版>/repo"（相対のパスは -p の先から解く）
 # 記録: build/candidates/<版>/manifest.tsv（座標・大きさ・SHA-256・元のコミット）、problems.txt、consumer/*.log、wpt-js-results.tsv
 set -euo pipefail
 
