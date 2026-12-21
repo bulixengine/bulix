@@ -128,6 +128,109 @@ class Mp4DemuxerTest {
         seekCheck(file, Mp4Demuxer.open(MediaReader.of(FrameMd5.bytes(file))), keys);
     }
 
+    /** 断片の MP4 のトップの箱の位置（moov の終わり、断片の始まり…、最後の断片の終わり）。 */
+    private static List<Integer> fragmentEdges(byte[] mp4) throws IOException {
+        List<Integer> edges = new ArrayList<>();
+        MediaReader r = MediaReader.of(mp4);
+        Mp4Box b = new Mp4Box();
+        for (long pos = 0; b.read(r, pos, Long.MAX_VALUE, true); pos = b.end) {
+            if (b.type == Mp4Box.MOOF) edges.add((int) b.start);
+            else if (b.type != Mp4Box.MDAT && !edges.isEmpty()) {
+                edges.add((int) b.start);
+                break;
+            }
+        }
+        return edges;
+    }
+
+    /** 見本の断片の MP4 の moov の後ろに、断片ごとの始まりの時刻と大きさを書いた索引（sidx）を挟む（YouTube・DASH の形）。{@code times} は映像の時刻の単位。 */
+    private static byte[] withIndex(byte[] mp4, List<Integer> edges, long[] times, int timescale) throws IOException {
+        int n = edges.size() - 1, at = edges.get(0);
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        java.io.DataOutputStream out = new java.io.DataOutputStream(bytes);
+        out.write(mp4, 0, at);
+        out.writeInt(32 + 12 * n);
+        out.writeBytes("sidx");
+        out.writeInt(0); // 版 0・印 0
+        out.writeInt(1); // 映像の track_ID
+        out.writeInt(timescale);
+        out.writeInt((int) times[0]);
+        out.writeInt(0); // 索引の直後から
+        out.writeInt(n); // 予約 16 bit と数
+        for (int i = 0; i < n; i++) {
+            out.writeInt(edges.get(i + 1) - edges.get(i));
+            out.writeInt((int) (times[i + 1] - times[i]));
+            out.writeInt(0x90000000);
+        }
+        out.write(mp4, at, mp4.length - at);
+        return bytes.toByteArray();
+    }
+
+    /** 断片ごとの最初の映像の時刻（表示の時刻。入れ物の単位）と、最後の断片の終わり。 */
+    private static long[] fragmentTimes(byte[] mp4, List<Integer> edges) throws IOException {
+        Mp4Demuxer d = Mp4Demuxer.open(MediaReader.of(mp4));
+        List<Long> keys = keyframeDts(d, 0);
+        assertEquals(edges.size() - 1, keys.size(), "見本は断片ごとにキーフレームが 1 つ");
+        long[] times = new long[edges.size()];
+        for (int i = 0; i < keys.size(); i++) times[i] = keys.get(i) - keys.get(0);
+        times[keys.size()] = times[keys.size() - 1] + d.tracks().get(0).timescale();
+        return times;
+    }
+
+    /** 索引つきの断片の MP4 の見本。 */
+    static byte[] indexedSample() throws IOException {
+        byte[] plain = FrameMd5.bytes("h264_aac_frag.mp4");
+        List<Integer> edges = fragmentEdges(plain);
+        return withIndex(plain, edges, fragmentTimes(plain, edges), (int) Mp4Demuxer.open(MediaReader.of(plain)).tracks().get(0).timescale());
+    }
+
+    @Test
+    void aSeekWithASegmentIndexDoesNotReadTheFragmentsBeforeTheTarget() throws IOException {
+        byte[] plain = FrameMd5.bytes("h264_aac_frag.mp4");
+        List<Integer> edges = fragmentEdges(plain);
+        assertEquals(4, edges.size(), "見本の断片は 3 つ");
+        long[] times = fragmentTimes(plain, edges);
+        byte[] indexed = indexedSample();
+        int shift = indexed.length - plain.length;
+
+        assertSameAsFfmpeg("h264_aac_frag.mp4", Mp4Demuxer.open(MediaReader.of(indexed)), true);
+        seekCheck("索引つき", Mp4Demuxer.open(MediaReader.of(indexed)), keyframeDts(Mp4Demuxer.open(MediaReader.of(plain)), 0));
+
+        List<Long> read = new ArrayList<>();
+        ByteSource bytes = ByteSource.of(indexed);
+        Demuxer d = Mp4Demuxer.open(new MediaReader(new ByteSource() {
+            @Override
+            public long length() throws IOException {
+                return bytes.length();
+            }
+
+            @Override
+            public int read(long pos, byte[] dst, int off, int len) throws IOException {
+                read.add(pos);
+                return bytes.read(pos, dst, off, len);
+            }
+        }, 64, 4));
+        read.clear();
+        d.seek(d.tracks().get(0).toMicros(times[2]) + 100_000);
+        assertTrue(d.next(new MediaPacket()));
+        long last = edges.get(2) + shift;
+        assertTrue(read.stream().allMatch(p -> p + 64 > last), "前の断片を辿らない（HTTP では断片ごとに取得になる）: " + read + "、目当ての断片は " + last);
+    }
+
+    @Test
+    void aSegmentIndexThatPointsAtTheWrongPlaceIsIgnored() throws IOException {
+        byte[] plain = FrameMd5.bytes("h264_aac_frag.mp4");
+        List<Integer> edges = fragmentEdges(plain);
+        List<Long> keys = keyframeDts(Mp4Demuxer.open(MediaReader.of(plain)), 0);
+        byte[] broken = indexedSample();
+        for (int size : new int[]{1, 0x7FFFFFFF, 0xFFFFFFFF, 0}) { // 最初の断片の大きさの欄を壊すと、後の断片の位置が全てずれる
+            java.nio.ByteBuffer.wrap(broken).putInt(edges.get(0) + 32, size);
+            seekCheck("壊れた索引 " + size, Mp4Demuxer.open(MediaReader.of(broken)), keys);
+        }
+        java.nio.ByteBuffer.wrap(broken).putInt(edges.get(0) + 16, 0); // 時刻の単位 0
+        seekCheck("単位 0 の索引", Mp4Demuxer.open(MediaReader.of(broken)), keys);
+    }
+
     @Test
     void truncatedFileEndsWherePacketsStop() throws IOException {
         byte[] data = FrameMd5.bytes("h264_aac.mp4");

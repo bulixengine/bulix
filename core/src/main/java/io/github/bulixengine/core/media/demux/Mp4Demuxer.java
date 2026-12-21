@@ -19,8 +19,10 @@ public final class Mp4Demuxer implements Demuxer {
     private final long fragmentsFrom;
     private long fragmentPos;
     private boolean fragmentsDone;
+    /** 基準のトラックの索引。無ければ null（位置の移動は断片を先頭から辿る）。 */
+    private final Mp4SegmentIndex index;
 
-    private Mp4Demuxer(MediaReader r, Mp4Header header, long fragmentsFrom) {
+    private Mp4Demuxer(MediaReader r, Mp4Header header, long fragmentsFrom) throws IOException {
         this.r = r;
         this.header = header;
         List<MediaTrack> list = new ArrayList<>();
@@ -29,6 +31,8 @@ public final class Mp4Demuxer implements Demuxer {
         this.fragmentsFrom = fragmentsFrom;
         this.fragmentPos = fragmentsFrom;
         this.fragmentsDone = !header.fragmented;
+        Mp4Track ref = reference();
+        this.index = header.fragmented && ref != null ? Mp4SegmentIndex.read(r, fragmentsFrom, ref) : null;
     }
 
     /** トップの箱を moov まで辿って開く。moov が無ければ {@link MediaFormatException}。 */
@@ -90,14 +94,14 @@ public final class Mp4Demuxer implements Demuxer {
                 into.key = pick.sync[i];
                 return true;
             }
-            if (fragmentsDone || !loadNextFragment()) return false;
+            if (fragmentsDone || !loadNextFragment(Long.MAX_VALUE)) return false;
         }
     }
 
-    /** 次の moof を探して読む。無ければ false。 */
-    private boolean loadNextFragment() throws IOException {
+    /** {@code limit} より前で始まる次の moof を探して読む。無ければ false。 */
+    private boolean loadNextFragment(long limit) throws IOException {
         Mp4Box b = new Mp4Box();
-        for (int n = 0; b.read(r, fragmentPos, Long.MAX_VALUE, true); n++) {
+        for (int n = 0; fragmentPos < limit && b.read(r, fragmentPos, Long.MAX_VALUE, true); n++) {
             if (n >= DemuxLimits.MAX_CHILDREN) throw new MediaFormatException("トップの箱が多すぎる");
             fragmentPos = b.end;
             if (b.type == Mp4Box.MOOF) {
@@ -133,17 +137,39 @@ public final class Mp4Demuxer implements Demuxer {
         for (Mp4Track t : header.tracks) if (t != ref) t.next = t.count == 0 ? 0 : t.indexAtOrBefore(at);
     }
 
-    /** 断片を先頭から辿り、基準のトラックの先頭の時刻が {@code micros} 以前で最後の断片を読み直してから、その中で移る。 */
+    /** 索引があれば目当ての区画だけを、無ければ（指す先が違えば）断片を先頭から辿って移る。 */
     private void seekFragments(long micros) throws IOException {
         Mp4Track ref = reference();
+        if (index != null && seekByIndex(ref, micros)) return;
+        for (Mp4Track t : header.tracks) t.fragmentDts = 0;
+        if (seekBetween(ref, micros, fragmentsFrom, Long.MAX_VALUE)) return;
+        // 断片が無い（moov だけ）か、基準のトラックが断片に無い: 先頭へ
+        fragmentPos = fragmentsFrom;
+        for (Mp4Track t : header.tracks) t.reset(0);
+    }
+
+    private boolean seekByIndex(Mp4Track ref, long micros) throws IOException {
+        int i = index.segmentAt(micros);
+        for (Mp4Track t : header.tracks) t.fragmentDts = t.info.fromMicros(index.startMicros()[i]) + t.shift; // tfdt を書かない断片のため
+        try {
+            return seekBetween(ref, micros, index.offset()[i], index.offset()[i + 1]) && (i == 0 || ref.firstDtsMicros() <= micros);
+        } catch (MediaFormatException e) {
+            return false; // 索引の指す先が箱の始まりでない
+        }
+    }
+
+    /**
+     * {@code from} から {@code to} までの断片を辿り、基準のトラックの先頭の時刻が {@code micros} 以前で最後の断片（無ければ最初の断片）を
+     * 読み直してから、その中で移る。基準のトラックの断片が無ければ false。
+     */
+    private boolean seekBetween(Mp4Track ref, long micros, long from, long to) throws IOException {
         long candidate = -1;
         long[] snapshot = null;
-        fragmentPos = fragmentsFrom;
-        fragmentsDone = false;
+        fragmentPos = from;
         while (true) {
             long at = fragmentPos;
             long[] before = fragmentTimes();
-            if (!loadNextFragment()) break;
+            if (!loadNextFragment(to)) break;
             if (ref != null && ref.count > 0) {
                 if (ref.firstDtsMicros() > micros && candidate >= 0) break;
                 candidate = at;
@@ -151,16 +177,12 @@ public final class Mp4Demuxer implements Demuxer {
             }
         }
         fragmentsDone = false;
-        if (candidate < 0) {
-            // 断片が無い（moov だけ）か、基準のトラックが断片に無い: 先頭へ
-            fragmentPos = fragmentsFrom;
-            for (Mp4Track t : header.tracks) t.reset(0);
-            return;
-        }
+        if (candidate < 0) return false;
         fragmentPos = candidate;
         for (int i = 0; i < header.tracks.size(); i++) header.tracks.get(i).fragmentDts = snapshot[i];
-        loadNextFragment();
+        loadNextFragment(to);
         positionWithin(micros);
+        return true;
     }
 
     private long[] fragmentTimes() {

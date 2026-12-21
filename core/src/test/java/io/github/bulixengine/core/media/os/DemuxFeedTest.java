@@ -293,6 +293,32 @@ assertTrue(feed.readFrame(argb), file + ": 移動が終われば目当てのフ�
     }
 
     @Test
+    void afterALoopIsTurnedOffTheEndStaysAtTheEnd() throws Exception {
+        Clock.Manual clock = new Clock.Manual();
+        DemuxFeed feed = open("vp9_opus.webm", clock, pts -> true);
+        feed.setLoop(true);
+        play(feed, clock, 75); // 2 秒の動画を 1 度繰り返す
+        feed.setLoop(false);
+        feed.seek(1_500_000);
+        play(feed, clock, 60);
+        assertTrue(feed.isEnded());
+        assertEquals(feed.durationMicros(), feed.positionMicros(), "終わりに着いた位置は長さ（頭へ戻って進み続けない）");
+        feed.close();
+    }
+
+    /** {@code steps} 拍、フレームと音を読みながら時計を進める。 */
+    private static void play(DemuxFeed feed, Clock.Manual clock, int steps) throws InterruptedException {
+        int[] argb = new int[160 * 90];
+        ByteBuffer buf = ByteBuffer.allocateDirect(1 << 16);
+        for (int step = 0; step < steps; step++) {
+            feed.awaitIdle();
+            feed.readFrame(argb);
+            while (feed.readAudio(buf, buf.capacity()) > 0) buf.clear();
+            clock.advanceNanos(STEP);
+        }
+    }
+
+    @Test
     void reportsDurationAndEnd() throws Exception {
         Clock.Manual clock = new Clock.Manual();
         DemuxFeed feed = open("vp9_opus.webm", clock, pts -> true);
