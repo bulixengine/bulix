@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>スタンドアロン実行（Minecraft なしで HTML を表示する） · Bulix</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>Bulix</strong> / ドキュメント</header>
+<main>
+<nav aria-label="目次"><details open=""><summary>目次</summary>
+<a href="#section-1">必要なもの</a>
+<a href="#section-2">1. Gradle で動かす（いちばん簡単）</a>
+<a href="#section-3">2. jar とクラスパスで動かす</a>
+<a href="#section-4">3. 自分のプログラムから使う</a>
+<a href="#section-5">4. Chromium との見た目の比較</a>
+<a href="#section-6">5. トラブルシュート</a>
+</details></nav>
+<article>
+<h1>スタンドアロン実行（Minecraft なしで HTML を表示する）</h1>
+<p class="intro">初めての方は JDK 21 とサンプルの HTML を用意し、まず第1節のコマンドで表示を確認してください。</p>
+<p>リポジトリ直下で次のコマンドを実行すると、サンプルが 1280 × 800 のウィンドウに表示されます。Windows の PowerShell では <code>./gradlew</code> を <code>.\gradlew.bat</code> に置き換えてください。</p>
+<pre><code class="language-bash">./gradlew :core:runViewer --args="core/src/testFixtures/resources/documents/voidwave.html 1280 800"</code></pre>
+<p>表示先に合わせて、次の手順を選んでください。</p>
+<ul>
+<li><strong>PNG を作る</strong>　<a href="#section-2">Gradle の実行例</a>で <code>--png</code> を指定します。GPU やウィンドウは不要です。</li>
+<li><strong>デスクトップの窓を開く</strong>　<code>--window</code> で <code>glfw</code>、<code>win32</code>、開発中の <code>wayland</code> を選べます。Windows の Win32 は WGL を使い、利用できない場合は CPU で描きます。</li>
+<li><strong>描画方法を選ぶ</strong>　<code>--render</code> は <code>auto</code>、<code>software</code>、<code>gpu</code>、<code>vulkan</code> を受け付けます。Vulkan には Win32 または Wayland が必要で、初期化に失敗した場合は窓が開きません。</li>
+<li><strong>Java に組み込む</strong>　<a href="../core/README.md">Java API の使い方</a>と<a href="#section-4">実装例</a>を参照してください。開発者向けのビルドとテストは <a href="../CONTRIBUTING.md">CONTRIBUTING.md</a> にあります。</li>
+</ul>
+<h2 id="section-1">必要なもの</h2>
+<ul>
+<li>JDK 21（<code>:core</code>・GLFW の窓の <code>:core:runViewer</code>）。Windows の純 Java の窓・動画と音の再生（<code>:core-desktop</code>）と Vulkan（<code>:core-vulkan</code>）は JDK 25（Gradle が取得します）</li>
+<li>窓で表示するとき: OpenGL 3.2 core が使える環境（ふつうのデスクトップ）。Win32 の窓は使えなければ CPU で描きます。PNG 出力だけなら GPU も窓も要りません</li>
+</ul>
+<h2 id="section-2">1. Gradle で動かす（いちばん簡単）</h2>
+<p>リポジトリ直下で実行します。<code>:core:runViewer</code> は <code>:core-lwjgl</code> の GLFW の窓で開き、LWJGL のネイティブを自動で足します。動画の復号の口を持たないので、<code>&lt;video&gt;</code> には「この環境では再生できない」と描きます（再生は下の <code>:core-desktop:runViewer</code>）。</p>
+<pre><code class="language-bash"># 窓で表示（幅 高さ は省略可。既定 1024×768）
+./gradlew :core:runViewer --args=&quot;core/src/testFixtures/resources/documents/voidwave.html 1280 800&quot;
+
+# 自分の HTML / Web 上のページ
+./gradlew :core:runViewer --args=&quot;C:/path/to/page.html 1280 800&quot;
+./gradlew :core:runViewer --args=&quot;https://example.com/ 1024 768&quot;
+
+# 窓なし（CPU 描画）で PNG に保存。--after はアニメーションが進んだあとの見た目（ms）
+./gradlew :core:runViewer --args=&quot;page.html 1280 800 --png out.png --after 5000&quot;
+</code></pre>
+<p>オフライン環境では <code>--offline</code> を付けます。</p>
+<h3>Windows: LWJGL の窓を使わない単体ビューア（Java 25）</h3>
+<p><code>:core-desktop</code> を載せた単体ビューアは、Windows では Win32 の窓を FFM（<code>java.lang.foreign</code>）で直に開き、窓の DC に WGL で OpenGL 3.2 core のコンテキストを作って GPU で描きます（GL の関数は FFM で呼ぶ。呼び出しの部品は <code>scripts/GenGlBindings.java</code> が Khronos の <code>gl.xml</code> から生成）。OpenGL 3.2 を作れない環境では CPU で描いて出します。GLFW も OpenGL の LWJGL も使いません（書体も純 Java の読み手と塗りです）。<code>&lt;video&gt;</code> は Java の分離器と OS のデコーダ（Media Foundation）で、音は <code>javax.sound.sampled</code> で再生します。Windows 以外は GLFW の窓（<code>:core-lwjgl</code>）で開きます。</p>
+<pre><code class="language-bash">./gradlew :core-desktop:runViewer --args=&quot;C:/path/to/page.html 1280 800&quot;
+# CPU で描く（--render gpu は GPU で描けなければ開かない）
+./gradlew :core-desktop:runViewer --args=&quot;C:/path/to/page.html 1280 800 --render software&quot;
+# Vulkan で描く（Vulkan のローダを FFM で呼ぶ。LWJGL を使わない）
+./gradlew :core-desktop:runViewer --args=&quot;C:/path/to/page.html 1280 800 --render vulkan&quot;
+</code></pre>
+<ul>
+<li>窓の中の画素 = CSS px（等倍）。大きさの変更・移動の間も描き直す（GLFW の窓は画面の倍率〈content scale〉で描く）</li>
+<li>マウス（左・右・中）・ホイール（縦・横）・キー・文字（サロゲートの組を含む）・クリップボード（テキスト）が使える。印字キーの DOM の <code>key</code> は今のキーボードの配列から引く</li>
+<li><code>BulixEngine.html(...).openWindow()</code> も、クラスパスに <code>:core-desktop</code> があれば Windows ではこの窓で開く（<code>WindowSystem#available</code> と <code>#priority</code> で選ぶ。名前で選ぶときは <code>StandaloneViewer</code> の <code>--window</code>）。下の「公開 API で窓を開く」</li>
+<li>窓の種類に依らない部分（入力を CSS px にしてビューへ渡す・大きさと倍率の変化に描画先とビューを追わせる・複数の窓を回す・描くものが無い間は眠る）は <code>:core</code> の <code>WindowedView</code>・<code>WindowApp</code> が持つ。新しい窓の系は <code>WindowSystem</code>・<code>PlatformWindow</code>・<code>PresentTarget</code> を実装して <code>META-INF/services</code> に登録する</li>
+<li>窓は Per-Monitor DPI v2 で開き、倍率は画面の DPI ÷ 96（別の DPI の画面へ移しても CSS px の大きさは変わらない）。IME（IMM32。候補の窓はキャレットの下）・CSS の <code>cursor</code>・<code>app-region: drag | no-drag</code>（頁が描く題の棒）が使える</li>
+<li><code>--frameless</code> で OS の枠と題の棒の無い窓を開く（全面が頁。大きさを変えられる窓は縁で大きさを変えられる）。頁の題の棒と閉じる・最小化・最大化のボタンは下の「自前の枠」</li>
+</ul>
+<h3>公開 API で窓を開く（<code>openWindow(setup)</code>。M6f-7W）</h3>
+<p><code>StandaloneViewer</code> は開発の道具（内部の型 <code>StandaloneHost</code> を渡す）で、アプリは公開の <code>View</code> を受け取る <code>View.Builder#openWindow(Consumer&lt;? super View&gt;)</code> で窓を開きます。初期化は最初の文書を組んだ後、初めて描く前と入力を渡す前に、論理のスレッドで 1 度だけ呼ばれます（その中の変更が最初の表示に出る）。大きさの変更・<code>view.load(...)</code> では呼び直さないので、文書を替えたときの登録は <code>ViewLifecycleListener#onLoaded</code> で行います。</p>
+<pre><code class="language-java">BulixEngine.empty().size(320, 200).openWindow(view -&gt; {
+    var count = signal(0);                       // io.github.bulixengine.ui.Signals
+    render(div(p(&quot;Count: &quot;, count),              // io.github.bulixengine.ui.UI
+               button(onClick(e -&gt; count.update(c -&gt; c + 1)), &quot;Increment&quot;)),
+           view.window().getDocument().getBody());
+});
+</code></pre>
+<ul>
+<li>書体・画像・翻訳・拡張・エンジン・スクリプトの設定は <code>build()</code> と同じものを使う。窓が決めるもの: 開いた後の大きさ・倍率（<code>size</code>・<code>devicePixelRatio</code> は最初の値）・描き方（<code>target</code>・<code>gpu</code> は使わない）・時刻（実時計）・論理のスレッド（常に専用のスレッド）。<code>manualTime()</code>・<code>sink(...)</code>・<code>hostDevice(...)</code> は窓を開く前に理由つきで断る</li>
+<li>窓がビューを描くので、そのビューの <code>frame</code>・<code>render</code>・<code>pixels</code>・<code>resize</code>・<code>stepLogic</code>・<code>openOutput</code> は <code>IllegalStateException</code>。窓の大きさの変更は <code>ViewLifecycleListener#onResized</code> で知らせる</li>
+<li>窓を閉じた・開けなかった・初期化が投げたときはビューを閉じ、<code>BulixEngine.html</code>・<code>empty</code> で作った専用のエンジンも閉じる。<code>engine.createView()</code> で渡したエンジンとその他のビューは残る。初期化の例外はそのまま（検査例外は <code>IllegalStateException</code> に包んで）投げる</li>
+<li>見本: <code>core/src/apiSample/java/io/github/bulixengine/sample/WindowSamples.java</code>（電源のボタンと上のカウンター。公開 API だけを使う。<code>ApiSampleTest</code> が検査する）</li>
+</ul>
+<h3>Linux: Wayland の窓（作っている途中。計画書 §3.8 M6j）</h3>
+<p><code>:core-desktop</code> は Linux の Wayland のコンポジタに FFM で直に繋ぐ窓の系も持ちます（<code>libwayland-client</code>・<code>libxkbcommon</code>・<code>libwayland-cursor</code> を呼ぶ。LWJGL・GLFW を使わない。プロトコルの呼び出しの表は <code>scripts/GenWaylandProtocols.java</code> が <code>scripts/wayland</code> の XML から生成）。描き方は CPU（<code>--render software</code>。<code>wl_shm</code>）・GL（<code>gpu</code>。EGL の <code>libEGL</code>・<code>libwayland-egl</code>）・Vulkan（<code>vulkan</code>。<code>VK_KHR_wayland_surface</code>）から選べ、<code>auto</code> は GL を作れなければ CPU で描きます。分数の倍率・IME などがまだ無いので、Linux の既定は GLFW の窓のままです。名前で選びます:</p>
+<pre><code class="language-bash">./gradlew :core-desktop:runViewer --args=&quot;page.html 1280 800 --window wayland --render gpu&quot;
+</code></pre>
+<ul>
+<li>使えるもの: マウス（左・右・中）・ホイール（ノッチは <code>axis_value120</code>・<code>axis_discrete</code>）・キーと文字（配列はコンポジタが渡す XKB の配列。押しっぱなしの繰り返しは <code>repeat_info</code> の速さで窓の系が送る）・CSS の <code>cursor</code>（<code>wp_cursor_shape_v1</code> があればその形、無ければ XCursor のテーマ）・整数の倍率（画面の <code>wl_output.scale</code>・<code>preferred_buffer_scale</code>）・最大化と元に戻す（頁の <code>WindowControls</code> から）</li>
+<li>枠: コンポジタが枠を描かない（GNOME・Weston・WSLg）枠つきの窓には自前の枠を付ける。題の棒（最小化・最大化と元に戻す・閉じるのボタン。前面でなければ淡い色）はエンジン自身が描き、題の棒と頁の <code>app-region: drag</code> を押すと窓を動かす（二度押しで最大化、右で窓のメニュー）。大きさは窓の内側の縁（6 px）から変える。<code>zxdg_decoration_manager_v1</code> のあるコンポジタ（KDE ほか）はコンポジタの枠。<code>--frameless</code> の窓は枠を付けず、大きさを変えられれば中身の縁から変える</li>
+<li>描く拍: 出した絵が画面に出たというコンポジタの知らせ（<code>wl_surface.frame</code>）が来るまで次のフレームを描かない（隠れた窓は描かない）。自前の枠の題の棒は GL・Vulkan でも窓の面の上の帯に写す</li>
+<li>まだ無いもの（後の段）: 分数の倍率・IME（<code>text-input-v3</code>）・OS のクリップボード（今は窓の間だけ）・ポップアップ</li>
+<li>試験はヘッドレスの Weston に繋いで回す（<code>scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.wayland.*'</code>。Weston が無ければ sudo なしで Ubuntu の <code>.deb</code> を <code>~/.cache/efl-weston</code> へ展開する）</li>
+<li>まだ無いもの: DWM の透過と背景・HTML と画像のクリップボード・OS の窓のポップアップ・複数窓。計画書 §3.8 M6c ②</li>
+</ul>
+<h3>自前の枠（窓の操作を Java から注入する）</h3>
+<p>枠なしの窓では、頁が題の棒（<code>app-region: drag</code>）とボタンを描きます。HTML と CSS は Web の標準のままにし、ボタンが窓を操作する処理と、窓の状態でボタンの絵を変える処理は Java から窓の操作の口 <code>WindowControls</code>（<code>view.windowControls()</code>）で足します。</p>
+<pre><code class="language-java">StandaloneViewer.launch(new String[] {&quot;page.html&quot;, &quot;640&quot;, &quot;420&quot;, &quot;true&quot;, &quot;--frameless&quot;}, view -&gt; {
+    WindowControls window = view.windowControls();
+    Document doc = view.window().getDocument();
+    Element max = doc.getElementById(&quot;maximize&quot;);
+    doc.getElementById(&quot;minimize&quot;).addEventListener(&quot;click&quot;, e -&gt; window.minimize());
+    max.addEventListener(&quot;click&quot;, e -&gt; {
+        if (window.state().displayState() == WindowState.DisplayState.MAXIMIZED) window.restore();
+        else window.maximize();
+    });
+    doc.getElementById(&quot;close&quot;).addEventListener(&quot;click&quot;, e -&gt; window.close());
+    window.setMaximizeButton(max);   // Windows 11 はこのボタンの上でスナップの配置を出す
+    window.addStateListener(s -&gt; doc.getDocumentElement().getClassList()
+            .toggle(&quot;maximized&quot;, s.displayState() == WindowState.DisplayState.MAXIMIZED));
+});
+</code></pre>
+<ul>
+<li><code>close()</code>・<code>minimize()</code>・<code>maximize()</code>・<code>restore()</code> の名前は Web の <code>window.close()</code> と Additional Windowing Controls にそろえています。ボタンの処理（論理のスレッド）から呼んでよく、窓のスレッドが次の回りで行います。閉じるは OS の閉じるボタンと同じ道を通ります。大きさを変えられない窓は最大化しません。</li>
+<li>状態の受け手は、表示の状態（通常・最小化・最大化）か窓が前面かが変わるたびに論理のスレッドで呼ばれます（OS のボタンや題の棒のダブルクリックで変わったときも）。</li>
+<li>窓が無いとき（<code>--png</code>・MOD の面）は何もしません。GLFW の窓（<code>:core-lwjgl</code>）では最大化のボタンを OS へ示せないので、スナップの配置は出ません。</li>
+<li>見本: <code>./gradlew :core-desktop:runWindowChrome</code>（<code>core/demo/java/.../WindowChromeApp.java</code> と <code>core/demo/resources/window/window-chrome.html</code>）</li>
+</ul>
+<h3>デモ（<code>core/demo</code>）</h3>
+<p><code>core/demo/java</code> の <code>FooApp</code>（<code>main</code> を持ち <code>StandaloneViewer</code> で窓を開くクラス）ごとに、<code>:core-desktop</code> が実行タスク <code>runFoo</code> を自動で作ります（IntelliJ の実行の設定 <code>.run/demo - *.run.xml</code> も Gradle の同期で作り直します）。窓は上の単体ビューアと同じ選び方です。</p>
+<pre><code class="language-bash"># 表は多彩な HTML / CSS アニメーション、裏は Java が DOM を操作する見本（時計・カウンタ・進捗バー・ログ・表の書き換え・フォームのイベント・1,593 セルのグリッドの波）
+./gradlew :core-desktop:runShowcase
+# 窓なしで PNG（先頭に 幅 高さ を付けると縦長に全体を撮れる）
+./gradlew :core-desktop:runShowcase --args=&quot;1280 7600 --png showcase.png --after 3000&quot;
+
+# 動画の再生の操作（VideoApp）。動画はリポジトリに入れないので core/demo/resources/video/media/sample.mp4 に置いてから開く
+# （このディレクトリは .gitignore が除く。頁のディレクトリの下のファイルしか読まない）
+./gradlew :core-desktop:runVideo
+./gradlew :core-desktop:runVideo -Dvideo.src=video/other.webm   # 別の動画（頁からの相対パス。mp4・webm・ogg・mp3）
+</code></pre>
+<p>ほかに <code>runCatalog</code>（長いスクロールと多数のカードの測定向けの頁）・<code>runScene3D</code>（<code>&lt;scene-3d&gt;</code> の見本）・<code>runNoHtmlSite</code>（HTML も CSS の文字列も書かず、Java の DOM ビルダーと型付きスタイルで組む頁）・<code>runEyePause</code>（<code>animation-play-state</code> で動きを止めるボタンの見本）・<code>runWindowChrome</code>（上の自前の枠）・<code>runSvgImage</code>（SVG の <code>&lt;image&gt;</code> の見本）があります。保存ごとの前後の比較（監視モード）は <code>./gradlew :core:runUiWatch</code> です。</p>
+<p><code>VideoApp</code> は <code>&lt;video&gt;</code> を Java の分離器と OS のデコーダで再生し、ボタンとキーで再生 / 一時停止・停止・スキップ（先頭・±5 秒・±10 秒・終わりの 3 秒前）・倍速（0.25〜4 倍）を確かめる頁です。進み具合の帯のクリックでその位置へ移ります。キー: <code>Space</code> 再生 / 一時停止、<code>S</code> 停止、<code>←</code> <code>→</code> ±5 秒、<code>J</code> <code>L</code> ±10 秒、<code>0</code> 先頭、<code>↓</code> <code>↑</code> 倍速を 1 段下げる / 上げる。</p>
+<h3>窓でできること</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">操作</th>
+<th style="text-align:left" scope="col">動作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">マウスを乗せる</td>
+<td style="text-align:left"><code>:hover</code> と <code>transition</code></td>
+</tr>
+<tr>
+<td style="text-align:left">押す／離す</td>
+<td style="text-align:left"><code>:active</code>、離すと <code>click</code>（<code>&lt;details&gt;</code> の開閉・チェックボックス・<code>&lt;label&gt;</code>・<code>#id</code> へのアンカー移動）</td>
+</tr>
+<tr>
+<td style="text-align:left">ホイール</td>
+<td style="text-align:left">カーソルの下のスクロール箱を、減速しながらスクロール</td>
+</tr>
+<tr>
+<td style="text-align:left">クリック／<code>Tab</code></td>
+<td style="text-align:left">クリックしたフォーカスできる要素（<code>input</code> <code>textarea</code> <code>button</code> <code>a[href]</code> <code>tabindex</code>）にフォーカス。<code>Tab</code> / <code>Shift+Tab</code> で文書順に移動し、<code>:focus</code> が効く</td>
+</tr>
+<tr>
+<td style="text-align:left">文字・<code>Backspace</code> / <code>Delete</code></td>
+<td style="text-align:left">フォーカス中のテキスト欄のキャレット位置に入力・削除（<code>beforeinput</code> / <code>input</code> / <code>change</code>）。<code>Enter</code> で <code>change</code> とフォーム送信</td>
+</tr>
+<tr>
+<td style="text-align:left">矢印・<code>Home</code> / <code>End</code>・<code>Shift</code></td>
+<td style="text-align:left">キャレット移動・範囲選択。<code>Ctrl</code> / <code>Alt</code> で単語単位。<code>Ctrl+A</code> / <code>C</code> / <code>X</code> / <code>V</code></td>
+</tr>
+<tr>
+<td style="text-align:left">ダブル／トリプルクリック</td>
+<td style="text-align:left">テキスト欄で単語／行（1 行欄は全体）を選択</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>&lt;select&gt;</code></td>
+<td style="text-align:left">クリック・<code>Enter</code> / <code>Space</code> / <code>↑↓</code> で開き、選ぶと <code>input</code> / <code>change</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>Enter</code> / <code>Space</code></td>
+<td style="text-align:left">ボタン・リンク（<code>Enter</code>）、チェックボックス・ラジオ（<code>Space</code>）を押す</td>
+</tr>
+<tr>
+<td style="text-align:left">range をドラッグ</td>
+<td style="text-align:left">つまみが動き <code>input</code> / <code>change</code> が飛ぶ</td>
+</tr>
+<tr>
+<td style="text-align:left">窓を閉じる</td>
+<td style="text-align:left">終了</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>@keyframes</code> と <code>transition</code> は動きます。変化が無いあいだは描き直さないので、止まっている画面は CPU / GPU を使いません。</p>
+<h3>まだできないこと</h3>
+<ul>
+<li>長い値でのキャレット追従スクロール。IME は Win32 の窓（IMM32）だけで、GLFW の窓では変換中の表示が出ない</li>
+<li>WOFF2 の <code>@font-face</code>（TTF / OTF / WOFF 1.0 は使える）。GLFW の窓（<code>:core:runViewer</code>）での動画と音声（<code>:core-desktop</code> の窓で再生する）</li>
+<li><code>http</code> 先の外部 CSS の読み込み、<code>&lt;a href&gt;</code> による別ページへの遷移（<code>#id</code> だけ動く）</li>
+<li>取得した画像の固有サイズのレイアウト反映（画像には <code>width</code> / <code>height</code> を書く）</li>
+<li>Minecraft 専用の要素（<code>&lt;mc-item&gt;</code> <code>&lt;mc-entity&gt;</code> <code>&lt;mc-scene&gt;</code> と <code>item:</code> <code>entity:</code> <code>player:</code> の画像）。これらは Mod 側でだけ描かれます</li>
+</ul>
+<h2 id="section-3">2. jar とクラスパスで動かす</h2>
+<pre><code class="language-bash">./gradlew :core:jar        # core/build/libs/bulix-core-&lt;version&gt;.jar
+</code></pre>
+<p>jar には窓の系も LWJGL のネイティブも含まれません。利用側が窓の系のモジュール（<code>:core-desktop</code> か <code>:core-lwjgl</code>）と、
+<code>:core-lwjgl</code> を使うときだけ LWJGL のネイティブを追加してください（<code>lwjgl</code> / <code>lwjgl-glfw</code> / <code>lwjgl-opengl</code> の <code>3.3.3</code>、OS に合う <code>natives-*</code>）。書体は純 Java で読むので FreeType は要りません。
+そのほかの依存は <code>slf4j-api</code>・<code>annotations</code>・<code>gson</code>（glTF の読み込みだけが使う）です。fastutil は使いません（M6f-7L）。</p>
+<pre><code class="language-bash">java -cp &quot;bulix-core.jar:bulix-lwjgl.jar:bulix-gl.jar:lwjgl-*.jar:...&quot; \
+     io.github.bulixengine.common.StandaloneViewer page.html 1280 800
+</code></pre>
+<p>Windows ではクラスパスの区切りは <code>;</code> です。</p>
+<h2 id="section-4">3. 自分のプログラムから使う</h2>
+<h3>画像にする（窓も GPU も不要）</h3>
+<pre><code class="language-java">SoftwareRenderBackend img = SoftwareRendering.renderHtml(html, 800, 600, System.currentTimeMillis());
+img.writePng(Path.of(&quot;out.png&quot;));
+</code></pre>
+<h3>GPU（OpenGL）で描く</h3>
+<pre><code class="language-java">try (GpuRenderBackend gl = GpuBackends.gl(1280, 800, 1f)) {   // 見えないウィンドウ（GL の実装 :core-lwjgl をクラスパスに置く）
+    SoftwareRendering.renderHtml(html, 1280, 800, System.currentTimeMillis(), gl);
+    gl.writePng(Path.of(&quot;out.png&quot;));
+}
+</code></pre>
+<p>見えるウィンドウは <code>GpuBackends.renderer(LwjglGl.surface(w, h, 1f, true, &quot;title&quot;, 0L, true), w, h, 1f)</code> で作り（面は <code>:core-lwjgl</code> が作り、描画器はエンジンが面の上に作る）、描いたあとに <code>gl.present()</code> で映します。</p>
+<h3>動くページにする（ホバー・スクロール・クリック・キー・タイマー）</h3>
+<p>窓のホスト <code>StandaloneHost</code> が、1 画面の核 <code>EngineView</code>（文書・状態・タイマー）と入力の部品 <code>UiInput</code>（クリック合成・フォーム・編集・一覧・フォーカス）の上でフレームを進めます。入力（GLFW・Swing など）は座標（CSS px）とキーコード（GLFW）を渡すだけで、押下を一覧・編集・フォーカスへ配る・キーの既定動作・ホイールの減速は入力の振り分け <code>InputRouter</code>（<code>view.router()</code>）が行います（ポインタの位置・<code>F12</code> の要素インスペクタもそこから読みます）。</p>
+<pre><code class="language-java">StandaloneHost view = new StandaloneHost(html, 1280, 800);
+try (GpuRenderBackend gl = GpuBackends.renderer(LwjglGl.surface(1280, 800, 1f, true, &quot;demo&quot;, 0L, true), 1280, 800, 1f)) {
+    // 入力: view.mouseMove(x, y) / view.mouseButton(down) / view.scroll(dx, dy)（補間の状態はビューが持つので、描画器の名前は渡さない）
+    //       view.keyDown(key, mods) / view.keyUp(key, mods) / view.charTyped(codePoint)
+    // タイマー: view.window().setTimeout(...) / requestAnimationFrame(...)（frame のたびに実行。Window は web の型）
+    while (!gl.surface().shouldClose()) {
+        gl.surface().pollEvents();
+        if (view.frame(System.currentTimeMillis(), gl, false)) gl.present();   // 変化が無ければ false
+    }
+}
+</code></pre>
+<p><code>view.needsFrame()</code> が false のあいだは描き直さなくてよいので、スリープして構いません。</p>
+<p>上の形では、論理の側（DOM の変更・タイマー・入力の振り分け・再スタイルとレイアウト）も <code>frame</code> を呼んだスレッドで動きます。重いページで描画のスレッドを止めたくないときは、論理の側をワーカーで動かします（<code>StandaloneViewer</code> の窓はこの形です）。</p>
+<pre><code class="language-java">StandaloneHost view = new StandaloneHost(html, 1280, 800, SystemFonts.system(), LogicLoop.worker(&quot;ui-logic&quot;));
+view.post(() -&gt; view.root().getNodeById(&quot;title&quot;).setTextContent(&quot;hello&quot;));   // DOM はワーカーの上で触る
+while (!gl.shouldClose()) {
+    gl.pollEvents();
+    if (view.frame(System.currentTimeMillis(), gl, false)) gl.present();   // ワーカーを待たず、確定した最新のフレームを描く
+}
+view.close();   // ワーカーを止める
+</code></pre>
+<ul>
+<li>描画のスレッドは確定したフレーム（<code>view.committedFrame()</code>）を描くだけで、ワーカーを待ちません。新しいフレームが確定するまでは前のフレームを描き、最初は背景だけです。</li>
+<li>入力（<code>mouseMove</code>・<code>keyDown</code> ほか）と <code>resize</code>・<code>load</code> はワーカーへ渡されます。DOM・<code>signal</code>・タイマーを触るコードは <code>view.post(...)</code> でワーカーの上で動かしてください（タイマーとイベントのハンドラは初めからワーカーで動きます）。</li>
+<li>値を返す問い（<code>isPointerOverUi</code>・<code>scroll</code> の戻り値・<code>focusedId</code> など）は、ワーカーが空いていればその答え、仕事中なら確定したフレームから答えます。</li>
+<li>ワーカーで投げられた例外はスレッドの既定の受け手（<code>Thread.setDefaultUncaughtExceptionHandler</code>）へ渡ります。
+<code>ImageProvider.web()</code> を <code>gl.images(...)</code> に渡すと <code>http(s)</code> の画像を背景で取得します（LAN・ループバックは拒否、20MB まで）。
+ローカルのファイルの画像（<code>file:</code>・絶対パス・相対パス）は既定では読みません。<code>ImageProvider.web(dir)</code>・<code>ImageProvider.standard(dir)</code>（公開 API では <code>View.Builder#localImages(dir)</code>）で渡したディレクトリの下だけを読み、相対パスはそこからの相対です（<code>..</code> やシンボリックリンクで外へ出るものは読みません）。<code>StandaloneViewer</code> は開いた HTML のディレクトリを基準にします。
+取得が終わったら <code>view.invalidate()</code> で描き直してください（<code>StandaloneViewer</code> は <code>fetcher().completedCount()</code> の変化で行っています）。</li>
+</ul>
+<h2 id="section-5">4. Chromium との見た目の比較</h2>
+<pre><code class="language-bash"># Chromium（Edge）
+msedge --headless --disable-gpu --hide-scrollbars --window-size=1280,800 --virtual-time-budget=5000 --screenshot=edge.png file:///C:/path/page.html
+# Core
+./gradlew :core:runViewer --args=&quot;page.html 1280 800 --png core.png --after 5000&quot;
+</code></pre>
+<p><code>--virtual-time-budget</code> と <code>--after</code> を同じ時間にそろえると、フェードインなどのアニメーションが終わったあとの絵を比べられます。
+無限に回るアニメーションは位相が違うので、その部分の差は無視してください。</p>
+<h2 id="section-6">5. トラブルシュート</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">症状</th>
+<th style="text-align:left" scope="col">原因と対処</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">窓が出ずに <code>GLFW</code> の例外</td>
+<td style="text-align:left">OpenGL 3.2 core が使えない環境（リモートデスクトップ・VM など）。Windows は <code>:core-desktop:runViewer</code>（使えなければ CPU で描く）、ほかは <code>--png</code> で CPU 描画を使う</td>
+</tr>
+<tr>
+<td style="text-align:left">文字が出ない</td>
+<td style="text-align:left">OS のフォントが見つからない。<code>font-family</code> に OS にあるフォントを指定する</td>
+</tr>
+<tr>
+<td style="text-align:left">画像が出ない</td>
+<td style="text-align:left"><code>http(s)</code> は取得に少し時間がかかる。LAN の URL は拒否される。ローカルのファイルは基準のディレクトリ（開いた HTML のディレクトリ・<code>localImages</code>）の下だけ読む。<code>data:</code> は復号した後 20MB まで。<code>width</code> / <code>height</code> を指定する</td>
+</tr>
+<tr>
+<td style="text-align:left">スクロールが重い</td>
+<td style="text-align:left">画面内の項目の数に比例する（画面外は組まない・描かない）。項目が非常に密なページで CPU の描画器が遅いときは GPU で描く（<code>--render gpu</code>）。今の実測は <a href="BENCHMARK.html">BENCHMARK.html</a></td>
+</tr>
+</tbody>
+</table></div>
+</article>
+</main>
+<footer><a href="#top">↑ 先頭に戻る</a></footer>
+</body>
+</html>

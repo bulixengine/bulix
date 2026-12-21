@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Migration &amp; Breaking Changes · Bulix</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>Bulix</strong> / Docs</header>
+<main>
+<nav aria-label="Contents"><details open=""><summary>Contents</summary>
+<a href="#section-1">Migration notes</a>
+<a href="#section-2">Breaking changes (Rendering &amp; CSS engine)</a>
+</details></nav>
+<article>
+<h1>Migration &amp; Breaking Changes</h1>
+<p class="intro">Check the UI state, DOM and CSS changes that affect your application before upgrading.</p>
+<h2 id="section-1">Migration notes</h2>
+<h3>Headless state</h3>
+<ul>
+<li>Machine UIs that sent their HTML from the server with <code>Ui.html</code> and
+updated it with <code>WebSessionHandle.patch*</code> can move to <code>UIState</code>: ship the
+HTML as <code>assets/&lt;namespace&gt;/enderframe_ui/&lt;name&gt;.html</code>, replace each patched
+element with a <code>data-bind</code> / <code>{{key}}</code> binding, and call <code>UIState.set</code>
+instead of <code>patch*</code>. <code>Ui.html</code> and <code>WebSessionHandle</code> remain for ad-hoc HTML.</li>
+</ul>
+<h3>Live DOM and hybrid execution</h3>
+<ul>
+<li>The old diff-apply engine, <code>SessionContext.virtualDom()/templateDom()</code> and <code>ClientWebManager.getVirtualRoot()/getTemplateRoot()</code> are removed; use <code>SessionContext.rootNode()</code> / <code>domDocument()</code> from <code>ClientWebManager.getSession(sessionId)</code>.</li>
+<li>Inline actions (<code>on*</code> attributes) now run <em>after</em> propagation and only if the event was not cancelled. A <code>preventDefault()</code> in any listener suppresses both the local action and the server forward.</li>
+<li><code>ClientScreenInteractionManager.setForwardEventsToServer</code> is removed: use <code>data-forward</code> or the <code>server:</code> prefix.</li>
+<li>A re-sync recreates server-owned nodes (hover/focus/scroll state tied to the old node objects is reset); fine-grained updates should use mutation records, which keep node identity.</li>
+<li>Common screen helper operations (<code>setTextareaValue</code>, <code>setInputValue</code>, <code>toScreenRect</code>, etc.) on <code>AbstractEnderScreen</code> and <code>AbstractEnderContainerScreen</code> are extracted into the <code>EnderScreenHost</code> interface; downstream code keeps full binary and source compatibility.</li>
+<li>Input event synthesis (pointer, mouse, click synthesis, scroll, keys, and text editing) is centralized into <code>SessionInput</code> (<code>session.input()</code>); GUI screens and in-world screens (blocks, items, HUD) share the exact same event synthesis pipeline.</li>
+</ul>
+<hr />
+<h2 id="section-2">Breaking changes (Rendering &amp; CSS engine)</h2>
+<blockquote>
+<p><strong>Breaking change — system fonts.</strong> Text is now laid out and drawn with the
+fonts installed on the system, chosen from <code>font-family</code> the way a browser
+chooses them (an unstyled document gets the standard font Chrome on Windows
+would use, form controls Arial, <code>code</code> / <code>pre</code> a monospace font), and rasterised at the
+device pixel size. Line breaks, widths and line heights therefore follow
+Chrome rather than Minecraft's font. To keep Minecraft's look, set
+<code>font-family: minecraft:default</code> (or <code>minecraft:uniform</code> / <code>minecraft:alt</code>);
+the metrics note below then applies.</p>
+</blockquote>
+<blockquote>
+<p><strong>Breaking change — text metrics.</strong> <code>font-size</code> and <code>line-height</code> now mean what
+they mean in a browser. A given <code>font-size</code> renders about 1.3× larger than
+before (1em is the font's natural 9px line box, not 12px), <code>line-height: normal</code>
+reserves 1.15em instead of 1.375em, and <code>line-height: &lt;length&gt;</code> no longer scales
+with <code>font-size</code>. Documents that were tuned against the old numbers need their
+font sizes revisited. The reasoning is in <a href="COVERAGE.html">COVERAGE.html</a> (section 5, &quot;意図的に違うもの&quot;).</p>
+</blockquote>
+<blockquote>
+<p><strong>Breaking change — box tree.</strong> Layout now runs on a box tree built from the
+DOM, as in a browser. Inline content that sits next to a block is wrapped in an
+anonymous block and stacks below or above it instead of overlapping it;
+<code>display: contents</code> removes the element's own box; stray <code>table-cell</code> /
+<code>table-row</code> boxes get anonymous table parents; and <code>display: flow-root</code>,
+<code>overflow</code> other than <code>visible</code>, flex and grid items, inline-blocks and table
+cells stop their children's margins from collapsing through them. List items
+now draw a bullet or number (<code>ol</code> counts in <code>decimal</code>, nested <code>ul</code> use
+<code>circle</code> then <code>square</code>); set <code>list-style: none</code> to remove it.</p>
+</blockquote>
+<blockquote>
+<p><strong>Breaking change — formatting contexts.</strong> <code>&lt;table&gt;</code> is now laid out as a CSS
+table (it used to be a column of flex rows): columns are sized from their
+cells' content instead of sharing the width equally, and <code>colspan</code> /
+<code>rowspan</code> work. If you relied on equal columns, set <code>table-layout: fixed</code>
+with a <code>width</code> on the table. <code>float</code> floats instead of stacking, <code>position: relative</code> no longer pushes the following siblings, absolutely positioned
+boxes with <code>auto</code> insets sit at their static position, flex items with a
+<code>width</code> now shrink, and an inline-block's baseline is its last line of text
+(or its bottom margin edge), so buttons on a line of text sit on its
+baseline. Line boxes are at least as tall as their block's <code>line-height</code>
+(the strut).</p>
+</blockquote>
+<blockquote>
+<p><strong>Breaking change — painting.</strong> Elements are painted in the browser's order.
+A <code>z-index</code> no longer escapes the stacking context it is in (a child with
+<code>z-index: 100</code> stays below its parent's <code>z-index: 2</code> sibling), <code>z-index</code> on a
+non-positioned block has no effect (use <code>position: relative</code>), and <code>opacity</code>
+below 1 or a <code>transform</code> makes a box a stacking context. In-flow block
+backgrounds paint below all inline content of their stacking context. The
+root element's background (or <code>&lt;body&gt;</code>'s, if the root has none) fills the
+whole canvas; with neither, the canvas is transparent. Border widths follow
+<code>border-style</code>: <code>border-width: 2px</code> alone draws nothing (add a style, e.g.
+<code>border: 2px solid</code>), and <code>border-style: solid</code> alone is 3px wide. A border
+without a colour uses <code>currentcolor</code> (it used to be invisible).</p>
+</blockquote>
+<blockquote>
+<p><strong>Breaking change — user-agent stylesheet.</strong> <code>ua.css</code> now holds the HTML
+standard's defaults and nothing else, so unstyled HTML looks the way it does
+in a browser: <code>body</code> has an 8px margin and no background, text is black,
+links are <code>#0000ee</code>, <code>p</code> / lists / <code>blockquote</code> / <code>figure</code> / <code>pre</code> have 1em
+vertical margins, lists are indented 40px, <code>dd</code> 40px, tables have
+<code>border-spacing: 2px</code> and 1px cell padding (no border, no 100% width),
+<code>pre</code> / <code>code</code> / <code>kbd</code> are plain monospace, <code>hr</code> is a 2px inset line,
+<code>fieldset</code> has a grooved border, <code>summary</code> shows a disclosure triangle, and
+focus is shown with an outline. Form controls take Chromium's sizes (button
+padding <code>1px 6px</code>, text inputs <code>1px 2px</code>, checkboxes 13×13). The previous
+look — compact margins, dark <code>pre</code> / <code>code</code>, styled tables, blockquotes,
+GitHub alerts and task lists — moved to the built-in themes, which also reset
+<code>body { margin: 0 }</code>. Link a theme (Markdown pages get <code>dark.css</code>
+automatically) or restyle the elements yourself. Without a background on
+<code>html</code> or <code>body</code>, a document is now transparent over the game instead of
+white.</p>
+</blockquote>
+<blockquote>
+<p><strong>Breaking change — HTML parsing.</strong> Every document now has <code>html</code>, <code>head</code> and
+<code>body</code> elements, even when you write only a fragment, so the user-agent
+<code>body { margin: 8px }</code> applies (the built-in themes reset it to 0), and a
+top-level <code>height: 100%</code> now resolves against <code>body</code>, whose height is <code>auto</code>:
+add <code>html, body { height: 100%; }</code> (as in a browser) or use <code>100vh</code>.
+<code>:root</code> matches only the <code>html</code> element. A trailing <code>/&gt;</code> is ignored on
+non-void elements, so <code>&lt;div/&gt;</code> opens a <code>div</code> that runs to its parent's end
+tag. <code>&lt;tr&gt;</code> / <code>&lt;td&gt;</code> outside a table are dropped (their content is kept),
+and text or elements written directly inside <code>&lt;table&gt;</code> move in front of the
+table. <code>&amp;nbsp;</code> is now U+00A0 (it does not collapse or break), named and
+numeric references follow the standard (<code>&amp;#65</code> without <code>;</code> is <code>A</code>), and when
+an attribute is repeated the first one wins.</p>
+</blockquote>
+<blockquote>
+<p><strong>Breaking change — clipping, visibility and decorations.</strong> <code>overflow: hidden</code>
+and the <code>overflow-x</code> / <code>overflow-y</code> longhands now clip children (only the
+shorthand's literal value used to be read, so most clipping silently did
+nothing), and a scroll container now cuts off its content. An absolutely
+positioned descendant is clipped only by boxes that contain it, so a
+dropdown inside a non-positioned <code>overflow: hidden</code> box is no longer cut off,
+and <code>position: fixed</code> is not clipped by ancestors. <code>visibility: hidden</code> hides
+a box (keeping its space) and stops it from receiving clicks, while a
+<code>visibility: visible</code> descendant still shows. <code>pointer-events: none</code> now lets
+clicks through. A rounded border paints only the border area, so a
+transparent box with <code>border-radius</code> and a border is no longer filled with the
+border colour. <code>box-shadow</code> follows its offsets, blur, spread, <code>inset</code> and
+lists of shadows (it used to be a fixed small drop shadow), and
+<code>linear-gradient()</code> uses its angle and every colour stop.</p>
+</blockquote>
+<blockquote>
+<p><strong>Breaking change — dynamic restyling and pseudo-elements.</strong> <code>::before</code> and
+<code>::after</code> now go through the normal cascade (a later shorthand overrides an
+earlier longhand, <code>!important</code> and CSS-wide keywords behave as on elements),
+and element rules such as <code>span { ... }</code> no longer leak into them. They follow
+state changes, so <code>:hover::before { content: &quot;→&quot; }</code> appears and disappears
+and <code>:checked::after</code> changes colour; hovering a pseudo-element hovers its
+element. A state change on one element now restyles its following siblings
+when a rule needs it (<code>input:checked + label</code>, <code>.tab:hover ~ .panel</code>).
+<code>&lt;style&gt;</code> and <code>&lt;link rel=&quot;stylesheet&quot;&gt;</code> are read from the parsed document in
+document order (links used to come before every <code>&lt;style&gt;</code>), so markup inside
+comments, <code>&lt;textarea&gt;</code> and <code>&lt;template&gt;</code> is no longer treated as CSS, and the
+<code>&lt;style&gt;</code> / <code>&lt;script&gt;</code> elements stay in the DOM (hidden by the user-agent
+sheet), which counts them for <code>:first-child</code>, <code>+</code> and the like as a browser
+does.</p>
+</blockquote>
+<blockquote>
+<p><strong>Breaking change — colours, selectors and values.</strong> Named colours are the CSS
+ones: <code>red</code> is <code>#ff0000</code> (it was Minecraft's <code>#ff5555</code>), <code>green</code> is <code>#008000</code>,
+<code>gray</code> is <code>#808080</code>, <code>yellow</code> is <code>#ffff00</code>; use <code>var(--mc-red)</code> and friends for
+Minecraft's palette. <code>#rrggbbaa</code> is read as red, green, blue, alpha (it used
+to be taken as ARGB, so <code>#ff000080</code> came out dark blue), <code>#rgba</code> works, an
+alpha of <code>0.5</code> rounds to 128 rather than 127, and <code>color: transparent</code> text is
+invisible instead of off-white. A colour the engine cannot read makes the
+declaration invalid (it used to paint white). An unknown pseudo-class
+(<code>:has()</code>, a typo) or an <code>An+B</code> it cannot read now makes the selector match
+nothing and drops the rule's whole selector list; previously the condition
+was skipped and the rule applied to every element (<code>li:nth-child(3n)</code> styled
+all items). <code>::placeholder</code>, <code>::marker</code> and other unrendered pseudo-elements
+no longer style the element itself. Two conditions on the same attribute both
+apply. <code>border-radius</code> is a shorthand for the four corner longhands, which
+now take effect. A shorthand resets the longhands it does not mention (for
+example <code>flex-flow: wrap</code> resets <code>flex-direction</code> to <code>row</code>), and <code>flex</code>
+rejects values it cannot read instead of using them as <code>flex-basis</code>.</p>
+</blockquote>
+<blockquote>
+<p><strong>Breaking change — inline boxes and layout edge cases.</strong> An inline box such
+as <code>&lt;span&gt;</code>, <code>&lt;code&gt;</code> or <code>&lt;kbd&gt;</code> now gets its left padding, border and margin
+once, at its start, and its right ones once, at its end, with one background
+per line: a multi-word <code>&lt;span style=&quot;padding: 0 4px&quot;&gt;</code> is no longer padded
+around every word, and a box that wraps has its left edge only on the first
+line and its right edge only on the last. Inline boxes now draw their borders
+and rounded corners. Their vertical padding and borders no longer make the
+line taller (they overlap the lines above and below, as in a browser); add
+<code>line-height</code> or use <code>inline-block</code> if you relied on the extra space. Centred
+and right-aligned lines ignore their trailing space. A percentage height now
+resolves inside a stretched flex or grid item and inside an absolutely
+positioned box sized by <code>top</code> and <code>bottom</code>. A shrink-to-fit box (inline-block,
+float, flex item) containing <code>&lt;br&gt;</code> is as wide as its widest line rather than
+all lines put together. In <code>flex-direction: column; flex-wrap: wrap</code> the
+container is as wide as all its columns, and <code>justify-content: left / right / start / end</code> keep their direction in <code>row-reverse</code> and <code>column-reverse</code>
+(<code>row-reverse; justify-content: left</code> packs items to the left).</p>
+</blockquote>
+<blockquote>
+<p><strong>Breaking change — sub-pixel geometry.</strong> Lengths are no longer truncated to
+whole pixels during layout: <code>33.33%</code>, <code>1.5em</code> and <code>line-height: normal</code>
+(18.4px at 16px) keep their fractions, and positions are rounded once, when
+drawn, by snapping each box's edges. Boxes that used to come out a pixel short
+(or a few pixels short after several nested percentages) now line up with a
+browser, and lines of text advance by their exact line height, so tall blocks
+of text grow slightly. With <code>box-sizing: border-box</code>, padding and border wider
+than <code>width</code> now widen the box instead of being squeezed into it.</p>
+</blockquote>
+<blockquote>
+<p><strong>Breaking change — selector parsing and DOM queries.</strong> Selectors are parsed
+from CSS tokens, as in a browser. <code>querySelector</code>, <code>querySelectorAll</code>,
+<code>matches</code> and <code>closest</code> now throw a <code>DOMException</code> named <code>SyntaxError</code> for an
+invalid selector (an empty string, an unknown pseudo-class, a dangling
+combinator, <code>ns|tag</code> with an undeclared prefix) instead of returning nothing;
+escape ids and class names you build into selector strings, or use
+<code>getElementById</code>. Comments end a token rather than acting as whitespace
+(<code>a/**/.b</code> is <code>a.b</code>), <code>:nth-child()</code> follows the <code>An+B</code> token rules (<code>+ 2n</code>
+is invalid), a pseudo-element may only end the selector and be followed only
+by user-action pseudo-classes such as <code>:hover</code>, <code>:has()</code> cannot contain
+<code>:has()</code>, and <code>:not()</code> / <code>:has()</code> reject the whole list when one argument is
+invalid (<code>:is()</code> / <code>:where()</code> still drop it). Shadow-DOM selectors (<code>:host</code>,
+<code>::part()</code>, <code>::slotted()</code>, <code>:state()</code>) parse but never match. Rules keep their
+selector text in the CSSOM form (<code>div&gt;p</code> becomes <code>div &gt; p</code>, <code>:before</code>
+becomes <code>::before</code>).</p>
+</blockquote>
+<blockquote>
+<p><strong>Breaking change — <code>currentcolor</code>.</strong> A bare <code>currentcolor</code> now stays a
+keyword in the computed value and is inherited as the keyword (CSS Color 4
+§4.3), so it is resolved with the colour of the element that uses it. A
+<code>text-shadow</code>, <code>-webkit-text-stroke-color</code> or border colour inherited from a
+red parent is drawn in a blue child's <code>color: blue</code>, where it used to keep
+the parent's red. Gradients, <code>drop-shadow()</code> and transitions from an
+undeclared border colour also follow the element's colour. Inside a colour
+function (<code>color-mix(in srgb, currentcolor 50%, white)</code>) it is still resolved
+when the value is computed. <code>getComputedStyle</code> keeps returning the resolved
+<code>rgb(…)</code> form; the computed table (<code>ComputedStyle#get</code>) now returns
+<code>currentcolor</code>.</p>
+</blockquote>
+</article>
+</main>
+<footer><a href="#top">↑ Back to top</a></footer>
+</body>
+</html>

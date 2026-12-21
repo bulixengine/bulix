@@ -18,23 +18,23 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
   - One scroll step on a 2,000-row list: `0.214 ms`
   - Opening the showcase page in a warm JVM: `3.63 ms`
   - Document-wide `font-size` change across 2,000 rows that each have a different design: `28.92 ms` (measured 2026-12-15)
-  - Compared with headless Chrome 158 on the same documents and inputs (CPU time per frame across all threads, Phase M6g-0, 2026-12-13), `:core` uses less CPU for inherited style changes, list resizing and document-wide `font-size` changes (re-measured 2026-12-15), about the same for list hover, scrolling and row insertion, and more for wheel scrolling and hover on the showcase page. See [BENCHMARK.md](../docs/BENCHMARK.md)
+  - Compared with headless Chrome 158 on the same documents and inputs (CPU time per frame across all threads, Phase M6g-0, 2026-12-13), `:core` uses less CPU for inherited style changes, list resizing and document-wide `font-size` changes (re-measured 2026-12-15), about the same for list hover, scrolling and row insertion, and more for wheel scrolling and hover on the showcase page. See [BENCHMARK.html](../docs/BENCHMARK.html)
 - **Three interchangeable backends with pixel parity**:
   - **CPU** (in `:core`): 64×64 multithreaded tile rasterizer. No GPU and no window needed; works in headless, CI, and server environments.
   - **OpenGL 3.2+ Core** (`:core-gl`) and **Vulkan 1.1** (`:core-vulkan`): an SDF shader batches rounded rectangles, borders, shadows, gradients, and glyphs into instanced draws. Shapes the GPU path refuses fall back to a CPU layer.
   - `:core` itself has no compile or runtime dependency on OpenGL, GLFW, Vulkan, or LWJGL, and no native library (fonts are read and rasterized by a pure-Java sfnt reader). GPU backends and window systems (`:core-desktop`'s Win32 window, `:core-lwjgl`'s GLFW window) are discovered through `ServiceLoader`.
-- **A subset of web standards** (this is not a browser; see [COVERAGE.md](../docs/COVERAGE.md) for supported elements and properties and known divergences):
+- **A subset of web standards** (this is not a browser; see [COVERAGE.html](../docs/COVERAGE.html) for supported elements and properties and known divergences):
   - Layout: Block, Inline, Flexbox, Grid, Table, and Container Queries (`@container`). Multicolumn layout splits lines, blocks, floats, nested multicol, and flex / grid / table containers into per-column box fragments (see the root README for its limits). Coverage is partial (see the root README for the WPT tier-1 numbers); an always-on WPT smoke set of **833 tests** drawn from every targeted spec runs with the unit tests (`WptSmokeTest`). For parsing and computed values, 6,537 of 10,637 cases extracted from WPT's `css/*/parsing/` tests pass (`WptParsingRatchetTest`; all 304 properties, including the CSS Logical 1 properties, are validated at parse time against a value grammar, including math-function type checking).
   - Colors: RGB, HSL, `oklch`, `display-p3`, and gradients.
   - CSS `@keyframes` and `transition` animations.
   - WHATWG DOM interfaces and UI Events (Mouse, Pointer, Keyboard, Wheel, Focus, and IME Composition) for Java callers. There is no JavaScript engine.
 - **Architectural Rigor**:
   - 7-layer unidirectional architecture (L1–L7) mechanically enforced by `LayerDependencyRatchetTest` (0 upward dependencies).
-  - The public API (`io.github.bulixengine.api.*`) does not reference implementation packages (`ApiBoundaryTest`).
+  - The public API is defined by the packages exported from `io.github.bulixengine.core`. Start with `io.github.bulixengine.host.BulixEngine`.
 
 ### Performance notes
 
-All numbers come from [BENCHMARK.md](../docs/BENCHMARK.md) (section "公開している性能値（今の経路）", measured 2026-12-02): one development machine (Windows, JDK 21, 24 hardware threads, 800×600, warm JVM, OpenGL backend), median of 3 runs, ±10–15% run-to-run variation. The font is forced to Arial. Chrome figures published until 2026-12-12 compared `:core`'s wall-clock frame with the sum of Chrome's parallel tasks and have been withdrawn; the Chrome comparison now uses the Phase M6g-0 procedure (same document bytes, same inputs checked for the same work, only intervals defined the same way on both sides, median of per-pair ratios over at least 3 alternating pairs), and its results are in BENCHMARK.md. The comparison covers this engine's scope only (no JavaScript, single process, a subset of CSS), so it says how much work the same change to the same document takes, not which engine is better overall. Values published before 2026-11-30 were measured on the old layout path (removed in Phase M2c) and are kept in BENCHMARK.md only as a record.
+All numbers come from [BENCHMARK.html](../docs/BENCHMARK.html) (section "公開している性能値（今の経路）", measured 2026-12-02): one development machine (Windows, JDK 21, 24 hardware threads, 800×600, warm JVM, OpenGL backend), median of 3 runs, ±10–15% run-to-run variation. The font is forced to Arial. Chrome figures published until 2026-12-12 compared `:core`'s wall-clock frame with the sum of Chrome's parallel tasks and have been withdrawn; the Chrome comparison now uses the Phase M6g-0 procedure (same document bytes, same inputs checked for the same work, only intervals defined the same way on both sides, median of per-pair ratios over at least 3 alternating pairs), and its results are in BENCHMARK.html. The comparison covers this engine's scope only (no JavaScript, single process, a subset of CSS), so it says how much work the same change to the same document takes, not which engine is better overall. Values published before 2026-11-30 were measured on the old layout path (removed in Phase M2c) and are kept in BENCHMARK.html only as a record.
 
 Where `:core` is behind:
 
@@ -48,13 +48,12 @@ Measured 2026-12-04 (median of 5 runs): **resizing** the showcase page takes `1.
 
 ## 📦 Installation
 
-> **Not yet on Maven Central.** Until it is published, build from source. All engine modules (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`) have Maven publications. Before the first public release the engine will be renamed to **Bulix** (`io.github.bulixengine`, artifacts `bulix-core` and so on, entry type `BulixEngine`), so the coordinates and package names below will change.
+> **Build from source before the first release on Maven Central.** All five Bulix modules publish to a local Maven repository. Use the same version of each module in your application.
 
 ```
 ./gradlew publishMavenJavaPublicationToLocalRepoRepository   # writes all five modules to <repo root>/build/repo
 ./gradlew :core:verifyPublishedModules                       # publishes, checks the POMs and the JAR contents, and runs a separate consumer project
                                                              # (scripts/consumer-check: POM and JAR only, classpath and module path, JDK 21 and 25)
-bash scripts/publish-candidate.sh 2.0.0-rc.1                 # release candidate: clean build into an empty repository, never overwriting a version
 ```
 
 ### Gradle (Kotlin DSL)
@@ -350,6 +349,6 @@ System fonts: the first start scans the OS font folders (opening every font file
 
 ## 📖 Further Reading
 
-- [BENCHMARK.md](../docs/BENCHMARK.md): Measured numbers, conditions, and how to reproduce them (Japanese).
-- [ARCHITECTURE.md](../docs/ARCHITECTURE.md): Module layout, layers, and the mechanical checks that guard them (Japanese).
-- [COVERAGE.md](../docs/COVERAGE.md): Supported HTML elements and CSS properties, classified by how they interact on screen, plus the ledger of known differences from browsers.
+- [BENCHMARK.html](../docs/BENCHMARK.html): Measured numbers, conditions, and how to reproduce them (Japanese).
+- [ARCHITECTURE.html](../docs/ARCHITECTURE.html): Module layout, layers, and the mechanical checks that guard them (Japanese).
+- [COVERAGE.html](../docs/COVERAGE.html): Supported HTML elements and CSS properties, classified by how they interact on screen, plus the ledger of known differences from browsers.

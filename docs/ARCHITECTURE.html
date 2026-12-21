@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bulix と EnderFrameLib のアーキテクチャ設計書 · Bulix</title>
+<link rel="stylesheet" href="reader.css" />
+<script defer="defer" src="table-filter.js"></script>
+</head>
+<body id="top">
+<header><strong>Bulix</strong> / ドキュメント</header>
+<main>
+<nav aria-label="目次"><details open=""><summary>目次</summary>
+<a href="#section-1">1. 層と依存の向き</a>
+<a href="#section-2">2. 実行モデル</a>
+<a href="#section-3">3. コア（<code>core/</code>）</a>
+<a href="#section-4">4. クライアント（<code>client/</code>）</a>
+<a href="#section-5">5. 描画パイプライン（<code>common/V3Frame</code>）</a>
+<a href="#section-6">6. 設計原則（崩さない不変条件）</a>
+<a href="#section-7">7. 管理指標とアーキテクチャの番人（ラチェット）</a>
+<a href="#section-8">面（Surface）の描画経路</a>
+</details></nav>
+<article>
+<h1>Bulix と EnderFrameLib のアーキテクチャ設計書</h1>
+<p class="intro">モジュールの依存関係、サーバーとクライアントの役割、描画までの流れを確認できます。</p>
+<p>エンジン Bulix（<code>:core</code> 系。パッケージ <code>io.github.bulixengine</code>）は、ブラウザ標準（HTML / CSS / UI Events / WHATWG DOM）に沿ったレイアウト・描画パイプラインを純 Java で実装した<strong>独立の UI レンダリングエンジン</strong>（<code>:core</code> 系の 5 つのモジュール）と、その上に載る<strong>任意の Minecraft 1.21.1（NeoForge）統合 Mod</strong> で構成されています。</p>
+<p>本書は、Engine v3 の再設計（計画書の Phase M0〜M6。2026-12-06 の時点で配布の段 M6 の途中）を経た<strong>現在の</strong>システムの全体像、
+モジュールとパッケージの構成、責務分担、設計原則、および機械的に守っている管理指標を記述します。型と経路の細かな今の形は
+計画書の §2.4 が正で、本書はモジュールとパッケージの粒度にとどめます。</p>
+<ul>
+<li>これから何をどの順でやるか: <a href="plan/ENGINE_REARCHITECTURE_PLAN.md">計画書 ENGINE_REARCHITECTURE_PLAN.md</a></li>
+<li>性能の基準値と実測: <a href="BENCHMARK.html">BENCHMARK.html</a></li>
+<li>対応範囲とブラウザとの差異の台帳: <a href="COVERAGE.html">COVERAGE.html</a></li>
+<li>規約（言語・コメント・テスト）: <a href="../CONTRIBUTING.md">CONTRIBUTING.md</a></li>
+</ul>
+<hr />
+<h2 id="section-1">1. 層と依存の向き</h2>
+<p>エンジンの Gradle のモジュールは 5 つで、ルートはプラグインを持たない素の Gradle。MOD（<code>mod/</code>）はルートに含めない単独のビルドで、公開したエンジンの成果物を版で引く（M6f-7H-5）。パッケージ名はモジュールをまたいでも同じ。依存は MOD → エンジンの公開 API の一方向。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">モジュール</th>
+<th style="text-align:center" scope="col">Java</th>
+<th style="text-align:left" scope="col">中身</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>:core</code>（<code>core/</code>）</td>
+<td style="text-align:center">21</td>
+<td style="text-align:left">エンジン本体。Minecraft に依存しない <code>core</code>・<code>common</code>・<code>api</code> のパッケージ（HTML・CSS・DOM・レイアウト・描画シーン・CPU の描画器・純 Java の書体〈<code>core.text.font.sfnt</code>〉・動画の分離器・ホストの層〈<code>EngineView</code>・<code>StandaloneHost</code>・窓の口 <code>WindowSystem</code>〉・公開 API と SPI）。OpenGL・GLFW・Vulkan・LWJGL に依存しない</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>:core-gl</code></td>
+<td style="text-align:center">21</td>
+<td style="text-align:left">OpenGL 3.2 の装置と面（<code>io.github.bulixengine.gl</code>。装置の契約 <code>platform.gpu</code> の実装で、描画器はエンジンが面の上に作る）。GL は口 <code>GlApi</code> だけで呼び、LWJGL にも FFM にも依らない</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>:core-lwjgl</code></td>
+<td style="text-align:center">21</td>
+<td style="text-align:left"><code>GlApi</code> の LWJGL 版・GLFW のコンテキストと窓の系・単体ビューア（仮の名前。<code>io.github.bulixengine.lwjgl</code>）。MOD と Java 21 の利用者が使う。LWJGL はこのモジュールにだけあり、実行時は任意（<code>requires static</code>。LWJGL の無い層では GL と GLFW が「使えない」と答える）</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>:core-vulkan</code></td>
+<td style="text-align:center">25</td>
+<td style="text-align:left">Vulkan 1.1 の装置と面（<code>io.github.bulixengine.vulkan</code>）。Vulkan のローダを FFM で呼び、呼び出しの部品は Khronos の <code>vk.xml</code> から生成する。MOD は使わない</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>:core-desktop</code></td>
+<td style="text-align:center">25</td>
+<td style="text-align:left">OS を FFM で呼ぶデスクトップのモジュール: Win32 の窓の系（GL は WGL と <code>gl.xml</code> から生成した FFM 版の <code>GlApi</code>、<code>--render vulkan</code> で Vulkan）・Wayland の窓の系（作っている途中。<code>wl_shm</code> の CPU・EGL の GL・<code>VK_KHR_wayland_surface</code> の Vulkan で描き、枠を描かないコンポジタではエンジンが描く題の棒を窓の面の上の帯に載せる。描く拍は <code>wl_surface.frame</code>。M6j）と、動画と音の OS のデコーダ（Media Foundation・GStreamer）。LWJGL・JNA・同梱のネイティブを持たない</td>
+</tr>
+<tr>
+<td style="text-align:left">MOD（<code>mod/</code>。単独のビルド）</td>
+<td style="text-align:center">21</td>
+<td style="text-align:left">NeoForge 1.21.1 の MOD。<code>bulix-core</code>・<code>bulix-gl</code>・<code>bulix-lwjgl</code> を版で引き、jarJar で JAR ごと MOD の JAR に内包する（NeoForge は PLUGIN 層に載せる）。OS のデコーダは JNA で呼ぶ</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>:core</code> は他のモジュールを <code>ServiceLoader</code> で見つける（無ければソフトウェア描画だけが動く。<code>:core:verifyCoreDependencyGraph</code> と
+<code>:core:runCoreOnlySmoke</code> が検査する）。構造の番人は持ち場で分かれ、<code>:core</code> 系は <code>ArchitectureHealthTest</code>・<code>StructurePlanRatchetTest</code>・<code>CoreApiBoundaryTest</code>、
+MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<code>ApiBoundaryTest</code> が自分のソースだけを見る。互いのファイルは道で読まない（計画書 M6a-2）。
+<code>:core</code> を単体で使う方法は <a href="../core/README.md">core/README.md</a> と <a href="standalone-viewer.html">docs/standalone-viewer.html</a>。下の図と表は
+<code>:core</code> と <code>:mod</code> のパッケージの層。</p>
+<pre><code> client/   server/            （Minecraft / NeoForge に依存する実行系）
+    │  ╲     │   ╲
+    │   network/  ── 登録時だけ server のハンドラを参照
+    ↓      ↓
+ common/                      （文書の読み込み・パイプライン）
+    ↓
+ core/  ──→ api/dom, api/event（純 Java の DOM / イベントのインターフェース）
+    ✕
+ net.minecraft / net.neoforged / com.mojang
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">パッケージ</th>
+<th style="text-align:left" scope="col">依存先</th>
+<th style="text-align:left" scope="col">役割・責務</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong><code>core/</code></strong></td>
+<td style="text-align:left"><code>api/dom</code>・<code>api/event</code> のみ</td>
+<td style="text-align:left"><strong>ブラウザエンジンのコア</strong>。HTML パーサと DOM、CSS（構文・カスケード・値）、ボックスツリーとレイアウト、描画モデル、テキストの測定。Minecraft・上位パッケージの参照は禁止（<code>ArchitectureTest</code>）。</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>api/</code></strong></td>
+<td style="text-align:left">Minecraft / NeoForge</td>
+<td style="text-align:left"><strong>公開 API</strong>。下流 Mod がコンパイルする面。実装パッケージ（<code>core</code> / <code>common</code> / <code>client</code> / <code>server</code> / <code>network</code>）を参照しない（<code>ApiBoundaryTest</code>）。&lt;br&gt;<code>api/dom</code>・<code>api/event</code> は Web IDL の形をした純 Java のインターフェースで、<code>core/dom</code> がこれを実装する。</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>common/</code></strong></td>
+<td style="text-align:left"><code>core/</code>, <code>api/</code></td>
+<td style="text-align:left">文書の読み込み（<code>DocumentLoader</code>・<code>UiDocumentCompiler</code>・<code>CustomTagExpander</code>・<code>CssResources</code>）、1 フレームの組み立て（<code>V3Frame</code>。1 回だけのフレームは <code>FrameRender</code>）、devkit の書き出し（<code>WebDevKitExporter</code>）。</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>client/</code></strong></td>
+<td style="text-align:left"><code>core/</code>, <code>api/</code>, <code>common/</code>, <code>network/</code></td>
+<td style="text-align:left"><strong>クライアント側の実行系</strong>。セッション（<code>SessionContext</code>）、入力（<code>SessionInput</code>）、宣言的バインディングの状態（<code>ReactiveStateStore</code>）、テンプレート（<code>client/template</code>）、描画（<code>client/renderer</code>）、画面ホスト（<code>client/gui</code>）。</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>server/</code></strong></td>
+<td style="text-align:left"><code>core/</code>, <code>api/</code>, <code>common/</code>, <code>network/</code></td>
+<td style="text-align:left"><strong>サーバー側の実行系</strong>。Headless State（<code>server/state</code>）、互換モードのセッション（<code>WebSession</code> / <code>WebSessionManager</code>）、Pub/Sub、コマンド、データパック、アクセス制御とレート制限。</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>network/</code></strong></td>
+<td style="text-align:left"><code>core/</code>, <code>api/</code></td>
+<td style="text-align:left">ペイロードの型と登録（<code>EnderFrameNetwork</code>）、Headless State の値と NBT の変換とパケット上の番号化（<code>StateNbtConverter</code>。キー辞書 <code>KeyTable</code>・受信側の辞書。サーバーとクライアントの両方が使う）。登録時に <code>server.ServerPayloadHandler</code> を受け口として参照する。</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>gametest/</code></strong></td>
+<td style="text-align:left"><code>api/</code>, <code>server/</code></td>
+<td style="text-align:left">サーバー側ライフサイクルのゲームテスト（<code>WebScreenGameTest</code>）。</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-2">2. 実行モデル</h2>
+<p>UI は 3 つの駆動方式で開ける。どれもクライアントの<strong>同じライブ DOM と同じパイプライン</strong>で描かれ、違うのは
+「どこから何が届くか」だけ。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">方式</th>
+<th style="text-align:left" scope="col">入口</th>
+<th style="text-align:left" scope="col">サーバーが持つもの</th>
+<th style="text-align:left" scope="col">通信</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Headless State</strong>（推奨。機械 UI など定型画面）</td>
+<td style="text-align:left"><code>EnderFrameAPI.open(player, Ui.template(..))</code> + <code>UIState</code></td>
+<td style="text-align:left">Key-Value の状態だけ（DOM ノード 0）</td>
+<td style="text-align:left">初回 <code>OpenUiS2CPacket</code>（テンプレート ID + 初期状態 + キー辞書）、以後 <code>StateDeltaS2CPacket</code>（変わったキーだけを番号で。状態の破棄も知らせる）。操作は <code>UiActionC2SPacket</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>互換モード</strong>（Ad-hoc。HTML をサーバーから送る）</td>
+<td style="text-align:left"><code>EnderFrameAPI.open(player, Ui.html/datapack)</code> / <code>hud</code>、<code>WebSessionHandle.patch*</code></td>
+<td style="text-align:left">文書の DOM（<code>WebSession</code>）</td>
+<td style="text-align:left">初回 <code>WebSyncS2CPacket</code>（DOM の直列化）、以後 <code>dom_mutations</code>（<code>DomMutationRecord</code> の列）。操作は <code>WebActionC2SPacket</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>クライアント駆動</strong></td>
+<td style="text-align:left"><code>EnderFrameClientAPI.open</code> / <code>hud</code>（<code>ClientSession</code>）</td>
+<td style="text-align:left">なし</td>
+<td style="text-align:left">0</td>
+</tr>
+</tbody>
+</table></div>
+<p>これに加えて、Pub/Sub（<code>PubSubUpdateS2CPacket</code> / <code>SubscribeC2SPacket</code>）がチャンネル単位の値を購読者に配る。</p>
+<h3>Headless State（<code>api/state</code> / <code>server/state</code> / <code>client/template</code>）</h3>
+<ol class="flow">
+<li>サーバーで <code>UIState</code> が変更のあったキーを追跡し、<code>UIStateManager</code> が閲覧者への送信を tick ごとにまとめます。</li>
+<li><code>OpenUiS2CPacket</code> と <code>StateDeltaS2CPacket</code> がクライアントの <code>ReactiveStateStore</code> に状態を届けます。</li>
+<li><code>ClientTemplateManager</code> が <code>assets/&lt;ns&gt;/enderframe_ui/*.html</code> を解析・キャッシュします。<code>SessionContext</code> が管理する DOM に <code>{{key}}</code> や <code>data-*</code> で値を結び付けます。</li>
+<li>操作は <code>UiActionC2SPacket</code> でサーバーの <code>UIStateManager</code> に戻ります。</li>
+</ol>
+<ul>
+<li>サーバーは HTML を字句解析せず、DOM をヒープに置かない。状態の差分だけを tick ごとに閲覧者へ送る
+（実測は <a href="BENCHMARK.html">BENCHMARK.html</a> の「サーバー状態とパケット帯域」）。</li>
+<li>テンプレートはクライアントのリソース（<code>assets/&lt;namespace&gt;/enderframe_ui/&lt;path&gt;.html</code>）から読む。
+テンプレート文書の既定の所有権はクライアント。</li>
+<li>アクションは閲覧者であることを <code>UIStateManager.handleAction</code> が確かめ、<code>ServerPayloadHandler</code> のレート制限を通る。</li>
+</ul>
+<h3>互換モードの同期と所有権</h3>
+<ul>
+<li>単一のライブ DOM を直接変える。以前の 3 コピー（テンプレート木・仮想木・実体木）と仮想 diff エンジンは無い。</li>
+<li>サーバーの更新は <code>DomMutationRecord</code>（子の挿入・削除、属性、文字データ、style）の列。全木の再同期は
+セッションのサーバー同期 <code>ServerSync#applySync</code>（<code>SessionContext#sync()</code>）が受け、文書のハンドルは変えずに中身を差し替える。</li>
+<li>部分木ごとにサーバー所有 / クライアント所有を持つ（MOD の <code>dom.Ownership</code>、<code>data-owner</code>）。
+クライアント所有の部分木へのサーバー変異は適用しない。</li>
+<li>イベントのサーバー転送は宣言で行う（MOD の <code>dom.ForwardDeclarations</code>：<code>data-forward</code> / <code>data-forward-action</code>、
+<code>onclick=&quot;server:…&quot;</code> はその糖衣）。インラインの動作名・転送・押下は MOD の <code>dom.DocumentActions</code> が公開の DOM の
+イベントを文書で受けて行う（エンジンは <code>on*</code> の属性を特別に扱わない。M6f-7D）。サーバーは送出した DOM が宣言したアクション名だけを受け付ける（<code>WebSession.declaresAction</code>）。</li>
+</ul>
+<hr />
+<h2 id="section-3">3. コア（<code>core/</code>）</h2>
+<p><code>core/</code> は Minecraft に依存しないので、すべてヘッドレス（JUnit）で検証できる。</p>
+<pre><code>core/
+├── css/      CSS Syntax 3 のトークンとコンポーネント値（CssSyntax）、規則の積み上げ（CssParser / AtRuleProcessor）、
+│             セレクタ（SelectorParser / SelectorMatcher / InvalidationSets）、カスケード（StyleResolver）、
+│             値（ValueComputer / LengthResolver / ColorParser / CustomPropertyRegistration）、
+│             プロパティの知識（PropertyRegistry / ShorthandExpanders。宣言は core/src/cssgen の PropertySpecs から生成）
+├── dom/      ライブ DOM（node/）、パーサ（parser/: HtmlParser・MarkdownParser）、
+│             Bindings、InteractionState、MutationObserverManager、フォーム（ConstraintValidator など）
+├── event/    DOM のイベントディスパッチ（EventDispatcher / CoreEvent / StandardDefaultActions）
+├── kernel/   土台: memory/（AtomTable・バインディングの直接書き込みの OffHeapColumns）、style/（PackedCssValue）、gpu/（描画 API に依らないデバイス層 RHI）。
+│             標準 JDK 21 のダイレクト ByteBuffer + VarHandle だけで作り、JVM フラグも追加依存も要らない
+├── box/      箱の木（BoxTreeCompiler・BoxNode。変更台帳を入口に増分で作る）
+├── layout/   fragment/（断片木の整形: Block / Inline / Flex / Grid / Table / 縦書き・LayoutCache）、model/、LayoutTaskPool
+├── paint/    描画シーン（scene/: DisplayScene・SceneEmitter・SceneLayer・SceneChunk・PropertyTrees / ScrollTree / TransformTree / MotionFrame / MotionCurve）、
+│             走査器（SceneWalker・シーンのたどり SceneTraversal・組み立て ItemComposer）、描く項目の読み口（model/PaintItem・
+│             命令の語を読む scene/OpItem）、描画モデル（model/: 鍵と部品の番号 PaintKeys・PaintParts、ClipShape・Transforms ほか）、
+│             箱の飾りとグラデーション（BoxDecorations・Gradients）
+└── text/     空白の処理（WhiteSpaceProcessing）・折り返しの機会（LineBreaker）、書体（model/FontFace・BitmapFontFace・TextMemo）、
+              システム書体（font/: SystemFonts・FontScanner・FontCatalog・OutlineFontFace・LoadedFace・KerningTable）、
+              成形（font/: OtShaper・OtLayout・Gsub・GposMarks・ShapedText。model/FontFeatures が CSS の機能を鍵にする）
+</code></pre>
+<h3>ライブ DOM と単一所有権</h3>
+<ul>
+<li><strong>Single DOM</strong>: 1 つの <code>HtmlDocument</code> を Java のクライアントコード・サーバーの変異・宣言的バインディングの全員が同じ API で変える。</li>
+<li><strong>オブジェクト同一性</strong>: 対話状態（<code>:hover</code> / <code>:focus</code> など、<code>InteractionState</code>）とスクロール量（<code>core/layout/model/ScrollState</code>）は
+ノードのインスタンスがキー。<code>InteractionState</code> の実体はビューの表が持ち（<code>WeakHashMap</code> は使わない）、文書の節は番号の空間
+（<code>NodeIds</code>）の番号で引く表（<code>NodeIds.NodeSlots</code>。番号が再利用されると世代で無効になる）、仮想の節は別の表に置く。</li>
+<li><strong>ノードの鍵</strong>: <code>getId()</code> は作者が書いた id だけ（パーサは <code>gen_N</code> / <code>txt_N</code> を属性へ振らない）。描画・ネットワークで節を指す
+文字列は <code>HtmlNode.key()</code>（明示 id、無ければ番号の空間 <code>NodeIds</code> の番号から導く <code>~N</code>、テキストは <code>~tN</code>）。<code>getNodeById</code> が両方を解決する。
+読み込み後の番号は文書順（行きがけ順）で固定され（静的領域）、シリアライズで番号ごとクライアントへ運ぶので鍵が揃う。
+読み込み後に増えた節の番号は動的領域で、外れると再利用される。</li>
+<li><strong>木の形の正本は子の並び（<code>children</code>）と <code>parent</code> だけ</strong>（M5-1）。子の並び（<code>ChildList</code>）は変更のたびに各子の位置
+（<code>indexInParent()</code>）を保ち、前後の兄弟・挿入位置を O(1) で引ける。番号の空間 <code>NodeIds</code> は番号と世代だけを持ち、木の形を写さない
+（以前の <code>DocumentArena</code> はオフヒープの列に木の形・タグ・Bloom を写して二重に同期していた）。描画が作る仮想の節（疑似要素・
+匿名ボックス・マーカー）は親の <code>children</code> に載らないので番号を持たない。整合は <code>NodeIdentityTest</code>・<code>ChildListIndexTest</code> が守る。</li>
+<li><strong>セレクタの足切り（<code>SelectorIndex</code>）</strong>: 節ごとの class のハッシュ・タグ / id / class の Bloom・子孫の Bloom（<code>:has()</code> 用の上位集合）。
+名前は辞書に振らず、名前のハッシュから決める（M5-6。以前はプロセス共有の <code>AtomTable</code> の番号で、連番の名前で上限に当たった）。
+属性の変化と子の並びへの追加でその場で保つので、番号の有無に依らず切り離された木・仮想の節でも効く。作り直した木との照合の
+一致は <code>SelectorIndexOracleTest</code> が守る。</li>
+<li><strong><code>HtmlNode</code> の分け方</strong>: 節の欄と DOM の API の入口だけを持ち、番号と鍵（<code>NodeNumbering</code>）・木の変更と文書順と複製（<code>TreeOps</code>）・
+属性の書き込みと便利な操作（<code>NodeAttributes</code>）・文字の内容（<code>NodeText</code>）・イベント（<code>NodeEvents</code>）へ委ねる。
+子の並びから外す子が既に別の親へ結ばれていれば（パーサの adoption agency は新しい親へ足してから古い並びを空にする）、
+並びから抜くだけで、位置・id 索引・番号は新しい親の側のものとして残す。</li>
+<li><strong>DOM の側の分け方（M5-2）</strong>: <code>HtmlElement</code> は Element の API の入口で、<code>classList</code> は <code>HtmlDOMTokenList</code>、<code>style</code> は
+<code>HtmlCSSStyleDeclaration</code>、dialog / popover は <code>TopLayerOps</code>。パーサ（<code>core/dom/parser</code>）は公開の入口 <code>HtmlParser</code>、
+1 回の解析の状態と挿入モード <code>TreeBuilder</code>、書式要素の一覧と adoption agency <code>ActiveFormatting</code>、表の挿入モード
+<code>TableModes</code>、字句の判定と文字の整え方 <code>ParserText</code>、要素名の集合 <code>TagSets</code>。宣言的バインディングは <code>Bindings</code>（置換・条件・
+走査）・<code>ReactiveDomBinder</code>（状態の値の DOM への同期）・<code>TemplateDeps</code>（キー単位の依存）。対話状態は <code>InteractionState</code>
+（節ごとの表・hover / active / focus の鎖・Top Layer）・<code>StateFlags</code>（節ごとの状態）・<code>StyleInvalidation</code>（再スタイルの印と
+無効化）。</li>
+<li><strong><code>getElementById</code></strong> は id 索引だけで引く（線形探索のフォールバックは無い）。索引に載るのは明示 id だけ。</li>
+</ul>
+<h3>CSS</h3>
+<ul>
+<li>値は <code>CssSyntax</code> のコンポーネント値として読み、正規表現で再パースしない。</li>
+<li>カスケードは CSS Cascade 5 の順（重要度 → オリジン → レイヤー → 詳細度 → 出現順）。<code>@layer</code>・CSS ネスト・<code>@container</code>・
+<code>@property</code>・<code>:has()</code> を含む。対応範囲の一覧は README の &quot;Supported CSS&quot;。</li>
+<li>論理プロパティ（CSS Logical 1）は登録表の末尾の本物のプロパティ（M7-3a）。カスケードは論理の宣言を宣言の順のまま作業表
+（<code>StyleTable</code> の小さな別配列。物理の宣言との前後を覚える）に重ね、算出の前（<code>StyleFinalizer</code>）に要素の確定した
+<code>writing-mode</code>・<code>direction</code> で物理へ写す（<code>LogicalProperties</code>）。算出値は持たず、<code>getComputedStyle</code> は要素の向きで物理の名前へ
+読み替える。</li>
+<li><code>@scope</code> の規則は根のセレクタを持ち、カスケードは詳細度の後・出現順の前に主語から根までの近さで比べる（<code>ScopeProximity</code> が照合の後に
+当たった規則だけを並べ直す）。<code>@starting-style</code> の規則は普段の照合から外し、前のスタイルの無い要素の遷移の始まりを解くときだけ掛ける
+（<code>StyleSource</code>）。描画の側が補間するチャネル（不透明度・変形・文字色・背景色）は宣言の表の <code>.channel</code> の 1 つの表で決まる（M7-3b）。</li>
+<li>規則は右端の複合セレクタの id / class / tag で振り分けて照合する（<code>StyleSheet</code>）。</li>
+<li><code>SelectorMatcher</code> は子の並びと節の足切りの欄（<code>SelectorIndex</code>）を使う: 前の兄弟（<code>+</code> / <code>~</code>）は子の並びの位置
+（<code>indexInParent()</code>）から O(1) で戻り、複合セレクタの tag/id/class は節の <code>selfBloom</code> との AND 1 回で棄却、<code>:has()</code> は
+子孫 Bloom（<code>subtreeBloom</code>）で棄却する。番号の有無に依らず、切り離された木・仮想の節でも同じ経路で照合する。</li>
+<li>セレクタから作る無効化セット（<code>InvalidationSets</code>）は <code>StyleSheet.invalidationSets()</code> で組み、<code>InteractionState</code> に接続して、
+状態・属性・子の増減で汚れた要素と関係する要素だけを再スタイルの対象にする。範囲は規則の主語が必ず持つ特徴
+（<code>InvalidationTarget</code>: id・class・属性・タグの 1 つ）で絞った不変の値（<code>InvalidationScope</code>）で、子孫は的に合う要素だけ
+（子孫の Bloom で部分木ごと飛ばす）、兄弟は <code>+</code> の段の数まで（<code>~</code> は後続の全てのうち的に合うもの）を台帳に載せる（M7-4b）。</li>
+</ul>
+<h3>テキスト</h3>
+<ul>
+<li><strong>測定の出所は 1 つ。</strong> 送り幅は書体（<code>FontFace</code>。記憶は書体が持つ <code>TextMemo</code>）、行は <code>InlineFlow</code> が組む。描画側は測り直さない。</li>
+<li><code>font-family</code> は既定でシステムの書体（<code>SystemFonts</code>、CSS Fonts 4 §5.2 の照合）に解決し、<code>@font-face</code> の TTF / OTF / WOFF 1.0 も
+<code>WebFonts</code> を通して同じ <code>OutlineFontFace</code> の経路で測り描きする。<code>minecraft:*</code> などの名前と、読めない形式（WOFF2 ほか）の <code>@font-face</code>
+だけが Minecraft のビットマップ書体（<code>BitmapFontFace</code>）で描かれる。</li>
+<li>OS の書体の一覧は、全ファイルを純 Java の sfnt の読み手（<code>core.text.font.sfnt</code>）で開く走査（<code>FontScanner</code>）の結果を
+利用者のキャッシュのフォルダの目録（<code>FontCatalog</code>。Windows は <code>%LOCALAPPDATA%\Bulix</code>、macOS は <code>~/Library/Caches/Bulix</code>、
+それ以外は <code>$XDG_CACHE_HOME/bulix</code>）に書き、次の起動ではフォルダの更新時刻が記録と同じなら目録だけを読む（約 25 ms）。
+目録は走査の結果をそのまま写すので、解決の結果は目録の有無で変わらない（<code>FontCatalogTest</code>）。</li>
+<li><strong>縦書きは論理の座標で組む（M8-2）。</strong> レイアウトの断片は組んだ流れの書字方向の論理の軸（x は行の左から、y はブロックの始めから、
+幅はインラインの寸法）で持ち、箱のスタイルは物理のまま <code>LogicalBox</code> が論理の辺・寸法で読む（今の書字方向は <code>LayoutSession</code> が持ち、
+制約 <code>ConstraintSpace#writingMode</code> にも刻む）。座標の写し方が親と違う箱（書字方向の根。<code>BoxNode#orthogonal</code>）は <code>OrthogonalFlow</code> が親の
+制約から自分の制約を作って自分の書字方向で組み、親の軸の外の断片で包む。描画への出口 <code>SceneEmitter</code> が <code>WritingModeConverter</code> で
+物理の矩形へ写し、文字の片は書字方向を持って描画へ渡る（<code>TextRunPainter</code> が寝かせる字を 90° 回し、正立の字は <code>vmtx</code> の縦の送りで
+縦に並べ、ベースラインは <code>VORG</code>。測るときも同じ規則で縦の送りを使う）。回転して包む箱・軸を入れ替えたスタイルは無い。
+縦書きで字を正立させ得る行の主なベースラインは中央で、行に揃える位置（em の箱の真ん中）と字を描くベースライン（アルファベット）を
+分けて持つ。ベースラインの規則は <code>Baselines</code> の 1 か所で、断片は組（最初・最後・種類。持たなければ揃える側が文脈の縁から合成する）を
+持ち、行の片は文字の並びの上端・高さ・字を描くベースライン・字の下を記録して、描画とはみ出しの計算はそれを読むだけ（M8-6 ④）。書字方向の違うサブグリッドは親の軸を自分の書字方向の同じ物理の向きの軸として共有し
+（<code>GridSubgrid#map</code>）、アンカー位置指定は包含ブロックの論理の枠で計算する（物理の名前の入力は <code>AnchorLogical</code> が写す。M8-2b）。</li>
+</ul>
+<hr />
+<h2 id="section-4">4. クライアント（<code>client/</code>）</h2>
+<h3>セッション状態の単一集約（<code>SessionContext</code>）</h3>
+<p>以前 10 クラス以上に分散していたセッション ID キーの static マップ（hover・drag・focus・input・scheduler など）は、
+すべて 1 つの <code>SessionContext</code> インスタンスのフィールドになった。</p>
+<ul>
+<li><strong><code>ClientWebManager</code></strong>: セッションの登録簿（取得・作成・破棄・描画キュー）だけを持つ。</li>
+<li><strong><code>HudBindings</code></strong>: HUD テンプレートと追跡表示の結び（<code>HudTemplateConfig</code>・<code>TrackerEntry</code>）をセッションに付け、サーバーへの購読の送り直しを要求する（描画の <code>WebHudRenderer</code> が受け取って送る）。</li>
+<li><strong><code>SessionContext.close()</code></strong>: タイマー・アニメーション・キャンバス・購読を 1 箇所で破棄する。</li>
+<li><strong><code>ServerSync</code></strong>（<code>SessionContext#sync()</code>）: Minecraft のサーバーとの同期（文書の所有・ヘッドレス・受けた木の要約・同期要求の間隔・画面の大きさ）と、届いた木と変異の適用。</li>
+<li><strong><code>InteractionState</code></strong>: フォーカス・ホバー・アクティブなノードの唯一の保持者。</li>
+</ul>
+<h3>入力経路の一本化（<code>SessionInput</code>）と画面の基底</h3>
+<p>GUI 画面（<code>AbstractEnderScreen</code> / <code>AbstractEnderContainerScreen</code>。共通部分は <code>EnderScreenDelegate</code>〔結び・テキスト欄・DOM の口〕と役割の部品 <code>ScreenKeyboard</code>〔Minecraft の作法のキーの既定動作〕・<code>ScreenPointer</code>〔押下・ドラッグ・解放・ホイール〕、<code>EnderScreenHost</code>）と
+ワールド内 UI（ブロック面・手持ちアイテム・HUD）は、同じ <code>SessionInput</code> を通る。</p>
+<ul>
+<li>各ホストは「ホスト固有の座標 → Web 空間の (x, y)」の変換だけを受け持つ。</li>
+<li>ヒットテスト、<code>pointerdown</code> / <code>mousedown</code>、解放時の <code>click</code> 合成、打鍵（<code>beforeinput</code> → 編集 → <code>input</code> / <code>change</code>）、
+ホイール、サーバーへの転送（互換モードは <code>WebActionC2SPacket</code>、Headless State は <code>UiActionC2SPacket</code>）はすべてここを通る。</li>
+</ul>
+<h3>宣言的バインディング</h3>
+<p>画面の状態の <code>{{key}}</code>、<code>data-model</code> / <code>data-bind</code> / <code>data-if</code> / <code>data-show</code> / <code>data-for</code> / <code>data-class</code> / <code>data-i18n</code> の評価はエンジンの
+公開の状態 <code>View#state()</code>（中は <code>core/dom/Bindings</code>・<code>ReactiveDomBinder</code>）で行う。MOD の <code>ReactiveStateStore</code>（Headless State の状態もここに入る）は
+値を持ってセッションのビューの <code>View#state()</code> へ渡す。<code>data-for</code> の行は鍵（<code>data-row-key</code> か添字）で既存ノードを再利用する。
+MOD に固有の宣言（<code>data-channel</code> のある <code>data-bind</code>・仮想リストの <code>data-list</code>・HUD と追跡表示の <code>data-hud</code> / <code>data-tracker</code>・テンプレート変数
+<code>{{@…}}</code>）は、MOD の <code>dom</code> パッケージ（<code>Declarations</code>・<code>VirtualList</code>・<code>HudTemplate</code>・<code>TemplateVariables</code>）が公開の DOM で解き、セッションの
+<code>SessionBindings</code> が文書を結んだときと <code>MutationObserver</code> で足された節を読む。値は <code>ClientPubSubManager</code> と <code>ClientLocalEnvProvider</code> が出す（M6f-7D）。</p>
+<h3>描画（<code>client/renderer</code>）</h3>
+<p>MOD の面（GUI・コンテナ・HUD・ビルボード・ブロック・ホログラム・アイテム・地図）は、<code>SurfaceRenderer</code> を入口に
+<code>MinecraftHostSurface</code> だけが描く（M3a で旧レンダラ <code>DisplayItemDrawer</code>・<code>WebSdfShader</code>・<code>LayerCompositor</code> ほかを撤去した）。
+1 フレームは「論理の側を 1 回 → 描画」（M4-6b）: 描画が始まる前（<code>RenderFrameEvent.Pre</code>）に <code>ClientWebManager#beginFrame</code> がテンプレート変数を使う
+セッションの変数を更新して描画キューを消化し（HUD のデータと大きさは <code>WebHudRenderer#onFrameStart</code> がその前に写す）、画面は描く前に自分の論理
+（状態の DOM への写し・同期の確認・ホバー）を済ませる。描画のコード（<code>client/renderer</code>）はビューの不変のフレームの値を読むだけで、セッションの
+論理を走らせない（<code>ArchitectureHealthTest#modDrawCodeDoesNotRunSessionLogic</code>）。
+<code>SceneEmitter</code>（<code>:core</code>）が作った不変の <code>DisplayScene</code> を走査器 <code>SceneWalker</code> が描く順にたどって得た項目を、Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストの
+<code>GpuRenderBackend</code>（コアの GPU 描画。スタンドアロンと同じコード。ホストの GL のコンテキストと共有する面は <code>LwjglGl.sharedWith</code>）で面のテクスチャへ描き、1 枚の板として貼る。
+角丸・グラデーション・影・フィルター・クリップ・文字はすべてコアが描く。</p>
+<p>Minecraft だけが描ける中身は、エンジンの公開の拡張の口で渡す（M6f-7F）: <code>&lt;mc-scene&gt;</code>・<code>&lt;mc-entity&gt;</code> は要素の描き手（<code>ElementRenderer</code>）、
+<code>item:</code>・<code>player:</code> の画像は画像の口（<code>ImageSource</code>）、Minecraft の書体の文字は書体の口（<code>HostFont</code>。<code>McHostFont</code>）。描き手はビューが描く途中に呼ばれ、
+<code>McDrawing</code> が Minecraft の GL の文脈へ切り替えて項目ごとのテクスチャ（FBO）へ描き、描き終わりの同期（<code>GLsync</code>）を添えて返す（エンジンが待つ）。
+コアは背景・枠線・クリップ・不透明度・重なりの順を自分で描き、その中身の矩形にテクスチャを貼るので、後から重ねる形と違ってポップアップがアイテムを
+正しく隠す。資源パック・<code>http(s)</code> の画像と SVG は、ビューごとの画像の口（<code>McImages</code>。<code>View.Builder#images</code>）がファイルの中身（<code>EncodedImage</code>。
+復号と SVG のラスタライズはエンジン）か復号した画素（<code>SurfaceImage</code>）で答え、遠くの画像が届いたら待っていたビューだけに <code>invalidate().images()</code> で知らせる。
+流体・効果のアイコンは <code>fluid:</code>・<code>effect:</code> の画像のスキーム（<code>McContent</code>。流体の敷き詰めは CSS の <code>background-repeat</code>）。動画・キャンバスの画素は
+<code>MinecraftMediaBridge</code>（M6f-7G-2・3 で公開の口へ移す）が渡す（M6f-7G-1）。
+セッションの論理（DOM・タイマー・入力の振り分け・組み立て）は、セッションごとの直列の仕事の列 <code>LogicLoop</code> を共有のワーカー（<code>ClientLogicThreads</code>。<code>enderframe-logic-N</code> 2 本）で動かし、論理の側の 1 フレーム（<code>SessionContext#tick</code>）が確定した <code>SessionFrame</code> だけを Minecraft の描画スレッドが描く。サーバーから届く変更・入力・テンプレート変数は論理のスレッドへ仕事として入れ、すぐ答えが要る問い（クリックの当たり・キーを使ったか）は確定したフレームから答える。論理の側から Minecraft に触る仕事（パケット・音・画面・クリップボード・利用者の受け皿）は <code>ClientLogicThreads#toGame</code>・<code>#fromGame</code> で Minecraft のスレッドへ戻し、Minecraft の書体の測りは Minecraft のスレッドで写した送り幅の表（<code>McGlyphAdvances</code>）を足す（M3f-9b）。
+編集中の欄のキャレットは論理の側の <code>SessionOverlay</code> が確定のときに、スタンドアロンと同じ計算（<code>TextFieldOverlay</code>）で組み、確定したフレーム（<code>SessionFrame#overlay</code>）に添える。MOD のゴーストの品物（要素の <code>data-ghost-item</code>）も同じ重ね描きの下の段に描く（<code>GhostItems</code> が MutationObserver で要素を覚える。M9-3B ② でエンジンの箱の描画から移した）。
+<code>title</code> のツールチップ（<code>SurfaceTooltip</code>）と遠距離の 1 色の塗りだけは、ホストの飾りとして板の上に Minecraft の描画で重ねる。</p>
+<hr />
+<h2 id="section-5">5. 描画パイプライン（<code>common/V3Frame</code>）</h2>
+<p>スタイル解決から描画要素の生成までは <code>V3Frame</code> の 1 箇所で組み立てる（M5。経路は 1 本。旧 <code>RenderPipeline</code> / <code>LayoutBox</code> の経路は
+2026-11-26 の M2c-3 で削除した。計画書 <a href="plan/ENGINE_REARCHITECTURE_PLAN.md">ENGINE_REARCHITECTURE_PLAN.md</a> §3.2）。</p>
+<ol class="flow">
+<li><code>HtmlDocument</code> のライブ DOM への変更を <code>ChangeLedger</code> に集め、フレームの先頭で確定します。</li>
+<li><code>BoxTreeCompiler</code> が <code>BoxNode</code> の木を作ります。スタイルは <code>StyleSource</code> が供給します。</li>
+<li><code>FragmentLayout</code> が <code>LayoutFragment</code> の木を作り、<code>LayoutCache</code> に記録します。</li>
+<li><code>SceneEmitter</code> が親を基準にした座標と <code>PropertyTrees</code> を使い、<code>DisplayScene</code> を作ります。</li>
+<li><code>SceneWalker</code> が描画順に走査し、<code>DrawOps</code> に位置・クリップ・親の錨を加えます。M3b-4.24b で一時アダプタを削除しました。</li>
+<li>CPU、GL、Vulkan、Minecraft の各バックエンドが描画します。</li>
+</ol>
+<h3>増分</h3>
+<ul>
+<li><strong>入口は変更台帳 1 本</strong>: DOM・状態・スクロール・環境の変化は <code>ChangeLedger</code> に記録され、フレームの頭で凍結する。
+箱の木は台帳が触れた節とその範囲だけを作り直し、それ以外は前回の <code>BoxNode</code> を共有する。</li>
+<li><strong>レイアウトの記憶</strong>: 前回の断片木そのもの。鍵は <code>(BoxNode ==, ConstraintSpace の値等価)</code> だけ（計画書 §2.3）。</li>
+<li><strong>全体の作り直し</strong>: <code>markInvalidation(RELAYOUT)</code> は前回の木と記憶を捨てる（書体の登録の変化など、台帳に載らない変化）。</li>
+<li><strong>スクロール量だけの変化</strong>: スクロールコンテナの中身を 1 つの節にまとめてあるので、表示リストを作らずに節を動かす。</li>
+<li>正しさは「最初から作った結果と同じ」で固定する（<code>FrameOracle</code>・<code>IncrementalOracleTest</code>・<code>IncrementalVsFullTest</code>・
+<code>ServerClientLayoutParityTest</code>）。</li>
+</ul>
+<hr />
+<h2 id="section-6">6. 設計原則（崩さない不変条件）</h2>
+<ul>
+<li><strong>測定の出所は 1 つ。</strong> テキストの幅は書体、ベースライン・折り返しはレイアウト（<code>InlineFlow</code>）が決め、描画はそれをそのまま描く。</li>
+<li><strong>幾何は float、丸めは描画の 1 箇所。</strong></li>
+<li><strong>プロパティの知識は 1 箇所</strong>（宣言の表 <code>core/src/cssgen</code> の <code>PropertySpecs</code>。登録表・定数・型付きスタイル群・公開の型付き API はビルドが生成し、<code>PropertyRegistry</code> が引く口になる。M7-1）。</li>
+<li><strong>DOM と箱は別物</strong>（レイアウトの入力はボックスツリー）。</li>
+<li><strong>描画順は木で決める</strong>（CSS 2.2 付録 E のスタッキングコンテキスト）。描画とヒットテスト（<code>SceneHitTest</code>。<code>DisplayScene</code> を描画順の逆にたどる）は同じ順序を使う。</li>
+<li><strong>差は台帳に書く。</strong> COVERAGE.html の §5・コードの <code>LIMITATION</code>・README の &quot;Not supported&quot; の 3 点セット。</li>
+<li><strong>同じ処理の 2 つめの入口を作らない。</strong> 入口が使いにくければ入口のほうを直す。</li>
+</ul>
+<hr />
+<h2 id="section-7">7. 管理指標とアーキテクチャの番人（ラチェット）</h2>
+<p>コードの肥大化と責務の重複の再発を防ぐため、次の指標を機械的に検査し、上限を超えたらビルドを落とす。<code>:core</code> の側は
+<a href="../core/src/test/java/io/github/bulixengine/core/StructurePlanRatchetTest.java"><code>StructurePlanRatchetTest</code></a>（M2・M4・M5・M7・M8・DOM 直書き・R6・入力の合成の置き場・消した型の名前が文書に残らないこと）、
+MOD の側は <a href="../mod/src/test/java/com/nishiyu/enderframelib/core/ArchitectureTest.java"><code>ArchitectureTest</code></a>（M1・M3・M6・M1 拡張と、MOD の中の M2・M4・M5・M7。M6 の他は上限 0）が数える。上限は下げる方向にだけ動かす（<a href="../CONTRIBUTING.md">CONTRIBUTING.md</a>）。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">指標</th>
+<th style="text-align:left" scope="col">検査対象</th>
+<th style="text-align:center" scope="col">上限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>M1</strong></td>
+<td style="text-align:left">セッション ID をキーにした static な状態を持つクラス</td>
+<td style="text-align:center">1（<code>ClientWebManager</code> の登録簿）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>M2</strong></td>
+<td style="text-align:left">フォーカス状態の持ち場</td>
+<td style="text-align:center">1（<code>InteractionState</code>）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>M3</strong></td>
+<td style="text-align:left"><code>ClientWebManager</code> の public static メソッド</td>
+<td style="text-align:center">8</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>M4</strong></td>
+<td style="text-align:left">テンプレート・バインディング（<code>{{…}}</code> / <code>data-*</code>）を解釈するクラス（MOD の <code>client</code>）</td>
+<td style="text-align:center">0（画面の状態は <code>View#state()</code>、MOD の宣言は <code>dom</code> パッケージ）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>M5</strong></td>
+<td style="text-align:left">スタイル → ボックス → レイアウト → ディスプレイリストを組み立てる場所</td>
+<td style="text-align:center">1（<code>V3Frame</code>）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>M6</strong></td>
+<td style="text-align:left">入力をイベントに変える経路</td>
+<td style="text-align:center">1（<code>SessionInput</code>）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>M7</strong></td>
+<td style="text-align:left">2 つ以上のパッケージから参照される入れ子型（<code>api</code> は除く）</td>
+<td style="text-align:center">0（トップレベルへ出す）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>M8</strong></td>
+<td style="text-align:left">CSS の値を文字列で分割する自前の関数</td>
+<td style="text-align:center">8（新しく書かない。<code>CssSyntax</code> を使う）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>M1拡張</strong></td>
+<td style="text-align:left">シングルトンの static フィールドに持つ画面・セッション単位のコールバック</td>
+<td style="text-align:center">0</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>M1拡張</strong></td>
+<td style="text-align:left">コマンド定義クラス内のサーバー状態コレクション</td>
+<td style="text-align:center">0</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>DOM直書き</strong></td>
+<td style="text-align:left"><code>node/</code>・パーサ・直列化以外の、知らせを出さない属性の書き込み（構築の口 <code>NodeBuild.putAttribute</code> / <code>deleteAttribute</code>。M5-3b で節のメソッドから役割の型へ出した）。節の欄そのものは <code>core.dom.node</code> の外から見えない（M5-4 ①）</td>
+<td style="text-align:center">0</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>R6</strong></td>
+<td style="text-align:left">シーン・表示リスト生成の一群（<code>SceneEmitter</code>・<code>BoxItemPainter</code> ほか）の <code>Pattern.compile</code> の数（型付き値と <code>CssSyntax</code> を使う）</td>
+<td style="text-align:center">0</td>
+</tr>
+</tbody>
+</table></div>
+<p>エンジン（<code>:core</code> 系）の構造の番人の本体は <code>ArchitectureHealthTest</code>（<code>core/src/test</code>）で、クラスの行数（新規 ≤ 600 行・1,000 行超を作らない）・
+可変の static・パッケージの循環・<code>:core</code> の純度（LWJGL・JNA・外部プロセスを持たない）・描画が DOM を読まないこと・消した型と経路が戻らないこと
+（<code>legacy*StaysGone</code> ほか）を見る（計画書 §2.4・§5）。上の M1〜M8 は MOD の時代から持ち越した指標。</p>
+<p>MOD の構造の番人は <code>ModHealthRatchetTest</code>（クラスの行数・プロセスに 1 つの状態・同梱のネイティブ・MOD の消した型・描画の口・
+MOD が使う :core の内部の型の台帳 <code>mod-internal-imports.txt</code>）。MOD の <code>ArchitectureTest</code> は指標の外にも、次を検査している。</p>
+<ul>
+<li><code>client/</code> が <code>server/</code> を参照しない（両側で使う型は <code>network/</code> か <code>common/</code> に置く）。</li>
+<li>MOD のパッケージに循環が無い（M4-6a）。クライアントは <code>client</code>（セッション・入力・HUD の結び・書体）→ <code>client/renderer/surface</code> →
+<code>client/renderer</code>（面の描画・<code>Surfaces</code>）→ <code>client/gui</code>（画面・世界に貼った面へのマウスの入力 <code>WorldSurfaceInput</code>）→ <code>client/gui/desktop</code> →
+<code>client/boot</code>（<code>EnderFrameClientInit</code>）の一方向。<code>network</code> は <code>server</code> を知らず（サーバーの受け手は MOD の入口が登録に渡す）、
+<code>server/state</code> → <code>server</code> の一方向。サーバー側の部品とゲーム内のブロック・アイテムは <code>server</code> → <code>server/display</code>（制御棒のメニュー・
+浮かぶ画面・サイトのセッション）→ <code>content</code>（ブロックとアイテムの型と登録）の一方向。<code>server</code> はブロックとアイテムを ID（<code>ContentIds</code>）で引き、
+空アイテムのサイトの読み書きは <code>server/display/BlankDisplaySite</code>、コマンドでホログラムを消したことは <code>HologramRegistry#onCommandRemoval</code>
+に登録した側（浮かぶ画面の保存）へ知らせる。</li>
+<li><code>api/</code> が実装パッケージを参照しない（MOD は <code>ApiBoundaryTest</code>、<code>:core</code> は <code>CoreApiBoundaryTest</code>）。</li>
+<li>テストのパッケージが本体のパッケージに対応する（WPT の移植ハーネスを除く）。</li>
+<li>サーバーのセッション属性を並行マップで持たない（<code>WebSession</code> のフィールドに集約）、<code>EnderFrameScriptingBridge</code> が
+グローバルな登録簿を持たない、差分の送り方が <code>dom_mutations</code> の 1 系統である。</li>
+</ul>
+<h2 id="section-8">面（Surface）の描画経路</h2>
+<p>セッションを面に描くホスト（画面・コンテナ画面・HUD・ビルボード・ブロック・ホログラム・アイテム・地図）は、
+姿勢（<code>PoseStack</code>）だけを作って <code>SurfaceRenderer.draw</code> を呼ぶ。同期の確認・空の判定・ホバーの取得・描画パスの
+組み立ては <code>SurfaceRenderer</code> の 1 か所にあり、<code>PaintRequest</code> はその内部の値になった。描くのはセッションのフレームの値
+（<code>EngineView#renderFrame</code>。シーン・平行移動・重ね描き・除く節）で、ホストは表示項目の列を渡さない。描き方（ライト・描く部品・
+除く節〔HUD は <code>data-mount-entity</code> の要素を描かない〕・奥行き・音・遠距離の塗り）は <code>SurfaceStyle</code> に集まり、場所ごとの既定（<code>gui</code> / <code>hud</code> / <code>billboard</code> / <code>world</code> / <code>item</code> / <code>overlay</code>）
+から <code>with*</code> で 1 項目ずつ変える。世界に出す登録口は <code>client/renderer/Surfaces</code>（<code>block</code> / <code>item</code> / <code>map</code> / <code>hologram</code>）の 1 つ。</p>
+</article>
+</main>
+<footer><a href="#top">↑ 先頭に戻る</a></footer>
+</body>
+</html>
