@@ -311,7 +311,7 @@ try (var engine = BulixEngine.builder().build();
 | 第三者の MOD | 公開する POM は 3 成果物をコンパイルの範囲で名指す。POM が名指す JAR と配布 JAR だけで、`ClientSession#document()` から `Document` を使うコードがコンパイルできる。配布 JAR だけでは `io.github.bulixengine.web` が見えない（根に展開しない）。`ThirdPartyModCompileTest` |
 | 残る制約 | 正式の版で、一部の成果物だけ新しい版を内包した MOD と組むと起動時に止まる（自動では揃わない。利用者には 3 成果物を同じ版で内包するよう求める）。rc.3 までの JAR は版を持たないので照合しない。ログアウトと終了の解放、別のワールドへの入り直しの実機の確認は 7H-7D |
 
-**7H-7C 候補の確定（2026-12-22・済み）**　エンジンの記述子に版を入れたので `2.0.0-rc.4`（`822e5123`）を発行した。発行の前に検査器 `CandidateInspector` が根の `module-info.class` の名前 `io.github.bulixengine.<成果物>` と版を候補の版と照合するようにした（`CandidateInspectorTest` の 3 件は修正前に落ちた。MOD の `EngineVersions.check()` が読む唯一の手がかりを発行の時点で確かめる）。7H-8 の初回で見つけた試験の偽の検出（`TimingTagPolicyTest`）は試験だけを直し（`e0ec6286`）、同じ版で組み直した 25 ファイルが rc.4 とバイト一致することで同じ候補とみなした。MOD 単独 475 件・開発と配布の GameTest 6＋6 が合格し、両方の起動で記述子の版 `2.0.0-rc.4` を読んだ。結果は[候補の記録](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)。7H-7A の起動確認と 7H-7D の人の手の操作は、成果物の再現性を直した rc.5 で行う（[7H-8](#m6f-7h-8)）。
+**7H-7C 候補の確定（2026-12-22・済み）**　エンジンの記述子に版を入れたので `2.0.0-rc.4`（`822e5123`）を発行した。発行の前に検査器 `CandidateInspector` が根の `module-info.class` の名前 `io.github.bulixengine.<成果物>` と版を候補の版と照合するようにした（`CandidateInspectorTest` の 3 件は修正前に落ちた。MOD の `EngineVersions.check()` が読む唯一の手がかりを発行の時点で確かめる）。7H-8 の初回で見つけた試験の偽の検出（`TimingTagPolicyTest`）は試験だけを直し（`e0ec6286`）、同じ版で組み直した 25 ファイルが rc.4 とバイト一致することで同じ候補とみなした。MOD 単独 475 件・開発と配布の GameTest 6＋6 が合格し、両方の起動で記述子の版 `2.0.0-rc.4` を読んだ。結果は[候補の記録](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)。7H-7A の起動確認は成果物の再現性を直した rc.5（[7H-8](#m6f-7h-8)）で済み、7H-7D の人の手の操作は、そこで見つけた欠陥を直した rc.7 で続ける。
 
 <a id="m6f-7h-8"></a>
 
@@ -339,7 +339,7 @@ try (var engine = BulixEngine.builder().build();
 
 ## M6f-9　alpha の前に、後から変えられない形を決める
 
-[構造の再監査](ENGINE_REARCHITECTURE_PLAN.md#scaling-audit) で見つけた、公開した後では互換を壊さずに直せない形を直す。エンジンの署名が変わるので、分割（M6a-5）の後に出す alpha の候補へ入れる。今の候補（rc.6）と 7H の判定には入れない。
+[構造の再監査](ENGINE_REARCHITECTURE_PLAN.md#scaling-audit) で見つけた、公開した後では互換を壊さずに直せない形を直す。エンジンの署名が変わるので、分割（M6a-5）の後に出す alpha の候補へ入れる。今の候補（rc.7）と 7H の判定には入れない。
 
 | 件 | 今の形と問題 | 決めること（案） |
 | --- | --- | --- |
