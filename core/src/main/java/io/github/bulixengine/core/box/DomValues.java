@@ -4,6 +4,7 @@ import io.github.bulixengine.core.css.StyleResolver;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
+import io.github.bulixengine.core.media.MediaPlayback;
 import io.github.bulixengine.core.raster.svg.SvgSnapshot;
 
 import java.util.Collections;
@@ -34,12 +35,15 @@ import java.util.Objects;
  * @param fraction    数を値に持つ部品（range・progress・meter）の値の位置（0〜1。属性を HTML の数の規則で解いたもの。{@link ControlNumbers}）。
  *                    他の要素は NaN。描画は属性の文字を数へ読み直さない（M9-3B ②）
  * @param color       色の入力（{@code input type=color}）の値の色（不透明の ARGB。HTML の規則で解いたもの。{@link ControlNumbers#color}）。他の要素は 0
+ * @param media       {@code <video>}・{@code <audio>} の今の {@code src} の再生の状態（要素が持つ実体の参照。ホストの再生・音の出口・保持の鍵で、
+ *                    同じ URL の要素どうし・文書どうしを分ける。M6f-7H-2）。他の要素・{@code src} の無い要素は null
  */
-public record DomValues(Map<String, String> attrs, String text, boolean interactive, SvgSnapshot svg, float fraction, int color) {
+public record DomValues(Map<String, String> attrs, String text, boolean interactive, SvgSnapshot svg, float fraction, int color,
+                        MediaPlayback media) {
     /** 写すものが無い箱（文字の節・疑似要素・匿名の箱・規則も属性も無い要素）。 */
-    public static final DomValues NONE = new DomValues(Map.of(), null, false, null, ControlNumbers.NONE, 0);
+    public static final DomValues NONE = new DomValues(Map.of(), null, false, null, ControlNumbers.NONE, 0, null);
     /** 写す属性は無いが、状態の擬似クラスの規則が掛かり得る要素（{@code li:hover} の一覧の行など。要素ごとに作らず共有する）。 */
-    public static final DomValues INTERACTIVE_ONLY = new DomValues(Map.of(), null, true, null, ControlNumbers.NONE, 0);
+    public static final DomValues INTERACTIVE_ONLY = new DomValues(Map.of(), null, true, null, ControlNumbers.NONE, 0, null);
 
     public DomValues {
         Objects.requireNonNull(attrs, "attrs");
@@ -79,14 +83,17 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
         String text = n.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) ? n.getTextContent() : n.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) ? selectLabel(n) : null;
         SvgSnapshot svg = n.is(io.github.bulixengine.core.dom.element.ElementRole.SVG) ? SvgSnapshot.copyOf(n, authorSheet(n),
                 src -> ViewImages.externalImage(images, src), prev != null ? prev.svg : null) : null;
-        if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && prev.svg == svg && sameAttrs(prev.attrs, n)) {
+        // 再生の状態は要素が src ごとに持つ実体（無ければここで作る。論理の側の箱の組み立て。M6f-7H-2）
+        MediaPlayback media = n.definition().mediaPlayer() && n instanceof io.github.bulixengine.core.dom.node.HtmlElement el ? el.mediaPlayback() : null;
+        if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && prev.svg == svg && prev.media == media
+                && sameAttrs(prev.attrs, n)) {
             return prev; // 値の位置は属性だけで決まる（属性が同じなら同じ）
         }
         float fraction = ControlNumbers.fraction(n, n.definition());
         int color = n.definition().control() == io.github.bulixengine.core.dom.element.ControlKind.COLOR ? ControlNumbers.color(n) : 0;
         int count = n.attributeCount(), kept = 0;
         for (int i = 0; i < count; i++) if (!skipped(n.attributeName(i))) kept++;
-        if (kept == 0 && text == null && svg == null && Float.isNaN(fraction) && color == 0) return interactive ? INTERACTIVE_ONLY : NONE;
+        if (kept == 0 && text == null && svg == null && Float.isNaN(fraction) && color == 0 && media == null) return interactive ? INTERACTIVE_ONLY : NONE;
         Map<String, String> copy = Map.of();
         if (kept > 0) {
             Map<String, String> m = new LinkedHashMap<>(kept * 2);
@@ -96,7 +103,7 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
             }
             copy = Collections.unmodifiableMap(m);
         }
-        return new DomValues(copy, text, interactive, svg, fraction, color);
+        return new DomValues(copy, text, interactive, svg, fraction, color, media);
     }
 
     /**

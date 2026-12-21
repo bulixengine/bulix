@@ -208,8 +208,11 @@ class SceneWindowTest {
             assertEquals(refTabs.size(), tabs.size(), "窓の外のボタンもフォーカスで巡る");
             assertEquals(ROWS / 100, tabs.size());
             List<SceneVideo> videos = v.ui().videos();
-            assertEquals(ref.ui().videos(), videos, "窓の外の動画も一覧に入る（音を出し続ける）");
-            assertEquals(List.of(new SceneVideo("far.mp4", true, false)), videos);
+            // 再生の鍵（要素の再生の状態）は文書ごとの実体なので、別の文書の ref とは指定と属性で比べる（M6f-7H-2）
+            java.util.function.Function<SceneVideo, String> spec = x -> x.src() + " loop=" + x.loop() + " muted=" + x.muted();
+            assertEquals(ref.ui().videos().stream().map(spec).toList(), videos.stream().map(spec).toList(), "窓の外の動画も一覧に入る（音を出し続ける）");
+            assertEquals(List.of("far.mp4 loop=true muted=false"), videos.stream().map(spec).toList());
+            assertNotNull(videos.get(0).playback(), "要素の再生の鍵を持つ");
         }
     }
 

@@ -66,12 +66,11 @@ public final class ViewerPage {
 
     /**
      * {@code <video>} を再生する: クラスパスにある復号の口（デスクトップのモジュールの Java の分離器と OS のデコーダ。無ければ
-     * 「再生できない」と描く）で開き、音は JDK の {@code javax.sound.sampled}（{@link JavaSoundSink}）で鳴らし、ページの
-     * {@code Element#play}・{@code #pause} ほかの操作をビューの表から写す（M6i）。
+     * 「再生できない」と描く）で開き、音は JDK の {@code javax.sound.sampled}（{@link JavaSoundSink}）で鳴らす。ページの
+     * {@code Element#play}・{@code #pause} ほかの操作は要素の再生の状態が描画の命令に載って届く（M6i・M6f-7H-2）。
      */
-    public static void playVideos(ImageProvider.Web images, StandaloneHost view) {
+    public static void playVideos(ImageProvider.Web images) {
         images.videoSource(VideoDecoderBridge.adapt(VideoDecoderBridge.installed()))
-                .audio(JavaSoundSink::new)
-                .mediaControls(view.ui().interactionState().media());
+                .audio(JavaSoundSink::new);
     }
 }

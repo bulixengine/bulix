@@ -5,7 +5,7 @@ import io.github.bulixengine.platform.media.VideoDecoder;
 import io.github.bulixengine.common.TestItem;
 import io.github.bulixengine.common.VideoDecoderBridge;
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.media.MediaControls;
+import io.github.bulixengine.core.media.MediaPlayback;
 import io.github.bulixengine.core.media.os.MediaSamples;
 import io.github.bulixengine.core.media.os.OsDecoderContract;
 import io.github.bulixengine.host.NetworkPolicy;
@@ -140,22 +140,22 @@ class DesktopVideoPlaybackTest {
         VideoDecoder decoder = VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(NetworkPolicy.publicOnly()), clock, () -> VideoDecoderBridge.DEFAULT_MAX_BYTES);
         assumeTrue(decoder.supported(), "この OS に呼び方を書いたデコーダが無い");
         CapturingSink sink = new CapturingSink();
-        MediaControls controls = new MediaControls();
+        MediaPlayback controls = new MediaPlayback("clip.webm");
         ImageProvider.Web web = ImageProvider.web(dir).videoSource(VideoDecoderBridge.adapt(decoder), Runnable::run)
-                .audio(() -> sink).mediaControls(controls);
+                .audio(() -> sink);
         try {
-            TestItem item = video("clip.webm");
+            TestItem item = video("clip.webm", controls); // 要素の再生の状態が描画の命令に載って届く（M6f-7H-2）
             ImageProvider.Image first = awaitNewFrame(web, item, -1);
             assumeTrue(first != null && web.hasAnimation(), "この環境に VP9 のデコーダが無い（「再生できない」の画）");
-            controls.entry("clip.webm").setPaused(true);
+            controls.setPaused(true);
             web.load(item, 160, 90);
             assertEquals(1, sink.pauses, "ページの一時停止で出口を止める");
             int before = sink.pcm.size();
             clock.advanceNanos(FRAME * 5);
             web.load(item, 160, 90);
             assertEquals(before, sink.pcm.size(), "止めている間は音を渡さない");
-            controls.entry("clip.webm").seek(1_000_000);
-            controls.entry("clip.webm").setPaused(false);
+            controls.seek(1_000_000);
+            controls.setPaused(false);
             web.load(item, 160, 90);
             assertEquals(1, sink.flushes, "位置の移動で渡した音を捨てる");
             assertEquals(1, sink.resumes, "再生で出口を動かす");
@@ -178,5 +178,10 @@ class DesktopVideoPlaybackTest {
 
     private static TestItem video(String src) {
         return TestItem.builder("v", ElementType.VIDEO).bounds(0, 0, 160, 90).text(src).anim(null).fit(null).build();
+    }
+
+    private static TestItem video(String src, MediaPlayback playback) {
+        return TestItem.builder("v", ElementType.VIDEO).bounds(0, 0, 160, 90).text(src)
+                .content(io.github.bulixengine.core.paint.model.VideoContent.of(false, false, playback)).anim(null).fit(null).build();
     }
 }

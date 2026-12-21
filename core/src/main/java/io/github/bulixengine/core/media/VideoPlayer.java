@@ -37,7 +37,7 @@ public final class VideoPlayer implements AutoCloseable {
     private boolean looping;
     private boolean paused;
     private double speed = 1;
-    /** 開く前に頼まれた位置の移動（無ければ −1）と、最後に受けた移動の番号（{@link MediaControls} の頼みを 1 度だけ行う）。 */
+    /** 開く前に頼まれた位置の移動（無ければ −1）と、最後に受けた移動の番号（{@link MediaPlayback} の頼みを 1 度だけ行う）。 */
     private long pendingSeek = -1, seekSerial;
 
     private volatile int width;
@@ -62,11 +62,13 @@ public final class VideoPlayer implements AutoCloseable {
         executor.execute(() -> open(decoder));
     }
 
-    /** 復号器へ渡す形: 末尾の {@code @…}（同じ動画を別々に流すための印）を外し、共有の URL を直接の取得の URL にする。 */
+    /**
+     * 復号器へ渡す形: 共有の URL を直接の取得の URL にする（M6f-7H-2 で末尾の {@code @…} を「同じ動画を別々に流す印」として外すのをやめた。
+     * 再生は要素ごとに別々で、{@code @} を含む URL を別の URL に替えていた）。
+     */
     static String target(String url) {
         if (url.regionMatches(true, 0, "file:", 0, 5)) return url; // ローカルのファイル（ホストが線引きした実パス）はそのまま
-        int at = url.lastIndexOf('@');
-        return MediaUrls.convertToDirectLink(at == -1 ? url : url.substring(0, at));
+        return MediaUrls.convertToDirectLink(url);
     }
 
     private void open(VideoSource decoder) {
@@ -210,7 +212,7 @@ public final class VideoPlayer implements AutoCloseable {
     }
 
     /**
-     * ページの側の操作（{@link MediaControls.Entry}）を写す。描く拍ごとに呼ぶ。位置の移動は番号が変わったときだけ行う。
+     * ページの側の操作（{@link MediaPlayback}）を写す。描く拍ごとに呼ぶ。位置の移動は番号が変わったときだけ行う。
      *
      * @return 位置を動かしたら true（ホストは前に渡された音を捨てる）
      */

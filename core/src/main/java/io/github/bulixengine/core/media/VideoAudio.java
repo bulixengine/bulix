@@ -33,7 +33,7 @@ public final class VideoAudio implements AutoCloseable {
     }
 
     /**
-     * @param moved {@code player} の位置を今の拍で動かしたか（{@code MediaControls#sync} の戻り値）
+     * @param moved {@code player} の位置を今の拍で動かしたか（{@code MediaPlayback#sync} の戻り値）
      * @param mute  要素の {@code muted}（鳴らさずに読み捨てる）
      * @param now   描く拍の時刻（ms。前の拍から {@link #STALL_MS} より空いたら溜まった音を捨てる）
      */

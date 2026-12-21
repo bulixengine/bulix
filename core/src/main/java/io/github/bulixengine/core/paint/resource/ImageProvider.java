@@ -199,11 +199,12 @@ public interface ImageProvider {
         }
 
         /**
-         * 今の文書（確定したシーンの動画の命令。{@code SceneMedia#videos}）が使う中身の指定 {@code srcs} に無い動画・GIF の再生を閉じて忘れる
-         * （M6a-6。文書の差し替え・要素の削除で復号器を放す。MOD の {@code WebVideos} と同じ一覧で決める）。描画のスレッドで呼ぶ。
+         * 今の文書（確定したシーンの動画の命令。{@code SceneMedia#videos}）が使う再生の鍵 {@code keys}（{@code SceneVideo#key}: 要素の再生の
+         * 状態か、GIF の画像は中身の指定）に無い動画・GIF の再生を閉じて忘れる（M6a-6・M6f-7H-2。文書の差し替え・要素の削除・{@code src} の
+         * 変更で復号器と音の出口を放す。同じ URL でも別の要素・別の文書の再生は鍵が違うので閉じる）。描画のスレッドで呼ぶ。
          */
-        public void retainMedia(java.util.Set<String> srcs) {
-            delegate.retainMedia(srcs);
+        public void retainMedia(java.util.Set<?> keys) {
+            delegate.retainMedia(keys);
         }
 
         /**
@@ -229,12 +230,6 @@ public interface ImageProvider {
         public Web audio(java.util.function.Supplier<? extends AudioOutput> sinks) {
             delegate.closeVideos();
             delegate.audio = sinks;
-            return this;
-        }
-
-        /** ページの側の再生の操作（{@code Element#play}・{@code #pause} ほか。ビューの表）を描く拍ごとに動画へ写す（M6i ⑤）。 */
-        public Web mediaControls(io.github.bulixengine.core.media.MediaControls controls) {
-            delegate.media = controls;
             return this;
         }
 
@@ -280,15 +275,20 @@ public interface ImageProvider {
         private final Map<String, GifAnimation.Player> gifs = new ConcurrentHashMap<>();
         volatile VideoSource videoSource = VideoSource.NONE;
         volatile java.util.concurrent.Executor videoExecutor;
-        volatile io.github.bulixengine.core.media.MediaControls media;
         volatile java.util.function.Supplier<? extends AudioOutput> audio;
         /** {@code <video>} を再生する面か（{@link Web}。{@link #standard()} は再生しない）。 */
         private final boolean playsVideo;
         /** 映像の大きさが分かった動画の数（{@link Web#arrivals}）と、数えた動画。 */
         final java.util.concurrent.atomic.AtomicInteger videoSizes = new java.util.concurrent.atomic.AtomicInteger();
         private final java.util.Set<VideoPlayer> sized = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
-        private final Map<String, VideoPlayer> videos = new ConcurrentHashMap<>();
-        private final Map<String, VideoAudio> sounds = new ConcurrentHashMap<>();
+        /**
+         * 開いている再生と音の流し先。鍵は再生の鍵（要素の再生の状態 {@code MediaPlayback} の参照。GIF の画像は中身の指定の文字列。
+         * {@code SceneVideo#key}。M6f-7H-2）。
+         */
+        private final Map<Object, VideoPlayer> videos = new ConcurrentHashMap<>();
+        private final Map<Object, VideoAudio> sounds = new ConcurrentHashMap<>();
+        /** 同時に開いておく再生の数の上限（越えた要素は閉じた再生が出るまで「再生できない」の画。開き直しを繰り返さない）。 */
+        static final int MAX_PLAYERS = 16;
         private final VideoPlaceholder unsupportedVideo = new VideoPlaceholder();
         static final java.util.concurrent.Executor VIDEO_IO = java.util.concurrent.Executors.newCachedThreadPool(r -> {
             Thread t = new Thread(r, "bulix-video-io");
@@ -305,11 +305,11 @@ public interface ImageProvider {
 
         boolean hasAnimation() {
             for (GifAnimation.Player p : gifs.values()) if (p != NOT_GIF && p.isRunning()) return true;
-            io.github.bulixengine.core.media.MediaControls m = media;
-            for (Map.Entry<String, VideoPlayer> e : videos.entrySet()) {
+            for (Map.Entry<Object, VideoPlayer> e : videos.entrySet()) {
                 VideoPlayer v = e.getValue();
                 if (v.isFailed() || v.isClosed()) continue; // 「再生できない」は動かない
-                if (v.isActive() || (m != null && m.pending(e.getKey(), v))) return true; // 頼まれた再生・位置の移動は描いて写す
+                // 頼まれた再生・位置の移動は描いて写す
+                if (v.isActive() || (e.getKey() instanceof io.github.bulixengine.core.media.MediaPlayback p && p.pending(v))) return true;
             }
             return false;
         }
@@ -318,15 +318,15 @@ public interface ImageProvider {
             return !videos.isEmpty() || !gifs.isEmpty();
         }
 
-        void retainMedia(java.util.Set<String> srcs) {
+        void retainMedia(java.util.Set<?> keys) {
             videos.entrySet().removeIf(e -> {
-                if (srcs.contains(e.getKey())) return false;
+                if (keys.contains(e.getKey())) return false;
                 e.getValue().close();
                 VideoAudio a = sounds.remove(e.getKey());
                 if (a != null) a.close();
                 return true;
             });
-            gifs.keySet().removeIf(src -> !srcs.contains(src));
+            gifs.keySet().removeIf(src -> !keys.contains(src));
         }
 
         void closeVideos() {
@@ -339,7 +339,8 @@ public interface ImageProvider {
         /**
          * 動画（{@link Web} だけ）。復号の口へ渡すのは {@code http(s)} と、ホストがローカルのディレクトリを渡したときのその下の実在のファイル
          * （{@code file:} の URI。{@link LocalFiles} の線引き）だけ。音の出口（{@link Web#audio}）があれば音を流し、無ければ読み捨てる。
-         * 口が再生できない環境なら「再生できない」の画を描く（M6e）。
+         * 口が再生できない環境なら「再生できない」の画を描く（M6e）。再生は要素の再生の状態ごとに 1 本（同じ URL の要素も別々に開く）で、
+         * ページの操作をそこから写す。要素の再生を持たない項目（GIF の画像）は中身の指定ごとに 1 本を分け合う（M6f-7H-2）。
          */
         private Image video(io.github.bulixengine.core.paint.model.PaintItem item, int boxW, int boxH) {
             String src = item.text();
@@ -349,28 +350,35 @@ public interface ImageProvider {
             VideoSource decoder = videoSource;
             if (!decoder.supported()) return unsupportedVideo.at(boxW, boxH);
             java.util.function.Supplier<? extends AudioOutput> sinks = audio;
-            VideoPlayer v = videos.get(src);
+            io.github.bulixengine.core.media.MediaPlayback playback = playback(item);
+            Object key = playback != null ? playback : src;
+            VideoPlayer v = videos.get(key);
             if (v == null) {
-                if (videos.size() >= 8) closeVideos();
+                if (videos.size() >= MAX_PLAYERS) return unsupportedVideo.at(boxW, boxH);
                 java.util.concurrent.Executor ex = videoExecutor;
                 String target = external ? src : localVideo(src);
                 // 読めないローカルのパスは開かない再生（失敗）として覚え、拍ごとにファイルを引き直さない
                 v = new VideoPlayer(target == null ? null : decoder, target == null ? src : target, sinks == null, ex == null ? VIDEO_IO : ex);
-                videos.put(src, v);
+                videos.put(key, v);
+                if (playback != null) playback.reopened(); // 外して戻した要素は今の位置から続ける
             }
             if (v.isUnsupported()) return unsupportedVideo.at(boxW, boxH);
             if (v.isFailed() || v.isClosed()) return null;
             v.applyAttributes(loops(item));
-            io.github.bulixengine.core.media.MediaControls m = media;
-            boolean moved = m != null && m.sync(src, v);
+            boolean moved = playback != null && playback.sync(v);
             Pixmap frame = v.update();
             if (v.isInitialized() && v.width() > 0) {
                 synchronized (sized) {
                     if (sized.add(v)) videoSizes.incrementAndGet(); // 遠くの GIF の <img> が固有の大きさを引き直す
                 }
             }
-            if (sinks != null) sounds.computeIfAbsent(src, k -> new VideoAudio(sinks)).pump(v, moved, muted(item), clock.getAsLong());
+            if (sinks != null) sounds.computeIfAbsent(key, k -> new VideoAudio(sinks)).pump(v, moved, muted(item), clock.getAsLong());
             return frame == null ? null : new Image(frame, v.width(), v.height());
+        }
+
+        /** 動画の項目の要素の再生の状態（GIF の画像・要素の無い項目は null。M6f-7H-2）。 */
+        private static io.github.bulixengine.core.media.MediaPlayback playback(io.github.bulixengine.core.paint.model.PaintItem item) {
+            return item.content() instanceof io.github.bulixengine.core.paint.model.VideoContent v ? v.playback() : null;
         }
 
         /** 動画の項目の音を鳴らさないか（{@code muted} 属性。M6f-7G-3）。 */

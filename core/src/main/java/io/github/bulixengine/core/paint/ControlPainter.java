@@ -78,7 +78,9 @@ final class ControlPainter {
         ElementType type = (box.def.mediaPlayer() && !poster) || gif ? ElementType.VIDEO : ElementType.IMAGE;
         ItemProps mediaEvents = partsEvents;
         if (type == ElementType.VIDEO) { // GIF は音の無い繰り返しの動画として扱う。video / audio は属性で決める
-            mediaEvents = partsEvents.copy().content(VideoContent.of(gif || box.values().has("loop"), gif || box.values().has("muted")));
+            // 要素の再生の状態（GIF の img は持たない）がホストの再生の鍵（M6f-7H-2）
+            mediaEvents = partsEvents.copy().content(VideoContent.of(gif || box.values().has("loop"), gif || box.values().has("muted"),
+                    gif ? null : box.values().media()));
         }
         ImageFitMode fitMode = ImageFitMode.of(st.rare.objectFit);
 

@@ -93,7 +93,7 @@ class DrawOpsTest {
     @Test
     void everyFieldRoundTripsAndMissingFieldsReadAsDefaults() {
         DrawOpsBuilder b = new DrawOpsBuilder();
-        ItemContent content = new VideoContent(true, false);
+        ItemContent content = VideoContent.of(true, false, new io.github.bulixengine.core.media.MediaPlayback("a.mp4"));
         AnimationSpec anim = new AnimationSpec(1, 0, 1.0f, AnimationSpec.Direction.NORMAL, AnimationSpec.FillMode.NONE,
                 io.github.bulixengine.core.css.model.EasingFunction.EASE, 0, List.of());
         b.add(ElementType.IMAGE, DrawOps.ORIGIN_SELF | DrawOps.BASE_ORIGIN_PARENT, ImageFitMode.COVER, 0x1234_0000_5678L,

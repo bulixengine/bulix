@@ -145,6 +145,17 @@ try (var engine = BulixEngine.builder().build();
 
 **完了条件**　模擬デコーダと音声出力で同じ URL の 2 要素を同一ビューと別ビューで試す。片方の一時停止・シーク・消音・削除が他方の画素・再生位置・音声を変えない。同じ URL への文書交換で旧再生が各 1 回終了し、新しい要素が独立に再生する。最終終了後の再生・出力・不要な起床は 0。ゲーム内の位置と音ずれは [7H-7](#m6f-7h-7) で確認する。
 
+**実装（2026-12-21・完了）**　公開 API だけの回帰試験 `VideoElementPlaybackTest`（7 件）を先に書き、修正前のコードで 5 件の失敗を確認してから直した（`src` の変更と遅れた開き、外して戻した要素の 2 件は修正前も合格。契約として残す）。候補での再確認は [7H-6](#m6f-7h-6)、ゲーム内は [7H-7](#m6f-7h-7)。
+
+| 決めたこと | 実装と試験 |
+| --- | --- |
+| 再生の鍵は要素と `src` の組 | 要素が今の `src` ごとに再生の状態 `core.media.MediaPlayback` を持つ（`HtmlElement#mediaPlayback`。`src` が替われば新しい実体）。ビューの表 `MediaControls`（`src` を鍵に 256 件）は削除した。箱を作るときに参照を描画の値の写し `DomValues#media` へ写し、描画の命令 `VideoContent#playback`・シーン `SceneVideo#key` を通して、`ImageProvider` の再生・音の流し先・保持（`retainMedia`）の鍵にする。文書の世代は要素の実体が分ける（文書を替えれば要素も替わる）。GIF の画像は要素の再生を持たず、URL ごとに 1 本を分け合う。`#twoElementsWithTheSameUrlInOneViewAreControlledIndependently`・`#theSameUrlInTwoViewsIsIndependent` |
+| 文書の交換・削除・`src` の変更 | 確定したシーンの動画の鍵に無い再生は、文書の差し替え・要素の削除・`src` の変更で 1 度だけ閉じ、音の出口も閉じる。開いている途中で閉じた再生は、遅れて開き終えた流れをすぐ閉じて描かない。新しい `src` の再生は止めていない・先頭・等速から始める。外して戻した要素は今の位置から続ける（`MediaPlayback#reopened`）。`#replacingTheDocumentWithTheSameUrlEndsTheOldPlaybackOnceAndStartsAFreshOne`・`#changingTheSrcEndsTheOldPlaybackAndDropsItsLateOpen`・`#aRemovedAndReinsertedElementContinuesFromItsPosition`・`MediaElementApiTest#anElementHasOnePlaybackPerSrcAndANewSrcStartsFresh` |
+| 終了後と起床 | 両方止めた・閉じた再生のために起こさない（`untilNextFrameMs` が `Long.MAX_VALUE`）。最後に閉じた後は流れも出口も呼ばない。`#afterTheLastCloseNothingPlaysWritesOrWakes` |
+| 同時に開く再生の上限 | 要素ごとに開くので、上限（16）を越えた要素は閉じた再生が出るまで「再生できない」の画を描く。以前の上限（8）は越えると全て閉じて開き直し、要素ごとの鍵では毎フレーム開き直しを繰り返すため改めた |
+| URL の `@` | 復号の口へ渡す URL の末尾の `@…` を「同じ動画を別々に流す印」として外す処理を削除した（`clip@2x.mp4` が別の URL になった）。`#anUrlWithAnAtSignIsOpenedAsWritten` |
+| 公開の説明 | `HTMLMediaElement` の Javadoc を要素ごとの独立再生・`src` の変更・文書の交換・削除の契約に直した。フレームをまたぐ状態は本編 §2.3 と `cross-frame-state.txt`（`MediaPlayback`・`NodeRare#media`・`ImageProvider$Standard#videos,sounds`）に登録した |
+
 <a id="m6f-7h-3"></a>
 
 #### M6f-7H-3　署名・値・実装者の契約

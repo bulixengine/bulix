@@ -160,7 +160,7 @@ public final class StandaloneViewer {
             StandaloneHost view = new StandaloneHost(html, w, h, SystemFonts.system(), LogicLoop.worker("bulix-logic")).images(images);
             app.open(WindowSpec.of("Bulix", w, h).resizable(resizable).decorated(decorated).render(render),
                     view, fonts);
-            ViewerPage.playVideos(images, view);
+            ViewerPage.playVideos(images);
             view.post(() -> setup.accept(view));
             app.run();
         }

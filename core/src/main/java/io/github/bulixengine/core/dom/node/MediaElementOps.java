@@ -1,73 +1,77 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.core.media.MediaControls;
+import io.github.bulixengine.core.media.MediaPlayback;
 
 /**
  * {@code Element} の再生の操作（HTMLMediaElement の {@code play}・{@code pause}・{@code currentTime}・{@code playbackRate} ほか。
- * 計画書 §3.8 M6i ⑤）。状態はビューの {@link MediaControls}（{@link DocumentState#media}）に {@code src} を鍵に置き、ホストが描く拍に
- * 再生へ写す。{@code video}・{@code audio} でない要素・{@code src} の無い要素・ビューに付いていない文書では何もしない。
+ * 計画書 §3.8 M6i ⑤）。状態は要素が今の {@code src} ごとに持つ {@link MediaPlayback}（M6f-7H-2。以前はビューの表に {@code src} を鍵に置き、
+ * 同じ URL の要素が操作を分け合った）で、箱を作るときにその参照が描画へ渡り、ホストが描く拍に再生へ写す。{@code src} が替われば新しい
+ * 状態（止めていない・頭・等速）から始め、古い {@code src} の再生はホストが閉じる。{@code video}・{@code audio} でない要素・{@code src} の
+ * 無い要素では何もしない。
  */
 final class MediaElementOps {
     private MediaElementOps() {}
 
-    /** 要素の操作の欄。{@code create} が false なら、まだ無ければ null。 */
-    private static MediaControls.Entry entry(HtmlElement el, boolean create) {
+    /** 要素の今の {@code src} の再生の状態。{@code create} が false なら、まだ無ければ（{@code src} が替わった後を含む）null。 */
+    static MediaPlayback playback(HtmlElement el, boolean create) {
         if (!el.definition().mediaPlayer()) return null;
         String src = el.getAttribute("src");
         if (src == null || src.isEmpty()) return null;
-        DocumentState state = el.getOwnerDocument() instanceof HtmlDocument doc ? doc.interactionState() : null;
-        MediaControls media = state == null ? null : state.media();
-        if (media == null) return null;
-        return create ? media.entry(src) : media.find(src);
+        NodeRare r = create ? el.rare() : el.rare;
+        if (r == null) return null;
+        MediaPlayback p = r.media;
+        if (p != null && p.src().equals(src)) return p;
+        if (!create) return null;
+        return r.media = new MediaPlayback(src);
     }
 
     static void play(HtmlElement el) {
-        MediaControls.Entry e = entry(el, true);
+        MediaPlayback e = playback(el, true);
         if (e == null) return;
         if (e.ended()) e.seek(0); // 終わった再生は頭から
         e.setPaused(false);
     }
 
     static void pause(HtmlElement el) {
-        MediaControls.Entry e = entry(el, true);
+        MediaPlayback e = playback(el, true);
         if (e != null) e.setPaused(true);
     }
 
     static boolean isPaused(HtmlElement el) {
         if (!el.definition().mediaPlayer()) return true;
-        MediaControls.Entry e = entry(el, false);
+        MediaPlayback e = playback(el, false);
         return e != null && e.paused();
     }
 
     static double currentTime(HtmlElement el) {
-        MediaControls.Entry e = entry(el, false);
+        MediaPlayback e = playback(el, false);
         return e == null ? 0 : e.positionMicros() / 1e6;
     }
 
     static void setCurrentTime(HtmlElement el, double seconds) {
-        MediaControls.Entry e = entry(el, true);
+        MediaPlayback e = playback(el, true);
         if (e == null || Double.isNaN(seconds)) return;
         e.seek(Double.isInfinite(seconds) ? (seconds > 0 ? Long.MAX_VALUE / 2 : 0) : Math.round(Math.max(0, seconds) * 1e6));
     }
 
     static double duration(HtmlElement el) {
-        MediaControls.Entry e = entry(el, false);
+        MediaPlayback e = playback(el, false);
         return e == null || e.durationMicros() < 0 ? Double.NaN : e.durationMicros() / 1e6;
     }
 
     static double playbackRate(HtmlElement el) {
-        MediaControls.Entry e = entry(el, false);
+        MediaPlayback e = playback(el, false);
         return e == null ? 1 : e.speed();
     }
 
     static void setPlaybackRate(HtmlElement el, double rate) {
         if (!(rate > 0) || Double.isInfinite(rate)) return;
-        MediaControls.Entry e = entry(el, true);
+        MediaPlayback e = playback(el, true);
         if (e != null) e.setSpeed(rate);
     }
 
     static boolean isEnded(HtmlElement el) {
-        MediaControls.Entry e = entry(el, false);
+        MediaPlayback e = playback(el, false);
         return e != null && e.ended();
     }
 }

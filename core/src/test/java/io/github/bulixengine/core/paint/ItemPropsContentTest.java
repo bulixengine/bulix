@@ -122,7 +122,7 @@ class ItemPropsContentTest {
     void videoContentSharesTheCommonPairs() {
         assertSame(VideoContent.PLAIN, VideoContent.of(false, false));
         assertSame(VideoContent.LOOPING_SILENT, VideoContent.of(true, true));
-        assertEquals(new VideoContent(true, false), VideoContent.of(true, false));
+        assertEquals(new VideoContent(true, false, null), VideoContent.of(true, false));
     }
 
     @Test

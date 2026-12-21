@@ -12,7 +12,6 @@ import io.github.bulixengine.core.paint.budget.ResourcePool;
 import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.gpu.GpuBackendProvider;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
-import io.github.bulixengine.core.paint.software.OverrideImages;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.text.font.WebFonts;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
@@ -214,8 +213,6 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
                     extensions, fonts, windowed);
             view.onDocumentAttached(surface::documentAttached);
             view.onDocumentClosed(surface::documentDetached);
-            ImageProvider.Web web = images instanceof ImageProvider.Web x ? x : images instanceof OverrideImages o ? o.web() : null;
-            if (web != null) web.mediaControls(view.ui().interactionState().media()); // 要素の再生の操作（M6i ⑤）
         } catch (RuntimeException e) {
             loop.close(1000);
             backend.close();
