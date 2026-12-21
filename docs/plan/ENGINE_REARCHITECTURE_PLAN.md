@@ -10,7 +10,7 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [7H-7C](#pre-split) で候補を `2.0.0-rc.4` として出し直し、[7H-7A](#pre-split) の起動確認をその版でそろえる。分割は保留。** 候補は `2.0.0-rc.3`（エンジン `4ef36192`）だが、7H-7B でエンジンの 5 成果物の記述子に版を入れたので、次の判定は rc.4 で行う。MOD の手順にある `publishForMod` は通常版 `2.0.0` を作る。候補を直接指定し、実際に起動した版と SHA-256 を照合する。7H-7B（動画・終了・版の混在）は済み（[結果](PUBLIC_API_DESIGN.md#m6f-7h-7)）。[予行結果](#split-rehearsal) では MOD 単独の 444 件が合格し、エンジン側は MOD を外すと 2 件が失敗した。
+**次は候補 `2.0.0-rc.4` で [7H-7A](#pre-split) の起動確認と [7H-7D](#pre-split) の人の手の操作を行い、[7H-8](#candidate-results) を判定する。分割は保留。** 7H-7C で rc.4（`822e5123`）を発行し、記述子の版の照合を含む検査・外部利用例・実窓・3C・MOD 単独 475 件・GameTest 6＋6 と、7H-8 の自動の共通回帰を rc.4 で取り直した（[結果](#candidate-results)）。回帰で見つけた試験の偽の検出は試験だけを直し（`e0ec6286`）、同じ版で組み直した 25 ファイルが rc.4 とバイト一致したので版は出し直さない。MOD の手順にある `publishForMod` は通常版 `2.0.0` を作る。候補を直接指定し、実際に起動した版と SHA-256 を照合する。
 
 **順序**　[7H-7A〜D](#pre-split) → [7H-8 の判定](#candidate-results) → [M6a-5A〜D の分割と独立 CI](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8)。履歴の調査と CI の設計は並行してよい。
 
@@ -24,7 +24,7 @@
 | WPT | 段 1 は **12,316 / 21,018**、段 2 は **1,075 / 3,414**。構文・算出値は 6,537 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
 | 性能 | §1.6 で実測した P0 は解消。hover、行の前処理、GL の走査などは [M9-5](#m9-5) で扱う。開発機の Chrome 比（[M6g-1](#m6g-1)。71 場面）は 1.15 倍以下 34・超える 32 で、超える場面は [M9-5](#m9-5)。低性能 PC（§4.6）は 1.15 倍以下 59・超える 6 で、60 Hz を割るのは table-2000 の文字・子の挿入（[M8-22](#m8-22) で表の帯を使い回した。実機の取り直しは未実施） |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`、JPMS の名前 `io.github.bulixengine.{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4 で済んだ（2026-12-19。MOD は名前とパッケージ `com.nishiyu.enderframelib` のまま）。別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
-| 公開 API | 公式 4 モジュールの本番と MOD の本番・テスト・開発用コードの内部参照 0。7H-1〜6 は完了。[7H-7 の残作業](#pre-split) と [7H-8 の共通回帰](#candidate-results) は同じ候補で判定する |
+| 公開 API | 公式 4 モジュールの本番と MOD の本番・テスト・開発用コードの内部参照 0。7H-1〜6・7H-7B・7H-7C は完了し、候補は `2.0.0-rc.4`。[7H-7A・D の人の手の確認](#pre-split) の後に [7H-8](#candidate-results) を判定する |
 | 配布時の依存 | Java 25 の Windows・Wayland 単体は LWJGL・JNA・同梱ネイティブへの依存 0 を保つ。Java 21 の GLFW は `:core-lwjgl` に隔離する。MOD ではゲーム提供の LWJGL 等を二重に同梱しない |
 
 作業順と進捗は [§3.1](#roadmap)、検証値は [§4](#gates)。実装済みの段の資料は [§6](#references) から参照できる。
@@ -270,7 +270,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 36 | [M8-20](#m8-20) | 段 2 の断片化・包含・錨の不整合（WPT 452 件） | 未着手 |
 | 37 | [M9-5](#m9-5) | Chrome 比 1.15 倍を超える残りの場面を内訳から削る（§4.6 の GA の条件） | 未着手 |
 | 38 | [M6a・f・j・g・h](#ga) | 公開工程の残り（alpha → [M6f-8](PUBLIC_API_DESIGN.md#m6f-8)・beta、Wayland・WPT・安全検証・GA）。前倒しした段は繰り返さない | 一部完了 |
-| 独立 | [M6f-7H](#mod-progress) | 公開契約・JPMS・外部利用例・MOD 実機・共通回帰を同じ候補で確認する | 7H-1〜6 済み。7H-7A 手順更新済み・起動確認待ち。7H-7B 済み（エンジンの記述子に版を足したので 7H-7C で rc.4 を出し直す）。7H-8 は rc.3 で自動の共通回帰を先行実行（判定は保留） |
+| 独立 | [M6f-7H](#mod-progress) | 公開契約・JPMS・外部利用例・MOD 実機・共通回帰を同じ候補で確認する | 7H-1〜6・7H-7B・7H-7C 済み。候補 `2.0.0-rc.4` で自動の検査・MOD 単独・GameTest・7H-8 の自動の共通回帰が合格。7H-7A の起動確認と 7H-7D の人の手の操作が残り、7H-8 の判定は保留 |
 | 独立 | [M6a-5](#m6a-5) | 履歴と成果物の保全、文書・CI の分離、切り出し、独立検証 | 7H-8 合格後に開始。alpha の前提 |
 
 <a id="mod-progress"></a>
@@ -287,8 +287,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | [7H-4 JPMS](PUBLIC_API_DESIGN.md#m6f-7h-4) | 5 成果物を明示モジュール化し、内部用 2 型・サービス登録・GL 試験の移設を検査する | 完了（2026-12-21。記述子への変異 3 つで 5 件が失敗。GL 試験 259 件は移設の前後で一致） |
 | [7H-5 MOD 単独](PUBLIC_API_DESIGN.md#m6f-7h-5) | エンジンのソースと出力を参照せず、jarJar で組んだ MOD を NeoForge で起動・描画する | 完了（2026-12-21。配布 JAR の専用サーバーが LWJGL の解決で起動しない欠陥を見つけて直した。修正前に 2 件が失敗） |
 | [7H-6 候補固定](PUBLIC_API_DESIGN.md#m6f-7h-6) | 5 成果物を固有版で固定し、Java 21・25 の両経路、7L・7W・3C と外部資源を検証する | 完了（2026-12-21。`2.0.0-rc.1`・`49a030a8`。外部利用例 6 通り・実窓 4 通り・3C 7 本が合格。外部利用例で欠陥 4 件を見つけ、エンジンの 3 件は修正前に落ちる試験を先に書いた。実窓は候補で 1 回だけ原因不明の失敗、23 回で再現せず） |
-| [7H-7 MOD 実機](PUBLIC_API_DESIGN.md#m6f-7h-7) | 版を固定し、単独ビルドと開発・配布の両経路を確認する | 一部実施。rc.3 で当時の 442 件と GameTest 6＋6 が合格。[残作業](#pre-split) |
-| [7H-8 分割判定](PUBLIC_API_DESIGN.md#m6f-7h-8) | Linux Full、WPT、性能・メモリを含む共通判定と全記録を照合する | 保留 |
+| [7H-7 MOD 実機](PUBLIC_API_DESIGN.md#m6f-7h-7) | 版を固定し、単独ビルドと開発・配布の両経路を確認する | 一部実施。rc.4 で 475 件と GameTest 6＋6 が合格。[残作業](#pre-split) |
+| [7H-8 分割判定](PUBLIC_API_DESIGN.md#m6f-7h-8) | Linux Full、WPT、性能・メモリを含む共通判定と全記録を照合する | 保留（自動の共通回帰は rc.4 で合格。7H-7A・D の後に判定） |
 
 <a id="pre-split"></a>
 
@@ -296,7 +296,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 
 | 順 | 対象と手順 | 完了条件 |
 | --- | --- | --- |
-| 7H-7A　起動環境 | `mod/docs/TEST_SPEC_MANUAL_7H7.html` の候補指定手順で実行する。単独ビルドは `EFL_BULIX_CANDIDATE=2.0.0-rc.3 bash scripts/mod-standalone.sh`。IDE と配布起動には同じ `-Pbulix.repo=<候補の repo の絶対パス> -Pbulix_version=2.0.0-rc.3` を渡す。候補変更時は両方更新 | 3 座標の JAR・POM・GMM を照合。起動時の解決元、内包版・範囲、MOD のコミットと配布 JAR のハッシュを記録。既存のローカル Maven に同名の版があっても混ざらない |
+| 7H-7A　起動環境 | `mod/docs/TEST_SPEC_MANUAL_7H7.html` の候補指定手順で実行する。単独ビルドは `EFL_BULIX_CANDIDATE=2.0.0-rc.4 bash scripts/mod-standalone.sh`。IDE と配布起動には同じ `-Pbulix.repo=<候補の repo の絶対パス> -Pbulix_version=2.0.0-rc.4` を渡す。候補変更時は両方更新 | 3 座標の JAR・POM・GMM を照合。起動時の解決元、内包版・範囲、MOD のコミットと配布 JAR のハッシュを記録。既存のローカル Maven に同名の版があっても混ざらない |
 | 7H-7B　連携の検査 | 下記の動画・終了・jarJar の試験を追加。失敗を再現してから修正する | 結果と残る制約を記録し、旧 URL 依存、終了時の待ち合わせ、非対応の版の組み合わせに対策がある |
 | 7H-7C　候補確定 | [再判定規則](#candidate-results) に従い、エンジンと MOD の組を確定する。エンジン変更時は新しい固有版で 7H を再判定。MOD だけの変更ならエンジン 5 成果物と依存の同一性を確認 | 候補の元コミット、公開先、25 ファイルの一覧、MOD の版・コミット・ハッシュを対応付ける。以前の版の合格を混ぜない |
 | 7H-7D　実機 | MOD 全件、開発用サンプル、配布物検査、開発と配布の GameTest、[7C〜7G の操作](PUBLIC_API_DESIGN.md#m6f-7h-7) を確認する。rc.2 だけの記録も最終候補で確認 | IME、Shift＋クリック、ホイール、ツールチップ、ドロップ、音・動画・YouTube、7E、Canvas、同じ URL の 2 画面、7G-4 を含め、経路別に期待値と実測を記録 |
@@ -308,6 +308,12 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 - **終了**　`ClientViews.shutdown()` は閉じる相手を錠の中で決めて錠の外で閉じる（論理の仕事との待ち合いと、作成との競合を再現して直した）。割り込まれたら次の呼び出しが続きを閉じる。ワールドを離れるとワールドのセッションと値を捨て（クライアントの API のセッションは残す）、ゲームの終了では描画スレッドで全てとエンジンを閉じる。
 - **同梱版**　NeoForge の jarJar は成果物ごとに範囲の重なりに入る版を選び、新しい core だけを持つ MOD と組むと版が混ざる。プレリリースは範囲を `[版]` に固め、正式の版はエンジンの記述子の版（新設）を MOD を作る最初に照合して止める。第三者の MOD は公開の POM の依存だけで `Document` を使える。
 - **残る制約**　正式の版で一部だけ新しい版を内包した MOD とは起動時に止まる（自動では揃わない）。rc.3 までの JAR は版を持たず照合しない。ログアウト・終了・入り直しの実機の確認は 7H-7D。
+
+**7H-7C の結果（2026-12-22・済み）**　詳細は [PUBLIC_API_DESIGN の 7H-7](PUBLIC_API_DESIGN.md#m6f-7h-7) と[候補の記録](#candidate-results)。
+
+- **検査**　発行の前に `CandidateInspector` が 5 成果物の記述子の名前と版を候補の版と照合するようにした（`CandidateInspectorTest` の 3 件は修正前に落ち、rc.3 に当てると 5 成果物とも「記述子に版が無い」）。
+- **発行**　`822e5123` から `2.0.0-rc.4` を 1 度だけ発行し、検査の問題 0・外部利用例 6 通り・実窓 4 通り・3C 7 / 7。MOD は rc.4 で 475 件と開発・配布の GameTest 6＋6、両方の起動で記述子の版 `2.0.0-rc.4` を 3 成果物から読んだ（rc.3 は「版なし」で通していた）。
+- **元コミット**　7H-8 の初回で `:core:test` の 1 件（`TimingTagPolicyTest`。文字列の中の `ms</code>` を時間の比較と読んだ偽の検出）が落ちたので、試験だけを直した `e0ec6286` を回帰の元コミットにした。`e0ec6286` から同じ版で組み直した 25 ファイルは rc.4 の manifest とバイト一致する。
 
 **持ち越した確認**　3G の OS からの実ドロップ（Win32 OLE・Wayland）と Wayland・macOS の実窓はこの機械（Windows）で回せず、7H-8 の Linux と環境別に追う。[ゲーム内の操作一覧](PUBLIC_API_DESIGN.md#m6f-7h-7)のうち人の手でしか回せないもの（IME の実変換・音・Shift＋クリック・ホイールほか）は 7H-7、3H の言語条件を合わせた Linux の合格一覧は 7H-8 で確認する。
 
@@ -714,7 +720,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 #### M6f-7H　候補ごとの検証記録と再判定
 
-**分割判定は保留。** 候補は `2.0.0-rc.3`（2026-12-21 発行、`4ef36192`）。`2.0.0-rc.1`（`49a030a8`）と `2.0.0-rc.2`（`c3f18425`）は 7H-7 で見つけたエンジンの欠陥で不合格。事前調査で同名の `bulix-core-2.0.0.jar` に `ImageSource.load` の戻り値が異なる 2 版があり、古い公開先の POM には fastutil が残っていた。既存の出力を候補に使わない。
+**分割判定は保留。** 候補は `2.0.0-rc.4`（2026-12-22 発行、`822e5123`。回帰の元コミットは成果物がバイト一致する `e0ec6286`）。`2.0.0-rc.1`（`49a030a8`）と `2.0.0-rc.2`（`c3f18425`）は 7H-7 で見つけたエンジンの欠陥で不合格、`2.0.0-rc.3`（`4ef36192`）は 7H-7B の記述子の版で置き換えた。事前調査で同名の `bulix-core-2.0.0.jar` に `ImageSource.load` の戻り値が異なる 2 版があり、古い公開先の POM には fastutil が残っていた。既存の出力を候補に使わない。
 
 候補ごとに下表を作り、各結果に実行日、OS、JDK、描画装置・ドライバー、コマンドまたは操作、合格・失敗・スキップ数、未実行の理由と記録先を付ける。ソースでの回帰試験には候補の元コミット、配布物を使う試験には解決した版とハッシュを対応付ける。
 
@@ -725,13 +731,14 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 | 7H-6 エンジン候補 | 版・コミット・公開先・5 座標、JAR・POM・Gradle Module Metadata の SHA-256、解決結果 | `2.0.0-rc.1`、`49a030a89dfef3737ceaabfe9b683b4835ec138c`（作業木は綺麗）。`scripts/publish-candidate.sh` が 5 モジュールを `--no-build-cache` でクリーンビルドし、空の `build/candidates/2.0.0-rc.1/repo` へ 1 度だけ発行。25 ファイル（JAR・ソース・Javadoc・POM・GMM）の SHA-256 は同じ場所の `manifest.tsv`。JAR は core `776794d4…`（5,181,771 B）・gl `b32e03e5…`・lwjgl `915c3150…`・vulkan `ada8e515…`・desktop `70e0826f…`。検査（旧名・試験の資料・GraalJS・fastutil・重複・記述子・POM と GMM の依存と版・jdeps の参照）の問題 0。外部利用例と 3C はこの置き場所から POM と JAR だけで解いた |
 | 7H-6 外部利用例 | Java 21・25 × クラスパス・モジュールパス、実窓と窓なし、装置発見・資源・入力・終了、fastutil と容量、3C 全件、配布物検査 | 2026-12-21、Windows 11・Temurin 21.0.12・25・RTX 3070 Ti。窓なし 6 通り（21 の core・core＋gl＋lwjgl、25 の core＋gl＋vulkan＋desktop × 両方式）の全項目が合格（GL のテクスチャ・Vulkan の画像を描画、装置の無い構成の発見は空、資源の既定はクラスパスだけ・明示の口は両方式）。実窓 4 通り（GLFW・Win32 × 両方式）は初回表示・クリック・更新・終了に合格。ただし候補での 1 回目に GLFW・クラスパスがクリック 5 回とも届かず失敗し、続く 23 回（20 回は出来事の診断つき）は全て 1 回目で合格して再現しなかった（原因不明。次は診断の印で切り分ける）。fastutil は jdeps・POM・GMM で 0、`bulix-core`＋POM の依存は 5,560,287 B（5.30 MiB）。3C は候補の上で 7 / 7（欠落・失敗・画像不一致・未実行・時間切れ 0）。GraalJS は候補の JAR・POM・GMM に無い |
 | 7H-6 再判定（rc.2・rc.3） | 7H-7 のエンジン修正で出し直した候補の発行・外部利用例・実窓・3C | 2026-12-21、同じ機械。`2.0.0-rc.2`（`c3f18425`。core `51ee98d3…` 5,181,711 B）と `2.0.0-rc.3`（`4ef36192`。core `28b91136…` 5,184,260 B）を空の置き場所へ発行し、どちらも検査の問題 0・外部利用例 6 通り・実窓 4 通り（クリックは全て 1 回目）・3C 7 / 7 が合格。gl・lwjgl・vulkan・desktop の JAR は rc.1 とバイト一致 |
-| 7H-7 MOD 候補 | MOD の版・コミット・JAR の SHA-256、内包した 3 JAR とエンジン候補の一致、サービス登録・単独全件・開発用サンプル | 2026-12-21、Windows 11・Temurin 21。`EFL_BULIX_CANDIDATE=2.0.0-rc.3 bash scripts/mod-standalone.sh`: 候補の 9 ファイルを `manifest.tsv` と照合して写し、MOD（`4ef36192`）の試験 442 件（スキップ 0）が合格。`enderframelib-2.0.0.jar` 5,712,835 B `4f41e9fb…`、内包した core `28b91136…`・gl `b32e03e5…`・lwjgl `915c3150…` は候補と一致。rc.2 でも 441 件が合格したが、実機の欠陥で不合格 |
-| 7H-7 サーバー | `runGameTestServer` の実行結果 | rc.3: `runGameTestServer` 6 / 6、配布 JAR の `runPackagedGameTestServer` 6 / 6（エンジンは `META-INF/jarjar/bulix-core-2.0.0-rc.3.jar` から載る） |
+| 7H-7C 候補 rc.4 | 発行・検査（記述子の名前と版を含む）・外部利用例・実窓・3C | 2026-12-22、Windows 11・Temurin 21・25・RTX 3070 Ti。`822e5123`（作業木は綺麗）から `bash scripts/publish-candidate.sh 2.0.0-rc.4`。検査の問題 0。core `75b1566c…`（5,184,269 B）・gl `eb320bdb…`・lwjgl `2c252ee2…`・vulkan `c78b835d…`・desktop `61e67c93…`（記述子の版で 5 本とも rc.3 から変わった）。窓なし 6 通り・実窓 4 通り・3C 7 / 7 が合格。実窓の Win32・クラスパスは 3 回目のクリックで届いた（1・2 回目は `pointerover` まで。運転器の再試行の範囲。他の 3 通りは 1 回目） |
+| 7H-7 MOD 候補 | MOD の版・コミット・JAR の SHA-256、内包した 3 JAR とエンジン候補の一致、サービス登録・単独全件・開発用サンプル | rc.4（2026-12-22、Windows 11・Temurin 21）: `EFL_BULIX_CANDIDATE=2.0.0-rc.4 bash scripts/mod-standalone.sh` が 9 ファイルを `manifest.tsv` と照合して写し、MOD（`822e5123`）の試験 475 件（スキップ 0）が合格。`enderframelib-2.0.0.jar` 5,824,354 B `3f6f0a91…`、内包した core `75b1566c…`・gl `eb320bdb…`・lwjgl `2c252ee2…` は候補と一致。以前の候補: rc.3 で 442 件（`4f41e9fb…`）、rc.2 で 441 件（実機の欠陥で不合格） |
+| 7H-7 サーバー | `runGameTestServer` の実行結果 | rc.4: `runGameTestServer` 6 / 6、配布 JAR の `runPackagedGameTestServer` 6 / 6（エンジンは `META-INF/jarjar/bulix-core-2.0.0-rc.4.jar` から載り、両方で `Bulix engine loaded: bulix-core 2.0.0-rc.4, bulix-gl 2.0.0-rc.4, bulix-lwjgl 2.0.0-rc.4`）。rc.3 も 6 / 6＋6 / 6 |
 | 7H-7 クライアント | [7C〜7G の各操作](PUBLIC_API_DESIGN.md#m6f-7h-7)の画面・入力・期待値・観測結果。配布 JAR と開発起動を区別する | 2026-12-21、RTX 3070 Ti、撮影は PrintWindow・入力は窓への PostMessage。開発起動（`-PefJei runClient`。rc.2）: コンテナの品物の移動、JEI のゴーストを選別の枠へ、R・U、IME の欄へ確定済みの日本語、入力中の E は文字、外で E を押すと閉じて中身が返る。配布 JAR（rc.2）: showcase のチェック・ラジオ、品物・ブロック・数・流体・mc-entity・頭・効果、mc-scene のドラッグ回転、HUD の変数の更新と解除、世界の面、`/ef item give`、デスクトップの窓のドラッグ、外部メディアの既定は黒、許すと Drive と CDN の動画・画像が再生。遠くの GIF が「再生できない」→ rc.3 で動くのを確認。内側のスクロール領域の PageDown は 7C の制限どおり効かない |
 | 7H-7 未実行 | 人の手でしか確かめられない操作 | IME の実変換、音（位置・2D・画面外から戻った時の音ずれ。音を聞けない）、YouTube（yt-dlp の同意。黒のまま）、Shift＋クリックとホイール（PostMessage では Shift もホイールも画面に届かず、素のインベントリも同じ。ホイールの経路は `PageWheelScrollTest`）、ツールチップ・`onWebDrop`、7E、7G-2 Canvas、同じ URL の 2 画面、7G-4。手順は `mod/docs/TEST_SPEC_*.html` |
 | 7H-7B 連携 | 動画・終了・同梱版の試験（修正前に落ちることを確認）、MOD 単独の全件と開発・配布の GameTest | 2026-12-22、Windows 11・Temurin 21。エンジンは作業ツリー（記述子に版を足した 2.0.0。候補でない）。`bash scripts/mod-standalone.sh`: MOD 475 件合格、`runGameTestServer` 6 / 6、`runPackagedGameTestServer` 6 / 6（両方で `EngineVersions` が 3 成果物の版 2.0.0 を記述子から読んだ）。`EFL_BULIX_CANDIDATE=2.0.0-rc.3` でも 475 件・6 / 6＋6 / 6（NeoForge が範囲 `[2.0.0-rc.3]` を受けた。rc.3 の JAR は版を持たないので照合は「版なし」と記録して通す）。エンジンが変わったので 7H-7C で rc.4 を出し直して再判定する |
-| 7H-8 共通回帰 | §4.1、Linux Full、WPT の合格一覧と後退数、CPU・GL・Vulkan、性能・メモリ上限 | 先行実行（2026-12-22、rc.3。エンジンのソースが `4ef36192` と同じ `41bd22fd`。7H-7B で候補が変われば取り直す）。Windows 11・Temurin 21・RTX 3070 Ti: core 4,853（スキップ 6）・core-gl 259・core-vulkan 110・core-desktop 100・core-lwjgl 3 が合格、`costGate` 合格。`memoryAndLatencyGate` は `ab-inc-vs-full:multicol-400:text` の 1 行だけ 0.257x（上限 0.250x）。再測 0.29〜0.41x、memgate が合格した `198a1300` と交互に測ると旧版も 0.24〜0.34x で超えるので後の変更の退行ではない（上限は緩めない）。`:core:wptTiers` は 3 一覧とも後退 0・新規 0。候補の MOD（`EFL_BULIX_CANDIDATE=2.0.0-rc.3`）は 444 件・GameTest 6＋6、MOD JAR `4f41e9fb…` と内包 3 本は候補と一致。`ci-linux.ps1 -Full` はエンジン 5,226（スキップ 285）・MOD 444・Linux の `costGate`・`memoryAndLatencyGate` が合格（前回と同じ入力の試験は結果を再利用） |
-| 7H-8 判定 | 全必須項目の合格、候補の同一性、未実行項目と理由 | 保留 |
+| 7H-8 共通回帰 | §4.1、Linux Full、WPT の合格一覧と後退数、CPU・GL・Vulkan、性能・メモリ上限 | rc.4（2026-12-22、元コミット `e0ec6286`。成果物は rc.4 とバイト一致）。Windows 11・Temurin 21・RTX 3070 Ti: core 4,855（スキップ 6）・core-gl 259・core-vulkan 110（スキップ 1）・core-desktop 101（スキップ 19）・core-lwjgl 3、`costGate` 62 場面、`memoryAndLatencyGate`（`ab-inc-vs-full:multicol-400:text` は 0.151x）が合格。`:core:wptTiers` は 3 一覧とも後退 0・新規 0。`822e5123` の初回は `TimingTagPolicyTest` の 1 件が落ちた（試験の偽の検出。[7H-7C](#pre-split)）。WSL の `ci-linux.ps1 -Full`: エンジン 5,228（スキップ 285）・MOD 475・Wayland・`wptJsSmoke`・`costGate`・`memoryAndLatencyGate`・GameTest 6＋6（この手順の MOD は通常版 2.0.0）。同じ場所で候補を渡した MOD 単独も 475 件・GameTest 6＋6、記述子の版 rc.4、内包 3 本は候補と一致（MOD JAR は 5,824,439 B `a50ceea3…` で Windows の組みと違う。原因は未調査）。rc.3 の先行実行（`41bd22fd`）は memgate の 1 行を除き合格 |
+| 7H-8 判定 | 全必須項目の合格、候補の同一性、未実行項目と理由 | 保留。自動の項目は rc.4 で合格。7H-7A の IDE・配布起動の確認と 7H-7D の人の手の操作が rc.4 で未実行。Wayland・macOS の実窓と OS からの実ドロップはこの機械で回せない（[持ち越した確認](#pre-split)） |
 
 <a id="split-rehearsal"></a>
 
