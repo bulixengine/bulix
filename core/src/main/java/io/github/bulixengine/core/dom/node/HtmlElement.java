@@ -485,7 +485,13 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
         FormController.resetForm(this);
     }
 
-    // ---- 再生の操作（HTMLMediaElement。M6i ⑤。状態はビューの MediaControls） ----
+    // ---- 再生の操作（HTMLMediaElement。M6i ⑤。状態は要素が今の src ごとに持つ MediaPlayback。M6f-7H-2） ----
+
+    /**
+     * 今の {@code src} の再生の操作と様子（無ければ作る。{@code src} が替わっていれば新しい実体）。{@code video}・{@code audio} でない・
+     * {@code src} の無い要素は null。箱を作るときに描画の値の写しへ参照を写す（ホストの再生の鍵。M6f-7H-2）。
+     */
+    public io.github.bulixengine.core.media.MediaPlayback mediaPlayback() { return MediaElementOps.playback(this, true); }
 
     public java.util.concurrent.CompletionStage<Void> play() {
         if (getAttribute("src") == null || getAttribute("src").isEmpty()) {

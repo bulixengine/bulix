@@ -1,0 +1,116 @@
+package io.github.bulixengine.core.media;
+
+/**
+ * 1 つの {@code <video>}・{@code <audio>} 要素の、1 つの {@code src} の再生の操作と今の様子（M6f-7H-2）。要素が持ち（{@code src} が替われば
+ * 新しい実体に替わる）、箱を作るときに描画の値の写し（{@code DomValues#media}）へ、描画の命令（{@code VideoContent#playback}）とシーン
+ * （{@code SceneVideo#playback}）へ参照のまま渡る。ホストの再生（{@link VideoPlayer}）・音の出口・保持はこの参照（{@code ==}）を鍵にする。
+ * 同じ {@code src} の要素どうし・同じ {@code src} の別の文書の要素は別の実体なので、再生を分け合わない（以前は {@code src} の文字列を鍵にした
+ * ビューの表 {@code MediaControls} で、同じ URL の要素が 1 本の再生を共有し、同じ URL の文書へ替えても古い再生が続いた）。
+ *
+ * <p>ページの側（{@code HTMLMediaElement#play}・{@code #pause}・{@code #setCurrentTime}・{@code #setPlaybackRate}。論理のスレッド）が操作を書き、
+ * ホスト（{@code ImageProvider}。描く拍）が {@link #sync} で再生へ写して、位置・長さ・終わったかを書き戻す。欄は揮発の値と同期した番号だけ
+ * なので、どちらのスレッドから読み書きしてもよい。</p>
+ */
+public final class MediaPlayback {
+    private final String src;
+    private volatile boolean paused;
+    private volatile double speed = 1;
+    private long seekSerial, seekMicros;
+    private volatile long positionMicros, durationMicros = -1;
+    private volatile boolean ended;
+
+    /** @param src 再生する中身の指定（要素の {@code src}。この実体が受け持つ値で、替われば要素は新しい実体を作る） */
+    public MediaPlayback(String src) {
+        this.src = java.util.Objects.requireNonNull(src, "src");
+    }
+
+    /** 受け持つ {@code src}。 */
+    public String src() {
+        return src;
+    }
+
+    public boolean paused() {
+        return paused;
+    }
+
+    public void setPaused(boolean p) {
+        paused = p;
+    }
+
+    /** 頼んだ速さ（再生は 0.25〜4 倍に収めて使う）。 */
+    public double speed() {
+        return speed;
+    }
+
+    public void setSpeed(double s) {
+        speed = s;
+    }
+
+    /** 位置の移動を頼む。様子の位置はすぐに目当ての位置にする（{@code currentTime} は代入した値を返す）。 */
+    public void seek(long micros) {
+        synchronized (this) {
+            seekSerial++;
+            seekMicros = Math.max(0, micros);
+        }
+        positionMicros = Math.max(0, micros);
+        ended = false;
+    }
+
+    public long positionMicros() {
+        return positionMicros;
+    }
+
+    /** 長さ（µs）。分からなければ −1。 */
+    public long durationMicros() {
+        return durationMicros;
+    }
+
+    public boolean ended() {
+        return ended;
+    }
+
+    /**
+     * ホストがこの再生のために新しく開いた再生（{@link VideoPlayer}）を今の位置から続けさせる（要素を外して戻した・再生の数の上限で閉じた後に
+     * 開き直したとき。頭から流し直さない）。次の {@link #sync} が位置の移動として写す。まだ進んでいない・終わった再生では何もしない。
+     */
+    public void reopened() {
+        long at = positionMicros;
+        if (at > 0 && !ended) seek(at);
+    }
+
+    /**
+     * ページの側の操作を {@code player} へ写し、再生の今の様子を書き戻す（ホストが描く拍に呼ぶ）。
+     *
+     * @return 位置を動かしたら true（ホストは前に渡された音を捨てる）
+     */
+    public boolean sync(VideoPlayer player) {
+        long serial, target;
+        synchronized (this) {
+            serial = seekSerial;
+            target = seekMicros;
+        }
+        boolean moved = player.control(paused, speed, serial, target);
+        long pos = player.positionMicros();
+        if (pos >= 0) positionMicros = pos;
+        durationMicros = player.durationMicros();
+        ended = player.isEnded();
+        return moved;
+    }
+
+    /**
+     * {@code player} がまだ写していないページの側の操作（一時停止・再生・位置の移動）があるか（M6a-6。ホストは写すために描く。描き直しの
+     * 起床の条件）。
+     */
+    public boolean pending(VideoPlayer player) {
+        long serial;
+        synchronized (this) {
+            serial = seekSerial;
+        }
+        return player.lags(paused, serial);
+    }
+
+    @Override
+    public String toString() {
+        return "MediaPlayback[" + src + "]";
+    }
+}

@@ -4,8 +4,12 @@ import java.util.concurrent.CompletionStage;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 再生する要素（HTML §4.8.11 HTMLMediaElement）。{@link HTMLVideoElement}・{@link HTMLAudioElement} の上位。同じ {@code src} の要素は
- * 1 つの再生を分け合う。
+ * 再生する要素（HTML §4.8.11 HTMLMediaElement）。{@link HTMLVideoElement}・{@link HTMLAudioElement} の上位。
+ *
+ * <p>再生は要素ごとに独立する。{@code src} は取得元を示すだけで、同じ {@code src} の要素どうし（同じ文書・別の文書・別のビュー）は再生を
+ * 分け合わない: 一時停止・位置・速さ・{@code muted}・削除は他の要素の映像と音を変えない。{@code src} を替えると古い再生を終え、新しい
+ * 再生は止めていない・先頭・等速の状態から始まる（古い {@code src} を開き終えるのが遅れても、その結果は使わない）。文書を替えると古い文書の
+ * 再生は全て終わる。文書から外した要素の再生は終わり、戻すとその位置から続く。</p>
  */
 @ApiStatus.AvailableSince("2.0")
 public interface HTMLMediaElement extends HTMLElement {

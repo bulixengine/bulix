@@ -165,8 +165,10 @@ class SceneLatestBoxesTest {
             ((HtmlElement) v.ui().findNode("vid")).setAttribute("src", "b.mp4");
             color(List.of(v), "#456");
             v.frame(now += 16, noDraw, false);
-            assertEquals(List.of(new io.github.bulixengine.core.paint.scene.SceneVideo("b.mp4", false, false)), v.ui().videos(),
+            var videos = v.ui().videos();
+            assertEquals(List.of("b.mp4"), videos.stream().map(io.github.bulixengine.core.paint.scene.SceneVideo::src).toList(),
                     "窓の外の行の動画の一覧は最新の箱の属性");
+            assertEquals("b.mp4", videos.get(0).playback().src(), "再生の鍵も新しい src の状態（M6f-7H-2）");
         }
     }
 }

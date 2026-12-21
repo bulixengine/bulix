@@ -93,7 +93,7 @@ class VideoWindowTest {
         FakeDecoder decoder = new FakeDecoder();
         ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run);
         try {
-            TestItem item = video("http://127.0.0.1:9/clip.mp4", new VideoContent(true, false));
+            TestItem item = video("http://127.0.0.1:9/clip.mp4", VideoContent.of(true, false));
             ImageProvider.Image img = web.load(item, 2, 2);
             assertNotNull(img, "開いた次の取り込みでフレームが返る");
             assertEquals(List.of("http://127.0.0.1:9/clip.mp4"), decoder.opened, "src は口へそのまま渡る（http(s) だけ）");
@@ -243,24 +243,24 @@ class VideoWindowTest {
     void audioSinkPlaysTheSoundAndFollowsThePageControls() {
         FakeDecoder decoder = new FakeDecoder();
         RecordingSink sink = new RecordingSink(true);
-        io.github.bulixengine.core.media.MediaControls controls = new io.github.bulixengine.core.media.MediaControls();
         String src = "http://127.0.0.1:9/clip.mp4";
-        ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run).audio(() -> sink).mediaControls(controls);
+        io.github.bulixengine.core.media.MediaPlayback controls = new io.github.bulixengine.core.media.MediaPlayback(src);
+        ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run).audio(() -> sink);
         try {
-            TestItem item = video(src, VideoContent.PLAIN);
+            TestItem item = video(src, VideoContent.of(false, false, controls)); // 要素の再生の状態が描画の命令に載って届く（M6f-7H-2）
             web.load(item, 2, 2);
             assertEquals(List.of("open 48000x2"), sink.calls, "音の形で出口を開く");
             assertEquals(300, sink.bytes, "音を出口へ流す");
             assertEquals(0, decoder.stream.audioChunks.get());
 
-            controls.entry(src).setPaused(true);
+            controls.setPaused(true);
             decoder.stream.audioChunks.set(2);
             web.load(item, 2, 2);
             assertEquals(List.of("open 48000x2", "pause"), sink.calls);
             assertEquals(2, decoder.stream.audioChunks.get(), "止めている間は音を読まない");
 
-            controls.entry(src).seek(500_000);
-            controls.entry(src).setPaused(false);
+            controls.seek(500_000);
+            controls.setPaused(false);
             web.load(item, 2, 2);
             assertEquals(List.of("open 48000x2", "pause", "flush", "resume"), sink.calls, "位置の移動で渡した音を捨て、再生で動かす");
             assertEquals(500, sink.bytes);

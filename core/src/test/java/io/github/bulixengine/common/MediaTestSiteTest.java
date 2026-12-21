@@ -65,10 +65,10 @@ public class MediaTestSiteTest {
         }
 
         TestItem mp3 = audio.stream().filter(i -> i.text().endsWith(".mp3")).findFirst().orElseThrow();
-        assertEquals(new VideoContent(true, false), mp3.content(), "mp3 は loop 指定・muted なし");
+        assertEquals("loop=true muted=false", spec(mp3), "mp3 は loop 指定・muted なし");
 
         TestItem wav = audio.stream().filter(i -> i.text().endsWith(".wav")).findFirst().orElseThrow();
-        assertEquals(new VideoContent(false, true), wav.content(), "wav は muted 指定・loop なし");
+        assertEquals("loop=false muted=true", spec(wav), "wav は muted 指定・loop なし");
     }
 
     @Test
@@ -80,7 +80,7 @@ public class MediaTestSiteTest {
                 .filter(i -> i.text() != null && i.text().endsWith(".gif")).toList();
         assertEquals(4, gifs.size(), "GIF の 4 要素（3 カード + 寸法自動）");
         for (TestItem gif : gifs) {
-            assertEquals(new VideoContent(true, true), gif.content(), "GIF は繰り返し、音を出さない");
+            assertEquals(VideoContent.LOOPING_SILENT, gif.content(), "GIF は繰り返し、音を出さず、要素の再生を持たない（URL ごとに分け合う）");
         }
 
         assertTrue(items.stream().anyMatch(i -> i.type() == ElementType.IMAGE
@@ -96,7 +96,16 @@ public class MediaTestSiteTest {
     void videoAttributesAreReadFromHtml() throws Exception {
         List<TestItem> cdn = videos(render()).stream()
                 .filter(i -> i.text() != null && i.text().endsWith("h264_aac.mp4")).toList();
-        assertTrue(cdn.stream().anyMatch(i -> new VideoContent(true, true).equals(i.content())), "loop muted の動画がある");
-        assertTrue(cdn.stream().anyMatch(i -> new VideoContent(false, false).equals(i.content())), "属性なしの動画がある");
+        assertTrue(cdn.stream().anyMatch(i -> "loop=true muted=true".equals(spec(i))), "loop muted の動画がある");
+        assertTrue(cdn.stream().anyMatch(i -> "loop=false muted=false".equals(spec(i))), "属性なしの動画がある");
+        assertTrue(cdn.stream().allMatch(i -> ((VideoContent) i.content()).playback() != null), "要素の動画は要素の再生の状態を持つ（M6f-7H-2）");
+        assertEquals(cdn.size(), cdn.stream().map(i -> ((VideoContent) i.content()).playback()).distinct().count(),
+                "同じ URL の要素も別々の再生の状態");
+    }
+
+    /** 動画の項目の再生の指定（要素の再生の状態は文書ごとの実体なので比べない）。 */
+    private static String spec(TestItem item) {
+        VideoContent v = (VideoContent) item.content();
+        return "loop=" + v.loop() + " muted=" + v.muted();
     }
 }

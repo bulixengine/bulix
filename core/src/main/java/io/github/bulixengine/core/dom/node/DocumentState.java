@@ -65,9 +65,4 @@ public interface DocumentState {
     default long nowMs() {
         return io.github.bulixengine.core.kernel.Clock.SYSTEM.millis();
     }
-
-    /** {@code <video>}・{@code <audio>} の再生の操作の表（ビューに 1 つ。M6i ⑤）。持たない状態なら null（要素の再生の API は何もしない）。 */
-    default io.github.bulixengine.core.media.MediaControls media() {
-        return null;
-    }
 }

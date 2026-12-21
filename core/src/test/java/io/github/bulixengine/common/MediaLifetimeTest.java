@@ -120,7 +120,6 @@ class MediaLifetimeTest {
             ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run);
             web.clock(gifClock::get);
             StandaloneHost host = new StandaloneHost(html, 120, 60, FontResolver.FALLBACK).images(web);
-            web.mediaControls(host.ui().interactionState().media());
             host.clock(new Clock.Manual());
             return new Page(host, web, decoder, gifClock, new SoftwareRenderBackend(120, 60, 1f).images(web));
         }

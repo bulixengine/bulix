@@ -736,9 +736,9 @@ public final class StandaloneHost implements AutoCloseable {
     private void retainMedia(RenderFrame f) {
         ImageProvider.Web web = webImages;
         if (web == null || !web.holdsMedia()) return;
-        java.util.Set<String> srcs = new java.util.HashSet<>();
-        if (f.scene() != null) for (var v : io.github.bulixengine.core.paint.scene.SceneMedia.videos(f.scene().scene())) srcs.add(v.src());
-        web.retainMedia(srcs);
+        java.util.Set<Object> keys = new java.util.HashSet<>(); // 要素の再生の状態の参照（GIF の画像は中身の指定。M6f-7H-2）
+        if (f.scene() != null) for (var v : io.github.bulixengine.core.paint.scene.SceneMedia.videos(f.scene().scene())) keys.add(v.key());
+        web.retainMedia(keys);
     }
 
     /** 確定したフレーム {@code f} の補間が時刻 {@code t} に動いているか（シーンの補間の窓の中か、property tree の曲線が動いている）。 */

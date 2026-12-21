@@ -33,6 +33,11 @@ core.dom.node.HtmlNode#attrs | READ_ONLY | data: の画像の SVG の文書の�
 core.dom.node.NodeIds#tables | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
 core.dom.node.NodeIds$NodeSlots#epoch | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
 core.dom.node.NodeIds$NodeSlots#values | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
+core.media.MediaPlayback#durationMicros | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。M6f-7H-2）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない
+core.media.MediaPlayback#ended | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。M6f-7H-2）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない
+core.media.MediaPlayback#paused | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。M6f-7H-2）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない
+core.media.MediaPlayback#positionMicros | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。M6f-7H-2）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない
+core.media.MediaPlayback#speed | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。M6f-7H-2）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない
 core.raster.svg.SvgSnapshot#declared | READ_ONLY | data: の画像の SVG の要素ごとの規則の宣言（SvgImage#DATA_CACHE の画像が解析のときに 1 度だけ求める。描くときは読むだけ）
 core.raster.svg.SvgSnapshot#images | READ_ONLY | data: の画像の SVG の写し（SvgImage#DATA_CACHE）は文書の外の画像を引かず、空の不変の表（SvgSnapshot#ofImage の Map.of()）。inline の SVG の写しだけが箱の組み立てで 1 度だけ埋める
 core.text.font.ColorGlyphs#colorBitmapCache | RESOURCE | 開いた書体の色の字の画素（字の番号と大きさが鍵。4,096 件で空にする）

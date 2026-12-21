@@ -38,7 +38,7 @@ public final class SceneMedia {
         while (c.next()) {
             if (c.type() != ElementType.VIDEO || c.text() == null) continue;
             VideoContent v = c.content() instanceof VideoContent vc ? vc : VideoContent.PLAIN;
-            out.add(new SceneVideo(c.text(), v.loop(), v.muted()));
+            out.add(new SceneVideo(c.text(), v.loop(), v.muted(), v.playback()));
         }
     }
 

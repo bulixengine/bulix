@@ -10,7 +10,7 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**公開 API は [M6f-7H-2](PUBLIC_API_DESIGN.md#m6f-7h-2) に進む。** [7H-1](PUBLIC_API_DESIGN.md#m6f-7h-1) で終了・通知・解放・窓の初期化の失敗を回帰試験にして直した。次は同じ URL の動画を要素ごとに独立させる。配布形態での MOD 起動を先に試し、同じ候補で[全 8 段](#mod-progress)を通すまでリポジトリの分割は保留する。
+**公開 API は [M6f-7H-3](PUBLIC_API_DESIGN.md#m6f-7h-3) に進む。** [7H-1](PUBLIC_API_DESIGN.md#m6f-7h-1) で終了・通知・解放・窓の初期化の失敗を、[7H-2](PUBLIC_API_DESIGN.md#m6f-7h-2) で同じ URL の動画が再生を分け合う不具合を回帰試験にして直した。次は公開の署名・値・実装者の契約を照合する。配布形態での MOD 起動を先に試し、同じ候補で[全 8 段](#mod-progress)を通すまでリポジトリの分割は保留する。
 
 **WPT の本流は [M8-16](#m8-16) を継続する。** 文字の途中の float、空白、マーカー、行の高さなどが残る。公開 API の作業と並行してよい。
 
@@ -22,7 +22,7 @@
 | WPT | 段 1 は **12,316 / 21,018**、段 2 は **1,075 / 3,414**。構文・算出値は 6,537 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
 | 性能 | §1.6 で実測した P0 は解消。hover、行の前処理、GL の走査などは [M9-5](#m9-5) で扱う。開発機の Chrome 比（[M6g-1](#m6g-1)。71 場面）は 1.15 倍以下 34・超える 32 で、超える場面は [M9-5](#m9-5)。低性能 PC（§4.6）は 1.15 倍以下 59・超える 6 で、60 Hz を割るのは table-2000 の文字・子の挿入（[M8-22](#m8-22) で表の帯を使い回した。実機の取り直しは未実施） |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`、JPMS の名前 `io.github.bulixengine.{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4 で済んだ（2026-12-19。MOD は名前とパッケージ `com.nishiyu.enderframelib` のまま）。別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
-| 公開 API | 公式 4 モジュールの本番、MOD の本番・テスト・開発用コードの内部参照は 0。7H-1（終了と解放）は完了、次は 7H-2。候補検証は未着手。[進捗](#mod-progress) → [分割](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8) |
+| 公開 API | 公式 4 モジュールの本番、MOD の本番・テスト・開発用コードの内部参照は 0。7H-1（終了と解放）・7H-2（動画の要素ごとの再生）は完了、次は 7H-3。候補検証は未着手。[進捗](#mod-progress) → [分割](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8) |
 | 配布時の依存 | Java 25 の Windows・Wayland 単体は LWJGL・JNA・同梱ネイティブへの依存 0 を保つ。Java 21 の GLFW は `:core-lwjgl` に隔離する。MOD ではゲーム提供の LWJGL 等を二重に同梱しない |
 
 作業順と進捗は [§3.1](#roadmap)、検証値は [§4](#gates)。実装済みの段の資料は [§6](#references) から参照できる。
@@ -184,6 +184,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | **L4a** | 背景効果の依存範囲（M9-2I） | 変わった効果: 新旧のシーンの層と当該フレームの空間参照（`SceneDamage` が対にした層・下りない部分木は子孫の印 `backdropBelow` の道）。変わらない効果: 走査器の記録 `BackdropRecord`（M3g-9。要素 ID ごとの読む範囲） | 新しい記憶は足さない。記録は描き直した範囲に掛かるものを持ち越さない（消えた・動いた要素の古い記録を残さない）。読む幅の式は `LayerEffects.backdropReachOf` の 1 か所 |
 | **L4b** | 作業テクスチャ（`GpuWorkLayers`。M9-2H。予算は毎フレーム `min(既定 512 MiB, 面の予算の空き)`。M9-2J） | 物理寸法（使う範囲を 64px 刻みで切り上げ。主の描画先と同じ寸法はそのまま）。形式は RGBA8 の描画先だけ | 使用中・空き・GPU の完了待ちを分けて持つ。使う範囲を毎回 `GpuTexture.use` で設定し、前の画素を前提にしない（グループを開くたびに消す）。空きは 8 フレーム使わなければ閉じ、閉じた層は `framesInFlight` のフレームの後まで会計に残す |
 | **L4b** | 資源の勘定（`ResourcePool`・`ResourceAccount`。M9-2J） | 鍵なし（値の会計だけ: 描画器ごとの分類のバイト・最大・確保と回収の回数・削られた印） | 予算はホストが作ったもの（プロセスに 1 つの状態ではない。渡されない面は自分だけの上限の無い予算）。書くのと返すのは描画器の描くスレッドだけで、予算は持ち主を起こすだけ |
+| **L4c** | 動画の再生と音の流し先（`ImageProvider` の再生の表。M6e・M6f-7H-2） | 要素の再生の状態 `MediaPlayback ==`（要素が今の `src` ごとに持つ実体で、箱の写し `DomValues#media` → `VideoContent` → `SceneVideo#key` と渡る。GIF の画像は URL） | 確定したシーンの動画の鍵に無くなれば閉じる（文書の差し替え・削除・`src` の変更）。同時に開くのは 16 本まで（越えた要素は「再生できない」の画）。再生の状態は仕様の状態で、記憶ではない |
 | **L5** | 起床条件（M6a-1） | ビューごとの未処理入力、確定フレーム、補間、次の期限 | 論理側が状態を公開する。照会は読み取り専用 |
 | **L4c** | `HostContentCollector` | `(PropertyTrees ==, 聞くホスト ==)` | 実装済み |
 | **L1** | `TextMemo` | 書体 `==`、文字列、整形指定 | 成形結果または未成形の幅を保持。語は範囲で引き、外れたときだけ文字列を作る |
@@ -202,7 +203,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21。`:mod` は Java 21・NeoForge 1.21.1。`:core-desktop` と `:core-vulkan` は Java 25。エンジンのパッケージは `io.github.bulixengine`（モジュールをまたぐ分割パッケージ 0）、MOD は `com.nishiyu.enderframelib`。起動引数は `bulix.*`（エンジンの本体は読まない） |
 | MOD との境界 | Minecraft 固有の定義・資源・設定は MOD に置く。Java の内部参照は本番・テスト・開発用とも 0。現状の `mod/build.gradle` はエンジンのソースセット・出力・サービス定義を直接使う。[7H-5](PUBLIC_API_DESIGN.md#m6f-7h-5) で版指定だけの組み立てを検証する |
 | 公開 API の境界 | [7 つの公開面](PUBLIC_API_DESIGN.md#m6f-1) を依存方向と安定度で区別する。`core.*`・`common.*` は内部実装。起動用の `EnginePlatform` と診断用の `InspectableView` は [7H-4](PUBLIC_API_DESIGN.md#m6f-7h-4) で非公開パッケージへ移す。公開署名に内部型を含めず、実装からの接続は必要な型に限定する |
-| 寿命と再生 | ビューの終了は `ViewLifecycle` が要求（閉じた印・`onClosed`・文書を外す仕事を入れる）→ 待ち（`LogicLoop#await`。動いている論理の仕事と `onDocumentDetached` の後。上限なし、割り込みで未完了を投げて呼び直しで続ける）→ 解放（描画の側の錠 `renderLock` の中で出力・描画器・画像と音を閉じ、各段を `CloseFailures` で個別に試す）の順。エンジンは子が全て一覧から抜けてから共有装置を解放し、子の論理の側からの終了は状態を変えずに断る（[7H-1](PUBLIC_API_DESIGN.md#m6f-7h-1)）。動画の再生状態・音声出力を文書と要素で識別するのは [7H-2](PUBLIC_API_DESIGN.md#m6f-7h-2) |
+| 寿命と再生 | ビューの終了は `ViewLifecycle` が要求（閉じた印・`onClosed`・文書を外す仕事を入れる）→ 待ち（`LogicLoop#await`。動いている論理の仕事と `onDocumentDetached` の後。上限なし、割り込みで未完了を投げて呼び直しで続ける）→ 解放（描画の側の錠 `renderLock` の中で出力・描画器・画像と音を閉じ、各段を `CloseFailures` で個別に試す）の順。エンジンは子が全て一覧から抜けてから共有装置を解放し、子の論理の側からの終了は状態を変えずに断る（[7H-1](PUBLIC_API_DESIGN.md#m6f-7h-1)）。動画は要素が今の `src` ごとに持つ再生の状態 `MediaPlayback`（`HtmlElement#mediaPlayback`）の参照を、箱の写し `DomValues#media`・描画の命令 `VideoContent#playback`・シーン `SceneVideo#key` を通して `ImageProvider` の再生・音の出口・保持の鍵にする。同じ URL の要素・文書・ビューは再生を分け合わず、確定したシーンに無くなった鍵の再生を閉じる（[7H-2](PUBLIC_API_DESIGN.md#m6f-7h-2)） |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`（確定の順の番号と文書の世代を持つ。確定していないものは 0）。ホストは `RenderFrame.at` で描いた値を `EngineView#noteDrawn` で通知し、カーソルと当たり判定がその時刻の変形を読む。公開の `View` は `frame` も `stepLogic`＋`render` も同じ経路（`EngineSurface#step`・`present` → `StandaloneHost#drawFrame`）で、確定したフレームと描き終えたフレームを `FrameSnapshot`（`common.ViewFrameSnapshot`。シーンと変形の木だけを読む。要素はハンドル `common.NodeHandle` の番号と節の実体で `SceneQuery#pathTo` が引く）として出す |
 | 補間 | 持ち手はビューに 1 つ: 書き手 `StyleAnimator`（`core.css`）がスタイルの解決の段で始動を決め（始動判定は `TransitionStarts`）、再スタイルで動かすプロパティの項（要素・疑似要素ごとの遷移とキーフレーム。端は型付きの `MotionValue`）と描画の側のチャネル（不透明度・変形・文字色・背景色）の曲線 `MotionCurve`（`ChannelCurves` が作る）を同じ時刻で 1 つの不変の表 `MotionTable` に載せ、フレームの確定で公開する（`InteractionState#motionTable`。どのスレッドからも読める）。フレームの外の組み立てが始めた補間は次のフレームの時刻に始める（保留の開始）。描画・重ねの文脈は公開した表を時刻で引き（`ViewMotion` → `MotionFrame`・`StackingMotion`）、文書から外れた節の項と曲線は捨てる（M9-4） |
 | 画像・SVG | 取得側が復号し、箱を作るときに `ViewImages` から画像を選び、`ReplacedInput`・`LayerImages`・`SvgSnapshot` に写す。寸法・描画・当たり判定で候補を共有。画像の到着や参照先の変更で参照元を更新する。EXIF の向きは保存寸法と分ける |
@@ -267,7 +268,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 36 | [M8-20](#m8-20) | 段 2 の断片化・包含・錨の不整合（WPT 452 件） | 未着手 |
 | 37 | [M9-5](#m9-5) | Chrome 比 1.15 倍を超える残りの場面を内訳から削る（§4.6 の GA の条件） | 未着手 |
 | 38 | [M6a・f・j・g・h](#ga) | 公開工程の残り（alpha → [M6f-8](PUBLIC_API_DESIGN.md#m6f-8)・beta、Wayland・WPT・安全検証・GA）。前倒しした段は繰り返さない | 一部完了 |
-| 独立 | [M6f-7H](#mod-progress) | 公開契約を補強し、明示モジュール・外部利用例・MOD 単独・jarJar・実機・共通回帰を同じ候補で判定する | 7H-1 済み（2026-12-21）。次は 7H-2 |
+| 独立 | [M6f-7H](#mod-progress) | 公開契約を補強し、明示モジュール・外部利用例・MOD 単独・jarJar・実機・共通回帰を同じ候補で判定する | 7H-1・7H-2 済み（2026-12-21）。次は 7H-3 |
 | 独立 | [M6a-5](#m6a-5) | 7H 合格後に履歴付きで切り出し、jarJar の正式移行と両側の独立 CI を確認する | 分割保留。alpha の前提 |
 
 <a id="mod-progress"></a>
@@ -281,8 +282,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 段 | 成果と判定 | 状態 |
 | --- | --- | --- |
 | [7H-1 終了と解放](PUBLIC_API_DESIGN.md#m6f-7h-1) | 親子の終了、文書通知、音声・出力の解放、窓の初期化失敗を両実行方式で検証する | 完了（2026-12-21。追加 9 件は修正前に失敗） |
-| [7H-2 動画](PUBLIC_API_DESIGN.md#m6f-7h-2) | 同じ URL の要素が独立して動き、文書交換で旧再生が終了する | 未着手・次に実施 |
-| [7H-3 公開契約](PUBLIC_API_DESIGN.md#m6f-7h-3) | 実装者、record の宣言順、値の制約、優先度、安定度を署名と照合する | 未着手 |
+| [7H-2 動画](PUBLIC_API_DESIGN.md#m6f-7h-2) | 同じ URL の要素が独立して動き、文書交換で旧再生が終了する | 完了（2026-12-21。追加 7 件のうち 5 件は修正前に失敗） |
+| [7H-3 公開契約](PUBLIC_API_DESIGN.md#m6f-7h-3) | 実装者、record の宣言順、値の制約、優先度、安定度を署名と照合する | 未着手・次に実施 |
 | [7H-4 JPMS](PUBLIC_API_DESIGN.md#m6f-7h-4) | 5 成果物を明示モジュール化し、内部用 2 型・サービス登録・GL 試験の移設を検査する | 未着手 |
 | [7H-5 MOD 単独](PUBLIC_API_DESIGN.md#m6f-7h-5) | エンジンのソースと出力を参照せず、jarJar で組んだ MOD を NeoForge で起動・描画する | 未着手 |
 | [7H-6 候補固定](PUBLIC_API_DESIGN.md#m6f-7h-6) | 5 成果物を固有版で固定し、Java 21・25 の両経路、7L・7W・3C と外部資源を検証する | 未発行・未実行 |
@@ -693,7 +694,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 | 記録する単位 | 必要な証跡 | 今回の結果 |
 | --- | --- | --- |
-| 7H-1〜4 | 修正前後の契約試験、署名レビュー、5 モジュールの境界とサービス、GL 試験の移設前後 | 7H-1 のみ（2026-12-21、Windows・Temurin 21・CPU 描画、ソースの回帰試験）: 追加 9 件を `ead50693` に当てて 9 件とも失敗、修正後は対象 4 クラス 39 件が合格（並行試験は 4 回連続で合格）。候補の上での再実行は 7H-6。7H-2〜4 は未実行 |
+| 7H-1〜4 | 修正前後の契約試験、署名レビュー、5 モジュールの境界とサービス、GL 試験の移設前後 | 7H-1（2026-12-21、Windows・Temurin 21・CPU 描画、ソースの回帰試験）: 追加 9 件を `ead50693` に当てて 9 件とも失敗、修正後は対象 4 クラス 39 件が合格（並行試験は 4 回連続で合格）。7H-2（同じ条件）: 公開 API だけの `VideoElementPlaybackTest` 7 件を `bd299111` に当てて 5 件が失敗（`src` の変更と外して戻す 2 件は修正前も合格）、修正後は `:core:test` 全件・`costGate`・`memoryAndLatencyGate` が合格。候補の上での再実行は 7H-6。7H-3〜4 は未実行 |
 | 7H-5 | 単独環境と jarJar 試作の起動・描画、確認用画面 | 未実行 |
 | 7H-6 エンジン候補 | 版・コミット・公開先・5 座標、JAR・POM・Gradle Module Metadata の SHA-256、解決結果 | 未発行 |
 | 7H-6 外部利用例 | Java 21・25 × クラスパス・モジュールパス、実窓と窓なし、装置発見・資源・入力・終了、fastutil と容量、3C 全件、配布物検査 | 未実行 |

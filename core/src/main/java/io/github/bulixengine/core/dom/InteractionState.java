@@ -107,10 +107,6 @@ public class InteractionState implements StyledDocumentState {
     public final ChangeLedger ledger = new ChangeLedger(); // 変更台帳（K5b L0。各段が読む唯一の変更の入口へ置き換えていく。設計書 §3.6）
     @Override public ChangeLedger changeLedger() { return ledger; }
 
-    private final io.github.bulixengine.core.media.MediaControls media = new io.github.bulixengine.core.media.MediaControls();
-    /** 再生の操作の表（M6i ⑤）。ホストはビューの {@code media()} から読む。 */
-    @Override public io.github.bulixengine.core.media.MediaControls media() { return media; }
-
     /** {@code <canvas>} の文字の書体の出所（ビューの書体。M6f-7G-2）。結ばれていなければシステムの書体。 */
     private volatile java.util.function.Supplier<io.github.bulixengine.core.text.model.FontResolver> canvasFonts;
 

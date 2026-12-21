@@ -28,8 +28,11 @@ class SceneMediaTest {
         try (EngineView v = new EngineView("scene-media")) {
             v.loadLocalHtml(HTML, 200, 200);
             List<SceneVideo> videos = v.videos();
-            assertEquals(Set.of(new SceneVideo("https://example.com/a.mp4", true, true), new SceneVideo("https://example.com/b.mp4", false, false)),
-                    Set.copyOf(videos), "動画だけを、指定と属性つきで");
+            assertEquals(Set.of("https://example.com/a.mp4 loop=true muted=true", "https://example.com/b.mp4 loop=false muted=false"),
+                    videos.stream().map(x -> x.src() + " loop=" + x.loop() + " muted=" + x.muted()).collect(Collectors.toSet()),
+                    "動画だけを、指定と属性つきで");
+            assertTrue(videos.stream().allMatch(x -> x.playback() != null && x.key() == x.playback() && x.playback().src().equals(x.src())),
+                    "要素の動画は要素の再生の状態を鍵に持つ（M6f-7H-2）");
             Set<String> fromList = TestItems.of(v).stream().filter(i -> i.type() == ElementType.VIDEO).map(TestItem::text)
                     .collect(Collectors.toSet());
             assertEquals(fromList, videos.stream().map(SceneVideo::src).collect(Collectors.toSet()), "列の動画の項目と同じ");
