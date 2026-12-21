@@ -228,7 +228,7 @@ try (var engine = BulixEngine.builder().build();
 | jarJar | 3 成果物を `jarJar` で内包する（範囲 `[bulix_version, 次の長版)`、推移しないのでゲームが持つ LWJGL・Gson・SLF4J は入らない）。`ModJarPackagingTest`（`ModJarInspector`）が完成した JAR を検査する: 内包の一覧と実物の過不足・版・範囲、入力 JAR とのバイト一致（SHA-256）、各 JAR の明示のモジュール名と `provides`・`META-INF/services` の一致、根にエンジン・記述子・エンジンのサービス登録・LWJGL・Gson・SLF4J・JNA・開発用の見本が無いこと、MOD の LICENSE と NOTICE。実物に欠陥を 1 つずつ入れた写し（12 通り）がそれぞれ落ちることも試す |
 | 起動 | 開発の起動（`runClient`・`runServer`・`runGameTestServer`）は 3 JAR を run ごとの `additionalRuntimeClasspath`（推移なし）で起動の層に載せる。配布 JAR は `runPackagedGameTestServer`・`runPackagedClient`（`loadedMods` を空にし、JAR を `build/packagedRun/*/mods/` に置く）で読む。GameTest の `PackagingProbe` が、エンジンが MOD と別の名前付きモジュールに載ること・試験用サイトの有無が devTest のクラスの有無と一致すること（配布 JAR に入らない）を見て、読み込み元をログに残す |
 | 外での検査 | `scripts/mod-standalone.sh` がエンジンの 3 成果物を空の置き場所へ写し、`mod/` をチェックアウトの外へ写して、MOD 自身の wrapper で `build`（試験込み）・`runGameTestServer`・`runPackagedGameTestServer` を回す。GitHub の `build`・`full-tests` と `scripts/ci-linux.sh` は `:mod:*` の代わりにこれを使う |
-| 残したこと | コンテナとゴーストアイテムを操作する見本（レシピビューアの連携を含む）と IME の手動手順は作っていない。[7H-7](#m6f-7h-7) の前に用意する。正式な切り出しと MOD 側の独立 CI は [M6a-5](ENGINE_REARCHITECTURE_PLAN.md#m6a-5) |
+| 残したこと | コンテナとゴーストアイテムの見本（レシピビューアの連携を含む）と IME の手順は [7H-7](#m6f-7h-7) で作った。正式な切り出しと MOD 側の独立 CI は [M6a-5](ENGINE_REARCHITECTURE_PLAN.md#m6a-5) |
 
 <a id="m6f-7h-6"></a>
 
@@ -284,6 +284,21 @@ try (var engine = BulixEngine.builder().build();
 | 7G-4 寿命 | 再オープンで束縛・サーバーの木・入力が一度だけ結び直され、外部画像・動画と資源パックの再読込が反映される。 |
 
 **完了条件**　MOD 単独の全件試験、開発用サンプル、サーバーと実機の結果を分けて記録する。必須操作の未実行を残さず、候補の版・同梱内容が一致する。フォーカスがない場合の内側のスクロール領域に対する PageDown の制限は[7C の記録](archive/13_public_api_through_7g4.md#m6f-7c)と照合する。
+
+**実装（2026-12-21・一部実施）**　見本と手順を先に作り、ゲームの中（撮影は PrintWindow、入力は窓への `PostMessage` だけ）で 7C・7D・7F・7G-1 を回して欠陥を 5 件見つけた（下表）。全て修正前に落ちる試験を先に書いてから直した。エンジンの 2 件で候補を `2.0.0-rc.2`（`c3f18425`）、`2.0.0-rc.3`（`4ef36192`）と発行し直し、rc.3 で MOD の単独ビルド・全件・GameTest を通した。結果は[候補の記録](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)。人の手でしか確かめられない操作が残るので 7H-7 は未完了。
+
+| 決めたこと | 実装と試験・影響 |
+| --- | --- |
+| 候補での MOD の検査 | `EFL_BULIX_CANDIDATE=<版> bash scripts/mod-standalone.sh` が候補の `manifest.tsv` と 3 成果物の JAR・POM・GMM の SHA-256 を照合し、版の置き場所ごと（jarJar の版の範囲の解決に要る `maven-metadata.xml` を含む）写して `-Pbulix_version=<版>` で組む。MOD の JAR と `META-INF/jarjar/` の 3 JAR の大きさと SHA-256 を `mod-candidate.tsv` に残す |
+| コンテナの見本 | 開発の起動だけの `/efdev container`（`devtest/container`。9 マスの箱・選別の 3 マスのゴースト・`data-item` の品物・IME の欄）。サーバーは箱の中身の変化をログに出し、閉じると中身を持ち主へ返す。手順は `mod/docs/TEST_SPEC_CONTAINER_IME.md` |
+| レシピビューア | JEI の連携（ゴーストの的・除外領域・ポインターの下の品物）は `devtest/jei` に置き、`-PefJei` の開発の起動だけで JEI を載せる。配布の MOD は JEI に依存しない（API も devTest の `compileOnly`）。配布の MOD に連携を入れるかは未決 |
+| コンテナ画面の座標 | `AbstractEnderContainerScreen` の `leftPos`・`topPos`・`imageWidth`・`imageHeight` を頁の原点と CSS px に合わせ、頁を同じ倍率で描く（品物の枠が頁の枠からずれ、押下とゴーストの的もずれていた）。大きさの決まった画面は頁の全体をレシピビューアの除外領域にする。`SampleContainerScreenTest` の 2 件 |
+| 押下の振り分け | 押した点に品物の枠があれば押下・ドラッグ・離しをバニラの枠へ渡し、頁へは渡さない（全面を塗る頁が押下を全て使い、品物を動かせなかった）。`#aPressOnASlotGoesToTheSlotAndNotToThePage` |
+| 画面に重ねる面 | GUI・コンテナ・HUD は `SurfaceRenderer#drawView` でビューのフレームの大きさ（CSS px）のまま描く（世界の面と同じ 32px の塊への切り上げで、320×200 の頁が 320×224 に伸びていた）。`PaintRequest` の大きさは px。`ScreenSpaceSurfaceTest` |
+| ポインターの的（エンジン） | `EngineView#findInteractiveNode` が文字の節を持つ要素へ上る（文字の上の `pointerdown`〜`click`・`wheel` の `target` が `Text` だった。ドラッグだけは上っていた）。`PointerTargetContractTest`。rc.2 |
+| 遠くの GIF（エンジン） | 取得をホストに任せた面では遠くの GIF が復号の口へ動画として渡るので、公式の OS のデコーダが先頭で GIF を見分けて純 Java の `GifFeed` で流す（MOD では「再生できない」の画だった。`VideoDecoder` の Javadoc の矛盾も直した）。macOS は口が「再生できない」と答えるので残る。`OsVideoSourceGifTest`。rc.3 |
+| 窓へ送る入力の限り | `PostMessage` では Shift の状態とホイールが画面に届かない（素のインベントリとクリエイティブの一覧も同じ）。Shift＋クリックとホイールは人の手で確かめ、画面のホイールの経路は `PageWheelScrollTest` で見る |
+| 残したこと | 人の手の操作: IME の実変換、音（位置・2D・画面外から戻った時の音ずれ）、YouTube（yt-dlp の同意）、Shift＋クリック、ホイール、ツールチップ、`onWebDrop`、7E（サーバーの画面の再同期・テンプレート・データパックの頁）、7G-2 Canvas、同じ URL の 2 画面、7G-4（再オープン・資源パックの読み直し）。macOS の GIF。手順は `mod/docs/TEST_SPEC_*.md` |
 
 <a id="m6f-7h-8"></a>
 
