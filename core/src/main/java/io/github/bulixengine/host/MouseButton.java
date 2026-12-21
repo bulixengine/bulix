@@ -7,7 +7,7 @@ import org.jetbrains.annotations.ApiStatus;
  * （{@code click}）、補助（中）が {@code 1}、副（右）が {@code 2}（{@code contextmenu}）。右と中は押した要素の上で離すと
  * {@code auxclick} として届く。窓の API の番号への変換はアダプターが行う。
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public enum MouseButton {
     LEFT, MIDDLE, RIGHT;
 

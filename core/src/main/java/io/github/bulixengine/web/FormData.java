@@ -15,13 +15,13 @@ import java.util.List;
  *
  * <p>Conforms to WHATWG XMLHttpRequest §4 Interface FormData.</p>
  */
-@ApiStatus.AvailableSince("1.0")
-public class FormData implements Iterable<FormData.Entry> {
+@ApiStatus.AvailableSince("2.0")
+public final class FormData implements Iterable<FormData.Entry> {
 
     /**
      * An entry within a {@link FormData} collection.
      */
-    @ApiStatus.AvailableSince("1.1")
+    @ApiStatus.AvailableSince("2.0")
     public record Entry(String name, String value, String filename) {
 
         public Entry(String name, String value) {

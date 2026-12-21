@@ -139,7 +139,7 @@ final class TypedApiGen {
         s.append("import org.jetbrains.annotations.ApiStatus;\n\n");
         s.append("/**\n * キーワードだけを値に取るプロパティの値（エンジンのキーワードの列挙と、宣言の表のキーワードから作る）。\n");
         s.append(" * {@code import static ...style.Keyword.*} して {@code Display.FLEX} のように使う。\n */\n");
-        s.append("@ApiStatus.AvailableSince(\"1.0\")\npublic final class Keyword {\n\n    private Keyword() {}\n");
+        s.append("@ApiStatus.AvailableSince(\"2.0\")\npublic final class Keyword {\n\n    private Keyword() {}\n");
         for (var e : enums.entrySet()) {
             s.append("\n    public enum ").append(e.getKey()).append(" implements CssValue {\n");
             StringBuilder line = new StringBuilder("        ");

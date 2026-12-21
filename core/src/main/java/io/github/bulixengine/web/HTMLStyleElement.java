@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** {@code <style>}（HTML §4.2.6 HTMLStyleElement と CSSOM §6.1.3 の LinkStyle）。中身・属性の変化は次のフレームで当たる。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface HTMLStyleElement extends HTMLElement {
 
     /** 当てる媒体の条件（{@code media} 属性を映す。空はいつも当てる）。 */

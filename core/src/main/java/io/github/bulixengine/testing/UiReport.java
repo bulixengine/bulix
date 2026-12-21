@@ -26,6 +26,7 @@ import org.jetbrains.annotations.ApiStatus;
  * d.assertNone(); // 違えば、報告を開いて時間の上で読む
  * }</pre>
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
 public final class UiReport {
     private UiReport() {}

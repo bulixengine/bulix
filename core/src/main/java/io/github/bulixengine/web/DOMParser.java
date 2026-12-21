@@ -11,6 +11,7 @@ import org.jetbrains.annotations.ApiStatus;
  * 拡張、{@code BulixEngine#newDOMParser} はエンジンの既定の拡張を使う（M6f-7E）。</p>
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface DOMParser {
 
     /**

@@ -10,7 +10,7 @@ import java.util.List;
  * <p>Conforms to WHATWG DOM Standard §4.3 Callback.</p>
  */
 @FunctionalInterface
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public interface MutationCallback {
 
     /**

@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>論理の側のスレッド（DOM を触る仕事）だけで使う。</p>
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface HTMLCanvasElement extends HTMLElement {
 
     /** 画素の幅（{@code width}。属性が無い・読めなければ 300）。 */

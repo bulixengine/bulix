@@ -25,6 +25,7 @@ import java.util.stream.IntStream;
  *
  * <p>比較は面ごとに独立なので、入力の時刻ごとに並列に流す（結果は時刻の順）。</p>
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
 public final class UiSweep {
 

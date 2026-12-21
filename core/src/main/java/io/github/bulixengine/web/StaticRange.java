@@ -7,5 +7,6 @@ import org.jetbrains.annotations.ApiStatus;
  * {@link InputEvent#getTargetRanges()} が {@code beforeinput} の対象の範囲として返す。
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface StaticRange extends AbstractRange {
 }

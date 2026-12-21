@@ -10,7 +10,7 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**公開 API は [M6f-7H-3](PUBLIC_API_DESIGN.md#m6f-7h-3) に進む。** [7H-1](PUBLIC_API_DESIGN.md#m6f-7h-1) で終了・通知・解放・窓の初期化の失敗を、[7H-2](PUBLIC_API_DESIGN.md#m6f-7h-2) で同じ URL の動画が再生を分け合う不具合を回帰試験にして直した。次は公開の署名・値・実装者の契約を照合する。配布形態での MOD 起動を先に試し、同じ候補で[全 8 段](#mod-progress)を通すまでリポジトリの分割は保留する。
+**公開 API は [M6f-7H-4](PUBLIC_API_DESIGN.md#m6f-7h-4) に進む。** [7H-1](PUBLIC_API_DESIGN.md#m6f-7h-1)〜[7H-2](PUBLIC_API_DESIGN.md#m6f-7h-2) で終了と動画の不具合を、[7H-3](PUBLIC_API_DESIGN.md#m6f-7h-3) で実装者の分類・record の宣言順・値の制約・`priority()` の向き・版と安定度の注釈を直した。次は 5 成果物を明示的な JPMS のモジュールにし、GL の試験を移す。配布形態での MOD 起動を先に試し、同じ候補で[全 8 段](#mod-progress)を通すまでリポジトリの分割は保留する。
 
 **WPT の本流は [M8-16](#m8-16) を継続する。** 文字の途中の float、空白、マーカー、行の高さなどが残る。公開 API の作業と並行してよい。
 
@@ -22,7 +22,7 @@
 | WPT | 段 1 は **12,316 / 21,018**、段 2 は **1,075 / 3,414**。構文・算出値は 6,537 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
 | 性能 | §1.6 で実測した P0 は解消。hover、行の前処理、GL の走査などは [M9-5](#m9-5) で扱う。開発機の Chrome 比（[M6g-1](#m6g-1)。71 場面）は 1.15 倍以下 34・超える 32 で、超える場面は [M9-5](#m9-5)。低性能 PC（§4.6）は 1.15 倍以下 59・超える 6 で、60 Hz を割るのは table-2000 の文字・子の挿入（[M8-22](#m8-22) で表の帯を使い回した。実機の取り直しは未実施） |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`、JPMS の名前 `io.github.bulixengine.{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4 で済んだ（2026-12-19。MOD は名前とパッケージ `com.nishiyu.enderframelib` のまま）。別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
-| 公開 API | 公式 4 モジュールの本番、MOD の本番・テスト・開発用コードの内部参照は 0。7H-1（終了と解放）・7H-2（動画の要素ごとの再生）は完了、次は 7H-3。候補検証は未着手。[進捗](#mod-progress) → [分割](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8) |
+| 公開 API | 公式 4 モジュールの本番、MOD の本番・テスト・開発用コードの内部参照は 0。7H-1（終了と解放）・7H-2（動画の要素ごとの再生）・7H-3（署名・値・実装者の契約。実装する口 42・エンジン専用 100）は完了、次は 7H-4。候補検証は未着手。[進捗](#mod-progress) → [分割](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8) |
 | 配布時の依存 | Java 25 の Windows・Wayland 単体は LWJGL・JNA・同梱ネイティブへの依存 0 を保つ。Java 21 の GLFW は `:core-lwjgl` に隔離する。MOD ではゲーム提供の LWJGL 等を二重に同梱しない |
 
 作業順と進捗は [§3.1](#roadmap)、検証値は [§4](#gates)。実装済みの段の資料は [§6](#references) から参照できる。
@@ -268,7 +268,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 36 | [M8-20](#m8-20) | 段 2 の断片化・包含・錨の不整合（WPT 452 件） | 未着手 |
 | 37 | [M9-5](#m9-5) | Chrome 比 1.15 倍を超える残りの場面を内訳から削る（§4.6 の GA の条件） | 未着手 |
 | 38 | [M6a・f・j・g・h](#ga) | 公開工程の残り（alpha → [M6f-8](PUBLIC_API_DESIGN.md#m6f-8)・beta、Wayland・WPT・安全検証・GA）。前倒しした段は繰り返さない | 一部完了 |
-| 独立 | [M6f-7H](#mod-progress) | 公開契約を補強し、明示モジュール・外部利用例・MOD 単独・jarJar・実機・共通回帰を同じ候補で判定する | 7H-1・7H-2 済み（2026-12-21）。次は 7H-3 |
+| 独立 | [M6f-7H](#mod-progress) | 公開契約を補強し、明示モジュール・外部利用例・MOD 単独・jarJar・実機・共通回帰を同じ候補で判定する | 7H-1〜3 済み（2026-12-21）。次は 7H-4 |
 | 独立 | [M6a-5](#m6a-5) | 7H 合格後に履歴付きで切り出し、jarJar の正式移行と両側の独立 CI を確認する | 分割保留。alpha の前提 |
 
 <a id="mod-progress"></a>
@@ -283,8 +283,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | --- | --- | --- |
 | [7H-1 終了と解放](PUBLIC_API_DESIGN.md#m6f-7h-1) | 親子の終了、文書通知、音声・出力の解放、窓の初期化失敗を両実行方式で検証する | 完了（2026-12-21。追加 9 件は修正前に失敗） |
 | [7H-2 動画](PUBLIC_API_DESIGN.md#m6f-7h-2) | 同じ URL の要素が独立して動き、文書交換で旧再生が終了する | 完了（2026-12-21。追加 7 件のうち 5 件は修正前に失敗） |
-| [7H-3 公開契約](PUBLIC_API_DESIGN.md#m6f-7h-3) | 実装者、record の宣言順、値の制約、優先度、安定度を署名と照合する | 未着手・次に実施 |
-| [7H-4 JPMS](PUBLIC_API_DESIGN.md#m6f-7h-4) | 5 成果物を明示モジュール化し、内部用 2 型・サービス登録・GL 試験の移設を検査する | 未着手 |
+| [7H-3 公開契約](PUBLIC_API_DESIGN.md#m6f-7h-3) | 実装者、record の宣言順、値の制約、優先度、安定度を署名と照合する | 完了（2026-12-21。修正前に 4 件が失敗。`HostTextRun`・`HostDrawSlot` は組み立てと読み取りだけの値クラスにした） |
+| [7H-4 JPMS](PUBLIC_API_DESIGN.md#m6f-7h-4) | 5 成果物を明示モジュール化し、内部用 2 型・サービス登録・GL 試験の移設を検査する | 未着手・次に実施 |
 | [7H-5 MOD 単独](PUBLIC_API_DESIGN.md#m6f-7h-5) | エンジンのソースと出力を参照せず、jarJar で組んだ MOD を NeoForge で起動・描画する | 未着手 |
 | [7H-6 候補固定](PUBLIC_API_DESIGN.md#m6f-7h-6) | 5 成果物を固有版で固定し、Java 21・25 の両経路、7L・7W・3C と外部資源を検証する | 未発行・未実行 |
 | [7H-7 MOD 実機](PUBLIC_API_DESIGN.md#m6f-7h-7) | 候補で MOD を単独ビルドし、全件・開発用サンプル・GameTest・7C〜7G の操作を経路別に記録する | 未実行 |
@@ -694,7 +694,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 | 記録する単位 | 必要な証跡 | 今回の結果 |
 | --- | --- | --- |
-| 7H-1〜4 | 修正前後の契約試験、署名レビュー、5 モジュールの境界とサービス、GL 試験の移設前後 | 7H-1（2026-12-21、Windows・Temurin 21・CPU 描画、ソースの回帰試験）: 追加 9 件を `ead50693` に当てて 9 件とも失敗、修正後は対象 4 クラス 39 件が合格（並行試験は 4 回連続で合格）。7H-2（同じ条件）: 公開 API だけの `VideoElementPlaybackTest` 7 件を `bd299111` に当てて 5 件が失敗（`src` の変更と外して戻す 2 件は修正前も合格）、修正後は `:core:test` 全件・`costGate`・`memoryAndLatencyGate` が合格。候補の上での再実行は 7H-6。7H-3〜4 は未実行 |
+| 7H-1〜4 | 修正前後の契約試験、署名レビュー、5 モジュールの境界とサービス、GL 試験の移設前後 | 7H-1（2026-12-21、Windows・Temurin 21・CPU 描画、ソースの回帰試験）: 追加 9 件を `ead50693` に当てて 9 件とも失敗、修正後は対象 4 クラス 39 件が合格（並行試験は 4 回連続で合格）。7H-2（同じ条件）: 公開 API だけの `VideoElementPlaybackTest` 7 件を `bd299111` に当てて 5 件が失敗（`src` の変更と外して戻す 2 件は修正前も合格）、修正後は `:core:test` 全件・`costGate`・`memoryAndLatencyGate` が合格。7H-3（同じ条件）: 先に書いた試験を修正前のコードに当てて 4 件が失敗（`SurfaceImage` の溢れ・GPU の優先度の向き・窓の系の同順・署名の表）、修正後は `:core:test` 5,098 件（スキップ 6）・`:core-lwjgl`・`:core-vulkan`・`:core-desktop`・`:mod:test` 424 件・`costGate`・`memoryAndLatencyGate` が合格。署名の表の差分は人が確認した（[記録](PUBLIC_API_DESIGN.md#m6f-7h-3)）。候補の上での再実行は 7H-6。7H-4 は未実行 |
 | 7H-5 | 単独環境と jarJar 試作の起動・描画、確認用画面 | 未実行 |
 | 7H-6 エンジン候補 | 版・コミット・公開先・5 座標、JAR・POM・Gradle Module Metadata の SHA-256、解決結果 | 未発行 |
 | 7H-6 外部利用例 | Java 21・25 × クラスパス・モジュールパス、実窓と窓なし、装置発見・資源・入力・終了、fastutil と容量、3C 全件、配布物検査 | 未実行 |

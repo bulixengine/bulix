@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** 属性に結ぶ振る舞いの口（{@link ExtensionContext#behaviors}）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface AttributeBehaviors {
 
     /**

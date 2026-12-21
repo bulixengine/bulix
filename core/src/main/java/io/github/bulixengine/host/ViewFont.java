@@ -8,8 +8,11 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 面に持ち込む書体 1 つ（TTF / OTF）。{@code font-family} にこの名前を書くと、同名の OS の書体より先に使われる。
  * {@code data} か {@code file} のどちらか 1 つを持つ。
+ *
+ * <p><b>配列と比べ方</b>: {@code data} は写さずに持ち、{@link #equals} は配列の中身でなく参照の同一性で比べる。ビューを作った後に
+ * 配列を書き換えない（エンジンは作るときに読む）。</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public record ViewFont(String family, byte @Nullable [] data, @Nullable Path file, int weight, boolean italic) {
 
     public ViewFont {

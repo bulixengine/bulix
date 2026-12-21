@@ -8,8 +8,8 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Conforms to WHATWG DOM Standard §2.7 Dictionary AddEventListenerOptions.</p>
  */
-@ApiStatus.AvailableSince("1.0")
-public class AddEventListenerOptions extends EventListenerOptions {
+@ApiStatus.AvailableSince("2.0")
+public final class AddEventListenerOptions extends EventListenerOptions {
 
     private final boolean passive;
     private final boolean once;

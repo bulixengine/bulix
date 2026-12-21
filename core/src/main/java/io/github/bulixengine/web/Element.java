@@ -14,7 +14,8 @@ import java.util.Map;
  * 含む mixin で、このエンジンの要素は全て {@link HTMLElement} なので、照会の結果を絞らずに使えるよう Element に置く（対応表の「Java の表記差」）。
  * {@code offset*} は {@link HTMLElement}、フォームと再生の操作は種類ごとの型（{@link HTMLInputElement}・{@link HTMLMediaElement} ほか）。</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface Element extends Node, ParentNode, ChildNode, NonDocumentTypeChildNode {
 
     /**

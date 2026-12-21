@@ -13,8 +13,8 @@ import java.util.List;
  * {@code attributeOldValue}・{@code attributeFilter}（{@code characterDataOldValue}）の有無から true を補う（DOM §4.3.1 の手順 1・2）。
  * この型では一度も設定していない欄を「省いた」と扱い、{@link #isAttributes()}・{@link #isCharacterData()} は補った後の値を返す。</p>
  */
-@ApiStatus.AvailableSince("1.0")
-public class MutationObserverInit {
+@ApiStatus.AvailableSince("2.0")
+public final class MutationObserverInit {
 
     private boolean childList;
     private @Nullable Boolean attributes;

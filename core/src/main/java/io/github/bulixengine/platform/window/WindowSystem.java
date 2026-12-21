@@ -20,7 +20,10 @@ public interface WindowSystem extends AutoCloseable {
     /** この OS・この JVM で窓を開けるか（使えない実装は飛ばす。ネイティブを引かずに答える）。 */
     boolean available();
 
-    /** 同じ OS で使える実装が複数あるときの順（大きい方を選ぶ。OS の素の窓は LWJGL の窓より上）。 */
+    /**
+     * 同じ OS で使える実装が複数あるときの順: 大きいほど先（{@link io.github.bulixengine.platform.gpu.GpuBackendProvider#priority} と同じ向き。
+     * 同じ値なら {@link #name} の名前順）。公式の実装は Win32 が 10、GLFW が 0、Wayland が -10。
+     */
     default int priority() {
         return 0;
     }
@@ -52,7 +55,8 @@ public interface WindowSystem extends AutoCloseable {
     }
 
     /**
-     * {@code preferred}（名前。{@code null} なら問わない）が使えればそれを、でなければ使える実装のうち {@link #priority()} の大きいものを選ぶ。
+     * {@code preferred}（名前。{@code null} なら問わない）が使えればそれを、でなければ使える実装のうち {@link #priority()} の大きいもの
+     * （同じなら名前順で先のもの。見つかった順に依らない）を選ぶ。
      * 名前を求めて使えなければ、それを言って投げる。
      */
     static WindowSystem choose(Iterable<WindowSystem> systems, String preferred) {
@@ -63,7 +67,8 @@ public interface WindowSystem extends AutoCloseable {
             if (!s.available()) continue;
             if (preferred != null) {
                 if (s.name().equalsIgnoreCase(preferred)) return s;
-            } else if (best == null || s.priority() > best.priority()) {
+            } else if (best == null || s.priority() > best.priority()
+                    || s.priority() == best.priority() && s.name().compareTo(best.name()) < 0) {
                 best = s;
             }
         }

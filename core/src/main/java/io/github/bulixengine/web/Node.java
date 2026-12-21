@@ -8,7 +8,8 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Conforms to WHATWG DOM Standard §4.4 Node.</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface Node extends EventTarget {
 
     // Node type constants

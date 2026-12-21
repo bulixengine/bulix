@@ -10,6 +10,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param endMs   最後の標本の時刻（ms）
  * @param frameMs 標本の間のフレームの間隔（ms。既定 16 = 60 Hz）
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
 public record Sampling(int stepMs, int endMs, int frameMs) {
 

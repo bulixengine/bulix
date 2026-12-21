@@ -91,13 +91,14 @@ public final class ExtensionRenderers {
             long b = bumps.getOrDefault(element, 0L);
             if (st.attributes == null || st.bumps != b || !st.attributes.equals(attributes) || !st.id.equals(id)) {
                 st.id = id;
-                st.attributes = attributes;
+                st.attributes = Map.copyOf(attributes); // 版が変わるときだけ写す（枠は同じ写しを毎フレーム分け合う。M6f-7H-3）
                 st.bumps = b;
                 st.version = versions.incrementAndGet();
             }
             HostDrawing d;
             try {
-                d = renderer.draw(new HostDrawSlot(element, id, cssWidth, cssHeight, pixelWidth, pixelHeight, st.version, attributes));
+                d = renderer.draw(HostDrawSlot.builder(element).id(id).contentSize(cssWidth, cssHeight).pixelSize(pixelWidth, pixelHeight)
+                        .version(st.version).attributes(st.attributes).build());
             } catch (RuntimeException e) {
                 if (!reported) { // 毎フレーム呼ぶので、知らせるのは描き手ごとに最初の 1 度だけ
                     reported = true;

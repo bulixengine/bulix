@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
  * が含む。Web IDL の mixin は型ではないが、Java では同じ口を共有する上位のインターフェースにする（対応表の「Java の表記差」）。
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ParentNode {
 
     /** 子の要素（{@code children}。生きた集まり）。 */

@@ -7,6 +7,7 @@ import org.jetbrains.annotations.ApiStatus;
  * CSS）として登録する。{@link #expand}・{@link #image}・置換要素の採寸と描画（{@link #intrinsicSize}・{@link #renderer}）はどれか 1 つ。
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ElementSpec {
 
     /**

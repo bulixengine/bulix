@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** スタイル規則（CSSOM §6.4.3 CSSStyleRule）。宣言は読み取り専用（書き換えは規則を入れ直す）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface CSSStyleRule extends CSSRule {
 
     /** セレクタの直列化（{@code selectorText}）。 */

@@ -9,7 +9,8 @@ import org.jetbrains.annotations.ApiStatus;
  * それ以外の節では子の位置。生きた範囲（live range）で、範囲を持つ文書の節の挿入・削除・文字の変更に追従する。
  * {@link Document#createRange()} で作る。
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface Range extends AbstractRange {
 
     short START_TO_START = 0;

@@ -9,6 +9,7 @@ import org.jetbrains.annotations.ApiStatus;
  * エンジンへ渡り、文字列で書いた CSS と同じパーサーを通る。</p>
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface CssValue {
 
     /** CSS の値として直列化したもの（文字列で書くときと同じ書き方。例 {@code 12px}・{@code #38bdf8}・{@code var(--accent)}）。 */

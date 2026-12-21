@@ -6,7 +6,7 @@ import org.jetbrains.annotations.ApiStatus;
  * ビューの外の入力（ホストが描くテクスチャ・ホストが決める固有の大きさ）が変わったことの知らせ（{@link View#invalidate}）。どのスレッドから
  * でもよく、入れた順に論理の側で動く。他のビュー・前の文書の世代・文書から外した要素のハンドルは何もしない。
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
 public interface Invalidation {
 

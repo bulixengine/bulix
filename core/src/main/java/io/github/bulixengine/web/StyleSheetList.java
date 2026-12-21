@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
  * {@code <link>} がすぐ並びに出る。文書ごとに同じ一覧を返す。
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface StyleSheetList extends Iterable<CSSStyleSheet> {
 
     int getLength();

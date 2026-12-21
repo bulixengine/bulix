@@ -4,7 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** {@link Window#newFile} の設定（File API §4 {@code dictionary FilePropertyBag}。M6f-3F）。 */
 @ApiStatus.AvailableSince("2.0")
-public class FilePropertyBag extends BlobPropertyBag {
+public final class FilePropertyBag extends BlobPropertyBag {
 
     private long lastModified;
 

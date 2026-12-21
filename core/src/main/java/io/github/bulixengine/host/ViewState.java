@@ -11,7 +11,8 @@ import org.jetbrains.annotations.ApiStatus;
  * 面のリアクティブな状態。文書の {@code {{key}}} / {@code data-if} / {@code data-for} / {@code data-bind} などが読む値で、
  * 変えると次の {@link View#frame} までに DOM へ反映される。値は文字列として保持する。
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ViewState {
 
     /** 値を設定する（変わったときだけ反映・通知される）。{@code null} は空文字。 */

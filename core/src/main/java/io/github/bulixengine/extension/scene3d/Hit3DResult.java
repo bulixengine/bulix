@@ -7,6 +7,6 @@ import org.jetbrains.annotations.ApiStatus;
  * {@code distance} はレイの始点から当たりまでの長さ（ワールド単位）、{@code (x, y, z)} は当たった点（ワールド座標）、
  * {@code (baryU, baryV)} は当たった三角形の重心座標（頂点 1・頂点 2 の重み）。
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public record Hit3DResult(int nodeId, int entityTag, double distance, double x, double y, double z, double baryU, double baryV) {
 }

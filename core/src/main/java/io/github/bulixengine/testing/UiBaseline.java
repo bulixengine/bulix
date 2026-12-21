@@ -30,6 +30,7 @@ import org.jetbrains.annotations.ApiStatus;
  * <p>ファイルは行ごとにタブ区切り。計算済みスタイルは、最初の標本と新しい要素では親との差、続く標本では前の標本との差だけを書く。
  * スタイルシートの規則は、最初の標本と、前の標本から変わった標本でだけ全部を書く（{@code rules} の行の後に規則ごとの {@code rule} の行）。</p>
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
 public final class UiBaseline {
 

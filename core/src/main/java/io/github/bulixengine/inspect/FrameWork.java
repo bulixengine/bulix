@@ -9,5 +9,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param restyledNodes スタイルを解き直した節の数
  * @param laidOutBoxes  置き直した箱の数
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
 public record FrameWork(long frame, long restyledNodes, long laidOutBoxes) {}

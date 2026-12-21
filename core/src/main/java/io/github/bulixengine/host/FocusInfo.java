@@ -11,7 +11,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param textEntry    キャレットを置いて文字を入れる欄か（ホストは IME を有効にし、{@link ViewInput#edit} で状態を読む）
  * @param hints        IME・仮想キーボードへの助言（{@code inputmode} ほか。M6f-3D）
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public record FocusInfo(ElementHandle element, boolean focusVisible, boolean textEntry, TextInputHints hints) {
     public FocusInfo {
         Objects.requireNonNull(element, "element");

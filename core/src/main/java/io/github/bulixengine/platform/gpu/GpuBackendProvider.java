@@ -18,7 +18,10 @@ public interface GpuBackendProvider {
     /** この実装の API（{@link GpuApi#GL} か {@link GpuApi#VULKAN}。{@link GpuApi#AUTO} は返さない）。 */
     GpuApi api();
 
-    /** 小さいほど先に試す（{@link GpuApi#AUTO} の順）。 */
+    /**
+     * {@link GpuApi#AUTO} で試す順: 大きいほど先（{@link io.github.bulixengine.platform.window.WindowSystem#priority} と同じ向き。同じ値なら
+     * {@link #id} の名前順）。公式の実装は GL が 20、Vulkan が 10。{@code gpu(GpuApi)} で API を名指しすればこの値に依らない。
+     */
     int priority();
 
     /** 副作用なしの安い確認（必要なクラスやローダがあるか）。作れるかどうかは {@link #openContext}・{@link #openSurface} が決める。 */

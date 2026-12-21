@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
  * 描画のたびに呼ばれうるので、結果は呼び出し側で覚えておくこと。M6f-5B で {@code api} から移した。
  */
 @FunctionalInterface
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public interface ImageSource {
 
     /**

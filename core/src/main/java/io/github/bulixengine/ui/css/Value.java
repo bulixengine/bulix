@@ -10,5 +10,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param <T> 値の型
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface Value<T extends CssValue> extends CssValue {
 }

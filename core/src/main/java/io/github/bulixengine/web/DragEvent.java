@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** ドラッグ＆ドロップのイベント（HTML §6.11.3 Interface DragEvent。M6f-3F）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface DragEvent extends MouseEvent {
 
     /** このイベントに紐付く {@link DataTransfer}（合成イベントで省略された場合は null）。 */

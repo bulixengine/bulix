@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** {@code <button>}（HTML §4.10.6 HTMLButtonElement。制約の検証 §4.10.20.3 の口を持つ）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface HTMLButtonElement extends HTMLElement {
 
     /** 名前（{@code name} 属性を映す）。 */

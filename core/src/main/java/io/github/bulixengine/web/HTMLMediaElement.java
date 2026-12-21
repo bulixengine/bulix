@@ -12,6 +12,7 @@ import org.jetbrains.annotations.ApiStatus;
  * 再生は全て終わる。文書から外した要素の再生は終わり、戻すとその位置から続く。</p>
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface HTMLMediaElement extends HTMLElement {
 
     /**

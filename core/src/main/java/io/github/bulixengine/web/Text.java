@@ -3,7 +3,8 @@ package io.github.bulixengine.web;
 import org.jetbrains.annotations.ApiStatus;
 
 /** 文字の節（DOM Standard §4.11 Text）。 */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface Text extends CharacterData {
 
     /**

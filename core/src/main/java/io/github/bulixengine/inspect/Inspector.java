@@ -18,7 +18,9 @@ import org.jetbrains.annotations.ApiStatus;
  * in.element(handle).ifPresent(e -> System.out.println(e.selector() + " " + e.declarations().get("color")));
  * }</pre>
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
+@ApiStatus.NonExtendable
 public interface Inspector {
 
     /** {@code view} の診断。Bulix の作ったビューでなければ {@link IllegalArgumentException}。 */

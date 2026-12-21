@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
  * @param important    {@code !important} の組か
  * @param declarations 有効な宣言（名前 → 書いた値。不正な値で読み飛ばした宣言は入らない）
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
 public record MatchedRule(Source source, @Nullable String selector, Origin origin, List<String> layer, boolean important,
         Map<String, String> declarations) {

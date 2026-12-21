@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** {@link ResizeObserver} の通知 1 件（Resize Observer §3.3 ResizeObserverEntry）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ResizeObserverEntry {
 
     Element getTarget();

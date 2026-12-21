@@ -6,7 +6,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * An interface representing a CSS declaration block, conforming to the CSSOM specification.
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface CSSStyleDeclaration {
 
     /**

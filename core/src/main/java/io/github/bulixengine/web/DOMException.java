@@ -7,8 +7,8 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * <p>Conforms to the WHATWG DOM Standard §2.4 DOMException specification.</p>
  */
-@ApiStatus.AvailableSince("1.0")
-public class DOMException extends RuntimeException {
+@ApiStatus.AvailableSince("2.0")
+public final class DOMException extends RuntimeException {
 
     public static final short INDEX_SIZE_ERR = 1;
     public static final short HIERARCHY_REQUEST_ERR = 3;

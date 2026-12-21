@@ -29,7 +29,8 @@ public final class GpuBackends {
     static List<GpuBackendProvider> providers(Iterable<GpuBackendProvider> source) {
         List<GpuBackendProvider> out = new ArrayList<>();
         for (GpuBackendProvider p : source) out.add(p);
-        out.sort(Comparator.comparingInt(GpuBackendProvider::priority).thenComparing(GpuBackendProvider::id));
+        // 大きいほど先、同じなら名前順（WindowSystem#choose と同じ向き。M6f-7H-3）
+        out.sort(Comparator.comparingInt(GpuBackendProvider::priority).reversed().thenComparing(GpuBackendProvider::id));
         return out;
     }
 

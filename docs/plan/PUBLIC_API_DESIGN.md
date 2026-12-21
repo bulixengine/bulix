@@ -36,9 +36,9 @@ try (var engine = BulixEngine.builder().build();
 | `ui` | Signals、部品、生成した型付き CSS | `web` のみ。安定 |
 | `host` | `BulixEngine`・`View`、入力、フレーム、出力、寿命、資源予算 | `web`・`extension`・必要な装置の契約。安定 |
 | `extension` | 要素・振る舞い・描画内容・資源の提供。旧 `api.spi.ElementProvider` の後継 | `web` と自身の値型。安定 |
-| `platform` | 装置、窓、転送、書体・動画の復号。旧 `VideoDecoder` 等 | 低水準の値型と実装者向けの契約。版を個別管理 |
+| `platform` | 装置、窓、転送、書体・動画の復号。旧 `VideoDecoder` 等 | 低水準の値型と実装者向けの契約。版は `bulix-core` と同じで、公式の装置は同じ版とだけ組む。外の実装者には小版で既定の実装を持つメソッドだけを足す（[7H-3](#m6f-7h-3)） |
 | `inspect` | スタイル、断片、シーン、計測の読み取り | `web`・`host`。試験中 |
-| `testing` | 入力台本・差分・再生（M6f-4B で `api.testing` から移した） | 上記の公開面のみ。安定 |
+| `testing` | 入力台本・差分・再生（M6f-4B で `api.testing` から移した） | 上記の公開面のみ。試験中（基準と報告の書式を初回の公開では固めない。[7H-3](#m6f-7h-3)） |
 | `internal` | `core.*`・`common.*` の実装と公開契約への変換 | 外部公開しない。互換性保証外 |
 
 公開署名に内部型を出さない。安定した型の署名には試験中の診断型や装置の実装型を含めない。公開クラスの実装から起動・診断に必要な参照だけを [7H-4](#m6f-7h-4) で指定する。公開面の依存方向はクラスパスでも検査する。
@@ -167,6 +167,19 @@ try (var engine = BulixEngine.builder().build();
 5. 初出の版、`testing` の安定度、`platform` と公式装置の対応版、`inspect` の試験範囲を契約と注釈でそろえる。初回の候補では公式 5 成果物を同じ版で検証する。
 
 **完了条件**　署名差分を人が確認し、変更理由・影響・利用例を記録する。スレッド、所有者、寿命、例外時の動作を Javadoc と契約試験で照合し、初回公開に必要な構造変更をここで決める。
+
+**実装（2026-12-21・完了）**　先に試験を書き、修正前のコードで `SurfaceImage` の溢れ・GPU の優先度の向き・窓の系の同順・署名の表（宣言順と許可リストを持たない）の 4 件が落ちることを確かめてから直した。署名の表の差分（453 行の追加・277 行の削除。大半は下の印の追加）は、下表の変更だけであることを確認した。候補での再確認は [7H-6](#m6f-7h-6)。
+
+| 決めたこと | 実装と試験・影響 |
+| --- | --- |
+| 実装する者の分類 | 実装・継承できる公開の型 142（内部の 3 型を除く）のうち、外が実装する 42 型（利用者 23・装置 19）を台帳 `api-implementers.txt` に理由つきで載せ、残る 100 型（`web` の 76 型・`View` ほか。印の無かった 92 型に足した）に `@ApiStatus.NonExtendable` を付けた。どちらか一方であることを `ApiImplementersTest#everyImplementableTypeIsEitherListedOrNonExtendable` が見張り、署名の表の型の行に `[実装: 利用者\|装置\|エンジン]` を出す（抽象メソッドの追加が実装者を壊すかを差分で見る）。`web` の辞書のうち親の 3 型（`EventInit`・`EventListenerOptions`・`BlobPropertyBag`）は sealed、子と `DOMException`・`FormData`・`MutationObserverInit` は final にした（影響: 利用者の継承は不可。生成と読み書きは変わらない） |
+| 署名の表 | record の要素を型と名前で宣言の順に、列挙の定数を宣言の順に、sealed の許可リストを型の行に、公開の定数（基本型・文字列）の値を書く。`ApiSignatureTest#swappingTwoRecordComponentsOfTheSameTypeChangesTheSignature`（`HostTextRun` と同じ形の `bold`・`italic` の入れ替え）・`#permittedSubclassesEnumOrderAndConstantValuesAreCaptured`。印はソースから読む（JetBrains の注釈は実行時に見えない。`ApiMarks`） |
+| 描き手へ渡す値の形 | 項目が増える `HostTextRun`（14 項目）と `HostDrawSlot`（8 項目）を record から final の値クラスへ変え、名前で値を決める `builder`・`toBuilder` と読み取りだけを公開した（項目を足してもコンストラクタと分解のパターンが変わらず、同じ型の項目を取り違えない）。比べ方は値。読み取りのメソッドの名前は同じなので、描き手（MOD の `McHostFont`・`McContent` を含む）は直さずに済む。影響: 正準のコンストラクタと record の分解のパターンは無くなった。利用例 `HostTextRun.builder("Hi", "minecraft").fontSize(9f).bold(true).size(12f, 9f).pixelSize(24, 18).build()`。ほかの record（`HitResult`・`EditState`・報告の record など）は record のままとし、項目の追加は主版で行う |
+| 値の制約 | `SurfaceImage` は画素の数を `long` で照合する（65,536 × 65,537 や 65,536 × 65,536 と足りない・空の配列を拒否）。`HostDrawSlot` は画素の寸法 1 以上・非 null の `id`・有限で 0 以上の内容の大きさ・変更できない属性の写し（`Map.copyOf`。エンジンは版が変わるときだけ写す）を保証する。`HostTextRun` は非 null の文字と書体名、有限で負でない大きさ。`ExtensionValuesTest`（9 件） |
+| 配列を持つ値 | 配列を持つ公開の record 5 型の比べ方を Javadoc に書いた（`SurfaceImage`・`EncodedImage`・`ViewFont`・`GpuBindings` は写さずに参照の同一性で比べる）。`VertexLayout` は作るときと読むときに写し、中身で比べる（公開の定数 `SCENE3D` の配列を外から書き換えられた）。`ApiImplementersTest#recordsWithArraysDocumentThatTheyCompareByIdentity`・`ExtensionValuesTest#aVertexLayoutCopiesItsAttributesAndComparesThemByContent` |
+| `priority()` の向き | `GpuBackendProvider` も `WindowSystem` と同じく大きいほど先、同じなら名前順にした。公式の値は GL 20・Vulkan 10 に入れ替え、AUTO が GL を先に試す結果と `gpu(GpuApi)` の名指しは変わらない。窓の系の同順は見つかった順でなく名前順にした。影響: 外の GPU の実装者は値の大小を逆にする。`GpuBackendsTest#providersAreSortedByHigherPriorityFirstThenId`・`WindowedViewTest#chooseTakesTheNamedOrTheHighestPriorityAvailableSystem`・`VkBackendProviderTest#providersAreDiscoveredInPriorityOrder` |
+| 版と安定度 | 初出の版は全て `2.0`（`1.0` の 67 か所・`1.1` の 1 か所と生成する `Keyword` を直した）。最上位の公開の型は全て `@ApiStatus.AvailableSince` を持ち、値は最初の版から今の版までに収める。`inspect`・`testing` の最上位の型は全て `@ApiStatus.Experimental`、ほかの面には付けない（`testing` の無印の 3 型は公開でない型だった）。公開の 7 パッケージに `package-info.java` を置き、安定度・実装する者・`platform` の版の規則を書いた。`ApiImplementersTest#experimentalMarksExactlyTheExperimentalFaces`・`#availableSinceNamesAPublishedOrTheNextVersionOnEveryTopLevelType` |
+| 照合の範囲 | スレッド・所有者・寿命・例外の Javadoc と試験の照合は、この段で変えた型と、7H-1・7H-2 で直した終了・通知・動画の口まで。ほかの型は [記録 13](archive/13_public_api_through_7g4.md) の契約試験のまま |
 
 <a id="m6f-7h-4"></a>
 

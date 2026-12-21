@@ -9,7 +9,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param consumed         ビューが入力を使った: 取り消された、既定動作が動いた（編集・フォーカスの移動・スクロール・押下・選択の一覧）、
  *                         ポインターが文書の描いた所の上にある、ポインターを捕捉している。ホストはゲームへ同じ入力を渡さない
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public record InputResult(boolean defaultPrevented, boolean consumed) {
 
     /** 使わなかった入力（閉じたビュー・文書の外のポインター・フォーカスの無いキー）。 */

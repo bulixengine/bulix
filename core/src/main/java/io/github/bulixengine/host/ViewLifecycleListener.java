@@ -4,7 +4,7 @@ package io.github.bulixengine.host;
 import org.jetbrains.annotations.ApiStatus;
 
 /** {@link View} の生存期間の通知。必要なものだけ上書きする。 */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public interface ViewLifecycleListener {
 
     /** 文書を（再）読み込みした直後（最初の読み込みは {@code addLifecycleListener} の前に終わっているので来ない）。 */

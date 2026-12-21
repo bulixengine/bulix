@@ -5,7 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** {@link Window#newCustomEvent} の設定（DOM Standard §2.4 {@code dictionary CustomEventInit : EventInit}）。 */
 @ApiStatus.AvailableSince("2.0")
-public class CustomEventInit extends EventInit {
+public final class CustomEventInit extends EventInit {
 
     private @Nullable Object detail;
 

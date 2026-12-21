@@ -288,6 +288,9 @@ class WindowedViewTest {
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> WindowSystem.choose(List.of(low, off), "wayland"));
         assertTrue(e.getMessage().contains("wayland"), e.getMessage());
         assertThrows(IllegalStateException.class, () -> WindowSystem.choose(List.of(off), null), "使えるものが無ければ投げる");
+        WindowSystem b = named("b", true, 5), a = named("a", true, 5);
+        assertSame(a, WindowSystem.choose(List.of(b, a), null), "同じ順なら名前順（ServiceLoader の見つかる順に依らない。GpuBackendProvider と同じ）");
+        assertSame(a, WindowSystem.choose(List.of(a, b), null));
     }
 
     private static WindowSystem named(String name, boolean available, int priority) {

@@ -7,7 +7,7 @@ import org.jetbrains.annotations.ApiStatus;
  * ホストはそれをテクスチャ・Swing の {@code BufferedImage}・ゲームのオーバーレイなど好きな先へ転送する。
  */
 @FunctionalInterface
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public interface PixelSink {
 
     /**

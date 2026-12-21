@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** 文字の寸法（HTML §4.12.5.1.15 TextMetrics。{@link CanvasRenderingContext2D#measureText} の答え）。値は CSS px。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface TextMetrics {
 
     /** 送り幅（{@code width}）。 */

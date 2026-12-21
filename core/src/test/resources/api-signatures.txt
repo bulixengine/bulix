@@ -1,75 +1,88 @@
 # 公開 API の署名（ENGINE_REARCHITECTURE_PLAN T4。ApiSignatureTest が生成・検査する）。手で書き換えない。
 # 更新: ./gradlew :core:test --tests '*ApiSignatureTest' -Papi.update（差分を目で見てからコミット）。
-# 形式: 型の行（総称の宣言・上位の型）の下に、字下げしてメンバーの行（Java の toGenericString。名前の io.github.bulixengine. は省く）。型もメンバーも名前順。
-public abstract interface extension.AttributeBehaviors
+# 形式: 型の行（総称の宣言・上位の型・sealed の許可リスト）の下に、字下げしてメンバーの行（Java の toGenericString。名前の io.github.bulixengine. は省く）。型もメンバーも名前順。
+# record は要素（型と名前）を、列挙は定数を宣言の順に 1 行で書く。公開の定数（基本型・文字列）は値を添える。
+# 型の行の [実装: 利用者|装置] は外が実装する口（抽象メソッドの追加・戻り値の変更は実装者を壊す）、[実装: エンジン] は @ApiStatus.NonExtendable、[試験中] は @ApiStatus.Experimental（M6f-7H-3）。
+public abstract interface extension.AttributeBehaviors [実装: エンジン]
     public abstract void extension.AttributeBehaviors.register(java.lang.String,extension.BehaviorFactory)
-public abstract interface extension.BehaviorFactory
+public abstract interface extension.BehaviorFactory [実装: 利用者]
     public abstract extension.ElementBehavior extension.BehaviorFactory.create(web.Element)
-public abstract interface extension.ElementBehavior
+public abstract interface extension.ElementBehavior [実装: 利用者]
     public default void extension.ElementBehavior.attributeChanged(java.lang.String,java.lang.String,java.lang.String)
     public default void extension.ElementBehavior.connected()
     public default void extension.ElementBehavior.disconnected()
-public abstract interface extension.ElementDefinitions
+public abstract interface extension.ElementDefinitions [実装: エンジン]
     public abstract extension.ElementSpec extension.ElementDefinitions.define(java.lang.String)
-public abstract interface extension.ElementRenderer
+public abstract interface extension.ElementRenderer [実装: 利用者]
     public abstract extension.HostDrawing extension.ElementRenderer.draw(extension.HostDrawSlot)
-public abstract interface extension.ElementSpec
+public abstract interface extension.ElementSpec [実装: エンジン]
     public abstract extension.ElementSpec extension.ElementSpec.behavior(extension.BehaviorFactory,java.lang.String...)
     public abstract extension.ElementSpec extension.ElementSpec.expand(extension.ElementTemplate)
     public abstract extension.ElementSpec extension.ElementSpec.image(extension.ImageReference)
     public abstract extension.ElementSpec extension.ElementSpec.intrinsicSize(extension.IntrinsicSizer)
     public abstract extension.ElementSpec extension.ElementSpec.renderer(extension.ElementRenderer)
     public abstract void extension.ElementSpec.register()
-public abstract interface extension.ElementTemplate
+public abstract interface extension.ElementTemplate [実装: 利用者]
     public abstract java.lang.String extension.ElementTemplate.expand(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
     public static java.lang.String extension.ElementTemplate.escape(java.lang.String)
 public final record extension.EncodedImage implements extension.HostImage
+    record (byte[] data)
     public byte[] extension.EncodedImage.data()
     public final boolean extension.EncodedImage.equals(java.lang.Object)
     public final int extension.EncodedImage.hashCode()
     public final java.lang.String extension.EncodedImage.toString()
     public extension.EncodedImage(byte[])
-    public static final int extension.EncodedImage.MAX_BYTES
-public abstract interface extension.Extension
+    public static final int extension.EncodedImage.MAX_BYTES = 20971520
+public abstract interface extension.Extension [実装: 利用者]
     public abstract void extension.Extension.install(extension.ExtensionContext)
-public abstract interface extension.ExtensionContext
+public abstract interface extension.ExtensionContext [実装: エンジン]
     public abstract extension.AttributeBehaviors extension.ExtensionContext.behaviors()
     public abstract extension.ElementDefinitions extension.ExtensionContext.elements()
     public abstract extension.ExtensionResources extension.ExtensionContext.resources()
     public abstract extension.ExtensionServices extension.ExtensionContext.services()
     public abstract extension.ExtensionStyles extension.ExtensionContext.styles()
-public abstract interface extension.ExtensionResources
+public abstract interface extension.ExtensionResources [実装: エンジン]
     public abstract void extension.ExtensionResources.fonts(java.util.function.Function<java.lang.String, ? extends extension.HostFont>)
     public abstract void extension.ExtensionResources.register(java.lang.String,extension.ImageSource)
-public abstract interface extension.ExtensionServices
+public abstract interface extension.ExtensionServices [実装: エンジン]
     public abstract <T> void extension.ExtensionServices.provide(java.lang.Class<T>,T)
-public abstract interface extension.ExtensionStyles
+public abstract interface extension.ExtensionStyles [実装: エンジン]
     public abstract void extension.ExtensionStyles.addUserSheet(java.lang.String)
-public final record extension.HostDrawSlot
-    public final boolean extension.HostDrawSlot.equals(java.lang.Object)
-    public final int extension.HostDrawSlot.hashCode()
-    public final java.lang.String extension.HostDrawSlot.toString()
+public final class extension.HostDrawSlot
+    public boolean extension.HostDrawSlot.equals(java.lang.Object)
     public float extension.HostDrawSlot.contentHeight()
     public float extension.HostDrawSlot.contentWidth()
+    public int extension.HostDrawSlot.hashCode()
     public int extension.HostDrawSlot.pixelHeight()
     public int extension.HostDrawSlot.pixelWidth()
-    public extension.HostDrawSlot(long,java.lang.String,float,float,int,int,long,java.util.Map<java.lang.String, java.lang.String>)
+    public extension.HostDrawSlot$Builder extension.HostDrawSlot.toBuilder()
     public java.lang.String extension.HostDrawSlot.id()
+    public java.lang.String extension.HostDrawSlot.toString()
     public java.util.Map<java.lang.String, java.lang.String> extension.HostDrawSlot.attributes()
     public long extension.HostDrawSlot.element()
     public long extension.HostDrawSlot.version()
-public abstract interface extension.HostDrawing
+    public static extension.HostDrawSlot$Builder extension.HostDrawSlot.builder(long)
+public static final class extension.HostDrawSlot$Builder
+    public extension.HostDrawSlot extension.HostDrawSlot$Builder.build()
+    public extension.HostDrawSlot$Builder extension.HostDrawSlot$Builder.attributes(java.util.Map<java.lang.String, java.lang.String>)
+    public extension.HostDrawSlot$Builder extension.HostDrawSlot$Builder.contentSize(float,float)
+    public extension.HostDrawSlot$Builder extension.HostDrawSlot$Builder.id(java.lang.String)
+    public extension.HostDrawSlot$Builder extension.HostDrawSlot$Builder.pixelSize(int,int)
+    public extension.HostDrawSlot$Builder extension.HostDrawSlot$Builder.version(long)
+public abstract interface extension.HostDrawing sealed permits extension.HostDrawing$Pixels, extension.HostDrawing$Texture
     public static extension.HostDrawing extension.HostDrawing.pixels(extension.SurfaceImage)
     public static extension.HostDrawing extension.HostDrawing.texture(long,int,int)
     public static extension.HostDrawing extension.HostDrawing.texture(long,int,int,long)
     public static extension.HostDrawing extension.HostDrawing.texture(long,int,int,long,boolean)
 public static final record extension.HostDrawing$Pixels implements extension.HostDrawing
+    record (extension.SurfaceImage image)
     public final boolean extension.HostDrawing$Pixels.equals(java.lang.Object)
     public final int extension.HostDrawing$Pixels.hashCode()
     public final java.lang.String extension.HostDrawing$Pixels.toString()
     public extension.HostDrawing$Pixels(extension.SurfaceImage)
     public extension.SurfaceImage extension.HostDrawing$Pixels.image()
 public static final record extension.HostDrawing$Texture implements extension.HostDrawing
+    record (long handle, int width, int height, long fence, boolean bottomUp)
     public boolean extension.HostDrawing$Texture.bottomUp()
     public final boolean extension.HostDrawing$Texture.equals(java.lang.Object)
     public final int extension.HostDrawing$Texture.hashCode()
@@ -79,37 +92,51 @@ public static final record extension.HostDrawing$Texture implements extension.Ho
     public extension.HostDrawing$Texture(long,int,int,long,boolean)
     public long extension.HostDrawing$Texture.fence()
     public long extension.HostDrawing$Texture.handle()
-public abstract interface extension.HostFont
+public abstract interface extension.HostFont [実装: 利用者]
     public abstract float extension.HostFont.advance(java.lang.String,boolean)
     public abstract float extension.HostFont.ascent()
     public abstract float extension.HostFont.descent()
     public abstract float extension.HostFont.unitsPerEm()
     public abstract extension.HostDrawing extension.HostFont.draw(extension.HostTextRun)
-public abstract interface extension.HostImage
-public final record extension.HostTextRun
+public abstract interface extension.HostImage sealed permits extension.EncodedImage, extension.SurfaceImage
+public final class extension.HostTextRun
     public boolean extension.HostTextRun.bold()
+    public boolean extension.HostTextRun.equals(java.lang.Object)
     public boolean extension.HostTextRun.italic()
     public boolean extension.HostTextRun.lineThrough()
     public boolean extension.HostTextRun.shadow()
     public boolean extension.HostTextRun.underline()
-    public final boolean extension.HostTextRun.equals(java.lang.Object)
-    public final int extension.HostTextRun.hashCode()
-    public final java.lang.String extension.HostTextRun.toString()
     public float extension.HostTextRun.baseline()
     public float extension.HostTextRun.fontSize()
     public float extension.HostTextRun.height()
     public float extension.HostTextRun.width()
     public int extension.HostTextRun.color()
+    public int extension.HostTextRun.hashCode()
     public int extension.HostTextRun.pixelHeight()
     public int extension.HostTextRun.pixelWidth()
-    public extension.HostTextRun(java.lang.String,java.lang.String,float,float,int,boolean,boolean,boolean,boolean,boolean,float,float,int,int)
+    public extension.HostTextRun$Builder extension.HostTextRun.toBuilder()
     public java.lang.String extension.HostTextRun.family()
     public java.lang.String extension.HostTextRun.text()
-public abstract interface extension.ImageReference
+    public java.lang.String extension.HostTextRun.toString()
+    public static extension.HostTextRun$Builder extension.HostTextRun.builder(java.lang.String,java.lang.String)
+public static final class extension.HostTextRun$Builder
+    public extension.HostTextRun extension.HostTextRun$Builder.build()
+    public extension.HostTextRun$Builder extension.HostTextRun$Builder.baseline(float)
+    public extension.HostTextRun$Builder extension.HostTextRun$Builder.bold(boolean)
+    public extension.HostTextRun$Builder extension.HostTextRun$Builder.color(int)
+    public extension.HostTextRun$Builder extension.HostTextRun$Builder.fontSize(float)
+    public extension.HostTextRun$Builder extension.HostTextRun$Builder.italic(boolean)
+    public extension.HostTextRun$Builder extension.HostTextRun$Builder.lineThrough(boolean)
+    public extension.HostTextRun$Builder extension.HostTextRun$Builder.pixelSize(int,int)
+    public extension.HostTextRun$Builder extension.HostTextRun$Builder.shadow(boolean)
+    public extension.HostTextRun$Builder extension.HostTextRun$Builder.size(float,float)
+    public extension.HostTextRun$Builder extension.HostTextRun$Builder.underline(boolean)
+public abstract interface extension.ImageReference [実装: 利用者]
     public abstract java.lang.String extension.ImageReference.resolve(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
-public abstract interface extension.ImageSource
+public abstract interface extension.ImageSource [実装: 利用者]
     public abstract extension.HostImage extension.ImageSource.load(java.lang.String)
 public final record extension.IntrinsicSize
+    record (float width, float height, float aspectRatio, boolean fillsAvailableWidth)
     public boolean extension.IntrinsicSize.fillsAvailableWidth()
     public final boolean extension.IntrinsicSize.equals(java.lang.Object)
     public final int extension.IntrinsicSize.hashCode()
@@ -120,9 +147,10 @@ public final record extension.IntrinsicSize
     public extension.IntrinsicSize(float,float,float,boolean)
     public static extension.IntrinsicSize extension.IntrinsicSize.fillingWidth(float,float)
     public static extension.IntrinsicSize extension.IntrinsicSize.of(float,float)
-public abstract interface extension.IntrinsicSizer
+public abstract interface extension.IntrinsicSizer [実装: 利用者]
     public abstract extension.IntrinsicSize extension.IntrinsicSizer.measure(java.util.Map<java.lang.String, java.lang.String>)
 public final record extension.SurfaceImage implements extension.HostImage
+    record (int width, int height, int[] argb, float cssWidth, float cssHeight)
     public final boolean extension.SurfaceImage.equals(java.lang.Object)
     public final int extension.SurfaceImage.hashCode()
     public final java.lang.String extension.SurfaceImage.toString()
@@ -134,6 +162,7 @@ public final record extension.SurfaceImage implements extension.HostImage
     public extension.SurfaceImage(int,int,int[],float,float)
     public static extension.SurfaceImage extension.SurfaceImage.of(int,int,int[])
 public final record extension.scene3d.Hit3DResult
+    record (int nodeId, int entityTag, double distance, double x, double y, double z, double baryU, double baryV)
     public double extension.scene3d.Hit3DResult.baryU()
     public double extension.scene3d.Hit3DResult.baryV()
     public double extension.scene3d.Hit3DResult.distance()
@@ -146,9 +175,9 @@ public final record extension.scene3d.Hit3DResult
     public int extension.scene3d.Hit3DResult.entityTag()
     public int extension.scene3d.Hit3DResult.nodeId()
     public extension.scene3d.Hit3DResult(int,int,double,double,double,double,double,double)
-public abstract interface extension.scene3d.Scene3D
+public abstract interface extension.scene3d.Scene3D [実装: エンジン]
     public abstract java.util.Optional<extension.scene3d.Scene3DController> extension.scene3d.Scene3D.controller(java.lang.String)
-public abstract interface extension.scene3d.Scene3DController
+public abstract interface extension.scene3d.Scene3DController [実装: エンジン]
     public abstract boolean extension.scene3d.Scene3DController.addPointLight(double,double,double,int,double,double)
     public abstract boolean extension.scene3d.Scene3DController.addSpotLight(double,double,double,double,double,double,int,double,double,double,double)
     public abstract int extension.scene3d.Scene3DController.addBox(double,double,double,int)
@@ -189,15 +218,17 @@ public static final class host.BulixEngine$Builder
     public host.BulixEngine$Builder host.BulixEngine$Builder.videoDecoder(platform.media.VideoDecoder)
     public host.BulixEngine$Builder host.BulixEngine$Builder.workerThreads(int)
 public static final enum host.BulixEngine$Target
+    enum (SOFTWARE, GPU)
     public static final host.BulixEngine$Target host.BulixEngine$Target.GPU
     public static final host.BulixEngine$Target host.BulixEngine$Target.SOFTWARE
     public static host.BulixEngine$Target host.BulixEngine$Target.valueOf(java.lang.String)
     public static host.BulixEngine$Target[] host.BulixEngine$Target.values()
-public abstract interface host.DocumentTransform
+public abstract interface host.DocumentTransform [実装: 利用者]
     public abstract java.lang.String host.DocumentTransform.toHtml(java.lang.String)
     public default host.DocumentTransform host.DocumentTransform.andThen(host.DocumentTransform)
     public static host.DocumentTransform host.DocumentTransform.markdown()
 public final record host.DragState
+    record (host.ElementHandle source, java.util.List<java.lang.String> types, java.lang.String dropEffect, java.lang.String effectAllowed, platform.window.CursorShape cursor)
     public final boolean host.DragState.equals(java.lang.Object)
     public final int host.DragState.hashCode()
     public final java.lang.String host.DragState.toString()
@@ -208,6 +239,7 @@ public final record host.DragState
     public java.lang.String host.DragState.effectAllowed()
     public java.util.List<java.lang.String> host.DragState.types()
 public final record host.EditState
+    record (host.ElementHandle element, int selectionStart, int selectionEnd, boolean backward, java.lang.String composition, int compositionCursor, web.DOMRect caret, java.lang.String textBefore, java.lang.String textAfter)
     public boolean host.EditState.backward()
     public boolean host.EditState.composing()
     public final boolean host.EditState.equals(java.lang.Object)
@@ -222,9 +254,9 @@ public final record host.EditState
     public java.lang.String host.EditState.composition()
     public java.lang.String host.EditState.textAfter()
     public java.lang.String host.EditState.textBefore()
-public abstract interface host.ElementHandle
+public abstract interface host.ElementHandle [実装: エンジン]
     public abstract long host.ElementHandle.documentGeneration()
-public abstract interface host.EnginePlatform
+public abstract interface host.EnginePlatform [内部]
     public abstract extension.Extension host.EnginePlatform.scene3dExtension()
     public abstract host.EnginePlatform$Engine host.EnginePlatform.createEngine(host.EnginePlatform$EngineSpec,host.BulixEngine)
     public abstract host.HttpFetcher host.EnginePlatform.httpFetcher(host.NetworkPolicy)
@@ -233,7 +265,7 @@ public abstract interface host.EnginePlatform
     public abstract java.lang.String host.EnginePlatform.markdownToHtml(java.lang.String)
     public abstract void host.EnginePlatform.openWindow(host.EnginePlatform$Engine,host.EnginePlatform$ViewSpec,java.util.function.Consumer<? super host.View>)
     public abstract void host.EnginePlatform.preloadSystemFonts()
-public abstract static interface host.EnginePlatform$Engine
+public abstract static interface host.EnginePlatform$Engine [内部]
     public abstract boolean host.EnginePlatform$Engine.isClosed()
     public abstract int host.EnginePlatform$Engine.workerThreads()
     public abstract host.ResourceBudget host.EnginePlatform$Engine.budget()
@@ -241,6 +273,7 @@ public abstract static interface host.EnginePlatform$Engine
     public abstract java.util.List<host.View> host.EnginePlatform$Engine.views()
     public abstract void host.EnginePlatform$Engine.close()
 public static final record host.EnginePlatform$EngineSpec
+    record (int workerThreads, long cpuBytes, long gpuBytes, platform.media.VideoDecoder videoDecoder)
     public final boolean host.EnginePlatform$EngineSpec.equals(java.lang.Object)
     public final int host.EnginePlatform$EngineSpec.hashCode()
     public final java.lang.String host.EnginePlatform$EngineSpec.toString()
@@ -250,6 +283,7 @@ public static final record host.EnginePlatform$EngineSpec
     public long host.EnginePlatform$EngineSpec.cpuBytes()
     public long host.EnginePlatform$EngineSpec.gpuBytes()
 public static final record host.EnginePlatform$ViewSpec
+    record (java.lang.String html, int width, int height, float devicePixelRatio, int clearColor, host.BulixEngine$Target target, host.PixelSink sink, java.util.List<host.ViewFont> fonts, boolean systemFonts, extension.ImageSource images, boolean webImages, boolean videos, java.util.function.Supplier<? extends platform.media.AudioOutput> audio, java.nio.file.Path localImages, platform.GpuApi gpuApi, platform.HostGpu hostGpu, java.util.function.Function<java.lang.String, java.lang.String> i18n, java.util.function.Function<java.lang.String, java.lang.String> resources, boolean manualTime, boolean workerThread, boolean closesEngine, host.ScriptHost scripts, java.util.List<extension.Extension> extensions, java.util.List<host.ViewLifecycleListener> lifecycle)
     public boolean host.EnginePlatform$ViewSpec.closesEngine()
     public boolean host.EnginePlatform$ViewSpec.manualTime()
     public boolean host.EnginePlatform$ViewSpec.systemFonts()
@@ -279,6 +313,7 @@ public static final record host.EnginePlatform$ViewSpec
     public java.util.function.Function<java.lang.String, java.lang.String> host.EnginePlatform$ViewSpec.resources()
     public java.util.function.Supplier<? extends platform.media.AudioOutput> host.EnginePlatform$ViewSpec.audio()
 public final record host.FocusInfo
+    record (host.ElementHandle element, boolean focusVisible, boolean textEntry, host.TextInputHints hints)
     public boolean host.FocusInfo.focusVisible()
     public boolean host.FocusInfo.textEntry()
     public final boolean host.FocusInfo.equals(java.lang.Object)
@@ -287,7 +322,7 @@ public final record host.FocusInfo
     public host.ElementHandle host.FocusInfo.element()
     public host.FocusInfo(host.ElementHandle,boolean,boolean,host.TextInputHints)
     public host.TextInputHints host.FocusInfo.hints()
-public abstract interface host.FrameSnapshot
+public abstract interface host.FrameSnapshot [実装: エンジン]
     public abstract platform.window.WindowEvents$Region host.FrameSnapshot.regionAt(double,double)
     public abstract java.util.List<host.HitResult> host.FrameSnapshot.scrollContainersAt(double,double)
     public abstract java.util.List<web.DOMRect> host.FrameSnapshot.damage()
@@ -298,6 +333,7 @@ public abstract interface host.FrameSnapshot
     public abstract long host.FrameSnapshot.frameNumber()
     public abstract long host.FrameSnapshot.timeMs()
 public final record host.HitResult
+    record (host.ElementHandle element, double localX, double localY, host.HitResult$Interaction interaction)
     public double host.HitResult.localX()
     public double host.HitResult.localY()
     public final boolean host.HitResult.equals(java.lang.Object)
@@ -307,13 +343,14 @@ public final record host.HitResult
     public host.HitResult$Interaction host.HitResult.interaction()
     public host.HitResult(host.ElementHandle,double,double,host.HitResult$Interaction)
 public static final enum host.HitResult$Interaction
+    enum (NONE, ACTIVATE, EDIT, SCROLLBAR)
     public static final host.HitResult$Interaction host.HitResult$Interaction.ACTIVATE
     public static final host.HitResult$Interaction host.HitResult$Interaction.EDIT
     public static final host.HitResult$Interaction host.HitResult$Interaction.NONE
     public static final host.HitResult$Interaction host.HitResult$Interaction.SCROLLBAR
     public static host.HitResult$Interaction host.HitResult$Interaction.valueOf(java.lang.String)
     public static host.HitResult$Interaction[] host.HitResult$Interaction.values()
-public abstract interface host.HostInput
+public abstract interface host.HostInput sealed permits host.HostInput$CompositionEnd, host.HostInput$CompositionStart, host.HostInput$CompositionUpdate, host.HostInput$DragComplete, host.HostInput$DragDrop, host.HostInput$DragEnter, host.HostInput$DragLeave, host.HostInput$DragOver, host.HostInput$Key, host.HostInput$PointerButton, host.HostInput$PointerLeave, host.HostInput$PointerMove, host.HostInput$Text, host.HostInput$Wheel
     public static host.HostInput$DragComplete host.HostInput.dragComplete(platform.window.DropEffect)
     public static host.HostInput$DragDrop host.HostInput.dragDrop(double,double,int,platform.window.DragData)
     public static host.HostInput$DragEnter host.HostInput.dragEnter(double,double,int,platform.window.DragData)
@@ -327,17 +364,20 @@ public abstract interface host.HostInput
     public static host.HostInput$Text host.HostInput.text(java.lang.String)
     public static host.HostInput$Wheel host.HostInput.wheel(double,double)
 public static final record host.HostInput$CompositionEnd implements host.HostInput
+    record (java.lang.String data)
     public final boolean host.HostInput$CompositionEnd.equals(java.lang.Object)
     public final int host.HostInput$CompositionEnd.hashCode()
     public final java.lang.String host.HostInput$CompositionEnd.toString()
     public host.HostInput$CompositionEnd(java.lang.String)
     public java.lang.String host.HostInput$CompositionEnd.data()
 public static final record host.HostInput$CompositionStart implements host.HostInput
+    record ()
     public final boolean host.HostInput$CompositionStart.equals(java.lang.Object)
     public final int host.HostInput$CompositionStart.hashCode()
     public final java.lang.String host.HostInput$CompositionStart.toString()
     public host.HostInput$CompositionStart()
 public static final record host.HostInput$CompositionUpdate implements host.HostInput
+    record (java.lang.String data, int cursor)
     public final boolean host.HostInput$CompositionUpdate.equals(java.lang.Object)
     public final int host.HostInput$CompositionUpdate.hashCode()
     public final java.lang.String host.HostInput$CompositionUpdate.toString()
@@ -345,12 +385,14 @@ public static final record host.HostInput$CompositionUpdate implements host.Host
     public host.HostInput$CompositionUpdate(java.lang.String,int)
     public java.lang.String host.HostInput$CompositionUpdate.data()
 public static final record host.HostInput$DragComplete implements host.HostInput
+    record (platform.window.DropEffect effect)
     public final boolean host.HostInput$DragComplete.equals(java.lang.Object)
     public final int host.HostInput$DragComplete.hashCode()
     public final java.lang.String host.HostInput$DragComplete.toString()
     public host.HostInput$DragComplete(platform.window.DropEffect)
     public platform.window.DropEffect host.HostInput$DragComplete.effect()
 public static final record host.HostInput$DragDrop implements host.HostInput
+    record (double x, double y, int modifiers, platform.window.DragData data)
     public double host.HostInput$DragDrop.x()
     public double host.HostInput$DragDrop.y()
     public final boolean host.HostInput$DragDrop.equals(java.lang.Object)
@@ -360,6 +402,7 @@ public static final record host.HostInput$DragDrop implements host.HostInput
     public host.HostInput$DragDrop(double,double,int,platform.window.DragData)
     public platform.window.DragData host.HostInput$DragDrop.data()
 public static final record host.HostInput$DragEnter implements host.HostInput
+    record (double x, double y, int modifiers, platform.window.DragData data)
     public double host.HostInput$DragEnter.x()
     public double host.HostInput$DragEnter.y()
     public final boolean host.HostInput$DragEnter.equals(java.lang.Object)
@@ -369,11 +412,13 @@ public static final record host.HostInput$DragEnter implements host.HostInput
     public host.HostInput$DragEnter(double,double,int,platform.window.DragData)
     public platform.window.DragData host.HostInput$DragEnter.data()
 public static final record host.HostInput$DragLeave implements host.HostInput
+    record ()
     public final boolean host.HostInput$DragLeave.equals(java.lang.Object)
     public final int host.HostInput$DragLeave.hashCode()
     public final java.lang.String host.HostInput$DragLeave.toString()
     public host.HostInput$DragLeave()
 public static final record host.HostInput$DragOver implements host.HostInput
+    record (double x, double y, int modifiers, platform.window.DragData data)
     public double host.HostInput$DragOver.x()
     public double host.HostInput$DragOver.y()
     public final boolean host.HostInput$DragOver.equals(java.lang.Object)
@@ -383,6 +428,7 @@ public static final record host.HostInput$DragOver implements host.HostInput
     public host.HostInput$DragOver(double,double,int,platform.window.DragData)
     public platform.window.DragData host.HostInput$DragOver.data()
 public static final record host.HostInput$Key implements host.HostInput
+    record (boolean down, java.lang.String key, java.lang.String code, int modifiers, boolean repeat)
     public boolean host.HostInput$Key.down()
     public boolean host.HostInput$Key.has(int)
     public boolean host.HostInput$Key.repeat()
@@ -394,6 +440,7 @@ public static final record host.HostInput$Key implements host.HostInput
     public java.lang.String host.HostInput$Key.code()
     public java.lang.String host.HostInput$Key.key()
 public static final record host.HostInput$PointerButton implements host.HostInput
+    record (host.MouseButton button, boolean down)
     public boolean host.HostInput$PointerButton.down()
     public final boolean host.HostInput$PointerButton.equals(java.lang.Object)
     public final int host.HostInput$PointerButton.hashCode()
@@ -401,11 +448,13 @@ public static final record host.HostInput$PointerButton implements host.HostInpu
     public host.HostInput$PointerButton(host.MouseButton,boolean)
     public host.MouseButton host.HostInput$PointerButton.button()
 public static final record host.HostInput$PointerLeave implements host.HostInput
+    record ()
     public final boolean host.HostInput$PointerLeave.equals(java.lang.Object)
     public final int host.HostInput$PointerLeave.hashCode()
     public final java.lang.String host.HostInput$PointerLeave.toString()
     public host.HostInput$PointerLeave()
 public static final record host.HostInput$PointerMove implements host.HostInput
+    record (double x, double y)
     public double host.HostInput$PointerMove.x()
     public double host.HostInput$PointerMove.y()
     public final boolean host.HostInput$PointerMove.equals(java.lang.Object)
@@ -413,28 +462,31 @@ public static final record host.HostInput$PointerMove implements host.HostInput
     public final java.lang.String host.HostInput$PointerMove.toString()
     public host.HostInput$PointerMove(double,double)
 public static final record host.HostInput$Text implements host.HostInput
+    record (java.lang.String text)
     public final boolean host.HostInput$Text.equals(java.lang.Object)
     public final int host.HostInput$Text.hashCode()
     public final java.lang.String host.HostInput$Text.toString()
     public host.HostInput$Text(java.lang.String)
     public java.lang.String host.HostInput$Text.text()
 public static final record host.HostInput$Wheel implements host.HostInput
+    record (double notchesX, double notchesY)
     public double host.HostInput$Wheel.notchesX()
     public double host.HostInput$Wheel.notchesY()
     public final boolean host.HostInput$Wheel.equals(java.lang.Object)
     public final int host.HostInput$Wheel.hashCode()
     public final java.lang.String host.HostInput$Wheel.toString()
     public host.HostInput$Wheel(double,double)
-public abstract interface host.HttpFetcher
+public abstract interface host.HttpFetcher [実装: 利用者]
     public abstract boolean host.HttpFetcher.isUrlAllowed(java.lang.String)
     public abstract byte[] host.HttpFetcher.fetchBytes(java.lang.String,long) throws java.io.IOException
     public abstract byte[] host.HttpFetcher.fetchBytesFromTrustedHosts(java.lang.String,long,java.util.Set<java.lang.String>) throws java.io.IOException
     public abstract void host.HttpFetcher.downloadFromTrustedHosts(java.lang.String,long,java.util.Set<java.lang.String>,java.nio.file.Path) throws java.io.IOException
     public abstract void host.HttpFetcher.streamRange(java.lang.String,long,java.lang.String,host.HttpFetcher$StreamConsumer) throws java.io.IOException
     public static host.HttpFetcher host.HttpFetcher.create(host.NetworkPolicy)
-public abstract static interface host.HttpFetcher$StreamConsumer
+public abstract static interface host.HttpFetcher$StreamConsumer [実装: 利用者]
     public abstract void host.HttpFetcher$StreamConsumer.accept(host.HttpFetcher$StreamHead,java.io.InputStream) throws java.io.IOException
 public static final record host.HttpFetcher$StreamHead
+    record (int status, long contentLength, java.lang.String contentRange, java.lang.String contentType, java.lang.String acceptRanges)
     public final boolean host.HttpFetcher$StreamHead.equals(java.lang.Object)
     public final int host.HttpFetcher$StreamHead.hashCode()
     public final java.lang.String host.HttpFetcher$StreamHead.toString()
@@ -445,6 +497,7 @@ public static final record host.HttpFetcher$StreamHead
     public java.lang.String host.HttpFetcher$StreamHead.contentType()
     public long host.HttpFetcher$StreamHead.contentLength()
 public final record host.InputResult
+    record (boolean defaultPrevented, boolean consumed)
     public boolean host.InputResult.consumed()
     public boolean host.InputResult.defaultPrevented()
     public final boolean host.InputResult.equals(java.lang.Object)
@@ -452,24 +505,25 @@ public final record host.InputResult
     public final java.lang.String host.InputResult.toString()
     public host.InputResult(boolean,boolean)
     public static final host.InputResult host.InputResult.IGNORED
-public abstract interface host.Invalidation
+public abstract interface host.Invalidation [実装: エンジン]
     public abstract void host.Invalidation.fonts()
     public abstract void host.Invalidation.images()
     public abstract void host.Invalidation.layout(host.ElementHandle)
     public abstract void host.Invalidation.paint(host.ElementHandle)
 public final class host.KeyMods
-    public static final int host.KeyMods.ALT
-    public static final int host.KeyMods.CONTROL
-    public static final int host.KeyMods.META
-    public static final int host.KeyMods.SHIFT
+    public static final int host.KeyMods.ALT = 4
+    public static final int host.KeyMods.CONTROL = 2
+    public static final int host.KeyMods.META = 8
+    public static final int host.KeyMods.SHIFT = 1
 public final enum host.MouseButton
+    enum (LEFT, MIDDLE, RIGHT)
     public int host.MouseButton.button()
     public static final host.MouseButton host.MouseButton.LEFT
     public static final host.MouseButton host.MouseButton.MIDDLE
     public static final host.MouseButton host.MouseButton.RIGHT
     public static host.MouseButton host.MouseButton.valueOf(java.lang.String)
     public static host.MouseButton[] host.MouseButton.values()
-public abstract interface host.NetworkPolicy
+public abstract interface host.NetworkPolicy [実装: 利用者]
     public abstract boolean host.NetworkPolicy.allowExternal()
     public abstract boolean host.NetworkPolicy.blockPrivate()
     public abstract boolean host.NetworkPolicy.isHostAllowed(java.lang.String)
@@ -477,20 +531,21 @@ public abstract interface host.NetworkPolicy
     public static host.NetworkPolicy host.NetworkPolicy.permissive()
     public static host.NetworkPolicy host.NetworkPolicy.publicOnly()
 public final class host.OfficialDecoders
-    public static final long host.OfficialDecoders.DEFAULT_MAX_VIDEO_BYTES
+    public static final long host.OfficialDecoders.DEFAULT_MAX_VIDEO_BYTES = 536870912
     public static platform.media.VideoDecoder host.OfficialDecoders.osVideo(platform.media.NativeCall,host.HttpFetcher,java.util.function.LongSupplier)
 public final class host.OfficialExtensions
     public static extension.Extension host.OfficialExtensions.scene3d()
-public abstract interface host.PixelSink
+public abstract interface host.PixelSink [実装: 利用者]
     public abstract void host.PixelSink.accept(int[],int,int)
-public abstract interface host.ResourceBudget
+public abstract interface host.ResourceBudget [実装: エンジン]
     public abstract host.ResourceUsage host.ResourceBudget.usage()
     public abstract long host.ResourceBudget.cpuLimit()
     public abstract long host.ResourceBudget.gpuLimit()
     public abstract void host.ResourceBudget.limits(long,long)
     public abstract void host.ResourceBudget.trim()
-    public static final long host.ResourceBudget.UNLIMITED
+    public static final long host.ResourceBudget.UNLIMITED = 9223372036854775807
 public final record host.ResourceUsage
+    record (long cpuBytes, long gpuBytes, long cpuPeak, long gpuPeak, long allocations, long reclaimedBytes, int views, java.util.Map<java.lang.String, java.lang.Long> categories)
     public final boolean host.ResourceUsage.equals(java.lang.Object)
     public final int host.ResourceUsage.hashCode()
     public final java.lang.String host.ResourceUsage.toString()
@@ -503,10 +558,11 @@ public final record host.ResourceUsage
     public long host.ResourceUsage.gpuBytes()
     public long host.ResourceUsage.gpuPeak()
     public long host.ResourceUsage.reclaimedBytes()
-public abstract interface host.ScriptHost
+public abstract interface host.ScriptHost [実装: 利用者]
     public abstract void host.ScriptHost.runScript(web.Window,host.ScriptHost$Script)
     public default boolean host.ScriptHost.enqueueMicrotask(web.Window,java.lang.Runnable)
 public static final record host.ScriptHost$Script
+    record (web.Element element, java.lang.String text, java.lang.String src)
     public final boolean host.ScriptHost$Script.equals(java.lang.Object)
     public final int host.ScriptHost$Script.hashCode()
     public final java.lang.String host.ScriptHost$Script.toString()
@@ -515,6 +571,7 @@ public static final record host.ScriptHost$Script
     public java.lang.String host.ScriptHost$Script.src()
     public java.lang.String host.ScriptHost$Script.text()
 public final record host.TextInputHints
+    record (java.lang.String inputMode, java.lang.String enterKeyHint, java.lang.String autocapitalize, boolean autocorrect, boolean spellcheck)
     public boolean host.TextInputHints.autocorrect()
     public boolean host.TextInputHints.spellcheck()
     public final boolean host.TextInputHints.equals(java.lang.Object)
@@ -526,6 +583,7 @@ public final record host.TextInputHints
     public java.lang.String host.TextInputHints.inputMode()
     public static final host.TextInputHints host.TextInputHints.DEFAULT
 public final record host.TextureHandle
+    record (host.TextureKind kind, long handle, int width, int height)
     public final boolean host.TextureHandle.equals(java.lang.Object)
     public final int host.TextureHandle.hashCode()
     public final java.lang.String host.TextureHandle.toString()
@@ -535,11 +593,13 @@ public final record host.TextureHandle
     public host.TextureKind host.TextureHandle.kind()
     public long host.TextureHandle.handle()
 public final enum host.TextureKind
+    enum (OPENGL_TEXTURE, VULKAN_IMAGE)
     public static final host.TextureKind host.TextureKind.OPENGL_TEXTURE
     public static final host.TextureKind host.TextureKind.VULKAN_IMAGE
     public static host.TextureKind host.TextureKind.valueOf(java.lang.String)
     public static host.TextureKind[] host.TextureKind.values()
 public final record host.Tooltip
+    record (java.lang.String text, double x, double y)
     public double host.Tooltip.x()
     public double host.Tooltip.y()
     public final boolean host.Tooltip.equals(java.lang.Object)
@@ -547,7 +607,7 @@ public final record host.Tooltip
     public final java.lang.String host.Tooltip.toString()
     public host.Tooltip(java.lang.String,double,double)
     public java.lang.String host.Tooltip.text()
-public abstract interface host.View extends java.lang.AutoCloseable
+public abstract interface host.View extends java.lang.AutoCloseable [実装: エンジン]
     public abstract boolean host.View.frame(long,boolean)
     public abstract boolean host.View.isClosed()
     public abstract boolean host.View.render(host.FrameSnapshot,long,java.util.Collection<? extends host.ElementHandle>)
@@ -611,14 +671,15 @@ public static final class host.View$Builder
     public host.View$Builder host.View$Builder.workerThread()
     public void host.View$Builder.openWindow()
     public void host.View$Builder.openWindow(java.util.function.Consumer<? super host.View>)
-public abstract interface host.ViewElements
+public abstract interface host.ViewElements [実装: エンジン]
     public abstract host.ElementHandle host.ViewElements.handle(web.Element)
     public abstract java.util.Optional<web.Element> host.ViewElements.resolve(host.ElementHandle)
-public abstract interface host.ViewExtensions
+public abstract interface host.ViewExtensions [実装: エンジン]
     public abstract <T> java.util.Optional<T> host.ViewExtensions.find(java.lang.Class<T>)
     public abstract java.util.List<extension.Extension> host.ViewExtensions.installed()
     public default <T> T host.ViewExtensions.require(java.lang.Class<T>)
 public final record host.ViewFont
+    record (java.lang.String family, byte[] data, java.nio.file.Path file, int weight, boolean italic)
     public boolean host.ViewFont.italic()
     public byte[] host.ViewFont.data()
     public final boolean host.ViewFont.equals(java.lang.Object)
@@ -631,10 +692,10 @@ public final record host.ViewFont
     public java.nio.file.Path host.ViewFont.file()
     public static host.ViewFont host.ViewFont.of(java.lang.String,byte[])
     public static host.ViewFont host.ViewFont.of(java.lang.String,java.nio.file.Path)
-public abstract interface host.ViewFrames
+public abstract interface host.ViewFrames [実装: エンジン]
     public abstract java.util.Optional<host.FrameSnapshot> host.ViewFrames.committed()
     public abstract java.util.Optional<host.FrameSnapshot> host.ViewFrames.drawn()
-public abstract interface host.ViewInput
+public abstract interface host.ViewInput [実装: エンジン]
     public abstract platform.window.DropEffect host.ViewInput.dropOutcome()
     public abstract java.util.Optional<host.DragState> host.ViewInput.drag()
     public abstract java.util.Optional<host.EditState> host.ViewInput.edit()
@@ -644,7 +705,7 @@ public abstract interface host.ViewInput
     public abstract java.util.concurrent.CompletionStage<host.InputResult> host.ViewInput.dispatch(host.HostInput)
     public abstract void host.ViewInput.setClipboard(platform.window.Clipboard)
     public abstract void host.ViewInput.setExternalDragHandler(java.util.function.Predicate<platform.window.DragData>)
-public abstract interface host.ViewLifecycleListener
+public abstract interface host.ViewLifecycleListener [実装: 利用者]
     public default void host.ViewLifecycleListener.onClosed()
     public default void host.ViewLifecycleListener.onDocumentAttached(web.Document)
     public default void host.ViewLifecycleListener.onDocumentDetached(web.Document)
@@ -652,7 +713,7 @@ public abstract interface host.ViewLifecycleListener
     public default void host.ViewLifecycleListener.onLoadFailed(java.lang.Throwable)
     public default void host.ViewLifecycleListener.onLoaded()
     public default void host.ViewLifecycleListener.onResized(int,int)
-public abstract interface host.ViewOutput extends java.lang.AutoCloseable
+public abstract interface host.ViewOutput extends java.lang.AutoCloseable [実装: エンジン]
     public abstract boolean host.ViewOutput.isClosed()
     public abstract boolean host.ViewOutput.render(host.FrameSnapshot,long,java.util.Collection<? extends host.ElementHandle>)
     public abstract float host.ViewOutput.devicePixelRatio()
@@ -662,14 +723,15 @@ public abstract interface host.ViewOutput extends java.lang.AutoCloseable
     public abstract java.util.Optional<host.TextureHandle> host.ViewOutput.texture()
     public abstract void host.ViewOutput.close()
     public default boolean host.ViewOutput.render(host.FrameSnapshot,long)
-public abstract interface host.ViewState
+public abstract interface host.ViewState [実装: エンジン]
     public abstract host.ViewState host.ViewState.bind(java.lang.String,java.util.function.Supplier<?>)
     public abstract host.ViewState host.ViewState.set(java.lang.String,java.lang.Object)
     public abstract host.ViewState host.ViewState.setList(java.lang.String,java.util.List<java.util.Map<java.lang.String, java.lang.String>>)
     public abstract host.ViewState host.ViewState.watch(java.lang.String,java.util.function.Consumer<java.lang.String>)
     public abstract java.lang.String host.ViewState.get(java.lang.String)
     public abstract void host.ViewState.forceSync()
-public final record inspect.BoxEdges
+public final record inspect.BoxEdges [試験中]
+    record (double top, double right, double bottom, double left)
     public double inspect.BoxEdges.bottom()
     public double inspect.BoxEdges.left()
     public double inspect.BoxEdges.right()
@@ -678,14 +740,16 @@ public final record inspect.BoxEdges
     public final int inspect.BoxEdges.hashCode()
     public final java.lang.String inspect.BoxEdges.toString()
     public inspect.BoxEdges(double,double,double,double)
-public final record inspect.Declaration
+public final record inspect.Declaration [試験中]
+    record (java.lang.String value, int rule)
     public final boolean inspect.Declaration.equals(java.lang.Object)
     public final int inspect.Declaration.hashCode()
     public final java.lang.String inspect.Declaration.toString()
     public int inspect.Declaration.rule()
     public inspect.Declaration(java.lang.String,int)
     public java.lang.String inspect.Declaration.value()
-public final record inspect.ElementReport
+public final record inspect.ElementReport [試験中]
+    record (java.lang.String selector, web.DOMRect borderBox, inspect.BoxEdges margin, inspect.BoxEdges border, inspect.BoxEdges padding, host.ElementHandle containingBlock, java.util.List<web.DOMRect> fragments, java.util.List<inspect.MatchedRule> rules, java.util.Map<java.lang.String, inspect.Declaration> declarations, inspect.LayerReport layer)
     public final boolean inspect.ElementReport.equals(java.lang.Object)
     public final int inspect.ElementReport.hashCode()
     public final java.lang.String inspect.ElementReport.toString()
@@ -700,7 +764,8 @@ public final record inspect.ElementReport
     public java.util.List<inspect.MatchedRule> inspect.ElementReport.rules()
     public java.util.List<web.DOMRect> inspect.ElementReport.fragments()
     public java.util.Map<java.lang.String, inspect.Declaration> inspect.ElementReport.declarations()
-public final record inspect.FrameWork
+public final record inspect.FrameWork [試験中]
+    record (long frame, long restyledNodes, long laidOutBoxes)
     public final boolean inspect.FrameWork.equals(java.lang.Object)
     public final int inspect.FrameWork.hashCode()
     public final java.lang.String inspect.FrameWork.toString()
@@ -708,9 +773,9 @@ public final record inspect.FrameWork
     public long inspect.FrameWork.frame()
     public long inspect.FrameWork.laidOutBoxes()
     public long inspect.FrameWork.restyledNodes()
-public abstract interface inspect.InspectableView
+public abstract interface inspect.InspectableView [内部]
     public abstract inspect.Inspector inspect.InspectableView.inspector()
-public abstract interface inspect.Inspector
+public abstract interface inspect.Inspector [実装: エンジン] [試験中]
     public abstract host.ResourceUsage inspect.Inspector.resources()
     public abstract inspect.FrameWork inspect.Inspector.work()
     public abstract java.util.List<inspect.StageTime> inspect.Inspector.stages()
@@ -718,7 +783,8 @@ public abstract interface inspect.Inspector
     public abstract void inspect.Inspector.profile(boolean)
     public abstract void inspect.Inspector.resetStages()
     public static inspect.Inspector inspect.Inspector.of(host.View)
-public final record inspect.LayerReport
+public final record inspect.LayerReport [試験中]
+    record (inspect.LayerReport$Stacking stacking, int zIndex, boolean transformed, web.DOMRect transformedBounds, boolean clipsDescendants, boolean clipPath)
     public boolean inspect.LayerReport.clipPath()
     public boolean inspect.LayerReport.clipsDescendants()
     public boolean inspect.LayerReport.stackingContext()
@@ -731,6 +797,7 @@ public final record inspect.LayerReport
     public inspect.LayerReport(inspect.LayerReport$Stacking,int,boolean,web.DOMRect,boolean,boolean)
     public web.DOMRect inspect.LayerReport.transformedBounds()
 public static final enum inspect.LayerReport$Stacking
+    enum (ROOT, BLOCK, INLINE, FLOAT, ATOMIC, POSITIONED, STACKING)
     public static final inspect.LayerReport$Stacking inspect.LayerReport$Stacking.ATOMIC
     public static final inspect.LayerReport$Stacking inspect.LayerReport$Stacking.BLOCK
     public static final inspect.LayerReport$Stacking inspect.LayerReport$Stacking.FLOAT
@@ -740,7 +807,8 @@ public static final enum inspect.LayerReport$Stacking
     public static final inspect.LayerReport$Stacking inspect.LayerReport$Stacking.STACKING
     public static inspect.LayerReport$Stacking inspect.LayerReport$Stacking.valueOf(java.lang.String)
     public static inspect.LayerReport$Stacking[] inspect.LayerReport$Stacking.values()
-public final record inspect.MatchedRule
+public final record inspect.MatchedRule [試験中]
+    record (inspect.MatchedRule$Source source, java.lang.String selector, inspect.MatchedRule$Origin origin, java.util.List<java.lang.String> layer, boolean important, java.util.Map<java.lang.String, java.lang.String> declarations)
     public boolean inspect.MatchedRule.important()
     public final boolean inspect.MatchedRule.equals(java.lang.Object)
     public final int inspect.MatchedRule.hashCode()
@@ -752,18 +820,21 @@ public final record inspect.MatchedRule
     public java.util.List<java.lang.String> inspect.MatchedRule.layer()
     public java.util.Map<java.lang.String, java.lang.String> inspect.MatchedRule.declarations()
 public static final enum inspect.MatchedRule$Origin
+    enum (USER_AGENT, USER, AUTHOR)
     public static final inspect.MatchedRule$Origin inspect.MatchedRule$Origin.AUTHOR
     public static final inspect.MatchedRule$Origin inspect.MatchedRule$Origin.USER
     public static final inspect.MatchedRule$Origin inspect.MatchedRule$Origin.USER_AGENT
     public static inspect.MatchedRule$Origin inspect.MatchedRule$Origin.valueOf(java.lang.String)
     public static inspect.MatchedRule$Origin[] inspect.MatchedRule$Origin.values()
 public static final enum inspect.MatchedRule$Source
+    enum (RULE, STYLE_ATTRIBUTE, PRESENTATIONAL_HINTS)
     public static final inspect.MatchedRule$Source inspect.MatchedRule$Source.PRESENTATIONAL_HINTS
     public static final inspect.MatchedRule$Source inspect.MatchedRule$Source.RULE
     public static final inspect.MatchedRule$Source inspect.MatchedRule$Source.STYLE_ATTRIBUTE
     public static inspect.MatchedRule$Source inspect.MatchedRule$Source.valueOf(java.lang.String)
     public static inspect.MatchedRule$Source[] inspect.MatchedRule$Source.values()
-public final record inspect.StageTime
+public final record inspect.StageTime [試験中]
+    record (java.lang.String stage, long count, double meanMs, double p50Ms, double p95Ms, double maxMs, double totalMs)
     public double inspect.StageTime.maxMs()
     public double inspect.StageTime.meanMs()
     public double inspect.StageTime.p50Ms()
@@ -776,16 +847,18 @@ public final record inspect.StageTime
     public java.lang.String inspect.StageTime.stage()
     public long inspect.StageTime.count()
 public final enum platform.GpuApi
+    enum (AUTO, GL, VULKAN)
     public static final platform.GpuApi platform.GpuApi.AUTO
     public static final platform.GpuApi platform.GpuApi.GL
     public static final platform.GpuApi platform.GpuApi.VULKAN
     public static platform.GpuApi platform.GpuApi.valueOf(java.lang.String)
     public static platform.GpuApi[] platform.GpuApi.values()
-public abstract interface platform.HostGpu
+public abstract interface platform.HostGpu sealed permits platform.HostGpu$OpenGl, platform.HostGpu$Vulkan
     public abstract platform.GpuApi platform.HostGpu.api()
     public static platform.HostGpu platform.HostGpu.openGl(long)
     public static platform.HostGpu platform.HostGpu.vulkan(long,long,long,int,long)
 public static final record platform.HostGpu$OpenGl implements platform.HostGpu
+    record (long window)
     public final boolean platform.HostGpu$OpenGl.equals(java.lang.Object)
     public final int platform.HostGpu$OpenGl.hashCode()
     public final java.lang.String platform.HostGpu$OpenGl.toString()
@@ -793,6 +866,7 @@ public static final record platform.HostGpu$OpenGl implements platform.HostGpu
     public platform.HostGpu$OpenGl(long)
     public long platform.HostGpu$OpenGl.window()
 public static final record platform.HostGpu$Vulkan implements platform.HostGpu
+    record (long instance, long physicalDevice, long device, int queueFamily, long queue)
     public final boolean platform.HostGpu$Vulkan.equals(java.lang.Object)
     public final int platform.HostGpu$Vulkan.hashCode()
     public final java.lang.String platform.HostGpu$Vulkan.toString()
@@ -804,6 +878,7 @@ public static final record platform.HostGpu$Vulkan implements platform.HostGpu
     public long platform.HostGpu$Vulkan.physicalDevice()
     public long platform.HostGpu$Vulkan.queue()
 public final record platform.gpu.BufferDesc
+    record (long size, platform.gpu.BufferUsage usage)
     public final boolean platform.gpu.BufferDesc.equals(java.lang.Object)
     public final int platform.gpu.BufferDesc.hashCode()
     public final java.lang.String platform.gpu.BufferDesc.toString()
@@ -811,6 +886,7 @@ public final record platform.gpu.BufferDesc
     public platform.gpu.BufferUsage platform.gpu.BufferDesc.usage()
     public long platform.gpu.BufferDesc.size()
 public final enum platform.gpu.BufferUsage
+    enum (RECORD, UNIFORM, STAGING, VERTEX, INDEX)
     public static final platform.gpu.BufferUsage platform.gpu.BufferUsage.INDEX
     public static final platform.gpu.BufferUsage platform.gpu.BufferUsage.RECORD
     public static final platform.gpu.BufferUsage platform.gpu.BufferUsage.STAGING
@@ -819,6 +895,7 @@ public final enum platform.gpu.BufferUsage
     public static platform.gpu.BufferUsage platform.gpu.BufferUsage.valueOf(java.lang.String)
     public static platform.gpu.BufferUsage[] platform.gpu.BufferUsage.values()
 public final enum platform.gpu.CullMode
+    enum (NONE, BACK)
     public static final platform.gpu.CullMode platform.gpu.CullMode.BACK
     public static final platform.gpu.CullMode platform.gpu.CullMode.NONE
     public static platform.gpu.CullMode platform.gpu.CullMode.valueOf(java.lang.String)
@@ -831,11 +908,12 @@ public final class platform.gpu.DirtyRanges
     public void platform.gpu.DirtyRanges.flushed(int)
     public void platform.gpu.DirtyRanges.mark(long,long)
 public final enum platform.gpu.FilterMode
+    enum (NEAREST, LINEAR)
     public static final platform.gpu.FilterMode platform.gpu.FilterMode.LINEAR
     public static final platform.gpu.FilterMode platform.gpu.FilterMode.NEAREST
     public static platform.gpu.FilterMode platform.gpu.FilterMode.valueOf(java.lang.String)
     public static platform.gpu.FilterMode[] platform.gpu.FilterMode.values()
-public abstract class platform.gpu.ForwardingGpuSurface implements platform.gpu.GpuSurface
+public abstract class platform.gpu.ForwardingGpuSurface implements platform.gpu.GpuSurface [実装: 装置]
     protected final platform.gpu.GpuSurface platform.gpu.ForwardingGpuSurface.delegate()
     protected platform.gpu.ForwardingGpuSurface(platform.gpu.GpuSurface)
     public boolean platform.gpu.ForwardingGpuSurface.enableGpuTiming()
@@ -858,7 +936,7 @@ public abstract class platform.gpu.ForwardingGpuSurface implements platform.gpu.
 public final class platform.gpu.Glsl
     public static java.lang.String platform.gpu.Glsl.gl150(java.lang.String)
     public static java.lang.String platform.gpu.Glsl.vk450(java.lang.String)
-public abstract interface platform.gpu.GpuBackendProvider
+public abstract interface platform.gpu.GpuBackendProvider [実装: 装置]
     public abstract boolean platform.gpu.GpuBackendProvider.available()
     public abstract int platform.gpu.GpuBackendProvider.priority()
     public abstract platform.GpuApi platform.gpu.GpuBackendProvider.api()
@@ -866,6 +944,7 @@ public abstract interface platform.gpu.GpuBackendProvider
     public abstract platform.gpu.GpuSurface platform.gpu.GpuBackendProvider.openSurface(platform.gpu.GpuBackendProvider$SurfaceRequest)
     public abstract java.lang.String platform.gpu.GpuBackendProvider.id()
 public static final record platform.gpu.GpuBackendProvider$SurfaceRequest
+    record (int pixelWidth, int pixelHeight, platform.HostGpu host, platform.gpu.GpuContext shared)
     public final boolean platform.gpu.GpuBackendProvider$SurfaceRequest.equals(java.lang.Object)
     public final int platform.gpu.GpuBackendProvider$SurfaceRequest.hashCode()
     public final java.lang.String platform.gpu.GpuBackendProvider$SurfaceRequest.toString()
@@ -875,6 +954,7 @@ public static final record platform.gpu.GpuBackendProvider$SurfaceRequest
     public platform.gpu.GpuBackendProvider$SurfaceRequest(int,int,platform.HostGpu,platform.gpu.GpuContext)
     public platform.gpu.GpuContext platform.gpu.GpuBackendProvider$SurfaceRequest.shared()
 public final record platform.gpu.GpuBindings
+    record (platform.gpu.GpuBuffer[] records, platform.gpu.GpuTexture[] textures, java.nio.ByteBuffer uniforms)
     public final boolean platform.gpu.GpuBindings.equals(java.lang.Object)
     public final int platform.gpu.GpuBindings.hashCode()
     public final java.lang.String platform.gpu.GpuBindings.toString()
@@ -883,13 +963,14 @@ public final record platform.gpu.GpuBindings
     public platform.gpu.GpuTexture[] platform.gpu.GpuBindings.textures()
     public java.nio.ByteBuffer platform.gpu.GpuBindings.uniforms()
     public static final platform.gpu.GpuBindings platform.gpu.GpuBindings.NONE
-public abstract interface platform.gpu.GpuBuffer extends java.lang.AutoCloseable
+public abstract interface platform.gpu.GpuBuffer extends java.lang.AutoCloseable [実装: 装置]
     public abstract platform.gpu.BufferUsage platform.gpu.GpuBuffer.usage()
     public abstract java.nio.ByteBuffer platform.gpu.GpuBuffer.map()
     public abstract long platform.gpu.GpuBuffer.size()
     public abstract void platform.gpu.GpuBuffer.close()
     public default void platform.gpu.GpuBuffer.markDirty(long,long)
 public final record platform.gpu.GpuCaps
+    record (boolean persistentMap, boolean storageBuffer, boolean compute, boolean timestampQuery, int maxTextureSize, boolean msaa, int maxSamples, boolean zeroToOneDepth)
     public boolean platform.gpu.GpuCaps.compute()
     public boolean platform.gpu.GpuCaps.msaa()
     public boolean platform.gpu.GpuCaps.persistentMap()
@@ -904,10 +985,10 @@ public final record platform.gpu.GpuCaps
     public platform.gpu.GpuCaps(boolean,boolean,boolean,boolean,int,boolean)
     public platform.gpu.GpuCaps(boolean,boolean,boolean,boolean,int,boolean,int)
     public platform.gpu.GpuCaps(boolean,boolean,boolean,boolean,int,boolean,int,boolean)
-public abstract interface platform.gpu.GpuContext extends java.lang.AutoCloseable
+public abstract interface platform.gpu.GpuContext extends java.lang.AutoCloseable [実装: 装置]
     public abstract platform.GpuApi platform.gpu.GpuContext.api()
     public abstract void platform.gpu.GpuContext.close()
-public abstract interface platform.gpu.GpuDevice extends java.lang.AutoCloseable
+public abstract interface platform.gpu.GpuDevice extends java.lang.AutoCloseable [実装: 装置]
     public abstract platform.gpu.GpuBuffer platform.gpu.GpuDevice.createBuffer(platform.gpu.BufferDesc)
     public abstract platform.gpu.GpuCaps platform.gpu.GpuDevice.caps()
     public abstract platform.gpu.GpuFrame platform.gpu.GpuDevice.beginFrame()
@@ -918,25 +999,25 @@ public abstract interface platform.gpu.GpuDevice extends java.lang.AutoCloseable
     public abstract void platform.gpu.GpuDevice.close()
     public default int platform.gpu.GpuDevice.framesInFlight()
     public default long platform.gpu.GpuDevice.maxBufferBytes()
-public abstract interface platform.gpu.GpuFrame
+public abstract interface platform.gpu.GpuFrame [実装: 装置]
     public abstract platform.gpu.GpuPass platform.gpu.GpuFrame.beginPass(platform.gpu.GpuTexture,platform.gpu.LoadOp,int,int[])
     public abstract void platform.gpu.GpuFrame.copy(platform.gpu.GpuTexture,platform.gpu.GpuTexture,int[])
     public abstract void platform.gpu.GpuFrame.end()
     public abstract void platform.gpu.GpuFrame.readback(platform.gpu.GpuTexture,int[],java.nio.ByteBuffer)
     public abstract void platform.gpu.GpuFrame.upload(platform.gpu.GpuTexture,int,int,int,int,java.nio.ByteBuffer)
     public default platform.gpu.GpuPass platform.gpu.GpuFrame.beginPass(platform.gpu.GpuTexture,platform.gpu.GpuTexture,platform.gpu.LoadOp,int,float,int[])
-    public static final int platform.gpu.GpuFrame.MAX_SCISSOR_RECTS
+    public static final int platform.gpu.GpuFrame.MAX_SCISSOR_RECTS = 16
     public static int platform.gpu.GpuFrame.scissorRects(int[],int,int)
-public abstract interface platform.gpu.GpuPass
+public abstract interface platform.gpu.GpuPass [実装: 装置]
     public abstract void platform.gpu.GpuPass.bind(platform.gpu.GpuPipeline,platform.gpu.GpuBindings)
     public abstract void platform.gpu.GpuPass.drawInstanced(int,int,int)
     public abstract void platform.gpu.GpuPass.end()
     public default void platform.gpu.GpuPass.bindMesh(platform.gpu.GpuBuffer,platform.gpu.GpuBuffer)
     public default void platform.gpu.GpuPass.drawIndexedInstanced(int,long,int,int,int)
-public abstract interface platform.gpu.GpuPipeline extends java.lang.AutoCloseable
+public abstract interface platform.gpu.GpuPipeline extends java.lang.AutoCloseable [実装: 装置]
     public abstract platform.gpu.PipelineDesc platform.gpu.GpuPipeline.desc()
     public abstract void platform.gpu.GpuPipeline.close()
-public abstract interface platform.gpu.GpuSurface extends java.lang.AutoCloseable
+public abstract interface platform.gpu.GpuSurface extends java.lang.AutoCloseable [実装: 装置]
     public abstract platform.gpu.GpuDevice platform.gpu.GpuSurface.device()
     public default boolean platform.gpu.GpuSurface.enableGpuTiming()
     public default boolean platform.gpu.GpuSurface.shouldClose()
@@ -954,7 +1035,7 @@ public abstract interface platform.gpu.GpuSurface extends java.lang.AutoCloseabl
     public default void platform.gpu.GpuSurface.publishFrame()
     public default void platform.gpu.GpuSurface.waitForHost(long)
     public default void platform.gpu.GpuSurface.waitForRender()
-public abstract interface platform.gpu.GpuTexture extends java.lang.AutoCloseable
+public abstract interface platform.gpu.GpuTexture extends java.lang.AutoCloseable [実装: 装置]
     public abstract int platform.gpu.GpuTexture.height()
     public abstract int platform.gpu.GpuTexture.width()
     public abstract platform.gpu.TextureFormat platform.gpu.GpuTexture.format()
@@ -967,11 +1048,13 @@ public abstract interface platform.gpu.GpuTexture extends java.lang.AutoCloseabl
     public static void platform.gpu.GpuTexture.checkRegion(platform.gpu.GpuTexture,int,int,int,int)
     public static void platform.gpu.GpuTexture.checkUse(platform.gpu.GpuTexture,int,int)
 public final enum platform.gpu.LoadOp
+    enum (LOAD, CLEAR)
     public static final platform.gpu.LoadOp platform.gpu.LoadOp.CLEAR
     public static final platform.gpu.LoadOp platform.gpu.LoadOp.LOAD
     public static platform.gpu.LoadOp platform.gpu.LoadOp.valueOf(java.lang.String)
     public static platform.gpu.LoadOp[] platform.gpu.LoadOp.values()
 public final record platform.gpu.PipelineDesc
+    record (platform.gpu.ShaderProgram shader, boolean premultipliedBlend, boolean depthTest, boolean depthWrite, platform.gpu.CullMode cullMode, platform.gpu.VertexLayout vertexLayout)
     public boolean platform.gpu.PipelineDesc.depthTest()
     public boolean platform.gpu.PipelineDesc.depthWrite()
     public boolean platform.gpu.PipelineDesc.premultipliedBlend()
@@ -984,6 +1067,7 @@ public final record platform.gpu.PipelineDesc
     public platform.gpu.ShaderProgram platform.gpu.PipelineDesc.shader()
     public platform.gpu.VertexLayout platform.gpu.PipelineDesc.vertexLayout()
 public final record platform.gpu.RecordView
+    record (java.lang.String sampler, int bufferIndex, platform.gpu.ViewFormat format, int unit)
     public final boolean platform.gpu.RecordView.equals(java.lang.Object)
     public final int platform.gpu.RecordView.hashCode()
     public final java.lang.String platform.gpu.RecordView.toString()
@@ -993,6 +1077,7 @@ public final record platform.gpu.RecordView
     public platform.gpu.ViewFormat platform.gpu.RecordView.format()
     public java.lang.String platform.gpu.RecordView.sampler()
 public final record platform.gpu.ShaderProgram
+    record (java.lang.String id, java.lang.String vertexBody, java.lang.String fragmentBody, java.util.List<platform.gpu.ShaderProgram$Uniform> uniforms, java.util.List<java.lang.String> samplers, int firstTextureUnit, java.util.List<platform.gpu.RecordView> records)
     public byte[] platform.gpu.ShaderProgram.spirv(java.lang.String)
     public final boolean platform.gpu.ShaderProgram.equals(java.lang.Object)
     public final int platform.gpu.ShaderProgram.hashCode()
@@ -1011,6 +1096,7 @@ public final record platform.gpu.ShaderProgram
     public java.util.List<platform.gpu.ShaderProgram$Uniform> platform.gpu.ShaderProgram.uniforms()
     public java.util.List<java.lang.String> platform.gpu.ShaderProgram.samplers()
 public static final record platform.gpu.ShaderProgram$Uniform
+    record (java.lang.String name, platform.gpu.ShaderProgram$UniformType type, int count)
     public final boolean platform.gpu.ShaderProgram$Uniform.equals(java.lang.Object)
     public final int platform.gpu.ShaderProgram$Uniform.hashCode()
     public final java.lang.String platform.gpu.ShaderProgram$Uniform.toString()
@@ -1021,6 +1107,7 @@ public static final record platform.gpu.ShaderProgram$Uniform
     public platform.gpu.ShaderProgram$UniformType platform.gpu.ShaderProgram$Uniform.type()
     public java.lang.String platform.gpu.ShaderProgram$Uniform.name()
 public static final enum platform.gpu.ShaderProgram$UniformType
+    enum (FLOAT, VEC2, VEC3, VEC4, INT, MAT4, VEC4_ARRAY)
     public final int platform.gpu.ShaderProgram$UniformType.bytes
     public final int platform.gpu.ShaderProgram$UniformType.std140Align
     public static final platform.gpu.ShaderProgram$UniformType platform.gpu.ShaderProgram$UniformType.FLOAT
@@ -1033,6 +1120,7 @@ public static final enum platform.gpu.ShaderProgram$UniformType
     public static platform.gpu.ShaderProgram$UniformType platform.gpu.ShaderProgram$UniformType.valueOf(java.lang.String)
     public static platform.gpu.ShaderProgram$UniformType[] platform.gpu.ShaderProgram$UniformType.values()
 public final record platform.gpu.TextureDesc
+    record (int width, int height, platform.gpu.TextureFormat format, boolean renderTarget, int samples, platform.gpu.FilterMode filter)
     public boolean platform.gpu.TextureDesc.renderTarget()
     public final boolean platform.gpu.TextureDesc.equals(java.lang.Object)
     public final int platform.gpu.TextureDesc.hashCode()
@@ -1048,6 +1136,7 @@ public final record platform.gpu.TextureDesc
     public static platform.gpu.TextureDesc platform.gpu.TextureDesc.rgba8(int,int,boolean)
     public static platform.gpu.TextureDesc platform.gpu.TextureDesc.rgba8Linear(int,int,boolean)
 public final enum platform.gpu.TextureFormat
+    enum (RGBA8, R8, RGBA16F, DEPTH24)
     public final int platform.gpu.TextureFormat.bytesPerPixel
     public static final platform.gpu.TextureFormat platform.gpu.TextureFormat.DEPTH24
     public static final platform.gpu.TextureFormat platform.gpu.TextureFormat.R8
@@ -1056,6 +1145,7 @@ public final enum platform.gpu.TextureFormat
     public static platform.gpu.TextureFormat platform.gpu.TextureFormat.valueOf(java.lang.String)
     public static platform.gpu.TextureFormat[] platform.gpu.TextureFormat.values()
 public final record platform.gpu.VertexAttr
+    record (int location, java.lang.String name, int components, int offsetBytes)
     public final boolean platform.gpu.VertexAttr.equals(java.lang.Object)
     public final int platform.gpu.VertexAttr.hashCode()
     public final java.lang.String platform.gpu.VertexAttr.toString()
@@ -1065,15 +1155,17 @@ public final record platform.gpu.VertexAttr
     public platform.gpu.VertexAttr(int,java.lang.String,int,int)
     public java.lang.String platform.gpu.VertexAttr.name()
 public final record platform.gpu.VertexLayout
-    public final boolean platform.gpu.VertexLayout.equals(java.lang.Object)
-    public final int platform.gpu.VertexLayout.hashCode()
-    public final java.lang.String platform.gpu.VertexLayout.toString()
+    record (int strideBytes, platform.gpu.VertexAttr[] attrs)
+    public boolean platform.gpu.VertexLayout.equals(java.lang.Object)
+    public int platform.gpu.VertexLayout.hashCode()
     public int platform.gpu.VertexLayout.strideBytes()
     public platform.gpu.VertexAttr[] platform.gpu.VertexLayout.attrs()
     public platform.gpu.VertexLayout(int,platform.gpu.VertexAttr...)
+    public java.lang.String platform.gpu.VertexLayout.toString()
     public static final platform.gpu.VertexLayout platform.gpu.VertexLayout.NONE
     public static final platform.gpu.VertexLayout platform.gpu.VertexLayout.SCENE3D
 public final enum platform.gpu.ViewFormat
+    enum (FLOAT32, INT32, HALF16, RGBA_FLOAT32, RGBA_INT32)
     public static final platform.gpu.ViewFormat platform.gpu.ViewFormat.FLOAT32
     public static final platform.gpu.ViewFormat platform.gpu.ViewFormat.HALF16
     public static final platform.gpu.ViewFormat platform.gpu.ViewFormat.INT32
@@ -1081,14 +1173,14 @@ public final enum platform.gpu.ViewFormat
     public static final platform.gpu.ViewFormat platform.gpu.ViewFormat.RGBA_INT32
     public static platform.gpu.ViewFormat platform.gpu.ViewFormat.valueOf(java.lang.String)
     public static platform.gpu.ViewFormat[] platform.gpu.ViewFormat.values()
-public abstract interface platform.media.AudioOutput extends java.lang.AutoCloseable
+public abstract interface platform.media.AudioOutput extends java.lang.AutoCloseable [実装: 装置]
     public abstract boolean platform.media.AudioOutput.open(int,int)
     public abstract int platform.media.AudioOutput.available()
     public abstract int platform.media.AudioOutput.write(byte[],int,int)
     public abstract void platform.media.AudioOutput.close()
     public abstract void platform.media.AudioOutput.flush()
     public abstract void platform.media.AudioOutput.pause(boolean)
-public abstract interface platform.media.NativeCall
+public abstract interface platform.media.NativeCall [実装: 装置]
     public abstract int platform.media.NativeCall.getInt(long)
     public abstract long platform.media.NativeCall.call(long,java.lang.String,long...)
     public abstract long platform.media.NativeCall.find(long,java.lang.String)
@@ -1107,11 +1199,11 @@ public abstract interface platform.media.NativeCall
 public final class platform.media.UnsupportedVideoException extends java.io.IOException
     public platform.media.UnsupportedVideoException(java.lang.String)
     public platform.media.UnsupportedVideoException(java.lang.String,java.lang.Throwable)
-public abstract interface platform.media.VideoDecoder
+public abstract interface platform.media.VideoDecoder [実装: 装置]
     public abstract platform.media.VideoStream platform.media.VideoDecoder.open(java.lang.String) throws java.io.IOException
     public default boolean platform.media.VideoDecoder.supported()
     public static final platform.media.VideoDecoder platform.media.VideoDecoder.UNSUPPORTED
-public abstract interface platform.media.VideoStream extends java.lang.AutoCloseable
+public abstract interface platform.media.VideoStream extends java.lang.AutoCloseable [実装: 装置]
     public abstract boolean platform.media.VideoStream.readFrame(int[])
     public abstract int platform.media.VideoStream.height()
     public abstract int platform.media.VideoStream.width()
@@ -1128,11 +1220,12 @@ public abstract interface platform.media.VideoStream extends java.lang.AutoClose
     public default void platform.media.VideoStream.setLoop(boolean)
     public default void platform.media.VideoStream.setPaused(boolean)
     public default void platform.media.VideoStream.setSpeed(double)
-public abstract interface platform.window.Clipboard
+public abstract interface platform.window.Clipboard [実装: 装置]
     public abstract java.lang.String platform.window.Clipboard.get()
     public abstract void platform.window.Clipboard.set(java.lang.String)
     public static platform.window.Clipboard platform.window.Clipboard.inMemory()
 public final enum platform.window.CursorShape
+    enum (DEFAULT, NONE, POINTER, TEXT, VERTICAL_TEXT, WAIT, PROGRESS, CROSSHAIR, MOVE, NOT_ALLOWED, NO_DROP, HELP, CONTEXT_MENU, CELL, ALIAS, COPY, GRAB, GRABBING, ALL_SCROLL, ZOOM_IN, ZOOM_OUT, EW_RESIZE, NS_RESIZE, NESW_RESIZE, NWSE_RESIZE, COL_RESIZE, ROW_RESIZE)
     public static final platform.window.CursorShape platform.window.CursorShape.ALIAS
     public static final platform.window.CursorShape platform.window.CursorShape.ALL_SCROLL
     public static final platform.window.CursorShape platform.window.CursorShape.CELL
@@ -1193,6 +1286,7 @@ public final class platform.window.DragFile
     public static platform.window.DragFile platform.window.DragFile.ofSupplier(java.lang.String,java.lang.String,long,java.nio.file.Path,java.util.function.Supplier<byte[]>)
     public static platform.window.DragFile platform.window.DragFile.ofSupplier(java.lang.String,java.lang.String,long,java.util.function.Supplier<byte[]>)
 public final enum platform.window.DropEffect
+    enum (NONE, COPY, MOVE, LINK)
     public java.lang.String platform.window.DropEffect.domName()
     public static final platform.window.DropEffect platform.window.DropEffect.COPY
     public static final platform.window.DropEffect platform.window.DropEffect.LINK
@@ -1202,31 +1296,31 @@ public final enum platform.window.DropEffect
     public static platform.window.DropEffect platform.window.DropEffect.valueOf(java.lang.String)
     public static platform.window.DropEffect[] platform.window.DropEffect.values()
 public final class platform.window.KeyCodes
-    public static final int platform.window.KeyCodes.A
-    public static final int platform.window.KeyCodes.BACKSPACE
-    public static final int platform.window.KeyCodes.C
-    public static final int platform.window.KeyCodes.DELETE
-    public static final int platform.window.KeyCodes.DOWN
-    public static final int platform.window.KeyCodes.END
-    public static final int platform.window.KeyCodes.ENTER
-    public static final int platform.window.KeyCodes.ESCAPE
-    public static final int platform.window.KeyCodes.F12
-    public static final int platform.window.KeyCodes.HOME
-    public static final int platform.window.KeyCodes.KP_ENTER
-    public static final int platform.window.KeyCodes.LEFT
-    public static final int platform.window.KeyCodes.MOD_ALT
-    public static final int platform.window.KeyCodes.MOD_CONTROL
-    public static final int platform.window.KeyCodes.MOD_SHIFT
-    public static final int platform.window.KeyCodes.MOD_SUPER
-    public static final int platform.window.KeyCodes.PAGE_DOWN
-    public static final int platform.window.KeyCodes.PAGE_UP
-    public static final int platform.window.KeyCodes.RIGHT
-    public static final int platform.window.KeyCodes.SPACE
-    public static final int platform.window.KeyCodes.TAB
-    public static final int platform.window.KeyCodes.UP
-    public static final int platform.window.KeyCodes.V
-    public static final int platform.window.KeyCodes.X
-public abstract interface platform.window.PlatformWindow extends java.lang.AutoCloseable
+    public static final int platform.window.KeyCodes.A = 65
+    public static final int platform.window.KeyCodes.BACKSPACE = 259
+    public static final int platform.window.KeyCodes.C = 67
+    public static final int platform.window.KeyCodes.DELETE = 261
+    public static final int platform.window.KeyCodes.DOWN = 264
+    public static final int platform.window.KeyCodes.END = 269
+    public static final int platform.window.KeyCodes.ENTER = 257
+    public static final int platform.window.KeyCodes.ESCAPE = 256
+    public static final int platform.window.KeyCodes.F12 = 301
+    public static final int platform.window.KeyCodes.HOME = 268
+    public static final int platform.window.KeyCodes.KP_ENTER = 335
+    public static final int platform.window.KeyCodes.LEFT = 263
+    public static final int platform.window.KeyCodes.MOD_ALT = 4
+    public static final int platform.window.KeyCodes.MOD_CONTROL = 2
+    public static final int platform.window.KeyCodes.MOD_SHIFT = 1
+    public static final int platform.window.KeyCodes.MOD_SUPER = 8
+    public static final int platform.window.KeyCodes.PAGE_DOWN = 267
+    public static final int platform.window.KeyCodes.PAGE_UP = 266
+    public static final int platform.window.KeyCodes.RIGHT = 262
+    public static final int platform.window.KeyCodes.SPACE = 32
+    public static final int platform.window.KeyCodes.TAB = 258
+    public static final int platform.window.KeyCodes.UP = 265
+    public static final int platform.window.KeyCodes.V = 86
+    public static final int platform.window.KeyCodes.X = 88
+public abstract interface platform.window.PlatformWindow extends java.lang.AutoCloseable [実装: 装置]
     public abstract boolean platform.window.PlatformWindow.closeRequested()
     public abstract float platform.window.PlatformWindow.contentScale()
     public abstract int platform.window.PlatformWindow.pixelHeight()
@@ -1241,26 +1335,28 @@ public abstract interface platform.window.PlatformWindow extends java.lang.AutoC
     public default void platform.window.PlatformWindow.perform(platform.window.PlatformWindow$Command)
     public default void platform.window.PlatformWindow.textInputRect(float[])
 public static final enum platform.window.PlatformWindow$Command
+    enum (CLOSE, MINIMIZE, MAXIMIZE, RESTORE)
     public static final platform.window.PlatformWindow$Command platform.window.PlatformWindow$Command.CLOSE
     public static final platform.window.PlatformWindow$Command platform.window.PlatformWindow$Command.MAXIMIZE
     public static final platform.window.PlatformWindow$Command platform.window.PlatformWindow$Command.MINIMIZE
     public static final platform.window.PlatformWindow$Command platform.window.PlatformWindow$Command.RESTORE
     public static platform.window.PlatformWindow$Command platform.window.PlatformWindow$Command.valueOf(java.lang.String)
     public static platform.window.PlatformWindow$Command[] platform.window.PlatformWindow$Command.values()
-public abstract interface platform.window.PresentTarget extends java.lang.AutoCloseable
+public abstract interface platform.window.PresentTarget extends java.lang.AutoCloseable [実装: 装置]
     public abstract platform.gpu.GpuSurface platform.window.PresentTarget.surface()
     public abstract platform.window.PresentTarget$Kind platform.window.PresentTarget.kind()
     public abstract void platform.window.PresentTarget.close()
     public default void platform.window.PresentTarget.blit(int[],int,int)
     public static platform.window.PresentTarget platform.window.PresentTarget.software(platform.window.PresentTarget$Blit)
-public abstract static interface platform.window.PresentTarget$Blit
+public abstract static interface platform.window.PresentTarget$Blit [実装: 装置]
     public abstract void platform.window.PresentTarget$Blit.blit(int[],int,int)
 public static final enum platform.window.PresentTarget$Kind
+    enum (SOFTWARE, GPU)
     public static final platform.window.PresentTarget$Kind platform.window.PresentTarget$Kind.GPU
     public static final platform.window.PresentTarget$Kind platform.window.PresentTarget$Kind.SOFTWARE
     public static platform.window.PresentTarget$Kind platform.window.PresentTarget$Kind.valueOf(java.lang.String)
     public static platform.window.PresentTarget$Kind[] platform.window.PresentTarget$Kind.values()
-public abstract interface platform.window.WindowEvents
+public abstract interface platform.window.WindowEvents [実装: エンジン]
     public default platform.window.DropEffect platform.window.WindowEvents.dragDrop(double,double,int,platform.window.DragData)
     public default platform.window.DropEffect platform.window.WindowEvents.dragEnter(double,double,int,platform.window.DragData)
     public default platform.window.DropEffect platform.window.WindowEvents.dragOver(double,double,int,platform.window.DragData)
@@ -1282,12 +1378,14 @@ public abstract interface platform.window.WindowEvents
     public default void platform.window.WindowEvents.scaleChanged(float)
     public default void platform.window.WindowEvents.wheel(double,double)
 public static final enum platform.window.WindowEvents$Region
+    enum (CLIENT, CAPTION, MAXIMIZE_BUTTON)
     public static final platform.window.WindowEvents$Region platform.window.WindowEvents$Region.CAPTION
     public static final platform.window.WindowEvents$Region platform.window.WindowEvents$Region.CLIENT
     public static final platform.window.WindowEvents$Region platform.window.WindowEvents$Region.MAXIMIZE_BUTTON
     public static platform.window.WindowEvents$Region platform.window.WindowEvents$Region.valueOf(java.lang.String)
     public static platform.window.WindowEvents$Region[] platform.window.WindowEvents$Region.values()
 public final record platform.window.WindowSpec
+    record (java.lang.String title, int width, int height, boolean resizable, boolean visible, int clearColor, platform.window.WindowSpec$Render render, boolean decorated)
     public boolean platform.window.WindowSpec.decorated()
     public boolean platform.window.WindowSpec.resizable()
     public boolean platform.window.WindowSpec.visible()
@@ -1307,6 +1405,7 @@ public final record platform.window.WindowSpec
     public java.lang.String platform.window.WindowSpec.title()
     public static platform.window.WindowSpec platform.window.WindowSpec.of(java.lang.String,int,int)
 public static final enum platform.window.WindowSpec$Render
+    enum (AUTO, SOFTWARE, GPU, VULKAN)
     public static final platform.window.WindowSpec$Render platform.window.WindowSpec$Render.AUTO
     public static final platform.window.WindowSpec$Render platform.window.WindowSpec$Render.GPU
     public static final platform.window.WindowSpec$Render platform.window.WindowSpec$Render.SOFTWARE
@@ -1314,6 +1413,7 @@ public static final enum platform.window.WindowSpec$Render
     public static platform.window.WindowSpec$Render platform.window.WindowSpec$Render.valueOf(java.lang.String)
     public static platform.window.WindowSpec$Render[] platform.window.WindowSpec$Render.values()
 public final record platform.window.WindowState
+    record (platform.window.WindowState$DisplayState displayState, boolean focused)
     public boolean platform.window.WindowState.focused()
     public final boolean platform.window.WindowState.equals(java.lang.Object)
     public final int platform.window.WindowState.hashCode()
@@ -1324,12 +1424,13 @@ public final record platform.window.WindowState
     public platform.window.WindowState(platform.window.WindowState$DisplayState,boolean)
     public static final platform.window.WindowState platform.window.WindowState.INITIAL
 public static final enum platform.window.WindowState$DisplayState
+    enum (NORMAL, MINIMIZED, MAXIMIZED)
     public static final platform.window.WindowState$DisplayState platform.window.WindowState$DisplayState.MAXIMIZED
     public static final platform.window.WindowState$DisplayState platform.window.WindowState$DisplayState.MINIMIZED
     public static final platform.window.WindowState$DisplayState platform.window.WindowState$DisplayState.NORMAL
     public static platform.window.WindowState$DisplayState platform.window.WindowState$DisplayState.valueOf(java.lang.String)
     public static platform.window.WindowState$DisplayState[] platform.window.WindowState$DisplayState.values()
-public abstract interface platform.window.WindowSystem extends java.lang.AutoCloseable
+public abstract interface platform.window.WindowSystem extends java.lang.AutoCloseable [実装: 装置]
     public abstract boolean platform.window.WindowSystem.available()
     public abstract platform.window.PlatformWindow platform.window.WindowSystem.open(platform.window.WindowSpec,platform.window.WindowEvents)
     public abstract java.lang.String platform.window.WindowSystem.name()
@@ -1340,7 +1441,7 @@ public abstract interface platform.window.WindowSystem extends java.lang.AutoClo
     public default void platform.window.WindowSystem.wakeUp()
     public static platform.window.WindowSystem platform.window.WindowSystem.choose(java.lang.Iterable<platform.window.WindowSystem>,java.lang.String)
     public static platform.window.WindowSystem platform.window.WindowSystem.load(java.lang.String)
-public final class testing.InputScript
+public final class testing.InputScript [試験中]
     public testing.InputScript testing.InputScript.click(long,double,double)
     public testing.InputScript testing.InputScript.key(long,java.lang.String,java.lang.String,int)
     public testing.InputScript testing.InputScript.move(long,double,double)
@@ -1350,6 +1451,7 @@ public final class testing.InputScript
     public java.util.List<testing.InputScript$Step> testing.InputScript.steps()
     public static testing.InputScript testing.InputScript.empty()
 public static final record testing.InputScript$Step
+    record (long atMs, java.lang.String label, java.util.function.Consumer<host.View> action)
     public final boolean testing.InputScript$Step.equals(java.lang.Object)
     public final int testing.InputScript$Step.hashCode()
     public final java.lang.String testing.InputScript$Step.toString()
@@ -1357,7 +1459,8 @@ public static final record testing.InputScript$Step
     public java.lang.String testing.InputScript$Step.label()
     public java.util.function.Consumer<host.View> testing.InputScript$Step.action()
     public long testing.InputScript$Step.atMs()
-public final record testing.Sampling
+public final record testing.Sampling [試験中]
+    record (int stepMs, int endMs, int frameMs)
     public final boolean testing.Sampling.equals(java.lang.Object)
     public final int testing.Sampling.hashCode()
     public final java.lang.String testing.Sampling.toString()
@@ -1367,12 +1470,13 @@ public final record testing.Sampling
     public int testing.Sampling.stepMs()
     public testing.Sampling(int,int,int)
     public static testing.Sampling testing.Sampling.every(int,int)
-public final class testing.UiBaseline
+public final class testing.UiBaseline [試験中]
     public testing.Sampling testing.UiBaseline.sampling()
     public static testing.UiBaseline testing.UiBaseline.read(java.nio.file.Path) throws java.io.IOException
     public static testing.UiBaseline testing.UiBaseline.record(testing.UiCase,testing.InputScript,testing.Sampling)
     public void testing.UiBaseline.write(java.nio.file.Path) throws java.io.IOException
-public final record testing.UiCase
+public final record testing.UiCase [試験中]
+    record (java.lang.String html, int width, int height, java.util.function.Consumer<host.View> setup, java.util.function.UnaryOperator<host.View$Builder> options)
     public final boolean testing.UiCase.equals(java.lang.Object)
     public final int testing.UiCase.hashCode()
     public final java.lang.String testing.UiCase.toString()
@@ -1387,7 +1491,7 @@ public final record testing.UiCase
     public java.util.function.Consumer<host.View> testing.UiCase.setup()
     public java.util.function.UnaryOperator<host.View$Builder> testing.UiCase.options()
     public static testing.UiCase testing.UiCase.of(java.lang.String)
-public final class testing.UiDiff
+public final class testing.UiDiff [試験中]
     public boolean testing.UiDiff.isEmpty()
     public testing.Sampling testing.UiDiff.sampling()
     public java.lang.String testing.UiDiff.report()
@@ -1401,6 +1505,7 @@ public final class testing.UiDiff
     public void testing.UiDiff.assertPixelsUnchanged()
     public void testing.UiDiff.assertUnchanged(testing.UiDiff$Layer...)
 public static final record testing.UiDiff$Finding
+    record (testing.UiDiff$Layer layer, long firstAtMs, int samples, java.util.List<java.lang.String> details, java.lang.String lastInput)
     public final boolean testing.UiDiff$Finding.equals(java.lang.Object)
     public final int testing.UiDiff$Finding.hashCode()
     public final java.lang.String testing.UiDiff$Finding.toString()
@@ -1411,6 +1516,7 @@ public static final record testing.UiDiff$Finding
     public java.util.List<java.lang.String> testing.UiDiff$Finding.details()
     public long testing.UiDiff$Finding.firstAtMs()
 public static final enum testing.UiDiff$Layer
+    enum (DOM, RULES, STYLE, GEOMETRY, PIXELS)
     public java.lang.String testing.UiDiff$Layer.title()
     public static final testing.UiDiff$Layer testing.UiDiff$Layer.DOM
     public static final testing.UiDiff$Layer testing.UiDiff$Layer.GEOMETRY
@@ -1419,10 +1525,10 @@ public static final enum testing.UiDiff$Layer
     public static final testing.UiDiff$Layer testing.UiDiff$Layer.STYLE
     public static testing.UiDiff$Layer testing.UiDiff$Layer.valueOf(java.lang.String)
     public static testing.UiDiff$Layer[] testing.UiDiff$Layer.values()
-public final class testing.UiReport
+public final class testing.UiReport [試験中]
     public static testing.UiDiff testing.UiReport.write(java.nio.file.Path,testing.UiCase,testing.UiCase,testing.InputScript,testing.Sampling) throws java.io.IOException
     public static testing.UiDiff testing.UiReport.write(java.nio.file.Path,testing.UiCase,testing.UiCase,testing.InputScript,testing.Sampling,int) throws java.io.IOException
-public final class testing.UiSweep
+public final class testing.UiSweep [試験中]
     public boolean testing.UiSweep.isEmpty()
     public java.lang.String testing.UiSweep.report()
     public java.lang.String testing.UiSweep.toString()
@@ -1432,6 +1538,7 @@ public final class testing.UiSweep
     public void testing.UiSweep.assertNone()
     public void testing.UiSweep.assertPixelsUnchanged()
 public static final record testing.UiSweep$Cell
+    record (long inputAtMs, testing.UiDiff diff)
     public final boolean testing.UiSweep$Cell.equals(java.lang.Object)
     public final int testing.UiSweep$Cell.hashCode()
     public final java.lang.String testing.UiSweep$Cell.toString()
@@ -1439,6 +1546,7 @@ public static final record testing.UiSweep$Cell
     public testing.UiSweep$Cell(long,testing.UiDiff)
     public long testing.UiSweep$Cell.inputAtMs()
 public static final record testing.UiSweep$Range
+    record (long fromMs, long toMs, int count)
     public final boolean testing.UiSweep$Range.equals(java.lang.Object)
     public final int testing.UiSweep$Range.hashCode()
     public final java.lang.String testing.UiSweep$Range.toString()
@@ -1456,14 +1564,14 @@ public final class ui.Mount implements java.lang.AutoCloseable
     public boolean ui.Mount.isClosed()
     public void ui.Mount.close()
     public void ui.Mount.render(ui.VNode)
-public abstract interface ui.Prop
+public abstract interface ui.Prop [実装: 利用者]
     public abstract void ui.Prop.apply(web.Element)
 public final class ui.Ref<T> implements java.util.function.Consumer<T>
     public T ui.Ref.get()
     public ui.Ref()
     public java.lang.String ui.Ref.toString()
     public void ui.Ref.accept(T)
-public abstract interface ui.Signal<T>
+public abstract interface ui.Signal<T> sealed permits ui.Computed, ui.WritableSignal
     public abstract T ui.Signal.get()
 public final class ui.Signals
     public static <A,B,R> ui.Signal<R> ui.Signals.computed(ui.Signal<A>,ui.Signal<B>,java.util.function.BiFunction<? super A, ? super B, ? extends R>)
@@ -1542,7 +1650,7 @@ public final class ui.UI
     public static ui.VNode ui.UI.thead(java.lang.Object...)
     public static ui.VNode ui.UI.tr(java.lang.Object...)
     public static ui.VNode ui.UI.ul(java.lang.Object...)
-public abstract class ui.VNode
+public abstract class ui.VNode sealed permits ui.DomNode, ui.DynamicNode, ui.ElementNode, ui.FragmentNode, ui.SignalText, ui.TextNode
 public final class ui.WritableSignal<T> implements ui.Signal<T>
     public T ui.WritableSignal.get()
     public java.lang.String ui.WritableSignal.toString()
@@ -1998,6 +2106,7 @@ public final class ui.css.CssCheck
     public static java.util.List<ui.css.CssCheck$Finding> ui.css.CssCheck.run(web.Document,ui.css.CssClass...)
     public static java.util.List<ui.css.CssCheck$Finding> ui.css.CssCheck.run(web.Document,java.util.List<ui.css.CssClass>)
 public static final record ui.css.CssCheck$Finding
+    record (ui.css.CssCheck$Kind kind, java.lang.String subject, java.lang.String message)
     public final boolean ui.css.CssCheck$Finding.equals(java.lang.Object)
     public final int ui.css.CssCheck$Finding.hashCode()
     public ui.css.CssCheck$Finding(ui.css.CssCheck$Kind,java.lang.String,java.lang.String)
@@ -2006,6 +2115,7 @@ public static final record ui.css.CssCheck$Finding
     public java.lang.String ui.css.CssCheck$Finding.subject()
     public java.lang.String ui.css.CssCheck$Finding.toString()
 public static final enum ui.css.CssCheck$Kind
+    enum (SAME_NAME, SAME_SPECIFICITY, UNDEFINED_CUSTOM_PROPERTY, UNUSED_CUSTOM_PROPERTY, IMPORTANT, RAW_VALUE, DROPPED)
     public static final ui.css.CssCheck$Kind ui.css.CssCheck$Kind.DROPPED
     public static final ui.css.CssCheck$Kind ui.css.CssCheck$Kind.IMPORTANT
     public static final ui.css.CssCheck$Kind ui.css.CssCheck$Kind.RAW_VALUE
@@ -2021,7 +2131,7 @@ public final class ui.css.CssClass implements ui.Prop
     public static ui.css.CssClass ui.css.CssClass.of(java.lang.String,java.lang.Object...)
     public void ui.css.CssClass.adopt(web.Document)
     public void ui.css.CssClass.apply(web.Element)
-public abstract interface ui.css.CssValue
+public abstract interface ui.css.CssValue [実装: エンジン]
     public abstract java.lang.String ui.css.CssValue.css()
 public final class ui.css.CustomProperty<T extends ui.css.CssValue> implements ui.css.Value<T>
     public ui.css.Declaration ui.css.CustomProperty.is(T)
@@ -2036,6 +2146,7 @@ public final class ui.css.Declaration
     public java.lang.String ui.css.Declaration.toString()
 public final class ui.css.Keyword
 public static final enum ui.css.Keyword$AlignContent implements ui.css.CssValue
+    enum (NORMAL, BASELINE, FIRST_BASELINE, LAST_BASELINE, SPACE_BETWEEN, SPACE_AROUND, SPACE_EVENLY, STRETCH, CENTER, START, END, FLEX_START, FLEX_END)
     public java.lang.String ui.css.Keyword$AlignContent.css()
     public static final ui.css.Keyword$AlignContent ui.css.Keyword$AlignContent.BASELINE
     public static final ui.css.Keyword$AlignContent ui.css.Keyword$AlignContent.CENTER
@@ -2053,6 +2164,7 @@ public static final enum ui.css.Keyword$AlignContent implements ui.css.CssValue
     public static ui.css.Keyword$AlignContent ui.css.Keyword$AlignContent.valueOf(java.lang.String)
     public static ui.css.Keyword$AlignContent[] ui.css.Keyword$AlignContent.values()
 public static final enum ui.css.Keyword$AlignItems implements ui.css.CssValue
+    enum (STRETCH, BASELINE, FIRST_BASELINE, LAST_BASELINE, NORMAL, CENTER, START, END, SELF_START, SELF_END, FLEX_START, FLEX_END)
     public java.lang.String ui.css.Keyword$AlignItems.css()
     public static final ui.css.Keyword$AlignItems ui.css.Keyword$AlignItems.BASELINE
     public static final ui.css.Keyword$AlignItems ui.css.Keyword$AlignItems.CENTER
@@ -2069,6 +2181,7 @@ public static final enum ui.css.Keyword$AlignItems implements ui.css.CssValue
     public static ui.css.Keyword$AlignItems ui.css.Keyword$AlignItems.valueOf(java.lang.String)
     public static ui.css.Keyword$AlignItems[] ui.css.Keyword$AlignItems.values()
 public static final enum ui.css.Keyword$AlignSelf implements ui.css.CssValue
+    enum (AUTO, STRETCH, BASELINE, FIRST_BASELINE, LAST_BASELINE, NORMAL, CENTER, START, END, SELF_START, SELF_END, FLEX_START, FLEX_END)
     public java.lang.String ui.css.Keyword$AlignSelf.css()
     public static final ui.css.Keyword$AlignSelf ui.css.Keyword$AlignSelf.AUTO
     public static final ui.css.Keyword$AlignSelf ui.css.Keyword$AlignSelf.BASELINE
@@ -2086,6 +2199,7 @@ public static final enum ui.css.Keyword$AlignSelf implements ui.css.CssValue
     public static ui.css.Keyword$AlignSelf ui.css.Keyword$AlignSelf.valueOf(java.lang.String)
     public static ui.css.Keyword$AlignSelf[] ui.css.Keyword$AlignSelf.values()
 public static final enum ui.css.Keyword$AppRegion implements ui.css.CssValue
+    enum (NONE, DRAG, NO_DRAG)
     public java.lang.String ui.css.Keyword$AppRegion.css()
     public static final ui.css.Keyword$AppRegion ui.css.Keyword$AppRegion.DRAG
     public static final ui.css.Keyword$AppRegion ui.css.Keyword$AppRegion.NONE
@@ -2093,6 +2207,7 @@ public static final enum ui.css.Keyword$AppRegion implements ui.css.CssValue
     public static ui.css.Keyword$AppRegion ui.css.Keyword$AppRegion.valueOf(java.lang.String)
     public static ui.css.Keyword$AppRegion[] ui.css.Keyword$AppRegion.values()
 public static final enum ui.css.Keyword$Appearance implements ui.css.CssValue
+    enum (NONE, AUTO, BASE, BASE_SELECT, SEARCHFIELD, TEXTAREA, CHECKBOX, RADIO, MENULIST, LISTBOX, METER, PROGRESS_BAR, BUTTON, TEXTFIELD, MENULIST_BUTTON)
     public java.lang.String ui.css.Keyword$Appearance.css()
     public static final ui.css.Keyword$Appearance ui.css.Keyword$Appearance.AUTO
     public static final ui.css.Keyword$Appearance ui.css.Keyword$Appearance.BASE
@@ -2112,12 +2227,14 @@ public static final enum ui.css.Keyword$Appearance implements ui.css.CssValue
     public static ui.css.Keyword$Appearance ui.css.Keyword$Appearance.valueOf(java.lang.String)
     public static ui.css.Keyword$Appearance[] ui.css.Keyword$Appearance.values()
 public static final enum ui.css.Keyword$BorderCollapse implements ui.css.CssValue
+    enum (SEPARATE, COLLAPSE)
     public java.lang.String ui.css.Keyword$BorderCollapse.css()
     public static final ui.css.Keyword$BorderCollapse ui.css.Keyword$BorderCollapse.COLLAPSE
     public static final ui.css.Keyword$BorderCollapse ui.css.Keyword$BorderCollapse.SEPARATE
     public static ui.css.Keyword$BorderCollapse ui.css.Keyword$BorderCollapse.valueOf(java.lang.String)
     public static ui.css.Keyword$BorderCollapse[] ui.css.Keyword$BorderCollapse.values()
 public static final enum ui.css.Keyword$BorderStyle implements ui.css.CssValue
+    enum (NONE, HIDDEN, DOTTED, DASHED, SOLID, DOUBLE, GROOVE, RIDGE, INSET, OUTSET)
     public java.lang.String ui.css.Keyword$BorderStyle.css()
     public static final ui.css.Keyword$BorderStyle ui.css.Keyword$BorderStyle.DASHED
     public static final ui.css.Keyword$BorderStyle ui.css.Keyword$BorderStyle.DOTTED
@@ -2132,12 +2249,14 @@ public static final enum ui.css.Keyword$BorderStyle implements ui.css.CssValue
     public static ui.css.Keyword$BorderStyle ui.css.Keyword$BorderStyle.valueOf(java.lang.String)
     public static ui.css.Keyword$BorderStyle[] ui.css.Keyword$BorderStyle.values()
 public static final enum ui.css.Keyword$BoxSizing implements ui.css.CssValue
+    enum (CONTENT_BOX, BORDER_BOX)
     public java.lang.String ui.css.Keyword$BoxSizing.css()
     public static final ui.css.Keyword$BoxSizing ui.css.Keyword$BoxSizing.BORDER_BOX
     public static final ui.css.Keyword$BoxSizing ui.css.Keyword$BoxSizing.CONTENT_BOX
     public static ui.css.Keyword$BoxSizing ui.css.Keyword$BoxSizing.valueOf(java.lang.String)
     public static ui.css.Keyword$BoxSizing[] ui.css.Keyword$BoxSizing.values()
 public static final enum ui.css.Keyword$BreakBetween implements ui.css.CssValue
+    enum (AUTO, AVOID, ALWAYS, ALL, AVOID_PAGE, PAGE, LEFT, RIGHT, RECTO, VERSO, AVOID_COLUMN, COLUMN, AVOID_REGION, REGION)
     public java.lang.String ui.css.Keyword$BreakBetween.css()
     public static final ui.css.Keyword$BreakBetween ui.css.Keyword$BreakBetween.ALL
     public static final ui.css.Keyword$BreakBetween ui.css.Keyword$BreakBetween.ALWAYS
@@ -2156,6 +2275,7 @@ public static final enum ui.css.Keyword$BreakBetween implements ui.css.CssValue
     public static ui.css.Keyword$BreakBetween ui.css.Keyword$BreakBetween.valueOf(java.lang.String)
     public static ui.css.Keyword$BreakBetween[] ui.css.Keyword$BreakBetween.values()
 public static final enum ui.css.Keyword$BreakInside implements ui.css.CssValue
+    enum (AUTO, AVOID, AVOID_PAGE, AVOID_COLUMN, AVOID_REGION)
     public java.lang.String ui.css.Keyword$BreakInside.css()
     public static final ui.css.Keyword$BreakInside ui.css.Keyword$BreakInside.AUTO
     public static final ui.css.Keyword$BreakInside ui.css.Keyword$BreakInside.AVOID
@@ -2165,12 +2285,14 @@ public static final enum ui.css.Keyword$BreakInside implements ui.css.CssValue
     public static ui.css.Keyword$BreakInside ui.css.Keyword$BreakInside.valueOf(java.lang.String)
     public static ui.css.Keyword$BreakInside[] ui.css.Keyword$BreakInside.values()
 public static final enum ui.css.Keyword$CaptionSide implements ui.css.CssValue
+    enum (TOP, BOTTOM)
     public java.lang.String ui.css.Keyword$CaptionSide.css()
     public static final ui.css.Keyword$CaptionSide ui.css.Keyword$CaptionSide.BOTTOM
     public static final ui.css.Keyword$CaptionSide ui.css.Keyword$CaptionSide.TOP
     public static ui.css.Keyword$CaptionSide ui.css.Keyword$CaptionSide.valueOf(java.lang.String)
     public static ui.css.Keyword$CaptionSide[] ui.css.Keyword$CaptionSide.values()
 public static final enum ui.css.Keyword$Clear implements ui.css.CssValue
+    enum (NONE, LEFT, RIGHT, BOTH, INLINE_START, INLINE_END)
     public java.lang.String ui.css.Keyword$Clear.css()
     public static final ui.css.Keyword$Clear ui.css.Keyword$Clear.BOTH
     public static final ui.css.Keyword$Clear ui.css.Keyword$Clear.INLINE_END
@@ -2181,6 +2303,7 @@ public static final enum ui.css.Keyword$Clear implements ui.css.CssValue
     public static ui.css.Keyword$Clear ui.css.Keyword$Clear.valueOf(java.lang.String)
     public static ui.css.Keyword$Clear[] ui.css.Keyword$Clear.values()
 public static final enum ui.css.Keyword$ColumnFill implements ui.css.CssValue
+    enum (AUTO, BALANCE, BALANCE_ALL)
     public java.lang.String ui.css.Keyword$ColumnFill.css()
     public static final ui.css.Keyword$ColumnFill ui.css.Keyword$ColumnFill.AUTO
     public static final ui.css.Keyword$ColumnFill ui.css.Keyword$ColumnFill.BALANCE
@@ -2188,6 +2311,7 @@ public static final enum ui.css.Keyword$ColumnFill implements ui.css.CssValue
     public static ui.css.Keyword$ColumnFill ui.css.Keyword$ColumnFill.valueOf(java.lang.String)
     public static ui.css.Keyword$ColumnFill[] ui.css.Keyword$ColumnFill.values()
 public static final enum ui.css.Keyword$ColumnSpan implements ui.css.CssValue
+    enum (NONE, ALL, AUTO)
     public java.lang.String ui.css.Keyword$ColumnSpan.css()
     public static final ui.css.Keyword$ColumnSpan ui.css.Keyword$ColumnSpan.ALL
     public static final ui.css.Keyword$ColumnSpan ui.css.Keyword$ColumnSpan.AUTO
@@ -2195,6 +2319,7 @@ public static final enum ui.css.Keyword$ColumnSpan implements ui.css.CssValue
     public static ui.css.Keyword$ColumnSpan ui.css.Keyword$ColumnSpan.valueOf(java.lang.String)
     public static ui.css.Keyword$ColumnSpan[] ui.css.Keyword$ColumnSpan.values()
 public static final enum ui.css.Keyword$ContainerType implements ui.css.CssValue
+    enum (NORMAL, SIZE, INLINE_SIZE)
     public java.lang.String ui.css.Keyword$ContainerType.css()
     public static final ui.css.Keyword$ContainerType ui.css.Keyword$ContainerType.INLINE_SIZE
     public static final ui.css.Keyword$ContainerType ui.css.Keyword$ContainerType.NORMAL
@@ -2202,6 +2327,7 @@ public static final enum ui.css.Keyword$ContainerType implements ui.css.CssValue
     public static ui.css.Keyword$ContainerType ui.css.Keyword$ContainerType.valueOf(java.lang.String)
     public static ui.css.Keyword$ContainerType[] ui.css.Keyword$ContainerType.values()
 public static final enum ui.css.Keyword$ContentVisibility implements ui.css.CssValue
+    enum (VISIBLE, AUTO, HIDDEN)
     public java.lang.String ui.css.Keyword$ContentVisibility.css()
     public static final ui.css.Keyword$ContentVisibility ui.css.Keyword$ContentVisibility.AUTO
     public static final ui.css.Keyword$ContentVisibility ui.css.Keyword$ContentVisibility.HIDDEN
@@ -2209,6 +2335,7 @@ public static final enum ui.css.Keyword$ContentVisibility implements ui.css.CssV
     public static ui.css.Keyword$ContentVisibility ui.css.Keyword$ContentVisibility.valueOf(java.lang.String)
     public static ui.css.Keyword$ContentVisibility[] ui.css.Keyword$ContentVisibility.values()
 public static final enum ui.css.Keyword$Cursor implements ui.css.CssValue
+    enum (AUTO, DEFAULT, NONE, POINTER, TEXT, MOVE, WAIT, PROGRESS, HELP, CROSSHAIR, NOT_ALLOWED, GRAB, GRABBING, COL_RESIZE, ROW_RESIZE, EW_RESIZE, NS_RESIZE, NWSE_RESIZE, NESW_RESIZE, CONTEXT_MENU, CELL, COPY, ALIAS, NO_DROP, ZOOM_IN, ZOOM_OUT, VERTICAL_TEXT, ALL_SCROLL)
     public java.lang.String ui.css.Keyword$Cursor.css()
     public static final ui.css.Keyword$Cursor ui.css.Keyword$Cursor.ALIAS
     public static final ui.css.Keyword$Cursor ui.css.Keyword$Cursor.ALL_SCROLL
@@ -2241,12 +2368,14 @@ public static final enum ui.css.Keyword$Cursor implements ui.css.CssValue
     public static ui.css.Keyword$Cursor ui.css.Keyword$Cursor.valueOf(java.lang.String)
     public static ui.css.Keyword$Cursor[] ui.css.Keyword$Cursor.values()
 public static final enum ui.css.Keyword$Direction implements ui.css.CssValue
+    enum (LTR, RTL)
     public java.lang.String ui.css.Keyword$Direction.css()
     public static final ui.css.Keyword$Direction ui.css.Keyword$Direction.LTR
     public static final ui.css.Keyword$Direction ui.css.Keyword$Direction.RTL
     public static ui.css.Keyword$Direction ui.css.Keyword$Direction.valueOf(java.lang.String)
     public static ui.css.Keyword$Direction[] ui.css.Keyword$Direction.values()
 public static final enum ui.css.Keyword$Display implements ui.css.CssValue
+    enum (NONE, BLOCK, INLINE, INLINE_BLOCK, FLEX, INLINE_FLEX, GRID, INLINE_GRID, FLOW_ROOT, CONTENTS, LIST_ITEM, TABLE, INLINE_TABLE, TABLE_ROW, TABLE_CELL, TABLE_ROW_GROUP, TABLE_HEADER_GROUP, TABLE_FOOTER_GROUP, TABLE_COLUMN, TABLE_COLUMN_GROUP, TABLE_CAPTION)
     public java.lang.String ui.css.Keyword$Display.css()
     public static final ui.css.Keyword$Display ui.css.Keyword$Display.BLOCK
     public static final ui.css.Keyword$Display ui.css.Keyword$Display.CONTENTS
@@ -2272,12 +2401,14 @@ public static final enum ui.css.Keyword$Display implements ui.css.CssValue
     public static ui.css.Keyword$Display ui.css.Keyword$Display.valueOf(java.lang.String)
     public static ui.css.Keyword$Display[] ui.css.Keyword$Display.values()
 public static final enum ui.css.Keyword$EmptyCells implements ui.css.CssValue
+    enum (SHOW, HIDE)
     public java.lang.String ui.css.Keyword$EmptyCells.css()
     public static final ui.css.Keyword$EmptyCells ui.css.Keyword$EmptyCells.HIDE
     public static final ui.css.Keyword$EmptyCells ui.css.Keyword$EmptyCells.SHOW
     public static ui.css.Keyword$EmptyCells ui.css.Keyword$EmptyCells.valueOf(java.lang.String)
     public static ui.css.Keyword$EmptyCells[] ui.css.Keyword$EmptyCells.values()
 public static final enum ui.css.Keyword$FlexDirection implements ui.css.CssValue
+    enum (ROW, ROW_REVERSE, COLUMN, COLUMN_REVERSE)
     public java.lang.String ui.css.Keyword$FlexDirection.css()
     public static final ui.css.Keyword$FlexDirection ui.css.Keyword$FlexDirection.COLUMN
     public static final ui.css.Keyword$FlexDirection ui.css.Keyword$FlexDirection.COLUMN_REVERSE
@@ -2286,6 +2417,7 @@ public static final enum ui.css.Keyword$FlexDirection implements ui.css.CssValue
     public static ui.css.Keyword$FlexDirection ui.css.Keyword$FlexDirection.valueOf(java.lang.String)
     public static ui.css.Keyword$FlexDirection[] ui.css.Keyword$FlexDirection.values()
 public static final enum ui.css.Keyword$FlexWrap implements ui.css.CssValue
+    enum (NOWRAP, WRAP, WRAP_REVERSE, BALANCE)
     public java.lang.String ui.css.Keyword$FlexWrap.css()
     public static final ui.css.Keyword$FlexWrap ui.css.Keyword$FlexWrap.BALANCE
     public static final ui.css.Keyword$FlexWrap ui.css.Keyword$FlexWrap.NOWRAP
@@ -2294,6 +2426,7 @@ public static final enum ui.css.Keyword$FlexWrap implements ui.css.CssValue
     public static ui.css.Keyword$FlexWrap ui.css.Keyword$FlexWrap.valueOf(java.lang.String)
     public static ui.css.Keyword$FlexWrap[] ui.css.Keyword$FlexWrap.values()
 public static final enum ui.css.Keyword$FloatSide implements ui.css.CssValue
+    enum (NONE, LEFT, RIGHT, INLINE_START, INLINE_END)
     public java.lang.String ui.css.Keyword$FloatSide.css()
     public static final ui.css.Keyword$FloatSide ui.css.Keyword$FloatSide.INLINE_END
     public static final ui.css.Keyword$FloatSide ui.css.Keyword$FloatSide.INLINE_START
@@ -2303,6 +2436,7 @@ public static final enum ui.css.Keyword$FloatSide implements ui.css.CssValue
     public static ui.css.Keyword$FloatSide ui.css.Keyword$FloatSide.valueOf(java.lang.String)
     public static ui.css.Keyword$FloatSide[] ui.css.Keyword$FloatSide.values()
 public static final enum ui.css.Keyword$FontFamily implements ui.css.CssValue
+    enum (SERIF, SANS_SERIF, MONOSPACE, CURSIVE, FANTASY, SYSTEM_UI)
     public java.lang.String ui.css.Keyword$FontFamily.css()
     public static final ui.css.Keyword$FontFamily ui.css.Keyword$FontFamily.CURSIVE
     public static final ui.css.Keyword$FontFamily ui.css.Keyword$FontFamily.FANTASY
@@ -2313,6 +2447,7 @@ public static final enum ui.css.Keyword$FontFamily implements ui.css.CssValue
     public static ui.css.Keyword$FontFamily ui.css.Keyword$FontFamily.valueOf(java.lang.String)
     public static ui.css.Keyword$FontFamily[] ui.css.Keyword$FontFamily.values()
 public static final enum ui.css.Keyword$FontKerning implements ui.css.CssValue
+    enum (AUTO, NORMAL, NONE)
     public java.lang.String ui.css.Keyword$FontKerning.css()
     public static final ui.css.Keyword$FontKerning ui.css.Keyword$FontKerning.AUTO
     public static final ui.css.Keyword$FontKerning ui.css.Keyword$FontKerning.NONE
@@ -2320,6 +2455,7 @@ public static final enum ui.css.Keyword$FontKerning implements ui.css.CssValue
     public static ui.css.Keyword$FontKerning ui.css.Keyword$FontKerning.valueOf(java.lang.String)
     public static ui.css.Keyword$FontKerning[] ui.css.Keyword$FontKerning.values()
 public static final enum ui.css.Keyword$FontStyle implements ui.css.CssValue
+    enum (NORMAL, ITALIC, OBLIQUE)
     public java.lang.String ui.css.Keyword$FontStyle.css()
     public static final ui.css.Keyword$FontStyle ui.css.Keyword$FontStyle.ITALIC
     public static final ui.css.Keyword$FontStyle ui.css.Keyword$FontStyle.NORMAL
@@ -2327,12 +2463,14 @@ public static final enum ui.css.Keyword$FontStyle implements ui.css.CssValue
     public static ui.css.Keyword$FontStyle ui.css.Keyword$FontStyle.valueOf(java.lang.String)
     public static ui.css.Keyword$FontStyle[] ui.css.Keyword$FontStyle.values()
 public static final enum ui.css.Keyword$FontVariant implements ui.css.CssValue
+    enum (NORMAL, SMALL_CAPS)
     public java.lang.String ui.css.Keyword$FontVariant.css()
     public static final ui.css.Keyword$FontVariant ui.css.Keyword$FontVariant.NORMAL
     public static final ui.css.Keyword$FontVariant ui.css.Keyword$FontVariant.SMALL_CAPS
     public static ui.css.Keyword$FontVariant ui.css.Keyword$FontVariant.valueOf(java.lang.String)
     public static ui.css.Keyword$FontVariant[] ui.css.Keyword$FontVariant.values()
 public static final enum ui.css.Keyword$FontWeight implements ui.css.CssValue
+    enum (NORMAL, BOLD, BOLDER, LIGHTER)
     public java.lang.String ui.css.Keyword$FontWeight.css()
     public static final ui.css.Keyword$FontWeight ui.css.Keyword$FontWeight.BOLD
     public static final ui.css.Keyword$FontWeight ui.css.Keyword$FontWeight.BOLDER
@@ -2341,6 +2479,7 @@ public static final enum ui.css.Keyword$FontWeight implements ui.css.CssValue
     public static ui.css.Keyword$FontWeight ui.css.Keyword$FontWeight.valueOf(java.lang.String)
     public static ui.css.Keyword$FontWeight[] ui.css.Keyword$FontWeight.values()
 public static final enum ui.css.Keyword$GridAutoFlow implements ui.css.CssValue
+    enum (ROW, COLUMN, DENSE, COLUMN_DENSE)
     public java.lang.String ui.css.Keyword$GridAutoFlow.css()
     public static final ui.css.Keyword$GridAutoFlow ui.css.Keyword$GridAutoFlow.COLUMN
     public static final ui.css.Keyword$GridAutoFlow ui.css.Keyword$GridAutoFlow.COLUMN_DENSE
@@ -2349,6 +2488,7 @@ public static final enum ui.css.Keyword$GridAutoFlow implements ui.css.CssValue
     public static ui.css.Keyword$GridAutoFlow ui.css.Keyword$GridAutoFlow.valueOf(java.lang.String)
     public static ui.css.Keyword$GridAutoFlow[] ui.css.Keyword$GridAutoFlow.values()
 public static final enum ui.css.Keyword$Hyphens implements ui.css.CssValue
+    enum (NONE, MANUAL, AUTO)
     public java.lang.String ui.css.Keyword$Hyphens.css()
     public static final ui.css.Keyword$Hyphens ui.css.Keyword$Hyphens.AUTO
     public static final ui.css.Keyword$Hyphens ui.css.Keyword$Hyphens.MANUAL
@@ -2356,18 +2496,21 @@ public static final enum ui.css.Keyword$Hyphens implements ui.css.CssValue
     public static ui.css.Keyword$Hyphens ui.css.Keyword$Hyphens.valueOf(java.lang.String)
     public static ui.css.Keyword$Hyphens[] ui.css.Keyword$Hyphens.values()
 public static final enum ui.css.Keyword$ImageOrientation implements ui.css.CssValue
+    enum (FROM_IMAGE, NONE)
     public java.lang.String ui.css.Keyword$ImageOrientation.css()
     public static final ui.css.Keyword$ImageOrientation ui.css.Keyword$ImageOrientation.FROM_IMAGE
     public static final ui.css.Keyword$ImageOrientation ui.css.Keyword$ImageOrientation.NONE
     public static ui.css.Keyword$ImageOrientation ui.css.Keyword$ImageOrientation.valueOf(java.lang.String)
     public static ui.css.Keyword$ImageOrientation[] ui.css.Keyword$ImageOrientation.values()
 public static final enum ui.css.Keyword$Isolation implements ui.css.CssValue
+    enum (AUTO, ISOLATE)
     public java.lang.String ui.css.Keyword$Isolation.css()
     public static final ui.css.Keyword$Isolation ui.css.Keyword$Isolation.AUTO
     public static final ui.css.Keyword$Isolation ui.css.Keyword$Isolation.ISOLATE
     public static ui.css.Keyword$Isolation ui.css.Keyword$Isolation.valueOf(java.lang.String)
     public static ui.css.Keyword$Isolation[] ui.css.Keyword$Isolation.values()
 public static final enum ui.css.Keyword$JustifyContent implements ui.css.CssValue
+    enum (NORMAL, SPACE_BETWEEN, SPACE_AROUND, SPACE_EVENLY, STRETCH, CENTER, START, END, FLEX_START, FLEX_END, LEFT, RIGHT)
     public java.lang.String ui.css.Keyword$JustifyContent.css()
     public static final ui.css.Keyword$JustifyContent ui.css.Keyword$JustifyContent.CENTER
     public static final ui.css.Keyword$JustifyContent ui.css.Keyword$JustifyContent.END
@@ -2384,6 +2527,7 @@ public static final enum ui.css.Keyword$JustifyContent implements ui.css.CssValu
     public static ui.css.Keyword$JustifyContent ui.css.Keyword$JustifyContent.valueOf(java.lang.String)
     public static ui.css.Keyword$JustifyContent[] ui.css.Keyword$JustifyContent.values()
 public static final enum ui.css.Keyword$JustifyItems implements ui.css.CssValue
+    enum (STRETCH, BASELINE, FIRST_BASELINE, LAST_BASELINE, NORMAL, CENTER, START, END, SELF_START, SELF_END, FLEX_START, FLEX_END, LEFT, RIGHT, LEGACY, LEGACY_LEFT, LEGACY_RIGHT, LEGACY_CENTER)
     public java.lang.String ui.css.Keyword$JustifyItems.css()
     public static final ui.css.Keyword$JustifyItems ui.css.Keyword$JustifyItems.BASELINE
     public static final ui.css.Keyword$JustifyItems ui.css.Keyword$JustifyItems.CENTER
@@ -2406,6 +2550,7 @@ public static final enum ui.css.Keyword$JustifyItems implements ui.css.CssValue
     public static ui.css.Keyword$JustifyItems ui.css.Keyword$JustifyItems.valueOf(java.lang.String)
     public static ui.css.Keyword$JustifyItems[] ui.css.Keyword$JustifyItems.values()
 public static final enum ui.css.Keyword$JustifySelf implements ui.css.CssValue
+    enum (AUTO, STRETCH, BASELINE, FIRST_BASELINE, LAST_BASELINE, NORMAL, CENTER, START, END, SELF_START, SELF_END, FLEX_START, FLEX_END, LEFT, RIGHT)
     public java.lang.String ui.css.Keyword$JustifySelf.css()
     public static final ui.css.Keyword$JustifySelf ui.css.Keyword$JustifySelf.AUTO
     public static final ui.css.Keyword$JustifySelf ui.css.Keyword$JustifySelf.BASELINE
@@ -2425,6 +2570,7 @@ public static final enum ui.css.Keyword$JustifySelf implements ui.css.CssValue
     public static ui.css.Keyword$JustifySelf ui.css.Keyword$JustifySelf.valueOf(java.lang.String)
     public static ui.css.Keyword$JustifySelf[] ui.css.Keyword$JustifySelf.values()
 public static final enum ui.css.Keyword$LineBreak implements ui.css.CssValue
+    enum (AUTO, LOOSE, NORMAL, STRICT, ANYWHERE)
     public java.lang.String ui.css.Keyword$LineBreak.css()
     public static final ui.css.Keyword$LineBreak ui.css.Keyword$LineBreak.ANYWHERE
     public static final ui.css.Keyword$LineBreak ui.css.Keyword$LineBreak.AUTO
@@ -2434,12 +2580,14 @@ public static final enum ui.css.Keyword$LineBreak implements ui.css.CssValue
     public static ui.css.Keyword$LineBreak ui.css.Keyword$LineBreak.valueOf(java.lang.String)
     public static ui.css.Keyword$LineBreak[] ui.css.Keyword$LineBreak.values()
 public static final enum ui.css.Keyword$ListStylePosition implements ui.css.CssValue
+    enum (OUTSIDE, INSIDE)
     public java.lang.String ui.css.Keyword$ListStylePosition.css()
     public static final ui.css.Keyword$ListStylePosition ui.css.Keyword$ListStylePosition.INSIDE
     public static final ui.css.Keyword$ListStylePosition ui.css.Keyword$ListStylePosition.OUTSIDE
     public static ui.css.Keyword$ListStylePosition ui.css.Keyword$ListStylePosition.valueOf(java.lang.String)
     public static ui.css.Keyword$ListStylePosition[] ui.css.Keyword$ListStylePosition.values()
 public static final enum ui.css.Keyword$ListStyleType implements ui.css.CssValue
+    enum (NONE, DISC, CIRCLE, SQUARE, DECIMAL, DECIMAL_LEADING_ZERO, LOWER_ROMAN, UPPER_ROMAN, LOWER_ALPHA, UPPER_ALPHA, LOWER_LATIN, UPPER_LATIN, LOWER_GREEK)
     public java.lang.String ui.css.Keyword$ListStyleType.css()
     public static final ui.css.Keyword$ListStyleType ui.css.Keyword$ListStyleType.CIRCLE
     public static final ui.css.Keyword$ListStyleType ui.css.Keyword$ListStyleType.DECIMAL
@@ -2457,6 +2605,7 @@ public static final enum ui.css.Keyword$ListStyleType implements ui.css.CssValue
     public static ui.css.Keyword$ListStyleType ui.css.Keyword$ListStyleType.valueOf(java.lang.String)
     public static ui.css.Keyword$ListStyleType[] ui.css.Keyword$ListStyleType.values()
 public static final enum ui.css.Keyword$MixBlendMode implements ui.css.CssValue
+    enum (NORMAL, MULTIPLY, SCREEN, OVERLAY, DARKEN, LIGHTEN, COLOR_DODGE, COLOR_BURN, HARD_LIGHT, SOFT_LIGHT, DIFFERENCE, EXCLUSION, HUE, SATURATION, COLOR, LUMINOSITY, PLUS_DARKER, PLUS_LIGHTER)
     public java.lang.String ui.css.Keyword$MixBlendMode.css()
     public static final ui.css.Keyword$MixBlendMode ui.css.Keyword$MixBlendMode.COLOR
     public static final ui.css.Keyword$MixBlendMode ui.css.Keyword$MixBlendMode.COLOR_BURN
@@ -2479,11 +2628,13 @@ public static final enum ui.css.Keyword$MixBlendMode implements ui.css.CssValue
     public static ui.css.Keyword$MixBlendMode ui.css.Keyword$MixBlendMode.valueOf(java.lang.String)
     public static ui.css.Keyword$MixBlendMode[] ui.css.Keyword$MixBlendMode.values()
 public static final enum ui.css.Keyword$None implements ui.css.CssValue
+    enum (NONE)
     public java.lang.String ui.css.Keyword$None.css()
     public static final ui.css.Keyword$None ui.css.Keyword$None.NONE
     public static ui.css.Keyword$None ui.css.Keyword$None.valueOf(java.lang.String)
     public static ui.css.Keyword$None[] ui.css.Keyword$None.values()
 public static final enum ui.css.Keyword$ObjectFit implements ui.css.CssValue
+    enum (FILL, NONE, CONTAIN, COVER, SCALE_DOWN, COVER_SCALE_DOWN)
     public java.lang.String ui.css.Keyword$ObjectFit.css()
     public static final ui.css.Keyword$ObjectFit ui.css.Keyword$ObjectFit.CONTAIN
     public static final ui.css.Keyword$ObjectFit ui.css.Keyword$ObjectFit.COVER
@@ -2494,6 +2645,7 @@ public static final enum ui.css.Keyword$ObjectFit implements ui.css.CssValue
     public static ui.css.Keyword$ObjectFit ui.css.Keyword$ObjectFit.valueOf(java.lang.String)
     public static ui.css.Keyword$ObjectFit[] ui.css.Keyword$ObjectFit.values()
 public static final enum ui.css.Keyword$OutlineStyle implements ui.css.CssValue
+    enum (AUTO, NONE, DOTTED, DASHED, SOLID, DOUBLE, GROOVE, RIDGE, INSET, OUTSET)
     public java.lang.String ui.css.Keyword$OutlineStyle.css()
     public static final ui.css.Keyword$OutlineStyle ui.css.Keyword$OutlineStyle.AUTO
     public static final ui.css.Keyword$OutlineStyle ui.css.Keyword$OutlineStyle.DASHED
@@ -2508,6 +2660,7 @@ public static final enum ui.css.Keyword$OutlineStyle implements ui.css.CssValue
     public static ui.css.Keyword$OutlineStyle ui.css.Keyword$OutlineStyle.valueOf(java.lang.String)
     public static ui.css.Keyword$OutlineStyle[] ui.css.Keyword$OutlineStyle.values()
 public static final enum ui.css.Keyword$Overflow implements ui.css.CssValue
+    enum (VISIBLE, HIDDEN, CLIP, SCROLL, AUTO)
     public java.lang.String ui.css.Keyword$Overflow.css()
     public static final ui.css.Keyword$Overflow ui.css.Keyword$Overflow.AUTO
     public static final ui.css.Keyword$Overflow ui.css.Keyword$Overflow.CLIP
@@ -2517,6 +2670,7 @@ public static final enum ui.css.Keyword$Overflow implements ui.css.CssValue
     public static ui.css.Keyword$Overflow ui.css.Keyword$Overflow.valueOf(java.lang.String)
     public static ui.css.Keyword$Overflow[] ui.css.Keyword$Overflow.values()
 public static final enum ui.css.Keyword$OverflowWrap implements ui.css.CssValue
+    enum (NORMAL, ANYWHERE, BREAK_WORD)
     public java.lang.String ui.css.Keyword$OverflowWrap.css()
     public static final ui.css.Keyword$OverflowWrap ui.css.Keyword$OverflowWrap.ANYWHERE
     public static final ui.css.Keyword$OverflowWrap ui.css.Keyword$OverflowWrap.BREAK_WORD
@@ -2524,12 +2678,14 @@ public static final enum ui.css.Keyword$OverflowWrap implements ui.css.CssValue
     public static ui.css.Keyword$OverflowWrap ui.css.Keyword$OverflowWrap.valueOf(java.lang.String)
     public static ui.css.Keyword$OverflowWrap[] ui.css.Keyword$OverflowWrap.values()
 public static final enum ui.css.Keyword$PointerEvents implements ui.css.CssValue
+    enum (AUTO, NONE)
     public java.lang.String ui.css.Keyword$PointerEvents.css()
     public static final ui.css.Keyword$PointerEvents ui.css.Keyword$PointerEvents.AUTO
     public static final ui.css.Keyword$PointerEvents ui.css.Keyword$PointerEvents.NONE
     public static ui.css.Keyword$PointerEvents ui.css.Keyword$PointerEvents.valueOf(java.lang.String)
     public static ui.css.Keyword$PointerEvents[] ui.css.Keyword$PointerEvents.values()
 public static final enum ui.css.Keyword$Position implements ui.css.CssValue
+    enum (STATIC, RELATIVE, ABSOLUTE, FIXED, STICKY)
     public java.lang.String ui.css.Keyword$Position.css()
     public static final ui.css.Keyword$Position ui.css.Keyword$Position.ABSOLUTE
     public static final ui.css.Keyword$Position ui.css.Keyword$Position.FIXED
@@ -2539,6 +2695,7 @@ public static final enum ui.css.Keyword$Position implements ui.css.CssValue
     public static ui.css.Keyword$Position ui.css.Keyword$Position.valueOf(java.lang.String)
     public static ui.css.Keyword$Position[] ui.css.Keyword$Position.values()
 public static final enum ui.css.Keyword$PositionTryOrder implements ui.css.CssValue
+    enum (NORMAL, MOST_WIDTH, MOST_HEIGHT, MOST_BLOCK_SIZE, MOST_INLINE_SIZE)
     public java.lang.String ui.css.Keyword$PositionTryOrder.css()
     public static final ui.css.Keyword$PositionTryOrder ui.css.Keyword$PositionTryOrder.MOST_BLOCK_SIZE
     public static final ui.css.Keyword$PositionTryOrder ui.css.Keyword$PositionTryOrder.MOST_HEIGHT
@@ -2548,12 +2705,14 @@ public static final enum ui.css.Keyword$PositionTryOrder implements ui.css.CssVa
     public static ui.css.Keyword$PositionTryOrder ui.css.Keyword$PositionTryOrder.valueOf(java.lang.String)
     public static ui.css.Keyword$PositionTryOrder[] ui.css.Keyword$PositionTryOrder.values()
 public static final enum ui.css.Keyword$ScrollBehavior implements ui.css.CssValue
+    enum (AUTO, SMOOTH)
     public java.lang.String ui.css.Keyword$ScrollBehavior.css()
     public static final ui.css.Keyword$ScrollBehavior ui.css.Keyword$ScrollBehavior.AUTO
     public static final ui.css.Keyword$ScrollBehavior ui.css.Keyword$ScrollBehavior.SMOOTH
     public static ui.css.Keyword$ScrollBehavior ui.css.Keyword$ScrollBehavior.valueOf(java.lang.String)
     public static ui.css.Keyword$ScrollBehavior[] ui.css.Keyword$ScrollBehavior.values()
 public static final enum ui.css.Keyword$ScrollbarWidth implements ui.css.CssValue
+    enum (AUTO, THIN, NONE)
     public java.lang.String ui.css.Keyword$ScrollbarWidth.css()
     public static final ui.css.Keyword$ScrollbarWidth ui.css.Keyword$ScrollbarWidth.AUTO
     public static final ui.css.Keyword$ScrollbarWidth ui.css.Keyword$ScrollbarWidth.NONE
@@ -2561,12 +2720,14 @@ public static final enum ui.css.Keyword$ScrollbarWidth implements ui.css.CssValu
     public static ui.css.Keyword$ScrollbarWidth ui.css.Keyword$ScrollbarWidth.valueOf(java.lang.String)
     public static ui.css.Keyword$ScrollbarWidth[] ui.css.Keyword$ScrollbarWidth.values()
 public static final enum ui.css.Keyword$TableLayout implements ui.css.CssValue
+    enum (AUTO, FIXED)
     public java.lang.String ui.css.Keyword$TableLayout.css()
     public static final ui.css.Keyword$TableLayout ui.css.Keyword$TableLayout.AUTO
     public static final ui.css.Keyword$TableLayout ui.css.Keyword$TableLayout.FIXED
     public static ui.css.Keyword$TableLayout ui.css.Keyword$TableLayout.valueOf(java.lang.String)
     public static ui.css.Keyword$TableLayout[] ui.css.Keyword$TableLayout.values()
 public static final enum ui.css.Keyword$TextAlign implements ui.css.CssValue
+    enum (START, END, LEFT, RIGHT, CENTER, JUSTIFY, MATCH_PARENT)
     public java.lang.String ui.css.Keyword$TextAlign.css()
     public static final ui.css.Keyword$TextAlign ui.css.Keyword$TextAlign.CENTER
     public static final ui.css.Keyword$TextAlign ui.css.Keyword$TextAlign.END
@@ -2578,6 +2739,7 @@ public static final enum ui.css.Keyword$TextAlign implements ui.css.CssValue
     public static ui.css.Keyword$TextAlign ui.css.Keyword$TextAlign.valueOf(java.lang.String)
     public static ui.css.Keyword$TextAlign[] ui.css.Keyword$TextAlign.values()
 public static final enum ui.css.Keyword$TextAlignLast implements ui.css.CssValue
+    enum (AUTO, START, END, LEFT, RIGHT, CENTER, JUSTIFY, MATCH_PARENT)
     public java.lang.String ui.css.Keyword$TextAlignLast.css()
     public static final ui.css.Keyword$TextAlignLast ui.css.Keyword$TextAlignLast.AUTO
     public static final ui.css.Keyword$TextAlignLast ui.css.Keyword$TextAlignLast.CENTER
@@ -2590,6 +2752,7 @@ public static final enum ui.css.Keyword$TextAlignLast implements ui.css.CssValue
     public static ui.css.Keyword$TextAlignLast ui.css.Keyword$TextAlignLast.valueOf(java.lang.String)
     public static ui.css.Keyword$TextAlignLast[] ui.css.Keyword$TextAlignLast.values()
 public static final enum ui.css.Keyword$TextJustify implements ui.css.CssValue
+    enum (AUTO, NONE, INTER_WORD, INTER_CHARACTER, RUBY)
     public java.lang.String ui.css.Keyword$TextJustify.css()
     public static final ui.css.Keyword$TextJustify ui.css.Keyword$TextJustify.AUTO
     public static final ui.css.Keyword$TextJustify ui.css.Keyword$TextJustify.INTER_CHARACTER
@@ -2599,6 +2762,7 @@ public static final enum ui.css.Keyword$TextJustify implements ui.css.CssValue
     public static ui.css.Keyword$TextJustify ui.css.Keyword$TextJustify.valueOf(java.lang.String)
     public static ui.css.Keyword$TextJustify[] ui.css.Keyword$TextJustify.values()
 public static final enum ui.css.Keyword$TextOrientation implements ui.css.CssValue
+    enum (MIXED, UPRIGHT, SIDEWAYS)
     public java.lang.String ui.css.Keyword$TextOrientation.css()
     public static final ui.css.Keyword$TextOrientation ui.css.Keyword$TextOrientation.MIXED
     public static final ui.css.Keyword$TextOrientation ui.css.Keyword$TextOrientation.SIDEWAYS
@@ -2606,12 +2770,14 @@ public static final enum ui.css.Keyword$TextOrientation implements ui.css.CssVal
     public static ui.css.Keyword$TextOrientation ui.css.Keyword$TextOrientation.valueOf(java.lang.String)
     public static ui.css.Keyword$TextOrientation[] ui.css.Keyword$TextOrientation.values()
 public static final enum ui.css.Keyword$TextOverflow implements ui.css.CssValue
+    enum (CLIP, ELLIPSIS)
     public java.lang.String ui.css.Keyword$TextOverflow.css()
     public static final ui.css.Keyword$TextOverflow ui.css.Keyword$TextOverflow.CLIP
     public static final ui.css.Keyword$TextOverflow ui.css.Keyword$TextOverflow.ELLIPSIS
     public static ui.css.Keyword$TextOverflow ui.css.Keyword$TextOverflow.valueOf(java.lang.String)
     public static ui.css.Keyword$TextOverflow[] ui.css.Keyword$TextOverflow.values()
 public static final enum ui.css.Keyword$TextTransform implements ui.css.CssValue
+    enum (NONE, CAPITALIZE, UPPERCASE, LOWERCASE)
     public java.lang.String ui.css.Keyword$TextTransform.css()
     public static final ui.css.Keyword$TextTransform ui.css.Keyword$TextTransform.CAPITALIZE
     public static final ui.css.Keyword$TextTransform ui.css.Keyword$TextTransform.LOWERCASE
@@ -2620,6 +2786,7 @@ public static final enum ui.css.Keyword$TextTransform implements ui.css.CssValue
     public static ui.css.Keyword$TextTransform ui.css.Keyword$TextTransform.valueOf(java.lang.String)
     public static ui.css.Keyword$TextTransform[] ui.css.Keyword$TextTransform.values()
 public static final enum ui.css.Keyword$TextWrap implements ui.css.CssValue
+    enum (WRAP, NOWRAP, BALANCE, PRETTY, STABLE)
     public java.lang.String ui.css.Keyword$TextWrap.css()
     public static final ui.css.Keyword$TextWrap ui.css.Keyword$TextWrap.BALANCE
     public static final ui.css.Keyword$TextWrap ui.css.Keyword$TextWrap.NOWRAP
@@ -2629,6 +2796,7 @@ public static final enum ui.css.Keyword$TextWrap implements ui.css.CssValue
     public static ui.css.Keyword$TextWrap ui.css.Keyword$TextWrap.valueOf(java.lang.String)
     public static ui.css.Keyword$TextWrap[] ui.css.Keyword$TextWrap.values()
 public static final enum ui.css.Keyword$TextWrapStyle implements ui.css.CssValue
+    enum (AUTO, BALANCE, STABLE, PRETTY, AVOID_ORPHANS)
     public java.lang.String ui.css.Keyword$TextWrapStyle.css()
     public static final ui.css.Keyword$TextWrapStyle ui.css.Keyword$TextWrapStyle.AUTO
     public static final ui.css.Keyword$TextWrapStyle ui.css.Keyword$TextWrapStyle.AVOID_ORPHANS
@@ -2638,6 +2806,7 @@ public static final enum ui.css.Keyword$TextWrapStyle implements ui.css.CssValue
     public static ui.css.Keyword$TextWrapStyle ui.css.Keyword$TextWrapStyle.valueOf(java.lang.String)
     public static ui.css.Keyword$TextWrapStyle[] ui.css.Keyword$TextWrapStyle.values()
 public static final enum ui.css.Keyword$UnicodeBidi implements ui.css.CssValue
+    enum (NORMAL, EMBED, ISOLATE, BIDI_OVERRIDE, ISOLATE_OVERRIDE, PLAINTEXT)
     public java.lang.String ui.css.Keyword$UnicodeBidi.css()
     public static final ui.css.Keyword$UnicodeBidi ui.css.Keyword$UnicodeBidi.BIDI_OVERRIDE
     public static final ui.css.Keyword$UnicodeBidi ui.css.Keyword$UnicodeBidi.EMBED
@@ -2648,6 +2817,7 @@ public static final enum ui.css.Keyword$UnicodeBidi implements ui.css.CssValue
     public static ui.css.Keyword$UnicodeBidi ui.css.Keyword$UnicodeBidi.valueOf(java.lang.String)
     public static ui.css.Keyword$UnicodeBidi[] ui.css.Keyword$UnicodeBidi.values()
 public static final enum ui.css.Keyword$UserSelect implements ui.css.CssValue
+    enum (AUTO, TEXT, NONE, CONTAIN, ALL)
     public java.lang.String ui.css.Keyword$UserSelect.css()
     public static final ui.css.Keyword$UserSelect ui.css.Keyword$UserSelect.ALL
     public static final ui.css.Keyword$UserSelect ui.css.Keyword$UserSelect.AUTO
@@ -2657,6 +2827,7 @@ public static final enum ui.css.Keyword$UserSelect implements ui.css.CssValue
     public static ui.css.Keyword$UserSelect ui.css.Keyword$UserSelect.valueOf(java.lang.String)
     public static ui.css.Keyword$UserSelect[] ui.css.Keyword$UserSelect.values()
 public static final enum ui.css.Keyword$Visibility implements ui.css.CssValue
+    enum (VISIBLE, HIDDEN, COLLAPSE)
     public java.lang.String ui.css.Keyword$Visibility.css()
     public static final ui.css.Keyword$Visibility ui.css.Keyword$Visibility.COLLAPSE
     public static final ui.css.Keyword$Visibility ui.css.Keyword$Visibility.HIDDEN
@@ -2664,6 +2835,7 @@ public static final enum ui.css.Keyword$Visibility implements ui.css.CssValue
     public static ui.css.Keyword$Visibility ui.css.Keyword$Visibility.valueOf(java.lang.String)
     public static ui.css.Keyword$Visibility[] ui.css.Keyword$Visibility.values()
 public static final enum ui.css.Keyword$WhiteSpace implements ui.css.CssValue
+    enum (NORMAL, NOWRAP, PRE, PRE_WRAP, PRE_LINE, BREAK_SPACES, PRESERVE_BREAKS_NOWRAP, BREAK_SPACES_NOWRAP)
     public java.lang.String ui.css.Keyword$WhiteSpace.css()
     public static final ui.css.Keyword$WhiteSpace ui.css.Keyword$WhiteSpace.BREAK_SPACES
     public static final ui.css.Keyword$WhiteSpace ui.css.Keyword$WhiteSpace.BREAK_SPACES_NOWRAP
@@ -2676,6 +2848,7 @@ public static final enum ui.css.Keyword$WhiteSpace implements ui.css.CssValue
     public static ui.css.Keyword$WhiteSpace ui.css.Keyword$WhiteSpace.valueOf(java.lang.String)
     public static ui.css.Keyword$WhiteSpace[] ui.css.Keyword$WhiteSpace.values()
 public static final enum ui.css.Keyword$WordBreak implements ui.css.CssValue
+    enum (NORMAL, BREAK_ALL, KEEP_ALL, MANUAL, AUTO_PHRASE, BREAK_WORD)
     public java.lang.String ui.css.Keyword$WordBreak.css()
     public static final ui.css.Keyword$WordBreak ui.css.Keyword$WordBreak.AUTO_PHRASE
     public static final ui.css.Keyword$WordBreak ui.css.Keyword$WordBreak.BREAK_ALL
@@ -2686,6 +2859,7 @@ public static final enum ui.css.Keyword$WordBreak implements ui.css.CssValue
     public static ui.css.Keyword$WordBreak ui.css.Keyword$WordBreak.valueOf(java.lang.String)
     public static ui.css.Keyword$WordBreak[] ui.css.Keyword$WordBreak.values()
 public static final enum ui.css.Keyword$WritingMode implements ui.css.CssValue
+    enum (HORIZONTAL_TB, VERTICAL_RL, VERTICAL_LR, SIDEWAYS_RL, SIDEWAYS_LR)
     public java.lang.String ui.css.Keyword$WritingMode.css()
     public static final ui.css.Keyword$WritingMode ui.css.Keyword$WritingMode.HORIZONTAL_TB
     public static final ui.css.Keyword$WritingMode ui.css.Keyword$WritingMode.SIDEWAYS_LR
@@ -2710,6 +2884,7 @@ public final class ui.css.Length implements ui.css.Value<ui.css.Length>
 public final class ui.css.NestedRule
     public java.lang.String ui.css.NestedRule.toString()
 public final record ui.css.Raw implements ui.css.CssValue
+    record (java.lang.String css)
     public final boolean ui.css.Raw.equals(java.lang.Object)
     public final int ui.css.Raw.hashCode()
     public final java.lang.String ui.css.Raw.toString()
@@ -2722,22 +2897,22 @@ public final class ui.css.Time implements ui.css.Value<ui.css.Time>
     public java.lang.String ui.css.Time.toString()
     public static ui.css.Time ui.css.Time.ms(double)
     public static ui.css.Time ui.css.Time.sec(double)
-public abstract interface ui.css.Value<T extends ui.css.CssValue> extends ui.css.CssValue
-public abstract interface web.AbortController
+public abstract interface ui.css.Value<T extends ui.css.CssValue> extends ui.css.CssValue [実装: エンジン]
+public abstract interface web.AbortController [実装: エンジン]
     public abstract web.AbortSignal web.AbortController.getSignal()
     public abstract void web.AbortController.abort()
     public abstract void web.AbortController.abort(java.lang.Object)
-public abstract interface web.AbortSignal extends web.EventTarget
+public abstract interface web.AbortSignal extends web.EventTarget [実装: エンジン]
     public abstract boolean web.AbortSignal.isAborted()
     public abstract java.lang.Object web.AbortSignal.getReason()
     public abstract void web.AbortSignal.throwIfAborted()
-public abstract interface web.AbstractRange
+public abstract interface web.AbstractRange [実装: エンジン]
     public abstract boolean web.AbstractRange.isCollapsed()
     public abstract int web.AbstractRange.getEndOffset()
     public abstract int web.AbstractRange.getStartOffset()
     public abstract web.Node web.AbstractRange.getEndContainer()
     public abstract web.Node web.AbstractRange.getStartContainer()
-public class web.AddEventListenerOptions extends web.EventListenerOptions
+public final class web.AddEventListenerOptions extends web.EventListenerOptions
     public boolean web.AddEventListenerOptions.isOnce()
     public boolean web.AddEventListenerOptions.isPassive()
     public web.AbortSignal web.AddEventListenerOptions.getSignal()
@@ -2751,7 +2926,7 @@ public static final class web.AddEventListenerOptions$Builder
     public web.AddEventListenerOptions$Builder web.AddEventListenerOptions$Builder.once(boolean)
     public web.AddEventListenerOptions$Builder web.AddEventListenerOptions$Builder.passive(boolean)
     public web.AddEventListenerOptions$Builder web.AddEventListenerOptions$Builder.signal(web.AbortSignal)
-public abstract interface web.Blob
+public abstract interface web.Blob [実装: エンジン]
     public abstract web.Blob web.Blob.slice()
     public abstract web.Blob web.Blob.slice(long)
     public abstract web.Blob web.Blob.slice(long,long)
@@ -2760,29 +2935,29 @@ public abstract interface web.Blob
     public abstract java.util.concurrent.CompletionStage<byte[]> web.Blob.bytes()
     public abstract java.util.concurrent.CompletionStage<java.lang.String> web.Blob.text()
     public abstract long web.Blob.getSize()
-public class web.BlobPropertyBag
+public class web.BlobPropertyBag sealed permits web.FilePropertyBag
     public web.BlobPropertyBag web.BlobPropertyBag.setEndings(java.lang.String)
     public web.BlobPropertyBag web.BlobPropertyBag.setType(java.lang.String)
     public web.BlobPropertyBag()
     public java.lang.String web.BlobPropertyBag.getEndings()
     public java.lang.String web.BlobPropertyBag.getType()
-public abstract interface web.CSSRule
+public abstract interface web.CSSRule [実装: エンジン]
     public abstract web.CSSStyleSheet web.CSSRule.getParentStyleSheet()
     public abstract java.lang.String web.CSSRule.getCssText()
     public abstract short web.CSSRule.getType()
-    public static final short web.CSSRule.FONT_FACE_RULE
-    public static final short web.CSSRule.IMPORT_RULE
-    public static final short web.CSSRule.KEYFRAMES_RULE
-    public static final short web.CSSRule.KEYFRAME_RULE
-    public static final short web.CSSRule.MEDIA_RULE
-    public static final short web.CSSRule.NAMESPACE_RULE
-    public static final short web.CSSRule.PAGE_RULE
-    public static final short web.CSSRule.STYLE_RULE
-    public static final short web.CSSRule.SUPPORTS_RULE
-public abstract interface web.CSSRuleList extends java.lang.Iterable<web.CSSRule>
+    public static final short web.CSSRule.FONT_FACE_RULE = 5
+    public static final short web.CSSRule.IMPORT_RULE = 3
+    public static final short web.CSSRule.KEYFRAMES_RULE = 7
+    public static final short web.CSSRule.KEYFRAME_RULE = 8
+    public static final short web.CSSRule.MEDIA_RULE = 4
+    public static final short web.CSSRule.NAMESPACE_RULE = 10
+    public static final short web.CSSRule.PAGE_RULE = 6
+    public static final short web.CSSRule.STYLE_RULE = 1
+    public static final short web.CSSRule.SUPPORTS_RULE = 12
+public abstract interface web.CSSRuleList extends java.lang.Iterable<web.CSSRule> [実装: エンジン]
     public abstract int web.CSSRuleList.getLength()
     public abstract web.CSSRule web.CSSRuleList.item(int)
-public abstract interface web.CSSStyleDeclaration
+public abstract interface web.CSSStyleDeclaration [実装: エンジン]
     public abstract int web.CSSStyleDeclaration.getLength()
     public abstract java.lang.String web.CSSStyleDeclaration.getCssText()
     public abstract java.lang.String web.CSSStyleDeclaration.getPropertyPriority(java.lang.String)
@@ -2792,10 +2967,10 @@ public abstract interface web.CSSStyleDeclaration
     public abstract void web.CSSStyleDeclaration.setCssText(java.lang.String)
     public abstract void web.CSSStyleDeclaration.setProperty(java.lang.String,java.lang.String,java.lang.String)
     public default void web.CSSStyleDeclaration.setProperty(java.lang.String,java.lang.String)
-public abstract interface web.CSSStyleRule extends web.CSSRule
+public abstract interface web.CSSStyleRule extends web.CSSRule [実装: エンジン]
     public abstract web.CSSStyleDeclaration web.CSSStyleRule.getStyle()
     public abstract java.lang.String web.CSSStyleRule.getSelectorText()
-public abstract interface web.CSSStyleSheet
+public abstract interface web.CSSStyleSheet [実装: エンジン]
     public abstract boolean web.CSSStyleSheet.isDisabled()
     public abstract int web.CSSStyleSheet.insertRule(java.lang.String,int)
     public abstract web.CSSRuleList web.CSSStyleSheet.getCssRules()
@@ -2803,9 +2978,9 @@ public abstract interface web.CSSStyleSheet
     public abstract void web.CSSStyleSheet.replaceSync(java.lang.String)
     public abstract void web.CSSStyleSheet.setDisabled(boolean)
     public default int web.CSSStyleSheet.insertRule(java.lang.String)
-public abstract interface web.CanvasGradient
+public abstract interface web.CanvasGradient [実装: エンジン]
     public abstract void web.CanvasGradient.addColorStop(double,java.lang.String)
-public abstract interface web.CanvasRenderingContext2D
+public abstract interface web.CanvasRenderingContext2D [実装: エンジン]
     public abstract boolean web.CanvasRenderingContext2D.isImageSmoothingEnabled()
     public abstract boolean web.CanvasRenderingContext2D.isPointInPath(double,double)
     public abstract boolean web.CanvasRenderingContext2D.isPointInPath(double,double,java.lang.String)
@@ -2889,7 +3064,7 @@ public abstract interface web.CanvasRenderingContext2D
     public abstract void web.CanvasRenderingContext2D.strokeText(java.lang.String,double,double,double)
     public abstract void web.CanvasRenderingContext2D.transform(double,double,double,double,double,double)
     public abstract void web.CanvasRenderingContext2D.translate(double,double)
-public abstract interface web.CharacterData extends web.Node, web.ChildNode, web.NonDocumentTypeChildNode
+public abstract interface web.CharacterData extends web.Node, web.ChildNode, web.NonDocumentTypeChildNode [実装: エンジン]
     public abstract int web.CharacterData.getLength()
     public abstract java.lang.String web.CharacterData.getData()
     public abstract java.lang.String web.CharacterData.substringData(int,int)
@@ -2898,44 +3073,44 @@ public abstract interface web.CharacterData extends web.Node, web.ChildNode, web
     public abstract void web.CharacterData.insertData(int,java.lang.String)
     public abstract void web.CharacterData.replaceData(int,int,java.lang.String)
     public abstract void web.CharacterData.setData(java.lang.String)
-public abstract interface web.ChildNode
+public abstract interface web.ChildNode [実装: エンジン]
     public abstract void web.ChildNode.after(web.Node...)
     public abstract void web.ChildNode.before(web.Node...)
     public abstract void web.ChildNode.remove()
     public abstract void web.ChildNode.replaceWith(web.Node...)
-public abstract interface web.Comment extends web.CharacterData
-public abstract interface web.CompositionEvent extends web.UIEvent
+public abstract interface web.Comment extends web.CharacterData [実装: エンジン]
+public abstract interface web.CompositionEvent extends web.UIEvent [実装: エンジン]
     public abstract java.lang.String web.CompositionEvent.getData()
-public abstract interface web.CustomEvent extends web.Event
+public abstract interface web.CustomEvent extends web.Event [実装: エンジン]
     public abstract java.lang.Object web.CustomEvent.getDetail()
-public class web.CustomEventInit extends web.EventInit
+public final class web.CustomEventInit extends web.EventInit
     public web.CustomEventInit web.CustomEventInit.setBubbles(boolean)
     public web.CustomEventInit web.CustomEventInit.setCancelable(boolean)
     public web.CustomEventInit web.CustomEventInit.setComposed(boolean)
     public web.CustomEventInit web.CustomEventInit.setDetail(java.lang.Object)
     public web.CustomEventInit()
     public java.lang.Object web.CustomEventInit.getDetail()
-public class web.DOMException extends java.lang.RuntimeException
+public final class web.DOMException extends java.lang.RuntimeException
     public web.DOMException(java.lang.String)
     public web.DOMException(java.lang.String,java.lang.String)
     public web.DOMException(java.lang.String,java.lang.String,short)
     public java.lang.String web.DOMException.getName()
     public short web.DOMException.getCode()
-    public static final short web.DOMException.ABORT_ERR
-    public static final short web.DOMException.HIERARCHY_REQUEST_ERR
-    public static final short web.DOMException.INDEX_SIZE_ERR
-    public static final short web.DOMException.INUSE_ATTRIBUTE_ERR
-    public static final short web.DOMException.INVALID_ACCESS_ERR
-    public static final short web.DOMException.INVALID_CHARACTER_ERR
-    public static final short web.DOMException.INVALID_MODIFICATION_ERR
-    public static final short web.DOMException.INVALID_STATE_ERR
-    public static final short web.DOMException.NAMESPACE_ERR
-    public static final short web.DOMException.NOT_FOUND_ERR
-    public static final short web.DOMException.NOT_SUPPORTED_ERR
-    public static final short web.DOMException.NO_MODIFICATION_ALLOWED_ERR
-    public static final short web.DOMException.SYNTAX_ERR
-    public static final short web.DOMException.WRONG_DOCUMENT_ERR
-public abstract interface web.DOMParser
+    public static final short web.DOMException.ABORT_ERR = 20
+    public static final short web.DOMException.HIERARCHY_REQUEST_ERR = 3
+    public static final short web.DOMException.INDEX_SIZE_ERR = 1
+    public static final short web.DOMException.INUSE_ATTRIBUTE_ERR = 10
+    public static final short web.DOMException.INVALID_ACCESS_ERR = 15
+    public static final short web.DOMException.INVALID_CHARACTER_ERR = 5
+    public static final short web.DOMException.INVALID_MODIFICATION_ERR = 13
+    public static final short web.DOMException.INVALID_STATE_ERR = 11
+    public static final short web.DOMException.NAMESPACE_ERR = 14
+    public static final short web.DOMException.NOT_FOUND_ERR = 8
+    public static final short web.DOMException.NOT_SUPPORTED_ERR = 9
+    public static final short web.DOMException.NO_MODIFICATION_ALLOWED_ERR = 7
+    public static final short web.DOMException.SYNTAX_ERR = 12
+    public static final short web.DOMException.WRONG_DOCUMENT_ERR = 4
+public abstract interface web.DOMParser [実装: エンジン]
     public abstract web.Document web.DOMParser.parseFromString(java.lang.String,java.lang.String)
 public final class web.DOMRect
     public boolean web.DOMRect.equals(java.lang.Object)
@@ -2951,7 +3126,7 @@ public final class web.DOMRect
     public web.DOMRect()
     public web.DOMRect(double,double,double,double)
     public java.lang.String web.DOMRect.toString()
-public abstract interface web.DOMTokenList extends java.lang.Iterable<java.lang.String>
+public abstract interface web.DOMTokenList extends java.lang.Iterable<java.lang.String> [実装: エンジン]
     public abstract boolean web.DOMTokenList.contains(java.lang.String)
     public abstract boolean web.DOMTokenList.replace(java.lang.String,java.lang.String)
     public abstract boolean web.DOMTokenList.toggle(java.lang.String)
@@ -2962,7 +3137,7 @@ public abstract interface web.DOMTokenList extends java.lang.Iterable<java.lang.
     public abstract void web.DOMTokenList.add(java.lang.String...)
     public abstract void web.DOMTokenList.remove(java.lang.String...)
     public abstract void web.DOMTokenList.setValue(java.lang.String)
-public abstract interface web.DataTransfer
+public abstract interface web.DataTransfer [実装: エンジン]
     public abstract web.DataTransferItemList web.DataTransfer.getItems()
     public abstract web.FileList web.DataTransfer.getFiles()
     public abstract java.lang.String web.DataTransfer.getData(java.lang.String)
@@ -2975,19 +3150,19 @@ public abstract interface web.DataTransfer
     public abstract void web.DataTransfer.setDragImage(web.Element,int,int)
     public abstract void web.DataTransfer.setDropEffect(java.lang.String)
     public abstract void web.DataTransfer.setEffectAllowed(java.lang.String)
-public abstract interface web.DataTransferItem
+public abstract interface web.DataTransferItem [実装: エンジン]
     public abstract web.File web.DataTransferItem.getAsFile()
     public abstract java.lang.String web.DataTransferItem.getKind()
     public abstract java.lang.String web.DataTransferItem.getType()
     public abstract void web.DataTransferItem.getAsString(web.FunctionStringCallback)
-public abstract interface web.DataTransferItemList extends java.lang.Iterable<web.DataTransferItem>
+public abstract interface web.DataTransferItemList extends java.lang.Iterable<web.DataTransferItem> [実装: エンジン]
     public abstract int web.DataTransferItemList.getLength()
     public abstract web.DataTransferItem web.DataTransferItemList.add(web.File)
     public abstract web.DataTransferItem web.DataTransferItemList.add(java.lang.String,java.lang.String)
     public abstract web.DataTransferItem web.DataTransferItemList.item(int)
     public abstract void web.DataTransferItemList.clear()
     public abstract void web.DataTransferItemList.remove(int)
-public abstract interface web.Document extends web.Node, web.NonElementParentNode, web.ParentNode
+public abstract interface web.Document extends web.Node, web.NonElementParentNode, web.ParentNode [実装: エンジン]
     public abstract web.Comment web.Document.createComment(java.lang.String)
     public abstract web.DocumentFragment web.Document.createDocumentFragment()
     public abstract web.Element web.Document.createElement(java.lang.String)
@@ -3007,10 +3182,10 @@ public abstract interface web.Document extends web.Node, web.NonElementParentNod
     public abstract java.util.List<web.CSSStyleSheet> web.Document.getAdoptedStyleSheets()
     public abstract void web.Document.setAdoptedStyleSheets(java.util.List<web.CSSStyleSheet>)
     public abstract void web.Document.setTitle(java.lang.String)
-public abstract interface web.DocumentFragment extends web.Node, web.NonElementParentNode, web.ParentNode
-public abstract interface web.DragEvent extends web.MouseEvent
+public abstract interface web.DocumentFragment extends web.Node, web.NonElementParentNode, web.ParentNode [実装: エンジン]
+public abstract interface web.DragEvent extends web.MouseEvent [実装: エンジン]
     public abstract web.DataTransfer web.DragEvent.getDataTransfer()
-public class web.DragEventInit extends web.EventInit
+public final class web.DragEventInit extends web.EventInit
     public boolean web.DragEventInit.isAltKey()
     public boolean web.DragEventInit.isCtrlKey()
     public boolean web.DragEventInit.isMetaKey()
@@ -3039,7 +3214,7 @@ public class web.DragEventInit extends web.EventInit
     public web.EventTarget web.DragEventInit.getRelatedTarget()
     public short web.DragEventInit.getButton()
     public short web.DragEventInit.getButtons()
-public abstract interface web.Element extends web.Node, web.ParentNode, web.ChildNode, web.NonDocumentTypeChildNode
+public abstract interface web.Element extends web.Node, web.ParentNode, web.ChildNode, web.NonDocumentTypeChildNode [実装: エンジン]
     public abstract boolean web.Element.hasAttribute(java.lang.String)
     public abstract boolean web.Element.hasAttributes()
     public abstract boolean web.Element.matches(java.lang.String)
@@ -3082,7 +3257,7 @@ public abstract interface web.Element extends web.Node, web.ParentNode, web.Chil
     public abstract void web.Element.setScrollLeft(double)
     public abstract void web.Element.setScrollTop(double)
     public default void web.Element.scrollBy(double,double)
-public abstract interface web.Event
+public abstract interface web.Event [実装: エンジン]
     public abstract boolean web.Event.isBubbles()
     public abstract boolean web.Event.isCancelable()
     public abstract boolean web.Event.isComposed()
@@ -3097,11 +3272,11 @@ public abstract interface web.Event
     public abstract void web.Event.preventDefault()
     public abstract void web.Event.stopImmediatePropagation()
     public abstract void web.Event.stopPropagation()
-    public static final short web.Event.AT_TARGET
-    public static final short web.Event.BUBBLING_PHASE
-    public static final short web.Event.CAPTURING_PHASE
-    public static final short web.Event.NONE
-public class web.EventInit
+    public static final short web.Event.AT_TARGET = 2
+    public static final short web.Event.BUBBLING_PHASE = 3
+    public static final short web.Event.CAPTURING_PHASE = 1
+    public static final short web.Event.NONE = 0
+public class web.EventInit sealed permits web.CustomEventInit, web.DragEventInit
     public boolean web.EventInit.isBubbles()
     public boolean web.EventInit.isCancelable()
     public boolean web.EventInit.isComposed()
@@ -3109,13 +3284,13 @@ public class web.EventInit
     public web.EventInit web.EventInit.setCancelable(boolean)
     public web.EventInit web.EventInit.setComposed(boolean)
     public web.EventInit()
-public abstract interface web.EventListener
+public abstract interface web.EventListener [実装: 利用者]
     public abstract void web.EventListener.handleEvent(web.Event)
-public class web.EventListenerOptions
+public class web.EventListenerOptions sealed permits web.AddEventListenerOptions
     public boolean web.EventListenerOptions.isCapture()
     public web.EventListenerOptions(boolean)
     public static web.EventListenerOptions web.EventListenerOptions.of(boolean)
-public abstract interface web.EventTarget
+public abstract interface web.EventTarget [実装: エンジン]
     public abstract boolean web.EventTarget.dispatchEvent(web.Event)
     public abstract void web.EventTarget.addEventListener(java.lang.String,web.EventListener,web.AddEventListenerOptions)
     public abstract void web.EventTarget.removeEventListener(java.lang.String,web.EventListener,web.EventListenerOptions)
@@ -3123,21 +3298,21 @@ public abstract interface web.EventTarget
     public default void web.EventTarget.addEventListener(java.lang.String,web.EventListener,boolean)
     public default void web.EventTarget.removeEventListener(java.lang.String,web.EventListener)
     public default void web.EventTarget.removeEventListener(java.lang.String,web.EventListener,boolean)
-public abstract interface web.File extends web.Blob
+public abstract interface web.File extends web.Blob [実装: エンジン]
     public abstract java.lang.String web.File.getName()
     public abstract long web.File.getLastModified()
-public abstract interface web.FileList extends java.lang.Iterable<web.File>
+public abstract interface web.FileList extends java.lang.Iterable<web.File> [実装: エンジン]
     public abstract int web.FileList.getLength()
     public abstract web.File web.FileList.item(int)
-public class web.FilePropertyBag extends web.BlobPropertyBag
+public final class web.FilePropertyBag extends web.BlobPropertyBag
     public web.FilePropertyBag web.FilePropertyBag.setEndings(java.lang.String)
     public web.FilePropertyBag web.FilePropertyBag.setLastModified(long)
     public web.FilePropertyBag web.FilePropertyBag.setType(java.lang.String)
     public web.FilePropertyBag()
     public long web.FilePropertyBag.getLastModified()
-public abstract interface web.FocusEvent extends web.UIEvent
+public abstract interface web.FocusEvent extends web.UIEvent [実装: エンジン]
     public abstract web.EventTarget web.FocusEvent.getRelatedTarget()
-public class web.FormData implements java.lang.Iterable<web.FormData$Entry>
+public final class web.FormData implements java.lang.Iterable<web.FormData$Entry>
     public boolean web.FormData.has(java.lang.String)
     public web.FormData()
     public web.FormData(java.util.List<web.FormData$Entry>)
@@ -3154,6 +3329,7 @@ public class web.FormData implements java.lang.Iterable<web.FormData$Entry>
     public void web.FormData.set(java.lang.String,java.lang.String)
     public void web.FormData.set(java.lang.String,java.lang.String,java.lang.String)
 public static final record web.FormData$Entry
+    record (java.lang.String name, java.lang.String value, java.lang.String filename)
     public final boolean web.FormData$Entry.equals(java.lang.Object)
     public final int web.FormData$Entry.hashCode()
     public final java.lang.String web.FormData$Entry.toString()
@@ -3162,14 +3338,14 @@ public static final record web.FormData$Entry
     public java.lang.String web.FormData$Entry.filename()
     public java.lang.String web.FormData$Entry.name()
     public java.lang.String web.FormData$Entry.value()
-public abstract interface web.FormDataEvent extends web.Event
+public abstract interface web.FormDataEvent extends web.Event [実装: エンジン]
     public abstract web.FormData web.FormDataEvent.getFormData()
-public abstract interface web.FrameRequestCallback
+public abstract interface web.FrameRequestCallback [実装: 利用者]
     public abstract void web.FrameRequestCallback.call(double)
-public abstract interface web.FunctionStringCallback
+public abstract interface web.FunctionStringCallback [実装: 利用者]
     public abstract void web.FunctionStringCallback.call(java.lang.String)
-public abstract interface web.HTMLAudioElement extends web.HTMLMediaElement
-public abstract interface web.HTMLButtonElement extends web.HTMLElement
+public abstract interface web.HTMLAudioElement extends web.HTMLMediaElement [実装: エンジン]
+public abstract interface web.HTMLButtonElement extends web.HTMLElement [実装: エンジン]
     public abstract boolean web.HTMLButtonElement.checkValidity()
     public abstract boolean web.HTMLButtonElement.isDisabled()
     public abstract boolean web.HTMLButtonElement.isWillValidate()
@@ -3182,17 +3358,17 @@ public abstract interface web.HTMLButtonElement extends web.HTMLElement
     public abstract void web.HTMLButtonElement.setCustomValidity(java.lang.String)
     public abstract void web.HTMLButtonElement.setDisabled(boolean)
     public abstract void web.HTMLButtonElement.setName(java.lang.String)
-public abstract interface web.HTMLCanvasElement extends web.HTMLElement
+public abstract interface web.HTMLCanvasElement extends web.HTMLElement [実装: エンジン]
     public abstract int web.HTMLCanvasElement.getHeight()
     public abstract int web.HTMLCanvasElement.getWidth()
     public abstract web.CanvasRenderingContext2D web.HTMLCanvasElement.getContext(java.lang.String)
     public abstract void web.HTMLCanvasElement.setHeight(int)
     public abstract void web.HTMLCanvasElement.setWidth(int)
-public abstract interface web.HTMLCollection extends java.lang.Iterable<web.Element>
+public abstract interface web.HTMLCollection extends java.lang.Iterable<web.Element> [実装: エンジン]
     public abstract int web.HTMLCollection.getLength()
     public abstract web.Element web.HTMLCollection.item(int)
     public abstract web.Element web.HTMLCollection.namedItem(java.lang.String)
-public abstract interface web.HTMLDialogElement extends web.HTMLElement
+public abstract interface web.HTMLDialogElement extends web.HTMLElement [実装: エンジン]
     public abstract boolean web.HTMLDialogElement.isOpen()
     public abstract java.lang.String web.HTMLDialogElement.getReturnValue()
     public abstract void web.HTMLDialogElement.close()
@@ -3201,7 +3377,7 @@ public abstract interface web.HTMLDialogElement extends web.HTMLElement
     public abstract void web.HTMLDialogElement.setReturnValue(java.lang.String)
     public abstract void web.HTMLDialogElement.show()
     public abstract void web.HTMLDialogElement.showModal()
-public abstract interface web.HTMLElement extends web.Element
+public abstract interface web.HTMLElement extends web.Element [実装: エンジン]
     public abstract boolean web.HTMLElement.isAutocorrect()
     public abstract boolean web.HTMLElement.isAutofocus()
     public abstract boolean web.HTMLElement.isContentEditable()
@@ -3255,7 +3431,7 @@ public abstract interface web.HTMLElement extends web.Element
     public abstract void web.HTMLElement.setTitle(java.lang.String)
     public abstract void web.HTMLElement.setTranslate(boolean)
     public abstract void web.HTMLElement.showPopover()
-public abstract interface web.HTMLFieldSetElement extends web.HTMLElement
+public abstract interface web.HTMLFieldSetElement extends web.HTMLElement [実装: エンジン]
     public abstract boolean web.HTMLFieldSetElement.checkValidity()
     public abstract boolean web.HTMLFieldSetElement.isDisabled()
     public abstract boolean web.HTMLFieldSetElement.isWillValidate()
@@ -3267,13 +3443,13 @@ public abstract interface web.HTMLFieldSetElement extends web.HTMLElement
     public abstract void web.HTMLFieldSetElement.setCustomValidity(java.lang.String)
     public abstract void web.HTMLFieldSetElement.setDisabled(boolean)
     public abstract void web.HTMLFieldSetElement.setName(java.lang.String)
-public abstract interface web.HTMLFormElement extends web.HTMLElement
+public abstract interface web.HTMLFormElement extends web.HTMLElement [実装: エンジン]
     public abstract boolean web.HTMLFormElement.checkValidity()
     public abstract boolean web.HTMLFormElement.reportValidity()
     public abstract void web.HTMLFormElement.requestSubmit()
     public abstract void web.HTMLFormElement.requestSubmit(web.HTMLElement)
     public abstract void web.HTMLFormElement.reset()
-public abstract interface web.HTMLInputElement extends web.HTMLElement
+public abstract interface web.HTMLInputElement extends web.HTMLElement [実装: エンジン]
     public abstract boolean web.HTMLInputElement.checkValidity()
     public abstract boolean web.HTMLInputElement.isChecked()
     public abstract boolean web.HTMLInputElement.isDisabled()
@@ -3291,7 +3467,7 @@ public abstract interface web.HTMLInputElement extends web.HTMLElement
     public abstract void web.HTMLInputElement.setName(java.lang.String)
     public abstract void web.HTMLInputElement.setType(java.lang.String)
     public abstract void web.HTMLInputElement.setValue(java.lang.String)
-public abstract interface web.HTMLLinkElement extends web.HTMLElement
+public abstract interface web.HTMLLinkElement extends web.HTMLElement [実装: エンジン]
     public abstract boolean web.HTMLLinkElement.isDisabled()
     public abstract web.CSSStyleSheet web.HTMLLinkElement.getSheet()
     public abstract java.lang.String web.HTMLLinkElement.getHref()
@@ -3301,7 +3477,7 @@ public abstract interface web.HTMLLinkElement extends web.HTMLElement
     public abstract void web.HTMLLinkElement.setHref(java.lang.String)
     public abstract void web.HTMLLinkElement.setMedia(java.lang.String)
     public abstract void web.HTMLLinkElement.setRel(java.lang.String)
-public abstract interface web.HTMLMediaElement extends web.HTMLElement
+public abstract interface web.HTMLMediaElement extends web.HTMLElement [実装: エンジン]
     public abstract boolean web.HTMLMediaElement.isEnded()
     public abstract boolean web.HTMLMediaElement.isPaused()
     public abstract double web.HTMLMediaElement.getCurrentTime()
@@ -3311,7 +3487,7 @@ public abstract interface web.HTMLMediaElement extends web.HTMLElement
     public abstract void web.HTMLMediaElement.pause()
     public abstract void web.HTMLMediaElement.setCurrentTime(double)
     public abstract void web.HTMLMediaElement.setPlaybackRate(double)
-public abstract interface web.HTMLObjectElement extends web.HTMLElement
+public abstract interface web.HTMLObjectElement extends web.HTMLElement [実装: エンジン]
     public abstract boolean web.HTMLObjectElement.checkValidity()
     public abstract boolean web.HTMLObjectElement.isWillValidate()
     public abstract boolean web.HTMLObjectElement.reportValidity()
@@ -3321,7 +3497,7 @@ public abstract interface web.HTMLObjectElement extends web.HTMLElement
     public abstract java.lang.String web.HTMLObjectElement.getValidationMessage()
     public abstract void web.HTMLObjectElement.setCustomValidity(java.lang.String)
     public abstract void web.HTMLObjectElement.setName(java.lang.String)
-public abstract interface web.HTMLOutputElement extends web.HTMLElement
+public abstract interface web.HTMLOutputElement extends web.HTMLElement [実装: エンジン]
     public abstract boolean web.HTMLOutputElement.checkValidity()
     public abstract boolean web.HTMLOutputElement.isWillValidate()
     public abstract boolean web.HTMLOutputElement.reportValidity()
@@ -3331,7 +3507,7 @@ public abstract interface web.HTMLOutputElement extends web.HTMLElement
     public abstract java.lang.String web.HTMLOutputElement.getValidationMessage()
     public abstract void web.HTMLOutputElement.setCustomValidity(java.lang.String)
     public abstract void web.HTMLOutputElement.setName(java.lang.String)
-public abstract interface web.HTMLSelectElement extends web.HTMLElement
+public abstract interface web.HTMLSelectElement extends web.HTMLElement [実装: エンジン]
     public abstract boolean web.HTMLSelectElement.checkValidity()
     public abstract boolean web.HTMLSelectElement.isDisabled()
     public abstract boolean web.HTMLSelectElement.isWillValidate()
@@ -3345,15 +3521,15 @@ public abstract interface web.HTMLSelectElement extends web.HTMLElement
     public abstract void web.HTMLSelectElement.setDisabled(boolean)
     public abstract void web.HTMLSelectElement.setName(java.lang.String)
     public abstract void web.HTMLSelectElement.setValue(java.lang.String)
-public abstract interface web.HTMLStyleElement extends web.HTMLElement
+public abstract interface web.HTMLStyleElement extends web.HTMLElement [実装: エンジン]
     public abstract boolean web.HTMLStyleElement.isDisabled()
     public abstract web.CSSStyleSheet web.HTMLStyleElement.getSheet()
     public abstract java.lang.String web.HTMLStyleElement.getMedia()
     public abstract void web.HTMLStyleElement.setDisabled(boolean)
     public abstract void web.HTMLStyleElement.setMedia(java.lang.String)
-public abstract interface web.HTMLTemplateElement extends web.HTMLElement
+public abstract interface web.HTMLTemplateElement extends web.HTMLElement [実装: エンジン]
     public abstract web.DocumentFragment web.HTMLTemplateElement.getContent()
-public abstract interface web.HTMLTextAreaElement extends web.HTMLElement
+public abstract interface web.HTMLTextAreaElement extends web.HTMLElement [実装: エンジン]
     public abstract boolean web.HTMLTextAreaElement.checkValidity()
     public abstract boolean web.HTMLTextAreaElement.isDisabled()
     public abstract boolean web.HTMLTextAreaElement.isWillValidate()
@@ -3367,21 +3543,21 @@ public abstract interface web.HTMLTextAreaElement extends web.HTMLElement
     public abstract void web.HTMLTextAreaElement.setDisabled(boolean)
     public abstract void web.HTMLTextAreaElement.setName(java.lang.String)
     public abstract void web.HTMLTextAreaElement.setValue(java.lang.String)
-public abstract interface web.HTMLVideoElement extends web.HTMLMediaElement
-public abstract interface web.InputEvent extends web.UIEvent
+public abstract interface web.HTMLVideoElement extends web.HTMLMediaElement [実装: エンジン]
+public abstract interface web.InputEvent extends web.UIEvent [実装: エンジン]
     public abstract boolean web.InputEvent.isComposing()
     public abstract java.lang.String web.InputEvent.getData()
     public abstract java.lang.String web.InputEvent.getInputType()
     public abstract java.util.List<web.StaticRange> web.InputEvent.getTargetRanges()
-public abstract interface web.IntersectionObserver
+public abstract interface web.IntersectionObserver [実装: エンジン]
     public abstract web.Element web.IntersectionObserver.getRoot()
     public abstract java.util.List<java.lang.Double> web.IntersectionObserver.getThresholds()
     public abstract void web.IntersectionObserver.disconnect()
     public abstract void web.IntersectionObserver.observe(web.Element)
     public abstract void web.IntersectionObserver.unobserve(web.Element)
-public abstract interface web.IntersectionObserverCallback
+public abstract interface web.IntersectionObserverCallback [実装: 利用者]
     public abstract void web.IntersectionObserverCallback.call(java.util.List<web.IntersectionObserverEntry>,web.IntersectionObserver)
-public abstract interface web.IntersectionObserverEntry
+public abstract interface web.IntersectionObserverEntry [実装: エンジン]
     public abstract boolean web.IntersectionObserverEntry.isIntersecting()
     public abstract double web.IntersectionObserverEntry.getIntersectionRatio()
     public abstract web.DOMRect web.IntersectionObserverEntry.getBoundingClientRect()
@@ -3394,7 +3570,7 @@ public final class web.IntersectionObserverInit
     public web.IntersectionObserverInit web.IntersectionObserverInit.setThreshold(java.util.List<java.lang.Double>)
     public web.IntersectionObserverInit()
     public java.util.List<java.lang.Double> web.IntersectionObserverInit.getThreshold()
-public abstract interface web.KeyboardEvent extends web.UIEvent
+public abstract interface web.KeyboardEvent extends web.UIEvent [実装: エンジン]
     public abstract boolean web.KeyboardEvent.isAltKey()
     public abstract boolean web.KeyboardEvent.isComposing()
     public abstract boolean web.KeyboardEvent.isCtrlKey()
@@ -3404,14 +3580,14 @@ public abstract interface web.KeyboardEvent extends web.UIEvent
     public abstract int web.KeyboardEvent.getLocation()
     public abstract java.lang.String web.KeyboardEvent.getCode()
     public abstract java.lang.String web.KeyboardEvent.getKey()
-    public static final int web.KeyboardEvent.DOM_KEY_LOCATION_LEFT
-    public static final int web.KeyboardEvent.DOM_KEY_LOCATION_NUMPAD
-    public static final int web.KeyboardEvent.DOM_KEY_LOCATION_RIGHT
-    public static final int web.KeyboardEvent.DOM_KEY_LOCATION_STANDARD
-public abstract interface web.MediaQueryList
+    public static final int web.KeyboardEvent.DOM_KEY_LOCATION_LEFT = 1
+    public static final int web.KeyboardEvent.DOM_KEY_LOCATION_NUMPAD = 3
+    public static final int web.KeyboardEvent.DOM_KEY_LOCATION_RIGHT = 2
+    public static final int web.KeyboardEvent.DOM_KEY_LOCATION_STANDARD = 0
+public abstract interface web.MediaQueryList [実装: エンジン]
     public abstract boolean web.MediaQueryList.isMatches()
     public abstract java.lang.String web.MediaQueryList.getMedia()
-public abstract interface web.MouseEvent extends web.UIEvent
+public abstract interface web.MouseEvent extends web.UIEvent [実装: エンジン]
     public abstract boolean web.MouseEvent.isAltKey()
     public abstract boolean web.MouseEvent.isCtrlKey()
     public abstract boolean web.MouseEvent.isMetaKey()
@@ -3423,14 +3599,14 @@ public abstract interface web.MouseEvent extends web.UIEvent
     public abstract web.EventTarget web.MouseEvent.getRelatedTarget()
     public abstract short web.MouseEvent.getButton()
     public abstract short web.MouseEvent.getButtons()
-public abstract interface web.MutationCallback
+public abstract interface web.MutationCallback [実装: 利用者]
     public abstract void web.MutationCallback.call(java.util.List<web.MutationRecord>,web.MutationObserver)
-public abstract interface web.MutationObserver
+public abstract interface web.MutationObserver [実装: エンジン]
     public abstract java.util.List<web.MutationRecord> web.MutationObserver.takeRecords()
     public abstract void web.MutationObserver.disconnect()
     public abstract void web.MutationObserver.observe(web.Node,web.MutationObserverInit)
     public default void web.MutationObserver.observe(web.Node)
-public class web.MutationObserverInit
+public final class web.MutationObserverInit
     public boolean web.MutationObserverInit.isAttributeOldValue()
     public boolean web.MutationObserverInit.isAttributes()
     public boolean web.MutationObserverInit.isCharacterData()
@@ -3456,7 +3632,7 @@ public static class web.MutationObserverInit$Builder
     public web.MutationObserverInit$Builder web.MutationObserverInit$Builder.characterDataOldValue(boolean)
     public web.MutationObserverInit$Builder web.MutationObserverInit$Builder.childList(boolean)
     public web.MutationObserverInit$Builder web.MutationObserverInit$Builder.subtree(boolean)
-public abstract interface web.MutationRecord
+public abstract interface web.MutationRecord [実装: エンジン]
     public abstract web.Node web.MutationRecord.getNextSibling()
     public abstract web.Node web.MutationRecord.getPreviousSibling()
     public abstract web.Node web.MutationRecord.getTarget()
@@ -3465,7 +3641,7 @@ public abstract interface web.MutationRecord
     public abstract java.lang.String web.MutationRecord.getAttributeName()
     public abstract java.lang.String web.MutationRecord.getOldValue()
     public abstract java.lang.String web.MutationRecord.getType()
-public abstract interface web.Node extends web.EventTarget
+public abstract interface web.Node extends web.EventTarget [実装: エンジン]
     public abstract boolean web.Node.contains(web.Node)
     public abstract boolean web.Node.hasChildNodes()
     public abstract boolean web.Node.isConnected()
@@ -3489,33 +3665,33 @@ public abstract interface web.Node extends web.EventTarget
     public abstract short web.Node.getNodeType()
     public abstract void web.Node.setTextContent(java.lang.String)
     public default web.Node web.Node.cloneNode()
-    public static final short web.Node.ATTRIBUTE_NODE
-    public static final short web.Node.CDATA_SECTION_NODE
-    public static final short web.Node.COMMENT_NODE
-    public static final short web.Node.DOCUMENT_FRAGMENT_NODE
-    public static final short web.Node.DOCUMENT_NODE
-    public static final short web.Node.DOCUMENT_POSITION_CONTAINED_BY
-    public static final short web.Node.DOCUMENT_POSITION_CONTAINS
-    public static final short web.Node.DOCUMENT_POSITION_DISCONNECTED
-    public static final short web.Node.DOCUMENT_POSITION_FOLLOWING
-    public static final short web.Node.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC
-    public static final short web.Node.DOCUMENT_POSITION_PRECEDING
-    public static final short web.Node.DOCUMENT_TYPE_NODE
-    public static final short web.Node.ELEMENT_NODE
-    public static final short web.Node.ENTITY_NODE
-    public static final short web.Node.ENTITY_REFERENCE_NODE
-    public static final short web.Node.NOTATION_NODE
-    public static final short web.Node.PROCESSING_INSTRUCTION_NODE
-    public static final short web.Node.TEXT_NODE
-public abstract interface web.NodeList extends java.lang.Iterable<web.Node>
+    public static final short web.Node.ATTRIBUTE_NODE = 2
+    public static final short web.Node.CDATA_SECTION_NODE = 4
+    public static final short web.Node.COMMENT_NODE = 8
+    public static final short web.Node.DOCUMENT_FRAGMENT_NODE = 11
+    public static final short web.Node.DOCUMENT_NODE = 9
+    public static final short web.Node.DOCUMENT_POSITION_CONTAINED_BY = 16
+    public static final short web.Node.DOCUMENT_POSITION_CONTAINS = 8
+    public static final short web.Node.DOCUMENT_POSITION_DISCONNECTED = 1
+    public static final short web.Node.DOCUMENT_POSITION_FOLLOWING = 4
+    public static final short web.Node.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC = 32
+    public static final short web.Node.DOCUMENT_POSITION_PRECEDING = 2
+    public static final short web.Node.DOCUMENT_TYPE_NODE = 10
+    public static final short web.Node.ELEMENT_NODE = 1
+    public static final short web.Node.ENTITY_NODE = 6
+    public static final short web.Node.ENTITY_REFERENCE_NODE = 5
+    public static final short web.Node.NOTATION_NODE = 12
+    public static final short web.Node.PROCESSING_INSTRUCTION_NODE = 7
+    public static final short web.Node.TEXT_NODE = 3
+public abstract interface web.NodeList extends java.lang.Iterable<web.Node> [実装: エンジン]
     public abstract int web.NodeList.getLength()
     public abstract web.Node web.NodeList.item(int)
-public abstract interface web.NonDocumentTypeChildNode
+public abstract interface web.NonDocumentTypeChildNode [実装: エンジン]
     public abstract web.Element web.NonDocumentTypeChildNode.getNextElementSibling()
     public abstract web.Element web.NonDocumentTypeChildNode.getPreviousElementSibling()
-public abstract interface web.NonElementParentNode
+public abstract interface web.NonElementParentNode [実装: エンジン]
     public abstract web.Element web.NonElementParentNode.getElementById(java.lang.String)
-public abstract interface web.ParentNode
+public abstract interface web.ParentNode [実装: エンジン]
     public abstract int web.ParentNode.getChildElementCount()
     public abstract web.Element web.ParentNode.getFirstElementChild()
     public abstract web.Element web.ParentNode.getLastElementChild()
@@ -3525,14 +3701,14 @@ public abstract interface web.ParentNode
     public abstract void web.ParentNode.append(web.Node...)
     public abstract void web.ParentNode.prepend(web.Node...)
     public abstract void web.ParentNode.replaceChildren(web.Node...)
-public abstract interface web.PointerEvent extends web.MouseEvent
+public abstract interface web.PointerEvent extends web.MouseEvent [実装: エンジン]
     public abstract boolean web.PointerEvent.isPrimary()
     public abstract double web.PointerEvent.getHeight()
     public abstract double web.PointerEvent.getWidth()
     public abstract float web.PointerEvent.getPressure()
     public abstract int web.PointerEvent.getPointerId()
     public abstract java.lang.String web.PointerEvent.getPointerType()
-public abstract interface web.Range extends web.AbstractRange
+public abstract interface web.Range extends web.AbstractRange [実装: エンジン]
     public abstract boolean web.Range.intersectsNode(web.Node)
     public abstract boolean web.Range.isPointInRange(web.Node,int)
     public abstract web.DocumentFragment web.Range.cloneContents()
@@ -3556,20 +3732,20 @@ public abstract interface web.Range extends web.AbstractRange
     public abstract void web.Range.setStartBefore(web.Node)
     public abstract void web.Range.surroundContents(web.Node)
     public default void web.Range.collapse()
-    public static final short web.Range.END_TO_END
-    public static final short web.Range.END_TO_START
-    public static final short web.Range.START_TO_END
-    public static final short web.Range.START_TO_START
-public abstract interface web.ResizeObserver
+    public static final short web.Range.END_TO_END = 2
+    public static final short web.Range.END_TO_START = 3
+    public static final short web.Range.START_TO_END = 1
+    public static final short web.Range.START_TO_START = 0
+public abstract interface web.ResizeObserver [実装: エンジン]
     public abstract void web.ResizeObserver.disconnect()
     public abstract void web.ResizeObserver.observe(web.Element)
     public abstract void web.ResizeObserver.unobserve(web.Element)
-public abstract interface web.ResizeObserverCallback
+public abstract interface web.ResizeObserverCallback [実装: 利用者]
     public abstract void web.ResizeObserverCallback.call(java.util.List<web.ResizeObserverEntry>,web.ResizeObserver)
-public abstract interface web.ResizeObserverEntry
+public abstract interface web.ResizeObserverEntry [実装: エンジン]
     public abstract web.DOMRect web.ResizeObserverEntry.getContentRect()
     public abstract web.Element web.ResizeObserverEntry.getTarget()
-public abstract interface web.Selection
+public abstract interface web.Selection [実装: エンジン]
     public abstract boolean web.Selection.containsNode(web.Node,boolean)
     public abstract boolean web.Selection.isCollapsed()
     public abstract int web.Selection.getAnchorOffset()
@@ -3593,16 +3769,16 @@ public abstract interface web.Selection
     public abstract void web.Selection.selectAllChildren(web.Node)
     public abstract void web.Selection.setBaseAndExtent(web.Node,int,web.Node,int)
     public default void web.Selection.setPosition(web.Node,int)
-public abstract interface web.StaticRange extends web.AbstractRange
-public abstract interface web.StyleSheetList extends java.lang.Iterable<web.CSSStyleSheet>
+public abstract interface web.StaticRange extends web.AbstractRange [実装: エンジン]
+public abstract interface web.StyleSheetList extends java.lang.Iterable<web.CSSStyleSheet> [実装: エンジン]
     public abstract int web.StyleSheetList.getLength()
     public abstract web.CSSStyleSheet web.StyleSheetList.item(int)
-public abstract interface web.SubmitEvent extends web.Event
+public abstract interface web.SubmitEvent extends web.Event [実装: エンジン]
     public abstract web.HTMLElement web.SubmitEvent.getSubmitter()
-public abstract interface web.Text extends web.CharacterData
+public abstract interface web.Text extends web.CharacterData [実装: エンジン]
     public abstract web.Text web.Text.splitText(int)
     public abstract java.lang.String web.Text.getWholeText()
-public abstract interface web.TextMetrics
+public abstract interface web.TextMetrics [実装: エンジン]
     public abstract double web.TextMetrics.getActualBoundingBoxAscent()
     public abstract double web.TextMetrics.getActualBoundingBoxDescent()
     public abstract double web.TextMetrics.getActualBoundingBoxLeft()
@@ -3610,9 +3786,9 @@ public abstract interface web.TextMetrics
     public abstract double web.TextMetrics.getFontBoundingBoxAscent()
     public abstract double web.TextMetrics.getFontBoundingBoxDescent()
     public abstract double web.TextMetrics.getWidth()
-public abstract interface web.UIEvent extends web.Event
+public abstract interface web.UIEvent extends web.Event [実装: エンジン]
     public abstract int web.UIEvent.getDetail()
-public abstract interface web.ValidityState
+public abstract interface web.ValidityState [実装: エンジン]
     public abstract boolean web.ValidityState.isBadInput()
     public abstract boolean web.ValidityState.isCustomError()
     public abstract boolean web.ValidityState.isPatternMismatch()
@@ -3624,15 +3800,15 @@ public abstract interface web.ValidityState
     public abstract boolean web.ValidityState.isTypeMismatch()
     public abstract boolean web.ValidityState.isValid()
     public abstract boolean web.ValidityState.isValueMissing()
-public abstract interface web.WheelEvent extends web.MouseEvent
+public abstract interface web.WheelEvent extends web.MouseEvent [実装: エンジン]
     public abstract double web.WheelEvent.getDeltaX()
     public abstract double web.WheelEvent.getDeltaY()
     public abstract double web.WheelEvent.getDeltaZ()
     public abstract int web.WheelEvent.getDeltaMode()
-    public static final int web.WheelEvent.DOM_DELTA_LINE
-    public static final int web.WheelEvent.DOM_DELTA_PAGE
-    public static final int web.WheelEvent.DOM_DELTA_PIXEL
-public abstract interface web.Window extends web.EventTarget
+    public static final int web.WheelEvent.DOM_DELTA_LINE = 1
+    public static final int web.WheelEvent.DOM_DELTA_PAGE = 2
+    public static final int web.WheelEvent.DOM_DELTA_PIXEL = 0
+public abstract interface web.Window extends web.EventTarget [実装: エンジン]
     public abstract double web.Window.getDevicePixelRatio()
     public abstract double web.Window.getScrollX()
     public abstract double web.Window.getScrollY()

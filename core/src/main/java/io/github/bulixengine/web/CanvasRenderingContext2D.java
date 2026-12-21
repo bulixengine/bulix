@@ -14,6 +14,7 @@ import org.jetbrains.annotations.ApiStatus;
  * <p>描いた結果はフレームを確定するときに写される。論理の側のスレッドだけで使う。</p>
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface CanvasRenderingContext2D {
 
     /** この文脈の要素（{@code canvas}）。 */

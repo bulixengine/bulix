@@ -5,6 +5,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** 不変の生のバイト列（File API §3 Interface Blob。M6f-3F）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface Blob {
 
     /** バイト数（{@code size}）。 */

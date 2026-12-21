@@ -9,7 +9,7 @@ import org.jetbrains.annotations.ApiStatus;
  * {@code top}・{@code right}・{@code bottom}・{@code left}）だけを持つ（Web IDL との対応表 {@code web-idl-mapping.txt} の「Java の表記差」）。
  * 幅・高さが負の矩形の {@code top}・{@code left} は小さい方の辺。</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public final class DOMRect {
 
     private final double x;

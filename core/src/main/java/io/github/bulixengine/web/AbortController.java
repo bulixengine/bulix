@@ -8,7 +8,8 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Conforms to WHATWG DOM Standard §2.8 Interface AbortController.</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface AbortController {
 
     /** Returns the {@link AbortSignal} object associated with this controller. */

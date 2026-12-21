@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** 独自要素の定義の口（{@link ExtensionContext#elements}）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ElementDefinitions {
 
     /**

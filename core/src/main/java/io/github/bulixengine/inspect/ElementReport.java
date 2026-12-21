@@ -22,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
  * @param declarations    宣言の名前ごとに勝った宣言（ショートハンドが後から上書きしたロングハンドは入らない）
  * @param layer           描く層
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
 public record ElementReport(String selector, DOMRect borderBox, BoxEdges margin, BoxEdges border, BoxEdges padding,
         @Nullable ElementHandle containingBlock, List<DOMRect> fragments, List<MatchedRule> rules,

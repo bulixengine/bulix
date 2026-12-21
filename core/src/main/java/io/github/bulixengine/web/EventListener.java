@@ -8,7 +8,7 @@ import org.jetbrains.annotations.ApiStatus;
  * <p>Conforms to WHATWG DOM Standard §2.6 Callback interface EventListener.</p>
  */
 @FunctionalInterface
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public interface EventListener {
 
     /**

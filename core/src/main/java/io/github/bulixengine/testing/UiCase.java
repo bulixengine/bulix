@@ -21,6 +21,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param setup   開いた直後に 1 回呼ぶ配線（最初のフレームの前）
  * @param options 面の組み立ての指定（書体・画像の出所など）
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
 public record UiCase(String html, int width, int height, Consumer<View> setup, UnaryOperator<View.Builder> options) {
 

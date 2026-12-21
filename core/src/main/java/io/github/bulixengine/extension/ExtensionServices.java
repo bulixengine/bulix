@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** ホストの値を渡す口（{@link ExtensionContext#services}）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ExtensionServices {
 
     /**

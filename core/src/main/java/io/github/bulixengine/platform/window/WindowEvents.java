@@ -8,6 +8,7 @@ import org.jetbrains.annotations.ApiStatus;
  * 座標と大きさは窓の画素（CSS px にするのは受け手の {@code WindowedView}。倍率は {@link PlatformWindow#contentScale()}）。
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface WindowEvents {
     /** ポインタの移動（窓の中の画素。窓の外へ出たまま押している間は負や大きさを越える値もある）。 */
     default void mouseMoved(double x, double y) {}

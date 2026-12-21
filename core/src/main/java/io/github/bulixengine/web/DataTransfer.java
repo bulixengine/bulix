@@ -5,6 +5,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** ドラッグ＆ドロップで運ぶデータと効果（HTML §6.11.3 Interface DataTransfer。M6f-3F）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface DataTransfer {
 
     /** 現在のドロップ効果（{@code "none"}・{@code "copy"}・{@code "link"}・{@code "move"}）。 */

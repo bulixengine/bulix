@@ -9,7 +9,8 @@ import org.jetbrains.annotations.Nullable;
  * 範囲は 1 つだけ持つ（Chrome と同じ）。{@code anchor} は選び始めた側、{@code focus} は動かす側で、
  * 後ろ向きに選んだとき範囲の始点が focus になる。変更のたびに文書へ {@code selectionchange} が届く。
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface Selection {
 
     @Nullable
