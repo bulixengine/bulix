@@ -126,6 +126,19 @@ class JpmsDescriptorTest {
         }
     }
 
+    /**
+     * 5 成果物の記述子はエンジンの版を持つ（M6f-7H-7B）。公式の装置は core と同じ版とだけ組む約束で、利用者（MOD の起動時の照合など）は
+     * 実際に読み込まれた版を記述子から読んで比べる。以前の JAR は版を持たず（MANIFEST も空）、混ざっても見分けられなかった。
+     */
+    @Test
+    void eachArtifactRecordsTheEngineVersion() {
+        String version = System.getProperty("bulix.jpms.version");
+        assertNotNull(version, "Gradle の test が bulix.jpms.version を渡す");
+        for (var e : descriptors.entrySet()) {
+            assertEquals(java.util.Optional.of(version), e.getValue().rawVersion(), e.getKey() + " の記述子の版");
+        }
+    }
+
     @Test
     void onlyThePublicFacesAreExportedToEveryone() {
         List<String> bad = new ArrayList<>();

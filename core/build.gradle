@@ -26,7 +26,9 @@ tasks.withType(Jar).configureEach {
 
 // JPMS の名前（計画書 M6a-4）。明示のモジュール src/main/java/module-info.java が公開の面のパッケージだけを export する（M6f-7H-4）。
 // 試験・計測・デモのソースの組は module-info を持たないので、本体をクラスパスに載せて内部の型も使う（本番の export は増やさない）。
-// クラスパスの利用者は PublicApiLeakTest のクラスファイルの検査が守る
+// クラスパスの利用者は PublicApiLeakTest のクラスファイルの検査が守る。記述子はエンジンの版を持つ（M6f-7H-7B。公式の装置と同じ版かを
+// 利用者が実行時に照合できる。JpmsDescriptorTest）
+tasks.named('compileJava', JavaCompile) { options.javaModuleVersion = provider { project.version.toString() } }
 
 tasks.withType(Javadoc).configureEach {
     options.encoding = 'UTF-8'
