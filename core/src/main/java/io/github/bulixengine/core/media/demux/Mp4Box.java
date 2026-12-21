@@ -4,7 +4,7 @@ import java.io.IOException;
 
 /** MP4（ISO BMFF）の 1 つの箱の見出しを読む使い回しの入れ物（計画書 §3.8 M6i ②）。 */
 final class Mp4Box {
-    static final int FTYP = fourcc("ftyp"), MOOV = fourcc("moov"), MOOF = fourcc("moof"), MDAT = fourcc("mdat"),
+    static final int FTYP = fourcc("ftyp"), MOOV = fourcc("moov"), MOOF = fourcc("moof"), SIDX = fourcc("sidx"), MDAT = fourcc("mdat"),
             MVHD = fourcc("mvhd"), MVEX = fourcc("mvex"), TREX = fourcc("trex"), TRAK = fourcc("trak"), TKHD = fourcc("tkhd"),
             EDTS = fourcc("edts"), ELST = fourcc("elst"), MDIA = fourcc("mdia"), MDHD = fourcc("mdhd"), HDLR = fourcc("hdlr"),
             MINF = fourcc("minf"), STBL = fourcc("stbl"), STSD = fourcc("stsd"), STTS = fourcc("stts"), CTTS = fourcc("ctts"),

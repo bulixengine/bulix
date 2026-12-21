@@ -24,8 +24,10 @@ class DemuxerRobustnessTest {
     @Test
     void mutatedInputsFailOnlyWithIoException() throws IOException {
         SplittableRandom rnd = new SplittableRandom(20261206);
-        for (String file : FILES) {
-            byte[] original = FrameMd5.bytes(file);
+        List<String> files = new java.util.ArrayList<>(FILES);
+        files.add("索引つき"); // 乱数の並びを変えないよう最後に足す
+        for (String file : files) {
+            byte[] original = FILES.contains(file) ? FrameMd5.bytes(file) : Mp4DemuxerTest.indexedSample();
             for (int m = 0; m < MUTANTS_PER_FILE; m++) {
                 byte[] data = mutate(original, rnd);
                 exercise(file + " の変異 " + m, data, rnd.nextLong());

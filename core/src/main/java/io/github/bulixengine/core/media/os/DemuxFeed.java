@@ -388,7 +388,7 @@ final class DemuxFeed implements VideoFeed {
             target = seekTarget;
         }
         rewind(target);
-        offsetMicros = 0;
+        offsetMicros = passLength = 0; // 移った先は 1 回り目（終わりに着いた位置を頭へ折り返さない）
         floorMicros = target;
         synchronized (lock) {
             if (seekTarget != target) return true; // 動かしている間に次の移動を頼まれた: 次の回りでやり直す

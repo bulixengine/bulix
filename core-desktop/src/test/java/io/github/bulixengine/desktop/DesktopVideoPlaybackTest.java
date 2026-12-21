@@ -123,7 +123,7 @@ class DesktopVideoPlaybackTest {
             long deadline = System.nanoTime() + 30_000_000_000L;
             while (sink.pcm.size() < want && System.nanoTime() < deadline) {
                 clock.advanceNanos(10_000_000L);
-                web.load(item, 160, 90);
+                frame(web, item);
                 LockSupport.parkNanos(1_000_000);
             }
             OsDecoderContract.checkSine("clip.mp4（単体の窓・音の出口）", List.of(sink.samples()), List.of(0L), sink.channels, sink.rate, 440);
@@ -148,15 +148,15 @@ class DesktopVideoPlaybackTest {
             ImageProvider.Image first = awaitNewFrame(web, item, -1);
             assumeTrue(first != null && web.hasAnimation(), "この環境に VP9 のデコーダが無い（「再生できない」の画）");
             controls.setPaused(true);
-            web.load(item, 160, 90);
+            frame(web, item);
             assertEquals(1, sink.pauses, "ページの一時停止で出口を止める");
             int before = sink.pcm.size();
             clock.advanceNanos(FRAME * 5);
-            web.load(item, 160, 90);
+            frame(web, item);
             assertEquals(before, sink.pcm.size(), "止めている間は音を渡さない");
             controls.seek(1_000_000);
             controls.setPaused(false);
-            web.load(item, 160, 90);
+            frame(web, item);
             assertEquals(1, sink.flushes, "位置の移動で渡した音を捨てる");
             assertEquals(1, sink.resumes, "再生で出口を動かす");
         } finally {
@@ -164,12 +164,19 @@ class DesktopVideoPlaybackTest {
         }
     }
 
+    /** ビューの 1 拍: 箱を描き、開いている再生の音を出口へ送る（音は箱を描く拍ではなくビューの拍に送る。7H-7D の V-7）。 */
+    private static ImageProvider.Image frame(ImageProvider.Web web, TestItem item) {
+        ImageProvider.Image img = web.load(item, 160, 90);
+        web.pumpMedia();
+        return img;
+    }
+
     /** 新しいフレーム（{@code version} と違う版）が届くまで描く拍を繰り返す。復号のスレッドを待つだけで、時計は進めない。 */
     private static ImageProvider.Image awaitNewFrame(ImageProvider.Web web, TestItem item, int version) {
         long deadline = System.nanoTime() + 10_000_000_000L;
         ImageProvider.Image img = null;
         while (System.nanoTime() < deadline) {
-            img = web.load(item, 160, 90);
+            img = frame(web, item);
             if (img != null && img.pixmap().version() != version) return img;
             LockSupport.parkNanos(200_000);
         }
