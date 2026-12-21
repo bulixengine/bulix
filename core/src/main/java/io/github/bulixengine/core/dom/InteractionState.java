@@ -111,6 +111,18 @@ public class InteractionState implements StyledDocumentState {
     /** 再生の操作の表（M6i ⑤）。ホストはビューの {@code media()} から読む。 */
     @Override public io.github.bulixengine.core.media.MediaControls media() { return media; }
 
+    /** {@code <canvas>} の文字の書体の出所（ビューの書体。M6f-7G-2）。結ばれていなければシステムの書体。 */
+    private volatile java.util.function.Supplier<io.github.bulixengine.core.text.model.FontResolver> canvasFonts;
+
+    /** ビューが自分の書体の出所を結ぶ（{@code <canvas>} の文字はレイアウトと同じ書体を引く）。 */
+    public void canvasFonts(java.util.function.Supplier<io.github.bulixengine.core.text.model.FontResolver> fonts) { this.canvasFonts = fonts; }
+
+    /** {@code <canvas>} の文字の書体（結ばれていなければ null）。 */
+    public io.github.bulixengine.core.text.model.FontResolver canvasFonts() {
+        var f = canvasFonts;
+        return f != null ? f.get() : null;
+    }
+
     public StateFlags getOrCreate(HtmlNode node) {
         if (node == null) return new StateFlags();
         if (node.hasNodeId()) {

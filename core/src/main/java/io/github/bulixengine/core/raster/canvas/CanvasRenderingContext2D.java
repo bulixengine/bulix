@@ -34,7 +34,7 @@ public final class CanvasRenderingContext2D {
     Pixmap bitmap;
     CanvasState state = new CanvasState();
     private final ArrayDeque<CanvasState> stack = new ArrayDeque<>();
-    private Path2D path = new Path2D();
+    Path2D path = new Path2D(); // 2 次の曲線は CanvasPathsAndShadows が足す
     FontResolver fonts = FontResolver.FALLBACK;
     long modCount;
     final CanvasCompositor compositor = new CanvasCompositor(this);

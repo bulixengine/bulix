@@ -8,6 +8,7 @@ import io.github.bulixengine.core.paint.emit.ShapeGeometry;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 
 import io.github.bulixengine.core.paint.model.WorldContent;
+import io.github.bulixengine.core.paint.model.CanvasContent;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.paint.AnimatedValues;
 import io.github.bulixengine.core.paint.BorderDashPattern;
@@ -374,6 +375,8 @@ final class ItemRaster {
         String src = el.text();
         return switch (el.content()) {
             case RasterImage r -> new ImageProvider.Image(r.entry().pixmap(), r.cssWidth(), r.cssHeight());
+            // <canvas>: 箱の組み立てが写した画素（M6f-7G-2。描いていなければ描かない。ホストの読み手には渡さない）
+            case CanvasContent c -> c.pixels() == null ? null : new ImageProvider.Image(c.pixels().pixmap(), c.width(), c.height());
             case ImageCrop c -> {
                 if (src == null || src.isEmpty()) yield null;
                 ImageProvider.Image whole = backend.resources.images().load(src, boxW, boxH);

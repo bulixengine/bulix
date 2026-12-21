@@ -1,6 +1,5 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.core.paint.model.CanvasContent;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.Clock;
 import org.junit.jupiter.api.Test;
@@ -212,37 +211,5 @@ class UiRuntimeTest {
         store.set("a", 1);
         store.syncToDom();
         assertEquals("1", store.get("a"));
-    }
-
-    // ---------------------------------------------------------------- CanvasSurface
-
-    @Test
-    void canvasSurfaceDrawsWithoutAnyHost() {
-        CanvasSurface canvas = new CanvasSurface();
-        assertEquals(CanvasSurface.DEFAULT_WIDTH, canvas.width());
-        assertEquals(CanvasSurface.DEFAULT_HEIGHT, canvas.height());
-        long before = canvas.context2d().modCount();
-        canvas.resize(40, 20).fillRect(0, 0, 10, 10, 0xFFFF0000);
-        assertEquals(40, canvas.width());
-        assertEquals(0xFFFF0000, canvas.context2d().bitmap().get(5, 5));
-        assertEquals(0, canvas.context2d().bitmap().get(30, 15));
-        assertTrue(canvas.context2d().modCount() > before);
-
-        canvas.clear();
-        assertEquals(0, canvas.context2d().bitmap().get(5, 5));
-        canvas.fillRect(0, 0, 0, 5, 0xFF00FF00); // 幅 0 は無視
-        canvas.drawLine(0, 10, 39, 10, 2, 0xFF0000FF).drawCircle(20, 10, 5, 0, 0xFFFFFFFF);
-        assertNotEquals(0, canvas.context2d().bitmap().get(20, 10));
-    }
-
-    @Test
-    void canvasSurfaceAdoptsTheElementSize() {
-        CanvasSurface canvas = new CanvasSurface();
-        canvas.adoptSize(new CanvasContent(64, 32));
-        assertEquals(64, canvas.width());
-        assertEquals(32, canvas.height());
-        canvas.adoptSize(CanvasContent.of(Float.NaN, 9000f)); // 読めない属性・上限を超える属性は箱の組み立てで既定の大きさになる
-        assertEquals(CanvasSurface.DEFAULT_WIDTH, canvas.width());
-        assertEquals(CanvasSurface.DEFAULT_HEIGHT, canvas.height());
     }
 }

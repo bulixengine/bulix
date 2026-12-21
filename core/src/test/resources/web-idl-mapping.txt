@@ -80,6 +80,92 @@ CSSStyleSheet#insertRule(String,int) | CSSStyleSheet.insertRule() | cSSStyleShee
 CSSStyleSheet#isDisabled() | CSSStyleSheet.disabled | cSSStyleSheet.disabled | → boolean | ConstructedStyleSheetTest | -
 CSSStyleSheet#replaceSync(String) | CSSStyleSheet.replaceSync() | cSSStyleSheet.replaceSync(s) | → undefined | ConstructedStyleSheetTest | -
 CSSStyleSheet#setDisabled(boolean) | CSSStyleSheet.disabled | cSSStyleSheet.disabled = v | 次の読み出しが書いた値を返す | ConstructedStyleSheetTest | -
+CanvasGradient | interface CanvasGradient | - | Java の型がある | CanvasContractTest | -
+CanvasGradient#addColorStop(double,String) | CanvasGradient.addColorStop() | gradient.addColorStop(a, b) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D | interface CanvasRenderingContext2D | - | Java の型がある | CanvasContractTest | -
+CanvasRenderingContext2D#arc(double,double,double,double,double) | CanvasRenderingContext2D.arc() | ctx.arc(a, b, c, d, e) | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#arc(double,double,double,double,double,boolean) | CanvasRenderingContext2D.arc() | ctx.arc(a, b, c, d, e, f) | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#arcTo(double,double,double,double,double) | CanvasRenderingContext2D.arcTo() | ctx.arcTo(a, b, c, d, e) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#beginPath() | CanvasRenderingContext2D.beginPath() | ctx.beginPath() | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#bezierCurveTo(double,double,double,double,double,double) | CanvasRenderingContext2D.bezierCurveTo() | ctx.bezierCurveTo(a, b, c, d, e, f) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#clearRect(double,double,double,double) | CanvasRenderingContext2D.clearRect() | ctx.clearRect(a, b, c, d) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#clip() | CanvasRenderingContext2D.clip() | ctx.clip() | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#clip(String) | CanvasRenderingContext2D.clip() | ctx.clip(a) | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#closePath() | CanvasRenderingContext2D.closePath() | ctx.closePath() | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#createConicGradient(double,double,double) | CanvasRenderingContext2D.createConicGradient() | ctx.createConicGradient(a, b, c) | → CanvasGradient | CanvasContractTest | -
+CanvasRenderingContext2D#createLinearGradient(double,double,double,double) | CanvasRenderingContext2D.createLinearGradient() | ctx.createLinearGradient(a, b, c, d) | → CanvasGradient | CanvasContractTest | -
+CanvasRenderingContext2D#createRadialGradient(double,double,double,double,double,double) | CanvasRenderingContext2D.createRadialGradient() | ctx.createRadialGradient(a, b, c, d, e, f) | → CanvasGradient | CanvasContractTest | -
+CanvasRenderingContext2D#ellipse(double,double,double,double,double,double,double) | CanvasRenderingContext2D.ellipse() | ctx.ellipse(a, b, c, d, e, f, g) | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#ellipse(double,double,double,double,double,double,double,boolean) | CanvasRenderingContext2D.ellipse() | ctx.ellipse(a, b, c, d, e, f, g, h) | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#fill() | CanvasRenderingContext2D.fill() | ctx.fill() | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#fill(String) | CanvasRenderingContext2D.fill() | ctx.fill(a) | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#fillRect(double,double,double,double) | CanvasRenderingContext2D.fillRect() | ctx.fillRect(a, b, c, d) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#fillText(String,double,double) | CanvasRenderingContext2D.fillText() | ctx.fillText(a, b, c) | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#fillText(String,double,double,double) | CanvasRenderingContext2D.fillText() | ctx.fillText(a, b, c, d) | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#getCanvas() | CanvasRenderingContext2D.canvas | ctx.canvas | → HTMLCanvasElement | CanvasContractTest | -
+CanvasRenderingContext2D#getDirection() | CanvasRenderingContext2D.direction | ctx.direction | → DOMString | CanvasContractTest | -
+CanvasRenderingContext2D#getFillStyle() | CanvasRenderingContext2D.fillStyle | ctx.fillStyle | → any | CanvasContractTest | (DOMString or CanvasGradient or CanvasPattern) は Object
+CanvasRenderingContext2D#getFont() | CanvasRenderingContext2D.font | ctx.font | → DOMString | CanvasContractTest | -
+CanvasRenderingContext2D#getGlobalAlpha() | CanvasRenderingContext2D.globalAlpha | ctx.globalAlpha | → unrestricted double | CanvasContractTest | -
+CanvasRenderingContext2D#getGlobalCompositeOperation() | CanvasRenderingContext2D.globalCompositeOperation | ctx.globalCompositeOperation | → DOMString | CanvasContractTest | -
+CanvasRenderingContext2D#getLineCap() | CanvasRenderingContext2D.lineCap | ctx.lineCap | → DOMString | CanvasContractTest | -
+CanvasRenderingContext2D#getLineDash() | CanvasRenderingContext2D.lineDash | ctx.lineDash | → sequence<unrestricted double> | CanvasContractTest | -
+CanvasRenderingContext2D#getLineDashOffset() | CanvasRenderingContext2D.lineDashOffset | ctx.lineDashOffset | → unrestricted double | CanvasContractTest | -
+CanvasRenderingContext2D#getLineJoin() | CanvasRenderingContext2D.lineJoin | ctx.lineJoin | → DOMString | CanvasContractTest | -
+CanvasRenderingContext2D#getLineWidth() | CanvasRenderingContext2D.lineWidth | ctx.lineWidth | → unrestricted double | CanvasContractTest | -
+CanvasRenderingContext2D#getMiterLimit() | CanvasRenderingContext2D.miterLimit | ctx.miterLimit | → unrestricted double | CanvasContractTest | -
+CanvasRenderingContext2D#getShadowBlur() | CanvasRenderingContext2D.shadowBlur | ctx.shadowBlur | → unrestricted double | CanvasContractTest | -
+CanvasRenderingContext2D#getShadowColor() | CanvasRenderingContext2D.shadowColor | ctx.shadowColor | → DOMString | CanvasContractTest | -
+CanvasRenderingContext2D#getShadowOffsetX() | CanvasRenderingContext2D.shadowOffsetX | ctx.shadowOffsetX | → unrestricted double | CanvasContractTest | -
+CanvasRenderingContext2D#getShadowOffsetY() | CanvasRenderingContext2D.shadowOffsetY | ctx.shadowOffsetY | → unrestricted double | CanvasContractTest | -
+CanvasRenderingContext2D#getStrokeStyle() | CanvasRenderingContext2D.strokeStyle | ctx.strokeStyle | → any | CanvasContractTest | (DOMString or CanvasGradient or CanvasPattern) は Object
+CanvasRenderingContext2D#getTextAlign() | CanvasRenderingContext2D.textAlign | ctx.textAlign | → DOMString | CanvasContractTest | -
+CanvasRenderingContext2D#getTextBaseline() | CanvasRenderingContext2D.textBaseline | ctx.textBaseline | → DOMString | CanvasContractTest | -
+CanvasRenderingContext2D#isImageSmoothingEnabled() | CanvasRenderingContext2D.imageSmoothingEnabled | ctx.imageSmoothingEnabled | → boolean | CanvasContractTest | -
+CanvasRenderingContext2D#isPointInPath(double,double) | CanvasRenderingContext2D.isPointInPath() | ctx.isPointInPath(a, b) | → boolean | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#isPointInPath(double,double,String) | CanvasRenderingContext2D.isPointInPath() | ctx.isPointInPath(a, b, c) | → boolean | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#isPointInStroke(double,double) | CanvasRenderingContext2D.isPointInStroke() | ctx.isPointInStroke(a, b) | → boolean | CanvasContractTest | -
+CanvasRenderingContext2D#lineTo(double,double) | CanvasRenderingContext2D.lineTo() | ctx.lineTo(a, b) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#measureText(String) | CanvasRenderingContext2D.measureText() | ctx.measureText(a) | → TextMetrics | CanvasContractTest | -
+CanvasRenderingContext2D#moveTo(double,double) | CanvasRenderingContext2D.moveTo() | ctx.moveTo(a, b) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#quadraticCurveTo(double,double,double,double) | CanvasRenderingContext2D.quadraticCurveTo() | ctx.quadraticCurveTo(a, b, c, d) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#rect(double,double,double,double) | CanvasRenderingContext2D.rect() | ctx.rect(a, b, c, d) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#reset() | CanvasRenderingContext2D.reset() | ctx.reset() | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#resetTransform() | CanvasRenderingContext2D.resetTransform() | ctx.resetTransform() | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#restore() | CanvasRenderingContext2D.restore() | ctx.restore() | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#rotate(double) | CanvasRenderingContext2D.rotate() | ctx.rotate(a) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#roundRect(double,double,double,double) | CanvasRenderingContext2D.roundRect() | ctx.roundRect(a, b, c, d) | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#roundRect(double,double,double,double,double) | CanvasRenderingContext2D.roundRect() | ctx.roundRect(a, b, c, d, e) | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#save() | CanvasRenderingContext2D.save() | ctx.save() | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#scale(double,double) | CanvasRenderingContext2D.scale() | ctx.scale(a, b) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#setDirection(String) | CanvasRenderingContext2D.direction | ctx.direction = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setFillStyle(CanvasGradient) | CanvasRenderingContext2D.fillStyle | ctx.fillStyle = v | 次の読み出しが書いた値を返す | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#setFillStyle(String) | CanvasRenderingContext2D.fillStyle | ctx.fillStyle = v | 次の読み出しが書いた値を返す | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#setFont(String) | CanvasRenderingContext2D.font | ctx.font = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setGlobalAlpha(double) | CanvasRenderingContext2D.globalAlpha | ctx.globalAlpha = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setGlobalCompositeOperation(String) | CanvasRenderingContext2D.globalCompositeOperation | ctx.globalCompositeOperation = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setImageSmoothingEnabled(boolean) | CanvasRenderingContext2D.imageSmoothingEnabled | ctx.imageSmoothingEnabled = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setLineCap(String) | CanvasRenderingContext2D.lineCap | ctx.lineCap = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setLineDash(List) | CanvasRenderingContext2D.lineDash | ctx.lineDash = v | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#setLineDashOffset(double) | CanvasRenderingContext2D.lineDashOffset | ctx.lineDashOffset = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setLineJoin(String) | CanvasRenderingContext2D.lineJoin | ctx.lineJoin = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setLineWidth(double) | CanvasRenderingContext2D.lineWidth | ctx.lineWidth = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setMiterLimit(double) | CanvasRenderingContext2D.miterLimit | ctx.miterLimit = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setShadowBlur(double) | CanvasRenderingContext2D.shadowBlur | ctx.shadowBlur = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setShadowColor(String) | CanvasRenderingContext2D.shadowColor | ctx.shadowColor = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setShadowOffsetX(double) | CanvasRenderingContext2D.shadowOffsetX | ctx.shadowOffsetX = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setShadowOffsetY(double) | CanvasRenderingContext2D.shadowOffsetY | ctx.shadowOffsetY = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setStrokeStyle(CanvasGradient) | CanvasRenderingContext2D.strokeStyle | ctx.strokeStyle = v | 次の読み出しが書いた値を返す | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#setStrokeStyle(String) | CanvasRenderingContext2D.strokeStyle | ctx.strokeStyle = v | 次の読み出しが書いた値を返す | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#setTextAlign(String) | CanvasRenderingContext2D.textAlign | ctx.textAlign = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setTextBaseline(String) | CanvasRenderingContext2D.textBaseline | ctx.textBaseline = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+CanvasRenderingContext2D#setTransform(double,double,double,double,double,double) | CanvasRenderingContext2D.setTransform() | ctx.setTransform(a, b, c, d, e, f) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#stroke() | CanvasRenderingContext2D.stroke() | ctx.stroke() | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#strokeRect(double,double,double,double) | CanvasRenderingContext2D.strokeRect() | ctx.strokeRect(a, b, c, d) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#strokeText(String,double,double) | CanvasRenderingContext2D.strokeText() | ctx.strokeText(a, b, c) | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#strokeText(String,double,double,double) | CanvasRenderingContext2D.strokeText() | ctx.strokeText(a, b, c, d) | → undefined | CanvasContractTest | 省略できる引数・共用体の引数は多重定義で表す
+CanvasRenderingContext2D#transform(double,double,double,double,double,double) | CanvasRenderingContext2D.transform() | ctx.transform(a, b, c, d, e, f) | → undefined | CanvasContractTest | -
+CanvasRenderingContext2D#translate(double,double) | CanvasRenderingContext2D.translate() | ctx.translate(a, b) | → undefined | CanvasContractTest | -
 CharacterData | interface CharacterData : Node; CharacterData includes NonDocumentTypeChildNode, ChildNode | x instanceof CharacterData | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
 CharacterData#appendData(String) | CharacterData.appendData() | characterData.appendData(s) | → undefined | WebTypeHierarchyTest | -
 CharacterData#deleteData(int,int) | CharacterData.deleteData() | characterData.deleteData(n, n2) | → undefined | WebTypeHierarchyTest | -
@@ -363,6 +449,12 @@ HTMLButtonElement#reportValidity() | HTMLButtonElement.reportValidity() | button
 HTMLButtonElement#setCustomValidity(String) | HTMLButtonElement.setCustomValidity() | button.setCustomValidity(s) | → undefined | FormControlTypesTest | -
 HTMLButtonElement#setDisabled(boolean) | HTMLButtonElement.disabled | button.disabled = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
 HTMLButtonElement#setName(String) | HTMLButtonElement.name | button.name = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLCanvasElement | interface HTMLCanvasElement : HTMLElement | - | Java の型が IDL の上位の型・mixin を実装する | CanvasContractTest | -
+HTMLCanvasElement#getContext(String) | HTMLCanvasElement.getContext() | canvas.getContext(a) | → CanvasRenderingContext2D? | CanvasContractTest | RenderingContext? は 2D の文脈だけを返す（ほかの種類は持たないので null）
+HTMLCanvasElement#getHeight() | HTMLCanvasElement.height | canvas.height | → unsigned long | CanvasContractTest | -
+HTMLCanvasElement#getWidth() | HTMLCanvasElement.width | canvas.width | → unsigned long | CanvasContractTest | -
+HTMLCanvasElement#setHeight(int) | HTMLCanvasElement.height | canvas.height = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
+HTMLCanvasElement#setWidth(int) | HTMLCanvasElement.width | canvas.width = v | 次の読み出しが書いた値を返す | CanvasContractTest | -
 HTMLCollection | interface HTMLCollection | x instanceof HTMLCollection | Java の型がある | BenchScenariosTest | -
 HTMLCollection#getLength() | HTMLCollection.length | hTMLCollection.length | → long | ParentNodeMixinTest | -
 HTMLCollection#item(int) | HTMLCollection.item() | hTMLCollection.item(n) | → Element | BenchScenariosTest | -
@@ -777,6 +869,14 @@ SubmitEvent#getSubmitter() | SubmitEvent.submitter | event.submitter | → HTMLE
 Text | interface Text : CharacterData | x instanceof Text | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
 Text#getWholeText() | Text.wholeText | text.wholeText | → DOMString | WebTypeHierarchyTest | -
 Text#splitText(int) | Text.splitText() | text.splitText(n) | → Text | WebTypeHierarchyTest | -
+TextMetrics | interface TextMetrics | - | Java の型がある | CanvasContractTest | -
+TextMetrics#getActualBoundingBoxAscent() | TextMetrics.actualBoundingBoxAscent | metrics.actualBoundingBoxAscent | → double | CanvasContractTest | -
+TextMetrics#getActualBoundingBoxDescent() | TextMetrics.actualBoundingBoxDescent | metrics.actualBoundingBoxDescent | → double | CanvasContractTest | -
+TextMetrics#getActualBoundingBoxLeft() | TextMetrics.actualBoundingBoxLeft | metrics.actualBoundingBoxLeft | → double | CanvasContractTest | -
+TextMetrics#getActualBoundingBoxRight() | TextMetrics.actualBoundingBoxRight | metrics.actualBoundingBoxRight | → double | CanvasContractTest | -
+TextMetrics#getFontBoundingBoxAscent() | TextMetrics.fontBoundingBoxAscent | metrics.fontBoundingBoxAscent | → double | CanvasContractTest | -
+TextMetrics#getFontBoundingBoxDescent() | TextMetrics.fontBoundingBoxDescent | metrics.fontBoundingBoxDescent | → double | CanvasContractTest | -
+TextMetrics#getWidth() | TextMetrics.width | metrics.width | → double | CanvasContractTest | -
 UIEvent | interface UIEvent : Event | x instanceof UIEvent | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
 UIEvent#getDetail() | UIEvent.detail | event.detail | → long | UiEventFieldsTest | -
 ValidityState | interface ValidityState | x instanceof ValidityState | Java の型がある | FormValidationTest | -

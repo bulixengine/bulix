@@ -460,16 +460,16 @@ class SoftwareRenderBackendTest {
     }
 
     @Test
-    void canvasIsDrawnFromTheHostProvidedPixels() {
+    void canvasPixelsComeFromTheElementNotFromTheHostImageProvider() {
         String canvasHtml = BODY0 + "<canvas width='4' height='4' style='display:block;width:40px;height:30px'></canvas></body></html>";
         List<TestItem> list = TestItems.displayList(canvasHtml, 60, 40);
         io.github.bulixengine.core.paint.RenderFrame items = TestItems.sceneFrame(canvasHtml, 60, 40);
         var canvas = list.stream().filter(i -> i.type() == io.github.bulixengine.core.paint.model.ElementType.CANVAS).findFirst().orElseThrow();
-        // 提供元が無ければ何も描かない
+        // 描いていない canvas は透明
         SoftwareRenderBackend none = new SoftwareRenderBackend(60, 40);
         none.render(items.at(T0));
         assertEquals(0, a(px(none, 20, 15)));
-        // ホストが画素を渡せば、箱いっぱいに貼られる
+        // ホストの画像の読み手が canvas に答えても使わない（画素は要素の描く文脈が持ち、箱が写す。M6f-7G-2。以前はホストだけが渡せた）
         io.github.bulixengine.core.raster.Pixmap pm = new io.github.bulixengine.core.raster.Pixmap(4, 4);
         for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) pm.setStraight(x, y, 0xFF336699);
         SoftwareRenderBackend s = new SoftwareRenderBackend(60, 40);
@@ -480,8 +480,8 @@ class SoftwareRenderBackendTest {
             }
         });
         s.render(items.at(T0));
-        assertEquals(0xFF336699, px(s, 20, 15));
-        assertEquals(0, a(px(s, 45, 15)));
+        assertEquals(0, a(px(s, 20, 15)));
+        assertEquals(io.github.bulixengine.core.paint.model.CanvasContent.of(4, 4), canvas.content(), "描いていなければ画素を持たない");
     }
 
     @Test

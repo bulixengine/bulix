@@ -77,9 +77,7 @@ public interface ImageProvider {
      * <p>返す {@link Image#pixmap()} を使い回して中身を書き換えるなら、そのたびに {@code Pixmap.markChanged()} を呼ぶ。
      */
     default Image load(io.github.bulixengine.core.paint.model.PaintItem item, int boxW, int boxH) {
-        // <canvas> の text は要素の id で画像の出所ではない。画素を持つ側（ホスト）が上書きして渡す
-        if (item.type() == io.github.bulixengine.core.paint.model.ElementType.CANVAS) return null;
-        return load(item.text(), boxW, boxH);
+        return load(item.text(), boxW, boxH); // <canvas> の画素は箱が写して描き手が直に読む（M6f-7G-2。ここへは来ない）
     }
 
     /**
