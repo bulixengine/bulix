@@ -106,6 +106,10 @@ web.HTMLStyleElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLStyleEleme
 web.HTMLLinkElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLLinkElement（href・rel・media・disabled・sheet。rel=stylesheet の中身はビューの資源の解決で読む） | GlobalAttributeBehaviorTest
 web.HTMLTemplateElement | web | M6f-7D | 済み（M6f-7D）: web の HTMLTemplateElement（content。MOD の雛形が中身の DocumentFragment を読む） | TemplateContentTest
 web.HTMLDialogElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLDialogElement（open・returnValue・show・showModal・close） | GlobalAttributeBehaviorTest
+web.HTMLCanvasElement | web | M6f-7G-2 | 済み（M6f-7G-2）: web の HTMLCanvasElement（width・height・getContext("2d")。画素は要素が持ち、箱の組み立てが写す） | CanvasContractTest
+web.CanvasRenderingContext2D | web | M6f-7G-2 | 済み（M6f-7G-2）: web の CanvasRenderingContext2D（状態・変換・合成・様式・影・矩形・パス・文字。内部の CanvasSurface と MOD の Canvas2DContext の継承を置き換えた） | CanvasContractTest
+web.CanvasGradient | web | M6f-7G-2 | 済み（M6f-7G-2）: web の CanvasGradient（addColorStop。IndexSizeError・SyntaxError） | CanvasContractTest
+web.TextMetrics | web | M6f-7G-2 | 済み（M6f-7G-2）: web の TextMetrics（measureText の答え。ビューの書体で測る） | CanvasContractTest
 web.AbstractRange | web | M6f-3E | 済み（M6f-3E）: web の AbstractRange（interface AbstractRange。Range と StaticRange の共通の型） | ContentEditableContractTest
 web.StaticRange | web | M6f-3E | 済み（M6f-3E）: web の StaticRange（interface StaticRange : AbstractRange。beforeinput の getTargetRanges） | ContentEditableContractTest
 web.Blob | web | M6f-3F | 済み（M6f-3F）: web の Blob（interface Blob。不変バイト列と slice・text・bytes） | DragAndDropContractTest

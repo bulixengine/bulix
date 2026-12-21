@@ -49,10 +49,12 @@ import java.util.List;
  *                 （{@link #naturalWidth}。向きの指定は継承されるので、写しには入れない。M9-3B ②）
  * @param fills    ホストの場面の要素の幅が auto なら包含ブロックの幅いっぱいに広がるか（{@link #width} は最小の幅。拡張の固有の大きさ
  *                 {@code HostSize#fillsWidth}。M6f-5C）。他は偽
+ * @param canvas   {@code canvas} の描く文脈から写した確定の画素（M6f-7G-2。描いていない・他は null。描くたびに要素が台帳の
+ *                 {@link io.github.bulixengine.core.dom.node.ChangeKind#REPLACED} で知らせ、箱を作り直してここへ写す）
  */
 public record ReplacedInput(ElementDefinition def, int size, float width, float height, float ratio, boolean pending, List<String> labels,
                             String source, double density, boolean gif, SvgImage svg, boolean poster, int orientation,
-                            boolean fills) {
+                            boolean fills, io.github.bulixengine.core.paint.model.CanvasPixels canvas) {
 
     /** 要素の {@code image-orientation} が向きに従う（{@code from-image}）とき、ファイルの向きで幅と高さが入れ替わるか。 */
     public boolean turned(io.github.bulixengine.core.css.Style style) {
@@ -196,7 +198,10 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             labels = List.copyOf(out);
         }
         if (kind != ReplacedContent.SVG && kind != ReplacedContent.HOST_SCENE && svg == null && w > 0 && h > 0) ratio = w / h; // canvas・ラスタの画像は大きさの比
-        return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, svg, poster, orientation, fills);
+        io.github.bulixengine.core.paint.model.CanvasPixels canvas = kind == ReplacedContent.CANVAS
+                && n instanceof io.github.bulixengine.core.dom.node.CanvasElement c
+                && c.backing() instanceof CanvasContext2D k ? k.snapshot() : null;
+        return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, svg, poster, orientation, fills, canvas);
     }
 
     /**

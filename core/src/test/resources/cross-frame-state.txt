@@ -33,6 +33,7 @@ core/css/SelectorQueryCache | NONE | - | 欄は全部上の行 | -
 core/dom/InteractionState#lastTab | NONE | 入力（直前のタブの向き） | - | -
 #
 # ---- 箱の木とレイアウト ----
+core/box/CanvasContext2D#last,lastMod | CARRY | <canvas> の確定した画素の写しと、写したときの描いた回数（M6f-7G-2） | 描いた回数が同じなら同じ写しを返す（描けば数が進み新しく写す。大きさの属性が変われば作り直す） | CanvasSnapshotTest#unchangedCanvasesAreNotCopiedAgain, CanvasContractTest#drawingAppearsInTheNextFrameWithoutAHostAndOnlyThen
 core/box/StyleSource#sharing,inPass | NONE | 1 回の箱の木の組み立ての間だけ持つ、照合の結果が同じ要素の算出スタイルの共有（M3f-4。組み立ての終わりに捨てる） | - | -
 core/box/ContainerScope#siblingHas | NONE | 1 回の箱の木の組み立ての間だけ持つ、単純な :has(~ X) の X に一致する最後の子の位置（同じ親・同じ相対セレクタにつき 1 度だけ後ろから調べる。M7-7。組み立ての終わりに捨てる） | - | -
 core/css/model/SiblingHasScan#last,visits | NONE | 1 回の箱の木の組み立ての作業域の中身（X に一致する最後の子の位置と、試験が読む訪問の数。作業域ごと組み立ての終わりに捨てる。M7-7） | - | -

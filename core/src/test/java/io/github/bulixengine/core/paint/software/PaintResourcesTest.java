@@ -5,7 +5,6 @@ import io.github.bulixengine.core.paint.resource.PaintResources;
 
 import io.github.bulixengine.common.SoftwareRendering;
 import io.github.bulixengine.common.TestItem;
-import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -48,14 +47,11 @@ class PaintResourcesTest {
         SoftwareRenderBackend a = new SoftwareRenderBackend(60, 40, 1f, shared);
         SoftwareRenderBackend b = new SoftwareRenderBackend(60, 40, 1f, shared);
         io.github.bulixengine.core.paint.RenderFrame items = TestItems.sceneFrame(
-                "<html><body style='margin:0'><canvas style='width:40px;height:30px'></canvas></body></html>", 60, 40);
+                "<html><body style='margin:0'><img src='host:pic' style='display:block;width:40px;height:30px'></body></html>", 60, 40);
         a.render(items.at(1000L));
-        assertEquals(0, a.pixmap().get(20, 15) >>> 24, "供給元が無ければ canvas は空");
+        assertEquals(0, a.pixmap().get(20, 15) >>> 24, "供給元が無ければ画像は空");
         shared.images(new ImageProvider() {
-            @Override public Image load(String src, int w, int h) { return null; }
-            @Override public Image load(io.github.bulixengine.core.paint.model.PaintItem it, int w, int h) {
-                return it.type() == ElementType.CANVAS ? new Image(pm, 4, 4) : null;
-            }
+            @Override public Image load(String src, int w, int h) { return "host:pic".equals(src) ? new Image(pm, 4, 4) : null; }
         });
         a.render(items.at(1000L));
         b.render(items.at(1000L));

@@ -152,7 +152,8 @@ final class ControlPainter {
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
         // canvas の画素の大きさは箱の組み立てが width / height 属性から決めた固有の大きさ（既定 300×150）。内容ボックスへは object-fit で収める
         io.github.bulixengine.core.box.ReplacedInput r = box.replaced();
-        ItemProps canvasEvents = partsEvents.copy().content(r != null ? CanvasContent.of(r.width(), r.height())
+        // 画素は箱の組み立てが要素の描く文脈から写したもの（M6f-7G-2。描画は DOM を読まない）
+        ItemProps canvasEvents = partsEvents.copy().content(r != null ? CanvasContent.of(r.width(), r.height()).with(r.canvas())
                 : new CanvasContent(CanvasContent.DEFAULT_WIDTH, CanvasContent.DEFAULT_HEIGHT));
         Style st = box.style.typed();
         canvasEvents.objectPosition(objectPosition(box));

@@ -28,7 +28,8 @@ class WebContractTestsUsePublicApiTest {
             "DomTreeContractTest", "EventContractTest", "TaskOrderContractTest", "CssomContractTest", "DomValueContractTest",
             "ScriptHostContractTest", // M6f-3C: 文書の <script> の口
             "GlobalAttributesContractTest", "GlobalAttributeBehaviorTest", // M6f-3D: グローバル属性・動的なシート・ツールチップ
-            "DragAndDropContractTest"); // M6f-3F: ビュー内のドラッグ＆ドロップ
+            "DragAndDropContractTest", // M6f-3F: ビュー内のドラッグ＆ドロップ
+            "CanvasContractTest"); // M6f-7G-2: 標準の <canvas> と 2D の文脈
 
     private static final Pattern ENGINE_TYPE = Pattern.compile("io/github/bulixengine/[\\w/$]+");
 

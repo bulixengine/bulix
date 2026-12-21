@@ -37,6 +37,7 @@ final class HtmlElementKinds {
             case "object" -> new ObjectElement(name);
             case "form" -> new Form(name);
             case "video" -> new Video(name);
+            case "canvas" -> new CanvasElement(name);
             case "audio" -> new Audio(name);
             case "style" -> new Style(name);
             case "link" -> new Link(name);

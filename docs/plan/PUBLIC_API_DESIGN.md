@@ -664,7 +664,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 | 順 | 移行する処理 | その段で確認すること |
 | --- | --- | --- |
 | **7G-1** 画像・SVG | HTTP・流体・効果・資源パックの画像と固有サイズの解決をビューの資源・拡張の登録へ移す。`EnderFrameClientInit` の SVG と固有サイズの `EngineContext.global().updateHost` を撤去。`WebViewport` の寸法・DPR は `LayoutMetrics` に依存せず `View` に渡す | 同じ名前を別々の資源に解決する 2 ビューを開く。画像の到着で該当するビューの採寸と描画が更新され、失敗・再読込・終了後の遅い応答が別の文書に届かない |
-| **7G-2** Canvas・書体 | MOD がキャンバスの状態を持ち、公開の描き手へ確定した内容を渡す。`CanvasSurface`・`CanvasContent`・`McFontResolver` 経由の内部書体依存を解消。書体の事前読み込みと未使用資源の解放はエンジン側で扱う | 文字の採寸と描画、DPR 変更、差分更新、同じ内容の再描画、画面を閉じた後の資源解放を確認 |
+| **7G-2** Canvas・書体 | 標準の `<canvas>` と 2D の描く文脈（`HTMLCanvasElement#getContext("2d")`）をエンジンが持ち、MOD はその公開の口で描く（下の「7G-2 で決めた形」。当初の「MOD が状態を持ち描き手へ渡す」案から替えた）。`CanvasSurface`・`CanvasContent`・`McFontResolver` 経由の内部書体依存を解消。書体の事前読み込みと未使用資源の解放はエンジン側で扱う | 文字の採寸と描画、DPR 変更、差分更新、同じ内容の再描画、画面を閉じた後の資源解放を確認 |
 | **7G-3** 動画 | 再生操作と復号の責務を分ける。装置の復号は `platform.media`、ゲーム内の音源位置・再生対象は MOD が扱う。`HostedViews.media` と `MinecraftMediaBridge` の `PaintItem`・`VideoContent` 依存を解消 | 再生・停止・シーク・ミュート・非対応時の表示を確認。別ビューの操作が混ざらず、文書交換・終了時に復号を止め、最後のフレームと音声資源を解放 |
 | **7G-4** 通信・時計・文書の寿命 | MOD の通信規則と時刻の供給を内部の `core.net`・`Clock` から分離。残る画像の登録、最初のスクリプトの前の文書接続、終了通知を公開契約で扱い、`HostedViews` と旧フックを削除 | 通信先の制限、転送先の再判定、上限、キャンセルを維持。制御した時刻で再現でき、再読込ごとの接続順、終了通知の重複 0、解放後の通知 0 を確認 |
 
@@ -683,6 +683,22 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 - **直した穴**　①画像の固有の大きさと SVG の取得元が global の文脈にあり、全てのビューが同じ名前を同じ資源に解き、画像が届くたびに全てのセッションを書体の変化として全面組み直した。②MOD の HTTP の画像が失敗すると何も覚えず、描くたびに取り直した。回帰カタログに 2 行。
 - **試験**　core: `HostImageSourceTest`（6。2 ビューで同じ名前を別の画像に・遅れて届く画像の採寸と描画・ラスタと SVG の復号・拡張のスキームのファイルの中身・再読込と閉じた後の遅い答え・空の中身）、`EngineContextHostSeamsTest#imageSourcesAreNotInTheContext`。MOD: `McImagesTest`（5。ビューごとの資源の読み手・資源パックの読み直し・手元の HTTP の口で取得は 1 度・閉じたビューに届かない・失敗を取り直さない）、`WebViewportDprTest`、`VideoSizePublishThreadTest`。`invalidate().images()` を何もしない変異で core と MOD の到着の試験が、読み直しで覚えを捨てない変異で読み直しの試験が落ちることを確かめた。MOD の static の上限を 118 → 115 に下げた。全件の `:core:test` 4,963 件・`:mod:test` 465 件・`:mod:runGameTestServer` 6/6・`:core:costGate`・`:core:memoryAndLatencyGate` は緑。
 - **ゲームの中**　未実行（資源パックの PNG・SVG、`http(s)` の画像の到着、流体・効果のアイコン、流体の敷き詰め）。[7H](#m6f-7h) の候補で確認する。
+
+**7G-2 で決めた形**
+
+| 面 | 決めた形 |
+| --- | --- |
+| 持ち主 | `<canvas>` は HTML の標準の要素なので、画素と描く文脈はエンジンが要素ごとに持つ（決定 CH: 機能は Web API の名前の口で出す）。当初の案（MOD が状態を持ち、拡張の描き手 `HostDrawSlot` へ画素を渡す）は、標準の要素の画素をホストに頼る形が残り、MOD に 2D のラスタライザを公開しなければならないので採らなかった |
+| 公開の型 | `web` に 4 型: `HTMLCanvasElement`（`width`・`height`・`getContext`）・`CanvasRenderingContext2D`（状態・変換・合成・塗りと線の様式・影・矩形・パス・文字・線と文字の様式の mixin。83 メンバー）・`CanvasGradient`・`TextMetrics`。Web IDL の対応表に 100 行。`drawImage`・`getImageData`/`putImageData`・`Path2D`・`filter`・`OffscreenCanvas` はまだ持たない（使い道が出たら足す） |
+| スレッドと確定 | 論理の側（DOM を触る仕事）だけで使う。描いた命令は要素の画素を変え、要素が変更台帳に `REPLACED` を 1 度だけ書く。箱の組み立てが確定した画素を不変の写し `CanvasPixels` にして `ReplacedInput` に載せ、描画は箱の値だけを読む（決定 F）。描かなければ写さず同じ参照。描画の側は要素ごとの器へ書き移し、同じ大きさなら同じ `Pixmap` の版を進める（GPU は同じテクスチャへ上げ直す）。描きかけの画素は見えない |
+| 大きさ | `width`・`height` 属性（既定 300 × 150、1 辺 8,192 まで）。`setWidth`・`setHeight` は同じ値でも中身と状態を初めに戻し、属性を直に書いても大きさが変われば作り直す |
+| 書体 | 文字はビューの書体（システム・`@font-face`・拡張の書体）で測って描く（レイアウトと同じ幅）。輪郭を持たない書体（ホストが字を描く Minecraft の書体）は測るだけで描かない（以前の MOD の `McFontResolver` も測るだけで描いていなかった） |
+| MOD | `Canvas2DContext` は MOD の口のまま、セッションの論理の側へ描く仕事を渡す薄い型にした（補助関数は標準の文脈の上。`draw(Consumer<CanvasRenderingContext2D>)` と `context2d()` で標準の文脈も使える）。中身は要素のもので、文書を替えれば消える（以前はセッションが id ごとに文書と別に持った）。要素の無い間の描画は捨てる。`McFontResolver`・セッションの `canvases()`・描画の橋の canvas の経路を消した |
+
+**7G-2 実装・自動試験（2026-12-21）**　MOD の台帳 27 → 21 行・16 → 14 ファイル（`common.CanvasSurface`・`core.paint.model.CanvasContent`・`core.text.model` の 4 型を外し、`SystemFonts` は 2 → 1）。公開 API に `web` の 4 型を足し、`common.CanvasSurface` と MOD の `McFontResolver` を消した（破壊的変更: MOD の `Canvas2DContext` は継承をやめ、`context2d()` は公開の文脈を返す）。経緯は [記録 12](archive/12_plan_implementation_notes.md#m6f-7g-2)。
+- **直した穴**　①ホスト無しの `<canvas>` は何も描かず、公開の Web API も無かった。②MOD の描画の橋は毎フレーム描きかけの画素を同じ器のまま渡しえた（今は箱の組み立てが確定した写しを作る）。回帰カタログに 1 行。
+- **試験**　core: `CanvasContractTest`（8。公開 API だけ）、`CanvasSnapshotTest`。MOD: `Canvas2DContextTest`（5）。台帳へ書かない変異・写しを使い回さない変異で落ちる。全件の結果は下の記録と本編 §4 に残す。
+- **ゲームの中**　未実行（画面の上の補助関数の描画・文書の切り替えで消えること・画面を閉じた後の解放）。[7H](#m6f-7h) の候補で確認する。
 
 <a id="m6f-7t"></a>
 

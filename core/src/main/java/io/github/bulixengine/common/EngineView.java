@@ -151,6 +151,7 @@ public final class EngineView implements AutoCloseable {
     public EngineView(String sessionId, ViewHost host) {
         this.sessionId = Objects.requireNonNull(sessionId, "sessionId must not be null");
         this.host = Objects.requireNonNull(host, "host must not be null");
+        interactionState.canvasFonts(host::fontResolver); // <canvas> の文字もビューの書体で（M6f-7G-2）
         this.requests = new FrameRequests(host, interactionState.changeLedger());
         this.timers = new UiTimers(sessionId, () -> clock.millis()); // タイマーもビューの時計で読む（差し替えに追従する）
         interactionState.bindStyleLookup(v3::styleOf); // CSSOM の算出スタイルは箱の木から

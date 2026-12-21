@@ -147,7 +147,6 @@ public final class OverrideImages implements ImageProvider {
 
     @Override
     public Image load(PaintItem item, int boxW, int boxH) {
-        if (item.type() == ElementType.CANVAS) return base.load(item, boxW, boxH);
         if (item.type() == ElementType.IMAGE) {
             Image c = custom(item.text(), boxW, boxH);
             if (c != null) return c;
