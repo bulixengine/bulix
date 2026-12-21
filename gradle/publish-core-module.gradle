@@ -59,6 +59,13 @@ publishing {
             name = 'localRepo'
             url = uri(rootProject.file('build/repo'))
         }
+        // 配布候補（M6f-7H-6。scripts/publish-candidate.sh が空の置き場所を渡す）。同じ版を上書きしない（下の検査）
+        if (project.hasProperty('bulix.candidateRepo')) {
+            maven {
+                name = 'candidate'
+                url = uri(new File(project.property('bulix.candidateRepo').toString()))
+            }
+        }
         if (System.getenv('MAVEN_REPO_URL') != null) {
             maven {
                 name = 'remote'
@@ -69,5 +76,14 @@ publishing {
                 }
             }
         }
+    }
+}
+
+// 配布候補は一度だけ発行する: 置き場所に同じ成果物の同じ版が既にあれば止める（M6f-7H-6）
+tasks.matching { it.name == 'publishMavenJavaPublicationToCandidateRepository' }.configureEach { t ->
+    t.doFirst {
+        def dir = new File(new File(project.property('bulix.candidateRepo').toString()),
+                "${project.group.toString().replace('.', '/')}/${publishing.publications.mavenJava.artifactId}/${project.version}")
+        if (dir.exists()) throw new GradleException("配布候補 ${project.version} は発行済み（上書きしない。新しい版で発行する）: ${dir}")
     }
 }

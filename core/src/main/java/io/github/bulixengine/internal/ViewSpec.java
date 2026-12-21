@@ -19,7 +19,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * ビューの作り方（{@link io.github.bulixengine.host.View.Builder} の値。{@code extensions} は入れる順の拡張〈エンジンの既定 → ビューで
- * 足したもの〉、{@code lifecycle} は最初の文書より前に登録する寿命の知らせ）。起動用の橋 {@link EngineInstance#createView}・
+ * 足したもの〉、{@code lifecycle} は最初の文書より前に登録する寿命の知らせ、{@code classpathResources} はクラスパスの資源をエンジン自身の
+ * 資源の後に探す口〈{@code View.Builder#classpathResources}・既定は作ったスレッドの文脈のクラスローダー。M6f-7H-6〉）。起動用の橋 {@link EngineInstance#createView}・
  * {@link EnginePlatform#openWindow} へ渡す。モジュールの外へ出さない（M6f-7H-4）。
  */
 @ApiStatus.Internal
@@ -30,6 +31,6 @@ public record ViewSpec(String html, int width, int height, float devicePixelRati
                        @Nullable Supplier<? extends AudioOutput> audio, @Nullable Path localImages,
                        GpuApi gpuApi, @Nullable HostGpu hostGpu,
                        @Nullable Function<String, String> i18n,
-                       @Nullable Function<String, String> resources,
+                       @Nullable Function<String, String> resources, Function<String, java.io.InputStream> classpathResources,
                        boolean manualTime, boolean workerThread, boolean closesEngine, @Nullable ScriptHost scripts,
                        List<Extension> extensions, List<ViewLifecycleListener> lifecycle) {}

@@ -1,0 +1,13 @@
+// M6f-3C の WPT の JS 実行器（GraalJS）。M6f-7H-6 でエンジンのビルドから外した単独のビルド: エンジンは Maven の置き場所（既定は
+// リポジトリ直下の build/repo/、-Pbulix.repo で差し替え）から版で引き、エンジンのソース・出力・試験のクラス・testFixtures を見ない。
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'wpt-js'

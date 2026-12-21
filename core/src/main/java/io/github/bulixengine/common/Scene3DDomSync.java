@@ -20,7 +20,6 @@ import io.github.bulixengine.core.scene3d.Scene3DTags;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.scene3d.Texture3D;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -468,15 +467,19 @@ public final class Scene3DDomSync {
 
     // ------------------------------------------------------------------ 小道具
 
-    /** {@code data:…;base64,…} か {@code classpath:}・{@code /} から始まるクラスパス資源。それ以外（ネットワーク・ファイル）は読まない。 */
+    /** 1 つのモデル・テクスチャの資源の上限（バイト）。 */
+    private static final int MAX_RESOURCE_BYTES = 64 * 1024 * 1024;
+
+    /**
+     * {@code data:…;base64,…} か {@code classpath:}・{@code /} から始まるクラスパス資源（ビューの資源の範囲。M6f-7H-6）。それ以外
+     * （ネットワーク・ファイル）は読まない。
+     */
     static byte[] bytes(String src) {
         try {
             if (DataUri.is(src)) return DataUri.isBase64(src) ? DataUri.decode(src) : null; // 復号の前に長さで断る（M6g ⑤）
             String resource = ResourceUrls.classpathResource(src);
             if (resource != null) {
-                try (InputStream in = Scene3DDomSync.class.getResourceAsStream(resource)) {
-                    return in == null ? null : in.readAllBytes();
-                }
+                return io.github.bulixengine.core.EngineContext.current().host().classpath().read(resource, MAX_RESOURCE_BYTES);
             }
         } catch (IOException | IllegalArgumentException e) {
             return null;

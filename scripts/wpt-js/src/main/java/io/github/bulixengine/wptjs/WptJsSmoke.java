@@ -33,13 +33,16 @@ import org.graalvm.polyglot.proxy.ProxyExecutable;
  *
  * <p>失敗は「実行環境・接続層・公開 API 不足・動作差」に分ける。対象を外して合格扱いにしない。</p>
  *
- * <pre>./gradlew :core:wptJsSmoke [-Pwpt.root=&lt;WPT の木&gt;] [-Pwpt.update]   （既定の木は core/src/wptJs/tree）</pre>
+ * <p>エンジンは公開物（Maven の置き場所の JAR。M6f-7H-6）から読み、エンジンのソース・試験の補助を見ない。作業ディレクトリは
+ * {@code scripts/wpt-js}。分母の版と IDL の対応表はビルドが資源（{@code /wpt-js/denominator.tsv}・{@code /wpt-js/web-idl-mapping.txt}）に写す。</p>
+ *
+ * <pre>./gradlew :core:wptJsSmoke [-Pwpt.root=&lt;WPT の木&gt;] [-Pwpt.update]   （開発版。既定の木は scripts/wpt-js/tree）
+ * ./gradlew -p scripts/wpt-js wptJsSmoke -Pbulix.version=&lt;版&gt; -Pbulix.repo=&lt;置き場所&gt;   （配布候補）</pre>
  */
 public final class WptJsSmoke {
 
-    static final Path DEFAULT_TREE = Path.of("core/src/wptJs/tree");
-    static final Path DENOMINATOR = Path.of("core/src/test/resources/wpt/tiers/denominator.tsv");
-    static final Path IDL_TABLE = Path.of("core/src/test/resources/web-idl-mapping.txt");
+    static final Path DEFAULT_TREE = Path.of("tree");
+    static final Path OUT = Path.of("build/wpt-js");
     static final int WIDTH = 800;
     static final int HEIGHT = 600;
     /** 1 文書で進める時計の上限（ms。testharness の既定のタイムアウト 10 秒を越える）。 */
@@ -57,7 +60,7 @@ public final class WptJsSmoke {
         Path root = Path.of(System.getProperty("wpt.root", DEFAULT_TREE.toString()));
         List<String> selectionLines = lines(resource("selection.tsv"));
         String sha = selectionLines.stream().filter(l -> l.startsWith("# SHA ")).findFirst().orElseThrow().substring(6).strip();
-        String pinned = Files.readAllLines(DENOMINATOR, StandardCharsets.UTF_8).getFirst().replaceAll(".*WPT ([0-9a-f]{40}).*", "$1");
+        String pinned = lines(resource("denominator.tsv")).getFirst().replaceAll(".*WPT ([0-9a-f]{40}).*", "$1");
         if (!sha.equals(pinned)) throw new IllegalStateException("一覧の WPT の版 " + sha + " が夜間の検査の版 " + pinned + " と違う");
         List<Entry> entries = parse(selectionLines);
         if (Boolean.getBoolean("wpt.update")) {
@@ -65,7 +68,7 @@ public final class WptJsSmoke {
             root = DEFAULT_TREE;
         }
         String only = System.getProperty("wpt.only", "");
-        IdlTable idl = IdlTable.read(IDL_TABLE);
+        IdlTable idl = IdlTable.read(lines(resource("web-idl-mapping.txt")));
         String bindings = resource("bindings.js");
         String report = resource("testharnessreport.js");
         List<String> out = new ArrayList<>();
@@ -82,10 +85,11 @@ public final class WptJsSmoke {
             System.out.println(line);
             out.add(line);
         }
-        Path results = Path.of("core/build/wpt-js/results.tsv");
+        Path results = OUT.resolve("results.tsv");
         Files.createDirectories(results.getParent());
         Files.writeString(results, "# 結果\t区分\tテスト\t失敗の分類\t詳細\t対照\n" + String.join("\n", out) + "\n", StandardCharsets.UTF_8);
-        System.out.println("WPT JS: " + (out.size() - failures) + " / " + out.size() + " 合格（WPT " + sha + "、木 " + root + "）");
+        System.out.println("WPT JS: " + (out.size() - failures) + " / " + out.size() + " 合格（WPT " + sha + "、木 " + root + "、エンジン "
+                + engineVersion() + "）");
         if (failures > 0 || out.isEmpty()) System.exit(1);
     }
 
@@ -211,12 +215,12 @@ public final class WptJsSmoke {
         return new Capture(view.pixels().clone(), waiting ? "reftest-wait を " + t + " ms で解除" : "待ちなし");
     }
 
-    /** {@code -Dwpt.diag=<パスの一部>} の例の画像を {@code core/build/wpt-js/diag} へ書く。 */
+    /** {@code -Dwpt.diag=<パスの一部>} の例の画像を {@code build/wpt-js/diag} へ書く。 */
     private static void diag(View view, Entry e, String what) {
         String d = System.getProperty("wpt.diag", "");
         if (d.isEmpty() || !e.path().contains(d)) return;
         try {
-            view.writePng(Path.of("core/build/wpt-js/diag", e.path().replace('/', '_') + "-" + what + ".png"));
+            view.writePng(OUT.resolve("diag").resolve(e.path().replace('/', '_') + "-" + what + ".png"));
         } catch (IOException ex) {
             System.out.println("diag: " + ex);
         }
@@ -295,6 +299,16 @@ public final class WptJsSmoke {
             Files.copy(from.resolve(f), dst, StandardCopyOption.REPLACE_EXISTING);
         }
         System.out.println("既定の木へ " + files.size() + " ファイルを写した: " + DEFAULT_TREE);
+    }
+
+    /** 読み込んだエンジンの JAR の版（POM の版。クラスパスの JAR の名前から）。 */
+    static String engineVersion() {
+        try {
+            var src = BulixEngine.class.getProtectionDomain().getCodeSource();
+            return src == null ? "?" : Path.of(src.getLocation().toURI()).getFileName().toString();
+        } catch (java.net.URISyntaxException | RuntimeException e) {
+            return "?";
+        }
     }
 
     static String resource(String name) throws IOException {

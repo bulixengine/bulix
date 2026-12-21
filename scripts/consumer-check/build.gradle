@@ -1,34 +1,209 @@
+// 外部利用例と配布候補の検査（M6f-7H-6）。エンジンのビルドに含めない単独のビルドで、エンジンは Maven の置き場所から版で引く
+// （project 依存・includeBuild・ソースや出力の直接の参照を持たない）。依存は POM と JAR だけで解決し、Gradle Module Metadata へは
+// 切り替えない（利用者の Maven・素の javac と同じ情報だけで組めることを確かめる）。
+//
+//   ./gradlew consumerChecks  -Pbulix.version=<版> [-Pbulix.repo=<置き場所のディレクトリか URL>] [-Pconsumer.gpuOptional]
+//   ./gradlew windowChecks    -Pbulix.version=<版> ...   実窓（Windows: GLFW と Win32。window-drive.ps1 がクリックと閉じる操作を送る）
+//   ./gradlew inspectCandidate -Pbulix.version=<版> -Pbulix.repo=<ディレクトリ> [-Pbulix.commit=<元のコミット>]   公開物の検査と SHA-256 の記録
+//   ./gradlew inspectTest     検査器そのものの試験（欠陥を 1 つずつ入れた置き場所が落ちる）
+//
+// 置き場所の既定はエンジンのリポジトリ直下の build/repo（:core:verifyPublishedModules が開発版を公開する所）。
 plugins {
-    id 'application'
+    id 'java'
 }
 
-def publishedRepo = file('../../build/repo')
+def bulixVersion = providers.gradleProperty('bulix.version').getOrElse('')
+def repoProperty = providers.gradleProperty('bulix.repo').getOrElse(file('../../build/repo').absolutePath)
+def repoUri = repoProperty.contains('://') ? uri(repoProperty) : file(repoProperty).toURI()
+def gpuOptional = providers.gradleProperty('consumer.gpuOptional').isPresent()
 def lwjglVersion = '3.3.3'
+def slf4jSimple = 'org.slf4j:slf4j-simple:2.0.9'
 def os = System.getProperty('os.name').toLowerCase()
 def arch = System.getProperty('os.arch').toLowerCase()
 def natives = os.contains('win') ? (arch.contains('aarch64') ? 'natives-windows-arm64' : 'natives-windows')
         : os.contains('mac') ? (arch.contains('aarch64') ? 'natives-macos-arm64' : 'natives-macos')
         : (arch.contains('aarch64') ? 'natives-linux-arm64' : 'natives-linux')
-def version = providers.gradleProperty('bulix.version').get()
-
-// Java 21 の利用者（MOD と同じ版）。Vulkan（bulix-vulkan）は Java 25 のモジュールなので載せない（M6c ⑤。POM は
-// :core:verifyPublishedPoms が見る）
-java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
 
 repositories {
-    maven { url = uri(publishedRepo) }   // 公開物。ここに無い成果物はクラスパスに入らない
-    mavenCentral()
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'bulix'
+                url = repoUri
+                metadataSources { mavenPom(); artifact(); ignoreGradleMetadataRedirection() }
+            }
+        }
+        filter { includeGroup 'io.github.bulixengine' }
+    }
+    mavenCentral {
+        metadataSources { mavenPom(); artifact(); ignoreGradleMetadataRedirection() }
+    }
+}
+
+// 利用例は Java 21 で書く（Java 21 の利用者と同じ。Java 25 の実行でも同じ JAR を使う）
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+
+sourceSets {
+    inspect { }      // 候補の検査（Java 25。jdeps で Java 25 のクラスファイルも読む）
+    inspectTest {    // 検査器の試験
+        compileClasspath += inspect.output
+        runtimeClasspath += inspect.output
+    }
+}
+
+configurations {
+    inspectTestImplementation.extendsFrom inspectImplementation
+    engineCore21 { canBeConsumed = false }
+    engineGl21 { canBeConsumed = false }
+    engineDesktop25 { canBeConsumed = false }
+    engineAll { canBeConsumed = false }   // 5 成果物とその依存（jdeps のモジュールパス）
 }
 
 dependencies {
-    implementation "io.github.bulixengine:bulix-core:${version}"
-    implementation "io.github.bulixengine:bulix-gl:${version}"
-    implementation "io.github.bulixengine:bulix-lwjgl:${version}"
-    runtimeOnly "org.lwjgl:lwjgl::${natives}"
-    runtimeOnly "org.lwjgl:lwjgl-glfw::${natives}"
-    runtimeOnly "org.lwjgl:lwjgl-opengl::${natives}"
-    runtimeOnly 'org.slf4j:slf4j-simple:2.0.9'
+    if (!bulixVersion.isEmpty()) {
+        implementation "io.github.bulixengine:bulix-core:${bulixVersion}"
+        engineCore21 "io.github.bulixengine:bulix-core:${bulixVersion}", slf4jSimple
+        engineGl21 "io.github.bulixengine:bulix-core:${bulixVersion}", "io.github.bulixengine:bulix-gl:${bulixVersion}",
+                "io.github.bulixengine:bulix-lwjgl:${bulixVersion}", slf4jSimple,
+                "org.lwjgl:lwjgl::${natives}", "org.lwjgl:lwjgl-glfw::${natives}", "org.lwjgl:lwjgl-opengl::${natives}"
+        engineDesktop25 "io.github.bulixengine:bulix-core:${bulixVersion}", "io.github.bulixengine:bulix-gl:${bulixVersion}",
+                "io.github.bulixengine:bulix-vulkan:${bulixVersion}", "io.github.bulixengine:bulix-desktop:${bulixVersion}", slf4jSimple
+        ['core', 'gl', 'lwjgl', 'vulkan', 'desktop'].each { engineAll "io.github.bulixengine:bulix-${it}:${bulixVersion}" }
+    }
+    inspectTestImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+    inspectTestRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    inspectTestRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.0'
 }
 
-application { mainClass = 'ConsumerCheck' }
-tasks.withType(JavaExec).configureEach { defaultCharacterEncoding = 'UTF-8' }
+def requireVersion = { if (bulixVersion.isEmpty()) throw new GradleException('-Pbulix.version=<版> を渡す（引く成果物の版）') }
+tasks.named('compileJava') { doFirst { requireVersion() } }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+def java25 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+['compileInspectJava', 'compileInspectTestJava'].each { n ->
+    tasks.named(n, JavaCompile) { javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) } }
+}
+
+// 利用者の JAR に置く書体（Ahem。字は 1em 四方の黒。WPT の写しから取る。資源のファイルであり、エンジンのソース・出力ではない）
+tasks.named('processResources', ProcessResources) {
+    from('../../core/src/test/resources/wpt/smoke/tree/fonts/Ahem.ttf') { into 'fonts' }
+}
+
+/** 標準出力を画面と記録の両方へ写す。 */
+class Tee extends OutputStream {
+    final OutputStream a
+    final OutputStream b
+    Tee(OutputStream a, OutputStream b) { this.a = a; this.b = b }
+    @Override void write(int x) { a.write(x); b.write(x) }
+    @Override void write(byte[] buf, int off, int len) { a.write(buf, off, len); b.write(buf, off, len) }
+    @Override void flush() { a.flush(); b.flush() }
+    @Override void close() { b.close() }
+}
+
+def launcherFor = { int feature -> javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(feature) } }
+// 4 通り（Java 21・25 × クラスパス・モジュールパス）に、Java 21 の core 単独を足す
+def variants = [
+        [name: 'Java21CoreClasspath', jdk: 21, cfg: 'engineCore21', modular: false, expect: 'core'],
+        [name: 'Java21CoreModulePath', jdk: 21, cfg: 'engineCore21', modular: true, expect: 'core'],
+        [name: 'Java21GlClasspath', jdk: 21, cfg: 'engineGl21', modular: false, expect: 'gl'],
+        // bulix-lwjgl は LWJGL を requires static で持つ（M6f-7H-5）。モジュールパスでは利用者が LWJGL を解決の根に足す
+        [name: 'Java21GlModulePath', jdk: 21, cfg: 'engineGl21', modular: true, expect: 'gl', addModules: 'ALL-MODULE-PATH'],
+        [name: 'Java25DesktopClasspath', jdk: 25, cfg: 'engineDesktop25', modular: false, expect: 'desktop', nativeAccess: 'ALL-UNNAMED'],
+        [name: 'Java25DesktopModulePath', jdk: 25, cfg: 'engineDesktop25', modular: true, expect: 'desktop',
+         nativeAccess: 'io.github.bulixengine.desktop,io.github.bulixengine.vulkan'],
+]
+
+/** 起動の引数（java の後ろ。main クラスまで）。 */
+def launchArgs = { Map v, String mainClass ->
+    def path = ([tasks.named('jar').get().archiveFile.get().asFile] + configurations[v.cfg].files).collect { it.absolutePath }.join(File.pathSeparator)
+    def args = []
+    if (v.nativeAccess) args << "--enable-native-access=${v.nativeAccess}"
+    if (v.modular) {
+        args += ['--module-path', path]
+        if (v.addModules) args += ['--add-modules', v.addModules]
+        args += ['-m', "example.consumer/${mainClass}"]
+    } else {
+        args += ['-cp', path, mainClass]
+    }
+    return args
+}
+
+def consumerTasks = variants.collect { v ->
+    tasks.register("consumer${v.name}", Exec) {
+        group = 'verification'
+        description = "外部利用例（Java ${v.jdk}・${v.modular ? 'モジュールパス' : 'クラスパス'}・${v.expect}）"
+        dependsOn tasks.named('jar')
+        inputs.files(configurations[v.cfg])
+        def log = layout.buildDirectory.file("consumer/${v.name}.log")
+        outputs.upToDateWhen { false }
+        doFirst {
+            requireVersion()
+            def args = launchArgs(v, 'example.consumer.ConsumerCheck') + ["--expect=${v.expect}"]
+            if (gpuOptional) args << '--gpu-optional'
+            commandLine([launcherFor(v.jdk).get().executablePath.asFile.absolutePath] + args)
+            log.get().asFile.parentFile.mkdirs()
+            standardOutput = new Tee(System.out, new FileOutputStream(log.get().asFile))
+            errorOutput = standardOutput
+        }
+        doLast { standardOutput.close() }
+    }
+}
+tasks.register('consumerChecks') {
+    group = 'verification'
+    description = '外部利用例を Java 21・25 × クラスパス・モジュールパスで動かす（窓は開かない）'
+    dependsOn consumerTasks
+}
+
+// 実窓（Windows だけ。GLFW は Java 21 と bulix-lwjgl、Win32 は Java 25 と bulix-desktop で開く）
+def windowVariants = variants.findAll { it.expect != 'core' }
+def windowTasks = windowVariants.collect { v ->
+    tasks.register("window${v.name}", Exec) {
+        group = 'verification'
+        description = "実窓の外部利用例（Java ${v.jdk}・${v.modular ? 'モジュールパス' : 'クラスパス'}）"
+        dependsOn tasks.named('jar')
+        inputs.files(configurations[v.cfg])
+        outputs.upToDateWhen { false }
+        onlyIf { os.contains('win') }
+        doFirst {
+            requireVersion()
+            def dir = layout.buildDirectory.dir("window/${v.name}").get().asFile
+            dir.mkdirs()
+            def argFile = new File(dir, 'java.args')
+            // java の @引数ファイル: 1 行に 1 つ、引用符で囲む（パスの空白と \ を守る）
+            argFile.text = launchArgs(v, 'example.consumer.WindowCheck').collect { '"' + it.replace('\\', '\\\\') + '"' }.join('\n') + '\n'
+            commandLine 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file('window-drive.ps1').absolutePath,
+                    '-Java', launcherFor(v.jdk).get().executablePath.asFile.absolutePath, '-ArgFile', argFile.absolutePath,
+                    '-Log', new File(dir, 'window.log').absolutePath
+        }
+    }
+}
+tasks.register('windowChecks') {
+    group = 'verification'
+    description = '実窓で初回表示・クリック・更新・閉じるを確かめる（Windows）'
+    dependsOn windowTasks
+}
+
+tasks.register('inspectCandidate', JavaExec) {
+    group = 'verification'
+    description = '置き場所の候補を公開物だけで検査し、座標・大きさ・SHA-256 を記録する'
+    classpath = sourceSets.inspect.runtimeClasspath
+    mainClass = 'example.inspect.CandidateInspector'
+    javaLauncher = java25
+    def out = layout.buildDirectory.dir('candidate')
+    doFirst {
+        requireVersion()
+        if (repoProperty.contains('://')) throw new GradleException('inspectCandidate は置き場所のディレクトリを読む（-Pbulix.repo=<ディレクトリ>）')
+        // jdeps のモジュールパスに置く依存（エンジンの 5 成果物を除く。エンジンは置き場所のファイルをそのまま読む）
+        def deps = configurations.engineAll.files.findAll { !it.name.startsWith('bulix-') }.collect { it.absolutePath }.join(File.pathSeparator)
+        args = [file(repoProperty).absolutePath, bulixVersion, out.get().dir(bulixVersion).asFile.absolutePath,
+                providers.gradleProperty('bulix.commit').getOrElse('unknown'), deps]
+    }
+}
+
+tasks.register('inspectTest', Test) {
+    group = 'verification'
+    description = '候補の検査器の試験'
+    testClassesDirs = sourceSets.inspectTest.output.classesDirs
+    classpath = sourceSets.inspectTest.runtimeClasspath
+    javaLauncher = java25
+    useJUnitPlatform()
+}

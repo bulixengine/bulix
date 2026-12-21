@@ -114,6 +114,36 @@ class ViewWindowTest {
     }
 
     /**
+     * 窓に出したビューの寿命の購読にも、窓が描いた回ごとに {@link ViewLifecycleListener#onFrame} が届く（M6f-7H-6。外部利用例の実窓で、
+     * 窓のビューには {@code View#frame} が無いので 1 度も届かなかった）。描いた回（{@code drew}）の数は窓が出した回の数と同じで、窓の
+     * スレッドで知らせ、閉じた後は知らせない。
+     */
+    @Test
+    void theWindowReportsEachFrameItDrawsToTheLifecycleListeners() {
+        AtomicInteger drawn = new AtomicInteger();
+        AtomicInteger presentsAtClose = new AtomicInteger(-1);
+        AtomicInteger afterClose = new AtomicInteger();
+        List<String> threads = new java.util.concurrent.CopyOnWriteArrayList<>();
+        open(BulixEngine.html(PAGE).size(200, 100).lifecycleListener(new ViewLifecycleListener() {
+            @Override
+            public void onFrame(long nowMs, boolean drew) {
+                if (presentsAtClose.get() >= 0) afterClose.incrementAndGet();
+                if (drew) drawn.incrementAndGet();
+                threads.add(Thread.currentThread().getName());
+            }
+
+            @Override
+            public void onClosed() {
+                presentsAtClose.set(current().presents);
+            }
+        }), v -> { }, (v, w) -> false); // 最初に描いた後の眠りで閉じる
+        assertTrue(drawn.get() > 0, "窓が描いた回が届く");
+        assertEquals(current().presents, drawn.get(), "描いた回の数は窓が出した回の数と同じ");
+        assertEquals(0, afterClose.get(), "閉じた後は知らせない");
+        assertEquals(1, threads.stream().distinct().count(), "窓のスレッドで知らせる: " + threads.stream().distinct().toList());
+    }
+
+    /**
      * 初期化は最初の文書の後・最初の表示の前に、論理の側で 1 度だけ動き、その変更が最初に描いた文書に出る（文書を確定する前に窓が出すのは
      * 地の色〈白〉だけ。初期化の前の文書〈青い箱〉は 1 度も出さない）。
      */

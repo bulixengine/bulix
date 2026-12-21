@@ -6,6 +6,7 @@ import io.github.bulixengine.core.dom.node.DocumentSheets;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.parser.HtmlParser;
 import io.github.bulixengine.core.dom.node.NodeType;
+import io.github.bulixengine.core.net.ClasspathResources;
 import org.jetbrains.annotations.ApiStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,30 +27,39 @@ public class DocumentLoader {
     private static final Logger LOGGER = LoggerFactory.getLogger(DocumentLoader.class);
 
     /**
-     * 既定の資源の解決: {@code ns:path} をクラスパスの {@code /assets/<ns>/<path>} から引く。ホストの資源（Minecraft のデータパック・
-     * 資源パックほか）はビューの資源の解決口（{@code View.Builder#resources}）で渡す（M6f-7E。以前は文脈の代わりの読み口を先に引いた）。
+     * 既定の資源の解決: {@code ns:path} を {@code classpath} の範囲（エンジン自身 → ビューの資源のクラスローダー。M6f-7H-6）の
+     * {@code /assets/<ns>/<path>} から引く。ホストの資源（Minecraft のデータパック・資源パックほか）はビューの資源の解決口
+     * （{@code View.Builder#resources}）で渡す（M6f-7E。以前は文脈の代わりの読み口を先に引いた）。
      */
-    public static final Function<String, String> DEFAULT_RESOURCE_TEXT_RESOLVER = path -> {
-        if (path == null) return "";
-        String clean = path.trim();
-        if (clean.contains(":")) {
-            String[] sp = clean.split(":", 2);
-            String namespace = sanitizeNamespace(sp[0]);
-            String resourcePath = sanitizeResourcePath(sp[1]);
-            if (namespace == null || resourcePath == null) {
-                LOGGER.warn("不正なリソースパスを拒否しました: {}", clean);
-                return "";
+    public static Function<String, String> defaultResourceTextResolver(ClasspathResources classpath) {
+        return path -> {
+            if (path == null) return "";
+            String clean = path.trim();
+            if (clean.contains(":")) {
+                String[] sp = clean.split(":", 2);
+                String namespace = sanitizeNamespace(sp[0]);
+                String resourcePath = sanitizeResourcePath(sp[1]);
+                if (namespace == null || resourcePath == null) {
+                    LOGGER.warn("不正なリソースパスを拒否しました: {}", clean);
+                    return "";
+                }
+                String fromClasspath = readClasspath(classpath, "/assets/" + namespace + "/" + resourcePath);
+                if (fromClasspath != null) return fromClasspath;
             }
-            String fromClasspath = readClasspath("/assets/" + namespace + "/" + resourcePath);
-            if (fromClasspath != null) return fromClasspath;
-        }
-        return "";
-    };
+            return "";
+        };
+    }
 
-    /** 有効な解決関数。文脈に差し込まれていればそれ、無ければ既定（{@link #DEFAULT_RESOURCE_TEXT_RESOLVER}）。 */
+    /** エンジン自身の資源だけを探す既定（内部の文脈。同じ参照を返し、シートの雛形の鍵〈メディアの環境の読み口〉を揺らさない）。 */
+    private static final Function<String, String> ENGINE_ONLY_RESOLVER = defaultResourceTextResolver(ClasspathResources.ENGINE_ONLY);
+
+    /**
+     * 有効な解決関数。文脈に差し込まれていればそれ（ビューは組み立てたときに自分の資源の範囲の既定を差し込む）、無ければエンジン自身の
+     * 資源だけを探す既定。
+     */
     public static Function<String, String> effectiveResourceTextResolver() {
         Function<String, String> r = io.github.bulixengine.core.EngineContext.current().host().resourceTextResolver();
-        return r != null ? r : DEFAULT_RESOURCE_TEXT_RESOLVER;
+        return r != null ? r : ENGINE_ONLY_RESOLVER;
     }
 
     private static final Pattern SAFE_NAMESPACE = Pattern.compile("[a-z0-9_.-]{1,64}");
@@ -72,8 +82,8 @@ public class DocumentLoader {
         return value;
     }
 
-    public static String readClasspath(String absolutePath) {
-        try (InputStream is = DocumentLoader.class.getResourceAsStream(absolutePath)) {
+    static String readClasspath(ClasspathResources classpath, String absolutePath) {
+        try (InputStream is = classpath.open(absolutePath)) {
             if (is != null) return new String(is.readAllBytes(), StandardCharsets.UTF_8);
         } catch (Exception e) {
             LOGGER.warn("リソースの読み込みに失敗しました: {} ({})", absolutePath, e.getMessage());

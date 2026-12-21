@@ -11,9 +11,11 @@
 /mod/logs/
 /out/
 /bin/
-# 公開物の検査用プロジェクト（scripts/consumer-check）の生成物
+# 公開物だけを読む単独のビルド（scripts/consumer-check・scripts/wpt-js。M6f-7H-6）の生成物
 /scripts/consumer-check/.gradle/
 /scripts/consumer-check/build/
+/scripts/wpt-js/.gradle/
+/scripts/wpt-js/build/
 /core/src/bench-crossengine/px27/
 # 旧来の公開先（今は build/repo/）
 /repo/
@@ -40,7 +42,6 @@ hs_err_pid*.log
 !/core/**/README.md
 # WPT のスモークの組に複製した WPT のライセンス（再配布の条件。WptSmokeTest が在ることを確かめる）
 !/core/src/test/resources/wpt/smoke/tree/LICENSE.md
-!/core/src/wptJs/tree/LICENSE.md
 # 試験と計測が読む実文書の Markdown（TestDocuments。M6a-2 で MOD の同梱文書から写した）
 !/core/src/testFixtures/resources/documents/*.md
 # 自分用の学習の教材（追跡しない）

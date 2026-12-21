@@ -1,14 +1,10 @@
 package io.github.bulixengine.wptjs;
 
-import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -16,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Web IDL と公開 Java API の対応表（{@code core/src/test/resources/web-idl-mapping.txt}。M6f-3A の {@code WebIdlMappingTest} が署名を検査する）
+ * Web IDL と公開 Java API の対応表（{@code core/src/test/resources/web-idl-mapping.txt}。ビルドが資源へ写す。M6f-3A の {@code WebIdlMappingTest} が署名を検査する）
  * から、JS の束縛が作るインターフェース・属性・操作・定数・コンストラクターを読む。束縛はこの表だけに従い、試験ごとの分岐を持たない。
  *
  * <p>行の形: 型の行 {@code Node | interface Node : EventTarget; Node includes …}、メンバーの行 {@code Node#appendChild(Node) | Node.appendChild()}
@@ -67,10 +63,10 @@ final class IdlTable {
 
     private static final java.util.regex.Pattern DICT_KEY = java.util.regex.Pattern.compile("\\{ (\\w+): [^,}]+ \\}");
 
-    static IdlTable read(Path file) throws IOException {
+    static IdlTable read(List<String> lines) {
         IdlTable t = new IdlTable();
         List<String[]> members = new ArrayList<>();
-        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+        for (String line : lines) {
             if (line.isBlank() || line.startsWith("#")) continue;
             String[] f = line.split(" \\| ", -1);
             if (f.length < 3) continue;

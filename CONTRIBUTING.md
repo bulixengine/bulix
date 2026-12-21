@@ -46,7 +46,11 @@ cd ..
 # ビルド・配布
 ./gradlew :core:jar                # core 単体の jar（core/build/libs）
 ./gradlew publishMavenJavaPublicationToLocalRepoRepository   # エンジンのモジュールを ./build/repo へ
-./gradlew :core:verifyPublishedModules   # 公開物の POM と、build/repo だけを見る独立の利用者のプロジェクトの検査
+./gradlew :core:verifyPublishedModules   # 公開物の POM・JAR の中身の検査と、build/repo の POM と JAR だけを見る外部利用例（scripts/consumer-check）を
+                                         # クラスパス・モジュールパス × JDK 21（core・core+gl+lwjgl）・25（core+gl+vulkan+desktop）の 6 通りで回す
+./gradlew -p scripts/consumer-check windowChecks -Pbulix.version=<版>   # Windows: GLFW・Win32 の実窓を開き、駆動（window-drive.ps1）の入力で初回表示・クリック・更新・終了を確かめる（窓に触れない）
+./gradlew :core:wptJsSmoke               # GraalJS で WPT の原文を回す（単独のビルド scripts/wpt-js。build/repo の公開物だけを読む）
+bash scripts/publish-candidate.sh <版>   # 配布候補: クリーンな作業木から空の置き場所 build/candidates/<版> へ 1 度だけ発行し、検査と外部利用例を回す（同じ版を上書きしない）
 ```
 
 テスト結果の XML は `core/build/test-results/`・`mod/build/test-results/`（`scripts/mod-standalone.sh` では作業場所の `mod/build/`）、HTML のレポートは各プロジェクトの `build/reports/tests/` に出る。

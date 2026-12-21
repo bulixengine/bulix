@@ -1,0 +1,61 @@
+// M6f-3C・M6f-7H-6: GraalJS で固定した WPT の原文を、公開物の JAR の公開 API の上で実行する（PUBLIC_API_DESIGN の M6f-3C）。
+// GraalJS はこのビルドにしか載らない（エンジンの公開物・試験のクラスパス・配布用の枝の生成物に入らない。決定 CC）。エンジンは
+// POM と JAR だけで解決し（Gradle Module Metadata へ切り替えない）、エンジンのソース・main の出力・試験の補助を参照しない
+// （WptJsRunnerUsesPublicApiTest）。一覧は src/main/resources/wpt-js/selection.tsv、既定の WPT の木は同じ版から改変せずに写した tree/。
+// 分母の版（夜間の検査の WPT の SHA）と Web IDL の対応表はエンジンのリポジトリの試験の資料から資源へ写す（データのファイル。クラスではない）。
+//   ./gradlew :core:wptJsSmoke                                       開発版（:core が build/repo へ公開してから回す）
+//   ./gradlew -p scripts/wpt-js wptJsSmoke -Pbulix.version=<版> -Pbulix.repo=<置き場所>   配布候補
+//   [-Pwpt.root=<WPT の木>] [-Pwpt.only=<パスの一部>] [-Pwpt.diag=<パスの一部>] [-Pwpt.update]
+plugins {
+    id 'java'
+}
+
+def bulixVersion = providers.gradleProperty('bulix.version').getOrElse('')
+def repoProperty = providers.gradleProperty('bulix.repo').getOrElse(file('../../build/repo').absolutePath)
+def repoUri = repoProperty.contains('://') ? uri(repoProperty) : file(repoProperty).toURI()
+def graalVersion = '24.2.2'
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'bulix'
+                url = repoUri
+                metadataSources { mavenPom(); artifact(); ignoreGradleMetadataRedirection() }
+            }
+        }
+        filter { includeGroup 'io.github.bulixengine' }
+    }
+    mavenCentral()
+}
+
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+dependencies {
+    if (!bulixVersion.isEmpty()) implementation "io.github.bulixengine:bulix-core:${bulixVersion}"
+    implementation "org.graalvm.polyglot:polyglot:${graalVersion}"
+    runtimeOnly "org.graalvm.polyglot:js-community:${graalVersion}"
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.9'
+}
+
+def requireVersion = { if (bulixVersion.isEmpty()) throw new GradleException('-Pbulix.version=<版> を渡す（引く成果物の版）') }
+tasks.named('compileJava') { doFirst { requireVersion() } }
+
+tasks.named('processResources', ProcessResources) {
+    from('../../core/src/test/resources/wpt/tiers/denominator.tsv') { into 'wpt-js' }
+    from('../../core/src/test/resources/web-idl-mapping.txt') { into 'wpt-js' }
+}
+
+tasks.register('wptJsSmoke', JavaExec) {
+    group = 'verification'
+    description = 'GraalJS で固定した WPT の原文を公開物の公開 API の上で実行し、全サブテストと画像の一致を判定する（M6f-3C）'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.github.bulixengine.wptjs.WptJsSmoke'
+    workingDir = projectDir
+    jvmArgs '-Xmx1g', '-Dpolyglot.engine.WarnInterpreterOnly=false', '-Dstdout.encoding=UTF-8'
+    ['wpt.root', 'wpt.only', 'wpt.diag'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
+    if (project.hasProperty('wpt.update')) systemProperty 'wpt.update', 'true'
+    outputs.upToDateWhen { false }
+    doFirst { requireVersion() }
+}
