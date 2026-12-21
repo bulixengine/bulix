@@ -3,63 +3,60 @@ package io.github.bulixengine.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.paint.PaintServices;
-import io.github.bulixengine.core.raster.svg.SvgImage;
+import io.github.bulixengine.core.text.model.FontResolver;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
-/** A13: {@code PaintServices} の差し込み（SVG・固有サイズ・画素数の既定）が面ごとの文脈（HostServices）にあり、面同士で混ざらない。 */
+/**
+ * A13: {@code PaintServices} の差し込み（SVG の中の文字の書体・画素数の既定）が面ごとの文脈（HostServices）にあり、面同士で混ざらない。
+ * 画像としての SVG と画像の固有サイズは M6f-7G で文脈から外し、ビューの画像の読み方だけが答える（{@code ViewImageSourceTest}）。
+ */
 class EngineContextPaintServicesTest {
-    private static final SvgImage RED = SvgImage.parse("<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><rect width='4' height='4' fill='red'/></svg>");
-    private static final SvgImage BLUE = SvgImage.parse("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><rect width='8' height='8' fill='blue'/></svg>");
+    private static final FontResolver RED = FontResolver.FALLBACK;
+    private static final FontResolver BLUE = io.github.bulixengine.core.text.font.SystemFonts.system();
 
-    private static EngineContext ctx(SvgImage svg, int w, int h, int pw, int ph) {
+    private static EngineContext ctx(FontResolver fonts, int pw, int ph) {
         EngineContext c = new EngineContext();
-        c.updateHost(host -> host.withSvgSource(src -> svg)
-                .withIntrinsicSizeResolver(u -> w < 0 ? null : new int[] {w, h})
-                .withPixelSizeFallback(u -> new int[] {pw, ph}));
+        c.updateHost(host -> host.withFontResolver(fonts).withPixelSizeFallback(u -> new int[] {pw, ph}));
         return c;
     }
 
     @Test
     void eachContextSeesItsOwnServices() {
-        EngineContext a = ctx(RED, 10, 20, 1, 2);
-        EngineContext b = ctx(BLUE, -1, -1, 3, 4);
+        EngineContext a = ctx(RED, 1, 2);
+        EngineContext b = ctx(BLUE, 3, 4);
         EngineContext.runWith(a, () -> {
-            assertSame(RED, PaintServices.svg("x.svg"));
-            assertArrayEquals(new int[] {10, 20}, PaintServices.intrinsicSize("u"));
-            assertArrayEquals(new int[] {10, 20}, PaintServices.imagePixelSize("u"));
+            assertSame(RED, PaintServices.fontResolver());
+            assertArrayEquals(new int[] {1, 2}, PaintServices.imagePixelSize("u"));
         });
         EngineContext.runWith(b, () -> {
-            assertSame(BLUE, PaintServices.svg("x.svg"));
-            assertNull(PaintServices.intrinsicSize("u"));
-            assertArrayEquals(new int[] {3, 4}, PaintServices.imagePixelSize("u"), "固有サイズが無ければ画素数の既定");
+            assertSame(BLUE, PaintServices.fontResolver());
+            assertArrayEquals(new int[] {3, 4}, PaintServices.imagePixelSize("u"));
         });
         // スコープの外（global）は別面の値を見ない
-        assertNotSame(RED, PaintServices.svg("x.svg"));
-        assertNotSame(BLUE, PaintServices.svg("x.svg"));
-        assertNull(PaintServices.intrinsicSize("u"));
+        assertNotSame(RED, PaintServices.fontResolver());
     }
 
     @Test
     void twoThreadsRunningAtTheSameTimeDoNotMix() throws Exception {
-        EngineContext a = ctx(RED, 10, 20, 1, 2);
-        EngineContext b = ctx(BLUE, 30, 40, 3, 4);
+        EngineContext a = ctx(RED, 10, 20);
+        EngineContext b = ctx(BLUE, 30, 40);
         CountDownLatch go = new CountDownLatch(1);
         AtomicReference<String> failure = new AtomicReference<>();
         Thread[] ts = new Thread[2];
         for (int t = 0; t < 2; t++) {
             EngineContext mine = t == 0 ? a : b;
-            SvgImage want = t == 0 ? RED : BLUE;
+            FontResolver want = t == 0 ? RED : BLUE;
             int w = t == 0 ? 10 : 30;
             ts[t] = new Thread(() -> {
                 try {
                     go.await();
                     EngineContext.runWith(mine, () -> {
                         for (int i = 0; i < 20_000; i++) {
-                            if (PaintServices.svg("s") != want || PaintServices.intrinsicSize("u")[0] != w) {
+                            if (PaintServices.fontResolver() != want || PaintServices.imagePixelSize("u")[0] != w) {
                                 failure.compareAndSet(null, "別の面の値を読んだ（反復 " + i + "）");
                                 return;
                             }
@@ -79,24 +76,20 @@ class EngineContextPaintServicesTest {
     @Test
     void updatingOneContextLeavesGlobalAndOthersAlone() {
         EngineContext a = new EngineContext();
-        EngineContext.runWith(a, () -> EngineContext.current().updateHost(h -> h.withSvgSource(s -> RED)));
-        assertSame(RED, callWith(a));
-        assertNotSame(RED, PaintServices.svg("q"));
-        assertNull(EngineContext.global().host().svgSource());
+        EngineContext.runWith(a, () -> EngineContext.current().updateHost(h -> h.withFontResolver(RED)));
+        FontResolver[] out = new FontResolver[1];
+        EngineContext.runWith(a, () -> out[0] = PaintServices.fontResolver());
+        assertSame(RED, out[0]);
+        assertNull(EngineContext.global().host().fontResolver());
     }
 
-    private static SvgImage callWith(EngineContext c) {
-        var out = new SvgImage[1];
-        EngineContext.runWith(c, () -> out[0] = PaintServices.svg("q"));
-        return out[0];
-    }
-
-    /** 番人: static の差し込み口（setter・volatile 欄）が PaintServices に戻らない。 */
+    /** 番人: static の差し込み口（setter・volatile 欄）と、文脈の画像の取得元（M6f-7G で消した SVG・固有サイズ）が PaintServices に戻らない。 */
     @Test
     void paintServicesStaysStateless() throws Exception {
         String src = Files.readString(Path.of("core/src/main/java/io/github/bulixengine/core/paint/PaintServices.java"));
         assertFalse(src.contains("public static void set"), "static setter が戻った");
         assertEquals(1, src.split("static volatile", -1).length - 1, "static volatile は文脈の引き口 1 つだけ");
+        assertFalse(src.contains("svgSource()") || src.contains("intrinsicSizeResolver()"), "文脈の画像の取得元が戻った（ビューの画像の読み方へ）");
         assertFalse(Files.readString(Path.of("core/src/main/java/io/github/bulixengine/core/paint/software/ImageSizes.java")).contains("installDefault"));
     }
 }

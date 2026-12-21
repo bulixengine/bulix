@@ -23,9 +23,8 @@ public final class EngineContext implements BindingHooks {
     static {
         // L3（DOM）の Bindings が上位層を参照せずに、このスレッドの文脈の翻訳・JSON 解析を引けるようにする（層の逆転）。
         BindingHooks.install(EngineContext::current);
-        // L5 の PaintServices が、このスレッドの文脈（HostServices）の SVG・書体・固有サイズを引けるようにする。
+        // L5 の PaintServices が、このスレッドの文脈（HostServices）の書体・画素数の既定を引けるようにする。
         io.github.bulixengine.core.paint.PaintServices.bindSource(() -> current().host);
-        io.github.bulixengine.core.raster.svg.SvgSources.bindSource(() -> current().host);
         io.github.bulixengine.core.text.font.FontFaceRules.bindSource(() -> current().host);
         io.github.bulixengine.core.dom.parser.HtmlParser.bindSource(() -> current().host);
         io.github.bulixengine.core.css.GlyphUnits.bindSource(() -> current().host);

@@ -9,7 +9,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param cssHeight 固有の高さ（CSS px）
  */
 @ApiStatus.AvailableSince("1.0")
-public record SurfaceImage(int width, int height, int[] argb, float cssWidth, float cssHeight) {
+public record SurfaceImage(int width, int height, int[] argb, float cssWidth, float cssHeight) implements HostImage {
 
     public SurfaceImage {
         if (width <= 0 || height <= 0) throw new IllegalArgumentException("size must be positive");

@@ -43,14 +43,10 @@ core/HostServices.java#withFontResolver | HOST | MOD が呼ぶ口（M6a-2 で :c
 core/HostServices.java#withGlyphFontResolver | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/HostServices.java#withI18nFormatter | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/HostServices.java#withImageDecoder | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-core/HostServices.java#withIntrinsicSizeResolver | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/HostServices.java#withParseLimits | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/HostServices.java#withPixelSizeFallback | HOST | 埋め込み側・道具が画像の画素数の解決を差し替える口（既定は DEFAULTS が持つ。M6g ①で本番のビューの作成からの書き戻しを消した）
 core/HostServices.java#withReplacedElement | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/HostServices.java#withReplacedElements | SETUP | テストがホストの要素の表を丸ごと差し替え・空へ戻す口（M9-3C で 1 件足す口は定義を直に足す）
-core/HostServices.java#withSvgHttpSource | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/HostServices.java#withSvgResourceReader | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/HostServices.java#withSvgSource | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/box/StyleSource.java#appendAnimating | SETUP | テストが状態を作る・後始末する口
 core/css/ColorParser.java#namedColorCount | PROBE | テストが観測する診断・数・中身
 core/css/ColorParser.java#parseColorSlow | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）

@@ -23,6 +23,13 @@ public abstract interface extension.ElementSpec
 public abstract interface extension.ElementTemplate
     public abstract java.lang.String extension.ElementTemplate.expand(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
     public static java.lang.String extension.ElementTemplate.escape(java.lang.String)
+public final record extension.EncodedImage implements extension.HostImage
+    public byte[] extension.EncodedImage.data()
+    public final boolean extension.EncodedImage.equals(java.lang.Object)
+    public final int extension.EncodedImage.hashCode()
+    public final java.lang.String extension.EncodedImage.toString()
+    public extension.EncodedImage(byte[])
+    public static final int extension.EncodedImage.MAX_BYTES
 public abstract interface extension.Extension
     public abstract void extension.Extension.install(extension.ExtensionContext)
 public abstract interface extension.ExtensionContext
@@ -78,6 +85,7 @@ public abstract interface extension.HostFont
     public abstract float extension.HostFont.descent()
     public abstract float extension.HostFont.unitsPerEm()
     public abstract extension.HostDrawing extension.HostFont.draw(extension.HostTextRun)
+public abstract interface extension.HostImage
 public final record extension.HostTextRun
     public boolean extension.HostTextRun.bold()
     public boolean extension.HostTextRun.italic()
@@ -100,7 +108,7 @@ public final record extension.HostTextRun
 public abstract interface extension.ImageReference
     public abstract java.lang.String extension.ImageReference.resolve(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
 public abstract interface extension.ImageSource
-    public abstract extension.SurfaceImage extension.ImageSource.load(java.lang.String)
+    public abstract extension.HostImage extension.ImageSource.load(java.lang.String)
 public final record extension.IntrinsicSize
     public boolean extension.IntrinsicSize.fillsAvailableWidth()
     public final boolean extension.IntrinsicSize.equals(java.lang.Object)
@@ -114,7 +122,7 @@ public final record extension.IntrinsicSize
     public static extension.IntrinsicSize extension.IntrinsicSize.of(float,float)
 public abstract interface extension.IntrinsicSizer
     public abstract extension.IntrinsicSize extension.IntrinsicSizer.measure(java.util.Map<java.lang.String, java.lang.String>)
-public final record extension.SurfaceImage
+public final record extension.SurfaceImage implements extension.HostImage
     public final boolean extension.SurfaceImage.equals(java.lang.Object)
     public final int extension.SurfaceImage.hashCode()
     public final java.lang.String extension.SurfaceImage.toString()
@@ -420,6 +428,7 @@ public final record host.InputResult
     public static final host.InputResult host.InputResult.IGNORED
 public abstract interface host.Invalidation
     public abstract void host.Invalidation.fonts()
+    public abstract void host.Invalidation.images()
     public abstract void host.Invalidation.layout(host.ElementHandle)
     public abstract void host.Invalidation.paint(host.ElementHandle)
 public final class host.KeyMods

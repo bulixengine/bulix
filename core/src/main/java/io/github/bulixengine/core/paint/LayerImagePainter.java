@@ -43,16 +43,13 @@ final class LayerImagePainter {
     }
 
     /**
-     * 背景・マスクの層の画像の固有の大きさ: 箱を作るときにビューの画像の読み方から写した値（{@link LayerImages}。M9-3B）。箱に無ければ
-     * ホストの解決（MOD の画像の登録簿。箱を作った後に登録された画像）。分からなければ null（配置領域の大きさで描く）。
+     * 背景・マスクの層の画像の固有の大きさ: 箱を作るときにビューの画像の読み方から写した値（{@link LayerImages}。M9-3B）。後から届いた画像は
+     * 届いたときに箱を作り直して写す（{@code EngineView#imagesArrived}。M6f-7G で global の解決を引く道を消した）。分からなければ null
+     * （配置領域の大きさで描く）。
      */
     private static NaturalSize imageSize(SceneLayer box, String url) {
         LayerImages sizes = images(box);
-        boolean fromImage = ReplacedInput.fromImage(box.style.typed());
-        NaturalSize n = sizes != null ? sizes.of(url, fromImage) : null;
-        if (n != null) return n;
-        int[] px = turned(PaintServices.intrinsicSize(url), fromImage);
-        return px != null && px.length >= 2 && px[0] > 0 && px[1] > 0 ? NaturalSize.ofPixels(px[0], px[1]) : null;
+        return sizes != null ? sizes.of(url, ReplacedInput.fromImage(box.style.typed())) : null;
     }
 
     /**

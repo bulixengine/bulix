@@ -5,10 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.dom.parser.HtmlParser;
 import io.github.bulixengine.core.dom.parser.ParseLimits;
-import io.github.bulixengine.core.raster.svg.SvgImage;
-import io.github.bulixengine.core.raster.svg.SvgSources;
 import io.github.bulixengine.core.text.font.FontFaceRules;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,37 +15,20 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * A13 第 2〜4 段: SVG の取得元・書体の読み手・アニメ状態の置き場・解析の上限・置換要素・ローカル環境・テンプレート構文（属性の別名・
+ * A13 第 2〜4 段: 書体の読み手・アニメ状態の置き場・解析の上限・置換要素・ローカル環境・テンプレート構文（属性の別名・
  * Markdown タグ）・タグマクロが面ごとの文脈にあり、面同士で混ざらない。
  */
 class EngineContextHostSeamsTest {
-    private static String svg(int w) {
-        return "<svg xmlns='http://www.w3.org/2000/svg' width='" + w + "' height='" + w + "'><rect width='" + w + "' height='" + w + "'/></svg>";
-    }
-
-    private static EngineContext svgCtx(int w) {
-        EngineContext c = new EngineContext();
-        c.updateHost(h -> h.withSvgResourceReader((n, max) -> svg(w).getBytes(StandardCharsets.UTF_8))
-                .withSvgHttpSource(u -> SvgImage.parse(svg(w + 1))));
-        return c;
-    }
-
+    /**
+     * M6f-7G: 画像としての SVG の取得元（資源の読み手・HTTP）と画像の固有サイズの解決は文脈に無い（ビューの画像の読み方 {@code View.Builder#images}
+     * だけが答える）。以前は MOD の起動が global の文脈へ入れ、全てのビューが同じ名前を同じ資源に解いた。
+     */
     @Test
-    void svgSourcesReadThroughTheScopedContextAndDoNotShareCachedResources() {
-        EngineContext a = svgCtx(10), b = svgCtx(20);
-        for (int round = 0; round < 3; round++) { // 覚えを挟んでも別の面の結果を返さない
-            EngineContext.runWith(a, () -> {
-                assertArrayEquals(new int[] {10, 10}, SvgSources.intrinsicSize("ns:same/path.svg"));
-                assertEquals(11, Math.round(SvgSources.get("https://e.test/x.svg").width()));
-            });
-            EngineContext.runWith(b, () -> {
-                assertArrayEquals(new int[] {20, 20}, SvgSources.intrinsicSize("ns:same/path.svg"));
-                assertEquals(21, Math.round(SvgSources.get("https://e.test/x.svg").width()));
-            });
+    void imageSourcesAreNotInTheContext() throws Exception {
+        for (String gone : new String[] {"intrinsicSizeResolver", "svgSource", "svgResourceReader", "svgHttpSource"}) {
+            assertThrows(NoSuchMethodException.class, () -> HostServices.class.getMethod(gone), "文脈に " + gone + " が戻った");
         }
-        // 取得元の無い面（global）は読めない
-        assertNull(SvgSources.get("ns:same/path.svg"));
-        assertNull(SvgSources.get("https://e.test/x.svg"));
+        assertThrows(ClassNotFoundException.class, () -> Class.forName("io.github.bulixengine.core.raster.svg.SvgSources"));
     }
 
     /**
@@ -101,18 +81,18 @@ class EngineContextHostSeamsTest {
     }
 
     @Test
-    void concurrentThreadsKeepTheirOwnLimitsAndSvgs() throws Exception {
-        EngineContext a = svgCtx(10), b = svgCtx(20);
+    void concurrentThreadsKeepTheirOwnLimits() throws Exception {
+        EngineContext a = new EngineContext(), b = new EngineContext();
         a.updateHost(h -> h.withParseLimits(new ParseLimits(7, 256, false)));
         b.updateHost(h -> h.withParseLimits(new ParseLimits(9, 256, false)));
         AtomicReference<String> fail = new AtomicReference<>();
         Thread[] ts = new Thread[2];
         for (int t = 0; t < 2; t++) {
             EngineContext mine = t == 0 ? a : b;
-            int w = t == 0 ? 10 : 20, lim = t == 0 ? 7 : 9;
+            int lim = t == 0 ? 7 : 9;
             ts[t] = new Thread(() -> EngineContext.runWith(mine, () -> {
                 for (int i = 0; i < 5000 && fail.get() == null; i++) {
-                    if (HtmlParser.defaultLimits().maxTokens() != lim || SvgSources.intrinsicSize("ns:p.svg")[0] != w) {
+                    if (HtmlParser.defaultLimits().maxTokens() != lim) {
                         fail.compareAndSet(null, "混ざった: 反復 " + i);
                     }
                 }
@@ -172,7 +152,7 @@ class EngineContextHostSeamsTest {
     @Test
     void seamsStayStateless() throws Exception {
         Path main = Path.of("core/src/main/java/io/github/bulixengine/core");
-        for (String f : new String[] {"raster/svg/SvgSources.java", "text/font/FontFaceRules.java", "dom/parser/HtmlParser.java", "css/GlyphUnits.java", "dom/node/ElementRegistry.java"}) {
+        for (String f : new String[] {"text/font/FontFaceRules.java", "dom/parser/HtmlParser.java", "css/GlyphUnits.java", "dom/node/ElementRegistry.java"}) {
             String src = Files.readString(main.resolve(f));
             assertFalse(src.contains("public static void set"), f + " に static setter が戻った");
             assertEquals(1, src.split("static volatile java.util.function.Supplier<Source>", -1).length - 1, f + ": 文脈の引き口は 1 つだけ");
