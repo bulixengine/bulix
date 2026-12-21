@@ -27,6 +27,7 @@ import java.util.function.Function;
  * @param fontFaceRules          CSS の解析が見つけた {@code @font-face} の規則の受け手（M6a-0。以前は {@code CssParser.fontFaceCallback}）。
  *                               null なら登録しない
  * @param workers                エンジンが持つ作業スレッドの池（M6f-2）。null ならプロセスの既定の池
+ * @param classpath              クラスパスの資源（{@code ns:path}・{@code classpath:}・先頭 {@code /}）を探す範囲（M6f-7H-6）。null ならエンジン自身の資源だけ
  */
 public record HostServices(
         Function<String, String> i18nResolver,
@@ -41,7 +42,8 @@ public record HostServices(
         io.github.bulixengine.core.raster.ImageDecoder imageDecoder,
         io.github.bulixengine.core.text.font.WebFonts webFonts,
         java.util.function.Consumer<String> fontFaceRules,
-        io.github.bulixengine.core.layout.LayoutWorkers workers)
+        io.github.bulixengine.core.layout.LayoutWorkers workers,
+        io.github.bulixengine.core.net.ClasspathResources classpath)
         implements io.github.bulixengine.core.paint.PaintServices.Source,
                 io.github.bulixengine.core.text.font.FontFaceRules.Source,
                 io.github.bulixengine.core.dom.parser.HtmlParser.Source,
@@ -63,43 +65,44 @@ public record HostServices(
      */
     public static final HostServices DEFAULTS = new HostServices(key -> key, (key, args) -> key, null, null,
             io.github.bulixengine.core.paint.software.ImageSizes.STANDARD, null, null, null,
-            INTERNAL_VOCABULARY, null, null, null, null);
+            INTERNAL_VOCABULARY, null, null, null, null, null);
 
     public HostServices {
         if (vocabulary == null) vocabulary = io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY;
+        if (classpath == null) classpath = io.github.bulixengine.core.net.ClasspathResources.ENGINE_ONLY;
     }
 
     public HostServices withI18nResolver(Function<String, String> v) {
-        return new HostServices(v, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers);
+        return new HostServices(v, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers, classpath);
     }
 
     public HostServices withI18nFormatter(BiFunction<String, Object[], String> v) {
-        return new HostServices(i18nResolver, v, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers);
+        return new HostServices(i18nResolver, v, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers, classpath);
     }
 
 
     public HostServices withResourceTextResolver(Function<String, String> v) {
-        return new HostServices(i18nResolver, i18nFormatter, v, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers);
+        return new HostServices(i18nResolver, i18nFormatter, v, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers, classpath);
     }
 
     public HostServices withFontResolver(io.github.bulixengine.core.text.model.FontResolver v) {
-        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, v, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers);
+        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, v, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers, classpath);
     }
 
     public HostServices withPixelSizeFallback(IntrinsicSizeResolver v) {
-        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, v, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers);
+        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, v, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers, classpath);
     }
 
     public HostServices withFontReader(io.github.bulixengine.core.text.font.FontFaceRules.FontReader v) {
-        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, v, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers);
+        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, v, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers, classpath);
     }
 
     public HostServices withParseLimits(io.github.bulixengine.core.dom.parser.ParseLimits v) {
-        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, v, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers);
+        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, v, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers, classpath);
     }
 
     public HostServices withGlyphFontResolver(io.github.bulixengine.core.text.model.FontResolver v) {
-        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, v, vocabulary, imageDecoder, webFonts, fontFaceRules, workers);
+        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, v, vocabulary, imageDecoder, webFonts, fontFaceRules, workers, classpath);
     }
 
     /** ホストの置換要素の表（タグ → 差し込み）を丸ごと差し替える（null・空なら無し。登録のときに要素の定義へ写す）。 */
@@ -113,7 +116,7 @@ public record HostServices(
 
     /** ホストと拡張の語彙を丸ごと替える（M6f-5A）。 */
     public HostServices withVocabulary(io.github.bulixengine.core.dom.node.HostVocabulary v) {
-        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, v, imageDecoder, webFonts, fontFaceRules, workers);
+        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, v, imageDecoder, webFonts, fontFaceRules, workers, classpath);
     }
 
     /** ホストと拡張の要素の定義（{@link io.github.bulixengine.core.dom.node.ElementRegistry} が引く）。 */
@@ -145,19 +148,23 @@ public record HostServices(
     }
 
     public HostServices withImageDecoder(io.github.bulixengine.core.raster.ImageDecoder v) {
-        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, v, webFonts, fontFaceRules, workers);
+        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, v, webFonts, fontFaceRules, workers, classpath);
     }
 
     public HostServices withWebFonts(io.github.bulixengine.core.text.font.WebFonts v) {
-        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, v, fontFaceRules, workers);
+        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, v, fontFaceRules, workers, classpath);
     }
 
     public HostServices withFontFaceRules(java.util.function.Consumer<String> v) {
-        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, v, workers);
+        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, v, workers, classpath);
     }
 
     /** エンジンの作業スレッドの池を差し込む（M6f-2。ビューの文脈はエンジンの池を持つ）。 */
     public HostServices withWorkers(io.github.bulixengine.core.layout.LayoutWorkers v) {
-        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, v);
+        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, v, classpath);
+    }
+
+    public HostServices withClasspath(io.github.bulixengine.core.net.ClasspathResources v) {
+        return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, workers, v);
     }
 }

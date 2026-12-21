@@ -52,7 +52,9 @@ Measured 2026-12-04 (median of 5 runs): **resizing** the showcase page takes `1.
 
 ```
 ./gradlew publishMavenJavaPublicationToLocalRepoRepository   # writes all five modules to <repo root>/build/repo
-./gradlew :core:verifyPublishedModules                       # publishes, checks the POMs, and runs the Quick Start from a separate project that sees only build/repo/
+./gradlew :core:verifyPublishedModules                       # publishes, checks the POMs and the JAR contents, and runs a separate consumer project
+                                                             # (scripts/consumer-check: POM and JAR only, classpath and module path, JDK 21 and 25)
+bash scripts/publish-candidate.sh 2.0.0-rc.1                 # release candidate: clean build into an empty repository, never overwriting a version
 ```
 
 ### Gradle (Kotlin DSL)
@@ -162,6 +164,18 @@ try (BulixEngine engine = BulixEngine.builder()
 ```
 
 Reclaiming happens on each view's own render thread at its next `frame(...)`; a view that has nothing to draw reports `untilNextFrameMs() == 0` until it has given its share back. The picture does not depend on the budget: a view short of memory redraws without retaining layers or draws effects on the CPU. `view.load(html)` ends the old document's timers, animation frames, listeners and `@font-face` rules and gives the view a new `Window`; the view's settings and `state()` are kept. DOM access (`window()`, `document()`, timers) belongs to the logic side and device access (`frame`, `pixels`, `texture`, `resize`) to the render side; calling either from the wrong side throws `IllegalStateException`.
+
+### Resources in Your Own JAR
+
+`classpath:/web/logo.png`, an image `src` starting with `/`, `<mesh-3d src>` and a stylesheet `ns:path` (read from `/assets/<ns>/path`) are looked up first among the engine's own resources, then through the view's resource opener. By default the opener is the context class loader of the thread that calls `build()` or `openWindow(…)`, read once at that moment, which finds your resources on the classpath. On the module path a class loader does not see the resources of another named module (directories such as `web/` and `assets/<ns>/` count as packages), so pass the lookup of a class in your own module (for example `MyApp.class::getResourceAsStream`); it needs no `opens`:
+
+```java
+View view = BulixEngine.html(html).size(800, 600)
+        .classpathResources(getClass()::getResourceAsStream) // a class of your module; receives names such as "/web/logo.png"
+        .build();
+```
+
+Names that are not absolute or that contain `..` are not read, and the engine closes every stream it is given.
 
 ### 4. Standalone Desktop Window (requires a window system: `:core-desktop` on Windows, `:core-lwjgl` elsewhere)
 

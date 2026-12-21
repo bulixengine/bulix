@@ -588,6 +588,7 @@ public abstract interface host.View extends java.lang.AutoCloseable [実装: エ
 public static final class host.View$Builder
     public host.View host.View$Builder.build()
     public host.View$Builder host.View$Builder.audio(java.util.function.Supplier<? extends platform.media.AudioOutput>)
+    public host.View$Builder host.View$Builder.classpathResources(java.util.function.Function<java.lang.String, java.io.InputStream>)
     public host.View$Builder host.View$Builder.clearColor(int)
     public host.View$Builder host.View$Builder.devicePixelRatio(float)
     public host.View$Builder host.View$Builder.extension(extension.Extension)

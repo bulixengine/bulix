@@ -256,6 +256,7 @@ public interface View extends AutoCloseable {
         private HostGpu hostGpu;
         private java.util.function.Function<String, String> i18n;
         private java.util.function.Function<String, String> resources;
+        private java.util.function.Function<String, java.io.InputStream> classpathResources;
         private boolean manualTime;
         private boolean workerThread;
         private ScriptHost scripts;
@@ -414,6 +415,32 @@ public interface View extends AutoCloseable {
         }
 
         /**
+         * クラスパスの資源（{@code classpath:}・先頭が {@code /} の画像と {@code <mesh-3d>} の URL、{@code ns:path} の
+         * {@code /assets/<ns>/<path>} の CSS とテンプレート）を、エンジン自身の資源の後に {@code opener} で開く（このビューだけ。M6f-7H-6）。
+         * {@code opener} は先頭が {@code /} の絶対の名前を受けて、開いた流れか（無ければ）{@code null} を返す。エンジンが読み終えたら閉じる。
+         *
+         * <p>渡さなければ、{@link #build}・{@link #openWindow} を呼んだスレッドの文脈のクラスローダー（{@link Thread#getContextClassLoader}。
+         * 無ければシステムのクラスローダー）をその時に 1 度読み、その {@link ClassLoader#getResourceAsStream} で探す。クラスパスでは利用者の JAR の
+         * 資源がそのまま見える。モジュールパスでは JPMS の規則で、名前のあるモジュールのパッケージ（クラスの無い {@code assets/<ns>/} のような
+         * ディレクトリもパッケージになる）の資源は無条件に {@code opens} したものしか見えない。自分のモジュールの資源を {@code opens} せずに
+         * 渡すには、自分のクラスから開く口を渡す: {@code .classpathResources(MyApp.class::getResourceAsStream)}（クラスパスでも同じに働く）。
+         * 読み手を丸ごと差し替えるには {@link #images}・{@link #resources} を使う。</p>
+         */
+        @ApiStatus.AvailableSince("2.0")
+        public Builder classpathResources(java.util.function.Function<String, java.io.InputStream> opener) {
+            this.classpathResources = java.util.Objects.requireNonNull(opener, "opener");
+            return this;
+        }
+
+        /** 資源を開く口: 渡したもの、無ければ今のスレッドの文脈のクラスローダー（それも無ければシステムのクラスローダー）。 */
+        private java.util.function.Function<String, java.io.InputStream> classpathResources() {
+            if (classpathResources != null) return classpathResources;
+            ClassLoader context = Thread.currentThread().getContextClassLoader();
+            ClassLoader loader = context != null ? context : ClassLoader.getSystemClassLoader();
+            return name -> loader.getResourceAsStream(name.substring(1));
+        }
+
+        /**
          * ビューの時刻を {@link View#frame} に渡した {@code nowMs} だけで進める（実時計を読まない）。タイマー・
          * {@code requestAnimationFrame}・CSS の遷移とアニメーション・ホイールのスクロールの減速・入力の間引き・ダブルクリックの判定・
          * イベントの {@code timeStamp} が、すべてこの時刻で決まる。時刻は 0 から始まり、フレームの間の入力は直前のフレームの時刻に起きたことになる。
@@ -493,7 +520,7 @@ public interface View extends AutoCloseable {
             try {
                 return owner.impl().createView(new ViewSpec(html, width, height, dpr, clearColor, target, sink,
                         java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages, gpuApi, hostGpu, i18n, resources,
-                        manualTime, workerThread, engine == null, scripts, extensions(owner), java.util.List.copyOf(lifecycle)));
+                        classpathResources(), manualTime, workerThread, engine == null, scripts, extensions(owner), java.util.List.copyOf(lifecycle)));
             } catch (RuntimeException | Error e) {
                 if (engine == null) owner.close();
                 throw e;
@@ -543,7 +570,7 @@ public interface View extends AutoCloseable {
             try {
                 platform.openWindow(owner.impl(), new ViewSpec(html, width, height, dpr, clearColor,
                         BulixEngine.Target.SOFTWARE, null, java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages,
-                        GpuApi.AUTO, null, i18n, resources, false, true, engine == null, scripts, extensions(owner),
+                        GpuApi.AUTO, null, i18n, resources, classpathResources(), false, true, engine == null, scripts, extensions(owner),
                         java.util.List.copyOf(lifecycle)), setup);
             } finally {
                 if (engine == null) owner.close();

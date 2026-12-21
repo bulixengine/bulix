@@ -366,6 +366,15 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         run(body);
     }
 
+    /**
+     * 窓がこのビューを 1 回描こうとした（{@code drew} は描いたか。窓のスレッドから）。寿命の購読へ {@link ViewLifecycleListener#onFrame} を
+     * 知らせる（窓のビューには {@link #frame} が無いので、これが窓のフレームの知らせ。M6f-7H-6）。閉じた後は知らせない。
+     */
+    void windowFrame(long nowMs, boolean drew) {
+        if (closed.get()) return;
+        for (ViewLifecycleListener l : listeners) l.onFrame(nowMs, drew);
+    }
+
     /** 窓が中身の大きさを {@code width × height} CSS px に替えた（中身の大きさと倍率は窓が先に替えてある）。変われば寿命の通知を出す。 */
     void windowResized(int width, int height) {
         if (closed.get() || width == w && height == h) return;

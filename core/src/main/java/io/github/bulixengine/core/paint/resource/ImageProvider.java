@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint.resource;
 
+import io.github.bulixengine.core.net.ClasspathResources;
 import io.github.bulixengine.core.net.ResourceUrls;
 
 import io.github.bulixengine.core.paint.model.PaintItem;
@@ -114,7 +115,15 @@ public interface ImageProvider {
      * @throws IllegalArgumentException {@code directory} がディレクトリでない
      */
     static ImageProvider standard(Path directory) {
-        return new Standard(null, LocalFiles.root(directory), false);
+        return new Standard(null, LocalFiles.root(directory), false, ClasspathResources.ENGINE_ONLY);
+    }
+
+    /**
+     * ビューの既定（M6f-7H-6）: {@link #standard()} のクラスパスの資源を {@code classpath} の範囲（エンジン自身 → ビューの資源のクラスローダー）で
+     * 引き、{@code directory} が null でなければその下のローカルのファイルも読む。
+     */
+    static ImageProvider standard(Path directory, ClasspathResources classpath) {
+        return new Standard(null, directory == null ? null : LocalFiles.root(directory), false, classpath);
     }
 
     /**
@@ -139,6 +148,11 @@ public interface ImageProvider {
         return new Web(null, directory);
     }
 
+    /** {@link #web(Path)}（{@code http} が true）か {@link #media}（false）を、クラスパスの資源の範囲 {@code classpath} で作る（M6f-7H-6）。 */
+    static Web web(boolean http, Path directory, ClasspathResources classpath) {
+        return new Web(http ? new HttpImageFetcher(false) : null, directory, classpath);
+    }
+
     /** {@link #web()}・{@link #media} の実体。{@link #arrivals()} で取得の進み具合を見られる。 */
     final class Web implements ImageProvider {
         private final HttpImageFetcher fetcher;
@@ -158,8 +172,13 @@ public interface ImageProvider {
          * null なら {@code http(s)://} の画像を引かず、動画だけを再生する（{@link ImageProvider#media}）。
          */
         public Web(HttpImageFetcher fetcher, Path localDirectory) {
+            this(fetcher, localDirectory, ClasspathResources.ENGINE_ONLY);
+        }
+
+        /** クラスパスの資源を {@code classpath} の範囲で引く（M6f-7H-6）。 */
+        public Web(HttpImageFetcher fetcher, Path localDirectory, ClasspathResources classpath) {
             this.fetcher = fetcher;
-            delegate = new Standard(fetcher, localDirectory == null ? null : LocalFiles.root(localDirectory), true);
+            delegate = new Standard(fetcher, localDirectory == null ? null : LocalFiles.root(localDirectory), true, classpath);
         }
 
         /** 画像の取得（{@link ImageProvider#media} は null）。 */
@@ -261,7 +280,7 @@ public interface ImageProvider {
     }
 
     final class Standard implements ImageProvider {
-        static final Standard INSTANCE = new Standard(null, null, false);
+        static final Standard INSTANCE = new Standard(null, null, false, ClasspathResources.ENGINE_ONLY);
         private static final int MAX_CACHE = 128;
         private static final Image MISSING = new Image(new Pixmap(0, 0), 0, 0);
         private final Map<String, Image> decoded = new ConcurrentHashMap<>();
@@ -271,6 +290,8 @@ public interface ImageProvider {
         private final HttpImageFetcher remote;
         /** ローカルのファイルを読む基準のディレクトリ（実パス）。null なら読まない。 */
         private final Path localRoot;
+        /** クラスパスの資源を探す範囲（M6f-7H-6）。 */
+        private final ClasspathResources classpath;
         volatile java.util.function.LongSupplier clock = System::currentTimeMillis;
         private final Map<String, GifAnimation.Player> gifs = new ConcurrentHashMap<>();
         volatile VideoSource videoSource = VideoSource.NONE;
@@ -297,10 +318,11 @@ public interface ImageProvider {
         });
         private static final GifAnimation.Player NOT_GIF = new GifAnimation.Player(GifAnimation.single());
 
-        private Standard(HttpImageFetcher remote, Path localRoot, boolean playsVideo) {
+        private Standard(HttpImageFetcher remote, Path localRoot, boolean playsVideo, ClasspathResources classpath) {
             this.remote = remote;
             this.localRoot = localRoot;
             this.playsVideo = playsVideo;
+            this.classpath = classpath;
         }
 
         boolean hasAnimation() {
@@ -511,9 +533,8 @@ public interface ImageProvider {
             if (DataUri.is(src)) return DataUri.decode(src, HttpImageFetcher.MAX_BYTES);
             String resource = ResourceUrls.classpathResource(src);
             if (resource != null) {
-                try (InputStream in = ImageProvider.class.getResourceAsStream(resource)) {
-                    if (in != null) return in.readNBytes(ImageHeader.HEAD_BYTES);
-                }
+                byte[] head = classpath.head(resource, ImageHeader.HEAD_BYTES);
+                if (head != null) return head;
                 if (ResourceUrls.isClasspath(src)) return null;
             }
             Path path = LocalFiles.resolve(localRoot, src);
@@ -577,9 +598,8 @@ public interface ImageProvider {
             }
             String resource = ResourceUrls.classpathResource(src);
             if (resource != null) {
-                try (InputStream in = ImageProvider.class.getResourceAsStream(resource)) {
-                    if (in != null) return in.readAllBytes();
-                }
+                byte[] bytes = classpath.read(resource, HttpImageFetcher.MAX_BYTES);
+                if (bytes != null) return bytes;
                 // Linux / macOS の絶対パス（/tmp/a.gif など）も "/" で始まるので、リソースが無ければ実ファイルとして読む（基準の下だけ）
                 if (ResourceUrls.isClasspath(src)) return null;
             }

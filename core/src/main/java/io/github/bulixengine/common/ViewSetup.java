@@ -79,13 +79,13 @@ final class ViewSetup {
      */
     static ImageProvider images(ViewSpec s, VideoDecoder videoDecoder, ExtensionInstaller.Installed extensions) {
         java.nio.file.Path local = s.localImages();
-        ImageProvider.Web web = s.webImages() ? (local == null ? ImageProvider.web() : ImageProvider.web(local))
-                : s.videos() ? ImageProvider.media(local) : null;
+        var classpath = io.github.bulixengine.core.net.ClasspathResources.of(s.classpathResources());
+        ImageProvider.Web web = s.webImages() || s.videos() ? ImageProvider.web(s.webImages(), local, classpath) : null;
         if (web != null) {
             web.videoSource(VideoDecoderBridge.adapt(videoDecoder));
             if (s.audio() != null) web.audio(s.audio());
         }
-        ImageProvider base = web != null ? web : local == null ? ImageProvider.standard() : ImageProvider.standard(local);
+        ImageProvider base = web != null ? web : ImageProvider.standard(local, classpath);
         ImageSource view = s.images();
         if (view == null && extensions.images().isEmpty()) return base;
         return new OverrideImages(base, path -> {
@@ -136,7 +136,8 @@ final class ViewSetup {
      * HTTP は読まない）。
      */
     static HostServices services(ViewSpec s, HostServices base, WebFonts registry, LayoutWorkers workers) {
-        var h = base.withWebFonts(registry).withWorkers(workers);
+        var h = base.withWebFonts(registry).withWorkers(workers)
+                .withClasspath(io.github.bulixengine.core.net.ClasspathResources.of(s.classpathResources()));
         if (h.fontFaceRules() == null) h = h.withFontFaceRules(css -> io.github.bulixengine.core.text.font.FontFaceRules.extractAndRegister(css, null));
         if (h.fontReader() == null) h = h.withFontReader(io.github.bulixengine.core.text.font.FontSources.dataUrls());
         if (s.i18n() != null) {
@@ -145,14 +146,18 @@ final class ViewSetup {
             var resolver = s.i18n();
             h = h.withI18nResolver(resolver).withI18nFormatter((key, args) -> formatI18n(resolver.apply(key), args));
         }
+        // 資源の本文: ビューの差し込み → ホストの既定 → ビューの資源の範囲の /assets/<ns>/<path>（M6f-7H-6）。ビューごとに 1 つの関数を
+        // 作って文脈に置く（シートの雛形の鍵が関数の参照を含むので、引くたびに作らない）
+        var fallback = base.resourceTextResolver() != null ? base.resourceTextResolver()
+                : DocumentLoader.defaultResourceTextResolver(h.classpath());
         if (s.resources() != null) {
             var fromHost = s.resources();
-            var fallback = base.resourceTextResolver() != null ? base.resourceTextResolver() : DocumentLoader.DEFAULT_RESOURCE_TEXT_RESOLVER;
-            // 差し込みが null を返した名前はホストの既定の解決（無ければクラスパスの /assets/<ns>/<path>）へ回す
             h = h.withResourceTextResolver(name -> {
                 String text = fromHost.apply(name);
                 return text != null ? text : fallback.apply(name);
             });
+        } else {
+            h = h.withResourceTextResolver(fallback);
         }
         return h;
     }

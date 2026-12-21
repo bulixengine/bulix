@@ -11,7 +11,7 @@
 | [H1](#h1) | **P0** | GL テスト移設と JPMS モジュールパス切替の破綻 | `core/src/test/java/io/github/bulixengine/gl/`、`:core-vulkan`・`:core-desktop` テスト、`testFixtures` | 純 GL 単体テストのみ `:core-gl` へ移設し、内部描画器テストは `:core` の別パッケージへ移動。内部テストはクラスパス（または `--patch-module`）で実行 |
 | [H2](#h2) | **P0** | `EnginePlatform`・`InspectableView` 非公開化と番人テストの衝突 | [EnginePlatform.java](../../core/src/main/java/io/github/bulixengine/internal/EnginePlatform.java)、[InspectableView.java](../../core/src/main/java/io/github/bulixengine/internal/InspectableView.java)、`CoreApiBoundaryTest`・`PublicApiLeakTest`・`PublicApiMigrationTest` | 非 export の橋専用パッケージへ移動し、番人テストの検査ルールを「公開署名 0・本体参照はこの 2 型のみ」へ更新 |
 | [H3](#h3) | P1 | 公開契約の欠陥・互換リスク | [SurfaceImage.java](../../core/src/main/java/io/github/bulixengine/extension/SurfaceImage.java)、[HostDrawSlot.java](../../core/src/main/java/io/github/bulixengine/extension/HostDrawSlot.java)、[HostTextRun.java](../../core/src/main/java/io/github/bulixengine/extension/HostTextRun.java)、`priority()`、`@ApiStatus` | オーバーフロー修正・検証追加・`priority()` 大小統一・`@ApiStatus` 整合・巨大 `record` の互換方針確定 |
-| [H4](#h4) | P1 | 外部利用例と候補 JAR 版 `wptJsSmoke` の前提不足 | [ConsumerCheck.java](../../scripts/consumer-check/src/main/java/ConsumerCheck.java)、[WptJsSmoke.java](../../core/src/wptJs/java/io/github/bulixengine/wptjs/WptJsSmoke.java) | 内部参照撤去・モジュールパス＆Java 25 利用例追加・公開 JAR だけで動く `wptJsSmoke` 構成の整備 |
+| [H4](#h4) | P1 | 外部利用例と候補 JAR 版 `wptJsSmoke` の前提不足 | [ConsumerCheck.java](../../scripts/consumer-check/src/main/java/example/consumer/ConsumerCheck.java)、[WptJsSmoke.java](../../scripts/wpt-js/src/main/java/io/github/bulixengine/wptjs/WptJsSmoke.java) | 内部参照撤去・モジュールパス＆Java 25 利用例追加・公開 JAR だけで動く `wptJsSmoke` 構成の整備 |
 | [S1](#s1) | **P0** | MOD のビルド・テストに残るモノレポ結合 | [mod/build.gradle](../../mod/build.gradle)、MOD テスト 11 ファイル（26 箇所） | プロジェクト直参照・展開の解消と `workingDir` 基準へのパス修正 |
 | [S2](#s2) | **P0** | JPMS × NeoForge `jarJar` × `ServiceLoader` の相互作用 | 全 5 エンジンモジュールの `module-info.java`、`META-INF/services`、`slf4j-api` | 7H 内で `jarJar` を先取り検証し、`META-INF/services` と `module-info.class` の一致検査を導入 |
 | [S3](#s3) | P1 | 配布物（JAR・POM）の汚染と設定残存 | `core/src/main/resources/io/github/bulixengine/preview/`（140 ファイル）、POM、[settings.gradle](../../settings.gradle)、FFM | テスト専用コーパス退避、POM/プロジェクト名の旧名整理、候補版運用、JPMS `--enable-native-access` 明記 |
@@ -87,10 +87,10 @@
 
 ### H4（P1）外部利用例（`consumer-check`）と候補 JAR 版 `wptJsSmoke` の前提不足
 
-- **[ConsumerCheck.java](../../scripts/consumer-check/src/main/java/ConsumerCheck.java) が内部型を参照している**
+- **[ConsumerCheck.java](../../scripts/consumer-check/src/main/java/example/consumer/ConsumerCheck.java) が内部型を参照している**
   - 内部クラス `GpuBackends` を直接 import し、`Class.forName("io.github.bulixengine.common.StandaloneViewer")` で内部クラスを検査している。
   - [scripts/consumer-check/build.gradle](../../scripts/consumer-check/build.gradle) は Java 21 のクラスパス実行のみ固定であり、`module-info.java` を持つモジュールパス検証と Java 25（`:core-desktop`・`:core-vulkan`）系統の検証が未整備。
-- **[WptJsSmoke.java](../../core/src/wptJs/java/io/github/bulixengine/wptjs/WptJsSmoke.java) がモノレポ直結の前提で書かれている**
+- **[WptJsSmoke.java](../../scripts/wpt-js/src/main/java/io/github/bulixengine/wptjs/WptJsSmoke.java) がモノレポ直結の前提で書かれている**
   - L40–42 で `core/src/wptJs/tree`、`core/src/test/resources/wpt/tiers/denominator.tsv`、`core/src/test/resources/web-idl-mapping.txt` を相対パスで直読みしている。
   - [core/build.gradle](../../core/build.gradle) L590–591 が `sourceSets.main.output` を直結しているため、手順 5「エンジンのソースとテスト用クラスを外し、候補の JAR で同じ一覧を再実行する」を満たすには、公開 JAR（`build/repo/`）だけを依存に取る独立ランナー構成が必要。
 

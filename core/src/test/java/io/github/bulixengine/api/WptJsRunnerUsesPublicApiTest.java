@@ -17,16 +17,17 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * M6f-3C（GraalJS で WPT を原文のまま実行する。{@code :core:wptJsSmoke}）の番人。実行器（{@code core/src/wptJs}）は利用者と同じ公開の面
+ * M6f-3C（GraalJS で WPT を原文のまま実行する。{@code :core:wptJsSmoke}）の番人。実行器（単独のビルド {@code scripts/wpt-js}）は利用者と同じ公開の面
  * だけで書き、内部の型（{@code core}・{@code common}）・試験の補助（{@code test}・{@code testFixtures}）を使わない。JS には任意の Java の
  * クラス・ファイルを見せない。固定した一覧は夜間の検査と同じ WPT の版を指し、試験の原文は写しの木にあり、{@code testharnessreport.js} は
  * 木に置かない（実行環境の差し替え）。
  */
 class WptJsRunnerUsesPublicApiTest {
 
-    private static final Path SOURCES = Path.of("core/src/wptJs/java");
-    private static final Path RESOURCES = Path.of("core/src/wptJs/resources/wpt-js");
-    private static final Path TREE = Path.of("core/src/wptJs/tree");
+    private static final Path BUILD = Path.of("scripts/wpt-js");
+    private static final Path SOURCES = BUILD.resolve("src/main/java");
+    private static final Path RESOURCES = BUILD.resolve("src/main/resources/wpt-js");
+    private static final Path TREE = BUILD.resolve("tree");
     private static final Pattern ENGINE_NAME = Pattern.compile("io\\.github\\.bulixengine\\.([\\w.]*\\w)");
     private static final String OWN = "wptjs";
 
@@ -48,15 +49,24 @@ class WptJsRunnerUsesPublicApiTest {
         assertEquals(Set.of(), bad, "実行器が公開の面でない型を名指す（公開 API で書く）");
     }
 
+    /**
+     * 実行器のビルドは単独で、エンジンを公開物から版で引く（M6f-7H-6）: エンジンのビルドに含まれず、エンジンのソース・出力・試験の補助・
+     * project 依存・includeBuild を参照しない。エンジンの依存は bulix-core の版の指定だけで、POM と JAR だけで解決する。
+     */
     @Test
-    void theSourceSetSeesOnlyTheMainOutputAndGraalJs() throws IOException {
-        String gradle = Files.readString(Path.of("core/build.gradle"), StandardCharsets.UTF_8);
-        int start = gradle.indexOf("wptJs {");
-        assertTrue(start >= 0, "wptJs の source set が無い");
-        String block = gradle.substring(start, gradle.indexOf("tasks.register('wptJsSmoke'", start));
-        for (String forbidden : List.of("sourceSets.test", "testFixtures", "testImplementation", "junit")) {
-            assertTrue(!block.contains(forbidden), "wptJs の source set が試験の補助に依る: " + forbidden);
+    void theRunnerIsASeparateBuildThatReadsOnlyThePublishedEngine() throws IOException {
+        String gradle = Files.readString(BUILD.resolve("build.gradle"), StandardCharsets.UTF_8);
+        String code = gradle.lines().map(l -> l.replaceAll("//.*", "")).reduce("", (a, b) -> a + b + "\n");
+        for (String forbidden : List.of("project(", "includeBuild", "sourceSets.test", "testFixtures", "../../core/src/main", "core/build",
+                "evaluationDependsOn", "rootProject.file", "junit")) {
+            assertTrue(!code.contains(forbidden), "実行器のビルドがエンジンの中身に依る: " + forbidden);
         }
+        assertTrue(code.contains("\"io.github.bulixengine:bulix-core:${bulixVersion}\""), "エンジンは版で引く");
+        assertTrue(code.contains("mavenPom(); artifact(); ignoreGradleMetadataRedirection()"), "エンジンは POM と JAR だけで解決する");
+        String settings = Files.readString(Path.of("settings.gradle"), StandardCharsets.UTF_8);
+        assertTrue(!settings.contains("wpt-js"), "エンジンのビルドが実行器を含む");
+        String core = Files.readString(Path.of("core/build.gradle"), StandardCharsets.UTF_8);
+        assertTrue(!core.contains("graalvm"), "エンジンのビルドに GraalJS が残る");
     }
 
     /** JS の文脈は、注釈した橋のメソッドだけを見せ、Java のクラスの検索・入出力・スレッドを許さない。 */

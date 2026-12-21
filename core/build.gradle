@@ -124,7 +124,10 @@ ext.repoFilesReadByTests = files(
          'core/demo/resources', 'core/src/bench-crossengine',
          'core/src/test/java', 'core-gl/src/test/java', 'core-lwjgl/src/test/java', 'core-vulkan/src/test/java', 'core-desktop/src/test/java',
          'core/src/testFixtures/java', '.github/workflows', 'scripts', 'core/baseline', 'docs']
-                .collect { new File(rootDir, it) }.findAll { it.exists() })
+                .collect { new File(rootDir, it) }.findAll { it.exists() }
+                // Office が開いている文書の鍵のファイル（~$*.pptx など）と、scripts の下の単独のビルド（consumer-check・wpt-js）の
+                // Gradle の状態と出力は試験が読まず、使っている間は読めない（ハッシュで落ちる）
+                .collect { dir -> fileTree(dir) { exclude '**/~$*', '**/.gradle/**', '**/build/**' } })
 def configureCoreTest = { Test t, List<String> includeTagList, List<String> excludeTagList, int forks ->
     t.inputs.files(repoFilesReadByTests).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('repoFilesReadByTests')
     t.testClassesDirs = sourceSets.test.output.classesDirs
@@ -208,6 +211,13 @@ publishing {
             name = 'localRepo'
             url = uri(rootProject.file('build/repo'))
         }
+        // 配布候補（M6f-7H-6。scripts/publish-candidate.sh が空の置き場所を渡す）。同じ版を上書きしない（下の検査）
+        if (project.hasProperty('bulix.candidateRepo')) {
+            maven {
+                name = 'candidate'
+                url = uri(new File(project.property('bulix.candidateRepo').toString()))
+            }
+        }
         if (System.getenv('MAVEN_REPO_URL') != null) {
             maven {
                 name = 'remote'
@@ -218,6 +228,15 @@ publishing {
                 }
             }
         }
+    }
+}
+
+// 配布候補は一度だけ発行する: 置き場所に同じ成果物の同じ版が既にあれば止める（M6f-7H-6）
+tasks.matching { it.name == 'publishMavenJavaPublicationToCandidateRepository' }.configureEach { t ->
+    t.doFirst {
+        def dir = new File(new File(project.property('bulix.candidateRepo').toString()),
+                "${project.group.toString().replace('.', '/')}/${publishing.publications.mavenJava.artifactId}/${project.version}")
+        if (dir.exists()) throw new GradleException("配布候補 ${project.version} は発行済み（上書きしない。新しい版で発行する）: ${dir}")
     }
 }
 
@@ -408,6 +427,9 @@ tasks.register('compileShadersSpirv', JavaExec) {
             configurations.shaderCompilerRuntimeClasspath
     mainClass = 'io.github.bulixengine.core.kernel.gpu.shader.compiler.SpirvCompilerMain'
     args = [spirvOutDir.get().asFile.absolutePath]
+    // 出力先を空にしてから書く（M6f-7H-6）。消したシェーダーや改名前のパッケージ（com/nishiyu/…）の SPIR-V が残ると、main の出力として
+    // JAR に入る（改名前の出力が bulix-core の JAR に残っていた。候補の検査 CandidateInspector が落とす）
+    doFirst { delete spirvOutDir }
 }
 sourceSets {
     main {
@@ -579,39 +601,21 @@ tasks.register('wptSmokeSelect', JavaExec) {
     if (project.hasProperty('wpt.root')) systemProperty 'wpt.root', project.property('wpt.root').toString()
 }
 
-// M6f-3C: GraalJS で少数の WPT を原文のまま実行する（PUBLIC_API_DESIGN の M6f-3C）。開発用の試験だけのソースセットで、GraalJS は
-// ここにしか載らない（:core の公開物・試験のクラスパス・配布用の枝には入らない。決定 CC）。依存はエンジンの公開の面（main の出力）と
-// GraalJS だけで、試験の補助（test・testFixtures）を見ない（WptJsRunnerUsesPublicApiTest）。固定した一覧は
-// core/src/wptJs/resources/wpt-js/selection.tsv、既定の WPT の木は同じ版から改変せずに写した core/src/wptJs/tree。
-//   ./gradlew :core:wptJsSmoke [-Pwpt.root=<WPT の木>] [-Pwpt.only=<パスの一部>]
-//   ./gradlew :core:wptJsSmoke -Pwpt.root=<WPT の木> -Pwpt.update   一覧のファイルを既定の木へ写し直してから回す
-def graalVersion = '24.2.2'
-sourceSets {
-    wptJs { // ソースは既定の src/wptJs/java・src/wptJs/resources
-        compileClasspath += sourceSets.main.output
-        runtimeClasspath += sourceSets.main.output
-    }
-}
-configurations {
-    wptJsImplementation.extendsFrom implementation
-    wptJsRuntimeOnly.extendsFrom runtimeOnly
-}
-dependencies {
-    wptJsImplementation "org.graalvm.polyglot:polyglot:${graalVersion}"
-    wptJsRuntimeOnly "org.graalvm.polyglot:js-community:${graalVersion}"
-    wptJsRuntimeOnly 'org.slf4j:slf4j-simple:2.0.9'
-}
-tasks.register('wptJsSmoke', JavaExec) {
+// M6f-3C・M6f-7H-6: GraalJS で少数の WPT を原文のまま実行する（PUBLIC_API_DESIGN の M6f-3C）。実行器は単独のビルド scripts/wpt-js にあり、
+// エンジンを公開物（build/repo の JAR）から版で引く（エンジンのソース・main の出力・試験のクラス・testFixtures を見ない。GraalJS は
+// そのビルドだけに載る）。ここでは開発版を build/repo へ公開してから、そのビルドを回す。配布候補は同じビルドに候補の置き場所を渡す。
+//   ./gradlew :core:wptJsSmoke [-Pwpt.root=<WPT の木>] [-Pwpt.only=<パスの一部>] [-Pwpt.diag=<パスの一部>]
+//   ./gradlew :core:wptJsSmoke -Pwpt.root=<WPT の木> -Pwpt.update   一覧のファイルを既定の木（scripts/wpt-js/tree）へ写し直してから回す
+tasks.register('wptJsSmoke', GradleBuild) {
     group = 'verification'
-    description = 'GraalJS で固定した WPT の原文を公開 API の上で実行し、全サブテストと画像の一致を判定する（M6f-3C。WptJsSmoke）'
-    classpath = sourceSets.wptJs.runtimeClasspath
-    mainClass = 'io.github.bulixengine.wptjs.WptJsSmoke'
-    workingDir = rootProject.projectDir
-    jvmArgs '-Xmx1g', '-Dpolyglot.engine.WarnInterpreterOnly=false'
-    ['wpt.root', 'wpt.only', 'wpt.diag'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
-    if (project.hasProperty('wpt.update')) systemProperty 'wpt.update', 'true'
-    inputs.files(sourceSets.wptJs.runtimeClasspath)
-    outputs.upToDateWhen { false }
+    description = 'GraalJS で固定した WPT の原文を公開物の公開 API の上で実行する（M6f-3C。scripts/wpt-js）'
+    dependsOn ':core:publishMavenJavaPublicationToLocalRepoRepository'
+    dir = rootProject.file('scripts/wpt-js')
+    tasks = ['wptJsSmoke']
+    def props = ['bulix.version': engine_version.toString(), 'bulix.repo': rootProject.file('build/repo').absolutePath]
+    ['wpt.root', 'wpt.only', 'wpt.diag'].each { k -> if (project.hasProperty(k)) props[k] = project.property(k).toString() }
+    if (project.hasProperty('wpt.update')) props['wpt.update'] = 'true'
+    startParameter.projectProperties = props
 }
 
 // M3b-4.27: デモの CatalogApp を窓なしで回し、段ごとの時間を出す（CatalogProfileMain。1280×800・実書体・ビューの時計）。
@@ -673,10 +677,11 @@ tasks.register('mutationFuzz', JavaExec) {
     if (project.hasProperty('fuzz.jvmArgs')) jvmArgs project.property('fuzz.jvmArgs').toString().split(' ')
 }
 
-// A10: GPU・窓モジュールも公開物として依存解決できることを確かめる。
-//   ./gradlew :core:verifyPublishedModules
+// A10・M6f-7H-6: GPU・窓モジュールも公開物として依存解決できることを確かめる。
+//   ./gradlew :core:verifyPublishedModules [-Pconsumer.gpuOptional]
 // エンジンのモジュール（:core・:core-gl・:core-vulkan・:core-lwjgl・:core-desktop）を build/repo/ へ公開し、POM の依存（モジュール間・LWJGL の版）を検査したうえで、
-// project 依存を持たない別プロジェクト（scripts/consumer-check）が公開物だけで README のクイックスタート 4 例を動かす。
+// project 依存を持たない別のビルド（scripts/consumer-check）が POM と JAR だけで外部利用例を Java 21・25 × クラスパス・モジュールパスで動かし、
+// 公開物の中身（改名前の資源・試験の資料・重複・fastutil）を検査する。配布候補は scripts/publish-candidate.sh で固有の版を発行して同じ検査を回す。
 def publishTaskPaths = [':core', ':core-gl', ':core-vulkan', ':core-lwjgl', ':core-desktop'].collect { it + ':publishMavenJavaPublicationToLocalRepoRepository' }
 def verifyPoms = tasks.register('verifyPublishedPoms') {
     dependsOn publishTaskPaths
@@ -743,9 +748,11 @@ def verifyPoms = tasks.register('verifyPublishedPoms') {
 }
 tasks.register('verifyPublishedModules', GradleBuild) {
     group = 'verification'
-    description = 'GPU・窓モジュールを含む公開物だけで、別プロジェクトが README のクイックスタートを動かせることを確かめる（A10）'
+    description = 'GPU・窓モジュールを含む公開物だけで、別のビルドが外部利用例を動かし公開物を検査する（A10・M6f-7H-6）'
     dependsOn verifyPoms
     dir = rootProject.file('scripts/consumer-check')
-    tasks = ['run']
-    startParameter.projectProperties = ['bulix.version': engine_version.toString()]
+    tasks = ['inspectTest', 'inspectCandidate', 'consumerChecks']
+    def props = ['bulix.version': engine_version.toString(), 'bulix.repo': rootProject.file('build/repo').absolutePath]
+    if (project.hasProperty('consumer.gpuOptional')) props['consumer.gpuOptional'] = 'true'
+    startParameter.projectProperties = props
 }

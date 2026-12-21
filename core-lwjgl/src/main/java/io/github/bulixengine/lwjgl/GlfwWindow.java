@@ -37,7 +37,8 @@ final class GlfwWindow implements PlatformWindow {
     private final GlSurface gl;
     private final long handle;
     private final IntFunction<String> keyNames;
-    private final Target target = new Target();
+    /** 窓の描画先。GL の面（{@link #gl}）を包むので、面を作った後に作る（フィールドの初期化子では面がまだ null。M6f-7H-6）。 */
+    private final Target target;
     private final float[] sx = new float[1], sy = new float[1];
     private final int[] ww = new int[1], wh = new int[1], fw = new int[1], fh = new int[1];
     /** 形ごとに作った GLFW のカーソル（0 はまだ作っていないか矢印）。 */
@@ -55,6 +56,7 @@ final class GlfwWindow implements PlatformWindow {
         this.system = system;
         this.gl = LwjglGl.surface(spec.width(), spec.height(), 1f, spec.visible(), spec.title(), 0L, spec.resizable());
         this.handle = gl.windowHandle();
+        this.target = new Target();
         this.keyNames = printableKeyNames();
 
         GLFW.glfwSetFramebufferSizeCallback(handle, (win, w, h) -> {

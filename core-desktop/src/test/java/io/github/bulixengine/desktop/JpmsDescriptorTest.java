@@ -423,6 +423,53 @@ class JpmsDescriptorTest {
         assertTrue(withLwjgl.contains("glfw-usable"), "LWJGL を解決すれば GLFW を選べる\n" + withLwjgl);
     }
 
+    static final String RESOURCES = """
+            static String hex(int argb) { return Integer.toHexString(argb); }
+            public static void main(String[] args) throws Exception {
+                String html = "<html><head><link rel='stylesheet' href='demo:page.css'></head><body style='margin:0'>"
+                        + "<img src='classpath:/web/red.png' style='display:block;width:10px;height:10px'>"
+                        + "<img src='/web/red.png' style='display:block;width:10px;height:10px'>"
+                        + "<img src='classpath:/check/hidden.png' style='display:block;width:10px;height:10px'></body></html>";
+                int[][] px = new int[1][];
+                int[] width = new int[1];
+                var b = io.github.bulixengine.host.BulixEngine.html(html).size(40, 40).clearColor(0xFFFFFFFF)
+                        .sink((p, w, h) -> { px[0] = p.clone(); width[0] = w; });
+                if (args[0].equals("opener")) b.classpathResources(Main.class::getResourceAsStream);
+                try (io.github.bulixengine.host.View v = b.build()) {
+                    v.frame(0, true);
+                }
+                int w = width[0];
+                System.out.println("RESOURCES " + args[0] + " " + hex(px[0][5 * w + 5]) + " " + hex(px[0][15 * w + 5]) + " " + hex(px[0][25 * w + 5])
+                        + " " + hex(px[0][5 * w + 30]));
+            }""";
+
+    /**
+     * 利用者のモジュールの資源（M6f-7H-6。事前レビュー B4）: エンジンを名前のあるモジュールに載せても、利用者が自分のクラスから開く口
+     * （{@code classpathResources(Main.class::getResourceAsStream)}）を渡せば、自分のモジュールの CSS と画像を {@code ns:path}・
+     * {@code classpath:}・先頭 {@code /} で引ける（{@code opens} は要らない）。渡さない既定（文脈のクラスローダー）では、JPMS の規則どおり
+     * {@code opens} しないパッケージ（資源だけのディレクトリもパッケージ）の資源は見えない。
+     */
+    @Test
+    void aConsumerModulesResourcesAreFoundOnTheModulePath(@TempDir Path tmp) throws Exception {
+        assertEquals(List.of(), compileConsumer(tmp, "requires io.github.bulixengine.core;", RESOURCES));
+        Path out = tmp.resolve("out");
+        Files.createDirectories(out.resolve("assets/demo"));
+        Files.writeString(out.resolve("assets/demo/page.css"), "body{background:#0000ff}", StandardCharsets.UTF_8);
+        java.awt.image.BufferedImage red = new java.awt.image.BufferedImage(4, 4, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) red.setRGB(x, y, 0xFFFF0000);
+        Files.createDirectories(out.resolve("web"));
+        javax.imageio.ImageIO.write(red, "png", out.resolve("web/red.png").toFile());
+        javax.imageio.ImageIO.write(red, "png", out.resolve("check/hidden.png").toFile()); // check はクラスのあるパッケージ（opens しない）
+        List<Path> coreOnly = modulePath.stream().filter(p -> !engineJars.containsValue(p) || p.equals(engineJars.get(ROOT + "core")))
+                .filter(p -> !p.getFileName().toString().startsWith("lwjgl")).toList();
+        String opener = runConsumer(tmp, coreOnly, List.of("opener"));
+        assertTrue(opener.contains("RESOURCES opener ffff0000 ffff0000 ffff0000 ff0000ff"),
+                "自分のクラスから開く口: classpath:・先頭 /・クラスのあるパッケージの画像が赤、ns:path の CSS が地を青にする\n" + opener);
+        String byDefault = runConsumer(tmp, coreOnly, List.of("default"));
+        assertTrue(byDefault.contains("RESOURCES default ffffffff ffffffff ffffffff ffffffff"),
+                "既定（文脈のクラスローダー）では opens しないパッケージの資源は見えない\n" + byDefault);
+    }
+
     /**
      * Minecraft の専用サーバーのように LWJGL が無い層でも、bulix-lwjgl は解決できる（M6f-7H-5。MOD は 1 つの JAR に 3 成果物を
      * jarJar で内包し、NeoForge はクライアントとサーバーの両方で全てを層に載せる）。LWJGL への依存は任意（{@code requires static}）で、
@@ -465,6 +512,10 @@ class JpmsDescriptorTest {
     }
 
     private static String runConsumer(Path dir, List<Path> engine, String... extra) throws Exception {
+        return runConsumer(dir, engine, List.of(), extra);
+    }
+
+    private static String runConsumer(Path dir, List<Path> engine, List<String> args, String... extra) throws Exception {
         String java = ProcessHandle.current().info().command().orElseThrow();
         List<Path> mp = new ArrayList<>(engine);
         mp.add(dir.resolve("out"));
@@ -472,6 +523,7 @@ class JpmsDescriptorTest {
                 "--module-path", joined(mp)));
         cmd.addAll(List.of(extra));
         cmd.addAll(List.of("--module", "consumer.check/check.Main"));
+        cmd.addAll(args);
         Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
         byte[] out = p.getInputStream().readAllBytes();
         assertTrue(p.waitFor(120, TimeUnit.SECONDS), "子の JVM が終わらない");

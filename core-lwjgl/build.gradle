@@ -49,7 +49,10 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each { nativesForTests "org.lwjgl:${it}:${lwjglVersion}:${lwjglNatives}" }
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each {
+        nativesForTests "org.lwjgl:${it}:${lwjglVersion}:${lwjglNatives}"
+        testRuntimeOnly "org.lwjgl:${it}:${lwjglVersion}:${lwjglNatives}" // GlfwWindowOpenTest が GLFW の窓を開く（M6f-7H-6）
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {

@@ -151,7 +151,7 @@ Java の内部参照を解消した後も、[mod/build.gradle](../../mod/build.g
 
 ### 4.5 外部利用例と WPT の実行経路
 
-- [ConsumerCheck](../../scripts/consumer-check/src/main/java/ConsumerCheck.java#L30) は内部の `GpuBackends` と `StandaloneViewer` に依存し、GPU 経路の `IllegalStateException` を一律でスキップする。公開の `GpuBackendProvider`・`WindowSystem` を使い、装置がない場合と初期化・描画の失敗を分けて記録する。
+- [ConsumerCheck](../../scripts/consumer-check/src/main/java/example/consumer/ConsumerCheck.java) は内部の `GpuBackends` と `StandaloneViewer` に依存し、GPU 経路の `IllegalStateException` を一律でスキップする。公開の `GpuBackendProvider`・`WindowSystem` を使い、装置がない場合と初期化・描画の失敗を分けて記録する。
 - [外部利用例のビルド](../../scripts/consumer-check/build.gradle#L14) は Java 21 を使用する。Java 21 と 25、クラスパスとモジュールパスの組み合わせを分ける。POM と JAR だけを使う試験では Gradle Module Metadata への切り替えを無効にする。
 - [wptJs のビルド](../../core/build.gradle#L588) はコンパイル時と実行時に `sourceSets.main.output` を追加している。3C の再検証ではエンジン本体の出力ディレクトリと試験補助を外し、候補 JAR で同じ一覧を実行する。配布物と利用者の実行時依存への GraalJS・WPT 実行環境の混入も確認する。
 
