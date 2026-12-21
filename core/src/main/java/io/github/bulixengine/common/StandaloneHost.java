@@ -721,6 +721,12 @@ public final class StandaloneHost implements AutoCloseable {
         return prepared;
     }
 
+    /** 描かずに動画の音だけを進める（公開の {@code View#stepMedia}）。文書から外れた動画は描いたときと同じく先に閉じる。 */
+    void stepMedia() {
+        noteScene(latestFrame());
+        HostMedia.pump(webImages);
+    }
+
     /** 確定したフレーム {@code f} のシーンが前に描いたものと違えば、補間を描き続ける終わりの時刻を求め直す（論理の側の {@link #tick} と同じ規則）。 */
     private void noteScene(RenderFrame f) {
         Object root = f.scene() != null ? f.scene().scene().root : null;

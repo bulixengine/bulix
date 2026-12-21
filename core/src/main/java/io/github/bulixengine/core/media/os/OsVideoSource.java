@@ -15,6 +15,7 @@ import io.github.bulixengine.core.media.demux.HttpByteSource;
 import io.github.bulixengine.core.media.demux.MediaFormatException;
 import io.github.bulixengine.core.media.demux.MediaReader;
 import io.github.bulixengine.core.media.demux.MediaTrack;
+import io.github.bulixengine.core.media.demux.ReadAheadSource;
 
 import java.io.IOException;
 import java.net.URI;
@@ -24,12 +25,14 @@ import java.util.function.LongSupplier;
 
 /**
  * Java の分離器と OS のデコーダで動画を流す復号の口（計画書 §3.8 M6i ③）。{@code src} を HTTP の範囲取得
- * （{@code SafeHttpClient#streamRange}。1 MiB の塊を 8 つまで覚える）で読み、{@link Demuxers} で分け、圧縮されたフレームだけを
+ * （{@code SafeHttpClient#streamRange}。1 MiB の塊を 8 つまで覚え、続きを裏で先に取る）で読み、{@link Demuxers} で分け、圧縮されたフレームだけを
  * OS のデコーダ（Windows は Media Foundation・Linux は GStreamer）に解かせる。OS を呼ぶ口 {@link NativeCall} と時計はホストが渡す
  * （MOD は JNA 版。FFM 版はデスクトップのモジュール〈M6c ② の後〉）。
  */
 public final class OsVideoSource implements VideoSource {
     static final int CHUNK_BYTES = 1 << 20, CHUNKS = 8;
+    /** 途中の取得の失敗を取り直す前に待つ時間（ms）。 */
+    private static final long RETRY_FIRST_MS = 250, RETRY_SECOND_MS = 1000;
 
     private final NativeCall nativeCall;
     private final HttpByteSource.RangeStreamer http;
@@ -65,7 +68,7 @@ public final class OsVideoSource implements VideoSource {
         if (!isFile(src) && !io.github.bulixengine.core.net.MediaUrls.isSupportedExternalVideoUrl(src)) return null;
         Demuxer demux;
         ByteSource input = isFile(src) ? new FileByteSource(Path.of(URI.create(src)))
-                : new HttpByteSource(src, http, maxBytes.getAsLong());
+                : overHttp(src, http, maxBytes.getAsLong());
         try {
             MediaReader reader = new MediaReader(input, CHUNK_BYTES, CHUNKS);
             if (GifFeed.isGif(reader)) {
@@ -88,6 +91,15 @@ public final class OsVideoSource implements VideoSource {
         VideoFeed feed = DemuxFeed.open(demux, track -> OsDecoders.open(nativeCall, track), clock);
         if (feed == null) throw new UnsupportedVideoException("この環境の OS のデコーダで解けない形式: " + codecs);
         return feed;
+    }
+
+    /** HTTP の動画の入力: 範囲取得に、続きの塊の先読みと途中の失敗の取り直しを足す。 */
+    static ByteSource overHttp(String src, HttpByteSource.RangeStreamer http, long maxBytes) {
+        return new ReadAheadSource(new HttpByteSource(src, http, maxBytes), task -> {
+            Thread t = new Thread(task, "bulix-video-read-ahead");
+            t.setDaemon(true);
+            t.start();
+        }, RETRY_FIRST_MS, RETRY_SECOND_MS);
     }
 
     private static boolean isFile(String src) {

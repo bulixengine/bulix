@@ -74,7 +74,7 @@
 </code></pre>
 <ul>
 <li>書体・画像・翻訳・拡張・エンジン・スクリプトの設定は <code>build()</code> と同じものを使う。窓が決めるもの: 開いた後の大きさ・倍率（<code>size</code>・<code>devicePixelRatio</code> は最初の値）・描き方（<code>target</code>・<code>gpu</code> は使わない）・時刻（実時計）・論理のスレッド（常に専用のスレッド）。<code>manualTime()</code>・<code>sink(...)</code>・<code>hostDevice(...)</code> は窓を開く前に理由つきで断る</li>
-<li>窓がビューを描くので、そのビューの <code>frame</code>・<code>render</code>・<code>pixels</code>・<code>resize</code>・<code>stepLogic</code>・<code>openOutput</code> は <code>IllegalStateException</code>。窓の大きさの変更は <code>ViewLifecycleListener#onResized</code> で知らせる</li>
+<li>窓がビューを描くので、そのビューの <code>frame</code>・<code>render</code>・<code>pixels</code>・<code>resize</code>・<code>stepLogic</code>・<code>stepMedia</code>・<code>openOutput</code> は <code>IllegalStateException</code>。窓の大きさの変更は <code>ViewLifecycleListener#onResized</code> で知らせる</li>
 <li>窓を閉じた・開けなかった・初期化が投げたときはビューを閉じ、<code>BulixEngine.html</code>・<code>empty</code> で作った専用のエンジンも閉じる。<code>engine.createView()</code> で渡したエンジンとその他のビューは残る。初期化の例外はそのまま（検査例外は <code>IllegalStateException</code> に包んで）投げる</li>
 <li>見本: <code>core/src/apiSample/java/io/github/bulixengine/sample/WindowSamples.java</code>（電源のボタンと上のカウンター。公開 API だけを使う。<code>ApiSampleTest</code> が検査する）</li>
 </ul>

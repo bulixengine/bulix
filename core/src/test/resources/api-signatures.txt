@@ -582,6 +582,7 @@ public abstract interface host.View extends java.lang.AutoCloseable [実装: エ
     public abstract void host.View.resize(int,int)
     public abstract void host.View.resize(int,int,float)
     public abstract void host.View.stepLogic(long)
+    public abstract void host.View.stepMedia()
     public abstract void host.View.writePng(java.nio.file.Path) throws java.io.IOException
     public default boolean host.View.render(host.FrameSnapshot,long)
     public default java.util.Optional<host.TextureHandle> host.View.texture()

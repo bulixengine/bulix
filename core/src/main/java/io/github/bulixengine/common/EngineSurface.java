@@ -555,6 +555,14 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         return present(s.frame(), drawTimeMs, false, exclude);
     }
 
+    @Override
+    public void stepMedia() {
+        requireRender("stepMedia()");
+        synchronized (renderLock) {
+            if (!closed.get()) run(view::stepMedia);
+        }
+    }
+
     /** 追加の出力の描画器 {@code b} へ、出力が前に描いたもの {@code target} と比べて描く（{@link ViewOutputs}。M6f-7B）。 */
     boolean drawOn(RenderBackend b, StandaloneHost.DrawTarget target, io.github.bulixengine.host.FrameSnapshot frame, long drawTimeMs,
                    java.util.Collection<? extends io.github.bulixengine.host.ElementHandle> hidden) {
