@@ -2,6 +2,8 @@ package example.inspect;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.module.ModuleDescriptor;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,7 +26,7 @@ import java.util.zip.ZipInputStream;
  *
  * <ul>
  *   <li>揃い: 各成果物に JAR・sources・javadoc・POM・{@code .module} があり、POM と {@code .module} の版が {@code version}。</li>
- *   <li>JAR の中身: 根に {@code module-info.class}、重複する項目 0、改名前の名前（{@code com/nishiyu}・{@code enderframe}。古いシェーダーの
+ *   <li>JAR の中身: 根に {@code module-info.class}（名前 {@code io.github.bulixengine.<成果物>}、版 {@code version}。7H-7C）、重複する項目 0、改名前の名前（{@code com/nishiyu}・{@code enderframe}。古いシェーダーの
  *       出力を含む）・試験の資料（JUnit を参照するクラス・{@code golden/}・{@code wpt/}）・GraalJS・fastutil の項目 0。</li>
  *   <li>依存のメタデータ: POM と {@code .module} に fastutil・GraalJS・JUnit が無い。</li>
  *   <li>クラスの参照: {@code jdeps} で fastutil（{@code it.unimi.dsi.fastutil}）と GraalJS の参照 0（7L）。</li>
@@ -36,6 +38,8 @@ public final class CandidateInspector {
     /** 成果物の名前（{@code bulix-} の後ろ）。 */
     public static final List<String> ARTIFACTS = List.of("core", "gl", "lwjgl", "vulkan", "desktop");
     static final String GROUP_PATH = "io/github/bulixengine";
+    /** JPMS の名前の前半（後ろに成果物の名前が付く）。 */
+    static final String MODULE_PREFIX = "io.github.bulixengine.";
 
     /** JAR に入ってはならない項目の名前。 */
     static final Map<String, Pattern> FORBIDDEN_ENTRIES = new LinkedHashMap<>();
@@ -90,7 +94,7 @@ public final class CandidateInspector {
             }
             if (!complete) continue;
             engineJars.add(f.jar());
-            problems.addAll(jarProblems("bulix-" + a, f.jar()));
+            problems.addAll(jarProblems("bulix-" + a, f.jar(), MODULE_PREFIX + a, version));
             for (Path meta : List.of(f.pom(), f.module())) {
                 String text = Files.readString(meta, StandardCharsets.UTF_8);
                 if (!text.contains(version)) problems.add(meta.getFileName() + ": 版 " + version + " が無い");
@@ -103,8 +107,8 @@ public final class CandidateInspector {
         return problems;
     }
 
-    /** 1 つの JAR の中身の問題。 */
-    static List<String> jarProblems(String name, Path jar) throws IOException {
+    /** 1 つの JAR の中身の問題。記述子は名前 {@code module} と版 {@code version} を持つ（MOD の版の照合が読む。7H-7B）。 */
+    static List<String> jarProblems(String name, Path jar, String module, String version) throws IOException {
         List<String> problems = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         boolean descriptor = false;
@@ -113,14 +117,34 @@ public final class CandidateInspector {
                 String entry = e.getName();
                 if (!seen.add(entry)) problems.add(name + ": 重複する項目 " + entry);
                 // 試験のクラス: 名前（SceneHitTest のような本番の型がある）でなく、JUnit の型を参照するかで見る
-                if (entry.endsWith(".class") && mentionsTestFramework(in.readAllBytes())) problems.add(name + ": 試験のクラス " + entry);
-                if (entry.equals("module-info.class")) descriptor = true;
+                byte[] bytes = entry.endsWith(".class") ? in.readAllBytes() : null;
+                if (bytes != null && mentionsTestFramework(bytes)) problems.add(name + ": 試験のクラス " + entry);
+                if (entry.equals("module-info.class")) {
+                    descriptor = true;
+                    problems.addAll(descriptorProblems(name, bytes, module, version));
+                }
                 for (var f : FORBIDDEN_ENTRIES.entrySet()) {
                     if (f.getValue().matcher(entry).find()) problems.add(name + ": " + f.getKey() + " " + entry);
                 }
             }
         }
         if (!descriptor) problems.add(name + ": 根に module-info.class が無い");
+        return problems;
+    }
+
+    /** 根の記述子の名前と版。 */
+    static List<String> descriptorProblems(String name, byte[] moduleInfo, String module, String version) {
+        ModuleDescriptor d;
+        try {
+            d = ModuleDescriptor.read(ByteBuffer.wrap(moduleInfo));
+        } catch (RuntimeException e) {
+            return List.of(name + ": 記述子を読めない: " + e.getMessage());
+        }
+        List<String> problems = new ArrayList<>();
+        if (!d.name().equals(module)) problems.add(name + ": 記述子のモジュール名 " + d.name() + " が " + module + " と違う");
+        String raw = d.rawVersion().orElse(null);
+        if (raw == null) problems.add(name + ": 記述子に版が無い");
+        else if (!raw.equals(version)) problems.add(name + ": 記述子の版 " + raw + " が候補の版 " + version + " と違う");
         return problems;
     }
 

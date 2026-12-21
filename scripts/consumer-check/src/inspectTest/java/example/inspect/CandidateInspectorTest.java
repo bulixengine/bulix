@@ -35,8 +35,7 @@ class CandidateInspectorTest {
         Map<String, Map<String, byte[]>> jars = new LinkedHashMap<>();
         for (String a : CandidateInspector.ARTIFACTS) {
             Map<String, byte[]> entries = new LinkedHashMap<>();
-            entries.put("module-info.class", ClassFile.of().buildModule(ModuleAttribute.of(ModuleDesc.of("test.bulix." + a),
-                    m -> m.requires(ModuleDesc.of("java.base"), ClassFile.ACC_MANDATED, null))));
+            entries.put("module-info.class", descriptor("io.github.bulixengine." + a, V));
             entries.put("io/github/bulixengine/" + a + "/Thing.class", plainClass("io/github/bulixengine/" + a + "/Thing"));
             jars.put(a, entries);
         }
@@ -52,6 +51,14 @@ class CandidateInspectorTest {
             Files.writeString(f.module(), "{\"component\":{\"version\":\"" + V + "\"}}", StandardCharsets.UTF_8);
         }
         return root;
+    }
+
+    /** モジュールの記述子（{@code version} が null なら版を持たない。rc.3 までの JAR の形）。 */
+    static byte[] descriptor(String name, String version) {
+        return ClassFile.of().buildModule(ModuleAttribute.of(ModuleDesc.of(name), m -> {
+            m.requires(ModuleDesc.of("java.base"), ClassFile.ACC_MANDATED, null);
+            if (version != null) m.moduleVersion(version);
+        }));
     }
 
     static byte[] zip(Map<String, byte[]> entries) throws IOException {
@@ -135,11 +142,33 @@ class CandidateInspectorTest {
         assertOneProblem(problems(repo(tmp, j -> j.get("vulkan").remove("module-info.class"))), "bulix-vulkan: 根に module-info.class が無い");
     }
 
+    /**
+     * 7H-7C: 記述子の版は MOD の {@code EngineVersions.check()} が照合する唯一の手がかり（7H-7B）。版の無い記述子（rc.3 までの形）、
+     * 候補と違う版、名前の違うモジュールをそれぞれ名指しで落とす。
+     */
+    @Test
+    void aDescriptorWithoutTheCandidateVersionIsReported(@TempDir Path tmp) throws IOException {
+        assertOneProblem(problems(repo(tmp, j -> j.get("lwjgl").put("module-info.class", descriptor("io.github.bulixengine.lwjgl", null)))),
+                "bulix-lwjgl: 記述子に版が無い");
+    }
+
+    @Test
+    void aDescriptorWithAnotherVersionIsReported(@TempDir Path tmp) throws IOException {
+        assertOneProblem(problems(repo(tmp, j -> j.get("core").put("module-info.class", descriptor("io.github.bulixengine.core", "2.0.0")))),
+                "bulix-core: 記述子の版 2.0.0 が候補の版 " + V + " と違う");
+    }
+
+    @Test
+    void aDescriptorOfAnotherModuleIsReported(@TempDir Path tmp) throws IOException {
+        assertOneProblem(problems(repo(tmp, j -> j.get("desktop").put("module-info.class", descriptor("io.github.bulixengine.gl", V)))),
+                "bulix-desktop: 記述子のモジュール名 io.github.bulixengine.gl が io.github.bulixengine.desktop と違う");
+    }
+
     @Test
     void aDuplicateEntryIsReported(@TempDir Path tmp) throws IOException {
         Path root = repo(tmp, j -> { });
         // 同じ長さの 2 つの名前を書き、後の名前を前の名前に書き換える（ZipOutputStream は重複を書かないので、バイト列で作る）
-        byte[] z = zip(new LinkedHashMap<>(Map.of("module-info.class", new byte[1], "dupe-A.txt", new byte[1], "dupe-B.txt", new byte[1])));
+        byte[] z = zip(new LinkedHashMap<>(Map.of("module-info.class", descriptor("io.github.bulixengine.gl", V), "dupe-A.txt", new byte[1], "dupe-B.txt", new byte[1])));
         String all = new String(z, StandardCharsets.ISO_8859_1).replace("dupe-B.txt", "dupe-A.txt");
         Files.write(CandidateInspector.files(root, "gl", V).jar(), all.getBytes(StandardCharsets.ISO_8859_1));
         assertOneProblem(problems(root), "bulix-gl: 重複する項目 dupe-A.txt");
