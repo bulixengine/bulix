@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.media;
 
+import io.github.bulixengine.platform.media.UnsupportedVideoException;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;

@@ -715,6 +715,21 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 - **試験**　core: `VideoAudioContractTest`（6。公開 API だけ）。MOD: `McVideoTest`（4）。消音・出口・到着の数の 3 つの変異で落ちる。
 - **ゲームの中**　未実行（画面・手・ブロックの画面とスピーカーの音の位置、外部メディアの設定、YouTube、画面の外から戻ったときの音、同じ URL の 2 つの画面がそれぞれ再生すること）。[7H](#m6f-7h) の候補で確認する。
 
+**7G-4 で決めた形**
+
+| 面 | 決めた形 |
+| --- | --- |
+| 文書の寿命 | `ViewLifecycleListener` に `onDocumentAttached(Document)`（論理の側で、最初の `<script>` より前）と `onDocumentDetached(Document)`（次の文書の前と、`close` で `onClosed` の後に 1 度。同じ文書を 2 度は外さず、`close` が戻った後は来ない）を足し、最初の文書から受けるための `View.Builder#lifecycleListener` を足した。読み直しの順は「前の文書を外す → 次の文書を結ぶ → スクリプト → `onLoaded`」。`EngineSurface` が結んだ文書を 1 つ覚えて外すときに忘れるので、最初の文書の前の片付けでは知らせない。内部の橋 `common.HostedViews`（拡張の口でフックを 1 つのビューへ渡していた）と `StandaloneHost` のフックの欄を消した |
+| 通信 | `host.NetworkPolicy`（外部の許可・公開でないアドレスの遮断・許すホスト。取得のたびに読む。ドメインの規則の照合 `matchesDomain`）と `host.HttpFetcher`（`create(policy)`・`isUrlAllowed`・`fetchBytes`・信頼するホストからの取得とファイルへの書き出し・範囲取得 `streamRange`）。実体はエンジンの取得と同じ `core.net.SafeHttpClient`（`HttpFetcher` を実装する）で、内部の `HttpPolicy` と `SafeHttpClient` の入れ子の 2 型・`matchesDomainRule` を消した（決定 CH: Web に同じ口が無いホストの機能なので `host` に置く）。取得の口は利用者が実装してもよい（試験・独自の通信路） |
+| OS のデコーダ | `host.OfficialDecoders#osVideo(NativeCall, HttpFetcher, LongSupplier maxBytes)`。分離と OS のデコーダの呼び方はエンジンが持ち、ホストは OS を呼ぶ口と取得の口と上限（開くたびに読む）だけを渡す。再生の時刻はエンジンの単調な時計。「この環境では解けない形式」は公開の `platform.media.UnsupportedVideoException`（内部の型から移した。ホストの復号の口も取得の失敗と分けて伝えられる） |
+| 書体 | `BulixEngine.preloadSystemFonts()`（OS の書体の一覧の走査を裏で始める。プロセスで 1 回）。`ResourceBudget#trim()` は使っていない書体のファイルも閉じる（次に使うと開き直す）。MOD は起動で前者、資源パックの読み直しで後者を呼ぶ（以前は内部の `SystemFonts#warmUpAsync`・`LoadedFace#releaseIdle`） |
+| MOD の時計 | yt-dlp の答えの寿命（成功 1 時間・失敗 60 秒）と用意の再試行の抑止（60 秒）は MOD の時計（`LongSupplier`。本番は壁時計）で測り、試験は時刻を進めて確かめる（以前はエンジンの内部の `Clock.SYSTEM`） |
+| MOD の取得の規則 | 許可ドメイン・私設網の遮断・外部メディアの許可は `MediaHttp` の `NetworkPolicy`。Google Drive の共有リンクを直接の URL にするのは MOD の画像の取得（`WebImages#directLink`）だけで行う（エンジンの `<video>` の既定の扱いは変えない）。yt-dlp の出力が `http(s)` の絶対 URL かは MOD が確かめる |
+
+**7G-4 実装・自動試験（2026-12-21）**　MOD の台帳 `mod-internal-imports.txt` 12 → 0 行・9 → 0 ファイル、`mod-test-internal-imports.txt` 3 → 0 ファイル（7G と 7T の完了条件の内部参照 0）。公開 API に `host` の 3 型（`NetworkPolicy`・`HttpFetcher`・`OfficialDecoders`）・`platform.media.UnsupportedVideoException`（内部から移した）・`ViewLifecycleListener` の 2 つの知らせ・`View.Builder#lifecycleListener`・`BulixEngine.preloadSystemFonts` を足し、`common.HostedViews`・`core.net.HttpPolicy` を消した（破壊的変更）。経緯は [記録 12](archive/12_plan_implementation_notes.md#m6f-7g-4)。
+- **試験**　core（公開 API だけ）: `DocumentLifecycleContractTest`（4。呼び手とワーカーの両方式で、結ぶのが最初のスクリプトの前・読み直しの順・外すのは結んだのと同じ文書・閉じるときは `onClosed` の後に 1 度・閉じた後は 0。結ぶ知らせは論理の側で文書にリスナーを付けられる。後から足した知らせは最初の文書を受けない）、`HttpFetcherContractTest`（6。公開でないアドレス・取得のたびに読む規則・転送の 1 段ごとの確かめ・本文の上限・範囲取得・ドメインの規則）、`OfficialDecodersContractTest`（3。形式の分からない入れ物は OS を呼ばずに `UnsupportedVideoException`・ホストの取得の口と開くたびの上限・取得の失敗は「再生できない」と分ける）。`FontLifecycleTest` に `trim` で書体のファイルを閉じて使うと開き直す 1 件。MOD: `YtDlpResolverTest` に MOD の時計で失敗の答えの寿命と用意の再試行を確かめる 1 件。変異 5 つ（閉じるときに知らせの一覧を先に空にする・外す知らせの重複・`trim` で書体を閉じない・解く側と用意する側が時計を読まない）で落ちることを確かめた（解く側の変異は初めの試験では用意する側の抑止に隠れて落ちなかったので、許可の問いの回数で解く側の覚えを見るよう直した）。全件の `:core:test` 5,063 件（失敗 0）・`:mod:test` 424 件・`:mod:runGameTestServer` 6/6・`:core:costGate`（62 場面）・`:core:memoryAndLatencyGate`・全モジュールの試験のコンパイルは緑。回帰カタログの行は無い（口の移し替えで、直した不具合は無い）。
+- **ゲームの中**　未実行（画面を開き直したときの束縛・サーバーの木・入力の結び直し、外部の画像と動画、YouTube、資源パックの読み直し）。[7H](#m6f-7h) の候補で確認する。
+
 <a id="m6f-7t"></a>
 
 ### M6f-7T　MOD のテストと開発環境を独立させる
@@ -733,7 +748,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 - **やったこと**　①`core/demo` の見本（ブロックの見本）を MOD の `devTest` へ移し、`sourceSets.demo` への依存と処理を外した。②MOD にあった純エンジンの試験（`EngineScrollClipRotationTest`・`StateStyleTest` の 15 件・UI イベントの WPT・`TemplateElementTest` ほか）を core へ移した。③MOD の試験の補助（台帳の読み・パッケージの図・static の走査・文書のリンク・クラスファイルの参照）と資料を MOD 側に持ち、MOD の試験を公開 API で書き直した。④テスト・開発用コードの内部参照の台帳 `mod-test-internal-imports.txt` と番人（ソースとクラスファイルの両方を見る）、配布 JAR への見本の混入の検査を足した。MOD のパッケージ循環の番人が空の図を見ていた穴も直した（既存の循環 2 組を一覧にした）。
 - **取り込みの後片付け**　7G-2・7G-3 の後に残った `MinecraftHostSurfaceTest` の 2 件（場面の空の枠・ホバーの見た目）をセッションのビューの画素で書き直し、`McTestContext` と `testImplementation testFixtures(project(':core'))` を消した。台帳の 3 行（キャンバスと面の試験）を外し、`OsVideoDecoderTest` を 2 → 1 型・7G-4 待ちに直した。7G-3 で `client.media` がパッケージ循環から抜けたので一覧を縮めた。
 - **検証（取り込んだ後に再実行）**　core 5,049 件（既知の揺らぎ以外 0 失敗）・MOD 423 件・GameTest 6・`:mod:jar :mod:verifyModJarServices` 緑。番人の数: テスト 3 ファイル・devTest 0、本番 12 型・9 ファイル。報告の数（MOD 423・GameTest 6）は再実行と一致した。
-- **残り**　テストの 3 ファイルは MOD 本体の口が内部の型（`UnsupportedVideoException`・`SafeHttpClient`）を受けるため 7G-4 で外す。エンジンのチェックアウトが見えない作業ディレクトリでの実行は 7H の候補で確かめる。
+- **残り**　テストの 3 ファイル（MOD 本体の口が内部の `UnsupportedVideoException`・`SafeHttpClient` を受けていた）は 7G-4 で公開の型へ移して 0 にした（台帳 `mod-test-internal-imports.txt` は空）。エンジンのチェックアウトが見えない作業ディレクトリでの実行は 7H の候補で確かめる。
 
 <a id="m6f-7l"></a>
 

@@ -168,7 +168,7 @@ private static void click(StandaloneHost v, SoftwareRenderBackend cpu, double x,
     @Test
     void privateAddressesAreRefused() {
         var client = new io.github.bulixengine.core.net.SafeHttpClient(
-                io.github.bulixengine.core.net.HttpPolicy.publicOnly());
+                io.github.bulixengine.host.NetworkPolicy.publicOnly());
         assertTrue(!io.github.bulixengine.core.net.SafeHttpClient.isPublicAddress(InetAddress.getLoopbackAddress()));
         assertThrows(java.io.IOException.class, () -> client.fetchBytes("http://127.0.0.1/x.png", 1024));
         assertThrows(java.io.IOException.class, () -> client.fetchBytes("http://192.168.1.1/x.png", 1024));

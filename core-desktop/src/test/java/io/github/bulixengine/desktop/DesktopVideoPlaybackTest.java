@@ -8,7 +8,7 @@ import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.media.MediaControls;
 import io.github.bulixengine.core.media.os.MediaSamples;
 import io.github.bulixengine.core.media.os.OsDecoderContract;
-import io.github.bulixengine.core.net.HttpPolicy;
+import io.github.bulixengine.host.NetworkPolicy;
 import io.github.bulixengine.core.net.SafeHttpClient;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
@@ -94,7 +94,7 @@ class DesktopVideoPlaybackTest {
     void localVideoPlaysEveryFrameAndItsSoundInTheWindow(@TempDir Path dir) throws Exception {
         Files.copy(MediaSamples.path("h264_aac.mp4"), dir.resolve("clip.mp4"));
         Clock.Manual clock = new Clock.Manual();
-        VideoDecoder decoder = VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(HttpPolicy.publicOnly()), clock, VideoDecoderBridge.DEFAULT_MAX_BYTES);
+        VideoDecoder decoder = VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(NetworkPolicy.publicOnly()), clock, () -> VideoDecoderBridge.DEFAULT_MAX_BYTES);
         assumeTrue(decoder.supported(), "この OS に呼び方を書いたデコーダが無い");
         CapturingSink sink = new CapturingSink();
         ImageProvider.Web web = ImageProvider.web(dir).videoSource(VideoDecoderBridge.adapt(decoder), Runnable::run).audio(() -> sink);
@@ -137,7 +137,7 @@ class DesktopVideoPlaybackTest {
     void pageControlsReachTheAudioSink(@TempDir Path dir) throws Exception {
         Files.copy(MediaSamples.path("vp9_opus.webm"), dir.resolve("clip.webm"));
         Clock.Manual clock = new Clock.Manual();
-        VideoDecoder decoder = VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(HttpPolicy.publicOnly()), clock, VideoDecoderBridge.DEFAULT_MAX_BYTES);
+        VideoDecoder decoder = VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(NetworkPolicy.publicOnly()), clock, () -> VideoDecoderBridge.DEFAULT_MAX_BYTES);
         assumeTrue(decoder.supported(), "この OS に呼び方を書いたデコーダが無い");
         CapturingSink sink = new CapturingSink();
         MediaControls controls = new MediaControls();

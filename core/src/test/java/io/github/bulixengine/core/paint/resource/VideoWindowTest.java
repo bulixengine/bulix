@@ -145,7 +145,7 @@ class VideoWindowTest {
         VideoSource unsupportedFormat = new VideoSource() {
             @Override
             public VideoFeed open(String src) throws java.io.IOException {
-                throw new io.github.bulixengine.core.media.UnsupportedVideoException("この OS に VP9 のデコーダが無い");
+                throw new io.github.bulixengine.platform.media.UnsupportedVideoException("この OS に VP9 のデコーダが無い");
             }
 
             @Override

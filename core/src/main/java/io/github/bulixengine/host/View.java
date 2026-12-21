@@ -246,6 +246,7 @@ public interface View extends AutoCloseable {
         private final java.util.List<io.github.bulixengine.extension.Extension> extensions = new java.util.ArrayList<>();
         private boolean noDefaultExtensions;
         private final java.util.Set<Class<?>> withoutDefaults = new java.util.HashSet<>();
+        private final java.util.List<ViewLifecycleListener> lifecycle = new java.util.ArrayList<>();
 
         Builder(@Nullable BulixEngine engine, String html) {
             this.engine = engine;
@@ -435,6 +436,16 @@ public interface View extends AutoCloseable {
             return this;
         }
 
+        /**
+         * 寿命の知らせ {@code listener} を最初の文書より前に登録する（M6f-7G-4）。{@link View#addLifecycleListener} と同じ知らせに加えて、最初の文書の
+         * {@link ViewLifecycleListener#onDocumentAttached}（最初の {@code <script>} より前）も届く。足した順に知らせる。
+         */
+        @ApiStatus.AvailableSince("2.0")
+        public Builder lifecycleListener(ViewLifecycleListener listener) {
+            lifecycle.add(java.util.Objects.requireNonNull(listener, "listener"));
+            return this;
+        }
+
         /** エンジンの既定の拡張を、このビューには入れない。 */
         public Builder withoutDefaultExtensions() {
             this.noDefaultExtensions = true;
@@ -466,7 +477,7 @@ public interface View extends AutoCloseable {
             try {
                 return owner.impl().createView(new EnginePlatform.ViewSpec(html, width, height, dpr, clearColor, target, sink,
                         java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages, gpuApi, hostGpu, i18n, resources,
-                        manualTime, workerThread, engine == null, scripts, extensions(owner)));
+                        manualTime, workerThread, engine == null, scripts, extensions(owner), java.util.List.copyOf(lifecycle)));
             } catch (RuntimeException | Error e) {
                 if (engine == null) owner.close();
                 throw e;
@@ -516,7 +527,8 @@ public interface View extends AutoCloseable {
             try {
                 platform.openWindow(owner.impl(), new EnginePlatform.ViewSpec(html, width, height, dpr, clearColor,
                         BulixEngine.Target.SOFTWARE, null, java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages,
-                        GpuApi.AUTO, null, i18n, resources, false, true, engine == null, scripts, extensions(owner)), setup);
+                        GpuApi.AUTO, null, i18n, resources, false, true, engine == null, scripts, extensions(owner),
+                        java.util.List.copyOf(lifecycle)), setup);
             } finally {
                 if (engine == null) owner.close();
             }

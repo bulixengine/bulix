@@ -180,6 +180,7 @@ public final class host.BulixEngine implements java.lang.AutoCloseable
     public static host.BulixEngine$Builder host.BulixEngine.builder()
     public static host.View$Builder host.BulixEngine.empty()
     public static host.View$Builder host.BulixEngine.html(java.lang.String)
+    public static void host.BulixEngine.preloadSystemFonts()
     public void host.BulixEngine.close()
 public static final class host.BulixEngine$Builder
     public host.BulixEngine host.BulixEngine$Builder.build()
@@ -226,9 +227,12 @@ public abstract interface host.ElementHandle
 public abstract interface host.EnginePlatform
     public abstract extension.Extension host.EnginePlatform.scene3dExtension()
     public abstract host.EnginePlatform$Engine host.EnginePlatform.createEngine(host.EnginePlatform$EngineSpec,host.BulixEngine)
+    public abstract host.HttpFetcher host.EnginePlatform.httpFetcher(host.NetworkPolicy)
+    public abstract platform.media.VideoDecoder host.EnginePlatform.osVideoDecoder(platform.media.NativeCall,host.HttpFetcher,java.util.function.LongSupplier)
     public abstract web.DOMParser host.EnginePlatform.newDOMParser(java.util.List<extension.Extension>)
     public abstract java.lang.String host.EnginePlatform.markdownToHtml(java.lang.String)
     public abstract void host.EnginePlatform.openWindow(host.EnginePlatform$Engine,host.EnginePlatform$ViewSpec,java.util.function.Consumer<? super host.View>)
+    public abstract void host.EnginePlatform.preloadSystemFonts()
 public abstract static interface host.EnginePlatform$Engine
     public abstract boolean host.EnginePlatform$Engine.isClosed()
     public abstract int host.EnginePlatform$Engine.workerThreads()
@@ -261,7 +265,7 @@ public static final record host.EnginePlatform$ViewSpec
     public int host.EnginePlatform$ViewSpec.width()
     public extension.ImageSource host.EnginePlatform$ViewSpec.images()
     public host.BulixEngine$Target host.EnginePlatform$ViewSpec.target()
-    public host.EnginePlatform$ViewSpec(java.lang.String,int,int,float,int,host.BulixEngine$Target,host.PixelSink,java.util.List<host.ViewFont>,boolean,extension.ImageSource,boolean,boolean,java.util.function.Supplier<? extends platform.media.AudioOutput>,java.nio.file.Path,platform.GpuApi,platform.HostGpu,java.util.function.Function<java.lang.String, java.lang.String>,java.util.function.Function<java.lang.String, java.lang.String>,boolean,boolean,boolean,host.ScriptHost,java.util.List<extension.Extension>)
+    public host.EnginePlatform$ViewSpec(java.lang.String,int,int,float,int,host.BulixEngine$Target,host.PixelSink,java.util.List<host.ViewFont>,boolean,extension.ImageSource,boolean,boolean,java.util.function.Supplier<? extends platform.media.AudioOutput>,java.nio.file.Path,platform.GpuApi,platform.HostGpu,java.util.function.Function<java.lang.String, java.lang.String>,java.util.function.Function<java.lang.String, java.lang.String>,boolean,boolean,boolean,host.ScriptHost,java.util.List<extension.Extension>,java.util.List<host.ViewLifecycleListener>)
     public host.PixelSink host.EnginePlatform$ViewSpec.sink()
     public host.ScriptHost host.EnginePlatform$ViewSpec.scripts()
     public platform.GpuApi host.EnginePlatform$ViewSpec.gpuApi()
@@ -270,6 +274,7 @@ public static final record host.EnginePlatform$ViewSpec
     public java.nio.file.Path host.EnginePlatform$ViewSpec.localImages()
     public java.util.List<extension.Extension> host.EnginePlatform$ViewSpec.extensions()
     public java.util.List<host.ViewFont> host.EnginePlatform$ViewSpec.fonts()
+    public java.util.List<host.ViewLifecycleListener> host.EnginePlatform$ViewSpec.lifecycle()
     public java.util.function.Function<java.lang.String, java.lang.String> host.EnginePlatform$ViewSpec.i18n()
     public java.util.function.Function<java.lang.String, java.lang.String> host.EnginePlatform$ViewSpec.resources()
     public java.util.function.Supplier<? extends platform.media.AudioOutput> host.EnginePlatform$ViewSpec.audio()
@@ -420,6 +425,25 @@ public static final record host.HostInput$Wheel implements host.HostInput
     public final int host.HostInput$Wheel.hashCode()
     public final java.lang.String host.HostInput$Wheel.toString()
     public host.HostInput$Wheel(double,double)
+public abstract interface host.HttpFetcher
+    public abstract boolean host.HttpFetcher.isUrlAllowed(java.lang.String)
+    public abstract byte[] host.HttpFetcher.fetchBytes(java.lang.String,long) throws java.io.IOException
+    public abstract byte[] host.HttpFetcher.fetchBytesFromTrustedHosts(java.lang.String,long,java.util.Set<java.lang.String>) throws java.io.IOException
+    public abstract void host.HttpFetcher.downloadFromTrustedHosts(java.lang.String,long,java.util.Set<java.lang.String>,java.nio.file.Path) throws java.io.IOException
+    public abstract void host.HttpFetcher.streamRange(java.lang.String,long,java.lang.String,host.HttpFetcher$StreamConsumer) throws java.io.IOException
+    public static host.HttpFetcher host.HttpFetcher.create(host.NetworkPolicy)
+public abstract static interface host.HttpFetcher$StreamConsumer
+    public abstract void host.HttpFetcher$StreamConsumer.accept(host.HttpFetcher$StreamHead,java.io.InputStream) throws java.io.IOException
+public static final record host.HttpFetcher$StreamHead
+    public final boolean host.HttpFetcher$StreamHead.equals(java.lang.Object)
+    public final int host.HttpFetcher$StreamHead.hashCode()
+    public final java.lang.String host.HttpFetcher$StreamHead.toString()
+    public int host.HttpFetcher$StreamHead.status()
+    public host.HttpFetcher$StreamHead(int,long,java.lang.String,java.lang.String,java.lang.String)
+    public java.lang.String host.HttpFetcher$StreamHead.acceptRanges()
+    public java.lang.String host.HttpFetcher$StreamHead.contentRange()
+    public java.lang.String host.HttpFetcher$StreamHead.contentType()
+    public long host.HttpFetcher$StreamHead.contentLength()
 public final record host.InputResult
     public boolean host.InputResult.consumed()
     public boolean host.InputResult.defaultPrevented()
@@ -445,6 +469,16 @@ public final enum host.MouseButton
     public static final host.MouseButton host.MouseButton.RIGHT
     public static host.MouseButton host.MouseButton.valueOf(java.lang.String)
     public static host.MouseButton[] host.MouseButton.values()
+public abstract interface host.NetworkPolicy
+    public abstract boolean host.NetworkPolicy.allowExternal()
+    public abstract boolean host.NetworkPolicy.blockPrivate()
+    public abstract boolean host.NetworkPolicy.isHostAllowed(java.lang.String)
+    public static boolean host.NetworkPolicy.matchesDomain(java.lang.String,java.lang.String)
+    public static host.NetworkPolicy host.NetworkPolicy.permissive()
+    public static host.NetworkPolicy host.NetworkPolicy.publicOnly()
+public final class host.OfficialDecoders
+    public static final long host.OfficialDecoders.DEFAULT_MAX_VIDEO_BYTES
+    public static platform.media.VideoDecoder host.OfficialDecoders.osVideo(platform.media.NativeCall,host.HttpFetcher,java.util.function.LongSupplier)
 public final class host.OfficialExtensions
     public static extension.Extension host.OfficialExtensions.scene3d()
 public abstract interface host.PixelSink
@@ -561,6 +595,7 @@ public static final class host.View$Builder
     public host.View$Builder host.View$Builder.html(java.lang.String)
     public host.View$Builder host.View$Builder.i18n(java.util.function.Function<java.lang.String, java.lang.String>)
     public host.View$Builder host.View$Builder.images(extension.ImageSource)
+    public host.View$Builder host.View$Builder.lifecycleListener(host.ViewLifecycleListener)
     public host.View$Builder host.View$Builder.localImages(java.nio.file.Path)
     public host.View$Builder host.View$Builder.manualTime()
     public host.View$Builder host.View$Builder.resources(java.util.function.Function<java.lang.String, java.lang.String>)
@@ -611,6 +646,8 @@ public abstract interface host.ViewInput
     public abstract void host.ViewInput.setExternalDragHandler(java.util.function.Predicate<platform.window.DragData>)
 public abstract interface host.ViewLifecycleListener
     public default void host.ViewLifecycleListener.onClosed()
+    public default void host.ViewLifecycleListener.onDocumentAttached(web.Document)
+    public default void host.ViewLifecycleListener.onDocumentDetached(web.Document)
     public default void host.ViewLifecycleListener.onFrame(long,boolean)
     public default void host.ViewLifecycleListener.onLoadFailed(java.lang.Throwable)
     public default void host.ViewLifecycleListener.onLoaded()
@@ -1067,6 +1104,9 @@ public abstract interface platform.media.NativeCall
     public default long platform.media.NativeCall.cString(java.lang.String)
     public default long platform.media.NativeCall.getAddress(long)
     public default short platform.media.NativeCall.getShort(long)
+public final class platform.media.UnsupportedVideoException extends java.io.IOException
+    public platform.media.UnsupportedVideoException(java.lang.String)
+    public platform.media.UnsupportedVideoException(java.lang.String,java.lang.Throwable)
 public abstract interface platform.media.VideoDecoder
     public abstract platform.media.VideoStream platform.media.VideoDecoder.open(java.lang.String) throws java.io.IOException
     public default boolean platform.media.VideoDecoder.supported()

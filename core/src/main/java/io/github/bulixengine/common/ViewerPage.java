@@ -2,7 +2,7 @@ package io.github.bulixengine.common;
 
 import io.github.bulixengine.core.net.ResourceUrls;
 
-import io.github.bulixengine.core.net.HttpPolicy;
+import io.github.bulixengine.host.NetworkPolicy;
 import io.github.bulixengine.core.net.SafeHttpClient;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.text.font.FontFaceRules;
@@ -45,7 +45,7 @@ public final class ViewerPage {
      * 文書を作る前に呼ぶ。
      */
     public static FontSources installFonts(String source) {
-        FontSources fonts = new FontSources(new SafeHttpClient(HttpPolicy.publicOnly())).setBase(source);
+        FontSources fonts = new FontSources(new SafeHttpClient(NetworkPolicy.publicOnly())).setBase(source);
         // 書体の読み手と @font-face の受け手は今の文脈へ（窓のビューアはプロセスの文脈。面は面ごとの文脈を持つ。M6a-0）
         io.github.bulixengine.core.EngineContext.current().updateHost(h -> h.withFontReader(fonts)
                 .withFontFaceRules(css -> FontFaceRules.extractAndRegister(css, null)));

@@ -52,6 +52,22 @@ public final class EngineRuntime implements EnginePlatform.Engine {
         public io.github.bulixengine.extension.Extension scene3dExtension() {
             return new Scene3DExtension();
         }
+
+        @Override
+        public io.github.bulixengine.host.HttpFetcher httpFetcher(io.github.bulixengine.host.NetworkPolicy policy) {
+            return new io.github.bulixengine.core.net.SafeHttpClient(policy);
+        }
+
+        @Override
+        public VideoDecoder osVideoDecoder(io.github.bulixengine.platform.media.NativeCall nativeCall, io.github.bulixengine.host.HttpFetcher http,
+                                           java.util.function.LongSupplier maxBytes) {
+            return VideoDecoderBridge.os(nativeCall, http, io.github.bulixengine.core.kernel.Clock.SYSTEM, maxBytes);
+        }
+
+        @Override
+        public void preloadSystemFonts() {
+            io.github.bulixengine.core.text.font.SystemFonts.warmUpAsync();
+        }
     }
 
     private final BulixEngine owner;

@@ -3,7 +3,7 @@ package io.github.bulixengine.core.media.os;
 import io.github.bulixengine.platform.media.NativeCall;
 
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.media.UnsupportedVideoException;
+import io.github.bulixengine.platform.media.UnsupportedVideoException;
 import io.github.bulixengine.core.media.VideoFeed;
 import io.github.bulixengine.core.media.VideoSource;
 import io.github.bulixengine.core.media.demux.ByteSource;

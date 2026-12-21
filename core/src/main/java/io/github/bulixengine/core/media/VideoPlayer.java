@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.media;
 
+import io.github.bulixengine.platform.media.UnsupportedVideoException;
 import io.github.bulixengine.core.net.MediaUrls;
 import io.github.bulixengine.core.raster.Pixmap;
 

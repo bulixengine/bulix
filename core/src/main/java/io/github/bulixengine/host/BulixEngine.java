@@ -86,6 +86,14 @@ public final class BulixEngine implements AutoCloseable {
         return platform().newDOMParser(List.copyOf(extensions));
     }
 
+    /**
+     * OS の書体の一覧の走査（数十〜百数十ミリ秒）を裏のスレッドで始める（M6f-7G-4）。最初の文書の文字を測るフレームが走査で止まらないよう、
+     * ホストの起動の途中で呼ぶ。一覧はプロセスで 1 つで、何度呼んでも走査は 1 回だけ。呼ばなくても、初めて文字を測るときに同じ走査が走る。
+     */
+    public static void preloadSystemFonts() {
+        platform().preloadSystemFonts();
+    }
+
     /** このエンジンの全てのビューが分け合う画素の資源の予算（{@link Builder#resourceBudget}。既定は上限なし）。 */
     public ResourceBudget budget() {
         return impl.budget();

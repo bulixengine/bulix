@@ -93,10 +93,6 @@ core/layout/model/LayoutMetrics.java#isBold | PROBE | テストが観測する�
 core/media/VideoPlayer.java#isInitialized | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/media/os/DemuxFeed.java#awaitIdle | PROBE | テストが復号のスレッドの一回りの終わりを待つ（手で進める時計で同期を決定的に見る。M6i ③）
 core/net/MediaUrls.java#urlHash | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/net/SafeHttpClient.java#downloadFromTrustedHosts | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/net/SafeHttpClient.java#fetchBytesFromTrustedHosts | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/net/SafeHttpClient.java#isUrlAllowed | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/net/SafeHttpClient.java#matchesDomainRule | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/paint/RenderFrame.java#withOffsets | SETUP | 走査器の試験が平行移動を替えたフレームを作る
 core/paint/RenderFrame.java#withOverlays | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/paint/SceneTraversal.java#stickyCount | PROBE | テストが観測する診断・数・中身
@@ -173,8 +169,6 @@ core/scene3d/Scene3DUploadPlan.java#batchCount | PROBE | テストが観測す�
 core/text/font/FontFaceRules.java#isWebSansSerifFamily | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/text/font/FontFaceRules.java#prefersHostFont | HOST | MOD が呼ぶ口（M6a-3 で Minecraft の書体の名前の表を MOD へ移し、判定をホストから受け取る形にした）
 core/text/font/LoadedFace.java#openHandleCount | PROBE | テストが観測する診断・数・中身
-core/text/font/LoadedFace.java#releaseIdle | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-core/text/font/SystemFonts.java#warmUpAsync | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/text/font/SystemFonts.java#withLocale | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/text/font/sfnt/BrotliDictionary.java#serializedTransforms | PROBE | 変形の表を RFC 7932 付録 B の直列化と照らす（表の写し間違いの番人。M8-6 ③）
 core/text/model/TextSelection.java#selectAll | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）

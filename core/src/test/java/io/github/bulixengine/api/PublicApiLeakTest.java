@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.ClassRefs;
 import io.github.bulixengine.core.EngineNameRatchetTest;
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.media.UnsupportedVideoException;
+import io.github.bulixengine.core.media.demux.MediaFormatException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -111,7 +111,7 @@ class PublicApiLeakTest {
     }
 
     public static class LeakThrows {
-        public void open() throws UnsupportedVideoException {}
+        public void open() throws MediaFormatException {}
     }
 
     public static class LeakArray {

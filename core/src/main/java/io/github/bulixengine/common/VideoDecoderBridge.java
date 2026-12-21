@@ -7,7 +7,9 @@ import io.github.bulixengine.core.media.VideoSource;
 
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.media.os.OsVideoSource;
-import io.github.bulixengine.core.net.HttpPolicy;
+import io.github.bulixengine.host.HttpFetcher;
+import io.github.bulixengine.host.NetworkPolicy;
+import io.github.bulixengine.host.OfficialDecoders;
 import io.github.bulixengine.core.net.SafeHttpClient;
 import io.github.bulixengine.platform.media.NativeCall;
 
@@ -36,19 +38,20 @@ public final class VideoDecoderBridge {
      */
     public static VideoDecoder installed() {
         for (VideoDecoder d : ServiceLoader.load(VideoDecoder.class, VideoDecoder.class.getClassLoader())) return d;
-        for (NativeCall n : ServiceLoader.load(NativeCall.class, NativeCall.class.getClassLoader())) return os(n, new SafeHttpClient(HttpPolicy.publicOnly()), Clock.SYSTEM, DEFAULT_MAX_BYTES);
+        for (NativeCall n : ServiceLoader.load(NativeCall.class, NativeCall.class.getClassLoader())) return os(n, new SafeHttpClient(NetworkPolicy.publicOnly()), Clock.SYSTEM, () -> DEFAULT_MAX_BYTES);
         return VideoDecoder.UNSUPPORTED;
     }
 
     /** OS のデコーダの既定の取り込みの上限（1 本の動画を取り込むバイト。M6i ④）。 */
-    public static final long DEFAULT_MAX_BYTES = 512L << 20;
+    public static final long DEFAULT_MAX_BYTES = OfficialDecoders.DEFAULT_MAX_VIDEO_BYTES;
 
     /**
      * OS の関数を呼ぶ口 {@code nativeCall}（装置の契約。デスクトップのモジュールが FFM で、MOD が JNA で出す）の上に、OS のデコーダで
-     * 動画を復号する口を組む（M6f-7A: 前はデスクトップのモジュールが内部の型で組んでいた）。取り込みは {@code http}、時刻は {@code clock}。
+     * 動画を復号する口を組む（M6f-7A: 前はデスクトップのモジュールが内部の型で組んでいた）。取り込みは {@code http}、時刻は {@code clock}、
+     * 1 本で読む位置の上限は {@code maxBytes}（開くたびに読む）。公開の口は {@link OfficialDecoders#osVideo}（M6f-7G-4）。
      */
-    public static VideoDecoder os(NativeCall nativeCall, SafeHttpClient http, Clock clock, long maxBytes) {
-        return publish(new OsVideoSource(nativeCall, http::streamRange, clock, () -> maxBytes));
+    public static VideoDecoder os(NativeCall nativeCall, HttpFetcher http, Clock clock, java.util.function.LongSupplier maxBytes) {
+        return publish(new OsVideoSource(nativeCall, http::streamRange, clock, maxBytes));
     }
 
     /**
