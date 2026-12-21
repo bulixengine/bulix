@@ -9,7 +9,6 @@ import io.github.bulixengine.core.paint.model.PaintOffsets;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,7 +28,9 @@ import org.junit.jupiter.api.Test;
  */
 class GoldenFrameTest {
     private static final long T0 = 10_000L;
-    private static final String RESOURCE = "/golden/frames.txt";
+    /** ゴールデンの置き場（:core の試験の資源。M6f-7H-4 でこの試験を :core-gl へ移したので、クラスパスでなくリポジトリ直下から読む）。 */
+    private static final Path GOLDEN_DIR = Path.of("core/src/test/resources/golden");
+    private static final Path RESOURCE = GOLDEN_DIR.resolve("frames.txt");
 
     private static long itemsHash(List<TestItem> items, PaintOffsets offsets) {
         PaintOffsets off = offsets != null ? offsets : PaintOffsets.EMPTY;
@@ -128,15 +129,13 @@ class GoldenFrameTest {
         return os.contains("win") ? "windows" : os.contains("mac") ? "mac" : "linux";
     }
 
-    private static Map<String, String> read(String resource) throws IOException {
+    private static Map<String, String> read(Path file) throws IOException {
+        if (!Files.isRegularFile(file)) return null;
         Map<String, String> m = new LinkedHashMap<>();
-        try (InputStream in = GoldenFrameTest.class.getResourceAsStream(resource)) {
-            if (in == null) return null;
-            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
-                if (line.isBlank() || line.startsWith("#")) continue;
-                int sp = line.indexOf('\t');
-                m.put(line.substring(0, sp), line.substring(sp + 1).trim());
-            }
+        for (String line : Files.readString(file, StandardCharsets.UTF_8).split("\n")) {
+            if (line.isBlank() || line.startsWith("#")) continue;
+            int sp = line.indexOf('\t');
+            m.put(line.substring(0, sp), line.substring(sp + 1).trim());
         }
         return m;
     }
@@ -171,10 +170,10 @@ class GoldenFrameTest {
             pixels.put(e.getKey(), f[0]);
             items.put(e.getKey(), f[1] + " " + f[2]);
         }
-        String pixelsResource = "/golden/frames-pixels-" + osKey() + ".txt";
+        Path pixelsResource = GOLDEN_DIR.resolve("frames-pixels-" + osKey() + ".txt");
         if (Boolean.getBoolean("golden.update")) {
-            write(Path.of("core/src/test/resources/golden/frames.txt"), items);
-            write(Path.of("core/src/test/resources/golden/frames-pixels-" + osKey() + ".txt"), pixels,
+            write(RESOURCE, items);
+            write(pixelsResource, pixels,
                     io.github.bulixengine.core.paint.FontEnvironment.HEADER + io.github.bulixengine.core.paint.FontEnvironment.fingerprint());
             return;
         }
@@ -185,10 +184,7 @@ class GoldenFrameTest {
         for (String k : goldenItems.keySet()) if (!items.containsKey(k)) bad.add(k + " が実行されなかった");
         // 画素は OS ごとの記録（無い OS では表示リストだけ比べる。記録は -Dgolden.update=true をその OS で走らせる）
         Map<String, String> goldenPixels = read(pixelsResource);
-        String pixelsText;
-        try (InputStream in = GoldenFrameTest.class.getResourceAsStream(pixelsResource)) {
-            pixelsText = in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        }
+        String pixelsText = Files.isRegularFile(pixelsResource) ? Files.readString(pixelsResource, StandardCharsets.UTF_8) : null;
         // 書体の環境が記録と違う（CI の ubuntu-latest など）なら画素は比べない（表示リストは比べる）
         if (goldenPixels != null && io.github.bulixengine.core.paint.FontEnvironment.pixelsComparable(pixelsText, "GoldenFrameTest")) {
             for (var e : pixels.entrySet()) if (!e.getValue().equals(goldenPixels.get(e.getKey()))) bad.add("pixels " + e.getKey() + " now=" + e.getValue() + " golden=" + goldenPixels.get(e.getKey()));

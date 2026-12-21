@@ -41,9 +41,41 @@ class PackageCycleRatchetTest {
         return PackageGraph.packageRefs(src);
     }
 
-    /** パッケージの依存グラフ（パッケージ → 参照先のパッケージ。本体にあるパッケージだけ）。 */
+    /**
+     * 起動用の橋のパッケージ（M6f-7H-4。モジュールが export しない）。公開の面の型（{@code host}・{@code inspect}）が本体でこれを呼び、橋は
+     * 公開の面の型で口を書くので、パッケージの循環が必ずできる（橋を公開の面に置けば export され、型を書かなければ型の検査を失う）。
+     * そこで橋から出る辺だけを数えない。代わりに {@link #theBridgePackageHoldsOnlyTheBridgeAndNamesOnlyPublicFaces} が、橋の中身を
+     * 決めた 2 つの口に、橋の参照先を公開の面に限る（橋に実装を足して循環を隠せない）。
+     */
+    static final String BRIDGE = "internal";
+
+    /** 橋に置いてよいソース（起動用の口 2 つと、口が受け渡すエンジンの実体・作り方の値）。 */
+    static final Set<String> BRIDGE_FILES = Set.of("EnginePlatform.java", "EngineInstance.java", "EngineSpec.java", "ViewSpec.java",
+            "InspectableView.java");
+
+    /** 橋が名指してよい公開の面。 */
+    static final Set<String> BRIDGE_SEES = Set.of("host", "inspect", "web", "extension", "platform", "platform.media");
+
+    /** パッケージの依存グラフ（パッケージ → 参照先のパッケージ。本体にあるパッケージだけ。橋から出る辺を除く）。 */
     static Map<String, Set<String>> graph() throws IOException {
-        return PackageGraph.graph(root());
+        Map<String, Set<String>> g = PackageGraph.graph(root());
+        g.computeIfPresent(BRIDGE, (k, v) -> new TreeSet<>());
+        return g;
+    }
+
+    @Test
+    void theBridgePackageHoldsOnlyTheBridgeAndNamesOnlyPublicFaces() throws IOException {
+        Path dir = root().resolve(BRIDGE);
+        Set<String> files = new TreeSet<>();
+        Set<String> refs = new TreeSet<>();
+        for (Path f : RatchetSupport.javaFiles(dir)) {
+            files.add(f.getFileName().toString());
+            refs.addAll(packageRefs(Files.readString(f)).getValue());
+        }
+        assertEquals(new TreeSet<>(BRIDGE_FILES), files, "橋のパッケージ " + BRIDGE + " には起動用の口だけを置く（実装は common・core へ）");
+        assertTrue(BRIDGE_SEES.containsAll(refs), "橋は公開の面だけを名指す（実装のパッケージを見ない）: " + refs);
+        Map<String, Set<String>> full = PackageGraph.graph(root());
+        assertTrue(cycles(full).stream().allMatch(c -> c.contains(BRIDGE)), "橋の辺を除かなければ循環は橋を通るものだけ: " + cycles(full));
     }
 
     static List<TreeSet<String>> cycles(Map<String, Set<String>> g) {

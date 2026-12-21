@@ -59,7 +59,8 @@ class CrossFrameStateRatchetTest {
      * 試験（{@code :core-vulkan} の {@code VkCrossFrameStateTest}）が同じ規則で見る（M6c ⑤）。
      */
     static final List<String> JAVA25_TYPE_PREFIXES = List.of("vulkan/");
-    private static final List<String> TEST_ROOTS = List.of("core/src/test/java");
+    /** 比べるテストの置き場（GL の描画器の試験は :core-gl。M6f-7H-4）。 */
+    private static final List<String> TEST_ROOTS = List.of("core/src/test/java", "core-gl/src/test/java");
 
     /** 比べるテストの無い持ち越しの数（増やさない。減ったら下げる）。 */
     static final int MAX_UNGUARDED = 0;

@@ -101,19 +101,13 @@ class PublicApiMigrationTest {
             + "(?:(?:class|interface|record|enum)\\s+(\\w+)|[\\w<>\\[\\],.?\\s]+?\\s(\\w+)\\s*\\()");
 
     /**
-     * {@code @ApiStatus.Internal} を付けた公開の宣言（公開の型に漏れた内部の口）は、外側の型の行に頼らず自分の行を持つ: 移す先か
-     * 削除を 1 つずつ明示する（公開のまま残る内部の口を「外側と同じ面」で黙って移さない）。
+     * 公開のパッケージに {@code @ApiStatus.Internal} を付けた宣言（公開の型に漏れた内部の口）を置かない（M6f-7H-4）。起動用の橋は
+     * モジュールが export しないパッケージ {@code internal} に置き、公開の型の本体からだけ参照する（{@link PublicApiLeakTest}）。
+     * 拾う式そのものは {@link #internalMarkFindsTypesAndMembersPastAnnotations} が見張る。
      */
     @Test
-    void internalMarkedDeclarationsHaveTheirOwnRow() throws IOException {
-        Map<String, Row> rows = rows();
-        List<String> keys = internalMarked();
-        // M6f-3A で api.dom・api.event の内部の口（LayoutObserver・MutationObserver.Factory・StyleRule ほか）を消し、残りは 2 つ。
-        // 拾う式そのものは internalMarkFindsTypesAndMembersPastAnnotations が見張る。
-        assertTrue(keys.size() >= 2, "印の付いた宣言を拾えていない: " + keys);
-        List<String> bad = new ArrayList<>();
-        for (String k : keys) if (!rows.containsKey(k)) bad.add("@ApiStatus.Internal の宣言に自分の行が無い: " + k);
-        assertEquals(List.of(), bad, "公開の型に漏れた内部の口（" + TABLE + "）");
+    void publicFacesDeclareNothingInternal() throws IOException {
+        assertEquals(List.of(), internalMarked(), "公開のパッケージの @ApiStatus.Internal（出さないパッケージ io.github.bulixengine.internal へ移す）");
     }
 
     /** 公開のパッケージのソース（手書きと生成物）で {@code @ApiStatus.Internal} を付けた宣言の台帳の鍵。 */

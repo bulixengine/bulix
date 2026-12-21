@@ -1,5 +1,8 @@
 package io.github.bulixengine.host;
 
+import io.github.bulixengine.internal.EngineInstance;
+import io.github.bulixengine.internal.EnginePlatform;
+import io.github.bulixengine.internal.EngineSpec;
 import io.github.bulixengine.platform.media.VideoDecoder;
 import java.util.List;
 import java.util.Objects;
@@ -43,11 +46,11 @@ public final class BulixEngine implements AutoCloseable {
         GPU
     }
 
-    private final EnginePlatform.Engine impl;
+    private final EngineInstance impl;
     /** 既定の拡張のファクトリ（ビューごとに作る。M6f-5）。 */
     private final List<java.util.function.Supplier<? extends io.github.bulixengine.extension.Extension>> defaultExtensions;
 
-    private BulixEngine(EnginePlatform.EngineSpec spec,
+    private BulixEngine(EngineSpec spec,
                         List<java.util.function.Supplier<? extends io.github.bulixengine.extension.Extension>> defaultExtensions) {
         this.defaultExtensions = defaultExtensions;
         this.impl = platform().createEngine(spec, this);
@@ -136,7 +139,7 @@ public final class BulixEngine implements AutoCloseable {
     }
 
     /** 実体（{@link View.Builder#build} が使う）。 */
-    EnginePlatform.Engine impl() {
+    EngineInstance impl() {
         return impl;
     }
 
@@ -198,7 +201,7 @@ public final class BulixEngine implements AutoCloseable {
         }
 
         public BulixEngine build() {
-            return new BulixEngine(new EnginePlatform.EngineSpec(workerThreads, cpuBytes, gpuBytes, videoDecoder), List.copyOf(extensions));
+            return new BulixEngine(new EngineSpec(workerThreads, cpuBytes, gpuBytes, videoDecoder), List.copyOf(extensions));
         }
     }
 }

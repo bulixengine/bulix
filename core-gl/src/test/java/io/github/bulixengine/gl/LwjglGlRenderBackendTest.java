@@ -884,10 +884,10 @@ class LwjglGlRenderBackendTest {
     @Test
     void borderImageNineSliceMatchesCpu() throws Exception {
         requireGl();
-        String url = io.github.bulixengine.core.paint.BorderImageTest.nineColorPngDataUrl();
+        String url = io.github.bulixengine.core.paint.BorderImageSamples.nineColorPngDataUrl();
         for (float dpr : new float[]{1f, 2f}) {
             for (String slice : new String[]{"4 fill / 1 / 0 stretch", "4 / 1"}) {
-                String body = io.github.bulixengine.core.paint.BorderImageTest.html(url, slice);
+                String body = io.github.bulixengine.core.paint.BorderImageSamples.html(url, slice);
                 try (GpuRenderBackend g = gpu(body, 60, 60, dpr)) {
                     Diff d = diff(g.pixmap(), cpu(body, 60, 60, dpr).pixmap());
                     assertTrue(d.max() <= 4, "dpr " + dpr + " " + slice + " diff " + d);

@@ -1,5 +1,6 @@
 // :core-gl / :core-vulkan / :core-lwjgl の公開設定（A10）。:core と同じ POM・リポジトリ（build/repo/ と MAVEN_REPO_URL）。
-// 適用側は `ext.publishDescription` を先に決める。artifactId は base.archivesName（bulix-gl など）。JPMS の名前は `ext.jpmsName`。
+// 適用側は `ext.publishDescription` を先に決める。artifactId は base.archivesName（bulix-gl など）。JPMS の名前は `ext.jpmsName` で、
+// 各モジュールの src/main/java/module-info.java の名前と同じ（M6f-7H-4。JpmsDescriptorTest が JAR の記述子と照合する）。
 apply plugin: 'maven-publish'
 
 java {
@@ -20,7 +21,9 @@ tasks.withType(Jar).configureEach {
     from(rootProject.files('LICENSE', 'NOTICE')) { into 'META-INF' }
 }
 
-tasks.named('jar') { manifest.attributes('Automatic-Module-Name': project.ext.jpmsName) }
+// 明示のモジュールの公開先を限った exports（例 bulix-gl → bulix-lwjgl・bulix-desktop）は、相手のモジュールがコンパイル時に無いので
+// javac が「モジュールが見つかりません」と警告する。意図した形なので、その警告だけを止める
+tasks.named('compileJava', JavaCompile) { options.compilerArgs << '-Xlint:-module' }
 
 publishing {
     publications {

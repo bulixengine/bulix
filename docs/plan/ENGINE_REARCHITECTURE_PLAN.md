@@ -10,7 +10,7 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**公開 API は [M6f-7H-4](PUBLIC_API_DESIGN.md#m6f-7h-4) に進む。** [7H-1](PUBLIC_API_DESIGN.md#m6f-7h-1)〜[7H-2](PUBLIC_API_DESIGN.md#m6f-7h-2) で終了と動画の不具合を、[7H-3](PUBLIC_API_DESIGN.md#m6f-7h-3) で実装者の分類・record の宣言順・値の制約・`priority()` の向き・版と安定度の注釈を直した。次は 5 成果物を明示的な JPMS のモジュールにし、GL の試験を移す。配布形態での MOD 起動を先に試し、同じ候補で[全 8 段](#mod-progress)を通すまでリポジトリの分割は保留する。
+**公開 API は [M6f-7H-5](PUBLIC_API_DESIGN.md#m6f-7h-5) に進む。** [7H-1](PUBLIC_API_DESIGN.md#m6f-7h-1)〜[7H-3](PUBLIC_API_DESIGN.md#m6f-7h-3) で終了・動画・公開契約を直し、[7H-4](PUBLIC_API_DESIGN.md#m6f-7h-4) で 5 成果物を明示的な JPMS のモジュールにした（export は公開の 12 パッケージだけ。起動・診断の橋は export しない `internal` へ。GL の試験 259 件は `:core-gl` へ）。次は MOD をエンジンのソースと出力から切り離し、jarJar で組んだ MOD を NeoForge で起動する。同じ候補で[全 8 段](#mod-progress)を通すまでリポジトリの分割は保留する。
 
 **WPT の本流は [M8-16](#m8-16) を継続する。** 文字の途中の float、空白、マーカー、行の高さなどが残る。公開 API の作業と並行してよい。
 
@@ -22,7 +22,7 @@
 | WPT | 段 1 は **12,316 / 21,018**、段 2 は **1,075 / 3,414**。構文・算出値は 6,537 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
 | 性能 | §1.6 で実測した P0 は解消。hover、行の前処理、GL の走査などは [M9-5](#m9-5) で扱う。開発機の Chrome 比（[M6g-1](#m6g-1)。71 場面）は 1.15 倍以下 34・超える 32 で、超える場面は [M9-5](#m9-5)。低性能 PC（§4.6）は 1.15 倍以下 59・超える 6 で、60 Hz を割るのは table-2000 の文字・子の挿入（[M8-22](#m8-22) で表の帯を使い回した。実機の取り直しは未実施） |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`、JPMS の名前 `io.github.bulixengine.{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4 で済んだ（2026-12-19。MOD は名前とパッケージ `com.nishiyu.enderframelib` のまま）。別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
-| 公開 API | 公式 4 モジュールの本番、MOD の本番・テスト・開発用コードの内部参照は 0。7H-1（終了と解放）・7H-2（動画の要素ごとの再生）・7H-3（署名・値・実装者の契約。実装する口 42・エンジン専用 100）は完了、次は 7H-4。候補検証は未着手。[進捗](#mod-progress) → [分割](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8) |
+| 公開 API | 公式 4 モジュールの本番、MOD の本番・テスト・開発用コードの内部参照は 0。7H-1（終了と解放）・7H-2（動画の要素ごとの再生）・7H-3（署名・値・実装者の契約。実装する口 42・エンジン専用 100）・7H-4（明示の JPMS。公開の面の内部宣言 0）は完了、次は 7H-5。候補検証は未着手。[進捗](#mod-progress) → [分割](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8) |
 | 配布時の依存 | Java 25 の Windows・Wayland 単体は LWJGL・JNA・同梱ネイティブへの依存 0 を保つ。Java 21 の GLFW は `:core-lwjgl` に隔離する。MOD ではゲーム提供の LWJGL 等を二重に同梱しない |
 
 作業順と進捗は [§3.1](#roadmap)、検証値は [§4](#gates)。実装済みの段の資料は [§6](#references) から参照できる。
@@ -202,7 +202,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | --- | --- |
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21。`:mod` は Java 21・NeoForge 1.21.1。`:core-desktop` と `:core-vulkan` は Java 25。エンジンのパッケージは `io.github.bulixengine`（モジュールをまたぐ分割パッケージ 0）、MOD は `com.nishiyu.enderframelib`。起動引数は `bulix.*`（エンジンの本体は読まない） |
 | MOD との境界 | Minecraft 固有の定義・資源・設定は MOD に置く。Java の内部参照は本番・テスト・開発用とも 0。現状の `mod/build.gradle` はエンジンのソースセット・出力・サービス定義を直接使う。[7H-5](PUBLIC_API_DESIGN.md#m6f-7h-5) で版指定だけの組み立てを検証する |
-| 公開 API の境界 | [7 つの公開面](PUBLIC_API_DESIGN.md#m6f-1) を依存方向と安定度で区別する。`core.*`・`common.*` は内部実装。起動用の `EnginePlatform` と診断用の `InspectableView` は [7H-4](PUBLIC_API_DESIGN.md#m6f-7h-4) で非公開パッケージへ移す。公開署名に内部型を含めず、実装からの接続は必要な型に限定する |
+| 公開 API の境界 | [7 つの公開面](PUBLIC_API_DESIGN.md#m6f-1) を依存方向と安定度で区別する。`core.*`・`common.*` は内部実装。5 成果物は明示の JPMS のモジュールで、core は公開の 12 パッケージだけを export し、`gl`・`vulkan` の実装は装置のモジュールへ限定して export する。起動用の `EnginePlatform` と診断用の `InspectableView` は export しない橋 `internal` に置き、公開の型からは呼び元と型の組で許した参照だけを使う（[7H-4](PUBLIC_API_DESIGN.md#m6f-7h-4)） |
 | 寿命と再生 | ビューの終了は `ViewLifecycle` が要求（閉じた印・`onClosed`・文書を外す仕事を入れる）→ 待ち（`LogicLoop#await`。動いている論理の仕事と `onDocumentDetached` の後。上限なし、割り込みで未完了を投げて呼び直しで続ける）→ 解放（描画の側の錠 `renderLock` の中で出力・描画器・画像と音を閉じ、各段を `CloseFailures` で個別に試す）の順。エンジンは子が全て一覧から抜けてから共有装置を解放し、子の論理の側からの終了は状態を変えずに断る（[7H-1](PUBLIC_API_DESIGN.md#m6f-7h-1)）。動画は要素が今の `src` ごとに持つ再生の状態 `MediaPlayback`（`HtmlElement#mediaPlayback`）の参照を、箱の写し `DomValues#media`・描画の命令 `VideoContent#playback`・シーン `SceneVideo#key` を通して `ImageProvider` の再生・音の出口・保持の鍵にする。同じ URL の要素・文書・ビューは再生を分け合わず、確定したシーンに無くなった鍵の再生を閉じる（[7H-2](PUBLIC_API_DESIGN.md#m6f-7h-2)） |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`（確定の順の番号と文書の世代を持つ。確定していないものは 0）。ホストは `RenderFrame.at` で描いた値を `EngineView#noteDrawn` で通知し、カーソルと当たり判定がその時刻の変形を読む。公開の `View` は `frame` も `stepLogic`＋`render` も同じ経路（`EngineSurface#step`・`present` → `StandaloneHost#drawFrame`）で、確定したフレームと描き終えたフレームを `FrameSnapshot`（`common.ViewFrameSnapshot`。シーンと変形の木だけを読む。要素はハンドル `common.NodeHandle` の番号と節の実体で `SceneQuery#pathTo` が引く）として出す |
 | 補間 | 持ち手はビューに 1 つ: 書き手 `StyleAnimator`（`core.css`）がスタイルの解決の段で始動を決め（始動判定は `TransitionStarts`）、再スタイルで動かすプロパティの項（要素・疑似要素ごとの遷移とキーフレーム。端は型付きの `MotionValue`）と描画の側のチャネル（不透明度・変形・文字色・背景色）の曲線 `MotionCurve`（`ChannelCurves` が作る）を同じ時刻で 1 つの不変の表 `MotionTable` に載せ、フレームの確定で公開する（`InteractionState#motionTable`。どのスレッドからも読める）。フレームの外の組み立てが始めた補間は次のフレームの時刻に始める（保留の開始）。描画・重ねの文脈は公開した表を時刻で引き（`ViewMotion` → `MotionFrame`・`StackingMotion`）、文書から外れた節の項と曲線は捨てる（M9-4） |
@@ -284,8 +284,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | [7H-1 終了と解放](PUBLIC_API_DESIGN.md#m6f-7h-1) | 親子の終了、文書通知、音声・出力の解放、窓の初期化失敗を両実行方式で検証する | 完了（2026-12-21。追加 9 件は修正前に失敗） |
 | [7H-2 動画](PUBLIC_API_DESIGN.md#m6f-7h-2) | 同じ URL の要素が独立して動き、文書交換で旧再生が終了する | 完了（2026-12-21。追加 7 件のうち 5 件は修正前に失敗） |
 | [7H-3 公開契約](PUBLIC_API_DESIGN.md#m6f-7h-3) | 実装者、record の宣言順、値の制約、優先度、安定度を署名と照合する | 完了（2026-12-21。修正前に 4 件が失敗。`HostTextRun`・`HostDrawSlot` は組み立てと読み取りだけの値クラスにした） |
-| [7H-4 JPMS](PUBLIC_API_DESIGN.md#m6f-7h-4) | 5 成果物を明示モジュール化し、内部用 2 型・サービス登録・GL 試験の移設を検査する | 未着手・次に実施 |
-| [7H-5 MOD 単独](PUBLIC_API_DESIGN.md#m6f-7h-5) | エンジンのソースと出力を参照せず、jarJar で組んだ MOD を NeoForge で起動・描画する | 未着手 |
+| [7H-4 JPMS](PUBLIC_API_DESIGN.md#m6f-7h-4) | 5 成果物を明示モジュール化し、内部用 2 型・サービス登録・GL 試験の移設を検査する | 完了（2026-12-21。記述子への変異 3 つで 5 件が失敗。GL 試験 259 件は移設の前後で一致） |
+| [7H-5 MOD 単独](PUBLIC_API_DESIGN.md#m6f-7h-5) | エンジンのソースと出力を参照せず、jarJar で組んだ MOD を NeoForge で起動・描画する | 未着手・次に実施 |
 | [7H-6 候補固定](PUBLIC_API_DESIGN.md#m6f-7h-6) | 5 成果物を固有版で固定し、Java 21・25 の両経路、7L・7W・3C と外部資源を検証する | 未発行・未実行 |
 | [7H-7 MOD 実機](PUBLIC_API_DESIGN.md#m6f-7h-7) | 候補で MOD を単独ビルドし、全件・開発用サンプル・GameTest・7C〜7G の操作を経路別に記録する | 未実行 |
 | [7H-8 分割判定](PUBLIC_API_DESIGN.md#m6f-7h-8) | Linux Full、WPT、性能・メモリを含む共通判定と全記録を照合する | 保留 |
@@ -813,7 +813,8 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | **配布** | Bulix 単独の fastutil 依存 | [7L](archive/13_public_api_through_7g4.md#m6f-7l) の検証で 0。依存込み 5.26 MiB（5,512,313 B） | 7H-6 で候補を再検査・再計測。Minecraft 側の依存は別集計 |
 | **公開 API** | 対話型の窓 | [7W](archive/13_public_api_through_7g4.md#m6f-7w) で模擬窓と Win32 の実窓を検証 | 7H-1 で初期化失敗、7H-6 で候補の GLFW・Win32 を再確認 |
 | **境界** | MOD の内部参照 | 本番・テスト・開発用コードが各 0。`HostedViews` 廃止。[旧台帳の推移](archive/14_roadmap_through_7g4.md#part-6) | ソースとクラスファイルで各 0 を維持し、未配布の試験補助を使わない |
-| **境界** | 公開署名・依存方向・Web IDL | 公式 4 モジュールの本番内部参照 0。起動・診断の内部用 2 型が公開パッケージに残る | 7H-4 で 2 型を移し、台帳の内部用の行、署名への内部型混入、許可外の参照、IDL の未登録・未検査・理由のない差を各 0 にする |
+| **境界** | 公開署名・依存方向・Web IDL | 公式 4 モジュールの本番内部参照 0。公開の面の内部宣言 **0**（7H-4 で 2 型を橋 `internal` へ。台帳の内部用の行 0）。橋への参照は 7 ファイル・型の組だけ | 署名への内部型混入、許可外の参照、IDL の未登録・未検査・理由のない差を各 0 に保つ |
+| **境界** | JPMS | 5 成果物が明示のモジュール。一般の export は core の公開 12 パッケージだけ、`uses` 10・`provides` 11（実装 12）が登録と一致、分割パッケージ 0、外のモジュールからの内部の名指しはコンパイル失敗（`JpmsDescriptorTest`） | 7H-6 で候補 JAR と外部利用例のモジュールパスで再確認する |
 | **依存** | `:core`系 `org.lwjgl` / `com.sun.jna` / 同梱ネイティブ | `:core-lwjgl` 4 のみ / `0` / `0`（MOD も `0`） | 現状維持（GA 条件達成済み） |
 
 <a id="measurements"></a>

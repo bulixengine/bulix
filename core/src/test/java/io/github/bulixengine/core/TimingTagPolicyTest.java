@@ -24,7 +24,8 @@ import org.junit.jupiter.api.Test;
  */
 class TimingTagPolicyTest {
 
-    private static final Path TESTS = Path.of("core/src/test/java");
+    /** 試験のソースの根（GL の描画器の試験は :core-gl。M6f-7H-4）。 */
+    private static final List<Path> TEST_ROOTS = List.of(Path.of("core/src/test/java"), Path.of("core-gl/src/test/java"));
     private static final Path WORKFLOWS = Path.of(".github/workflows");
     private static final String EXCLUDE = "-Ptest.excludeTags=timing";
 
@@ -67,13 +68,15 @@ class TimingTagPolicyTest {
     void wallClockAssertionsAreTaggedTiming() throws IOException {
         List<String> bad = new ArrayList<>();
         int found = 0;
-        try (Stream<Path> files = Files.walk(TESTS)) {
-            // このファイル自身は検出の式を試す見本の文字列を持つので除く
-            for (Path p : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".java") && !f.endsWith("TimingTagPolicyTest.java"))::iterator) {
-                String src = Files.readString(p, StandardCharsets.UTF_8);
-                Matcher m = TIME_ASSERT.matcher(src);
-                while (m.find()) found++;
-                bad.addAll(untaggedTimeAsserts(TESTS.relativize(p).toString(), src));
+        for (Path root : TEST_ROOTS) {
+            try (Stream<Path> files = Files.walk(root)) {
+                // このファイル自身は検出の式を試す見本の文字列を持つので除く
+                for (Path p : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".java") && !f.endsWith("TimingTagPolicyTest.java"))::iterator) {
+                    String src = Files.readString(p, StandardCharsets.UTF_8);
+                    Matcher m = TIME_ASSERT.matcher(src);
+                    while (m.find()) found++;
+                    bad.addAll(untaggedTimeAsserts(p.toString().replace('\\', '/'), src));
+                }
             }
         }
         assertTrue(found >= 6, "経過時間の assert を見つけられていない（検出の式が壊れた？）: " + found);

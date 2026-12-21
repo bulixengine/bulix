@@ -1,5 +1,9 @@
 package io.github.bulixengine.host;
 
+import io.github.bulixengine.internal.EngineInstance;
+import io.github.bulixengine.internal.EnginePlatform;
+import io.github.bulixengine.internal.EngineSpec;
+import io.github.bulixengine.internal.ViewSpec;
 import java.util.function.Consumer;
 
 /**
@@ -10,7 +14,7 @@ public final class WindowOpening {
     /** エンジンとビューの仕様と初期化を受けて窓を開き、閉じるまで戻らない。 */
     @FunctionalInterface
     public interface Opener {
-        void open(EnginePlatform.Engine engine, EnginePlatform.ViewSpec spec, Consumer<? super View> setup);
+        void open(EngineInstance engine, ViewSpec spec, Consumer<? super View> setup);
     }
 
     private WindowOpening() {
@@ -20,12 +24,12 @@ public final class WindowOpening {
         EnginePlatform real = BulixEngine.platform();
         builder.openWindow(setup, new EnginePlatform() {
             @Override
-            public Engine createEngine(EngineSpec spec, BulixEngine owner) {
+            public EngineInstance createEngine(EngineSpec spec, BulixEngine owner) {
                 return real.createEngine(spec, owner);
             }
 
             @Override
-            public void openWindow(Engine engine, ViewSpec spec, Consumer<? super View> s) {
+            public void openWindow(EngineInstance engine, ViewSpec spec, Consumer<? super View> s) {
                 opener.open(engine, spec, s);
             }
 

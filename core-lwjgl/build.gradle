@@ -24,6 +24,21 @@ repositories {
 }
 
 def lwjglVersion = '3.3.3'
+def lwjglNatives = {
+    def os = System.getProperty('os.name').toLowerCase()
+    def arch = System.getProperty('os.arch').toLowerCase()
+    if (os.contains('win')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-windows-arm64' : 'natives-windows'
+    if (os.contains('mac')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-macos-arm64' : 'natives-macos'
+    return arch.contains('aarch64') ? 'natives-linux-arm64' : 'natives-linux'
+}()
+
+// この機械の LWJGL のネイティブ。:core-gl の試験（GLFW の見えない窓で GL の描画器を動かす）が借りる。公開物には入らない。
+configurations {
+    nativesForTests {
+        canBeConsumed = true
+        canBeResolved = false
+    }
+}
 
 dependencies {
     api project(':core')
@@ -34,6 +49,7 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each { nativesForTests "org.lwjgl:${it}:${lwjglVersion}:${lwjglNatives}" }
 }
 
 tasks.withType(JavaCompile).configureEach {

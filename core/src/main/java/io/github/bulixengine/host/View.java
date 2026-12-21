@@ -1,9 +1,10 @@
 package io.github.bulixengine.host;
 
-
+import io.github.bulixengine.extension.ImageSource;
+import io.github.bulixengine.internal.EnginePlatform;
+import io.github.bulixengine.internal.ViewSpec;
 import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.HostGpu;
-import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.web.Window;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -490,7 +491,7 @@ public interface View extends AutoCloseable {
         public View build() {
             BulixEngine owner = engine != null ? engine : BulixEngine.builder().build();
             try {
-                return owner.impl().createView(new EnginePlatform.ViewSpec(html, width, height, dpr, clearColor, target, sink,
+                return owner.impl().createView(new ViewSpec(html, width, height, dpr, clearColor, target, sink,
                         java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages, gpuApi, hostGpu, i18n, resources,
                         manualTime, workerThread, engine == null, scripts, extensions(owner), java.util.List.copyOf(lifecycle)));
             } catch (RuntimeException | Error e) {
@@ -540,7 +541,7 @@ public interface View extends AutoCloseable {
             if (hostGpu != null) throw new IllegalStateException("openWindow は hostDevice と併用できない（描画先は窓が持つ）");
             BulixEngine owner = engine != null ? engine : BulixEngine.builder().build();
             try {
-                platform.openWindow(owner.impl(), new EnginePlatform.ViewSpec(html, width, height, dpr, clearColor,
+                platform.openWindow(owner.impl(), new ViewSpec(html, width, height, dpr, clearColor,
                         BulixEngine.Target.SOFTWARE, null, java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages,
                         GpuApi.AUTO, null, i18n, resources, false, true, engine == null, scripts, extensions(owner),
                         java.util.List.copyOf(lifecycle)), setup);

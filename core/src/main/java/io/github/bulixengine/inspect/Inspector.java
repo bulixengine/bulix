@@ -3,6 +3,7 @@ package io.github.bulixengine.inspect;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.ResourceUsage;
 import io.github.bulixengine.host.View;
+import io.github.bulixengine.internal.InspectableView;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;

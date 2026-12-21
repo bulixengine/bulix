@@ -1,7 +1,7 @@
 package io.github.bulixengine.api;
 
 import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.EnginePlatform;
+import io.github.bulixengine.internal.EnginePlatform;
 import io.github.bulixengine.host.PixelSink;
 import io.github.bulixengine.host.View;
 
@@ -153,7 +153,7 @@ class BulixEngineTest {
         for (EnginePlatform p : java.util.ServiceLoader.load(EnginePlatform.class)) {
             found = true;
         }
-        assertTrue(found, "META-INF/services/io.github.bulixengine.host.EnginePlatform が必要");
+        assertTrue(found, "META-INF/services/io.github.bulixengine.internal.EnginePlatform が必要");
     }
 
     @Test
@@ -167,7 +167,7 @@ class BulixEngineTest {
     @Test
     void publicSurfaceApiLeaksNoEngineInternals() {
         // api の公開シグネチャに core.* / common.* の型が現れない
-        for (Class<?> c : List.of(View.class, io.github.bulixengine.web.Window.class, PixelSink.class, EnginePlatform.class, BulixEngine.class, View.Builder.class)) {
+        for (Class<?> c : List.of(View.class, io.github.bulixengine.web.Window.class, PixelSink.class, BulixEngine.class, View.Builder.class)) {
             for (Method m : c.getMethods()) {
                 List<Class<?>> types = new ArrayList<>(List.of(m.getParameterTypes()));
                 types.add(m.getReturnType());

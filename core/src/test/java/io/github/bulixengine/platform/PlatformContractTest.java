@@ -3,12 +3,15 @@ package io.github.bulixengine.platform;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.common.Keys;
+import io.github.bulixengine.platform.gpu.CullMode;
 import io.github.bulixengine.platform.gpu.ForwardingGpuSurface;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuSurface;
 import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.platform.gpu.TextureFormat;
 import io.github.bulixengine.platform.gpu.VertexAttr;
 import io.github.bulixengine.platform.gpu.VertexLayout;
+import io.github.bulixengine.platform.gpu.ViewFormat;
 import io.github.bulixengine.platform.window.Clipboard;
 import io.github.bulixengine.platform.window.KeyCodes;
 import io.github.bulixengine.platform.window.PresentTarget;
@@ -131,5 +134,17 @@ class PlatformContractTest {
         assertEquals(new VertexAttr(0, "aPos", 3, 0), pos);
         assertEquals(48, VertexLayout.SCENE3D.strideBytes());
         assertEquals(0, VertexLayout.NONE.attrs().length);
+    }
+
+    /**
+     * 装置の記述の列挙は、装置の実装（:core-gl・:core-vulkan）と利用者の拡張が同じ値で話す契約。描画で確かめる契約の試験
+     * （GpuDeviceContract を回す GlDeviceContractTest・VkDeviceContractTest）は装置のモジュールにある（M6f-7H-4）ので、値はここで固める。
+     */
+    @Test
+    void deviceDescriptionEnumsKeepTheirValues() {
+        assertEquals(List.of(CullMode.NONE, CullMode.BACK), List.of(CullMode.values()));
+        assertEquals(List.of(4, 1, 8, 4), Arrays.stream(TextureFormat.values()).map(f -> f.bytesPerPixel).toList(), "RGBA8・R8・RGBA16F・DEPTH24 の画素の大きさ");
+        assertEquals(List.of(ViewFormat.FLOAT32, ViewFormat.INT32, ViewFormat.HALF16, ViewFormat.RGBA_FLOAT32, ViewFormat.RGBA_INT32),
+                List.of(ViewFormat.values()));
     }
 }

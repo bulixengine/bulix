@@ -1,5 +1,6 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.internal.ViewSpec;
 import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.HostGpu;
 import io.github.bulixengine.extension.ImageSource;
@@ -19,7 +20,6 @@ import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.font.SystemFonts;
 import io.github.bulixengine.core.text.font.WebFonts;
 import io.github.bulixengine.core.text.model.FontResolver;
-import io.github.bulixengine.host.EnginePlatform;
 import io.github.bulixengine.host.ViewFont;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -42,7 +42,7 @@ final class ViewSetup {
      * ビューの書体の目録。持ち込みが無く OS の書体を使うなら共有の目録の面のまま（{@code @font-face} の登録簿だけビューのものにする）。
      * 読めない書体は例外。
      */
-    static SystemFonts fonts(EnginePlatform.ViewSpec s, WebFonts registry) {
+    static SystemFonts fonts(ViewSpec s, WebFonts registry) {
         SystemFonts base = s.systemFonts() ? SystemFonts.system() : new SystemFonts(List.of(), java.util.Locale.getDefault());
         if (s.fonts().isEmpty()) return base.withWebFonts(registry);
         List<SystemFonts.Face> extra = new ArrayList<>();
@@ -77,7 +77,7 @@ final class ViewSetup {
      * 許すなら取得つき。動画だけを許すなら取得なし〈M6f-7G-3〉。動画の復号はエンジンの口、音はビューの出口）。既定はクラスパス・{@code data:}・基準のディレクトリの下のファイル・HTTP だけを読むので、
      * 登録の無いスキームの URL はどこにも届かない（{@code LocalFiles#hasForeignScheme}）。
      */
-    static ImageProvider images(EnginePlatform.ViewSpec s, VideoDecoder videoDecoder, ExtensionInstaller.Installed extensions) {
+    static ImageProvider images(ViewSpec s, VideoDecoder videoDecoder, ExtensionInstaller.Installed extensions) {
         java.nio.file.Path local = s.localImages();
         ImageProvider.Web web = s.webImages() ? (local == null ? ImageProvider.web() : ImageProvider.web(local))
                 : s.videos() ? ImageProvider.media(local) : null;
@@ -135,7 +135,7 @@ final class ViewSetup {
      * 読み手、エンジンの作業スレッドの池を足す。global は書き換えない。読み手はホストのものが無ければ {@code data:} の URL だけ（ファイルと
      * HTTP は読まない）。
      */
-    static HostServices services(EnginePlatform.ViewSpec s, HostServices base, WebFonts registry, LayoutWorkers workers) {
+    static HostServices services(ViewSpec s, HostServices base, WebFonts registry, LayoutWorkers workers) {
         var h = base.withWebFonts(registry).withWorkers(workers);
         if (h.fontFaceRules() == null) h = h.withFontFaceRules(css -> io.github.bulixengine.core.text.font.FontFaceRules.extractAndRegister(css, null));
         if (h.fontReader() == null) h = h.withFontReader(io.github.bulixengine.core.text.font.FontSources.dataUrls());
@@ -161,7 +161,7 @@ final class ViewSetup {
      * 描画先の作り方。GPU なら、ホストの装置があればその上に、無ければエンジンの装置（{@code devices}。ビューの間で分け合う。M6f-4C）
      * の上に作る。作った実装を {@code gpuProvider[0]} に覚え、作り直すときも同じ実装を使う。
      */
-    static BackendFactory backends(EnginePlatform.ViewSpec s, FontResolver fonts, ImageProvider images, GpuBackendProvider[] gpuProvider,
+    static BackendFactory backends(ViewSpec s, FontResolver fonts, ImageProvider images, GpuBackendProvider[] gpuProvider,
                                    EngineDevices devices) {
         int clear = s.clearColor();
         return switch (s.target()) {

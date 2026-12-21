@@ -9,6 +9,7 @@ import io.github.bulixengine.core.paint.ExcludedNodes;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.budget.ResourcePool;
+import io.github.bulixengine.internal.ViewSpec;
 import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.gpu.GpuBackendProvider;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
@@ -17,7 +18,6 @@ import io.github.bulixengine.core.text.font.WebFonts;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.EnginePlatform;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewLifecycleListener;
 import io.github.bulixengine.host.ViewState;
@@ -49,7 +49,7 @@ import org.jetbrains.annotations.ApiStatus;
  * はここで捨てる。閉じた後は寿命の通知・{@link #post} の仕事・フレームを動かさない。</p>
  */
 @ApiStatus.Internal
-public final class EngineSurface implements View, io.github.bulixengine.inspect.InspectableView {
+public final class EngineSurface implements View, io.github.bulixengine.internal.InspectableView {
 
     /** 文書の Window へ差し込むタイマーの口（論理の側だけ。ビューの時計で動く）。 */
     private final DomWindow.Host timerHost = new DomWindow.Host() {
@@ -130,7 +130,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     /** 別の細かさで描く追加の出力（{@link #openOutput}。M6f-7B）。 */
     private final ViewOutputs outputs = new ViewOutputs(this);
 
-    private EngineSurface(EngineRuntime engine, EnginePlatform.ViewSpec s, EngineContext context, WebFonts webFonts, StandaloneHost view,
+    private EngineSurface(EngineRuntime engine, ViewSpec s, EngineContext context, WebFonts webFonts, StandaloneHost view,
                           ViewSetup.BackendFactory factory, GpuBackendProvider[] gpuProvider, RenderBackend backend, ImageProvider images,
                           Clock.Manual frameClock, ExtensionInstaller.Installed extensions, FontResolver fonts, boolean windowed) {
         this.engine = engine;
@@ -170,12 +170,12 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
         @Override public void forceSync() { store.forceSync(); }
     }
 
-    static EngineSurface create(EnginePlatform.ViewSpec s, EngineRuntime engine) {
+    static EngineSurface create(ViewSpec s, EngineRuntime engine) {
         return create(s, engine, false);
     }
 
     /** 窓に出すビュー（{@link #windowed}）か、自分の描画器へ描くビューを作る。 */
-    static EngineSurface create(EnginePlatform.ViewSpec s, EngineRuntime engine, boolean windowed) {
+    static EngineSurface create(ViewSpec s, EngineRuntime engine, boolean windowed) {
         // 拡張は最初の文書の解析より前に、ビューを作り始める前に入れる（重なりや拡張の例外なら何も作らずに投げる。M6f-5A）。ビューの語彙は
         // 空から始め、このビューに入れた拡張だけを持つ（global の語彙〈MOD の画面の文脈〉を黙って受け継がない）
         var base = EngineContext.global().host();
@@ -190,7 +190,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
         }
     }
 
-    private static EngineSurface create(EnginePlatform.ViewSpec s, EngineRuntime engine, EngineContext context, WebFonts registry,
+    private static EngineSurface create(ViewSpec s, EngineRuntime engine, EngineContext context, WebFonts registry,
                                         ExtensionInstaller.Installed extensions, boolean windowed) {
         FontResolver fonts = HostFonts.over(ViewSetup.fonts(s, registry), extensions.fonts()); // 拡張の字形をホストが描く書体（M6f-7F）
         ImageProvider images = ViewSetup.images(s, engine.videoDecoder(), extensions);
