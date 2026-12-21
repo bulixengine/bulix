@@ -2,6 +2,7 @@ package io.github.bulixengine.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
@@ -21,6 +22,27 @@ class CssomContractTest {
 
     private static View view() {
         return BulixEngine.html(PAGE).size(600, 200).manualTime().build();
+    }
+
+    @Test
+    void computedStyleEnumerationTracksCustomPropertiesInDeclarationOrder() {
+        try (View view = view()) {
+            Window w = view.window();
+            HTMLElement box = assertInstanceOf(HTMLElement.class, w.getDocument().getElementById("box"));
+            CSSStyleDeclaration cs = w.getComputedStyle(box);
+            int fixed = cs.getLength();
+            assertNull(cs.item(-1));
+            assertNull(cs.item(fixed));
+            box.getStyle().setProperty("--z", "1");
+            box.getStyle().setProperty("--a", "2");
+            assertEquals(fixed + 2, cs.getLength());
+            assertEquals("--z", cs.item(fixed));
+            assertEquals("--a", cs.item(fixed + 1));
+            box.getStyle().removeProperty("--z");
+            assertEquals(fixed + 1, cs.getLength());
+            assertEquals("--a", cs.item(fixed));
+            assertNull(cs.item(fixed + 1));
+        }
     }
 
     /** 枠と余白の無いブロックの幅を 100 → 200 px にすると、直後の問いも次のフレームの後の問いも 200。 */

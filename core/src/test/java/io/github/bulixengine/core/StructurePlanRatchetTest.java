@@ -170,7 +170,7 @@ class StructurePlanRatchetTest {
         return m.matches() ? m.group(1) : pkg;
     }
 
-    private record NestedType(String owner, String name, String ownerPackage) {}
+    private record NestedType(String component, Pattern reference) {}
 
     @Test
     void crossPackageNestedTypesDoNotGrow() throws IOException {
@@ -184,7 +184,10 @@ class StructurePlanRatchetTest {
             Matcher matcher = NESTED_TYPE.matcher(e.getValue());
             while (matcher.find()) {
                 String name = matcher.group(1);
-                if (!name.equals(owner)) nested.putIfAbsent(owner + "." + name, new NestedType(owner, name, pkg));
+                if (!name.equals(owner)) {
+                    String key = owner + "." + name;
+                    nested.putIfAbsent(key, new NestedType(componentOf(pkg), Pattern.compile("\\b" + Pattern.quote(key) + "\\b")));
+                }
             }
         }
         Map<String, Set<String>> references = new LinkedHashMap<>();
@@ -193,8 +196,9 @@ class StructurePlanRatchetTest {
             String pkg = componentOf(packageOf(e.getValue(), e.getKey()));
             for (Map.Entry<String, NestedType> entry : nested.entrySet()) {
                 NestedType type = entry.getValue();
-                if (pkg.equals(componentOf(type.ownerPackage))) continue;
-                if (Pattern.compile("\\b" + Pattern.quote(type.owner) + "\\." + Pattern.quote(type.name) + "\\b").matcher(e.getValue()).find()) {
+                if (pkg.equals(type.component)) continue;
+                // 完全な名前があるファイルだけ、正規表現で前後の単語境界を確かめる。
+                if (e.getValue().contains(entry.getKey()) && type.reference.matcher(e.getValue()).find()) {
                     references.get(entry.getKey()).add(pkg);
                 }
             }
@@ -202,7 +206,7 @@ class StructurePlanRatchetTest {
         List<String> leaked = new ArrayList<>();
         for (Map.Entry<String, Set<String>> entry : references.entrySet()) {
             if (entry.getValue().size() >= 2) {
-                leaked.add(entry.getKey() + " [" + componentOf(nested.get(entry.getKey()).ownerPackage) + "] ← " + String.join(", ", entry.getValue()));
+                leaked.add(entry.getKey() + " [" + nested.get(entry.getKey()).component + "] ← " + String.join(", ", entry.getValue()));
             }
         }
         assertAtMost("M7 2 つ以上のパッケージから参照される入れ子型", M7_MAX_CROSS_PACKAGE_NESTED_TYPES, leaked,

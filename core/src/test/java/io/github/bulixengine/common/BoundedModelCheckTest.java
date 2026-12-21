@@ -9,6 +9,7 @@ import io.github.bulixengine.common.TestItem;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -162,6 +163,7 @@ class BoundedModelCheckTest {
     }
 
     @Test
+    @Tag("slow") // 12 種類の操作を深さ 4 まで全列挙する。
     void memoizedPaintEqualsFreshPaintForEveryShortSequence() {
         List<Op> ops = alphabet();
         enumerate(ops, new ArrayList<>());

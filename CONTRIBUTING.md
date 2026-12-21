@@ -18,8 +18,8 @@
 ```bash
 # テスト
 ./gradlew build test               # CI の full-tests と同じ経路（全プロジェクト。性能ベンチはスモーク動作のみ・実時間閾値では落とさない）
-./gradlew :core:quickTest          # 開発中の確認（約 2 分）。slow・timing を外した :core のテストを並列で
-./gradlew :core:test               # Minecraft 非依存の :core の全件（約 3 分。slow を含み、timing は後から直列）
+./gradlew :core:quickTest          # 開発中の確認。slow・timing を外した :core のテストを並列で
+./gradlew :core:test               # Minecraft 非依存の :core の全件。slow を含み、timing は後から直列
 ./gradlew :core:test --tests '*StandaloneMultiClickTest'       # クラス名・パターンで絞る（--tests は重ねられる）
 ./gradlew :core:test --tests '*ArchitectureHealthTest'         # 構造の番人（行数・可変の static・循環・純度・消した型が戻らないこと）
 ./gradlew :core:costGate           # 確保量と描画経路の回数の回帰ゲート（直列）
@@ -191,7 +191,15 @@ CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 | OS ごとに通る・通らないが違う合格一覧（WPT の reftest） | 常時回す WPT のスモークの組（`WptSmokeTest`。M8-3）は、テストと依存するファイルを `core/src/test/resources/wpt/smoke` に複製し、木の書体（Ahem・CSSTest）だけで描くので、どの OS でも同じ判定になり、Linux の CI でも強制する。段の全件（`:core:wptTiers`）は OS の書体を使うので Windows で更新し、Linux で合わない分は夜間の検査の `platform-linux.txt` に明示する |
 | GPU が無い環境（CI）でだけ起きる差 | `scripts/ci-linux.sh` は `DISPLAY` を外して実行する（GL・Vulkan のテストは中断になる。CI と同じ） |
 
-- **Linux で CI と同じ手順を回す**: `powershell -File scripts/ci-linux.ps1`（WSL の Ubuntu。JDK 21 はスクリプトが、JDK 25 は Gradle が取得する）。既定は `build test` と `:mod:runGameTestServer` で約 3 分。描画器の切り替え・確保量・ヒープ・計測の基準値に触れた変更は `-Full` で `costGate` と `memoryAndLatencyGate` も回す（約 6 分。CI が push ごとに回すものを先に見る）。大きな変更・モジュールや依存の追加・テストの追加の前後に回す。
+- **Linux で検証する**には `powershell -File scripts/ci-linux.ps1` を使う。WSL の Ubuntu で `rsync` と `flock` を使い、JDK 21 はスクリプトが、JDK 25 は Gradle が取得する。大きな変更・モジュールや依存の追加・テストの追加の前後に回す。下のいずれかを 1 回選べばよい。
+
+  | PowerShell の引数 | 実行内容 |
+  | :-- | :-- |
+  | なし | 全モジュールの `build test`、ヘッドレス Wayland、JS WPT、GameTestServer |
+  | `-CiGates` | 既定の内容と、push 時の CI が見る確保量・経路の回数・保持ヒープ。確保量の許容幅は手元の既定を使う |
+  | `-Full` | 上記に加えて増分と全再計算の交互 A/B、遅延の全件。描画器の切り替え・確保量・ヒープ・計測の基準値に触れた変更で使う |
+
+  作業ツリーを内容で同期し、削除したソースは取り除く。各モジュールのビルド出力を残し、成功済みのテストは Gradle が入力を照合して再利用する。性能計測は毎回直列で行う。他のビルドと重ねない。各段の秒数と終了コードは WSL の `~/.cache/efl-ci/last.log` に残る。
 - **push 前フック**: `powershell -File scripts/install-hooks.ps1`（clone ごとに 1 回）。以降 `git push` で `./gradlew build -x test` が走る。`EFL_PREPUSH_LINUX=1 git push` で Linux の全件も回す。急ぐときは `git push --no-verify`。
 - **CI が赤くなったら**: ジョブの「Summarize test failures」のサマリーと注釈に、失敗したテスト名とメッセージが出る（ログを開かなくても読める。注釈は API の `check-runs/<id>/annotations` でも取れる）。
 
@@ -218,9 +226,9 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   | 場面 | コマンド | 目安 |
   | :-- | :-- | :-- |
   | 1 つのクラス・パッケージを直している間 | `./gradlew :core:test --tests '*FooTest'`（timing のメソッドも同じ絞り込みで後に続く） | 数十秒 |
-  | 作業の区切り | `./gradlew :core:quickTest`（`@Tag("slow")`・`@Tag("timing")` を外す） | 約 2 分 |
-  | 項目の完了（計画書の運用ルール 6） | `./gradlew :core:test`・`./gradlew :core:costGate`・`./gradlew :core:memoryAndLatencyGate` | 約 3 分 + 約 4 分 |
-  | push の前（運用ルール 6） | `powershell -File scripts/ci-linux.ps1`（近道・確保量・ヒープに触れたら `-Full`） | 約 3 分（`-Full` は約 6 分） |
+  | 作業の区切り | `./gradlew :core:quickTest`（`@Tag("slow")`・`@Tag("timing")` を外す。すぐ全件を回すときは省ける） | 数分 |
+  | 項目の完了（計画書の運用ルール 6） | `./gradlew :core:test`・`./gradlew :core:costGate`・`./gradlew :core:memoryAndLatencyGate` | 全件で数分、性能計測で約 10〜13 分 |
+  | push の前（運用ルール 6） | `powershell -File scripts/ci-linux.ps1`（性能検査の選び方は上の表） | 前回の結果を再利用できる範囲による |
 
   - テストのクラスは JVM 4 本へ振り分けて並列に流す（1 つの JVM の中は直列。static な状態を書き換えるテストがあるので、JUnit のスレッド並列は使わない）。本数は `-Ptest.forks=N`、`-Ptest.forks=1` で従来と同じ直列。
   - **`@Tag("slow")`**: 1 メソッドで 20 秒を超えるもの（種を多数回すファズ型など）に付ける。`quickTest` からは外れるが、`test` では流れる。

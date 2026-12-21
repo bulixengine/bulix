@@ -12,7 +12,6 @@ import io.github.bulixengine.core.dom.parser.MarkdownParser;
 import io.github.bulixengine.common.ScrollState;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,8 +30,8 @@ import org.junit.jupiter.api.Test;
 class StyleTypedParityTest {
     private static final float PCT = 321f, VW = 800f, VH = 600f;
 
-    private static final Class<?>[] GROUPS = {InheritedStyle.class, BoxGeomStyle.class, VisualStyle.class,
-            FlexGridStyle.class, TableStyle.class, RareStyle.class, InheritedPaintStyle.class};
+    // 群とプロパティの対応は文書や要素に依らない。反射での探索は各群で一度にする。
+    private final Map<Class<?>, Map<String, Integer>> fieldIds = new LinkedHashMap<>();
 
     private static List<Object> groupsOf(ComputedStyle cs) {
         StyleReader.Source src = new StyleReader.Source() {
@@ -45,12 +44,12 @@ class StyleTypedParityTest {
     }
 
     /** 1 つの算出スタイルについて、全群・全フィールドを宣言の読み手と突き合わせる。 */
-    static int checkAgainstParsers(ComputedStyle cs) throws ReflectiveOperationException {
+    private int checkAgainstParsers(ComputedStyle cs) throws ReflectiveOperationException {
         int checked = 0;
         for (Object g : groupsOf(cs)) {
             Class<?> type = g.getClass();
             CssExprs exprs = (CssExprs) fieldOrNull(type, "exprs", g);
-            for (var entry : StyleGroupCoverageTest.fieldIds(type).entrySet()) {
+            for (var entry : fieldIds.computeIfAbsent(type, StyleGroupCoverageTest::fieldIds).entrySet()) {
                 int id = entry.getValue();
                 String prop = ComputedStyle.CssPropertyId.name(id);
                 String fieldName = entry.getKey();
