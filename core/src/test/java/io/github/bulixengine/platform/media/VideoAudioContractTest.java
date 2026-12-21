@@ -350,7 +350,8 @@ class VideoAudioContractTest {
             v.load("<html><body><p>no video</p></body></html>");
             v.stepLogic(t[0] += 16);
             v.stepMedia();
-            assertTrue(out.closed && dec.stream.closed.get(), "文書から外れた動画は、描かなくても止める");
+            assertTrue(out.closed, "文書から外れた動画の音は、描かなくてもその場で止める");
+            eventually(dec.stream.closed::get, "復号の流れを閉じる（動画の実行器のスレッド）");
         }
     }
 }
