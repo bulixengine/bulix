@@ -450,11 +450,52 @@ public interface View extends AutoCloseable {
         }
 
         /**
-         * 窓に表示する。窓を閉じるまで戻らない（入力・描画ループは内蔵）。窓はクラスパスにある窓の実装で開く（Windows は
-         * {@code core-desktop} の Win32 の窓、他の OS は {@code core-lwjgl} の GLFW の窓）。
+         * 窓に表示する。{@link #openWindow(java.util.function.Consumer)} に何もしない初期化を渡したのと同じ。
          */
         public void openWindow() {
-            BulixEngine.platform().openWindow(html, width, height);
+            openWindow(view -> { });
+        }
+
+        /**
+         * 窓に表示し、初期化 {@code setup} でビューを組む。窓を閉じるまで戻らない（入力・描画ループは内蔵）。窓はクラスパスにある窓の実装で開く
+         * （Windows は {@code core-desktop} の Win32 の窓、他の OS は {@code core-lwjgl} の GLFW の窓）。
+         *
+         * <p>{@code setup} は最初の文書を組んだ後、初めて描く前と入力を渡す前に、論理の側で、窓に出す {@link View} を渡して 1 度だけ呼ぶ
+         * （中で {@code view.window()} の DOM を組み・リスナーや Java UI を登録した結果が最初の表示に出る）。大きさの変更・描き直し・
+         * {@link View#load} では呼び直さない（文書を替えたときの登録は {@link ViewLifecycleListener#onLoaded}）。{@code setup} を待つ間も窓は
+         * 出来事を回す。</p>
+         *
+         * <p>書体・画像・翻訳・拡張・エンジン・スクリプトの設定は {@link #build} と同じ。窓が決めるもの: 大きさと倍率（{@link #size}・
+         * {@link #devicePixelRatio} は最初の窓の大きさと、窓の倍率が分かるまでの値）、描き方（{@link #target}・{@link #gpu} は使わず窓の描画先に
+         * 合わせる）、時刻（窓の実時計）、論理のスレッド（常にワーカー。{@link #workerThread} の指定に依らない）。窓は後ろを透かさないので、
+         * {@link #clearColor}（既定は透明）は白の上に重ねて塗る。窓の大きさは利用者が変えられない。窓が描くので、ビューの
+         * {@link View#frame}・{@link View#render}・{@link View#pixels}・{@link View#resize} は使えない。</p>
+         *
+         * <p>窓を閉じる・窓を開けない・{@code setup} が投げたときは、ここで作った窓・ビュー・購読・論理のスレッド・描画の資源を閉じる。
+         * {@link BulixEngine#html}・{@link BulixEngine#empty} から作った専用のエンジンも閉じ、{@link BulixEngine#createView} のエンジンとその他のビューは残す。
+         * {@code setup} の例外はそのまま（検査例外は {@link IllegalStateException} で包んで）投げる。</p>
+         *
+         * @throws IllegalStateException {@link #manualTime}・{@link #sink}・{@link #hostDevice} を指定した（窓と併用できない）か、窓を開けない
+         */
+        @ApiStatus.AvailableSince("2.0")
+        public void openWindow(java.util.function.Consumer<? super View> setup) {
+            openWindow(setup, BulixEngine.platform());
+        }
+
+        /** {@link #openWindow(java.util.function.Consumer)} を実装の口 {@code platform} で開く（試験が窓の系と時計を差し込む）。 */
+        void openWindow(java.util.function.Consumer<? super View> setup, EnginePlatform platform) {
+            java.util.Objects.requireNonNull(setup, "setup");
+            if (manualTime) throw new IllegalStateException("openWindow は manualTime と併用できない（窓は実時計で回す。時刻を進めるのは frame の呼び手）");
+            if (sink != null) throw new IllegalStateException("openWindow は sink と併用できない（画素は窓へ出す）");
+            if (hostGpu != null) throw new IllegalStateException("openWindow は hostDevice と併用できない（描画先は窓が持つ）");
+            BulixEngine owner = engine != null ? engine : BulixEngine.builder().build();
+            try {
+                platform.openWindow(owner.impl(), new EnginePlatform.ViewSpec(html, width, height, dpr, clearColor,
+                        BulixEngine.Target.SOFTWARE, null, java.util.List.copyOf(fonts), systemFonts, images, webImages, localImages,
+                        GpuApi.AUTO, null, i18n, resources, false, true, engine == null, scripts, extensions(owner)), setup);
+            } finally {
+                if (engine == null) owner.close();
+            }
         }
     }
 }

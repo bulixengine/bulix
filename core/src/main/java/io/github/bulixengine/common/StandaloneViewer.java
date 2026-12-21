@@ -140,16 +140,6 @@ public final class StandaloneViewer {
         run(html, w, h, resizable, decorated, windowSystem, render, fonts, images, setup);
     }
 
-    /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code setup} は文書を読み込んだ直後に 1 度呼ばれる。 */
-    public static void show(String html, int w, int h, java.util.function.Consumer<StandaloneHost> setup) {
-        show(html, w, h, false, setup);
-    }
-
-    /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code resizable} で可変ウィンドウ（最大化・枠ドラッグリサイズ）を制御する。 */
-    public static void show(String html, int w, int h, boolean resizable, java.util.function.Consumer<StandaloneHost> setup) {
-        run(html, w, h, resizable, true, null, WindowSpec.Render.AUTO, ViewerPage.installFonts(""), ImageProvider.web(), setup);
-    }
-
     /**
      * 窓の系 {@code windowSystem}（{@code null} ならこの OS の既定）の窓に描き方 {@code render} で開いて、閉じるまで回す。論理の側（DOM・入力・レイアウト・シーン）は
      * ワーカーで動かし、窓のスレッドは確定したフレームを描いて出すだけ（M3f-6。計画書 §3.5c）。

@@ -6,6 +6,7 @@ import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.raster.Pixmap;
+import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.platform.window.PresentTarget;
 
 /**
@@ -17,15 +18,18 @@ final class WindowRenderer implements AutoCloseable {
     private final PresentTarget target;
     private final int clearColor;
     private final ImageProvider images;
+    /** 書体の解決（{@code null} なら描画器の既定。公開の {@code View} を窓に出すときはビューの書体。M6f-7W）。 */
+    private final FontResolver fonts;
     private RenderBackend backend;
     private int cssW, cssH;
     private float scale;
 
-    /** {@code target} に {@code cssW × cssH} CSS px・倍率 {@code scale} の描画器を作る（{@code images} は {@code null} 可）。 */
-    WindowRenderer(PresentTarget target, int cssW, int cssH, float scale, int clearColor, ImageProvider images) {
+    /** {@code target} に {@code cssW × cssH} CSS px・倍率 {@code scale} の描画器を作る（{@code images}・{@code fonts} は {@code null} 可）。 */
+    WindowRenderer(PresentTarget target, int cssW, int cssH, float scale, int clearColor, ImageProvider images, FontResolver fonts) {
         this.target = target;
         this.clearColor = clearColor;
         this.images = images;
+        this.fonts = fonts;
         this.backend = create(cssW, cssH, scale);
     }
 
@@ -37,10 +41,12 @@ final class WindowRenderer implements AutoCloseable {
         if (target.kind() == PresentTarget.Kind.GPU) {
             GpuRenderBackend gpu = GpuBackends.renderer(target.surface(), w, h, s).clearColor(clearColor);
             if (images != null) gpu.resources().images(images);
+            if (fonts != null) gpu.fonts(fonts);
             return gpu;
         }
         SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, s).clearColor(clearColor);
         if (images != null) cpu.images(images);
+        if (fonts != null) cpu.fonts(fonts);
         return cpu;
     }
 

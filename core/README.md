@@ -166,19 +166,23 @@ Reclaiming happens on each view's own render thread at its next `frame(...)`; a 
 ### 4. Standalone Desktop Window (requires a window system: `:core-desktop` on Windows, `:core-lwjgl` elsewhere)
 
 ```java
+import static io.github.bulixengine.ui.Signals.*;
+import static io.github.bulixengine.ui.UI.*;
+
 // Blocks until the window is closed. Input and the frame loop are built in.
 BulixEngine.html(html).size(1024, 768).openWindow();
-```
 
-The window is opened by the first available `WindowSystem` on the class path: the Win32 window of `:core-desktop` (Java 25, FFM, no LWJGL; OpenGL through WGL, or the CPU when OpenGL 3.2 is unavailable) on Windows, otherwise the GLFW window of `:core-lwjgl`. To load a file and attach Java callbacks, use `StandaloneViewer` (add `--window win32|glfw` to pick one, `--render auto|software|gpu|vulkan` to choose how it draws; `vulkan` needs the Win32 window and `:core-vulkan`):
-
-```java
-import io.github.bulixengine.common.StandaloneViewer;
-
-StandaloneViewer.launch(new String[]{"path/to/page.html", "1024", "768"}, view -> {
-    // Optional: attach Java callbacks or inspect the live DOM
+// A setup runs once on the logic side with the public View, after the first document and before the first frame and input
+BulixEngine.empty().size(320, 200).openWindow(view -> {
+    var count = signal(0);
+    render(div(p("Count: ", count), button(onClick(e -> count.update(c -> c + 1)), "Increment")),
+            view.window().getDocument().getBody());
 });
 ```
+
+The window is opened by the first available `WindowSystem` on the class path: the Win32 window of `:core-desktop` (Java 25, FFM, no LWJGL; OpenGL through WGL, or the CPU when OpenGL 3.2 is unavailable) on Windows, otherwise the GLFW window of `:core-lwjgl`. `openWindow(setup)` uses the builder's fonts, images, translations, extensions and engine. The window decides the size after opening, the device pixel ratio, how it draws and the clock; the logic runs on its own thread; `manualTime()`, `sink(...)` and `hostDevice(...)` are rejected before the window opens. The window draws the view, so `frame`, `render`, `pixels` and `resize` throw on it. The setup is not run again on resize or `view.load(...)` (use `ViewLifecycleListener#onLoaded`). When the window closes, fails to open or the setup throws, the view is closed, together with a dedicated engine (`BulixEngine.html`/`empty`); an engine passed with `engine.createView()` and its other views stay open. Exceptions from the setup are rethrown. `core/src/apiSample/java/io/github/bulixengine/sample/WindowSamples.java` builds both examples with the public API only.
+
+The `StandaloneViewer` command line (a development tool, not public API) opens a file or URL: add `--window win32|glfw` to pick the window system and `--render auto|software|gpu|vulkan` to choose how it draws (`vulkan` needs the Win32 window and `:core-vulkan`).
 
 ---
 

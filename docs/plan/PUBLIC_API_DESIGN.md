@@ -752,6 +752,22 @@ BulixEngine.html("<button id='power'>OFF</button>")
 
 **完了条件**　`FakeWindowSystem` で初期化で変更した要素の初回の画素、書体・画像・拡張の反映、クリックごとの更新、リサイズ、文書交換、例外、終了後の通知 0 と再起動を検証する。引数なしの起動と既存の CLI も確認する。公開署名・Javadoc・README・単体ビューアのガイドを更新し、上例と `BulixEngine.empty()` から Signals でカウンターを作る例を公開 API だけで組む。実際の窓で操作・終了を確認し、[7H](#m6f-7h) で配布候補に対して再実行する。
 
+**実装・自動試験（2026-12-21）**　`View.Builder#openWindow(Consumer<? super View>)` を足し、引数なしの `openWindow()` は空の初期化で同じ道を通す。内部の橋は `EnginePlatform#openWindow(Engine, ViewSpec, Consumer)` に替えた（HTML と寸法だけを渡す旧い口は消した）。経緯は [記録 12](archive/12_plan_implementation_notes.md#m6f-7w)。
+
+| 部品 | 形 |
+| --- | --- |
+| 窓のビュー | `common.ViewWindow` がエンジンに窓用の `EngineSurface`（`windowed`。自分の描画器を作らない）を 1 つ作り、その中身の `StandaloneHost` を `WindowedView`（ビューを閉じない形 `WindowApp#openBorrowed`）に出す。入力と描画は窓が中身へ直に渡し、窓の回しはビューの文脈（書体・画像・作業スレッドの池）で動く。内部のビューを二重に作らない |
+| 実行順 | ビューを作る（最初の文書を論理の実行列へ）→ 初期化を論理の実行列へ → 窓を開く。実行列は入れた順に動くので、初期化は最初のフレームの確定と窓の入力より前に 1 度だけ動く。窓のスレッドは初期化を待たずに出来事を回し、確定前は地の色だけを出す |
+| 設定 | 書体・画像・翻訳・拡張・エンジン・スクリプトは `build()` と同じ仕様。窓の描画器にもビューの書体の解決（拡張の書体を含む）と画像の読み方を渡す。窓が決めるもの: 開いた後の大きさと倍率・描き方・実時計・論理のスレッド（常にワーカー）。`manualTime`・`sink`・`hostDevice` は窓を開く前に断る。窓の大きさは以前と同じく固定。窓は透けないので地の色（既定は透明）は白の上に重ねる |
+| 窓のビューの口 | `frame`・`render`・`pixels`・`writePng`・`resize`・`stepLogic`・`openOutput`・`texture` は `IllegalStateException`（窓が描き、フレームと大きさを決める）。窓の大きさの変更は `onResized` で 1 度知らせる |
+| 終了と失敗 | 窓を閉じた・開けない・初期化が投げたときはビューを閉じ、`html`・`empty` の専用のエンジンも閉じる。渡したエンジンとその他のビューは残す。初期化が投げると窓の系を起こして回しを止め、例外をそのまま（検査例外は `IllegalStateException` に包んで）投げる |
+| 消したもの | `EnginePlatform#openWindow(String, int, int)`、`StandaloneViewer.show`（旧い `openWindow` だけが使っていた）。単体ビューア（CLI・デモ。内部の `StandaloneHost` を渡す開発の道具）は同じ `WindowApp`・`WindowedView` の回しを使う |
+
+- **試験**　`ViewWindowTest`（10。`FakeWindowSystem` と `Clock.Manual` で公開の `openWindow(setup)` の組み立てと拒否を通す: 初期化は論理のスレッドで 1 度・描いた文書は全て初期化の後・画像と翻訳・拡張の書体の字形を窓が描く・押すごとに 1 度・窓の大きさの変更と窓のビューの描く口の拒否・文書の差し替えで初期化を呼び直さず `onLoaded` で登録し直す・初期化の例外〈非検査・検査〉で全てを閉じて投げる・渡したエンジンで 2 度開け閉じた後は知らせない・`manualTime`/`sink` の拒否・見本の電源のボタンと Signals のカウンター・何も塗らない所は白）。`ViewOwnershipTest#postedWorkThatSneaksACheckedExceptionStillCompletes`（下の不具合）。変異: 窓の描画器へ書体を渡さない・`post` が検査例外を受けない、でそれぞれ落ちる。`ApiSampleTest` が見本 `core/src/apiSample/java/.../sample/WindowSamples.java`（上例と `BulixEngine.empty()` の Signals のカウンター）の参照を公開の面と JDK に限る
+- **直した不具合**　公開の `View#post` は仕事の `RuntimeException` と `Error` だけを結果に残し、検査例外をすり抜けて投げる仕事（Kotlin・`@SneakyThrows`）では結果が出ないまま残った（検査例外を投げる初期化で窓が閉じなかった）。全ての `Throwable` を結果の失敗にする（回帰の台帳 M6f-7W）
+- **文書**　公開署名（`api-signatures.txt`）・`View.Builder` の Javadoc・README（ルートと `core/`）・[単体ビューアのガイド](../standalone-viewer.md)の「公開 API で窓を開く」
+- **実際の窓**　Win32（`:core-desktop`・Java 25）で見本の電源のボタンを開き、初期化の後のボタンが最初の表示に出る・押すたびに ON と OFF が替わる・閉じると `openWindow` が戻るを確認した（`PrintWindow` の写しと DOM の出来事の記録）。GLFW（Java 21）と候補の JAR からの起動は [7H](#m6f-7h) で行う
+
 <a id="m6f-7h"></a>
 
 ### M6f-7H　公開契約のレビューと分割前の配布検証

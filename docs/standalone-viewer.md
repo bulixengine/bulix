@@ -40,10 +40,28 @@
 
 - 窓の中の画素 = CSS px（等倍）。大きさの変更・移動の間も描き直す（GLFW の窓は画面の倍率〈content scale〉で描く）
 - マウス（左・右・中）・ホイール（縦・横）・キー・文字（サロゲートの組を含む）・クリップボード（テキスト）が使える。印字キーの DOM の `key` は今のキーボードの配列から引く
-- `BulixEngine.html(...).openWindow()` も、クラスパスに `:core-desktop` があれば Windows ではこの窓で開く（`WindowSystem#available` と `#priority` で選ぶ。名前で選ぶときは `StandaloneViewer` の `--window`）
+- `BulixEngine.html(...).openWindow()` も、クラスパスに `:core-desktop` があれば Windows ではこの窓で開く（`WindowSystem#available` と `#priority` で選ぶ。名前で選ぶときは `StandaloneViewer` の `--window`）。下の「公開 API で窓を開く」
 - 窓の種類に依らない部分（入力を CSS px にしてビューへ渡す・大きさと倍率の変化に描画先とビューを追わせる・複数の窓を回す・描くものが無い間は眠る）は `:core` の `WindowedView`・`WindowApp` が持つ。新しい窓の系は `WindowSystem`・`PlatformWindow`・`PresentTarget` を実装して `META-INF/services` に登録する
 - 窓は Per-Monitor DPI v2 で開き、倍率は画面の DPI ÷ 96（別の DPI の画面へ移しても CSS px の大きさは変わらない）。IME（IMM32。候補の窓はキャレットの下）・CSS の `cursor`・`app-region: drag | no-drag`（頁が描く題の棒）が使える
 - `--frameless` で OS の枠と題の棒の無い窓を開く（全面が頁。大きさを変えられる窓は縁で大きさを変えられる）。頁の題の棒と閉じる・最小化・最大化のボタンは下の「自前の枠」
+
+### 公開 API で窓を開く（`openWindow(setup)`。M6f-7W）
+
+`StandaloneViewer` は開発の道具（内部の型 `StandaloneHost` を渡す）で、アプリは公開の `View` を受け取る `View.Builder#openWindow(Consumer<? super View>)` で窓を開きます。初期化は最初の文書を組んだ後、初めて描く前と入力を渡す前に、論理のスレッドで 1 度だけ呼ばれます（その中の変更が最初の表示に出る）。大きさの変更・`view.load(...)` では呼び直さないので、文書を替えたときの登録は `ViewLifecycleListener#onLoaded` で行います。
+
+```java
+BulixEngine.empty().size(320, 200).openWindow(view -> {
+    var count = signal(0);                       // io.github.bulixengine.ui.Signals
+    render(div(p("Count: ", count),              // io.github.bulixengine.ui.UI
+               button(onClick(e -> count.update(c -> c + 1)), "Increment")),
+           view.window().getDocument().getBody());
+});
+```
+
+- 書体・画像・翻訳・拡張・エンジン・スクリプトの設定は `build()` と同じものを使う。窓が決めるもの: 開いた後の大きさ・倍率（`size`・`devicePixelRatio` は最初の値）・描き方（`target`・`gpu` は使わない）・時刻（実時計）・論理のスレッド（常に専用のスレッド）。`manualTime()`・`sink(...)`・`hostDevice(...)` は窓を開く前に理由つきで断る
+- 窓がビューを描くので、そのビューの `frame`・`render`・`pixels`・`resize`・`stepLogic`・`openOutput` は `IllegalStateException`。窓の大きさの変更は `ViewLifecycleListener#onResized` で知らせる
+- 窓を閉じた・開けなかった・初期化が投げたときはビューを閉じ、`BulixEngine.html`・`empty` で作った専用のエンジンも閉じる。`engine.createView()` で渡したエンジンとその他のビューは残る。初期化の例外はそのまま（検査例外は `IllegalStateException` に包んで）投げる
+- 見本: `core/src/apiSample/java/io/github/bulixengine/sample/WindowSamples.java`（電源のボタンと上のカウンター。公開 API だけを使う。`ApiSampleTest` が検査する）
 
 ### Linux: Wayland の窓（作っている途中。計画書 §3.8 M6j）
 

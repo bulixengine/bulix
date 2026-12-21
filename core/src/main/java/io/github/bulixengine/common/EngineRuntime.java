@@ -32,8 +32,9 @@ public final class EngineRuntime implements EnginePlatform.Engine {
         }
 
         @Override
-        public void openWindow(String html, int width, int height) {
-            StandaloneViewer.show(html, width, height, view -> {});
+        public void openWindow(Engine engine, ViewSpec spec, java.util.function.Consumer<? super View> setup) {
+            ViewWindow.open(io.github.bulixengine.platform.window.WindowSystem.load(null), io.github.bulixengine.core.kernel.Clock.SYSTEM,
+                    (EngineRuntime) engine, spec, setup);
         }
 
         @Override
@@ -82,10 +83,15 @@ public final class EngineRuntime implements EnginePlatform.Engine {
 
     @Override
     public View createView(EnginePlatform.ViewSpec spec) {
+        return createView(spec, false);
+    }
+
+    /** 窓に出すビュー（{@code View.Builder#openWindow}。M6f-7W）か、自分の描画器へ描くビューを作って一覧に入れる。 */
+    EngineSurface createView(EnginePlatform.ViewSpec spec, boolean windowed) {
         synchronized (this) {
             if (closed) throw new IllegalStateException("エンジンは閉じている");
         }
-        EngineSurface view = EngineSurface.create(spec, this);
+        EngineSurface view = EngineSurface.create(spec, this, windowed);
         boolean late;
         synchronized (this) {
             late = closed;

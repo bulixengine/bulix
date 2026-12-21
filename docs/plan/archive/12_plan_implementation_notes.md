@@ -1018,6 +1018,18 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 - **番人**　`PortabilityRatchetTest#bulixDoesNotDependOnFastutil`。`ProcessMemoryRatchetTest` の記憶の欄は `volatile`・`Map`・`java.util.concurrent` だけを見ていたので、`Map` でない本体の表に替えると `ColorGlyphs#colorBitmapCache` が分類から外れた。`OWN_TABLE_TYPES`（`LongKeyedCache`・`IntKeyedTable`）を記憶の欄として見るようにした。`CrossFrameStateRatchetTest` は名前に Cache を含む型に型の行を求めるので、`LongKeyedCache` を部品の行で載せた。
 - **ついでに見たこと**　最初の全件の `:core:test` で `DemuxFeedTest#seekShowsTheTargetFrameAndAudioFromTheTarget` が 1 度落ち、単独と次の全件では通った（変更の外の動画の復号。負荷で揺れる）。
 
+<a id="m6f-7w"></a>
+
+#### M6f-7W　公開 API で対話型デスクトップアプリを起動する（2026-12-21 実装）
+
+- **以前の形**　`View.Builder#openWindow()` は `EnginePlatform#openWindow(html, w, h)` で `StandaloneViewer.show` を呼び、ビルダーの書体・画像・翻訳・拡張・エンジンを全て捨てていた。Java の初期化を渡すには内部の `StandaloneViewer.launch(args, Consumer<StandaloneHost>)` を使うしかなかった。
+- **形の選び方**　公開の `View`（`EngineSurface`）を窓に出すのに、`EngineSurface` の上で窓の回しをもう 1 つ書くと入力と描画の道が二重になる。窓の回し（`WindowApp`・`WindowedView`）はそのまま使い、`EngineSurface` を「自分の描画器を持たない窓のビュー」（`windowed`）で作って中身の `StandaloneHost` を窓に貸す（`WindowedView` はビューを閉じない形）。窓のビューで描く口を断るのは、窓とビューの両方がフレームを進めると時刻と描画器の持ち主が 2 つになるため。
+- **初期化の順**　初期化は `View#post` で論理の実行列に入れる。ビューを作るときに最初の文書の差し込みが先に入っているので、実行列の順だけで「最初の文書の後・最初のフレームの確定と入力の前」が決まる（窓のスレッドで待たない）。窓は文書を確定する前は地の色だけを出す（`StandaloneHost#latestFrame` の空のフレーム）ので、試験は「描いた文書が全て初期化の後のもの」を見る。
+- **試験の差し込み**　公開の `openWindow(setup)` は `BulixEngine.platform()` の口を通る。`View.Builder` にパッケージの中だけの `openWindow(setup, EnginePlatform)` を置き、試験の `host.WindowOpening` が窓の系（`FakeWindowSystem`）と `Clock.Manual` で `ViewWindow.open` を呼ぶ口を差し込む（ビューの仕様の組み立て・拒否・専用のエンジンの片付けは公開の口と同じ道）。論理はワーカーなので、試験の窓が眠るたびに `view.post(w -> {}).get()` で論理の側を落ち着かせてから筋書きを進める。
+- **見つけた不具合**　検査例外を投げる初期化の試験で窓が閉じなかった。`EngineSurface#post` が `RuntimeException | Error` しか受けず、すり抜けた検査例外では結果が出ないまま残っていた。`Throwable` を受けて結果の失敗にした。窓の描画器（`WindowRenderer`）はビューの書体の解決を受け取っておらず既定の書体で描いていた（拡張の字形が窓に出なかった）ので、書体と画像の読み方をビューから渡す。
+- **実際の窓**　Win32 の窓（`:core-desktop`・Java 25）で見本の電源のボタンを開き、`PrintWindow` で写し、`PostMessage` で押して閉じた: 白地に初期化の後のボタン、押すたびに ON と OFF（DOM の出来事の記録と写しの両方）、`WM_CLOSE` で `openWindow` が戻る。`PostMessage` の移動と押すの間を空けると、窓が移動で呼ぶ `TrackMouseEvent` が実際のカーソル〈窓の外〉で `WM_MOUSELEAVE` を間に積み、押すが位置なしで落ちる（人の操作では起きない。移動・押す・離すを続けて積む）。最初の版は窓の地の色をビューの地の色〈既定は透明〉のままにして黒く出たので、白の上に重ねる（`ViewWindow#overWhite`）。
+- **持ち越し**　GLFW の窓（Java 21）と候補の JAR からの起動は [7H](../PUBLIC_API_DESIGN.md#m6f-7h) で行う。単体ビューア（CLI・デモ）は開発の道具として `StandaloneHost` を渡す形のまま残す（窓の回しは同じ部品）。
+
 <a id="m6a-6"></a>
 
 #### M6a-6　公開の面の欠陥と夜間の検査

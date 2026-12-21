@@ -15,6 +15,7 @@ import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.software.OverrideImages;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.text.font.WebFonts;
+import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.EnginePlatform;
@@ -98,6 +99,13 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     private final boolean translate;
     /** {@code manualTime()} のビューの時計（{@link #frame} の時刻へ進める）。実時計のビューは null。 */
     private final Clock.Manual frameClock;
+    /**
+     * 窓に出したビュー（{@code View.Builder#openWindow}。M6f-7W）か: 窓の描画器が描くので、自分の描画器は作らず（1 画素の置き場だけ）、
+     * 描く口（{@link #frame}・{@link #render}・{@link #pixels} ほか）は断る。大きさと倍率は窓が決める（{@link #windowResized}）。
+     */
+    private final boolean windowed;
+    /** このビューの書体の解決（拡張の書体を含む。窓の描画器にも渡す）。 */
+    private final FontResolver fonts;
     private final AtomicBoolean closed = new AtomicBoolean();
     /** このビューのハンドルとフレームの写しの印（M6f-4。ハンドルが指すのはこの印で、ビューそのものは指さない）。 */
     private final Object handles = new Object();
@@ -119,8 +127,10 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
 
     private EngineSurface(EngineRuntime engine, EnginePlatform.ViewSpec s, EngineContext context, WebFonts webFonts, StandaloneHost view,
                           ViewSetup.BackendFactory factory, GpuBackendProvider[] gpuProvider, RenderBackend backend, ImageProvider images,
-                          Clock.Manual frameClock, ExtensionInstaller.Installed extensions) {
+                          Clock.Manual frameClock, ExtensionInstaller.Installed extensions, FontResolver fonts, boolean windowed) {
         this.engine = engine;
+        this.fonts = fonts;
+        this.windowed = windowed;
         this.extensions = extensions;
         this.onHostGl = s.hostGpu() instanceof io.github.bulixengine.platform.HostGpu.OpenGl;
         this.closesEngine = s.closesEngine();
@@ -155,6 +165,11 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     }
 
     static EngineSurface create(EnginePlatform.ViewSpec s, EngineRuntime engine) {
+        return create(s, engine, false);
+    }
+
+    /** 窓に出すビュー（{@link #windowed}）か、自分の描画器へ描くビューを作る。 */
+    static EngineSurface create(EnginePlatform.ViewSpec s, EngineRuntime engine, boolean windowed) {
         // 拡張は最初の文書の解析より前に、ビューを作り始める前に入れる（重なりや拡張の例外なら何も作らずに投げる。M6f-5A）。ビューの語彙は
         // 空から始め、このビューに入れた拡張だけを持つ（global の語彙〈MOD の画面の文脈〉を黙って受け継がない）
         var base = EngineContext.global().host();
@@ -162,7 +177,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
         WebFonts registry = new WebFonts();
         var context = new EngineContext(ViewSetup.services(s, base.withVocabulary(extensions.vocabulary()), registry, engine.workers()));
         try {
-            return in(context, () -> create(s, engine, context, registry, extensions));
+            return in(context, () -> create(s, engine, context, registry, extensions, windowed));
         } catch (RuntimeException e) {
             registry.close();
             throw e;
@@ -170,13 +185,13 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     }
 
     private static EngineSurface create(EnginePlatform.ViewSpec s, EngineRuntime engine, EngineContext context, WebFonts registry,
-                                        ExtensionInstaller.Installed extensions) {
+                                        ExtensionInstaller.Installed extensions, boolean windowed) {
         HostedViews.Hooks hosted = HostedViews.of(extensions); // MOD のビューの橋（7G で消す）
         FontResolver fonts = HostFonts.over(ViewSetup.fonts(s, registry), extensions.fonts()); // 拡張の字形をホストが描く書体（M6f-7F）
         ImageProvider images = ViewSetup.images(s, engine.videoDecoder(), extensions, hosted != null ? hosted.images() : null);
         GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
         ViewSetup.BackendFactory f = ViewSetup.backends(s, fonts, images, gpuProvider, engine.devices());
-        RenderBackend backend = f.create(s.width(), s.height(), s.devicePixelRatio());
+        RenderBackend backend = windowed ? new SoftwareRenderBackend(1, 1, 1f) : f.create(s.width(), s.height(), s.devicePixelRatio());
         LogicLoop loop = s.workerThread() ? LogicLoop.worker("bulix-view-logic") : new LogicLoop(LogicLoop.CALLER);
         try {
             backend.account(engine.pool().open("view"));
@@ -188,7 +203,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
             backend.profiler(view.ui().profiler());
             view.ui().scripts(s.scripts());
             EngineSurface surface = new EngineSurface(engine, s, context, registry, view, f, gpuProvider, backend, images, clock,
-                    extensions);
+                    extensions, fonts, windowed);
             view.onDocumentAttached(surface::documentAttached);
             ImageProvider.Web web = images instanceof ImageProvider.Web x ? x : images instanceof OverrideImages o ? o.web() : null;
             if (web != null) web.mediaControls(view.ui().interactionState().media()); // 要素の再生の操作（M6i ⑤）
@@ -286,9 +301,44 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
         }
     }
 
-    /** 描画の側だけの入口の条件（M6f-2。装置を論理の側から触らない）。 */
+    /** 描画の側だけの入口の条件（M6f-2。装置を論理の側から触らない）。窓に出したビューでは窓が描くので断る（M6f-7W）。 */
     private void requireRender(String what) {
+        requireOffLogic(what);
+        refuseInWindow(what);
+    }
+
+    private void refuseInWindow(String what) {
+        if (windowed) throw new IllegalStateException(what + " は使えない: openWindow のビューは窓が描き、フレームと大きさは窓が決める");
+    }
+
+    private void requireOffLogic(String what) {
         if (loop.onLogicThread()) throw new IllegalStateException(what + " は描画の側から呼ぶ（論理の側の仕事の中からは呼ばない）");
+    }
+
+    // ---- 窓に出したビュー（M6f-7W。ViewWindow が使う） ----
+
+    /** 窓に出したビューの中身（窓が入力を渡し、確定したフレームを窓の描画器で描く）。 */
+    StandaloneHost windowHost() {
+        if (!windowed) throw new IllegalStateException("窓に出したビューではない");
+        return view;
+    }
+
+    /** このビューの書体の解決（窓の描画器が使う）。 */
+    FontResolver fonts() {
+        return fonts;
+    }
+
+    /** {@code body} をこのビューの文脈で動かす（窓の回しはビューの書体・画像・作業スレッドの池で描く）。 */
+    void inContext(Runnable body) {
+        run(body);
+    }
+
+    /** 窓が中身の大きさを {@code width × height} CSS px に替えた（中身の大きさと倍率は窓が先に替えてある）。変われば寿命の通知を出す。 */
+    void windowResized(int width, int height) {
+        if (closed.get() || width == w && height == h) return;
+        w = width;
+        h = height;
+        for (ViewLifecycleListener l : listeners) l.onResized(width, height);
     }
 
     // ---- エンジン・Window・実行列 ----
@@ -323,7 +373,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
                     DomWindow w = window;
                     w.runCallback(() -> task.accept(w)); // 1 つのタスク: 終わりにマイクロタスクの checkpoint（M6f-3B）
                     done.complete(null);
-                } catch (RuntimeException | Error e) {
+                } catch (Throwable e) { // 検査例外をすり抜けて投げる仕事（Kotlin・@SneakyThrows）でも結果を残す（M6f-7W）
                     done.completeExceptionally(e);
                 }
             });
@@ -426,6 +476,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
 
     @Override
     public void stepLogic(long nowMs) {
+        refuseInWindow("stepLogic()");
         if (closed.get()) return;
         offer(() -> step(nowMs, false));
     }
@@ -635,7 +686,7 @@ public final class EngineSurface implements View, io.github.bulixengine.inspect.
     @Override
     public void close() {
         if (closed.get()) return;
-        requireRender("close()"); // ワーカー方式で自分の論理のスレッドから止めると、止まるのを待てない
+        requireOffLogic("close()"); // ワーカー方式で自分の論理のスレッドから止めると、止まるのを待てない
         if (!closed.compareAndSet(false, true)) return;
         Throwable failure = null;
         for (ViewLifecycleListener l : listeners) {

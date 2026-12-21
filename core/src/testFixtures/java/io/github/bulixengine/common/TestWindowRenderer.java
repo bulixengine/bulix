@@ -16,7 +16,7 @@ public final class TestWindowRenderer implements AutoCloseable {
 
     /** {@code target} に {@code cssW × cssH} CSS px・倍率 {@code scale}・白の地の描画器を載せる。 */
     public static TestWindowRenderer open(PresentTarget target, int cssW, int cssH, float scale) {
-        return new TestWindowRenderer(new WindowRenderer(target, cssW, cssH, scale, 0xFFFFFFFF, null));
+        return new TestWindowRenderer(new WindowRenderer(target, cssW, cssH, scale, 0xFFFFFFFF, null, null));
     }
 
     /** 窓のビュー {@code view} が窓の描画先に載せた描画器（描いた画素を読む）。 */

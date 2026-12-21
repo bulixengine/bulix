@@ -39,7 +39,15 @@ public final class WindowApp implements AutoCloseable {
 
     /** 窓を開いて {@code view} を出す（{@link WindowedView}。受け取った物は窓と一緒に閉じる）。 */
     public WindowedView open(WindowSpec spec, StandaloneHost view, FontSources fonts) {
-        WindowedView w = new WindowedView(system, spec, view, fonts, clock);
+        return add(new WindowedView(system, spec, view, fonts, clock));
+    }
+
+    /** 公開の {@code View} の中身 {@code view} を窓に出す（窓を閉じてもビューは閉じない。{@link ViewWindow}。M6f-7W）。 */
+    WindowedView openBorrowed(WindowSpec spec, StandaloneHost view) {
+        return add(new WindowedView(system, spec, view, null, clock, false));
+    }
+
+    private WindowedView add(WindowedView w) {
         windows.add(w);
         return w;
     }
