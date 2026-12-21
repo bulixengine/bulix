@@ -10,11 +10,11 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は候補 `2.0.0-rc.7` で [7H-7D](#pre-split) の人の手の操作の残りを行い、[7H-8](#candidate-results) を判定する。分割は保留。** rc.5 の操作で見つけた欠陥、YouTube を映像と音の 2 本で取る変更、構造の再監査の 4 件を入れて rc.6（`8180c850`）を発行したが、MOD の単独の試験でエンジンの退行（文書の子の入れ替え）が見つかり不合格にした。直して `9d0b4185` から rc.7 を発行し、7H の自動の項目を取り直した（[結果](#candidate-results)）。エンジンを変えたら、発行の前に `bash scripts/mod-standalone.sh` を通す。MOD の手順にある `publishForMod` は通常版 `2.0.0` を作る。候補を直接指定し、実際に起動した版と SHA-256 を照合する。
+**次は候補 `2.0.0-rc.8` で [7H-7D](#pre-split) の人の手の操作の残りを行い、[7H-8](#candidate-results) を判定する。分割は保留。** rc.5 の操作で見つけた欠陥、YouTube を映像と音の 2 本で取る変更、構造の再監査の 4 件を入れて rc.6（`8180c850`）を発行したが、MOD の単独の試験でエンジンの退行（文書の子の入れ替え）が見つかり不合格にした。直して rc.7（`9d0b4185`）を発行した。その後の操作で見つけた、遅い配信元の動画の止まりと背を向けた画面の音の途切れを直し、`ac65bcc2` から rc.8 を発行して 7H の自動の項目を取り直した（[結果](#candidate-results)）。エンジンを変えたら、発行の前に `bash scripts/mod-standalone.sh` を通す。MOD の手順にある `publishForMod` は通常版 `2.0.0` を作る。候補を直接指定し、実際に起動した版と SHA-256 を照合する。
 
 **順序**　[7H-7A〜D](#pre-split) → [7H-8 の判定](#candidate-results) → [M6a-5A〜D の分割と独立 CI](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8)。履歴の調査と CI の設計は並行してよい。
 
-**rc.7 には、[構造の再監査](#scaling-audit) で見つけて直したエンジンの欠陥 4 件も入る**（長い段落の編集・256 枚を超える画像の取得・兄弟を渡す DOM の操作・GPU の待ちの時間切れ）。監査の残りは [M8-24](#m8-24)・[M7-9](#m7-9)・[M9-6](#m9-6)・[M6f-9](PUBLIC_API_DESIGN.md#m6f-9)・[M6a-8](#m6a-8) に分けた。**M6f-9 は alpha の前提**（公開の形は alpha の後に変えられない）。
+**rc.7 からは、[構造の再監査](#scaling-audit) で見つけて直したエンジンの欠陥 4 件も入る**（長い段落の編集・256 枚を超える画像の取得・兄弟を渡す DOM の操作・GPU の待ちの時間切れ）。監査の残りは [M8-24](#m8-24)・[M7-9](#m7-9)・[M9-6](#m9-6)・[M6f-9](PUBLIC_API_DESIGN.md#m6f-9)・[M6a-8](#m6a-8) に分けた。**M6f-9 は alpha の前提**（公開の形は alpha の後に変えられない）。
 
 **WPT の本流は [M8-16](#m8-16) を継続する。** 文字の途中の float、空白、マーカー、行の高さなどが残る。公開 API の作業と並行してよい。
 
@@ -26,7 +26,7 @@
 | WPT | 段 1 は **12,316 / 21,018**、段 2 は **1,075 / 3,414**。構文・算出値は 6,537 / 10,637。範囲と後退は §4.3、ruby の 3 件は [M8-20](#m8-20) |
 | 性能 | §1.6 で実測した P0 は解消。hover、行の前処理、GL の走査などは [M9-5](#m9-5) で扱う。開発機の Chrome 比（[M6g-1](#m6g-1)。71 場面）は 1.15 倍以下 34・超える 32 で、超える場面は [M9-5](#m9-5)。低性能 PC（§4.6）は 1.15 倍以下 59・超える 6 で、60 Hz を割るのは table-2000 の文字・子の挿入（[M8-22](#m8-22) で表の帯を使い回した。実機の取り直しは未実施） |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`、JPMS の名前 `io.github.bulixengine.{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4 で済んだ（2026-12-19。MOD は名前とパッケージ `com.nishiyu.enderframelib` のまま）。別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
-| 公開 API | 公式 4 モジュールの本番と MOD の本番・テスト・開発用コードの内部参照 0。7H-1〜6・7H-7B・7H-7C は完了し、候補は `2.0.0-rc.7`（OS に依らず同じバイト列に組める）。[7H-7D](#pre-split) の rc.5 の操作で見つけた欠陥は rc.7 で直っている。残りの操作の後に [7H-8](#candidate-results) を判定する |
+| 公開 API | 公式 4 モジュールの本番と MOD の本番・テスト・開発用コードの内部参照 0。7H-1〜6・7H-7B・7H-7C は完了し、候補は `2.0.0-rc.8`（OS に依らず同じバイト列に組める）。[7H-7D](#pre-split) の rc.5 以後の操作で見つけた欠陥は rc.8 で直っている。残りの操作の後に [7H-8](#candidate-results) を判定する |
 | 配布時の依存 | Java 25 の Windows・Wayland 単体は LWJGL・JNA・同梱ネイティブへの依存 0 を保つ。Java 21 の GLFW は `:core-lwjgl` に隔離する。MOD ではゲーム提供の LWJGL 等を二重に同梱しない |
 
 作業順と進捗は [§3.1](#roadmap)、検証値は [§4](#gates)。実装済みの段の資料は [§6](#references) から参照できる。
@@ -294,7 +294,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 39 | [M9-6](#m9-6) | 論理が塞がってもスクロールを進め、描画のスレッドの復号と GPU の待ちを無くす | 未着手 |
 | 40 | [M9-5](#m9-5) | Chrome 比 1.15 倍を超える残りの場面を内訳から削る（§4.6 の GA の条件） | 未着手 |
 | 41 | [M6a・f・j・g・h](#ga) | 公開工程の残り（alpha → [M6f-8](PUBLIC_API_DESIGN.md#m6f-8)・beta、Wayland・WPT・安全検証・GA）。前倒しした段は繰り返さない | 一部完了 |
-| 独立 | [M6f-7H](#mod-progress) | 公開契約・JPMS・外部利用例・MOD 実機・共通回帰を同じ候補で確認する | 7H-1〜6・7H-7B・7H-7C 済み。候補 `2.0.0-rc.7` で自動の検査・MOD 単独・GameTest・7H-8 の自動の共通回帰と OS をまたぐ再現が合格。7H-7A の起動は rc.5 で済み、rc.7 では 7H-7D の操作と一緒に版を確かめる。7H-8 の判定は保留 |
+| 独立 | [M6f-7H](#mod-progress) | 公開契約・JPMS・外部利用例・MOD 実機・共通回帰を同じ候補で確認する | 7H-1〜6・7H-7B・7H-7C 済み。候補 `2.0.0-rc.8` で自動の検査・MOD 単独・GameTest・7H-8 の自動の共通回帰と OS をまたぐ再現が合格。7H-7A の起動は rc.5 で済み、rc.8 では 7H-7D の操作と一緒に版を確かめる。7H-8 の判定は保留 |
 | 独立 | [M6a-5](#m6a-5) | 履歴と成果物の保全、文書・CI の分離、切り出し、独立検証 | 7H-8 合格後に開始。alpha の前提 |
 | 独立 | [M6f-9](PUBLIC_API_DESIGN.md#m6f-9) | 公開の時刻・ポインタの入力・例外の報告の形を決める | 未着手。M6a-5 の後、alpha の候補に入れる。alpha の前提 |
 | 独立 | [M6a-8](#m6a-8) | CI で Vulkan と Windows を回し、番人と整形文脈の終わりの処理を整理する | 未着手。CI の分は M6a-5B と一緒に行う |
@@ -313,8 +313,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | [7H-4 JPMS](PUBLIC_API_DESIGN.md#m6f-7h-4) | 5 成果物を明示モジュール化し、内部用 2 型・サービス登録・GL 試験の移設を検査する | 完了（2026-12-21。記述子への変異 3 つで 5 件が失敗。GL 試験 259 件は移設の前後で一致） |
 | [7H-5 MOD 単独](PUBLIC_API_DESIGN.md#m6f-7h-5) | エンジンのソースと出力を参照せず、jarJar で組んだ MOD を NeoForge で起動・描画する | 完了（2026-12-21。配布 JAR の専用サーバーが LWJGL の解決で起動しない欠陥を見つけて直した。修正前に 2 件が失敗） |
 | [7H-6 候補固定](PUBLIC_API_DESIGN.md#m6f-7h-6) | 5 成果物を固有版で固定し、Java 21・25 の両経路、7L・7W・3C と外部資源を検証する | 完了（2026-12-21。`2.0.0-rc.1`・`49a030a8`。外部利用例 6 通り・実窓 4 通り・3C 7 本が合格。外部利用例で欠陥 4 件を見つけ、エンジンの 3 件は修正前に落ちる試験を先に書いた。実窓は候補で 1 回だけ原因不明の失敗、23 回で再現せず） |
-| [7H-7 MOD 実機](PUBLIC_API_DESIGN.md#m6f-7h-7) | 版を固定し、単独ビルドと開発・配布の両経路を確認する | 一部実施。rc.7 で 503 件と GameTest 6＋6 が合格。[残作業](#pre-split) |
-| [7H-8 分割判定](PUBLIC_API_DESIGN.md#m6f-7h-8) | Linux Full、WPT、性能・メモリを含む共通判定と全記録を照合する | 保留（自動の共通回帰と OS をまたぐ再現は rc.7 で合格。7H-7D の後に判定） |
+| [7H-7 MOD 実機](PUBLIC_API_DESIGN.md#m6f-7h-7) | 版を固定し、単独ビルドと開発・配布の両経路を確認する | 一部実施。rc.8 で 506 件と GameTest 6＋6 が合格。[残作業](#pre-split) |
+| [7H-8 分割判定](PUBLIC_API_DESIGN.md#m6f-7h-8) | Linux Full、WPT、性能・メモリを含む共通判定と全記録を照合する | 保留（自動の共通回帰と OS をまたぐ再現は rc.8 で合格。7H-7D の後に判定） |
 
 <a id="pre-split"></a>
 
@@ -322,7 +322,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 
 | 順 | 対象と手順 | 完了条件 |
 | --- | --- | --- |
-| 7H-7A　起動環境 | `mod/docs/TEST_SPEC_MANUAL_7H7.html` の候補指定手順で実行する。単独ビルドは `EFL_BULIX_CANDIDATE=2.0.0-rc.7 bash scripts/mod-standalone.sh`。IDE と配布起動には同じ `-Pbulix.repo=<候補の repo の絶対パス> -Pbulix_version=2.0.0-rc.7` を渡す。候補変更時は両方更新 | 3 座標の JAR・POM・GMM を照合。起動時の解決元、内包版・範囲、MOD のコミットと配布 JAR のハッシュを記録。既存のローカル Maven に同名の版があっても混ざらない |
+| 7H-7A　起動環境 | `mod/docs/TEST_SPEC_MANUAL_7H7.html` の候補指定手順で実行する。単独ビルドは `EFL_BULIX_CANDIDATE=2.0.0-rc.8 bash scripts/mod-standalone.sh`。IDE と配布起動には同じ `-Pbulix.repo=<候補の repo の絶対パス> -Pbulix_version=2.0.0-rc.8` を渡す。候補変更時は両方更新 | 3 座標の JAR・POM・GMM を照合。起動時の解決元、内包版・範囲、MOD のコミットと配布 JAR のハッシュを記録。既存のローカル Maven に同名の版があっても混ざらない |
 | 7H-7B　連携の検査 | 下記の動画・終了・jarJar の試験を追加。失敗を再現してから修正する | 結果と残る制約を記録し、旧 URL 依存、終了時の待ち合わせ、非対応の版の組み合わせに対策がある |
 | 7H-7C　候補確定 | [再判定規則](#candidate-results) に従い、エンジンと MOD の組を確定する。エンジン変更時は新しい固有版で 7H を再判定。MOD だけの変更ならエンジン 5 成果物と依存の同一性を確認 | 候補の元コミット、公開先、25 ファイルの一覧、MOD の版・コミット・ハッシュを対応付ける。以前の版の合格を混ぜない |
 | 7H-7D　実機 | MOD 全件、開発用サンプル、配布物検査、開発と配布の GameTest、[7C〜7G の操作](PUBLIC_API_DESIGN.md#m6f-7h-7) を確認する。rc.2 だけの記録も最終候補で確認 | IME、Shift＋クリック、ホイール、ツールチップ、ドロップ、音・動画・YouTube、7E、Canvas、同じ URL の 2 画面、7G-4 を含め、経路別に期待値と実測を記録 |
@@ -347,7 +347,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 - **修正**　`gradle/reproducible-publication.gradle` がテキストの改行を LF に、javadoc の言語を `ja` に、指すだけの告知を本文に、POM を LF にし、空のディレクトリを入れない。MOD のビルドも同じ改行の決まりを持つ。`ci-linux.ps1` は CI と同じ LF の写しを作る。修正前に落ちる試験を先に書いた（`CandidateInspectorTest` 3 件・`ModJarPackagingTest` 1 件。回帰カタログに 1 行）。
 - **確認**　同じ JDK（Temurin 21.0.12.1・25.0.5）なら、Windows の CRLF の作業木と WSL の LF の写しから組んだ 25 ファイルと MOD JAR がバイト一致する。JDK が違うと記述子の `java.base` の版だけが違うので、記録（manifest）にその版を書く。成果物が変わったので rc.5 を発行し、7H を取り直した。
 
-**7H-7D の途中経過（2026-12-22・rc.5）**　人の手の操作のログと再現から 6 件を直した（修正前に落ちる試験を先に書き、回帰カタログに 6 行）。エンジンの 3 件は rc.5 に入っていないので候補を出し直した（今は `2.0.0-rc.7`）。
+**7H-7D の途中経過（2026-12-22・rc.5）**　人の手の操作のログと再現から 6 件を直した（修正前に落ちる試験を先に書き、回帰カタログに 6 行）。エンジンの 3 件は rc.5 に入っていないので候補を出し直した（今は `2.0.0-rc.8`）。
 
 - **エンジン**　E-3: 描いた後に届いた状態の値で解いた `{{key}}` が台帳を通らず、字句のまま描かれた。V-1〜V-4: ホストの資源の名前（`enderframelib:media/…`）の動画を復号の口へ渡さず、同梱の動画が全て黒かった（エンジンが定めない形の名前はそのまま口へ渡す。`VideoDecoder` の契約に書いた）。V-7: 音を箱を描く拍にだけ送り、画面の外へスクロールした動画の音が止まった（頁を開いている間は見えているかに依らず送る。Chrome と同じ。仕様書の期待も改めた）。
 - **MOD**　2 枚目の画面を開いた拍の描画先の追い出しの `ConcurrentModificationException`、閉じた画面の論理の仕事がセッションを作り直す例外、`ef patch` が既にあるセッションを既定の大きさへ変えて配置がずれる欠陥。
@@ -356,7 +356,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
     - **取り方**　`YtDlpResolver` は 2 行（映像・音）か 1 行（1 本の形式）を組 `Streams` で返す。同じ画質で並ぶ HLS（m3u8。分離器が読めない）を避けるため、形式の指定に `protocol=https` を足した。YouTube は先頭の約 1 MiB より後を 403 で断る URL を時々返す（12 本中 2 本。映像は数秒・音は 1 分ほどで止まり、1 時間覚えるので開き直しても直らない）ので、先頭より後の 1 バイトを読めるか確かめ、読めなければ 4 回まで解き直す。
     - **同期**　位置・長さ・終わりは音を基準にする。映像が音から 0.3 秒より遅れたら映像だけを音の先（前に着いたときの遅れの分。1 秒まで）へ移し、着いて音が 2 秒進むまで移し直さない。先へ出た映像は、取り直さずに音が追いつくまで待たせる（計画の「音の位置へ移す」から変えた。先へ出た絵を戻して取り直す必要が無い）。音を開けなければ映像だけで流してログに書き、映像を開けなければ音を取りに行かず失敗にする。
     - **エンジンの修正 2 件（計画の「変えない」を改めた。公開の面は変わらない）**　実際の YouTube で計ると映像の位置の移動に約 5 秒掛かり、ずれを直せなかった。断片の MP4 の移動が毎回先頭から全ての断片の見出しを読んでいたので、入れ物の索引（sidx。`Mp4SegmentIndex`）で目当ての区画だけを読む（取得 1 回・分離器で約 0.1 秒。索引が無い・壊れていれば今までどおり辿る）。もう 1 件は、1 度繰り返した動画の位置を移してから終わりまで流すと `currentTime` が頭へ折り返す欠陥。
-    - **確認（2026-12-22、Windows 11、作業ツリー）**　一時の計測で `aqz-KE-bpKQ`（720p60）を OS の復号器で流した: 通常の再生のずれは 3 ms、5 分の所への移動は 0.5 秒以内に絵と音が出てずれ 0.24 秒、一時停止・画面の外から戻る・2 倍速・繰り返しの継ぎ目・終わりも期待どおり。403 の URL の解き直しも実物で起きて続きが読めた。ゲームの中の V-6 は rc.7 で確かめる。
+    - **確認（2026-12-22、Windows 11、作業ツリー）**　一時の計測で `aqz-KE-bpKQ`（720p60）を OS の復号器で流した: 通常の再生のずれは 3 ms、5 分の所への移動は 0.5 秒以内に絵と音が出てずれ 0.24 秒、一時停止・画面の外から戻る・2 倍速・繰り返しの継ぎ目・終わりも期待どおり。403 の URL の解き直しも実物で起きて続きが読めた。ゲームの中の V-6 は rc.8 で確かめる。
     - **制約**　画質は 720p まで（読む位置の上限 512 MB の中に収める。長い動画は上限で止まる）。YouTube の側の変化で再び取れなくなる余地は残る（V-6 の記録に日付を書く）。
 - **監査で見つけたエンジンの 4 件（直した。rc.7 に入っている）**　[§1.9](#scaling-audit) の 1 行目。修正前に落ちる試験を先に書いた（`WrappedLineCostTest`・`HttpImageRetentionTest`・`SiblingMoveTest`・`GlFenceTimeoutTest`・`VkFenceFailureTest` の 14 件。回帰カタログに 4 行）。公開の面は変わらない。`77a458ed` に足した作業ツリーで、エンジンの 4 モジュールの全件 5,346 件・`costGate`・`memoryAndLatencyGate` が合格、WPT の段の全件は増減 0。
 - **rc.6 の不合格（直した。rc.7）**　上の 4 件の「入れられない節を、子を外す前に断る」検証が、これから外す今の子まで数え、`<html>` のある文書で `document.replaceChildren(<html>)` が断られた。MOD の木の往復の試験 3 件が rc.6 で落ちて見つかった（コミットの前に MOD の試験を回していなかった）。DOM の標準は今の子を除いて検証する。外す子を除き、渡した節の要素を合わせて数える（`SiblingMoveTest` に 2 件。修正前に落ちる）。
@@ -856,7 +856,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 #### M6f-7H　候補ごとの検証記録と再判定
 
-**分割判定は保留。** 候補は `2.0.0-rc.7`（2026-12-22 発行、`9d0b4185`。回帰の元コミットも同じ）。`2.0.0-rc.5`（`5289c91d`）は 7H-7D で見つけた欠陥で、`2.0.0-rc.6`（`8180c850`）は MOD 単独の試験で見つけたエンジンの退行で不合格。`2.0.0-rc.1`（`49a030a8`）と `2.0.0-rc.2`（`c3f18425`）は 7H-7 で見つけたエンジンの欠陥で不合格、`2.0.0-rc.3`（`4ef36192`）は 7H-7B の記述子の版で、`2.0.0-rc.4`（`822e5123`）は OS と作業木で成果物のバイト列が変わる欠陥（[7H-8 の再現性](#pre-split)）で置き換えた。事前調査で同名の `bulix-core-2.0.0.jar` に `ImageSource.load` の戻り値が異なる 2 版があり、古い公開先の POM には fastutil が残っていた。既存の出力を候補に使わない。
+**分割判定は保留。** 候補は `2.0.0-rc.8`（2026-12-22 発行、`ac65bcc2`。回帰の元コミットも同じ）。`2.0.0-rc.7`（`9d0b4185`）は 7H-7D で見つけた動画の止まりと音の途切れを直して置き換えた。`2.0.0-rc.5`（`5289c91d`）は 7H-7D で見つけた欠陥で、`2.0.0-rc.6`（`8180c850`）は MOD 単独の試験で見つけたエンジンの退行で不合格。`2.0.0-rc.1`（`49a030a8`）と `2.0.0-rc.2`（`c3f18425`）は 7H-7 で見つけたエンジンの欠陥で不合格、`2.0.0-rc.3`（`4ef36192`）は 7H-7B の記述子の版で、`2.0.0-rc.4`（`822e5123`）は OS と作業木で成果物のバイト列が変わる欠陥（[7H-8 の再現性](#pre-split)）で置き換えた。事前調査で同名の `bulix-core-2.0.0.jar` に `ImageSource.load` の戻り値が異なる 2 版があり、古い公開先の POM には fastutil が残っていた。既存の出力を候補に使わない。
 
 候補ごとに下表を作り、各結果に実行日、OS、JDK、描画装置・ドライバー、コマンドまたは操作、合格・失敗・スキップ数、未実行の理由と記録先を付ける。ソースでの回帰試験には候補の元コミット、配布物を使う試験には解決した版とハッシュを対応付ける。
 
@@ -869,15 +869,16 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 | 7H-6 再判定（rc.2・rc.3） | 7H-7 のエンジン修正で出し直した候補の発行・外部利用例・実窓・3C | 2026-12-21、同じ機械。`2.0.0-rc.2`（`c3f18425`。core `51ee98d3…` 5,181,711 B）と `2.0.0-rc.3`（`4ef36192`。core `28b91136…` 5,184,260 B）を空の置き場所へ発行し、どちらも検査の問題 0・外部利用例 6 通り・実窓 4 通り（クリックは全て 1 回目）・3C 7 / 7 が合格。gl・lwjgl・vulkan・desktop の JAR は rc.1 とバイト一致 |
 | 7H-7C 候補 rc.4 | 発行・検査（記述子の名前と版を含む）・外部利用例・実窓・3C | 2026-12-22、Windows 11・Temurin 21・25・RTX 3070 Ti。`822e5123`（作業木は綺麗）から `bash scripts/publish-candidate.sh 2.0.0-rc.4`。検査の問題 0。core `75b1566c…`（5,184,269 B）・gl `eb320bdb…`・lwjgl `2c252ee2…`・vulkan `c78b835d…`・desktop `61e67c93…`（記述子の版で 5 本とも rc.3 から変わった）。窓なし 6 通り・実窓 4 通り・3C 7 / 7 が合格。実窓の Win32・クラスパスは 3 回目のクリックで届いた（1・2 回目は `pointerover` まで。運転器の再試行の範囲。他の 3 通りは 1 回目） |
 | 7H-7C 候補 rc.5 | 発行・検査（記述子・改行・告知を含む）・外部利用例・実窓・3C・OS をまたぐ再現 | 2026-12-22、Windows 11・Temurin 21.0.12.1・25.0.5・RTX 3070 Ti。`5289c91d`（作業木は綺麗）から `bash scripts/publish-candidate.sh 2.0.0-rc.5`。検査の問題 0。core `dec3f05d…`（5,183,638 B）・gl `a6647118…`・lwjgl `68198933…`・vulkan `f9fdfb6d…`・desktop `405437ac…`。窓なし 6 通り・実窓 4 通り（4 通りとも 1 回目のクリック）・3C 7 / 7 が合格。WSL（Ubuntu）で同じコミットを `core.autocrlf=false` の LF の写しにし、同じ JDK で組んだ 25 ファイルが manifest と全て一致した |
-| 7H-7C 候補 rc.7 | 同上 | 2026-12-22、同じ機械と JDK。`9d0b4185`（作業木は綺麗）から `bash scripts/publish-candidate.sh 2.0.0-rc.7`。検査の問題 0。core `a7c075c7…`（5,190,701 B）・gl `1e9e8bb8…`・lwjgl `834bd354…`・vulkan `27902404…`・desktop `a0722e60…`。窓なし 6 通り・実窓 4 通り（4 通りとも 1 回目のクリック）・3C 7 / 7 が合格。WSL の LF の写しから同じ JDK で組んだ 25 ファイルが manifest と全て一致した。rc.6 も同じ項目に合格したが、MOD 単独の試験が 503 件中 3 件落ちて不合格 |
-| 7H-7 MOD 候補 | MOD の版・コミット・JAR の SHA-256、内包した 3 JAR とエンジン候補の一致、サービス登録・単独全件・開発用サンプル | rc.7（2026-12-22、Windows 11・Temurin 21）: `EFL_BULIX_CANDIDATE=2.0.0-rc.7 bash scripts/mod-standalone.sh` が 9 ファイルを `manifest.tsv` と照合して写し、MOD（`9d0b4185`）の試験 503 件（スキップ 0）が合格。`enderframelib-2.0.0.jar` 5,837,279 B `e1ac83d0…`（V-4 の修正の後は 504 件・GameTest 6＋6、5,837,435 B `721dc3e9…`）、内包した core `a7c075c7…`・gl `1e9e8bb8…`・lwjgl `834bd354…` は候補と一致。以前の候補: rc.6 で 503 件中 3 件が失敗、rc.5 で 476 件（`2d2cdccb…`）、rc.4 で 475 件（`3f6f0a91…`。Linux の組みと違うバイト列）、rc.3 で 442 件、rc.2 で 441 件（実機の欠陥で不合格） |
-| 7H-7 サーバー | `runGameTestServer` の実行結果 | rc.7: `runGameTestServer` 6 / 6、配布 JAR の `runPackagedGameTestServer` 6 / 6（両方で `Bulix engine loaded: bulix-core 2.0.0-rc.7, bulix-gl 2.0.0-rc.7, bulix-lwjgl 2.0.0-rc.7`）。rc.3・rc.4・rc.5 も 6 / 6＋6 / 6 |
-| 7H-7A 起動（Gradle） | 候補を指定した開発起動・配布起動の解決元、内包版、配布 JAR のハッシュ | rc.5（2026-12-22、Windows 11・RTX 3070 Ti）。リポジトリの `mod/`（CRLF の作業木）で `-Pbulix.repo=build/candidates/2.0.0-rc.5/repo -Pbulix_version=2.0.0-rc.5`。開発起動（`runClient`）の追加のクラスパスは候補の置き場所の 3 JAR を直接指し（Gradle の写しやローカル Maven を経ない）、`Bulix engine loaded: … 2.0.0-rc.5`。配布起動（`runPackagedClient`）は NeoForge が `mods/` の配布 JAR（`2d2cdccb…`。単独の組みと同じ）だけを MOD として読み、エンジンはその内包から載る（起動の `-cp` には候補の 3 JAR も並ぶが NeoForge は読まない。配布の GameTest は内包からの読み込みをログで確認済み）。利用者が IntelliJ の Gradle タスクの構成で開発・配布の両方を起動し、どちらも `2.0.0-rc.5` を読んだ（2026-12-22 04:16）。世界 efcheck の世界の面と GUI の showcase を描画（PrintWindow）。IntelliJ の Gradle タスクの構成からの起動も確認済み（7H-7A は完了）。rc.7 のクライアントの起動は未実行（7H-7D の始めに、ログの版を確かめる） |
+| 7H-7C 候補 rc.8 | 同上 | 2026-12-22、同じ機械と JDK。`ac65bcc2`（作業木は綺麗）から `bash scripts/publish-candidate.sh 2.0.0-rc.8`。検査の問題 0。core `fa05c4d9…`（5,194,467 B）・gl `662febf0…`・lwjgl `a95eb4b5…`・vulkan `257d5949…`・desktop `eca199ab…`。窓なし 6 通り・実窓 4 通り（4 通りとも 1 回目のクリック。Linux の全件と同時に回した 1 回目は 1 通り目でクリックが届かず、空いた状態の rc.7 でも 2 通りで同じ失敗が出たので、確認用のスクリプトの揺れと判断した）・3C 7 / 7 が合格。WSL の組み直し 25 ファイルが manifest と全て一致。公開の面は `View#stepMedia` が 1 つ増えた |
+| 7H-7C 候補 rc.7（置き換え済み） | 同上 | 2026-12-22、同じ機械と JDK。`9d0b4185`（作業木は綺麗）から `bash scripts/publish-candidate.sh 2.0.0-rc.7`。検査の問題 0。core `a7c075c7…`（5,190,701 B）・gl `1e9e8bb8…`・lwjgl `834bd354…`・vulkan `27902404…`・desktop `a0722e60…`。窓なし 6 通り・実窓 4 通り（4 通りとも 1 回目のクリック）・3C 7 / 7 が合格。WSL の LF の写しから同じ JDK で組んだ 25 ファイルが manifest と全て一致した。rc.6 も同じ項目に合格したが、MOD 単独の試験が 503 件中 3 件落ちて不合格 |
+| 7H-7 MOD 候補 | MOD の版・コミット・JAR の SHA-256、内包した 3 JAR とエンジン候補の一致、サービス登録・単独全件・開発用サンプル | rc.8（2026-12-22、Windows 11・Temurin 21）: MOD（`ac65bcc2`）の試験 506 件（スキップ 0）が合格。`enderframelib-2.0.0.jar` 5,843,384 B `dc8f923b…`、内包した core `fa05c4d9…`・gl `662febf0…`・lwjgl `a95eb4b5…` は候補と一致。rc.7（2026-12-22、Windows 11・Temurin 21）: `EFL_BULIX_CANDIDATE=2.0.0-rc.7 bash scripts/mod-standalone.sh` が 9 ファイルを `manifest.tsv` と照合して写し、MOD（`9d0b4185`）の試験 503 件（スキップ 0）が合格。`enderframelib-2.0.0.jar` 5,837,279 B `e1ac83d0…`（V-4 の修正の後は 504 件・GameTest 6＋6、5,837,435 B `721dc3e9…`）、内包した core `a7c075c7…`・gl `1e9e8bb8…`・lwjgl `834bd354…` は候補と一致。以前の候補: rc.6 で 503 件中 3 件が失敗、rc.5 で 476 件（`2d2cdccb…`）、rc.4 で 475 件（`3f6f0a91…`。Linux の組みと違うバイト列）、rc.3 で 442 件、rc.2 で 441 件（実機の欠陥で不合格） |
+| 7H-7 サーバー | `runGameTestServer` の実行結果 | rc.8: `runGameTestServer` 6 / 6、配布 JAR の `runPackagedGameTestServer` 6 / 6（両方で `Bulix engine loaded: bulix-core 2.0.0-rc.8, bulix-gl 2.0.0-rc.8, bulix-lwjgl 2.0.0-rc.8`）。rc.3〜rc.5・rc.7 も 6 / 6＋6 / 6 |
+| 7H-7A 起動（Gradle） | 候補を指定した開発起動・配布起動の解決元、内包版、配布 JAR のハッシュ | rc.5（2026-12-22、Windows 11・RTX 3070 Ti）。リポジトリの `mod/`（CRLF の作業木）で `-Pbulix.repo=build/candidates/2.0.0-rc.5/repo -Pbulix_version=2.0.0-rc.5`。開発起動（`runClient`）の追加のクラスパスは候補の置き場所の 3 JAR を直接指し（Gradle の写しやローカル Maven を経ない）、`Bulix engine loaded: … 2.0.0-rc.5`。配布起動（`runPackagedClient`）は NeoForge が `mods/` の配布 JAR（`2d2cdccb…`。単独の組みと同じ）だけを MOD として読み、エンジンはその内包から載る（起動の `-cp` には候補の 3 JAR も並ぶが NeoForge は読まない。配布の GameTest は内包からの読み込みをログで確認済み）。利用者が IntelliJ の Gradle タスクの構成で開発・配布の両方を起動し、どちらも `2.0.0-rc.5` を読んだ（2026-12-22 04:16）。世界 efcheck の世界の面と GUI の showcase を描画（PrintWindow）。IntelliJ の Gradle タスクの構成からの起動も確認済み（7H-7A は完了）。rc.8 のクライアントの起動は未実行（7H-7D の始めに、ログの版を確かめる） |
 | 7H-7 クライアント | [7C〜7G の各操作](PUBLIC_API_DESIGN.md#m6f-7h-7)の画面・入力・期待値・観測結果。配布 JAR と開発起動を区別する | 2026-12-21、RTX 3070 Ti、撮影は PrintWindow・入力は窓への PostMessage。開発起動（`-PefJei runClient`。rc.2）: コンテナの品物の移動、JEI のゴーストを選別の枠へ、R・U、IME の欄へ確定済みの日本語、入力中の E は文字、外で E を押すと閉じて中身が返る。配布 JAR（rc.2）: showcase のチェック・ラジオ、品物・ブロック・数・流体・mc-entity・頭・効果、mc-scene のドラッグ回転、HUD の変数の更新と解除、世界の面、`/ef item give`、デスクトップの窓のドラッグ、外部メディアの既定は黒、許すと Drive と CDN の動画・画像が再生。遠くの GIF が「再生できない」→ rc.3 で動くのを確認。内側のスクロール領域の PageDown は 7C の制限どおり効かない |
 | 7H-7 未実行 | 人の手でしか確かめられない操作 | IME の実変換、音（位置・2D・画面外から戻った時の音ずれ。音を聞けない）、YouTube（yt-dlp の同意。黒のまま）、Shift＋クリックとホイール（PostMessage では Shift もホイールも画面に届かず、素のインベントリも同じ。ホイールの経路は `PageWheelScrollTest`）、ツールチップ・`onWebDrop`、7E、7G-2 Canvas、同じ URL の 2 画面、7G-4。手順は `mod/docs/TEST_SPEC_*.html` |
 | 7H-7B 連携 | 動画・終了・同梱版の試験（修正前に落ちることを確認）、MOD 単独の全件と開発・配布の GameTest | 2026-12-22、Windows 11・Temurin 21。エンジンは作業ツリー（記述子に版を足した 2.0.0。候補でない）。`bash scripts/mod-standalone.sh`: MOD 475 件合格、`runGameTestServer` 6 / 6、`runPackagedGameTestServer` 6 / 6（両方で `EngineVersions` が 3 成果物の版 2.0.0 を記述子から読んだ）。`EFL_BULIX_CANDIDATE=2.0.0-rc.3` でも 475 件・6 / 6＋6 / 6（NeoForge が範囲 `[2.0.0-rc.3]` を受けた。rc.3 の JAR は版を持たないので照合は「版なし」と記録して通す）。エンジンが変わったので 7H-7C で rc.4 を出し直して再判定する |
-| 7H-8 共通回帰 | §4.1、Linux Full、WPT の合格一覧と後退数、CPU・GL・Vulkan、性能・メモリ上限 | rc.7（2026-12-22、元コミット `9d0b4185`）。Windows 11・Temurin 21・RTX 3070 Ti: core 4,875（スキップ 6）・core-gl 261・core-vulkan 111（スキップ 1）・core-desktop 101（スキップ 19）・core-lwjgl 3（コミットの直前の同じソース）、`costGate` 62 場面、`memoryAndLatencyGate`（`ab-inc-vs-full:multicol-400:text` は 0.128x）が合格。`:core:wptTiers` は 3 一覧とも後退 0・新規 0。WSL の `ci-linux.ps1 -Full`: エンジン 5,251（スキップ 285）・MOD 503・Wayland・`wptJsSmoke`・`costGate`・GameTest 6＋6 が合格。候補を渡した MOD 単独も GameTest 6＋6、MOD JAR は Windows と同じ `e1ac83d0…`。`memoryAndLatencyGate` は 1 回目に `multicol-400:text` が 0.262x（上限 0.250x）で落ちた。`77a458ed` との交互 5 回は 0.159〜0.221x と 0.160〜0.218x で差が無く、単独の全体の測り直しは 0.164x で合格。 rc.5 以前の結果は旧記録 |
-| 7H-8 判定 | 全必須項目の合格、候補の同一性、未実行項目と理由 | 保留。自動の項目と OS をまたぐ再現は rc.7 で合格。7H-7D の人の手の操作（起動した版の確認を含む）が rc.7 で未実行。Wayland・macOS の実窓と OS からの実ドロップはこの機械で回せない（[持ち越した確認](#pre-split)） |
+| 7H-8 共通回帰 | §4.1、Linux Full、WPT の合格一覧と後退数、CPU・GL・Vulkan、性能・メモリ上限 | rc.8（2026-12-22、元コミット `ac65bcc2`）。Windows（同じ機械）: core 4,881（スキップ 6）・core-gl 261・core-vulkan 111（スキップ 1）・core-desktop 101（スキップ 19）・core-lwjgl 3（コミットの直前の同じソース）、`costGate`、`memoryAndLatencyGate`（`multicol-400:text` は 0.161x）が合格。`:core:wptTiers` は 3 一覧とも後退 0・新規 0。WSL の `ci-linux.ps1 -Full`（`f7dc1f42`。試験だけの変更で、組み直した 25 ファイルは rc.8 と一致）: エンジン 5,257（スキップ 285）・MOD 506・Wayland・`wptJsSmoke`・`costGate`・`memoryAndLatencyGate`・GameTest 6＋6 が合格。`multicol-400:text` は 0.243x で上限 0.250x に近い（1 回前は 0.156x。実行ごとに揺れる）。1 回目の全件は、足した試験が裏で閉じる復号の流れを待たずに 1 件落ちたので試験を直した。 rc.7（元コミット `9d0b4185`）: Windows 11・Temurin 21・RTX 3070 Ti: core 4,875（スキップ 6）・core-gl 261・core-vulkan 111（スキップ 1）・core-desktop 101（スキップ 19）・core-lwjgl 3（コミットの直前の同じソース）、`costGate` 62 場面、`memoryAndLatencyGate`（`ab-inc-vs-full:multicol-400:text` は 0.128x）が合格。`:core:wptTiers` は 3 一覧とも後退 0・新規 0。WSL の `ci-linux.ps1 -Full`: エンジン 5,251（スキップ 285）・MOD 503・Wayland・`wptJsSmoke`・`costGate`・GameTest 6＋6 が合格。候補を渡した MOD 単独も GameTest 6＋6、MOD JAR は Windows と同じ `e1ac83d0…`。`memoryAndLatencyGate` は 1 回目に `multicol-400:text` が 0.262x（上限 0.250x）で落ちた。`77a458ed` との交互 5 回は 0.159〜0.221x と 0.160〜0.218x で差が無く、単独の全体の測り直しは 0.164x で合格。 rc.5 以前の結果は旧記録 |
+| 7H-8 判定 | 全必須項目の合格、候補の同一性、未実行項目と理由 | 保留。自動の項目と OS をまたぐ再現は rc.8 で合格。7H-7D の人の手の操作（起動した版の確認を含む）が rc.8 で未実行。Wayland・macOS の実窓と OS からの実ドロップはこの機械で回せない（[持ち越した確認](#pre-split)） |
 
 <a id="split-rehearsal"></a>
 
