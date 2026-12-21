@@ -40,7 +40,9 @@ class ApiSignatureTest {
     static final Path TABLE = Path.of("core/src/test/resources/api-signatures.txt");
     static final String HEADER = "# 公開 API の署名（ENGINE_REARCHITECTURE_PLAN T4。ApiSignatureTest が生成・検査する）。手で書き換えない。\n"
             + "# 更新: ./gradlew :core:test --tests '*ApiSignatureTest' -Papi.update（差分を目で見てからコミット）。\n"
-            + "# 形式: 型の行（総称の宣言・上位の型）の下に、字下げしてメンバーの行（Java の toGenericString。名前の io.github.bulixengine. は省く）。型もメンバーも名前順。";
+            + "# 形式: 型の行（総称の宣言・上位の型・sealed の許可リスト）の下に、字下げしてメンバーの行（Java の toGenericString。名前の io.github.bulixengine. は省く）。型もメンバーも名前順。\n"
+            + "# record は要素（型と名前）を、列挙は定数を宣言の順に 1 行で書く。公開の定数（基本型・文字列）は値を添える。\n"
+            + "# 型の行の [実装: 利用者|装置] は外が実装する口（抽象メソッドの追加・戻り値の変更は実装者を壊す）、[実装: エンジン] は @ApiStatus.NonExtendable、[試験中] は @ApiStatus.Experimental（M6f-7H-3）。";
 
     /** 宣言の表からビルドが生成する本体のソース（M7-1。公開の型付き CSS の {@code ui.css.Css}・{@code Keyword}。M6f-6B）。 */
     static final Path GENERATED_ROOT = Path.of("core/build/generated/sources/css/java/main");
@@ -95,6 +97,21 @@ class ApiSignatureTest {
             head.append(c.isInterface() ? " extends " : " implements ");
             for (int i = 0; i < ifs.length; i++) head.append(i == 0 ? "" : ", ").append(ifs[i].getTypeName());
         }
+        if (c.isSealed()) {
+            // toGenericString は sealed を書かない。許可リストが変われば外の switch の網羅が変わる
+            head.append(" sealed permits ").append(String.join(", ",
+                    Stream.of(c.getPermittedSubclasses()).map(Class::getName).sorted().toList()));
+        }
+        List<String> ordered = new ArrayList<>(); // 宣言の順に意味がある並び（名前順に並べ替えない）
+        if (c.isRecord()) {
+            // 要素の宣言の順は正準のコンストラクタの引数の順と分解のパターンの順。同じ型の要素の入れ替えはコンストラクタの型の並びでは見えない
+            ordered.add("record (" + String.join(", ", Stream.of(c.getRecordComponents())
+                    .map(rc -> rc.getGenericType().getTypeName() + " " + rc.getName()).toList()) + ")");
+        }
+        if (c.isEnum()) {
+            // 定数の順は ordinal・compareTo・values() の順
+            ordered.add("enum (" + String.join(", ", Stream.of(c.getEnumConstants()).map(e -> ((Enum<?>) e).name()).toList()) + ")");
+        }
         List<String> members = new ArrayList<>();
         for (Constructor<?> k : c.getDeclaredConstructors()) {
             if (exposed(k.getModifiers()) && !k.isSynthetic()) members.add(k.toGenericString());
@@ -103,20 +120,41 @@ class ApiSignatureTest {
             if (exposed(m.getModifiers()) && !m.isSynthetic() && !m.isBridge()) members.add(m.toGenericString());
         }
         for (Field f : c.getDeclaredFields()) {
-            if (exposed(f.getModifiers()) && !f.isSynthetic()) members.add(f.toGenericString());
+            if (exposed(f.getModifiers()) && !f.isSynthetic()) members.add(f.toGenericString() + constantValue(f));
         }
         members.sort(null);
-        List<String> out = new ArrayList<>(members.size() + 1);
+        List<String> out = new ArrayList<>(members.size() + ordered.size() + 1);
         out.add(head.toString());
+        for (String m : ordered) out.add("    " + m);
         for (String m : members) out.add("    " + m);
         return out;
+    }
+
+    /** 公開の定数（static final の基本型・文字列）の値（{@code " = 値"}）。値は呼び手のクラスへ埋め込まれるので、変えれば再コンパイルまで食い違う。 */
+    static String constantValue(Field f) {
+        int mod = f.getModifiers();
+        if (!Modifier.isStatic(mod) || !Modifier.isFinal(mod) || !(f.getType().isPrimitive() || f.getType() == String.class)) return "";
+        try {
+            f.setAccessible(true);
+            Object v = f.get(null);
+            return " = " + (v instanceof String str ? '"' + str.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + '"' : v);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw new IllegalStateException("定数の値を読めない: " + f, e);
+        }
     }
 
     /** 今のコードの署名の表（ヘッダを除く行）。 */
     static List<String> currentSignatures() throws IOException, ClassNotFoundException {
         TreeMap<String, Class<?>> types = exposedTypes();
+        var ledger = ApiImplementersTest.ledger();
+        var marks = ApiMarks.all();
         List<String> lines = new ArrayList<>();
-        for (Class<?> c : types.values()) for (String l : signatureOf(c)) lines.add(l.replace(PREFIX, ""));
+        for (Class<?> c : types.values()) {
+            List<String> sig = signatureOf(c);
+            ApiMarks.Marks m = marks.getOrDefault(c.getName(), ApiMarks.Marks.NONE);
+            sig.set(0, sig.get(0) + ApiImplementersTest.implementerTag(c, ledger, marks) + (m.experimental() ? " [試験中]" : ""));
+            for (String l : sig) lines.add(l.replace(PREFIX, ""));
+        }
         return lines;
     }
 
@@ -190,7 +228,53 @@ class ApiSignatureTest {
         assertTrue(c.contains("public void X.take(int) throws java.io.IOException"), c.toString());
         assertTrue(c.contains("public <T extends java.lang.Number> java.util.List<T> X.generic(java.util.List<? super T>)"), c.toString());
         assertTrue(c.contains("protected void X.hook()"), c.toString());
-        assertTrue(c.contains("public static final int X.K"), c.toString());
+        assertTrue(c.contains("public static final int X.K = 1"), c.toString());
         assertFalse(c.stream().anyMatch(l -> l.contains("IsNotApi")), "package-private と private は API ではない: " + c);
+    }
+
+    // ---- record の要素の順・sealed の許可リスト・列挙の順・定数の値（M6f-7H-3） ----
+
+    /** {@code HostTextRun} の同じ型の要素（{@code bold}・{@code italic}）を入れ替えた形。 */
+    public record RunA(String text, boolean bold, boolean italic) {}
+
+    public record RunB(String text, boolean italic, boolean bold) {}
+
+    @Test
+    void swappingTwoRecordComponentsOfTheSameTypeChangesTheSignature() {
+        List<String> a = members(RunA.class), b = members(RunB.class);
+        assertEquals(signatureOf(RunA.class).stream().filter(l -> l.contains("(java.lang.String,boolean,boolean)")).count(),
+                signatureOf(RunB.class).stream().filter(l -> l.contains("(java.lang.String,boolean,boolean)")).count(),
+                "コンストラクタの型の並びは同じ（これだけでは入れ替えが見えない）");
+        assertTrue(a.contains("record (java.lang.String text, boolean bold, boolean italic)"), a.toString());
+        assertEquals(List.of("- record (java.lang.String text, boolean bold, boolean italic)",
+                "+ record (java.lang.String text, boolean italic, boolean bold)"), diff(a, b));
+    }
+
+    public sealed interface ShapeA permits Circle, Square {}
+
+    public sealed interface ShapeB permits Circle {}
+
+    public record Circle(double r) implements ShapeA, ShapeB {}
+
+    public record Square(double side) implements ShapeA {}
+
+    public enum OrderA { FIRST, SECOND }
+
+    public enum OrderB { SECOND, FIRST }
+
+    public static final class ConstA { public static final int LIMIT = 16; public static final String NAME = "a\"b"; }
+
+    public static final class ConstB { public static final int LIMIT = 32; public static final String NAME = "a\"b"; }
+
+    @Test
+    void permittedSubclassesEnumOrderAndConstantValuesAreCaptured() {
+        String a = signatureOf(ShapeA.class).get(0), b = signatureOf(ShapeB.class).get(0);
+        assertTrue(a.endsWith(" sealed permits " + Circle.class.getName() + ", " + Square.class.getName()), a);
+        assertTrue(b.endsWith(" sealed permits " + Circle.class.getName()), b);
+        assertEquals(List.of("- enum (FIRST, SECOND)", "+ enum (SECOND, FIRST)"), diff(members(OrderA.class), members(OrderB.class)));
+        List<String> ca = members(ConstA.class);
+        assertTrue(ca.contains("public static final java.lang.String X.NAME = \"a\\\"b\""), ca.toString());
+        assertEquals(List.of("- public static final int X.LIMIT = 16", "+ public static final int X.LIMIT = 32"),
+                diff(ca, members(ConstB.class).stream().map(l -> l.replace("ConstB", "X")).toList()));
     }
 }

@@ -7,5 +7,6 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * @param stage 段の名前（{@code box-tree}・{@code layout}・{@code paint-tree}・{@code paint(cpu)}・{@code gpu} ほか）
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
 public record StageTime(String stage, long count, double meanMs, double p50Ms, double p95Ms, double maxMs, double totalMs) {}

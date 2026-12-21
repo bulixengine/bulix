@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** {@link DataTransfer#getItems()} の一覧（HTML §6.11.3 Interface DataTransferItemList。M6f-3F）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface DataTransferItemList extends Iterable<DataTransferItem> {
 
     /** 項目数（{@code length}。切断時は 0）。 */

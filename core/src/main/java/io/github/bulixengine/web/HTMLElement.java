@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
  * {@code createElement}・HTML の解析・複製・照会のどれで得ても同じ。
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface HTMLElement extends Element {
 
     /** 最も近い位置指定（{@code position} が static 以外）の祖先（{@code offsetParent}）。無ければ null。 */

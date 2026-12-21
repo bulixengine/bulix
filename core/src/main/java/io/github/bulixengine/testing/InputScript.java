@@ -22,6 +22,7 @@ import org.jetbrains.annotations.ApiStatus;
  *         .wheel(1600, 190, 400, -5); // 1600 ms にホイールで下へ
  * }</pre>
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
 public final class InputScript {
 

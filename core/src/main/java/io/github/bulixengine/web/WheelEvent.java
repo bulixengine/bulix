@@ -3,7 +3,8 @@ package io.github.bulixengine.web;
 import org.jetbrains.annotations.ApiStatus;
 
 /** Mouse wheel or similar device events. W3C UI Events §3 Interface WheelEvent. */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface WheelEvent extends MouseEvent {
 
     int DOM_DELTA_PIXEL = 0x00;

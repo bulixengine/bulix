@@ -1,0 +1,47 @@
+# エンジンの外が実装・継承してよい公開の型（PUBLIC_API_DESIGN の M6f-7H-3。ApiImplementersTest が検査し、ApiSignatureTest が型の行に区分を出す）。
+# 形式: 型（io.github.bulixengine. を除いた名前。入れ子は $）| 実装する者（利用者・装置）| 何のために実装するか
+# ここに無い、実装・継承できる公開の型には @ApiStatus.NonExtendable を付ける（エンジンだけが実装する口。抽象メソッドを足してよい）。
+# ここにある型へ抽象メソッドを足す・戻り値や引数を変えるのは外の実装を壊す: 既定の実装を持つメソッドで足すか、主版を上げる。
+# 装置は platform の契約（窓・GPU・動画の復号・音の出口・OS の呼び出し）の実装者。公式の装置のモジュールはエンジンと同じ版で出す。
+extension.BehaviorFactory | 利用者 | 属性の振る舞いを要素ごとに作る（拡張の登録）
+extension.ElementBehavior | 利用者 | 独自の振る舞い（接続・切断・属性の変化を受ける）
+extension.ElementRenderer | 利用者 | 独自要素の中身を描く
+extension.ElementTemplate | 利用者 | 独自要素を標準の HTML へ展開する
+extension.Extension | 利用者 | 拡張の本体（要素・振る舞い・資源・様式を登録する）
+extension.HostFont | 利用者 | ホストが字形を描く書体
+extension.ImageReference | 利用者 | 画像として描く独自要素の参照先を決める
+extension.ImageSource | 利用者 | 独自の画像の取得元
+extension.IntrinsicSizer | 利用者 | 独自要素の固有の大きさを測る
+host.DocumentTransform | 利用者 | 解析の前に独自の構文を標準の HTML へ変える
+host.HttpFetcher | 利用者 | 試験や独自の通信路で取得を差し替える（既定はエンジンの実装を create で得る）
+host.HttpFetcher$StreamConsumer | 利用者 | 範囲取得の本文の受け手
+host.NetworkPolicy | 利用者 | 外部の取得を許すかを決める
+host.PixelSink | 利用者 | 描いた画素を受け取る
+host.ScriptHost | 利用者 | 文書のスクリプトを動かす実行系
+host.ViewLifecycleListener | 利用者 | ビューと文書の寿命の通知を受ける
+platform.gpu.ForwardingGpuSurface | 装置 | 面を包んで一部の操作を差し替える
+platform.gpu.GpuBackendProvider | 装置 | GPU の装置の実装を ServiceLoader で出す
+platform.gpu.GpuBuffer | 装置 | GPU の装置の実装
+platform.gpu.GpuContext | 装置 | GPU の装置の実装
+platform.gpu.GpuDevice | 装置 | GPU の装置の実装
+platform.gpu.GpuFrame | 装置 | GPU の装置の実装
+platform.gpu.GpuPass | 装置 | GPU の装置の実装
+platform.gpu.GpuPipeline | 装置 | GPU の装置の実装
+platform.gpu.GpuSurface | 装置 | GPU の装置の実装
+platform.gpu.GpuTexture | 装置 | GPU の装置の実装
+platform.media.AudioOutput | 装置 | 動画の音の出口（MOD はゲームの音へ流す）
+platform.media.NativeCall | 装置 | OS の関数を呼ぶ口（JNA 版・FFM 版）
+platform.media.VideoDecoder | 装置 | 動画の復号器を ServiceLoader で出す
+platform.media.VideoStream | 装置 | 復号器が開いた 1 本の流れ
+platform.window.Clipboard | 装置 | 窓の系・埋め込むホストのクリップボード
+platform.window.PlatformWindow | 装置 | 窓の系が開いた窓
+platform.window.PresentTarget | 装置 | 窓へ出す描画先
+platform.window.PresentTarget$Blit | 装置 | CPU で描いた画素を窓へ写す
+platform.window.WindowSystem | 装置 | 窓の系を ServiceLoader で出す
+ui.Prop | 利用者 | 要素へ掛ける属性・スタイル・イベント（el -> ... で書く）
+web.EventListener | 利用者 | イベントの受け手
+web.FrameRequestCallback | 利用者 | requestAnimationFrame の呼び戻し
+web.FunctionStringCallback | 利用者 | DataTransferItem#getAsString の呼び戻し
+web.IntersectionObserverCallback | 利用者 | IntersectionObserver の通知
+web.MutationCallback | 利用者 | MutationObserver の通知
+web.ResizeObserverCallback | 利用者 | ResizeObserver の通知

@@ -7,6 +7,7 @@ import org.jetbrains.annotations.ApiStatus;
  * （Java では上位のインターフェース）。
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ChildNode {
 
     /** 自分の前に入れる（{@code before}）。 */

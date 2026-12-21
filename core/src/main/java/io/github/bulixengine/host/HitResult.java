@@ -12,7 +12,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param localY      同じく Y（CSS px）
  * @param interaction 押すと何が起きるか（要素か最も近い祖先の種類から。描いたフレームのシーンだけで決める）
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public record HitResult(ElementHandle element, double localX, double localY, Interaction interaction) {
     public HitResult {
         Objects.requireNonNull(element, "element");

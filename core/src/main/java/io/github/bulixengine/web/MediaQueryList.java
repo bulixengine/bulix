@@ -6,7 +6,8 @@ import org.jetbrains.annotations.ApiStatus;
  * {@link Window#matchMedia} の結果（CSSOM View §4.2 MediaQueryList）。{@link #isMatches()} は読むたびに今のメディア環境（ビューポートの
  * 大きさ・{@code prefers-*}・解像度）で評価し直す。変化の通知（{@code change} イベント）は持たない（Web IDL との対応表の「未対応」）。
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface MediaQueryList {
 
     /** 直列化したメディアクエリ（{@code media}）。 */

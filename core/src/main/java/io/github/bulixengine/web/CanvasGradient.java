@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** 描く文脈のグラデーション（HTML §4.12.5.1.10 CanvasGradient）。{@link CanvasRenderingContext2D#createLinearGradient} ほかが作る。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface CanvasGradient {
 
     /**

@@ -10,7 +10,8 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Conforms to WHATWG DOM Standard §4.3 MutationObserver. {@link Window#newMutationObserver} で作る。</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface MutationObserver {
 
     /**

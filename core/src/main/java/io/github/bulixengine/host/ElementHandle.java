@@ -11,7 +11,7 @@ import org.jetbrains.annotations.ApiStatus;
  * 側の {@link ViewElements#resolve} だけで、他のビュー・前の文書・文書から外した要素のハンドルは何も返さない。要素は弱く指すので、
  * ハンドルを持っていても外した要素は捨てられる。利用者は実装しない。</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
 public interface ElementHandle {
 

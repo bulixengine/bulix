@@ -3,7 +3,8 @@ package io.github.bulixengine.web;
 import org.jetbrains.annotations.ApiStatus;
 
 /** Keyboard interactions. W3C UI Events §3 Interface KeyboardEvent. */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface KeyboardEvent extends UIEvent {
 
     int DOM_KEY_LOCATION_STANDARD = 0x00;

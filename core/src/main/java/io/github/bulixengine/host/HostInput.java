@@ -11,7 +11,7 @@ import org.jetbrains.annotations.ApiStatus;
  * {@code code}（{@code "KeyA"}・{@code "Enter"}・{@code "ArrowUp"}）で渡す（UI Events KeyboardEvent key / code の値）。窓の API の
  * キーの番号から名前への変換はアダプターが行う。
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public sealed interface HostInput {
 
     /** キーの押下（{@code keydown}）。押し続けた繰り返しは {@code repeat}。 */

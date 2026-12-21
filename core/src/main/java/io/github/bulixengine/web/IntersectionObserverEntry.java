@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** {@link IntersectionObserver} の通知 1 件（Intersection Observer §3.3 IntersectionObserverEntry）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface IntersectionObserverEntry {
 
     Element getTarget();

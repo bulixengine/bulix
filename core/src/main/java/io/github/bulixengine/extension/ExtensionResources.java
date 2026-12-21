@@ -7,6 +7,7 @@ import org.jetbrains.annotations.ApiStatus;
  * CSS の {@code url(item:…)}・Markdown の {@code ![](item:…)}・{@link ElementSpec#image} の参照先が同じ口を通る。
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ExtensionResources {
 
     /**

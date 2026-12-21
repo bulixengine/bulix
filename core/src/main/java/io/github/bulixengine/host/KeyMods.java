@@ -6,7 +6,7 @@ import org.jetbrains.annotations.ApiStatus;
  * キーとポインターの入力の修飾キーのビット（{@link HostInput.Key#modifiers}。DOM の {@code shiftKey}・{@code ctrlKey}・{@code altKey}・
  * {@code metaKey} に当たる）。
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public final class KeyMods {
     private KeyMods() {}
 

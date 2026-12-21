@@ -8,7 +8,8 @@ import org.jetbrains.annotations.Nullable;
  * 要素が根（既定はビューポート）の中で見えているかの変化を知らせる（Intersection Observer §3.2 IntersectionObserver）。
  * {@link Window#newIntersectionObserver} で作る。境目（{@code threshold}）をまたいだときに、レイアウトが確定した後の論理の側で知らせる。
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface IntersectionObserver {
 
     @Nullable

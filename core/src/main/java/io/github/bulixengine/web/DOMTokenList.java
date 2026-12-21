@@ -6,7 +6,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * A set of space-separated tokens, such as class names, conforming to the DOM Standard.
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface DOMTokenList extends Iterable<String> {
 
     /**

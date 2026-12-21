@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** 規則 1 つ（CSSOM §6.4.2 CSSRule）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface CSSRule {
 
     short STYLE_RULE = 1;

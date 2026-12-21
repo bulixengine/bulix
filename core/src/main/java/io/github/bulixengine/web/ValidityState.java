@@ -7,7 +7,8 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * <p>Conforms to WHATWG HTML Standard §4.10.21.3 Interface ValidityState.</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ValidityState {
 
     /**

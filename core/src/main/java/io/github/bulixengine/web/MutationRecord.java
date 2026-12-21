@@ -8,7 +8,8 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Conforms to WHATWG DOM Standard §4.3 Record.</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface MutationRecord {
 
     /**

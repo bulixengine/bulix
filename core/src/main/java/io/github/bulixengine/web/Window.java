@@ -14,6 +14,7 @@ import org.jetbrains.annotations.ApiStatus;
  * 読み込んでいる間だけ使え、それ以外は {@link IllegalStateException}。</p>
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface Window extends EventTarget {
 
     /** この Window の文書（{@code document}）。 */

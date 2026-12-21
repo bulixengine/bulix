@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** {@code <dialog>}（HTML §4.11.4 HTMLDialogElement）。モーダルで開くと Top Layer に載り、外側は不活性になる。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface HTMLDialogElement extends HTMLElement {
 
     /** 開いているか（{@code open} 属性を映す）。 */

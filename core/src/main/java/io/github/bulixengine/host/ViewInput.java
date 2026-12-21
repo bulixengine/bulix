@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  * （リスナーが取り消したか・既定動作が動いたか）は {@link #dispatch} の結果で受ける。描画の側で結果を待たない（ワーカー方式では
  * 論理の側が後で完了させる）。</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
 public interface ViewInput {
 

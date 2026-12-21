@@ -16,7 +16,7 @@ import org.jetbrains.annotations.ApiStatus;
  * すぐ返す）。ハンドルの要素がこのフレームに無い（他のビュー・別の文書の世代・表示されていない）なら空。{@code inert}・画像の透明な所は
  * 論理の側の入力だけが見る（ここでは見ない）。利用者は実装しない。</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
 public interface FrameSnapshot {
 

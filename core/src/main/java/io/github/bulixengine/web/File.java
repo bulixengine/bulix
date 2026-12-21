@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** ファイルを表す {@link Blob}（File API §4 Interface File。M6f-3F）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface File extends Blob {
 
     /** ファイル名（パスを含まない名前。{@code name}）。 */

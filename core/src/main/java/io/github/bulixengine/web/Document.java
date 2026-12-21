@@ -8,7 +8,8 @@ import org.jetbrains.annotations.Nullable;
  * 文書（DOM Standard §4.5 Document と HTML §3.1 の拡張、CSSOM View §6.2・CSSOM §6.1.2 の {@code adoptedStyleSheets}）。
  * 画面の寸法・スクロール・{@code matchMedia}・{@code getComputedStyle} は {@link Window}（{@link #getDefaultView()}）にある。
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface Document extends Node, NonElementParentNode, ParentNode {
 
     /** ルート要素（{@code documentElement}。ふつうは {@code <html>}）。 */

@@ -4,7 +4,8 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /** Events from a pointing device. W3C UI Events §3 Interface MouseEvent. */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface MouseEvent extends UIEvent {
 
     /** The pointer position on the screen. Embedded views report the same value as {@link #getClientX()}. */

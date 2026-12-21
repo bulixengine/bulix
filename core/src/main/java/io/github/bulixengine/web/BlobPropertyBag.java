@@ -4,7 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** {@link Window#newBlob} の設定（File API §3 {@code dictionary BlobPropertyBag}。M6f-3F）。 */
 @ApiStatus.AvailableSince("2.0")
-public class BlobPropertyBag {
+public sealed class BlobPropertyBag permits FilePropertyBag {
 
     private String type = "";
     private String endings = "transparent";

@@ -10,7 +10,8 @@ import java.util.List;
  *
  * <p>Conforms to WHATWG DOM Standard §2.2 Interface Event.</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface Event {
 
     // Event phase constants

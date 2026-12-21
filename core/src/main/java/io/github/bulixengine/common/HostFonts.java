@@ -127,8 +127,9 @@ final class HostFonts implements FontResolver {
             boolean meta = el.hasMeta();
             float fontSize = meta && el.fontHeight() > 0f ? el.fontHeight() : el.height();
             float baseline = meta && el.baseline() > 0f ? el.baseline() : font.ascent() * fontSize / font.unitsPerEm();
-            HostTextRun run = new HostTextRun(el.text().replace((char) 0xA0, ' '), family, fontSize, baseline, el.color(), tp.bold(),
-                    tp.italic(), tp.shadow(), tp.underline(), tp.lineThrough(), el.width(), el.height(), pixelWidth, pixelHeight);
+            HostTextRun run = HostTextRun.builder(el.text().replace((char) 0xA0, ' '), family).fontSize(fontSize).baseline(baseline)
+                    .color(el.color()).bold(tp.bold()).italic(tp.italic()).shadow(tp.shadow()).underline(tp.underline())
+                    .lineThrough(tp.lineThrough()).size(el.width(), el.height()).pixelSize(pixelWidth, pixelHeight).build();
             HostDrawing d;
             try {
                 d = font.draw(run);

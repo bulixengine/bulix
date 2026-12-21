@@ -19,6 +19,7 @@ import org.jetbrains.annotations.ApiStatus;
  * <p>スレッドセーフ。</p>
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ResourceBudget {
     /** 上限の無い値（{@link #limits} に渡す）。 */
     long UNLIMITED = Long.MAX_VALUE;

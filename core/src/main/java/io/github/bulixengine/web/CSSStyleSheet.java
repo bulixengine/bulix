@@ -8,6 +8,7 @@ import org.jetbrains.annotations.ApiStatus;
  * {@link #replaceSync}・{@link #setDisabled} を次のフレームで反映する。
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface CSSStyleSheet {
 
     /** 規則の並び（{@code cssRules}。生きた並び）。 */

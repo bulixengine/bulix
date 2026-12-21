@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** {@code <link>}（HTML §4.2.4 HTMLLinkElement と CSSOM §6.1.3 の LinkStyle）。{@code rel=stylesheet} の中身はビューの資源の解決で読む。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface HTMLLinkElement extends HTMLElement {
 
     /** 参照先（{@code href} 属性を映す）。 */

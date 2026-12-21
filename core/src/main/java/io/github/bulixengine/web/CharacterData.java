@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** 文字を持つ節（DOM Standard §4.10 CharacterData）。{@link Text}・{@link Comment} の上位。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface CharacterData extends Node, ChildNode, NonDocumentTypeChildNode {
 
     /** 文字（{@code data}）。 */

@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** {@code <select>}（HTML §4.10.7 HTMLSelectElement。制約の検証 §4.10.20.3 の口を持つ）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface HTMLSelectElement extends HTMLElement {
 
     /** 名前（{@code name} 属性を映す）。 */

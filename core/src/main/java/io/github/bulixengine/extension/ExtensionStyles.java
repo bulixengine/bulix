@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** 拡張の既定の CSS の口（{@link ExtensionContext#styles}）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ExtensionStyles {
 
     /**

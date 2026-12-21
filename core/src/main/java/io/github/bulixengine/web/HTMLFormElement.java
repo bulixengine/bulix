@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** {@code <form>}（HTML §4.10.3 HTMLFormElement）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface HTMLFormElement extends HTMLElement {
 
     /** 中の部品が全て制約を満たすか（{@code checkValidity}）。満たさない部品へ {@code invalid} を送る。 */

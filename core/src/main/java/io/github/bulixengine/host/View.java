@@ -40,7 +40,8 @@ import org.jetbrains.annotations.Nullable;
  * 終え、新しい {@link Window} と文書に替える。前の文書へ向けた遅れた知らせは届かない。ビューの設定と {@link #state} は残す。{@link #close} は
  * 何度呼んでもよく、閉じた後は寿命の通知・タイマー・{@link #post} の仕事が動かない。</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface View extends AutoCloseable {
 
     /** このビューを作ったエンジン（{@link BulixEngine#html} で作ったビューなら、閉じると一緒に閉じる専用のエンジン）。 */

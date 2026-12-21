@@ -6,7 +6,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * An ordered collection of {@link Element} objects, conforming to the DOM Standard.
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface HTMLCollection extends Iterable<Element> {
 
     /**

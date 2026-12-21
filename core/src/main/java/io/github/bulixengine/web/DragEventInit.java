@@ -5,7 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** {@link Window#newDragEvent} の設定（HTML §6.11.3 {@code dictionary DragEventInit}。M6f-3F）。 */
 @ApiStatus.AvailableSince("2.0")
-public class DragEventInit extends EventInit {
+public final class DragEventInit extends EventInit {
 
     private @Nullable DataTransfer dataTransfer;
     private double screenX;

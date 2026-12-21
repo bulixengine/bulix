@@ -7,7 +7,8 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * <p>観測を始めた後の最初のレイアウトでも 1 回知らせる（ブラウザと同じ）。知らせはレイアウトが確定した後に論理の側で呼ぶ。</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ResizeObserver {
 
     void observe(Element target);

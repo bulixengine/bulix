@@ -12,7 +12,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param width  画素の幅（CSS px × devicePixelRatio）
  * @param height 画素の高さ
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public record TextureHandle(TextureKind kind, long handle, int width, int height) {
     public TextureHandle {
         java.util.Objects.requireNonNull(kind, "kind");

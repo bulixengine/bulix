@@ -29,6 +29,7 @@ import org.jetbrains.annotations.Nullable;
  * d.assertNone(); // 違えば、層ごとの最初の差を並べた AssertionError
  * }</pre>
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
 public final class UiDiff {
 

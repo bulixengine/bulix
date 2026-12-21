@@ -9,7 +9,8 @@ import org.jetbrains.annotations.ApiStatus;
  * 文書に書いた子要素（{@code <mesh-3d>} など）と、ここから足したノードは同じ世界に同居する（文書の更新はここで足したノードに触れない）。
  * 角度は度、色は ARGB（非事前乗算）、座標はワールド単位。スレッドセーフではない（面と同じスレッドから使う）。
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface Scene3DController {
 
     /** 対応する要素の {@code id}。 */

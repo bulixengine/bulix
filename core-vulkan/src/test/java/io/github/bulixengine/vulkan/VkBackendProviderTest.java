@@ -27,6 +27,7 @@ class VkBackendProviderTest {
         List<GpuBackendProvider> found = GpuBackends.providers();
         assertEquals(List.of("gl", "vulkan"), found.stream().map(GpuBackendProvider::id).toList());
         assertEquals(List.of(GpuApi.GL, GpuApi.VULKAN), found.stream().map(GpuBackendProvider::api).toList());
+        assertTrue(found.get(0).priority() > found.get(1).priority(), "公式の実装も大きいほど先（GL が Vulkan より上。M6f-7H-3）");
     }
 
     @Test

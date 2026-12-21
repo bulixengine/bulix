@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** ドラッグデータストアの 1 項目（HTML §6.11.3 Interface DataTransferItem。M6f-3F）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface DataTransferItem {
 
     /** 項目の種別（{@code "string"}・{@code "file"}。無効化された項目は {@code ""}）。 */

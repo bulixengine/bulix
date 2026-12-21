@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** {@link File} の順序付き一覧（File API §5 Interface FileList。M6f-3F）。 */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface FileList extends Iterable<File> {
 
     /** 件数（{@code length}）。 */

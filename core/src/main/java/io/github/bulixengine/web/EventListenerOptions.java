@@ -7,8 +7,8 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * <p>Conforms to WHATWG DOM Standard §2.7 Dictionary EventListenerOptions.</p>
  */
-@ApiStatus.AvailableSince("1.0")
-public class EventListenerOptions {
+@ApiStatus.AvailableSince("2.0")
+public sealed class EventListenerOptions permits AddEventListenerOptions {
 
     private final boolean capture;
 

@@ -12,7 +12,7 @@ import org.jetbrains.annotations.ApiStatus;
  * 止めない。Vulkan は同じキューに後から出した命令が順に読む）。読んでよいのは次の描画まで。③ホストが描いたテクスチャを要素の中身として
  * 渡すときは、ホストの描き終わりの同期を {@code HostDrawing#texture(long, int, int, long)} で添える。</p>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public sealed interface HostGpu permits HostGpu.OpenGl, HostGpu.Vulkan {
 
     /** このホストデバイスが属する描画 API（{@link GpuApi#GL} か {@link GpuApi#VULKAN}）。 */

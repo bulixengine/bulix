@@ -18,7 +18,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param textBefore        選択の前の周辺の平文（IME の surrounding text 用。上限あり）
  * @param textAfter         選択の後の周辺の平文（IME の surrounding text 用。上限あり）
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 public record EditState(ElementHandle element, int selectionStart, int selectionEnd, boolean backward, String composition,
         int compositionCursor, DOMRect caret, String textBefore, String textAfter) {
     public EditState {

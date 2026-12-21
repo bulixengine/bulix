@@ -10,6 +10,7 @@ import org.jetbrains.annotations.ApiStatus;
  * 確定し、後から変わらない。どのスレッドからでもよい。他のビューの拡張の値は見えない。
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ViewExtensions {
 
     /** 型 {@code type} の値。無ければ空。 */

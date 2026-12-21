@@ -13,6 +13,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param clipsDescendants 子孫を切り抜くか（{@code overflow} が {@code visible} でない・{@code contain: paint} ほか）
  * @param clipPath         {@code clip-path} の形を持つか
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
 public record LayerReport(Stacking stacking, int zIndex, boolean transformed, DOMRect transformedBounds, boolean clipsDescendants,
         boolean clipPath) {

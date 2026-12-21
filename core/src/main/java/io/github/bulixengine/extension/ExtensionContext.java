@@ -6,6 +6,7 @@ import org.jetbrains.annotations.ApiStatus;
  * {@link Extension#install} が登録に使う口。{@code install} が戻った後に使うと {@link IllegalStateException}。
  */
 @ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
 public interface ExtensionContext {
 
     /** 独自要素の定義（{@code define("game-avatar")…register()}）。 */

@@ -13,7 +13,7 @@ import io.github.bulixengine.platform.gpu.GpuSurface;
 public final class VkBackendProvider implements GpuBackendProvider {
     @Override public String id() { return "vulkan"; }
     @Override public GpuApi api() { return GpuApi.VULKAN; }
-    @Override public int priority() { return 20; }
+    @Override public int priority() { return 10; } // 大きいほど先: AUTO は GL（20）の次
 
     @Override
     public boolean available() {

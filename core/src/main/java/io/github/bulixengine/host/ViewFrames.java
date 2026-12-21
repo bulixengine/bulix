@@ -14,7 +14,7 @@ import org.jetbrains.annotations.ApiStatus;
  *   <tr><td>実際に描いた位置・当たり</td><td>{@link #drawn}</td><td>描き終えた時に公開した写し。最初に描く前は空。描かなかった・描くのに失敗したフレームでは進まない</td></tr>
  * </table>
  */
-@ApiStatus.AvailableSince("1.0")
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
 public interface ViewFrames {
 

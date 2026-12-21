@@ -8,5 +8,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param value 書いた値（算出値でない。算出値は {@code window.getComputedStyle}）
  * @param rule  その宣言を持つ組の {@link ElementReport#rules} の添字
  */
+@ApiStatus.AvailableSince("2.0")
 @ApiStatus.Experimental
 public record Declaration(String value, int rule) {}
