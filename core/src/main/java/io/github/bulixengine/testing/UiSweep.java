@@ -5,7 +5,7 @@ import org.jetbrains.annotations.ApiStatus;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.LongFunction;
+import java.util.function.DoubleFunction;
 import java.util.stream.IntStream;
 
 /**
@@ -30,17 +30,17 @@ import java.util.stream.IntStream;
 public final class UiSweep {
 
     /** 入力の時刻 1 つの比較。 */
-    public record Cell(long inputAtMs, UiDiff diff) {}
+    public record Cell(double inputAtMs, UiDiff diff) {}
 
     /** 違いが出た入力の時刻の、連続した範囲（両端を含む）。 */
-    public record Range(long fromMs, long toMs, int count) {}
+    public record Range(double fromMs, double toMs, int count) {}
 
-    private final long fromMs;
-    private final long toMs;
-    private final long stepMs;
+    private final double fromMs;
+    private final double toMs;
+    private final double stepMs;
     private final List<Cell> cells;
 
-    private UiSweep(long fromMs, long toMs, long stepMs, List<Cell> cells) {
+    private UiSweep(double fromMs, double toMs, double stepMs, List<Cell> cells) {
         this.fromMs = fromMs;
         this.toMs = toMs;
         this.stepMs = stepMs;
@@ -52,15 +52,15 @@ public final class UiSweep {
      *
      * @param script 掃引する入力の時刻から、その回の台本を作る（ほかの入力の時刻は固定）
      */
-    public static UiSweep between(UiCase before, UiCase after, LongFunction<InputScript> script, long fromMs, long toMs, long stepMs, Sampling sampling) {
+    public static UiSweep between(UiCase before, UiCase after, DoubleFunction<InputScript> script, double fromMs, double toMs, double stepMs, Sampling sampling) {
         Objects.requireNonNull(before, "before");
         Objects.requireNonNull(after, "after");
         Objects.requireNonNull(script, "script");
         Objects.requireNonNull(sampling, "sampling");
-        if (stepMs <= 0 || toMs < fromMs) throw new IllegalArgumentException("stepMs must be positive and toMs >= fromMs");
-        int n = (int) ((toMs - fromMs) / stepMs) + 1;
+        if (!(stepMs > 0) || !(toMs >= fromMs)) throw new IllegalArgumentException("stepMs must be positive and toMs >= fromMs");
+        int n = Sampling.steps(toMs - fromMs, stepMs) + 1;
         List<Cell> cells = IntStream.range(0, n).parallel().mapToObj(i -> {
-            long at = fromMs + i * stepMs;
+            double at = fromMs + i * stepMs;
             return new Cell(at, UiDiff.between(before, after, script.apply(at), sampling));
         }).toList();
         return new UiSweep(fromMs, toMs, stepMs, cells);
@@ -80,7 +80,7 @@ public final class UiSweep {
     /** {@code layers} のどれかが違った入力の時刻の範囲（層を渡さなければ全部の層）。 */
     public List<Range> ranges(UiDiff.Layer... layers) {
         List<Range> out = new ArrayList<>();
-        long from = 0, to = 0;
+        double from = 0, to = 0;
         int count = 0;
         for (Cell c : cells) {
             if (differs(c.diff(), layers)) {
@@ -105,21 +105,21 @@ public final class UiSweep {
     /** 違いが出る入力の時刻の範囲と、最初の例の層ごとの報告。 */
     public String report() {
         StringBuilder sb = new StringBuilder();
-        sb.append("入力の時刻の掃引（").append(fromMs).append("〜").append(toMs).append(" ms・").append(stepMs).append(" ms おき、").append(cells.size()).append(" 通り）");
+        sb.append("入力の時刻の掃引（").append(Sampling.text(fromMs)).append("〜").append(Sampling.text(toMs)).append(" ms・").append(Sampling.text(stepMs)).append(" ms おき、").append(cells.size()).append(" 通り）");
         List<Range> ranges = ranges();
         if (ranges.isEmpty()) return sb.append("\n- どの入力の時刻でも違いなし").toString();
         int differing = 0;
         sb.append("\n- 違いが出る入力の時刻:");
         for (Range r : ranges) {
             differing += r.count();
-            sb.append(' ').append(r.fromMs());
-            if (r.toMs() != r.fromMs()) sb.append("〜").append(r.toMs());
+            sb.append(' ').append(Sampling.text(r.fromMs()));
+            if (r.toMs() != r.fromMs()) sb.append("〜").append(Sampling.text(r.toMs()));
             sb.append(" ms（").append(r.count()).append(" 通り）");
         }
         sb.append("\n- 違いが出ない入力の時刻: ").append(cells.size() - differing).append(" 通り");
         for (Cell c : cells) {
             if (c.diff().isEmpty()) continue;
-            sb.append("\n- 最初の例（入力の時刻 ").append(c.inputAtMs()).append(" ms）:\n  ").append(c.diff().report().replace("\n", "\n  "));
+            sb.append("\n- 最初の例（入力の時刻 ").append(Sampling.text(c.inputAtMs())).append(" ms）:\n  ").append(c.diff().report().replace("\n", "\n  "));
             break;
         }
         return sb.toString();

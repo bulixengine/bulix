@@ -258,6 +258,7 @@ class WebIdlMappingTest {
 
     /** IDL の型 {@code idl} の値を Java の型 {@code java} で返してよいか（差異の欄の規約: long は int、sequence は List、Promise は CompletionStage）。 */
     static boolean idlTypeMatches(String idl, Class<?> java, Map<String, Class<?>> types) {
+        if (idl.equals("unsigned long?")) return java == Integer.class; // 無い値は null（null のある数は箱の型で返す）
         String t = idl.endsWith("?") ? idl.substring(0, idl.length() - 1) : idl;
         if (t.startsWith("sequence<") || t.startsWith("FrozenArray<")) return List.class.isAssignableFrom(java);
         if (t.startsWith("Promise<")) return java.util.concurrent.CompletionStage.class.isAssignableFrom(java);

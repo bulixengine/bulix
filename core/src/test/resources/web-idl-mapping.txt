@@ -544,6 +544,9 @@ HTMLInputElement | interface HTMLInputElement : HTMLElement | x instanceof HTMLI
 HTMLInputElement#checkValidity() | HTMLInputElement.checkValidity() | input.checkValidity() | → boolean | FormControlTypesTest | -
 HTMLInputElement#getForm() | HTMLInputElement.form | input.form | → HTMLFormElement | MovedMemberHomesTest | -
 HTMLInputElement#getName() | HTMLInputElement.name | input.name | → DOMString | FormControlTypesTest | -
+HTMLInputElement#getSelectionDirection() | HTMLInputElement.selectionDirection | input.selectionDirection | → DOMString? | TextControlSelectionTest | -
+HTMLInputElement#getSelectionEnd() | HTMLInputElement.selectionEnd | input.selectionEnd | → unsigned long? | TextControlSelectionTest | null のありうる数は Integer
+HTMLInputElement#getSelectionStart() | HTMLInputElement.selectionStart | input.selectionStart | → unsigned long? | TextControlSelectionTest | null のありうる数は Integer
 HTMLInputElement#getType() | HTMLInputElement.type | input.type | → DOMString | FormControlTypesTest | -
 HTMLInputElement#getValidationMessage() | HTMLInputElement.validationMessage | input.validationMessage | → DOMString | FormControlTypesTest | -
 HTMLInputElement#getValidity() | HTMLInputElement.validity | input.validity | → ValidityState | FormControlTypesTest | -
@@ -552,10 +555,19 @@ HTMLInputElement#isChecked() | HTMLInputElement.checked | input.checked | → bo
 HTMLInputElement#isDisabled() | HTMLInputElement.disabled | input.disabled | → boolean | FormControlTypesTest | -
 HTMLInputElement#isWillValidate() | HTMLInputElement.willValidate | input.willValidate | → boolean | MovedMemberHomesTest | -
 HTMLInputElement#reportValidity() | HTMLInputElement.reportValidity() | input.reportValidity() | → boolean | MovedMemberHomesTest | -
+HTMLInputElement#select() | HTMLInputElement.select() | input.select() | → undefined | TextControlSelectionTest | -
 HTMLInputElement#setChecked(boolean) | HTMLInputElement.checked | input.checked = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
 HTMLInputElement#setCustomValidity(String) | HTMLInputElement.setCustomValidity() | input.setCustomValidity(s) | → undefined | FormControlTypesTest | -
 HTMLInputElement#setDisabled(boolean) | HTMLInputElement.disabled | input.disabled = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
 HTMLInputElement#setName(String) | HTMLInputElement.name | input.name = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLInputElement#setRangeText(String) | HTMLInputElement.setRangeText() | input.setRangeText(s) | → undefined | TextControlSelectionTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLInputElement#setRangeText(String,int,int) | HTMLInputElement.setRangeText() | input.setRangeText(s, start, end) | → undefined | TextControlSelectionTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLInputElement#setRangeText(String,int,int,String) | HTMLInputElement.setRangeText() | input.setRangeText(s, start, end, mode) | → undefined | TextControlSelectionTest | 省略できる引数・共用体の引数は多重定義で表す；IDL の列挙は同じ綴りの文字列で受ける
+HTMLInputElement#setSelectionDirection(String) | HTMLInputElement.selectionDirection | input.selectionDirection = v | 次の読み出しが書いた値を返す | TextControlSelectionTest | -
+HTMLInputElement#setSelectionEnd(int) | HTMLInputElement.selectionEnd | input.selectionEnd = v | 次の読み出しが書いた値を返す | TextControlSelectionTest | -
+HTMLInputElement#setSelectionRange(int,int) | HTMLInputElement.setSelectionRange() | input.setSelectionRange(start, end) | → undefined | TextControlSelectionTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLInputElement#setSelectionRange(int,int,String) | HTMLInputElement.setSelectionRange() | input.setSelectionRange(start, end, direction) | → undefined | TextControlSelectionTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLInputElement#setSelectionStart(int) | HTMLInputElement.selectionStart | input.selectionStart = v | 次の読み出しが書いた値を返す | TextControlSelectionTest | -
 HTMLInputElement#setType(String) | HTMLInputElement.type | input.type = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
 HTMLInputElement#setValue(String) | HTMLInputElement.value | input.value = v | 次の読み出しが書いた値を返す | MovedMemberHomesTest | value は value 属性を映す（汚れた値の旗を持たず、既定の値は最初の書き換えの前の属性）
 HTMLLinkElement | interface HTMLLinkElement : HTMLElement | x instanceof HTMLLinkElement | Java の型が IDL の上位の型・mixin を実装する | GlobalAttributeBehaviorTest | -
@@ -624,15 +636,27 @@ HTMLTextAreaElement | interface HTMLTextAreaElement : HTMLElement | x instanceof
 HTMLTextAreaElement#checkValidity() | HTMLTextAreaElement.checkValidity() | textArea.checkValidity() | → boolean | FormControlTypesTest | -
 HTMLTextAreaElement#getForm() | HTMLTextAreaElement.form | textArea.form | → HTMLFormElement | FormControlTypesTest | -
 HTMLTextAreaElement#getName() | HTMLTextAreaElement.name | textArea.name | → DOMString | FormControlTypesTest | -
+HTMLTextAreaElement#getSelectionDirection() | HTMLTextAreaElement.selectionDirection | textArea.selectionDirection | → DOMString | TextControlSelectionTest | -
+HTMLTextAreaElement#getSelectionEnd() | HTMLTextAreaElement.selectionEnd | textArea.selectionEnd | → unsigned long | TextControlSelectionTest | -
+HTMLTextAreaElement#getSelectionStart() | HTMLTextAreaElement.selectionStart | textArea.selectionStart | → unsigned long | TextControlSelectionTest | -
 HTMLTextAreaElement#getValidationMessage() | HTMLTextAreaElement.validationMessage | textArea.validationMessage | → DOMString | FormControlTypesTest | -
 HTMLTextAreaElement#getValidity() | HTMLTextAreaElement.validity | textArea.validity | → ValidityState | FormControlTypesTest | -
 HTMLTextAreaElement#getValue() | HTMLTextAreaElement.value | textArea.value | → DOMString | FormControlTypesTest | value は value 属性を映す（子の文字の既定の値と分けない）
 HTMLTextAreaElement#isDisabled() | HTMLTextAreaElement.disabled | textArea.disabled | → boolean | FormControlTypesTest | -
 HTMLTextAreaElement#isWillValidate() | HTMLTextAreaElement.willValidate | textArea.willValidate | → boolean | FormControlTypesTest | -
 HTMLTextAreaElement#reportValidity() | HTMLTextAreaElement.reportValidity() | textArea.reportValidity() | → boolean | FormControlTypesTest | -
+HTMLTextAreaElement#select() | HTMLTextAreaElement.select() | textArea.select() | → undefined | TextControlSelectionTest | -
 HTMLTextAreaElement#setCustomValidity(String) | HTMLTextAreaElement.setCustomValidity() | textArea.setCustomValidity(s) | → undefined | FormControlTypesTest | -
 HTMLTextAreaElement#setDisabled(boolean) | HTMLTextAreaElement.disabled | textArea.disabled = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
 HTMLTextAreaElement#setName(String) | HTMLTextAreaElement.name | textArea.name = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
+HTMLTextAreaElement#setRangeText(String) | HTMLTextAreaElement.setRangeText() | textArea.setRangeText(s) | → undefined | TextControlSelectionTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLTextAreaElement#setRangeText(String,int,int) | HTMLTextAreaElement.setRangeText() | textArea.setRangeText(s, start, end) | → undefined | TextControlSelectionTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLTextAreaElement#setRangeText(String,int,int,String) | HTMLTextAreaElement.setRangeText() | textArea.setRangeText(s, start, end, mode) | → undefined | TextControlSelectionTest | 省略できる引数・共用体の引数は多重定義で表す；IDL の列挙は同じ綴りの文字列で受ける
+HTMLTextAreaElement#setSelectionDirection(String) | HTMLTextAreaElement.selectionDirection | textArea.selectionDirection = v | 次の読み出しが書いた値を返す | TextControlSelectionTest | -
+HTMLTextAreaElement#setSelectionEnd(int) | HTMLTextAreaElement.selectionEnd | textArea.selectionEnd = v | 次の読み出しが書いた値を返す | TextControlSelectionTest | -
+HTMLTextAreaElement#setSelectionRange(int,int) | HTMLTextAreaElement.setSelectionRange() | textArea.setSelectionRange(start, end) | → undefined | TextControlSelectionTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLTextAreaElement#setSelectionRange(int,int,String) | HTMLTextAreaElement.setSelectionRange() | textArea.setSelectionRange(start, end, direction) | → undefined | TextControlSelectionTest | 省略できる引数・共用体の引数は多重定義で表す
+HTMLTextAreaElement#setSelectionStart(int) | HTMLTextAreaElement.selectionStart | textArea.selectionStart = v | 次の読み出しが書いた値を返す | TextControlSelectionTest | -
 HTMLTextAreaElement#setValue(String) | HTMLTextAreaElement.value | textArea.value = v | 次の読み出しが書いた値を返す | FormControlTypesTest | -
 HTMLVideoElement | interface HTMLVideoElement : HTMLMediaElement | x instanceof HTMLVideoElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
 InputEvent | interface InputEvent : UIEvent | x instanceof InputEvent | Java の型が IDL の上位の型・mixin を実装する | ImeCompositionTest | -

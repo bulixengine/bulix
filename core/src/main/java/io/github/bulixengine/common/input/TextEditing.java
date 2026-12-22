@@ -1,4 +1,6 @@
 package io.github.bulixengine.common.input;
+
+import io.github.bulixengine.core.dom.node.TextControlSelection;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.platform.window.Clipboard;
@@ -16,16 +18,36 @@ public final class TextEditing {
 
     /** 1 つの欄のキャレット（{@code caret}）と選択の反対端（{@code anchor}）。両者が等しければ選択なし。 */
     public static final class State {
-        public int caret;
-        public int anchor;
+        /** キャレットと選択（欄の状態なら要素が持つもの）。 */
+        private final TextControlSelection selection;
 
         // IME 未確定文字列と内部カーソル
         public String compositionText = null;
         public int compositionCursor = 0;
 
         public State(int caret) {
-            this.caret = caret;
-            this.anchor = caret;
+            this(new TextControlSelection(caret, caret, false));
+        }
+
+        State(TextControlSelection selection) {
+            this.selection = selection;
+        }
+
+        /** 今の選択から始める別の状態（キーの結果を求める間に動かしてよい。要素の選択は動かない）。 */
+        State detached() {
+            return new State(new TextControlSelection(anchor(), caret(), false));
+        }
+
+        public int caret() {
+            return selection.caret();
+        }
+
+        public int anchor() {
+            return selection.anchor();
+        }
+
+        public void select(int anchor, int caret) {
+            selection.set(anchor, caret, false);
         }
 
         public boolean isComposing() {
@@ -50,15 +72,15 @@ public final class TextEditing {
         }
 
         public boolean hasSelection() {
-            return caret != anchor;
+            return caret() != anchor();
         }
 
         public int start() {
-            return Math.min(caret, anchor);
+            return selection.start();
         }
 
         public int end() {
-            return Math.max(caret, anchor);
+            return selection.end();
         }
 
         public String selected(String text) {
@@ -67,13 +89,11 @@ public final class TextEditing {
 
         /** 文字列が外から変わっても範囲に収める。 */
         public void clampTo(String text) {
-            caret = clamp(caret, text);
-            anchor = clamp(anchor, text);
+            selection.clampTo(text.length());
         }
 
         public void set(int caret, boolean extend) {
-            this.caret = caret;
-            if (!extend) this.anchor = caret;
+            select(extend ? anchor() : caret, caret);
         }
     }
 
@@ -87,7 +107,7 @@ public final class TextEditing {
         static final Result IGNORED = new Result(false, false, null, 0, 0, null, null);
 
         static Result moved(State s) {
-            return new Result(true, false, null, s.caret, s.anchor, null, null);
+            return new Result(true, false, null, s.caret(), s.anchor(), null, null);
         }
 
         static Result edit(String text, int caret, String inputType, String data) {
@@ -114,8 +134,7 @@ public final class TextEditing {
         if (ctrl) {
             switch (key) {
                 case KeyCodes.A -> {
-                    s.anchor = 0;
-                    s.caret = text.length();
+                    s.select(0, text.length());
                     return Result.moved(s);
                 }
                 case KeyCodes.C -> {
@@ -141,20 +160,20 @@ public final class TextEditing {
         switch (key) {
             case KeyCodes.LEFT -> {
                 if (s.hasSelection() && !shift) s.set(s.start(), false);
-                else s.set(word ? wordStart(text, s.caret) : step(text, s.caret, -1), shift);
+                else s.set(word ? wordStart(text, s.caret()) : step(text, s.caret(), -1), shift);
                 return Result.moved(s);
             }
             case KeyCodes.RIGHT -> {
                 if (s.hasSelection() && !shift) s.set(s.end(), false);
-                else s.set(word ? wordEnd(text, s.caret) : step(text, s.caret, 1), shift);
+                else s.set(word ? wordEnd(text, s.caret()) : step(text, s.caret(), 1), shift);
                 return Result.moved(s);
             }
             case KeyCodes.HOME -> {
-                s.set(word || !multiline ? 0 : lineStart(text, s.caret), shift);
+                s.set(word || !multiline ? 0 : lineStart(text, s.caret()), shift);
                 return Result.moved(s);
             }
             case KeyCodes.END -> {
-                s.set(word || !multiline ? text.length() : lineEnd(text, s.caret), shift);
+                s.set(word || !multiline ? text.length() : lineEnd(text, s.caret()), shift);
                 return Result.moved(s);
             }
             case KeyCodes.UP, KeyCodes.DOWN -> {
@@ -162,17 +181,17 @@ public final class TextEditing {
                     s.set(key == KeyCodes.UP ? 0 : text.length(), shift);
                     return Result.moved(s);
                 }
-                s.set(verticalMove(text, s.caret, key == KeyCodes.UP ? -1 : 1), shift);
+                s.set(verticalMove(text, s.caret(), key == KeyCodes.UP ? -1 : 1), shift);
                 return Result.moved(s);
             }
             case KeyCodes.BACKSPACE, KeyCodes.DELETE -> {
                 boolean back = key == KeyCodes.BACKSPACE;
                 String type = back ? "deleteContentBackward" : "deleteContentForward";
                 if (s.hasSelection()) return replace(s, text, "", type);
-                int target = back ? (word ? wordStart(text, s.caret) : step(text, s.caret, -1))
-                        : (word ? wordEnd(text, s.caret) : step(text, s.caret, 1));
-                if (target == s.caret) return Result.moved(s);
-                s.anchor = target;
+                int target = back ? (word ? wordStart(text, s.caret()) : step(text, s.caret(), -1))
+                        : (word ? wordEnd(text, s.caret()) : step(text, s.caret(), 1));
+                if (target == s.caret()) return Result.moved(s);
+                s.select(target, s.caret());
                 return replace(s, text, "", type);
             }
             case KeyCodes.ENTER, KeyCodes.KP_ENTER -> {

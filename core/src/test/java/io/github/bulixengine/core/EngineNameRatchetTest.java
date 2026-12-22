@@ -25,8 +25,8 @@ import org.junit.jupiter.api.Test;
  *
  * <p>見る範囲は {@code :core}・{@code :core-gl}・{@code :core-lwjgl}・{@code :core-vulkan}・{@code :core-desktop} の
  * 全てのソースセットの文字のファイルとファイルの道（{@code META-INF/services} の名前を含む）。MOD（別のリポジトリ）は名前と
- * パッケージ {@code com.nishiyu.enderframelib} を EnderFrameLib のまま持つ（M6a-4）。リポジトリの道
- * {@code nishiyu24/EnderFrameLib}（POM の scm）は alpha で新しい場所に替えるまで数えない。</p>
+ * パッケージ {@code com.nishiyu.enderframelib} を EnderFrameLib のまま持つ（M6a-4）。POM の scm も
+ * 新しい場所（{@code bulixengine/bulix}）を指す（M6f-10）。</p>
  */
 public class EngineNameRatchetTest {
 
@@ -41,9 +41,6 @@ public class EngineNameRatchetTest {
      */
     static final Pattern OLD_NAME = Pattern.compile(
             "com[./\\\\]+nishiyu[./\\\\]+enderframelib|EnderEngine|(?:(?<![A-Za-z])|(?<=-D))(?i:enderframe)(?!_ui|lib:)");
-
-    /** POM の scm に残る分割前のリポジトリの道（候補の POM を変えないため。alpha で {@code bulixengine/bulix} に替えたら、この例外も消す）。 */
-    static final Pattern REPOSITORY_URL = Pattern.compile("nishiyu24/EnderFrameLib");
 
     /** 文字として読むファイルの拡張子。 */
     static final Set<String> TEXT = Set.of("java", "gradle", "properties", "txt", "css", "html", "htm", "xhtml", "xht", "md",
@@ -104,9 +101,8 @@ public class EngineNameRatchetTest {
             assertTrue(OLD_NAME.matcher(s).find(), "拾う: " + s);
         }
         for (String s : List.of("RenderFrame.at(t)", "v.renderFrame()", "import io.github.bulixengine.host.BulixEngine;", "-Dbulix.threads=1",
-                "/data/x/enderframe_ui/", "\"enderframelib:dark.css\"", "https://github.com/" + "nishiyu24/EnderFrameLib")) {
-            String stripped = REPOSITORY_URL.matcher(s).replaceAll("");
-            assertFalse(OLD_NAME.matcher(stripped).find(), "拾わない: " + s);
+                "/data/x/enderframe_ui/", "\"enderframelib:dark.css\"", "https://github.com/bulixengine/bulix")) {
+            assertFalse(OLD_NAME.matcher(s).find(), "拾わない: " + s);
         }
     }
 
@@ -126,7 +122,7 @@ public class EngineNameRatchetTest {
                         int n = 0;
                         for (String line : Files.readAllLines(f, StandardCharsets.UTF_8)) {
                             n++;
-                            if (OLD_NAME.matcher(REPOSITORY_URL.matcher(line).replaceAll("")).find()) {
+                            if (OLD_NAME.matcher(line).find()) {
                                 lines.add(n + ": " + (line.length() > 160 ? line.substring(0, 160) + "…" : line.strip()));
                             }
                         }

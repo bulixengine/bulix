@@ -221,6 +221,7 @@ public final class HtmlSelection implements Selection {
     }
 
     private void changed() {
+        document.selectionChanged();
         document.dispatchEvent(new CoreEvent("selectionchange", false, false));
     }
 }

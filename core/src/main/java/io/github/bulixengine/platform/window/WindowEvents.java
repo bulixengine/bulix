@@ -5,7 +5,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * 窓の出来事（計画書 §3.8 M6c ①）。窓の実装（{@link PlatformWindow}）が OS の出来事をこの形に写し、窓を開いたスレッドで呼ぶ。
- * 座標と大きさは窓の画素（CSS px にするのは受け手の {@code WindowedView}。倍率は {@link PlatformWindow#contentScale()}）。
+ * 座標と大きさは窓の画素（CSS px にするのは受け手。倍率は {@link PlatformWindow#contentScale()}）。
  */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
@@ -25,7 +25,7 @@ public interface WindowEvents {
     /** ホイール（上・左へ回すと正。1 ノッチが 1）。 */
     default void wheel(double dx, double dy, int mods) {}
 
-    /** キーの押下（押しっぱなしの繰り返しを含む）と解放。{@code key} は {@link io.github.bulixengine.common.input.Keys} の値。 */
+    /** キーの押下（押しっぱなしの繰り返しを含む）と解放。{@code key} は {@link KeyCodes} の値。 */
     default void key(int key, int mods, boolean down) {}
 
     /** 文字（Unicode のコードポイント。制御文字は送らない）。 */

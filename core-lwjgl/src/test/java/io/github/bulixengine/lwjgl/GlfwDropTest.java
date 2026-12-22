@@ -40,7 +40,7 @@ class GlfwDropTest {
             @Override public void dragLeave() { log.add("leave"); }
             @Override public DropEffect dragDrop(double x, double y, int mods, DragData data) {
                 log.add("drop:" + data.files().get(0).mimeType());
-                bytes.set(data.files().get(0).readBytes());
+                bytes.set(read(data.files().get(0)));
                 return DropEffect.COPY;
             }
         };
@@ -74,5 +74,13 @@ class GlfwDropTest {
 
         assertEquals(DropEffect.NONE, GlfwWindow.dispatchDropPaths(events, 5, 6, List.of(file)));
         assertEquals(List.of("enter", "over", "leave"), log);
+    }
+
+    private static byte[] read(io.github.bulixengine.platform.window.DragFile file) {
+        try {
+            return file.readBytes();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 }

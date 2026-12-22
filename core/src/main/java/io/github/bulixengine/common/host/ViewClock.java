@@ -20,6 +20,14 @@ record ViewClock(Clock.Manual manual) {
         return (manual != null ? manual : view.ui().clock()).now();
     }
 
+    /** フレームの始めの仕事: 手動の時計をその時刻へ進めてから {@code refresh}（状態の供給元の引き直し）を動かす。 */
+    java.util.function.DoubleConsumer beforeTick(Runnable refresh) {
+        return now -> {
+            if (manual != null) advanceTo(now);
+            refresh.run();
+        };
+    }
+
     /** 手動の時計を時刻 {@code nowMs} へ進める（戻さない）。論理の側で呼ぶ。 */
     void advanceTo(double nowMs) {
         if (nowMs > manual.now()) manual.advanceNanos(Math.round((nowMs - manual.now()) * 1e6));

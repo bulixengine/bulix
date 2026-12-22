@@ -92,7 +92,7 @@ public final class PupilExperimentMain {
             for (UiSweep.Cell c : sw.cells()) {
                 StringBuilder sb = new StringBuilder("MAP ").append(c.inputAtMs());
                 for (UiDiff.Layer layer : List.of(UiDiff.Layer.STYLE, UiDiff.Layer.GEOMETRY, UiDiff.Layer.PIXELS)) {
-                    List<Long> t = c.diff().differingAtMs(layer);
+                    List<Double> t = c.diff().differingAtMs(layer);
                     sb.append(' ').append(layer).append(' ').append(t.isEmpty() ? "-" : t.get(0) + ".." + t.get(t.size() - 1) + "x" + t.size());
                 }
                 System.out.println(sb);
@@ -247,10 +247,10 @@ public final class PupilExperimentMain {
             PupilScenario.wire(s, v.latencyMs(), v.cancels());
             Document dom = s.window().getDocument();
             int next = 0;
-            for (long t = 0; t <= sampling.endMs(); t += sampling.stepMs()) {
-                for (long f = t == 0 ? 0 : t - sampling.stepMs() + sampling.frameMs(); ; f += sampling.frameMs()) {
+            for (double t = 0; t <= sampling.endMs(); t += sampling.stepMs()) {
+                for (double f = t == 0 ? 0 : t - sampling.stepMs() + sampling.frameMs(); ; f += sampling.frameMs()) {
                     boolean sample = f >= t;
-                    long now = sample ? t : f;
+                    double now = sample ? t : f;
                     s.frame(now, sample && pixels);
                     if (sample) {
                         // 本エンジンの getComputedStyle は動いている値を返さない（transform は算出値のまま）ので、動きは境界の矩形で読む

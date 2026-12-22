@@ -64,10 +64,10 @@ class HostDragAndDropTest {
             byte[] json = "{\"ok\":true}".getBytes(StandardCharsets.UTF_8);
             DragData data = DragData.builder()
                     .allowedEffects(EnumSet.of(DropEffect.COPY))
-                    .file(DragFile.ofSupplier("cfg.json", "application/json", 42L, () -> {
+                    .file(DragFile.of("cfg.json", () -> {
                         reads.incrementAndGet();
-                        return json;
-                    }))
+                        return new java.io.ByteArrayInputStream(json);
+                    }).mimeType("application/json").modifiedMillis(42L))
                     .build();
 
             v.input().dispatch(HostInput.dragEnter(150, 30, 0, data)).toCompletableFuture().join();

@@ -256,3 +256,4 @@ inspect.Declaration | inspect | M6f-4C | 済み（M6f-4C）: inspect の勝っ�
 inspect.LayerReport | inspect | M6f-4C | 済み（M6f-4C）: inspect の描く層（描く順の種類・z-index・変形・変形後の外接矩形・切り抜き） | InspectorTest
 inspect.StageTime | inspect | M6f-4C | 済み（M6f-4C）: inspect の段の時間（ビューごとの計測器） | InspectorTest
 inspect.FrameWork | inspect | M6f-4C | 済み（M6f-4C）: inspect の確定したフレームの数と組み直した量 | InspectorTest
+host.Subscription | host | M6f-10 | 済み（M6f-10）: host の購読 1 つ（ViewState#watch・#bind の戻り値。閉じると外れる） | ApiShapeContractTest

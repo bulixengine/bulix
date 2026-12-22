@@ -143,8 +143,8 @@ public final class TextFieldOverlay {
                 if (st.end() > offset + line.length() && row < lines.length - 1) x1 = Math.min(right, x1 + 4f);
                 if (x1 > x0) rect(out, key, "_sel" + row, x0, top, x1 - x0, glyphH, SELECTION);
             }
-            if (st.caret >= offset && st.caret <= offset + line.length()) {
-                int rel = st.caret - offset;
+            if (st.caret() >= offset && st.caret() <= offset + line.length()) {
+                int rel = st.caret() - offset;
                 float caretX = Math.min(right, left + pos[rel]);
                 if (st.isComposing() && st.compositionText != null && !st.compositionText.isEmpty()) {
                     caretX = composition(out, key, fgColor, bgColor, st, line, rel, caretX, top, glyphH, right, style, face, lineH,

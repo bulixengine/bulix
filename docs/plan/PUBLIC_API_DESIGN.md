@@ -2,7 +2,7 @@
 
 2026-12-19 作成・2026-12-22 改訂。公開 API の契約と試験方法を定める。実施順と進捗は[本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#mod-progress)、分割と公開の条件は[§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga)、候補ごとの結果は[§4.1](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)で管理する。
 
-[公開範囲](#m6f-1) ｜ [所有権](#m6f-2) ｜ [Web](#m6f-3) ｜ [描画と入力](#m6f-4) ｜ [拡張](#m6f-5) ｜ [Java UI](#m6f-6) ｜ [公式利用者](#m6f-7) ｜ **[分割前の検証 7H](#m6f-7h)** ｜ [alpha の前に決める形](#m6f-9) ｜ [alpha 後の互換性](#m6f-8)
+[公開範囲](#m6f-1) ｜ [所有権](#m6f-2) ｜ [Web](#m6f-3) ｜ [描画と入力](#m6f-4) ｜ [拡張](#m6f-5) ｜ [Java UI](#m6f-6) ｜ [公式利用者](#m6f-7) ｜ **[分割前の検証 7H](#m6f-7h)** ｜ [alpha の前に決める形](#m6f-9) ｜ [動作の契約](#m6f-10) ｜ [alpha 後の互換性](#m6f-8)
 
 実装済みの段の移行手順、旧型の対応、実装例と試験結果は[記録 13](archive/13_public_api_through_7g4.md)に移した。契約と実装の差は [7H-1](#m6f-7h-1)〜[7H-4](#m6f-7h-4) で解消した。
 
@@ -151,7 +151,7 @@ try (var engine = BulixEngine.builder().build();
 | --- | --- |
 | 再生の鍵は要素と `src` の組 | 要素が今の `src` ごとに再生の状態 `core.media.MediaPlayback` を持つ（`HtmlElement#mediaPlayback`。`src` が替われば新しい実体）。ビューの表 `MediaControls`（`src` を鍵に 256 件）は削除した。箱を作るときに参照を描画の値の写し `DomValues#media` へ写し、描画の命令 `VideoContent#playback`・シーン `SceneVideo#key` を通して、`ImageProvider` の再生・音の流し先・保持（`retainMedia`）の鍵にする。文書の世代は要素の実体が分ける（文書を替えれば要素も替わる）。GIF の画像は要素の再生を持たず、URL ごとに 1 本を分け合う。`#twoElementsWithTheSameUrlInOneViewAreControlledIndependently`・`#theSameUrlInTwoViewsIsIndependent` |
 | 文書の交換・削除・`src` の変更 | 確定したシーンの動画の鍵に無い再生は、文書の差し替え・要素の削除・`src` の変更で 1 度だけ閉じ、音の出口も閉じる。開いている途中で閉じた再生は、遅れて開き終えた流れをすぐ閉じて描かない。新しい `src` の再生は止めていない・先頭・等速から始める。外して戻した要素は今の位置から続ける（`MediaPlayback#reopened`）。`#replacingTheDocumentWithTheSameUrlEndsTheOldPlaybackOnceAndStartsAFreshOne`・`#changingTheSrcEndsTheOldPlaybackAndDropsItsLateOpen`・`#aRemovedAndReinsertedElementContinuesFromItsPosition`・`MediaElementApiTest#anElementHasOnePlaybackPerSrcAndANewSrcStartsFresh` |
-| 終了後と起床 | 両方止めた・閉じた再生のために起こさない（`untilNextFrameMs` が `Long.MAX_VALUE`）。最後に閉じた後は流れも出口も呼ばない。`#afterTheLastCloseNothingPlaysWritesOrWakes` |
+| 終了後と起床 | 両方止めた・閉じた再生のために起こさない（`untilNextFrameMs` が無限）。最後に閉じた後は流れも出口も呼ばない。`#afterTheLastCloseNothingPlaysWritesOrWakes` |
 | 同時に開く再生の上限 | 要素ごとに開くので、上限（16）を越えた要素は閉じた再生が出るまで「再生できない」の画を描く。以前の上限（8）は越えると全て閉じて開き直し、要素ごとの鍵では毎フレーム開き直しを繰り返すため改めた |
 | URL の `@` | 復号の口へ渡す URL の末尾の `@…` を「同じ動画を別々に流す印」として外す処理を削除した（`clip@2x.mp4` が別の URL になった）。`#anUrlWithAnAtSignIsOpenedAsWritten` |
 | 公開の説明 | `HTMLMediaElement` の Javadoc を要素ごとの独立再生・`src` の変更・文書の交換・削除の契約に直した。フレームをまたぐ状態は本編 §2.3 と `cross-frame-state.txt`（`MediaPlayback`・`NodeRare#media`・`ImageProvider$Standard#videos,sounds`）に登録した |
@@ -368,12 +368,12 @@ try (var engine = BulixEngine.builder().build();
 
 | 組 | 直すこと | 状態 |
 | --- | --- | --- |
-| A 実行順と寿命 | `close()` が戻った後に `onFrame` が届く。ワーカー方式の手動の時計が、まとめたフレームの時刻とずれる。`dispatch` が完了しても入力の状態が見えない。`onFrame` の例外が後ろのリスナーを止める。拡張に終了の口が無い。論理の側での `post` の待ちが止まることを書く | 未着手 |
-| B 識別と描画 | 別のビューへ移した要素が元のビューの拡張を呼ぶ。古い `ElementHandle` の `render` の除外が新しい要素に当たる。`resize` の直後の `render` が透明になる。ポインターの位置が識別子ごとでない。左右の修飾キーを 1 つと数える | 未着手 |
-| C Java UI | `Mount.close` が利用者の節まで消す・中央の節が残っているのに閉じる・`render` の失敗で購読が残る。重複した `key` の後に節が残る。`computed` が例外の後に古い値を返す。`className` がほかの指定のクラスを消す。`div(Css.color(…))` が文字になる。宣言の文字列を値の中の `;` で割る。同じ `key` は中身を変えない（仕様とし、変わる所は `Signal`）ことを書く | 未着手 |
-| D 後から変えられない形 | `HostInput` の残り・`WindowSpec`・`ViewFont` を record にしない。`untilNextFrameMs`・`testing` の時刻を `double` に。`ViewState` の購読の解除。`MutationObserverInit` を不変に。`DragFile` の失敗・大きさ・流れ。`audio` に要素を渡す。予算の負の値を断る。`FfmNativeCall` をサービスに出さない | 未着手 |
-| E 足りない口と小さな直し | `input`・`textarea` の選択の位置。負の値のテクスチャの持ち手。`NativeCall#getShort`。`VideoDecoder` の選び方。`scissorRects` の桁あふれ。`Color#hashCode`。POM の URL と slf4j の範囲。色の形式・`HostFont` のスレッド・`batch`・返す record の説明 | 未着手 |
-| F 契約試験 | 削除・再利用・移動・失敗・終了を組み合わせた試験 | 未着手 |
+| A 実行順と寿命 | `close()` が戻った後に `onFrame` が届く。ワーカー方式の手動の時計が、まとめたフレームの時刻とずれる。`dispatch` が完了しても入力の状態が見えない。`onFrame` の例外が後ろのリスナーを止める。拡張に終了の口が無い。論理の側での `post` の待ちが止まることを書く | 済み |
+| B 識別と描画 | 別のビューへ移した要素が元のビューの拡張を呼ぶ。古い `ElementHandle` の `render` の除外が新しい要素に当たる。`resize` の直後の `render` が透明になる。ポインターの位置が識別子ごとでない。左右の修飾キーを 1 つと数える | 済み |
+| C Java UI | `Mount.close` が利用者の節まで消す・中央の節が残っているのに閉じる・`render` の失敗で購読が残る。重複した `key` の後に節が残る。`computed` が例外の後に古い値を返す。`className` がほかの指定のクラスを消す。`div(Css.color(…))` が文字になる。宣言の文字列を値の中の `;` で割る。同じ `key` は中身を変えない（仕様とし、変わる所は `Signal`）ことを書く | 済み |
+| D 後から変えられない形 | `HostInput` の残り・`WindowSpec`・`ViewFont` を record にしない。`untilNextFrameMs`・`testing` の時刻を `double` に。`ViewState` の購読の解除。`MutationObserverInit` を不変に。`DragFile` の失敗・大きさ・流れ。`audio` に要素を渡す。予算の負の値を断る。`FfmNativeCall` をサービスに出さない（代わりに動画の口 `VideoDecoder` を出す） | 済み |
+| E 足りない口と小さな直し | `input`・`textarea` の選択の位置。負の値のテクスチャの持ち手。`NativeCall#getShort`。`VideoDecoder` の選び方。`scissorRects` の桁あふれ。`Color#hashCode`。POM の URL と slf4j の範囲。色の形式・`HostFont` のスレッド・`batch`・返す record の説明。作業中に見つけた 4 件: `input` の受け手が直した値とキャレットを打鍵の処理が上書きする・空にした後の同じ文字で `input` が届かない・取り消した Backspace が 1 文字を選んだまま残す・`ViewState#bind` の供給元を読み直さない | 済み |
+| F 契約試験 | 削除・再利用・移動・失敗・終了を組み合わせた試験（`ViewCombinationContractTest`。12 通りの乱数の順 × 60 手で、振る舞いの持ち主・ハンドル・画素・終了の約束を見る） | 済み |
 
 **後の版でよいもの**（足しても互換が壊れない）: 複数の指の同時の押下、`loadAsync`、`openWindow` の窓の設定、`NetworkPolicy` を渡す口、装置の明示の注入、音量、`testing` の別の成果物。
 

@@ -278,15 +278,15 @@ try (View view = BulixEngine.html("<input id='name'>").size(400, 100).build()) {
     in.dispatch(HostInput.text("A"));
 
     // IME composition (Japanese / Asian text input)
-    in.dispatch(new HostInput.CompositionStart());
-    in.dispatch(new HostInput.CompositionUpdate("にほんご", 2));
+    in.dispatch(HostInput.compositionStart());
+    in.dispatch(HostInput.compositionUpdate("にほんご", 2));
     // Place the OS candidate window at the caret (CSS px); selection and composition are UTF-16 offsets
     in.edit().ifPresent(e -> System.out.println("candidate window at " + e.caret()));
-    in.dispatch(new HostInput.CompositionEnd("日本語"));
+    in.dispatch(HostInput.compositionEnd("日本語"));
 }
 ```
 
-To route a press between the UI and a game without waiting for the logic side, read the last drawn frame: `view.frames().drawn()` answers `hitTest(x, y)` with the element and what a press would do (`HitResult.Interaction`: `ACTIVATE`, `EDIT`, `SCROLLBAR`, `NONE`), and `in.pointerCapture()` tells which element holds the current press. `in.focus()` returns the focused element as a handle. A host asks for a redraw with `view.requestFrame()`, reports outside changes with `view.invalidate().paint(handle)` / `.layout(handle)`, and may sleep while `view.untilNextFrameMs()` is above 0.
+To route a press between the UI and a game without waiting for the logic side, read the last drawn frame: `view.frames().drawn()` answers `hitTest(x, y)` with the element and what a press would do (`HitResult.Interaction`: `ACTIVATE`, `EDIT`, `SCROLLBAR`, `NONE`), and `in.pointerCapture()` tells which element holds the current press. `in.focus()` returns the focused element as a handle. A host asks for a redraw with `view.requestFrame()`, reports outside changes with `view.invalidate().paint(handle)` / `.layout(handle)`, and may sleep while `view.untilNextFrameMs()` is above 0 (a `double`; positive infinity means "until input arrives", so round up with `(long) Math.ceil(ms)` before passing it to a millisecond sleep). Pages read and set the selection of text fields with the DOM members (`selectionStart`, `setSelectionRange`, `setRangeText`, `select`).
 
 ---
 

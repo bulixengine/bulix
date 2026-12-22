@@ -99,8 +99,36 @@ final class HtmlElementKinds {
 
         public void setValue(String value) {
             captureFormDefaults();
-            setAttribute("value", value == null ? "" : value);
+            String next = value == null ? "" : value;
+            boolean replaced = !next.equals(getValue());
+            setAttribute("value", next);
+            if (replaced) TextControls.valueReplaced(this);
         }
+    }
+
+    /** 文字の欄の選択の口（HTML §4.10.20）。中身は {@link TextControls}。 */
+    abstract static class TextValued extends Valued {
+        TextValued(String tag) { super(tag); }
+
+        public void setSelectionStart(int start) { TextControls.setStart(this, start); }
+
+        public void setSelectionEnd(int end) { TextControls.setEnd(this, end); }
+
+        public void setSelectionDirection(String direction) { TextControls.setDirection(this, direction); }
+
+        public void setSelectionRange(int start, int end) { TextControls.setRange(this, start, end, "none"); }
+
+        public void setSelectionRange(int start, int end, String direction) { TextControls.setRange(this, start, end, direction); }
+
+        public void setRangeText(String replacement) { TextControls.replaceSelection(this, replacement); }
+
+        public void setRangeText(String replacement, int start, int end) { TextControls.replaceRange(this, replacement, start, end, "preserve"); }
+
+        public void setRangeText(String replacement, int start, int end, String selectionMode) {
+            TextControls.replaceRange(this, replacement, start, end, selectionMode);
+        }
+
+        public void select() { TextControls.selectAll(this); }
     }
 
     /** HTML §4.10.5.1 の {@code type} の値（無い・知らない値は {@code text}）。 */
@@ -108,8 +136,14 @@ final class HtmlElementKinds {
             "month", "week", "time", "datetime-local", "number", "range", "color", "checkbox", "radio", "file", "submit", "image",
             "reset", "button");
 
-    static final class Input extends Valued implements HTMLInputElement {
+    static final class Input extends TextValued implements HTMLInputElement {
         Input(String tag) { super(tag); }
+
+        @Nullable @Override public Integer getSelectionStart() { return TextControls.applies(this) ? TextControls.selection(this).start() : null; }
+
+        @Nullable @Override public Integer getSelectionEnd() { return TextControls.applies(this) ? TextControls.selection(this).end() : null; }
+
+        @Nullable @Override public String getSelectionDirection() { return TextControls.applies(this) ? TextControls.selection(this).direction() : null; }
 
         @Override
         public String getType() {
@@ -176,8 +210,14 @@ final class HtmlElementKinds {
         }
     }
 
-    static final class TextArea extends Valued implements HTMLTextAreaElement {
+    static final class TextArea extends TextValued implements HTMLTextAreaElement {
         TextArea(String tag) { super(tag); }
+
+        @Override public int getSelectionStart() { return TextControls.selection(this).start(); }
+
+        @Override public int getSelectionEnd() { return TextControls.selection(this).end(); }
+
+        @Override public String getSelectionDirection() { return TextControls.selection(this).direction(); }
     }
 
     static final class Output extends Listed implements HTMLOutputElement {

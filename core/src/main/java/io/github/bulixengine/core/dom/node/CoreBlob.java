@@ -2,6 +2,7 @@ package io.github.bulixengine.core.dom.node;
 
 import io.github.bulixengine.web.Blob;
 import io.github.bulixengine.web.BlobPropertyBag;
+import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.File;
 import io.github.bulixengine.web.FilePropertyBag;
 import java.io.ByteArrayOutputStream;
@@ -37,6 +38,14 @@ public class CoreBlob implements Blob {
         String type = options != null ? options.getType() : "";
         long lastModified = options != null ? options.getLastModified() : defaultLastModified;
         return new CoreFile(assemble(parts, nativeEndings), type, name != null ? name : "", lastModified);
+    }
+
+    /**
+     * 中身を読めなかった {@link File}（OS のドラッグで渡ったファイルが消えた・権限が無いなど）。名前・種類・時刻・大きさは分かる値のままで、
+     * {@code text()}・{@code bytes()} は {@code NotReadableError} で失敗する（File API §7.1。空のファイルと区別できるように。M6f-10）。
+     */
+    public static File createUnreadableFile(String name, FilePropertyBag options, long size, Throwable cause) {
+        return new UnreadableFile(options.getType(), name, options.getLastModified(), size, cause);
     }
 
     static byte[] assemble(@Nullable List<Object> parts, boolean nativeEndings) {
@@ -117,8 +126,45 @@ public class CoreBlob implements Blob {
         return CompletableFuture.completedFuture(bytes.clone());
     }
 
+    private static final class UnreadableFile extends CoreFile {
+        private final long size;
+        private final Throwable cause;
+
+        UnreadableFile(String type, String name, long lastModified, long size, Throwable cause) {
+            super(new byte[0], type, name, lastModified);
+            this.size = size;
+            this.cause = cause;
+        }
+
+        @Override
+        public long getSize() {
+            return size;
+        }
+
+        @Override
+        public Blob slice(long start, long end, String contentType) {
+            return this; // 切り出しても読めない
+        }
+
+        @Override
+        public CompletionStage<String> text() {
+            return CompletableFuture.failedFuture(failure());
+        }
+
+        @Override
+        public CompletionStage<byte[]> bytes() {
+            return CompletableFuture.failedFuture(failure());
+        }
+
+        private DOMException failure() {
+            DOMException e = new DOMException("File could not be read: " + getName(), "NotReadableError");
+            e.initCause(cause);
+            return e;
+        }
+    }
+
     /** {@link File} 実装。 */
-    static final class CoreFile extends CoreBlob implements File {
+    static class CoreFile extends CoreBlob implements File {
         private final String name;
         private final long lastModified;
 

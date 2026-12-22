@@ -245,7 +245,7 @@ class VideoWindowTest {
         RecordingSink sink = new RecordingSink(true);
         String src = "http://127.0.0.1:9/clip.mp4";
         io.github.bulixengine.core.media.MediaPlayback controls = new io.github.bulixengine.core.media.MediaPlayback(src);
-        ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run).audio(() -> sink);
+        ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run).audio(video -> () -> sink);
         try {
             TestItem item = video(src, VideoContent.of(false, false, controls)); // 要素の再生の状態が描画の命令に載って届く（M6f-7H-2）
             web.load(item, 2, 2);
@@ -277,7 +277,7 @@ class VideoWindowTest {
     void sinkThatCannotOpenFallsBackToDraining() {
         FakeDecoder decoder = new FakeDecoder();
         RecordingSink sink = new RecordingSink(false);
-        ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run).audio(() -> sink);
+        ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run).audio(video -> () -> sink);
         try {
             assertNotNull(web.load(video("http://127.0.0.1:9/clip.mp4", VideoContent.PLAIN), 2, 2));
             web.pumpMedia();

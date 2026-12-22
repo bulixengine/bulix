@@ -89,7 +89,7 @@ class Win32DragAndDropTest {
                 log.add("drop:text=" + data.readString("text/plain")
                         + ":uri=" + data.readString("text/uri-list")
                         + ":file=" + data.files().get(0).name());
-                droppedBytes.add(data.files().get(0).readBytes());
+                droppedBytes.add(read(data.files().get(0)));
                 return DropEffect.COPY;
             }
         };
@@ -205,6 +205,14 @@ class Win32DragAndDropTest {
             assertEquals(Win32Ole.DRAGDROP_S_CANCEL, hr, "実機 ole32!DoDragDrop が IDropSource から cancel を受け取る");
             assertTrue(continueCalls[0] >= 1);
             assertEquals(Win32Ole.DROPEFFECT_NONE, outEffect.get(JAVA_INT, 0));
+        }
+    }
+
+    private static byte[] read(io.github.bulixengine.platform.window.DragFile file) {
+        try {
+            return file.readBytes();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
         }
     }
 }

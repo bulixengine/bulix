@@ -80,10 +80,10 @@ class WindowDragAndDropTest {
             DragData data = DragData.builder()
                     .allowedEffects(EnumSet.of(DropEffect.COPY, DropEffect.MOVE))
                     .lazyString("text/plain", () -> { textReads.incrementAndGet(); return "secret"; })
-                    .file(DragFile.ofSupplier("pic.png", "image/png", 555L, () -> {
+                    .file(DragFile.of("pic.png", () -> {
                         fileReads.incrementAndGet();
-                        return new byte[] {1, 2, 3, 4};
-                    }))
+                        return new java.io.ByteArrayInputStream(new byte[] {1, 2, 3, 4});
+                    }).mimeType("image/png").modifiedMillis(555L))
                     .build();
 
             assertEquals(DropEffect.COPY, fw.osDragEnter(150, 30, 0, data));
@@ -143,10 +143,10 @@ class WindowDragAndDropTest {
                     .allowedEffects(EnumSet.of(DropEffect.COPY, DropEffect.MOVE))
                     .lazyString("text/plain", () -> "dropped text")
                     .lazyString("text/uri-list", () -> "https://example.test/doc")
-                    .file(DragFile.ofSupplier("hello.txt", "text/plain", 1000L, () -> {
+                    .file(DragFile.of("hello.txt", () -> {
                         fileReads.incrementAndGet();
-                        return payload;
-                    }))
+                        return new java.io.ByteArrayInputStream(payload);
+                    }).mimeType("text/plain").modifiedMillis(1000L))
                     .build();
 
             // 受けない要素の上では NONE

@@ -30,7 +30,7 @@ public record ViewSpec(String html, int width, int height, float devicePixelRati
                        BulixEngine.Target target, @Nullable PixelSink sink,
                        List<ViewFont> fonts, boolean systemFonts,
                        @Nullable ImageSource images, boolean webImages, boolean videos,
-                       @Nullable Supplier<? extends AudioOutput> audio, @Nullable Path localImages,
+                       @Nullable java.util.function.Function<? super io.github.bulixengine.host.ElementHandle, ? extends AudioOutput> audio, @Nullable Path localImages,
                        GpuApi gpuApi, @Nullable HostGpu hostGpu,
                        @Nullable Function<String, String> i18n,
                        @Nullable Function<String, String> resources, Function<String, java.io.InputStream> classpathResources,

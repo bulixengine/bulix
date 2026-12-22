@@ -81,13 +81,14 @@ class DesktopVideoPlaybackTest {
     }
 
     @Test
-    void theDesktopModulesNativeCallBecomesTheInstalledDecoderAndIsNotWrappedTwice() {
-        // M6f-7A: デスクトップのモジュールは OS の関数を呼ぶ口（装置の契約）だけを出し、復号器はエンジンがその上に組む
-        assertInstanceOf(FfmNativeCall.class, java.util.ServiceLoader.load(io.github.bulixengine.platform.media.NativeCall.class).findFirst().orElseThrow(),
-                "ServiceLoader でデスクトップのモジュールの FFM の口が見つかる");
+    void theDesktopModuleOffersADecoderAndNotTheNativeCall() {
+        // M6f-10: OS の関数を呼ぶ口（番地の読み書き）はサービスに出さず、その上に組んだ復号の口だけを出す
         VideoDecoder installed = VideoDecoderBridge.installed();
-        assertInstanceOf(VideoDecoderBridge.Backed.class, installed, "エンジンが組んだ OS のデコーダ");
-        assertSame(((VideoDecoderBridge.Backed) installed).source(), VideoDecoderBridge.adapt(installed), "内側の口へ写しを挟まずに戻る");
+        assertInstanceOf(SystemVideoDecoder.class, installed, "デスクトップのモジュールの動画の口");
+        assertEquals(VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(NetworkPolicy.publicOnly()), new Clock.Manual(),
+                () -> VideoDecoderBridge.DEFAULT_MAX_BYTES).supported(), installed.supported());
+        assertTrue(java.util.ServiceLoader.load(io.github.bulixengine.platform.media.NativeCall.class).findFirst().isEmpty(),
+                "OS の関数を呼ぶ口はサービスに無い");
     }
 
     @Test
@@ -97,7 +98,7 @@ class DesktopVideoPlaybackTest {
         VideoDecoder decoder = VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(NetworkPolicy.publicOnly()), clock, () -> VideoDecoderBridge.DEFAULT_MAX_BYTES);
         assumeTrue(decoder.supported(), "この OS に呼び方を書いたデコーダが無い");
         CapturingSink sink = new CapturingSink();
-        ImageProvider.Web web = ImageProvider.web(dir).videoSource(VideoDecoderBridge.adapt(decoder), Runnable::run).audio(() -> sink);
+        ImageProvider.Web web = ImageProvider.web(dir).videoSource(VideoDecoderBridge.adapt(decoder), Runnable::run).audio(video -> () -> sink);
         try {
             TestItem item = video("clip.mp4");
             Set<Integer> distinct = new HashSet<>();
@@ -142,7 +143,7 @@ class DesktopVideoPlaybackTest {
         CapturingSink sink = new CapturingSink();
         MediaPlayback controls = new MediaPlayback("clip.webm");
         ImageProvider.Web web = ImageProvider.web(dir).videoSource(VideoDecoderBridge.adapt(decoder), Runnable::run)
-                .audio(() -> sink);
+                .audio(video -> () -> sink);
         try {
             TestItem item = video("clip.webm", controls); // 要素の再生の状態が描画の命令に載って届く（M6f-7H-2）
             ImageProvider.Image first = awaitNewFrame(web, item, -1);

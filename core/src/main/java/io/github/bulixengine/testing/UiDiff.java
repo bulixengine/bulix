@@ -62,16 +62,16 @@ public final class UiDiff {
      * @param details    最初に違った標本での差（1 行ずつ。文書の順）
      * @param lastInput  最初に違った標本より前に渡した最後の入力（無ければ null）
      */
-    public record Finding(Layer layer, long firstAtMs, int samples, List<String> details, @Nullable String lastInput) {}
+    public record Finding(Layer layer, double firstAtMs, int samples, List<String> details, @Nullable String lastInput) {}
 
     /** 報告に出す差の行数の上限（層ごと）。 */
     private static final int REPORT_LINES = 12;
 
     private final Sampling sampling;
     private final Map<Layer, Finding> findings;
-    private final Map<Layer, List<Long>> times;
+    private final Map<Layer, List<Double>> times;
 
-    private UiDiff(Sampling sampling, Map<Layer, Finding> findings, Map<Layer, List<Long>> times) {
+    private UiDiff(Sampling sampling, Map<Layer, Finding> findings, Map<Layer, List<Double>> times) {
         this.sampling = sampling;
         this.findings = findings;
         this.times = times;
@@ -84,7 +84,7 @@ public final class UiDiff {
         Objects.requireNonNull(script, "script");
         Objects.requireNonNull(sampling, "sampling");
         Map<Layer, Finding> first = new EnumMap<>(Layer.class);
-        Map<Layer, List<Long>> times = new EnumMap<>(Layer.class);
+        Map<Layer, List<Double>> times = new EnumMap<>(Layer.class);
         int[] counts = new int[Layer.values().length];
         try (View a = before.open(); View b = after.open()) {
             UiReplay.drive(new View[] {a, b}, script, sampling, true,
@@ -105,7 +105,7 @@ public final class UiDiff {
         Sampling sampling = before.sampling();
         List<UiSnapshot> base = before.samples();
         Map<Layer, Finding> first = new EnumMap<>(Layer.class);
-        Map<Layer, List<Long>> times = new EnumMap<>(Layer.class);
+        Map<Layer, List<Double>> times = new EnumMap<>(Layer.class);
         int[] counts = new int[Layer.values().length];
         try (View b = after.open()) {
             int[] i = {0};
@@ -116,11 +116,11 @@ public final class UiDiff {
     }
 
     /** 標本 1 つの層ごとの差から、違った層にその標本の時刻を積む。 */
-    static void mark(Map<Layer, List<Long>> times, long t, Map<Layer, List<String>> at) {
+    static void mark(Map<Layer, List<Double>> times, double t, Map<Layer, List<String>> at) {
         for (var e : at.entrySet()) if (!e.getValue().isEmpty()) times.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).add(t);
     }
 
-    static UiDiff result(Sampling sampling, Map<Layer, Finding> first, int[] counts, Map<Layer, List<Long>> times) {
+    static UiDiff result(Sampling sampling, Map<Layer, Finding> first, int[] counts, Map<Layer, List<Double>> times) {
         Map<Layer, Finding> out = new EnumMap<>(Layer.class);
         for (var e : first.entrySet()) {
             Finding f = e.getValue();
@@ -130,7 +130,7 @@ public final class UiDiff {
     }
 
     /** 標本 1 つの層ごとの差を数え、層ごとに最初の差を覚える。その標本の層ごとの差（違わない層は空）を返す（報告が使う）。 */
-    static Map<Layer, List<String>> compare(UiSnapshot a, UiSnapshot b, long t, Map<Layer, Finding> first, int[] counts, String lastInput) {
+    static Map<Layer, List<String>> compare(UiSnapshot a, UiSnapshot b, double t, Map<Layer, Finding> first, int[] counts, String lastInput) {
         Map<Layer, List<String>> at = new EnumMap<>(Layer.class);
         for (Layer layer : Layer.values()) {
             List<String> d = switch (layer) {
@@ -159,8 +159,8 @@ public final class UiDiff {
     }
 
     /** その層が違った標本の時刻（ms。昇順。違わなければ空）。 */
-    public List<Long> differingAtMs(Layer layer) {
-        List<Long> t = times.get(layer);
+    public List<Double> differingAtMs(Layer layer) {
+        List<Double> t = times.get(layer);
         return t == null ? List.of() : List.copyOf(t);
     }
 
@@ -172,8 +172,8 @@ public final class UiDiff {
     /** 層ごとの差を読める形で並べた報告。 */
     public String report() {
         StringBuilder sb = new StringBuilder();
-        sb.append("UI の前後の比較（").append(sampling.count()).append(" 標本: 0〜").append(sampling.endMs())
-                .append(" ms・").append(sampling.stepMs()).append(" ms おき）");
+        sb.append("UI の前後の比較（").append(sampling.count()).append(" 標本: 0〜").append(Sampling.text(sampling.endMs()))
+                .append(" ms・").append(Sampling.text(sampling.stepMs())).append(" ms おき）");
         for (Layer layer : Layer.values()) {
             Finding f = findings.get(layer);
             sb.append("\n- ").append(layer.title()).append(": ");
@@ -181,7 +181,7 @@ public final class UiDiff {
                 sb.append("違いなし");
                 continue;
             }
-            sb.append(f.samples()).append(" 標本で違う。最初は ").append(f.firstAtMs()).append(" ms");
+            sb.append(f.samples()).append(" 標本で違う。最初は ").append(Sampling.text(f.firstAtMs())).append(" ms");
             if (f.lastInput() != null) sb.append("（直前の入力: ").append(f.lastInput()).append("）");
             sb.append(':');
             List<String> d = f.details();
@@ -217,7 +217,7 @@ public final class UiDiff {
     /** 層ごとの最初の時刻だけの短い要約（ログ向け）。 */
     public List<String> summary() {
         List<String> out = new ArrayList<>();
-        for (var f : findings.values()) out.add(f.layer().name() + "@" + f.firstAtMs() + "ms×" + f.samples());
+        for (var f : findings.values()) out.add(f.layer().name() + "@" + Sampling.text(f.firstAtMs()) + "ms×" + f.samples());
         return out;
     }
 }

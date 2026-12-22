@@ -32,6 +32,7 @@ dependencies {
     api project(':core-gl')
     // Win32 の窓に Vulkan で描く（M6c ⑤。:core-vulkan も Java 25 の FFM のモジュール）
     api project(':core-vulkan')
+    implementation 'org.slf4j:slf4j-api:2.0.9'
 
     // 試験は :core の補助（OS のデコーダの契約の試験・見本の読み方）を借りる。見本の動画は core/src/test/resources/media（dev だけ）
     testImplementation testFixtures(project(':core'))

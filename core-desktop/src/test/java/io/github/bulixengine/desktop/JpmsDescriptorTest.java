@@ -253,9 +253,9 @@ class JpmsDescriptorTest {
     @Test
     void everyServiceLoaderCallIsDeclaredAsUses() throws IOException {
         List<String> bad = new ArrayList<>();
-        int calls = 0;
         for (var e : SOURCES.entrySet()) {
             Set<String> uses = descriptors.get(e.getKey()).uses();
+            List<String> called = new ArrayList<>();
             List<Path> files;
             try (Stream<Path> w = Files.walk(e.getValue())) {
                 files = w.filter(p -> p.toString().endsWith(".java")).sorted().toList();
@@ -264,12 +264,15 @@ class JpmsDescriptorTest {
                 String code = Files.readString(f).replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("(?m)//.*$", "");
                 Matcher m = LOAD.matcher(code);
                 while (m.find()) {
-                    calls++;
+                    called.add(m.group(1));
                     if (!declared(m.group(1), uses)) bad.add(e.getValue().relativize(f) + ": ServiceLoader.load(" + m.group(1) + ") が " + e.getKey() + " の uses に無い");
                 }
             }
+            // 逆向き: 読まれない uses が残っていない（呼び出しを拾い損ねたときもここで落ちる）
+            for (String u : uses) {
+                if (called.stream().noneMatch(c -> declared(c, Set.of(u)))) bad.add(e.getKey() + ": uses " + u + " を読む ServiceLoader.load が無い");
+            }
         }
-        assertTrue(calls >= 10, "呼び出し箇所を拾えていない: " + calls);
         assertEquals(List.of(), bad);
     }
 

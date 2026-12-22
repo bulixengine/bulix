@@ -24,12 +24,10 @@ class StandaloneEditingTest {
     private static String apply(TextEditing.State s, String text, int key, int mods, boolean multi, Clipboard cb) {
         TextEditing.Result r = TextEditing.key(s, text, key, mods, multi, cb);
         if (r.changed()) {
-            s.caret = r.caret();
-            s.anchor = r.anchor();
+            s.select(r.anchor(), r.caret());
             return r.text();
         }
-        s.caret = r.caret();
-        s.anchor = r.anchor();
+        s.select(r.anchor(), r.caret());
         return text;
     }
 
@@ -39,19 +37,19 @@ class StandaloneEditingTest {
         String t = "hello";
         t = apply(s, t, GLFW.GLFW_KEY_LEFT, 0, false, null);
         t = apply(s, t, GLFW.GLFW_KEY_LEFT, 0, false, null);
-        assertEquals(3, s.caret);
+        assertEquals(3, s.caret());
         TextEditing.Result r = TextEditing.type(s, t, "X");
         assertEquals("helXlo", r.text());
         assertEquals(4, r.caret());
-        s.caret = s.anchor = 0;
+        s.select(0, 0);
         t = apply(s, t, GLFW.GLFW_KEY_DELETE, 0, false, null);
         assertEquals("ello", t);
         t = apply(s, t, GLFW.GLFW_KEY_BACKSPACE, 0, false, null);
         assertEquals("ello", t, "先頭の Backspace は何も消さない");
         apply(s, t, GLFW.GLFW_KEY_END, 0, false, null);
-        assertEquals(4, s.caret);
+        assertEquals(4, s.caret());
         apply(s, t, GLFW.GLFW_KEY_HOME, 0, false, null);
-        assertEquals(0, s.caret);
+        assertEquals(0, s.caret());
     }
 
     @Test
@@ -67,7 +65,7 @@ class StandaloneEditingTest {
         // 選択があるときの矢印は、端へ寄せて解除する
         apply(s, t, GLFW.GLFW_KEY_LEFT, 0, false, null);
         assertFalse(s.hasSelection());
-        assertEquals(0, s.caret);
+        assertEquals(0, s.caret());
     }
 
     @Test
@@ -75,12 +73,12 @@ class StandaloneEditingTest {
         TextEditing.State s = new TextEditing.State(0);
         String t = "foo bar  baz";
         apply(s, t, GLFW.GLFW_KEY_RIGHT, CTRL, false, null);
-        assertEquals(3, s.caret);
+        assertEquals(3, s.caret());
         apply(s, t, GLFW.GLFW_KEY_RIGHT, CTRL, false, null);
-        assertEquals(7, s.caret);
+        assertEquals(7, s.caret());
         apply(s, t, GLFW.GLFW_KEY_LEFT, CTRL, false, null);
-        assertEquals(4, s.caret);
-        s.caret = s.anchor = t.length();
+        assertEquals(4, s.caret());
+        s.select(t.length(), t.length());
         t = apply(s, t, GLFW.GLFW_KEY_BACKSPACE, CTRL, false, null);
         assertEquals("foo bar  ", t);
     }
@@ -94,16 +92,15 @@ class StandaloneEditingTest {
         assertEquals("hello world", s.selected(t));
         apply(s, t, GLFW.GLFW_KEY_C, CTRL, false, cb);
         assertEquals("hello world", cb.get());
-        s.anchor = 0;
-        s.caret = 5;
+        s.select(0, 5);
         t = apply(s, t, GLFW.GLFW_KEY_X, CTRL, false, cb);
         assertEquals(" world", t);
         assertEquals("hello", cb.get());
-        s.caret = s.anchor = t.length();
+        s.select(t.length(), t.length());
         t = apply(s, t, GLFW.GLFW_KEY_V, CTRL, false, cb);
         assertEquals(" worldhello", t);
         cb.set("a\r\nb");
-        s.caret = s.anchor = 0;
+        s.select(0, 0);
         assertEquals("a b", apply(s, "", GLFW.GLFW_KEY_V, CTRL, false, cb), "1 行の欄では改行を空白にして貼る");
     }
 
@@ -113,13 +110,13 @@ class StandaloneEditingTest {
         String t = "ab\ncdef\ng";
         s.set(6, false); // "cdef" の 'e' の前（行頭から 3 → 列 3）
         apply(s, t, GLFW.GLFW_KEY_UP, 0, true, null);
-        assertEquals(2, s.caret, "短い上の行では行末へ");
+        assertEquals(2, s.caret(), "短い上の行では行末へ");
         apply(s, t, GLFW.GLFW_KEY_DOWN, 0, true, null);
-        assertEquals(5, s.caret, "列 2 を保って下へ");
+        assertEquals(5, s.caret(), "列 2 を保って下へ");
         apply(s, t, GLFW.GLFW_KEY_HOME, 0, true, null);
-        assertEquals(3, s.caret);
+        assertEquals(3, s.caret());
         apply(s, t, GLFW.GLFW_KEY_END, 0, true, null);
-        assertEquals(7, s.caret);
+        assertEquals(7, s.caret());
         TextEditing.Result r = TextEditing.key(s, t, GLFW.GLFW_KEY_ENTER, 0, true, null);
         assertEquals("ab\ncdef\n\ng".length(), r.text().length());
         assertFalse(TextEditing.key(s, t, GLFW.GLFW_KEY_ENTER, 0, false, null).handled(), "1 行の欄の Enter は欄では使わない");
@@ -131,7 +128,7 @@ class StandaloneEditingTest {
         String t = "a😀b"; // 絵文字（2 char）
         TextEditing.State s = new TextEditing.State(3);
         apply(s, t, GLFW.GLFW_KEY_LEFT, 0, false, null);
-        assertEquals(1, s.caret);
+        assertEquals(1, s.caret());
         s.set(3, false);
         assertEquals("ab", apply(s, t, GLFW.GLFW_KEY_BACKSPACE, 0, false, null));
     }
@@ -214,7 +211,7 @@ class StandaloneEditingTest {
             v.mouseButton(true, 0);
             v.mouseButton(false, 0);
             assertEquals("t", v.focusedId());
-            assertEquals(0, v.input().textEdit().state(v.root().getNodeById("t")).caret);
+            assertEquals(0, v.input().textEdit().state(v.root().getNodeById("t")).caret());
             v.charTyped('>');
             assertEquals(">hello", value(v, "t"));
             v.keyDown(GLFW.GLFW_KEY_END, 0);
@@ -231,7 +228,7 @@ class StandaloneEditingTest {
             v.mouseMove(170, 12);
             v.mouseButton(true, 0);
             v.mouseButton(false, 0);
-            assertEquals(6, v.input().textEdit().state(v.root().getNodeById("t")).caret);
+            assertEquals(6, v.input().textEdit().state(v.root().getNodeById("t")).caret());
         }
     }
 
@@ -244,7 +241,7 @@ class StandaloneEditingTest {
             v.root().getNodeById("t").addEventListener("beforeinput", e -> e.preventDefault());
             assertFalse(v.charTyped('x'));
             assertEquals("hello", value(v, "t"));
-            assertEquals(5, v.input().textEdit().state(v.root().getNodeById("t")).caret);
+            assertEquals(5, v.input().textEdit().state(v.root().getNodeById("t")).caret());
         }
     }
 
@@ -259,11 +256,11 @@ class StandaloneEditingTest {
             HtmlNode ta = v.root().getNodeById("ta");
             v.keyDown(GLFW.GLFW_KEY_HOME, CTRL); // 先頭へ
             v.keyDown(GLFW.GLFW_KEY_DOWN, 0);
-            assertEquals(3, v.input().textEdit().state(ta).caret);
+            assertEquals(3, v.input().textEdit().state(ta).caret());
             v.keyDown(GLFW.GLFW_KEY_ENTER, 0);
             assertEquals("ab\n\ncd", value(v, "ta"));
             v.keyDown(GLFW.GLFW_KEY_UP, 0);
-            assertEquals(3, v.input().textEdit().state(ta).caret, "空の 2 行目の列 0");
+            assertEquals(3, v.input().textEdit().state(ta).caret(), "空の 2 行目の列 0");
         }
     }
 

@@ -1556,7 +1556,7 @@ card.appendChild(row);                           //     1 回でつなぐ
 操作の前のフレームの値が返る。操作の結果の寸法が要るときは、次のフレームの後（<code>requestAnimationFrame</code> のコールバックなど）で読む。</li>
 <li><strong>スレッド</strong>: DOM・番号の空間・対話状態はビューのスレッドのもので、スレッド安全ではない。DOM の操作は、イベントのリスナ・
 <code>setTimeout</code>・<code>setInterval</code>・<code>requestAnimationFrame</code> のコールバック（どれも <code>frame</code> の中でビューのスレッドから呼ばれる）か、<code>frame</code> を呼ぶのと同じスレッドで行う。</li>
-<li><strong>描くかどうか</strong>: 操作は無効化の水準を上げてホストに知らせる（<code>View#untilNextFrameMs</code> が 0 になる）。ホストが次に <code>frame(now, false)</code> を呼ぶと、
+<li><strong>描くかどうか</strong>: 操作は無効化の水準を上げてホストに知らせる（<code>View#untilNextFrameMs</code> が 0 になる。タイマーだけならその期限までのミリ秒、何も無ければ無限）。ホストが次に <code>frame(now, false)</code> を呼ぶと、
 変更があったフレームだけ描いて <code>true</code> を返す。</li>
 </ul>
 <hr />

@@ -10,7 +10,7 @@ import java.util.ServiceLoader;
 /**
  * 窓の系（計画書 §3.8 M6c ①）: OS の窓を開き（{@link #open}。複数可）、出来事を回す。実装は {@link ServiceLoader} で見つける
  * （{@code core-desktop} の Win32〈FFM〉と {@code core-lwjgl} の GLFW）。1 つのスレッド（窓を開いたスレッド）だけが触る。
- * 窓と出来事の配り方だけを持ち、ページ・ビュー・フレームの進め方は {@code WindowedView}・{@code WindowApp} が持つ。
+ * 窓と出来事の配り方だけを持ち、ページ・ビュー・フレームの進め方はエンジンの側が持つ。
  */
 @ApiStatus.AvailableSince("2.0")
 public interface WindowSystem extends AutoCloseable {

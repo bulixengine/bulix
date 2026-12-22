@@ -117,10 +117,10 @@ class BlocksDemoTest {
             byte[] square = Files.readAllBytes(Path.of("core/demo/resources/blocks/square.txt"));
             AtomicInteger reads = new AtomicInteger();
             DragData file = DragData.builder()
-                    .file(DragFile.ofSupplier("square.txt", "text/plain", 0L, () -> {
+                    .file(DragFile.of("square.txt", () -> {
                         reads.incrementAndGet();
-                        return square;
-                    }))
+                        return new java.io.ByteArrayInputStream(square);
+                    }).mimeType("text/plain"))
                     .build();
             double[] at = center(el(v, "#script"));
             v.input().dispatch(HostInput.dragEnter(at[0], at[1], 0, file)).toCompletableFuture().join();

@@ -32,16 +32,16 @@ class TextEditControllerTest {
         try (EngineView v = view()) {
             TextEditController edit = new UiInput(v).textEdit();
             HtmlNode a = v.findNode("a");
-            assertEquals(11, edit.state(a).caret, "まだ編集していなければ末尾");
+            assertEquals(11, edit.state(a).caret(), "まだ編集していなければ末尾");
             int before = edit.version();
 
             assertTrue(edit.type(a, "!"));
             assertEquals("hello world!", a.getAttribute("value"));
-            assertEquals(12, edit.state(a).caret);
+            assertEquals(12, edit.state(a).caret());
             assertTrue(edit.version() > before, "描き直しの合図が増える");
 
             assertTrue(edit.key(a, KeyCodes.HOME, 0));
-            assertEquals(0, edit.state(a).caret);
+            assertEquals(0, edit.state(a).caret());
             assertTrue(edit.key(a, KeyCodes.DELETE, 0));
             assertEquals("ello world!", a.getAttribute("value"));
             assertFalse(edit.key(a, KeyCodes.F12, 0), "編集のキーでなければ使わない");
@@ -57,7 +57,7 @@ class TextEditControllerTest {
             a.addEventListener("beforeinput", e -> e.preventDefault());
             assertFalse(edit.type(a, "x"), "beforeinput が止めた");
             assertEquals("hello world", a.getAttribute("value"));
-            assertEquals(11, edit.state(a).caret, "止まったらキャレットも動かない");
+            assertEquals(11, edit.state(a).caret(), "止まったらキャレットも動かない");
 
             HtmlNode ro = v.findNode("ro");
             assertFalse(edit.type(ro, "x"));
@@ -75,9 +75,9 @@ class TextEditControllerTest {
             HtmlNode a = v.findNode("a");
             edit.placeCaret(a, 11, false);
             a.setAttribute("value", "hi"); // スクリプト・サーバーが値を短くした
-            assertEquals(2, edit.state(a).caret, "キャレットを値の長さへ寄せる");
+            assertEquals(2, edit.state(a).caret(), "キャレットを値の長さへ寄せる");
             edit.clear();
-            assertEquals(2, edit.state(a).caret, "捨てた後は末尾から");
+            assertEquals(2, edit.state(a).caret(), "捨てた後は末尾から");
         }
     }
 

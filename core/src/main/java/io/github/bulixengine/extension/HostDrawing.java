@@ -54,7 +54,8 @@ public sealed interface HostDrawing permits HostDrawing.Pixels, HostDrawing.Text
     /** GPU のテクスチャ（{@code fence} は待つ同期。無ければ 0。{@code bottomUp} は行が下から上へ並ぶ）。 */
     record Texture(long handle, int width, int height, long fence, boolean bottomUp) implements HostDrawing {
         public Texture {
-            if (handle <= 0 || width <= 0 || height <= 0) throw new IllegalArgumentException("テクスチャの持ち手と大きさは正の値");
+            // Vulkan の持ち手は 64 ビットの番地で、符号つきの long では負になりうる。断るのは「無い」の 0 だけ
+            if (handle == 0 || width <= 0 || height <= 0) throw new IllegalArgumentException("テクスチャの持ち手は 0 以外、大きさは正の値");
         }
     }
 }

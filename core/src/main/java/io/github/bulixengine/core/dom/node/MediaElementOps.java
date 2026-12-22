@@ -22,7 +22,7 @@ final class MediaElementOps {
         MediaPlayback p = r.media;
         if (p != null && p.src().equals(src)) return p;
         if (!create) return null;
-        return r.media = new MediaPlayback(src);
+        return r.media = new MediaPlayback(src, el);
     }
 
     static void play(HtmlElement el) {

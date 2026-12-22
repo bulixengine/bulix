@@ -34,6 +34,7 @@ platform.media.NativeCall | 装置 | OS の関数を呼ぶ口（JNA 版・FFM �
 platform.media.VideoDecoder | 装置 | 動画の復号器を ServiceLoader で出す
 platform.media.VideoStream | 装置 | 復号器が開いた 1 本の流れ
 platform.window.Clipboard | 装置 | 窓の系・埋め込むホストのクリップボード
+platform.window.DragFile$Source | 利用者 | ドラッグで運ぶファイルの中身を開く
 platform.window.PlatformWindow | 装置 | 窓の系が開いた窓
 platform.window.PresentTarget | 装置 | 窓へ出す描画先
 platform.window.PresentTarget$Blit | 装置 | CPU で描いた画素を窓へ写す

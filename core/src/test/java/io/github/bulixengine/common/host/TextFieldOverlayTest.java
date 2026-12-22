@@ -71,7 +71,7 @@ class TextFieldOverlayTest {
         OutlineFontFace face = faceOrSkip(el);
         String text = "ab\ncd";
         TextEditing.State st = new TextEditing.State(4); // 2 行目の "c" の後
-        st.anchor = 1;                                   // 1 行目の "a" の後から選択
+        st.select(1, st.caret());                                   // 1 行目の "a" の後から選択
         DrawOps out = build("t", el, face, text, true, st);
         TestItem sel0 = part(out, "_sel0"), sel1 = part(out, "_sel1"), caret = part(out, "_caret");
         assertNotNull(sel0, "1 行目の選択が無い");

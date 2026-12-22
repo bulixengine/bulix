@@ -134,11 +134,11 @@ class ContentEditableChromeParityTest {
                         }
                         case "ime" -> {
                             if (events.stream().noneMatch(e -> e.startsWith("compositionstart"))) {
-                                v.input().dispatch(new HostInput.CompositionStart());
+                                v.input().dispatch(HostInput.compositionStart());
                             }
-                            v.input().dispatch(new HostInput.CompositionUpdate(op[1], Integer.parseInt(op[2])));
+                            v.input().dispatch(HostInput.compositionUpdate(op[1], Integer.parseInt(op[2])));
                         }
-                        case "imeEnd" -> v.input().dispatch(new HostInput.CompositionEnd(op[1]));
+                        case "imeEnd" -> v.input().dispatch(HostInput.compositionEnd(op[1]));
                         default -> throw new IllegalStateException(op[0]);
                     }
                 }

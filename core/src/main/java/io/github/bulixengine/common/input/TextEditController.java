@@ -7,6 +7,8 @@ import io.github.bulixengine.core.dom.node.EditableDom;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlSelection;
+import io.github.bulixengine.core.dom.node.TextControlSelection;
+import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.core.text.font.OutlineFontFace;
@@ -80,9 +82,8 @@ public final class TextEditController {
 
     /** 欄の編集の状態（無ければ値の末尾にキャレットを置いて作る）。 */
     public TextEditing.State state(HtmlNode field) {
-        TextEditing.State st = states.computeIfAbsent(field, f -> new TextEditing.State(valueOf(f).length()));
-        st.clampTo(valueOf(field));
-        return st;
+        TextControlSelection selection = TextControls.selection(field); // 選択は要素が持つ（値の範囲に収めて返る）
+        return states.computeIfAbsent(field, f -> new TextEditing.State(selection));
     }
 
     private EditHistory history(HtmlNode target) {
@@ -99,17 +100,14 @@ public final class TextEditController {
         if (field.hasAttribute("readonly") || field.hasAttribute("disabled")) return false;
         String prevVal = valueOf(field);
         TextEditing.State st = state(field);
-        int prevAnchor = st.anchor, prevCaret = st.caret;
+        int prevAnchor = st.anchor(), prevCaret = st.caret();
         int at = Math.max(0, Math.min(index, prevVal.length()));
         String inserted = field.is(ElementRole.TEXTAREA) ? text.replace("\r\n", "\n").replace('\r', '\n')
                 : text.replace("\r\n", " ").replace('\r', ' ').replace('\n', ' ');
         String next = prevVal.substring(0, at) + inserted + prevVal.substring(at);
-        if (!replaceValue(field, next, inserted, inputType)) return false;
+        int end = at + inserted.length();
+        if (!replaceValue(field, next, inserted, inputType, end, end)) return false;
         history(field).recordBefore(new EditHistory.ValueEntry(prevVal, prevAnchor, prevCaret));
-        int len = valueOf(field).length();
-        int end = Math.min(at + inserted.length(), len);
-        st.anchor = end;
-        st.caret = end;
         afterMutation(field);
         return true;
     }
@@ -123,13 +121,10 @@ public final class TextEditController {
         int e = Math.max(0, Math.min(Math.max(start, end), prevVal.length()));
         if (s == e) return false;
         TextEditing.State st = state(field);
-        int prevAnchor = st.anchor, prevCaret = st.caret;
+        int prevAnchor = st.anchor(), prevCaret = st.caret();
         String next = prevVal.substring(0, s) + prevVal.substring(e);
-        if (!replaceValue(field, next, null, inputType)) return false;
+        if (!replaceValue(field, next, null, inputType, s, s)) return false;
         history(field).recordBefore(new EditHistory.ValueEntry(prevVal, prevAnchor, prevCaret));
-        int caret = Math.min(s, valueOf(field).length());
-        st.anchor = caret;
-        st.caret = caret;
         afterMutation(field);
         return true;
     }
@@ -189,6 +184,7 @@ public final class TextEditController {
             DomSelectionNav.DomPoint init = DomSelectionNav.initialPoint(focused);
             sel = (HtmlSelection) doc.getSelection();
             sel.collapse(init.node(), init.offset());
+            doc.takeSelectionChange(); // 今描いている重ね描きに入る
         }
         DomMutations.Composition comp = compositions.get(focused);
         boolean shouldBlink = sel != null && sel.isCollapsed() && (comp == null || !comp.active());
@@ -236,7 +232,7 @@ public final class TextEditController {
             return true;
         }
         if (isTextField(target)) {
-            boolean ok = apply(target, TextEditing.key(state(target), valueOf(target), key, mods,
+            boolean ok = apply(target, TextEditing.key(state(target).detached(), valueOf(target), key, mods,
                     target.is(ElementRole.TEXTAREA), clipboard));
             if (ok) afterMutation(target);
             return ok;
@@ -255,11 +251,9 @@ public final class TextEditController {
             String curVal = valueOf(target);
             EditHistory.Entry e = h.peekUndo();
             if (!(e instanceof EditHistory.ValueEntry v)) return false;
-            if (!replaceValue(target, v.value(), null, "historyUndo")) return false;
-            h.undo(new EditHistory.ValueEntry(curVal, st.anchor, st.caret));
-            int len = valueOf(target).length();
-            st.anchor = Math.min(v.anchor(), len);
-            st.caret = Math.min(v.caret(), len);
+            EditHistory.ValueEntry current = new EditHistory.ValueEntry(curVal, st.anchor(), st.caret());
+            if (!replaceValue(target, v.value(), null, "historyUndo", v.anchor(), v.caret())) return false;
+            h.undo(current);
             return true;
         }
         return DomMutations.undo(target, h);
@@ -274,11 +268,9 @@ public final class TextEditController {
             String curVal = valueOf(target);
             EditHistory.Entry e = h.peekRedo();
             if (!(e instanceof EditHistory.ValueEntry v)) return false;
-            if (!replaceValue(target, v.value(), null, "historyRedo")) return false;
-            h.redo(new EditHistory.ValueEntry(curVal, st.anchor, st.caret));
-            int len = valueOf(target).length();
-            st.anchor = Math.min(v.anchor(), len);
-            st.caret = Math.min(v.caret(), len);
+            EditHistory.ValueEntry current = new EditHistory.ValueEntry(curVal, st.anchor(), st.caret());
+            if (!replaceValue(target, v.value(), null, "historyRedo", v.anchor(), v.caret())) return false;
+            h.redo(current);
             return true;
         }
         return DomMutations.redo(target, h);
@@ -287,37 +279,33 @@ public final class TextEditController {
     /** キャレットを {@code index} へ置く（{@code extend} なら選択を広げる。入力欄用）。 */
     public void placeCaret(HtmlNode field, int index, boolean extend) {
         if (!isTextField(field)) return;
-        TextEditing.State st = state(field);
-        st.set(Math.max(0, Math.min(index, valueOf(field).length())), extend);
+        TextControls.select(field, extend ? state(field).anchor() : index, index);
         afterMutation(field);
     }
 
     /** 編集の結果を反映する。値が変わるなら {@code beforeinput} が通ってからキャレットを動かす。 */
     private boolean apply(HtmlNode field, TextEditing.Result r) {
         if (!r.handled()) return false;
-        TextEditing.State st = state(field);
         if (r.changed()) {
-            String prevVal = valueOf(field);
-            int prevAnchor = st.anchor, prevCaret = st.caret;
-            if (!replaceValue(field, r.text(), r.data(), r.inputType())) return false;
-            history(field).recordBefore(new EditHistory.ValueEntry(prevVal, prevAnchor, prevCaret));
-            int len = valueOf(field).length();
-            st.caret = Math.min(r.caret(), len);
-            st.anchor = Math.min(r.anchor(), len);
+            TextEditing.State st = state(field);
+            EditHistory.ValueEntry before = new EditHistory.ValueEntry(valueOf(field), st.anchor(), st.caret());
+            if (!replaceValue(field, r.text(), r.data(), r.inputType(), r.anchor(), r.caret())) return false;
+            history(field).recordBefore(before);
         } else {
-            st.caret = r.caret();
-            st.anchor = r.anchor();
+            TextControls.select(field, r.anchor(), r.caret());
         }
         version++;
         return true;
     }
 
-    private boolean replaceValue(HtmlNode field, String next, String data, String inputType) {
+    /**
+     * 値を {@code next} に、選択を {@code anchor}〜{@code caret} に替える（{@code beforeinput} が通ったとき）。どちらも {@code input} を送る前に
+     * 済ませ、受け手が値や選択を直せばそれが残る（M6f-10）。
+     */
+    private boolean replaceValue(HtmlNode field, String next, String data, String inputType, int anchor, int caret) {
         if (field.hasAttribute("readonly") || field.hasAttribute("disabled")) return false;
-        String id = field.key();
-        if (!fields.beginTextEdit(id, data, inputType)) return false;
-        fields.commitTextEdit(id, next, data, inputType);
-        fields.updateInputLocally(id, next);
+        if (!fields.beginTextEdit(field.key(), data, inputType)) return false;
+        fields.commitTextEdit(field, next, data, inputType, () -> TextControls.select(field, anchor, caret));
         return true;
     }
 
@@ -386,20 +374,12 @@ public final class TextEditController {
         if (isTextField(target)) {
             int at = caretAt(target, x, y);
             if (at < 0) return;
-            TextEditing.State st = state(target);
             String text = valueOf(target);
-            if (count == 2) {
-                int[] w = TextEditing.wordRange(text, at);
-                st.anchor = w[0];
-                st.caret = w[1];
-            } else if (count >= 3) {
-                int[] l = target.is(ElementRole.TEXTAREA) ? TextEditing.lineRange(text, at) : new int[]{0, text.length()};
-                st.anchor = l[0];
-                st.caret = l[1];
-            } else {
-                st.set(at, false);
-                dragField = target;
-            }
+            int[] range = {at, at};
+            if (count == 2) range = TextEditing.wordRange(text, at);
+            else if (count >= 3) range = target.is(ElementRole.TEXTAREA) ? TextEditing.lineRange(text, at) : new int[]{0, text.length()};
+            else dragField = target;
+            TextControls.select(target, range[0], range[1]);
             afterMutation(target);
             return;
         }
@@ -425,8 +405,8 @@ public final class TextEditController {
         if (isTextField(dragField)) {
             int at = caretAt(dragField, x, y);
             TextEditing.State st = state(dragField);
-            if (at >= 0 && at != st.caret) {
-                st.caret = at;
+            if (at >= 0 && at != st.caret()) {
+                TextControls.select(dragField, st.anchor(), at);
                 afterMutation(dragField);
             }
             return;
@@ -520,9 +500,8 @@ public final class TextEditController {
         if (isTextField(target)) {
             TextEditing.State s = state(target);
             String val = valueOf(target);
-            int start = Math.min(s.caret, s.anchor);
-            int end = Math.max(s.caret, s.anchor);
-            boolean back = s.caret < s.anchor;
+            int start = s.start(), end = s.end();
+            boolean back = s.caret() < s.anchor();
             String comp = s.isComposing() && s.compositionText != null ? s.compositionText : "";
             int cursor = Math.max(0, Math.min(s.compositionCursor, comp.length()));
             String before = val.substring(Math.max(0, start - DomSelectionNav.SURROUNDING_LIMIT), start);

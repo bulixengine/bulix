@@ -8,9 +8,7 @@ import io.github.bulixengine.core.media.VideoSource;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.media.os.OsVideoSource;
 import io.github.bulixengine.host.HttpFetcher;
-import io.github.bulixengine.host.NetworkPolicy;
 import io.github.bulixengine.host.OfficialDecoders;
-import io.github.bulixengine.core.net.SafeHttpClient;
 import io.github.bulixengine.platform.media.NativeCall;
 
 import java.io.IOException;
@@ -33,13 +31,48 @@ public final class VideoDecoderBridge {
     }
 
     /**
-     * クラスパスにある復号の口（{@link ServiceLoader}。デスクトップのモジュールが Java の分離器と OS のデコーダの口を出す。M6i）。
+     * クラスパスにある復号の口（{@link ServiceLoader}。デスクトップのモジュールが OS のデコーダの口を出す。M6i）。幾つもあれば、動画が要る
+     * ときに初めて {@link VideoDecoder#supported} を聞き、最初に真と答えたものを使う（M6f-10。前は再生できない口でも先頭を選んだ）。
      * 無ければ {@link VideoDecoder#UNSUPPORTED}。
      */
     public static VideoDecoder installed() {
-        for (VideoDecoder d : ServiceLoader.load(VideoDecoder.class, VideoDecoder.class.getClassLoader())) return d;
-        for (NativeCall n : ServiceLoader.load(NativeCall.class, NativeCall.class.getClassLoader())) return os(n, new SafeHttpClient(NetworkPolicy.publicOnly()), Clock.SYSTEM, () -> DEFAULT_MAX_BYTES);
-        return VideoDecoder.UNSUPPORTED;
+        return firstSupported(ServiceLoader.load(VideoDecoder.class, VideoDecoder.class.getClassLoader()).stream().map(ServiceLoader.Provider::get).toList());
+    }
+
+    /** {@code candidates} のうち最初に使えるもの（聞くのは要るとき。1 つだけならそのもの、無ければ {@link VideoDecoder#UNSUPPORTED}）。 */
+    static VideoDecoder firstSupported(java.util.List<VideoDecoder> candidates) {
+        return switch (candidates.size()) {
+            case 0 -> VideoDecoder.UNSUPPORTED;
+            case 1 -> candidates.get(0);
+            default -> new FirstSupported(candidates);
+        };
+    }
+
+    private static final class FirstSupported implements VideoDecoder {
+        private final java.util.List<VideoDecoder> candidates;
+        private volatile VideoDecoder chosen;
+
+        FirstSupported(java.util.List<VideoDecoder> candidates) {
+            this.candidates = candidates;
+        }
+
+        @Override
+        public boolean supported() {
+            VideoDecoder c = chosen;
+            if (c != null) return c.supported();
+            for (VideoDecoder d : candidates) {
+                if (d.supported()) {
+                    chosen = d;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public VideoStream open(String src) throws IOException {
+            return supported() ? chosen.open(src) : null;
+        }
     }
 
     /** OS のデコーダの既定の取り込みの上限（1 本の動画を取り込むバイト。M6i ④）。 */
@@ -69,7 +102,7 @@ public final class VideoDecoderBridge {
             @Override
             public VideoFeed open(String src) throws IOException {
                 VideoStream s = decoder.open(src);
-                return s == null ? null : new Feed(s);
+                return s == null ? null : s instanceof Stream own ? own.f() : new Feed(s);
             }
 
             @Override

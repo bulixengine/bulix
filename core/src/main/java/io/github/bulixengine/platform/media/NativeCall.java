@@ -47,8 +47,11 @@ public interface NativeCall {
     /** {@code src[off…]} の {@code len} バイトを {@code address} へ写す。 */
     void write(long address, byte[] src, int off, int len);
 
+    /** 16 ビットの整数（この機械のバイト順）。 */
     default short getShort(long address) {
-        return (short) getInt(address);
+        byte[] b = new byte[2]; // getInt で読むと、確保した領域の終わりの 2 バイトを読むときに先まで読む
+        read(address, b, 0, 2);
+        return java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.nativeOrder()).getShort();
     }
 
     default long getAddress(long address) {

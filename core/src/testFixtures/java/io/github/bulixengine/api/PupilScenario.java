@@ -38,7 +38,7 @@ public final class PupilScenario {
     }
 
     /** 掃引の台本: 目に乗る → 700 ms に光を点ける → {@code offAtMs} に光を消す → ログの箱でホイール（0〜2500 ms）。 */
-    public static InputScript toggleScript(long offAtMs) {
+    public static InputScript toggleScript(double offAtMs) {
         return InputScript.empty().move(200, 200, 130).click(700, 120, 270).click(offAtMs, 120, 270).wheel(2000, 570, 140, -5);
     }
 

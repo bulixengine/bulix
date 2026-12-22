@@ -14,8 +14,8 @@ import java.io.IOException;
  * 例 {@code mymod:media/intro.mp4}。{@code data:}・{@code javascript:} などエンジンの扱う形は渡さない）だけ。名前はそのまま渡すので、
  * 開くか（null を返して開かないか）は実装が決める。
  *
- * <p>実装は {@link java.util.ServiceLoader} で出してもよく、{@code videoDecoder} を渡さない面はクラスパスにある最初の実装を使う
- * （デスクトップのモジュールが Java の分離器と OS のデコーダの口を出す）。無ければ {@link #UNSUPPORTED}: どの動画も開かず、要素には
+ * <p>実装は {@link java.util.ServiceLoader} で出してもよく、{@code videoDecoder} を渡さない面は、クラスパスにある実装のうち最初に
+ * {@link #supported} が真のものを使う（デスクトップのモジュールが Java の分離器と OS のデコーダの口を出す）。無ければ {@link #UNSUPPORTED}: どの動画も開かず、要素には
  * 「この環境では再生できない」と描く。エンジンが画像を取得する面では GIF はこの口を通らず、エンジンが純 Java で全ての環境で動かす。
  * 画像の取得をホストに任せた面（{@code View.Builder#videos}）では遠くの GIF（{@code <img src="https://….gif">}）も動画としてここへ渡る
  * ので、実装は GIF も流す（{@code OfficialDecoders#osVideo} は先頭が GIF なら OS のデコーダを呼ばず純 Java で流す。M6f-7H-7）。

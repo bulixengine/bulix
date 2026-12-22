@@ -201,12 +201,19 @@ final class ExternalDragBridge {
             store.putString(format, value != null ? value : "");
         }
         for (DragFile file : data.files()) {
-            byte[] bytes = file.readBytes();
             FilePropertyBag options = new FilePropertyBag()
                     .setType(file.mimeType())
                     .setLastModified(file.modifiedMillis());
-            File domFile = CoreBlob.createFile(List.of(bytes), file.name(), options, defaultNowMs);
-            store.addFile(domFile);
+            store.addFile(domFile(file, options, defaultNowMs));
+        }
+    }
+
+    /** 中身を読んだ DOM の {@code File}（読めなければ、読むと {@code NotReadableError} で失敗する {@code File}。空のファイルにはしない）。 */
+    private static File domFile(DragFile file, FilePropertyBag options, long defaultNowMs) {
+        try {
+            return CoreBlob.createFile(List.of(file.readBytes()), file.name(), options, defaultNowMs);
+        } catch (java.io.IOException | RuntimeException e) {
+            return CoreBlob.createUnreadableFile(file.name(), options, file.size().orElse(0), e);
         }
     }
 
@@ -221,17 +228,19 @@ final class ExternalDragBridge {
             } else if ("file".equals(entry.kind())) {
                 File file = entry.fileData();
                 if (file == null) continue;
-                builder.file(DragFile.ofSupplier(
-                        file.getName(),
-                        file.getType(),
-                        file.getLastModified(),
-                        () -> {
-                            byte[] bytes = file.bytes().toCompletableFuture().join();
-                            return bytes != null ? bytes : new byte[0];
-                        }));
+                builder.file(DragFile.of(file.getName(), () -> new java.io.ByteArrayInputStream(bytesOf(file)))
+                        .mimeType(file.getType()).modifiedMillis(file.getLastModified()).size(file.getSize()));
             }
         }
         return builder.build();
+    }
+
+    private static byte[] bytesOf(File file) throws java.io.IOException {
+        try {
+            return file.bytes().toCompletableFuture().join();
+        } catch (java.util.concurrent.CompletionException e) {
+            throw new java.io.IOException("読めない File: " + file.getName(), e.getCause());
+        }
     }
 
     private static String evaluateTarget(String type, DragDataStore store, @Nullable DomWindow win, HtmlNode target,

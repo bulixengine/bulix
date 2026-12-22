@@ -76,12 +76,12 @@ public final class UiBaseline {
     /** ファイルに書く（親のフォルダは作る）。 */
     public void write(Path file) throws IOException {
         StringBuilder sb = new StringBuilder(HEADER).append('\n');
-        line(sb, "sampling", Integer.toString(sampling.stepMs()), Integer.toString(sampling.endMs()), Integer.toString(sampling.frameMs()));
+        line(sb, "sampling", Sampling.text(sampling.stepMs()), Sampling.text(sampling.endMs()), Sampling.text(sampling.frameMs()));
         line(sb, "script", script);
         UiSnapshot prev = null;
         for (int i = 0; i < samples.size(); i++) {
             UiSnapshot cur = samples.get(i);
-            line(sb, "sample", Long.toString((long) i * sampling.stepMs()), Integer.toString(cur.pixelWidth), Integer.toString(cur.pixelHeight),
+            line(sb, "sample", Sampling.text(sampling.at(i)), Integer.toString(cur.pixelWidth), Integer.toString(cur.pixelHeight),
                     Long.toHexString(cur.pixelHash));
             if (cur.rules != null && (prev == null || !cur.rules.equals(prev.rules))) {
                 line(sb, "rules");
@@ -149,7 +149,7 @@ public final class UiBaseline {
             String[] f = fields(lines.get(n));
             try {
                 switch (f[0]) {
-                    case "sampling" -> sampling = new Sampling(Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[3]));
+                    case "sampling" -> sampling = new Sampling(Double.parseDouble(f[1]), Double.parseDouble(f[2]), Double.parseDouble(f[3]));
                     case "script" -> script = f.length > 1 ? f[1] : "";
                     case "sample" -> {
                         UiSnapshot next = new UiSnapshot(null, Integer.parseInt(f[2]), Integer.parseInt(f[3]), Long.parseUnsignedLong(f[4], 16));

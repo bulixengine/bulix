@@ -169,6 +169,8 @@ public final class StandaloneHost implements AutoCloseable {
 
     // ---- 描画の側（描画のスレッドだけが読み書きする） ----
     /** ビューの描画器が前に描いたもの（追加の出力はそれぞれ自分の {@link DrawTarget} を持つ。M6f-7B）。 */
+    /** 描画の側が今描いているフレームの文書の世代。 */
+    private volatile long drawingDocument;
     private final DrawTarget mainTarget = new DrawTarget();
     /** 前に描いたフレームのシーンの根と、そのシーンの補間（{@code @keyframes}・層の命令の補間）を描き続ける終わりの時刻（M3f-7）。 */
     private final DrawnMotion drawnMotion = new DrawnMotion();
@@ -715,6 +717,7 @@ public final class StandaloneHost implements AutoCloseable {
         boolean moving = f == target.frame && at != target.at && (drawnMotion.activeAt(f, target.at) || drawnMotion.activeAt(f, at));
         boolean sameExclude = java.util.Objects.equals(exclude, target.exclude);
         if (f == target.frame && sameExclude && !force && !again && !moving) return null;
+        drawingDocument = f.document();
         RenderFrame shown = f.at(at).withExclude(exclude); // 描く時刻の値（変形の木もこの時刻。当たり判定とカーソルが読む。M9-4 ⑥）
         var profiler = ui.profiler();
         long t0 = profiler.begin(io.github.bulixengine.core.diag.PipelineStage.PAINT); // 描画器の準備と描画（ビューの計測器。M6f-4C）
@@ -732,6 +735,11 @@ public final class StandaloneHost implements AutoCloseable {
         target.redraws = seen;
         target.fonts = swaps;
         return prepared;
+    }
+
+    /** 今描いている（最後に描いた）フレームの文書の世代。 */
+    long drawingDocument() {
+        return drawingDocument;
     }
 
     /** ビューの描画器を作り直した（描画の側）: 前に描いたものを忘れ、同じフレームでも次の描画で全面を描く。 */

@@ -13,6 +13,7 @@ package io.github.bulixengine.core.media;
  */
 public final class MediaPlayback {
     private final String src;
+    private final java.lang.ref.WeakReference<Object> element;
     private volatile boolean paused;
     private volatile double speed = 1;
     private long seekSerial, seekMicros;
@@ -21,7 +22,18 @@ public final class MediaPlayback {
 
     /** @param src 再生する中身の指定（要素の {@code src}。この実体が受け持つ値で、替われば要素は新しい実体を作る） */
     public MediaPlayback(String src) {
+        this(src, null);
+    }
+
+    /** @param element 持ち主の要素（不透明な参照として弱く持つ。無ければ null） */
+    public MediaPlayback(String src, Object element) {
         this.src = java.util.Objects.requireNonNull(src, "src");
+        this.element = new java.lang.ref.WeakReference<>(element);
+    }
+
+    /** 持ち主の要素（ホストへ渡すハンドルを作るためだけの参照で、中身は読まない。無い・捨てられたなら null）。 */
+    public Object element() {
+        return element.get();
     }
 
     /** 受け持つ {@code src}。 */

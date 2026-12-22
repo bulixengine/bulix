@@ -24,11 +24,15 @@ public interface ViewState {
     /** リスト（{@code data-for} / {@code data-list} の行）。 */
     ViewState setList(String key, List<Map<String, String>> rows);
 
-    /** 値の変化を購読する（新しい値が渡る）。 */
-    ViewState watch(String key, Consumer<String> listener);
+    /** 値の変化を購読する（新しい値が渡る）。戻り値を閉じると外れる。 */
+    Subscription watch(String key, Consumer<String> listener);
 
-    /** 値を供給元から引く（同期のたびに読み直される）。 */
-    ViewState bind(String key, Supplier<?> supplier);
+    /**
+     * 値を供給元から引く（フレームのたびに論理の側で読み直し、変わればそのフレームに出る。変化だけではフレームは要求されないので、静止している
+     * ビューには {@link View#requestFrame} で知らせる）。同じ鍵の前の供給元と入れ替わる。戻り値を閉じると引くのをやめ、値は最後のものが残る
+     * （もう別の供給元と入れ替わっていれば何もしない）。
+     */
+    Subscription bind(String key, Supplier<?> supplier);
 
     /** 値が変わっていなくても、全体を当て直させる。 */
     void forceSync();

@@ -85,7 +85,6 @@ final class ViewSetup {
         ImageProvider.Web web = s.webImages() || s.videos() ? ImageProvider.web(s.webImages(), local, classpath) : null;
         if (web != null) {
             web.videoSource(VideoDecoderBridge.adapt(videoDecoder));
-            if (s.audio() != null) web.audio(s.audio());
         }
         ImageProvider base = web != null ? web : ImageProvider.standard(local, classpath);
         ImageSource view = s.images();
@@ -115,6 +114,12 @@ final class ViewSetup {
             for (var l : listeners) l.onLoadFailed(e);
             return null;
         }
+    }
+
+    /** 動画の音の出口を {@code p} の取得つきの読み方へ渡す。 */
+    static void audio(ImageProvider p, ImageProvider.AudioSinks sinks) {
+        if (p instanceof ImageProvider.Web w) w.audio(sinks);
+        else if (p instanceof OverrideImages o) o.audio(sinks);
     }
 
     static void closeImages(ImageProvider p) {

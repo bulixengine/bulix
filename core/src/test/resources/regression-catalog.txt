@@ -566,3 +566,16 @@ M6f-10 | UiFailureContractTest#aFailedComputationStaysFailedUntilItsInputChanges
 M6f-10 | UiFailureContractTest#aBoundClassNameDoesNotRemoveNamesOthersGave | 値に結んだ className が、変わらない指定や別の値が付けた同じ名前のクラスまで外した
 M6f-10 | UiFailureContractTest#valuesThatAreNotContentAreRejected | div(Css.color(…)) のように宣言を子へ置いた間違いが、画面の文字になった。文字列・数・文字のほかは断る
 M6f-10 | UiFailureContractTest#declarationTextIsSplitOnlyBetweenDeclarations | CssClass の宣言の文字列を全ての ; で割り、url(data:…;base64,…) と引用符の中の ; で例外になった
+M6f-10 | InputHandlerValueTest#theValueSetByAnInputListenerStays | input の受け手が直した値を、打鍵の処理が打った値で上書きした（大文字に直す欄が直らない）
+M6f-10 | InputHandlerValueTest#typingTheSameTextAfterTheListenerClearedTheFieldFiresAgain | 受け手が欄を空にした後に同じ文字を打つと、前に知らせた値と同じなので input が届かなかった
+M6f-10 | TextControlSelectionTest#theCaretSetByAnInputListenerStays | input の受け手が置いたキャレットを、打鍵の処理が打った後の位置へ戻した
+M6f-10 | TextControlSelectionTest#aCancelledDeletionKeepsTheCaret | beforeinput で取り消した Backspace が、消すはずだった 1 文字を選んだ状態を残した
+M6f-10 | ValueEdgeContractTest#aDroppedFileThatCannotBeReadIsNotAnEmptyFile | 読めなかったファイルのドロップが空のファイルとして届き、失敗と区別できなかった
+M6f-10 | ValueEdgeContractTest#aBuiltMutationObserverInitDoesNotChange | MutationObserverInit の build が組み立て口の持つ同じ実体を返し、組み立てを続けると渡した値が変わった
+M6f-10 | ValueEdgeContractTest#theDefaultGetShortReadsTwoBytes | NativeCall#getShort の既定が 4 バイトを読み、確保した領域の先を読んだ
+M6f-10 | ValueEdgeContractTest#negativeBudgetsAreRejected | 資源の予算の負の値を黙って 0（再生成できる資源を持たない）にした
+M6f-10 | ValueEdgeContractTest#aTextureHandleMayUseTheTopBit | 上の端のビットが立った Vulkan の画像の持ち手を負の値として断った
+M6f-10 | ValueEdgeContractTest#aScissorThatOverflowsIsOutside | 鋏の x と幅の和が桁あふれして、描画先の外の矩形を通した
+M6f-10 | ValueEdgeContractTest#equalColorsHaveEqualHashes | 不透明度 0.0 と -0.0 の色が等しいのにハッシュが違った
+M6f-10 | VideoDecoderChoiceTest#theFirstSupportedDecoderIsUsed | この環境で再生できない動画の口がサービスの先頭にあると、後ろの使える口を使わなかった
+M6f-10 | ApiShapeContractTest#stateSubscriptionsCanBeRemoved | ViewState#bind の供給元を文書の読み込みのときしか引かず、値が変わっても画面に出なかった

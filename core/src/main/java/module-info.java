@@ -38,7 +38,6 @@ module io.github.bulixengine.core {
     uses io.github.bulixengine.platform.gpu.GpuBackendProvider;
     uses io.github.bulixengine.platform.window.WindowSystem;
     uses io.github.bulixengine.platform.media.VideoDecoder;
-    uses io.github.bulixengine.platform.media.NativeCall;
 
     // エンジンの中の層をまたぐ口（低い層の型が高い層の実装を引く）
     uses io.github.bulixengine.core.dom.node.CanvasBacking.Factory;

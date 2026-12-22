@@ -19,6 +19,8 @@ final class NodeRare {
     Object inlineStyle;
     /** 拡張の要素の振る舞い（{@link ElementReactions} が最初の接続で作る。M6f-5A）。 */
     Object behaviors;
+    /** 文字の欄の選択（{@link TextControls#selection}。M6f-10）。 */
+    TextControlSelection textSelection;
     /** {@code <video>}・{@code <audio>} の今の {@code src} の再生の操作と様子（{@link MediaElementOps#playback}。M6f-7H-2）。 */
     io.github.bulixengine.core.media.MediaPlayback media;
 
