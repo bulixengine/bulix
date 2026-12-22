@@ -10,7 +10,7 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**[7H-8](#candidate-results) は候補 `2.0.0-rc.9`（`cb4ee9e0`）で合格（2026-12-22）。[M6a-5A](#m6a-5)（履歴と候補の保全）も済み。次は M6a-5B（テスト・文書・CI の分離）。** rc.8 は、正しい長い CSS の値でスタックがあふれるエンジンの欠陥が CI（`7725c938`）で見つかり不合格。直して rc.9 を発行し、手元の自動の項目を取り直した。[7H-7D](#pre-split) は利用者の確認と、rc.8・rc.9 の配布 JAR の機械での操作で済んだ。 rc.5 の操作で見つけた欠陥、YouTube を映像と音の 2 本で取る変更、構造の再監査の 4 件を入れて rc.6（`8180c850`）を発行したが、MOD の単独の試験でエンジンの退行（文書の子の入れ替え）が見つかり不合格にした。直して rc.7（`9d0b4185`）を発行した。その後の操作で見つけた、遅い配信元の動画の止まりと背を向けた画面の音の途切れを直し、`ac65bcc2` から rc.8 を発行して 7H の自動の項目を取り直した（[結果](#candidate-results)）。エンジンを変えたら、発行の前に `bash scripts/mod-standalone.sh` を通す。MOD の手順にある `publishForMod` は通常版 `2.0.0` を作る。候補を直接指定し、実際に起動した版と SHA-256 を照合する。
+**[7H-8](#candidate-results) は候補 `2.0.0-rc.9`（`cb4ee9e0`）で合格（2026-12-22）。[M6a-5A](#m6a-5)（履歴と候補の保全）と M6a-5B（テスト・文書・CI の分離）も済み。次は M6a-5C（正式分割。GitHub への公開を伴うので、着手の前に利用者の承認を取る）。** rc.8 は、正しい長い CSS の値でスタックがあふれるエンジンの欠陥が CI（`7725c938`）で見つかり不合格。直して rc.9 を発行し、手元の自動の項目を取り直した。[7H-7D](#pre-split) は利用者の確認と、rc.8・rc.9 の配布 JAR の機械での操作で済んだ。 rc.5 の操作で見つけた欠陥、YouTube を映像と音の 2 本で取る変更、構造の再監査の 4 件を入れて rc.6（`8180c850`）を発行したが、MOD の単独の試験でエンジンの退行（文書の子の入れ替え）が見つかり不合格にした。直して rc.7（`9d0b4185`）を発行した。その後の操作で見つけた、遅い配信元の動画の止まりと背を向けた画面の音の途切れを直し、`ac65bcc2` から rc.8 を発行して 7H の自動の項目を取り直した（[結果](#candidate-results)）。エンジンを変えたら、発行の前に `bash scripts/mod-standalone.sh` を通す。MOD の手順にある `publishForMod` は通常版 `2.0.0` を作る。候補を直接指定し、実際に起動した版と SHA-256 を照合する。
 
 **順序**　[7H-7A〜D](#pre-split) → [7H-8 の判定](#candidate-results) → [M6a-5A〜D の分割と独立 CI](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8)。履歴の調査と CI の設計は並行してよい。
 
@@ -295,9 +295,9 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 40 | [M9-5](#m9-5) | Chrome 比 1.15 倍を超える残りの場面を内訳から削る（§4.6 の GA の条件） | 未着手 |
 | 41 | [M6a・f・j・g・h](#ga) | 公開工程の残り（alpha → [M6f-8](PUBLIC_API_DESIGN.md#m6f-8)・beta、Wayland・WPT・安全検証・GA）。前倒しした段は繰り返さない | 一部完了 |
 | 独立 | [M6f-7H](#mod-progress) | 公開契約・JPMS・外部利用例・MOD 実機・共通回帰を同じ候補で確認する | 7H-1〜6・7H-7B・7H-7C 済み。候補 `2.0.0-rc.9` で自動の検査・MOD 単独・GameTest・7H-8 の自動の共通回帰と OS をまたぐ再現が合格。7H-7A・7H-7D も済み。**7H-8 は合格（2026-12-22）** |
-| 独立 | [M6a-5](#m6a-5) | 履歴と成果物の保全、文書・CI の分離、切り出し、独立検証 | 着手（7H-8 合格）。A 済み、次は B。alpha の前提 |
+| 独立 | [M6a-5](#m6a-5) | 履歴と成果物の保全、文書・CI の分離、切り出し、独立検証 | 着手（7H-8 合格）。A・B 済み、次は C。alpha の前提 |
 | 独立 | [M6f-9](PUBLIC_API_DESIGN.md#m6f-9) | 公開の時刻・ポインタの入力・例外の報告の形を決める | 未着手。M6a-5 の後、alpha の候補に入れる。alpha の前提 |
-| 独立 | [M6a-8](#m6a-8) | CI で Vulkan と Windows を回し、番人と整形文脈の終わりの処理を整理する | 未着手。CI の分は M6a-5B と一緒に行う |
+| 独立 | [M6a-8](#m6a-8) | CI で Vulkan と Windows を回し、番人と整形文脈の終わりの処理を整理する | 未着手。CI の分は M6a-5C の後、エンジンのリポジトリで行う |
 
 <a id="mod-progress"></a>
 
@@ -782,8 +782,8 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 | 順 | 作業 | 検証・完了条件 |
 | --- | --- | --- |
 | M6a-5A　履歴と候補の保全 | 元の参照と候補一式を保全し、別クローンで `git filter-repo` を試す。初期の混在した `src/`、`b4d519bc` の core 移動、`75f21844` の MOD 移動、旧 `core-glfw`、`17bbf538` の改名を追う。旧 DLL はパスとオブジェクト ID で識別し、当時のライセンス・帰属表示と移行するコードを照合する | `CssParser.java` などの初期履歴、旧新コミット対応表、不要なバイナリと MOD 資産の有無、容量を確認。候補の repo・manifest・記録を `build/` の外から取得できる。履歴変換前のハッシュを保存。**済み**（下の記録） |
-| M6a-5B　テスト・文書・CI | MOD の設定ファイルの存在確認を MOD に移し、エンジンでは組み込み禁止を維持。相対リンクと旧リポジトリの絶対 URL を更新。エンジンに計画書・`ci-linux.ps1`・配布枝生成を置き、MOD に確認用パックと `mod-manual*` を移す。CI の実行者の制限が今のリポジトリの番号（`repository_id == '1418302315'`）に固定されているので、両側の番号に直す（直さないと新しい側の全ジョブが飛ばされ、何も検査しないまま失敗も出ない）。両側の CI、wrapper、改行・除外設定を整える | `build.yml`・`full-tests.yml`・`ci-linux.sh` から相手のソース前提を外す。MOD は固定成果物を取得し照合。利用者向け HTML は各側の原稿から生成し、Pages の URL と導線を確認する |
-| M6a-5C　正式分割 | エンジンを `bulixengine/bulix`、MOD を EnderFrameLib へ。名前・`publishForMod`・公開設定を整理し、既存候補を上書きしない。MOD は jarJar の単一経路を維持 | 保存した元の参照と照合し、切り出し後の両コミットと取得先を記録。独立 CI は `includeBuild`・依存置換・手元の Maven に依存しない |
+| M6a-5B　テスト・文書・CI | MOD の設定ファイルの存在確認を MOD に移し、エンジンでは組み込み禁止を維持。相対リンクと旧リポジトリの絶対 URL を更新。エンジンに計画書・`ci-linux.ps1`・配布枝生成を置き、MOD に確認用パックと `mod-manual*` を移す。CI の実行者の制限が今のリポジトリの番号（`repository_id == '1418302315'`）に固定されているので、両側の番号に直す（直さないと新しい側の全ジョブが飛ばされ、何も検査しないまま失敗も出ない）。両側の CI、wrapper、改行・除外設定を整える | `build.yml`・`full-tests.yml`・`ci-linux.sh` から相手のソース前提を外す。MOD は固定成果物を取得し照合。利用者向け HTML は各側の原稿から生成し、Pages の URL と導線を確認する。**済み**（下の記録） |
+| M6a-5C　正式分割 | エンジンを `bulixengine/bulix`、MOD を EnderFrameLib へ。候補の 9 ファイルを Bulix の Release へ置き、[つなぎの 3 ファイル](#m6a-5b)と CI の条件の旧番号を消す。名前・`publishForMod`・公開設定を整理し、既存候補を上書きしない。MOD は jarJar の単一経路を維持 | 保存した元の参照と照合し、切り出し後の両コミットと取得先を記録。独立 CI は `includeBuild`・依存置換・手元の Maven に依存しない |
 | M6a-5D　独立検証 | 各リポジトリ単独で全件試験と CI。MOD 本番・テスト・開発用の内部参照 0、`ModJarPackagingTest`、`runGameTestServer`・`runPackagedGameTestServer` を確認 | 内包先・版・サービス発見・資源読込・二重収録 0。依存や起動条件の変更で影響を受ける実機操作も再試験し、7H と別に結果を保存 |
 
 **M6a-5A の記録（2026-12-22・済み）**　置き場所は開発機のリポジトリの隣の `bulix-archive`（中の `README.md` に復元の手順。この機械の外には写していない）。
@@ -792,10 +792,24 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 | --- | --- |
 | 元の参照 | 全参照の bundle（1,091 コミット、`dev` = `5d4f8038`、SHA-256 `3dcd6245…`）。複製して `fsck` の異常 0・コミット数一致 |
 | 候補 | rc.1〜rc.9 の 1,431 ファイルが `build/candidates` と一致。公開物は 9 版とも `manifest.tsv` と 25 / 25 一致 |
-| 切り出しの予行 | bundle から `git filter-repo` 2.47.0。1,085 → 1,053 コミット（MOD だけの 32 は消える）、24.78 MiB。最新の木は今の木から `mod/` と `scripts/mod-manual*` を除いたものと完全に一致（4,382 ファイル）。`CssParser.java` は 2026-10-14 まで辿れる。2 回の予行で共通のコミットの新しい番号は同じなので、本番までに `dev` が進んでも対応表は足すだけでよい |
+| 切り出しの予行 | bundle から `git filter-repo` 2.47.0。1,085 → 1,053 コミット（MOD だけの 32 は消える）、24.78 MiB。最新の木は今の木から `mod/` と `scripts/mod-manual*`（5B で `mod/scripts/` へ移動）を除いたものと完全に一致（4,382 ファイル）。`CssParser.java` は 2026-10-14 まで辿れる。2 回の予行で共通のコミットの新しい番号は同じなので、本番までに `dev` が進んでも対応表は足すだけでよい |
 | 除いたバイナリ | `lunex_video.dll`（blob `b5d789e5`・`cca88058`・`ece6784a`）、`.lwjgl/` の `freetype.dll`（`e6622579`）・`lwjgl.dll`（`ae441145`）、`core/build/`。変換後の履歴に DLL は 0 |
 | ライセンス | 最初は LGPL-3.0 の宣言（`gradle.properties`）、2026-10-18 に GPL-3.0 の本文、2026-11-28（`91223875`）からエンジンは Apache-2.0。作者は全コミットで本人だけ。過去の版のライセンスの文書は履歴に残す。本番ソースに移植・派生の表示は見つからなかった |
 | 秘密情報 | 鍵・トークンの形の検索で一致したのは WPT の試験名（`mask-…`）だけ |
+
+<a id="m6a-5b"></a>
+
+**M6a-5B の記録（2026-12-22・済み）**　エンジンの本番ソース・POM・NOTICE は変えていないので、候補は rc.9 のまま。
+
+| 対象 | 形 |
+| --- | --- |
+| MOD のエンジンの取り方 | `mod/engine.lock.tsv` が版と 9 ファイル（JAR・POM・GMM）の大きさと SHA-256 を固定する。`mod/scripts/engine-repo.sh` が取って照合し、1 つでも違えば置き場所を作らない。取得先の既定は Bulix の Release、`BULIX_SOURCE` で替える |
+| MOD の検査 | `mod/scripts/check.sh`（組み立て・試験・両方の GameTest。`build/mod-jar.tsv` に SHA-256）。MOD の CI は同じスクリプトだけを呼ぶ。実機の確認用の世界とパックは `mod/scripts/manual*` |
+| CI の条件 | エンジンは `1506292885`（bulix）と `1418302315`（分割前）、MOD は `1418302315`。実行者は `actor_id` で見る（bulix の所有者は組織なので、所有者の名前と比べると全ジョブが飛ぶ）。知らないリポジトリでは `repository` のジョブが落ちる。番人は `CiWorkflowGuardTest`・`ModCiWorkflowGuardTest` |
+| 参照の禁止 | `ModIsolationTest#engineToolsAndCiDoNotNeedTheMod` が、エンジンの道具と CI が `mod/` を使わないことを見る。例外は**つなぎの 3 ファイル**だけ: `.github/workflows/mod.yml`・`scripts/mod-standalone.sh`・`scripts/ci-linux.d/mod.sh` |
+| 文書 | MOD の説明と規約は `mod/README.md`・`mod/CONTRIBUTING.md` へ。エンジンから MOD へは、分割の前後で変わらない Pages の URL で張る。MOD からエンジンへは `bulixengine/bulix` の URL（**5C で push するまで切れている**）。ガイドのサイトは側ごとの `site.json` から作る |
+| 単独の検査 | 今の木から「エンジンだけ」「MOD だけ」を別の場所へ取り出して実行。エンジンは `build` と `core` 直下の番人、MOD は `check.sh`（試験と GameTest 6 ＋ 6、内包の 3 JAR は rc.9 と一致）。サイトはエンジン 10 頁・MOD 11 頁でリンク切れ 0 |
+| 残り | 今のリポジトリの Pages は 5C まで公開し直さない（エンジンだけの内容で上書きしないため、公開のジョブは bulix でだけ動く） |
 
 **alpha の準備**　エンジン 5 本の NOTICE に MOD 固有の記載がある。両側の LICENSE・NOTICE・テンプレート由来の表示を点検し、`core/build.gradle` と `gradle/publish-core-module.gradle` の POM/SCM を新 URL にそろえる。`dev` → `main` の生成スクリプトを整備する。候補確定後に JAR や依存メタデータを変える場合は別の版を発行し、[再判定規則](#candidate-results) に従う。
 
@@ -823,7 +837,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 | 件 | 問題 | 直し方 |
 | --- | --- | --- |
-| CI の範囲 | `build.yml` は ubuntu だけで `:core-vulkan:test` が無い。GPU が無ければ試験は中断し、緑のまま何も見ない | lavapipe で `:core-vulkan:test` を回し、Windows の `:core:test`・`:core-desktop:test` を足す。CI で中断した GPU の試験の数を表に固定し、増えたら落とす（[M6a-5B](#m6a-5) の CI の整備と一緒に行う） |
+| CI の範囲 | `build.yml` は ubuntu だけで `:core-vulkan:test` が無い。GPU が無ければ試験は中断し、緑のまま何も見ない | lavapipe で `:core-vulkan:test` を回し、Windows の `:core:test`・`:core-desktop:test` を足す。CI で中断した GPU の試験の数を表に固定し、増えたら落とす（実際の CI で確かめながら進めるので、[M6a-5C](#m6a-5) の後にエンジンのリポジトリで行う） |
 | `ArchitectureHealthTest` | 1 クラス 1,661 行 | 関心ごと（依存の向き・状態・消した型・公開の面）のクラスに分ける。番人の条件は変えない |
 | 綴りを固定する番人 | 識別子やコメントの綴りを比べる検査が、振る舞いを変えない改名でも落ちる（300 コミット中 87 が変更） | 定数プールか構文で見る。見られないものは消すか、理由を書いて残す |
 | 整形文脈の終わり | Block・Flex・Grid・Table の 4 か所が大きさの確定・流れの外の箱・はみ出しを別々に組み、`LayoutFragment` は位置で並ぶ引数で作る | 終わりの処理を 1 つの部品にし、名前で値を決める形へ替える。WPT の本流（M8-17〜20）の前に済ませると、直す場所が 1 つになる |

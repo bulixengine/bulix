@@ -35,7 +35,7 @@
 </ul>
 <hr />
 <h2 id="section-1">1. 層と依存の向き</h2>
-<p>エンジンの Gradle のモジュールは 5 つで、ルートはプラグインを持たない素の Gradle。MOD（<code>mod/</code>）はルートに含めない単独のビルドで、公開したエンジンの成果物を版で引く（M6f-7H-5）。パッケージ名はモジュールをまたいでも同じ。依存は MOD → エンジンの公開 API の一方向。</p>
+<p>エンジンの Gradle のモジュールは 5 つで、ルートはプラグインを持たない素の Gradle。MOD（EnderFrameLib）は別のビルドで、公開したエンジンの成果物を版で引く（M6f-7H-5）。パッケージ名はモジュールをまたいでも同じ。依存は MOD → エンジンの公開 API の一方向。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -71,7 +71,7 @@
 <td style="text-align:left">OS を FFM で呼ぶデスクトップのモジュール: Win32 の窓の系（GL は WGL と <code>gl.xml</code> から生成した FFM 版の <code>GlApi</code>、<code>--render vulkan</code> で Vulkan）・Wayland の窓の系（作っている途中。<code>wl_shm</code> の CPU・EGL の GL・<code>VK_KHR_wayland_surface</code> の Vulkan で描き、枠を描かないコンポジタではエンジンが描く題の棒を窓の面の上の帯に載せる。描く拍は <code>wl_surface.frame</code>。M6j）と、動画と音の OS のデコーダ（Media Foundation・GStreamer）。LWJGL・JNA・同梱のネイティブを持たない</td>
 </tr>
 <tr>
-<td style="text-align:left">MOD（<code>mod/</code>。単独のビルド）</td>
+<td style="text-align:left">MOD（EnderFrameLib。別のビルド）</td>
 <td style="text-align:center">21</td>
 <td style="text-align:left">NeoForge 1.21.1 の MOD。<code>bulix-core</code>・<code>bulix-gl</code>・<code>bulix-lwjgl</code> を版で引き、jarJar で JAR ごと MOD の JAR に内包する（NeoForge は PLUGIN 層に載せる）。OS のデコーダは JNA で呼ぶ</td>
 </tr>
@@ -379,7 +379,7 @@ MOD に固有の宣言（<code>data-channel</code> のある <code>data-bind</co
 <h2 id="section-7">7. 管理指標とアーキテクチャの番人（ラチェット）</h2>
 <p>コードの肥大化と責務の重複の再発を防ぐため、次の指標を機械的に検査し、上限を超えたらビルドを落とす。<code>:core</code> の側は
 <a href="../core/src/test/java/io/github/bulixengine/core/StructurePlanRatchetTest.java"><code>StructurePlanRatchetTest</code></a>（M2・M4・M5・M7・M8・DOM 直書き・R6・入力の合成の置き場・消した型の名前が文書に残らないこと）、
-MOD の側は <a href="../mod/src/test/java/com/nishiyu/enderframelib/core/ArchitectureTest.java"><code>ArchitectureTest</code></a>（M1・M3・M6・M1 拡張と、MOD の中の M2・M4・M5・M7。M6 の他は上限 0）が数える。上限は下げる方向にだけ動かす（<a href="../CONTRIBUTING.md">CONTRIBUTING.md</a>）。</p>
+MOD の側は <code>ArchitectureTest</code>（EnderFrameLib のリポジトリ。M1・M3・M6・M1 拡張と、MOD の中の M2・M4・M5・M7。M6 の他は上限 0）が数える。上限は下げる方向にだけ動かす（<a href="../CONTRIBUTING.md">CONTRIBUTING.md</a>）。</p>
 <div class="table"><table>
 <thead>
 <tr>

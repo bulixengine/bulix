@@ -4,9 +4,8 @@
 
 [![Java 21+ (desktop & Vulkan modules: 25)](https://img.shields.io/badge/Java-21%2B_%28desktop%2FVulkan%3A_25%29-blue.svg)](https://openjdk.org/projects/jdk/21/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Mod License: MIT](https://img.shields.io/badge/Mod_License-MIT-green.svg)](mod/LICENSE)
 
-This repository holds **Bulix**, an **in-process, pure-Java HTML/CSS UI rendering engine** (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`; the core runs on Java 21), and **EnderFrameLib**, an **optional Minecraft 1.21.1 (NeoForge) integration mod** built on top of the engine.
+**Bulix** is an **in-process, pure-Java HTML/CSS UI rendering engine** (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`; the core runs on Java 21).
 
 The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HTML5 documents, cascades and animates CSS, runs Flexbox / Grid / Block / Table / Multicolumn / Vertical-writing layout, shapes text using OS or `@font-face` fonts, and renders through interchangeable CPU, OpenGL 3.2+, and Vulkan 1.1 backends — suitable for desktop tools, custom game engines, server-side headless image generation, and embedded UI overlays. The `mod/` build adds a full-featured Minecraft mod integration (GUI screens, HUDs, in-world block/hologram/item displays, headless `UIState` networking, and `<mc-*>` elements) as one host implementation of that engine.
 
@@ -23,7 +22,6 @@ The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HT
 - [Optional Minecraft Integration (NeoForge Mod)](#optional-minecraft-integration-neoforge-mod)
 - [Scope, Performance, and Fidelity](#scope-performance-and-fidelity)
 - [Using the Standalone Engine (`:core`)](#using-the-standalone-engine-core)
-- [Using the Minecraft 1.21.1 Integration](#using-the-minecraft-1211-integration)
 - [Supported HTML, CSS, and Extensions](#supported-html-css-and-extensions)
 - [Migration & Breaking Changes](#migration--breaking-changes)
 - [Not Supported](#not-supported)
@@ -42,7 +40,7 @@ Bulix takes a third path: **a compact, deterministic HTML/CSS layout and renderi
 This repository consists of two layers:
 
 1. **The Engine (`:core` + `:core-gl` / `:core-lwjgl` / `:core-vulkan` / `:core-desktop`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`BulixEngine` and its `View`s, `Window`/`Document`, `UI` DSL, and explicitly registered `extension` packages) with no game-specific assumptions.
-2. **The Minecraft Integration (`mod/`, a separate Gradle build)** — A NeoForge 1.21.1 mod built on top of the published engine artifacts that showcases what a host application can build with the engine: player screens, HUD overlays, interactive in-world multiblock panels, floating holograms, held-item displays, datapack UIs, and tick-synchronized server/client state.
+2. **A Minecraft host, developed separately** — [EnderFrameLib](https://nishiyu24.github.io/EnderFrameLib/) is a NeoForge 1.21.1 mod built only on the published engine artifacts. It shows what a host application can build with the engine: player screens, HUDs, in-world panels, holograms and held-item displays.
 
 ---
 
@@ -63,7 +61,7 @@ Bulix is designed specifically for **in-process, frame-budgeted UIs** (144 Hz ov
 
 ## Modular Architecture
 
-The engine and its backends are cleanly split into six Gradle modules. `:core` does not depend on OpenGL, GLFW, Vulkan, or Minecraft; backends and window hosts are discovered dynamically via `ServiceLoader`.
+The engine and its backends are cleanly split into five Gradle modules. `:core` does not depend on OpenGL, GLFW, Vulkan, or Minecraft; backends and window hosts are discovered dynamically via `ServiceLoader`.
 
 | Gradle Module | Artifact (`io.github.bulixengine`) | Responsibility | Dependencies |
 | :--- | :--- | :--- | :--- |
@@ -72,7 +70,6 @@ The engine and its backends are cleanly split into six Gradle modules. `:core` d
 | **`:core-vulkan`** | `bulix-vulkan` | **Java 25** Vulkan 1.1 `GpuBackendProvider` (headless, swapchain, or borrowed host `VkDevice`). Calls the Vulkan loader through FFM with bindings generated from Khronos `vk.xml` — no LWJGL. Needs `--enable-native-access=ALL-UNNAMED`; not used by the mod or Java 21 consumers | `:core` only |
 | **`:core-lwjgl`** | `bulix-lwjgl` | LWJGL implementation of `GlApi`, GLFW GL context (offscreen, window, or shared with a host GL context), the GL `GpuBackendProvider` and the GLFW `WindowSystem` (provisional name) | `:core`, `:core-gl`, `lwjgl-opengl`, `lwjgl-glfw` |
 | **`:core-desktop`** | `bulix-desktop` | **Java 25** desktop module: calls the OS through FFM (`java.lang.foreign`) — `<video>`/`<audio>` playback with the engine's Java demuxers and the OS decoders (Media Foundation / GStreamer), found via `ServiceLoader`, and the Win32 `WindowSystem` (OpenGL through WGL with an FFM `GlApi` generated from Khronos `gl.xml`, falling back to software presentation, or Vulkan through `VK_KHR_win32_surface` with `--render vulkan`; chosen first on Windows by `StandaloneViewer` and `openWindow()`). Needs `--enable-native-access=ALL-UNNAMED` | `:core`, `:core-gl`, `:core-vulkan` (no LWJGL, no JNA, no bundled natives) |
-| **mod** (`mod/`, separate build) | `enderframelib` (mod JAR) | **Optional Minecraft 1.21.1 (NeoForge) host:** GUI screens, HUDs, in-world block/hologram/item surfaces, `UIState` sync, `/enderframe` commands, `<mc-*>` tags, DevKit export | `bulix-core`, `bulix-gl`, `bulix-lwjgl` (embedded via Jar-in-Jar), NeoForge 21.1.248+, JNA |
 
 Inside `:core`, dependencies are strictly unidirectional across 7 architectural layers (`L1`–`L7`), mechanically enforced in CI by `LayerDependencyRatchetTest`, `PackageCycleRatchetTest`, `ModulePurityRatchetTest`, and `ApiBoundaryTest` (ensuring the public API never leaks internal implementation types).
 
@@ -92,13 +89,7 @@ Inside `:core`, dependencies are strictly unidirectional across 7 architectural 
 
 ## Optional Minecraft Integration (NeoForge Mod)
 
-When installed in Minecraft 1.21.1 (NeoForge), the mod (`mod/`) wires Bulix into the game as a complete mod and host showcase:
-
-- **Unified Document Surfaces:** Render the exact same HTML/CSS as player GUI screens, persistent HUD overlays, multiblock in-world block screens (`EnderScreenBlockEntity`), floating holograms (including interactive billboard menus), or held-item displays (`EnderScreenItem`).
-- **Headless Server State (`UIState`):** For machine/block UIs, keep HTML templates on the client (`assets/<modid>/enderframe_ui/`) and hold only typed key/value state on the server. Only changed keys are synced per server tick; viewers automatically close when the owner block is removed.
-- **Hybrid Client/Server Execution:** Drive documents locally on the client via `EnderFrameClientAPI` with zero network overhead, or mix server-owned and client-owned subtrees (`data-owner="server|client"`) with declared event forwarding (`data-forward`, `onclick="server:..."`) and `data-channel` pub/sub.
-- **Minecraft Custom Elements & Data Binding:** Built-in `<mc-slot>`, `<mc-slot-grid>`, `<mc-inventory>`, `<mc-bar>`, `<mc-energy>`, `<mc-tank>`, `<mc-entity>`, `<mc-scene>`, `<mc-fluid>`, `<img src="item:...">`, game `lang/*.json` i18n (`{{i18n:key}}`), and reactive `data-*` attributes.
-- **In-Game Tooling:** `/enderframe` commands for live opening/patching/publishing, plus `/enderframe devkit` to export a standalone browser preview kit (sharing the exact `ua.css`, the mod's element styles and built-in themes) so UI authors can iterate in Chrome/Edge/VS Code without launching the game.
+[EnderFrameLib](https://nishiyu24.github.io/EnderFrameLib/minecraft.html) is a separate NeoForge 1.21.1 mod that embeds the published Bulix artifacts. It renders documents as GUI screens, HUDs, in-world screens, holograms and held items, and syncs typed UI state from the server. Its guides and in-game test specifications are on the [mod's site](https://nishiyu24.github.io/EnderFrameLib/).
 
 ---
 
@@ -270,44 +261,6 @@ var mount = render(app, rootElement); // the Mount owns the subscriptions; close
 
 ---
 
-## Using the Minecraft 1.21.1 Integration
-
-> This section applies only if you are using EnderFrameLib as a **Minecraft 1.21.1 (NeoForge) mod**. Detailed guides live in [mod/docs/](mod/README.md): [getting-started.html](mod/docs/getting-started.html), [headless-state.html](mod/docs/headless-state.html), [client-and-hybrid.html](mod/docs/client-and-hybrid.html), and [commands-and-devkit.html](mod/docs/commands-and-devkit.html).
-
-### Mod Installation
-
-Publish to `./build/repo` with `./gradlew publish` (requires Minecraft 1.21.1, NeoForge 21.1.248+, Java 21):
-
-```gradle
-repositories {
-    maven { url = "file:///path/to/enderframelib/build/repo" }
-}
-
-dependencies {
-    implementation "com.nishiyu.enderframelib:enderframelib:2.0.0"
-}
-```
-
-Declare the dependency in `neoforge.mods.toml`:
-
-```toml
-[[dependencies.yourmod]]
-modId = "enderframelib"
-type = "required"
-versionRange = "[2.0.0,)"
-ordering = "AFTER"
-side = "BOTH"
-```
-
-### Mod Entry Points Overview
-
-1. **Server-driven HTML & HUDs (`EnderFrameAPI`)** — Open ad-hoc HTML strings (`Ui.html(...)`) or datapack UIs (`Ui.datapack("mymod:menu")`), attach persistent HUDs (`hud(...)`), and push live updates via pub/sub channels (`publish(...)`) with ACL checks (`addSubscriptionCheck(...)`).
-2. **Machine UIs & In-World Surfaces with Headless `UIState` (Recommended)** — Ship the HTML template on the client (`assets/<modid>/enderframe_ui/<name>.html`), hold only key/value `UIState` on the server (`EnderFrameAPI.get().stateOf(blockEntity, "mymod:crusher")`), and bind values declaratively with `data-bind="key"` / `{{key}}` / `data-if`. The exact same model powers multiblock `EnderScreenBlockEntity` screens, interactive billboards (`Surfaces.hologram(...)`), and `EnderScreenItem` displays.
-3. **Client-Driven UI & Hybrid Ownership (`EnderFrameClientAPI`)** — Open client-only documents with `ClientSession`, mutate the live `Document` directly, schedule `requestAnimationFrame` / `setTimeout` / `setInterval`, and combine client-owned and server-owned subtrees (`data-owner="server|client"`, `data-forward`, `onclick="server:name"`).
-4. **In-Game Commands & Browser DevKit** — Use `/enderframe open`, `/enderframe hud`, `/enderframe patch`, `/enderframe publish`, `/enderframe desktop`, and `/enderframe devkit` (exports `<gameDir>/enderframe_devkit/` for live authoring in a regular browser). See [COMMAND_GUIDE.html](mod/docs/COMMAND_GUIDE.html).
-
----
-
 ## Supported HTML, CSS, and Extensions
 
 **HTML Structure & Content**
@@ -324,11 +277,6 @@ side = "BOTH"
 - **Layout & Box Model:** `display` (`block`, `inline`, `inline-block`, `flow-root`, `flex`, `inline-flex`, `grid`, `inline-grid`, `table`, `inline-table`, `table-*`, `list-item`, `contents`, `none`, two-keyword forms), `position` (`static`, `relative`, `absolute`, `fixed`, `sticky`), `float`/`clear`, Flexbox, CSS Grid (`subgrid`, `minmax()`, `repeat()`, `auto-fill`/`auto-fit`, named lines/areas), Tables, Multicolumn (`columns`, `column-gap`, `column-fill`, `column-span: all`, `column-rule`), Anchor Positioning (`anchor-name`, `position-anchor`, `anchor()`, `anchor-size()`, `position-area`, `position-try`), `content-visibility: auto`, and Writing Modes (`writing-mode: horizontal-tb | vertical-rl | vertical-lr | sideways-rl | sideways-lr`, `text-orientation`, logical properties).
 - **Typography, Color & Paint:** System/custom fonts, UAX #14 wrapping (the full Unicode line-breaking class table, and `line-break: auto | loose | normal | strict | anywhere`), UAX #9 BiDi, `COLR v0/v1` and `CBDT`/`CBLC`/`sbix` color emoji, `filter` / `backdrop-filter`, `mix-blend-mode` (16 modes + `plus-lighter`), `isolation`, `clip-path`, `mask-*`, layered `background` + linear/radial/conic gradients (`in <colorspace>`), `box-shadow`, 2D/projected `transform`, `transition`, `@keyframes`, CSS Color 4 (`rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color()`, `color-mix()`, relative colors), math/trig functions, `@media`, `@supports`, `@container`, `@layer`, `@property`, `@scope`, `@counter-style`, `@import`, `@font-face`.
 - **Built-in Stylesheets:** `ua.css` (HTML standard defaults). A host can add default styles for the elements it brings (`ExtensionStyles#addUserSheet`), applied in the user origin between the UA defaults and the document's CSS.
-
-**Minecraft-Only Extensions (Mod Host)**
-- **Custom Elements:** `<mc-slot>`, `<mc-slot-grid>`, `<mc-inventory>`, `<mc-bar>`, `<mc-energy>`, `<mc-tank>`, `<mc-entity>`, `<mc-scene>`, `<mc-fluid>`, `<img src="item:...">`, plus `var(--mc-*)` chat palette variables and `minecraft:default` / `minecraft:uniform` / `minecraft:alt` font families. Their default styles and the palette are the mod's user-origin stylesheet, so a document's own CSS overrides them.
-- **Built-in Themes:** `enderframelib:dark.css`, `enderframelib:vanilla.css`, `enderframelib:brass.css`.
-- **Reactive Attributes & i18n:** `data-model`, `data-bind`, `data-if`, `data-show`, `data-for`, `data-key`, `data-row-key`, `data-class`, `data-channel`, `data-list`, `data-i18n` (`{{i18n:key}}`), `data-item`, `data-sound`, `data-syntax`, `data-hud`, `data-tracker`, `data-dropzone`, `data-slot`, `data-owner`, `data-forward`, `data-forward-action`. Tooltips use the standard `title` attribute; item and fluid images (`<img src="item:...">`) get the item name as their `title` unless the page sets one. Drag and drop uses the standard `draggable` attribute; `ondrop` names the screen action that receives the drop.
 
 ---
 
@@ -384,14 +332,9 @@ Known gaps are documented here so you do not have to discover them by debugging;
 ./gradlew :core:verifyPublishedModules                      # publish engine modules to ./build/repo & verify standalone consumer
 ./gradlew :core:runViewer --args="page.html 1280 800"       # standalone viewer in a GLFW window (Java 21)
 ./gradlew :core-desktop:runViewer --args="page.html 1280 800"   # Win32 window without LWJGL, with <video> (Java 25)
-./gradlew publishForMod                                     # publish bulix-{core,gl,lwjgl} to ~/.m2 for the mod
-(cd mod && ./gradlew test)                                  # headless tests of the Minecraft mod (incl. the packaged-JAR check)
-(cd mod && ./gradlew runClient)                             # launch Minecraft 1.21.1 client with the mod
-(cd mod && ./gradlew runGameTestServer)                     # run server-side lifecycle GameTests
-bash scripts/mod-standalone.sh                              # the mod outside the checkout: build, tests, GameTests on sources and on the packaged JAR
 ```
 
-The root is a plain Gradle build with no plugins and does not include the mod. The mod (`mod/`) is a separate Gradle build with its own wrapper: it resolves the engine artifacts `bulix-{core,gl,lwjgl}` by version from a Maven repository and embeds them unchanged with NeoForge Jar-in-Jar, so engine tasks never set up NeoForge or Minecraft. Dependencies point one way: the mod → the engine's public API.
+The root is a plain Gradle build with no plugins; engine tasks never set up NeoForge or Minecraft.
 
 ```text
 README.md, CONTRIBUTING.md, LICENSE, NOTICE    Entry points, conventions, licenses
@@ -401,13 +344,6 @@ core-lwjgl/   (:core-lwjgl) LWJGL GlApi, GLFW context/window, GpuBackendProvider
 core-vulkan/  (:core-vulkan) Vulkan 1.1 GPU backend (Java 25, FFM)
 core-desktop/ (:core-desktop) Java 25 desktop module: OS calls through FFM (Win32 window, WGL OpenGL, video/audio with the OS decoders)
 docs/         Engine documentation: guides, architecture, benchmarks, fidelity ledger, and the plan (docs/plan/)
-mod/          Optional NeoForge mod for Minecraft 1.21.1, a separate Gradle build — one host of the engine (see mod/README.md):
-                src/.../api/      Mod-facing API (EnderFrameAPI, EnderFrameClientAPI, UIState, EnderScreenBlockEntity)
-                src/.../content/  Blocks, <mc-*> custom elements and tag templates
-                src/.../server/   Headless UIState, HTML sessions, pub/sub, commands, datapacks, ACL
-                src/.../client/   Minecraft screen/HUD/world rendering, input synthesis, media
-                src/.../network/  State delta, DOM mutation, action, and pub/sub payloads
-                docs/             Mod guides, command reference, in-game test specifications
 scripts/      CI (ci-linux.ps1), A/B timing gate (ab-gate.ps1), code generators, published-artifact consumer check
 gradle/       Gradle wrapper and the shared publishing script for the engine modules
 ```
@@ -422,12 +358,7 @@ Build outputs stay under each project's `build/`; the published engine modules g
   - [core/README.md](core/README.md) — Installation, Gradle setup, AOT cache, and compilable Java quick starts (English).
   - [docs/standalone-viewer.html](docs/standalone-viewer.html) — Running HTML in a desktop window (Win32 / GLFW) or as a headless PNG without Minecraft, the demos, and hosting the engine yourself (Japanese).
   - [docs/migration.html](docs/migration.html) — Migration notes and breaking changes (English).
-- **Using the Minecraft mod (`mod/`):**
-  - [mod/README.md](mod/README.md) — The mod build: layout, Gradle tasks, engine artifacts, and the index of mod documents.
-  - [mod/docs/getting-started.html](mod/docs/getting-started.html) — Mod installation and first server-driven UI (English).
-  - [mod/docs/headless-state.html](mod/docs/headless-state.html) — Machine UIs and in-world screens with `UIState` (English).
-  - [mod/docs/client-and-hybrid.html](mod/docs/client-and-hybrid.html) — Client-driven UIs and hybrid server/client DOM ownership (English).
-  - [mod/docs/commands-and-devkit.html](mod/docs/commands-and-devkit.html) & [mod/docs/COMMAND_GUIDE.html](mod/docs/COMMAND_GUIDE.html) — `/enderframe` commands and DevKit browser preview.
+- **Using the Minecraft mod:** the [EnderFrameLib guides](https://nishiyu24.github.io/EnderFrameLib/minecraft.html) — installation, `UIState`, client-driven UIs, `/enderframe` commands and the DevKit.
 - **Developing the engine:**
   - [docs/README.md](docs/README.md) — Index of all engine documents and reading order (Japanese).
   - [CONTRIBUTING.md](CONTRIBUTING.md) — Development setup and the Gradle command reference, language, comment, limitation, and testing conventions, branches, and commit format (Japanese).
@@ -442,6 +373,6 @@ Build outputs stay under each project's `build/`; the published engine modules g
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for code conventions, test suites, and how known limitations are recorded across code, `docs/COVERAGE.html`, and this README.
 
-**License:** Core engine (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`) is licensed under `Apache-2.0` (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); the optional Minecraft mod (`mod/`) is licensed under `MIT` (see [mod/LICENSE](mod/LICENSE)).
+**License:** `Apache-2.0` (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
 
 Third-party components — on-demand `yt-dlp`, JNA, and NeoForge MDK template files — are attributed in [NOTICE](NOTICE).

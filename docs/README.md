@@ -1,6 +1,6 @@
 # docs 目次
 
-エンジン（`:core` 系）の文書はこのディレクトリ、Minecraft の MOD（`mod/`。単独のビルド）の文書は [../mod/docs/](../mod/README.md) にある。
+エンジン（`:core` 系）の文書。Minecraft の MOD（EnderFrameLib）の文書は [MOD のサイト](https://nishiyu24.github.io/EnderFrameLib/) にある。
 
 ## 使う人向け
 
@@ -14,14 +14,14 @@ HTML はブラウザーで直接開けます。Java のコード例は `core/REA
 | [standalone-viewer.html](standalone-viewer.html) | JA | Minecraft なしで HTML を窓／PNG に出す・デモの実行・ホストの組み込み方 |
 | [migration.html](migration.html) | EN | 移行メモ・破壊的変更 |
 | [HTML・CSS 対応表](COVERAGE.html) | JA | プロパティ、要素、ブラウザと異なる挙動を検索 |
-| [Minecraft MOD の導入](../mod/docs/getting-started.html) | EN | NeoForge 1.21.1 で最初の画面を開く |
-| [ゲーム内コマンド](../mod/docs/COMMAND_GUIDE.html) | JA | 画面、HUD、データパックの操作 |
+| [Minecraft MOD の導入](https://nishiyu24.github.io/EnderFrameLib/minecraft.html) | EN | NeoForge 1.21.1 で最初の画面を開く |
+| [ゲーム内コマンド](https://nishiyu24.github.io/EnderFrameLib/commands.html) | JA | 画面、HUD、データパックの操作 |
 
 ## 開発する人向け
 
 | 文書 | 内容 |
 |:---|:---|
-| [../CONTRIBUTING.md](../CONTRIBUTING.md) | 開発環境とコマンド集（ビルド・テスト・ゲート・MOD の起動・公開）・規約（言語・コメント・テスト・ゴールデンの更新）・枝（`dev` と `main`）・コミットの形 |
+| [../CONTRIBUTING.md](../CONTRIBUTING.md) | 開発環境とコマンド集（ビルド・テスト・ゲート・公開）・規約（言語・コメント・テスト・ゴールデンの更新）・枝（`dev` と `main`）・コミットの形 |
 | [ARCHITECTURE.html](ARCHITECTURE.html) | 構造・層の責務・アーキテクチャのラチェット |
 | [plan/PUBLIC_API_DESIGN.md](plan/PUBLIC_API_DESIGN.md) | 公開 API の契約、7H の試験項目、alpha から beta への互換性確認 |
 | [ENGINE_ALGORITHMS.html](ENGINE_ALGORITHMS.html) | L1〜L5 の中核のデータ構造とアルゴリズムの解説（時間・空間の計算量つき） |
@@ -38,7 +38,7 @@ HTML はブラウザーで直接開けます。Java のコード例は `core/REA
 ## 読む順の目安
 
 - **単体の Java アプリ・ゲームエンジンで使う（Minecraft なし）**: [../core/README.md](../core/README.md) → [standalone-viewer.html](standalone-viewer.html)
-- **Minecraft の MOD（NeoForge）から使う**: [../mod/README.md](../mod/README.md)（MOD の文書の目次）
+- **Minecraft の MOD（NeoForge）から使う**: [MOD のサイト](https://nishiyu24.github.io/EnderFrameLib/)
 - **エンジンに手を入れる**: [../CONTRIBUTING.md](../CONTRIBUTING.md) → [plan/ENGINE_REARCHITECTURE_PLAN.md](plan/ENGINE_REARCHITECTURE_PLAN.md) の §0 → [ARCHITECTURE.html](ARCHITECTURE.html)
 
 ## リポジトリの構成
@@ -50,7 +50,6 @@ core-gl/      (:core-gl)     OpenGL 3.2 の描画器（GL の口 GlApi だけを
 core-lwjgl/   (:core-lwjgl)  LWJGL 版の GL の口・GLFW のコンテキストと窓・StandaloneViewer（仮の名前。MOD と Java 21 の利用者向け）
 core-vulkan/  (:core-vulkan) Vulkan 1.1 の描画器（Java 25。Vulkan のローダを FFM で呼ぶ）
 core-desktop/ (:core-desktop) Java 25 のデスクトップのモジュール（OS を FFM で呼ぶ。Win32 の窓と WGL・動画と音の OS のデコーダ）
-mod/                         NeoForge 1.21.1 の MOD（エンジンの利用者の 1 つ。単独の Gradle のビルド）。文書は mod/docs/
 docs/                        エンジンの文書（このディレクトリ）。計画書は docs/plan/
 scripts/                     CI・計測・コード生成の補助（ci-linux.ps1・ab-gate.ps1・GenGlBindings.java ほか。CSS プロパティの生成は core/src/cssgen と Gradle）
 gradle/                      wrapper と、モジュール間で共有する適用スクリプト
