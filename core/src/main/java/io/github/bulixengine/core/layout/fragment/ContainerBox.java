@@ -1,37 +1,89 @@
 package io.github.bulixengine.core.layout.fragment;
 
 import io.github.bulixengine.core.box.BoxNode;
+import io.github.bulixengine.core.box.BoxRole;
+import io.github.bulixengine.core.css.Style;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.UnaryOperator;
 
 /**
- * flex と grid の容器が項目を組む前に決める寸法（M6a-7 C4。以前は {@link FlexFlow} と {@link GridFlow} が同じ前置きを 1 つずつ持っていた）。
- * 幅と auto の余白・ブロックの大きさは共通のサイジング核（{@link BoxSizing}）、fieldset の描画される legend は {@link FieldsetLegend} が
- * 決め、ここは両者を内容ボックスの寸法へつなぐだけ。主軸・トラックの決め方と内容の高さの挟み方は各組み方に残す。
+ * 整形文脈の始めと終わり（M6a-7 C4・M6a-8）。ブロック・flex・グリッド・表の容器が中身を組む前に決める寸法を持ち、組み終えた中身を断片にする
+ * （{@link #height}・{@link #finish}）。1 回の整形の間だけの作業域。
  *
- * @param g      容器の余白・枠線・padding
- * @param width  容器の border-box の幅
- * @param marginLeft 左の余白（auto を解決した値）
- * @param cw     内容ボックスの幅
- * @param bs     ブロックの大きさ（固定の高さと aspect-ratio の下限）
- * @param legend fieldset の描画される legend（無ければ null）
- * @param lp     置いた legend（無ければ null）
- * @param spill  legend が上の枠線からはみ出して中身を押し下げる量
- * @param ch     内容ボックスの高さ（不定なら NaN）
+ * <ul>
+ *   <li><b>始め</b>（{@link #of}）: 幅と auto の余白・ブロックの大きさは共通のサイジング核（{@link BoxSizing}）、fieldset の描画される legend は
+ *       {@link FieldsetLegend} が決める。表は列幅から幅を決めるので、決めた値で直接作る。</li>
+ *   <li><b>終わり</b>: 高さの確定・流れの外の箱を置くか上へ渡すかの振り分け・置いた箱の中の fixed の持ち上げ・legend。組み方ごとに違う値
+ *       （余白の相殺・ベースライン・段組・float）は、返した {@link LayoutFragment.Builder} に組み方が足す。</li>
+ * </ul>
+ *
+ * <p>以前は 4 つの組み方が終わりの手順を 1 つずつ持ち、包含ブロックの決め方を直すたびに 4 か所を直していた。到達範囲（はみ出し）は
+ * {@link ScrollableOverflow} が断片から求めるので、ここでは作らない。始めと終わりを 1 つの物にしたのは、箱ごとに作る物を増やさないため。</p>
  */
-record ContainerBox(BoxGeometry g, float width, float marginLeft, float cw, BoxSizing.Block bs,
-                    BoxNode legend, FieldsetLegend.Placed lp, float spill, float ch) {
+final class ContainerBox {
+    /** 包含ブロックが箱ごとに違う容器（グリッドの線が示す領域）の、箱の包含ブロック {x, y, 幅, 高さ}（border-box の左上から）。 */
+    interface Areas {
+        float[] area(Style item);
+    }
+
+    private final BoxNode node;
+    private final ConstraintSpace space;
+    private final LayoutFragment prior;
+    private final LayoutSession s;
+    /** 容器の余白・枠線・padding。 */
+    final BoxGeometry g;
+    /** border-box の幅と、左の余白（auto を解決した値）。 */
+    final float width, marginLeft;
+    /** ブロックの大きさ（固定の高さと aspect-ratio の下限）。 */
+    final BoxSizing.Block bs;
+    /** 置いた fieldset の legend（無ければ null）。 */
+    private final FieldsetLegend.Placed lp;
+    /** 流れの外の子孫の静的位置（border-box 基準）。作るのは有るときだけ。 */
+    private List<OutOfFlow.Pending> pend;
+
+    ContainerBox(BoxNode node, ConstraintSpace space, BoxGeometry g, float width, float marginLeft, BoxSizing.Block bs, FieldsetLegend.Placed lp,
+                 LayoutFragment prior, LayoutSession s) {
+        this.node = node;
+        this.space = space;
+        this.g = g;
+        this.width = width;
+        this.marginLeft = marginLeft;
+        this.bs = bs;
+        this.lp = lp;
+        this.prior = prior;
+        this.s = s;
+    }
 
     static ContainerBox of(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
-        BoxGeometry g = new BoxGeometry(node.style, space.edgeBase(), s);
-        BoxSizing.Inline in = BoxSizing.inFlowWidth(node, space, g, s); // 幅と auto の余白（共通のサイジング核。M8-1）
+        BoxGeometry g = new BoxGeometry(node.style, space.edgeBase(), space, s); // 枠線を重ねる表のセルは表が決めた枠線（space.borders）
+        BoxSizing.Inline in = BoxSizing.inFlowWidth(node, space, g, s);
         float w = in.width();
-        float cw = Math.max(0, w - g.hdec());
         BoxSizing.Block bs = BoxSizing.blockSize(node, space, g, w, true, s); // aspect-ratio の高さは内容の高さの下限
         BoxNode legend = FieldsetLegend.of(node);
-        FieldsetLegend.Placed lp = legend == null ? null : FieldsetLegend.place(legend, g, cw, prior, s);
-        float spill = lp == null ? 0 : lp.spill();
-        float fixedH = bs.fixed();
-        float ch = Float.isNaN(fixedH) ? Float.NaN : Math.max(0, fixedH - g.vdec() - spill);
-        return new ContainerBox(g, w, in.marginLeft(), cw, bs, legend, lp, spill, ch);
+        FieldsetLegend.Placed lp = legend == null ? null : FieldsetLegend.place(legend, g, Math.max(0, w - g.hdec()), prior, s);
+        return new ContainerBox(node, space, g, w, in.marginLeft(), bs, lp, prior, s);
+    }
+
+    /** 内容ボックスの幅。 */
+    float cw() {
+        return Math.max(0, width - g.hdec());
+    }
+
+    /** 内容ボックスの高さ（不定なら NaN）。 */
+    float ch() {
+        return bs.auto() ? Float.NaN : Math.max(0, bs.fixed() - g.vdec() - spill());
+    }
+
+    /** fieldset の描画される legend（無ければ null）。 */
+    BoxNode legend() {
+        return lp == null ? null : lp.frag().frag().box;
+    }
+
+    /** legend が上の枠線からはみ出して中身を押し下げる量。 */
+    float spill() {
+        return lp == null ? 0 : lp.spill();
     }
 
     /** 内容ボックスの左上（border-box から）の x。 */
@@ -41,11 +93,77 @@ record ContainerBox(BoxGeometry g, float width, float marginLeft, float cw, BoxS
 
     /** 内容ボックスの左上（border-box から）の y。legend のはみ出しの分だけ下がる。 */
     float insetTop() {
-        return g.bT + g.pT + spill;
+        return g.bT + g.pT + spill();
     }
 
-    /** 流れの外に置いた断片 {@code oof} の先頭へ、置いた legend を足す（legend が無ければそのまま）。 */
-    PlacedFragment[] withLegend(PlacedFragment[] oof) {
-        return lp == null ? oof : OutsideMarker.prepend(lp.frag(), oof);
+    /** 流れの外の子孫を足す（足した順に置く）。 */
+    void add(OutOfFlow.Pending p) {
+        if (pend == null) pend = new ArrayList<>();
+        pend.add(p);
+    }
+
+    /** 塊が持つ流れの外の子孫を、塊の位置 {@code chunkY}（内容ボックスから）の分ずらして足す。 */
+    void addFrom(FlowChunk[] chunks, float[] chunkY) {
+        for (int k = 0; k < chunks.length; k++) {
+            if (chunks[k].pending == null) continue;
+            for (OutOfFlow.Pending q : chunks[k].pending) add(q.shift(insetLeft(), insetTop() + chunkY[k]));
+        }
+    }
+
+    /** 足した静的位置を写し直す（段組が中身を列へ分けた後）。 */
+    void mapPending(UnaryOperator<OutOfFlow.Pending> f) {
+        if (pend != null) pend.replaceAll(f);
+    }
+
+    /** 中身の高さ {@code contentH} から決まる箱の高さ（border-box）。 */
+    float height(float contentH) {
+        return BoxSizing.finishHeight(node, space, g, bs, contentH + g.vdec() + spill(), s);
+    }
+
+    /**
+     * 高さ {@code h} に決まった箱の断片を作り始める。{@code areas} は箱ごとの包含ブロック（null なら padding の箱。文書の根は初期包含ブロック）。
+     */
+    LayoutFragment.Builder finish(float h, ChunkedFlow flow, LineFragment[] lines, Areas areas) {
+        PlacedFragment[] placed = null;
+        OutOfFlow.Pending[] up = null;
+        if (pend != null) { // 断片の作業域（LayoutSession#fragment）を開く前に、中身を整形する仕事を済ませる
+            OutOfFlow.Split sp = docRoot() ? new OutOfFlow.Split(pend, null) : OutOfFlow.route(pend, node.style);
+            if (!sp.here().isEmpty()) placed = place(sp.here(), h, flow, lines, areas);
+            if (!docRoot()) up = OutOfFlow.withEscaped(sp.up(), placed); // 置いた箱の中の fixed も上へ渡す
+        }
+        if (lp != null) placed = OutsideMarker.prepend(lp.frag(), placed); // legend は置いた断片として持つ（流れの外と同じく border-box 基準）
+        return s.fragment(node, space, width, h).marginLeft(marginLeft).ownBlockMargins(g).inset(insetLeft(), insetTop())
+                .flow(flow).lines(lines).placed(placed).pending(up);
+    }
+
+    /** 文書の根は初期包含ブロックで fixed も置く。位置指定の箱は absolute だけを置き、fixed は上へ渡す。 */
+    private boolean docRoot() {
+        return node.role == BoxRole.DOCUMENT;
+    }
+
+    private PlacedFragment[] place(List<OutOfFlow.Pending> here, float h, ChunkedFlow flow, LineFragment[] lines, Areas areas) {
+        Anchors anchors = Anchors.of(flow, lines, insetLeft(), insetTop(), node.style.facts.rtl);
+        PriorChildren priors = PriorChildren.oof(prior, s); // 前回の候補は 1 つの表から引く（M8-12）
+        if (areas != null) {
+            PlacedFragment[] placed = null;
+            for (OutOfFlow.Pending p : here) {
+                float[] a = areas.area(p.box().style);
+                placed = OutOfFlow.concat(placed, OutOfFlow.layout(List.of(p), a[0], a[1], a[2], a[3], priors, anchors, s));
+            }
+            return placed;
+        }
+        if (docRoot()) {
+            float cbH = Float.isFinite(space.availableBlockSize) ? space.availableBlockSize : Math.max(0, h - g.bT - g.bB);
+            PlacedFragment[] placed = OutOfFlow.layout(here, 0, 0, width, cbH, priors, anchors, s);
+            // 置いた箱の中の fixed もその場で置き切る
+            for (OutOfFlow.Pending[] esc = OutOfFlow.withEscaped(null, placed); esc != null; ) {
+                PlacedFragment[] more = OutOfFlow.layout(List.of(esc), 0, 0, width, cbH, priors, anchors, s);
+                placed = OutOfFlow.concat(placed, more);
+                esc = OutOfFlow.withEscaped(null, more);
+            }
+            return placed;
+        }
+        float boxH = space.cellContent() && !bs.auto() ? Math.max(h, bs.fixed()) : h; // セルは表が伸ばした箱（指定・行の高さ）で置く
+        return OutOfFlow.layout(here, g.bL, g.bT, Math.max(0, width - g.bL - g.bR), Math.max(0, boxH - g.bT - g.bB), priors, anchors, s);
     }
 }

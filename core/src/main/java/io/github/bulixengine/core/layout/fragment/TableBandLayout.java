@@ -193,8 +193,8 @@ final class TableBandLayout {
             }
             if (Float.isNaN(bandBaseline) && !band.collapsedRows[r]) bandBaseline = LayoutUnit.snap(rowY[r] + rowBaseline(from, frags, heights[r], r));
             FlowChunk fc = new FlowChunk(null, null, frags, cx, cy, heights[r], 0, 0, 0, 0, false, used, null, 0);
-            rowFrags[r] = new LayoutFragment(band.rows[r], s.space(in.rowW, in.rowW, heights[r], Float.NaN, ConstraintSpace.FORMATTING_ROOT),
-                    in.rowW, heights[r], 0, 0, 0, 0, 0, 0, 0, false, new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false), null, null, null);
+            rowFrags[r] = s.fragment(band.rows[r], s.space(in.rowW, in.rowW, heights[r], Float.NaN, ConstraintSpace.FORMATTING_ROOT),
+                    in.rowW, heights[r]).flow(new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false)).build();
             xs[r] = in.x0;
         }
         return new FlowChunk(source, null, rowFrags, xs, rowY, bandH, 0, 0, 0, 0, false, null,
@@ -270,9 +270,7 @@ final class TableBandLayout {
             pending = new OutOfFlow.Pending[f.pending.length];
             for (int i = 0; i < pending.length; i++) pending[i] = f.pending[i].shift(0, off);
         }
-        return new LayoutFragment(f.box, fixed, f.width, h, f.marginLeft, f.topPos, f.topNeg, f.bottomPos, f.bottomNeg, f.insetLeft,
-                f.insetTop + off, false, f.flow, f.lines, pending, f.oof, f.firstBaseline + off, f.lastBaseline + off, f.baselineKinds,
-                f.floatsOut, f.columns);
+        return f.stretched(fixed, h, off, pending);
     }
 
     /** セルの断片の候補として次のフレームへ残すもの（中身の高さで整形した元の断片と、その他に使った断片）。 */

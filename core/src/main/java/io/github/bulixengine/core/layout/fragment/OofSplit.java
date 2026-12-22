@@ -255,8 +255,8 @@ final class OofSplit {
 
     /** 中身を次の器へ送った箱の、この器の断片（上の辺と、器の下端までの空き）。 */
     private static LayoutFragment lead(LayoutFragment f, float avail) {
-        return new LayoutFragment(f.box, f.space.withBreakToken(new BreakToken(0, false, true)), f.width, LayoutUnit.snap(Math.max(avail, f.insetTop)),
-                f.marginLeft, 0, 0, 0, 0, f.insetLeft, f.insetTop, false, null, null, null, null, Float.NaN, Floats.Space.EMPTY, null);
+        return LayoutFragment.of(f.box, f.space.withBreakToken(new BreakToken(0, false, true)), f.width, LayoutUnit.snap(Math.max(avail, f.insetTop)))
+                .marginLeft(f.marginLeft).inset(f.insetLeft, f.insetTop).build();
     }
 
     // 器 j（置いた器の後ろは、最後の行の列の並びが右へ続くはみ出す列）

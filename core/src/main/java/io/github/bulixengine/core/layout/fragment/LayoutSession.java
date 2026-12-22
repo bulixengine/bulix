@@ -26,12 +26,22 @@ public final class LayoutSession {
      * レイアウトの 1 回の呼び出しの中だけの値で、フレームを跨がない（{@link FragmentLayout} が横書きで始める）。
      */
     private int writingMode;
+    /** 断片の値を集める作業域（箱ごとに作らない。{@link #fragment}）。 */
+    private final LayoutFragment.Builder fragment = new LayoutFragment.Builder();
 
     public LayoutSession(FontResolver fonts) {
         this.fonts = fonts != null ? fonts : FontResolver.FALLBACK;
     }
 
     public LayoutCache cache() { return cache; }
+
+    /**
+     * 断片を作り始める（{@link LayoutFragment#of} と同じ。値を集める作業域を 1 つ使い回す）。{@code build()} まで別の箱を整形しない:
+     * 中身・流れの外の箱を整形し終えてから始める（重ねて始めると {@code assert} が落とす）。
+     */
+    LayoutFragment.Builder fragment(BoxNode box, ConstraintSpace space, float width, float height) {
+        return fragment.start(box, space, width, height);
+    }
 
     public float viewportW() { return viewportW; }
 

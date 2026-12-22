@@ -100,8 +100,7 @@ final class ColumnFlow {
         if (lines == null && flow == null) return new Multicol.Result(null, null, contentH, null, null, null, null, Float.POSITIVE_INFINITY);
         Style st = node.style;
         ConstraintSpace space = s.space(c.width(), Float.NaN, Float.NaN, Float.NaN, flags);
-        LayoutFragment root = new LayoutFragment(null, space, c.width(), contentH, 0, 0, 0, 0, 0, 0, 0, false, flow, lines, null, null,
-                Float.NaN, Float.NaN, 0, Floats.Space.EMPTY, null);
+        LayoutFragment root = LayoutFragment.of(null, space, c.width(), contentH).flow(flow).lines(lines).noBaselines().build();
         ColumnFlow cf = new ColumnFlow(st, c, root, fr, limitH, insetL, insetT, s);
         // 列をまたぐ流れの外の子孫は器の並びで分ける（M8-7 ⑥）。断片化の器を受けた入れ子の段組の中は分けない
         if (fr == null && flow != null) cf.oofs = new OofSplit(c, cf.rtl, !Float.isNaN(limitH) || inColumns, s);

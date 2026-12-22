@@ -65,9 +65,8 @@ final class GridFlow implements FormattingEngine {
     public LayoutFragment layout(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
         ContainerBox cb = ContainerBox.of(node, space, prior, s); // 幅・ブロックの大きさ・legend（flex と共有。M6a-7 C4）
-        BoxGeometry g = cb.g();
-        float w = cb.width(), cw = cb.cw(), spill = cb.spill(), ch = cb.ch();
-        BoxSizing.Block bs = cb.bs();
+        BoxGeometry g = cb.g;
+        float cw = cb.cw(), spill = cb.spill(), ch = cb.ch();
 
         GridSubgrid.Tracks sub = space.subgrid();
         GridChunks gc = new GridChunks(node, prior, cw, ch, space.percentHeightBase, sub, MinMaxContext.of(ch), true, s);
@@ -80,39 +79,23 @@ final class GridFlow implements FormattingEngine {
         float[] colOff = subCols ? GridSubgrid.offsets(colSizes, grid.colGap, g.mL + g.bL + g.pL)
                 : GridTracks.offsets(colSizes, grid.colGap, cw, fg.justifyContent, fg.justifyContentOverflow == OverflowPosition.SAFE);
         float edgeT = g.mT + g.bT + g.pT;
-        gc.layout(colSizes, colOff, c -> Math.max(0, BoxSizing.finishHeight(node, space, g, bs, (float) c + g.vdec() + spill, s) - g.vdec() - spill),
+        gc.layout(colSizes, colOff, c -> Math.max(0, cb.height((float) c) - g.vdec() - spill),
                 edgeT, edgeT + g.mB + g.bB + g.pB);
-        float h = BoxSizing.finishHeight(node, space, g, bs, gc.contentH() + g.vdec() + spill, s);
-        float innerH = Math.max(0, h - g.vdec() - spill);
-        boolean rtl = st.facts.rtl;
+        float h = cb.height(gc.contentH());
 
-        float insetL = cb.insetLeft(), insetT = cb.insetTop();
-        FlowChunk[] chunks = gc.chunks();
-        float[] chunkY = gc.chunkY();
-        List<OutOfFlow.Pending> pend = null; // 作るのは流れの外の子があるときだけ
-        for (int k = 0; k < chunks.length; k++) {
-            if (chunks[k].pending == null) continue;
-            if (pend == null) pend = new ArrayList<>();
-            for (OutOfFlow.Pending q : chunks[k].pending) pend.add(q.shift(insetL, insetT + chunkY[k]));
-        }
-        ChunkedFlow cf = new ChunkedFlow(chunks, chunkY, 0, false);
-        PlacedFragment[] oof = null;
-        OutOfFlow.Pending[] up = null;
-        if (pend != null || !gc.outOfFlow().isEmpty()) {
+        float insetT = cb.insetTop();
+        GridOutOfFlow areas = null; // 作るのは流れの外の箱があるときだけ
+        boolean lifted = false;
+        for (FlowChunk c : gc.chunks()) lifted |= c.pending != null;
+        if (lifted || !gc.outOfFlow().isEmpty()) {
             float[][] rows = gc.rows();
-            Anchors anchors = Anchors.of(cf, null, insetL, insetT, rtl);
-            List<PlacedFragment> placed = new ArrayList<>();
-            up = new GridOutOfFlow(grid, st, g, w, h, colSizes, rows[0], colOff, rows[1], rtl)
-                    .place(gc.outOfFlow(), pend != null ? pend : new ArrayList<>(), insetL, insetT, cw, innerH, prior, anchors, placed, s);
-            if (!placed.isEmpty()) oof = placed.toArray(new PlacedFragment[0]);
-            up = OutOfFlow.withEscaped(up, oof); // 置いた箱の中の fixed も上へ渡す
+            areas = new GridOutOfFlow(grid, st, g, cb.width, h, colSizes, rows[0], colOff, rows[1], st.facts.rtl);
+            areas.collect(gc.outOfFlow(), gc.chunks(), gc.chunkY(), cb, Math.max(0, h - g.vdec() - spill));
         }
-        oof = cb.withLegend(oof); // fieldset の描画される legend は置いた断片として持つ（FieldsetLegend）
         float first = gc.baseline(true), last = gc.baseline(false);
-        return new LayoutFragment(node, space, w, h, LayoutUnit.snap(cb.marginLeft()), Math.max(0, g.mT), Math.min(0, g.mT),
-                Math.max(0, g.mB), Math.min(0, g.mB), insetL, insetT, false,
-                cf, null, up, oof, Float.isNaN(first) ? Float.NaN : LayoutUnit.snap(insetT + first),
-                Float.isNaN(last) ? Float.NaN : LayoutUnit.snap(insetT + last), Baselines.OWN_KIND, Floats.Space.EMPTY, null);
+        return cb.finish(h, new ChunkedFlow(gc.chunks(), gc.chunkY(), 0, false), null, areas)
+                .baselines(Float.isNaN(first) ? Float.NaN : LayoutUnit.snap(insetT + first),
+                        Float.isNaN(last) ? Float.NaN : LayoutUnit.snap(insetT + last), Baselines.OWN_KIND).build();
     }
 
     /**

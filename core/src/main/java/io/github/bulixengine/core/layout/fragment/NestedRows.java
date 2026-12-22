@@ -146,9 +146,9 @@ final class NestedRows {
         // 流れの外の子・外側の ::marker は上端の入る行が持つ
         PlacedFragment[] oof = OofSplit.placedIn(f.oof, 0, j == 0 ? Float.NEGATIVE_INFINITY : top, j == last ? Float.POSITIVE_INFINITY : bottom, top);
         // 制約は器を受けて組んだ形の制約に印を足す（Extras の器と印を両方持つ）
-        return new LayoutFragment(whole.box, f.space.withBreakToken(token), f.width, LayoutUnit.snap(bottom - top), f.marginLeft,
-                0, 0, 0, 0, f.insetLeft, inset, false, flow, lines, null, oof, Float.NaN, Floats.Space.EMPTY,
-                ColumnOutput.of(rules, null, null, null, Float.POSITIVE_INFINITY));
+        return LayoutFragment.of(whole.box, f.space.withBreakToken(token), f.width, LayoutUnit.snap(bottom - top))
+                .marginLeft(f.marginLeft).inset(f.insetLeft, inset).flow(flow).lines(lines).placed(oof)
+                .columns(ColumnOutput.of(rules, null, null, null, Float.POSITIVE_INFINITY)).build();
     }
 
     /** 線のうち上端が {@code [top, bottom)} にあるものを、行の上端からの座標へ移す。 */

@@ -53,74 +53,219 @@ public final class LayoutFragment {
      */
     final ColumnOutput columns;
 
-    LayoutFragment(BoxNode box, ConstraintSpace space, float width, float height, float marginLeft,
-                   float topPos, float topNeg, float bottomPos, float bottomNeg, float insetLeft, float insetTop,
-                   boolean collapseThrough, ChunkedFlow flow, LineFragment[] lines, OutOfFlow.Pending[] pending,
-                   PlacedFragment[] oof) {
-        this(box, space, width, height, marginLeft, topPos, topNeg, bottomPos, bottomNeg, insetLeft, insetTop, collapseThrough,
-                flow, lines, pending, oof, Float.NaN);
-    }
-
-    LayoutFragment(BoxNode box, ConstraintSpace space, float width, float height, float marginLeft,
-                   float topPos, float topNeg, float bottomPos, float bottomNeg, float insetLeft, float insetTop,
-                   boolean collapseThrough, ChunkedFlow flow, LineFragment[] lines, OutOfFlow.Pending[] pending,
-                   PlacedFragment[] oof, float baseline) {
-        this(box, space, width, height, marginLeft, topPos, topNeg, bottomPos, bottomNeg, insetLeft, insetTop, collapseThrough,
-                flow, lines, pending, oof, baseline, Floats.Space.EMPTY);
-    }
-
-    LayoutFragment(BoxNode box, ConstraintSpace space, float width, float height, float marginLeft,
-                   float topPos, float topNeg, float bottomPos, float bottomNeg, float insetLeft, float insetTop,
-                   boolean collapseThrough, ChunkedFlow flow, LineFragment[] lines, OutOfFlow.Pending[] pending,
-                   PlacedFragment[] oof, float baseline, Floats.Space floatsOut) {
-        this(box, space, width, height, marginLeft, topPos, topNeg, bottomPos, bottomNeg, insetLeft, insetTop, collapseThrough,
-                flow, lines, pending, oof, baseline, floatsOut, null);
-    }
-
-    LayoutFragment(BoxNode box, ConstraintSpace space, float width, float height, float marginLeft,
-                   float topPos, float topNeg, float bottomPos, float bottomNeg, float insetLeft, float insetTop,
-                   boolean collapseThrough, ChunkedFlow flow, LineFragment[] lines, OutOfFlow.Pending[] pending,
-                   PlacedFragment[] oof, float baseline, Floats.Space floatsOut, ColumnOutput columns) {
-        this(box, space, width, height, marginLeft, topPos, topNeg, bottomPos, bottomNeg, insetLeft, insetTop, collapseThrough,
-                flow, lines, pending, oof, baseline, baseline, Float.isNaN(baseline) ? Baselines.DERIVE : Baselines.OWN_KIND, floatsOut, columns);
-    }
-
-    /**
-     * 組を明示する形。{@code kinds} は組の種類の印（{@link Baselines#OWN_KIND} なら箱自身の主なベースライン）、{@link Baselines#DERIVE}
-     * なら {@code first}・{@code last} を読まずに行と子の流れから求める。明示した NaN は「組を持たない」（直交する書字方向の根）。
-     */
-    LayoutFragment(BoxNode box, ConstraintSpace space, float width, float height, float marginLeft,
-                   float topPos, float topNeg, float bottomPos, float bottomNeg, float insetLeft, float insetTop,
-                   boolean collapseThrough, ChunkedFlow flow, LineFragment[] lines, OutOfFlow.Pending[] pending,
-                   PlacedFragment[] oof, float first, float last, int kinds, Floats.Space floatsOut, ColumnOutput columns) {
-        this.floatsOut = floatsOut;
-        this.columns = columns;
-        this.box = box;
-        this.space = space;
-        this.width = width;
-        this.height = height;
-        this.marginLeft = marginLeft;
-        this.topPos = topPos;
-        this.topNeg = topNeg;
-        this.bottomPos = bottomPos;
-        this.bottomNeg = bottomNeg;
-        this.insetLeft = insetLeft;
-        this.insetTop = insetTop;
-        this.collapseThrough = collapseThrough;
-        this.flow = flow;
-        this.lines = lines;
-        this.pending = pending;
-        this.oof = oof;
+    private LayoutFragment(Builder b) {
+        box = b.box;
+        space = b.space;
+        width = b.width;
+        height = b.height;
+        marginLeft = b.marginLeft;
+        topPos = b.topPos;
+        topNeg = b.topNeg;
+        bottomPos = b.bottomPos;
+        bottomNeg = b.bottomNeg;
+        insetLeft = b.insetLeft;
+        insetTop = b.insetTop;
+        collapseThrough = b.collapseThrough;
+        flow = b.flow;
+        lines = b.lines;
+        pending = b.pending;
+        oof = b.oof;
+        floatsOut = b.floatsOut;
+        columns = b.columns;
         boolean own = box != null && Baselines.central(box.style, space.writingMode);
-        if (kinds == Baselines.DERIVE) {
+        if (b.baselineKinds == Baselines.DERIVE) {
             long f = Baselines.derive(box, lines, flow, insetTop, true, own), l = Baselines.derive(box, lines, flow, insetTop, false, own);
             this.firstBaseline = Baselines.position(f);
             this.lastBaseline = Baselines.position(l);
             this.baselineKinds = (byte) ((Baselines.centralOf(f) ? Baselines.FIRST_CENTRAL : 0) | (Baselines.centralOf(l) ? Baselines.LAST_CENTRAL : 0));
         } else {
-            this.firstBaseline = first;
-            this.lastBaseline = last;
-            this.baselineKinds = (byte) (kinds != Baselines.OWN_KIND ? kinds : own ? Baselines.FIRST_CENTRAL | Baselines.LAST_CENTRAL : 0);
+            this.firstBaseline = b.firstBaseline;
+            this.lastBaseline = b.lastBaseline;
+            this.baselineKinds = (byte) (b.baselineKinds != Baselines.OWN_KIND ? b.baselineKinds
+                    : own ? Baselines.FIRST_CENTRAL | Baselines.LAST_CENTRAL : 0);
+        }
+    }
+
+    /**
+     * 箱 {@code box}（匿名の塊は null）を制約 {@code space} で組んだ、大きさ {@code width} × {@code height} の断片を作り始める。箱を整形する
+     * 道は、作業域を使い回す {@link LayoutSession#fragment} で始める（ここは段組の切り出しなど、数の少ない所の口）。
+     */
+    static Builder of(BoxNode box, ConstraintSpace space, float width, float height) {
+        return new Builder().start(box, space, width, height);
+    }
+
+    /** この断片の値から始める（一部だけを替えた断片を作る）。 */
+    Builder with(ConstraintSpace s) {
+        Builder b = of(box, s, width, height);
+        b.marginLeft = marginLeft;
+        b.topPos = topPos;
+        b.topNeg = topNeg;
+        b.bottomPos = bottomPos;
+        b.bottomNeg = bottomNeg;
+        b.insetLeft = insetLeft;
+        b.insetTop = insetTop;
+        b.collapseThrough = collapseThrough;
+        b.flow = flow;
+        b.lines = lines;
+        b.pending = pending;
+        b.oof = oof;
+        b.floatsOut = floatsOut;
+        b.columns = columns;
+        return b.baselines(firstBaseline, lastBaseline, baselineKinds);
+    }
+
+    /**
+     * 断片の値を名前で決める（M6a-8。以前は 16〜21 個の値を位置で並べ、余白の 4 つや {@code pending} と {@code oof} の取り違えを型が止め
+     * なかった）。決めなかった値は「無し」: 余白と内容ボックスのずれは 0、中身・流れの外の箱・段組は null、ベースラインは行と子の流れから
+     * 求める。
+     */
+    static final class Builder {
+        private BoxNode box;
+        private ConstraintSpace space;
+        private float width, height;
+        private float marginLeft, topPos, topNeg, bottomPos, bottomNeg, insetLeft, insetTop;
+        private boolean collapseThrough;
+        private ChunkedFlow flow;
+        private LineFragment[] lines;
+        private OutOfFlow.Pending[] pending;
+        private PlacedFragment[] oof;
+        private float firstBaseline, lastBaseline;
+        private int baselineKinds;
+        private Floats.Space floatsOut;
+        private ColumnOutput columns;
+
+        /** 全ての値を「無し」に戻して始める。 */
+        Builder start(BoxNode box, ConstraintSpace space, float width, float height) {
+            assert this.space == null : "前の断片を作り終える前に、同じ作業域で次の断片を始めた";
+            this.box = box;
+            this.space = space;
+            this.width = width;
+            this.height = height;
+            marginLeft = topPos = topNeg = bottomPos = bottomNeg = insetLeft = insetTop = 0;
+            collapseThrough = false;
+            floatsOut = Floats.Space.EMPTY;
+            return baselines(Float.NaN, Float.NaN, Baselines.DERIVE);
+        }
+
+        /** 高さを決め直す。 */
+        Builder height(float v) {
+            height = v;
+            return this;
+        }
+
+        Builder marginLeft(float v) {
+            marginLeft = v;
+            return this;
+        }
+
+        /** 外へ出す上下の余白が、箱自身の余白だけのとき（子の余白と相殺しない）。 */
+        Builder ownBlockMargins(BoxGeometry g) {
+            return topMargin(Math.max(0, g.mT), Math.min(0, g.mT)).bottomMargin(Math.max(0, g.mB), Math.min(0, g.mB));
+        }
+
+        /** 外へ出す上の余白（正の最大と負の最小）。 */
+        Builder topMargin(float positive, float negative) {
+            topPos = positive;
+            topNeg = negative;
+            return this;
+        }
+
+        /** 外へ出す下の余白（正の最大と負の最小）。 */
+        Builder bottomMargin(float positive, float negative) {
+            bottomPos = positive;
+            bottomNeg = negative;
+            return this;
+        }
+
+        /** 内容ボックスの左上。 */
+        Builder inset(float left, float top) {
+            insetLeft = left;
+            insetTop = top;
+            return this;
+        }
+
+        Builder collapseThrough(boolean v) {
+            collapseThrough = v;
+            return this;
+        }
+
+        Builder flow(ChunkedFlow v) {
+            flow = v;
+            return this;
+        }
+
+        Builder lines(LineFragment[] v) {
+            lines = v;
+            return this;
+        }
+
+        /** 包含ブロックへ渡す流れの外の子孫（無ければ null）。 */
+        Builder pending(OutOfFlow.Pending[] v) {
+            pending = v;
+            return this;
+        }
+
+        /** この箱が置いた流れの外の断片（無ければ null）。 */
+        Builder placed(PlacedFragment[] v) {
+            oof = v;
+            return this;
+        }
+
+        /** 置いた断片の後ろに {@code more} を足す（null なら足さない）。 */
+        Builder addPlaced(PlacedFragment[] more) {
+            oof = OutOfFlow.concat(oof, more);
+            return this;
+        }
+
+        /** 置いた断片の先頭に {@code extra}（外側のマーカー・fieldset の legend）を足す。 */
+        Builder prependPlaced(PlacedFragment extra) {
+            oof = OutsideMarker.prepend(extra, oof);
+            return this;
+        }
+
+        /** 最初と最後を兼ねるベースライン（種類は箱自身の主なベースライン）。NaN なら行と子の流れから求める。 */
+        Builder baseline(float y) {
+            return baselines(y, y, Float.isNaN(y) ? Baselines.DERIVE : Baselines.OWN_KIND);
+        }
+
+        /**
+         * ベースラインの組を明示する。{@code kinds} は組の種類の印（{@link Baselines#OWN_KIND} なら箱自身の主なベースライン）。明示した NaN は
+         * 「組を持たない」（直交する書字方向の根）。
+         */
+        Builder baselines(float first, float last, int kinds) {
+            firstBaseline = first;
+            lastBaseline = last;
+            baselineKinds = kinds;
+            return this;
+        }
+
+        /** ベースラインを持たない。 */
+        Builder noBaselines() {
+            return baselines(Float.NaN, Float.NaN, 0);
+        }
+
+        Builder floatsOut(Floats.Space v) {
+            floatsOut = v;
+            return this;
+        }
+
+        Builder columns(ColumnOutput v) {
+            columns = v;
+            return this;
+        }
+
+        /** 断片を作り、作業域を空にする（使い回す作業域が前の木をつかんだままにしない）。 */
+        LayoutFragment build() {
+            LayoutFragment f = new LayoutFragment(this);
+            box = null;
+            space = null;
+            flow = null;
+            lines = null;
+            pending = null;
+            oof = null;
+            floatsOut = null;
+            columns = null;
+            return f;
         }
     }
 
@@ -131,29 +276,35 @@ public final class LayoutFragment {
     static LayoutFragment walkerRoot(LayoutFragment f) {
         ChunkedFlow flow = new ChunkedFlow(new FlowChunk[]{new FlowChunk(null, f.space, new LayoutFragment[]{f}, new float[]{0}, new float[]{0},
                 f.height, 0, 0, 0, 0, false, null, null, 0)}, new float[]{0}, 0, false);
-        return new LayoutFragment(null, f.space, f.width, f.height, 0, 0, 0, 0, 0, 0, 0, false, flow, null, null, null, Float.NaN, Float.NaN, 0,
-                Floats.Space.EMPTY, null);
+        return of(null, f.space, f.width, f.height).flow(flow).noBaselines().build();
     }
 
     /** 上下の余白を持たない（流れの余白と相殺しない）同じ断片（段組の中のスパナーを列の幅で組んだ断片。{@link Multicol#lift}）。 */
     LayoutFragment withoutBlockMargins() {
-        return new LayoutFragment(box, space, width, height, marginLeft, 0, 0, 0, 0, insetLeft, insetTop, false, flow, lines, pending, oof,
-                firstBaseline, lastBaseline, baselineKinds, floatsOut, columns);
+        return with(space).topMargin(0, 0).bottomMargin(0, 0).collapseThrough(false).build();
+    }
+
+    /**
+     * 制約・子の流れ・置いた流れの外の断片だけを替えた断片（段組の列で、列をまたぐ流れの外の子孫を外した箱。{@link Fragmenter}。M8-7 ⑥）。
+     * 寸法・余白・行・ベースラインはそのまま。
+     */
+    LayoutFragment withPlaced(ConstraintSpace s, ChunkedFlow f, PlacedFragment[] placed) {
+        return with(s).flow(f).placed(placed).build();
+    }
+
+    /**
+     * 行の高さ {@code h} に伸ばし、中身を {@code off} だけ下げた表のセルの断片（中身・行・子の断片は同じ参照。中身の原点 {@link #insetTop} だけが
+     * 変わる）。{@code s} は手を加えた印を付けた制約（{@link ConstraintSpace#asAdjusted}）、{@code up} はずらした静的位置。
+     */
+    LayoutFragment stretched(ConstraintSpace s, float h, float off, OutOfFlow.Pending[] up) {
+        return with(s).height(h).inset(insetLeft, insetTop + off).collapseThrough(false).pending(up)
+                .baselines(firstBaseline + off, lastBaseline + off, baselineKinds).build();
     }
 
     /**
      * 段組の容器の列の間の線（{@code column-rule}。M3c）。矩形 {x, y, w, h} を border-box 基準で 4 つずつ並べた値。線が無ければ null。
      * 線の種類と幅はレイアウトの入力（{@code column-rule-style}・{@code -width}）で、色だけを描画が読む。
      */
-    /**
-     * 制約・子の流れ・置いた流れの外の断片だけを替えた断片（段組の列で、列をまたぐ流れの外の子孫を外した箱。{@link Fragmenter}。M8-7 ⑥）。
-     * 寸法・余白・行・ベースラインはそのまま。
-     */
-    LayoutFragment withPlaced(ConstraintSpace s, ChunkedFlow f, PlacedFragment[] placed) {
-        return new LayoutFragment(box, s, width, height, marginLeft, topPos, topNeg, bottomPos, bottomNeg, insetLeft, insetTop, collapseThrough,
-                f, lines, pending, placed, firstBaseline, lastBaseline, baselineKinds, floatsOut, columns);
-    }
-
     public float[] columnRules() {
         return columns != null ? columns.rules() : null;
     }

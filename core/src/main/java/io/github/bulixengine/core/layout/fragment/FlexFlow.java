@@ -32,9 +32,9 @@ final class FlexFlow implements FormattingEngine {
     public LayoutFragment layout(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
         ContainerBox cb = ContainerBox.of(node, space, prior, s); // 幅・ブロックの大きさ・legend（grid と共有。M6a-7 C4）
-        BoxGeometry g = cb.g();
-        float w = cb.width(), cw = cb.cw(), spill = cb.spill(), ch = cb.ch();
-        BoxSizing.Block bs = cb.bs();
+        BoxGeometry g = cb.g;
+        float cw = cb.cw(), spill = cb.spill(), ch = cb.ch();
+        BoxSizing.Block bs = cb.bs;
         // 高さが auto なら、内容の高さを min/max-height で挟む（内容だけを測る pass 1 では挟まない）
         boolean clampH = Float.isNaN(ch) && !space.contentBlockSize();
         float minCH = clampH ? Math.max(g.clampHeight(st, 0, space.percentHeightBase, s) - g.vdec(), ratioContent(bs, g, spill))
@@ -47,36 +47,13 @@ final class FlexFlow implements FormattingEngine {
         FlexChunks fi = FlexChunks.layout(node, fl, cb.legend(), minCH, maxCH, prior, s);
         float contentH = LayoutUnit.snap(fi.contentH());
 
-        List<OutOfFlow.Pending> pend = null; // 作るのは流れの外の子があるときだけ
         for (BoxNode b : fi.outOfFlow()) { // 静的位置: 内容ボックスを領域に、唯一の項目として揃える（§4.1）
             float mainF = fl.staticMainFactor(), crossF = fl.staticCrossFactor(b);
-            if (pend == null) pend = new ArrayList<>();
-            pend.add(new OutOfFlow.Pending(b, insetL, insetT, cw, contentH, fl.row() ? mainF : crossF, fl.row() ? crossF : mainF));
+            cb.add(new OutOfFlow.Pending(b, insetL, insetT, cw, contentH, fl.row() ? mainF : crossF, fl.row() ? crossF : mainF));
         }
-        FlowChunk[] chunks = fi.chunks();
-        float[] chunkY = fi.chunkY();
-        for (int k = 0; k < chunks.length; k++) {
-            if (chunks[k].pending == null) continue;
-            if (pend == null) pend = new ArrayList<>();
-            for (OutOfFlow.Pending q : chunks[k].pending) pend.add(q.shift(insetL, insetT + chunkY[k]));
-        }
-        ChunkedFlow cf = new ChunkedFlow(chunks, chunkY, 0, false);
-        float h = BoxSizing.finishHeight(node, space, g, bs, contentH + g.vdec() + spill, s);
-        OutOfFlow.Pending[] up = null;
-        PlacedFragment[] oof = null;
-        if (pend != null && !pend.isEmpty()) {
-            OutOfFlow.Split sp = OutOfFlow.route(pend, st); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
-            if (!sp.here().isEmpty()) {
-                oof = OutOfFlow.layout(sp.here(), g.bL, g.bT, Math.max(0, w - g.bL - g.bR), Math.max(0, h - g.bT - g.bB), PriorChildren.oof(prior, s),
-                        Anchors.of(cf, null, insetL, insetT, st.facts.rtl), s);
-            }
-            up = OutOfFlow.withEscaped(sp.up(), oof); // 置いた箱の中の fixed も上へ渡す
-        }
-        oof = cb.withLegend(oof); // fieldset の描画される legend は置いた断片として持つ（FieldsetLegend）
-        float baseline = Float.isNaN(fi.baseline()) ? Float.NaN : LayoutUnit.snap(insetT + fi.baseline());
-        return new LayoutFragment(node, space, w, h, LayoutUnit.snap(cb.marginLeft()), Math.max(0, g.mT), Math.min(0, g.mT),
-                Math.max(0, g.mB), Math.min(0, g.mB), insetL, insetT, false,
-                cf, null, up, oof, baseline);
+        cb.addFrom(fi.chunks(), fi.chunkY());
+        return cb.finish(cb.height(contentH), new ChunkedFlow(fi.chunks(), fi.chunkY(), 0, false), null, null)
+                .baseline(Float.isNaN(fi.baseline()) ? Float.NaN : LayoutUnit.snap(insetT + fi.baseline())).build();
     }
 
     /**
