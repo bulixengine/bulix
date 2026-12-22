@@ -19,7 +19,7 @@ Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-lwj
 ./gradlew :core:test               # Minecraft 非依存の :core の全件。slow を含み、timing は後から直列
 ./gradlew :core:test --tests '*StandaloneMultiClickTest'       # クラス名・パターンで絞る（--tests は重ねられる）
 ./gradlew :core:test --tests '*ArchitectureHealthTest'         # 構造の番人（行数・可変の static・循環・純度・消した型が戻らないこと）
-./gradlew :core-gl:test            # GL の描画器の試験（GoldenFrameTest・GpuBaselineTest ほか。GPU の無い機械では自分で中断する）
+./gradlew :core-gl:test            # GL の描画器の試験（GoldenFrameTest・GpuBaselineTest ほか。GPU の無い Linux では scripts/x11-headless.sh を前に付ける。無いと自分で中断する）
 ./gradlew :core-desktop:test --tests '*JpmsDescriptorTest'    # 5 成果物の明示の JPMS（記述子・export・requires・サービス・モジュールパスでの描画）
 ./gradlew :core:costGate           # 確保量と描画経路の回数の回帰ゲート（直列）
 ./gradlew :core:memoryAndLatencyGate   # 保持ヒープ（MB）と交互 A/B の遅延（ms）の回帰ゲート（直列）
@@ -187,9 +187,12 @@ M1〜M8 の上限値は `StructurePlanRatchetTest` が持ち、増えたら CI �
 
 ## push 前の確認（CI を赤くしない）
 
-CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
+CI は 2 本ある。GPU は無いので、GL と Vulkan は Mesa（llvmpipe・lavapipe）が CPU で描く:
 
-- `build`（毎回の push / PR）: **テストを除く**全て。`./gradlew build -x test`（エンジンの全モジュールのコンパイル・ビルド時 SPIR-V 検証・`:core` の依存グラフ検査・`:core` 単独のスモーク）、`:core:test`・`:core-gl:test`・`JpmsDescriptorTest`。環境差で赤くならない検査だけにしてある。
+- `build`（毎回の push）: 3 つのジョブを並べて回す。
+  - `build`（Ubuntu）: `./gradlew build -x test`（全モジュールのコンパイル・ビルド時 SPIR-V 検証・`:core` の依存グラフ検査・`:core` 単独のスモーク）、`:core:test`、WPT の JS、確保量と保持ヒープ。
+  - `devices`（Ubuntu）: 画面の無い X（Xvfb。`scripts/x11-headless.sh`）の上の `:core-gl:test`・`:core-lwjgl:test`・`:core-vulkan:test`（検証レイヤつき）と、Weston（`scripts/wayland-headless.sh`）の上の `:core-desktop:test`。
+  - `windows`: `:core:test`・`:core-desktop:test`。
 - `full-tests`（手動 + 毎日 1 回）: 全テスト。書体・GPU が開発機と違うので環境差で落ちうる。毎回は回さず、失敗は注釈とサマリーに出す。同じ流れの `wpt` の仕事が WPT の段の全件を版を固定した木で走らせ、合格の一覧と比べて後退で赤になる（`scripts/wpt-nightly.sh`。容器 `ubuntu:24.04` で書体を 4 つの包みに固定。Linux の書体で合わない分は `tiers/platform-linux.txt` に指紋つきで明示し、取り直しは WSL で `bash scripts/wpt-nightly.sh -Pwpt.update` か Run workflow の `wpt_update`）。
 
 全テストの責任は開発機が持つ（下の `ci-linux.ps1` と pre-push フック）。開発は Windows が中心なので、
@@ -201,7 +204,7 @@ CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 | MOD の配布 JAR が専用サーバー（LWJGL なし）で起動しない（内包した `bulix-lwjgl` が LWJGL を必須にしていた） | `bulix-lwjgl` の LWJGL は `requires static`。`JpmsDescriptorTest#theLwjglModuleResolvesWhereNoLwjglExists`、`runPackagedGameTestServer` |
 | 書体の幅・種類に依るテスト（OS の書体が内蔵書体と同じ見た目になる、文字の位置が環境で違うなど） | テストは書体・OS に依存した値を断定しない（座標は文字を避ける、環境ごとに違う差を比較しない）。`scripts/ci-linux.ps1` で Linux の結果を先に見る |
 | OS ごとに通る・通らないが違う合格一覧（WPT の reftest） | 常時回す WPT のスモークの組（`WptSmokeTest`。M8-3）は、テストと依存するファイルを `core/src/test/resources/wpt/smoke` に複製し、木の書体（Ahem・CSSTest）だけで描くので、どの OS でも同じ判定になり、Linux の CI でも強制する。段の全件（`:core:wptTiers`）は OS の書体を使うので Windows で更新し、Linux で合わない分は夜間の検査の `platform-linux.txt` に明示する |
-| GPU が無い環境（CI）でだけ起きる差 | `scripts/ci-linux.sh` は `DISPLAY` を外して実行する（GL・Vulkan のテストは中断になる。CI と同じ） |
+| GPU の試験が、装置が無いために中断したまま緑になる（GL の 228 件中 216 件が毎回そうなっていた） | `scripts/ci-linux.sh` と CI は Mesa・Xvfb・Weston で GPU の試験を動かし、`scripts/CiAbortedTests.java` が走った数の下限と中断の上限（`scripts/ci-aborted-tests.txt`）を見る。落ちたら上限を上げず、画面とドライバーを直す |
 
 - **Linux で検証する**には `powershell -File scripts/ci-linux.ps1` を使う。WSL の Ubuntu で `rsync` と `flock` を使い、JDK 21 はスクリプトが、JDK 25 は Gradle が取得する。大きな変更・モジュールや依存の追加・テストの追加の前後に回す。下のいずれかを 1 回選べばよい。
 

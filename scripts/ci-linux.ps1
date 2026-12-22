@@ -6,7 +6,7 @@
 #   powershell -File scripts/ci-linux.ps1 -CiGates   # also costGate + retained heap (push CI)
 #   powershell -File scripts/ci-linux.ps1 -Full      # also costGate + all memory and latency checks
 #
-# Default runs build test, Wayland, JS WPT and runGameTestServer.
+# Default runs build test (GL and Vulkan on Mesa under Xvfb), Wayland (Weston) and JS WPT.
 #
 # NOTE: keep this file ASCII-only (Windows PowerShell 5.1 reads BOM-less UTF-8 as ANSI).
 param([string]$Distro = "Ubuntu", [switch]$Full, [switch]$CiGates)

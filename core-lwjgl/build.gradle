@@ -66,3 +66,5 @@ tasks.named('test', Test) {
 
 // 公開設定（A10）は archivesName の後で読む
 apply from: rootProject.file('gradle/publish-core-module.gradle')
+// 画面・GPU の有無を試験の入力にする（M6a-8）
+apply from: rootProject.file('gradle/device-tests.gradle')

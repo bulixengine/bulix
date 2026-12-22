@@ -19,12 +19,13 @@ class VkRealDocumentFramesTest {
     /**
      * T2b: 検証レイヤーつきの Vulkan で実文書 9 本の手順を流して、検証エラーが 0。以前は fx シェーダー（ぼかし・backdrop-filter）の
      * サンプラーと定数ブロックが同じ binding 0 になり、記述子の更新で検証レイヤーごと落ちた（{@code ShaderBindingConsistencyTest}）。
-     * Vulkan・検証レイヤーが無い環境と、CPU 上のソフトウェア実装（WSL の lavapipe）では飛ばす。
+     * Vulkan・検証レイヤーが無い環境では飛ばす。
      */
     @Test
     void validationIsCleanOnRealDocuments() throws Exception {
         try (var probe = VkTestBackends.backend(8, 8, 1f, true)) {
-            Assumptions.assumeFalse(VkTestBackends.device(probe).context().isCpuDevice(), "Vulkan のデバイスが CPU 上のソフトウェア実装");
+            // 層が無いと数えるエラーがいつも 0 で、何も見ずに合格する（M6a-8 まで中断していなかった）
+            Assumptions.assumeTrue(VkTestBackends.device(probe).context().validationActive, "Vulkan の検証レイヤーが無い");
         } catch (Throwable t) {
             if (t instanceof org.opentest4j.TestAbortedException a) throw a;
             Assumptions.abort("検証レイヤーつきの Vulkan を使えない: " + t);
@@ -42,15 +43,13 @@ class VkRealDocumentFramesTest {
 
     /**
      * T2: 同じ手順の Vulkan の画素が SOFTWARE と毎フレーム一致する（許容と既知の差は {@code golden/realdocs-gpu-known.txt}）。
-     * CPU 上のソフトウェア実装（WSL の lavapipe）は外す: voidwave の backdrop-filter のぼかしのパイプラインを作るところでネイティブに
-     * 落ちる（T2b）。
+     * CPU で動く lavapipe も同じ許容で比べる（M6a-8。以前は T2b の不具合で落ちたので外していた）。
      */
     @Test
     void vulkanMatchesSoftwareEveryFrame() throws Exception {
         try (var probe = VkTestBackends.backend(8, 8)) {
-            Assumptions.assumeFalse(VkTestBackends.device(probe).context().isCpuDevice(), "Vulkan のデバイスが CPU 上のソフトウェア実装");
+            // 作れれば良い（CPU で動く lavapipe でも描く。M6a-8）
         } catch (Throwable t) {
-            if (t instanceof org.opentest4j.TestAbortedException a) throw a;
             Assumptions.abort("Vulkan を使えない: " + t);
         }
         List<String> bad = new ArrayList<>();
