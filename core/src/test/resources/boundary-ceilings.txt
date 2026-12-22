@@ -9,6 +9,7 @@
 #   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（節の同一性の札と dom-tag を除く。M8-8 ② で 0）
 #   dom-tag: 要素の名前と節から引く要素の定義の読み（M9-3C で 0。箱の def を読む）
 #   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。M9-4 ③ でキーフレーム・緩急を型付きにして 0。行は無い）
+css-parse/core/paint/model/PaintParts.java | 2
 retokenize/core/css/CompiledDeclarations.java | 3
 retokenize/core/css/CssParser.java | 2
 retokenize/core/css/DeclarationMemo.java | 1

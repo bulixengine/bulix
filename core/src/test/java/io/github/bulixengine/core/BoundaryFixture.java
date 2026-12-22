@@ -27,4 +27,18 @@ final class BoundaryFixture {
         Function<HtmlNode, HtmlNode> f = HtmlNode::parent;             // 同じメンバー（1 つに数える）
         return List.of(p, b, d, k, a, o, or, f, t);
     }
+
+    /** CSS の値を文字列から読み直す見本（{@code css-parse}）と、同じ綴りの別の型の口。 */
+    static List<Object> parses(String v, String prefix, List<String> words, OutOfFlowLike r) {
+        java.util.function.Function<String, String> trim = String::trim;   // メソッド参照も数える
+        boolean p = v.startsWith(prefix);                                  // 語を変数に受けても数える
+        float f = Float.parseFloat(v.split(" ")[0]);                       // 2 つ
+        int at = v.indexOf('x');                                           // 字 1 つを探す（数えない）
+        words.replaceAll(w -> w);                                          // 並びの口（数えない）
+        return List.of(trim, p, f, at, r.matches("a"));                    // 自分の型の同じ名前（数えない）
+    }
+
+    interface OutOfFlowLike {
+        boolean matches(String s);
+    }
 }
