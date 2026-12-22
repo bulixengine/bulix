@@ -29,7 +29,7 @@ import java.util.function.ToIntFunction;
  * 計画書 §1.4 決定 L）。</p>
  *
  * <p>欄（属性の表・子の並び・親・文字・文書・印）はこのパッケージの中だけが触り、外は下の読む口と {@link NodeBuild} を通す（M5-4 ①。表現を
- * 替えられるようにするため。欄を公開に戻すと {@code ArchitectureHealthTest#domNodeFieldsStayHidden} が落とす）。</p>
+ * 替えられるようにするため。欄を公開に戻すと {@code EngineStateGuardTest#domNodeFieldsStayHidden} が落とす）。</p>
  */
 @org.jetbrains.annotations.ApiStatus.Internal
 public class HtmlNode implements Node, ListenerTarget {

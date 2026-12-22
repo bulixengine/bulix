@@ -17,7 +17,7 @@ import java.util.Map;
  * この型の final フィールドだけを引く。</p>
  *
  * <p><b>レイアウトに効く群と描画だけの群</b>（M2c。計画書 §3.4.2-3）: {@link #inheritedPaint} と {@link #visual} は描画だけの群で、
- * 新経路のレイアウト（{@code core/layout/fragment}）は読まない（{@code ArchitectureHealthTest}）。残りがレイアウトに効く群で、
+ * 新経路のレイアウト（{@code core/layout/fragment}）は読まない（{@code LayoutPaintGuardTest}）。残りがレイアウトに効く群で、
  * {@link #sameLayout} が照合する。</p>
  */
 public final class Style {

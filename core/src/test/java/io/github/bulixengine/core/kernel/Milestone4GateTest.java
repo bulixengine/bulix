@@ -14,8 +14,8 @@ class Milestone4GateTest {
 
     /**
      * GPU のカーネルは LWJGL を知らず Device 越しにだけ触る（:core の本体全体が LWJGL を持たないことは
-     * {@code ArchitectureHealthTest#coreMainHasNoLwjgl}。M6b）。
-     * Minecraft・プレビュー API の禁止は {@code ArchitectureHealthTest#coreModuleBoundaryPurity} が全体で見る。
+     * {@code ModuleDependencyGuardTest#coreAndVulkanMainHaveNoLwjgl}。M6b）。
+     * Minecraft・プレビュー API の禁止は {@code ModuleDependencyGuardTest#coreModuleBoundaryPurity} が全体で見る。
      */
     @Test
     void kernelGpuPackageIsGlFree() throws IOException {

@@ -96,7 +96,7 @@
 \text{pixels} ;=; \underbrace{\mathrm{raster}}<em>{\text{L4b}} \circ \underbrace{\mathrm{scene}}</em>{\text{L4a}} \circ \underbrace{\mathrm{layout}}<em>{\text{L3}} \circ \underbrace{\mathrm{box}}</em>{\text{L2}},(\text{DOM},\ \text{StyleSheet},\ \text{viewport})
 $$</p>
 <p>各段の出力（<code>BoxNode</code>・<code>LayoutFragment</code>・<code>DisplayScene</code>）は<strong>作った後に書き換えない不変の木</strong>で、段は入力の引数だけを読む
-（レイアウトは DOM を読まず、描画は DOM もレイアウトの入力も読まない。<code>ArchitectureHealthTest</code> が検査する）。
+（レイアウトは DOM を読まず、描画は DOM もレイアウトの入力も読まない。<code>LayoutPaintGuardTest</code> が検査する）。
 スクロール量・補間の値・<code>position: sticky</code> のずれのように毎フレーム動く値は木に入れず、走査のときに外から足す
 （フレームの property tree <code>PropertyTrees</code>。scroll の木 <code>ScrollTree</code> は層を置く式 <code>ScrollTree#place</code> の 1 つを、transform の木 <code>TransformTree</code> は
 層の今の姿勢を解く口 <code>TransformTree#local</code> の 1 つを持つ）。補間の値は、論理の側（<code>StyleMotion</code>）がスタイルの解決の段の記録
@@ -1739,7 +1739,7 @@ $$</p>
 <tr>
 <td style="text-align:left">段が純粋（補題 1 の前提）</td>
 <td style="text-align:left">入力を引数だけにし、出力を不変にする</td>
-<td style="text-align:left"><code>ArchitectureHealthTest</code>（描画は DOM を読まない・レイアウトは描画だけの群を読まない・消した型の再登場）</td>
+<td style="text-align:left"><code>LayoutPaintGuardTest</code>（描画は DOM を読まない・レイアウトは描画だけの群を読まない）・<code>RemovedTypesGuardTest</code>（消した型の再登場）</td>
 </tr>
 <tr>
 <td style="text-align:left">増分 = 最初から</td>

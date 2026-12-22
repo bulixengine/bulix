@@ -78,7 +78,7 @@
 </tbody>
 </table></div>
 <p><code>:core</code> は他のモジュールを <code>ServiceLoader</code> で見つける（無ければソフトウェア描画だけが動く。<code>:core:verifyCoreDependencyGraph</code> と
-<code>:core:runCoreOnlySmoke</code> が検査する）。構造の番人は持ち場で分かれ、<code>:core</code> 系は <code>ArchitectureHealthTest</code>・<code>StructurePlanRatchetTest</code>・<code>CoreApiBoundaryTest</code>、
+<code>:core:runCoreOnlySmoke</code> が検査する）。構造の番人は持ち場で分かれ、<code>:core</code> 系は <code>ArchitectureHealthTest</code>と持ち場ごとの <code>*GuardTest</code>（<a href="#section-7">§7</a>）・<code>StructurePlanRatchetTest</code>・<code>CoreApiBoundaryTest</code>、
 MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<code>ApiBoundaryTest</code> が自分のソースだけを見る。互いのファイルは道で読まない（計画書 M6a-2）。
 <code>:core</code> を単体で使う方法は <a href="../core/README.md">core/README.md</a> と <a href="standalone-viewer.html">docs/standalone-viewer.html</a>。下の図と表は
 <code>:core</code> と <code>:mod</code> のパッケージの層。</p>
@@ -327,7 +327,7 @@ MOD に固有の宣言（<code>data-channel</code> のある <code>data-bind</co
 1 フレームは「論理の側を 1 回 → 描画」（M4-6b）: 描画が始まる前（<code>RenderFrameEvent.Pre</code>）に <code>ClientWebManager#beginFrame</code> がテンプレート変数を使う
 セッションの変数を更新して描画キューを消化し（HUD のデータと大きさは <code>WebHudRenderer#onFrameStart</code> がその前に写す）、画面は描く前に自分の論理
 （状態の DOM への写し・同期の確認・ホバー）を済ませる。描画のコード（<code>client/renderer</code>）はビューの不変のフレームの値を読むだけで、セッションの
-論理を走らせない（<code>ArchitectureHealthTest#modDrawCodeDoesNotRunSessionLogic</code>）。
+論理を走らせない（MOD の <code>ArchitectureTest#testDrawSideReadsOnlyCommittedFrames</code>）。
 <code>SceneEmitter</code>（<code>:core</code>）が作った不変の <code>DisplayScene</code> を走査器 <code>SceneWalker</code> が描く順にたどって得た項目を、Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストの
 <code>GpuRenderBackend</code>（コアの GPU 描画。スタンドアロンと同じコード。ホストの GL のコンテキストと共有する面は <code>LwjglGl.sharedWith</code>）で面のテクスチャへ描き、1 枚の板として貼る。
 角丸・グラデーション・影・フィルター・クリップ・文字はすべてコアが描く。</p>
@@ -451,9 +451,11 @@ MOD の側は <code>ArchitectureTest</code>（EnderFrameLib のリポジトリ�
 </tr>
 </tbody>
 </table></div>
-<p>エンジン（<code>:core</code> 系）の構造の番人の本体は <code>ArchitectureHealthTest</code>（<code>core/src/test</code>）で、クラスの行数（新規 ≤ 600 行・1,000 行超を作らない）・
-可変の static・パッケージの循環・<code>:core</code> の純度（LWJGL・JNA・外部プロセスを持たない）・描画が DOM を読まないこと・消した型と経路が戻らないこと
-（<code>legacy*StaysGone</code> ほか）を見る（計画書 §2.4・§5）。上の M1〜M8 は MOD の時代から持ち越した指標。</p>
+<p>エンジン（<code>:core</code> 系）の構造の番人は <code>core/src/test</code> に持ち場ごとに置く（計画書 §2.4・§5）: クラスの行数（新規 ≤ 600 行・1,000 行超を作らない）は
+<code>ArchitectureHealthTest</code>、モジュールの依存の向きと <code>:core</code> の純度（LWJGL・JNA・外部プロセスを持たない）は <code>ModuleDependencyGuardTest</code>、
+レイアウトと描画の境界（描画が DOM を読まないこと）は <code>LayoutPaintGuardTest</code>、可変の static・節とビューの状態は <code>EngineStateGuardTest</code>、
+描画の側が読む値は <code>PaintPipelineGuardTest</code>、消した型と経路が戻らないことは <code>RemovedTypesGuardTest</code>、パッケージの循環は
+<code>PackageCycleRatchetTest</code>。呼び出しと参照はコンパイルしたクラスの定数プールと命令（<code>ClassRefs</code>・<code>MethodRefs</code>）で見る。上の M1〜M8 は MOD の時代から持ち越した指標。</p>
 <p>MOD の構造の番人は <code>ModHealthRatchetTest</code>（クラスの行数・プロセスに 1 つの状態・同梱のネイティブ・MOD の消した型・描画の口・
 MOD が使う :core の内部の型の台帳 <code>mod-internal-imports.txt</code>）。MOD の <code>ArchitectureTest</code> は指標の外にも、次を検査している。</p>
 <ul>

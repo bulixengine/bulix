@@ -1791,7 +1791,7 @@ OS の書体の showcase は開く＋最初のフレーム <code>477 / 421 / 202
 <li><strong><code>./gradlew :core:memoryAndLatencyGate</code></strong>: Phase M0 で新設。全再計算・差分シナリオの保持ヒープ量（MB）と同時交互 A/B 実行時間（ms および増分/全面比）のみを監視し、基準値（<code>core/src/test/resources/memory-latency-baseline.txt</code>、更新は <code>-Pgate.update</code>）の上限を超えていないかを判定する。
 <ul>
 <li><strong>デモの診断（ゲートではない）</strong>: <code>./gradlew :core:catalogProfile -Pcatalog.args=&quot;scroll 600 [gl]&quot;</code>（M3b-4.27a）がデモの <code>CatalogApp</code>（3,000 枚・1280×800・実書体）を窓なしでビューの時計（1 フレーム 16 ms）で回し、段ごとの時間とフレームの種類（静か・補間中・作り直し）ごとの平均を出す。<code>open 6</code> で開く時間、<code>-Pcatalog.jfr=…</code> で JFR。ゲートの <code>card-grid-3000:scrolllive</code> はこの場面をゲートの文書に移したもの。</li>
-<li><strong>単体検査</strong>: <code>./gradlew :core:test --tests '*ArchitectureHealthTest'</code> がクラス行数上限（新規 ≤ 600 行、1,000 行超クラスの増加禁止）・mutable static 上限・SCC・<code>:core</code> 純度と、プロセス共有の切り替えの表 <code>Shortcut</code>/<code>EngineFlags</code>（M0 で凍結し、M3b-4.31 で型ごと消した）が戻らないことを監視する。</li>
+<li><strong>単体検査</strong>: <code>./gradlew :core:test --tests '*ArchitectureHealthTest' --tests '*GuardTest' --tests '*PackageCycleRatchetTest'</code> がクラス行数上限（新規 ≤ 600 行、1,000 行超クラスの増加禁止）・mutable static 上限・SCC・<code>:core</code> 純度と、プロセス共有の切り替えの表 <code>Shortcut</code>/<code>EngineFlags</code>（M0 で凍結し、M3b-4.31 で型ごと消した）が戻らないことを監視する。</li>
 </ul>
 </li>
 </ol>
