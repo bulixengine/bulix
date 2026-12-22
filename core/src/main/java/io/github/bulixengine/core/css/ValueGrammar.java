@@ -159,13 +159,8 @@ public final class ValueGrammar {
     }
 
     // ==========================================
-    // 照合（続きを渡す後戻り）
+    // 照合（ValueMatch）
     // ==========================================
-
-    @FunctionalInterface
-    interface Cont {
-        boolean at(int pos);
-    }
 
     /**
      * 文法の中の長さと割合の型（{@code <length>}・{@code <length-percentage>}・{@code <percentage>}。生成規則とプロパティの参照を
@@ -264,7 +259,7 @@ public final class ValueGrammar {
 
         /** {@code node} が並び全体に合うか。 */
         boolean matchAll(Node node, ComponentValue[] in) {
-            return match(node, in, 0, p -> p == in.length);
+            return new ValueMatch(this, in).matches(node);
         }
 
         /** 使った手数（使い切れば {@link #limit} を超える）。 */
@@ -272,66 +267,9 @@ public final class ValueGrammar {
             return limit - steps;
         }
 
-        boolean match(Node node, ComponentValue[] in, int pos, Cont k) {
-            if (--steps < 0) return false;
-            return switch (node) {
-                case Keyword kw -> pos < in.length && isIdent(in[pos], kw.word()) && k.at(pos + 1);
-                case Literal lit -> pos < in.length && isLiteral(in[pos], lit.c()) && k.at(pos + 1);
-                case TypeRef t -> matchType(t, in, pos, k);
-                case Func f -> pos < in.length && in[pos] instanceof CssSyntax.Function fn && fn.name().equalsIgnoreCase(f.name())
-                        && matchAll(f.body(), withoutWhitespace(fn.args())) && k.at(pos + 1);
-                case Seq s -> seq(s.items(), 0, in, pos, k);
-                case OneOf o -> {
-                    for (Node item : o.items()) {
-                        if (match(item, in, pos, k)) yield true;
-                    }
-                    yield false;
-                }
-                case AnyOrder a -> anyOrder(a, 0, 0, in, pos, k);
-                case Repeat r -> repeat(r, 0, in, pos, k);
-                case NonEmpty e -> match(e.item(), in, pos, p -> p > pos && k.at(p));
-            };
-        }
-
-        private boolean matchType(TypeRef t, ComponentValue[] in, int pos, Cont k) {
-            if (t.property()) {
-                PropertyRegistry.Property p = PropertyRegistry.get(t.name());
-                ValueGrammar g = p != null ? p.grammar() : null;
-                if (g == null) throw new IllegalStateException("文法の無いプロパティを参照した: " + t.name());
-                return match(g.root(), in, pos, k);
-            }
-            Node production = ValueTypes.production(t.name());
-            if (production != null) return match(production, in, pos, k);
-            return pos < in.length && ValueTypes.one(t, in[pos]) && k.at(pos + 1);
-        }
-
-        private boolean seq(List<Node> items, int i, ComponentValue[] in, int pos, Cont k) {
-            if (i == items.size()) return k.at(pos);
-            return match(items.get(i), in, pos, p -> seq(items, i + 1, in, p, k));
-        }
-
-        private boolean anyOrder(AnyOrder a, int used, int count, ComponentValue[] in, int pos, Cont k) {
-            int n = a.items().size();
-            if ((a.all() ? used == (1 << n) - 1 : count > 0) && k.at(pos)) return true;
-            for (int i = 0; i < n; i++) {
-                if ((used & (1 << i)) != 0) continue;
-                int next = used | (1 << i);
-                if (match(a.items().get(i), in, pos, p -> anyOrder(a, next, count + 1, in, p, k))) return true;
-            }
-            return false;
-        }
-
-        private boolean repeat(Repeat r, int count, ComponentValue[] in, int pos, Cont k) {
-            if (count < r.max()) {
-                int start = pos;
-                if (r.comma() && count > 0) {
-                    if (pos >= in.length || !isLiteral(in[pos], ',')) return count >= r.min() && k.at(pos);
-                    start = pos + 1;
-                }
-                int from = start;
-                if (match(r.item(), in, from, p -> p > from && repeat(r, count + 1, in, p, k))) return true;
-            }
-            return count >= r.min() && k.at(pos);
+        /** 節を 1 つ試す手数を数える。使い切っていれば false。 */
+        boolean step() {
+            return --steps >= 0;
         }
     }
 
@@ -340,7 +278,7 @@ public final class ValueGrammar {
         return t != null && t.type() == Type.IDENT && t.value().equalsIgnoreCase(word);
     }
 
-    private static boolean isLiteral(ComponentValue v, char c) {
+    static boolean isLiteral(ComponentValue v, char c) {
         Token t = CssSyntax.tokenOf(v);
         if (t == null) return false;
         return c == ',' ? t.type() == Type.COMMA : t.isDelim(c);
