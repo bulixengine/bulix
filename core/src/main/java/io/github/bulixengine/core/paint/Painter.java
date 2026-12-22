@@ -28,7 +28,7 @@ public interface Painter {
      * （{@link Layerization#NONE}。層割りを作らず、層の中身も根の座標で渡す）。シーンのあるフレームの走査の始めに 1 度だけ聞く。
      * {@code sceneDamage} はシーンの違い（{@link SceneDamage}。null は同じフレームの描き直し）: 前に保てなかった事情が変わったかを描画側が見る（M9-2E）。
      */
-    default Layerization retain(DisplayScene scene, PropertyTrees properties, long nowMs, SceneDamage.Rects sceneDamage) { return Layerization.NONE; }
+    default Layerization retain(DisplayScene scene, PropertyTrees properties, double nowMs, SceneDamage.Rects sceneDamage) { return Layerization.NONE; }
 
     /**
      * 保つ層を重ねる先（画面）の大きさ（デバイス画素の {@code {幅, 高さ}}。M3g-4 ②）: 走査器は保つ層ごとに、この範囲に見える所と余白だけの窓を

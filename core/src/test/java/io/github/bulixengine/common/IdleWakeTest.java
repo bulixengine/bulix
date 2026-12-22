@@ -79,7 +79,7 @@ class IdleWakeTest {
             int trues = 0;
             for (int i = 0; i < 100; i++) {
                 if (h.needsFrame()) trues++;
-                assertEquals(Long.MAX_VALUE, h.untilWakeMs(), "何も待っていなければ知らせが来るまで眠ってよい");
+                assertEquals(Double.POSITIVE_INFINITY, h.untilWakeMs(), "何も待っていなければ知らせが来るまで眠ってよい");
                 h.imeCursorRect(); // 窓が毎回聞く答えも仕事を入れない
                 h.focusedId();
                 h.isPointerOverUi(10, 10);
@@ -172,7 +172,7 @@ class IdleWakeTest {
             h.frame(t += 16, be, false);
             settle(x);
             assertFalse(h.needsFrame(), "動いた後は静止に戻る");
-            assertEquals(Long.MAX_VALUE, h.untilWakeMs());
+            assertEquals(Double.POSITIVE_INFINITY, h.untilWakeMs());
             assertEquals(1, fired.get());
         } finally {
             h.close();

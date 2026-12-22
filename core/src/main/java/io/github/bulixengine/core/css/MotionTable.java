@@ -69,12 +69,12 @@ public final class MotionTable {
      * 遷移 1 本（CSS Transitions 1 §3）: 時刻 {@code startMs} に始め、{@code delayMs}（負なら途中から）待ってから {@code durationMs} かけて
      * {@code from} から {@code to} へ動く。
      */
-    public record Transition(String property, MotionValue from, MotionValue to, long startMs, int durationMs, int delayMs, EasingFunction easing) {
+    public record Transition(String property, MotionValue from, MotionValue to, double startMs, int durationMs, int delayMs, EasingFunction easing) {
         /**
          * 時刻 {@code at} に始めた遷移なら時刻 {@code now} に始めたものに替えた遷移（{@link StyleAnimator} の保留の開始。M9-4 ⑦）。前から走って
          * いた遷移（{@code prior} の項にある）は替えない。
          */
-        Transition rebased(long at, long now, Element prior) {
+        Transition rebased(double at, double now, Element prior) {
             if (startMs != at || at == now || (prior != null && prior.transitions.contains(this)) || (prior != null && equals(prior.colorTransition))) {
                 return this;
             }
@@ -82,12 +82,12 @@ public final class MotionTable {
         }
 
         /** 時刻 {@code now} に終えているか。 */
-        public boolean finishedAt(long now) {
+        public boolean finishedAt(double now) {
             return now >= startMs + delayMs + durationMs;
         }
 
         /** 時刻 {@code now} の値の字句（始まる前は始点、終えた後は終点。補間できない組は進行度 0.5 で切り替える）。 */
-        public String valueAt(long now) {
+        public String valueAt(double now) {
             if (now < startMs + delayMs) return from.text();
             if (finishedAt(now)) return to.text();
             float raw = (float) (now - startMs - delayMs) / durationMs;
@@ -105,36 +105,36 @@ public final class MotionTable {
 
     /**
      * 走っている {@code @keyframes}（CSS Animations 1）。{@code startMs} は止めていた間の分だけ後ろへずらした開始時刻、{@code pausedAt} は止めた
-     * 時刻（動いていれば {@link Long#MIN_VALUE}）、{@code stops} はプロパティごとの割合の昇順の段。{@code generic} は文字色のほかに論理の側が
+     * 時刻（動いていれば {@link Double#NEGATIVE_INFINITY}）、{@code stops} はプロパティごとの割合の昇順の段。{@code generic} は文字色のほかに論理の側が
      * 動かすプロパティがあるか（文字色の段だけなら {@code currentcolor} を解くためだけに持ち、時刻を進めても要素を解き直さない。M9-4 ④）。
      */
-    public record KeyframeRun(AnimationTiming timing, long startMs, long pausedAt, Map<String, List<Stop>> stops, Keyframes source, boolean generic) {
+    public record KeyframeRun(AnimationTiming timing, double startMs, double pausedAt, Map<String, List<Stop>> stops, Keyframes source, boolean generic) {
         /** {@code stops}（写さない。呼び手は後で変えない）から作る。 */
-        static KeyframeRun of(AnimationTiming timing, long startMs, long pausedAt, Map<String, List<Stop>> stops, Keyframes source) {
+        static KeyframeRun of(AnimationTiming timing, double startMs, double pausedAt, Map<String, List<Stop>> stops, Keyframes source) {
             return new KeyframeRun(timing, startMs, pausedAt, stops, source, stops.size() > (stops.containsKey(CssProperty.COLOR) ? 1 : 0));
         }
 
         /** {@code animation-play-state: paused} で止めているか。 */
         public boolean paused() {
-            return pausedAt != Long.MIN_VALUE;
+            return pausedAt != Double.NEGATIVE_INFINITY;
         }
 
         /**
          * 時刻 {@code at} に始めたなら時刻 {@code now} に始めたものに替えたもの（止めた時刻も同じだけずらす。保留の開始。M9-4 ⑦）。前から走って
          * いたもの（{@code prior} と等しい）は替えない。
          */
-        KeyframeRun rebased(long at, long now, KeyframeRun prior) {
+        KeyframeRun rebased(double at, double now, KeyframeRun prior) {
             if (startMs != at || at == now || equals(prior)) return this;
             return new KeyframeRun(timing, now, paused() ? pausedAt + (now - at) : pausedAt, stops, source, generic);
         }
 
         /** 時刻 {@code now} の経過（止めている間は止めた時刻の経過）。 */
-        public long elapsed(long now) {
+        public double elapsed(double now) {
             return (paused() ? pausedAt : now) - startMs;
         }
 
         /** 時刻 {@code now} に値が時間とともに変わるか（止めている間は変わらない）。 */
-        public boolean runningAt(long now) {
+        public boolean runningAt(double now) {
             return !paused() && timing.activeAt(now - startMs);
         }
     }
@@ -153,7 +153,7 @@ public final class MotionTable {
          * 時刻 {@code at} に始めた遷移・キーフレームを時刻 {@code now} に始めたものに替えた項（{@link StyleAnimator} の保留の開始。M9-4 ⑦）。
          * 保留の間の前の項 {@code prior}（無ければ null）から走っていたものは替えない。
          */
-        Element rebased(long at, long now, Element prior) {
+        Element rebased(double at, double now, Element prior) {
             if (at == now) return this;
             List<Transition> ts = transitions.isEmpty() ? transitions : transitions.stream().map(t -> t.rebased(at, now, prior)).toList();
             return new Element(target, ts, animation != null ? animation.rebased(at, now, prior != null ? prior.animation : null) : null,
@@ -178,7 +178,7 @@ public final class MotionTable {
         }
 
         /** 時刻 {@code now} の文字色（キーフレームが遷移に勝つ）。動いていなければ null。 */
-        Integer colorAt(long now) {
+        Integer colorAt(double now) {
             KeyframeRun p = animation;
             if (p != null) {
                 List<Stop> stops = p.stops.get(CssProperty.COLOR);
@@ -197,7 +197,7 @@ public final class MotionTable {
         }
 
         /** 時刻 {@code now} に文字色が時間とともに変わっているか（{@link #colorAt} が値を持っても、止めた・保っている間は偽）。 */
-        boolean colorChanging(long now) {
+        boolean colorChanging(double now) {
             KeyframeRun p = animation;
             if (p != null && p.stops.containsKey(CssProperty.COLOR) && p.runningAt(now)) return true;
             return colorTransition != null && !colorTransition.finishedAt(now);
@@ -207,7 +207,7 @@ public final class MotionTable {
          * 時刻 {@code now} に目標値へ重ねる値（プロパティ → 値の字句。何も出さなければ空）。キーフレームが値を出しているプロパティには遷移の値を
          * 重ねない（CSS Transitions 1 §3。描画の側の曲線と同じ順。M9-4 ②）。文字色は描画の側が動かすので出さない。
          */
-        public Map<String, String> sample(long now) {
+        public Map<String, String> sample(double now) {
             if (transitions.isEmpty() && (animation == null || !animation.generic)) return Map.of();
             Map<String, String> out = new LinkedHashMap<>();
             KeyframeRun playing = animation;
@@ -391,7 +391,7 @@ public final class MotionTable {
     }
 
     /** 時刻 {@code now} に動いている描画の側のチャネルの曲線があるか（遅延の間を含む。ホストが次のフレームを描くかを決める）。 */
-    public boolean channelsActiveAt(long now) {
+    public boolean channelsActiveAt(double now) {
         if (channelCount() == 0) return false;
         for (Channel c : values(keys())) if (c.curve.activeAt(now)) return true;
         return false;
@@ -402,7 +402,7 @@ public final class MotionTable {
      * {@code keys}・{@code curves}（長さは {@link #channelCount} 以上）の先頭へ書き、数を返す。文書から外れた・番号の替わった節は飛ばす
      * （論理のスレッドから呼ぶ。property tree の動いている値を作る）。
      */
-    public int channelsAt(long now, int[] keys, MotionCurve[] curves) {
+    public int channelsAt(double now, int[] keys, MotionCurve[] curves) {
         if (channelCount() == 0) return 0;
         int[] all = keys();
         Channel[] values = values(all);
@@ -417,12 +417,12 @@ public final class MotionTable {
         return n;
     }
 
-    /** {@link #channelsAt} の答えが {@code now} の後に変わりうる最初の時刻（曲線のいちばん早い止まる時刻。無ければ {@link Long#MAX_VALUE}）。 */
-    public long channelsChangeAfter(long now) {
-        long next = Long.MAX_VALUE;
+    /** {@link #channelsAt} の答えが {@code now} の後に変わりうる最初の時刻（曲線のいちばん早い止まる時刻。無ければ {@link Double#POSITIVE_INFINITY}）。 */
+    public double channelsChangeAfter(double now) {
+        double next = Double.POSITIVE_INFINITY;
         if (channelCount() == 0) return next;
         for (Channel c : values(keys())) {
-            long u = c.curve.until();
+            double u = c.curve.until();
             if (u > now && u < next) next = u;
         }
         return next;
@@ -433,7 +433,7 @@ public final class MotionTable {
      * {@link MotionCurve#stacksAt}）の鍵を昇順で {@code keys}、その（疑似要素なら持ち主の）節を {@code nodes}（長さは {@link #channelCount}
      * 以上）の先頭へ書き、数を返す（論理のスレッドから呼ぶ）。
      */
-    public int stackingAt(long now, int[] keys, HtmlNode[] nodes) {
+    public int stackingAt(double now, int[] keys, HtmlNode[] nodes) {
         if (channelCount() == 0) return 0;
         int[] all = keys();
         Channel[] values = values(all);
@@ -448,9 +448,9 @@ public final class MotionTable {
         return n;
     }
 
-    /** {@link #stackingAt} の答えが {@code now} の後に変わりうる最初の時刻（無ければ {@link Long#MAX_VALUE}）。 */
-    public long stackingChangeAfter(long now) {
-        long next = Long.MAX_VALUE;
+    /** {@link #stackingAt} の答えが {@code now} の後に変わりうる最初の時刻（無ければ {@link Double#POSITIVE_INFINITY}）。 */
+    public double stackingChangeAfter(double now) {
+        double next = Double.POSITIVE_INFINITY;
         if (channelCount() == 0) return next;
         for (Channel c : values(keys())) next = Math.min(next, c.curve.stackingChangeAfter(now));
         return next;
@@ -472,7 +472,7 @@ public final class MotionTable {
      * 時刻とともに値が変わるもの（遷移が残っている・論理の側が動かすキーフレームが走っている・{@code currentcolor} を解いている文字色が
      * 変わっている）があるか（次のフレームを要求し続けるか）。
      */
-    public boolean runningAt(long now) {
+    public boolean runningAt(double now) {
         for (Map<HtmlNode, Element> entries : tables) {
             if (entries.isEmpty()) continue; // 空の表は反復しない（共有の空の表の値の反復は包みを作る。静止フレームの確保 0）
             if (runningAt(entries, now)) return true;
@@ -480,7 +480,7 @@ public final class MotionTable {
         return false;
     }
 
-    private boolean runningAt(Map<HtmlNode, Element> entries, long now) {
+    private boolean runningAt(Map<HtmlNode, Element> entries, double now) {
         for (Element e : entries.values()) {
             if (!e.transitions.isEmpty()) return true;
             KeyframeRun playing = e.animation;
@@ -494,7 +494,7 @@ public final class MotionTable {
     }
 
     /** 節 {@code node} の疑似要素 {@code pseudo} に時刻 {@code now} で重ねる値（{@link Element#sample}。何も動いていなければ空）。 */
-    public Map<String, String> sample(HtmlNode node, int pseudo, long now) {
+    public Map<String, String> sample(HtmlNode node, int pseudo, double now) {
         Element e = get(node, pseudo);
         return e == null ? Map.of() : e.sample(now);
     }
@@ -519,7 +519,7 @@ public final class MotionTable {
      * 遷移・キーフレームか、色を継いだ最も近い祖先のもの（目標の色が {@code color} と同じ祖先。描画の側の文字が継ぐ規則と同じ「同じ色なら継ぐ」）。
      * 動いていなければ null。
      */
-    public MovingColor movingColor(HtmlNode node, int color, long now) {
+    public MovingColor movingColor(HtmlNode node, int color, double now) {
         Map<HtmlNode, Element> entries = tables[ELEMENT];
         if (entries.isEmpty()) return null;
         for (HtmlNode n = node; n != null; n = n.parent()) {

@@ -22,21 +22,21 @@ import java.util.Map;
  * 詰める（{@link Paths}）。</p>
  */
 public final class MovingLayers {
-    public static final MovingLayers NONE = new MovingLayers(Map.of(), Map.of(), Long.MIN_VALUE, null, null);
+    public static final MovingLayers NONE = new MovingLayers(Map.of(), Map.of(), Double.NEGATIVE_INFINITY, null, null);
 
     /** 層 → 下（自分を含む）の曲線のうち、終わる時刻の最も遅いもの（時刻を箱に詰めず、曲線を指す）。 */
     private final Map<SceneLayer, MotionCurve> layers;
     /** チャンク → 中の層の下の曲線のうち、終わる時刻の最も遅いもの。 */
     private final Map<SceneChunk, MotionCurve> chunks;
     /** シーンにある節の曲線の終わる時刻の最大。 */
-    private final long until;
+    private final double until;
     /** 作ったシーンの根と曲線（{@link #paths}。{@link #NONE} は null）。 */
     private final SceneLayer root;
     private final MotionFrame motion;
     /** 曲線の節の層の道（初めて読むときに作る。値は根と曲線だけで決まる）。 */
     private Paths paths;
 
-    private MovingLayers(Map<SceneLayer, MotionCurve> layers, Map<SceneChunk, MotionCurve> chunks, long until, SceneLayer root,
+    private MovingLayers(Map<SceneLayer, MotionCurve> layers, Map<SceneChunk, MotionCurve> chunks, double until, SceneLayer root,
                          MotionFrame motion) {
         this.layers = layers;
         this.chunks = chunks;
@@ -66,7 +66,7 @@ public final class MovingLayers {
         final Map<SceneChunk, MotionCurve> chunks = new IdentityHashMap<>();
         MotionCurve curve;
         boolean found;
-        long until = Long.MIN_VALUE;
+        double until = Double.NEGATIVE_INFINITY;
 
         @Override
         public void visit(SceneLayer l, SceneChunk in) {
@@ -164,7 +164,7 @@ public final class MovingLayers {
     }
 
     /** シーンにある節の曲線のどれかが、時刻 {@code now} に動いているか。 */
-    public boolean activeAt(long now) {
+    public boolean activeAt(double now) {
         return now < until;
     }
 }

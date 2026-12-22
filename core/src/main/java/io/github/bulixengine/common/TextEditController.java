@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.WeakHashMap;
-import java.util.function.LongSupplier;
+import java.util.function.DoubleSupplier;
 
 /**
  * 1 つのビューのテキスト編集（{@code <input>} の文字の欄・{@code <textarea>}・{@code contenteditable} の編集の根）を
@@ -47,10 +47,10 @@ public final class TextEditController {
     private int version;
 
     // 押下の数え（ダブル・トリプルクリック）とドラッグの選択
-    private LongSupplier clickClock;
+    private DoubleSupplier clickClock;
     private HtmlNode dragField;
     private HtmlNode lastClickField;
-    private long lastClickAt;
+    private double lastClickAt;
     private double lastClickX, lastClickY;
     private int clickCount;
     private final float[] desiredX = {Float.NaN};
@@ -58,7 +58,7 @@ public final class TextEditController {
     TextEditController(EngineView view, UiInput input) {
         this.view = view;
         this.input = input;
-        this.clickClock = () -> view.clock().millis();
+        this.clickClock = () -> view.clock().now();
         this.blink = new CaretBlink(view, () -> version++);
     }
 
@@ -153,8 +153,8 @@ public final class TextEditController {
     }
 
     /** 連続した押下を数える時計（テストは手で進める時計を渡す）。 */
-    public void clickClock(LongSupplier clock) {
-        this.clickClock = clock != null ? clock : () -> view.clock().millis();
+    public void clickClock(DoubleSupplier clock) {
+        this.clickClock = clock != null ? clock : () -> view.clock().now();
     }
 
     /** 全ての編集状態・履歴・点滅タイマーを捨てる（文書を入れ替えたとき）。 */
@@ -444,7 +444,7 @@ public final class TextEditController {
     }
 
     private int countClick(HtmlNode field, double x, double y) {
-        long now = clickClock.getAsLong();
+        double now = clickClock.getAsDouble();
         boolean chained = field == lastClickField && now - lastClickAt <= MULTI_CLICK_MS
                 && Math.abs(x - lastClickX) <= MULTI_CLICK_PX && Math.abs(y - lastClickY) <= MULTI_CLICK_PX;
         clickCount = chained ? clickCount + 1 : 1;

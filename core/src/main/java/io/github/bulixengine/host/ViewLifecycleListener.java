@@ -36,7 +36,7 @@ public interface ViewLifecycleListener {
      * {@link View#frame} が 1 回終わった。{@code drew} は描いたか。{@link View.Builder#openWindow} の窓に出したビューでは、窓が 1 回描こうとする
      * たびに窓のスレッドで知らせる（{@code nowMs} は窓の実時計。M6f-7H-6）。
      */
-    default void onFrame(long nowMs, boolean drew) {}
+    default void onFrame(double nowMs, boolean drew) {}
 
     /** 大きさが変わった（CSS px）。 */
     default void onResized(int width, int height) {}

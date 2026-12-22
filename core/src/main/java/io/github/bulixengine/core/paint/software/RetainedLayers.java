@@ -138,7 +138,7 @@ final class RetainedLayers {
     CpuLayerStore cpu() { return (CpuLayerStore) store; }
 
     /** シーン {@code scene} と動的な値 {@code p} の時刻 {@code now} の層割り（スクロールの中身の層を足したもの。M9-2F。{@link ScrollLayerization}）。 */
-    Layerization wanted(DisplayScene scene, PropertyTrees p, long now) {
+    Layerization wanted(DisplayScene scene, PropertyTrees p, double now) {
         return enabled ? scrollLayers.at(scene, p, now) : p.transform.layers().at(now);
     }
 

@@ -18,11 +18,11 @@ import io.github.bulixengine.core.paint.scene.MotionFrame;
 final class ViewMotion {
     private MotionTable frameTable;
     private Object frameRoot;
-    private long frameFrom = Long.MAX_VALUE, frameUntil = Long.MIN_VALUE;
+    private double frameFrom = Double.POSITIVE_INFINITY, frameUntil = Double.NEGATIVE_INFINITY;
     private MotionFrame frame = MotionFrame.NONE;
 
     private MotionTable stackingTable;
-    private long stackingFrom = Long.MAX_VALUE, stackingUntil = Long.MIN_VALUE;
+    private double stackingFrom = Double.POSITIVE_INFINITY, stackingUntil = Double.NEGATIVE_INFINITY;
     private StackingMotion stacking = StackingMotion.NONE;
 
     private int[] keys = new int[8];
@@ -33,7 +33,7 @@ final class ViewMotion {
      * 表 {@code table} の時刻 {@code now} の動いている値（{@code sceneRoot} は今のシーンの根。シーンが別の実体になったら、文書から外れた節を
      * 落とすために作り直す）。
      */
-    MotionFrame frame(MotionTable table, Object sceneRoot, long now) {
+    MotionFrame frame(MotionTable table, Object sceneRoot, double now) {
         if (!table.draft() && table == frameTable && sceneRoot == frameRoot && now >= frameFrom && now < frameUntil) return frame;
         grow(table.channelCount());
         int n = table.channelsAt(now, keys, curves);
@@ -49,7 +49,7 @@ final class ViewMotion {
     }
 
     /** 表 {@code table} の時刻 {@code now} の走っている補間の重ねの文脈（M3g-7）。同じ集合なら前の実体。 */
-    StackingMotion stacking(MotionTable table, long now) {
+    StackingMotion stacking(MotionTable table, double now) {
         if (!table.draft() && table == stackingTable && now >= stackingFrom && now < stackingUntil) return stacking;
         grow(table.channelCount());
         int n = table.stackingAt(now, keys, nodes);
@@ -67,8 +67,8 @@ final class ViewMotion {
         frameRoot = null;
         frame = MotionFrame.NONE;
         stacking = StackingMotion.NONE;
-        frameFrom = stackingFrom = Long.MAX_VALUE;
-        frameUntil = stackingUntil = Long.MIN_VALUE;
+        frameFrom = stackingFrom = Double.POSITIVE_INFINITY;
+        frameUntil = stackingUntil = Double.NEGATIVE_INFINITY;
     }
 
     private void grow(int n) {
@@ -80,7 +80,7 @@ final class ViewMotion {
     }
 
     /** 表 {@code table} の時刻 {@code now} の動いている値（記憶を持たない。1 回だけのフレーム）。 */
-    static MotionFrame frameAt(MotionTable table, long now) {
+    static MotionFrame frameAt(MotionTable table, double now) {
         int n = table.channelCount();
         if (n == 0) return MotionFrame.NONE;
         int[] k = new int[n];
@@ -89,7 +89,7 @@ final class ViewMotion {
     }
 
     /** 表 {@code table} の時刻 {@code now} の走っている補間の重ねの文脈（記憶を持たない。1 回だけのフレーム）。 */
-    static StackingMotion stackingAt(MotionTable table, long now) {
+    static StackingMotion stackingAt(MotionTable table, double now) {
         int n = table.channelCount();
         if (n == 0) return StackingMotion.NONE;
         int[] k = new int[n];

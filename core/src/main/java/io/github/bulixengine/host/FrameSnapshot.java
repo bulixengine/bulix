@@ -27,7 +27,7 @@ public interface FrameSnapshot {
     long documentGeneration();
 
     /** 評価した時刻（ミリ秒。確定したフレームは確定した時刻、描いたフレームは描いた時刻。補間はこの時刻の値）。 */
-    long timeMs();
+    double timeMs();
 
     /**
      * 描き直した範囲（CSS px の矩形の列）。描いたフレームは前に描いたフレームから描き直した範囲（全面なら 1 つのビュー全体の矩形、

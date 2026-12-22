@@ -97,8 +97,8 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     private final List<ViewLifecycleListener> listeners = life.listeners;
     /** Builder で翻訳を差し込んだビュー。読み込みのたびに data-i18n を解決する。 */
     private final boolean translate;
-    /** {@code manualTime()} のビューの時計（{@link #frame} の時刻へ進める）。実時計のビューは null。 */
-    private final Clock.Manual frameClock;
+    /** 渡された時刻の扱いと、{@code manualTime()} のビューの時計（{@link #frame} の時刻へ進める）。 */
+    private final ViewClock time;
     /**
      * 窓に出したビュー（{@code View.Builder#openWindow}。M6f-7W）か: 窓の描画器が描くので、自分の描画器は作らず（1 画素の置き場だけ）、
      * 描く口（{@link #frame}・{@link #render}・{@link #pixels} ほか）は断る。大きさと倍率は窓が決める（{@link #windowResized}）。
@@ -154,7 +154,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         this.w = s.width();
         this.h = s.height();
         this.translate = s.i18n() != null;
-        this.frameClock = frameClock;
+        this.time = new ViewClock(frameClock);
         this.store = new UiStateStore("view", view::ui, view::post); // 値はどのスレッドから変えてもよく、DOM へ写すのは論理の側
         this.state = new State(store);
         listeners.addAll(s.lifecycle()); // 最初の文書より前に登録した寿命の知らせ（View.Builder#lifecycleListener。M6f-7G-4）
@@ -370,7 +370,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
      * 窓がこのビューを 1 回描こうとした（{@code drew} は描いたか。窓のスレッドから）。寿命の購読へ {@link ViewLifecycleListener#onFrame} を
      * 知らせる（窓のビューには {@link #frame} が無いので、これが窓のフレームの知らせ。M6f-7H-6）。閉じた後は知らせない。
      */
-    void windowFrame(long nowMs, boolean drew) {
+    void windowFrame(double nowMs, boolean drew) {
         if (closed.get()) return;
         for (ViewLifecycleListener l : listeners) l.onFrame(nowMs, drew);
     }
@@ -514,7 +514,13 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     }
 
     @Override
-    public boolean frame(long nowMs, boolean force) {
+    public double now() {
+        return time.now(view);
+    }
+
+    @Override
+    public boolean frame(double nowMs, boolean force) {
+        ViewClock.finite(nowMs);
         requireRender("frame()");
         if (closed.get()) return false;
         run(view::noticeImages); // 取れた画像を論理の側へ知らせてから組む（描画の側の値。render と同じ）
@@ -523,7 +529,8 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     }
 
     @Override
-    public void stepLogic(long nowMs) {
+    public void stepLogic(double nowMs) {
+        ViewClock.finite(nowMs);
         refuseInWindow("stepLogic()");
         if (closed.get()) return;
         offer(() -> step(nowMs, false));
@@ -533,22 +540,17 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
      * 論理の側の 1 フレームを頼む（{@link #frame} と {@link #stepLogic} の 1 つの経路）。時計は論理の側で進める: 先に入れた入力は前のフレームの
      * 時刻に起きる（どちらの実行方式でも同じ順と時刻）。
      */
-    private void step(long nowMs, boolean force) {
-        if (frameClock != null) {
-            Clock.Manual c = frameClock;
-            loop.postFrame(() -> {
-                if (nowMs > c.millis()) c.advanceMillis(nowMs - c.millis()); // 時計は戻さない
-            });
-        }
+    private void step(double nowMs, boolean force) {
+        if (time.manual() != null) loop.postFrame(() -> time.advanceTo(nowMs));
         run(() -> view.requestFrame(nowMs, force));
     }
 
     @Override
-    public boolean render(io.github.bulixengine.host.FrameSnapshot frame, long drawTimeMs,
+    public boolean render(io.github.bulixengine.host.FrameSnapshot frame, double drawTimeMs,
                           java.util.Collection<? extends io.github.bulixengine.host.ElementHandle> hidden) {
-        Objects.requireNonNull(frame, "frame");
+        ViewFrameSnapshot s = ViewFrameSnapshot.owned(handles, frame);
+        ViewClock.finite(drawTimeMs);
         requireRender("render()");
-        if (!(frame instanceof ViewFrameSnapshot s) || !s.ownedBy(handles)) throw new IllegalArgumentException("他のビューのフレーム");
         ExcludedNodes exclude = NodeHandle.nodes(handles, s.frame().document(), hidden);
         if (closed.get()) return false;
         run(view::noticeImages);
@@ -564,11 +566,11 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     }
 
     /** 追加の出力の描画器 {@code b} へ、出力が前に描いたもの {@code target} と比べて描く（{@link ViewOutputs}。M6f-7B）。 */
-    boolean drawOn(RenderBackend b, StandaloneHost.DrawTarget target, io.github.bulixengine.host.FrameSnapshot frame, long drawTimeMs,
+    boolean drawOn(RenderBackend b, StandaloneHost.DrawTarget target, io.github.bulixengine.host.FrameSnapshot frame, double drawTimeMs,
                    java.util.Collection<? extends io.github.bulixengine.host.ElementHandle> hidden) {
-        Objects.requireNonNull(frame, "frame");
+        ViewFrameSnapshot s = ViewFrameSnapshot.owned(handles, frame);
+        ViewClock.finite(drawTimeMs);
         requireRender("render()");
-        if (!(frame instanceof ViewFrameSnapshot s) || !s.ownedBy(handles)) throw new IllegalArgumentException("他のビューのフレーム");
         ExcludedNodes exclude = NodeHandle.nodes(handles, s.frame().document(), hidden);
         if (closed.get()) return false;
         run(view::noticeImages);
@@ -593,7 +595,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
      * 描画の側: フレーム {@code f}（null なら最後に確定したもの）を時刻 {@code nowMs} で描き、描き終えたら描いたフレームの写しを公開して画素の
      * 受け手・寿命の購読へ知らせる（{@link #frame}・{@link #render} の 1 つの経路）。
      */
-    private boolean present(RenderFrame f, long nowMs, boolean force, ExcludedNodes exclude) {
+    private boolean present(RenderFrame f, double nowMs, boolean force, ExcludedNodes exclude) {
         boolean drew;
         synchronized (renderLock) { // 描く間は閉じる側が描画器・画像・音の出口を閉じない（M6f-7H-1）
             if (closed.get()) return false;
@@ -716,7 +718,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     @Override
     public long untilNextFrameMs() {
         if (closed.get()) return Long.MAX_VALUE;
-        return reclaimPending() ? 0 : in(view::untilWakeMs);
+        return reclaimPending() ? 0 : ViewClock.sleepMs(in(view::untilWakeMs));
     }
 
     /** 予算が返すよう求めている（次の {@link #frame} で返す。M9-2J）。 */

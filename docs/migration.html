@@ -37,6 +37,16 @@ instead of <code>patch*</code>. <code>Ui.html</code> and <code>WebSessionHandle<
 <hr />
 <h2 id="section-2">Breaking changes (Rendering &amp; CSS engine)</h2>
 <blockquote>
+<p><strong>Breaking change — frame times.</strong> <code>View#frame</code>, <code>#stepLogic</code>, <code>#render</code>,
+<code>ViewLifecycleListener#onFrame</code> and <code>FrameSnapshot#timeMs</code> now use fractional milliseconds
+(<code>double</code>) on a monotonic clock, like <code>requestAnimationFrame</code>. Whole milliseconds made a
+144&nbsp;Hz animation alternate between 6&nbsp;ms and 7&nbsp;ms steps. Replace
+<code>view.frame(System.currentTimeMillis(), false)</code> with <code>view.frame(view.now(), false)</code>
+(or <code>System.nanoTime() / 1e6</code>, the same clock). Do not pass wall-clock time: it can go
+backwards, and timers no longer run on it. <code>Event#getTimeStamp</code> is on the same monotonic
+clock, so it is no longer an epoch time. Non-finite times throw <code>IllegalArgumentException</code>.</p>
+</blockquote>
+<blockquote>
 <p><strong>Breaking change — system fonts.</strong> Text is now laid out and drawn with the
 fonts installed on the system, chosen from <code>font-family</code> the way a browser
 chooses them (an unstyled document gets the standard font Chrome on Windows

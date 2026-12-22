@@ -203,12 +203,12 @@
 <p>Windows ではクラスパスの区切りは <code>;</code> です。</p>
 <h2 id="section-4">3. 自分のプログラムから使う</h2>
 <h3>画像にする（窓も GPU も不要）</h3>
-<pre><code class="language-java">SoftwareRenderBackend img = SoftwareRendering.renderHtml(html, 800, 600, System.currentTimeMillis());
+<pre><code class="language-java">SoftwareRenderBackend img = SoftwareRendering.renderHtml(html, 800, 600, 0);
 img.writePng(Path.of(&quot;out.png&quot;));
 </code></pre>
 <h3>GPU（OpenGL）で描く</h3>
 <pre><code class="language-java">try (GpuRenderBackend gl = GpuBackends.gl(1280, 800, 1f)) {   // 見えないウィンドウ（GL の実装 :core-lwjgl をクラスパスに置く）
-    SoftwareRendering.renderHtml(html, 1280, 800, System.currentTimeMillis(), gl);
+    SoftwareRendering.renderHtml(html, 1280, 800, 0, gl);
     gl.writePng(Path.of(&quot;out.png&quot;));
 }
 </code></pre>
@@ -222,7 +222,7 @@ try (GpuRenderBackend gl = GpuBackends.renderer(LwjglGl.surface(1280, 800, 1f, t
     // タイマー: view.window().setTimeout(...) / requestAnimationFrame(...)（frame のたびに実行。Window は web の型）
     while (!gl.surface().shouldClose()) {
         gl.surface().pollEvents();
-        if (view.frame(System.currentTimeMillis(), gl, false)) gl.present();   // 変化が無ければ false
+        if (view.frame(System.nanoTime() / 1e6, gl, false)) gl.present();   // 変化が無ければ false
     }
 }
 </code></pre>
@@ -232,7 +232,7 @@ try (GpuRenderBackend gl = GpuBackends.renderer(LwjglGl.surface(1280, 800, 1f, t
 view.post(() -&gt; view.root().getNodeById(&quot;title&quot;).setTextContent(&quot;hello&quot;));   // DOM はワーカーの上で触る
 while (!gl.shouldClose()) {
     gl.pollEvents();
-    if (view.frame(System.currentTimeMillis(), gl, false)) gl.present();   // ワーカーを待たず、確定した最新のフレームを描く
+    if (view.frame(System.nanoTime() / 1e6, gl, false)) gl.present();   // ワーカーを待たず、確定した最新のフレームを描く
 }
 view.close();   // ワーカーを止める
 </code></pre>

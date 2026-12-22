@@ -29,14 +29,14 @@ final class MotionDamage implements SceneTraversal.Visitor {
 
     private final WalkPoses poses;
     private final float[] scratch = new float[4];
-    private long now;
+    private double now;
 
     // ---- 描く前の走査（{@link #begin}〜{@link #end}）の間だけ使う ----
     private SceneDamage.Rects damage;
     private LayerDamage layers;
     private Predicate<PaintItem> exclude;
     /** 前に描いたフレームの時刻（無ければ {@link #NO_CAUSE}）と、その時刻に動いていて今は止まった曲線（{@link #begin}）。 */
-    private long since = NO_CAUSE;
+    private double since = NO_CAUSE;
     private MotionFrame settled = MotionFrame.NONE;
 
     MotionDamage(WalkPoses poses) {
@@ -44,25 +44,25 @@ final class MotionDamage implements SceneTraversal.Visitor {
     }
 
     /** 動いているかを問う時刻（走査ごと）。 */
-    void at(long now) { this.now = now; }
+    void at(double now) { this.now = now; }
 
     /**
      * 項目（自分の補間が止まる時刻 {@code ownUntil}・親の錨 {@code parent}）を動かしている補間が止まる時刻: 自分の補間が今動いていればそれ、
      * そうでなければ今動いている一番近い祖先の錨の補間（祖先の補間は色も子孫へ引き継ぐので種類を問わない）。動いていなければ {@link #NO_CAUSE}。
      * 描く前の走査の間は、前に描いたフレームの時刻 {@code since} に動いていた補間も数える（{@link #begin}。M9-2K）。
      */
-    long cause(long ownUntil, WalkAnchor parent) {
+    double cause(double ownUntil, WalkAnchor parent) {
         if (moves(ownUntil)) return ownUntil;
         return movingAt(parent, 0) ? parent.causeUntil : NO_CAUSE;
     }
 
     /** 止まる時刻 {@code until} の補間が今か、描く前の走査なら前に描いたフレームの時刻に動いているか。 */
-    private boolean moves(long until) {
+    private boolean moves(double until) {
         return now < until || (since != NO_CAUSE && since < until);
     }
 
     /** 動かす補間が無い（{@link #cause}）。 */
-    static final long NO_CAUSE = Long.MIN_VALUE;
+    static final double NO_CAUSE = Double.NEGATIVE_INFINITY;
 
     /** 錨 {@code a} か祖先の錨の補間が今動いているか（錨ごとに 1 度だけ求めて錨に書く。錨の曲線は property tree の動いている値から引く）。 */
     private boolean movingAt(WalkAnchor a, int depth) {
@@ -94,7 +94,7 @@ final class MotionDamage implements SceneTraversal.Visitor {
      * 前に描いたフレームの時刻（無ければ {@link #NO_CAUSE}）、{@code settled} はその時刻に動いていて今は止まった曲線（{@link MotionFrame#endedBetween}）:
      * その時刻に動いていた項目も動く項目として今の姿勢（止まった後の姿勢）の範囲を足す（M9-2K。以前は終わった後の位置を求めずに全面にした）。
      */
-    void begin(SceneDamage.Rects damage, LayerDamage layers, Predicate<PaintItem> exclude, long since, MotionFrame settled) {
+    void begin(SceneDamage.Rects damage, LayerDamage layers, Predicate<PaintItem> exclude, double since, MotionFrame settled) {
         this.damage = damage;
         this.layers = layers;
         this.exclude = exclude;

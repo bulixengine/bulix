@@ -100,7 +100,7 @@ class SceneDamageTest {
     /** CPU で全面を描き、描いた時刻を覚える描画器（手順の時刻を走査器の補間に渡す）。 */
     private static final class Timed implements RenderBackend {
         final SoftwareRenderBackend real;
-        long now;
+        double now;
 
         // 走査器の範囲を、層を保たずに描いた画素で確かめる（層の出入りで段へ移る項目の丸めの差は、描画器が全面で描き直す。RetainedLayersTest）
         Timed(int w, int h) { real = new SoftwareRenderBackend(w, h).partialRepaint(false).retainLayers(false); }

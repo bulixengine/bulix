@@ -208,7 +208,7 @@ public final class MutationFuzz {
             try (var be = new MutationScenario.NoDraw()) {
                 var f = StandaloneHost.class.getDeclaredField("lastNow");
                 f.setAccessible(true);
-                view.frame(f.getLong(view), be, true);
+                view.frame(f.getDouble(view), be, true);
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e);
             }

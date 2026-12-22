@@ -174,7 +174,7 @@ class SurfaceLifecycleTest {
         List<String> log = new ArrayList<>();
         ViewLifecycleListener l = new ViewLifecycleListener() {
             @Override public void onLoaded() { log.add("loaded"); }
-            @Override public void onFrame(long nowMs, boolean drew) { log.add("frame:" + nowMs + ":" + drew); }
+            @Override public void onFrame(double nowMs, boolean drew) { log.add("frame:" + (long) nowMs + ":" + drew); }
             @Override public void onResized(int w, int h) { log.add("resized:" + w + "x" + h); }
             @Override public void onClosed() { log.add("closed"); }
         };
@@ -195,7 +195,7 @@ class SurfaceLifecycleTest {
     void removedListenersAreNotCalled() {
         AtomicInteger n = new AtomicInteger();
         ViewLifecycleListener l = new ViewLifecycleListener() {
-            @Override public void onFrame(long nowMs, boolean drew) { n.incrementAndGet(); }
+            @Override public void onFrame(double nowMs, boolean drew) { n.incrementAndGet(); }
         };
         try (View s = surface("<html><body></body></html>")) {
             s.addLifecycleListener(l);

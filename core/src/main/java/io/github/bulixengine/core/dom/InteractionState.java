@@ -363,15 +363,15 @@ public class InteractionState implements StyledDocumentState {
     // ==========================================
 
     private StyleAnimator animator;
-    private long animationTimeMs = Long.MIN_VALUE;
+    private double animationTimeMs = Double.NEGATIVE_INFINITY;
     /** 持ち主のビューの時計（ms）。ビューに付く前は実時計。 */
-    private java.util.function.LongSupplier clock = Clock.SYSTEM::millis;
+    private java.util.function.DoubleSupplier clock = Clock.SYSTEM::now;
 
     /** 持ち主のビューの時計を結ぶ（イベントの時刻と、フレームの前のアニメーションの時刻が読む）。 */
-    public void bindClock(java.util.function.LongSupplier viewClock) { clock = java.util.Objects.requireNonNull(viewClock, "viewClock"); }
+    public void bindClock(java.util.function.DoubleSupplier viewClock) { clock = java.util.Objects.requireNonNull(viewClock, "viewClock"); }
 
     @Override
-    public long nowMs() { return clock.getAsLong(); }
+    public double nowMs() { return clock.getAsDouble(); }
 
     /** この対話状態の要素が持つ、時間で動くスタイルの状態。最初に使うまで作らない。 */
     public StyleAnimator animator() {
@@ -380,23 +380,23 @@ public class InteractionState implements StyledDocumentState {
     }
 
     /**
-     * 再スタイルがアニメーションの値を決め、補間を始める時刻（ms。{@link Long#MIN_VALUE} なら決めていない）。フレームの先頭で決めると、同じ
+     * 再スタイルがアニメーションの値を決め、補間を始める時刻（ms。{@link Double#NEGATIVE_INFINITY} なら決めていない）。フレームの先頭で決めると、同じ
      * フレームの値と始めた補間の時刻が揃う。
      */
-    public void setAnimationTime(long ms) { this.animationTimeMs = ms; }
+    public void setAnimationTime(double ms) { this.animationTimeMs = ms; }
 
     /** 設定されていなければビューの時計の現在時刻。 */
-    public long animationTimeMs() { return animationTimeMs != Long.MIN_VALUE ? animationTimeMs : clock.getAsLong(); }
+    public double animationTimeMs() { return animationTimeMs != Double.NEGATIVE_INFINITY ? animationTimeMs : clock.getAsDouble(); }
 
-    /** {@link #setAnimationTime} で決めた時刻（決めていなければ {@link Long#MIN_VALUE}。1 回だけのフレームが借りた状態の時刻を戻すために読む）。 */
-    public long animationTimeSetting() { return animationTimeMs; }
+    /** {@link #setAnimationTime} で決めた時刻（決めていなければ {@link Double#NEGATIVE_INFINITY}。1 回だけのフレームが借りた状態の時刻を戻すために読む）。 */
+    public double animationTimeSetting() { return animationTimeMs; }
 
     /**
      * 時刻を進め、値が変わる要素を再スタイルの対象にする（要素自身だけ。子孫への波及は再スタイルが算出値の変化から決める）。
      *
      * @return まだ動いているものがあるか（あれば次のフレームも呼ぶ）
      */
-    public boolean advanceAnimations(long now) {
+    public boolean advanceAnimations(double now) {
         animationTimeMs = now; // このフレームに始める補間もこの時刻（補間が 1 本も無くても決める。M9-4 ⑦）
         if (animator == null) return false;
         for (HtmlNode node : animator.advance(now)) invalidation.record(node, false);

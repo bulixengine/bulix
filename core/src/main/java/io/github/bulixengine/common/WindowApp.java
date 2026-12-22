@@ -63,7 +63,7 @@ public final class WindowApp implements AutoCloseable {
         for (int i = windows.size() - 1; i >= 0; i--) {
             if (windows.get(i).closeRequested()) windows.remove(i).close();
         }
-        long now = clock.millis();
+        double now = clock.now();
         boolean drew = false;
         for (WindowedView w : windows) drew |= w.tick(now);
         return drew;
@@ -78,9 +78,9 @@ public final class WindowApp implements AutoCloseable {
 
     /** 描かなかった回りの後に眠る長さ: 窓のうちいちばん早く起きたいものまで（今フレームが要るのに描けなかったら次のフレームの頃）。 */
     long idleWaitMs() {
-        long wait = IDLE_CAP_MS;
+        double wait = IDLE_CAP_MS;
         for (WindowedView w : windows) wait = Math.min(wait, w.untilWakeMs());
-        return wait == 0 ? IDLE_WAIT_MS : wait;
+        return wait == 0 ? IDLE_WAIT_MS : ViewClock.sleepMs(wait);
     }
 
     /** 残りの窓と系を閉じる。 */

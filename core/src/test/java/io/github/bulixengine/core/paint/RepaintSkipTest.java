@@ -191,7 +191,7 @@ class RepaintSkipTest {
         long partialFrames() { return persistent.partialFrames(); }
 
         private boolean paint(io.github.bulixengine.core.paint.RenderFrame f) {
-            long now = f.nowMs();
+            double now = f.nowMs();
             io.github.bulixengine.core.paint.PreparedFrame mine = persistent.prepare(f);
             boolean need = lastNeed = mine.needsRepaint();
             if (need) persistent.render(mine);

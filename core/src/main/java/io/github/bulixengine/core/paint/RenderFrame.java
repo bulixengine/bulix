@@ -19,19 +19,19 @@ import io.github.bulixengine.core.paint.scene.DrawOps;
  * @param number   ビューが確定した順の番号（1 から。確定していないフレーム〔試験・ベンチが組むだけのもの・地の色だけのもの〕は 0。M6f-4）
  * @param document 組んだ文書の世代（ビューが文書を入れるたびに 1 つ進む。文書が無ければ 0。M6f-4）
  */
-public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource scene, ExcludedNodes exclude, long nowMs, long number, long document) {
+public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource scene, ExcludedNodes exclude, double nowMs, long number, long document) {
     public RenderFrame {
         overlays = overlays != null ? overlays : DrawOps.EMPTY;
         offsets = offsets != null ? offsets : PaintOffsets.EMPTY;
     }
 
     /** 確定していないフレーム（番号 0・世代 0）。 */
-    public RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource scene, ExcludedNodes exclude, long nowMs) {
+    public RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource scene, ExcludedNodes exclude, double nowMs) {
         this(overlays, offsets, scene, exclude, nowMs, 0L, 0L);
     }
 
     /** シーンも重ね描きも無い、何も描かないフレーム（全面を地の色で塗る）。 */
-    public static RenderFrame empty(long nowMs) {
+    public static RenderFrame empty(double nowMs) {
         return new RenderFrame(DrawOps.EMPTY, PaintOffsets.EMPTY, null, null, nowMs);
     }
 
@@ -72,7 +72,7 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
      * 描く時刻を {@code ms} に替えたフレーム（1 回だけ組んだフレームを毎フレーム描くホスト用）。変形の木の時刻も替えるので、この値の当たり判定
      * （{@link #hit}）は描いた姿勢で答える（M9-4 ⑥。決定 DN。以前は時刻だけを替え、当たりは確定した時刻の姿勢のままだった）。
      */
-    public RenderFrame at(long ms) {
+    public RenderFrame at(double ms) {
         return ms == nowMs ? this : new RenderFrame(overlays, offsets, scene != null ? scene.at(ms) : null, exclude, ms, number, document);
     }
 

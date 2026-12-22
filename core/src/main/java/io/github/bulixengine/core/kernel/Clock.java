@@ -12,7 +12,13 @@ public interface Clock {
     /** 単調な時刻（ns）。差だけに意味がある。 */
     long nanos();
 
-    /** 壁時計の時刻（epoch ms）。 */
+    /**
+     * 単調な時刻のミリ秒（端数つき。{@code performance.now()} と同じ {@code DOMHighResTimeStamp} の形）。フレーム・補間・タイマー・イベントの時刻は
+     * すべてこれで読む（M6f-9。以前は壁時計の整数のミリ秒で、144 Hz の 6.94 ms を表せず、時計合わせで戻りえた）。
+     */
+    default double now() { return nanos() / 1e6; }
+
+    /** 壁時計の時刻（epoch ms）。期限・日付のように、このプロセスの外の時刻と比べる所だけが読む。 */
     long millis();
 
     /** 実時計。コアで {@code System.nanoTime}・{@code currentTimeMillis} を読む唯一の場所。 */

@@ -132,7 +132,7 @@ final class ShowcaseBench {
             for (int i = 0; i < n; i++) {
                 long t0 = System.nanoTime();
                 var sceneBefore = view.ui().scene();
-                if (view.frame(System.currentTimeMillis(), gl, false)) drawn++;
+                if (view.frame(System.nanoTime() / 1e6, gl, false)) drawn++;
                 if (view.ui().scene() != sceneBefore) rebuilt++;
                 long took = (System.nanoTime() - t0) / 1_000_000;
                 if (i >= warm) ms[i - warm] = took;
@@ -163,7 +163,7 @@ final class ShowcaseBench {
         var mx = java.lang.management.ManagementFactory.getThreadMXBean();
         try (var gl = GpuBackends.gl(1280, 800, 1f)) {
             for (int i = 0; i < 60; i++) {
-                view.frame(System.currentTimeMillis(), gl, false);
+                view.frame(System.nanoTime() / 1e6, gl, false);
                 Thread.sleep(8);
             }
             view.mouseMove(600, 400);
@@ -173,7 +173,7 @@ final class ShowcaseBench {
             for (int i = 0; i < n; i++) {
                 if (i % 6 == 0) view.scroll(0, (i / 120) % 2 == 0 ? -1 : 1); // ホイールを回し続ける（往復）
                 long c0 = mx.getCurrentThreadCpuTime(), w0 = System.nanoTime();
-                view.frame(System.currentTimeMillis(), gl, false);
+                view.frame(System.nanoTime() / 1e6, gl, false);
                 cpu[i] = (mx.getCurrentThreadCpuTime() - c0) / 1e6;
                 wall[i] = (System.nanoTime() - w0) / 1e6;
                 Thread.sleep(4);

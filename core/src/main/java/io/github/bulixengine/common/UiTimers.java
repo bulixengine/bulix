@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
-import java.util.function.LongSupplier;
+import java.util.function.DoubleSupplier;
 
 /**
  * 1 つの {@link EngineView} が持つ {@code requestAnimationFrame} / {@code setTimeout} / {@code setInterval} の登録簿。
@@ -41,12 +41,12 @@ public final class UiTimers {
         public final int id;
         public final String sessionId;
         public final Runnable runnable;
-        public final long intervalMs;
+        public final double intervalMs;
         public final boolean recurring;
-        public long nextExecutionTime;
+        public double nextExecutionTime;
 
         /** {@code dueMs} は最初に実行する時刻（登録簿の時計のミリ秒）。 */
-        public TimerTask(int id, String sessionId, Runnable runnable, long dueMs, long intervalMs, boolean recurring) {
+        public TimerTask(int id, String sessionId, Runnable runnable, double dueMs, double intervalMs, boolean recurring) {
             this.id = id;
             this.sessionId = sessionId;
             this.runnable = runnable;
@@ -58,11 +58,11 @@ public final class UiTimers {
 
     /** 期限の早い順、同じ期限は登録の順（番号は登録の順に増える）。 */
     private static final java.util.Comparator<TimerTask> DUE_ORDER =
-            java.util.Comparator.<TimerTask>comparingLong(t -> t.nextExecutionTime).thenComparingInt(t -> t.id);
+            java.util.Comparator.<TimerTask>comparingDouble(t -> t.nextExecutionTime).thenComparingInt(t -> t.id);
 
     private final String sessionId;
     /** タイマーの時計（ミリ秒）。持ち主のビューの時計を読む。 */
-    private final LongSupplier millis;
+    private final DoubleSupplier millis;
     private final Map<Integer, RafCallback> rafCallbacks = new ConcurrentHashMap<>();
     private final Map<Integer, TimerTask> timers = new ConcurrentHashMap<>();
     /** 今呼んでいるフレームの animation frame コールバック（呼んでいない間は null。論理の側だけが読み書きする）。 */
@@ -72,7 +72,7 @@ public final class UiTimers {
     private final AtomicInteger nextId = new AtomicInteger(1);
 
     /** {@code millis} はタイマーの時計（ミリ秒）。登録と {@link #runDueTimers} がこの時計で時刻を読む。 */
-    public UiTimers(String sessionId, LongSupplier millis) {
+    public UiTimers(String sessionId, DoubleSupplier millis) {
         this.sessionId = sessionId != null ? sessionId : "";
         this.millis = java.util.Objects.requireNonNull(millis, "millis");
     }
@@ -95,11 +95,11 @@ public final class UiTimers {
     }
 
     /**
-     * いちばん早いタイマーの時刻（登録簿の時計のミリ秒。無ければ {@link Long#MAX_VALUE}）。M6a-1: タイマーがあるだけでは次のフレームを
+     * いちばん早いタイマーの時刻（登録簿の時計のミリ秒。無ければ {@link Double#POSITIVE_INFINITY}）。M6a-1: タイマーがあるだけでは次のフレームを
      * 頼まず、この時刻に起きる（タイマーの数に比例。フレームごとではなく、論理の側が仕事を片付けたときに読む）。
      */
-    public long nextDueMs() {
-        long due = Long.MAX_VALUE;
+    public double nextDueMs() {
+        double due = Double.POSITIVE_INFINITY;
         for (TimerTask t : timers.values()) due = Math.min(due, t.nextExecutionTime);
         return due;
     }
@@ -125,10 +125,10 @@ public final class UiTimers {
         return false;
     }
 
-    public int setTimeout(Runnable runnable, long delayMs) {
+    public int setTimeout(Runnable runnable, double delayMs) {
         if (runnable == null) return -1;
         int id = nextId.getAndIncrement();
-        timers.put(id, new TimerTask(id, sessionId, runnable, millis.getAsLong() + Math.max(0, delayMs), 0, false));
+        timers.put(id, new TimerTask(id, sessionId, runnable, millis.getAsDouble() + Math.max(0, delayMs), 0, false));
         return id;
     }
 
@@ -136,11 +136,11 @@ public final class UiTimers {
         return timers.remove(id) != null;
     }
 
-    public int setInterval(Runnable runnable, long intervalMs) {
+    public int setInterval(Runnable runnable, double intervalMs) {
         if (runnable == null) return -1;
         int id = nextId.getAndIncrement();
-        long interval = Math.max(1, intervalMs);
-        timers.put(id, new TimerTask(id, sessionId, runnable, millis.getAsLong() + interval, interval, true));
+        double interval = Math.max(1, intervalMs);
+        timers.put(id, new TimerTask(id, sessionId, runnable, millis.getAsDouble() + interval, interval, true));
         return id;
     }
 
@@ -208,7 +208,7 @@ public final class UiTimers {
      * 時計の差し替え（{@code StandaloneHost#clock}）: 別の時計の時刻は比べられないので、待っているタイマーの時刻を {@code deltaMs} だけ
      * ずらし、残りの待ち時間を保つ。
      */
-    public void shiftClock(long deltaMs) {
+    public void shiftClock(double deltaMs) {
         for (TimerTask task : timers.values()) task.nextExecutionTime += deltaMs;
     }
 
@@ -218,7 +218,7 @@ public final class UiTimers {
      */
     public void runDueTimers() {
         if (timers.isEmpty()) return;
-        long now = millis.getAsLong();
+        double now = millis.getAsDouble();
         List<TimerTask> due = new ArrayList<>();
         for (TimerTask task : timers.values()) if (now >= task.nextExecutionTime) due.add(task);
         if (due.size() > 1) due.sort(DUE_ORDER);

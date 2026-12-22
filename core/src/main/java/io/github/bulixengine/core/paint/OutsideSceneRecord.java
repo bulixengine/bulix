@@ -26,9 +26,9 @@ final class OutsideSceneRecord {
     /** 記録の 1 本（項目ごとに補間の状態・外の事情の印・範囲の有無と範囲）。 */
     private static final class Rec {
         /** 項目の補間が止まる時刻（この時刻より前は動いている。補間の無い項目は {@link #NONE}）。 */
-        long[] until = new long[16];
+        double[] until = new double[16];
         /** 動く項目を動かしていた補間が止まる時刻（{@link MotionDamage#cause}。動かない項目は {@link #NONE}）。 */
-        long[] causes = new long[16];
+        double[] causes = new double[16];
         boolean[] external = new boolean[16];
         boolean[] hasBox = new boolean[16];
         /** 項目の属する保つ層（根の段は -1。範囲はその層の画素の座標。M3g-2）。 */
@@ -40,7 +40,7 @@ final class OutsideSceneRecord {
             n = 0;
         }
 
-        void add(long st, boolean ext, long cause, int surface, boolean withBox, float x0, float y0, float x1, float y1) {
+        void add(double st, boolean ext, double cause, int surface, boolean withBox, float x0, float y0, float x1, float y1) {
             if (n == until.length) {
                 int cap = n * 2;
                 until = Arrays.copyOf(until, cap);
@@ -64,13 +64,13 @@ final class OutsideSceneRecord {
     }
 
     /** 補間の無い・動かす補間の無い印。 */
-    static final long NONE = Long.MIN_VALUE;
+    static final double NONE = Double.NEGATIVE_INFINITY;
 
     private Rec prev = new Rec(), cur = new Rec();
 
-    /** 止まる時刻 {@code until} の補間が、時刻 {@code now} か前の時刻 {@code prevNow}（無ければ負）に動いているか。 */
-    private static boolean activeAt(long until, long now, long prevNow) {
-        return now < until || (prevNow >= 0L && prevNow < until);
+    /** 止まる時刻 {@code until} の補間が、時刻 {@code now} か前の時刻 {@code prevNow}（無ければ NaN）に動いているか。 */
+    private static boolean activeAt(double until, double now, double prevNow) {
+        return now < until || prevNow < until;
     }
 
     /** 今の走査の記録を始める（前の走査の記録は {@link #commit} まで読める）。 */
@@ -81,7 +81,7 @@ final class OutsideSceneRecord {
      * 補間が止まる時刻（自分か祖先の錨の補間。{@link MotionDamage#cause}。動かない項目は {@link #NONE}）。{@code surface} は項目の属する保つ層
      * （根の段は -1）。範囲は根の段なら CSS px、保つ層ならその層の画素の座標（節の錨は範囲を持たない）。
      */
-    void add(long until, boolean external, long cause, int surface, boolean hasBox, float x0, float y0, float x1, float y1) {
+    void add(double until, boolean external, double cause, int surface, boolean hasBox, float x0, float y0, float x1, float y1) {
         cur.add(until, external, cause, surface, hasBox, x0, y0, x1, y1);
     }
 
@@ -99,8 +99,8 @@ final class OutsideSceneRecord {
         cur.clear();
     }
 
-    /** 前の走査で描いた項目に、外の事情で描くものか、時刻 {@code now} か前の時刻 {@code prevNow}（無ければ負）に補間が動いているものがあるか。 */
-    boolean changes(long now, long prevNow) {
+    /** 前の走査で描いた項目に、外の事情で描くものか、時刻 {@code now} か前の時刻 {@code prevNow}（無ければ NaN）に補間が動いているものがあるか。 */
+    boolean changes(double now, double prevNow) {
         Rec r = prev;
         for (int k = 0; k < r.n; k++) {
             if (r.external[k]) return true;
@@ -118,7 +118,7 @@ final class OutsideSceneRecord {
      * （M3g-2）。層割りの形が前の走査と違えば、層の中の項目の記録は振り分けない（残る層は全面で、抜けた層の範囲は描画側が根の段で描き直す。
      * M9-2F。以前は層の位置が無い記録で根を全面にした）。
      */
-    void addDamage(SceneDamage.Rects damage, LayerDamage layers, long now, long prevNow) {
+    void addDamage(SceneDamage.Rects damage, LayerDamage layers, double now, double prevNow) {
         Rec r = prev;
         boolean rootOnly = layers.size() == 0; // 保つ層があれば、根が全面でも層の範囲は振り分け続ける
         for (int k = 0; k < r.n && !(rootOnly && damage.full()); k++) {
@@ -126,7 +126,7 @@ final class OutsideSceneRecord {
             if (s >= 0 && layers.renewed()) continue; // 鍵の列が同じなら層の位置も同じ
             SceneDamage.Rects to = s < 0 ? damage : layers.of(s);
             if (to.full()) continue;
-            long cause = r.causes[k];
+            double cause = r.causes[k];
             if (!r.hasBox[k]) continue;
             boolean active = activeAt(r.until[k], now, prevNow);
             if (cause != NONE || r.external[k] || active) to.add(r.box[k * 4], r.box[k * 4 + 1], r.box[k * 4 + 2], r.box[k * 4 + 3]);

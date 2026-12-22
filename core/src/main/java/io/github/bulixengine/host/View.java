@@ -88,13 +88,24 @@ public interface View extends AutoCloseable {
     void resize(int width, int height, float devicePixelRatio);
 
     /**
-     * 時刻 {@code nowMs}（ミリ秒、単調増加）まで進めて、必要なら面へ描く。タイマー・アニメーション・再レイアウトもここで進む。
+     * ビューの時計の今の時刻（{@code performance.now()} と同じ、単調なミリ秒。端数つき。どのスレッドからでもよい）。イベントの {@code timeStamp} と
+     * タイマーがこの時計で動くので、自分の時計を持たないホストは {@code view.frame(view.now(), false)} と渡せば
+     * {@code requestAnimationFrame} の時刻とも起点がそろう。{@link Builder#manualTime} のビューでは最後に渡した時刻。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    double now();
+
+    /**
+     * 時刻 {@code nowMs}（ミリ秒、端数つき・単調増加。144 Hz なら 1 フレーム 6.944…）まで進めて、必要なら面へ描く。タイマー・アニメーション・
+     * 再レイアウトもここで進む。起点はホストが決めてよい（差だけに意味がある。{@link #now} を渡すのが簡単）。壁時計
+     * （{@code System.currentTimeMillis()}）は時計合わせで戻りうるので渡さない。
      * {@link Builder#manualTime} のビューでは、この {@code nowMs} が面の時計そのものになる。
      *
      * @param force 変化が無くても描き直す
      * @return 描いたか
+     * @throws IllegalArgumentException {@code nowMs} が有限でない
      */
-    boolean frame(long nowMs, boolean force);
+    boolean frame(double nowMs, boolean force);
 
     /**
      * 論理の側の 1 フレーム: 時刻 {@code nowMs}（ミリ秒、単調増加）まで進め（タイマー・{@code requestAnimationFrame}・補間・再スタイル・
@@ -102,7 +113,7 @@ public interface View extends AutoCloseable {
      * 戻る前に確定し、ワーカー方式では論理の側へ頼んで待たずに戻る（まだ組んでいない頼みは時刻を進めて 1 回にまとめる）。
      * {@link Builder#manualTime} のビューでは、この時刻がビューの時計になる。描かない（描くのは {@link #render}）。
      */
-    void stepLogic(long nowMs);
+    void stepLogic(double nowMs);
 
     /**
      * 描かずに、開いている動画の音だけを今の時刻まで進める（描画の側。{@link #render} と同じスレッドから）。面が見えない間も音を続けたいホストが、
@@ -121,12 +132,12 @@ public interface View extends AutoCloseable {
      * @return 描いたか
      * @throws IllegalArgumentException 他のビューのフレーム
      */
-    default boolean render(FrameSnapshot frame, long drawTimeMs) {
+    default boolean render(FrameSnapshot frame, double drawTimeMs) {
         return render(frame, drawTimeMs, java.util.Set.of());
     }
 
     /**
-     * {@link #render(FrameSnapshot, long)} と同じく描き、要素 {@code hidden} が自分で塗るもの（背景・枠線・影・文字・置換要素の中身）は
+     * {@link #render(FrameSnapshot, double)} と同じく描き、要素 {@code hidden} が自分で塗るもの（背景・枠線・影・文字・置換要素の中身）は
      * 描かない。子の要素と兄弟は描き、レイアウトも当たり判定も変えない（ホストが同じ要素を別の場所に描くとき。例: ゲームの HUD の要素を世界の
      * 中の実体の上に描く）。フレームごとに違ってよく、前に描いたときと違えば全面を描き直す（同じなら変わった範囲だけ）。前の文書の世代の
      * ハンドルは無視する。
@@ -135,7 +146,7 @@ public interface View extends AutoCloseable {
      * @throws IllegalArgumentException 他のビューのフレームか、他のビューの要素のハンドル
      */
     @ApiStatus.AvailableSince("2.0")
-    boolean render(FrameSnapshot frame, long drawTimeMs, java.util.Collection<? extends ElementHandle> hidden);
+    boolean render(FrameSnapshot frame, double drawTimeMs, java.util.Collection<? extends ElementHandle> hidden);
 
     /** 確定したフレームと描いたフレームの写しの読み口（どのスレッドからでもよい。M6f-4）。 */
     ViewFrames frames();
@@ -192,7 +203,7 @@ public interface View extends AutoCloseable {
 
     /**
      * 次にフレームが要るまでのミリ秒（読むだけで論理の側に仕事を入れない。どのスレッドからでもよい）: 0 は今（入力の反映待ち・補間・
-     * まだ描いていない確定したフレーム・{@link #requestFrame}）、期限のあるタイマーだけが待っていればその時刻まで、何も無ければ
+     * まだ描いていない確定したフレーム・{@link #requestFrame}）、期限のあるタイマーだけが待っていればその時刻まで（端数は切り上げる）、何も無ければ
      * {@link Long#MAX_VALUE}（入力が来るまで眠ってよい）。
      */
     long untilNextFrameMs();

@@ -123,7 +123,7 @@ public final class StandaloneViewer {
                 long t0 = Clock.SYSTEM.millis();
                 view.frame(t0, cpu, true);
                 // http の @font-face は取れてから描き直す（最大 5 秒待つ）
-                long wait = Clock.SYSTEM.millis() + 5000;
+                double wait = Clock.SYSTEM.millis() + 5000;
                 while (fonts.pending() > 0 && Clock.SYSTEM.millis() < wait) Thread.sleep(20);
                 if (fonts.consumeLoaded()) {
                     FontFaceRules.reloadOutlineFonts();

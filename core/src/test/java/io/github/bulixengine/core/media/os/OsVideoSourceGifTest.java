@@ -45,4 +45,24 @@ class OsVideoSourceGifTest {
             assertFalse(feed.isEnded());
         }
     }
+
+    /** 単調な時計は負の値も返す。止めている間は進まず、続きから再開する（M6f-9。以前は「止めた時刻が 0 以上」で止めたかを見分けた）。 */
+    @Test
+    void pausingWorksWhenTheMonotonicClockIsNegative() throws Exception {
+        byte[] gif = GifAnimationTest.gif(4, 3, 10);
+        Clock.Manual clock = new Clock.Manual(-5_000_000_000_000L);
+        try (VideoFeed feed = new OsVideoSource(NO_OS, OsVideoSourceContract.server(gif), clock).open("https://example.test/earth.gif")) {
+            int[] argb = new int[12];
+            assertTrue(feed.readFrame(argb));
+            clock.advanceMillis(50);
+            feed.setPaused(true);
+            clock.advanceMillis(100);
+            assertFalse(feed.readFrame(argb), "止めている間は進まない");
+            assertEquals(50_000, feed.positionMicros());
+            feed.setPaused(false);
+            clock.advanceMillis(60);
+            assertTrue(feed.readFrame(argb));
+            assertEquals(0xFF00FF00, argb[0], "110 ms の所の緑");
+        }
+    }
 }

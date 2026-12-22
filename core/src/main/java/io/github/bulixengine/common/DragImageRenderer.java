@@ -109,7 +109,7 @@ final class DragImageRenderer {
         DisplayScene sub = new DisplayScene(layer, false);
         PropertyTrees props = PropertyTrees.of(null, cssW, cssH);
         SceneSource src = new SceneSource(sub, props, java.util.Map.of(), dpr);
-        RenderFrame rf = new RenderFrame(null, PaintOffsets.EMPTY, src, null, view.clock().millis());
+        RenderFrame rf = new RenderFrame(null, PaintOffsets.EMPTY, src, null, view.clock().now());
         try (SoftwareRenderBackend sw = new SoftwareRenderBackend(cssW, cssH, dpr)) {
             sw.fonts(view.host().fontResolver())
                     .images(view.images())
@@ -150,7 +150,7 @@ final class DragImageRenderer {
         ops.rect("__drag_badge_border", 0, 0, cssW, cssH, 0xFF336699);
         ops.rect("__drag_badge_bg", 1, 1, cssW - 2, cssH - 2, 0xEEF0F6FF);
         ops.text("__drag_badge_txt", 6, 4, cssW - 12, cssH - 6, single, 0xFF112233, LABEL_FONT_PX, 14f);
-        RenderFrame rf = new RenderFrame(ops.build(), PaintOffsets.EMPTY, null, null, view.clock().millis());
+        RenderFrame rf = new RenderFrame(ops.build(), PaintOffsets.EMPTY, null, null, view.clock().now());
         try (SoftwareRenderBackend sw = new SoftwareRenderBackend(cssW, cssH, dpr)) {
             sw.fonts(view.host().fontResolver())
                     .clearColor(0x00000000)

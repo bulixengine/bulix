@@ -40,9 +40,9 @@ public final class TransformTree {
      */
     private Layerization layers;
     private final PaintOffsets offsets;
-    private final long timeMs;
+    private final double timeMs;
 
-    private TransformTree(DisplayScene scene, MotionFrame motion, MovingLayers unculled, TransformTree origin, PaintOffsets offsets, long timeMs) {
+    private TransformTree(DisplayScene scene, MotionFrame motion, MovingLayers unculled, TransformTree origin, PaintOffsets offsets, double timeMs) {
         this.scene = scene;
         this.motion = motion;
         this.unculled = unculled;
@@ -58,7 +58,7 @@ public final class TransformTree {
      * 曲線も平行移動も無ければ {@link #STATIC} だが、シーンに {@code will-change} で層にする印があれば（M3g-11）層割りを作るためにシーンを持つ木
      * （曲線の無いフレームの層割りの置き場。シーンが替わるまで同じ木）。
      */
-    public static TransformTree of(DisplayScene scene, MotionFrame motion, PaintOffsets offsets, long timeMs) {
+    public static TransformTree of(DisplayScene scene, MotionFrame motion, PaintOffsets offsets, double timeMs) {
         MotionFrame m = motion != null ? motion : MotionFrame.NONE;
         PaintOffsets o = offsets != null ? offsets : PaintOffsets.EMPTY;
         return m.isEmpty() && o.isEmpty() && !hinted(scene) ? STATIC
@@ -74,7 +74,7 @@ public final class TransformTree {
      * 同じ利用者の平行移動で、時刻だけを {@code timeMs} に替えた木（描く時刻の木。M9-4 ⑥）。動いている値が無ければ時刻は姿勢に効かないので
      * この木のまま。
      */
-    public TransformTree at(long timeMs) {
+    public TransformTree at(double timeMs) {
         return motion.isEmpty() || timeMs == this.timeMs ? this : at(timeMs, offsets);
     }
 
@@ -82,7 +82,7 @@ public final class TransformTree {
      * 同じシーン・同じ動いている値で、時刻 {@code timeMs} と利用者の平行移動の写し {@code offsets}（null は無し）だけを替えた木。カリングから外す
      * 層の列は時刻に依らないので、この木の値を共有する（変わらない値は {@code ==} で共有する。計画書 §2.3 の L4a）。
      */
-    public TransformTree at(long timeMs, PaintOffsets offsets) {
+    public TransformTree at(double timeMs, PaintOffsets offsets) {
         PaintOffsets o = offsets != null ? offsets : PaintOffsets.EMPTY;
         if (motion.isEmpty() && o.isEmpty() && !hinted(origin.scene)) return STATIC;
         return timeMs == this.timeMs && o == this.offsets ? this : new TransformTree(null, motion, unculled, origin, o, timeMs);
@@ -122,8 +122,8 @@ public final class TransformTree {
         return l;
     }
 
-    /** 当たり判定・CSSOM が曲線を引く時刻（木を作ったフレームの時刻。描いたフレームの木は描いた時刻。{@link #at(long)}）。 */
-    public long timeMs() {
+    /** 当たり判定・CSSOM が曲線を引く時刻（木を作ったフレームの時刻。描いたフレームの木は描いた時刻。{@link #at(double)}）。 */
+    public double timeMs() {
         return timeMs;
     }
 

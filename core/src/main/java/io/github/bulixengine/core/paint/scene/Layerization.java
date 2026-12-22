@@ -51,7 +51,7 @@ public final class Layerization {
     public static final float MAX_SIDE = 4096f;
 
     /** 保つ層の無い層割り。 */
-    public static final Layerization NONE = new Layerization(null, null, MovingLayers.NONE, Long.MIN_VALUE, new int[0], new SceneLayer[0], new float[0],
+    public static final Layerization NONE = new Layerization(null, null, MovingLayers.NONE, Double.NEGATIVE_INFINITY, new int[0], new SceneLayer[0], new float[0],
             new int[0], new MotionCurve[0], LayerWorth.NONE, new boolean[0], new boolean[0], LayerPaths.NONE);
 
     /** 形（画素の置き場の鍵）: 保つ層の節の鍵（鍵の昇順）と倍率。値で比べる（シーンの実体を含まない）。 */
@@ -77,7 +77,7 @@ public final class Layerization {
     /** 曲線の節の層と根からの道（変形の木が 1 度だけ求めた値。{@link MovingLayers}。M9-2G）。 */
     private final MovingLayers moving;
     /** 作った時刻（{@link #at} が、どの曲線が動いていたかを引き直す）。 */
-    private final long timeMs;
+    private final double timeMs;
     private final int[] keys;
     private final SceneLayer[] layers;
     private final float[] scales;
@@ -105,7 +105,7 @@ public final class Layerization {
     private final float[][] bounds;
     private final IdentityHashMap<SceneLayer, Integer> index = new IdentityHashMap<>();
 
-    private Layerization(DisplayScene scene, MotionFrame motion, MovingLayers moving, long timeMs, int[] keys, SceneLayer[] layers, float[] scales,
+    private Layerization(DisplayScene scene, MotionFrame motion, MovingLayers moving, double timeMs, int[] keys, SceneLayer[] layers, float[] scales,
                          int[] priority, MotionCurve[] candidates, LayerWorth costs, boolean[] nested, boolean[] scroll, LayerPaths paths) {
         this.paths = paths;
         this.scene = scene;
@@ -136,7 +136,7 @@ public final class Layerization {
      * シーン {@code scene} と動いている値 {@code motion} の、時刻 {@code timeMs} の層割り。保つ層が無ければ {@link #NONE}。曲線の節の層と
      * 道は同じシーンと曲線から作った {@code moving}（{@link TransformTree#unculled}）を読み、節を引き直さない（M9-2G）。
      */
-    public static Layerization of(DisplayScene scene, MotionFrame motion, MovingLayers moving, long timeMs) {
+    public static Layerization of(DisplayScene scene, MotionFrame motion, MovingLayers moving, double timeMs) {
         if (scene == null || scene.root == null) return NONE;
         MotionFrame m = motion != null ? motion : MotionFrame.NONE;
         if (m.isEmpty() && !scene.root.children.hintsLayer) return NONE;
@@ -149,7 +149,7 @@ public final class Layerization {
     /**
      * 時刻 {@code now} の層割り。動いている曲線の組が作った時刻と同じなら、この実体（毎フレームの費用は合成の理由を持ちうる曲線の数に比例する）。
      */
-    public Layerization at(long now) {
+    public Layerization at(double now) {
         if (scene == null || now == timeMs) return this;
         boolean same = true;
         for (MotionCurve c : candidates) { // 印だけの候補（曲線が無い）はいつも動いている扱いで、組は変わらない
@@ -222,7 +222,7 @@ public final class Layerization {
      * 中身の候補（{@code scroll}。{@code layer} はコンテナ。M9-2F）。
      */
     private record Candidate(int key, SceneLayer layer, MotionCurve curve, AnimationSpec spec, boolean scroll, int match) {
-        boolean activeAt(long now) {
+        boolean activeAt(double now) {
             return curve == null || curve.activeAt(now);
         }
     }
@@ -233,7 +233,7 @@ public final class Layerization {
      * {@code base} と同じコンテナの列なら形は値で等しい）。費用は候補の数とシーンの深さに比例し、描画器は入力が変わったときだけ求める。
      * 曲線の節の層と道は {@code moving}（同じシーンと曲線の {@link TransformTree#unculled}）を読む。
      */
-    public static Layerization withScrollers(Layerization base, DisplayScene scene, MotionFrame motion, MovingLayers moving, long now,
+    public static Layerization withScrollers(Layerization base, DisplayScene scene, MotionFrame motion, MovingLayers moving, double now,
                                              List<SceneLayer> containers) {
         if (containers.isEmpty() || scene == null || scene.root == null) return base;
         MotionFrame m = motion != null ? motion : MotionFrame.NONE;
@@ -244,7 +244,7 @@ public final class Layerization {
     }
 
     /** 動いている候補から、浅い層・鍵の小さい層の順に保つ層を決める。 */
-    private static Layerization build(DisplayScene scene, MotionFrame motion, MovingLayers moving, long now, List<Candidate> all) {
+    private static Layerization build(DisplayScene scene, MotionFrame motion, MovingLayers moving, double now, List<Candidate> all) {
         int curves = 0;
         for (Candidate c : all) if (c.curve != null) curves++;
         MotionCurve[] cand = new MotionCurve[curves];

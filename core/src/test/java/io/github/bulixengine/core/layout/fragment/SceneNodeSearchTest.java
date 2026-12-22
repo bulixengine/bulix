@@ -210,16 +210,16 @@ class SceneNodeSearchTest {
     }
 
     /** M3b-4.27b の前の {@code SceneAnimations.until}（補間を宣言した部分木の命令を全部読む）。 */
-    private static long untilByWalking(DisplayScene scene, long nowMs) {
+    private static double untilByWalking(DisplayScene scene, double nowMs) {
         return untilByWalking(scene.root, nowMs, nowMs, new DrawOps.Cursor());
     }
 
-    private static long untilByWalking(SceneLayer layer, long nowMs, long until, DrawOps.Cursor c) {
+    private static double untilByWalking(SceneLayer layer, double nowMs, double until, DrawOps.Cursor c) {
         if (!layer.ops().isEmpty()) {
             for (c.reset(layer.ops()); c.nextEntry(); ) { // 箱の変形・不透明度の補間は錨の記録が持つ（M3b-4.30a）
                 AnimationSpec spec = c.animDef();
                 if (spec != null && spec.durationMs() > 0 && !spec.frames().isEmpty()) {
-                    if (spec.infinite()) return Long.MAX_VALUE;
+                    if (spec.infinite()) return Double.POSITIVE_INFINITY;
                     until = Math.max(until, nowMs + spec.delayMs() + (long) Math.ceil(spec.durationMs() * spec.iterationCount()) + 50);
                 }
                 if (c.transitionDuration() > 0) until = Math.max(until, nowMs + c.transitionDuration() + 50);
@@ -229,7 +229,7 @@ class SceneNodeSearchTest {
             for (SceneLayer child : chunk.layers) {
                 if (!child.declaresMotion()) continue;
                 until = untilByWalking(child, nowMs, until, c);
-                if (until == Long.MAX_VALUE) return until;
+                if (until == Double.POSITIVE_INFINITY) return until;
             }
         }
         return until;
@@ -251,7 +251,7 @@ class SceneNodeSearchTest {
             for (SceneLayer l : full.layersOf(id)) scroller |= l.isScrollContainer() && full.parent.get(l) != null;
         }
         assertTrue(scroller, "根でないスクロールコンテナがある");
-        assertEquals(Long.MAX_VALUE, SceneAnimations.until(scene, 1000L), "無限の補間");
+        assertEquals(Double.POSITIVE_INFINITY, SceneAnimations.until(scene, 1000L), "無限の補間");
         SpikeView g = new SpikeView(cardGrid(150), 480, 360);
         SceneEmitter ge = new SceneEmitter(g.layout.session());
         ge.opsSource(new LayerOps(g.vw, g.vh, g.doc.sheet.keyframes));

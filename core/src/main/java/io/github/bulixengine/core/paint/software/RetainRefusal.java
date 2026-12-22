@@ -54,7 +54,7 @@ final class RetainRefusal {
     }
 
     /** 範囲に依らない入力が変わったか（資源は増えたときだけ。減ればなおさら足りない）。 */
-    private boolean inputsChanged(long now) {
+    private boolean inputsChanged(double now) {
         return reason == LayerStore.RESOURCE ? now > inputs : now != inputs;
     }
 

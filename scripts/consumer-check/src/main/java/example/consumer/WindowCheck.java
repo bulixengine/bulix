@@ -40,7 +40,7 @@ public final class WindowCheck {
         BulixEngine.html("<body style='margin:0'></body>").size(320, 200)
                 .lifecycleListener(new ViewLifecycleListener() {
                     @Override
-                    public void onFrame(long nowMs, boolean drew) {
+                    public void onFrame(double nowMs, boolean drew) {
                         if (!drew) return;
                         if (firstFrame.compareAndSet(false, true)) say("WINDOW-FIRST-FRAME");
                         if (clicks.get() > 0 && updated.compareAndSet(false, true)) say("WINDOW-UPDATED-FRAME");

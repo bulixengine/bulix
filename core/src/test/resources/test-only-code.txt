@@ -71,6 +71,7 @@ core/dom/node/NodeBuild.java#bindDocument | SETUP | テストが状態を作る�
 core/dom/node/NodeBuild.java#deleteAttribute | SETUP | テストが状態を作る・後始末する口
 core/dom/node/NodeBuild.java#unlink | SETUP | テストが状態を作る・後始末する口
 core/dom/parser/HtmlParser.java#xhtmlToHtml | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/kernel/Clock.java#advanceMillis | SETUP | 試験が手動の時計を整数のミリ秒で進める口（本番のビューは端数つきの advanceNanos で進める。M6f-9）
 core/kernel/compiler/BindingPatchTable.java#fieldName | PROBE | テストが観測する診断・数・中身
 core/kernel/compiler/BindingPatchTable.java#hasKey | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/DualKawase.java#effectiveSigma | PROBE | テストが観測する診断・数・中身

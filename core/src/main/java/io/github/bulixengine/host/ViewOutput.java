@@ -21,15 +21,15 @@ public interface ViewOutput extends AutoCloseable {
 
     /**
      * 確定したフレームの写し {@code frame}（このビューのもの）を、時刻 {@code drawTimeMs} の補間の値で、要素 {@code hidden} の塗りを除いて
-     * 描く（意味は {@link View#render(FrameSnapshot, long, Collection)} と同じで、描き直しの要否はこの出力が前に描いたものと比べる）。
+     * 描く（意味は {@link View#render(FrameSnapshot, double, Collection)} と同じで、描き直しの要否はこの出力が前に描いたものと比べる）。
      *
      * @return 描いたか（閉じていれば false）
      * @throws IllegalArgumentException 他のビューのフレームか、他のビューの要素のハンドル
      */
-    boolean render(FrameSnapshot frame, long drawTimeMs, Collection<? extends ElementHandle> hidden);
+    boolean render(FrameSnapshot frame, double drawTimeMs, Collection<? extends ElementHandle> hidden);
 
-    /** {@link #render(FrameSnapshot, long, Collection)} で何も除かない。 */
-    default boolean render(FrameSnapshot frame, long drawTimeMs) {
+    /** {@link #render(FrameSnapshot, double, Collection)} で何も除かない。 */
+    default boolean render(FrameSnapshot frame, double drawTimeMs) {
         return render(frame, drawTimeMs, java.util.Set.of());
     }
 
