@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
 # M6i ② の分離器のテストの見本と、ffmpeg が書いた包みの一覧（独立の神託）を作る（計画書 §3.8 M6i ②。dev だけ）。
 # 出力は core/src/test/resources/media/。ffmpeg 9 系（libx264・libvpx・libopus・libvorbis・libmp3lame を含むもの）で作った。
-# 使い方: FFMPEG=/path/to/ffmpeg scripts/spike/make-demux-fixtures.sh
+# 使い方: FFMPEG=/path/to/ffmpeg scripts/make-demux-fixtures.sh
 set -eu
 FF="${FFMPEG:-ffmpeg}"
-D="$(cd "$(dirname "$0")/../.." && pwd)/core/src/test/resources/media"
+D="$(cd "$(dirname "$0")/.." && pwd)/core/src/test/resources/media"
 mkdir -p "$D" && cd "$D"
 V='testsrc2=size=160x90:rate=15,format=yuv420p'
 A='sine=f=440:r=48000,aformat=channel_layouts=stereo'

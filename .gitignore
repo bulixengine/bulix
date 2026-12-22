@@ -14,11 +14,8 @@
 /scripts/wpt-js/.gradle/
 /scripts/wpt-js/build/
 /core/src/bench-crossengine/px27/
-# 旧来の公開先（今は build/repo/）
-/repo/
 
 # ---- 生成物・実行時の出力 ----
-# 開発用の Minecraft 実行ディレクトリ（ワールド・設定・ログ・DL キャッシュ）
 # LWJGL が実行時に展開するネイティブライブラリ
 .lwjgl/
 # GPU 出力の基準画像（フォント依存なのでマシンごとに生成）

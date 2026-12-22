@@ -14,7 +14,7 @@ import java.util.TreeMap;
 /**
  * ffmpeg が書いた包みの一覧（{@code ffmpeg -i X -map 0 -c copy -f framemd5}）を読む。分離器の正しさは、独立に作られた ffmpeg の分離器が
  * 同じファイルから出す包み（トラックごとの復号の時刻・表示の時刻・大きさ・中身の MD5）と比べて確かめる（計画書 §5 運用ルール 6）。
- * 見本と一覧は {@code core/src/test/resources/media/}（{@code scripts/spike/make-demux-fixtures.sh} が作る。dev だけ）。
+ * 見本と一覧は {@code core/src/test/resources/media/}（{@code scripts/make-demux-fixtures.sh} が作る。dev だけ）。
  */
 record FrameMd5(Map<Integer, Long> timebaseDen, Map<Integer, String> extradataMd5, Map<Integer, List<Packet>> packets) {
 
