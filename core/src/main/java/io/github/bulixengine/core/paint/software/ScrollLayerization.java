@@ -20,7 +20,7 @@ final class ScrollLayerization {
     private SceneLayer root;
 
     /** シーン {@code scene} と動的な値 {@code p} の時刻 {@code now} の層割り（コンテナが無ければ変形の木の層割りのまま）。 */
-    Layerization at(DisplayScene scene, PropertyTrees p, long now) {
+    Layerization at(DisplayScene scene, PropertyTrees p, double now) {
         Layerization b = p.transform.layers().at(now);
         List<SceneLayer> s = ScrollLayering.scrolled(scene, p.scroll.offsets());
         if (s.isEmpty()) return b;

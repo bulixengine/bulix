@@ -123,7 +123,7 @@ public final class EngineView implements AutoCloseable {
     /** 直近の変形の木（{@link #cachedDynRoot} のシーンと {@link #cachedMotion} の曲線で作った。M3d-7）。 */
     private TransformTree cachedTransform;
     private PaintOffsets cachedOffsets;
-    private long cachedDynTime;
+    private double cachedDynTime;
     private Object cachedDynRoot;
     private ScrollOffsets cachedDynScroll;
     private int cachedDynW = -1, cachedDynH = -1;
@@ -154,9 +154,9 @@ public final class EngineView implements AutoCloseable {
         this.host = Objects.requireNonNull(host, "host must not be null");
         interactionState.canvasFonts(host::fontResolver); // <canvas> の文字もビューの書体で（M6f-7G-2）
         this.requests = new FrameRequests(host, interactionState.changeLedger());
-        this.timers = new UiTimers(sessionId, () -> clock.millis()); // タイマーもビューの時計で読む（差し替えに追従する）
+        this.timers = new UiTimers(sessionId, () -> clock.now()); // タイマーもビューの時計で読む（差し替えに追従する）
         interactionState.bindStyleLookup(v3::styleOf); // CSSOM の算出スタイルは箱の木から
-        interactionState.bindClock(() -> clock.millis()); // イベントの時刻もビューの時計で読む（差し替えに追従する）
+        interactionState.bindClock(() -> clock.now()); // イベントの時刻もビューの時計で読む（差し替えに追従する）
         v3.images(io.github.bulixengine.core.box.ViewImages.of(this::imageSize, this::svgImage, this::imagePixels));
         v3.profiler(profiler);
     }
@@ -193,17 +193,17 @@ public final class EngineView implements AutoCloseable {
      * タイマーは残りの待ち時間を保ち、別の時計の時刻は比べられないので直前のレイアウトの記録は捨てる。null は実時計。
      */
     public void clock(Clock c) {
-        long before = clock.millis();
+        double before = clock.now();
         clock = c != null ? c : Clock.SYSTEM;
-        timers.shiftClock(clock.millis() - before);
+        timers.shiftClock(clock.now() - before);
         lastLayoutCostNanos = lastLayoutFinishedNanos = 0L;
     }
 
     /** アニメーションを進める時刻（ms。ホストが握っていればその時刻、無ければビューの時計）。 */
-    public long nowMs() { return host.nowMs(clock); }
+    public double nowMs() { return host.nowMs(clock); }
 
     /** 時刻 {@code nowMs} でまだ動いている補間（遷移・キーフレーム）があるか（ホストが次のフレームを描くかを決める）。 */
-    public boolean hasActiveAnimation(long nowMs) { return interactionState.motionTable().channelsActiveAt(nowMs); }
+    public boolean hasActiveAnimation(double nowMs) { return interactionState.motionTable().channelsActiveAt(nowMs); }
 
     // ------------------------------------------------------------------
     // シーンと描画の値
@@ -230,7 +230,7 @@ public final class EngineView implements AutoCloseable {
             cachedScrollTrees = PropertyTrees.of(scroll, rootW, rootH);
             cachedDynState = null;
         }
-        long now = nowMs();
+        double now = nowMs();
         MotionFrame motion = viewMotion.frame(interactionState.motionTable(), s.root, now);
         PaintOffsets offsets = userPaintOffsets;
         if (cachedDynState == null || motion != cachedMotion || offsets != cachedOffsets || (!motion.isEmpty() && now != cachedDynTime)) {
@@ -253,11 +253,11 @@ public final class EngineView implements AutoCloseable {
      * 組むたびに新しい値で、前のフレームと照らさない（M3f-6 で、前の組と 7 欄を比べて使い回す {@code paintSource} を消した）。論理の側の口で、
      * 論理の側はこの前に済ませておく（{@link #flushInvalidation}。MOD はセッションの {@code prepareFrame}）。</p>
      */
-    public RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, long nowMs) {
+    public RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, double nowMs) {
         return renderFrame(overlays, exclude, nowMs, 0L);
     }
 
-    private RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, long nowMs, long number) {
+    private RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, double nowMs, long number) {
         DisplayScene s = v3.scene();
         SceneSource source = s == null ? null
                 : new SceneSource(s, propertyTrees(), v3.keyframes(), v3.devicePixelRatio(), scene3d.snapshots(s)); // 3D は変わったワールドだけ写し直す
@@ -268,7 +268,7 @@ public final class EngineView implements AutoCloseable {
      * フレームを組んで確定し、このビューの欄 1 つで公開する（M3f-6。§3.5c ①。描画の側は {@link #committedFrame} を読むだけ）。論理の側の口。
      * 確定したフレームは確定の順の番号（1 から）と組んだ文書の世代を持つ（M6f-4。公開の {@code FrameSnapshot}）。
      */
-    public RenderFrame commitFrame(DrawOps overlays, ExcludedNodes exclude, long nowMs) {
+    public RenderFrame commitFrame(DrawOps overlays, ExcludedNodes exclude, double nowMs) {
         RenderFrame f = renderFrame(overlays, exclude, nowMs, ++committedFrames);
         committed = f;
         return f;

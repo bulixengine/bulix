@@ -25,14 +25,14 @@ public final class FrameRender {
      * {@code motion} はこのフレームの組み立てが始めた補間の表（M9-4 ⑦。時刻 {@code motionOrigin} に始めた。無ければ null）。
      */
     public record Frame(DisplayScene scene, PropertyTrees properties, io.github.bulixengine.core.paint.SceneSource source, MotionTable motion,
-                        long motionOrigin) {
+                        double motionOrigin) {
         public Frame(DisplayScene scene, PropertyTrees properties, io.github.bulixengine.core.paint.SceneSource source) {
-            this(scene, properties, source, null, 0L);
+            this(scene, properties, source, null, 0);
         }
 
         /** {@link #renderFrameAt} の時刻 0 の形。 */
         public io.github.bulixengine.core.paint.RenderFrame renderFrame() {
-            return renderFrameAt(0L);
+            return renderFrameAt(0);
         }
 
         /**
@@ -40,7 +40,7 @@ public final class FrameRender {
          * フレームの組み立てが始めた補間（描画の側のチャネルの曲線）は時刻 {@code nowMs} に始めたものにずらす（M3d-6・M9-4 ⑦）。同じ値を後の
          * 時刻で描くホストは {@link io.github.bulixengine.core.paint.RenderFrame#at} で時刻を進める。
          */
-        public io.github.bulixengine.core.paint.RenderFrame renderFrameAt(long nowMs) {
+        public io.github.bulixengine.core.paint.RenderFrame renderFrameAt(double nowMs) {
             if (source == null) return new io.github.bulixengine.core.paint.RenderFrame(null, null, null, null, nowMs);
             MotionFrame moving = motion != null ? ViewMotion.frameAt(motion, motionOrigin).rebased(motionOrigin, nowMs) : MotionFrame.NONE;
             io.github.bulixengine.core.paint.SceneSource s = source;
@@ -53,7 +53,7 @@ public final class FrameRender {
     }
 
     /** {@code frame} の結果（1 回だけの描画とテストの道具）。 */
-    private static Frame result(V3Frame frame, ScrollState scroll, MotionTable motion, long motionOrigin) {
+    private static Frame result(V3Frame frame, ScrollState scroll, MotionTable motion, double motionOrigin) {
         DisplayScene scene = frame.scene();
         if (scene == null) return new Frame(null, null, null);
         PropertyTrees dyn = frame.propertyTrees(scroll);
@@ -94,8 +94,8 @@ public final class FrameRender {
         ScrollState effectiveScroll = scroll != null ? scroll : new ScrollState();
         // この 1 回の補間は、状態が決めた時刻（決めていなければ 0。実時計を読まない）に始め、描く時刻へずらす（renderFrameAt）。走っている補間の
         // 重ねの文脈は始めた時刻で答える（M3g-7。始まった時刻の集合なので、どの時刻で描いても同じ集合）
-        long set = st.animationTimeSetting();
-        long origin = set != Long.MIN_VALUE ? set : 0L;
+        double set = st.animationTimeSetting();
+        double origin = set != Double.NEGATIVE_INFINITY ? set : 0;
         st.setAnimationTime(origin);
         try {
             frame.frame(doc, null, w, h, dpr, env, st, effectiveScroll, fonts, () -> ViewMotion.stackingAt(st.animator().table(), origin));

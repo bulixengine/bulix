@@ -60,7 +60,7 @@ final class ViewOutputs {
         @Override public float devicePixelRatio() { return dpr; }
 
         @Override
-        public boolean render(FrameSnapshot frame, long drawTimeMs, Collection<? extends ElementHandle> hidden) {
+        public boolean render(FrameSnapshot frame, double drawTimeMs, Collection<? extends ElementHandle> hidden) {
             if (closed) {
                 java.util.Objects.requireNonNull(frame, "frame");
                 return false;

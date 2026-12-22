@@ -77,14 +77,16 @@ final class ViewFrameSnapshot implements FrameSnapshot {
         return frame;
     }
 
-    /** このビュー {@code owner} のフレームか。 */
-    boolean ownedBy(Object owner) {
-        return view == owner;
+    /** 受け取ったフレーム {@code frame} がビュー {@code owner} のものであることを確かめて返す（他のビューのものは {@link IllegalArgumentException}）。 */
+    static ViewFrameSnapshot owned(Object owner, io.github.bulixengine.host.FrameSnapshot frame) {
+        java.util.Objects.requireNonNull(frame, "frame");
+        if (!(frame instanceof ViewFrameSnapshot s) || s.view != owner) throw new IllegalArgumentException("他のビューのフレーム");
+        return s;
     }
 
     @Override public long frameNumber() { return frame.number(); }
     @Override public long documentGeneration() { return frame.document(); }
-    @Override public long timeMs() { return frame.nowMs(); }
+    @Override public double timeMs() { return frame.nowMs(); }
 
     @Override
     public List<DOMRect> damage() {

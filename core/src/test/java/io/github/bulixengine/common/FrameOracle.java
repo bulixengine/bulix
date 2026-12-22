@@ -121,11 +121,11 @@ public final class FrameOracle {
         for (HtmlNode c : n.children()) adopt(c, doc);
     }
 
-    private static long nowOf(StandaloneHost v) {
+    private static double nowOf(StandaloneHost v) {
         try {
             var f = StandaloneHost.class.getDeclaredField("lastNow");
             f.setAccessible(true);
-            return f.getLong(v);
+            return f.getDouble(v);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

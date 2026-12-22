@@ -51,13 +51,13 @@ public record AnimationTiming(String name, int durationMs, int delayMs, float it
      * 経過時間（開始から）に対する {@code @keyframes} の進行度（0〜100）。
      * 遅延中で backwards が無い、または終了後で forwards が無いときは、適用外として {@link Float#NaN}。
      */
-    public float progressPct(long elapsedMs) {
+    public float progressPct(double elapsedMs) {
         return progressPct(durationMs, delayMs, iterationCount, direction, fillMode, elapsedMs);
     }
 
     public static float progressPct(int durationMs, int delayMs, float iterationCount, AnimationSpec.Direction direction,
-                                    AnimationSpec.FillMode fillMode, long elapsedMs) {
-        long activeElapsed = elapsedMs - delayMs;
+                                    AnimationSpec.FillMode fillMode, double elapsedMs) {
+        double activeElapsed = elapsedMs - delayMs;
         int dur = Math.max(1, durationMs);
 
         if (activeElapsed < 0) {
@@ -88,14 +88,14 @@ public record AnimationTiming(String name, int durationMs, int delayMs, float it
             return Float.NaN;
         }
 
-        long iterIndex = activeElapsed / dur;
+        long iterIndex = (long) (activeElapsed / dur);
         float iterProgress = (float) (activeElapsed % dur) / dur;
         boolean reverse = isIterationReversed(direction, iterIndex);
         return (reverse ? (1.0f - iterProgress) : iterProgress) * 100f;
     }
 
     /** アニメーションが（遅延を含めて）まだ動くか。 */
-    public boolean activeAt(long elapsedMs) {
+    public boolean activeAt(double elapsedMs) {
         if (Float.isInfinite(iterationCount)) return true;
         return elapsedMs < delayMs + (double) durationMs * iterationCount;
     }

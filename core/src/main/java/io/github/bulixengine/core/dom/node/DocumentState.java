@@ -62,7 +62,7 @@ public interface DocumentState {
     }
 
     /** 文書の時刻（ms。イベントの {@code timeStamp}）。ビューに付いた文書はビューの時計（注入した時計ならその時刻）を返す。 */
-    default long nowMs() {
-        return io.github.bulixengine.core.kernel.Clock.SYSTEM.millis();
+    default double nowMs() {
+        return io.github.bulixengine.core.kernel.Clock.SYSTEM.now();
     }
 }

@@ -16,8 +16,8 @@ public final class SmoothScrolls {
     private final Runnable onMoved;
     /** 動かしている最中の箱 → 目標 {x, y}。 */
     private final Map<HtmlNode, float[]> targets = new HashMap<>();
-    /** 直前に進めた時刻（まだ進めていなければ {@link Long#MIN_VALUE}。時刻 0 も正しい時刻なので 0 を「まだ」の印にしない）。 */
-    private long lastMs = Long.MIN_VALUE;
+    /** 直前に進めた時刻（まだ進めていなければ {@link Double#NEGATIVE_INFINITY}。時刻 0 も正しい時刻なので 0 を「まだ」の印にしない）。 */
+    private double lastMs = Double.NEGATIVE_INFINITY;
 
     /** @param onMoved スクロール量を動かしたときに呼ぶ（位置の決め直しと描き直しを求める） */
     SmoothScrolls(ScrollState scroll, Runnable onMoved) {
@@ -57,8 +57,8 @@ public final class SmoothScrolls {
      * 時刻 {@code nowMs} まで進める（指数的に減速。60 Hz なら 1 フレームで残りの 3 割ずつ、近ければ吸着）。最初の呼び出しは 16 ms 進めたことにする。
      * 時刻が進んでいなければ減速も進めない。
      */
-    public void advanceTo(long nowMs) {
-        long dt = lastMs == Long.MIN_VALUE ? 16 : nowMs - lastMs;
+    public void advanceTo(double nowMs) {
+        double dt = lastMs == Double.NEGATIVE_INFINITY ? 16 : nowMs - lastMs;
         lastMs = nowMs;
         if (targets.isEmpty() || dt <= 0) return;
         // 1 フレームで残りの 3 割（60Hz のとき）を、経過時間に直して掛ける: フレームの時間が揺れても速さが揺れない

@@ -41,7 +41,7 @@ public final class WalkAnchor {
     boolean resolving;
     /** 自分か祖先の錨の補間が今動いているか（{@link MotionDamage#cause}。0 = まだ求めていない・1 = 止まっている・2 = 動いている）と、その補間が止まる時刻。 */
     byte motion;
-    long causeUntil = Long.MIN_VALUE;
+    double causeUntil = Double.NEGATIVE_INFINITY;
     /** 保つ層（M3g）: 錨が保つ層の錨なら層割りの位置、違えば -1（まだ求めていなければ {@link #UNKNOWN}。{@link WalkPoses#retainedIndex}）。 */
     int retained = UNKNOWN;
     /** 錨の子孫が属する保つ層（根の段は -1。まだ求めていなければ {@link #UNKNOWN}。{@link WalkPoses#surfaceOf}）。 */
@@ -88,7 +88,7 @@ public final class WalkAnchor {
         many = true;
         resolving = false;
         motion = 0;
-        causeUntil = Long.MIN_VALUE;
+        causeUntil = Double.NEGATIVE_INFINITY;
         retained = UNKNOWN;
         surface = UNKNOWN;
         inner = null;
@@ -103,7 +103,7 @@ public final class WalkAnchor {
         resolved = null;
         curve = null;
         curveLooked = false;
-        causeUntil = Long.MIN_VALUE;
+        causeUntil = Double.NEGATIVE_INFINITY;
         inner = null;
         rootIn = null;
         own.release();

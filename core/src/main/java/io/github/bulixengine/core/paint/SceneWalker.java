@@ -72,7 +72,7 @@ public final class SceneWalker {
     // ---- 1 フレームの間だけ使う ----
     private Painter painter;
     private java.util.function.Predicate<PaintItem> exclude;
-    private long now;
+    private double now;
     /** 保つ層の画素を受けるので、項目の数に依らず層にするグループ（錨の通し番号ごと。{@link #announce}）。 */
     private boolean[] forced = new boolean[64];
     private final List<Group> layeredScratch = new ArrayList<>();
@@ -87,7 +87,7 @@ public final class SceneWalker {
     private int nestedOpen = -1;
 
     // ---- フレームをまたぐもの（覚えではなく、比べる相手・印と道具） ----
-    private long lastNow = -1L;
+    private double lastNow = Double.NaN;
     /** 前の走査の層割り（層の部分木がシーンの違いで変わったかを比べる相手。層を保たない走査では null）。 */
     private Layerization prevLayers;
     private long generation;
@@ -98,7 +98,7 @@ public final class SceneWalker {
      * 動かしていた補間が今は止まっていれば、描く前の走査がその節をたどって止まった後の範囲を足す（M9-2K。論理の側は終わった曲線を捨てる）。
      */
     private MotionFrame recordedMotion = MotionFrame.NONE;
-    private long recordedNow = MotionDamage.NO_CAUSE;
+    private double recordedNow = MotionDamage.NO_CAUSE;
     private SceneTraversal traversal;
     private Map<String, Keyframes> keyframes;
     private float dpr = Float.NaN;
@@ -123,8 +123,8 @@ public final class SceneWalker {
     public void run(PreparedFrame p, Matrix2D frame, Painter painter, SceneDamage.Rects damage) {
         RenderFrame f = p.frame();
         SceneSource source = f.scene();
-        long nowMs = f.nowMs();
-        long prevNow = lastNow;
+        double nowMs = f.nowMs();
+        double prevNow = lastNow;
         lastNow = nowMs;
         generation++;
         boolean scene = source != null && source.scene() != null;
@@ -366,8 +366,8 @@ public final class SceneWalker {
      */
     private void record(PaintItem el, MotionCurve own, Resolved r, WalkAnchor parent) {
         boolean external = el.type().isExternallyDriven();
-        long until = own != null ? own.until() : Long.MIN_VALUE;
-        long cause = motionDamage.cause(until, parent);
+        double until = own != null ? own.until() : Double.NEGATIVE_INFINITY;
+        double cause = motionDamage.cause(until, parent);
         boolean moved = cause != MotionDamage.NO_CAUSE;
         boolean animated = own != null; // 色を継いだ祖先の曲線を引く文字は、自分の遷移を持たなくても動く（M9-4 ②）
         if (!external && !animated && !moved) return;

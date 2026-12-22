@@ -68,7 +68,7 @@ public final class MotionFrame {
      * 時刻 {@code at} に始めた補間を時刻 {@code now} に始めたものに替えた値（{@link MotionCurve#rebased}。1 回だけのフレームが、組み立ての時刻に
      * 始めた補間を描く時刻に始める）。
      */
-    public MotionFrame rebased(long at, long now) {
+    public MotionFrame rebased(double at, double now) {
         if (at == now || keys.length == 0) return this;
         MotionCurve[] moved = new MotionCurve[curves.length];
         for (int i = 0; i < curves.length; i++) moved[i] = curves[i].rebased(at, now);
@@ -129,7 +129,7 @@ public final class MotionFrame {
     }
 
     /** 時刻 {@code now} に動いている曲線があるか。 */
-    public boolean activeAt(long now) {
+    public boolean activeAt(double now) {
         for (MotionCurve c : curves) if (c.activeAt(now)) return true;
         return false;
     }
@@ -138,7 +138,7 @@ public final class MotionFrame {
      * 時刻 {@code since} に動いていて、{@code now} には止まった曲線だけの値（無ければ {@link #NONE}。M9-2K）。走査器は前に描いたフレームの値から
      * これを作り、論理の側が終わった曲線を捨てた後のフレームでも、終わった後の姿勢の範囲を求める節を引く。
      */
-    public MotionFrame endedBetween(long since, long now) {
+    public MotionFrame endedBetween(double since, double now) {
         int n = 0;
         for (MotionCurve c : curves) if (c.activeAt(since) && !c.activeAt(now)) n++;
         if (n == 0) return NONE;

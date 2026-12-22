@@ -253,7 +253,7 @@ class ViewOwnershipTest {
             if (worker) b.workerThread();
             View v = b.build();
             v.addLifecycleListener(new ViewLifecycleListener() {
-                @Override public void onFrame(long nowMs, boolean drew) { if (v.isClosed()) after.incrementAndGet(); }
+                @Override public void onFrame(double nowMs, boolean drew) { if (v.isClosed()) after.incrementAndGet(); }
                 @Override public void onLoaded() { if (v.isClosed()) after.incrementAndGet(); }
                 @Override public void onResized(int w, int h) { if (v.isClosed()) after.incrementAndGet(); }
                 @Override public void onClosed() { closedNotices.incrementAndGet(); }

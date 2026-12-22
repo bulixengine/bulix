@@ -88,7 +88,8 @@ public interface Event {
     boolean isTrusted();
 
     /**
-     * Returns the time at which the event was created (in milliseconds since epoch or navigation start).
+     * Returns the time at which the event was created, in milliseconds on the view's monotonic clock ({@code View#now()}), with a
+     * fractional part. Only differences between time stamps are meaningful; this is not a wall-clock time.
      */
     double getTimeStamp();
 }

@@ -9,15 +9,15 @@ public final class SceneAnimations {
     private SceneAnimations() {}
 
     /**
-     * シーン {@code scene} の補間を、時刻 {@code nowMs} から描き続ける終わりの時刻（無限に続くものがあれば {@link Long#MAX_VALUE}、無ければ
+     * シーン {@code scene} の補間を、時刻 {@code nowMs} から描き続ける終わりの時刻（無限に続くものがあれば {@link Double#POSITIVE_INFINITY}、無ければ
      * {@code nowMs}）。opacity・transform・色は描画側が補間するので、再レイアウトの後はその長さの間描き続ける。
      */
-    public static long until(DisplayScene scene, long nowMs) {
+    public static double until(DisplayScene scene, double nowMs) {
         if (scene == null) return nowMs;
         SceneLayer root = scene.root;
         // 根の命令は宣言の印によらず読む（以前のたどりと同じ。子は宣言のある層だけが長さを持つ）
         int ms = Math.max(root.motionMs, root.declaresMotion() ? 0 : SceneLayer.ownMotionMs(root.ops(), null));
-        if (ms == SceneLayer.MOTION_FOREVER) return Long.MAX_VALUE;
+        if (ms == SceneLayer.MOTION_FOREVER) return Double.POSITIVE_INFINITY;
         return nowMs + ms;
     }
 }

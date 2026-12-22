@@ -56,7 +56,7 @@ class PartialRepaintRealDocumentsTest {
         @Override
         public void render(io.github.bulixengine.core.paint.PreparedFrame frame) {
             io.github.bulixengine.core.paint.RenderFrame f = frame.frame();
-            long nowMs = f.nowMs();
+            double nowMs = f.nowMs();
             partialBackend.render(f);
             int[] got = partialBackend.pixmap().pixels();
             // 同じセッション（補間の状態）で全面に描く。同じ時刻・同じ列なので補間の状態は進まない

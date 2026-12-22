@@ -70,9 +70,9 @@ public final class GifAnimation {
     }
 
     /** 経過時間 {@code elapsedMs} に表示するフレーム。{@code loop} が偽なら最後のフレームで止まる。 */
-    public int frameIndexAt(long elapsedMs, boolean loop) {
+    public int frameIndexAt(double elapsedMs, boolean loop) {
         if (frames.size() <= 1 || totalMs <= 0) return 0;
-        long t = elapsedMs < 0 ? 0 : elapsedMs;
+        double t = elapsedMs < 0 ? 0 : elapsedMs;
         if (loop) t %= totalMs;
         else if (t >= totalMs) return frames.size() - 1;
         for (int i = 0; i < delaysMs.length; i++) {
@@ -141,13 +141,13 @@ public final class GifAnimation {
     }
 
     /**
-     * 再生位置。{@link #pixmap()} は 1 枚を使い回し、{@link #update(long)} で現在のフレームを書き込む。
+     * 再生位置。{@link #pixmap()} は 1 枚を使い回し、{@link #update(double)} で現在のフレームを書き込む。
      * 描画スレッドでだけ使う。
      */
     public static final class Player {
         private final GifAnimation anim;
         private final Pixmap display;
-        private long startMs = Long.MIN_VALUE;
+        private double startMs = Double.NEGATIVE_INFINITY;
         private int shown = -1;
         private boolean loop;
 
@@ -177,9 +177,9 @@ public final class GifAnimation {
         }
 
         /** 最初の呼び出しの時刻を 0 として、{@code nowMs} のフレームにする。 @return 表示を書き換えたか */
-        public boolean update(long nowMs, boolean loop) {
+        public boolean update(double nowMs, boolean loop) {
             this.loop = loop;
-            if (startMs == Long.MIN_VALUE) startMs = nowMs;
+            if (startMs == Double.NEGATIVE_INFINITY) startMs = nowMs;
             int idx = anim.frameIndexAt(nowMs - startMs, loop);
             if (idx == shown) return false;
             System.arraycopy(anim.frame(idx).pixels(), 0, display.pixels(), 0, display.pixels().length);

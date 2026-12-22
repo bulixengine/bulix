@@ -84,12 +84,12 @@ public final class MotionCurve {
      * 変わると不透明度の遷移も今の値から全部の長さでやり直した）。
      */
     public static final class Track {
-        final long startTime;
+        final double startTime;
         final int durationMs, delayMs;
         /** 緩急（スタイルの側が 1 度だけ読んだ型付きの値。M9-4 ③）。 */
         final EasingFunction easing;
 
-        public Track(long startTime, int durationMs, int delayMs, EasingFunction easing) {
+        public Track(double startTime, int durationMs, int delayMs, EasingFunction easing) {
             this.startTime = startTime;
             this.durationMs = Math.max(0, durationMs);
             this.delayMs = delayMs;
@@ -97,13 +97,13 @@ public final class MotionCurve {
         }
 
         /** 値が目標に着く時刻。 */
-        long end() {
+        double end() {
             return startTime + delayMs + durationMs;
         }
 
         /** 目標までの残り（1 = 始点〈遅れの間〉、0 = 目標）。 */
-        float remaining(long now) {
-            long begin = startTime + delayMs;
+        float remaining(double now) {
+            double begin = startTime + delayMs;
             if (now < begin) return 1f;
             if (now >= begin + durationMs) return 0f;
             return 1f - easing.apply((float) (now - begin) / durationMs);
@@ -119,20 +119,20 @@ public final class MotionCurve {
     /** キーフレームの時間の指定（無ければ null）と、その出所（{@code @keyframes} の実体。別の実体になれば始め直す）と開始時刻。 */
     private final AnimationTiming anim;
     private final Object animSource;
-    private final long animStartTime;
+    private final double animStartTime;
     /** キーフレームを止めた時刻（{@code animation-play-state: paused}）。動いていれば {@link #RUNNING}。止めている間の経過は止めた時刻の経過のまま。 */
-    private final long animPausedAt;
+    private final double animPausedAt;
     /** {@link #animPausedAt} の、止めていない印。 */
-    public static final long RUNNING = Long.MIN_VALUE;
-    /** この時刻より前は動いている（遅延の間を含む。{@link #activeAt}）。動かない曲線は {@link Long#MIN_VALUE}。 */
-    private final long until;
-    /** 遷移・キーフレームのそれぞれが走っている（遅延の間を含む）終わりの時刻（無ければ {@link Long#MIN_VALUE}。{@link #stacksAt}）。 */
-    private final long transitionEnd, animEnd;
-    /** 不透明度か変形の遷移が走っている終わりの時刻（無ければ {@link Long#MIN_VALUE}。{@link #stacksAt}）。 */
-    private final long stackingEnd;
+    public static final double RUNNING = Double.NEGATIVE_INFINITY;
+    /** この時刻より前は動いている（遅延の間を含む。{@link #activeAt}）。動かない曲線は {@link Double#NEGATIVE_INFINITY}。 */
+    private final double until;
+    /** 遷移・キーフレームのそれぞれが走っている（遅延の間を含む）終わりの時刻（無ければ {@link Double#NEGATIVE_INFINITY}。{@link #stacksAt}）。 */
+    private final double transitionEnd, animEnd;
+    /** 不透明度か変形の遷移が走っている終わりの時刻（無ければ {@link Double#NEGATIVE_INFINITY}。{@link #stacksAt}）。 */
+    private final double stackingEnd;
 
-    private MotionCurve(Values start, Values target, Track[] tracks, AnimationTiming anim, Object animSource, long animStartTime,
-                        long animPausedAt) {
+    private MotionCurve(Values start, Values target, Track[] tracks, AnimationTiming anim, Object animSource, double animStartTime,
+                        double animPausedAt) {
         this.start = start;
         this.target = target;
         this.tracks = tracks;
@@ -140,7 +140,7 @@ public final class MotionCurve {
         this.animSource = animSource;
         this.animStartTime = animStartTime;
         this.animPausedAt = animPausedAt;
-        long tEnd = Long.MIN_VALUE, aEnd = Long.MIN_VALUE, sEnd = Long.MIN_VALUE;
+        double tEnd = Double.NEGATIVE_INFINITY, aEnd = Double.NEGATIVE_INFINITY, sEnd = Double.NEGATIVE_INFINITY;
         int m = 0;
         for (int c = 0; c < 4; c++) {
             Track t = tracks[c];
@@ -150,9 +150,8 @@ public final class MotionCurve {
             if (c == OPACITY || c == TRANSFORM) sEnd = Math.max(sEnd, t.end());
         }
         if (anim != null && animPausedAt == RUNNING) { // 止めているキーフレームは動かない（値は止めた時刻のまま。holdsAfterEnd）
-            double e = Float.isInfinite(anim.iterationCount()) ? Double.POSITIVE_INFINITY
-                    : (double) animStartTime + anim.delayMs() + (double) Math.max(1, anim.durationMs()) * anim.iterationCount();
-            aEnd = e >= (double) Long.MAX_VALUE ? Long.MAX_VALUE : (long) Math.ceil(e);
+            aEnd = Float.isInfinite(anim.iterationCount()) ? Double.POSITIVE_INFINITY
+                    : animStartTime + anim.delayMs() + (double) Math.max(1, anim.durationMs()) * anim.iterationCount();
         }
         this.transitionMask = m;
         this.transitionEnd = tEnd;
@@ -166,8 +165,8 @@ public final class MotionCurve {
      * 道具と、全部のチャネルを 1 つの時間で動かす呼び手の口）。キーフレームは {@code anim}（無ければ null。出所 {@code animSource}・開始時刻
      * {@code animStartTime}）。遷移する値もキーフレームも無ければ null（目標に止まる）。
      */
-    public static MotionCurve of(Values current, Values target, long now, int durationMs, int delayMs, int mask, EasingFunction easing,
-                                 AnimationTiming anim, Object animSource, long animStartTime) {
+    public static MotionCurve of(Values current, Values target, double now, int durationMs, int delayMs, int mask, EasingFunction easing,
+                                 AnimationTiming anim, Object animSource, double animStartTime) {
         Track[] tracks = new Track[4];
         if (durationMs > 0 && current != null) {
             Track t = new Track(now, durationMs, delayMs, easing);
@@ -181,8 +180,8 @@ public final class MotionCurve {
      * 捨てる）とキーフレーム {@code anim}（時刻 {@code animPausedAt} から止めている。{@link #RUNNING} なら動いている）の曲線。遷移する値も
      * キーフレームも無ければ null（目標に止まる）。
      */
-    public static MotionCurve of(Values start, Values target, Track[] tracks, AnimationTiming anim, Object animSource, long animStartTime,
-                                 long animPausedAt) {
+    public static MotionCurve of(Values start, Values target, Track[] tracks, AnimationTiming anim, Object animSource, double animStartTime,
+                                 double animPausedAt) {
         Track[] kept = new Track[4];
         boolean any = false;
         for (int c = 0; c < 4; c++) {
@@ -201,8 +200,8 @@ public final class MotionCurve {
      * {@code now} に {@code specs[c]} の遷移で始め（null なら すぐ目標。{@code specs} が null なら全て null）、変わらないチャネルは前の曲線の走っている遷移を、{@code specs[c]} が
      * まだ掛かる（{@code transition-property} が挙げる）間だけ続ける（CSS Transitions 1 §3）。
      */
-    public static MotionCurve next(MotionCurve prev, Values before, Values target, long now, int changed, TransitionTiming[] specs,
-                                   AnimationTiming anim, Object animSource, long animStartTime, long animPausedAt) {
+    public static MotionCurve next(MotionCurve prev, Values before, Values target, double now, int changed, TransitionTiming[] specs,
+                                   AnimationTiming anim, Object animSource, double animStartTime, double animPausedAt) {
         Values current = prev != null ? prev.valuesAt(now) : before;
         Track[] tracks = new Track[4];
         float o = target.opacity;
@@ -236,12 +235,12 @@ public final class MotionCurve {
      * この曲線）。フレームの外の組み立てが始めた補間を次のフレームの時刻に始める保留の開始（{@link StyleAnimator}）と、1 回だけのフレームが
      * 組み立ての時刻に始めた補間を描く時刻に始めたものにする口（{@code FrameRender}）が使う（M9-4 ⑦）。
      */
-    public MotionCurve rebased(long at, long now) {
+    public MotionCurve rebased(double at, double now) {
         return rebased(at, now, null);
     }
 
-    /** {@link #rebased(long, long)} のうち、前の曲線 {@code prior}（無ければ null）から走っていた遷移・キーフレームは替えないもの（保留の開始）。 */
-    public MotionCurve rebased(long at, long now, MotionCurve prior) {
+    /** {@link #rebased(double, double)} のうち、前の曲線 {@code prior}（無ければ null）から走っていた遷移・キーフレームは替えないもの（保留の開始）。 */
+    public MotionCurve rebased(double at, double now, MotionCurve prior) {
         if (at == now) return this;
         Track[] moved = new Track[4];
         boolean any = false;
@@ -254,7 +253,7 @@ public final class MotionCurve {
                 moved[c] = t;
             }
         }
-        long as = animStartTime, ap = animPausedAt;
+        double as = animStartTime, ap = animPausedAt;
         boolean ran = prior != null && prior.anim == anim && prior.animStartTime == animStartTime && prior.animSource == animSource;
         if (anim != null && animStartTime == at && !ran) {
             as = now;
@@ -280,7 +279,7 @@ public final class MotionCurve {
     }
 
     /** 時刻 {@code now} の遷移の算出値（キーフレームは含めない。途中で目標が変わったときの次の曲線の始点）。 */
-    public Values valuesAt(long now) {
+    public Values valuesAt(double now) {
         if (transitionMask == 0) return target;
         float ko = remaining(OPACITY, now), kt = remaining(TRANSFORM, now), kc = remaining(COLOR, now), kb = remaining(BG_COLOR, now);
         if (ko <= 0f && kt <= 0f && kc <= 0f && kb <= 0f) return target;
@@ -295,7 +294,7 @@ public final class MotionCurve {
      * {@code spec}（節の錨の解決済みの値。無ければ null）が値を出している間の、宣言されたチャネル。CSSOM の算出値（{@code getComputedStyle}）が、
      * 止まった値の代わりに補間の値を返すプロパティを決める。
      */
-    public int channelsAt(long now, AnimationSpec spec) {
+    public int channelsAt(double now, AnimationSpec spec) {
         int ch = 0;
         for (int c = 0; c < 4; c++) if (remaining(c, now) > 0f) ch |= BITS[c];
         if (anim != null && spec != null && spec.animatedChannels() != 0 && !spec.frames().isEmpty()
@@ -421,26 +420,26 @@ public final class MotionCurve {
      * {@code @keyframes} の宣言から呼び手が決める）が走っている（遅延の間を含む）か、終わった・止めた値に止まっている（{@link #holdsAfterEnd}）。
      * 色だけの遷移、{@code transition: all} で値の変わらない変形は数えない。
      */
-    public boolean stacksAt(long now, boolean keyframesStack) {
+    public boolean stacksAt(double now, boolean keyframesStack) {
         if (now < stackingEnd) return true;
         return anim != null && keyframesStack && (now < animEnd || holdsAfterEnd());
     }
 
-    /** {@link #stacksAt} の答えが {@code now} の後に変わりうる最初の時刻（無ければ {@link Long#MAX_VALUE}）。 */
-    public long stackingChangeAfter(long now) {
-        long t = Long.MAX_VALUE;
+    /** {@link #stacksAt} の答えが {@code now} の後に変わりうる最初の時刻（無ければ {@link Double#POSITIVE_INFINITY}）。 */
+    public double stackingChangeAfter(double now) {
+        double t = Double.POSITIVE_INFINITY;
         if (transitionEnd > now) t = transitionEnd;
         if (animEnd > now && animEnd < t) t = animEnd;
         return t;
     }
 
     /** このフレームの前の値（時刻 {@code now}）で動いているか（遅延の間を含む）。 */
-    public boolean activeAt(long now) {
+    public boolean activeAt(double now) {
         return now < until;
     }
 
-    /** この時刻より前は動いている（動かない曲線は {@link Long#MIN_VALUE}）。 */
-    public long until() {
+    /** この時刻より前は動いている（動かない曲線は {@link Double#NEGATIVE_INFINITY}）。 */
+    public double until() {
         return until;
     }
 
@@ -455,17 +454,17 @@ public final class MotionCurve {
     }
 
     /** キーフレームの開始時刻（止めていた間の分だけ後ろへずらした時刻）。 */
-    public long animStartTime() {
+    public double animStartTime() {
         return animStartTime;
     }
 
     /** キーフレームを止めた時刻（動いていれば {@link #RUNNING}）。 */
-    public long animPausedAt() {
+    public double animPausedAt() {
         return animPausedAt;
     }
 
     /** 時刻 {@code now} のキーフレームの経過（止めている間は止めた時刻の経過）。 */
-    private long animElapsed(long now) {
+    private double animElapsed(double now) {
         return (animPausedAt != RUNNING ? animPausedAt : now) - animStartTime;
     }
 
@@ -479,7 +478,7 @@ public final class MotionCurve {
     }
 
     /** チャネル {@code c} の目標までの残り（1 = 始点、0 = 目標。遷移が無い・終わったら 0）。 */
-    private float remaining(int c, long now) {
+    private float remaining(int c, double now) {
         Track t = tracks[c];
         return t == null ? 0f : t.remaining(now);
     }
@@ -490,7 +489,7 @@ public final class MotionCurve {
      * ときだけ足す。{@code inherited} なら、この曲線は文字が色を継いだ祖先のもので、文字色の遷移とキーフレーム（{@code spec} は祖先の文字色の
      * キーフレーム）だけを引く（背景色・不透明度・変形は継がない。M9-4 ②）。
      */
-    public void sampleItem(long now, float op, float tx, float ty, float sx, float sy, float rot, float skew, int col, int bg, float w, float h,
+    public void sampleItem(double now, float op, float tx, float ty, float sx, float sy, float rot, float skew, int col, int bg, float w, float h,
                            AnimationSpec spec, boolean inherited, boolean transitions, Sink out) {
         if (inherited) {
             float k = remaining(COLOR, now);
@@ -503,7 +502,7 @@ public final class MotionCurve {
      * 静的な値（{@code op}〜{@code bg}。{@code w}・{@code h} は箱の大きさ）に遷移の残りを足し、キーフレーム {@code spec}（無ければ null）を重ねて
      * {@code out} へ渡す。{@code geometry} なら不透明度と変形の遷移を、{@code colors} なら色の遷移を足す。
      */
-    public void sample(long now, float op, float tx, float ty, float sx, float sy, float rot, float skew, int col, int bg, float w, float h,
+    public void sample(double now, float op, float tx, float ty, float sx, float sy, float rot, float skew, int col, int bg, float w, float h,
                        AnimationSpec spec, boolean geometry, boolean colors, Sink out) {
         sample(now, op, tx, ty, sx, sy, rot, skew, col, bg, w, h, spec, geometry, colors, out, null, out.scratch());
     }
@@ -512,12 +511,12 @@ public final class MotionCurve {
      * 静的な姿勢に遷移の残りとキーフレーム {@code spec} を重ねた今の姿勢 {@code {tx, ty, sx, sy, rotateDeg, skewDeg}} を {@code out6} へ書く
      * （{@code ps} は変形を掛け合わせる作業域。当たり判定の作業域が持ち回す）。
      */
-    public void pose(long now, float tx, float ty, float sx, float sy, float rot, float skew, float w, float h, AnimationSpec spec, float[] out6,
+    public void pose(double now, float tx, float ty, float sx, float sy, float rot, float skew, float w, float h, AnimationSpec spec, float[] out6,
                      PoseScratch ps) {
         sample(now, 1f, tx, ty, sx, sy, rot, skew, 0, 0, w, h, spec, true, false, null, out6, ps);
     }
 
-    private void sample(long now, float op, float tx, float ty, float sx, float sy, float rot, float skew, int col, int bg, float w, float h,
+    private void sample(double now, float op, float tx, float ty, float sx, float sy, float rot, float skew, int col, int bg, float w, float h,
                         AnimationSpec spec, boolean geometry, boolean colors, Sink out, float[] out6, PoseScratch ps) {
         if (transitionMask != 0) {
             float k;

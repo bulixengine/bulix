@@ -27,7 +27,7 @@ public final class VideoAudio implements AutoCloseable {
     private int frameBytes;
     private ByteBuffer buffer;
     private byte[] bytes;
-    private long lastPump = Long.MIN_VALUE;
+    private double lastPump = Double.NEGATIVE_INFINITY;
     /** 要素の {@code muted}（箱を描いた拍・シーンが変わった拍に知らせる。描くスレッドが違ってもよい）。 */
     private volatile boolean muteAttr;
     /** 箱を描いた拍が位置を動かした（次の {@link #pump} で前に渡した音を捨てる）。 */
@@ -53,11 +53,11 @@ public final class VideoAudio implements AutoCloseable {
      * @param moved {@code player} の位置を今の拍で動かしたか（{@code MediaPlayback#sync} の戻り値。{@link #note} の知らせと合わせる）
      * @param now   描く拍の時刻（ms。前の拍から {@link #STALL_MS} より空いたら溜まった音を捨てる。ビューが描かれなかった間）
      */
-    public void pump(VideoPlayer player, boolean moved, long now) {
+    public void pump(VideoPlayer player, boolean moved, double now) {
         moved |= movedPending.getAndSet(false);
         boolean mute = muteAttr;
         if (!player.hasAudio()) return;
-        boolean stalled = lastPump != Long.MIN_VALUE && now - lastPump > STALL_MS;
+        boolean stalled = lastPump != Double.NEGATIVE_INFINITY && now - lastPump > STALL_MS;
         lastPump = now;
         if (buffer == null) {
             buffer = ByteBuffer.allocateDirect(CHUNK).order(ByteOrder.nativeOrder());

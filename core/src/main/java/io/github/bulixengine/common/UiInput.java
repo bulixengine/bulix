@@ -148,7 +148,7 @@ public class UiInput {
             session.edits().hover(next != null ? next.key() : "");
         }
 
-        long now = session.clock().millis();
+        double now = session.clock().now();
         if (next != null && (enteredNewTarget || now - state.lastEventTime > MOVE_EVENT_INTERVAL_MS)) {
             HoverTransition.move(next, pixelX, pixelY);
             state.lastEventTime = now;
@@ -213,7 +213,7 @@ public class UiInput {
             return true;
         }
         SceneHit dragHit = session.localCoords(state.draggingId, pixelX, pixelY);
-        long now = session.clock().millis();
+        double now = session.clock().now();
 
         if (dragHit != null) {
             state.lastSentX = pixelX;
@@ -462,7 +462,7 @@ public class UiInput {
 
     private void dispatchDoubleClickIfRepeated(HtmlNode target, double x, double y) {
         InputSessionState state = state();
-        long now = session.clock().millis();
+        double now = session.clock().now();
         if (state.lastClickNode == target && now - state.lastClickTime <= DOUBLE_CLICK_INTERVAL_MS) {
             state.lastClickNode = null;
             target.dispatchEvent(CoreEvent.doubleClick(x, y, false, false, false, false));

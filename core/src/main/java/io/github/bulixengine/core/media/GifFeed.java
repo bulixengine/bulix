@@ -21,9 +21,9 @@ public final class GifFeed implements VideoFeed {
     private final GifAnimation anim;
     private final Clock clock;
     /** 再生の頭の時刻（ms。最初のフレームを読んだ時に決める）。 */
-    private long startMs = Long.MIN_VALUE;
-    /** 止めた時刻（止めていなければ −1）。 */
-    private long pausedAt = -1;
+    private double startMs = Double.NEGATIVE_INFINITY;
+    /** 止めた時刻（止めていなければ NaN）。 */
+    private double pausedAt = Double.NaN;
     private int shown = -1;
     private boolean loop = true;
 
@@ -58,8 +58,8 @@ public final class GifFeed implements VideoFeed {
 
     @Override
     public boolean readFrame(int[] argb) {
-        long now = pausedAt >= 0 ? pausedAt : clock.millis();
-        if (startMs == Long.MIN_VALUE) startMs = now;
+        double now = isPaused() ? pausedAt : clock.now();
+        if (startMs == Double.NEGATIVE_INFINITY) startMs = now;
         int index = anim.frameIndexAt(now - startMs, loop);
         if (index == shown) return false;
         int[] px = anim.frame(index).pixels(); // 事前乗算: 黒の上に置いた色は不透明にするだけ
@@ -96,32 +96,36 @@ public final class GifFeed implements VideoFeed {
         this.loop = loop;
     }
 
+    private boolean isPaused() {
+        return !Double.isNaN(pausedAt);
+    }
+
     @Override
     public void setPaused(boolean paused) {
-        if (paused == (pausedAt >= 0)) return;
-        long now = clock.millis();
+        if (paused == isPaused()) return;
+        double now = clock.now();
         if (paused) {
             pausedAt = now;
         } else {
-            if (startMs != Long.MIN_VALUE) startMs += now - pausedAt; // 止めていた間は進めない
-            pausedAt = -1;
+            if (startMs != Double.NEGATIVE_INFINITY) startMs += now - pausedAt; // 止めていた間は進めない
+            pausedAt = Double.NaN;
         }
     }
 
     @Override
     public void seek(long micros) {
-        long now = pausedAt >= 0 ? pausedAt : clock.millis();
-        startMs = now - Math.max(0, micros) / 1000;
+        double now = isPaused() ? pausedAt : clock.now();
+        startMs = now - Math.max(0, micros) / 1000.0;
         shown = -1;
     }
 
     @Override
     public long positionMicros() {
-        if (startMs == Long.MIN_VALUE) return 0;
-        long elapsed = (pausedAt >= 0 ? pausedAt : clock.millis()) - startMs;
+        if (startMs == Double.NEGATIVE_INFINITY) return 0;
+        double elapsed = (isPaused() ? pausedAt : clock.now()) - startMs;
         long total = anim.durationMs();
         if (total <= 0) return 0;
-        return (loop ? elapsed % total : Math.min(elapsed, total)) * 1000;
+        return (long) ((loop ? elapsed % total : Math.min(elapsed, total)) * 1000);
     }
 
     @Override
@@ -131,8 +135,8 @@ public final class GifFeed implements VideoFeed {
 
     @Override
     public boolean isEnded() {
-        return !loop && startMs != Long.MIN_VALUE && anim.frameCount() > 1
-                && (pausedAt >= 0 ? pausedAt : clock.millis()) - startMs >= anim.durationMs();
+        return !loop && startMs != Double.NEGATIVE_INFINITY && anim.frameCount() > 1
+                && (isPaused() ? pausedAt : clock.now()) - startMs >= anim.durationMs();
     }
 
     @Override

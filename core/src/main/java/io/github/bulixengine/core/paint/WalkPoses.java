@@ -51,7 +51,7 @@ final class WalkPoses {
     long built;
     private final PoseMath poseMath = new PoseMath();
     private Matrix2D frame = Matrix2D.IDENTITY;
-    private long now;
+    private double now;
     /** 部品の値の入れ物（1 回の走査の間、部品ごとに別の実体。走査をまたいで使い回す）。 */
     private AnimatedValues[] pool = new AnimatedValues[64];
     private int poolN;
@@ -66,7 +66,7 @@ final class WalkPoses {
     private final Map<String, Integer> offsetOf = new HashMap<>();
     private float[] offDx = new float[8], offDy = new float[8];
 
-    void begin(Matrix2D frame, long now, PaintOffsets offsets, MotionFrame motion, Layerization layers, double viewW, double viewH) {
+    void begin(Matrix2D frame, double now, PaintOffsets offsets, MotionFrame motion, Layerization layers, double viewW, double viewH) {
         this.frame = frame;
         this.viewW = viewW;
         this.viewH = viewH;

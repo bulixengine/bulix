@@ -202,7 +202,7 @@ public interface ImageProvider {
         }
 
         /** GIF アニメーションの時計（テスト用に差し替えられる。既定は現在時刻）。 */
-        public Web clock(java.util.function.LongSupplier clock) {
+        public Web clock(java.util.function.DoubleSupplier clock) {
             delegate.clock = clock;
             return this;
         }
@@ -309,7 +309,7 @@ public interface ImageProvider {
         private final Path localRoot;
         /** クラスパスの資源を探す範囲（M6f-7H-6）。 */
         private final ClasspathResources classpath;
-        volatile java.util.function.LongSupplier clock = System::currentTimeMillis;
+        volatile java.util.function.DoubleSupplier clock = io.github.bulixengine.core.kernel.Clock.SYSTEM::now;
         private final Map<String, GifAnimation.Player> gifs = new ConcurrentHashMap<>();
         volatile VideoSource videoSource = VideoSource.NONE;
         volatile java.util.concurrent.Executor videoExecutor;
@@ -371,7 +371,7 @@ public interface ImageProvider {
 
         void pumpMedia() {
             if (videos.isEmpty()) return;
-            long now = clock.getAsLong();
+            double now = clock.getAsDouble();
             for (Map.Entry<Object, VideoPlayer> e : videos.entrySet()) {
                 VideoPlayer v = e.getValue();
                 if (v.isFailed() || v.isClosed() || v.isUnsupported()) continue;
@@ -468,7 +468,7 @@ public interface ImageProvider {
             if (item.type() == io.github.bulixengine.core.paint.model.ElementType.VIDEO && item.text() != null) {
                 GifAnimation.Player p = MediaUrls.mayBeGif(item.text()) ? gifPlayer(item.text()) : null;
                 if (p != null) {
-                    p.update(clock.getAsLong(), loops(item));
+                    p.update(clock.getAsDouble(), loops(item));
                     GifAnimation a = p.animation();
                     return new Image(p.pixmap(), a.width(), a.height());
                 }

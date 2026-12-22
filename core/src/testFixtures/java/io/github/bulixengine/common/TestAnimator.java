@@ -34,13 +34,13 @@ public final class TestAnimator {
     }
 
     /** 項目 {@code el} の時刻 {@code now} の値（必要なら曲線を始める・替える）。 */
-    public AnimatedValues valuesAt(PaintItem el, long now) {
+    public AnimatedValues valuesAt(PaintItem el, double now) {
         String id = el.id() != null ? el.id() : "";
         State st = states.get(id);
         MotionCurve.Values target = valuesOf(el);
         AnimationSpec spec = el.animDef() != null ? el.animDef() : AnimationSpec.NONE;
         if (st == null || !st.target.same(target) || !st.spec.equals(spec)) {
-            long animStart = st != null && st.curve != null && st.spec.equals(spec) ? st.curve.animStartTime() : now;
+            double animStart = st != null && st.curve != null && st.spec.equals(spec) ? st.curve.animStartTime() : now;
             st = new State(MotionCurve.of(null, target, now, 0, 0, 0, null, timingOf(spec), spec, animStart), target, spec);
             states.put(id, st);
         }

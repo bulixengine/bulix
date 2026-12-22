@@ -45,7 +45,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     private int cssW, cssH;
     private float scale;
     private boolean drawn;
-    private long lastRefresh = Long.MIN_VALUE;
+    private double lastRefresh = Double.NEGATIVE_INFINITY;
     /** 窓の中のポインタの位置（画素。窓の外なら NaN）。 */
     private double pointerX = Double.NaN, pointerY = Double.NaN;
     /** 窓へ最後に渡したポインタの形と IME のキャレットの矩形（画素。同じなら渡さない）。 */
@@ -162,7 +162,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
      * 出す（取れた画像はビューが見る）。描いたか。最初のフレームは描けるまで必ず描く。窓が次の拍を待っている間
      * （{@link PlatformWindow#frameReady()} が偽）は描かない。要らなければ論理のスレッドに頼まない（静止した画面を起こさない。M6a-1）。
      */
-    public boolean tick(long nowMs) {
+    public boolean tick(double nowMs) {
         drainOutgoingDrag();
         view.windowControls().drain(window::perform); // 頁の求めは窓のスレッドで行う（論理のスレッドは窓の系を呼ばない）
         if (fonts != null && fonts.consumeLoaded()) {
@@ -179,9 +179,9 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
 
     /**
      * 次にこの窓を回すまでのミリ秒（読むだけ。M6a-1）: 0 は今（まだ描いていない・取れた書体・ビューのフレームが要る）、ビューのタイマーの
-     * 期限まで、何も無ければ {@link Long#MAX_VALUE}（出来事か知らせ〈{@link WindowSystem#wakeUp}〉が来るまで）。
+     * 期限まで、何も無ければ {@link Double#POSITIVE_INFINITY}（出来事か知らせ〈{@link WindowSystem#wakeUp}〉が来るまで）。
      */
-    public long untilWakeMs() {
+    public double untilWakeMs() {
         if (!drawn || (fonts != null && fonts.hasLoaded())) return 0;
         var a = renderer.backend().account();
         if (a != null && a.pending()) return 0;
@@ -200,7 +200,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     }
 
     /** ビューのフレームを描いて窓へ出す。描いたか。 */
-    public boolean frame(long nowMs, boolean force) {
+    public boolean frame(double nowMs, boolean force) {
         if (!view.frame(nowMs, renderer.backend(), force)) return false;
         renderer.present();
         drawn = true;
@@ -334,26 +334,26 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     @Override
     public void resized(int width, int height) {
         // 倍率は窓に聞く（別の DPI の画面へ移るとき、窓の系は倍率の知らせより先に新しい大きさを送ることがある）
-        if (window != null && sync(width, height, window.contentScale())) frame(clock.millis(), true);
+        if (window != null && sync(width, height, window.contentScale())) frame(clock.now(), true);
     }
 
     @Override
     public void scaleChanged(float s) {
-        if (window != null && sync(window.pixelWidth(), window.pixelHeight(), s)) frame(clock.millis(), true); // 窓の今の大きさで
+        if (window != null && sync(window.pixelWidth(), window.pixelHeight(), s)) frame(clock.now(), true); // 窓の今の大きさで
     }
 
     @Override
     public void refresh() {
         if (window == null) return;
-        long now = clock.millis();
-        if (lastRefresh != Long.MIN_VALUE && now - lastRefresh < REFRESH_INTERVAL_MS) return;
+        double now = clock.now();
+        if (lastRefresh != Double.NEGATIVE_INFINITY && now - lastRefresh < REFRESH_INTERVAL_MS) return;
         lastRefresh = now;
         frame(now, true);
     }
 
     @Override
     public void pulse() {
-        if (window != null) tick(clock.millis()); // OS がループを握る間も主ループと同じく、動いている物だけを進めて描く
+        if (window != null) tick(clock.now()); // OS がループを握る間も主ループと同じく、動いている物だけを進めて描く
     }
 
     @Override

@@ -19,7 +19,7 @@ public final class InputSessionState {
     public String lastRangeText = "";
     /** ドラッグの間に最後に送ったポインタの位置（ビューポートの座標。{@code dragend} の {@code clientX} / {@code clientY}）。 */
     public double lastSentX = -1, lastSentY = -1;
-    public long lastEventTime = 0;
+    public double lastEventTime = Double.NEGATIVE_INFINITY;
     public double hoverX = -1, hoverY = -1;
     public int pressedButton = 0;
     /** 押下時にヒットした描画層の結果。click のアクション名を GUI へ返すときに使う。 */
@@ -28,15 +28,15 @@ public final class InputSessionState {
 
     /** ダブルクリック判定（旧 ClientDomEventDispatcher.ClickState）。 */
     public HtmlNode lastClickNode = null;
-    public long lastClickTime = 0;
+    public double lastClickTime = Double.NEGATIVE_INFINITY;
 
     public void clear() {
         draggingId = ""; draggingScrollbarPart = "";
         lastRatio = -1.0f; lastRangeText = "";
-        lastSentX = -1; lastSentY = -1; lastEventTime = 0;
+        lastSentX = -1; lastSentY = -1; lastEventTime = Double.NEGATIVE_INFINITY;
         hoverX = -1; hoverY = -1;
         pressedButton = 0; pressedHit = null;
         lastCommittedValues.clear();
-        lastClickNode = null; lastClickTime = 0;
+        lastClickNode = null; lastClickTime = Double.NEGATIVE_INFINITY;
     }
 }

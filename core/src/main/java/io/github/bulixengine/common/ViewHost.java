@@ -28,8 +28,8 @@ public interface ViewHost {
     }
 
     /** アニメーションを進める時刻（ms）。既定はビューの時計。時間をホストが握るとき（フレームの時刻）は上書きする。 */
-    default long nowMs(Clock clock) {
-        return clock.millis();
+    default double nowMs(Clock clock) {
+        return clock.now();
     }
 
     /** インラインのイベント属性（{@code onclick="..."}）のアクションを実行する。 */

@@ -961,7 +961,7 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
 写し・重ね描き・3D のワールドの写し <code>Scene3DSnapshot</code>）。スクロール量と 3D のワールドの写しは変わったときだけ作り直すので、描画器は前の
 フレームの写しを参照で比べる。3D の描画器は写しのカメラに自分の描く範囲の縦横比を入れ、カリングとまとめ描きを自分の作業用の部品で行い、
 ワールドに書かない。錨の補間は論理の側だけが進めて不変の曲線を渡し、項目の色の補間の表は描画の側だけが書く（M3d-5）。フレームの読み口はホストの論理を走らせない（論理の側の準備はホストが先に済ませる）。</p>
-<p>時刻は <code>Clock</code> から注入する（コアは <code>System.nanoTime</code> を読まない）。テストは <code>Clock.Manual</code> で決定的に進める。</p>
+<p>時刻は <code>Clock</code> から注入する（コアは <code>System.nanoTime</code> を読まない）。フレーム・補間・タイマー・イベントの時刻は単調な時計の端数つきのミリ秒（<code>Clock#now</code>、<code>double</code>。144 Hz なら 1 フレーム 6.944…）で、「まだ無い」の印に 0 や負を使わない（起点が決まっておらず、負にもなる）。壁時計（<code>Clock#millis</code>）は期限と日付にだけ使う（M6f-9）。テストは <code>Clock.Manual</code> で決定的に進める。</p>
 <h3>6.2 1 フレームの手順（<code>StandaloneHost#frame</code>）</h3>
 <p><code>frame(now, backend, force)</code> は論理の側の <code>tick</code>（下の 1〜3 と、組んだフレームを <code>EngineView#commitFrame</code> で確定する）と描画の側の <code>draw</code>
 （確定したフレーム <code>#committedFrame</code> だけを読む 4〜6）を続けて呼ぶ。論理の側をワーカーで動かすときは、2 つが別のスレッドで回る（§6.4）。</p>

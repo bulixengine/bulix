@@ -48,7 +48,7 @@ class EngineViewHostTest {
         }
 
         @Override
-        public long nowMs(Clock clock) {
+        public double nowMs(Clock clock) {
             return now >= 0 ? now : clock.millis();
         }
 

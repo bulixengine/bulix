@@ -79,7 +79,7 @@ final class ViewWindow {
             while (!app.windows().isEmpty() && !ready.isCompletedExceptionally()) {
                 boolean drew = app.step();
                 surface.windowResized(window.cssWidth(), window.cssHeight());
-                if (!app.windows().isEmpty()) surface.windowFrame(clock.millis(), drew); // 窓が 1 回描こうとした（M6f-7H-6）
+                if (!app.windows().isEmpty()) surface.windowFrame(clock.now(), drew); // 窓が 1 回描こうとした（M6f-7H-6）
                 if (!drew && !app.windows().isEmpty() && !ready.isCompletedExceptionally()) system.waitEvents(app.idleWaitMs());
             }
         }

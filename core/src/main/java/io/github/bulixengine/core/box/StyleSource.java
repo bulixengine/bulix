@@ -168,7 +168,7 @@ public final class StyleSource {
         StyleAnimator anim = animator();
         if (anim != null && !rendered) anim.forget(node);
         if (anim != null && rendered && sheet != null && !node.isPseudoNode()) {
-            long now = ((InteractionState) lookup).animationTimeMs();
+            double now = ((InteractionState) lookup).animationTimeMs();
             ComputedStyle target = cs != null ? cs : new ComputedStyle(shared);
             // 遷移を始めるかは、親の遷移を除いた値から継いだスタイル（after-change style）で比べる（CSS Transitions 1 §3。M9-4 ④）。親が継ぐ値を
             // 遷移で動かしている間に遷移を宣言した子だけ、親の目標のスタイルのもとで解き直す（動いている量に比例。決定 Y）
@@ -309,7 +309,7 @@ public final class StyleSource {
      */
     private ComputedStyle animatePseudo(StyleAnimator anim, HtmlNode owner, Style ownerStyle, boolean after, Style before, ComputedStyle cs) {
         int kind = after ? MotionTable.AFTER : MotionTable.BEFORE;
-        long now = ((InteractionState) lookup).animationTimeMs();
+        double now = ((InteractionState) lookup).animationTimeMs();
         ComputedStyle target = cs;
         Style ownerAfter = TransitionStarts.declares(cs.typed().visual) ? anim.afterChangeParent(owner) : null;
         if (ownerAfter != null) {

@@ -56,8 +56,8 @@ public final class StandaloneHost implements AutoCloseable {
         }
 
         @Override
-        public long nowMs(Clock clock) {
-            return framed ? lastNow : clock.millis();
+        public double nowMs(Clock clock) {
+            return framed ? lastNow : clock.now();
         }
 
         @Override
@@ -97,15 +97,15 @@ public final class StandaloneHost implements AutoCloseable {
      * 論理の側が仕事を片付けるたびに公開する起床の条件（M6a-1）。
      *
      * @param now   今フレームが要るか（再描画の求め・無効化・台帳・補間・スクロールの減速・{@code requestAnimationFrame}・3D の変更）
-     * @param dueMs いちばん早いタイマーの時刻（{@code clock} のミリ秒。無ければ {@link Long#MAX_VALUE}）
+     * @param dueMs いちばん早いタイマーの時刻（{@code clock} のミリ秒。無ければ {@link Double#POSITIVE_INFINITY}）
      * @param clock ビューの時計（タイマーの時刻はこの時計で比べる）
      */
-    private record Wake(boolean now, long dueMs, Clock clock) {
-        /** 今から次に起きるまでのミリ秒（0 = 今。{@link Long#MAX_VALUE} = 知らせが来るまで）。 */
-        long untilMs() {
+    private record Wake(boolean now, double dueMs, Clock clock) {
+        /** 今から次に起きるまでのミリ秒（0 = 今。{@link Double#POSITIVE_INFINITY} = 知らせが来るまで）。 */
+        double untilMs() {
             if (now) return 0;
-            if (dueMs == Long.MAX_VALUE) return Long.MAX_VALUE;
-            return Math.max(0, dueMs - clock.millis());
+            if (dueMs == Double.POSITIVE_INFINITY) return Double.POSITIVE_INFINITY;
+            return Math.max(0, dueMs - clock.now());
         }
     }
 
@@ -127,9 +127,9 @@ public final class StandaloneHost implements AutoCloseable {
     private boolean committedOnce;
     private boolean redraw = true;
     private boolean animating;
-    private long compositorUntil;
+    private double compositorUntil = Double.NEGATIVE_INFINITY;
     private int lastPaintVersion = -1;
-    private long lastNow;
+    private double lastNow;
     /** 1 度でもフレームを組んだか（それまでは {@link #lastNow} がフレームの時刻でない）。 */
     private boolean framed;
     /** 直近に確定したフレームで見た 3D ワールドの変更回数の合計（変わっていれば確定し直す）。 */
@@ -138,13 +138,13 @@ public final class StandaloneHost implements AutoCloseable {
 
     // ---- 論理の側と描画の側の受け渡し ----
     /** 頼まれた次のフレームの時刻と、強制か（{@link #requestFrame}。まとめて 1 回組む）。 */
-    private volatile long tickAt;
+    private volatile double tickAt;
     private volatile boolean tickForced;
     private final AtomicBoolean tickQueued = new AtomicBoolean();
     private final Runnable tickTask = this::tick;
     private volatile InputFacts facts = InputFacts.NONE;
     /** 論理の側の起床の条件（仕事を片付けるたびに論理のスレッドが書く。初めは「今」）。 */
-    private volatile Wake wake = new Wake(true, Long.MAX_VALUE, Clock.SYSTEM);
+    private volatile Wake wake = new Wake(true, Double.POSITIVE_INFINITY, Clock.SYSTEM);
     /** 論理の側が仕事を片付けた・画像が届いたときに呼ぶ（眠っている窓のスレッドを起こす。どのスレッドからも呼ばれる）。 */
     private volatile Runnable waker = () -> { };
     /** 画像の取得の到着の知らせを外す口（{@link #images} で結んだもの）。 */
@@ -160,7 +160,7 @@ public final class StandaloneHost implements AutoCloseable {
     private final DrawTarget mainTarget = new DrawTarget();
     /** 前に描いたフレームのシーンの根と、そのシーンの補間（{@code @keyframes}・層の命令の補間）を描き続ける終わりの時刻（M3f-7）。 */
     private Object drawnSceneRoot;
-    private long drawnUntil;
+    private double drawnUntil = Double.NEGATIVE_INFINITY;
     /** 画像の取得の口（{@link #images} で渡した読み方の Web の部分。無ければ null）と、前に見た取れた画像の数（画像の取得の世代。決定 CA）。 */
     private volatile ImageProvider.Web webImages;
     /** {@link #images} で渡した画像の読み方そのもの（窓の描画器へ渡す）。 */
@@ -177,7 +177,7 @@ public final class StandaloneHost implements AutoCloseable {
      */
     static final class DrawTarget {
         private RenderFrame frame;
-        private long at;
+        private double at;
         private ExcludedNodes exclude;
         private long redraws;
         private long fonts;
@@ -489,9 +489,9 @@ public final class StandaloneHost implements AutoCloseable {
 
     /**
      * 次にフレームが要るまでのミリ秒（描画の側から呼ぶ。読むだけ。M6a-1）: 0 は今。期限のあるタイマーだけが待っていればその時刻まで、
-     * 何も無ければ {@link Long#MAX_VALUE}（入力か {@link #onWake} の知らせが来るまで眠ってよい）。
+     * 何も無ければ {@link Double#POSITIVE_INFINITY}（入力か {@link #onWake} の知らせが来るまで眠ってよい）。
      */
-    public long untilWakeMs() {
+    public double untilWakeMs() {
         if (drawSideNeedsFrame() || loop.pendingWork() > 0) return 0;
         return loop.read(this::currentWake, () -> wake).untilMs();
     }
@@ -537,7 +537,7 @@ public final class StandaloneHost implements AutoCloseable {
                 || ui.timers().hasAnimationFrames() || ui.scene3d().changeSignature() != sceneSignature || ui.observersPending()
                 || ui.builtAhead();
         Wake was = wake;
-        long due = ui.timers().nextDueMs();
+        double due = ui.timers().nextDueMs();
         Clock c = ui.clock();
         return was.now() == now && was.dueMs() == due && was.clock() == c ? was : new Wake(now, due, c);
     }
@@ -547,7 +547,7 @@ public final class StandaloneHost implements AutoCloseable {
      *
      * @return 描いたか（新しく確定したフレームが無く {@code force} でもなければ描かない）
      */
-    public boolean frame(long nowMs, RenderBackend backend, boolean force) {
+    public boolean frame(double nowMs, RenderBackend backend, boolean force) {
         noticeImages();
         requestFrame(nowMs, force);
         return draw(backend, nowMs, force);
@@ -573,7 +573,7 @@ public final class StandaloneHost implements AutoCloseable {
      * 論理のスレッドに時刻 {@code nowMs} のフレームを頼む（ホストの描画の合図。Chrome の BeginFrame）。まだ組んでいない頼みがあれば時刻だけを
      * 進めて 1 回にまとめる。{@code force} なら変化が無くてもフレームを確定し直す。
      */
-    public void requestFrame(long nowMs, boolean force) {
+    public void requestFrame(double nowMs, boolean force) {
         tickAt = nowMs;
         if (force) tickForced = true;
         if (tickQueued.compareAndSet(false, true)) loop.postFrame(tickTask);
@@ -583,10 +583,10 @@ public final class StandaloneHost implements AutoCloseable {
     private void tick() {
         tickQueued.set(false);
         if (closing) return; // 閉じた後はタイマー・rAF・観測者・補間を動かさない（M6f-2）
-        long nowMs = tickAt;
+        double nowMs = tickAt;
         boolean force = tickForced;
         tickForced = false;
-        long prevNow = lastNow;
+        double prevNow = lastNow;
         lastNow = nowMs;
         framed = true;
         ui.interactionState().setAnimationTime(nowMs);
@@ -672,7 +672,7 @@ public final class StandaloneHost implements AutoCloseable {
      * @param nowMs 描く時刻（ミリ秒。確定したフレームの時刻より前なら確定したフレームの時刻で描く）
      * @return 描いたか
      */
-    public boolean draw(RenderBackend backend, long nowMs, boolean force) {
+    public boolean draw(RenderBackend backend, double nowMs, boolean force) {
         return drawFrame(backend, latestFrame(), null, nowMs, force) != null;
     }
 
@@ -687,16 +687,16 @@ public final class StandaloneHost implements AutoCloseable {
      * {@code nowMs} で描く（{@link #draw} と公開の {@code View#render} の 1 つの経路。M6f-4）。描いたら描いた準備（描いた時刻の値
      * {@link PreparedFrame#frame} と描き直した範囲）、描かなかったら null。
      */
-    PreparedFrame drawFrame(RenderBackend backend, RenderFrame f, ExcludedNodes exclude, long nowMs, boolean force) {
+    PreparedFrame drawFrame(RenderBackend backend, RenderFrame f, ExcludedNodes exclude, double nowMs, boolean force) {
         return drawFrame(backend, mainTarget, f, exclude, nowMs, force);
     }
 
     /** {@link #drawFrame} を描画先 {@code target}（ビューの描画器か追加の出力。M6f-7B）へ。描いたフレームの写しはビューの描画器の分だけ残す。 */
-    PreparedFrame drawFrame(RenderBackend backend, DrawTarget target, RenderFrame f, ExcludedNodes exclude, long nowMs, boolean force) {
+    PreparedFrame drawFrame(RenderBackend backend, DrawTarget target, RenderFrame f, ExcludedNodes exclude, double nowMs, boolean force) {
         long seen = redraws.get(), swaps = fontSwaps.get();
         boolean again = seen != target.redraws;
         if (swaps != target.fonts) backend.invalidate(); // 字形が変わった: この描画先は全面を描き直す
-        long at = Math.max(nowMs, f.nowMs());
+        double at = Math.max(nowMs, f.nowMs());
         if (f != target.frame) noteScene(f);
         HostMedia.pump(webImages); // 画面の外の動画も音を流す（描く拍ごと。描き直さない拍も。7H-7D）
         boolean moving = f == target.frame && at != target.at && (movingAt(f, target.at) || movingAt(f, at));
@@ -737,7 +737,7 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /** 確定したフレーム {@code f} の補間が時刻 {@code t} に動いているか（シーンの補間の窓の中か、property tree の曲線が動いている）。 */
-    private boolean movingAt(RenderFrame f, long t) {
+    private boolean movingAt(RenderFrame f, double t) {
         if (f.scene() == null) return false;
         return t < drawnUntil || f.scene().properties().transform.motion().activeAt(t);
     }

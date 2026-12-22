@@ -59,10 +59,10 @@ public final class StyleAnimator {
     private final IntKeyedTable<PendingCurve> pendingChannels = new IntKeyedTable<>();
 
     /** 保留の開始の 1 件（節 {@code node} の疑似要素 {@code pseudo} の項を時刻 {@code at} に書いた。書く前の項は {@code prior}。無ければ null）。 */
-    private record PendingStart(HtmlNode node, int pseudo, long at, Element prior) { }
+    private record PendingStart(HtmlNode node, int pseudo, double at, Element prior) { }
 
     /** チャネルの曲線の保留の開始の 1 件（時刻 {@code at} に書いた。保留の間の最初に書く前の曲線は {@code prior}。無ければ null）。 */
-    private record PendingCurve(long at, MotionCurve prior) { }
+    private record PendingCurve(double at, MotionCurve prior) { }
 
     /**
      * 1 回の観測で節の補間を組み直す作業域（書き手だけが使う。使い回すので、遷移の変わらない観測は遷移の列を作らない）。遷移はプロパティごとに
@@ -208,12 +208,12 @@ public final class StyleAnimator {
      * @param target 変化の後のスタイル（CSS Transitions 1 §3 の after-change style: アニメーションの値を重ねず、親が遷移で動かしている継ぐ値は
      *               親の遷移を除いた値から継ぐ。{@link #afterChangeParent}）
      */
-    public void observe(HtmlNode node, ComputedStyle before, ComputedStyle target, Map<String, Keyframes> keyframes, long now) {
+    public void observe(HtmlNode node, ComputedStyle before, ComputedStyle target, Map<String, Keyframes> keyframes, double now) {
         observe(node, MotionTable.ELEMENT, before, target, keyframes, now);
     }
 
     /** {@link #observe} の、疑似要素 {@code pseudo}（{@link MotionTable#ELEMENT} ほかの種類。{@code node} は持ち主の要素）の版。 */
-    public void observe(HtmlNode node, int pseudo, ComputedStyle before, ComputedStyle target, Map<String, Keyframes> keyframes, long now) {
+    public void observe(HtmlNode node, int pseudo, ComputedStyle before, ComputedStyle target, Map<String, Keyframes> keyframes, double now) {
         VisualStyle r = target.typed().visual;
         boolean hasTransitionSpec = hasValue(r.transition) || hasValue(r.transitionDuration);
         boolean hasAnimationSpec = hasValue(r.animation) || hasValue(r.animationName);
@@ -250,7 +250,7 @@ public final class StyleAnimator {
      * 補間する群が同じ実体の変化と、どちらも補間を宣言しない変化は見ない（費用は解き直した節のうち補間を宣言したものの数に比例する）。
      */
     public void observeChannels(HtmlNode node, int pseudo, Style before, Style after, Map<String, Keyframes> keyframes, int rootW, int rootH,
-                                long now) {
+                                double now) {
         if (node == null || !ChannelCurves.mayChange(before, after)) return;
         int key = MotionTable.keyOf(node.paintHandle(), pseudo);
         if (key == 0) return; // 文書の外の節（番号を持たない）は曲線を持たない
@@ -276,7 +276,7 @@ public final class StyleAnimator {
     }
 
     /** 保留の開始を時刻 {@code now} に始めたものに替える（{@link #advance} の初め）。 */
-    private void startPending(long now) {
+    private void startPending(double now) {
         for (PendingStart p : pendingElements) {
             Element e = current().get(p.node, p.pseudo);
             if (e != null) {
@@ -296,7 +296,7 @@ public final class StyleAnimator {
     }
 
     @SuppressWarnings("unchecked")
-    private static void startTransitions(Work w, ComputedStyle from, ComputedStyle to, long now) {
+    private static void startTransitions(Work w, ComputedStyle from, ComputedStyle to, double now) {
         // 値が違うプロパティだけを見る（全プロパティの和集合を作らない）。宣言が無いプロパティは初期値と比べる
         List<TransitionTiming>[] specs = new List[1];
         ComputedStyle.diff(from, to, (property, paintOnly, inherited) -> {
@@ -365,7 +365,7 @@ public final class StyleAnimator {
     }
 
     /** 文字色が {@code before} から {@code after} へ変わったときの遷移（{@code spec} が null・補間できないなら null。走っていれば今の色から）。 */
-    private static Transition colorTransition(Transition running, TransitionTiming spec, String before, String after, long now) {
+    private static Transition colorTransition(Transition running, TransitionTiming spec, String before, String after, double now) {
         if (spec == null || before == null || after == null) return null;
         String start = running != null && !running.finishedAt(now) ? running.valueAt(now) : before;
         if (Objects.equals(start, after)) return null;
@@ -375,7 +375,7 @@ public final class StyleAnimator {
         return new Transition(CssProperty.COLOR, s, e, now, spec.durationMs(), spec.delayMs(), spec.easing());
     }
 
-    private static void updateAnimation(Work w, ComputedStyle target, Map<String, Keyframes> keyframes, long now) {
+    private static void updateAnimation(Work w, ComputedStyle target, Map<String, Keyframes> keyframes, double now) {
         AnimationTiming timing = AnimationParser.parse(target, keyframes::containsKey);
         if (timing == null) {
             w.animation = null;
@@ -386,12 +386,12 @@ public final class StyleAnimator {
         if (current != null && current.source() == source && current.timing().name().equals(timing.name())) {
             // 同じ名前のまま。長さなどの指定の変更は反映するが、開始時刻は変えない。止めたら止めた時刻を覚え、動かしたら止めていた分だけ
             // 開始を後ろへずらす（CSS Animations 1 §3.10）
-            long start = current.startMs();
-            long pausedAt = current.pausedAt();
+            double start = current.startMs();
+            double pausedAt = current.pausedAt();
             if (timing.paused() && !current.paused()) pausedAt = now;
             else if (!timing.paused() && current.paused()) {
                 start += now - current.pausedAt();
-                pausedAt = Long.MIN_VALUE;
+                pausedAt = Double.NEGATIVE_INFINITY;
             }
             if (!timing.equals(current.timing()) || start != current.startMs() || pausedAt != current.pausedAt()) {
                 w.animation = KeyframeRun.of(timing, start, pausedAt, current.stops(), source);
@@ -399,7 +399,7 @@ public final class StyleAnimator {
             return;
         }
         Map<String, List<Stop>> stops = stopsOf(source);
-        w.animation = stops.isEmpty() ? null : KeyframeRun.of(timing, now, timing.paused() ? now : Long.MIN_VALUE, stops, source);
+        w.animation = stops.isEmpty() ? null : KeyframeRun.of(timing, now, timing.paused() ? now : Double.NEGATIVE_INFINITY, stops, source);
     }
 
     /** {@code @keyframes} の段を、論理の側が動かすプロパティごとの割合の昇順の段にする（値は 1 度だけ型付きに読む）。 */
@@ -434,17 +434,17 @@ public final class StyleAnimator {
      * 要素に今効いているアニメーションの値（目標値の上書き）。何も動いていなければ空。キーフレームが値を出しているプロパティには遷移の値を
      * 重ねない（{@link Element#sample}）。
      */
-    public Map<String, String> sample(HtmlNode node, long now) {
+    public Map<String, String> sample(HtmlNode node, double now) {
         return sample(node, MotionTable.ELEMENT, now);
     }
 
     /** {@link #sample} の、疑似要素 {@code pseudo} の版。 */
-    public Map<String, String> sample(HtmlNode node, int pseudo, long now) {
+    public Map<String, String> sample(HtmlNode node, int pseudo, double now) {
         return current().sample(node, pseudo, now);
     }
 
     /** 時刻とともに値が変わるものが残っているか（次のフレームを要求し続けるか。{@link MotionTable#runningAt}）。 */
-    public boolean isRunning(long now) {
+    public boolean isRunning(double now) {
         MotionTable table = current();
         return table.size() != 0 && table.runningAt(now);
     }
@@ -456,7 +456,7 @@ public final class StyleAnimator {
     }
 
     /** 要素 {@code node} の、時刻 {@code now} に動いている文字色（{@link MotionTable#movingColor}）。 */
-    public MovingColor movingColor(HtmlNode node, int color, long now) {
+    public MovingColor movingColor(HtmlNode node, int color, double now) {
         MotionTable table = current();
         return table.size() == 0 ? null : table.movingColor(node, color, now);
     }
@@ -483,7 +483,7 @@ public final class StyleAnimator {
      * 変更を公開してから進め、文書から外れた節の補間は捨てる（CSS Transitions 1 §3・CSS Animations 1 §3: 要素が描かれなくなれば取り消す。
      * 以前は節を弱い参照の表で持ち、外した節を戻すと前の遷移が続いた）。
      */
-    public List<HtmlNode> advance(long now) {
+    public List<HtmlNode> advance(double now) {
         if (!pendingElements.isEmpty() || !pendingChannels.isEmpty()) startPending(now);
         MotionTable table = commit();
         if (table.isEmpty()) { // 何も動いていない（静止フレーム）なら、一覧も反復子も作らずに返す
@@ -572,7 +572,7 @@ public final class StyleAnimator {
      * 描画の側のチャネルの曲線のうち、終わった遷移だけの曲線（キーフレームを持たない）と、文書から外れた・番号の替わった節の曲線を捨てる
      * （CSS Transitions 1 §3・CSS Animations 1 §3。走っている曲線の数に比例する）。
      */
-    private void dropEndedChannels(MotionTable table, long now) { // table は公開した表（詰めた列を持つ）
+    private void dropEndedChannels(MotionTable table, double now) { // table は公開した表（詰めた列を持つ）
         for (int i = 0, n = table.channelCount(); i < n; i++) {
             int key = table.channelKeyAt(i);
             Channel c = table.channelAt(i);

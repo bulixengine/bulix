@@ -39,7 +39,7 @@ final class ChannelCurves {
      * {@code cur} そのもの、補間が無くなれば（箱を作らなくなった・遷移もキーフレームも無い）null。{@code keyframes} は文書の
      * {@code @keyframes}、{@code rootW}・{@code rootH} はビューポート（変形の {@code vw}・{@code vh}）。
      */
-    static MotionCurve next(MotionCurve cur, Style before, Style after, Map<String, Keyframes> keyframes, int rootW, int rootH, long now) {
+    static MotionCurve next(MotionCurve cur, Style before, Style after, Map<String, Keyframes> keyframes, int rootW, int rootH, double now) {
         if (after == null) return null; // 箱を作らなくなった: 次に現れたら初めてとして始める
         VisualStyle v = after.visual;
         AnimationTiming timing = v.animation != null || v.animationName != null
@@ -64,9 +64,9 @@ final class ChannelCurves {
         if (sameAnim && changed == 0 && !cancels(cur, specs)) return cur; // 補間する値も、走っている遷移の組も変わっていない
         boolean continues = cur != null && timing != null && cur.animationSource() == source && cur.animation() != null
                 && cur.animation().name().equals(timing.name());
-        long animStart = continues ? cur.animStartTime() : now;
+        double animStart = continues ? cur.animStartTime() : now;
         // animation-play-state: 止めたら止めた時刻を覚え、動かしたら止めていた分だけ開始を後ろへずらす（CSS Animations 1 §3.10）
-        long pausedAt = continues ? cur.animPausedAt() : MotionCurve.RUNNING;
+        double pausedAt = continues ? cur.animPausedAt() : MotionCurve.RUNNING;
         if (timing != null && timing.paused() && pausedAt == MotionCurve.RUNNING) pausedAt = now;
         else if (timing != null && !timing.paused() && pausedAt != MotionCurve.RUNNING) {
             animStart += now - pausedAt;

@@ -126,7 +126,7 @@ class ViewWindowTest {
         List<String> threads = new java.util.concurrent.CopyOnWriteArrayList<>();
         open(BulixEngine.html(PAGE).size(200, 100).lifecycleListener(new ViewLifecycleListener() {
             @Override
-            public void onFrame(long nowMs, boolean drew) {
+            public void onFrame(double nowMs, boolean drew) {
                 if (presentsAtClose.get() >= 0) afterClose.incrementAndGet();
                 if (drew) drawn.incrementAndGet();
                 threads.add(Thread.currentThread().getName());
@@ -406,7 +406,7 @@ class ViewWindowTest {
                     shown.set(v);
                     v.addLifecycleListener(new ViewLifecycleListener() {
                         @Override
-                        public void onFrame(long nowMs, boolean drew) {
+                        public void onFrame(double nowMs, boolean drew) {
                             events.add("frame" + r);
                         }
 
