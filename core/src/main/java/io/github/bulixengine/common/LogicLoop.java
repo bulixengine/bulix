@@ -1,6 +1,7 @@
 package io.github.bulixengine.common;
 
 import io.github.bulixengine.core.EngineContext;
+import io.github.bulixengine.core.dom.node.UserErrors;
 import io.github.bulixengine.core.kernel.Clock;
 
 import java.util.Objects;
@@ -62,8 +63,8 @@ public final class LogicLoop {
     private final AtomicBoolean scheduled = new AtomicBoolean();
     /** 今仕事を動かしているスレッド（論理のスレッド。動いていなければ null）。 */
     private volatile Thread running;
-    /** ワーカーで動いた仕事が投げた例外の受け手（スレッドの既定の受け手。呼び手のスレッドで動いた仕事の例外は、入れた呼び手へ投げ直す）。 */
-    private final Consumer<Throwable> errors;
+    /** ワーカーで動いた仕事が投げた例外の受け手（既定はログ。呼び手のスレッドで動いた仕事の例外は、入れた呼び手へ投げ直す）。 */
+    private final UserErrors errors;
     /** 仕事を片付け終えるたびに論理のスレッドで呼ぶ（ホストが「まだ組むものがあるか」と次の期限を描画の側へ公開する。どちらの実行器でも呼ぶ）。 */
     private volatile Runnable afterDrain = () -> { };
     /** 結果を待っている呼び手の数（{@link #await}。0 なら片付け終えても知らせない）と、待つ合図の錠。 */
@@ -71,28 +72,29 @@ public final class LogicLoop {
     private final Object idle = new Object();
 
     public LogicLoop(Executor executor) {
-        this(executor, null);
+        this(executor, null, UserErrors.LOG);
     }
 
-    private LogicLoop(Executor executor, ExecutorService owned) {
+    private LogicLoop(Executor executor, ExecutorService owned, UserErrors errors) {
         this.executor = Objects.requireNonNull(executor, "executor");
         this.owned = owned;
         this.context = EngineContext.current();
-        this.errors = e -> {
-            Thread.UncaughtExceptionHandler h = Thread.getDefaultUncaughtExceptionHandler();
-            if (h != null) h.uncaughtException(Thread.currentThread(), e);
-            else e.printStackTrace();
-        };
+        this.errors = errors;
     }
 
     /** 名前 {@code name} のデーモンのワーカーのスレッド 1 本で動く論理のスレッド（{@link #close} で止める）。 */
     public static LogicLoop worker(String name) {
+        return worker(name, UserErrors.LOG);
+    }
+
+    /** {@link #worker(String)} で、仕事が投げた例外を {@code errors} へ報告する形。 */
+    static LogicLoop worker(String name, UserErrors errors) {
         ExecutorService ex = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, name);
             t.setDaemon(true);
             return t;
         });
-        return new LogicLoop(ex, ex);
+        return new LogicLoop(ex, ex, errors);
     }
 
     /** 仕事を片付け終えるたびに（論理のスレッドで）呼ぶ口を替える。 */
@@ -257,7 +259,7 @@ public final class LogicLoop {
                         failed = e;
                         break;
                     }
-                    errors.accept(e);
+                    errors.report(io.github.bulixengine.host.ErrorReport.Source.TASK, "", e);
                 } finally {
                     if (work) pendingWork.decrementAndGet();
                     processed.incrementAndGet();

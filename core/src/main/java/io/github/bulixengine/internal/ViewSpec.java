@@ -3,6 +3,7 @@ package io.github.bulixengine.internal;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.ErrorReport;
 import io.github.bulixengine.host.PixelSink;
 import io.github.bulixengine.host.ScriptHost;
 import io.github.bulixengine.host.ViewFont;
@@ -12,6 +13,7 @@ import io.github.bulixengine.platform.HostGpu;
 import io.github.bulixengine.platform.media.AudioOutput;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.ApiStatus;
@@ -33,4 +35,5 @@ public record ViewSpec(String html, int width, int height, float devicePixelRati
                        @Nullable Function<String, String> i18n,
                        @Nullable Function<String, String> resources, Function<String, java.io.InputStream> classpathResources,
                        boolean manualTime, boolean workerThread, boolean closesEngine, @Nullable ScriptHost scripts,
-                       List<Extension> extensions, List<ViewLifecycleListener> lifecycle) {}
+                       List<Extension> extensions, List<ViewLifecycleListener> lifecycle,
+                       @Nullable Consumer<? super ErrorReport> onError) {}

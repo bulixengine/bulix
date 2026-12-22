@@ -939,7 +939,7 @@ class LwjglGlRenderBackendTest {
             try (GpuRenderBackend g = GpuBackends.gl(40, 40, 1f)) {
                 int tex = makeTexture4x4(); // 描画器の文脈で作る（ホストは共有の文脈で作ったテクスチャを渡す）
                 try {
-                    var renderers = new io.github.bulixengine.common.ExtensionRenderers();
+                    var renderers = new io.github.bulixengine.common.ExtensionRenderers(io.github.bulixengine.core.dom.node.UserErrors.LOG);
                     var painter = io.github.bulixengine.common.ExtensionRenderersAccess.painter(renderers, a -> io.github.bulixengine.extension.IntrinsicSize.of(40, 40),
                             slot -> io.github.bulixengine.extension.HostDrawing.texture(tex, 4, 4, 0L, bottomUp));
                     var ctx = new io.github.bulixengine.core.EngineContext();

@@ -49,6 +49,7 @@ platform.window.WindowState | platform | M6f-7A | 済み（M6f-7A）: platform �
 platform.window.WindowSystem | platform | M6f-7A | 済み（M6f-7A）: platform の窓の系（ServiceLoader。旧 common.WindowSystem） | WindowedViewTest
 extension.ImageSource | extension | M6f-5B | 済み（M6f-5B）: extension の画像の出所（旧 api.ImageSource。拡張のスキームの解決 ctx.resources().register と、ビューの差し込み View.Builder#images が受ける。登録の無いスキームで外へ取りに行かない） | ExtensionResourcesTest
 host.KeyMods | host | M6f-4B | 済み（M6f-4B）: host の入力の修飾キーのビット（InputEvent.Key の modifiers。SUPER は DOM の metaKey にそろえて META） | ViewInputTest
+host.ErrorReport | host | M6f-9 | 済み（M6f-9）: host の利用者のコードの例外の報告（種類・名前・例外）。View.Builder#onError が受け取る | ErrorReportTest
 host.PointerState | host | M6f-9 | 済み（M6f-9）: host のポインターの入力の修飾キー・押しているボタン・種別・識別子・時刻。項目が増えるので builder | PointerStateInputTest
 host.PointerType | host | M6f-9 | 済み（M6f-9）: host のポインターの種別（DOM の pointerType） | PointerStateInputTest
 host.MouseButton | host | M6f-4B | 済み（M6f-4B）: host のポインターのボタン（DOM の MouseEvent#button の番号の順。GLFW の番号との変換はアダプターへ移し、glfwButton・fromGlfw を消した） | ViewInputTest

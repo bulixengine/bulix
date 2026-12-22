@@ -104,7 +104,7 @@ final class Microtasks {
                 try {
                     task.run();
                 } catch (RuntimeException e) {
-                    report(e);
+                    errors().report(io.github.bulixengine.host.ErrorReport.Source.MICROTASK, "", e);
                 }
             }
         } finally {
@@ -119,8 +119,8 @@ final class Microtasks {
         scriptJobs = null;
     }
 
-    /** HTML の report the exception（リスナー・観測者の例外と同じ扱い。ホストを止めない）。 */
-    private static void report(Throwable e) {
-        e.printStackTrace();
+    /** この文書の利用者のコードの例外の受け口。 */
+    UserErrors errors() {
+        return document.window().errors();
     }
 }

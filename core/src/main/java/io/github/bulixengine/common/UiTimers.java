@@ -1,7 +1,6 @@
 package io.github.bulixengine.common;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import io.github.bulixengine.core.dom.node.UserErrors;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +20,6 @@ import java.util.function.DoubleSupplier;
  */
 public final class UiTimers {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(UiTimers.class);
 
     public static final class RafCallback {
         public final int id;
@@ -63,6 +61,7 @@ public final class UiTimers {
     private final String sessionId;
     /** タイマーの時計（ミリ秒）。持ち主のビューの時計を読む。 */
     private final DoubleSupplier millis;
+    private final java.util.function.Supplier<UserErrors> errors;
     private final Map<Integer, RafCallback> rafCallbacks = new ConcurrentHashMap<>();
     private final Map<Integer, TimerTask> timers = new ConcurrentHashMap<>();
     /** 今呼んでいるフレームの animation frame コールバック（呼んでいない間は null。論理の側だけが読み書きする）。 */
@@ -71,8 +70,9 @@ public final class UiTimers {
     /** このビューのタイマー・{@code requestAnimationFrame} の番号（M4-2b でプロセス共有の数えからビューの欄にした。番号は文書ごとに一意であれば足りる）。 */
     private final AtomicInteger nextId = new AtomicInteger(1);
 
-    /** {@code millis} はタイマーの時計（ミリ秒）。登録と {@link #runDueTimers} がこの時計で時刻を読む。 */
-    public UiTimers(String sessionId, DoubleSupplier millis) {
+    /** {@code millis} はタイマーの時計（ミリ秒）。登録と {@link #runDueTimers} がこの時計で時刻を読む。{@code errors} はコールバックの例外の受け口。 */
+    public UiTimers(String sessionId, DoubleSupplier millis, java.util.function.Supplier<UserErrors> errors) {
+        this.errors = java.util.Objects.requireNonNull(errors, "errors");
         this.sessionId = sessionId != null ? sessionId : "";
         this.millis = java.util.Objects.requireNonNull(millis, "millis");
     }
@@ -193,13 +193,13 @@ public final class UiTimers {
         }
     }
 
-    private static void runBatch(List<RafCallback> batch, double timestampMs) {
+    private void runBatch(List<RafCallback> batch, double timestampMs) {
         for (RafCallback raf : batch) {
             if (raf.cancelled) continue;
             try {
                 raf.callback.accept(timestampMs);
             } catch (Throwable t) {
-                LOGGER.error("requestAnimationFrame callback failed for session: {}", raf.sessionId, t);
+                errors.get().report(io.github.bulixengine.host.ErrorReport.Source.ANIMATION_FRAME, "", t);
             }
         }
     }
@@ -232,7 +232,7 @@ public final class UiTimers {
             try {
                 task.runnable.run();
             } catch (Throwable t) {
-                LOGGER.error("Timer callback failed for session: {}", task.sessionId, t);
+                errors.get().report(io.github.bulixengine.host.ErrorReport.Source.TIMER, "", t);
             }
         }
     }

@@ -105,7 +105,7 @@ final class DocumentScripts {
         try {
             window.runCallback(() -> host.runScript(window, source));
         } catch (RuntimeException e) {
-            LOGGER.warn("スクリプト {} が例外で終わった", src != null ? src : "(inline)", e);
+            window.errors().report(io.github.bulixengine.host.ErrorReport.Source.SCRIPT, src != null ? src : "", e);
         }
     }
 

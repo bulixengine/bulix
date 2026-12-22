@@ -24,7 +24,7 @@ class ExtensionRenderersGpuTest {
     @Test
     void repeatedUpdatesReuseOneTextureAndCloseReleasesEverything() throws Exception {
         AtomicInteger frame = new AtomicInteger();
-        ExtensionRenderers renderers = new ExtensionRenderers();
+        ExtensionRenderers renderers = new ExtensionRenderers(io.github.bulixengine.core.dom.node.UserErrors.LOG);
         var painter = renderers.painter("test", a -> IntrinsicSize.of(Float.parseFloat(a.getOrDefault("data-w", "40")), 20), slot -> {
             int[] px = new int[slot.pixelWidth() * slot.pixelHeight()];
             Arrays.fill(px, 0xFF000000 | (frame.get() * 40 & 0xFF) << 16);
@@ -71,7 +71,7 @@ class ExtensionRenderersGpuTest {
     @Test
     void aHostTextureFenceIsWaitedOnBeforeTheDrawThatSamplesItAndOnlyInItsFrame() throws Exception {
         AtomicInteger frame = new AtomicInteger();
-        ExtensionRenderers renderers = new ExtensionRenderers();
+        ExtensionRenderers renderers = new ExtensionRenderers(io.github.bulixengine.core.dom.node.UserErrors.LOG);
         var painter = renderers.painter("test", a -> IntrinsicSize.of(40, 20),
                 slot -> HostDrawing.texture(77, 40, 20, frame.get() == 1 ? 1001L : 0L));
         EngineContext ctx = new EngineContext();

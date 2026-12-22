@@ -30,7 +30,7 @@ final class PointerTracker {
             case PEN -> "pen";
             case TOUCH -> "touch";
         };
-        current = new PointerSample(at.modifiers().orElse(heldModifiers), at.buttons().orElse(heldButtons), type, at.id(), at.time().orElse(Double.NaN));
+        current = current.with(at.modifiers().orElse(heldModifiers), at.buttons().orElse(heldButtons), type, at.id(), at.time().orElse(Double.NaN));
     }
 
     /**

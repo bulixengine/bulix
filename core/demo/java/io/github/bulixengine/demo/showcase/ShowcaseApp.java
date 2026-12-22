@@ -80,7 +80,7 @@ public final class ShowcaseApp {
 
     /** 文書を読み込んだ直後に呼ばれる（窓でも {@code --png} でも）。{@code -Dshowcase.notimers=true} でタイマーを止める（計測用）。 */
     static void wire(StandaloneHost view) {
-        UiTimers timers = Boolean.getBoolean("showcase.notimers") ? new UiTimers("x", () -> 0L) : view.timers();
+        UiTimers timers = Boolean.getBoolean("showcase.notimers") ? new UiTimers("x", () -> 0L, () -> io.github.bulixengine.core.dom.node.UserErrors.LOG) : view.timers();
         ShowcaseApp app = new ShowcaseApp(view.document(), timers);
         Random rnd = new Random(42);
         app.wirePage();

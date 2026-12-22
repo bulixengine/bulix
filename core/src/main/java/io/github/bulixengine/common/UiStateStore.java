@@ -5,8 +5,6 @@ import io.github.bulixengine.core.dom.ReactiveDomBinder;
 import io.github.bulixengine.core.dom.TemplateDeps;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,7 +19,6 @@ import java.util.function.Supplier;
  */
 public class UiStateStore {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(UiStateStore.class);
     private static final String DEP_ALWAYS = TemplateDeps.ALWAYS;
 
     private final String sessionId;
@@ -62,12 +59,12 @@ public class UiStateStore {
         return setInternal(key, value, true);
     }
 
-    private void warnCallbackFailureOnce(String kind, String key, Throwable t) {
+    /** 束縛と購読の例外を、種類と鍵の組ごとに最初の 1 度だけ報告する（サプライヤは写すたびに呼ぶので）。 */
+    private void reportOnce(String kind, String key, Throwable t) {
         if (loggedCallbackFailures.add(kind + ":" + key)) {
-            LOGGER.warn(
-                    "[UiStateStore] session={} の {} '{}' が例外を投げました。"
-                            + "このバインディングは以降更新されない可能性があります（以後この組み合わせでは警告しません）",
-                    sessionId, kind, key, t);
+            EngineView view = viewSupplier.get();
+            (view != null ? view.errors() : io.github.bulixengine.core.dom.node.UserErrors.LOG)
+                    .report(io.github.bulixengine.host.ErrorReport.Source.STATE, key, t);
         }
     }
 
@@ -81,7 +78,7 @@ public class UiStateStore {
                 List<Consumer<String>> list = watchers.get(key);
                 if (list != null) {
                     for (Consumer<String> listener : list) {
-                        try { listener.accept(strVal); } catch (Exception e) { warnCallbackFailureOnce("watcher", key, e); }
+                        try { listener.accept(strVal); } catch (Exception e) { reportOnce("watcher", key, e); }
                     }
                 }
             }
@@ -95,7 +92,7 @@ public class UiStateStore {
             boundSuppliers.put(key, supplier);
             try {
                 setInternal(key, supplier.get(), false);
-            } catch (Exception e) { warnCallbackFailureOnce("bind supplier", key, e); }
+            } catch (Exception e) { reportOnce("bind supplier", key, e); }
         }
         return this;
     }
@@ -145,7 +142,7 @@ public class UiStateStore {
                     dirty = true;
                     dirtyKeys.add(entry.getKey());
                 }
-            } catch (Exception e) { warnCallbackFailureOnce("bind supplier", entry.getKey(), e); }
+            } catch (Exception e) { reportOnce("bind supplier", entry.getKey(), e); }
         }
     }
 

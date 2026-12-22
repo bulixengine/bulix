@@ -60,6 +60,14 @@ the modifier keys and buttons whose press it received and whose release it has n
 last argument.</p>
 </blockquote>
 <blockquote>
+<p><strong>New — exceptions from your code.</strong> <code>View.Builder#onError</code> receives an
+<code>ErrorReport</code> (source, name and exception) when a listener, timer, animation frame callback, microtask,
+observer, script, state binding or extension throws. Each exception is reported once and the page goes on. Without a
+handler, reports go to the log (SLF4J) instead of standard error, and exceptions from <code>ResizeObserver</code> and
+<code>IntersectionObserver</code> callbacks are no longer dropped silently. Exceptions on a view's worker thread also
+go there instead of the JVM's default uncaught exception handler.</p>
+</blockquote>
+<blockquote>
 <p><strong>Breaking change — system fonts.</strong> Text is now laid out and drawn with the
 fonts installed on the system, chosen from <code>font-family</code> the way a browser
 chooses them (an unstyled document gets the standard font Chrome on Windows
