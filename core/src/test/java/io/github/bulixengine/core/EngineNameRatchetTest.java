@@ -30,14 +30,14 @@ import org.junit.jupiter.api.Test;
  */
 public class EngineNameRatchetTest {
 
-    /** MOD のパッケージの接頭辞。エンジンはこれを参照しない（{@code ArchitectureHealthTest}・{@code CoreApiBoundaryTest} が使う）。 */
+    /** MOD のパッケージの接頭辞。エンジンはこれを参照しない（{@code ModuleDependencyGuardTest}・{@code CoreApiBoundaryTest} が使う）。 */
     public static final String MOD_NAMESPACE = "com.nishiyu.enderframelib.";
 
     static final List<String> MODULES = List.of("core", "core-gl", "core-lwjgl", "core-vulkan", "core-desktop");
 
     /**
      * 旧名。{@code RenderFrame} などの語の中の {@code enderFrame} は拾わない（起動引数の {@code -Denderframe.*} は拾う）。MOD の名前空間 {@code enderframe_ui}・
-     * {@code enderframelib:} はエンジンに持ち込まない名前として {@code ArchitectureHealthTest#HOST_NAME} が見るので、ここでは数えない。
+     * {@code enderframelib:} はエンジンに持ち込まない名前として {@code ModuleDependencyGuardTest#HOST_NAME} が見るので、ここでは数えない。
      */
     static final Pattern OLD_NAME = Pattern.compile(
             "com[./\\\\]+nishiyu[./\\\\]+enderframelib|EnderEngine|(?:(?<![A-Za-z])|(?<=-D))(?i:enderframe)(?!_ui|lib:)");
@@ -62,7 +62,7 @@ public class EngineNameRatchetTest {
     /** 旧名を名指しして番をするファイル（理由つき）。ここに載せた行が旧名を含まなくなったら外す。 */
     static final Map<String, String> ALLOWED_FILES = Map.of(
             "core/src/test/java/io/github/bulixengine/core/EngineNameRatchetTest.java", "この番人（旧名の形を持つ）",
-            "core/src/test/java/io/github/bulixengine/core/ArchitectureHealthTest.java", "消した旧型の名前（EnderFrameStandalone ほか）を戻さない番人",
+            "core/src/test/java/io/github/bulixengine/core/RemovedTypesGuardTest.java", "消した旧型の名前（EnderFrameStandalone ほか）を戻さない番人",
             "core/src/test/java/io/github/bulixengine/core/StaticStateRatchetTest.java", "M6a-3 で MOD へ移した設定の型の名前（経緯の注釈）");
 
     @Test

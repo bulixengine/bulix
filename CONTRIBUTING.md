@@ -18,7 +18,7 @@ Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-lwj
 ./gradlew :core:quickTest          # 開発中の確認。slow・timing を外した :core のテストを並列で
 ./gradlew :core:test               # Minecraft 非依存の :core の全件。slow を含み、timing は後から直列
 ./gradlew :core:test --tests '*StandaloneMultiClickTest'       # クラス名・パターンで絞る（--tests は重ねられる）
-./gradlew :core:test --tests '*ArchitectureHealthTest'         # 構造の番人（行数・可変の static・循環・純度・消した型が戻らないこと）
+./gradlew :core:test --tests '*ArchitectureHealthTest' --tests '*GuardTest'   # 構造の番人（行数と、依存の向き・状態・描画とレイアウトの境界・消した型）
 ./gradlew :core-gl:test            # GL の描画器の試験（GoldenFrameTest・GpuBaselineTest ほか。GPU の無い Linux では scripts/x11-headless.sh を前に付ける。無いと自分で中断する）
 ./gradlew :core-desktop:test --tests '*JpmsDescriptorTest'    # 5 成果物の明示の JPMS（記述子・export・requires・サービス・モジュールパスでの描画）
 ./gradlew :core:costGate           # 確保量と描画経路の回数の回帰ゲート（直列）
@@ -143,7 +143,7 @@ network/  →  core/, api/（ペイロードの登録で server のハンドラ�
 **`core/` は純 Java のリーフである。** `net.minecraft` / `net.neoforged` /
 `com.mojang` / 上位パッケージを import してはならない（完全修飾名での参照も禁止）。
 `api/dom` と `api/event` は `core/dom` が実装する Web IDL の形のインターフェースなので、ここに Minecraft の型を入れない。
-これは `ArchitectureHealthTest`（`:core`）が CI で強制する。逃げ道を作るのではなく、
+これは `ModuleDependencyGuardTest`（`:core`）が CI で強制する。逃げ道を作るのではなく、
 依存を反転させるか、値型を `core/layout` などの純 Java パッケージに置いて境界で変換する。
 
 公開面は `:core` のモジュール `io.github.bulixengine.core` が export するパッケージ（`web`・`ui`・`ui.css`・`host`・`extension`・
@@ -334,7 +334,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
 - **エンジン（`:core` 系）は JNA・外部プロセス・ローカルの HTTP サーバーを持たない。** 動画の復号はホストが
   `platform.media.VideoDecoder` で渡し（単体アプリは `:core-desktop` が FFM で OS のデコーダを呼ぶ）、JNA と yt-dlp は MOD の実装だけにある
   （同梱の DLL とループバックの中継は M6i で消した）
-  （`ArchitectureHealthTest#engineModulesHaveNoNativeBridgeProcessesOrHttpServer`）。
+  （`ModuleDependencyGuardTest#engineModulesHaveNoNativeBridgeProcessesOrHttpServer`）。
 
 ---
 

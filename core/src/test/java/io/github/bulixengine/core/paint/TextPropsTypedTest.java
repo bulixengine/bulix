@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * M9-3 ② の前倒し: 文字の指定（太さ・斜体・字間・飾り・影・縁取り）は項目の属性の文字列の辞書ではなく、型付きの {@link TextProps} で運ぶ。
  * 値が算出スタイルと一致することを見る（項目の属性の文字列の辞書 {@code events} は M9-3B ② で消した。戻らないことは
- * {@code ArchitectureHealthTest#itemAttributeTableStaysGone} が見る）。
+ * {@code RemovedTypesGuardTest#itemAttributeTableStaysGone} が見る）。
  */
 class TextPropsTypedTest {
 

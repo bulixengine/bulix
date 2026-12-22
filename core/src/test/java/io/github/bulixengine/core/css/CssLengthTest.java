@@ -63,7 +63,7 @@ class CssLengthTest {
 
     @Test
     void stylesHoldNoCompiledLengthTablesAndKernelStyleStaysPure() throws Exception {
-        // 数式の評価器は LengthResolver だけ（消した CalcProgram の番人は ArchitectureHealthTest#removedTypesStayGone）
+        // 数式の評価器は LengthResolver だけ（消した CalcProgram の番人は RemovedTypesGuardTest#removedTypesStayGone）
         java.nio.file.Path main = java.nio.file.Path.of("core/src/main/java/io/github/bulixengine/core");
         assertFalse(java.nio.file.Files.readString(main.resolve("css/StyleFacts.java")).contains("CompiledLength[]"));
         assertFalse(java.nio.file.Files.readString(main.resolve("css/ComputedStyle.java")).contains("CompiledLength[]"));

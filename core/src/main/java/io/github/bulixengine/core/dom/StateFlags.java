@@ -13,7 +13,7 @@ import java.util.Map;
  * 1 つのビュー（{@link InteractionState}）が 1 つの節について持つ状態: 明示された対話状態のビット・算出スタイルの記憶・
  * 問い合わせコンテナの寸法（M5-2 で {@code InteractionState} の入れ子から出した）。再スタイルの汚れの印は持たない: 変化の入口は
  * 変更台帳（{@link io.github.bulixengine.core.dom.node.ChangeLedger}）1 本で、「仕事があるか」も台帳で答える（M3f-1。
- * {@code ArchitectureHealthTest#domNodesCarryNoDirtyMarks}）。
+ * {@code EngineStateGuardTest#domNodesCarryNoDirtyMarks}）。
  */
 public final class StateFlags {
     /**

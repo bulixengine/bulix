@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * {@link GpuSink} の既定は「受け取らない」: 図形の口だけを実装した画布は、層（グループ・スナップショット・スクロール層）を断り、
- * 描画器は CPU で描く。再生の口 {@code GpuReplaySink} を消した番人は {@code ArchitectureHealthTest}（M3b-4.28）。
+ * 描画器は CPU で描く。再生の口 {@code GpuReplaySink} を消した番人は {@code ModuleDependencyGuardTest}（M3b-4.28）。
  */
 class GpuSinkDefaultsTest {
 

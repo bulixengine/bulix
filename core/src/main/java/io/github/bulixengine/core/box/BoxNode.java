@@ -21,7 +21,7 @@ import io.github.bulixengine.core.dom.node.NodeType;
  * {@link #layout} を辿った<b>レイアウトの入力の木</b>で、描画だけの変化（{@code color} など。{@code Style#sameLayout}）では前回の
  * 箱のまま（{@code ==}）なので、レイアウトのキャッシュが外れない。普段は {@code layout == this} で 2 つの木は全ての節を共有し、
  * 描画だけが変わった節とその祖先だけが、最新の群を持つ別の箱になる（その {@link #layout} は前回の箱で、描画だけの群は古いまま。
- * レイアウトは描画だけの群を読まない〔{@code ArchitectureHealthTest}〕）。最新の木とレイアウトの入力の木は同じ形（{@link #children}・
+ * レイアウトは描画だけの群を読まない〔{@code LayoutPaintGuardTest}〕）。最新の木とレイアウトの入力の木は同じ形（{@link #children}・
  * {@link #flow} の位置が対応する）なので、描画は 2 つを位置で並走して読む。</p>
  */
 public final class BoxNode {
