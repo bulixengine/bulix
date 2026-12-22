@@ -137,7 +137,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1 libgl1-mesa-dri libglx-mesa0 libxrandr2 libxinerama1 libxcursor1 libxi6 \
-            weston libegl1 libegl-mesa0 libwayland-egl1 libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
+            weston libegl1 libegl-mesa0 libwayland-egl1 libvulkan1 mesa-vulkan-drivers vulkan-validationlayers \
+            gstreamer1.0-plugins-good gstreamer1.0-libav
 
       - name: GL and Vulkan tests (Xvfb, llvmpipe, lavapipe)
         run: bash scripts/x11-headless.sh ./gradlew :core-gl:test :core-lwjgl:test :core-vulkan:test -Ptest.excludeTags=timing --stacktrace --continue

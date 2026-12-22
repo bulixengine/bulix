@@ -7,7 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.core.media.demux.Demuxers;
 import io.github.bulixengine.core.media.demux.HttpByteSource;
+import io.github.bulixengine.core.media.demux.MediaReader;
+import io.github.bulixengine.core.media.demux.MediaTrack;
 import io.github.bulixengine.host.HttpFetcher.StreamHead;
 import java.io.ByteArrayInputStream;
 import java.nio.ByteBuffer;
@@ -34,9 +37,9 @@ public abstract class OsVideoSourceContract {
     protected void playsVideoAndAudioThroughTheOsDecoders() throws Exception {
         int played = 0;
         for (String file : List.of("h264_aac.mp4", "vp9_opus.webm", "vp8_vorbis.webm")) {
+            if (!pictureDecodes(file)) continue;
             Clock.Manual clock = new Clock.Manual();
             DemuxFeed feed = open(file, clock);
-            if (feed == null) continue;
             assertEquals(160, feed.width(), file);
             assertEquals(90, feed.height(), file);
             List<short[]> audio = new ArrayList<>();
@@ -55,17 +58,12 @@ public abstract class OsVideoSourceContract {
     protected void playsLocalFilesThroughTheOsDecoders() throws Exception {
         int played = 0;
         for (String file : List.of("h264_aac.mp4", "vp9_opus.webm")) {
+            if (!pictureDecodes(file)) continue;
             Clock.Manual clock = new Clock.Manual();
             String uri = MediaSamples.path(file).toAbsolutePath().toUri().toString();
-            DemuxFeed feed;
-            try {
-                feed = (DemuxFeed) new OsVideoSource(nativeCall(), (u, m, r, c) -> {
-                    throw new AssertionError("ローカルのファイルは HTTP を通らない: " + u);
-                }, clock).open(uri);
-            } catch (io.github.bulixengine.platform.media.UnsupportedVideoException e) {
-                System.out.println("OS-DECODER なし: " + file + " " + e.getMessage());
-                continue;
-            }
+            DemuxFeed feed = (DemuxFeed) new OsVideoSource(nativeCall(), (u, m, r, c) -> {
+                throw new AssertionError("ローカルのファイルは HTTP を通らない: " + u);
+            }, clock).open(uri);
             List<short[]> audio = new ArrayList<>();
             int frames = run(feed, clock, 80, audio);
             feed.close();
@@ -80,9 +78,10 @@ public abstract class OsVideoSourceContract {
 
     @Test
     protected void loopsWithTheOsDecoders() throws Exception {
+        String file = pictureDecodes("vp9_opus.webm") ? "vp9_opus.webm" : "h264_aac.mp4";
+        assumeTrue(pictureDecodes(file), "この環境に動画のデコーダが無い");
         Clock.Manual clock = new Clock.Manual();
-        DemuxFeed feed = open("vp9_opus.webm", clock);
-        assumeTrue(feed != null, "この環境に VP9 のデコーダが無い");
+        DemuxFeed feed = open(file, clock);
         feed.setLoop(true);
         List<short[]> audio = new ArrayList<>();
         int frames = run(feed, clock, 165, audio);
@@ -119,15 +118,23 @@ public abstract class OsVideoSourceContract {
         return frames;
     }
 
-    /** この OS でどのトラックも解けなければ {@code null}（{@link OsVideoSource#open} は「再生できない」を例外で知らせる）。 */
-    private DemuxFeed open(String file, Clock clock) throws Exception {
-        byte[] data = MediaSamples.bytes(file);
-        try {
-            return (DemuxFeed) new OsVideoSource(nativeCall(), server(data), clock).open("https://example.test/" + file);
-        } catch (io.github.bulixengine.platform.media.UnsupportedVideoException e) {
-            System.out.println("OS-DECODER なし: " + file + " " + e.getMessage());
-            return null;
+    /**
+     * この OS が {@code file} の映像を解けるか。音だけ解ける機械（VP9 の無い Windows Server は Opus だけを解く）では流れは開けて音だけが
+     * 鳴るので、開けたことでは分からない。デコーダに直に聞く。
+     */
+    private boolean pictureDecodes(String file) throws Exception {
+        MediaTrack track = Demuxers.open(MediaReader.of(MediaSamples.bytes(file))).tracks().stream().filter(MediaTrack::video).findFirst().orElseThrow();
+        TrackDecoder d = OsDecoders.open(nativeCall(), track);
+        if (d == null) {
+            System.out.println("OS-DECODER なし: " + file + " " + track.codec());
+            return false;
         }
+        d.close();
+        return true;
+    }
+
+    private DemuxFeed open(String file, Clock clock) throws Exception {
+        return (DemuxFeed) new OsVideoSource(nativeCall(), server(MediaSamples.bytes(file)), clock).open("https://example.test/" + file);
     }
 
     /** 範囲に従う（206）偽のサーバー。 */

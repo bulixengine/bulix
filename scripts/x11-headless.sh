@@ -36,7 +36,8 @@ fi
 
 RUNTIME="$(mktemp -d)"
 # 番号は空いているものを Xvfb に選ばせ、立ってから -displayfd で受け取る
-"${START[@]}" -displayfd 3 -screen 0 1280x1024x24 3> "$RUNTIME/display" > "$RUNTIME/xvfb.log" 2>&1 &
+# -noreset: 既定の Xvfb は最後の利用者が切るたびに初期化し直し、その間に繋いだ glfwInit が「画面が無い」で落ちる（1,500 回に 14 回）
+"${START[@]}" -noreset -displayfd 3 -screen 0 1280x1024x24 3> "$RUNTIME/display" > "$RUNTIME/xvfb.log" 2>&1 &
 XVFB_PID=$!
 for _ in $(seq 1 100); do
   [ -s "$RUNTIME/display" ] && break
