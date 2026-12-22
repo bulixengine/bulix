@@ -10,7 +10,7 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**[7H-8](#candidate-results) は候補 `2.0.0-rc.9`（`cb4ee9e0`）で合格（2026-12-22）。[M6a-5](#m6a-5)（分割と独立検証）も済み、エンジンは `bulixengine/bulix`、MOD は `nishiyu24/EnderFrameLib` にある。[M6f-9](PUBLIC_API_DESIGN.md#m6f-9)（公開の時刻・入力・例外の形）を進めている（4 件とも済み。残りは公開 API の差分の人による確認と、新しい候補での 7H の取り直し）。[M6a-8](#m6a-8) の CI の分は並行してよい。** rc.8 は、正しい長い CSS の値でスタックがあふれるエンジンの欠陥が CI（`7725c938`）で見つかり不合格。直して rc.9 を発行し、手元の自動の項目を取り直した。[7H-7D](#pre-split) は利用者の確認と、rc.8・rc.9 の配布 JAR の機械での操作で済んだ。 rc.5 の操作で見つけた欠陥、YouTube を映像と音の 2 本で取る変更、構造の再監査の 4 件を入れて rc.6（`8180c850`）を発行したが、MOD の単独の試験でエンジンの退行（文書の子の入れ替え）が見つかり不合格にした。直して rc.7（`9d0b4185`）を発行した。その後の操作で見つけた、遅い配信元の動画の止まりと背を向けた画面の音の途切れを直し、`ac65bcc2` から rc.8 を発行して 7H の自動の項目を取り直した（[結果](#candidate-results)）。エンジンを変えたら、発行の前に今のソースを `build/repo` へ出し、EnderFrameLib の `scripts/check.sh --engine` で MOD も試す（[手順](../../CONTRIBUTING.md)）。2026-12-22 以前のコミットの番号は分割前の EnderFrameLib のもの（[新旧の対応表](archive/15_split_commit_map.txt)）。
+**[7H-8](#candidate-results) は候補 `2.0.0-rc.9`（`cb4ee9e0`）で合格（2026-12-22）。[M6a-5](#m6a-5)（分割と独立検証）も済み、エンジンは `bulixengine/bulix`、MOD は `nishiyu24/EnderFrameLib` にある。[M6f-9](PUBLIC_API_DESIGN.md#m6f-9)（公開の時刻・入力・例外の形）を進めている（4 件とも済み。残りは公開 API の差分の人による確認と、新しい候補での 7H の取り直し）。[M6a-8](#m6a-8)（番人・CI・`common` の分割）は手元では済み、残りは push の後の CI の確認。新しい候補は M6a-8 を含めて出す。** rc.8 は、正しい長い CSS の値でスタックがあふれるエンジンの欠陥が CI（`7725c938`）で見つかり不合格。直して rc.9 を発行し、手元の自動の項目を取り直した。[7H-7D](#pre-split) は利用者の確認と、rc.8・rc.9 の配布 JAR の機械での操作で済んだ。 rc.5 の操作で見つけた欠陥、YouTube を映像と音の 2 本で取る変更、構造の再監査の 4 件を入れて rc.6（`8180c850`）を発行したが、MOD の単独の試験でエンジンの退行（文書の子の入れ替え）が見つかり不合格にした。直して rc.7（`9d0b4185`）を発行した。その後の操作で見つけた、遅い配信元の動画の止まりと背を向けた画面の音の途切れを直し、`ac65bcc2` から rc.8 を発行して 7H の自動の項目を取り直した（[結果](#candidate-results)）。エンジンを変えたら、発行の前に今のソースを `build/repo` へ出し、EnderFrameLib の `scripts/check.sh --engine` で MOD も試す（[手順](../../CONTRIBUTING.md)）。2026-12-22 以前のコミットの番号は分割前の EnderFrameLib のもの（[新旧の対応表](archive/15_split_commit_map.txt)）。
 
 **順序**　[7H-7A〜D](#pre-split) → [7H-8 の判定](#candidate-results) → [M6a-5A〜D の分割と独立 CI](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8)。履歴の調査と CI の設計は並行してよい。
 
@@ -160,7 +160,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 | [M7-9](#m7-9) | 実測 | 規則を 1 つ足すと全体を組み直し（2,000 行で 13.4 ms・4,035 要素）、動いている補間が初めへ戻る（x が 166.4 → 9.6）。5 段の子孫結合子は深さ 10・20・40 で 0.10・0.87・8.9 ms。`querySelector("#id")` は 16,000 要素で 97 µs（`getElementById` は 1.8 µs）。`innerHTML = ""` は 4,000・16,000・64,000 子で 9.5・251・6,459 ms |
 | [M9-6](#m9-6) | コード | 滑らかなスクロールは論理の段だけで進み、論理が塞がる間は止まる。ローカルの画像は描画のスレッドで読んで復号し、覚える上限は枚数だけ。GPU は画像が替わるたびに溜めた図形を吐き、Vulkan は提示のたびに完了を待つ |
 | [M6f-9](PUBLIC_API_DESIGN.md#m6f-9) | コード | 公開の時刻が整数のミリ秒、ポインタの入力に修飾キー・押しているボタン・時刻・種別が無い、利用者のコードの例外の出口が 1 つに決まっていない。alpha の後では互換を壊さずに直せない |
-| [M6a-8](#m6a-8) | コード | push の CI が Linux だけで `:core-vulkan:test` を回さない。`ArchitectureHealthTest` は 1 クラス 1,661 行 |
+| [M6a-8](#m6a-8)（直した） | コード | push の CI が Linux だけで `:core-vulkan:test` を回さない。`ArchitectureHealthTest` は 1 クラス 1,661 行 |
 
 測って影響が小さかったもの（段にしない）: コンテナ問い合わせの全断片の走査は 8,000 行で 2.2 → 2.9 ms、画像が 1 枚ずつ届くときの組み直しは 1 枚あたり 6 箱で一定。
 
@@ -225,7 +225,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | --- | --- |
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21。MOD（`mod/`。ルートに含めない単独のビルド）は Java 21・NeoForge 1.21.1。`:core-desktop` と `:core-vulkan` は Java 25。エンジンのパッケージは `io.github.bulixengine`（モジュールをまたぐ分割パッケージ 0）、MOD は `com.nishiyu.enderframelib`。起動引数は `bulix.*`（エンジンの本体は読まない） |
 | MOD との境界 | Minecraft 固有の定義・資源・設定は MOD に置く。Java の内部参照は本番・テスト・開発用とも 0。MOD は単独のビルドで、`bulix-{core,gl,lwjgl}` を `bulix_version` で引き（既定はローカル Maven、`-Pbulix.repo`）、配布 JAR の `META-INF/jarjar/` に JAR ごと内包する（NeoForge は PLUGIN 層に載せる）。開発起動は同じ JAR を起動の層に載せる。`bulix-lwjgl` の LWJGL は `requires static`（専用サーバーに LWJGL が無い）で、読めない層では GL と GLFW が「使えない」と答える（[7H-5](PUBLIC_API_DESIGN.md#m6f-7h-5)） |
-| 公開 API の境界 | [7 つの公開面](PUBLIC_API_DESIGN.md#m6f-1) を依存方向と安定度で区別する。`core.*`・`common.*` は内部実装。5 成果物は明示の JPMS のモジュールで、core は公開の 12 パッケージだけを export し、`gl`・`vulkan` の実装は装置のモジュールへ限定して export する。起動用の `EnginePlatform` と診断用の `InspectableView` は export しない橋 `internal` に置き、公開の型からは呼び元と型の組で許した参照だけを使う（[7H-4](PUBLIC_API_DESIGN.md#m6f-7h-4)） |
+| 公開 API の境界 | [7 つの公開面](PUBLIC_API_DESIGN.md#m6f-1) を依存方向と安定度で区別する。`core.*`・`common.*` は内部実装（`common` は `document` ← `view` ← `input` ← `host` の一方向）。5 成果物は明示の JPMS のモジュールで、core は公開の 12 パッケージだけを export し、`gl`・`vulkan` の実装は装置のモジュールへ限定して export する。起動用の `EnginePlatform` と診断用の `InspectableView` は export しない橋 `internal` に置き、公開の型からは呼び元と型の組で許した参照だけを使う（[7H-4](PUBLIC_API_DESIGN.md#m6f-7h-4)） |
 | 寿命と再生 | ビューの終了は `ViewLifecycle` が要求（閉じた印・`onClosed`・文書を外す仕事を入れる）→ 待ち（`LogicLoop#await`。動いている論理の仕事と `onDocumentDetached` の後。上限なし、割り込みで未完了を投げて呼び直しで続ける）→ 解放（描画の側の錠 `renderLock` の中で出力・描画器・画像と音を閉じ、各段を `CloseFailures` で個別に試す）の順。エンジンは子が全て一覧から抜けてから共有装置を解放し、子の論理の側からの終了は状態を変えずに断る（[7H-1](PUBLIC_API_DESIGN.md#m6f-7h-1)）。動画は要素が今の `src` ごとに持つ再生の状態 `MediaPlayback`（`HtmlElement#mediaPlayback`）の参照を、箱の写し `DomValues#media`・描画の命令 `VideoContent#playback`・シーン `SceneVideo#key` を通して `ImageProvider` の再生・音の出口・保持の鍵にする。同じ URL の要素・文書・ビューは再生を分け合わず、確定したシーンに無くなった鍵の再生を閉じる（[7H-2](PUBLIC_API_DESIGN.md#m6f-7h-2)） |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`（確定の順の番号と文書の世代を持つ。確定していないものは 0）。ホストは `RenderFrame.at` で描いた値を `EngineView#noteDrawn` で通知し、カーソルと当たり判定がその時刻の変形を読む。公開の `View` は `frame` も `stepLogic`＋`render` も同じ経路（`EngineSurface#step`・`present` → `StandaloneHost#drawFrame`）で、確定したフレームと描き終えたフレームを `FrameSnapshot`（`common.ViewFrameSnapshot`。シーンと変形の木だけを読む。要素はハンドル `common.NodeHandle` の番号と節の実体で `SceneQuery#pathTo` が引く）として出す |
 | 補間 | 持ち手はビューに 1 つ: 書き手 `StyleAnimator`（`core.css`）がスタイルの解決の段で始動を決め（始動判定は `TransitionStarts`）、再スタイルで動かすプロパティの項（要素・疑似要素ごとの遷移とキーフレーム。端は型付きの `MotionValue`）と描画の側のチャネル（不透明度・変形・文字色・背景色）の曲線 `MotionCurve`（`ChannelCurves` が作る）を同じ時刻で 1 つの不変の表 `MotionTable` に載せ、フレームの確定で公開する（`InteractionState#motionTable`。どのスレッドからも読める）。フレームの外の組み立てが始めた補間は次のフレームの時刻に始める（保留の開始）。描画・重ねの文脈は公開した表を時刻で引き（`ViewMotion` → `MotionFrame`・`StackingMotion`）、文書から外れた節の項と曲線は捨てる（M9-4） |
@@ -249,7 +249,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | エンジンとビュー | `BulixEngine` の実体 `EngineRuntime` が作業スレッドの池（`LayoutTaskPool.Workers`）・総予算・動画の復号の口と開いているビューを持ち、閉じるときは子のビューを先に閉じる。ビュー `EngineSurface`（`View`）は `ViewSetup` で組み、論理の実行列 `LogicLoop` 1 本（呼び手方式か `workerThread`）を持つ。`Window` は文書ごとに 1 つ（`HtmlDocument` が持つ `DomWindow`。節のイベントは文書の後に Window へ伝わる）で、タイマー・rAF の口はビューが読み込んだ文書の Window にだけ差し込み（`DomWindow.Host`）、文書の終わりに `pagehide` を送る（M6f-3A）。マイクロタスクの列は Window ごと（`Microtasks`。`queueMicrotask` と `MutationObserver` の通知）で、利用者のコールバックを呼ぶ口（リスナー・タイマー・rAF・観測者・`post`）が入れ子の深さを数え、外側が空になったところで checkpoint、ホストが直に入れた分はフレームの初めに動かす（M6f-3B）。DOM は論理の側（`LogicLoop#mayTouchLogic`）、装置は描画の側だけ。`load` は論理の側の 1 つの仕事で `@font-face` の登録簿を捨てて文書と Window を替え、閉じた後は頼みのフレーム・入力・`post` の仕事を動かさない（M6f-2） |
 | ビューの文脈と寿命 | `EngineSurface` が持つ `EngineContext`（ビューの差し込み口にエンジンの池 `HostServices#workers` を足す）を論理・並列処理・非同期取得・描画で共有する。並列の区間はビューのエンジンの池で動き、プロセスの既定の池は global の文脈だけ。書体の目録は不変、登録と解決はビュー単位（開いた書体の共有の表の鍵にファイルの版）。UI の購読は mount または文書の `AbortSignal` で終了し、導出状態は購読者がいる間だけ元を購読する |
 | 文書のスクリプト | `View.Builder#scripts`（`host.ScriptHost`）を登録したビューだけ、`DocumentScripts` が文書を読む: `HtmlParser.DocumentParse` が `</script>` で止まり、最初のスクリプトの前までの木を据えてから以後の挿入を DOM の操作（変更の通知が出る）にする。1 本を 1 つのタスク（戻ると checkpoint）、`defer`/`async` の外部は解析の後、最後に `DOMContentLoaded` と `load`。実行系が `enqueueMicrotask` で受け取ったマイクロタスクはエンジンの列に入れない（`DomWindow.ScriptJobs`。JS の Promise のジョブと 1 本の列）。登録が無ければ全文を一度に解析する。言語の実装はエンジンに無く、GraalJS は `dev` の試験専用（公開物だけを読む単独のビルド `scripts/wpt-js`・`:core:wptJsSmoke`） |
-| 資源の予算 | ビューはエンジンの予算（`BulixEngine.builder().resourceBudget`・`engine.budget()`。`common.EngineBudget` が `core.paint.budget.ResourcePool` を包む）に描画器ごとの `ResourceAccount` を開き、作り直した描画器も同じ予算で数える。置き場の上限は `ResourceAccount#headroom`（CPU の見積もりは `cpu.screen` に数えた画面を除いて比べる）、削られたら `starve`。GPU の会計は `GpuResources`。返すのは `RenderBackend#reclaim`（描くスレッド・フレームの外。`EngineSurface#frame`・`WindowedView#tick`・`render` の初め）。描画先・アトラス・画像・合成のタイルは返さない分類で、返す求めの理由にしない。GPU の描画器は作り直す CPU の部品へ字形の記憶を引き継ぐ（M9-2J） |
+| 資源の予算 | ビューはエンジンの予算（`BulixEngine.builder().resourceBudget`・`engine.budget()`。`common.host.EngineBudget` が `core.paint.budget.ResourcePool` を包む）に描画器ごとの `ResourceAccount` を開き、作り直した描画器も同じ予算で数える。置き場の上限は `ResourceAccount#headroom`（CPU の見積もりは `cpu.screen` に数えた画面を除いて比べる）、削られたら `starve`。GPU の会計は `GpuResources`。返すのは `RenderBackend#reclaim`（描くスレッド・フレームの外。`EngineSurface#frame`・`WindowedView#tick`・`render` の初め）。描画先・アトラス・画像・合成のタイルは返さない分類で、返す求めの理由にしない。GPU の描画器は作り直す CPU の部品へ字形の記憶を引き継ぐ（M9-2J） |
 | 要素の定義 | `ElementRegistry#of` が標準とホストの定義を引き、`BoxNode.def` → `SceneLayer.def` と渡す。既定のスタイルは `ua.css`。配置・描画・当たり判定はタグ名を読まない |
 | ポインターの入力 | ホストの `HostInput`・`PointerState` と窓の `WindowEvents` を `InputRouter` が受け、ビューに 1 つの `PointerTracker`（決めない修飾キーとボタンを、押下を受けてまだ離されていないもので埋める）が `PointerSample` にする。`CoreEvent` のマウス・ポインター・ホイールとドラッグは全てこの値を読む |
 | 利用者のコードの例外 | リスナー・タイマー・観測者・スクリプト・拡張・状態・作業スレッドの例外を受け止める所は、ビューに 1 つの `UserErrors`（文書へは `DomWindow#errors`）へ 1 度ずつ報告する。受け手は `View.Builder#onError`、無ければログ。本番のコードに `printStackTrace` は無い |
@@ -299,7 +299,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 独立 | [M6f-7H](#mod-progress) | 公開契約・JPMS・外部利用例・MOD 実機・共通回帰を同じ候補で確認する | 7H-1〜6・7H-7B・7H-7C 済み。候補 `2.0.0-rc.9` で自動の検査・MOD 単独・GameTest・7H-8 の自動の共通回帰と OS をまたぐ再現が合格。7H-7A・7H-7D も済み。**7H-8 は合格（2026-12-22）** |
 | 独立 | [M6a-5](#m6a-5) | 履歴と成果物の保全、文書・CI の分離、切り出し、独立検証 | **済み（2026-12-22）**。A〜D の記録は [M6a-5](#m6a-5) |
 | 独立 | [M6f-9](PUBLIC_API_DESIGN.md#m6f-9) | 公開の時刻・ポインタの入力・例外の報告の形を決める | 実装は済み（2026-12-22）。残りは公開 API の差分の人による確認と、新しい候補での 7H の取り直し。alpha の前提 |
-| 独立 | [M6a-8](#m6a-8) | CI で Vulkan と Windows を回し、番人と整形文脈の終わりの処理を整理する | 未着手。CI の分はエンジンのリポジトリで行う（分割は済み） |
+| 独立 | [M6a-8](#m6a-8) | CI で Vulkan と Windows を回し、番人と整形文脈の終わりの処理を整理する | 手元では済み（2026-12-22）。残りは push の後の CI で Windows のジョブを確かめること |
 
 <a id="mod-progress"></a>
 
@@ -860,16 +860,18 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 #### M6a-8　番人と CI の抜け・変更の広がりを減らす
 
-**対象**　下の 3 つ目から先は調査の報告で、件数を数え直していない。着手の初めに数える。
+**状態（2026-12-22）**　6 件とも手元では済み。残りは push の後の実際の CI で Windows のジョブの数を見て、表 `ci-aborted-tests.txt` に固定すること。
 
-| 件 | 問題 | 直し方 |
-| --- | --- | --- |
-| CI の範囲 | `build.yml` は ubuntu だけで `:core-vulkan:test` が無い。GPU が無ければ試験は中断し、緑のまま何も見ない | lavapipe で `:core-vulkan:test` を回し、Windows の `:core:test`・`:core-desktop:test` を足す。CI で中断した GPU の試験の数を表に固定し、増えたら落とす（実際の CI で確かめながら進めるので、[M6a-5C](#m6a-5) の後にエンジンのリポジトリで行う） |
-| `ArchitectureHealthTest` | 1 クラス 1,661 行 | 関心ごと（依存の向き・状態・消した型・公開の面）のクラスに分ける。番人の条件は変えない |
-| 綴りを固定する番人 | 識別子やコメントの綴りを比べる検査が、振る舞いを変えない改名でも落ちる（300 コミット中 87 が変更） | 定数プールか構文で見る。見られないものは消すか、理由を書いて残す |
-| 整形文脈の終わり | Block・Flex・Grid・Table の 4 か所が大きさの確定・流れの外の箱・はみ出しを別々に組み、`LayoutFragment` は位置で並ぶ引数で作る | 終わりの処理を 1 つの部品にし、名前で値を決める形へ替える。WPT の本流（M8-17〜20）の前に済ませると、直す場所が 1 つになる |
-| `common` の依存 | 81 型が 1 つのパッケージにあり、型の循環が 5 組 | ホスト・論理・文書の読み込みに分け、循環を切る |
-| 段の番号だけの注釈 | 約 950 ファイルの注釈が段の番号か § を引き、計画書なしでは読めない | 一括では直さない。触った所から、番号でなく理由を書く |
+| 件 | 直した形 |
+| --- | --- |
+| CI の範囲 | `build.yml` を 3 つのジョブに分けた: Linux の core、装置（GL・Vulkan を CPU の実装で、窓を画面なしの Wayland で）、Windows（core・desktop）。中断した試験の数はモジュールと理由ごとに表へ固定し、増えると `CiAbortedTests` が落とす |
+| `ArchitectureHealthTest` | 持ち場ごとに 5 つへ分けた（`ModuleDependencyGuardTest`・`LayoutPaintGuardTest`・`EngineStateGuardTest`・`PaintPipelineGuardTest`・`RemovedTypesGuardTest`）。番人 66 本は減らしていない |
+| 綴りを固定する番人 | メソッドの命令と定数プールで、呼び出し先の型を見る。窓の描画側の番人は、本体を別のメソッドへ移した後は何も見ていなかったので、口から届くメソッドをたどる形に直した |
+| 整形文脈の終わり | 大きさの確定・流れの外の箱・はみ出しを 1 つの部品にまとめ、`LayoutFragment` は名前で値を決めて作る |
+| `common` の依存 | 数え直すと 83 型・循環 5 組（25 型）。循環を切り、`document` ← `view` ← `input` ← `host` の一方向の 4 パッケージに分けた。向きは `PackageCycleRatchetTest#commonLayersLookOnlyDown` が見る |
+| 段の番号だけの注釈 | 一括では直さない。触った所から、番号でなく理由を書く（続ける） |
+
+**検証（2026-12-22）**　手元の Windows: core 4,922（中断 6）・core-gl 261・core-lwjgl 3・core-vulkan 111（中断 1）・core-desktop 103（中断 20）、`costGate` 62 項目、`memoryAndLatencyGate`。WSL の Linux Full: 5,406（中断 70。GPU か画面が無くて中断したのは Vulkan の 1）と両方の性能検査。MOD は今のソースのエンジンで `check.sh --engine`（GameTest 6 / 6）。`core-desktop` の 2 件は分ける前のパッケージ名を期待していて落ち、直して両 OS で取り直した。
 
 **完了条件**　CI が GL・Vulkan・Windows を実際に走らせたことを数で示す。整形文脈の終わりの処理が 1 か所。番人の数と検出する変異は減らない。
 

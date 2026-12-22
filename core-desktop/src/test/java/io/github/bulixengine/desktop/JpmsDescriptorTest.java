@@ -159,7 +159,7 @@ class JpmsDescriptorTest {
         assertEquals(List.of(), bad);
         Set<String> internal = descriptors.get(ROOT + "core").packages().stream()
                 .filter(p -> p.startsWith(ROOT + "core") || p.startsWith(ROOT + "common") || p.startsWith(ROOT + "internal")).collect(Collectors.toSet());
-        assertTrue(internal.contains(ROOT + "internal") && internal.contains(ROOT + "common"), "実装と起動用の橋は core の中にある: " + internal);
+        assertTrue(internal.containsAll(Set.of(ROOT + "internal", ROOT + "common.document", ROOT + "common.view", ROOT + "common.input", ROOT + "common.host")), "実装と起動用の橋は core の中にある: " + internal);
         internal.forEach(p -> assertFalse(coreExports.contains(p), "実装のパッケージを出さない: " + p));
     }
 
@@ -340,7 +340,7 @@ class JpmsDescriptorTest {
     @Test
     void packageReferencesAreReadFromDescriptorsAndNames() {
         assertEquals(Set.of(ROOT + "core.kernel"), enginePackages("(Lio/github/bulixengine/core/kernel/Clock;)V"));
-        assertEquals(Set.of(ROOT + "common"), enginePackages("io.github.bulixengine.common.host.StandaloneViewer"));
+        assertEquals(Set.of(ROOT + "common.host"), enginePackages("io.github.bulixengine.common.host.StandaloneViewer"));
         assertEquals(Set.of(ROOT + "host", ROOT + "internal"),
                 enginePackages("(Lio/github/bulixengine/internal/EnginePlatform$ViewSpec;)Lio/github/bulixengine/host/View;"));
         assertEquals(Set.of(), enginePackages("io.github.bulixengine.core"), "パッケージの名前だけ（型が続かない）は数えない");
