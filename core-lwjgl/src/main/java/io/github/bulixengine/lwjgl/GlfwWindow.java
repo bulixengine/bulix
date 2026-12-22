@@ -5,6 +5,7 @@ import io.github.bulixengine.platform.window.CursorShape;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DragFile;
 import io.github.bulixengine.platform.window.DropEffect;
+import io.github.bulixengine.platform.window.KeyCodes;
 import io.github.bulixengine.platform.window.PlatformWindow;
 import io.github.bulixengine.platform.window.PresentTarget;
 import io.github.bulixengine.platform.window.WindowEvents;
@@ -69,15 +70,15 @@ final class GlfwWindow implements PlatformWindow {
         GLFW.glfwSetCursorPosCallback(handle, (win, x, y) -> {
             GLFW.glfwGetWindowSize(win, ww, wh);
             GLFW.glfwGetFramebufferSize(win, fw, fh);
-            events.mouseMoved(x * fw[0] / Math.max(1, ww[0]), y * fh[0] / Math.max(1, wh[0]));
+            events.mouseMoved(x * fw[0] / Math.max(1, ww[0]), y * fh[0] / Math.max(1, wh[0]), heldModifiers(win));
         });
         GLFW.glfwSetCursorEnterCallback(handle, (win, entered) -> {
             if (!entered) events.mouseLeft();
         });
         GLFW.glfwSetMouseButtonCallback(handle, (win, button, action, mods) -> {
-            if (button <= GLFW.GLFW_MOUSE_BUTTON_MIDDLE) events.mouseButton(button, action == GLFW.GLFW_PRESS);
+            if (button <= GLFW.GLFW_MOUSE_BUTTON_MIDDLE) events.mouseButton(button, action == GLFW.GLFW_PRESS, mods);
         });
-        GLFW.glfwSetScrollCallback(handle, (win, dx, dy) -> events.wheel(dx, dy));
+        GLFW.glfwSetScrollCallback(handle, (win, dx, dy) -> events.wheel(dx, dy, heldModifiers(win)));
         // 押下と押しっぱなしの繰り返しは押下、解放は解放（キーの値は GLFW の番号のまま。エンジンのキーは GLFW と同じ番号）
         GLFW.glfwSetKeyCallback(handle, (win, key, scancode, action, mods) -> events.key(key, mods, action != GLFW.GLFW_RELEASE));
         GLFW.glfwSetCharCallback(handle, (win, codePoint) -> events.character(codePoint));
@@ -104,6 +105,18 @@ final class GlfwWindow implements PlatformWindow {
             dispatchDropPaths(events, px, py, paths);
         });
         this.resizable = spec.resizable();
+    }
+
+    /** 今押している修飾キー（移動とホイールの知らせは修飾キーを運ばない）。 */
+    private static int heldModifiers(long win) {
+        return (down(win, GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT) ? KeyCodes.MOD_SHIFT : 0)
+                | (down(win, GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL) ? KeyCodes.MOD_CONTROL : 0)
+                | (down(win, GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT) ? KeyCodes.MOD_ALT : 0)
+                | (down(win, GLFW.GLFW_KEY_LEFT_SUPER, GLFW.GLFW_KEY_RIGHT_SUPER) ? KeyCodes.MOD_SUPER : 0);
+    }
+
+    private static boolean down(long win, int left, int right) {
+        return GLFW.glfwGetKey(win, left) == GLFW.GLFW_PRESS || GLFW.glfwGetKey(win, right) == GLFW.GLFW_PRESS;
     }
 
     /** GLFW のドロップ通知から {@code enter → over → drop}（または {@code leave}）を合成する（M6f-3G）。 */

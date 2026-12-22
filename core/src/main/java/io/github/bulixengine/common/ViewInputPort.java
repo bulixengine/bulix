@@ -75,10 +75,10 @@ final class ViewInputPort implements ViewInput, Invalidation {
                 yield k.down() ? r -> r.keyDown(code, mods, k.key(), k.code(), k.repeat()) : r -> r.keyUp(code, mods, k.key(), k.code());
             }
             case HostInput.Text t -> r -> t.text().codePoints().forEach(r::charTyped);
-            case HostInput.PointerMove m -> r -> r.mouseMove(m.x(), m.y());
-            case HostInput.PointerButton b -> r -> r.mouseButton(b.down(), hostButton(b.button()));
-            case HostInput.PointerLeave l -> InputRouter::mouseLeave;
-            case HostInput.Wheel w -> r -> r.scroll(w.notchesX(), w.notchesY());
+            case HostInput.PointerMove m -> r -> r.mouseMove(m.x(), m.y(), m.state());
+            case HostInput.PointerButton b -> r -> r.mouseButton(b.down(), hostButton(b.button()), b.state());
+            case HostInput.PointerLeave l -> r -> r.mouseLeave(l.state());
+            case HostInput.Wheel w -> r -> r.scroll(w.notchesX(), w.notchesY(), w.state());
             case HostInput.CompositionStart c -> InputRouter::compositionStart;
             case HostInput.CompositionUpdate u -> r -> r.compositionUpdate(u.data(), u.cursor());
             case HostInput.CompositionEnd c -> r -> r.compositionEnd(c.data());

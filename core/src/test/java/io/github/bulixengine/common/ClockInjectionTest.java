@@ -117,8 +117,8 @@ class ClockInjectionTest {
     private static void click(StandaloneHost v, MutationScenario.NoDraw be, Clock.Manual clock, long t) {
         v.mouseMove(10, 10);
         at(v, be, clock, t);
-        v.mouseButton(true);
-        v.mouseButton(false);
+        v.mouseButton(true, 0);
+        v.mouseButton(false, 0);
         at(v, be, clock, t + 1);
     }
 

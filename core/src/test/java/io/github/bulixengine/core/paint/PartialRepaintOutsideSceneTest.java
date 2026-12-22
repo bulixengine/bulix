@@ -30,8 +30,8 @@ class PartialRepaintOutsideSceneTest {
             long t = 1000;
             v.frame(t, twin, true);
             v.mouseMove(200, 34);
-            v.mouseButton(true);
-            v.mouseButton(false);
+            v.mouseButton(true, 0);
+            v.mouseButton(false, 0);
             v.frame(t += 16, twin, true);
             long partialBefore = twin.partialBackend.partialFrames();
             for (int i = 0; i < 8; i++) {

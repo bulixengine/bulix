@@ -72,7 +72,7 @@ class ViewInputTest {
             assertEquals(new InputResult(false, true), send(v, HostInput.keyUp("x", "KeyX", 0)), "使った押下の解放も使った");
             // AZERTY の A（物理の位置は Q）: 全選択は配列の文字で決まる
             assertEquals(new InputResult(false, true), send(v, HostInput.keyDown("a", "KeyQ", KeyMods.CONTROL)));
-            send(v, new HostInput.Key(true, "a", "KeyQ", KeyMods.CONTROL, true));
+            send(v, HostInput.key(true, "a", "KeyQ", KeyMods.CONTROL, true));
             assertEquals(List.of("x/KeyX", "a/KeyQ", "a/KeyQ/repeat"), seen);
             EditState e = v.input().edit().orElseThrow();
             assertEquals(0, e.selectionStart());

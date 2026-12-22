@@ -102,8 +102,8 @@ class DrawnTimeHitTest {
             assertTrue(v.isPointerOverUi(80, 25), "ワーカーが答えられないので描いたフレームから答える");
             assertFalse(v.isPointerOverUi(20, 25));
             v.mouseMove(80, 25);
-            v.mouseButton(true);
-            v.mouseButton(false);
+            v.mouseButton(true, 0);
+            v.mouseButton(false, 0);
 
             gate.countDown();
             settle(v);

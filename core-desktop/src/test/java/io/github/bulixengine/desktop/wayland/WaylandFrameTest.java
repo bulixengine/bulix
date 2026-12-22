@@ -92,22 +92,22 @@ class WaylandFrameTest {
             assertTrue(f.edgeResize(), "大きさを変えられる窓は縁から大きさを変える");
 
             // 窓の内側の縁: 左上の角・右・下・右下の角（面の座標）
-            w.pointerEntered(2, 2);
+            w.pointerEntered(2, 2, 0);
             assertEquals(CursorShape.NWSE_RESIZE, w.cursorShape());
-            assertEquals(new Grab(Grab.Kind.RESIZE, TOP | LEFT), w.pointerButton(0, true, 1));
-            w.pointerButton(0, false, 2);
-            w.pointerMotion(157, T + 50);
+            assertEquals(new Grab(Grab.Kind.RESIZE, TOP | LEFT), w.pointerButton(0, true, 1, 0));
+            w.pointerButton(0, false, 2, 0);
+            w.pointerMotion(157, T + 50, 0);
             assertEquals(CursorShape.EW_RESIZE, w.cursorShape());
-            assertEquals(new Grab(Grab.Kind.RESIZE, RIGHT), w.pointerButton(0, true, 3));
-            w.pointerButton(0, false, 4);
-            w.pointerMotion(80, T + 97);
+            assertEquals(new Grab(Grab.Kind.RESIZE, RIGHT), w.pointerButton(0, true, 3, 0));
+            w.pointerButton(0, false, 4, 0);
+            w.pointerMotion(80, T + 97, 0);
             assertEquals(CursorShape.NS_RESIZE, w.cursorShape());
-            assertEquals(new Grab(Grab.Kind.RESIZE, BOTTOM), w.pointerButton(0, true, 5));
-            w.pointerButton(0, false, 6);
-            w.pointerMotion(158, T + 90);
-            assertEquals(new Grab(Grab.Kind.RESIZE, BOTTOM | RIGHT), w.pointerButton(0, true, 7), "右の縁でも下の角の近くは角");
-            w.pointerButton(0, false, 8);
-            w.pointerMotion(80, T + 50);
+            assertEquals(new Grab(Grab.Kind.RESIZE, BOTTOM), w.pointerButton(0, true, 5, 0));
+            w.pointerButton(0, false, 6, 0);
+            w.pointerMotion(158, T + 90, 0);
+            assertEquals(new Grab(Grab.Kind.RESIZE, BOTTOM | RIGHT), w.pointerButton(0, true, 7, 0), "右の縁でも下の角の近くは角");
+            w.pointerButton(0, false, 8, 0);
+            w.pointerMotion(80, T + 50, 0);
             assertEquals(CursorShape.DEFAULT, w.cursorShape(), "中身の上は頁の形");
             w.pointerLeft();
             system(app).connection().checkError();
@@ -136,9 +136,9 @@ class WaylandFrameTest {
             assertEquals(framelessMaxHeight - T, win.cssHeight(), "最大化した中身は題の棒の分だけ低い（コンポジタの大きさは題の棒を含む）");
             assertFalse(f.edgeResize(), "最大化している間は縁から大きさを変えない");
             assertEquals(w.pixelWidth(), w.lastWidth(), "最大化した幅で題の棒と中身を出す");
-            w.pointerEntered(2, 2);
-            assertEquals(Grab.Kind.MOVE, w.pointerButton(0, true, 3).kind(), "最大化の間は角も題の棒");
-            w.pointerButton(0, false, 4);
+            w.pointerEntered(2, 2, 0);
+            assertEquals(Grab.Kind.MOVE, w.pointerButton(0, true, 3, 0).kind(), "最大化の間は角も題の棒");
+            w.pointerButton(0, false, 4, 0);
             w.pointerLeft();
             assertEquals(Grab.Kind.TITLE, click(w, win.cssWidth() - WaylandTitleBar.MAXIMIZE_X, 16).kind());
             until(app, () -> win.cssWidth() == 160 && win.cssHeight() == 100);
@@ -161,34 +161,34 @@ class WaylandFrameTest {
             frameOf(w);
             List<String> page = new ArrayList<>();
             win.view().document().addEventListener("mousedown", e -> page.add("down"));
-            w.pointerEntered(30, 16);
-            assertEquals(Grab.Kind.MOVE, w.pointerButton(0, true, 1).kind(), "題の棒を押すと窓を動かす");
-            assertEquals(Grab.Kind.NONE, w.pointerButton(0, false, 2).kind(), "対の解放も窓が受ける");
+            w.pointerEntered(30, 16, 0);
+            assertEquals(Grab.Kind.MOVE, w.pointerButton(0, true, 1, 0).kind(), "題の棒を押すと窓を動かす");
+            assertEquals(Grab.Kind.NONE, w.pointerButton(0, false, 2, 0).kind(), "対の解放も窓が受ける");
             clock.advanceMillis(1000);
-            assertEquals(Grab.Kind.MOVE, w.pointerButton(0, true, 3).kind(), "間が空けば二度押しではない");
-            w.pointerButton(0, false, 4);
+            assertEquals(Grab.Kind.MOVE, w.pointerButton(0, true, 3, 0).kind(), "間が空けば二度押しではない");
+            w.pointerButton(0, false, 4, 0);
             clock.advanceMillis(200);
-            assertEquals(Grab.Kind.MAXIMIZE, w.pointerButton(0, true, 5).kind(), "続けて押すと最大化");
-            w.pointerButton(0, false, 6);
+            assertEquals(Grab.Kind.MAXIMIZE, w.pointerButton(0, true, 5, 0).kind(), "続けて押すと最大化");
+            w.pointerButton(0, false, 6, 0);
             until(app, () -> win.cssWidth() > 160);
 
             // 右は窓のメニュー（コンポジタが wm_capabilities で使えると答えたときだけ）
-            w.pointerMotion(30, 16);
+            w.pointerMotion(30, 16, 0);
             capabilities(app, w, WlProtocol.XDG_TOPLEVEL_WM_CAPABILITIES_WINDOW_MENU, WlProtocol.XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE);
-            assertEquals(Grab.Kind.MENU, w.pointerButton(1, true, 7).kind(), "右で窓のメニュー");
-            w.pointerButton(1, false, 8);
+            assertEquals(Grab.Kind.MENU, w.pointerButton(1, true, 7, 0).kind(), "右で窓のメニュー");
+            w.pointerButton(1, false, 8, 0);
             capabilities(app, w, WlProtocol.XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE);
-            assertEquals(Grab.Kind.NONE, w.pointerButton(1, true, 9).kind(), "メニューの無いコンポジタには求めない");
-            w.pointerButton(1, false, 10);
+            assertEquals(Grab.Kind.NONE, w.pointerButton(1, true, 9, 0).kind(), "メニューの無いコンポジタには求めない");
+            w.pointerButton(1, false, 10, 0);
 
             // 頁の app-region: drag も同じ（押下は頁へ渡さない）
-            w.pointerMotion(60, T + 10);
+            w.pointerMotion(60, T + 10, 0);
             clock.advanceMillis(1000);
-            assertEquals(Grab.Kind.MOVE, w.pointerButton(0, true, 11).kind());
-            w.pointerButton(0, false, 12);
-            w.pointerMotion(60, T + 60);
-            assertEquals(Grab.Kind.PAGE, w.pointerButton(0, true, 13).kind());
-            w.pointerButton(0, false, 14);
+            assertEquals(Grab.Kind.MOVE, w.pointerButton(0, true, 11, 0).kind());
+            w.pointerButton(0, false, 12, 0);
+            w.pointerMotion(60, T + 60, 0);
+            assertEquals(Grab.Kind.PAGE, w.pointerButton(0, true, 13, 0).kind());
+            w.pointerButton(0, false, 14, 0);
             app.step();
             assertEquals(List.of("down"), page, "頁には題の棒の外の押下だけが届く");
             system(app).connection().checkError();
@@ -203,16 +203,16 @@ class WaylandFrameTest {
             app.step();
             WaylandWindow w = (WaylandWindow) win.window();
             assumeTrue(!w.serverDecorated(), "このコンポジタは枠を描く");
-            w.pointerEntered(2, 60);
+            w.pointerEntered(2, 60, 0);
             assertEquals(CursorShape.EW_RESIZE, w.cursorShape(), "中身の左の縁は大きさを変える形");
-            assertEquals(new Grab(Grab.Kind.RESIZE, LEFT), w.pointerButton(0, true, 1));
-            w.pointerButton(0, false, 2);
-            w.pointerMotion(158, 98);
-            assertEquals(new Grab(Grab.Kind.RESIZE, BOTTOM | RIGHT), w.pointerButton(0, true, 3));
-            w.pointerButton(0, false, 4);
-            w.pointerMotion(80, 60);
+            assertEquals(new Grab(Grab.Kind.RESIZE, LEFT), w.pointerButton(0, true, 1, 0));
+            w.pointerButton(0, false, 2, 0);
+            w.pointerMotion(158, 98, 0);
+            assertEquals(new Grab(Grab.Kind.RESIZE, BOTTOM | RIGHT), w.pointerButton(0, true, 3, 0));
+            w.pointerButton(0, false, 4, 0);
+            w.pointerMotion(80, 60, 0);
             assertEquals(CursorShape.DEFAULT, w.cursorShape(), "縁から離れれば頁の形");
-            assertEquals(Grab.Kind.PAGE, w.pointerButton(0, true, 5).kind());
+            assertEquals(Grab.Kind.PAGE, w.pointerButton(0, true, 5, 0).kind());
             system(app).connection().checkError();
         }
     }
@@ -233,11 +233,11 @@ class WaylandFrameTest {
             int ground = px[16 * s * bw + 40 * s];
             assertEquals(ground, px[16 * s * bw + (160 - WaylandTitleBar.MAXIMIZE_X) * s], "最大化のボタンを出さない");
             assertNotEquals(ground, px[16 * s * bw + (160 - WaylandTitleBar.MINIMIZE_X) * s], "最小化のボタンは出す");
-            w.pointerEntered(2, 2);
+            w.pointerEntered(2, 2, 0);
             assertEquals(CursorShape.DEFAULT, w.cursorShape(), "角も大きさを変える形にしない");
-            assertEquals(Grab.Kind.MOVE, w.pointerButton(0, true, 1).kind(), "角も題の棒");
-            w.pointerButton(0, false, 2);
-            assertEquals(Grab.Kind.NONE, w.pointerButton(0, true, 3).kind(), "二度押しで最大化しない");
+            assertEquals(Grab.Kind.MOVE, w.pointerButton(0, true, 1, 0).kind(), "角も題の棒");
+            w.pointerButton(0, false, 2, 0);
+            assertEquals(Grab.Kind.NONE, w.pointerButton(0, true, 3, 0).kind(), "二度押しで最大化しない");
             system(app).connection().checkError();
         }
     }
@@ -261,9 +261,9 @@ class WaylandFrameTest {
 
     /** 窓の面の点 {@code (x, y)} を左で押して離す。 */
     private static Grab click(WaylandWindow w, double x, double y) {
-        w.pointerEntered(x, y);
-        w.pointerButton(0, true, 1);
-        Grab g = w.pointerButton(0, false, 2);
+        w.pointerEntered(x, y, 0);
+        w.pointerButton(0, true, 1, 0);
+        Grab g = w.pointerButton(0, false, 2, 0);
         w.pointerLeft();
         return g;
     }

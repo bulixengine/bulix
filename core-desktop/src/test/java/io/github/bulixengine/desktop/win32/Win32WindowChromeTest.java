@@ -75,9 +75,9 @@ class Win32WindowChromeTest {
         @Override public void compositionEnd(String committed) { log.add("end " + committed); }
         @Override public void displayStateChanged(WindowState.DisplayState s) { log.add("state " + s); }
         @Override public void focusChanged(boolean focused) { log.add("focus " + focused); }
-        @Override public void mouseMoved(double x, double y) { log.add("move " + (int) x + "," + (int) y); }
+        @Override public void mouseMoved(double x, double y, int mods) { log.add("move " + (int) x + "," + (int) y); }
         @Override public void mouseLeft() { log.add("left"); }
-        @Override public void mouseButton(int button, boolean down) { log.add((down ? "down " : "up ") + button); }
+        @Override public void mouseButton(int button, boolean down, int mods) { log.add((down ? "down " : "up ") + button); }
         @Override public void resized(int w, int h) {}
     }
 

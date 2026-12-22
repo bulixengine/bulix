@@ -77,6 +77,32 @@ class Win32WindowedViewTest {
         }
     }
 
+    /** 窓のメッセージが運ぶ Ctrl と Shift が、文書のマウスのイベントまで届く（M6f-9）。 */
+    @Test
+    void theModifiersOfAMouseMessageReachTheDocument() {
+        try (WindowApp app = new WindowApp(new Win32WindowSystem(), new Clock.Manual())) {
+            WindowedView win = app.open(spec(), new StandaloneHost(PAGE, 160, 100), null);
+            assertTrue(app.step());
+            Win32Window w = (Win32Window) win.window();
+            float s = w.contentScale();
+            List<String> log = new ArrayList<>();
+            for (String type : List.of("mousedown", "click", "wheel")) {
+                win.view().document().addEventListener(type, e -> {
+                    var m = (io.github.bulixengine.web.MouseEvent) e;
+                    log.add(e.getType() + (m.isCtrlKey() ? " ctrl" : "") + (m.isShiftKey() ? " shift" : ""));
+                });
+            }
+            long at = Win32Capture.point(Math.round(10 * s), Math.round(10 * s));
+            w.post(Win32.WM_MOUSEMOVE, Win32.MK_CONTROL, at);
+            w.post(Win32.WM_LBUTTONDOWN, 1 | Win32.MK_CONTROL, at);
+            w.post(Win32.WM_LBUTTONUP, Win32.MK_CONTROL, at);
+            w.post(Win32.WM_MOUSEWHEEL, (long) (120 & 0xFFFF) << 16 | Win32.MK_CONTROL | Win32.MK_SHIFT, 0);
+            w.post(Win32.WM_LBUTTONDOWN, 1, at);
+            app.step();
+            assertEquals(List.of("mousedown ctrl", "click ctrl", "wheel ctrl shift", "mousedown"), log);
+        }
+    }
+
     @Test
     void resizingTheWindowResizesTheTargetAndTheView() {
         try (WindowApp app = new WindowApp(new Win32WindowSystem(), new Clock.Manual())) {

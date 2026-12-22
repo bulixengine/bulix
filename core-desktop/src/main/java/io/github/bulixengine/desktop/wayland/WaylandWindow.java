@@ -287,20 +287,20 @@ final class WaylandWindow implements PlatformWindow {
 
     // ------------------------------------------------------------------ ポインタ（席が渡す。座標は窓の面の論理 px）
 
-    void pointerEntered(double sx, double sy) {
+    void pointerEntered(double sx, double sy, int mods) {
         shownCursor = null; // 入ったら形を渡し直す
         held = 0;
-        pointerMotion(sx, sy);
+        pointerMotion(sx, sy, mods);
     }
 
-    void pointerMotion(double sx, double sy) {
+    void pointerMotion(double sx, double sy, int mods) {
         pointerX = sx;
         pointerY = sy;
         WaylandFrame.Part part = held != 0 ? heldPart : partAt(sx, sy);
         if (part != pointerPart) leave(pointerPart);
         pointerPart = part;
         if (part == WaylandFrame.Part.CONTENT) {
-            events.mouseMoved(sx * scale, (sy - contentY()) * scale);
+            events.mouseMoved(sx * scale, (sy - contentY()) * scale, mods);
         } else if (part == WaylandFrame.Part.TITLE) {
             frame.title().mouseMoved(sx, sy);
             redrawFrame();
@@ -323,8 +323,8 @@ final class WaylandWindow implements PlatformWindow {
         }
     }
 
-    void wheel(double dx, double dy) {
-        if (pointerPart == WaylandFrame.Part.CONTENT) events.wheel(dx, dy);
+    void wheel(double dx, double dy, int mods) {
+        if (pointerPart == WaylandFrame.Part.CONTENT) events.wheel(dx, dy, mods);
     }
 
     /**
@@ -332,7 +332,7 @@ final class WaylandWindow implements PlatformWindow {
      * 縁は大きさを変え、題の棒と頁の {@code app-region: drag} は窓を動かす（二度押しで最大化・右で窓のメニュー）。それ以外は頁か題の棒の
      * 文書へ渡す。窓が受け取った押下の対の解放は渡さない。
      */
-    Grab pointerButton(int button, boolean down, int serial) {
+    Grab pointerButton(int button, boolean down, int serial, int mods) {
         int bit = 1 << button;
         if (down) swallowed &= ~bit; // 前の押下の解放はコンポジタが握って届かなかった
         else if ((swallowed & bit) != 0) {
@@ -363,7 +363,7 @@ final class WaylandWindow implements PlatformWindow {
             held &= ~bit;
         }
         if (part == WaylandFrame.Part.CONTENT) {
-            events.mouseButton(button, down);
+            events.mouseButton(button, down, mods);
             return Grab.of(Grab.Kind.PAGE);
         }
         if (part != WaylandFrame.Part.TITLE) return Grab.of(Grab.Kind.NONE);

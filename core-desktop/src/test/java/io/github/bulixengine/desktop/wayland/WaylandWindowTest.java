@@ -47,10 +47,12 @@ class WaylandWindowTest {
     static final class Recorder implements WindowEvents {
         final List<String> log = new ArrayList<>();
 
-        @Override public void mouseMoved(double x, double y) { log.add("move " + x + "," + y); }
+        @Override public void mouseMoved(double x, double y, int mods) { log.add("move " + x + "," + y + held(mods)); }
         @Override public void mouseLeft() { log.add("leave"); }
-        @Override public void mouseButton(int button, boolean down) { log.add("button " + button + (down ? " down" : " up")); }
-        @Override public void wheel(double dx, double dy) { log.add("wheel " + dx + "," + dy); }
+        @Override public void mouseButton(int button, boolean down, int mods) { log.add("button " + button + (down ? " down" : " up") + held(mods)); }
+        @Override public void wheel(double dx, double dy, int mods) { log.add("wheel " + dx + "," + dy + held(mods)); }
+        /** 修飾キーを押していれば末尾に付ける。 */
+        private static String held(int mods) { return mods == 0 ? "" : " mods=" + mods; }
         @Override public void key(int key, int mods, boolean down) { log.add("key " + key + " " + mods + (down ? " down" : " up")); }
         @Override public void character(int cp) { log.add("char " + new String(Character.toChars(cp))); }
         @Override public void resized(int w, int h) { log.add("resized " + w + "x" + h); }
@@ -124,6 +126,25 @@ class WaylandWindowTest {
         assertEquals(10, system.seat().buttonSerial(), "窓の移動に使う押下の番号（最後の押下）");
         pointer(WlProtocol.WL_POINTER_EV_MOTION, 0, fx(1), fx(1));
         assertEquals(8, r.log.size(), "窓の外へ出た後の移動は送らない");
+    }
+
+    /** ポインタの出来事は、その時に押している修飾キーを運ぶ（M6f-9。Ctrl＋クリック・Ctrl＋ホイール）。 */
+    @Test
+    void pointerEventsCarryTheHeldModifiers() throws Throwable {
+        Recorder r = new Recorder();
+        WaylandWindow w = (WaylandWindow) system.open(spec(), r);
+        int s = w.bufferScale();
+        system.seat().useKeymap(Xkb.fromLayout("us"));
+        keyboard(WlProtocol.WL_KEYBOARD_EV_ENTER, 1, w.surface(), 0L);
+        keyboard(WlProtocol.WL_KEYBOARD_EV_MODIFIERS, 2, 4, 0, 0, 0); // Ctrl を押した
+        r.log.clear();
+        pointer(WlProtocol.WL_POINTER_EV_ENTER, 7, w.surface(), fx(10), fx(20));
+        pointer(WlProtocol.WL_POINTER_EV_BUTTON, 8, 0, WaylandSeat.BTN_LEFT, 1);
+        pointer(WlProtocol.WL_POINTER_EV_AXIS_VALUE120, WlProtocol.WL_POINTER_AXIS_VERTICAL_SCROLL, 120);
+        pointer(WlProtocol.WL_POINTER_EV_FRAME);
+        keyboard(WlProtocol.WL_KEYBOARD_EV_MODIFIERS, 9, 0, 0, 0, 0);
+        pointer(WlProtocol.WL_POINTER_EV_BUTTON, 10, 0, WaylandSeat.BTN_LEFT, 0);
+        assertEquals(List.of("move " + 10.0 * s + "," + 20.0 * s + " mods=2", "button 0 down mods=2", "wheel -0.0,-1.0 mods=2", "button 0 up"), r.log);
     }
 
     @Test

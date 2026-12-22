@@ -36,21 +36,21 @@ class StandaloneMultiClickTest {
             v.frame(0, cpu, true);
             var t = v.root().getNodeById("t");
             v.mouseMove(2, 12); // 先頭 → 'foo'
-            v.mouseButton(true);
-            v.mouseButton(false);
+            v.mouseButton(true, 0);
+            v.mouseButton(false, 0);
             assertFalse(v.input().textEdit().state(t).hasSelection());
             clock.advanceMillis(200);
-            v.mouseButton(true);
-            v.mouseButton(false);
+            v.mouseButton(true, 0);
+            v.mouseButton(false, 0);
             assertEquals("foo", v.input().textEdit().state(t).selected("foo bar baz"));
             clock.advanceMillis(200);
-            v.mouseButton(true);
-            v.mouseButton(false);
+            v.mouseButton(true, 0);
+            v.mouseButton(false, 0);
             assertEquals("foo bar baz", v.input().textEdit().state(t).selected("foo bar baz"));
             // 間が空けば 1 回目に戻る
             clock.advanceMillis(2000);
-            v.mouseButton(true);
-            v.mouseButton(false);
+            v.mouseButton(true, 0);
+            v.mouseButton(false, 0);
             assertFalse(v.input().textEdit().state(t).hasSelection());
         }
     }
@@ -66,8 +66,8 @@ class StandaloneMultiClickTest {
             v.mouseMove(6, 44 + 22); // 2 行目
             for (int i = 0; i < 3; i++) {
                 clock.advanceMillis(100);
-                v.mouseButton(true);
-                v.mouseButton(false);
+                v.mouseButton(true, 0);
+                v.mouseButton(false, 0);
             }
             assertEquals("ef gh", v.input().textEdit().state(ta).selected("ab cd\nef gh"));
         }

@@ -543,3 +543,5 @@ M6f-7H | VideoAudioContractTest#theSoundGoesOnWithoutDrawingAndStopsWhenTheVideo
 M6f-7H | ValueGrammarBoundTest#longValidListsDoNotNeedADeepStack | 正しい値でも長い並び（background の 40 層・box-shadow の 80 個・polygon() の 640 点）があると、値の文法の照合が値の数だけ呼び出しを重ねてスタックがあふれ、文書を開けなかった（深さは実行時の最適化で変わり、CI の 7725c938 で ValueGrammarBoundTest が落ちて見つかった）。続きと戻り先をヒープに持つ ValueMatch にした
 M6f-9 | HighRefreshTimeTest#animationsAdvanceEvenlyAt144Hz | 公開の時刻が整数のミリ秒で、144 Hz（1 フレーム 6.944 ms）の補間の歩みが 6 ms と 7 ms に揺れた。フレーム・描画・知らせ・イベントの時刻を単調な時計の端数つきのミリ秒（double）にした
 M6f-9 | OsVideoSourceGifTest#pausingWorksWhenTheMonotonicClockIsNegative | 単調な時計が負の値を返す環境で、GIF を止めても進み続けた（「止めた時刻が 0 以上」で止めたかを見分けた）。まだ無い時刻の印を NaN にした
+
+M6f-9 | WindowedViewTest#theModifiersOfTheWindowReachTheMouseEvents | 窓とホストのポインターの入力に修飾キーが無く、Ctrl＋クリック・Shift＋クリック・Ctrl＋ホイールがページに届かなかった（ctrlKey がいつも false）。ポインターの入力に PointerState を添え、窓の知らせ WindowEvents が修飾キーを渡す

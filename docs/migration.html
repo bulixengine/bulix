@@ -47,6 +47,19 @@ backwards, and timers no longer run on it. <code>Event#getTimeStamp</code> is on
 clock, so it is no longer an epoch time. Non-finite times throw <code>IllegalArgumentException</code>.</p>
 </blockquote>
 <blockquote>
+<p><strong>Breaking change — pointer input.</strong> Pointer input can now carry the modifier keys, the pressed
+buttons, the pointer type and id, and the time, so <kbd>Ctrl</kbd>+click and <kbd>Ctrl</kbd>+wheel reach the page.
+<code>HostInput.Key</code>, <code>PointerMove</code>, <code>PointerButton</code>, <code>PointerLeave</code> and
+<code>Wheel</code> are no longer records: create them with the factories (<code>HostInput.key</code>,
+<code>pointerMove</code>, <code>pointerButton</code>, <code>pointerLeave</code>, <code>wheel</code>) instead of
+<code>new</code>, and do not match them with record patterns. Pass a <code>PointerState</code> as the last argument
+to set those values, for example
+<code>HostInput.wheel(0, 1, PointerState.builder().modifiers(KeyMods.CONTROL).build())</code>. Without it, the view uses
+the modifier keys and buttons whose press it received and whose release it has not. Window integrations:
+<code>WindowEvents#mouseMoved</code>, <code>#mouseButton</code> and <code>#wheel</code> take the modifier keys as a
+last argument.</p>
+</blockquote>
+<blockquote>
 <p><strong>Breaking change — system fonts.</strong> Text is now laid out and drawn with the
 fonts installed on the system, chosen from <code>font-family</code> the way a browser
 chooses them (an unstyled document gets the standard font Chrome on Windows

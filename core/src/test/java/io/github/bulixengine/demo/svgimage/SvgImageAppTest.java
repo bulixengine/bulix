@@ -92,8 +92,8 @@ class SvgImageAppTest {
     private static void click(StandaloneHost view, SoftwareRenderBackend cpu, Clock.Manual clock, Element target) {
         DOMRect r = target.getBoundingClientRect();
         view.mouseMove(r.getX() + r.getWidth() / 2, r.getY() + r.getHeight() / 2);
-        view.mouseButton(true);
-        view.mouseButton(false);
+        view.mouseButton(true, 0);
+        view.mouseButton(false, 0);
         for (int i = 0; i < 2; i++) { // 1 つめのフレームでクリックを配り、書き換えた属性は次のフレームで描く
             clock.advanceMillis(16);
             view.frame(clock.millis(), cpu, true);

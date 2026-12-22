@@ -366,8 +366,8 @@ class ViewportScrollTest {
             p.draw();
             assertEquals(0xFF222222, p.pixel(W / 2, H - 6), "留まる帯が描かれる");
             p.view.mouseMove(W / 2.0, H - 6);
-            p.view.mouseButton(true);
-            p.view.mouseButton(false);
+            p.view.mouseButton(true, 0);
+            p.view.mouseButton(false, 0);
             p.draw();
             assertEquals(1, clicks[0], "留まる帯を押せる");
             p.doc().getDefaultView().scrollTo(0, 0); // オラクルの面はスクロール量を持たない
@@ -433,17 +433,17 @@ class ViewportScrollTest {
     void theViewportScrollbarCanBeDragged() {
         try (Page p = new Page("<style>html,body{margin:0}</style>" + BANDS)) {
             p.view.mouseMove(W - 3, 8);
-            p.view.mouseButton(true);
+            p.view.mouseButton(true, 0);
             p.view.mouseMove(W - 3, 98);
             p.draw();
-            p.view.mouseButton(false);
+            p.view.mouseButton(false, 0);
             p.draw();
             assertTrue(p.scrollY() > 600f, "つまみを引いて下へ: " + p.scrollY());
             assertEquals(band(p.scrollY() + 10), p.pixel(10, 10));
             float y = p.scrollY();
             p.view.mouseMove(W - 3, 5);
-            p.view.mouseButton(true);
-            p.view.mouseButton(false);
+            p.view.mouseButton(true, 0);
+            p.view.mouseButton(false, 0);
             p.draw();
             assertTrue(p.scrollY() < y, "溝の上を押せば上へ: " + p.scrollY());
         }

@@ -146,7 +146,7 @@ class WaylandGpuTest {
                 int before = captured(target)[by * bw + bx];
                 long drawnBefore = w.frame().title().drawn();
                 captureNext(target);
-                w.pointerEntered(cssW - WaylandTitleBar.MINIMIZE_X, 16);
+                w.pointerEntered(cssW - WaylandTitleBar.MINIMIZE_X, 16, 0);
                 assertTrue(w.frame().title().drawn() > drawnBefore, "ボタンの上の色で題の棒を描き直す");
                 int[] hovered = captured(target);
                 assertNotNull(hovered, render + ": 題の棒だけ変わっても面へ出し直す");

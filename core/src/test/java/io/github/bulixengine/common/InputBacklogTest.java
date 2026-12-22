@@ -89,15 +89,15 @@ class InputBacklogTest {
                 }
                 if (r % 5 == 0) { // 押す: 2,000 行の幅が変わる（重いレイアウト）
                     h.mouseMove(240, 10);
-                    h.mouseButton(true);
-                    h.mouseButton(false);
+                    h.mouseButton(true, 0);
+                    h.mouseButton(false, 0);
                     inputs += 3;
                     h.post(() -> h.root().getNodeById("toggle").getOwnerDocument().getBody().getClassList().toggle("wide"));
                 }
                 if (r % 7 == 0) { // 欄を押して、キー・文字・IME
                     h.mouseMove(240, 50);
-                    h.mouseButton(true);
-                    h.mouseButton(false);
+                    h.mouseButton(true, 0);
+                    h.mouseButton(false, 0);
                     h.keyDown(KeyCodes.A, 0);
                     h.keyUp(KeyCodes.A, 0);
                     h.charTyped('a');

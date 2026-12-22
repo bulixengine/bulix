@@ -756,11 +756,6 @@ public final class StandaloneHost implements AutoCloseable {
         input(router::mouseLeave);
     }
 
-    /** 左ボタンの押下と解放。 */
-    public void mouseButton(boolean down) {
-        mouseButton(down, 0);
-    }
-
     /** ボタン（GLFW の番号: 0=左・1=右・2=中）の押下と解放（{@link InputRouter#mouseButton}）。 */
     public void mouseButton(boolean down, int hostButton) {
         input(() -> router.mouseButton(down, hostButton));

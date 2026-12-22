@@ -29,8 +29,8 @@ class EyePauseAppTest {
             view.clock(clock);
             view.frame(clock.millis(), cpu, true);
             view.mouseMove(414, 420); // Run script
-            view.mouseButton(true);
-            view.mouseButton(false);
+            view.mouseButton(true, 0);
+            view.mouseButton(false, 0);
             long t0 = clock.millis();
             for (int i = 0; i <= 300; i++) {
                 view.frame(clock.millis(), cpu, false);

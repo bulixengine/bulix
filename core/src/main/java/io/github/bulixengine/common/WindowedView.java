@@ -1,5 +1,6 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.host.PointerState;
 import io.github.bulixengine.platform.window.CursorShape;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DropEffect;
@@ -230,11 +231,12 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     // ------------------------------------------------------------------ 窓の出来事（開く途中に届いたものは捨てる）
 
     @Override
-    public void mouseMoved(double x, double y) {
+    public void mouseMoved(double x, double y, int mods) {
         if (window == null) return;
         pointerX = x;
         pointerY = y;
-        view.mouseMove(x / scale, y / scale);
+        double cssX = x / scale, cssY = y / scale;
+        view.dispatch(r -> r.mouseMove(cssX, cssY, held(mods)), done -> { });
         drainOutgoingDrag();
         updateCursor();
     }
@@ -249,13 +251,18 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     }
 
     @Override
-    public void mouseButton(int button, boolean down) {
-        if (window != null) view.mouseButton(down, button);
+    public void mouseButton(int button, boolean down, int mods) {
+        if (window != null) view.dispatch(r -> r.mouseButton(down, button, held(mods)), done -> { });
     }
 
     @Override
-    public void wheel(double dx, double dy) {
-        if (window != null) view.scroll(dx, dy);
+    public void wheel(double dx, double dy, int mods) {
+        if (window != null) view.dispatch(r -> r.scroll(dx, dy, held(mods)), done -> { });
+    }
+
+    /** 修飾キー {@code mods}（{@link io.github.bulixengine.platform.window.KeyCodes} のビット。{@code KeyMods} と同じ値）を押した状態。 */
+    private static PointerState held(int mods) {
+        return PointerState.builder().modifiers(mods).build();
     }
 
     @Override

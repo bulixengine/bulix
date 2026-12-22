@@ -186,8 +186,8 @@ class ShowcaseAppTest {
 
     private void clickAt(double x, double y) {
         view.mouseMove(x, y);
-        view.mouseButton(true);
-        view.mouseButton(false);
+        view.mouseButton(true, 0);
+        view.mouseButton(false, 0);
         run(32);
     }
 }

@@ -41,9 +41,9 @@ class Win32WindowTest {
     /** 届いた出来事を文字にして並べる（ポインタが窓の外に居ることによる「出た」は除く）。 */
     private static final class Recorder implements WindowEvents {
         final List<String> log = new ArrayList<>();
-        @Override public void mouseMoved(double x, double y) { log.add("move " + (int) x + "," + (int) y); }
-        @Override public void mouseButton(int button, boolean down) { log.add((down ? "down " : "up ") + button); }
-        @Override public void wheel(double dx, double dy) { log.add("wheel " + dx + "," + dy); }
+        @Override public void mouseMoved(double x, double y, int mods) { log.add("move " + (int) x + "," + (int) y); }
+        @Override public void mouseButton(int button, boolean down, int mods) { log.add((down ? "down " : "up ") + button); }
+        @Override public void wheel(double dx, double dy, int mods) { log.add("wheel " + dx + "," + dy); }
         @Override public void key(int key, int mods, boolean down) { log.add((down ? "key " : "keyup ") + key); }
         @Override public void character(int cp) { log.add("char " + Integer.toHexString(cp)); }
         @Override public void resized(int w, int h) { log.add("size " + w + "x" + h); }

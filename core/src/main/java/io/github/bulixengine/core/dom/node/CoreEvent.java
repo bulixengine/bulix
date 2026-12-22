@@ -427,60 +427,60 @@ public class CoreEvent implements Event {
     // イベント生成ファクトリ（旧 UiEvents / DomEvent の統合）
     // ==========================================
 
-    public static PointerEvent pointer(String type, double clientX, double clientY, int button, int buttons,
-                                           boolean ctrlKey, boolean shiftKey, boolean altKey, boolean metaKey,
+    public static PointerEvent pointer(String type, double clientX, double clientY, int button, PointerSample p,
                                            @Nullable EventTarget relatedTarget) {
         boolean bubbles = !"pointerenter".equals(type) && !"pointerleave".equals(type);
         boolean cancelable = !"pointerenter".equals(type) && !"pointerleave".equals(type) && !"pointercancel".equals(type);
         CorePointerEvent ev = new CorePointerEvent(
                 type, bubbles, cancelable, 1,
                 clientX, clientY, clientX, clientY,
-                ctrlKey, shiftKey, altKey, metaKey,
-                (short) button, (short) buttons, relatedTarget,
-                1, 1.0, 1.0, 0.5f, "mouse", true
+                p.ctrl(), p.shift(), p.alt(), p.meta(),
+                (short) button, (short) p.buttons(), relatedTarget,
+                p.id(), 1.0, 1.0, 0.5f, p.type(), true
         );
         ev.markTrusted(bubbles);
+        ev.stampIfUnset(p.time());
         return ev;
     }
 
-    public static MouseEvent mouse(String type, double clientX, double clientY, int button, int buttons,
-                                       boolean ctrlKey, boolean shiftKey, boolean altKey, boolean metaKey,
+    public static MouseEvent mouse(String type, double clientX, double clientY, int button, PointerSample p,
                                        @Nullable EventTarget relatedTarget) {
         boolean bubbles = !"mouseenter".equals(type) && !"mouseleave".equals(type);
         boolean cancelable = !"mouseenter".equals(type) && !"mouseleave".equals(type);
         CoreMouseEvent ev = new CoreMouseEvent(
                 type, bubbles, cancelable, 1,
                 clientX, clientY, clientX, clientY,
-                ctrlKey, shiftKey, altKey, metaKey,
-                (short) button, (short) buttons, relatedTarget
+                p.ctrl(), p.shift(), p.alt(), p.meta(),
+                (short) button, (short) p.buttons(), relatedTarget
         );
         ev.markTrusted(bubbles);
+        ev.stampIfUnset(p.time());
         return ev;
     }
 
     /** 2 回目のクリックの後に送る {@code dblclick}（{@code detail} は連続回数 2）。 */
-    public static MouseEvent doubleClick(double clientX, double clientY,
-                                             boolean ctrlKey, boolean shiftKey, boolean altKey, boolean metaKey) {
+    public static MouseEvent doubleClick(double clientX, double clientY, PointerSample p) {
         CoreMouseEvent ev = new CoreMouseEvent(
                 "dblclick", true, true, 2,
                 clientX, clientY, clientX, clientY,
-                ctrlKey, shiftKey, altKey, metaKey,
-                (short) 0, (short) 0, null
+                p.ctrl(), p.shift(), p.alt(), p.meta(),
+                (short) 0, (short) p.buttons(), null
         );
         ev.markTrusted(true);
+        ev.stampIfUnset(p.time());
         return ev;
     }
 
-    public static WheelEvent wheel(double clientX, double clientY, double deltaX, double deltaY,
-                                       boolean ctrlKey, boolean shiftKey, boolean altKey, boolean metaKey) {
+    public static WheelEvent wheel(double clientX, double clientY, double deltaX, double deltaY, PointerSample p) {
         CoreWheelEvent ev = new CoreWheelEvent(
                 "wheel", true, true, 0,
                 clientX, clientY, clientX, clientY,
-                ctrlKey, shiftKey, altKey, metaKey,
-                (short) 0, (short) 0, null,
+                p.ctrl(), p.shift(), p.alt(), p.meta(),
+                (short) 0, (short) p.buttons(), null,
                 deltaX, deltaY, 0.0, WheelEvent.DOM_DELTA_PIXEL
         );
         ev.markTrusted(true);
+        ev.stampIfUnset(p.time());
         return ev;
     }
 
@@ -523,13 +523,19 @@ public class CoreEvent implements Event {
     }
 
     public static MouseEvent click(double clientX, double clientY, int button) {
+        return click(clientX, clientY, button, PointerSample.MOUSE);
+    }
+
+    /** ポインターの状態 {@code p} で押した {@code click}。 */
+    public static MouseEvent click(double clientX, double clientY, int button, PointerSample p) {
         CoreMouseEvent ev = new CoreMouseEvent(
                 "click", true, true, 1,
                 clientX, clientY, clientX, clientY,
-                false, false, false, false,
-                (short) button, (short) 0, null
+                p.ctrl(), p.shift(), p.alt(), p.meta(),
+                (short) button, (short) p.buttons(), null
         );
         ev.markTrusted(true);
+        ev.stampIfUnset(p.time());
         return ev;
     }
 
