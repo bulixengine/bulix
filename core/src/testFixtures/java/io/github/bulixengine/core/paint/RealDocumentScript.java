@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.common.InvalidationLevel;
 import io.github.bulixengine.core.TestDocuments;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -146,7 +147,7 @@ public final class RealDocumentScript {
         }
 
         void frameUnrecorded(long now) {
-            if (full) v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
+            if (full) v.ui().markInvalidation(InvalidationLevel.RELAYOUT);
             v.frame(now, backend, true);
         }
 

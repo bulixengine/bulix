@@ -6,6 +6,7 @@ import io.github.bulixengine.extension.ExtensionContext;
 import io.github.bulixengine.extension.scene3d.Scene3D;
 import io.github.bulixengine.extension.scene3d.Scene3DController;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * 公式の 3D 拡張（{@code host.OfficialExtensions#scene3d}。M6f-5C）: ビューの語彙へ {@code <scene-3d>} の定義（{@link Scene3DElement}）を入れ、
@@ -22,20 +23,20 @@ public final class Scene3DExtension implements Extension {
         ctx.services().provide(Scene3D.class, service);
     }
 
-    /** 入れた結果に公式の 3D 拡張のサービスがあれば、ビュー {@code surface} へ結ぶ（ビューを作るときに 1 度）。 */
-    static void bind(ExtensionInstaller.Installed installed, EngineSurface surface) {
-        if (installed.services().get(Scene3D.class) instanceof Service s) s.surface = surface;
+    /** 入れた結果に公式の 3D 拡張のサービスがあれば、ビューの引き口 {@code controllers} へ結ぶ（ビューを作るときに 1 度）。 */
+    static void bind(ExtensionInstaller.Installed installed, Function<String, Optional<Scene3DController>> controllers) {
+        if (installed.services().get(Scene3D.class) instanceof Service s) s.controllers = controllers;
     }
 
     /** サービスの実体（ビューを作り終えたら結ぶ）。 */
     private static final class Service implements Scene3D {
-        volatile EngineSurface surface;
+        volatile Function<String, Optional<Scene3DController>> controllers;
 
         @Override
         public Optional<Scene3DController> controller(String elementId) {
-            EngineSurface s = surface;
-            if (s == null) throw new IllegalStateException("Scene3D はビューを作り終えてから使う");
-            return s.scene3dController(elementId);
+            Function<String, Optional<Scene3DController>> c = controllers;
+            if (c == null) throw new IllegalStateException("Scene3D はビューを作り終えてから使う");
+            return c.apply(elementId);
         }
     }
 }

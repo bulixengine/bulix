@@ -62,9 +62,8 @@ public class ShowcaseChromeParityTest {
     }
 
     static Map<String, Rect> engine(int w, int h) {
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(showcaseHtml, "", w, h);
-        TestBoxes.Box root = TestBoxes.root(compiler.layoutDocument(doc, w, h, Map.of(), new ScrollState(), fonts, new InteractionState()));
+        Document doc = DocumentLoader.parseDocument(showcaseHtml, "", w, h);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, w, h, Map.of(), new ScrollState(), fonts, new InteractionState()).scene());
         Map<String, Rect> out = new LinkedHashMap<>();
         Map<String, Integer> counters = new LinkedHashMap<>();
         collect(root, new IdentityHashMap<>(), counters, out);

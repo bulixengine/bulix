@@ -1,9 +1,10 @@
 package io.github.bulixengine.core.layout;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.TestBoxes;
 
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.common.ScrollState;
 import io.github.bulixengine.core.text.font.SystemFonts;
@@ -56,10 +57,9 @@ public class FormControlHeightTest {
             html.append("<div><input id=\"in").append(i).append("\" type=\"text\" style=\"").append(style).append("\">")
                     .append("<select id=\"se").append(i).append("\" style=\"").append(style).append("\"><option>Ab</option></select></div>");
         }
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html.toString(), "", 800, 600);
-        TestBoxes.Box root = TestBoxes.root(compiler.layoutDocument(doc, 800, 600, Map.of(), new ScrollState(),
-                system.withLocale(Locale.JAPANESE), new InteractionState()));
+        Document doc = DocumentLoader.parseDocument(html.toString(), "", 800, 600);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 800, 600, Map.of(), new ScrollState(),
+                system.withLocale(Locale.JAPANESE), new InteractionState()).scene());
 
         List<String> failures = new ArrayList<>();
         for (int i = 0; i < CHROME.length; i++) {

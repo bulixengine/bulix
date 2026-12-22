@@ -23,8 +23,7 @@ public final class SoftwareRendering {
 
     /** HTML を 1 回だけ組んだフレーム（シーンつき。表示項目の列はテストの道具 {@code TestItems} がシーンから組む）。 */
     public static FrameRender.Frame frame(String html, int width, int height, FontResolver fonts) {
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", width, height);
+        Document doc = DocumentLoader.parseDocument(html, "", width, height);
         return FrameRender.document(doc, width, height, Map.of(), new ScrollState(), fonts, new InteractionState());
     }
 

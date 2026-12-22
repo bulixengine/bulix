@@ -178,11 +178,11 @@ class StyleMotionTest {
     @Test
     void fullRebuildStartsOnlyTheTransitionsWhoseStyleChanged() {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(W, H, 1f); StandaloneHost v = cases(backend)) {
-            v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
+            v.ui().markInvalidation(InvalidationLevel.RELAYOUT);
             v.frame(T0 - 50, backend, true);
             assertEquals(0, v.ui().motionCurveCount(), "作り直しただけでは始まらない");
             addClass(v, "a", "go");
-            v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
+            v.ui().markInvalidation(InvalidationLevel.RELAYOUT);
             v.frame(T0, backend, true);
             assertEquals(1, v.ui().motionCurveCount(), "作り直すフレームでも、スタイルが変わった節の遷移は始まる");
             assertNotNull(v.ui().propertyTrees().transform.motion().curve(MotionFrame.keyOf(v.root().getNodeById("a").paintHandle(), 0)));

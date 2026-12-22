@@ -232,12 +232,11 @@ public class SubgridTest {
                   </div>
                 </div>
                 """;
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("<style>body { margin: 0; }</style>" + html.formatted(200), "", VIEWPORT_W, VIEWPORT_H);
-        TestBoxes.Box first = TestBoxes.root(parser.layoutDocument(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument("<style>body { margin: 0; }</style>" + html.formatted(200), "", VIEWPORT_W, VIEWPORT_H);
+        TestBoxes.Box first = TestBoxes.root(FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
         assertEquals(100, find(first, "a").w(), 0.01f);
-        Document doc2 = parser.parseDocument("<style>body { margin: 0; }</style>" + html.formatted(400), "", VIEWPORT_W, VIEWPORT_H);
-        TestBoxes.Box second = TestBoxes.root(parser.layoutDocument(doc2, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc2 = DocumentLoader.parseDocument("<style>body { margin: 0; }</style>" + html.formatted(400), "", VIEWPORT_W, VIEWPORT_H);
+        TestBoxes.Box second = TestBoxes.root(FrameRender.document(doc2, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
         assertEquals(200, find(second, "a").w(), 0.01f);
         assertEquals(200, find(second, "b").w(), 0.01f);
     }
@@ -266,9 +265,8 @@ public class SubgridTest {
     }
 
     private static TestBoxes.Box layout(String html) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("<style>body { margin: 0; }</style>" + html, "", VIEWPORT_W, VIEWPORT_H);
-        return TestBoxes.root(parser.layoutDocument(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument("<style>body { margin: 0; }</style>" + html, "", VIEWPORT_W, VIEWPORT_H);
+        return TestBoxes.root(FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {

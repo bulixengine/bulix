@@ -1,4 +1,5 @@
 package io.github.bulixengine.core;
+import io.github.bulixengine.common.InvalidationLevel;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import io.github.bulixengine.common.StandaloneHost;
@@ -492,7 +493,7 @@ public final class MemoryAndLatencyGate {
             }
             default -> throw new IllegalArgumentException("未知のシナリオ: " + scenario);
         }
-        if (forceFull) v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
+        if (forceFull) v.ui().markInvalidation(InvalidationLevel.RELAYOUT);
         return v.frame(now[0] += 16, backend, false);
     }
 

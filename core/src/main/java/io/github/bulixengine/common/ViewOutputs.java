@@ -8,24 +8,36 @@ import io.github.bulixengine.host.ViewOutput;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * ビューの追加の出力（公開の {@code View#openOutput}。M6f-7B）の集まり。ビューごとに 1 つで、出力は描画の側だけが開き・描き・閉じる。
  * 出力はそれぞれ自分の描画器と、前に描いたもの（{@link StandaloneHost.DrawTarget}）を持ち、確定したフレームをビューの描画器と同じ経路
- * （{@link EngineSurface#drawOn}）で描く。大きさはビューに従い（{@link #resize}）、ビューを閉じれば閉じる（{@link #closeAll}）。
+ * （{@link Draw}）で描く。大きさはビューに従い（{@link #resize}）、ビューを閉じれば閉じる（{@link #closeAll}）。
  */
 final class ViewOutputs {
-    private final EngineSurface surface;
+    /** 描画器 {@code b} へ、前に描いたもの {@code target} と比べて描く（ビューの描画器と同じ経路）。 */
+    @FunctionalInterface
+    interface Draw {
+        boolean on(RenderBackend b, StandaloneHost.DrawTarget target, FrameSnapshot frame, double drawTimeMs,
+                   Collection<? extends ElementHandle> hidden);
+    }
+
+    private final ViewSetup.BackendFactory backends;
+    private final BiFunction<RenderBackend, Float, Optional<TextureHandle>> textures;
+    private final Draw draw;
     private final List<Output> open = new CopyOnWriteArrayList<>();
 
-    ViewOutputs(EngineSurface surface) {
-        this.surface = surface;
+    ViewOutputs(ViewSetup.BackendFactory backends, BiFunction<RenderBackend, Float, Optional<TextureHandle>> textures, Draw draw) {
+        this.backends = backends;
+        this.textures = textures;
+        this.draw = draw;
     }
 
     ViewOutput open(float devicePixelRatio, int width, int height) {
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
-        Output o = new Output(devicePixelRatio, surface.createBackend(width, height, devicePixelRatio));
+        Output o = new Output(devicePixelRatio, backends.create(width, height, devicePixelRatio));
         open.add(o);
         return o;
     }
@@ -34,7 +46,7 @@ final class ViewOutputs {
     void resize(int width, int height) {
         for (Output o : open) {
             RenderBackend old = o.backend;
-            o.backend = surface.createBackend(width, height, o.dpr);
+            o.backend = backends.create(width, height, o.dpr);
             o.target = new StandaloneHost.DrawTarget();
             old.close();
         }
@@ -65,10 +77,10 @@ final class ViewOutputs {
                 java.util.Objects.requireNonNull(frame, "frame");
                 return false;
             }
-            return surface.drawOn(backend, target, frame, drawTimeMs, hidden);
+            return draw.on(backend, target, frame, drawTimeMs, hidden);
         }
 
-        @Override public Optional<TextureHandle> texture() { return closed ? Optional.empty() : surface.textureOf(backend, dpr); }
+        @Override public Optional<TextureHandle> texture() { return closed ? Optional.empty() : textures.apply(backend, dpr); }
         @Override public int[] pixels() { return backend.pixmap().pixels(); }
         @Override public int pixelWidth() { return backend.pixmap().width(); }
         @Override public int pixelHeight() { return backend.pixmap().height(); }

@@ -252,9 +252,9 @@ class V3ViewTest {
                 SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
                 sv.frame(1000, live, true);
                 ((HtmlElement) sv.ui().findNode("b")).setAttribute("class", "wide");
-                if (run == 1) sv.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT); // 遷移が始まるフレームを全体の作り直しにする
+                if (run == 1) sv.ui().markInvalidation(InvalidationLevel.RELAYOUT); // 遷移が始まるフレームを全体の作り直しにする
                 sv.frame(1016, live, true);
-                if (run == 1) sv.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
+                if (run == 1) sv.ui().markInvalidation(InvalidationLevel.RELAYOUT);
                 sv.frame(1516, live, true);
                 widths[run] = box(sv, "b").w();
             }
@@ -270,10 +270,10 @@ class V3ViewTest {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             sv.frame(1000, live, true);
             NodeBuild.putAttribute(sv.ui().findNode("b"), "style", "width:50px;height:10px"); // 通知しない書き換え（台帳に載らない）
-            sv.ui().markInvalidation(EngineView.InvalidationLevel.RESTYLE);
+            sv.ui().markInvalidation(InvalidationLevel.RESTYLE);
             sv.frame(1016, live, true);
             assertEquals(100f, box(sv, "b").w(), 0.01f, "増分は台帳に載った変化だけを読む");
-            sv.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
+            sv.ui().markInvalidation(InvalidationLevel.RELAYOUT);
             sv.frame(1032, live, true);
             assertEquals(50f, box(sv, "b").w(), 0.01f, "全体の作り直しは DOM をそのまま読む");
         }

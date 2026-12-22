@@ -14,7 +14,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 解析済みスタイルシートの雛形のキャッシュ（{@link DocumentLoader#buildStyleSheet}。M3b-4.31 で切り替えを消し、比較の基準は雛形を使わない解析
+ * 解析済みスタイルシートの雛形のキャッシュ（{@link SheetLoader#buildStyleSheet}。M3b-4.31 で切り替えを消し、比較の基準は雛形を使わない解析
  * {@code parseStyleSheet} か、雛形を捨てた直後の 1 回目）が、毎回解析する場合と
  * 同じシート・同じ描画を返し、写しどうしが互いに影響しないこと。
  */
@@ -55,10 +55,10 @@ class StyleSheetTemplateCacheTest {
     @Test
     void cachedSheetsHaveTheSameContentAsFreshlyParsedOnes() {
         for (int[] vp : new int[][]{{320, 200}, {800, 600}, {200, 200}}) {
-            String fresh = dump(DocumentLoader.parseStyleSheet(DocumentLoader.userCss(null), CSS, vp[0], vp[1]));
-            DocumentLoader.clearSheetTemplates();
-            String first = dump(DocumentLoader.buildStyleSheet(CSS, vp[0], vp[1])); // 雛形を作る
-            String second = dump(DocumentLoader.buildStyleSheet(CSS, vp[0], vp[1])); // 雛形の写し
+            String fresh = dump(SheetLoader.parseStyleSheet(SheetLoader.userCss(null), CSS, vp[0], vp[1]));
+            SheetLoader.clearSheetTemplates();
+            String first = dump(SheetLoader.buildStyleSheet(CSS, vp[0], vp[1])); // 雛形を作る
+            String second = dump(SheetLoader.buildStyleSheet(CSS, vp[0], vp[1])); // 雛形の写し
             assertEquals(fresh, first, "初回 @" + vp[0]);
             assertEquals(fresh, second, "写し @" + vp[0]);
         }
@@ -66,9 +66,9 @@ class StyleSheetTemplateCacheTest {
 
     @Test
     void copiesAreIndependent() {
-        StyleSheet a = DocumentLoader.buildStyleSheet(CSS, 800, 600);
-        StyleSheet b = DocumentLoader.buildStyleSheet(CSS, 800, 600);
-        StyleSheet c = DocumentLoader.buildStyleSheet(CSS, 800, 600);
+        StyleSheet a = SheetLoader.buildStyleSheet(CSS, 800, 600);
+        StyleSheet b = SheetLoader.buildStyleSheet(CSS, 800, 600);
+        StyleSheet c = SheetLoader.buildStyleSheet(CSS, 800, 600);
         assertNotSame(b.rules().get(0), c.rules().get(0));
         assertNotSame(b.rules(), c.rules(), "写しは規則の集合を共有しない（規則ごとのメディアの有効・無効を写しに持つ）");
         String before = dump(c);
@@ -79,12 +79,12 @@ class StyleSheetTemplateCacheTest {
         b.layers.declare(List.of("extra"));
         a.merge(CssParser.parse("@media (max-width: 10px) { .tiny { color: red } }", 800));
         assertEquals(before, dump(c), "別の写しは変わらない");
-        assertEquals(before, dump(DocumentLoader.buildStyleSheet(CSS, 800, 600)), "雛形も変わらない");
+        assertEquals(before, dump(SheetLoader.buildStyleSheet(CSS, 800, 600)), "雛形も変わらない");
     }
 
     @Test
     void ruleSetsAndDeclarationsCannotBeEditedInPlace() {
-        StyleSheet a = DocumentLoader.buildStyleSheet(CSS, 800, 600);
+        StyleSheet a = SheetLoader.buildStyleSheet(CSS, 800, 600);
         StyleSheet.StyleRule first = a.rules().get(0);
         assertThrows(UnsupportedOperationException.class, () -> a.rules().list().remove(0), "規則の並びは不変（M3f-2）");
         assertThrows(UnsupportedOperationException.class, () -> first.properties.put("margin", "1px"), "宣言は不変（M3f-2）");
@@ -98,14 +98,14 @@ class StyleSheetTemplateCacheTest {
                 io.github.bulixengine.core.EngineContext.global().host().withFontFaceRules(seen::add));
         io.github.bulixengine.core.EngineContext.runWith(ctx, () -> {
             String css = "@font-face { font-family: X; src: url(x.ttf) } p { color: red }";
-            DocumentLoader.buildStyleSheet(css, 320, 200);
-            DocumentLoader.buildStyleSheet(css, 320, 200);
+            SheetLoader.buildStyleSheet(css, 320, 200);
+            SheetLoader.buildStyleSheet(css, 320, 200);
         });
         assertEquals(2, seen.size(), "@font-face は解析のたびに登録フックが呼ばれる（キャッシュで飛ばさない）");
     }
 
     private static List<TestItem> render(String html, int w, int h, boolean cache) {
-        if (!cache) DocumentLoader.clearSheetTemplates(); // 捨てた直後の 1 回目は解析し直した結果そのもの（雛形の写しではない）
+        if (!cache) SheetLoader.clearSheetTemplates(); // 捨てた直後の 1 回目は解析し直した結果そのもの（雛形の写しではない）
         StandaloneHost v = new StandaloneHost(html, w, h, FontResolver.FALLBACK);
         v.ui().flushInvalidation();
         return new ArrayList<>(TestItems.of(v.ui()));

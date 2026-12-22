@@ -11,8 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * jar に同梱した CSS リソースの読み込み。
  *
- * UA スタイルシートは、以前 Java の文字列リテラルとして UiDocumentCompiler と WebDevKitExporter に重複して埋め込まれていた
- * （focus-visible の宣言は 4 箇所にコピーがあった）。現在はリソースが単一の出所で、ここが唯一の読み込み口。
+ * UA スタイルシートの出所はリソース 1 つで、ここが唯一の読み込み口（Java の文字列に写しを持たない）。
  * 組み込みテーマと開発キットのプレビュー CSS は MOD の資源（M6a-3）。
  */
 public final class CssResources {

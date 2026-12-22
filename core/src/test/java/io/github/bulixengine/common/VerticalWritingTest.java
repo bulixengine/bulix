@@ -24,15 +24,14 @@ public class VerticalWritingTest {
     private static final String CSS = "<style>body{margin:0;font:16px/20px monospace;background:#fff;color:#000} p{margin:0}</style>";
 
     private static final class Ctx {
-        final UiDocumentCompiler compiler = new UiDocumentCompiler();
         final Document doc;
 
         Ctx(String html) {
-            doc = compiler.parseDocument(CSS + html, "", W, H);
+            doc = DocumentLoader.parseDocument(CSS + html, "", W, H);
         }
 
         TestBoxes.Box layout() {
-            return TestBoxes.root(compiler.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+            return TestBoxes.root(FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
         }
 
         List<TestItem> render(TestBoxes.Box root) {

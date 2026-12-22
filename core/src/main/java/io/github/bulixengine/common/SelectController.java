@@ -9,7 +9,7 @@ import java.util.function.BiConsumer;
 
 /**
  * 1 つのビューの {@code <select>} の選択の一覧（M4-3b。計画書 §3.6 の {@code InputController} のポップアップの部品）。一覧の中身と位置は
- * {@link SelectPopup}、ここは開閉・押下・キー・選んだ値の反映（{@link UiInput#submitInput} で {@code input} と {@code change}）と、シーンの外の
+ * {@link SelectPopup}、ここは開閉・押下・キー・選んだ値の反映（{@link FieldInput#submitInput} で {@code input} と {@code change}）と、シーンの外の
  * 重ね描きを持つ。スタンドアロンのビュー（{@link StandaloneHost}）と MOD の画面・世界の面が同じ部品を使い、一覧は面の重ね描きで描く
  * （以前は MOD が同じ一覧を Minecraft の描画で描き直し、押下とキーの扱いも別に持っていた）。
  *
@@ -17,14 +17,14 @@ import java.util.function.BiConsumer;
  */
 public final class SelectController {
     private final EngineView view;
-    private final UiInput input;
+    private final FieldInput fields;
     private final SelectPopup popup = new SelectPopup();
     /** 開閉・ハイライトが変わるたびに増える（ホストが描き直すかを決める）。 */
     private int version;
 
-    SelectController(EngineView view, UiInput input) {
+    SelectController(EngineView view, FieldInput fields) {
         this.view = view;
-        this.input = input;
+        this.fields = fields;
     }
 
     /** 一覧の中身と位置（読むだけ。テスト・ホストの判定）。 */
@@ -124,7 +124,7 @@ public final class SelectController {
     /** 選んだ値を反映し、変わっていれば {@code input} と {@code change} を送ってから {@code onChosen} へ知らせる。 */
     private void commit(HtmlNode select, String value, BiConsumer<HtmlNode, String> onChosen) {
         if (select == null || value.equals(select.getAttributeOr("value", ""))) return;
-        input.submitInput(select.key(), value);
+        fields.submitInput(select.key(), value);
         if (onChosen != null) onChosen.accept(select, value);
     }
 

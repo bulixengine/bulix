@@ -61,13 +61,12 @@ public class InteractionPipelineTest {
     @Test
     @DisplayName("F5-2: 不透明な前面要素がヒットテストで背後要素を遮蔽し貫通しない")
     void testOpaqueElementOccludesUnderlyingButton() {
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(
+        Document doc = DocumentLoader.parseDocument(
                 "<html><body style=\"margin:0\">"
                         + "<button id=\"btn\" onclick=\"btnAction\" style=\"position:absolute;left:10px;top:10px;width:100px;height:50px\"></button>"
                         + "<div id=\"modal\" style=\"position:absolute;left:0;top:0;width:200px;height:100px;background:#ffffff\"></div>"
                         + "</body></html>", "", 200, 100);
-        DisplayScene scene = compiler.layoutDocument(doc, 200, 100, Map.of(), new ScrollState(), FontResolver.FALLBACK);
+        DisplayScene scene = FrameRender.document(doc, 200, 100, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene();
         SceneHit hit = SceneHitTest.hitTest(scene, SceneHitTest.Context.of(PropertyTrees.of(null, 200, 100)), 50, 25);
         assertNotNull(hit, "ヒット結果が存在すること");
         assertEquals("modal", hit.baseId(), "前面の不透明要素が背後ボタンを遮蔽すること");
@@ -77,13 +76,12 @@ public class InteractionPipelineTest {
     @Test
     @DisplayName("F5-2: pointer-events: none が指定された前面要素はヒットテストを透過して背後要素に届く")
     void testPointerEventsNoneAllowsPassThrough() {
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(
+        Document doc = DocumentLoader.parseDocument(
                 "<html><body style=\"margin:0\">"
                         + "<button id=\"btn\" onclick=\"btnAction\" style=\"position:absolute;left:10px;top:10px;width:100px;height:50px\"></button>"
                         + "<div id=\"overlay\" style=\"position:absolute;left:0;top:0;width:200px;height:100px;background:#ffffff;pointer-events:none\"></div>"
                         + "</body></html>", "", 200, 100);
-        DisplayScene scene = compiler.layoutDocument(doc, 200, 100, Map.of(), new ScrollState(), FontResolver.FALLBACK);
+        DisplayScene scene = FrameRender.document(doc, 200, 100, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene();
         SceneHit hit = SceneHitTest.hitTest(scene, SceneHitTest.Context.of(PropertyTrees.of(null, 200, 100)), 50, 25);
         assertNotNull(hit, "ヒット結果が存在すること");
         assertEquals("btn", hit.baseId(), "pointer-events: none により前面を透過してボタンにヒットすること");
@@ -145,9 +143,8 @@ public class InteractionPipelineTest {
     @Test
     @DisplayName("placeholder 要素はクリックを透過するため pointer-events: none であること（LinuxDesktopHtmlTest から移設）")
     void testPlaceholderHasPointerEventsNone() {
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
         String html = "<input id=\"test-input\" placeholder=\"hello\">";
-        Document doc = compiler.parseDocument(html, "", 854, 480);
+        Document doc = DocumentLoader.parseDocument(html, "", 854, 480);
         List<TestItem> items = TestItems.of(FrameRender.document(
                 doc, 854, 480, Map.of(), new ScrollState(),
                 SystemFonts.system().withLocale(Locale.getDefault()), new InteractionState()));

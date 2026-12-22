@@ -1,4 +1,5 @@
 package io.github.bulixengine.core.paint;
+import io.github.bulixengine.common.InvalidationLevel;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -59,7 +60,7 @@ class StickyScrollNodeTest {
             for (int step = 0; step < 28; step++) {
                 v.scroll(0, step < 22 ? -1 : 1); // 下へ 22 段、戻りを 6 段
                 for (int f = 0; f < 3; f++) {
-                    if (!stickyNode) v.ui().markInvalidation(io.github.bulixengine.common.EngineView.InvalidationLevel.RELAYOUT);
+                    if (!stickyNode) v.ui().markInvalidation(InvalidationLevel.RELAYOUT);
                     v.frame(t += 16, backend, true);
                     pixels.add(backend.pixmap().pixels().clone());
                 }

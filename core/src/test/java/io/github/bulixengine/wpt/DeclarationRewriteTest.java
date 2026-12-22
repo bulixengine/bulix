@@ -1,5 +1,6 @@
 package io.github.bulixengine.wpt;
 
+import io.github.bulixengine.common.DocumentLoader;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.core.raster.Pixmap;
@@ -221,7 +222,7 @@ class DeclarationRewriteTest {
         int y = Integer.parseInt(m.group(1));
         int w = WptReftestRatchetTest.W, h = WptReftestRatchetTest.H;
         io.github.bulixengine.core.EngineContext.current().updateHost(x -> x.withPixelSizeFallback(io.github.bulixengine.core.paint.software.ImageSizes.STANDARD));
-        io.github.bulixengine.common.Document doc = new io.github.bulixengine.common.UiDocumentCompiler().parseDocument(html, "", w, h);
+        io.github.bulixengine.common.Document doc = DocumentLoader.parseDocument(html, "", w, h);
         io.github.bulixengine.core.dom.InteractionState state = new io.github.bulixengine.core.dom.InteractionState();
         if (doc.root instanceof io.github.bulixengine.core.dom.node.HtmlDocument hd) hd.setInteractionState(state);
         io.github.bulixengine.common.ScrollState scroll = new io.github.bulixengine.common.ScrollState();

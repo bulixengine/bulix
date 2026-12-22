@@ -22,10 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class ControlValueFractionTest {
 
     private static List<TestItem> render(String body) {
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument("<html><head><style>body { margin: 0; } input { margin: 0 }</style></head><body>" + body
+        Document doc = DocumentLoader.parseDocument("<html><head><style>body { margin: 0; } input { margin: 0 }</style></head><body>" + body
                 + "</body></html>", "", 400, 200);
-        compiler.layoutDocument(doc, 400, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK);
+        FrameRender.document(doc, 400, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene();
         return TestItems.of(FrameRender.document(doc, 400, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK,
                 new io.github.bulixengine.core.dom.InteractionState()));
     }

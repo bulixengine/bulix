@@ -15,6 +15,7 @@ import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.ResourceUsage;
+import io.github.bulixengine.host.ViewFrames;
 import io.github.bulixengine.inspect.BoxEdges;
 import io.github.bulixengine.inspect.Declaration;
 import io.github.bulixengine.inspect.ElementReport;
@@ -30,6 +31,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -39,13 +42,19 @@ import java.util.function.Supplier;
  */
 final class ViewInspector implements Inspector {
 
-    private final EngineSurface surface;
+    private final Consumer<String> logicSide;
+    private final Function<HtmlNode, ElementHandle> handleOf;
+    private final ViewFrames frames;
     private final StandaloneHost view;
     private final ViewInputPort handles;
     private final Supplier<ResourceUsage> resources;
 
-    ViewInspector(EngineSurface surface, StandaloneHost view, ViewInputPort handles, Supplier<ResourceUsage> resources) {
-        this.surface = surface;
+    /** {@code logicSide} は論理の側でなければ投げる検査（引数は呼んだ口の名前）、{@code handleOf} は今の文書の節のハンドルを作る口。 */
+    ViewInspector(Consumer<String> logicSide, Function<HtmlNode, ElementHandle> handleOf, ViewFrames frames, StandaloneHost view,
+                  ViewInputPort handles, Supplier<ResourceUsage> resources) {
+        this.logicSide = logicSide;
+        this.handleOf = handleOf;
+        this.frames = frames;
         this.view = view;
         this.handles = handles;
         this.resources = resources;
@@ -54,7 +63,7 @@ final class ViewInspector implements Inspector {
     @Override
     public Optional<ElementReport> element(ElementHandle element) {
         HtmlNode node = handles.liveOrRejectForeign(element);
-        surface.requireLogicSide("Inspector#element()");
+        logicSide.accept("Inspector#element()");
         if (node == null || node.nodeType != NodeType.ELEMENT) return Optional.empty();
         EngineView ui = view.ui();
         SceneLocation box = ui.locate(node);
@@ -72,9 +81,9 @@ final class ViewInspector implements Inspector {
             CascadeTrace.winners(trace).forEach((name, w) -> declarations.put(name, new Declaration(w.value(), w.entry())));
         }
         HtmlNode cb = containingBlock(ui, node);
-        ElementHandle cbHandle = cb != null ? surface.handleOf(cb) : null;
+        ElementHandle cbHandle = cb != null ? handleOf.apply(cb) : null;
         List<DOMRect> fragments = fragments(ui, node);
-        DOMRect transformed = surface.frames().committed().flatMap(f -> f.bounds(element)).orElse(border);
+        DOMRect transformed = frames.committed().flatMap(f -> f.bounds(element)).orElse(border);
         return Optional.of(new ElementReport(ElementInspector.selectorOf(node), border,
                 new BoxEdges(box.mT(), box.mR(), box.mB(), box.mL()), new BoxEdges(box.bT(), box.bR(), box.bB(), box.bL()),
                 new BoxEdges(box.pT(), box.pR(), box.pB(), box.pL()), cbHandle, fragments, rules, declarations,
@@ -102,7 +111,7 @@ final class ViewInspector implements Inspector {
 
     @Override
     public FrameWork work() {
-        surface.requireLogicSide("Inspector#work()");
+        logicSide.accept("Inspector#work()");
         EngineView ui = view.ui();
         return new FrameWork(ui.committedFrames(), ui.restyledNodes(), ui.laidOutBoxes());
     }

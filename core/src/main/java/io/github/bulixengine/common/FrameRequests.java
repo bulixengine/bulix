@@ -1,6 +1,5 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.common.EngineView.InvalidationLevel;
 import io.github.bulixengine.core.dom.node.ChangeKind;
 import io.github.bulixengine.core.dom.node.ChangeLedger;
 

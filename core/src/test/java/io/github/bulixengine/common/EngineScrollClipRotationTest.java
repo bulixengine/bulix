@@ -49,8 +49,7 @@ public class EngineScrollClipRotationTest {
     void aFullTurnKeyframeAnimationReallyAdvances() {
         String src = "<style>@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}"
                 + ".a{width:40px;height:40px;animation:spin 12s linear infinite}</style><div id=\"a\" class=\"a\"></div>";
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(src, "", 400, 300);
+        Document doc = DocumentLoader.parseDocument(src, "", 400, 300);
         ScrollState ss = new ScrollState();
         List<TestItem> items = TestItems.of(FrameRender.document(doc, 400, 300, Map.of(), ss, FontResolver.FALLBACK, new InteractionState()));
         TestItem a = items.stream().filter(i -> i.animDef() != null && !i.animDef().isEmpty()).findFirst().orElseThrow();
@@ -77,17 +76,16 @@ public class EngineScrollClipRotationTest {
         String src = "<style>*{margin:0;padding:0}.sc{position:absolute;left:0;top:0;right:0;bottom:0;overflow-y:auto}"
                 + ".nav{position:sticky;top:0;height:40px}.nav span{font-size:16px}.page{height:3000px}</style>"
                 + "<div class=\"sc\"><div class=\"nav\"><span>VOIDWAVE</span> <a href=\"#\">link</a></div><div class=\"page\">x</div></div>";
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(src, "", 800, 600);
+        Document doc = DocumentLoader.parseDocument(src, "", 800, 600);
         ScrollState ss = new ScrollState();
-        TestBoxes.Box root = TestBoxes.root(compiler.layoutDocument(doc, 800, 600, Map.of(), ss, FontResolver.FALLBACK, new InteractionState()), ss, 800, 600);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 800, 600, Map.of(), ss, FontResolver.FALLBACK, new InteractionState()).scene(), ss, 800, 600);
         TestBoxes.Box sc = findScroller(root);
         assertNotNull(sc);
         float expected = sc.scrollHeight();
         assertEquals(3040f, expected, 1f, "固定の高さの合計");
         for (int k = 1; k <= 6; k++) {
             ss.setScroll(sc.node, 0, 400f * k);
-            root = TestBoxes.root(compiler.layoutDocument(doc, 800, 600, Map.of(), ss, FontResolver.FALLBACK, new InteractionState()), ss, 800, 600);
+            root = TestBoxes.root(FrameRender.document(doc, 800, 600, Map.of(), ss, FontResolver.FALLBACK, new InteractionState()).scene(), ss, 800, 600);
             sc = findScroller(root);
             assertEquals(expected, sc.scrollHeight(), 0.5f, "スクロール " + (400 * k) + " でも範囲は同じ");
         }
@@ -118,8 +116,7 @@ public class EngineScrollClipRotationTest {
         String src = "<div style=\"position:relative;overflow:hidden;width:100px;height:100px\">"
                 + "<div id=\"o\" style=\"position:absolute;left:-60px;top:-60px;width:200px;height:200px;border-radius:50%;"
                 + "background:radial-gradient(closest-side, rgb(255,0,0), rgba(255,0,0,0))\"></div></div>";
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(src, "", 400, 300);
+        Document doc = DocumentLoader.parseDocument(src, "", 400, 300);
         ScrollState ss = new ScrollState();
         List<TestItem> items = TestItems.of(FrameRender.document(doc, 400, 300, Map.of(), ss, FontResolver.FALLBACK, new InteractionState()));
         TestItem g = items.stream().filter(i -> i.id().startsWith("o_bgl")).findFirst().orElseThrow();

@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.TestItems;
 import io.github.bulixengine.common.TestBoxes;
 
@@ -28,11 +30,10 @@ class StyleMemoTest {
 
     @Test
     void repeatedBuildsOfTheSameLayoutAreIdentical() {
-        var compiler = new io.github.bulixengine.common.UiDocumentCompiler();
-        var doc = compiler.parseDocument(HTML, "", 400, 300);
+        var doc = DocumentLoader.parseDocument(HTML, "", 400, 300);
         var scroll = new io.github.bulixengine.common.ScrollState();
-        var root = TestBoxes.root(compiler.layoutDocument(doc, 400, 300, java.util.Map.of(), scroll,
-                io.github.bulixengine.core.text.font.SystemFonts.system(), new io.github.bulixengine.core.dom.InteractionState()));
+        var root = TestBoxes.root(FrameRender.document(doc, 400, 300, java.util.Map.of(), scroll,
+                io.github.bulixengine.core.text.font.SystemFonts.system(), new io.github.bulixengine.core.dom.InteractionState()).scene());
         List<TestItem> first = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), scroll, io.github.bulixengine.core.text.font.SystemFonts.system(), new io.github.bulixengine.core.dom.InteractionState()));
         List<TestItem> second = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), scroll, io.github.bulixengine.core.text.font.SystemFonts.system(), new io.github.bulixengine.core.dom.InteractionState())); // メモを使う
         assertFalse(first.isEmpty());
@@ -50,11 +51,10 @@ class StyleMemoTest {
 
     @Test
     void returnedCollectionsCanBeMutatedWithoutPoisoningTheMemo() {
-        var compiler = new io.github.bulixengine.common.UiDocumentCompiler();
-        var doc = compiler.parseDocument(HTML, "", 400, 300);
+        var doc = DocumentLoader.parseDocument(HTML, "", 400, 300);
         var scroll = new io.github.bulixengine.common.ScrollState();
-        var root = TestBoxes.root(compiler.layoutDocument(doc, 400, 300, java.util.Map.of(), scroll,
-                io.github.bulixengine.core.text.font.SystemFonts.system(), new io.github.bulixengine.core.dom.InteractionState()));
+        var root = TestBoxes.root(FrameRender.document(doc, 400, 300, java.util.Map.of(), scroll,
+                io.github.bulixengine.core.text.font.SystemFonts.system(), new io.github.bulixengine.core.dom.InteractionState()).scene());
         var b = find(root, "b");
         var layers = BoxDecorations.layers(b.style());
         int size = layers.size();

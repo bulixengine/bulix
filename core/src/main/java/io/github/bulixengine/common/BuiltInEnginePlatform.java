@@ -1,0 +1,59 @@
+package io.github.bulixengine.common;
+
+import io.github.bulixengine.internal.EngineInstance;
+import io.github.bulixengine.internal.EnginePlatform;
+import io.github.bulixengine.internal.EngineSpec;
+import io.github.bulixengine.internal.ViewSpec;
+import io.github.bulixengine.platform.media.VideoDecoder;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+import java.util.List;
+import org.jetbrains.annotations.ApiStatus;
+
+/** {@link EnginePlatform} の実装（META-INF/services に登録）。 */
+@ApiStatus.Internal
+public final class BuiltInEnginePlatform implements EnginePlatform {
+    @Override
+    public EngineInstance createEngine(EngineSpec spec, BulixEngine owner) {
+        return new EngineRuntime(spec, owner);
+    }
+
+    @Override
+    public void openWindow(EngineInstance engine, ViewSpec spec, java.util.function.Consumer<? super View> setup) {
+        ViewWindow.open(io.github.bulixengine.platform.window.WindowSystem.load(null), io.github.bulixengine.core.kernel.Clock.SYSTEM,
+                (EngineRuntime) engine, spec, setup);
+    }
+
+    @Override
+    public String markdownToHtml(String markdown) {
+        return io.github.bulixengine.core.dom.parser.MarkdownParser.toHtml(markdown);
+    }
+
+    @Override
+    public io.github.bulixengine.web.DOMParser newDOMParser(List<io.github.bulixengine.extension.Extension> extensions) {
+        var vocabulary = ExtensionInstaller.install(extensions, io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY,
+                io.github.bulixengine.core.dom.node.UserErrors.LOG).vocabulary();
+        return new io.github.bulixengine.core.dom.node.InertDocumentParser(vocabulary.tagMacros());
+    }
+
+    @Override
+    public io.github.bulixengine.extension.Extension scene3dExtension() {
+        return new Scene3DExtension();
+    }
+
+    @Override
+    public io.github.bulixengine.host.HttpFetcher httpFetcher(io.github.bulixengine.host.NetworkPolicy policy) {
+        return new io.github.bulixengine.core.net.SafeHttpClient(policy);
+    }
+
+    @Override
+    public VideoDecoder osVideoDecoder(io.github.bulixengine.platform.media.NativeCall nativeCall, io.github.bulixengine.host.HttpFetcher http,
+                                       java.util.function.LongSupplier maxBytes) {
+        return VideoDecoderBridge.os(nativeCall, http, io.github.bulixengine.core.kernel.Clock.SYSTEM, maxBytes);
+    }
+
+    @Override
+    public void preloadSystemFonts() {
+        io.github.bulixengine.core.text.font.SystemFonts.warmUpAsync();
+    }
+}

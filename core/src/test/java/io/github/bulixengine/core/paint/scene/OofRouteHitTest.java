@@ -1,11 +1,12 @@
 package io.github.bulixengine.core.paint.scene;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.common.ScrollState;
@@ -24,10 +25,9 @@ class OofRouteHitTest {
     private static final String ABS = "position:absolute;width:40px;height:40px;background:#00f;";
 
     private static DisplayScene scene(String html) {
-        UiDocumentCompiler c = new UiDocumentCompiler();
-        Document doc = c.parseDocument("<style>body{margin:0}</style>" + html, "", W, H);
+        Document doc = DocumentLoader.parseDocument("<style>body{margin:0}</style>" + html, "", W, H);
         InteractionState ist = doc.root instanceof HtmlDocument hd && hd.interactionState() instanceof InteractionState s ? s : new InteractionState();
-        return c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist);
+        return FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist).scene();
     }
 
     private static String hit(DisplayScene s, double x, double y) {

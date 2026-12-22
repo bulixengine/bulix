@@ -35,7 +35,6 @@ public class CssomViewTest {
 
     /** セッションと同じ配線: レイアウト後に読み口を更新し、スクロールは位置の決め直しで反映する。 */
     private static final class Page {
-        final UiDocumentCompiler compiler = new UiDocumentCompiler();
         final Document doc;
         final HtmlDocument live;
         final InteractionState state = new InteractionState();
@@ -44,7 +43,7 @@ public class CssomViewTest {
         DisplayScene root;
 
         Page(String html) {
-            doc = compiler.parseDocument(html, "", W, H);
+            doc = DocumentLoader.parseDocument(html, "", W, H);
             live = (HtmlDocument) doc.root;
             live.setInteractionState(state);
             query = new BoxLayoutQuery(scroll, this::reposition, () -> root == null ? null
@@ -54,7 +53,7 @@ public class CssomViewTest {
         }
 
         void layout() {
-            root = compiler.layoutDocument(doc, W, H, Map.of(), scroll, FontResolver.FALLBACK, state);
+            root = FrameRender.document(doc, W, H, Map.of(), scroll, FontResolver.FALLBACK, state).scene();
             live.notifyLayoutObservers();
         }
 
@@ -300,8 +299,7 @@ public class CssomViewTest {
 
     @Test
     public void documentWithoutLayoutReadsZero() {
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(BOX_HTML, "", W, H);
+        Document doc = DocumentLoader.parseDocument(BOX_HTML, "", W, H);
         Element a = (Element) ((HtmlDocument) doc.root).getElementById("a");
         assertEquals(0, ((HTMLElement) a).getOffsetWidth());
         assertEquals(new DOMRect(), a.getBoundingClientRect());

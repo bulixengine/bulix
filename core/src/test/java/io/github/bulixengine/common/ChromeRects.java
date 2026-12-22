@@ -51,9 +51,8 @@ final class ChromeRects {
 
     static Map<String, Rect> engine(String htmlPath, int w, int h, SystemFonts fonts) throws Exception {
         String html = Files.readString(Path.of(htmlPath), StandardCharsets.UTF_8);
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", w, h);
-        TestBoxes.Box root = TestBoxes.root(compiler.layoutDocument(doc, w, h, Map.of(), new ScrollState(), fonts, new InteractionState()));
+        Document doc = DocumentLoader.parseDocument(html, "", w, h);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, w, h, Map.of(), new ScrollState(), fonts, new InteractionState()).scene());
         Map<String, Rect> out = new LinkedHashMap<>();
         collect(root, out);
         return out;

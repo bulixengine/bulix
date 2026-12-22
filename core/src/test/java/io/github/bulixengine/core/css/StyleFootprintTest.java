@@ -1,9 +1,10 @@
 package io.github.bulixengine.core.css;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.common.ScrollState;
@@ -94,10 +95,9 @@ class StyleFootprintTest {
     @Test
     void groupsAreSharedByReferenceAcrossTheDocument() {
         int n = 2000;
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(variedList(n), "", 800, 600);
+        Document doc = DocumentLoader.parseDocument(variedList(n), "", 800, 600);
         InteractionState state = new InteractionState();
-        compiler.layoutDocument(doc, 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK, state);
+        FrameRender.document(doc, 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene();
 
         List<Pair> pairs = new ArrayList<>();
         collect(doc.root, state, pairs, null, true);

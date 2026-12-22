@@ -46,9 +46,8 @@ public class FieldsetLegendChromeParityTest {
                 <fieldset id="fs" style="margin: 0; border: 2px solid #f00; padding: 10px; background: #00f; width: 200px">
                   <legend id="lg" style="height: 20px; width: 50px">t</legend><div style="height: 30px"></div>
                 </fieldset></body></html>""";
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", 400, 300);
-        TestBoxes.Box root = TestBoxes.root(compiler.layoutDocument(doc, 400, 300, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument(html, "", 400, 300);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 400, 300, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
         List<TestItem> items = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
 
         TestBoxes.Box fs = find(root, "fs");

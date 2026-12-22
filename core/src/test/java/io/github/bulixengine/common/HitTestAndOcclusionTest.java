@@ -187,17 +187,15 @@ public class HitTestAndOcclusionTest {
     }
 
     private static List<TestItem> render(String html) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(
+        Document doc = DocumentLoader.parseDocument(
                 "<html><head><style>body { margin: 0; }</style></head><body>" + html + "</body></html>", "", VIEWPORT_W, VIEWPORT_H);
         return TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState()));
     }
 
     private static SceneCtx index(String html) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(
+        Document doc = DocumentLoader.parseDocument(
                 "<html><head><style>body { margin: 0; }</style></head><body>" + html + "</body></html>", "", VIEWPORT_W, VIEWPORT_H);
-        DisplayScene scene = parser.layoutDocument(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK);
+        DisplayScene scene = FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene();
         return new SceneCtx(scene, PropertyTrees.of(null, VIEWPORT_W, VIEWPORT_H));
     }
 }

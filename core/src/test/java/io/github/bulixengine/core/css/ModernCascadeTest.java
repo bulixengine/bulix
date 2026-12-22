@@ -1,10 +1,11 @@
 package io.github.bulixengine.core.css;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.TestBoxes;
 
 import io.github.bulixengine.core.css.model.*;
 
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.common.ScrollState;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -221,10 +222,9 @@ public class ModernCascadeTest {
     // ---- helpers
 
     private static TestBoxes.Box layout(String html) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(html, "", VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
-        return TestBoxes.root(parser.layoutDocument(doc, VIEWPORT_WIDTH, VIEWPORT_HEIGHT, Map.of(), new ScrollState(),
-                FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument(html, "", VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
+        return TestBoxes.root(FrameRender.document(doc, VIEWPORT_WIDTH, VIEWPORT_HEIGHT, Map.of(), new ScrollState(),
+                FontResolver.FALLBACK, null).scene());
     }
 
     private static ComputedStyle style(TestBoxes.Box root, String id) {

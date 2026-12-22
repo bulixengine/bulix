@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint.software;
 
+import io.github.bulixengine.common.DocumentLoader;
 import io.github.bulixengine.core.paint.software.PaintTally.Unit;
 import java.util.EnumMap;
 import java.util.Map;
@@ -30,7 +31,7 @@ final class PaintCostProbe {
 
     private static Map<Unit, Cost> raw(String html) {
         io.github.bulixengine.core.EngineContext.current().updateHost(x -> x.withPixelSizeFallback(ImageSizes.STANDARD));
-        io.github.bulixengine.common.Document doc = new io.github.bulixengine.common.UiDocumentCompiler().parseDocument(html, "", W, H);
+        io.github.bulixengine.common.Document doc = DocumentLoader.parseDocument(html, "", W, H);
         io.github.bulixengine.core.dom.InteractionState state = new io.github.bulixengine.core.dom.InteractionState();
         if (doc.root instanceof io.github.bulixengine.core.dom.node.HtmlDocument hd) hd.setInteractionState(state);
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f);

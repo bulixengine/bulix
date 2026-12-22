@@ -1,12 +1,13 @@
 package io.github.bulixengine.core.kernel.memory;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.common.ScrollState;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -22,11 +23,11 @@ import java.util.Map;
  */
 class ArenaSlotsLeakTest {
 
-    private static WeakReference<InteractionState> restyleWithThrowawayState(UiDocumentCompiler parser, Document doc,
+    private static WeakReference<InteractionState> restyleWithThrowawayState(Document doc,
                                                                             TestBoxes.Box root) {
         InteractionState state = new InteractionState();
-        parser.layoutDocument(doc, 800, 600, Map.of(), new io.github.bulixengine.common.ScrollState(),
-                io.github.bulixengine.core.text.model.FontResolver.FALLBACK, state);
+        FrameRender.document(doc, 800, 600, Map.of(), new io.github.bulixengine.common.ScrollState(),
+                io.github.bulixengine.core.text.model.FontResolver.FALLBACK, state).scene();
         return new WeakReference<>(state);
     }
 
@@ -34,14 +35,13 @@ class ArenaSlotsLeakTest {
     void throwawayInteractionStatesAreCollectedWhileTheDocumentLives() throws InterruptedException {
         String html = "<html><head><style>.a{color:#123} .a:hover{color:#456}</style></head><body>"
                 + "<div class=a>x</div><div class=a>y</div></body></html>";
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(html, "", 800, 600);
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK,
-                new InteractionState()));
+        Document doc = DocumentLoader.parseDocument(html, "", 800, 600);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK,
+                new InteractionState()).scene());
 
-        WeakReference<InteractionState> first = restyleWithThrowawayState(parser, doc, root);
+        WeakReference<InteractionState> first = restyleWithThrowawayState(doc, root);
         // 以降の状態が最初の状態を押し出さないよう、別の状態を何度か通す
-        for (int i = 0; i < 5; i++) restyleWithThrowawayState(parser, doc, root);
+        for (int i = 0; i < 5; i++) restyleWithThrowawayState(doc, root);
 
         for (int i = 0; i < 50 && first.get() != null; i++) {
             System.gc();

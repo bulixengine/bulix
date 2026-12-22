@@ -11,9 +11,8 @@ class WptLayoutFixesTest {
     private static final int W = 800, H = 600;
 
     private static TestBoxes.Box layout(String html) {
-        UiDocumentCompiler c = new UiDocumentCompiler();
-        Document doc = c.parseDocument("<style>body{margin:0}</style>" + html, "", W, H);
-        return TestBoxes.root(c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument("<style>body{margin:0}</style>" + html, "", W, H);
+        return TestBoxes.root(FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {
@@ -56,9 +55,8 @@ class WptLayoutFixesTest {
      */
     @Test
     void leadingByteOrderMarkIsNotText() {
-        UiDocumentCompiler c = new UiDocumentCompiler();
-        Document doc = c.parseDocument("\uFEFF<style>body{margin:0}</style><div id=a style='height:5px'></div>", "", W, H);
-        TestBoxes.Box r = TestBoxes.root(c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument("\uFEFF<style>body{margin:0}</style><div id=a style='height:5px'></div>", "", W, H);
+        TestBoxes.Box r = TestBoxes.root(FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
         assertEquals(0, find(r, "a").y(), 0.01f);
     }
 

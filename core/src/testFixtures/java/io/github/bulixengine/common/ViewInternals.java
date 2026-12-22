@@ -21,7 +21,7 @@ public final class ViewInternals {
 
     private static StandaloneHost host(View view) {
         if (!(view instanceof EngineSurface s)) throw new IllegalArgumentException("エンジンが作ったビューでない");
-        s.requireLogicSide("ViewInternals");
+        s.requireLogic("ViewInternals");
         return s.view();
     }
 }

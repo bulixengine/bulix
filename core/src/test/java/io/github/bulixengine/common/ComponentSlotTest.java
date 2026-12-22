@@ -25,7 +25,7 @@ public class ComponentSlotTest {
             """;
 
     private static HtmlNode parse(String html) {
-        return new UiDocumentCompiler().parseDocument(html, "", 400, 300).root;
+        return DocumentLoader.parseDocument(html, "", 400, 300).root;
     }
 
     private static HtmlNode byId(HtmlNode node, String id) {
@@ -112,9 +112,8 @@ public class ComponentSlotTest {
                 <my-card id="h"><span slot="title">T</span><em id="e">本</em></my-card>
                 <h3 id="other">外</h3>
                 """;
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", 400, 300);
-        TestBoxes.Box box = TestBoxes.root(compiler.layoutDocument(doc, 400, 300, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument(html, "", 400, 300);
+        TestBoxes.Box box = TestBoxes.root(FrameRender.document(doc, 400, 300, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
         TestBoxes.Box head = find(box, "head");
         assertNotNull(head);
         assertEquals("#123456", head.style().get(CssProperty.COLOR), "コンポーネントの中だけに @scope が当たる");

@@ -1,16 +1,13 @@
 package io.github.bulixengine.common;
 
 import io.github.bulixengine.common.DomSelectionNav.DomPoint;
-import io.github.bulixengine.common.DomSelectionNav.Flattened;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.EditableDom;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlSelection;
-import io.github.bulixengine.core.dom.node.HtmlStaticRange;
 import io.github.bulixengine.core.dom.node.HtmlText;
 import io.github.bulixengine.core.dom.node.NodeType;
-import io.github.bulixengine.web.InputEvent;
 import io.github.bulixengine.web.StaticRange;
 import org.jetbrains.annotations.Nullable;
 
@@ -54,53 +51,16 @@ final class DomMutations {
     // イベント配送
     // ------------------------------------------------------------------
 
-    private static HtmlNode eventTarget(HtmlNode host, @Nullable HtmlSelection sel) {
-        if (sel != null && sel.getRangeCount() > 0 && sel.getFocusNode() instanceof HtmlNode f) {
-            for (HtmlNode cur = f; cur != null; cur = cur.parent()) {
-                if (cur.nodeType == NodeType.ELEMENT && DomSelectionNav.isInside(host, cur)) return cur;
-                if (cur == host) break;
-            }
-        }
-        return host;
-    }
-
-    static List<StaticRange> targetRange(HtmlNode host, DomPoint s, DomPoint e) {
-        if (EditableDom.isPlaintextOnly(host)) return List.of();
-        return List.of(new HtmlStaticRange(s.node(), s.offset(), e.node(), e.offset()));
-    }
-
-    static boolean fireBeforeInput(HtmlNode host, HtmlSelection sel, String inputType,
-                                   @Nullable String data, boolean composing, List<StaticRange> ranges) {
-        InputEvent ev = CoreEvent.input("beforeinput", data, composing, inputType, ranges);
-        eventTarget(host, sel).dispatchEvent(ev);
-        return !ev.isDefaultPrevented();
-    }
-
-    static void fireInput(HtmlNode host, HtmlSelection sel, String inputType,
-                          @Nullable String data, boolean composing) {
-        InputEvent ev = CoreEvent.input("input", data, composing, inputType, List.of());
-        eventTarget(host, sel).dispatchEvent(ev);
-    }
-
-    static HtmlSelection ensureSelection(HtmlNode host, HtmlDocument doc) {
-        HtmlSelection sel = DomSelectionNav.selectionInside(host);
-        if (sel != null) return sel;
-        sel = (HtmlSelection) doc.getSelection();
-        DomPoint p = DomSelectionNav.initialPoint(host);
-        sel.collapse(p.node(), p.offset());
-        return sel;
-    }
-
     // ------------------------------------------------------------------
     // 文字の挿入・貼り付け
     // ------------------------------------------------------------------
 
     static boolean insertText(HtmlNode host, EditHistory history, String text) {
         if (text == null || text.isEmpty() || !(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
-        HtmlSelection sel = ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         DomPoint s = DomSelectionNav.startPoint(sel);
         DomPoint e = DomSelectionNav.endPoint(sel);
-        if (!fireBeforeInput(host, sel, "insertText", text, false, targetRange(host, s, e))) return false;
+        if (!DomInputEvents.fireBeforeInput(host, sel, "insertText", text, false, DomInputEvents.targetRange(host, s, e))) return false;
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
         if (!sel.isCollapsed()) {
             DomPoint at = DomDelete.deleteSpan(host, doc, s, e);
@@ -108,7 +68,7 @@ final class DomMutations {
         }
         DomPoint caret = insertPlainAt(host, doc, DomSelectionNav.startPoint(sel), text);
         sel.collapse(caret.node(), caret.offset());
-        fireInput(host, sel, "insertText", text, false);
+        DomInputEvents.fireInput(host, sel, "insertText", text, false);
         return true;
     }
 
@@ -116,11 +76,11 @@ final class DomMutations {
         if (raw == null || raw.isEmpty() || !(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
         boolean plain = EditableDom.isPlaintextOnly(host);
         String normalized = raw.replace("\r\n", "\n").replace('\r', '\n');
-        HtmlSelection sel = ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         DomPoint s = DomSelectionNav.startPoint(sel);
         DomPoint e = DomSelectionNav.endPoint(sel);
         String eventData = plain ? normalized : null;
-        if (!fireBeforeInput(host, sel, "insertFromPaste", eventData, false, targetRange(host, s, e))) return false;
+        if (!DomInputEvents.fireBeforeInput(host, sel, "insertFromPaste", eventData, false, DomInputEvents.targetRange(host, s, e))) return false;
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
         if (!sel.isCollapsed()) {
             DomPoint at = DomDelete.deleteSpan(host, doc, s, e);
@@ -140,7 +100,7 @@ final class DomMutations {
             }
         }
         sel.collapse(cur.node(), cur.offset());
-        fireInput(host, sel, "insertFromPaste", eventData, false);
+        DomInputEvents.fireInput(host, sel, "insertFromPaste", eventData, false);
         return true;
     }
 
@@ -149,9 +109,9 @@ final class DomMutations {
         if (raw == null || raw.isEmpty() || !(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
         boolean plain = EditableDom.isPlaintextOnly(host);
         String normalized = raw.replace("\r\n", "\n").replace('\r', '\n');
-        HtmlSelection sel = ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         String eventData = plain ? normalized : null;
-        if (!fireBeforeInput(host, sel, "insertFromDrop", eventData, false, targetRange(host, at, at))) return false;
+        if (!DomInputEvents.fireBeforeInput(host, sel, "insertFromDrop", eventData, false, DomInputEvents.targetRange(host, at, at))) return false;
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
         DomPoint cur = at;
         if (plain) {
@@ -164,7 +124,7 @@ final class DomMutations {
             }
         }
         sel.collapse(cur.node(), cur.offset());
-        fireInput(host, sel, "insertFromDrop", eventData, false);
+        DomInputEvents.fireInput(host, sel, "insertFromDrop", eventData, false);
         return true;
     }
 
@@ -204,7 +164,7 @@ final class DomMutations {
                 | io.github.bulixengine.platform.window.KeyCodes.MOD_ALT)) != 0;
         boolean ctrl = (mods & (io.github.bulixengine.platform.window.KeyCodes.MOD_CONTROL
                 | io.github.bulixengine.platform.window.KeyCodes.MOD_SUPER)) != 0;
-        HtmlSelection sel = ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
 
         if (ctrl) {
             switch (key) {
@@ -299,10 +259,10 @@ final class DomMutations {
 
     static boolean insertLineBreak(HtmlNode host, EditHistory history) {
         if (!(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
-        HtmlSelection sel = ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         DomPoint s = DomSelectionNav.startPoint(sel);
         DomPoint e = DomSelectionNav.endPoint(sel);
-        if (!fireBeforeInput(host, sel, "insertLineBreak", null, false, targetRange(host, s, e))) return false;
+        if (!DomInputEvents.fireBeforeInput(host, sel, "insertLineBreak", null, false, DomInputEvents.targetRange(host, s, e))) return false;
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
         if (!sel.isCollapsed()) {
             DomPoint at = DomDelete.deleteSpan(host, doc, s, e);
@@ -313,7 +273,7 @@ final class DomMutations {
                 ? insertPlaintextNewline(host, doc, cur)
                 : insertBrElement(host, doc, cur, true);
         sel.collapse(caret.node(), caret.offset());
-        fireInput(host, sel, "insertLineBreak", null, false);
+        DomInputEvents.fireInput(host, sel, "insertLineBreak", null, false);
         return true;
     }
 
@@ -378,10 +338,10 @@ final class DomMutations {
     static boolean insertParagraph(HtmlNode host, EditHistory history) {
         if (EditableDom.isPlaintextOnly(host)) return insertLineBreak(host, history);
         if (!(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
-        HtmlSelection sel = ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         DomPoint s = DomSelectionNav.startPoint(sel);
         DomPoint e = DomSelectionNav.endPoint(sel);
-        if (!fireBeforeInput(host, sel, "insertParagraph", null, false, targetRange(host, s, e))) return false;
+        if (!DomInputEvents.fireBeforeInput(host, sel, "insertParagraph", null, false, DomInputEvents.targetRange(host, s, e))) return false;
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
         if (!sel.isCollapsed()) {
             DomPoint at = DomDelete.deleteSpan(host, doc, s, e);
@@ -389,7 +349,7 @@ final class DomMutations {
         }
         DomPoint caret = splitParagraph(host, doc, DomSelectionNav.startPoint(sel));
         sel.collapse(caret.node(), caret.offset());
-        fireInput(host, sel, "insertParagraph", null, false);
+        DomInputEvents.fireInput(host, sel, "insertParagraph", null, false);
         return true;
     }
 
@@ -484,29 +444,29 @@ final class DomMutations {
 
     static boolean undo(HtmlNode host, EditHistory history) {
         if (!history.canUndo() || !(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
-        HtmlSelection sel = ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         DomPoint s = DomSelectionNav.startPoint(sel);
         DomPoint e = DomSelectionNav.endPoint(sel);
-        if (!fireBeforeInput(host, sel, "historyUndo", null, false, targetRange(host, s, e))) return false;
+        if (!DomInputEvents.fireBeforeInput(host, sel, "historyUndo", null, false, DomInputEvents.targetRange(host, s, e))) return false;
         EditHistory.DomEntry cur = EditHistory.DomEntry.capture(host, sel);
         EditHistory.Entry prev = history.undo(cur);
         if (!(prev instanceof EditHistory.DomEntry d)) return false;
         d.apply(host, doc);
-        fireInput(host, sel, "historyUndo", null, false);
+        DomInputEvents.fireInput(host, sel, "historyUndo", null, false);
         return true;
     }
 
     static boolean redo(HtmlNode host, EditHistory history) {
         if (!history.canRedo() || !(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
-        HtmlSelection sel = ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         DomPoint s = DomSelectionNav.startPoint(sel);
         DomPoint e = DomSelectionNav.endPoint(sel);
-        if (!fireBeforeInput(host, sel, "historyRedo", null, false, targetRange(host, s, e))) return false;
+        if (!DomInputEvents.fireBeforeInput(host, sel, "historyRedo", null, false, DomInputEvents.targetRange(host, s, e))) return false;
         EditHistory.DomEntry cur = EditHistory.DomEntry.capture(host, sel);
         EditHistory.Entry next = history.redo(cur);
         if (!(next instanceof EditHistory.DomEntry d)) return false;
         d.apply(host, doc);
-        fireInput(host, sel, "historyRedo", null, false);
+        DomInputEvents.fireInput(host, sel, "historyRedo", null, false);
         return true;
     }
 
@@ -516,16 +476,16 @@ final class DomMutations {
 
     static void compositionStart(HtmlNode host, Composition comp) {
         if (!(host.getOwnerDocument() instanceof HtmlDocument doc)) return;
-        HtmlSelection sel = ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         comp.beforeEntry = EditHistory.DomEntry.capture(host, sel);
-        eventTarget(host, sel).dispatchEvent(CoreEvent.composition("compositionstart", ""));
+        DomInputEvents.eventTarget(host, sel).dispatchEvent(CoreEvent.composition("compositionstart", ""));
     }
 
     static void compositionUpdate(HtmlNode host, Composition comp, String data, int cursor) {
         if (!(host.getOwnerDocument() instanceof HtmlDocument doc)) return;
-        HtmlSelection sel = ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         String safe = data != null ? data : "";
-        eventTarget(host, sel).dispatchEvent(CoreEvent.composition("compositionupdate", safe));
+        DomInputEvents.eventTarget(host, sel).dispatchEvent(CoreEvent.composition("compositionupdate", safe));
 
         DomPoint rangeStart;
         DomPoint rangeEnd;
@@ -536,7 +496,7 @@ final class DomMutations {
             rangeStart = DomSelectionNav.startPoint(sel);
             rangeEnd = DomSelectionNav.endPoint(sel);
         }
-        fireBeforeInput(host, sel, "insertCompositionText", safe, true, targetRange(host, rangeStart, rangeEnd));
+        DomInputEvents.fireBeforeInput(host, sel, "insertCompositionText", safe, true, DomInputEvents.targetRange(host, rangeStart, rangeEnd));
 
         if (!comp.active() || comp.textNode == null || !DomSelectionNav.isInside(host, comp.textNode)) {
             if (!sel.isCollapsed()) {
@@ -559,7 +519,7 @@ final class DomMutations {
         comp.text = safe;
         comp.cursor = Math.max(0, Math.min(cursor, safe.length()));
         sel.collapse(comp.textNode, comp.start + comp.cursor);
-        fireInput(host, sel, "insertCompositionText", safe, true);
+        DomInputEvents.fireInput(host, sel, "insertCompositionText", safe, true);
     }
 
     static void compositionEnd(HtmlNode host, EditHistory history, Composition comp, String data) {
@@ -567,7 +527,7 @@ final class DomMutations {
             comp.reset();
             return;
         }
-        HtmlSelection sel = ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         String committed = data != null ? data : comp.text;
         if (comp.active() || !committed.isEmpty()) {
             compositionUpdate(host, comp, committed, committed.length());
@@ -575,7 +535,7 @@ final class DomMutations {
         if (comp.beforeEntry != null && !committed.isEmpty()) {
             history.recordBefore(comp.beforeEntry);
         }
-        eventTarget(host, sel).dispatchEvent(CoreEvent.composition("compositionend", committed));
+        DomInputEvents.eventTarget(host, sel).dispatchEvent(CoreEvent.composition("compositionend", committed));
         comp.reset();
     }
 }

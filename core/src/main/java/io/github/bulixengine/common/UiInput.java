@@ -3,7 +3,6 @@ import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.web.MouseEvent;
-import io.github.bulixengine.web.WheelEvent;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -14,7 +13,6 @@ import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 
-import java.util.Map;
 import java.util.function.IntFunction;
 
 /**
@@ -34,11 +32,11 @@ public class UiInput {
 
     private final EngineView session;
     /** 入力の部品（M4-3。スタンドアロンと MOD が同じ部品を使う）: テキスト欄の編集・{@code <select>} の一覧・フォーカスとポインタの捕捉。 */
+    private final FieldInput fields;
     private final TextEditController textEdit;
     private final SelectController select;
     private final InputFocus focus;
     private final ScrollInput scrolling;
-    private final InputRouter router;
 
     /** クリックの配送中だけ有効な、GUI 側のアクション受け皿。 */
     private ClickSink activeClickSink = ClickSink.NONE;
@@ -53,18 +51,18 @@ public class UiInput {
     public UiInput(EngineView session) {
         this.session = session;
         this.scrolling = new ScrollInput(session);
-        this.textEdit = new TextEditController(session, this);
-        this.select = new SelectController(session, this);
+        this.fields = new FieldInput(session);
+        this.textEdit = new TextEditController(session, fields);
+        this.select = new SelectController(session, fields);
         this.focus = new InputFocus(session);
-        this.router = new InputRouter(session, this);
     }
 
+    /** 欄の値の確定と反映（{@code beforeinput}・{@code input}・{@code change}）。 */
+    public FieldInput fields() { return fields; }
     public TextEditController textEdit() { return textEdit; }
     public SelectController select() { return select; }
     public InputFocus focus() { return focus; }
     public ScrollInput scrolling() { return scrolling; }
-    /** 窓の入力の振り分け（M4-4b。スタンドアロンのホストが使う。MOD の画面を寄せるのは M4-6）。 */
-    public InputRouter router() { return router; }
 
     /** 印字キーの表示名を引く口を替える（null で「名前なし」。窓の側が作る不変の表を渡す）。 */
     public void keyNames(IntFunction<String> names) {
@@ -219,7 +217,7 @@ public class UiInput {
                 if (Math.abs(state.lastRatio - ratio) > 0.002f) {
                     state.lastRatio = ratio;
                     state.lastRangeText = generateRangeText(rangeMinMaxText(dragHit.node(), dragHit.layer()), ratio);
-                    updateInputLocally(state.draggingId, state.lastRangeText);
+                    fields.updateInputLocally(state.draggingId, state.lastRangeText);
                     if (now - state.lastEventTime > DRAG_EVENT_INTERVAL_MS) {
                         dispatchRangeInput(session, state.draggingId, rangeValue(state.lastRangeText));
                         state.lastEventTime = now;
@@ -328,68 +326,6 @@ public class UiInput {
         return event;
     }
 
-    public boolean beginTextEdit(String elementId, String data, String inputType) {
-        String baseId = elementId;
-        HtmlNode control = session.findNode(baseId);
-        if (control == null) return true;
-        var beforeInput = CoreEvent.input("beforeinput", data, false, inputType);
-        control.dispatchEvent(beforeInput);
-        return !beforeInput.isDefaultPrevented();
-    }
-
-    public void commitTextEdit(String elementId, String newValue, String data, String inputType) {
-        String baseId = elementId;
-        HtmlNode control = session.findNode(baseId);
-        String safeValue = newValue != null ? newValue : "";
-        if (control == null) return;
-        String prev = state().lastCommittedValues.get(baseId);
-        if (prev == null) {
-            prev = control.getAttributeOr("value", "");
-        }
-        if (safeValue.equals(prev)) return;
-        state().lastCommittedValues.put(baseId, safeValue);
-        if (control instanceof HtmlElement el) el.captureFormDefaults();
-        control.setAttribute("value", safeValue);
-        control.dispatchEvent(CoreEvent.input("input", data, false, inputType));
-    }
-
-    public void submitInput(String elementId, String text) {
-        if (elementId == null || elementId.isEmpty()) return;
-        String baseId = elementId;
-        String safeText = text != null ? text : "";
-        HtmlNode control = session.findNode(baseId);
-        String prev = state().lastCommittedValues.get(baseId);
-        if (prev == null && control != null) {
-            prev = control.getAttributeOr("value", "");
-        }
-        boolean valueChanged = prev != null ? !safeText.equals(prev) : !safeText.isEmpty();
-        updateInputLocally(baseId, safeText);
-
-        if (control != null) {
-            state().lastCommittedValues.put(baseId, safeText);
-            if (control instanceof HtmlElement el) el.captureFormDefaults();
-            control.setAttribute("value", safeText);
-            if (!isCheckable(control)) {
-                if (valueChanged) {
-                    control.dispatchEvent(CoreEvent.input("input", safeText, false, "insertText"));
-                }
-                control.dispatchEvent(new CoreUIEvent("change", true, false, 0));
-            }
-        }
-    }
-
-    public void setLastCommittedValue(String elementId, String value) {
-        String baseId = elementId;
-        state().lastCommittedValues.put(baseId, value != null ? value : "");
-    }
-
-    public void updateInputLocally(String elementId, String text) {
-        if (elementId == null || elementId.isEmpty()) return;
-        String baseId = elementId;
-        String safeText = text != null ? text : "";
-        session.edits().value(baseId, safeText);
-    }
-
     /** ヒットした描画層の基底ノード ID。テキスト片やパーツでも持ち主の節へ戻れる。 */
     private static String baseIdOf(SceneHit hit) {
         return hit == null ? "" : hit.baseId();
@@ -404,10 +340,6 @@ public class UiInput {
         if (sink != null && sink != ClickSink.NONE) {
             sink.action(action, activeClickedHit, activeClickButton);
         }
-    }
-
-    public static boolean isCheckable(HtmlNode node) {
-        return (node != null && node.definition().checkable());
     }
 
     public static int domButton(int hostButton) {
@@ -455,7 +387,7 @@ public class UiInput {
                 session.edits().attribute(node.key(), attrName, attrValue, attrValue == null);
                 if ("checked".equalsIgnoreCase(attrName)) {
                     String val = Boolean.toString(attrValue != null);
-                    submitInput(node.key(), val);
+                    fields.submitInput(node.key(), val);
                     if (clickSink != null) clickSink.inputChanged(node.key(), val);
                 }
             }
@@ -495,7 +427,7 @@ public class UiInput {
 
         state.lastRatio = rangeRatio(hit.localX(), hit.width());
         state.lastRangeText = generateRangeText(rangeMinMaxText(hit.node(), hit.layer()), state.lastRatio);
-        updateInputLocally(state.draggingId, state.lastRangeText);
+        fields.updateInputLocally(state.draggingId, state.lastRangeText);
         dispatchRangeInput(session, state.draggingId, rangeValue(state.lastRangeText));
     }
 

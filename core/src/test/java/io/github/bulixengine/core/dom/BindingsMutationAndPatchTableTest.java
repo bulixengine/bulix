@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.dom;
 
+import io.github.bulixengine.common.DocumentLoader;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.ScrollState;
 import io.github.bulixengine.common.TestItem;
 import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
@@ -64,8 +64,7 @@ public class BindingsMutationAndPatchTableTest {
                 + "#pct{position:absolute;left:0;top:20px;height:10px;background:blue}</style>"
                 + "<div id='bar' style='width: {{w}}px'></div>"
                 + "<div id='pct' style='width: {{p}}%'></div>";
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", 200, 200);
+        Document doc = DocumentLoader.parseDocument(html, "", 200, 200);
         ReactiveDomBinder binder = new ReactiveDomBinder();
 
         binder.sync(doc.root, Map.of("w", "30", "p", "25"), Map.of(), Set.of(TemplateDeps.ALWAYS));

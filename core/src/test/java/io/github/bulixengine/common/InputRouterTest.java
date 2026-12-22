@@ -42,7 +42,7 @@ class InputRouterTest {
     @Test
     void routesPressesAndKeysToTheEditFocusAndClickWithoutAHost() {
         try (EngineView v = view()) {
-            InputRouter r = new UiInput(v).router();
+            InputRouter r = new InputRouter(v, new UiInput(v));
             HtmlNode button = v.findNode("b");
             List<String> clicks = new ArrayList<>();
             button.addEventListener("click", e -> clicks.add("click"));
@@ -70,7 +70,7 @@ class InputRouterTest {
     void selectListSwallowsTheReleaseAndClosesWhenTheDocumentIsReplaced() {
         try (EngineView v = view()) {
             UiInput input = new UiInput(v);
-            InputRouter r = input.router();
+            InputRouter r = new InputRouter(v, input);
             click(r, 20, 170);
             assertTrue(input.select().isOpen(), "select を押すと一覧が開く");
             OverlayOps out = new OverlayOps();
@@ -103,7 +103,7 @@ class InputRouterTest {
     @Test
     void wheelGlidesTheBoxUnderThePointerFromThePreviousTargetUnlessPrevented() {
         try (EngineView v = view()) {
-            InputRouter r = new UiInput(v).router();
+            InputRouter r = new InputRouter(v, new UiInput(v));
             HtmlNode box = v.findNode("box");
             r.mouseMove(200, 50);
             assertTrue(r.scroll(0, -1));
@@ -124,7 +124,7 @@ class InputRouterTest {
     @Test
     void linksScrollInsideThePageOrGoToTheHost() {
         try (EngineView v = view()) {
-            InputRouter r = new UiInput(v).router();
+            InputRouter r = new InputRouter(v, new UiInput(v));
             List<String> navigated = new ArrayList<>();
             r.onNavigate(navigated::add);
             HtmlNode box = v.findNode("box");
@@ -144,7 +144,7 @@ class InputRouterTest {
     @Test
     void f12TogglesTheInspectorWhichFollowsThePointer() {
         try (EngineView v = view()) {
-            InputRouter r = new UiInput(v).router();
+            InputRouter r = new InputRouter(v, new UiInput(v));
             r.mouseMove(20, 55);
             assertNull(r.inspected());
             r.keyDown(KeyCodes.F12, 0);

@@ -40,20 +40,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 差し込む。ホストの状態（Minecraft のサーバー同期・HUD・窓）はホストの側に置く。役割の部品: 3D のワールドは {@link Scene3DWorlds}、DOM の
  * 変更の写しと直接の書き込みは {@link DomEdits}、入力のジェスチャの途中経過は {@link InputSessionState}（入力の処理は {@link UiInput} の系）。</p>
  */
-public final class EngineView implements AutoCloseable {
-    /**
-     * 画面更新の要求の段階（F3-2）。入口は変更台帳 1 本（M2c-3）で、段階はフレームを予約する強さだけを表す。
-     * {@link #REPAINT}・{@link #RESTYLE} は台帳に載った変化を増分で反映し、{@link #REPOSITION} はスクロール量だけの変化（中身の節を動かして
-     * 済ませられるか先に試す）、{@link #RELAYOUT} は前回の木と記憶を捨てて全体を作り直す（台帳に載らない全体の変化）。
-     */
-    public enum InvalidationLevel {
-        NONE,
-        REPAINT,
-        REPOSITION,
-        RESTYLE,
-        RELAYOUT
-    }
-
+public final class EngineView implements AutoCloseable, ViewNodes {
     private final String sessionId;
     private final ViewHost host;
     /** 利用者の描画上の平行移動（C6。MOD のデスクトップの要素の外形。不変の表で、変えるたびに差し替える。M3f-6）。 */
@@ -529,7 +516,7 @@ public final class EngineView implements AutoCloseable {
      * 最後に {@code DOMContentLoaded}・{@code load} を送る（{@link DocumentScripts}）。
      */
     public void loadLocalHtml(String html, int width, int height) {
-        DocumentScripts.load(this, scripts, html, width, height);
+        DocumentScripts.load(d -> installDocument(d.root, d.authorCss, width, height), scripts, html, width, height);
     }
 
     /** 新しい文書を入れる（前の文書の状態は {@link #close()} で全て捨てる）。 */

@@ -1,4 +1,5 @@
 package io.github.bulixengine.bench;
+import io.github.bulixengine.common.InvalidationLevel;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
@@ -340,7 +341,7 @@ public final class FineProfileMain {
                     t.added = null;
                 }
             }
-            case "relayout" -> v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
+            case "relayout" -> v.ui().markInvalidation(InvalidationLevel.RELAYOUT);
             case "resize" -> v.ui().recomputeLayout(Workloads.VIEWPORT_W - (i & 1), Workloads.VIEWPORT_H);
             // 切り分け用: 幅を 2px ずつ変える。中央寄せの箱の移動量が 0.5px → 1px（整数）になり、表示項目の平行移動の再利用が効くかを確かめる
             case "resize2" -> v.ui().recomputeLayout(Workloads.VIEWPORT_W - 2 * (i & 1), Workloads.VIEWPORT_H);

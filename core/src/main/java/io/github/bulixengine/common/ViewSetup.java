@@ -149,7 +149,7 @@ final class ViewSetup {
         // 資源の本文: ビューの差し込み → ホストの既定 → ビューの資源の範囲の /assets/<ns>/<path>（M6f-7H-6）。ビューごとに 1 つの関数を
         // 作って文脈に置く（シートの雛形の鍵が関数の参照を含むので、引くたびに作らない）
         var fallback = base.resourceTextResolver() != null ? base.resourceTextResolver()
-                : DocumentLoader.defaultResourceTextResolver(h.classpath());
+                : SheetLoader.defaultResourceTextResolver(h.classpath());
         if (s.resources() != null) {
             var fromHost = s.resources();
             h = h.withResourceTextResolver(name -> {

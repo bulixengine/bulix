@@ -2,7 +2,7 @@
 # 鍵 | 分類 | 理由。鍵はパッケージ io.github.bulixengine. からの型の名前#欄。-Dratchet.update=true で今の欄を書き出す（新しい欄は PENDING）
 # 分類: RESOURCE（プロセスに 1 つの資源の一部）・READ_ONLY（作るときに埋めて後は読むだけ。1 回だけの遅延初期化を含む）・
 #       MEMO（計画書 §2.3 の記憶の表に鍵と上限を載せた記憶）・FROZEN（§3.2 の凍結した例外の行。消す段まで。増やさない）
-core.css.DeclarationMemo#entries | MEMO | 雛形のシート（DocumentLoader#SHEET_TEMPLATES）の宣言の前処理の記憶。§2.3 L1 の DeclarationMemo（プロパティ添字, 字句）。LIMIT で空にする
+core.css.DeclarationMemo#entries | MEMO | 雛形のシート（SheetLoader#SHEET_TEMPLATES）の宣言の前処理の記憶。§2.3 L1 の DeclarationMemo（プロパティ添字, 字句）。LIMIT で空にする
 core.css.InvalidationSets#byAttribute | READ_ONLY | 雛形のシートの規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
 core.css.InvalidationSets#byClass | READ_ONLY | 雛形のシートの規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
 core.css.InvalidationSets#byId | READ_ONLY | 雛形のシートの規則から 1 回だけ作る無効化の表（RuleSet#derived の中）

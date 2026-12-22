@@ -1,9 +1,10 @@
 package io.github.bulixengine.core.paint.scene;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.BoxLayoutQuery;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.TestMotion;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -40,10 +41,9 @@ class TransformTreeTest {
     }
 
     private static Compiled compile(String html) {
-        UiDocumentCompiler c = new UiDocumentCompiler();
-        Document doc = c.parseDocument(html, "", W, H);
+        Document doc = DocumentLoader.parseDocument(html, "", W, H);
         InteractionState ist = doc.root instanceof HtmlDocument hd && hd.interactionState() instanceof InteractionState s ? s : new InteractionState();
-        return new Compiled(doc, c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist));
+        return new Compiled(doc, FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist).scene());
     }
 
     /** 前向きの写像の逆は元の点に戻る（回転・傾斜・拡縮・平行移動・原点の組み合わせ）。 */

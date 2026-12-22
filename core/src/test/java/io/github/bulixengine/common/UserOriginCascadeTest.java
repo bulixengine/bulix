@@ -33,8 +33,8 @@ class UserOriginCascadeTest {
             """;
 
     private static String computed(String user, String author, String id, String property) {
-        Document doc = new UiDocumentCompiler().parseDocument("<style>" + author + "</style>" + HTML, "", 320, 200);
-        doc.sheet = DocumentLoader.buildStyleSheet(user, doc.authorCss, 320, 200);
+        Document doc = DocumentLoader.parseDocument("<style>" + author + "</style>" + HTML, "", 320, 200);
+        doc.sheet = SheetLoader.buildStyleSheet(user, doc.authorCss, 320, 200);
         doc.syncSheet();
         InteractionState state = new InteractionState();
         FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state);
@@ -66,14 +66,14 @@ class UserOriginCascadeTest {
     @DisplayName("文脈の語彙のホストの要素の既定のスタイルは利用者の層に入り、UA の層（ua.css）には無い")
     void hostElementStylesAreInTheUserOrigin() {
         io.github.bulixengine.core.layout.McTestHostElements.run(UserOriginCascadeTest::hostStylesInUserOrigin);
-        assertTrue(DocumentLoader.userCss(null).isBlank(), "global には入れていない（クラスパスにあるだけでは効かない。M6f-5A）");
+        assertTrue(SheetLoader.userCss(null).isBlank(), "global には入れていない（クラスパスにあるだけでは効かない。M6f-5A）");
     }
 
     private static void hostStylesInUserOrigin() {
-        String host = DocumentLoader.userCss(null);
+        String host = SheetLoader.userCss(null);
         assertFalse(host.isBlank(), "試験のホスト（McTestHostElements）が既定のスタイルを宣言している");
-        assertFalse(DocumentLoader.userAgentCss().contains(".mc-slot"), "UA の層にホストの名前を置かない");
-        StyleSheet sheet = DocumentLoader.buildStyleSheet("", 320, 200);
+        assertFalse(SheetLoader.userAgentCss().contains(".mc-slot"), "UA の層にホストの名前を置かない");
+        StyleSheet sheet = SheetLoader.buildStyleSheet("", 320, 200);
         boolean found = false;
         for (var rule : sheet.rules()) {
             if (rule.selector.equals(".mc-slot")) {

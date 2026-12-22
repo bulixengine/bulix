@@ -11,9 +11,8 @@ class WhitespaceAndFloatFragmentsTest {
     private static final int W = 400, H = 300;
 
     private static TestBoxes.Box layout(String html) {
-        UiDocumentCompiler c = new UiDocumentCompiler();
-        Document doc = c.parseDocument("<style>body{margin:0}</style>" + html, "", W, H);
-        return TestBoxes.root(c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument("<style>body{margin:0}</style>" + html, "", W, H);
+        return TestBoxes.root(FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {

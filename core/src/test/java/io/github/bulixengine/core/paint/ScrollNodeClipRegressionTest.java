@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.common.InvalidationLevel;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.common.StandaloneHost;
@@ -51,7 +52,7 @@ class ScrollNodeClipRegressionTest {
             for (double notch : new double[]{-1, -1, 1}) {
                 v.scroll(0, notch);
                 for (int k = 0; k < 4; k++) {
-                    if (full) v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
+                    if (full) v.ui().markInvalidation(InvalidationLevel.RELAYOUT);
                     v.frame(t += 60, sw, true);
                     pixels.add(sw.pixmap().pixels().clone());
                     StringBuilder h = new StringBuilder();
