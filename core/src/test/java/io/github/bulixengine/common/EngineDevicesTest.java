@@ -28,7 +28,7 @@ class EngineDevicesTest {
     }
 
     private static EngineDevices devices(View v) {
-        return ((EngineSurface) v).runtime().devices();
+        return ((EngineSurface) v).engineResources().devices();
     }
 
     @Test

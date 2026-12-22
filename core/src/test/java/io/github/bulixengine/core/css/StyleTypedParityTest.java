@@ -1,10 +1,11 @@
 package io.github.bulixengine.core.css;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.core.TestDocuments;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.css.model.CssKeywords;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -171,10 +172,9 @@ class StyleTypedParityTest {
             if (!Files.exists(p)) continue;
             String text = Files.readString(p, StandardCharsets.UTF_8).replace("\r\n", "\n");
             String html = name.endsWith(".md") ? MarkdownParser.toHtml(text) : text;
-            UiDocumentCompiler compiler = new UiDocumentCompiler();
-            Document doc = compiler.parseDocument(html, "", 800, 600);
+            Document doc = DocumentLoader.parseDocument(html, "", 800, 600);
             InteractionState state = new InteractionState();
-            compiler.layoutDocument(doc, 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK, state);
+            FrameRender.document(doc, 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene();
             List<ComputedStyle> all = new ArrayList<>();
             collect(doc.root, state, all);
             for (ComputedStyle cs : all) {

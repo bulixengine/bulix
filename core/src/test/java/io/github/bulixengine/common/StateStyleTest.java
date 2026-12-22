@@ -40,8 +40,7 @@ public class StateStyleTest {
 
     @Test
     public void testHoverDeclarationsResolveThroughInteractionState() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>
                   button { background-color: #111111; border: 1px solid #000000; }
                   button:hover { background-color: #222222; border-color: #333333; }
@@ -65,8 +64,7 @@ public class StateStyleTest {
 
     @Test
     public void testSinglePassCascadeSpecificityBeatsRuleType() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>
                   #btn { background-color: #112233; }
                   .primary:hover { background-color: #998877; }
@@ -96,8 +94,7 @@ public class StateStyleTest {
 
     @Test
     public void testFocusVisibleAndFocusWithinSeparation() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>
                   #wrap { background-color: #101010; }
                   #wrap:focus-within { background-color: #204060; }
@@ -124,8 +121,7 @@ public class StateStyleTest {
 
     @Test
     public void testFormAndDisclosureRuntimeStates() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>
                   #cb { opacity: 0.4; }
                   #cb:checked { opacity: 1.0; }
@@ -170,8 +166,7 @@ public class StateStyleTest {
 
     @Test
     public void testHoverPaddingTriggersLayoutChange() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>
                   #box { width: 100px; padding: 4px; }
                   #box:hover { padding: 20px; }
@@ -180,14 +175,14 @@ public class StateStyleTest {
                 """, "", 320, 200);
         InteractionState state = new InteractionState();
 
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene());
         TestBoxes.Box box = findById(root, "box");
         assertNotNull(box);
         assertEquals(4, box.pL());
         float initialHeight = box.h();
 
         state.setHoveredNode(doc.root.getElementById("box"));
-        TestBoxes.Box relaidRoot = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        TestBoxes.Box relaidRoot = TestBoxes.root(FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene());
         TestBoxes.Box relaidBox = findById(relaidRoot, "box");
         assertEquals(20, relaidBox.pL());
         assertTrue(relaidBox.h() > initialHeight, ":hover の padding 増加によりボックスの高さが増える");
@@ -195,8 +190,7 @@ public class StateStyleTest {
 
     @Test
     public void testParentHoverColorPropagatesToChildInheritedStyle() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>
                   #parent { color: #111111; }
                   #parent:hover { color: #ff0000; }
@@ -224,8 +218,7 @@ public class StateStyleTest {
 
     @Test
     public void testAuthorNormalDeclarationBeatsUserAgentHoverDeclaration() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>
                   #custom-btn { background-color: #123456; }
                   #styled-hover:hover { background-color: #abcdef; }
@@ -326,8 +319,7 @@ public class StateStyleTest {
     @Test
     public void testKeyframesBackgroundColorOnBlockElement() {
         TestAnimator anims = new TestAnimator();
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>
                   @keyframes pulseBg {
                     from { background-color: #000000; }
@@ -365,8 +357,7 @@ public class StateStyleTest {
     @Test
     public void testAnimationDelayAndBackwardsFillMode() {
         TestAnimator anims = new TestAnimator();
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>
                   @keyframes shiftX {
                     0% { transform: translateX(50px); }
@@ -419,8 +410,7 @@ public class StateStyleTest {
 
     @Test
     public void testCheckedRestylesAdjacentSibling() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>
                   label { color: #111111; }
                   input:checked + label { color: #ff0000; }
@@ -428,7 +418,7 @@ public class StateStyleTest {
                 <div><input id="cb" type="checkbox"><label id="near">a</label><label id="far">b</label></div>
                 """, "", 320, 200);
         InteractionState state = new InteractionState();
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene());
         assertEquals("#111111", findById(root, "near").style().get(CssProperty.COLOR));
 
         state.setChecked(doc.root.getElementById("cb"), true);
@@ -443,8 +433,7 @@ public class StateStyleTest {
 
     @Test
     public void testStateRestylesGeneralSiblingsAndTheirDescendants() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>
                   .a:hover ~ .b { background-color: #00ff00; }
                   input:disabled ~ .b span { color: #0000ff; }
@@ -452,7 +441,7 @@ public class StateStyleTest {
                 <div><div class="a" id="a"></div><input id="in"><p id="mid"></p><div class="b" id="b"><span id="s">x</span></div></div>
                 """, "", 320, 200);
         InteractionState state = new InteractionState();
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene());
 
         state.setHoveredNode(doc.root.getElementById("a"));
         root = relayout(doc, state);
@@ -465,13 +454,12 @@ public class StateStyleTest {
 
     @Test
     public void testHoverBeforeAppearsAndDisappears() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>.btn:hover::before { content: "→"; color: #123456; }</style>
                 <div class="btn" id="b">go</div>
                 """, "", 320, 200);
         InteractionState state = new InteractionState();
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene());
         assertNull(findById(root, "b_before"));
 
         state.setHoveredNode(doc.root.getElementById("b"));
@@ -479,7 +467,7 @@ public class StateStyleTest {
         TestBoxes.Box b = findById(root, "b");
         assertEquals("b_before", TestBoxes.elements(b).getFirst().key, "::before は先頭の子");
 
-        root = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        root = TestBoxes.root(FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene());
         TestBoxes.Box before = findById(root, "b_before");
         assertNotNull(before);
         assertEquals("#123456", before.style().get(CssProperty.COLOR));
@@ -492,8 +480,7 @@ public class StateStyleTest {
 
     @Test
     public void testCheckedAfterOnSiblingRestylesPaintOnly() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>
                   label::after { content: "!"; color: #111111; }
                   input:checked + label::after { color: #222222; }
@@ -501,7 +488,7 @@ public class StateStyleTest {
                 <div><input id="cb" type="checkbox"><label id="l">a</label></div>
                 """, "", 320, 200);
         InteractionState state = new InteractionState();
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene());
         TestBoxes.Box after = findById(root, "l_after");
         assertEquals("#111111", after.style().get(CssProperty.COLOR));
 
@@ -515,8 +502,7 @@ public class StateStyleTest {
 
     @Test
     public void testContentChangeOnStateRequiresLayout() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <style>
                   #t::after { content: "off"; }
                   #t:focus::after { content: "on"; }
@@ -524,11 +510,11 @@ public class StateStyleTest {
                 <button id="t">x</button>
                 """, "", 320, 200);
         InteractionState state = new InteractionState();
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene());
         assertEquals("off", contentText(findById(root, "t_after")));
 
         state.setFocusedNode(doc.root.getElementById("t"), false);
-        root = TestBoxes.root(parser.layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        root = TestBoxes.root(FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene());
         assertEquals("on", contentText(findById(root, "t_after")));
     }
 
@@ -548,7 +534,7 @@ public class StateStyleTest {
 
     @Test
     public void testHasInteractiveRulesHonorsLeftCompounds() {
-        Document doc = new UiDocumentCompiler().parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <div class="menu"><div class="item" id="in"></div></div>
                 <div class="item" id="out"></div>
                 <div class="parent" id="p"><div class="child" id="c"></div></div>
@@ -583,7 +569,7 @@ public class StateStyleTest {
     }
 
     private static TestBoxes.Box relayout(Document doc, InteractionState state) {
-        return TestBoxes.root(new UiDocumentCompiler().layoutDocument(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+        return TestBoxes.root(FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene());
     }
 
     private static String runsText(TestBoxes.Box box) {

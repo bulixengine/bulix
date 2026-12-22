@@ -40,7 +40,7 @@ class UiInputTest {
             UiInput in = new UiInput(v);
             assertEquals("a", in.hover(20, 20));
             assertEquals("a", v.interactionState().hoveredNode().getId());
-            assertEquals(EngineView.InvalidationLevel.RESTYLE, v.invalidationLevel());
+            assertEquals(InvalidationLevel.RESTYLE, v.invalidationLevel());
             assertEquals("", in.hover(300, 230));
             assertEquals(null, v.interactionState().hoveredNode());
         }

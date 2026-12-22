@@ -133,7 +133,7 @@ class EngineViewHostTest {
             v.flushInvalidation();
             v.edits().hover("a");
             assertEquals("a", v.interactionState().hoveredNode().getId());
-            assertEquals(EngineView.InvalidationLevel.RESTYLE, v.invalidationLevel());
+            assertEquals(InvalidationLevel.RESTYLE, v.invalidationLevel());
             v.edits().press("b");
             assertEquals("b", v.activePressedId());
             v.edits().focus("b", true);
@@ -161,7 +161,7 @@ class EngineViewHostTest {
             ScrollInput scrolling = new UiInput(v).scrolling();
             assertTrue(scrolling.wheel(loc.x() + 10, loc.y() + 10, 0, -1));
             assertTrue(v.scrollState().getScrollY(box) > 0f);
-            assertEquals(EngineView.InvalidationLevel.REPOSITION, v.invalidationLevel());
+            assertEquals(InvalidationLevel.REPOSITION, v.invalidationLevel());
             assertFalse(scrolling.wheel(300, 230, 0, -1), "スクロールする箱の外");
             v.flushInvalidation();
             assertTrue(scrolling.drag("box", ScrollInput.SB_V_THUMB, loc.x() + 110, loc.y() + loc.h()));

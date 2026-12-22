@@ -1,9 +1,10 @@
 package io.github.bulixengine.core.layout;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.TestBoxes;
 
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.css.model.TextAlign;
 import io.github.bulixengine.common.ScrollState;
 import io.github.bulixengine.core.text.font.SystemFonts;
@@ -28,9 +29,8 @@ public class DirectionLayoutTest {
     private static final int VIEWPORT = 400;
 
     private static TestBoxes.Box layout(String html, FontResolver fonts) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(html, "", VIEWPORT, VIEWPORT);
-        return TestBoxes.root(parser.layoutDocument(doc, VIEWPORT, VIEWPORT, Map.of(), new ScrollState(), fonts));
+        Document doc = DocumentLoader.parseDocument(html, "", VIEWPORT, VIEWPORT);
+        return TestBoxes.root(FrameRender.document(doc, VIEWPORT, VIEWPORT, Map.of(), new ScrollState(), fonts, null).scene());
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {

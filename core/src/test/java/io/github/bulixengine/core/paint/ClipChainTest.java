@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.common.DocumentLoader;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.TestItem;
 import io.github.bulixengine.common.TestItems;
@@ -19,8 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class ClipChainTest {
 
     private static List<TestItem> render(String html) {
-        var compiler = new io.github.bulixengine.common.UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", 500, 400);
+        Document doc = DocumentLoader.parseDocument(html, "", 500, 400);
         ScrollState ss = new ScrollState();
         return TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 500, 400, java.util.Map.of(), ss, FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
     }

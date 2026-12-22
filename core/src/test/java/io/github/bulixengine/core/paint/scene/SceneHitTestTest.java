@@ -1,10 +1,11 @@
 package io.github.bulixengine.core.paint.scene;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.TestMotion;
 
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
@@ -31,10 +32,9 @@ class SceneHitTestTest {
         final DisplayScene scene;
 
         Compiled(String html, int w, int h) {
-            UiDocumentCompiler c = new UiDocumentCompiler();
-            this.doc = c.parseDocument("<style>body{margin:0}</style>" + html, "", w, h);
+            this.doc = DocumentLoader.parseDocument("<style>body{margin:0}</style>" + html, "", w, h);
             InteractionState ist = doc.root instanceof HtmlDocument hd && hd.interactionState() instanceof InteractionState s ? s : new InteractionState();
-            this.scene = c.layoutDocument(doc, w, h, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist);
+            this.scene = FrameRender.document(doc, w, h, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist).scene();
         }
 
         HtmlElement el(String id) {
@@ -85,7 +85,6 @@ class SceneHitTestTest {
 
     @Test
     void reverseStackingOrderAndTopLayer() {
-        UiDocumentCompiler c = new UiDocumentCompiler();
         String html = "<style>body{margin:0}"
                 + "#neg{position:absolute;left:0;top:0;z-index:-1;width:100px;height:100px;background:#111}"
                 + "#blk{width:95px;height:95px;background:#222}"
@@ -105,11 +104,11 @@ class SceneHitTestTest {
                 + "<div id='pos0'></div><div id='pos2'></div>"
                 + "</div>"
                 + "<div id='clip'><dialog id='dlg'></dialog></div>";
-        Document doc = c.parseDocument(html, "", W, H);
+        Document doc = DocumentLoader.parseDocument(html, "", W, H);
         InteractionState ist = (InteractionState) ((HtmlDocument) doc.root).interactionState();
         SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H));
 
-        DisplayScene beforeDialog = c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist);
+        DisplayScene beforeDialog = FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist).scene();
         assertEquals("pos2", hitKey(SceneHitTest.hitTest(beforeDialog, ctx, 15, 15)));
         assertEquals("pos0", hitKey(SceneHitTest.hitTest(beforeDialog, ctx, 38, 20)));
         assertEquals("inl", hitKey(SceneHitTest.hitTest(beforeDialog, ctx, 55, 20)));
@@ -119,7 +118,7 @@ class SceneHitTestTest {
 
         // open modal <dialog> escapes overflow:hidden clip and beats z-index: 2
         ((HtmlElement) doc.root.getElementById("dlg")).showModal();
-        DisplayScene withDialog = c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist);
+        DisplayScene withDialog = FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist).scene();
         assertEquals("dlg", hitKey(SceneHitTest.hitTest(withDialog, ctx, 15, 15)));
         assertEquals("dlg", hitKey(SceneHitTest.hitTest(withDialog, ctx, 75, 75)),
                 "Top Layer は親の overflow:hidden(10x10) でクリップされない");

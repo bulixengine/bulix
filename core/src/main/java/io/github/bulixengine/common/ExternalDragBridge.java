@@ -59,10 +59,10 @@ final class ExternalDragBridge {
     }
 
     @Nullable
-    DragController.Snapshot snapshotIfActive() {
+    DragSnapshot snapshotIfActive() {
         if (!external || externalStore == null) return null;
-        return new DragController.Snapshot(true, null, externalStore.typesList(), externalEffect,
-                externalStore.effectAllowed(), DragController.cursorFor(externalEffect));
+        return new DragSnapshot(true, null, externalStore.typesList(), externalEffect,
+                externalStore.effectAllowed(), DragSnapshot.cursorFor(externalEffect));
     }
 
     DropEffect dropOutcome() { return dropOutcome; }
@@ -96,7 +96,7 @@ final class ExternalDragBridge {
         externalX = x;
         externalY = y;
         String init = DragDataStore.initialDropEffect(externalStore.effectAllowed(), ctrl, shift, alt);
-        String edDef = DragController.editableDefaultFor(externalStore, false, ctrl);
+        String edDef = DragSnapshot.editableDefaultFor(externalStore, false, ctrl);
         externalEffect = externalTarget != null
                 ? evaluateTarget("dragenter", externalStore, docWindow.get(), externalTarget, null,
                         x, y, ctrl, shift, alt, meta, init, edDef)
@@ -118,7 +118,7 @@ final class ExternalDragBridge {
         externalY = y;
         HtmlNode immediate = hitElement.apply(x, y);
         String init = DragDataStore.initialDropEffect(externalStore.effectAllowed(), ctrl, shift, alt);
-        String edDef = DragController.editableDefaultFor(externalStore, false, ctrl);
+        String edDef = DragSnapshot.editableDefaultFor(externalStore, false, ctrl);
         if (immediate != externalTarget) {
             if (immediate != null) {
                 evaluateTarget("dragenter", externalStore, docWindow.get(), immediate, externalTarget,

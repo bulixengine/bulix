@@ -1,7 +1,8 @@
 package io.github.bulixengine.core.paint.scene;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
@@ -58,10 +59,9 @@ class ScrollTreeTest {
     }
 
     private static Compiled compile(String html) {
-        UiDocumentCompiler c = new UiDocumentCompiler();
-        Document doc = c.parseDocument(html, "", W, H);
+        Document doc = DocumentLoader.parseDocument(html, "", W, H);
         InteractionState ist = doc.root instanceof HtmlDocument hd && hd.interactionState() instanceof InteractionState s ? s : new InteractionState();
-        return new Compiled(doc, c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist));
+        return new Compiled(doc, FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist).scene());
     }
 
     /**

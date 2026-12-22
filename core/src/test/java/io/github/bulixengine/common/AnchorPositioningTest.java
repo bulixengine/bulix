@@ -15,9 +15,8 @@ public class AnchorPositioningTest {
             + " #t{position:absolute;width:40px;height:20px}</style>";
 
     private static TestBoxes.Box layout(String html) {
-        UiDocumentCompiler c = new UiDocumentCompiler();
-        Document doc = c.parseDocument(CSS + html, "", W, H);
-        return TestBoxes.root(c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument(CSS + html, "", W, H);
+        return TestBoxes.root(FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {
@@ -84,8 +83,7 @@ public class AnchorPositioningTest {
 
     @Test
     public void positionTryFlipsOnScrollReposition() {
-        UiDocumentCompiler c = new UiDocumentCompiler();
-        Document doc = c.parseDocument(
+        Document doc = DocumentLoader.parseDocument(
                 "<style>body{margin:0}"
                 + " #sc{width:400px;height:200px;overflow-y:auto}"
                 + " #spacer{height:150px}"
@@ -95,12 +93,12 @@ public class AnchorPositioningTest {
                 + "<div id=sc><div id=spacer></div><div id=a></div><div style='height:300px'></div></div>"
                 + "<div id=t></div>", "", W, H);
         ScrollState scroll = new ScrollState();
-        TestBoxes.Box root = TestBoxes.root(c.layoutDocument(doc, W, H, Map.of(), scroll, FontResolver.FALLBACK), scroll, W, H);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, W, H, Map.of(), scroll, FontResolver.FALLBACK, null).scene(), scroll, W, H);
         // スクロール前: #a は y=150..180、#t は下 (y=180..220) で 300px 以内に収まる
         assertEquals(180, find(root, "t").y(), 0.5f);
 
         // スクロールして #a が下端付近に動いた場合（実際には下スクロールで #a は上へ行くので、#spacer を 250px にして初期状態では下にはみ出し、スクロール後に下に収まる逆向きで検証）
-        Document doc2 = c.parseDocument(
+        Document doc2 = DocumentLoader.parseDocument(
                 "<style>body{margin:0}"
                 + " #sc{width:400px;height:300px;overflow-y:auto}"
                 + " #spacer{height:250px}"
@@ -110,12 +108,12 @@ public class AnchorPositioningTest {
                 + "<div id=sc><div id=spacer></div><div id=a></div><div style='height:300px'></div></div>"
                 + "<div id=t></div>", "", W, H);
         ScrollState scroll2 = new ScrollState();
-        TestBoxes.Box root2 = TestBoxes.root(c.layoutDocument(doc2, W, H, Map.of(), scroll2, FontResolver.FALLBACK), scroll2, W, H);
+        TestBoxes.Box root2 = TestBoxes.root(FrameRender.document(doc2, W, H, Map.of(), scroll2, FontResolver.FALLBACK, null).scene(), scroll2, W, H);
         // 初期: #a は y=250..280 → 下 (280..320) ははみ出すため上 (250 - 40 = 210) に反転
         assertEquals(210, find(root2, "t").y(), 0.5f);
         // スクロール後: #a は y=150..180 → 下 (180..220) が収まるので下へ戻る
         scroll2.setScroll(find(root2, "sc").node, 0, 100);
-        root2 = TestBoxes.root(c.layoutDocument(doc2, W, H, Map.of(), scroll2, FontResolver.FALLBACK), scroll2, W, H);
+        root2 = TestBoxes.root(FrameRender.document(doc2, W, H, Map.of(), scroll2, FontResolver.FALLBACK, null).scene(), scroll2, W, H);
         assertEquals(180, find(root2, "t").y(), 0.5f);
     }
 }

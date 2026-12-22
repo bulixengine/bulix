@@ -72,11 +72,10 @@ final class FidelityDumper {
     static Map<String, Snapshot> dump(String caseName) {
         // ケースは body の中身として書かれている。ブラウザ側（fidelity-dump.html）と同じく、
         // パーサが html / head / body を暗黙に補う（W7。W6 まではここで包んでいた）
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(caseHtml(caseName), "", VIEWPORT_W, VIEWPORT_H);
+        Document doc = DocumentLoader.parseDocument(caseHtml(caseName), "", VIEWPORT_W, VIEWPORT_H);
         io.github.bulixengine.core.dom.InteractionState state = new io.github.bulixengine.core.dom.InteractionState();
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, VIEWPORT_W, VIEWPORT_H, Map.of(),
-                new ScrollState(), FontResolver.FALLBACK, state));
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(),
+                new ScrollState(), FontResolver.FALLBACK, state).scene());
 
         // 描画順は本番の描画と同じ並べ替えから取る（W5 で描画モデルを替えてもこの経路のまま）
         List<TestBoxes.Box> painted = paintOrder(root, TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, java.util.Map.of(), new io.github.bulixengine.common.ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState())));

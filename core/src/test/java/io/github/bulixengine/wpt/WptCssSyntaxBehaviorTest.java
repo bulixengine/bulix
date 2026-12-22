@@ -1,8 +1,9 @@
 package io.github.bulixengine.wpt;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.TestBoxes;
 
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.css.ColorParser;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.CssParser;
@@ -265,9 +266,8 @@ public class WptCssSyntaxBehaviorTest extends WptBehaviorTest {
     }
 
     private static TestBoxes.Box layout(String html) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(html, "", VIEWPORT, VIEWPORT);
-        return TestBoxes.root(parser.layoutDocument(doc, VIEWPORT, VIEWPORT, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument(html, "", VIEWPORT, VIEWPORT);
+        return TestBoxes.root(FrameRender.document(doc, VIEWPORT, VIEWPORT, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
     }
 
     private static ComputedStyle styleOf(String html, String id) {

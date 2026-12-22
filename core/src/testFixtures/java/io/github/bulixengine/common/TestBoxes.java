@@ -198,15 +198,13 @@ public final class TestBoxes {
     }
 
     public static Box layout(String html, int w, int h, FontResolver fonts) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(html, "", w, h);
+        Document doc = DocumentLoader.parseDocument(html, "", w, h);
         FrameRender.Frame f = FrameRender.document(doc, w, h, Map.of(), new ScrollState(), fonts, new InteractionState());
         return root(f.scene(), f.properties());
     }
 
     public static List<TestItem> render(String html, int w, int h) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(html, "", w, h);
+        Document doc = DocumentLoader.parseDocument(html, "", w, h);
         return TestItems.of(FrameRender.document(doc, w, h, FontResolver.FALLBACK));
     }
 

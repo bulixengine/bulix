@@ -1,6 +1,5 @@
 package io.github.bulixengine.common;
 
-import io.github.bulixengine.web.Event;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.DomUtils;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
@@ -18,10 +17,10 @@ import java.util.Objects;
  * （checked / open など）もここで合わせる。
  */
 public final class DomEdits {
-    private final EngineView view;
+    private final ViewNodes view;
     private final InteractionState interaction;
 
-    DomEdits(EngineView view, InteractionState interaction) {
+    DomEdits(ViewNodes view, InteractionState interaction) {
         this.view = view;
         this.interaction = interaction;
     }

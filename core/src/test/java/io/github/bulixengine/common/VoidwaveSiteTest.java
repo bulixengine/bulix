@@ -29,20 +29,18 @@ public class VoidwaveSiteTest {
     private static final Path PAGE = TestDocuments.path("voidwave.html");
 
     private static List<TestItem> render(String html, int width, int height) {
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", width, height);
+        Document doc = DocumentLoader.parseDocument(html, "", width, height);
         ScrollState scrollState = new ScrollState();
-        TestBoxes.Box root = TestBoxes.root(compiler.layoutDocument(doc, width, height, Map.of(), scrollState, FontResolver.FALLBACK, new InteractionState()));
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, width, height, Map.of(), scrollState, FontResolver.FALLBACK, new InteractionState()).scene());
         assertNotNull(root);
         return TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, width, height, java.util.Map.of(), scrollState, FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
     }
 
     /** 一番長いスクロールできる範囲（シーンの層の値。M3b-4.29 から描画項目に範囲を載せない）。 */
     private static double longestScroll(String html, int width, int height) {
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", width, height);
-        TestBoxes.Box root = TestBoxes.root(compiler.layoutDocument(doc, width, height, Map.of(), new ScrollState(), FontResolver.FALLBACK,
-                new InteractionState()));
+        Document doc = DocumentLoader.parseDocument(html, "", width, height);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, width, height, Map.of(), new ScrollState(), FontResolver.FALLBACK,
+                new InteractionState()).scene());
         return longest(root);
     }
 
@@ -57,7 +55,7 @@ public class VoidwaveSiteTest {
     void keyframesAreParsedAndThereIsNoScript() throws Exception {
         String html = Files.readString(PAGE, StandardCharsets.UTF_8);
         assertFalse(html.toLowerCase().contains("<script"), "このエンジンに JavaScript は無い");
-        Document doc = new UiDocumentCompiler().parseDocument(html, "", 1600, 900);
+        Document doc = DocumentLoader.parseDocument(html, "", 1600, 900);
         for (String name : List.of("float", "floatTilt", "drift1", "drift2", "spin", "spinRev", "pulse", "ring", "beacon", "shimmer", "blink",
                 "marquee", "bars", "bounceDown", "fadeUp", "hue", "carousel", "sweepLine", "breathe")) {
             assertTrue(doc.sheet.keyframes.containsKey(name), name + " がパースされていること");
@@ -119,9 +117,8 @@ public class VoidwaveSiteTest {
     @DisplayName("流れるループは継ぎ目が無い: 動く距離が繰り返しの 1 周期で、動き切ったとき右端に空きが出ない")
     void marqueesAndCarouselLoopSeamlessly() throws Exception {
         String html = Files.readString(PAGE, StandardCharsets.UTF_8);
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", 1920, 1080);
-        TestBoxes.Box root = TestBoxes.root(compiler.layoutDocument(doc, 1920, 1080, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState()));
+        Document doc = DocumentLoader.parseDocument(html, "", 1920, 1080);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 1920, 1080, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState()).scene());
         record Loop(String box, String keyframes, int period) {}
         // 周期は「同じ内容が現れるまでの個数」（リボンは 6 個、カルーセルは 6 枚）
         for (Loop loop : List.of(new Loop("track", "marquee", 6), new Loop("rail", "carousel", 6))) {

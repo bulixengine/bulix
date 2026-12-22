@@ -44,88 +44,88 @@ final class DomDelete {
         if (sel == null || sel.isCollapsed()) return false;
         DomPoint s = DomSelectionNav.startPoint(sel);
         DomPoint e = DomSelectionNav.endPoint(sel);
-        if (!DomMutations.fireBeforeInput(host, sel, "deleteByCut", null, false, DomMutations.targetRange(host, s, e))) {
+        if (!DomInputEvents.fireBeforeInput(host, sel, "deleteByCut", null, false, DomInputEvents.targetRange(host, s, e))) {
             return false;
         }
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
         DomPoint caret = deleteSpan(host, doc, s, e);
         sel.collapse(caret.node(), caret.offset());
-        DomMutations.fireInput(host, sel, "deleteByCut", null, false);
+        DomInputEvents.fireInput(host, sel, "deleteByCut", null, false);
         return true;
     }
 
     /** ドラッグ移動による元範囲の削除（{@code beforeinput("deleteByDrag")} → 履歴 → DOM → {@code input}。M6f-3F）。 */
     static boolean deleteByDrag(HtmlNode host, EditHistory history, DomPoint s, DomPoint e) {
         if (!(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
-        HtmlSelection sel = DomMutations.ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         if (DomSelectionNav.compare(s, e) == 0) return false;
-        if (!DomMutations.fireBeforeInput(host, sel, "deleteByDrag", null, false, DomMutations.targetRange(host, s, e))) {
+        if (!DomInputEvents.fireBeforeInput(host, sel, "deleteByDrag", null, false, DomInputEvents.targetRange(host, s, e))) {
             return false;
         }
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
         DomPoint caret = deleteSpan(host, doc, s, e);
         sel.collapse(caret.node(), caret.offset());
-        DomMutations.fireInput(host, sel, "deleteByDrag", null, false);
+        DomInputEvents.fireInput(host, sel, "deleteByDrag", null, false);
         return true;
     }
 
     private static boolean deleteSingle(HtmlNode host, EditHistory history, boolean back, String inputType) {
         if (!(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
-        HtmlSelection sel = DomMutations.ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         DomPoint s = DomSelectionNav.startPoint(sel);
         DomPoint e = DomSelectionNav.endPoint(sel);
         if (!sel.isCollapsed()) {
-            if (!DomMutations.fireBeforeInput(host, sel, inputType, null, false, DomMutations.targetRange(host, s, e))) {
+            if (!DomInputEvents.fireBeforeInput(host, sel, inputType, null, false, DomInputEvents.targetRange(host, s, e))) {
                 return false;
             }
             history.recordBefore(EditHistory.DomEntry.capture(host, sel));
             DomPoint caret = deleteSpan(host, doc, s, e);
             sel.collapse(caret.node(), caret.offset());
-            DomMutations.fireInput(host, sel, inputType, null, false);
+            DomInputEvents.fireInput(host, sel, inputType, null, false);
             return true;
         }
         DomPoint[] range = singleDeleteRange(host, s, back);
         if (range == null) {
             // 境界で消すものが無くても beforeinput は送る（input は送らない。Chrome 実測）
-            DomMutations.fireBeforeInput(host, sel, inputType, null, false, DomMutations.targetRange(host, s, s));
+            DomInputEvents.fireBeforeInput(host, sel, inputType, null, false, DomInputEvents.targetRange(host, s, s));
             return true;
         }
-        if (!DomMutations.fireBeforeInput(host, sel, inputType, null, false, DomMutations.targetRange(host, range[0], range[1]))) {
+        if (!DomInputEvents.fireBeforeInput(host, sel, inputType, null, false, DomInputEvents.targetRange(host, range[0], range[1]))) {
             return false;
         }
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
         DomPoint caret = deleteSpan(host, doc, range[0], range[1]);
         sel.collapse(caret.node(), caret.offset());
-        DomMutations.fireInput(host, sel, inputType, null, false);
+        DomInputEvents.fireInput(host, sel, inputType, null, false);
         return true;
     }
 
     private static boolean deleteWord(HtmlNode host, EditHistory history, boolean back) {
         if (!(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
-        HtmlSelection sel = DomMutations.ensureSelection(host, doc);
+        HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         String inputType = back ? "deleteWordBackward" : "deleteWordForward";
         DomPoint s = DomSelectionNav.startPoint(sel);
         DomPoint e = DomSelectionNav.endPoint(sel);
         if (!sel.isCollapsed()) {
-            if (!DomMutations.fireBeforeInput(host, sel, inputType, null, false, DomMutations.targetRange(host, s, e))) {
+            if (!DomInputEvents.fireBeforeInput(host, sel, inputType, null, false, DomInputEvents.targetRange(host, s, e))) {
                 return false;
             }
             history.recordBefore(EditHistory.DomEntry.capture(host, sel));
             DomPoint caret = deleteSpan(host, doc, s, e);
             sel.collapse(caret.node(), caret.offset());
-            DomMutations.fireInput(host, sel, inputType, null, false);
+            DomInputEvents.fireInput(host, sel, inputType, null, false);
             return true;
         }
         Flattened flat = DomSelectionNav.flatten(host, sel);
         int cur = flat.flatOffsetOf(host, s);
         int target = back ? TextEditing.wordStart(flat.text(), cur) : wordDeleteForwardEnd(flat.text(), cur);
         if (target == cur) {
-            DomMutations.fireBeforeInput(host, sel, inputType, null, false, DomMutations.targetRange(host, s, s));
+            DomInputEvents.fireBeforeInput(host, sel, inputType, null, false, DomInputEvents.targetRange(host, s, s));
             return true;
         }
         DomPoint lo = flat.pointAt(host, Math.min(cur, target), false);
         DomPoint hi = flat.pointAt(host, Math.max(cur, target), true);
-        if (!DomMutations.fireBeforeInput(host, sel, inputType, null, false, DomMutations.targetRange(host, lo, hi))) {
+        if (!DomInputEvents.fireBeforeInput(host, sel, inputType, null, false, DomInputEvents.targetRange(host, lo, hi))) {
             return false;
         }
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
@@ -134,7 +134,7 @@ final class DomDelete {
             protectTrailingSpace((HtmlText) caret.node());
         }
         sel.collapse(caret.node(), caret.offset());
-        DomMutations.fireInput(host, sel, inputType, null, false);
+        DomInputEvents.fireInput(host, sel, inputType, null, false);
         return true;
     }
 

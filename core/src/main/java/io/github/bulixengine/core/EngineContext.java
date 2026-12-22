@@ -8,8 +8,7 @@ import java.util.function.UnaryOperator;
 
 /**
  * エンジンがホストから受け取る差し込み（翻訳・JSON リスト解析・画像の固有サイズ解決・リソースの代替取得）をまとめた文脈。
- * 以前は {@code Bindings} / {@code RenderPipeline} / {@code UiDocumentCompiler} のプロセス全体の static
- * フィールドだったもの。
+ * プロセス全体の static に置かず、面ごとに持つ。
  *
  * <p>{@link #global()} がホスト（Minecraft など）の既定の文脈。複数のホストやテストを同じ JVM で独立に動かすときは
  * {@link #callWith} / {@link #runWith} で、そのスレッドの間だけ別の文脈に切り替える（他スレッドと global は変わらない）。

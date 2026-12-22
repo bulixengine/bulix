@@ -227,7 +227,7 @@ public final class StandaloneHost implements AutoCloseable {
         this.ui = new EngineView("standalone", new Hooks());
         ui.logicLoop(loop); // CSSOM の問いは論理のスレッドの上なら組んでから、ほかなら確定したフレームから答える（M8-21）
         this.input = new UiInput(ui);
-        this.router = input.router();
+        this.router = new InputRouter(ui, input);
         loop.afterDrain(this::afterDrain);
         loop.post(() -> {
             long t0 = Clock.SYSTEM.nanos();
@@ -374,7 +374,7 @@ public final class StandaloneHost implements AutoCloseable {
     public void fontsChanged() {
         redraws.incrementAndGet();
         loop.post(() -> {
-            ui.markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
+            ui.markInvalidation(InvalidationLevel.RELAYOUT);
             redraw = true;
         });
     }
@@ -533,7 +533,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** 論理の側の起床の条件（論理のスレッドで読む）。 */
     private Wake currentWake() {
         boolean now = redraw || router.redrawPending() || animating || lastNow < compositorUntil || !ui.smoothScrolls().isEmpty()
-                || ui.invalidationLevel() != EngineView.InvalidationLevel.NONE || ui.interactionState().changeLedger().hasPending() || ui.resizePending()
+                || ui.invalidationLevel() != InvalidationLevel.NONE || ui.interactionState().changeLedger().hasPending() || ui.resizePending()
                 || ui.timers().hasAnimationFrames() || ui.scene3d().changeSignature() != sceneSignature || ui.observersPending()
                 || ui.builtAhead();
         Wake was = wake;

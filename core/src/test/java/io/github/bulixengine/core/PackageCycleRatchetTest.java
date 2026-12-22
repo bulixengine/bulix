@@ -117,7 +117,47 @@ class PackageCycleRatchetTest {
         assertTrue(problems.isEmpty(), String.join("\n", problems));
     }
 
+    /** {@code common} の下のソース 1 つ（入れ子の型はまとめる）を節にした、型の依存のグラフ（呼び出し・生成・欄と引数の型）。 */
+    static Map<String, Set<String>> commonTypes(Map<String, ClassRefs.Refs> scanned) {
+        String prefix = "io/github/bulixengine/";
+        Pattern descriptor = Pattern.compile("L(" + prefix + "[\\w/$]+);");
+        Map<String, Set<String>> g = new TreeMap<>();
+        for (var e : scanned.entrySet()) {
+            String self = e.getKey().replace(".java", "");
+            Set<String> named = new TreeSet<>(e.getValue().classes());
+            for (String s : e.getValue().strings()) for (Matcher m = descriptor.matcher(s); m.find(); ) named.add(m.group(1));
+            Set<String> to = new TreeSet<>();
+            for (String c : named) {
+                if (!c.startsWith(prefix + "common/")) continue;
+                String type = c.substring(prefix.length()).replaceAll("\\$.*", "");
+                if (!type.equals(self)) to.add(type);
+            }
+            g.put(self, to);
+        }
+        for (Set<String> to : g.values()) to.retainAll(g.keySet());
+        return g;
+    }
+
+    /**
+     * 文書の読み込み・ビュー・入力・ホストの型は互いを参照し合わない（以前は 5 組・25 型が循環し、どれか 1 つを替えると組の全部に及んだ）。
+     * 部品が持ち主へ頼みたいことは、狭い口（{@code ViewNodes} など）か関数で受け取る。
+     */
+    @Test
+    void hostAndViewTypesHaveNoCycles() throws IOException {
+        Map<String, Set<String>> g = commonTypes(ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/common"));
+        assertTrue(g.size() > 80 && g.values().stream().mapToInt(Set::size).sum() > 200, "型と依存を読めていない: " + g.size());
+        assertEquals(List.of(), cycles(g), "common の型が互いを参照し合っている（狭い口か関数で切る）");
+    }
+
     // ---- 検査器自身の検証 ----
+
+    /** 上の番人は、欄の型だけの参照でも循環を見つける。 */
+    @Test
+    void typeCyclesAreFoundThroughFieldTypes() {
+        var a = new ClassRefs.Refs(Set.of(), Set.of("io/github/bulixengine/common/B$Part"), Set.of());
+        var b = new ClassRefs.Refs(Set.of(), Set.of(), Set.of("Ljava/util/List;", "(ILio/github/bulixengine/common/A;)V"));
+        assertEquals(List.of(new TreeSet<>(Set.of("common/A", "common/B"))), cycles(commonTypes(Map.of("common/A.java", a, "common/B.java", b))));
+    }
 
     @Test
     void detectsACycleAndIgnoresAcyclicChains() {

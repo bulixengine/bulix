@@ -1,6 +1,7 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.common.UiDocumentCompiler;
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.common.ScrollState;
@@ -31,8 +32,7 @@ class InlineSvgFontOwnerTest {
         RasterImageStore.clear();
         // 別の書体の文脈（global。OS の書体）で同じ文書を組む（SVG の画素は組むときに置き場へ描かれる）
         String html = Files.readString(WptSmokeTest.TREE.resolve(TEST), StandardCharsets.UTF_8);
-        UiDocumentCompiler c = new UiDocumentCompiler();
-        c.layoutDocument(c.parseDocument(html, "", 800, 600), 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState());
+        FrameRender.document(DocumentLoader.parseDocument(html, "", 800, 600), 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState()).scene();
         assertEquals(Verdict.PASS, judgeWithTreeFonts(), "前の面の書体で描いた SVG の字を使い回さない");
     }
 

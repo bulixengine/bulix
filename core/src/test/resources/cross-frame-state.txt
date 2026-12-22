@@ -149,6 +149,7 @@ common/WindowedView#lastRefresh | NONE | 入力の間引き（OS の描き直し
 common/Scene3DWorlds#lastSnapshots | CARRY | 直近にフレームへ渡した 3D の写しの組 | どのワールドも変わっていなければ同じ実体を返す | Scene3DFrameBoundaryTest#carriedSnapshotSetMatchesTheSetBuiltFromScratch
 core/dom/ReactiveDomBinder#lastRenderedLists | CARRY | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | CarriedListBindingOracleTest#carriedListsMatchTheListBuiltFromScratch
 common/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -
+common/InvalidationLevel | NONE | - | 列挙（次のフレームを予約する強さ）。欄を持たない | -
 common/InputFocus#lastX,lastY | NONE | 入力（ポインタの位置） | - | -
 common/InputSessionState#lastClickNode,lastClickTime,lastCommittedValues,lastEventTime,lastRangeText,lastRatio,lastSentX,lastSentY | NONE | 入力の途中経過（ダブルクリック・ドラッグの判定）と確定した値 | - | -
 common/SmoothScrolls#lastMs | NONE | なめらかなスクロールの時刻の歩み（動きの状態そのもの） | - | -

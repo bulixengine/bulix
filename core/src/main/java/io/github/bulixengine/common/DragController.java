@@ -17,7 +17,6 @@ import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.KeyCodes;
 import io.github.bulixengine.web.HTMLElement;
-import java.util.List;
 import java.util.function.Predicate;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,11 +35,6 @@ final class DragController {
 
     private enum CandidateKind { NONE, ELEMENT, SELECTION }
 
-    /** {@code InputFacts} / {@code ViewInput#drag()} が読む現在の状態のスナップショット。 */
-    record Snapshot(boolean active, @Nullable HtmlNode source, List<String> types,
-                    String dropEffect, String effectAllowed, CursorShape cursor) {
-        static final Snapshot NONE = new Snapshot(false, null, List.of(), "none", "uninitialized", CursorShape.DEFAULT);
-    }
 
     private final EngineView view;
     private final UiInput input;
@@ -84,11 +78,11 @@ final class DragController {
         return active;
     }
 
-    Snapshot snapshot() {
-        Snapshot extSnap = ext.snapshotIfActive();
+    DragSnapshot snapshot() {
+        DragSnapshot extSnap = ext.snapshotIfActive();
         if (extSnap != null) return extSnap;
-        if (!active || store == null) return Snapshot.NONE;
-        return new Snapshot(true, sourceNode, store.typesList(), currentDropEffect, store.effectAllowed(), currentCursor);
+        if (!active || store == null) return DragSnapshot.NONE;
+        return new DragSnapshot(true, sourceNode, store.typesList(), currentDropEffect, store.effectAllowed(), currentCursor);
     }
 
     DropEffect dropOutcome() { return ext.dropOutcome(); }
@@ -356,7 +350,7 @@ final class DragController {
             }
         }
         currentDropEffect = nextEffect;
-        currentCursor = cursorFor(currentDropEffect);
+        currentCursor = DragSnapshot.cursorFor(currentDropEffect);
         scheduleTimer();
     }
 
@@ -470,24 +464,7 @@ final class DragController {
     }
 
     private String defaultEditableEffect() {
-        return store == null ? "none" : editableDefaultFor(store, sourceSelection != null && sourceSelection.isEditableSource(), pointer().ctrl());
-    }
-
-    static String editableDefaultFor(DragDataStore st, boolean fromEditable, boolean ctrlDown) {
-        if (fromEditable && !ctrlDown && DragDataStore.isEffectAllowed(st.effectAllowed(), "move")) return "move";
-        if (DragDataStore.isEffectAllowed(st.effectAllowed(), "copy")) return "copy";
-        if (DragDataStore.isEffectAllowed(st.effectAllowed(), "move")) return "move";
-        return "none";
-    }
-
-    static CursorShape cursorFor(String dropEffect) {
-        if (dropEffect == null) return CursorShape.NO_DROP;
-        return switch (dropEffect) {
-            case "copy" -> CursorShape.COPY;
-            case "link" -> CursorShape.ALIAS;
-            case "move" -> CursorShape.MOVE;
-            default -> CursorShape.NO_DROP;
-        };
+        return store == null ? "none" : DragSnapshot.editableDefaultFor(store, sourceSelection != null && sourceSelection.isEditableSource(), pointer().ctrl());
     }
 
     @Nullable

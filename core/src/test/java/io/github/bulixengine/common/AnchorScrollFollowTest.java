@@ -91,7 +91,7 @@ class AnchorScrollFollowTest {
             sv.frame(now += 16, be, true);
             assertEquals(110, y(sv, "t"), 0.01f);
             List<String> incremental = TestItems.of(sv.ui()).stream().map(MutationScenario::sig).toList();
-            sv.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
+            sv.ui().markInvalidation(InvalidationLevel.RELAYOUT);
             sv.frame(now += 16, be, true);
             assertEquals(110, y(sv, "t"), 0.01f, "作り直しても反転した候補のまま");
             assertEquals(incremental, TestItems.of(sv.ui()).stream().map(MutationScenario::sig).toList());

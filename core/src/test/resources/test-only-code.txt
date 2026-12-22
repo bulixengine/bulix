@@ -10,7 +10,8 @@ common/CanvasSurface.java#drawCircle | HOST | ホストの描き面の図形の�
 common/CanvasSurface.java#drawNodeLink | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
 common/CanvasSurface.java#drawSparkline | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
 common/CanvasSurface.java#fillRoundedRect | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
-common/DocumentLoader.java#clearSheetTemplates | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+common/SheetLoader.java#clearSheetTemplates | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+common/EngineSurface.java#engineResources | PROBE | 試験がビューの間の装置の共有を見る
 common/EngineSurface.java#getOrCreateScene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/EngineSurface.java#scene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/EngineView.java#activePressedId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
@@ -29,9 +30,7 @@ common/SelectPopup.java#setHighlightedIndex | HOST | 埋め込み側・道具が
 common/StandaloneHost.java#lastTimings | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/StandaloneViewer.java#launchEmpty | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/TextEditController.java#placeCaret | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiDocumentCompiler.java#layoutDocument | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/UiInput.java#editingInputType | PROBE | テストが観測する診断・数・中身
-common/UiInput.java#setLastCommittedValue | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/WindowControls.java#addStateListener | HOST | 埋め込み側が頁の窓の枠に窓の状態を注入する口（M6c ②。見本 WindowChromeApp が使う。公開 API の形は M6f で決める）
 common/WindowControls.java#maximize | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/WindowControls.java#removeStateListener | HOST | 埋め込み側が状態の受け手を外す口（M6c ②。公開 API の形は M6f で決める）

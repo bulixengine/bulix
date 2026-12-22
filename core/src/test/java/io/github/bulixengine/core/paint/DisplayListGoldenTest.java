@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.common.DocumentLoader;
 import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.GoldenFiles;
 import io.github.bulixengine.common.ScrollState;
 import io.github.bulixengine.common.TestItem;
@@ -118,8 +118,7 @@ public class DisplayListGoldenTest {
     }
 
     public static String dumpDisplayList(String html, int viewportW, int viewportH) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(html, "", viewportW, viewportH);
+        Document doc = DocumentLoader.parseDocument(html, "", viewportW, viewportH);
         List<TestItem> elements = io.github.bulixengine.common.TestItems.absolute(TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, viewportW, viewportH,
                 FontResolver.FALLBACK)));
 

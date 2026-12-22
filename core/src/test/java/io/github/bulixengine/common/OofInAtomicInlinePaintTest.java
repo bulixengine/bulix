@@ -112,10 +112,9 @@ class OofInAtomicInlinePaintTest {
     }
 
     private static DisplayScene scene(String html) {
-        UiDocumentCompiler c = new UiDocumentCompiler();
-        Document doc = c.parseDocument(html, "", W, H);
+        Document doc = DocumentLoader.parseDocument(html, "", W, H);
         InteractionState ist = doc.root instanceof HtmlDocument hd && hd.interactionState() instanceof InteractionState s ? s : new InteractionState();
-        return c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist);
+        return FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist).scene();
     }
 
     private static String hit(DisplayScene s, double x, double y) {

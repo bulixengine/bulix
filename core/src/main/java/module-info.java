@@ -32,7 +32,7 @@ module io.github.bulixengine.core {
 
     // 起動用の橋（公開の型から実装へ）
     uses io.github.bulixengine.internal.EnginePlatform;
-    provides io.github.bulixengine.internal.EnginePlatform with io.github.bulixengine.common.EngineRuntime.Platform;
+    provides io.github.bulixengine.internal.EnginePlatform with io.github.bulixengine.common.BuiltInEnginePlatform;
 
     // 装置（公式の装置のモジュールか利用者が出す）
     uses io.github.bulixengine.platform.gpu.GpuBackendProvider;

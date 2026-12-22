@@ -1,11 +1,12 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.TestBoxes;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.common.ScrollState;
 import io.github.bulixengine.common.TestItem;
@@ -30,10 +31,9 @@ class PaintBoundsTest {
                 + "padding:5px 6px 7px 4px;border:solid #000;border-width:2px 3px 4px 1px}"
                 + "#o{margin:0 0 0 99px;width:77px;height:66px}</style>"
                 + "<div id=b></div><div id=o></div>";
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", 400, 400);
-        var scene = compiler.layoutDocument(doc, 400, 400, Map.of(), new ScrollState(),
-                FontResolver.FALLBACK, new InteractionState());
+        Document doc = DocumentLoader.parseDocument(html, "", 400, 400);
+        var scene = FrameRender.document(doc, 400, 400, Map.of(), new ScrollState(),
+                FontResolver.FALLBACK, new InteractionState()).scene();
         PlacedLayer top = PlacedLayer.root(scene.root, io.github.bulixengine.core.paint.scene.PropertyTrees.orStatic(scene, null));
         PlacedLayer pb = find(top, "b", scene), po = find(top, "o", scene);
         assertNotNull(pb);
@@ -96,9 +96,8 @@ class PaintBoundsTest {
                 + "<fieldset id='fs'><legend>Title</legend><div>body</div></fieldset>"
                 + "<div style='width:90px'><span id='sp' class='g'>alpha beta gamma delta</span></div>";
 
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", 300, 300);
-        TestBoxes.Box root = TestBoxes.root(compiler.layoutDocument(doc, 300, 300, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState()));
+        Document doc = DocumentLoader.parseDocument(html, "", 300, 300);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 300, 300, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState()).scene());
 
         List<TestBoxes.Box> all = new ArrayList<>();
         collectBoxes(root, all);

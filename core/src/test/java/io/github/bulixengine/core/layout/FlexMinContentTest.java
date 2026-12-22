@@ -1,9 +1,10 @@
 package io.github.bulixengine.core.layout;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.TestBoxes;
 
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.common.ScrollState;
 import io.github.bulixengine.core.text.model.FontFace;
@@ -38,10 +39,9 @@ public class FlexMinContentTest {
             """;
 
     private static TestBoxes.Box layout(String body) {
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
         String html = "<style>* { box-sizing: border-box; margin: 0; }</style>" + body;
-        Document doc = compiler.parseDocument(html, "", 854, 480);
-        return TestBoxes.root(compiler.layoutDocument(doc, 854, 480, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState()));
+        Document doc = DocumentLoader.parseDocument(html, "", 854, 480);
+        return TestBoxes.root(FrameRender.document(doc, 854, 480, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState()).scene());
     }
 
     private static TestBoxes.Box byId(TestBoxes.Box b, String id) {

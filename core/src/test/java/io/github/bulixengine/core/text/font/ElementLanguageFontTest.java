@@ -1,9 +1,10 @@
 package io.github.bulixengine.core.text.font;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.ScrollState;
 import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.box.StyleSource;
 import io.github.bulixengine.core.css.ElementLanguage;
@@ -300,10 +301,9 @@ class ElementLanguageFontTest {
         }
 
         // 内部スタイル inherited.language の継承確認
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", 300, 300);
+        Document doc = DocumentLoader.parseDocument(html, "", 300, 300);
         InteractionState state = new InteractionState();
-        compiler.layoutDocument(doc, 300, 300, Map.of(), new ScrollState(), loclCatalog(Locale.JAPAN), state);
+        FrameRender.document(doc, 300, 300, Map.of(), new ScrollState(), loclCatalog(Locale.JAPAN), state).scene();
         assertEquals("ja", state.computedStyleOf(byId(doc.root, "child")).typed().inherited.language);
         assertEquals("", state.computedStyleOf(byId(doc.root, "empty")).typed().inherited.language);
         assertEquals("", state.computedStyleOf(byId(doc.root, "emptyChild")).typed().inherited.language);

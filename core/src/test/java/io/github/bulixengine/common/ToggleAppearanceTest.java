@@ -26,10 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class ToggleAppearanceTest {
 
     private static List<TestItem> render(String body) {
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument("<html><head><style>body { margin: 0; }</style></head><body>" + body + "</body></html>",
+        Document doc = DocumentLoader.parseDocument("<html><head><style>body { margin: 0; }</style></head><body>" + body + "</body></html>",
                 "", 200, 100);
-        TestBoxes.Box root = TestBoxes.root(compiler.layoutDocument(doc, 200, 100, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 200, 100, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
         return TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 200, 100, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
     }
 

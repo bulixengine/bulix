@@ -1,10 +1,10 @@
 package io.github.bulixengine.bench;
 
+import io.github.bulixengine.common.DocumentLoader;
 import io.github.bulixengine.common.TestItems;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.common.TestItem;
@@ -55,7 +55,7 @@ public class PipelineBench {
 
     @Setup(Level.Trial)
     public void setUp() {
-        document = new UiDocumentCompiler().parseDocument(Workloads.html(doc), "", Workloads.VIEWPORT_W, Workloads.VIEWPORT_H);
+        document = DocumentLoader.parseDocument(Workloads.html(doc), "", Workloads.VIEWPORT_W, Workloads.VIEWPORT_H);
         view = new StandaloneHost(Workloads.html(doc), Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, FontResolver.FALLBACK);
         hoverTarget = firstButton(view.root());
         for (int i = 0; i < 4; i++) hoverFrame();

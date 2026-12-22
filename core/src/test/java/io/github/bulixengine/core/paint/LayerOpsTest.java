@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.common.DocumentLoader;
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.box.StyleSource;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.layout.fragment.FragmentPipeline;
@@ -40,7 +40,7 @@ class LayerOpsTest {
     private record Built(Document doc, DisplayScene scene) { }
 
     private static Built build(String html, boolean withOps) {
-        Document doc = new UiDocumentCompiler().parseDocument("<style>body{margin:0}</style>" + html, "", W, H);
+        Document doc = DocumentLoader.parseDocument("<style>body{margin:0}</style>" + html, "", W, H);
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK), session);
         LayoutFragment f = p.frame(doc.root, null, W, H);

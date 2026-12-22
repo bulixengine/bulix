@@ -1,5 +1,6 @@
 package io.github.bulixengine.core;
 
+import io.github.bulixengine.common.InvalidationLevel;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -245,7 +246,7 @@ class MemoryAndLatencyGateTest {
             long t0 = System.nanoTime();
             MemoryAndLatencyGate.step(scenario, view, backend, t, now, i, html, full);
             totalNs += System.nanoTime() - t0;
-            if (full) view[0].ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
+            if (full) view[0].ui().markInvalidation(InvalidationLevel.RELAYOUT);
         }
         return totalNs / 1e6 / frames;
     }

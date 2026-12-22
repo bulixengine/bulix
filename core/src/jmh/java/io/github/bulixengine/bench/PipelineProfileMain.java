@@ -1,5 +1,6 @@
 package io.github.bulixengine.bench;
 
+import io.github.bulixengine.common.InvalidationLevel;
 import io.github.bulixengine.common.StandaloneHost;
 import io.github.bulixengine.common.EngineView;
 import io.github.bulixengine.core.diag.StageProfiler;
@@ -53,9 +54,9 @@ public final class PipelineProfileMain {
         if (mode.equals("text") && target == null) {
             throw new IllegalStateException("変更対象の文字ノードが見つからない: " + doc);
         }
-        EngineView.InvalidationLevel level = switch (mode) {
-            case "restyle" -> EngineView.InvalidationLevel.RESTYLE;
-            case "relayout" -> EngineView.InvalidationLevel.RELAYOUT;
+        InvalidationLevel level = switch (mode) {
+            case "restyle" -> InvalidationLevel.RESTYLE;
+            case "relayout" -> InvalidationLevel.RELAYOUT;
             default -> null;
         };
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, 1f);
@@ -83,7 +84,7 @@ public final class PipelineProfileMain {
         }
     }
 
-    private static void disturb(StandaloneHost view, HtmlText target, EngineView.InvalidationLevel level, String text) {
+    private static void disturb(StandaloneHost view, HtmlText target, InvalidationLevel level, String text) {
         if (target != null) target.setData(text);
         if (level != null) view.ui().markInvalidation(level);
     }

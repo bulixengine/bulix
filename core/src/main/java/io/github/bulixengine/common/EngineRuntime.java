@@ -1,10 +1,8 @@
 package io.github.bulixengine.common;
 
 import io.github.bulixengine.internal.EngineInstance;
-import io.github.bulixengine.internal.EnginePlatform;
 import io.github.bulixengine.internal.EngineSpec;
 import io.github.bulixengine.internal.ViewSpec;
-import io.github.bulixengine.platform.media.VideoDecoder;
 import io.github.bulixengine.core.layout.LayoutTaskPool;
 import io.github.bulixengine.core.layout.LayoutWorkers;
 import io.github.bulixengine.core.paint.budget.ResourcePool;
@@ -27,60 +25,8 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Internal
 public final class EngineRuntime implements EngineInstance {
 
-    /** {@link EnginePlatform} の実装（META-INF/services に登録）。 */
-    @ApiStatus.Internal
-    public static final class Platform implements EnginePlatform {
-        @Override
-        public EngineInstance createEngine(EngineSpec spec, BulixEngine owner) {
-            return new EngineRuntime(spec, owner);
-        }
-
-        @Override
-        public void openWindow(EngineInstance engine, ViewSpec spec, java.util.function.Consumer<? super View> setup) {
-            ViewWindow.open(io.github.bulixengine.platform.window.WindowSystem.load(null), io.github.bulixengine.core.kernel.Clock.SYSTEM,
-                    (EngineRuntime) engine, spec, setup);
-        }
-
-        @Override
-        public String markdownToHtml(String markdown) {
-            return io.github.bulixengine.core.dom.parser.MarkdownParser.toHtml(markdown);
-        }
-
-        @Override
-        public io.github.bulixengine.web.DOMParser newDOMParser(List<io.github.bulixengine.extension.Extension> extensions) {
-            var vocabulary = ExtensionInstaller.install(extensions, io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY,
-                    io.github.bulixengine.core.dom.node.UserErrors.LOG).vocabulary();
-            return new io.github.bulixengine.core.dom.node.InertDocumentParser(vocabulary.tagMacros());
-        }
-
-        @Override
-        public io.github.bulixengine.extension.Extension scene3dExtension() {
-            return new Scene3DExtension();
-        }
-
-        @Override
-        public io.github.bulixengine.host.HttpFetcher httpFetcher(io.github.bulixengine.host.NetworkPolicy policy) {
-            return new io.github.bulixengine.core.net.SafeHttpClient(policy);
-        }
-
-        @Override
-        public VideoDecoder osVideoDecoder(io.github.bulixengine.platform.media.NativeCall nativeCall, io.github.bulixengine.host.HttpFetcher http,
-                                           java.util.function.LongSupplier maxBytes) {
-            return VideoDecoderBridge.os(nativeCall, http, io.github.bulixengine.core.kernel.Clock.SYSTEM, maxBytes);
-        }
-
-        @Override
-        public void preloadSystemFonts() {
-            io.github.bulixengine.core.text.font.SystemFonts.warmUpAsync();
-        }
-    }
-
-    private final BulixEngine owner;
-    private final LayoutWorkers workers;
-    private final EngineBudget budget;
-    private final VideoDecoder videoDecoder;
-    /** GPU の装置（ビューの間で分け合う。M6f-4C）。 */
-    private final EngineDevices devices = new EngineDevices();
+    /** ビューの間で分け合うもの（作業スレッド・総予算・動画の復号の口・GPU の装置）。 */
+    private final EngineResources shared;
     /** 開いているビュー（作った順。閉じたビューは自分で抜ける）。 */
     private final List<EngineSurface> views = new ArrayList<>();
     /** 閉じ始めた（{@link #createView} を断る）。 */
@@ -88,22 +34,12 @@ public final class EngineRuntime implements EngineInstance {
     /** 子のビューを全て閉じ、装置と作業スレッドを止めた（2 度目からの {@link #close} は何もしない）。 */
     private boolean finished;
 
-    private EngineRuntime(EngineSpec spec, BulixEngine owner) {
-        this.owner = owner;
-        this.workers = new LayoutWorkers(spec.workerThreads() > 0 ? spec.workerThreads() : LayoutTaskPool.defaultThreads());
-        this.budget = new EngineBudget(new ResourcePool(spec.cpuBytes(), spec.gpuBytes()));
-        this.videoDecoder = spec.videoDecoder() != null ? spec.videoDecoder() : VideoDecoderBridge.installed();
+    EngineRuntime(EngineSpec spec, BulixEngine owner) {
+        this.shared = new EngineResources(owner,
+                new LayoutWorkers(spec.workerThreads() > 0 ? spec.workerThreads() : LayoutTaskPool.defaultThreads()),
+                new EngineBudget(new ResourcePool(spec.cpuBytes(), spec.gpuBytes())),
+                spec.videoDecoder() != null ? spec.videoDecoder() : VideoDecoderBridge.installed(), new EngineDevices());
     }
-
-    BulixEngine owner() { return owner; }
-
-    LayoutWorkers workers() { return workers; }
-
-    ResourcePool pool() { return budget.pool(); }
-
-    VideoDecoder videoDecoder() { return videoDecoder; }
-
-    EngineDevices devices() { return devices; }
 
     @Override
     public View createView(ViewSpec spec) {
@@ -115,7 +51,7 @@ public final class EngineRuntime implements EngineInstance {
         synchronized (this) {
             if (closed) throw new IllegalStateException("エンジンは閉じている");
         }
-        EngineSurface view = EngineSurface.create(spec, this, windowed);
+        EngineSurface view = EngineSurface.create(spec, shared, v -> viewClosed(v, spec.closesEngine()), windowed);
         boolean late;
         synchronized (this) {
             late = closed;
@@ -138,12 +74,12 @@ public final class EngineRuntime implements EngineInstance {
 
     @Override
     public ResourceBudget budget() {
-        return budget;
+        return shared.budget();
     }
 
     @Override
     public int workerThreads() {
-        return workers.count();
+        return shared.workers().count();
     }
 
     @Override
@@ -186,8 +122,8 @@ public final class EngineRuntime implements EngineInstance {
             if (last) finished = true;
         }
         if (!last) failures.throwAfter(new IllegalStateException("閉じ終えていないビューが残る（装置と作業スレッドは止めていない）。close() を呼び直す"));
-        failures.attempt(devices::close); // 子のビューの描画器を全て閉じた後に、エンジンの装置を壊す
-        failures.attempt(workers::close);
+        failures.attempt(shared.devices()::close); // 子のビューの描画器を全て閉じた後に、エンジンの装置を壊す
+        failures.attempt(shared.workers()::close);
         failures.throwIfAny();
     }
 }

@@ -37,7 +37,7 @@ public final class TextEditController {
                         int compositionCursor, float[] caret, String textBefore, String textAfter) {}
 
     private final EngineView view;
-    private final UiInput input;
+    private final FieldInput fields;
     private final Map<HtmlNode, TextEditing.State> states = new WeakHashMap<>();
     private final Map<HtmlNode, EditHistory> histories = new WeakHashMap<>();
     private final Map<HtmlNode, DomMutations.Composition> compositions = new WeakHashMap<>();
@@ -55,9 +55,9 @@ public final class TextEditController {
     private int clickCount;
     private final float[] desiredX = {Float.NaN};
 
-    TextEditController(EngineView view, UiInput input) {
+    TextEditController(EngineView view, FieldInput fields) {
         this.view = view;
-        this.input = input;
+        this.fields = fields;
         this.clickClock = () -> view.clock().now();
         this.blink = new CaretBlink(view, () -> version++);
     }
@@ -314,9 +314,9 @@ public final class TextEditController {
     private boolean replaceValue(HtmlNode field, String next, String data, String inputType) {
         if (field.hasAttribute("readonly") || field.hasAttribute("disabled")) return false;
         String id = field.key();
-        if (!input.beginTextEdit(id, data, inputType)) return false;
-        input.commitTextEdit(id, next, data, inputType);
-        input.updateInputLocally(id, next);
+        if (!fields.beginTextEdit(id, data, inputType)) return false;
+        fields.commitTextEdit(id, next, data, inputType);
+        fields.updateInputLocally(id, next);
         return true;
     }
 

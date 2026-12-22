@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -44,13 +45,13 @@ final class DocumentScripts {
 
     private DocumentScripts() {}
 
-    /** {@code html} を読み込んで {@code view} の文書にする（{@code host} が null ならスクリプトを動かさない）。 */
-    static void load(EngineView view, @Nullable ScriptHost host, String html, int width, int height) {
+    /** {@code html} を読み込み、組めた所までの文書を {@code install} でビューへ入れる（{@code host} が null ならスクリプトを動かさない）。 */
+    static void load(Consumer<Document> install, @Nullable ScriptHost host, String html, int width, int height) {
         HtmlParser.DocumentParse parse = DocumentLoader.startDocument(html);
         HtmlNode script = parse.nextScript();
         while (script != null && (host == null || !runnable(script))) script = parse.nextScript();
         Document first = DocumentLoader.finishDocument(parse.root(), "", width, height);
-        view.installDocument(first.root, first.authorCss, width, height);
+        install.accept(first);
         if (!(first.root instanceof HtmlDocument doc)) return;
         DomWindow window = doc.window();
         if (script != null) {
@@ -93,7 +94,7 @@ final class DocumentScripts {
         String src = script.getAttribute("src");
         String text = script.getTextContent();
         if (src != null) {
-            Function<String, String> resolver = DocumentLoader.effectiveResourceTextResolver();
+            Function<String, String> resolver = SheetLoader.effectiveResourceTextResolver();
             text = resolver != null ? resolver.apply(src) : null;
             // 既定の解決は見つからない名前に空を返す。空のスクリプトは動かしても何もしないので、読めなかったものと同じに扱う
             if (text == null || text.isEmpty()) {

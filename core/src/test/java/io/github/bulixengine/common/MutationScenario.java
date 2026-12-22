@@ -154,7 +154,7 @@ final class MutationScenario {
                     default -> LOG.add("(time only)"); // 時間だけ進める
                 }
                 now += 30 + rnd.nextInt(400);
-                if (fullEachFrame) view.ui().markInvalidation(io.github.bulixengine.common.EngineView.InvalidationLevel.RELAYOUT);
+                if (fullEachFrame) view.ui().markInvalidation(io.github.bulixengine.common.InvalidationLevel.RELAYOUT);
                 view.frame(now, backend, true);
                 List<String> sigs = new ArrayList<>();
                 java.util.Set<String> ids = new java.util.HashSet<>();

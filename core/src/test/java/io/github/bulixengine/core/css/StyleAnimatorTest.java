@@ -1,10 +1,11 @@
 package io.github.bulixengine.core.css;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.TestItems;
 import io.github.bulixengine.common.TestBoxes;
 
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -30,7 +31,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class StyleAnimatorTest {
 
-    private static final UiDocumentCompiler COMPILER = new UiDocumentCompiler();
     private static final int W = 400;
     private static final int H = 300;
 
@@ -64,10 +64,10 @@ public class StyleAnimatorTest {
     // ------------------------------------------------------------------
 
     private static ComputedStyle styleOf(String declarations) {
-        Document doc = COMPILER.parseDocument("<html><body><div id=\"x\" style=\"" + declarations + "\"></div></body></html>", "", W, H);
+        Document doc = DocumentLoader.parseDocument("<html><body><div id=\"x\" style=\"" + declarations + "\"></div></body></html>", "", W, H);
         InteractionState state = new InteractionState();
         ((HtmlDocument) doc.root).setInteractionState(state);
-        COMPILER.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, state);
+        FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene();
         return state.computedStyleOf(doc.root.getElementById("x"));
     }
 
@@ -166,11 +166,11 @@ public class StyleAnimatorTest {
     };
 
     private static List<String> staticFrame(String css) {
-        Document doc = COMPILER.parseDocument(page(css), "", W, H);
+        Document doc = DocumentLoader.parseDocument(page(css), "", W, H);
         InteractionState state = new InteractionState();
         ((HtmlDocument) doc.root).setInteractionState(state);
         ScrollState scroll = new ScrollState();
-        TestBoxes.Box root = TestBoxes.root(COMPILER.layoutDocument(doc, W, H, Map.of(), scroll, FontResolver.FALLBACK, state));
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, W, H, Map.of(), scroll, FontResolver.FALLBACK, state).scene());
         return project(TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, W, H, java.util.Map.of(), scroll, FontResolver.FALLBACK, state)));
     }
 

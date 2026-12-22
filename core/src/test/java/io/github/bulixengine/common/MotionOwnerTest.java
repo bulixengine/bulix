@@ -156,7 +156,7 @@ class MotionOwnerTest {
     void oneShotFrameStartsItsCurvesAtTheDrawTime() {
         String html = "<style>body{margin:0}@keyframes k{from{opacity:1}to{opacity:0}}#b{width:20px;height:20px;background:#00f;"
                 + "animation:k 1s linear}</style><div id='b'></div>";
-        Document doc = new UiDocumentCompiler().parseDocument(html, "", 100, 60);
+        Document doc = DocumentLoader.parseDocument(html, "", 100, 60);
         FrameRender.Frame f = FrameRender.document(doc, 100, 60, FontResolver.FALLBACK);
         assertNotNull(f.motion(), "1 回だけのフレームも組み立てが始めた補間の表を持つ");
         assertEquals(1, f.motion().channelCount());

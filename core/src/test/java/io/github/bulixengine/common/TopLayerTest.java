@@ -17,16 +17,15 @@ public class TopLayerTest {
     private static final String CSS = "<style>body{margin:0;font:16px/20px monospace} #d,#p{width:100px;height:40px;padding:0;border:0}</style>";
 
     private static final class Ctx {
-        final UiDocumentCompiler compiler = new UiDocumentCompiler();
         final Document doc;
 
         Ctx(String html) {
-            doc = compiler.parseDocument(CSS + html, "", W, H);
+            doc = DocumentLoader.parseDocument(CSS + html, "", W, H);
         }
 
         TestBoxes.Box layout() {
-            return TestBoxes.root(compiler.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK,
-                    (io.github.bulixengine.core.dom.InteractionState) ((io.github.bulixengine.core.dom.node.HtmlDocument) doc.root).interactionState()));
+            return TestBoxes.root(FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK,
+                    (io.github.bulixengine.core.dom.InteractionState) ((io.github.bulixengine.core.dom.node.HtmlDocument) doc.root).interactionState()).scene());
         }
 
         HtmlElement el(String id) {

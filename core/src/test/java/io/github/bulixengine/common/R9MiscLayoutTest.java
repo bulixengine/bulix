@@ -80,9 +80,8 @@ public class R9MiscLayoutTest {
     }
 
     private static TestBoxes.Box layout(String html) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("<style>body{margin:0}</style>" + html, "", VIEWPORT_W, VIEWPORT_H);
-        return TestBoxes.root(parser.layoutDocument(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument("<style>body{margin:0}</style>" + html, "", VIEWPORT_W, VIEWPORT_H);
+        return TestBoxes.root(FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {

@@ -1,5 +1,6 @@
 package io.github.bulixengine.core;
 
+import io.github.bulixengine.common.FrameRender;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.dom.Bindings;
@@ -131,6 +132,5 @@ class EngineContextTest {
         String frame = Files.readString(main.resolve("common/FrameRender.java")) + Files.readString(main.resolve("common/V3Frame.java"));
         assertFalse(frame.contains("public static IntrinsicSizeResolver intrinsicSizeResolver"));
         assertFalse(frame.contains("static volatile"), "1 回のフレームとビューのフレームはプロセス共有の状態を持たない");
-        assertFalse(Files.readString(main.resolve("common/UiDocumentCompiler.java")).contains("IntrinsicSizeResolver intrinsicSizeResolver"));
     }
 }

@@ -235,7 +235,8 @@ class RemovedTypesGuardTest {
             "DocumentPseudoClass", // M7-4a: 文書の状態の擬似クラスは SelectorToken の条件のビット（Selector.Condition）
             // M8-2: 縦書きは論理の座標で組む（書字方向の根は OrthogonalFlow、物理の辺は LogicalBox、出口の写しは WritingModeConverter）。
             // 回転して包む箱と軸を入れ替えたスタイルは無い
-            "OrthogonalBoxes", "OrthogonalStyles");
+            "OrthogonalBoxes", "OrthogonalStyles",
+            "UiDocumentCompiler"); // 委譲だけの窓口（読み込みは DocumentLoader・SheetLoader、1 回だけのフレームは FrameRender）
 
     /** 付加の入力の排他スロット {@code ConstraintSpace.Extra} と、段組の後処理スライスの印 {@code Multicol.Slice}（M8-7。決定 CV）。断片化の印は {@code BreakToken}、付加の入力は {@code ConstraintSpace.Extras}。 */
     static final List<String> M8_7_DELETED_FRAGMENTATION_TYPES = List.of("Extra", "Slice");

@@ -64,10 +64,9 @@ public class SubpixelGeometryTest {
 
     @Test
     public void testRoundedElementsTileWithoutGaps() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(THIRDS, "", VIEWPORT_W, VIEWPORT_H);
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, VIEWPORT_W, VIEWPORT_H, Map.of(),
-                new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument(THIRDS, "", VIEWPORT_W, VIEWPORT_H);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(),
+                new ScrollState(), FontResolver.FALLBACK, null).scene());
         List<TestItem> elements = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
 
         TestItem a = TestItems.absolute(elements, findElement(elements, "a_bg"));
@@ -80,9 +79,8 @@ public class SubpixelGeometryTest {
     }
 
     private static TestBoxes.Box layout(String html) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(html, "", VIEWPORT_W, VIEWPORT_H);
-        return TestBoxes.root(parser.layoutDocument(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument(html, "", VIEWPORT_W, VIEWPORT_H);
+        return TestBoxes.root(FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
     }
 
     private static TestBoxes.Box findById(TestBoxes.Box box, String id) {

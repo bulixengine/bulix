@@ -35,7 +35,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
-import java.util.function.DoubleConsumer;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -70,9 +69,9 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         @Override public void cancelAnimationFrame(int handle) { requireLogic("cancelAnimationFrame()"); view.timers().cancelAnimationFrame(handle); }
     };
 
-    private final EngineRuntime engine;
-    /** {@link BulixEngine#html} で作った（閉じるとエンジンも閉じる）。 */
-    private final boolean closesEngine;
+    private final EngineResources engine;
+    /** 閉じ終えたことをエンジンへ知らせる（1 度だけ。{@link BulixEngine#html} で作ったビューならエンジンも閉じる）。 */
+    private final Consumer<EngineSurface> onClosed;
     private final StandaloneHost view;
     private final LogicLoop loop;
     /**
@@ -128,9 +127,9 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     /** ホストの GL の文脈と共有して描くか（描き終えたら、ホストの文脈が結果を読めるよう GPU の側で待たせる。M6f-7B）。 */
     private final boolean onHostGl;
     /** 別の細かさで描く追加の出力（{@link #openOutput}。M6f-7B）。 */
-    private final ViewOutputs outputs = new ViewOutputs(this);
+    private final ViewOutputs outputs = new ViewOutputs(this::createBackend, this::textureOf, this::drawOn);
 
-    private EngineSurface(EngineRuntime engine, ViewSpec s, EngineContext context, WebFonts webFonts, StandaloneHost view,
+    private EngineSurface(EngineResources engine, Consumer<EngineSurface> onClosed, ViewSpec s, EngineContext context, WebFonts webFonts, StandaloneHost view,
                           ViewSetup.BackendFactory factory, GpuBackendProvider[] gpuProvider, RenderBackend backend, ImageProvider images,
                           Clock.Manual frameClock, ExtensionInstaller.Installed extensions, FontResolver fonts, boolean windowed) {
         this.engine = engine;
@@ -138,7 +137,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         this.windowed = windowed;
         this.extensions = extensions;
         this.onHostGl = s.hostGpu() instanceof io.github.bulixengine.platform.HostGpu.OpenGl;
-        this.closesEngine = s.closesEngine();
+        this.onClosed = onClosed;
         this.context = context;
         this.budget = engine.pool();
         this.webFonts = webFonts;
@@ -146,7 +145,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         this.gpuProvider = gpuProvider;
         this.view = view;
         this.input = new ViewInputPort(view, handles, context, closed, extensions.renderers());
-        Scene3DExtension.bind(extensions, this); // 公式の 3D 拡張のサービスをこのビューへ結ぶ（入れていなければ何もしない。M6f-5C）
+        Scene3DExtension.bind(extensions, this::scene3dController); // 公式の 3D 拡張のサービスをこのビューへ結ぶ（入れていなければ何もしない。M6f-5C）
         this.loop = view.loop();
         this.factory = factory;
         this.sink = s.sink();
@@ -170,12 +169,8 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         @Override public void forceSync() { store.forceSync(); }
     }
 
-    static EngineSurface create(ViewSpec s, EngineRuntime engine) {
-        return create(s, engine, false);
-    }
-
     /** 窓に出すビュー（{@link #windowed}）か、自分の描画器へ描くビューを作る。 */
-    static EngineSurface create(ViewSpec s, EngineRuntime engine, boolean windowed) {
+    static EngineSurface create(ViewSpec s, EngineResources engine, Consumer<EngineSurface> onClosed, boolean windowed) {
         // 拡張は最初の文書の解析より前に、ビューを作り始める前に入れる（重なりや拡張の例外なら何も作らずに投げる。M6f-5A）。ビューの語彙は
         // 空から始め、このビューに入れた拡張だけを持つ（global の語彙〈MOD の画面の文脈〉を黙って受け継がない）
         var base = EngineContext.global().host();
@@ -183,14 +178,14 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         WebFonts registry = new WebFonts();
         var context = new EngineContext(ViewSetup.services(s, base.withVocabulary(extensions.vocabulary()), registry, engine.workers()));
         try {
-            return in(context, () -> create(s, engine, context, registry, extensions, windowed));
+            return in(context, () -> create(s, engine, onClosed, context, registry, extensions, windowed));
         } catch (RuntimeException e) {
             registry.close();
             throw e;
         }
     }
 
-    private static EngineSurface create(ViewSpec s, EngineRuntime engine, EngineContext context, WebFonts registry,
+    private static EngineSurface create(ViewSpec s, EngineResources engine, Consumer<EngineSurface> onClosed, EngineContext context, WebFonts registry,
                                         ExtensionInstaller.Installed extensions, boolean windowed) {
         FontResolver fonts = HostFonts.over(ViewSetup.fonts(s, registry), extensions.fonts(), ViewSetup.errors(s)); // 拡張の字形をホストが描く書体（M6f-7F）
         ImageProvider images = ViewSetup.images(s, engine.videoDecoder(), extensions);
@@ -209,7 +204,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
             if (clock != null) view.clock(clock);
             backend.profiler(view.ui().profiler());
             ViewSetup.userCode(view.ui(), s);
-            surface = new EngineSurface(engine, s, context, registry, view, f, gpuProvider, backend, images, clock,
+            surface = new EngineSurface(engine, onClosed, s, context, registry, view, f, gpuProvider, backend, images, clock,
                     extensions, fonts, windowed);
             view.onDocumentAttached(surface::documentAttached);
             view.onDocumentClosed(surface::documentDetached);
@@ -293,7 +288,6 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         }
     }
 
-    /** 論理の側だけの入口の条件（M6f-2）。 */
     /** 診断の口（作るのは最初に求めたとき。M6f-4C）。 */
     private volatile ViewInspector inspector;
 
@@ -302,15 +296,15 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         ViewInspector i = inspector;
         if (i == null) {
             synchronized (this) {
-                if (inspector == null) inspector = new ViewInspector(this, view, input, this::resourceUsage);
+                if (inspector == null) inspector = new ViewInspector(this::requireLogic, this::handleOf, frames(), view, input, this::resourceUsage);
                 i = inspector;
             }
         }
         return i;
     }
 
-    /** このビューを作ったエンジン（試験が装置の共有を見る）。 */
-    EngineRuntime runtime() {
+    /** このビューが使うエンジンの資源（試験が装置の共有を見る）。 */
+    EngineResources engineResources() {
         return engine;
     }
 
@@ -319,11 +313,8 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         return new NodeHandle(handles, view.ui().documentGeneration(), n.nodeId(), n);
     }
 
-    void requireLogicSide(String what) {
-        requireLogic(what);
-    }
-
-    private void requireLogic(String what) {
+    /** 論理の側だけの入口の条件（M6f-2）。 */
+    void requireLogic(String what) {
         if (!loop.mayTouchLogic()) {
             throw new IllegalStateException(what + " は論理の側から呼ぶ（ワーカー方式では view.post(window -> …) の中）");
         }
@@ -779,7 +770,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
 
             @Override
             public void unregister() {
-                engine.viewClosed(EngineSurface.this, closesEngine);
+                onClosed.accept(EngineSurface.this);
             }
         });
     }

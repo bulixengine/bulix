@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.common.SceneWalkAccess;
@@ -391,14 +393,13 @@ class SceneDamageTest {
 
     /** {@code overflow: hidden} の箱 {@code #c}（追加のスタイル {@code extra}）の層。 */
     private static SceneLayer layerOf(String extra) {
-        var compiler = new io.github.bulixengine.common.UiDocumentCompiler();
-        var doc = compiler.parseDocument("<style>body{margin:0}</style><div id=c style='overflow:hidden;width:120px;height:120px;" + extra
+        var doc = DocumentLoader.parseDocument("<style>body{margin:0}</style><div id=c style='overflow:hidden;width:120px;height:120px;" + extra
                 + "'><div style='height:120px;background:#c33'></div></div>", "", 400, 300);
         var ist = doc.root instanceof io.github.bulixengine.core.dom.node.HtmlDocument hd
                 && hd.interactionState() instanceof io.github.bulixengine.core.dom.InteractionState st ? st
                 : new io.github.bulixengine.core.dom.InteractionState();
-        DisplayScene scene = compiler.layoutDocument(doc, 400, 300, java.util.Map.of(), new io.github.bulixengine.common.ScrollState(),
-                FontResolver.FALLBACK, ist);
+        DisplayScene scene = FrameRender.document(doc, 400, 300, java.util.Map.of(), new io.github.bulixengine.common.ScrollState(),
+                FontResolver.FALLBACK, ist).scene();
         return scene.layerByNodeId(doc.root.getElementById("c").nodeId());
     }
 }

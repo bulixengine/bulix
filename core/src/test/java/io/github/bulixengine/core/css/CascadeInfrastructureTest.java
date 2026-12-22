@@ -1,10 +1,12 @@
 package io.github.bulixengine.core.css;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.SheetLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.TestBoxes;
 
 import io.github.bulixengine.core.css.model.CssKeywords;
 import io.github.bulixengine.core.css.model.*;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.css.CssParser.MediaEnvironment;
 import io.github.bulixengine.core.css.StyleSheet.CascadeOrigin;
 import io.github.bulixengine.core.css.StyleSheet.StyleRule;
@@ -64,10 +66,9 @@ public class CascadeInfrastructureTest {
 
     @Test
     public void testUserOriginSitsBetweenUserAgentAndAuthorAndImportantReverses() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        StyleSheet normal = parser.buildStyleSheet("div { color: #aaaaaa; }", "div { color: #bbbbbb; }", VIEWPORT, VIEWPORT);
+        StyleSheet normal = SheetLoader.buildStyleSheet("div { color: #aaaaaa; }", "div { color: #bbbbbb; }", VIEWPORT, VIEWPORT);
         assertEquals("#bbbbbb", colorOf(normal, "<div id=\"a\">x</div>"));
-        StyleSheet important = parser.buildStyleSheet("div { color: #aaaaaa !important; }",
+        StyleSheet important = SheetLoader.buildStyleSheet("div { color: #aaaaaa !important; }",
                 "div { color: #bbbbbb !important; }", VIEWPORT, VIEWPORT);
         assertEquals("#aaaaaa", colorOf(important, "<div id=\"a\">x</div>"));
     }
@@ -183,9 +184,8 @@ public class CascadeInfrastructureTest {
     }
 
     private static TestBoxes.Box layout(String html) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(html, "", VIEWPORT, VIEWPORT);
-        return TestBoxes.root(parser.layoutDocument(doc, VIEWPORT, VIEWPORT, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument(html, "", VIEWPORT, VIEWPORT);
+        return TestBoxes.root(FrameRender.document(doc, VIEWPORT, VIEWPORT, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {

@@ -43,17 +43,15 @@ public class ShowcaseWebComparisonTest {
     private static final float EPS = 0.5f;
 
     private static String showcaseHtml;
-    private static UiDocumentCompiler compiler;
 
     @BeforeAll
     static void setUp() throws Exception {
         Path path = TestDocuments.path("showcase.html");
         showcaseHtml = Files.readString(path, StandardCharsets.UTF_8);
-        compiler = new UiDocumentCompiler();
     }
 
     private static RenderResult renderAt(int width, int height, FontResolver fonts) {
-        Document doc = compiler.parseDocument(showcaseHtml, "", width, height);
+        Document doc = DocumentLoader.parseDocument(showcaseHtml, "", width, height);
         var frame = io.github.bulixengine.common.FrameRender.document(doc, width, height, Map.of(), new ScrollState(), fonts, new InteractionState());
         return new RenderResult(TestBoxes.root(frame), TestItems.of(frame));
     }

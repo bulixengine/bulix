@@ -39,9 +39,8 @@ public class EmptyCellsTest {
     }
 
     private static List<TestItem> render(String html) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("<style>body{margin:0}</style>" + html, "", 400, 300);
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 400, 300, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument("<style>body{margin:0}</style>" + html, "", 400, 300);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 400, 300, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
         return TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
     }
 }

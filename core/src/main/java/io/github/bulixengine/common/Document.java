@@ -12,7 +12,7 @@ public class Document {
     public String authorCss;
 
     public Document(HtmlNode root, StyleSheet sheet, String authorCss) {
-        this(root, sheet, authorCss, root instanceof HtmlDocument hd ? hd.ownerSheetsCss(DocumentLoader.effectiveResourceTextResolver()) : "");
+        this(root, sheet, authorCss, root instanceof HtmlDocument hd ? hd.ownerSheetsCss(SheetLoader.effectiveResourceTextResolver()) : "");
     }
 
     /** {@code ownerCss} は {@code authorCss} の末尾にある、文書が集めた持ち主のシートの CSS（{@link HtmlDocument#ownerSheetsCss} が返した値そのもの）。 */
@@ -48,14 +48,14 @@ public class Document {
 
     /** シートを作り直す（読み込んだ作者スタイル＋Java から採用した規則。{@code dppx} は解像度のメディア特性）。 */
     public void rebuildSheet(int width, int height, float dppx) {
-        sheet = new UiDocumentCompiler().buildStyleSheet(effectiveCss(), width, height);
+        sheet = SheetLoader.buildStyleSheet(effectiveCss(), width, height);
         sheet.updateMediaEnvironment(sheet.mediaEnvironment().withResolution(dppx));
         syncSheet();
     }
 
     /** 採用したシートか文書の {@code <style>}・{@code <link>} が変わり、{@link #sheet} が古くなったら true。 */
     public boolean sheetSourcesChanged() {
-        return root instanceof HtmlDocument hd && (hd.adoptedCss() != adoptedCss || hd.ownerSheetsCss(DocumentLoader.effectiveResourceTextResolver()) != ownerCss);
+        return root instanceof HtmlDocument hd && (hd.adoptedCss() != adoptedCss || hd.ownerSheetsCss(SheetLoader.effectiveResourceTextResolver()) != ownerCss);
     }
 
     /**
@@ -65,7 +65,7 @@ public class Document {
     public boolean refreshSheetSources(int width, int height, float dppx) {
         if (!(root instanceof HtmlDocument hd)) return false;
         String before = authorCss();
-        String now = hd.ownerSheetsCss(DocumentLoader.effectiveResourceTextResolver());
+        String now = hd.ownerSheetsCss(SheetLoader.effectiveResourceTextResolver());
         if (now != ownerCss) {
             if (!now.equals(ownerCss)) {
                 String base = before.endsWith(ownerCss) ? before.substring(0, before.length() - ownerCss.length()) : before;

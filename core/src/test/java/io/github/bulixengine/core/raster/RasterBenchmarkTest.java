@@ -1,12 +1,13 @@
 package io.github.bulixengine.core.raster;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.TestItems;
 import io.github.bulixengine.common.TestBoxes;
 
 import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
 
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.common.ScrollState;
 import io.github.bulixengine.core.raster.svg.SvgImage;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -109,9 +110,8 @@ class RasterBenchmarkTest {
     void displayListWithInlineSvgsReusesTheRasterAcrossBuilds() {
         StringBuilder html = new StringBuilder();
         for (int i = 0; i < 40; i++) html.append("<svg width='48' height='48' viewBox='0 0 100 100'>").append(icon(), icon().indexOf("<defs>"), icon().length()).append("<span>x</span>");
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("<html><head><style>body{margin:0}</style></head><body>" + html + "</body></html>", "", 800, 600);
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument("<html><head><style>body{margin:0}</style></head><body>" + html + "</body></html>", "", 800, 600);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
         RasterImageStore.clear();
         double first = medianMs(1, () -> TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 800, 600, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState())));
         double warm = medianMs(15, () -> TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 800, 600, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState())));

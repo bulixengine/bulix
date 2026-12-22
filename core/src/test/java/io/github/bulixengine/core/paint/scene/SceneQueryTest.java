@@ -1,11 +1,12 @@
 package io.github.bulixengine.core.paint.scene;
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.ElementInspector;
 import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.common.UiFocus;
 import io.github.bulixengine.common.Keys;
 import io.github.bulixengine.core.dom.InteractionState;
@@ -33,10 +34,9 @@ class SceneQueryTest {
         final DisplayScene scene;
 
         Compiled(String html) {
-            UiDocumentCompiler c = new UiDocumentCompiler();
-            this.doc = c.parseDocument("<style>body{margin:0}</style>" + html, "", W, H);
+            this.doc = DocumentLoader.parseDocument("<style>body{margin:0}</style>" + html, "", W, H);
             InteractionState ist = doc.root instanceof HtmlDocument hd && hd.interactionState() instanceof InteractionState s ? s : new InteractionState();
-            this.scene = c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist);
+            this.scene = FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist).scene();
         }
 
         HtmlElement el(String id) {

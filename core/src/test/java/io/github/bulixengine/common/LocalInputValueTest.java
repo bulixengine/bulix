@@ -8,7 +8,7 @@ import io.github.bulixengine.common.TestItem;
 import org.junit.jupiter.api.Test;
 
 /**
- * 手元で打った入力欄の値（{@link UiInput#updateInputLocally}・{@link EngineView#updateElementTextLocally}。MOD は隠した {@code EditBox} の値を
+ * 手元で打った入力欄の値（{@link FieldInput#updateInputLocally}・{@link EngineView#updateElementTextLocally}。MOD は隠した {@code EditBox} の値を
  * ここへ入れる）は DOM へだけ書き、描画はシーンから作り直す（M3b-4c-2b-1 で表示項目の列への書き戻し〔出力のその場書き換え〕を削除した）。
  *
  * <ul>
@@ -40,16 +40,16 @@ class LocalInputValueTest {
         try (EngineView v = view()) {
             assertEquals("", item(v, "t_input").text());
             assertEquals("name", item(v, "t_ph").text(), "値が空ならプレースホルダを描く");
-            new UiInput(v).updateInputLocally("t", "hello");
+            new FieldInput(v).updateInputLocally("t", "hello");
             assertEquals("", item(v, "t_input").text(), "列は書き換えない（出力のその場書き換えをしない。次のフレームまで前のシーン）");
-            assertNotEquals(EngineView.InvalidationLevel.NONE, v.invalidationLevel(), "値の変化は再描画を予約する");
+            assertNotEquals(InvalidationLevel.NONE, v.invalidationLevel(), "値の変化は再描画を予約する");
             v.flushInvalidation();
             assertEquals("hello", item(v, "t_input").text(), "次のフレームの欄の文字は DOM の値");
             assertEquals("", item(v, "t_ph").text(), "値があればプレースホルダは描かない");
             assertEquals("hello", v.locate("t").values().attr("value"), "シーンの写しにも値が入る");
 
             v.edits().value("t", "hello");
-            assertEquals(EngineView.InvalidationLevel.NONE, v.invalidationLevel(), "同じ値なら何も予約しない");
+            assertEquals(InvalidationLevel.NONE, v.invalidationLevel(), "同じ値なら何も予約しない");
         }
     }
 

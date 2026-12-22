@@ -47,10 +47,9 @@ class TextNodeStyleEquivalenceTest {
                     + " <p style='--c:3em;letter-spacing:var(--c)'> c <b> d </b> </p></body></html>"
                     : Files.readString(p, StandardCharsets.UTF_8);
             if (p != null && !Files.isRegularFile(p)) continue;
-            UiDocumentCompiler c = new UiDocumentCompiler();
-            Document doc = c.parseDocument(html, "", W, H);
+            Document doc = DocumentLoader.parseDocument(html, "", W, H);
             io.github.bulixengine.core.dom.InteractionState state = new io.github.bulixengine.core.dom.InteractionState();
-            TestBoxes.Box root = TestBoxes.root(c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, state));
+            TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene());
             List<TestBoxes.Box> textBoxes = new ArrayList<>();
             collect(root, textBoxes);
             for (int i = 0; i < textBoxes.size(); i++) {

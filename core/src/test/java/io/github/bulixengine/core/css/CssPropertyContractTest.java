@@ -1,7 +1,8 @@
 package io.github.bulixengine.core.css;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.common.ScrollState;
@@ -150,10 +151,9 @@ class CssPropertyContractTest {
             html.append("<div id=\"v").append(i).append("\" style=\"").append(escape(declarations.get(i))).append("\"></div>");
         }
         html.append("</body></html>");
-        UiDocumentCompiler c = new UiDocumentCompiler();
-        Document doc = c.parseDocument(html.toString(), "", 800, 600);
+        Document doc = DocumentLoader.parseDocument(html.toString(), "", 800, 600);
         InteractionState state = new InteractionState();
-        c.layoutDocument(doc, 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK, state);
+        FrameRender.document(doc, 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene();
         Map<String, HtmlNode> byId = new HashMap<>();
         index(doc.root, byId);
         List<Style> styles = new ArrayList<>();

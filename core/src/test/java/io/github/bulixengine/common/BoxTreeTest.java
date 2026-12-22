@@ -284,9 +284,8 @@ public class BoxTreeTest {
 
     @Test
     public void testFragmentDocumentGetsImpliedBodyWithUaMargin() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("<div id=\"a\" style=\"height: 10px;\"></div>", "", VIEWPORT_W, VIEWPORT_H);
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument("<div id=\"a\" style=\"height: 10px;\"></div>", "", VIEWPORT_W, VIEWPORT_H);
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
         // W7 まではパーサが body を補わず、断片だけの文書では ua.css の body { margin: 8px } が効かなかった
         TestBoxes.Box a = findElement(root, "a");
         assertEquals("body", a.paintParent().node.tag);
@@ -341,8 +340,7 @@ public class BoxTreeTest {
 
     @Test
     public void testStyleInCommentsAndRawTextIsNotAuthorCss() {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("""
+        Document doc = DocumentLoader.parseDocument("""
                 <!-- <style>#a { height: 50px; }</style> -->
                 <textarea id="ta"><style>#a { height: 60px; }</style></textarea>
                 <pre id="pre">&lt;style&gt;#a { height: 70px; }&lt;/style&gt;</pre>
@@ -353,7 +351,7 @@ public class BoxTreeTest {
         assertFalse(doc.authorCss.contains("px"), doc.authorCss);
         assertEquals("<style>#a { height: 60px; }</style>", doc.root.getElementById("ta").getTextContent());
         assertTrue(doc.root.getElementById("pre").getTextContent().contains("<style>"));
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
         assertEquals(10f, findElement(root, "a").h(), 0.01f);
     }
 
@@ -362,8 +360,7 @@ public class BoxTreeTest {
         var ctx = new io.github.bulixengine.core.EngineContext();
         ctx.updateHost(h -> h.withResourceTextResolver(href -> "/* " + href + " */"));
         io.github.bulixengine.core.EngineContext.runWith(ctx, () -> {
-            UiDocumentCompiler parser = new UiDocumentCompiler();
-            Document doc = parser.parseDocument("""
+            Document doc = DocumentLoader.parseDocument("""
                     <style>/* first */</style>
                     <link rel="stylesheet" href="second.css">
                     <link rel="icon" href="icon.png">
@@ -376,9 +373,8 @@ public class BoxTreeTest {
     // ==========================================
 
     private static TestBoxes.Box layout(String html) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument("<style>body { margin: 0; }</style>" + html, "", VIEWPORT_W, VIEWPORT_H);
-        return TestBoxes.root(parser.layoutDocument(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        Document doc = DocumentLoader.parseDocument("<style>body { margin: 0; }</style>" + html, "", VIEWPORT_W, VIEWPORT_H);
+        return TestBoxes.root(FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
     }
 
     /** 要素ツリーから id で探す（display: contents の要素も見つかる）。 */

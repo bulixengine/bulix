@@ -12,11 +12,10 @@ import org.junit.jupiter.api.Test;
 class ElementSizingTest {
 
     private static TestBoxes.Box layout(String html) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(
+        Document doc = DocumentLoader.parseDocument(
                 "<html><head><style>body { margin: 0; } * { padding: 0; border: 0; }</style></head><body>" + html + "</body></html>",
                 "", 400, 300);
-        return TestBoxes.root(parser.layoutDocument(doc, 400, 300, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        return TestBoxes.root(FrameRender.document(doc, 400, 300, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {

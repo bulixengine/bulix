@@ -42,7 +42,7 @@ record InputFacts(long document, String focusedId, HtmlNode focused, int focused
         int cursor = snap != null ? snap.compositionCursor() : 0;
         String textBefore = snap != null ? snap.textBefore() : "";
         String textAfter = snap != null ? snap.textAfter() : "";
-        DragController.Snapshot ds = router.dragSnapshot();
+        DragSnapshot ds = router.dragSnapshot();
         HtmlNode dragSrc = ds.active() && ds.source() != null && ds.source().isConnected() ? ds.source() : null;
         return new InputFacts(ui.documentGeneration(), f != null ? f.key() : "", f, number(f),
                 f != null && ui.interactionState().getOrCreate(f).isFocusVisible(), field != null && field == f,

@@ -204,7 +204,7 @@ public final class MutationFuzz {
             if (found[0] != null) return;
             List<String> live = sigs(view);
             // 全体の作り直しの要求（RELAYOUT）は前回の木と記憶を捨てるので、記憶に頼らない結果と比べられる
-            view.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
+            view.ui().markInvalidation(InvalidationLevel.RELAYOUT);
             try (var be = new MutationScenario.NoDraw()) {
                 var f = StandaloneHost.class.getDeclaredField("lastNow");
                 f.setAccessible(true);

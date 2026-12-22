@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 世界とレイキャスト（BVH を持つので使い回す）を持ち、子要素（{@code <mesh-3d>} など）の属性を世界へ写す。文書を捨てると全て捨てる。
  */
 public final class Scene3DWorlds {
-    private final EngineView view;
+    private final ViewNodes view;
     private final Map<Long, Scene3DWorld> worlds = new ConcurrentHashMap<>();
     private final Map<Long, Raycaster3D> raycasters = new ConcurrentHashMap<>();
     /** 直近にフレームへ渡した写しの組（どのワールドも変わっていなければ同じ実体を返す）。 */
@@ -26,7 +26,7 @@ public final class Scene3DWorlds {
     /** 子要素の属性を 3D ワールドへ写す（全体を組むフレームは文書の全部、ほかは台帳が触れたシーンだけ）。 */
     private Scene3DDomSync sync = new Scene3DDomSync(this::getOrCreate, this::drop);
 
-    Scene3DWorlds(EngineView view) {
+    Scene3DWorlds(ViewNodes view) {
         this.view = view;
     }
 

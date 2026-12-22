@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.common.DocumentLoader;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -7,7 +8,6 @@ import io.github.bulixengine.common.SoftwareRendering;
 import io.github.bulixengine.common.TestItem;
 import io.github.bulixengine.common.TestItems;
 import io.github.bulixengine.common.FrameRender;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.common.ScrollState;
@@ -85,8 +85,7 @@ class ElementTypeClassificationTest {
      */
     @Test
     void everyPartIsBuiltFromPrimitiveItems() {
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument("<html><body style='margin:0'>" + ALL_PARTS + "</body></html>", "", 240, 400);
+        Document doc = DocumentLoader.parseDocument("<html><body style='margin:0'>" + ALL_PARTS + "</body></html>", "", 240, 400);
         List<TestItem> items = TestItems.of(FrameRender.document(doc, 240, 400, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState()));
         Set<TextBlock> blocks = EnumSet.noneOf(TextBlock.class);
         List<String> figures = new ArrayList<>();

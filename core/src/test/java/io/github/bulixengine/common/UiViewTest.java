@@ -48,9 +48,9 @@ class UiViewTest {
         try (EngineView view = load()) {
             int[] beforeColors = colors(view);
             view.edits().hover("a");
-            assertEquals(EngineView.InvalidationLevel.RESTYLE, view.invalidationLevel());
+            assertEquals(InvalidationLevel.RESTYLE, view.invalidationLevel());
             view.flushInvalidation();
-            assertEquals(EngineView.InvalidationLevel.NONE, view.invalidationLevel());
+            assertEquals(InvalidationLevel.NONE, view.invalidationLevel());
             assertFalse(java.util.Arrays.equals(beforeColors, colors(view)), "hover must change a painted color");
             assertEquals("a", view.interactionState().hoveredNode().getId());
         }
@@ -72,9 +72,9 @@ class UiViewTest {
             assertEquals(0f, view.scrollState().getScrollY(box));
             assertTrue(new UiInput(view).scrolling().wheel(10, 110, 0, -1));
             assertTrue(view.scrollState().getScrollY(box) > 0f);
-            assertEquals(EngineView.InvalidationLevel.REPOSITION, view.invalidationLevel());
+            assertEquals(InvalidationLevel.REPOSITION, view.invalidationLevel());
             view.flushInvalidation();
-            assertEquals(EngineView.InvalidationLevel.NONE, view.invalidationLevel());
+            assertEquals(InvalidationLevel.NONE, view.invalidationLevel());
         }
     }
 

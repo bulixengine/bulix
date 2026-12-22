@@ -25,7 +25,7 @@ class FrameRenderTest {
 
     @Test
     void documentFrameMatchesTheView() {
-        Document doc = new UiDocumentCompiler().parseDocument(HTML, "", 320, 200);
+        Document doc = DocumentLoader.parseDocument(HTML, "", 320, 200);
         FrameRender.Frame f = FrameRender.document(doc, 320, 200, FontResolver.FALLBACK);
         try (StandaloneHost view = new StandaloneHost(HTML, 320, 200, FontResolver.FALLBACK)) {
             for (String id : new String[]{"c", "b", "p"}) {
@@ -42,7 +42,7 @@ class FrameRenderTest {
 
     @Test
     void documentFrameReadsTheGivenStateAndBindsItsComputedStyles() {
-        Document doc = new UiDocumentCompiler().parseDocument(HTML, "", 320, 200);
+        Document doc = DocumentLoader.parseDocument(HTML, "", 320, 200);
         InteractionState state = new InteractionState();
         state.setHoveredNode(doc.root.getElementById("c"));
         FrameRender.Frame f = FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state);
@@ -53,7 +53,7 @@ class FrameRenderTest {
 
     @Test
     void subtreeLaysOutOneElementAsTheRoot() {
-        Document doc = new UiDocumentCompiler().parseDocument(HTML, "", 320, 200);
+        Document doc = DocumentLoader.parseDocument(HTML, "", 320, 200);
         HtmlNode card = doc.root.getElementById("c");
         FrameRender.Frame f = FrameRender.subtree(card, doc.sheet, 1000, 1000, null, FontResolver.FALLBACK);
         TestBoxes.Box root = TestBoxes.root(f);

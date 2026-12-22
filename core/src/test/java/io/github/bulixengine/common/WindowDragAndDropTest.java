@@ -223,7 +223,7 @@ class WindowDragAndDropTest {
                 fw.finishOsDrag(outcome);
                 sys.pollEvents();
                 assertEquals(outcome.domName(), endEffect.get());
-                assertTrue(host.input().router().dragSnapshot().active() == false);
+                assertTrue(host.router().dragSnapshot().active() == false);
             }
         }
     }
@@ -247,7 +247,7 @@ class WindowDragAndDropTest {
             fw.move(-5, 25);
             sys.pollEvents();
             assertEquals(0, fw.startDragCount);
-            assertTrue(host.input().router().dragSnapshot().active(), "外へのドラッグ非対応ならビュー内ドラッグを保つ");
+            assertTrue(host.router().dragSnapshot().active(), "外へのドラッグ非対応ならビュー内ドラッグを保つ");
         }
 
         // 自己ドロップ: OS ドラッグ開始後に同じ窓へ再入して drop → dragend が届く
@@ -291,7 +291,7 @@ class WindowDragAndDropTest {
 
             assertEquals("self", dropped.get());
             assertEquals("move", endEffect.get());
-            assertFalse(host.input().router().dragSnapshot().active());
+            assertFalse(host.router().dragSnapshot().active());
         }
     }
 }

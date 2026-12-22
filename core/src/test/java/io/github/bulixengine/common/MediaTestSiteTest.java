@@ -36,13 +36,12 @@ public class MediaTestSiteTest {
 
     private static List<TestItem> render() throws Exception {
         String html = Files.readString(MEDIA_TEST_PATH, StandardCharsets.UTF_8);
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", 854, H);
+        Document doc = DocumentLoader.parseDocument(html, "", 854, H);
         assertNotNull(doc.root);
 
         ScrollState scrollState = new ScrollState();
-        TestBoxes.Box rootBox = TestBoxes.root(compiler.layoutDocument(doc, 854, H, Map.of(), scrollState,
-                FontResolver.FALLBACK, new InteractionState()));
+        TestBoxes.Box rootBox = TestBoxes.root(FrameRender.document(doc, 854, H, Map.of(), scrollState,
+                FontResolver.FALLBACK, new InteractionState()).scene());
         assertNotNull(rootBox);
         return TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 854, H, java.util.Map.of(), scrollState, FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
     }

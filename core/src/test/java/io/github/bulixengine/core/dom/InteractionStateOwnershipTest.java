@@ -1,12 +1,13 @@
 package io.github.bulixengine.core.dom;
 
+import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.FrameRender;
 import io.github.bulixengine.core.dom.node.NodeBuild;
 import io.github.bulixengine.common.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.css.model.ElementState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
@@ -35,21 +36,20 @@ class InteractionStateOwnershipTest {
     void twoViewsSharingSameDocumentKeepIndependentPseudoStatesAndComputedStyles() {
         String html = "<html><head><style>.btn{color:#111}.btn:hover{color:#e11}.btn:active{color:#11e}</style></head>"
                 + "<body><button id='b1' class='btn'>one</button><button id='b2' class='btn'>two</button></body></html>";
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", 400, 200);
+        Document doc = DocumentLoader.parseDocument(html, "", 400, 200);
         HtmlNode b1 = doc.root.getElementById("b1");
         HtmlNode b2 = doc.root.getElementById("b2");
 
         InteractionState viewA = new InteractionState();
         InteractionState viewB = new InteractionState();
 
-        TestBoxes.Box rootA = TestBoxes.root(compiler.layoutDocument(doc, 400, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, viewA));
-        TestBoxes.Box rootB = TestBoxes.root(compiler.layoutDocument(doc, 400, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, viewB));
+        TestBoxes.Box rootA = TestBoxes.root(FrameRender.document(doc, 400, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, viewA).scene());
+        TestBoxes.Box rootB = TestBoxes.root(FrameRender.document(doc, 400, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, viewB).scene());
 
         viewA.setHoveredNode(b1);
         viewB.setActiveNode(b2);
-        compiler.layoutDocument(doc, 400, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, viewA);
-        compiler.layoutDocument(doc, 400, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, viewB);
+        FrameRender.document(doc, 400, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, viewA).scene();
+        FrameRender.document(doc, 400, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, viewB).scene();
 
         assertTrue(flag(viewA, b1, StateFlags::isHovered));
         assertFalse(flag(viewA, b1, StateFlags::isActive));

@@ -37,11 +37,10 @@ public class ReplacedElementsTest {
     private record Rendered(TestBoxes.Box root, List<TestItem> elements) {}
 
     private static Rendered render(String html) {
-        UiDocumentCompiler parser = new UiDocumentCompiler();
-        Document doc = parser.parseDocument(
+        Document doc = DocumentLoader.parseDocument(
                 "<html><head><style>body { margin: 0; }</style></head><body>" + html + "</body></html>", "", W, H);
         doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withResolution(dppx));
-        TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+        TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
         return new Rendered(root, TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, W, H, java.util.Map.of(), new io.github.bulixengine.common.ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState())));
     }
 
@@ -249,16 +248,15 @@ public class ReplacedElementsTest {
         String html = "<img id=\"i\" src=\"a.png\" srcset=\"a.png 1x, b.png 2x\" style=\"width: 20px; height: 20px\">"
                 + "<svg id=\"s\" width=\"40\" height=\"20\"><rect width=\"40\" height=\"20\" fill=\"red\"/></svg>"
                 + "<div id=\"d\" style=\"width: 50px; height: 50px; background-image: image-set(url(a.png) 1x, url(b.png) 2x)\"></div>";
-        UiDocumentCompiler parser = new UiDocumentCompiler();
         String page = "<html><head><style>body { margin: 0; }</style></head><body>" + html + "</body></html>";
-        Document low = parser.parseDocument(page, "", W, H);
-        Document high = parser.parseDocument(page, "", W, H);
+        Document low = DocumentLoader.parseDocument(page, "", W, H);
+        Document high = DocumentLoader.parseDocument(page, "", W, H);
         low.sheet.updateMediaEnvironment(low.sheet.mediaEnvironment().withResolution(1f));
         high.sheet.updateMediaEnvironment(high.sheet.mediaEnvironment().withResolution(2f));
 
         for (int round = 0; round < 2; round++) {
-            TestBoxes.Box lowRoot = TestBoxes.root(parser.layoutDocument(low, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
-            TestBoxes.Box highRoot = TestBoxes.root(parser.layoutDocument(high, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
+            TestBoxes.Box lowRoot = TestBoxes.root(FrameRender.document(low, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
+            TestBoxes.Box highRoot = TestBoxes.root(FrameRender.document(high, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
             List<TestItem> lowItems = TestItems.of(io.github.bulixengine.common.FrameRender.document(low, W, H, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
             List<TestItem> highItems = TestItems.of(io.github.bulixengine.common.FrameRender.document(high, W, H, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
 

@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.paint.scene;
 
+import io.github.bulixengine.common.DocumentLoader;
 import io.github.bulixengine.common.Document;
 import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.UiDocumentCompiler;
 import io.github.bulixengine.core.box.BoxTreeCompiler;
 import io.github.bulixengine.core.box.StyleSource;
 import io.github.bulixengine.core.dom.InteractionState;
@@ -40,7 +40,7 @@ class DisplaySceneTest {
 
     /** {@code scrolledId}（null 可）の要素を縦に {@code scrollY} スクロールした位置で組む（シーンはスクロールの窓と帯だけ組む。M3d-1）。 */
     private static DisplayScene compile(String html, int w, int h, String scrolledId, float scrollY) {
-        Document doc = new UiDocumentCompiler().parseDocument(html, "", w, h);
+        Document doc = DocumentLoader.parseDocument(html, "", w, h);
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
         StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), w, h, FontResolver.FALLBACK);
         var boxRoot = new BoxTreeCompiler(src).compile(doc.root, null);
@@ -60,7 +60,7 @@ class DisplaySceneTest {
     void nodeIdIndexMapsRealDomNodesAndExcludesGeneratedBoxes() {
         String html = "<style>#a::before{content:'pre'} #a::after{content:'post'}</style>"
                 + "<div id=a><span id=b>text</span></div>";
-        Document doc = new UiDocumentCompiler().parseDocument(html, "", W, H);
+        Document doc = DocumentLoader.parseDocument(html, "", W, H);
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
         StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK);
         var boxRoot = new BoxTreeCompiler(src).compile(doc.root, null);
@@ -183,7 +183,7 @@ class DisplaySceneTest {
         for (int i = 0; i < 300; i++) sb.append("<li id=li").append(i).append(">row ").append(i).append("</li>");
         sb.append("</ul>");
 
-        Document doc = new UiDocumentCompiler().parseDocument(sb.toString(), "", W, H);
+        Document doc = DocumentLoader.parseDocument(sb.toString(), "", W, H);
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
         StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK);
         BoxTreeCompiler compiler = new BoxTreeCompiler(src);
@@ -249,7 +249,7 @@ class DisplaySceneTest {
     void parentRelativePositionsShareSubtreesAcrossSiblingGrowth() {
         String html = "<style>body{margin:0} #a{height:20px} #b{height:40px}</style>"
                 + "<div id=a></div><div id=b><span id=inner>hi</span></div>";
-        Document doc = new UiDocumentCompiler().parseDocument(html, "", W, H);
+        Document doc = DocumentLoader.parseDocument(html, "", W, H);
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
         StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK);
         BoxTreeCompiler compiler = new BoxTreeCompiler(src);

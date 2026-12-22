@@ -18,8 +18,7 @@ public class FirstLinePseudoElementTest {
     private static final int W = 320, H = 200;
 
     private static List<TestItem> displayItems(String html) {
-        UiDocumentCompiler compiler = new UiDocumentCompiler();
-        Document doc = compiler.parseDocument(html, "", W, H);
+        Document doc = DocumentLoader.parseDocument(html, "", W, H);
         return TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, W, H, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
     }
 
