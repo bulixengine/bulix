@@ -1802,7 +1802,7 @@ OS の書体の showcase は開く＋最初のフレーム <code>477 / 421 / 202
 <li><strong>測定対象</strong>: 代表的な機械 UI <code>Electric Crusher</code>（<code>core/src/testFixtures/resources/documents/machine_ui.html</code>。スロット 2 個、進捗バー、
 エネルギーバー、状態表示、電源ボタン）</li>
 <li><strong>H0（互換モード）</strong>: サーバーの <code>WebSession</code> が DOM を持ち、初回に DOM を直列化して送り（<code>dom_sync</code>）、以後は
-<code>DomMutationRecord</code> を送る。値は <code>mod/src/test/resources/benchmark/server_baseline.txt</code> に固定し、
+<code>DomMutationRecord</code> を送る。値は EnderFrameLib の <code>src/test/resources/benchmark/server_baseline.txt</code> に固定し、
 <code>PacketBandwidthTest</code> が完全一致で確かめる（100 セッションのヒープを測っていた <code>StateMemoryBenchmarkTest</code> は、判定が「非負」だけだったので 2026-11-30 に消した）。</li>
 <li><strong>H1（Headless State）</strong>: サーバーは <code>UIState</code> の Key-Value だけを持ち、初回はテンプレート ID と初期状態
 （<code>OpenUiS2CPacket</code>）、以後は変わったキーだけ（<code>StateDeltaS2CPacket</code>）を送る。<code>HeadlessStateBandwidthAndMemoryTest</code> が

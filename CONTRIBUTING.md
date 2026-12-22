@@ -1,17 +1,13 @@
-# EnderFrameLib への貢献
+# Bulix への貢献
 
 ## 開発環境
 
-- JDK 21 と JDK 25（モジュールごとに `java.toolchain` で固定。`:core`・`:core-gl`・`:core-lwjgl` と MOD は 21、FFM を使う
+- JDK 21 と JDK 25（モジュールごとに `java.toolchain` で固定。`:core`・`:core-gl`・`:core-lwjgl` は 21、FFM を使う
   `:core-vulkan`・`:core-desktop` は 25。入っていなければ Gradle が取得する）
-- MOD（`mod/`）だけ: Minecraft 1.21.1 / NeoForge 21.1.248 / ModDevGradle 2.0.148
 
-リポジトリの主役は Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-lwjgl`・`:core-vulkan`・`:core-desktop`。
-各モジュールの中身は [ARCHITECTURE.html](docs/ARCHITECTURE.html) §1）で、ルートは
-プラグインを持たない素の Gradle。NeoForge の MOD は利用者の 1 つとして `mod/` にあり、エンジンのビルドに含めない**単独の Gradle のビルド**
-（`mod/settings.gradle`・自分の wrapper。M6f-7H-5）。MOD はエンジンのチェックアウトを参照せず、公開したエンジンの成果物
-`bulix-{core,gl,lwjgl}` を版（`mod/gradle.properties` の `bulix_version`）だけで引き、配布 JAR には jarJar で JAR ごと内包する。
-エンジンのタスクは NeoForge・Minecraft の準備を走らせない（`ModIsolationTest#theEngineBuildDoesNotIncludeTheMod` が番をする）。
+Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-lwjgl`・`:core-vulkan`・`:core-desktop`。各モジュールの中身は
+[ARCHITECTURE.html](docs/ARCHITECTURE.html) §1）で、ルートはプラグインを持たない素の Gradle。NeoForge の MOD（EnderFrameLib）は公開した
+成果物を使う利用者の 1 つで、エンジンのビルド・試験・道具は MOD を参照しない（`ModIsolationTest` が番をする）。
 
 リポジトリ直下で実行する（Windows では `./gradlew` を `gradlew.bat` に読み替えてよい。オフラインでは `--offline` を付ける）。
 単体ビューアとデモの実行は [docs/standalone-viewer.html](docs/standalone-viewer.html)。
@@ -27,22 +23,6 @@
 ./gradlew :core-desktop:test --tests '*JpmsDescriptorTest'    # 5 成果物の明示の JPMS（記述子・export・requires・サービス・モジュールパスでの描画）
 ./gradlew :core:costGate           # 確保量と描画経路の回数の回帰ゲート（直列）
 ./gradlew :core:memoryAndLatencyGate   # 保持ヒープ（MB）と交互 A/B の遅延（ms）の回帰ゲート（直列）
-bash scripts/mod-standalone.sh     # MOD をチェックアウトの外へ写し、公開したエンジンだけで build（試験込み）と両方の GameTest サーバー
-EFL_BULIX_CANDIDATE=2.0.0-rc.2 bash scripts/mod-standalone.sh   # 同じことを発行済みの候補で（manifest.tsv と SHA-256 を照合。MOD の JAR と内包の SHA-256 を mod-candidate.tsv へ）
-
-# Minecraft（NeoForge）: MOD は mod/ で自分の wrapper を使う。エンジンは先にローカル Maven へ公開する
-./gradlew publishForMod            # bulix-{core,gl,lwjgl} を ~/.m2 へ（エンジンを直したら毎回。別の置き場所は MOD に -Pbulix.repo=<ディレクトリか URL>）
-cd mod
-./gradlew test                     # MOD のテスト（Minecraft を起動しないヘッドレスのテスト。配布 JAR の検査 ModJarPackagingTest を含む）
-./gradlew runGameTestServer        # サーバー側ライフサイクルのゲームテスト（ソース）
-./gradlew runPackagedGameTestServer   # 同じゲームテストを配布 JAR（jarJar）を mods/ から読んで
-./gradlew runClient                # 開発クライアント（IDE では「Client」。IntelliJ では mod/ を Gradle のプロジェクトとして繋ぐ）
-./gradlew runPackagedClient        # 配布 JAR だけを mods/ から読むクライアント
-./gradlew runProfileClient -PefQuickPlay=<ワールド名> -PefProfile=3   # 計測用。30 秒ごとに FPS と段ごとの表をログへ出す
-                                   # （-PefProfile=N は N 回目の表でゲームを閉じる、-PefJvm=k=v,k=v は描画のスイッチ）
-./gradlew runServer
-./gradlew build                    # エンジンの 3 JAR を jarJar で内包した MOD の JAR（mod/build/libs）
-cd ..
 
 # ビルド・配布
 ./gradlew :core:jar                # core 単体の jar（core/build/libs）
@@ -54,11 +34,24 @@ cd ..
 bash scripts/publish-candidate.sh <版>   # 配布候補: クリーンな作業木から空の置き場所 build/candidates/<版> へ 1 度だけ発行し、検査と外部利用例を回す（同じ版を上書きしない）
 ```
 
-テスト結果の XML は `core/build/test-results/`・`mod/build/test-results/`（`scripts/mod-standalone.sh` では作業場所の `mod/build/`）、HTML のレポートは各プロジェクトの `build/reports/tests/` に出る。
+テスト結果の XML は `core/build/test-results/`、HTML のレポートは各プロジェクトの `build/reports/tests/` に出る。
 GL / Vulkan を作れない環境では GPU に依るテストは飛ばされる。
 
-`mod/run/`・`.idea/`・`build/`（公開物の出力先 `build/repo/` を含む）・`mod/src/generated/` は追跡しない。
-生成物やワールドデータをコミットに混ぜないこと。
+`.idea/`・`build/`（公開物の出力先 `build/repo/` を含む）は追跡しない。
+生成物をコミットに混ぜないこと。
+
+---
+
+## 分割までのつなぎ（M6a-5C で消す）
+
+MOD はまだ同じリポジトリの `mod/` にあり、単独の Gradle のビルドとして動く（開発の手順は `mod/` の CONTRIBUTING.md）。エンジンを直したら、
+発行の前に今のソースで MOD も確かめる。
+
+```bash
+bash scripts/mod-standalone.sh     # エンジンを公開し、MOD をチェックアウトの外で build（試験込み）と両方の GameTest サーバー
+EFL_BULIX_CANDIDATE=<版> bash scripts/mod-standalone.sh   # 発行済みの候補で（manifest.tsv と SHA-256 を照合）
+./gradlew publishForMod            # bulix-{core,gl,lwjgl} を ~/.m2 へ（MOD の手元の反復）
+```
 
 ---
 
@@ -167,7 +160,7 @@ network/  →  core/, api/（ペイロードの登録で server のハンドラ�
 
 以前の規約は「ファイルを増やさない」ことを優先したため、複数のパッケージから使う型まで
 入れ子にし、ファイル数は減ったが読みやすさは下がった。以後は次の 7 つを守る。
-M1〜M8 の上限値は `:core` の側を `StructurePlanRatchetTest`、MOD の側を `ArchitectureTest` が持ち、増えたら CI で落とす。
+M1〜M8 の上限値は `StructurePlanRatchetTest` が持ち、増えたら CI で落とす（MOD 側は EnderFrameLib の `ArchitectureTest`）。
 
 1. **入れ子にしてよいのは、持ち主のパッケージの外から参照されない型だけ。**
    2 つ以上のパッケージから参照されたらトップレベルに出す（M7）。
@@ -197,7 +190,7 @@ M1〜M8 の上限値は `:core` の側を `StructurePlanRatchetTest`、MOD の�
 
 CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 
-- `build`（毎回の push / PR）: **テストを除く**全て。`./gradlew build -x test`（エンジンの全モジュールのコンパイル・ビルド時 SPIR-V 検証・`:core` の依存グラフ検査・`:core` 単独のスモーク）、`:core:test`・`:core-gl:test`・`JpmsDescriptorTest`、`scripts/mod-standalone.sh`（MOD をチェックアウトの外で公開物だけから組み、試験・`runGameTestServer`・`runPackagedGameTestServer`）。環境差で赤くならない検査だけにしてある。
+- `build`（毎回の push / PR）: **テストを除く**全て。`./gradlew build -x test`（エンジンの全モジュールのコンパイル・ビルド時 SPIR-V 検証・`:core` の依存グラフ検査・`:core` 単独のスモーク）、`:core:test`・`:core-gl:test`・`JpmsDescriptorTest`。環境差で赤くならない検査だけにしてある。
 - `full-tests`（手動 + 毎日 1 回）: 全テスト。書体・GPU が開発機と違うので環境差で落ちうる。毎回は回さず、失敗は注釈とサマリーに出す。同じ流れの `wpt` の仕事が WPT の段の全件を版を固定した木で走らせ、合格の一覧と比べて後退で赤になる（`scripts/wpt-nightly.sh`。容器 `ubuntu:24.04` で書体を 4 つの包みに固定。Linux の書体で合わない分は `tiers/platform-linux.txt` に指紋つきで明示し、取り直しは WSL で `bash scripts/wpt-nightly.sh -Pwpt.update` か Run workflow の `wpt_update`）。
 
 全テストの責任は開発機が持つ（下の `ci-linux.ps1` と pre-push フック）。開発は Windows が中心なので、
@@ -215,7 +208,7 @@ CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 
   | PowerShell の引数 | 実行内容 |
   | :-- | :-- |
-  | なし | 全モジュールの `build test`、ヘッドレス Wayland、JS WPT、MOD の単独ビルド（試験・両方の GameTestServer） |
+  | なし | 全モジュールの `build test`、ヘッドレス Wayland、JS WPT、`scripts/ci-linux.d/` に置いた検査 |
   | `-CiGates` | 既定の内容と、push 時の CI が見る確保量・経路の回数・保持ヒープ。確保量の許容幅は手元の既定を使う |
   | `-Full` | 上記に加えて増分と全再計算の交互 A/B、遅延の全件。描画器の切り替え・確保量・ヒープ・計測の基準値に触れた変更で使う |
 
@@ -231,15 +224,10 @@ core/src/testFixtures/java/.../     :core 系のテストが共有する補助�
 core/src/test/resources/golden/     :core の期待出力（フレーム・実文書・スタイル・パーサ・描く項目）
 core/src/test/resources/fidelity/   ブラウザ実測の期待値と既知差分の台帳
 core/src/testFixtures/resources/    :core 系のテストが読む実文書（documents/。TestDocuments）と WPT の manifest
-mod/src/test/java/.../             ModHealthRatchetTest（MOD の構造の番人・ビルドの独立）、ModJarPackagingTest（配布 JAR の jarJar）
-mod/src/test/java/.../core/         ArchitectureTest（MOD の側の M1〜M7。:core の側は StructurePlanRatchetTest）
-mod/src/test/java/.../api/          API 境界テスト（内部型が漏れていないか）
 ```
 
-- `core/` に手を入れる変更には、素の JUnit テストを付ける。MOD の型（`client`・`server`・`content` など）にも MOD の登録（SPI）にも触れないテストは `:core` に置く。`./gradlew :core:test` で Minecraft なしに単体実行できる
-  （作業ディレクトリはリポジトリ直下）。MOD のテストの作業ディレクトリは `mod/` で、パスは `src/...` と書き、エンジンのファイルを読まない。
-  ソースは `core/src/main/java`、Minecraft に触れる側は `mod/src/main/java`。MOD のテストはエンジンの公開 API だけを使い、試験の補助は MOD の中に持つ。
-  Minecraft の起動が要らないので、ここが唯一安く速く検証できる層。
+- `core/` に手を入れる変更には、素の JUnit テストを付ける。`./gradlew :core:test` で画面も Minecraft もなしに実行できる
+  （作業ディレクトリはリポジトリ直下）。ここが最も安く速く検証できる層。
 - **テストの回し方**（24 コアの開発機での目安。2 コアの CI では並列にならず、従来と同じ直列）:
 
   | 場面 | コマンド | 目安 |
@@ -253,11 +241,8 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   - **`@Tag("slow")`**: 1 メソッドで 20 秒を超えるもの（種を多数回すファズ型など）に付ける。`quickTest` からは外れるが、`test` では流れる。
   - **`@Tag("timing")`**: 実時間で合否を決めるもの。並列の JVM と同時に流すと揺れるので、`test` の後に `timingTest` が 1 本の JVM で流す。CI は `-Ptest.excludeTags=timing` で外す（`TimingTagPolicyTest` が見張る）。
   - `costGate` の途中確認は `-Pcostgate.only=voidwave`（名前で絞る）か `-Pcostgate.parallel=4`（約 80 秒）。並列では経路の回数は一致するが確保量が最大 20% ずれるので、合否は既定の直列で取る。
-- **テストのパッケージは本体に合わせる。** `mod/src/test/java` に本体の無いパッケージを作らない
-  （WPT の移植ハーネスだけは例外）。`ArchitectureTest` が検査する。
-- **:core 系と MOD は互いのファイルを道で読まない**（計画書 M6a-2）。:core 系の試験・道具・ビルドは `mod/` を指さず（`ModIsolationTest`）、
-  MOD の試験とビルドは `core/` を指さない（`ModHealthRatchetTest`）。両方が読む資料は `core/src/testFixtures/resources` に置いてクラスパスで読む。
-  MOD が :core の内部の型（`core.*`・`common.*`）を新しく使うと `mod/src/test/resources/mod-internal-imports.txt` の番人が落ちる（公開 API で書く）。
+- **エンジンは利用者（MOD）のファイルを読まない。** 試験・道具・ビルド・CI は公開した成果物の利用者を参照しない（`ModIsolationTest`）。
+  実文書などの資料は `core/src/testFixtures/resources` に置いてクラスパスで読む。
 - **管理指標の上限は下げる方向にだけ動かす。** M1〜M8 は
   構造整理（T0）で記録した実測値から始めたもので（現在の上限は [ARCHITECTURE.html](docs/ARCHITECTURE.html) §7）、フェーズの作業で数を減らしたら
   同じコミットで上限も下げる。上げる変更は、なぜ増やしたかをレビューで説明する。
@@ -321,9 +306,6 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   エンジンの性能は、絶対の上限と増分 / 全再計算の比を見る `./gradlew :core:memoryAndLatencyGate`、確保量の `:core:costGate`
   （どちらも直列）、時間の主張の交互 A/B（`powershell -File scripts/ab-gate.ps1`）で判定する（CLAUDE.md・計画書 §5）。
   ラスタの実測 `RasterBenchmarkTest` は `-Dbenchmark.enforce=true` のときだけ閾値で落とす。
-  サーバー側の基準値（互換モードのパケット量）は `mod/src/test/resources/benchmark/server_baseline.txt` にあり、
-  `PacketBandwidthTest` が完全一致で、`HeadlessStateBandwidthAndMemoryTest` が
-  Headless State との削減率で使う。実測と経緯は [BENCHMARK.html](docs/BENCHMARK.html)。
 - **UA の既定値は `ua.css` が唯一の出所。** ブラウザプレビューは
   `ua.css` と組み込みテーマをそのまま同梱して読む。
   `enderframe-devkit.css` に要素セレクタを書かないこと（`CssResourcesTest` が検査する）。
@@ -342,35 +324,11 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
 - **Chrome の実測と比べるテスト**（`ChromeTextMetricsParityTest`・`ShowcaseChromeParityTest`・`ToggleBaselineTest`・
   `FieldsetLegendChromeParityTest`）はシステムの書体で組むので Windows でだけ走る。期待値は Chrome（Windows）で採った値で、
   エンジンの出力を期待値にしない。一覧は [COVERAGE.html](docs/COVERAGE.html) の §5「コーパスの外でブラウザと突き合わせているもの」。
-- サーバー側のライフサイクル（ログアウト・ディメンション移動・サーバー停止で
-  static マップが空に戻るか）は `gametest/WebScreenGameTest` が
-  `mod/` の `./gradlew runGameTestServer`（配布 JAR では `runPackagedGameTestServer`）で検証する。
-  サーバー側に状態を持つマップを追加したら、`EnderFrameServerState.isEmpty()`
-  と `describeState()` にも足すこと。破棄の経路は
-  `EnderFrameServerState` の 1 箇所に集める（Headless State の `UIStateManager` もここから
-  tick の flush・閲覧者の除去・全消去を呼ばれる）。
 
 ---
 
 ## セキュリティ
 
-このライブラリはクライアントから文字列を受け取ってサーバー側で解釈する。
-次の経路を触るときは特に注意する。
-
-- **クライアント指定のパス・ID を、そのままファイルやリソースの参照に使わない。**
-  NBT パスは `NbtPathFilter`、セッション ID とアクション名は
-  `WebSessionManager` の正規表現で検証している。検証を迂回する経路を作らない。
-- **セッションのアクセス制御は `WebSessionManager.canAccess` に集約されている。**
-  新しいパケットやコマンドを足すときは必ずここを通す。
-- **Headless State のアクションは閲覧者だけが起こせる。** `UiActionC2SPacket` は
-  `ServerPayloadHandler` のレート制限の後、`UIStateManager.handleAction` が送り主が
-  その `UIState` の閲覧者かを確かめてから `onAction` のハンドラへ渡す。この検査を迂回する入口を作らない。
-  ペイロード（`CompoundTag`）の中身はクライアントの値なので、ハンドラ側で信用しない。
-- **PubSub のチャンネルは ACL を通る。** `EnderFrameAPI.addSubscriptionCheck`
-  で登録された検査はすべて通過しなければならない。
-- 外部プロセスの起動（`yt-dlp` の実行）と、公式 GitHub リリースからの自動配置
-  （`SHA2-256SUMS` による SHA-256 検証）は MOD の `client.media` の `YtDlpProvisioner` / `YtDlpResolver` の 1 箇所だけ。
-  自己更新（`-U`）はしない。増やす場合は `NOTICE` の第三者表記も更新する。
 - **エンジン（`:core` 系）は JNA・外部プロセス・ローカルの HTTP サーバーを持たない。** 動画の復号はホストが
   `platform.media.VideoDecoder` で渡し（単体アプリは `:core-desktop` が FFM で OS のデコーダを呼ぶ）、JNA と yt-dlp は MOD の実装だけにある
   （同梱の DLL とループバックの中継は M6i で消した）
@@ -383,9 +341,9 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
 | 枝 | 役割 |
 | :--- | :--- |
 | `dev` | **既定の枝。** 開発・テスト・計測・計画書の全て。依存の要る検証（他エンジンとの比較〔Node・Chrome・Firefox・JavaFX・Playwright〕・`docs/COVERAGE.html` の生成〔Python〕・これから足すファズ〔Jazzer〕・JS が要る WPT〔GraalJS〕・macOS の CI・見本の動画）もここに置く。コミットと push はこの枝へ |
-| `main` | **配布用の枝。** テストと道具を外し、エンジンと MOD の源・ビルドの設定・LICENSE・利用者向けの文書だけを持つ。M6a の alpha から、`dev` の全件緑のコミットを許す一覧で写して JDK だけのスクリプトで生成する（生成したコミットに元のコミットを記す）。直接コミットしない。それまでは `33a84756` で止める |
+| `main` | **配布用の枝。** テストと道具を外し、エンジンの源・ビルドの設定・LICENSE・利用者向けの文書だけを持つ。M6a の alpha から、`dev` の全件緑のコミットを許す一覧で写して JDK だけのスクリプトで生成する（生成したコミットに元のコミットを記す）。直接コミットしない。それまでは `33a84756` で止める |
 
-配布物（Maven Central と MOD の jar・POM）に依存を出さないことは、枝の形ではなくビルドの設定で守る（`verifyPublishedPoms`）。
+配布物（Maven Central の jar・POM）に依存を出さないことは、枝の形ではなくビルドの設定で守る（`verifyPublishedPoms`）。
 
 ---
 
@@ -396,4 +354,4 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
 - 1 コミット 1 関心事。整形だけの変更を実装の変更と混ぜない。
 - 不具合を直したコミットは、同じコミットで `core/src/test/resources/regression-catalog.txt` に 1 行足す（先に `FrameOracle` か既知欠陥の変異で再現する）。
 - `./gradlew build test` が通らないものは出さない。CI も同じコマンドを走らせる。
-- ライセンスは、エンジン本体（`:core` 系）が `Apache-2.0`、Minecraft MOD（`mod/`）が `MIT`。貢献はそれぞれのライセンスで配布されることに同意したものとして扱う。
+- ライセンスは `Apache-2.0`。貢献はこのライセンスで配布されることに同意したものとして扱う。
