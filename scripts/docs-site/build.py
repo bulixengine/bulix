@@ -18,38 +18,11 @@ from pygments.util import ClassNotFound
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "build" / "docs-site"
-REPO = "https://github.com/nishiyu24/EnderFrameLib"
+SITE = json.loads((HERE / "site.json").read_text(encoding="utf-8"))
+REPO = SITE["repository"]
 BLOB = REPO + "/blob/dev/"
-# Key, source, language, navigation title, introduction
-GUIDES = {
-    "Bulix": [
-        ("viewer", "docs/standalone-viewer.html", "ja", "HTML を表示する", "JDK 21 でウィンドウを開くか、画面を使わずに PNG を出力します。"),
-        ("engine", "core/README.md", "en", "Java API", "Embed a view, render a frame and forward user input from your application."),
-        ("demos", "core/demo/README.md", "ja", "デモを動かす", "HTML と Java のサンプルで、描画や入力の動作を確かめます。"),
-        ("migration", "docs/migration.html", "en", "Migration", "Check changes to CSS rendering, live documents and UI state before upgrading."),
-    ],
-    "EnderFrameLib": [
-        ("minecraft", "mod/docs/getting-started.html", "en", "Getting started", "Install the NeoForge mod and open your first server-driven interface."),
-        ("commands", "mod/docs/COMMAND_GUIDE.html", "ja", "コマンドとデータパック", "ゲーム内で画面を開き、HUD やホログラムを操作します。"),
-        ("state", "mod/docs/headless-state.html", "en", "UIState", "Bind machine data to client templates and in-world displays."),
-        ("client", "mod/docs/client-and-hybrid.html", "en", "Client & hybrid UI", "Choose which side owns the document and handles input."),
-        ("devkit", "mod/docs/commands-and-devkit.html", "en", "Commands & DevKit", "Preview a page in your browser and try it in game."),
-    ],
-    "技術資料": [
-        ("coverage", "docs/COVERAGE.html", "ja", "HTML・CSS 対応表", "機能名から対応状況とブラウザとの違いを調べます。"),
-        ("architecture", "docs/ARCHITECTURE.html", "ja", "アーキテクチャ", "エンジンの構成と、クライアント・サーバーの役割を確認します。"),
-        ("algorithms", "docs/ENGINE_ALGORITHMS.html", "ja", "データ構造とアルゴリズム", "HTML が画素になるまでを、レイアウトや描画の実装から追います。"),
-        ("benchmark", "docs/BENCHMARK.html", "ja", "ベンチマーク", "測定条件、描画時間、メモリ、通信量の記録を比較します。"),
-        ("measurement", "docs/LOW_END_PC_MEASUREMENT.html", "ja", "低性能 PC での計測", "テスト環境の準備から結果の保存までを説明します。"),
-    ],
-    "MOD の動作確認": [
-        ("test-blocks", "mod/docs/TEST_SPEC_BLOCKS_ITEMS.html", "ja", "ブロックとアイテム", "描画見本の表示を確認します。"),
-        ("test-input", "mod/docs/TEST_SPEC_CONTAINER_IME.html", "ja", "コンテナと IME", "スロット操作、JEI 連携、日本語入力を試します。"),
-        ("test-drag", "mod/docs/TEST_SPEC_DRAG_DROP.html", "ja", "ドラッグ＆ドロップ", "画面上とワールド内でドロップ先の挙動を確認します。"),
-        ("test-media", "mod/docs/TEST_SPEC_MEDIA.html", "ja", "画像・動画・音声", "メディアの再生条件とトラブルの再現手順を確認します。"),
-        ("test-candidate", "mod/docs/TEST_SPEC_MANUAL_7H7.html", "ja", "配布候補の実機確認", "開発起動と配布 JAR の操作を区別して記録します。"),
-    ],
-}
+# Navigation group -> [key, source, language, navigation title, introduction]
+GUIDES = SITE["guides"]
 LOCAL = {src: key + ".html" for group in GUIDES.values() for key, src, *_ in group}
 FORMAT = HtmlFormatter(nowrap=True, style="monokai")
 SEARCH = []
@@ -128,14 +101,9 @@ def guide(key, src, lang, title, intro):
 
 
 def home():
-    parts = ["""<section class="hero"><div class="eyebrow">Java 21+ &nbsp; / &nbsp; NeoForge 1.21.1</div>
-    <h1>HTML と CSS で<br>Java の UI をつくる。</h1>
-    <p>デスクトップでの描画から、Minecraft のゲーム画面まで。<br>使いたい環境に合わせてガイドを選べます。</p>
-    <a class="start" href="viewer.html">HTML を表示する →</a>
-    <a class="alt" href="commands.html">ゲーム内で試す →</a></section>"""]
+    parts = [SITE["hero"]]
     for group, entries in GUIDES.items():
-        subtitle = {"Bulix": "Java アプリ・画像出力", "EnderFrameLib": "Minecraft MOD"}.get(group, "")
-        parts.append(f'<h2>{group} <small>{subtitle}</small></h2>')
+        parts.append(f'<h2>{group} <small>{SITE["subtitles"].get(group, "")}</small></h2>')
         for key, _, lang, title, intro in entries:
             parts.append(f'<a class="row" href="{key}.html" lang="{lang}"><strong>{escape(title)}</strong>'
                          f'<span>{escape(intro)}</span><small>{lang.upper()} ↗</small></a>')
@@ -152,10 +120,10 @@ def layout(key, lang, title, content):
     return f"""<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<title>{escape(title)} · Bulix / EnderFrameLib</title><link rel="stylesheet" href="site.css">
+<title>{escape(title)} · {SITE["name"]}</title><link rel="stylesheet" href="site.css">
 <script defer src="site.js"></script></head>
 <body id="top"><header><div><button id="menu" aria-controls="guides" aria-expanded="false" aria-label="Menu">☰</button>
-<a class="brand" href="index.html"><i></i>Bulix <span>/ EnderFrameLib</span></a>
+<a class="brand" href="index.html"><i></i>{SITE["name"]}</a>
 <button id="search">検索 / Search <kbd>/</kbd></button><a class="git" href="{REPO}">GitHub ↗</a></div></header>
 <div class="shell"><nav id="guides" aria-label="Guides">{navigation}</nav><main>{content}</main></div>
 <dialog aria-label="検索 / Search"><form><input aria-label="検索 / Search" type="search" placeholder="項目を検索 / Search sections" autofocus>
@@ -182,17 +150,17 @@ class Check(HTMLParser):
 
 
 def main():
-    for folder in ("docs", "mod/docs"):
-        for path in (ROOT / folder).glob("*.html"):
-            if path.relative_to(ROOT).as_posix() not in LOCAL:
-                raise ValueError(f"Add this page to GUIDES: {path}")
+    for path in (ROOT / "docs").glob("*.html"):
+        if path.relative_to(ROOT).as_posix() not in LOCAL:
+            raise ValueError(f"Add this page to site.json: {path}")
     files = {"index.html": layout("index", "ja", "利用ガイド", home())}
     for entries in GUIDES.values():
         for key, src, lang, title, intro in entries:
             files[LOCAL[src]] = layout(key, lang, title, guide(key, src, lang, title, intro))
     files["site.css"] = (HERE / "site.css").read_text(encoding="utf-8") + FORMAT.get_style_defs("pre")
     files["site.js"] = "const sections = " + json.dumps(SEARCH, ensure_ascii=False) + ";\n" + (HERE / "site.js").read_text(encoding="utf-8")
-    files["site.js"] += "\n" + (ROOT / "docs/table-filter.js").read_text(encoding="utf-8")
+    for script in SITE.get("scripts", []):
+        files["site.js"] += "\n" + (ROOT / script).read_text(encoding="utf-8")
     files[".nojekyll"] = ""
     checks = {name: Check(html) for name, html in files.items() if name.endswith(".html")}
     for name, check in checks.items():
