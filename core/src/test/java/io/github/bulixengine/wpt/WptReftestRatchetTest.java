@@ -1,9 +1,9 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.core.css.TransformList;
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.view.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -87,14 +87,14 @@ class WptReftestRatchetTest {
      * 透明な絵を返す（{@link #compare} は透明な絵を「何も描けていない」と見る。白い地に白を描いた文書は描いたものとして数える）。
      */
     private static Drawn draw(String html, FontResolver fonts, io.github.bulixengine.core.paint.resource.ImageProvider images, int base) {
-        io.github.bulixengine.common.Document doc = DocumentLoader.parseDocument(html, "", W, H);
+        io.github.bulixengine.common.document.Document doc = DocumentLoader.parseDocument(html, "", W, H);
         io.github.bulixengine.core.dom.InteractionState state = new io.github.bulixengine.core.dom.InteractionState();
         if (doc.root instanceof io.github.bulixengine.core.dom.node.HtmlDocument hd) hd.setInteractionState(state);
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f).fonts(fonts).clearColor(base); // 字の形も同じ書体から引く
         if (images != null) b.images(images);
         // 画像は描く前に読み終えている（ブラウザは load の後に撮る）: <img> と背景の層の固有の大きさを木の画像から引く（M9-3B）
-        io.github.bulixengine.common.FrameRender.Frame frame = io.github.bulixengine.common.FrameRender.document(doc, W, H, Map.of(),
-                new io.github.bulixengine.common.ScrollState(), fonts, state, images == null ? null : io.github.bulixengine.core.box.ViewImages.of(images::intrinsicSize, images::svg,
+        io.github.bulixengine.common.view.FrameRender.Frame frame = io.github.bulixengine.common.view.FrameRender.document(doc, W, H, Map.of(),
+                new io.github.bulixengine.common.view.ScrollState(), fonts, state, images == null ? null : io.github.bulixengine.core.box.ViewImages.of(images::intrinsicSize, images::svg,
                         src -> { var img = images.load(src, 0, 0); return img == null ? null : img.pixmap(); }),
                 false); // ブラウザの WPT の撮り方（スクロールバーを隠す）と同じく、ビューポートのスクロールバーは描かない（M8-23）
         b.render(frame.renderFrameAt(T0));

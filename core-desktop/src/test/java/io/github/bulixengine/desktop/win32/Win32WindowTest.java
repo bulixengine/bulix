@@ -1,5 +1,5 @@
 package io.github.bulixengine.desktop.win32;
-import io.github.bulixengine.common.TestWindowRenderer;
+import io.github.bulixengine.common.host.TestWindowRenderer;
 
 import io.github.bulixengine.platform.window.PresentTarget;
 import io.github.bulixengine.platform.window.WindowEvents;

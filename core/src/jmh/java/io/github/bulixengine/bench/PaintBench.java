@@ -1,10 +1,10 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.core.dom.InteractionState;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.ScrollState;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.openjdk.jmh.annotations.*;
@@ -32,7 +32,7 @@ public class PaintBench {
     @Setup(Level.Trial)
     public void setUp() {
         var document = DocumentLoader.parseDocument(Workloads.html(doc), "", Workloads.VIEWPORT_W, Workloads.VIEWPORT_H);
-        frame = io.github.bulixengine.common.FrameRender.document(document, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, Map.of(),
+        frame = io.github.bulixengine.common.view.FrameRender.document(document, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, Map.of(),
                 new ScrollState(), FontResolver.FALLBACK, new InteractionState()).renderFrame(); // シーンのフレーム（M3b-4.30b で列だけのフレームを消した）
         cpu = new SoftwareRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, 1f).partialRepaint(false); // 毎回全面を描く
     }

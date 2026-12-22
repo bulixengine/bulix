@@ -13,11 +13,11 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.*;
-import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.core.paint.*;
 import io.github.bulixengine.core.text.*;
 import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.layout.model.Viewport;
 import io.github.bulixengine.core.layout.model.LayoutMetrics;
 import io.github.bulixengine.core.css.model.Overflow;

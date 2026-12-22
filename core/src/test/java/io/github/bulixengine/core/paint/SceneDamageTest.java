@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FrameRender;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.view.FrameRender;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.SceneWalkAccess;
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.SceneWalkAccess;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.paint.SceneWalker.Group;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.PaintOffsets;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.raster.Pixmap;
@@ -398,7 +398,7 @@ class SceneDamageTest {
         var ist = doc.root instanceof io.github.bulixengine.core.dom.node.HtmlDocument hd
                 && hd.interactionState() instanceof io.github.bulixengine.core.dom.InteractionState st ? st
                 : new io.github.bulixengine.core.dom.InteractionState();
-        DisplayScene scene = FrameRender.document(doc, 400, 300, java.util.Map.of(), new io.github.bulixengine.common.ScrollState(),
+        DisplayScene scene = FrameRender.document(doc, 400, 300, java.util.Map.of(), new io.github.bulixengine.common.view.ScrollState(),
                 FontResolver.FALLBACK, ist).scene();
         return scene.layerByNodeId(doc.root.getElementById("c").nodeId());
     }

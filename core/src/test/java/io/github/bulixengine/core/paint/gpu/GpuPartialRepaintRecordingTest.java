@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.gpu;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.platform.gpu.LoadOp;
 import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice.Command;

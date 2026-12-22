@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.StyleFacts;
 import io.github.bulixengine.core.css.model.Overflow;

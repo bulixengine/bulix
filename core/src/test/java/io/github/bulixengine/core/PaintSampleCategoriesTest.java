@@ -24,7 +24,7 @@ class PaintSampleCategoriesTest {
     }
 
     private static final String RENDER = P + "core.paint.ProfilingRenderBackend.render";
-    private static final String FRAME = P + "common.StandaloneHost.frame";
+    private static final String FRAME = P + "common.host.StandaloneHost.frame";
 
     @Test
     void insideRenderTheInnermostEngineFrameDecides() {
@@ -64,7 +64,7 @@ class PaintSampleCategoriesTest {
         assertEquals("scene", PaintSampleCategories.categoryOf(stack(P + "core.paint.scene.SceneEmitter.emit", FRAME)));
         // 描画の外の時計・ビューの仕事は種類に分けない
         assertEquals("other", PaintSampleCategories.categoryOf(stack("java.lang.Thread.sleep", FRAME)));
-        assertEquals("other", PaintSampleCategories.categoryOf(stack(P + "common.EngineView.drain", FRAME)));
+        assertEquals("other", PaintSampleCategories.categoryOf(stack(P + "common.view.EngineView.drain", FRAME)));
     }
 
     @Test

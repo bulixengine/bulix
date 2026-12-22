@@ -18,7 +18,7 @@ import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.core.paint.gpu.GpuRecordStore;
 import io.github.bulixengine.core.paint.gpu.RectRenderer;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.ElementType;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;

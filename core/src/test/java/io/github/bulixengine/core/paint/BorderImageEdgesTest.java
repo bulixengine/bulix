@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.paint;
 
-import static io.github.bulixengine.common.TestBoxes.find;
+import static io.github.bulixengine.common.view.TestBoxes.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.view.TestBoxes;
 import io.github.bulixengine.core.css.BorderImageEdges;
 import io.github.bulixengine.core.css.ComputedStyle;
 import org.junit.jupiter.api.Test;

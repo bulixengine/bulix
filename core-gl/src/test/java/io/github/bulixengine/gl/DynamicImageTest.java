@@ -3,9 +3,9 @@ import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.SoftwareRendering;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.host.TestItems;
+import io.github.bulixengine.common.view.SoftwareRendering;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.raster.Pixmap;
@@ -48,7 +48,7 @@ class DynamicImageTest {
 
                 @Override
                 public Image load(io.github.bulixengine.core.paint.model.PaintItem item, int w, int h) {
-                    seen.add(io.github.bulixengine.common.TestItems.value(item));
+                    seen.add(io.github.bulixengine.common.host.TestItems.value(item));
                     return "dyn:frame".equals(item.text()) ? new Image(frame, 4, 4) : null;
                 }
             };

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.document.Document;
+import io.github.bulixengine.common.document.DocumentLoader;
 import io.github.bulixengine.core.css.model.ElementState;
 import io.github.bulixengine.core.css.model.SiblingHasScan;
 import io.github.bulixengine.core.css.model.StateLookup;

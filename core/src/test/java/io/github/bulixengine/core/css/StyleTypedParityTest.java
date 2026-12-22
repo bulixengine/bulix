@@ -1,16 +1,16 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FrameRender;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.view.FrameRender;
 import io.github.bulixengine.core.TestDocuments;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.core.css.model.CssKeywords;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.parser.MarkdownParser;
-import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;

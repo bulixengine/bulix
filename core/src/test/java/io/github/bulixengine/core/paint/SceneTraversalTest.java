@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.EngineView;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.host.TestItems;
+import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.dom.node.HtmlElement;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -45,14 +45,14 @@ class SceneTraversalTest {
 
         @Override
         public void anchor(WalkAnchor a) {
-            items.add(io.github.bulixengine.common.TestItems.value(a.item()));
+            items.add(io.github.bulixengine.common.host.TestItems.value(a.item()));
             parents.add(a.parent());
             anchors.add(a);
         }
 
         @Override
         public void item(io.github.bulixengine.core.paint.scene.OpItem item, WalkAnchor parent, boolean mask) {
-            items.add(io.github.bulixengine.common.TestItems.value(item));
+            items.add(io.github.bulixengine.common.host.TestItems.value(item));
             parents.add(parent);
             anchors.add(null);
         }

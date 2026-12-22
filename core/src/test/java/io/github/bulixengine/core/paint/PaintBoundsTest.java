@@ -1,15 +1,15 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FrameRender;
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.view.FrameRender;
+import io.github.bulixengine.common.host.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.document.Document;
+import io.github.bulixengine.common.view.TestBoxes;
 import io.github.bulixengine.core.dom.InteractionState;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.ScrollState;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.scene.PlacedLayer;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -107,7 +107,7 @@ class PaintBoundsTest {
             snapshot[i] = new float[]{b.x(), b.y(), b.w(), b.h(), b.pL(), b.pT(), b.pR(), b.pB(), b.bL(), b.bT(), b.bR(), b.bB()};
         }
 
-        List<TestItem> items = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 300, 300, java.util.Map.of(), new io.github.bulixengine.common.ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
+        List<TestItem> items = TestItems.of(io.github.bulixengine.common.view.FrameRender.document(doc, 300, 300, java.util.Map.of(), new io.github.bulixengine.common.view.ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
         assertTrue(items.stream().anyMatch(it -> "fs".equals(it.baseId())));
         assertTrue(items.stream().anyMatch(it -> "sp".equals(it.baseId()) && it.id().contains("_bgl")));
 

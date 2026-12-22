@@ -2,8 +2,8 @@ package io.github.bulixengine.desktop;
 
 import io.github.bulixengine.platform.media.AudioOutput;
 import io.github.bulixengine.platform.media.VideoDecoder;
-import io.github.bulixengine.common.TestItem;
-import io.github.bulixengine.common.VideoDecoderBridge;
+import io.github.bulixengine.common.view.TestItem;
+import io.github.bulixengine.common.host.VideoDecoderBridge;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.media.MediaPlayback;
 import io.github.bulixengine.core.media.os.MediaSamples;

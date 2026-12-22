@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.paint.scene;
 
-import static io.github.bulixengine.common.TestBoxes.find;
+import static io.github.bulixengine.common.view.TestBoxes.find;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -9,8 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.view.TestBoxes;
 import io.github.bulixengine.core.css.ClipPath;
 import io.github.bulixengine.core.css.FilterList;
 import io.github.bulixengine.core.css.ImageLayers;

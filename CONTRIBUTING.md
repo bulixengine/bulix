@@ -133,7 +133,7 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 ```
 core/     →  api/dom・api/event（純 Java の DOM / イベントのインターフェース）だけ
 api/      →  Minecraft のみ（api/dom・api/event は Minecraft にも依存しない）
-common/   →  core/, api/
+common/   →  core/, api/（中は document ← view ← input ← host の一方向。型の循環も 0）
 client/, server/  →  core/, api/, common/, network/
 network/  →  core/, api/（ペイロードの登録で server のハンドラを参照する）
 ```

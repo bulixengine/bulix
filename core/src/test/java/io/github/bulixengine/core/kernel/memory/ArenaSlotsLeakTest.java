@@ -1,15 +1,15 @@
 package io.github.bulixengine.core.kernel.memory;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FrameRender;
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.view.FrameRender;
+import io.github.bulixengine.common.view.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.core.dom.InteractionState;
-import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +26,7 @@ class ArenaSlotsLeakTest {
     private static WeakReference<InteractionState> restyleWithThrowawayState(Document doc,
                                                                             TestBoxes.Box root) {
         InteractionState state = new InteractionState();
-        FrameRender.document(doc, 800, 600, Map.of(), new io.github.bulixengine.common.ScrollState(),
+        FrameRender.document(doc, 800, 600, Map.of(), new io.github.bulixengine.common.view.ScrollState(),
                 io.github.bulixengine.core.text.model.FontResolver.FALLBACK, state).scene();
         return new WeakReference<>(state);
     }

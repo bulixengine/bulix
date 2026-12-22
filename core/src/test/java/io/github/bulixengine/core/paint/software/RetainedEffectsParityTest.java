@@ -2,7 +2,7 @@ package io.github.bulixengine.core.paint.software;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.paint.gpu.WorkLayerExtentCheck;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;

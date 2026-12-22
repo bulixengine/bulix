@@ -8,8 +8,8 @@ import io.github.bulixengine.ui.VNode;
 import io.github.bulixengine.ui.WritableSignal;
 import io.github.bulixengine.ui.css.Color;
 import io.github.bulixengine.ui.css.Length;
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.StandaloneViewer;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneViewer;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;

@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.paint.scene;
 
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.host.TestItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.common.EngineView;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.ElementType;
 import java.util.List;
 import java.util.Set;

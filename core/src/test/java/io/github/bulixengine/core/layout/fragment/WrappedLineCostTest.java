@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.layout.fragment;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.text.model.FontFace;
 import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.core.text.model.FontStyle;

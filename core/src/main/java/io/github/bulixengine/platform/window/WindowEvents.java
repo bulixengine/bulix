@@ -25,7 +25,7 @@ public interface WindowEvents {
     /** ホイール（上・左へ回すと正。1 ノッチが 1）。 */
     default void wheel(double dx, double dy, int mods) {}
 
-    /** キーの押下（押しっぱなしの繰り返しを含む）と解放。{@code key} は {@link io.github.bulixengine.common.Keys} の値。 */
+    /** キーの押下（押しっぱなしの繰り返しを含む）と解放。{@code key} は {@link io.github.bulixengine.common.input.Keys} の値。 */
     default void key(int key, int mods, boolean down) {}
 
     /** 文字（Unicode のコードポイント。制御文字は送らない）。 */

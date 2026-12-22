@@ -7,8 +7,8 @@ import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Window;
 import io.github.bulixengine.web.Node;
 import io.github.bulixengine.bench.BenchScenario.Input;
-import io.github.bulixengine.common.LogicLoop;
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.view.LogicLoop;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.text.model.FontResolver;
 
 /**

@@ -1,16 +1,16 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FrameRender;
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.view.FrameRender;
+import io.github.bulixengine.common.host.TestItems;
+import io.github.bulixengine.common.view.TestBoxes;
 
-import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.ScrollState;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -133,11 +133,11 @@ public class StyleAnimatorTest {
      * 箱の木から読むので、1 回だけのフレームを作り直す形では測れない）。項目は親相対のまま比べる（{@link #staticFrame} と同じ形）。
      */
     private static final class Live {
-        final io.github.bulixengine.common.StandaloneHost view;
+        final io.github.bulixengine.common.host.StandaloneHost view;
         final InteractionState state;
 
         Live(String html, long now) {
-            view = new io.github.bulixengine.common.StandaloneHost("", W, H, FontResolver.FALLBACK);
+            view = new io.github.bulixengine.common.host.StandaloneHost("", W, H, FontResolver.FALLBACK);
             state = view.ui().interactionState();
             state.setAnimationTime(now); // @keyframes は文書を入れた時刻から始まる: 入れる前に時計を合わせる
             view.load(html);
@@ -171,7 +171,7 @@ public class StyleAnimatorTest {
         ((HtmlDocument) doc.root).setInteractionState(state);
         ScrollState scroll = new ScrollState();
         TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, W, H, Map.of(), scroll, FontResolver.FALLBACK, state).scene());
-        return project(TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, W, H, java.util.Map.of(), scroll, FontResolver.FALLBACK, state)));
+        return project(TestItems.of(io.github.bulixengine.common.view.FrameRender.document(doc, W, H, java.util.Map.of(), scroll, FontResolver.FALLBACK, state)));
     }
 
     @Test

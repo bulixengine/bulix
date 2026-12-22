@@ -4,7 +4,7 @@ import io.github.bulixengine.core.css.ColorParser;
 import io.github.bulixengine.core.dom.BindingHooks;
 import io.github.bulixengine.core.dom.Bindings;
 import io.github.bulixengine.core.paint.ItemFonts;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
 import io.github.bulixengine.core.raster.ColorSyntax;

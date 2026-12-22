@@ -2,8 +2,8 @@ package io.github.bulixengine.demo.window;
 
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.WindowControls;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.host.WindowControls;
 import io.github.bulixengine.platform.window.WindowState;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.demo.DemoLaunch;

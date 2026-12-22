@@ -5,7 +5,7 @@ import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.SoftwareRendering;
+import io.github.bulixengine.common.view.SoftwareRendering;
 import io.github.bulixengine.core.raster.Pixmap;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;

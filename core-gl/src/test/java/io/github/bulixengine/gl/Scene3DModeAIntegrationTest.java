@@ -3,7 +3,7 @@ import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.common.EngineSurface;
+import io.github.bulixengine.common.host.EngineSurface;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshHandle;

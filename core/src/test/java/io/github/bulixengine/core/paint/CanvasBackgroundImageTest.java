@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -67,7 +67,7 @@ class CanvasBackgroundImageTest {
         StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             view.frame(1000, cpu, true);
-            return io.github.bulixengine.common.TestItems.drawn(view.ui().commitFrame(null, null, 1000)).stream()
+            return io.github.bulixengine.common.host.TestItems.drawn(view.ui().commitFrame(null, null, 1000)).stream()
                     .filter(i -> i.id().contains("_bgl")).count();
         } finally {
             view.close();

@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.SheetLoader;
-import io.github.bulixengine.common.FrameRender;
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.document.SheetLoader;
+import io.github.bulixengine.common.view.FrameRender;
+import io.github.bulixengine.common.view.TestBoxes;
 
 import io.github.bulixengine.core.css.model.CssKeywords;
 import io.github.bulixengine.core.css.model.*;
@@ -12,7 +12,7 @@ import io.github.bulixengine.core.css.StyleSheet.CascadeOrigin;
 import io.github.bulixengine.core.css.StyleSheet.StyleRule;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.parser.HtmlParser;
-import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.core.paint.*;
 import io.github.bulixengine.core.text.*;
 import io.github.bulixengine.core.text.model.*;

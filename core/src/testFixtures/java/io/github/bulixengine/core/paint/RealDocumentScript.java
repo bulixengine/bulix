@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.InvalidationLevel;
+import io.github.bulixengine.common.view.InvalidationLevel;
 import io.github.bulixengine.core.TestDocuments;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.common.EngineView;
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.TestBoxes;
-import io.github.bulixengine.common.TestItem;
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.view.TestBoxes;
+import io.github.bulixengine.common.view.TestItem;
+import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlText;
 import io.github.bulixengine.core.dom.parser.MarkdownParser;
@@ -111,7 +111,7 @@ public final class RealDocumentScript {
             }
 
             // 幅の変更（ホストの経路。反映は実時間で間引かれるので、反映されるまで描いてから記録する）
-            io.github.bulixengine.common.ResizeSettle.freezeClock(v); // 止めた時計: 間引きは起きず、実時間を待たない（K0 ①）
+            io.github.bulixengine.common.host.ResizeSettle.freezeClock(v); // 止めた時計: 間引きは起きず、実時間を待たない（K0 ①）
             v.resize(700, H);
             // 反映は実時間で間引かれる（直前のレイアウトにかかった時間の 2 倍が過ぎるまで待つ）。毎フレーム再レイアウトを強制すると
             // 間引きが解けず、リサイズが一度も反映されない（full 側が 800 のままだった）ので、待つ間は強制しない。反映されるまで描き

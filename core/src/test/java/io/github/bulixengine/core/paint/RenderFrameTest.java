@@ -7,9 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.EngineView;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
@@ -66,7 +66,7 @@ class RenderFrameTest {
             RenderFrame f = frameOf(v.ui(), null, t += 16);
             assertNotNull(f.scene(), "ビューのフレームはシーンを持つ");
             PreparedFrame p = b.prepare(f);
-            List<TestItem> drawn = io.github.bulixengine.common.TestItems.drawn(f);
+            List<TestItem> drawn = io.github.bulixengine.common.host.TestItems.drawn(f);
             assertFalse(drawn.isEmpty(), "シーンから描く項目がある");
             assertFalse(p.needsRepaint(), "何も変わらなければ描き直しは要らない");
             assertNotNull(p.damage());

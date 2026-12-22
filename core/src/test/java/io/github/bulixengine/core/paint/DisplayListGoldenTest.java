@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.core.GoldenFiles;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.ScrollState;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.core.paint.*;
 import io.github.bulixengine.core.paint.model.*;
 import io.github.bulixengine.core.text.*;
@@ -119,7 +119,7 @@ public class DisplayListGoldenTest {
 
     public static String dumpDisplayList(String html, int viewportW, int viewportH) {
         Document doc = DocumentLoader.parseDocument(html, "", viewportW, viewportH);
-        List<TestItem> elements = io.github.bulixengine.common.TestItems.absolute(TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, viewportW, viewportH,
+        List<TestItem> elements = io.github.bulixengine.common.host.TestItems.absolute(TestItems.of(io.github.bulixengine.common.view.FrameRender.document(doc, viewportW, viewportH,
                 FontResolver.FALLBACK)));
 
         StringBuilder sb = new StringBuilder();

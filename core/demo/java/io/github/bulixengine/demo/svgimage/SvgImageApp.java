@@ -3,7 +3,7 @@ package io.github.bulixengine.demo.svgimage;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Node;
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.demo.DemoLaunch;
 import java.util.ArrayList;
 import java.util.List;

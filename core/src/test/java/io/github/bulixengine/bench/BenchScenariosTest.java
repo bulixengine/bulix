@@ -219,7 +219,7 @@ class BenchScenariosTest {
         List<String> bad = new ArrayList<>();
         for (BenchScenario s : BenchScenarios.all()) {
             if (!s.scrolls()) continue;
-            io.github.bulixengine.common.StandaloneHost h = new io.github.bulixengine.common.StandaloneHost(BenchScenarios.documentText(s),
+            io.github.bulixengine.common.host.StandaloneHost h = new io.github.bulixengine.common.host.StandaloneHost(BenchScenarios.documentText(s),
                     s.width(), s.height(), FontResolver.FALLBACK);
             try (SoftwareRenderBackend be = new SoftwareRenderBackend(s.width(), s.height())) {
                 h.frame(1000, be, true);

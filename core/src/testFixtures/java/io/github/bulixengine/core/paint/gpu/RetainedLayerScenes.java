@@ -80,8 +80,8 @@ public final class RetainedLayerScenes {
             + "<div id=m>" + ROWS + "</div><div id=g><div id=k>" + ROWS + "</div></div><div id=q>" + ROWS + "</div><div class=o></div>";
 
     /** {@link #ENTER_LEAVE} の手順（1 つが 1 フレーム）: 箱ごとに補間を始め、止まるまで描く（層が入って抜ける）を、行きと帰りで 6 回。 */
-    public static java.util.List<java.util.function.Consumer<io.github.bulixengine.common.StandaloneHost>> enterLeaveSteps() {
-        var steps = new java.util.ArrayList<java.util.function.Consumer<io.github.bulixengine.common.StandaloneHost>>();
+    public static java.util.List<java.util.function.Consumer<io.github.bulixengine.common.host.StandaloneHost>> enterLeaveSteps() {
+        var steps = new java.util.ArrayList<java.util.function.Consumer<io.github.bulixengine.common.host.StandaloneHost>>();
         for (String[] s : new String[][]{{"m", "go"}, {"k", "go"}, {"m", ""}, {"k", ""}, {"q", "go"}, {"q", ""}}) {
             steps.add(v -> v.root().getNodeById(s[0]).setAttribute("class", s[1]));
             for (int i = 0; i < (s[0].equals("q") ? 2 : 9); i++) steps.add(v -> { });

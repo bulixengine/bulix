@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.SoftwareRendering;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.host.TestItems;
+import io.github.bulixengine.common.view.SoftwareRendering;
+import io.github.bulixengine.common.view.TestItem;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -1,14 +1,14 @@
 package io.github.bulixengine.desktop.win32;
-import io.github.bulixengine.common.TestWindowRenderer;
+import io.github.bulixengine.common.host.TestWindowRenderer;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import io.github.bulixengine.core.TestDocuments;
 import io.github.bulixengine.platform.window.PresentTarget;
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.WindowApp;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.host.WindowApp;
 import io.github.bulixengine.platform.window.WindowEvents;
 import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.common.WindowedView;
+import io.github.bulixengine.common.host.WindowedView;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;

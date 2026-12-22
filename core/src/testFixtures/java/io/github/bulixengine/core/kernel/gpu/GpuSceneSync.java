@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.kernel.gpu;
 
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 
 import java.util.List;
 

@@ -149,6 +149,30 @@ class PackageCycleRatchetTest {
         assertEquals(List.of(), cycles(g), "common の型が互いを参照し合っている（狭い口か関数で切る）");
     }
 
+    /** {@code common} の下の層。並びは参照してよい向き（後ろのものは前のものだけを見る）。 */
+    static final List<String> COMMON_LAYERS = List.of("document", "view", "input", "host");
+
+    /** 文書の読み込み → ビュー → 入力 → ホストの順に、上の層だけが下の層を知る。{@code common} の直下には型を置かない。 */
+    @Test
+    void commonLayersLookOnlyDown() throws IOException {
+        List<String> bad = new ArrayList<>();
+        Set<String> seen = new TreeSet<>();
+        for (var e : commonTypes(ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/common")).entrySet()) {
+            int from = COMMON_LAYERS.indexOf(layer(e.getKey()));
+            if (from < 0) bad.add("層に属さない型: " + e.getKey());
+            seen.add(layer(e.getKey()));
+            for (String to : e.getValue()) if (COMMON_LAYERS.indexOf(layer(to)) > from) bad.add(e.getKey() + " → " + to);
+        }
+        assertEquals(new TreeSet<>(COMMON_LAYERS), seen);
+        assertEquals(List.of(), bad, "common の下の層が上の層を参照した");
+    }
+
+    /** {@code common/view/EngineView} の {@code view}。 */
+    private static String layer(String type) {
+        String[] parts = type.split("/");
+        return parts.length == 3 ? parts[1] : "";
+    }
+
     // ---- 検査器自身の検証 ----
 
     /** 上の番人は、欄の型だけの参照でも循環を見つける。 */

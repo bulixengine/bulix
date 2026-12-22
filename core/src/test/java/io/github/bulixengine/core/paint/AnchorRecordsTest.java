@@ -3,8 +3,8 @@ package io.github.bulixengine.core.paint;
 import io.github.bulixengine.core.paint.scene.OpItem;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.SoftwareRendering;
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.view.SoftwareRendering;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.model.PaintItem;
 import io.github.bulixengine.core.paint.scene.DrawOps;

@@ -1,0 +1,40 @@
+package io.github.bulixengine.common.host;
+
+/**
+ * 閉じる処理の失敗を集める（計画書 PUBLIC_API_DESIGN の M6f-7H-1）: 解放の各段（寿命の通知・追加の出力・描画器・画像と動画と音の出口・書体・
+ * 実行列・エンジンの一覧）を個別に試み、1 つが投げても後続を止めない。最初の失敗に後続の失敗を添えて、全て試した後に投げる。
+ * 1 回の終了の中だけで使う（スレッドの間で共有しない）。
+ */
+final class CloseFailures {
+    private Throwable first;
+
+    /** 失敗 {@code e} を足す（最初のものに後続を添える。同じ例外を 2 度は足さない）。 */
+    void add(Throwable e) {
+        if (first == null) first = e;
+        else if (first != e) first.addSuppressed(e);
+    }
+
+    /** {@code step} を試み、投げたら足す（後続の段は続ける）。 */
+    void attempt(Runnable step) {
+        try {
+            step.run();
+        } catch (RuntimeException | Error e) {
+            add(e);
+        }
+    }
+
+    /** 集めた失敗があれば投げる（検査例外は {@link IllegalStateException} で包む）。 */
+    void throwIfAny() {
+        Throwable e = first;
+        if (e == null) return;
+        if (e instanceof RuntimeException r) throw r;
+        if (e instanceof Error err) throw err;
+        throw new IllegalStateException(e);
+    }
+
+    /** 集めた失敗を {@code head} の後ろへ添えて投げる（終了が未完了のとき）。 */
+    void throwAfter(RuntimeException head) {
+        if (first != null && first != head) head.addSuppressed(first);
+        throw head;
+    }
+}

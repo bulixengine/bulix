@@ -14,7 +14,7 @@ import io.github.bulixengine.host.View;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.Keys;
+import io.github.bulixengine.common.input.Keys;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;

@@ -173,7 +173,7 @@ class BlurTest {
             for (String retain : new String[]{"", "will-change:transform;"}) {
                 String html = "<style>html,body{margin:0}html{background:#fff}</style><div style='" + retain
                         + "position:absolute;left:140px;top:4px;width:101px;height:67px;background:#000;filter:blur(" + sigma + "px)'></div>";
-                try (io.github.bulixengine.common.StandaloneHost view = new io.github.bulixengine.common.StandaloneHost(html, w, h,
+                try (io.github.bulixengine.common.host.StandaloneHost view = new io.github.bulixengine.common.host.StandaloneHost(html, w, h,
                         io.github.bulixengine.core.text.model.FontResolver.FALLBACK); SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f)) {
                     view.frame(1000, cpu, true);
                     int[] px = cpu.pixmap().pixels();

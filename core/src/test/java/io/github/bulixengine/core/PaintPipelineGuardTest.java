@@ -57,7 +57,7 @@ class PaintPipelineGuardTest {
         assertEquals(List.of(), bad, "描画の側が論理の側の可変の状態を読んだ（フレームの値の不変の写しだけを読む。計画書 §3.6 M4-5a）");
     }
 
-    private static final String HOST = "io/github/bulixengine/common/StandaloneHost", VIEW = "io/github/bulixengine/common/EngineView";
+    private static final String HOST = "io/github/bulixengine/common/host/StandaloneHost", VIEW = "io/github/bulixengine/common/view/EngineView";
 
     /**
      * 窓のホストの描画の側（{@code StandaloneHost} の {@code draw}・{@code drawFrame}・{@code stepMedia} と、そこから届くメソッド）は、論理の側が確定した
@@ -74,7 +74,7 @@ class PaintPipelineGuardTest {
         assertTrue(host.keySet().containsAll(entries), "描画の側の口が無い: " + entries);
         assertTrue(MethodRefs.reachable(host, HOST, entries).size() > entries.size(), "口から先をたどれていない");
         assertEquals(List.of(), drawSideViolations(host, HOST, entries, VIEW, Set.of("committedFrame", "noteDrawn", "profiler"),
-                        Set.of("io/github/bulixengine/common/InputRouter", "io/github/bulixengine/common/UiInput", "io/github/bulixengine/common/LogicLoop"),
+                        Set.of("io/github/bulixengine/common/input/InputRouter", "io/github/bulixengine/common/input/UiInput", "io/github/bulixengine/common/view/LogicLoop"),
                         // 画像と動画の取得元。窓が付け替え、描画の側は動画の音を進めるために読む（volatile）
                         Set.of("Lio/github/bulixengine/core/paint/resource/ImageProvider$Web;")),
                 "窓のホストの描画の側が論理の側を読んだ・呼んだ（確定したフレームだけを読む）");

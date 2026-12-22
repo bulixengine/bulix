@@ -1,20 +1,20 @@
 package io.github.bulixengine.core.dom;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FrameRender;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.view.FrameRender;
 import io.github.bulixengine.core.dom.node.NodeBuild;
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.view.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.core.css.model.ElementState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.parser.HtmlParser;
 import io.github.bulixengine.core.dom.node.NodeIds;
-import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.lang.reflect.Field;
 import java.util.ArrayList;

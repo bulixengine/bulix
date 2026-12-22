@@ -1,19 +1,19 @@
 package io.github.bulixengine.core.paint.scene;
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FrameRender;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.view.FrameRender;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.ElementInspector;
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.UiFocus;
-import io.github.bulixengine.common.Keys;
+import io.github.bulixengine.common.document.Document;
+import io.github.bulixengine.common.input.ElementInspector;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.input.UiFocus;
+import io.github.bulixengine.common.input.Keys;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -24,7 +24,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * {@link SceneQuery}・{@link io.github.bulixengine.common.BoxLayoutQuery}・{@link UiFocus}・{@link ElementInspector} の単体テスト（M3b-3）。
+ * {@link SceneQuery}・{@link io.github.bulixengine.common.view.BoxLayoutQuery}・{@link UiFocus}・{@link ElementInspector} の単体テスト（M3b-3）。
  */
 class SceneQueryTest {
     private static final int W = 400, H = 300;
@@ -53,7 +53,7 @@ class SceneQueryTest {
         PropertyTrees dyn = PropertyTrees.of(null, W, H);
         HtmlElement inner = c.el("inner");
 
-        SceneLocation byNode = io.github.bulixengine.common.BoxLayoutQuery.locate(c.scene, dyn, inner);
+        SceneLocation byNode = io.github.bulixengine.common.view.BoxLayoutQuery.locate(c.scene, dyn, inner);
         SceneLocation byId = SceneQuery.locateById(c.scene, dyn, "inner");
         SceneLocation byNodeId = SceneQuery.locateByNodeId(c.scene, dyn, inner.nodeId());
         Map<HtmlNode, SceneLocation> indexed = SceneQuery.indexAllElements(c.scene, dyn);

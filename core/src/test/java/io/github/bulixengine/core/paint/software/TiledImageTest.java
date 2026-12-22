@@ -4,7 +4,7 @@ import io.github.bulixengine.core.paint.gpu.GpuBackends;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.common.SoftwareRendering;
+import io.github.bulixengine.common.view.SoftwareRendering;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.model.Tiling;
 import io.github.bulixengine.core.raster.Pixmap;

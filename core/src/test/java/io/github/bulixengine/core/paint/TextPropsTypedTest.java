@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.TestItem;
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.view.TestItem;
+import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.model.TextProps;
 import io.github.bulixengine.core.text.model.FontStyle;

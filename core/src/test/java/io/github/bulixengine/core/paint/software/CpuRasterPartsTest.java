@@ -81,7 +81,7 @@ class CpuRasterPartsTest {
         String html = "<html><head><style>body{margin:0;background:#fff}</style></head><body>"
                 + "<div style=\"" + box + "top:8.5px;border-radius:3px 0 3px 0 / 1px 0 1px 0\"></div>"
                 + "<div style=\"" + box + "top:28.5px;border-radius:3px 0 3px 0 / 7px 0 7px 0\"></div></body></html>";
-        Pixmap p = io.github.bulixengine.common.SoftwareRendering.renderHtml(html, 120, 40, 1f, 10_000L).pixmap();
+        Pixmap p = io.github.bulixengine.common.view.SoftwareRendering.renderHtml(html, 120, 40, 1f, 10_000L).pixmap();
         for (int x = 30; x < 90; x++)
             for (int y = 6; y < 14; y++) assertEquals(Integer.toHexString(p.get(x, y)), Integer.toHexString(p.get(x, y + 20)), "(" + x + "," + y + ")");
         assertNotEquals(0xff000000, p.get(60, 30), "下の縁の行（中心が縁の上）は半分");

@@ -4,7 +4,7 @@ import io.github.bulixengine.bench.BenchScenario.Input;
 import io.github.bulixengine.bench.TrialRecord.Kinds;
 import io.github.bulixengine.bench.TrialRecord.Names;
 import io.github.bulixengine.bench.TrialRecord.Segment;
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.diag.PipelineStage;
 import io.github.bulixengine.core.diag.StageProfiler;
 import io.github.bulixengine.core.kernel.Clock;

@@ -2,7 +2,7 @@ package io.github.bulixengine.gl;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.lang.management.ManagementFactory;
 import org.junit.jupiter.api.Test;

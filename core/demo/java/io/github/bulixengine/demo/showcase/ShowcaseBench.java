@@ -1,7 +1,7 @@
 package io.github.bulixengine.demo.showcase;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 

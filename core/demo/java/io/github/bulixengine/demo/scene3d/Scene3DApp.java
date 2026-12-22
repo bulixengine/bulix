@@ -2,7 +2,7 @@ package io.github.bulixengine.demo.scene3d;
 
 
 import io.github.bulixengine.web.Document;
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.demo.DemoLaunch;
 import io.github.bulixengine.demo.scene3d.three.Geometry;
 import io.github.bulixengine.demo.scene3d.three.Material;

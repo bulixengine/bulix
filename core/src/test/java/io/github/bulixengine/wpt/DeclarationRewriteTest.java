@@ -1,6 +1,6 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.document.DocumentLoader;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.core.raster.Pixmap;
@@ -222,13 +222,13 @@ class DeclarationRewriteTest {
         int y = Integer.parseInt(m.group(1));
         int w = WptReftestRatchetTest.W, h = WptReftestRatchetTest.H;
         io.github.bulixengine.core.EngineContext.current().updateHost(x -> x.withPixelSizeFallback(io.github.bulixengine.core.paint.software.ImageSizes.STANDARD));
-        io.github.bulixengine.common.Document doc = DocumentLoader.parseDocument(html, "", w, h);
+        io.github.bulixengine.common.document.Document doc = DocumentLoader.parseDocument(html, "", w, h);
         io.github.bulixengine.core.dom.InteractionState state = new io.github.bulixengine.core.dom.InteractionState();
         if (doc.root instanceof io.github.bulixengine.core.dom.node.HtmlDocument hd) hd.setInteractionState(state);
-        io.github.bulixengine.common.ScrollState scroll = new io.github.bulixengine.common.ScrollState();
+        io.github.bulixengine.common.view.ScrollState scroll = new io.github.bulixengine.common.view.ScrollState();
         scroll.setScroll(doc.root.getElementById("s"), 0, y);
         io.github.bulixengine.core.paint.software.SoftwareRenderBackend b = new io.github.bulixengine.core.paint.software.SoftwareRenderBackend(w, h, 1f).clearColor(0xFFFFFFFF); // render と同じ白い地
-        b.render(io.github.bulixengine.common.FrameRender.document(doc, w, h, Map.of(), scroll, WptReftestRatchetTest.FONTS, state)
+        b.render(io.github.bulixengine.common.view.FrameRender.document(doc, w, h, Map.of(), scroll, WptReftestRatchetTest.FONTS, state)
                 .renderFrameAt(WptReftestRatchetTest.T0));
         return b.pixmap();
     }

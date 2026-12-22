@@ -4,7 +4,7 @@ import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -74,8 +74,8 @@ class MaskCompositeTest {
         }
         try {
             String html = "<html><body style='margin:0;background:#fff'>" + body + "</body></html>";
-            io.github.bulixengine.common.SoftwareRendering.renderHtml(html, W, H, 10_000L, gl);
-            SoftwareRenderBackend ref = io.github.bulixengine.common.SoftwareRendering.renderHtml(html, W, H, 1f, 10_000L);
+            io.github.bulixengine.common.view.SoftwareRendering.renderHtml(html, W, H, 10_000L, gl);
+            SoftwareRenderBackend ref = io.github.bulixengine.common.view.SoftwareRendering.renderHtml(html, W, H, 1f, 10_000L);
             for (int[] at : new int[][]{{25, 25}, {75, 25}, {25, 75}, {75, 75}}) {
                 assertEquals(ref.pixmap().get(at[0], at[1]), gl.pixmap().get(at[0], at[1]), "(" + at[0] + ", " + at[1] + ")");
             }

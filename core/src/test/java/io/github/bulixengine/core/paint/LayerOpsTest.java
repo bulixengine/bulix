@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.core.box.StyleSource;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.layout.fragment.FragmentPipeline;
 import io.github.bulixengine.core.layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.layout.fragment.LayoutSession;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.ScrollState;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.scene.PropertyTrees;
@@ -50,7 +50,7 @@ class LayerOpsTest {
     }
 
     private static List<TestItem> items(Built b) {
-        return io.github.bulixengine.common.TestItems.of(b.scene, PropertyTrees.of(new ScrollState().offsets(), W, H), b.doc.sheet.keyframes);
+        return io.github.bulixengine.common.host.TestItems.of(b.scene, PropertyTrees.of(new ScrollState().offsets(), W, H), b.doc.sheet.keyframes);
     }
 
     private static SceneLayer layer(Built b, String id) {

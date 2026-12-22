@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.resource;
 
 import io.github.bulixengine.core.paint.model.VideoContent;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.media.VideoFeed;
 import io.github.bulixengine.core.media.VideoSource;
 import io.github.bulixengine.core.paint.model.ElementType;

@@ -5,8 +5,8 @@ import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.ResourceBudget;
 import io.github.bulixengine.host.ResourceUsage;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.common.EngineSurface;
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.EngineSurface;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -156,7 +156,7 @@ public final class ResourceSoak {
 
     private Report go(int minutes, int framesPerEvent) {
         List<Minute> out = new ArrayList<>();
-        ResourcePool pool = ((io.github.bulixengine.common.EngineBudget) budget).pool();
+        ResourcePool pool = ((io.github.bulixengine.common.host.EngineBudget) budget).pool();
         try {
             cpu.add(newSurface());
             cpu.add(newSurface());

@@ -1,13 +1,13 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.FrameRender;
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.host.TestItems;
+import io.github.bulixengine.common.document.Document;
+import io.github.bulixengine.common.view.FrameRender;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.openjdk.jmh.annotations.*;
 

@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.host.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.css.ValueComputer.CssWideKeyword;
@@ -67,7 +67,7 @@ class CompiledDeclarationsTest {
         // 後の宣言が前のロングハンドを消す・無効な宣言は先行値を残す・全域キーワードは算出で解ける
         String css = "div { margin-top: 5px; margin: 1px 2px } div { background-color: red } div { background-color: nope }"
                 + " div { padding: 1 2 3 4 5 6 } p { width: inherit }";
-        io.github.bulixengine.common.StandaloneHost v = new io.github.bulixengine.common.StandaloneHost(
+        io.github.bulixengine.common.host.StandaloneHost v = new io.github.bulixengine.common.host.StandaloneHost(
                 "<style>" + css + "</style><div id=a><p id=b>x</p></div>", 300, 200,
                 io.github.bulixengine.core.text.model.FontResolver.FALLBACK);
         v.ui().flushInvalidation();

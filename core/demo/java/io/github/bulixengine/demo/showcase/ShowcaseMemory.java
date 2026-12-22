@@ -2,7 +2,7 @@ package io.github.bulixengine.demo.showcase;
 
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.common.UiTimers;
+import io.github.bulixengine.common.view.UiTimers;
 
 import java.util.ArrayList;
 import java.util.Collections;

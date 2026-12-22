@@ -3,7 +3,7 @@ import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 
-import io.github.bulixengine.common.SoftwareRendering;
+import io.github.bulixengine.common.view.SoftwareRendering;
 import io.github.bulixengine.core.raster.Pixmap;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;

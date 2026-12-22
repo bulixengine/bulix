@@ -1,15 +1,15 @@
 package io.github.bulixengine.core;
-import io.github.bulixengine.common.InvalidationLevel;
+import io.github.bulixengine.common.view.InvalidationLevel;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.EngineView;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlText;
 import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.io.BufferedReader;
@@ -750,7 +750,7 @@ public final class MemoryAndLatencyGate {
             else if (args[1].equals("heappixels")) runChildHeapPixels(args[2]);
             else if (args[1].equals("heapstages")) {
                 holdClasspathJars();
-                double mb = io.github.bulixengine.common.V3HeapBreakdownMain.engineStagesMb(args[2], args[3]);
+                double mb = io.github.bulixengine.common.view.V3HeapBreakdownMain.engineStagesMb(args[2], args[3]);
                 System.out.printf(Locale.ROOT, "HEAPSTAGES scenario=%s:%s mb=%.3f%n", args[2], args[3], mb);
             }
             else if (args[1].equals("latency")) runChildLatency(args[2], args[3], args[4],

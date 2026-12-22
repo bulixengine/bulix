@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.layout.fragment;
 
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.document.Document;
+import io.github.bulixengine.common.document.DocumentLoader;
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.box.BoxTreeCompiler;
 import io.github.bulixengine.core.box.StyleSource;

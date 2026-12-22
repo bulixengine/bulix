@@ -16,7 +16,7 @@ import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuRecordStore;
 import io.github.bulixengine.core.paint.gpu.RectRenderer;
 import io.github.bulixengine.core.paint.gpu.Scene3DRenderer;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshHandle;

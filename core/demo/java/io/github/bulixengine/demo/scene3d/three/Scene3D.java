@@ -1,9 +1,9 @@
 package io.github.bulixengine.demo.scene3d.three;
 
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.EngineView;
-import io.github.bulixengine.common.Scene3DWorlds;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.common.view.Scene3DWorlds;
 import io.github.bulixengine.core.scene3d.CameraSpec;
 import io.github.bulixengine.core.scene3d.GltfBinaryLoader;
 import io.github.bulixengine.core.scene3d.Scene3DArena;

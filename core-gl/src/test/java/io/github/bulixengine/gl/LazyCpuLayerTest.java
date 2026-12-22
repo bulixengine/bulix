@@ -2,10 +2,10 @@ package io.github.bulixengine.gl;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.core.paint.resource.PaintResources;
 
-import io.github.bulixengine.common.SoftwareRendering;
+import io.github.bulixengine.common.view.SoftwareRendering;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.desktop.win32;
 import io.github.bulixengine.platform.window.KeyCodes;
 
-import io.github.bulixengine.common.Keys;
+import io.github.bulixengine.common.input.Keys;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

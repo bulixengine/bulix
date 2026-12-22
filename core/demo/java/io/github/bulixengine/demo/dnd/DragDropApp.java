@@ -1,6 +1,6 @@
 package io.github.bulixengine.demo.dnd;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.demo.DemoLaunch;
 import io.github.bulixengine.web.DataTransfer;
 import io.github.bulixengine.web.Document;

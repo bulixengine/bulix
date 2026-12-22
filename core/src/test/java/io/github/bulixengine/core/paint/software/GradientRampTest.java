@@ -10,7 +10,7 @@ import io.github.bulixengine.core.paint.model.Tiling;
 import io.github.bulixengine.core.paint.software.PaintTally.Unit;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import org.junit.jupiter.api.Test;
 
 import java.lang.management.ManagementFactory;

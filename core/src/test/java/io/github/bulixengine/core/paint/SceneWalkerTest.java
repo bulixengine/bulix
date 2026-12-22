@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.SceneWalkAccess;
-import io.github.bulixengine.common.SoftwareRendering;
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.host.TestItems;
+import io.github.bulixengine.common.host.SceneWalkAccess;
+import io.github.bulixengine.common.view.SoftwareRendering;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.PaintKeys;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.model.PaintOffsets;
@@ -222,7 +222,7 @@ public class SceneWalkerTest {
                 + "width:40px;height:40px;background:#f00'></div></body></html>", 200, 100, FontResolver.FALLBACK)) {
             v.frame(1000L, new SoftwareRenderBackend(200, 100, 1f), true);
             RenderFrame f = v.ui().renderFrame(null, null, 1000L);
-            TestItem bg = io.github.bulixengine.common.TestItems.of(v.ui()).stream().filter(i -> "a_bg".equals(i.id())).findFirst().orElseThrow();
+            TestItem bg = io.github.bulixengine.common.host.TestItems.of(v.ui()).stream().filter(i -> "a_bg".equals(i.id())).findFirst().orElseThrow();
             assertTrue(bg.parentKey() != 0L || bg.parentId() != null, "前提: 背景は親の鍵を持つ");
             Recorder rec = walk(PreparedFrame.full(f.withOverlays(new io.github.bulixengine.core.paint.OverlayOps()
                     .rect("a_bg", bg.x(), bg.y(), bg.width(), bg.height(), bg.bgColor()).build())));
