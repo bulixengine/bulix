@@ -4,6 +4,7 @@ name: mutation-fuzz
 # ずれた種は注釈（::error）と成果物 mutation-fuzz の new-seeds.txt に出る → core/src/test/resources/mutation-seeds.txt へ足して直す
 # （以後は MutationSeedRegressionTest が毎回の CI で固定の種として回す）。
 # 見つける役なので赤になりうる。full-tests（A1 の「7 日連続の緑」の対象）とは別のワークフローにしてある。
+# 走らせてよいリポジトリと実行者の条件は build.yml の説明と CiWorkflowGuardTest を見る
 permissions:
   contents: read
 
