@@ -2,6 +2,7 @@ package io.github.bulixengine.common;
 
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.PointerSample;
 
 /**
  * ポインタの下の要素が替わったときの境界の事象（UI Events §4.3.4: out → leave → over → enter）と、同じ要素の上の移動の事象。
@@ -13,42 +14,42 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 final class HoverTransition {
     private HoverTransition() {}
 
-    static void dispatch(HtmlNode previous, HtmlNode next, double x, double y) {
+    static void dispatch(HtmlNode previous, HtmlNode next, double x, double y, PointerSample p) {
         if (previous != null) {
-            pointer(previous, "pointerout", x, y, next);
-            mouse(previous, "mouseout", x, y, next);
+            pointer(previous, "pointerout", x, y, p, next);
+            mouse(previous, "mouseout", x, y, p, next);
             for (HtmlNode left = previous; left != null && !isInclusiveAncestor(left, next); left = left.parent()) {
-                pointer(left, "pointerleave", x, y, next);
-                mouse(left, "mouseleave", x, y, next);
+                pointer(left, "pointerleave", x, y, p, next);
+                mouse(left, "mouseleave", x, y, p, next);
             }
         }
         if (next != null) {
-            pointer(next, "pointerover", x, y, previous);
-            mouse(next, "mouseover", x, y, previous);
-            enter(next, previous, x, y);
+            pointer(next, "pointerover", x, y, p, previous);
+            mouse(next, "mouseover", x, y, p, previous);
+            enter(next, previous, x, y, p);
         }
     }
 
     /** 同じ要素の上でポインタが動いた（または間隔をおいて動き続けている）ことを知らせる。 */
-    static void move(HtmlNode target, double x, double y) {
-        pointer(target, "pointermove", x, y, null);
-        mouse(target, "mousemove", x, y, null);
+    static void move(HtmlNode target, double x, double y, PointerSample p) {
+        pointer(target, "pointermove", x, y, p, null);
+        mouse(target, "mousemove", x, y, p, null);
     }
 
     /** {@code node} から {@code previous} との共通の祖先の手前までに、外側から順に enter を送る（並べるための表を作らない）。 */
-    private static void enter(HtmlNode node, HtmlNode previous, double x, double y) {
+    private static void enter(HtmlNode node, HtmlNode previous, double x, double y, PointerSample p) {
         if (node == null || isInclusiveAncestor(node, previous)) return;
-        enter(node.parent(), previous, x, y);
-        pointer(node, "pointerenter", x, y, previous);
-        mouse(node, "mouseenter", x, y, previous);
+        enter(node.parent(), previous, x, y, p);
+        pointer(node, "pointerenter", x, y, p, previous);
+        mouse(node, "mouseenter", x, y, p, previous);
     }
 
-    private static void pointer(HtmlNode target, String type, double x, double y, HtmlNode related) {
-        if (target.isListenedFor(type)) target.dispatchEvent(CoreEvent.pointer(type, x, y, 0, 0, false, false, false, false, related));
+    private static void pointer(HtmlNode target, String type, double x, double y, PointerSample p, HtmlNode related) {
+        if (target.isListenedFor(type)) target.dispatchEvent(CoreEvent.pointer(type, x, y, 0, p, related));
     }
 
-    private static void mouse(HtmlNode target, String type, double x, double y, HtmlNode related) {
-        if (target.isListenedFor(type)) target.dispatchEvent(CoreEvent.mouse(type, x, y, 0, 0, false, false, false, false, related));
+    private static void mouse(HtmlNode target, String type, double x, double y, PointerSample p, HtmlNode related) {
+        if (target.isListenedFor(type)) target.dispatchEvent(CoreEvent.mouse(type, x, y, 0, p, related));
     }
 
     static boolean isInclusiveAncestor(HtmlNode ancestor, HtmlNode node) {

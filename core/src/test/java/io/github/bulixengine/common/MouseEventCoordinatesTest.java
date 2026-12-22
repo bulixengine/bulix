@@ -48,11 +48,11 @@ class MouseEventCoordinatesTest {
 
             view.mouseMove(135, 75); // #inner の中（要素の中では 15, 15）
             frame(view, clock, cpu);
-            view.mouseButton(true);
-            view.mouseButton(false);
+            view.mouseButton(true, 0);
+            view.mouseButton(false, 0);
             frame(view, clock, cpu);
-            view.mouseButton(true);
-            view.mouseButton(false);
+            view.mouseButton(true, 0);
+            view.mouseButton(false, 0);
             frame(view, clock, cpu);
             view.scroll(0, -1);
             frame(view, clock, cpu);
@@ -72,8 +72,8 @@ class MouseEventCoordinatesTest {
             seen.clear();
             view.mouseMove(450, 250);
             frame(view, clock, cpu);
-            view.mouseButton(true);
-            view.mouseButton(false);
+            view.mouseButton(true, 0);
+            view.mouseButton(false, 0);
             frame(view, clock, cpu);
             assertEquals(450, seen.get("click")[0], 0.01);
             assertEquals(250, seen.get("click")[1], 0.01);

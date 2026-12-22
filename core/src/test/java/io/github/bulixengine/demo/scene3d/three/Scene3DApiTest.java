@@ -36,8 +36,8 @@ class Scene3DApiTest {
 
     private void click(double x, double y) {
         view.mouseMove(x, y);
-        view.mouseButton(true);
-        view.mouseButton(false);
+        view.mouseButton(true, 0);
+        view.mouseButton(false, 0);
     }
 
     @Test
@@ -96,9 +96,9 @@ class Scene3DApiTest {
         box.onClick(h -> clicks[0]++);
         double x0 = scene.camera().position()[0];
         view.mouseMove(200, 100);
-        view.mouseButton(true);
+        view.mouseButton(true, 0);
         view.mouseMove(240, 100);
-        view.mouseButton(false);
+        view.mouseButton(false, 0);
         assertNotEquals(x0, scene.camera().position()[0], "ドラッグでカメラが回る");
         assertEquals(0, clicks[0]);
     }

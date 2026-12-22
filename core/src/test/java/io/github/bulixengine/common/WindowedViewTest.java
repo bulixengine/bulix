@@ -63,6 +63,31 @@ class WindowedViewTest {
         }
     }
 
+    /** 窓の系が渡した修飾キーが、移動・押下・クリック・ホイールのイベントまで届く（M6f-9）。 */
+    @Test
+    void theModifiersOfTheWindowReachTheMouseEvents() {
+        try (WindowApp app = app()) {
+            WindowedView win = app.open(spec(160, 100), new StandaloneHost(PAGE, 160, 100), null);
+            FakeWindowSystem.FakeWindow w = system.opened.get(0);
+            app.step();
+            List<String> log = new ArrayList<>();
+            for (String type : List.of("mousemove", "mousedown", "click", "wheel")) {
+                win.view().document().addEventListener(type, e -> {
+                    var m = (io.github.bulixengine.web.MouseEvent) e;
+                    log.add(type + (m.isCtrlKey() ? " ctrl" : "") + (m.isAltKey() ? " alt" : ""));
+                });
+            }
+            w.mods = KeyCodes.MOD_CONTROL | KeyCodes.MOD_ALT;
+            w.click(10, 10);
+            w.mods = KeyCodes.MOD_CONTROL;
+            w.wheel(0, 1);
+            w.mods = 0;
+            w.wheel(0, 1);
+            app.step();
+            assertEquals(List.of("mousemove ctrl alt", "mousedown ctrl alt", "click ctrl alt", "wheel ctrl", "wheel"), log);
+        }
+    }
+
     @Test
     void resizingTheWindowResizesTheTargetAndTheViewAndDrawsAtOnce() {
         try (WindowApp app = app()) {

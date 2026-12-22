@@ -351,6 +351,7 @@ try (var engine = BulixEngine.builder().build();
 **進み具合**（2026-12-22）
 
 - **時刻**: 済み。公開の時刻は全て単調な時計の `double` のミリ秒で、`View#now()` がビューの時計を答える（起点は決めない。負にもなるので、「まだ無い」の印に 0 や負を使わない）。`Event#getTimeStamp`・`requestAnimationFrame`・タイマーも同じ時計。有限でない時刻は断る。壁時計 `Clock#millis` は期限と日付だけが読む。`HighRefreshTimeTest`
+- **ポインタの入力**: 済み。`HostInput` の移動・ボタン・離脱・ホイールに `PointerState`（修飾キー・押しているボタン・種別・識別子・時刻。`builder`）を添える。決めた値はその入力だけに効く。決めない修飾キーとボタンは、ビューが押下を受けてまだ離されていないもの（`Ctrl+A` だけを渡したホストの次のクリックは Ctrl＋クリックにならない）。`HostInput.Key` も項目を足せるよう record をやめた。窓の知らせ `WindowEvents` は修飾キーを渡す。`PointerStateInputTest`・`WindowedViewTest`・`Win32WindowedViewTest`・`WaylandWindowTest`
 
 **手順**　先に利用例（144 Hz の補間の歩み、Ctrl＋クリックと Ctrl＋ホイール、例外を投げるリスナー）を外部利用例として書き、今の形で書けないことを示してから署名を変える。MOD・`:core-desktop`・`:core-lwjgl` の呼び手を同じコミットで替え、古い形を残さない。
 

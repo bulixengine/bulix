@@ -10,17 +10,20 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
 public interface WindowEvents {
-    /** ポインタの移動（窓の中の画素。窓の外へ出たまま押している間は負や大きさを越える値もある）。 */
-    default void mouseMoved(double x, double y) {}
+    /**
+     * ポインタの移動（窓の中の画素。窓の外へ出たまま押している間は負や大きさを越える値もある）。{@code mods} はその時に押している修飾キー
+     * （{@link KeyCodes} のビット。ほかのポインタの出来事も同じ）。
+     */
+    default void mouseMoved(double x, double y, int mods) {}
 
     /** ポインタが窓の外へ出た。 */
     default void mouseLeft() {}
 
     /** ボタンの押下と解放（{@code button} は GLFW の番号: 0 左・1 右・2 中）。 */
-    default void mouseButton(int button, boolean down) {}
+    default void mouseButton(int button, boolean down, int mods) {}
 
     /** ホイール（上・左へ回すと正。1 ノッチが 1）。 */
-    default void wheel(double dx, double dy) {}
+    default void wheel(double dx, double dy, int mods) {}
 
     /** キーの押下（押しっぱなしの繰り返しを含む）と解放。{@code key} は {@link io.github.bulixengine.common.Keys} の値。 */
     default void key(int key, int mods, boolean down) {}

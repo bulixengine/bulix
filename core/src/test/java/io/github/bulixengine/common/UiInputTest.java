@@ -82,7 +82,7 @@ class UiInputTest {
         try (EngineView v = view()) {
             UiInput in = new UiInput(v);
             HtmlNode box = v.findNode("box");
-            in.scroll(10, 110, 0, -1, false, false, false, UiInput.Host.NONE);
+            in.scrolling().wheel(10, 110, 0, -1);
             assertTrue(v.scrollState().getScrollY(box) > 0f);
         }
     }

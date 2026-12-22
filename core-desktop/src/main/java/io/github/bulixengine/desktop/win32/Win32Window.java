@@ -315,7 +315,7 @@ public final class Win32Window implements PlatformWindow {
                     boolean down = message != Win32.WM_NCLBUTTONUP;
                     maxButtonPointer(hWnd, lParam);
                     capture(hWnd, down); // 捕まえている間の移動と離すのは窓の中の出来事で届く
-                    events.mouseButton(0, down);
+                    events.mouseButton(0, down, Win32Keys.mods());
                     return 0; // OS の既定のボタンの処理（自分で最大化する）に渡さない
                 }
                 case Win32.WM_SYSCOMMAND -> {
@@ -408,7 +408,7 @@ public final class Win32Window implements PlatformWindow {
                         track.set(JAVA_LONG, 8, hWnd);
                         tracking = (int) Win32.TrackMouseEvent.invokeExact(track.address()) != 0;
                     }
-                    events.mouseMoved((short) (lParam & 0xFFFF), (short) ((lParam >>> 16) & 0xFFFF));
+                    events.mouseMoved((short) (lParam & 0xFFFF), (short) ((lParam >>> 16) & 0xFFFF), Win32Keys.pointerMods(wParam));
                     return 0;
                 }
                 case Win32.WM_MOUSELEAVE -> {
@@ -421,15 +421,15 @@ public final class Win32Window implements PlatformWindow {
                     boolean down = message == Win32.WM_LBUTTONDOWN || message == Win32.WM_RBUTTONDOWN || message == Win32.WM_MBUTTONDOWN;
                     int button = message <= Win32.WM_LBUTTONUP ? 0 : message <= Win32.WM_RBUTTONUP ? 1 : 2;
                     capture(hWnd, down);
-                    events.mouseButton(button, down);
+                    events.mouseButton(button, down, Win32Keys.pointerMods(wParam));
                     return 0;
                 }
                 case Win32.WM_MOUSEWHEEL -> {
-                    events.wheel(0, (short) ((wParam >>> 16) & 0xFFFF) / 120.0);
+                    events.wheel(0, (short) ((wParam >>> 16) & 0xFFFF) / 120.0, Win32Keys.pointerMods(wParam));
                     return 0;
                 }
                 case Win32.WM_MOUSEHWHEEL -> {
-                    events.wheel(-(short) ((wParam >>> 16) & 0xFFFF) / 120.0, 0); // 横は右へ傾けると正で届く
+                    events.wheel(-(short) ((wParam >>> 16) & 0xFFFF) / 120.0, 0, Win32Keys.pointerMods(wParam)); // 横は右へ傾けると正で届く
                     return 0;
                 }
                 case Win32.WM_KEYDOWN, Win32.WM_SYSKEYDOWN, Win32.WM_KEYUP, Win32.WM_SYSKEYUP -> {
@@ -489,7 +489,7 @@ public final class Win32Window implements PlatformWindow {
         int ok = (int) Win32.TrackMouseEvent.invokeExact(track.address());
         overMaxButton = true;
         frame.screenToClient(hWnd, lParam, ncPoint);
-        events.mouseMoved(ncPoint[0], ncPoint[1]);
+        events.mouseMoved(ncPoint[0], ncPoint[1], Win32Keys.mods());
     }
 
     /** ポインタが最大化のボタンから外へ出た（窓の中へ戻ったなら、続く窓の中の移動で頁へ戻る）。 */

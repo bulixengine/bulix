@@ -9,6 +9,7 @@ import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.DragDataStore;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.PointerSample;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.platform.window.CursorShape;
@@ -69,9 +70,6 @@ final class DragController {
     private @Nullable DragVisual visual;
     private int dragTimerId;
 
-    // 修飾キー（effectAllowed と dropEffect の決定に使用）
-    private boolean ctrl, shift, alt, meta;
-
     DragController(EngineView view, UiInput input, TextEditController edit, InputFocus focus, Runnable redraw) {
         this.view = view;
         this.input = input;
@@ -109,7 +107,7 @@ final class DragController {
         return ext.onOver(x, y, mods, data);
     }
 
-    void onExternalLeave() { ext.onLeave(ctrl, shift, alt, meta); }
+    void onExternalLeave() { ext.onLeave(pointer().ctrl(), pointer().shift(), pointer().alt(), pointer().meta()); }
 
     DropEffect onExternalDrop(double x, double y, int mods, DragData data) {
         applyModifiers(mods);
@@ -197,17 +195,12 @@ final class DragController {
         return false;
     }
 
-    boolean onKeyDown(int key, int mods) {
-        setModifierKey(key, true);
+    boolean onKeyDown(int key) {
         if (active && key == KeyCodes.ESCAPE) {
             cancel();
             return true;
         }
         return false;
-    }
-
-    void onKeyUp(int key, int mods) {
-        setModifierKey(key, false);
     }
 
     void onMouseLeave() {
@@ -234,11 +227,13 @@ final class DragController {
         if (!ext.handoff(store)) osDragHandoff = false;
     }
 
+    /** 修飾キーを含むポインターの状態（effectAllowed と dropEffect の決定・ドラッグのイベントに使う。{@link InputRouter} が書く）。 */
+    private PointerSample pointer() {
+        return view.inputState().pointer.current();
+    }
+
     private void applyModifiers(int mods) {
-        ctrl = (mods & KeyCodes.MOD_CONTROL) != 0;
-        shift = (mods & KeyCodes.MOD_SHIFT) != 0;
-        alt = (mods & KeyCodes.MOD_ALT) != 0;
-        meta = (mods & KeyCodes.MOD_SUPER) != 0;
+        view.inputState().pointer.modifiers(mods);
     }
 
     void clear() {
@@ -253,7 +248,6 @@ final class DragController {
         currentDropEffect = "none";
         currentCursor = CursorShape.DEFAULT;
         visual = null;
-        ctrl = shift = alt = meta = false;
     }
 
     void overlay(OverlayOps out) {
@@ -280,7 +274,7 @@ final class DragController {
 
         CoreDataTransfer startDt = new CoreDataTransfer(newStore, docWindow(), "none");
         CoreDragEvent startEv = CoreDragEvent.trusted("dragstart", pressX, pressY, 0, 1,
-                ctrl, shift, alt, meta, null, startDt);
+                pointer().ctrl(), pointer().shift(), pointer().alt(), pointer().meta(), null, startDt);
         src.dispatchEvent(startEv);
         startDt.disassociate();
 
@@ -301,7 +295,7 @@ final class DragController {
         view.edits().press("");
         edit.release();
         if (pressed != null && pressed.isConnected()) {
-            pressed.dispatchEvent(CoreEvent.pointer("pointercancel", x, y, 0, 0, ctrl, shift, alt, meta, null));
+            pressed.dispatchEvent(CoreEvent.pointer("pointercancel", x, y, 0, pointer(), null));
         }
 
         // ドラッグ像は開始時に 1 回だけ生成（毎フレームは OverlayOps の 1 項目）
@@ -350,7 +344,7 @@ final class DragController {
             CoreDataTransfer overDt = new CoreDataTransfer(store, docWindow(), initEffect);
             store.setMode(DragDataStore.Mode.PROTECTED);
             CoreDragEvent overEv = CoreDragEvent.trusted("dragover", x, y, 0, 1,
-                    ctrl, shift, alt, meta, null, overDt);
+                    pointer().ctrl(), pointer().shift(), pointer().alt(), pointer().meta(), null, overDt);
             currentTarget.dispatchEvent(overEv);
             String requested = overDt.getDropEffect();
             overDt.disassociate();
@@ -381,7 +375,7 @@ final class DragController {
             st.setMode(DragDataStore.Mode.READ_ONLY);
             CoreDataTransfer dropDt = new CoreDataTransfer(st, docWindow(), effect);
             CoreDragEvent dropEv = CoreDragEvent.trusted("drop", x, y, 0, 0,
-                    ctrl, shift, alt, meta, null, dropDt);
+                    pointer().ctrl(), pointer().shift(), pointer().alt(), pointer().meta(), null, dropDt);
             target.dispatchEvent(dropEv);
             String chosen = dropDt.getDropEffect();
             dropDt.disassociate();
@@ -440,7 +434,7 @@ final class DragController {
         store.setMode(mode);
         CoreDataTransfer dt = new CoreDataTransfer(store, docWindow(), dropEffect);
         CoreDragEvent ev = CoreDragEvent.trusted(type, x, y, 0, "dragend".equals(type) ? 0 : 1,
-                ctrl, shift, alt, meta, related, dt);
+                pointer().ctrl(), pointer().shift(), pointer().alt(), pointer().meta(), related, dt);
         target.dispatchEvent(ev);
         dt.disassociate();
         return ev;
@@ -472,11 +466,11 @@ final class DragController {
     }
 
     private String initialDropEffect() {
-        return store == null ? "none" : DragDataStore.initialDropEffect(store.effectAllowed(), ctrl, shift, alt);
+        return store == null ? "none" : DragDataStore.initialDropEffect(store.effectAllowed(), pointer().ctrl(), pointer().shift(), pointer().alt());
     }
 
     private String defaultEditableEffect() {
-        return store == null ? "none" : editableDefaultFor(store, sourceSelection != null && sourceSelection.isEditableSource(), ctrl);
+        return store == null ? "none" : editableDefaultFor(store, sourceSelection != null && sourceSelection.isEditableSource(), pointer().ctrl());
     }
 
     static String editableDefaultFor(DragDataStore st, boolean fromEditable, boolean ctrlDown) {
@@ -535,20 +529,6 @@ final class DragController {
             if (cur instanceof HTMLElement el && el.isDraggable()) return cur;
         }
         return null;
-    }
-
-    // 左右の修飾キー（GLFW / KeyCodes の表: 340〜347）
-    private static final int KEY_LEFT_SHIFT = 340, KEY_LEFT_CONTROL = 341, KEY_LEFT_ALT = 342, KEY_LEFT_SUPER = 343;
-    private static final int KEY_RIGHT_SHIFT = 344, KEY_RIGHT_CONTROL = 345, KEY_RIGHT_ALT = 346, KEY_RIGHT_SUPER = 347;
-
-    private void setModifierKey(int key, boolean down) {
-        switch (key) {
-            case KEY_LEFT_CONTROL, KEY_RIGHT_CONTROL -> ctrl = down;
-            case KEY_LEFT_SHIFT, KEY_RIGHT_SHIFT -> shift = down;
-            case KEY_LEFT_ALT, KEY_RIGHT_ALT -> alt = down;
-            case KEY_LEFT_SUPER, KEY_RIGHT_SUPER -> meta = down;
-            default -> {}
-        }
     }
 
     private void disarm() {

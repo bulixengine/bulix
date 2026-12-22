@@ -22,6 +22,8 @@ public final class InputSessionState {
     public double lastEventTime = Double.NEGATIVE_INFINITY;
     public double hoverX = -1, hoverY = -1;
     public int pressedButton = 0;
+    /** ポインターの状態（修飾キー・押しているボタン・種別・時刻）。 */
+    final PointerTracker pointer = new PointerTracker();
     /** 押下時にヒットした描画層の結果。click のアクション名を GUI へ返すときに使う。 */
     public SceneHit pressedHit = null;
     public final Map<String, String> lastCommittedValues = new ConcurrentHashMap<>();

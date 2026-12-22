@@ -24,8 +24,8 @@ public class InertTest {
 
     private static void clickAt(StandaloneHost v, double x, double y) {
         v.mouseMove(x, y);
-        v.mouseButton(true);
-        v.mouseButton(false);
+        v.mouseButton(true, 0);
+        v.mouseButton(false, 0);
     }
 
     @Test

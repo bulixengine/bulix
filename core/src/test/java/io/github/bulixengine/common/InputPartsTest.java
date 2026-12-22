@@ -133,8 +133,8 @@ class InputPartsTest {
             List<String> moves = new ArrayList<>();
             v.input().focus().capturePointer((dx, dy) -> moves.add(dx + "," + dy));
             v.mouseMove(20, 20);
-            v.mouseButton(true);
-            v.mouseButton(false);
+            v.mouseButton(true, 0);
+            v.mouseButton(false, 0);
             assertEquals("", v.focusedId());
             assertNull(v.ui().interactionState().hoveredNode(), "捕捉している間は文書のホバーへ渡さない");
             assertTrue(clicks.isEmpty(), "捕捉している間は文書の押下・クリックへ渡さない");
@@ -142,8 +142,8 @@ class InputPartsTest {
 
             v.keyDown(KeyCodes.ESCAPE, 0); // 捕捉を放す
             v.mouseMove(20, 21);
-            v.mouseButton(true);
-            v.mouseButton(false);
+            v.mouseButton(true, 0);
+            v.mouseButton(false, 0);
             assertNotNull(v.ui().interactionState().hoveredNode(), "放した後はホバーする");
             assertEquals(List.of("click"), clicks);
         }

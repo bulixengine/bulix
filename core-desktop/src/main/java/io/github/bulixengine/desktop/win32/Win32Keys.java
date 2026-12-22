@@ -69,6 +69,15 @@ final class Win32Keys {
         return m;
     }
 
+    /**
+     * 窓の中のポインタのメッセージの {@code wParam} の修飾キー。Shift と Ctrl はメッセージが運ぶ（溜まったメッセージを後で読んでも、起きたときの
+     * 状態）。Alt と Windows キーは運ばないので今の状態を読む。
+     */
+    static int pointerMods(long wParam) {
+        return ((wParam & Win32.MK_SHIFT) != 0 ? KeyCodes.MOD_SHIFT : 0) | ((wParam & Win32.MK_CONTROL) != 0 ? KeyCodes.MOD_CONTROL : 0)
+                | mods() & (KeyCodes.MOD_ALT | KeyCodes.MOD_SUPER);
+    }
+
     private static boolean down(int vk) {
         try {
             return (short) Win32.GetKeyState.invokeExact(vk) < 0;

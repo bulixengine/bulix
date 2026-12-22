@@ -86,11 +86,6 @@ public class UiInput {
 
         /** 共通の押下処理（スクロールバー・press イベント・ドラッグ開始）が終わった後に呼ばれる。 */
         default void pressed(PressResult result) {}
-
-        /** ホイールを DOM に送った後、ホスト固有のスクロール（シーン・テキストエリア）を処理する。 */
-        default boolean scrollHandled(SceneHit hit, double scrollY) {
-            return false;
-        }
     }
 
     /**
@@ -144,13 +139,13 @@ public class UiInput {
         }
         boolean enteredNewTarget = previous != next;
         if (enteredNewTarget) {
-            HoverTransition.dispatch(previous, next, pixelX, pixelY);
+            HoverTransition.dispatch(previous, next, pixelX, pixelY, state.pointer.current());
             session.edits().hover(next != null ? next.key() : "");
         }
 
         double now = session.clock().now();
         if (next != null && (enteredNewTarget || now - state.lastEventTime > MOVE_EVENT_INTERVAL_MS)) {
-            HoverTransition.move(next, pixelX, pixelY);
+            HoverTransition.move(next, pixelX, pixelY, state.pointer.current());
             state.lastEventTime = now;
         }
         return currentHitId;
@@ -255,8 +250,8 @@ public class UiInput {
         if (released != null && session.interactionState().isInert(released)) released = null;
         int button = domButton(hostButton);
         if (released != null) {
-            released.dispatchEvent(CoreEvent.pointer("pointerup", pixelX, pixelY, button, 0, false, false, false, false, null));
-            released.dispatchEvent(CoreEvent.mouse("mouseup", pixelX, pixelY, button, 0, false, false, false, false, null));
+            released.dispatchEvent(CoreEvent.pointer("pointerup", pixelX, pixelY, button, state.pointer.current(), null));
+            released.dispatchEvent(CoreEvent.mouse("mouseup", pixelX, pixelY, button, state.pointer.current(), null));
         }
 
         finishDrag(session, state);
@@ -274,8 +269,8 @@ public class UiInput {
         if (target == null) return;
         state().pressedButton = hostButton;
         int button = domButton(hostButton);
-        target.dispatchEvent(CoreEvent.pointer("pointerdown", x, y, button, buttonsMask(button), false, false, false, false, null));
-        target.dispatchEvent(CoreEvent.mouse("mousedown", x, y, button, buttonsMask(button), false, false, false, false, null));
+        target.dispatchEvent(CoreEvent.pointer("pointerdown", x, y, button, state().pointer.current(), null));
+        target.dispatchEvent(CoreEvent.mouse("mousedown", x, y, button, state().pointer.current(), null));
     }
 
     /**
@@ -296,42 +291,21 @@ public class UiInput {
         try {
             int button = domButton(hostButton);
             if (button == 0) {
-                MouseEvent click = CoreEvent.click(x, y, 0);
+                MouseEvent click = CoreEvent.click(x, y, 0, state().pointer.current());
                 target.dispatchEvent(click, event -> StandardDefaultActions.execute(
                         event, createClickDefaults(x, y, clickedHit, hostButton, activeClickSink)));
                 dispatchDoubleClickIfRepeated(target, x, y);
                 return;
             }
             if (button == 2) {
-                target.dispatchEvent(CoreEvent.mouse("contextmenu", x, y, button, 0, false, false, false, false, null));
+                target.dispatchEvent(CoreEvent.mouse("contextmenu", x, y, button, state().pointer.current(), null));
             }
-            target.dispatchEvent(CoreEvent.mouse("auxclick", x, y, button, 0, false, false, false, false, null));
+            target.dispatchEvent(CoreEvent.mouse("auxclick", x, y, button, state().pointer.current(), null));
         } finally {
             activeClickSink = previousSink;
             activeClickedHit = previousHit;
             activeClickButton = previousButton;
         }
-    }
-
-    public boolean scroll(double pixelX, double pixelY, double deltaX, double deltaY,
-                          boolean ctrl, boolean shift, boolean alt, Host host) {
-        SceneHit hit = session.hitTest(pixelX, pixelY);
-        if (hit != null) {
-            String baseId = baseIdOf(hit);
-            HtmlNode domNode = session.findInteractiveNode(baseId);
-            if (domNode != null && !session.interactionState().isInert(domNode)) {
-                var wheelEv = CoreEvent.wheel(pixelX, pixelY,
-                        scrolling.domDelta(deltaX, false), scrolling.domDelta(deltaY, false), ctrl, shift, alt, false);
-                domNode.dispatchEvent(wheelEv);
-                if (wheelEv.isDefaultPrevented()) {
-                    return true;
-                }
-            }
-            if (host != null && host.scrollHandled(hit, deltaY)) {
-                return true;
-            }
-        }
-        return scrolling.wheel(pixelX, pixelY, deltaX, deltaY);
     }
 
     // ------------------------------------------------------------------
@@ -462,10 +436,11 @@ public class UiInput {
 
     private void dispatchDoubleClickIfRepeated(HtmlNode target, double x, double y) {
         InputSessionState state = state();
-        double now = session.clock().now();
+        double at = state.pointer.current().time(); // ホストが出来事の時刻を渡していれば、届いた時刻ではなく押した間隔で測る
+        double now = Double.isNaN(at) ? session.clock().now() : at;
         if (state.lastClickNode == target && now - state.lastClickTime <= DOUBLE_CLICK_INTERVAL_MS) {
             state.lastClickNode = null;
-            target.dispatchEvent(CoreEvent.doubleClick(x, y, false, false, false, false));
+            target.dispatchEvent(CoreEvent.doubleClick(x, y, state.pointer.current()));
         } else {
             state.lastClickNode = target;
             state.lastClickTime = now;

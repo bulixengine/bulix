@@ -14,39 +14,14 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.AvailableSince("2.0")
 public sealed interface HostInput {
 
-    /** キーの押下（{@code keydown}）。押し続けた繰り返しは {@code repeat}。 */
+    /** キーの押下（{@code keydown}）。{@code modifiers} は {@link KeyMods} のビット。 */
     static Key keyDown(String key, String code, int modifiers) {
-        return new Key(true, key, code, modifiers, false);
+        return key(true, key, code, modifiers, false);
     }
 
     /** キーの解放（{@code keyup}）。 */
     static Key keyUp(String key, String code, int modifiers) {
-        return new Key(false, key, code, modifiers, false);
-    }
-
-    /** 確定した文字（フォーカスのあるテキスト欄へ入る）。 */
-    static Text text(String text) {
-        return new Text(text);
-    }
-
-    /** ポインターの移動。 */
-    static PointerMove pointerMove(double x, double y) {
-        return new PointerMove(x, y);
-    }
-
-    /** ポインターのボタンの押下・解放（最後に動かした位置で）。 */
-    static PointerButton pointerButton(MouseButton button, boolean down) {
-        return new PointerButton(button, down);
-    }
-
-    /** ポインターがビューの外へ出た。 */
-    static PointerLeave pointerLeave() {
-        return PointerLeave.INSTANCE;
-    }
-
-    /** ホイール（最後に動かした位置で。目盛りの数。上・左に回すと正）。 */
-    static Wheel wheel(double notchesX, double notchesY) {
-        return new Wheel(notchesX, notchesY);
+        return key(false, key, code, modifiers, false);
     }
 
     /**
@@ -58,16 +33,102 @@ public sealed interface HostInput {
      * @param modifiers {@link KeyMods} のビット
      * @param repeat    押し続けた繰り返し
      */
-    record Key(boolean down, String key, String code, int modifiers, boolean repeat) implements HostInput {
-        public Key {
+    static Key key(boolean down, String key, String code, int modifiers, boolean repeat) {
+        return new Key(down, key, code, modifiers, repeat);
+    }
+
+    /** 確定した文字（フォーカスのあるテキスト欄へ入る）。 */
+    static Text text(String text) {
+        return new Text(text);
+    }
+
+    /** ポインターの移動。修飾キーと押しているボタンは、ビューが押下を受けてまだ離されていないものになる（{@link PointerState#DEFAULT}）。 */
+    static PointerMove pointerMove(double x, double y) {
+        return pointerMove(x, y, PointerState.DEFAULT);
+    }
+
+    /** ポインターの移動（起きたときの状態を添える）。 */
+    static PointerMove pointerMove(double x, double y, PointerState state) {
+        return new PointerMove(x, y, state);
+    }
+
+    /** ポインターのボタンの押下・解放（最後に動かした位置で）。 */
+    static PointerButton pointerButton(MouseButton button, boolean down) {
+        return pointerButton(button, down, PointerState.DEFAULT);
+    }
+
+    /** ポインターのボタンの押下・解放（起きたときの状態を添える）。 */
+    static PointerButton pointerButton(MouseButton button, boolean down, PointerState state) {
+        return new PointerButton(button, down, state);
+    }
+
+    /** ポインターがビューの外へ出た。 */
+    static PointerLeave pointerLeave() {
+        return pointerLeave(PointerState.DEFAULT);
+    }
+
+    /** ポインターがビューの外へ出た（起きたときの状態を添える）。 */
+    static PointerLeave pointerLeave(PointerState state) {
+        return new PointerLeave(state);
+    }
+
+    /** ホイール（最後に動かした位置で。目盛りの数。上・左に回すと正）。 */
+    static Wheel wheel(double notchesX, double notchesY) {
+        return wheel(notchesX, notchesY, PointerState.DEFAULT);
+    }
+
+    /** ホイール（起きたときの状態を添える。Ctrl＋ホイールの拡大など）。 */
+    static Wheel wheel(double notchesX, double notchesY, PointerState state) {
+        return new Wheel(notchesX, notchesY, state);
+    }
+
+    /** キー（{@link HostInput#key}）。項目は後の版で増えるので record にしない（M6f-9）。 */
+    final class Key implements HostInput {
+        private final boolean down;
+        private final String key;
+        private final String code;
+        private final int modifiers;
+        private final boolean repeat;
+
+        private Key(boolean down, String key, String code, int modifiers, boolean repeat) {
             Objects.requireNonNull(key, "key");
             Objects.requireNonNull(code, "code");
             if (key.isEmpty() || code.isEmpty()) throw new IllegalArgumentException("key and code must not be empty (use \"Unidentified\")");
+            this.down = down;
+            this.key = key;
+            this.code = code;
+            this.modifiers = modifiers;
+            this.repeat = repeat;
         }
+
+        public boolean down() { return down; }
+
+        public String key() { return key; }
+
+        public String code() { return code; }
+
+        public int modifiers() { return modifiers; }
+
+        public boolean repeat() { return repeat; }
 
         /** 修飾キー {@code mod}（{@link KeyMods}）を押しているか。 */
         public boolean has(int mod) {
             return (modifiers & mod) != 0;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Key e && down == e.down && key.equals(e.key) && code.equals(e.code) && modifiers == e.modifiers && repeat == e.repeat;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(down, key, code, modifiers, repeat);
+        }
+
+        @Override
+        public String toString() {
+            return "Key[down=" + down + ", key=" + key + ", code=" + code + ", modifiers=" + modifiers + ", repeat=" + repeat + "]";
         }
     }
 
@@ -79,26 +140,138 @@ public sealed interface HostInput {
         }
     }
 
-    record PointerMove(double x, double y) implements HostInput {
-        public PointerMove {
+    /** ポインターの移動（{@link HostInput#pointerMove(double, double)}）。 */
+    final class PointerMove implements HostInput {
+        private final double x;
+        private final double y;
+        private final PointerState state;
+
+        private PointerMove(double x, double y, PointerState state) {
             if (!Double.isFinite(x) || !Double.isFinite(y)) throw new IllegalArgumentException("coordinates must be finite");
+            Objects.requireNonNull(state, "state");
+            this.x = x;
+            this.y = y;
+            this.state = state;
+        }
+
+        public double x() { return x; }
+
+        public double y() { return y; }
+
+        public PointerState state() { return state; }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof PointerMove e && Double.compare(x, e.x) == 0 && Double.compare(y, e.y) == 0 && state.equals(e.state);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(x, y, state);
+        }
+
+        @Override
+        public String toString() {
+            return "PointerMove[x=" + x + ", y=" + y + ", state=" + state + "]";
         }
     }
 
-    record PointerButton(MouseButton button, boolean down) implements HostInput {
-        public PointerButton {
+    /** ポインターのボタンの押下・解放（{@link HostInput#pointerButton(MouseButton, boolean)}）。 */
+    final class PointerButton implements HostInput {
+        private final MouseButton button;
+        private final boolean down;
+        private final PointerState state;
+
+        private PointerButton(MouseButton button, boolean down, PointerState state) {
             Objects.requireNonNull(button, "button");
+            Objects.requireNonNull(state, "state");
+            this.button = button;
+            this.down = down;
+            this.state = state;
+        }
+
+        public MouseButton button() { return button; }
+
+        public boolean down() { return down; }
+
+        public PointerState state() { return state; }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof PointerButton e && button.equals(e.button) && down == e.down && state.equals(e.state);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(button, down, state);
+        }
+
+        @Override
+        public String toString() {
+            return "PointerButton[button=" + button + ", down=" + down + ", state=" + state + "]";
         }
     }
 
-    /** ポインターがビューの外へ出た（下の要素へ境界の事象を送り、{@code :hover} を外す）。 */
-    record PointerLeave() implements HostInput {
-        static final PointerLeave INSTANCE = new PointerLeave();
+    /** ポインターがビューの外へ出た（下の要素へ境界の事象を送り、{@code :hover} を外す。{@link HostInput#pointerLeave()}）。 */
+    final class PointerLeave implements HostInput {
+        private final PointerState state;
+
+        private PointerLeave(PointerState state) {
+            Objects.requireNonNull(state, "state");
+            this.state = state;
+        }
+
+        public PointerState state() { return state; }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof PointerLeave e && state.equals(e.state);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(state);
+        }
+
+        @Override
+        public String toString() {
+            return "PointerLeave[state=" + state + "]";
+        }
     }
 
-    record Wheel(double notchesX, double notchesY) implements HostInput {
-        public Wheel {
+    /** ホイール（{@link HostInput#wheel(double, double)}）。 */
+    final class Wheel implements HostInput {
+        private final double notchesX;
+        private final double notchesY;
+        private final PointerState state;
+
+        private Wheel(double notchesX, double notchesY, PointerState state) {
             if (!Double.isFinite(notchesX) || !Double.isFinite(notchesY)) throw new IllegalArgumentException("notches must be finite");
+            Objects.requireNonNull(state, "state");
+            this.notchesX = notchesX;
+            this.notchesY = notchesY;
+            this.state = state;
+        }
+
+        public double notchesX() { return notchesX; }
+
+        public double notchesY() { return notchesY; }
+
+        public PointerState state() { return state; }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Wheel e && Double.compare(notchesX, e.notchesX) == 0 && Double.compare(notchesY, e.notchesY) == 0 && state.equals(e.state);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(notchesX, notchesY, state);
+        }
+
+        @Override
+        public String toString() {
+            return "Wheel[notchesX=" + notchesX + ", notchesY=" + notchesY + ", state=" + state + "]";
         }
     }
 

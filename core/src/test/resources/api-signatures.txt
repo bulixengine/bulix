@@ -300,13 +300,18 @@ public abstract interface host.HostInput sealed permits host.HostInput$Compositi
     public static host.HostInput$DragEnter host.HostInput.dragEnter(double,double,int,platform.window.DragData)
     public static host.HostInput$DragLeave host.HostInput.dragLeave()
     public static host.HostInput$DragOver host.HostInput.dragOver(double,double,int,platform.window.DragData)
+    public static host.HostInput$Key host.HostInput.key(boolean,java.lang.String,java.lang.String,int,boolean)
     public static host.HostInput$Key host.HostInput.keyDown(java.lang.String,java.lang.String,int)
     public static host.HostInput$Key host.HostInput.keyUp(java.lang.String,java.lang.String,int)
     public static host.HostInput$PointerButton host.HostInput.pointerButton(host.MouseButton,boolean)
+    public static host.HostInput$PointerButton host.HostInput.pointerButton(host.MouseButton,boolean,host.PointerState)
     public static host.HostInput$PointerLeave host.HostInput.pointerLeave()
+    public static host.HostInput$PointerLeave host.HostInput.pointerLeave(host.PointerState)
     public static host.HostInput$PointerMove host.HostInput.pointerMove(double,double)
+    public static host.HostInput$PointerMove host.HostInput.pointerMove(double,double,host.PointerState)
     public static host.HostInput$Text host.HostInput.text(java.lang.String)
     public static host.HostInput$Wheel host.HostInput.wheel(double,double)
+    public static host.HostInput$Wheel host.HostInput.wheel(double,double,host.PointerState)
 public static final record host.HostInput$CompositionEnd implements host.HostInput
     record (java.lang.String data)
     public final boolean host.HostInput$CompositionEnd.equals(java.lang.Object)
@@ -371,40 +376,35 @@ public static final record host.HostInput$DragOver implements host.HostInput
     public int host.HostInput$DragOver.modifiers()
     public host.HostInput$DragOver(double,double,int,platform.window.DragData)
     public platform.window.DragData host.HostInput$DragOver.data()
-public static final record host.HostInput$Key implements host.HostInput
-    record (boolean down, java.lang.String key, java.lang.String code, int modifiers, boolean repeat)
+public static final class host.HostInput$Key implements host.HostInput
     public boolean host.HostInput$Key.down()
+    public boolean host.HostInput$Key.equals(java.lang.Object)
     public boolean host.HostInput$Key.has(int)
     public boolean host.HostInput$Key.repeat()
-    public final boolean host.HostInput$Key.equals(java.lang.Object)
-    public final int host.HostInput$Key.hashCode()
-    public final java.lang.String host.HostInput$Key.toString()
+    public int host.HostInput$Key.hashCode()
     public int host.HostInput$Key.modifiers()
-    public host.HostInput$Key(boolean,java.lang.String,java.lang.String,int,boolean)
     public java.lang.String host.HostInput$Key.code()
     public java.lang.String host.HostInput$Key.key()
-public static final record host.HostInput$PointerButton implements host.HostInput
-    record (host.MouseButton button, boolean down)
+    public java.lang.String host.HostInput$Key.toString()
+public static final class host.HostInput$PointerButton implements host.HostInput
     public boolean host.HostInput$PointerButton.down()
-    public final boolean host.HostInput$PointerButton.equals(java.lang.Object)
-    public final int host.HostInput$PointerButton.hashCode()
-    public final java.lang.String host.HostInput$PointerButton.toString()
-    public host.HostInput$PointerButton(host.MouseButton,boolean)
+    public boolean host.HostInput$PointerButton.equals(java.lang.Object)
+    public int host.HostInput$PointerButton.hashCode()
     public host.MouseButton host.HostInput$PointerButton.button()
-public static final record host.HostInput$PointerLeave implements host.HostInput
-    record ()
-    public final boolean host.HostInput$PointerLeave.equals(java.lang.Object)
-    public final int host.HostInput$PointerLeave.hashCode()
-    public final java.lang.String host.HostInput$PointerLeave.toString()
-    public host.HostInput$PointerLeave()
-public static final record host.HostInput$PointerMove implements host.HostInput
-    record (double x, double y)
+    public host.PointerState host.HostInput$PointerButton.state()
+    public java.lang.String host.HostInput$PointerButton.toString()
+public static final class host.HostInput$PointerLeave implements host.HostInput
+    public boolean host.HostInput$PointerLeave.equals(java.lang.Object)
+    public int host.HostInput$PointerLeave.hashCode()
+    public host.PointerState host.HostInput$PointerLeave.state()
+    public java.lang.String host.HostInput$PointerLeave.toString()
+public static final class host.HostInput$PointerMove implements host.HostInput
+    public boolean host.HostInput$PointerMove.equals(java.lang.Object)
     public double host.HostInput$PointerMove.x()
     public double host.HostInput$PointerMove.y()
-    public final boolean host.HostInput$PointerMove.equals(java.lang.Object)
-    public final int host.HostInput$PointerMove.hashCode()
-    public final java.lang.String host.HostInput$PointerMove.toString()
-    public host.HostInput$PointerMove(double,double)
+    public int host.HostInput$PointerMove.hashCode()
+    public host.PointerState host.HostInput$PointerMove.state()
+    public java.lang.String host.HostInput$PointerMove.toString()
 public static final record host.HostInput$Text implements host.HostInput
     record (java.lang.String text)
     public final boolean host.HostInput$Text.equals(java.lang.Object)
@@ -412,14 +412,13 @@ public static final record host.HostInput$Text implements host.HostInput
     public final java.lang.String host.HostInput$Text.toString()
     public host.HostInput$Text(java.lang.String)
     public java.lang.String host.HostInput$Text.text()
-public static final record host.HostInput$Wheel implements host.HostInput
-    record (double notchesX, double notchesY)
+public static final class host.HostInput$Wheel implements host.HostInput
+    public boolean host.HostInput$Wheel.equals(java.lang.Object)
     public double host.HostInput$Wheel.notchesX()
     public double host.HostInput$Wheel.notchesY()
-    public final boolean host.HostInput$Wheel.equals(java.lang.Object)
-    public final int host.HostInput$Wheel.hashCode()
-    public final java.lang.String host.HostInput$Wheel.toString()
-    public host.HostInput$Wheel(double,double)
+    public int host.HostInput$Wheel.hashCode()
+    public host.PointerState host.HostInput$Wheel.state()
+    public java.lang.String host.HostInput$Wheel.toString()
 public abstract interface host.HttpFetcher [実装: 利用者]
     public abstract boolean host.HttpFetcher.isUrlAllowed(java.lang.String)
     public abstract byte[] host.HttpFetcher.fetchBytes(java.lang.String,long) throws java.io.IOException
@@ -481,6 +480,32 @@ public final class host.OfficialExtensions
     public static extension.Extension host.OfficialExtensions.scene3d()
 public abstract interface host.PixelSink [実装: 利用者]
     public abstract void host.PixelSink.accept(int[],int,int)
+public final class host.PointerState
+    public boolean host.PointerState.equals(java.lang.Object)
+    public int host.PointerState.hashCode()
+    public int host.PointerState.id()
+    public host.PointerState$Builder host.PointerState.toBuilder()
+    public host.PointerType host.PointerState.type()
+    public java.lang.String host.PointerState.toString()
+    public java.util.OptionalDouble host.PointerState.time()
+    public java.util.OptionalInt host.PointerState.buttons()
+    public java.util.OptionalInt host.PointerState.modifiers()
+    public static final host.PointerState host.PointerState.DEFAULT
+    public static host.PointerState$Builder host.PointerState.builder()
+public static final class host.PointerState$Builder
+    public host.PointerState host.PointerState$Builder.build()
+    public host.PointerState$Builder host.PointerState$Builder.buttons(int)
+    public host.PointerState$Builder host.PointerState$Builder.id(int)
+    public host.PointerState$Builder host.PointerState$Builder.modifiers(int)
+    public host.PointerState$Builder host.PointerState$Builder.time(double)
+    public host.PointerState$Builder host.PointerState$Builder.type(host.PointerType)
+public final enum host.PointerType
+    enum (MOUSE, PEN, TOUCH)
+    public static final host.PointerType host.PointerType.MOUSE
+    public static final host.PointerType host.PointerType.PEN
+    public static final host.PointerType host.PointerType.TOUCH
+    public static host.PointerType host.PointerType.valueOf(java.lang.String)
+    public static host.PointerType[] host.PointerType.values()
 public abstract interface host.ResourceBudget [実装: エンジン]
     public abstract host.ResourceUsage host.ResourceBudget.usage()
     public abstract long host.ResourceBudget.cpuLimit()
@@ -1314,14 +1339,14 @@ public abstract interface platform.window.WindowEvents [実装: エンジン]
     public default void platform.window.WindowEvents.dragLeave()
     public default void platform.window.WindowEvents.focusChanged(boolean)
     public default void platform.window.WindowEvents.key(int,int,boolean)
-    public default void platform.window.WindowEvents.mouseButton(int,boolean)
+    public default void platform.window.WindowEvents.mouseButton(int,boolean,int)
     public default void platform.window.WindowEvents.mouseLeft()
-    public default void platform.window.WindowEvents.mouseMoved(double,double)
+    public default void platform.window.WindowEvents.mouseMoved(double,double,int)
     public default void platform.window.WindowEvents.pulse()
     public default void platform.window.WindowEvents.refresh()
     public default void platform.window.WindowEvents.resized(int,int)
     public default void platform.window.WindowEvents.scaleChanged(float)
-    public default void platform.window.WindowEvents.wheel(double,double)
+    public default void platform.window.WindowEvents.wheel(double,double,int)
 public static final enum platform.window.WindowEvents$Region
     enum (CLIENT, CAPTION, MAXIMIZE_BUTTON)
     public static final platform.window.WindowEvents$Region platform.window.WindowEvents$Region.CAPTION

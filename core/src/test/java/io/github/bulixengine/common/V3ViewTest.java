@@ -84,8 +84,8 @@ class V3ViewTest {
                     }
                     default -> {
                         sv.mouseMove(30, 20);
-                        sv.mouseButton(true);
-                        sv.mouseButton(false);
+                        sv.mouseButton(true, 0);
+                        sv.mouseButton(false, 0);
                         op = "click";
                     }
                 }

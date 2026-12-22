@@ -129,8 +129,8 @@ private static void settle(StandaloneHost v, SoftwareRenderBackend cpu, long fro
 private static void click(StandaloneHost v, SoftwareRenderBackend cpu, double x, double y, long now) {
         v.mouseMove(x, y);
         v.frame(now, cpu, false);
-        v.mouseButton(true);
-        v.mouseButton(false);
+        v.mouseButton(true, 0);
+        v.mouseButton(false, 0);
         settle(v, cpu, now + 16);
     }
 

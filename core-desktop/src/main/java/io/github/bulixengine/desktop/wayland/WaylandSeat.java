@@ -76,7 +76,7 @@ final class WaylandSeat implements AutoCloseable {
             case WlProtocol.WL_POINTER_EV_ENTER -> {
                 enterSerial = e.i(0);
                 pointerFocus = windows.apply(e.o(1));
-                if (pointerFocus != null) pointerFocus.pointerEntered(e.f(2), e.f(3)); // 形も窓が出し直させる
+                if (pointerFocus != null) pointerFocus.pointerEntered(e.f(2), e.f(3), mods()); // 形も窓が出し直させる
             }
             case WlProtocol.WL_POINTER_EV_LEAVE -> {
                 WaylandWindow w = pointerFocus;
@@ -84,7 +84,7 @@ final class WaylandSeat implements AutoCloseable {
                 if (w != null) w.pointerLeft();
             }
             case WlProtocol.WL_POINTER_EV_MOTION -> {
-                if (pointerFocus != null) pointerFocus.pointerMotion(e.f(1), e.f(2));
+                if (pointerFocus != null) pointerFocus.pointerMotion(e.f(1), e.f(2), mods());
             }
             case WlProtocol.WL_POINTER_EV_BUTTON -> {
                 int button = switch (e.i(2)) {
@@ -95,7 +95,7 @@ final class WaylandSeat implements AutoCloseable {
                 };
                 boolean down = e.i(3) == WlProtocol.WL_POINTER_BUTTON_STATE_PRESSED;
                 if (down) buttonSerial = e.i(0);
-                if (button >= 0 && pointerFocus != null) pointerFocus.pointerButton(button, down, e.i(0));
+                if (button >= 0 && pointerFocus != null) pointerFocus.pointerButton(button, down, e.i(0), mods());
             }
             case WlProtocol.WL_POINTER_EV_AXIS -> {
                 double v = e.f(2);
@@ -123,7 +123,7 @@ final class WaylandSeat implements AutoCloseable {
         wheelX = wheelY = 0;
         stepsX = stepsY = 0;
         stepped = false;
-        if ((dx != 0 || dy != 0) && pointerFocus != null) pointerFocus.wheel(-dx, -dy);
+        if ((dx != 0 || dy != 0) && pointerFocus != null) pointerFocus.wheel(-dx, -dy, mods());
     }
 
     /** ポインタが窓 {@code w} の上にあれば、その窓の形を出し直す。 */

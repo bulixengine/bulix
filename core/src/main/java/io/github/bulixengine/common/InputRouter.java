@@ -1,6 +1,7 @@
 package io.github.bulixengine.common;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DropEffect;
+import io.github.bulixengine.host.PointerState;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.web.KeyboardEvent;
@@ -228,6 +229,12 @@ public final class InputRouter {
 
     /** ポインタの移動。ホバー中の要素が変われば再スタイルを予約し、押している間はドラッグ（range・テキストの選択・3D の回転）も進める。 */
     public void mouseMove(double x, double y) {
+        mouseMove(x, y, PointerState.DEFAULT);
+    }
+
+    /** {@link #mouseMove(double, double)} の、起きたときの状態を添える形。 */
+    public void mouseMove(double x, double y, PointerState at) {
+        view.inputState().pointer.input(at, 0, false);
         if (orbitWorld != null && leftDown) {
             // ドラッグで回す: 右へ引くと対象が右へ回る（カメラは左へ回り込む）、下へ引くとカメラが上がって見下ろす
             CameraOrbit.orbit(orbitWorld.camera(), (float) (pointerX - x) * ORBIT_RAD_PER_PIXEL, (float) (y - pointerY) * ORBIT_RAD_PER_PIXEL);
@@ -276,6 +283,7 @@ public final class InputRouter {
         HtmlNode under = hit == null ? null : view.findInteractiveNode(hit.baseId()); // UiInput#hover と同じ読み替え
         if (under != null && view.interactionState().isInert(under)) under = null;
         if (under == view.interactionState().hoveredNode()) return;
+        view.inputState().pointer.untimed();
         input.hover(pointerX, pointerY, hit);
     }
 
@@ -284,6 +292,12 @@ public final class InputRouter {
      * 送る）を出た位置で送ってから {@code :hover} を外す（以前は {@code :hover} だけを外し、{@code mouseleave} が届かなかった）。
      */
     public void mouseLeave() {
+        mouseLeave(PointerState.DEFAULT);
+    }
+
+    /** {@link #mouseLeave()} の、起きたときの状態を添える形。 */
+    public void mouseLeave(PointerState at) {
+        view.inputState().pointer.input(at, 0, false);
         tooltips.leave();
         if (drag.isActive()) {
             drag.onMouseLeave();
@@ -302,6 +316,12 @@ public final class InputRouter {
      * 一覧が開いている間の押下は選ぶか閉じるかだけで、その解放は文書へ渡さない。
      */
     public void mouseButton(boolean down, int hostButton) {
+        mouseButton(down, hostButton, PointerState.DEFAULT);
+    }
+
+    /** {@link #mouseButton(boolean, int)} の、起きたときの状態を添える形。 */
+    public void mouseButton(boolean down, int hostButton, PointerState at) {
+        view.inputState().pointer.input(at, UiInput.buttonsMask(UiInput.domButton(hostButton)), down);
         tooltips.dismiss();
         if (focus.pointerButton(hostButton, down)) {
             consumed();
@@ -400,13 +420,19 @@ public final class InputRouter {
      * ズームし、そうでなければポインタの下のスクロールする箱を減速して動かす（{@link ScrollInput#glide}）。使ったか。
      */
     public boolean scroll(double notchesX, double notchesY) {
+        return scroll(notchesX, notchesY, PointerState.DEFAULT);
+    }
+
+    /** {@link #scroll(double, double)} の、起きたときの状態を添える形。 */
+    public boolean scroll(double notchesX, double notchesY, PointerState at) {
+        view.inputState().pointer.input(at, 0, false);
         tooltips.dismiss();
         SceneHit top = view.hitTest(pointerX, pointerY);
         if (top != null) {
             HtmlNode node = view.findInteractiveNode(top.baseId());
             if (node != null && !view.interactionState().isInert(node)) {
                 var wheel = CoreEvent.wheel(pointerX, pointerY,
-                        scrolling.domDelta(notchesX, true), scrolling.domDelta(notchesY, true), false, false, false, false);
+                        scrolling.domDelta(notchesX, true), scrolling.domDelta(notchesY, true), view.inputState().pointer.current());
                 node.dispatchEvent(wheel);
                 if (wheel.isDefaultPrevented()) {
                     outPrevented = true;
@@ -446,8 +472,9 @@ public final class InputRouter {
 
     /** {@link #keyDown(int, int)} の DOM の {@code key}・{@code code} を渡す形（null ならキーコードから。公開の {@code View#input}）。 */
     public void keyDown(int key, int mods, String domKey, String domCode, boolean repeat) {
+        view.inputState().pointer.key(key, mods, true);
         tooltips.dismiss();
-        if (drag.onKeyDown(key, mods)) { // ドラッグ中の Escape はキャンセル（M6f-3F）
+        if (drag.onKeyDown(key)) { // ドラッグ中の Escape はキャンセル（M6f-3F）
             keyUsed(key);
             return;
         }
@@ -534,8 +561,8 @@ public final class InputRouter {
     }
 
     public void keyUp(int key, int mods, String domKey, String domCode) {
-        drag.onKeyUp(key, mods);
-        boolean pressUsed = consumedKeys.remove(key);
+        view.inputState().pointer.key(key, mods, false);
+                boolean pressUsed = consumedKeys.remove(key);
         if (focus.key(key, mods, false)) {
             consumed();
             return;

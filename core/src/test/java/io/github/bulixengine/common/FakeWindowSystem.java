@@ -132,8 +132,17 @@ final class FakeWindowSystem implements WindowSystem {
             return lastPixels[y * lastW + x] & 0xFFFFFF;
         }
 
+        /** 押している修飾キー（{@code KeyCodes} のビット。以後のポインタの出来事が運ぶ）。 */
+        int mods;
+
+        void wheel(double dx, double dy) {
+            int held = mods;
+            post(e -> e.wheel(dx, dy, held));
+        }
+
         void move(double x, double y) {
-            post(e -> e.mouseMoved(x, y));
+            int held = mods;
+            post(e -> e.mouseMoved(x, y, held));
         }
 
         void leave() {
@@ -141,7 +150,8 @@ final class FakeWindowSystem implements WindowSystem {
         }
 
         void button(int button, boolean down) {
-            post(e -> e.mouseButton(button, down));
+            int held = mods;
+            post(e -> e.mouseButton(button, down, held));
         }
 
         /** IME の未確定の文字列（入力の始まりも送る）。 */
@@ -176,8 +186,8 @@ final class FakeWindowSystem implements WindowSystem {
 
         void click(double x, double y) {
             move(x, y);
-            post(e -> e.mouseButton(0, true));
-            post(e -> e.mouseButton(0, false));
+            button(0, true);
+            button(0, false);
         }
 
         void type(String text) {
