@@ -173,9 +173,8 @@ final class ReplacedFlow implements FormattingEngine {
         if (Float.isNaN(h)) h = ratio > 0 ? g.heightFromWidth(st, ratio, w) : in.h() + g.vdec();
         if (Float.isNaN(space.fixedHeight)) h = g.clampHeight(st, h, pct, s);
         h = LayoutUnit.snap(h);
-        return new LayoutFragment(node, space, w, h, LayoutUnit.snap(ml), Math.max(0, g.mT), Math.min(0, g.mT),
-                Math.max(0, g.mB), Math.min(0, g.mB), g.bL + g.pL, g.bT + g.pT, false, null, null, null, null,
-                borderBoxBaseline(node) ? h : textBaseline(node, space.writingMode, g.bT + g.pT, h - g.vdec(), s));
+        return s.fragment(node, space, w, h).marginLeft(LayoutUnit.snap(ml)).ownBlockMargins(g).inset(g.bL + g.pL, g.bT + g.pT)
+                .baseline(borderBoxBaseline(node) ? h : textBaseline(node, space.writingMode, g.bT + g.pT, h - g.vdec(), s)).build();
     }
 
     /**

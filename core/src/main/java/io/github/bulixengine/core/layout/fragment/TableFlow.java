@@ -194,7 +194,8 @@ final class TableFlow implements FormattingEngine {
         } else {
             bands.distribute(0);
         }
-        return assemble(node, space, g, w, W, h, ml, contentW, rowW, bands.out, caps, captionTop, gridH, prior, s);
+        ContainerBox cb = new ContainerBox(node, space, w.edges, W, LayoutUnit.snap(ml), bs, null, prior, s);
+        return assemble(cb, w, h, contentW, rowW, bands.out, caps, captionTop, gridH, s);
     }
 
     /** 帯の断片の組み立て（前回の帯の断片を鍵で引き、外れた帯だけ整形する）。 */
@@ -335,11 +336,9 @@ final class TableFlow implements FormattingEngine {
     }
 
     /** 行グループ・直下の行の帯・キャプションの断片を組み、表の断片にする。 */
-    private static LayoutFragment assemble(BoxNode node, ConstraintSpace space, BoxGeometry g, Work w, float W, float h, float ml,
-                                           float contentW, float rowW, FlowChunk[] bands, List<LayoutFragment> caps,
-                                           float captionTop, float gridH, LayoutFragment prior, LayoutSession s) {
-        float insetL = w.edges.bL + w.edges.pL, insetT = w.edges.bT + w.edges.pT;
-        List<OutOfFlow.Pending> pend = new ArrayList<>();
+    private static LayoutFragment assemble(ContainerBox cb, Work w, float h, float contentW, float rowW, FlowChunk[] bands,
+                                           List<LayoutFragment> caps, float captionTop, float gridH, LayoutSession s) {
+        float insetL = cb.insetLeft(), insetT = cb.insetTop();
         int segs = w.parts.segments.size();
         LayoutFragment[] groupFrag = new LayoutFragment[segs];
         float[] groupY = new float[segs];
@@ -359,7 +358,7 @@ final class TableFlow implements FormattingEngine {
                 if (fc.pending != null) {
                     for (OutOfFlow.Pending p : fc.pending) {
                         OutOfFlow.Pending q = p.shift(insetL + w.hs, insetT + y); // 表の流れの子は行グループか直下の行。道はセル・行・行グループを通る
-                        pend.add(group != null ? q.through(group) : q);
+                        cb.add(group != null ? q.through(group) : q);
                     }
                 }
                 if (group == null) {
@@ -403,7 +402,7 @@ final class TableFlow implements FormattingEngine {
             else topY += f.height + cg.mT + cg.mB;
             top.add(f);
             pos.add(new float[]{f.marginLeft, LayoutUnit.snap(cy)});
-            if (f.pending != null) for (OutOfFlow.Pending p : f.pending) pend.add(p.lift(insetL + f.marginLeft, insetT + cy, f.box));
+            if (f.pending != null) for (OutOfFlow.Pending p : f.pending) cb.add(p.lift(insetL + f.marginLeft, insetT + cy, f.box));
         }
         for (BoxNode group : w.parts.groups) {
             int seg = segmentOf(w.parts, group);
@@ -425,20 +424,7 @@ final class TableFlow implements FormattingEngine {
             chunks[1 + i] = direct.get(i);
             chunkY[1 + i] = directY.get(i);
         }
-        ChunkedFlow flow = new ChunkedFlow(chunks, chunkY, 0, false);
-
-        OutOfFlow.Pending[] up = null;
-        PlacedFragment[] oof = null;
-        if (!pend.isEmpty()) {
-            OutOfFlow.Split sp = OutOfFlow.route(pend, node.style); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
-            if (!sp.here().isEmpty()) {
-                oof = OutOfFlow.layout(sp.here(), w.edges.bL, w.edges.bT, Math.max(0, W - w.edges.bL - w.edges.bR), Math.max(0, h - w.edges.bT - w.edges.bB),
-                        PriorChildren.oof(prior, s), Anchors.of(flow, null, insetL, insetT, node.style.facts.rtl), s);
-            }
-            up = OutOfFlow.withEscaped(sp.up(), oof); // 置いた箱の中の fixed も上へ渡す
-        }
-        return new LayoutFragment(node, space, W, h, LayoutUnit.snap(ml), Math.max(0, g.mT), Math.min(0, g.mT), Math.max(0, g.mB),
-                Math.min(0, g.mB), insetL, insetT, false, flow, null, up, oof, baseline);
+        return cb.finish(h, new ChunkedFlow(chunks, chunkY, 0, false), null, null).baseline(baseline).build();
     }
 
     private static int segmentOf(TableRows parts, BoxNode group) {
@@ -447,8 +433,7 @@ final class TableFlow implements FormattingEngine {
     }
 
     private static LayoutFragment groupFragment(BoxNode group, float rowW, float gh, ChunkedFlow flow, LayoutSession s) {
-        return new LayoutFragment(group, s.space(rowW, rowW, gh, Float.NaN, ConstraintSpace.FORMATTING_ROOT), rowW, gh, 0, 0, 0, 0, 0, 0, 0,
-                false, flow, null, null, null);
+        return s.fragment(group, s.space(rowW, rowW, gh, Float.NaN, ConstraintSpace.FORMATTING_ROOT), rowW, gh).flow(flow).build();
     }
 
     /**

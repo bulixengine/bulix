@@ -38,20 +38,17 @@ final class BlockFlow implements FormattingEngine {
     @Override
     public LayoutFragment layout(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
-        float cbw = space.availableWidth;
-        BoxGeometry g = new BoxGeometry(st, space.edgeBase(), space, s); // 枠線を重ねる表のセルは表が決めた枠線（space.borders）
+        ContainerBox cb = ContainerBox.of(node, space, prior, s); // 幅・ブロックの大きさ・legend（flex・grid と共有）
+        BoxGeometry g = cb.g;
         boolean text = node.kind == BoxKind.TEXT;
-        BoxSizing.Inline iw = BoxSizing.inFlowWidth(node, space, g, s); // 幅と auto の余白（共通のサイジング核。M8-1）
-        float w = iw.width(), ml = iw.marginLeft();
-        float cw = Math.max(0, w - g.hdec());
+        float ml = cb.marginLeft, cw = cb.cw();
         // 段組の容器は中身を列の幅で組み、後で列に分ける（Multicol。M3c）
         Multicol.Columns mc = text || !Multicol.is(st) ? null : Multicol.columns(st, cw, s);
         float flowW = mc != null ? mc.width() : cw;
         int dir = st.facts.rtl ? ConstraintSpace.CONTAINER_RTL : 0;
         // fieldset の描画される legend は流れに入らず上の枠線にまたがり、中身ははみ出した分だけ下がる（FieldsetLegend）
-        BoxNode legend = text ? null : FieldsetLegend.of(node);
-        FieldsetLegend.Placed lp = legend == null ? null : FieldsetLegend.place(legend, g, cw, prior, s);
-        float spill = lp == null ? 0 : lp.spill();
+        BoxNode legend = cb.legend();
+        float spill = cb.spill();
         // 文書の根とルート要素（html）は独立した整形コンテキスト: 子と余白を相殺しない
         boolean docRoot = node.role == BoxRole.DOCUMENT;
         // 段組の中のスパナーも独立した整形コンテキスト（CSS Multicol 1 §6.1。子の余白は外へ出ない。WPT multicol-span-all-margin-nested-firstchild-001）
@@ -60,7 +57,7 @@ final class BlockFlow implements FormattingEngine {
         // 子が段組の容器と同じ整形コンテキストにいるか（子孫の column-span: all がスパナーになる。ConstraintSpace#IN_COLUMNS。M8-7 ④）
         int cols = !text && (mc != null ||(space.inColumns() && !root && !st.facts.containsFixed)) ? ConstraintSpace.IN_COLUMNS : 0;
         // aspect-ratio: 高さが auto なら幅から決めた高さ（中身がそれより高ければ伸びる。自動の最小サイズ）。比で決めた高さは確定
-        BoxSizing.Block bs = BoxSizing.blockSize(node, space, g, w, true, s);
+        BoxSizing.Block bs = cb.bs;
         boolean heightAuto = bs.auto();
         boolean collapseTop = !root && g.pT == 0 && g.bT == 0;
         boolean collapseBottom = !root && g.pB == 0 && g.bB == 0 && heightAuto;
@@ -75,15 +72,14 @@ final class BlockFlow implements FormattingEngine {
         LineFragment[] lines = null;
         ChunkedFlow flow = null;
         Assembled a;
-        List<OutOfFlow.Pending> pend = new ArrayList<>();
-        float insetL = g.bL + g.pL, insetT = g.bT + g.pT + spill;
+        float insetL = cb.insetLeft(), insetT = cb.insetTop();
         // 流れの外の子はインラインの内容の項目（行の中の静的位置。M8-15）: 流れの中のブロックと float が無ければ行だけの流れ
         if (legend == null && (text || (kids.hasInline() && !kids.hasInFlowBlock() && !kids.hasFloat() && !kids.hasBlockInInline()))) {
             InlineFlow.Result r = InlineFlow.layout(text ? List.of(node) : kids.toList(), st, text ? null : node.firstLine(), flowW, prior, inherited, 0,
                     childPct, s);
             lines = r.lines().length > 0 ? r.lines() : null;
             a = new Assembled(r.height());
-            for (OutOfFlow.Pending p : r.pending()) pend.add(p.shift(insetL, insetT));
+            for (OutOfFlow.Pending p : r.pending()) cb.add(p.shift(insetL, insetT));
         } else {
             ConstraintSpace base = s.space(flowW, Float.NaN, Float.NaN, Float.NaN, dir | cols);
             ConstraintSpace pct = Float.isNaN(childPct) ? base : s.space(flowW, Float.NaN, Float.NaN, childPct, dir | cols);
@@ -116,14 +112,14 @@ final class BlockFlow implements FormattingEngine {
                 OutOfFlow.Pending[] cp = chunks[k].pending;
                 if (cp == null) continue;
                 int lead = k < a.firstStarted ? cp.length : k == a.firstStarted ? chunks[k].leadPending : 0;
-                for (int i = 0; i < cp.length; i++) pend.add(flowStatic(cp[i], st, flowW, s).inFlow(insetL, insetT + (i < lead ? 0 : a.chunkY[k]), first));
+                for (int i = 0; i < cp.length; i++) cb.add(flowStatic(cp[i], st, flowW, s).inFlow(insetL, insetT + (i < lead ? 0 : a.chunkY[k]), first));
             }
         }
         ColumnOutput rules = null;
         PlacedFragment[] split = null; // 列をまたぐ流れの外の子孫を器の並びで分けた断片（段組の容器が置く。M8-7 ⑥）
         if (mc != null) {
             // 外側の段組の列から断片化の器を受けた段組の容器（入れ子の段組。M8-7 ①）は、列の並びを器の高さで区切る
-            Multicol.Result r = Multicol.fragment(node, mc, lines, flow, a.contentH, heightAuto ? Float.NaN : Math.max(0, bs.fixed() - g.vdec() - spill),
+            Multicol.Result r = Multicol.fragment(node, mc, lines, flow, a.contentH, cb.ch(),
                     cw, childPct, dir, insetL, insetT, space.fragmentainer(), space.inColumns(), prior, s);
             rules = ColumnOutput.of(r.rules(), r.breaks(), flow, lines, r.shortage());
             lines = r.lines();
@@ -131,9 +127,9 @@ final class BlockFlow implements FormattingEngine {
             a.contentH = r.height();
             split = r.oof();
             // 流れの外の子孫の静的位置を、それが入る列へ写す（M8-7 ②。WPT abspos-after-spanner-static-pos）
-            if (r.windows() != null) for (int i = 0; i < pend.size(); i++) pend.set(i, ColumnMarks.map(r.windows(), pend.get(i), insetT));
+            if (r.windows() != null) cb.mapPending(p -> ColumnMarks.map(r.windows(), p, insetT));
         }
-        float h = BoxSizing.finishHeight(node, space, g, bs, a.contentH + g.vdec() + spill, s);
+        float h = cb.height(a.contentH);
         // 文書の根の箱はビューポート（初期包含ブロック）の大きさのスクロールコンテナ。中身はスクロールの範囲になる（M8-23）
         if (docRoot && Float.isFinite(space.availableBlockSize)) h = space.availableBlockSize;
         // 使った高さが中身の auto の高さと違う（min-height・max-height・比で挟んだ）: 最後の子の下の余白は親の下の余白と隣り合わず、外へ渡さない
@@ -144,46 +140,19 @@ final class BlockFlow implements FormattingEngine {
         if (collapseTop) { tp = Math.max(tp, a.leadPos); tn = Math.min(tn, a.leadNeg); }
         if (collapseBottom && a.started) { bp = Math.max(bp, a.trailPos); bn = Math.min(bn, a.trailNeg); }
         boolean through = collapseTop && collapseBottom && !a.started && lines == null && h == 0;
-        OutOfFlow.Pending[] up = null;
-        PlacedFragment[] oof = null;
-        if (!pend.isEmpty()) {
-            // 包含ブロック: パディングの箱で流れの外の子孫を置く（文書の根は初期包含ブロックで fixed も置く。位置指定の箱は absolute だけ）
-            OutOfFlow.Split sp = docRoot ? new OutOfFlow.Split(pend, null) : OutOfFlow.route(pend, st);
-            if (!sp.here().isEmpty()) {
-                float cbW = docRoot ? w : Math.max(0, w - g.bL - g.bR);
-                float boxH = space.cellContent() && !bs.auto() ? Math.max(h, bs.fixed()) : h; // セルは表が伸ばした箱（指定・行の高さ）で置く
-                float cbH = docRoot && Float.isFinite(space.availableBlockSize) ? space.availableBlockSize : Math.max(0, boxH - g.bT - g.bB);
-                Anchors anchors = Anchors.of(flow, lines, insetL, insetT, st.facts.rtl);
-                PriorChildren priors = PriorChildren.oof(prior, s);
-                oof = OutOfFlow.layout(sp.here(), docRoot ? 0 : g.bL, docRoot ? 0 : g.bT, cbW, cbH, priors, anchors, s);
-                // 置いた箱の中の fixed: 文書の根はその場で置き切り、それ以外は上へ渡す
-                for (OutOfFlow.Pending[] esc = docRoot ? OutOfFlow.withEscaped(null, oof) : null; esc != null; ) {
-                    PlacedFragment[] more = OutOfFlow.layout(List.of(esc), 0, 0, cbW, cbH, priors, anchors, s);
-                    PlacedFragment[] all = java.util.Arrays.copyOf(oof, oof.length + more.length);
-                    System.arraycopy(more, 0, all, oof.length, more.length);
-                    oof = all;
-                    esc = OutOfFlow.withEscaped(null, more);
-                }
-            }
-            up = docRoot ? null : OutOfFlow.withEscaped(sp.up(), oof);
-        }
-        if (split != null) oof = OutOfFlow.concat(oof, split);
-        if (lp != null) oof = OutsideMarker.prepend(lp.frag(), oof); // legend は置いた断片として持つ（流れの外と同じく border-box 基準）
-        float own = textareaBaseline(node, space.writingMode, insetT, s);
-        LayoutFragment out = new LayoutFragment(node, space, w, h, ml, tp, tn, bp, bn, insetL, insetT, through, flow, lines, up, oof,
-                own, floatsOut, rules);
+        LayoutFragment f = cb.finish(h, flow, lines, null).addPlaced(split).topMargin(tp, tn).bottomMargin(bp, bn).collapseThrough(through)
+                .baseline(textareaBaseline(node, space.writingMode, insetT, s)).floatsOut(floatsOut).columns(rules).build();
         // 外側の ::marker は項目を整形した後で、最初の行のベースラインに揃えて行の始めの側の外（ltr は左、rtl は右）に置く（OutsideMarker）
-        PlacedFragment marker = text || node.marker() == null ? null : OutsideMarker.place(node, out, cw, prior, s);
-        if (marker == null) return out;
-        float lineless = OutsideMarker.linelessBaseline(out, marker);
+        PlacedFragment marker = text || node.marker() == null ? null : OutsideMarker.place(node, f, cw, prior, s);
+        if (marker == null) return f;
+        LayoutFragment.Builder out = f.with(space);
+        float lineless = OutsideMarker.linelessBaseline(f, marker);
         if (!Float.isNaN(lineless)) { // 行の無い項目: マーカーが 1 行を作り、項目の高さとベースラインになる（OutsideMarker#linelessBaseline）
-            h = BoxSizing.finishHeight(node, space, g, bs, Math.max(a.contentH, marker.frag().height) + g.vdec() + spill, s);
-            through &= h == 0;
-            own = lineless;
+            h = cb.height(Math.max(a.contentH, marker.frag().height));
+            out.height(h).collapseThrough(through && h == 0).baseline(lineless);
             marker = OutsideMarker.avoidFloats(marker, node, inherited, insetL, cw, s);
         }
-        return new LayoutFragment(node, space, w, h, ml, tp, tn, bp, bn, insetL, insetT, through, flow, lines, up,
-                OutsideMarker.prepend(marker, oof), own, floatsOut, rules);
+        return out.prependPlaced(marker).build();
     }
 
     /**
@@ -391,9 +360,9 @@ final class BlockFlow implements FormattingEngine {
             // LIMITATION: 混在の流れの匿名の塊には ::first-line を掛けない（1 行目がチャンクの中にあり、チャンクの記憶と分けられない）
             InlineFlow.Result r = InlineFlow.layout(run, st, null, base.availableWidth, null, exc, b.flowY(), pctH, seg, s);
             if (r.lines().length > 0 || !r.pending().isEmpty()) {
-                b.add(new LayoutFragment(null, base, base.availableWidth, r.height(), 0, 0, 0, 0, 0, 0, 0, r.lines().length == 0,
-                        null, r.lines().length > 0 ? r.lines() : null,
-                        r.pending().isEmpty() ? null : r.pending().toArray(OutOfFlow.NONE), null), 0);
+                b.add(s.fragment(null, base, base.availableWidth, r.height()).collapseThrough(r.lines().length == 0)
+                        .lines(r.lines().length > 0 ? r.lines() : null)
+                        .pending(r.pending().isEmpty() ? null : r.pending().toArray(OutOfFlow.NONE)).build(), 0);
             }
         }
     }

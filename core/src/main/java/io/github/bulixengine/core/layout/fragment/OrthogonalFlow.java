@@ -86,10 +86,9 @@ final class OrthogonalFlow implements FormattingEngine {
         FlowChunk fc = new FlowChunk(null, null, new LayoutFragment[]{f}, new float[]{0}, new float[]{0}, h, 0, 0, 0, 0,
                 false, null, null, 0);
         ChunkedFlow chunks = new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false);
-        return new LayoutFragment(node, space, w, h, LayoutUnit.snap(ml), Math.max(0, g.mT), Math.min(0, g.mT),
-                Math.max(0, g.mB), Math.min(0, g.mB), 0, 0, false, chunks, null, escaped(f, own, outer), null,
-                baseline(f, orth, own, outer, h, true), baseline(f, orth, own, outer, h, false), kinds(f, orth, own, outer),
-                Floats.Space.EMPTY, null);
+        return s.fragment(node, space, w, h).marginLeft(LayoutUnit.snap(ml)).ownBlockMargins(g).flow(chunks)
+                .pending(escaped(f, own, outer))
+                .baselines(baseline(f, orth, own, outer, h, true), baseline(f, orth, own, outer, h, false), kinds(f, orth, own, outer)).build();
     }
 
     /**
