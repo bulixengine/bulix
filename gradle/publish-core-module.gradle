@@ -39,7 +39,7 @@ publishing {
             pom {
                 name = 'Bulix ' + project.name.replace('core-', '')
                 description = project.ext.publishDescription
-                url = 'https://github.com/nishiyu24/EnderFrameLib'
+                url = 'https://github.com/bulixengine/bulix'
                 licenses {
                     license {
                         name = 'The Apache License, Version 2.0'
@@ -53,9 +53,9 @@ publishing {
                     }
                 }
                 scm {
-                    connection = 'scm:git:git://github.com/nishiyu24/EnderFrameLib.git'
-                    developerConnection = 'scm:git:ssh://github.com:nishiyu24/EnderFrameLib.git'
-                    url = 'https://github.com/nishiyu24/EnderFrameLib'
+                    connection = 'scm:git:git://github.com/bulixengine/bulix.git'
+                    developerConnection = 'scm:git:ssh://github.com:bulixengine/bulix.git'
+                    url = 'https://github.com/bulixengine/bulix'
                 }
             }
         }

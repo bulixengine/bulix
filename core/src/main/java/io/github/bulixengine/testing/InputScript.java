@@ -27,9 +27,9 @@ import org.jetbrains.annotations.ApiStatus;
 public final class InputScript {
 
     /** 1 件の入力: 時刻・報告に出す名前・面への操作。 */
-    public record Step(long atMs, String label, Consumer<View> action) {
+    public record Step(double atMs, String label, Consumer<View> action) {
         public Step {
-            if (atMs < 0) throw new IllegalArgumentException("atMs must be >= 0");
+            if (!(atMs >= 0)) throw new IllegalArgumentException("atMs must be >= 0");
             Objects.requireNonNull(label, "label");
             Objects.requireNonNull(action, "action");
         }
@@ -47,12 +47,12 @@ public final class InputScript {
     }
 
     /** ポインタを動かす。 */
-    public InputScript move(long atMs, double x, double y) {
+    public InputScript move(double atMs, double x, double y) {
         return then(atMs, "move(" + fmt(x) + "," + fmt(y) + ")", s -> s.input().dispatch(HostInput.pointerMove(x, y)));
     }
 
     /** その位置へ動かして左ボタンを押して離す。 */
-    public InputScript click(long atMs, double x, double y) {
+    public InputScript click(double atMs, double x, double y) {
         return then(atMs, "click(" + fmt(x) + "," + fmt(y) + ")", s -> {
             s.input().dispatch(HostInput.pointerMove(x, y));
             s.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, true));
@@ -61,7 +61,7 @@ public final class InputScript {
     }
 
     /** その位置でホイールを回す（{@code notchesY} が負なら下へ）。 */
-    public InputScript wheel(long atMs, double x, double y, double notchesY) {
+    public InputScript wheel(double atMs, double x, double y, double notchesY) {
         return then(atMs, "wheel(" + fmt(x) + "," + fmt(y) + "," + fmt(notchesY) + ")", s -> {
             s.input().dispatch(HostInput.pointerMove(x, y));
             s.input().dispatch(HostInput.wheel(0, notchesY));
@@ -72,7 +72,7 @@ public final class InputScript {
      * キーを押して離す（DOM の {@code key}・{@code code} の名前と {@link io.github.bulixengine.host.KeyMods} のビット。
      * 例 {@code key(500, "Enter", "Enter", 0)}・{@code key(500, "a", "KeyA", KeyMods.CONTROL)}）。
      */
-    public InputScript key(long atMs, String key, String code, int modifiers) {
+    public InputScript key(double atMs, String key, String code, int modifiers) {
         HostInput.Key down = HostInput.keyDown(key, code, modifiers), up = HostInput.keyUp(key, code, modifiers);
         return then(atMs, "key(" + key + ")", s -> {
             s.input().dispatch(down);
@@ -81,18 +81,18 @@ public final class InputScript {
     }
 
     /** 文字を 1 つずつ入力する（フォーカスのある欄へ）。 */
-    public InputScript type(long atMs, String text) {
+    public InputScript type(double atMs, String text) {
         Objects.requireNonNull(text, "text");
         if (text.isEmpty()) return then(atMs, "type(\"\")", s -> { });
         return then(atMs, "type(\"" + text + "\")", s -> s.input().dispatch(HostInput.text(text)));
     }
 
     /** 任意の操作（DOM の書き換え・面の大きさの変更など）。 */
-    public InputScript then(long atMs, String label, Consumer<View> action) {
+    public InputScript then(double atMs, String label, Consumer<View> action) {
         List<Step> next = new ArrayList<>(steps.size() + 1);
         next.addAll(steps);
         next.add(new Step(atMs, label, action));
-        next.sort(Comparator.comparingLong(Step::atMs)); // 安定な並べ替え: 同じ時刻は足した順
+        next.sort(Comparator.comparingDouble(Step::atMs)); // 安定な並べ替え: 同じ時刻は足した順
         return new InputScript(List.copyOf(next));
     }
 
@@ -102,6 +102,6 @@ public final class InputScript {
     }
 
     private static String fmt(double v) {
-        return v == Math.rint(v) ? Long.toString((long) v) : Double.toString(v);
+        return Sampling.text(v);
     }
 }

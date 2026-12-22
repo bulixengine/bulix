@@ -3,7 +3,9 @@ package io.github.bulixengine.ui.css;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * sRGB の色（不透明度つき）。{@code Color.hex(0x38bdf8)} や {@code Color.rgba(56, 189, 248, 0.5)} で作る。
+ * sRGB の色（不透明度つき）。{@code Color.hex(0x38bdf8)} や {@code Color.rgba(56, 189, 248, 0.5)} で作る。{@link #hex} は CSS の
+ * {@code #rrggbb} と同じ並びの {@code 0xRRGGBB} で、不透明度は持たない。{@code View.Builder#clearColor}・{@code WindowSpec#clearColor}・
+ * {@code SurfaceImage#argb} などホストの側の画素の値は {@code 0xAARRGGBB} なので、そのまま渡し合わない。
  */
 @ApiStatus.AvailableSince("2.0")
 public final class Color implements Value<Color> {
@@ -21,7 +23,7 @@ public final class Color implements Value<Color> {
         this.r = r;
         this.g = g;
         this.b = b;
-        this.a = a;
+        this.a = a + 0.0; // -0.0 を 0.0 に（equals と hashCode を揃える）
     }
 
     /** {@code 0xRRGGBB}（不透明）。 */

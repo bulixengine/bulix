@@ -211,10 +211,11 @@ public interface View extends AutoCloseable {
 
     /**
      * 次にフレームが要るまでのミリ秒（読むだけで論理の側に仕事を入れない。どのスレッドからでもよい）: 0 は今（入力の反映待ち・補間・
-     * まだ描いていない確定したフレーム・{@link #requestFrame}）、期限のあるタイマーだけが待っていればその時刻まで（端数は切り上げる）、何も無ければ
-     * {@link Long#MAX_VALUE}（入力が来るまで眠ってよい）。
+     * まだ描いていない確定したフレーム・{@link #requestFrame}）、期限のあるタイマーだけが待っていればその時刻まで（1 ミリ秒より細かい端数を含む）、
+     * 何も無ければ {@link Double#POSITIVE_INFINITY}（入力が来るまで眠ってよい）。整数のミリ秒を取る口で眠るときは
+     * {@code (long) Math.ceil(ms)} にする（切り捨てると期限の直前に 0 で回り続ける。無限は {@link Long#MAX_VALUE} になる）。
      */
-    long untilNextFrameMs();
+    double untilNextFrameMs();
 
     /**
      * この面の画素の資源の使用量（計画書 M9-2J。描画先・保つ層・作業用の層・アトラスなど。予算を共有していてもこの面の分だけ）。
@@ -281,7 +282,7 @@ public interface View extends AutoCloseable {
         private ImageSource images;
         private boolean webImages;
         private boolean videos;
-        private java.util.function.Supplier<? extends io.github.bulixengine.platform.media.AudioOutput> audio;
+        private java.util.function.Function<? super ElementHandle, ? extends io.github.bulixengine.platform.media.AudioOutput> audio;
         private Path localImages;
         private GpuApi gpuApi = GpuApi.AUTO;
         private HostGpu hostGpu;
@@ -323,7 +324,7 @@ public interface View extends AutoCloseable {
             return this;
         }
 
-        /** 背景を塗る色（ARGB）。既定は透明。 */
+        /** 背景を塗る色（{@code 0xAARRGGBB}。上の 8 ビットが不透明度なので、不透明な白は {@code 0xFFFFFFFF}）。既定は透明。 */
         public Builder clearColor(int argb) {
             this.clearColor = argb;
             return this;
@@ -410,9 +411,10 @@ public interface View extends AutoCloseable {
 
         /**
          * 動画の音の出口の作り手（M6f-7G-3。{@link io.github.bulixengine.platform.media.AudioOutput}）。音を持つ {@code <video>} ごとに 1 度、
-         * ビューの描画の側のスレッドで呼ぶ（null を返せばその動画は鳴らさない）。渡さなければ音を読み捨てる（既定）。
+         * その要素のハンドルを渡して、ビューの描画の側のスレッドで呼ぶ（要素の場所で音の出る所を変える・要素ごとに音量を持つなど。null を返せば
+         * その動画は鳴らさない）。要素の属性を読むなら、論理の側で {@link ViewElements#resolve} する。渡さなければ音を読み捨てる（既定）。
          */
-        public Builder audio(java.util.function.Supplier<? extends io.github.bulixengine.platform.media.AudioOutput> outputs) {
+        public Builder audio(java.util.function.Function<? super ElementHandle, ? extends io.github.bulixengine.platform.media.AudioOutput> outputs) {
             this.audio = java.util.Objects.requireNonNull(outputs, "outputs");
             return this;
         }

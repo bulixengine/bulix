@@ -7,7 +7,7 @@ import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
 /**
- * 欄の値の確定と反映: 編集の前の {@code beforeinput}、値を DOM へ書いた後の {@code input}・{@code change}、最後に知らせた値の控え。
+ * 欄の値の確定と反映: 編集の前の {@code beforeinput}、値を DOM へ書いた後の {@code input}・{@code change}。
  * テキスト欄（{@link TextEditController}）・{@code <select>}（{@link SelectController}）・クリックの既定動作（{@link UiInput}）が使う。
  */
 public final class FieldInput {
@@ -26,20 +26,19 @@ public final class FieldInput {
         return !beforeInput.isDefaultPrevented();
     }
 
-    /** 打った結果の値を DOM へ書いて {@code input} を送る（前に知らせた値と同じなら何もしない）。 */
-    public void commitTextEdit(String elementId, String newValue, String data, String inputType) {
-        HtmlNode control = view.findNode(elementId);
+    /**
+     * 打った結果の値を DOM へ書き、{@code placeSelection} で選択を置いてから {@code input} を送る（今の値と同じなら選択だけ）。前の値は DOM の今の値で
+     * 見る（受け手やページが値を替えた後に、前に知らせた値と比べて黙らない。M6f-10）。
+     */
+    void commitTextEdit(HtmlNode control, String newValue, String data, String inputType, Runnable placeSelection) {
         String safeValue = newValue != null ? newValue : "";
-        if (control == null) return;
-        String prev = view.inputState().lastCommittedValues.get(elementId);
-        if (prev == null) {
-            prev = control.getAttributeOr("value", "");
+        boolean changed = !safeValue.equals(control.getAttributeOr("value", ""));
+        if (changed) {
+            if (control instanceof HtmlElement el) el.captureFormDefaults();
+            view.edits().value(control.key(), safeValue);
         }
-        if (safeValue.equals(prev)) return;
-        view.inputState().lastCommittedValues.put(elementId, safeValue);
-        if (control instanceof HtmlElement el) el.captureFormDefaults();
-        control.setAttribute("value", safeValue);
-        control.dispatchEvent(CoreEvent.input("input", data, false, inputType));
+        placeSelection.run();
+        if (changed) control.dispatchEvent(CoreEvent.input("input", data, false, inputType));
     }
 
     /** 値を確定する: DOM へ書き、変わっていれば {@code input} を、いつも {@code change} を送る（チェックの類いは値だけ）。 */
@@ -47,15 +46,10 @@ public final class FieldInput {
         if (elementId == null || elementId.isEmpty()) return;
         String safeText = text != null ? text : "";
         HtmlNode control = view.findNode(elementId);
-        String prev = view.inputState().lastCommittedValues.get(elementId);
-        if (prev == null && control != null) {
-            prev = control.getAttributeOr("value", "");
-        }
-        boolean valueChanged = prev != null ? !safeText.equals(prev) : !safeText.isEmpty();
+        boolean valueChanged = control != null && !safeText.equals(control.getAttributeOr("value", ""));
         updateInputLocally(elementId, safeText);
 
         if (control != null) {
-            view.inputState().lastCommittedValues.put(elementId, safeText);
             if (control instanceof HtmlElement el) el.captureFormDefaults();
             control.setAttribute("value", safeText);
             if (!isCheckable(control)) {

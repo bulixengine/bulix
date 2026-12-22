@@ -25,7 +25,7 @@ class UiSweepTest {
         for (UiSweep.Cell c : sweep.cells()) {
             if (c.diff().isEmpty()) continue;
             // 違うのは動いている間だけ: 反射が始まる 900 ms より後に始まり、最後の標本（止まった姿）は同じ
-            List<Long> px = c.diff().differingAtMs(UiDiff.Layer.PIXELS);
+            List<Double> px = c.diff().differingAtMs(UiDiff.Layer.PIXELS);
             assertTrue(px.get(0) > 900 && px.get(px.size() - 1) < 2500, c.inputAtMs() + " ms: " + px);
             assertTrue(c.diff().finding(UiDiff.Layer.RULES).isEmpty() && c.diff().finding(UiDiff.Layer.DOM).isEmpty(), c.diff().report());
         }

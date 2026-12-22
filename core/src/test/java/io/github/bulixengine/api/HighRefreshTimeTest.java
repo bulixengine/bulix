@@ -137,7 +137,7 @@ class HighRefreshTimeTest {
             for (double t = 0; t < 3000; t += 50) {
                 boolean drew = v.frame(origin + t, false);
                 long x = Math.round(left(v, v.frames().drawn().orElseThrow()) * 100);
-                out.add(t + " x=" + x + (drew ? " drew" : " kept") + (v.untilNextFrameMs() == Long.MAX_VALUE ? " rest" : " awake"));
+                out.add(t + " x=" + x + (drew ? " drew" : " kept") + (v.untilNextFrameMs() == Double.POSITIVE_INFINITY ? " rest" : " awake"));
             }
         }
         return out;
@@ -156,15 +156,15 @@ class HighRefreshTimeTest {
         }
     }
 
-    /** 期限まで 1 ms に満たないタイマーでも 0（今すぐ）と答えない: ホストが眠らずに回り続けない。 */
+    /** 期限まで 1 ms に満たないタイマーは、その端数のまま答える（丸めると高いリフレッシュレートで起きるのが遅れ、0 にすると回り続ける）。 */
     @Test
-    void waitsShorterThanAMillisecondRoundUp() {
+    void waitsShorterThanAMillisecondKeepTheirFraction() {
         try (View v = BulixEngine.html("<p>x</p>").size(100, 40).manualTime().build()) {
             v.frame(0, true);
             v.window().setTimeout(() -> { }, 10);
             v.frame(9.5, false);
             v.frame(9.5, false);
-            assertEquals(1, v.untilNextFrameMs());
+            assertEquals(0.5, v.untilNextFrameMs(), 1e-9);
         }
     }
 }

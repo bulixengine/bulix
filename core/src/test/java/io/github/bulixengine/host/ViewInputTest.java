@@ -194,7 +194,7 @@ class ViewInputTest {
         try (View v = view(); View other = view()) {
             long committed = v.frames().committed().orElseThrow().frameNumber();
             ElementHandle d = handle(v, "d");
-            assertEquals(Long.MAX_VALUE, v.untilNextFrameMs(), "何も待っていない");
+            assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs(), "何も待っていない");
             v.invalidate().paint(d);
             assertEquals(0, v.untilNextFrameMs(), "描き直しを待つ");
             assertTrue(v.frame(16, false), "描き直す");
@@ -203,7 +203,7 @@ class ViewInputTest {
             assertEquals(0, v.untilNextFrameMs());
             v.frame(32, false);
             assertNotEquals(committed, v.frames().committed().orElseThrow().frameNumber(), "台帳から組み直して確定した");
-            assertEquals(Long.MAX_VALUE, v.untilNextFrameMs());
+            assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs());
             Element el = byId(v, "d");
             el.getParentNode().removeChild(el);
             v.frame(48, false);
@@ -224,7 +224,7 @@ class ViewInputTest {
         try (View v = view()) {
             v.window().setTimeout(() -> { }, 500);
             v.frame(16, false);
-            long wait = v.untilNextFrameMs();
+            double wait = v.untilNextFrameMs();
             assertTrue(wait > 0 && wait <= 500, "期限まで: " + wait);
         }
     }
@@ -252,6 +252,6 @@ class ViewInputTest {
         }
         assertEquals(InputResult.IGNORED, v.input().dispatch(HostInput.pointerMove(20, 20)).toCompletableFuture().join());
         assertTrue(v.input().focus().isEmpty());
-        assertEquals(Long.MAX_VALUE, v.untilNextFrameMs());
+        assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs());
     }
 }

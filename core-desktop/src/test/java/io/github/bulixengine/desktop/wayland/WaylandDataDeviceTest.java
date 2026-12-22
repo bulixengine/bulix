@@ -106,7 +106,7 @@ class WaylandDataDeviceTest {
             @Override public void dragLeave() { eventsLog.add("leave"); }
             @Override public DropEffect dragDrop(double x, double y, int mods, DragData data) {
                 eventsLog.add("drop:" + data.readString("text/plain") + ":" + data.files().get(0).name());
-                droppedFileBytes.set(data.files().get(0).readBytes());
+                droppedFileBytes.set(read(data.files().get(0)));
                 return DropEffect.MOVE;
             }
         };
@@ -198,6 +198,14 @@ class WaylandDataDeviceTest {
                     event(a, WlProtocol.WL_DATA_SOURCE.event(WlProtocol.WL_DATA_SOURCE_EV_CANCELLED)));
             assertEquals(List.of(DropEffect.MOVE, DropEffect.NONE), outcomes);
             assertTrue(wire.requests.contains("source_destroy:501"));
+        }
+    }
+
+    private static byte[] read(io.github.bulixengine.platform.window.DragFile file) {
+        try {
+            return file.readBytes();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
         }
     }
 }

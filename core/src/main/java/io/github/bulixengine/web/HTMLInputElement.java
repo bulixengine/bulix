@@ -54,4 +54,64 @@ public interface HTMLInputElement extends HTMLElement {
 
     /** 独自の誤りの文を決める（{@code setCustomValidity}。空で消す）。 */
     void setCustomValidity(String error);
+
+    /**
+     * 選択の始め（{@code selectionStart}。UTF-16 の単位。選択が無ければキャレットの位置）。まだ触っていない欄では値の末尾。
+     * 利用者が選び直しても {@code setSelectionRange} で変えても、欄へ {@code selectionchange}（範囲を選んだときは {@code select} も）が届く。
+     * 選択の口の無い種類（{@code text}・{@code search}・{@code url}・{@code tel}・{@code password} のほか）では null。
+     */
+    @Nullable
+    Integer getSelectionStart();
+
+    /**
+     * 選択の始めを替える（終わりより後ろなら終わりも合わせる）。
+     *
+     * @throws DOMException 選択の口の無い種類（{@code InvalidStateError}）
+     */
+    void setSelectionStart(int start);
+
+    /** 選択の終わり（{@code selectionEnd}）。選択の口の無い種類（{@code text}・{@code search}・{@code url}・{@code tel}・{@code password} のほか）では null。 */
+    @Nullable
+    Integer getSelectionEnd();
+
+    /**
+     * 選択の終わりを替える。
+     *
+     * @throws DOMException 選択の口の無い種類（{@code InvalidStateError}）
+     */
+    void setSelectionEnd(int end);
+
+    /** 選択の向き（{@code selectionDirection}。{@code "forward"}・{@code "backward"}・{@code "none"}）。選択の口の無い種類（{@code text}・{@code search}・{@code url}・{@code tel}・{@code password} のほか）では null。 */
+    @Nullable
+    String getSelectionDirection();
+
+    /**
+     * 選択の向きを替える。
+     *
+     * @throws DOMException 選択の口の無い種類（{@code InvalidStateError}）
+     */
+    void setSelectionDirection(String direction);
+
+    /** 選択を替える（{@code setSelectionRange}。値の長さを越えた分は収める。向きは {@code "none"}）。フォーカスは動かさない。 */
+    void setSelectionRange(int start, int end);
+
+    /** 向きも決めて選択を替える（{@code "forward"}・{@code "backward"}・{@code "none"}）。 */
+    void setSelectionRange(int start, int end, String direction);
+
+    /** 今の選択を {@code replacement} に置き換える（{@code setRangeText}。{@code input} は送らない）。 */
+    void setRangeText(String replacement);
+
+    /** {@code start}〜{@code end} を {@code replacement} に置き換え、選択は同じ文字に付いたままにする。 */
+    void setRangeText(String replacement, int start, int end);
+
+    /**
+     * {@code start}〜{@code end} を {@code replacement} に置き換え、選択を {@code selectionMode} のとおりにする
+     * （{@code "select"} 入れた文字を選ぶ・{@code "start"} 前へ・{@code "end"} 後ろへ・{@code "preserve"} 保つ）。
+     *
+     * @throws DOMException {@code start} が {@code end} より後ろ（{@code IndexSizeError}）
+     */
+    void setRangeText(String replacement, int start, int end, String selectionMode);
+
+    /** 全て選ぶ（{@code select()}）。 */
+    void select();
 }

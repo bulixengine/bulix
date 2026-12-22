@@ -9,7 +9,9 @@ import org.jetbrains.annotations.Nullable;
  * 重なりの順はエンジンが合わせる）。
  *
  * <p>寸法は全て素の大きさ（{@code font-size} が {@link #unitsPerEm} の CSS px のとき）の値で、エンジンが {@code font-size} に合わせて
- * 拡げる。{@link #advance} は論理の側（行を組むスレッド）から、{@link #draw} は描画の側から呼ぶ。同じ文字列と太さには同じ幅を返すこと
+ * 拡げる。{@link #advance} は論理の側（行を組むスレッド）から、{@link #draw} は描画の側から呼ぶ。2 つの側は
+ * 別のスレッドでありえ（{@code workerThread}・描画のスレッドを分けたホスト）、同じ書体を幾つものビューに登録すれば {@link #advance} どうしも
+ * 同時に呼ばれるので、実装はスレッドの間で安全にする（不変の表を引くだけにするのが簡単）。同じ文字列と太さには同じ幅を返すこと
  * （エンジンは測った幅を覚える。書体の中身を替えたら {@code view.invalidate().fonts()} で知らせる）。</p>
  */
 @ApiStatus.AvailableSince("2.0")

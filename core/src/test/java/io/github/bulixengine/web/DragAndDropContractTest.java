@@ -130,7 +130,7 @@ class DragAndDropContractTest {
             assertFalse(log.contains("dst:click"));
             assertTrue(v.input().drag().isEmpty(), "終了後は drag() が空");
             v.frame(360, false);
-            assertEquals(Long.MAX_VALUE, v.untilNextFrameMs(), "終了後に 350ms タイマーが残らない");
+            assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs(), "終了後に 350ms タイマーが残らない");
         }
     }
 
@@ -561,7 +561,7 @@ class DragAndDropContractTest {
             v.input().dispatch(HostInput.pointerButton(MouseButton.LEFT, false));
             v.frame(64, false);
             assertTrue(v.input().drag().isEmpty());
-            assertEquals(Long.MAX_VALUE, v.untilNextFrameMs(), "終了後は静止できる");
+            assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs(), "終了後は静止できる");
         }
     }
 }

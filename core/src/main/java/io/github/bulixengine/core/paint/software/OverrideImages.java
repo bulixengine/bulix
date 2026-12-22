@@ -44,6 +44,11 @@ public final class OverrideImages implements ImageProvider {
         this.override = java.util.Objects.requireNonNull(override, "override");
     }
 
+    /** 動画の音の出口を基底の取得つきの読み方へ渡す（{@link ImageProvider.Web#audio}）。 */
+    public void audio(ImageProvider.AudioSinks sinks) {
+        if (base instanceof ImageProvider.Web w) w.audio(sinks);
+    }
+
     /**
      * 差し替え側が返した中身（{@code argb}・{@code data} の配列の参照）→ 変換した画像・読んだ SVG の文書。差し替え側は描くたびに呼ばれ、
      * 同じ中身は同じ配列で返す（{@code ImageSource} の約束）ので、同じ配列なら前に変換した結果を使う（描くたびに変換・復号して GPU へ

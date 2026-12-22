@@ -44,7 +44,7 @@ public final class UiReport {
         };
     }
 
-    private record Row(long t, String lastInput, Map<UiDiff.Layer, List<String>> diffs, boolean images) {}
+    private record Row(double t, String lastInput, Map<UiDiff.Layer, List<String>> diffs, boolean images) {}
 
     /** {@code before} と {@code after} を比べて報告を {@code dir} に書き、比較の結果を返す。 */
     public static UiDiff write(Path dir, UiCase before, UiCase after, InputScript script, Sampling sampling) throws IOException {
@@ -63,7 +63,7 @@ public final class UiReport {
         }
         Map<UiDiff.Layer, UiDiff.Finding> first = new EnumMap<>(UiDiff.Layer.class);
         int[] counts = new int[UiDiff.Layer.values().length];
-        Map<UiDiff.Layer, List<Long>> times = new EnumMap<>(UiDiff.Layer.class);
+        Map<UiDiff.Layer, List<Double>> times = new EnumMap<>(UiDiff.Layer.class);
         List<Row> rows = new ArrayList<>();
         boolean[][] marks = new boolean[sampling.count()][UiDiff.Layer.values().length];
         IOException[] failure = new IOException[1];
@@ -91,10 +91,10 @@ public final class UiReport {
                 rows.add(new Row(t, last, at, images));
                 if (!images) return;
                 try {
-                    Files.write(dir.resolve(t + "-before.png"), png(snaps[0].pixelWidth, snaps[0].pixelHeight, snaps[0].pixels));
-                    Files.write(dir.resolve(t + "-after.png"), png(snaps[1].pixelWidth, snaps[1].pixelHeight, snaps[1].pixels));
+                    Files.write(dir.resolve(Sampling.text(t) + "-before.png"), png(snaps[0].pixelWidth, snaps[0].pixelHeight, snaps[0].pixels));
+                    Files.write(dir.resolve(Sampling.text(t) + "-after.png"), png(snaps[1].pixelWidth, snaps[1].pixelHeight, snaps[1].pixels));
                     if (snaps[0].pixelWidth == snaps[1].pixelWidth && snaps[0].pixelHeight == snaps[1].pixelHeight) {
-                        Files.write(dir.resolve(t + "-diff.png"),
+                        Files.write(dir.resolve(Sampling.text(t) + "-diff.png"),
                                 png(snaps[1].pixelWidth, snaps[1].pixelHeight, diffImage(snaps[0].pixels, snaps[1].pixels)));
                     }
                 } catch (IOException e) {
@@ -140,8 +140,8 @@ public final class UiReport {
         h.append("<table class=\"strip\">");
         h.append("<tr><th></th>");
         for (int i = 0; i < marks.length; i++) {
-            long t = (long) i * sampling.stepMs();
-            h.append("<th>").append(i % 5 == 0 ? t + "" : "").append("</th>");
+            double t = sampling.at(i);
+            h.append("<th>").append(i % 5 == 0 ? Sampling.text(t) : "").append("</th>");
         }
         h.append("</tr>");
         for (UiDiff.Layer layer : layers) {
@@ -154,7 +154,7 @@ public final class UiReport {
         }
         h.append("</table>");
         for (Row r : rows) {
-            h.append("<div class=\"row\" id=\"t").append(r.t()).append("\"><b>").append(r.t()).append(" ms</b>");
+            h.append("<div class=\"row\" id=\"t").append(Sampling.text(r.t())).append("\"><b>").append(Sampling.text(r.t())).append(" ms</b>");
             if (r.lastInput() != null) h.append("（直前の入力: ").append(esc(r.lastInput())).append("）");
             boolean any = false;
             for (UiDiff.Layer layer : layers) {
@@ -174,7 +174,7 @@ public final class UiReport {
             }
             h.append("<div class=\"imgs\">");
             for (String[] f : new String[][] {{"before", "前"}, {"after", "後"}, {"diff", "差（赤が違う画素）"}}) {
-                h.append("<figure><img src=\"").append(r.t()).append('-').append(f[0]).append(".png\" alt=\"").append(f[1])
+                h.append("<figure><img src=\"").append(Sampling.text(r.t())).append('-').append(f[0]).append(".png\" alt=\"").append(f[1])
                         .append("\"><figcaption>").append(f[1]).append("</figcaption></figure>");
             }
             h.append("</div></div>");

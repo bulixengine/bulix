@@ -14,7 +14,7 @@ import org.jetbrains.annotations.ApiStatus;
  * <p><b>守り方</b>: 上限は再生成できる資源（作業用の層と保つ層）の量で守る。描画先・アトラスなど描くのに要る資源は上限を超えても減らさない。
  * 足りないビューは層を保たずに描き直すか効果を CPU で描くので、絵は上限に依らず同じ。複数のビューが取り合うと、上限をビューの数で割った取り分を超えて
  * 持つビューが次のフレームで返す。回収は各ビューの描くスレッドでだけ行い（使っている資源を別のスレッドが壊さない）、{@link #limits} を縮めた・
- * {@link #trim} を呼んだ後に描かないビューも、{@link View#needsFrame} を真にして次の {@link View#frame} で返す。</p>
+ * {@link #trim} を呼んだ後に描かないビューも、{@link View#untilNextFrameMs} が 0 になり、次の {@link View#frame} で返す。</p>
  *
  * <p>スレッドセーフ。</p>
  */
@@ -31,8 +31,10 @@ public interface ResourceBudget {
     long gpuLimit();
 
     /**
-     * 上限を変える（負は 0。{@link #UNLIMITED} は上限なし）。縮めると、超えたビューは次のフレームの初めに空きの作業用の層、保つ層の順に返す。
+     * 上限を変える（{@link #UNLIMITED} は上限なし。0 なら再生成できる資源を持たない）。縮めると、超えたビューは次のフレームの初めに空きの作業用の層、保つ層の順に返す。
      * 戻すと、次に描くフレームから保ち直す。
+     *
+     * @throws IllegalArgumentException 負の値
      */
     void limits(long cpuBytes, long gpuBytes);
 

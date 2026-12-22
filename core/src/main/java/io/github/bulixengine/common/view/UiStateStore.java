@@ -87,21 +87,28 @@ public class UiStateStore {
         return this;
     }
 
-    public UiStateStore bind(String key, Supplier<?> supplier) {
-        if (key != null && supplier != null) {
-            boundSuppliers.put(key, supplier);
-            try {
-                setInternal(key, supplier.get(), false);
-            } catch (Exception e) { reportOnce("bind supplier", key, e); }
-        }
-        return this;
+    /** 値を供給元から引く。戻り値を動かすと引くのをやめる（もう別の供給元と入れ替わっていれば何もしない）。 */
+    public Runnable bind(String key, Supplier<?> supplier) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(supplier, "supplier");
+        Supplier<?> mine = supplier::get;
+        boundSuppliers.put(key, mine);
+        try {
+            setInternal(key, supplier.get(), false);
+        } catch (Exception e) { reportOnce("bind supplier", key, e); }
+        return () -> boundSuppliers.computeIfPresent(key, (k, s) -> s == mine ? null : s);
     }
 
-    public UiStateStore watch(String key, Consumer<String> listener) {
-        if (key != null && listener != null) {
-            watchers.computeIfAbsent(key, k -> new CopyOnWriteArrayList<>()).add(listener);
-        }
-        return this;
+    /** 値の変化を購読する。戻り値を動かすとこの 1 回分だけを外す（同じ受け手を 2 度購読していても、もう片方は残る）。 */
+    public Runnable watch(String key, Consumer<String> listener) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(listener, "listener");
+        Consumer<String> mine = listener::accept;
+        watchers.computeIfAbsent(key, k -> new CopyOnWriteArrayList<>()).add(mine);
+        return () -> watchers.computeIfPresent(key, (k, l) -> {
+            l.remove(mine);
+            return l.isEmpty() ? null : l;
+        });
     }
 
     public String get(String key) { return values.getOrDefault(key, ""); }
@@ -156,6 +163,16 @@ public class UiStateStore {
     public void syncToDom() {
         pollBoundSuppliers();
         scheduleApply();
+    }
+
+    /**
+     * フレームの始めに論理のスレッドで呼ぶ: 供給元を引き直し、変わった値をこのフレームのうちに DOM へ写す（M6f-10。前は文書を読み込んだとき
+     * しか引かず、{@code ViewState#bind} の値が変わっても画面に出なかった）。
+     */
+    public void refresh() {
+        if (boundSuppliers.isEmpty()) return;
+        pollBoundSuppliers();
+        applyToDom();
     }
 
     /** 変わった値があれば DOM へ写す仕事をビューの論理のスレッドへ渡す（サプライヤは読まない）。 */

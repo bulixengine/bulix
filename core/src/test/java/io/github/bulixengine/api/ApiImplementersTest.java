@@ -155,7 +155,7 @@ class ApiImplementersTest {
      * 配列を要素に持つ公開の record。既定の {@code equals} は配列を参照の同一性で比べるので、どれも Javadoc に比べ方（写さずに持ち
      * 「参照の同一性」で比べて渡した後に書き換えない、か、写して「中身で比べる」か）を書く。足すときはここと説明を一緒に直す。
      */
-    static final Set<String> ARRAY_RECORDS = Set.of("extension.EncodedImage", "extension.SurfaceImage", "host.ViewFont",
+    static final Set<String> ARRAY_RECORDS = Set.of("extension.EncodedImage", "extension.SurfaceImage",
             "platform.gpu.GpuBindings", "platform.gpu.VertexLayout");
 
     @Test

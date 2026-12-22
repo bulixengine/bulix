@@ -137,7 +137,7 @@ class VideoAudioContractTest {
         long[] t = {0};
         try (BulixEngine engine = BulixEngine.builder().videoDecoder(dec).build();
              View v = engine.createView().html(page("")).size(60, 60).clearColor(0xFFFFFFFF).videos(true)
-                     .audio(() -> {
+                     .audio(video -> {
                          Output o = new Output();
                          outputs.add(o);
                          return o;
@@ -157,7 +157,7 @@ class VideoAudioContractTest {
         Output out = new Output();
         long[] t = {0};
         try (BulixEngine engine = BulixEngine.builder().videoDecoder(dec).build();
-             View v = engine.createView().html(page("muted")).size(60, 60).videos(true).audio(() -> out).build()) {
+             View v = engine.createView().html(page("muted")).size(60, 60).videos(true).audio(video -> out).build()) {
             until(v, t, () -> dec.stream.audioReads.get() > 4, "音を読み捨てる");
             assertEquals(0, out.written.get(), "muted の動画の音は出口へ渡さない");
 
@@ -172,7 +172,7 @@ class VideoAudioContractTest {
         Output out = new Output();
         long[] t = {0};
         try (BulixEngine engine = BulixEngine.builder().videoDecoder(dec).build();
-             View v = engine.createView().html(page("")).size(60, 60).videos(true).audio(() -> out).build()) {
+             View v = engine.createView().html(page("")).size(60, 60).videos(true).audio(video -> out).build()) {
             until(v, t, () -> out.written.get() > 0, "出口への音");
             v.load("<html><body><p>no video</p></body></html>");
             until(v, t, () -> out.closed && dec.stream.closed.get(), "文書を替えたら復号を止めて出口を閉じる");
@@ -237,7 +237,7 @@ class VideoAudioContractTest {
         };
         long[] t = {0};
         try (BulixEngine engine = BulixEngine.builder().videoDecoder(dec).build()) {
-            View v = engine.createView().html(page("")).size(60, 60).videos(true).audio(() -> out).build();
+            View v = engine.createView().html(page("")).size(60, 60).videos(true).audio(video -> out).build();
             until(v, t, () -> out.written.get() > 0, "出口への音");
             assertSame(boom, assertThrows(RuntimeException.class, v::close), "解放を終えた後に投げる");
             assertTrue(out.closed, "出口を閉じた");
@@ -281,7 +281,7 @@ class VideoAudioContractTest {
                 }
             };
             try (BulixEngine engine = BulixEngine.builder().videoDecoder(dec).build()) {
-                View v = engine.createView().html(page("")).size(60, 60).videos(true).audio(() -> out).build();
+                View v = engine.createView().html(page("")).size(60, 60).videos(true).audio(video -> out).build();
                 until(v, t, () -> out.written.get() > 0, "出口への音");
                 if (fromRenderThread) {
                     v.close();
@@ -319,7 +319,7 @@ class VideoAudioContractTest {
         String html = "<html><body style='margin:0;background:#fff'><video id='v' src='" + SRC + "'"
                 + " style='display:block;width:40px;height:40px'></video><div style='height:5000px'></div></body></html>";
         try (BulixEngine engine = BulixEngine.builder().videoDecoder(dec).build();
-             View v = engine.createView().html(html).size(60, 60).clearColor(0xFFFFFFFF).videos(true).audio(() -> out).build()) {
+             View v = engine.createView().html(html).size(60, 60).clearColor(0xFFFFFFFF).videos(true).audio(video -> out).build()) {
             until(v, t, () -> v.pixels()[20 * v.pixelWidth() + 20] == RED && out.written.get() > 0, "見えている動画の映像と音");
             v.post(w -> w.scrollTo(0, 3000)).join();
             until(v, t, () -> v.pixels()[20 * v.pixelWidth() + 20] != RED, "動画が画面の外へ出る");
@@ -340,7 +340,7 @@ class VideoAudioContractTest {
         Output out = new Output();
         long[] t = {0};
         try (BulixEngine engine = BulixEngine.builder().videoDecoder(dec).build();
-             View v = engine.createView().html(page("")).size(60, 60).videos(true).audio(() -> out).build()) {
+             View v = engine.createView().html(page("")).size(60, 60).videos(true).audio(video -> out).build()) {
             until(v, t, () -> out.written.get() > 0, "出口への音");
             int written = out.written.get(), drawn = dec.stream.framesRead.get();
             for (int i = 0; i < 10; i++) v.stepMedia();

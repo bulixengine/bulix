@@ -200,9 +200,8 @@ class SurfaceResourcesTest {
     @Test
     void fontRecordValidatesItsArguments() {
         assertThrows(IllegalArgumentException.class, () -> ViewFont.of(" ", new byte[] {1}));
-        assertThrows(IllegalArgumentException.class, () -> new ViewFont("A", null, null, 400, false));
-        assertThrows(IllegalArgumentException.class, () -> new ViewFont("A", new byte[] {1}, Path.of("x"), 400, false));
-        assertThrows(IllegalArgumentException.class, () -> new ViewFont("A", new byte[] {1}, null, 0, false));
+        assertThrows(IllegalArgumentException.class, () -> ViewFont.of("A", new byte[] {1}).withStyle(0, false));
+        assertThrows(NullPointerException.class, () -> ViewFont.of("A", (Path) null));
         assertThrows(NullPointerException.class, () -> ViewFont.of("A", (byte[]) null));
         ViewFont bold = ViewFont.of("A", new byte[] {1}).withStyle(700, true);
         assertEquals(700, bold.weight());

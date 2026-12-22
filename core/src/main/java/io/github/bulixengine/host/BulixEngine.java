@@ -172,10 +172,13 @@ public final class BulixEngine implements AutoCloseable {
          * 全てのビューの画素の資源の上限（計画書 M9-2J。CPU のヒープの画素と GPU の論理容量のバイト。{@link ResourceBudget#UNLIMITED} は上限なし。
          * 既定は上限なし）。使用量は {@link BulixEngine#budget}、低メモリの知らせは {@link ResourceBudget#trim}、上限の縮小・復旧は
          * {@link ResourceBudget#limits}。
+         *
+         * @throws IllegalArgumentException 負の値
          */
         public Builder resourceBudget(long cpuBytes, long gpuBytes) {
-            this.cpuBytes = Math.max(0, cpuBytes);
-            this.gpuBytes = Math.max(0, gpuBytes);
+            if (cpuBytes < 0 || gpuBytes < 0) throw new IllegalArgumentException("budget must be >= 0: " + cpuBytes + ", " + gpuBytes);
+            this.cpuBytes = cpuBytes;
+            this.gpuBytes = gpuBytes;
             return this;
         }
 

@@ -167,11 +167,34 @@ class VideoElementPlaybackTest {
     }
 
     private static View view(BulixEngine engine, String html, List<Output> outputs) {
-        return engine.createView().html(html).size(100, 50).clearColor(WHITE).videos(true).audio(() -> {
+        return engine.createView().html(html).size(100, 50).clearColor(WHITE).videos(true).audio(video -> {
             Output o = new Output();
             outputs.add(o);
             return o;
         }).build();
+    }
+
+    /** 音の出口の作り手は、その動画の要素のハンドルを受け取る（要素ごとに鳴らす所や音量を変えられる。M6f-10）。 */
+    @Test
+    void theAudioFactoryReceivesTheElement() {
+        List<io.github.bulixengine.host.ElementHandle> seen = new CopyOnWriteArrayList<>();
+        long[] t = {0};
+        try (BulixEngine engine = BulixEngine.builder().videoDecoder(new Decoder()).build();
+             View v = engine.createView().html(TWO).size(100, 50).videos(true).audio(video -> {
+                 seen.add(video);
+                 return null; // 鳴らさない
+             }).build()) {
+            until(v, t, () -> seen.size() == 2, "2 つの動画の出口");
+            v.post(w -> {
+                java.util.Set<String> ids = new java.util.TreeSet<>();
+                for (var h : seen) {
+                    var element = v.elements().resolve(h).orElseThrow();
+                    ids.add(element.getId());
+                    assertEquals(v.elements().handle(element), h, "論理の側で作ったハンドルと等しい");
+                }
+                assertEquals(java.util.Set.of("a", "b"), ids);
+            }).join();
+        }
     }
 
     /** {@code done} になるまでフレームを回す（動画を開くのは実行器のスレッド）。 */
@@ -405,14 +428,14 @@ class VideoElementPlaybackTest {
         }).join();
         until(v, t, () -> dec.streams.stream().allMatch(Stream::paused), "両方の一時停止が届く");
         frames(v, t, 2);
-        assertEquals(Long.MAX_VALUE, v.untilNextFrameMs(), "両方止めたら起こさない");
+        assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs(), "両方止めたら起こさない");
         v.post(w -> media(w, "b").play()).join();
         assertEquals(0, v.untilNextFrameMs(), "片方の再開は写すために起こす");
         frames(v, t, 2);
         v.load("<html><body><p>no video</p></body></html>");
         until(v, t, () -> dec.streams.stream().allMatch(s -> s.closes.get() == 1), "文書を替えたら全ての流れを閉じる");
         frames(v, t, 2);
-        assertEquals(Long.MAX_VALUE, v.untilNextFrameMs(), "閉じた再生のために起こさない");
+        assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs(), "閉じた再生のために起こさない");
         v.close();
         engine.close();
         int[] reads = dec.streams.stream().mapToInt(s -> s.frames.get() + s.audioReads.get()).toArray();

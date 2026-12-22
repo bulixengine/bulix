@@ -152,6 +152,24 @@ public class HtmlDocument extends HtmlNode implements Document {
         return new HtmlRange(this);
     }
 
+    /** 描いていない選択の変化があるか（編集の選択は木を変えないので、フレームを頼む合図をここに置く。M6f-10）。 */
+    private boolean selectionChange;
+
+    void selectionChanged() {
+        selectionChange = true;
+    }
+
+    public boolean selectionChangePending() {
+        return selectionChange;
+    }
+
+    /** {@link #selectionChangePending} を下ろして返す（描く側が拾う）。 */
+    public boolean takeSelectionChange() {
+        boolean was = selectionChange;
+        selectionChange = false;
+        return was;
+    }
+
     @Override
     public io.github.bulixengine.web.Selection getSelection() {
         if (selection == null) selection = new HtmlSelection(this);

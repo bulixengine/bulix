@@ -58,11 +58,11 @@ class ImeCompositionTest {
             });
 
             // 1. IME 開始
-            Inputs.send(surface, new io.github.bulixengine.host.HostInput.CompositionStart());
+            Inputs.send(surface, io.github.bulixengine.host.HostInput.compositionStart());
             assertEquals(List.of("start:"), eventLog);
 
             // 2. IME 未確定文字列の更新（"にほんご"）
-            Inputs.send(surface, new io.github.bulixengine.host.HostInput.CompositionUpdate("にほんご", 2));
+            Inputs.send(surface, io.github.bulixengine.host.HostInput.compositionUpdate("にほんご", 2));
             surface.frame(32, true);
             assertEquals(List.of("start:", "update:にほんご"), eventLog);
 
@@ -79,7 +79,7 @@ class ImeCompositionTest {
             assertTrue(edit.caret().getHeight() > 0, "高さは正");
 
             // 4. 変換確定（"日本語"）
-            Inputs.send(surface, new io.github.bulixengine.host.HostInput.CompositionEnd("日本語"));
+            Inputs.send(surface, io.github.bulixengine.host.HostInput.compositionEnd("日本語"));
             surface.frame(48, true);
 
             assertTrue(eventLog.contains("end:日本語"), "compositionend が発火");

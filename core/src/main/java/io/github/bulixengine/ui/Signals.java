@@ -66,6 +66,7 @@ public final class Signals {
 
     /**
      * まとめて変える。{@code body} の中で {@link Batch} から書いた値はすぐ読めるが、効果は {@code body} が終わってから（投げても）1 回ずつ動く。
+     * まとめるのは {@link Batch} を通した書き込みだけ: {@code body} の中でも {@code signal.set(…)} を直に呼ぶと、そのたびにすぐ効果が動く。
      */
     public static void batch(Consumer<Batch> body) {
         Objects.requireNonNull(body, "body");

@@ -71,6 +71,6 @@ public final class ViewerPage {
      */
     public static void playVideos(ImageProvider.Web images) {
         images.videoSource(VideoDecoderBridge.adapt(VideoDecoderBridge.installed()))
-                .audio(JavaSoundSink::new);
+                .audio(video -> JavaSoundSink::new);
     }
 }

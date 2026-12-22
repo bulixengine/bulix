@@ -24,7 +24,11 @@ public final class EngineBudget implements ResourceBudget {
 
     @Override public long gpuLimit() { return pool.gpuLimit(); }
 
-    @Override public void limits(long cpuBytes, long gpuBytes) { pool.limits(cpuBytes, gpuBytes); }
+    @Override
+    public void limits(long cpuBytes, long gpuBytes) {
+        if (cpuBytes < 0 || gpuBytes < 0) throw new IllegalArgumentException("budget must be >= 0: " + cpuBytes + ", " + gpuBytes);
+        pool.limits(cpuBytes, gpuBytes);
+    }
 
     @Override
     public void trim() {

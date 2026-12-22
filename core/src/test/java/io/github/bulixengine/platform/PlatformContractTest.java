@@ -121,10 +121,16 @@ class PlatformContractTest {
 
     @Test
     void windowRequestsCarryNoEngineTypes() {
-        for (var rc : WindowSpec.class.getRecordComponents()) {
-            String type = rc.getType().getName();
-            assertFalse(type.startsWith("io.github.bulixengine.core.") || type.startsWith("io.github.bulixengine.common."),
-                    "窓の求めはエンジンの内部を運ばない（画像の読み方はビューのもの。M6f-7A）: " + rc.getName() + " " + type);
+        List<Class<?>> carried = new ArrayList<>();
+        for (var f : WindowSpec.class.getDeclaredFields()) carried.add(f.getType());
+        for (var m : WindowSpec.class.getMethods()) {
+            carried.add(m.getReturnType());
+            carried.addAll(List.of(m.getParameterTypes()));
+        }
+        assertTrue(carried.contains(WindowSpec.Render.class), "型を拾えている");
+        for (Class<?> t : carried) {
+            assertFalse(t.getName().startsWith("io.github.bulixengine.core.") || t.getName().startsWith("io.github.bulixengine.common."),
+                    "窓の求めはエンジンの内部を運ばない（画像の読み方はビューのもの。M6f-7A）: " + t.getName());
         }
     }
 

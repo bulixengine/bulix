@@ -130,7 +130,15 @@ public final class MutationObserverInit {
         }
 
         public MutationObserverInit build() {
-            return init;
+            MutationObserverInit out = new MutationObserverInit(); // 組み立てを続けても、もう渡した値は変わらない
+            out.childList = init.childList;
+            out.attributes = init.attributes;
+            out.characterData = init.characterData;
+            out.subtree = init.subtree;
+            out.attributeOldValue = init.attributeOldValue;
+            out.characterDataOldValue = init.characterDataOldValue;
+            out.attributeFilter = init.attributeFilter;
+            return out;
         }
     }
 }

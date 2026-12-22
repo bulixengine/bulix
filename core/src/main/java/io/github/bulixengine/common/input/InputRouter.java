@@ -12,6 +12,7 @@ import io.github.bulixengine.core.dom.node.AccessKeys;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.DefaultActionContext;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.paint.OverlayOps;
@@ -172,14 +173,14 @@ public final class InputRouter {
 
     /** 前に呼んでから、見た目の変わる入力があったか（呼ぶと下ろす）。 */
     public boolean takeRedraw() {
-        boolean was = redraw;
+        boolean was = redraw | (view.document() != null && view.document().root instanceof HtmlDocument d && d.takeSelectionChange());
         redraw = false;
         return was;
     }
 
     /** {@link #takeRedraw()} を下ろさずに見る。 */
     public boolean redrawPending() {
-        return redraw;
+        return redraw || view.document() != null && view.document().root instanceof HtmlDocument d && d.selectionChangePending();
     }
 
     /** 入力 1 つの結果を数え始める（{@link #endInput} と対。M6f-4B）。 */

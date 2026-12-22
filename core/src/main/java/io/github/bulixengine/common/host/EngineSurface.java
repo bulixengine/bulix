@@ -140,6 +140,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         this.windowed = windowed;
         this.extensions = extensions;
         this.onHostGl = s.hostGpu() instanceof io.github.bulixengine.platform.HostGpu.OpenGl;
+        if (s.audio() != null) ViewSetup.audio(images, new ViewAudio(handles, view::drawingDocument, s.audio()));
         this.onClosed = onClosed;
         this.context = context;
         this.budget = engine.pool();
@@ -159,6 +160,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         this.translate = s.i18n() != null;
         this.time = new ViewClock(frameClock);
         this.store = new UiStateStore("view", view::ui, view::post); // 値はどのスレッドから変えてもよく、DOM へ写すのは論理の側
+        view.beforeTick(time.beforeTick(store::refresh));
         this.state = new State(store);
         listeners.addAll(s.lifecycle()); // 最初の文書より前に登録した寿命の知らせ（View.Builder#lifecycleListener。M6f-7G-4）
     }
@@ -168,8 +170,8 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         @Override public ViewState set(String key, Object value) { store.set(key, value); return this; }
         @Override public String get(String key) { return store.get(key); }
         @Override public ViewState setList(String key, List<Map<String, String>> rows) { store.setList(key, rows); return this; }
-        @Override public ViewState watch(String key, Consumer<String> listener) { store.watch(key, listener); return this; }
-        @Override public ViewState bind(String key, Supplier<?> supplier) { store.bind(key, supplier); return this; }
+        @Override public io.github.bulixengine.host.Subscription watch(String key, Consumer<String> listener) { return store.watch(key, listener)::run; }
+        @Override public io.github.bulixengine.host.Subscription bind(String key, Supplier<?> supplier) { return store.bind(key, supplier)::run; }
         @Override public void forceSync() { store.forceSync(); }
     }
 
@@ -207,7 +209,6 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
             // 最初の文書は時計・スクリプトの口・Window の口を結んでから入れる（スクリプトは解析の途中で Window のタイマーを使う。M6f-3C）
             view = new StandaloneHost(null, s.width(), s.height(), s.devicePixelRatio(), fonts, loop).images(images);
             if (clock != null) view.clock(clock);
-            if (clock != null) view.beforeTick(new ViewClock(clock)::advanceTo);
             backend.profiler(view.ui().profiler());
             ViewSetup.userCode(view.ui(), s);
             surface = new EngineSurface(engine, onClosed, s, context, registry, view, f, gpuProvider, backend, images, clock,
@@ -694,9 +695,9 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     @Override public io.github.bulixengine.host.Invalidation invalidate() { return input; }
 
     @Override
-    public long untilNextFrameMs() {
-        if (closed.get()) return Long.MAX_VALUE;
-        return reclaimPending() ? 0 : ViewClock.sleepMs(in(view::untilWakeMs));
+    public double untilNextFrameMs() {
+        if (closed.get()) return Double.POSITIVE_INFINITY;
+        return reclaimPending() ? 0 : in(view::untilWakeMs);
     }
 
     /** 予算が返すよう求めている（次の {@link #frame} で返す。M9-2J）。 */

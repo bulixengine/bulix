@@ -187,13 +187,13 @@ class ContentEditableContractTest {
             ed.focus();
             v.window().getDocument().getSelection().collapse(ed.getFirstChild(), 1);
             v.frame(0, true);
-            long wait = v.untilNextFrameMs();
+            double wait = v.untilNextFrameMs();
             assertTrue(wait > 0 && wait <= 530, "点滅タイマーが予約される: " + wait);
 
             // 選択を広げると点滅タイマーは止まる
             v.window().getDocument().getSelection().setBaseAndExtent(ed.getFirstChild(), 0, ed.getFirstChild(), 2);
             v.frame(16, true);
-            assertEquals(Long.MAX_VALUE, v.untilNextFrameMs(), "範囲選択中は点滅しない");
+            assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs(), "範囲選択中は点滅しない");
 
             // 折りたたむと再開し、blur で止まる
             v.window().getDocument().getSelection().collapse(ed.getFirstChild(), 1);
@@ -201,7 +201,7 @@ class ContentEditableContractTest {
             assertTrue(v.untilNextFrameMs() <= 530);
             ed.blur();
             v.frame(48, true);
-            assertEquals(Long.MAX_VALUE, v.untilNextFrameMs(), "フォーカスを外すと点滅しない");
+            assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs(), "フォーカスを外すと点滅しない");
         }
     }
 
@@ -229,8 +229,8 @@ class ContentEditableContractTest {
             v.window().getDocument().getSelection().collapse(ed.getFirstChild(), 1);
             v.frame(16, true);
 
-            v.input().dispatch(new HostInput.CompositionStart());
-            v.input().dispatch(new HostInput.CompositionUpdate("にほん", 2));
+            v.input().dispatch(HostInput.compositionStart());
+            v.input().dispatch(HostInput.compositionUpdate("にほん", 2));
             v.frame(32, true);
 
             EditState es = v.input().edit().orElseThrow();
@@ -240,7 +240,7 @@ class ContentEditableContractTest {
             assertEquals("aにほ", es.textBefore());
             assertEquals("んb", es.textAfter());
 
-            v.input().dispatch(new HostInput.CompositionEnd("日本"));
+            v.input().dispatch(HostInput.compositionEnd("日本"));
             v.frame(48, true);
             assertEquals("a日本b", ed.getInnerHTML());
             assertFalse(v.input().edit().orElseThrow().composing());

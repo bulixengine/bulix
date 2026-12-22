@@ -3,8 +3,6 @@ package io.github.bulixengine.common.view;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 1 つのビューの入力のジェスチャの途中経過（{@link EngineView#inputState()}。文書を捨てると消える。M4-4a で {@code UiView} の入れ子から出した）。
@@ -26,7 +24,6 @@ public final class InputSessionState {
     public final PointerTracker pointer = new PointerTracker();
     /** 押下時にヒットした描画層の結果。click のアクション名を GUI へ返すときに使う。 */
     public SceneHit pressedHit = null;
-    public final Map<String, String> lastCommittedValues = new ConcurrentHashMap<>();
 
     /** ダブルクリック判定（旧 ClientDomEventDispatcher.ClickState）。 */
     public HtmlNode lastClickNode = null;
@@ -38,7 +35,6 @@ public final class InputSessionState {
         lastSentX = -1; lastSentY = -1; lastEventTime = Double.NEGATIVE_INFINITY;
         hoverX = -1; hoverY = -1;
         pressedButton = 0; pressedHit = null;
-        lastCommittedValues.clear();
         lastClickNode = null; lastClickTime = Double.NEGATIVE_INFINITY;
     }
 }

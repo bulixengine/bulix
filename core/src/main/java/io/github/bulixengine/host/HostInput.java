@@ -86,7 +86,7 @@ public sealed interface HostInput {
         return new Wheel(notchesX, notchesY, state);
     }
 
-    /** キー（{@link HostInput#key}）。項目は後の版で増えるので record にしない（M6f-9）。 */
+    /** キー（{@link HostInput#key}）。入力の型は全て、項目が後の版で増えうるので record にしない（M6f-9・M6f-10）。 */
     final class Key implements HostInput {
         private final boolean down;
         private final String key;
@@ -136,11 +136,31 @@ public sealed interface HostInput {
         }
     }
 
-    /** 確定した文字列（1 文字以上。テキスト欄に入るのは {@code beforeinput} が止められなかったとき）。 */
-    record Text(String text) implements HostInput {
-        public Text {
+    /** 確定した文字列（{@link HostInput#text}。1 文字以上。テキスト欄に入るのは {@code beforeinput} が止められなかったとき）。 */
+    final class Text implements HostInput {
+        private final String text;
+
+        private Text(String text) {
             Objects.requireNonNull(text, "text");
             if (text.isEmpty()) throw new IllegalArgumentException("text must not be empty");
+            this.text = text;
+        }
+
+        public String text() { return text; }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Text e && text.equals(e.text);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(text);
+        }
+
+        @Override
+        public String toString() {
+            return "Text[text=" + text + "]";
         }
     }
 
@@ -279,8 +299,81 @@ public sealed interface HostInput {
         }
     }
 
+    /** IME の変換の開始（{@link HostInput#compositionStart}）。 */
+    final class CompositionStart implements HostInput {
+        private static final CompositionStart INSTANCE = new CompositionStart();
+
+        private CompositionStart() {}
+
+        @Override
+        public String toString() {
+            return "CompositionStart[]";
+        }
+    }
+
+    /** IME の未確定の文字列の更新（{@link HostInput#compositionUpdate}）。 */
+    final class CompositionUpdate implements HostInput {
+        private final String data;
+        private final int cursor;
+
+        private CompositionUpdate(String data, int cursor) {
+            Objects.requireNonNull(data, "data");
+            if (cursor < 0 || cursor > data.length()) throw new IllegalArgumentException("cursor out of range: " + cursor);
+            this.data = data;
+            this.cursor = cursor;
+        }
+
+        public String data() { return data; }
+
+        public int cursor() { return cursor; }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof CompositionUpdate e && data.equals(e.data) && cursor == e.cursor;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(data, cursor);
+        }
+
+        @Override
+        public String toString() {
+            return "CompositionUpdate[data=" + data + ", cursor=" + cursor + "]";
+        }
+    }
+
+    /** IME の確定（{@link HostInput#compositionEnd}）。 */
+    final class CompositionEnd implements HostInput {
+        private final String data;
+
+        private CompositionEnd(String data) {
+            Objects.requireNonNull(data, "data");
+            this.data = data;
+        }
+
+        public String data() { return data; }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof CompositionEnd e && data.equals(e.data);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(data);
+        }
+
+        @Override
+        public String toString() {
+            return "CompositionEnd[data=" + data + "]";
+        }
+    }
+
     /** IME の変換の開始（{@code compositionstart}）。 */
-    record CompositionStart() implements HostInput { }
+    static CompositionStart compositionStart() {
+        return CompositionStart.INSTANCE;
+    }
 
     /**
      * IME の未確定の文字列の更新（{@code compositionupdate}）。
@@ -288,18 +381,13 @@ public sealed interface HostInput {
      * @param data   未確定の文字列
      * @param cursor 未確定の文字列の中のカーソルの位置（UTF-16 の単位。0〜{@code data.length()}）
      */
-    record CompositionUpdate(String data, int cursor) implements HostInput {
-        public CompositionUpdate {
-            Objects.requireNonNull(data, "data");
-            if (cursor < 0 || cursor > data.length()) throw new IllegalArgumentException("cursor out of range: " + cursor);
-        }
+    static CompositionUpdate compositionUpdate(String data, int cursor) {
+        return new CompositionUpdate(data, cursor);
     }
 
     /** IME の確定（{@code compositionend}）。{@code data} が空なら変換の取り消し。 */
-    record CompositionEnd(String data) implements HostInput {
-        public CompositionEnd {
-            Objects.requireNonNull(data, "data");
-        }
+    static CompositionEnd compositionEnd(String data) {
+        return new CompositionEnd(data);
     }
 
     /** 外からビューへドラッグが入った（{@code dragenter}。M6f-3G）。 */
@@ -334,42 +422,165 @@ public sealed interface HostInput {
 
     /** 外からビューへ入ったドラッグ（保護段階。{@code data} の中身は読まない。M6f-3G）。 */
     @ApiStatus.AvailableSince("2.0")
-    record DragEnter(double x, double y, int modifiers, DragData data) implements HostInput {
-        public DragEnter {
+    final class DragEnter implements HostInput {
+        private final double x;
+        private final double y;
+        private final int modifiers;
+        private final DragData data;
+
+        private DragEnter(double x, double y, int modifiers, DragData data) {
             if (!Double.isFinite(x) || !Double.isFinite(y)) throw new IllegalArgumentException("coordinates must be finite");
             Objects.requireNonNull(data, "data");
+            this.x = x;
+            this.y = y;
+            this.modifiers = modifiers;
+            this.data = data;
+        }
+
+        public double x() { return x; }
+
+        public double y() { return y; }
+
+        public int modifiers() { return modifiers; }
+
+        public DragData data() { return data; }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof DragEnter e && Double.compare(x, e.x) == 0 && Double.compare(y, e.y) == 0 && modifiers == e.modifiers && data.equals(e.data);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(x, y, modifiers, data);
+        }
+
+        @Override
+        public String toString() {
+            return "DragEnter[x=" + x + ", y=" + y + ", modifiers=" + modifiers + ", data=" + data + "]";
         }
     }
 
     /** 外から入ったドラッグの移動（保護段階。{@code data} の中身は読まない。M6f-3G）。 */
     @ApiStatus.AvailableSince("2.0")
-    record DragOver(double x, double y, int modifiers, DragData data) implements HostInput {
-        public DragOver {
+    final class DragOver implements HostInput {
+        private final double x;
+        private final double y;
+        private final int modifiers;
+        private final DragData data;
+
+        private DragOver(double x, double y, int modifiers, DragData data) {
             if (!Double.isFinite(x) || !Double.isFinite(y)) throw new IllegalArgumentException("coordinates must be finite");
             Objects.requireNonNull(data, "data");
+            this.x = x;
+            this.y = y;
+            this.modifiers = modifiers;
+            this.data = data;
+        }
+
+        public double x() { return x; }
+
+        public double y() { return y; }
+
+        public int modifiers() { return modifiers; }
+
+        public DragData data() { return data; }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof DragOver e && Double.compare(x, e.x) == 0 && Double.compare(y, e.y) == 0 && modifiers == e.modifiers && data.equals(e.data);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(x, y, modifiers, data);
+        }
+
+        @Override
+        public String toString() {
+            return "DragOver[x=" + x + ", y=" + y + ", modifiers=" + modifiers + ", data=" + data + "]";
         }
     }
 
     /** 外から入ったドラッグがビューから出た（M6f-3G）。 */
     @ApiStatus.AvailableSince("2.0")
-    record DragLeave() implements HostInput {
-        static final DragLeave INSTANCE = new DragLeave();
+    final class DragLeave implements HostInput {
+        private static final DragLeave INSTANCE = new DragLeave();
+
+        private DragLeave() {}
+
+        @Override
+        public String toString() {
+            return "DragLeave[]";
+        }
     }
 
     /** 外から入ったドラッグのドロップ（受け入れる場合のみ {@code data} の中身を読む。M6f-3G）。 */
     @ApiStatus.AvailableSince("2.0")
-    record DragDrop(double x, double y, int modifiers, DragData data) implements HostInput {
-        public DragDrop {
+    final class DragDrop implements HostInput {
+        private final double x;
+        private final double y;
+        private final int modifiers;
+        private final DragData data;
+
+        private DragDrop(double x, double y, int modifiers, DragData data) {
             if (!Double.isFinite(x) || !Double.isFinite(y)) throw new IllegalArgumentException("coordinates must be finite");
             Objects.requireNonNull(data, "data");
+            this.x = x;
+            this.y = y;
+            this.modifiers = modifiers;
+            this.data = data;
+        }
+
+        public double x() { return x; }
+
+        public double y() { return y; }
+
+        public int modifiers() { return modifiers; }
+
+        public DragData data() { return data; }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof DragDrop e && Double.compare(x, e.x) == 0 && Double.compare(y, e.y) == 0 && modifiers == e.modifiers && data.equals(e.data);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(x, y, modifiers, data);
+        }
+
+        @Override
+        public String toString() {
+            return "DragDrop[x=" + x + ", y=" + y + ", modifiers=" + modifiers + ", data=" + data + "]";
         }
     }
 
     /** ビューから外へ渡したドラッグの完了通知（M6f-3G）。 */
     @ApiStatus.AvailableSince("2.0")
-    record DragComplete(DropEffect effect) implements HostInput {
-        public DragComplete {
+    final class DragComplete implements HostInput {
+        private final DropEffect effect;
+
+        private DragComplete(DropEffect effect) {
             Objects.requireNonNull(effect, "effect");
+            this.effect = effect;
+        }
+
+        public DropEffect effect() { return effect; }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof DragComplete e && effect.equals(e.effect);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(effect);
+        }
+
+        @Override
+        public String toString() {
+            return "DragComplete[effect=" + effect + "]";
         }
     }
 }

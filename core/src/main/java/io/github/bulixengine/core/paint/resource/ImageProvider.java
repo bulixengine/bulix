@@ -156,6 +156,12 @@ public interface ImageProvider {
         return new Web(http ? new HttpImageFetcher(false) : null, directory, classpath);
     }
 
+    /** 動画の項目ごとの、音の出口の作り手（{@link Web#audio}）。 */
+    @FunctionalInterface
+    interface AudioSinks {
+        java.util.function.Supplier<? extends AudioOutput> of(io.github.bulixengine.core.paint.model.PaintItem video);
+    }
+
     /** {@link #web()}・{@link #media} の実体。{@link #arrivals()} で取得の進み具合を見られる。 */
     final class Web implements ImageProvider {
         private final HttpImageFetcher fetcher;
@@ -255,10 +261,10 @@ public interface ImageProvider {
         }
 
         /**
-         * 動画の音の出口（単体アプリ。M6i）。渡すと音を読み捨てず、動画ごとに 1 つ作った出口へ流す。null なら読み捨てる（既定）。
-         * 再生中の動画は閉じる（次の描画で開き直す）。
+         * 動画の音の出口（単体アプリ。M6i）。渡すと音を読み捨てず、動画ごとに 1 つ作った出口へ流す（{@code sinks} は初めて描いた動画の項目を
+         * 受け、音が要るときに呼ぶ作り手を返す）。null なら読み捨てる（既定）。再生中の動画は閉じる（次の描画で開き直す）。
          */
-        public Web audio(java.util.function.Supplier<? extends AudioOutput> sinks) {
+        public Web audio(AudioSinks sinks) {
             delegate.closeVideos();
             delegate.audio = sinks;
             return this;
@@ -313,7 +319,7 @@ public interface ImageProvider {
         private final Map<String, GifAnimation.Player> gifs = new ConcurrentHashMap<>();
         volatile VideoSource videoSource = VideoSource.NONE;
         volatile java.util.concurrent.Executor videoExecutor;
-        volatile java.util.function.Supplier<? extends AudioOutput> audio;
+        volatile AudioSinks audio;
         /** {@code <video>} を再生する面か（{@link Web}。{@link #standard()} は再生しない）。 */
         private final boolean playsVideo;
         /** 映像の大きさが分かった動画の数（{@link Web#arrivals}）と、数えた動画。 */
@@ -406,7 +412,7 @@ public interface ImageProvider {
             if (!external && !named && (localRoot == null || ResourceUrls.isHttp(src) || DataUri.is(src))) return null;
             VideoSource decoder = videoSource;
             if (!decoder.supported()) return unsupportedVideo.at(boxW, boxH);
-            java.util.function.Supplier<? extends AudioOutput> sinks = audio;
+            AudioSinks sinks = audio;
             io.github.bulixengine.core.media.MediaPlayback playback = playback(item);
             Object key = playback != null ? playback : src;
             VideoPlayer v = videos.get(key);
@@ -430,7 +436,7 @@ public interface ImageProvider {
                 }
             }
             // 音は描く拍ごとに見えているかに依らず流す（pumpMedia）。ここでは要素の muted と位置の移動を知らせるだけ
-            if (sinks != null) sounds.computeIfAbsent(key, k -> new VideoAudio(sinks)).note(moved, muted(item));
+            if (sinks != null) sounds.computeIfAbsent(key, k -> new VideoAudio(sinks.of(item))).note(moved, muted(item));
             return frame == null ? null : new Image(frame, v.width(), v.height());
         }
 

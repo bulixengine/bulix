@@ -52,7 +52,7 @@ public interface GpuFrame {
         }
         for (int i = 0; i < n; i++) {
             int x = scissor[4 * i], y = scissor[4 * i + 1], rw = scissor[4 * i + 2], rh = scissor[4 * i + 3];
-            if (x < 0 || y < 0 || rw < 0 || rh < 0 || x + rw > w || y + rh > h) {
+            if (x < 0 || y < 0 || rw < 0 || rh < 0 || rw > w - x || rh > h - y) {
                 throw new IllegalArgumentException("領域がテクスチャの外: " + x + "," + y + " " + rw + "x" + rh + " in " + w + "x" + h);
             }
             for (int j = 0; j < i; j++) {
