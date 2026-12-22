@@ -1,5 +1,7 @@
 name: Documentation
 
+# 利用ガイドのサイト（scripts/docs-site）を作り、github-pages の環境で開発者本人が承認したら公開する。手動でだけ動く。
+# 走らせてよいリポジトリと実行者の条件は build.yml の説明と CiWorkflowGuardTest を見る
 on:
   workflow_dispatch:
 
