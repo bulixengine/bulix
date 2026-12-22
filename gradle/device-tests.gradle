@@ -1,0 +1,9 @@
+// GPU・画面の試験は、装置や画面が無いと自分で中断する。中断した結果も Gradle には「済み」なので、画面の有無を入力に申告しないと、
+// 画面の無い所で中断した結果が、画面のある所の実行にも UP-TO-DATE / FROM-CACHE で使い回される（M6a-8 で :core-lwjgl がそうなっていた）。
+// 画面の番号や道は実行のたびに変わるので、有るか無いかだけを見る。
+tasks.withType(Test).configureEach {
+    def present = ['DISPLAY', 'WAYLAND_DISPLAY', 'VK_LAYER_PATH', 'LIBGL_ALWAYS_SOFTWARE'].findAll { System.getenv(it) }
+    if (new File('/usr/share/vulkan/explicit_layer.d').isDirectory()) present << 'vulkan-layers'
+    if (new File('/usr/share/vulkan/icd.d').isDirectory()) present << 'vulkan-drivers'
+    inputs.property 'devices', present.join(',')
+}

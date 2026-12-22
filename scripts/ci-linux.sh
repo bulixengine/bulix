@@ -15,9 +15,10 @@
 # CI との揃え方:
 #   - 追跡されているファイルと、無視されていない未追跡ファイルだけを作業ディレクトリへ写す（CI の checkout と同じ内容。
 #     .gitignore の基準画像・build 出力・run/ などは持ち込まない）
-#   - 表示環境を外す（DISPLAY / WAYLAND_DISPLAY を unset）。CI には GPU も画面も無いので、GL・Vulkan のテストは中断（skip）になる
+#   - WSLg の表示環境を使わず、CI と同じ画面の無い X（scripts/x11-headless.sh）と Weston（scripts/wayland-headless.sh）を使う。GL・Vulkan は
+#     Mesa の llvmpipe・lavapipe が描く。GPU の試験が黙って中断していないかは scripts/CiAbortedTests.java が見る（M6a-8）
 #   - JDK 21（Temurin）。無ければ ~/.cache/efl-jdk へ取得する
-#   - 実行する Gradle コマンドも CI と同じ: ./gradlew build test --stacktrace
+#   - 実行する Gradle コマンドも CI と同じ（build test と、Weston の上の :core-desktop:test）
 #     （ただし CI が外す実時間のテスト @Tag("timing") は、ここでは流す。共有ランナーより空いた開発機で速さの回帰を見る）
 set -u
 
@@ -101,9 +102,20 @@ run_step() {
 
 # WSLg の既定のソケットに GLFW が繋がらないように XDG_RUNTIME_DIR も外す。Wayland の試験だけ専用の Weston を使う。
 headless=(env -u DISPLAY -u WAYLAND_DISPLAY -u XDG_RUNTIME_DIR ./gradlew --stacktrace --console=plain)
-run_step "${headless[@]}" build test --continue
-run_step env -u DISPLAY -u WAYLAND_DISPLAY bash scripts/wayland-headless.sh ./gradlew :core-desktop:test \
-  --tests 'io.github.bulixengine.desktop.wayland.*' --rerun --stacktrace --console=plain
+export VK_DRIVER_FILES="${VK_DRIVER_FILES:-$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1)}"
+# Vulkan の検証レイヤ（CI は apt で入れる）。無いと検証エラー 0 の試験が中断するので、sudo なしで .deb を取って展開する
+layers=()
+if ! ls /usr/share/vulkan/explicit_layer.d/*khronos_validation*.json >/dev/null 2>&1; then
+  vk="$HOME/.cache/efl-vklayers"
+  if [ ! -d "$vk/root" ]; then
+    mkdir -p "$vk/deb" && (cd "$vk/deb" && apt-get download vulkan-validationlayers >/dev/null) || exit 1
+    dpkg -x "$vk"/deb/vulkan-validationlayers*.deb "$vk/root" || exit 1
+  fi
+  layers=("VK_LAYER_PATH=$vk/root/usr/share/vulkan/explicit_layer.d" "LD_LIBRARY_PATH=$vk/root/usr/lib/$(uname -m)-linux-gnu")
+fi
+run_step env -u DISPLAY -u WAYLAND_DISPLAY "${layers[@]}" bash scripts/x11-headless.sh ./gradlew build test -x :core-desktop:test --continue --stacktrace --console=plain
+run_step env -u DISPLAY -u WAYLAND_DISPLAY bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --stacktrace --console=plain
+run_step java scripts/CiAbortedTests.java linux core core-gl core-lwjgl core-vulkan core-desktop
 if [ "$status" = 0 ]; then
   touch .gradle/ci-linux-tests-passed || exit 1
 fi

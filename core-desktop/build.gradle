@@ -254,3 +254,5 @@ tasks.register('demoRunConfigs') {
 if (System.getProperty('idea.sync.active') == 'true') writeDemoRunConfigs()
 
 apply from: rootProject.file('gradle/publish-core-module.gradle')
+// 画面・GPU の有無を試験の入力にする（M6a-8）
+apply from: rootProject.file('gradle/device-tests.gradle')

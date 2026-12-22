@@ -40,7 +40,16 @@ public final class PartialRepaintCheck {
      */
     public static java.util.List<String> script(String html, int w, int h, float dpr, java.util.List<java.util.function.Consumer<StandaloneHost>> steps,
                                                 Maker maker) {
-        try (Twin twin = new Twin(w, h, dpr, maker);
+        return script(html, w, h, dpr, steps, maker, 0);
+    }
+
+    /**
+     * {@code rounding} は 1 チャンネルに許す差。実機の GPU と CPU の描画器は 0。GPU の口を CPU で動かす Mesa の llvmpipe・lavapipe は 1:
+     * 2 色をちょうど半分ずつ混ぜる画素（{@code #999} と {@code #eee} の境目なら 195.5）の丸めが、描く範囲の始まりに依って上下に割れる（M6a-8）。
+     */
+    public static java.util.List<String> script(String html, int w, int h, float dpr, java.util.List<java.util.function.Consumer<StandaloneHost>> steps,
+                                                Maker maker, int rounding) {
+        try (Twin twin = new Twin(w, h, dpr, maker, rounding);
              StandaloneHost v = new StandaloneHost(html, w, h, FontResolver.FALLBACK)) {
             long t = 10_000L;
             v.frame(t += 16, twin, true);
@@ -62,12 +71,18 @@ public final class PartialRepaintCheck {
         final Maker maker;
         final int w, h;
         final float dpr;
+        final int rounding;
         final StringBuilder report = new StringBuilder();
         /** 全面に描いたフレームの理由。 */
         final java.util.List<String> fullReasons = new java.util.ArrayList<>();
         int frames;
 
         Twin(int w, int h, float dpr, Maker maker) {
+            this(w, h, dpr, maker, 0);
+        }
+
+        Twin(int w, int h, float dpr, Maker maker, int rounding) {
+            this.rounding = rounding;
             this.w = w;
             this.h = h;
             this.dpr = dpr;
@@ -92,14 +107,18 @@ public final class PartialRepaintCheck {
                     for (int x = 0; x < want.width(); x++) {
                         int a = want.get(x, y), b = got.get(x, y);
                         if (a == b) continue;
+                        int gap = 0;
+                        for (int sh = 0; sh < 32; sh += 8) gap = Math.max(gap, Math.abs(((a >>> sh) & 0xFF) - ((b >>> sh) & 0xFF)));
+                        if (gap <= rounding) continue;
                         if (diff++ == 0) first = y * want.width() + x;
-                        for (int sh = 0; sh < 32; sh += 8) max = Math.max(max, Math.abs(((a >>> sh) & 0xFF) - ((b >>> sh) & 0xFF)));
+                        max = Math.max(max, gap);
                     }
                 }
                 if (diff > 0) {
                     report.append("\n  frame ").append(frames).append(" t=").append(p.frame().nowMs()).append(": ").append(diff)
                             .append(" 画素が全面描画と違う（最大差 ").append(max).append("・最初は ").append(first % want.width()).append(',')
-                            .append(first / want.width()).append('）');
+                            .append(first / want.width())
+                            .append(String.format(" の全面 %08x・範囲 %08x）", want.pixels()[first], got.pixels()[first]));
                 }
             }
             frames++;

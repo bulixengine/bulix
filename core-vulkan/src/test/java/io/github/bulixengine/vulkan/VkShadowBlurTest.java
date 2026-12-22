@@ -22,9 +22,8 @@ class VkShadowBlurTest {
 
     private static void requireGpu() {
         try (GpuRenderBackend v = VkTestBackends.backend(8, 8, 1f)) {
-            Assumptions.assumeFalse(VkTestBackends.device(v).context().isCpuDevice(), "Vulkan のデバイスが CPU 上のソフトウェア実装");
+            // 作れれば良い（CPU で動く lavapipe でも描く。M6a-8）
         } catch (Throwable t) {
-            if (t instanceof org.opentest4j.TestAbortedException a) throw a;
             Assumptions.abort("Vulkan を使えない: " + t);
         }
     }

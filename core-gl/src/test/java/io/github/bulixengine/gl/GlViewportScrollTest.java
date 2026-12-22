@@ -24,22 +24,25 @@ import org.junit.jupiter.api.Test;
 class GlViewportScrollTest {
     private static final int W = ViewportScrollScenes.W, H = ViewportScrollScenes.H;
 
-    private static void requireGl() {
+    /** GL が使えなければ中断する。返すのは 1 チャンネルに許す丸めの差（CPU で動く Mesa の GL は 1、GPU は 0）。 */
+    private static int requireGl() {
         try (GpuRenderBackend g = GpuBackends.gl(8, 8)) {
-            // 作れれば良い
+            String renderer = org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER);
+            return renderer != null && (renderer.contains("llvmpipe") || renderer.contains("softpipe")) ? 1 : 0;
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
+            return 0;
         }
     }
 
     @Test
     void partialRepaintMatchesAFullRepaintWhileTheViewportScrolls() {
-        requireGl();
+        int rounding = requireGl();
         for (float dpr : new float[]{1f, 1.5f}) {
-            PartialRepaintCheck.script(ViewportScrollScenes.html(), W, H, dpr, ViewportScrollScenes.steps(), GpuBackends::gl);
+            PartialRepaintCheck.script(ViewportScrollScenes.html(), W, H, dpr, ViewportScrollScenes.steps(), GpuBackends::gl, rounding);
             // 中身をビューポートの中身の層にできる文書（M8-23 ④）: スクロールしても全面にしない
             java.util.List<String> full = PartialRepaintCheck.script(ViewportScrollScenes.retainedHtml(), W, H, dpr, ViewportScrollScenes.steps(),
-                    GpuBackends::gl);
+                    GpuBackends::gl, rounding);
             assertEquals(java.util.List.of(), full, "dpr " + dpr + ": 中身の層を保つ文書のスクロールは全面にしない");
         }
     }

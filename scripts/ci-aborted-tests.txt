@@ -1,0 +1,11 @@
+# GPU・画面の試験が実際に走ったことの表（計画書 M6a-8。読むのは scripts/CiAbortedTests.java）
+# 環境 | モジュール | 実行の下限 | GPU・画面が無くて中断した数の上限
+# 上限は、理由を下に書けるものだけを数に入れる。試験を足したら下限を上げてよい。CI が落ちたときに上限を上げて通さない。
+#
+# linux = Xvfb（scripts/x11-headless.sh）と Weston（scripts/wayland-headless.sh）の上の Mesa（llvmpipe・lavapipe）
+#   core-vulkan の 1 件: autoFallsThroughToVulkanWhenGlIsUnavailable は GL が使えない機械だけの試験
+linux | core | 4800 | 0
+linux | core-gl | 255 | 0
+linux | core-lwjgl | 3 | 0
+linux | core-vulkan | 108 | 1
+linux | core-desktop | 60 | 0

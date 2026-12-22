@@ -546,3 +546,4 @@ M6f-9 | OsVideoSourceGifTest#pausingWorksWhenTheMonotonicClockIsNegative | 単�
 
 M6f-9 | WindowedViewTest#theModifiersOfTheWindowReachTheMouseEvents | 窓とホストのポインターの入力に修飾キーが無く、Ctrl＋クリック・Shift＋クリック・Ctrl＋ホイールがページに届かなかった（ctrlKey がいつも false）。ポインターの入力に PointerState を添え、窓の知らせ WindowEvents が修飾キーを渡す
 M6f-9 | ErrorReportTest#observersAreReported | ResizeObserver・IntersectionObserver のコールバックが投げた例外が、どこにも出ずに消えた（ほかの口は標準エラーとログに分かれ、ホストは受け取れなかった）。利用者のコードの例外を 1 つの受け口 UserErrors に通し、View.Builder#onError へ渡す
+M6a-8 | CiAbortedTestsTest#failsWhenDeviceTestsDidNotRun | GPU・画面の無い CI で GL の試験 228 件中 216 件が毎回中断し、緑のまま何も見ていなかった。Vulkan は CI に無く、画面の無い所で中断した結果がビルドキャッシュから使い回された。CI は Mesa・Xvfb・Weston で動かし、走った数の下限と中断の上限を表と比べ、画面の有無を試験の入力にする

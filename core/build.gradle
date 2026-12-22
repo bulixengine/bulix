@@ -760,3 +760,6 @@ tasks.register('verifyPublishedModules', GradleBuild) {
     if (project.hasProperty('consumer.gpuOptional')) props['consumer.gpuOptional'] = 'true'
     startParameter.projectProperties = props
 }
+
+// 画面・GPU の有無を試験の入力にする（M6a-8）
+apply from: rootProject.file('gradle/device-tests.gradle')

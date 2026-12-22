@@ -1,7 +1,11 @@
 name: build
 
 # 毎回の CI は「クリーンな checkout でビルド・パッケージ・各種検査が通るか」に加えて、環境に依らない回帰の番を回す:
-#   - :core のテスト（GPU・OS の書体に依るテストは、無い環境では自分で中断＝skip する。ソフトウェア描画と内蔵書体の部分が走る）。
+#   - 全モジュールのテスト。GPU は無いので、GL は Xvfb の上の Mesa の llvmpipe、Vulkan は lavapipe（検証レイヤつき）、Wayland は
+#     ヘッドレスの Weston で動かす（devices のジョブ）。GPU の試験は装置が無いと自分で中断して緑になるので、実際に走った数と中断した数を
+#     scripts/ci-aborted-tests.txt と比べ、外れたら落とす（M6a-8。以前は GL の 228 件中 216 件が毎回中断していた）
+#   - Windows（windows のジョブ）: OS の書体・窓・パスの違いで Linux と分かれる所
+#   - OS の書体に依るテストは、無い環境では自分で中断する。
 #     実時間で合否を決めるテスト（@Tag("timing")）は共有ランナーの混み具合で揺れるので -Ptest.excludeTags=timing で外す（開発機では流す）
 #   - 確保量と近道の経路の回数の回帰ゲート（:core:costGate。時間は機械ごとに揺れるので見ない）
 # 時間の基準値（benchmark）は、手動・夜間の full-tests ワークフローと開発機（pre-push フック・scripts/ci-linux.ps1）で回す。
@@ -64,27 +68,19 @@ jobs:
       - name: Build and verify (no tests)
         run: ./gradlew build -x test --stacktrace
 
-      # :core のテスト。作った .md のリンク・README のコード例のコンパイル（DocConsistencyTest）、層の依存・移植性のラチェット、
-      # 差分 / 並列 / ワーカー数の一致テストを含む
-      - name: Core tests
-        run: ./gradlew :core:test -Ptest.excludeTags=timing --stacktrace --continue
-
-      # M6f-7H-4: GL の描画器の試験（:core から :core-gl へ移した。GPU の無い機械では自分で中断する）
-      - name: GL renderer tests
-        run: ./gradlew :core-gl:test -Ptest.excludeTags=timing --stacktrace --continue
-
-      # M6f-7H-4: 5 成果物の明示の JPMS（記述子・export・requires・サービス・外のモジュールからのコンパイル・モジュールパスでの描画）
-      - name: JPMS descriptors
-        run: ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.JpmsDescriptorTest' -Ptest.excludeTags=timing --stacktrace
-
-      # M6j: Wayland のホストの試験（core-desktop の desktop.wayland）を、ヘッドレスの Weston に繋いで回す（画面の無い CI でも
-      # xdg_toplevel の窓・wl_shm の画素・最大化の configure までコンポジタと通す。入力の機器は無いので入力は出来事を組み立てて渡す）。
-      # 窓 × 描画 {SOFTWARE, GL, VULKAN} の直交の試験（M6j ③）は GPU の無い機械でも Mesa の llvmpipe（EGL）と lavapipe（Vulkan）が
-      # wl_shm で絵を渡すので、その 2 つを入れる
-      - name: Wayland host tests (headless Weston)
+      # GL のコンテキストを開く所（GLFW が X11 で使う部品と、Mesa の CPU の GL）
+      - name: Install Xvfb and Mesa
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq weston libegl1 libegl-mesa0 libgl1-mesa-dri libwayland-egl1 libvulkan1 mesa-vulkan-drivers
-          bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.wayland.*' -Ptest.excludeTags=timing --stacktrace
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1 libgl1-mesa-dri libglx-mesa0 libxrandr2 libxinerama1 libxcursor1 libxi6
+
+      # :core のテスト。作った .md のリンク・README のコード例のコンパイル（DocConsistencyTest）、層の依存・移植性のラチェット、
+      # 差分 / 並列 / ワーカー数の一致テスト、GL を使う :core の試験を含む
+      - name: Core tests
+        run: bash scripts/x11-headless.sh ./gradlew :core:test -Ptest.excludeTags=timing --stacktrace --continue
+
+      - name: GL tests in core really ran
+        run: java scripts/CiAbortedTests.java linux core
 
       # M6f-3C: 固定した WPT の原文（同期 DOM・非同期・CSSOM・動的 reftest）を、テスト専用の GraalJS から公開 API で動かす。
       # 全サブテスト PASS・参照と画素一致・JS を止めた対照は不合格。木は同じ版から写した core/src/wptJs/tree。結果は core/build/wpt-js/results.tsv
@@ -106,3 +102,96 @@ jobs:
       # A/B は開発機の scripts/ci-linux.ps1 -Full・scripts/ab-gate.ps1 で見る
       - name: Memory gate (retained heap)
         run: ./gradlew :core:memoryAndLatencyGate -Pgate.only=heap --stacktrace
+
+  # GPU と画面の試験。装置は無いので Mesa が CPU で描く。
+  #   - :core-gl・:core-lwjgl … Xvfb の上の GLFW と llvmpipe
+  #   - :core-vulkan … lavapipe。検証レイヤを入れて、検証エラー 0 も見る
+  #   - :core-desktop … ヘッドレスの Weston の上の Wayland の窓（SOFTWARE・GL・VULKAN。M6j ③）と、5 成果物の明示の JPMS（M6f-7H-4）
+  devices:
+    if: >-
+      github.repository_id == '1506292885' &&
+      github.actor_id == '183931123' && github.triggering_actor == github.actor
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      # gradlew は Windows 上でコミットされており実行ビットが立っていないため、ここで付与する
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Install Xvfb, Weston and Mesa
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1 libgl1-mesa-dri libglx-mesa0 libxrandr2 libxinerama1 libxcursor1 libxi6 \
+            weston libegl1 libegl-mesa0 libwayland-egl1 libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
+
+      - name: GL and Vulkan tests (Xvfb, llvmpipe, lavapipe)
+        run: bash scripts/x11-headless.sh ./gradlew :core-gl:test :core-lwjgl:test :core-vulkan:test -Ptest.excludeTags=timing --stacktrace --continue
+
+      - name: Desktop tests (headless Weston)
+        if: always()
+        run: bash scripts/wayland-headless.sh ./gradlew :core-desktop:test -Ptest.excludeTags=timing --stacktrace --continue
+
+      - name: Device tests really ran
+        if: always()
+        run: java scripts/CiAbortedTests.java linux core-gl core-lwjgl core-vulkan core-desktop
+
+      - name: Summarize test failures
+        if: failure()
+        run: java scripts/CiSummarizeTests.java
+
+  # 開発機と同じ OS の、まっさらな機械（書体・表示言語・画面が開発機と違う）
+  windows:
+    if: >-
+      github.repository_id == '1506292885' &&
+      github.actor_id == '183931123' && github.triggering_actor == github.actor
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      # gradlew は Windows 上でコミットされており実行ビットが立っていないため、ここで付与する
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Core and desktop tests
+        run: ./gradlew :core:test :core-desktop:test -Ptest.excludeTags=timing --stacktrace --continue
+
+      # GitHub の Windows には GL 3.2 も Vulkan も無いので、GPU の試験は上の devices が受け持つ。ここは数を残すだけ
+      - name: Report the counts
+        if: always()
+        run: java -Dstdout.encoding=UTF-8 scripts/CiAbortedTests.java windows core core-desktop --report
+
+      - name: Summarize test failures
+        if: failure()
+        run: java -Dstdout.encoding=UTF-8 scripts/CiSummarizeTests.java

@@ -23,23 +23,24 @@ import org.junit.jupiter.api.Test;
 class VkViewportScrollTest {
     private static final int W = ViewportScrollScenes.W, H = ViewportScrollScenes.H;
 
-    private static void requireVk() {
+    /** Vulkan が使えなければ中断する。返すのは 1 チャンネルに許す丸めの差（CPU で動く lavapipe は 1、GPU は 0）。 */
+    private static int requireVk() {
         try (GpuRenderBackend v = VkTestBackends.backend(8, 8, 1f)) {
-            Assumptions.assumeFalse(VkTestBackends.device(v).context().isCpuDevice(), "Vulkan のデバイスが CPU 上のソフトウェア実装");
+            return VkTestBackends.device(v).context().isCpuDevice() ? 1 : 0;
         } catch (Throwable t) {
-            if (t instanceof org.opentest4j.TestAbortedException a) throw a;
             Assumptions.abort("Vulkan を使えない: " + t);
+            return 0;
         }
     }
 
     @Test
     void partialRepaintMatchesAFullRepaintWhileTheViewportScrolls() {
-        requireVk();
+        int rounding = requireVk();
         for (float dpr : new float[]{1f, 1.5f}) {
-            PartialRepaintCheck.script(ViewportScrollScenes.html(), W, H, dpr, ViewportScrollScenes.steps(), VkTestBackends::backend);
+            PartialRepaintCheck.script(ViewportScrollScenes.html(), W, H, dpr, ViewportScrollScenes.steps(), VkTestBackends::backend, rounding);
             // 中身をビューポートの中身の層にできる文書（M8-23 ④）: スクロールしても全面にしない
             java.util.List<String> full = PartialRepaintCheck.script(ViewportScrollScenes.retainedHtml(), W, H, dpr, ViewportScrollScenes.steps(),
-                    VkTestBackends::backend);
+                    VkTestBackends::backend, rounding);
             assertEquals(java.util.List.of(), full, "dpr " + dpr + ": 中身の層を保つ文書のスクロールは全面にしない");
         }
     }
