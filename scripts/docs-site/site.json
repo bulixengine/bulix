@@ -1,0 +1,80 @@
+{
+  "name": "Bulix",
+  "repository": "https://github.com/bulixengine/bulix",
+  "hero": "<section class=\"hero\"><div class=\"eyebrow\">Java 21+</div><h1>HTML と CSS で<br />Java の UI をつくる。</h1><p>デスクトップでの描画から、画面を使わない画像の出力まで。<br />使いたい環境に合わせてガイドを選べます。</p><a class=\"start\" href=\"viewer.html\">HTML を表示する →</a> <a class=\"alt\" href=\"engine.html\">Java API を見る →</a></section>",
+  "subtitles": {
+    "Bulix": "Java アプリ・画像出力"
+  },
+  "guides": {
+    "Bulix": [
+      [
+        "viewer",
+        "docs/standalone-viewer.html",
+        "ja",
+        "HTML を表示する",
+        "JDK 21 でウィンドウを開くか、画面を使わずに PNG を出力します。"
+      ],
+      [
+        "engine",
+        "core/README.md",
+        "en",
+        "Java API",
+        "Embed a view, render a frame and forward user input from your application."
+      ],
+      [
+        "demos",
+        "core/demo/README.md",
+        "ja",
+        "デモを動かす",
+        "HTML と Java のサンプルで、描画や入力の動作を確かめます。"
+      ],
+      [
+        "migration",
+        "docs/migration.html",
+        "en",
+        "Migration",
+        "Check changes to CSS rendering, live documents and UI state before upgrading."
+      ]
+    ],
+    "技術資料": [
+      [
+        "coverage",
+        "docs/COVERAGE.html",
+        "ja",
+        "HTML・CSS 対応表",
+        "機能名から対応状況とブラウザとの違いを調べます。"
+      ],
+      [
+        "architecture",
+        "docs/ARCHITECTURE.html",
+        "ja",
+        "アーキテクチャ",
+        "エンジンの構成と、クライアント・サーバーの役割を確認します。"
+      ],
+      [
+        "algorithms",
+        "docs/ENGINE_ALGORITHMS.html",
+        "ja",
+        "データ構造とアルゴリズム",
+        "HTML が画素になるまでを、レイアウトや描画の実装から追います。"
+      ],
+      [
+        "benchmark",
+        "docs/BENCHMARK.html",
+        "ja",
+        "ベンチマーク",
+        "測定条件、描画時間、メモリ、通信量の記録を比較します。"
+      ],
+      [
+        "measurement",
+        "docs/LOW_END_PC_MEASUREMENT.html",
+        "ja",
+        "低性能 PC での計測",
+        "テスト環境の準備から結果の保存までを説明します。"
+      ]
+    ]
+  },
+  "scripts": [
+    "docs/table-filter.js"
+  ]
+}

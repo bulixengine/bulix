@@ -52,6 +52,35 @@ class ModIsolationTest {
         assertEquals(List.of(), bad, "エンジンのモジュールが MOD のファイルを指している（実文書は TestDocuments、MOD の番人は MOD の試験へ。M6a-2）");
     }
 
+    /** 分割までのつなぎ（M6a-5C で消す）。ここに無いエンジンの道具と CI は MOD を知らない。 */
+    private static final Set<String> GLUE = Set.of(".github/workflows/mod.yml", "scripts/mod-standalone.sh", "scripts/ci-linux.d/mod.sh");
+    /** 道具と CI が MOD の木か、つなぎの道具を使う形（説明の注釈は見ない）。 */
+    private static final Pattern MOD_USE = Pattern.compile("(?<![\\w./-])mod/|mod-standalone|mod-manual|efl-mod|EFL_MOD");
+
+    /** エンジンの道具と CI は、MOD のソースが隣に無くても動く（M6a-5B）。 */
+    @Test
+    void engineToolsAndCiDoNotNeedTheMod() throws IOException {
+        List<String> bad = new ArrayList<>();
+        int scanned = 0;
+        for (String root : List.of("scripts", ".github", ".githooks")) {
+            List<Path> files;
+            try (Stream<Path> s = Files.walk(Path.of(root))) {
+                files = s.filter(Files::isRegularFile).filter(f -> f.toString().matches(".*(\\.(ps1|sh|py|gradle|yml)|pre-push)")).sorted().toList();
+            }
+            for (Path f : files) {
+                String p = f.toString().replace('\\', '/');
+                if (GLUE.contains(p) || p.contains("/build/") || p.contains("/.gradle/")) continue;
+                scanned++;
+                for (String line : Files.readAllLines(f, StandardCharsets.UTF_8)) {
+                    String t = line.strip();
+                    if (!t.startsWith("#") && !t.startsWith("//") && MOD_USE.matcher(t).find()) bad.add(p + ": " + t);
+                }
+            }
+        }
+        assertTrue(scanned > 20, "走査したファイルが少なすぎる: " + scanned);
+        assertEquals(List.of(), bad, "エンジンの道具・CI が MOD を前提にしている（MOD の検査は MOD の側に置く）");
+    }
+
     private static boolean scanned(Path f) {
         String p = f.toString().replace('\\', '/');
         if (p.contains("/build/") || p.contains("/.gradle/") || p.contains("/src/test/resources/wpt/") || p.contains("/src/testFixtures/resources/wpt/")) return false;
@@ -66,7 +95,6 @@ class ModIsolationTest {
     void theEngineBuildDoesNotIncludeTheMod() throws IOException {
         String settings = Files.readString(Path.of("settings.gradle"), StandardCharsets.UTF_8).replaceAll("//[^\n]*", "");
         assertFalse(Pattern.compile("include(Build)?\\s*\\(?\\s*['\"]:?mod['\"]").matcher(settings).find(), "settings.gradle が mod を含めている");
-        assertTrue(Files.isRegularFile(Path.of("mod/settings.gradle")), "MOD は自分の settings.gradle を持つ単独のビルド");
     }
 
     @Test
@@ -77,5 +105,9 @@ class ModIsolationTest {
         for (String s : List.of("case \"mod\" -> MOD;", "css/css-values/mod/x", "promod/src", "a.mod/src")) {
             assertFalse(MOD_PATH.matcher(s).find(), "拾わない: " + s);
         }
+        for (String s : List.of("run: bash scripts/mod-standalone.sh", "cp -R mod/docs out", "--exclude='/efl-mod/x'")) {
+            assertTrue(MOD_USE.matcher(s).find(), "道具で拾う: " + s);
+        }
+        assertFalse(MOD_USE.matcher("css/css-values/mod/x").find(), "道の途中の mod は拾わない");
     }
 }

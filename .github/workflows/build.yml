@@ -4,9 +4,10 @@ name: build
 #   - :core のテスト（GPU・OS の書体に依るテストは、無い環境では自分で中断＝skip する。ソフトウェア描画と内蔵書体の部分が走る）。
 #     実時間で合否を決めるテスト（@Tag("timing")）は共有ランナーの混み具合で揺れるので -Ptest.excludeTags=timing で外す（開発機では流す）
 #   - 確保量と近道の経路の回数の回帰ゲート（:core:costGate。時間は機械ごとに揺れるので見ない）
-#   - MOD（mod/。単独のビルド）をチェックアウトの外へ写し、公開したエンジンの成果物だけで組み・試験し、開発起動と配布 JAR（jarJar）の
-#     GameTest サーバーを回す（scripts/mod-standalone.sh。M6f-7H-5）
 # 時間の基準値（benchmark）は、手動・夜間の full-tests ワークフローと開発機（pre-push フック・scripts/ci-linux.ps1）で回す。
+# 走らせてよいのは決めたリポジトリ（1506292885 = bulixengine/bulix、1418302315 = 分割前の nishiyu24/EnderFrameLib。後者は M6a-5C で外す）で、
+# 開発者本人（actor_id）が起こした実行だけ。所有者の名前とは比べない（bulix の所有者は組織なので、比べると全てのジョブが飛ばされる）。
+# 条件に合わないジョブは失敗でなく skip になる。知らないリポジトリへ写したら build.yml の repository のジョブが落ちて知らせる
 permissions:
   contents: read
 
@@ -20,10 +21,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 上の条件は、知らないリポジトリでは全ジョブを黙って飛ばす。開発者本人の実行なのにリポジトリが一覧に無ければ、ここで落とす
+  repository:
+    if: >-
+      github.actor_id == '183931123' &&
+      !(github.repository_id == '1506292885' || github.repository_id == '1418302315')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "::error::リポジトリの番号 ${{ github.repository_id }} が CI の条件に無い（全ジョブが飛ばされている）"
+          exit 1
+
   build:
     if: >-
-      github.repository_id == '1418302315' && github.actor_id == '183931123' &&
-      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+      (github.repository_id == '1506292885' || github.repository_id == '1418302315') &&
+      github.actor_id == '183931123' && github.triggering_actor == github.actor
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -93,16 +106,3 @@ jobs:
       # A/B は開発機の scripts/ci-linux.ps1 -Full・scripts/ab-gate.ps1 で見る
       - name: Memory gate (retained heap)
         run: ./gradlew :core:memoryAndLatencyGate -Pgate.only=heap --stacktrace
-
-      # MOD はエンジンのビルドに含めない単独のビルド（M6f-7H-5）。エンジンの 3 成果物を空の置き場所へ公開し、mod/ をチェックアウトの外へ
-      # 写して、MOD の build（試験・配布 JAR の検査 ModJarPackagingTest）・runGameTestServer（ソース）・runPackagedGameTestServer
-      # （jarJar の配布 JAR を mods/ から読む。LWJGL の無い専用サーバーで内包したエンジンが解決できるか）を回す。
-      # サーバー側のセッション寿命（ログアウト・サーバー停止で static マップが空に戻るか）は Minecraft を起動しないと確認できない。
-      - name: MOD standalone (build, tests, GameTest servers)
-        env:
-          EFL_MOD_WORK: ${{ runner.temp }}/efl-mod
-        run: bash scripts/mod-standalone.sh
-
-      - name: Summarize MOD test failures
-        if: failure()
-        run: java scripts/CiSummarizeTests.java "${{ runner.temp }}/efl-mod/mod"
