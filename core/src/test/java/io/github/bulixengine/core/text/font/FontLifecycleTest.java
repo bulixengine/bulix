@@ -42,6 +42,16 @@ public class FontLifecycleTest {
         WebFonts.shared().clear();
     }
 
+    /**
+     * 書体のファイルを開いた面。送り幅は面が覚えるので、同じ JVM で先に動いた試験が測ってから閉じた後だと、測るだけでは開き直さない
+     * （試験の割り当てで落ちた）。字形の描画は必ずファイルを読む。
+     */
+    private static LoadedFace opened() {
+        LoadedFace loaded = LoadedFace.open(face);
+        loaded.rasterize('g', 20f, false, false, 1);
+        return loaded;
+    }
+
     private static final FontStyle STYLE = new FontStyle(16, false, false, 0);
 
     @Test
@@ -66,15 +76,15 @@ public class FontLifecycleTest {
 
     @Test
     void idleFacesAreReleasedAndBusyOnesAreNot() throws InterruptedException {
-        LoadedFace loaded = LoadedFace.open(face);
-        loaded.advanceEm('A');
+        LoadedFace loaded = opened();
         LoadedFace.releaseIdle(60_000_000_000L);
         assertTrue(LoadedFace.openHandleCount() >= 1, "使ったばかりの面は閉じない");
         Thread.sleep(5);
         assertTrue(LoadedFace.releaseIdle(1_000_000L) >= 1, "しばらく使われない面は閉じる");
         assertEquals(0, LoadedFace.openHandleCount());
-        // 閉じたあとの測定は透過的に開き直す
-        assertTrue(loaded.advanceEm('i') > 0);
+        // 閉じたあとの字形の描画は透過的に開き直す
+        assertFalse(loaded.rasterize('i', 20f, false, false, 1).isEmpty());
+        assertEquals(1, LoadedFace.openHandleCount());
     }
 
     @Test
@@ -142,7 +152,7 @@ public class FontLifecycleTest {
     /** 公開の低メモリの知らせ {@code ResourceBudget#trim} は、使っていない書体のファイルも閉じる（M6f-7G-4。MOD が資源の読み直しで呼ぶ）。 */
     @Test
     void theBudgetTrimClosesFontFilesAndTheyReopenOnUse() {
-        LoadedFace loaded = LoadedFace.open(face);
+        LoadedFace loaded = opened();
         float advance = loaded.advanceEm('W');
         assertTrue(LoadedFace.openHandleCount() >= 1);
         try (io.github.bulixengine.host.BulixEngine engine = io.github.bulixengine.host.BulixEngine.builder().build()) {
