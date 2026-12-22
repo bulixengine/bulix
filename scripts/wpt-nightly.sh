@@ -38,4 +38,4 @@ test "$(git -C "$wpt" rev-parse HEAD)" = "$rev"
 jobs="${WPT_JOBS:-$(( $(nproc) / 2 ))}"
 [ "$jobs" -ge 1 ] || jobs=1
 cd "$root"
-exec ./gradlew :core:wptTiers -Pwpt.root="$wpt" -Pwpt.jobs="$jobs" -Pwpt.platform=linux --stacktrace "$@"
+exec bash ./gradlew :core:wptTiers -Pwpt.root="$wpt" -Pwpt.jobs="$jobs" -Pwpt.platform=linux --stacktrace "$@"
