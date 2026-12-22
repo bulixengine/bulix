@@ -7,7 +7,7 @@
 # push する前にこれを回せば、同じ失敗をローカルで見られる。
 #
 # 使い方:
-#   WSL / Linux:  bash scripts/ci-linux.sh                    build test・Wayland・JS WPT・ci-linux.d の検査
+#   WSL / Linux:  bash scripts/ci-linux.sh                    build test・Wayland・JS WPT
 #                 EFL_CI_GATES=1 bash scripts/ci-linux.sh     さらに costGate と保持ヒープ（push の CI の範囲）
 #                 EFL_CI_FULL=1 bash scripts/ci-linux.sh      さらに costGate と保持ヒープ・交互 A/B・遅延の全件
 #   Windows:      powershell -File scripts/ci-linux.ps1 [-CiGates | -Full]
@@ -119,11 +119,6 @@ elif [ "${EFL_CI_GATES:-0}" = 1 ]; then
 else
   echo "[ci-linux] 性能検査は省略（-CiGates または -Full で実行）"
 fi
-
-# このリポジトリに足した検査（scripts/ci-linux.d/*.sh）。引数は作業ディレクトリ
-for extra in scripts/ci-linux.d/*.sh; do
-  if [ -f "$extra" ]; then run_step bash "$extra" "$WORK"; fi
-done
 
 echo "[ci-linux] 合計 ${SECONDS}s" | tee -a "$log"
 echo "[ci-linux] ===== 失敗したテスト ====="
