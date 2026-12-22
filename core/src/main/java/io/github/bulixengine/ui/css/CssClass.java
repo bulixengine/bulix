@@ -86,10 +86,7 @@ public final class CssClass implements Prop {
                 if (d.isRaw()) raw.add(d.property());
             } else {
                 String text = (String) p;
-                if (text.indexOf('{') >= 0 || text.indexOf('}') >= 0) {
-                    throw new IllegalArgumentException("'" + owner + "' の宣言の文字列に { } は書けない（入れ子は Css.nested）: " + text);
-                }
-                for (String one : text.split(";")) {
+                for (String one : DeclarationText.split(owner, text)) {
                     int colon = one.indexOf(':');
                     if (one.isBlank()) continue;
                     if (colon <= 0) throw new IllegalArgumentException("'" + owner + "' の宣言が読めない（prop: value の形）: " + one.strip());

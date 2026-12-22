@@ -150,6 +150,7 @@ public final class StandaloneHost implements AutoCloseable {
     // ---- 論理の側と描画の側の受け渡し ----
     /** 頼まれた次のフレームの時刻と、強制か（{@link #requestFrame}。まとめて 1 回組む）。 */
     private volatile double tickAt;
+    private java.util.function.DoubleConsumer beforeTick = t -> { };
     private volatile boolean tickForced;
     private final AtomicBoolean tickQueued = new AtomicBoolean();
     private final Runnable tickTask = this::tick;
@@ -170,8 +171,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** ビューの描画器が前に描いたもの（追加の出力はそれぞれ自分の {@link DrawTarget} を持つ。M6f-7B）。 */
     private final DrawTarget mainTarget = new DrawTarget();
     /** 前に描いたフレームのシーンの根と、そのシーンの補間（{@code @keyframes}・層の命令の補間）を描き続ける終わりの時刻（M3f-7）。 */
-    private Object drawnSceneRoot;
-    private double drawnUntil = Double.NEGATIVE_INFINITY;
+    private final DrawnMotion drawnMotion = new DrawnMotion();
     /** 画像の取得の口（{@link #images} で渡した読み方の Web の部分。無ければ null）と、前に見た取れた画像の数（画像の取得の世代。決定 CA）。 */
     private volatile ImageProvider.Web webImages;
     /** {@link #images} で渡した画像の読み方そのもの（窓の描画器へ渡す）。 */
@@ -510,7 +510,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** 描画の側にフレームが要るか（まだ描いていない確定したフレーム・外の事情の描き直し・補間・画像の到着と画像のアニメーション）。 */
     private boolean drawSideNeedsFrame() {
         DrawTarget m = mainTarget;
-        if (ui.committedFrame() != m.frame || redraws.get() != m.redraws || (m.frame != null && movingAt(m.frame, m.at))) return true;
+        if (ui.committedFrame() != m.frame || redraws.get() != m.redraws || (m.frame != null && drawnMotion.activeAt(m.frame, m.at))) return true;
         ImageProvider.Web web = webImages;
         return web != null && (web.arrivals() != seenImages || web.hasAnimation());
     }
@@ -522,11 +522,18 @@ public final class StandaloneHost implements AutoCloseable {
      * 呼び手のスレッドの方式ではそのスレッドで動く）。
      */
     private void afterDrain() {
-        if (!loop.runsOnCaller()) {
-            wake = currentWake();
-            publishFacts();
-        }
+        publishAnswers();
         wake();
+    }
+
+    /**
+     * 論理のスレッドが、起床の条件と入力の状態を公開する（呼び手のスレッドで回すときは要らない）。仕事と入力の結果を知らせる前にも呼び、結果を
+     * 受け取ったスレッドがその仕事の後の状態を読めるようにする（M6f-10）。
+     */
+    void publishAnswers() {
+        if (loop.runsOnCaller()) return;
+        wake = currentWake();
+        publishFacts();
     }
 
     /** 論理の側の起床の条件（論理のスレッドで読む）。 */
@@ -578,11 +585,17 @@ public final class StandaloneHost implements AutoCloseable {
         if (tickQueued.compareAndSet(false, true)) loop.postFrame(tickTask);
     }
 
+    /** フレームを組む直前に、論理の側で組む時刻を渡す口（手動の時計のビューが時計を進める。M6f-10）。 */
+    void beforeTick(java.util.function.DoubleConsumer hook) {
+        beforeTick = hook;
+    }
+
     /** 論理の側の 1 フレーム: {@code requestAnimationFrame} / タイマー → 補間 → 必要な分の再スタイル・再レイアウト・シーン → 確定。 */
     private void tick() {
         tickQueued.set(false);
         if (closing) return; // 閉じた後はタイマー・rAF・観測者・補間を動かさない（M6f-2）
         double nowMs = tickAt;
+        beforeTick.accept(nowMs);
         boolean force = tickForced;
         tickForced = false;
         double prevNow = lastNow;
@@ -656,6 +669,7 @@ public final class StandaloneHost implements AutoCloseable {
                 action.accept(router);
                 out = router.endInput();
             } finally {
+                publishAnswers();
                 done.accept(out);
             }
         });
@@ -698,7 +712,7 @@ public final class StandaloneHost implements AutoCloseable {
         double at = Math.max(nowMs, f.nowMs());
         if (f != target.frame) noteScene(f);
         HostMedia.pump(webImages); // 画面の外の動画も音を流す（描く拍ごと。描き直さない拍も。7H-7D）
-        boolean moving = f == target.frame && at != target.at && (movingAt(f, target.at) || movingAt(f, at));
+        boolean moving = f == target.frame && at != target.at && (drawnMotion.activeAt(f, target.at) || drawnMotion.activeAt(f, at));
         boolean sameExclude = java.util.Objects.equals(exclude, target.exclude);
         if (f == target.frame && sameExclude && !force && !again && !moving) return null;
         RenderFrame shown = f.at(at).withExclude(exclude); // 描く時刻の値（変形の木もこの時刻。当たり判定とカーソルが読む。M9-4 ⑥）
@@ -720,6 +734,11 @@ public final class StandaloneHost implements AutoCloseable {
         return prepared;
     }
 
+    /** ビューの描画器を作り直した（描画の側）: 前に描いたものを忘れ、同じフレームでも次の描画で全面を描く。 */
+    void targetReplaced() {
+        mainTarget.reset();
+    }
+
     /** 描かずに動画の音だけを進める（公開の {@code View#stepMedia}）。文書から外れた動画は描いたときと同じく先に閉じる。 */
     void stepMedia() {
         noteScene(latestFrame());
@@ -728,17 +747,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 確定したフレーム {@code f} のシーンが前に描いたものと違えば、補間を描き続ける終わりの時刻を求め直す（論理の側の {@link #tick} と同じ規則）。 */
     private void noteScene(RenderFrame f) {
-        Object root = f.scene() != null ? f.scene().scene().root : null;
-        if (root == drawnSceneRoot) return;
-        drawnSceneRoot = root;
-        drawnUntil = f.scene() != null ? SceneAnimations.until(f.scene().scene(), f.nowMs()) : f.nowMs();
-        HostMedia.retain(webImages, f);
-    }
-
-    /** 確定したフレーム {@code f} の補間が時刻 {@code t} に動いているか（シーンの補間の窓の中か、property tree の曲線が動いている）。 */
-    private boolean movingAt(RenderFrame f, double t) {
-        if (f.scene() == null) return false;
-        return t < drawnUntil || f.scene().properties().transform.motion().activeAt(t);
+        if (drawnMotion.see(f)) HostMedia.retain(webImages, f);
     }
 
     // ------------------------------------------------------------------
@@ -873,16 +882,9 @@ public final class StandaloneHost implements AutoCloseable {
         } catch (InterruptedException e) {
             throw new IllegalStateException(e); // 割り込みで戻らない待ち方なので来ない
         }
-        closeFailure(done, failures);
+        failures.addFrom(done);
         failures.attempt(this::finishClose);
         failures.throwIfAny();
-    }
-
-    /** 結果の出た {@code done}（{@link #beginClose}）が失敗なら、その原因を {@code failures} へ足す。 */
-    static void closeFailure(CompletableFuture<Void> done, CloseFailures failures) {
-        done.whenComplete((v, e) -> { // 結果は出ているので、このスレッドでその場で呼ぶ
-            if (e != null) failures.add(e instanceof java.util.concurrent.CompletionException c && c.getCause() != null ? c.getCause() : e);
-        });
     }
 
     /**

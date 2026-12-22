@@ -13,7 +13,7 @@ final class TextNode extends VNode {
     }
 
     @Override
-    void mount(Document doc, Scope scope, Node parent) {
-        parent.appendChild(doc.createTextNode(text));
+    Placed mount(Document doc, Scope scope, Node parent) {
+        return Placed.one(parent.appendChild(doc.createTextNode(text)));
     }
 }

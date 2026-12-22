@@ -43,7 +43,7 @@ final class Propagation {
                 effects.get(i).runIfChanged();
             } catch (RuntimeException e) {
                 if (first == null) first = e;
-                else first.addSuppressed(e);
+                else if (first != e) first.addSuppressed(e); // 同じ失敗した導いた値を読む効果は同じ例外を投げる
             }
         }
         effects.clear();

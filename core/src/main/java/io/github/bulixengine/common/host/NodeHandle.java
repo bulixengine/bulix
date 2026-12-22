@@ -1,7 +1,6 @@
 package io.github.bulixengine.common.host;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.paint.ExcludedNodes;
 import io.github.bulixengine.host.ElementHandle;
 import java.lang.ref.WeakReference;
 import java.util.Objects;
@@ -37,22 +36,6 @@ final class NodeHandle implements ElementHandle {
     HtmlNode node() { return node.get(); }
 
     @Override public long documentGeneration() { return document; }
-
-    /**
-     * ビュー {@code view} の文書の世代 {@code document} の要素のハンドル {@code handles} の節（公開の {@code View#render} の描かない要素。
-     * M6f-7B）。他のビューのハンドルは {@link IllegalArgumentException}、前の世代のハンドルは無視する。無ければ null。
-     */
-    static ExcludedNodes nodes(Object view, long document, java.util.Collection<? extends ElementHandle> handles) {
-        Objects.requireNonNull(handles, "hidden");
-        if (handles.isEmpty()) return null;
-        int[] ids = new int[handles.size()];
-        int n = 0;
-        for (ElementHandle e : handles) {
-            if (!(e instanceof NodeHandle h) || h.view != view) throw new IllegalArgumentException("他のビューの要素のハンドル");
-            if (h.document == document) ids[n++] = h.number;
-        }
-        return ExcludedNodes.of(n == ids.length ? ids : java.util.Arrays.copyOf(ids, n));
-    }
 
     @Override
     public boolean equals(Object o) {

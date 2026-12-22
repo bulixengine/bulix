@@ -64,12 +64,22 @@ public final class ExtensionInstaller {
      */
     public record Installed(HostVocabulary vocabulary, List<Extension> installed, Map<Class<?>, Object> services,
                             Map<String, ImageSource> images, ExtensionRenderers renderers,
-                            List<Function<String, ? extends HostFont>> fonts) implements ViewExtensions {
+                            List<Function<String, ? extends HostFont>> fonts, ExtensionCleanup cleanup) implements ViewExtensions {
         public Installed {
             installed = List.copyOf(installed);
             services = Map.copyOf(services);
             images = Map.copyOf(images);
             fonts = List.copyOf(fonts);
+        }
+
+        /** 拡張が頼んだ片付け（{@link ExtensionContext#onClose}）を、頼んだ逆の順に 1 度だけ動かす（失敗は {@code failures} へ）。 */
+        void close(CloseFailures failures) {
+            cleanup.run(failures);
+        }
+
+        /** {@code cause} でビューを作れなかったときの片付け（失敗は {@code cause} に添える）。 */
+        void closeAfter(Throwable cause) {
+            cleanup.runAfter(cause);
         }
 
         /**
@@ -93,8 +103,17 @@ public final class ExtensionInstaller {
     /** {@code extensions} を入れる順に入れ、ホストの語彙 {@code base} に重ねる。重なりや拡張の例外ならそのまま投げる（何も残さない）。 */
     public static Installed install(List<Extension> extensions, HostVocabulary base, UserErrors errors) {
         Objects.requireNonNull(base, "base");
-        if (extensions.isEmpty()) return new Installed(base, List.of(), Map.of(), Map.of(), new ExtensionRenderers(errors), List.of());
+        if (extensions.isEmpty()) return new Installed(base, List.of(), Map.of(), Map.of(), new ExtensionRenderers(errors), List.of(), new ExtensionCleanup());
         Staging st = new Staging(base, errors);
+        try {
+            return install(extensions, st);
+        } catch (RuntimeException | Error e) {
+            st.cleanup.runAfter(e); // 先に入れた拡張の資源を残さない（M6f-10）
+            throw e;
+        }
+    }
+
+    private static Installed install(List<Extension> extensions, Staging st) {
         for (Extension e : extensions) {
             Context ctx = new Context(st, Objects.requireNonNull(e, "extension"));
             try {
@@ -106,7 +125,7 @@ public final class ExtensionInstaller {
                 if (!s.registered) throw new IllegalStateException(ctx.name + " が define(\"" + s.tag + "\") を register() していない");
             }
         }
-        return new Installed(st.build(), extensions, st.services, st.images, st.renderers, st.fonts);
+        return new Installed(st.build(), extensions, st.services, st.images, st.renderers, st.fonts, st.cleanup);
     }
 
     /** 拡張の名前（重なりの知らせ）。 */
@@ -130,6 +149,7 @@ public final class ExtensionInstaller {
         /** 字形をホストが描く書体の口（入れた順。M6f-7F）。 */
         final List<Function<String, ? extends HostFont>> fonts = new ArrayList<>();
         final StringBuilder sheets = new StringBuilder();
+        final ExtensionCleanup cleanup = new ExtensionCleanup();
         /** このビューの描き手の版（M6f-5C）。 */
         final ExtensionRenderers renderers;
 
@@ -180,6 +200,12 @@ public final class ExtensionInstaller {
         @Override public ExtensionStyles styles() { live(); return this; }
         @Override public ExtensionServices services() { live(); return this; }
         @Override public ExtensionResources resources() { live(); return this; }
+
+        @Override
+        public void onClose(Runnable release) {
+            live();
+            st.cleanup.add(Objects.requireNonNull(release, "release"));
+        }
 
         @Override
         public void register(String scheme, ImageSource source) {

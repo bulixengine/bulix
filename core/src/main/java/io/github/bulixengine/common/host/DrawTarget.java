@@ -13,4 +13,13 @@ final class DrawTarget {
     ExcludedNodes exclude;
     long redraws;
     long fonts;
+
+    /** 描画器を作り直した: まだ何も描いていない（次の描画は同じフレームでも全面）。 */
+    void reset() {
+        frame = null;
+        at = 0;
+        exclude = null;
+        redraws = 0;
+        fonts = 0;
+    }
 }

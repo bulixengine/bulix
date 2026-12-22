@@ -1,6 +1,7 @@
 package io.github.bulixengine.common.input;
 
 import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.common.view.PointerTracker;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.host.PointerState;
@@ -236,7 +237,11 @@ public final class InputRouter {
 
     /** {@link #mouseMove(double, double)} の、起きたときの状態を添える形。 */
     public void mouseMove(double x, double y, PointerState at) {
-        view.inputState().pointer.input(at, 0, false);
+        PointerTracker pointers = view.inputState().pointer;
+        pointers.place(at.id(), x, y);
+        if (pointers.blocked(at.id())) return; // 押している指だけが動かす（位置は覚える）
+        pointers.input(at, 0, false);
+        pointers.moveTo(at.id());
         if (orbitWorld != null && leftDown) {
             // ドラッグで回す: 右へ引くと対象が右へ回る（カメラは左へ回り込む）、下へ引くとカメラが上がって見下ろす
             CameraOrbit.orbit(orbitWorld.camera(), (float) (pointerX - x) * ORBIT_RAD_PER_PIXEL, (float) (y - pointerY) * ORBIT_RAD_PER_PIXEL);
@@ -279,13 +284,18 @@ public final class InputRouter {
         int v = view.scrollState().version();
         if (v == hoverScrollVersion) return;
         hoverScrollVersion = v;
+        rehover(true);
+    }
+
+    /** 今の位置で {@code :hover} を当て直す（{@code untimed} なら入力ではない変化で、イベントに前の入力の時刻を付けない）。 */
+    private void rehover(boolean untimed) {
         if (pointerX < 0 || pointerY < 0 || (select.isOpen() && select.contains(pointerX, pointerY))) return;
         // ポインタの下の要素が変わらなければ何もしない（ポインタは動いていないので mousemove も送らない）
         SceneHit hit = view.hitTest(pointerX, pointerY);
         HtmlNode under = hit == null ? null : view.findInteractiveNode(hit.baseId()); // UiInput#hover と同じ読み替え
         if (under != null && view.interactionState().isInert(under)) under = null;
         if (under == view.interactionState().hoveredNode()) return;
-        view.inputState().pointer.untimed();
+        if (untimed) view.inputState().pointer.untimed();
         input.hover(pointerX, pointerY, hit);
     }
 
@@ -299,7 +309,11 @@ public final class InputRouter {
 
     /** {@link #mouseLeave()} の、起きたときの状態を添える形。 */
     public void mouseLeave(PointerState at) {
-        view.inputState().pointer.input(at, 0, false);
+        PointerTracker pointers = view.inputState().pointer;
+        int id = pointers.resolve(at.id());
+        pointers.forget(id);
+        if (!pointers.isAt(id)) return; // ほかの指が離れた: 今のポインターの下は変わらない
+        pointers.input(at, 0, false);
         tooltips.leave();
         if (drag.isActive()) {
             drag.onMouseLeave();
@@ -323,7 +337,27 @@ public final class InputRouter {
 
     /** {@link #mouseButton(boolean, int)} の、起きたときの状態を添える形。 */
     public void mouseButton(boolean down, int hostButton, PointerState at) {
-        view.inputState().pointer.input(at, UiInput.buttonsMask(UiInput.domButton(hostButton)), down);
+        PointerTracker pointers = view.inputState().pointer;
+        int id = pointers.resolve(at.id());
+        if (pointers.blocked(id)) return; // 押せるポインターは同時に 1 つ
+        pointers.input(at, UiInput.buttonsMask(UiInput.domButton(hostButton)), down);
+        goTo(id);
+        button(down, hostButton);
+        pointers.pressing(leftDown || otherButton != -1 ? id : null);
+    }
+
+    /** 今の位置を、ポインター {@code id} が最後に居た所へ移す（下の要素が替われば {@code :hover} と境界のイベントも）。 */
+    private void goTo(int id) {
+        PointerTracker pointers = view.inputState().pointer;
+        double[] p = pointers.isAt(id) ? null : pointers.placeOf(id);
+        pointers.moveTo(id);
+        if (p == null || p[0] == pointerX && p[1] == pointerY) return;
+        pointerX = p[0];
+        pointerY = p[1];
+        rehover(false);
+    }
+
+    private void button(boolean down, int hostButton) {
         tooltips.dismiss();
         if (focus.pointerButton(hostButton, down)) {
             consumed();
@@ -427,7 +461,10 @@ public final class InputRouter {
 
     /** {@link #scroll(double, double)} の、起きたときの状態を添える形。 */
     public boolean scroll(double notchesX, double notchesY, PointerState at) {
-        view.inputState().pointer.input(at, 0, false);
+        PointerTracker pointers = view.inputState().pointer;
+        int id = pointers.resolve(at.id());
+        pointers.input(at, 0, false);
+        if (!pointers.blocked(id)) goTo(id);
         tooltips.dismiss();
         SceneHit top = view.hitTest(pointerX, pointerY);
         if (top != null) {

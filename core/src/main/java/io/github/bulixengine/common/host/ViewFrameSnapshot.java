@@ -2,6 +2,7 @@ package io.github.bulixengine.common.host;
 
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.paint.ExcludedNodes;
 import io.github.bulixengine.core.paint.PreparedFrame;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.SceneDamage;
@@ -107,6 +108,24 @@ final class ViewFrameSnapshot implements FrameSnapshot {
         if (path.isEmpty() || path.get(path.size() - 1).displayNone()) return Optional.empty();
         float[] r = SceneQuery.bounds(scene(), trees(), path);
         return Optional.of(new DOMRect(r[0], r[1], r[2], r[3]));
+    }
+
+    /**
+     * 要素のハンドル {@code handles} の節（公開の {@code View#render} の描かない要素。M6f-7B）。他のビューのハンドルは
+     * {@link IllegalArgumentException}、前の世代のハンドルと、このフレームに居ない要素のハンドルは無視する（節の番号は外した要素のものを
+     * 使い回すので、番号だけでなく節の実体で照らす。M6f-10）。無ければ null。
+     */
+    ExcludedNodes excluded(java.util.Collection<? extends ElementHandle> handles) {
+        java.util.Objects.requireNonNull(handles, "hidden");
+        if (handles.isEmpty()) return null;
+        int[] ids = new int[handles.size()];
+        int n = 0;
+        for (ElementHandle e : handles) {
+            if (!(e instanceof NodeHandle h) || h.view() != view) throw new IllegalArgumentException("他のビューの要素のハンドル");
+            HtmlNode node = mine(h);
+            if (node != null && !SceneQuery.pathTo(scene(), trees(), h.number(), node).isEmpty()) ids[n++] = h.number();
+        }
+        return ExcludedNodes.of(java.util.Arrays.copyOf(ids, n));
     }
 
     @Override

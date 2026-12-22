@@ -2,13 +2,14 @@ package io.github.bulixengine.ui;
 
 import io.github.bulixengine.web.Comment;
 import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.DocumentFragment;
 import io.github.bulixengine.web.Node;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -30,17 +31,18 @@ final class DynamicNode<T> extends VNode {
     }
 
     @Override
-    void mount(Document doc, Scope scope, Node parent) {
+    Placed mount(Document doc, Scope scope, Node parent) {
         Region region = new Region(doc, scope);
         parent.appendChild(region.start);
         parent.appendChild(region.end);
         scope.own(Signals.effect(source, v -> region.update(render.apply(v))));
+        return region;
     }
 
-    /** 1 つの子: 自分の範囲と、DOM の上の最初と最後の節（入れ子の場所なら注釈。中身が変わっても端は動かない）。 */
-    private record Child(@Nullable Object key, Scope scope, @Nullable Node first, @Nullable Node last) {}
+    /** 1 つの子: 自分の範囲と、置いた節。 */
+    private record Child(@Nullable Object key, Scope scope, Placed placed) {}
 
-    private static final class Region {
+    private static final class Region implements Placed {
         final Document doc;
         final Scope scope;
         final Comment start;
@@ -54,57 +56,80 @@ final class DynamicNode<T> extends VNode {
             this.end = doc.createComment("");
         }
 
+        @Override
+        public void addTo(List<Node> out) {
+            out.add(start);
+            for (Child c : current) c.placed().addTo(out);
+            out.add(end);
+        }
+
+        /** 子を {@code output} に替える。新しい子を全て作り終えてから木に触れるので、途中で投げたら前の子がそのまま残る（M6f-10）。 */
         void update(Object output) {
+            Node parent = end.getParentNode();
+            if (parent == null || start.getParentNode() != parent) return; // 描いた所を利用者が空にした（購読は Mount の見張りが外す）
             List<VNode> next = Children.nodes(output);
-            Map<Object, Child> byKey = new HashMap<>();
-            for (Child c : current) if (c.key() != null) byKey.put(c.key(), c);
-            Set<Object> keys = new HashSet<>();
-            List<Child> placed = new ArrayList<>(next.size());
-            Set<Child> kept = new HashSet<>();
-            for (VNode v : next) {
-                Object key = v instanceof ElementNode e ? e.key : null;
-                if (key != null) {
-                    if (!keys.add(key)) throw new IllegalArgumentException("同じ key の子が 2 つある: " + key);
-                    Child old = byKey.get(key);
-                    if (old != null) {
-                        placed.add(old);
-                        kept.add(old);
-                        continue;
-                    }
-                }
-                Scope childScope = scope.child();
-                DocumentFragment frag = doc.createDocumentFragment();
-                v.mount(doc, childScope, frag);
-                placed.add(new Child(key, childScope, frag.getFirstChild(), frag.getLastChild()));
-                if (frag.getFirstChild() != null) end.getParentNode().insertBefore(frag, end); // 並べ替えの前に一旦終わりへ
+            requireUniqueKeys(next);
+            List<Child> placed = build(next);
+            Set<Child> kept = Collections.newSetFromMap(new IdentityHashMap<>());
+            List<Node> order = new ArrayList<>(placed.size());
+            for (Child c : placed) {
+                kept.add(c);
+                c.placed().addTo(order);
             }
+            Set<Node> ours = Collections.newSetFromMap(new IdentityHashMap<>(order.size() * 2));
+            ours.addAll(order);
             for (Child c : current) {
                 if (kept.contains(c)) continue;
                 c.scope().close();
-                for (Node n : range(c)) if (n.getParentNode() != null) n.getParentNode().removeChild(n);
-            }
-            Node parent = end.getParentNode();
-            Node cursor = start.getNextSibling();
-            for (Child c : placed) {
-                if (c.first() == null) continue;
-                if (c.first() == cursor) {
-                    cursor = c.last().getNextSibling();
-                    continue;
+                for (Node n : c.placed().nodes()) {
+                    if (!ours.contains(n) && n.getParentNode() != null) n.getParentNode().removeChild(n);
                 }
-                for (Node n : range(c)) parent.insertBefore(n, cursor);
             }
             current = placed;
+            Node cursor = start.getNextSibling();
+            for (Node n : order) {
+                while (cursor != null && cursor != end && !ours.contains(cursor)) cursor = cursor.getNextSibling(); // 利用者が足した節
+                if (n == cursor) cursor = cursor.getNextSibling();
+                else parent.insertBefore(n, cursor);
+            }
         }
 
-        /** 子の節（最初から最後まで。動かす前に写す）。 */
-        private static List<Node> range(Child c) {
-            List<Node> out = new ArrayList<>();
-            if (c.first() == null) return out;
-            for (Node n = c.first(); n != null; n = n.getNextSibling()) {
-                out.add(n);
-                if (n == c.last()) break;
+        private static void requireUniqueKeys(List<VNode> next) {
+            Set<Object> keys = new HashSet<>();
+            for (VNode v : next) {
+                Object key = keyOf(v);
+                if (key != null && !keys.add(key)) throw new IllegalArgumentException("同じ key の子が 2 つある: " + key);
             }
-            return out;
+        }
+
+        /** 次の子の並び（前と同じ key の子は使い回し、ほかは木の外で作る）。途中で投げたら、作った分の購読を外す。 */
+        private List<Child> build(List<VNode> next) {
+            Map<Object, Child> byKey = new HashMap<>();
+            for (Child c : current) if (c.key() != null) byKey.put(c.key(), c);
+            List<Child> placed = new ArrayList<>(next.size());
+            List<Scope> fresh = new ArrayList<>();
+            try {
+                for (VNode v : next) {
+                    Object key = keyOf(v);
+                    Child old = key != null ? byKey.get(key) : null;
+                    if (old != null) {
+                        placed.add(old);
+                        continue;
+                    }
+                    Scope childScope = scope.child();
+                    fresh.add(childScope);
+                    placed.add(new Child(key, childScope, v.mount(doc, childScope, doc.createDocumentFragment())));
+                }
+            } catch (RuntimeException | Error e) {
+                for (Scope s : fresh) s.close();
+                throw e;
+            }
+            return placed;
+        }
+
+        @Nullable
+        private static Object keyOf(VNode v) {
+            return v instanceof ElementNode e ? e.key : null;
         }
     }
 }

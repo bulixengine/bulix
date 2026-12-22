@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
 /**
@@ -13,7 +14,7 @@ import java.util.function.Consumer;
  *   <li>要求（1 度だけ）: 閉じた印を立て、{@code onClosed} を全ての購読へ出し、論理の側の実行列の終わりに文書を外す仕事を入れる。</li>
  *   <li>待ち: 今動いている論理の側の仕事が終わり、文書を外し終える（{@code onDocumentDetached} を 1 度）まで待つ。上限は持たず、割り込まれたら
  *       解放せずに投げる。呼び直すと続きを待つ。</li>
- *   <li>解放: 購読を外し、ビューの資源を個別に閉じ、エンジンの一覧から抜ける。</li>
+ *   <li>解放: 購読を外し、描画の側の通知が配り終わるのを待ち、ビューの資源を個別に閉じ、エンジンの一覧から抜ける。</li>
  * </ol>
  * 通知と解放の失敗は後続を止めず、全て試した後に最初の失敗へ後続を添えて投げる。状態はビューに閉じる（static の可変の欄を持たない）。
  */
@@ -38,7 +39,7 @@ final class ViewLifecycle {
     /** 閉じ始めた（以後は仕事・入力・フレームを受けない。ビューと入力の口が共有する）。 */
     final AtomicBoolean closed = new AtomicBoolean();
     /** 終了の要求・待ち・解放を 1 本ずつ通す錠。 */
-    private final Object lock = new Object();
+    private final ReentrantLock lock = new ReentrantLock();
     /** 論理の側が文書を外し終えたら完了する結果（{@link #lock} の中で読み書きする。閉じ始める前は null）。 */
     private CompletableFuture<Void> teardown;
     /** 閉じ始めてから解放を終えるまでの失敗（{@link #lock} の中で読み書きする）。 */
@@ -67,6 +68,27 @@ final class ViewLifecycle {
         }
     }
 
+    /** 描画の側の通知（{@link #notifyRender}）を配る間の錠。終了はこれが空くのを待ってから解放する。 */
+    private final ReentrantLock delivering = new ReentrantLock();
+
+    /**
+     * 描画の側（と窓のスレッド）の通知を今の全ての購読へ出す（M6f-10）。閉じ始めたら残りへは出さず、{@link #close} は配っている最中の 1 つが
+     * 戻るのを待つので、閉じ終えた後には何も届かない。1 つが投げても後続へ出し、最初の失敗を呼び手へ投げる（残りは suppressed）。
+     */
+    void notifyRender(Consumer<ViewLifecycleListener> event) {
+        CloseFailures failures = new CloseFailures();
+        delivering.lock();
+        try {
+            for (ViewLifecycleListener l : listeners) {
+                if (closed.get()) break;
+                failures.attempt(() -> event.accept(l));
+            }
+        } finally {
+            delivering.unlock();
+        }
+        failures.throwIfAny();
+    }
+
     /** 論理の側: 覚えた通知の失敗があれば投げる（文書を替え終えた仕事の終わり）。 */
     void rethrowNotifyFailure() {
         RuntimeException e = notifyFailure;
@@ -74,9 +96,15 @@ final class ViewLifecycle {
         if (e != null) throw e;
     }
 
-    /** 終了の手順（{@code steps} はビューの段。論理の側の外から呼ぶこと: ビューが確かめる）。 */
-    void close(Steps steps) {
-        synchronized (lock) {
+    /**
+     * 終了の手順（{@code steps} はビューの段。論理の側の外から呼ぶこと: ビューが確かめる）。描画の側の仕事・通知の中（{@code rendering} か、
+     * {@link #notifyRender} が配っている購読）から呼び、別のスレッドがもう閉じている最中なら、待たずに戻る（閉じる側がこちらの終わるのを待つ。
+     * 続きは閉じる側が行う。M6f-10）。
+     */
+    void close(boolean rendering, Steps steps) {
+        if (!rendering && !delivering.isHeldByCurrentThread()) lock.lock();
+        else if (!lock.tryLock()) return;
+        try {
             if (released) return;
             if (teardown == null) {
                 if (closed.get()) return; // 同じスレッドの onClosed の中から閉じた（外側の close が続ける）
@@ -94,10 +122,12 @@ final class ViewLifecycle {
                 throw new IllegalStateException("close() は論理の側の仕事が終わるのを待つ間に割り込まれた。閉じた印は立てたまま資源は"
                         + "解放していない。close() を呼び直すと続きを待って解放する", e);
             }
-            StandaloneHost.closeFailure(teardown, f);
+            f.addFrom(teardown);
             if (notifyFailure != null) f.add(notifyFailure); // 論理の側の通知の失敗（外し終えた後に読む）
             notifyFailure = null;
             listeners.clear(); // 閉じた後は知らせない
+            delivering.lock(); // 配っている最中の 1 つが戻るのを待つ（残りへは出さない）
+            delivering.unlock();
             try {
                 steps.release(f);
             } finally {
@@ -105,6 +135,8 @@ final class ViewLifecycle {
                 f.attempt(steps::unregister);
             }
             f.throwIfAny();
+        } finally {
+            lock.unlock();
         }
     }
 }

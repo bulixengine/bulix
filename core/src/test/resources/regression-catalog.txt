@@ -549,3 +549,20 @@ M6f-9 | ErrorReportTest#observersAreReported | ResizeObserver・IntersectionObse
 M6a-8 | CiAbortedTestsTest#failsWhenDeviceTestsDidNotRun | GPU・画面の無い CI で GL の試験 228 件中 216 件が毎回中断し、緑のまま何も見ていなかった。Vulkan は CI に無く、画面の無い所で中断した結果がビルドキャッシュから使い回された。CI は Mesa・Xvfb・Weston で動かし、走った数の下限と中断の上限を表と比べ、画面の有無を試験の入力にする
 M6a-8 | PaintPipelineGuardTest#standaloneHostDrawSideReadsOnlyTheCommittedFrame,PaintPipelineGuardTest#drawSideGuardFollowsHelpersAndLambdas | 窓のホストの描画の側を見る番人が、draw の本体を drawFrame へ移した後は 1 行の委譲だけを読み、何も見ていなかった（本体の文字でなく、口から届くメソッドの命令を見る）
 M6a-8 | FontLifecycleTest#idleFacesAreReleasedAndBusyOnesAreNot,FontLifecycleTest#theBudgetTrimClosesFontFilesAndTheyReopenOnUse | 書体のファイルの試験が、送り幅を測れば必ずファイルが開くと決めていた。面は送り幅を覚えるので、同じ JVM で先に動いた試験が測って閉じた後だと開かず、試験の割り当てで落ちた（字形を描いて開く）
+M6f-10 | ViewOrderContractTest#nothingArrivesAfterCloseReturned,ViewOrderContractTest#closingFromBothSidesDoesNotDeadlock | フレームの知らせを錠の外で配っていて、別のスレッドの close() が戻った後にも onFrame が届いた。配る間の錠を設け、閉じ始めたら残りへ出さず、close() は配っている最中の 1 つが戻るのを待つ
+M6f-10 | ViewOrderContractTest#aThrowingListenerDoesNotSilenceTheOthers | onFrame・onResized の購読が 1 つ投げると、後ろの購読に届かなかった（文書の知らせとは違う扱い）。全てへ出した後に最初の例外を投げる
+M6f-10 | ViewOrderContractTest#mergedStepsShareOneTime | ワーカー方式で stepLogic の頼みが 1 回にまとまると、手動の時計だけが前の頼みの時刻で動き、requestAnimationFrame は 20 なのに now() は 10 になった。時計はフレームが動くときにその時刻へ進める
+M6f-10 | ViewOrderContractTest#theStateOfAnInputIsVisibleOnceItsResultIs,ViewOrderContractTest#theStateOfATaskIsVisibleOnceItIsDone | ワーカー方式で dispatch・post の結果が、入力の状態の公開より先に出て、結果を待ったスレッドがフォーカスと押下を読めなかった。結果を知らせる前に公開する
+M6f-10 | ViewIdentityContractTest#anElementMovedToAnotherViewUsesThatViewsBehavior,ViewIdentityContractTest#anElementMovedDirectlyIsDisconnectedFromTheFirstViewFirst,ViewIdentityContractTest#anElementKeptAcrossALoadGetsAFreshBehavior | 別のビュー・別の文書へ移した要素に元の振る舞いが残り、元のビューを閉じた後も呼ばれた。振る舞いの組に作った文書を持たせ、別の文書のものは切り離して作り直す
+M6f-10 | ViewIdentityContractTest#hidingAStaleHandleDoesNotHideTheElementThatReusedItsNumber | render の描かない要素を節の番号だけで選び、外した要素のハンドルが、番号を使い回した新しい要素を消した。フレームの層の節の実体で照らす
+M6f-10 | ViewIdentityContractTest#renderAfterResizeDrawsTheCommittedFrameAgain | 大きさを変えて描画先を作り直しても「前に描いたフレーム」を覚えたままで、直後の render が何も描かず透明な画素を返した。描画先を作り直したら忘れる
+M6f-10 | ViewIdentityContractTest#aPressHappensWhereThatPointerIs,ViewIdentityContractTest#anotherPointerLeavingDoesNotAffectTheCurrentOne | ポインターの位置がビューに 1 つで、指 4 の押下が、後から動いた指 5 の下のボタンに届いた。識別子ごとに位置を持つ
+M6f-10 | ViewIdentityContractTest#aModifierStaysDownUntilBothSidesAreReleased | 左右の Shift を 1 つと数え、片方を離すと、もう片方を押していても修飾キーが落ちた。キーごとに覚える
+M6f-10 | UiFailureContractTest#closingRemovesOnlyWhatWasDrawn,UiFailureContractTest#closingAfterTheLastNodeWasReplacedKeepsTheReplacement,UiFailureContractTest#theMountLivesWhileAnyDrawnNodeIsAttached | Mount が描いた節を最初と最後の 2 つだけで覚え、close() が間と後ろの利用者の節まで消し、端が外れると中央の購読まで切れた。描いた節そのものを覚える
+M6f-10 | UiFailureContractTest#aFailedRedrawLeavesThePreviousContent | Mount#render が途中で投げると、前の購読は外れ、途中まで作った購読が残った。描き終えてから前のものと替える
+M6f-10 | UiFailureContractTest#duplicateKeysChangeNothing,UiFailureContractTest#aFailingChildChangesNothing | dynamic が重複した key や子の失敗で投げると、先に足した子が持ち主の無いまま残り、後で空にしても消えなかった。次の子を木の外で作り終えてから替える
+M6f-10 | UiFailureContractTest#aChangeAfterTheContentWasClearedIsIgnored,UiFailureContractTest#reorderingKeepsForeignNodesAndUnmovedElements | dynamic の場所を利用者が空にした直後の値の変化が NullPointerException になり、間に利用者の節があると動かなくてよい節まで入れ直した
+M6f-10 | UiFailureContractTest#aFailedComputationStaysFailedUntilItsInputChanges,UiFailureContractTest#anEffectRecoversAfterAFailedComputation | computed の計算が投げた後、2 度目に読むと前の値を今の値として返した。失敗を今の状態として覚える
+M6f-10 | UiFailureContractTest#aBoundClassNameDoesNotRemoveNamesOthersGave | 値に結んだ className が、変わらない指定や別の値が付けた同じ名前のクラスまで外した
+M6f-10 | UiFailureContractTest#valuesThatAreNotContentAreRejected | div(Css.color(…)) のように宣言を子へ置いた間違いが、画面の文字になった。文字列・数・文字のほかは断る
+M6f-10 | UiFailureContractTest#declarationTextIsSplitOnlyBetweenDeclarations | CssClass の宣言の文字列を全ての ; で割り、url(data:…;base64,…) と引用符の中の ; で例外になった

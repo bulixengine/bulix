@@ -11,6 +11,7 @@ import io.github.bulixengine.web.Window;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -18,7 +19,7 @@ import java.util.Objects;
  * <ul>
  *   <li>{@link #render} で同じ入れ物へ描き直す（その場で）</li>
  *   <li>{@link #close}（その場で。描いた節も入れ物から外す）</li>
- *   <li>描いた節が外から文書の木から外された（{@code MutationObserver} の知らせ、つまり文書のマイクロタスクの checkpoint で判定する。
+ *   <li>描いた節が全て、外から文書の木から外された（{@code MutationObserver} の知らせ、つまり文書のマイクロタスクの checkpoint で判定する。
  *   それまでに木のどこかへ付け直されていれば外さない）</li>
  *   <li>文書が終わる（ビューを閉じる・別の文書を読み込むと、ホストが前の {@code Window} へ {@code pagehide} を送る）</li>
  * </ul>
@@ -35,8 +36,7 @@ public final class Mount implements AutoCloseable {
     /** 見張る木の根（描いたときの入れ物の根。文書に入っていれば文書）。 */
     private final Node observedRoot;
     private Scope scope;
-    private @Nullable Node first;
-    private @Nullable Node last;
+    private Placed placed;
     private boolean closed;
 
     Mount(VNode vnode, Node container) {
@@ -63,42 +63,46 @@ public final class Mount implements AutoCloseable {
         }
     }
 
-    /** 同じ入れ物へ描き直す（前の購読はその場で外し、入れ物の子を入れ替える）。 */
+    /**
+     * 同じ入れ物へ描き直す（前の購読はその場で外し、入れ物の子を入れ替える）。{@code vnode} を描く途中で例外が投げられたら、前に描いた中身と
+     * 購読をそのまま残して投げる（{@code vnode} に渡した DOM の節は、もう前の場所から動いていることがある）。
+     */
     public void render(VNode vnode) {
         Objects.requireNonNull(vnode, "vnode");
         if (closed) throw new IllegalStateException("閉じた Mount には描けない");
-        scope.close();
         draw(vnode);
     }
 
     private void draw(VNode vnode) {
-        scope = new Scope(null);
+        Scope next = new Scope(null);
         DocumentFragment frag = doc.createDocumentFragment();
-        vnode.mount(doc, scope, frag);
-        first = frag.getFirstChild();
-        last = frag.getLastChild();
+        Placed drawn;
+        try {
+            drawn = vnode.mount(doc, next, frag);
+        } catch (RuntimeException | Error e) {
+            next.close();
+            throw e;
+        }
+        if (scope != null) scope.close();
+        scope = next;
+        placed = drawn;
         ((ParentNode) container).replaceChildren(frag);
     }
 
     /** 描いた節が見張る木から全て外れていれば購読を外す（どこかへ付け直されていれば何もしない）。 */
     private void checkStillAttached() {
-        if (closed || first == null) return;
-        if (!observedRoot.contains(first) && !observedRoot.contains(last)) dispose();
+        if (closed) return;
+        List<Node> nodes = placed.nodes();
+        for (Node n : nodes) if (observedRoot.contains(n)) return;
+        if (!nodes.isEmpty()) dispose();
     }
 
-    /** 購読を外し、描いた節を入れ物から外す。何度呼んでもよい。 */
+    /** 購読を外し、描いた節を入れ物から外す（利用者が入れ物に足した節は、描いた節の間にあっても残る）。何度呼んでもよい。 */
     @Override
     public void close() {
         if (closed) return;
-        Node from = first;
-        Node to = last;
         dispose();
-        if (from == null) return;
-        for (Node n = from; n != null; ) {
-            Node next = n == to ? null : n.getNextSibling();
-            if (n.getParentNode() == container) container.removeChild(n);
-            n = next;
-        }
+        for (Node n : placed.nodes()) if (n.getParentNode() == container) container.removeChild(n);
     }
 
     /** 購読だけを外す（節はそのまま）。 */

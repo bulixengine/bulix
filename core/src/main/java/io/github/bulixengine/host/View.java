@@ -58,8 +58,13 @@ public interface View extends AutoCloseable {
     /**
      * 論理の側で {@code task} を動かす（どのスレッドからでもよい。入れた順に、その時の {@link #window} を渡して動く）。戻り値は仕事が
      * 終わると完了し、仕事の例外で失敗する（仕事が投げた {@link java.util.concurrent.CancellationException} も失敗として
-     * {@link java.util.concurrent.CompletionException} で包む）。取り消して返すのは、閉じたビューへ入れて動かさなかった仕事だけ。呼び手方式では
-     * 呼び手がそのまま動かしてから戻る。
+     * {@link java.util.concurrent.CompletionException} で包む）。取り消して返すのは、閉じたビューへ入れて動かさなかった仕事だけ。
+     *
+     * <p>完了した時には、その仕事が変えた入力の状態（{@link #input} の読み口）が、結果を受け取ったスレッドから見える。</p>
+     *
+     * <p>呼び手方式で論理の側の外から呼べば、呼び手がそのまま動かしてから戻る。どちらの方式でも、論理の側の仕事の中から呼んだときは、今の仕事が
+     * 終わった後に動く（戻った時にはまだ完了していない）。だから論理の側の仕事の中で戻り値を待たない（{@code join()}・{@code get()} は
+     * 自分が終わるのを待って止まる）。後に続けるなら {@code thenRun} などでつなぐ。</p>
      */
     CompletableFuture<Void> post(Consumer<? super Window> task);
 
@@ -77,7 +82,10 @@ public interface View extends AutoCloseable {
     /** 面の高さ（CSS px）。 */
     int height();
 
-    /** 大きさを変える（次の {@link #frame} で再レイアウトされる）。 */
+    /**
+     * 大きさを変える（次の {@link #frame} で再レイアウトされる）。描画先は作り直すので、組み直す前に {@link #render} を呼べば、前に確定した
+     * フレームを新しい描画先へ描く。
+     */
     void resize(int width, int height);
 
     /**
@@ -140,7 +148,7 @@ public interface View extends AutoCloseable {
      * {@link #render(FrameSnapshot, double)} と同じく描き、要素 {@code hidden} が自分で塗るもの（背景・枠線・影・文字・置換要素の中身）は
      * 描かない。子の要素と兄弟は描き、レイアウトも当たり判定も変えない（ホストが同じ要素を別の場所に描くとき。例: ゲームの HUD の要素を世界の
      * 中の実体の上に描く）。フレームごとに違ってよく、前に描いたときと違えば全面を描き直す（同じなら変わった範囲だけ）。前の文書の世代の
-     * ハンドルは無視する。
+     * ハンドルと、{@code frame} に居ない要素（もう外した・まだ組んでいない）のハンドルは無視する。
      *
      * @return 描いたか
      * @throws IllegalArgumentException 他のビューのフレームか、他のビューの要素のハンドル
@@ -243,8 +251,11 @@ public interface View extends AutoCloseable {
      * <p>どのスレッドからでもよいが、このビューの論理の側の仕事（{@link #post} の中・寿命の通知・イベントのハンドラ）の中からは呼ばない
      * （自分の仕事が終わるのを待てないので {@link IllegalStateException} で断り、何も変えない）。順は {@link ViewLifecycleListener#onClosed}
      * → 今動いている論理の側の仕事の終わり → {@link ViewLifecycleListener#onDocumentDetached}（1 度）→ 描画器・画像・動画と音の出口・
-     * 書体・論理のスレッドの解放 → 戻る。戻った後に通知は来ない。描画の側の仕事（{@link #frame}・{@link #render}）が動いていれば、それが
-     * 終わってから解放する。</p>
+     * 書体・論理のスレッドの解放 → 戻る。戻った後に通知は来ない。描画の側の仕事（{@link #frame}・{@link #render}）と通知
+     * （{@link ViewLifecycleListener#onFrame}）が動いていれば、それが終わってから解放する。</p>
+     *
+     * <p>{@link ViewLifecycleListener#onFrame}・{@link ViewLifecycleListener#onResized} の中から閉じてもよい（残りの購読へは届かない）。
+     * そのとき別のスレッドがもう閉じている最中なら、待たずに戻る（解放は閉じる側が続ける）。</p>
      *
      * <p>論理の側の仕事が終わるのを待つ時間に上限は無い。待つ間にこのスレッドが割り込まれたら、資源を解放せずに
      * {@link IllegalStateException} を投げる（割り込みの印は戻す。{@link #isClosed} は true のまま）。その後に呼び直すと続きを待って解放を

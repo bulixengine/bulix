@@ -14,6 +14,13 @@ final class CloseFailures {
         else if (first != e) first.addSuppressed(e);
     }
 
+    /** 結果の出た {@code done} が失敗なら、その原因を足す。 */
+    void addFrom(java.util.concurrent.CompletableFuture<Void> done) {
+        done.whenComplete((v, e) -> { // 結果は出ているので、このスレッドでその場で呼ぶ
+            if (e != null) add(e instanceof java.util.concurrent.CompletionException c && c.getCause() != null ? c.getCause() : e);
+        });
+    }
+
     /** {@code step} を試み、投げたら足す（後続の段は続ける）。 */
     void attempt(Runnable step) {
         try {
