@@ -26,7 +26,8 @@ import java.util.regex.Pattern;
  *   <li>{@link Guard#PRIOR_WITHOUT_PSEUDO}: 前の断片を DOM の節の同一性だけで見つける（{@code f.box.node == box.node}）。同じ要素の
  *       {@code ::before}・{@code ::after}・{@code ::marker} の箱を取り違えるので、擬似要素の種類も照らす</li>
  *   <li>{@link Guard#CSS_STRING_PARSE}: レイアウトと描画が CSS の値を文字列から読み直す式（数の解析・分割・正規表現・語の照合・
- *       {@code CssSyntax}・{@code LengthResolver.compile}）。値は型付きの群で持つ（決定 DB）</li>
+ *       {@code CssSyntax}・{@code LengthResolver.compile}）。値は型付きの群で持つ（決定 DB）。呼び出し先の型で数える（M6a-8。以前は綴りで数え、
+ *       {@code List.replaceAll} を CSS の読み直しとして落とし、変数に受けた語との前方一致は数えなかった）。語の {@code equals} だけは綴り</li>
  *   <li>{@link Guard#DECLARATION_RETOKENIZE}: 宣言の前処理・展開・確かめの経路（M8-4 ①）が字句を読み直す式（{@code CssSyntax} の字句解析・
  *       {@code ParsedValue.parse}・宣言の値の書き戻し {@code valueText()}）。値は解析で読んだ {@code ParsedValue} のまま通す。残るのは
  *       字句しか無い入口（ホストが直に書いた表・{@code var()} を置き換えた値・{@code @supports} と CSSOM）だけ</li>
@@ -60,7 +61,7 @@ final class BoundaryGuards {
 
     private static final String HEADER = "# BoundaryGuards の上限（M8-3。形式: 番人/ファイル | 上限）。増やさない。0 にしたら行を消す\n"
             + "# physical・overflow・prior-node は M8-5 ①③ で 0 にした（行は無い。新しい読み手は 0 でなければならない）\n"
-            + "# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3・M9-4 で 0。行は無い。名前の重なっていた OutOfFlow#route・#reusableFor と字の Character.toLowerCase は数えない）\n"
+            + "# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3・M9-4 で 0。残る PaintParts の 2 は層と部品の番地の照合で CSS の値でない。呼び出し先の型で数える）\n"
             + "# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）\n"
             + "# M8-8 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:\n"
             + "#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin・AnimationParser を 0。残りは割合の % の字句・数式の関数名・SVG・canvas・補間の M9）\n"
@@ -79,9 +80,21 @@ final class BoundaryGuards {
     private static final Pattern BOX_LOCAL = Pattern.compile("(?:var|BoxGeomStyle)\\s+(\\w+)\\s*=\\s*[\\w.()]*\\.box\\s*;");
     private static final Pattern OVERFLOW = Pattern.compile("\\.box\\.overflow[XY]\\b");
     private static final Pattern PRIOR_NODE = Pattern.compile("\\.node\\s*==\\s*[\\w.\\[\\]()]*\\.node\\b");
-    private static final Pattern PARSE = Pattern.compile("Float\\.parseFloat|Double\\.parseDouble|Integer\\.parseInt|\\.split\\(|Pattern\\.compile"
-            + "|\\.matches\\(|\\.replaceAll\\(|\\.replace\\(\"|LengthResolver\\.compile|\\bCssSyntax\\.|(?<!Character)\\.toLowerCase\\(|\\.startsWith\\(\""
-            + "|\\.endsWith\\(\"|\\.equals\\(\"|\\.contains\\(\"|\\.indexOf\\(\"|equalsIgnoreCase\\(|\\.trim\\(\\)|\\.strip\\(\\)");
+    /** 語の照合（定数プールの {@code String#equals} は引数がリテラルかを区別しないので、ここだけ綴りで数える）。 */
+    private static final Pattern LITERAL_EQUALS = Pattern.compile("\\.equals\\(\"");
+    /** 文字列を読み解く口（{@code java.lang.String} の、文字列を受け取るか引数の無いもの。字 1 つを探す口は本文を読む側も使うので除く）。 */
+    private static final Set<String> STRING_PARSERS = Set.of("split", "matches", "replaceAll", "replaceFirst", "replace", "toLowerCase", "startsWith",
+            "endsWith", "equalsIgnoreCase", "contains", "indexOf", "trim", "strip");
+    private static final Set<String> NUMBER_TYPES = Set.of("java/lang/Float", "java/lang/Double", "java/lang/Integer", "java/lang/Long");
+
+    /** 文字列を数・語・部分へ読み解く呼び出しか。 */
+    private static boolean parsesString(ClassRefs.Member m) {
+        String o = m.owner(), n = m.name();
+        if (o.equals("java/lang/String")) return STRING_PARSERS.contains(n) && !m.descriptor().startsWith("(I") && !m.descriptor().startsWith("(C");
+        return NUMBER_TYPES.contains(o) && (n.startsWith("parse") || n.equals("valueOf") && m.descriptor().startsWith("(Ljava/lang/String;"))
+                || o.equals("java/util/regex/Pattern") || o.equals("io/github/bulixengine/core/css/CssSyntax")
+                || o.equals("io/github/bulixengine/core/css/LengthResolver") && n.equals("compile");
+    }
 
     private static final Pattern RETOKENIZE = Pattern.compile("\\bCssSyntax\\.(?:tokenize|parseComponentValues|parseDeclarationList|words)\\("
             + "|\\bParsedValue\\.parse\\(|\\.valueText\\(\\)");
@@ -123,6 +136,7 @@ final class BoundaryGuards {
                 "core/layout/fragment/BoxGeometry.java", "core/layout/fragment/AnchorLogical.java")),
         OVERFLOW_BYPASS("overflow", List.of("core/layout", "core/box"), Set.of()),
         PRIOR_WITHOUT_PSEUDO("prior-node", List.of("core/layout", "core/box"), Set.of()),
+        /** 上限の残る {@code PaintParts} の前方・後方一致は、層と部品の番地の綴りの照合で CSS の値でない。 */
         CSS_STRING_PARSE("css-parse", List.of("core/layout", "core/paint"), Set.of()),
         DECLARATION_RETOKENIZE("retokenize", DECLARATION_PATH, Set.of()),
         UNIT_TABLE("unit-table", List.of("core", "common", "api"), Set.of("core/kernel/style/CssUnits.java")),
@@ -144,7 +158,12 @@ final class BoundaryGuards {
 
         /** コンパイルしたクラスの型の参照で数える番人か（{@link #count(ClassRefs.Refs)}）。 */
         boolean byClass() {
-            return this == DOM_READ || this == DOM_TAG || this == CSS_HELPER;
+            return this == DOM_READ || this == DOM_TAG || this == CSS_HELPER || this == CSS_STRING_PARSE;
+        }
+
+        /** 本文の綴りで数える番人か（{@link #CSS_STRING_PARSE} は両方。{@link #LITERAL_EQUALS} の理由を見る）。 */
+        boolean bySource() {
+            return !byClass() || this == CSS_STRING_PARSE;
         }
 
         /** 文字列の中身を残した本文で数える番人か。 */
@@ -165,6 +184,7 @@ final class BoundaryGuards {
                             || m.owner().startsWith("io/github/bulixengine/core/media/"))
                             && m.descriptor().substring(0, m.descriptor().indexOf(')')).contains("Ljava/lang/String;")
                             && !NOT_VALUE_READS.contains(b);
+                    case CSS_STRING_PARSE -> parsesString(m);
                     default -> false;
                 };
                 if (hit && !out.contains(b)) out.add(b);
@@ -194,7 +214,7 @@ final class BoundaryGuards {
                     for (String line : code.split("\\R")) if (PRIOR_NODE.matcher(line).find() && !line.contains("pseudo")) n++;
                     yield n;
                 }
-                case CSS_STRING_PARSE -> hits(PARSE, code);
+                case CSS_STRING_PARSE -> hits(LITERAL_EQUALS, code);
                 case DECLARATION_RETOKENIZE -> hits(RETOKENIZE, code);
                 case UNIT_TABLE -> hits(UNIT_MATCH, code);
                 case PHYSICAL_OUT -> hits(PHYSICAL_MAP, code);
@@ -228,7 +248,13 @@ final class BoundaryGuards {
 
     /** {@code main}（{@code …/bulixengine}）の下の、番人の範囲のファイルごとの数（0 は除く。鍵は {@code main} からの相対パス）。 */
     static Map<String, Integer> measure(Guard g, Path main) throws IOException {
-        if (g.byClass()) return measureClasses(g, ClassRefs.mainClasses());
+        Map<String, Integer> out = g.byClass() ? measureClasses(g, ClassRefs.mainClasses()) : new TreeMap<>();
+        if (g.bySource()) measureSources(g, main).forEach((f, n) -> out.merge(f, n, Integer::sum));
+        return out;
+    }
+
+    /** 本文の綴りで数える番人の、{@code main} の下のファイルごとの数。 */
+    static Map<String, Integer> measureSources(Guard g, Path main) throws IOException {
         Map<String, Integer> out = new TreeMap<>();
         for (String r : g.roots) {
             Path root = main.resolve(r);

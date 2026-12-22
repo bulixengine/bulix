@@ -514,6 +514,8 @@ class ArchitectureHealthTest {
                 java.util.Comparator.reverseOrder()).toList());
         assertEquals(Set.of("HtmlNode#tag", "HtmlNode#is", "HtmlNode#definition"), Set.copyOf(BoundaryGuards.Guard.DOM_TAG.members(refs)));
         assertEquals(List.of("LengthResolver#parseDim"), BoundaryGuards.Guard.CSS_HELPER.members(refs));
+        assertEquals(Set.of("String#trim", "String#startsWith", "String#split", "Float#parseFloat"),
+                Set.copyOf(BoundaryGuards.Guard.CSS_STRING_PARSE.members(refs)), "並びの replaceAll・自分の型の matches・字を探す indexOf は数えない");
     }
 
     private static void assertBoundary(BoundaryGuards.Guard g, String message) throws IOException {
@@ -548,7 +550,7 @@ class ArchitectureHealthTest {
                     "box の物理の欄・局所の名前・物理の事実を数え、断片の位置・メソッド・注釈・LogicalBox は数えない");
             assertEquals(Map.of("core/box/B.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.OVERFLOW_BYPASS, dir));
             assertEquals(Map.of("core/layout/fragment/C.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.PRIOR_WITHOUT_PSEUDO, dir));
-            assertEquals(Map.of("core/paint/D.java", 4), BoundaryGuards.measure(BoundaryGuards.Guard.CSS_STRING_PARSE, dir));
+            assertEquals(Map.of("core/paint/D.java", 1), BoundaryGuards.measureSources(BoundaryGuards.Guard.CSS_STRING_PARSE, dir), "本文では語の equals だけを数える（残りは型の参照）");
             assertEquals(Map.of(), BoundaryGuards.measure(BoundaryGuards.Guard.DECLARATION_RETOKENIZE, dir), "宣言の経路の外は数えない");
             assertEquals(Map.of("core/media/E.java", 2), BoundaryGuards.measure(BoundaryGuards.Guard.UNIT_TABLE, dir),
                     "単位の照合を数え、出力の綴り・注釈・CssUnits は数えない");
