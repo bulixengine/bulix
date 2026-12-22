@@ -30,6 +30,8 @@ final class ValueMatch {
 
     /** 戻り先 1 つの整数の数: 位置・次に試す項の番号・使った項の印・数。 */
     private static final int INTS = 4;
+    /** 初めに用意する戻り先の数。足りなければ倍にする。 */
+    private static final int FIRST_BACKS = 4;
 
     private final ValueGrammar.Run run;
     private final ComponentValue[] in;
@@ -39,9 +41,10 @@ final class ValueMatch {
     private int pos;
     private Next then;
 
-    private Node[] backNodes = new Node[8];
-    private Next[] backThen = new Next[8];
-    private int[] backInts = new int[8 * INTS];
+    /** 戻り先の置き場。多くの値は戻り先を持たずに決まるので、初めて積むときに作る。 */
+    private Node[] backNodes;
+    private Next[] backThen;
+    private int[] backInts;
     private int backs;
 
     ValueMatch(ValueGrammar.Run run, ComponentValue[] in) {
@@ -125,10 +128,26 @@ final class ValueMatch {
         return true;
     }
 
-    private boolean choice(OneOf o, int i) {
-        if (i + 1 < o.items().size()) push(o, i + 1, 0, 0);
+    /** {@code from} 番目からの選択肢を順に試す。1 語だけの選択肢が合わないことはその場で分かるので、戻り先を積まずに次へ進む。 */
+    private boolean choice(OneOf o, int from) {
+        int last = o.items().size() - 1;
+        int i = from;
+        while (i < last && misses(o.items().get(i))) {
+            run.step(); // 試した手数は、積んで戻るときと同じに数える
+            i++;
+        }
+        if (i < last) push(o, i + 1, 0, 0);
         node = o.items().get(i);
         return true;
+    }
+
+    /** 1 語か記号 1 つの節で、今の値に合わないか。ほかの節は試すまで分からないので false。 */
+    private boolean misses(Node n) {
+        return switch (n) {
+            case Keyword kw -> pos >= in.length || !ValueGrammar.isIdent(in[pos], kw.word());
+            case Literal lit -> pos >= in.length || !ValueGrammar.isLiteral(in[pos], lit.c());
+            default -> false;
+        };
     }
 
     /** 順不同の項: ここまでで足りていれば先に続きを試し、だめなら残りの項を順に試す。 */
@@ -169,7 +188,11 @@ final class ValueMatch {
     }
 
     private void push(Node n, int next, int used, int count) {
-        if (backs == backNodes.length) {
+        if (backNodes == null) {
+            backNodes = new Node[FIRST_BACKS];
+            backThen = new Next[FIRST_BACKS];
+            backInts = new int[FIRST_BACKS * INTS];
+        } else if (backs == backNodes.length) {
             backNodes = Arrays.copyOf(backNodes, backs * 2);
             backThen = Arrays.copyOf(backThen, backs * 2);
             backInts = Arrays.copyOf(backInts, backs * 2 * INTS);
