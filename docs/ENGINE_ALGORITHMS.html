@@ -950,9 +950,9 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
 （<code>GpuRenderBackend#layerPool</code>）から借りる。GPU が描けない要素は CPU で描いてテクスチャとして渡す。</p>
 <hr />
 <h2 id="section-7">6. L5: ホストとビュー</h2>
-<p><code>common/</code>・<code>api/</code>。1 つの「生きた画面」を持ち、入力と時刻をパイプラインへつなぐ。現在の型は 1 画面の核 <code>EngineView</code>（文書・状態・無効化。ホストは継がずに持ち、
+<p><code>common/view</code>・<code>common/input</code>・<code>common/host</code>・<code>api/</code>。1 つの「生きた画面」を持ち、入力と時刻をパイプラインへつなぐ。現在の型は 1 画面の核 <code>EngineView</code>（文書・状態・無効化。ホストは継がずに持ち、
 事情は <code>ViewHost</code> で渡す）、窓のホスト <code>StandaloneHost</code>（表示領域の大きさ・クリップボード・描画ループだけ。窓の入力は
-<code>InputRouter</code> へ渡す）、<code>UiInput</code>（ポインタ・クリックの合成・フォーム。編集・一覧・フォーカス・スクロール・窓の入力の振り分け <code>InputRouter</code> の部品を持つ）。</p>
+<code>InputRouter</code> へ渡す）、<code>UiInput</code>（ポインタ・クリックの合成・フォーム。編集・一覧・フォーカス・スクロールの部品を持つ）。</p>
 <h3>6.1 状態の置き場</h3>
 <p>状態は全て 1 つのビューに閉じる（プロセス共有の可変の状態を足さない）。ビューが持つのは、DOM の 1 インスタンス・<code>ScrollState</code>
 （節を弱参照の鍵にしたスクロール量）・対話状態 <code>InteractionState</code>（番号で引く表 <code>NodeSlots</code>）・変更台帳・1 フレームの組み立て
