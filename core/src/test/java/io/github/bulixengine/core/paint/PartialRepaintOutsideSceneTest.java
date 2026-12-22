@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.paint;
 import io.github.bulixengine.platform.window.KeyCodes;
 
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.host.TestItems;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import io.github.bulixengine.common.Keys;
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.input.Keys;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.model.PaintKeys;
 import io.github.bulixengine.core.paint.model.ElementType;

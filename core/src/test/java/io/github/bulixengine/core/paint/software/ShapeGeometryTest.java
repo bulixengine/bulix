@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.paint.software;
 
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.core.paint.emit.ShapeGeometry;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.paint.AnimatedValues;
 import io.github.bulixengine.core.paint.BorderPath;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.raster.Matrix2D;
 import io.github.bulixengine.core.text.font.GlyphBitmap;
 import io.github.bulixengine.core.text.font.LoadedFace;

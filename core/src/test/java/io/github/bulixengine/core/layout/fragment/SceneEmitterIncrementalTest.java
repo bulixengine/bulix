@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.layout.fragment;
 
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.view.TestBoxes;
 import io.github.bulixengine.core.box.StyleSource;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.ScrollState;
+import io.github.bulixengine.common.host.TestItems;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.paint.scene.PropertyTrees;
 import io.github.bulixengine.core.paint.scene.SceneChunk;

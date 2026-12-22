@@ -268,7 +268,7 @@ tasks.register('runViewer', JavaExec) {
     group = 'application'
     description = 'HTML を GLFW の窓（または --png で画像）に表示する単体ビューア'
     classpath = sourceSets.main.output + configurations.viewerRuntime
-    mainClass = 'io.github.bulixengine.common.StandaloneViewer'
+    mainClass = 'io.github.bulixengine.common.host.StandaloneViewer'
     workingDir = rootProject.projectDir
 }
 
@@ -642,7 +642,7 @@ tasks.register('heapBreakdown', JavaExec) {
     group = 'verification'
     description = 'ビューの保持ヒープの段ごとの内訳（V3HeapBreakdownMain）'
     classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
-    mainClass = 'io.github.bulixengine.common.V3HeapBreakdownMain'
+    mainClass = 'io.github.bulixengine.common.host.V3HeapBreakdownMain'
     workingDir = rootProject.projectDir
     jvmArgs '-Xmx1g', '-Dbulix.threads=1'
     ['heap.doc', 'heap.scenario', 'heap.detail'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
@@ -674,7 +674,7 @@ tasks.register('mutationFuzz', JavaExec) {
     group = 'verification'
     description = '乱数の変更列で増分と全面の一致を調べ、ずれた種を記録する（MutationFuzz）'
     classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
-    mainClass = 'io.github.bulixengine.common.MutationFuzz'
+    mainClass = 'io.github.bulixengine.common.host.MutationFuzz'
     workingDir = rootProject.projectDir
     ['fuzz.seeds', 'fuzz.start'].each { if (project.hasProperty(it)) systemProperty it, project.property(it).toString() }
     if (project.hasProperty('fuzz.record')) systemProperty 'fuzz.record', 'true'

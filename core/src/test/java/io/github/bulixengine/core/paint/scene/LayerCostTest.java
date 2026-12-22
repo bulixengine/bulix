@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.css.ImageLayers;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;

@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.paint.scene;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FrameRender;
-import io.github.bulixengine.common.BoxLayoutQuery;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.TestMotion;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.view.FrameRender;
+import io.github.bulixengine.common.view.BoxLayoutQuery;
+import io.github.bulixengine.common.document.Document;
+import io.github.bulixengine.common.view.TestMotion;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 

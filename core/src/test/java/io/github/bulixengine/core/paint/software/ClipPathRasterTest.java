@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.common.SoftwareRendering;
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.view.SoftwareRendering;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.css.ClipPath;
 import io.github.bulixengine.core.css.PathEdges;
 import io.github.bulixengine.core.paint.model.ClipShape;

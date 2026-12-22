@@ -1,0 +1,42 @@
+package io.github.bulixengine.common.host;
+
+import io.github.bulixengine.core.paint.RenderFrame;
+import io.github.bulixengine.core.paint.resource.ImageProvider;
+import io.github.bulixengine.core.paint.scene.SceneMedia;
+import io.github.bulixengine.core.paint.scene.SceneVideo;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * ビューの描く側の、動画・GIF の再生の保持と音の送り（{@link StandaloneHost} の部品）。状態は持たず、再生はビューの画像の口
+ * （{@link ImageProvider.Web}）が持つ。どちらも描画のスレッドで呼ぶ。
+ */
+final class HostMedia {
+    private HostMedia() {}
+
+    /**
+     * 組み直したシーンが使わなくなった動画・GIF の再生を閉じる（M6a-6。文書の差し替え・要素の削除で復号器を放し、起こし続けない）。
+     * 画面の外の要素の {@code muted} もここで知らせる（7H-7D）。再生を持っているときだけ、シーンの動画の命令を読む（費用はシーンが
+     * 変わったときの層の数で、描くフレームごとではない）。
+     */
+    static void retain(ImageProvider.Web web, RenderFrame f) {
+        if (web == null || !web.holdsMedia()) return;
+        Set<Object> keys = new HashSet<>(), muted = new HashSet<>(); // 要素の再生の状態の参照（GIF の画像は中身の指定。M6f-7H-2）
+        if (f.scene() != null) {
+            for (SceneVideo v : SceneMedia.videos(f.scene().scene())) {
+                keys.add(v.key());
+                if (v.muted()) muted.add(v.key());
+            }
+        }
+        web.retainMedia(keys, muted);
+    }
+
+    /**
+     * 開いている再生の音を送る（描く拍ごと。箱が見えているか・この拍に描き直すかに依らない。頁を開いている間は画面の外の動画も鳴る。
+     * Chrome と同じ。7H-7D）。費用は開いている再生の数。
+     */
+    static void pump(ImageProvider.Web web) {
+        if (web != null) web.pumpMedia();
+    }
+}

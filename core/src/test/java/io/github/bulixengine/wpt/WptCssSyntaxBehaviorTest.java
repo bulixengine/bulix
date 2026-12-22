@@ -1,8 +1,8 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FrameRender;
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.view.FrameRender;
+import io.github.bulixengine.common.view.TestBoxes;
 
 import io.github.bulixengine.core.css.ColorParser;
 import io.github.bulixengine.core.css.ComputedStyle;
@@ -13,7 +13,7 @@ import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.css.StyleSheet.StyleRule;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.parser.HtmlParser;
-import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.wpt.WptHarness.WptCase;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +28,7 @@ import static io.github.bulixengine.wpt.WptHarness.assertFalseWpt;
 import static io.github.bulixengine.wpt.WptHarness.assertNotEqualsWpt;
 import static io.github.bulixengine.wpt.WptHarness.assertTrueWpt;
 import static io.github.bulixengine.wpt.WptHarness.test;
-import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.core.paint.*;
 import io.github.bulixengine.core.text.*;
 import io.github.bulixengine.core.text.model.*;

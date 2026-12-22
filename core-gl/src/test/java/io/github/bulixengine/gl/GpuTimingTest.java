@@ -3,7 +3,7 @@ import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.diag.PipelineStage;
 import io.github.bulixengine.core.diag.StageProfiler;
 import org.junit.jupiter.api.Assumptions;

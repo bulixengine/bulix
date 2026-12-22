@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.paint.scene;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.document.Document;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.box.BoxTreeCompiler;
 import io.github.bulixengine.core.box.StyleSource;
 import io.github.bulixengine.core.dom.InteractionState;
@@ -12,7 +12,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.layout.fragment.FragmentLayout;
 import io.github.bulixengine.core.layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.layout.fragment.LayoutSession;
-import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -240,7 +240,7 @@ class DisplaySceneTest {
             ScrollState s1 = new ScrollState();
             s1.setScroll(doc.root.getElementById("sc"), 0f, 30f);
             SoftwareRenderBackend be1 = new SoftwareRenderBackend(W, H, 1f);
-            be1.render(io.github.bulixengine.common.TestItems.frame(scene, PropertyTrees.of(s1.offsets(), W, H), doc.sheet.keyframes, 1000));
+            be1.render(io.github.bulixengine.common.host.TestItems.frame(scene, PropertyTrees.of(s1.offsets(), W, H), doc.sheet.keyframes, 1000));
             assertEquals(0xFF0000FF, be1.pixmap().get(20, 15), "30px スクロールで 2 行目 (#00f) が先頭に来る");
         }
     }

@@ -1,6 +1,6 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 
@@ -44,7 +44,7 @@ public class ColdStartMain {
         String pw = System.getProperty("cold.prewarm");
         long pwStart = System.nanoTime();
         if (pw != null) {
-            java.util.concurrent.CompletableFuture<Void> f = io.github.bulixengine.common.EnginePrewarm.start();
+            java.util.concurrent.CompletableFuture<Void> f = io.github.bulixengine.common.host.EnginePrewarm.start();
             if (pw.equals("join")) f.join();
             System.out.printf("PREWARM %s %.1f ms%n", pw, (System.nanoTime() - pwStart) / 1e6);
         }

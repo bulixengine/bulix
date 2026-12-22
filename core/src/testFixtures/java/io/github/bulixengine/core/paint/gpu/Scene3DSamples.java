@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.paint.gpu;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.scene3d.MaterialDesc;

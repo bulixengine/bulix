@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.paint.scene;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FrameRender;
-import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.view.FrameRender;
+import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -107,7 +107,7 @@ class ScrollTreeTest {
             for (String id : ids) {
                 HtmlElement el = c.el(id);
                 SceneLocation q = query.get(el);
-                assertEquals(q, io.github.bulixengine.common.BoxLayoutQuery.locate(c.scene, props, el), what + " #" + id + " 番号の範囲で絞った道（M8-21）");
+                assertEquals(q, io.github.bulixengine.common.view.BoxLayoutQuery.locate(c.scene, props, el), what + " #" + id + " 番号の範囲で絞った道（M8-21）");
                 assertNotNull(q, what + " #" + id);
                 float[] p = placed.get(el), l = listed.get(el);
                 assertNotNull(p, what + " #" + id + " の置き場所");

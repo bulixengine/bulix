@@ -1,18 +1,18 @@
 package io.github.bulixengine.bench;
-import io.github.bulixengine.common.InvalidationLevel;
+import io.github.bulixengine.common.view.InvalidationLevel;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.EngineView;
+import io.github.bulixengine.common.host.TestItems;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.PaintSampleCategories;
 import io.github.bulixengine.core.diag.StageProfiler;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlText;
 import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;

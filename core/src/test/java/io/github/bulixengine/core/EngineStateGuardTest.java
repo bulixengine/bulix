@@ -251,7 +251,7 @@ class EngineStateGuardTest {
     }
 
     /**
-     * M4-4b で {@code StandaloneView} から入力の振り分け {@code InputRouter}（{@code UiInput#router()}）へ移した、窓の入力の状態と規則（押下中のボタン・
+     * M4-4b で {@code StandaloneView} から入力の振り分け {@code InputRouter}へ移した、窓の入力の状態と規則（押下中のボタン・
      * 一覧が使った押下の解放・{@code data-orbit} のドラッグ・要素インスペクタ・ポインタの位置・リンクの受け皿）と、それが直接使っていた入力の部品と
      * 3D のカメラの操作。窓のホスト {@code StandaloneHost} は大きさ・クリップボード・描画ループだけを持ち、入力は {@code InputRouter} へ渡す。
      */
@@ -261,7 +261,7 @@ class EngineStateGuardTest {
 
     @Test
     void standaloneHostHoldsNoInputState() throws IOException {
-        Path host = repoRoot().resolve("core/src/main/java/io/github/bulixengine/common/StandaloneHost.java");
+        Path host = repoRoot().resolve("core/src/main/java/io/github/bulixengine/common/host/StandaloneHost.java");
         String code = RatchetSupport.stripCommentsAndStrings(Files.readString(host, StandardCharsets.UTF_8), false);
         List<String> bad = new ArrayList<>();
         Matcher m = HOST_INPUT_STATE.matcher(code);
@@ -315,7 +315,7 @@ class EngineStateGuardTest {
     @Test
     void ruleSetsAndDomCarryNoVersionCounters() throws IOException {
         List<String> bad = new ArrayList<>();
-        for (String dir : List.of("core/css", "core/dom", "core/box", "common/Document.java")) {
+        for (String dir : List.of("core/css", "core/dom", "core/box", "common/document/Document.java")) {
             bad.addAll(checkCodeLines(repoRoot().resolve("core/src/main/java/io/github/bulixengine/" + dir), VERSION_COUNTER));
         }
         assertEquals(List.of(), bad, "規則の集合・宣言・DOM の属性に版の数が戻った（派生は不変の値の一部で、読み手は == で比べる。計画書 §1.16 の 2・3・M3f-2）");

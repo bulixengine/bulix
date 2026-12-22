@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FrameRender;
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.view.FrameRender;
+import io.github.bulixengine.common.host.TestItems;
+import io.github.bulixengine.common.view.TestBoxes;
 
-import io.github.bulixengine.common.SoftwareRendering;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.SoftwareRendering;
+import io.github.bulixengine.common.view.TestItem;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -31,11 +31,11 @@ class StyleMemoTest {
     @Test
     void repeatedBuildsOfTheSameLayoutAreIdentical() {
         var doc = DocumentLoader.parseDocument(HTML, "", 400, 300);
-        var scroll = new io.github.bulixengine.common.ScrollState();
+        var scroll = new io.github.bulixengine.common.view.ScrollState();
         var root = TestBoxes.root(FrameRender.document(doc, 400, 300, java.util.Map.of(), scroll,
                 io.github.bulixengine.core.text.font.SystemFonts.system(), new io.github.bulixengine.core.dom.InteractionState()).scene());
-        List<TestItem> first = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), scroll, io.github.bulixengine.core.text.font.SystemFonts.system(), new io.github.bulixengine.core.dom.InteractionState()));
-        List<TestItem> second = TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 400, 300, java.util.Map.of(), scroll, io.github.bulixengine.core.text.font.SystemFonts.system(), new io.github.bulixengine.core.dom.InteractionState())); // メモを使う
+        List<TestItem> first = TestItems.of(io.github.bulixengine.common.view.FrameRender.document(doc, 400, 300, java.util.Map.of(), scroll, io.github.bulixengine.core.text.font.SystemFonts.system(), new io.github.bulixengine.core.dom.InteractionState()));
+        List<TestItem> second = TestItems.of(io.github.bulixengine.common.view.FrameRender.document(doc, 400, 300, java.util.Map.of(), scroll, io.github.bulixengine.core.text.font.SystemFonts.system(), new io.github.bulixengine.core.dom.InteractionState())); // メモを使う
         assertFalse(first.isEmpty());
         assertEquals(first, second);
         assertTrue(first.stream().anyMatch(i -> !i.animDef().isEmpty()), "animation が項目に載る");
@@ -52,7 +52,7 @@ class StyleMemoTest {
     @Test
     void returnedCollectionsCanBeMutatedWithoutPoisoningTheMemo() {
         var doc = DocumentLoader.parseDocument(HTML, "", 400, 300);
-        var scroll = new io.github.bulixengine.common.ScrollState();
+        var scroll = new io.github.bulixengine.common.view.ScrollState();
         var root = TestBoxes.root(FrameRender.document(doc, 400, 300, java.util.Map.of(), scroll,
                 io.github.bulixengine.core.text.font.SystemFonts.system(), new io.github.bulixengine.core.dom.InteractionState()).scene());
         var b = find(root, "b");
@@ -74,7 +74,7 @@ class StyleMemoTest {
 
     private static TestBoxes.Box find(TestBoxes.Box box, String cls) {
         if (box.node != null && cls.equals(box.node.getAttribute("class"))) return box;
-        for (var child : io.github.bulixengine.common.TestBoxes.elements(box)) {
+        for (var child : io.github.bulixengine.common.view.TestBoxes.elements(box)) {
             var hit = find(child, cls);
             if (hit != null) return hit;
         }

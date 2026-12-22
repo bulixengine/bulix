@@ -10,31 +10,31 @@ common/CanvasSurface.java#drawCircle | HOST | ホストの描き面の図形の�
 common/CanvasSurface.java#drawNodeLink | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
 common/CanvasSurface.java#drawSparkline | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
 common/CanvasSurface.java#fillRoundedRect | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
-common/SheetLoader.java#clearSheetTemplates | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
-common/EngineSurface.java#engineResources | PROBE | 試験がビューの間の装置の共有を見る
-common/EngineSurface.java#getOrCreateScene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-common/EngineSurface.java#scene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-common/EngineView.java#activePressedId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/EngineView.java#clearPaintOffset | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/EngineView.java#hasActiveAnimation | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-common/EngineView.java#motionCurveCount | PROBE | テストが観測する診断・数・中身
-common/EngineView.java#paintOffsets | PROBE | テストが観測する利用者の平行移動の表（M3f-9b からホストは確定したフレームの offsets を読む）
-common/EngineView.java#setPaintOffset | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/EngineView.java#setViewportScrollbars | HOST | 埋め込み側がビューポートのスクロールバーを隠す口（ブラウザのスクロールバーを隠す起動の設定と同じ。M8-23。WPT の撮影は FrameRender の引数で隠す）
-common/EngineView.java#useProfiler | HOST | 計測の道具（ゲート・JMH の段の表）が複数のビューを 1 つの表で見る口（M6f-7F で MOD は全てのビューの Inspector#stages を足す形にした）
-common/InputFocus.java#capturePointer | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-common/InputFocus.java#pointerCaptured | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/InputRouter.java#inspectorEnabled | PROBE | テストが観測する診断・数・中身
-common/SelectController.java#openSelectId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/SelectPopup.java#setHighlightedIndex | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-common/StandaloneHost.java#lastTimings | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-common/StandaloneViewer.java#launchEmpty | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-common/TextEditController.java#placeCaret | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/UiInput.java#editingInputType | PROBE | テストが観測する診断・数・中身
-common/WindowControls.java#addStateListener | HOST | 埋め込み側が頁の窓の枠に窓の状態を注入する口（M6c ②。見本 WindowChromeApp が使う。公開 API の形は M6f で決める）
-common/WindowControls.java#maximize | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
-common/WindowControls.java#removeStateListener | HOST | 埋め込み側が状態の受け手を外す口（M6c ②。公開 API の形は M6f で決める）
-common/WindowControls.java#setMaximizeButton | HOST | 埋め込み側がスナップの配置を出す最大化のボタンを示す口（M6c ②。HTML と CSS に印を足さない。公開 API の形は M6f で決める）
+common/document/SheetLoader.java#clearSheetTemplates | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+common/host/EngineSurface.java#engineResources | PROBE | 試験がビューの間の装置の共有を見る
+common/host/EngineSurface.java#getOrCreateScene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/host/EngineSurface.java#scene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/view/EngineView.java#activePressedId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/view/EngineView.java#clearPaintOffset | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/view/EngineView.java#hasActiveAnimation | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/view/EngineView.java#motionCurveCount | PROBE | テストが観測する診断・数・中身
+common/view/EngineView.java#paintOffsets | PROBE | テストが観測する利用者の平行移動の表（M3f-9b からホストは確定したフレームの offsets を読む）
+common/view/EngineView.java#setPaintOffset | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/view/EngineView.java#setViewportScrollbars | HOST | 埋め込み側がビューポートのスクロールバーを隠す口（ブラウザのスクロールバーを隠す起動の設定と同じ。M8-23。WPT の撮影は FrameRender の引数で隠す）
+common/view/EngineView.java#useProfiler | HOST | 計測の道具（ゲート・JMH の段の表）が複数のビューを 1 つの表で見る口（M6f-7F で MOD は全てのビューの Inspector#stages を足す形にした）
+common/input/InputFocus.java#capturePointer | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/input/InputFocus.java#pointerCaptured | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/input/InputRouter.java#inspectorEnabled | PROBE | テストが観測する診断・数・中身
+common/input/SelectController.java#openSelectId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/input/SelectPopup.java#setHighlightedIndex | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/host/StandaloneHost.java#lastTimings | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/host/StandaloneViewer.java#launchEmpty | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/input/TextEditController.java#placeCaret | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/input/UiInput.java#editingInputType | PROBE | テストが観測する診断・数・中身
+common/host/WindowControls.java#addStateListener | HOST | 埋め込み側が頁の窓の枠に窓の状態を注入する口（M6c ②。見本 WindowChromeApp が使う。公開 API の形は M6f で決める）
+common/host/WindowControls.java#maximize | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+common/host/WindowControls.java#removeStateListener | HOST | 埋め込み側が状態の受け手を外す口（M6c ②。公開 API の形は M6f で決める）
+common/host/WindowControls.java#setMaximizeButton | HOST | 埋め込み側がスナップの配置を出す最大化のボタンを示す口（M6c ②。HTML と CSS に印を足さない。公開 API の形は M6f で決める）
 core/EngineContext.java#callWith | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/HostServices.java#withClientResourceFallback | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/HostServices.java#withDatapackResourceFallback | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）

@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.scene.MotionFrame;
 import io.github.bulixengine.core.paint.scene.MovingLayers;
 import io.github.bulixengine.core.paint.scene.SceneLayer;

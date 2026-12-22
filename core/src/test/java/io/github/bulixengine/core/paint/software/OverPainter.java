@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.software;
 
 import io.github.bulixengine.core.paint.RenderFrame;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.port.GpuSink;
 import io.github.bulixengine.core.paint.resource.PaintResources;
 import io.github.bulixengine.core.raster.Pixmap;

@@ -1,0 +1,420 @@
+package io.github.bulixengine.common.view;
+
+import io.github.bulixengine.common.document.Document;
+import io.github.bulixengine.core.box.RememberedScroll;
+import io.github.bulixengine.core.box.StackingMotion;
+import io.github.bulixengine.core.box.StyleSource;
+import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.diag.PipelineStage;
+import io.github.bulixengine.core.diag.StageProfiler;
+import io.github.bulixengine.core.dom.InteractionState;
+import io.github.bulixengine.core.dom.node.ChangeKind;
+import io.github.bulixengine.core.dom.node.ChangeLedger;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.paint.scene.AnchorScroll;
+import io.github.bulixengine.core.layout.fragment.FragmentPipeline;
+import io.github.bulixengine.core.layout.fragment.LayoutFragment;
+import io.github.bulixengine.core.layout.fragment.LayoutSession;
+import io.github.bulixengine.core.layout.model.ScrollOffsets;
+import io.github.bulixengine.core.paint.scene.DisplayScene;
+import io.github.bulixengine.core.paint.scene.PropertyTrees;
+import io.github.bulixengine.core.paint.scene.SceneAnchorFollow;
+import io.github.bulixengine.core.paint.scene.SceneEmitter;
+import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.paint.scene.SceneWindows;
+import io.github.bulixengine.core.text.model.FontResolver;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * 新経路（Engine v3）の 1 ビューの 1 フレーム（M3b-2）: 凍結した変更台帳 → 箱の木（{@code BoxTreeCompiler}）→ 断片
+ * （{@code FragmentLayout}）→ {@link DisplayScene}（{@link SceneEmitter}）。表示リストはビューが持たず、描画器の準備がシーンから組む（M3b-4c-2b-3b-2b-3）。
+ * 入口は台帳 1 本で、状態はこのビューに閉じる（プロセス共有はしない）。
+ *
+ * <p>{@link DisplayScene} は親相対座標・スクロール 0・unstuck で不変のため、スクロールだけの変化では {@code DisplayScene} を作り直さず
+ * {@link PropertyTrees} を渡して描く。台帳の {@code SCROLL} 祖先の照合は不要になった。</p>
+ */
+public final class V3Frame {
+    private FragmentPipeline pipeline;
+    /** 段の時間の計測器（持ち主のビューのもの。M6f-4C）。 */
+    private StageProfiler profiler = StageProfiler.OFF;
+    private SceneEmitter emitter;
+    private StyleSheet sheet;
+    private Map<String, String> env;
+    private FontResolver fonts;
+    private int width = -1, height = -1;
+    private float dpr = 1f;
+    /** 組み立て器とシーンを組む道具が共有する整形の文脈（全体の作り直しで作り直す）。 */
+    private LayoutSession session;
+    /** シーンを組んだ文書のキーフレーム（{@link SceneEmitter} と描画器の列の組み立てが同じ実体を引く）。 */
+    private Map<String, io.github.bulixengine.core.css.Keyframes> keyframes = Map.of();
+    private ScrollState scroll;
+    private DisplayScene scene;
+    /**
+     * 流れの外の要素のアンカーの覚えたスクロール量（G8。計画書 §3.2「G8 の後半の設計」）。ビューの履歴で、アンカーの再計算点
+     * （{@link #settleAnchors}）でだけ書き換え、台帳の {@link ChangeKind#ANCHOR} で箱の木へ入る。全体の作り直しをまたいで持ち、文書の
+     * 入れ替えで捨てる。
+     */
+    private final Map<HtmlNode, RememberedScroll> remembered = new java.util.IdentityHashMap<>();
+    /** ビューの画像の固有の画素数の口（M3f-8。箱の木が置換要素の写しを作るときに引く。全体の作り直しをまたいで結び直す）。 */
+    private io.github.bulixengine.core.box.ViewImages images;
+    /**
+     * 箱の木に写している走っている補間の重ねの文脈（M3g-7。{@link StackingMotion}）。替えるときは、前の値と違う節を同じ世代の台帳の
+     * {@link ChangeKind#MOTION} で箱の木へ届ける（{@link #stackingMotion}・{@link #frame} の 2 回目の組み立て）。全体の作り直しをまたいで持ち、
+     * 文書の入れ替えで捨てる。
+     */
+    private StackingMotion stacking = StackingMotion.NONE;
+    /** 次の全体の作り直しに渡す、作り直す前の要素の算出スタイル（{@link #rebuildKeepingHistory}。そのフレームだけ持つ）。 */
+    private Map<HtmlNode, io.github.bulixengine.core.css.Style> history;
+    /** 診断: 捨てた組み立て器が解き直した節・整形し直した箱の数（{@link #restyledNodes}）。 */
+    private long retiredRestyled, retiredLaidOut;
+
+    /**
+     * 1 フレームを作る。{@code ledger} はこのフレームの凍結済みの台帳（null なら全体を作り直す）。環境変数・規則・書体・
+     * スクロールの状態の入れ物が前回と違えば、全体を作り直す。ビューポートの大きさと装置の画素比の変化は増分で組む（画素比は解き方の差し替えで
+     * 候補を DPR で選ぶ画像だけを解き直し、描く項目は新しい画素比で組み直す。M9-3B ②）。
+     *
+     * <p>シーンが前回から変わったかを返す（根が前回と同じ実体で、台帳が再スタイルとスクロールだけなら false）。表示項目の列は組まない
+     * （描画器が準備でシーンから組む。M3b-4c-2b-2b）。</p>
+     */
+    boolean frame(Document doc, ChangeLedger ledger, int w, int h, float devicePixelRatio, Map<String, String> envNow,
+                            InteractionState state, ScrollState scrollState, FontResolver fontResolver) {
+        return frame(doc, ledger, w, h, devicePixelRatio, envNow, state, scrollState, fontResolver, null);
+    }
+
+    /**
+     * {@link #frame} の、スタイルの解決の後・シーンを組む前に走っている補間の重ねの文脈を引く版（M3g-7）。{@code motion} はこのフレームの
+     * スタイルの解決が始めた補間を引き取ってから、フレームの時刻の重ねの文脈を答える（null か、null を答えれば前の値のまま）。前の値と違えば、違う節だけを
+     * 箱の木で作り直してから（スタイルは解き直さない）シーンを組む。補間が終わった節は、ビューがフレームの初めに台帳で届ける
+     * （{@link #stackingMotion}）。
+     */
+    boolean frame(Document doc, ChangeLedger ledger, int w, int h, float devicePixelRatio, Map<String, String> envNow,
+                  InteractionState state, ScrollState scrollState, FontResolver fontResolver,
+                  java.util.function.Supplier<StackingMotion> motion) {
+        boolean rebuild = pipeline == null || doc.sheet != sheet || !Objects.equals(envNow == null ? Map.of() : envNow, env)
+                || fontResolver != fonts || scrollState != scroll;
+        boolean rescaled = !rebuild && Float.compare(devicePixelRatio, dpr) != 0;
+        boolean resized = !rebuild && (w != width || h != height || rescaled);
+        if (resized) {
+            width = w;
+            height = h;
+            pipeline.restyleWith(new StyleSource(doc.sheet, state, env, w, h, fonts));
+        }
+        if (rescaled) { // 描く項目が画素比を読む（SVG の画素数・image-set() の候補）: 層の描く項目を新しい画素比で組み直す。箱と断片は使い回す
+            dpr = devicePixelRatio;
+            newEmitter(w, h);
+        }
+        StyleSource fresh = null;
+        if (rebuild) {
+            width = w;
+            height = h;
+            sheet = doc.sheet;
+            env = envNow == null ? Map.of() : Map.copyOf(envNow);
+            fonts = fontResolver;
+            scroll = scrollState;
+            dpr = devicePixelRatio;
+            session = new LayoutSession(fontResolver);
+            fresh = new StyleSource(doc.sheet, state, env, w, h, fontResolver);
+            fresh.history(history);
+            history = null;
+            retire();
+            pipeline = new FragmentPipeline(fresh, session).profiler(profiler);
+            pipeline.compiler().remembered(remembered);
+            pipeline.compiler().stackingMotion(stacking);
+            pipeline.compiler().images(images);
+            keyframes = doc.sheet != null ? doc.sheet.keyframes : Map.of();
+            newEmitter(w, h);
+            ledger = null;
+        }
+        LayoutFragment frag = pipeline.frame(doc.root, ledger, w, h);
+        StackingMotion next = motion != null ? motion.get() : null;
+        if (next != null && !next.equals(stacking)) { // このフレームのスタイルの変化が補間を始めた・止めた節（M3g-7）: 箱だけを作り直す
+            ChangeLedger recalc = new ChangeLedger();
+            stacking.forEachDifference(next, n -> recalc.append(n, ChangeKind.MOTION));
+            stacking = next;
+            pipeline.compiler().stackingMotion(next);
+            recalc.freeze();
+            frag = pipeline.frame(doc.root, recalc, w, h);
+        }
+        if (fresh != null) fresh.history(null);
+        SceneLayer prevRoot = scene != null ? scene.root : null;
+        long t0 = profiler.begin(PipelineStage.PAINT_TREE);
+        scene = emitter.emit(frag, pipeline.boxRoot(), w, h, scroll != null ? scroll.offsets() : null);
+        profiler.end(PipelineStage.PAINT_TREE, t0);
+        settleAnchors(doc, w, h);
+        return ledger == null || resized || scene.root != prevRoot || !onlyRestyleOrScroll(ledger);
+    }
+
+    /** ビューポートのスクロールバーを描くか（{@link io.github.bulixengine.core.paint.scene.DisplayScene#viewportScrollbars}。M8-23）。 */
+    /** 診断: {@code node} に掛かる規則（まだ組んでいなければ null。{@code Inspector}。M6f-4C）。 */
+    public io.github.bulixengine.core.css.MatchedRules matchedRules(HtmlNode node) {
+        return pipeline != null ? pipeline.styles().matchedRules(node) : null;
+    }
+
+    /** 段の時間を {@code p} へ記録する（ビューが作ったときに 1 度）。 */
+    void profiler(StageProfiler p) {
+        this.profiler = java.util.Objects.requireNonNull(p);
+        if (pipeline != null) pipeline.profiler(p);
+    }
+
+    private boolean viewportScrollbars = true;
+
+    /** ビューポートのスクロールバーを描くかを決める（次にシーンを組むフレームから効く）。 */
+    void viewportScrollbars(boolean on) {
+        viewportScrollbars = on;
+        if (emitter != null) emitter.viewportScrollbars(on);
+    }
+
+    /** シーンを組む道具を、今のキーフレームと画素比で作り直す（前のシーンの層を使い回さない）。 */
+    private void newEmitter(int w, int h) {
+        emitter = new SceneEmitter(session);
+        emitter.viewportScrollbars(viewportScrollbars);
+        io.github.bulixengine.core.paint.LayerOps layerOps = new io.github.bulixengine.core.paint.LayerOps(w, h, keyframes);
+        layerOps.setDevicePixelRatio(dpr);
+        emitter.opsSource(layerOps);
+    }
+
+    /**
+     * 走っている補間の重ねの文脈を {@code next} にする（M3g-7。フレームの初め、台帳 {@code ledger} を凍結する前に呼ぶ）。前の値と違う節
+     * （時刻が進んで補間が終わった・止まった節）を {@link ChangeKind#MOTION} で台帳へ足すので、その世代の組み立てが箱を作り直す。
+     */
+    void stackingMotion(StackingMotion next, ChangeLedger ledger) {
+        if (next == null || next.equals(stacking)) return;
+        stacking.forEachDifference(next, n -> ledger.append(n, ChangeKind.MOTION));
+        stacking = next;
+        if (pipeline != null) pipeline.compiler().stackingMotion(next);
+    }
+
+    /**
+     * アンカーの再計算点（G8。CSS Anchor Positioning 1 §3.3・§6.5）。
+     */
+    private void settleAnchors(Document doc, int w, int h) {
+        if (remembered.isEmpty() && !SceneAnchorFollow.any(scene)) return;
+        List<SceneLayer> nodes = new java.util.ArrayList<>();
+        SceneAnchorFollow.collect(scene, nodes);
+        Map<HtmlNode, RememberedScroll> keep = new java.util.IdentityHashMap<>();
+        ChangeLedger recalc = null;
+        for (SceneLayer n : nodes) {
+            HtmlNode el = n.node;
+            if (el == null || el.isPseudoNode()) continue;
+            AnchorScroll a = n.follow;
+            RememberedScroll known = remembered.get(el);
+            RememberedScroll now = SceneAnchorFollow.snapshot(a, scroll);
+            boolean point = known == null ? !now.zero() : SceneAnchorFollow.needsRecalculation(a, scroll);
+            keep.put(el, point || known == null ? now : known);
+            if (point) {
+                if (recalc == null) recalc = new ChangeLedger();
+                recalc.append(el, ChangeKind.ANCHOR);
+            }
+        }
+        // 窓の外の組んでいないチャンクの中の箱（M3d-1）: 層が無いので集まらないが、文書にあって組んだ層に無い要素は覚えた量を持ち続ける
+        // （窓に入ったフレームで再計算点を判定する。外した量を覚え直すと、窓へ入るたびに再計算点になる）
+        if (SceneWindows.hasUnbuilt(scene)) {
+            for (Map.Entry<HtmlNode, RememberedScroll> e : remembered.entrySet()) {
+                HtmlNode el = e.getKey();
+                if (!keep.containsKey(el) && el.isConnected() && !scene.contains(el.nodeId())) keep.put(el, e.getValue());
+            }
+        }
+        remembered.clear();
+        remembered.putAll(keep);
+        if (recalc == null) return;
+        recalc.freeze();
+        long t0 = profiler.begin(PipelineStage.PAINT_TREE);
+        LayoutFragment frag = pipeline.frame(doc.root, recalc, w, h);
+        scene = emitter.emit(frag, pipeline.boxRoot(), w, h, scroll != null ? scroll.offsets() : null);
+        profiler.end(PipelineStage.PAINT_TREE, t0);
+    }
+
+    /**
+     * 要素 {@code root} の部分木だけを、ビューポート {@code w}×{@code h} の根として一から組んで描く（{@code FrameRender#subtree}）。
+     */
+    void subtree(HtmlNode root, StyleSheet sheet, int w, int h, ScrollState scrollState, FontResolver fontResolver) {
+        width = w;
+        height = h;
+        this.sheet = sheet;
+        scroll = scrollState;
+        fonts = fontResolver;
+        session = new LayoutSession(fontResolver);
+        retire();
+        pipeline = new FragmentPipeline(new StyleSource(sheet, new InteractionState(), Map.of(), w, h, fontResolver), session).profiler(profiler);
+        pipeline.compiler().images(images);
+        remembered.clear();
+        keyframes = sheet != null ? sheet.keyframes : Map.of();
+        dpr = 1f; // 部分木の組み立ては装置の画素比を指定しない（一時アダプタの既定）
+        newEmitter(w, h);
+        LayoutFragment frag = pipeline.frameSubtree(root, w, h);
+        this.scene = emitter.emit(frag, pipeline.boxRoot(), w, h, scroll != null ? scroll.offsets() : null);
+    }
+
+    /** 画像の固有の画素数と SVG の文書を答える口を結ぶ（M3f-8・M9-3B。答えが変わった要素は、ビューが台帳の {@link ChangeKind#REPLACED} で知らせる）。 */
+    void images(io.github.bulixengine.core.box.ViewImages images) {
+        this.images = images;
+        if (pipeline != null) pipeline.compiler().images(images);
+    }
+
+    /**
+     * 台帳を凍結する前の準備: DOM の変更を規則の範囲（兄弟・祖先・{@code :has()}）へ広げる無効化セットを引くシートを結ぶ。{@code :has()} の
+     * 持ち主になり得る祖先は、箱の木が台帳の節から解き直す（{@code NonLocalReach}。M6f ⑩）。
+     */
+    void beforeFreeze(InteractionState state, StyleSheet sheet) {
+        state.bindStyleSheet(sheet);
+    }
+
+    private static boolean onlyRestyleOrScroll(ChangeLedger ledger) {
+        if (ledger.frozenOverflow()) return false;
+        for (int i = 0, n = ledger.frozenSize(); i < n; i++) {
+            if (!ledger.frozenIs(i, ChangeKind.STYLE) && !ledger.frozenIs(i, ChangeKind.STYLE_SUBTREE) && !ledger.frozenIs(i, ChangeKind.SCROLL)) return false;
+            if (ledger.frozenNode(i) == null && ledger.frozenIs(i, ChangeKind.STYLE)) return false;
+        }
+        return true;
+    }
+
+    /** ビューが最後に描く絵の版を進めたときの、全ての節のスクロール位置（{@link #takeScrollChange}）。 */
+    private ScrollOffsets scrollPainted = ScrollOffsets.EMPTY;
+
+    /**
+     * 前に呼んだときから、シーン内のスクロールコンテナの位置が変わったか（スクロールしない要素の値は描画に効かない）。今の位置を覚える
+     * （M3b-4c-2b-2b。ビューが描く絵の版を進めるかを決める）。
+     */
+    boolean takeScrollChange(ScrollState state) {
+        if (state == null || scene == null) return false;
+        ScrollOffsets now = state.offsets();
+        if (now == scrollPainted) return false; // 量が変わっていなければ同じ写し
+        boolean[] changed = {false};
+        now.changedSince(scrollPainted, n -> {
+            if (changed[0] || n == null) return;
+            SceneLayer l = scene.scrollerOf(n.paintHandle(), n);
+            if (l != null && l.isScrollContainer()) changed[0] = true;
+        });
+        scrollPainted = now;
+        return changed[0];
+    }
+
+    /** スクロール量の変化でシーンを組み直すか（アンカーが追従する・覚えたスクロール量がある。{@link #settleAnchors} が見る条件）。 */
+    boolean followsScroll() {
+        return scene != null && (!remembered.isEmpty() || SceneAnchorFollow.any(scene));
+    }
+
+    /**
+     * 今のスクロール量 {@code state} で、シーンのスクロールの窓のどれかが帯の半分より動いたか（M3d-1。{@link SceneWindows#stale}）。真なら
+     * スクロールだけのフレームでもシーンを組み直す（新しく窓に入ったチャンクだけを組む）。
+     */
+    boolean windowMoved(ScrollState state) {
+        return scene != null && state != null && SceneWindows.stale(scene, state.offsets());
+    }
+
+    /** シーンを組んだ文書のキーフレーム（描画器が列を組むときに引く。{@link SceneEmitter} と同じ実体）。 */
+    Map<String, io.github.bulixengine.core.css.Keyframes> keyframes() {
+        return keyframes;
+    }
+
+    /** シーンを組んだ装置の画素比。 */
+    float devicePixelRatio() {
+        return dpr;
+    }
+
+    /** 覚えたスクロール量の表（G8）。 */
+    Map<HtmlNode, RememberedScroll> remembered() {
+        return java.util.Collections.unmodifiableMap(remembered);
+    }
+
+    /** 直近のフレームの描画シーン（まだ無ければ null）。 */
+    DisplayScene scene() {
+        return scene;
+    }
+
+    /** 直近のシーンがあるか。 */
+    boolean hasScene() {
+        return scene != null;
+    }
+
+    /** 直近のフレームに対する動的状態（スクロール位置・ビューポート寸法。シーンが無ければ null）。 */
+    PropertyTrees propertyTrees(ScrollState currentScroll) {
+        return scene != null ? PropertyTrees.of((currentScroll != null ? currentScroll : scroll).offsets(), width, height) : null;
+    }
+
+    /** シーン生成器（テストが再利用数を読む。まだ無ければ null）。 */
+    SceneEmitter emitter() {
+        return emitter;
+    }
+
+    /** 要素 {@code node} の算出スタイル（CSSOM の {@code getComputedStyle}）。 */
+    public io.github.bulixengine.core.css.ComputedStyle styleOf(HtmlNode node) {
+        io.github.bulixengine.core.box.BoxNode b = pipeline != null ? pipeline.boxRoot() : null;
+        if (b == null || node == null) return null;
+        java.util.ArrayDeque<HtmlNode> path = new java.util.ArrayDeque<>();
+        for (HtmlNode cur = node; cur != null && cur != b.node; cur = cur.parent()) path.push(cur);
+        HtmlNode parent = b.node;
+        for (HtmlNode cur : path) {
+            int i = parent == null ? -1 : cur.indexInParent(); // cur.parent == parent。子の並びが保つ位置（O(1)）
+            if (i < 0 || i >= b.children.size()) return null;
+            b = b.children.get(i);
+            parent = cur;
+        }
+        return b.node == node && b.kind != io.github.bulixengine.core.box.BoxKind.TEXT ? new io.github.bulixengine.core.css.ComputedStyle(b.style) : null;
+    }
+
+    /**
+     * 背景かマスクが画像の URL を引く要素と、inline の SVG の要素のマスクの層が文書の外の画像を引く {@code svg} を {@code out} へ渡す（画像が
+     * 届いたら箱を作り直して固有の大きさと画像を写し直す。M9-3B。{@link io.github.bulixengine.core.box.LayerImages}・
+     * {@link io.github.bulixengine.core.raster.svg.SvgSnapshot#referencesImages}）。文書の中の参照先の {@code <mask>} の中の要素のマスクの
+     * 層が文書の外の画像を引くなら、その参照先も渡す（参照の表が写し直して参照する要素を作り直す）。箱の木を 1 度たどる。
+     */
+    void imageLayerElements(java.util.function.Consumer<HtmlNode> out) {
+        io.github.bulixengine.core.box.BoxNode root = pipeline != null ? pipeline.boxRoot() : null;
+        if (root == null) return;
+        java.util.ArrayDeque<io.github.bulixengine.core.box.BoxNode> stack = new java.util.ArrayDeque<>();
+        stack.push(root);
+        while (!stack.isEmpty()) {
+            io.github.bulixengine.core.box.BoxNode b = stack.pop();
+            if (b.node != null && b.node.nodeType == io.github.bulixengine.core.dom.node.NodeType.ELEMENT
+                    && (io.github.bulixengine.core.box.LayerImages.referencesImages(b.style)
+                    || b.values.svg() != null && b.values.svg().referencesImages())) {
+                out.accept(b.node);
+            }
+            for (int i = 0, n = b.children.size(); i < n; i++) stack.push(b.children.get(i));
+        }
+        pipeline.compiler().referenceImageTargets(out); // 参照先の <mask> の中の要素のマスクの層の画像
+    }
+
+    /** 前回の木と記憶を捨てて次のフレームで全体を作る（トランジションの履歴と覚えたスクロール量は引き継ぐ）。 */
+    void rebuildKeepingHistory() {
+        Map<HtmlNode, io.github.bulixengine.core.css.Style> before = pipeline != null && pipeline.boxRoot() != null
+                ? io.github.bulixengine.core.box.BoxTreeCompiler.elementStyles(pipeline.boxRoot()) : null;
+        Map<HtmlNode, RememberedScroll> keepScroll = new java.util.IdentityHashMap<>(remembered);
+        StackingMotion keepStacking = stacking;
+        reset();
+        history = before;
+        remembered.putAll(keepScroll);
+        stacking = keepStacking;
+    }
+
+    /** 文書を入れ替えた（前回の木を捨てて次のフレームで全体を作る）。 */
+    void reset() {
+        history = null;
+        remembered.clear();
+        stacking = StackingMotion.NONE;
+        retire();
+        pipeline = null;
+        scene = null;
+    }
+
+    /** 組み立て器を捨てる前に、診断の累計（{@link #restyledNodes}・{@link #laidOutBoxes}）へ足す。 */
+    private void retire() {
+        if (pipeline == null) return;
+        retiredRestyled += pipeline.restyledNodes();
+        retiredLaidOut += pipeline.laidOutBoxes();
+    }
+
+    /** 診断: このビューが解き直した節の累計（捨てた組み立て器の分を含む。計測が 1 フレームの差を取る）。 */
+    long restyledNodes() {
+        return retiredRestyled + (pipeline != null ? pipeline.restyledNodes() : 0);
+    }
+
+    /** 診断: このビューが整形し直した箱の累計（捨てた組み立て器の分を含む）。 */
+    long laidOutBoxes() {
+        return retiredLaidOut + (pipeline != null ? pipeline.laidOutBoxes() : 0);
+    }
+}

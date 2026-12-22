@@ -15,7 +15,7 @@
 <a href="#section-2">2. 実行モデル</a>
 <a href="#section-3">3. コア（<code>core/</code>）</a>
 <a href="#section-4">4. クライアント（<code>client/</code>）</a>
-<a href="#section-5">5. 描画パイプライン（<code>common/V3Frame</code>）</a>
+<a href="#section-5">5. 描画パイプライン（<code>common/view/V3Frame</code>）</a>
 <a href="#section-6">6. 設計原則（崩さない不変条件）</a>
 <a href="#section-7">7. 管理指標とアーキテクチャの番人（ラチェット）</a>
 <a href="#section-8">面（Surface）の描画経路</a>
@@ -114,7 +114,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 <tr>
 <td style="text-align:left"><strong><code>common/</code></strong></td>
 <td style="text-align:left"><code>core/</code>, <code>api/</code></td>
-<td style="text-align:left">文書の読み込み（<code>DocumentLoader</code>・<code>SheetLoader</code>・<code>CustomTagExpander</code>・<code>CssResources</code>）、1 フレームの組み立て（<code>V3Frame</code>。1 回だけのフレームは <code>FrameRender</code>）、devkit の書き出し（<code>WebDevKitExporter</code>）。</td>
+<td style="text-align:left">4 つの層に分け、後ろのものだけが前のものを見る（<code>PackageCycleRatchetTest#commonLayersLookOnlyDown</code>）: <code>common/document</code>（文書の読み込み。<code>DocumentLoader</code>・<code>SheetLoader</code>・<code>CssResources</code>）→ <code>common/view</code>（1 画面の核 <code>EngineView</code> と 1 フレームの組み立て <code>V3Frame</code>。1 回だけのフレームは <code>FrameRender</code>）→ <code>common/input</code>（入力の振り分け・編集・選択・ドラッグ。<code>UiInput</code>・<code>InputRouter</code>）→ <code>common/host</code>（公開の API の実体と窓。<code>EngineRuntime</code>・<code>EngineSurface</code>・<code>StandaloneHost</code>）。モジュールの外へは公開しない。</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong><code>client/</code></strong></td>
@@ -343,7 +343,7 @@ MOD に固有の宣言（<code>data-channel</code> のある <code>data-bind</co
 編集中の欄のキャレットは論理の側の <code>SessionOverlay</code> が確定のときに、スタンドアロンと同じ計算（<code>TextFieldOverlay</code>）で組み、確定したフレーム（<code>SessionFrame#overlay</code>）に添える。MOD のゴーストの品物（要素の <code>data-ghost-item</code>）も同じ重ね描きの下の段に描く（<code>GhostItems</code> が MutationObserver で要素を覚える。M9-3B ② でエンジンの箱の描画から移した）。
 <code>title</code> のツールチップ（<code>SurfaceTooltip</code>）と遠距離の 1 色の塗りだけは、ホストの飾りとして板の上に Minecraft の描画で重ねる。</p>
 <hr />
-<h2 id="section-5">5. 描画パイプライン（<code>common/V3Frame</code>）</h2>
+<h2 id="section-5">5. 描画パイプライン（<code>common/view/V3Frame</code>）</h2>
 <p>スタイル解決から描画要素の生成までは <code>V3Frame</code> の 1 箇所で組み立てる（M5。経路は 1 本。旧 <code>RenderPipeline</code> / <code>LayoutBox</code> の経路は
 2026-11-26 の M2c-3 で削除した。計画書 <a href="plan/ENGINE_REARCHITECTURE_PLAN.md">ENGINE_REARCHITECTURE_PLAN.md</a> §3.2）。</p>
 <ol class="flow">

@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.host.TestItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.EngineView;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.util.List;

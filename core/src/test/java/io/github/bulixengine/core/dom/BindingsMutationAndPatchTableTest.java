@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.dom;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.FrameRender;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.common.TestItem;
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.document.Document;
+import io.github.bulixengine.common.view.FrameRender;
+import io.github.bulixengine.common.view.ScrollState;
+import io.github.bulixengine.common.view.TestItem;
+import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;

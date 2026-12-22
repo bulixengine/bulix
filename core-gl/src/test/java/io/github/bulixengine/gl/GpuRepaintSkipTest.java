@@ -5,10 +5,10 @@ import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.SceneSource;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.PaintOffsets;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;

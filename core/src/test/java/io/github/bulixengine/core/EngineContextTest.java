@@ -1,6 +1,6 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.common.FrameRender;
+import io.github.bulixengine.common.view.FrameRender;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.dom.Bindings;
@@ -129,7 +129,7 @@ class EngineContextTest {
         String bindings = Files.readString(main.resolve("core/dom/Bindings.java"));
         assertFalse(bindings.contains("public static Function<String, String> i18nResolver"));
         assertFalse(bindings.contains("public static BiFunction<String, Object[], String> i18nFormatter"));
-        String frame = Files.readString(main.resolve("common/FrameRender.java")) + Files.readString(main.resolve("common/V3Frame.java"));
+        String frame = Files.readString(main.resolve("common/view/FrameRender.java")) + Files.readString(main.resolve("common/view/V3Frame.java"));
         assertFalse(frame.contains("public static IntrinsicSizeResolver intrinsicSizeResolver"));
         assertFalse(frame.contains("static volatile"), "1 回のフレームとビューのフレームはプロセス共有の状態を持たない");
     }

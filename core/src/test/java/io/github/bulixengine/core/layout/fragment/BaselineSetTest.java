@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.layout.fragment;
 
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.view.TestBoxes;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.paint.scene.SceneEmitter;
 import io.github.bulixengine.core.paint.scene.SceneRun;

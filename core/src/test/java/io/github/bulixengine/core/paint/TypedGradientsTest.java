@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.paint;
 
-import static io.github.bulixengine.common.TestBoxes.find;
+import static io.github.bulixengine.common.view.TestBoxes.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.paint.model.Gradients;
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.view.TestBoxes;
 import io.github.bulixengine.core.css.CssGradient;
 import io.github.bulixengine.core.css.ImageLayers;
 import io.github.bulixengine.core.paint.BoxDecorations.Rect;

@@ -1,0 +1,110 @@
+package io.github.bulixengine.common.host;
+
+import io.github.bulixengine.host.ViewLifecycleListener;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+
+/**
+ * 1 つのビュー（{@link EngineSurface}）の寿命の購読と、終了の手順（計画書 PUBLIC_API_DESIGN の M6f-7H-1）。終了は要求と解放完了を分ける:
+ * <ol>
+ *   <li>要求（1 度だけ）: 閉じた印を立て、{@code onClosed} を全ての購読へ出し、論理の側の実行列の終わりに文書を外す仕事を入れる。</li>
+ *   <li>待ち: 今動いている論理の側の仕事が終わり、文書を外し終える（{@code onDocumentDetached} を 1 度）まで待つ。上限は持たず、割り込まれたら
+ *       解放せずに投げる。呼び直すと続きを待つ。</li>
+ *   <li>解放: 購読を外し、ビューの資源を個別に閉じ、エンジンの一覧から抜ける。</li>
+ * </ol>
+ * 通知と解放の失敗は後続を止めず、全て試した後に最初の失敗へ後続を添えて投げる。状態はビューに閉じる（static の可変の欄を持たない）。
+ */
+final class ViewLifecycle {
+
+    /** ビューが終了の手順に渡す段（{@link #close}）。 */
+    interface Steps {
+        /** 閉じ始める: 論理の側に文書を外す仕事を入れ、外し終えたら完了する結果を返す（入れる間に片付けた別の仕事の失敗は {@code failures} へ）。 */
+        CompletableFuture<Void> begin(Consumer<Throwable> failures);
+
+        /** {@code done} が出るまで待つ（論理の側の外から。割り込まれたら投げる）。 */
+        void await(CompletableFuture<Void> done, Consumer<Throwable> failures) throws InterruptedException;
+
+        /** 資源を個別に閉じる（失敗は {@code failures} へ足して続ける）。 */
+        void release(CloseFailures failures);
+
+        /** エンジンの一覧から抜ける（解放が失敗しても必ず呼ぶ）。 */
+        void unregister();
+    }
+
+    final List<ViewLifecycleListener> listeners = new CopyOnWriteArrayList<>();
+    /** 閉じ始めた（以後は仕事・入力・フレームを受けない。ビューと入力の口が共有する）。 */
+    final AtomicBoolean closed = new AtomicBoolean();
+    /** 終了の要求・待ち・解放を 1 本ずつ通す錠。 */
+    private final Object lock = new Object();
+    /** 論理の側が文書を外し終えたら完了する結果（{@link #lock} の中で読み書きする。閉じ始める前は null）。 */
+    private CompletableFuture<Void> teardown;
+    /** 閉じ始めてから解放を終えるまでの失敗（{@link #lock} の中で読み書きする）。 */
+    private CloseFailures failures;
+    /** 解放を終えた（2 度目からの {@link #close} は何もしない）。 */
+    private volatile boolean released;
+    /** 論理の側の通知が投げた失敗（論理の側だけが読み書きする。全ての購読へ出した後、その仕事の終わりか終了で投げる）。 */
+    private RuntimeException notifyFailure;
+
+    boolean released() {
+        return released;
+    }
+
+    /**
+     * 論理の側: 通知を今の全ての購読へ 1 度ずつ出す。1 つが投げても後続へ出し、失敗は文書の入れ替えを途中で止めずに覚えておき、その仕事の
+     * 終わり（{@link #rethrowNotifyFailure}）か終了（{@link #close}）で投げる。
+     */
+    void notifyLogic(Consumer<ViewLifecycleListener> event) {
+        for (ViewLifecycleListener l : listeners) {
+            try {
+                event.accept(l);
+            } catch (RuntimeException e) {
+                if (notifyFailure == null) notifyFailure = e;
+                else notifyFailure.addSuppressed(e);
+            }
+        }
+    }
+
+    /** 論理の側: 覚えた通知の失敗があれば投げる（文書を替え終えた仕事の終わり）。 */
+    void rethrowNotifyFailure() {
+        RuntimeException e = notifyFailure;
+        notifyFailure = null;
+        if (e != null) throw e;
+    }
+
+    /** 終了の手順（{@code steps} はビューの段。論理の側の外から呼ぶこと: ビューが確かめる）。 */
+    void close(Steps steps) {
+        synchronized (lock) {
+            if (released) return;
+            if (teardown == null) {
+                if (closed.get()) return; // 同じスレッドの onClosed の中から閉じた（外側の close が続ける）
+                closed.set(true);
+                CloseFailures f = new CloseFailures();
+                failures = f;
+                for (ViewLifecycleListener l : listeners) f.attempt(l::onClosed);
+                teardown = steps.begin(f::add);
+            }
+            CloseFailures f = failures;
+            try {
+                steps.await(teardown, f::add);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("close() は論理の側の仕事が終わるのを待つ間に割り込まれた。閉じた印は立てたまま資源は"
+                        + "解放していない。close() を呼び直すと続きを待って解放する", e);
+            }
+            StandaloneHost.closeFailure(teardown, f);
+            if (notifyFailure != null) f.add(notifyFailure); // 論理の側の通知の失敗（外し終えた後に読む）
+            notifyFailure = null;
+            listeners.clear(); // 閉じた後は知らせない
+            try {
+                steps.release(f);
+            } finally {
+                released = true;
+                f.attempt(steps::unregister);
+            }
+            f.throwIfAny();
+        }
+    }
+}

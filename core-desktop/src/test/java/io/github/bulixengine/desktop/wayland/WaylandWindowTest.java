@@ -1,8 +1,8 @@
 package io.github.bulixengine.desktop.wayland;
-import io.github.bulixengine.common.TestWindowRenderer;
+import io.github.bulixengine.common.host.TestWindowRenderer;
 import io.github.bulixengine.platform.window.KeyCodes;
 
-import io.github.bulixengine.common.Keys;
+import io.github.bulixengine.common.input.Keys;
 import io.github.bulixengine.platform.window.WindowEvents;
 import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.platform.window.WindowState;

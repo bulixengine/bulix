@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.paint.software;
 
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.core.paint.emit.Clip;
 import io.github.bulixengine.core.paint.emit.ClipPart;
 import io.github.bulixengine.core.paint.emit.GpuAttempt;

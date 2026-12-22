@@ -1,0 +1,82 @@
+package io.github.bulixengine.common.input;
+
+import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.host.TextInputHints;
+import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.platform.window.DropEffect;
+import io.github.bulixengine.web.HTMLElement;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * 論理の側が入力を片付けるたびに公開する、入力の状態の答え（M3f-6・M6f-4B）: フォーカス・押下を握っている要素・テキスト欄の編集の状態・
+ * キャレット。論理のスレッドの外から聞かれた口（公開の {@code ViewInput#focus}・{@code edit}・{@code pointerCapture}、窓の IME の候補窓）が
+ * 読む。節は不透明な参照として持つだけで、外からは読まない（ハンドルにして返す）。
+ *
+ * @param document          文書の世代（{@link EngineView#documentGeneration}）
+ * @param focusedId         フォーカス中の要素の鍵（無ければ空）
+ * @param focused           フォーカス中の要素（無ければ null）と番号
+ * @param caret             フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（テキスト欄でなければ null）
+ */
+public record InputFacts(long document, String focusedId, HtmlNode focused, int focusedNumber, boolean focusVisible, boolean textEntry,
+        HtmlNode held, int heldNumber, int selectionStart, int selectionEnd, boolean backward, String composition, int compositionCursor,
+        float[] caret, String textBefore, String textAfter, TextInputHints hints, io.github.bulixengine.host.Tooltip tooltip,
+        boolean dragging, HtmlNode dragSource, int dragSourceNumber, List<String> dragTypes,
+        String dropEffect, String effectAllowed, CursorShape dragCursor, DropEffect dropOutcome) {
+
+    public static final InputFacts NONE = new InputFacts(0, "", null, 0, false, false, null, 0, 0, 0, false, "", 0, null, "", "",
+            TextInputHints.DEFAULT, null, false, null, 0, List.of(), "none", "uninitialized", CursorShape.DEFAULT, DropEffect.NONE);
+
+    /** 論理の側の今の値（論理の側だけ）。 */
+    public static InputFacts of(EngineView ui, InputRouter router) {
+        HtmlNode f = ui.interactionState().focusedNode();
+        HtmlNode held = router.heldNode();
+        HtmlNode field = router.focusedTextField();
+        TextEditController.EditSnapshot snap = field != null ? router.editSnapshot(field) : null;
+        float[] caret = snap != null ? snap.caret() : null;
+        int start = snap != null ? snap.selectionStart() : 0;
+        int end = snap != null ? snap.selectionEnd() : 0;
+        boolean backward = snap != null && snap.backward();
+        String composition = snap != null ? snap.composition() : "";
+        int cursor = snap != null ? snap.compositionCursor() : 0;
+        String textBefore = snap != null ? snap.textBefore() : "";
+        String textAfter = snap != null ? snap.textAfter() : "";
+        DragSnapshot ds = router.dragSnapshot();
+        HtmlNode dragSrc = ds.active() && ds.source() != null && ds.source().isConnected() ? ds.source() : null;
+        return new InputFacts(ui.documentGeneration(), f != null ? f.key() : "", f, number(f),
+                f != null && ui.interactionState().getOrCreate(f).isFocusVisible(), field != null && field == f,
+                held != null && held.isConnected() ? held : null, held != null && held.isConnected() ? number(held) : 0,
+                start, end, backward, composition, cursor, caret, textBefore, textAfter, hints(f), tooltip(router.tooltips()),
+                ds.active(), dragSrc, number(dragSrc), ds.types(), ds.dropEffect(), ds.effectAllowed(), ds.cursor(), router.dropOutcome());
+    }
+
+    private static io.github.bulixengine.host.Tooltip tooltip(Tooltips t) {
+        String text = t.text();
+        return text == null ? null : new io.github.bulixengine.host.Tooltip(text, t.x(), t.y());
+    }
+
+    /** フォーカスのある要素の IME への助言（論理の側で属性から読む。M6f-3D）。 */
+    private static TextInputHints hints(HtmlNode f) {
+        if (!(f instanceof HTMLElement e)) return TextInputHints.DEFAULT;
+        return new TextInputHints(e.getInputMode(), e.getEnterKeyHint(), e.getAutocapitalize(), e.isAutocorrect(), e.isSpellcheck());
+    }
+
+    private static int number(HtmlNode n) {
+        return n != null && n.hasNodeId() ? n.nodeId() : 0;
+    }
+
+    /** {@code o} と同じ答えか（同じなら公開し直さない）。 */
+    public boolean sameAs(InputFacts o) {
+        return document == o.document && focused == o.focused && focusedNumber == o.focusedNumber && focusVisible == o.focusVisible
+                && textEntry == o.textEntry && held == o.held && heldNumber == o.heldNumber && selectionStart == o.selectionStart
+                && selectionEnd == o.selectionEnd && backward == o.backward && compositionCursor == o.compositionCursor
+                && Objects.equals(focusedId, o.focusedId) && composition.equals(o.composition) && Arrays.equals(caret, o.caret)
+                && textBefore.equals(o.textBefore) && textAfter.equals(o.textAfter)
+                && hints.equals(o.hints) && Objects.equals(tooltip, o.tooltip)
+                && dragging == o.dragging && dragSource == o.dragSource && dragSourceNumber == o.dragSourceNumber
+                && dragTypes.equals(o.dragTypes) && dropEffect.equals(o.dropEffect)
+                && effectAllowed.equals(o.effectAllowed) && dragCursor == o.dragCursor && dropOutcome == o.dropOutcome;
+    }
+}

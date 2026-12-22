@@ -340,7 +340,7 @@ class JpmsDescriptorTest {
     @Test
     void packageReferencesAreReadFromDescriptorsAndNames() {
         assertEquals(Set.of(ROOT + "core.kernel"), enginePackages("(Lio/github/bulixengine/core/kernel/Clock;)V"));
-        assertEquals(Set.of(ROOT + "common"), enginePackages("io.github.bulixengine.common.StandaloneViewer"));
+        assertEquals(Set.of(ROOT + "common"), enginePackages("io.github.bulixengine.common.host.StandaloneViewer"));
         assertEquals(Set.of(ROOT + "host", ROOT + "internal"),
                 enginePackages("(Lio/github/bulixengine/internal/EnginePlatform$ViewSpec;)Lio/github/bulixengine/host/View;"));
         assertEquals(Set.of(), enginePackages("io.github.bulixengine.core"), "パッケージの名前だけ（型が続かない）は数えない");
@@ -374,7 +374,7 @@ class JpmsDescriptorTest {
                 "static Object v() { return io.github.bulixengine.host.BulixEngine.html(\"<p>x</p>\"); }"), "公開の面は使える");
         Map<String, String[]> internal = new LinkedHashMap<>();
         internal.put("bridge", new String[] {core, "static Object v() { return (io.github.bulixengine.internal.EnginePlatform) null; }"});
-        internal.put("common", new String[] {core, "static Object v() { return (io.github.bulixengine.common.EngineRuntime) null; }"});
+        internal.put("common", new String[] {core, "static Object v() { return (io.github.bulixengine.common.host.EngineRuntime) null; }"});
         internal.put("kernel", new String[] {core, "static Object v() { return (io.github.bulixengine.core.kernel.Clock) null; }"});
         internal.put("gl", new String[] {core + " requires io.github.bulixengine.gl;", "static Object v() { return (io.github.bulixengine.gl.GlDevice) null; }"});
         internal.put("vulkan", new String[] {core + " requires io.github.bulixengine.vulkan;",

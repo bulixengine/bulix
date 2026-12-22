@@ -4,8 +4,8 @@ import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import io.github.bulixengine.core.paint.model.TextureRef;
 
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.SoftwareRendering;
+import io.github.bulixengine.common.host.TestItems;
+import io.github.bulixengine.common.view.SoftwareRendering;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.raster.Pixmap;
@@ -939,14 +939,14 @@ class LwjglGlRenderBackendTest {
             try (GpuRenderBackend g = GpuBackends.gl(40, 40, 1f)) {
                 int tex = makeTexture4x4(); // 描画器の文脈で作る（ホストは共有の文脈で作ったテクスチャを渡す）
                 try {
-                    var renderers = new io.github.bulixengine.common.ExtensionRenderers(io.github.bulixengine.core.dom.node.UserErrors.LOG);
-                    var painter = io.github.bulixengine.common.ExtensionRenderersAccess.painter(renderers, a -> io.github.bulixengine.extension.IntrinsicSize.of(40, 40),
+                    var renderers = new io.github.bulixengine.common.host.ExtensionRenderers(io.github.bulixengine.core.dom.node.UserErrors.LOG);
+                    var painter = io.github.bulixengine.common.host.ExtensionRenderersAccess.painter(renderers, a -> io.github.bulixengine.extension.IntrinsicSize.of(40, 40),
                             slot -> io.github.bulixengine.extension.HostDrawing.texture(tex, 4, 4, 0L, bottomUp));
                     var ctx = new io.github.bulixengine.core.EngineContext();
                     ctx.updateHost(h -> h.withVocabulary(h.vocabulary().withElement("x-tex",
                             io.github.bulixengine.core.dom.element.ElementDefinition.host("x-tex", painter))));
                     io.github.bulixengine.core.EngineContext.callWith(ctx, () -> {
-                        try (var view = new io.github.bulixengine.common.StandaloneHost("<body style='margin:0'><x-tex style='display:block'></x-tex></body>",
+                        try (var view = new io.github.bulixengine.common.host.StandaloneHost("<body style='margin:0'><x-tex style='display:block'></x-tex></body>",
                                 40, 40, io.github.bulixengine.core.text.model.FontResolver.FALLBACK)) {
                             view.frame(T0, g, true);
                             Pixmap p = g.pixmap();

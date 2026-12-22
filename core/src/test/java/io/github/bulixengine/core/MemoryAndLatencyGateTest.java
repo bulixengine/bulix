@@ -1,16 +1,16 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.common.InvalidationLevel;
+import io.github.bulixengine.common.view.InvalidationLevel;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.common.StandaloneHost;
-import io.github.bulixengine.common.EngineView;
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.MemoryAndLatencyGate.BaselineEntry;
 import io.github.bulixengine.core.MemoryAndLatencyGate.ScenarioTarget;
 import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.io.IOException;

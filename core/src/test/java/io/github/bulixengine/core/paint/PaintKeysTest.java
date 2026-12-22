@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.TestItems;
+import io.github.bulixengine.common.host.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.PaintKeys;
 import io.github.bulixengine.core.paint.model.ElementType;
 import java.util.List;
@@ -73,7 +73,7 @@ class PaintKeysTest {
         String html = "<div id=\"card\" style=\"width:120px;height:40px;background:#fc0;"
                 + "box-shadow:4px 4px 0 #000, 0 0 8px #333, inset 0 0 3px #00f;\">card text</div>"
                 + "<p>a <code id=\"c\" style=\"background:#eee;border:1px solid #888;border-radius:4px\">inline code</code> b</p>";
-        io.github.bulixengine.common.StandaloneHost view = new io.github.bulixengine.common.StandaloneHost(
+        io.github.bulixengine.common.host.StandaloneHost view = new io.github.bulixengine.common.host.StandaloneHost(
                 html, 300, 200, io.github.bulixengine.core.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());
@@ -105,7 +105,7 @@ class PaintKeysTest {
     @Test
     void renderedTextDisplayItemsHavePackedKeysFromNode() {
         String html = "<div id=\"parent\"><span id=\"s1\">hello</span> <span id=\"s2\">world</span></div>";
-        io.github.bulixengine.common.StandaloneHost view = new io.github.bulixengine.common.StandaloneHost(
+        io.github.bulixengine.common.host.StandaloneHost view = new io.github.bulixengine.common.host.StandaloneHost(
                 html, 300, 200, io.github.bulixengine.core.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());
@@ -155,7 +155,7 @@ class PaintKeysTest {
                 + "<input id=\"chk\" type=\"checkbox\" checked>"
                 + "<select id=\"sel\"><option value=\"1\">one</option></select>"
                 + "</div>";
-        io.github.bulixengine.common.StandaloneHost view = new io.github.bulixengine.common.StandaloneHost(
+        io.github.bulixengine.common.host.StandaloneHost view = new io.github.bulixengine.common.host.StandaloneHost(
                 html, 300, 200, io.github.bulixengine.core.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());
@@ -208,7 +208,7 @@ class PaintKeysTest {
                 @Override public void syncLayers(List<SceneWalker.Group> want, io.github.bulixengine.core.paint.LayerContext at) { }
                 @Override public void drawItem(io.github.bulixengine.core.paint.model.PaintItem el, LayerContext.Item item, float flat) {
                     if (!"card_bg".equals(el.id())) return;
-                    bg[0] = io.github.bulixengine.common.TestItems.value(el);
+                    bg[0] = io.github.bulixengine.common.host.TestItems.value(el);
                     owner[0] = item.owner("card");
                     noSuchOwner[0] = item.owner("no-such-box") == null;
                 }
@@ -261,7 +261,7 @@ class PaintKeysTest {
                 + "<progress id=\"prog\" value=\"40\" max=\"100\" style=\"width:80px;height:10px;\"></progress>"
                 + "<div id=\"content\" style=\"width:150px;height:120px;\">hello</div>"
                 + "</div>";
-        io.github.bulixengine.common.StandaloneHost view = new io.github.bulixengine.common.StandaloneHost(
+        io.github.bulixengine.common.host.StandaloneHost view = new io.github.bulixengine.common.host.StandaloneHost(
                 html, 300, 200, io.github.bulixengine.core.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());
@@ -306,7 +306,7 @@ class PaintKeysTest {
         String html = "<div id=\"box\" style=\"width:100px;height:50px;background:#112233;\">"
                 + "<span id=\"txt\">Sample</span>"
                 + "</div>";
-        io.github.bulixengine.common.StandaloneHost view = new io.github.bulixengine.common.StandaloneHost(
+        io.github.bulixengine.common.host.StandaloneHost view = new io.github.bulixengine.common.host.StandaloneHost(
                 html, 300, 200, io.github.bulixengine.core.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());

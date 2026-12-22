@@ -152,7 +152,7 @@ class StructurePlanRatchetTest {
 
     @Test
     void inputSynthesisIsCentralized() throws IOException {
-        Path input = MAIN.resolve("common/UiInput.java");
+        Path input = MAIN.resolve("common/input/UiInput.java");
         assertTrue(Files.isRegularFile(input), "入力経路の本体がありません: " + input);
         String inputContent = read(input);
         for (String marker : INPUT_SYNTHESIS_MARKERS) {
@@ -166,7 +166,7 @@ class StructurePlanRatchetTest {
      * （S5: 型の置き場を層の内側のサブパッケージへ分けても、部品の外へ漏れていない入れ子型は漏れとみなさない）。
      */
     private static String componentOf(String pkg) {
-        Matcher m = Pattern.compile("^(io\\.github\\.bulixengine\\.core\\.[a-z0-9]+)(?:\\..*)?$").matcher(pkg);
+        Matcher m = Pattern.compile("^(io\\.github\\.bulixengine\\.(?:core\\.[a-z0-9]+|common))(?:\\..*)?$").matcher(pkg);
         return m.matches() ? m.group(1) : pkg;
     }
 

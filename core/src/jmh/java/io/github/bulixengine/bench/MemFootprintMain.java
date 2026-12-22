@@ -1,6 +1,6 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 

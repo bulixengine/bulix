@@ -6,7 +6,7 @@ import io.github.bulixengine.core.TestDocuments;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.paint.port.GpuCoverage;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.nio.file.Files;

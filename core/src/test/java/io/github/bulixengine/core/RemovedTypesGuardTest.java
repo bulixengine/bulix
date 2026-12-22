@@ -162,7 +162,7 @@ class RemovedTypesGuardTest {
         }
         Pattern read = Pattern.compile("\\b(it|el|item|c|p|phItem|mp3|wav|gif)\\.events\\(\\)");
         for (String root : allSourceRoots()) bad.addAll(checkCodeLines(repoRoot().resolve(root), read));
-        bad.addAll(checkCodeLines(repoRoot().resolve("core/src/testFixtures/java/io/github/bulixengine/common/TestItem.java"), table));
+        bad.addAll(checkCodeLines(repoRoot().resolve("core/src/testFixtures/java/io/github/bulixengine/common/view/TestItem.java"), table));
         assertEquals(List.of(), bad, "描く項目の属性の表が戻った（置換の中身は ItemContent の型で渡す。計画書 §3.5 M9-3B ②）");
     }
 

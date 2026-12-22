@@ -198,7 +198,7 @@
 <code>:core-lwjgl</code> を使うときだけ LWJGL のネイティブを追加してください（<code>lwjgl</code> / <code>lwjgl-glfw</code> / <code>lwjgl-opengl</code> の <code>3.3.3</code>、OS に合う <code>natives-*</code>）。書体は純 Java で読むので FreeType は要りません。
 そのほかの依存は <code>slf4j-api</code>・<code>annotations</code>・<code>gson</code>（glTF の読み込みだけが使う）です。fastutil は使いません（M6f-7L）。</p>
 <pre><code class="language-bash">java -cp &quot;bulix-core.jar:bulix-lwjgl.jar:bulix-gl.jar:lwjgl-*.jar:...&quot; \
-     io.github.bulixengine.common.StandaloneViewer page.html 1280 800
+     io.github.bulixengine.common.host.StandaloneViewer page.html 1280 800
 </code></pre>
 <p>Windows ではクラスパスの区切りは <code>;</code> です。</p>
 <h2 id="section-4">3. 自分のプログラムから使う</h2>

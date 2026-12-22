@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.raster;
 
-import io.github.bulixengine.common.TestItem;
+import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import org.junit.jupiter.api.Test;

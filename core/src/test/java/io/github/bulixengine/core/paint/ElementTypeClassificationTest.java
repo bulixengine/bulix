@@ -1,16 +1,16 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.DocumentLoader;
+import io.github.bulixengine.common.document.DocumentLoader;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.common.SoftwareRendering;
-import io.github.bulixengine.common.TestItem;
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.FrameRender;
-import io.github.bulixengine.common.Document;
+import io.github.bulixengine.common.view.SoftwareRendering;
+import io.github.bulixengine.common.view.TestItem;
+import io.github.bulixengine.common.host.TestItems;
+import io.github.bulixengine.common.view.FrameRender;
+import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.core.dom.InteractionState;
-import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.model.ElementType.RasterRoute;
 import io.github.bulixengine.core.paint.model.TextBlock;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.software;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.host.StandaloneHost;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 

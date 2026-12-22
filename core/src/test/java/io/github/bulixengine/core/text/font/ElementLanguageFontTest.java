@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.text.font;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FrameRender;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.ScrollState;
-import io.github.bulixengine.common.StandaloneHost;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.view.FrameRender;
+import io.github.bulixengine.common.document.Document;
+import io.github.bulixengine.common.view.ScrollState;
+import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.box.StyleSource;
 import io.github.bulixengine.core.css.ElementLanguage;

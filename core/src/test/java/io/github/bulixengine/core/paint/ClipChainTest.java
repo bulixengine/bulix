@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.Document;
-import io.github.bulixengine.common.TestItem;
-import io.github.bulixengine.common.TestItems;
-import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.document.Document;
+import io.github.bulixengine.common.view.TestItem;
+import io.github.bulixengine.common.host.TestItems;
+import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.paint.model.ClipChainPart;
 import io.github.bulixengine.core.paint.model.ClipRect;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -22,7 +22,7 @@ public class ClipChainTest {
     private static List<TestItem> render(String html) {
         Document doc = DocumentLoader.parseDocument(html, "", 500, 400);
         ScrollState ss = new ScrollState();
-        return TestItems.of(io.github.bulixengine.common.FrameRender.document(doc, 500, 400, java.util.Map.of(), ss, FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
+        return TestItems.of(io.github.bulixengine.common.view.FrameRender.document(doc, 500, 400, java.util.Map.of(), ss, FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
     }
 
     @Test

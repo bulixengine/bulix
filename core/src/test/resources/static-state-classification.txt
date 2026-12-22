@@ -51,9 +51,9 @@ core/css/StyleProperties.java#GROUP_BITS | IMMUTABLE_TABLE | プロパティ ID 
 core/paint/scene/DrawOps.java#FITS | IMMUTABLE_TABLE | 列挙の values() の写し。静的初期化で作った後は読むだけ（命令の頭の語の番号から列挙へ戻す）
 core/paint/scene/DrawOps.java#TYPES | IMMUTABLE_TABLE | 列挙の values() の写し。静的初期化で作った後は読むだけ（命令の頭の語の番号から列挙へ戻す）
 core/paint/model/PaintParts.java#FIXED | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ（部品の番号の綴りの表）
-common/CssResources.java#CACHE | PROCESS_RESOURCE | クラスパスの組み込みの CSS（テーマ）の本文の写し。種類は組み込みのテーマの数で決まり、増えない
-common/SheetLoader.java#SHEET_TEMPLATES | PURE_MEMO | 同じ本文・同じ環境のスタイルシートの雛形。synchronized の中でだけ触り、removeEldestEntry で上限つき
-common/EnginePrewarm.java#started | PROCESS_RESOURCE | プロセスに 1 回だけの下準備（クラスの読み込みと JIT）の進み。synchronized の中でだけ触る
+common/document/CssResources.java#CACHE | PROCESS_RESOURCE | クラスパスの組み込みの CSS（テーマ）の本文の写し。種類は組み込みのテーマの数で決まり、増えない
+common/document/SheetLoader.java#SHEET_TEMPLATES | PURE_MEMO | 同じ本文・同じ環境のスタイルシートの雛形。synchronized の中でだけ触り、removeEldestEntry で上限つき
+common/host/EnginePrewarm.java#started | PROCESS_RESOURCE | プロセスに 1 回だけの下準備（クラスの読み込みと JIT）の進み。synchronized の中でだけ触る
 core/EngineContext.java#SCOPED | THREAD_SCOPE | このスレッドで走っている面の文脈（runWith の間だけ置く）
 core/css/CssSyntax.java#VALUE_CACHE | PURE_MEMO | 値の文字列 → 字句の木（不変）。上限 VALUE_CACHE_LIMIT（256 件・512 字まで。M8-4 ①で 1,024 から下げた）で空にする。宣言の解析の経路は読んだ値（ParsedValue）を通して使わない（M8-4 ①）。残る読み手は描画・補間が算出値の字句を読み直す所（M9-3 で型付きの値にして消す）
 core/css/GlyphUnits.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
@@ -89,4 +89,4 @@ core/text/font/OtShaper.java#DEFAULT_GPOS | IMMUTABLE_TABLE | 既定で掛ける
 core/text/font/OtShaper.java#DEFAULT_GSUB | IMMUTABLE_TABLE | 既定で掛ける GSUB の機能の札（ccmp・locl・rlig・liga・clig・calt・rclt。読むだけ。M8-6 ③）
 core/text/font/OtShaper.java#OPTIONAL_LIGATURES | IMMUTABLE_TABLE | 字間が 0 でないとき止める合字の札（CSS Text 3 §8.2。読むだけ。M8-6 ③）
 core/text/font/OtShaper.java#VERTICAL_GSUB | IMMUTABLE_TABLE | 縦書きの正立で掛ける札（vert。読むだけ。M8-6 ③）
-common/Keys.java#CODES | IMMUTABLE_TABLE | 静的初期化で作った変わらない表（DOM の code の名前からキーコードの逆引き。Map.copyOf）
+common/input/Keys.java#CODES | IMMUTABLE_TABLE | 静的初期化で作った変わらない表（DOM の code の名前からキーコードの逆引き。Map.copyOf）

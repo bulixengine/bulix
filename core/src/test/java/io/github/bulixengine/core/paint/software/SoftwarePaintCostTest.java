@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.paint.software;
 
-import io.github.bulixengine.common.DocumentLoader;
-import io.github.bulixengine.common.FrameRender;
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.common.view.FrameRender;
 import io.github.bulixengine.core.TestDocuments;
-import io.github.bulixengine.common.TestBoxes;
+import io.github.bulixengine.common.view.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.dom.InteractionState;
-import io.github.bulixengine.common.ScrollState;
+import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -31,7 +31,7 @@ class SoftwarePaintCostTest {
     private static io.github.bulixengine.core.paint.RenderFrame items(String html, int w, int h) {
         var document = DocumentLoader.parseDocument(html, "", w, h);
         TestBoxes.Box root = TestBoxes.root(FrameRender.document(document, w, h, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState()).scene());
-        return io.github.bulixengine.common.FrameRender.document(document, w, h, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK,
+        return io.github.bulixengine.common.view.FrameRender.document(document, w, h, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK,
                 new io.github.bulixengine.core.dom.InteractionState()).renderFrame(); // シーンのフレーム（M3b-4.30b で列だけのフレームを消した）
     }
 
