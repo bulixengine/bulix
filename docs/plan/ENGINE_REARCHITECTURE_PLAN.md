@@ -10,7 +10,7 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**[7H-8](#candidate-results) は候補 `2.0.0-rc.9`（`cb4ee9e0`）で合格（2026-12-22）。[M6a-5A〜C](#m6a-5) も済み、エンジンは `bulixengine/bulix`、MOD は `nishiyu24/EnderFrameLib` に分かれた。次は M6a-5D（独立検証の残り）。** rc.8 は、正しい長い CSS の値でスタックがあふれるエンジンの欠陥が CI（`7725c938`）で見つかり不合格。直して rc.9 を発行し、手元の自動の項目を取り直した。[7H-7D](#pre-split) は利用者の確認と、rc.8・rc.9 の配布 JAR の機械での操作で済んだ。 rc.5 の操作で見つけた欠陥、YouTube を映像と音の 2 本で取る変更、構造の再監査の 4 件を入れて rc.6（`8180c850`）を発行したが、MOD の単独の試験でエンジンの退行（文書の子の入れ替え）が見つかり不合格にした。直して rc.7（`9d0b4185`）を発行した。その後の操作で見つけた、遅い配信元の動画の止まりと背を向けた画面の音の途切れを直し、`ac65bcc2` から rc.8 を発行して 7H の自動の項目を取り直した（[結果](#candidate-results)）。エンジンを変えたら、発行の前に今のソースを `build/repo` へ出し、EnderFrameLib の `scripts/check.sh --engine` で MOD も試す（[手順](../../CONTRIBUTING.md)）。2026-12-22 以前のコミットの番号は分割前の EnderFrameLib のもの（[新旧の対応表](archive/15_split_commit_map.txt)）。
+**[7H-8](#candidate-results) は候補 `2.0.0-rc.9`（`cb4ee9e0`）で合格（2026-12-22）。[M6a-5](#m6a-5)（分割と独立検証）も済み、エンジンは `bulixengine/bulix`、MOD は `nishiyu24/EnderFrameLib` にある。次は [M6f-9](PUBLIC_API_DESIGN.md#m6f-9)（公開の時刻・入力・例外の形）。[M6a-8](#m6a-8) の CI の分は並行してよい。** rc.8 は、正しい長い CSS の値でスタックがあふれるエンジンの欠陥が CI（`7725c938`）で見つかり不合格。直して rc.9 を発行し、手元の自動の項目を取り直した。[7H-7D](#pre-split) は利用者の確認と、rc.8・rc.9 の配布 JAR の機械での操作で済んだ。 rc.5 の操作で見つけた欠陥、YouTube を映像と音の 2 本で取る変更、構造の再監査の 4 件を入れて rc.6（`8180c850`）を発行したが、MOD の単独の試験でエンジンの退行（文書の子の入れ替え）が見つかり不合格にした。直して rc.7（`9d0b4185`）を発行した。その後の操作で見つけた、遅い配信元の動画の止まりと背を向けた画面の音の途切れを直し、`ac65bcc2` から rc.8 を発行して 7H の自動の項目を取り直した（[結果](#candidate-results)）。エンジンを変えたら、発行の前に今のソースを `build/repo` へ出し、EnderFrameLib の `scripts/check.sh --engine` で MOD も試す（[手順](../../CONTRIBUTING.md)）。2026-12-22 以前のコミットの番号は分割前の EnderFrameLib のもの（[新旧の対応表](archive/15_split_commit_map.txt)）。
 
 **順序**　[7H-7A〜D](#pre-split) → [7H-8 の判定](#candidate-results) → [M6a-5A〜D の分割と独立 CI](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8)。履歴の調査と CI の設計は並行してよい。
 
@@ -295,8 +295,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 40 | [M9-5](#m9-5) | Chrome 比 1.15 倍を超える残りの場面を内訳から削る（§4.6 の GA の条件） | 未着手 |
 | 41 | [M6a・f・j・g・h](#ga) | 公開工程の残り（alpha → [M6f-8](PUBLIC_API_DESIGN.md#m6f-8)・beta、Wayland・WPT・安全検証・GA）。前倒しした段は繰り返さない | 一部完了 |
 | 独立 | [M6f-7H](#mod-progress) | 公開契約・JPMS・外部利用例・MOD 実機・共通回帰を同じ候補で確認する | 7H-1〜6・7H-7B・7H-7C 済み。候補 `2.0.0-rc.9` で自動の検査・MOD 単独・GameTest・7H-8 の自動の共通回帰と OS をまたぐ再現が合格。7H-7A・7H-7D も済み。**7H-8 は合格（2026-12-22）** |
-| 独立 | [M6a-5](#m6a-5) | 履歴と成果物の保全、文書・CI の分離、切り出し、独立検証 | 着手（7H-8 合格）。A・B・C 済み、次は D。alpha の前提 |
-| 独立 | [M6f-9](PUBLIC_API_DESIGN.md#m6f-9) | 公開の時刻・ポインタの入力・例外の報告の形を決める | 未着手。M6a-5 の後、alpha の候補に入れる。alpha の前提 |
+| 独立 | [M6a-5](#m6a-5) | 履歴と成果物の保全、文書・CI の分離、切り出し、独立検証 | **済み（2026-12-22）**。A〜D の記録は [M6a-5](#m6a-5) |
+| 独立 | [M6f-9](PUBLIC_API_DESIGN.md#m6f-9) | 公開の時刻・ポインタの入力・例外の報告の形を決める | 次に行う。alpha の候補に入れる。alpha の前提 |
 | 独立 | [M6a-8](#m6a-8) | CI で Vulkan と Windows を回し、番人と整形文脈の終わりの処理を整理する | 未着手。CI の分はエンジンのリポジトリで行う（分割は済み） |
 
 <a id="mod-progress"></a>
@@ -784,7 +784,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 | M6a-5A　履歴と候補の保全 | 元の参照と候補一式を保全し、別クローンで `git filter-repo` を試す。初期の混在した `src/`、`b4d519bc` の core 移動、`75f21844` の MOD 移動、旧 `core-glfw`、`17bbf538` の改名を追う。旧 DLL はパスとオブジェクト ID で識別し、当時のライセンス・帰属表示と移行するコードを照合する | `CssParser.java` などの初期履歴、旧新コミット対応表、不要なバイナリと MOD 資産の有無、容量を確認。候補の repo・manifest・記録を `build/` の外から取得できる。履歴変換前のハッシュを保存。**済み**（下の記録） |
 | M6a-5B　テスト・文書・CI | MOD の設定ファイルの存在確認を MOD に移し、エンジンでは組み込み禁止を維持。相対リンクと旧リポジトリの絶対 URL を更新。エンジンに計画書・`ci-linux.ps1`・配布枝生成を置き、MOD に確認用パックと `mod-manual*` を移す。CI の実行者の制限が今のリポジトリの番号（`repository_id == '1418302315'`）に固定されているので、両側の番号に直す（直さないと新しい側の全ジョブが飛ばされ、何も検査しないまま失敗も出ない）。両側の CI、wrapper、改行・除外設定を整える | `build.yml`・`full-tests.yml`・`ci-linux.sh` から相手のソース前提を外す。MOD は固定成果物を取得し照合。利用者向け HTML は各側の原稿から生成し、Pages の URL と導線を確認する。**済み**（下の記録） |
 | M6a-5C　正式分割 | エンジンを `bulixengine/bulix`、MOD を EnderFrameLib へ。候補の 9 ファイルを Bulix の Release へ置き、[つなぎの 3 ファイル](#m6a-5b)と CI の条件の旧番号を消す。名前・`publishForMod`・公開設定を整理し、既存候補を上書きしない。MOD は jarJar の単一経路を維持 | 保存した元の参照と照合し、切り出し後の両コミットと取得先を記録。独立 CI は `includeBuild`・依存置換・手元の Maven に依存しない。**済み**（下の記録） |
-| M6a-5D　独立検証 | 各リポジトリ単独で全件試験と CI。MOD 本番・テスト・開発用の内部参照 0、`ModJarPackagingTest`、`runGameTestServer`・`runPackagedGameTestServer` を確認 | 内包先・版・サービス発見・資源読込・二重収録 0。依存や起動条件の変更で影響を受ける実機操作も再試験し、7H と別に結果を保存 |
+| M6a-5D　独立検証 | 各リポジトリ単独で全件試験と CI。MOD 本番・テスト・開発用の内部参照 0、`ModJarPackagingTest`、`runGameTestServer`・`runPackagedGameTestServer` を確認 | 内包先・版・サービス発見・資源読込・二重収録 0。依存や起動条件の変更で影響を受ける実機操作も再試験し、7H と別に結果を保存。**済み**（下の記録） |
 
 **M6a-5A の記録（2026-12-22・済み）**　置き場所は開発機のリポジトリの隣の `bulix-archive`（中の `README.md` に復元の手順。この機械の外には写していない）。
 
@@ -824,6 +824,17 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 | 発行前の MOD の確認 | `check.sh --engine <置き場所> <版>`。分割前の `mod-standalone.sh` の代わり |
 | Pages | bulix に `dev` だけ・本人の承認つきで有効にした。公開は承認のたびに 1 回 |
 | 手元 | 今のフォルダはエンジン。MOD は隣の `EnderFrameLib` |
+
+**M6a-5D の記録（2026-12-22・済み）**　公開したリポジトリを新しい場所へ clone し、手元のチェックアウトを使わずに確かめた（エンジン `db222b8d`、MOD `53c364b3`、Windows 11）。
+
+| 確認 | 結果 |
+| --- | --- |
+| エンジンの全件 | core 4,891・gl 261・vulkan 111・desktop 101・lwjgl 3、失敗 0。bulix の CI は `build`・`full-tests`（全件・WPT の全件・計測）とも合格 |
+| MOD の全件 | 512 件（`ModJarPackagingTest` を含む）、GameTest は開発・配布とも 6 / 6。エンジンは公開した Release から取得。CI 合格 |
+| 参照と二重収録 | 内部の型の参照 0（本番・試験・開発用）。JAR にエンジンのクラスの展開 0・開発用の見本 0、内包は rc.9 の 3 JAR だけで範囲は `[2.0.0-rc.9]`。ビルドは `mavenLocal`・`includeBuild`・依存の置換を使わない |
+| 実機（配布 JAR） | 起動時の版は 3 つとも rc.9、ERROR 0。ショーケース・PNG と SVG・同梱の動画・品物の頁を表示し、開発用の `/efdev` は無い |
+| 実機（開発） | 指定なしの `runClient` が固定した rc.9 で起動、ERROR 0。コンテナ・Canvas の見本・ショーケース・動画を表示 |
+| 回していない | 音・IME の変換・ホイール・YouTube。JAR が分割前と同じ SHA-256 なので 7H-7D の結果を引き継ぐ |
 
 **alpha の準備**　エンジン 5 本の NOTICE に MOD 固有の記載がある。両側の LICENSE・NOTICE・テンプレート由来の表示を点検し、`core/build.gradle` と `gradle/publish-core-module.gradle` の POM/SCM を新 URL にそろえる。`dev` → `main` の生成スクリプトを整備する。候補確定後に JAR や依存メタデータを変える場合は別の版を発行し、[再判定規則](#candidate-results) に従う。
 
