@@ -73,6 +73,35 @@ class ValueGrammarBoundTest {
         }
     }
 
+    /**
+     * 正しい値の照合は、値の長さだけ呼び出しを重ねない: 小さいスタック（256 KiB）でも長い並びを受け取る。以前は {@code background} の 40 層・
+     * {@code polygon()} の 640 点で、既定のスタックでもあふれた（実行時の最適化の進み方で深さが変わるので、CI で時々落ちた）。
+     */
+    @Test
+    void longValidListsDoNotNeedADeepStack() throws InterruptedException {
+        String[][] valid = {
+            {"background", layers("url(a.png) no-repeat 10px 20px / cover padding-box", 2_000, "blue")},
+            {"mask", layers("border-box content-box", 2_000, "none")},
+            {"box-shadow", layers("1px 2px 3px 4px red inset", 2_000, "0 0 1px blue")},
+            {"transition", layers("opacity 1s ease-in 2s", 2_000, "color 1s")},
+            {"font-family", layers("\"Noto Sans\"", 2_000, "serif")},
+            {"clip-path", "polygon(" + layers("1px 2px", 5_000, "3px 4px") + ")"},
+        };
+        for (String[] d : valid) {
+            Object[] result = new Object[1];
+            Thread t = new Thread(null, () -> {
+                try {
+                    result[0] = CompiledDeclarations.accepts(d[0], d[1]);
+                } catch (StackOverflowError e) {
+                    result[0] = "StackOverflowError";
+                }
+            }, "small-stack", 256 * 1024);
+            t.start();
+            t.join();
+            assertEquals(true, result[0], d[0]);
+        }
+    }
+
     @Test
     @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void stepLimitIsPerMatchAndSharedByNestedFunctionArguments() {
