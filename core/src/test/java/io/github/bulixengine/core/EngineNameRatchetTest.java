@@ -24,9 +24,9 @@ import org.junit.jupiter.api.Test;
  * エンジンのモジュールに戻らないことを守る番人（計画書 M6a-4。名前は記録 09 の「M6a の名前」）。
  *
  * <p>見る範囲は {@code :core}・{@code :core-gl}・{@code :core-lwjgl}・{@code :core-vulkan}・{@code :core-desktop} の
- * 全てのソースセットの文字のファイルとファイルの道（{@code META-INF/services} の名前を含む）。MOD（{@code :mod}）は名前と
+ * 全てのソースセットの文字のファイルとファイルの道（{@code META-INF/services} の名前を含む）。MOD（別のリポジトリ）は名前と
  * パッケージ {@code com.nishiyu.enderframelib} を EnderFrameLib のまま持つ（M6a-4）。リポジトリの道
- * {@code nishiyu24/EnderFrameLib}（POM の scm）は M6a-5 の切り出しまで実在の場所なので数えない。</p>
+ * {@code nishiyu24/EnderFrameLib}（POM の scm）は alpha で新しい場所に替えるまで数えない。</p>
  */
 public class EngineNameRatchetTest {
 
@@ -42,7 +42,7 @@ public class EngineNameRatchetTest {
     static final Pattern OLD_NAME = Pattern.compile(
             "com[./\\\\]+nishiyu[./\\\\]+enderframelib|EnderEngine|(?:(?<![A-Za-z])|(?<=-D))(?i:enderframe)(?!_ui|lib:)");
 
-    /** 実在するリポジトリの道（M6a-5 で {@code bulixengine/bulix} へ切り出すまで）。 */
+    /** POM の scm に残る分割前のリポジトリの道（候補の POM を変えないため。alpha で {@code bulixengine/bulix} に替えたら、この例外も消す）。 */
     static final Pattern REPOSITORY_URL = Pattern.compile("nishiyu24/EnderFrameLib");
 
     /** 文字として読むファイルの拡張子。 */

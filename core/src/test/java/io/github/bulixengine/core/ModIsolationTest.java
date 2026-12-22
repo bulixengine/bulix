@@ -52,9 +52,7 @@ class ModIsolationTest {
         assertEquals(List.of(), bad, "エンジンのモジュールが MOD のファイルを指している（実文書は TestDocuments、MOD の番人は MOD の試験へ。M6a-2）");
     }
 
-    /** 分割までのつなぎ（M6a-5C で消す）。ここに無いエンジンの道具と CI は MOD を知らない。 */
-    private static final Set<String> GLUE = Set.of(".github/workflows/mod.yml", "scripts/mod-standalone.sh", "scripts/ci-linux.d/mod.sh");
-    /** 道具と CI が MOD の木か、つなぎの道具を使う形（説明の注釈は見ない）。 */
+    /** 道具と CI が MOD の木か、分割の前のつなぎの道具を使う形（説明の注釈は見ない）。 */
     private static final Pattern MOD_USE = Pattern.compile("(?<![\\w./-])mod/|mod-standalone|mod-manual|efl-mod|EFL_MOD");
 
     /** エンジンの道具と CI は、MOD のソースが隣に無くても動く（M6a-5B）。 */
@@ -69,7 +67,7 @@ class ModIsolationTest {
             }
             for (Path f : files) {
                 String p = f.toString().replace('\\', '/');
-                if (GLUE.contains(p) || p.contains("/build/") || p.contains("/.gradle/")) continue;
+                if (p.contains("/build/") || p.contains("/.gradle/")) continue;
                 scanned++;
                 for (String line : Files.readAllLines(f, StandardCharsets.UTF_8)) {
                     String t = line.strip();

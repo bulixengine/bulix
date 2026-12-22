@@ -15,7 +15,7 @@ on:
 jobs:
   fuzz:
     if: >-
-      (github.repository_id == '1506292885' || github.repository_id == '1418302315') &&
+      github.repository_id == '1506292885' &&
       github.actor_id == '183931123' && github.triggering_actor == github.actor
     runs-on: ubuntu-latest
     timeout-minutes: 30

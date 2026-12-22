@@ -8,9 +8,9 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
-rootProject.name = 'EnderFrameLib'
+rootProject.name = 'Bulix'
 
-// リポジトリの主役は Minecraft に依存しない HTML/CSS の UI エンジン（:core 系）。ルートは素の Gradle で、プラグインを持たない。
+// Minecraft に依存しない HTML/CSS の UI エンジン（:core 系）。ルートは素の Gradle で、プラグインを持たない。
 // :core = エンジン本体（OpenGL・GLFW・Vulkan へのコンパイル依存を持たない）
 // :core-gl = OpenGL 3.2 の描画器（GL の口だけを呼ぶ）、:core-vulkan = Vulkan 1.1 バックエンド（Java 25。FFM で呼ぶ。M6c ⑤）、:core-lwjgl = LWJGL 版の GL の口・GLFW の窓・StandaloneViewer（仮の名前）
 // :core-desktop = OS を FFM で直に呼ぶ Java 25 のデスクトップのモジュール（動画と音の OS のデコーダ。計画書 §3.8 M6i・M6c ②）
@@ -20,5 +20,3 @@ include 'core-vulkan'
 include 'core-lwjgl'
 include 'core-desktop'
 
-// NeoForge の MOD（mod/）はエンジンの利用者の 1 つで、このビルドに含めない単独の Gradle のビルド（mod/settings.gradle。M6f-7H-5）。
-// エンジンは公開した成果物を版で引き、jarJar で内包する。手順は mod/README.md、通しの検査は scripts/mod-standalone.sh

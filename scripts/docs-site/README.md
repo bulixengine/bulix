@@ -23,7 +23,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory build/docs-site
 
 ## GitHub Pages
 
-公開先は `bulixengine/bulix` の Pages（分割の M6a-5C で初めて公開する。それまで[今の公開サイト](https://nishiyu24.github.io/EnderFrameLib/)に分割前の版が残る）。[公開ワークフロー](../../.github/workflows/docs-pages.yml) は開発者本人の手動実行に限定する。push やプルリクエストでは公開されない。
+[公開サイト](https://bulixengine.github.io/bulix/) は誰でも閲覧できる。[公開ワークフロー](../../.github/workflows/docs-pages.yml) は開発者本人の手動実行に限定する。push やプルリクエストでは公開されない。
 
 1. 公開する原稿と生成コードを確認し、既定ブランチ `dev` に反映する。
 2. 開発者が **Actions → Documentation → Run workflow** で `dev` を選ぶ。

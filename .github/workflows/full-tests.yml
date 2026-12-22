@@ -20,7 +20,7 @@ on:
 jobs:
   tests:
     if: >-
-      (github.repository_id == '1506292885' || github.repository_id == '1418302315') &&
+      github.repository_id == '1506292885' &&
       github.actor_id == '183931123' && github.triggering_actor == github.actor
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -68,7 +68,7 @@ jobs:
   # 一覧の取り直しは Run workflow の wpt_update（成果物の platform-linux.txt を取り込む）か、WSL で bash scripts/wpt-nightly.sh -Pwpt.update。
   wpt:
     if: >-
-      (github.repository_id == '1506292885' || github.repository_id == '1418302315') &&
+      github.repository_id == '1506292885' &&
       github.actor_id == '183931123' && github.triggering_actor == github.actor
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -117,7 +117,7 @@ jobs:
   # JMH の結果（JSON）を毎晩の成果物に残し、後から推移を比べる。
   timing:
     if: >-
-      (github.repository_id == '1506292885' || github.repository_id == '1418302315') &&
+      github.repository_id == '1506292885' &&
       github.actor_id == '183931123' && github.triggering_actor == github.actor
     runs-on: ubuntu-latest
     timeout-minutes: 40

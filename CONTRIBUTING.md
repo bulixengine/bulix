@@ -42,15 +42,14 @@ GL / Vulkan を作れない環境では GPU に依るテストは飛ばされる
 
 ---
 
-## 分割までのつなぎ（M6a-5C で消す）
+## MOD での確認（発行の前）
 
-MOD はまだ同じリポジトリの `mod/` にあり、単独の Gradle のビルドとして動く（開発の手順は `mod/` の CONTRIBUTING.md）。エンジンを直したら、
-発行の前に今のソースで MOD も確かめる。
+EnderFrameLib（NeoForge の MOD）は公開した成果物だけを使う利用者で、エンジンの試験に無い使い方をする。エンジンの本番コードを変えたら、候補を
+発行する前に今のソースで MOD の試験と GameTest も回す（rc.6 の退行はここで見つかった）。
 
 ```bash
-bash scripts/mod-standalone.sh     # エンジンを公開し、MOD をチェックアウトの外で build（試験込み）と両方の GameTest サーバー
-EFL_BULIX_CANDIDATE=<版> bash scripts/mod-standalone.sh   # 発行済みの候補で（manifest.tsv と SHA-256 を照合）
-./gradlew publishForMod            # bulix-{core,gl,lwjgl} を ~/.m2 へ（MOD の手元の反復）
+./gradlew publishMavenJavaPublicationToLocalRepoRepository          # 今のソースを build/repo へ
+bash ../EnderFrameLib/scripts/check.sh --engine "$PWD/build/repo" 2.0.0   # EnderFrameLib のチェックアウトで
 ```
 
 ---
@@ -208,7 +207,7 @@ CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 
   | PowerShell の引数 | 実行内容 |
   | :-- | :-- |
-  | なし | 全モジュールの `build test`、ヘッドレス Wayland、JS WPT、`scripts/ci-linux.d/` に置いた検査 |
+  | なし | 全モジュールの `build test`、ヘッドレス Wayland、JS WPT |
   | `-CiGates` | 既定の内容と、push 時の CI が見る確保量・経路の回数・保持ヒープ。確保量の許容幅は手元の既定を使う |
   | `-Full` | 上記に加えて増分と全再計算の交互 A/B、遅延の全件。描画器の切り替え・確保量・ヒープ・計測の基準値に触れた変更で使う |
 

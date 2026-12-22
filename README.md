@@ -1,6 +1,6 @@
 # EnderFrameLib
 
-[Read the guides / 利用ガイド](https://nishiyu24.github.io/EnderFrameLib/) · [Local preview](scripts/docs-site/README.md) · [Documentation index](docs/README.md)
+[Read the guides / 利用ガイド](https://bulixengine.github.io/bulix/) · [Local preview](scripts/docs-site/README.md) · [Documentation index](docs/README.md)
 
 [![Java 21+ (desktop & Vulkan modules: 25)](https://img.shields.io/badge/Java-21%2B_%28desktop%2FVulkan%3A_25%29-blue.svg)](https://openjdk.org/projects/jdk/21/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)

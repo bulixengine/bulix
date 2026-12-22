@@ -4,7 +4,7 @@
 
 ## 使う人向け
 
-[GitHub Pages でガイドを読む・検索する](https://nishiyu24.github.io/EnderFrameLib/) · [手元でプレビューする](../scripts/docs-site/README.md)
+[GitHub Pages でガイドを読む・検索する](https://bulixengine.github.io/bulix/) · [手元でプレビューする](../scripts/docs-site/README.md)
 
 HTML はブラウザーで直接開けます。Java のコード例は `core/README.md` で検査します。
 

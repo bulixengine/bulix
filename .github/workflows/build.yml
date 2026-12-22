@@ -5,7 +5,7 @@ name: build
 #     実時間で合否を決めるテスト（@Tag("timing")）は共有ランナーの混み具合で揺れるので -Ptest.excludeTags=timing で外す（開発機では流す）
 #   - 確保量と近道の経路の回数の回帰ゲート（:core:costGate。時間は機械ごとに揺れるので見ない）
 # 時間の基準値（benchmark）は、手動・夜間の full-tests ワークフローと開発機（pre-push フック・scripts/ci-linux.ps1）で回す。
-# 走らせてよいのは決めたリポジトリ（1506292885 = bulixengine/bulix、1418302315 = 分割前の nishiyu24/EnderFrameLib。後者は M6a-5C で外す）で、
+# 走らせてよいのは決めたリポジトリ（1506292885 = bulixengine/bulix）で、
 # 開発者本人（actor_id）が起こした実行だけ。所有者の名前とは比べない（bulix の所有者は組織なので、比べると全てのジョブが飛ばされる）。
 # 条件に合わないジョブは失敗でなく skip になる。知らないリポジトリへ写したら build.yml の repository のジョブが落ちて知らせる
 permissions:
@@ -25,7 +25,7 @@ jobs:
   repository:
     if: >-
       github.actor_id == '183931123' &&
-      !(github.repository_id == '1506292885' || github.repository_id == '1418302315')
+      !(github.repository_id == '1506292885')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -35,7 +35,7 @@ jobs:
 
   build:
     if: >-
-      (github.repository_id == '1506292885' || github.repository_id == '1418302315') &&
+      github.repository_id == '1506292885' &&
       github.actor_id == '183931123' && github.triggering_actor == github.actor
     runs-on: ubuntu-latest
     timeout-minutes: 30

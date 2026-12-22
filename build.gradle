@@ -1,14 +1,5 @@
-// ルートは素の Gradle（プラグインなし）。エンジンは :core 系。Minecraft の MOD（mod/）はこのビルドに含めない単独のビルド（mod/settings.gradle）。
+// ルートは素の Gradle（プラグインなし）。エンジンは :core 系。
 // ルートに設定を足すと全プロジェクトの設定に効くので、共通の設定は各モジュールか gradle/ の適用スクリプトに置く。
 tasks.named('wrapper', Wrapper).configure {
     distributionType = Wrapper.DistributionType.BIN
-}
-
-// MOD（mod/。このビルドに含めない別のビルド。M6f-7H-5）が版で引くエンジンの 3 成果物を、ローカル Maven（~/.m2）へ公開する。
-// MOD はこの後 mod/ で `./gradlew test` などを走らせる。置き場所を分けたいときは :core:publishMavenJavaPublicationToLocalRepoRepository
-// ほかで build/repo/ へ出し、MOD に -Pbulix.repo=<そのディレクトリ> を渡す（scripts/mod-standalone.sh はこちら）
-tasks.register('publishForMod') {
-    group = 'publishing'
-    description = 'MOD が引くエンジンの成果物 bulix-{core,gl,lwjgl} をローカル Maven へ公開する'
-    dependsOn ':core:publishToMavenLocal', ':core-gl:publishToMavenLocal', ':core-lwjgl:publishToMavenLocal'
 }
