@@ -78,7 +78,30 @@ class SwallowedExceptionRatchetTest {
         assertTrue(bad.isEmpty(), "握りつぶす例外のラチェット（core/src/test/resources/" + TABLE + "）:\n  " + String.join("\n  ", bad));
     }
 
+    /** 標準エラーへ直に出す例外は無い: 利用者のコードの例外は {@code UserErrors}（{@code View.Builder#onError}）、ほかはログ（M6f-9）。 */
+    @Test
+    void noExceptionIsPrintedToStandardError() throws IOException {
+        assertEquals(List.of(), printers(RatchetSupport.mainRoot()));
+    }
+
+    /** {@code printStackTrace} を呼ぶファイル。 */
+    static List<String> printers(Path root) throws IOException {
+        List<String> out = new ArrayList<>();
+        for (Path p : RatchetSupport.javaFiles(root)) {
+            String code = RatchetSupport.stripCommentsAndStrings(Files.readString(p, StandardCharsets.UTF_8), false);
+            if (code.contains(".printStackTrace(")) out.add(RatchetSupport.rel(root, p));
+        }
+        return out;
+    }
+
     // ------------------------------------------------------------------ 検査器自身の検証
+
+    @Test
+    void printerScanSkipsComments() throws IOException {
+        RatchetSupport.withTempSources(Map.of(
+                "A.java", "class A { void a(Exception e) { e.printStackTrace(); } }",
+                "B.java", "class B { // e.printStackTrace();\n}"), dir -> assertEquals(List.of("A.java"), printers(dir)));
+    }
 
     @Test
     void scannerCountsOnlyEmptyBroadCatches() throws IOException {

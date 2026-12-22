@@ -256,6 +256,28 @@ public final record host.EditState
     public java.lang.String host.EditState.textBefore()
 public abstract interface host.ElementHandle [実装: エンジン]
     public abstract long host.ElementHandle.documentGeneration()
+public final class host.ErrorReport
+    public boolean host.ErrorReport.equals(java.lang.Object)
+    public int host.ErrorReport.hashCode()
+    public host.ErrorReport$Source host.ErrorReport.source()
+    public java.lang.String host.ErrorReport.detail()
+    public java.lang.String host.ErrorReport.toString()
+    public java.lang.Throwable host.ErrorReport.error()
+    public static host.ErrorReport host.ErrorReport.of(host.ErrorReport$Source,java.lang.String,java.lang.Throwable)
+public static final enum host.ErrorReport$Source
+    enum (EVENT_LISTENER, TIMER, ANIMATION_FRAME, MICROTASK, OBSERVER, BEHAVIOR, SCRIPT, RENDERER, STATE, TASK)
+    public static final host.ErrorReport$Source host.ErrorReport$Source.ANIMATION_FRAME
+    public static final host.ErrorReport$Source host.ErrorReport$Source.BEHAVIOR
+    public static final host.ErrorReport$Source host.ErrorReport$Source.EVENT_LISTENER
+    public static final host.ErrorReport$Source host.ErrorReport$Source.MICROTASK
+    public static final host.ErrorReport$Source host.ErrorReport$Source.OBSERVER
+    public static final host.ErrorReport$Source host.ErrorReport$Source.RENDERER
+    public static final host.ErrorReport$Source host.ErrorReport$Source.SCRIPT
+    public static final host.ErrorReport$Source host.ErrorReport$Source.STATE
+    public static final host.ErrorReport$Source host.ErrorReport$Source.TASK
+    public static final host.ErrorReport$Source host.ErrorReport$Source.TIMER
+    public static host.ErrorReport$Source host.ErrorReport$Source.valueOf(java.lang.String)
+    public static host.ErrorReport$Source[] host.ErrorReport$Source.values()
 public final record host.FocusInfo
     record (host.ElementHandle element, boolean focusVisible, boolean textEntry, host.TextInputHints hints)
     public boolean host.FocusInfo.focusVisible()
@@ -630,6 +652,7 @@ public static final class host.View$Builder
     public host.View$Builder host.View$Builder.lifecycleListener(host.ViewLifecycleListener)
     public host.View$Builder host.View$Builder.localImages(java.nio.file.Path)
     public host.View$Builder host.View$Builder.manualTime()
+    public host.View$Builder host.View$Builder.onError(java.util.function.Consumer<? super host.ErrorReport>)
     public host.View$Builder host.View$Builder.resources(java.util.function.Function<java.lang.String, java.lang.String>)
     public host.View$Builder host.View$Builder.scripts(host.ScriptHost)
     public host.View$Builder host.View$Builder.sink(host.PixelSink)

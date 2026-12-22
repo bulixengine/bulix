@@ -57,6 +57,11 @@ final class DomResizeObserver implements ResizeObserver, LayoutObserver {
     }
 
     @Override
+    public String kind() {
+        return "ResizeObserver";
+    }
+
+    @Override
     public void layoutUpdated() {
         List<ResizeObserverEntry> changed = new ArrayList<>();
         for (Map.Entry<HtmlElement, double[]> e : observed.entrySet()) {

@@ -4,6 +4,7 @@ import io.github.bulixengine.core.dom.element.CustomElementPainter;
 import io.github.bulixengine.core.dom.element.HostDrawer;
 import io.github.bulixengine.core.dom.element.HostSize;
 import io.github.bulixengine.core.dom.element.ReplacedKind;
+import io.github.bulixengine.core.dom.node.UserErrors;
 import io.github.bulixengine.core.paint.model.SceneDrawer;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.extension.ElementRenderer;
@@ -32,6 +33,13 @@ public final class ExtensionRenderers {
     private static final int MAX_STATES = 4096;
 
     private final AtomicLong versions = new AtomicLong();
+    private final UserErrors errors;
+
+    /** @param errors 描き手の例外の受け口（描画の側から届く） */
+    public ExtensionRenderers(UserErrors errors) {
+        this.errors = errors;
+    }
+
     /** ホストが描き直しを知らせた回数（要素の番号 → 回数。論理の側が書き、描画の側が読む）。 */
     private final Map<Long, Long> bumps = new ConcurrentHashMap<>();
 
@@ -41,8 +49,8 @@ public final class ExtensionRenderers {
     }
 
     /** {@code tag} の定義の差し込み（{@code sizer}・{@code renderer} のどちらかは null でよい）。 */
-    CustomElementPainter painter(String origin, IntrinsicSizer sizer, ElementRenderer renderer) {
-        HostDrawer drawer = renderer == null ? null : new Drawer(origin, renderer);
+    CustomElementPainter painter(String tag, IntrinsicSizer sizer, ElementRenderer renderer) {
+        HostDrawer drawer = renderer == null ? null : new Drawer(tag, renderer);
         return new CustomElementPainter() {
             @Override public ReplacedKind kind() { return ReplacedKind.SCENE; }
             @Override public HostSize sceneSize(Map<String, String> attributes) { return size(sizer, attributes); }
@@ -71,13 +79,13 @@ public final class ExtensionRenderers {
 
     /** 公開の描き手を内部の口へ。 */
     private final class Drawer implements HostDrawer, SceneDrawer {
-        final String origin;
+        final String tag;
         final ElementRenderer renderer;
         final Map<Long, State> states = new HashMap<>();
         boolean reported;
 
-        Drawer(String origin, ElementRenderer renderer) {
-            this.origin = origin;
+        Drawer(String tag, ElementRenderer renderer) {
+            this.tag = tag;
             this.renderer = renderer;
         }
 
@@ -102,8 +110,7 @@ public final class ExtensionRenderers {
             } catch (RuntimeException e) {
                 if (!reported) { // 毎フレーム呼ぶので、知らせるのは描き手ごとに最初の 1 度だけ
                     reported = true;
-                    System.err.println("[bulix] " + origin + " の描き手が例外を投げた（この要素の中身を描かない）");
-                    e.printStackTrace();
+                    errors.report(io.github.bulixengine.host.ErrorReport.Source.RENDERER, tag, e);
                 }
                 return null;
             }

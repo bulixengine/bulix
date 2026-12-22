@@ -1,5 +1,6 @@
 package io.github.bulixengine.common;
 
+import io.github.bulixengine.core.dom.node.UserErrors;
 import io.github.bulixengine.core.paint.model.HostTextFace;
 import io.github.bulixengine.core.paint.model.PaintItem;
 import io.github.bulixengine.core.paint.model.SceneDrawer;
@@ -39,16 +40,18 @@ final class HostFonts implements FontResolver {
     /** 名前 → 拡張の書体（同じ名前を並びの違う値から引いても同じ面〈送り幅の記憶〉を使う）。 */
     private final Map<String, Optional<Face>> byName = new ConcurrentHashMap<>();
     private volatile int webVersion;
+    private final UserErrors errors;
 
-    private HostFonts(SystemFonts base, List<Function<String, ? extends HostFont>> lookups) {
+    private HostFonts(SystemFonts base, List<Function<String, ? extends HostFont>> lookups, UserErrors errors) {
+        this.errors = errors;
         this.base = base;
         this.lookups = List.copyOf(lookups);
         this.webVersion = base.webFonts().version();
     }
 
     /** 拡張の書体が無ければ {@code base} のまま。 */
-    static FontResolver over(SystemFonts base, List<Function<String, ? extends HostFont>> lookups) {
-        return lookups.isEmpty() ? base : new HostFonts(base, lookups);
+    static FontResolver over(SystemFonts base, List<Function<String, ? extends HostFont>> lookups, UserErrors errors) {
+        return lookups.isEmpty() ? base : new HostFonts(base, lookups, errors);
     }
 
     /** ホストが書体の中身を替えた（{@code invalidate().fonts()}）。覚えた答えと送り幅を忘れる。 */
@@ -92,7 +95,7 @@ final class HostFonts implements FontResolver {
     private Optional<Face> lookup(String name) {
         for (Function<String, ? extends HostFont> l : lookups) {
             HostFont f = l.apply(name);
-            if (f != null) return Optional.of(new Face(f, name));
+            if (f != null) return Optional.of(new Face(f, name, errors));
         }
         return Optional.empty();
     }
@@ -101,12 +104,14 @@ final class HostFonts implements FontResolver {
     static final class Face extends BitmapFontFace implements HostTextFace {
         private final HostFont font;
         private final String family;
+        private final UserErrors errors;
         /** 描き手が返した画素 → 変換した画素（同じ参照なら変換と転送を使い回す。描き手が手放せば消える）。 */
         private final Map<SurfaceImage, Pixmap> converted = Collections.synchronizedMap(new WeakHashMap<>());
         private volatile boolean reported;
 
-        Face(HostFont font, String family) {
+        Face(HostFont font, String family, UserErrors errors) {
             super(positive(font.unitsPerEm()), font.ascent(), font.descent(), BitmapFontFace.DEFAULT_LINE_GAP_RATIO);
+            this.errors = errors;
             this.font = font;
             this.family = family;
         }
@@ -136,8 +141,7 @@ final class HostFonts implements FontResolver {
             } catch (RuntimeException e) {
                 if (!reported) { // 毎フレーム呼ぶので、知らせるのは書体ごとに最初の 1 度だけ
                     reported = true;
-                    System.err.println("[bulix] 書体 " + family + " の描き手が例外を投げた（この文字を描かない）");
-                    e.printStackTrace();
+                    errors.report(io.github.bulixengine.host.ErrorReport.Source.RENDERER, family, e);
                 }
                 return null;
             }

@@ -212,8 +212,7 @@ public class EventDispatcher {
         try {
             entry.listener().handleEvent(event);
         } catch (Exception e) {
-            // イベントリスナー内の例外はログ記録または伝播
-            e.printStackTrace();
+            (microtasks != null ? microtasks.errors() : UserErrors.LOG).report(io.github.bulixengine.host.ErrorReport.Source.EVENT_LISTENER, event.getType(), e);
         } finally {
             if (ce != null && entry.passive()) {
                 ce.setInPassiveListener(false);

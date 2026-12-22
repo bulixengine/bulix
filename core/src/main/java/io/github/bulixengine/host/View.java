@@ -284,6 +284,7 @@ public interface View extends AutoCloseable {
         private boolean noDefaultExtensions;
         private final java.util.Set<Class<?>> withoutDefaults = new java.util.HashSet<>();
         private final java.util.List<ViewLifecycleListener> lifecycle = new java.util.ArrayList<>();
+        private java.util.function.Consumer<? super ErrorReport> onError;
 
         Builder(@Nullable BulixEngine engine, String html) {
             this.engine = engine;
@@ -509,6 +510,19 @@ public interface View extends AutoCloseable {
             return this;
         }
 
+        /**
+         * ページの中で動く利用者のコード（リスナー・タイマー・観測者・スクリプト・拡張の描き手など。{@link ErrorReport.Source}）が投げた例外を受け取る。
+         * 1 つの例外は 1 度だけ届き、ほかのリスナーとページは続く（HTML の report the exception）。決めなければログに書く。
+         *
+         * <p>例外が起きたスレッドで呼ぶ（多くは論理の側、描き手の例外は描画の側）。{@code handler} が投げた例外はログに書いて捨てる。
+         * {@link View#post} の仕事の例外は、返した {@code CompletableFuture} に入り、ここへは届かない。</p>
+         */
+        @ApiStatus.AvailableSince("2.0")
+        public Builder onError(java.util.function.Consumer<? super ErrorReport> handler) {
+            this.onError = java.util.Objects.requireNonNull(handler, "handler");
+            return this;
+        }
+
         /** エンジンの既定の拡張を、このビューには入れない。 */
         public Builder withoutDefaultExtensions() {
             this.noDefaultExtensions = true;
@@ -540,7 +554,7 @@ public interface View extends AutoCloseable {
             try {
                 return owner.impl().createView(new ViewSpec(html, width, height, dpr, clearColor, target, sink,
                         java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages, gpuApi, hostGpu, i18n, resources,
-                        classpathResources(), manualTime, workerThread, engine == null, scripts, extensions(owner), java.util.List.copyOf(lifecycle)));
+                        classpathResources(), manualTime, workerThread, engine == null, scripts, extensions(owner), java.util.List.copyOf(lifecycle), onError));
             } catch (RuntimeException | Error e) {
                 if (engine == null) owner.close();
                 throw e;
@@ -591,7 +605,7 @@ public interface View extends AutoCloseable {
                 platform.openWindow(owner.impl(), new ViewSpec(html, width, height, dpr, clearColor,
                         BulixEngine.Target.SOFTWARE, null, java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages,
                         GpuApi.AUTO, null, i18n, resources, classpathResources(), false, true, engine == null, scripts, extensions(owner),
-                        java.util.List.copyOf(lifecycle)), setup);
+                        java.util.List.copyOf(lifecycle), onError), setup);
             } finally {
                 if (engine == null) owner.close();
             }

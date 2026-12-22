@@ -218,4 +218,15 @@ final class ViewSetup {
         for (var child : new ArrayList<>(node.children())) changed |= applyI18nTo(child);
         return changed;
     }
+
+    /** 利用者のコードの例外の受け口（{@code View.Builder#onError}。無ければログ）。 */
+    static io.github.bulixengine.core.dom.node.UserErrors errors(ViewSpec s) {
+        return io.github.bulixengine.core.dom.node.UserErrors.to(s.onError());
+    }
+
+    /** 利用者のコードを動かす口（例外の受け口・スクリプト）を、最初の文書より前に結ぶ。 */
+    static void userCode(EngineView view, ViewSpec s) {
+        view.errors(errors(s));
+        view.scripts(s.scripts());
+    }
 }

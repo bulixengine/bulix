@@ -352,6 +352,9 @@ try (var engine = BulixEngine.builder().build();
 
 - **時刻**: 済み。公開の時刻は全て単調な時計の `double` のミリ秒で、`View#now()` がビューの時計を答える（起点は決めない。負にもなるので、「まだ無い」の印に 0 や負を使わない）。`Event#getTimeStamp`・`requestAnimationFrame`・タイマーも同じ時計。有限でない時刻は断る。壁時計 `Clock#millis` は期限と日付だけが読む。`HighRefreshTimeTest`
 - **ポインタの入力**: 済み。`HostInput` の移動・ボタン・離脱・ホイールに `PointerState`（修飾キー・押しているボタン・種別・識別子・時刻。`builder`）を添える。決めた値はその入力だけに効く。決めない修飾キーとボタンは、ビューが押下を受けてまだ離されていないもの（`Ctrl+A` だけを渡したホストの次のクリックは Ctrl＋クリックにならない）。`HostInput.Key` も項目を足せるよう record をやめた。窓の知らせ `WindowEvents` は修飾キーを渡す。`PointerStateInputTest`・`WindowedViewTest`・`Win32WindowedViewTest`・`WaylandWindowTest`
+- **利用者のコードの例外**: 済み。`View.Builder#onError` が `ErrorReport`（種類・名前・例外）を受け取る。決めなければログ。リスナー・タイマー・`requestAnimationFrame`・マイクロタスク・観測者・拡張の振る舞い・スクリプト・描き手・状態の束縛・作業スレッドの仕事が、同じ受け口（`UserErrors`）を 1 度ずつ通る。毎フレーム呼ぶ描き手は描き手ごとに、状態は鍵ごとに最初の 1 度だけ。`View#post` の例外は返した約束に入る。`ErrorReportTest`
+- **画像の無効化**: 形を決めた。今の `Invalidation#images()`（全ての画像を引き直す）は変えない。1 枚だけを引き直す形が要るときは、`ImageSource#load` に渡した `src` を受ける `images(String src)` を足す。`Invalidation` は利用者が実装しない型なので、足しても互換は壊れない。今は足さない（1 枚の差し替えが費用になる利用例がまだ無い）
+- **計測**: `memoryAndLatencyGate` は合格。`costGate` は 62 件中 61 件が合格し、`machine_ui.html open` が上限を超えることがある（確保量が約 64 万と約 67 万バイトの 2 通りに分かれ、上限は約 65.7 万）。交互の各 11 回で高いほうは、今の版が 6 回、M6f-9 の前（`4fdf7cb3b`）が 3 回。前からある揺れだが、頻度の差は決められていない。候補を出す前に、分かれる原因と基準（60.8 万）からの増加を調べる。上限は緩めない
 
 **手順**　先に利用例（144 Hz の補間の歩み、Ctrl＋クリックと Ctrl＋ホイール、例外を投げるリスナー）を外部利用例として書き、今の形で書けないことを示してから署名を変える。MOD・`:core-desktop`・`:core-lwjgl` の呼び手を同じコミットで替え、古い形を残さない。
 

@@ -83,6 +83,11 @@ final class DomIntersectionObserver implements IntersectionObserver, LayoutObser
     }
 
     @Override
+    public String kind() {
+        return "IntersectionObserver";
+    }
+
+    @Override
     public void layoutUpdated() {
         List<IntersectionObserverEntry> changed = new ArrayList<>();
         for (Map.Entry<HtmlElement, Integer> e : observed.entrySet()) {

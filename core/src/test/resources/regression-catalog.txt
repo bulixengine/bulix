@@ -545,3 +545,4 @@ M6f-9 | HighRefreshTimeTest#animationsAdvanceEvenlyAt144Hz | 公開の時刻が�
 M6f-9 | OsVideoSourceGifTest#pausingWorksWhenTheMonotonicClockIsNegative | 単調な時計が負の値を返す環境で、GIF を止めても進み続けた（「止めた時刻が 0 以上」で止めたかを見分けた）。まだ無い時刻の印を NaN にした
 
 M6f-9 | WindowedViewTest#theModifiersOfTheWindowReachTheMouseEvents | 窓とホストのポインターの入力に修飾キーが無く、Ctrl＋クリック・Shift＋クリック・Ctrl＋ホイールがページに届かなかった（ctrlKey がいつも false）。ポインターの入力に PointerState を添え、窓の知らせ WindowEvents が修飾キーを渡す
+M6f-9 | ErrorReportTest#observersAreReported | ResizeObserver・IntersectionObserver のコールバックが投げた例外が、どこにも出ずに消えた（ほかの口は標準エラーとログに分かれ、ホストは受け取れなかった）。利用者のコードの例外を 1 つの受け口 UserErrors に通し、View.Builder#onError へ渡す

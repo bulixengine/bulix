@@ -48,7 +48,8 @@ public final class EngineRuntime implements EngineInstance {
 
         @Override
         public io.github.bulixengine.web.DOMParser newDOMParser(List<io.github.bulixengine.extension.Extension> extensions) {
-            var vocabulary = ExtensionInstaller.install(extensions, io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY).vocabulary();
+            var vocabulary = ExtensionInstaller.install(extensions, io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY,
+                    io.github.bulixengine.core.dom.node.UserErrors.LOG).vocabulary();
             return new io.github.bulixengine.core.dom.node.InertDocumentParser(vocabulary.tagMacros());
         }
 

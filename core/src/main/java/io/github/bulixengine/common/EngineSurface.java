@@ -179,7 +179,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         // 拡張は最初の文書の解析より前に、ビューを作り始める前に入れる（重なりや拡張の例外なら何も作らずに投げる。M6f-5A）。ビューの語彙は
         // 空から始め、このビューに入れた拡張だけを持つ（global の語彙〈MOD の画面の文脈〉を黙って受け継がない）
         var base = EngineContext.global().host();
-        ExtensionInstaller.Installed extensions = ExtensionInstaller.install(s.extensions(), io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY);
+        ExtensionInstaller.Installed extensions = ExtensionInstaller.install(s.extensions(), io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY, ViewSetup.errors(s));
         WebFonts registry = new WebFonts();
         var context = new EngineContext(ViewSetup.services(s, base.withVocabulary(extensions.vocabulary()), registry, engine.workers()));
         try {
@@ -192,12 +192,12 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
 
     private static EngineSurface create(ViewSpec s, EngineRuntime engine, EngineContext context, WebFonts registry,
                                         ExtensionInstaller.Installed extensions, boolean windowed) {
-        FontResolver fonts = HostFonts.over(ViewSetup.fonts(s, registry), extensions.fonts()); // 拡張の字形をホストが描く書体（M6f-7F）
+        FontResolver fonts = HostFonts.over(ViewSetup.fonts(s, registry), extensions.fonts(), ViewSetup.errors(s)); // 拡張の字形をホストが描く書体（M6f-7F）
         ImageProvider images = ViewSetup.images(s, engine.videoDecoder(), extensions);
         GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
         ViewSetup.BackendFactory f = ViewSetup.backends(s, fonts, images, gpuProvider, engine.devices());
         RenderBackend backend = windowed ? new SoftwareRenderBackend(1, 1, 1f) : f.create(s.width(), s.height(), s.devicePixelRatio());
-        LogicLoop loop = s.workerThread() ? LogicLoop.worker("bulix-view-logic") : new LogicLoop(LogicLoop.CALLER);
+        LogicLoop loop = s.workerThread() ? LogicLoop.worker("bulix-view-logic", ViewSetup.errors(s)) : new LogicLoop(LogicLoop.CALLER);
         EngineSurface surface;
         StandaloneHost view;
         try {
@@ -208,7 +208,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
             view = new StandaloneHost(null, s.width(), s.height(), s.devicePixelRatio(), fonts, loop).images(images);
             if (clock != null) view.clock(clock);
             backend.profiler(view.ui().profiler());
-            view.ui().scripts(s.scripts());
+            ViewSetup.userCode(view.ui(), s);
             surface = new EngineSurface(engine, s, context, registry, view, f, gpuProvider, backend, images, clock,
                     extensions, fonts, windowed);
             view.onDocumentAttached(surface::documentAttached);

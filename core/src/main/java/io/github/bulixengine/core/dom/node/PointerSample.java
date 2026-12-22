@@ -23,6 +23,12 @@ public record PointerSample(int modifiers, int buttons, String type, int id, dou
 
     public boolean meta() { return (modifiers & META) != 0; }
 
+    /** 全ての項目を替えた状態（同じ値ならこの値を使い回す。入力のたびに呼ぶので）。 */
+    public PointerSample with(int modifiers, int buttons, String type, int id, double time) {
+        return modifiers == this.modifiers && buttons == this.buttons && type.equals(this.type) && id == this.id
+                && Double.compare(time, this.time) == 0 ? this : new PointerSample(modifiers, buttons, type, id, time);
+    }
+
     /** 修飾キーだけを替え、時刻を外した状態（キーの入力・外のドラッグから分かった修飾キー）。 */
     public PointerSample withModifiers(int mods) {
         return mods == modifiers ? untimed() : new PointerSample(mods, buttons, type, id, Double.NaN);

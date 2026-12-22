@@ -75,7 +75,11 @@ public final class ElementReactions {
         @Nullable final String attribute;
         boolean connected;
 
-        Slot(Behavior behavior, Binding binding, @Nullable String attribute) {
+        /** 例外の報告に添える名前（タグ、または見張る属性）。 */
+        final String name;
+
+        Slot(Behavior behavior, Binding binding, @Nullable String attribute, String name) {
+            this.name = name;
             this.behavior = behavior;
             this.binding = binding;
             this.attribute = attribute;
@@ -237,7 +241,7 @@ public final class ElementReactions {
         Binding tag = table.byTag().get(node.tag);
         if (tag != null && tag.observed().contains(name) && slots != null) {
             Slot t = slots.find(null);
-            if (t != null && t.connected) call(() -> t.behavior.attributeChanged(name, r.oldValue(), r.newValue()));
+            if (t != null && t.connected) call(t, () -> t.behavior.attributeChanged(name, r.oldValue(), r.newValue()));
         }
         Binding byAttr = table.byAttribute().get(name);
         if (byAttr == null) return;
@@ -249,7 +253,7 @@ public final class ElementReactions {
                 if (!slots.anyConnected()) live.remove(node);
             }
         } else if (s != null && s.connected) {
-            call(() -> s.behavior.attributeChanged(name, r.oldValue(), r.newValue()));
+            call(s, () -> s.behavior.attributeChanged(name, r.oldValue(), r.newValue()));
         } else {
             connect(node, slot(node, byAttr, name));
         }
@@ -263,11 +267,12 @@ public final class ElementReactions {
             Slot s = slots.find(attribute);
             if (s != null) return s;
         }
+        String name = attribute != null ? attribute : node.tag;
         Behavior b;
         try {
             b = binding.factory().create(node);
         } catch (RuntimeException e) {
-            report(e);
+            report(name, e);
             return null;
         }
         if (b == null) return null;
@@ -275,7 +280,7 @@ public final class ElementReactions {
             slots = new Slots();
             node.rare().behaviors = slots;
         }
-        Slot s = new Slot(b, binding, attribute);
+        Slot s = new Slot(b, binding, attribute, name);
         slots.list.add(s);
         return s;
     }
@@ -285,20 +290,20 @@ public final class ElementReactions {
         if (s == null || s.connected) return;
         s.connected = true;
         live.add(node);
-        call(s.behavior::connected);
+        call(s, s.behavior::connected);
     }
 
     private void disconnect(Slot s) {
         if (!s.connected) return;
         s.connected = false;
-        call(s.behavior::disconnected);
+        call(s, s.behavior::disconnected);
     }
 
-    private void call(Runnable r) {
+    private void call(Slot s, Runnable r) {
         try {
             r.run();
         } catch (RuntimeException e) {
-            report(e);
+            report(s.name, e);
         }
     }
 
@@ -309,7 +314,7 @@ public final class ElementReactions {
     }
 
     /** HTML の report the exception（リスナーの例外と同じ扱い。ほかの知らせは続ける）。 */
-    private static void report(Throwable e) {
-        e.printStackTrace();
+    private void report(String name, Throwable e) {
+        document.window().errors().report(io.github.bulixengine.host.ErrorReport.Source.BEHAVIOR, name, e);
     }
 }

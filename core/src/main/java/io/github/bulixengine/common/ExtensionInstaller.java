@@ -8,6 +8,7 @@ import io.github.bulixengine.core.dom.node.ElementReactions;
 import io.github.bulixengine.core.dom.node.HostVocabulary;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.TagMacro;
+import io.github.bulixengine.core.dom.node.UserErrors;
 import io.github.bulixengine.core.dom.parser.HtmlParser;
 import io.github.bulixengine.extension.AttributeBehaviors;
 import io.github.bulixengine.extension.BehaviorFactory;
@@ -64,8 +65,6 @@ public final class ExtensionInstaller {
     public record Installed(HostVocabulary vocabulary, List<Extension> installed, Map<Class<?>, Object> services,
                             Map<String, ImageSource> images, ExtensionRenderers renderers,
                             List<Function<String, ? extends HostFont>> fonts) implements ViewExtensions {
-        public static final Installed NONE = new Installed(HostVocabulary.EMPTY, List.of(), Map.of(), Map.of(), new ExtensionRenderers(), List.of());
-
         public Installed {
             installed = List.copyOf(installed);
             services = Map.copyOf(services);
@@ -92,10 +91,10 @@ public final class ExtensionInstaller {
     }
 
     /** {@code extensions} を入れる順に入れ、ホストの語彙 {@code base} に重ねる。重なりや拡張の例外ならそのまま投げる（何も残さない）。 */
-    public static Installed install(List<Extension> extensions, HostVocabulary base) {
+    public static Installed install(List<Extension> extensions, HostVocabulary base, UserErrors errors) {
         Objects.requireNonNull(base, "base");
-        if (extensions.isEmpty()) return new Installed(base, List.of(), Map.of(), Map.of(), new ExtensionRenderers(), List.of());
-        Staging st = new Staging(base);
+        if (extensions.isEmpty()) return new Installed(base, List.of(), Map.of(), Map.of(), new ExtensionRenderers(errors), List.of());
+        Staging st = new Staging(base, errors);
         for (Extension e : extensions) {
             Context ctx = new Context(st, Objects.requireNonNull(e, "extension"));
             try {
@@ -132,9 +131,10 @@ public final class ExtensionInstaller {
         final List<Function<String, ? extends HostFont>> fonts = new ArrayList<>();
         final StringBuilder sheets = new StringBuilder();
         /** このビューの描き手の版（M6f-5C）。 */
-        final ExtensionRenderers renderers = new ExtensionRenderers();
+        final ExtensionRenderers renderers;
 
-        Staging(HostVocabulary base) {
+        Staging(HostVocabulary base, UserErrors errors) {
+            this.renderers = new ExtensionRenderers(errors);
             this.base = base;
             for (String t : base.elements().keySet()) tags.put(t, "ホストの語彙");
             for (String t : base.tagMacros().keySet()) tags.put(t, "ホストの語彙");
@@ -376,7 +376,7 @@ public final class ExtensionInstaller {
             if (prior != null) throw conflict("タグ " + tag, prior, ctx.name);
             st.tags.put(tag, ctx.name);
             if (image != null) st.elements.put(tag, ElementDefinition.host(tag, imagePainter(image)));
-            if (sizer != null || renderer != null) st.elements.put(tag, ElementDefinition.host(tag, st.renderers.painter(ctx.name, sizer, renderer)));
+            if (sizer != null || renderer != null) st.elements.put(tag, ElementDefinition.host(tag, st.renderers.painter(tag, sizer, renderer)));
             if (template != null) st.macros.put(tag, macro(template));
             if (behavior != null) st.byTag.put(tag, new ElementReactions.Binding(adapt(behavior), observed, ctx.name));
             registered = true;

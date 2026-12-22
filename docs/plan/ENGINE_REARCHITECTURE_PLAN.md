@@ -10,7 +10,7 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**[7H-8](#candidate-results) は候補 `2.0.0-rc.9`（`cb4ee9e0`）で合格（2026-12-22）。[M6a-5](#m6a-5)（分割と独立検証）も済み、エンジンは `bulixengine/bulix`、MOD は `nishiyu24/EnderFrameLib` にある。[M6f-9](PUBLIC_API_DESIGN.md#m6f-9)（公開の時刻・入力・例外の形）を進めている（時刻とポインタの入力は済み。残りは例外の報告・画像の無効化の形）。[M6a-8](#m6a-8) の CI の分は並行してよい。** rc.8 は、正しい長い CSS の値でスタックがあふれるエンジンの欠陥が CI（`7725c938`）で見つかり不合格。直して rc.9 を発行し、手元の自動の項目を取り直した。[7H-7D](#pre-split) は利用者の確認と、rc.8・rc.9 の配布 JAR の機械での操作で済んだ。 rc.5 の操作で見つけた欠陥、YouTube を映像と音の 2 本で取る変更、構造の再監査の 4 件を入れて rc.6（`8180c850`）を発行したが、MOD の単独の試験でエンジンの退行（文書の子の入れ替え）が見つかり不合格にした。直して rc.7（`9d0b4185`）を発行した。その後の操作で見つけた、遅い配信元の動画の止まりと背を向けた画面の音の途切れを直し、`ac65bcc2` から rc.8 を発行して 7H の自動の項目を取り直した（[結果](#candidate-results)）。エンジンを変えたら、発行の前に今のソースを `build/repo` へ出し、EnderFrameLib の `scripts/check.sh --engine` で MOD も試す（[手順](../../CONTRIBUTING.md)）。2026-12-22 以前のコミットの番号は分割前の EnderFrameLib のもの（[新旧の対応表](archive/15_split_commit_map.txt)）。
+**[7H-8](#candidate-results) は候補 `2.0.0-rc.9`（`cb4ee9e0`）で合格（2026-12-22）。[M6a-5](#m6a-5)（分割と独立検証）も済み、エンジンは `bulixengine/bulix`、MOD は `nishiyu24/EnderFrameLib` にある。[M6f-9](PUBLIC_API_DESIGN.md#m6f-9)（公開の時刻・入力・例外の形）を進めている（4 件とも済み。残りは公開 API の差分の人による確認と、新しい候補での 7H の取り直し）。[M6a-8](#m6a-8) の CI の分は並行してよい。** rc.8 は、正しい長い CSS の値でスタックがあふれるエンジンの欠陥が CI（`7725c938`）で見つかり不合格。直して rc.9 を発行し、手元の自動の項目を取り直した。[7H-7D](#pre-split) は利用者の確認と、rc.8・rc.9 の配布 JAR の機械での操作で済んだ。 rc.5 の操作で見つけた欠陥、YouTube を映像と音の 2 本で取る変更、構造の再監査の 4 件を入れて rc.6（`8180c850`）を発行したが、MOD の単独の試験でエンジンの退行（文書の子の入れ替え）が見つかり不合格にした。直して rc.7（`9d0b4185`）を発行した。その後の操作で見つけた、遅い配信元の動画の止まりと背を向けた画面の音の途切れを直し、`ac65bcc2` から rc.8 を発行して 7H の自動の項目を取り直した（[結果](#candidate-results)）。エンジンを変えたら、発行の前に今のソースを `build/repo` へ出し、EnderFrameLib の `scripts/check.sh --engine` で MOD も試す（[手順](../../CONTRIBUTING.md)）。2026-12-22 以前のコミットの番号は分割前の EnderFrameLib のもの（[新旧の対応表](archive/15_split_commit_map.txt)）。
 
 **順序**　[7H-7A〜D](#pre-split) → [7H-8 の判定](#candidate-results) → [M6a-5A〜D の分割と独立 CI](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8)。履歴の調査と CI の設計は並行してよい。
 
@@ -251,6 +251,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 文書のスクリプト | `View.Builder#scripts`（`host.ScriptHost`）を登録したビューだけ、`DocumentScripts` が文書を読む: `HtmlParser.DocumentParse` が `</script>` で止まり、最初のスクリプトの前までの木を据えてから以後の挿入を DOM の操作（変更の通知が出る）にする。1 本を 1 つのタスク（戻ると checkpoint）、`defer`/`async` の外部は解析の後、最後に `DOMContentLoaded` と `load`。実行系が `enqueueMicrotask` で受け取ったマイクロタスクはエンジンの列に入れない（`DomWindow.ScriptJobs`。JS の Promise のジョブと 1 本の列）。登録が無ければ全文を一度に解析する。言語の実装はエンジンに無く、GraalJS は `dev` の試験専用（公開物だけを読む単独のビルド `scripts/wpt-js`・`:core:wptJsSmoke`） |
 | 資源の予算 | ビューはエンジンの予算（`BulixEngine.builder().resourceBudget`・`engine.budget()`。`common.EngineBudget` が `core.paint.budget.ResourcePool` を包む）に描画器ごとの `ResourceAccount` を開き、作り直した描画器も同じ予算で数える。置き場の上限は `ResourceAccount#headroom`（CPU の見積もりは `cpu.screen` に数えた画面を除いて比べる）、削られたら `starve`。GPU の会計は `GpuResources`。返すのは `RenderBackend#reclaim`（描くスレッド・フレームの外。`EngineSurface#frame`・`WindowedView#tick`・`render` の初め）。描画先・アトラス・画像・合成のタイルは返さない分類で、返す求めの理由にしない。GPU の描画器は作り直す CPU の部品へ字形の記憶を引き継ぐ（M9-2J） |
 | 要素の定義 | `ElementRegistry#of` が標準とホストの定義を引き、`BoxNode.def` → `SceneLayer.def` と渡す。既定のスタイルは `ua.css`。配置・描画・当たり判定はタグ名を読まない |
+| ポインターの入力 | ホストの `HostInput`・`PointerState` と窓の `WindowEvents` を `InputRouter` が受け、ビューに 1 つの `PointerTracker`（決めない修飾キーとボタンを、押下を受けてまだ離されていないもので埋める）が `PointerSample` にする。`CoreEvent` のマウス・ポインター・ホイールとドラッグは全てこの値を読む |
+| 利用者のコードの例外 | リスナー・タイマー・観測者・スクリプト・拡張・状態・作業スレッドの例外を受け止める所は、ビューに 1 つの `UserErrors`（文書へは `DomWindow#errors`）へ 1 度ずつ報告する。受け手は `View.Builder#onError`、無ければログ。本番のコードに `printStackTrace` は無い |
 | 当たり判定・ホイール | `SceneHitTest` が描画の逆順を走査し、ホイールではスクロール候補を列挙する。`ClipScope` は通常の子に親、絶対・固定配置に包含ブロックのクリップを渡す。Top Layer は継承しない。スクロールバーの順は `ScrollbarOrder.firstEscaper`、入力固有の条件は候補の選択時に判定 |
 
 <a id="phases"></a>
@@ -296,7 +298,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 41 | [M6a・f・j・g・h](#ga) | 公開工程の残り（alpha → [M6f-8](PUBLIC_API_DESIGN.md#m6f-8)・beta、Wayland・WPT・安全検証・GA）。前倒しした段は繰り返さない | 一部完了 |
 | 独立 | [M6f-7H](#mod-progress) | 公開契約・JPMS・外部利用例・MOD 実機・共通回帰を同じ候補で確認する | 7H-1〜6・7H-7B・7H-7C 済み。候補 `2.0.0-rc.9` で自動の検査・MOD 単独・GameTest・7H-8 の自動の共通回帰と OS をまたぐ再現が合格。7H-7A・7H-7D も済み。**7H-8 は合格（2026-12-22）** |
 | 独立 | [M6a-5](#m6a-5) | 履歴と成果物の保全、文書・CI の分離、切り出し、独立検証 | **済み（2026-12-22）**。A〜D の記録は [M6a-5](#m6a-5) |
-| 独立 | [M6f-9](PUBLIC_API_DESIGN.md#m6f-9) | 公開の時刻・ポインタの入力・例外の報告の形を決める | 次に行う。alpha の候補に入れる。alpha の前提 |
+| 独立 | [M6f-9](PUBLIC_API_DESIGN.md#m6f-9) | 公開の時刻・ポインタの入力・例外の報告の形を決める | 実装は済み（2026-12-22）。残りは公開 API の差分の人による確認と、新しい候補での 7H の取り直し。alpha の前提 |
 | 独立 | [M6a-8](#m6a-8) | CI で Vulkan と Windows を回し、番人と整形文脈の終わりの処理を整理する | 未着手。CI の分はエンジンのリポジトリで行う（分割は済み） |
 
 <a id="mod-progress"></a>

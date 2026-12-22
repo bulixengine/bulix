@@ -154,7 +154,7 @@ public final class EngineView implements AutoCloseable {
         this.host = Objects.requireNonNull(host, "host must not be null");
         interactionState.canvasFonts(host::fontResolver); // <canvas> の文字もビューの書体で（M6f-7G-2）
         this.requests = new FrameRequests(host, interactionState.changeLedger());
-        this.timers = new UiTimers(sessionId, () -> clock.now()); // タイマーもビューの時計で読む（差し替えに追従する）
+        this.timers = new UiTimers(sessionId, () -> clock.now(), () -> errors); // タイマーもビューの時計で読む（差し替えに追従する）
         interactionState.bindStyleLookup(v3::styleOf); // CSSOM の算出スタイルは箱の木から
         interactionState.bindClock(() -> clock.now()); // イベントの時刻もビューの時計で読む（差し替えに追従する）
         v3.images(io.github.bulixengine.core.box.ViewImages.of(this::imageSize, this::svgImage, this::imagePixels));
@@ -505,9 +505,18 @@ public final class EngineView implements AutoCloseable {
             }
             live.setLayoutQuery(boxLayoutQuery);
             edits.attach(live, host);
+            live.window().errors(errors);
         }
         host.documentAttached(document);
     }
+
+    /** このビューの利用者のコードの例外の受け口（{@code View.Builder#onError}。M6f-9）。 */
+    private volatile io.github.bulixengine.core.dom.node.UserErrors errors = io.github.bulixengine.core.dom.node.UserErrors.LOG;
+
+    /** 利用者のコードの例外の受け口を替える（最初の文書より前に）。 */
+    void errors(io.github.bulixengine.core.dom.node.UserErrors errors) { this.errors = Objects.requireNonNull(errors, "errors"); }
+
+    io.github.bulixengine.core.dom.node.UserErrors errors() { return errors; }
 
     /** 文書の {@code <script>} を動かすホスト（M6f-3C。null なら動かさない）。 */
     private io.github.bulixengine.host.ScriptHost scripts;

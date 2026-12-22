@@ -73,6 +73,7 @@ public final class DomWindow implements Window, ListenerTarget {
     private final TargetListeners listeners = new TargetListeners();
     private final Microtasks microtasks;
     private volatile @Nullable Host host;
+    private volatile UserErrors errors = UserErrors.LOG;
 
     DomWindow(HtmlDocument document) {
         this.document = document;
@@ -104,6 +105,15 @@ public final class DomWindow implements Window, ListenerTarget {
     /** まだ動かしていないマイクロタスクがあるか（ホストの起床の条件）。 */
     public boolean hasPendingMicrotasks() {
         return microtasks.hasPending();
+    }
+
+    /** この文書の利用者のコードの例外の受け口（ビューに付くまではログ。文書を外した後も {@code pagehide} のリスナーのために残す）。 */
+    public UserErrors errors() {
+        return errors;
+    }
+
+    public void errors(UserErrors errors) {
+        this.errors = java.util.Objects.requireNonNull(errors, "errors");
     }
 
     /** 内部の文書。 */

@@ -319,8 +319,8 @@ public class HtmlDocument extends HtmlNode implements Document {
             for (LayoutObserver observer : layoutObservers) {
                 try {
                     window().runCallback(observer::layoutUpdated); // 観測者のコールバックごとに checkpoint
-                } catch (RuntimeException ignored) {
-                    // 利用者のコールバックの例外で他の観測や描画を止めない
+                } catch (RuntimeException e) { // 他の観測や描画は止めない
+                    window().errors().report(io.github.bulixengine.host.ErrorReport.Source.OBSERVER, observer.kind(), e);
                 }
             }
         } finally {

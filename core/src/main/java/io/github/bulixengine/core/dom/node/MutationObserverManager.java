@@ -112,7 +112,7 @@ public final class MutationObserverManager {
     /** DOM §4.3.2 notify mutation observers の 1 回: 記録を持つ観測者へ、観測を始めた順に 1 回ずつ渡す（{@link Microtasks} が呼ぶ）。 */
     static void notifyObservers(HtmlDocument doc) {
         for (HtmlMutationObserver obs : doc.mutationObservers()) {
-            obs.deliver();
+            obs.deliver(doc.window().errors());
         }
     }
 
@@ -300,15 +300,14 @@ public final class MutationObserverManager {
             return false;
         }
 
-        void deliver() {
+        void deliver(UserErrors errors) {
             if (disconnected || queue.isEmpty()) return;
             List<MutationRecord> copy = new ArrayList<>(queue);
             queue.clear();
             try {
                 callback.call(copy, this);
             } catch (Exception e) {
-                // コールバックのエラーは握りつぶさずにログや標準エラー等に出すが配信処理を継続
-                e.printStackTrace();
+                errors.report(io.github.bulixengine.host.ErrorReport.Source.OBSERVER, "MutationObserver", e);
             }
         }
     }
