@@ -41,6 +41,7 @@ public abstract interface extension.ExtensionContext [実装: エンジン]
     public abstract extension.ExtensionResources extension.ExtensionContext.resources()
     public abstract extension.ExtensionServices extension.ExtensionContext.services()
     public abstract extension.ExtensionStyles extension.ExtensionContext.styles()
+    public abstract void extension.ExtensionContext.onClose(java.lang.Runnable)
 public abstract interface extension.ExtensionResources [実装: エンジン]
     public abstract void extension.ExtensionResources.fonts(java.util.function.Function<java.lang.String, ? extends extension.HostFont>)
     public abstract void extension.ExtensionResources.register(java.lang.String,extension.ImageSource)

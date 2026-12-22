@@ -52,12 +52,16 @@ public sealed interface HostInput {
         return new PointerMove(x, y, state);
     }
 
-    /** ポインターのボタンの押下・解放（最後に動かした位置で）。 */
+    /** ポインターのボタンの押下・解放（最後に動かした位置で。{@link #pointerButton(MouseButton, boolean, PointerState)}）。 */
     static PointerButton pointerButton(MouseButton button, boolean down) {
         return pointerButton(button, down, PointerState.DEFAULT);
     }
 
-    /** ポインターのボタンの押下・解放（起きたときの状態を添える）。 */
+    /**
+     * ポインターのボタンの押下・解放（起きたときの状態を添える）。位置は {@link PointerState#id} のポインターが最後に動いた所
+     * （{@link #pointerMove}）で、その識別子がまだ動いていなければ今のポインターの所。押せるポインターは同時に 1 つで、ほかの識別子の
+     * 押下・解放は、押しているものが離すかビューの外へ出るまで何もしない。
+     */
     static PointerButton pointerButton(MouseButton button, boolean down, PointerState state) {
         return new PointerButton(button, down, state);
     }
@@ -67,7 +71,7 @@ public sealed interface HostInput {
         return pointerLeave(PointerState.DEFAULT);
     }
 
-    /** ポインターがビューの外へ出た（起きたときの状態を添える）。 */
+    /** ポインターがビューの外へ出た（起きたときの状態を添える）。今の位置を決めているのが別の識別子のポインターなら、{@code :hover} は変わらない。 */
     static PointerLeave pointerLeave(PointerState state) {
         return new PointerLeave(state);
     }

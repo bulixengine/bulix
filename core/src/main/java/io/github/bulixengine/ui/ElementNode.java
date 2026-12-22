@@ -5,6 +5,7 @@ import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Node;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -27,14 +28,22 @@ final class ElementNode extends VNode {
     }
 
     @Override
-    void mount(Document doc, Scope scope, Node parent) {
+    Placed mount(Document doc, Scope scope, Node parent) {
         Element el = doc.createElement(tag);
+        List<Signal<String>> classes = null;
         for (Prop p : props) {
-            if (p instanceof BoundProp b) b.apply(el, scope);
-            else p.apply(el);
+            if (p instanceof BoundClasses.ClassProp c) {
+                if (classes == null) classes = new ArrayList<>(1);
+                classes.add(c.names);
+            } else if (p instanceof BoundProp b) {
+                b.apply(el, scope);
+            } else {
+                p.apply(el);
+            }
         }
+        if (classes != null) BoundClasses.bind(el, classes, scope);
         for (VNode c : children) c.mount(doc, scope, el);
         for (Consumer<? super Element> r : refs) r.accept(el);
-        parent.appendChild(el);
+        return Placed.one(parent.appendChild(el));
     }
 }

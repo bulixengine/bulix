@@ -13,6 +13,6 @@ public abstract sealed class VNode permits ElementNode, TextNode, SignalText, Dy
 
     VNode() {}
 
-    /** {@code doc} に節を作って {@code parent} の末尾へ足す。購読は {@code scope} が持つ。 */
-    abstract void mount(Document doc, Scope scope, Node parent);
+    /** {@code doc} に節を作って {@code parent} の末尾へ足し、足した節を返す。購読は {@code scope} が持つ。 */
+    abstract Placed mount(Document doc, Scope scope, Node parent);
 }

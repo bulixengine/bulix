@@ -86,9 +86,14 @@ public final class ElementReactions {
         }
     }
 
-    /** 要素の振る舞いの組（{@link NodeRare#behaviors} に置く）。 */
+    /** 要素の振る舞いの組（{@link NodeRare#behaviors} に置く）。作った文書の部品だけが使う（別の文書へ移した要素の組は使い回さない。M6f-10）。 */
     private static final class Slots {
+        final ElementReactions owner;
         final List<Slot> list = new ArrayList<>(1);
+
+        Slots(ElementReactions owner) {
+            this.owner = owner;
+        }
 
         @Nullable
         Slot find(@Nullable String attribute) {
@@ -145,7 +150,7 @@ public final class ElementReactions {
     void detached(HtmlNode node) {
         if (ended || node.nodeType != NodeType.ELEMENT) return;
         boolean bound = table.byTag().containsKey(node.tag) || behaviorAttributes(node) != null
-                || (slotsOf(node) instanceof Slots s && s.anyConnected());
+                || (own(node) instanceof Slots s && s.anyConnected());
         if (bound) enqueue(new Reaction(Kind.DISCONNECT, node, null, null, null, null));
     }
 
@@ -163,7 +168,7 @@ public final class ElementReactions {
         ended = true;
         pending.clear();
         for (HtmlNode node : new ArrayList<>(live)) {
-            Slots slots = slotsOf(node);
+            Slots slots = own(node);
             if (slots != null) {
                 for (Slot s : slots.list) disconnect(s);
                 node.rare.behaviors = null;
@@ -199,12 +204,33 @@ public final class ElementReactions {
         flushQueued = false;
         Reaction r;
         while (!ended && (r = pending.poll()) != null) {
+            if (!claim(r.node())) continue;
             switch (r.kind()) {
                 case CONNECT -> connectAll(r);
                 case DISCONNECT -> disconnectAll(r.node());
                 case ATTRIBUTE -> attribute(r);
             }
         }
+    }
+
+    /**
+     * {@code node} の知らせをこの文書が渡してよいか。別の文書（ビュー）の部品が作った振る舞いが付いていれば、{@code node} が今この文書のものなら
+     * 元の部品に切断させて手放させ、そうでなければ（この文書から出ていった後に残った知らせ）渡さない。1 つの要素に 2 つの文書の振る舞いが
+     * 同時に付くことはない（M6f-10）。
+     */
+    private boolean claim(HtmlNode node) {
+        Slots slots = slotsOf(node);
+        if (slots == null || slots.owner == this) return true;
+        if (node.getOwnerDocument() != document) return false;
+        slots.owner.release(node, slots);
+        return true;
+    }
+
+    /** 別の文書へ移った {@code node} の振る舞いを切断して手放す。 */
+    private void release(HtmlNode node, Slots slots) {
+        live.remove(node);
+        for (Slot s : slots.list) disconnect(s);
+        if (node.rare.behaviors == slots) node.rare.behaviors = null;
     }
 
     private void connectAll(Reaction r) {
@@ -225,6 +251,13 @@ public final class ElementReactions {
     @Nullable
     private static Slots slotsOf(HtmlNode node) {
         return node.rare != null && node.rare.behaviors instanceof Slots s ? s : null;
+    }
+
+    /** この文書の部品が作った振る舞いの組（無ければ null）。 */
+    @Nullable
+    private Slots own(HtmlNode node) {
+        Slots s = slotsOf(node);
+        return s != null && s.owner == this ? s : null;
     }
 
     private void disconnectAll(HtmlNode node) {
@@ -277,7 +310,7 @@ public final class ElementReactions {
         }
         if (b == null) return null;
         if (slots == null) {
-            slots = new Slots();
+            slots = new Slots(this);
             node.rare().behaviors = slots;
         }
         Slot s = new Slot(b, binding, attribute, name);

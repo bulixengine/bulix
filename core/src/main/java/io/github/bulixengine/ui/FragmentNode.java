@@ -3,6 +3,7 @@ package io.github.bulixengine.ui;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Node;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** 要素を挟まない子の並び（{@link UI#fragment}）。 */
@@ -15,7 +16,11 @@ final class FragmentNode extends VNode {
     }
 
     @Override
-    void mount(Document doc, Scope scope, Node parent) {
-        for (VNode c : children) c.mount(doc, scope, parent);
+    Placed mount(Document doc, Scope scope, Node parent) {
+        List<Placed> placed = new ArrayList<>(children.size());
+        for (VNode c : children) placed.add(c.mount(doc, scope, parent));
+        return out -> {
+            for (Placed p : placed) p.addTo(out);
+        };
     }
 }

@@ -10,7 +10,7 @@ import java.util.stream.Stream;
 
 /**
  * 要素の関数に渡した部品の仕分け。{@link Prop} は指定、{@link VNode} はそのまま子、{@link Signal} は値に結んだ文字、DOM の {@link Node} は
- * そのまま置く節、{@link Iterable}・配列・{@link Stream} は中身を順に、{@code null} と {@link Boolean} は何も置かず、ほかは文字にする。
+ * そのまま置く節、{@link Iterable}・配列・{@link Stream} は中身を順に、{@code null} と {@link Boolean} は何も置かず、文字列・数・文字は文字にする。ほかは誤りとして断る。
  */
 final class Children {
 
@@ -64,7 +64,11 @@ final class Children {
                 for (Object o : arr) add(o, parts, element);
             }
             case Stream<?> st -> st.forEachOrdered(o -> add(o, parts, element));
-            default -> parts.children.add(new TextNode(String.valueOf(item)));
+            case CharSequence s -> parts.children.add(new TextNode(s.toString()));
+            case Number n -> parts.children.add(new TextNode(n.toString()));
+            case Character c -> parts.children.add(new TextNode(c.toString()));
+            default -> throw new IllegalArgumentException("子に置けない値: " + item.getClass().getName()
+                    + "（文字にするなら toString() などで文字列に。CSS の宣言は Css.inline(…) か CssClass に入れる）");
         }
     }
 

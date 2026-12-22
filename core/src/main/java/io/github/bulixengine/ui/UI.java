@@ -30,7 +30,8 @@ import java.util.regex.Pattern;
  *
  * <p>要素の関数は部品を順に受ける: {@link Prop}（{@link #id}・{@link #className}・{@link #attr}・{@link #style}・{@code on*}・{@link #key}・
  * {@link #ref}・{@link #bind}）、子（{@link VNode}・文字・{@link Signal}〈値に結んだ文字〉・DOM の {@link Node}・それらの {@link Iterable}・配列・
- * {@code Stream}）、何も置かない {@code null} と {@code Boolean}。条件と繰り返しは {@link #dynamic}（値から子を作る関数と {@link #key}）で書く。
+ * {@code Stream}）、何も置かない {@code null} と {@code Boolean}。文字にするのは {@link CharSequence}・{@link Number}・{@link Character} だけで、
+ * ほかの値（CSS の宣言、{@code toString()} を忘れた自分の型など）は {@link IllegalArgumentException} にする。条件と繰り返しは {@link #dynamic}（値から子を作る関数と {@link #key}）で書く。
  * イベントのリスナーは DOM の {@code Event} を受ける。要素を探すのは DOM（{@code querySelector}・{@code getElementById}）。</p>
  */
 @ApiStatus.AvailableSince("2.0")
@@ -38,7 +39,7 @@ public final class UI {
 
     private UI() {}
 
-    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+    static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
     // ---- 描く
 
@@ -77,6 +78,16 @@ public final class UI {
      * dynamic(tab, t -> t.equals("home") ? home() : settings())
      * ul(dynamic(tasks, list -> list.stream().map(t -> li(key(t), t.title())).toList()))
      * }</pre>
+     *
+     * <p><b>同じ key の子は中身も使い回す</b>: 前と同じ key なら、{@code render} が返した新しい文字・属性・リスナーは使わず、前に描いた節を
+     * そのまま残す。上の例は key が値そのもの（{@code t}）なので、値が変われば別の子として作り直す。{@code id} を key にして節（フォーカス・
+     * 入力中の文字・補間）を保ちたいときは、変わる所を値に結ぶ:</p>
+     *
+     * <pre>{@code
+     * li(key(t.id()), text(tasks, list -> titleOf(list, t.id())))
+     * }</pre>
+     *
+     * <p>key が重なる・{@code render} や子の指定が投げるなど、次の子を作れなければ何も変えずに投げる。</p>
      */
     public static <T> VNode dynamic(Signal<T> source, Function<? super T, ?> render) {
         return new DynamicNode<>(Objects.requireNonNull(source, "source"), Objects.requireNonNull(render, "render"));
@@ -138,21 +149,10 @@ public final class UI {
         return el -> addTokens(el.getClassList(), names);
     }
 
-    /** 値に結んだクラス（この指定が前に足した名前だけを外して付け替える。ほかの {@code className} の名前は残る）。 */
+    /** 値に結んだクラス（値が変わると、前の値の名前のうち、ほかの {@code className} が挙げていないものだけを外す）。 */
     public static Prop className(Signal<String> names) {
         Objects.requireNonNull(names, "names");
-        return new BoundProp() {
-            @Override
-            void apply(Element el, Scope scope) {
-                String[] prev = {""};
-                scope.own(Signals.effect(names, next -> {
-                    String n = next == null ? "" : next;
-                    removeTokens(el.getClassList(), prev[0]);
-                    addTokens(el.getClassList(), n);
-                    prev[0] = n;
-                }));
-            }
-        };
+        return new BoundClasses.ClassProp(names);
     }
 
     /** {@code force} が true の間だけクラス {@code token} を付ける（{@code classList.toggle(token, force)}。状態のクラスに使う）。 */
@@ -216,7 +216,7 @@ public final class UI {
         };
     }
 
-    /** {@link #dynamic} の子の同一性（{@code equals} で比べる。同じ key の要素は節と購読を使い回す）。 */
+    /** {@link #dynamic} の子の同一性（{@code equals} で比べる。同じ key の要素は節と購読を中身ごと使い回す。{@link #dynamic} の注意を参照）。 */
     public static Prop key(Object key) {
         return new KeyProp(Objects.requireNonNull(key, "key"));
     }
@@ -263,10 +263,5 @@ public final class UI {
     private static void addTokens(DOMTokenList list, String raw) {
         if (raw.isBlank()) return;
         for (String t : WHITESPACE.split(raw.trim())) list.add(t);
-    }
-
-    private static void removeTokens(DOMTokenList list, String raw) {
-        if (raw.isBlank()) return;
-        for (String t : WHITESPACE.split(raw.trim())) list.remove(t);
     }
 }

@@ -360,6 +360,25 @@ try (var engine = BulixEngine.builder().build();
 
 **完了条件**　144 Hz の時計で補間の歩みが 6.94 ms ± 0.01 ms。実窓と MOD の両方で修飾キーが届く。例外の報告が全ての口から 1 度ずつ届く。`ApiSignatureTest` の差分を人が確認し、7H の検査を新しい候補で取り直す。
 
+<a id="m6f-10"></a>
+
+## M6f-10　alpha の前に、公開 API の動作の契約を守らせる
+
+2026-12-23 の外からの 2 つの点検で挙がった指摘を、公開 API だけのプログラムとコードで確かめたもの。署名の検査では見つからない、削除・再利用・移動・失敗・終了の後の動作のずれが中心。どれも先に落ちる試験を書いてから直す。
+
+| 組 | 直すこと | 状態 |
+| --- | --- | --- |
+| A 実行順と寿命 | `close()` が戻った後に `onFrame` が届く。ワーカー方式の手動の時計が、まとめたフレームの時刻とずれる。`dispatch` が完了しても入力の状態が見えない。`onFrame` の例外が後ろのリスナーを止める。拡張に終了の口が無い。論理の側での `post` の待ちが止まることを書く | 未着手 |
+| B 識別と描画 | 別のビューへ移した要素が元のビューの拡張を呼ぶ。古い `ElementHandle` の `render` の除外が新しい要素に当たる。`resize` の直後の `render` が透明になる。ポインターの位置が識別子ごとでない。左右の修飾キーを 1 つと数える | 未着手 |
+| C Java UI | `Mount.close` が利用者の節まで消す・中央の節が残っているのに閉じる・`render` の失敗で購読が残る。重複した `key` の後に節が残る。`computed` が例外の後に古い値を返す。`className` がほかの指定のクラスを消す。`div(Css.color(…))` が文字になる。宣言の文字列を値の中の `;` で割る。同じ `key` は中身を変えない（仕様とし、変わる所は `Signal`）ことを書く | 未着手 |
+| D 後から変えられない形 | `HostInput` の残り・`WindowSpec`・`ViewFont` を record にしない。`untilNextFrameMs`・`testing` の時刻を `double` に。`ViewState` の購読の解除。`MutationObserverInit` を不変に。`DragFile` の失敗・大きさ・流れ。`audio` に要素を渡す。予算の負の値を断る。`FfmNativeCall` をサービスに出さない | 未着手 |
+| E 足りない口と小さな直し | `input`・`textarea` の選択の位置。負の値のテクスチャの持ち手。`NativeCall#getShort`。`VideoDecoder` の選び方。`scissorRects` の桁あふれ。`Color#hashCode`。POM の URL と slf4j の範囲。色の形式・`HostFont` のスレッド・`batch`・返す record の説明 | 未着手 |
+| F 契約試験 | 削除・再利用・移動・失敗・終了を組み合わせた試験 | 未着手 |
+
+**後の版でよいもの**（足しても互換が壊れない）: 複数の指の同時の押下、`loadAsync`、`openWindow` の窓の設定、`NetworkPolicy` を渡す口、装置の明示の注入、音量、`testing` の別の成果物。
+
+**完了条件**　表の全ての直しに、直す前に落ちる試験がある。全件・性能の検査・MOD の検査が合格し、`ApiSignatureTest` の差分が表の範囲に収まる。
+
 <a id="m6f-8"></a>
 
 ## M6f-8　配布済み alpha と照合して beta を出す

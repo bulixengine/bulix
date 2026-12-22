@@ -21,13 +21,13 @@ final class SignalText<T> extends VNode {
     }
 
     @Override
-    void mount(Document doc, Scope scope, Node parent) {
+    Placed mount(Document doc, Scope scope, Node parent) {
         Text text = doc.createTextNode(format(source.get()));
         scope.own(Signals.effect(source, v -> {
             String next = format(v);
             if (!next.equals(text.getData())) text.setData(next);
         }));
-        parent.appendChild(text);
+        return Placed.one(parent.appendChild(text));
     }
 
     private String format(T value) {
