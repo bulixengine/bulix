@@ -10,6 +10,8 @@ import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.vulkan.VkContext;
 import io.github.bulixengine.vulkan.VkSwapchain;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -26,6 +28,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * {@code wl_surface.frame} の知らせで合わせる。ヘッドレスの Weston（画面も GPU も無い: Mesa の llvmpipe と lavapipe が {@code wl_shm} で渡す）で回す。
  * 窓の面の画素は表へ出す直前に写し取って見る（GL は既定の framebuffer、Vulkan はスワップチェーンの画像）。
  */
+@EnabledOnOs(OS.LINUX)
 class WaylandGpuTest {
     private static final String BOXES = "<html><body style='margin:0;background:#fff'>"
             + "<div id='red' style='position:absolute;left:0;top:0;width:40px;height:40px;background:#f00'></div>"

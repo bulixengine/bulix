@@ -9,6 +9,8 @@ import io.github.bulixengine.common.host.WindowedView;
 import io.github.bulixengine.core.kernel.Clock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -26,6 +28,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * （クリック・文字・キーの DOM の名前）、頁の Java の口（{@code WindowControls}）の最大化がコンポジタの configure で描画先とビューの大きさに
  * なり、閉じる求めで回しが終わる。コンポジタは CI と ci-linux ではヘッドレスの Weston（{@code scripts/wayland-headless.sh}）。
  */
+@EnabledOnOs(OS.LINUX)
 class WaylandWindowedViewTest {
     private static final String PAGE = "<html><body style='margin:0;background:#fff'>"
             + "<div id='red' style='position:absolute;left:0;top:0;width:40px;height:40px;background:#f00'></div>"

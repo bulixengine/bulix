@@ -187,8 +187,13 @@ public final class GeometryPool {
             live += p.ranges.used();
             all += p.ranges.capacity();
         }
-        // 書き換えが行き来する分（今の中身の 4 倍）を残しても余る、空のページだけを捨てる
-        if (all - page.ranges.capacity() >= 4 * live) pages.remove(page);
+        // 書き換えが行き来する分（今の中身の 4 倍）を残しても余る、空のページを捨てる。前に空になったときは中身が多くて残したページも、ここで見直す
+        for (int i = pages.size() - 1; i >= 0; i--) {
+            GeometryPage p = pages.get(i);
+            if (p.stride() != page.stride() || p.ranges.used() > 0 || all - p.ranges.capacity() < 4 * live) continue;
+            all -= p.ranges.capacity();
+            pages.remove(i);
+        }
     }
 
     /** 数 {@code n} の区間のあるページ（無ければ作る）。取った始まりは {@link #taken}。 */

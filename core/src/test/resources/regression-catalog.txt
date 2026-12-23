@@ -595,3 +595,4 @@ P6a | SceneEventsTest#aClickBubblesFromTheObjectToTheSceneToTheDocument, EventDi
 P6b | GlDeviceDrawTest#aBufferThatReusesTheNameOfAClosedOneIsReadAnew | GL で閉じた頂点のバッファの番号を次のバッファが使い回すと、頂点の配列の結びつきを生きているとみなし、前の形を描いた。閉じるときに結びつきの記憶を捨てる
 P6c | CaretFramesTest#theCaretBlinksAndLeavesWithTheFocus | 文字の欄のキャレットの点滅と、見た目の変わらない欄からフォーカスが離れたことが描き直しを頼まず、キャレットが点滅せず、離れた後も残った。InputRouter がキャレットの見え方と欄の変化を描き直しの条件に入れる
 P6c | Scene3DPickTest#paddingIsOutsideTheScene | 余白（padding）のある <scene-3d> で、物の当たりが描いた位置から余白の分だけずれた（描く範囲は中身の箱、当たりは余白の箱で測っていた）。どちらも中身の箱で測る
+P6d | GeometryPoolTest#theStoreShrinksAfterASlowReader | 描画の側が 1 つの表を長く読む間に書き換えが進むと 3D の形の置き場が増え、読み終えても空のページの大半が残った（ページは自分が空になった瞬間にしか捨てなかった）。ページが空になるたびに、同じ種類の空のページをまとめて見直す（P6b の欠陥。GitHub の Windows の CI で見つかった）

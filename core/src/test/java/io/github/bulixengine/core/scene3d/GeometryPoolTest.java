@@ -143,6 +143,26 @@ class GeometryPoolTest {
         fourth.unpin();
     }
 
+    /** 読み手が止まっている間に増えた置き場は、読み終えて書き換えが続けば元の大きさへ戻る（空になったページを残さない）。 */
+    @Test
+    void theStoreShrinksAfterASlowReader() {
+        GeometryPool pool = new GeometryPool();
+        int id = pool.register(filled(300, 0)).meshId();
+        MeshBuffers slow = pool.buffers().pin();
+        for (int i = 1; i <= 2000; i++) {
+            pool.replace(id, filled(300, i));
+            pool.buffers();
+        }
+        long grown = pool.reservedBytes();
+        assertFilled(slow.mesh(id), 300, 0, "読んでいる間は残る");
+        slow.unpin();
+        for (int i = 0; i < 3; i++) {
+            pool.replace(id, filled(300, i));
+            pool.buffers();
+        }
+        assertTrue(grown > 8 << 20 && pool.reservedBytes() < 2 << 20, "置き場: " + grown + " → " + pool.reservedBytes());
+    }
+
     /** 書き手が同じ形を書き換え続ける間、別のスレッドの読み手は、1 つの書き換えの中身だけを見る（混ざらない）。 */
     @Test
     void aReaderOnAnotherThreadNeverSeesAMixedShape() throws Exception {
@@ -174,6 +194,10 @@ class GeometryPoolTest {
         done.set(true);
         reader.join();
         if (failure.get() != null) throw new AssertionError(failure.get());
+        for (int i = 0; i < 3; i++) { // 読み手が止まっていた間に増えた分は、次の書き換えで返る
+            pool.replace(id, filled(300, i));
+            pool.buffers();
+        }
         assertTrue(pool.reservedBytes() < 2 << 20, "置き場: " + pool.reservedBytes());
     }
 
