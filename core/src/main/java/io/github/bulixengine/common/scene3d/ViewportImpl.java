@@ -142,15 +142,16 @@ final class ViewportImpl implements Viewport3D {
 
     @Override
     public Vector3 worldToDocument(Vector3 point) {
-        project(point);
-        double[] at = placed(ViewportSpace.toDocument(ui, viewport, point.x(), point.y()));
-        return point.set(at[0], at[1], point.z());
+        Vector3 p = project(point.copy()); // 断るときは、渡された点を変えない
+        double[] at = placed(ViewportSpace.toDocument(ui, viewport, p.x(), p.y()));
+        return point.set(at[0], at[1], p.z());
     }
 
     @Override
     public Vector3 documentToWorld(Vector3 point) {
         double[] at = placed(ViewportSpace.toNormalized(ui, viewport, point.x(), point.y()));
-        return unproject(point.set(at[0], at[1], point.z()));
+        Vector3 w = unproject(new Vector3(at[0], at[1], point.z()));
+        return point.set(w.x(), w.y(), w.z());
     }
 
     @Override

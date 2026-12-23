@@ -50,6 +50,7 @@ final class GeometryImpl implements BufferGeometry {
     @Override public boolean isFrozen() { return frozen; }
 
     private void alive() {
+        if (world.isClosed()) throw new IllegalStateException("場面は終わった");
         if (disposed || meshId >= 0 && world.geometry().facade(meshId) != this) throw new IllegalStateException("捨てた形");
     }
 
@@ -158,7 +159,7 @@ final class GeometryImpl implements BufferGeometry {
     @Override
     public void dispose() {
         if (disposed) return;
-        if (meshId >= 0 && world.geometry().facade(meshId) == this) world.disposeGeometry(meshId);
+        if (!world.isClosed() && meshId >= 0 && world.geometry().facade(meshId) == this) world.disposeGeometry(meshId);
         disposed = true;
         index = null;
         java.util.Arrays.fill(attributes, null);

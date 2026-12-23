@@ -40,7 +40,7 @@ public interface Material {
 
     double getEmissiveIntensity();
 
-    /** 光る強さ（0〜4。1 を超えた分は場面の {@link Scene#setBloom} でにじむ）。 */
+    /** 光る強さ（0〜4。1 を超えた分は窓の {@link Viewport3D#setBloom} でにじむ）。 */
     Material setEmissiveIntensity(double intensity);
 
     /** ライトの影響を受けず、色をそのまま出すか。 */

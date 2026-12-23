@@ -34,6 +34,9 @@ public final class PanelNodes {
     /** {@code i} 番目の板の中身を入れる要素（足した側が渡したもの。世界は中を見ない）。 */
     public Object element(int i) { return entries[i].element; }
 
+    /** {@code i} 番目の板のノードが生きているか（番号を別のノードが使い回していれば偽）。 */
+    public boolean isAlive(int i) { return alive(entries[i]); }
+
     /** 文書の節 {@code number} の板の要素（無ければ null）。 */
     public Object elementOf(int number) {
         for (Entry e : entries) if (e.panel.number() == number) return e.element;

@@ -15,14 +15,12 @@ import java.util.Optional;
  * 定義は公開の口（{@code ElementSpec}）で書けない役割（押下を自分で受け、描画器が 3D の世界を引く）なので、エンジンの登録の口から入れる。
  */
 public final class Scene3DExtension implements Extension {
-    private final Service service = new Service();
-
     @Override
     public void install(ExtensionContext ctx) {
         if (!(ctx instanceof ExtensionInstaller.BuiltIn builtIn)) throw new IllegalStateException("公式の 3D 拡張はエンジンの拡張の登録からだけ入れる");
         builtIn.defineBuiltIn(Scene3DElement.NAME, Scene3DElement.DEFINITION);
         builtIn.defineBuiltIn(Scene3DElement.PANEL_NAME, Scene3DElement.PANEL);
-        ctx.services().provide(Scene3D.class, service);
+        ctx.services().provide(Scene3D.class, new Service()); // 1 つの拡張を何枚のビューへ入れても、サービスはビューごと
     }
 
     /** 入れた結果に公式の 3D 拡張のサービスがあれば、ビューの実体 {@code view} へ結ぶ（ビューを作るときに 1 度）。 */

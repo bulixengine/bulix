@@ -58,11 +58,12 @@ final class RaycasterImpl implements Raycaster {
     @Override
     public Raycaster setFromCamera(Viewport3D viewport, double x, double y) {
         if (scene.isDisposed()) throw new IllegalStateException("場面は終わった");
-        SceneViewport v = ui.scene3d().viewport((HtmlNode) viewport.getElement());
+        // 要素が持つ窓をそのまま読む（別のビューの窓の要素を、このビューで引かない。引くと持ち主が替わる）。世界は 1 つのビューの中だけにある
+        SceneViewport v = viewport.getElement() instanceof HtmlNode e && e.attachment() instanceof SceneViewport s ? s : null;
         if (v == null || v.facade() != viewport || v.state().world() != world) throw new IllegalArgumentException("この場面を映していない窓");
         int[] size = ViewportSpace.size(ui, v);
         if (size == null) throw new IllegalStateException("窓の要素がまだ配置されていない");
-        if (!caster().screenRay(v.state().snapshot(), NodeImpl.f(x, "x"), NodeImpl.f(y, "y"), size[0], size[1], ray)) {
+        if (caster().screenRay(v.state().snapshot(), NodeImpl.f(x, "x"), NodeImpl.f(y, "y"), size[0], size[1], ray) == 0f) {
             throw new IllegalStateException("カメラの写す範囲がつぶれている");
         }
         return this;

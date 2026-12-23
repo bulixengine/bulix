@@ -50,7 +50,7 @@ import java.util.Objects;
  * {@link Scene} の実装: 1 つの世界（{@link Scene3DWorld}）を公開 API の型で見せる。どの窓（{@link ViewportImpl}）が映しているかは知らない。物の木は世界の中だけにあり、ここは番号ごとの
  * 取っ手の表（{@link NodeHandles}）と、受け手（{@link SceneEvents}）だけを持つ。
  */
-public final class SceneImpl implements Scene, NodeHost {
+public final class SceneImpl implements Scene, NodeHost, Scene3DWorlds.PanelOwner {
     private final EngineView ui;
     private final Scene3DWorld world;
     private final SceneAssets assets;
@@ -183,6 +183,8 @@ public final class SceneImpl implements Scene, NodeHost {
     @Override
     public Element panelElement(int number) { return (Element) world.panels().elementOf(number); }
 
+    @Override public void disposePanel(int node) { handles.at(node).dispose(); }
+
     @Override
     public void dropPanels() {
         for (Object e; (e = world.panels().takeDead()) != null; ) ((Element) e).remove();
@@ -234,6 +236,7 @@ public final class SceneImpl implements Scene, NodeHost {
     @Override
     public Panel3D createPanel() {
         open();
+        if (document.getDocumentElement() == null) throw new IllegalStateException("文書に根の要素が無い");
         Element e = document.createElement(Scene3DElement.PANEL_NAME);
         document.getDocumentElement().appendChild(e); // 番号は文書に入ったときに決まる
         HtmlNode node = (HtmlNode) e;
@@ -324,9 +327,17 @@ public final class SceneImpl implements Scene, NodeHost {
         return assets.material(world.materials().registerColor(0xFFFFFFFF).materialId());
     }
 
-    @Override public Texture createTexture(int width, int height, int[] argb) { return assets.texture(width, height, argb); }
+    @Override
+    public Texture createTexture(int width, int height, int[] argb) {
+        open();
+        return assets.texture(width, height, argb);
+    }
 
-    @Override public Texture createTexture(byte[] encoded) { return assets.texture(encoded); }
+    @Override
+    public Texture createTexture(byte[] encoded) {
+        open();
+        return assets.texture(encoded);
+    }
 
     @Override
     public Group loadGltf(byte[] data) {

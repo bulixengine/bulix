@@ -36,6 +36,12 @@ public final class Scene3DWorlds {
         void pointerLeft();
     }
 
+    /** 世界を利用者へ見せる場面（{@link Scene3DWorld#facade}）が引き受けること。 */
+    public interface PanelOwner {
+        /** 要素が文書から外れた板のノード {@code node} を捨てる（{@code Object3D#dispose} と同じ手順で、受け手・子孫・子孫の板の要素も）。 */
+        void disposePanel(int node);
+    }
+
     private final ViewNodes view;
     /** ビューの変更台帳（世界の変化の唯一の入口）。 */
     private final ChangeLedger ledger;
@@ -213,16 +219,26 @@ public final class Scene3DWorlds {
 
     // ------------------------------------------------------------------ フレーム
 
-    /** 組んだ板の大きさを世界へ写す。 */
+    /** 文書から外した要素の板を捨てる（ビューがフレームの再スタイルの前に呼ぶ。中の板の要素も文書から外すので、組んだ後には捨てない）。 */
+    void dropDetachedPanels() {
+        if (worlds.isEmpty()) return;
+        for (Scene3DWorld w : List.copyOf(worlds.keySet())) {
+            PanelNodes panels = w.panels();
+            for (int i = 0; i < panels.count(); ) {
+                if (connected((HtmlNode) panels.element(i))) i++;
+                else if (panels.isAlive(i) && w.facade() instanceof PanelOwner o) {
+                    o.disposePanel(panels.node(i)); // ほかの板も一緒に消えることがある
+                    i = 0;
+                } else panels.remove(panels.number(i));
+            }
+        }
+    }
+
+    /** 組んだ板の大きさを世界へ写す（外した要素の板は層が無いので、大きさ 0 で絵から消え、次のフレームの頭で捨てる）。 */
     private void fitPanels(DisplayScene scene) {
         for (Scene3DWorld w : worlds.keySet()) {
             PanelNodes panels = w.panels();
             for (int i = panels.count() - 1; i >= 0; i--) {
-                if (!connected((HtmlNode) panels.element(i))) { // 文書から外した要素の板は捨てる
-                    w.arena().freeNode(panels.node(i));
-                    panels.remove(panels.number(i));
-                    continue;
-                }
                 SceneLayer l = scene.layerByNodeId(panels.number(i));
                 panels.fit(i, l == null ? 0f : l.w, l == null ? 0f : l.h);
             }

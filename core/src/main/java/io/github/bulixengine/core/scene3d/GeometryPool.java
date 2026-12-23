@@ -124,6 +124,19 @@ public final class GeometryPool {
         buffers = null;
     }
 
+    /** 全ての形を手放す（世界の終わり。描画の側がまだ読んでいる表は、その表がページを持つ）。 */
+    synchronized void clear() {
+        meshes = NO_MESHES;
+        owned = new boolean[0];
+        meshCount = freeCount = 0;
+        facades = new Object[0];
+        rewritten = new boolean[0];
+        anyRewritten = false;
+        pages.clear();
+        buffers = latest = null;
+        earlier.clear();
+    }
+
     /** {@link #replace} した形があるか・この形がそうか（変形を解く側が、使うノードの箱を直してから {@link #settle} で消す）。 */
     boolean anyRewritten() { return anyRewritten; }
 

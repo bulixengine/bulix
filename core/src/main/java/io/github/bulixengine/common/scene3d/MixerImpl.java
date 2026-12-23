@@ -43,7 +43,7 @@ final class MixerImpl implements AnimationMixer {
 
     @Override public double getTimeScale() { return mixer.timeScale(); }
 
-    @Override public void setTimeScale(double timeScale) { mixer.timeScale(finite(timeScale, "timeScale")); }
+    @Override public void setTimeScale(double timeScale) { live().timeScale(finite(timeScale, "timeScale")); }
 
     @Override public void stopAllAction() { live().stopAll(); }
 
@@ -67,24 +67,29 @@ final class MixerImpl implements AnimationMixer {
             this.action = action;
         }
 
+        /** 書き換える相手（根を捨てた・場面が終わったなら断る）。 */
+        private MotionAction live() {
+            root.id();
+            return action;
+        }
+
         @Override public AnimationClip getClip() { return clip; }
 
         @Override
         public AnimationAction play() {
-            root.id();
-            action.play();
+            live().play();
             return this;
         }
 
         @Override
         public AnimationAction stop() {
-            action.stop();
+            live().stop();
             return this;
         }
 
         @Override
         public AnimationAction reset() {
-            action.reset();
+            live().reset();
             return this;
         }
 
@@ -94,7 +99,7 @@ final class MixerImpl implements AnimationMixer {
 
         @Override
         public AnimationAction setPaused(boolean paused) {
-            action.setPaused(paused);
+            live().setPaused(paused);
             return this;
         }
 
@@ -102,7 +107,7 @@ final class MixerImpl implements AnimationMixer {
 
         @Override
         public AnimationAction setTime(double seconds) {
-            action.setTime(finite(seconds, "seconds"));
+            live().setTime(finite(seconds, "seconds"));
             return this;
         }
 
@@ -110,7 +115,7 @@ final class MixerImpl implements AnimationMixer {
 
         @Override
         public AnimationAction setTimeScale(double timeScale) {
-            action.setTimeScale(finite(timeScale, "timeScale"));
+            live().setTimeScale(finite(timeScale, "timeScale"));
             return this;
         }
 
@@ -118,7 +123,7 @@ final class MixerImpl implements AnimationMixer {
 
         @Override
         public AnimationAction setWeight(double weight) {
-            action.setWeight(positive(weight, "weight"));
+            live().setWeight(positive(weight, "weight"));
             return this;
         }
 
@@ -128,9 +133,9 @@ final class MixerImpl implements AnimationMixer {
         public AnimationAction setLoop(AnimationLoop loop, double repetitions) {
             if (!(repetitions >= 1)) throw new IllegalArgumentException("repetitions: " + repetitions);
             switch (loop) {
-                case ONCE -> action.loopOnce();
-                case REPEAT -> action.loopRepeat(repetitions);
-                case PING_PONG -> action.loopPingPong(repetitions);
+                case ONCE -> live().loopOnce();
+                case REPEAT -> live().loopRepeat(repetitions);
+                case PING_PONG -> live().loopPingPong(repetitions);
             }
             return this;
         }
@@ -139,19 +144,19 @@ final class MixerImpl implements AnimationMixer {
 
         @Override
         public AnimationAction setClampWhenFinished(boolean clamp) {
-            action.setClampWhenFinished(clamp);
+            live().setClampWhenFinished(clamp);
             return this;
         }
 
         @Override
         public AnimationAction fadeIn(double seconds) {
-            action.fade(true, positive(seconds, "seconds"));
+            live().fade(true, positive(seconds, "seconds"));
             return this;
         }
 
         @Override
         public AnimationAction fadeOut(double seconds) {
-            action.fade(false, positive(seconds, "seconds"));
+            live().fade(false, positive(seconds, "seconds"));
             return this;
         }
 
