@@ -67,10 +67,14 @@ public final class Scene3DWorld {
         touch();
     }
 
-    /** 場面を捨てた・文書を捨てた: この世界はもう描かれない。 */
+    /** 場面を捨てた・文書を捨てた: この世界はもう描かれない。取っ手が残っても、形（ヒープの外）と材質の画像は手放す（渡した写しは自分の分を持つ）。 */
     public void close() {
         closed = true;
         onChange = () -> { };
+        snapshot = null;
+        nodeChunks = NO_NODES;
+        geometry.clear();
+        materials.clear();
     }
 
     public boolean isClosed() { return closed; }

@@ -616,3 +616,7 @@ M6f-7H | ContentEditableNothingLostTest#theArrowsReachEveryLetter | hr・編集�
 M6f-7H | CallerFrameTest#aStepWaitsForTheThreadThatRunsTheLogicSide, CallerFrameTest#aFrameDrawsWhatItHasJustStepped | 呼び手方式で、ほかのスレッドの post が論理の側を動かしている最中に stepLogic・frame を呼ぶと、頼むだけで戻り、続けて前のフレームを描いた（別のスレッドで組んだ形を入れる場面が、まれに空で出た。CI で見つけた）。そのスレッドが確定するまで待つ
 M6f-7H | LogicLoopTest#aFailureInWorkThatArrivesAtTheEndOfADrainIsReported | 論理のワーカーが片付けを終える隙間に入った仕事を自分で続けるとき、その失敗を onError へ報告せずワーカーのスレッドへ投げた。投げ直す相手の居ない続きは報告する
 M6f-7H | PointerLockTest#theFirstPositionAfterRelativeMotionIsNotAMove, PointerLockTest#theWindowHidesTheCursorAndSendsRelativeMotion, GlfwPointerTest#positionsFromTheCaptureAreForgotten | ポインタの捕捉を放した直後の移動量が捕捉の前からの隔たりになり、GLFW では捕捉中の仮の座標へ戻り得て、Wayland のコンポジタが解いた捕捉が頁に残った。放したら数え直し、窓の系が解いた知らせを頁へ渡す
+M6f-7H | SceneLifetimeTest#removingAPanelElementNeverDisposesAnUnrelatedObject | 3D の板の要素を文書から外すと、子の板の要素と受け手が残り、番号を使い回した無関係の物が後から捨てられた。フレームの頭で dispose と同じ手順で捨て、世代を確かめる
+M6f-7H | SceneLifetimeTest#whatIsBeyondTheFarPlaneCannotBePicked | カメラの遠い面より奥の、描かれない物を選べてクリックも届いた。レイを遠い面までにする
+M6f-7H | SceneLifetimeTest#aViewportOfAnotherViewIsRefusedAndLeftAlone, SceneLifetimeTest#oneExtensionCanServeTwoViews | 別のビューの窓を Raycaster へ渡すと例外の前に相手の対応表を壊し、1 つの 3D 拡張を 2 つのビューへ入れると後のビューが前のサービスを上書きした。持ち主を先に確かめ、サービスはビューごとに作る
+M6f-7H | SceneLifetimeTest#assetsEndWithTheirScene, SceneLifetimeTest#aDisposedSceneReleasesItsGeometryMemory, SceneLifetimeTest#aClosedViewLetsGoOfTheLastFrame | 場面を終えた後も形・材質・動きの取っ手が黙って書け、形のメモリと、閉じたビューの最後のフレームの写しが残った。終わった取っ手は断り、置き場と写しを手放す

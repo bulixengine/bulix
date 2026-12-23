@@ -701,6 +701,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
             else if (s.isConnected()) s.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreUIEvent("scroll", false, false, 0));
         }
         scrolledNow.clear();
+        scene3d.dropDetachedPanels();
         host.afterScrollSteps(); // スクロール量の決まった後、再スタイルの前（ホストが止まったポインタの下の :hover を当て直す）
         // 時間で動くスタイル（opacity / transform / 色以外のトランジションと @keyframes）を進める。動いているうちは毎フレーム再スタイル
         if (interactionState.advanceAnimations(nowMs())) requestRestyle();

@@ -213,12 +213,14 @@ class ScenePanelTest {
         try (StandaloneHost v = open()) {
             panel(scene(v), "p", "<div class='card' style='width:390px;height:290px'>text</div>");
             for (int i = 0; i < 3000; i++) draw(v);
+            int drawn = 0;
             long t0 = mx.getThreadAllocatedBytes(id);
             for (int i = 0; i < 100; i++) {
                 now += 16;
-                assertFalse(v.frame(now, canvas, false), "止まった場面は描かない");
+                if (v.frame(now, canvas, false)) drawn++; // 測る間に試験の道具の読み込みを混ぜない
             }
             long still = (mx.getThreadAllocatedBytes(id) - t0) / 100;
+            assertEquals(0, drawn, "止まった場面は描かない");
             assertTrue(still < 1500, "止まったフレーム " + still + " B");
         }
     }

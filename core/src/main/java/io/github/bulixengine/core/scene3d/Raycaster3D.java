@@ -53,35 +53,33 @@ public final class Raycaster3D {
     /**
      * 描く範囲（{@code viewportW × viewportH} の画素）の点（左上原点）から出るレイで最も近い当たりを {@code out} へ。当たりが無ければ
      * {@code out.node} が負。カメラは写しのものを、描く範囲の縦横比で使う（描画器と同じ）。文書の部分木を貼った板は通り抜ける（板の中の当たりは
-     * 文書の当たり判定が先に答える）。
+     * 文書の当たり判定が先に答える）。描かない遠い面より奥の物には当たらない。
      * @return 当たったか
      */
     public boolean pickScreen(ViewportSnapshot view, float px, float py, int viewportW, int viewportH, Hit out) {
         float[] ray = new float[6];
-        if (!screenRay(view, 2f * px / viewportW - 1f, 1f - 2f * py / viewportH, viewportW, viewportH, ray)) {
-            out.clear();
-            return false;
-        }
         out.clear();
+        float far = screenRay(view, 2f * px / viewportW - 1f, 1f - 2f * py / viewportH, viewportW, viewportH, ray);
+        if (far == 0f) return false;
         Scene3DSnapshot world = view.world();
-        return first(world, ray, 0f, Float.POSITIVE_INFINITY, node -> world.panel(node) == null, out);
+        return first(world, ray, 0f, far, node -> world.panel(node) == null, out);
     }
 
     /**
      * 描く範囲の点（正規化した座標。左下が (-1, -1)、右上が (1, 1)）を通るレイ: 近い面の上の始点 xyz と、単位の向き xyz を {@code ray} へ。
-     * カメラがつぶれていれば偽。
+     * @return 始点から遠い面までの長さ（描く範囲はそこまで）。カメラがつぶれていれば 0
      */
-    public boolean screenRay(ViewportSnapshot view, float nx, float ny, int viewportW, int viewportH, float[] ray) {
-        if (!invert(view.cameraInto(camera, viewportW, viewportH).viewProjMatrix(), inverse)) return false;
+    public float screenRay(ViewportSnapshot view, float nx, float ny, int viewportW, int viewportH, float[] ray) {
+        if (!invert(view.cameraInto(camera, viewportW, viewportH).viewProjMatrix(), inverse)) return 0f;
         float[] a = unproject(inverse, nx, ny, -1f), b = unproject(inverse, nx, ny, 1f);
         float dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
         float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (!(len >= 1e-12f)) return false;
+        if (!(len >= 1e-12f && len < Float.POSITIVE_INFINITY)) return 0f;
         System.arraycopy(a, 0, ray, 0, 3);
         ray[3] = dx / len;
         ray[4] = dy / len;
         ray[5] = dz / len;
-        return true;
+        return len;
     }
 
     /**
