@@ -179,15 +179,18 @@ class DistributionTest {
         }
     }
 
-    /** main だけのワークフローも dev のものと同じ条件で守る。秘密を読むのは承認の要る環境の、手動の実行だけ。 */
+    /** main だけのワークフローも dev のものと同じ条件で守る。秘密を読むのは、版のタグの push で動き、承認の要る環境で待つジョブだけ。 */
     @Test
     void theReleaseWorkflowIsGuarded() throws IOException {
         String yaml = Files.readString(OVERLAY.resolve(".github/workflows/release.yml"), StandardCharsets.UTF_8).replace("\r\n", "\n");
         assertEquals(List.of(), CiWorkflowGuardTest.problems("release.yml", yaml));
         String publish = yaml.substring(yaml.indexOf("\n  publish:"));
-        for (String need : List.of("github.event_name == 'workflow_dispatch'", "startsWith(github.ref, 'refs/tags/v')", "name: maven-central", "needs: verify")) {
+        for (String need : List.of("github.event_name == 'push'", "startsWith(github.ref, 'refs/tags/v')", "name: maven-central", "needs: verify")) {
             assertTrue(publish.contains(need), need);
         }
+        String triggers = yaml.substring(yaml.indexOf("\non:"), yaml.indexOf("\npermissions:"));
+        assertTrue(triggers.contains("branches: [main]") && triggers.contains("tags: ['v*']"), triggers);
+        assertFalse(triggers.contains("workflow_dispatch"), "手動の起動は既定の枝 dev にあるワークフローでしか使えない（main だけのこのファイルでは動かない）");
         assertFalse(yaml.substring(0, yaml.indexOf("\n  publish:")).contains("secrets."), "確かめのジョブは秘密を読まない");
         assertTrue(publish.lines().filter(l -> l.contains("secrets.")).allMatch(l -> l.matches(" {10}\\w+: \\$\\{\\{ secrets\\.\\w+ }}")), "秘密は手順の env だけに渡す");
     }

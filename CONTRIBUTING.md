@@ -361,8 +361,9 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
 2. 配布の木を試しに組む（出力先は空のディレクトリ）: `java scripts/MakeDistribution.java <コミット> <版> --out <ディレクトリ>` の後、その中で
    `./gradlew publishMavenJavaPublicationToLocalRepoRepository :core:verifyPublishedPoms`。同じ版で `dev` から組んだ公開物とバイトで一致する。
 3. 手元の `main` に積む: `java scripts/MakeDistribution.java <コミット> <版> --branch main`。作業木に触れず、push もしない。中身を見てからタグ
-   `v<版>` を付け、`main` とタグを push する。
-4. GitHub の Actions で、タグを選んで `release` を手で動かす。組み立て・署名・bundle の検査をして Central Portal へ送る（公開はしない）。
+   `v<版>` を付け、`main`、続けてタグを push する。
+4. タグの push で `release` が動き、確かめの後に環境 `maven-central` の承認を待つ。GitHub の Actions で承認すると、組み立て・署名・bundle の検査をして
+   Central Portal へ送る（公開はしない）。
 5. Central Portal の Deployments で検証の結果を確かめて Publish を押す。別のプロジェクトの依存から取れることを確かめ、GitHub の Release を書く。
 
 1 回だけ用意するもの: Central Portal の User Token（`CENTRAL_USERNAME`・`CENTRAL_PASSWORD`）と、公開鍵を鍵サーバーに載せた署名の鍵
