@@ -9,6 +9,12 @@ import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.paint.budget.ResourceAccount;
 import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
+import io.github.bulixengine.extension.scene3d.BufferGeometry;
+import io.github.bulixengine.extension.scene3d.Material;
+import io.github.bulixengine.extension.scene3d.Mesh;
+import io.github.bulixengine.extension.scene3d.Scene;
+import io.github.bulixengine.extension.scene3d.Viewport3D;
+import io.github.bulixengine.extension.scene3d.ViewportStats;
 import io.github.bulixengine.platform.gpu.BufferUsage;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuFrame;
@@ -100,6 +106,32 @@ class Scene3DRendererFramesTest {
                     .map(c -> (RecordingGpuDevice.Command.CreateTexture) c).toList();
             assertFalse(made.isEmpty());
             assertTrue(made.stream().allMatch(t -> t.width() >= 120 && t.height() == 48), "大きさの変わった窓の分だけ: " + made);
+        }
+    }
+
+    /** 利用者が聞く窓の量（{@code Viewport3D#getStats}）は、描画器が実際に出した命令と物の数に等しい。 */
+    @Test
+    void theStatsOfAViewportMatchWhatTheRendererDraws() {
+        RecordingGpuDevice rec = new RecordingGpuDevice();
+        try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, 200, 200, 1f);
+             StandaloneHost view = new StandaloneHost("<body style='margin:0'><viewport-3d id='a' style='width:120px;height:64px'></viewport-3d></body>",
+                     200, 200, FontResolver.FALLBACK)) {
+            Scene scene = TestScenes.api(view).createScene();
+            Viewport3D v = TestScenes.api(view).viewport("a").orElseThrow();
+            v.setScene(scene);
+            BufferGeometry box = scene.createBoxGeometry(0.2, 0.2, 0.2), ball = scene.createSphereGeometry(0.1, 8, 6);
+            Material solid = scene.createMaterial(), glass = scene.createMaterial().setOpacity(0.5).setTransparent(true);
+            for (int i = 0; i < 24; i++) {
+                Mesh m = scene.createMesh(i % 3 == 0 ? ball : box, i % 4 == 0 ? glass : solid);
+                m.setPosition((i % 6 - 2.5) * 4, (i / 6 - 1.5) * 0.8, 0);
+                scene.add(m);
+            }
+            view.frame(1000, backend, true);
+            ViewportStats stats = v.getStats();
+            assertEquals(backend.scene3dRenderer().lastInstanceCount(), stats.drawn());
+            assertEquals(backend.scene3dRenderer().lastDrawCalls(), stats.drawCalls());
+            assertEquals(24, stats.drawn() + stats.culled());
+            assertTrue(stats.culled() > 0 && stats.drawCalls() > 2, stats.toString());
         }
     }
 

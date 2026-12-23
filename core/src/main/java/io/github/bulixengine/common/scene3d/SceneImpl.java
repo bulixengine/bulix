@@ -1,5 +1,8 @@
 package io.github.bulixengine.common.scene3d;
 
+import io.github.bulixengine.core.scene3d.Raycaster3D;
+import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
+import io.github.bulixengine.extension.scene3d.SceneStats;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.common.view.Scene3DWorlds;
 import io.github.bulixengine.common.view.SceneViewport;
@@ -391,5 +394,15 @@ public final class SceneImpl implements Scene, NodeHost {
     public Raycaster createRaycaster() {
         open();
         return new RaycasterImpl(this, handles, ui);
+    }
+
+    @Override
+    public SceneStats getStats() {
+        if (isDisposed()) throw new IllegalStateException("場面は終わった");
+        Scene3DSnapshot now = world.snapshot();
+        long triangles = 0;
+        for (int i = now.next(0); i >= 0; i = now.next(i + 1)) triangles += now.triangles(i);
+        Raycaster3D caster = ui.scene3d().caster(world);
+        return new SceneStats(world.arena().aliveCount(), now.count(), triangles, world.geometry().reservedBytes(), caster.rebuilds(), caster.refits());
     }
 }

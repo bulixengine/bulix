@@ -60,6 +60,30 @@ public interface Viewport3D {
     /** 画面の色へ収める前に掛ける倍率（初めは 1。背景にも掛かる）。 */
     void setToneMappingExposure(double exposure);
 
+    // ---------------------------------------------------------------- 座標（今のカメラと、要素の今の位置・大きさで写す）
+
+    /**
+     * ワールドの点を、窓の正規化した座標に書き換えて返す: {@code (x, y)} は左下が (-1, -1)・右上が (1, 1)、{@code z} は近い面が -1・遠い面が 1
+     * （1 を超えれば、遠い面より先か視点の後ろ）。
+     *
+     * @throws IllegalStateException 場面を映していない・窓の要素がまだ配置されていない
+     */
+    Vector3 project(Vector3 point);
+
+    /** {@link #project} の逆（正規化した座標の点を、ワールドの座標に書き換えて返す）。 */
+    Vector3 unproject(Vector3 point);
+
+    /**
+     * ワールドの点が映る、文書の位置に書き換えて返す: {@code (x, y)} は左上が原点の CSS px、{@code z} は {@link #project} と同じ奥行き。
+     * 物の頭上に HTML の札を置くときに使う（{@code z} が 1 を超えたら隠す）。
+     *
+     * @throws IllegalStateException 場面を映していない・窓の要素がまだ配置されていない
+     */
+    Vector3 worldToDocument(Vector3 point);
+
+    /** {@link #worldToDocument} の逆（文書の位置と奥行きの点を、ワールドの座標に書き換えて返す）。 */
+    Vector3 documentToWorld(Vector3 point);
+
     // ---------------------------------------------------------------- 入力
 
     /** ドラッグでカメラを回し、ホイールで寄せるか。回したドラッグの後の {@code click} は物へ届かない。 */
@@ -70,4 +94,9 @@ public interface Viewport3D {
      */
     @Nullable
     Intersection pick(double x, double y);
+
+    /**
+     * 今の場面をこの窓で描くときの量（描く範囲が無い・場面を映していなければ全て 0）。場面そのものの量は {@link Scene#getStats}。
+     */
+    ViewportStats getStats();
 }

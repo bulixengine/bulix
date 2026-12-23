@@ -88,4 +88,20 @@ public interface Object3D extends SceneNode {
 
     /** ワールドの行列（今の親子と姿勢から）。 */
     Matrix4 getWorldMatrix(Matrix4 target);
+
+    /** 向いている方のワールドの向き（長さ 1。{@link #lookAt} が向ける軸: カメラとライトは -Z、ほかの物は +Z）。 */
+    Vector3 getWorldDirection(Vector3 target);
+
+    /** 自分の座標の点 {@code point} を、ワールドの座標に書き換えて返す。 */
+    Vector3 localToWorld(Vector3 point);
+
+    /**
+     * ワールドの点 {@code point} を、自分の座標に書き換えて返す。
+     *
+     * @throws ArithmeticException 自分か祖先の拡大が 0 で、戻せない
+     */
+    Vector3 worldToLocal(Vector3 point);
+
+    /** この物と子孫の形が入るワールドの箱（隠した物も含む。形が 1 つも無ければ空の箱）。回した物の箱は、形より少し大きいことがある。 */
+    Box3 getBoundingBox(Box3 target);
 }

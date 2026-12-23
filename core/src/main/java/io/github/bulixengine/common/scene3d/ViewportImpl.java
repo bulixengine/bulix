@@ -1,5 +1,14 @@
 package io.github.bulixengine.common.scene3d;
 
+import io.github.bulixengine.common.view.ViewportSpace;
+import io.github.bulixengine.core.scene3d.CameraSpec;
+import io.github.bulixengine.core.scene3d.InstancedBatcher;
+import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
+import io.github.bulixengine.core.scene3d.Scene3DUploadPlan;
+import io.github.bulixengine.core.scene3d.ViewportSnapshot;
+import io.github.bulixengine.extension.scene3d.Matrix4;
+import io.github.bulixengine.extension.scene3d.Vector3;
+import io.github.bulixengine.extension.scene3d.ViewportStats;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.common.view.SceneViewport;
 import io.github.bulixengine.core.scene3d.Scene3DArena;
@@ -106,5 +115,54 @@ final class ViewportImpl implements Viewport3D {
     public Intersection pick(double x, double y) {
         SceneImpl s = shown();
         return s == null ? null : s.pick(viewport, x, y);
+    }
+
+    // ---------------------------------------------------------------- 座標
+
+    /** 今のカメラの、ワールド → 正規化した座標の行列。 */
+    private Matrix4 projection() {
+        ViewportSnapshot shown = state().snapshot();
+        int[] size = ViewportSpace.size(ui, viewport);
+        if (shown == null) throw new IllegalStateException("場面を映していない窓");
+        if (size == null) throw new IllegalStateException("窓の要素がまだ配置されていない");
+        float[] m = shown.cameraInto(new CameraSpec(), size[0], size[1]).viewProjMatrix();
+        Matrix4 out = new Matrix4();
+        for (int i = 0; i < 16; i++) out.set(i % 4, i / 4, m[i]);
+        return out;
+    }
+
+    @Override public Vector3 project(Vector3 point) { return point.applyMatrix4(projection()); }
+
+    @Override public Vector3 unproject(Vector3 point) { return point.applyMatrix4(projection().invert()); }
+
+    private static double[] placed(double[] at) {
+        if (at == null) throw new IllegalStateException("窓の要素がまだ配置されていない");
+        return at;
+    }
+
+    @Override
+    public Vector3 worldToDocument(Vector3 point) {
+        project(point);
+        double[] at = placed(ViewportSpace.toDocument(ui, viewport, point.x(), point.y()));
+        return point.set(at[0], at[1], point.z());
+    }
+
+    @Override
+    public Vector3 documentToWorld(Vector3 point) {
+        double[] at = placed(ViewportSpace.toNormalized(ui, viewport, point.x(), point.y()));
+        return unproject(point.set(at[0], at[1], point.z()));
+    }
+
+    @Override
+    public ViewportStats getStats() {
+        ViewportSnapshot shown = state().snapshot();
+        int[] size = ViewportSpace.size(ui, viewport);
+        if (shown == null || size == null) return new ViewportStats(0, 0, 0, 0);
+        Scene3DSnapshot world = shown.world();
+        Scene3DUploadPlan plan = new Scene3DUploadPlan();
+        new InstancedBatcher().preparePlan(world, shown.cameraInto(new CameraSpec(), size[0], size[1]), plan);
+        long triangles = 0;
+        for (int i = 0; i < plan.instanceCount(); i++) triangles += world.triangles(plan.instance(i));
+        return new ViewportStats(plan.instanceCount(), plan.culledCount(), plan.batchCount(), triangles);
     }
 }

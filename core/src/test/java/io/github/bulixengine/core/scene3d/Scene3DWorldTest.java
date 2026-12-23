@@ -274,7 +274,7 @@ class Scene3DWorldTest {
         for (int k = 0; k < 40; k++) {
             float ox = r.nextFloat() * 4 - 2, oy = r.nextFloat() * 4 - 2;
             List<Integer> got = new ArrayList<>(), want = new ArrayList<>();
-            rc.castAll(w.snapshot(), ox, oy, 20, 0, 0, -1, 100f, h -> got.add(h.node));
+            rc.all(w.snapshot(), new float[] {ox, oy, 20, 0, 0, -1}, 0f, 100f, n -> true, h -> got.add(h.node));
             for (int i = 0; i < alone.size(); i++) if (single.cast(alone.get(i).snapshot(), ox, oy, 20, 0, 0, -1, 100f, new Raycaster3D.Hit())) want.add(i);
             Collections.sort(got);
             assertEquals(want, got);

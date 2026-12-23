@@ -289,7 +289,11 @@ main.setCamera(camera);                                    // a camera of that s
 <p>A scene no longer ends when its element leaves the document. It lives, and its
 animation loop runs, until <code>Scene.dispose()</code>, until the document it was created
 in is replaced, or until the view closes. A viewport without a scene draws nothing,
-and a viewport without a camera looks at the origin from <code>(0, 0, 5)</code>.</p>
+and a viewport without a camera looks at the origin from <code>(0, 0, 5)</code>.
+To place an HTML label over an object, ask the viewport:
+<code>viewport.worldToDocument(object.getWorldPosition(new Vector3()))</code> returns
+document CSS pixels in <code>x</code> and <code>y</code>, and a <code>z</code> above 1 when the point is
+behind the camera or beyond the far plane.</p>
 </blockquote>
 </article>
 </main>

@@ -28,6 +28,7 @@ public final class InstancedBatcher {
     private int poseSlot;
     private long[] sortKeys = new long[256];
     private int[] sortNodes = new int[256];
+    private final float[] normal = new float[9];
 
     /**
      * 写し {@code s} の描きうるノードを、カメラ {@code camera}（描画の側の作業用。描く範囲の縦横比を入れたもの）でカリングし、
@@ -140,60 +141,7 @@ public final class InstancedBatcher {
             int slot = firstSlot + i;
             int id = nodes[i];
 
-            float m0 = s.matrix(id, 0), m1 = s.matrix(id, 1), m2 = s.matrix(id, 2), m3 = s.matrix(id, 3);
-            float m4 = s.matrix(id, 4), m5 = s.matrix(id, 5), m6 = s.matrix(id, 6), m7 = s.matrix(id, 7);
-            float m8 = s.matrix(id, 8), m9 = s.matrix(id, 9), m10 = s.matrix(id, 10), m11 = s.matrix(id, 11);
-            float m12 = s.matrix(id, 12), m13 = s.matrix(id, 13), m14 = s.matrix(id, 14), m15 = s.matrix(id, 15);
-
-            // Texel 0..3: Model 4x4 (64B)
-            instanceBuffer.putFloat(slot, 0, m0);
-            instanceBuffer.putFloat(slot, 4, m1);
-            instanceBuffer.putFloat(slot, 8, m2);
-            instanceBuffer.putFloat(slot, 12, m3);
-            instanceBuffer.putFloat(slot, 16, m4);
-            instanceBuffer.putFloat(slot, 20, m5);
-            instanceBuffer.putFloat(slot, 24, m6);
-            instanceBuffer.putFloat(slot, 28, m7);
-            instanceBuffer.putFloat(slot, 32, m8);
-            instanceBuffer.putFloat(slot, 36, m9);
-            instanceBuffer.putFloat(slot, 40, m10);
-            instanceBuffer.putFloat(slot, 44, m11);
-            instanceBuffer.putFloat(slot, 48, m12);
-            instanceBuffer.putFloat(slot, 52, m13);
-            instanceBuffer.putFloat(slot, 56, m14);
-            instanceBuffer.putFloat(slot, 60, m15);
-
-            // Texel 4..6.x: 法線行列 3x3 = (A^-1)^T (36B)
-            // 法線行列 = A⁻¹ の転置。列優先で渡すので、各列には A⁻¹ の「行」（= 隣り合う 2 列の外積 / det）を入れる
-            float det = m0 * (m5 * m10 - m9 * m6) + m4 * (m9 * m2 - m1 * m10) + m8 * (m1 * m6 - m5 * m2);
-
-            float nm0, nm1, nm2, nm3, nm4, nm5, nm6, nm7, nm8;
-            if (Math.abs(det) > 1e-12f) {
-                float invDet = 1.0f / det;
-                nm0 = (m5 * m10 - m6 * m9) * invDet;
-                nm1 = (m6 * m8 - m4 * m10) * invDet;
-                nm2 = (m4 * m9 - m5 * m8) * invDet;
-                nm3 = (m9 * m2 - m10 * m1) * invDet;
-                nm4 = (m10 * m0 - m8 * m2) * invDet;
-                nm5 = (m8 * m1 - m9 * m0) * invDet;
-                nm6 = (m1 * m6 - m2 * m5) * invDet;
-                nm7 = (m2 * m4 - m0 * m6) * invDet;
-                nm8 = (m0 * m5 - m1 * m4) * invDet;
-            } else {
-                nm0 = 1.0f; nm1 = 0.0f; nm2 = 0.0f;
-                nm3 = 0.0f; nm4 = 1.0f; nm5 = 0.0f;
-                nm6 = 0.0f; nm7 = 0.0f; nm8 = 1.0f;
-            }
-
-            instanceBuffer.putFloat(slot, 64, nm0);
-            instanceBuffer.putFloat(slot, 68, nm1);
-            instanceBuffer.putFloat(slot, 72, nm2);
-            instanceBuffer.putFloat(slot, 76, nm3);
-            instanceBuffer.putFloat(slot, 80, nm4);
-            instanceBuffer.putFloat(slot, 84, nm5);
-            instanceBuffer.putFloat(slot, 88, nm6);
-            instanceBuffer.putFloat(slot, 92, nm7);
-            instanceBuffer.putFloat(slot, 96, nm8);
+            s.writePlacement(id, instanceBuffer, slot, normal); // Texel 0..6.x: ワールドの行列（64B）と法線の行列（36B）
 
             // Texel 6.yza & Texel 7: マテリアル・タグ・パック属性 (28B)
             int entityTag = s.entityTag(id);

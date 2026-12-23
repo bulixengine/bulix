@@ -1,13 +1,14 @@
 package io.github.bulixengine.core.scene3d;
 
 import java.nio.ByteBuffer;
+import java.util.function.IntPredicate;
 
 /**
- * 3D のレイキャスト。ワールドの不変の写し（{@link Scene3DSnapshot}。描けるノードだけ）のワールド AABB から作る BVH で候補を絞り、メッシュの
+ * 3D のレイキャスト。ワールドの不変の写し（{@link Scene3DSnapshot}。描けるノードだけ）のワールド AABB から作る 境界箱の木（{@link BoxTree3D}）で候補を絞り、メッシュの
  * 三角形で厳密に判定する。GPU にも描画バックエンドにも依らない純 CPU の処理で、ヘッドレスでも同じ結果になる（クリック・ホバーの当たり判定の土台）。
  *
- * <p>BVH は写しのノードの部分の実体が替わったときだけ作り直す（カメラ・ライト・材質の変化では作り直さない）。作業用の配列は使い回し、
- * レイごとには確保しない。隠したノードは当たらない。三角形は表裏を問わない。</p>
+ * <p>木は写しのノードの部分の実体が替わったときだけ直す（カメラ・ライト・材質の変化では触らない）。作業用の配列は使い回し、レイごとには確保しない。
+ * 隠したノードは当たらない。三角形は表裏を問わない。</p>
  */
 public final class Raycaster3D {
     /** 最も近い当たり。{@code node < 0} なら当たりなし。{@code t} はレイの媒介変数（方向が単位長なら距離）。 */
@@ -29,24 +30,14 @@ public final class Raycaster3D {
         }
     }
 
-    private static final int LEAF_SIZE = 4;
     private static final int STACK = 96;
+    private static final IntPredicate ANY = node -> true;
 
-    // BVH: ノード i の箱は bb[6i..6i+5]。内部は left=子 i、right=もう 1 つの子。葉は count>0 で first..first+count が prims の範囲。
-    private float[] bb = new float[0];
-    private int[] left = new int[0], right = new int[0], first = new int[0], count = new int[0];
-    private int[] prims = new int[0];
-    private float[] primBox = new float[0];
-    private int nodeCount;
-    /** BVH を作ったときの写しのノードの部分（{@link Scene3DSnapshot#nodes}）。 */
-    private Object built;
+    private final BoxTree3D tree = new BoxTree3D();
     private final int[] stack = new int[STACK];
-    private int[] tmpOrder = new int[0], order = new int[0];
-    private float[] boxes = new float[0];
     private final CameraSpec camera = new CameraSpec();
     private final float[] inverse = new float[16];
     private final Hit each = new Hit();
-    private boolean skipPanels;
 
     /** 全ての当たりの受け手（{@code hit} は次の当たりで書き換わる）。 */
     @FunctionalInterface
@@ -54,12 +45,10 @@ public final class Raycaster3D {
         void hit(Hit hit);
     }
 
-    /** BVH を作り直した回数（試験用）。 */
-    public int rebuilds() {
-        return rebuilds;
-    }
+    /** 境界箱の木を作り直した回数と、木を保って動いた箱だけを直した回数。 */
+    public int rebuilds() { return tree.rebuilds(); }
 
-    private int rebuilds;
+    public int refits() { return tree.refits(); }
 
     /**
      * 描く範囲（{@code viewportW × viewportH} の画素）の点（左上原点）から出るレイで最も近い当たりを {@code out} へ。当たりが無ければ
@@ -74,10 +63,8 @@ public final class Raycaster3D {
             return false;
         }
         out.clear();
-        skipPanels = true;
-        walk(view.world(), ray[0], ray[1], ray[2], ray[3], ray[4], ray[5], Float.POSITIVE_INFINITY, out, null);
-        skipPanels = false;
-        return out.node >= 0;
+        Scene3DSnapshot world = view.world();
+        return first(world, ray, 0f, Float.POSITIVE_INFINITY, node -> world.panel(node) == null, out);
     }
 
     /**
@@ -111,7 +98,7 @@ public final class Raycaster3D {
             for (int i = world.next(0); i >= 0; i = world.next(i + 1)) {
                 for (int k = 0; k < 6; k++) box[k] = world.bound(i, k);
                 if (slab(box, 0, ray[0], ray[1], ray[2], ix, iy, iz, tMax) < 0 || world.panel(i) != null) continue;
-                narrow(world, meshes, i, ray[0], ray[1], ray[2], ray[3], ray[4], ray[5], tMax, hit);
+                narrow(world, meshes, i, ray[0], ray[1], ray[2], ray[3], ray[4], ray[5], 0f, tMax, hit);
                 if (hit.node >= 0) return true;
             }
             return false;
@@ -123,53 +110,67 @@ public final class Raycaster3D {
     /** ワールド空間のレイ（始点・方向）。{@code tMax} までで最も近い当たりを {@code out} へ。 */
     public boolean cast(Scene3DSnapshot world, float ox, float oy, float oz, float dx, float dy, float dz, float tMax, Hit out) {
         out.clear();
-        walk(world, ox, oy, oz, dx, dy, dz, tMax, out, null);
+        walk(world, ox, oy, oz, dx, dy, dz, 0f, tMax, ANY, false, out, null);
         return out.node >= 0;
     }
 
-    /** レイが通る全てのノードの、ノードごとに最も近い当たりを {@code sink} へ渡す（順は決めない）。 */
-    public void castAll(Scene3DSnapshot world, float ox, float oy, float oz, float dx, float dy, float dz, float tMax, HitSink sink) {
-        walk(world, ox, oy, oz, dx, dy, dz, tMax, each, sink);
+    /** レイ {@code ray}（始点 xyz・単位の向き xyz）の {@code tMin} から {@code tMax} までで、{@code among} のノードへの最も近い当たりを {@code out} へ。 */
+    public boolean first(Scene3DSnapshot world, float[] ray, float tMin, float tMax, IntPredicate among, Hit out) {
+        out.clear();
+        walk(world, ray[0], ray[1], ray[2], ray[3], ray[4], ray[5], tMin, tMax, among, false, out, null);
+        return out.node >= 0;
     }
 
-    private void walk(Scene3DSnapshot world, float ox, float oy, float oz, float dx, float dy, float dz, float tMax, Hit out, HitSink sink) {
-        index(world);
-        if (nodeCount == 0) return;
-        float ix = inv(dx), iy = inv(dy), iz = inv(dz);
-        float best = tMax;
+    /** {@link #first} と同じ範囲に 1 つでも当たりがあるか（見つけたら打ち切る）。 */
+    public boolean any(Scene3DSnapshot world, float[] ray, float tMin, float tMax, IntPredicate among) {
+        each.clear();
+        walk(world, ray[0], ray[1], ray[2], ray[3], ray[4], ray[5], tMin, tMax, among, true, each, null);
+        return each.node >= 0;
+    }
+
+    /** {@link #first} と同じ範囲の、ノードごとに最も近い当たりを {@code sink} へ渡す（順は決めない）。 */
+    public void all(Scene3DSnapshot world, float[] ray, float tMin, float tMax, IntPredicate among, HitSink sink) {
+        walk(world, ray[0], ray[1], ray[2], ray[3], ray[4], ray[5], tMin, tMax, among, false, each, sink);
+    }
+
+    private void walk(Scene3DSnapshot world, float ox, float oy, float oz, float dx, float dy, float dz, float tMin, float tMax,
+                      IntPredicate among, boolean any, Hit out, HitSink sink) {
+        tree.sync(world);
+        if (tree.size == 0) return;
         if (!world.retain()) throw new IllegalStateException("期限の切れた 3D の写し");
-        MeshBuffers meshes = world.geometry();
         try {
-            traverse(world, meshes, ox, oy, oz, dx, dy, dz, ix, iy, iz, best, out, sink);
+            traverse(world, world.geometry(), ox, oy, oz, dx, dy, dz, tMin, tMax, among, any, out, sink);
         } finally {
             world.release();
         }
     }
 
-    private void traverse(Scene3DSnapshot world, MeshBuffers meshes, float ox, float oy, float oz, float dx, float dy, float dz,
-                          float ix, float iy, float iz, float best, Hit out, HitSink sink) {
+    private void traverse(Scene3DSnapshot world, MeshBuffers meshes, float ox, float oy, float oz, float dx, float dy, float dz, float tMin, float best,
+                          IntPredicate among, boolean any, Hit out, HitSink sink) {
+        float ix = inv(dx), iy = inv(dy), iz = inv(dz);
+        float[] box = tree.box;
         int sp = 0;
         stack[sp++] = 0;
         while (sp > 0) {
             int n = stack[--sp];
-            float tn = slab(bb, n * 6, ox, oy, oz, ix, iy, iz, best);
-            if (tn < 0) continue;
-            if (count[n] > 0) {
-                for (int k = first[n], e = k + count[n]; k < e; k++) {
-                    if (slab(primBox, k * 6, ox, oy, oz, ix, iy, iz, best) < 0) continue;
-                    if (skipPanels && world.panel(prims[k]) != null) continue;
+            if (slab(box, n * 6, ox, oy, oz, ix, iy, iz, best) < 0) continue;
+            if (tree.count[n] > 0) {
+                for (int k = tree.first[n], e = k + tree.count[n]; k < e; k++) {
+                    int node = tree.prims[k];
+                    if (slab(tree.primBox, k * 6, ox, oy, oz, ix, iy, iz, best) < 0 || !among.test(node)) continue;
                     if (sink == null) {
-                        best = narrow(world, meshes, prims[k], ox, oy, oz, dx, dy, dz, best, out);
+                        best = narrow(world, meshes, node, ox, oy, oz, dx, dy, dz, tMin, best, out);
+                        if (any && out.node >= 0) return;
                     } else {
                         out.clear();
-                        narrow(world, meshes, prims[k], ox, oy, oz, dx, dy, dz, best, out);
+                        narrow(world, meshes, node, ox, oy, oz, dx, dy, dz, tMin, best, out);
                         if (out.node >= 0) sink.hit(out);
                     }
                 }
             } else {
                 // 近い子を後に積んで先に取り出す
-                int l = left[n], r = right[n];
-                float tl = slab(bb, l * 6, ox, oy, oz, ix, iy, iz, best), tr = slab(bb, r * 6, ox, oy, oz, ix, iy, iz, best);
+                int l = tree.left[n], r = tree.right[n];
+                float tl = slab(box, l * 6, ox, oy, oz, ix, iy, iz, best), tr = slab(box, r * 6, ox, oy, oz, ix, iy, iz, best);
                 if (tl >= 0 && tr >= 0) {
                     if (tl <= tr) { stack[sp++] = r; stack[sp++] = l; } else { stack[sp++] = l; stack[sp++] = r; }
                 } else if (tl >= 0) stack[sp++] = l;
@@ -200,7 +201,7 @@ public final class Raycaster3D {
 
     /** ノードのメッシュの三角形で厳密に判定する（レイをローカル空間へ戻して Möller–Trumbore）。よい当たりなら {@code out} を更新して距離を返す。 */
     private static float narrow(Scene3DSnapshot w, MeshBuffers meshes, int node,
-                                float ox, float oy, float oz, float dx, float dy, float dz, float best, Hit out) {
+                                float ox, float oy, float oz, float dx, float dy, float dz, float tMin, float best, Hit out) {
         MeshHandle mesh = meshes.mesh(w.meshId(node));
         if (mesh == null || mesh.isEmpty()) return best;
         float m0 = w.matrix(node, 0), m1 = w.matrix(node, 1), m2 = w.matrix(node, 2);
@@ -248,7 +249,7 @@ public final class Raycaster3D {
             float v = (ldx * qx + ldy * qy + ldz * qz) * inv;
             if (v < 0f || u + v > 1f) continue;
             float tt = (e2x * qx + e2y * qy + e2z * qz) * inv;
-            if (tt < 0f || tt >= bestT) continue;
+            if (tt < tMin || tt >= bestT) continue;
             bestT = tt;
             bestTri = t;
             bu = u;
@@ -275,95 +276,6 @@ public final class Raycaster3D {
             mesh.skin().blend(v, pose, m);
             float x = vb.getFloat(p), y = vb.getFloat(p + 4), z = vb.getFloat(p + 8);
             for (int r = 0; r < 3; r++) out[k * 3 + r] = m[r * 4] * x + m[r * 4 + 1] * y + m[r * 4 + 2] * z + m[r * 4 + 3];
-        }
-    }
-
-    // ---- BVH の構築 ----
-
-    private void index(Scene3DSnapshot world) {
-        if (world.nodes() == built) return;
-        built = world.nodes();
-        rebuilds++;
-        int n = world.count();
-        if (prims.length < n) {
-            int cap = Math.max(n, prims.length * 2);
-            tmpOrder = new int[cap];
-            order = new int[cap];
-            prims = new int[cap];
-            primBox = new float[cap * 6];
-            boxes = new float[cap * 6];
-            bb = new float[cap * 2 * 6];
-            left = new int[cap * 2];
-            right = new int[cap * 2];
-            first = new int[cap * 2];
-            count = new int[cap * 2];
-        }
-        nodeCount = 0;
-        if (n == 0) return;
-        int i = 0;
-        for (int id = world.next(0); id >= 0; id = world.next(id + 1), i++) {
-            for (int k = 0; k < 6; k++) boxes[i * 6 + k] = world.bound(id, k);
-            tmpOrder[i] = id;
-            order[i] = i;
-        }
-        build(boxes, order, 0, n);
-        for (i = 0; i < n; i++) {
-            prims[i] = tmpOrder[order[i]];
-            System.arraycopy(boxes, order[i] * 6, primBox, i * 6, 6);
-        }
-    }
-
-    private int build(float[] box, int[] idx, int lo, int hi) {
-        int node = nodeCount++;
-        float x0 = Float.POSITIVE_INFINITY, y0 = x0, z0 = x0, x1 = Float.NEGATIVE_INFINITY, y1 = x1, z1 = x1;
-        float cx0 = x0, cy0 = x0, cz0 = x0, cx1 = x1, cy1 = x1, cz1 = x1;
-        for (int i = lo; i < hi; i++) {
-            int o = idx[i] * 6;
-            x0 = Math.min(x0, box[o]); y0 = Math.min(y0, box[o + 1]); z0 = Math.min(z0, box[o + 2]);
-            x1 = Math.max(x1, box[o + 3]); y1 = Math.max(y1, box[o + 4]); z1 = Math.max(z1, box[o + 5]);
-            float cx = box[o] + box[o + 3], cy = box[o + 1] + box[o + 4], cz = box[o + 2] + box[o + 5];
-            cx0 = Math.min(cx0, cx); cx1 = Math.max(cx1, cx);
-            cy0 = Math.min(cy0, cy); cy1 = Math.max(cy1, cy);
-            cz0 = Math.min(cz0, cz); cz1 = Math.max(cz1, cz);
-        }
-        int o = node * 6;
-        bb[o] = x0; bb[o + 1] = y0; bb[o + 2] = z0; bb[o + 3] = x1; bb[o + 4] = y1; bb[o + 5] = z1;
-        if (hi - lo <= LEAF_SIZE) {
-            first[node] = lo;
-            count[node] = hi - lo;
-            return node;
-        }
-        float ex = cx1 - cx0, ey = cy1 - cy0, ez = cz1 - cz0;
-        int axis = ex >= ey && ex >= ez ? 0 : (ey >= ez ? 1 : 2);
-        int mid = (lo + hi) >>> 1;
-        select(box, idx, lo, hi - 1, mid, axis);
-        count[node] = 0;
-        left[node] = build(box, idx, lo, mid);
-        right[node] = build(box, idx, mid, hi);
-        return node;
-    }
-
-    private static float key(float[] box, int prim, int axis) {
-        return box[prim * 6 + axis] + box[prim * 6 + 3 + axis];
-    }
-
-    /** idx[lo..hi] を、k 番目が軸の中心の順で正しい位置に来るように並べる（クイックセレクト）。 */
-    private static void select(float[] box, int[] idx, int lo, int hi, int k, int axis) {
-        while (lo < hi) {
-            float pivot = key(box, idx[(lo + hi) >>> 1], axis);
-            int i = lo, j = hi;
-            while (i <= j) {
-                while (key(box, idx[i], axis) < pivot) i++;
-                while (key(box, idx[j], axis) > pivot) j--;
-                if (i <= j) {
-                    int t = idx[i]; idx[i] = idx[j]; idx[j] = t;
-                    i++;
-                    j--;
-                }
-            }
-            if (k <= j) hi = j;
-            else if (k >= i) lo = i;
-            else return;
         }
     }
 
