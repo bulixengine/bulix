@@ -36,6 +36,13 @@ final class ViewFrameReader implements ViewFrames {
         drawn = frame;
     }
 
+    /** ビューが閉じた: 渡した写しを放す（以後は空。閉じたビューの取っ手をホストが持っていても、3D の世界の写しは残さない）。 */
+    void close() {
+        drawn = null;
+        ViewFrameSnapshot last = lastCommitted.getAndSet(null);
+        if (last != null) last.frame().release();
+    }
+
     @Override
     public Optional<FrameSnapshot> committed() {
         while (true) {
@@ -47,7 +54,9 @@ final class ViewFrameReader implements ViewFrames {
             ViewFrameSnapshot next = ViewFrameSnapshot.committed(handles, f);
             if (lastCommitted.compareAndSet(last, next)) {
                 if (last != null) last.frame().release();
-                return Optional.of(next);
+                if (!closed.getAsBoolean()) return Optional.of(next);
+                close(); // 包む間に閉じた
+                return Optional.empty();
             }
             f.release();
         }

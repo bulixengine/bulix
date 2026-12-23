@@ -226,9 +226,11 @@ public final class LogicLoop {
         return f.isDone() ? f.join() : fromFrame.get();
     }
 
-    private void schedule() {
+    private void schedule() { schedule(Thread.currentThread()); }
+
+    /** @param caller 失敗を投げ直す相手（仕事を入れたスレッド。片付けの続きを自分で頼むワーカーには居ないので null） */
+    private void schedule(Thread caller) {
         if (!scheduled.compareAndSet(false, true)) return;
-        Thread caller = Thread.currentThread();
         try {
             if (executor == CALLER) drain(caller); // 呼び手のスレッドで回す: 包みを作らずに片付ける
             else executor.execute(() -> drain(caller));
@@ -277,7 +279,7 @@ public final class LogicLoop {
             if (failed instanceof Error err) throw err;
             throw new IllegalStateException(failed);
         }
-        if (!queue.isEmpty()) schedule(); // 片付け終えてから印を下ろすまでの間に入った仕事
+        if (!queue.isEmpty()) schedule(inline ? caller : null); // 片付け終えてから印を下ろすまでの間に入った仕事
     }
 
     /**
@@ -322,6 +324,24 @@ public final class LogicLoop {
             awaiting.decrementAndGet();
             if (interrupted) Thread.currentThread().interrupt();
         }
+    }
+
+    /**
+     * 呼び手のスレッドで回す実行列で、ここまでに入れた仕事が済むまで待つ: ほかのスレッドが論理の側を動かしている間に入れた仕事は、その
+     * スレッドが動かす。入れた呼び手がその場で片付けたとき・論理の側の上・ワーカーで回す実行列では待たない。
+     */
+    public void awaitCaller() {
+        if (executor != CALLER || onLogicThread() || !busy()) return;
+        CompletableFuture<Void> done = new CompletableFuture<>();
+        Throwable[] failed = {null};
+        postFrame(() -> done.complete(null));
+        try {
+            await(done, e -> failed[0] = failed[0] == null ? e : failed[0], false);
+        } catch (InterruptedException e) {
+            throw new AssertionError(e); // 割り込まれても待ち続ける呼び方
+        }
+        if (failed[0] instanceof RuntimeException e) throw e; // 待つ間に、このスレッドが片付けた仕事の失敗
+        if (failed[0] instanceof Error e) throw e;
     }
 
     /** 待っている呼び手（{@link #await}）を起こす（片付けを終えた・待つ結果が出た）。待つ呼び手が居なければ錠を取らない。 */

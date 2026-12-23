@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.view;
 
+import io.github.bulixengine.core.dom.node.UserErrors;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -80,6 +81,25 @@ class LogicLoopTest {
             List<Integer> expected = new ArrayList<>();
             for (int i = 0; i <= 50; i++) expected.add(i);
             assertEquals(expected, order, "入れた順に動く");
+        } finally {
+            loop.close(1000);
+        }
+    }
+    /** 片付け終えてから印を下ろすまでの間に入った仕事は、ワーカーが自分で続きを片付ける。その失敗も報告する（前はワーカーのスレッドへ投げ、誰にも届かなかった）。 */
+    @Test
+    void aFailureInWorkThatArrivesAtTheEndOfADrainIsReported() throws Exception {
+        CompletableFuture<Throwable> reported = new CompletableFuture<>();
+        LogicLoop loop = LogicLoop.worker("logic-loop-test", UserErrors.to(r -> reported.complete(r.error())));
+        try {
+            IllegalStateException boom = new IllegalStateException("boom");
+            boolean[] once = {false};
+            loop.afterDrain(() -> {
+                if (once[0]) return;
+                once[0] = true;
+                loop.post(() -> { throw boom; });
+            });
+            loop.post(() -> { });
+            assertSame(boom, reported.get(10, TimeUnit.SECONDS));
         } finally {
             loop.close(1000);
         }

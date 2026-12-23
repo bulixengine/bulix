@@ -528,7 +528,10 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
      * 時計・{@code requestAnimationFrame}・確定したフレームの時刻は同じ（M6f-10）。
      */
     private void step(double nowMs, boolean force) {
-        run(() -> view.requestFrame(nowMs, force));
+        run(() -> {
+            view.requestFrame(nowMs, force);
+            view.awaitFrame();
+        });
     }
 
     @Override
@@ -724,7 +727,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         life.close(Thread.holdsLock(renderLock), new ViewLifecycle.Steps() {
             @Override
             public CompletableFuture<Void> begin(Consumer<Throwable> failures) {
-                frameReader.drawn(null);
+                frameReader.close();
                 return in(() -> view.beginClose(failures)); // 論理の側が文書を外す（onDocumentDetached はここで 1 度。M6f-7G-4）
             }
 
