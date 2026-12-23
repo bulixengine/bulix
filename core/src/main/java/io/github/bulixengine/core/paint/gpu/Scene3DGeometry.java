@@ -61,6 +61,12 @@ final class Scene3DGeometry implements AutoCloseable {
         return h == null || h.isEmpty() ? null : h;
     }
 
+    long bytes() {
+        long sum = 0;
+        for (GpuBuffer b : buffers.values()) sum += b.size();
+        return sum;
+    }
+
     GpuBuffer buffer(GeometryPage page) { return buffers.get(page); }
 
     @Override

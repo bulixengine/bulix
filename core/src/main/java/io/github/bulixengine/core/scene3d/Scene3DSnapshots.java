@@ -25,6 +25,20 @@ public final class Scene3DSnapshots {
         return null;
     }
 
+    /** 全ての写しを読み終えるまで確保する（{@link Scene3DSnapshot#retain}）。1 つでも読めなければ、どれも確保せずに偽。 */
+    public boolean retain() {
+        for (int i = 0; i < snapshots.length; i++) {
+            if (snapshots[i].retain()) continue;
+            while (--i >= 0) snapshots[i].release();
+            return false;
+        }
+        return true;
+    }
+
+    public void release() {
+        for (Scene3DSnapshot s : snapshots) s.release();
+    }
+
     public int size() {
         return snapshots.length;
     }

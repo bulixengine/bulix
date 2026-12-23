@@ -4,6 +4,7 @@ import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.ViewFrames;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
@@ -14,9 +15,9 @@ final class ViewFrameReader implements ViewFrames {
     private final Supplier<RenderFrame> latest;
     /**
      * 最後に包んだ確定したフレームの写し。確定したフレームが同じ（{@code ==}）なら同じ写しを返す（呼ぶたびに当たりの文脈を組み直さず、
-     * 読み手は写しの同一性で「確定し直したか」を見られる）。
+     * 読み手は写しの同一性で「確定し直したか」を見られる）。最後に渡した写しは、次を渡すまで読めるように確保しておく（ホストが後から描く）。
      */
-    private volatile ViewFrameSnapshot lastCommitted;
+    private final AtomicReference<ViewFrameSnapshot> lastCommitted = new AtomicReference<>();
     /** 描画の側が最後に描き終えたフレームの写し（最初に描く前・閉じた後は null）。 */
     private volatile ViewFrameSnapshot drawn;
 
@@ -37,11 +38,19 @@ final class ViewFrameReader implements ViewFrames {
 
     @Override
     public Optional<FrameSnapshot> committed() {
-        RenderFrame f = closed.getAsBoolean() ? null : latest.get();
-        if (f == null) return Optional.empty();
-        ViewFrameSnapshot last = lastCommitted;
-        if (last == null || last.frame() != f) lastCommitted = last = ViewFrameSnapshot.committed(handles, f);
-        return Optional.of(last);
+        while (true) {
+            RenderFrame f = closed.getAsBoolean() ? null : latest.get();
+            if (f == null) return Optional.empty();
+            ViewFrameSnapshot last = lastCommitted.get();
+            if (last != null && last.frame() == f) return Optional.of(last);
+            if (!f.retain()) continue; // 読む間に、論理の側が次を確定した
+            ViewFrameSnapshot next = ViewFrameSnapshot.committed(handles, f);
+            if (lastCommitted.compareAndSet(last, next)) {
+                if (last != null) last.frame().release();
+                return Optional.of(next);
+            }
+            f.release();
+        }
     }
 
     @Override

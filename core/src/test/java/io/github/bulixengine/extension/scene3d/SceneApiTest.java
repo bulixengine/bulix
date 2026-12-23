@@ -257,7 +257,8 @@ class SceneApiTest {
 
     @Test
     void theSceneEndsWhenItsElementLeavesTheDocument() {
-        try (View v = view(EMPTY)) {
+        List<io.github.bulixengine.host.ErrorReport> errors = new ArrayList<>();
+        try (View v = BulixEngine.html(EMPTY).size(200, 130).extension(OfficialExtensions.scene3d()).onError(errors::add).build()) {
             Scene s = scene(v);
             Mesh m = box(s, 1, 0xFFFFFF);
             int[] ticks = {0};
@@ -273,6 +274,7 @@ class SceneApiTest {
             v.frame(48, true);
             v.frame(64, true);
             assertEquals(atEnd, ticks[0], "場面が終わると時刻の呼び出しも止まる");
+            assertEquals(List.of(), errors, "終わった場面の時計は、例外を残さずに止まる");
             assertTrue(s.isDisposed());
             assertTrue(m.isDisposed());
             assertThrows(IllegalStateException.class, s::createGroup);

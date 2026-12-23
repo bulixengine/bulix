@@ -608,7 +608,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
             if (closed.get()) return false;
             drew = in(() -> {
                 backend.reclaim(); // 予算の求めがあれば、描く前に返す（描かないフレームでも。M9-2J）
-                var p = view.drawFrame(backend, f != null ? f : view.latestFrame(), exclude, nowMs, force);
+                var p = view.drawFrame(backend, f, exclude, nowMs, force);
                 if (p == null) return false;
                 if (p.frame().number() > 0) frameReader.drawn(ViewFrameSnapshot.drawn(handles, p)); // 地の色だけのフレームは写さない（まだ確定していない）
                 waitForHostRead(backend);

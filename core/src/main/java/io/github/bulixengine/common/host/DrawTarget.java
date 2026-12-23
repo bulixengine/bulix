@@ -1,6 +1,10 @@
 package io.github.bulixengine.common.host;
 
+import io.github.bulixengine.core.diag.PipelineStage;
+import io.github.bulixengine.core.diag.StageProfiler;
 import io.github.bulixengine.core.paint.ExcludedNodes;
+import io.github.bulixengine.core.paint.PreparedFrame;
+import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.RenderFrame;
 
 /**
@@ -13,6 +17,18 @@ final class DrawTarget {
     ExcludedNodes exclude;
     long redraws;
     long fonts;
+
+    /** フレーム {@code shown} を {@code backend} で準備して描く（掛かった時間はビューの計測器へ。M6f-4C）。 */
+    static PreparedFrame paint(RenderBackend backend, RenderFrame shown, StageProfiler profiler) {
+        long t0 = profiler.begin(PipelineStage.PAINT);
+        try {
+            PreparedFrame prepared = backend.prepare(shown);
+            backend.render(prepared);
+            return prepared;
+        } finally {
+            profiler.end(PipelineStage.PAINT, t0);
+        }
+    }
 
     /** 描き終えた。 */
     void drew(RenderFrame f, double time, ExcludedNodes without, long seenRedraws, long seenFonts) {

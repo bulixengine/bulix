@@ -1,0 +1,40 @@
+package io.github.bulixengine.core.scene3d;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import io.github.bulixengine.core.paint.gpu.SceneMotionCheck;
+import io.github.bulixengine.core.paint.software.SoftwareScene3DRasterizer;
+import org.junit.jupiter.api.Test;
+
+/** P6 §3.1: 写しは、読み手が確保している間、論理の側がどれだけ先へ進んでも、取ったときの形・姿勢・境界箱の組のまま読める。 */
+class SnapshotLifetimeTest {
+
+    @Test
+    void anOldPictureOfASkinnedShapeSurvivesItsReplacement() {
+        SceneMotionCheck.Bent b = SceneMotionCheck.bent();
+        Scene3DWorld w = b.world();
+        Scene3DSnapshot first = w.snapshot();
+        int node = first.next(0);
+        while (first.pose(node) == null) node = first.next(node + 1);
+        int[] picture = SoftwareScene3DRasterizer.render(first, 64, 64).pixels().clone();
+        float x = (first.bound(node, 0) + first.bound(node, 3)) / 2, y = (first.bound(node, 1) + first.bound(node, 4)) / 2;
+        Raycaster3D.Hit was = new Raycaster3D.Hit(), now = new Raycaster3D.Hit();
+        new Raycaster3D().cast(first, x, y, 50, 0, 0, -1, Float.POSITIVE_INFINITY, was);
+
+        assertTrue(first.retain());
+        for (int i = 0; i < 4; i++) { // 骨付きの形を骨の無い形へ替えて、写しを進める
+            w.geometry().replace(first.meshId(node), MeshShapes.box(1 + i, 1, 1));
+            w.snapshot();
+        }
+        new Raycaster3D().cast(first, x, y, 50, 0, 0, -1, Float.POSITIVE_INFINITY, now);
+        assertEquals(was.node, now.node);
+        assertEquals(was.t, now.t);
+        assertArrayEquals(picture, SoftwareScene3DRasterizer.render(first, 64, 64).pixels(), "前の写しの絵");
+        first.release();
+
+        w.geometry().replace(first.meshId(node), MeshShapes.box(9, 1, 1));
+        w.snapshot();
+        assertFalse(first.retain(), "手放した後に先へ進めば、もう読めない");
+        assertThrows(IllegalStateException.class, () -> SoftwareScene3DRasterizer.render(first, 64, 64), "別の時点の形では描かない");
+    }
+}

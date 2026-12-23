@@ -24,13 +24,13 @@ import io.github.bulixengine.core.scene3d.CameraSpec;
 import io.github.bulixengine.core.scene3d.InstancedBatcher;
 import io.github.bulixengine.core.scene3d.LightDesc;
 import io.github.bulixengine.core.scene3d.LinearColor;
-import io.github.bulixengine.core.scene3d.MeshBuffers;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DUploadPlan;
 import io.github.bulixengine.core.scene3d.SceneLook;
 import io.github.bulixengine.core.paint.port.PanelPixels;
 import io.github.bulixengine.core.scene3d.Texture3D;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
+import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.scene3d.SkinRange;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -65,8 +65,7 @@ public final class Scene3DRenderer implements AutoCloseable {
     private GpuBuffer instanceGpuBuffer;
     /** 描く命令ごとに書き換えて結ぶ資源の組: インスタンスのバッファと骨の番号のページ・材質の画像と影の面。 */
     private final GpuBindings bindings = new GpuBindings(new GpuBuffer[2], new GpuTexture[2], uniforms);
-    /** このフレームで、これまでのワールドが使ったスロット数（後のワールドは、この続きに書く）。 */
-    private GpuFrame cursorFrame;
+    /** このフレームで、これまでのワールドが使ったスロット数（後のワールドは、この続きに書く。{@link #beginFrame} が頭へ戻す）。 */
     private int cursor;
     /** 容量を広げたときに手放した旧バッファ。同じフレームの先のワールドの描画がまだ参照するので、次のフレームまで閉じない。 */
     private final java.util.List<GpuBuffer> retired = new java.util.ArrayList<>();
@@ -105,6 +104,12 @@ public final class Scene3DRenderer implements AutoCloseable {
             drawColor = null;
             if (hdrTex != null) { hdrTex.close(); hdrTex = null; }
             if (resolveTex != null) { resolveTex.close(); resolveTex = null; }
+        }
+
+        long bytes() {
+            long sum = geometry.bytes();
+            if (resolveTex != null) sum += (long) width * height * (4 + 8 + (samples == 1 ? 0 : 8 * samples) + 4 * samples) + chain.bytes();
+            return sum;
         }
 
         @Override
@@ -149,11 +154,38 @@ public final class Scene3DRenderer implements AutoCloseable {
         allocateInstanceBuffer(nextCap);
     }
 
-    /** 今持っている材質の画像・板の絵・影の面のバイト。 */
-    long imageBytes() { return images.bytes() + shadow.bytes(); }
+    /** 今持っている描画先・形・材質の画像・板の絵・影の面のバイト。 */
+    long heldBytes() {
+        long sum = images.bytes() + shadow.bytes();
+        for (WorldTarget t : targets.values()) sum += t.bytes();
+        return sum;
+    }
+
+    /**
+     * 新しいフレームの頭（{@link GpuDevice#beginFrame} ごとに 1 回。装置はフレームの実体を使い回しうるので、実体の違いでは見分けない）:
+     * インスタンスの範囲を頭から使い直し、前のフレームで手放したバッファを閉じる（実体は装置が、GPU の使い終わりまで残す）。
+     */
+    void beginFrame() {
+        images.nextFrame();
+        shadow.nextFrame();
+        cursor = 0;
+        for (GpuBuffer old : retired) old.close();
+        retired.clear();
+    }
+
+    /** これから描くフレームの写しの組 {@code shown} に無い世界の、描画先と形を手放す。 */
+    void keepOnly(Scene3DSnapshots shown) {
+        if (targets.isEmpty()) return;
+        targets.entrySet().removeIf(e -> {
+            if (shown.get(e.getKey()) != null) return false;
+            e.getValue().close();
+            return true;
+        });
+    }
 
     /** 単独のフレームを開いて描画する（テスト・単発呼び出し用）。 */
     public GpuTexture render(Scene3DSnapshot world, int width, int height) {
+        beginFrame();
         GpuFrame frame = device.beginFrame();
         GpuTexture out = render(frame, world, PanelPixels.NONE, width, height);
         frame.end();
@@ -161,7 +193,7 @@ public final class Scene3DRenderer implements AutoCloseable {
     }
 
     /**
-     * 開いている {@link GpuFrame} 上で 3D ワールドの写しを描き、合成用カラーテクスチャを返す（呼び出し前に開いたパスは閉じておくこと）。
+     * 開いている {@link GpuFrame} 上で 3D ワールドの写しを描き、合成用カラーテクスチャを返す（呼び出し前に {@link #beginFrame} を呼び、開いたパスは閉じておくこと）。
      * ワールドは読まない（M4-5b）: カメラは写しを作業用のカメラへ写して描く範囲の縦横比を入れ、カリング・まとめ描きは作業用の計画へ組む。
      */
     public GpuTexture render(GpuFrame frame, Scene3DSnapshot world, PanelPixels panels, int width, int height) {
@@ -169,14 +201,6 @@ public final class Scene3DRenderer implements AutoCloseable {
         int w = Math.max(1, width);
         int h = Math.max(1, height);
 
-        if (frame != cursorFrame) {
-            images.nextFrame(); // 新しいフレーム: 範囲を頭から使い直し、前のフレームで手放したバッファを閉じる
-            shadow.nextFrame();
-            cursorFrame = frame;
-            cursor = 0;
-            for (GpuBuffer old : retired) old.close();
-            retired.clear();
-        }
         CameraSpec cam = world.cameraInto(camera, w, h);
         Scene3DUploadPlan plan = this.plan;
         batcher.preparePlan(world, cam, plan);
@@ -188,11 +212,11 @@ public final class Scene3DRenderer implements AutoCloseable {
         WorldTarget target = targets.get(world.worldId());
         if (target == null) targets.put(world.worldId(), target = new WorldTarget());
         ensureTargets(target, w, h, look);
-        MeshBuffers meshes = world.geometry().pin(); // 写す間だけ、論理の側に区間を使い回させない
+        if (!world.retain()) throw new IllegalStateException("期限の切れた 3D の写し"); // 写す間、論理の側に区間を使い回させない
         try {
-            target.geometry.sync(meshes);
+            target.geometry.sync(world.geometry());
         } finally {
-            meshes.unpin();
+            world.release();
         }
 
         lastDrawCalls = lastInstanceCount = 0;

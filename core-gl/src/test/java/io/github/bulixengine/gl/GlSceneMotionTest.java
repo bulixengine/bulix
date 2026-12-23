@@ -30,4 +30,7 @@ class GlSceneMotionTest {
 
     @Test
     void scenesInOneFrameKeepTheirOwnShadows() { with(SceneMotionCheck.SIZE * 3, SceneMotionCheck::manyWorlds); }
+
+    @Test
+    void drawingTheSameScenesDoesNotGrowTheBuffers() { with(SceneMotionCheck.SIZE * 2, SceneMotionCheck::steady); }
 }

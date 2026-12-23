@@ -9,9 +9,9 @@ import java.util.Arrays;
  * 変わらなかった塊は前の表と同じ実体を指す。
  *
  * <p><b>中身の読み方</b>: 頂点の置き場所は、書き換えた形の古い区間から使い回す（書き換えのたびに確保しない）。描画の側が読んでいる間に
- * 論理の側が上書きしないよう、読み手は {@link #pin} した表だけを読み、終わったら {@link #unpin} する。2 つ以上前の表は、誰も読んでいなければ
- * 期限が切れ、その区間は次の書き換えに使われる。切れた表を {@link #pin} すると最新の表が返る（古いフレームを後から描くと、その後に書き換えた形は
- * 新しい中身で描く。動画と同じ）。</p>
+ * 論理の側が上書きしないよう、読み手は {@link #pin} してから読み、終わったら {@link #unpin} する。2 つ以上前の表は、誰も読んでいなければ
+ * 期限が切れ、その区間は次の書き換えに使われる。切れた表は {@link #pin} できない（別の時点の中身を代わりに読ませない。姿勢・境界箱は写しの
+ * もので、新しい形とは対応しない）。フレームの持ち主は、読み終えるまで写しを確保しておく（{@link Scene3DSnapshots#retain}）。</p>
  */
 public final class MeshBuffers {
     static final int SHIFT = 6, SLOTS = 1 << SHIFT;
@@ -26,7 +26,6 @@ public final class MeshBuffers {
         }
     }
 
-    private final GeometryPool pool;
     private final MeshHandle[][] meshes;
     private final GeometryPage[] pages;
     /** 読んでいる数。期限が切れたら {@link #EXPIRED}。 */
@@ -36,8 +35,7 @@ public final class MeshBuffers {
     private MeshHandle[] retired = {};
     private int retiredCount;
 
-    MeshBuffers(GeometryPool pool, MeshHandle[][] meshes, GeometryPage[] pages) {
-        this.pool = pool;
+    MeshBuffers(MeshHandle[][] meshes, GeometryPage[] pages) {
         this.meshes = meshes;
         this.pages = pages;
     }
@@ -66,13 +64,12 @@ public final class MeshBuffers {
         return false;
     }
 
-    /** 中身を読み始める: 読んでよい表（この表。期限が切れていれば最新の表）を返す。読み終えたら、返った表を {@link #unpin} する。 */
-    public MeshBuffers pin() {
-        MeshBuffers t = this;
+    /** 中身を読み始める。偽なら期限が切れていて、もう読めない。真なら、読み終えたときに {@link #unpin} する。 */
+    public boolean pin() {
         while (true) {
-            int n = t.readers;
-            if (n == EXPIRED) t = pool.latest();
-            else if (READERS.compareAndSet(t, n, n + 1)) return t;
+            int n = readers;
+            if (n == EXPIRED) return false;
+            if (READERS.compareAndSet(this, n, n + 1)) return true;
         }
     }
 
@@ -86,7 +83,15 @@ public final class MeshBuffers {
         retired[retiredCount++] = h;
     }
 
-    int retiredCount() { return retiredCount; }
-
-    MeshHandle retired(int i) { return retired[i]; }
+    /**
+     * 期限の切れたこの表が手放す中身を片付ける: 1 つ前の表 {@code older}（まだ読まれうる。無ければ null）にもある中身はそちらへ引き継ぎ、
+     * 無いものは {@code pool} の置き場へ返す（ある中身を持つ表は途切れずに並ぶので、すぐ前の表だけを見ればよい）。
+     */
+    void giveBack(MeshBuffers older, GeometryPool pool) {
+        for (int i = 0; i < retiredCount; i++) {
+            MeshHandle h = retired[i];
+            if (older != null && older.mesh(h.meshId()) == h) older.retire(h);
+            else pool.free(h);
+        }
+    }
 }

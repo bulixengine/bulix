@@ -4,6 +4,7 @@ import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.paint.software.SoftwareScene3DRasterizer;
 import io.github.bulixengine.core.scene3d.MeshHandle;
+import io.github.bulixengine.core.scene3d.MeshSource;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -34,6 +35,11 @@ class Scene3DFrameBoundaryTest {
         return n;
     }
 
+    /** 幅 {@code w} の、手前を向いた四角。 */
+    private static MeshSource sheet(float w) {
+        return new MeshSource(new float[] {-w, -1, 0, w, -1, 0, w, 1, 0, -w, 1, 0}, null, null, null, 4, null, new int[] {0, 1, 2, 0, 2, 3}, 4, 6);
+    }
+
     private static int[] draw(RenderFrame frame) {
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             cpu.render(cpu.prepare(frame));
@@ -55,6 +61,39 @@ class Scene3DFrameBoundaryTest {
             assertNotSame(before.scene().scene3d(), after.scene().scene3d(), "変わったワールドは新しい写し");
             assertArrayEquals(expected, draw(before), "前に取ったフレームは、取ったときのワールドの絵で描ける");
             assertFalse(Arrays.equals(expected, draw(after)), "今のフレームは回した絵");
+        }
+    }
+
+    /**
+     * P6 §3.1: 確定したフレームは、次を確定するまで、論理の側がどれだけ形を書き換えても取ったときの絵のまま描ける。次を確定した後に先へ進めば
+     * もう読めず、描画の側はそのフレームを丸ごと飛ばす（新しい形と古い姿勢を混ぜた絵を描かない）。
+     */
+    @Test
+    void aCommittedFrameIsDrawnAsItWasOrNotAtAll() {
+        try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK);
+             SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
+            Scene3DWorld w = v.scene3d().byElementId("s");
+            int mesh = w.arena().meshId(populate(w));
+            v.frame(0L, cpu, true);
+            RenderFrame old = v.committedFrame();
+            int[] expected = cpu.pixmap().pixels().clone();
+            for (int i = 1; i < 6; i++) {
+                w.geometry().replace(mesh, sheet(0.2f * i));
+                w.snapshot();
+            }
+            assertNotNull(v.drawFrame(cpu, old, null, 1L, true));
+            assertArrayEquals(expected, cpu.pixmap().pixels(), "確定したフレームは、取ったときの形で描く");
+
+            v.frame(16L, cpu, true);
+            int[] now = cpu.pixmap().pixels().clone();
+            assertFalse(Arrays.equals(expected, now));
+            for (int i = 1; i < 4; i++) {
+                w.geometry().replace(mesh, sheet(0.3f * i));
+                w.snapshot();
+            }
+            assertNull(v.drawFrame(cpu, old, null, 17L, true), "読めなくなったフレームは描かない");
+            assertArrayEquals(now, cpu.pixmap().pixels(), "前の絵のまま");
+            assertNotNull(v.drawFrame(cpu, null, null, 18L, true), "最後に確定したフレームはいつも描ける");
         }
     }
 

@@ -99,7 +99,7 @@ class GeometryPoolTest {
                     MeshBuffers t = pool.buffers();
                     assertSame(t, pool.buffers());
                     if (pinned.size() < 3 && r.nextInt(4) == 0) {
-                        assertSame(t, t.pin());
+                        assertTrue(t.pin());
                         pinned.add(new Pinned(t, Map.copyOf(model)));
                     }
                 }
@@ -121,46 +121,73 @@ class GeometryPoolTest {
         else assertFilled(h, (int) m[0], m[1], what);
     }
 
+    /** 期限の切れた表は読めない（最新の表の中身を、前の写しの姿勢・境界箱と組にして読ませない。P6 §3.1）。 */
     @Test
-    void anExpiredTableReadsAsTheLatest() {
+    void anExpiredTableCannotBeRead() {
         GeometryPool pool = new GeometryPool();
         int id = pool.register(filled(30, 1)).meshId();
         MeshBuffers first = pool.buffers();
         pool.replace(id, filled(30, 2));
         MeshBuffers second = pool.buffers();
-        assertSame(first, first.pin(), "1 つ前の表はまだ読める");
+        assertTrue(first.pin(), "1 つ前の表はまだ読める");
         pool.replace(id, filled(30, 3));
         MeshBuffers third = pool.buffers();
         assertFilled(first.mesh(id), 30, 1, "読んでいる間は残る");
         first.unpin();
         pool.replace(id, filled(30, 4));
         MeshBuffers fourth = pool.buffers();
-        assertSame(fourth, first.pin(), "期限の切れた表は最新の表になる");
-        fourth.unpin();
-        assertSame(third, third.pin());
+        assertFalse(first.pin());
+        assertFalse(second.pin());
+        assertTrue(third.pin());
         third.unpin();
-        assertNotSame(second, second.pin());
+        assertTrue(fourth.pin());
         fourth.unpin();
     }
 
-    /** 読み手が止まっている間に増えた置き場は、読み終えて書き換えが続けば元の大きさへ戻る（空になったページを残さない）。 */
+    /** 読み手が全ての表を読んでいる間に増えた置き場は、読み終えて書き換えが続けば元の大きさへ戻る（空になったページを残さない）。 */
     @Test
     void theStoreShrinksAfterASlowReader() {
         GeometryPool pool = new GeometryPool();
         int id = pool.register(filled(300, 0)).meshId();
-        MeshBuffers slow = pool.buffers().pin();
+        List<MeshBuffers> slow = new ArrayList<>();
         for (int i = 1; i <= 2000; i++) {
+            MeshBuffers t = pool.buffers();
+            assertTrue(t.pin());
+            slow.add(t);
             pool.replace(id, filled(300, i));
-            pool.buffers();
         }
         long grown = pool.reservedBytes();
-        assertFilled(slow.mesh(id), 300, 0, "読んでいる間は残る");
-        slow.unpin();
+        assertFilled(slow.get(7).mesh(id), 300, 7, "読んでいる間は残る");
+        for (MeshBuffers t : slow) t.unpin();
         for (int i = 0; i < 3; i++) {
             pool.replace(id, filled(300, i));
             pool.buffers();
         }
         assertTrue(grown > 8 << 20 && pool.reservedBytes() < 2 << 20, "置き場: " + grown + " → " + pool.reservedBytes());
+    }
+
+    /** 遅い読み手が 1 つの表を読み続けても、その後の表の中身は使い回す（置き場は育たず、読んでいる表の中身は残る）。 */
+    @Test
+    void theStoreStaysSmallBehindASlowReader() {
+        GeometryPool pool = new GeometryPool();
+        int id = pool.register(filled(300, 0)).meshId(), gone = pool.register(filled(600, -1)).meshId();
+        MeshBuffers slow = pool.buffers();
+        assertTrue(slow.pin());
+        pool.dispose(gone);
+        for (int i = 1; i <= 2000; i++) {
+            pool.replace(id, filled(300, i));
+            if (i == 5) assertEquals(gone, pool.register(filled(600, -2)).meshId(), "番号は使い回す");
+            pool.buffers();
+        }
+        assertFilled(slow.mesh(id), 300, 0, "読んでいる間は残る");
+        assertFilled(slow.mesh(gone), 600, -1, "番号を使い回しても、読んでいる表の中身は残る");
+        long during = pool.reservedBytes();
+        slow.unpin();
+        for (int i = 0; i < 3; i++) {
+            pool.replace(id, filled(300, i));
+            pool.buffers();
+        }
+        assertTrue(during < 1 << 20 && pool.reservedBytes() <= during, "置き場: " + during + " → " + pool.reservedBytes());
     }
 
     /** 書き手が同じ形を書き換え続ける間、別のスレッドの読み手は、1 つの書き換えの中身だけを見る（混ざらない）。 */
@@ -174,7 +201,8 @@ class GeometryPoolTest {
         Thread reader = new Thread(() -> {
             try {
                 while (!done.get()) {
-                    MeshBuffers t = published.get().pin();
+                    MeshBuffers t = published.get();
+                    if (!t.pin()) continue; // 書き手が 2 つ以上先へ進んだ: 新しい表を読み直す
                     try {
                         MeshHandle h = t.mesh(id);
                         assertFilled(h, h.vertexCount(), h.vertices().data().getFloat(h.vertexAt(0)), "読み手");

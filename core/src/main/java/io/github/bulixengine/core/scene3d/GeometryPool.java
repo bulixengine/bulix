@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.scene3d;
 
 import java.nio.ByteBuffer;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -37,8 +36,8 @@ public final class GeometryPool {
     private final List<GeometryPage> pages = new ArrayList<>();
     /** 今の表（変わったら null）・最後に渡した表・まだ期限の切れていない前の表（古い順）。 */
     private MeshBuffers buffers;
-    private volatile MeshBuffers latest;
-    private final ArrayDeque<MeshBuffers> earlier = new ArrayDeque<>();
+    private MeshBuffers latest;
+    private final ArrayList<MeshBuffers> earlier = new ArrayList<>(4);
     private float[] normals = {};
 
     public GeometryPool() {
@@ -147,20 +146,19 @@ public final class GeometryPool {
     public synchronized MeshBuffers buffers() {
         if (buffers == null) {
             MeshBuffers before = latest;
-            buffers = new MeshBuffers(this, meshes.length == 0 ? NO_MESHES : meshes.clone(), pages.toArray(new GeometryPage[0]));
+            buffers = new MeshBuffers(meshes.length == 0 ? NO_MESHES : meshes.clone(), pages.toArray(new GeometryPage[0]));
             Arrays.fill(owned, false);
             latest = buffers;
             if (before != null) earlier.add(before);
-            while (earlier.size() > 1 && earlier.peek().expire()) { // 1 つ前は、描画の側が今から読むかもしれない
-                MeshBuffers gone = earlier.remove();
-                for (int i = 0; i < gone.retiredCount(); i++) free(gone.retired(i));
+            for (int i = earlier.size() - 2; i >= 0; i--) { // 1 つ前は、描画の側が今から読むかもしれない。遅い読み手の表は残し、その後の表は片付ける
+                MeshBuffers t = earlier.get(i);
+                if (!t.expire()) continue;
+                earlier.remove(i);
+                t.giveBack(i > 0 ? earlier.get(i - 1) : null, this);
             }
         }
         return buffers;
     }
-
-    /** 最後に渡した表（期限の切れた表の読み手が代わりに読む。どのスレッドからでも読める）。 */
-    MeshBuffers latest() { return latest; }
 
     // ------------------------------------------------------------------ 置き場
 
@@ -172,7 +170,7 @@ public final class GeometryPool {
         else free(h);
     }
 
-    private void free(MeshHandle h) {
+    void free(MeshHandle h) {
         free(h.vertices(), h.firstVertex(), h.vertexCount());
         free(h.indices(), h.firstIndex(), h.indexCount());
         if (h.skin() != null) free(h.skin().page(), h.skin().first(), h.vertexCount());

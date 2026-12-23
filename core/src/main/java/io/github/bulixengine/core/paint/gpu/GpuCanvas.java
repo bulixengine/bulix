@@ -13,6 +13,7 @@ import io.github.bulixengine.core.raster.Matrix2D;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.paint.port.PanelPixels;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
+import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.text.font.GlyphBitmap;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -57,9 +58,12 @@ final class GpuCanvas implements GpuSink {
         this.atlasTex = gpu.device.createTexture(TextureDesc.r8(ATLAS_SIZE, ATLAS_SIZE));
     }
 
-    /** フレームの頭。 */
-    void beginFrame() {
+    /** フレームの頭（{@code shown} はこのフレームの 3D の写し）。 */
+    void beginFrame(Scene3DSnapshots shown) {
         rectRunImg = null;
+        if (scene3dRenderer == null) return;
+        scene3dRenderer.beginFrame();
+        scene3dRenderer.keepOnly(shown);
     }
 
     int atlasSize() { return atlas.size(); }

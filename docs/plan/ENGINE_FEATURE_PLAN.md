@@ -14,7 +14,7 @@
 | 完了 | **P1a**（書体の目録。2026-11-25）・**P4-1**（リポジトリの Core 主体化。MOD を `mod/` へ分離。2026-11-27）・**P7c ①**（構文と算出値。2026-11-30）・**P8f-6a**（時刻を注入する面 `manualTime()`。2026-12-01）・**P8f-8a**（前後の比較 `UiDiff`。2026-12-01）・**P8f-8b**（基準のファイル `UiBaseline`。2026-12-01）・**P8f-8c**（時間の上の報告 `UiReport` と監視モード。2026-12-01）・**P8f-8d**（規則の層。2026-12-04）・**P8f-8e**（補間の途中の算出値と配線つきの監視。2026-12-04）・**P8f-8f**（入力の時刻の掃引 `UiSweep`。2026-12-04）・**P8f-8g**（`animation-play-state`。2026-12-04）・**P8f-8h**（配線のホットリロード。2026-12-05）・**P6a**（Three.js 風の 3D の API と本流への統合。2026-12-23）・**P6b**（ゲームの 3D の描画の最小セット。2026-12-23）・**P6c**（`<ui-panel-3d>` とゲームの入力。2026-12-23）・**P6d**（動き・骨・影。2026-12-23） |
 | 進行中 | **P7a**（コールド起動・AOT は 2026-11-30、Chrome との比は 2026-12-02 に `run-matrix.sh pair`〈:core と Chrome を交互に〉で今の経路で測った。残りは Chrome 以外の相手・NMT・ヒープの測り方の揃え直し。RSS の測り方は本流の M6h〈2026-12-04 に作って初めて測った。`rss.js`〉。Chrome との比べ方は本流の M6g-0〈2026-12-13。同じ文書・同じ仕事・同じ区間。旧 `trace.js` の比は区間が違い取り下げた〉、GC の停止は本流の M3f-5〈決定 CB〉へ移った）。P1b は計測の道具 `:core:coldStartAb` まで |
 | 次の一手 | **P7a の残り**（Firefox・JavaFX ほかの相手・NMT。RSS と GC の停止は本流の M6h・M3f-5）。ほかに前提の要らない準備: P1b のゲートの判定・P1d ④・P7f ②（変成テスト）。P7b・P7c ②・P7f ①（WPT の段と道具・レイアウトの検査・ファズ）と P1d ①・P5b-0 は 2026-12-02 に本流の M6 へ移した（§1.9。P3b-1・P3b-2 は同じ日の点検で本書へ戻し、2026-12-06 に本流の M6i へ移した）。**P7g**（本流の M6f-3C で用意した GraalJS の実行環境を使い、JS が必要な WPT の対象を広げる）は本流の M6 の後、Track P の最後 |
-| 凍結（2026-11-29。2026-12-02 に改めた） | **P3b-3・P3f-2（X11）・P3g・P3h**（GA の後。macOS は環境ができてから）。P3a・P3c・P3d・P3e の GL は 2026-12-02 に凍結を解いて本流の M6b・M6c へ移した（§1.9。Wayland・Vulkan の FFM 化・動画は同じ日の点検で GA の後に戻したが、2026-12-06 に純 Java と依存 0 に要るとして本流の M6j・M6c ⑤・M6i へ移した。リファクタリングの計画書 §1.12 決定 AW・§1.17 決定 CF）。**P6** は P6a〜P6d を 2026-12-23 に終えた（P6e は未着手）。それまでの経緯: 範囲を絞り直し（§1.7）、本流の M3b と M4 の完了まで凍結するとした（どちらも 2026-12-01 までに完了したので解く条件は満たした。描画スレッドの外で解く部分は本流の M3f の上に作るので、着手は M3f の後にする。§3.4） |
+| 凍結（2026-11-29。2026-12-02 に改めた） | **P3b-3・P3f-2（X11）・P3g・P3h**（GA の後。macOS は環境ができてから）。P3a・P3c・P3d・P3e の GL は 2026-12-02 に凍結を解いて本流の M6b・M6c へ移した（§1.9。Wayland・Vulkan の FFM 化・動画は同じ日の点検で GA の後に戻したが、2026-12-06 に純 Java と依存 0 に要るとして本流の M6j・M6c ⑤・M6i へ移した。リファクタリングの計画書 §1.12 決定 AW・§1.17 決定 CF）。**P6** は P6a〜P6d を 2026-12-23 に終えた。[3D の設計と実測](ENGINE_3D_PLAN.md) に移行方針を記録した（P6e は未着手）。それまでの経緯: 範囲を絞り直し（§1.7）、本流の M3b と M4 の完了まで凍結するとした（どちらも 2026-12-01 までに完了したので解く条件は満たした。描画スレッドの外で解く部分は本流の M3f の上に作るので、着手は M3f の後にする。§3.4） |
 | 最適化の候補（2026-11-28） | §1.5 の表。どれも未計測で、採否は各段の最初のスパイクで決める（本流の側はリファクタリングの計画書 §1.7） |
 | 止まっている条件 | 本流の M3d と M3f（P2。M4・M5-5 は済）・M6（P3b-3・P3f-2・P3g・P3h・P5・P8 の多く）。**前提が済んだ段**（2026-12-04。本流の M3b・M3c・M4 が完了）: P5c-0・P6・P8a・P1c-1・P1c-2 は前提の上では着手できるが、本流の GA の段（リファクタリングの計画書 §0 の順序）を先にする |
 | 決めること（作者） | ①ライセンスは 2026-11-28 に決定・更新済み（`:core` 系 = `Apache-2.0`、`:mod` = `MIT`） ②旧 P3 の AWT 窓ホストを撤回した理由を §3.2 に 1 行で残す（AWT は §1.2 の定義では純 Java） ③書体のヒンティングの扱い（2026-12-02 に本流の M6b へ移した） ④P8f-1〜P8f-3（F12 の部品のタブ・ソースへ飛ぶ・状態を保った描き直し）を、P5b-0（本流の M6f ④ へ移った。名前の決定と M6a の後）の後に M6h を待たずに進めるか ⑤`systemFonts(false)` の面の文字は、2026-12-01 に**書体を渡す使い方**に決めた（`UiCase#font`。`Builder#systemFonts` の説明を事実に合わせた。書体の同梱は採らない） |
@@ -181,7 +181,7 @@ GA の後に残すもの: P3b-3・P3f-2（X11）・P3g・P3h（macOS。環境が
 | **B. ホストと配布** | **P4** | リポジトリの Core 主体化（P4-1） | P4-1: M2c の完了の後 | P4-1: `:core` 系だけのビルドで NeoForge の設定処理 0 | **P4-1 完了**（2026-11-27）。P4-2（改名・切り出し・Maven Central）は 2026-12-02 に本流の M6a・M6h へ移した（§1.9） |
 | **C. 汎用ツールキット化** | **P5** | JavaFX と並ぶ汎用 UI 基盤へ（P5a〜P5g） | P5f の測定基盤: なし／P5c-0: M3b・M3c 完了（済）／他: M6 完了（P5d と、P5a の OS へ出す部分は P3d〜P3g も） | 業務アプリ相当の見本がスクリーンリーダーで操作可能・JavaFX / Compose との交互 A/B の比較表を公開・書き心地のベンチ 4 課題（§3.3 P5b） | 未着手（P5b-0 と公開 API の名前と形は 2026-12-02 に本流の M6f へ移した） |
 | **C. 汎用ツールキット化** | **P8** | 開発体験と信頼（P8a〜P8f） | P8a: M4 完了／P8f: P5b-0 完了（M6 を待つかは §0 の決めること ④）／他: M6 完了 | ホットリロード・文書のサイトと移行ガイド・互換性の方針・見本アプリ 3 本を文書の手順だけで作れる・F12 で部品の木と状態を見て書き換えられる | 一部完了（P8f-6a・P8f-8a〜8c は 2026-12-01、P8f-8d〜8h は 2026-12-04〜05）。P8c と P8d の Maven Central は 2026-12-02 に本流の M6f・M6h へ移した |
-| **D. 空間 UI（3D）** | **P6** | Three.js 風の書き心地で 3D のゲームと空間 UI を作れる実用コア（P6a〜P6e） | 本流の M3b・M4 完了（済）と M3f（描画スレッドの外で解く部分。§3.4） | 本物の Minecraft（MOD）の中で、ミニ Minecraft 相当の 3D のボクセルの世界と HTML/CSS の UI（HUD・インベントリ・メニュー）が外側のフレームレートを落とさずに動く・3D の定常フレームの確保 0 B・`<ui-panel-3d>` で 3D の中の HTML を文字入力と IME まで操作できる | **P6a〜P6d 完了**（2026-12-23）。P6e は未着手 |
+| **D. 空間 UI（3D）** | [**P6**](ENGINE_3D_PLAN.md) | Three.js 風の書き心地で 3D のゲームと空間 UI を作れる実用コア（P6a〜P6e） | 本流の M3b・M4 完了（済）と M3f（描画スレッドの外で解く部分。§3.4） | 本物の Minecraft（MOD）の中で、ミニ Minecraft 相当の 3D のボクセルの世界と HTML/CSS の UI（HUD・インベントリ・メニュー）が外側のフレームレートを落とさずに動く・3D の定常フレームの確保 0 B・`Panel3D` で 3D の中の HTML を文字入力と IME まで操作できる | **P6a〜P6d 完了**（2026-12-23）。Scene と表示先の分離、P6e は未着手 |
 | **E. 物差し** | **P7** | 他エンジンとの比較と WPT の拡張・ファズと変成テスト（P7a〜P7g） | なし（P7a の本番の値は M3b-4.24b の後）。**Track P の中で最優先**（§1.4 の 6）。ただし **P7g** は本流の M6 完了の後で、**Track P の最後**（2026-12-05。作者の決定） | 他エンジンとの比の行列が 3 回の中央値で ±15% 以内に再現・WPT の段 1 の合格率 `≥ 90%`（[本編 §4.3](ENGINE_REARCHITECTURE_PLAN.md#wpt-gates) の分母。JS 実行分は別集計）・段 2 `≥ 70%`・合格の一覧を Linux の CI でも判定 | 進行中（2026-11-30: P7c ① 済・P7a は Chrome とコールド起動まで）。P7b・P7c ②・P7f ① は 2026-12-02 に本流の M6g へ移した |
 
 ---
@@ -225,7 +225,7 @@ P3a・P3c・P3d・P3e の GL（純 Java の書体・ホストの口と static・
 | **P3b-3** | ハードウェアの復号とコピーなしの受け渡し: Media Foundation に D3D11 を渡す（まず読み戻し、次に `WGL_NV_DX_interop2`）、macOS は IOSurface → GL / Metal のテクスチャ。P6 の `VideoTexture` もここを使う | 25 中心 | 本流 M6i | 凍結（GA の後） |
 | **P3f-2** | **X11 のホスト**（Xfce・MATE・古い LTS。XIM・`_NET_WM_MOVERESIZE`）と **GA 後へ延期した窓装飾の仕上げ**（Win32 DWM 透過背景・部分 DIB 転送、Wayland `xdg_popup`、HTML/画像クリップボード・OS ネイティブポップアップ）。本流 M6j の Wayland のホストと同じ口に載せる。それまで X11 だけの環境の窓は LWJGL のモジュールの GLFW（本流 M6d） | 25 | 本流 M6 完了 | 凍結（GA の後） |
 | **P3g** | **macOS のホスト（Cocoa）**: Objective-C の実行時（`objc_msgSend` ほか）を FFM で呼ぶ。呼び出しの部品は「使うメソッドと型の一覧」から生成し（型の誤りは例外でなく JVM ごと落ちるので手書きしない）、全ての呼び出しを macOS の CI で一度は通す。`NSWindow`/`NSView`・`NSTextInputClient`（IME）・retain/release と自動解放のまとまり・主スレッドの制約（jpackage の起動器で `-XstartOnFirstThread`）。表示はソフトウェア描画（`CALayer`）。**GL は飛ばす**（非推奨で 4.1 止まり・macOS だけのコンテキストの作り方が増えて後で捨てるため）。対象は Apple Silicon（macOS 26 が Intel の最後の版。Intel はできる範囲）。それまで macOS の窓は LWJGL のモジュールの GLFW で開く（本流 M6d）。macOS の動画（VideoToolbox〔`VTDecompressionSession`。音は AudioToolbox〕。MP4 は ◎・WebM の VP9 は macOS 11 以降の `VTRegisterSupplementalVideoDecoderIfAvailable` で要確認。AVFoundation〔`AVPlayer`〕は WebM を再生できないので使わない）も同じ段で、本流 M6i の口 `NativeCall` に載せる | 25 | 本流 M6 完了・macOS の環境 | 凍結（GA の後） |
-| **P3h** | **Metal のバックエンド（`:core-metal`）**: RHI を対応させる（`GpuDevice` → `MTLDevice`・`GpuBuffer` → 共有メモリの `MTLBuffer`〔`contents()` へ直接書くのでコピーなし〕・`PipelineDesc` → `MTLRenderPipelineState` + `MTLDepthStencilState`・`GpuPass` → レンダーパスの記述・`GpuFrame` → 3 面のリングと `MTLSharedEvent`・表示は `CAMetalLayer`〔120Hz は `CADisplayLink`〕）。シェーダは 3D を P6b の中間表現から MSL で生成し、2D は当面ビルド時に SPIRV-Cross で変換した MSL を資源で持つ（実行時は OS の `newLibraryWithSource`。ネイティブのコンパイラを同梱しない）。命令の記録はどのスレッドからでもできる（P2 に有利）。動画は `CVMetalTextureCache` でコピーなし | 25 | P3g | 凍結（GA の後） |
+| **P3h** | **Metal のバックエンド（`:core-metal`）**: RHI を対応させる（`GpuDevice` → `MTLDevice`・`GpuBuffer` → 共有メモリの `MTLBuffer`〔`contents()` へ直接書くのでコピーなし〕・`PipelineDesc` → `MTLRenderPipelineState` + `MTLDepthStencilState`・`GpuPass` → レンダーパスの記述・`GpuFrame` → 3 面のリングと `MTLSharedEvent`・表示は `CAMetalLayer`〔120Hz は `CADisplayLink`〕）。シェーダは 3D は [P6b の固定シェーダ](ENGINE_3D_PLAN.md#delivery) の MSL 対応を P3h で検討し、2D は当面ビルド時に SPIRV-Cross で変換した MSL を資源で持つ（実行時は OS の `newLibraryWithSource`。ネイティブのコンパイラを同梱しない）。命令の記録はどのスレッドからでもできる（P2 に有利）。動画は `CVMetalTextureCache` でコピーなし | 25 | P3g | 凍結（GA の後） |
 
 **P3 の残りの完了ゲート**: 窓 {X11, Cocoa} × 描画 {SOFTWARE, GL, VULKAN, METAL（macOS）} の直交のテストが合格（Wayland × {SOFTWARE, GL, VULKAN} は本流 M6j）・macOS で MP4 / WebM / MP3 / GIF が再生できる・ハードウェアの復号で 1080p30 の CPU 時間が上限内。旧 P3 の AWT 窓ホストは撤回した（**理由は未記入**。AWT は §1.2 の定義では純 Java で、IME・クリップボードが 3 つの OS で手に入るので、撤回の理由を作者がここに 1 行で残す。§0）。Swing / JavaFX のアプリへ埋め込む部品（AWT）は P5d で検討する。
 
@@ -290,49 +290,14 @@ UI ライブラリが選ばれる理由の多くはエンジンの外にある�
 
 #### Track P6: Three.js 風の 3D ゲームと空間 UI の実用コア（2026-11-28 新設。2026-11-29 に絞り直した。§1.7）
 
-**目的**: Three.js の挙動・描画との完全一致ではなく、**Three.js 風の直感的な API の語彙と考え方（`Scene`・`Object3D`・`Mesh`・`Material`・`Raycaster`）で、3D のゲームと HTML/CSS の融合 UI を Java で書けること**。
+**[Bulix 3D の設計と実装計画（ENGINE_3D_PLAN.md）](ENGINE_3D_PLAN.md)** に、P6 の設計判断、移行手順、実測と回帰テストをまとめた。Track P 全体の優先順位は本書 §2 に置く。
 
-**到達目標（実戦の物差し）**: 本物の Minecraft（MOD）の中で、ミニ Minecraft 相当の 3D のボクセルの世界（チャンクの動的なメッシュ・テクスチャのアトラス・光・霧・半透明）と HTML/CSS の UI（HUD・インベントリ・メニュー・3D の中のパネル）が、外側（Minecraft）のフレームレートを落とさずに動くこと。
+- [P6a〜P6d の実装記録](ENGINE_3D_PLAN.md#history)（2026-12-23 完了）。現行版は `<scene-3d>` と `Scene3D.scene(id)` を使う。
+- [次の設計と API](ENGINE_3D_PLAN.md#design)。公式拡張の公開タグを描画領域 `<viewport-3d>` に限定し、3D 世界は Java で構築する。Scene と表示先の寿命を分け、基礎操作と Three.js 風の API を同じ世界に対して使えるようにする。移行は未実装。
+- [再現した問題と修正順](ENGINE_3D_PLAN.md#issues)。通常 GL の連続描画でメモリ不足を確認。フレーム開始の判定、古い写しと形の整合性、資源回収を優先する。
+- [Chrome + Three.js との実測](ENGINE_3D_PLAN.md#measurements)。1 万個中 1 個を動かす描画は Bulix Vulkan 1.870 ms、Three.js Mesh 14.185 ms、InstancedMesh 0.220 ms（中央値）。比較値は §4 にも記録する。
 
-**現状（2026-12-23。P6d の後）**:
-- 公開の API は `extension.scene3d`（入口は拡張のサービス `Scene3D#scene(id)`）。`Scene` が物・形・材質を作り、`Object3D` ほかの物・`BufferGeometry`・`Material`・`Raycaster` はどれも取っ手。値の型 `Vector3`・`Quaternion`・`Matrix4`・`Color`・`BufferAttribute` は純 Java（依存 0 のため JOML は使わない。本流の §1.17）。実装は `common.scene3d`。
-- 世界 `Scene3DWorld` は、Java の API・文書のタグ・glTF が同じ `Scene3DArena` に書く。変更は写しの後の最初の 1 回だけが `ChangeLedger#appendWorld` へ届き、文書は組み直さずに描き直す。`Scene3DSnapshot` は 64 スロットの塊（`NodeChunk`）・カメラ・ライトのうち変わった部分だけを作り直す。
-- 形の置き場: `GeometryPool` が頂点（40 B）と添字を direct buffer のページに置く。書き換えた形は空いた区間へ書き、古い区間は、それを含む表 `MeshBuffers` を描画の側が読み終えてから使い回す。GPU へは変わった形だけを送る（`Scene3DGeometry`）。利用者は配列を書き直して `BufferGeometry#update()` を呼ぶ。形と材質は `dispose()` で捨てられる（文書のタグが使うものは捨てられない）。
-- 色: 照明・合成・霧は線形の値で行い、最後の 1 パスで露出・トーンマップ・sRGB への変換をする（`Scene3DPost`・`SceneLook`）。頂点の色と光（日光・ブロックの光）・アルファテスト・線形の霧・`TextureAtlas`・最近傍の標本化がある。
-- 土台: インスタンスのバッチ・GGX の PBR・BVH のレイキャスト・Bloom・ソフトウェアのラスタライザ（`SoftwareScene3DRasterizer`）と RHI のレンダラ（`Scene3DRenderer`）。一致は許容差つき（`Scene3DSoftwareParityTest`: ソフトウェアと GL は差の平均 `< 0.5`・差が 2 を超える画素 `< 0.5%`・最大差 `≤ 24`、GL と Vulkan は最大差 `≤ 4`）。
-- HTML の板: `<ui-panel-3d>`（Java からは `Scene#createPanel` の `Panel3D`）の中身は、場面の中で独立に組んだ `SCENE_PANEL` の層になり、世界には板のノード（`PanelPart`・`PanelNodes`）が立つ。絵は板ごとの入れ子の描画器（`PanelSurface`。変わった範囲だけを描く）が CPU の画素へ描き、GL・Vulkan はその範囲だけをテクスチャへ送る。中の画像・canvas・補間も描き、補間は主のフレームの時刻で進む。
-- 板の入力: 画面の点 ↔ 板の点は射影の 1 つの対応（`PanelProjection`）。`SceneHitTest` は場面の層で手前の板から当て（`PanelHits`。手前に物があれば当たらない）、板の中の座標で下りる。文字の編集・IME の候補の位置・一覧・スクロールバー・フォーカスの移動・CSSOM View の矩形は `PanelSpace` で写してから同じコードを通る。背景の無い所は HTML と同じく板の要素に当たり、`pointer-events: none` の所だけ奥へ通す。
-- ゲームの入力: W3C Pointer Lock の形（`Element#requestPointerLock`・`Document#exitPointerLock`・`MouseEvent#getMovementX`）。捕捉の間、移動・ボタン・ホイールは捕捉した要素へ直に届き、キーは普段の行き先のまま、`Esc`・窓が前面でなくなる・要素の削除で放す。窓は `PlatformWindow#pointerLock`（Win32・GLFW・Wayland）、埋め込みのホストは `ViewInput#pointerLock` を読んでカーソルを隠す。
-- 動き: `AnimationClip`（glTF の動きか `Scene#createAnimationClip`）を `AnimationMixer` が木の物へ書く（位置・回転・拡大。段・直線・3 次）。同じ性質の動きは重みで混ぜ、足りない分は動かす前の姿勢。時刻は利用者が `update` へ渡し（`Scene#setAnimationLoop` の拍）、値が変わらなければ描き直しを頼まない。
-- 骨: `SkinnedMesh` は骨組み（ふつうの物の列）だけで動く。骨の番号と重みは頂点の形式を変えずに別の種類のページ（1 頂点 16 B）に置き、姿勢は `solve` の後に骨の動いた骨組みだけ作り直す（写しは不変の配列を持つ）。GPU は頂点シェーダ、CPU の描画と当たり判定は同じ式（`SkinRange#move`）で動かす。箱は骨ごとの箱の合併なので、頂点を読まない。
-- 影: 主ライト（最初の平行な光）が `setCastShadow` したときだけ、2,048 四方の面 1 枚へ光から見た深さを描く（`Scene3DShadow`・`ShadowCamera`。世界ごとに描き直して使い回す）。写す範囲は、影を落とす物の全体と、カメラから `setShadowDistance` までの見える範囲の小さい方。升目に合わせるので、視点が動いても縁は揺れない。
-- 穴（P6d）: 影は GPU で描くときだけ・1 灯・1 枚（遠くまで写すほど縁が粗い）・透ける物は影を落とさない・動きの終わりを知らせるイベントが無い・glTF のモーフが無い・動かせるのは位置・回転・拡大だけ・骨で動くモデルは同じ `.glb` を読むたびに形も持つ（骨組みごとの複製の口が無い）。
-- 穴（P6c）: 場面のトーンマップが板の色にも掛かる・縮んだ板にミップマップが無い・板の中の GPU だけの中身（ホストのテクスチャ）と入れ子の `<scene-3d>` は描かない・板の中のモーダルの dialog と popover はページの Top Layer に出る・交差する板どうしは中心の距離で並べる・Wayland の捕捉は要求をコンポジタが受け取る所までの確認で、実機のマウスでは未確認・CPU の 3D は作業面をフレームごとに確保する（400 × 300 で約 2.5 MB。GPU の無いときの経路）。
-- 穴: テクスチャはベースカラーだけ・IBL・法線マップ・線・点・ミップマップが無い・半透明の並べ替えは物ごとで、1 つの形の中の三角形は並べない・平行な光は 1 灯だけ。
-
-**設計の原則**:
-1. **世界は 1 つ**: Java の API・HTML のタグ・glTF が同じ世界（オフヒープの `Scene3DArena`）に書く。`Object3D` は番号と世代のハンドルで、別の木を持たない（P6a で `Scene3DController` と `demo.three` を消した）。
-2. **変更の入口は 1 つ**: 3D の変更はビューの `ChangeLedger` に「どの世界が変わったか」として載せる（文書の変更の列とは別の列。文書の増分の鍵に混ぜない）。変更の回数と世代は数えず、`cross-frame-state.txt` の `GENERATION` に 3D の行を置かない（P6a で 4 行を消した。描画器が頂点を送り直すかは `MeshBuffers` の同一性で決める）。
-3. **時刻は注入**: アニメーションは `Scene#setAnimationLoop` がビューの `Clock` とフレームの拍（文書の `requestAnimationFrame`）で回す。ヘッドレスでも同じ絵が出る。
-4. **イベントは scene の当たり判定に統合**: 3D の物体をイベントの対象にし、`SceneHitTest` から pointerenter / leave / click ほかを届ける（泡立ちは 物体 → 場面 → `<scene-3d>` → DOM。上に重なった 2D の要素の上では届かない）。ポーリングはせず、出入りはポインタの移動とフレームごとに当て直す。
-5. **シェーダは固定のウーバーシェーダ**: 材質とライトの組み合わせは、GL（GLSL）と Vulkan（SPIR-V）の固定のウーバーシェーダの切り替え（定数・特殊化）で賄う。ノードの中間表現（Three.js の TSL に相当）からの生成はしない。
-6. **GPU が主軸**: リアルタイムの 3D は GPU（GL・Vulkan）の経路で作り、判定する。ソフトウェアのラスタライザ（`SoftwareScene3DRasterizer`）は今の範囲（基本の PBR・許容差つきの一致）を保つだけで、新しい機能を同じ段で入れる義務を負わない（§5 のルール 5）。
-7. **正しさは不変条件と目標の場面で**: BVH のレイキャスト = 総当たり、行列とクォータニオンの演算、視錐台のカリング、半透明の並べ方、`<ui-panel-3d>` のレイ → UV → パネルの座標 → `SceneHitTest` の入力を単体テストで固定し、目標の場面のフレームの予算と定常の確保 0 B で判定する。Three.js（Chrome）との画素比較はしない。CI で走らない GPU の分は手元の GPU のゴールデン（`GpuBaselineTest` と同じ形）で守る。
-8. **描画スレッドを止めない**: 本流の M4 の論理と描画のスレッドの境界と、M3f の論理の側のワーカー（スレッドの契約。2026-12-03）の上で、チャンクのメッシュの構築とレイアウトを Minecraft の描画スレッドの外で解き、描画スレッドは確定した値を写して描くだけにする。
-
-**範囲の外**（2026-11-29 に外した。§1.7 の 1）: Three.js 公式 example との参照画像のラチェット・ノードの中間表現から GLSL / SPIR-V / MSL / ソフトウェアの解釈器の 4 系統を生成すること・3D の全機能でのソフトウェアの参照レンダラとの一致・Draco と KTX2 の純 Java の復号器・Physical の材質の拡張（transmission・iridescence ほか）・広い後処理群。要る使い道が出たら、本書に事例を書いてから段に足す。
-
-**段**:
-
-| 段 | 内容 | 前提 | 状態 |
-| :--- | :--- | :--- | :--- |
-| **P6a** | **Three.js 風の API と本流への統合**: `extension.scene3d` に `Scene`・`Object3D`・`Group`・`Mesh`・カメラ 2 種・ライト 4 種・`BufferGeometry`/`BufferAttribute`・`Material`・`Texture`・`Raycaster`・イベント・数の型。裏は `Scene3DArena` と、ビューの `Clock`・`ChangeLedger`・`SceneHitTest` に結ぶ（原則 1〜4）。`Scene3DController`・`Hit3DResult`・`demo.three` を同じ段で消した。静止した世界の確保 0 B、動くフレームは変わった塊に比例（§4） | 本流の M3b・M4 完了 | **完了**（2026-12-23） |
-| **P6b** | **ゲームの 3D の描画の最小セット**: チャンク単位で頂点のバッファを差し替える口（`BufferGeometry` の更新が定常で確保しない）・テクスチャのアトラス・頂点の色（日光とブロックの光）・線形の色空間と簡単なトーンマップ・霧・カットアウト（アルファテスト）と半透明の並べ替え・固定のウーバーシェーダ（GL・Vulkan）。3D のゴールデンを一度取り直す | P6a | **完了**（2026-12-23） |
-| **P6c** | **`<ui-panel-3d>` とゲームの入力**: DOM の部分木の `DisplayScene` を深度つきで 3D に置き、レイ → UV → `SceneHitTest` でホバー・クリック・文字入力・IME まで通す（描き直す範囲は `SceneDamage`）。相対のマウスの移動・WASD の捕捉と HTML の UI の操作を切り替える（W3C Pointer Lock の形。使う者のいなかった旧 `InputFocus#capturePointer` は同じ段で消した） | P6a | **完了**（2026-12-23） |
-| **P6d** | **動き**: 階層のアニメーション・スキニング（glTF のスケルトン）・最低限の平行光源の影（1 枚のシャドウマップ） | P6b | **完了**（2026-12-23） |
-| **P6e** | **スレッドと実戦の物差し**: 本流の M4 の境界と M3f のワーカーの上で、チャンクのメッシュの構築とレイアウトを描画スレッドの外で解く。目標の場面（Minecraft の中のミニ Minecraft）を MOD の GameTest と手元の計測器に固定する | P6b・P6c・P6d | 未着手 |
-
-**P6 の完了ゲート**: 本物の Minecraft（MOD）の中で目標の場面が動き、P6 の 3D と UI が描画スレッドで使う時間が外側のフレームの予算（60Hz 16.6 ms・144Hz 6.94 ms）の中に収まる（上限の値は P6e の最初の実測で置く。本流の決定 R）・3D の定常フレームの確保 0 B・BVH のレイキャストが総当たりと一致・行列・視錐台のカリング・半透明の並べ方の単体テストが緑・`<ui-panel-3d>` のフォームを 3D の中で文字入力と IME まで操作できる（GL・Vulkan）。
+**[P6e の実装順と完了条件](ENGINE_3D_PLAN.md#delivery)**（未着手）。本流 M4・M3f の上でチャンクの構築とレイアウトを描画スレッドの外へ移し、実際の Minecraft（MOD）内のボクセル世界と HTML/CSS の UI を GameTest と手元の計測器に固定する。60 Hz・144 Hz の外側のフレーム予算、3D の定常確保 0 B、数学と描画の不変条件、GL・Vulkan での板の文字入力と IME を確認する。3D と UI が使える時間の上限は P6e の初回実測で決める（本流の決定 R）。
 
 ### 3.5 群 E. 物差し
 
@@ -374,12 +339,14 @@ UI ライブラリが選ばれる理由の多くはエンジンの外にある�
 | **性能** | `voidwave.html open` | `9.15 ms`（2026-11-24。旧経路・描画を含まない） | GL・1 スレッド・描画込み 17.2 ms（比 3.1。本流 M3b-5a の §4.1） | **比 `≤ 1.9`**（約 10.5 ms。本流 M5-8 + P2。以前の `≤ 5.5 ms` は取り下げ） |
 | **構造** | リポジトリの構成（`:core` 系だけのタスクで設定する NeoForge のプロジェクト） | ルートが NeoForge の MOD | **0**（P4-1。`mod/`〔`:mod`〕分離） | `0`（P4-1。**達成**）→ P4-2 |
 | **構造・機能** | 脱 LWJGL・同梱のネイティブ・窓のホスト・動画の形式 × OS・購読の寿命 | — | 本流の §4 へ移した（2026-12-02。GA の前の段になったため） | 本流 M6b〜M6f |
-| **正しさ** | 3D: 不変条件（BVH のレイキャスト = 総当たり・行列・視錐台のカリング・半透明の並べ方）・`<ui-panel-3d>` の入力 | — | 行列・クォータニオン（`SceneMathTest`）・BVH = 総当たり（`Raycaster3DTest`・`Scene3DWorldTest`）・視錐台・半透明の順・部分だけ作り直した写し = 最初から組んだ写し（`Scene3DWorldTest`）・イベント（`SceneEventsTest`）を固定（P6a）・形の置き場（区間が重ならない・読んでいる表の中身が変わらない。`GeometryPoolTest`）・変わった形だけを送る（`Scene3DGeometryTest`）を固定（P6b）・板の点 ↔ 画面の点の往復とレイ（`PanelProjectionTest`）・板の中の操作 = ページに置いた同じ HTML の操作と画素（`ScenePanelInputTest`: 文字・選択・IME・一覧・つまみ・スクロール・ドラッグ）・捕捉（`PointerLockTest`）を固定（P6c）・補間と混ぜ合わせ（`MotionTest`）・骨で動いた全ての頂点が箱に入る・前の写しが変わらない・動いた形に当たる・影の升目が揺れない（`SkinTest`）・glTF の骨と動きの読み方と断り方（`GltfMotionTest`）を固定（P6d） | 全部を単体テストで固定（P6） |
-| **正しさ** | 3D: CPU / GL / Vulkan の一致 | — | 許容差つき（`Scene3DSoftwareParityTest`・`VkScene3DParityTest`。基本の PBR に、P6b の頂点の色と光・霧・切り抜き・半透明〔場面 terrain〕を足した。GL と Vulkan の差は 0）・板（`GlScenePanelTest`・`VkScenePanelTest`: 34 フレーム、24 を超えて違う画素は最大 1 / 100,800）・骨と影（`GlSceneMotionTest`・`VkSceneMotionTest`: 骨で動く形は CPU の絵と違う画素 `< 1%`、影は画素ごとにライトへ引いた光線の答えと違う画素 `0.3%`〔縁の 2 画素を除く〕。GL と Vulkan は同じ数） | 今の範囲を保つ（P6c 以降の新しい機能は GL・Vulkan だけでよい。§3.4 の原則 6） |
-| **性能** | 3D: 世界の写しの確保（`Scene3DWorldTest`） | 写しのたびに全ノードを複写 | 静止 **0 B**・1 つの物が動くフレーム `6.6 KB`（64 物）/ `7.0 KB`（6,400 物）（2026-12-23） | 静止 0 B・動く塊の数に比例（P6a **達成**）。動くフレームの 0 B は P6e の目標の場面の実測で要るかを決める（P6b では写しの入れ物を使い回していない） |
-| **性能** | 3D: 形の書き換え 1 回の確保（`GeometryPoolTest#rewritingAShapeAllocatesTheSameForAnySize`） | 書き換えられない | 頂点の数にほぼ依らない: 300 頂点 `792 B`・24,000 頂点 `872 B`、ページは増えない（2026-12-23） | 頂点の数に依らない（P6b **達成**） |
-| **性能** | 3D: 変わらない板 1 枚の、描くフレームの確保（`PanelSurfaceTest`） | 板が無い | `0.6 KB`（板の大きさに依らない。画素は触らない。止まった場面は描かない）（2026-12-23） | 板の大きさに依らない（P6c **達成**）。0 B は動くフレームの写しと一緒に P6e で決める |
-| **性能** | 3D: 骨と影の確保（`MotionTest`・`SkinTest`・`GlScene3DRendererTest#bonesAndShadowsAddNoAllocationToASteadyFrame`） | 骨と影が無い | 動きを進める `update` は **0 B**・骨の動くフレームの写しは `1.3 KB`（頂点の数に依らない）・GPU で変わらない場面を描くフレームは骨と影の有無で増えない（`152 B` → `120 B`）（2026-12-23） | 骨と影で増えない（P6d **達成**）。写しの 0 B は P6e で決める |
+| **正しさ** | 3D: 不変条件（BVH のレイキャスト = 総当たり・行列・視錐台のカリング・半透明の並べ方）・`Panel3D` の入力 | — | 行列・クォータニオン（`SceneMathTest`）・BVH = 総当たり（`Raycaster3DTest`・`Scene3DWorldTest`）・視錐台・半透明の順・部分だけ作り直した写し = 最初から組んだ写し（`Scene3DWorldTest`）・イベント（`SceneEventsTest`）を固定（P6a）・形の置き場（区間が重ならない・読んでいる表の中身が変わらない。`GeometryPoolTest`）・変わった形だけを送る（`Scene3DGeometryTest`）を固定（P6b）・板の点 ↔ 画面の点の往復とレイ（`PanelProjectionTest`）・板の中の操作 = ページに置いた同じ HTML の操作と画素（`ScenePanelInputTest`: 文字・選択・IME・一覧・つまみ・スクロール・ドラッグ）・捕捉（`PointerLockTest`）を固定（P6c）・補間と混ぜ合わせ（`MotionTest`）・骨で動いた全ての頂点が箱に入る・前の写しが変わらない・動いた形に当たる・影の升目が揺れない（`SkinTest`）・glTF の骨と動きの読み方と断り方（`GltfMotionTest`）を固定（P6d） | 全部を単体テストで固定（P6） |
+| **正しさ** | 3D: CPU / GL / Vulkan の一致 | — | 許容差つき（`Scene3DSoftwareParityTest`・`VkScene3DParityTest`。基本の PBR に、P6b の頂点の色と光・霧・切り抜き・半透明〔場面 terrain〕を足した。GL と Vulkan の差は 0）・板（`GlScenePanelTest`・`VkScenePanelTest`: 34 フレーム、24 を超えて違う画素は最大 1 / 100,800）・骨と影（`GlSceneMotionTest`・`VkSceneMotionTest`: 骨で動く形は CPU の絵と違う画素 `< 1%`、影は画素ごとにライトへ引いた光線の答えと違う画素 `0.3%`〔縁の 2 画素を除く〕。GL と Vulkan は同じ数） | 今の範囲を保つ（P6c 以降の新しい機能は GL・Vulkan だけでよい。§5 のルール 5） |
+| **性能** | 3D: 世界の写しの確保（`Scene3DWorldTest`） | 写しのたびに全ノードを複写 | 静止 **0 B**・1 つの物が動くフレーム `6,624 B`（64 物）/ `7,016 B`（6,400 物）（2026-12-23） | 静止 0 B・動く塊の数に比例（P6a **達成**）。動くフレームの 0 B は P6e の目標の場面の実測で要るかを決める（P6b では写しの入れ物を使い回していない） |
+| **性能** | 3D: 形の書き換え 1 回の確保（`GeometryPoolTest#rewritingAShapeAllocatesTheSameForAnySize`） | 書き換えられない | 頂点の数にほぼ依らない: 300 頂点 `832 B`・24,000 頂点 `912 B`（P6d 再測定。P6b は `792 B`・`872 B`）、ページは増えない（2026-12-23） | 頂点の数に依らない（P6b **達成**） |
+| **性能** | 3D: 変わらない板 1 枚の、描くフレームの確保（`PanelSurfaceTest`） | 板が無い | `640 B`（板の大きさに依らない。画素は触らない。止まった場面は描かない）（2026-12-23） | 板の大きさに依らない（P6c **達成**）。0 B は動くフレームの写しと一緒に P6e で決める |
+| **性能** | 3D: 骨と影の確保（`MotionTest`・`SkinTest`・`GlScene3DRendererTest#bonesAndShadowsAddNoAllocationToASteadyFrame`） | 骨と影が無い | 動きを進める `update` は **0 B**・骨の動くフレームの写しは `1,296 B`（頂点の数に依らない）・GPU で変わらない場面を描くフレームは骨と影の有無で増えない（Java の確保 `152 B` → `120 B`。[通常 GL のバッファ増加](ENGINE_3D_PLAN.md#issues) は別途要修正）（2026-12-23） | 骨と影で増えない（P6d **達成**）。写しの 0 B は P6e で決める |
+| **性能** | 3D の[描画比較](ENGINE_3D_PLAN.md#measurements)（1 万個、静止 / 1 個移動 / 全個移動） | — | 1280 × 720、12 フレームの組平均の中央値（ms）。Bulix Vulkan `1.794 / 1.870 / 3.008`、Chrome + Three.js Mesh `13.266 / 14.185 / 15.428`、InstancedMesh `0.229 / 0.220 / 0.547`（2026-12-23） | 比較は記録用。通常 GL は連続描画で停止し、修正後に再測定する |
+| **性能** | 3D の[レイ判定](ENGINE_3D_PLAN.md#measurements)（1 万個、静止 / 1 個移動、更新込み） | — | 12 本の組平均の中央値（ms/本）。Bulix `0.0097 / 3.494`、Three.js Mesh `1.389 / 1.558`、InstancedMesh `1.339 / 1.105`（2026-12-23） | BVH の部分更新を総当たりと照合し、再構築回数と時間を再測定する |
 | **性能** | 3D: 目標の場面（Minecraft の中のミニ Minecraft）で P6 が描画スレッドで使う時間・定常の確保 | — | 未計測 | 外側のフレームの予算の中（上限は P6e の最初の実測で置く）・確保 0 B（P6） |
 | **性能** | `showcase` を開く（ウォーム JVM・GL・実書体） | `4.19 ms`（旧経路。2026-11-17） | **`4.35 ms`**（今の経路。2026-11-30。Chrome 158 は 5.20 ms） | **`≤ 2.6 ms`**（P1c） |
 | **性能** | スクロール・アニメーションの p99（レイアウトの最中） | — | 未計測 | 本流の M3f-5 のスパイクで置く（`≤ 6.94 ms` は目安。本流の M3f-7・M3g） |
@@ -399,15 +366,16 @@ UI ライブラリが選ばれる理由の多くはエンジンの外にある�
 4. **OS ごとの切り替えと旧経路の削除は同じ段で行う**: その OS で新しいホストに切り替えたら、同じ段でその OS の既定の窓を新しいホストに替える。GLFW の窓は LWJGL のモジュールの実装として残ってよい（窓の口の実装が 2 つあるだけで、旧経路の両立には当たらない。本流 §1.12 決定 AX）。間に開く穴は §0 の「一時的に無い機能」に書く。
 5. **3D は GPU が主軸**（2026-11-29 に改めた。§1.7）: P6 の新しい機能は GL と Vulkan に同じ段で入れ、ソフトウェアのラスタライザは今の範囲（基本の PBR・許容差つきの一致）を保つだけにする。CI で走らない GPU の分は、不変条件の単体テストと手元の GPU のゴールデンで守る（以前の「中核の集合を全てのバックエンドに同じ段で」は取り下げた）。
 6. **重い処理は先にスパイク**: 書体（本流 M6b。旧 P3a）と動画（本流 M6i。旧 P3b-2）は、先にスパイクで絶対の上限を決めてから着手する。旧実装（FreeType・GLFW・`lunex_video.dll`）との比は記録だけにする。
-7. **他エンジンは物差しで、合否の基準にしない**: Chrome ほかとの比は §4 に記録するだけにする（リファクタリングの計画書 §1.5 決定 N）。Chrome を使うのは比較（P7a）・WPT の前処理（P7d）・人が確かめて取り込む参照画像（P7e）だけで、どの道具も配布用の枝に入れない（§5 の 9）。Chrome の出力と項目単位で一致させる番人は作らない。
+7. **他エンジンは物差しで、合否の基準にしない**: Chrome ほかとの比は §4 に記録するだけにする（リファクタリングの計画書 §1.5 決定 N）。Chrome を使うのは比較（P7a・[P6 の 3D 計測](ENGINE_3D_PLAN.md#measurements)）・WPT の前処理（P7d）・人が確かめて取り込む参照画像（P7e）だけで、どの道具も配布用の枝に入れない（§5 の 9）。Chrome の出力と項目単位で一致させる番人は作らない。
 8. **Java の API は 4 つの基本の部品の組み合わせで足す**（2026-11-30。§1.8）: 新しい機能は `State`（本流の M6f で `signal` 系の名前に変わる）・範囲・`Prop`・`VNode` で書けないかを先に問い、書けるなら API を足さない。標準の部品は `api.ui` の公開 API だけで作る。開発ツールの記録は開発モードの時だけ・ビューの中に持つ。
 9. **依存 0、配布用の枝はテストと道具を持たない**（2026-12-05。作者の決定。本流の §1.17 決定 CC）: 開発・テスト・計測は全てを持つ `dev`（既定の枝）で行い、依存の要る検証（JS のエンジン・Node と Chrome・Firefox・JavaFX ほかの比較の相手・Python・Jazzer・macOS・OS のデコーダと見本の動画）もそこに置く。`main` は配布用の枝で、本流の M6a ④ の alpha から `dev` の全件緑のコミットを許す一覧で写して生成し、直接コミットしない。配布物（jar と POM）の依存はビルドの設定で 0 に保つ。
-10. **HTML と CSS はレイアウトとデザインに徹し、機能と動的な要素は API として出す（JavaScript の形）**（2026-12-06。作者の決定。本流の §1.19 決定 CH）: 新しい機能と動的な要素は利用者の Java から使う API（要素とイベント・Web API の名前にそろえた口）として足し、頁はイベントの受け手で class や属性を替えて見た目を切り替える。機能のためにエンジン独自の CSS のプロパティ・値・メディア特性・HTML の要素・属性を足さない（足すのは Web 標準の実装だけ）。各トラックの段も、HTML や CSS の独自の印で機能を出す形で書かれていれば、着手のときにこの形へ直す。
+10. **HTML と CSS はレイアウトとデザインに徹し、機能と動的な要素は API として出す（JavaScript の形）**（2026-12-06。作者の決定。本流の §1.19 決定 CH）: 新しい機能と動的な要素は利用者の Java から使う API（要素とイベント・Web API の名前にそろえた口）として足し、頁はイベントの受け手で class や属性を替えて見た目を切り替える。機能のためにエンジン独自の CSS のプロパティ・値・メディア特性・HTML の要素・属性を足さない（足すのは Web 標準の実装だけ）。各トラックの段も、HTML や CSS の独自の印で機能を出す形で書かれていれば、着手のときにこの形へ直す。 [P6 の移行](ENGINE_3D_PLAN.md#design)では、公式拡張が登録する既存の描画領域を `<viewport-3d>` に置き換え、3D の物体や機能を指定するタグと属性は廃止する。
 
 ---
 
 ## 6. 関係する文書
 
+- [Bulix 3D の設計と実装計画](ENGINE_3D_PLAN.md)（§3.4、P6 のタグ・Java API・実測・実装順）。
 - リファクタリング（本流 Phase M0〜M6。Track P の段の前提）: [`ENGINE_REARCHITECTURE_PLAN.md`](ENGINE_REARCHITECTURE_PLAN.md)（§0 現在地・§3 優先順位表・§4 KPI・§5 運用ルール）。
 - 経緯と持ち越す知見: [`ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md`](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)（付録 5.A。本書の経緯もここへ 1 行で積む）。
 - 文書の目次: [`../README.md`](../README.md)。

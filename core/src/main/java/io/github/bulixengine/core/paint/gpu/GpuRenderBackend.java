@@ -360,7 +360,7 @@ public final class GpuRenderBackend implements RenderBackend {
                 syncView();
                 res.beginFrame();
                 work.beginFrame();
-                canvas.beginFrame(); fx.beginFrame(c.frame().isolatesRoot()); batch.reset(); // 根が閉じた群のフレームか（M9-1 ②）
+                canvas.beginFrame(c.frame().scene3d()); fx.beginFrame(c.frame().isolatesRoot()); batch.reset(); // 根が閉じた群のフレームか（M9-1 ②）
                 if (rects != null) rects.begin();
 
                 activeMainCleared = false;

@@ -71,6 +71,14 @@ public final class Scene3DSnapshot {
     /** 形の表（描画器は、この実体が替わったときだけ、替わった形を GPU へ送る）。中身は {@link MeshBuffers#pin} してから読む。 */
     public MeshBuffers geometry() { return geometry; }
 
+    /**
+     * 読み終えるまで中身を確保する（偽なら、確保する前に論理の側が先へ進み、もう読めない）。真なら、読み終えたときに {@link #release} する。
+     * 確保している間は、論理の側がどれだけ先へ進んでも、取ったときの形・姿勢・境界箱の組のまま読める。
+     */
+    public boolean retain() { return geometry.pin(); }
+
+    public void release() { geometry.unpin(); }
+
     /** ノードの部分の実体（ノードが 1 つも変わっていない写しどうしは同じ。当たり判定の索引を作り直すかを決める鍵）。 */
     Object nodes() { return nodes; }
 

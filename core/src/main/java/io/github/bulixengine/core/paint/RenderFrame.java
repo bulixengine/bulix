@@ -3,6 +3,7 @@ package io.github.bulixengine.core.paint;
 import io.github.bulixengine.core.paint.model.PaintItem;
 import io.github.bulixengine.core.paint.model.PaintOffsets;
 import io.github.bulixengine.core.paint.scene.DrawOps;
+import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 
 /**
  * 描画器へ渡す 1 つのフレームの値（M3b-4c-2a。計画書 §1.6 決定 V）。ホストはフレームごとにこれを 1 つ作り、描画器は
@@ -96,6 +97,17 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
     public java.util.function.Predicate<PaintItem> excluded() {
         return exclude == null || scene == null ? null : exclude.items();
     }
+
+    /** このフレームの 3D の写しの組（無ければ空）。 */
+    public Scene3DSnapshots scene3d() { return scene == null ? Scene3DSnapshots.EMPTY : scene.scene3d(); }
+
+    /**
+     * 読み終えるまで 3D の写しを確保する（偽なら、論理の側が先へ進んでもう読めない。このフレームは描かずに、新しいフレームを読む）。真なら、
+     * 読み終えたときに {@link #release} する。3D の無いフレームはいつも読める。
+     */
+    public boolean retain() { return scene == null || scene.scene3d().retain(); }
+
+    public void release() { if (scene != null) scene.scene3d().release(); }
 
     /** 描くものが無いか（シーンも重ね描きも無い）。 */
     public boolean isEmpty() {

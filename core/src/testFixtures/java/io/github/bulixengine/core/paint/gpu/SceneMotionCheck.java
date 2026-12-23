@@ -195,6 +195,21 @@ public final class SceneMotionCheck {
         }
     }
 
+    /** 同じ場面を描き続けても、インスタンスのバッファは育たず、絵も変わらない（書き込み位置はフレームごとに頭へ戻る。1 フレームの 2 つの場面は続きに書く）。 */
+    public static void steady(GpuRenderBackend b) {
+        String box = "' style='display:block;width:160px;height:160px'></scene-3d>";
+        try (StandaloneHost v = new StandaloneHost("<body style='margin:0;display:flex'><scene-3d id='a" + box + "<scene-3d id='b" + box, SIZE * 2, SIZE)) {
+            shadows(v.scene3d().byElementId("a"), true, 2f, 6, true);
+            shadows(v.scene3d().byElementId("b"), false, 2f, 400, true);
+            v.frame(1000, b, true);
+            Pixmap first = b.pixmap().copy();
+            int capacity = b.scene3dRenderer().instanceBuffer().capacity();
+            for (int k = 1; k < 200; k++) v.frame(1000 + k * 16, b, true);
+            assertEquals(capacity, b.scene3dRenderer().instanceBuffer().capacity());
+            assertArrayEquals(first.pixels(), b.pixmap().pixels());
+        }
+    }
+
     /** 画素ごとに、見えている点が主ライトから遮られるか（1 / 0。何も無い画素・光に背く面の画素は -1）。 */
     private static int[] blocked(Scene3DWorld w) {
         Scene3DSnapshot s = w.snapshot();

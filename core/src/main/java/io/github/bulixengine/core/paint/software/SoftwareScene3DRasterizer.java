@@ -51,11 +51,11 @@ public final class SoftwareScene3DRasterizer {
     public static Pixmap render(Scene3DSnapshot world, PanelPixels panels, int width, int height) {
         Pixmap out = new Pixmap(width, height);
         Scene scene = new Scene(world, panels, world.cameraInto(new CameraSpec(), width, height), width, height);
-        MeshBuffers meshes = world.geometry().pin(); // 三角形を写し取る間だけ、論理の側に区間を使い回させない
+        if (!world.retain()) throw new IllegalStateException("期限の切れた 3D の写し"); // 三角形を写し取る間、論理の側に区間を使い回させない
         try {
-            scene.collect(meshes);
+            scene.collect(world.geometry());
         } finally {
-            meshes.unpin();
+            world.release();
         }
         float[] hdr = new float[width * height * 4];
         scene.raster(hdr);
