@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Voxel demo</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: sans-serif; background: #0b1020; color: #fff; }
+  .game { position: absolute; inset: 0; overflow: hidden; }
+  #world { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hud { pointer-events: none; }
+  .cross { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+  .cross::before, .cross::after { content: ""; position: absolute; background: #ffffffd0; }
+  .cross::before { left: 9px; top: 0; width: 2px; height: 20px; }
+  .cross::after { left: 0; top: 9px; width: 20px; height: 2px; }
+  .status { position: absolute; left: 4px; top: 4px; font-size: 13px; line-height: 18px; }
+  .status div { width: max-content; padding: 0 4px; background: #50505090; }
+  #help { position: absolute; left: 50%; top: 28%; width: 460px; margin-left: -230px; padding: 14px 18px; background: #000000a0; font-size: 13px; line-height: 1.7; text-align: center; }
+  #help b { display: block; font-size: 18px; margin-bottom: 4px; }
+  .veil { position: absolute; inset: 0; opacity: 0; }
+  .veil.on { opacity: 1; }
+  #wet { background: #1f4fa060; }
+  #ouch { background: #d0101050; }
+
+  .bottom { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; flex-direction: column; align-items: center; }
+  #name { height: 24px; margin-bottom: 4px; font-size: 15px; text-shadow: 2px 2px 0 #3f3f3f; opacity: 0; transition: opacity .3s; }
+  #name.on { opacity: 1; }
+  .bars { display: flex; justify-content: space-between; width: 364px; margin-bottom: 4px; }
+  .bars div { display: flex; }
+  .bars img { width: 18px; height: 18px; margin-right: -2px; }
+  #hotbar { display: flex; padding: 2px; background: #000000b0; border: 1px solid #000; }
+  #hotbar .slot { background: #8b8b8b70; border: 2px solid; border-color: #6b6b6b80 #c6c6c670 #c6c6c670 #6b6b6b80; }
+  #hotbar .slot.on { outline: 4px solid #fff; outline-offset: -2px; box-shadow: 0 0 0 3px #000; }
+
+  .slot { position: relative; width: 40px; height: 40px; padding: 2px; background: #8b8b8b; border: 2px solid; border-color: #373737 #fff #fff #373737; }
+  .slot img, .recipe img { display: block; width: 32px; height: 32px; }
+  .slot b, .recipe b, #lifted b { position: relative; display: block; width: 32px; height: 32px; }
+  .slot b span, .recipe b span, #lifted b span { position: absolute; right: -1px; bottom: -3px; font-size: 14px; line-height: 16px; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; }
+
+  .overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #101010b0; }
+  .overlay.open { display: flex; }
+  .panel { padding: 12px 14px 14px; color: #3f3f3f; background: #c6c6c6; border: 3px solid; border-color: #fff #555 #555 #fff; border-radius: 4px; box-shadow: 0 0 0 2px #000; }
+  .panel h2 { margin: 0 0 6px; font-size: 15px; font-weight: normal; }
+  .both { display: flex; gap: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(9, 40px); }
+  #belt { margin-top: 8px; }
+  .grid .slot:hover { background: #c5c5c5; }
+  #what { height: 20px; margin-top: 8px; font-size: 13px; }
+  #recipes { width: 270px; height: 236px; overflow-y: auto; background: #8b8b8b; border: 2px solid; border-color: #373737 #fff #fff #373737; }
+  .recipe { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px; border-bottom: 1px solid #6a6a6a; opacity: .4; }
+  .recipe.can { opacity: 1; cursor: pointer; }
+  .recipe.can:hover { background: #a8b8e0; }
+  .needs { display: flex; gap: 4px; width: 70px; }
+  .recipe i { font-style: normal; color: #fff; }
+  .recipe em { font-style: normal; font-size: 12px; color: #fff; }
+  #lifted { position: absolute; left: 0; top: 0; pointer-events: none; }
+
+  .menu { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .menu h2 { margin: 0 0 14px; font-size: 20px; font-weight: normal; text-shadow: 2px 2px 0 #3f3f3f; }
+  #dead { background: #700000a0; }
+  .menu button { width: 380px; height: 40px; font: inherit; font-size: 15px; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; cursor: pointer;
+    background: linear-gradient(#8a8a8a, #6c6c6c); border: 2px solid; border-color: #b8b8b8 #4a4a4a #4a4a4a #b8b8b8; outline: 2px solid #000; border-radius: 0; }
+  .menu button:hover { background: linear-gradient(#8f9bd0, #6a76b0); border-color: #fff; }
+
+  .sign { position: relative; color: #2a1b0c; width: 240px; height: 150px; font-size: 14px; background: #b8925af0; border: 3px solid #6b4f2c; }
+  .sign b, .sign input, .sign button, .sign span { position: absolute; left: 14px; }
+  .sign b { top: 10px; }
+  .sign input { top: 36px; width: 200px; height: 26px; font: inherit; }
+  .sign button { top: 70px; height: 34px; padding: 0 14px; font: inherit; color: #fff; background: #6b4f2c; border: 2px solid #3a2a17; cursor: pointer; }
+  .sign button:hover { background: #86643a; }
+  .sign span { top: 114px; }
+</style>
+</head>
+<body>
+<div class="game">
+  <viewport-3d id="world"></viewport-3d>
+  <div class="hud veil" id="wet"></div>
+  <div class="hud veil" id="ouch"></div>
+  <div class="hud cross"></div>
+  <div class="hud status"><div id="where">-</div><div id="load">-</div></div>
+  <div class="hud" id="help"><b>クリックして始める</b>WASD 歩く（W を 2 度押すか Ctrl で走る） ・ Space 跳ぶ・泳ぐ ・ Shift しゃがむ<br>左を押し続けて掘る・動物を叩く ・ 右で置く・食べる・TNT に点火<br>1〜9 とホイールで持ち替え ・ 中ボタンで同じ物を持つ ・ Q で捨てる<br>E 持ち物と工作 ・ H 看板 ・ Esc メニュー</div>
+  <div class="hud bottom">
+    <div id="name"></div>
+    <div class="bars"><div id="hearts"></div><div id="food"></div></div>
+    <div id="hotbar"></div>
+  </div>
+  <div class="overlay" id="bag">
+    <div class="panel both">
+      <div><h2>工作</h2><div id="recipes"></div></div>
+      <div><h2>持ち物</h2><div class="grid" id="items"></div><div class="grid" id="belt"></div><div id="what"></div></div>
+    </div>
+    <div id="lifted"></div>
+  </div>
+  <div class="overlay" id="menu"><div class="menu"><h2>ゲームメニュー</h2><button id="resume">ゲームに戻る</button><button id="shadow">影: オン</button><button id="jump">自動ジャンプ: オン</button><button id="home">看板へ行く</button></div></div>
+  <div class="overlay" id="dead"><div class="menu"><h2>あなたは倒れました</h2><button id="again">村で目を覚ます</button></div></div>
+</div>
+</body>
+</html>

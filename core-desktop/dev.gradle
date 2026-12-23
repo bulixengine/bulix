@@ -83,6 +83,23 @@ dependencies {
     ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each { demoRuntime "org.lwjgl:${it}:${lwjglVersion}:${lwjglNatives}" }
     demoRuntime 'org.slf4j:slf4j-simple:2.0.9'
 }
+// P6e の計測器: ブロックのゲーム（demo.voxel）を決まった台本で遊び、描画・論理・組み立てのスレッドの費用を測る（試験ではない。手で走らせる）
+//   ./gradlew :core-desktop:voxelBench --args="gl 3"
+configurations { demoClassesOnly { canBeConsumed = false; canBeResolved = true; transitive = false } }
+dependencies {
+    demoClassesOnly project(path: ':core', configuration: 'demoElements')
+    testImplementation files(configurations.demoClassesOnly) // :core と同じ名前の部品なので、部品としてではなく JAR として足す
+}
+tasks.register('voxelBench', JavaExec) {
+    group = 'verification'
+    description = 'ブロックのゲーム（3D＋HUD）を決まった入力で再生し、3D の有無を交互に測る（P6e）'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.bulixengine.desktop.bench.VoxelBench'
+    workingDir = rootProject.projectDir
+    jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Xmx2g'
+    System.properties.each { k, v -> if (k.toString().startsWith('voxel.')) systemProperty k.toString(), v }
+    if (System.getProperty('voxel.jfr') != null) jvmArgs "-XX:StartFlightRecording=filename=${System.getProperty('voxel.jfr')},settings=profile,jdk.ObjectAllocationOutsideTLAB#enabled=true"
+}
 def demoSourceDir = rootProject.file('core/demo/java')
 def demoSources = fileTree(demoSourceDir) { include '**/*App.java' }.files.sort { it.name }
 def demoApps = demoSources.findAll { f ->
