@@ -112,7 +112,7 @@ final class ViewInputPort implements ViewInput, Invalidation {
     @Override
     public Optional<ElementHandle> pointerLock() {
         InputFacts f = facts();
-        return f == null || f.pointerLock() == null ? Optional.empty() : Optional.of(handle(f, f.pointerLock(), f.pointerLockNumber()));
+        return f == null || f.pointerLock() == null || f.pointerLockNumber() == 0 ? Optional.empty() : Optional.of(handle(f, f.pointerLock(), f.pointerLockNumber()));
     }
 
     @Override

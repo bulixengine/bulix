@@ -143,6 +143,9 @@ public final class FakeWindowSystem implements WindowSystem {
             return locked = on && canLock;
         }
 
+        /** 窓の系（コンポジタ）が捕捉を解いた。 */
+        void loseLock() { post(WindowEvents::pointerLockLost); }
+
         /** 捕捉しているポインタの相対の移動（窓の画素）。 */
         void moveBy(double dx, double dy) {
             int held = mods;

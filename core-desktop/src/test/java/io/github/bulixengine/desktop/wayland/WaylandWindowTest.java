@@ -110,6 +110,8 @@ class WaylandWindowTest {
         List<String> moves = new ArrayList<>();
         WaylandWindow w = (WaylandWindow) system.open(spec(), new WindowEvents() {
             @Override public void mouseMovedBy(double dx, double dy, int mods) { moves.add(dx + "," + dy); }
+            @Override public void mouseMoved(double x, double y, int mods) { moves.add("at " + x + "," + y); }
+            @Override public void pointerLockLost() { moves.add("lost"); }
         });
         assertNotEquals(0L, system.globals().relativePointerManager, system.globals().advertised.toString());
         assertNotEquals(0L, system.globals().pointerConstraints);
@@ -118,12 +120,20 @@ class WaylandWindowTest {
         assumeTrue(system.globals().seat != 0L, "席が無い（ヘッドレスの Weston）。WSLg のコンポジタで回す");
         pointer(WlProtocol.WL_POINTER_EV_ENTER, 7, w.surface(), fx(10.5), fx(20));
         assertTrue(w.pointerLock(true));
+        moves.clear();
+        pointer(WlProtocol.WL_POINTER_EV_MOTION, 0, fx(30), fx(40)); // 留める前に届いた絶対の移動は、相対の移動と二重になる
         system.connection().roundtrip();
         system.connection().checkError(); // 要求の引数をコンポジタが受け取った
         system.seat().onRelative(0L, WlProtocol.ZWP_RELATIVE_POINTER_V1_EV_RELATIVE_MOTION, new WlEvent().at(
                 WlProtocol.ZWP_RELATIVE_POINTER_V1.event(WlProtocol.ZWP_RELATIVE_POINTER_V1_EV_RELATIVE_MOTION),
                 args(0, 0, fx(3.5), fx(-2), fx(3), fx(-2)).address()));
         assertEquals(List.of("7.0,-4.0"), moves);
+        system.seat().onLocked(0L, WlProtocol.ZWP_LOCKED_POINTER_V1_EV_UNLOCKED, null); // コンポジタが解いた
+        assertEquals(List.of("7.0,-4.0", "lost"), moves);
+        assertFalse(w.pointerLock(false));
+        assertTrue(w.pointerLock(true), "もう 1 度捕捉できる");
+        pointer(WlProtocol.WL_POINTER_EV_LEAVE, 11, w.surface());
+        assertEquals("lost", moves.getLast(), "留まらずに窓を出た");
         assertFalse(w.pointerLock(false));
         w.close();
         system.connection().roundtrip();

@@ -6,6 +6,7 @@ import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.host.PointerState;
 import io.github.bulixengine.platform.window.CursorShape;
 import io.github.bulixengine.platform.window.KeyCodes;
 import io.github.bulixengine.platform.window.WindowSpec;
@@ -80,6 +81,21 @@ class PointerLockTest {
             v.mouseButton(true, 0);
             v.mouseButton(false, 0);
             assertEquals(List.of("b move 0,0 at 20,80", "b mousedown", "b mouseup", "b click"), took(), "放した後は HTML の操作に戻る");
+        }
+    }
+
+    /** 窓が相対の量だけを送る間に捕捉が終わったら、次の絶対の位置までの隔たりを移動量にしない（視点が一度に飛ぶ）。 */
+    @Test
+    void theFirstPositionAfterRelativeMotionIsNotAMove() {
+        try (StandaloneHost v = open()) {
+            v.mouseMove(10, 10);
+            v.post(() -> game(v).requestPointerLock());
+            v.dispatch(r -> r.mouseMoveBy(5, -3, PointerState.builder().build()), done -> { });
+            v.post(() -> v.document().exitPointerLock());
+            settle(v);
+            took();
+            v.mouseMove(20, 80);
+            assertEquals(List.of("b move 0,0 at 20,80"), took());
         }
     }
 
@@ -160,6 +176,17 @@ class PointerLockTest {
             w.move(40, 170);
             system.pollEvents();
             assertEquals(CursorShape.DEFAULT, w.cursor, "放した後は形を渡し直す");
+
+            v.post(() -> game(v).requestPointerLock());
+            app.step();
+            assertTrue(w.locked);
+            took();
+            w.loseLock();
+            system.pollEvents();
+            app.step();
+            settle(v);
+            assertFalse(w.locked);
+            assertEquals(List.of("pointerlockchange false"), took(), "窓の系が捕捉を解いたら、頁の捕捉も終わる");
 
             w.canLock = false;
             took();

@@ -1763,6 +1763,7 @@ public abstract interface platform.window.WindowEvents [実装: エンジン]
     public default void platform.window.WindowEvents.mouseLeft()
     public default void platform.window.WindowEvents.mouseMoved(double,double,int)
     public default void platform.window.WindowEvents.mouseMovedBy(double,double,int)
+    public default void platform.window.WindowEvents.pointerLockLost()
     public default void platform.window.WindowEvents.pulse()
     public default void platform.window.WindowEvents.refresh()
     public default void platform.window.WindowEvents.resized(int,int)

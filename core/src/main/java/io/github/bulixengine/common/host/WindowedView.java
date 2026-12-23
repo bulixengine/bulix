@@ -261,6 +261,9 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     }
 
     @Override
+    public void pointerLockLost() { if (window != null) view.dispatch(r -> r.releasePointerLock(false), done -> { }); }
+
+    @Override
     public void mouseLeft() {
         if (window == null) return;
         pointerX = pointerY = Double.NaN;
