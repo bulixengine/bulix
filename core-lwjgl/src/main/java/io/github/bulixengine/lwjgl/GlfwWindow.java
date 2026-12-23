@@ -70,26 +70,33 @@ final class GlfwWindow implements PlatformWindow {
         // Windows は窓の移動・大きさの変更の間、メッセージの回しを OS が握り glfwPollEvents から戻らない。受け手がこの中で描く
         GLFW.glfwSetWindowPosCallback(handle, (win, x, y) -> events.refresh());
         GLFW.glfwSetWindowRefreshCallback(handle, win -> events.refresh());
-        GLFW.glfwSetCursorPosCallback(handle, (win, x, y) -> {
-            GLFW.glfwGetWindowSize(win, ww, wh);
-            GLFW.glfwGetFramebufferSize(win, fw, fh);
+        GlfwPointer pointer = new GlfwPointer(events, (x, y) -> {
+            GLFW.glfwGetWindowSize(handle, ww, wh);
+            GLFW.glfwGetFramebufferSize(handle, fw, fh);
             double kx = fw[0] / (double) Math.max(1, ww[0]), ky = fh[0] / (double) Math.max(1, wh[0]);
             if (locked) { // 捕捉の間の位置は、画面の端で止まらない仮の座標
                 double dx = x - lockX, dy = y - lockY;
                 lockX = x;
                 lockY = y;
-                events.mouseMovedBy(dx * kx, dy * ky, heldModifiers(win));
+                events.mouseMovedBy(dx * kx, dy * ky, heldModifiers(handle));
             } else {
-                events.mouseMoved(x * kx, y * ky, heldModifiers(win));
+                events.mouseMoved(x * kx, y * ky, heldModifiers(handle));
             }
-        });
+        }, GLFW.glfwGetPlatform() != GLFW.GLFW_PLATFORM_WAYLAND);
+        GLFW.glfwSetCursorPosCallback(handle, (win, x, y) -> pointer.moved(x, y));
         GLFW.glfwSetCursorEnterCallback(handle, (win, entered) -> {
-            if (!entered) events.mouseLeft();
+            if (!entered) {
+                pointer.left();
+                return;
+            }
+            double[] x = new double[1], y = new double[1];
+            GLFW.glfwGetCursorPos(win, x, y);
+            pointer.entered(x[0], y[0]);
         });
         GLFW.glfwSetMouseButtonCallback(handle, (win, button, action, mods) -> {
-            if (button <= GLFW.GLFW_MOUSE_BUTTON_MIDDLE) events.mouseButton(button, action == GLFW.GLFW_PRESS, mods);
+            if (button <= GLFW.GLFW_MOUSE_BUTTON_MIDDLE) pointer.button(button, action == GLFW.GLFW_PRESS, mods);
         });
-        GLFW.glfwSetScrollCallback(handle, (win, dx, dy) -> events.wheel(dx, dy, heldModifiers(win)));
+        GLFW.glfwSetScrollCallback(handle, (win, dx, dy) -> pointer.wheel(dx, dy, heldModifiers(win)));
         // 押下と押しっぱなしの繰り返しは押下、解放は解放（キーの値は GLFW の番号のまま。エンジンのキーは GLFW と同じ番号）
         GLFW.glfwSetKeyCallback(handle, (win, key, scancode, action, mods) -> events.key(key, mods, action != GLFW.GLFW_RELEASE));
         GLFW.glfwSetCharCallback(handle, (win, codePoint) -> events.character(codePoint));
