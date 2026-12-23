@@ -24,6 +24,8 @@ final class NodeChunk {
         this.bounds = new float[lanes * Scene3DSnapshot.BOUNDS_FLOATS];
     }
 
+    private static boolean drawable(MeshHandle mesh) { return mesh != null && !mesh.isEmpty(); }
+
     /** {@code chunk} 番目の塊（変形は解いてあること）。 */
     static NodeChunk of(Scene3DArena arena, GeometryPool geometry, int chunk) {
         OffHeapIntColumn render = arena.renderRef();
@@ -32,7 +34,7 @@ final class NodeChunk {
         for (int id = from; id < to; id++) {
             int rb = id * Scene3DArena.RENDER_STRIDE;
             if ((render.get(rb + Scene3DArena.RENDER_FLAGS) & Scene3DArena.FLAG_SHOWN) != 0
-                    && geometry.meshOrNull(render.get(rb + Scene3DArena.RENDER_MESH_ID)) != null) mask |= 1L << (id - from);
+                    && drawable(geometry.meshOrNull(render.get(rb + Scene3DArena.RENDER_MESH_ID)))) mask |= 1L << (id - from);
         }
         if (mask == 0) return EMPTY;
         NodeChunk c = new NodeChunk(mask, 64 - Long.numberOfLeadingZeros(mask));

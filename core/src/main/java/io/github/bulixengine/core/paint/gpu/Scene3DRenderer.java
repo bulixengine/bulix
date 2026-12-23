@@ -23,9 +23,11 @@ import io.github.bulixengine.core.scene3d.Bloom3D;
 import io.github.bulixengine.core.scene3d.CameraSpec;
 import io.github.bulixengine.core.scene3d.InstancedBatcher;
 import io.github.bulixengine.core.scene3d.LightDesc;
+import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.MeshBuffers;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DUploadPlan;
+import io.github.bulixengine.core.scene3d.SceneLook;
 import io.github.bulixengine.core.scene3d.Texture3D;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import java.nio.ByteBuffer;
@@ -38,19 +40,23 @@ import java.util.Map;
 /**
  * RHI ({@link GpuDevice}) 上で動く 3D インスタンスレンダラ。
  *
- * <p>{@link Scene3DWorld} のオフヒープ SoA と 3 面リングバッファを使い、
- * ワールドごとのオフスクリーンターゲットへプリマルチプライド RGBA として描画する。</p>
+ * <p>世界の写しを、世界ごとの線形の HDR（RGBA16F・事前乗算）の面へ描き、{@link Scene3DPost} が背景・ブルーム・トーンマップを掛けて 8 bit の
+ * sRGB の面にする。形は {@link Scene3DGeometry} が変わった分だけ送る。同じ大きさで描き続ける間、自分では確保しない。</p>
  */
 public final class Scene3DRenderer implements AutoCloseable {
     private static final int INITIAL_INSTANCE_CAPACITY = 256;
     /** 追加ライト配列（{@code uExtra}）の uniform ブロック内の位置（std140）。 */
-    private static final int EXTRA_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[7];
+    private static final int EXTRA_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[10];
+    /** インスタンスの始まり（{@code uBaseInstance}）の位置。 */
+    private static final int BASE_INSTANCE_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[8];
     /** 使われなくなった画像のテクスチャを手放すまでのフレーム数。 */
     private static final long IMAGE_IDLE_FRAMES = 300;
 
     /** 材質のベースカラー画像 → GPU テクスチャ。画像は不変なので、初めて描くときに 1 回だけ上げる。 */
     private static final class ImageEntry {
         final GpuTexture texture;
+        /** この画像で描く資源の組（インスタンスのバッファを取り替えたら作り直す）。 */
+        GpuBindings bindings;
         long lastUsedFrame;
 
         ImageEntry(GpuTexture texture) { this.texture = texture; }
@@ -58,22 +64,19 @@ public final class Scene3DRenderer implements AutoCloseable {
 
     private final Map<Texture3D, ImageEntry> images = new IdentityHashMap<>();
     /** 画像の無い材質が読む 1×1 の白（サンプラーは常に何かを指す必要がある）。 */
-    private GpuTexture whiteTex;
+    private ImageEntry white;
     private long frameSeq;
 
     private final GpuDevice device;
     /** 4 通り: [blend ? 2 : 0 | doubleSided ? 1 : 0]。 */
     private final GpuPipeline[] pipelines = new GpuPipeline[4];
-    /** HDR（RGBA16F）へ描く版（Bloom 有効のワールド）。並びは {@link #pipelines} と同じ。 */
-    private final GpuPipeline[] pipelinesHdr = new GpuPipeline[4];
-    private final GpuPipeline bloomPipeline;
-    private final ByteBuffer bloomUniforms = ByteBuffer.allocateDirect(ShaderPrograms.BLOOM.uniformBytes())
-            .order(ByteOrder.nativeOrder());
-    private static final GpuBuffer[] NO_RECORDS = new GpuBuffer[0];
+    private final Scene3DPost post;
     private final ByteBuffer uniforms = ByteBuffer.allocateDirect(ShaderPrograms.SCENE3D.uniformBytes())
             .order(ByteOrder.nativeOrder());
 
     private GpuBuffer instanceGpuBuffer;
+    /** 頂点シェーダの 2 つの見え方（float と int）に結ぶ、今のインスタンスのバッファ。 */
+    private GpuBuffer[] records;
     /** このフレームで、これまでのワールドが使ったスロット数（後のワールドは、この続きに書く）。 */
     private GpuFrame cursorFrame;
     private int cursor;
@@ -86,53 +89,40 @@ public final class Scene3DRenderer implements AutoCloseable {
     private final CameraSpec camera = new CameraSpec();
     private final InstancedBatcher batcher = new InstancedBatcher();
     private final Scene3DUploadPlan plan = new Scene3DUploadPlan();
+    private final int[] fullRegion = new int[4];
     private ByteBuffer readbackScratch;
     private int fboReallocations;
     private int lastDrawCalls;
     private int lastInstanceCount;
     private boolean closed;
 
-    private static final class WorldTarget implements AutoCloseable {
-        GpuTexture resolveTex;
-        /** Bloom 有効のときの HDR の結果（MSAA なら解決先）。無効なら null。 */
-        GpuTexture hdrTex;
-        /** Bloom: 縮小の連鎖（添字 1..levels。0 は未使用）と、拡大して足し戻した連鎖（1..levels-1）。 */
-        GpuTexture[] bloomDown, bloomUp;
-        int bloomLevels;
+    private final class WorldTarget implements AutoCloseable {
+        final Scene3DGeometry geometry = new Scene3DGeometry(device);
+        /** 仕上げの後の絵（RGBA8）と、線形の HDR（MSAA なら解決先）。 */
+        GpuTexture resolveTex, hdrTex;
         GpuTexture drawColor;
         GpuTexture drawDepth;
+        Scene3DPost.Chain chain;
         int width;
         int height;
         int samples;
-
-        GpuBuffer vbo;
-        GpuBuffer ibo;
-        /** 送ってあるジオメトリ（写しの部分の実体。替わったら送り直す）。 */
-        MeshBuffers uploaded;
+        /** ブルームの計画と、その元の広がり（ブルームが無ければ null・0）。 */
+        Bloom3D.Plan bloom;
+        float sigma;
 
         void closeTargets() {
+            if (chain != null) { chain.close(); chain = null; }
             if (drawDepth != null) { drawDepth.close(); drawDepth = null; }
-            if (drawColor != null && drawColor != resolveTex && drawColor != hdrTex) { drawColor.close(); }
+            if (drawColor != null && drawColor != hdrTex) drawColor.close();
             drawColor = null;
             if (hdrTex != null) { hdrTex.close(); hdrTex = null; }
-            closeBloomLevels();
             if (resolveTex != null) { resolveTex.close(); resolveTex = null; }
-        }
-
-        void closeBloomLevels() {
-            for (GpuTexture[] arr : new GpuTexture[][]{bloomDown, bloomUp}) {
-                if (arr != null) for (GpuTexture t : arr) if (t != null) t.close();
-            }
-            bloomDown = null;
-            bloomUp = null;
-            bloomLevels = 0;
         }
 
         @Override
         public void close() {
             closeTargets();
-            if (vbo != null) { vbo.close(); vbo = null; }
-            if (ibo != null) { ibo.close(); ibo = null; }
+            geometry.close();
         }
     }
 
@@ -147,29 +137,25 @@ public final class Scene3DRenderer implements AutoCloseable {
                         ShaderPrograms.SCENE3D, premul, true, depthWrite, cull, VertexLayout.SCENE3D));
             }
         }
-        for (int blend = 0; blend <= 1; blend++) {
-            for (int dbl = 0; dbl <= 1; dbl++) {
-                pipelinesHdr[(blend << 1) | dbl] = device.createPipeline(new PipelineDesc(
-                        ShaderPrograms.SCENE3D_HDR, blend == 1, true, blend == 0, dbl == 1 ? CullMode.NONE : CullMode.BACK, VertexLayout.SCENE3D));
-            }
-        }
-        bloomPipeline = device.createPipeline(new PipelineDesc(ShaderPrograms.BLOOM, false, false));
+        post = new Scene3DPost(device);
         allocateInstanceBuffer(INITIAL_INSTANCE_CAPACITY);
     }
 
-    private GpuTexture textureFor(Texture3D image) {
-        if (image == null) return whiteTex;
-        ImageEntry e = images.get(image);
+    /** 画像 {@code image}（null なら白）で描く資源の組。 */
+    private GpuBindings bindingsFor(Texture3D image) {
+        ImageEntry e = image == null ? white : images.get(image);
         e.lastUsedFrame = frameSeq;
-        return e.texture;
+        if (e.bindings == null || e.bindings.records() != records) {
+            e.bindings = new GpuBindings(records, new GpuTexture[] {e.texture}, uniforms);
+        }
+        return e.bindings;
     }
 
-    /** 画像がまだ GPU に無ければ上げる（RGBA8・先頭の行が上・線形補間・端は張り付き）。 */
+    /** 画像がまだ GPU に無ければ上げる（先頭の行が上・端は張り付き。sRGB の形式なので、読むと線形になってから補間される）。 */
     private void ensureImage(GpuFrame frame, Texture3D img) {
         ImageEntry e = images.get(img);
         if (e == null) {
             int w = img.width(), h = img.height();
-            GpuTexture tex = device.createTexture(TextureDesc.rgba8Linear(w, h, false));
             ByteBuffer bytes = ByteBuffer.allocateDirect(w * h * 4);
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
@@ -178,6 +164,8 @@ public final class Scene3DRenderer implements AutoCloseable {
                 }
             }
             bytes.flip();
+            GpuTexture tex = device.createTexture(new TextureDesc(w, h, TextureFormat.RGBA8_SRGB, false, 1,
+                    img.isNearest() ? FilterMode.NEAREST : FilterMode.LINEAR));
             frame.upload(tex, 0, 0, w, h, bytes);
             e = new ImageEntry(tex);
             images.put(img, e);
@@ -201,6 +189,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         }
         long bytes = (long) capacity * InstancedBatcher.INSTANCE_STRIDE_BYTES;
         instanceGpuBuffer = device.createBuffer(new BufferDesc(bytes, BufferUsage.RECORD));
+        records = new GpuBuffer[] {instanceGpuBuffer, instanceGpuBuffer}; // 先のワールドの描画は、前のバッファの組をもう結んである
         instanceBuffer = new PersistentVramBuffer(InstancedBatcher.INSTANCE_STRIDE_BYTES, capacity, instanceGpuBuffer);
     }
 
@@ -243,90 +232,55 @@ public final class Scene3DRenderer implements AutoCloseable {
         batcher.preparePlan(world, cam, plan);
         int base = cursor;
         ensureInstanceCapacity(Math.max(1, base + plan.instanceCount()));
-        // このワールドの描画が参照するバッファ（容量を広げると以降は別のバッファになるので、描画ごとに持つ）
-        GpuBuffer[] bindingsBuffers = {instanceGpuBuffer, instanceGpuBuffer};
 
-        WorldTarget target = targets.computeIfAbsent(world.worldId(), k -> new WorldTarget());
-        boolean bloom = world.bloomEnabled();
-        Bloom3D.Plan bloomPlan = bloom ? Bloom3D.plan(world.bloomSigma(), w, h) : null;
-        ensureTargets(target, w, h, world.msaaSamples(), bloomPlan);
-        ensureGeometryUploaded(target, world);
-
-        int bg = world.clearColorArgb();
-        int a = (bg >>> 24) & 0xFF;
-        int r = (((bg >>> 16) & 0xFF) * a + 127) / 255;
-        int g = (((bg >>> 8) & 0xFF) * a + 127) / 255;
-        int b = ((bg & 0xFF) * a + 127) / 255;
-        int premulClear = (a << 24) | (r << 16) | (g << 8) | b;
+        SceneLook look = world.look();
+        WorldTarget target = targets.get(world.worldId());
+        if (target == null) targets.put(world.worldId(), target = new WorldTarget());
+        ensureTargets(target, w, h, look);
+        MeshBuffers meshes = world.geometry().pin(); // 写す間だけ、論理の側に区間を使い回させない
+        try {
+            target.geometry.sync(meshes);
+        } finally {
+            meshes.unpin();
+        }
 
         int drawCalls = 0;
         int instancesDrawn = 0;
 
-        boolean hasDraw = plan.instanceCount() > 0 && target.vbo != null && target.ibo != null;
+        boolean hasDraw = plan.instanceCount() > 0;
         if (hasDraw) {
             cursor = base + batcher.writeInstances(world, plan, instanceBuffer, base);
             instanceBuffer.flush();
-        }
-
-        if (hasDraw) {
             for (int i = 0, n = plan.batchCount(); i < n; i++) {
                 if (plan.batchTexture(i) != null) ensureImage(frame, plan.batchTexture(i));
             }
-            if (whiteTex == null) {
-                whiteTex = device.createTexture(TextureDesc.rgba8(1, 1, false));
+            if (white == null) {
+                white = new ImageEntry(device.createTexture(TextureDesc.rgba8(1, 1, false)));
                 ByteBuffer one = ByteBuffer.allocateDirect(4);
-                for (int i = 0; i < 4; i++) one.put((byte) 0xFF);
-                one.flip();
-                frame.upload(whiteTex, 0, 0, 1, 1, one);
+                one.putInt(0, -1);
+                frame.upload(white.texture, 0, 0, 1, 1, one);
             }
         }
 
-        GpuPass pass = frame.beginPass(target.drawColor, target.drawDepth,
-                LoadOp.CLEAR, premulClear, 1.0f, null);
+        GpuPass pass = frame.beginPass(target.drawColor, target.drawDepth, LoadOp.CLEAR, 0, 1.0f, null);
         if (hasDraw) {
-            LightDesc light = world.light();
-            float[] vp = cam.viewProjMatrix();
-            float lr = light.lightR() * light.intensity();
-            float lg = light.lightG() * light.intensity();
-            float lb = light.lightB() * light.intensity();
-
-            boolean meshBound = false;
+            writeUniforms(world, look, cam);
+            GpuBuffer boundVertices = null, boundIndices = null;
             for (int batch = 0, batches = plan.batchCount(); batch < batches; batch++) {
-                MeshHandle mesh = world.mesh(plan.batchMesh(batch));
+                MeshHandle mesh = target.geometry.mesh(plan.batchMesh(batch));
                 int instances = plan.batchSize(batch);
                 if (mesh == null || instances <= 0) continue;
 
-                uniforms.clear();
-                boolean z01 = device.caps().zeroToOneDepth();
-                for (int col = 0; col < 4; col++) {
-                    int c4 = col * 4;
-                    float cx = vp[c4];
-                    float cy = -vp[c4 + 1]; // 上を先頭の行へ（どの API も描画先の行を上から持つ。M9-2G）
-                    float cz = z01 ? (0.5f * vp[c4 + 2] + 0.5f * vp[c4 + 3]) : vp[c4 + 2];
-                    float cw = vp[c4 + 3];
-                    uniforms.putFloat(cx).putFloat(cy).putFloat(cz).putFloat(cw);
-                }
-                uniforms.putFloat(cam.viewX()).putFloat(cam.viewY()).putFloat(cam.viewZ()).putFloat(0f);
-                uniforms.putFloat(light.dirX()).putFloat(light.dirY()).putFloat(light.dirZ()).putFloat(0f);
-                uniforms.putFloat(lr).putFloat(lg).putFloat(lb).putFloat(0f);
-                uniforms.putFloat(light.ambientR()).putFloat(light.ambientG()).putFloat(light.ambientB()).putFloat(0f);
-                uniforms.putInt(base + plan.batchFirst(batch));
-                int extras = light.extraCount();
-                uniforms.putInt(extras);
-                uniforms.position(EXTRA_OFFSET);
-                float[] extraData = light.extraData();
-                for (int i = 0, n = extras * LightDesc.VEC4_PER_EXTRA * 4; i < n; i++) uniforms.putFloat(extraData[i]);
-                uniforms.position(ShaderPrograms.SCENE3D.uniformBytes());
-                uniforms.flip();
-
+                uniforms.putInt(BASE_INSTANCE_OFFSET, base + plan.batchFirst(batch));
                 int key = (plan.batchBlend(batch) == BlendMode3D.TRANSPARENT ? 2 : 0) | (plan.batchDoubleSided(batch) ? 1 : 0);
-                pass.bind((bloom ? pipelinesHdr : pipelines)[key], new GpuBindings(bindingsBuffers, new GpuTexture[]{textureFor(plan.batchTexture(batch))}, uniforms));
-                if (!meshBound) {
-                    pass.bindMesh(target.vbo, target.ibo);
-                    meshBound = true;
+                pass.bind(pipelines[key], bindingsFor(plan.batchTexture(batch)));
+                GpuBuffer vertices = target.geometry.buffer(mesh.vertices()), indices = target.geometry.buffer(mesh.indices());
+                if (vertices != boundVertices || indices != boundIndices) {
+                    pass.bindMesh(vertices, indices);
+                    boundVertices = vertices;
+                    boundIndices = indices;
                 }
-                long indexOffsetBytes = (long) mesh.firstIndex() * Scene3DSnapshot.INDEX_STRIDE_BYTES;
-                pass.drawIndexedInstanced(mesh.indexCount(), indexOffsetBytes,
+                pass.drawIndexedInstanced(mesh.indexCount(), (long) mesh.firstIndex() * mesh.indices().stride(),
                         instances, mesh.firstVertex(), 0);
                 drawCalls++;
                 instancesDrawn += instances;
@@ -334,54 +288,45 @@ public final class Scene3DRenderer implements AutoCloseable {
         }
         pass.end();
 
-        GpuTexture hdrDst = bloom ? target.hdrTex : target.resolveTex;
-        if (target.drawColor != hdrDst) {
-            frame.copy(target.drawColor, hdrDst, new int[]{0, 0, w, h});
+        if (target.drawColor != target.hdrTex) {
+            fullRegion[2] = w;
+            fullRegion[3] = h;
+            frame.copy(target.drawColor, target.hdrTex, fullRegion);
         }
-        if (bloom) runBloom(frame, target, world, w, h, bloomPlan);
+        target.chain.run(frame, look, target.bloom == null ? 0f : target.bloom.offset());
 
         lastDrawCalls = drawCalls;
         lastInstanceCount = instancesDrawn;
         return target.resolveTex;
     }
 
-    /**
-     * HDR の {@code hdrTex} から Bloom を作り、ACES で {@code resolveTex}（RGBA8）へ合成する。
-     * 取り出し付き縮小 → 縮小 → 拡大して足し戻し（{@link Bloom3D} と同じ式）→ 合成。
-     */
-    private void runBloom(GpuFrame frame, WorldTarget t, Scene3DSnapshot world, int w, int h, Bloom3D.Plan plan) {
-        int p = plan.levels();
-        float threshold = world.bloomThreshold();
-        float knee = Math.max(1e-4f, threshold * Bloom3D.KNEE_RATIO);
-        GpuTexture src = t.hdrTex;
-        for (int i = 1; i <= p; i++) {
-            GpuTexture dst = t.bloomDown[i];
-            bloomPass(frame, dst, i == 1 ? 0 : 1, src, src, plan.offset(), threshold, knee, 0f);
-            src = dst;
+    /** 1 つの世界の全てのまとめ描きに共通の定数（インスタンスの始まりは、まとめ描きごとに書く）。 */
+    private void writeUniforms(Scene3DSnapshot world, SceneLook look, CameraSpec cam) {
+        LightDesc light = world.light();
+        float[] vp = cam.viewProjMatrix();
+        uniforms.clear();
+        boolean z01 = device.caps().zeroToOneDepth();
+        for (int c4 = 0; c4 < 16; c4 += 4) { // 上を先頭の行へ（どの API も描画先の行を上から持つ。M9-2G）
+            put4(vp[c4], -vp[c4 + 1], z01 ? 0.5f * vp[c4 + 2] + 0.5f * vp[c4 + 3] : vp[c4 + 2], vp[c4 + 3]);
         }
-        GpuTexture cur = t.bloomDown[p];
-        for (int i = p - 1; i >= 1; i--) {
-            GpuTexture dst = t.bloomUp[i];
-            bloomPass(frame, dst, 2, cur, t.bloomDown[i], plan.offset(), threshold, knee, 0f);
-            cur = dst;
-        }
-        bloomPass(frame, t.resolveTex, 3, t.hdrTex, cur, plan.offset(), threshold, knee, world.bloomIntensity());
+        put4(cam.viewX(), cam.viewY(), cam.viewZ(), 0f);
+        put4(light.dirX(), light.dirY(), light.dirZ(), 0f);
+        float k = light.intensity();
+        put4(light.lightR() * k, light.lightG() * k, light.lightB() * k, 0f);
+        put4(light.ambientR(), light.ambientG(), light.ambientB(), 0f);
+        put4(look.blockR(), look.blockG(), look.blockB(), 0f);
+        put4(look.fogNear(), look.fogScale(), cam.viewOffset(), look.fog() ? 1f : 0f);
+        int fog = look.fogRgb();
+        put4(LinearColor.channel(fog, 16), LinearColor.channel(fog, 8), LinearColor.channel(fog, 0), 0f);
+        int extras = light.extraCount();
+        uniforms.putInt(0).putInt(extras);
+        uniforms.position(EXTRA_OFFSET);
+        float[] extraData = light.extraData();
+        for (int i = 0, n = extras * LightDesc.VEC4_PER_EXTRA * 4; i < n; i++) uniforms.putFloat(extraData[i]);
+        uniforms.clear();
     }
 
-    private void bloomPass(GpuFrame frame, GpuTexture target, int mode, GpuTexture src, GpuTexture aux,
-                           float offset, float threshold, float knee, float intensity) {
-        int tw = target.width(), th = target.height();
-        bloomUniforms.clear();
-        bloomUniforms.putFloat(0f).putFloat(0f).putFloat(tw).putFloat(th);
-        bloomUniforms.putFloat(tw).putFloat(th);
-        bloomUniforms.putFloat(offset).putFloat(threshold).putFloat(knee).putFloat(intensity);
-        bloomUniforms.putInt(mode);
-        bloomUniforms.flip();
-        GpuPass pass = frame.beginPass(target, LoadOp.CLEAR, 0, null);
-        pass.bind(bloomPipeline, new GpuBindings(NO_RECORDS, new GpuTexture[]{src, aux}, bloomUniforms));
-        pass.drawInstanced(4, 1, 0);
-        pass.end();
-    }
+    private void put4(float x, float y, float z, float w) { uniforms.putFloat(x).putFloat(y).putFloat(z).putFloat(w); }
 
     /** レンダリング済みカラーテクスチャからトップダウン順 ARGB ピクセルを読み出す（テスト・CPU フォールバック用）。 */
     public int[] readTexturePixelsArgb(GpuTexture tex, int width, int height) {
@@ -416,76 +361,31 @@ public final class Scene3DRenderer implements AutoCloseable {
     public int lastDrawCalls() { return lastDrawCalls; }
     public int lastInstanceCount() { return lastInstanceCount; }
 
-    private void ensureTargets(WorldTarget t, int width, int height, int requestedSamples, Bloom3D.Plan bloomPlan) {
-        int maxS = device.caps().maxSamples();
-        int samples = requestedSamples <= 1 ? 1 : Math.min(requestedSamples, Math.max(1, maxS));
-        int levels = bloomPlan == null ? 0 : bloomPlan.levels();
-        if (t.resolveTex != null && t.width == width && t.height == height && t.samples == samples && t.bloomLevels == levels) {
-            return;
-        }
-        t.closeTargets();
-        t.width = width;
-        t.height = height;
-        t.samples = samples;
-
-        t.resolveTex = device.createTexture(TextureDesc.rgba8Linear(width, height, true));
-        TextureFormat drawFormat = levels > 0 ? TextureFormat.RGBA16F : TextureFormat.RGBA8;
-        if (levels > 0) { // Bloom: HDR で描き、縮小・拡大の連鎖を作る
+    private void ensureTargets(WorldTarget t, int width, int height, SceneLook look) {
+        int wanted = look.msaaSamples();
+        int samples = wanted <= 1 ? 1 : Math.min(wanted, Math.max(1, device.caps().maxSamples()));
+        float sigma = look.bloom() ? look.bloomSigma() : 0f;
+        boolean sized = t.resolveTex != null && t.width == width && t.height == height && t.samples == samples;
+        if (sized && t.sigma == sigma) return;
+        Bloom3D.Plan plan = look.bloom() ? Bloom3D.plan(sigma, width, height) : null;
+        int levels = plan == null ? 0 : plan.levels(), had = t.bloom == null ? 0 : t.bloom.levels();
+        t.bloom = plan;
+        t.sigma = sigma;
+        if (sized && levels == had) return;
+        if (!sized) {
+            t.closeTargets();
+            t.width = width;
+            t.height = height;
+            t.samples = samples;
+            t.resolveTex = device.createTexture(TextureDesc.rgba8Linear(width, height, true));
             t.hdrTex = device.createTexture(new TextureDesc(width, height, TextureFormat.RGBA16F, true, 1, FilterMode.LINEAR));
-            t.bloomLevels = levels;
-            t.bloomDown = new GpuTexture[levels + 1];
-            t.bloomUp = new GpuTexture[levels];
-            int lw = width, lh = height;
-            for (int i = 1; i <= levels; i++) {
-                lw = Bloom3D.half(lw);
-                lh = Bloom3D.half(lh);
-                t.bloomDown[i] = device.createTexture(new TextureDesc(lw, lh, TextureFormat.RGBA16F, true, 1, FilterMode.LINEAR));
-                if (i < levels) t.bloomUp[i] = device.createTexture(new TextureDesc(lw, lh, TextureFormat.RGBA16F, true, 1, FilterMode.LINEAR));
-            }
+            t.drawColor = samples == 1 ? t.hdrTex
+                    : device.createTexture(new TextureDesc(width, height, TextureFormat.RGBA16F, true, samples, FilterMode.NEAREST));
+            t.drawDepth = device.createTexture(new TextureDesc(width, height, TextureFormat.DEPTH24, true, samples, FilterMode.NEAREST));
+            fboReallocations++;
         }
-        if (samples > 1) {
-            t.drawColor = device.createTexture(new TextureDesc(
-                    width, height, drawFormat, true, samples, FilterMode.NEAREST));
-        } else {
-            t.drawColor = levels > 0 ? t.hdrTex : t.resolveTex;
-        }
-        t.drawDepth = device.createTexture(new TextureDesc(
-                width, height, TextureFormat.DEPTH24, true, samples, FilterMode.NEAREST));
-        fboReallocations++;
-    }
-
-    private void ensureGeometryUploaded(WorldTarget t, Scene3DSnapshot s) {
-        if (!s.hasGeometry()) return;
-        if (t.uploaded == s.geometry() && t.vbo != null && t.ibo != null) {
-            return;
-        }
-        ByteBuffer vbSrc = s.vertices();
-        ByteBuffer ibSrc = s.indices();
-        int vbBytes = vbSrc.remaining();
-        int ibBytes = ibSrc.remaining();
-
-        if (t.vbo == null || t.vbo.size() < vbBytes) {
-            if (t.vbo != null) t.vbo.close();
-            t.vbo = device.createBuffer(new BufferDesc(vbBytes, BufferUsage.VERTEX));
-        }
-        if (t.ibo == null || t.ibo.size() < ibBytes) {
-            if (t.ibo != null) t.ibo.close();
-            t.ibo = device.createBuffer(new BufferDesc(ibBytes, BufferUsage.INDEX));
-        }
-
-        ByteBuffer vbDst = t.vbo.map();
-        vbDst.position(0);
-        vbDst.put(vbSrc);
-        vbDst.position(0);
-        t.vbo.markDirty(0, vbBytes);
-
-        ByteBuffer ibDst = t.ibo.map();
-        ibDst.position(0);
-        ibDst.put(ibSrc);
-        ibDst.position(0);
-        t.ibo.markDirty(0, ibBytes);
-
-        t.uploaded = s.geometry();
+        if (t.chain != null) t.chain.close();
+        t.chain = post.new Chain(t.hdrTex, t.resolveTex, levels);
     }
 
     @Override
@@ -498,13 +398,14 @@ public final class Scene3DRenderer implements AutoCloseable {
         targets.clear();
         for (ImageEntry e : images.values()) e.texture.close();
         images.clear();
-        if (whiteTex != null) { whiteTex.close(); whiteTex = null; }
+        if (white != null) { white.texture.close(); white = null; }
         if (instanceGpuBuffer != null) {
             instanceGpuBuffer.close();
             instanceGpuBuffer = null;
         }
         for (GpuBuffer old : retired) old.close();
         retired.clear();
+        post.close();
         for (int i = 0; i < pipelines.length; i++) {
             if (pipelines[i] != null) {
                 pipelines[i].close();

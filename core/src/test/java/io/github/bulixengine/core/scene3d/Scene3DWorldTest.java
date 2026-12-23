@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class Scene3DWorldTest {
 
     /**
-     * 乱数の変更（ノードの追加・削除・付け替え・切り離し・可視・姿勢・形・材質・カメラ・ライト）を重ね、部分だけを作り直した写しが、同じ中身の
+     * 乱数の変更（ノードの追加・削除・付け替え・切り離し・可視・姿勢・形・形の書き換え・材質・カメラ・ライト）を重ね、部分だけを作り直した写しが、同じ中身の
      * 世界を最初から組んで取った写しと、描けるノード・行列・箱・カメラ・ライトの全てで一致する。
      */
     @Test
@@ -27,7 +27,7 @@ class Scene3DWorldTest {
             List<Integer> nodes = new ArrayList<>(), lights = new ArrayList<>();
             for (int step = 0; step < 60; step++) {
                 for (int k = r.nextInt(6); k >= 0; k--) change(w, r, nodes, lights, shapes);
-                assertEquals(dump(rebuild(w, lights)), dump(w), "seed " + seed + " step " + step);
+                assertSameDump(dump(rebuild(w, lights)), dump(w), "seed " + seed + " step " + step);
                 Scene3DSnapshot s = w.snapshot();
                 assertSame(s, w.snapshot());
             }
@@ -38,7 +38,7 @@ class Scene3DWorldTest {
         Scene3DArena a = w.arena();
         nodes.removeIf(n -> !a.isAlive(n));
         int n = nodes.isEmpty() ? -1 : nodes.get(r.nextInt(nodes.size()));
-        switch (n < 0 ? 0 : r.nextInt(12)) {
+        switch (n < 0 ? 0 : r.nextInt(13)) {
             case 0, 1, 2 -> {
                 for (int i = 0; i < 12; i++) { // 塊（64）をまたぐ数へ育てる
                     int made = r.nextInt(4) == 0 ? a.allocateDetachedNode() : a.allocateNode(n >= 0 && r.nextBoolean() ? n : Scene3DArena.NULL_NODE);
@@ -71,6 +71,7 @@ class Scene3DWorldTest {
                     w.useCamera(n);
                 }
             }
+            case 11 -> w.geometry().replace(shapes[r.nextInt(2)], MeshShapes.box(0.5f + r.nextInt(4), 0.5f + r.nextInt(4), 0.5f + r.nextInt(4)));
             default -> a.setMesh(n, shapes[r.nextInt(2)]);
         }
     }
@@ -78,8 +79,10 @@ class Scene3DWorldTest {
     /** 同じ番号・同じ中身のノードを持つ新しい世界（番号は詰めた列で割り当てるので、全ての番号を作ってから空きを返す）。 */
     private static Scene3DWorld rebuild(Scene3DWorld from, List<Integer> lights) {
         Scene3DWorld w = new Scene3DWorld();
-        w.geometry().createCube(1f);
-        w.geometry().createBox(1f, 2f, 3f);
+        for (int i = 0; i < 2; i++) {
+            MeshHandle h = from.geometry().meshOrNull(i);
+            w.geometry().createBox(h.maxX() * 2, h.maxY() * 2, h.maxZ() * 2);
+        }
         for (int i = w.materials().count(); i < from.materials().count(); i++) w.materials().registerColor(from.materials().get(i).baseColorArgb());
         for (int i = 0; i < from.materials().count(); i++) w.materials().replace(i, from.materials().get(i));
         Scene3DArena a = from.arena(), b = w.arena();
@@ -123,6 +126,22 @@ class Scene3DWorldTest {
                 .append(' ').append(rounded(l.ambientR())).append(' ').append(l.extraCount());
         for (int k = 0; k < l.extraCount() * 12; k++) out.append(' ').append(rounded(l.extraData()[k]));
         return out.toString();
+    }
+
+    /** 計算の順の違いによる最後の桁の差（丸めの境目では 0.001 になる）だけを許して比べる。 */
+    private static void assertSameDump(String expected, String actual, String what) {
+        String[] a = expected.split("\\s+"), b = actual.split("\\s+");
+        assertEquals(a.length, b.length, what);
+        for (int i = 0; i < a.length; i++) {
+            if (a[i].equals(b[i])) continue;
+            boolean close = false;
+            try {
+                close = Math.abs(Double.parseDouble(a[i]) - Double.parseDouble(b[i])) < 0.0015;
+            } catch (NumberFormatException e) {
+                // 数でない印は同じでなければならない
+            }
+            if (!close) assertEquals(expected, actual, what);
+        }
     }
 
     private static double rounded(float v) { return Math.round(v * 1e3) / 1e3 + 0.0; }

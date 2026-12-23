@@ -3,6 +3,7 @@ package io.github.bulixengine.common.scene3d;
 import io.github.bulixengine.core.scene3d.BlendMode3D;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MaterialPool;
+import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.scene3d.Texture3D;
 import io.github.bulixengine.extension.scene3d.Color;
 import io.github.bulixengine.extension.scene3d.Material;
@@ -10,22 +11,32 @@ import io.github.bulixengine.extension.scene3d.Texture;
 
 /** {@link Material} の実装: 世界の材質の番号だけを持ち、変えるたびに不変の {@link MaterialDesc} を差し替える。 */
 final class MaterialImpl implements Material {
+    final Scene3DWorld world;
     final MaterialPool owner;
-    final int id;
+    private final int id;
     /** 今貼っている画像の取っ手（同じものを返す。glTF・文書の画像は聞かれたときに作る）。 */
     private TextureImpl map;
 
-    MaterialImpl(MaterialPool owner, int id) {
-        this.owner = owner;
+    MaterialImpl(Scene3DWorld world, int id) {
+        this.world = world;
+        this.owner = world.materials();
         this.id = id;
     }
 
-    private MaterialDesc now() { return owner.get(id); }
+    private boolean alive() { return owner.facade(id) == this; }
+
+    /** 世界の材質の番号。 */
+    int id() {
+        if (!alive()) throw new IllegalStateException("捨てた材質");
+        return id;
+    }
+
+    private MaterialDesc now() { return owner.get(id()); }
 
     private Material set(int argb, double metallic, double roughness, int emissive, double strength, BlendMode3D blend, boolean doubleSided,
                          boolean unlit, Texture3D image, boolean repeat) {
         owner.replace(id, new MaterialDesc(id, argb, (float) metallic, (float) roughness, emissive, (float) strength, blend,
-                doubleSided, unlit, image, repeat));
+                now().alphaCutoff(), doubleSided, unlit, image, repeat));
         return this;
     }
 
@@ -82,7 +93,7 @@ final class MaterialImpl implements Material {
     @Override
     public Material setTransparent(boolean transparent) {
         MaterialDesc m = now();
-        return mode(m, transparent ? BlendMode3D.TRANSPARENT : BlendMode3D.OPAQUE, m.doubleSided(), m.unlit());
+        return mode(m, transparent ? BlendMode3D.TRANSPARENT : solid(m.alphaCutoff()), m.doubleSided(), m.unlit());
     }
 
     @Override public double getMetalness() { return now().metallic(); }
@@ -131,4 +142,26 @@ final class MaterialImpl implements Material {
     @Override public boolean isMapRepeat() { return now().mapRepeat(); }
 
     @Override public Material setMapRepeat(boolean repeat) { return image(now(), now().baseColorMap(), repeat); }
+
+    /** 透けない材質の描き方（切り抜くなら、色の不透明さも比べる）。 */
+    private static BlendMode3D solid(float cutoff) { return cutoff > 0 ? BlendMode3D.MASK : BlendMode3D.OPAQUE; }
+
+    @Override public double getAlphaTest() { return now().alphaCutoff(); }
+
+    @Override
+    public Material setAlphaTest(double alphaTest) {
+        MaterialDesc m = now();
+        float cutoff = (float) unit(alphaTest, "alphaTest");
+        owner.replace(id, new MaterialDesc(id, m.baseColorArgb(), m.metallic(), m.roughness(), m.emissiveRgb(), m.emissiveStrength(),
+                m.blendMode() == BlendMode3D.TRANSPARENT ? m.blendMode() : solid(cutoff), cutoff, m.doubleSided(), m.unlit(), m.baseColorMap(), m.mapRepeat()));
+        return this;
+    }
+
+    @Override
+    public void dispose() {
+        if (!alive()) return;
+        if (owner.ownedByDocument(id)) throw new IllegalStateException("文書の材質は捨てられない");
+        world.disposeMaterial(id);
+        map = null;
+    }
 }

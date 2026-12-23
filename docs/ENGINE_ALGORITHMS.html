@@ -343,6 +343,8 @@ $$</p>
 <li><strong><code>Scene3DArena</code></strong>: 3D のノードを、64 バイト境界に揃えたオフヒープの列（Structure of Arrays）で持つ。空きはフリーリストで $O(1)$ に再利用し、
 親が先に来る順（トポロジカル順）の配列を保つ。<code>Transform3DSystem</code> はその配列を 1 回なめてワールド行列とワールド AABB を更新する:
 時間 $O(n_3)$・確保 0（$n_3$ は 3D のノード数）。</li>
+<li><strong><code>GeometryPool</code></strong>: 頂点と添字を direct buffer のページに置く。形の書き換えは空いた区間へ書いて表 <code>MeshBuffers</code> の
+1 項を取り替えるだけで、時間は形の頂点数に比例し、確保は頂点数に依らない。古い区間は、それを含む表を描画の側が読み終えてから空きへ返す。</li>
 <li><strong><code>Raycaster3D</code></strong>: ワールド AABB から BVH を作り、レイで候補を絞ってから三角形で厳密に判定する。
 <ul>
 <li><strong>構築</strong>: 範囲の重心の広がりが最も大きい軸を選び、クイックセレクトで中央値に分割する。葉は 4 個以下。

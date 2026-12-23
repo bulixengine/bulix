@@ -115,7 +115,7 @@ final class Transform3DSystem {
             int meshId = render.get(rBase + Scene3DArena.RENDER_MESH_ID);
             int bb = id * Scene3DArena.BOUNDS_STRIDE;
             MeshHandle mesh = (meshId >= 0 && geometry != null) ? geometry.meshOrNull(meshId) : null;
-            if (mesh == null) {
+            if (mesh == null || mesh.isEmpty()) {
                 bounds.set(bb, m12);
                 bounds.set(bb + 1, m13);
                 bounds.set(bb + 2, m14);

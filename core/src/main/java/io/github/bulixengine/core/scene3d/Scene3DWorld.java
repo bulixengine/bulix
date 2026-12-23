@@ -14,14 +14,11 @@ public final class Scene3DWorld {
     private final long worldId;
     private Runnable onChange = () -> { };
     private final Scene3DArena arena = new Scene3DArena(this::touch);
-    private final GeometryPool geometry = new GeometryPool();
+    private final GeometryPool geometry = new GeometryPool(this::touch);
     private final MaterialPool materials = new MaterialPool(this::touch);
     private final CameraSpec camera = new CameraSpec(this::cameraChanged);
     private final LightDesc light = new LightDesc(this::lightChanged);
-    private int clearColorArgb = 0x00000000;
-    private int msaaSamples = 0;
-    private boolean bloom;
-    private float bloomThreshold = 1f, bloomIntensity = 0.8f, bloomSigma = 12f;
+    private SceneLook look = SceneLook.DEFAULT;
     private boolean orbitControls;
     private boolean closed;
 
@@ -96,37 +93,42 @@ public final class Scene3DWorld {
 
     // ------------------------------------------------------------------ 設定
 
-    public int clearColorArgb() { return clearColorArgb; }
+    /** 写し方（背景・ブルーム・霧・トーンマップほか）。 */
+    public SceneLook look() { return look; }
 
-    public Scene3DWorld clearColorArgb(int argb) {
-        if (argb == clearColorArgb) return this;
-        this.clearColorArgb = argb;
+    private Scene3DWorld look(SceneLook next) {
+        if (next.equals(look)) return this;
+        look = next;
         touch();
         return this;
     }
 
+    public Scene3DWorld clearColorArgb(int argb) { return look(look.withClearColor(argb)); }
+
     /**
-     * HDR Bloom。有効にすると HDR（浮動小数点）で描き、{@code threshold}（輝度の最大成分）を超えた分を {@code sigmaPx}（画素）の
-     * 広がりでぼかして {@code intensity} 倍で足し、ACES で 8 bit にする。無効（既定）ならこれまでどおり 8 bit で直接描く。
+     * ブルーム: {@code threshold}（線形の明るさの最大成分）を超えた分を {@code sigmaPx}（画素）の広がりでぼかして {@code intensity} 倍で足す。
      * 発光（{@link MaterialDesc#emissiveStrength()}）や鏡面のハイライトが 1 を超えて光る。
      */
     public Scene3DWorld bloom(boolean enabled, float threshold, float intensity, float sigmaPx) {
-        this.bloom = enabled;
-        this.bloomThreshold = Math.max(0f, threshold);
-        this.bloomIntensity = Math.max(0f, intensity);
-        this.bloomSigma = Math.max(0.5f, sigmaPx);
-        touch();
-        return this;
+        return look(look.withBloom(enabled, Math.max(0f, threshold), Math.max(0f, intensity), Math.max(0.5f, sigmaPx)));
     }
 
     public Scene3DWorld bloom(boolean enabled) {
-        return bloom(enabled, bloomThreshold, bloomIntensity, bloomSigma);
+        return bloom(enabled, look.bloomThreshold(), look.bloomIntensity(), look.bloomSigma());
     }
 
-    public boolean bloomEnabled() { return bloom; }
-    public float bloomThreshold() { return bloomThreshold; }
-    public float bloomIntensity() { return bloomIntensity; }
-    public float bloomSigma() { return bloomSigma; }
+    /** 霧: 視点からの距離 {@code near} から {@code far} へ向けて、物の色を {@code rgb} へ寄せる（背景には掛けない）。 */
+    public Scene3DWorld fog(int rgb, float near, float far) { return look(look.withFog(true, rgb & 0xFFFFFF, near, far)); }
+
+    public Scene3DWorld clearFog() { return look(look.withFog(false, 0, 0f, 1f)); }
+
+    /** トーンマップ（null ならブルームのある場面だけ ACES）と、その前に掛ける倍率。 */
+    public Scene3DWorld toneMap(ToneMap3D map, float exposure) { return look(look.withToneMap(map, exposure)); }
+
+    /** 頂点のブロックの光が 1 の所に届く光（線形）。 */
+    public Scene3DWorld blockLight(float r, float g, float b) { return look(look.withBlockLight(r, g, b)); }
+
+    public Scene3DWorld msaaSamples(int samples) { return look(look.withMsaa(Math.max(0, samples))); }
 
     /** ドラッグでカメラを回し、ホイールでズームするか（{@code <scene-3d data-orbit>} と同じ。見た目は変えない）。 */
     public boolean orbitControls() { return orbitControls; }
@@ -145,14 +147,16 @@ public final class Scene3DWorld {
     /** 今の押下がカメラを回すドラッグになったか（離したときの {@code click} を物へのクリックとみなさない）。 */
     public boolean draggedCamera() { return dragged > 4; }
 
-    public int msaaSamples() { return msaaSamples; }
+    /** 形を捨てる。使っているノードは形の無いノードになる。 */
+    public void disposeGeometry(int meshId) {
+        for (int id = 0, n = arena.highWater(); id < n; id++) if (arena.isAlive(id) && arena.meshId(id) == meshId) arena.setMesh(id, -1);
+        geometry.dispose(meshId);
+    }
 
-    public Scene3DWorld msaaSamples(int samples) {
-        int next = Math.max(0, samples);
-        if (next == msaaSamples) return this;
-        this.msaaSamples = next;
-        touch();
-        return this;
+    /** 材質を捨てる。使っているノードは既定の材質（白）になる。 */
+    public void disposeMaterial(int materialId) {
+        for (int id = 0, n = arena.highWater(); id < n; id++) if (arena.isAlive(id) && arena.materialId(id) == materialId) arena.setMaterial(id, 0);
+        materials.dispose(materialId);
     }
 
     // ------------------------------------------------------------------ カメラとライトのノード
@@ -242,6 +246,10 @@ public final class Scene3DWorld {
 
     /** 変わったノードの変形を今解く（ワールドの行列を読む前に呼ぶ）。 */
     public void solve() {
+        if (geometry.anyRewritten()) {
+            arena.queueRewritten(geometry);
+            geometry.settle();
+        }
         Transform3DSystem.update(arena, geometry);
     }
 

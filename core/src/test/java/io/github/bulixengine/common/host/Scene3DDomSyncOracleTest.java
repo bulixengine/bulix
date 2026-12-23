@@ -240,7 +240,7 @@ class Scene3DDomSyncOracleTest {
     /** 世界の記述（ノードの木は割り当ての順に依らない正規形。メッシュは形の大きさ、材質は色で表す）。 */
     private static String describe(Scene3DWorld w) {
         StringBuilder sb = new StringBuilder();
-        sb.append(Integer.toHexString(w.clearColorArgb()));
+        sb.append(Integer.toHexString(w.look().clearColorArgb()));
         sb.append(" cam ").append(f(w.camera().eyeX())).append(',').append(f(w.camera().eyeY())).append(',').append(f(w.camera().eyeZ()))
                 .append(" fov ").append(f(w.camera().fovYRadians()));
         sb.append(" light ").append(f(w.light().ambientR())).append(',').append(f(w.light().dirZ())).append(',')
@@ -260,7 +260,7 @@ class Scene3DDomSyncOracleTest {
         sb.append(a.isVisible(id) ? "v" : "h");
         int mesh = a.meshId(id);
         if (mesh >= 0) {
-            MeshHandle m = w.geometry().mesh(mesh);
+            MeshHandle m = w.geometry().meshOrNull(mesh);
             sb.append(" mesh ").append(m.vertexCount()).append(':').append(f(m.maxX() - m.minX())).append(',').append(f(m.maxY() - m.minY()));
         }
         int mat = a.materialId(id);

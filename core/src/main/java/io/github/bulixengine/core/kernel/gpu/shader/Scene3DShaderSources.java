@@ -3,7 +3,7 @@ package io.github.bulixengine.core.kernel.gpu.shader;
 import io.github.bulixengine.platform.gpu.Glsl;
 
 /**
- * 3D（モード A）と HDR の Bloom の GLSL の源。{@link ShaderSources} から分けた（M5-9）。版の行は付けない（{@link Glsl} が API ごとの前置きを付ける）。
+ * 3D（モード A）と仕上げのパス（ブルーム・トーンマップ）の GLSL の源。{@link ShaderSources} から分けた（M5-9）。版の行は付けない（{@link Glsl} が API ごとの前置きを付ける）。
  */
 final class Scene3DShaderSources {
     private Scene3DShaderSources() {}
@@ -13,6 +13,8 @@ final class Scene3DShaderSources {
             EF_LOC(0) in vec3 aPos;
             EF_LOC(1) in vec3 aNorm;
             EF_LOC(2) in vec2 aUv;
+            EF_LOC(3) in vec4 aColor;
+            EF_LOC(4) in vec2 aLight;
 
             EF_TBO_F(8, uInstanceTboF);
             EF_TBO_I(9, uInstanceTboI);
@@ -22,6 +24,9 @@ final class Scene3DShaderSources {
                 vec4 uLightDir;
                 vec4 uLightColor;
                 vec4 uAmbientColor;
+                vec4 uBlockLight;
+                vec4 uFog;
+                vec4 uFogColor;
                 int uBaseInstance;
                 int uExtraCount;
                 vec4 uExtra[24];
@@ -33,6 +38,12 @@ final class Scene3DShaderSources {
             EF_LOC(3) out vec4 vBaseColor;
             EF_LOC(4) out vec4 vPbrFlags;
             EF_LOC(5) out vec3 vEmissive;
+            EF_LOC(6) out vec3 vLightCutoff;
+
+            // sRGB → 線形（LinearColor.fromSrgb と同じ式）。照明と合成は線形で計算し、sRGB へ戻すのは最後のパス（POST_FRAGMENT）だけ
+            vec3 efLinear(vec3 c) {
+                return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.040450001), c));
+            }
 
             void main() {
                 int baseTexel = (EF_INSTANCE_ID + uBaseInstance) * 8;
@@ -64,13 +75,14 @@ final class Scene3DShaderSources {
                 float cr = float((argb >> 16) & 0xFF) / 255.0;
                 float cg = float((argb >> 8) & 0xFF) / 255.0;
                 float cb = float(argb & 0xFF) / 255.0;
-                vBaseColor = vec4(cr, cg, cb, ca);
+                vBaseColor = vec4(efLinear(vec3(cr, cg, cb)) * efLinear(aColor.rgb), ca * aColor.a);
 
                 int pbr = t7i.y;
                 float metallic = float(pbr & 0xFF) / 255.0;
                 float roughness = float((pbr >> 8) & 0xFF) / 255.0;
                 float blendCode = float((pbr >> 16) & 0xFF);
                 float flags = float(t6i.w);
+                vLightCutoff = vec3(aLight, (float((pbr >> 24) & 0xFF) - 0.5) / 255.0); // 段の中間で比べ、丸めの差で揺れない
                 vPbrFlags = vec4(metallic, roughness, blendCode, flags);
 
                 int em = t7i.z;
@@ -78,7 +90,7 @@ final class Scene3DShaderSources {
                 float eg = float((em >> 8) & 0xFF) / 255.0;
                 float eb = float(em & 0xFF) / 255.0;
                 float eStrength = (float((em >> 24) & 0xFF) / 255.0) * 4.0;
-                vEmissive = vec3(er, eg, eb) * eStrength;
+                vEmissive = efLinear(vec3(er, eg, eb)) * eStrength;
 
                 gl_Position = uViewProj * worldPos;
             }
@@ -92,6 +104,7 @@ final class Scene3DShaderSources {
             EF_LOC(3) in vec4 vBaseColor;
             EF_LOC(4) in vec4 vPbrFlags;
             EF_LOC(5) in vec3 vEmissive;
+            EF_LOC(6) in vec3 vLightCutoff;
 
             EF_UBO(0, PassParams) {
                 mat4 uViewProj;
@@ -99,6 +112,9 @@ final class Scene3DShaderSources {
                 vec4 uLightDir;
                 vec4 uLightColor;
                 vec4 uAmbientColor;
+                vec4 uBlockLight;
+                vec4 uFog;
+                vec4 uFogColor;
                 int uBaseInstance;
                 int uExtraCount;
                 vec4 uExtra[24];
@@ -110,7 +126,7 @@ final class Scene3DShaderSources {
 
             // 1 灯ぶんの Cook-Torrance（GGX 法線分布・Smith 相関の可視性・Schlick のフレネル）。radiance は面に届く光（減衰済み）。
             // 明るさは「白い拡散面に光量 1 を当てると基本色になる」基準（BRDF に π を掛けて戻す）。
-            // ソフトウェア版（SoftwareScene3DRasterizer.Shader）と同じ式。変えるときは両方を直す。
+            // ソフトウェア版（Scene3DShader）と同じ式。変えるときは両方を直す。
             vec3 efDirect(vec3 N, vec3 V, vec3 L, vec3 radiance, vec3 base, float metallic, float a2, vec3 f0, float ndv) {
                 float ndl = max(dot(N, L), 0.0);
                 vec3 H = normalize(L + V);
@@ -129,15 +145,16 @@ final class Scene3DShaderSources {
                 int flags = int(vPbrFlags.w + 0.5);
                 vec4 baseC = vBaseColor;
                 if ((flags & 4) != 0) {
-                    // ベースカラー画像（非事前乗算）を基本色に掛ける。Texture3D.sample と同じ式
+                    // ベースカラー画像（非事前乗算。sRGB の形式なので読むと線形になる）を基本色に掛ける。Texture3D.sample と同じ式
                     vec2 uv = ((flags & 8) != 0) ? fract(vUv) : vUv;
                     baseC *= texture(uBaseTex, uv);
                 }
                 float alpha = baseC.a;
                 int blendCode = int(vPbrFlags.z + 0.5);
-                if (blendCode == 1 && alpha < 0.5) {
+                if (alpha < vLightCutoff.z) {
                     discard;
                 }
+                if (blendCode != 2) alpha = 1.0;
                 bool unlit = (flags & 2) != 0;
 
                 vec3 rgb;
@@ -146,7 +163,7 @@ final class Scene3DShaderSources {
                 } else {
                     // Cook-Torrance（GGX 法線分布・Smith 相関の可視性・Schlick のフレネル）。
                     // 明るさは「白い拡散面に光量 1 を当てると基本色になる」基準（BRDF に π を掛けて戻す）。
-                    // ソフトウェア版（SoftwareScene3DRasterizer.Shader）と同じ式。変えるときは両方を直す。
+                    // ソフトウェア版（Scene3DShader）と同じ式。変えるときは両方を直す。
                     vec3 N = normalize(vWorldNorm);
                     if (!gl_FrontFacing) N = -N;
                     vec3 V = normalize(uCameraPos.xyz - vWorldPos);
@@ -156,7 +173,8 @@ final class Scene3DShaderSources {
                     float a2 = roughness * roughness * roughness * roughness;
                     vec3 f0 = mix(vec3(0.04), baseC.rgb, metallic);
 
-                    vec3 direct = efDirect(N, V, normalize(-uLightDir.xyz), uLightColor.xyz, baseC.rgb, metallic, a2, f0, ndv);
+                    // 頂点の光: x = 空の光（主ライトと環境光）の届く割合、y = ブロックの光の届く割合
+                    vec3 direct = efDirect(N, V, normalize(-uLightDir.xyz), uLightColor.xyz * vLightCutoff.x, baseC.rgb, metallic, a2, f0, ndv);
                     // 追加ライト（ポイント / スポット）: 逆二乗減衰に範囲の窓、スポットは縁を smoothstep
                     for (int i = 0; i < uExtraCount; i++) {
                         vec4 la = uExtra[i * 3];
@@ -176,26 +194,21 @@ final class Scene3DShaderSources {
                     }
                     // 環境光: 拡散は基本色、鏡面は視線に応じたフレネルで簡易に（IBL は無い）
                     vec3 fEnv = f0 + (max(vec3(1.0 - roughness), f0) - f0) * pow(1.0 - ndv, 5.0);
-                    vec3 ambient = uAmbientColor.xyz * (baseC.rgb * (1.0 - metallic) + fEnv * (1.0 - roughness * 0.5));
-                    vec3 diffuse = ambient;
-                    vec3 spec = direct;
-                    rgb = diffuse + spec + vEmissive;
+                    vec3 around = uAmbientColor.xyz * vLightCutoff.x + uBlockLight.xyz * vLightCutoff.y;
+                    vec3 ambient = around * (baseC.rgb * (1.0 - metallic) + fEnv * (1.0 - roughness * 0.5));
+                    rgb = ambient + direct + vEmissive;
                 }
-                rgb = clamp(rgb, 0.0, 1.0);
-                fragColor = vec4(rgb * alpha, alpha);
+                // 霧: 視点からの距離（正投影は奥行き）で霧の色へ寄せる。uFog = (始まり, 1 / 幅, 距離から引く長さ, 有無)
+                if (uFog.w > 0.5) {
+                    float ft = clamp((length(uCameraPos.xyz - vWorldPos) - uFog.z - uFog.x) * uFog.y, 0.0, 1.0);
+                    rgb = mix(rgb, uFogColor.xyz, ft * ft * (3.0 - 2.0 * ft));
+                }
+                fragColor = vec4(min(rgb, vec3(60000.0)) * alpha, alpha); // 半精度で無限大にしない
             }
             """;
 
-
-    /** HDR 用の 3D フラグメントシェーダー: 8 bit への丸め（{@code clamp}）をしない。明るさの制限は Bloom の合成（ACES）が担う。 */
-    static String scene3dFragmentHdr() {
-        String hdr = SCENE3D_FRAGMENT.replace("rgb = clamp(rgb, 0.0, 1.0);", "");
-        if (hdr.equals(SCENE3D_FRAGMENT)) throw new IllegalStateException("SCENE3D_FRAGMENT の clamp が見つからない");
-        return hdr;
-    }
-
-    /** Bloom のパスの定数（頂点・断片で同一）。 */
-    private static String bloomParams() {
+    /** 仕上げのパスの定数（頂点・断片で同一）。 */
+    private static String postParams() {
         return """
             EF_UBO(0, PassParams) {
                 vec4 uDev;
@@ -205,21 +218,24 @@ final class Scene3DShaderSources {
                 float uKnee;
                 float uIntensity;
                 int uMode;
+                float uExposure;
+                int uToneMap;
+                vec4 uBackground;
             };
             """;
     }
 
-    /** Bloom の全画面パス用の頂点シェーダー（{@link LayerShaderSources#TEX_VERT} と同じく {@code uDev} の矩形を 4 頂点の帯で塗る）。 */
-    static String bloomVertex() {
-        return "#define EF_HAS_PASS_PARAMS" + (char) 10 + bloomParams() + LayerShaderSources.TEX_VERT;
+    /** 仕上げの全画面パス用の頂点シェーダー（{@link LayerShaderSources#TEX_VERT} と同じく {@code uDev} の矩形を 4 頂点の帯で塗る）。 */
+    static String postVertex() {
+        return "#define EF_HAS_PASS_PARAMS" + (char) 10 + postParams() + LayerShaderSources.TEX_VERT;
     }
 
     /**
-     * Bloom のパス。{@code uMode}: 0 = しきい値の取り出し付きで 1/2 へ縮小、1 = 1/2 へ縮小、2 = 2 倍へ拡大して {@code uAux}（同じ大きさの段）を足す、
-     * 3 = 合成（{@code uSrc} の HDR + {@code uAux} のブルーム × 強さ → ACES）。タップは {@code DualKawase} の参照実装と同じ
+     * 線形の HDR の面から表示の色を作る仕上げのパス。{@code uMode}: 0 = しきい値の取り出し付きで 1/2 へ縮小、1 = 1/2 へ縮小、2 = 2 倍へ拡大して {@code uAux}（同じ大きさの段）を足す、
+     * 3 = 仕上げ（{@code uSrc} の HDR を背景に重ね、{@code uAux} のブルーム × 強さを足し、トーンマップと sRGB 化をする。どの場面も必ず 1 回通る）。タップは {@code DualKawase} の参照実装と同じ
      * （{@code Bloom3D} が同じ式の CPU 実装）。座標は描画先の画素の中心から求め、ソース側のテクスチャの行の向きと自然に揃う。
      */
-    public static final String BLOOM_FRAGMENT = bloomParams() + """
+    public static final String POST_FRAGMENT = postParams() + """
             EF_TEX2D(1, uSrc);
             EF_TEX2D(2, uAux);
             EF_LOC(0) out vec4 fragColor;
@@ -239,6 +255,11 @@ final class Scene3DShaderSources {
             vec3 aces(vec3 x) {
                 x = max(x, vec3(0.0));
                 return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+            }
+
+            // 線形 → sRGB（LinearColor.toSrgb と同じ式）
+            vec3 efSrgb(vec3 c) {
+                return mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308001), c));
             }
 
             void main() {
@@ -261,9 +282,12 @@ final class Scene3DShaderSources {
                 } else {
                     vec4 scene = texelFetch(uSrc, ivec2(int(floor(p.x)), int(floor(p.y))), 0);
                     vec4 b = texture(uAux, p / uView);
-                    float a = clamp(scene.a + b.a * uIntensity, 0.0, 1.0);
-                    vec3 rgb = min(aces(scene.rgb + b.rgb * uIntensity), vec3(a));
-                    fragColor = vec4(rgb, a);
+                    float under = 1.0 - scene.a;
+                    float a = clamp(scene.a + uBackground.a * under + b.a * uIntensity, 0.0, 1.0);
+                    vec3 rgb = scene.rgb + uBackground.rgb * under + b.rgb * uIntensity;
+                    rgb = rgb / max(a, 1e-5) * uExposure;
+                    rgb = uToneMap == 1 ? aces(rgb) : clamp(rgb, 0.0, 1.0);
+                    fragColor = vec4(efSrgb(rgb) * a, a);
                 }
             }
             """;

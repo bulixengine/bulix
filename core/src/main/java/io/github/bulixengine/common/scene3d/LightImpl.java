@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.scene3d;
 
+import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.NodePart;
 import io.github.bulixengine.core.scene3d.NodePart.LightKind;
 import io.github.bulixengine.extension.scene3d.AmbientLight;
@@ -26,11 +27,11 @@ abstract sealed class LightImpl extends NodeImpl implements Light {
     }
 
     static NodePart.Light part(LightKind kind, int rgb, double intensity, double range, double inner, double outer) {
-        return new NodePart.Light(kind, (rgb >> 16 & 0xFF) / 255f, (rgb >> 8 & 0xFF) / 255f, (rgb & 0xFF) / 255f,
+        return new NodePart.Light(kind, LinearColor.channel(rgb, 16), LinearColor.channel(rgb, 8), LinearColor.channel(rgb, 0),
                 atLeastZero(intensity, "intensity"), atLeastZero(range, "range"), (float) inner, (float) outer);
     }
 
-    private static float atLeastZero(double v, String what) {
+    static float atLeastZero(double v, String what) {
         if (!(v >= 0)) throw new IllegalArgumentException(what + ": " + v);
         return f(v, what);
     }
@@ -42,7 +43,7 @@ abstract sealed class LightImpl extends NodeImpl implements Light {
     @Override
     public final int getColor() {
         NodePart.Light l = part();
-        return Math.round(l.r() * 255) << 16 | Math.round(l.g() * 255) << 8 | Math.round(l.b() * 255);
+        return LinearColor.toSrgb8(l.r()) << 16 | LinearColor.toSrgb8(l.g()) << 8 | LinearColor.toSrgb8(l.b());
     }
 
     @Override

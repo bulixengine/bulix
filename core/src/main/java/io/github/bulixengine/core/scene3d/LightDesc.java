@@ -1,19 +1,20 @@
 package io.github.bulixengine.core.scene3d;
 
 /**
- * 描画器が読むライトの組: 主ライト（指向性 1 灯）・環境光・追加ライト（ポイント / スポット。{@link #MAX_EXTRA} 灯まで）。
+ * 描画器が読むライトの組: 主ライト（指向性 1 灯）・環境光・追加ライト（ポイント / スポット。{@link #MAX_EXTRA} 灯まで）。色はどれも線形の
+ * 光の量（sRGB の色は {@link LinearColor} で直してから入れる）。
  */
 public final class LightDesc {
     private float dirX = -0.4f;
     private float dirY = -0.8f;
     private float dirZ = -0.45f;
     private float lightR = 1.0f;
-    private float lightG = 0.98f;
-    private float lightB = 0.95f;
+    private float lightG = 0.956f;
+    private float lightB = 0.888f;
     private float intensity = 1.0f;
-    private float ambientR = 0.28f;
-    private float ambientG = 0.30f;
-    private float ambientB = 0.35f;
+    private float ambientR = 0.064f;
+    private float ambientG = 0.073f;
+    private float ambientB = 0.101f;
 
     /** 追加ライト（ポイント / スポット）の最大数。シェーダーの配列長（{@code uExtra} = 3 × この数の vec4）と一致させる。 */
     public static final int MAX_EXTRA = 8;

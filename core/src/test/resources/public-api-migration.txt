@@ -33,6 +33,7 @@ platform.gpu.ShaderProgram | platform | M6f-7A | 済み（M6f-7A）: platform �
 platform.gpu.TextureDesc | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のテクスチャの記述 | RecordingGpuDeviceTest
 platform.gpu.TextureFormat | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のテクスチャの形式 | PlatformContractTest
 platform.gpu.VertexAttr | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の頂点の属性 | PlatformContractTest
+platform.gpu.VertexFormat | platform | P6b | 済み（P6b）: 頂点の属性の成分の形（float・1 バイト） | PlatformContractTest
 platform.gpu.VertexLayout | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の頂点の並び | PlatformContractTest
 platform.gpu.ViewFormat | platform | M6f-7A | 済み（M6f-7A）: platform のシェーダのレコードの形式 | PlatformContractTest
 platform.media.NativeCall | platform | M6f-7A | 済み（M6f-7A）: platform の OS の関数を呼ぶ口（旧 core.media.os.NativeCall。デスクトップのモジュールが FFM で ServiceLoader に、MOD が JNA で出し、エンジンが OS のデコーダを組む） | OsVideoSourceTest
@@ -226,6 +227,9 @@ extension.scene3d.BufferGeometry | extension | P6a | 済み（P6a）: 三角形�
 extension.scene3d.BufferAttribute | extension | P6a | 済み（P6a）: 頂点ごとの値の並び（利用者が作る値） | SceneMathTest
 extension.scene3d.Material | extension | P6a | 済み（P6a）: 材質 | SceneApiTest
 extension.scene3d.Texture | extension | P6a | 済み（P6a）: 材質に貼る画像 | SceneApiTest
+extension.scene3d.TextureFilter | extension | P6b | 済み（P6b）: 画像の画素の間の色の決め方 | SceneApiTest
+extension.scene3d.TextureAtlas | extension | P6b | 済み（P6b）: 同じ大きさの絵を 1 枚の画像へ並べる道具（純 Java の値） | SceneApiTest
+extension.scene3d.ToneMapping | extension | P6b | 済み（P6b）: 明るさを画面の色へ収める方法 | SceneApiTest
 extension.scene3d.Raycaster | extension | P6a | 済み（P6a）: ワールドのレイで物を選ぶ道具 | SceneApiTest
 extension.scene3d.Intersection | extension | P6a | 済み（P6a）: レイが当たった所（旧 Hit3DResult） | SceneApiTest
 extension.scene3d.Object3DEvent | extension | P6a | 済み（P6a）: 3D の物のイベント | SceneEventsTest

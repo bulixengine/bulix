@@ -14,7 +14,7 @@ public sealed interface NodePart {
                   float targetX, float targetY, float targetZ) implements NodePart {
     }
 
-    /** ライト。{@code range} は光が 0 になる距離、{@code innerDegrees}・{@code outerDegrees} は光が弱まり始める・無くなる半角（スポットだけ）。 */
+    /** ライト。{@code (r, g, b)} は線形の色、{@code range} は光が 0 になる距離、{@code innerDegrees}・{@code outerDegrees} は光が弱まり始める・無くなる半角（スポットだけ）。 */
     record Light(LightKind kind, float r, float g, float b, float intensity, float range, float innerDegrees, float outerDegrees)
             implements NodePart {
     }

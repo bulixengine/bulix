@@ -64,27 +64,24 @@ public final class ShaderPrograms {
             List.of(new Uniform("uViewProj", UniformType.MAT4),
                     new Uniform("uCameraPos", UniformType.VEC4), new Uniform("uLightDir", UniformType.VEC4),
                     new Uniform("uLightColor", UniformType.VEC4), new Uniform("uAmbientColor", UniformType.VEC4),
+                    new Uniform("uBlockLight", UniformType.VEC4), new Uniform("uFog", UniformType.VEC4), new Uniform("uFogColor", UniformType.VEC4),
                     new Uniform("uBaseInstance", UniformType.INT), new Uniform("uExtraCount", UniformType.INT),
                     new Uniform("uExtra", UniformType.VEC4_ARRAY, 24)),
             List.of("uBaseTex"), 1,
             List.of(new RecordView("uInstanceTboF", 0, ViewFormat.RGBA_FLOAT32, 8),
                     new RecordView("uInstanceTboI", 0, ViewFormat.RGBA_INT32, 9)));
 
-    /** {@link #SCENE3D} の HDR 版（8 bit への丸めをしない）。Bloom 有効のワールドを RGBA16F へ描く。 */
-    public static final ShaderProgram SCENE3D_HDR = new ShaderProgram("scene3d_hdr",
-            SCENE3D.vertexBody(), Scene3DShaderSources.scene3dFragmentHdr(),
-            SCENE3D.uniforms(), SCENE3D.samplers(), SCENE3D.firstTextureUnit(), SCENE3D.records());
-
-    /** 3D の Bloom（取り出し付き縮小・縮小・拡大して足し戻し・ACES 合成）。{@code Scene3DShaderSources.BLOOM_FRAGMENT} を参照。 */
-    public static final ShaderProgram BLOOM = new ShaderProgram("bloom", Scene3DShaderSources.bloomVertex(), Scene3DShaderSources.BLOOM_FRAGMENT,
+    /** 3D の仕上げ（ブルームの取り出し付き縮小・縮小・拡大して足し戻しと、背景・トーンマップ・sRGB 化）。{@code Scene3DShaderSources.POST_FRAGMENT} を参照。 */
+    public static final ShaderProgram SCENE3D_POST = new ShaderProgram("scene3d_post", Scene3DShaderSources.postVertex(), Scene3DShaderSources.POST_FRAGMENT,
             List.of(new Uniform("uDev", UniformType.VEC4), new Uniform("uView", UniformType.VEC2),
                     new Uniform("uOffset", UniformType.FLOAT), new Uniform("uThreshold", UniformType.FLOAT),
                     new Uniform("uKnee", UniformType.FLOAT), new Uniform("uIntensity", UniformType.FLOAT),
-                    new Uniform("uMode", UniformType.INT)),
+                    new Uniform("uMode", UniformType.INT), new Uniform("uExposure", UniformType.FLOAT),
+                    new Uniform("uToneMap", UniformType.INT), new Uniform("uBackground", UniformType.VEC4)),
             // サンプラーは binding / ユニット 1 から（0 は定数ブロック。Vulkan では重なると配置が不正になる）
             List.of("uSrc", "uAux"), 1, List.of());
 
-    private static final List<ShaderProgram> ALL = List.of(TEX, RECTS, FX, SCENE3D, SCENE3D_HDR, BLOOM);
+    private static final List<ShaderProgram> ALL = List.of(TEX, RECTS, FX, SCENE3D, SCENE3D_POST);
 
     /** 全シェーダープログラム（コンパイル・検証・一覧用）。 */
     public static List<ShaderProgram> all() {

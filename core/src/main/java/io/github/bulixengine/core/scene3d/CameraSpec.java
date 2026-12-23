@@ -108,6 +108,9 @@ public final class CameraSpec {
     public float viewY() { return orthographic ? eyeY + view[6] * ORTHOGRAPHIC_VIEW_DISTANCE : eyeY; }
     public float viewZ() { return orthographic ? eyeZ + view[10] * ORTHOGRAPHIC_VIEW_DISTANCE : eyeZ; }
 
+    /** {@link #viewX} ほかの点を視点から離した長さ（霧の距離から引く。透視投影は 0）。 */
+    public float viewOffset() { return orthographic ? ORTHOGRAPHIC_VIEW_DISTANCE : 0f; }
+
     /** 点 {@code (x, y, z)} の奥行きの順の値（大きいほど奥。半透明を奥から描く並べ方に使う）。負にならない。 */
     public float sortDepth(float x, float y, float z) {
         if (orthographic) return Math.max(0f, -(view[2] * x + view[6] * y + view[10] * z + view[14]) - nearZ);

@@ -38,17 +38,16 @@ class Scene3DBloomTest {
         try (Scene3DRenderer r = new Scene3DRenderer(dev)) {
             Scene3DWorld w = Scene3DSamples.glowingSphere(true);
             int size = 96;
-            int p = Bloom3D.plan(w.bloomSigma(), size, size).levels();
+            int p = Bloom3D.plan(w.look().bloomSigma(), size, size).levels();
             assertTrue(p >= 2, "この σ では複数段: " + p);
             int before = dev.commandCount();
             r.render(w.snapshot(), size, size);
             List<Command> log = dev.commands().subList(before, dev.commandCount());
 
-            // 描画 1 + 縮小 p + 拡大 (p-1) + 合成 1
+            // 描画 1 + 縮小 p + 拡大 (p-1) + 仕上げ 1
             assertEquals(1 + p + (p - 1) + 1, count(log, Command.BeginPass.class));
-            assertEquals(2 * p, binds(log, "bloom"), "縮小 p・拡大 p-1・合成 1");
-            assertEquals(1, binds(log, "scene3d_hdr"), "3D は HDR のパイプラインで 1 回");
-            assertEquals(0, binds(log, "scene3d"), "8 bit のパイプラインは使わない");
+            assertEquals(2 * p, binds(log, "scene3d_post"), "縮小 p・拡大 p-1・仕上げ 1");
+            assertEquals(1, binds(log, "scene3d"));
             // 全画面の帯を 1 回ずつ（頂点 4）
             assertEquals(2 * p, log.stream().filter(c -> c instanceof Command.Draw d && d.vertexCount() == 4).count());
             // HDR の面 + 縮小 p + 拡大 p-1 が RGBA16F
@@ -58,16 +57,16 @@ class Scene3DBloomTest {
     }
 
     @Test
-    void withoutBloomTheRenderIsTheOldSinglePassAndNoHdrTextures() {
+    void withoutBloomOnlyTheFinishingPassFollows() {
         RecordingGpuDevice dev = new RecordingGpuDevice();
         try (Scene3DRenderer r = new Scene3DRenderer(dev)) {
             int before = dev.commandCount();
             r.render(Scene3DSamples.glowingSphere(false).snapshot(), 96, 96);
             List<Command> log = dev.commands().subList(before, dev.commandCount());
-            assertEquals(1, count(log, Command.BeginPass.class));
+            assertEquals(2, count(log, Command.BeginPass.class));
             assertEquals(1, binds(log, "scene3d"));
-            assertEquals(0, binds(log, "bloom") + binds(log, "scene3d_hdr"));
-            assertEquals(0, log.stream().filter(c -> c instanceof Command.CreateTexture t && t.format() == TextureFormat.RGBA16F).count());
+            assertEquals(1, binds(log, "scene3d_post"), "背景・トーンマップ・sRGB 化は、どの場面も同じ 1 つのパス");
+            assertEquals(1, log.stream().filter(c -> c instanceof Command.CreateTexture t && t.format() == TextureFormat.RGBA16F).count());
         }
     }
 
@@ -84,12 +83,14 @@ class Scene3DBloomTest {
             w.bloom(false);
             r.render(w.snapshot(), 96, 96);
             long afterOff = count(dev.commands(), Command.CreateTexture.class);
-            assertTrue(afterOff > textures, "切り替えで目標を作り直す");
+            assertEquals(textures, afterOff, "切っても描画先は作り直さない");
             r.render(w.snapshot(), 96, 96);
             assertEquals(afterOff, count(dev.commands(), Command.CreateTexture.class));
             w.bloom(true);
+            r.render(w.snapshot(), 96, 96);
+            assertTrue(count(dev.commands(), Command.CreateTexture.class) > afterOff, "入れ直すとにじみの面を作る");
             r.render(w.snapshot(), 128, 128); // 大きさを変えても Bloom の連鎖が作り直される
-            long levelsAt128 = Bloom3D.plan(w.bloomSigma(), 128, 128).levels();
+            long levelsAt128 = Bloom3D.plan(w.look().bloomSigma(), 128, 128).levels();
             assertTrue(levelsAt128 >= 1);
         }
     }

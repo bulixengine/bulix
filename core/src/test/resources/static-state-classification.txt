@@ -90,3 +90,7 @@ core/text/font/OtShaper.java#DEFAULT_GSUB | IMMUTABLE_TABLE | 既定で掛ける
 core/text/font/OtShaper.java#OPTIONAL_LIGATURES | IMMUTABLE_TABLE | 字間が 0 でないとき止める合字の札（CSS Text 3 §8.2。読むだけ。M8-6 ③）
 core/text/font/OtShaper.java#VERTICAL_GSUB | IMMUTABLE_TABLE | 縦書きの正立で掛ける札（vert。読むだけ。M8-6 ③）
 common/input/Keys.java#CODES | IMMUTABLE_TABLE | 静的初期化で作った変わらない表（DOM の code の名前からキーコードの逆引き。Map.copyOf）
+core/paint/gpu/Scene3DPost.java#AT | IMMUTABLE_TABLE | uniform の欄の位置（静的初期化で作った後は読むだけ）
+core/scene3d/LinearColor.java#DECODE | IMMUTABLE_TABLE | sRGB と線形の換算の表（静的初期化で埋めた後は読むだけ）
+core/scene3d/LinearColor.java#EDGE | IMMUTABLE_TABLE | sRGB と線形の換算の表（静的初期化で埋めた後は読むだけ）
+core/scene3d/LinearColor.java#GUESS | IMMUTABLE_TABLE | sRGB と線形の換算の表（静的初期化で埋めた後は読むだけ）

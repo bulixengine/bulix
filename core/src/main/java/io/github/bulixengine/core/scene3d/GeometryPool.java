@@ -1,262 +1,265 @@
 package io.github.bulixengine.core.scene3d;
 
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
- * 48B 頂点（Pos3 + Norm3 + UV2 + Tangent4 = 12 floats）と 32-bit インデックスを単一の
- * 連続ダイレクトバッファに詰めるジオメトリプール。
+ * 1 つの世界の形の表と、頂点・添字の置き場（{@link GeometryPage}）。書き換えた形は空いた区間へ書き、古い区間は、それを含む表を描画の側が読み終えて
+ * から使い回す（{@link MeshBuffers}）。同じくらいの大きさの形を書き換え続ける間、頂点のためには確保しない。
  */
 public final class GeometryPool {
-    public static final int VERTEX_FLOATS = 12;
-    public static final int VERTEX_STRIDE_BYTES = VERTEX_FLOATS * 4;
+    /** 頂点 1 つ: 位置 3・法線 3・uv 2（float）、色 4・光 2（0〜255 の 1 バイト）、空き 2。 */
+    public static final int VERTEX_STRIDE_BYTES = 40;
     public static final int INDEX_STRIDE_BYTES = 4;
+    static final int NORMAL_AT = 12, UV_AT = 24, COLOR_AT = 32, LIGHT_AT = 36;
 
-    private final List<MeshHandle> meshes = new ArrayList<>();
-    private ByteBuffer vertexBuffer = ByteBuffer.allocateDirect(4096 * VERTEX_STRIDE_BYTES).order(ByteOrder.nativeOrder());
-    private ByteBuffer indexBuffer = ByteBuffer.allocateDirect(8192 * INDEX_STRIDE_BYTES).order(ByteOrder.nativeOrder());
-    private int totalVertices;
-    private int totalIndices;
-    /** 今の見え方（メッシュを足すと捨てる）。 */
+    /** 1 枚目のページと、それより大きくしないページの大きさ（頂点の数。添字は 2 倍）。大きな形は自分の大きさのページを持つ。 */
+    private static final int FIRST_PAGE = 4096, FULL_PAGE = 32768;
+    private static final MeshHandle[][] NO_MESHES = {};
+
+    /** 書き換えの知らせ先（{@link Scene3DWorld}）。 */
+    private final Runnable changed;
+    private MeshHandle[][] meshes = NO_MESHES;
+    /** 塊がまだどの表にも渡っていないか（渡した塊は写してから書く）。 */
+    private boolean[] owned = {};
+    private int meshCount;
+    private int[] freeIds = new int[8];
+    private int freeCount;
+    /** 文書のタグが使う形（Java から捨てられない）と、前に変形を解いた後に書き換えた形。 */
+    private boolean[] documents = {}, rewritten = {};
+    private boolean anyRewritten;
+    /** 公開 API の取っ手（番号ごとに 1 つ。捨てると外れるので、番号を使い回しても前の取っ手は生き返らない）。 */
+    private Object[] facades = {};
+
+    private final List<GeometryPage> pages = new ArrayList<>();
+    /** 今の表（変わったら null）・最後に渡した表・まだ期限の切れていない前の表（古い順）。 */
     private MeshBuffers buffers;
+    private volatile MeshBuffers latest;
+    private final ArrayDeque<MeshBuffers> earlier = new ArrayDeque<>();
+    private float[] normals = {};
 
-    public int meshCount() { return meshes.size(); }
-    public int totalVertices() { return totalVertices; }
-    public int totalIndices() { return totalIndices; }
-
-    public MeshHandle mesh(int meshId) {
-        return meshes.get(meshId);
+    public GeometryPool() {
+        this(() -> { });
     }
 
-    /** 登録済みの全メッシュの不変の見え方（メッシュを足していなければ同じ実体）。 */
+    GeometryPool(Runnable changed) {
+        this.changed = changed;
+    }
+
+    /** 形（捨てた・無い番号なら null）。 */
+    public MeshHandle meshOrNull(int meshId) {
+        return meshId >= 0 && meshId < meshCount ? meshes[meshId >> MeshBuffers.SHIFT][meshId & MeshBuffers.SLOTS - 1] : null;
+    }
+
+    /** 頂点と添字の置き場の大きさ（バイト。診断）。 */
+    public long reservedBytes() {
+        long sum = 0;
+        for (GeometryPage p : pages) sum += p.sizeBytes();
+        return sum;
+    }
+
+    // ------------------------------------------------------------------ 形を変える
+
+    /** 新しい形を足す。 */
+    public synchronized MeshHandle register(MeshSource source) {
+        source.check();
+        int id = freeCount > 0 ? freeIds[--freeCount] : meshCount++;
+        if (id >= rewritten.length) {
+            int n = Math.max(MeshBuffers.SLOTS, rewritten.length * 2);
+            rewritten = Arrays.copyOf(rewritten, n);
+            documents = Arrays.copyOf(documents, n);
+            facades = Arrays.copyOf(facades, n);
+        }
+        MeshHandle h = write(id, source);
+        put(id, h);
+        return h; // 足しただけでは絵は変わらない（使うノードが知らせる）
+    }
+
+    /** 形 {@code meshId} の中身を差し替える（使っている全ての物に効く）。 */
+    public synchronized MeshHandle replace(int meshId, MeshSource source) {
+        MeshHandle was = known(meshId);
+        source.check();
+        MeshHandle h = write(meshId, source);
+        put(meshId, h);
+        retire(was);
+        rewritten[meshId] = anyRewritten = true;
+        changed.run();
+        return h;
+    }
+
+    /** 形を捨てる（番号は次の形が使う。使っているノードを外すのは {@link Scene3DWorld#disposeGeometry}）。 */
+    synchronized void dispose(int meshId) {
+        MeshHandle was = known(meshId);
+        put(meshId, null);
+        retire(was);
+        rewritten[meshId] = documents[meshId] = false;
+        facades[meshId] = null;
+        if (freeCount == freeIds.length) freeIds = Arrays.copyOf(freeIds, freeCount * 2);
+        freeIds[freeCount++] = meshId;
+    }
+
+    /** 文書のタグが使う形にする（{@link #ownedByDocument}）。 */
+    public void claimForDocument(int meshId) { documents[meshId] = true; }
+
+    public boolean ownedByDocument(int meshId) { return documents[meshId]; }
+
+    public Object facade(int meshId) { return facades[meshId]; }
+
+    public void facade(int meshId, Object facade) { facades[meshId] = facade; }
+
+    private MeshHandle known(int meshId) {
+        MeshHandle h = meshOrNull(meshId);
+        if (h == null) throw new IllegalArgumentException("no such mesh: " + meshId);
+        return h;
+    }
+
+    private void put(int id, MeshHandle h) {
+        int c = id >> MeshBuffers.SHIFT;
+        if (c >= meshes.length) {
+            meshes = Arrays.copyOf(meshes, c + 1);
+            owned = Arrays.copyOf(owned, c + 1);
+            meshes[c] = new MeshHandle[MeshBuffers.SLOTS];
+            owned[c] = true;
+        } else if (!owned[c]) {
+            meshes[c] = meshes[c].clone();
+            owned[c] = true;
+        }
+        meshes[c][id & MeshBuffers.SLOTS - 1] = h;
+        buffers = null;
+    }
+
+    /** {@link #replace} した形があるか・この形がそうか（変形を解く側が、使うノードの箱を直してから {@link #settle} で消す）。 */
+    boolean anyRewritten() { return anyRewritten; }
+
+    boolean isRewritten(int meshId) { return rewritten[meshId]; }
+
+    void settle() {
+        Arrays.fill(rewritten, false);
+        anyRewritten = false;
+    }
+
+    // ------------------------------------------------------------------ 表
+
+    /** 今の全ての形の表（変わっていなければ同じ実体）。 */
     public synchronized MeshBuffers buffers() {
-        if (buffers == null) buffers = new MeshBuffers(meshes.toArray(new MeshHandle[0]), vertexBufferSlice(), indexBufferSlice());
+        if (buffers == null) {
+            MeshBuffers before = latest;
+            buffers = new MeshBuffers(this, meshes.length == 0 ? NO_MESHES : meshes.clone(), pages.toArray(new GeometryPage[0]));
+            Arrays.fill(owned, false);
+            latest = buffers;
+            if (before != null) earlier.add(before);
+            while (earlier.size() > 1 && earlier.peek().expire()) { // 1 つ前は、描画の側が今から読むかもしれない
+                MeshBuffers gone = earlier.remove();
+                for (int i = 0; i < gone.retiredCount(); i++) free(gone.retired(i));
+            }
+        }
         return buffers;
     }
 
-    public MeshHandle meshOrNull(int meshId) {
-        if (meshId < 0 || meshId >= meshes.size()) return null;
-        return meshes.get(meshId);
+    /** 最後に渡した表（期限の切れた表の読み手が代わりに読む。どのスレッドからでも読める）。 */
+    MeshBuffers latest() { return latest; }
+
+    // ------------------------------------------------------------------ 置き場
+
+    /** 中身を手放す: 最後に渡した表にあれば、その期限が切れてから。どの表にも渡していなければすぐ。 */
+    private void retire(MeshHandle h) {
+        if (h.isEmpty()) return;
+        MeshBuffers last = latest;
+        if (last != null && last.mesh(h.meshId()) == h) last.retire(h);
+        else free(h);
     }
 
-    private ByteBuffer vertexBufferSlice() {
-        return vertexBuffer.slice(0, totalVertices * VERTEX_STRIDE_BYTES).order(ByteOrder.nativeOrder());
+    private void free(MeshHandle h) {
+        free(h.vertices(), h.firstVertex(), h.vertexCount());
+        free(h.indices(), h.firstIndex(), h.indexCount());
     }
 
-    private ByteBuffer indexBufferSlice() {
-        return indexBuffer.slice(0, totalIndices * INDEX_STRIDE_BYTES).order(ByteOrder.nativeOrder());
+    private void free(GeometryPage page, int at, int count) {
+        page.ranges.give(at, count);
+        if (page.ranges.used() > 0) return;
+        long live = 0, all = 0;
+        for (GeometryPage p : pages) {
+            if (p.isVertices() != page.isVertices()) continue;
+            live += p.ranges.used();
+            all += p.ranges.capacity();
+        }
+        // 書き換えが行き来する分（今の中身の 4 倍）を残しても余る、空のページだけを捨てる
+        if (all - page.ranges.capacity() >= 4 * live) pages.remove(page);
     }
 
-    public synchronized MeshHandle registerMesh(float[] vertices, int[] indices) {
-        if (vertices.length % VERTEX_FLOATS != 0 || vertices.length == 0) {
-            throw new IllegalArgumentException("vertices length must be positive multiple of " + VERTEX_FLOATS);
+    /** 数 {@code n} の区間のあるページ（無ければ作る）。取った始まりは {@link #taken}。 */
+    private GeometryPage take(boolean vertices, int n) {
+        long all = 0;
+        for (int i = 0; i < pages.size(); i++) {
+            GeometryPage p = pages.get(i);
+            if (p.isVertices() != vertices) continue;
+            taken = p.ranges.take(n);
+            if (taken >= 0) return p;
+            all += p.ranges.capacity();
         }
-        if (indices.length == 0) {
-            throw new IllegalArgumentException("indices must not be empty");
-        }
-        int vCount = vertices.length / VERTEX_FLOATS;
-        int iCount = indices.length;
+        int unit = vertices ? 1 : 2;
+        int size = (int) Math.min((long) FULL_PAGE * unit, Math.max((long) FIRST_PAGE * unit, all));
+        GeometryPage made = new GeometryPage(vertices, Math.max(size, FreeRanges.rounded(n)));
+        pages.add(made);
+        taken = made.ranges.take(n);
+        return made;
+    }
 
-        float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY, minZ = Float.POSITIVE_INFINITY;
-        float maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY, maxZ = Float.NEGATIVE_INFINITY;
-        for (int v = 0; v < vCount; v++) {
-            int base = v * VERTEX_FLOATS;
-            float x = vertices[base];
-            float y = vertices[base + 1];
-            float z = vertices[base + 2];
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-            if (z < minZ) minZ = z;
-            if (z > maxZ) maxZ = z;
+    private int taken;
+
+    private MeshHandle write(int id, MeshSource s) {
+        int n = s.vertexCount(), m = s.indexCount();
+        if (n == 0 || m == 0) return MeshHandle.empty(id);
+        GeometryPage vp = take(true, n);
+        int firstVertex = taken;
+        GeometryPage ip = take(false, m);
+        int firstIndex = taken;
+        float[] normal = s.normal();
+        if (normal == null) {
+            if (normals.length < n * 3) normals = new float[Math.max(n * 3, normals.length * 2)];
+            s.normalsInto(normal = normals);
         }
-        for (int idx : indices) {
-            if (idx < 0 || idx >= vCount) {
-                throw new IllegalArgumentException("Index out of vertex range [0," + vCount + "): " + idx);
+        float[] p = s.position(), uv = s.uv(), color = s.color(), light = s.light();
+        int channels = s.colorSize();
+        float x0 = Float.POSITIVE_INFINITY, y0 = x0, z0 = x0, x1 = Float.NEGATIVE_INFINITY, y1 = x1, z1 = x1;
+        ByteBuffer out = vp.data();
+        for (int i = 0, o = firstVertex * VERTEX_STRIDE_BYTES, k = 0; i < n; i++, o += VERTEX_STRIDE_BYTES, k += 3) {
+            float x = p[k], y = p[k + 1], z = p[k + 2];
+            x0 = Math.min(x0, x);
+            y0 = Math.min(y0, y);
+            z0 = Math.min(z0, z);
+            x1 = Math.max(x1, x);
+            y1 = Math.max(y1, y);
+            z1 = Math.max(z1, z);
+            out.putFloat(o, x).putFloat(o + 4, y).putFloat(o + 8, z);
+            out.putFloat(o + NORMAL_AT, normal[k]).putFloat(o + NORMAL_AT + 4, normal[k + 1]).putFloat(o + NORMAL_AT + 8, normal[k + 2]);
+            out.putFloat(o + UV_AT, uv == null ? 0f : uv[i * 2]).putFloat(o + UV_AT + 4, uv == null ? 0f : uv[i * 2 + 1]);
+            if (color == null) {
+                out.putInt(o + COLOR_AT, -1);
+            } else {
+                int c = i * channels;
+                out.put(o + COLOR_AT, unit(color[c])).put(o + COLOR_AT + 1, unit(color[c + 1])).put(o + COLOR_AT + 2, unit(color[c + 2]));
+                out.put(o + COLOR_AT + 3, channels == 4 ? unit(color[c + 3]) : (byte) 255);
             }
+            out.put(o + LIGHT_AT, light == null ? (byte) 255 : unit(light[i * 2])).put(o + LIGHT_AT + 1, light == null ? 0 : unit(light[i * 2 + 1]));
         }
-
-        ensureVertexCapacity(totalVertices + vCount);
-        ensureIndexCapacity(totalIndices + iCount);
-
-        int vByteOff = totalVertices * VERTEX_STRIDE_BYTES;
-        for (int i = 0; i < vertices.length; i++) {
-            vertexBuffer.putFloat(vByteOff + i * 4, vertices[i]);
-        }
-        int iByteOff = totalIndices * INDEX_STRIDE_BYTES;
-        for (int i = 0; i < indices.length; i++) {
-            indexBuffer.putInt(iByteOff + i * 4, indices[i]);
-        }
-
-        int meshId = meshes.size();
-        MeshHandle handle = new MeshHandle(
-                meshId, totalVertices, vCount, totalIndices, iCount,
-                minX, minY, minZ, maxX, maxY, maxZ);
-        meshes.add(handle);
-        totalVertices += vCount;
-        totalIndices += iCount;
-        buffers = null;
-        return handle;
+        ByteBuffer to = ip.data();
+        for (int i = 0, o = firstIndex * INDEX_STRIDE_BYTES; i < m; i++, o += INDEX_STRIDE_BYTES) to.putInt(o, s.at(i));
+        return new MeshHandle(id, vp, firstVertex, n, ip, firstIndex, m, x0, y0, z0, x1, y1, z1);
     }
 
-    public MeshHandle createCube(float size) {
-        return createBox(size, size, size);
-    }
+    private static byte unit(float v) { return (byte) Math.round(Math.min(1f, Math.max(0f, v)) * 255f); }
 
-    public MeshHandle createBox(float width, float height, float depth) {
-        float hx = width * 0.5f;
-        float hy = height * 0.5f;
-        float hz = depth * 0.5f;
-        float[] v = new float[24 * VERTEX_FLOATS];
-        int[] idx = new int[36];
-        int vc = 0;
-        int ic = 0;
+    // ------------------------------------------------------------------ 作り付けの形
 
-        // +Z (Front)
-        vc = putQuad(v, vc,
-                -hx, -hy, hz,  hx, -hy, hz,  hx, hy, hz, -hx, hy, hz,
-                0, 0, 1, 1, 0, 0, 1);
-        ic = putQuadIdx(idx, ic, 0);
-        // -Z (Back)
-        vc = putQuad(v, vc,
-                hx, -hy, -hz, -hx, -hy, -hz, -hx, hy, -hz, hx, hy, -hz,
-                0, 0, -1, -1, 0, 0, 1);
-        ic = putQuadIdx(idx, ic, 4);
-        // +X (Right)
-        vc = putQuad(v, vc,
-                hx, -hy, hz, hx, -hy, -hz, hx, hy, -hz, hx, hy, hz,
-                1, 0, 0, 0, 0, -1, 1);
-        ic = putQuadIdx(idx, ic, 8);
-        // -X (Left)
-        vc = putQuad(v, vc,
-                -hx, -hy, -hz, -hx, -hy, hz, -hx, hy, hz, -hx, hy, -hz,
-                -1, 0, 0, 0, 0, 1, 1);
-        ic = putQuadIdx(idx, ic, 12);
-        // +Y (Top)
-        vc = putQuad(v, vc,
-                -hx, hy, hz, hx, hy, hz, hx, hy, -hz, -hx, hy, -hz,
-                0, 1, 0, 1, 0, 0, 1);
-        ic = putQuadIdx(idx, ic, 16);
-        // -Y (Bottom)
-        putQuad(v, vc,
-                -hx, -hy, -hz, hx, -hy, -hz, hx, -hy, hz, -hx, -hy, hz,
-                0, -1, 0, 1, 0, 0, 1);
-        putQuadIdx(idx, ic, 20);
+    public MeshHandle createCube(float size) { return createBox(size, size, size); }
 
-        return registerMesh(v, idx);
-    }
+    public MeshHandle createBox(float width, float height, float depth) { return register(MeshShapes.box(width, height, depth)); }
 
-    public MeshHandle createPlane(float width, float depth) {
-        float hx = width * 0.5f;
-        float hz = depth * 0.5f;
-        float[] v = new float[4 * VERTEX_FLOATS];
-        putQuad(v, 0, -hx, 0, hz, hx, 0, hz, hx, 0, -hz, -hx, 0, -hz, 0, 1, 0, 1, 0, 0, 1);
-        int[] idx = {0, 1, 2, 0, 2, 3};
-        return registerMesh(v, idx);
-    }
+    public MeshHandle createPlane(float width, float depth) { return register(MeshShapes.plane(width, depth)); }
 
-    public MeshHandle createSphere(float radius, int rings, int sectors) {
-        int r = Math.max(4, rings);
-        int s = Math.max(6, sectors);
-        int vCount = (r + 1) * (s + 1);
-        float[] v = new float[vCount * VERTEX_FLOATS];
-        int vi = 0;
-        for (int i = 0; i <= r; i++) {
-            float vCoord = (float) i / r;
-            double phi = vCoord * Math.PI;
-            float sinPhi = (float) Math.sin(phi);
-            float cosPhi = (float) Math.cos(phi);
-            for (int j = 0; j <= s; j++) {
-                float uCoord = (float) j / s;
-                double theta = uCoord * Math.PI * 2.0;
-                float sinTheta = (float) Math.sin(theta);
-                float cosTheta = (float) Math.cos(theta);
-                float nx = sinPhi * cosTheta;
-                float ny = cosPhi;
-                float nz = sinPhi * sinTheta;
-                float tx = -sinTheta;
-                float tz = cosTheta;
-                vi = putVertex(v, vi, nx * radius, ny * radius, nz * radius,
-                        nx, ny, nz, uCoord, vCoord, tx, 0.0f, tz, 1.0f);
-            }
-        }
-        int[] idx = new int[r * s * 6];
-        int ii = 0;
-        for (int i = 0; i < r; i++) {
-            for (int j = 0; j < s; j++) {
-                int k1 = i * (s + 1) + j;
-                int k2 = k1 + s + 1;
-                // 外側から見て反時計回り（前面）。k1→k1+1 は経度方向（θ 増）、k1→k2 は緯度方向（φ 増）
-                idx[ii++] = k1;
-                idx[ii++] = k1 + 1;
-                idx[ii++] = k2;
-                idx[ii++] = k1 + 1;
-                idx[ii++] = k2 + 1;
-                idx[ii++] = k2;
-            }
-        }
-        return registerMesh(v, idx);
-    }
-
-    private static int putVertex(float[] dst, int off,
-                                 float px, float py, float pz,
-                                 float nx, float ny, float nz,
-                                 float u, float v,
-                                 float tx, float ty, float tz, float tw) {
-        dst[off] = px; dst[off + 1] = py; dst[off + 2] = pz;
-        dst[off + 3] = nx; dst[off + 4] = ny; dst[off + 5] = nz;
-        dst[off + 6] = u; dst[off + 7] = v;
-        dst[off + 8] = tx; dst[off + 9] = ty; dst[off + 10] = tz; dst[off + 11] = tw;
-        return off + VERTEX_FLOATS;
-    }
-
-    private static int putQuad(float[] dst, int off,
-                               float x0, float y0, float z0,
-                               float x1, float y1, float z1,
-                               float x2, float y2, float z2,
-                               float x3, float y3, float z3,
-                               float nx, float ny, float nz,
-                               float tx, float ty, float tz, float tw) {
-        off = putVertex(dst, off, x0, y0, z0, nx, ny, nz, 0f, 0f, tx, ty, tz, tw);
-        off = putVertex(dst, off, x1, y1, z1, nx, ny, nz, 1f, 0f, tx, ty, tz, tw);
-        off = putVertex(dst, off, x2, y2, z2, nx, ny, nz, 1f, 1f, tx, ty, tz, tw);
-        return putVertex(dst, off, x3, y3, z3, nx, ny, nz, 0f, 1f, tx, ty, tz, tw);
-    }
-
-    private static int putQuadIdx(int[] dst, int off, int baseV) {
-        dst[off] = baseV;
-        dst[off + 1] = baseV + 1;
-        dst[off + 2] = baseV + 2;
-        dst[off + 3] = baseV;
-        dst[off + 4] = baseV + 2;
-        dst[off + 5] = baseV + 3;
-        return off + 6;
-    }
-
-    private void ensureVertexCapacity(int requiredVertices) {
-        int neededBytes = requiredVertices * VERTEX_STRIDE_BYTES;
-        if (neededBytes <= vertexBuffer.capacity()) return;
-        int newCap = Math.max(vertexBuffer.capacity() * 2, neededBytes);
-        ByteBuffer next = ByteBuffer.allocateDirect(newCap).order(ByteOrder.nativeOrder());
-        int usedBytes = totalVertices * VERTEX_STRIDE_BYTES;
-        if (usedBytes > 0) {
-            next.put(0, vertexBuffer, 0, usedBytes);
-        }
-        vertexBuffer = next;
-    }
-
-    private void ensureIndexCapacity(int requiredIndices) {
-        int neededBytes = requiredIndices * INDEX_STRIDE_BYTES;
-        if (neededBytes <= indexBuffer.capacity()) return;
-        int newCap = Math.max(indexBuffer.capacity() * 2, neededBytes);
-        ByteBuffer next = ByteBuffer.allocateDirect(newCap).order(ByteOrder.nativeOrder());
-        int usedBytes = totalIndices * INDEX_STRIDE_BYTES;
-        if (usedBytes > 0) {
-            next.put(0, indexBuffer, 0, usedBytes);
-        }
-        indexBuffer = next;
-    }
+    public MeshHandle createSphere(float radius, int rings, int sectors) { return register(MeshShapes.sphere(radius, rings, sectors)); }
 }

@@ -13,6 +13,7 @@ import io.github.bulixengine.platform.gpu.LoadOp;
 import io.github.bulixengine.platform.gpu.PipelineDesc;
 import io.github.bulixengine.platform.gpu.TextureFormat;
 import io.github.bulixengine.platform.gpu.VertexAttr;
+import io.github.bulixengine.platform.gpu.VertexFormat;
 import io.github.bulixengine.platform.gpu.VertexLayout;
 import io.github.bulixengine.platform.gpu.RecordView;
 import io.github.bulixengine.platform.gpu.ShaderProgram;
@@ -198,7 +199,7 @@ final class VkPipelines implements AutoCloseable {
                 for (int i = 0; i < attrs.length; i++) {
                     long at = i * VkVertexInputAttributeDescription.SIZEOF;
                     putInt(attrDescs, at + VkVertexInputAttributeDescription.location, attrs[i].location());
-                    putInt(attrDescs, at + VkVertexInputAttributeDescription.format, vertexAttrFormat(attrs[i].components()));
+                    putInt(attrDescs, at + VkVertexInputAttributeDescription.format, vertexAttrFormat(attrs[i]));
                     putInt(attrDescs, at + VkVertexInputAttributeDescription.offset, attrs[i].offsetBytes());
                 }
                 putInt(vertexInput, VkPipelineVertexInputStateCreateInfo.vertexBindingDescriptionCount, 1);
@@ -455,6 +456,7 @@ final class VkPipelines implements AutoCloseable {
     static int vkFormat(TextureFormat fmt, int depthFormat) {
         return switch (fmt) {
             case RGBA8 -> VK_FORMAT_R8G8B8A8_UNORM;
+            case RGBA8_SRGB -> VK_FORMAT_R8G8B8A8_SRGB;
             case R8 -> VK_FORMAT_R8_UNORM;
             case RGBA16F -> VK_FORMAT_R16G16B16A16_SFLOAT;
             case DEPTH24 -> depthFormat;
@@ -479,13 +481,14 @@ final class VkPipelines implements AutoCloseable {
         return VK_SAMPLE_COUNT_1_BIT;
     }
 
-    private static int vertexAttrFormat(int components) {
-        return switch (components) {
+    private static int vertexAttrFormat(VertexAttr attr) {
+        if (attr.format() == VertexFormat.UNORM8) return attr.components() == 2 ? VK_FORMAT_R8G8_UNORM : VK_FORMAT_R8G8B8A8_UNORM;
+        return switch (attr.components()) {
             case 1 -> VK_FORMAT_R32_SFLOAT;
             case 2 -> VK_FORMAT_R32G32_SFLOAT;
             case 3 -> VK_FORMAT_R32G32B32_SFLOAT;
             case 4 -> VK_FORMAT_R32G32B32A32_SFLOAT;
-            default -> throw new IllegalArgumentException("components: " + components);
+            default -> throw new IllegalArgumentException("components: " + attr.components());
         };
     }
 

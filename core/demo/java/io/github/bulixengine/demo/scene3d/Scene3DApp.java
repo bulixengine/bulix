@@ -10,6 +10,7 @@ import io.github.bulixengine.extension.scene3d.Mesh;
 import io.github.bulixengine.extension.scene3d.Object3D;
 import io.github.bulixengine.extension.scene3d.PerspectiveCamera;
 import io.github.bulixengine.extension.scene3d.Scene;
+import io.github.bulixengine.extension.scene3d.ToneMapping;
 import io.github.bulixengine.web.Document;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -17,9 +18,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 /**
- * インタラクティブな 3D のデモ（公開 API {@link Scene} の使い方の見本。利用者は {@code Scene3D#scene} から引く）。{@code <scene-3d>} 2 枚:
- * ①粗さ × 金属度の GGX PBR の球の格子 ②コードで組み立てた glTF（.gltf の埋め込み）の回転する角錐と、小さな球・床。
- * どちらもドラッグで回転・ホイールでズーム、物体にマウスを乗せると光り、クリックで選択できる。
+ * インタラクティブな 3D のデモ（公開 API {@link Scene} の使い方の見本。利用者は {@code Scene3D#scene} から引く）。{@code <scene-3d>} 3 枚:
+ * ①粗さ × 金属度の GGX PBR の球の格子 ②コードで組み立てた glTF（.gltf の埋め込み）の回転する角錐と、小さな球・床
+ * ③叩くと壊れるブロックの地形（{@link ChunkDemo}）。どれもドラッグで回転・ホイールでズーム、物体にマウスを乗せると光り、クリックで選択できる。
  * 窓では GL、{@code --png} ではソフトウェアの 3D ラスタライザで描かれる（同じシーンモデル）。
  *
  * <pre>
@@ -41,6 +42,7 @@ public final class Scene3DApp {
         Scene grid = SceneImpl.of(view.ui(), view.ui().findNode("grid")), model = SceneImpl.of(view.ui(), view.ui().findNode("model"));
         buildGrid(grid, doc);
         Object3D pyramid = buildModel(model, doc);
+        ChunkDemo.build(SceneImpl.of(view.ui(), view.ui().findNode("chunk")));
         glow(grid, model, true);
 
         boolean[] on = {true, true}; // 回転・ブルーム
@@ -74,6 +76,7 @@ public final class Scene3DApp {
     /** 背景・カメラ・平行な光・環境光。 */
     private static void stage(Scene scene, double fov, double y, double z, double lookY, int sun, double strength, double dx, double dy, double dz, int sky) {
         scene.setBackground(0xFF141B34);
+        scene.setToneMapping(ToneMapping.ACES);
         scene.setOrbitControls(true);
         PerspectiveCamera camera = scene.createPerspectiveCamera(fov, 0.1, 100);
         camera.setPosition(0, y, z);

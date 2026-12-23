@@ -76,6 +76,7 @@ public final class Gl {
     public static final int GL_RGBA32F = 0x8814;
     public static final int GL_RGBA32I = 0x8D82;
     public static final int GL_RGBA8 = 0x8058;
+    public static final int GL_SRGB8_ALPHA8 = 0x8C43;
     public static final int GL_SCISSOR_BOX = 0xC10;
     public static final int GL_SCISSOR_TEST = 0xC11;
     public static final int GL_STREAM_DRAW = 0x88E0;

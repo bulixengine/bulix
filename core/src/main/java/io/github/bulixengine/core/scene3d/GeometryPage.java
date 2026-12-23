@@ -1,0 +1,33 @@
+package io.github.bulixengine.core.scene3d;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+
+/**
+ * 形の頂点（か添字）を置く 1 枚の直接バッファ。描画器はページごとに同じ大きさの GPU のバッファを持ち、変わった形の区間だけを同じ位置へ写す
+ * （世界の形の全部を 1 本に詰めると、育つたびに全部を送り直し、離れた 2 か所の変更が間の全部を汚す）。
+ */
+public final class GeometryPage {
+    private final boolean vertices;
+    private final int stride;
+    private final ByteBuffer data;
+    final FreeRanges ranges;
+
+    GeometryPage(boolean vertices, int capacity) {
+        this.vertices = vertices;
+        this.stride = vertices ? GeometryPool.VERTEX_STRIDE_BYTES : GeometryPool.INDEX_STRIDE_BYTES;
+        this.ranges = new FreeRanges(capacity);
+        this.data = ByteBuffer.allocateDirect(Math.multiplyExact(capacity, stride)).order(ByteOrder.nativeOrder());
+    }
+
+    /** 頂点のページか（偽なら添字）。 */
+    public boolean isVertices() { return vertices; }
+
+    /** 1 件（頂点か添字）のバイト数。 */
+    public int stride() { return stride; }
+
+    public int sizeBytes() { return data.capacity(); }
+
+    /** 中身。読むのは {@link MeshBuffers#pin} の間だけで、位置を動かさずに絶対位置で読む。 */
+    public ByteBuffer data() { return data; }
+}

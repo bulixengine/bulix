@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.common.input.Keys;
 import io.github.bulixengine.platform.gpu.CullMode;
+import io.github.bulixengine.platform.gpu.FilterMode;
 import io.github.bulixengine.platform.gpu.ForwardingGpuSurface;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuSurface;
 import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.platform.gpu.TextureDesc;
 import io.github.bulixengine.platform.gpu.TextureFormat;
 import io.github.bulixengine.platform.gpu.VertexAttr;
+import io.github.bulixengine.platform.gpu.VertexFormat;
 import io.github.bulixengine.platform.gpu.VertexLayout;
 import io.github.bulixengine.platform.gpu.ViewFormat;
 import io.github.bulixengine.platform.window.Clipboard;
@@ -138,7 +141,12 @@ class PlatformContractTest {
     void vertexLayoutsDescribeTheirAttributes() {
         VertexAttr pos = VertexLayout.SCENE3D.attrs()[0];
         assertEquals(new VertexAttr(0, "aPos", 3, 0), pos);
-        assertEquals(48, VertexLayout.SCENE3D.strideBytes());
+        assertEquals(40, VertexLayout.SCENE3D.strideBytes());
+        assertEquals(VertexFormat.FLOAT32, pos.format());
+        assertEquals(new VertexAttr(3, "aColor", 4, 32, VertexFormat.UNORM8), VertexLayout.SCENE3D.attrs()[3]);
+        assertEquals(List.of(4, 1), Arrays.stream(VertexFormat.values()).map(f -> f.bytesPerComponent).toList());
+        assertThrows(IllegalArgumentException.class, () -> new VertexAttr(0, "a", 3, 0, VertexFormat.UNORM8), "4 バイトの境界に揃わない");
+        assertThrows(IllegalArgumentException.class, () -> new TextureDesc(1, 1, TextureFormat.RGBA8_SRGB, true, 1, FilterMode.LINEAR), "描画先にできない");
         assertEquals(0, VertexLayout.NONE.attrs().length);
     }
 
@@ -149,7 +157,7 @@ class PlatformContractTest {
     @Test
     void deviceDescriptionEnumsKeepTheirValues() {
         assertEquals(List.of(CullMode.NONE, CullMode.BACK), List.of(CullMode.values()));
-        assertEquals(List.of(4, 1, 8, 4), Arrays.stream(TextureFormat.values()).map(f -> f.bytesPerPixel).toList(), "RGBA8・R8・RGBA16F・DEPTH24 の画素の大きさ");
+        assertEquals(List.of(4, 4, 1, 8, 4), Arrays.stream(TextureFormat.values()).map(f -> f.bytesPerPixel).toList(), "RGBA8・RGBA8_SRGB・R8・RGBA16F・DEPTH24 の画素の大きさ");
         assertEquals(List.of(ViewFormat.FLOAT32, ViewFormat.INT32, ViewFormat.HALF16, ViewFormat.RGBA_FLOAT32, ViewFormat.RGBA_INT32),
                 List.of(ViewFormat.values()));
     }

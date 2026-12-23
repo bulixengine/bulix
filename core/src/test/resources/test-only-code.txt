@@ -164,6 +164,7 @@ core/raster/canvas/CanvasRenderingContext2D.java#isPointInPath | HOST | Canvas 2
 core/raster/canvas/CanvasRenderingContext2D.java#isPointInStroke | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
 core/raster/canvas/CanvasRenderingContext2D.java#measureText | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
 core/scene3d/GeometryPool.java#createCube | SETUP | 光線の当たり判定の試験の世界を作る（本番の 3D の形は文書から作る）
+core/scene3d/GeometryPool.java#reservedBytes | PROBE | 形の置き場の大きさ（書き換えを続けてもページが増えないことを見る）
 core/scene3d/Scene3DArena.java#setEntityTag | SETUP | 光線の当たり判定の試験で、当たった実体を見分ける印を付ける
 core/text/font/FontFaceRules.java#isWebSansSerifFamily | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/text/font/FontFaceRules.java#prefersHostFont | HOST | MOD が呼ぶ口（M6a-3 で Minecraft の書体の名前の表を MOD へ移し、判定をホストから受け取る形にした）

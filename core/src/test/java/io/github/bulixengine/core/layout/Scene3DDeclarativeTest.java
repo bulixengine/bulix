@@ -49,7 +49,7 @@ class Scene3DDeclarativeTest {
         assertEquals(0.2f, w.light().ambientR(), 1e-5f);
         assertEquals(-1f, w.light().dirZ(), 1e-5f);
         assertEquals(0, w.light().extraCount());
-        assertEquals(0xFF101820, w.clearColorArgb());
+        assertEquals(0xFF101820, w.look().clearColorArgb());
     }
 
     @Test
@@ -57,7 +57,7 @@ class Scene3DDeclarativeTest {
         Scene3DWorld w = world(view(SCENE));
         Pixmap p = SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64);
         int c = p.get(32, 32);
-        assertTrue(((c >> 16) & 0xFF) > 150 && (c & 0xFF) < 60, "中央に赤い箱: " + Integer.toHexString(c));
+        assertTrue(((c >> 16) & 0xFF) > 200 && (c & 0xFF) < 110, "中央に赤い箱（正面の光の白い照り返しが混ざる）: " + Integer.toHexString(c));
         assertEquals(0xFF101820, p.get(2, 2), "背景色");
     }
 
@@ -164,7 +164,7 @@ class Scene3DDeclarativeTest {
                 + "<light-3d type='ambient' color='#ffffff' intensity='1'></light-3d>"
                 + "<mesh-3d shape='box' size='2 2 0.2' unlit texture='" + uri + "'></mesh-3d></scene-3d>");
         Pixmap p = SoftwareScene3DRasterizer.render(world(v).snapshot(), 64, 64);
-        int left = p.get(22, 32), right = p.get(42, 32);
+        int left = p.get(16, 32), right = p.get(48, 32); // 画素の中心より外（隣の色が混ざらない所）
         assertTrue(((left >> 16) & 0xFF) > 200 && (left & 0xFF) < 60, "左は赤: " + Integer.toHexString(left));
         assertTrue((right & 0xFF) > 200 && ((right >> 16) & 0xFF) < 60, "右は青: " + Integer.toHexString(right));
     }

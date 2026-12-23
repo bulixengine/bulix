@@ -13,6 +13,7 @@ import io.github.bulixengine.core.raster.ImageDecoder;
 import io.github.bulixengine.core.scene3d.BlendMode3D;
 import io.github.bulixengine.core.scene3d.GltfBinaryLoader;
 import io.github.bulixengine.core.scene3d.LightDesc;
+import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DArena;
@@ -197,6 +198,8 @@ public final class Scene3DDomSync {
         String src;
         /** {@code src} のモデルの根のノード（読み込み直すときに外す。Java が足した子は外さない）。 */
         int[] model = {};
+        /** そのモデルの形と材質（一緒に捨てる）。 */
+        int[] modelMeshes = {}, modelMaterials = {};
         boolean hasShape;
     }
 
@@ -281,6 +284,7 @@ public final class Scene3DDomSync {
                 boolean ancestorGone = false;
                 for (Elem p = e.parent; p != null; p = p.parent) if (!p.seen) { ancestorGone = true; break; }
                 if (!ancestorGone && world.arena().isAlive(e.anchor)) world.arena().freeNode(e.anchor);
+                freeModelAssets(e);
             }
             for (Map.Entry<HtmlNode, Elem> en : gone) elems.remove(en.getKey());
         }
@@ -328,7 +332,7 @@ public final class Scene3DDomSync {
                 HtmlNode a = l;
                 String type = a.getAttributeOr("type", "directional").trim().toLowerCase(java.util.Locale.ROOT);
                 int argb = color(a.getAttribute("color"), 0xFFFFFFFF);
-                float r = ((argb >> 16) & 0xFF) / 255f, g = ((argb >> 8) & 0xFF) / 255f, b = (argb & 0xFF) / 255f;
+                float r = LinearColor.channel(argb, 16), g = LinearColor.channel(argb, 8), b = LinearColor.channel(argb, 0);
                 float inten = num(a.getAttribute("intensity"), 1f);
                 float[] pos = vec(a.getAttribute("position"), 3, new float[]{0f, 3f, 0f});
                 switch (type) {
@@ -378,7 +382,11 @@ public final class Scene3DDomSync {
                         try {
                             GltfBinaryLoader.Result r3d = GltfBinaryLoader.load(bytes, world, e.anchor);
                             e.model = r3d.rootNodes();
+                            e.modelMeshes = r3d.meshIds();
+                            e.modelMaterials = r3d.materialIds();
                             for (int id : r3d.allNodes()) arena.claimForDocument(id);
+                            for (int id : e.modelMeshes) world.geometry().claimForDocument(id);
+                            for (int id : e.modelMaterials) world.materials().claimForDocument(id);
                         } catch (RuntimeException ex) {
                             // 読めないモデルは何も出さない（文書は壊さない）
                         }
@@ -397,9 +405,22 @@ public final class Scene3DDomSync {
         private void freeModel(Elem e) {
             for (int root : e.model) world.arena().freeNode(root); // 文書のノードは Java から外せないので、必ず生きている
             e.model = new int[0];
+            freeModelAssets(e);
+        }
+
+        private void freeModelAssets(Elem e) {
+            for (int id : e.modelMeshes) world.disposeGeometry(id);
+            for (int id : e.modelMaterials) world.disposeMaterial(id);
+            e.modelMeshes = e.modelMaterials = new int[0];
         }
 
         private MeshHandle shape(HtmlNode a) {
+            MeshHandle mesh = shared(a);
+            world.geometry().claimForDocument(mesh.meshId());
+            return mesh;
+        }
+
+        private MeshHandle shared(HtmlNode a) {
             String shape = a.getAttributeOr("shape", "box").trim().toLowerCase(java.util.Locale.ROOT);
             String key;
             switch (shape) {
@@ -445,6 +466,7 @@ public final class Scene3DDomSync {
             Texture3D map = tex == null || tex.isBlank() ? null : texture(tex);
             BlendMode3D mode = (argb >>> 24) < 255 ? BlendMode3D.TRANSPARENT : BlendMode3D.OPAQUE;
             m = world.materials().register(argb, metallic, rough, emissive, es, mode, dbl, unlit, map, rep);
+            world.materials().claimForDocument(m.materialId());
             materials.put(key, m);
             return m;
         }

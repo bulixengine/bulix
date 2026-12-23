@@ -3,11 +3,13 @@ package io.github.bulixengine.common.scene3d;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.scene3d.GltfBinaryLoader;
+import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.NodePart;
 import io.github.bulixengine.core.scene3d.NodePart.LightKind;
 import io.github.bulixengine.core.scene3d.Raycaster3D;
 import io.github.bulixengine.core.scene3d.Scene3DArena;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
+import io.github.bulixengine.core.scene3d.ToneMap3D;
 import io.github.bulixengine.extension.scene3d.AmbientLight;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
 import io.github.bulixengine.extension.scene3d.Camera;
@@ -25,6 +27,7 @@ import io.github.bulixengine.extension.scene3d.Raycaster;
 import io.github.bulixengine.extension.scene3d.Scene;
 import io.github.bulixengine.extension.scene3d.SpotLight;
 import io.github.bulixengine.extension.scene3d.Texture;
+import io.github.bulixengine.extension.scene3d.ToneMapping;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.FrameRequestCallback;
 import io.github.bulixengine.web.Window;
@@ -231,7 +234,7 @@ public final class SceneImpl implements Scene, NodeHost {
     @Override
     public BufferGeometry createBufferGeometry() {
         open();
-        return assets.empty();
+        return new GeometryImpl(world);
     }
 
     private static float size(double v, String what) {
@@ -310,7 +313,42 @@ public final class SceneImpl implements Scene, NodeHost {
     @Override
     public void clearBloom() {
         open();
-        if (world.bloomEnabled()) world.bloom(false);
+        if (world.look().bloom()) world.bloom(false);
+    }
+
+    @Override
+    public void setFog(int rgb, double near, double far) {
+        open();
+        if (!(near >= 0 && far > near)) throw new IllegalArgumentException("fog: " + near + ", " + far);
+        world.fog(rgb, NodeImpl.f(near, "near"), NodeImpl.f(far, "far"));
+    }
+
+    @Override
+    public void clearFog() {
+        open();
+        world.clearFog();
+    }
+
+    @Override
+    public void setToneMapping(ToneMapping toneMapping) {
+        open();
+        world.toneMap(switch (toneMapping) {
+            case NONE -> ToneMap3D.NONE;
+            case ACES -> ToneMap3D.ACES;
+        }, world.look().exposure());
+    }
+
+    @Override
+    public void setToneMappingExposure(double exposure) {
+        open();
+        world.toneMap(world.look().toneMap(), LightImpl.atLeastZero(exposure, "exposure"));
+    }
+
+    @Override
+    public void setBlockLight(int rgb, double intensity) {
+        open();
+        float k = LightImpl.atLeastZero(intensity, "intensity");
+        world.blockLight(LinearColor.channel(rgb, 16) * k, LinearColor.channel(rgb, 8) * k, LinearColor.channel(rgb, 0) * k);
     }
 
     @Override
