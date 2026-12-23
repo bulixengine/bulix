@@ -623,3 +623,4 @@ M6f-7H | SceneLifetimeTest#assetsEndWithTheirScene, SceneLifetimeTest#aDisposedS
 M6f-7H | GlDeviceDrawTest#drawingRestoresTheHostGlState | GL の装置がホストの深度の比べ方と消す深度を戻さず、逆向きの深度で描くホストの絵が消えた。フレームの前後で覚えて戻す
 M6f-7H | VkDeviceContractTest#growingTheUniformArenaKeepsTheDescriptorsOfTheOpenFrame | Vulkan の装置が 1 フレームの定数の置き場を広げるとき、描いている途中のフレームが結んだ記述子の池を空にした。池は GPU が使い終わってから壊す
 M6f-7H | GpuDeviceContract#closedResourcesAreForgottenByTheDevice | 閉じたバッファ・画像を装置の一覧が持ち続け、作り直すたびに呼び手のメモリが溜まった。閉じたら一覧から外す
+M6f-7H | DistributionTest#theTreeHoldsOnlyTheListedFilesOfTheCommit, DistributionTest#theRealRepositoryMakesATree | 配布の木を作る道具が、文書の文中に書いた src="…" の例をリンクとみなして止まった。HTML のタグの中の属性だけを拾い、実物の木も試験で作る

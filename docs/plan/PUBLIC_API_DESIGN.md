@@ -394,12 +394,13 @@ try (var engine = BulixEngine.builder().build();
 | C 選択の文字列 | `Selection#toString` が `Range` の文字をつなぐだけで、行の区切りが無い。コピーは空行の `<br>` を改行に二重に数える | `innerText` の走査（`RenderedText`）を範囲に限って使い、コピー・切り取り・ドラッグも同じ文字列にする（`SelectedText`） | 済み |
 | D 空行の置き場の `<br>` | 文字を打っても `<br>` が残る。全体を消すと空の `<div>` が残り、キャレットの置き場が無くなる | 打ったら置き場を外し、空になったブロックには置く（`DomSpanDelete`）。`plaintext-only` は Chrome と同じく空白と改行をそのまま見せる（`ua.css` の `white-space: pre-wrap`） | 済み |
 | E `untilNextFrameMs` | 追加の出力（`View#openOutput`）だけで描くビューは、描いた後も 0 のままで休めない。描いたかをビュー自身の描画先だけで見る | 下の規則（`DrawnState`） | 済み |
+| F 画像・編集できない要素・`<hr>` の隣（rc.11 の前の点検。2026-12-24） | 平文の表に位置が無く、それだけの行の隣の Backspace が前の段落ごと消す。選択・切り取りが島の中で終わると、写した島が元の場所に残る | どれも平文の 1 文字（U+FFFC。Chrome の編集の平文と同じ）に数え、削除の終わりを見えている選択の終わり（`EditingBounds`）と同じ所にする。つなぐのは 1 行だけにし、残る行との境目に `<br>` を置く | 済み。残る分岐の統一は [M6a-9](ENGINE_REARCHITECTURE_PLAN.md#m6a-9) |
 
 **E の規則**　最新の確定したフレームを、ビュー自身の描画器か開いている追加の出力のどれか 1 つが描き終えれば、フレームは要らない（全てが描き終えるのを待つと、使っていない描画先が 1 つあるだけで休めない）。2 つ以上へ描くホストは、0 のときに見えている描画先の全てへ描く。描画先を開いた・閉じた・作り直したときは 1 度 0 に戻る。
 
-**試験**　`scripts/contenteditable-navigation.mjs` が実機の Chrome のキー入力で取った表 `contenteditable/chrome-navigation.txt`（矢印・Shift＋矢印・Ctrl＋矢印・選択の文字列・範囲の削除・1 文字の削除と入力）と、公開 API だけで突き合わせる。M6f-3E の表は 1 つの節の中の編集だけで、移動・コピー・切り取りを持たなかった。
+**試験**　`scripts/contenteditable-navigation.mjs` が実機の Chrome のキー入力で取った表 `contenteditable/chrome-navigation.txt`（矢印・Shift＋矢印・Ctrl＋矢印・選択の文字列・範囲の削除・1 文字の削除と入力）と、公開 API だけで突き合わせる。M6f-3E の表は 1 つの節の中の編集だけで、移動・コピー・切り取りを持たなかった。表に無い並びは、行・`<br>`・画像・島・`<hr>` を 3 つずつ全ての順に並べ、「1 回のキーで余分に消えない」「切り取った分と残りの合計が元と同じ」「矢印で全ての文字に届く」を見る（`ContentEditableNothingLostTest`）。
 
-**表に合わせない行**　3,824 行のうち 148 行（`ContentEditableNavigationTest#deviation` が理由と件数を持つ）。多くは `plaintext-only` でつないだ行に残る要らない `<br>` と、移した文字の見た目を保つ `<span style>`。編集の行では、見える文字が Chrome と同じことも照合する。
+**表に合わせない行**　4,272 行のうち 204 行（`ContentEditableNavigationTest#deviation` が理由と件数を持つ）。多くは `plaintext-only` でつないだ行に残る要らない `<br>` と、移した文字の見た目を保つ `<span style>`。編集の行では、見える文字が Chrome と同じことも照合する。
 
 **完了条件**　表と一致し、違いを残す行は理由つきで試験に列挙する。直す前に落ちる。全件・性能の検査・MOD の検査が合格し、公開 API の署名は変わらない。エンジンが変わるので `2.0.0-rc.11` で [7H](#m6f-7h) の自動の項目を取り直す。rc.11 には P6（3D）も含めるので、取り直しは P6 の段が `dev` に入った後（利用者の決定。2026-12-23）。
 

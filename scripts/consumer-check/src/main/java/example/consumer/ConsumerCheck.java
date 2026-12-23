@@ -8,6 +8,12 @@ import io.github.bulixengine.extension.ElementTemplate;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.extension.SurfaceImage;
 import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.extension.scene3d.Intersection;
+import io.github.bulixengine.extension.scene3d.Mesh;
+import io.github.bulixengine.extension.scene3d.Scene;
+import io.github.bulixengine.extension.scene3d.Scene3D;
+import io.github.bulixengine.extension.scene3d.Viewport3D;
+import io.github.bulixengine.host.OfficialExtensions;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.gpu.GpuBackendProvider;
@@ -80,6 +86,7 @@ public final class ConsumerCheck {
         check("font-from-jar", this::fontFromJar);
         check("resources-default", this::resourcesDefault);
         check("resources-opener", this::resourcesOpener);
+        check("scene3d", () -> scene3d(b -> { }));
         gpu();
         windowSystems();
     }
@@ -207,9 +214,29 @@ public final class ConsumerCheck {
         require(c[0] == RED && c[1] == RED && c[2] == BLUE, "自分のクラスから開く口で資源が見える: " + hexes(c));
     }
 
+    /** 10. 公式の 3D 拡張: Java で組んだ世界が頁の窓に描かれ、当たりが取れる（GPU では 3D のシェーダーが JAR に入っているかも確かめる）。 */
+    static void scene3d(Consumer<View.Builder> setup) {
+        View.Builder b = BulixEngine.html("<body style='margin:0'><viewport-3d id='v' style='display:block;width:32px;height:24px'></viewport-3d></body>")
+                .size(32, 24).clearColor(WHITE).extension(OfficialExtensions.scene3d());
+        setup.accept(b);
+        try (View v = b.build()) {
+            Scene3D scene3d = v.extensions().require(Scene3D.class);
+            Scene scene = scene3d.createScene();
+            Viewport3D window = scene3d.viewport("v").orElseThrow();
+            Mesh box = scene.createMesh(scene.createBoxGeometry(9, 9, 1), scene.createMaterial().setColor(0xFF0000).setUnlit(true));
+            scene.add(box);
+            window.setScene(scene);
+            v.frame(0, true);
+            v.frame(16, true);
+            require(at(v, 16, 12) == RED, "3D の箱: " + hex(at(v, 16, 12)));
+            Intersection hit = window.pick(16, 12);
+            require(hit != null && hit.object() == box, "3D の当たり: " + hit);
+        }
+    }
+
     // ---- 装置の発見 ----
 
-    /** 10. GPU の実装を公開の口で見つけ、使えるものは初期化して描く。装置が無い（使えない）のと初期化の失敗を分ける。 */
+    /** 11. GPU の実装を公開の口で見つけ、使えるものは初期化して描く。装置が無い（使えない）のと初期化の失敗を分ける。 */
     void gpu() {
         List<GpuBackendProvider> providers = new ArrayList<>();
         ServiceLoader.load(GpuBackendProvider.class).forEach(providers::add);
@@ -241,6 +268,7 @@ public final class ConsumerCheck {
                 String kind = v.texture().map(t -> String.valueOf(t.kind())).orElse(null);
                 int c = v.pixels()[0];
                 result(name, kind != null && c == RED ? null : "texture=" + kind + " 左上=" + hex(c), "texture=" + kind);
+                check(name + "-scene3d", () -> scene3d(b -> b.target(BulixEngine.Target.GPU).gpu(p.api())));
             } catch (RuntimeException | LinkageError e) {
                 if (gpuOptional) System.out.println("CHECK " + name + " SKIP 初期化の失敗（--gpu-optional）: " + e);
                 else result(name, "初期化の失敗: " + e, null);
@@ -248,7 +276,7 @@ public final class ConsumerCheck {
         }
     }
 
-    /** 11. 窓の系を公開の口で見つける（窓は開かない。実窓は {@link WindowCheck}）。 */
+    /** 12. 窓の系を公開の口で見つける（窓は開かない。実窓は {@link WindowCheck}）。 */
     void windowSystems() {
         TreeSet<String> names = new TreeSet<>();
         List<String> usable = new ArrayList<>();

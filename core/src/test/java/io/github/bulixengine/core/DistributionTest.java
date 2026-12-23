@@ -3,6 +3,7 @@ package io.github.bulixengine.core;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -85,7 +86,7 @@ class DistributionTest {
         put("gradle.properties", "a=1\nengine_version=2.0.0\n");
         put("README.md", "[p](docs/plan/P.md#x) [g](docs/guide.html) [d](docs/plan) [s](#top) [w](https://example.com/a)\n"
                 + "`io.github.bulixengine:bulix-core:2.0.0`\n");
-        put("docs/guide.html", "<a href=\"plan/P.md\">p</a> <a href=\"../README.md#top\">r</a>\n");
+        put("docs/guide.html", "<a href=\"plan/P.md\">p</a> <a href=\"../README.md#top\">r</a> <code>src=\"model.glb\"</code>\n");
         put("docs/plan/P.md", "p\n");
     }
 
@@ -107,9 +108,18 @@ class DistributionTest {
         assertEquals("[p](https://github.com/bulixengine/bulix/blob/dev/docs/plan/P.md#x) [g](docs/guide.html) "
                 + "[d](https://github.com/bulixengine/bulix/tree/dev/docs/plan) [s](#top) [w](https://example.com/a)\n"
                 + "`io.github.bulixengine:bulix-core:2.0.0-alpha.1`\n", Files.readString(out.resolve("README.md")));
-        assertEquals("<a href=\"https://github.com/bulixengine/bulix/blob/dev/docs/plan/P.md\">p</a> <a href=\"../README.md#top\">r</a>\n",
+        assertEquals("<a href=\"https://github.com/bulixengine/bulix/blob/dev/docs/plan/P.md\">p</a> <a href=\"../README.md#top\">r</a> <code>src=\"model.glb\"</code>\n",
                 Files.readString(out.resolve("docs/guide.html")));
         assertEquals(1, make(commit, "2.0.0-alpha.1", "--out", out.toString()).code(), "空でない出力先には書かない");
+    }
+
+    /** 実物: このリポジトリの今のコミットから配布の木を作れる（文書のリンクが切れていると、発行の日に初めて止まる）。 */
+    @Test
+    void theRealRepositoryMakesATree() throws Exception {
+        Path here = Path.of("").toAbsolutePath();
+        assumeTrue(Files.exists(here.resolve(".git")), "git の作業木でない");
+        Run r = run(here, Path.of(System.getProperty("java.home"), "bin", "java").toString(), SCRIPT.toString(), "HEAD", "2.0.0", "--out", tmp.resolve("real").toString());
+        assertEquals(0, r.code(), r.out());
     }
 
     @Test
