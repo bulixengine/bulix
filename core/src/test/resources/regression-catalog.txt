@@ -596,3 +596,7 @@ P6b | GlDeviceDrawTest#aBufferThatReusesTheNameOfAClosedOneIsReadAnew | GL で�
 P6c | CaretFramesTest#theCaretBlinksAndLeavesWithTheFocus | 文字の欄のキャレットの点滅と、見た目の変わらない欄からフォーカスが離れたことが描き直しを頼まず、キャレットが点滅せず、離れた後も残った。InputRouter がキャレットの見え方と欄の変化を描き直しの条件に入れる
 P6c | Scene3DPickTest#paddingIsOutsideTheScene | 余白（padding）のある <scene-3d> で、物の当たりが描いた位置から余白の分だけずれた（描く範囲は中身の箱、当たりは余白の箱で測っていた）。どちらも中身の箱で測る
 P6d | GeometryPoolTest#theStoreShrinksAfterASlowReader | 描画の側が 1 つの表を長く読む間に書き換えが進むと 3D の形の置き場が増え、読み終えても空のページの大半が残った（ページは自分が空になった瞬間にしか捨てなかった）。ページが空になるたびに、同じ種類の空のページをまとめて見直す（P6b の欠陥。GitHub の Windows の CI で見つかった）
+P6 | Scene3DRendererFramesTest#aDeviceThatReusesItsFrameDoesNotGrowTheInstanceBuffer | 通常の GL はフレームの実体を使い回すのに、3D の描画器は実体が替わったときだけ使用位置を頭へ戻したので、連続描画でインスタンスのバッファが育ち続けた。フレームの始まりを明示の呼び出しにし、保留した資源もそこで閉じる
+P6 | SnapshotLifetimeTest#anOldPictureOfASkinnedShapeSurvivesItsReplacement, GeometryPoolTest#anExpiredTableCannotBeRead, GeometryPoolTest#theStoreStaysSmallBehindASlowReader | 期限の切れた 3D の形の表を読むと最新の表に替わり、骨付きの形を骨なしに替えた後の古い写しで姿勢と形が食い違って例外になった。フレームの持ち主が読み終えるまで写しを確保し、確保できない古いフレームは描かずに前の絵のままにする
+P6 | Scene3DRendererFramesTest#theResourcesOfRemovedScenesAreGivenBack | 文書から外した 3D の面の描画先と形が GPU に残り続け、資源の勘定にも入らなかった。描くフレームの写しの組に無いものをフレームの頭で手放す
+P6 | SceneApiTest#theSceneEndsWhenItsElementLeavesTheDocument | 3D の面の要素を外すと、次のフレームの時計が外れた要素の文書から窓を引いて例外になった。時計の購読を場面の寿命に結ぶ

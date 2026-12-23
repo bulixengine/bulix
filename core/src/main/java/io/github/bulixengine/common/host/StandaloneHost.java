@@ -683,7 +683,7 @@ public final class StandaloneHost implements AutoCloseable {
      * @return 描いたか
      */
     public boolean draw(RenderBackend backend, double nowMs, boolean force) {
-        return drawFrame(backend, latestFrame(), null, nowMs, force) != null;
+        return drawFrame(backend, null, null, nowMs, force) != null;
     }
 
     /** 論理の側が最後に確定したフレーム（まだ無ければ地の色だけのフレーム）。描画の側が描くもの。 */
@@ -693,7 +693,7 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 確定したフレーム {@code f} を、要素 {@code exclude} の塗りを除いて（null なら除かない。公開の {@code View#render} の引数。M6f-7B）時刻
+     * 確定したフレーム {@code f}（null なら最後に確定したもの）を、要素 {@code exclude} の塗りを除いて（null なら除かない。公開の {@code View#render} の引数。M6f-7B）時刻
      * {@code nowMs} で描く（{@link #draw} と公開の {@code View#render} の 1 つの経路。M6f-4）。描いたら描いた準備（描いた時刻の値
      * {@link PreparedFrame#frame} と描き直した範囲）、描かなかったら null。
      */
@@ -703,6 +703,19 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** {@link #drawFrame} を描画先 {@code target}（ビューの描画器か追加の出力。M6f-7B）へ。描いたフレームの写しはビューの描画器の分だけ残す。 */
     PreparedFrame drawFrame(RenderBackend backend, DrawTarget target, RenderFrame f, ExcludedNodes exclude, double nowMs, boolean force) {
+        RenderFrame of = f != null ? f : latestFrame();
+        while (!of.retain()) { // 3D の写しは、描く間ずっと同じ時点のものを読む
+            if (f != null) return null; // 呼び手の持つ古いフレームは、もう読めない: 前の絵のままにする
+            of = latestFrame();
+        }
+        try {
+            return drawRetained(backend, target, of, exclude, nowMs, force);
+        } finally {
+            of.release();
+        }
+    }
+
+    private PreparedFrame drawRetained(RenderBackend backend, DrawTarget target, RenderFrame f, ExcludedNodes exclude, double nowMs, boolean force) {
         long seen = redraws.get(), swaps = fontSwaps.get();
         boolean again = seen != target.redraws;
         if (swaps != target.fonts) backend.invalidate(); // 字形が変わった: この描画先は全面を描き直す
@@ -715,15 +728,7 @@ public final class StandaloneHost implements AutoCloseable {
         }
         drawingDocument = f.document();
         RenderFrame shown = f.at(at).withExclude(exclude); // 描く時刻の値（変形の木もこの時刻。当たり判定とカーソルが読む。M9-4 ⑥）
-        var profiler = ui.profiler();
-        long t0 = profiler.begin(io.github.bulixengine.core.diag.PipelineStage.PAINT); // 描画器の準備と描画（ビューの計測器。M6f-4C）
-        PreparedFrame prepared;
-        try {
-            prepared = backend.prepare(shown);
-            backend.render(prepared);
-        } finally {
-            profiler.end(io.github.bulixengine.core.diag.PipelineStage.PAINT, t0);
-        }
+        PreparedFrame prepared = DrawTarget.paint(backend, shown, ui.profiler());
         if (target == mainTarget) ui.noteDrawn(shown);
         target.drew(f, at, exclude, seen, swaps);
         drawn.note(target, ui.committedFrame());

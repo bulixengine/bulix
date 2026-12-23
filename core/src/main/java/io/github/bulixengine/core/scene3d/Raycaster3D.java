@@ -105,7 +105,8 @@ public final class Raycaster3D {
         float ix = inv(ray[3]), iy = inv(ray[4]), iz = inv(ray[5]);
         float[] box = new float[6];
         Hit hit = new Hit();
-        MeshBuffers meshes = world.geometry().pin();
+        if (!world.retain()) return true; // 期限の切れた写し: 形を読めないので、板へは通さない（場面の要素が受ける）
+        MeshBuffers meshes = world.geometry();
         try {
             for (int i = world.next(0); i >= 0; i = world.next(i + 1)) {
                 for (int k = 0; k < 6; k++) box[k] = world.bound(i, k);
@@ -115,7 +116,7 @@ public final class Raycaster3D {
             }
             return false;
         } finally {
-            meshes.unpin();
+            world.release();
         }
     }
 
@@ -136,11 +137,12 @@ public final class Raycaster3D {
         if (nodeCount == 0) return;
         float ix = inv(dx), iy = inv(dy), iz = inv(dz);
         float best = tMax;
-        MeshBuffers meshes = world.geometry().pin();
+        if (!world.retain()) throw new IllegalStateException("期限の切れた 3D の写し");
+        MeshBuffers meshes = world.geometry();
         try {
             traverse(world, meshes, ox, oy, oz, dx, dy, dz, ix, iy, iz, best, out, sink);
         } finally {
-            meshes.unpin();
+            world.release();
         }
     }
 

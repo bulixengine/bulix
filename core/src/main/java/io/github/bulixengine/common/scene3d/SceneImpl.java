@@ -57,6 +57,8 @@ public final class SceneImpl implements Scene, NodeHost {
     private final NodeHandles handles = new NodeHandles(this);
     private final SceneEvents events;
     private final Listeners listeners = new Listeners();
+    /** この場面の時計（場面を作った文書の窓。要素が文書から外れても、場面が終わるまで同じ時計で止まる）。 */
+    private final Window window;
     private FrameRequestCallback loop;
     private int loopRequest;
 
@@ -64,6 +66,7 @@ public final class SceneImpl implements Scene, NodeHost {
         this.ui = ui;
         this.element = element;
         this.world = world;
+        this.window = ((Element) element).getOwnerDocument().getDefaultView();
         this.assets = new SceneAssets(world);
         this.events = new SceneEvents(this, ui.scene3d(), world, handles, listeners);
     }
@@ -416,19 +419,17 @@ public final class SceneImpl implements Scene, NodeHost {
 
     // ---------------------------------------------------------------- 時刻と当たり
 
-    private Window window() { return getElement().getOwnerDocument().getDefaultView(); }
-
     @Override
     public void setAnimationLoop(FrameRequestCallback callback) {
         open();
-        if (loop != null) window().cancelAnimationFrame(loopRequest);
+        if (loop != null) window.cancelAnimationFrame(loopRequest);
         loop = callback;
-        if (callback != null) loopRequest = window().requestAnimationFrame(this::tick);
+        if (callback != null) loopRequest = window.requestAnimationFrame(this::tick);
     }
 
     private void tick(double time) {
         if (loop == null || world.isClosed()) return;
-        loopRequest = window().requestAnimationFrame(this::tick); // 先に頼む（中で替えた・やめたら取り消せる。例外を投げても続く）
+        loopRequest = window.requestAnimationFrame(this::tick); // 先に頼む（中で替えた・やめたら取り消せる。例外を投げても続く）
         loop.call(time);
     }
 

@@ -61,7 +61,8 @@ class Scene3DGeometryTest {
 
     private long sync(Scene3DGeometry g, GeometryPool pool) {
         long before = sent;
-        MeshBuffers t = pool.buffers().pin();
+        MeshBuffers t = pool.buffers();
+        assertTrue(t.pin());
         g.sync(t);
         for (int id = t.nextChanged(null, 0); id >= 0; id = t.nextChanged(null, id + 1)) { // GPU 側の中身 = 論理の側の中身
             MeshHandle h = g.mesh(id);

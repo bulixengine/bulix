@@ -97,6 +97,12 @@ final class Scene3DPost implements AutoCloseable {
             }
         }
 
+        long bytes() {
+            long sum = 0;
+            for (GpuTexture t : owned) sum += 8L * t.width() * t.height();
+            return sum;
+        }
+
         @Override
         public void close() {
             for (GpuTexture t : owned) t.close();

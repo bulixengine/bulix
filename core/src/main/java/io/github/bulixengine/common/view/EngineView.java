@@ -261,7 +261,10 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     public RenderFrame commitFrame(OverlayOps overlays, ExcludedNodes exclude, double nowMs) {
         RenderFrame f = renderFrame(overlays != null ? overlays.build() : null, exclude, nowMs, ++committedFrames);
         if (overlays != null) f = f.withInPanel(overlays.panel());
+        RenderFrame was = committed;
+        f.retain(); // 今組んだので必ず読める。次に確定するまで、描画の側が後から読めるように残す
         committed = f;
+        if (was != null) was.release();
         return f;
     }
 
@@ -275,7 +278,11 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     public RenderFrame committedFrame() { return committed; }
 
     /** 描画の側が描いたフレーム {@code f}（描く時刻の値 {@link RenderFrame#at}）を知らせる。描くスレッドの口（M9-4 ⑥）。 */
-    public void noteDrawn(RenderFrame f) { drawn = f; }
+    public void noteDrawn(RenderFrame f) {
+        RenderFrame was = drawn;
+        drawn = f.retain() ? f : null; // 次に描くまで、当たり判定が読む
+        if (was != null) was.release();
+    }
 
     /** 最後に描いたフレーム（描くホストが知らせていなければ確定したフレーム。どちらも無ければ null）。どのスレッドからでも読める（M9-4 ⑥）。 */
     public RenderFrame drawnFrame() {
