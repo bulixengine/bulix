@@ -2,14 +2,16 @@ name: release
 
 # 配布用の枝 main の CI（決定 CC・M6a）。この枝は scripts/MakeDistribution.java が dev のコミットから生成し、試験を持たない（全件の試験は
 # 元の dev のコミットで緑にしてある）。
-#   - push: コンパイル・javadoc・POM の確かめ
-#   - 手動（workflow_dispatch）: 版のタグの上で、署名つきの bundle を Central Portal へ送る。公開はしない（Portal の Deployments で人が押す）
+#   - main の push: コンパイル・javadoc・POM の確かめ
+#   - 版のタグ（v…）の push: 同じ確かめの後、maven-central の環境の承認を待ち、署名つきの bundle を Central Portal へ送る。公開はしない
+#     （Portal の Deployments で人が押す）
+# 手動の起動（workflow_dispatch）は使えない: GitHub は既定の枝（dev）にあるワークフローだけを手で起動でき、このファイルは main にしか無い
 # 秘密は maven-central の環境にだけ置き、開発者本人が承認した実行だけが読む。
 # 走らせてよいリポジトリと実行者の条件は dev の build.yml の説明と CiWorkflowGuardTest を見る
 on:
   push:
     branches: [main]
-  workflow_dispatch:
+    tags: ['v*']
 
 permissions: {}
 
@@ -41,7 +43,7 @@ jobs:
   publish:
     needs: verify
     if: >-
-      github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') &&
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
       github.repository_id == '1506292885' &&
       github.actor_id == '183931123' && github.triggering_actor == github.actor
     runs-on: ubuntu-latest
