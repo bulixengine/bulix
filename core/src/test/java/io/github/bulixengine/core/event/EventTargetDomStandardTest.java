@@ -95,8 +95,8 @@ public class EventTargetDomStandardTest {
 
         List<String> expected = List.of(
                 "parent:capture:phase=" + Event.CAPTURING_PHASE,
+                "child:listener2:phase=" + Event.AT_TARGET, // 的でも capture が先（DOM §2.9）
                 "child:listener1:phase=" + Event.AT_TARGET,
-                "child:listener2:phase=" + Event.AT_TARGET,
                 "parent:bubble:phase=" + Event.BUBBLING_PHASE
         );
         assertEquals(expected, order, "キャプチャ -> ターゲット -> バブリングの順に実行されること");

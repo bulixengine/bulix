@@ -40,6 +40,9 @@ public final class ChangeLedger {
     private int fCount;
     private boolean fOverflow, fNodeless;
     private Set<HtmlNode> touched;
+    /** 中身が変わった 3D の世界（{@code <scene-3d>} の節の番号）。文書の変更の列には混ぜない（{@link #appendWorld}）。 */
+    private long[] worlds = new long[4], fWorlds = new long[4];
+    private int worldCount, fWorldCount;
 
     /** 追記する。{@code node} が null の変更は全体に効く。{@code detail} は属性名など〔無ければ null〕。 */
     public void append(HtmlNode node, ChangeKind kind) { append(node, kind, null); }
@@ -59,6 +62,23 @@ public final class ChangeLedger {
     }
 
     /**
+     * {@code <scene-3d>}（節の番号 {@code nodeId}）の 3D の世界の中身が変わった。DOM もスタイルも変わっていないので、文書の変更の列
+     * （{@link #frozenNode}・{@link #touches}・{@link #frozenSize}）には入れず、描き直しの理由としてだけ次のフレームへ渡す
+     * （{@link #frozenWorld}）。世界は写しの後の最初の変更だけを知らせるので、同じ世界はふつう 1 フレームに 1 度しか来ない。
+     */
+    public synchronized void appendWorld(long nodeId) {
+        for (int i = 0; i < worldCount; i++) if (worlds[i] == nodeId) return;
+        if (worldCount == worlds.length) worlds = Arrays.copyOf(worlds, worldCount * 2);
+        worlds[worldCount++] = nodeId;
+    }
+
+    /** 凍結した世代で中身が変わった 3D の世界の数。 */
+    public synchronized int frozenWorldCount() { return fWorldCount; }
+
+    /** 凍結した世代で中身が変わった {@code i} 番目の世界の節の番号。 */
+    public synchronized long frozenWorld(int i) { return fWorlds[i]; }
+
+    /**
      * 文書の節の数 {@code nodes} に合わせてあふれの境目を置く（箱の木が全体を組んだとき。境目は文書の大きさとの比で、全体を作り直す方が
      * 安くなる件数の見込み）。
      */
@@ -72,6 +92,11 @@ public final class ChangeLedger {
 
     /** 凍結して世代を進める。何も無い静止フレームは O(1) で何もしない。配列は入れ替えるだけで確保しない。 */
     public synchronized long freeze() {
+        long[] w = fWorlds;
+        fWorlds = worlds;
+        fWorldCount = worldCount;
+        worlds = w;
+        worldCount = 0;
         if (count == 0 && !overflow && fCount == 0 && !fOverflow) return epoch;
         Arrays.fill(fNodes, 0, fCount, null); // 前の世代の参照を手放す
         Arrays.fill(fDetails, 0, fCount, null);
@@ -125,7 +150,7 @@ public final class ChangeLedger {
      * 凍結の前の追記があるか（次のフレームに仕事があるか。あふれも含む）。ホストが描き直すかを決める唯一の DOM の問い（M3f-1。
      * 以前は節の汚れの印を数えていた）。
      */
-    public synchronized boolean hasPending() { return overflow || count > 0; }
+    public synchronized boolean hasPending() { return overflow || count > 0 || worldCount > 0; }
 
     /** 凍結前の追記の数（観測・テスト用。あふれたときは {@link Integer#MAX_VALUE}）。 */
     public synchronized int pendingCount() { return overflow ? Integer.MAX_VALUE : count; }

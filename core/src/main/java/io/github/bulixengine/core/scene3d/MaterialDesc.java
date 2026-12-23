@@ -16,6 +16,11 @@ public record MaterialDesc(
         Texture3D baseColorMap,
         boolean mapRepeat) {
 
+    /** 描く基本色。不透明の材質は {@code baseColorArgb} の不透明さを使わない（glTF の OPAQUE と同じ。設定の値は残る）。 */
+    public int drawnColorArgb() {
+        return blendMode == BlendMode3D.OPAQUE ? baseColorArgb | 0xFF000000 : baseColorArgb;
+    }
+
     /** 画像なし。 */
     public MaterialDesc(int materialId, int baseColorArgb, float metallic, float roughness, int emissiveRgb,
                         float emissiveStrength, BlendMode3D blendMode, boolean doubleSided, boolean unlit) {

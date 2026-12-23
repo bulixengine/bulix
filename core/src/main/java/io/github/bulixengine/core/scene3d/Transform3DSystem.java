@@ -4,47 +4,51 @@ import io.github.bulixengine.core.kernel.memory.OffHeapFloatColumn;
 import io.github.bulixengine.core.kernel.memory.OffHeapIntColumn;
 
 /**
- * {@link Scene3DArena} のトポロジカル順配列を走査し、ヒープ確保ゼロでワールド変換行列と
- * ワールド AABB を更新するシステム。
+ * 変わったノード（{@link Scene3DArena} の列）の部分木だけの、ワールド行列・ワールドの境界箱・見え方を解く。確保しない。
+ * 費用は変わった部分木の大きさに比例し、場面の大きさには依らない。
  */
-public final class Transform3DSystem {
+final class Transform3DSystem {
 
-    public void update(Scene3DArena arena, GeometryPool geometry) {
-        if (arena.aliveCount() == 0) return;
-        int count = arena.topologicalCount();
-        int[] order = arena.topologicalOrder();
+    private Transform3DSystem() {}
 
+    static void update(Scene3DArena arena, GeometryPool geometry) {
+        int n = arena.pendingCount();
+        if (n == 0) return;
+        int[] pending = arena.pending();
+        for (int i = 0; i < n; i++) {
+            int id = pending[i];
+            if (!queued(arena, id)) continue; // 解放した・先に解いた祖先の部分木に入っていた
+            int top = id; // 列に入っているいちばん上の祖先から解けば、部分木を 1 度でたどれる
+            for (int p = arena.parentOf(id); p != Scene3DArena.NULL_NODE; p = arena.parentOf(p)) if (queued(arena, p)) top = p;
+            solve(arena, geometry, top);
+        }
+        arena.clearPending();
+    }
+
+    private static boolean queued(Scene3DArena arena, int id) {
+        return (arena.renderRef().get(id * Scene3DArena.RENDER_STRIDE + Scene3DArena.RENDER_FLAGS) & Scene3DArena.FLAG_PENDING) != 0;
+    }
+
+    /** {@code top} の部分木を親から順に解く（{@code top} の親はもう解いてある）。 */
+    private static void solve(Scene3DArena arena, GeometryPool geometry, int top) {
         OffHeapFloatColumn trs = arena.localTrs();
         OffHeapFloatColumn world = arena.worldMat();
         OffHeapFloatColumn bounds = arena.bounds();
-        OffHeapIntColumn topo = arena.topology();
         OffHeapIntColumn render = arena.renderRef();
-
-        boolean meshBoundsChanged = geometry != null && geometry.version() != lastGeometryVersion;
-        if (meshBoundsChanged) {
-            lastGeometryVersion = geometry.version();
-        }
-        boolean needsAnyUpdate = arena.consumeTransformDirty() || meshBoundsChanged;
-        if (!needsAnyUpdate) {
-            return;
-        }
-        arena.bumpTransformEpoch();
-
-        for (int k = 0; k < count; k++) {
-            int id = order[k];
+        int[] stack = arena.stack();
+        int sp = 0;
+        stack[sp++] = top;
+        while (sp > 0) {
+            int id = stack[--sp];
+            for (int c = arena.firstChild(id); c != Scene3DArena.NULL_NODE; c = arena.nextSibling(c)) stack[sp++] = c;
             int rBase = id * Scene3DArena.RENDER_STRIDE;
             int flags = render.get(rBase + Scene3DArena.RENDER_FLAGS);
-            int parent = topo.get(id * Scene3DArena.TOPO_STRIDE + Scene3DArena.TOPO_PARENT);
-            boolean parentDirty = parent != Scene3DArena.NULL_NODE
-                    && (render.get(parent * Scene3DArena.RENDER_STRIDE + Scene3DArena.RENDER_FLAGS)
-                    & Scene3DArena.FLAG_DIRTY) != 0;
-            boolean dirty = meshBoundsChanged || parentDirty || ((flags & Scene3DArena.FLAG_DIRTY) != 0);
-            if (!dirty) {
-                continue;
-            }
-            if (parentDirty) {
-                render.set(rBase + Scene3DArena.RENDER_FLAGS, flags | Scene3DArena.FLAG_DIRTY);
-            }
+            int parent = arena.parentOf(id);
+            boolean shown = (flags & Scene3DArena.FLAG_VISIBLE) != 0 && (flags & Scene3DArena.FLAG_DETACHED) == 0
+                    && (parent == Scene3DArena.NULL_NODE || arena.isShown(parent));
+            render.set(rBase + Scene3DArena.RENDER_FLAGS,
+                    (flags & ~(Scene3DArena.FLAG_PENDING | Scene3DArena.FLAG_SHOWN)) | (shown ? Scene3DArena.FLAG_SHOWN : 0));
+            arena.markStale(id);
 
             int tb = id * Scene3DArena.TRS_STRIDE;
             float px = trs.get(tb + Scene3DArena.TRS_POS_X);
@@ -152,14 +156,5 @@ public final class Transform3DSystem {
                 bounds.set(bb + 5, maxZ);
             }
         }
-
-        // トポロジカル順で親→子の dirty 伝播を完了させたあと FLAG_DIRTY を落とす
-        for (int k = 0; k < count; k++) {
-            int id = order[k];
-            int idx = id * Scene3DArena.RENDER_STRIDE + Scene3DArena.RENDER_FLAGS;
-            render.set(idx, render.get(idx) & ~Scene3DArena.FLAG_DIRTY);
-        }
     }
-
-    private long lastGeometryVersion = -1L;
 }

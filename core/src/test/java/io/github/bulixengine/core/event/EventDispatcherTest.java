@@ -177,4 +177,21 @@ public class EventDispatcherTest {
 
         assertTrue(formSubmitted.get(), "フォームの onsubmit が実行される");
     }
+
+    /** DOM §2.9: 経路の全体を capture で、続けて bubble で呼ぶ。的でも、足した順に依らず capture のリスナーが先で、止めたらほかへ進まない。 */
+    @Test
+    void captureListenersOfTheTargetRunBeforeTheOthers() {
+        for (boolean stop : new boolean[] {false, true}) {
+            io.github.bulixengine.core.dom.node.HtmlElement target = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+            java.util.List<String> log = new java.util.ArrayList<>();
+            target.addEventListener("ping", e -> log.add("bubble"));
+            target.addEventListener("ping", e -> {
+                log.add("capture " + e.getEventPhase());
+                if (stop) e.stopPropagation();
+            }, true);
+            target.addEventListener("ping", e -> log.add("capture 2"), true);
+            target.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreUIEvent("ping", true, true, 0));
+            assertEquals(stop ? java.util.List.of("capture 2", "capture 2") : java.util.List.of("capture 2", "capture 2", "bubble"), log);
+        }
+    }
 }

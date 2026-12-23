@@ -143,8 +143,6 @@ public final class StandaloneHost implements AutoCloseable {
     private double lastNow;
     /** 1 度でもフレームを組んだか（それまでは {@link #lastNow} がフレームの時刻でない）。 */
     private boolean framed;
-    /** 直近に確定したフレームで見た 3D ワールドの変更回数の合計（変わっていれば確定し直す）。 */
-    private long sceneSignature;
     private long lastFlushNs = -1;
 
     // ---- 論理の側と描画の側の受け渡し ----
@@ -543,7 +541,7 @@ public final class StandaloneHost implements AutoCloseable {
     private Wake currentWake() {
         boolean now = redraw || router.redrawPending() || animating || lastNow < compositorUntil || !ui.smoothScrolls().isEmpty()
                 || ui.invalidationLevel() != InvalidationLevel.NONE || ui.interactionState().changeLedger().hasPending() || ui.resizePending()
-                || ui.timers().hasAnimationFrames() || ui.scene3d().changeSignature() != sceneSignature || ui.observersPending()
+                || ui.timers().hasAnimationFrames() || ui.observersPending()
                 || ui.builtAhead();
         Wake was = wake;
         double due = ui.timers().nextDueMs();
@@ -617,11 +615,6 @@ public final class StandaloneHost implements AutoCloseable {
             lastFlushNs = Clock.SYSTEM.nanos() - t0;
             timings = "flush=" + (lastFlushNs / 1_000_000) + "ms";
         }
-        long sceneSig = ui.scene3d().changeSignature();
-        if (sceneSig != sceneSignature) { // 3D のノード・カメラ・ライトなどが変わった（DOM は変わらないので、ここで拾う）
-            sceneSignature = sceneSig;
-            redraw = true;
-        }
         boolean wasAnimating = animating;
         animating = ui.interactionState().motionTable().runningAt(nowMs); // 確定したフレームが公開した補間の表（M9-4 ③ の 1）
         boolean wasRedraw = router.takeRedraw() | redraw;
@@ -639,9 +632,6 @@ public final class StandaloneHost implements AutoCloseable {
             lastSceneRoot = sceneRoot;
             compositorUntil = SceneAnimations.until(ui.scene(), nowMs);
         }
-        // 確定（3D の写し）がワールドを更新することがある（初回にビューポートの縦横比をカメラへ入れる）。それは確定したフレームに含まれるので、
-        // 次のフレームで「3D が変わった」と数えて一度余計に確定しないよう、ここで署名を取り直す
-        sceneSignature = ui.scene3d().changeSignature();
         committedOnce = true;
     }
 

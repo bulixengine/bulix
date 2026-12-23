@@ -261,6 +261,9 @@ class RemovedTypesGuardTest {
     static final List<String> M6F_7A_DELETED_TYPES = List.of("GlRenderBackend", "VkRenderBackend", "GpuApiKind", "HostDevice",
             "SoftwarePresent", "DesktopVideoDecoder", "SurfaceClipboard", "GpuSurfaceHost");
 
+    /** P6a で消した 3D の型（公開の API は物の取っ手 {@code extension.scene3d.Scene}・{@code Object3D}、束は {@code InstancedBatcher} の 1 つ）。 */
+    static final List<String> P6A_DELETED_SCENE3D_TYPES = List.of("Scene3DController", "Scene3DControllerImpl", "Hit3DResult", "DrawBatch3D");
+
     /**
      * 消した型の表（M7-0: 段ごとに同じ形で散っていた 9 本の番人〔{@code legacy*StaysGone}・{@code domArenaCopyStaysGone}・
      * {@code unwiredAndRemovedTypesStayGone}〕を 1 つにした）。鍵は消した段と行き先、値は識別子として戻ってはならない型の名前。
@@ -281,7 +284,8 @@ class RemovedTypesGuardTest {
             Map.entry("要素の名前の判定（M9-3C・決定 DM。要素定義の登録表 ElementRegistry と StandardElements へ）", M9_3C_DELETED_ELEMENT_TYPES),
             Map.entry("画像の透過の当たり判定 data-hit-alpha（M9-3B ②・決定 CH。独自の属性を撤去）", M9_3B_DELETED_HIT_ALPHA_TYPES),
             Map.entry("補間の 2 本目の持ち手（M9-4 ⑦。書き手 StyleAnimator と表 MotionTable の 1 つへ）", M9_4_DELETED_MOTION_TYPES),
-            Map.entry("GL・Vulkan の描画器の包みと装置・窓・動画の内部の写し（M6f-7A。装置の契約 platform へ。描画器はエンジンが面の上に作る）", M6F_7A_DELETED_TYPES));
+            Map.entry("GL・Vulkan の描画器の包みと装置・窓・動画の内部の写し（M6f-7A。装置の契約 platform へ。描画器はエンジンが面の上に作る）", M6F_7A_DELETED_TYPES),
+            Map.entry("ノード番号で命令する 3D の口と、別に並べた束（P6a。Three.js 風の Scene・Object3D へ）", P6A_DELETED_SCENE3D_TYPES));
 
     @Test
     void removedTypesStayGone() throws IOException {

@@ -59,21 +59,20 @@ class Scene3DFrameBoundaryTest {
     }
 
     @Test
-    void drawingDoesNotWriteTheWorldAndTheLogicSideSetsTheAspect() {
+    void drawingDoesNotWriteTheWorldAndEachReaderUsesItsOwnAspect() {
         try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK)) {
             Scene3DWorld w = v.scene3d().byElementId("s");
             populate(w);
             RenderFrame frame = v.ui().renderFrame(null, null, 0L);
-            assertEquals(2f, w.camera().aspect(), 1e-4f, "論理の側がカメラの縦横比を <scene-3d> の箱に合わせる（当たり判定も同じカメラ）");
             Scene3DSnapshot snap = frame.scene().scene3d().get(w.worldId());
             assertSame(snap, w.snapshot(), "変わっていなければ同じ写し");
 
-            long changes = w.changeCount();
+            float aspect = w.camera().aspect();
             draw(frame);
             SoftwareScene3DRasterizer.render(snap, 64, 128); // 縦長に描いても、ワールドのカメラは書き換えない
-            assertEquals(changes, w.changeCount(), "描くだけではワールドの変更の通し回数は進まない");
-            assertEquals(2f, w.camera().aspect(), 1e-4f);
-            assertSame(snap, w.snapshot());
+            assertEquals(aspect, w.camera().aspect(), "縦横比は読み手が描く範囲から決め、ワールドへは書かない");
+            assertSame(snap, w.snapshot(), "描くだけではワールドは変わらない");
+            assertFalse(v.ui().interactionState().changeLedger().hasPending(), "次のフレームも要らない");
             assertSame(frame.scene().scene3d(), v.ui().renderFrame(null, null, 16L).scene().scene3d(), "3D が変わらなければ同じ組");
         }
     }

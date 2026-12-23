@@ -46,7 +46,6 @@ public final class PackedCssValue {
     public static long calc(int programIndex) { return pack(K_CALC, U_NONE, 0, programIndex); }
 
     public static float floatPayload(long v) { return Float.intBitsToFloat((int) v); }
-    public static int colorArgb(long v) { return (int) v; }
 
     /** 詰めた長さの単位の番号（{@code U_*}）ごとの単位（{@code U_NONE}・{@code U_PERCENT} は null）。名前は {@link CssUnits} の表から引く。 */
     private static final CssUnits.Unit[] UNITS = {null, CssUnits.Unit.PX, null, CssUnits.Unit.EM, CssUnits.Unit.REM, CssUnits.Unit.VW,

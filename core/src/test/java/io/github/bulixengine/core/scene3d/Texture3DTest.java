@@ -82,12 +82,12 @@ class Texture3DTest {
         }
         Scene3DUploadPlan plan = plan(w, 64, 64);
         Set<Texture3D> seen = new HashSet<>();
-        for (DrawBatch3D batch : plan.batches()) {
-            assertNotNull(batch.texture());
-            seen.add(batch.texture());
+        for (int i = 0; i < plan.batchCount(); i++) {
+            assertNotNull(plan.batchTexture(i));
+            seen.add(plan.batchTexture(i));
         }
         assertEquals(2, seen.size(), "同じ形・同じ材質設定でも、画像が違えば別のドロー");
-        assertEquals(2, plan.batches().size());
+        assertEquals(2, plan.batchCount());
     }
 
     @Test
@@ -100,8 +100,8 @@ class Texture3DTest {
         w.arena().setMesh(n, box.meshId());
         w.arena().setMaterial(n, w.materials().registerColor(0xFF336699).materialId());
         Scene3DUploadPlan plan = plan(w, 64, 64);
-        assertEquals(1, plan.batches().size());
-        assertNull(plan.batches().get(0).texture());
+        assertEquals(1, plan.batchCount());
+        assertNull(plan.batchTexture(0));
     }
 
     /** 描画の側と同じ手順の計画（論理の側の写しを、描く範囲の縦横比のカメラでまとめる。M4-5b）。 */

@@ -1,0 +1,26 @@
+package io.github.bulixengine.extension.scene3d;
+
+import java.util.List;
+import org.jetbrains.annotations.ApiStatus;
+
+/** ワールドのレイで物を選ぶ道具（{@link Scene#createRaycaster}。使い回せる）。三角形の表裏は問わない。 */
+@ApiStatus.AvailableSince("2.0")
+@ApiStatus.NonExtendable
+public interface Raycaster {
+
+    /** レイを始点と向きで決める（向きの長さは問わない）。 */
+    Raycaster set(Vector3 origin, Vector3 direction);
+
+    /**
+     * 場面を写しているカメラから、画面の点を通るレイにする。{@code (x, y)} は左下が (-1, -1)・右上が (1, 1)。
+     *
+     * @throws IllegalStateException 要素がまだ配置されていない
+     */
+    Raycaster setFromCamera(double x, double y);
+
+    /** この距離より遠い物には当てない（初めは限りなし）。 */
+    Raycaster setFar(double far);
+
+    /** {@code root} とその子孫に当たった所（物ごとに最も近い 1 点。近い順）。場面を渡せば全ての物。 */
+    List<Intersection> intersect(SceneNode root);
+}

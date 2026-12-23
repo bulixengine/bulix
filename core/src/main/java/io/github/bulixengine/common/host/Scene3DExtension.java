@@ -4,7 +4,7 @@ import io.github.bulixengine.core.dom.element.Scene3DElement;
 import io.github.bulixengine.extension.Extension;
 import io.github.bulixengine.extension.ExtensionContext;
 import io.github.bulixengine.extension.scene3d.Scene3D;
-import io.github.bulixengine.extension.scene3d.Scene3DController;
+import io.github.bulixengine.extension.scene3d.Scene;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -23,18 +23,18 @@ public final class Scene3DExtension implements Extension {
         ctx.services().provide(Scene3D.class, service);
     }
 
-    /** 入れた結果に公式の 3D 拡張のサービスがあれば、ビューの引き口 {@code controllers} へ結ぶ（ビューを作るときに 1 度）。 */
-    static void bind(ExtensionInstaller.Installed installed, Function<String, Optional<Scene3DController>> controllers) {
-        if (installed.services().get(Scene3D.class) instanceof Service s) s.controllers = controllers;
+    /** 入れた結果に公式の 3D 拡張のサービスがあれば、ビューの引き口 {@code scenes} へ結ぶ（ビューを作るときに 1 度）。 */
+    static void bind(ExtensionInstaller.Installed installed, Function<String, Optional<Scene>> scenes) {
+        if (installed.services().get(Scene3D.class) instanceof Service s) s.scenes = scenes;
     }
 
     /** サービスの実体（ビューを作り終えたら結ぶ）。 */
     private static final class Service implements Scene3D {
-        volatile Function<String, Optional<Scene3DController>> controllers;
+        volatile Function<String, Optional<Scene>> scenes;
 
         @Override
-        public Optional<Scene3DController> controller(String elementId) {
-            Function<String, Optional<Scene3DController>> c = controllers;
+        public Optional<Scene> scene(String elementId) {
+            Function<String, Optional<Scene>> c = scenes;
             if (c == null) throw new IllegalStateException("Scene3D はビューを作り終えてから使う");
             return c.apply(elementId);
         }

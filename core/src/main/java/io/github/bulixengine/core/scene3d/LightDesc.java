@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.scene3d;
 
 /**
- * シーン内の主要ディレクショナルライトとアンビエントライトの定義。
+ * 描画器が読むライトの組: 主ライト（指向性 1 灯）・環境光・追加ライト（ポイント / スポット。{@link #MAX_EXTRA} 灯まで）。
  */
 public final class LightDesc {
     private float dirX = -0.4f;
@@ -25,21 +25,26 @@ public final class LightDesc {
     private final float[] extra = new float[MAX_EXTRA * VEC4_PER_EXTRA * 4];
     private int extraCount;
 
-    private long changes;
-
-    /** 変更の通し回数（単調に増える）。 */
-    public long changeCount() { return changes; }
+    /** 既定のライトのまま（文書も Java もライトを書いていない）。 */
+    private boolean defaults = true;
+    /** 変更の知らせ先（{@link Scene3DWorld}）。 */
+    private final Runnable changed;
 
     public LightDesc() {
+        this(() -> { });
+    }
+
+    LightDesc(Runnable changed) {
+        this.changed = changed;
         normalizeDirection();
     }
 
     public void setDirection(float x, float y, float z) {
-        changes++;
         this.dirX = x;
         this.dirY = y;
         this.dirZ = z;
         normalizeDirection();
+        edited();
     }
 
     private void normalizeDirection() {
@@ -56,19 +61,27 @@ public final class LightDesc {
     }
 
     public void setColor(float r, float g, float b, float intensity) {
-        changes++;
         this.lightR = r;
         this.lightG = g;
         this.lightB = b;
         this.intensity = intensity;
+        edited();
     }
 
     public void setAmbient(float r, float g, float b) {
-        changes++;
         this.ambientR = r;
         this.ambientG = g;
         this.ambientB = b;
+        edited();
     }
+
+    private void edited() {
+        defaults = false;
+        changed.run();
+    }
+
+    /** 作りたての既定のライトのままか（ライトを 1 つも書いていない場面。API のライトがあれば、この既定は使わない）。 */
+    boolean isDefault() { return defaults; }
 
     /**
      * ポイントライトを足す。強さは {@code color × intensity}、{@code range} は光が 0 になる距離（逆二乗減衰に窓をかける）。
@@ -101,41 +114,34 @@ public final class LightDesc {
         }
         extra[o + 8] = dx; extra[o + 9] = dy; extra[o + 10] = dz; extra[o + 11] = point ? POINT_MARK : cosOuter;
         extraCount++;
-        changes++;
+        edited();
         return true;
-    }
-
-    /** 追加ライトを全部外す。 */
-    public void clearExtras() {
-        if (extraCount == 0) return;
-        extraCount = 0;
-        changes++;
     }
 
     /** 作りたてと同じ既定のライト（主ライト・環境光の既定値、追加ライトなし）へ戻す。 */
     public void resetToDefaults() {
-        LightDesc d = new LightDesc();
-        boolean same = extraCount == 0 && dirX == d.dirX && dirY == d.dirY && dirZ == d.dirZ && lightR == d.lightR && lightG == d.lightG
-                && lightB == d.lightB && intensity == d.intensity && ambientR == d.ambientR && ambientG == d.ambientG && ambientB == d.ambientB;
-        if (same) return;
-        dirX = d.dirX; dirY = d.dirY; dirZ = d.dirZ;
-        lightR = d.lightR; lightG = d.lightG; lightB = d.lightB; intensity = d.intensity;
-        ambientR = d.ambientR; ambientG = d.ambientG; ambientB = d.ambientB;
-        extraCount = 0;
-        changes++;
+        if (defaults) return;
+        copyFrom(new LightDesc());
+        defaults = true;
+        changed.run();
     }
 
     public int extraCount() { return extraCount; }
 
-    /** 同じ値の別の実体（M4-5b。論理の側の写し {@link Scene3DSnapshot} が持つ。変更の通し回数は 0 から）。 */
+    /** 同じ値の別の実体（論理の側の写し {@link Scene3DSnapshot} が持つ。変更は誰にも知らせない）。 */
     public LightDesc copy() {
         LightDesc c = new LightDesc();
-        c.dirX = dirX; c.dirY = dirY; c.dirZ = dirZ;
-        c.lightR = lightR; c.lightG = lightG; c.lightB = lightB; c.intensity = intensity;
-        c.ambientR = ambientR; c.ambientG = ambientG; c.ambientB = ambientB;
-        System.arraycopy(extra, 0, c.extra, 0, extra.length);
-        c.extraCount = extraCount;
+        c.copyFrom(this);
+        c.defaults = defaults;
         return c;
+    }
+
+    private void copyFrom(LightDesc o) {
+        dirX = o.dirX; dirY = o.dirY; dirZ = o.dirZ;
+        lightR = o.lightR; lightG = o.lightG; lightB = o.lightB; intensity = o.intensity;
+        ambientR = o.ambientR; ambientG = o.ambientG; ambientB = o.ambientB;
+        System.arraycopy(o.extra, 0, extra, 0, extra.length);
+        extraCount = o.extraCount;
     }
 
     /** 追加ライトの生データ（{@code extraCount() × VEC4_PER_EXTRA × 4} 個の float が有効。読み取り専用で使う）。 */

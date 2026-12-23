@@ -80,7 +80,7 @@ public final class GltfBinaryLoader {
     private static final class Node {
         float[] trs = {0, 0, 0, 0, 0, 0, 1, 1, 1, 1}; // pos3 quat4 scale3
         int[] children = new int[0];
-        int mesh = -1;
+        int mesh = -1; String name;
     }
 
     private static final class Mat {
@@ -217,6 +217,7 @@ public final class GltfBinaryLoader {
 
     private static Node node(JsonObject o, Parsed out) {
         Node n = new Node();
+        n.name = str(o, "name");
         if (o.has("mesh")) n.mesh = o.get("mesh").getAsInt();
         JsonArray ch = arr(o, "children");
         if (ch != null) {
@@ -245,9 +246,7 @@ public final class GltfBinaryLoader {
 
     /** 列優先 4×4 を 平行移動・回転（四元数）・拡大縮小へ分ける（せん断は捨てる）。 */
     static void decompose(float[] m, float[] trs) {
-        trs[0] = m[12];
-        trs[1] = m[13];
-        trs[2] = m[14];
+        System.arraycopy(m, 12, trs, 0, 3);
         float sx = len(m[0], m[1], m[2]), sy = len(m[4], m[5], m[6]), sz = len(m[8], m[9], m[10]);
         float det = m[0] * (m[5] * m[10] - m[9] * m[6]) - m[4] * (m[1] * m[10] - m[9] * m[2]) + m[8] * (m[1] * m[6] - m[5] * m[2]);
         if (det < 0) sx = -sx;
@@ -686,6 +685,7 @@ public final class GltfBinaryLoader {
         Node n = p.nodes.get(nodeIdx);
         int id = parent == Scene3DArena.NULL_NODE ? arena.allocateNode() : arena.allocateNode(parent);
         all.add(id);
+        arena.setName(id, n.name);
         arena.setPosition(id, n.trs[0], n.trs[1], n.trs[2]);
         arena.setRotationQuat(id, n.trs[3], n.trs[4], n.trs[5], n.trs[6]);
         arena.setScale(id, n.trs[7], n.trs[8], n.trs[9]);

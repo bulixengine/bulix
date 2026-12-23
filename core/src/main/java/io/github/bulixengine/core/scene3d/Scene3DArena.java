@@ -8,8 +8,13 @@ import java.util.Arrays;
 /**
  * 3D シーンノードのオフヒープ SoA アリーナ。
  *
- * <p>全列は 64 バイト境界に揃ったオフヒープ列（{@link OffHeapFloatColumn} / {@link OffHeapIntColumn}）で確保し、
- * フリーリストによる O(1) 再利用と親優先のトポロジカル走査順を保持する。</p>
+ * <p>数の列は 64 バイト境界に揃ったオフヒープ列（{@link OffHeapFloatColumn} / {@link OffHeapIntColumn}）で確保し、解放したスロットは
+ * フリーリストで O(1) に使い回す。スロットごとの世代（{@link #generation}）が、番号だけを覚えている取っ手（公開の {@code Object3D}）に
+ * 自分のノードがまだ生きているかを教える。</p>
+ *
+ * <p>姿勢・親子・可視の変わったノードは列 {@link #pending} に 1 度だけ入り、{@link Transform3DSystem} がその部分木だけを解く。
+ * 絵に出るノードは、場面に付いていて（{@link #FLAG_DETACHED} でない根の下）、自分と祖先が全て可視のもの（{@link #FLAG_SHOWN}。
+ * 変形と一緒に解く）。書き換えたスロットの塊（{@link #CHUNK_SLOTS} 個ずつ）に印を付け、写し {@link Scene3DSnapshot} はその塊だけを作り直す。</p>
  */
 public final class Scene3DArena {
     public static final int NULL_NODE = -1;
@@ -17,7 +22,7 @@ public final class Scene3DArena {
     public static final int TRS_STRIDE = 10;
     public static final int MAT_STRIDE = 16;
     public static final int BOUNDS_STRIDE = 6;
-    public static final int TOPO_STRIDE = 4;
+    public static final int TOPO_STRIDE = 5;
     public static final int RENDER_STRIDE = 4;
 
     public static final int TRS_POS_X = 0;
@@ -34,7 +39,8 @@ public final class Scene3DArena {
     public static final int TOPO_PARENT = 0;
     public static final int TOPO_FIRST_CHILD = 1;
     public static final int TOPO_NEXT_SIBLING = 2;
-    public static final int TOPO_DEPTH = 3;
+    public static final int TOPO_LAST_CHILD = 3;
+    public static final int TOPO_PREV_SIBLING = 4;
 
     public static final int RENDER_MESH_ID = 0;
     public static final int RENDER_MATERIAL_ID = 1;
@@ -42,8 +48,18 @@ public final class Scene3DArena {
     public static final int RENDER_FLAGS = 3;
 
     public static final int FLAG_VISIBLE = 1 << 0;
-    public static final int FLAG_DIRTY = 1 << 1;
+    /** 列 {@link #pending} に入っている（変形をまだ解いていない）。 */
+    static final int FLAG_PENDING = 1 << 1;
     public static final int FLAG_ALIVE = 1 << 2;
+    /** 場面に付いていない部分木の根（API が作っただけ・外したノード。描かず、当たらない）。 */
+    public static final int FLAG_DETACHED = 1 << 3;
+    /** 絵に出る（場面に付いていて、自分と祖先が全て可視）。変形と一緒に解く。 */
+    public static final int FLAG_SHOWN = 1 << 4;
+    /** 文書の要素（{@code <mesh-3d>} ほか）と、その {@code src} のモデルのノード。並びと寿命は文書が決める。 */
+    public static final int FLAG_DOCUMENT = 1 << 5;
+
+    /** 写しと「変わった」の印の単位（スロットの数）。 */
+    public static final int CHUNK_SLOTS = 64;
 
     private static final int INITIAL_CAPACITY = 64;
 
@@ -60,19 +76,37 @@ public final class Scene3DArena {
     private int[] freeStack;
     private int freeTop;
 
-    private int[] topoOrder;
-    private int[] dfsStack;
-    private int topoCount;
-    private boolean topoDirty = true;
-    /** 見た目に効く変更のたびに増える（静止シーンの再描画を飛ばす判定用。{@link Scene3DWorld#changeCount()}）。 */
-    private long changes;
-    private boolean anyTransformDirty = true;
+    /** 場面の根（親の無い、場面に付いたノード）の兄弟の列の端。 */
+    private int rootHead = NULL_NODE, rootTail = NULL_NODE;
+    private int[] stack;
+    /** 姿勢・親子・可視・形が変わり、まだ解いていないノード（同じノードは 1 度だけ入る）。 */
+    private int[] pending = new int[16];
+    private int pendingCount;
+    /** 前の写しの後に中身が変わった塊。 */
+    private boolean[] staleChunks;
+    /** スロットの世代（解放のたびに進む）。 */
+    private int[] generations;
+    /** カメラ・ライトの設定（{@link NodePart}。ふつうのノードは null）。 */
+    private NodePart[] parts;
+    /** 名前（文書の要素の id・glTF のノードの名前・API の名前。無ければ null）。 */
+    private String[] names;
+    /** 見た目に効く変更の知らせ先（{@link Scene3DWorld}）。 */
+    private final Runnable changed;
 
     public Scene3DArena() {
         this(INITIAL_CAPACITY);
     }
 
     public Scene3DArena(int initialCapacity) {
+        this(initialCapacity, () -> { });
+    }
+
+    Scene3DArena(Runnable changed) {
+        this(INITIAL_CAPACITY, changed);
+    }
+
+    private Scene3DArena(int initialCapacity, Runnable changed) {
+        this.changed = changed;
         this.capacity = Math.max(16, initialCapacity);
         this.localTrs = new OffHeapFloatColumn(this.capacity * TRS_STRIDE);
         this.worldMat = new OffHeapFloatColumn(this.capacity * MAT_STRIDE);
@@ -80,8 +114,11 @@ public final class Scene3DArena {
         this.topology = new OffHeapIntColumn(this.capacity * TOPO_STRIDE);
         this.renderRef = new OffHeapIntColumn(this.capacity * RENDER_STRIDE);
         this.freeStack = new int[this.capacity];
-        this.topoOrder = new int[this.capacity];
-        this.dfsStack = new int[this.capacity];
+        this.stack = new int[this.capacity];
+        this.staleChunks = new boolean[chunks(this.capacity)];
+        this.generations = new int[this.capacity];
+        this.parts = new NodePart[this.capacity];
+        this.names = new String[this.capacity];
     }
 
     public int capacity() { return capacity; }
@@ -98,11 +135,15 @@ public final class Scene3DArena {
         return allocateNode(NULL_NODE);
     }
 
-    /** 変更の通し回数。単調に増える。 */
-    public long changeCount() { return changes; }
+    /** 場面に付いていないノード（{@link #setParent} で付けるまで描かない）。 */
+    public int allocateDetachedNode() {
+        int id = allocateNode(NULL_NODE);
+        unlinkChild(id, NULL_NODE);
+        setFlag(id, FLAG_DETACHED, true);
+        return id;
+    }
 
     public int allocateNode(int parent) {
-        changes++;
         if (parent != NULL_NODE) {
             checkAlive(parent);
         }
@@ -117,11 +158,7 @@ public final class Scene3DArena {
         }
         aliveCount++;
         initNode(id);
-        if (parent != NULL_NODE) {
-            linkChild(id, parent);
-        } else {
-            topoDirty = true;
-        }
+        linkChild(id, parent);
         return id;
     }
 
@@ -152,14 +189,15 @@ public final class Scene3DArena {
         topology.set(tBase + TOPO_PARENT, NULL_NODE);
         topology.set(tBase + TOPO_FIRST_CHILD, NULL_NODE);
         topology.set(tBase + TOPO_NEXT_SIBLING, NULL_NODE);
-        topology.set(tBase + TOPO_DEPTH, 0);
+        topology.set(tBase + TOPO_LAST_CHILD, NULL_NODE);
+        topology.set(tBase + TOPO_PREV_SIBLING, NULL_NODE);
 
         int rBase = id * RENDER_STRIDE;
         renderRef.set(rBase + RENDER_MESH_ID, -1);
         renderRef.set(rBase + RENDER_MATERIAL_ID, 0);
         renderRef.set(rBase + RENDER_ENTITY_TAG, 0);
-        renderRef.set(rBase + RENDER_FLAGS, FLAG_ALIVE | FLAG_VISIBLE | FLAG_DIRTY);
-        anyTransformDirty = true;
+        renderRef.set(rBase + RENDER_FLAGS, FLAG_ALIVE | FLAG_VISIBLE);
+        queue(id);
     }
 
     public boolean isAlive(int id) {
@@ -167,109 +205,129 @@ public final class Scene3DArena {
         return (renderRef.get(id * RENDER_STRIDE + RENDER_FLAGS) & FLAG_ALIVE) != 0;
     }
 
+    /** スロット {@code id} の世代。生きているノードの番号と世代の組は、解放すると二度と使われない。 */
+    public int generation(int id) {
+        return generations[id];
+    }
+
+    private boolean hasFlag(int id, int flag) {
+        return isAlive(id) && (renderRef.get(id * RENDER_STRIDE + RENDER_FLAGS) & flag) != 0;
+    }
+
+    private void setFlag(int id, int flag, boolean on) {
+        int idx = id * RENDER_STRIDE + RENDER_FLAGS;
+        int flags = renderRef.get(idx);
+        renderRef.set(idx, on ? flags | flag : flags & ~flag);
+    }
+
+    /** ノード自身の可視の設定（祖先が隠れていれば、真でも描かない。{@link #isShown}）。 */
     public boolean isVisible(int id) {
-        if (!isAlive(id)) return false;
-        return (renderRef.get(id * RENDER_STRIDE + RENDER_FLAGS) & FLAG_VISIBLE) != 0;
+        return hasFlag(id, FLAG_VISIBLE);
+    }
+
+    /** 絵に出るか（直近に解いたときの、場面に付いていて自分と祖先が全て可視）。 */
+    public boolean isShown(int id) {
+        return hasFlag(id, FLAG_SHOWN);
+    }
+
+    /** 場面に付いていない部分木の根か。 */
+    public boolean isDetached(int id) {
+        return hasFlag(id, FLAG_DETACHED);
+    }
+
+    /** 文書の要素のノードか（{@link #FLAG_DOCUMENT}）。 */
+    public boolean ownedByDocument(int id) {
+        return hasFlag(id, FLAG_DOCUMENT);
+    }
+
+    /** ノードを文書のものにする（{@code Scene3DDomSync}）。 */
+    public void claimForDocument(int id) {
+        checkAlive(id);
+        setFlag(id, FLAG_DOCUMENT, true);
     }
 
     public void setVisible(int id, boolean visible) {
         checkAlive(id);
-        int idx = id * RENDER_STRIDE + RENDER_FLAGS;
-        int flags = renderRef.get(idx);
-        renderRef.set(idx, visible ? (flags | FLAG_VISIBLE) : (flags & ~FLAG_VISIBLE));
-        changes++;
+        if (isVisible(id) == visible) return;
+        setFlag(id, FLAG_VISIBLE, visible);
+        queue(id); // 子孫の見え方も替わる
     }
 
+    /** {@code child} を {@code newParent} の最後の子にする（{@link #NULL_NODE} なら場面の根に付ける）。 */
     public void setParent(int child, int newParent) {
         checkAlive(child);
         if (newParent != NULL_NODE) {
             checkAlive(newParent);
-            if (child == newParent) {
-                throw new IllegalArgumentException("Node cannot be its own parent: " + child);
-            }
             for (int anc = newParent; anc != NULL_NODE; anc = topology.get(anc * TOPO_STRIDE + TOPO_PARENT)) {
-                if (anc == child) {
-                    throw new IllegalArgumentException("Cycle detected reparenting " + child + " under " + newParent);
-                }
+                if (anc == child) throw new IllegalArgumentException("Cycle detected reparenting " + child + " under " + newParent);
             }
         }
         int currentParent = topology.get(child * TOPO_STRIDE + TOPO_PARENT);
-        if (currentParent == newParent) return;
-        if (currentParent != NULL_NODE) {
-            unlinkChild(child, currentParent);
-        }
-        if (newParent != NULL_NODE) {
-            linkChild(child, newParent);
-        } else {
-            topology.set(child * TOPO_STRIDE + TOPO_PARENT, NULL_NODE);
-            topology.set(child * TOPO_STRIDE + TOPO_NEXT_SIBLING, NULL_NODE);
-            topology.set(child * TOPO_STRIDE + TOPO_DEPTH, 0);
-        }
-        markDirty(child);
-        topoDirty = true;
+        boolean stays = currentParent == newParent && !isDetached(child);
+        if (!isDetached(child)) unlinkChild(child, currentParent);
+        setFlag(child, FLAG_DETACHED, false);
+        linkChild(child, newParent);
+        if (!stays) queue(child); // 並びだけの入れ替えは絵を変えない
     }
 
+    /** {@code id} の部分木を場面から外す（ノードは生きたまま）。 */
+    public void detach(int id) {
+        if (isDetached(id)) return;
+        unlinkChild(id, parentOf(id));
+        setFlag(id, FLAG_DETACHED, true);
+        queue(id);
+    }
+
+    /** {@code child} を {@code parent}（{@link #NULL_NODE} なら場面の根）の子の列の最後へつなぐ。 */
     private void linkChild(int child, int parent) {
-        int parentFirstIdx = parent * TOPO_STRIDE + TOPO_FIRST_CHILD;
-        int prevFirst = topology.get(parentFirstIdx);
+        int last = parent == NULL_NODE ? rootTail : topology.get(parent * TOPO_STRIDE + TOPO_LAST_CHILD);
         topology.set(child * TOPO_STRIDE + TOPO_PARENT, parent);
-        topology.set(child * TOPO_STRIDE + TOPO_NEXT_SIBLING, prevFirst);
-        topology.set(parentFirstIdx, child);
-        topoDirty = true;
+        topology.set(child * TOPO_STRIDE + TOPO_PREV_SIBLING, last);
+        topology.set(child * TOPO_STRIDE + TOPO_NEXT_SIBLING, NULL_NODE);
+        if (last != NULL_NODE) topology.set(last * TOPO_STRIDE + TOPO_NEXT_SIBLING, child);
+        else setEnd(parent, TOPO_FIRST_CHILD, child);
+        setEnd(parent, TOPO_LAST_CHILD, child);
+    }
+
+    private void setEnd(int parent, int end, int child) {
+        if (parent != NULL_NODE) topology.set(parent * TOPO_STRIDE + end, child);
+        else if (end == TOPO_FIRST_CHILD) rootHead = child;
+        else rootTail = child;
     }
 
     private void unlinkChild(int child, int parent) {
-        int parentFirstIdx = parent * TOPO_STRIDE + TOPO_FIRST_CHILD;
-        int cur = topology.get(parentFirstIdx);
-        if (cur == child) {
-            topology.set(parentFirstIdx, topology.get(child * TOPO_STRIDE + TOPO_NEXT_SIBLING));
-            topology.set(child * TOPO_STRIDE + TOPO_NEXT_SIBLING, NULL_NODE);
-            return;
-        }
-        while (cur != NULL_NODE) {
-            int nextIdx = cur * TOPO_STRIDE + TOPO_NEXT_SIBLING;
-            int next = topology.get(nextIdx);
-            if (next == child) {
-                topology.set(nextIdx, topology.get(child * TOPO_STRIDE + TOPO_NEXT_SIBLING));
-                topology.set(child * TOPO_STRIDE + TOPO_NEXT_SIBLING, NULL_NODE);
-                return;
-            }
-            cur = next;
-        }
+        int prev = topology.get(child * TOPO_STRIDE + TOPO_PREV_SIBLING), next = topology.get(child * TOPO_STRIDE + TOPO_NEXT_SIBLING);
+        if (prev != NULL_NODE) topology.set(prev * TOPO_STRIDE + TOPO_NEXT_SIBLING, next);
+        else setEnd(parent, TOPO_FIRST_CHILD, next);
+        if (next != NULL_NODE) topology.set(next * TOPO_STRIDE + TOPO_PREV_SIBLING, prev);
+        else setEnd(parent, TOPO_LAST_CHILD, prev);
+        topology.set(child * TOPO_STRIDE + TOPO_PARENT, NULL_NODE);
+        topology.set(child * TOPO_STRIDE + TOPO_PREV_SIBLING, NULL_NODE);
+        topology.set(child * TOPO_STRIDE + TOPO_NEXT_SIBLING, NULL_NODE);
     }
 
     /**
      * ノードとその子孫サブツリーを解放し、フリーリストへ戻す。
      */
     public void freeNode(int id) {
-        changes++;
         checkAlive(id);
-        int parent = topology.get(id * TOPO_STRIDE + TOPO_PARENT);
-        if (parent != NULL_NODE) {
-            unlinkChild(id, parent);
-        }
+        if (!isDetached(id)) unlinkChild(id, parentOf(id));
         int sp = 0;
-        dfsStack[sp++] = id;
+        stack[sp++] = id;
         while (sp > 0) {
-            int cur = dfsStack[--sp];
-            int child = topology.get(cur * TOPO_STRIDE + TOPO_FIRST_CHILD);
-            while (child != NULL_NODE) {
-                int next = topology.get(child * TOPO_STRIDE + TOPO_NEXT_SIBLING);
-                if (sp >= dfsStack.length) {
-                    dfsStack = Arrays.copyOf(dfsStack, dfsStack.length * 2);
-                }
-                dfsStack[sp++] = child;
-                child = next;
-            }
-            topology.set(cur * TOPO_STRIDE + TOPO_PARENT, NULL_NODE);
-            topology.set(cur * TOPO_STRIDE + TOPO_FIRST_CHILD, NULL_NODE);
-            topology.set(cur * TOPO_STRIDE + TOPO_NEXT_SIBLING, NULL_NODE);
+            int cur = stack[--sp];
+            for (int child = firstChild(cur); child != NULL_NODE; child = nextSibling(child)) stack[sp++] = child; // 深さによらず生きているノードの数まで
+            markStale(cur);
+            for (int k = 0; k < TOPO_STRIDE; k++) topology.set(cur * TOPO_STRIDE + k, NULL_NODE);
             renderRef.set(cur * RENDER_STRIDE + RENDER_MESH_ID, -1);
             renderRef.set(cur * RENDER_STRIDE + RENDER_FLAGS, 0);
+            parts[cur] = null;
+            names[cur] = null;
+            generations[cur]++;
             freeStack[freeTop++] = cur;
             aliveCount--;
         }
-        topoDirty = true;
+        changed.run();
     }
 
     public void setPosition(int id, float x, float y, float z) {
@@ -278,7 +336,7 @@ public final class Scene3DArena {
         localTrs.set(b + TRS_POS_X, x);
         localTrs.set(b + TRS_POS_Y, y);
         localTrs.set(b + TRS_POS_Z, z);
-        markDirty(id);
+        queue(id);
     }
 
     public void setRotationQuat(int id, float qx, float qy, float qz, float qw) {
@@ -301,7 +359,7 @@ public final class Scene3DArena {
         localTrs.set(b + TRS_ROT_Y, qy);
         localTrs.set(b + TRS_ROT_Z, qz);
         localTrs.set(b + TRS_ROT_W, qw);
-        markDirty(id);
+        queue(id);
     }
 
     public void setRotationEulerRadians(int id, float rx, float ry, float rz) {
@@ -311,7 +369,7 @@ public final class Scene3DArena {
         float sx = (float) Math.sin(hx), cx = (float) Math.cos(hx);
         float sy = (float) Math.sin(hy), cy = (float) Math.cos(hy);
         float sz = (float) Math.sin(hz), cz = (float) Math.cos(hz);
-        // XYZ intrinsic == ZYX extrinsic? Standard Y*X*Z or Z*Y*X: q = qz * qy * qx
+        // R = Rz · Ry · Rx（固定の軸の X → Y → Z の順に回す）: q = qz * qy * qx
         float qw = cz * cy * cx + sz * sy * sx;
         float qx = cz * cy * sx - sz * sy * cx;
         float qy = cz * sy * cx + sz * cy * sx;
@@ -325,24 +383,27 @@ public final class Scene3DArena {
         localTrs.set(b + TRS_SCALE_X, sx);
         localTrs.set(b + TRS_SCALE_Y, sy);
         localTrs.set(b + TRS_SCALE_Z, sz);
-        markDirty(id);
+        queue(id);
     }
 
     public void setMesh(int id, int meshId) {
         checkAlive(id);
         renderRef.set(id * RENDER_STRIDE + RENDER_MESH_ID, meshId);
-        markDirty(id);
+        queue(id);
     }
 
     public void setMaterial(int id, int materialId) {
         checkAlive(id);
         renderRef.set(id * RENDER_STRIDE + RENDER_MATERIAL_ID, materialId);
-        changes++;
+        markStale(id);
+        changed.run();
     }
 
     public void setEntityTag(int id, int entityTag) {
         checkAlive(id);
         renderRef.set(id * RENDER_STRIDE + RENDER_ENTITY_TAG, entityTag);
+        markStale(id);
+        changed.run();
     }
 
     public int meshId(int id) {
@@ -365,81 +426,68 @@ public final class Scene3DArena {
         return topology.get(id * TOPO_STRIDE + TOPO_PARENT);
     }
 
-    public void markDirty(int id) {
+    /** 最初の子（{@code id} が {@link #NULL_NODE} なら場面の最初の根。無ければ {@link #NULL_NODE}）。 */
+    public int firstChild(int id) {
+        return id == NULL_NODE ? rootHead : topology.get(id * TOPO_STRIDE + TOPO_FIRST_CHILD);
+    }
+
+    /** 次の兄弟（無ければ {@link #NULL_NODE}）。 */
+    public int nextSibling(int id) {
+        return topology.get(id * TOPO_STRIDE + TOPO_NEXT_SIBLING);
+    }
+
+    /** カメラ・ライトの設定（ふつうのノードは null）。 */
+    public NodePart part(int id) {
+        checkAlive(id);
+        return parts[id];
+    }
+
+    void setPart(int id, NodePart part) {
+        checkAlive(id);
+        parts[id] = part;
+    }
+
+    public String name(int id) {
+        checkAlive(id);
+        return names[id];
+    }
+
+    public void setName(int id, String name) {
+        checkAlive(id);
+        names[id] = name;
+    }
+
+    /** {@code id} の部分木の変形と見え方を、次に解くときに解き直す。 */
+    private void queue(int id) {
         int idx = id * RENDER_STRIDE + RENDER_FLAGS;
-        renderRef.set(idx, renderRef.get(idx) | FLAG_DIRTY);
-        anyTransformDirty = true;
-        changes++;
-    }
-
-    public void markAllDirty() {
-        changes++;
-        for (int i = 0; i < highWater; i++) {
-            int idx = i * RENDER_STRIDE + RENDER_FLAGS;
-            int f = renderRef.get(idx);
-            if ((f & FLAG_ALIVE) != 0) {
-                renderRef.set(idx, f | FLAG_DIRTY);
-            }
+        int flags = renderRef.get(idx);
+        if ((flags & FLAG_PENDING) == 0) {
+            renderRef.set(idx, flags | FLAG_PENDING);
+            if (pendingCount == pending.length) pending = Arrays.copyOf(pending, pendingCount * 2);
+            pending[pendingCount++] = id;
         }
-        anyTransformDirty = true;
+        changed.run();
     }
 
-    /** 変換系（ワールド行列・AABB）が更新された回数。レイキャストの BVH が作り直しの要否を決める。 */
-    public long transformEpoch() { return transformEpoch; }
+    int[] pending() { return pending; }
 
-    void bumpTransformEpoch() { transformEpoch++; }
+    int pendingCount() { return pendingCount; }
 
-    private long transformEpoch;
+    void clearPending() { pendingCount = 0; }
 
-    boolean consumeTransformDirty() {
-        boolean d = anyTransformDirty || topoDirty;
-        anyTransformDirty = false;
-        return d;
+    /** 部分木をたどる作業用の列（ノードの数だけの長さがある）。 */
+    int[] stack() { return stack; }
+
+    void markStale(int id) { staleChunks[id / CHUNK_SLOTS] = true; }
+
+    /** 塊 {@code chunk} が前に聞いた後に変わったか（聞くと下ろす。聞くのは写しを作る {@link Scene3DWorld} だけ）。 */
+    boolean takeStale(int chunk) {
+        boolean was = staleChunks[chunk];
+        staleChunks[chunk] = false;
+        return was;
     }
 
-    /**
-     * 親が必ず子より先に現れるトポロジカル走査順配列を返す（必要な時のみ再構築）。
-     */
-    public int[] topologicalOrder() {
-        if (topoDirty) {
-            rebuildTopoOrder();
-        }
-        return topoOrder;
-    }
-
-    public int topologicalCount() {
-        if (topoDirty) {
-            rebuildTopoOrder();
-        }
-        return topoCount;
-    }
-
-    private void rebuildTopoOrder() {
-        topoCount = 0;
-        for (int root = 0; root < highWater; root++) {
-            int flags = renderRef.get(root * RENDER_STRIDE + RENDER_FLAGS);
-            if ((flags & FLAG_ALIVE) == 0) continue;
-            if (topology.get(root * TOPO_STRIDE + TOPO_PARENT) != NULL_NODE) continue;
-            topology.set(root * TOPO_STRIDE + TOPO_DEPTH, 0);
-            int sp = 0;
-            dfsStack[sp++] = root;
-            while (sp > 0) {
-                int cur = dfsStack[--sp];
-                topoOrder[topoCount++] = cur;
-                int childDepth = topology.get(cur * TOPO_STRIDE + TOPO_DEPTH) + 1;
-                int child = topology.get(cur * TOPO_STRIDE + TOPO_FIRST_CHILD);
-                while (child != NULL_NODE) {
-                    topology.set(child * TOPO_STRIDE + TOPO_DEPTH, childDepth);
-                    if (sp >= dfsStack.length) {
-                        dfsStack = Arrays.copyOf(dfsStack, dfsStack.length * 2);
-                    }
-                    dfsStack[sp++] = child;
-                    child = topology.get(child * TOPO_STRIDE + TOPO_NEXT_SIBLING);
-                }
-            }
-        }
-        topoDirty = false;
-    }
+    static int chunks(int slots) { return (slots + CHUNK_SLOTS - 1) / CHUNK_SLOTS; }
 
     private void checkAlive(int id) {
         if (!isAlive(id)) {
@@ -465,8 +513,11 @@ public final class Scene3DArena {
         this.topology = newTopo;
         this.renderRef = newRender;
         this.freeStack = Arrays.copyOf(freeStack, newCapacity);
-        this.topoOrder = Arrays.copyOf(topoOrder, newCapacity);
-        this.dfsStack = Arrays.copyOf(dfsStack, newCapacity);
+        this.stack = Arrays.copyOf(stack, newCapacity);
+        this.staleChunks = Arrays.copyOf(staleChunks, chunks(newCapacity));
+        this.generations = Arrays.copyOf(generations, newCapacity);
+        this.parts = Arrays.copyOf(parts, newCapacity);
+        this.names = Arrays.copyOf(names, newCapacity);
         this.capacity = newCapacity;
     }
 }

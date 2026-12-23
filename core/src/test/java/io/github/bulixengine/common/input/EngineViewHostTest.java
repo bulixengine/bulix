@@ -182,7 +182,7 @@ class EngineViewHostTest {
             assertNull(v.scene3d().byElementId("missing"));
             v.close();
             assertNull(v.scene3d().world(world.worldId()), "文書を捨てると世界も捨てる");
-            assertEquals(0L, v.scene3d().changeSignature());
+            assertTrue(world.isClosed());
         }
     }
 }

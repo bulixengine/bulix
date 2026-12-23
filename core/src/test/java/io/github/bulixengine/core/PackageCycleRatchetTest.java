@@ -150,9 +150,9 @@ class PackageCycleRatchetTest {
     }
 
     /** {@code common} の下の層。並びは参照してよい向き（後ろのものは前のものだけを見る）。 */
-    static final List<String> COMMON_LAYERS = List.of("document", "view", "input", "host");
+    static final List<String> COMMON_LAYERS = List.of("document", "view", "scene3d", "input", "host");
 
-    /** 文書の読み込み → ビュー → 入力 → ホストの順に、上の層だけが下の層を知る。{@code common} の直下には型を置かない。 */
+    /** 文書の読み込み → ビュー → 3D の場面の API → 入力 → ホストの順に、上の層だけが下の層を知る。{@code common} の直下には型を置かない。 */
     @Test
     void commonLayersLookOnlyDown() throws IOException {
         List<String> bad = new ArrayList<>();

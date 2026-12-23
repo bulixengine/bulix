@@ -19,20 +19,21 @@ public final class GeometryPool {
     private ByteBuffer indexBuffer = ByteBuffer.allocateDirect(8192 * INDEX_STRIDE_BYTES).order(ByteOrder.nativeOrder());
     private int totalVertices;
     private int totalIndices;
-    private long version = 1L;
+    /** 今の見え方（メッシュを足すと捨てる）。 */
+    private MeshBuffers buffers;
 
     public int meshCount() { return meshes.size(); }
     public int totalVertices() { return totalVertices; }
     public int totalIndices() { return totalIndices; }
-    public long version() { return version; }
 
     public MeshHandle mesh(int meshId) {
         return meshes.get(meshId);
     }
 
-    /** 登録済みのメッシュの不変の写し（M4-5b。{@link Scene3DSnapshot} が持つ。足すだけなので、写した後の番号は変わらない）。 */
-    public synchronized java.util.List<MeshHandle> meshesView() {
-        return java.util.List.copyOf(meshes);
+    /** 登録済みの全メッシュの不変の見え方（メッシュを足していなければ同じ実体）。 */
+    public synchronized MeshBuffers buffers() {
+        if (buffers == null) buffers = new MeshBuffers(meshes.toArray(new MeshHandle[0]), vertexBufferSlice(), indexBufferSlice());
+        return buffers;
     }
 
     public MeshHandle meshOrNull(int meshId) {
@@ -40,11 +41,11 @@ public final class GeometryPool {
         return meshes.get(meshId);
     }
 
-    public ByteBuffer vertexBufferSlice() {
+    private ByteBuffer vertexBufferSlice() {
         return vertexBuffer.slice(0, totalVertices * VERTEX_STRIDE_BYTES).order(ByteOrder.nativeOrder());
     }
 
-    public ByteBuffer indexBufferSlice() {
+    private ByteBuffer indexBufferSlice() {
         return indexBuffer.slice(0, totalIndices * INDEX_STRIDE_BYTES).order(ByteOrder.nativeOrder());
     }
 
@@ -97,7 +98,7 @@ public final class GeometryPool {
         meshes.add(handle);
         totalVertices += vCount;
         totalIndices += iCount;
-        version++;
+        buffers = null;
         return handle;
     }
 

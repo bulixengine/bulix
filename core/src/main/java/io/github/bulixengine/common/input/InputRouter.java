@@ -17,7 +17,6 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneHit;
-import io.github.bulixengine.core.scene3d.CameraOrbit;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 
 import java.util.function.Consumer;
@@ -245,7 +244,8 @@ public final class InputRouter {
         pointers.moveTo(at.id());
         if (orbitWorld != null && leftDown) {
             // ドラッグで回す: 右へ引くと対象が右へ回る（カメラは左へ回り込む）、下へ引くとカメラが上がって見下ろす
-            CameraOrbit.orbit(orbitWorld.camera(), (float) (pointerX - x) * ORBIT_RAD_PER_PIXEL, (float) (y - pointerY) * ORBIT_RAD_PER_PIXEL);
+            orbitWorld.dragBy(x - pointerX, y - pointerY);
+            orbitWorld.orbit((float) (pointerX - x) * ORBIT_RAD_PER_PIXEL, (float) (y - pointerY) * ORBIT_RAD_PER_PIXEL);
         }
         pointerX = x;
         pointerY = y;
@@ -267,6 +267,7 @@ public final class InputRouter {
             return;
         }
         if (!input.hover(x, y).isEmpty() || heldConsumed) consumed(); // 描いた所の上か、UI で押した押下のドラッグ
+        view.scene3d().pointerAt(x, y);
         tooltips.pointerAt(view.interactionState().hoveredNode(), x, y);
         if (!leftDown) return;
         input.drag(x, y);
@@ -282,6 +283,7 @@ public final class InputRouter {
      * 回した後もポインタの下から外れた行が {@code :hover} のまま、来た行は当たらなかった）。ポインタが文書の上に無い・開いた一覧の上なら当てない。
      */
     public void hoverAfterScroll() {
+        if (pointerX >= 0 && pointerY >= 0 && !(select.isOpen() && select.contains(pointerX, pointerY))) view.scene3d().pointerAt(pointerX, pointerY); // 3D の物が動いてポインタの下に来た・外れた
         int v = view.scrollState().version();
         if (v == hoverScrollVersion) return;
         hoverScrollVersion = v;
@@ -321,6 +323,7 @@ public final class InputRouter {
             pointerX = pointerY = -1;
             return;
         }
+        view.scene3d().pointerLeft();
         if (pointerX >= 0 && pointerY >= 0) input.hover(pointerX, pointerY, null);
         else view.edits().hover("");
         pointerX = pointerY = -1;
@@ -372,6 +375,7 @@ public final class InputRouter {
             leftPressed();
         } else {
             leftDown = false;
+            Scene3DWorld orbited = orbitWorld;
             orbitWorld = null;
             edit.release();
             boolean dropped = drag.onLeftRelease(pointerX, pointerY);
@@ -380,6 +384,7 @@ public final class InputRouter {
                 view.edits().press("");
                 inputStateClearPressed();
             }
+            if (orbited != null) orbited.resetDrag(); // click を配った後
             held = null;
             heldConsumed = false;
         }
@@ -407,6 +412,7 @@ public final class InputRouter {
         }
         leftDown = true;
         orbitWorld = view.scene3d().orbitTarget(view.hitTest(pointerX, pointerY));
+        if (orbitWorld != null) orbitWorld.resetDrag();
         UiInput.PressResult pressed = input.press(pointerX, pointerY, 0, UiInput.Host.NONE);
         hold(pressed);
         HtmlNode focusable = focus.press(pressed != null ? pressed.pressedNode() : null);
@@ -482,7 +488,7 @@ public final class InputRouter {
             }
             Scene3DWorld orbit = view.scene3d().orbitTarget(top);
             if (orbit != null && notchesY != 0) {
-                CameraOrbit.zoom(orbit.camera(), (float) Math.pow(ORBIT_ZOOM_PER_NOTCH, notchesY));
+                orbit.zoom((float) Math.pow(ORBIT_ZOOM_PER_NOTCH, notchesY));
                 consumed();
                 return true;
             }
