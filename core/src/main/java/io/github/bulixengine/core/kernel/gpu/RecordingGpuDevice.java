@@ -96,6 +96,12 @@ public final class RecordingGpuDevice implements GpuDevice {
     }
 
     @Override
+    public GpuBuffer createBuffer(BufferDesc desc, ByteBuffer memory) {
+        log.add(new Command.CreateBuffer(desc.size(), desc.usage()));
+        return new Buffer(desc, desc.checked(memory));
+    }
+
+    @Override
     public GpuTexture createTexture(TextureDesc desc) {
         if (desc.width() > caps.maxTextureSize() || desc.height() > caps.maxTextureSize()) {
             throw new IllegalArgumentException("texture too large: " + desc);
@@ -149,6 +155,11 @@ public final class RecordingGpuDevice implements GpuDevice {
             ByteBuffer raw = ByteBuffer.allocateDirect((int) desc.size() + 64);
             int off = (64 - raw.alignmentOffset(0, 64)) & 63;
             this.data = raw.slice(off, (int) desc.size()).order(java.nio.ByteOrder.nativeOrder());
+        }
+
+        Buffer(BufferDesc desc, ByteBuffer memory) {
+            this.desc = desc;
+            this.data = memory;
         }
 
         @Override public long size() { return desc.size(); }

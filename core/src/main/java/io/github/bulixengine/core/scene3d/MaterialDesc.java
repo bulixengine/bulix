@@ -2,7 +2,7 @@ package io.github.bulixengine.core.scene3d;
 
 /**
  * 3D マテリアル記述子。{@code baseColorMap} があるときは、基本色（{@code baseColorArgb}）に画像の色を掛ける（glTF の baseColorTexture と同じ）。
- * {@code alphaCutoff} より不透明さの小さい画素は描かない（0 なら全て描く）。
+ * {@code alphaCutoff} より不透明さの小さい画素は描かない（0 なら全て描く）。{@code fog} が偽なら霧を掛けない。
  */
 public record MaterialDesc(
         int materialId,
@@ -16,7 +16,8 @@ public record MaterialDesc(
         boolean doubleSided,
         boolean unlit,
         Texture3D baseColorMap,
-        boolean mapRepeat) {
+        boolean mapRepeat,
+        boolean fog) {
 
     /** glTF の {@code alphaCutoff} の既定。 */
     public static final float DEFAULT_CUTOFF = 0.5f;
@@ -31,17 +32,17 @@ public record MaterialDesc(
 
     public static MaterialDesc ofColor(int materialId, int baseColorArgb) {
         BlendMode3D mode = baseColorArgb >>> 24 < 255 ? BlendMode3D.TRANSPARENT : BlendMode3D.OPAQUE;
-        return new MaterialDesc(materialId, baseColorArgb, 0.0f, 0.55f, 0, 0.0f, mode, 0f, false, false, null, false);
+        return new MaterialDesc(materialId, baseColorArgb, 0.0f, 0.55f, 0, 0.0f, mode, 0f, false, false, null, false, true);
     }
 
     /** 画像だけを替えた材質（描画器が板の画像を今の絵に替える）。 */
     public MaterialDesc withMap(Texture3D map) {
         return new MaterialDesc(materialId, baseColorArgb, metallic, roughness, emissiveRgb, emissiveStrength, blendMode, alphaCutoff, doubleSided,
-                unlit, map, mapRepeat);
+                unlit, map, mapRepeat, fog);
     }
 
     MaterialDesc withId(int id) {
         return new MaterialDesc(id, baseColorArgb, metallic, roughness, emissiveRgb, emissiveStrength, blendMode, alphaCutoff, doubleSided,
-                unlit, baseColorMap, mapRepeat);
+                unlit, baseColorMap, mapRepeat, fog);
     }
 }

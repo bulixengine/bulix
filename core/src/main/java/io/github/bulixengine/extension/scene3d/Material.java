@@ -64,6 +64,11 @@ public interface Material {
     /** 画像を uv の 0〜1 の外でも繰り返すか（偽なら端の色が伸びる）。 */
     Material setMapRepeat(boolean repeat);
 
+    boolean isFog();
+
+    /** 霧（{@link Scene#setFog}）を掛けるか（初めは真。空・太陽・雲のように、霧より遠くに見せる物では偽にする）。 */
+    Material setFog(boolean fog);
+
     /** 描く不透明さの下限（0〜1。0 なら使わない）。 */
     double getAlphaTest();
 

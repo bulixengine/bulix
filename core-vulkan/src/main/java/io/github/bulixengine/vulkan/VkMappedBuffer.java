@@ -31,6 +31,11 @@ final class VkMappedBuffer {
 
     /** {@code sizeBytes}（16 に丸める）の用途 {@code usageFlags} のバッファを作り、0 で埋めて写しておく。 */
     static VkMappedBuffer create(VkContext ctx, VkStack stack, int sizeBytes, int usageFlags, int preferredMemProps) {
+        return create(ctx, stack, sizeBytes, usageFlags, preferredMemProps, true);
+    }
+
+    /** {@code zeroed} でなければ中身を決めない（使う前に書く範囲だけを読む使い手）。 */
+    static VkMappedBuffer create(VkContext ctx, VkStack stack, int sizeBytes, int usageFlags, int preferredMemProps, boolean zeroed) {
         int cap = Math.max(64, (sizeBytes + 15) & ~15);
         VkFunctions vk = ctx.vk;
         try (VkStack s = stack.push()) {
@@ -45,19 +50,25 @@ final class VkMappedBuffer {
 
             MemorySegment req = s.calloc(VkMemoryRequirements.SIZEOF);
             vk.vkGetBufferMemoryRequirements(ctx.device, buf, req.address());
-            int memType = ctx.findMemoryType(getInt(req, VkMemoryRequirements.memoryTypeBits),
-                    VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, preferredMemProps);
+            int types = getInt(req, VkMemoryRequirements.memoryTypeBits), writable = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+            int memType = ctx.findMemoryType(types, writable, preferredMemProps);
             MemorySegment ma = s.calloc(VkMemoryAllocateInfo.SIZEOF);
             putInt(ma, VkMemoryAllocateInfo.sType, VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO);
             putLong(ma, VkMemoryAllocateInfo.allocationSize, getLong(req, VkMemoryRequirements.size));
             putInt(ma, VkMemoryAllocateInfo.memoryTypeIndex, memType);
-            VkContext.vkCheck(vk.vkAllocateMemory(ctx.device, ma.address(), 0L, p.address()), "vkAllocateMemory(buffer)");
+            int err = vk.vkAllocateMemory(ctx.device, ma.address(), 0L, p.address());
+            int rest = types & ~(1 << memType);
+            if (err == VK_ERROR_OUT_OF_DEVICE_MEMORY && preferredMemProps != 0 && ctx.hasMemoryType(rest, writable)) {
+                putInt(ma, VkMemoryAllocateInfo.memoryTypeIndex, ctx.findMemoryType(rest, writable, 0)); // 望んだ置き場（多くは 256 MB）が埋まっている
+                err = vk.vkAllocateMemory(ctx.device, ma.address(), 0L, p.address());
+            }
+            VkContext.vkCheck(err, "vkAllocateMemory(buffer)");
             long mem = p.get(JAVA_LONG, 0);
             VkContext.vkCheck(vk.vkBindBufferMemory(ctx.device, buf, mem, 0L), "vkBindBufferMemory");
 
             VkContext.vkCheck(vk.vkMapMemory(ctx.device, mem, 0L, cap, 0, p.address()), "vkMapMemory");
             MemorySegment mapped = MemorySegment.ofAddress(p.get(JAVA_LONG, 0)).reinterpret(cap);
-            mapped.fill((byte) 0);
+            if (zeroed) mapped.fill((byte) 0);
             return new VkMappedBuffer(buf, mem, cap, mapped.asByteBuffer().order(ByteOrder.nativeOrder()));
         }
     }

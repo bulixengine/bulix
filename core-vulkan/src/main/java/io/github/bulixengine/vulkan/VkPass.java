@@ -80,13 +80,13 @@ final class VkPass implements GpuPass {
                 depthTarget == null ? 0 : depthTarget.vkFormat, colorTarget.samples);
         long plLayout = pipelines.pipelineLayout(sh);
         long descSet = pipelines.descriptorSet(sh, seg, uboArena.buffer, blockBytes,
-                boundTexturesScratch, boundSamplersScratch, boundBuffersScratch, dev::waitAllFrames);
+                boundTexturesScratch, boundSamplersScratch, boundBuffersScratch);
 
         vk.vkCmdBindPipeline(frame.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vkPl);
         try (VkStack s = dev.stack().push()) {
-            long pSet = s.longs(descSet).address();
+            long pSet = s.longAt(descSet);
             if (blockBytes > 0) {
-                vk.vkCmdBindDescriptorSets(frame.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, plLayout, 0, 1, pSet, 1, s.ints(uboOffset).address());
+                vk.vkCmdBindDescriptorSets(frame.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, plLayout, 0, 1, pSet, 1, s.intAt(uboOffset));
             } else {
                 vk.vkCmdBindDescriptorSets(frame.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, plLayout, 0, 1, pSet, 0, 0L);
             }
@@ -107,7 +107,7 @@ final class VkPass implements GpuPass {
         vb.flushSegment(seg);
         ib.flushSegment(seg);
         try (VkStack s = dev.stack().push()) {
-            vk.vkCmdBindVertexBuffers(frame.cmd, 0, 1, s.longs(vb.segs[seg].buffer).address(), s.longs(0L).address());
+            vk.vkCmdBindVertexBuffers(frame.cmd, 0, 1, s.longAt(vb.segs[seg].buffer), s.longAt(0L));
         }
         vk.vkCmdBindIndexBuffer(frame.cmd, ib.segs[seg].buffer, 0L, VK_INDEX_TYPE_UINT32);
     }

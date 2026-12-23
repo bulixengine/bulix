@@ -62,6 +62,7 @@ public final class GlDevice implements GpuDevice {
     private int meshVaoVbo;
     private int meshVaoIbo;
     private VertexLayout meshVaoLayout;
+    private VertexAttr[] meshVaoAttrs;
 
     /** {@code gl} のコンテキストが現在のスレッドにあることが前提。 */
     public GlDevice(GlApi gl) {
@@ -93,10 +94,13 @@ public final class GlDevice implements GpuDevice {
 
     @Override public GpuCaps caps() { return caps; }
 
-    @Override
-    public GpuBuffer createBuffer(BufferDesc desc) {
+    @Override public GpuBuffer createBuffer(BufferDesc desc) { return newBuffer(desc, null); }
+
+    @Override public GpuBuffer createBuffer(BufferDesc desc, ByteBuffer memory) { return newBuffer(desc, desc.checked(memory)); }
+
+    private Buffer newBuffer(BufferDesc desc, ByteBuffer memory) {
         if (closed) throw new IllegalStateException("closed");
-        Buffer b = new Buffer(desc);
+        Buffer b = new Buffer(desc, memory);
         buffers.add(b);
         return b;
     }
@@ -389,7 +393,8 @@ public final class GlDevice implements GpuDevice {
             if (meshVaoVbo != vboId || meshVaoIbo != iboId || !layout.equals(meshVaoLayout)) {
                 gl.glBindBuffer(GL_ARRAY_BUFFER, vboId);
                 gl.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboId);
-                for (VertexAttr attr : layout.attrs()) {
+                if (!layout.equals(meshVaoLayout)) meshVaoAttrs = layout.attrs(); // 並びの写しは、並びが替わったときだけ取る
+                for (VertexAttr attr : meshVaoAttrs) {
                     gl.glEnableVertexAttribArray(attr.location());
                     boolean bytes = attr.format() == VertexFormat.UNORM8;
                     gl.glVertexAttribPointer(attr.location(), attr.components(), bytes ? GL_UNSIGNED_BYTE : GL_FLOAT, bytes,
@@ -449,13 +454,13 @@ public final class GlDevice implements GpuDevice {
         int lastFlushedSeg;
         boolean closed;
 
-        Buffer(BufferDesc desc) {
+        /** @param memory CPU 側の写しに使う呼び手のメモリ（null なら自分で確保する） */
+        Buffer(BufferDesc desc, ByteBuffer memory) {
             if (desc.size() > Integer.MAX_VALUE - 64) throw new IllegalArgumentException("size: " + desc.size());
             this.desc = desc;
             int bytes = (int) desc.size();
-            ByteBuffer raw = direct(bytes + 64);
-            int off = (64 - raw.alignmentOffset(0, 64)) & 63;
-            this.shadow = raw.slice(off, bytes).order(ByteOrder.nativeOrder());
+            ByteBuffer raw = memory != null ? memory : direct(bytes + 64);
+            this.shadow = memory != null ? memory : raw.slice((64 - raw.alignmentOffset(0, 64)) & 63, bytes).order(ByteOrder.nativeOrder());
 
             int prev = gl.glGetInteger(GL_ARRAY_BUFFER_BINDING);
             boolean useRing = desc.usage() == BufferUsage.RECORD && allowPersistent && supportsPersistentMapping(gl);
@@ -493,12 +498,14 @@ public final class GlDevice implements GpuDevice {
                 this.buffers = new int[]{gl.glGenBuffers()};
                 this.maps = null;
                 gl.glBindBuffer(GL_ARRAY_BUFFER, this.buffers[0]);
-                gl.glBufferData(GL_ARRAY_BUFFER, shadow.duplicate(), GL_DYNAMIC_DRAW);
+                if (memory != null) gl.glBufferData(GL_ARRAY_BUFFER, bytes, GL_DYNAMIC_DRAW); // 印の付いた範囲だけを後で送る
+                else gl.glBufferData(GL_ARRAY_BUFFER, shadow.duplicate(), GL_DYNAMIC_DRAW);
             }
             gl.glBindBuffer(GL_ARRAY_BUFFER, prev);
 
             int n = this.buffers.length;
             this.dirty = new DirtyRanges(n, desc.size());
+            if (memory != null) dirty.mark(0, 0);
             this.floatViews = new int[n];
             this.intViews = new int[n];
             this.halfViews = new int[n];

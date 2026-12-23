@@ -66,6 +66,26 @@ public abstract class GpuDeviceContract {
         }
     }
 
+    /** 呼び手のメモリを渡したバッファは、それをそのまま {@link GpuBuffer#map()} にする（大きさの違うもの・ヒープのものは断る）。 */
+    @Test
+    void aBufferCanUseTheCallersMemory() {
+        GpuDevice d = open();
+        try {
+            for (BufferUsage usage : new BufferUsage[]{BufferUsage.VERTEX, BufferUsage.INDEX, BufferUsage.RECORD}) {
+                ByteBuffer mine = ByteBuffer.allocateDirect(4096).order(java.nio.ByteOrder.nativeOrder());
+                GpuBuffer b = d.createBuffer(new BufferDesc(4096, usage), mine);
+                assertSame(mine, b.map(), usage + " の写しを別に持たない");
+                b.markDirty(64, 128);
+                b.close();
+            }
+            BufferDesc desc = new BufferDesc(4096, BufferUsage.VERTEX);
+            assertThrows(IllegalArgumentException.class, () -> d.createBuffer(desc, ByteBuffer.allocateDirect(4095).order(java.nio.ByteOrder.nativeOrder())));
+            assertThrows(IllegalArgumentException.class, () -> d.createBuffer(desc, ByteBuffer.allocate(4096).order(java.nio.ByteOrder.nativeOrder())));
+        } finally {
+            closeDevice(d);
+        }
+    }
+
     @Test
     void clearFillsTheWholeTarget() {
         GpuDevice d = open();

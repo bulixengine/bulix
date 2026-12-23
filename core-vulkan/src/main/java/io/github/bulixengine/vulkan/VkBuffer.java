@@ -33,7 +33,8 @@ final class VkBuffer implements GpuBuffer {
     boolean closed;
     private final VkDevice dev;
 
-    VkBuffer(VkDevice dev, long uid, BufferDesc desc, int ringSize) {
+    /** @param memory CPU 側の写しに使う呼び手のメモリ（null なら自分で確保する） */
+    VkBuffer(VkDevice dev, long uid, BufferDesc desc, ByteBuffer memory, int ringSize) {
         if (desc.size() > Integer.MAX_VALUE - 128) throw new IllegalArgumentException("size: " + desc.size());
         this.dev = dev;
         this.uid = uid;
@@ -42,7 +43,7 @@ final class VkBuffer implements GpuBuffer {
         // 64 バイトに揃えた CPU 側の写し（0 で埋まっている）。alignedSlice は始まりを上へ、終わりを下へ 64 に揃えるので、
         // 大きさを 64 の倍数へ切り上げた上に 64 を足して確保する（切り上げないと 64 の倍数でない大きさで末尾が足りない）
         int padded = (int) ((bytes + 63L) & ~63L);
-        this.shadow = ByteBuffer.allocateDirect(padded + 64).alignedSlice(64).slice(0, bytes).order(ByteOrder.nativeOrder());
+        this.shadow = memory != null ? memory : ByteBuffer.allocateDirect(padded + 64).alignedSlice(64).slice(0, bytes).order(ByteOrder.nativeOrder());
 
         int usageFlags = switch (desc.usage()) {
             case RECORD -> VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
@@ -53,9 +54,10 @@ final class VkBuffer implements GpuBuffer {
         };
         this.segs = new VkMappedBuffer[ringSize];
         for (int i = 0; i < ringSize; i++) {
-            this.segs[i] = VkMappedBuffer.create(dev.context(), dev.stack(), bytes, usageFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+            this.segs[i] = VkMappedBuffer.create(dev.context(), dev.stack(), bytes, usageFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, memory == null);
         }
         this.dirty = new DirtyRanges(ringSize, desc.size());
+        if (memory != null) dirty.mark(0, 0);
         this.floatViews = new long[ringSize];
         this.intViews = new long[ringSize];
         this.halfViews = new long[ringSize];

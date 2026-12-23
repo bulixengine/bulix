@@ -109,7 +109,7 @@ public final class Scene3DSamples {
     }
 
     /**
-     * ゲームの地形の形（P6b）: 頂点の色と光・アトラスの絵（補間なし）・切り抜き・半透明・霧・トーンマップと倍率・ブロックの光。
+     * ゲームの地形の形（P6b）: 頂点の色と光・アトラスの絵（補間なし）・切り抜き・半透明・霧（掛けない物も）・トーンマップと倍率・ブロックの光。
      */
     public static ViewportState terrain() {
         Scene3DWorld w = new Scene3DWorld(1);
@@ -152,8 +152,10 @@ public final class Scene3DSamples {
         MaterialDesc leaves = w.materials().register(0xFFFFFFFF, 0f, 0.8f, 0, 0f, BlendMode3D.MASK, true, false, tiles, false);
         node(w, slab, leaves, -1.1f, 0.2f, 0);
         MaterialDesc water = w.materials().register(0x903060FF, 0f, 0.3f, 0, 0f, BlendMode3D.TRANSPARENT, false, false);
+        MaterialDesc sun = w.materials().register(new MaterialDesc(0, 0xFFFFE080, 0f, 1f, 0, 0f, BlendMode3D.OPAQUE, 0f, false, true, null, false, false));
         node(w, slab, water, 0.9f, 0f, 0.8f);
         node(w, slab, water, 0.4f, 0.3f, -0.6f);
+        node(w, slab, sun, 0.8f, 1.6f, -3f); // 霧を掛けない（空・太陽）
         return v;
     }
 

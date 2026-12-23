@@ -71,6 +71,30 @@ class PanelSurfaceTest {
         assertTrue(Math.abs(cost[1] - cost[0]) < 200, "板の大きさに依らない: " + Arrays.toString(cost));
     }
 
+    /** 毎フレーム確定する頁（3D のゲーム）で、板の入力欄にフォーカスがあるだけでは描き直さない。描くのは打ったときとキャレットの点滅だけ。 */
+    @Test
+    void aFocusedFieldInThePanelDoesNotRedrawItEveryFrame() {
+        try (StandaloneHost v = open(200, 100)) {
+            ((HtmlNode) v.ui().findNode("c")).setInnerHTML("<input id='in' style='width:120px'>");
+            for (int i = 0; i < 4; i++) draw(v);
+            v.document().getElementById("in").focus();
+            draw(v);
+            ViewportSnapshot view = world(v.committedFrame(), v);
+            PanelImage image = canvas.raster.worlds.image(view.world().panel(view.world().panelNode(0)));
+            assertNotNull(v.committedFrame().inPanel(), "キャレットがある");
+            long version = image.version();
+            for (int i = 0; i < 10; i++) {
+                now += 16;
+                v.frame(now, canvas, true);
+            }
+            assertTrue(image.version() - version <= 1, "10 フレームで描き直した回数: " + (image.version() - version));
+            version = image.version();
+            v.charTyped('x');
+            draw(v);
+            assertTrue(image.version() > version, "打てば描く");
+        }
+    }
+
     @Test
     void aChangeInThePanelRedrawsItsRangeOnly() {
         try (StandaloneHost v = open(200, 100)) {

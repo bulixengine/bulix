@@ -4,12 +4,18 @@ import io.github.bulixengine.platform.gpu.TextureDesc;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.platform.gpu.BufferDesc;
+import io.github.bulixengine.platform.gpu.BufferUsage;
+import io.github.bulixengine.platform.gpu.GpuBuffer;
 import io.github.bulixengine.platform.gpu.GpuCaps;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuDeviceContract;
 import io.github.bulixengine.platform.gpu.GpuFrame;
 import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuTexture;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -37,6 +43,20 @@ class VkDeviceContractTest extends GpuDeviceContract {
         vk.close();
         assertEquals(0, errs, "Vulkan validation errors: " + msgs);
         assertTrue(msgs.isEmpty(), "Vulkan validation messages: " + msgs);
+    }
+
+    /** GPU 側にあって CPU から書けるメモリは小さい機械が多い（BAR。256 MB をほかのアプリとも分け合う）。足りなければ CPU 側のメモリに置く。 */
+    @Test
+    void buffersBeyondTheMappableDeviceMemoryStillWork() {
+        VkDevice vk = (VkDevice) open();
+        List<GpuBuffer> made = new ArrayList<>();
+        try {
+            ByteBuffer memory = ByteBuffer.allocateDirect(32 << 20).order(ByteOrder.nativeOrder());
+            for (int i = 0; i < 6; i++) made.add(vk.createBuffer(new BufferDesc(memory.capacity(), BufferUsage.VERTEX), memory)); // 面が 3 つずつで 576 MB
+        } finally {
+            for (GpuBuffer b : made) b.close();
+            closeDevice(vk);
+        }
     }
 
     @Test

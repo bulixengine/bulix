@@ -363,6 +363,12 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
         }
     }
 
+    /** {@code typeFilter} の中に、{@code props} を全て持つメモリの型があるか。 */
+    boolean hasMemoryType(int typeFilter, int props) {
+        for (int i = 0; i < memoryTypeFlags.length; i++) if ((typeFilter & (1 << i)) != 0 && (memoryTypeFlags[i] & props) == props) return true;
+        return false;
+    }
+
     int findMemoryType(int typeFilter, int requiredProps, int preferredProps) {
         int fallback = -1;
         for (int i = 0; i < memoryTypeFlags.length; i++) {

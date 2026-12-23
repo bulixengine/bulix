@@ -15,6 +15,13 @@ public interface GpuDevice extends AutoCloseable {
 
     GpuBuffer createBuffer(BufferDesc desc);
 
+    /**
+     * {@link GpuBuffer#map()} が呼び手の direct バッファ {@code memory}（容量は {@code desc.size()}）そのものになるバッファ。CPU の写しを別に
+     * 持たないので、呼び手が既に持つ中身を写し直さずに送れる。中身は {@link GpuBuffer#markDirty} で印を付けた範囲だけが、使う描画命令を積むときに
+     * {@code memory} から読まれる。印を付けてから、それを使うフレームを積み終えるまで、描くのに使う範囲を書き換えないこと（使わない範囲は書いてよい）。
+     */
+    GpuBuffer createBuffer(BufferDesc desc, java.nio.ByteBuffer memory);
+
     GpuTexture createTexture(TextureDesc desc);
 
     /** ホストが持つテクスチャを包む（コピーなし。閉じてもホストのテクスチャは消さない）。 */

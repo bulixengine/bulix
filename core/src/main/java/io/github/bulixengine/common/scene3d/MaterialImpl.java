@@ -36,7 +36,7 @@ final class MaterialImpl implements Material {
     private Material set(int argb, double metallic, double roughness, int emissive, double strength, BlendMode3D blend, boolean doubleSided,
                          boolean unlit, Texture3D image, boolean repeat) {
         owner.replace(id, new MaterialDesc(id, argb, (float) metallic, (float) roughness, emissive, (float) strength, blend,
-                now().alphaCutoff(), doubleSided, unlit, image, repeat));
+                now().alphaCutoff(), doubleSided, unlit, image, repeat, now().fog()));
         return this;
     }
 
@@ -146,6 +146,16 @@ final class MaterialImpl implements Material {
     /** 透けない材質の描き方（切り抜くなら、色の不透明さも比べる）。 */
     private static BlendMode3D solid(float cutoff) { return cutoff > 0 ? BlendMode3D.MASK : BlendMode3D.OPAQUE; }
 
+    @Override public boolean isFog() { return now().fog(); }
+
+    @Override
+    public Material setFog(boolean fog) {
+        MaterialDesc m = now();
+        owner.replace(id, new MaterialDesc(id, m.baseColorArgb(), m.metallic(), m.roughness(), m.emissiveRgb(), m.emissiveStrength(),
+                m.blendMode(), m.alphaCutoff(), m.doubleSided(), m.unlit(), m.baseColorMap(), m.mapRepeat(), fog));
+        return this;
+    }
+
     @Override public double getAlphaTest() { return now().alphaCutoff(); }
 
     @Override
@@ -153,7 +163,7 @@ final class MaterialImpl implements Material {
         MaterialDesc m = now();
         float cutoff = (float) unit(alphaTest, "alphaTest");
         owner.replace(id, new MaterialDesc(id, m.baseColorArgb(), m.metallic(), m.roughness(), m.emissiveRgb(), m.emissiveStrength(),
-                m.blendMode() == BlendMode3D.TRANSPARENT ? m.blendMode() : solid(cutoff), cutoff, m.doubleSided(), m.unlit(), m.baseColorMap(), m.mapRepeat()));
+                m.blendMode() == BlendMode3D.TRANSPARENT ? m.blendMode() : solid(cutoff), cutoff, m.doubleSided(), m.unlit(), m.baseColorMap(), m.mapRepeat(), m.fog()));
         return this;
     }
 

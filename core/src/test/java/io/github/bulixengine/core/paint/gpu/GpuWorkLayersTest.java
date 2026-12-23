@@ -251,6 +251,7 @@ class GpuWorkLayersTest {
 
         @Override public GpuCaps caps() { return inner.caps(); }
         @Override public GpuBuffer createBuffer(BufferDesc desc) { return inner.createBuffer(desc); }
+        @Override public GpuBuffer createBuffer(BufferDesc desc, java.nio.ByteBuffer memory) { return inner.createBuffer(desc, memory); }
 
         @Override
         public GpuTexture createTexture(TextureDesc desc) {

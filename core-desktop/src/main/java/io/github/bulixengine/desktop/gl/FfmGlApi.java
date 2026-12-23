@@ -232,6 +232,7 @@ public final class FfmGlApi implements GlApi, AutoCloseable {
     @Override public void glBindBuffer(int target, int buffer) { f.glBindBuffer(target, buffer); }
     @Override public void glBindBufferBase(int target, int index, int buffer) { f.glBindBufferBase(target, index, buffer); }
     @Override public void glBufferData(int target, ByteBuffer data, int usage) { f.glBufferData(target, size(data), address(data), usage); }
+    @Override public void glBufferData(int target, long size, int usage) { f.glBufferData(target, size, 0L, usage); }
     @Override public void glBufferSubData(int target, long offset, ByteBuffer data) { f.glBufferSubData(target, offset, size(data), address(data)); }
     @Override public void glGetBufferSubData(int target, long offset, ByteBuffer data) { f.glGetBufferSubData(target, offset, size(data), address(data)); }
 

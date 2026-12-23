@@ -85,6 +85,31 @@ class RenderFrameTest {
         }
     }
 
+    /** 中身の同じ重ね描き（毎フレーム組み直したキャレット・選択・変換中の文字）は、描き直さない。変わった・消えたときだけ前後の範囲を描く。 */
+    @Test
+    void anOverlayWithTheSameContentIsNotRepainted() {
+        try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK);
+             SoftwareRenderBackend b = new SoftwareRenderBackend(W, H)) {
+            long t = 1000;
+            v.frame(t, b, true);
+            b.render(frameOf(v.ui(), caret(9, "ab"), t += 16));
+            PreparedFrame same = b.prepare(frameOf(v.ui(), caret(9, "ab"), t += 16));
+            assertFalse(same.needsRepaint(), "組み直しただけの重ね描き");
+            b.render(same);
+            for (DrawOps next : new DrawOps[] {caret(12, "ab"), caret(12, "abc"), DrawOps.EMPTY, caret(9, "ab")}) {
+                RenderFrame f = frameOf(v.ui(), next, t += 16);
+                PreparedFrame p = b.prepare(f);
+                assertTrue(p.needsRepaint(), "変わった重ね描き");
+                b.render(p);
+                assertArrayEquals(fullPixels(b, f), b.pixmap().pixels(), "範囲だけ描いた画素 = 全面の描画");
+            }
+        }
+    }
+
+    private static DrawOps caret(int x, String composing) {
+        return new OverlayOps().rect("o_caret", x, 9, 2, 12, 0xFFFF0000).text("o_comp", 20, 9, 40, 12, composing, 0xFF00FF00, 10f, 12f).build();
+    }
+
     @Test
     void staleOrReusedPreparedFramesArePaintedInFull() {
         try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK);

@@ -2,7 +2,7 @@
 // scripts/khronos/vk-bindings.txt の [constants] から作った。手で直さない（VkBindingsTest が生成し直して比べる）。
 package io.github.bulixengine.vulkan;
 
-/** Vulkan の描画器が使う定数 187 個（値は {@code vk.xml} の列挙・印・API の定数・拡張の番号から求めた）。 */
+/** Vulkan の描画器が使う定数 188 個（値は {@code vk.xml} の列挙・印・API の定数・拡張の番号から求めた）。 */
 final class VkConst {
     private VkConst() {}
 
@@ -56,6 +56,7 @@ final class VkConst {
     static final int VK_ERROR_DEVICE_LOST = -4;
     static final int VK_ERROR_FRAGMENTED_POOL = -12;
     static final int VK_ERROR_OUT_OF_DATE_KHR = -1000001004;
+    static final int VK_ERROR_OUT_OF_DEVICE_MEMORY = -2;
     static final int VK_ERROR_OUT_OF_POOL_MEMORY = -1000069000;
     static final String VK_EXT_DEBUG_UTILS_EXTENSION_NAME = "VK_EXT_debug_utils";
     static final int VK_FALSE = 0;

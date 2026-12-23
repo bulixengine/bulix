@@ -31,5 +31,10 @@ class VkSceneMotionTest {
     void scenesInOneFrameKeepTheirOwnShadows() { with(SceneMotionCheck.SIZE * 3, SceneMotionCheck::manyWorlds); }
 
     @Test
+    void moreDrawsAddNoAllocationToASteadyFrame() {
+        with(SceneMotionCheck.SIZE, b -> SceneMotionCheck.moreDrawsAddNoAllocation(VkTestBackends.device(b)));
+    }
+
+    @Test
     void drawingTheSameScenesDoesNotGrowTheBuffers() { with(SceneMotionCheck.SIZE * 2, SceneMotionCheck::steady); }
 }

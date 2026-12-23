@@ -143,6 +143,14 @@ class GlScene3DRendererTest {
     }
 
     @Test
+    void moreDrawsAddNoAllocationToASteadyFrame() {
+        requireGl();
+        try (GlDevice dev = new GlDevice(LwjglGlApi.current(), true, 3)) {
+            SceneMotionCheck.moreDrawsAddNoAllocation(dev);
+        }
+    }
+
+    @Test
     void preservesDepthOrderUprightOrientationAndReusesFbo() {
         requireGl();
         Scene3DWorld world = new Scene3DWorld(2L).clearColorArgb(0x00000000);

@@ -34,7 +34,31 @@ final class VkPipelines implements AutoCloseable {
     private static final int MAX_CACHED_SETS = 4096;
 
     record RenderPassKey(int colorFormat, int depthFormat, int samples, LoadOp loadOp) {}
-    record PipelineKey(PipelineDesc desc, int colorFormat, int depthFormat, int samples) {}
+
+    /** パイプラインの鍵。描く命令ごとに引くので、引くときは 1 つ（{@link #probePipeline}）を使い回し、足すときだけ写す。 */
+    private static final class PipelineKey {
+        PipelineDesc desc;
+        int colorFormat, depthFormat, samples;
+
+        PipelineKey set(PipelineDesc desc, int colorFormat, int depthFormat, int samples) {
+            this.desc = desc;
+            this.colorFormat = colorFormat;
+            this.depthFormat = depthFormat;
+            this.samples = samples;
+            return this;
+        }
+
+        @Override
+        public int hashCode() {
+            return ((desc.hashCode() * 31 + colorFormat) * 31 + depthFormat) * 31 + samples;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            return obj instanceof PipelineKey o && colorFormat == o.colorFormat && depthFormat == o.depthFormat && samples == o.samples
+                    && desc.equals(o.desc);
+        }
+    }
 
     private record ShaderLayout(long setLayout, long pipelineLayout, long vertModule, long fragModule) {}
 
@@ -86,12 +110,14 @@ final class VkPipelines implements AutoCloseable {
     private final VkContext ctx;
     private final VkFunctions vk;
     private final VkStack stack;
+    private final Runnable waitAllFrames;
     private final Map<String, ShaderLayout> shaderLayouts = new HashMap<>();
     private final Map<RenderPassKey, Long> renderPasses = new HashMap<>();
     private final Map<PipelineKey, Long> pipelines = new HashMap<>();
     private final List<Long> descriptorPools = new ArrayList<>();
     private final Map<DescKey, Long> descriptorSets = new HashMap<>();
     private final DescKey probeKey = new DescKey();
+    private final PipelineKey probePipeline = new PipelineKey();
     private final long[] scratchTexIds = new long[4];
     private final long[] scratchBufIds = new long[8];
     private final List<Long> samplers = new ArrayList<>();
@@ -99,7 +125,9 @@ final class VkPipelines implements AutoCloseable {
     private long activePool;
     private boolean closed;
 
-    VkPipelines(VkContext ctx, VkStack stack) {
+    /** @param waitAllFrames 記述子の池を空にする前に、送ったフレームを全て待つ */
+    VkPipelines(VkContext ctx, VkStack stack, Runnable waitAllFrames) {
+        this.waitAllFrames = waitAllFrames;
         this.ctx = ctx;
         this.vk = ctx.vk;
         this.stack = stack;
@@ -175,8 +203,7 @@ final class VkPipelines implements AutoCloseable {
     }
 
     long graphicsPipeline(PipelineDesc desc, ShaderProgram shader, int colorFormat, int depthFormat, int samples) {
-        PipelineKey key = new PipelineKey(desc, colorFormat, depthFormat, samples);
-        Long existing = pipelines.get(key);
+        Long existing = pipelines.get(probePipeline.set(desc, colorFormat, depthFormat, samples));
         if (existing != null) return existing;
 
         ShaderLayout sl = getOrCreateShaderLayout(shader);
@@ -271,7 +298,7 @@ final class VkPipelines implements AutoCloseable {
             putLong(gp, VkGraphicsPipelineCreateInfo.layout, sl.pipelineLayout());
             putLong(gp, VkGraphicsPipelineCreateInfo.renderPass, compatRp);
             long pl = create(s, p -> vk.vkCreateGraphicsPipelines(ctx.device, 0L, 1, gp.address(), 0L, p), "vkCreateGraphicsPipelines");
-            pipelines.put(key, pl);
+            pipelines.put(new PipelineKey().set(desc, colorFormat, depthFormat, samples), pl);
             return pl;
         }
     }
@@ -284,7 +311,7 @@ final class VkPipelines implements AutoCloseable {
     }
 
     long descriptorSet(ShaderProgram shader, int seg, long uboBuffer, int uboBlockBytes,
-                       VkTexture[] textures, long[] samps, VkBuffer[] records, Runnable flushIdleOnReset) {
+                       VkTexture[] textures, long[] samps, VkBuffer[] records) {
         int nt = shader.samplers().size();
         int nb = shader.recordBuffers();
         for (int i = 0; i < nt; i++) scratchTexIds[i] = textures[i].uid;
@@ -294,7 +321,7 @@ final class VkPipelines implements AutoCloseable {
         if (cached != null) return cached;
 
         if (descriptorSets.size() >= MAX_CACHED_SETS) {
-            flushIdleOnReset.run();
+            waitAllFrames.run();
             for (long p : descriptorPools) vk.vkResetDescriptorPool(ctx.device, p, 0);
             descriptorSets.clear();
             activePool = descriptorPools.isEmpty() ? 0L : descriptorPools.get(0);

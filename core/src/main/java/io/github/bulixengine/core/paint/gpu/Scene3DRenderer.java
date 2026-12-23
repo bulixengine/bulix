@@ -209,6 +209,16 @@ public final class Scene3DRenderer implements AutoCloseable {
         Scene3DSnapshot world = view.world();
         CameraSpec cam = view.cameraInto(camera, w, h);
         Scene3DUploadPlan plan = this.plan;
+        if (!world.retain()) throw new IllegalStateException("期限の切れた 3D の写し"); // 装置が形を読む（命令を積む）間、論理の側に区間を使い回させない
+        try {
+            return render(frame, view, panels, world, cam, plan, w, h);
+        } finally {
+            world.release();
+        }
+    }
+
+    private GpuTexture render(GpuFrame frame, ViewportSnapshot view, PanelPixels panels, Scene3DSnapshot world, CameraSpec cam, Scene3DUploadPlan plan,
+                              int w, int h) {
         batcher.preparePlan(world, cam, plan);
         shadow.prepare(world, cam, batcher);
         int base = cursor, shadowBase = base + plan.instanceCount(), poses = shadowBase + shadow.instances();
@@ -217,12 +227,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         ViewTarget target = targets.computeIfAbsent(view.id(), id -> new ViewTarget());
         ensureTargets(target, w, h, view.look());
         Scene3DGeometry geometry = geometries.computeIfAbsent(world.worldId(), id -> new Scene3DGeometry(device));
-        if (!world.retain()) throw new IllegalStateException("期限の切れた 3D の写し"); // 写す間、論理の側に区間を使い回させない
-        try {
-            geometry.sync(world.geometry());
-        } finally {
-            world.release();
-        }
+        geometry.sync(world.geometry());
 
         lastDrawCalls = lastInstanceCount = 0;
         if (plan.instanceCount() > 0 || shadow.on()) {

@@ -83,6 +83,9 @@ public interface GlApi {
     void glBindBuffer(int target, int buffer);
     void glBindBufferBase(int target, int index, int buffer);
     void glBufferData(int target, ByteBuffer data, int usage);
+
+    /** 中身を決めずに {@code size} バイトを確保する。 */
+    void glBufferData(int target, long size, int usage);
     void glBufferSubData(int target, long offset, ByteBuffer data);
     void glGetBufferSubData(int target, long offset, ByteBuffer data);
     /** GL 4.4 か {@code GL_ARB_buffer_storage}（実装が版で選ぶ）。 */
