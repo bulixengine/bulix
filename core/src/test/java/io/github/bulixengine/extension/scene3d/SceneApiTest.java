@@ -560,6 +560,11 @@ class SceneApiTest {
             v.frame(0, true);
             assertEquals(0xFF4080C0, px(v, 50, 50), "far より遠い物は霧の色");
             assertEquals(0xFF101820, px(v, 2, 2), "背景はそのまま");
+            m.getMaterial().setFog(false).setAlphaTest(0.5).setColor(0x00FF00);
+            v.frame(8, false);
+            assertEquals(0xFF00FF00, px(v, 50, 50), "霧を掛けない材質（ほかの設定を変えても残る）");
+            assertFalse(m.getMaterial().isFog());
+            m.getMaterial().setFog(true).setAlphaTest(0).setColor(0xFF0000);
             s.setFog(0x4080C0, 50, 60);
             v.frame(16, false);
             assertEquals(0xFFFF0000, px(v, 50, 50));

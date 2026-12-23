@@ -19,6 +19,7 @@ final class VkStack implements AutoCloseable {
 
     private final Arena arena;
     private final MemorySegment memory;
+    private final long base;
     private final long[] marks = new long[MAX_DEPTH];
     private int depth;
     private long top;
@@ -26,6 +27,7 @@ final class VkStack implements AutoCloseable {
     VkStack(long bytes) {
         this.arena = Arena.ofShared();
         this.memory = arena.allocate(bytes, 16);
+        this.base = memory.address();
     }
 
     /** 今の位置を覚える（対の {@link #close} で戻す）。 */
@@ -42,12 +44,32 @@ final class VkStack implements AutoCloseable {
         top = marks[--depth];
     }
 
-    /** 0 で埋めた {@code bytes} バイト（16 バイトに揃える）。 */
-    MemorySegment calloc(long bytes) {
+    /** {@code bytes} バイトを取り、領域の頭からの位置を返す（16 バイトに揃える）。 */
+    private long take(long bytes) {
         long at = (top + 15) & ~15L;
         long end = at + Math.max(bytes, 1);
         if (end > memory.byteSize()) throw new IllegalStateException("VkStack があふれた: " + end + " > " + memory.byteSize());
         top = end;
+        return at;
+    }
+
+    /** 値 1 つを置いた番地（描く命令ごとに呼ぶので、区間の物を作らない）。 */
+    long longAt(long value) {
+        long at = take(8);
+        memory.set(JAVA_LONG, at, value);
+        return base + at;
+    }
+
+    /** {@link #longAt} の int。 */
+    long intAt(int value) {
+        long at = take(4);
+        memory.set(JAVA_INT, at, value);
+        return base + at;
+    }
+
+    /** 0 で埋めた {@code bytes} バイト（16 バイトに揃える）。 */
+    MemorySegment calloc(long bytes) {
+        long at = take(bytes);
         MemorySegment s = memory.asSlice(at, Math.max(bytes, 1));
         s.fill((byte) 0);
         return s;

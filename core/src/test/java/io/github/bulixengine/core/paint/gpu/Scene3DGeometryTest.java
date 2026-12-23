@@ -14,6 +14,7 @@ import io.github.bulixengine.platform.gpu.GpuDevice;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import org.junit.jupiter.api.Test;
 
 /** P6b: 形の GPU への送り込みは、変わった形の大きさに比例する。 */
@@ -23,13 +24,21 @@ class Scene3DGeometryTest {
 
     private final class Counting implements GpuBuffer {
         private final GpuBuffer to;
+        /** 印の付いた範囲だけを写した、GPU 側の中身。 */
+        final ByteBuffer gpu;
 
-        Counting(GpuBuffer to) { this.to = to; }
+        Counting(GpuBuffer to) {
+            this.to = to;
+            this.gpu = ByteBuffer.allocate((int) to.size()).order(ByteOrder.nativeOrder());
+        }
 
         @Override public long size() { return to.size(); }
         @Override public BufferUsage usage() { return to.usage(); }
         @Override public ByteBuffer map() { return to.map(); }
-        @Override public void markDirty(long offset, long length) { sent += length; }
+        @Override public void markDirty(long offset, long length) {
+            sent += length;
+            gpu.put((int) offset, to.map(), (int) offset, (int) length);
+        }
         @Override public void close() { closed++; }
     }
 
@@ -39,7 +48,8 @@ class Scene3DGeometryTest {
         return (GpuDevice) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {GpuDevice.class}, (p, m, args) -> {
             if (m.getName().equals("createBuffer")) {
                 created++;
-                return new Counting(real.createBuffer((BufferDesc) args[0]));
+                assertEquals(2, args.length, "形はページのメモリをそのまま装置へ渡す（写しを別に持たない）");
+                return new Counting(real.createBuffer((BufferDesc) args[0], (ByteBuffer) args[1]));
             }
             try {
                 return m.invoke(real, args);
@@ -67,7 +77,7 @@ class Scene3DGeometryTest {
         for (int id = t.nextChanged(null, 0); id >= 0; id = t.nextChanged(null, id + 1)) { // GPU 側の中身 = 論理の側の中身
             MeshHandle h = g.mesh(id);
             int n = h.vertexCount() * GeometryPool.VERTEX_STRIDE_BYTES;
-            assertEquals(h.vertices().data().slice(h.vertexAt(0), n), g.buffer(h.vertices()).map().slice(h.vertexAt(0), n), "形 " + id);
+            assertEquals(h.vertices().data().slice(h.vertexAt(0), n), ((Counting) g.buffer(h.vertices())).gpu.slice(h.vertexAt(0), n), "形 " + id);
         }
         t.unpin();
         return sent - before;

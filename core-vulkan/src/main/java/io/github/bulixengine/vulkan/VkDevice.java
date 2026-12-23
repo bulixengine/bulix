@@ -19,6 +19,7 @@ import io.github.bulixengine.platform.gpu.TextureFormat;
 import io.github.bulixengine.platform.gpu.ShaderProgram;
 import io.github.bulixengine.vulkan.VkStructs.*;
 import java.lang.foreign.MemorySegment;
+import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -113,7 +114,7 @@ public final class VkDevice implements GpuDevice {
         this.commands = new VkCommands(ctx, stack);
         this.ownsContext = ownsContext;
         this.ringSize = ringSize;
-        this.pipelines = new VkPipelines(ctx, stack);
+        this.pipelines = new VkPipelines(ctx, stack, this::waitAllFrames);
 
         this.minUboAlign = Math.max(16L, ctx.minUniformBufferOffsetAlignment);
         int colorMask = ctx.framebufferColorSampleCounts & ctx.framebufferDepthSampleCounts;
@@ -233,7 +234,15 @@ public final class VkDevice implements GpuDevice {
     @Override
     public GpuBuffer createBuffer(BufferDesc desc) {
         if (closed) throw new IllegalStateException("closed");
-        VkBuffer b = new VkBuffer(this, nextUid++, desc, ringSize);
+        VkBuffer b = new VkBuffer(this, nextUid++, desc, null, ringSize);
+        allBuffers.add(b);
+        return b;
+    }
+
+    @Override
+    public GpuBuffer createBuffer(BufferDesc desc, ByteBuffer memory) {
+        if (closed) throw new IllegalStateException("closed");
+        VkBuffer b = new VkBuffer(this, nextUid++, desc, desc.checked(memory), ringSize);
         allBuffers.add(b);
         return b;
     }

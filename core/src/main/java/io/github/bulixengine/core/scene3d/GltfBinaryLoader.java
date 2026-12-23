@@ -474,7 +474,7 @@ public final class GltfBinaryLoader {
         for (int i = 0; i < mats.length; i++) {
             Mat m = p.materials.get(i);
             mats[i] = world.materials().register(new MaterialDesc(0, m.argb, m.metallic, m.roughness, m.emissiveRgb, m.emissiveStrength,
-                    m.blend, m.cutoff, m.doubleSided, m.unlit, m.map, m.mapRepeat));
+                    m.blend, m.cutoff, m.doubleSided, m.unlit, m.map, m.mapRepeat, true));
         }
         MaterialDesc[] defaultMat = new MaterialDesc[1];
         MeshHandle[][] handles = new MeshHandle[p.meshes.size()][];

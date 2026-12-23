@@ -56,7 +56,7 @@ public final class PanelNodes {
     }
 
     private static MaterialDesc look(int id, PanelPart panel) {
-        return new MaterialDesc(id, 0xFFFFFFFF, 0f, 1f, 0, 0f, BlendMode3D.TRANSPARENT, 0f, true, true, Texture3D.ofPanel(panel), false);
+        return new MaterialDesc(id, 0xFFFFFFFF, 0f, 1f, 0, 0f, BlendMode3D.TRANSPARENT, 0f, true, true, Texture3D.ofPanel(panel), false, true);
     }
 
     /** 板 {@code node} の、ワールドの長さ 1 に入る CSS px を替える。 */

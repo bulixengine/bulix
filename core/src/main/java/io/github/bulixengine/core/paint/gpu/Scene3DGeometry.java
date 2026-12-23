@@ -13,7 +13,8 @@ import java.util.Map;
 
 /**
  * 1 つの世界の形の GPU 側の写し: {@link GeometryPage} ごとに同じ大きさのバッファを持ち、送ってある表と実体の違う形の区間だけを写す
- * （費用は変わった形の大きさに比例する。形を書き換え続けても、ページが増えない間はバッファを作らない）。
+ * （費用は変わった形の大きさに比例する。形を書き換え続けても、ページが増えない間はバッファを作らない）。ページのメモリをそのまま装置のバッファの
+ * CPU 側にするので、写すのは描く命令を積むとき（{@link #sync} の表は、積み終えるまで確保しておく）。
  */
 final class Scene3DGeometry implements AutoCloseable {
     private final GpuDevice device;
@@ -25,7 +26,7 @@ final class Scene3DGeometry implements AutoCloseable {
         this.device = device;
     }
 
-    /** {@code now}（{@link MeshBuffers#pin} してある表）の中身を GPU 側へ合わせる。 */
+    /** {@code now}（描き終えるまで {@link MeshBuffers#pin} してある表）の中身を GPU 側へ合わせる。 */
     void sync(MeshBuffers now) {
         if (now == uploaded) return;
         for (int id = now.nextChanged(uploaded, 0); id >= 0; id = now.nextChanged(uploaded, id + 1)) {
@@ -47,12 +48,10 @@ final class Scene3DGeometry implements AutoCloseable {
         GpuBuffer to = buffers.get(page);
         if (to == null) {
             to = device.createBuffer(new BufferDesc(page.sizeBytes(),
-                    page.isVertices() ? BufferUsage.VERTEX : page.isSkin() ? BufferUsage.RECORD : BufferUsage.INDEX));
+                    page.isVertices() ? BufferUsage.VERTEX : page.isSkin() ? BufferUsage.RECORD : BufferUsage.INDEX), page.data());
             buffers.put(page, to);
         }
-        int at = first * page.stride(), length = count * page.stride();
-        to.map().put(at, page.data(), at, length);
-        to.markDirty(at, length);
+        to.markDirty((long) first * page.stride(), (long) count * page.stride());
     }
 
     /** 形（無い・三角形が無いなら null）。 */

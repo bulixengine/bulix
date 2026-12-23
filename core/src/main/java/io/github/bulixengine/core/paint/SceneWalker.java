@@ -92,6 +92,8 @@ public final class SceneWalker {
     private Layerization prevLayers;
     private long generation;
     private final SceneDamage.Rects prevOverlay = new SceneDamage.Rects();
+    /** 前の走査で描いた重ね描き（中身が同じなら、範囲を描き直さない。描いていなければ null）。 */
+    private DrawOps drawnOverlay = DrawOps.EMPTY;
     private final OutsideSceneRecord outside = new OutsideSceneRecord();
     /**
      * 記録（{@link #outside}）を書いた走査の動いている値と時刻（無ければ {@link MotionFrame#NONE} と {@link MotionDamage#NO_CAUSE}）: 記録の項目を
@@ -173,6 +175,7 @@ public final class SceneWalker {
                 traversalFor(source).walk(sc, source.properties(), cullOf(f, source, repaint), visit, motion);
             }
             overlayComposer.composeOverlay(f.overlays(), visit);
+            drawnOverlay = damage != null ? f.overlays() : null; // 範囲を求めない走査は、前の範囲も覚えない
             leaveNested();
             painter.syncLayers(List.of(), null);
             outside.commit();
@@ -260,20 +263,23 @@ public final class SceneWalker {
 
     /**
      * 補間・外の事情で変わる項目と重ね描きの前後の範囲を足さずに、描き直しが要るかを答える（描く前の判定用で、シーンをたどらない。M3b-4.7・4.24a）:
-     * 重ね描きが今か前のフレームにある・前の走査で描いた項目に外の事情で変わるものがある・その補間が前の時刻か今に動いている（補間の始まりはスタイルの解決の段が
+     * 重ね描きが前のフレームと違う・前の走査で描いた項目に外の事情で変わるものがある・その補間が前の時刻か今に動いている（補間の始まりはスタイルの解決の段が
      * 決めるので、見えない節のために走査させることは無い。M3d-6）。
      */
     public boolean changesOutsideScene(PreparedFrame p) {
-        if (prevOverlay.size() > 0) return true;
-        if (p.frame().overlays().count() > 0) return true;
+        if (!p.frame().overlays().sameAs(drawnOverlay)) return true;
         return outside.changes(p.frame().nowMs(), lastNow);
     }
 
     /** どのチャンクの包含矩形とも交わらない描く範囲（{@link #addMotionDamage}。動いている節から根までだけをたどる）。 */
     private static final float[] NOWHERE = {-1e9f, -1e9f, -1e9f, -1e9f};
 
-    /** シーンの外から足した重ね描き（キャレット・選択の一覧・インスペクタ。親を持たない）の、前のフレームと今の範囲を足す。 */
+    /**
+     * シーンの外から足した重ね描き（キャレット・選択の一覧・インスペクタ。親を持たない）の、前のフレームと今の範囲を足す。論理の側は毎フレーム
+     * 組み直すので、中身が前に描いた列と同じなら足さない（画像の遅れた到着のような外の事情は {@link #outside} の記録が足す）。
+     */
     private void addOverlayDamage(SceneDamage.Rects damage, DrawOps overlays) {
+        if (overlays.sameAs(drawnOverlay)) return;
         for (int i = 0, n = prevOverlay.size(); i < n; i++) {
             damage.add(prevOverlay.x0(i), prevOverlay.y0(i), prevOverlay.x1(i), prevOverlay.y1(i));
         }

@@ -12,7 +12,7 @@ import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
  * <p>描く中身はシーンと、シーンの後ろに描く重ね描きだけ（M3b-4.30b で列だけのフレームを消した。手で組む絵は重ね描き {@link OverlayOps} で渡す）。</p>
  *
  * @param overlays シーンの外の重ね描き（キャレット・選択の一覧・インスペクタ。詰めた命令の列 {@link OverlayOps}。シーンの後ろに描く。前のフレームと
- *                 今の範囲を描き直す）
+ *                 中身が違えば、前と今の範囲を描き直す）
  * @param offsets  節ごとの描画上の平行移動（利用者の移動。{@code EngineView#paintOffsets} の不変の表）
  * @param scene    シーンと動的な値（無ければ null。重ね描きだけを全面に描く）
  * @param exclude  描かない節（無ければ null。M3b-4c-2b-1。ホストは列を絞らずにこれで省く。前のフレームと違えば全面を描く）

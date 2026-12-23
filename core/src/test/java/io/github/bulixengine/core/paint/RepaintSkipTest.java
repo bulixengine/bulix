@@ -81,7 +81,7 @@ class RepaintSkipTest {
 
     /** シーンの外から足した重ね描き（キャレット・インスペクタ）: 足したフレーム・残っている間・外したフレームは描き、外し終えたら描かない。 */
     @Test
-    void overlaysOutsideTheSceneArePaintedWhileShownAndWhenRemoved() {
+    void overlaysOutsideTheSceneArePaintedWhenTheyChangeAndWhenRemoved() {
         String html = "<style>body{margin:0}#a{width:60px;height:20px;background:#3a3}</style><div id='a'></div><p>text</p>";
         try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
              SkipTwin twin = new SkipTwin(W, H)) {
@@ -91,7 +91,9 @@ class RepaintSkipTest {
             io.github.bulixengine.core.paint.scene.DrawOps overlay =
                     new io.github.bulixengine.core.paint.OverlayOps().rect("ov_r", 90, 90, 60, 20, 0xFF33AA33).build();
             assertTrue(twin.stepOverlays(v, overlay, t += 16), "重ね描きを足したら描く");
-            assertTrue(twin.stepOverlays(v, overlay, t += 16), "重ね描きがある間は描く（シーンの外なので違いを比べない）");
+            assertFalse(twin.stepOverlays(v, overlay, t += 16), "同じ重ね描きのままなら描かない");
+            overlay = new io.github.bulixengine.core.paint.OverlayOps().rect("ov_r", 96, 90, 60, 20, 0xFF33AA33).build();
+            assertTrue(twin.stepOverlays(v, overlay, t += 16), "動いた重ね描きは描く");
             assertTrue(twin.step(v, t += 16), "重ね描きを外したフレームは描く（前の重ね描きの跡を消す）");
             assertFalse(twin.step(v, t += 16), "外し終えたら描かない");
             assertEquals("", twin.report.toString());

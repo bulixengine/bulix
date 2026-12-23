@@ -603,3 +603,7 @@ P6 | ViewportApiTest#aSceneEndsOnlyWhenItIsDisposed, ViewportApiTest#theClockAdv
 P6 | RemovedTypesGuardTest#declarativeSceneTagsStayGone | 宣言的 3D の属性のハッシュが名前と値を別々に足していたので、position と scale の値を一度に入れ替えても世界へ届かなかった。3D の世界を HTML から同期する経路ごと消した（世界は Java の Scene だけが持つ）
 P6 | RemovedTypesGuardTest#declarativeSceneTagsStayGone, SceneApiTest#disposedAssetsLeaveTheirUsersBehindAndNeverComeBack | 宣言的 3D の形・材質の表が、半径や粗さを変えるたびに前の形と材質を抱え続けた（500 回で形 13 MiB・材質 501 個）。文書が持つ形・材質の区別と表ごと消し、寿命は dispose() だけで決める
 P6 | GlScene3DRendererTest#bonesAndShadowsAddNoAllocationToASteadyFrame | GL の装置がパイプラインを結ぶたびに定数の複製と宣言の表のイテレータを作り、影と骨で描く命令が増えると 1 フレームの確保も増えた（2112 → 3552 B。開発機では JIT が消し、コアの少ない CI でだけ見えた）。位置を指して写し、番号で回す
+P6e | RenderFrameTest#anOverlayWithTheSameContentIsNotRepainted, PanelSurfaceTest#aFocusedFieldInThePanelDoesNotRedrawItEveryFrame | 重ね描き（キャレット・選択・変換中の文字）を中身が同じでも毎フレーム描き直したので、3D の板の入力欄にフォーカスがあるだけで、毎フレーム板の一部を描いて GPU へ送った（1 フレーム 1.9 ms）。前に描いた列と中身が同じなら範囲を足さない
+P6e | Scene3DGeometryTest#onlyTheChangedShapeIsSent | 3D の形を GPU へ送るたびに、装置が持つ別の CPU の写しへ一度写し、ページを作るたびに全面を 0 で送っていた（34 個の塊が届くフレームで 17 ms・direct メモリが 2 倍）。形のページのメモリをそのまま装置のバッファの CPU 側にする
+P6e | VkSceneMotionTest#moreDrawsAddNoAllocationToASteadyFrame, GlScene3DRendererTest#moreDrawsAddNoAllocationToASteadyFrame | Vulkan の装置が描く命令ごとにパイプラインの鍵・待つ処理のラムダ・作業領域の区間を作り、塊に分けた世界では 1 フレームの確保が命令の数に比例した（2 → 82 個で 2056 → 16136 B）。鍵を使い回し、値 1 つは番地で渡す
+P6 | VkDeviceContractTest#buffersBeyondTheMappableDeviceMemoryStillWork | Vulkan の装置が、CPU から書ける GPU 側のメモリ（多くの機械で 256 MB。ほかのアプリとも分け合う）が埋まると、バッファを作れずに例外で描画を止めた。足りなければ CPU 側のメモリに置く

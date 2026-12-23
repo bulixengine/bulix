@@ -56,7 +56,7 @@ public final class MaterialPool {
                                  BlendMode3D blendMode, boolean doubleSided, boolean unlit, Texture3D baseColorMap, boolean repeat) {
         return register(new MaterialDesc(0, baseColorArgb, metallic, roughness, emissiveRgb, emissiveStrength,
                 blendMode == null ? BlendMode3D.OPAQUE : blendMode, blendMode == BlendMode3D.MASK ? MaterialDesc.DEFAULT_CUTOFF : 0f,
-                doubleSided, unlit, baseColorMap, repeat));
+                doubleSided, unlit, baseColorMap, repeat, true));
     }
 
     public MaterialDesc registerColor(int baseColorArgb) { return register(MaterialDesc.ofColor(0, baseColorArgb)); }

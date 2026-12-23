@@ -17,6 +17,7 @@ import io.github.bulixengine.core.scene3d.Skeleton3D;
 import io.github.bulixengine.core.scene3d.SkinPart;
 import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.scene3d.ViewportState;
+import io.github.bulixengine.platform.gpu.GpuDevice;
 
 /**
  * P6d: 骨で動く形と影を 1 つの GPU の描画器で描いて確かめる（GL と Vulkan の試験が同じ検査を使う）。骨で動く形は CPU の描画と比べる。影は、画素ごとに
@@ -215,6 +216,42 @@ public final class SceneMotionCheck {
             assertEquals(capacity, b.scene3dRenderer().instanceBuffer().capacity());
             assertArrayEquals(first.pixels(), b.pixmap().pixels());
         }
+    }
+
+    /** 描く命令が増えても（塊に分けた世界。形ごとに 1 つ）、変わらない場面の 1 フレームの確保は増えない。JIT の前の値も見る（装置が命令ごとに物を作らない）。 */
+    public static void moreDrawsAddNoAllocation(GpuDevice dev) {
+        var mx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        long thread = Thread.currentThread().threadId();
+        long[] cold = {Long.MAX_VALUE, Long.MAX_VALUE}, warm = new long[2];
+        try (Scene3DRenderer renderer = new Scene3DRenderer(dev)) {
+            ViewportSnapshot[] worlds = {chunks(2), chunks(82)};
+            for (int k = 0; k < 2; k++) {
+                for (int i = 0; i < 20; i++) { // 最小の値: クラスの読み込みなど 1 度きりの確保を除く
+                    long t0 = mx.getThreadAllocatedBytes(thread);
+                    renderer.render(worlds[k], 64, 64);
+                    cold[k] = Math.min(cold[k], mx.getThreadAllocatedBytes(thread) - t0);
+                }
+                assertEquals(k == 0 ? 2 : 82, renderer.lastDrawCalls());
+            }
+            for (int k = 0; k < 2; k++) {
+                for (int i = 0; i < 600; i++) renderer.render(worlds[k], 64, 64);
+                long t0 = mx.getThreadAllocatedBytes(thread);
+                for (int i = 0; i < 300; i++) renderer.render(worlds[k], 64, 64);
+                warm[k] = (mx.getThreadAllocatedBytes(thread) - t0) / 300;
+            }
+        }
+        String seen = "cold " + cold[0] + " B → " + cold[1] + " B, warm " + warm[0] + " B → " + warm[1] + " B";
+        System.out.println("SCENE3D GPU steady frame, 2 → 82 draws: " + seen);
+        assertTrue(cold[1] <= cold[0] + 64 && warm[1] <= warm[0] + 64, seen);
+    }
+
+    private static ViewportSnapshot chunks(int count) {
+        ViewportState v = TestScenes.of(new Scene3DWorld(1));
+        Scene3DWorld w = v.world();
+        v.camera().lookAt(0, 0, 9f, 0, 0, 0, 0, 1, 0);
+        MaterialDesc ground = w.materials().register(0xFFC0C0C0, 0f, 1f, 0, 0f, null, false, false);
+        for (int i = 0; i < count; i++) add(w, w.geometry().createBox(0.2f, 0.2f, 0.2f + 0.001f * i), ground, i % 9 * 0.3f - 1.2f, i / 9 * 0.3f - 1.2f, 0);
+        return v.snapshot();
     }
 
     /** 画素ごとに、見えている点が主ライトから遮られるか（1 / 0。何も無い画素・光に背く面の画素は -1）。 */

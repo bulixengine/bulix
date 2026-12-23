@@ -79,7 +79,7 @@ final class Scene3DShader {
             if (distance > 1e-20f) { vx /= distance; vy /= distance; vz /= distance; }
             light(v, base, lit, back, m, vx, vy, vz);
         }
-        float fogged = look.fogAt(distance - eyeOffset);
+        float fogged = m.fog() ? look.fogAt(distance - eyeOffset) : 0;
         for (int c = 0; c < 3; c++) {
             // GL 版は強さ/4 を 8 bit にして ×4 で戻す = 強さそのもの
             float rgb = lit[c] + LinearColor.channel(m.emissiveRgb(), 16 - 8 * c) * m.emissiveStrength();

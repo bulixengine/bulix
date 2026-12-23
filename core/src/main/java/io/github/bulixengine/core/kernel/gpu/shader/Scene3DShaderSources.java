@@ -241,7 +241,7 @@ final class Scene3DShaderSources {
                     rgb = ambient + direct + vEmissive;
                 }
                 // 霧: 視点からの距離（正投影は奥行き）で霧の色へ寄せる。uFog = (始まり, 1 / 幅, 距離から引く長さ, 有無)
-                if (uFog.w > 0.5) {
+                if (uFog.w > 0.5 && (flags & 64) == 0) {
                     float ft = clamp((length(uCameraPos.xyz - vWorldPos) - uFog.z - uFog.x) * uFog.y, 0.0, 1.0);
                     rgb = mix(rgb, uFogColor.xyz, ft * ft * (3.0 - 2.0 * ft));
                 }

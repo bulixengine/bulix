@@ -161,6 +161,7 @@ public final class LwjglGlApi implements GlApi {
     @Override public void glBindBuffer(int target, int buffer) { GL15.glBindBuffer(target, buffer); }
     @Override public void glBindBufferBase(int target, int index, int buffer) { GL30.glBindBufferBase(target, index, buffer); }
     @Override public void glBufferData(int target, ByteBuffer data, int usage) { GL15.glBufferData(target, data, usage); }
+    @Override public void glBufferData(int target, long size, int usage) { GL15.glBufferData(target, size, usage); }
     @Override public void glBufferSubData(int target, long offset, ByteBuffer data) { GL15.glBufferSubData(target, offset, data); }
     @Override public void glGetBufferSubData(int target, long offset, ByteBuffer data) { GL15.glGetBufferSubData(target, offset, data); }
 

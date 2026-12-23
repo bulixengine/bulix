@@ -301,6 +301,7 @@ public abstract interface extension.scene3d.Light extends extension.scene3d.Obje
     public abstract void extension.scene3d.Light.setIntensity(double)
 public abstract interface extension.scene3d.Material [実装: エンジン]
     public abstract boolean extension.scene3d.Material.isDoubleSided()
+    public abstract boolean extension.scene3d.Material.isFog()
     public abstract boolean extension.scene3d.Material.isMapRepeat()
     public abstract boolean extension.scene3d.Material.isTransparent()
     public abstract boolean extension.scene3d.Material.isUnlit()
@@ -317,6 +318,7 @@ public abstract interface extension.scene3d.Material [実装: エンジン]
     public abstract extension.scene3d.Material extension.scene3d.Material.setDoubleSided(boolean)
     public abstract extension.scene3d.Material extension.scene3d.Material.setEmissive(int)
     public abstract extension.scene3d.Material extension.scene3d.Material.setEmissiveIntensity(double)
+    public abstract extension.scene3d.Material extension.scene3d.Material.setFog(boolean)
     public abstract extension.scene3d.Material extension.scene3d.Material.setMap(extension.scene3d.Texture)
     public abstract extension.scene3d.Material extension.scene3d.Material.setMapRepeat(boolean)
     public abstract extension.scene3d.Material extension.scene3d.Material.setMetalness(double)
@@ -1252,6 +1254,7 @@ public final record platform.gpu.BufferDesc
     public final java.lang.String platform.gpu.BufferDesc.toString()
     public platform.gpu.BufferDesc(long,platform.gpu.BufferUsage)
     public platform.gpu.BufferUsage platform.gpu.BufferDesc.usage()
+    public java.nio.ByteBuffer platform.gpu.BufferDesc.checked(java.nio.ByteBuffer)
     public long platform.gpu.BufferDesc.size()
 public final enum platform.gpu.BufferUsage
     enum (RECORD, UNIFORM, STAGING, VERTEX, INDEX)
@@ -1358,6 +1361,7 @@ public abstract interface platform.gpu.GpuContext extends java.lang.AutoCloseabl
     public abstract void platform.gpu.GpuContext.close()
 public abstract interface platform.gpu.GpuDevice extends java.lang.AutoCloseable [実装: 装置]
     public abstract platform.gpu.GpuBuffer platform.gpu.GpuDevice.createBuffer(platform.gpu.BufferDesc)
+    public abstract platform.gpu.GpuBuffer platform.gpu.GpuDevice.createBuffer(platform.gpu.BufferDesc,java.nio.ByteBuffer)
     public abstract platform.gpu.GpuCaps platform.gpu.GpuDevice.caps()
     public abstract platform.gpu.GpuFrame platform.gpu.GpuDevice.beginFrame()
     public abstract platform.gpu.GpuPipeline platform.gpu.GpuDevice.createPipeline(platform.gpu.PipelineDesc)

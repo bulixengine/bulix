@@ -22,6 +22,8 @@ public final class InstancedBatcher {
 
     /** 主ライトの影を受ける。 */
     public static final int FLAG_RECEIVES_SHADOW = 1 << 5;
+    /** 霧を掛けない。 */
+    public static final int FLAG_NO_FOG = 1 << 6;
 
     private final PoseSlots poses = new PoseSlots();
     /** 骨の姿勢を置いた最初のスロット（{@link #writePoses}）。 */
@@ -149,7 +151,7 @@ public final class InstancedBatcher {
             int instFlags = (mat.doubleSided() ? FLAG_DOUBLE_SIDED : 0) | (mat.unlit() ? FLAG_UNLIT : 0)
                     | (mat.baseColorMap() != null ? FLAG_TEXTURED : 0) | (mat.mapRepeat() ? FLAG_REPEAT : 0)
                     | (mat.baseColorMap() != null && mat.baseColorMap().panel() != null ? FLAG_PREMULTIPLIED : 0)
-                    | (s.receivesShadow(id) ? FLAG_RECEIVES_SHADOW : 0);
+                    | (s.receivesShadow(id) ? FLAG_RECEIVES_SHADOW : 0) | (mat.fog() ? 0 : FLAG_NO_FOG);
             float[] pose = s.pose(id);
 
             int metalByte = clampByte(mat.metallic() * 255.0f);
