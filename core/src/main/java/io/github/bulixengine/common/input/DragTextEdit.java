@@ -74,7 +74,7 @@ final class DragTextEdit {
             DomPoint s = DomSelectionNav.startPoint(sel);
             DomPoint e = DomSelectionNav.endPoint(sel);
             if (DomSelectionNav.compare(pt, s) >= 0 && DomSelectionNav.compare(pt, e) <= 0) {
-                String text = DomSelectionNav.flatten(host, sel).selectedText();
+                String text = DomMutations.plainText(sel);
                 if (!text.isEmpty()) {
                     return new SourceSelection(text, host, false, 0, 0, s, e);
                 }
@@ -127,17 +127,16 @@ final class DragTextEdit {
     private static boolean moveWithinDom(EngineView view, TextEditController edit, HtmlNode host,
                                          double x, double y, String text, SourceSelection source) {
         DomPoint dropPt = DomCaretGeometry.pointToDom(view, host, x, y);
-        if (dropPt == null) dropPt = DomSelectionNav.edgePoint(host, true);
+        if (dropPt == null) dropPt = EditText.of(host).edge(true);
         DomPoint s = source.domStart(), e = source.domEnd();
         if (DomSelectionNav.compare(dropPt, s) >= 0 && DomSelectionNav.compare(dropPt, e) <= 0) {
             return false;
         }
-        int flatDrop = DomSelectionNav.flatten(host, null).flatOffsetOf(host, dropPt);
-        int flatEnd = DomSelectionNav.flatten(host, null).flatOffsetOf(host, e);
-        int flatStart = DomSelectionNav.flatten(host, null).flatOffsetOf(host, s);
+        EditText flat = EditText.of(host);
+        int flatDrop = flat.offsetOf(dropPt), flatEnd = flat.offsetOf(e), flatStart = flat.offsetOf(s);
         if (!DomDelete.deleteByDrag(host, edit.historyOf(host), s, e)) return false;
         int adjusted = flatDrop > flatEnd ? flatDrop - (flatEnd - flatStart) : flatDrop;
-        DomPoint afterPt = DomSelectionNav.flatten(host, null).pointAt(host, Math.max(0, adjusted), false);
+        DomPoint afterPt = EditText.of(host).pointAt(adjusted, false);
         boolean ok = DomMutations.insertFromDrop(host, edit.historyOf(host), afterPt, text);
         if (ok) edit.notifyMutation(host);
         return ok;
@@ -151,7 +150,7 @@ final class DragTextEdit {
 
     private static boolean insertIntoDom(EngineView view, TextEditController edit, HtmlNode host, double x, double y, String text) {
         DomPoint at = DomCaretGeometry.pointToDom(view, host, x, y);
-        if (at == null) at = DomSelectionNav.edgePoint(host, true);
+        if (at == null) at = EditText.of(host).edge(true);
         boolean ok = DomMutations.insertFromDrop(host, edit.historyOf(host), at, text);
         if (ok) edit.notifyMutation(host);
         return ok;

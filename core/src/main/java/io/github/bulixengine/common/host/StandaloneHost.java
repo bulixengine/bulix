@@ -172,6 +172,8 @@ public final class StandaloneHost implements AutoCloseable {
     /** 描画の側が今描いているフレームの文書の世代。 */
     private volatile long drawingDocument;
     private final DrawTarget mainTarget = new DrawTarget();
+    /** どれかの描画先が描き終えた見た目（起床の判定）。 */
+    final DrawnState drawn = new DrawnState();
     /** 前に描いたフレームのシーンの根と、そのシーンの補間（{@code @keyframes}・層の命令の補間）を描き続ける終わりの時刻（M3f-7）。 */
     private final DrawnMotion drawnMotion = new DrawnMotion();
     /** 画像の取得の口（{@link #images} で渡した読み方の Web の部分。無ければ null）と、前に見た取れた画像の数（画像の取得の世代。決定 CA）。 */
@@ -511,8 +513,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 描画の側にフレームが要るか（まだ描いていない確定したフレーム・外の事情の描き直し・補間・画像の到着と画像のアニメーション）。 */
     private boolean drawSideNeedsFrame() {
-        DrawTarget m = mainTarget;
-        if (ui.committedFrame() != m.frame || redraws.get() != m.redraws || (m.frame != null && drawnMotion.activeAt(m.frame, m.at))) return true;
+        if (drawn.stale(ui.committedFrame(), redraws.get(), drawnMotion)) return true;
         ImageProvider.Web web = webImages;
         return web != null && (web.arrivals() != seenImages || web.hasAnimation());
     }
@@ -714,9 +715,10 @@ public final class StandaloneHost implements AutoCloseable {
         double at = Math.max(nowMs, f.nowMs());
         if (f != target.frame) noteScene(f);
         HostMedia.pump(webImages); // 画面の外の動画も音を流す（描く拍ごと。描き直さない拍も。7H-7D）
-        boolean moving = f == target.frame && at != target.at && (drawnMotion.activeAt(f, target.at) || drawnMotion.activeAt(f, at));
-        boolean sameExclude = java.util.Objects.equals(exclude, target.exclude);
-        if (f == target.frame && sameExclude && !force && !again && !moving) return null;
+        if (!force && !again && target.shows(f, at, exclude, drawnMotion)) {
+            drawn.note(target, ui.committedFrame());
+            return null;
+        }
         drawingDocument = f.document();
         RenderFrame shown = f.at(at).withExclude(exclude); // 描く時刻の値（変形の木もこの時刻。当たり判定とカーソルが読む。M9-4 ⑥）
         var profiler = ui.profiler();
@@ -729,11 +731,8 @@ public final class StandaloneHost implements AutoCloseable {
             profiler.end(io.github.bulixengine.core.diag.PipelineStage.PAINT, t0);
         }
         if (target == mainTarget) ui.noteDrawn(shown);
-        target.frame = f;
-        target.at = at;
-        target.exclude = exclude;
-        target.redraws = seen;
-        target.fonts = swaps;
+        target.drew(f, at, exclude, seen, swaps);
+        drawn.note(target, ui.committedFrame());
         return prepared;
     }
 
@@ -745,6 +744,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** ビューの描画器を作り直した（描画の側）: 前に描いたものを忘れ、同じフレームでも次の描画で全面を描く。 */
     void targetReplaced() {
         mainTarget.reset();
+        drawn.forget();
     }
 
     /** 描かずに動画の音だけを進める（公開の {@code View#stepMedia}）。文書から外れた動画は描いたときと同じく先に閉じる。 */

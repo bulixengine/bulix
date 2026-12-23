@@ -580,3 +580,11 @@ M6f-10 | ValueEdgeContractTest#equalColorsHaveEqualHashes | 不透明度 0.0 と
 M6f-10 | VideoDecoderChoiceTest#theFirstSupportedDecoderIsUsed | この環境で再生できない動画の口がサービスの先頭にあると、後ろの使える口を使わなかった
 M6f-10 | ApiShapeContractTest#stateSubscriptionsCanBeRemoved | ViewState#bind の供給元を文書の読み込みのときしか引かず、値が変わっても画面に出なかった
 M6a | DistributionTest#theNoticesDescribeTheEngine | 公開する JAR の NOTICE が MOD の部品を書き、同梱する第三者のデータの許諾文が無かった
+M6f-11 | ContentEditableNavigationTest#walksLikeChrome | 複数行の contenteditable で、ブロック境界の改行を次の文字の節の位置として登録し、→ が 2 行目の 1 文字目の後ろで止まり、← と Ctrl+← が前の行へ飛んだ。平文の 1 つの位置に DOM の 1 つの点を当てる表（EditText）にした
+M6f-11 | ContentEditableNavigationTest#cuttingPutsTheSelectedTextOnTheClipboard | 2 行目の語を切り取るとクリップボードが改行だけになり、文字が失われた。コピー・切り取り・ドラッグは選択の文字列そのものを渡す
+M6f-11 | ContentEditableNavigationTest#selectedTextIsLikeChrome | Selection#toString とコピーに行の区切りが無いか、空の行の br を二重に数えた。innerText と同じ規則で範囲の中だけを走査する
+M6f-11 | ContentEditableNavigationTest#deletesLikeChrome,ContentEditableNavigationTest#editsLikeChrome | 空の行に文字を打っても置き場の br が残り、全体を消すと空の div が残ってキャレットの置き場が無くなった
+M6f-11 | ContentEditableNavigationTest#theEditStateCountsEveryLine | IME へ渡す前後の文字と選択の位置が、2 行目以降で誤った
+M6f-11 | ContentEditableNavigationTest#theCaretAndThePointerReachEmptyLines | 続けた br と pre の空の行のキャレットが文書の左上に描かれ、押しても入れなかった。前の文字の行から行の高さで数える
+M6f-11 | ContentEditableNavigationTest#draggingAWordMovesItBetweenLines | 2 行目の語を 1 行目へ引いて落としても移らなかった
+M6f-11 | ViewOutputTest#drawingOnOneOutputIsEnoughToSleep | 追加の出力だけで描くビューの untilNextFrameMs が 0 のままで休めなかった（ビュー自身の描画先だけを見ていた）
