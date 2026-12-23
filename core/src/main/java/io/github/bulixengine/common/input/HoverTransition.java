@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.input;
 
+import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.PointerSample;
@@ -30,10 +31,15 @@ final class HoverTransition {
         }
     }
 
-    /** 同じ要素の上でポインタが動いた（または間隔をおいて動き続けている）ことを知らせる。 */
-    static void move(HtmlNode target, double x, double y, PointerSample p) {
-        pointer(target, "pointermove", x, y, p, null);
-        mouse(target, "mousemove", x, y, p, null);
+    /** 同じ要素の上でポインタが動いた（または間隔をおいて動き続けている）ことを、前の知らせからの移動量 {@code (dx, dy)} と知らせる。 */
+    static void move(HtmlNode target, double x, double y, double dx, double dy, PointerSample p) {
+        if (target.isListenedFor("pointermove")) moved(target, CoreEvent.pointer("pointermove", x, y, 0, p, null), dx, dy);
+        if (target.isListenedFor("mousemove")) moved(target, CoreEvent.mouse("mousemove", x, y, 0, p, null), dx, dy);
+    }
+
+    private static void moved(HtmlNode target, MouseEvent e, double dx, double dy) {
+        ((CoreEvent.CoreMouseEvent) e).moved(dx, dy);
+        target.dispatchEvent(e);
     }
 
     /** {@code node} から {@code previous} との共通の祖先の手前までに、外側から順に enter を送る（並べるための表を作らない）。 */

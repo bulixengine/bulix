@@ -16,6 +16,9 @@ public interface WindowEvents {
      */
     default void mouseMoved(double x, double y, int mods) {}
 
+    /** 捕捉しているポインタ（{@link PlatformWindow#pointerLock}）が {@code (dx, dy)} 画素だけ動いた。捕捉の間は {@link #mouseMoved} の代わりに送る。 */
+    default void mouseMovedBy(double dx, double dy, int mods) {}
+
     /** ポインタが窓の外へ出た。 */
     default void mouseLeft() {}
 

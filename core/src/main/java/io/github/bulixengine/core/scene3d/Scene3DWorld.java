@@ -18,6 +18,7 @@ public final class Scene3DWorld {
     private final MaterialPool materials = new MaterialPool(this::touch);
     private final CameraSpec camera = new CameraSpec(this::cameraChanged);
     private final LightDesc light = new LightDesc(this::lightChanged);
+    private final PanelNodes panels = new PanelNodes(this);
     private SceneLook look = SceneLook.DEFAULT;
     private boolean orbitControls;
     private boolean closed;
@@ -50,6 +51,8 @@ public final class Scene3DWorld {
     public Scene3DArena arena() { return arena; }
     public GeometryPool geometry() { return geometry; }
     public MaterialPool materials() { return materials; }
+    /** 文書の部分木を貼った板。 */
+    public PanelNodes panels() { return panels; }
     /** 文書のカメラ（{@code <camera-3d>}。{@link #useCamera} で選んだカメラのノードがあれば写さない）。 */
     public CameraSpec camera() { return camera; }
     /** 文書のライト（{@code <light-3d>}。1 つも無ければ既定のライト）。ライトのノードは、写すときにこの後ろへ足す。 */
@@ -175,7 +178,7 @@ public final class Scene3DWorld {
                 lightGenerations[lightCount++] = arena.generation(id);
             }
             lightChanged();
-        } else {
+        } else if (part instanceof NodePart.Camera) {
             cameraChanged();
         }
     }

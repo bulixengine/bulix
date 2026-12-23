@@ -290,7 +290,7 @@ public final class Layerization {
             for (int k = path.length - (c.scroll ? 1 : 2); k >= 0; k--) {
                 SceneLayer a = path[k];
                 // 動く祖先（不透明度を動かしうる）は層を包めない。根の混ぜる子孫は下で見る（根は画面そのもの）
-                if (kept.containsKey(a) || movers.containsKey(a)) {
+                if (kept.containsKey(a) || movers.containsKey(a) || a.def.role() == io.github.bulixengine.core.dom.element.ElementRole.SCENE_PANEL) { // 3D の板の中は板の画素へ描く（P6c）
                     clean = false;
                     break;
                 }

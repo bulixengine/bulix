@@ -237,6 +237,8 @@ public final class SceneTraversal {
                 kids(top, cc, KIDS_ROOT);
                 // ビューポートのスクロールバーは全ての中身の上（M8-23。ホストが消せば描かない）
                 if (top.layer.wantsScrollbars() && scene.viewportScrollbars) drawScrollbars(top, null);
+            } else if (top.def.role() == ElementRole.SCENE_PANEL) { // 3D の板の絵: 板を重ねの文脈として描く（P6c）
+                emitStacking(top, null, null, null);
             } else if (isVisible(top)) {
                 boolean valueControl = top.def.valueControl();
                 Ctx cc = valueControl ? null : enterChildren(top, null, null, null);

@@ -1,8 +1,9 @@
 package io.github.bulixengine.common.input;
 
 import io.github.bulixengine.common.view.EngineView;
-import io.github.bulixengine.platform.window.KeyCodes;
 
+import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.PointerLock;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
 /**
@@ -10,34 +11,15 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
  * （{@code Tab} 順・十字キーの空間移動・押下した要素から近い祖先。規則は {@link UiFocus}）と、ポインタの捕捉。スタンドアロンのビューと
  * MOD の画面が同じ部品を使う（以前は MOD がフォーカスの読み書きと候補の並べ直しを別に持っていた）。
  *
- * <p><b>ポインタの捕捉</b>（機能拡張の P6c が使う口）: 捕捉している間、ポインタの移動は相対の移動として {@link PointerCapture} へ渡り、
- * キーも先に渡る（ゲームの視点の操作・WASD）。文書のホバー・押下・キーの既定動作には届かない。{@code Esc} で放す（ブラウザのポインタの
- * ロックと同じ）。ホストはカーソルを隠すかどうかを {@link #pointerCaptured()} で決める。</p>
+ * <p><b>ポインタの捕捉</b>（P6c）: 頁が {@code requestPointerLock()} で捕捉した要素（{@link #locked}）へ、移動は相対の量として、ボタンと
+ * ホイールは当てずに届く。文書のホバー・押下は動かない。キーはフォーカスのある要素へ届いたままで、{@code Esc} だけが捕捉を放す。</p>
  */
 public final class InputFocus {
 
-    /** ポインタを捕捉した受け手（ゲームの操作など）。座標と移動は CSS px。 */
-    public interface PointerCapture {
-        /** ポインタが {@code dx}・{@code dy} だけ動いた（捕捉した後の最初の移動は 0 から数える）。 */
-        void moved(double dx, double dy);
-
-        /** ボタン（GLFW の番号: 0=左・1=右・2=中）の押下と解放。 */
-        default void button(int hostButton, boolean down) {
-        }
-
-        /** キー（GLFW のキーコードと修飾キー）。使ったか（使わなければ文書へ渡る）。 */
-        default boolean key(int key, int mods, boolean down) {
-            return false;
-        }
-
-        /** 捕捉を放した（{@code Esc}・{@link #releasePointer}）。 */
-        default void released() {
-        }
-    }
-
     private final EngineView view;
-    private PointerCapture capture;
+    /** 移動量を測る前の位置（捕捉の始まりと終わりでカーソルの位置が飛ぶので、替わった後の最初の移動は 0 から数える）と、そのときの捕捉。 */
     private double lastX = Double.NaN, lastY = Double.NaN;
+    private HtmlNode lastLock;
 
     InputFocus(EngineView view) {
         this.view = view;
@@ -79,51 +61,40 @@ public final class InputFocus {
     }
 
     // ------------------------------------------------------------------
-    // ポインタの捕捉（P6c の口）
+    // ポインタの捕捉（P6c）
     // ------------------------------------------------------------------
 
-    /** ポインタを {@code target} が捕捉する（前の受け手は放す）。 */
-    public void capturePointer(PointerCapture target) {
-        if (capture != null && capture != target) capture.released();
-        capture = target;
-        lastX = lastY = Double.NaN;
+    /** ポインタを捕捉した要素（無ければ null）。 */
+    public HtmlNode locked() {
+        PointerLock lock = lock();
+        return lock == null ? null : lock.element();
     }
 
-    /** 捕捉を放す。 */
-    public void releasePointer() {
-        PointerCapture was = capture;
-        capture = null;
-        if (was != null) was.released();
+    private PointerLock lock() {
+        return view.rootNode() instanceof HtmlDocument doc && doc.windowIfCreated() != null ? doc.window().pointerLock : null;
     }
 
-    public boolean pointerCaptured() {
-        return capture != null;
+    /** 捕捉を放す。ホストが捕捉できなかったとき（{@code refused}）は {@code pointerlockerror} を送る。 */
+    void unlock(boolean refused) {
+        PointerLock lock = lock();
+        if (lock == null) return;
+        if (refused) lock.refused();
+        else lock.release();
     }
 
-    /** ポインタの位置。捕捉していれば相対の移動にして受け手へ渡し、true（文書のホバーへは渡さない）。 */
-    public boolean pointerMoved(double x, double y) {
-        if (capture == null) return false;
-        double dx = Double.isNaN(lastX) ? 0 : x - lastX, dy = Double.isNaN(lastY) ? 0 : y - lastY;
+    /** ポインタの位置が {@code (x, y)} になった: 前の位置からの移動量を、次の移動のイベントのために足す。 */
+    void movedTo(double x, double y) {
+        HtmlNode lock = locked();
+        if (lock == lastLock && !Double.isNaN(lastX)) movedBy(x - lastX, y - lastY);
+        lastLock = lock;
         lastX = x;
         lastY = y;
-        capture.moved(dx, dy);
-        return true;
     }
 
-    /** ボタン。捕捉していれば受け手へ渡し、true（文書の押下・クリックへは渡さない）。 */
-    public boolean pointerButton(int hostButton, boolean down) {
-        if (capture == null) return false;
-        capture.button(hostButton, down);
-        return true;
+    void movedBy(double dx, double dy) {
+        view.inputState().addMove(dx, dy);
     }
 
-    /** キー。捕捉していれば、{@code Esc} の押下は捕捉を放し、ほかは受け手へ先に渡す。使ったか。 */
-    public boolean key(int key, int mods, boolean down) {
-        if (capture == null) return false;
-        if (key == KeyCodes.ESCAPE) {
-            if (down) releasePointer();
-            return true;
-        }
-        return capture.key(key, mods, down);
-    }
+    /** ポインタが出た（入り直した所から数え直す）。 */
+    void left() { lastX = lastY = Double.NaN; }
 }

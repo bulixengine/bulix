@@ -4,14 +4,17 @@ import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.core.css.AtRuleProcessor;
 import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.node.LayoutQuery;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
+import io.github.bulixengine.core.paint.scene.PanelHits;
 import io.github.bulixengine.core.paint.scene.PropertyTrees;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.paint.scene.TransformTree;
 import io.github.bulixengine.core.paint.scene.SceneQuery;
+import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -24,9 +27,9 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     /**
      * 問いに答える面: シーンと、そのスクロール量・ビューポート・今の変形（補間の途中の姿勢と利用者の平行移動。当たり判定と同じ値）の木と、
-     * メディアクエリを評価するシート（無ければ null）。
+     * メディアクエリを評価するシート（無ければ null）と、3D のワールドの写し（板の中の要素の画面の位置を答える。P6c）。
      */
-    public record Frame(DisplayScene scene, PropertyTrees trees, @Nullable StyleSheet sheet) { }
+    public record Frame(DisplayScene scene, PropertyTrees trees, @Nullable StyleSheet sheet, Scene3DSnapshots worlds) { }
 
     private final ScrollState scrollState;
     private final Runnable onScrollChanged;
@@ -126,7 +129,10 @@ public final class BoxLayoutQuery implements LayoutQuery {
                 box.style() != null && box.style().facts().borderBox, box.isScrollContainer(), clips(box), box.isCollapsedTable(), offsetParent);
     }
 
-    /** 枠の箱の 4 隅を、自分から根までの変形で前向きに写した外接矩形（変形が 1 つも無ければ箱の矩形のまま）。 */
+    /**
+     * 枠の箱の 4 隅を、自分から根までの変形で前向きに写した外接矩形（変形が 1 つも無ければ箱の矩形のまま）。3D の板の中の要素は、板を写した画面の外接矩形
+     * （板が絵に出ていなければ、場面の左上の大きさ 0 の矩形）。
+     */
     @Nullable
     @Override
     public float[] boundingRect(HtmlNode node) {
@@ -144,15 +150,11 @@ public final class BoxLayoutQuery implements LayoutQuery {
         }
         double[] xs = {fx0, fx1, fx1, fx0};
         double[] ys = {fy0, fy0, fy1, fy1};
-        float[] pose = new float[TransformTree.POSE];
-        TransformTree tree = frame.trees().transform;
         boolean transformed = false;
         for (HtmlNode a = node; a != null; a = a.parent()) {
-            SceneLocation at = a == node ? box : locatedOf(frame, a);
-            if (at == null) continue;
-            SceneLayer layer = at.layer();
-            if (!tree.local(layer, pose)) continue; // 今の姿勢は変形の木の 1 つの口（当たり判定と同じ。M3d-4）
-            TransformTree.forward(xs, ys, at.x(), at.y(), layer.w, layer.h, pose);
+            transformed |= transform(frame, a, xs, ys);
+            if (!a.is(ElementRole.SCENE_PANEL)) continue;
+            if (!leavePanel(frame, a, xs, ys)) return new float[] {fx0, fy0, 0f, 0f};
             transformed = true;
         }
         return transformed ? TransformTree.hull(xs, ys) : new float[] {fx0, fy0, fx1 - fx0, fy1 - fy0};
@@ -250,9 +252,17 @@ public final class BoxLayoutQuery implements LayoutQuery {
         if (target == null) return;
         float ex = target.x();
         float ey = target.y();
-        float ew = target.w();
+        float ew = target.w(), eh = target.h();
         boolean changed = false;
         for (HtmlNode a = node.parent(); a != null; a = a.parent()) {
+            if (a.is(ElementRole.SCENE_PANEL)) { // ここから外は、板を写した画面の矩形を寄せる（P6c）
+                float[] r = leavePanel(f, a, ex, ey, ew, eh);
+                if (r == null) break;
+                ex = r[0];
+                ey = r[1];
+                ew = r[2];
+                eh = r[3];
+            }
             BoxMetrics m = metrics(f, a);
             if (m == null || !m.scrolls()) continue;
             float curX = scrollState.getScrollX(a);
@@ -294,6 +304,10 @@ public final class BoxLayoutQuery implements LayoutQuery {
                 break;
             }
             if (am.clips()) intersect(rect, am.x() + am.bL(), am.y() + am.bT(), am.clientWidth(), am.clientHeight());
+            if (a.is(ElementRole.SCENE_PANEL) && !empty(rect)) {
+                float[] r = leavePanel(f, a, rect[0], rect[1], rect[2], rect[3]);
+                rect = r != null ? r : new float[]{rect[0], rect[1], 0f, 0f};
+            }
         }
         if (!reachedRoot) return null;
         if (scrollRoot == null) intersect(rect, 0, 0, f.trees().viewportW(), f.trees().viewportH());
@@ -336,5 +350,35 @@ public final class BoxLayoutQuery implements LayoutQuery {
     public int viewportHeight() {
         Frame f = frames.get();
         return f != null ? (int) f.trees().viewportH() : 0;
+    }
+
+    /** 板 {@code panel} の中の文書の座標の点の列を、場面の要素の文書の座標へ写す。板が絵に出ていなければ偽。 */
+    static boolean leavePanel(Frame f, HtmlNode panel, double[] xs, double[] ys) {
+        HtmlNode scene = panel.parent();
+        while (scene != null && !scene.is(ElementRole.SCENE)) scene = scene.parent();
+        SceneLocation at = scene == null || !panel.hasNodeId() ? null : locate(f.scene(), f.trees(), scene);
+        if (at == null) return false;
+        double[] p = new double[2];
+        for (int i = 0; i < xs.length; i++) {
+            if (!PanelHits.toScene(at.layer(), at.x(), at.y(), panel.nodeId(), xs[i], ys[i], f.worlds(), p)) return false;
+            xs[i] = p[0];
+            ys[i] = p[1];
+        }
+        return true;
+    }
+
+    /** 板 {@code panel} の中の矩形を、場面の要素の文書の座標の外接矩形にする。板が絵に出ていなければ null。 */
+    static float[] leavePanel(Frame f, HtmlNode panel, float x, float y, float w, float h) {
+        double[] xs = {x, x + w, x + w, x}, ys = {y, y, y + h, y + h};
+        return leavePanel(f, panel, xs, ys) ? TransformTree.hull(xs, ys) : null;
+    }
+
+    /** 点の列を、要素 {@code a} の今の変形で前向きに写す（変形が無ければ何もしない）。写したか。 */
+    static boolean transform(Frame f, HtmlNode a, double[] xs, double[] ys) {
+        SceneLocation at = locate(f.scene(), f.trees(), a);
+        float[] pose = new float[TransformTree.POSE];
+        if (at == null || !f.trees().transform.local(at.layer(), pose)) return false; // 今の姿勢は変形の木の 1 つの口（当たり判定と同じ。M3d-4）
+        TransformTree.forward(xs, ys, at.x(), at.y(), at.layer().w, at.layer().h, pose);
+        return true;
     }
 }

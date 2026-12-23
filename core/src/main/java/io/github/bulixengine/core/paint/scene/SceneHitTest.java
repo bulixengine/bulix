@@ -2,6 +2,7 @@ package io.github.bulixengine.core.paint.scene;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
+import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
@@ -31,17 +32,21 @@ public final class SceneHitTest {
         public final PropertyTrees properties;
         public final Predicate<SceneLayer> accept;
         public final boolean allowCull;
+        private final Scene3DSnapshots worlds;
         private final AtomicReference<HitScratch> spare = new AtomicReference<>();
 
-        private Context(PropertyTrees properties, Predicate<SceneLayer> accept, boolean allowCull) {
+        private Context(PropertyTrees properties, Predicate<SceneLayer> accept, boolean allowCull, Scene3DSnapshots worlds) {
             this.properties = properties;
             this.accept = accept;
             this.allowCull = allowCull;
+            this.worlds = worlds;
         }
 
         public PropertyTrees properties() { return properties; }
         public Predicate<SceneLayer> accept() { return accept; }
         public boolean allowCull() { return allowCull; }
+        /** フレームの 3D ワールドの写し（板の中を当てる。無ければ空）。 */
+        Scene3DSnapshots worlds() { return worlds; }
 
         HitScratch acquire(int[] visited) {
             HitScratch s = spare.getAndSet(null);
@@ -57,20 +62,25 @@ public final class SceneHitTest {
         }
 
         public static Context of(PropertyTrees properties) {
-            return new Context(properties, null, true);
+            return new Context(properties, null, true, Scene3DSnapshots.EMPTY);
         }
 
         /** 文脈。曲線を持つ節から根まで（{@code properties} の {@link TransformTree#unculled}）はカリングで飛ばさない。 */
         public static Context of(PropertyTrees properties, Predicate<SceneLayer> accept, boolean allowCull) {
-            return new Context(properties, accept, allowCull);
+            return new Context(properties, accept, allowCull, Scene3DSnapshots.EMPTY);
+        }
+
+        /** 同上。3D の板の中も当てる（{@code worlds} はフレームの 3D ワールドの写し）。 */
+        public static Context of(PropertyTrees properties, Predicate<SceneLayer> accept, boolean allowCull, Scene3DSnapshots worlds) {
+            return new Context(properties, accept, allowCull, worlds);
         }
 
         /**
          * 同じビューの次のフレームの文脈: 前の文脈 {@code previous}（null 可）の予備の作業域を受け継ぐ（M6g-1。作業域は木に依らない。スクロールの
          * たびに木が替わり、ポインタの下を問い直すたびに作業域を作り直していた）。{@code previous} の予備は取り上げる（前の文脈で問えば新しく作る）。
          */
-        public static Context of(PropertyTrees properties, Predicate<SceneLayer> accept, boolean allowCull, Context previous) {
-            Context c = new Context(properties, accept, allowCull);
+        public static Context of(PropertyTrees properties, Predicate<SceneLayer> accept, boolean allowCull, Scene3DSnapshots worlds, Context previous) {
+            Context c = new Context(properties, accept, allowCull, worlds);
             HitScratch old = previous != null ? previous.spare.getAndSet(null) : null;
             if (old != null) c.spare.set(old);
             return c;
@@ -81,7 +91,7 @@ public final class SceneHitTest {
     private static Context effective(DisplayScene scene, Context ctx) {
         PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         if (ctx == null) return Context.of(dyn);
-        return ctx.properties == dyn ? ctx : new Context(dyn, ctx.accept, ctx.allowCull);
+        return ctx.properties == dyn ? ctx : new Context(dyn, ctx.accept, ctx.allowCull, ctx.worlds);
     }
 
     /** 最前面の対話・遮蔽要素を探す。無ければ {@code null}。 */
@@ -107,8 +117,8 @@ public final class SceneHitTest {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         Context linear = ctx != null
-                ? (!ctx.allowCull && ctx.properties == dyn ? ctx : new Context(dyn, ctx.accept, false))
-                : new Context(dyn, null, false);
+                ? (!ctx.allowCull && ctx.properties == dyn ? ctx : new Context(dyn, ctx.accept, false, ctx.worlds))
+                : new Context(dyn, null, false, Scene3DSnapshots.EMPTY);
         HitScratch s = linear.acquire(null);
         try {
             return hitRoot(scene, pixelX, pixelY, s);
@@ -164,6 +174,9 @@ public final class SceneHitTest {
 
     private static SceneHit hitRoot(DisplayScene scene, double px, double py, HitScratch s) {
         SceneLayer root = scene.root;
+        if (root.def.role() == io.github.bulixengine.core.dom.element.ElementRole.SCENE_PANEL) { // 3D の板の中（P6c。描く側と同じく重ねの文脈）
+            return hitStacking(root, 0f, 0f, 0f, 0f, 0f, 0f, s.dyn.viewportW(), s.dyn.viewportH(), px, py, s);
+        }
         toLayerSpace(root, 0f, 0f, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
         float cox = s.scroll.childOriginX(root, 0f, 0f);

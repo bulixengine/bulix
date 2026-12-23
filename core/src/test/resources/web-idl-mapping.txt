@@ -267,6 +267,7 @@ Document#createDocumentFragment() | Document.createDocumentFragment() | document
 Document#createElement(String) | Document.createElement() | document.createElement(s) | → Element | MovedMemberHomesTest | -
 Document#createRange() | Document.createRange() | document.createRange() | → Range | FragmentInsertTest | -
 Document#createTextNode(String) | Document.createTextNode() | document.createTextNode(s) | → Text | WebTypeHierarchyTest | -
+Document#exitPointerLock() | Document.exitPointerLock() | document.exitPointerLock() | → undefined | PointerLockTest | -
 Document#getActiveElement() | Document.activeElement | document.activeElement | → Element | MovedMemberHomesTest | -
 Document#getAdoptedStyleSheets() | Document.adoptedStyleSheets | document.adoptedStyleSheets | → sequence<CSSStyleSheet> | ConstructedStyleSheetTest | sequence・FrozenArray は変更できない List；ObservableArray<CSSStyleSheet> は写しの List（読んだ一覧を変えても採用は変わらない）
 Document#getBody() | Document.body | document.body | → Element | MovedMemberHomesTest | -
@@ -275,6 +276,7 @@ Document#getDocumentElement() | Document.documentElement | document.documentElem
 Document#getElementsByClassName(String) | Document.getElementsByClassName() | document.getElementsByClassName(s) | → HTMLCollection | ParentNodeMixinTest | -
 Document#getElementsByTagName(String) | Document.getElementsByTagName() | document.getElementsByTagName(s) | → HTMLCollection | ParentNodeMixinTest | -
 Document#getHead() | Document.head | document.head | → Element | DomMemberCoverageTest | -
+Document#getPointerLockElement() | Document.pointerLockElement | document.pointerLockElement | → Element | PointerLockTest | -
 Document#getScrollingElement() | Document.scrollingElement | document.scrollingElement | → Element | SvgImageAppTest | -
 Document#getSelection() | Document.getSelection() | document.getSelection() | → Selection | RangeSelectionTest | -
 Document#getStyleSheets() | Document.styleSheets | d.styleSheets | → StyleSheetList | GlobalAttributeBehaviorTest | -
@@ -344,6 +346,7 @@ Element#hasAttribute(String) | Element.hasAttribute() | element.hasAttribute(s) 
 Element#hasAttributes() | Element.hasAttributes() | element.hasAttributes() | → boolean | DomMemberCoverageTest | -
 Element#matches(String) | Element.matches() | element.matches(s) | → boolean | ElementMatchesInteractionStateTest | -
 Element#removeAttribute(String) | Element.removeAttribute() | element.removeAttribute(s) | → undefined | AnchorScrollFollowTest | -
+Element#requestPointerLock() | Element.requestPointerLock() | element.requestPointerLock() | → undefined | PointerLockTest | Pointer Lock 2.0 の Promise と options は持たない（結果は文書の pointerlockchange・pointerlockerror で知らせる）
 Element#scrollBy(double,double) | Element.scrollBy() | element.scrollBy(x, x2) | → undefined | CssomViewTest | -
 Element#scrollIntoView() | Element.scrollIntoView() | element.scrollIntoView() | → undefined | CssomViewTest | -
 Element#scrollTo(double,double) | Element.scrollTo() | element.scrollTo(x, x2) | → undefined | CssomViewTest | -
@@ -707,6 +710,8 @@ MouseEvent#getButton() | MouseEvent.button | event.button | → unsigned short |
 MouseEvent#getButtons() | MouseEvent.buttons | event.buttons | → unsigned short | UiEventFieldsTest | -
 MouseEvent#getClientX() | MouseEvent.clientX | event.clientX | → double | MouseEventCoordinatesTest | -
 MouseEvent#getClientY() | MouseEvent.clientY | event.clientY | → double | MouseEventCoordinatesTest | -
+MouseEvent#getMovementX() | MouseEvent.movementX | event.movementX | → double | PointerLockTest | -
+MouseEvent#getMovementY() | MouseEvent.movementY | event.movementY | → double | PointerLockTest | -
 MouseEvent#getRelatedTarget() | MouseEvent.relatedTarget | event.relatedTarget | → EventTarget | UiEventFieldsTest | -
 MouseEvent#getScreenX() | MouseEvent.screenX | event.screenX | → double | MouseEventCoordinatesTest | -
 MouseEvent#getScreenY() | MouseEvent.screenY | event.screenY | → double | UiEventFieldsTest | -

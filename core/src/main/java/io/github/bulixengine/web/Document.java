@@ -57,6 +57,15 @@ public interface Document extends Node, NonElementParentNode, ParentNode {
     @Nullable
     Element getActiveElement();
 
+    /** The element that captured the pointer ({@link Element#requestPointerLock()}), or null. W3C Pointer Lock 2.0. */
+    @ApiStatus.AvailableSince("2.0")
+    @Nullable
+    Element getPointerLockElement();
+
+    /** Ends the pointer capture. Does nothing when no element captured the pointer. */
+    @ApiStatus.AvailableSince("2.0")
+    void exitPointerLock();
+
     /**
      * 文書をスクロールする要素（{@code scrollingElement}。CSSOM View §6.2）: ルート要素。その要素の {@code scrollTop}・{@code scrollTo}・
      * {@code scrollHeight}・{@code clientHeight} はビューポートを読み書きする。ルート要素が無ければ null。

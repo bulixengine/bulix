@@ -20,7 +20,7 @@ import java.util.Base64;
 /**
  * インタラクティブな 3D のデモ（公開 API {@link Scene} の使い方の見本。利用者は {@code Scene3D#scene} から引く）。{@code <scene-3d>} 3 枚:
  * ①粗さ × 金属度の GGX PBR の球の格子 ②コードで組み立てた glTF（.gltf の埋め込み）の回転する角錐と、小さな球・床
- * ③叩くと壊れるブロックの地形（{@link ChunkDemo}）。どれもドラッグで回転・ホイールでズーム、物体にマウスを乗せると光り、クリックで選択できる。
+ * ③叩くと壊れるブロックの地形（{@link ChunkDemo}）と、その中に置いた HTML の看板・歩く視点（{@link WalkDemo}）。どれもドラッグで回転・ホイールでズーム、物体にマウスを乗せると光り、クリックで選択できる。
  * 窓では GL、{@code --png} ではソフトウェアの 3D ラスタライザで描かれる（同じシーンモデル）。
  *
  * <pre>
@@ -42,7 +42,9 @@ public final class Scene3DApp {
         Scene grid = SceneImpl.of(view.ui(), view.ui().findNode("grid")), model = SceneImpl.of(view.ui(), view.ui().findNode("model"));
         buildGrid(grid, doc);
         Object3D pyramid = buildModel(model, doc);
-        ChunkDemo.build(SceneImpl.of(view.ui(), view.ui().findNode("chunk")));
+        Scene land = SceneImpl.of(view.ui(), view.ui().findNode("chunk"));
+        ChunkDemo.build(land);
+        WalkDemo.build(land, doc, doc.getElementById("chunk"));
         glow(grid, model, true);
 
         boolean[] on = {true, true}; // 回転・ブルーム

@@ -103,6 +103,31 @@ class WaylandWindowTest {
     }
 
     @Test
+    void theLockedPointerSendsRelativeMotion() {
+        List<String> moves = new ArrayList<>();
+        WaylandWindow w = (WaylandWindow) system.open(spec(), new WindowEvents() {
+            @Override public void mouseMovedBy(double dx, double dy, int mods) { moves.add(dx + "," + dy); }
+        });
+        assertNotEquals(0L, system.globals().relativePointerManager, system.globals().advertised.toString());
+        assertNotEquals(0L, system.globals().pointerConstraints);
+        deliver(w.surface(), WlProtocol.WL_SURFACE_EV_PREFERRED_BUFFER_SCALE, 2);
+        assertFalse(w.pointerLock(true), "ポインタが窓に無い");
+        assumeTrue(system.globals().seat != 0L, "席が無い（ヘッドレスの Weston）。WSLg のコンポジタで回す");
+        pointer(WlProtocol.WL_POINTER_EV_ENTER, 7, w.surface(), fx(10.5), fx(20));
+        assertTrue(w.pointerLock(true));
+        system.connection().roundtrip();
+        system.connection().checkError(); // 要求の引数をコンポジタが受け取った
+        system.seat().onRelative(0L, WlProtocol.ZWP_RELATIVE_POINTER_V1_EV_RELATIVE_MOTION, new WlEvent().at(
+                WlProtocol.ZWP_RELATIVE_POINTER_V1.event(WlProtocol.ZWP_RELATIVE_POINTER_V1_EV_RELATIVE_MOTION),
+                args(0, 0, fx(3.5), fx(-2), fx(3), fx(-2)).address()));
+        assertEquals(List.of("7.0,-4.0"), moves);
+        assertFalse(w.pointerLock(false));
+        w.close();
+        system.connection().roundtrip();
+        system.connection().checkError();
+    }
+
+    @Test
     void pointerEventsBecomeWindowPixelsAndButtons() {
         Recorder r = new Recorder();
         WaylandWindow w = (WaylandWindow) system.open(spec(), r);

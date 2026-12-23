@@ -157,6 +157,37 @@ class SceneApiTest {
         }
     }
 
+    /** P6c: HTML の板。大きさの比・姿勢・掃除と、使えない値。 */
+    @Test
+    void aPanelShowsHtmlInTheSceneAtItsScale() {
+        try (View v = view(EMPTY)) {
+            Scene s = scene(v);
+            OrthographicCamera c = s.createOrthographicCamera(2, 0.1, 10);
+            c.setPosition(0, 0, 5);
+            s.setCamera(c);
+            Panel3D p = s.createPanel();
+            assertEquals(100, p.getPixelsPerUnit());
+            p.getElement().setInnerHTML("<div style='width:60px;height:40px;background:#00ff00'></div>");
+            s.add(p);
+            v.frame(0, true);
+            v.frame(16, false);
+            assertTrue(g(px(v, 50, 50)) > 200, "長さ 1 = 50 画素、板は 0.6 × 0.4: " + Integer.toHexString(px(v, 50, 50)));
+            assertEquals(0xFF000000, px(v, 50 + 20, 50));
+            p.setPixelsPerUnit(50);
+            v.frame(32, false);
+            assertTrue(g(px(v, 50 + 20, 50)) > 200, "倍の大きさ");
+            p.setPosition(5, 0, 0);
+            v.frame(48, false);
+            assertEquals(0xFF000000, px(v, 50, 50));
+            assertThrows(IllegalArgumentException.class, () -> p.setPixelsPerUnit(0));
+            assertThrows(IllegalArgumentException.class, () -> p.setPixelsPerUnit(Double.NaN));
+            var element = p.getElement();
+            p.dispose();
+            v.frame(64, false);
+            assertFalse(element.isConnected(), "捨てた板の要素は文書に残らない");
+        }
+    }
+
     @Test
     void hidingAParentHidesItsDescendants() {
         try (View v = view(EMPTY)) {

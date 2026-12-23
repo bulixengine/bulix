@@ -124,7 +124,8 @@ class TransformTreeTest {
         TransformTree[] tree = {TransformTree.STATIC};
         ScrollState scroll = new ScrollState();
         BoxLayoutQuery cssom = new BoxLayoutQuery(scroll, () -> { },
-                () -> new BoxLayoutQuery.Frame(c.scene, PropertyTrees.of(scroll.offsets(), W, H, tree[0]), null), null);
+                () -> new BoxLayoutQuery.Frame(c.scene, PropertyTrees.of(scroll.offsets(), W, H, tree[0]), null,
+                        io.github.bulixengine.core.scene3d.Scene3DSnapshots.EMPTY), null);
         int checked = 0;
         for (int round = 0; round < 100; round++) {
             poses.clear();

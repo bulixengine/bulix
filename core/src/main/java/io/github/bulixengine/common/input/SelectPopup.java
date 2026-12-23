@@ -68,17 +68,16 @@ public final class SelectPopup {
     }
 
     /**
-     * {@link SceneLocation}（select のシーン上の箱）の直下に開く。下に収まらず上に余裕があれば上に開く。選択肢が無ければ開かない。
+     * select の画面の矩形 {@code box}（x・y・幅・高さ。無ければ null）の直下に開く。下に収まらず上に余裕があれば上に開く。選択肢が無ければ開かない。
      *
      * @return 開いたか
      */
-    public boolean open(HtmlNode node, SceneLocation box, int viewportHeight) {
+    public boolean open(HtmlNode node, float[] box, int viewportHeight) {
         if (box == null) {
             close();
             return false;
         }
-        int bx = Math.round(box.x()), by = Math.round(box.y());
-        return open(node, bx, by, Math.round(box.w()), Math.round(box.h()), viewportHeight);
+        return open(node, Math.round(box[0]), Math.round(box[1]), Math.round(box[2]), Math.round(box[3]), viewportHeight);
     }
 
     private boolean open(HtmlNode node, int boxX, int boxY, int boxW, int boxH, int viewportHeight) {

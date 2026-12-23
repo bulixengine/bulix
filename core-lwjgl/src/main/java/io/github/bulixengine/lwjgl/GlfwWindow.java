@@ -45,6 +45,9 @@ final class GlfwWindow implements PlatformWindow {
     /** 形ごとに作った GLFW のカーソル（0 はまだ作っていないか矢印）。 */
     private final long[] cursors = new long[CursorShape.values().length];
     private boolean closed;
+    /** ポインタを捕捉しているか、捕捉の間の前の位置（窓の座標）。 */
+    private boolean locked;
+    private double lockX, lockY;
     private final boolean resizable;
 
     GlfwWindow(GlfwWindowSystem system, WindowSpec spec, WindowEvents events) {
@@ -70,7 +73,15 @@ final class GlfwWindow implements PlatformWindow {
         GLFW.glfwSetCursorPosCallback(handle, (win, x, y) -> {
             GLFW.glfwGetWindowSize(win, ww, wh);
             GLFW.glfwGetFramebufferSize(win, fw, fh);
-            events.mouseMoved(x * fw[0] / Math.max(1, ww[0]), y * fh[0] / Math.max(1, wh[0]), heldModifiers(win));
+            double kx = fw[0] / (double) Math.max(1, ww[0]), ky = fh[0] / (double) Math.max(1, wh[0]);
+            if (locked) { // 捕捉の間の位置は、画面の端で止まらない仮の座標
+                double dx = x - lockX, dy = y - lockY;
+                lockX = x;
+                lockY = y;
+                events.mouseMovedBy(dx * kx, dy * ky, heldModifiers(win));
+            } else {
+                events.mouseMoved(x * kx, y * ky, heldModifiers(win));
+            }
         });
         GLFW.glfwSetCursorEnterCallback(handle, (win, entered) -> {
             if (!entered) events.mouseLeft();
@@ -220,7 +231,7 @@ final class GlfwWindow implements PlatformWindow {
      */
     @Override
     public void cursor(CursorShape shape) {
-        if (closed) return;
+        if (closed || locked) return;
         if (shape == CursorShape.NONE) {
             GLFW.glfwSetInputMode(handle, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_HIDDEN);
             return;
@@ -230,6 +241,22 @@ final class GlfwWindow implements PlatformWindow {
         int standard = standardCursor(shape);
         if (cursors[i] == 0L && standard != GLFW.GLFW_ARROW_CURSOR) cursors[i] = GLFW.glfwCreateStandardCursor(standard);
         GLFW.glfwSetCursor(handle, cursors[i]); // 0 は窓の既定（矢印）
+    }
+
+    /** ポインタの捕捉（{@code GLFW_CURSOR_DISABLED}。放すと GLFW がカーソルを元の所へ戻す。P6c）。前面でない窓は捕捉しない。 */
+    @Override
+    public boolean pointerLock(boolean on) {
+        if (closed || on == locked) return locked;
+        if (on && GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_FOCUSED) != GLFW.GLFW_TRUE) return false;
+        if (on) {
+            double[] x = new double[1], y = new double[1];
+            GLFW.glfwGetCursorPos(handle, x, y);
+            lockX = x[0];
+            lockY = y[0];
+        }
+        locked = on;
+        GLFW.glfwSetInputMode(handle, GLFW.GLFW_CURSOR, on ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
+        return locked;
     }
 
     private static int standardCursor(CursorShape shape) {

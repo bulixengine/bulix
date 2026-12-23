@@ -8,7 +8,9 @@ import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshBuffers;
 import io.github.bulixengine.core.scene3d.MeshHandle;
+import io.github.bulixengine.core.paint.port.PanelPixels;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
+import io.github.bulixengine.core.scene3d.Texture3D;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -41,8 +43,13 @@ public final class SoftwareScene3DRasterizer {
      * カメラは描く範囲の縦横比を入れた作業用のものを使う（M4-5b。以前はライブのワールドで変形を解き、カメラに縦横比を書き込んでいた）。
      */
     public static Pixmap render(Scene3DSnapshot world, int width, int height) {
+        return render(world, PanelPixels.NONE, width, height);
+    }
+
+    /** 同上。文書の部分木を貼った板の絵は {@code panels} から引く。 */
+    public static Pixmap render(Scene3DSnapshot world, PanelPixels panels, int width, int height) {
         Pixmap out = new Pixmap(width, height);
-        Scene scene = new Scene(world, world.cameraInto(new CameraSpec(), width, height), width, height);
+        Scene scene = new Scene(world, panels, world.cameraInto(new CameraSpec(), width, height), width, height);
         MeshBuffers meshes = world.geometry().pin(); // 三角形を写し取る間だけ、論理の側に区間を使い回させない
         try {
             scene.collect(meshes);
@@ -80,14 +87,16 @@ public final class SoftwareScene3DRasterizer {
 
     private static final class Scene {
         final Scene3DSnapshot world;
+        final PanelPixels panels;
         final CameraSpec cam;
         final int w, h;
         final float[] vp;
         final List<MaterialDesc> materials = new ArrayList<>();
         final Tris opaque = new Tris(), blend = new Tris();
 
-        Scene(Scene3DSnapshot world, CameraSpec cam, int w, int h) {
+        Scene(Scene3DSnapshot world, PanelPixels panels, CameraSpec cam, int w, int h) {
             this.world = world;
+            this.panels = panels;
             this.cam = cam;
             this.w = w;
             this.h = h;
@@ -119,6 +128,10 @@ public final class SoftwareScene3DRasterizer {
             MeshHandle mesh = meshes.mesh(world.meshId(node));
             if (mesh == null || mesh.isEmpty()) return;
             MaterialDesc mat = world.material(node);
+            if (world.panel(node) != null) {
+                Pixmap art = panels.image(world.panel(node)).pixels();
+                mat = mat.withMap(Texture3D.premultiplied(art.width(), art.height(), art.pixels()));
+            }
             int matIdx = materials.size();
             materials.add(mat);
 

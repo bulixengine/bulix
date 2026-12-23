@@ -13,6 +13,7 @@ import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.layout.model.ScrollOffsets;
 import io.github.bulixengine.core.paint.ExcludedNodes;
+import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.SceneSource;
 import io.github.bulixengine.core.paint.model.PaintOffsets;
@@ -249,16 +250,17 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     private RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, double nowMs, long number) {
         DisplayScene s = v3.scene();
         SceneSource source = s == null ? null
-                : new SceneSource(s, propertyTrees(), v3.keyframes(), v3.devicePixelRatio(), scene3d.snapshots()); // 3D は変わったワールドだけ写し直す
-        return new RenderFrame(overlays, userPaintOffsets, source, exclude, nowMs, number, documentGeneration);
+                : new SceneSource(s, propertyTrees(), v3.keyframes(), v3.devicePixelRatio(), scene3d.snapshots(s)); // 3D は変わったワールドだけ写し直す
+        return new RenderFrame(overlays, userPaintOffsets, source, exclude, nowMs, number, documentGeneration, null);
     }
 
     /**
-     * フレームを組んで確定し、このビューの欄 1 つで公開する（M3f-6。§3.5c ①。描画の側は {@link #committedFrame} を読むだけ）。論理の側の口。
+     * フレームを組んで（重ね描き {@code overlays} は無ければ null）確定し、このビューの欄 1 つで公開する（M3f-6。§3.5c ①。描画の側は {@link #committedFrame} を読むだけ）。論理の側の口。
      * 確定したフレームは確定の順の番号（1 から）と組んだ文書の世代を持つ（M6f-4。公開の {@code FrameSnapshot}）。
      */
-    public RenderFrame commitFrame(DrawOps overlays, ExcludedNodes exclude, double nowMs) {
-        RenderFrame f = renderFrame(overlays, exclude, nowMs, ++committedFrames);
+    public RenderFrame commitFrame(OverlayOps overlays, ExcludedNodes exclude, double nowMs) {
+        RenderFrame f = renderFrame(overlays != null ? overlays.build() : null, exclude, nowMs, ++committedFrames);
+        if (overlays != null) f = f.withInPanel(overlays.panel());
         committed = f;
         return f;
     }
@@ -376,7 +378,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * （{@link #hitTrees}。M9-4 ⑥）。
      */
     public SceneHitTest.Context hitTestContext() {
-        return hits.context(hitTrees(), userPaintOffsets.isEmpty(), document);
+        return hits.context(hitTrees(), userPaintOffsets.isEmpty(), document, scene3d.shown());
     }
 
     /**
@@ -582,7 +584,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
             builtAhead = true;
         }
         DisplayScene s = v3.scene();
-        return s == null ? null : new BoxLayoutQuery.Frame(s, propertyTrees(), doc.sheet);
+        return s == null ? null : new BoxLayoutQuery.Frame(s, propertyTrees(), doc.sheet, scene3d.shown());
     }
 
     /**
@@ -598,7 +600,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     private BoxLayoutQuery.Frame committedQueryFrame() {
         RenderFrame f = committed;
         Document doc = document;
-        return f == null || f.scene() == null ? null : new BoxLayoutQuery.Frame(f.scene().scene(), f.scene().properties(), doc != null ? doc.sheet : null);
+        return f == null || f.scene() == null ? null : new BoxLayoutQuery.Frame(f.scene().scene(), f.scene().properties(), doc != null ? doc.sheet : null, f.scene().scene3d());
     }
 
     /** 問いの前に組んだ結果を、まだフレームに出していないか（ホストはこれも起床の条件に入れる。M8-21）。 */

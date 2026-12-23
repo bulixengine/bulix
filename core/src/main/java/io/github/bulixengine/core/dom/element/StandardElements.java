@@ -107,7 +107,7 @@ public final class StandardElements {
         if (m.put(d.name(), d) != null) throw new IllegalStateException("標準の要素の定義が重なる: " + d.name());
     }
 
-    private static ElementDefinition plain(String name, ElementRole role) {
+    static ElementDefinition plain(String name, ElementRole role) {
         return new ElementDefinition(name, role, ReplacedContent.NONE, false, true, true, false, Focus.NONE, false, false, ControlKind.NONE, false, false,
                 ElementPart.NONE, null);
     }

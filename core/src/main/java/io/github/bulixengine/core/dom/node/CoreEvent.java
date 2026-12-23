@@ -192,6 +192,7 @@ public class CoreEvent implements Event {
         private final short button;
         private final short buttons;
         private final EventTarget relatedTarget;
+        private double movementX, movementY;
 
         public CoreMouseEvent(String type, boolean bubbles, boolean cancelable, int detail,
                               double screenX, double screenY, double clientX, double clientY,
@@ -215,6 +216,14 @@ public class CoreEvent implements Event {
         @Override public double getScreenY() { return screenY; }
         @Override public double getClientX() { return clientX; }
         @Override public double getClientY() { return clientY; }
+        @Override public double getMovementX() { return movementX; }
+        @Override public double getMovementY() { return movementY; }
+
+        /** 前の移動のイベントからの移動量を付ける（移動のイベントを作った入力だけ）。 */
+        public void moved(double dx, double dy) {
+            movementX = dx;
+            movementY = dy;
+        }
         @Override public boolean isCtrlKey() { return ctrlKey; }
         @Override public boolean isShiftKey() { return shiftKey; }
         @Override public boolean isAltKey() { return altKey; }

@@ -14,6 +14,9 @@ interface NodeHost {
 
     SceneAssets assets();
 
+    /** 板の中身の要素（文書の節の番号 {@code number}）。 */
+    io.github.bulixengine.web.Element panelElement(int number);
+
     /** 生きているノード {@code id} の取っ手。 */
     Object3D at(int id);
 

@@ -70,6 +70,8 @@ public final class DomWindow implements Window, ListenerTarget {
     }
 
     private final HtmlDocument document;
+    /** ポインタの捕捉（入力の振り分けと、ホストへ渡す入力の写しが読む。P6c）。 */
+    public final PointerLock pointerLock;
     private final TargetListeners listeners = new TargetListeners();
     private final Microtasks microtasks;
     private volatile @Nullable Host host;
@@ -77,6 +79,7 @@ public final class DomWindow implements Window, ListenerTarget {
 
     DomWindow(HtmlDocument document) {
         this.document = document;
+        this.pointerLock = new PointerLock(document);
         this.microtasks = new Microtasks(document);
     }
 

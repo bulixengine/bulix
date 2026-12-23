@@ -46,6 +46,7 @@ public final class Raycaster3D {
     private final CameraSpec camera = new CameraSpec();
     private final float[] inverse = new float[16];
     private final Hit each = new Hit();
+    private boolean skipPanels;
 
     /** 全ての当たりの受け手（{@code hit} は次の当たりで書き換わる）。 */
     @FunctionalInterface
@@ -62,7 +63,8 @@ public final class Raycaster3D {
 
     /**
      * 描く範囲（{@code viewportW × viewportH} の画素）の点（左上原点）から出るレイで最も近い当たりを {@code out} へ。当たりが無ければ
-     * {@code out.node} が負。カメラは写しのものを、描く範囲の縦横比で使う（描画器と同じ）。
+     * {@code out.node} が負。カメラは写しのものを、描く範囲の縦横比で使う（描画器と同じ）。文書の部分木を貼った板は通り抜ける（板の中の当たりは
+     * 文書の当たり判定が先に答える）。
      * @return 当たったか
      */
     public boolean pickScreen(Scene3DSnapshot world, float px, float py, int viewportW, int viewportH, Hit out) {
@@ -71,7 +73,11 @@ public final class Raycaster3D {
             out.clear();
             return false;
         }
-        return cast(world, ray[0], ray[1], ray[2], ray[3], ray[4], ray[5], Float.POSITIVE_INFINITY, out);
+        out.clear();
+        skipPanels = true;
+        walk(world, ray[0], ray[1], ray[2], ray[3], ray[4], ray[5], Float.POSITIVE_INFINITY, out, null);
+        skipPanels = false;
+        return out.node >= 0;
     }
 
     /**
@@ -89,6 +95,28 @@ public final class Raycaster3D {
         ray[4] = dy / len;
         ray[5] = dz / len;
         return true;
+    }
+
+    /**
+     * レイ {@code ray}（始点 xyz・単位の向き xyz）の {@code tMax} より手前に、板でない物があるか。索引を作らずに全部の箱を調べる（板の当たりが
+     * 隠れているかを、文書の当たり判定のどのスレッドからも状態なしで問う）。
+     */
+    public static boolean blocked(Scene3DSnapshot world, float[] ray, float tMax) {
+        float ix = inv(ray[3]), iy = inv(ray[4]), iz = inv(ray[5]);
+        float[] box = new float[6];
+        Hit hit = new Hit();
+        MeshBuffers meshes = world.geometry().pin();
+        try {
+            for (int i = world.next(0); i >= 0; i = world.next(i + 1)) {
+                for (int k = 0; k < 6; k++) box[k] = world.bound(i, k);
+                if (slab(box, 0, ray[0], ray[1], ray[2], ix, iy, iz, tMax) < 0 || world.panel(i) != null) continue;
+                narrow(world, meshes, i, ray[0], ray[1], ray[2], ray[3], ray[4], ray[5], tMax, hit);
+                if (hit.node >= 0) return true;
+            }
+            return false;
+        } finally {
+            meshes.unpin();
+        }
     }
 
     /** ワールド空間のレイ（始点・方向）。{@code tMax} までで最も近い当たりを {@code out} へ。 */
@@ -127,6 +155,7 @@ public final class Raycaster3D {
             if (count[n] > 0) {
                 for (int k = first[n], e = k + count[n]; k < e; k++) {
                     if (slab(primBox, k * 6, ox, oy, oz, ix, iy, iz, best) < 0) continue;
+                    if (skipPanels && world.panel(prims[k]) != null) continue;
                     if (sink == null) {
                         best = narrow(world, meshes, prims[k], ox, oy, oz, dx, dy, dz, best, out);
                     } else {

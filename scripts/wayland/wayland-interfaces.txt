@@ -11,3 +11,5 @@ viewporter.xml: wp_viewporter wp_viewport
 fractional-scale-v1.xml: wp_fractional_scale_manager_v1 wp_fractional_scale_v1
 cursor-shape-v1.xml: wp_cursor_shape_manager_v1 wp_cursor_shape_device_v1
 text-input-unstable-v3.xml: zwp_text_input_manager_v3 zwp_text_input_v3
+relative-pointer-unstable-v1.xml: zwp_relative_pointer_manager_v1 zwp_relative_pointer_v1
+pointer-constraints-unstable-v1.xml: zwp_pointer_constraints_v1 zwp_locked_pointer_v1 zwp_confined_pointer_v1

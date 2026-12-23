@@ -20,6 +20,7 @@ public final class Scene3DExtension implements Extension {
     public void install(ExtensionContext ctx) {
         if (!(ctx instanceof ExtensionInstaller.BuiltIn builtIn)) throw new IllegalStateException("公式の 3D 拡張はエンジンの拡張の登録からだけ入れる");
         builtIn.defineBuiltIn(Scene3DElement.NAME, Scene3DElement.DEFINITION);
+        builtIn.defineBuiltIn(Scene3DElement.PANEL_NAME, Scene3DElement.PANEL);
         ctx.services().provide(Scene3D.class, service);
     }
 

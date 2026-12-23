@@ -25,6 +25,7 @@ public final class Scene3DSnapshot {
     private final MaterialDesc[] materials;
     private final NodeChunk[] nodes;
     private final int count;
+    private final int[] panels;
 
     /** {@link Scene3DWorld#snapshot()} が、変形を解いてから呼ぶ。部分は共有する（写した後に書き換えない）。 */
     Scene3DSnapshot(Scene3DWorld w, CameraSpec camera, LightDesc light, NodeChunk[] nodes) {
@@ -38,6 +39,18 @@ public final class Scene3DSnapshot {
         int n = 0;
         for (NodeChunk c : nodes) n += Long.bitCount(c.drawable);
         this.count = n;
+        this.panels = w.panels().shown();
+    }
+
+    /** 描けるノードのうち、文書の部分木を貼った板の数と、{@code k} 番目の板のノードの番号。 */
+    public int panelCount() { return panels.length; }
+
+    public int panelNode(int k) { return panels[k]; }
+
+    /** ノード {@code i} の板（文書の部分木を貼った板でなければ null）。 */
+    public PanelPart panel(int i) {
+        Texture3D map = material(i).baseColorMap();
+        return map == null ? null : map.panel();
     }
 
     public long worldId() { return worldId; }

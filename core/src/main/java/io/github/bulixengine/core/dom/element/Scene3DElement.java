@@ -25,4 +25,9 @@ public final class Scene3DElement {
     /** 定義（役割 {@link ElementRole#SCENE}: 押下を自分で受け、描画器が 3D の世界を引く）。 */
     public static final ElementDefinition DEFINITION = new ElementDefinition(NAME, ElementRole.SCENE, ReplacedContent.HOST_SCENE, true, false, true,
             false, ElementDefinition.Focus.NONE, false, false, ControlKind.NONE, true, true, ElementPart.SCENE, PAINTER);
+
+    public static final String PANEL_NAME = "ui-panel-3d";
+
+    /** 3D の板に貼る文書の部分木 {@code <ui-panel-3d>}（P6c。箱の組み方は {@code div} と同じで、役割だけが違う）。 */
+    public static final ElementDefinition PANEL = StandardElements.plain(PANEL_NAME, ElementRole.SCENE_PANEL);
 }

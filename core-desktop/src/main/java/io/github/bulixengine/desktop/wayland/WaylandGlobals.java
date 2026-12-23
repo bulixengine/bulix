@@ -29,7 +29,7 @@ final class WaylandGlobals {
     final Map<String, Integer> advertised = new LinkedHashMap<>();
     final List<Output> outputs = new ArrayList<>();
     long compositor, subcompositor, shm, wmBase, seat, dataDeviceManager, decorationManager, viewporter, fractionalScaleManager,
-            cursorShapeManager, textInputManager;
+            cursorShapeManager, textInputManager, relativePointerManager, pointerConstraints;
 
     WaylandGlobals(WlConnection connection, WlConnection.Listener seatListener, Runnable outputsChanged) {
         this.connection = connection;
@@ -82,6 +82,9 @@ final class WaylandGlobals {
                     fractionalScaleManager = bind(registry, name, WlProtocol.WP_FRACTIONAL_SCALE_MANAGER_V1, version, null);
             case "wp_cursor_shape_manager_v1" -> cursorShapeManager = bind(registry, name, WlProtocol.WP_CURSOR_SHAPE_MANAGER_V1, version, null);
             case "zwp_text_input_manager_v3" -> textInputManager = bind(registry, name, WlProtocol.ZWP_TEXT_INPUT_MANAGER_V3, version, null);
+            case "zwp_relative_pointer_manager_v1" ->
+                    relativePointerManager = bind(registry, name, WlProtocol.ZWP_RELATIVE_POINTER_MANAGER_V1, version, null);
+            case "zwp_pointer_constraints_v1" -> pointerConstraints = bind(registry, name, WlProtocol.ZWP_POINTER_CONSTRAINTS_V1, version, null);
             default -> {
             }
         }

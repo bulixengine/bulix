@@ -22,8 +22,6 @@ common/view/EngineView.java#paintOffsets | PROBE | テストが観測する利�
 common/view/EngineView.java#setPaintOffset | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/view/EngineView.java#setViewportScrollbars | HOST | 埋め込み側がビューポートのスクロールバーを隠す口（ブラウザのスクロールバーを隠す起動の設定と同じ。M8-23。WPT の撮影は FrameRender の引数で隠す）
 common/view/EngineView.java#useProfiler | HOST | 計測の道具（ゲート・JMH の段の表）が複数のビューを 1 つの表で見る口（M6f-7F で MOD は全てのビューの Inspector#stages を足す形にした）
-common/input/InputFocus.java#capturePointer | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-common/input/InputFocus.java#pointerCaptured | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/input/InputRouter.java#inspectorEnabled | PROBE | テストが観測する診断・数・中身
 common/input/SelectController.java#openSelectId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/input/SelectPopup.java#setHighlightedIndex | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）

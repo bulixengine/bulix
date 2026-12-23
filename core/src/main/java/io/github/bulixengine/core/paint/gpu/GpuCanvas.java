@@ -11,6 +11,7 @@ import io.github.bulixengine.core.paint.port.GpuClip;
 import io.github.bulixengine.core.paint.port.GpuSink;
 import io.github.bulixengine.core.raster.Matrix2D;
 import io.github.bulixengine.core.raster.Pixmap;
+import io.github.bulixengine.core.paint.port.PanelPixels;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.text.font.GlyphBitmap;
 import java.nio.ByteBuffer;
@@ -350,7 +351,7 @@ final class GpuCanvas implements GpuSink {
     }
 
     @Override
-    public boolean drawScene3D(Matrix2D pose, Scene3DSnapshot world, int fboW, int fboH,
+    public boolean drawScene3D(Matrix2D pose, Scene3DSnapshot world, PanelPixels panels, int fboW, int fboH,
                                float x0, float y0, float x1, float y1,
                                float[] rx, float[] ry, GpuClip[] clips, float opacity) {
         if (world == null || fboW <= 0 || fboH <= 0 || !(x1 > x0) || !(y1 > y0)) return false;
@@ -358,21 +359,24 @@ final class GpuCanvas implements GpuSink {
         gpu.flushOverlay();
         gpu.endPass();
         if (scene3dRenderer == null) scene3dRenderer = new Scene3DRenderer(gpu.device);
-        GpuTexture tex = scene3dRenderer.render(gpu.activeFrame, world, fboW, fboH);
+        GpuTexture tex = scene3dRenderer.render(gpu.activeFrame, world, panels, fboW, fboH);
         float w = x1 - x0, h = y1 - y0;
         float sx = (float) fboW / w, sy = (float) fboH / h;
         pushRectImage(pose, tex, fboW, fboH, x0, y0, x1, y1, x0, y0, sx, sy, x0, y0, x1, y1, rx, ry, 1, 0f, 0f, Tiling.NONE, clips, opacity);
         return true;
     }
 
+    /** 板の絵の無いワールドを描く（単発の撮影）。 */
+    Pixmap renderScene3DPixmap(Scene3DSnapshot world, int fboW, int fboH) { return renderScene3DPixmap(world, PanelPixels.NONE, fboW, fboH); }
+
     @Override
-    public Pixmap renderScene3DPixmap(Scene3DSnapshot world, int fboW, int fboH) {
+    public Pixmap renderScene3DPixmap(Scene3DSnapshot world, PanelPixels panels, int fboW, int fboH) {
         if (world == null || fboW <= 0 || fboH <= 0) return null;
         if (scene3dRenderer == null) scene3dRenderer = new Scene3DRenderer(gpu.device);
         Pixmap pm = new Pixmap(fboW, fboH);
         if (gpu.activeFrame != null) {
             gpu.endPass();
-            GpuTexture tex = scene3dRenderer.render(gpu.activeFrame, world, fboW, fboH);
+            GpuTexture tex = scene3dRenderer.render(gpu.activeFrame, world, panels, fboW, fboH);
             scene3dRenderer.readTexturePixelsArgb(gpu.activeFrame, tex, fboW, fboH, pm.pixels());
         } else {
             gpu.host.enter();

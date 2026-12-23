@@ -52,6 +52,55 @@ class Win32WindowTest {
     }
 
     @Test
+    void aWindowInTheBackgroundDoesNotTakeThePointer() {
+        Recorder r = new Recorder();
+        try (Win32Window w = open(200, 100, true, r)) {
+            assertFalse(w.pointerLock(true), "前面でない窓は利用者のカーソルを奪わない");
+            r.log.clear();
+            w.post(Win32.WM_MOUSEMOVE, 0, Win32Capture.point(30, 40));
+            system.pollEvents();
+            assertTrue(r.log.contains("move 30,40"), r.log.toString());
+        }
+    }
+
+    /** 本物のカーソルを動かすので、利用者の机では回さない（CI の windows だけ。手元では環境変数 {@code CI} を置いて回す）。 */
+    @Test
+    void aLockedPointerReportsItsDistanceFromTheCenterAndComesBack() throws Throwable {
+        assumeTrue(System.getenv("CI") != null, "カーソルを動かす試験");
+        List<String> moves = new ArrayList<>();
+        WindowEvents events = new WindowEvents() {
+            @Override public void mouseMovedBy(double dx, double dy, int mods) { moves.add((int) dx + "," + (int) dy); }
+        };
+        try (Win32Window w = open(200, 100, true, events); java.lang.foreign.Arena arena = java.lang.foreign.Arena.ofConfined()) {
+            var at = arena.allocate(8, 4);
+            assumeTrue((int) Win32.GetCursorPos.invokeExact(at.address()) != 0, "カーソルが無い");
+            int homeX = at.get(java.lang.foreign.ValueLayout.JAVA_INT, 0), homeY = at.get(java.lang.foreign.ValueLayout.JAVA_INT, 4);
+            Win32PointerLock lock = new Win32PointerLock(arena); // 裏のプロセスの窓は前面に出せないので、窓を通さずに部品を確かめる
+            int[] size = new int[2];
+            w.clientSize(size);
+            assertTrue(lock.set(w.handle(), size, true));
+            int midX, midY;
+            try {
+                int ok = (int) Win32.GetCursorPos.invokeExact(at.address());
+                midX = at.get(java.lang.foreign.ValueLayout.JAVA_INT, 0);
+                midY = at.get(java.lang.foreign.ValueLayout.JAVA_INT, 4);
+                assertTrue(lock.moved(size[0] / 2, size[1] / 2, 0, events), "中央へ戻した知らせは飲み込む");
+                assertTrue(lock.moved(size[0] / 2 + 7, size[1] / 2 - 4, 0, events));
+                assertEquals(List.of("7,-4"), moves);
+            } finally {
+                assertFalse(lock.set(w.handle(), size, false));
+            }
+            int ok = (int) Win32.ScreenToClient.invokeExact(w.handle(), at.address());
+            assertEquals(size[0] / 2, at.get(java.lang.foreign.ValueLayout.JAVA_INT, 0), "捕捉の間、カーソルは窓の中央（画面の " + midX + "," + midY + "）");
+            assertEquals(size[1] / 2, at.get(java.lang.foreign.ValueLayout.JAVA_INT, 4));
+            ok = (int) Win32.GetCursorPos.invokeExact(at.address());
+            assertEquals(homeX, at.get(java.lang.foreign.ValueLayout.JAVA_INT, 0), 2, "カーソルは元の所へ戻る");
+            assertEquals(homeY, at.get(java.lang.foreign.ValueLayout.JAVA_INT, 4), 2);
+            assertFalse(lock.moved(3, 3, 0, events));
+        }
+    }
+
+    @Test
     void postedMessagesBecomeEvents() {
         Recorder r = new Recorder();
         try (Win32Window w = open(200, 100, true, r)) {

@@ -16,6 +16,8 @@ public final class InstancedBatcher {
     public static final int FLAG_TEXTURED = 1 << 2;
     /** 画像の UV を {@code fract} で繰り返す。 */
     public static final int FLAG_REPEAT = 1 << 3;
+    /** 画像が線形の事前乗算（文書の部分木を貼った板。{@link Texture3D#linearPremultiplied}）。 */
+    public static final int FLAG_PREMULTIPLIED = 1 << 4;
 
     private long[] sortKeys = new long[256];
     private int[] sortNodes = new int[256];
@@ -160,7 +162,8 @@ public final class InstancedBatcher {
             int entityTag = s.entityTag(id);
             MaterialDesc mat = s.material(id);
             int instFlags = (mat.doubleSided() ? FLAG_DOUBLE_SIDED : 0) | (mat.unlit() ? FLAG_UNLIT : 0)
-                    | (mat.baseColorMap() != null ? FLAG_TEXTURED : 0) | (mat.mapRepeat() ? FLAG_REPEAT : 0);
+                    | (mat.baseColorMap() != null ? FLAG_TEXTURED : 0) | (mat.mapRepeat() ? FLAG_REPEAT : 0)
+                    | (mat.baseColorMap() != null && mat.baseColorMap().panel() != null ? FLAG_PREMULTIPLIED : 0);
 
             int metalByte = clampByte(mat.metallic() * 255.0f);
             int roughByte = clampByte(mat.roughness() * 255.0f);

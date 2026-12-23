@@ -10,16 +10,53 @@ public final class Texture3D {
     private final int width, height;
     private final int[] argb;
     private final boolean nearest;
+    /** 事前乗算の画素か（{@link #premultiplied}）と、画素を描画器が引く板（{@link #ofPanel}。ふつうの画像は null）。 */
+    private final boolean premultiplied;
+    private final PanelPart panel;
 
     public Texture3D(int width, int height, int[] argb) {
-        this(width, height, checked(width, height, argb).clone(), false);
+        this(width, height, checked(width, height, argb).clone(), false, false, null);
     }
 
-    private Texture3D(int width, int height, int[] argb, boolean nearest) {
+    private Texture3D(int width, int height, int[] argb, boolean nearest, boolean premultiplied, PanelPart panel) {
         this.width = width;
         this.height = height;
         this.argb = argb;
         this.nearest = nearest;
+        this.premultiplied = premultiplied;
+        this.panel = panel;
+    }
+
+    /** 画素を持たず、描画器が文書の部分木 {@code panel} の今の絵を引く画像（{@link PanelNodes}）。 */
+    static Texture3D ofPanel(PanelPart panel) { return new Texture3D(1, 1, null, false, false, panel); }
+
+    /** 画素を描画器が引く板（ふつうの画像は null）。 */
+    public PanelPart panel() { return panel; }
+
+    /**
+     * 描画器が描いた事前乗算の画素 {@code argb} を写さずに読む画像（中身は持ち主が書き換える。1 回の描画の間だけ使う）。線形の事前乗算の色で
+     * 補間し、引いた後に不透明さで割る。
+     */
+    public static Texture3D premultiplied(int width, int height, int[] argb) {
+        return new Texture3D(width, height, checked(width, height, argb), false, true, null);
+    }
+
+    /**
+     * 事前乗算（sRGB のまま掛けた）の画素 {@code p} を、GPU の sRGB のテクスチャに置く値へ: 線形の色に不透明さを掛け、sRGB に符号化する（読むと
+     * 線形の事前乗算の色になり、{@link #premultiplied} と同じ式で補間される）。
+     */
+    public static int linearPremultiplied(int p) {
+        int a = p >>> 24;
+        if (a == 255 || a == 0) return p;
+        int out = a << 24;
+        for (int s = 0; s <= 16; s += 8) out |= LinearColor.toSrgb8(premultipliedChannel(p, a, s)) << s;
+        return out;
+    }
+
+    /** 事前乗算の画素の、線形の色に不透明さを掛けた成分。 */
+    private static float premultipliedChannel(int p, int a, int shift) {
+        if (a == 0) return 0f;
+        return LinearColor.channel(Math.min(255, ((p >>> shift & 0xFF) * 255 + a / 2) / a), 0) * (a / 255f);
     }
 
     private static int[] checked(int width, int height, int[] argb) {
@@ -30,7 +67,7 @@ public final class Texture3D {
     }
 
     /** 同じ画素を、最も近いテクセルで引く（偽なら補間する）画像。 */
-    public Texture3D nearest(boolean on) { return on == nearest ? this : new Texture3D(width, height, argb, on); }
+    public Texture3D nearest(boolean on) { return on == nearest ? this : new Texture3D(width, height, argb, on, premultiplied, panel); }
 
     public boolean isNearest() { return nearest; }
 
@@ -61,10 +98,14 @@ public final class Texture3D {
             float bot = channel(p01, c) * (1f - fx) + channel(p11, c) * fx;
             out[c] = top * (1f - fy) + bot * fy;
         }
+        if (premultiplied && out[3] > 0f) for (int c = 0; c < 3; c++) out[c] /= out[3];
     }
 
     /** 画素 {@code p} の成分（0〜2 = 線形の赤・緑・青、3 = 不透明さ）。 */
-    private static float channel(int p, int c) { return c == 3 ? (p >>> 24) / 255f : LinearColor.channel(p, 16 - 8 * c); }
+    private float channel(int p, int c) {
+        if (c == 3) return (p >>> 24) / 255f;
+        return premultiplied && p >>> 24 != 255 ? premultipliedChannel(p, p >>> 24, 16 - 8 * c) : LinearColor.channel(p, 16 - 8 * c);
+    }
 
     private static int clamp(int i, int n) { return i < 0 ? 0 : Math.min(i, n - 1); }
 }

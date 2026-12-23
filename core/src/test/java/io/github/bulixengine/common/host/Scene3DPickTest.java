@@ -47,6 +47,14 @@ class Scene3DPickTest {
         assertNotNull(v.scene3d().pick(195, 100), "覆われていない所は 3D まで届く");
     }
 
+    @Test
+    void paddingIsOutsideTheScene() {
+        StandaloneHost v = view("<style>#s{box-sizing:border-box;padding-left:60px}</style>"); // 描く範囲は x 160〜300 で、中心は 230
+        assertNotNull(v.scene3d().pick(230, 100), "描いた物の中心");
+        assertNull(v.scene3d().pick(200, 100), "余白を含む箱の中心には物が無い");
+        assertNull(v.scene3d().pick(130, 100), "余白は 3D ではない");
+    }
+
     private static final class NullBackend implements io.github.bulixengine.core.paint.RenderBackend {
         @Override public void render(io.github.bulixengine.core.paint.PreparedFrame frame) { }
         @Override public io.github.bulixengine.core.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }

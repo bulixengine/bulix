@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.input;
 
+import io.github.bulixengine.common.view.PanelSpace;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.node.CoreEvent;
@@ -363,7 +364,7 @@ public final class TextEditController {
     }
 
     // ------------------------------------------------------------------
-    // ポインタ（文書の座標。CSS px）
+    // ポインタ（画面の座標。CSS px）
     // ------------------------------------------------------------------
 
     public void press(HtmlNode target, double x, double y) {
@@ -438,12 +439,12 @@ public final class TextEditController {
         return clickCount;
     }
 
-    /** 点（文書の座標）の下の文字の位置。欄がシーンに無い・書体が無ければ -1。 */
+    /** 画面の点の下の文字の位置。欄がシーンに無い・書体が無ければ -1。 */
     public int caretAt(HtmlNode field, double x, double y) {
         SceneLocation loc = view.locate(field);
         OutlineFontFace face = loc != null ? TextFieldOverlay.face(fonts(), loc) : null;
-        if (face == null) return -1;
-        return TextFieldOverlay.caretAt(loc, face, valueOf(field), field.is(ElementRole.TEXTAREA), x, y);
+        double[] at = face == null ? null : PanelSpace.toLayout(view, field, x, y);
+        return at == null ? -1 : TextFieldOverlay.caretAt(loc, face, valueOf(field), field.is(ElementRole.TEXTAREA), at[0], at[1]);
     }
 
     // ------------------------------------------------------------------
@@ -454,6 +455,12 @@ public final class TextEditController {
     public void overlay(OverlayOps out, HtmlNode target) {
         if (!isEditableTarget(target)) return;
         syncFocus(target);
+        HtmlNode panel = PanelSpace.panelOf(target);
+        if (panel != null) { // 板の絵の上に描く（P6c）
+            SceneLocation at = view.locate(panel);
+            if (at == null) return;
+            out = out.inPanel(panel.nodeId(), at.x(), at.y());
+        }
         if (isTextField(target)) {
             SceneLocation loc = view.locate(target);
             OutlineFontFace face = loc != null ? TextFieldOverlay.face(fonts(), loc) : null;
@@ -469,8 +476,13 @@ public final class TextEditController {
         DomCaretGeometry.buildOverlay(out, view, target, sel, compNode, cs, ce, blink.isVisible());
     }
 
-    /** キャレットの矩形 {x, y, w, h}（文書の座標。IME の候補窓の位置）。無ければ null。 */
+    /** キャレットの矩形 {x, y, w, h}（画面の座標。IME の候補窓の位置）。無ければ null。 */
     public float[] caretRect(HtmlNode target) {
+        float[] rect = layoutCaret(target), seen = PanelSpace.toScreen(view, target, rect);
+        return seen != null ? seen : rect; // 視点の後ろの板: 位置は決まらないが、編集の状態は答える
+    }
+
+    private float[] layoutCaret(HtmlNode target) {
         if (!isEditableTarget(target)) return null;
         if (isTextField(target)) {
             SceneLocation loc = view.locate(target);

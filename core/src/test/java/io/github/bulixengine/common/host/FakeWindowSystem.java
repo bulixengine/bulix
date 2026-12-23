@@ -95,6 +95,8 @@ public final class FakeWindowSystem implements WindowSystem {
         /** 窓へ渡されたポインタの形と、その回数（M6c ②）。 */
         CursorShape cursor;
         int cursorCalls;
+        /** ポインタの捕捉（P6c）: 捕捉できる窓か、捕捉しているか。 */
+        boolean canLock = true, locked;
         /** 窓へ渡された IME のキャレットの矩形（画素。null は IME を切った）と、その回数。 */
         float[] caret;
         int caretCalls;
@@ -135,6 +137,17 @@ public final class FakeWindowSystem implements WindowSystem {
 
         /** 押している修飾キー（{@code KeyCodes} のビット。以後のポインタの出来事が運ぶ）。 */
         int mods;
+
+        @Override
+        public boolean pointerLock(boolean on) {
+            return locked = on && canLock;
+        }
+
+        /** 捕捉しているポインタの相対の移動（窓の画素）。 */
+        void moveBy(double dx, double dy) {
+            int held = mods;
+            post(e -> e.mouseMovedBy(dx, dy, held));
+        }
 
         void wheel(double dx, double dy) {
             int held = mods;

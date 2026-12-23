@@ -19,6 +19,13 @@ final class MeshShapes {
         return quads(new int[][] {FACES[4]}, new float[] {width * 0.5f, 0f, depth * 0.5f});
     }
 
+    /** +Z を向いた、中心が原点の板。画像の上（{@code v = 0}）が +Y。 */
+    static MeshSource panel(float width, float height) {
+        float x = width * 0.5f, y = height * 0.5f;
+        return MeshSource.of(new float[] {-x, -y, 0f, x, -y, 0f, x, y, 0f, -x, y, 0f}, new float[] {0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f},
+                new float[] {0f, 1f, 1f, 1f, 1f, 0f, 0f, 0f}, new int[] {0, 1, 2, 0, 2, 3});
+    }
+
     private static MeshSource quads(int[][] faces, float[] half) {
         int n = faces.length;
         float[] p = new float[n * 12], normal = new float[n * 12], uv = new float[n * 8];

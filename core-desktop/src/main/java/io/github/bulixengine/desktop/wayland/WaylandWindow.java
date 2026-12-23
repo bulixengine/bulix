@@ -308,6 +308,9 @@ final class WaylandWindow implements PlatformWindow {
         refreshCursor();
     }
 
+    /** 捕捉しているポインタが面の座標で {@code (dx, dy)} だけ動いた。 */
+    void pointerMovedBy(double dx, double dy, int mods) { events.mouseMovedBy(dx * scale, dy * scale, mods); }
+
     void pointerLeft() {
         leave(pointerPart);
         pointerPart = null;
@@ -553,6 +556,11 @@ final class WaylandWindow implements PlatformWindow {
     public void cursor(CursorShape shape) {
         pageCursor = shape;
         refreshCursor();
+    }
+
+    @Override
+    public boolean pointerLock(boolean on) {
+        return !closed && system.seat().lockPointer(this, on);
     }
 
     @Override

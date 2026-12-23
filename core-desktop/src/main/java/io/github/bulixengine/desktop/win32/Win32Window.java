@@ -69,6 +69,7 @@ public final class Win32Window implements PlatformWindow {
     private final long instance;
     private final MemorySegment paint = arena.allocate(Win32.PAINTSTRUCT_SIZE, 8);
     private final MemorySegment rect = arena.allocate(Win32.RECT_SIZE, 8);
+    private final Win32PointerLock lock = new Win32PointerLock(arena);
     private final MemorySegment bitmapInfo = arena.allocate(Win32.BITMAPINFO_SIZE, 8);
     private final MemorySegment track = arena.allocate(Win32.TRACKMOUSEEVENT_SIZE, 8);
     private MemorySegment bits = MemorySegment.NULL;
@@ -209,9 +210,28 @@ public final class Win32Window implements PlatformWindow {
         return frame.scale();
     }
 
+    private boolean foreground() {
+        try {
+            return hwnd != 0L && (long) Win32.GetForegroundWindow.invokeExact() == hwnd;
+        } catch (Throwable t) {
+            throw Win32.rethrow(t);
+        }
+    }
+
     @Override
     public void cursor(CursorShape shape) {
         cursors.set(shape, tracking);
+    }
+
+    /** 前面でない窓は、利用者のカーソルを奪わないように捕捉しない。 */
+    @Override
+    public boolean pointerLock(boolean on) {
+        if (on && !foreground()) return false;
+        int[] size = new int[2];
+        clientSize(size);
+        boolean locked = lock.set(hwnd, size, on);
+        if (locked) cursors.set(CursorShape.NONE, true);
+        return locked;
     }
 
     @Override
@@ -398,7 +418,10 @@ public final class Win32Window implements PlatformWindow {
                     };
                     if (state != displayState) events.displayStateChanged(displayState = state);
                     int w = (int) (lParam & 0xFFFF), h = (int) ((lParam >>> 16) & 0xFFFF);
-                    if (w > 0 && h > 0) events.resized(w, h);
+                    if (w > 0 && h > 0) {
+                        lock.confine(hWnd, new int[]{w, h});
+                        events.resized(w, h);
+                    }
                     return 0;
                 }
                 case Win32.WM_MOUSEMOVE -> {
@@ -408,7 +431,8 @@ public final class Win32Window implements PlatformWindow {
                         track.set(JAVA_LONG, 8, hWnd);
                         tracking = (int) Win32.TrackMouseEvent.invokeExact(track.address()) != 0;
                     }
-                    events.mouseMoved((short) (lParam & 0xFFFF), (short) ((lParam >>> 16) & 0xFFFF), Win32Keys.pointerMods(wParam));
+                    int x = (short) (lParam & 0xFFFF), y = (short) ((lParam >>> 16) & 0xFFFF), mods = Win32Keys.pointerMods(wParam);
+                    if (!lock.moved(x, y, mods, events)) events.mouseMoved(x, y, mods);
                     return 0;
                 }
                 case Win32.WM_MOUSELEAVE -> {
@@ -563,6 +587,7 @@ public final class Win32Window implements PlatformWindow {
         try {
             if (target != null) target.close();
             if (dropTarget != null) { dropTarget.close(); dropTarget = null; }
+            if (lock.on()) lock.set(hwnd, new int[2], false);
             if (hwnd != 0L) {
                 long h = hwnd;
                 hwnd = 0L;

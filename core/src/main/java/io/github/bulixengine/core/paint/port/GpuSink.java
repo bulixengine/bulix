@@ -121,9 +121,9 @@ public interface GpuSink extends GpuLayerSink {
     }
 
     /**
-     * 3D シーンをオフスクリーン FBO へ描画し、可能ならゼロコピーのテクスチャ合成まで完了する。
+     * 3D シーン（板の絵は {@code panels} から引く）をオフスクリーン FBO へ描画し、可能ならゼロコピーのテクスチャ合成まで完了する。
      */
-    default boolean drawScene3D(Matrix2D pose, Scene3DSnapshot world, int fboW, int fboH,
+    default boolean drawScene3D(Matrix2D pose, Scene3DSnapshot world, PanelPixels panels, int fboW, int fboH,
                                 float x0, float y0, float x1, float y1,
                                 float[] rx, float[] ry, GpuClip[] clips, float opacity) {
         return false;
@@ -132,7 +132,7 @@ public interface GpuSink extends GpuLayerSink {
     /**
      * 3D シーンを CPU 合成フォールバック用に事前乗算 ARGB {@link Pixmap} へ読み戻す。
      */
-    default Pixmap renderScene3DPixmap(Scene3DSnapshot world, int fboW, int fboH) {
+    default Pixmap renderScene3DPixmap(Scene3DSnapshot world, PanelPixels panels, int fboW, int fboH) {
         return null;
     }
 

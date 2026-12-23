@@ -50,6 +50,9 @@ public final class InputRouter {
     private final DragController drag;
 
     private double pointerX = -1, pointerY = -1;
+    /** 前に描き直しを頼んだときの編集の版と、フォーカスのあるテキスト欄（{@link #caretChanged}）。 */
+    private int seenEdit;
+    private HtmlNode seenField;
     /** 前に {@link #hoverAfterScroll} が見たスクロールの版。 */
     private int hoverScrollVersion;
     private boolean leftDown;
@@ -172,15 +175,20 @@ public final class InputRouter {
 
     /** 前に呼んでから、見た目の変わる入力があったか（呼ぶと下ろす）。 */
     public boolean takeRedraw() {
-        boolean was = redraw | (view.document() != null && view.document().root instanceof HtmlDocument d && d.takeSelectionChange());
+        boolean was = redraw | caretChanged() | (view.document() != null && view.document().root instanceof HtmlDocument d && d.takeSelectionChange());
         redraw = false;
+        seenEdit = edit.version();
+        seenField = focusedTextControl();
         return was;
     }
 
     /** {@link #takeRedraw()} を下ろさずに見る。 */
     public boolean redrawPending() {
-        return redraw || view.document() != null && view.document().root instanceof HtmlDocument d && d.selectionChangePending();
+        return redraw || caretChanged() || view.document() != null && view.document().root instanceof HtmlDocument d && d.selectionChangePending();
     }
+
+    /** 前に {@link #takeRedraw} を呼んでから、キャレットの見え方（点滅・編集・フォーカスのある欄）が変わったか。 */
+    private boolean caretChanged() { return edit.version() != seenEdit || focusedTextControl() != seenField; }
 
     /** 入力 1 つの結果を数え始める（{@link #endInput} と対。M6f-4B）。 */
     public void beginInput() {
@@ -242,6 +250,8 @@ public final class InputRouter {
         if (pointers.blocked(at.id())) return; // 押している指だけが動かす（位置は覚える）
         pointers.input(at, 0, false);
         pointers.moveTo(at.id());
+        focus.movedTo(x, y);
+        if (lockedMove()) return;
         if (orbitWorld != null && leftDown) {
             // ドラッグで回す: 右へ引くと対象が右へ回る（カメラは左へ回り込む）、下へ引くとカメラが上がって見下ろす
             orbitWorld.dragBy(x - pointerX, y - pointerY);
@@ -249,10 +259,6 @@ public final class InputRouter {
         }
         pointerX = x;
         pointerY = y;
-        if (focus.pointerMoved(x, y)) { // 捕捉している受け手へ相対の移動で渡す（文書のホバーへは渡さない）
-            consumed();
-            return;
-        }
         if (inspector) redraw = true;
         if (select.isOpen()) {
             select.hover(x, y);
@@ -276,6 +282,26 @@ public final class InputRouter {
         if (edit.version() != before) redraw = true;
     }
 
+    /** 捕捉しているポインタが {@code (dx, dy)} だけ動いた（位置の無い相対の移動を渡す窓。P6c）。捕捉していなければ何もしない。 */
+    public void mouseMoveBy(double dx, double dy, PointerState at) {
+        if (focus.locked() == null) return;
+        view.inputState().pointer.input(at, 0, false);
+        focus.movedBy(dx, dy);
+        lockedMove();
+    }
+
+    /** ポインタを捕捉した要素があれば、溜めた移動量をそこへ送る（位置は捕捉を始めた所のまま。文書のホバーへは渡さない）。 */
+    private boolean lockedMove() {
+        HtmlNode lock = focus.locked();
+        if (lock == null) return false;
+        input.move(lock, pointerX, pointerY);
+        consumed();
+        return true;
+    }
+
+    /** ポインタの捕捉を放す（窓が前面でなくなった）。{@code refused} は窓が捕捉できなかった。 */
+    public void releasePointerLock(boolean refused) { focus.unlock(refused); }
+
     /**
      * スクロールで中身が止まったポインタの下を動いた（前に見たスクロールの版から量が変わった）なら、同じ位置で {@code :hover} を当て直す。
      * ビューがフレームのスクロールの段の後・再スタイルの前に呼ぶ（{@code ViewHost#afterScrollSteps}。減速するスクロールはそのフレームの量で当てる）。
@@ -283,6 +309,7 @@ public final class InputRouter {
      * 回した後もポインタの下から外れた行が {@code :hover} のまま、来た行は当たらなかった）。ポインタが文書の上に無い・開いた一覧の上なら当てない。
      */
     public void hoverAfterScroll() {
+        if (focus.locked() != null) return;
         if (pointerX >= 0 && pointerY >= 0 && !(select.isOpen() && select.contains(pointerX, pointerY))) view.scene3d().pointerAt(pointerX, pointerY); // 3D の物が動いてポインタの下に来た・外れた
         int v = view.scrollState().version();
         if (v == hoverScrollVersion) return;
@@ -292,7 +319,7 @@ public final class InputRouter {
 
     /** 今の位置で {@code :hover} を当て直す（{@code untimed} なら入力ではない変化で、イベントに前の入力の時刻を付けない）。 */
     private void rehover(boolean untimed) {
-        if (pointerX < 0 || pointerY < 0 || (select.isOpen() && select.contains(pointerX, pointerY))) return;
+        if (focus.locked() != null || pointerX < 0 || pointerY < 0 || (select.isOpen() && select.contains(pointerX, pointerY))) return;
         // ポインタの下の要素が変わらなければ何もしない（ポインタは動いていないので mousemove も送らない）
         SceneHit hit = view.hitTest(pointerX, pointerY);
         HtmlNode under = hit == null ? null : view.findInteractiveNode(hit.baseId()); // UiInput#hover と同じ読み替え
@@ -315,7 +342,8 @@ public final class InputRouter {
         PointerTracker pointers = view.inputState().pointer;
         int id = pointers.resolve(at.id());
         pointers.forget(id);
-        if (!pointers.isAt(id)) return; // ほかの指が離れた: 今のポインターの下は変わらない
+        focus.left();
+        if (!pointers.isAt(id) || focus.locked() != null) return; // ほかの指が離れた: 今のポインターの下は変わらない
         pointers.input(at, 0, false);
         tooltips.leave();
         if (drag.isActive()) {
@@ -363,11 +391,14 @@ public final class InputRouter {
 
     private void button(boolean down, int hostButton) {
         tooltips.dismiss();
-        if (focus.pointerButton(hostButton, down)) {
+        if (hostButton < 0 || hostButton > 2) return;
+        HtmlNode lock = focus.locked();
+        if (lock != null) {
+            if (!down) forgetPress(); // 押している間に捕捉した
+            input.lockedButton(lock, pointerX, pointerY, hostButton, down, linkSink);
             consumed();
             return;
         }
-        if (hostButton < 0 || hostButton > 2) return;
         if (!down && heldConsumed && (hostButton == 0 ? leftDown : otherButton == hostButton)) consumed(); // UI で押した押下の解放
         if (hostButton != 0) {
             otherButton(down, hostButton);
@@ -388,6 +419,21 @@ public final class InputRouter {
             held = null;
             heldConsumed = false;
         }
+    }
+
+    /** 文書の押下の途中（ドラッグ・文字の選択・3D の回転）を、離さずに忘れる。 */
+    private void forgetPress() {
+        if (!leftDown && otherButton == -1) return;
+        leftDown = false;
+        otherButton = -1;
+        orbitWorld = null;
+        edit.release();
+        drag.onKeyDown(KeyCodes.ESCAPE); // 進行中の HTML のドラッグは取り消す
+        view.edits().press("");
+        inputStateClearPressed();
+        view.inputState().draggingId = "";
+        held = null;
+        heldConsumed = false;
     }
 
     private void inputStateClearPressed() {
@@ -473,9 +519,10 @@ public final class InputRouter {
         pointers.input(at, 0, false);
         if (!pointers.blocked(id)) goTo(id);
         tooltips.dismiss();
-        SceneHit top = view.hitTest(pointerX, pointerY);
-        if (top != null) {
-            HtmlNode node = view.findInteractiveNode(top.baseId());
+        HtmlNode lock = focus.locked();
+        SceneHit top = lock != null ? null : view.hitTest(pointerX, pointerY);
+        if (top != null || lock != null) {
+            HtmlNode node = lock != null ? lock : view.findInteractiveNode(top.baseId());
             if (node != null && !view.interactionState().isInert(node)) {
                 var wheel = CoreEvent.wheel(pointerX, pointerY,
                         scrolling.domDelta(notchesX, true), scrolling.domDelta(notchesY, true), view.inputState().pointer.current());
@@ -485,6 +532,10 @@ public final class InputRouter {
                     consumed();
                     return true;
                 }
+            }
+            if (lock != null) { // 捕捉の間は頁だけが使う
+                consumed();
+                return true;
             }
             Scene3DWorld orbit = view.scene3d().orbitTarget(top);
             if (orbit != null && notchesY != 0) {
@@ -508,7 +559,7 @@ public final class InputRouter {
     // ------------------------------------------------------------------
 
     /**
-     * キーの押下（GLFW のキーコードと修飾キー）。ポインタを捕捉した受け手が先。{@code keydown} を（フォーカス中の要素、無ければ文書へ）送り、
+     * キーの押下（GLFW のキーコードと修飾キー）。ポインタを捕捉していれば {@code Esc} は捕捉を放す。{@code keydown} を（フォーカス中の要素、無ければ文書へ）送り、
      * 止められなければ既定動作: {@code F12} でインスペクタ、開いた一覧の {@code ↑↓ Enter Esc}、{@code Tab} でフォーカス移動、テキスト欄の
      * 編集と {@code Enter} の送信、{@code <select>} を開く、十字キーの空間移動、ボタン・リンクの {@code Enter} とチェックボックス・ボタンの {@code Space}。
      */
@@ -524,7 +575,8 @@ public final class InputRouter {
             keyUsed(key);
             return;
         }
-        if (focus.key(key, mods, true)) { // 捕捉している受け手が先（Esc は捕捉を放す）
+        if (key == KeyCodes.ESCAPE && focus.locked() != null) { // 頁には届かない（ブラウザと同じ）
+            focus.unlock(false);
             keyUsed(key);
             return;
         }
@@ -609,10 +661,6 @@ public final class InputRouter {
     public void keyUp(int key, int mods, String domKey, String domCode) {
         view.inputState().pointer.key(key, mods, false);
                 boolean pressUsed = consumedKeys.remove(key);
-        if (focus.key(key, mods, false)) {
-            consumed();
-            return;
-        }
         KeyboardEvent ev = keyEvent("keyup", focus.focused(), key, mods, domKey, domCode, false);
         if (ev != null && ev.isDefaultPrevented()) outPrevented = true;
         if (pressUsed || outPrevented) consumed();
@@ -697,6 +745,9 @@ public final class InputRouter {
         return TextEditController.isEditableTarget(f) ? f : null;
     }
 
+    /** ポインタを捕捉した要素（{@code InputFacts} 用。無ければ null）。 */
+    HtmlNode lockedNode() { return focus.locked(); }
+
     /** 編集対象 {@code target} の編集状態の写し（{@code InputFacts} 用）。 */
     TextEditController.EditSnapshot editSnapshot(HtmlNode target) {
         return edit.snapshot(target);
@@ -731,6 +782,7 @@ public final class InputRouter {
         HtmlNode field = focusedTextControl();
         if (field != null && !select.isOpen()) edit.overlay(out, field);
         else edit.syncFocus(null);
+        seenEdit = edit.version(); // 点滅の始まり・終わりはこの重ね描きに入っている
         select.overlay(out);
         if (inspector) ElementInspector.overlay(out, inspected(), viewW, viewH);
         tooltips.overlay(out, viewW, viewH);

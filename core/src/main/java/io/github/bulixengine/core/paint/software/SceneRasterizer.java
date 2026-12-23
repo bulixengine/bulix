@@ -10,8 +10,6 @@ import io.github.bulixengine.core.paint.scene.PropertyTrees;
 import io.github.bulixengine.core.paint.Painter;
 import io.github.bulixengine.core.paint.PreparedFrame;
 import io.github.bulixengine.core.paint.RenderFrame;
-import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
-import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.paint.SceneDamage;
 import io.github.bulixengine.core.paint.SceneWalker;
 import io.github.bulixengine.core.paint.SceneWalker.Group;
@@ -76,11 +74,8 @@ public final class SceneRasterizer {
     final float dpr;
     private final Matrix2D frame;
     final PaintResources resources;
-    /** 描いているフレームの 3D ワールドの写し（M4-5b。{@code <scene-3d>} の項目はこれから描く）。 */
-    private Scene3DSnapshots scene3d = Scene3DSnapshots.EMPTY;
-
-    /** 描いているフレームの、ワールドの番号 {@code worldId} の写し（無ければ null）。 */
-    Scene3DSnapshot scene3d(long worldId) { return scene3d.get(worldId); }
+    /** 描いているフレームの 3D ワールドの写しと、板の絵（{@code <scene-3d>} の項目はこれから描く）。 */
+    final SceneWorlds worlds;
     final GlyphCache glyphCache;
     final ItemClips clips;
     final SceneWalker walker;
@@ -141,6 +136,7 @@ public final class SceneRasterizer {
         if (!(dpr > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         this.glyphCache = prior != null ? prior.glyphCache : new GlyphCache();
         this.resources = java.util.Objects.requireNonNull(resources, "resources");
+        this.worlds = new SceneWorlds(resources);
         this.walker = new SceneWalker();
         this.dpr = dpr;
         this.frame = Matrix2D.scale(dpr, dpr);
@@ -159,7 +155,10 @@ public final class SceneRasterizer {
     public void partialRepaint(boolean on) { frameDamage.partialRepaint(on); }
 
     /** 比べる相手を捨てる（次の準備は全面。{@link io.github.bulixengine.core.paint.RenderBackend#invalidate}）。 */
-    public void invalidate() { frameDamage.reset(); }
+    public void invalidate() {
+        frameDamage.reset();
+        worlds.invalidate();
+    }
 
     /** 描く前の準備（シーンの違いと走査器のシーンの外の変化。{@link FrameDamage#prepare}）。描くなら返した値を {@link #paint} / {@link #paintOver} へ。 */
     public PreparedFrame prepare(RenderFrame f) { return frameDamage.prepare(f, clearColor, walker::changesOutsideScene); }
@@ -199,7 +198,7 @@ public final class SceneRasterizer {
     }
 
     private void run(PreparedFrame q, SceneDamage.Rects rects, GpuSink gpu) {
-        scene3d = q.frame().scene() != null ? q.frame().scene().scene3d() : Scene3DSnapshots.EMPTY;
+        worlds.begin(q.frame());
         route.begin(gpu);
         walker.setScrollSnapDpr(dpr); // スクロールの中身はデバイス画素の整数倍だけ動かす（中身の層を整数のずれで重ねる。M9-2F で CPU も）
         raster.beginFrame(clearColor, q.frame().isolatesRoot());
