@@ -140,8 +140,7 @@ public final class Win32Window implements PlatformWindow {
                     frame.style(), Win32.CW_USEDEFAULT, Win32.CW_USEDEFAULT, Math.max(1, width), Math.max(1, height), 0L, 0L, instance, 0L);
             if (hwnd == 0L) throw new IllegalStateException("窓を作れない");
             frame.fit(hwnd, width, height);
-            int[] size = new int[2];
-            clientSize(size);
+            int[] size = clientSize();
             this.target = openTarget(spec, Math.max(1, size[0]), Math.max(1, size[1]));
             this.clipboard = new Win32Clipboard(hwnd);
             this.dropTarget = Win32DropTarget.register(hwnd, events, t -> { if (failure == null) failure = t; });
@@ -180,6 +179,12 @@ public final class Win32Window implements PlatformWindow {
         return hwnd;
     }
 
+    private int[] clientSize() {
+        int[] size = new int[2];
+        clientSize(size);
+        return size;
+    }
+
     /** 窓の中の画素の大きさ（{@code out[0]} 幅・{@code out[1]} 高さ）。 */
     public void clientSize(int[] out) {
         try {
@@ -193,15 +198,13 @@ public final class Win32Window implements PlatformWindow {
 
     @Override
     public int pixelWidth() {
-        int[] size = new int[2];
-        clientSize(size);
+        int[] size = clientSize();
         return size[0];
     }
 
     @Override
     public int pixelHeight() {
-        int[] size = new int[2];
-        clientSize(size);
+        int[] size = clientSize();
         return size[1];
     }
 
@@ -227,10 +230,9 @@ public final class Win32Window implements PlatformWindow {
     @Override
     public boolean pointerLock(boolean on) {
         if (on && !foreground()) return false;
-        int[] size = new int[2];
-        clientSize(size);
-        boolean locked = lock.set(hwnd, size, on);
-        if (locked) cursors.set(CursorShape.NONE, true);
+        int[] size = clientSize();
+        boolean was = lock.on(), locked = lock.set(hwnd, size, on);
+        if (locked != was) cursors.set(locked ? CursorShape.NONE : CursorShape.DEFAULT, locked || tracking); // 放したら見えるように
         return locked;
     }
 
@@ -357,8 +359,7 @@ public final class Win32Window implements PlatformWindow {
                     if (r >= 0) return r;
                 }
                 case Win32.WM_NCHITTEST -> {
-                    int[] size = new int[2];
-                    clientSize(size);
+                    int[] size = clientSize();
                     return frame.hitTest(hWnd, message, wParam, lParam, size);
                 }
                 case Win32.WM_SETCURSOR -> {
@@ -368,8 +369,7 @@ public final class Win32Window implements PlatformWindow {
                     return 1;
                 }
                 case Win32.WM_GETDPISCALEDSIZE -> {
-                    int[] size = new int[2];
-                    clientSize(size);
+                    int[] size = clientSize();
                     return frame.scaledSize((int) wParam, lParam, size);
                 }
                 case Win32.WM_DPICHANGED -> {
@@ -409,6 +409,7 @@ public final class Win32Window implements PlatformWindow {
                     blit(wParam);
                     return 0;
                 }
+                case Win32.WM_MOVE -> lock.confine(hWnd, clientSize());
                 case Win32.WM_SIZE -> {
                     WindowState.DisplayState state = switch ((int) wParam) {
                         case Win32.SIZE_MINIMIZED -> WindowState.DisplayState.MINIMIZED;
@@ -497,8 +498,7 @@ public final class Win32Window implements PlatformWindow {
     private boolean pageMaxButton(long hWnd, long hit, long lParam) throws Throwable {
         if (hit != Win32.HTMAXBUTTON) return false;
         frame.screenToClient(hWnd, lParam, ncPoint);
-        int[] size = new int[2];
-        clientSize(size);
+        int[] size = clientSize();
         return ncPoint[0] >= 0 && ncPoint[1] >= 0 && ncPoint[0] < size[0] && ncPoint[1] < size[1];
     }
 

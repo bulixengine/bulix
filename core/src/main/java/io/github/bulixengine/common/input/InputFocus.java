@@ -85,13 +85,15 @@ public final class InputFocus {
     /** ポインタの位置が {@code (x, y)} になった: 前の位置からの移動量を、次の移動のイベントのために足す。 */
     void movedTo(double x, double y) {
         HtmlNode lock = locked();
-        if (lock == lastLock && !Double.isNaN(lastX)) movedBy(x - lastX, y - lastY);
+        if (lock == lastLock && !Double.isNaN(lastX)) view.inputState().addMove(x - lastX, y - lastY);
         lastLock = lock;
         lastX = x;
         lastY = y;
     }
 
+    /** 位置の無い相対の移動。次に位置が届いたら、そこから数え直す（捕捉の前の位置からの隔たりは動いた量ではない）。 */
     void movedBy(double dx, double dy) {
+        left();
         view.inputState().addMove(dx, dy);
     }
 

@@ -78,6 +78,20 @@ class GlfwPointerTest {
         assertEquals(List.of("wheel1.0"), take(), "外にいる間のホイールで、前にいた所へ戻さない");
     }
 
+    /** 捕捉の間の座標は画面の端で止まらない仮の値なので、放した後に「前にいた所」として送らない。 */
+    @Test
+    void positionsFromTheCaptureAreForgotten() {
+        GlfwPointer p = pointer(true);
+        p.captureChanged();
+        p.moved(9000, -4000);
+        p.left();
+        p.captureChanged();
+        p.entered(20, 30);
+        take();
+        p.button(0, true, 0);
+        assertEquals(List.of("down0/0"), take());
+    }
+
     @Test
     void aPlatformThatKeepsAStalePositionIsNotTrusted() {
         GlfwPointer p = pointer(false);

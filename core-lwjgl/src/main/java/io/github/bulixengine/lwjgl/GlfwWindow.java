@@ -40,6 +40,7 @@ final class GlfwWindow implements PlatformWindow {
     private final IntFunction<String> keyNames;
     /** 窓の描画先。GL の面（{@link #gl}）を包むので、面を作った後に作る（フィールドの初期化子では面がまだ null。M6f-7H-6）。 */
     private final Target target;
+    private final GlfwPointer pointer;
     private final float[] sx = new float[1], sy = new float[1];
     private final int[] ww = new int[1], wh = new int[1], fw = new int[1], fh = new int[1];
     /** 形ごとに作った GLFW のカーソル（0 はまだ作っていないか矢印）。 */
@@ -70,7 +71,7 @@ final class GlfwWindow implements PlatformWindow {
         // Windows は窓の移動・大きさの変更の間、メッセージの回しを OS が握り glfwPollEvents から戻らない。受け手がこの中で描く
         GLFW.glfwSetWindowPosCallback(handle, (win, x, y) -> events.refresh());
         GLFW.glfwSetWindowRefreshCallback(handle, win -> events.refresh());
-        GlfwPointer pointer = new GlfwPointer(events, (x, y) -> {
+        this.pointer = new GlfwPointer(events, (x, y) -> {
             GLFW.glfwGetWindowSize(handle, ww, wh);
             GLFW.glfwGetFramebufferSize(handle, fw, fh);
             double kx = fw[0] / (double) Math.max(1, ww[0]), ky = fh[0] / (double) Math.max(1, wh[0]);
@@ -262,6 +263,7 @@ final class GlfwWindow implements PlatformWindow {
             lockY = y[0];
         }
         locked = on;
+        pointer.captureChanged();
         GLFW.glfwSetInputMode(handle, GLFW.GLFW_CURSOR, on ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
         return locked;
     }

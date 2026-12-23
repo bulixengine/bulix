@@ -83,11 +83,12 @@ final class WaylandSeat implements AutoCloseable {
             }
             case WlProtocol.WL_POINTER_EV_LEAVE -> {
                 WaylandWindow w = pointerFocus;
+                lost(); // 留まっているポインタは窓を出ない
                 pointerFocus = null;
                 if (w != null) w.pointerLeft();
             }
             case WlProtocol.WL_POINTER_EV_MOTION -> {
-                if (pointerFocus != null) pointerFocus.pointerMotion(e.f(1), e.f(2), mods());
+                if (pointerFocus != null && locked == null) pointerFocus.pointerMotion(e.f(1), e.f(2), mods());
             }
             case WlProtocol.WL_POINTER_EV_BUTTON -> {
                 int button = switch (e.i(2)) {
@@ -154,7 +155,7 @@ final class WaylandSeat implements AutoCloseable {
         relative = connection.req(globals.relativePointerManager, WlProtocol.ZWP_RELATIVE_POINTER_MANAGER_V1_GET_RELATIVE_POINTER).n().o(pointer)
                 .create(WlProtocol.ZWP_RELATIVE_POINTER_V1, 1, this::onRelative);
         constraint = connection.req(globals.pointerConstraints, WlProtocol.ZWP_POINTER_CONSTRAINTS_V1_LOCK_POINTER).n().o(w.surface()).o(pointer).o(0L)
-                .u(WlProtocol.ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_PERSISTENT).create(WlProtocol.ZWP_LOCKED_POINTER_V1, 1, (p, op, e) -> { });
+                .u(WlProtocol.ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_PERSISTENT).create(WlProtocol.ZWP_LOCKED_POINTER_V1, 1, this::onLocked);
         locked = w;
         if (cursors != null) cursors.set(enterSerial, CursorShape.NONE, w.bufferScale());
         return true;
@@ -163,6 +164,19 @@ final class WaylandSeat implements AutoCloseable {
     /** 相対の移動の出来事（試験は出来事を組み立てて直に渡す）。 */
     void onRelative(long p, int opcode, WlEvent e) {
         if (opcode == WlProtocol.ZWP_RELATIVE_POINTER_V1_EV_RELATIVE_MOTION && locked != null) locked.pointerMovedBy(e.f(2), e.f(3), mods());
+    }
+
+    /** 留める物の出来事（試験は直に渡す）。留めるのは求めた少し後（{@code locked}）で、コンポジタはいつでも解いてよい。 */
+    void onLocked(long p, int opcode, WlEvent e) {
+        if (opcode == WlProtocol.ZWP_LOCKED_POINTER_V1_EV_UNLOCKED) lost();
+    }
+
+    /** 捕捉が窓の求めによらず終わった。 */
+    private void lost() {
+        WaylandWindow w = locked;
+        if (w == null) return;
+        unlock();
+        w.events().pointerLockLost();
     }
 
     private void unlock() {
@@ -288,7 +302,7 @@ final class WaylandSeat implements AutoCloseable {
     }
 
     private void releasePointer() {
-        if (locked != null) unlock();
+        lost();
         if (cursors != null) cursors.close();
         cursors = null;
         if (connection.version(pointer) >= 3) connection.req(pointer, WlProtocol.WL_POINTER_RELEASE).destroy();

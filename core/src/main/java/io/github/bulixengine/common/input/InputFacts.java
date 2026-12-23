@@ -82,6 +82,7 @@ public record InputFacts(long document, String focusedId, HtmlNode focused, int 
                 && hints.equals(o.hints) && Objects.equals(tooltip, o.tooltip)
                 && dragging == o.dragging && dragSource == o.dragSource && dragSourceNumber == o.dragSourceNumber
                 && dragTypes.equals(o.dragTypes) && dropEffect.equals(o.dropEffect)
-                && effectAllowed.equals(o.effectAllowed) && dragCursor == o.dragCursor && dropOutcome == o.dropOutcome && pointerLock == o.pointerLock;
+                && effectAllowed.equals(o.effectAllowed) && dragCursor == o.dragCursor && dropOutcome == o.dropOutcome
+                && pointerLock == o.pointerLock && pointerLockNumber == o.pointerLockNumber;
     }
 }

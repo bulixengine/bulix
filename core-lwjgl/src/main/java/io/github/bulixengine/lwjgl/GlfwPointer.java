@@ -41,6 +41,12 @@ final class GlfwPointer {
         if (nowX == x && nowY == y) settle();
     }
 
+    /** 捕捉を始めた・放した: 捕捉の間の座標は画面の端で止まらない仮の値なので、覚えた位置を使わない。 */
+    void captureChanged() {
+        x = y = Double.NaN;
+        returned = false;
+    }
+
     void left() {
         returned = false;
         events.mouseLeft();

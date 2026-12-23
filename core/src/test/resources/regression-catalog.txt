@@ -615,3 +615,4 @@ M6f-7H | ContentEditableNothingLostTest#oneKeyRemovesAtMostOneThing | 直に置�
 M6f-7H | ContentEditableNothingLostTest#theArrowsReachEveryLetter | hr・編集できないブロックの隣で、左右の矢印が同じ点に止まり続けうる。境界点にしても同じ位置に戻る所だけに止まる
 M6f-7H | CallerFrameTest#aStepWaitsForTheThreadThatRunsTheLogicSide, CallerFrameTest#aFrameDrawsWhatItHasJustStepped | 呼び手方式で、ほかのスレッドの post が論理の側を動かしている最中に stepLogic・frame を呼ぶと、頼むだけで戻り、続けて前のフレームを描いた（別のスレッドで組んだ形を入れる場面が、まれに空で出た。CI で見つけた）。そのスレッドが確定するまで待つ
 M6f-7H | LogicLoopTest#aFailureInWorkThatArrivesAtTheEndOfADrainIsReported | 論理のワーカーが片付けを終える隙間に入った仕事を自分で続けるとき、その失敗を onError へ報告せずワーカーのスレッドへ投げた。投げ直す相手の居ない続きは報告する
+M6f-7H | PointerLockTest#theFirstPositionAfterRelativeMotionIsNotAMove, PointerLockTest#theWindowHidesTheCursorAndSendsRelativeMotion, GlfwPointerTest#positionsFromTheCaptureAreForgotten | ポインタの捕捉を放した直後の移動量が捕捉の前からの隔たりになり、GLFW では捕捉中の仮の座標へ戻り得て、Wayland のコンポジタが解いた捕捉が頁に残った。放したら数え直し、窓の系が解いた知らせを頁へ渡す
