@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.host;
 
+import io.github.bulixengine.core.dom.node.LedgerProbe;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.common.view.V3Fresh;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -54,10 +55,10 @@ public class ChangeLedgerTest {
         assertEquals(0, l.pendingCount());
         assertEquals(1, l.frozenSize());
         assertTrue(l.frozenIs(0, ChangeKind.TEXT) && l.frozenNode(0) == b);
-        assertTrue(l.touches(b) && l.touches(a) && l.touches(root), "自分と祖先は触れられている");
-        assertFalse(l.touches(c), "兄弟の部分木は触れられていない");
+        assertTrue(LedgerProbe.touches(l, b) && LedgerProbe.touches(l, a) && LedgerProbe.touches(l, root), "自分と祖先は触れられている");
+        assertFalse(LedgerProbe.touches(l, c), "兄弟の部分木は触れられていない");
         assertEquals(2L, l.freeze(), "凍結した世代が残っているので次の凍結で世代が進み、中身は空になる");
-        assertFalse(l.touches(b));
+        assertFalse(LedgerProbe.touches(l, b));
         assertEquals(0, l.frozenSize());
         assertEquals(2L, l.freeze(), "空から空は進めない");
     }
@@ -70,14 +71,14 @@ public class ChangeLedgerTest {
         l.append(null, ChangeKind.STYLE);
         l.append(n[0], ChangeKind.TEXT);
         l.freeze();
-        assertTrue(l.touches(n[1]), "節を絞れない変更は全体に効く");
+        assertTrue(LedgerProbe.touches(l, n[1]), "節を絞れない変更は全体に効く");
         assertFalse(l.frozenOverflow());
         assertEquals(2, l.frozenSize(), "節を絞れない変更があっても、個々の変更は読める");
         l.freeze();
         for (int i = 0; i < ChangeLedger.MIN_CAPACITY + 5; i++) l.append(HtmlElement.create("i"), ChangeKind.STYLE);
         assertEquals(Integer.MAX_VALUE, l.pendingCount(), "あふれたら個々を捨てる");
         l.freeze();
-        assertTrue(l.touches(n[1]));
+        assertTrue(LedgerProbe.touches(l, n[1]));
         assertTrue(l.frozenOverflow());
     }
 

@@ -125,7 +125,7 @@
 ./gradlew :core-desktop:runVideo
 ./gradlew :core-desktop:runVideo -Dvideo.src=video/other.webm   # 別の動画（頁からの相対パス。mp4・webm・ogg・mp3）
 </code></pre>
-<p>ほかに <code>runCatalog</code>（長いスクロールと多数のカードの測定向けの頁）・<code>runScene3D</code>（<code>&lt;scene-3d&gt;</code> の見本）・<code>runNoHtmlSite</code>（HTML も CSS の文字列も書かず、Java の DOM ビルダーと型付きスタイルで組む頁）・<code>runEyePause</code>（<code>animation-play-state</code> で動きを止めるボタンの見本）・<code>runWindowChrome</code>（上の自前の枠）・<code>runSvgImage</code>（SVG の <code>&lt;image&gt;</code> の見本）があります。保存ごとの前後の比較（監視モード）は <code>./gradlew :core:runUiWatch</code> です。</p>
+<p>ほかに <code>runCatalog</code>（長いスクロールと多数のカードの測定向けの頁）・<code>runScene3D</code>（<code>&lt;viewport-3d&gt;</code> の見本）・<code>runNoHtmlSite</code>（HTML も CSS の文字列も書かず、Java の DOM ビルダーと型付きスタイルで組む頁）・<code>runEyePause</code>（<code>animation-play-state</code> で動きを止めるボタンの見本）・<code>runWindowChrome</code>（上の自前の枠）・<code>runSvgImage</code>（SVG の <code>&lt;image&gt;</code> の見本）があります。保存ごとの前後の比較（監視モード）は <code>./gradlew :core:runUiWatch</code> です。</p>
 <p><code>VideoApp</code> は <code>&lt;video&gt;</code> を Java の分離器と OS のデコーダで再生し、ボタンとキーで再生 / 一時停止・停止・スキップ（先頭・±5 秒・±10 秒・終わりの 3 秒前）・倍速（0.25〜4 倍）を確かめる頁です。進み具合の帯のクリックでその位置へ移ります。キー: <code>Space</code> 再生 / 一時停止、<code>S</code> 停止、<code>←</code> <code>→</code> ±5 秒、<code>J</code> <code>L</code> ±10 秒、<code>0</code> 先頭、<code>↓</code> <code>↑</code> 倍速を 1 段下げる / 上げる。</p>
 <h3>窓でできること</h3>
 <div class="table"><table>

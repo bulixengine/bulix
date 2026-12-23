@@ -183,7 +183,7 @@ extension.HostFont | extension | M6f-7F | 済み（M6f-7F）: extension の字�
 extension.HostTextRun | extension | M6f-7F | 済み（M6f-7F）: extension の書体へ渡す文字の並び（文字・書体の名前・大きさ・ベースライン・色・太字ほかの飾り・CSS px と画素の大きさ。エンジンの内部の型は含まない） | HostFontContractTest
 extension.HostImage | extension | M6f-7G-1 | 済み（M6f-7G-1）: extension の画像の出所の答え（SurfaceImage〈復号した画素〉か EncodedImage〈エンジンが復号するファイルの中身〉の sealed。ImageSource#load が返す） | HostImageSourceTest
 extension.EncodedImage | extension | M6f-7G-1 | 済み（M6f-7G-1）: extension のエンジンが復号する画像のファイルの中身（PNG・JPEG・GIF・SVG ほか。SVG の名前の URL は描く大きさでラスタライズ。旧 MOD が global の文脈へ入れた SVG の取得元と資源の読み手〈HostServices の svgSource・svgResourceReader・svgHttpSource〉） | HostImageSourceTest
-host.OfficialExtensions | host | M6f-5C | 済み（M6f-5C）: host の公式の拡張の入口（scene3d()。<scene-3d> の定義と Scene3D のサービス。標準の要素から外した） | SceneApiTest
+host.OfficialExtensions | host | M6f-5C | 済み（M6f-5C）: host の公式の拡張の入口（scene3d()。<viewport-3d> の定義と Scene3D のサービス。標準の要素から外した） | SceneApiTest
 host.DocumentTransform | host | M6f-5B | 済み（M6f-5B）: host の解析の前の変換（view.load(source, transform) だけが掛ける。公式の Markdown は markdown()〈起動用の橋 EnginePlatform#markdownToHtml〉。通常の load・innerHTML は Markdown・<include>・独自の空要素・属性の別名を解かない。失敗したら今の文書を保つ） | DocumentTransformTest
 host.View#frame | host | M6f-4A | 済み（M6f-4A）: host の view.frame(nowMs, force)（論理の側の stepLogic と確定したフレームの render を続けて行う簡易の入口。分離した駆動と同じ経路） | FrameSnapshotTest
 host.View#pixels | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（描画の側。最後に描いた画素） | SurfaceResourcesTest
@@ -209,13 +209,14 @@ host.TextInputHints | host | M6f-3D | 済み（M6f-3D）: host の IME・仮想�
 host.Tooltip | host | M6f-3D | 済み（M6f-3D）: host の title のツールチップ（文字と位置。ViewInput#tooltip。注入した時計で遅延） | GlobalAttributeBehaviorTest
 host.EditState | host | M6f-4B | 済み（M6f-4B）: host のテキスト欄の編集の状態（UTF-16 の選択の範囲と向き・変換中の文字列・キャレットの矩形） | ImeCompositionTest
 host.Invalidation | host | M6f-4B | 済み（M6f-4B）: host の外の入力の変化の知らせ | ViewInputTest
-extension.scene3d.Scene3D | extension | P6a | 済み（P6a）: 公式の 3D 拡張のサービス（scene(id)。旧 controller(id)。拡張を入れたビューだけが持つ） | SceneApiTest
-extension.scene3d.Scene | extension | P6a | 済み（P6a）: 1 つの <scene-3d> の場面（旧 Scene3DController。物・形・材質を作り、カメラ・背景・時刻・当たりを持つ） | SceneApiTest
+extension.scene3d.Scene3D | extension | P6a | 済み（P6a）: 公式の 3D 拡張のサービス（世界を作る createScene と、窓を引く・作る viewport(id)・createViewport・mount。拡張を入れたビューだけが持つ。旧 scene(id) は P6 の順 2〜3 で消した） | ViewportApiTest
+extension.scene3d.Scene | extension | P6a | 済み（P6a）: 1 つの 3D の世界（物・形・材質を作り、背景・霧・時刻を持つ。寿命は dispose まで。カメラ・仕上げ・当たりは Viewport3D へ移した） | SceneApiTest
+extension.scene3d.Viewport3D | extension | P6a | 済み（P6 の順 2〜3）: 世界を映す窓 <viewport-3d>（カメラ・ブルーム・トーンマップ・操作・当たり。同じ世界を何枚でも映す） | ViewportApiTest
 extension.scene3d.SceneNode | extension | P6a | 済み（P6a）: 物を子に持てるもの（場面と物。子の並びとイベントの受け手） | SceneApiTest
 extension.scene3d.Object3D | extension | P6a | 済み（P6a）: 場面の物（姿勢・親子・可視・名前。旧 Scene3DController の番号の口） | SceneApiTest
 extension.scene3d.Group | extension | P6a | 済み（P6a）: 形を持たない物 | SceneApiTest
 extension.scene3d.Mesh | extension | P6a | 済み（P6a）: 形と材質を持つ物 | SceneApiTest
-extension.scene3d.Panel3D | extension | P6c | 済み（P6c）: 場面の中に置く HTML の板（<ui-panel-3d>） | SceneApiTest
+extension.scene3d.Panel3D | extension | P6c | 済み（P6c）: 場面の中に置く HTML の板（Scene#createPanel だけが作る。タグ <ui-panel-3d> は消した） | ScenePanelTest
 extension.scene3d.Camera | extension | P6a | 済み（P6a）: カメラの共通の口 | SceneApiTest
 extension.scene3d.PerspectiveCamera | extension | P6a | 済み（P6a）: 透視投影のカメラ | SceneApiTest
 extension.scene3d.OrthographicCamera | extension | P6a | 済み（P6a）: 正投影のカメラ | SceneApiTest

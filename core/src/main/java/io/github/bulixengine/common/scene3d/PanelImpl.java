@@ -21,15 +21,4 @@ final class PanelImpl extends NodeImpl implements Panel3D {
         if (!(pixels > 0)) throw new IllegalArgumentException("pixels: " + pixels);
         host.world().panels().pixelsPerUnit(id(), f(pixels, "pixels"));
     }
-
-    /** Java が作った板は、要素も文書から外す。 */
-    @Override
-    public void dispose() {
-        if (!alive()) return;
-        Element element = getElement();
-        int number = panel().number();
-        super.dispose();
-        host.world().panels().remove(number);
-        element.remove();
-    }
 }

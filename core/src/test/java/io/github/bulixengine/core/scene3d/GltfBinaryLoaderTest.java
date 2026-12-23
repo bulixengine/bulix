@@ -2,6 +2,8 @@ package io.github.bulixengine.core.scene3d;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.core.scene3d.ViewportState;
+import io.github.bulixengine.common.host.TestScenes;
 import io.github.bulixengine.core.paint.software.SoftwareScene3DRasterizer;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.scene3d.GltfBinaryLoader.GltfException;
@@ -375,12 +377,13 @@ class GltfBinaryLoaderTest {
     @Test
     void aLoadedModelRendersAndCanBeRaycast() {
         Scene3DWorld w = new Scene3DWorld();
+        ViewportState wView = TestScenes.of(w);
         w.clearColorArgb(0xFF000000);
-        w.camera().lookAt(0.3f, 0.3f, 3, 0.3f, 0.3f, 0, 0, 1, 0);
-        w.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 20f);
+        wView.camera().lookAt(0.3f, 0.3f, 3, 0.3f, 0.3f, 0, 0, 1, 0);
+        wView.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 20f);
         String mats = "\"materials\":[{\"pbrMetallicRoughness\":{\"baseColorFactor\":[1,0,0,1]},\"extensions\":{\"KHR_materials_unlit\":{}},\"doubleSided\":true}],";
         GltfBinaryLoader.Result r = GltfBinaryLoader.load(glb(triJson(mats, ",\"material\":0", "\"nodes\":[{\"mesh\":0}]"), TRI_BIN), w);
-        Pixmap p = SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64);
+        Pixmap p = SoftwareScene3DRasterizer.render(wView.snapshot(), 64, 64);
         assertEquals(0xFF0000, p.get(32, 36) & 0xFFFFFF, "三角形の中は赤（unlit）");
         assertEquals(0, p.get(2, 2) & 0xFFFFFF, "外は背景");
         Raycaster3D.Hit hit = new Raycaster3D.Hit();

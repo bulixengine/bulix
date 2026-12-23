@@ -1,5 +1,7 @@
 package io.github.bulixengine.common.host;
 
+import io.github.bulixengine.core.scene3d.ViewportSnapshot;
+import io.github.bulixengine.core.scene3d.ViewportState;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.paint.software.SoftwareScene3DRasterizer;
@@ -22,11 +24,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class Scene3DFrameBoundaryTest {
     private static final int W = 200, H = 100;
     private static final String HTML = "<html><body style='margin:0'>"
-            + "<scene-3d id='s' style='display:block;width:200px;height:100px'></scene-3d></body></html>";
+            + "<viewport-3d id='s' style='display:block;width:200px;height:100px'></viewport-3d></body></html>";
 
-    private static int populate(Scene3DWorld w) {
+    private static int populate(ViewportState v) {
+        Scene3DWorld w = v.world();
         w.clearColorArgb(0xFF203040);
-        w.camera().lookAt(0, 0, 4, 0, 0, 0, 0, 1, 0);
+        v.camera().lookAt(0, 0, 4, 0, 0, 0, 0, 1, 0);
         MeshHandle box = w.geometry().createBox(1.2f, 1.2f, 1.2f);
         int n = w.arena().allocateNode();
         w.arena().setMesh(n, box.meshId());
@@ -50,11 +53,12 @@ class Scene3DFrameBoundaryTest {
     @Test
     void aFrameKeepsTheWorldAsItWasWhenTaken() {
         try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK)) {
-            Scene3DWorld w = v.scene3d().byElementId("s");
-            int node = populate(w);
+            ViewportState view = TestScenes.viewport(v, "s");
+            Scene3DWorld w = view.world();
+            int node = populate(view);
             RenderFrame before = v.ui().renderFrame(null, null, 0L);
             int[] expected = draw(before);
-            assertNotNull(before.scene().scene3d().get(w.worldId()), "フレームの値がワールドの写しを持つ");
+            assertSame(w.snapshot(), before.scene().scene3d().get(view.id()).world(), "フレームの値がワールドの写しを持つ");
 
             w.arena().setRotationEulerRadians(node, 0.3f, 1.4f, 0f); // 論理の側が回す
             RenderFrame after = v.ui().renderFrame(null, null, 16L);
@@ -72,8 +76,9 @@ class Scene3DFrameBoundaryTest {
     void aCommittedFrameIsDrawnAsItWasOrNotAtAll() {
         try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
-            Scene3DWorld w = v.scene3d().byElementId("s");
-            int mesh = w.arena().meshId(populate(w));
+            ViewportState view = TestScenes.viewport(v, "s");
+            Scene3DWorld w = view.world();
+            int mesh = w.arena().meshId(populate(view));
             v.frame(0L, cpu, true);
             RenderFrame old = v.committedFrame();
             int[] expected = cpu.pixmap().pixels().clone();
@@ -100,17 +105,19 @@ class Scene3DFrameBoundaryTest {
     @Test
     void drawingDoesNotWriteTheWorldAndEachReaderUsesItsOwnAspect() {
         try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK)) {
-            Scene3DWorld w = v.scene3d().byElementId("s");
-            populate(w);
+            ViewportState view = TestScenes.viewport(v, "s");
+            Scene3DWorld w = view.world();
+            populate(view);
+            v.ui().flushInvalidation(); // 映し始めの知らせを受け取る
             RenderFrame frame = v.ui().renderFrame(null, null, 0L);
-            Scene3DSnapshot snap = frame.scene().scene3d().get(w.worldId());
-            assertSame(snap, w.snapshot(), "変わっていなければ同じ写し");
+            ViewportSnapshot snap = frame.scene().scene3d().get(view.id());
+            assertSame(snap, view.snapshot(), "変わっていなければ同じ写し");
 
-            float aspect = w.camera().aspect();
+            float aspect = view.camera().aspect();
             draw(frame);
             SoftwareScene3DRasterizer.render(snap, 64, 128); // 縦長に描いても、ワールドのカメラは書き換えない
-            assertEquals(aspect, w.camera().aspect(), "縦横比は読み手が描く範囲から決め、ワールドへは書かない");
-            assertSame(snap, w.snapshot(), "描くだけではワールドは変わらない");
+            assertEquals(aspect, view.camera().aspect(), "縦横比は読み手が描く範囲から決め、ワールドへは書かない");
+            assertSame(snap, view.snapshot(), "描くだけではワールドは変わらない");
             assertFalse(v.ui().interactionState().changeLedger().hasPending(), "次のフレームも要らない");
             assertSame(frame.scene().scene3d(), v.ui().renderFrame(null, null, 16L).scene().scene3d(), "3D が変わらなければ同じ組");
         }
@@ -120,20 +127,20 @@ class Scene3DFrameBoundaryTest {
     void carriedSnapshotSetMatchesTheSetBuiltFromScratch() {
         // M3f-3（計画書 §1.16 の外れ 7）: ワールドの写しの組（Scene3DWorlds#lastSnapshots）はどのワールドも変わらなければ前の組を返す。
         // 持ち越した組が、今の各ワールドの写しから最初から組んだ組と同じであることを、片方だけ・両方・どちらも変えないフレームで確かめる
-        String html = "<html><body style='margin:0'><scene-3d id='a' style='display:block;width:100px;height:50px'></scene-3d>"
-                + "<scene-3d id='b' style='display:block;width:100px;height:50px'></scene-3d></body></html>";
+        String html = "<html><body style='margin:0'><viewport-3d id='a' style='display:block;width:100px;height:50px'></viewport-3d>"
+                + "<viewport-3d id='b' style='display:block;width:100px;height:50px'></viewport-3d></body></html>";
         try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
-            Scene3DWorld a = v.scene3d().byElementId("a"), b = v.scene3d().byElementId("b");
+            ViewportState a = TestScenes.viewport(v, "a"), b = TestScenes.viewport(v, "b");
             int na = populate(a), nb = populate(b);
             float[][] turns = {{1f, 0f}, {0f, 0f}, {0f, 1f}, {1f, 1f}, {0f, 0f}};
             long t = 0;
             for (float[] turn : turns) {
-                if (turn[0] != 0f) a.arena().setRotationEulerRadians(na, 0.3f, (float) (t * 0.01), 0f);
-                if (turn[1] != 0f) b.arena().setRotationEulerRadians(nb, 0.3f, (float) (t * 0.02), 0f);
+                if (turn[0] != 0f) a.world().arena().setRotationEulerRadians(na, 0.3f, (float) (t * 0.01), 0f);
+                if (turn[1] != 0f) b.world().arena().setRotationEulerRadians(nb, 0.3f, (float) (t * 0.02), 0f);
                 var set = v.ui().renderFrame(null, null, t += 16).scene().scene3d();
                 assertEquals(2, set.size());
-                assertSame(a.snapshot(), set.get(a.worldId()), "今のワールド a の写し");
-                assertSame(b.snapshot(), set.get(b.worldId()), "今のワールド b の写し");
+                assertSame(a.snapshot(), set.get(a.id()), "今の窓 a の写し");
+                assertSame(b.snapshot(), set.get(b.id()), "今の窓 b の写し");
             }
         }
     }

@@ -2,6 +2,7 @@ package io.github.bulixengine.core.scene3d;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.common.host.TestScenes;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +15,7 @@ class PanelProjectionTest {
         int n = w.arena().allocateNode();
         w.arena().setPosition(n, x, y, z);
         w.arena().setRotationEulerRadians(n, rx, ry, rz);
-        w.panels().add(n, 7);
+        w.panels().add(n, 7, new Object());
         w.panels().fit(0, 240, 120);
         return w;
     }
@@ -28,8 +29,9 @@ class PanelProjectionTest {
         for (int i = 0; i < 2000; i++) {
             Scene3DWorld w = world(random.nextFloat() * 4 - 2, random.nextFloat() * 4 - 2, -random.nextFloat() * 6,
                     random.nextFloat() * 6, random.nextFloat() * 6, random.nextFloat() * 6);
-            Scene3DSnapshot s = w.snapshot();
-            CameraSpec camera = s.cameraInto(new CameraSpec(), (int) W, (int) H);
+            ViewportSnapshot view = TestScenes.of(w).snapshot();
+            Scene3DSnapshot s = view.world();
+            CameraSpec camera = view.cameraInto(new CameraSpec(), (int) W, (int) H);
             int node = s.panelNode(0);
             PanelProjection p = new PanelProjection(s, node, camera, W, H);
             double x = random.nextDouble() * 240, y = random.nextDouble() * 120;
@@ -40,7 +42,7 @@ class PanelProjectionTest {
             assertTrue(p.toScreen(back[0], back[1], again));
             assertEquals(at[0], again[0], 1e-3);
             assertEquals(at[1], again[1], 1e-3);
-            assertTrue(new Raycaster3D().screenRay(s, (float) (at[0] / W * 2 - 1), (float) (1 - at[1] / H * 2), (int) W, (int) H, ray));
+            assertTrue(new Raycaster3D().screenRay(view, (float) (at[0] / W * 2 - 1), (float) (1 - at[1] / H * 2), (int) W, (int) H, ray));
             float t = p.along(x, y, ray);
             double lx = (x - 120) / 100, ly = (60 - y) / 100, off = 0;
             for (int k = 0; k < 3; k++) {
@@ -55,8 +57,9 @@ class PanelProjectionTest {
 
     @Test
     void aPanelSeenEdgeOnHasNoPoint() {
-        Scene3DSnapshot s = world(0, 0, 0, 0, (float) (Math.PI / 2), 0).snapshot();
-        CameraSpec camera = s.cameraInto(new CameraSpec(), (int) W, (int) H);
+        ViewportSnapshot view = TestScenes.of(world(0, 0, 0, 0, (float) (Math.PI / 2), 0)).snapshot();
+        Scene3DSnapshot s = view.world();
+        CameraSpec camera = view.cameraInto(new CameraSpec(), (int) W, (int) H);
         PanelProjection p = new PanelProjection(s, s.panelNode(0), camera, W, H);
         double[] out = new double[2];
         if (p.toPanel(W / 2 + 40, H / 2, out)) assertTrue(Math.abs(out[0] - 120) > 240, "真横の板の外: " + out[0]);

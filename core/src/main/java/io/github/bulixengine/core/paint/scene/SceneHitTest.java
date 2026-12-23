@@ -161,6 +161,7 @@ public final class SceneHitTest {
         HitScratch s = effective.acquire(null);
         try {
             s.moving = dyn.transform.unculled();
+            s.ask(scene, pixelX, pixelY);
             return findLocalCoords(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), pixelX, pixelY, target, number, s);
         } finally {
             effective.release(s);
@@ -174,6 +175,7 @@ public final class SceneHitTest {
 
     private static SceneHit hitRoot(DisplayScene scene, double px, double py, HitScratch s) {
         SceneLayer root = scene.root;
+        s.ask(scene, px, py);
         if (root.def.role() == io.github.bulixengine.core.dom.element.ElementRole.SCENE_PANEL) { // 3D の板の中（P6c。描く側と同じく重ねの文脈）
             return hitStacking(root, 0f, 0f, 0f, 0f, 0f, 0f, s.dyn.viewportW(), s.dyn.viewportH(), px, py, s);
         }

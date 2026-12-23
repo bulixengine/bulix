@@ -27,8 +27,8 @@ public final class GeometryPool {
     private int meshCount;
     private int[] freeIds = new int[8];
     private int freeCount;
-    /** 文書のタグが使う形（Java から捨てられない）と、前に変形を解いた後に書き換えた形。 */
-    private boolean[] documents = {}, rewritten = {};
+    /** 前に変形を解いた後に書き換えた形。 */
+    private boolean[] rewritten = {};
     private boolean anyRewritten;
     /** 公開 API の取っ手（番号ごとに 1 つ。捨てると外れるので、番号を使い回しても前の取っ手は生き返らない）。 */
     private Object[] facades = {};
@@ -69,7 +69,6 @@ public final class GeometryPool {
         if (id >= rewritten.length) {
             int n = Math.max(MeshBuffers.SLOTS, rewritten.length * 2);
             rewritten = Arrays.copyOf(rewritten, n);
-            documents = Arrays.copyOf(documents, n);
             facades = Arrays.copyOf(facades, n);
         }
         MeshHandle h = write(id, source);
@@ -94,16 +93,11 @@ public final class GeometryPool {
         MeshHandle was = known(meshId);
         put(meshId, null);
         retire(was);
-        rewritten[meshId] = documents[meshId] = false;
+        rewritten[meshId] = false;
         facades[meshId] = null;
         if (freeCount == freeIds.length) freeIds = Arrays.copyOf(freeIds, freeCount * 2);
         freeIds[freeCount++] = meshId;
     }
-
-    /** 文書のタグが使う形にする（{@link #ownedByDocument}）。 */
-    public void claimForDocument(int meshId) { documents[meshId] = true; }
-
-    public boolean ownedByDocument(int meshId) { return documents[meshId]; }
 
     public Object facade(int meshId) { return facades[meshId]; }
 

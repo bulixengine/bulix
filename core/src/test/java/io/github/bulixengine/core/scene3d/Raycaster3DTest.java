@@ -2,6 +2,8 @@ package io.github.bulixengine.core.scene3d;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.core.scene3d.ViewportState;
+import io.github.bulixengine.common.host.TestScenes;
 import java.util.Random;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -68,16 +70,17 @@ class Raycaster3DTest {
     @Test
     void pickScreenUnprojectsThroughTheCamera() {
         Scene3DWorld w = new Scene3DWorld();
+        ViewportState wView = TestScenes.of(w);
         addCube(w, w.geometry().createCube(2f), 0, 0, 0, 5);
-        w.camera().lookAt(0, 0, 8, 0, 0, 0, 0, 1, 0);
-        w.camera().setPerspective((float) Math.toRadians(60), 800f / 600f, 0.1f, 100f);
+        wView.camera().lookAt(0, 0, 8, 0, 0, 0, 0, 1, 0);
+        wView.camera().setPerspective((float) Math.toRadians(60), 800f / 600f, 0.1f, 100f);
         Raycaster3D rc = new Raycaster3D();
         Raycaster3D.Hit h = new Raycaster3D.Hit();
-        assertTrue(rc.pickScreen(w.snapshot(), 400, 300, 800, 600, h), "画面の中心");
+        assertTrue(rc.pickScreen(wView.snapshot(), 400, 300, 800, 600, h), "画面の中心");
         assertEquals(5, h.entityTag);
         assertEquals(6.9f, h.t, 1e-2f); // レイの始点は近クリップ面（z=7.9）なので、面 z=1 まで 6.9
         assertEquals(1f, h.z, 1e-3f);
-        assertFalse(rc.pickScreen(w.snapshot(), 5, 5, 800, 600, h), "隅は何も無い");
+        assertFalse(rc.pickScreen(wView.snapshot(), 5, 5, 800, 600, h), "隅は何も無い");
     }
 
     @Test

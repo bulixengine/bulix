@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.ElementType;
-import io.github.bulixengine.core.scene3d.Scene3DTags;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,7 +18,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/** X3-0: ビルトイン {@code <scene-3d>} の接続（置換要素・測定・識別データ・空シーンの安全性・層の純度）。 */
+/** X3-0: {@code <viewport-3d>} の接続（置換要素・測定・識別データ・空シーンの安全性・層の純度）。 */
 class Scene3DConnectionTest {
 
     @AfterEach
@@ -39,27 +38,25 @@ class Scene3DConnectionTest {
 
     @Test
     void sceneTagIsBuiltInReplacedElement() {
-        assertTrue(ElementRegistry.of("scene-3d", null).atomic());
-        assertTrue((ElementRegistry.of("scene-3d", null).replaced() == ReplacedContent.HOST_SCENE));
-        assertFalse((ElementRegistry.of("scene-3d", null).replaced() == ReplacedContent.HOST_IMAGE));
+        assertTrue(ElementRegistry.of("viewport-3d", null).atomic());
+        assertTrue((ElementRegistry.of("viewport-3d", null).replaced() == ReplacedContent.HOST_SCENE));
+        assertFalse((ElementRegistry.of("viewport-3d", null).replaced() == ReplacedContent.HOST_IMAGE));
         // ホストの登録を消しても内部の文脈の既定（公式の 3D 拡張と同じ定義。M6f-5C）として残る
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
-        assertTrue((ElementRegistry.of("scene-3d", null).replaced() == ReplacedContent.HOST_SCENE));
-        // 記述要素は置換要素ではない
-        for (String t : Scene3DTags.CHILDREN) assertFalse(ElementRegistry.of(t, null).atomic(), t);
+        assertTrue((ElementRegistry.of("viewport-3d", null).replaced() == ReplacedContent.HOST_SCENE));
     }
 
     @Test
     void emptySceneMeasuresIntrinsic300x150() {
-        TestItem s = scene(render("<div><scene-3d></scene-3d></div>"));
-        assertNotNull(s, "空の scene-3d でも SCENE 項目が出る（クラッシュしない）");
+        TestItem s = scene(render("<div><viewport-3d></viewport-3d></div>"));
+        assertNotNull(s, "空の viewport-3d でも SCENE 項目が出る（クラッシュしない）");
         assertEquals(300, s.width());
         assertEquals(150, s.height());
     }
 
     @Test
     void explicitCssSizeWinsOverIntrinsic() {
-        TestItem s = scene(render("<div><scene-3d style='width:420px;height:280px'></scene-3d></div>"));
+        TestItem s = scene(render("<div><viewport-3d style='width:420px;height:280px'></viewport-3d></div>"));
         assertNotNull(s);
         assertEquals(420, s.width());
         assertEquals(280, s.height());
@@ -67,7 +64,7 @@ class Scene3DConnectionTest {
 
     @Test
     void borderAddsToIntrinsicBox() {
-        TestItem s = scene(render("<div><scene-3d style='border:5px solid red'></scene-3d></div>"));
+        TestItem s = scene(render("<div><viewport-3d style='border:5px solid red'></viewport-3d></div>"));
         assertNotNull(s);
         assertEquals(300, s.width(), "内容は固有サイズのまま（枠は外側へ足される）");
     }
@@ -82,30 +79,22 @@ class Scene3DConnectionTest {
 
     @Test
     void sceneChildrenProduceNoBoxesButSceneStillRenders() {
-        String html = "<scene-3d id='p' style='width:200px;height:100px'>"
-                + "<camera-3d position='0 2 5'></camera-3d><light-3d type='directional'></light-3d>"
-                + "<mesh-3d id='hero' src='a.glb'></mesh-3d><group-3d><mesh-3d></mesh-3d></group-3d>"
-                + "<ui-panel-3d selector='#x'></ui-panel-3d></scene-3d><p>after</p>";
-        List<TestItem> items = render(html);
-        assertNotNull(scene(items));
+        List<TestItem> items = render("<viewport-3d id='p' style='width:200px;height:100px'><p id='inside'>text</p></viewport-3d><p>after</p>");
         assertEquals(200, scene(items).width());
-        for (TestItem i : items) {
-            String id = i.id();
-            for (String t : Scene3DTags.CHILDREN) assertFalse(id.contains(t), "2D の項目が出ている: " + id);
-        }
+        for (TestItem i : items) assertFalse(i.id().startsWith("inside"), "2D の項目が出ている: " + i.id());
     }
 
     @Test
-    void sceneItemCarriesWorldIdentity() {
-        TestItem a = scene(render("<div><scene-3d id='a'></scene-3d></div>"));
+    void sceneItemCarriesViewportIdentity() {
+        TestItem a = scene(render("<div><viewport-3d id='a'></viewport-3d></div>"));
         assertNotNull(a);
         WorldContent world = assertInstanceOf(WorldContent.class, a.content());
-        assertTrue(world.world() >= 0);
+        assertTrue(world.viewport() > 0);
     }
 
     @Test
-    void twoScenesGetDistinctWorldIds() {
-        List<TestItem> items = render("<div><scene-3d id='a'></scene-3d><scene-3d id='b'></scene-3d></div>");
+    void twoViewportsGetDistinctIds() {
+        List<TestItem> items = render("<div><viewport-3d id='a'></viewport-3d><viewport-3d id='b'></viewport-3d></div>");
         List<ItemContent> ids = items.stream().filter(i -> i.type() == ElementType.SCENE)
                 .map(TestItem::content).toList();
         assertEquals(2, ids.size());

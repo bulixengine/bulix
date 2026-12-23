@@ -118,7 +118,7 @@ public final class ScrollInput {
         SceneLocation target = node != null ? view.locate(node) : null;
         if (target == null) return false;
         ScrollState state = view.scrollState();
-        for (HtmlNode p = node.parent(); p != null; p = p.parent()) {
+        for (HtmlNode p = PanelSpace.outer(view, node); p != null; p = PanelSpace.outer(view, p)) {
             SceneLocation box = view.locate(p);
             if (box == null || !box.isScrollContainer()) continue;
             float limit = Math.max(0f, box.scrollHeight() - box.h());
@@ -148,7 +148,7 @@ public final class ScrollInput {
                 || key == KeyCodes.UP || key == KeyCodes.DOWN;
         if (!vertical && key != KeyCodes.LEFT && key != KeyCodes.RIGHT) return false;
         ScrollState state = view.scrollState();
-        for (HtmlNode p = from != null ? from : view.rootNode(); p != null; p = p.parent()) {
+        for (HtmlNode p = from != null ? from : view.rootNode(); p != null; p = PanelSpace.outer(view, p)) {
             SceneLocation box = view.locate(p);
             if (box == null || !box.layer().wantsScrollbars() || view.interactionState().isInert(p)) continue;
             float portW = Math.max(0f, box.w() - box.bL() - box.bR()), portH = Math.max(0f, box.h() - box.bT() - box.bB());

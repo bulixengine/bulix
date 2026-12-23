@@ -24,7 +24,7 @@ public enum ReplacedContent {
     FIELD,
     /** ホストの要素のうち画像として採寸されるもの（{@link ReplacedKind#IMAGE_LIKE}）。 */
     HOST_IMAGE,
-    /** ホストの場面（{@link ReplacedKind#SCENE}。{@code scene-3d} を含む）。 */
+    /** ホストの場面（{@link ReplacedKind#SCENE}。{@code viewport-3d} を含む）。 */
     HOST_SCENE;
 
     /** {@code img}・{@code canvas}・{@code svg} のどれか（画像として採寸する標準の置換要素）。 */
@@ -32,7 +32,7 @@ public enum ReplacedContent {
         return this == IMAGE || this == CANVAS || this == SVG;
     }
 
-    /** ホストの要素（{@code scene-3d} を含む）。 */
+    /** ホストの要素（{@code viewport-3d} を含む）。 */
     public boolean host() {
         return this == HOST_IMAGE || this == HOST_SCENE;
     }

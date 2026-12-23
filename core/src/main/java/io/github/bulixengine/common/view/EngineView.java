@@ -803,8 +803,6 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         // 全体の作り直しは DOM を全て読むので、溜まっている変更（文書を入れたときの invalidateAll など）もこのフレームで消化する。
         // 凍結しておかないと、次のフレームが同じ変更を読んで、もう一度全体を組み直す（静止フレームにならない）
         if (full) interactionState.changeLedger().freeze();
-        // 3D の記述（属性・束縛）を世界へ写す: 全体を組むフレームは文書の全部、ほかは台帳が触れたシーンだけ（M5-4 ⑤）
-        if (scene3d.sync(document.root, full)) paintVersion++;
         // フレームの外の組み立て（文書を読み込んだ・大きさを替えた）が始めた補間は、次のフレームの時刻に始める（保留の開始。M9-4 ⑦）
         io.github.bulixengine.core.css.StyleAnimator animator = interactionState.animator();
         animator.pendingStarts(!framing);

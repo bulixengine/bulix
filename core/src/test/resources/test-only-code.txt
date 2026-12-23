@@ -12,8 +12,6 @@ common/CanvasSurface.java#drawSparkline | HOST | ホストの描き面の図形�
 common/CanvasSurface.java#fillRoundedRect | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
 common/document/SheetLoader.java#clearSheetTemplates | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 common/host/EngineSurface.java#engineResources | PROBE | 試験がビューの間の装置の共有を見る
-common/host/EngineSurface.java#getOrCreateScene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-common/host/EngineSurface.java#scene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/view/EngineView.java#activePressedId | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/view/EngineView.java#clearPaintOffset | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 common/view/EngineView.java#hasActiveAnimation | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）

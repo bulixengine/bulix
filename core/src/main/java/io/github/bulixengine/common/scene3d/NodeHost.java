@@ -14,6 +14,9 @@ interface NodeHost {
 
     SceneAssets assets();
 
+    /** 捨てたノードに付いていた板の、形・材質・要素を捨てる。 */
+    void dropPanels();
+
     /** 板の中身の要素（文書の節の番号 {@code number}）。 */
     io.github.bulixengine.web.Element panelElement(int number);
 

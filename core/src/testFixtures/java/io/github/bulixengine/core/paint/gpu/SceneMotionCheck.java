@@ -3,6 +3,7 @@ package io.github.bulixengine.core.paint.gpu;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.host.TestScenes;
 import io.github.bulixengine.core.paint.software.SoftwareScene3DRasterizer;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.scene3d.BlendMode3D;
@@ -14,6 +15,8 @@ import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.scene3d.Skeleton3D;
 import io.github.bulixengine.core.scene3d.SkinPart;
+import io.github.bulixengine.core.scene3d.ViewportSnapshot;
+import io.github.bulixengine.core.scene3d.ViewportState;
 
 /**
  * P6d: 骨で動く形と影を 1 つの GPU の描画器で描いて確かめる（GL と Vulkan の試験が同じ検査を使う）。骨で動く形は CPU の描画と比べる。影は、画素ごとに
@@ -26,19 +29,23 @@ public final class SceneMotionCheck {
     private SceneMotionCheck() { }
 
     /** 骨 2 本で曲がる筒（節 {@code [0]} が根元・{@code [1]} が先）と、同じ骨組みで動く 2 つ目の筒・骨の無い球。 */
-    public record Bent(Scene3DWorld world, int[] bones) {
+    public record Bent(ViewportState view, int[] bones) {
+        public Scene3DWorld world() { return view.world(); }
+
         public void bend(float a, float b) {
+            Scene3DWorld world = world();
             world.arena().setRotationEulerRadians(bones[0], 0, 0.4f, a);
             world.arena().setRotationEulerRadians(bones[1], 0.3f * b, 0, b);
         }
     }
 
-    public static Bent bent() { return bent(new Scene3DWorld(1)); }
+    public static Bent bent() { return bent(TestScenes.of(new Scene3DWorld(1))); }
 
-    private static Bent bent(Scene3DWorld w) {
+    private static Bent bent(ViewportState v) {
+        Scene3DWorld w = v.world();
         w.clearColorArgb(0xFF182230);
-        w.camera().lookAt(0, 0.4f, 5f, 0, 0.2f, 0, 0, 1, 0);
-        w.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
+        v.camera().lookAt(0, 0.4f, 5f, 0, 0.2f, 0, 0, 1, 0);
+        v.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
         int model = w.arena().allocateNode(), root = w.arena().allocateNode(model), tip = w.arena().allocateNode(root);
         w.arena().setPosition(root, 0, -1, 0);
         w.arena().setPosition(tip, 0, 1, 0);
@@ -68,7 +75,7 @@ public final class SceneMotionCheck {
         w.arena().setPosition(ball, -1.2f, -0.5f, 0.3f);
         w.arena().setMesh(ball, sphere.meshId());
         w.arena().setMaterial(ball, teal.materialId());
-        return new Bent(w, new int[] {root, tip});
+        return new Bent(v, new int[] {root, tip});
     }
 
     /** y が -1 から 1 の、骨 0（下）から骨 1（上）へ重みの移る筒（骨組みの座標で置く）。 */
@@ -109,26 +116,26 @@ public final class SceneMotionCheck {
         Pixmap rest = null;
         for (int k = 0; k < 6; k++) {
             s.bend(k * 0.15f, k * 0.25f);
-            Scene3DSnapshot world = s.world.snapshot();
+            ViewportSnapshot world = s.view.snapshot();
             Pixmap gpu = b.renderScene3DPixmap(world, SIZE, SIZE).copy(), cpu = SoftwareScene3DRasterizer.render(world, SIZE, SIZE);
             int far = Scene3DSamples.far(gpu, cpu, SIZE, 4);
             assertTrue(far < SIZE * SIZE * 0.01, "フレーム " + k + ": CPU の絵と違う画素 " + far);
             if (rest == null) rest = gpu;
             else assertTrue(Scene3DSamples.far(gpu, rest, SIZE, 8) > 200 * k, "フレーム " + k + ": 骨を曲げたのに形が動かない");
         }
-        s.world.close();
+        s.world().close();
     }
 
     /** 床・浮いた箱・切り抜きの板・曲がった筒の上から斜めの光。{@code sun} は主ライトの強さ。 */
-    public static Scene3DWorld shadows(boolean cast, float sun, int width, boolean glass) {
-        return shadows(new Scene3DWorld(1), cast, sun, width, glass);
+    public static ViewportState shadows(boolean cast, float sun, int width, boolean glass) {
+        return shadows(TestScenes.of(new Scene3DWorld(1)), cast, sun, width, glass);
     }
 
-    private static Scene3DWorld shadows(Scene3DWorld world, boolean cast, float sun, int width, boolean glass) {
-        Bent s = bent(world);
+    private static ViewportState shadows(ViewportState v, boolean cast, float sun, int width, boolean glass) {
+        Bent s = bent(v);
         s.bend(0.4f, 0.9f);
-        Scene3DWorld w = s.world;
-        w.camera().lookAt(1f, 3f, 5f, 0, -0.6f, 0, 0, 1, 0);
+        Scene3DWorld w = s.world();
+        v.camera().lookAt(1f, 3f, 5f, 0, -0.6f, 0, 0, 1, 0);
         w.light().setDirection(-0.5f, -1f, -0.35f);
         w.light().setColor(1f, 1f, 1f, sun);
         w.light().setAmbient(0.25f, 0.25f, 0.25f);
@@ -136,11 +143,11 @@ public final class SceneMotionCheck {
         MaterialDesc ground = w.materials().register(0xFFC0C0C0, 0f, 1f, 0, 0f, null, false, false);
         add(w, w.geometry().createBox(width, 0.2f, width), ground, 0, -1.3f, 0);
         add(w, w.geometry().createBox(0.7f, 0.7f, 0.7f), ground, -1f, 0.6f, -0.6f);
-        if (!glass) return w;
+        if (!glass) return v;
         // 透ける物は影を落とさない
         MaterialDesc clear = w.materials().register(0x40FFFFFF, 0f, 1f, 0, 0f, BlendMode3D.TRANSPARENT, false, false);
         add(w, w.geometry().createBox(0.5f, 0.05f, 0.5f), clear, 1.2f, 0.2f, 1f);
-        return w;
+        return v;
     }
 
     private static int add(Scene3DWorld w, MeshHandle mesh, MaterialDesc material, float x, float y, float z) {
@@ -178,14 +185,14 @@ public final class SceneMotionCheck {
 
     /** 1 フレームに影の違う場面が 3 つあっても、それぞれ 1 つだけ描いた絵と同じ（影の面とインスタンスのバッファは使い回す）。 */
     public static void manyWorlds(GpuRenderBackend b) {
-        String box = "' style='display:block;width:160px;height:160px'></scene-3d>";
-        try (StandaloneHost v = new StandaloneHost("<body style='margin:0;display:flex'><scene-3d id='a" + box + "<scene-3d id='b" + box + "<scene-3d id='c" + box, SIZE * 3, SIZE)) {
-            shadows(v.scene3d().byElementId("a"), true, 2f, 6, true);
-            shadows(v.scene3d().byElementId("b"), false, 2f, 6, true);
-            shadows(v.scene3d().byElementId("c"), true, 2f, 400, false);
+        String box = "' style='display:block;width:160px;height:160px'></viewport-3d>";
+        try (StandaloneHost v = new StandaloneHost("<body style='margin:0;display:flex'><viewport-3d id='a" + box + "<viewport-3d id='b" + box + "<viewport-3d id='c" + box, SIZE * 3, SIZE)) {
+            shadows(TestScenes.viewport(v, "a"), true, 2f, 6, true);
+            shadows(TestScenes.viewport(v, "b"), false, 2f, 6, true);
+            shadows(TestScenes.viewport(v, "c"), true, 2f, 400, false);
             for (int k = 0; k < 3; k++) v.frame(1000 + k * 16, b, true);
             Pixmap all = b.pixmap().copy();
-            Scene3DWorld[] alone = {shadows(true, 2f, 6, true), shadows(false, 2f, 6, true), shadows(true, 2f, 400, false)};
+            ViewportState[] alone = {shadows(true, 2f, 6, true), shadows(false, 2f, 6, true), shadows(true, 2f, 400, false)};
             for (int k = 0; k < 3; k++) {
                 Pixmap one = b.renderScene3DPixmap(alone[k].snapshot(), SIZE, SIZE);
                 int far = 0;
@@ -197,10 +204,10 @@ public final class SceneMotionCheck {
 
     /** 同じ場面を描き続けても、インスタンスのバッファは育たず、絵も変わらない（書き込み位置はフレームごとに頭へ戻る。1 フレームの 2 つの場面は続きに書く）。 */
     public static void steady(GpuRenderBackend b) {
-        String box = "' style='display:block;width:160px;height:160px'></scene-3d>";
-        try (StandaloneHost v = new StandaloneHost("<body style='margin:0;display:flex'><scene-3d id='a" + box + "<scene-3d id='b" + box, SIZE * 2, SIZE)) {
-            shadows(v.scene3d().byElementId("a"), true, 2f, 6, true);
-            shadows(v.scene3d().byElementId("b"), false, 2f, 400, true);
+        String box = "' style='display:block;width:160px;height:160px'></viewport-3d>";
+        try (StandaloneHost v = new StandaloneHost("<body style='margin:0;display:flex'><viewport-3d id='a" + box + "<viewport-3d id='b" + box, SIZE * 2, SIZE)) {
+            shadows(TestScenes.viewport(v, "a"), true, 2f, 6, true);
+            shadows(TestScenes.viewport(v, "b"), false, 2f, 400, true);
             v.frame(1000, b, true);
             Pixmap first = b.pixmap().copy();
             int capacity = b.scene3dRenderer().instanceBuffer().capacity();
@@ -211,20 +218,21 @@ public final class SceneMotionCheck {
     }
 
     /** 画素ごとに、見えている点が主ライトから遮られるか（1 / 0。何も無い画素・光に背く面の画素は -1）。 */
-    private static int[] blocked(Scene3DWorld w) {
-        Scene3DSnapshot s = w.snapshot();
+    private static int[] blocked(ViewportState w) {
+        ViewportSnapshot view = w.snapshot();
+        Scene3DSnapshot s = view.world();
         Raycaster3D caster = new Raycaster3D();
         Raycaster3D.Hit hit = new Raycaster3D.Hit(), next = new Raycaster3D.Hit();
         float dx = s.light().dirX(), dy = s.light().dirY(), dz = s.light().dirZ();
         int[] out = new int[SIZE * SIZE];
         for (int i = 0; i < out.length; i++) {
             out[i] = -1;
-            if (!caster.pickScreen(s, i % SIZE + 0.5f, i / SIZE + 0.5f, SIZE, SIZE, hit)) continue;
+            if (!caster.pickScreen(view, i % SIZE + 0.5f, i / SIZE + 0.5f, SIZE, SIZE, hit)) continue;
             // 光の来る側へ少し出した点から引く。すぐ自分に当たるのは、光に背く面
             if (caster.cast(s, hit.x - dx * 1e-3f, hit.y - dy * 1e-3f, hit.z - dz * 1e-3f, -dx, -dy, -dz, 100f, next)) out[i] = next.t > 0.05f || next.node != hit.node ? 1 : -1;
             else out[i] = 0;
         }
-        w.close();
+        w.world().close();
         return out;
     }
 }

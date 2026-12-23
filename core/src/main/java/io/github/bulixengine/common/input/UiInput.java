@@ -139,6 +139,16 @@ public class UiInput {
             currentHitId = "";
         }
         boolean enteredNewTarget = previous != next;
+        session.scene3d().enter(hit, false);
+        try {
+            return hovered(previous, next, enteredNewTarget, pixelX, pixelY, currentHitId);
+        } finally {
+            session.scene3d().leave();
+        }
+    }
+
+    private String hovered(HtmlNode previous, HtmlNode next, boolean enteredNewTarget, double pixelX, double pixelY, String currentHitId) {
+        InputSessionState state = state();
         if (enteredNewTarget) {
             HoverTransition.dispatch(previous, next, pixelX, pixelY, state.pointer.current());
             session.edits().hover(next != null ? next.key() : "");
@@ -178,7 +188,15 @@ public class UiInput {
             session.edits().press("");
             return null;
         }
+        session.scene3d().enter(hit, true);
+        try {
+            return press(hit, pixelX, pixelY, hostButton, host);
+        } finally {
+            session.scene3d().leave();
+        }
+    }
 
+    private PressResult press(SceneHit hit, double pixelX, double pixelY, int hostButton, Host host) {
         InputSessionState state = state();
 
         if (hit.isScrollbar()) {
@@ -265,6 +283,18 @@ public class UiInput {
         session.edits().press("");
 
         SceneHit hit = session.hitTest(pixelX, pixelY);
+        session.scene3d().enter(hit, false);
+        try {
+            release(hit, pressed, pressedHit, pixelX, pixelY, hostButton, synthesizeClick, clickSink);
+        } finally {
+            session.scene3d().leave();
+        }
+        state.pressedHit = null;
+    }
+
+    private void release(SceneHit hit, HtmlNode pressed, SceneHit pressedHit, double pixelX, double pixelY, int hostButton, boolean synthesizeClick,
+                         ClickSink clickSink) {
+        InputSessionState state = state();
         HtmlNode released = hit != null
                 ? session.findInteractiveNode(baseIdOf(hit))
                 : null;
@@ -283,7 +313,6 @@ public class UiInput {
                 dispatchClick(target, pixelX, pixelY, hostButton, pressedHit, clickSink);
             }
         }
-        state.pressedHit = null;
     }
 
     public void dispatchPress(HtmlNode target, double x, double y, int hostButton) {

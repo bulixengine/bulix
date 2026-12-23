@@ -55,10 +55,8 @@ public final class Scene3DArena {
     public static final int FLAG_DETACHED = 1 << 3;
     /** 絵に出る（場面に付いていて、自分と祖先が全て可視）。変形と一緒に解く。 */
     public static final int FLAG_SHOWN = 1 << 4;
-    /** 文書の要素（{@code <mesh-3d>} ほか）と、その {@code src} のモデルのノード。並びと寿命は文書が決める。 */
-    public static final int FLAG_DOCUMENT = 1 << 5;
     /** 影を落とさない・影を受けない（初めはどちらもする）。 */
-    public static final int FLAG_CASTS_NO_SHADOW = 1 << 6, FLAG_RECEIVES_NO_SHADOW = 1 << 7;
+    public static final int FLAG_CASTS_NO_SHADOW = 1 << 5, FLAG_RECEIVES_NO_SHADOW = 1 << 6;
 
     /** 写しと「変わった」の印の単位（スロットの数）。 */
     public static final int CHUNK_SLOTS = 64;
@@ -90,7 +88,7 @@ public final class Scene3DArena {
     private int[] generations;
     /** カメラ・ライトの設定（{@link NodePart}。ふつうのノードは null）。 */
     private NodePart[] parts;
-    /** 名前（文書の要素の id・glTF のノードの名前・API の名前。無ければ null）。 */
+    /** 名前（glTF のノードの名前・API の名前。無ければ null）。 */
     private String[] names;
     /** 見た目に効く変更の知らせ先（{@link Scene3DWorld}）。 */
     private final Runnable changed;
@@ -235,17 +233,6 @@ public final class Scene3DArena {
     /** 場面に付いていない部分木の根か。 */
     public boolean isDetached(int id) {
         return hasFlag(id, FLAG_DETACHED);
-    }
-
-    /** 文書の要素のノードか（{@link #FLAG_DOCUMENT}）。 */
-    public boolean ownedByDocument(int id) {
-        return hasFlag(id, FLAG_DOCUMENT);
-    }
-
-    /** ノードを文書のものにする（{@code Scene3DDomSync}）。 */
-    public void claimForDocument(int id) {
-        checkAlive(id);
-        setFlag(id, FLAG_DOCUMENT, true);
     }
 
     public void setVisible(int id, boolean visible) {

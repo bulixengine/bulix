@@ -14,8 +14,8 @@
 #
 # ---- 変更の入口とスタイル ----
 core/dom/node/ChangeLedger#nodes,kinds,details,count,overflow,capacity | CARRY | 前のフレームの後に起きた DOM・属性・状態の変更と、あふれの境目（最後に全体を組んだ文書の節の数との比。M3f-4） | 次のフレームの始めに凍らせて（f* の欄へ）各段が読む。溢れたら全部を変わったとみなす | ChangeLedgerTest#randomChangesMatchAFreshBuildAtEveryStepWithTheLedgerAsTheOnlyInlet, FrameOracleTest#healthyEngineMatchesTheFreshSurface
-core/dom/node/ChangeLedger#worlds,worldCount | CARRY | 前のフレームの後に中身が変わった 3D の世界（Java の API・入力。文書の変更の列とは別） | 次のフレームの始めに凍らせ（fWorlds）、層のある世界があれば描き直す（文書は組み直さない） | SceneApiTest#aStaticSceneIsNotRedrawnButAnApiChangeIs, Scene3DRedrawTest#softwareRedrawsOnlyWhenTheSceneChanges
-core/dom/node/ChangeLedger | NONE | fWorlds fWorldCount fNodes fKinds fDetails fCount fOverflow fNodeless touched epoch | 凍らせた今のフレームの分と、そこから引いた触れた節（次に凍らせると替わる） | -
+core/dom/node/ChangeLedger#viewports,viewportCount | CARRY | 前のフレームの後に映るものが変わった 3D の窓（Java の API・入力。文書の変更の列とは別） | 次のフレームの始めに凍らせ（fViewports）、層のある窓があれば描き直す（文書は組み直さない） | SceneApiTest#aStaticSceneIsNotRedrawnButAnApiChangeIs, Scene3DRedrawTest#softwareRedrawsOnlyWhenTheSceneChanges
+core/dom/node/ChangeLedger | NONE | fViewports fViewportCount fNodes fKinds fDetails fCount fOverflow epoch | 凍らせた今のフレームの分（次に凍らせると替わる） | -
 core/dom/StyleInvalidation | NONE | s | 部品（文書の状態への参照） | -
 core/css/InvalidationSets#byClass,byId,byAttribute,byState,childListReach,followReach,startBound,endBound,wholePrefix,formState,hasReach,hasSiblingReach | RESOURCE | スタイルシートから引いた、変更が及ぶ範囲の索引（hasReach は :has() の持ち主の範囲。M6f ⑩。範囲は主語の特徴で絞った不変の InvalidationScope。M7-4b） | スタイルシートの実体（作り直せば索引も作り直す）。byState は状態のビットごと（組の記憶は持たない） | FrameOracleTest#invalidationLeakMutantsAreAllKilled, FrameOracleTest#nonLocalCssFuzzHasNoDifferenceFromTheFreshSurface, FrameOracleTest#targetedInvalidationFuzzHasNoDifferenceFromTheFreshSurface
 core/css/InvalidationSets | NONE | subjectChain targets interner | 作る途中だけ使う（規則の主語を指す複合セレクタか・特徴 1 つの的を揃える表。作り終えたら表は捨てる） | -
@@ -149,9 +149,10 @@ common/view/UiHitSupport#keyTrees,keyInert,keyWorlds,context | CARRY | 前に作
 common/view/UiHitSupport | NONE | interactionState inertAccept | 部品（対話状態への参照・inert の述語） | -
 common/host/StandaloneHost#seenImages | GENERATION | 読み込みを終えた画像の数（画像の取得の世代） | ビューが描画の側でフレームの前に読み、変わったら描き直す（決定 CA。面と窓のホストが共有。M6c ① で面から移した） | -
 common/host/WindowedView#lastRefresh | NONE | 入力の間引き（OS の描き直しの求めに描いた時刻。窓の移動の間に描く間隔） | - | -
-core/scene3d/Scene3DWorld#snapshot,nodeChunks,cameraPart,lightPart | CARRY | 3D の世界の直近の写しと、その部分（64 スロットの塊・カメラ・ライト） | 変更の入口（touch）が写しを捨て、変わった塊・カメラ・ライトだけを作り直す（決定 CA） | Scene3DWorldTest#theCarriedSnapshotMatchesAWorldBuiltFromScratch
+core/scene3d/Scene3DWorld#snapshot,nodeChunks,lightPart | CARRY | 3D の世界の直近の写しと、その部分（64 スロットの塊・ライト） | 変更の入口（touch）が写しを捨て、変わった塊・ライトだけを作り直す（決定 CA） | Scene3DWorldTest#theCarriedSnapshotMatchesAWorldBuiltFromScratch
 core/paint/gpu/Scene3DGeometry#uploaded,buffers | CARRY | GPU へ送ってある 3D の形の表と、ページごとのバッファ | 表の中の形の実体（==）が違う分だけを送り、表に無いページのバッファは捨てる | Scene3DGeometryTest#onlyTheChangedShapeIsSent
-common/view/Scene3DWorlds#lastSnapshots | CARRY | 直近にフレームへ渡した 3D の写しの組 | どのワールドも変わっていなければ同じ実体を返す | Scene3DFrameBoundaryTest#carriedSnapshotSetMatchesTheSetBuiltFromScratch
+core/scene3d/ViewportState#snapshot,cameraPart | CARRY | 3D の窓の直近の写しと、カメラの写し | 窓の変更の入口（touch）と、世界の写しの実体（==）・カメラのノードの姿勢の変化で作り直す | Scene3DRedrawTest#worldsAndViewportsReportOnlyTheFirstChangeAfterEachSnapshot, Scene3DWorldTest#theCarriedSnapshotMatchesAWorldBuiltFromScratch
+common/view/Scene3DWorlds#lastSnapshots,shown | CARRY | 直近にフレームへ渡した 3D の窓の写しの組と、板の中の位置を写す窓を添えたもの | どの窓も変わっていなければ同じ実体を返す | Scene3DFrameBoundaryTest#carriedSnapshotSetMatchesTheSetBuiltFromScratch
 core/dom/ReactiveDomBinder#lastRenderedLists | CARRY | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | CarriedListBindingOracleTest#carriedListsMatchTheListBuiltFromScratch
 common/view/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -
 common/view/InvalidationLevel | NONE | - | 列挙（次のフレームを予約する強さ）。欄を持たない | -

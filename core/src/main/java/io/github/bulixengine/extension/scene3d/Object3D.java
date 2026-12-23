@@ -6,10 +6,10 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 場面の物（位置・回転・拡大と親子を持つ）。{@link Scene} の {@code create…} で作り、{@link SceneNode#add} で場面に付けるまでは描かれない。
- * 文書の {@code <group-3d>}・{@code <mesh-3d>} と glTF の節も同じ物として見える。
+ * glTF の節も同じ物として見える。
  *
  * <p>角度はラジアン、座標は親から見た値（右手系。+Y が上）。読み口は値を渡した入れ物へ写して返す（入れ物を書き換えても物は変わらない）。
- * 捨てた物（{@link #dispose}・文書から消えた要素・場面の終わり）を使うと {@link IllegalStateException}。論理の側だけから使う。</p>
+ * 捨てた物（{@link #dispose}・場面の終わり）を使うと {@link IllegalStateException}。論理の側だけから使う。</p>
  */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
@@ -27,20 +27,18 @@ public interface Object3D extends SceneNode {
 
     /**
      * この物と子孫を捨てる。
-     *
-     * @throws IllegalStateException 文書の要素の物（文書から要素を消す）
      */
     void dispose();
 
     /** 捨てたか。 */
     boolean isDisposed();
 
-    /** 名前（文書の要素なら {@code id}、glTF なら節の名前。無ければ空文字）。 */
+    /** 名前（glTF なら節の名前。無ければ空文字）。 */
     String getName();
 
     void setName(String name);
 
-    /** 読み込んだモデルの動き（glTF の根の物・文書の {@code src} の物だけが持つ。無ければ空）。{@link Scene#createAnimationMixer} で再生する。 */
+    /** 読み込んだモデルの動き（glTF の根の物だけが持つ。無ければ空）。{@link Scene#createAnimationMixer} で再生する。 */
     List<AnimationClip> getAnimations();
 
     /** 自分の可視の設定。親が隠れていれば、真でも描かれない。 */
@@ -62,7 +60,7 @@ public interface Object3D extends SceneNode {
 
     void setQuaternion(Quaternion rotation);
 
-    /** 親の X・Y・Z の軸のまわりに、この順で回した向きにする（文書の {@code rotation} 属性と同じ順。属性は度）。 */
+    /** 親の X・Y・Z の軸のまわりに、この順で回した向きにする。 */
     void setRotation(double x, double y, double z);
 
     /** 今の向きから、自分の X 軸のまわりに回す。 */

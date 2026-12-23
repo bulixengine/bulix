@@ -20,8 +20,8 @@ final class NodeHandles {
     /** 生きているノード {@code id} の取っ手。 */
     NodeImpl at(int id) {
         NodeImpl h = known(id);
+        if (h != null) return h;
         boolean mesh = host.world().arena().meshId(id) >= 0;
-        if (h != null && (!mesh || h.getClass() != NodeImpl.class)) return h;
         NodeImpl made = switch (host.world().arena().part(id)) {
             case NodePart.Camera c -> c.orthographic() ? new CameraImpl.Orthographic(host, id) : new CameraImpl.Perspective(host, id);
             case NodePart.Light l -> LightImpl.of(host, id, l.kind());
@@ -31,10 +31,6 @@ final class NodeHandles {
             case ClipsPart c -> mesh ? new MeshImpl(host, id) : new NodeImpl(host, id);
             case null -> mesh ? new MeshImpl(host, id) : new NodeImpl(host, id);
         };
-        if (h != null) { // 形の無かった文書の要素が形を持った: 受け手を引き継ぐ（前の取っ手から足しても同じ列へ入る）
-            if (h.listeners == null) h.listeners = new Listeners();
-            made.listeners = h.listeners;
-        }
         if (id >= handles.length) handles = Arrays.copyOf(handles, Math.max(id + 1, handles.length * 2));
         handles[id] = made;
         return made;

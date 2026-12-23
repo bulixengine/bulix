@@ -19,7 +19,7 @@ import java.util.Objects;
 
 /**
  * {@link Object3D} の実装: 世界 {@link Scene3DArena} の 1 つのノードの番号と世代だけを持つ取っ手。姿勢・親子・可視・名前はどれも世界に置き、
- * ここには写しを持たない（文書の同期や glTF が変えた値も、そのまま読める）。形の無い物はこの型のまま。
+ * ここには写しを持たない（glTF や動きが変えた値も、そのまま読める）。形の無い物はこの型のまま。
  */
 class NodeImpl implements Group {
     final NodeHost host;
@@ -44,15 +44,8 @@ class NodeImpl implements Group {
 
     /** ノードの番号。捨てた物なら {@link IllegalStateException}。 */
     final int id() {
-        if (!alive()) throw new IllegalStateException("この物は捨てたか、文書から消えたか、場面が終わった");
+        if (!alive()) throw new IllegalStateException("この物は捨てたか、場面が終わった");
         return id;
-    }
-
-    /** 文書の要素の物なら、文書が決めること {@code what} を断る。 */
-    final int owned(String what) {
-        int n = id();
-        if (arena().ownedByDocument(n)) throw new IllegalStateException("文書の要素の物の" + what + "は文書が決める");
-        return n;
     }
 
     static float f(double v, String what) {
@@ -79,7 +72,7 @@ class NodeImpl implements Group {
 
     @Override
     public void removeFromParent() {
-        arena().detach(owned("親子"));
+        arena().detach(id());
     }
 
     @Override public List<Object3D> getChildren() { return host.children(id()); }
@@ -89,9 +82,10 @@ class NodeImpl implements Group {
     @Override
     public void dispose() {
         if (!alive()) return;
-        int n = owned("寿命");
+        int n = id();
         host.forget(n);
         arena().freeNode(n);
+        host.dropPanels();
     }
 
     @Override public boolean isDisposed() { return !alive(); }

@@ -179,8 +179,8 @@ class ExtensionRegistrationTest {
                         "両方の提供元を示す: " + e.getMessage());
                 assertEquals(List.of(), engine.views(), "ビューを作らない（半端な登録を残さない）");
             }
-            // 公式の 3D 拡張の <scene-3d> も同じ規則で重なる（M6f-5C。標準の要素でなくなったので、拡張なしのビューでは定義できる）
-            Extension scene = ctx -> ctx.elements().define("scene-3d").register();
+            // 公式の 3D 拡張の <viewport-3d> も同じ規則で重なる（M6f-5C。標準の要素でなくなったので、拡張なしのビューでは定義できる）
+            Extension scene = ctx -> ctx.elements().define("viewport-3d").register();
             IllegalStateException clash = assertThrows(IllegalStateException.class,
                     () -> engine.createView().size(20, 20).extension(io.github.bulixengine.host.OfficialExtensions.scene3d()).extension(scene).build());
             assertTrue(clash.getMessage().contains("Scene3DExtension") && clash.getMessage().contains(scene.getClass().getName()), clash.getMessage());

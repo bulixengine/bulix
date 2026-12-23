@@ -29,6 +29,8 @@ import io.github.bulixengine.core.scene3d.Scene3DUploadPlan;
 import io.github.bulixengine.core.scene3d.SceneLook;
 import io.github.bulixengine.core.paint.port.PanelPixels;
 import io.github.bulixengine.core.scene3d.Texture3D;
+import io.github.bulixengine.core.scene3d.ViewLook;
+import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.scene3d.SkinRange;
@@ -41,8 +43,9 @@ import java.util.Map;
 /**
  * RHI ({@link GpuDevice}) 上で動く 3D インスタンスレンダラ。
  *
- * <p>世界の写しを、世界ごとの線形の HDR（RGBA16F・事前乗算）の面へ描き、{@link Scene3DPost} が背景・ブルーム・トーンマップを掛けて 8 bit の
- * sRGB の面にする。形は {@link Scene3DGeometry} が変わった分だけ送る。同じ大きさで描き続ける間、自分では確保しない。</p>
+ * <p>世界の写しを、窓ごとの線形の HDR（RGBA16F・事前乗算）の面へ描き、{@link Scene3DPost} が背景・ブルーム・トーンマップを掛けて 8 bit の
+ * sRGB の面にする。形は世界ごとに 1 つの {@link Scene3DGeometry} が変わった分だけ送り、同じ世界を映す窓が分け合う。同じ大きさで描き続ける間、
+ * 自分では確保しない。</p>
  */
 public final class Scene3DRenderer implements AutoCloseable {
     private static final int INITIAL_INSTANCE_CAPACITY = 256;
@@ -65,14 +68,16 @@ public final class Scene3DRenderer implements AutoCloseable {
     private GpuBuffer instanceGpuBuffer;
     /** 描く命令ごとに書き換えて結ぶ資源の組: インスタンスのバッファと骨の番号のページ・材質の画像と影の面。 */
     private final GpuBindings bindings = new GpuBindings(new GpuBuffer[2], new GpuTexture[2], uniforms);
-    /** このフレームで、これまでのワールドが使ったスロット数（後のワールドは、この続きに書く。{@link #beginFrame} が頭へ戻す）。 */
+    /** このフレームで、これまでの窓が使ったスロット数（後の窓は、この続きに書く。{@link #beginFrame} が頭へ戻す）。 */
     private int cursor;
-    /** 容量を広げたときに手放した旧バッファ。同じフレームの先のワールドの描画がまだ参照するので、次のフレームまで閉じない。 */
+    /** 容量を広げたときに手放した旧バッファ。同じフレームの先の窓の描画がまだ参照するので、次のフレームまで閉じない。 */
     private final java.util.List<GpuBuffer> retired = new java.util.ArrayList<>();
     private PersistentVramBuffer instanceBuffer;
 
-    private final Map<Long, WorldTarget> targets = new HashMap<>();
-    /** 描画の側の作業用（M4-5b）: 写しから作るカメラ・カリングとまとめ描きの計画（1 ワールドずつ順に描くので 1 つずつ）。 */
+    /** 窓の番号ごとの描画先と、世界の番号ごとの形。 */
+    private final Map<Long, ViewTarget> targets = new HashMap<>();
+    private final Map<Long, Scene3DGeometry> geometries = new HashMap<>();
+    /** 描画の側の作業用（M4-5b）: 写しから作るカメラ・カリングとまとめ描きの計画（窓を 1 枚ずつ順に描くので 1 つずつ）。 */
     private final CameraSpec camera = new CameraSpec();
     private final InstancedBatcher batcher = new InstancedBatcher();
     private final Scene3DUploadPlan plan = new Scene3DUploadPlan();
@@ -83,8 +88,7 @@ public final class Scene3DRenderer implements AutoCloseable {
     private int lastInstanceCount;
     private boolean closed;
 
-    private final class WorldTarget implements AutoCloseable {
-        final Scene3DGeometry geometry = new Scene3DGeometry(device);
+    private static final class ViewTarget implements AutoCloseable {
         /** 仕上げの後の絵（RGBA8）と、線形の HDR（MSAA なら解決先）。 */
         GpuTexture resolveTex, hdrTex;
         GpuTexture drawColor;
@@ -97,7 +101,8 @@ public final class Scene3DRenderer implements AutoCloseable {
         Bloom3D.Plan bloom;
         float sigma;
 
-        void closeTargets() {
+        @Override
+        public void close() {
             if (chain != null) { chain.close(); chain = null; }
             if (drawDepth != null) { drawDepth.close(); drawDepth = null; }
             if (drawColor != null && drawColor != hdrTex) drawColor.close();
@@ -107,15 +112,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         }
 
         long bytes() {
-            long sum = geometry.bytes();
-            if (resolveTex != null) sum += (long) width * height * (4 + 8 + (samples == 1 ? 0 : 8 * samples) + 4 * samples) + chain.bytes();
-            return sum;
-        }
-
-        @Override
-        public void close() {
-            closeTargets();
-            geometry.close();
+            return resolveTex == null ? 0L : (long) width * height * (4 + 8 + (samples == 1 ? 0 : 8 * samples) + 4 * samples) + chain.bytes();
         }
     }
 
@@ -157,7 +154,8 @@ public final class Scene3DRenderer implements AutoCloseable {
     /** 今持っている描画先・形・材質の画像・板の絵・影の面のバイト。 */
     long heldBytes() {
         long sum = images.bytes() + shadow.bytes();
-        for (WorldTarget t : targets.values()) sum += t.bytes();
+        for (ViewTarget t : targets.values()) sum += t.bytes();
+        for (Scene3DGeometry g : geometries.values()) sum += g.bytes();
         return sum;
     }
 
@@ -173,7 +171,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         retired.clear();
     }
 
-    /** これから描くフレームの写しの組 {@code shown} に無い世界の、描画先と形を手放す。 */
+    /** これから描くフレームの写しの組 {@code shown} に無い窓の描画先と板の絵、どの窓も映していない世界の形を手放す。 */
     void keepOnly(Scene3DSnapshots shown) {
         if (targets.isEmpty()) return;
         targets.entrySet().removeIf(e -> {
@@ -181,40 +179,46 @@ public final class Scene3DRenderer implements AutoCloseable {
             e.getValue().close();
             return true;
         });
+        geometries.entrySet().removeIf(e -> {
+            if (shown.shows(e.getKey())) return false;
+            e.getValue().close();
+            return true;
+        });
+        images.keepOnly(shown);
     }
 
     /** 単独のフレームを開いて描画する（テスト・単発呼び出し用）。 */
-    public GpuTexture render(Scene3DSnapshot world, int width, int height) {
+    public GpuTexture render(ViewportSnapshot view, int width, int height) {
         beginFrame();
         GpuFrame frame = device.beginFrame();
-        GpuTexture out = render(frame, world, PanelPixels.NONE, width, height);
+        GpuTexture out = render(frame, view, PanelPixels.NONE, width, height);
         frame.end();
         return out;
     }
 
     /**
-     * 開いている {@link GpuFrame} 上で 3D ワールドの写しを描き、合成用カラーテクスチャを返す（呼び出し前に {@link #beginFrame} を呼び、開いたパスは閉じておくこと）。
+     * 開いている {@link GpuFrame} 上で 3D の窓の写しを描き、合成用カラーテクスチャを返す（呼び出し前に {@link #beginFrame} を呼び、開いたパスは閉じておくこと）。
      * ワールドは読まない（M4-5b）: カメラは写しを作業用のカメラへ写して描く範囲の縦横比を入れ、カリング・まとめ描きは作業用の計画へ組む。
      */
-    public GpuTexture render(GpuFrame frame, Scene3DSnapshot world, PanelPixels panels, int width, int height) {
+    public GpuTexture render(GpuFrame frame, ViewportSnapshot view, PanelPixels panels, int width, int height) {
         if (closed) throw new IllegalStateException("Scene3DRenderer is closed");
         int w = Math.max(1, width);
         int h = Math.max(1, height);
 
-        CameraSpec cam = world.cameraInto(camera, w, h);
+        Scene3DSnapshot world = view.world();
+        CameraSpec cam = view.cameraInto(camera, w, h);
         Scene3DUploadPlan plan = this.plan;
         batcher.preparePlan(world, cam, plan);
         shadow.prepare(world, cam, batcher);
         int base = cursor, shadowBase = base + plan.instanceCount(), poses = shadowBase + shadow.instances();
         ensureInstanceCapacity(Math.max(1, poses + batcher.poseSlots()));
 
-        SceneLook look = world.look();
-        WorldTarget target = targets.get(world.worldId());
-        if (target == null) targets.put(world.worldId(), target = new WorldTarget());
-        ensureTargets(target, w, h, look);
+        ViewTarget target = targets.computeIfAbsent(view.id(), id -> new ViewTarget());
+        ensureTargets(target, w, h, view.look());
+        Scene3DGeometry geometry = geometries.computeIfAbsent(world.worldId(), id -> new Scene3DGeometry(device));
         if (!world.retain()) throw new IllegalStateException("期限の切れた 3D の写し"); // 写す間、論理の側に区間を使い回させない
         try {
-            target.geometry.sync(world.geometry());
+            geometry.sync(world.geometry());
         } finally {
             world.release();
         }
@@ -227,20 +231,20 @@ public final class Scene3DRenderer implements AutoCloseable {
             if (shadow.on()) batcher.writeInstances(world, shadow.plan, instanceBuffer, shadowBase);
             instanceBuffer.flush();
             images.ensureWhite(frame);
-            uploadImages(frame, panels, plan);
-            writeUniforms(world, look, cam);
+            uploadImages(frame, view, panels, plan);
+            writeUniforms(world, cam);
         }
         if (shadow.on()) {
-            uploadImages(frame, panels, shadow.plan);
+            uploadImages(frame, view, panels, shadow.plan);
             GpuPass depth = shadow.begin(frame);
             writeViewProj(shadow.camera());
-            draw(depth, target.geometry, shadow.plan, shadowBase, true);
+            draw(depth, view, geometry, shadow.plan, shadowBase, true);
             depth.end();
             writeViewProj(cam);
         }
 
         GpuPass pass = frame.beginPass(target.drawColor, target.drawDepth, LoadOp.CLEAR, 0, 1.0f, null);
-        draw(pass, target.geometry, plan, base, false);
+        draw(pass, view, geometry, plan, base, false);
         pass.end();
 
         if (target.drawColor != target.hdrTex) {
@@ -248,20 +252,20 @@ public final class Scene3DRenderer implements AutoCloseable {
             fullRegion[3] = h;
             frame.copy(target.drawColor, target.hdrTex, fullRegion);
         }
-        target.chain.run(frame, look, target.bloom == null ? 0f : target.bloom.offset());
+        target.chain.run(frame, world.look().clearColorArgb(), view.look(), target.bloom == null ? 0f : target.bloom.offset());
         return target.resolveTex;
     }
 
-    private void uploadImages(GpuFrame frame, PanelPixels panels, Scene3DUploadPlan plan) {
+    private void uploadImages(GpuFrame frame, ViewportSnapshot view, PanelPixels panels, Scene3DUploadPlan plan) {
         for (int i = 0, n = plan.batchCount(); i < n; i++) {
             Texture3D image = plan.batchTexture(i);
-            if (image != null && image.panel() != null) images.ensurePanel(frame, image, panels.image(image.panel()));
+            if (image != null && image.panel() != null) images.ensurePanel(frame, view.id(), image.panel().number(), panels.image(image.panel()));
             else if (image != null) images.ensureImage(frame, image);
         }
     }
 
     /** 計画のまとめ描きを順に描く。{@code depthOnly} なら影の深さだけを書く（数えない）。 */
-    private void draw(GpuPass pass, Scene3DGeometry geometry, Scene3DUploadPlan plan, int base, boolean depthOnly) {
+    private void draw(GpuPass pass, ViewportSnapshot view, Scene3DGeometry geometry, Scene3DUploadPlan plan, int base, boolean depthOnly) {
         GpuBuffer boundVertices = null, boundIndices = null;
         for (int batch = 0, batches = plan.batchCount(); batch < batches; batch++) {
             MeshHandle mesh = geometry.mesh(plan.batchMesh(batch));
@@ -273,7 +277,7 @@ public final class Scene3DRenderer implements AutoCloseable {
             uniforms.putInt(SKIN_BASE_OFFSET, skin == null ? 0 : skin.first() - mesh.firstVertex()); // 頂点の番号はページの頭から数える
             bindings.records()[0] = instanceGpuBuffer;
             bindings.records()[1] = skin == null ? instanceGpuBuffer : geometry.buffer(skin.page());
-            bindings.textures()[0] = images.texture(plan.batchTexture(batch));
+            bindings.textures()[0] = images.texture(plan.batchTexture(batch), view.id());
             bindings.textures()[1] = shadow.on() && !depthOnly ? shadow.map() : images.white();
             int key = (plan.batchBlend(batch) == BlendMode3D.TRANSPARENT ? 2 : 0) | (plan.batchDoubleSided(batch) ? 1 : 0);
             pass.bind(depthOnly ? shadow.pipeline() : pipelines[key], bindings);
@@ -290,8 +294,9 @@ public final class Scene3DRenderer implements AutoCloseable {
         }
     }
 
-    /** 1 つの世界の全てのまとめ描きに共通の定数（インスタンスの始まりは、まとめ描きごとに書く）。 */
-    private void writeUniforms(Scene3DSnapshot world, SceneLook look, CameraSpec cam) {
+    /** 1 枚の窓の全てのまとめ描きに共通の定数（インスタンスの始まりは、まとめ描きごとに書く）。 */
+    private void writeUniforms(Scene3DSnapshot world, CameraSpec cam) {
+        SceneLook look = world.look();
         LightDesc light = world.light();
         writeViewProj(cam);
         uniforms.position(4 * 16);
@@ -359,7 +364,7 @@ public final class Scene3DRenderer implements AutoCloseable {
     public int lastDrawCalls() { return lastDrawCalls; }
     public int lastInstanceCount() { return lastInstanceCount; }
 
-    private void ensureTargets(WorldTarget t, int width, int height, SceneLook look) {
+    private void ensureTargets(ViewTarget t, int width, int height, ViewLook look) {
         int wanted = look.msaaSamples();
         int samples = wanted <= 1 ? 1 : Math.min(wanted, Math.max(1, device.caps().maxSamples()));
         float sigma = look.bloom() ? look.bloomSigma() : 0f;
@@ -371,7 +376,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         t.sigma = sigma;
         if (sized && levels == had) return;
         if (!sized) {
-            t.closeTargets();
+            t.close();
             t.width = width;
             t.height = height;
             t.samples = samples;
@@ -390,10 +395,10 @@ public final class Scene3DRenderer implements AutoCloseable {
     public void close() {
         if (closed) return;
         closed = true;
-        for (WorldTarget t : targets.values()) {
-            t.close();
-        }
+        for (ViewTarget t : targets.values()) t.close();
         targets.clear();
+        for (Scene3DGeometry g : geometries.values()) g.close();
+        geometries.clear();
         images.close();
         shadow.close();
         if (instanceGpuBuffer != null) {

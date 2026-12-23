@@ -11,6 +11,9 @@ public interface Object3DEvent {
 
     String getType();
 
+    /** ポインタのある窓（{@code pointerleave} では、最後に物を映していた窓）。 */
+    Viewport3D getViewport();
+
     /** ポインタの下でいちばん手前の物（{@code pointerenter}・{@code pointerleave} では受け手の物）。 */
     Object3D getTarget();
 
@@ -25,10 +28,10 @@ public interface Object3DEvent {
     @Nullable
     MouseEvent getMouseEvent();
 
-    /** 親の物・場面・文書の要素の受け手へ進ませない（同じ物のほかの受け手には届く）。 */
+    /** 親の物・場面・窓の要素の受け手へ進ませない（同じ物のほかの受け手には届く）。 */
     void stopPropagation();
 
-    /** 元の DOM のイベントの既定動作を止める（{@code wheel} なら文書のスクロールと場面のズーム）。 */
+    /** 元の DOM のイベントの既定動作を止める（{@code wheel} なら文書のスクロールと窓のズーム）。 */
     void preventDefault();
 
     boolean isDefaultPrevented();

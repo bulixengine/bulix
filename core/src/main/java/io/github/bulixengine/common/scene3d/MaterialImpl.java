@@ -14,7 +14,7 @@ final class MaterialImpl implements Material {
     final Scene3DWorld world;
     final MaterialPool owner;
     private final int id;
-    /** 今貼っている画像の取っ手（同じものを返す。glTF・文書の画像は聞かれたときに作る）。 */
+    /** 今貼っている画像の取っ手（同じものを返す。glTF の画像は聞かれたときに作る）。 */
     private TextureImpl map;
 
     MaterialImpl(Scene3DWorld world, int id) {
@@ -160,7 +160,6 @@ final class MaterialImpl implements Material {
     @Override
     public void dispose() {
         if (!alive()) return;
-        if (owner.ownedByDocument(id)) throw new IllegalStateException("文書の材質は捨てられない");
         world.disposeMaterial(id);
         map = null;
     }

@@ -1,4 +1,6 @@
 package io.github.bulixengine.vulkan;
+import io.github.bulixengine.core.scene3d.ViewportState;
+import io.github.bulixengine.common.host.TestScenes;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
 import io.github.bulixengine.platform.gpu.LoadOp;
@@ -142,6 +144,7 @@ class VkDeviceAndRendererTest {
     void rotatingCubeAndDepthOrderMatchGlBackendPixelWise() {
         VkDevice vkDev = openVk();
         Scene3DWorld world = new Scene3DWorld(77L).clearColorArgb(0xFF182230);
+        ViewportState view = TestScenes.of(world);
         MeshHandle cube = world.geometry().createBox(1.5f, 1.5f, 1.5f);
         MaterialDesc amber = world.materials().register(0xFFF5A623, 0.1f, 0.45f, 0, 0f, null, false, false);
         int centerCube = world.arena().allocateNode();
@@ -162,13 +165,13 @@ class VkDeviceAndRendererTest {
         world.arena().setMesh(bottomMarker, bar.meshId());
         world.arena().setMaterial(bottomMarker, blueBottom.materialId());
 
-        world.camera().lookAt(0, 0, 4.2f, 0, 0, 0, 0, 1, 0);
-        world.camera().setPerspective((float) Math.toRadians(45.0), 1.0f, 0.1f, 50.0f);
+        view.camera().lookAt(0, 0, 4.2f, 0, 0, 0, 0, 1, 0);
+        view.camera().setPerspective((float) Math.toRadians(45.0), 1.0f, 0.1f, 50.0f);
 
         int size = 160;
         int[] vkPixels;
         try (Scene3DRenderer vk3d = new Scene3DRenderer(vkDev)) {
-            GpuTexture tex = vk3d.render(world.snapshot(), size, size);
+            GpuTexture tex = vk3d.render(view.snapshot(), size, size);
             assertNotNull(tex);
             assertEquals(3, vk3d.lastInstanceCount());
             assertTrue(vk3d.lastDrawCalls() >= 1);
@@ -194,7 +197,7 @@ class VkDeviceAndRendererTest {
             Assumptions.abort("OpenGL 3.2 を使えないため GL<->Vulkan 突合をスキップ: " + t);
         }
         try (GpuRenderBackend glBackend = gl) {
-            int[] glPixels = glBackend.renderScene3DPixmap(world.snapshot(), size, size).pixels();
+            int[] glPixels = glBackend.renderScene3DPixmap(view.snapshot(), size, size).pixels();
             int maxDiff = 0;
             int diffOver4 = 0;
             for (int i = 0; i < vkPixels.length; i++) {

@@ -19,7 +19,7 @@ import java.util.Map;
  * @param properties       このフレームの property tree（スクロールの木・変形の木）
  * @param keyframes        シーンを組んだ文書のキーフレーム（列を組むときにアニメーションを引く。同じ実体なら組み方は同じ）
  * @param devicePixelRatio シーンを組んだ装置の画素比
- * @param scene3d          このフレームの 3D ワールドの不変の写し（M4-5b。描画器は {@code <scene-3d>} の項目をこれから描く）
+ * @param scene3d          このフレームの 3D の窓の不変の写し（M4-5b。描画器は {@code <viewport-3d>} の項目をこれから描く）
  */
 public record SceneSource(DisplayScene scene, PropertyTrees properties, Map<String, Keyframes> keyframes, float devicePixelRatio,
                           Scene3DSnapshots scene3d) {

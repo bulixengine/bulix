@@ -12,6 +12,9 @@ final class HitScratch {
     /** 問う文脈と、その木（{@link #bind}。前の文脈から受け継いだ作業域は、問う前に今の文脈へ付け替える）。 */
     SceneHitTest.Context ctx;
     PropertyTrees dyn;
+    /** 問うシーン（3D の窓に当たったとき、板の層をここから引く）と、問うた点。 */
+    DisplayScene scene;
+    double askedX, askedY;
     /** スクロールの木（層を置く式 {@link ScrollTree#place} の持ち主）と、その出力 {x, y, stickyDy}。 */
     ScrollTree scroll;
     final float[] res3 = new float[3];
@@ -75,8 +78,16 @@ final class HitScratch {
         this.scroll = dyn.scroll;
     }
 
+    /** シーン {@code scene} の点 {@code (x, y)} を問い始める。 */
+    void ask(DisplayScene scene, double x, double y) {
+        this.scene = scene;
+        this.askedX = x;
+        this.askedY = y;
+    }
+
     /** 問い合わせを終えた後に呼ぶ。scene を握り続けないよう参照を外す。 */
     void reset() {
+        scene = null;
         visited = null;
         moving = MovingLayers.NONE;
         inside = true;

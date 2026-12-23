@@ -2,6 +2,8 @@ package io.github.bulixengine.core.scene3d;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.core.scene3d.ViewportState;
+import io.github.bulixengine.common.host.TestScenes;
 import io.github.bulixengine.core.paint.software.SoftwareScene3DRasterizer;
 import io.github.bulixengine.core.raster.PngEncoder;
 import io.github.bulixengine.core.raster.Pixmap;
@@ -92,11 +94,12 @@ class GltfTextureTest {
         return w.materials().get(w.arena().renderRef().get(r.rootNodes()[0] * Scene3DArena.RENDER_STRIDE + Scene3DArena.RENDER_MATERIAL_ID));
     }
 
-    private static Scene3DWorld camera(Scene3DWorld w) {
+    private static ViewportState camera(Scene3DWorld w) {
+        ViewportState wView = TestScenes.of(w);
         w.clearColorArgb(0xFF101820);
-        w.camera().lookAt(0, 0, 3.2f, 0, 0, 0, 0, 1, 0);
-        w.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
-        return w;
+        wView.camera().lookAt(0, 0, 3.2f, 0, 0, 0, 0, 1, 0);
+        wView.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
+        return wView;
     }
 
     @Test
@@ -162,9 +165,10 @@ class GltfTextureTest {
 
     @Test
     void theImageIsDrawnOnTheModelBySoftwareRendering() throws IOException {
-        Scene3DWorld w = camera(new Scene3DWorld());
+        ViewportState wView = camera(new Scene3DWorld());
+        Scene3DWorld w = wView.world();
         GltfBinaryLoader.load(quadGlb(true, "", ""), w);
-        Pixmap p = SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64);
+        Pixmap p = SoftwareScene3DRasterizer.render(wView.snapshot(), 64, 64);
         int left = p.get(18, 32), right = p.get(46, 32); // 画素の中心より外（隣の色が混ざらない所）
         assertTrue(((left >> 16) & 0xFF) > 200 && (left & 0xFF) < 60, "左は赤: " + Integer.toHexString(left));
         assertTrue((right & 0xFF) > 200 && ((right >> 16) & 0xFF) < 60, "右は青: " + Integer.toHexString(right));

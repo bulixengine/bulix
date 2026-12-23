@@ -1,6 +1,8 @@
 package io.github.bulixengine.common.scene3d;
 
 import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.common.view.SceneViewport;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.core.paint.scene.SceneQuery;
 import io.github.bulixengine.core.scene3d.Raycaster3D;
@@ -11,6 +13,7 @@ import io.github.bulixengine.extension.scene3d.Raycaster;
 import io.github.bulixengine.extension.scene3d.Scene;
 import io.github.bulixengine.extension.scene3d.SceneNode;
 import io.github.bulixengine.extension.scene3d.Vector3;
+import io.github.bulixengine.extension.scene3d.Viewport3D;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -21,18 +24,16 @@ final class RaycasterImpl implements Raycaster {
     private final Scene3DWorld world;
     private final NodeHandles handles;
     private final EngineView ui;
-    private final int element;
     private final Raycaster3D caster = new Raycaster3D();
     /** 始点 xyz・単位の向き xyz。 */
     private final float[] ray = {0, 0, 0, 0, 0, -1};
     private float far = Float.POSITIVE_INFINITY;
 
-    RaycasterImpl(NodeHost host, NodeHandles handles, EngineView ui, int element) {
+    RaycasterImpl(NodeHost host, NodeHandles handles, EngineView ui) {
         this.scene = host.scene();
         this.world = host.world();
         this.handles = handles;
         this.ui = ui;
-        this.element = element;
     }
 
     @Override
@@ -50,12 +51,14 @@ final class RaycasterImpl implements Raycaster {
     }
 
     @Override
-    public Raycaster setFromCamera(double x, double y) {
-        SceneLocation at = scene.isDisposed() ? null
-                : SceneQuery.locateByNodeId(ui.scene(), ui.propertyTrees(), element);
-        int w = at == null ? 0 : Math.round(at.w() - at.bL() - at.bR()), h = at == null ? 0 : Math.round(at.h() - at.bT() - at.bB());
-        if (w <= 0 || h <= 0) throw new IllegalStateException("場面の要素がまだ配置されていない");
-        if (!caster.screenRay(world.snapshot(), NodeImpl.f(x, "x"), NodeImpl.f(y, "y"), w, h, ray)) {
+    public Raycaster setFromCamera(Viewport3D viewport, double x, double y) {
+        if (scene.isDisposed()) throw new IllegalStateException("場面は終わった");
+        SceneViewport v = ui.scene3d().viewport((HtmlNode) viewport.getElement());
+        if (v == null || v.facade() != viewport || v.state().world() != world) throw new IllegalArgumentException("この場面を映していない窓");
+        SceneLocation at = v.element().hasNodeId() ? SceneQuery.locateByNodeId(ui.scene(), ui.propertyTrees(), v.element().nodeId()) : null;
+        int w = at == null ? 0 : Math.round(at.w() - at.bL() - at.bR() - at.pL() - at.pR()), h = at == null ? 0 : Math.round(at.h() - at.bT() - at.bB() - at.pT() - at.pB());
+        if (w <= 0 || h <= 0) throw new IllegalStateException("窓の要素がまだ配置されていない");
+        if (!caster.screenRay(v.state().snapshot(), NodeImpl.f(x, "x"), NodeImpl.f(y, "y"), w, h, ray)) {
             throw new IllegalStateException("カメラの写す範囲がつぶれている");
         }
         return this;

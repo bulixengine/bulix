@@ -10,7 +10,7 @@ import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.model.WorldContent;
 import io.github.bulixengine.core.paint.model.CanvasContent;
 import io.github.bulixengine.core.paint.port.PanelPixels;
-import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
+import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.paint.AnimatedValues;
 import io.github.bulixengine.core.paint.BorderDashPattern;
 import io.github.bulixengine.core.paint.model.PaintItem;
@@ -67,8 +67,8 @@ final class ItemRaster {
             return;
         }
         if (!(el.content() instanceof WorldContent wc)) return; // ホストの場面はホストが描く
-        Scene3DSnapshot world = backend.worlds.world(wc.world()); // 描いているフレームの写し（M4-5b）
-        if (world == null) {
+        ViewportSnapshot view = backend.worlds.viewport(wc.viewport()); // 描いているフレームの写し（M4-5b）
+        if (view == null) {
             return;
         }
         float w = el.width(), h = el.height();
@@ -80,13 +80,13 @@ final class ItemRaster {
         int fboW = Math.max(1, (int) Math.ceil(w * pixelScale));
         int fboH = Math.max(1, (int) Math.ceil(h * pixelScale));
 
-        PanelPixels panels = backend.worlds.panels(world, fboW, fboH);
-        if (GpuAttempt.scene3D(backend.route.current(), res.pose(), world, panels, fboW, fboH, x0, y0, x1, y1, rx, ry, clip, opacity)) {
+        PanelPixels panels = backend.worlds.panels(view, fboW, fboH);
+        if (GpuAttempt.scene3D(backend.route.current(), res.pose(), view, panels, fboW, fboH, x0, y0, x1, y1, rx, ry, clip, opacity)) {
             return;
         }
-        Pixmap gpuPm = GpuAttempt.renderScene3DPixmap(backend.route.current(), world, panels, fboW, fboH);
+        Pixmap gpuPm = GpuAttempt.renderScene3DPixmap(backend.route.current(), view, panels, fboW, fboH);
         // GPU の無い経路（SOFTWARE ターゲット・ヘッドレス CI）は、同じシーンモデルをソフトウェアで描く（X3-2）
-        final Pixmap pm = gpuPm != null ? gpuPm : SoftwareScene3DRasterizer.render(world, panels, fboW, fboH);
+        final Pixmap pm = gpuPm != null ? gpuPm : SoftwareScene3DRasterizer.render(view, panels, fboW, fboH);
         float scale = (float) res.pose().meanScale();
         float m = 1f / Math.max(scale, 0.01f);
         final float[] crx = backend.freezeRadii(rx), cry = backend.freezeRadii(ry);

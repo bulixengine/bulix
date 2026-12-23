@@ -200,6 +200,9 @@ public final class SceneDamage {
         }
     }
 
+    /** 3D の板（P6c）か: 2D には描かないので、中の違いは画面を汚さない（板を根にしたシーンの比較では、根は祖先を持たない）。 */
+    private boolean inPanel(SceneLayer l) { return chain.n > 0 && l.def.role() == ElementRole.SCENE_PANEL; }
+
     private static boolean isRoot(SceneLayer l) {
         return l.def.role() == ElementRole.DOCUMENT;
     }
@@ -214,6 +217,7 @@ public final class SceneDamage {
         if (out.full) return;
         visitedPairs++;
         SceneLayer la = a.layer, lb = b.layer;
+        if (inPanel(lb)) return;
         // 使い回した層が同じ位置: 部分木ごと同じ（スクロール量の変わったコンテナを含む部分木だけは、そこまで下りる）
         if (la == lb && a.x == b.x && a.y == b.y && !scrolled.onPath(lb)) return;
         if (!LayerFrames.sameFrame(a, b)) {
@@ -248,7 +252,7 @@ public final class SceneDamage {
                 scrollbars(a); // スクロールできる範囲だけが変わった: つまみの大きさと位置が変わる（溝の帯）
                 scrollbars(b);
             }
-            if (lb.def.role() != ElementRole.SCENE && (la.children != lb.children || scrolled.onPath(lb))) { // 3D の板の中の違いは 3D が描き直す（P6c）
+            if (la.children != lb.children || scrolled.onPath(lb)) {
                 float[] inner = LayerFrames.windowFor(b, window);
                 Rects c = (dynB.scroll.scrollX(lb) != 0f || dynB.scroll.scrollY(lb) != 0f) && ScrollLayering.eligible(lb)
                         ? content(a, b, false) : null; // 中身の層になりうる: 中身の違いを層の範囲にも残す（M9-2K）
@@ -513,7 +517,7 @@ public final class SceneDamage {
 
     /** 部分木の範囲（自分・子孫。両方向を切る箱は子孫を枠で切るので下りない）。 */
     private void subtree(PlacedLayer box, PropertyTrees dyn, float[] window) {
-        if (out.full || box.layer.displayNone()) return;
+        if (out.full || box.layer.displayNone() || inPanel(box.layer)) return;
         if (++depth > 256) { out.setFull("depth"); return; }
         int mark = chain.n;
         try {

@@ -16,7 +16,6 @@ import io.github.bulixengine.internal.ViewSpec;
 import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.gpu.GpuBackendProvider;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
-import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.text.font.WebFonts;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -151,7 +150,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         this.view = view;
         this.frameReader = new ViewFrameReader(handles, closed::get, view::committedFrame);
         this.input = new ViewInputPort(view, handles, context, closed, extensions.renderers());
-        Scene3DExtension.bind(extensions, this::scene3dScene); // 公式の 3D 拡張のサービスをこのビューへ結ぶ（入れていなければ何もしない。M6f-5C）
+        Scene3DExtension.bind(extensions, new io.github.bulixengine.common.scene3d.SceneService(view.ui(), this::requireLogic)); // 公式の 3D 拡張のサービスをこのビューへ結ぶ（入れていなければ何もしない。M6f-5C）
         this.loop = view.loop();
         this.factory = factory;
         this.sink = s.sink();
@@ -466,22 +465,6 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
 
     @Override public int width() { return w; }
     @Override public int height() { return h; }
-
-    public Scene3DWorld scene3dWorld(long nodeId) {
-        return view.scene3d().world(nodeId);
-    }
-
-    /** 公式の 3D 拡張のサービスの実体（{@code Scene3D#scene}。M6f-5C。拡張を入れないビューの {@code <scene-3d>} は 3D の役割を持たない）。 */
-    Optional<io.github.bulixengine.extension.scene3d.Scene> scene3dScene(String elementId) {
-        requireLogic("Scene3D#scene");
-        io.github.bulixengine.core.dom.node.HtmlNode n = elementId == null ? null : view.ui().findNode(elementId);
-        if (n == null || !n.is(io.github.bulixengine.core.dom.element.ElementRole.SCENE)) return Optional.empty();
-        return Optional.of(io.github.bulixengine.common.scene3d.SceneImpl.of(view.ui(), n));
-    }
-
-    public Scene3DWorld getOrCreateScene3dWorld(String elementId) {
-        return view.scene3d().byElementId(elementId);
-    }
 
     public RenderBackend backend() {
         return backend;

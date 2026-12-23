@@ -19,7 +19,7 @@ import io.github.bulixengine.core.paint.resource.PaintResources;
 import io.github.bulixengine.core.paint.software.SceneRasterizer;
 import io.github.bulixengine.core.raster.Matrix2D;
 import io.github.bulixengine.core.raster.Pixmap;
-import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
+import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.text.font.GlyphBitmap;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.nio.ByteBuffer;
@@ -254,7 +254,7 @@ public final class GpuRenderBackend implements RenderBackend {
     public GpuRenderBackend maxLayerDepth(int depth) { this.maxLayerDepth = Math.max(2, depth); return this; }
     public GpuRenderBackend rectOps(int mask) { this.rectOps = mask & RectStream.ALL_OPS; return this; }
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
-    public Pixmap renderScene3DPixmap(Scene3DSnapshot world, int fboW, int fboH) { return canvas.renderScene3DPixmap(world, fboW, fboH); }
+    public Pixmap renderScene3DPixmap(ViewportSnapshot view, int fboW, int fboH) { return canvas.renderScene3DPixmap(view, fboW, fboH); }
     @Override public float devicePixelRatio() { return dpr; }
     /** 描く前の準備（前に描き終えた画素を今の入力でも使えるなら描き直し不要。範囲は CPU の部品が求め、描くときは範囲だけ。M3e-7）。 */
     @Override public PreparedFrame prepare(RenderFrame f) {

@@ -95,9 +95,9 @@ class Bloom3DTest {
         assertTrue(far[1] > far[0] + 0.05, "σ が大きいほど遠くへ広がる: " + far[0] + " → " + far[1]);
     }
 
-    private static int finish(float[] img, int w, int h, SceneLook look) {
+    private static int finish(float[] img, int w, int h, int background, ViewLook look) {
         int[] out = new int[w * h];
-        Bloom3D.finish(img, w, h, look, out);
+        Bloom3D.finish(img, w, h, background, look, out);
         return out[0];
     }
 
@@ -106,27 +106,27 @@ class Bloom3DTest {
         int w = 8, h = 8;
         float[] img = black(w, h);
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) put(img, w, x, y, 0.2f, 0.5f, 3f, 1f);
-        SceneLook look = SceneLook.DEFAULT;
-        assertEquals(0xFF7CBCFF, finish(img, w, h, look), "ブルームが無ければ 1 で切って sRGB にするだけ");
-        int plain = finish(img, w, h, look.withToneMap(ToneMap3D.ACES, 1f));
+        ViewLook look = ViewLook.DEFAULT;
+        assertEquals(0xFF7CBCFF, finish(img, w, h, 0, look), "ブルームが無ければ 1 で切って sRGB にするだけ");
+        int plain = finish(img, w, h, 0, look.withToneMap(ToneMap3D.ACES, 1f));
         int expect = 255 << 24 | LinearColor.toSrgb8(Bloom3D.aces(0.2f)) << 16 | LinearColor.toSrgb8(Bloom3D.aces(0.5f)) << 8 | LinearColor.toSrgb8(Bloom3D.aces(3f));
         assertEquals(expect, plain);
-        assertEquals(plain, finish(img, w, h, look.withBloom(true, 1f, 0f, 4f)), "強さ 0 のブルームは、同じトーンマップだけの絵");
-        int glow = finish(img, w, h, look.withBloom(true, 1f, 1f, 4f));
+        assertEquals(plain, finish(img, w, h, 0, look.withBloom(true, 1f, 0f, 4f)), "強さ 0 のブルームは、同じトーンマップだけの絵");
+        int glow = finish(img, w, h, 0, look.withBloom(true, 1f, 1f, 4f));
         assertTrue((glow & 0xFF) > (plain & 0xFF), "ブルームは足すだけ");
-        assertEquals(finish(img, w, h, look.withToneMap(ToneMap3D.NONE, 2f)) >> 16 & 0xFF, LinearColor.toSrgb8(0.4f), "倍率はトーンマップの前に掛かる");
+        assertEquals(finish(img, w, h, 0, look.withToneMap(ToneMap3D.NONE, 2f)) >> 16 & 0xFF, LinearColor.toSrgb8(0.4f), "倍率はトーンマップの前に掛かる");
     }
 
     @Test
     void theBackgroundComesOutUnchangedAndStaysUnderTranslucentPixels() {
         for (int bg : new int[] {0xFF101820, 0xFFFFFFFF, 0xFF7B3F01, 0}) {
-            assertEquals(bg, finish(black(2, 2), 2, 2, SceneLook.DEFAULT.withClearColor(bg)), Integer.toHexString(bg));
+            assertEquals(bg, finish(black(2, 2), 2, 2, bg, ViewLook.DEFAULT), Integer.toHexString(bg));
         }
-        assertEquals(0x80800000, finish(black(2, 2), 2, 2, SceneLook.DEFAULT.withClearColor(0x80FF0000)), "事前乗算の表示の値");
+        assertEquals(0x80800000, finish(black(2, 2), 2, 2, 0x80FF0000, ViewLook.DEFAULT), "事前乗算の表示の値");
         float[] half = black(1, 1);
         put(half, 1, 0, 0, 0.5f, 0, 0, 0.5f);
-        assertEquals(0x80800000, finish(half, 1, 1, SceneLook.DEFAULT), "背景の無い半透明の赤");
-        assertEquals(0xFFBC00BC, finish(half, 1, 1, SceneLook.DEFAULT.withClearColor(0xFF0000FF)), "光の量で半分ずつ");
+        assertEquals(0x80800000, finish(half, 1, 1, 0, ViewLook.DEFAULT), "背景の無い半透明の赤");
+        assertEquals(0xFFBC00BC, finish(half, 1, 1, 0xFF0000FF, ViewLook.DEFAULT), "光の量で半分ずつ");
     }
 
     @Test

@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.host;
 
+import io.github.bulixengine.core.scene3d.ViewportState;
 import io.github.bulixengine.common.view.Scene3DWorlds;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -8,23 +9,24 @@ import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
-/** X3-3: 2D のヒットテスト（SceneHit）を通して、画面の点から {@code <scene-3d>} 内のメッシュを選ぶ。 */
+/** X3-3: 2D のヒットテスト（SceneHit）を通して、画面の点から {@code <viewport-3d>} 内のメッシュを選ぶ。 */
 class Scene3DPickTest {
     private static final String HTML = "<html><body style='margin:0'>"
-            + "<scene-3d id='s' style='position:absolute;left:100px;top:50px;width:200px;height:100px'></scene-3d>"
+            + "<viewport-3d id='s' style='position:absolute;left:100px;top:50px;width:200px;height:100px'></viewport-3d>"
             + "%s</body></html>";
 
     private static StandaloneHost view(String extra) {
         StandaloneHost v = new StandaloneHost(String.format(HTML, extra), 400, 300, FontResolver.FALLBACK);
         v.frame(1000, new NullBackend(), true);
-        Scene3DWorld w = v.scene3d().byElementId("s");
+        ViewportState view = TestScenes.viewport(v, "s");
+        Scene3DWorld w = view.world();
         int cube = w.geometry().createCube(2f).meshId();
         Scene3DArena a = w.arena();
         int n = a.allocateNode();
         a.setMesh(n, cube);
         a.setEntityTag(n, 42);
-        w.camera().lookAt(0, 0, 8, 0, 0, 0, 0, 1, 0);
-        w.camera().setPerspective((float) Math.toRadians(60), 2f, 0.1f, 100f);
+        view.camera().lookAt(0, 0, 8, 0, 0, 0, 0, 1, 0);
+        view.camera().setPerspective((float) Math.toRadians(60), 2f, 0.1f, 100f);
         return v;
     }
 

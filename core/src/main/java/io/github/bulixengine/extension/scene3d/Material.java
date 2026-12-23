@@ -72,8 +72,6 @@ public interface Material {
 
     /**
      * 材質を捨てる。使っている物は残り、既定の白い材質になる。もう 1 度呼んでも何も起きず、捨てた材質の設定は {@link IllegalStateException}。
-     *
-     * @throws IllegalStateException 文書のタグの材質
      */
     void dispose();
 }

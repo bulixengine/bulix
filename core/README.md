@@ -166,7 +166,7 @@ Reclaiming happens on each view's own render thread at its next `frame(...)`; a 
 
 ### Resources in Your Own JAR
 
-`classpath:/web/logo.png`, an image `src` starting with `/`, `<mesh-3d src>` and a stylesheet `ns:path` (read from `/assets/<ns>/path`) are looked up first among the engine's own resources, then through the view's resource opener. By default the opener is the context class loader of the thread that calls `build()` or `openWindow(…)`, read once at that moment, which finds your resources on the classpath. On the module path a class loader does not see the resources of another named module (directories such as `web/` and `assets/<ns>/` count as packages), so pass the lookup of a class in your own module (for example `MyApp.class::getResourceAsStream`); it needs no `opens`:
+`classpath:/web/logo.png`, an image `src` starting with `/` and a stylesheet `ns:path` (read from `/assets/<ns>/path`) are looked up first among the engine's own resources, then through the view's resource opener. By default the opener is the context class loader of the thread that calls `build()` or `openWindow(…)`, read once at that moment, which finds your resources on the classpath. On the module path a class loader does not see the resources of another named module (directories such as `web/` and `assets/<ns>/` count as packages), so pass the lookup of a class in your own module (for example `MyApp.class::getResourceAsStream`); it needs no `opens`:
 
 ```java
 View view = BulixEngine.html(html).size(800, 600)

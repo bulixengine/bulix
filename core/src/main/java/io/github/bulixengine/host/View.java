@@ -452,7 +452,7 @@ public interface View extends AutoCloseable {
         }
 
         /**
-         * クラスパスの資源（{@code classpath:}・先頭が {@code /} の画像と {@code <mesh-3d>} の URL、{@code ns:path} の
+         * クラスパスの資源（{@code classpath:}・先頭が {@code /} の画像の URL、{@code ns:path} の
          * {@code /assets/<ns>/<path>} の CSS とテンプレート）を、エンジン自身の資源の後に {@code opener} で開く（このビューだけ。M6f-7H-6）。
          * {@code opener} は先頭が {@code /} の絶対の名前を受けて、開いた流れか（無ければ）{@code null} を返す。エンジンが読み終えたら閉じる。
          *

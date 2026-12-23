@@ -4,7 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * カメラ（自分の -Z を見る）。{@link Scene#setCamera} で選ぶまで、場面は文書の {@code <camera-3d>} で描く。縦横比はいつも要素の大きさに従う。
+ * カメラ（自分の -Z を見る）。{@link Viewport3D#setCamera} で選ぶまで、窓は自分のカメラで描く。縦横比はいつも窓の要素の大きさに従う。
  * {@link #lookAt} の点は、回す・寄せる操作（{@link #orbit}・場面の {@link Scene#setOrbitControls}）の中心にもなる（初めは原点）。
  */
 @ApiStatus.AvailableSince("2.0")

@@ -4,7 +4,7 @@
 
 **決定**　HTML/CSS は 3D を映す領域と UI を配置し、Java が 3D 世界を所有する。公開する専用タグは公式 3D 拡張の `<viewport-3d>` 一つに絞る。Scene と表示先の寿命を分離し、同じ世界を複数の視点から描けるようにする。
 
-**現在地**　P6a〜P6d の初期実装は完了。§5 の順 1（フレーム開始、写しの寿命、資源回収、時計の購読）は 2026-12-23 に修正した（§3.1）。現行版は `<scene-3d>` と `Scene3D.scene(String)` を使う。以下のタグ移行、API の追加、性能改善、P6e の MOD 実測は未完了。コード例は移行先の設計案で、メソッド名とシグネチャは公開前に確定する。
+**現在地**　P6a〜P6d と、§5 の順 1〜3 は完了（2026-12-23）。公開する 3D のタグは `<viewport-3d>` 1 つで、世界は Java の `Scene3D.createScene()` で作り、同じ世界を何枚の窓でも映せる。旧タグ（`<scene-3d>`・`<mesh-3d>`・`<ui-panel-3d>` ほか）と DOM からの同期は経路ごと削除した。残りは順 4（座標変換・レイ・性能診断・BVH の更新）と順 5（P6e の MOD 実測）。
 
 [設計判断](#design) · [API と移行](#api) · [再現した問題](#issues) · [性能の実測](#measurements) · [実装順と完了条件](#delivery) · [P6a〜P6d の記録](#history)
 
@@ -14,11 +14,11 @@
 
 ### 1.1 専用タグを描画領域に絞る理由
 
-現行の [Scene3DElement](../../core/src/main/java/io/github/bulixengine/core/dom/element/Scene3DElement.java) は固有サイズ 300 × 150 CSS px の置換要素を定義する。描画領域の寸法、クリップ、重なり、入力先は DOM 上で決める必要がある。通常の `div` の役割を属性で切り替えると、既存の子のレイアウトや入力先、属性を外したときの扱いまで変わる。
+窓の要素 [Scene3DElement](../../core/src/main/java/io/github/bulixengine/core/dom/element/Scene3DElement.java) は固有サイズ 300 × 150 CSS px の置換要素である。描画領域の寸法、クリップ、重なり、入力先は DOM 上で決める必要がある。通常の `div` の役割を属性で切り替えると、既存の子のレイアウトや入力先、属性を外したときの扱いまで変わる。
 
-一方、物体の親子、姿勢、形状、材質を DOM と Java の両方から変更できると、どちらが最新の値を持つかが曖昧になる。現行の [Scene3DDomSync.apply](../../core/src/main/java/io/github/bulixengine/common/view/Scene3DDomSync.java#L408) は属性が変わると姿勢も読み直す。Java で動かした物体の色を DOM で変えるだけでも、以前の位置が再適用され得る。生成元によって親の変更や破棄の可否も異なる。
+一方、物体の親子、姿勢、形状、材質を DOM と Java の両方から変更できると、どちらが最新の値を持つかが曖昧になる。移行前の同期処理（`Scene3DDomSync`。削除済み）は属性が変わると姿勢も読み直したので、Java で動かした物体の色を DOM で変えるだけでも、以前の位置が再適用され得た。生成元によって親の変更や破棄の可否も異なっていた。
 
-| 現行の入口 | 移行先 | 移行時の扱い |
+| 移行前の入口（削除済み） | 移行先 | 移行時の扱い |
 |---|---|---|
 | `<scene-3d>` | `<viewport-3d>` | 固有サイズ、CSS による配置、クリップ、入力境界を維持。公式拡張を入れたビューだけで登録する |
 | `<mesh-3d>`・`<group-3d>` | `Scene.createMesh`・`createGroup`・`add`・`loadGltf` | 物体の生成、親子、変形、破棄を Java に統一。HTML の id を探索に使っていた箇所はオブジェクト参照または名前へ移す |
@@ -38,9 +38,9 @@ HTML だけでモデルを置ける利便性は失われる。頻出するプレ
 | `Panel3D` | 3D 内の板と HTML 部分木の対応 | 破棄時に入力・フォーカスと内部要素を片付ける。表示先の一つを閉じても他の窓で操作できる |
 
 - **論理更新**　既存のビューの時計と `ChangeLedger` を使い、世界の変更を文書の変更と分ける。共有 Scene のアニメーションは、表示する窓の数にかかわらずビューの 1 フレームにつき 1 回進める。ヘッドレスでも同じ時刻を注入できるようにする。
-- **描画**　世界ごとの不変な写しを共有し、選択したカメラ、縦横比、視錐台、半透明の順、投影、描画先を窓ごとに決める。現行の `worldId` だけで描画先を引く方式を改める。片方のリサイズで他方の描画先を作り直さない。
-- **入力**　先に `SceneHitTest` で CSS の重なりと窓を確定する。物体へのイベントは物体 → 親 → Scene → 入力元の窓 → DOM と伝える。板はその窓のレイ → UV → CSS 座標で DOM 内を判定する。IME の候補位置、ドラッグ、ポインタ捕捉には入力元の窓を使う。
-- **移行時に確定する事項**　画面から全ての窓を外したときの時刻の進め方、文書交換時の Scene の寿命、未接続の窓への設定、同じ板を異なる大きさの窓で見る場合の CSS の基準寸法を API とテストに明記する。
+- **描画**　世界ごとの不変な写しを共有し、選択したカメラ、縦横比、視錐台、半透明の順、投影、描画先を窓ごとに決める。描画先は窓の番号、GPU の形は世界の番号で引く（`ViewportSnapshot`・`Scene3DSnapshot`）。片方のリサイズで他方の描画先を作り直さない。
+- **入力**　先に `SceneHitTest` で CSS の重なりと窓を確定する。物体へのイベントは物体 → 親 → Scene → 入力元の窓の要素 → DOM と伝え、受け手は `Object3DEvent#getViewport` で窓を知る。板はその窓のレイ → UV → CSS 座標で DOM 内を判定する。IME の候補位置、ドラッグ、ポインタ捕捉には入力元の窓を使う。
+- **確定した契約**（API の Javadoc と試験で固定）　窓が 1 枚も無くても Scene は生き、時計は進む。Scene は `dispose()`・文書の交換・ビューの終了で終わる。文書につながっていない窓への設定は残り、同じ要素を戻せば同じ窓が続く。別の Scene に替えるとカメラは窓のカメラへ戻る。板の CSS の基準寸法はビューの大きさで、映す窓の大きさに依らない。板の要素は文書の根の要素の子になり、外すと次のフレームで板も捨てる。板の中に置いた窓は、入れ子の板を映さない。
 
 <a id="api"></a>
 
@@ -57,7 +57,7 @@ HTML だけでモデルを置ける利便性は失われる。頻出するプレ
 ```
 
 ```java
-// 移行案。公式 3D 拡張を有効にしたビューの論理スレッドで組む。
+// 公式 3D 拡張を有効にしたビューの論理スレッドで組む。
 Scene3D engine = view.extensions().require(Scene3D.class);
 Scene scene = engine.createScene();
 Mesh player = scene.createMesh(scene.createBoxGeometry(1, 1, 1),
@@ -82,9 +82,9 @@ map.setCamera(overhead);
 
 Java で組む場合は `engine.createViewport()` で作り、`container.appendChild(viewport.getElement())` で配置する。`engine.mount(container)` はこの二つをまとめる。既存の子や `div` の意味を変えない。HUD は通常の HTML と CSS で窓に重ね、深度を持つ UI だけを板にする。
 
-| 現行 | 移行案 |
+| 移行前 | 現行 |
 |---|---|
-| `scene3d.scene(id)` が世界の取得と表示先の特定を兼ねる | `createScene()` と `viewport(id)` を分ける。同一要素の検索は同じ窓を返す |
+| `scene3d.scene(id)` が世界の取得と表示先の特定を兼ねた | `createScene()` と `viewport(id)` を分ける。同一要素の検索は同じ窓を返す |
 | `Scene.getElement()`・`setCamera()`・`setOrbitControls()` | `Viewport3D` に移す。カメラが属する世界と表示する世界の一致を確認する |
 | `Scene.pick(x, y)`・`Raycaster.setFromCamera(x, y)` | 文書の CSS px からの選択は `viewport.pick`、正規化座標からのレイ作成は窓を明示する。ワールド空間のレイには窓を要求しない |
 | 要素を外すと Scene も終了 | 窓の切断と `Scene.dispose()` を分ける。終了後の操作や再接続をテストする |
@@ -118,10 +118,10 @@ Java で組む場合は `engine.createViewport()` で作り、`container.appendC
 | 最優先 | [MeshBuffers.pin](../../core/src/main/java/io/github/bulixengine/core/scene3d/MeshBuffers.java#L70) が期限切れの表を最新に置き換える。骨付きの形を骨なしに替えて写しを 2 回更新し、最初の写しを読むと [レイ判定](../../core/src/main/java/io/github/bulixengine/core/scene3d/Raycaster3D.java#L273) と [CPU 描画](../../core/src/main/java/io/github/bulixengine/core/paint/software/SoftwareScene3DRasterizer.java#L157) で `NullPointerException` | 公開から読了まで、形・姿勢・境界箱の対応を保証する。読み飛ばすならフレーム全体を落とす。論理側の先行、遅い読み手、番号の再利用を組み合わせ、旧フレームの画素と命中結果を検証。GPU での同例外は未確認 | **修正済み**。`MeshBuffers#pin` は期限切れなら偽を返し、最新の表に置き換えない。確定したフレームと描いたフレームが写しを確保し、読めないフレームは描かずに前の絵を保つ（`SnapshotLifetimeTest`・`Scene3DFrameBoundaryTest`） |
 | 高 | [ワールド別描画先](../../core/src/main/java/io/github/bulixengine/core/paint/gpu/Scene3DRenderer.java#L188) が残る。記録用 GPU で異なる ID の 64 × 64 の世界を 1、10、100 個描いて閉じると、生存テクスチャは 3、30、300 枚。別の世界で 350 フレーム後も 303 枚、レンダラ終了で 0 枚 | 窓ごとの描画先と世界ごとの形を区別し、最後に使った GPU 命令の完了後に解放する。保有量を資源集計に含める。作成・削除の反復後に基準値に戻ることを確認。枚数は実機 VRAM の測定値ではない | **修正済み**。フレームの写しの組に無い世界の描画先と形を、そのフレームの頭で手放す。形・描画先・ブルーム・影を資源の集計に含めた（`theResourcesOfRemovedScenesAreGivenBack`） |
 | 高 | [SceneImpl.tick](../../core/src/main/java/io/github/bulixengine/common/scene3d/SceneImpl.java#L429) が削除済み要素の文書を参照。`SceneApiTest.theSceneEndsWhenItsElementLeavesTheDocument` は成功してもログに `NullPointerException` が残った | 時計の購読を Scene の寿命に結ぶ。窓の削除、最後の窓の切断、Scene の破棄、文書交換の各時点で、呼び出し回数と未処理のエラーを検査 | **修正済み**。場面が作られたときの窓の時計を持ち、外れた要素から文書を引かない。`SceneApiTest` が未処理のエラー 0 件を確かめる |
-| 高 | [属性のハッシュ](../../core/src/main/java/io/github/bulixengine/common/view/Scene3DDomSync.java#L565) は名前と値を別々に加算する。`position="1 1 1"` と `scale="2 2 2"` の値を一度に交換しても、写しは X 位置 1、倍率 2 のまま | 旧タグと同期処理を一緒に廃止。移行期間に残す場合は対象属性の値を直接比較し、Java の変更を無関係な属性変更で巻き戻さない | 未修正（順 3 で経路ごと撤去） |
-| 高 | [宣言用の形状・材質表](../../core/src/main/java/io/github/bulixengine/common/view/Scene3DDomSync.java#L217) で球 1 個の半径と粗さを変更。0 → 100 → 500 回で形状予約容量は 192 KiB → 3.50 MiB → 13.25 MiB、材質数は 2 → 102 → 501 | 宣言用キャッシュと文書所有の例外を撤去。共有資源は使用者が残る間維持し、解放後に再利用できることを確認。テクスチャの保有量も別途検査 | 未修正（順 3 で経路ごと撤去） |
+| 高 | 属性のハッシュは名前と値を別々に加算した。`position="1 1 1"` と `scale="2 2 2"` の値を一度に交換しても、写しは X 位置 1、倍率 2 のまま | 旧タグと同期処理を一緒に廃止 | **経路ごと削除**（順 3）。`RemovedTypesGuardTest#declarativeSceneTagsStayGone` が再登場を見張る |
+| 高 | 宣言用の形状・材質表で球 1 個の半径と粗さを変更。0 → 100 → 500 回で形状予約容量は 192 KiB → 3.50 MiB → 13.25 MiB、材質数は 2 → 102 → 501 | 宣言用キャッシュと文書所有の例外を撤去。寿命は `dispose()` だけで決める | **経路ごと削除**（順 3）。形・材質の「文書が持つ」区別も消した |
 
-`d13776bcb` は遅い読み手の後で空の形状ページを再評価する修正。期限切れの表と古い姿勢の混在、宣言用キャッシュ、GPU 描画先の寿命は個別に検証する。
+`d13776bcb` は遅い読み手の後で空の形状ページを再評価する修正。期限切れの表と古い姿勢の混在、GPU 描画先の寿命は上の試験で個別に固定した。
 
 ### 3.2 拡張時の保守性と性能
 
@@ -202,8 +202,8 @@ P6d の調査時（`c7ffc5918`）の対象テストは core 242 件、時間計�
 | 順 | 作業 | 確認する結果 |
 |---|---|---|
 | 1（**完了** 2026-12-23） | フレーム開始、写しの寿命、資源回収、時計の購読を修正 | §3.1 の再現テストが通り、通常 GL の連続描画で使用位置が累積しない。GPU が読み終える前に資源を再利用しない |
-| 2 | Scene と Viewport3D の分離、複数の表示先、入力経路を実装 | 1 世界・2 視点で時刻が二重に進まない。サイズ変更、片方の切断、再接続、片方の上に重なる HUD、板の文字入力と IME を確認 |
-| 3 | サンプル、公開 API の署名と利用例、テスト、MOD の呼び出し元を移行。旧タグの登録、属性同期、文書所有の分岐、専用キャッシュを撤去 | 公開する 3D タグは 1 種類。拡張を入れないビューでは世界を作らない。公開 API の互換性検査と変更案内に破壊的変更を明示する。既存の入力・描画テストの検証内容を新 API に移す |
+| 2（**完了** 2026-12-23） | Scene と Viewport3D の分離、複数の表示先、入力経路を実装 | 1 世界・2 視点で時計が 1 フレームに 1 回・切断と再接続・片方の大きさの変更（`ViewportApiTest`・`Scene3DRendererFramesTest#viewportsOfOneWorldShareItsGeometryAndKeepTheirOwnTargets`）、重なる HUD・板の文字入力・IME・スクロール（`SceneViewportPanelTest`） |
+| 3（**完了** 2026-12-23） | サンプル、公開 API の署名と利用例、テスト、MOD の呼び出し元を移行。旧タグの登録、属性同期、文書所有の分岐、専用キャッシュを撤去 | 公開する 3D タグは 1 種類で、拡張を入れないビューは世界を作らない（`SceneApiTest`・`RemovedTypesGuardTest`）。署名の表と[変更案内](../migration.html)に破壊的変更を載せ、入力・描画の既存の試験は新 API へ移した |
 | 4 | 座標変換、レイ、性能診断と BVH 更新を優先。明示的インスタンシングと部分更新を比較 | 総当たりと命中結果が一致する。静止、1 個移動、全個移動、追加・削除、異なる形のチャンクで再構築回数、確保量、転送量、時間を記録。通常の Mesh 経路も測り直す |
 | 5 | P6e のスレッド境界と実戦計測 | M4 と M3f の境界を使い、チャンクのメッシュ構築とレイアウトを描画スレッドの外で行う。MOD の GameTest と手元の計測器で同じ入力を再生する |
 
@@ -224,7 +224,7 @@ Three.js 公式例との画素比較による合否判定、ノードの中間�
 
 ## 6. P6a〜P6d の実装記録
 
-以下は 2026-12-23 時点の移行前の構成。旧タグ名と所有権の記述は当時の仕様を示す。
+段の表は当時の記録。「現行の仕組み」は §5 の順 3 までの形に書き直してある。
 
 | 段 | 完了した内容 | 前提 |
 |---|---|---|
@@ -235,20 +235,21 @@ Three.js 公式例との画素比較による合否判定、ノードの中間�
 
 ### 現行の仕組み
 
-- 公開の API は `extension.scene3d`（入口は拡張のサービス `Scene3D#scene(id)`）。`Scene` が物・形・材質を作り、`Object3D` ほかの物・`BufferGeometry`・`Material`・`Raycaster` はどれも取っ手。値の型 `Vector3`・`Quaternion`・`Matrix4`・`Color`・`BufferAttribute` は純 Java（依存 0 のため JOML は使わない。本流の §1.17）。実装は `common.scene3d`。
-- 世界 `Scene3DWorld` は、Java の API・文書のタグ・glTF が同じ `Scene3DArena` に書く。変更は写しの後の最初の 1 回だけが `ChangeLedger#appendWorld` へ届き、文書は組み直さずに描き直す。変更回数を世代として数えず、`cross-frame-state.txt` の `GENERATION` に 3D の行を置かない。GPU への再転送は `MeshBuffers` の同一性で判定する。`Scene3DSnapshot` は 64 スロットの塊（`NodeChunk`）・カメラ・ライトのうち変わった部分だけを作り直す。
-- **形の置き場**　`GeometryPool` が頂点（40 B）と添字を direct buffer のページに置く。書き換えた形は空いた区間へ書き、古い区間は、それを含む表 `MeshBuffers` を描画の側が読み終えてから使い回す。GPU へは変わった形だけを送る（`Scene3DGeometry`）。利用者は配列を書き直して `BufferGeometry#update()` を呼ぶ。形と材質は `dispose()` で捨てられる（文書のタグが使うものは捨てられない）。
+- 公開の API は `extension.scene3d`（入口は拡張のサービス `Scene3D`）。`createScene()` の `Scene` が世界、`viewport(id)`・`createViewport()`・`mount(container)` の `Viewport3D` がそれを映す窓。`Scene` が物・形・材質を作り、`Object3D` ほかの物・`BufferGeometry`・`Material`・`Raycaster` はどれも取っ手。値の型 `Vector3`・`Quaternion`・`Matrix4`・`Color`・`BufferAttribute` は純 Java（依存 0 のため JOML は使わない。本流の §1.17）。実装は `common.scene3d`。
+- 世界 `Scene3DWorld`（物・形・材質・ライト・霧）と窓 `ViewportState`（カメラ・標本の数・仕上げ・操作）は別の持ち物で、ビューの `Scene3DWorlds` が対応を持つ。窓は要素の節（`HtmlNode#attachment`）に付き、`Scene3DWorlds` は弱く持つので、外した要素が要らなくなれば窓も消える。Java の API と glTF が同じ `Scene3DArena` に書く。
+- 変更は写しの後の最初の 1 回だけが、映している窓ごとに `ChangeLedger#appendViewport` へ届き、文書は組み直さずに描き直す。変更回数を世代として数えず、`cross-frame-state.txt` の `GENERATION` に 3D の行を置かない。GPU への再転送は `MeshBuffers` の同一性で判定する。`Scene3DSnapshot`（世界）は 64 スロットの塊（`NodeChunk`）・ライトのうち変わった部分だけを作り直し、窓の写し `ViewportSnapshot` がカメラを添えて同じ世界の写しを共有する。
+- **形の置き場**　`GeometryPool` が頂点（40 B）と添字を direct buffer のページに置く。書き換えた形は空いた区間へ書き、古い区間は、それを含む表 `MeshBuffers` を描画の側が読み終えてから使い回す。GPU へは変わった形だけを送る（`Scene3DGeometry`）。利用者は配列を書き直して `BufferGeometry#update()` を呼ぶ。形と材質は `dispose()` で捨てられる。
 - **色**　照明・合成・霧は線形の値で行い、最後の 1 パスで露出・トーンマップ・sRGB への変換をする（`Scene3DPost`・`SceneLook`）。頂点の色と光（日光・ブロックの光）・アルファテスト・線形の霧・`TextureAtlas`・最近傍の標本化がある。
 - **土台**　インスタンスのバッチ・GGX の PBR・BVH のレイキャスト・Bloom・ソフトウェアのラスタライザ（`SoftwareScene3DRasterizer`）と RHI のレンダラ（`Scene3DRenderer`）。一致は許容差つき（`Scene3DSoftwareParityTest` でソフトウェアと GL は差の平均 `< 0.5`・差が 2 を超える画素 `< 0.5%`・最大差 `≤ 24`、GL と Vulkan は最大差 `≤ 4`）。
-- **HTML の板**　`<ui-panel-3d>`（Java からは `Scene#createPanel` の `Panel3D`）の中身は、場面の中で独立に組んだ `SCENE_PANEL` の層になり、世界には板のノード（`PanelPart`・`PanelNodes`）が立つ。絵は板ごとの入れ子の描画器（`PanelSurface`。変わった範囲だけを描く）が CPU の画素へ描き、GL・Vulkan はその範囲だけをテクスチャへ送る。中の画像・canvas・補間も描き、補間は主のフレームの時刻で進む。
-- **板の入力**　画面の点 ↔ 板の点は射影の 1 つの対応（`PanelProjection`）。`SceneHitTest` は場面の層で手前の板から当て（`PanelHits`。手前に物があれば当たらない）、板の中の座標で下りる。文字の編集・IME の候補の位置・一覧・スクロールバー・フォーカスの移動・CSSOM View の矩形は `PanelSpace` で写してから同じコードを通る。背景の無い所は HTML と同じく板の要素に当たり、`pointer-events: none` の所だけ奥へ通す。
+- **HTML の板**　`Scene#createPanel` の `Panel3D` の中身は、場面の中で独立に組んだ `SCENE_PANEL` の層になり、世界には板のノード（`PanelPart`・`PanelNodes`）が立つ。絵は板ごとの入れ子の描画器（`PanelSurface`。変わった範囲だけを描く）が CPU の画素へ描き、GL・Vulkan はその範囲だけをテクスチャへ送る。中の画像・canvas・補間も描き、補間は主のフレームの時刻で進む。何枚の窓で見えても組むのと描くのは 1 度だけ。
+- **板の入力**　画面の点 ↔ 板の点は射影の 1 つの対応（`PanelProjection`）。`SceneHitTest` は場面の層で手前の板から当て（`PanelHits`。手前に物があれば当たらない）、板の中の座標で下りる。文字の編集・IME の候補の位置・一覧・スクロールバー・フォーカスの移動・CSSOM View の矩形は `PanelSpace` で写してから同じコードを通る。複数の窓で見えるときは、イベントの間はその窓、普段は最後に押した窓、無ければ最初の窓で写す（`Scene3DSnapshots#viewportOf`）。背景の無い所は HTML と同じく板の要素に当たり、`pointer-events: none` の所だけ奥へ通す。
 - **ゲームの入力**　W3C Pointer Lock の形（`Element#requestPointerLock`・`Document#exitPointerLock`・`MouseEvent#getMovementX`）。捕捉の間、移動・ボタン・ホイールは捕捉した要素へ直に届き、キーは普段の行き先のまま、`Esc`・窓が前面でなくなる・要素の削除で放す。窓は `PlatformWindow#pointerLock`（Win32・GLFW・Wayland）、埋め込みのホストは `ViewInput#pointerLock` を読んでカーソルを隠す。
 - **動き**　`AnimationClip`（glTF の動きか `Scene#createAnimationClip`）を `AnimationMixer` が木の物へ書く（位置・回転・拡大。段・直線・3 次）。同じ性質の動きは重みで混ぜ、足りない分は動かす前の姿勢。時刻は利用者が `update` へ渡し（`Scene#setAnimationLoop` の拍）、値が変わらなければ描き直しを頼まない。
 - **骨**　`SkinnedMesh` は骨組み（ふつうの物の列）だけで動く。骨の番号と重みは頂点の形式を変えずに別の種類のページ（1 頂点 16 B）に置き、姿勢は `solve` の後に骨の動いた骨組みだけ作り直す（写しは不変の配列を持つ）。GPU は頂点シェーダ、CPU の描画と当たり判定は同じ式（`SkinRange#move`）で動かす。箱は骨ごとの箱の合併なので、頂点を読まない。
-- **影**　主ライト（最初の平行な光）が `setCastShadow` したときだけ、2,048 四方の面 1 枚へ光から見た深さを描く（`Scene3DShadow`・`ShadowCamera`。世界ごとに描き直して使い回す）。写す範囲は、影を落とす物の全体と、カメラから `setShadowDistance` までの見える範囲の小さい方。升目に合わせるので、視点が動いても縁は揺れない。
+- **影**　主ライト（最初の平行な光）が `setCastShadow` したときだけ、2,048 四方の面 1 枚へ光から見た深さを描く（`Scene3DShadow`・`ShadowCamera`。窓ごとに描き直して使い回す）。写す範囲は、影を落とす物の全体と、カメラから `setShadowDistance` までの見える範囲の小さい方。升目に合わせるので、視点が動いても縁は揺れない。
 
 ### 既知の制限
 
 - **P6d**　影は GPU で描くときだけ・1 灯・1 枚（遠くまで写すほど縁が粗い）・透ける物は影を落とさない・動きの終わりを知らせるイベントが無い・glTF のモーフが無い・動かせるのは位置・回転・拡大だけ・骨で動くモデルは同じ `.glb` を読むたびに形も持つ（骨組みごとの複製の口が無い）。
-- **P6c**　場面のトーンマップが板の色にも掛かる・縮んだ板にミップマップが無い・板の中の GPU だけの中身（ホストのテクスチャ）と入れ子の `<scene-3d>` は描かない・板の中のモーダルの dialog と popover はページの Top Layer に出る・交差する板どうしは中心の距離で並べる・Wayland の捕捉は要求をコンポジタが受け取る所までの確認で、実機のマウスでは未確認・CPU の 3D は作業面をフレームごとに確保する（400 × 300 で約 2.5 MB。GPU の無いときの経路）。
+- **P6c**　場面のトーンマップが板の色にも掛かる・縮んだ板にミップマップが無い・板の中の GPU だけの中身（ホストのテクスチャ）と入れ子の窓の中の板は描かない・板の中のモーダルの dialog と popover はページの Top Layer に出る・交差する板どうしは中心の距離で並べる・Wayland の捕捉は要求をコンポジタが受け取る所までの確認で、実機のマウスでは未確認・CPU の 3D は作業面をフレームごとに確保する（400 × 300 で約 2.5 MB。GPU の無いときの経路）。
 - **材質と描画**　テクスチャはベースカラーだけ・IBL・法線マップ・線・点・ミップマップが無い・半透明の並べ替えは物ごとで、1 つの形の中の三角形は並べない・平行な光は 1 灯だけ。

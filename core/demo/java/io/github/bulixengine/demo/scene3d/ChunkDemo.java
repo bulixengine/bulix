@@ -4,11 +4,13 @@ import io.github.bulixengine.extension.scene3d.BufferAttribute;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
 import io.github.bulixengine.extension.scene3d.DirectionalLight;
 import io.github.bulixengine.extension.scene3d.Mesh;
+import io.github.bulixengine.extension.scene3d.OrthographicCamera;
 import io.github.bulixengine.extension.scene3d.PerspectiveCamera;
 import io.github.bulixengine.extension.scene3d.Scene;
 import io.github.bulixengine.extension.scene3d.TextureAtlas;
 import io.github.bulixengine.extension.scene3d.TextureFilter;
 import io.github.bulixengine.extension.scene3d.ToneMapping;
+import io.github.bulixengine.extension.scene3d.Viewport3D;
 
 /**
  * ブロックの地形 1 チャンク（P6b の口の見本）: 絵はアトラス 1 枚、面の陰は頂点の色、日光と松明は頂点の光。ブロックを叩くと壊れ、同じ配列を
@@ -32,9 +34,9 @@ final class ChunkDemo {
     private final BufferGeometry chunk;
     private int faces;
 
-    static void build(Scene scene) { new ChunkDemo(scene); }
+    static void build(Scene scene, Viewport3D view, Viewport3D map) { new ChunkDemo(scene, view, map); }
 
-    private ChunkDemo(Scene scene) {
+    private ChunkDemo(Scene scene, Viewport3D view, Viewport3D map) {
         for (int kind = GRASS; kind <= TORCH; kind++) atlas.add(tile(kind));
         for (int x = 0; x < SIZE; x++) {
             for (int z = 0; z < SIZE; z++) {
@@ -47,13 +49,18 @@ final class ChunkDemo {
 
         scene.setBackground(0xFF8FB8DE);
         scene.setFog(0x8FB8DE, 16, 45);
-        scene.setToneMapping(ToneMapping.ACES);
+        view.setToneMapping(ToneMapping.ACES);
+        map.setToneMapping(ToneMapping.ACES);
         scene.setBlockLight(0xFFA040, 1.6);
-        scene.setOrbitControls(true);
+        view.setOrbitControls(true);
         PerspectiveCamera camera = scene.createPerspectiveCamera(42, 0.1, 100);
         camera.setPosition(-9, 10, 13);
         camera.lookAt(0, 1.5, 0);
-        scene.setCamera(camera);
+        view.setCamera(camera);
+        OrthographicCamera above = scene.createOrthographicCamera(SIZE + 1, 0.1, 100);
+        above.setPosition(0, 15, 0.01);
+        above.lookAt(0, 0, 0);
+        map.setCamera(above);
         DirectionalLight sun = scene.createDirectionalLight(0xFFF4E0, 1);
         sun.setDirection(0.9, -1, 0.1);
         sun.setCastShadow(true);

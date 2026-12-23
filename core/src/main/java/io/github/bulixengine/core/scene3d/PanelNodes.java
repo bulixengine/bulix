@@ -3,7 +3,7 @@ package io.github.bulixengine.core.scene3d;
 import java.util.Arrays;
 
 /**
- * 1 つの 3D ワールドの、文書の部分木を貼った板（{@code <ui-panel-3d>}。P6c）の表。板は照らさない半透明の四角形のメッシュで、貼る画像は
+ * 1 つの 3D ワールドの、文書の部分木を貼った板（P6c）の表。板は照らさない半透明の四角形のメッシュで、貼る画像は
  * {@link Texture3D#ofPanel}（描画器が文書の絵を引く）。大きさは文書のレイアウトが決めるので、組んだ後に {@link #fit} で写す。板の値
  * （{@link PanelPart}）はノードと画像が同じ実体を持つ。
  *
@@ -14,7 +14,7 @@ public final class PanelNodes {
     public static final float PIXELS_PER_UNIT = 100f;
     private static final int[] NONE = {};
 
-    private record Entry(int node, int generation, int mesh, int material, PanelPart panel) { }
+    private record Entry(int node, int generation, int mesh, int material, Object element, PanelPart panel) { }
 
     private final Scene3DWorld world;
     private Entry[] entries = {};
@@ -28,25 +28,29 @@ public final class PanelNodes {
     /** {@code i} 番目の板の、文書の節の番号。 */
     public int number(int i) { return entries[i].panel.number(); }
 
+    /** {@code i} 番目の板のノード。 */
+    public int node(int i) { return entries[i].node; }
+
+    /** {@code i} 番目の板の中身を入れる要素（足した側が渡したもの。世界は中を見ない）。 */
+    public Object element(int i) { return entries[i].element; }
+
+    /** 文書の節 {@code number} の板の要素（無ければ null）。 */
+    public Object elementOf(int number) {
+        for (Entry e : entries) if (e.panel.number() == number) return e.element;
+        return null;
+    }
+
     private boolean alive(Entry e) {
         return world.arena().isAlive(e.node) && world.arena().generation(e.node) == e.generation;
     }
 
-    /** 文書の節 {@code number} の板のノード（無ければ {@link Scene3DArena#NULL_NODE}）。 */
-    public int nodeOf(int number) {
-        for (Entry e : entries) if (e.panel.number() == number && alive(e)) return e.node;
-        return Scene3DArena.NULL_NODE;
-    }
-
-    /** ノード {@code node} を、文書の節 {@code number} を貼る板にする（{@link #fit} が大きさを決めるまで描かない）。 */
-    public void add(int node, int number) {
+    /** ノード {@code node} を、文書の節 {@code number}（要素 {@code element}）を貼る板にする（{@link #fit} が大きさを決めるまで描かない）。 */
+    public void add(int node, int number, Object element) {
         PanelPart panel = new PanelPart(number, PIXELS_PER_UNIT, 0, 0);
         int mesh = world.geometry().register(MeshShapes.panel(1f, 1f)).meshId();
         int material = world.materials().register(look(0, panel)).materialId();
-        world.geometry().claimForDocument(mesh);
-        world.materials().claimForDocument(material);
         entries = Arrays.copyOf(entries, entries.length + 1);
-        entries[entries.length - 1] = new Entry(node, world.arena().generation(node), mesh, material, panel);
+        entries[entries.length - 1] = new Entry(node, world.arena().generation(node), mesh, material, element, panel);
         world.arena().setPart(node, panel);
         world.arena().setMaterial(node, material);
     }
@@ -73,7 +77,7 @@ public final class PanelNodes {
     private void become(int i, PanelPart panel) {
         Entry e = entries[i];
         if (panel.equals(e.panel) || !alive(e)) return;
-        entries[i] = new Entry(e.node, e.generation, e.mesh, e.material, panel);
+        entries[i] = new Entry(e.node, e.generation, e.mesh, e.material, e.element, panel);
         world.arena().setPart(e.node, panel);
         world.materials().replace(e.material, look(e.material, panel));
         boolean shown = panel.width() > 0;
@@ -94,6 +98,16 @@ public final class PanelNodes {
             world.disposeMaterial(e.material);
             return;
         }
+    }
+
+    /** 捨てたノードの板を 1 枚選び、形と材質を捨てて、その要素を返す（無ければ null）。 */
+    public Object takeDead() {
+        for (Entry e : entries) {
+            if (alive(e)) continue;
+            remove(e.panel.number());
+            return e.element;
+        }
+        return null;
     }
 
     /** 絵に出る板のノードの番号（変形は解いてあること）。 */

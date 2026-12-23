@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 物を子に持てるもの: 場面（{@link Scene}）と、場面の物（{@link Object3D}）。子の並びとイベントの受け手の口を持つ。
  *
- * <p>イベントは、ポインタの下でいちばん手前の物から親へ、場面へと泡立ち、その後で文書の {@code <scene-3d>} 要素の受け手（と、その祖先）へ
+ * <p>イベントは、ポインタの下でいちばん手前の物から親へ、場面へと泡立ち、その後でポインタのある窓の要素 {@code <viewport-3d>} の受け手（と、その祖先）へ
  * 続く。種類は {@code click}・{@code dblclick}・{@code auxclick}・{@code contextmenu}・{@code pointerdown}・{@code pointerup}・
  * {@code pointermove}・{@code wheel} と、泡立たない {@code pointerenter}・{@code pointerleave}（ポインタが動かず物の方が動いたときも、次の
  * フレームで届く）。上に重なった 2D の要素の上では届かない。</p>
@@ -20,7 +20,6 @@ public interface SceneNode {
      * {@code child} を最後の子にする（ほかの所に付いていれば移す）。姿勢は親から見た値なので、見える所は親に合わせて変わる。
      *
      * @throws IllegalArgumentException 別の場面の物・自分か自分の祖先
-     * @throws IllegalStateException    文書の要素の物（並びは文書が決める）
      */
     void add(Object3D child);
 

@@ -53,13 +53,11 @@ public interface BufferGeometry {
      */
     void update(int vertexCount, int indexCount);
 
-    /** 書き換えられないか（箱・球・板・glTF・文書のタグの形）。 */
+    /** 書き換えられないか（箱・球・板・glTF）。 */
     boolean isFrozen();
 
     /**
      * 形を捨て、メモリを手放す。使っている物は残り、形の無い物になる（{@link Mesh#setGeometry} で付け直せる）。もう 1 度呼んでも何も起きない。
-     *
-     * @throws IllegalStateException 文書のタグの形
      */
     void dispose();
 }

@@ -2,11 +2,11 @@ package io.github.bulixengine.core.scene3d;
 
 /**
  * 1 つの 3D ワールドのある時点の不変の写し（論理と描画の境界で描画の側へ渡す値。{@link Scene3DWorld#snapshot()}）。論理の側が変形を解き、
- * 描けるノード（場面に付いていて見えていて、メッシュを持つ）のメッシュ・材質・ワールド行列・境界箱と、カメラ・ライト・設定・ジオメトリを
- * 詰めて持つ。描画の側と当たり判定（{@link Raycaster3D}）はこれだけを読み、描く範囲の縦横比でカメラの行列を作る。
+ * 描けるノード（場面に付いていて見えていて、メッシュを持つ）のメッシュ・材質・ワールド行列・境界箱と、ライト・見た目・ジオメトリを
+ * 詰めて持つ。どのカメラで映すかは窓の写し {@link ViewportSnapshot} が持ち、同じ世界を映す窓どうしはこの実体を分け合う。
  *
  * <p>ノードはスロットの番号で読む（{@link #next} で描けるものだけをたどる）。中身は部分ごと（ノードの塊 {@link NodeChunk}・材質の表・
- * ライト・カメラ・ジオメトリ）に共有し、変わらなかった部分は前の写しと同じ実体を指すので、読み手は実体の同一性（{@code ==}）だけで
+ * ライト・ジオメトリ）に共有し、変わらなかった部分は前の写しと同じ実体を指すので、読み手は実体の同一性（{@code ==}）だけで
  * 「変わっていない」を判る（世代の数は持たない）。</p>
  */
 public final class Scene3DSnapshot {
@@ -19,7 +19,6 @@ public final class Scene3DSnapshot {
 
     private final long worldId;
     private final SceneLook look;
-    private final CameraSpec camera;
     private final LightDesc light;
     private final MeshBuffers geometry;
     private final MaterialDesc[] materials;
@@ -28,10 +27,9 @@ public final class Scene3DSnapshot {
     private final int[] panels;
 
     /** {@link Scene3DWorld#snapshot()} が、変形を解いてから呼ぶ。部分は共有する（写した後に書き換えない）。 */
-    Scene3DSnapshot(Scene3DWorld w, CameraSpec camera, LightDesc light, NodeChunk[] nodes) {
+    Scene3DSnapshot(Scene3DWorld w, LightDesc light, NodeChunk[] nodes) {
         this.worldId = w.worldId();
         this.look = w.look();
-        this.camera = camera;
         this.light = light;
         this.geometry = w.geometry().buffers();
         this.materials = w.materials().table();
@@ -53,17 +51,16 @@ public final class Scene3DSnapshot {
         return map == null ? null : map.panel();
     }
 
+    /** 文書の節 {@code number} を貼った、絵に出る板のノード（無ければ -1）。 */
+    public int nodeOfPanel(int number) {
+        for (int node : panels) if (panel(node).number() == number) return node;
+        return -1;
+    }
+
     public long worldId() { return worldId; }
 
-    /** 写し方（背景・ブルーム・霧・トーンマップほか）。 */
+    /** 世界の見た目（背景・霧・ブロックの光）。 */
     public SceneLook look() { return look; }
-
-    /** 写したカメラを {@code dst}（読み手の作業用）へ写し、描く範囲 {@code width × height} の縦横比を入れる。 */
-    public CameraSpec cameraInto(CameraSpec dst, int width, int height) {
-        dst.copyFrom(camera);
-        if (width > 0 && height > 0) dst.setAspect((float) width / (float) height);
-        return dst;
-    }
 
     /** 写したライト（読むだけ。書き換えない）。 */
     public LightDesc light() { return light; }
