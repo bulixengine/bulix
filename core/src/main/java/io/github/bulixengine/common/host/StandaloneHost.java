@@ -589,6 +589,9 @@ public final class StandaloneHost implements AutoCloseable {
         if (tickQueued.compareAndSet(false, true)) loop.postFrame(tickTask);
     }
 
+    /** 頼んだフレームを、呼び手方式なら確定するまで待つ（{@link LogicLoop#awaitCaller}）。 */
+    void awaitFrame() { loop.awaitCaller(); }
+
     /** フレームを組む直前に、論理の側で組む時刻を渡す口（手動の時計のビューが時計を進める。M6f-10）。 */
     void beforeTick(java.util.function.DoubleConsumer hook) {
         beforeTick = hook;

@@ -613,3 +613,5 @@ M6f-7H | ContentEditableNothingLostTest#oneKeyRemovesAtMostOneThing, ContentEdit
 M6f-7H | ContentEditableNothingLostTest#cuttingMovesExactlyTheSelectedText, ContentEditableNavigationTest#selectedTextStopsAtAnIsland | 編集できない要素が続けて並ぶと、切り取りが写した要素を元の場所に残した。削除の終わりを、見えている選択の終わりと同じ所（終点のある要素のすぐ手前）にする
 M6f-7H | ContentEditableNothingLostTest#oneKeyRemovesAtMostOneThing | 直に置いた行とブロックをつなぐと、ブロックの後ろの行までつながった・画像だけの段落の後ろの Backspace で画像と文字の順が入れ替わった。つなぐのは 1 行だけにして、残る行との境目に br を置き、物の中の点を使わない
 M6f-7H | ContentEditableNothingLostTest#theArrowsReachEveryLetter | hr・編集できないブロックの隣で、左右の矢印が同じ点に止まり続けうる。境界点にしても同じ位置に戻る所だけに止まる
+M6f-7H | CallerFrameTest#aStepWaitsForTheThreadThatRunsTheLogicSide, CallerFrameTest#aFrameDrawsWhatItHasJustStepped | 呼び手方式で、ほかのスレッドの post が論理の側を動かしている最中に stepLogic・frame を呼ぶと、頼むだけで戻り、続けて前のフレームを描いた（別のスレッドで組んだ形を入れる場面が、まれに空で出た。CI で見つけた）。そのスレッドが確定するまで待つ
+M6f-7H | LogicLoopTest#aFailureInWorkThatArrivesAtTheEndOfADrainIsReported | 論理のワーカーが片付けを終える隙間に入った仕事を自分で続けるとき、その失敗を onError へ報告せずワーカーのスレッドへ投げた。投げ直す相手の居ない続きは報告する
