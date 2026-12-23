@@ -32,6 +32,7 @@ final class Scene3DGeometry implements AutoCloseable {
             MeshHandle h = now.mesh(id);
             copy(h.vertices(), h.firstVertex(), h.vertexCount());
             copy(h.indices(), h.firstIndex(), h.indexCount());
+            if (h.skin() != null) copy(h.skin().page(), h.skin().first(), h.vertexCount());
         }
         for (Iterator<Map.Entry<GeometryPage, GpuBuffer>> it = buffers.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<GeometryPage, GpuBuffer> e = it.next();
@@ -45,7 +46,8 @@ final class Scene3DGeometry implements AutoCloseable {
     private void copy(GeometryPage page, int first, int count) {
         GpuBuffer to = buffers.get(page);
         if (to == null) {
-            to = device.createBuffer(new BufferDesc(page.sizeBytes(), page.isVertices() ? BufferUsage.VERTEX : BufferUsage.INDEX));
+            to = device.createBuffer(new BufferDesc(page.sizeBytes(),
+                    page.isVertices() ? BufferUsage.VERTEX : page.isSkin() ? BufferUsage.RECORD : BufferUsage.INDEX));
             buffers.put(page, to);
         }
         int at = first * page.stride(), length = count * page.stride();

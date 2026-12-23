@@ -3,6 +3,7 @@ package io.github.bulixengine.demo.scene3d;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.common.scene3d.SceneImpl;
 import io.github.bulixengine.demo.DemoLaunch;
+import io.github.bulixengine.extension.scene3d.AnimationMixer;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
 import io.github.bulixengine.extension.scene3d.DirectionalLight;
 import io.github.bulixengine.extension.scene3d.Material;
@@ -19,9 +20,9 @@ import java.util.Base64;
 
 /**
  * インタラクティブな 3D のデモ（公開 API {@link Scene} の使い方の見本。利用者は {@code Scene3D#scene} から引く）。{@code <scene-3d>} 3 枚:
- * ①粗さ × 金属度の GGX PBR の球の格子 ②コードで組み立てた glTF（.gltf の埋め込み）の回転する角錐と、小さな球・床
+ * ①粗さ × 金属度の GGX PBR の球の格子 ②コードで組み立てた glTF（.gltf の埋め込み）の回転する角錐と、小さな球・床・骨で揺れる草（{@link MotionDemo}）。影つき
  * ③叩くと壊れるブロックの地形（{@link ChunkDemo}）と、その中に置いた HTML の看板・歩く視点（{@link WalkDemo}）。どれもドラッグで回転・ホイールでズーム、物体にマウスを乗せると光り、クリックで選択できる。
- * 窓では GL、{@code --png} ではソフトウェアの 3D ラスタライザで描かれる（同じシーンモデル）。
+ * 窓では GL、{@code --png} ではソフトウェアの 3D ラスタライザで描かれる（同じシーンモデル。影は GPU で描くときだけ出る）。
  *
  * <pre>
  * ./gradlew :core-desktop:runScene3d                                          可変ウィンドウで表示（最大化・マウスリサイズ可）
@@ -42,6 +43,7 @@ public final class Scene3DApp {
         Scene grid = SceneImpl.of(view.ui(), view.ui().findNode("grid")), model = SceneImpl.of(view.ui(), view.ui().findNode("model"));
         buildGrid(grid, doc);
         Object3D pyramid = buildModel(model, doc);
+        AnimationMixer plant = MotionDemo.build(model, 1.9, -0.7, -1.2);
         Scene land = SceneImpl.of(view.ui(), view.ui().findNode("chunk"));
         ChunkDemo.build(land);
         WalkDemo.build(land, doc, doc.getElementById("chunk"));
@@ -61,7 +63,10 @@ public final class Scene3DApp {
         model.setAnimationLoop(time -> {
             double dt = Double.isNaN(last[0]) ? 0 : (time - last[0]) / 1000;
             last[0] = time;
-            if (on[0]) pyramid.rotateY(dt * 0.9);
+            if (on[0]) {
+                pyramid.rotateY(dt * 0.9);
+                plant.update(dt);
+            }
         });
     }
 
@@ -86,6 +91,7 @@ public final class Scene3DApp {
         scene.setCamera(camera);
         DirectionalLight light = scene.createDirectionalLight(sun, strength);
         light.setDirection(dx, dy, dz);
+        light.setCastShadow(true);
         scene.add(light);
         scene.add(scene.createAmbientLight(sky, 1));
     }
@@ -118,7 +124,7 @@ public final class Scene3DApp {
 
     /** 埋め込み .gltf（角錐）を読み、まわりに小さな球と床を置く。回す物を返す。クリックは場面で 1 度に受ける。 */
     private static Object3D buildModel(Scene scene, Document doc) {
-        stage(scene, 38, 1.4, 5.2, 0.5, 0xFFFAF2, 1.2, -0.5, -0.8, -0.6, 0x2E3342);
+        stage(scene, 38, 1.4, 5.2, 0.5, 0xFFFAF2, 1.6, -0.9, -0.9, -0.1, 0x2E3342);
         Object3D pyramid = scene.loadGltf(pyramidGltf());
         pyramid.setRotation(0.25, 0, 0);
         scene.add(pyramid);

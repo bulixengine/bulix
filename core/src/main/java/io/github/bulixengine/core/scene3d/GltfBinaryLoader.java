@@ -4,14 +4,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import io.github.bulixengine.core.net.DataUri;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * glTF 2.0 の読み込み（{@code .glb} と、{@code data:} URI で埋め込んだ {@code .gltf}）。gson と {@link ByteBuffer} だけで、
@@ -20,18 +17,15 @@ import java.util.Map;
  * <p>対応: 三角形（TRIANGLES・STRIP・FAN）・{@code POSITION}/{@code NORMAL}/{@code TEXCOORD_0}/{@code COLOR_0}・
  * 8/16/32 bit インデックス・{@code byteStride}・シーンのノード階層（TRS と {@code matrix}）・
  * {@code pbrMetallicRoughness}・{@code emissiveFactor}・{@code baseColorTexture}・{@code alphaMode}（{@code alphaCutoff}）・{@code doubleSided}・{@code KHR_materials_unlit}・
- * {@code KHR_materials_emissive_strength}。法線が無ければ面の法線を平均して作る。
+ * {@code KHR_materials_emissive_strength}・スキン（{@code JOINTS_0}/{@code WEIGHTS_0}）と節の動き（{@link GltfMotion}）。法線が無ければ面の法線を平均して作る。
  * 未対応（読むと {@link GltfException}）: 外部ファイル参照の URI・sparse accessor・Draco 等の必須拡張。
- * 接線（{@code TANGENT}）と、ベースカラー以外のテクスチャは使わないので読まない。
+ * 接線（{@code TANGENT}）と、ベースカラー以外のテクスチャ、形のモーフ（{@code targets}・{@code weights}）は使わないので読まない。
  *
  * <p>色は glTF の線形値を sRGB へ符号化して {@link MaterialDesc#baseColorArgb()} にする（レンダラーが線形へ戻して計算する）。
  * 解析と検証を終えてから登録するので、失敗したときに {@link Scene3DWorld} は変わらない。
  * 解析用の一時領域はヒープ配列だけで、ダイレクトメモリは {@link GeometryPool}・{@link Scene3DArena} が持つ分だけ増える。
  */
 public final class GltfBinaryLoader {
-    /** 復号した画像の画素数の上限（これを超える画像は画像なしで読み込む）。 */
-    private static final long MAX_IMAGE_PIXELS = 4096L * 4096L;
-
     private GltfBinaryLoader() {}
 
     /** 読み込めなかった理由（形式の誤り・未対応・上限超え）。 */
@@ -79,7 +73,7 @@ public final class GltfBinaryLoader {
     private static final class Node {
         float[] trs = {0, 0, 0, 0, 0, 0, 1, 1, 1, 1}; // pos3 quat4 scale3
         int[] children = new int[0];
-        int mesh = -1; String name;
+        int mesh = -1, skin = -1; String name;
     }
 
     private static final class Mat {
@@ -98,6 +92,10 @@ public final class GltfBinaryLoader {
         final List<List<Prim>> meshes = new ArrayList<>();
         final List<Mat> materials = new ArrayList<>();
         int[] sceneRoots = new int[0];
+        List<GltfMotion.Skin> skins = List.of();
+        List<MotionClip> clips = List.of();
+        /** 場面に置く節。 */
+        boolean[] placed;
         int skipped;
     }
 
@@ -136,9 +134,9 @@ public final class GltfBinaryLoader {
         } catch (com.google.gson.JsonParseException e) {
             throw new GltfException("invalid glTF JSON: " + e.getMessage());
         }
-        JsonObject asset = obj(root, "asset");
-        if (asset == null || !"2.0".equals(str(asset, "version"))) throw new GltfException("glTF asset.version must be 2.0");
-        JsonArray required = arr(root, "extensionsRequired");
+        JsonObject asset = GltfBuffers.obj(root, "asset");
+        if (asset == null || !"2.0".equals(GltfBuffers.str(asset, "version"))) throw new GltfException("glTF asset.version must be 2.0");
+        JsonArray required = GltfBuffers.arr(root, "extensionsRequired");
         if (required != null) {
             for (JsonElement e : required) {
                 String name = e.getAsString();
@@ -148,48 +146,54 @@ public final class GltfBinaryLoader {
             }
         }
 
-        Ctx c = new Ctx(root, bin);
+        GltfBuffers c = new GltfBuffers(root, bin);
         Parsed out = new Parsed();
-        JsonArray mats = arr(root, "materials");
+        JsonArray mats = GltfBuffers.arr(root, "materials");
         if (mats != null) for (JsonElement m : mats) out.materials.add(material(c, m.getAsJsonObject()));
-        JsonArray meshes = arr(root, "meshes");
+        JsonArray meshes = GltfBuffers.arr(root, "meshes");
         if (meshes != null) {
             for (JsonElement m : meshes) out.meshes.add(mesh(c, m.getAsJsonObject(), out));
         }
-        JsonArray nodes = arr(root, "nodes");
+        JsonArray nodes = GltfBuffers.arr(root, "nodes");
         if (nodes != null) {
             if (nodes.size() > MAX_NODES) throw new GltfException("too many nodes: " + nodes.size());
             for (JsonElement n : nodes) out.nodes.add(node(n.getAsJsonObject(), out));
         }
         for (Node n : out.nodes) {
-            for (int ch : n.children) check(ch, out.nodes.size(), "node child");
+            for (int ch : n.children) GltfBuffers.check(ch, out.nodes.size(), "node child");
             if (n.mesh >= out.meshes.size()) throw new GltfException("node.mesh out of range: " + n.mesh);
         }
         out.sceneRoots = sceneRoots(root, out.nodes.size());
-        checkAcyclic(out);
+        boolean[] placed = out.placed = checkAcyclic(out);
+        out.skins = GltfMotion.skins(c, placed);
+        for (int i = 0; i < placed.length; i++) if (placed[i]) checkSkin(out, out.nodes.get(i));
+        String[] names = new String[placed.length];
+        for (int i = 0; i < names.length; i++) names[i] = out.nodes.get(i).name;
+        out.clips = GltfMotion.clips(c, names, placed);
+        for (int i = 0; i < names.length; i++) out.nodes.get(i).name = names[i];
         return out;
     }
 
     private static int[] sceneRoots(JsonObject root, int nodeCount) {
-        JsonArray scenes = arr(root, "scenes");
+        JsonArray scenes = GltfBuffers.arr(root, "scenes");
         if (scenes != null && scenes.size() > 0) {
             int idx = root.has("scene") ? root.get("scene").getAsInt() : 0;
-            check(idx, scenes.size(), "scene");
-            JsonArray ns = arr(scenes.get(idx).getAsJsonObject(), "nodes");
+            GltfBuffers.check(idx, scenes.size(), "scene");
+            JsonArray ns = GltfBuffers.arr(scenes.get(idx).getAsJsonObject(), "nodes");
             if (ns == null) return new int[0];
             int[] r = new int[ns.size()];
             for (int i = 0; i < r.length; i++) {
                 r[i] = ns.get(i).getAsInt();
-                check(r[i], nodeCount, "scene node");
+                GltfBuffers.check(r[i], nodeCount, "scene node");
             }
             return r;
         }
         // シーンが無ければ、他のノードの子になっていないノードを根にする
         boolean[] child = new boolean[nodeCount];
-        JsonArray nodes = arr(root, "nodes");
+        JsonArray nodes = GltfBuffers.arr(root, "nodes");
         if (nodes != null) {
             for (JsonElement n : nodes) {
-                JsonArray ch = arr(n.getAsJsonObject(), "children");
+                JsonArray ch = GltfBuffers.arr(n.getAsJsonObject(), "children");
                 if (ch != null) for (JsonElement e : ch) {
                     int i = e.getAsInt();
                     if (i >= 0 && i < nodeCount) child[i] = true;
@@ -201,9 +205,27 @@ public final class GltfBinaryLoader {
         return r.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    private static void checkAcyclic(Parsed p) {
+    /** 場面の木に閉路と共有が無いことを確かめ、場面に置く節を返す。 */
+    private static boolean[] checkAcyclic(Parsed p) {
         int[] state = new int[p.nodes.size()]; // 0 未訪問 1 訪問中 2 済
         for (int r : p.sceneRoots) visit(p, r, state, 0);
+        boolean[] placed = new boolean[state.length];
+        for (int i = 0; i < placed.length; i++) placed[i] = state[i] == 2;
+        return placed;
+    }
+
+    /** 骨で動く節の形が、骨組みに無い骨を指していないことを確かめる。 */
+    private static void checkSkin(Parsed p, Node n) {
+        if (n.skin < 0 || n.mesh < 0) return;
+        GltfBuffers.check(n.skin, p.skins.size(), "skin");
+        int joints = p.skins.get(n.skin).joints().length;
+        for (Prim prim : p.meshes.get(n.mesh)) {
+            float[] joint = prim.shape.joint();
+            if (joint == null) continue;
+            for (int i = 0; i < joint.length; i++) {
+                if (prim.shape.weight()[i] > 0f && joint[i] >= joints) throw new GltfException("JOINTS_0 " + (int) joint[i] + " is not in the skin (" + joints + ")");
+            }
+        }
     }
 
     private static void visit(Parsed p, int n, int[] state, int depth) {
@@ -217,21 +239,22 @@ public final class GltfBinaryLoader {
 
     private static Node node(JsonObject o, Parsed out) {
         Node n = new Node();
-        n.name = str(o, "name");
+        n.name = GltfBuffers.str(o, "name");
         if (o.has("mesh")) n.mesh = o.get("mesh").getAsInt();
-        JsonArray ch = arr(o, "children");
+        if (o.has("skin")) n.skin = o.get("skin").getAsInt();
+        JsonArray ch = GltfBuffers.arr(o, "children");
         if (ch != null) {
             n.children = new int[ch.size()];
             for (int i = 0; i < n.children.length; i++) n.children[i] = ch.get(i).getAsInt();
         }
-        JsonArray m = arr(o, "matrix");
+        JsonArray m = GltfBuffers.arr(o, "matrix");
         if (m != null) {
             if (m.size() != 16) throw new GltfException("node.matrix must have 16 elements");
             float[] f = new float[16];
             for (int i = 0; i < 16; i++) f[i] = m.get(i).getAsFloat();
             decompose(f, n.trs);
         } else {
-            JsonArray t = arr(o, "translation"), r = arr(o, "rotation"), s = arr(o, "scale");
+            JsonArray t = GltfBuffers.arr(o, "translation"), r = GltfBuffers.arr(o, "rotation"), s = GltfBuffers.arr(o, "scale");
             if (t != null) fill(t, 3, n.trs, 0, "translation");
             if (r != null) fill(r, 4, n.trs, 3, "rotation");
             if (s != null) fill(s, 3, n.trs, 7, "scale");
@@ -297,33 +320,61 @@ public final class GltfBinaryLoader {
         return (float) Math.sqrt(x * x + y * y + z * z);
     }
 
-    private static Mat material(Ctx c, JsonObject o) {
+    /**
+     * {@code textures[index]} の画像を {@link Texture3D} にする（同じ画像は 1 回だけ復号して共有）。{@code m.mapRepeat} へ
+     * sampler の wrap を写し（既定は REPEAT。S・T の片方でも REPEAT でなければ張り付き）、{@code magFilter} が NEAREST なら補間しない。復号できない・大きすぎる画像は
+     * null（モデルは画像なしで読む）。
+     */
+    private static Texture3D baseColorImage(GltfBuffers c, int textureIndex, Mat m) {
+        JsonArray texs = GltfBuffers.arr(c.root, "textures");
+        if (texs == null) throw new GltfException("no textures");
+        GltfBuffers.check(textureIndex, texs.size(), "texture");
+        JsonObject t = texs.get(textureIndex).getAsJsonObject();
+        m.mapRepeat = true;
+        boolean nearest = false;
+        if (t.has("sampler")) {
+            JsonArray ss = GltfBuffers.arr(c.root, "samplers");
+            int si = t.get("sampler").getAsInt();
+            if (ss == null) throw new GltfException("no samplers");
+            GltfBuffers.check(si, ss.size(), "sampler");
+            JsonObject s = ss.get(si).getAsJsonObject();
+            int ws = s.has("wrapS") ? s.get("wrapS").getAsInt() : 10497;
+            int wt = s.has("wrapT") ? s.get("wrapT").getAsInt() : 10497;
+            m.mapRepeat = ws == 10497 && wt == 10497;
+            nearest = s.has("magFilter") && s.get("magFilter").getAsInt() == 9728;
+        }
+        if (!t.has("source")) return null;
+        Texture3D image = c.image(t.get("source").getAsInt());
+        return image == null ? null : image.nearest(nearest);
+    }
+
+    private static Mat material(GltfBuffers c, JsonObject o) {
         Mat m = new Mat();
-        JsonObject pbr = obj(o, "pbrMetallicRoughness");
+        JsonObject pbr = GltfBuffers.obj(o, "pbrMetallicRoughness");
         float[] base = {1, 1, 1, 1};
         if (pbr != null) {
-            JsonArray bc = arr(pbr, "baseColorFactor");
+            JsonArray bc = GltfBuffers.arr(pbr, "baseColorFactor");
             if (bc != null) {
                 if (bc.size() != 4) throw new GltfException("baseColorFactor must have 4 elements");
                 for (int i = 0; i < 4; i++) base[i] = bc.get(i).getAsFloat();
             }
             if (pbr.has("metallicFactor")) m.metallic = clamp01(pbr.get("metallicFactor").getAsFloat());
             if (pbr.has("roughnessFactor")) m.roughness = clamp01(pbr.get("roughnessFactor").getAsFloat());
-            JsonObject bt = obj(pbr, "baseColorTexture");
+            JsonObject bt = GltfBuffers.obj(pbr, "baseColorTexture");
             // TEXCOORD_0 だけ読む（texCoord が 1 以上の材質は画像なしで読み込む）
             if (bt != null && bt.has("index") && (!bt.has("texCoord") || bt.get("texCoord").getAsInt() == 0)) {
-                m.map = c.baseColorImage(bt.get("index").getAsInt(), m);
+                m.map = baseColorImage(c, bt.get("index").getAsInt(), m);
             }
         }
         m.argb = (byteOf(base[3]) << 24) | (byteOf(srgb(base[0])) << 16) | (byteOf(srgb(base[1])) << 8) | byteOf(srgb(base[2]));
-        JsonObject ext = obj(o, "extensions");
+        JsonObject ext = GltfBuffers.obj(o, "extensions");
         float strength = 1f;
         if (ext != null) {
             m.unlit = ext.has("KHR_materials_unlit");
-            JsonObject es = obj(ext, "KHR_materials_emissive_strength");
+            JsonObject es = GltfBuffers.obj(ext, "KHR_materials_emissive_strength");
             if (es != null && es.has("emissiveStrength")) strength = Math.max(0f, es.get("emissiveStrength").getAsFloat());
         }
-        JsonArray em = arr(o, "emissiveFactor");
+        JsonArray em = GltfBuffers.arr(o, "emissiveFactor");
         if (em != null) {
             if (em.size() != 3) throw new GltfException("emissiveFactor must have 3 elements");
             float r = em.get(0).getAsFloat() * strength, g = em.get(1).getAsFloat() * strength, b = em.get(2).getAsFloat() * strength;
@@ -335,7 +386,7 @@ public final class GltfBinaryLoader {
                 m.emissiveRgb = (byteOf(srgb(r * k)) << 16) | (byteOf(srgb(g * k)) << 8) | byteOf(srgb(b * k));
             }
         }
-        String mode = str(o, "alphaMode");
+        String mode = GltfBuffers.str(o, "alphaMode");
         if ("MASK".equals(mode)) {
             m.blend = BlendMode3D.MASK;
             m.cutoff = o.has("alphaCutoff") ? clamp01(o.get("alphaCutoff").getAsFloat()) : MaterialDesc.DEFAULT_CUTOFF;
@@ -346,9 +397,9 @@ public final class GltfBinaryLoader {
         return m;
     }
 
-    private static List<Prim> mesh(Ctx c, JsonObject o, Parsed out) {
+    private static List<Prim> mesh(GltfBuffers c, JsonObject o, Parsed out) {
         List<Prim> prims = new ArrayList<>();
-        JsonArray ps = arr(o, "primitives");
+        JsonArray ps = GltfBuffers.arr(o, "primitives");
         if (ps == null) return prims;
         for (JsonElement pe : ps) {
             JsonObject p = pe.getAsJsonObject();
@@ -357,7 +408,7 @@ public final class GltfBinaryLoader {
                 out.skipped++; // 点・線は描かない
                 continue;
             }
-            JsonObject attrs = obj(p, "attributes");
+            JsonObject attrs = GltfBuffers.obj(p, "attributes");
             if (attrs == null || !attrs.has("POSITION")) throw new GltfException("primitive has no POSITION");
             float[] pos = c.floats(attrs.get("POSITION").getAsInt(), 3);
             int n = pos.length / 3;
@@ -365,8 +416,11 @@ public final class GltfBinaryLoader {
             float[] uv = attrs.has("TEXCOORD_0") ? c.floats(attrs.get("TEXCOORD_0").getAsInt(), 2) : null;
             int channels = attrs.has("COLOR_0") ? c.acc(attrs.get("COLOR_0").getAsInt()).components : 3;
             if (channels != 3 && channels != 4) throw new GltfException("COLOR_0 must be VEC3 or VEC4");
+            float[] joints = attrs.has("JOINTS_0") && attrs.has("WEIGHTS_0") ? c.floats(attrs.get("JOINTS_0").getAsInt(), 4) : null;
+            float[] weights = joints == null ? null : c.floats(attrs.get("WEIGHTS_0").getAsInt(), 4);
             float[] color = attrs.has("COLOR_0") ? c.floats(attrs.get("COLOR_0").getAsInt(), channels) : null;
-            if ((nor != null && nor.length / 3 != n) || (uv != null && uv.length / 2 != n) || (color != null && color.length / channels != n)) {
+            if ((nor != null && nor.length / 3 != n) || (uv != null && uv.length / 2 != n) || (color != null && color.length / channels != n)
+                    || (joints != null && (joints.length / 4 != n || weights.length / 4 != n))) {
                 throw new GltfException("attribute counts differ from POSITION");
             }
             int[] idx;
@@ -379,7 +433,7 @@ public final class GltfBinaryLoader {
             for (int i : idx) if (i < 0 || i >= n) throw new GltfException("index " + i + " out of vertex range " + n);
             if (color != null) for (int i = 0; i < color.length; i++) if (i % channels != 3) color[i] = LinearColor.toSrgb(clamp01(color[i]));
             Prim prim = new Prim();
-            prim.shape = new MeshSource(pos, nor, uv, color, channels, null, idx, n, idx.length);
+            prim.shape = new MeshSource(pos, nor, uv, color, channels, null, idx, n, idx.length, joints, weights);
             prim.shape.check(); // 登録を始める前に断る
             prim.material = p.has("material") ? p.get("material").getAsInt() : -1;
             if (prim.material >= out.materials.size() && prim.material >= 0) throw new GltfException("material out of range: " + prim.material);
@@ -411,219 +465,6 @@ public final class GltfBinaryLoader {
         return out;
     }
 
-    // ------------------------------------------------------------------ バッファ・accessor
-
-    private static final class Ctx {
-        final JsonObject root;
-        final byte[] glbBin;
-        final Map<Integer, byte[]> buffers = new HashMap<>();
-
-        Ctx(JsonObject root, byte[] glbBin) {
-            this.root = root;
-            this.glbBin = glbBin;
-        }
-
-        private final java.util.Map<Integer, Texture3D> images = new java.util.HashMap<>();
-        private final java.util.Set<Integer> failedImages = new java.util.HashSet<>();
-
-        /**
-         * {@code textures[index]} の画像を {@link Texture3D} にする（同じ画像は 1 回だけ復号して共有）。{@code m.mapRepeat} へ
-         * sampler の wrap を写し（既定は REPEAT。S・T の片方でも REPEAT でなければ張り付き）、{@code magFilter} が NEAREST なら補間しない。復号できない・大きすぎる画像は
-         * null（モデルは画像なしで読む）。
-         */
-        Texture3D baseColorImage(int textureIndex, Mat m) {
-            JsonArray texs = arr(root, "textures");
-            if (texs == null) throw new GltfException("no textures");
-            check(textureIndex, texs.size(), "texture");
-            JsonObject t = texs.get(textureIndex).getAsJsonObject();
-            m.mapRepeat = true;
-            boolean nearest = false;
-            if (t.has("sampler")) {
-                JsonArray ss = arr(root, "samplers");
-                int si = t.get("sampler").getAsInt();
-                if (ss == null) throw new GltfException("no samplers");
-                check(si, ss.size(), "sampler");
-                JsonObject s = ss.get(si).getAsJsonObject();
-                int ws = s.has("wrapS") ? s.get("wrapS").getAsInt() : 10497;
-                int wt = s.has("wrapT") ? s.get("wrapT").getAsInt() : 10497;
-                m.mapRepeat = ws == 10497 && wt == 10497;
-                nearest = s.has("magFilter") && s.get("magFilter").getAsInt() == 9728;
-            }
-            if (!t.has("source")) return null;
-            Texture3D image = image(t.get("source").getAsInt());
-            return image == null ? null : image.nearest(nearest);
-        }
-
-        private Texture3D image(int i) {
-            Texture3D cached = images.get(i);
-            if (cached != null) return cached;
-            if (failedImages.contains(i)) return null;
-            JsonArray imgs = arr(root, "images");
-            if (imgs == null) throw new GltfException("no images");
-            check(i, imgs.size(), "image");
-            JsonObject o = imgs.get(i).getAsJsonObject();
-            byte[] bytes = null;
-            String uri = str(o, "uri");
-            if (uri != null) {
-                if (!DataUri.is(uri)) throw new GltfException("external image files are not supported: " + uri);
-                bytes = dataUri(uri, "image " + i);
-            } else if (o.has("bufferView")) {
-                JsonArray bvs = arr(root, "bufferViews");
-                int bvi = o.get("bufferView").getAsInt();
-                if (bvs == null) throw new GltfException("no bufferViews");
-                check(bvi, bvs.size(), "bufferView");
-                JsonObject bv = bvs.get(bvi).getAsJsonObject();
-                byte[] buf = buffer(bv.get("buffer").getAsInt());
-                long off = bv.has("byteOffset") ? bv.get("byteOffset").getAsLong() : 0;
-                long len = bv.get("byteLength").getAsLong();
-                if (off < 0 || len < 0 || off + len > buf.length) throw new GltfException("image " + i + " reads outside its buffer");
-                bytes = java.util.Arrays.copyOfRange(buf, (int) off, (int) (off + len));
-            }
-            Texture3D tex = null;
-            if (bytes != null) {
-                try {
-                    io.github.bulixengine.core.raster.DecodedBitmap bmp =
-                            io.github.bulixengine.core.raster.ImageDecoder.standard().decode(bytes);
-                    if (bmp != null && (long) bmp.width() * bmp.height() <= MAX_IMAGE_PIXELS) {
-                        tex = new Texture3D(bmp.width(), bmp.height(), bmp.argb());
-                    }
-                } catch (java.io.IOException | RuntimeException e) {
-                    tex = null; // 読めない画像は無いものとして扱う
-                }
-            }
-            if (tex == null) failedImages.add(i);
-            else images.put(i, tex);
-            return tex;
-        }
-
-        byte[] buffer(int i) {
-            byte[] cached = buffers.get(i);
-            if (cached != null) return cached;
-            JsonArray bs = arr(root, "buffers");
-            if (bs == null) throw new GltfException("no buffers");
-            check(i, bs.size(), "buffer");
-            JsonObject b = bs.get(i).getAsJsonObject();
-            long byteLength = b.has("byteLength") ? b.get("byteLength").getAsLong() : -1;
-            byte[] data;
-            String uri = str(b, "uri");
-            if (uri == null) {
-                if (i != 0 || glbBin == null) throw new GltfException("buffer " + i + " has no uri and no GLB binary chunk");
-                data = glbBin;
-            } else if (DataUri.is(uri)) {
-                data = dataUri(uri, "buffer " + i);
-            } else {
-                throw new GltfException("external buffer files are not supported: " + uri);
-            }
-            if (byteLength > data.length) throw new GltfException("buffer " + i + " is shorter than byteLength");
-            buffers.put(i, data);
-            return data;
-        }
-
-        /** accessor の要素を float の平坦な配列で（normalized 整数は 0..1 / -1..1 へ）。 */
-        float[] floats(int accessor, int expectedComponents) {
-            Acc a = acc(accessor);
-            if (a.components != expectedComponents) {
-                throw new GltfException("accessor " + accessor + " has " + a.components + " components, expected " + expectedComponents);
-            }
-            float[] out = new float[a.count * a.components];
-            ByteBuffer bb = a.view.order(ByteOrder.LITTLE_ENDIAN);
-            for (int i = 0; i < a.count; i++) {
-                for (int k = 0; k < a.components; k++) {
-                    out[i * a.components + k] = a.read(bb, i, k);
-                }
-            }
-            return out;
-        }
-
-        int[] indices(int accessor) {
-            Acc a = acc(accessor);
-            if (a.components != 1) throw new GltfException("index accessor must be SCALAR");
-            if (a.ctype != 5121 && a.ctype != 5123 && a.ctype != 5125) throw new GltfException("index componentType must be unsigned");
-            int[] out = new int[a.count];
-            ByteBuffer bb = a.view.order(ByteOrder.LITTLE_ENDIAN);
-            for (int i = 0; i < a.count; i++) {
-                int pos = a.offset(i, 0);
-                out[i] = switch (a.ctype) {
-                    case 5121 -> bb.get(pos) & 0xFF;
-                    case 5123 -> bb.getShort(pos) & 0xFFFF;
-                    default -> {
-                        int v = bb.getInt(pos);
-                        if (v < 0) throw new GltfException("index above 2^31");
-                        yield v;
-                    }
-                };
-            }
-            return out;
-        }
-
-        Acc acc(int i) {
-            JsonArray as = arr(root, "accessors");
-            if (as == null) throw new GltfException("no accessors");
-            check(i, as.size(), "accessor");
-            JsonObject o = as.get(i).getAsJsonObject();
-            if (o.has("sparse")) throw new GltfException("sparse accessors are not supported");
-            if (!o.has("bufferView")) throw new GltfException("accessor " + i + " has no bufferView");
-            Acc a = new Acc();
-            a.ctype = o.get("componentType").getAsInt();
-            a.normalized = o.has("normalized") && o.get("normalized").getAsBoolean();
-            a.count = o.get("count").getAsInt();
-            if (a.count < 0 || a.count > (1 << 26)) throw new GltfException("accessor count out of range: " + a.count);
-            a.components = switch (str(o, "type")) {
-                case "SCALAR" -> 1;
-                case "VEC2" -> 2;
-                case "VEC3" -> 3;
-                case "VEC4" -> 4;
-                default -> throw new GltfException("unsupported accessor type " + str(o, "type"));
-            };
-            int csize = switch (a.ctype) {
-                case 5120, 5121 -> 1;
-                case 5122, 5123 -> 2;
-                case 5125, 5126 -> 4;
-                default -> throw new GltfException("unsupported componentType " + a.ctype);
-            };
-            JsonArray bvs = arr(root, "bufferViews");
-            int bvi = o.get("bufferView").getAsInt();
-            if (bvs == null) throw new GltfException("no bufferViews");
-            check(bvi, bvs.size(), "bufferView");
-            JsonObject bv = bvs.get(bvi).getAsJsonObject();
-            byte[] buf = buffer(bv.get("buffer").getAsInt());
-            long viewOff = bv.has("byteOffset") ? bv.get("byteOffset").getAsLong() : 0;
-            long viewLen = bv.get("byteLength").getAsLong();
-            long accOff = o.has("byteOffset") ? o.get("byteOffset").getAsLong() : 0;
-            a.stride = bv.has("byteStride") ? bv.get("byteStride").getAsInt() : a.components * csize;
-            a.csize = csize;
-            long start = viewOff + accOff;
-            long need = a.count == 0 ? 0 : (long) (a.count - 1) * a.stride + (long) a.components * csize;
-            if (viewOff < 0 || accOff < 0 || viewOff + viewLen > buf.length || accOff + need > viewLen) {
-                throw new GltfException("accessor " + i + " reads outside its bufferView/buffer");
-            }
-            a.view = ByteBuffer.wrap(buf, (int) start, (int) Math.max(need, 0)).slice();
-            return a;
-        }
-    }
-
-    private static final class Acc {
-        int ctype, count, components, stride, csize;
-        boolean normalized;
-        ByteBuffer view;
-
-        int offset(int i, int k) {
-            return i * stride + k * csize;
-        }
-
-        float read(ByteBuffer bb, int i, int k) {
-            int pos = offset(i, k);
-            return switch (ctype) {
-                case 5126 -> bb.getFloat(pos);
-                case 5120 -> normalized ? Math.max(bb.get(pos) / 127f, -1f) : bb.get(pos);
-                case 5121 -> normalized ? (bb.get(pos) & 0xFF) / 255f : bb.get(pos) & 0xFF;
-                case 5122 -> normalized ? Math.max(bb.getShort(pos) / 32767f, -1f) : bb.getShort(pos);
-                case 5123 -> normalized ? (bb.getShort(pos) & 0xFFFF) / 65535f : bb.getShort(pos) & 0xFFFF;
-                default -> bb.getInt(pos);
-            };
-        }
-    }
-
     // ------------------------------------------------------------------ 登録
 
     private static Result commit(Parsed p, Scene3DWorld world, int parent) {
@@ -648,7 +489,10 @@ public final class GltfBinaryLoader {
         }
         List<Integer> all = new ArrayList<>();
         List<Integer> roots = new ArrayList<>();
-        for (int r : p.sceneRoots) roots.add(place(p, world, r, parent, mats, defaultMat, handles, all));
+        int[] ids = new int[p.nodes.size()];
+        for (int r : p.sceneRoots) roots.add(place(p, world, r, parent, mats, defaultMat, handles, all, ids));
+        bindSkins(p, world, ids);
+        if (parent != Scene3DArena.NULL_NODE && !p.clips.isEmpty()) world.setPart(parent, new ClipsPart(p.clips));
         List<Integer> materialIds = new ArrayList<>();
         for (MaterialDesc m : mats) materialIds.add(m.materialId());
         if (defaultMat[0] != null) materialIds.add(defaultMat[0].materialId());
@@ -658,11 +502,12 @@ public final class GltfBinaryLoader {
     private static int[] ints(List<Integer> l) { return l.stream().mapToInt(Integer::intValue).toArray(); }
 
     private static int place(Parsed p, Scene3DWorld world, int nodeIdx, int parent, MaterialDesc[] mats,
-                             MaterialDesc[] defaultMat, MeshHandle[][] handles, List<Integer> all) {
+                             MaterialDesc[] defaultMat, MeshHandle[][] handles, List<Integer> all, int[] ids) {
         Scene3DArena arena = world.arena();
         Node n = p.nodes.get(nodeIdx);
         int id = parent == Scene3DArena.NULL_NODE ? arena.allocateNode() : arena.allocateNode(parent);
         all.add(id);
+        ids[nodeIdx] = id;
         arena.setName(id, n.name);
         arena.setPosition(id, n.trs[0], n.trs[1], n.trs[2]);
         arena.setRotationQuat(id, n.trs[3], n.trs[4], n.trs[5], n.trs[6]);
@@ -687,38 +532,33 @@ public final class GltfBinaryLoader {
                 arena.setMaterial(target, md.materialId());
             }
         }
-        for (int c : n.children) place(p, world, c, id, mats, defaultMat, handles, all);
+        for (int c : n.children) place(p, world, c, id, mats, defaultMat, handles, all, ids);
         return id;
     }
 
+    /** 骨で動く節（とその 2 つ目以降の形の節）へ骨組みを付ける。{@code ids} は glTF の節ごとの世界のノード。 */
+    private static void bindSkins(Parsed p, Scene3DWorld world, int[] ids) {
+        Skeleton3D[] made = new Skeleton3D[p.skins.size()];
+        for (int i = 0; i < ids.length; i++) {
+            Node n = p.nodes.get(i);
+            if (n.skin < 0 || n.mesh < 0 || !p.placed[i]) continue;
+            if (made[n.skin] == null) {
+                GltfMotion.Skin s = p.skins.get(n.skin);
+                int[] joints = new int[s.joints().length];
+                for (int k = 0; k < joints.length; k++) joints[k] = ids[s.joints()[k]];
+                made[n.skin] = new Skeleton3D(world.arena(), joints, s.inverse());
+            }
+            SkinPart part = new SkinPart(made[n.skin]);
+            // 2 つ目以降の形の節は、節の最初の子として続けて足してある（place）
+            int target = ids[i];
+            for (int k = 0, prims = p.meshes.get(n.mesh).size(); k < prims; k++) {
+                if (k > 0) target = k == 1 ? world.arena().firstChild(ids[i]) : world.arena().nextSibling(target);
+                world.setPart(target, part);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ 小道具
-
-    private static JsonObject obj(JsonObject o, String k) {
-        JsonElement e = o.get(k);
-        return e != null && e.isJsonObject() ? e.getAsJsonObject() : null;
-    }
-
-    private static JsonArray arr(JsonObject o, String k) {
-        JsonElement e = o.get(k);
-        return e != null && e.isJsonArray() ? e.getAsJsonArray() : null;
-    }
-
-    /** base64 の {@code data:} の本文（復号の前に長さで断る。M6g ⑤）。 */
-    private static byte[] dataUri(String uri, String what) {
-        if (!DataUri.isBase64(uri)) throw new GltfException("only base64 data URIs are supported");
-        byte[] bytes = DataUri.decode(uri);
-        if (bytes == null) throw new GltfException("invalid or too large base64 in " + what);
-        return bytes;
-    }
-
-    private static String str(JsonObject o, String k) {
-        JsonElement e = o.get(k);
-        return e != null && e.isJsonPrimitive() ? e.getAsString() : null;
-    }
-
-    private static void check(int i, int size, String what) {
-        if (i < 0 || i >= size) throw new GltfException(what + " index out of range: " + i + " (size " + size + ")");
-    }
 
     private static float clamp01(float v) {
         return v < 0f ? 0f : Math.min(v, 1f);

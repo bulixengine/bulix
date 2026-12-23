@@ -10,6 +10,7 @@ import io.github.bulixengine.core.scene3d.MeshBuffers;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.paint.port.PanelPixels;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
+import io.github.bulixengine.core.scene3d.SkinRange;
 import io.github.bulixengine.core.scene3d.Texture3D;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -144,12 +145,18 @@ public final class SoftwareScene3DRasterizer {
             int argb = mat.drawnColorArgb();
             float[] base = {LinearColor.channel(argb, 16), LinearColor.channel(argb, 8), LinearColor.channel(argb, 0), (argb >>> 24) / 255f};
             ByteBuffer vb = mesh.vertices().data();
+            float[] pose = world.pose(node), blend = new float[SkinRange.POSE_FLOATS], q = new float[6];
             float[] v = new float[3 * V]; // 三角形の頂点（クリップ座標 4 + 補間する値）
             for (int t = 0, tris = mesh.indexCount() / 3; t < tris; t++) {
                 for (int k = 0; k < 3; k++) {
-                    int p = mesh.vertexAt(mesh.index(t * 3 + k));
+                    int at = mesh.index(t * 3 + k), p = mesh.vertexAt(at);
                     float x = vb.getFloat(p), y = vb.getFloat(p + 4), z = vb.getFloat(p + 8);
                     float nx = vb.getFloat(p + 12), ny = vb.getFloat(p + 16), nz = vb.getFloat(p + 20);
+                    if (pose != null) {
+                        q[0] = x; q[1] = y; q[2] = z; q[3] = nx; q[4] = ny; q[5] = nz;
+                        mesh.skin().move(at, pose, blend, q);
+                        x = q[0]; y = q[1]; z = q[2]; nx = q[3]; ny = q[4]; nz = q[5];
+                    }
                     int o = k * V;
                     float wx = m[0] * x + m[4] * y + m[8] * z + m[12];
                     float wy = m[1] * x + m[5] * y + m[9] * z + m[13];

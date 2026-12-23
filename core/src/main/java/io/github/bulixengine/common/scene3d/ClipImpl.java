@@ -1,0 +1,37 @@
+package io.github.bulixengine.common.scene3d;
+
+import io.github.bulixengine.core.scene3d.MotionClip;
+import io.github.bulixengine.core.scene3d.MotionCurve;
+import io.github.bulixengine.core.scene3d.MotionPath;
+import io.github.bulixengine.core.scene3d.MotionTrack;
+import io.github.bulixengine.extension.scene3d.AnimationClip;
+import io.github.bulixengine.extension.scene3d.KeyframeTrack;
+import java.util.List;
+
+/** {@link AnimationClip} の実装（中身は不変の {@link MotionClip}。同じ中身どうしは等しい）。 */
+record ClipImpl(MotionClip data) implements AnimationClip {
+
+    static ClipImpl of(String name, double duration, List<KeyframeTrack> tracks) {
+        return new ClipImpl(new MotionClip(name, duration, tracks.stream().map(ClipImpl::track).toList()));
+    }
+
+    private static MotionTrack track(KeyframeTrack t) {
+        int dot = t.getName().lastIndexOf('.');
+        MotionPath path = switch (t.getName().substring(dot + 1)) {
+            case "position" -> MotionPath.POSITION;
+            case "quaternion" -> MotionPath.ROTATION;
+            case "scale" -> MotionPath.SCALE;
+            default -> null;
+        };
+        if (dot < 0 || path == null) throw new IllegalArgumentException("名前は「物の名前.position か quaternion か scale」: " + t.getName());
+        return new MotionTrack(t.getName().substring(0, dot), path, t.getTimes(), t.getValues(), switch (t.getInterpolation()) {
+            case DISCRETE -> MotionCurve.STEP;
+            case LINEAR -> MotionCurve.LINEAR;
+            case CUBIC_SPLINE -> MotionCurve.CUBIC;
+        });
+    }
+
+    @Override public String getName() { return data.name(); }
+
+    @Override public double getDuration() { return data.duration(); }
+}

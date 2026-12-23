@@ -175,6 +175,7 @@ public final class GeometryPool {
     private void free(MeshHandle h) {
         free(h.vertices(), h.firstVertex(), h.vertexCount());
         free(h.indices(), h.firstIndex(), h.indexCount());
+        if (h.skin() != null) free(h.skin().page(), h.skin().first(), h.vertexCount());
     }
 
     private void free(GeometryPage page, int at, int count) {
@@ -182,7 +183,7 @@ public final class GeometryPool {
         if (page.ranges.used() > 0) return;
         long live = 0, all = 0;
         for (GeometryPage p : pages) {
-            if (p.isVertices() != page.isVertices()) continue;
+            if (p.stride() != page.stride()) continue;
             live += p.ranges.used();
             all += p.ranges.capacity();
         }
@@ -191,18 +192,18 @@ public final class GeometryPool {
     }
 
     /** 数 {@code n} の区間のあるページ（無ければ作る）。取った始まりは {@link #taken}。 */
-    private GeometryPage take(boolean vertices, int n) {
+    private GeometryPage take(int stride, int n) {
         long all = 0;
         for (int i = 0; i < pages.size(); i++) {
             GeometryPage p = pages.get(i);
-            if (p.isVertices() != vertices) continue;
+            if (p.stride() != stride) continue;
             taken = p.ranges.take(n);
             if (taken >= 0) return p;
             all += p.ranges.capacity();
         }
-        int unit = vertices ? 1 : 2;
+        int unit = stride == INDEX_STRIDE_BYTES ? 2 : 1;
         int size = (int) Math.min((long) FULL_PAGE * unit, Math.max((long) FIRST_PAGE * unit, all));
-        GeometryPage made = new GeometryPage(vertices, Math.max(size, FreeRanges.rounded(n)));
+        GeometryPage made = new GeometryPage(stride, Math.max(size, FreeRanges.rounded(n)));
         pages.add(made);
         taken = made.ranges.take(n);
         return made;
@@ -213,9 +214,9 @@ public final class GeometryPool {
     private MeshHandle write(int id, MeshSource s) {
         int n = s.vertexCount(), m = s.indexCount();
         if (n == 0 || m == 0) return MeshHandle.empty(id);
-        GeometryPage vp = take(true, n);
+        GeometryPage vp = take(VERTEX_STRIDE_BYTES, n);
         int firstVertex = taken;
-        GeometryPage ip = take(false, m);
+        GeometryPage ip = take(INDEX_STRIDE_BYTES, m);
         int firstIndex = taken;
         float[] normal = s.normal();
         if (normal == null) {
@@ -248,7 +249,46 @@ public final class GeometryPool {
         }
         ByteBuffer to = ip.data();
         for (int i = 0, o = firstIndex * INDEX_STRIDE_BYTES; i < m; i++, o += INDEX_STRIDE_BYTES) to.putInt(o, s.at(i));
-        return new MeshHandle(id, vp, firstVertex, n, ip, firstIndex, m, x0, y0, z0, x1, y1, z1);
+        return new MeshHandle(id, vp, firstVertex, n, ip, firstIndex, m, x0, y0, z0, x1, y1, z1, s.joint() == null ? null : skin(s));
+    }
+
+    /** 骨の番号と、合計が 65535 になるようにそろえた重みを書き、骨ごとの動かす前の箱を求める。 */
+    private SkinRange skin(MeshSource s) {
+        int n = s.vertexCount(), joints = 1;
+        for (int i = 0; i < n * 4; i++) if (s.weight()[i] > 0f) joints = Math.max(joints, (int) s.joint()[i] + 1);
+        float[] boxes = new float[joints * 6];
+        for (int j = 0; j < joints; j++) {
+            Arrays.fill(boxes, j * 6, j * 6 + 3, Float.POSITIVE_INFINITY);
+            Arrays.fill(boxes, j * 6 + 3, j * 6 + 6, Float.NEGATIVE_INFINITY);
+        }
+        GeometryPage page = take(SkinRange.STRIDE_BYTES, n);
+        int first = taken;
+        ByteBuffer out = page.data();
+        for (int v = 0, o = first * SkinRange.STRIDE_BYTES; v < n; v++, o += SkinRange.STRIDE_BYTES) {
+            float sum = 0f;
+            int heaviest = 0;
+            for (int k = 0; k < 4; k++) {
+                sum += s.weight()[v * 4 + k];
+                if (s.weight()[v * 4 + k] > s.weight()[v * 4 + heaviest]) heaviest = k;
+            }
+            int rest = 65535;
+            for (int k = 0; k < 4; k++) {
+                int w = sum > 0f ? (int) (s.weight()[v * 4 + k] / sum * 65535f) : 0;
+                if (k != heaviest) rest -= w;
+            }
+            for (int k = 0; k < 4; k++) {
+                int w = k == heaviest ? rest : sum > 0f ? (int) (s.weight()[v * 4 + k] / sum * 65535f) : 0;
+                int j = w == 0 || sum == 0f ? 0 : (int) s.joint()[v * 4 + k];
+                out.putShort(o + k * 2, (short) j).putShort(o + 8 + k * 2, (short) w);
+                if (w == 0) continue;
+                for (int a = 0; a < 3; a++) {
+                    float p = s.position()[v * 3 + a];
+                    boxes[j * 6 + a] = Math.min(boxes[j * 6 + a], p);
+                    boxes[j * 6 + 3 + a] = Math.max(boxes[j * 6 + 3 + a], p);
+                }
+            }
+        }
+        return new SkinRange(page, first, joints, boxes);
     }
 
     private static byte unit(float v) { return (byte) Math.round(Math.min(1f, Math.max(0f, v)) * 255f); }

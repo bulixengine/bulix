@@ -13,6 +13,13 @@ import io.github.bulixengine.core.scene3d.Scene3DArena;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.scene3d.ToneMap3D;
 import io.github.bulixengine.extension.scene3d.AmbientLight;
+import io.github.bulixengine.core.scene3d.Skeleton3D;
+import io.github.bulixengine.core.scene3d.SkinPart;
+import io.github.bulixengine.extension.scene3d.AnimationClip;
+import io.github.bulixengine.extension.scene3d.AnimationMixer;
+import io.github.bulixengine.extension.scene3d.KeyframeTrack;
+import io.github.bulixengine.extension.scene3d.Skeleton;
+import io.github.bulixengine.extension.scene3d.SkinnedMesh;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
 import io.github.bulixengine.extension.scene3d.Camera;
 import io.github.bulixengine.extension.scene3d.DirectionalLight;
@@ -120,20 +127,8 @@ public final class SceneImpl implements Scene, NodeHost {
 
     @Override
     public Object3D find(int root, String name) {
-        Scene3DArena a = world.arena();
-        int at = a.firstChild(root);
-        while (at != Scene3DArena.NULL_NODE) {
-            if (name.equals(a.name(at))) return handles.at(at);
-            int next = a.firstChild(at);
-            for (int up = at; next == Scene3DArena.NULL_NODE; ) { // 子が無い: 次の兄弟、無ければ親の次の兄弟
-                next = a.nextSibling(up);
-                if (next != Scene3DArena.NULL_NODE) break;
-                up = a.parentOf(up);
-                if (up == root) return null;
-            }
-            at = next;
-        }
-        return null;
+        int at = world.arena().find(root, name);
+        return at == Scene3DArena.NULL_NODE ? null : handles.at(at);
     }
 
     // ---------------------------------------------------------------- 場面
@@ -207,6 +202,35 @@ public final class SceneImpl implements Scene, NodeHost {
         a.setMesh(id, mesh);
         a.setMaterial(id, paint);
         return (Mesh) handles.at(id);
+    }
+
+    @Override
+    public Skeleton createSkeleton(List<? extends Object3D> bones) {
+        open();
+        int[] joints = bones.stream().mapToInt(b -> own(b).id()).toArray();
+        return new SkinnedMeshImpl.Bones(this, Skeleton3D.bind(world, joints));
+    }
+
+    @Override
+    public SkinnedMesh createSkinnedMesh(BufferGeometry geometry, Material material, Skeleton skeleton) {
+        Scene3DArena a = open();
+        if (!(skeleton instanceof SkinnedMeshImpl.Bones b) || b.host() != this) throw new IllegalArgumentException("別の場面の骨組み");
+        int mesh = assets.meshId(geometry), paint = assets.materialId(material);
+        SkinnedMeshImpl.check(world, mesh, b.data());
+        int id = a.allocateDetachedNode();
+        a.setMesh(id, mesh);
+        a.setMaterial(id, paint);
+        world.setPart(id, new SkinPart(b.data()));
+        return (SkinnedMesh) handles.at(id);
+    }
+
+    @Override
+    public AnimationClip createAnimationClip(String name, double duration, List<KeyframeTrack> tracks) { return ClipImpl.of(name, duration, tracks); }
+
+    @Override
+    public AnimationMixer createAnimationMixer(Object3D root) {
+        open();
+        return new MixerImpl(own(root));
     }
 
     @Override

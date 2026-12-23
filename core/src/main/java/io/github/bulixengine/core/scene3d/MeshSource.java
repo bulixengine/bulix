@@ -10,9 +10,17 @@ package io.github.bulixengine.core.scene3d;
  * @param color     sRGB の赤・緑・青（{@code colorSize} が 4 なら不透明さも。無ければ白）
  * @param light     空の光・ブロックの光の届く割合（無ければ 1・0）
  * @param index     3 つずつの三角形（無ければ頂点を 3 つずつ順に使う）
+ * @param joint     頂点を動かす骨の番号（骨組みの中の番号。4 つずつ。無ければ骨で動かない）
+ * @param weight    その重み（4 つずつ。合計が 1 になるようにそろえる）
  */
 public record MeshSource(float[] position, float[] normal, float[] uv, float[] color, int colorSize, float[] light, int[] index,
-                         int vertexCount, int indexCount) {
+                         int vertexCount, int indexCount, float[] joint, float[] weight) {
+
+    /** 骨で動かない形。 */
+    public MeshSource(float[] position, float[] normal, float[] uv, float[] color, int colorSize, float[] light, int[] index,
+                      int vertexCount, int indexCount) {
+        this(position, normal, uv, color, colorSize, light, index, vertexCount, indexCount, null, null);
+    }
 
     /** 配列を全部使う、色と光の無い形。 */
     static MeshSource of(float[] position, float[] normal, float[] uv, int[] index) {
@@ -32,10 +40,22 @@ public record MeshSource(float[] position, float[] normal, float[] uv, float[] c
         if (uv != null) room(uv, 2, "uv");
         if (color != null) room(color, colorSize, "color");
         if (light != null) room(light, 2, "light");
+        checkSkin();
         if (index != null && index.length < indexCount) throw new IllegalArgumentException("index: " + index.length + " < " + indexCount);
         for (int i = 0; i < indexCount; i++) {
             int v = at(i);
             if (v < 0 || v >= vertexCount) throw new IllegalArgumentException("Index out of vertex range [0," + vertexCount + "): " + v);
+        }
+    }
+
+    private void checkSkin() {
+        if (joint == null && weight == null) return;
+        if (joint == null || weight == null) throw new IllegalArgumentException("skinIndex and skinWeight go together");
+        room(joint, 4, "skinIndex");
+        room(weight, 4, "skinWeight");
+        for (int i = 0, n = vertexCount * 4; i < n; i++) {
+            if (!(joint[i] >= 0f && joint[i] < SkinRange.MAX_JOINTS) || joint[i] != (int) joint[i]) throw new IllegalArgumentException("skinIndex: " + joint[i]);
+            if (weight[i] < 0f) throw new IllegalArgumentException("skinWeight: " + weight[i]);
         }
     }
 

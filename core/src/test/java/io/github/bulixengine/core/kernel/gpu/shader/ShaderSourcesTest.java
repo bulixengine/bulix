@@ -23,7 +23,7 @@ class ShaderSourcesTest {
     void sourcesCarryNoVersionLineAndThePreambleAddsExactlyOne() throws Exception {
         int n = 0;
         for (Field f : SOURCES.stream().flatMap(c -> java.util.Arrays.stream(c.getDeclaredFields())).toList()) {
-            if (!Modifier.isStatic(f.getModifiers()) || f.getType() != String.class) continue;
+            if (!Modifier.isStatic(f.getModifiers()) || !Modifier.isPublic(f.getModifiers()) || f.getType() != String.class) continue;
             String src = (String) f.get(null);
             n++;
             assertFalse(src.contains("#version"), f.getName() + ": 源に版の行を書かない");
@@ -34,12 +34,12 @@ class ShaderSourcesTest {
             assertTrue(vk.startsWith("#version 450\n"), f.getName());
             assertEquals(1, vk.split("#version", -1).length - 1, f.getName() + ": VK 版の行は前置きの 1 つだけ");
         }
-        assertEquals(9, n, "ANIMATION・矩形 2・テクスチャ 2・合成・3D 2・3D の仕上げ 1");
+        assertEquals(10, n, "ANIMATION・矩形 2・テクスチャ 2・合成・3D 2・3D の影 1・3D の仕上げ 1");
     }
 
     @Test
     void everyEntryPointIsDeclaredOnce() throws Exception {
-        for (String name : new String[]{"RECT_VERTEX", "RECT_FRAGMENT", "TEX_VERT", "TEX_FRAG", "FX_FRAG", "SCENE3D_VERTEX", "SCENE3D_FRAGMENT", "POST_FRAGMENT"}) {
+        for (String name : new String[]{"RECT_VERTEX", "RECT_FRAGMENT", "TEX_VERT", "TEX_FRAG", "FX_FRAG", "SCENE3D_VERTEX", "SCENE3D_FRAGMENT", "SCENE3D_SHADOW_FRAGMENT", "POST_FRAGMENT"}) {
             String src = null;
             for (Class<?> c : SOURCES) {
                 try {

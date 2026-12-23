@@ -20,4 +20,14 @@ public interface Mesh extends Object3D {
     Material getMaterial();
 
     void setMaterial(Material material);
+
+    /** 影を落とすか（初めは真。{@link DirectionalLight#setCastShadow} したライトがあるときだけ効く。透ける材質の物は落とさない）。 */
+    boolean isCastShadow();
+
+    void setCastShadow(boolean cast);
+
+    /** 影を受けるか（初めは真）。 */
+    boolean isReceiveShadow();
+
+    void setReceiveShadow(boolean receive);
 }

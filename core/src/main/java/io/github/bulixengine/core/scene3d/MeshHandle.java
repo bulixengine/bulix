@@ -2,7 +2,7 @@ package io.github.bulixengine.core.scene3d;
 
 /**
  * {@link GeometryPool} の 1 つの形の、ある時点の中身の置き場所と境界箱。不変で、形を書き換えると別の実体になる（描画器は実体が替わった形だけを
- * 送る）。三角形の無い形はページを持たない。
+ * 送る）。三角形の無い形はページを持たない。{@code skin} は骨の番号と重み（無ければ null）。
  */
 public record MeshHandle(
         int meshId,
@@ -17,9 +17,10 @@ public record MeshHandle(
         float minZ,
         float maxX,
         float maxY,
-        float maxZ) {
+        float maxZ,
+        SkinRange skin) {
 
-    static MeshHandle empty(int meshId) { return new MeshHandle(meshId, null, 0, 0, null, 0, 0, 0f, 0f, 0f, 0f, 0f, 0f); }
+    static MeshHandle empty(int meshId) { return new MeshHandle(meshId, null, 0, 0, null, 0, 0, 0f, 0f, 0f, 0f, 0f, 0f, null); }
 
     /** 三角形が無いか（描かない・当たらない）。 */
     public boolean isEmpty() { return indexCount == 0; }

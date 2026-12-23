@@ -4,6 +4,7 @@ import io.github.bulixengine.core.scene3d.GeometryPool;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.MeshSource;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
+import io.github.bulixengine.core.scene3d.SkinRange;
 import io.github.bulixengine.extension.scene3d.BufferAttribute;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
 import java.nio.ByteBuffer;
@@ -13,9 +14,9 @@ import java.nio.ByteBuffer;
  * 書き換えられない形（{@code frozen}）は配列を持たず、値は聞かれたときに世界から読む。
  */
 final class GeometryImpl implements BufferGeometry {
-    private static final int POSITION = 0, NORMAL = 1, UV = 2, COLOR = 3, LIGHT = 4;
-    private static final String[] NAMES = {"position", "normal", "uv", "color", "light"};
-    private static final int[] SIZES = {3, 3, 2, 4, 2};
+    private static final int POSITION = 0, NORMAL = 1, UV = 2, COLOR = 3, LIGHT = 4, SKIN_INDEX = 5, SKIN_WEIGHT = 6;
+    private static final String[] NAMES = {"position", "normal", "uv", "color", "light", "skinIndex", "skinWeight"};
+    private static final int[] SIZES = {3, 3, 2, 4, 2, 4, 4};
     /** 世界の頂点の中のバイト位置。 */
     private static final int[] OFFSETS = {0, 12, 24, 32, 36};
 
@@ -75,6 +76,7 @@ final class GeometryImpl implements BufferGeometry {
         int s = slot(name);
         if (!frozen) return attributes[s];
         MeshHandle mesh = world.geometry().meshOrNull(meshId);
+        if (s >= SKIN_INDEX) return skin(mesh, s == SKIN_INDEX);
         int size = SIZES[s];
         float[] out = new float[mesh.vertexCount() * size];
         for (int v = 0; v < mesh.vertexCount(); v++) {
@@ -83,6 +85,17 @@ final class GeometryImpl implements BufferGeometry {
             for (int k = 0; k < size; k++) out[v * size + k] = s >= COLOR ? (from.get(at + k) & 0xFF) / 255f : from.getFloat(at + k * Float.BYTES);
         }
         return new BufferAttribute(out, size);
+    }
+
+    private static BufferAttribute skin(MeshHandle mesh, boolean index) {
+        if (mesh.skin() == null) return null;
+        float[] out = new float[mesh.vertexCount() * 4];
+        ByteBuffer from = mesh.skin().page().data();
+        for (int i = 0; i < out.length; i++) {
+            int at = (mesh.skin().first() + i / 4) * SkinRange.STRIDE_BYTES + (index ? 0 : 8) + i % 4 * Short.BYTES, v = from.getShort(at) & 0xFFFF;
+            out[i] = index ? v : v / 65535f;
+        }
+        return new BufferAttribute(out, 4);
     }
 
     @Override
@@ -125,7 +138,8 @@ final class GeometryImpl implements BufferGeometry {
     public void update(int vertexCount, int indexCount) {
         open();
         MeshSource source = new MeshSource(position().getArray(), array(NORMAL), array(UV), array(COLOR),
-                attributes[COLOR] == null ? 4 : attributes[COLOR].getItemSize(), array(LIGHT), index, vertexCount, indexCount);
+                attributes[COLOR] == null ? 4 : attributes[COLOR].getItemSize(), array(LIGHT), index, vertexCount, indexCount,
+                array(SKIN_INDEX), array(SKIN_WEIGHT));
         GeometryPool pool = world.geometry();
         if (meshId >= 0) {
             pool.replace(meshId, source);

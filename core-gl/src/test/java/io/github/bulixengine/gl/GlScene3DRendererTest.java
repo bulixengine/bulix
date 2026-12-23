@@ -4,6 +4,8 @@ import io.github.bulixengine.lwjgl.LwjglGlApi;
 
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.core.paint.gpu.Scene3DRenderer;
+import io.github.bulixengine.core.paint.gpu.Scene3DSamples;
+import io.github.bulixengine.core.paint.gpu.SceneMotionCheck;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
@@ -103,6 +105,26 @@ class GlScene3DRendererTest {
             assertTrue(nonBlack1 > 5000, "Expected shaded instanced grid pixels, got " + nonBlack1);
             assertEquals(nonBlack1, nonBlack2, 32, "Persistent ring and subData fallback should match");
         }
+    }
+
+    /** P6d: 骨で動く形と影を足しても、変わらない場面を描くフレームの確保は増えない。 */
+    @Test
+    void bonesAndShadowsAddNoAllocationToASteadyFrame() {
+        requireGl();
+        var mx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        long thread = Thread.currentThread().threadId();
+        long[] perFrame = new long[2];
+        try (GlDevice dev = new GlDevice(LwjglGlApi.current(), true, 3); Scene3DRenderer renderer = new Scene3DRenderer(dev)) {
+            for (int k = 0; k < 2; k++) {
+                var world = (k == 0 ? Scene3DSamples.parity() : SceneMotionCheck.shadows(true, 2f, 6, true)).snapshot();
+                for (int i = 0; i < 1500; i++) renderer.render(world, 64, 64);
+                long t0 = mx.getThreadAllocatedBytes(thread);
+                for (int i = 0; i < 500; i++) renderer.render(world, 64, 64);
+                perFrame[k] = (mx.getThreadAllocatedBytes(thread) - t0) / 500;
+            }
+        }
+        System.out.println("SCENE3D GPU steady frame: " + perFrame[0] + " B, with bones and shadow " + perFrame[1] + " B");
+        assertTrue(perFrame[1] <= perFrame[0] + 64, perFrame[0] + " B → " + perFrame[1] + " B");
     }
 
     @Test

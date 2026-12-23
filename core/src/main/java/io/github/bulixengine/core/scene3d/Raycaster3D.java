@@ -218,14 +218,23 @@ public final class Raycaster3D {
         float ldx = i0 * dx + i4 * dy + i8 * dz, ldy = i1 * dx + i5 * dy + i9 * dz, ldz = i2 * dx + i6 * dy + i10 * dz;
 
         ByteBuffer vb = mesh.vertices().data();
+        float[] pose = w.pose(node), corners = pose == null ? null : new float[9], blend = pose == null ? null : new float[SkinRange.POSE_FLOATS];
         float bestT = best;
         int bestTri = -1;
         float bu = 0, bv = 0;
         for (int t = 0, tris = mesh.indexCount() / 3; t < tris; t++) {
-            int p0 = mesh.vertexAt(mesh.index(t * 3)), p1 = mesh.vertexAt(mesh.index(t * 3 + 1)), p2 = mesh.vertexAt(mesh.index(t * 3 + 2));
-            float ax = vb.getFloat(p0), ay = vb.getFloat(p0 + 4), az = vb.getFloat(p0 + 8);
-            float e1x = vb.getFloat(p1) - ax, e1y = vb.getFloat(p1 + 4) - ay, e1z = vb.getFloat(p1 + 8) - az;
-            float e2x = vb.getFloat(p2) - ax, e2y = vb.getFloat(p2 + 4) - ay, e2z = vb.getFloat(p2 + 8) - az;
+            float ax, ay, az, e1x, e1y, e1z, e2x, e2y, e2z;
+            if (pose == null) {
+                int p0 = mesh.vertexAt(mesh.index(t * 3)), p1 = mesh.vertexAt(mesh.index(t * 3 + 1)), p2 = mesh.vertexAt(mesh.index(t * 3 + 2));
+                ax = vb.getFloat(p0); ay = vb.getFloat(p0 + 4); az = vb.getFloat(p0 + 8);
+                e1x = vb.getFloat(p1) - ax; e1y = vb.getFloat(p1 + 4) - ay; e1z = vb.getFloat(p1 + 8) - az;
+                e2x = vb.getFloat(p2) - ax; e2y = vb.getFloat(p2 + 4) - ay; e2z = vb.getFloat(p2 + 8) - az;
+            } else {
+                posed(mesh, t, pose, blend, corners);
+                ax = corners[0]; ay = corners[1]; az = corners[2];
+                e1x = corners[3] - ax; e1y = corners[4] - ay; e1z = corners[5] - az;
+                e2x = corners[6] - ax; e2y = corners[7] - ay; e2z = corners[8] - az;
+            }
             float px = ldy * e2z - ldz * e2y, py = ldz * e2x - ldx * e2z, pz = ldx * e2y - ldy * e2x;
             float d = e1x * px + e1y * py + e1z * pz;
             if (Math.abs(d) < 1e-20f) continue;
@@ -254,6 +263,17 @@ public final class Raycaster3D {
         out.u = bu;
         out.v = bv;
         return bestT;
+    }
+
+    /** 骨で動く形の三角形 {@code t} の 3 つの頂点の位置を {@code out} へ。 */
+    private static void posed(MeshHandle mesh, int t, float[] pose, float[] m, float[] out) {
+        ByteBuffer vb = mesh.vertices().data();
+        for (int k = 0; k < 3; k++) {
+            int v = mesh.index(t * 3 + k), p = mesh.vertexAt(v);
+            mesh.skin().blend(v, pose, m);
+            float x = vb.getFloat(p), y = vb.getFloat(p + 4), z = vb.getFloat(p + 8);
+            for (int r = 0; r < 3; r++) out[k * 3 + r] = m[r * 4] * x + m[r * 4 + 1] * y + m[r * 4 + 2] * z + m[r * 4 + 3];
+        }
     }
 
     // ---- BVH の構築 ----

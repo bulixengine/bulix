@@ -5,4 +5,3 @@
 # ここに無い新規・刷新クラスはすべて 600 行以下でなければならない（M6 で全クラス 600 行以下へ統一）。
 core/src/main/java/io/github/bulixengine/core/net/SafeHttpClient.java | 698
 core/src/main/java/io/github/bulixengine/core/paint/gpu/GpuRenderBackend.java | 628
-core/src/main/java/io/github/bulixengine/core/scene3d/GltfBinaryLoader.java | 669

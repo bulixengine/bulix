@@ -28,16 +28,14 @@ import io.github.bulixengine.core.scene3d.MeshBuffers;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DUploadPlan;
 import io.github.bulixengine.core.scene3d.SceneLook;
-import io.github.bulixengine.core.paint.port.PanelImage;
 import io.github.bulixengine.core.paint.port.PanelPixels;
-import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.scene3d.Texture3D;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
+import io.github.bulixengine.core.scene3d.SkinRange;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
@@ -52,41 +50,21 @@ public final class Scene3DRenderer implements AutoCloseable {
     private static final int EXTRA_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[10];
     /** インスタンスの始まり（{@code uBaseInstance}）の位置。 */
     private static final int BASE_INSTANCE_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[8];
-    /** 使われなくなった画像のテクスチャを手放すまでのフレーム数。 */
-    private static final long IMAGE_IDLE_FRAMES = 300;
-
-    /** 材質のベースカラー画像 → GPU テクスチャ。画像は不変なので初めて描くときに 1 回だけ上げ、板の絵（{@link PanelPixels}）は変わった範囲を上げる。 */
-    private static final class ImageEntry {
-        final GpuTexture texture;
-        /** この画像で描く資源の組（インスタンスのバッファを取り替えたら作り直す）。 */
-        GpuBindings bindings;
-        long lastUsedFrame;
-        /** 板の絵なら、上げた絵とその番号。 */
-        PanelImage art;
-        long version;
-
-        ImageEntry(GpuTexture texture) { this.texture = texture; }
-
-        long bytes() { return 4L * texture.width() * texture.height(); }
-    }
-
-    private final Map<Texture3D, ImageEntry> images = new IdentityHashMap<>();
-    /** 画像の無い材質が読む 1×1 の白（サンプラーは常に何かを指す必要がある）。 */
-    private ImageEntry white;
-    private long frameSeq;
-    /** 今持っている画像と板の絵のバイト（勘定用）。 */
-    private long imageBytes;
+    private static final int SHADOW_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[11];
+    private static final int SKIN_BASE_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[13];
 
     private final GpuDevice device;
     /** 4 通り: [blend ? 2 : 0 | doubleSided ? 1 : 0]。 */
     private final GpuPipeline[] pipelines = new GpuPipeline[4];
     private final Scene3DPost post;
+    private final SceneImages images;
+    private final Scene3DShadow shadow;
     private final ByteBuffer uniforms = ByteBuffer.allocateDirect(ShaderPrograms.SCENE3D.uniformBytes())
             .order(ByteOrder.nativeOrder());
 
     private GpuBuffer instanceGpuBuffer;
-    /** 頂点シェーダの 2 つの見え方（float と int）に結ぶ、今のインスタンスのバッファ。 */
-    private GpuBuffer[] records;
+    /** 描く命令ごとに書き換えて結ぶ資源の組: インスタンスのバッファと骨の番号のページ・材質の画像と影の面。 */
+    private final GpuBindings bindings = new GpuBindings(new GpuBuffer[2], new GpuTexture[2], uniforms);
     /** このフレームで、これまでのワールドが使ったスロット数（後のワールドは、この続きに書く）。 */
     private GpuFrame cursorFrame;
     private int cursor;
@@ -100,9 +78,7 @@ public final class Scene3DRenderer implements AutoCloseable {
     private final InstancedBatcher batcher = new InstancedBatcher();
     private final Scene3DUploadPlan plan = new Scene3DUploadPlan();
     private final int[] fullRegion = new int[4];
-    private ByteBuffer readbackScratch, panelBytes = ByteBuffer.allocateDirect(0);
-    /** 大きさの変わった板のテクスチャ（{@link #retired} と同じ理由で次のフレームに閉じる）。 */
-    private final java.util.List<GpuTexture> retiredImages = new java.util.ArrayList<>(0);
+    private ByteBuffer readbackScratch;
     private int fboReallocations;
     private int lastDrawCalls;
     private int lastInstanceCount;
@@ -150,92 +126,9 @@ public final class Scene3DRenderer implements AutoCloseable {
             }
         }
         post = new Scene3DPost(device);
+        images = new SceneImages(device);
+        shadow = new Scene3DShadow(device);
         allocateInstanceBuffer(INITIAL_INSTANCE_CAPACITY);
-    }
-
-    /** 画像 {@code image}（null なら白）で描く資源の組。 */
-    private GpuBindings bindingsFor(Texture3D image) {
-        ImageEntry e = image == null ? white : images.get(image);
-        e.lastUsedFrame = frameSeq;
-        if (e.bindings == null || e.bindings.records() != records) {
-            e.bindings = new GpuBindings(records, new GpuTexture[] {e.texture}, uniforms);
-        }
-        return e.bindings;
-    }
-
-    /** 画像がまだ GPU に無ければ上げる（先頭の行が上・端は張り付き。sRGB の形式なので、読むと線形になってから補間される）。 */
-    private void ensureImage(GpuFrame frame, Texture3D img) {
-        ImageEntry e = images.get(img);
-        if (e == null) {
-            int w = img.width(), h = img.height();
-            ByteBuffer bytes = ByteBuffer.allocateDirect(w * h * 4);
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    int argb = img.argb(x, y);
-                    bytes.put((byte) (argb >> 16)).put((byte) (argb >> 8)).put((byte) argb).put((byte) (argb >>> 24));
-                }
-            }
-            bytes.flip();
-            GpuTexture tex = device.createTexture(new TextureDesc(w, h, TextureFormat.RGBA8_SRGB, false, 1,
-                    img.isNearest() ? FilterMode.NEAREST : FilterMode.LINEAR));
-            frame.upload(tex, 0, 0, w, h, bytes);
-            e = new ImageEntry(tex);
-            images.put(img, e);
-            imageBytes += e.bytes();
-        }
-        e.lastUsedFrame = frameSeq;
-    }
-
-    /** 板の絵が前に上げたものと違えば上げる（続きの番号なら変わった範囲だけ）。 */
-    private void ensurePanel(GpuFrame frame, Texture3D panel, PanelImage art) {
-        ImageEntry e = images.get(panel);
-        Pixmap pm = art.pixels();
-        boolean same = e != null && e.art == art;
-        if (!same || e.version != art.version()) {
-            boolean part = same && e.version == art.version() - 1;
-            int x0 = part ? art.x0() : 0, y0 = part ? art.y0() : 0, x1 = part ? art.x1() : pm.width(), y1 = part ? art.y1() : pm.height();
-            if (e == null || e.texture.width() != pm.width() || e.texture.height() != pm.height()) {
-                if (e != null) {
-                    retiredImages.add(e.texture);
-                    imageBytes -= e.bytes();
-                }
-                images.put(panel, e = new ImageEntry(device.createTexture(new TextureDesc(pm.width(), pm.height(), TextureFormat.RGBA8_SRGB, false, 1,
-                        FilterMode.LINEAR))));
-                imageBytes += e.bytes();
-            }
-            if (x1 > x0 && y1 > y0) frame.upload(e.texture, x0, y0, x1 - x0, y1 - y0, encode(pm, x0, y0, x1, y1));
-            e.art = art;
-            e.version = art.version();
-        }
-        e.lastUsedFrame = frameSeq;
-    }
-
-    /** 事前乗算の画素の範囲を、sRGB のテクスチャの並びへ（作業用のバッファを使い回す）。 */
-    private ByteBuffer encode(Pixmap pm, int x0, int y0, int x1, int y1) {
-        int need = (x1 - x0) * (y1 - y0) * 4;
-        if (panelBytes.capacity() < need) panelBytes = ByteBuffer.allocateDirect(need).order(ByteOrder.BIG_ENDIAN);
-        panelBytes.clear();
-        int[] px = pm.pixels();
-        for (int y = y0; y < y1; y++) {
-            for (int x = x0, i = y * pm.width() + x0; x < x1; x++, i++) panelBytes.putInt(Integer.rotateLeft(Texture3D.linearPremultiplied(px[i]), 8));
-        }
-        return panelBytes.flip();
-    }
-
-    /** しばらく使われていない画像のテクスチャを閉じる（描画が終わった古いフレームの分だけなので、使用中のものには触れない）。 */
-    private void sweepIdleImages() {
-        if (images.isEmpty()) return;
-        images.values().removeIf(e -> {
-            if (frameSeq - e.lastUsedFrame <= IMAGE_IDLE_FRAMES) return false;
-            e.texture.close();
-            imageBytes -= e.bytes();
-            return true;
-        });
-    }
-
-    private void closeRetiredImages() {
-        for (GpuTexture t : retiredImages) t.close();
-        retiredImages.clear();
     }
 
     private void allocateInstanceBuffer(int capacity) {
@@ -244,7 +137,6 @@ public final class Scene3DRenderer implements AutoCloseable {
         }
         long bytes = (long) capacity * InstancedBatcher.INSTANCE_STRIDE_BYTES;
         instanceGpuBuffer = device.createBuffer(new BufferDesc(bytes, BufferUsage.RECORD));
-        records = new GpuBuffer[] {instanceGpuBuffer, instanceGpuBuffer}; // 先のワールドの描画は、前のバッファの組をもう結んである
         instanceBuffer = new PersistentVramBuffer(InstancedBatcher.INSTANCE_STRIDE_BYTES, capacity, instanceGpuBuffer);
     }
 
@@ -257,8 +149,8 @@ public final class Scene3DRenderer implements AutoCloseable {
         allocateInstanceBuffer(nextCap);
     }
 
-    /** 今持っている材質の画像と板の絵のバイト。 */
-    long imageBytes() { return imageBytes; }
+    /** 今持っている材質の画像・板の絵・影の面のバイト。 */
+    long imageBytes() { return images.bytes() + shadow.bytes(); }
 
     /** 単独のフレームを開いて描画する（テスト・単発呼び出し用）。 */
     public GpuTexture render(Scene3DSnapshot world, int width, int height) {
@@ -278,19 +170,19 @@ public final class Scene3DRenderer implements AutoCloseable {
         int h = Math.max(1, height);
 
         if (frame != cursorFrame) {
-            frameSeq++;
-            sweepIdleImages(); // 新しいフレーム: 範囲を頭から使い直し、前のフレームで手放したバッファを閉じる
+            images.nextFrame(); // 新しいフレーム: 範囲を頭から使い直し、前のフレームで手放したバッファを閉じる
+            shadow.nextFrame();
             cursorFrame = frame;
             cursor = 0;
             for (GpuBuffer old : retired) old.close();
             retired.clear();
-            closeRetiredImages();
         }
         CameraSpec cam = world.cameraInto(camera, w, h);
         Scene3DUploadPlan plan = this.plan;
         batcher.preparePlan(world, cam, plan);
-        int base = cursor;
-        ensureInstanceCapacity(Math.max(1, base + plan.instanceCount()));
+        shadow.prepare(world, cam, batcher);
+        int base = cursor, shadowBase = base + plan.instanceCount(), poses = shadowBase + shadow.instances();
+        ensureInstanceCapacity(Math.max(1, poses + batcher.poseSlots()));
 
         SceneLook look = world.look();
         WorldTarget target = targets.get(world.worldId());
@@ -303,50 +195,28 @@ public final class Scene3DRenderer implements AutoCloseable {
             meshes.unpin();
         }
 
-        int drawCalls = 0;
-        int instancesDrawn = 0;
-
-        boolean hasDraw = plan.instanceCount() > 0;
-        if (hasDraw) {
-            cursor = base + batcher.writeInstances(world, plan, instanceBuffer, base);
+        lastDrawCalls = lastInstanceCount = 0;
+        if (plan.instanceCount() > 0 || shadow.on()) {
+            cursor = poses + batcher.poseSlots();
+            batcher.writePoses(instanceBuffer, poses);
+            batcher.writeInstances(world, plan, instanceBuffer, base);
+            if (shadow.on()) batcher.writeInstances(world, shadow.plan, instanceBuffer, shadowBase);
             instanceBuffer.flush();
-            for (int i = 0, n = plan.batchCount(); i < n; i++) {
-                Texture3D image = plan.batchTexture(i);
-                if (image != null && image.panel() != null) ensurePanel(frame, image, panels.image(image.panel()));
-                else if (image != null) ensureImage(frame, image);
-            }
-            if (white == null) {
-                white = new ImageEntry(device.createTexture(TextureDesc.rgba8(1, 1, false)));
-                ByteBuffer one = ByteBuffer.allocateDirect(4);
-                one.putInt(0, -1);
-                frame.upload(white.texture, 0, 0, 1, 1, one);
-            }
+            images.ensureWhite(frame);
+            uploadImages(frame, panels, plan);
+            writeUniforms(world, look, cam);
+        }
+        if (shadow.on()) {
+            uploadImages(frame, panels, shadow.plan);
+            GpuPass depth = shadow.begin(frame);
+            writeViewProj(shadow.camera());
+            draw(depth, target.geometry, shadow.plan, shadowBase, true);
+            depth.end();
+            writeViewProj(cam);
         }
 
         GpuPass pass = frame.beginPass(target.drawColor, target.drawDepth, LoadOp.CLEAR, 0, 1.0f, null);
-        if (hasDraw) {
-            writeUniforms(world, look, cam);
-            GpuBuffer boundVertices = null, boundIndices = null;
-            for (int batch = 0, batches = plan.batchCount(); batch < batches; batch++) {
-                MeshHandle mesh = target.geometry.mesh(plan.batchMesh(batch));
-                int instances = plan.batchSize(batch);
-                if (mesh == null || instances <= 0) continue;
-
-                uniforms.putInt(BASE_INSTANCE_OFFSET, base + plan.batchFirst(batch));
-                int key = (plan.batchBlend(batch) == BlendMode3D.TRANSPARENT ? 2 : 0) | (plan.batchDoubleSided(batch) ? 1 : 0);
-                pass.bind(pipelines[key], bindingsFor(plan.batchTexture(batch)));
-                GpuBuffer vertices = target.geometry.buffer(mesh.vertices()), indices = target.geometry.buffer(mesh.indices());
-                if (vertices != boundVertices || indices != boundIndices) {
-                    pass.bindMesh(vertices, indices);
-                    boundVertices = vertices;
-                    boundIndices = indices;
-                }
-                pass.drawIndexedInstanced(mesh.indexCount(), (long) mesh.firstIndex() * mesh.indices().stride(),
-                        instances, mesh.firstVertex(), 0);
-                drawCalls++;
-                instancesDrawn += instances;
-            }
-        }
+        draw(pass, target.geometry, plan, base, false);
         pass.end();
 
         if (target.drawColor != target.hdrTex) {
@@ -355,21 +225,52 @@ public final class Scene3DRenderer implements AutoCloseable {
             frame.copy(target.drawColor, target.hdrTex, fullRegion);
         }
         target.chain.run(frame, look, target.bloom == null ? 0f : target.bloom.offset());
-
-        lastDrawCalls = drawCalls;
-        lastInstanceCount = instancesDrawn;
         return target.resolveTex;
+    }
+
+    private void uploadImages(GpuFrame frame, PanelPixels panels, Scene3DUploadPlan plan) {
+        for (int i = 0, n = plan.batchCount(); i < n; i++) {
+            Texture3D image = plan.batchTexture(i);
+            if (image != null && image.panel() != null) images.ensurePanel(frame, image, panels.image(image.panel()));
+            else if (image != null) images.ensureImage(frame, image);
+        }
+    }
+
+    /** 計画のまとめ描きを順に描く。{@code depthOnly} なら影の深さだけを書く（数えない）。 */
+    private void draw(GpuPass pass, Scene3DGeometry geometry, Scene3DUploadPlan plan, int base, boolean depthOnly) {
+        GpuBuffer boundVertices = null, boundIndices = null;
+        for (int batch = 0, batches = plan.batchCount(); batch < batches; batch++) {
+            MeshHandle mesh = geometry.mesh(plan.batchMesh(batch));
+            int instances = plan.batchSize(batch);
+            if (mesh == null || instances <= 0) continue;
+
+            SkinRange skin = mesh.skin();
+            uniforms.putInt(BASE_INSTANCE_OFFSET, base + plan.batchFirst(batch));
+            uniforms.putInt(SKIN_BASE_OFFSET, skin == null ? 0 : skin.first() - mesh.firstVertex()); // 頂点の番号はページの頭から数える
+            bindings.records()[0] = instanceGpuBuffer;
+            bindings.records()[1] = skin == null ? instanceGpuBuffer : geometry.buffer(skin.page());
+            bindings.textures()[0] = images.texture(plan.batchTexture(batch));
+            bindings.textures()[1] = shadow.on() && !depthOnly ? shadow.map() : images.white();
+            int key = (plan.batchBlend(batch) == BlendMode3D.TRANSPARENT ? 2 : 0) | (plan.batchDoubleSided(batch) ? 1 : 0);
+            pass.bind(depthOnly ? shadow.pipeline() : pipelines[key], bindings);
+            GpuBuffer vertices = geometry.buffer(mesh.vertices()), indices = geometry.buffer(mesh.indices());
+            if (vertices != boundVertices || indices != boundIndices) {
+                pass.bindMesh(vertices, indices);
+                boundVertices = vertices;
+                boundIndices = indices;
+            }
+            pass.drawIndexedInstanced(mesh.indexCount(), (long) mesh.firstIndex() * mesh.indices().stride(), instances, mesh.firstVertex(), 0);
+            if (depthOnly) continue;
+            lastDrawCalls++;
+            lastInstanceCount += instances;
+        }
     }
 
     /** 1 つの世界の全てのまとめ描きに共通の定数（インスタンスの始まりは、まとめ描きごとに書く）。 */
     private void writeUniforms(Scene3DSnapshot world, SceneLook look, CameraSpec cam) {
         LightDesc light = world.light();
-        float[] vp = cam.viewProjMatrix();
-        uniforms.clear();
-        boolean z01 = device.caps().zeroToOneDepth();
-        for (int c4 = 0; c4 < 16; c4 += 4) { // 上を先頭の行へ（どの API も描画先の行を上から持つ。M9-2G）
-            put4(vp[c4], -vp[c4 + 1], z01 ? 0.5f * vp[c4 + 2] + 0.5f * vp[c4 + 3] : vp[c4 + 2], vp[c4 + 3]);
-        }
+        writeViewProj(cam);
+        uniforms.position(4 * 16);
         put4(cam.viewX(), cam.viewY(), cam.viewZ(), 0f);
         put4(light.dirX(), light.dirY(), light.dirZ(), 0f);
         float k = light.intensity();
@@ -384,6 +285,18 @@ public final class Scene3DRenderer implements AutoCloseable {
         uniforms.position(EXTRA_OFFSET);
         float[] extraData = light.extraData();
         for (int i = 0, n = extras * LightDesc.VEC4_PER_EXTRA * 4; i < n; i++) uniforms.putFloat(extraData[i]);
+        uniforms.position(SHADOW_OFFSET);
+        shadow.writeUniforms(uniforms);
+        uniforms.clear();
+    }
+
+    private void writeViewProj(CameraSpec cam) {
+        float[] vp = cam.viewProjMatrix();
+        uniforms.clear();
+        boolean z01 = device.caps().zeroToOneDepth();
+        for (int c4 = 0; c4 < 16; c4 += 4) { // 上を先頭の行へ（どの API も描画先の行を上から持つ。M9-2G）
+            put4(vp[c4], -vp[c4 + 1], z01 ? 0.5f * vp[c4 + 2] + 0.5f * vp[c4 + 3] : vp[c4 + 2], vp[c4 + 3]);
+        }
         uniforms.clear();
     }
 
@@ -457,17 +370,14 @@ public final class Scene3DRenderer implements AutoCloseable {
             t.close();
         }
         targets.clear();
-        for (ImageEntry e : images.values()) e.texture.close();
-        images.clear();
-        imageBytes = 0;
-        if (white != null) { white.texture.close(); white = null; }
+        images.close();
+        shadow.close();
         if (instanceGpuBuffer != null) {
             instanceGpuBuffer.close();
             instanceGpuBuffer = null;
         }
         for (GpuBuffer old : retired) old.close();
         retired.clear();
-        closeRetiredImages();
         post.close();
         for (int i = 0; i < pipelines.length; i++) {
             if (pipelines[i] != null) {

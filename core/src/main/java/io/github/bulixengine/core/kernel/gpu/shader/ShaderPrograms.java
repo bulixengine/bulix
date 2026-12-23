@@ -60,16 +60,29 @@ public final class ShaderPrograms {
 
     /** 3D インスタンス描画（{@code Scene3DRenderer} 用）。vec3 は std140 の 16B 整列を明示するため vec4 で受け渡しする。 */
     public static final ShaderProgram SCENE3D = new ShaderProgram("scene3d",
-            Scene3DShaderSources.SCENE3D_VERTEX, Scene3DShaderSources.SCENE3D_FRAGMENT,
-            List.of(new Uniform("uViewProj", UniformType.MAT4),
+            Scene3DShaderSources.SCENE3D_VERTEX, Scene3DShaderSources.SCENE3D_FRAGMENT, scene3dUniforms(),
+            List.of("uBaseTex", "uShadowMap"), 1, scene3dRecords());
+
+    /** 主ライトの影の深さ（{@code Scene3DShadow} 用）。頂点と定数は {@link #SCENE3D} と同じ。 */
+    public static final ShaderProgram SCENE3D_SHADOW = new ShaderProgram("scene3d_shadow",
+            Scene3DShaderSources.SCENE3D_VERTEX, Scene3DShaderSources.SCENE3D_SHADOW_FRAGMENT, scene3dUniforms(),
+            List.of("uBaseTex"), 1, scene3dRecords());
+
+    private static List<Uniform> scene3dUniforms() {
+        return List.of(new Uniform("uViewProj", UniformType.MAT4),
                     new Uniform("uCameraPos", UniformType.VEC4), new Uniform("uLightDir", UniformType.VEC4),
                     new Uniform("uLightColor", UniformType.VEC4), new Uniform("uAmbientColor", UniformType.VEC4),
                     new Uniform("uBlockLight", UniformType.VEC4), new Uniform("uFog", UniformType.VEC4), new Uniform("uFogColor", UniformType.VEC4),
                     new Uniform("uBaseInstance", UniformType.INT), new Uniform("uExtraCount", UniformType.INT),
-                    new Uniform("uExtra", UniformType.VEC4_ARRAY, 24)),
-            List.of("uBaseTex"), 1,
-            List.of(new RecordView("uInstanceTboF", 0, ViewFormat.RGBA_FLOAT32, 8),
-                    new RecordView("uInstanceTboI", 0, ViewFormat.RGBA_INT32, 9)));
+                    new Uniform("uExtra", UniformType.VEC4_ARRAY, 24), new Uniform("uShadow", UniformType.VEC4_ARRAY, 3),
+                    new Uniform("uShadowInfo", UniformType.VEC4), new Uniform("uSkinBase", UniformType.INT));
+    }
+
+    /** インスタンスと骨の姿勢（2 つの見え方）と、骨の番号と重みのページ（骨で動かない形では読まない）。 */
+    private static List<RecordView> scene3dRecords() {
+        return List.of(new RecordView("uInstanceTboF", 0, ViewFormat.RGBA_FLOAT32, 8),
+                new RecordView("uInstanceTboI", 0, ViewFormat.RGBA_INT32, 9), new RecordView("uSkin", 1, ViewFormat.RGBA_INT32, 10));
+    }
 
     /** 3D の仕上げ（ブルームの取り出し付き縮小・縮小・拡大して足し戻しと、背景・トーンマップ・sRGB 化）。{@code Scene3DShaderSources.POST_FRAGMENT} を参照。 */
     public static final ShaderProgram SCENE3D_POST = new ShaderProgram("scene3d_post", Scene3DShaderSources.postVertex(), Scene3DShaderSources.POST_FRAGMENT,
@@ -81,7 +94,7 @@ public final class ShaderPrograms {
             // サンプラーは binding / ユニット 1 から（0 は定数ブロック。Vulkan では重なると配置が不正になる）
             List.of("uSrc", "uAux"), 1, List.of());
 
-    private static final List<ShaderProgram> ALL = List.of(TEX, RECTS, FX, SCENE3D, SCENE3D_POST);
+    private static final List<ShaderProgram> ALL = List.of(TEX, RECTS, FX, SCENE3D, SCENE3D_SHADOW, SCENE3D_POST);
 
     /** 全シェーダープログラム（コンパイル・検証・一覧用）。 */
     public static List<ShaderProgram> all() {

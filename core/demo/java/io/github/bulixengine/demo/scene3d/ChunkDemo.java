@@ -55,7 +55,8 @@ final class ChunkDemo {
         camera.lookAt(0, 1.5, 0);
         scene.setCamera(camera);
         DirectionalLight sun = scene.createDirectionalLight(0xFFF4E0, 1);
-        sun.setDirection(0.4, -1, -0.5);
+        sun.setDirection(0.9, -1, 0.1);
+        sun.setCastShadow(true);
         scene.add(sun);
         scene.add(scene.createAmbientLight(0xB0C8E8, 0.7));
 

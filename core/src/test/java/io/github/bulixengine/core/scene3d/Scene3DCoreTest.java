@@ -158,6 +158,6 @@ class Scene3DCoreTest {
 
         // 最後のスロット（trans ノード）の UNLIT | DOUBLE_SIDED フラグを確認
         assertEquals(matTransparent.materialId(), vram.getInt(1200, 100));
-        assertEquals(InstancedBatcher.FLAG_DOUBLE_SIDED | InstancedBatcher.FLAG_UNLIT, vram.getInt(1200, 108));
+        assertEquals(InstancedBatcher.FLAG_DOUBLE_SIDED | InstancedBatcher.FLAG_UNLIT | InstancedBatcher.FLAG_RECEIVES_SHADOW, vram.getInt(1200, 108));
     }
 }

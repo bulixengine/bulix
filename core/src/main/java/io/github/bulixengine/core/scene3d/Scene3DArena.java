@@ -57,6 +57,8 @@ public final class Scene3DArena {
     public static final int FLAG_SHOWN = 1 << 4;
     /** 文書の要素（{@code <mesh-3d>} ほか）と、その {@code src} のモデルのノード。並びと寿命は文書が決める。 */
     public static final int FLAG_DOCUMENT = 1 << 5;
+    /** 影を落とさない・影を受けない（初めはどちらもする）。 */
+    public static final int FLAG_CASTS_NO_SHADOW = 1 << 6, FLAG_RECEIVES_NO_SHADOW = 1 << 7;
 
     /** 写しと「変わった」の印の単位（スロットの数）。 */
     public static final int CHUNK_SLOTS = 64;
@@ -253,6 +255,20 @@ public final class Scene3DArena {
         queue(id); // 子孫の見え方も替わる
     }
 
+    /** 主ライトの影を落とすか・受けるか（ライトが影を落とすときだけ効く）。 */
+    public void setShadow(int id, boolean casts, boolean receives) {
+        checkAlive(id);
+        if (castsShadow(id) == casts && receivesShadow(id) == receives) return;
+        setFlag(id, FLAG_CASTS_NO_SHADOW, !casts);
+        setFlag(id, FLAG_RECEIVES_NO_SHADOW, !receives);
+        markStale(id);
+        changed.run();
+    }
+
+    public boolean castsShadow(int id) { return !hasFlag(id, FLAG_CASTS_NO_SHADOW); }
+
+    public boolean receivesShadow(int id) { return !hasFlag(id, FLAG_RECEIVES_NO_SHADOW); }
+
     /** {@code child} を {@code newParent} の最後の子にする（{@link #NULL_NODE} なら場面の根に付ける）。 */
     public void setParent(int child, int newParent) {
         checkAlive(child);
@@ -386,6 +402,29 @@ public final class Scene3DArena {
         queue(id);
     }
 
+    /** 姿勢の成分 {@code path} の今の値を {@code out} へ。 */
+    void pose(int id, MotionPath path, float[] out) {
+        int at = id * TRS_STRIDE + trs(path);
+        for (int k = 0; k < path.size; k++) out[k] = localTrs.get(at + k);
+    }
+
+    /** 姿勢の成分 {@code path} を決める（向きだけが {@code w} を使う）。 */
+    void pose(int id, MotionPath path, float x, float y, float z, float w) {
+        switch (path) {
+            case POSITION -> setPosition(id, x, y, z);
+            case ROTATION -> setRotationQuat(id, x, y, z, w);
+            case SCALE -> setScale(id, x, y, z);
+        }
+    }
+
+    private static int trs(MotionPath path) {
+        return switch (path) {
+            case POSITION -> TRS_POS_X;
+            case ROTATION -> TRS_ROT_X;
+            case SCALE -> TRS_SCALE_X;
+        };
+    }
+
     public void setMesh(int id, int meshId) {
         checkAlive(id);
         renderRef.set(id * RENDER_STRIDE + RENDER_MESH_ID, meshId);
@@ -436,7 +475,24 @@ public final class Scene3DArena {
         return topology.get(id * TOPO_STRIDE + TOPO_NEXT_SIBLING);
     }
 
-    /** カメラ・ライトの設定（ふつうのノードは null）。 */
+    /** {@code root}（{@link #NULL_NODE} なら場面）の子孫で、名前が {@code name} の最初のノード（深さ優先の順。無ければ {@link #NULL_NODE}）。 */
+    public int find(int root, String name) {
+        int at = firstChild(root);
+        while (at != NULL_NODE) {
+            if (name.equals(names[at])) return at;
+            int next = firstChild(at);
+            for (int up = at; next == NULL_NODE; ) { // 子が無い: 次の兄弟、無ければ親の次の兄弟
+                next = nextSibling(up);
+                if (next != NULL_NODE) break;
+                up = parentOf(up);
+                if (up == root) return NULL_NODE;
+            }
+            at = next;
+        }
+        return NULL_NODE;
+    }
+
+    /** カメラ・ライトほかの設定（ふつうのノードは null）。 */
     public NodePart part(int id) {
         checkAlive(id);
         return parts[id];
@@ -485,6 +541,9 @@ public final class Scene3DArena {
 
     /** 部分木をたどる作業用の列（ノードの数だけの長さがある）。 */
     int[] stack() { return stack; }
+
+    /** ノード {@code id} のある塊が、前の写しの後に変わったか（{@link #takeStale} と違い、下ろさない）。 */
+    boolean isStale(int id) { return staleChunks[id / CHUNK_SLOTS]; }
 
     void markStale(int id) { staleChunks[id / CHUNK_SLOTS] = true; }
 

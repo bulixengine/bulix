@@ -12,7 +12,7 @@ public final class BufferAttribute {
     private final int itemSize;
 
     /**
-     * @param itemSize 頂点 1 つの値の数（位置・法線は 3、uv と光は 2、色は 3 か 4）
+     * @param itemSize 頂点 1 つの値の数（位置・法線は 3、uv と光は 2、色は 3 か 4、骨の番号と重みは 4）
      * @throws IllegalArgumentException 長さが {@code itemSize} の倍数でない
      */
     public BufferAttribute(float[] array, int itemSize) {
